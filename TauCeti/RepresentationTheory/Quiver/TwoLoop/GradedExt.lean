@@ -332,7 +332,7 @@ private theorem homOfCoeff_injective {s₀ : gradedVertexSimple k TwoLoop vertex
   rw [Module.Basis.constr_basis] at this
   exact (smul_eq_zero.1 this).resolve_right hs₀
 
-/-! ### Graded `Ext¹` is finite-dimensional in every internal degree -/
+/-! ### Graded `Ext¹` is one-dimensional in each positive internal degree -/
 
 private theorem xyWordIdealBasis_mem (n : ℕ) :
     xyWordIdealBasis k n ∈ (gradedXyWordIdeal k).grading.piece ((n + 1 : ℕ) : ℤ) := by
@@ -389,6 +389,7 @@ private theorem wordEval_surjective {j : ℤ} (hj : 0 < j) :
   rw [hd]
   simp only [F, Module.Basis.constr_basis]
   exact DirectSum.decompose_of_mem_same _ hs
+
 /-- The graded maps from the relation ideal to the shifted simple have one parameter
 for each positive degree and vanish in nonpositive degrees. -/
 theorem finrank_hom_gradedXyWordIdeal_shiftObj (j : ℤ) :
@@ -397,7 +398,12 @@ theorem finrank_hom_gradedXyWordIdeal_shiftObj (j : ℤ) :
   split_ifs with hj
   · let L := wordEval (k := k) j
     rw [(LinearEquiv.ofBijective L ⟨wordEval_injective j, wordEval_surjective hj⟩).finrank_eq]
-    -- The shift changes only the grading on the underlying vector space.
+    let S := gradedVertexSimple k TwoLoop vertex
+    -- Use the graded carriers so restriction of scalars sees their k-actions.
+    let e : S.shiftObj j ≃ₗ[pathAlgebra k TwoLoop] S :=
+      ((GradedModuleCat.shiftFunctorCompToModuleCatIso j).app S).toLinearEquiv
+    have hshift := (e.restrictScalars k).finrank_eq
+    rw [hshift]
     exact finrank_gradedVertexSimple k TwoLoop vertex
   · have : Subsingleton (gradedXyWordIdeal k ⟶ (gradedVertexSimple k TwoLoop vertex).shiftObj j) :=
       subsingleton_of_forall_eq 0 fun f =>
@@ -437,17 +443,16 @@ theorem finrank_gradedExt_one (j : ℤ) :
         if 0 < j then 1 else 0 := by
   let S := gradedVertexSimple k TwoLoop vertex
   let Y := S.shiftObj j
-  have hi : Function.Injective (homBoundary.{t + 1, t, w} k
-      (shortExact_xyWordPresentation k) Y) := by
-    rw [← LinearMap.ker_eq_bot, ker_homBoundary, eq_bot_iff]
-    rintro _ ⟨g, rfl⟩
+  have hz : ∀ g : (xyWordPresentation k).X₂ ⟶ Y, (xyWordPresentation k).f ≫ g = 0 := by
+    intro g
     apply GradedModuleCat.toModuleCat.map_injective
-    rw [Linear.leftComp_apply, Functor.map_comp, Functor.map_zero]
-    -- Forgetting the grading erases the shift, including on the underlying scalar action.
-    let g' := GradedModuleCat.toModuleCat.map g
-    exact map_inclusion_comp_eq_zero (k := k) g'
+    rw [Functor.map_comp, Functor.map_zero]
+    let i := (GradedModuleCat.shiftFunctorCompToModuleCatIso j).app S
+    apply (cancel_mono i.hom).mp
+    rw [Category.assoc, zero_comp]
+    exact map_inclusion_comp_eq_zero (GradedModuleCat.toModuleCat.map g ≫ i.hom)
   let e := LinearEquiv.ofBijective _
-    ⟨hi, homBoundary_surjective k (shortExact_xyWordPresentation k) Y⟩
+    (homBoundary_bijective.{t + 1, t, w} k (shortExact_xyWordPresentation k) Y hz)
   let u := extLinearEquivOfIso k (Iso.refl (gradedXyWordQuotient k))
     ((GradedModuleCat.shiftPowIso (integerGrade k TwoLoop) j).app S) 1
   exact (u.trans e.symm).finrank_eq.trans (finrank_hom_gradedXyWordIdeal_shiftObj j)
@@ -463,20 +468,24 @@ theorem rank_directSum_gradedExt_one :
     · have := finiteDimensional_gradedExt_one.{w} (k := k) j
       exact (Module.rank_lt_aleph0 k _).le
     · simp
-  · let r := fun j => Module.rank k (GradedExt.{w} (GradedModuleCat.shift
-      (integerGrade k TwoLoop)) (gradedXyWordQuotient k) (gradedVertexSimple k TwoLoop vertex) 1 j)
-    have h (n : ℕ) : Nonempty (r (n + 1)).out := by
-      rw [← Cardinal.mk_ne_zero_iff, Cardinal.mk_out]
-      have hr : r (n + 1) = 1 := Module.rank_eq_one_iff_finrank_eq_one.mpr
-        ((finrank_gradedExt_one _).trans (ite_eq_left (by omega)))
-      exact hr ▸ one_ne_zero
-    -- Cardinal.sum counts the disjoint union of the representative types.
-    let f : ℕ → Σ j, (r j).out := fun n => ⟨n + 1, (h n).some⟩
-    have hf : Function.Injective f := by
-      intro m n e
-      have he : (m : ℤ) + 1 = n + 1 := congrArg Sigma.fst e
-      omega
-    exact Cardinal.aleph0_le_mk_iff.mpr (Infinite.of_injective f hf)
+  · -- Count one point for each positive degree.
+    let F := fun j : ℤ => ULift.{w} (PLift (0 < j))
+    refine le_trans (b := Cardinal.mk (Σ j, F j)) ?_ ?_
+    · let f : ℕ → Σ j, F j := fun n => ⟨n + 1, ⟨⟨by omega⟩⟩⟩
+      have hf : Function.Injective f := by
+        intro m n e
+        have he : (m : ℤ) + 1 = n + 1 := congrArg Sigma.fst e
+        omega
+      exact Cardinal.aleph0_le_mk_iff.mpr (Infinite.of_injective f hf)
+    rw [Cardinal.mk_sigma]
+    refine Cardinal.sum_le_sum _ _ fun j => ?_
+    by_cases hj : 0 < j
+    · rw [Module.rank_eq_one_iff_finrank_eq_one.mpr
+        ((finrank_gradedExt_one j).trans (ite_eq_left hj))]
+      have : Nonempty (F j) := ⟨⟨⟨hj⟩⟩⟩
+      exact (Cardinal.mk_eq_one _).le
+    · have : IsEmpty (F j) := ⟨fun x => hj x.down.down⟩
+      simp
 
 /-- The graded sum is isomorphic to the space of finitely supported sequences. -/
 theorem nonempty_linearEquiv_directSum_gradedExt_one :
@@ -490,19 +499,11 @@ theorem nonempty_linearEquiv_directSum_gradedExt_one :
 
 end Graded
 
-/-! ### Ungraded `Ext¹` has uncountable dimension -/
+/-! ### Ungraded `Ext¹` is the space of all sequences -/
 
 section Ungraded
 
 variable [HasExt.{w'} (ModuleCat.{t} (pathAlgebra k TwoLoop))]
-
-/-- The connecting map `Hom(Ω, S) → Ext¹(X, S)` of the ungraded presentation is injective. -/
-private theorem homBoundary_toModuleCat_injective :
-    Function.Injective (homBoundary.{t + 1, t, w'} k shortExact_map_toModuleCat
-      (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k TwoLoop vertex))) := by
-  rw [← LinearMap.ker_eq_bot, ker_homBoundary, eq_bot_iff]
-  rintro _ ⟨g, rfl⟩
-  exact map_inclusion_comp_eq_zero g
 
 /-- Ungraded first extensions are parametrized by arbitrary sequences of scalars,
 one for each free generator of the relation ideal. -/
@@ -523,8 +524,8 @@ theorem nonempty_linearEquiv_fun_ext_one :
   have := ModuleCat.projective_of_module_projective
     ((xyWordPresentation k).map GradedModuleCat.toModuleCat).X₂
   exact ⟨(LinearEquiv.ofBijective _ ⟨homOfCoeff_injective hs₀, hs⟩).trans
-    (LinearEquiv.ofBijective _ ⟨homBoundary_toModuleCat_injective,
-      homBoundary_surjective k shortExact_map_toModuleCat _⟩)⟩
+    (LinearEquiv.ofBijective _ (homBoundary_bijective k shortExact_map_toModuleCat _
+      map_inclusion_comp_eq_zero))⟩
 
 /-- **Ungraded `Ext¹(X, S)` has uncountable dimension.** -/
 theorem aleph0_lt_rank_ext_one :
