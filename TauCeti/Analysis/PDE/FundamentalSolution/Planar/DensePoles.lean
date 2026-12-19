@@ -173,11 +173,8 @@ variable {ι : Type*} [Countable ι] {a : ι → ℝ≥0∞} {q : ι → ℂ}
 
 /-- The unit disc lies in the disc of radius `2` about every point of the closed unit disc. -/
 private theorem ball_zero_one_subset_ball_two {p : ℂ} (hp : ‖p‖ ≤ 1) :
-    ball (0 : ℂ) 1 ⊆ ball p 2 := by
-  intro y hy
-  rw [mem_ball_zero_iff] at hy
-  rw [mem_ball, dist_eq_norm]
-  linarith [norm_sub_le y p]
+    ball (0 : ℂ) 1 ⊆ ball p 2 :=
+  ball_subset_ball' <| by rw [dist_zero_left]; linarith
 
 /-- The series of kernels integrates termwise. -/
 private theorem lintegral_tsum_mul_logPoleKernel (s : Set ℂ) :
