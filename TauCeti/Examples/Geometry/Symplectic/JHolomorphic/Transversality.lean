@@ -100,16 +100,13 @@ theorem ncard_preimage_sq_coe_sq {w : ℂ} (hw : w ≠ 0) :
   rw [Ne, OnePoint.coe_eq_coe, eq_neg_iff_add_eq_zero, ← two_mul]
   simpa using hw
 
-/-- **The squaring map of the Riemann sphere is not somewhere injective**: it is a cover of degree
-two of the sphere, composed with the identity. -/
+/-- **The squaring map of the Riemann sphere is not somewhere injective**: somewhere injective
+spheres are simple, and the squaring map is a cover of degree two, so it is not simple. -/
 theorem not_isSomewhereInjective_sq :
     ¬IsSomewhereInjective 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint.map fun z : ℂ ↦ z ^ 2) := by
-  have hdeg : 1 < RiemannSurface.degree
-      (FiniteHolomorphicMap.spherePow (two_ne_zero : (2 : ℕ) ≠ 0)) := by
-    rw [FiniteHolomorphicMap.coe_spherePow, degree_onePointMap_pow]
-    norm_num
-  rw [← FiniteHolomorphicMap.coe_spherePow two_ne_zero, ← id_comp
-    (FiniteHolomorphicMap.spherePow two_ne_zero : OnePoint ℂ → OnePoint ℂ)]
-  exact not_isSomewhereInjective_comp hdeg (FiniteHolomorphicMap.holomorphic _).contMDiff_real
+  have hc : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 (OnePoint.map fun z : ℂ ↦ z ^ 2) := by
+    rw [← FiniteHolomorphicMap.coe_spherePow two_ne_zero]
+    exact (FiniteHolomorphicMap.holomorphic _).contMDiff_real
+  exact fun h ↦ not_isSimpleSphere_onePointMap_pow le_rfl (h.isSimpleSphere hc)
 
 end TauCeti.Examples.Transversality
