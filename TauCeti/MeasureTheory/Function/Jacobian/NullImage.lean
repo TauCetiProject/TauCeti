@@ -12,8 +12,8 @@ import TauCeti.MeasureTheory.Measure.Hausdorff
 # Null images of sets under differentiable real functions
 
 Let `f : ℝ → ℝ` have a derivative `f' x` within an arbitrary set `A` at every point `x ∈ A`.
-Main's `TauCeti.volume_image_eq_zero_of_ae_deriv_eq_zero` shows that `f(A)` is Lebesgue null
-when `f' = 0` almost everywhere on `A`. This file proves the converse: if `f(A)` is null, then
+The theorem `TauCeti.volume_image_eq_zero_of_ae_deriv_eq_zero` shows that `f(A)` is Lebesgue
+null when `f' = 0` almost everywhere on `A`. This file proves the converse: if `f(A)` is null, then
 `f' = 0` almost everywhere on `A`, for Lebesgue outer measure and without any measurability
 assumption on `A`.
 
