@@ -26,6 +26,10 @@ complexes all of whose cohomology sheaves are quasi-coherent. It is the property
 * `DQCoh.isClosedUnderCoproducts` and `DQCoh.hasCoproducts`: `D(𝒪_X)` has coproducts indexed by
   `u`-small types, computed by degreewise direct sums of complexes, and `D_QCoh(𝒪_X)` is closed
   under them. Hence `D_QCoh(𝒪_X)` has these coproducts, computed in `D(𝒪_X)`.
+* `DQCoh.tStructure`: the standard t-structure of `D(𝒪_X)` induces a t-structure on
+  `D_QCoh(𝒪_X)`, because the truncations `τ^{≤ n} K` and `τ^{≥ n} K` of a complex `K` with
+  quasi-coherent cohomology again have quasi-coherent cohomology
+  (`DQCoh.hasInducedTStructure`).
 * `DQCoh.singleFunctor_obj_mem_iff`: a module sheaf placed in one degree lies in `D_QCoh(𝒪_X)` if
   and only if it is quasi-coherent; for instance `𝒪_X[0] ∈ D_QCoh(𝒪_X)`.
 * `DQCoh.restrict`: derived restriction along an open immersion preserves `D_QCoh`, and
@@ -88,6 +92,18 @@ instance DQCoh.isClosedUnderCoproducts (J : Type u) :
 /-- `D_QCoh(𝒪_X)` has coproducts indexed by `u`-small types, computed in `D(𝒪_X)`. -/
 instance DQCoh.hasCoproducts : HasCoproducts.{u} (DQCoh X).FullSubcategory :=
   ⟨fun _ ↦ hasColimitsOfShape_of_closedUnderColimits _ _⟩
+
+/-- `D_QCoh(𝒪_X)` is stable under the truncations of the standard t-structure of `D(𝒪_X)`: the
+cohomology sheaves of `τ^{≤ n} K` and `τ^{≥ n} K` are those of `K` in the degrees they keep, and
+zero in the others. -/
+instance DQCoh.hasInducedTStructure : (DQCoh X).HasInducedTStructure TStructure.t :=
+  hasInducedTStructure_homologyIn (Scheme.Modules.isQuasicoherent X)
+
+/-- The standard t-structure on `D_QCoh(𝒪_X)`, induced by the standard t-structure of `D(𝒪_X)`:
+an object lies in degrees `≤ n` (resp. `≥ n`) when its cohomology sheaves vanish in degrees `> n`
+(resp. `< n`). -/
+noncomputable abbrev DQCoh.tStructure : Triangulated.TStructure (DQCoh X).FullSubcategory :=
+  (DQCoh X).tStructure TStructure.t
 
 variable {X} in
 /-- A sheaf of modules placed in one degree lies in `D_QCoh(𝒪_X)` if and only if it is

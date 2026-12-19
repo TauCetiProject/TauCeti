@@ -173,6 +173,6 @@ theorem comap_affineBlowupι_toSpecCoeff {a : R} (S : Type u) [CommRing S] [Alge
       ofIdealTop ((J.map (algebraMap R (I.affineBlowup a S))).map
         (Scheme.ΓSpecIso (.of (I.affineBlowup a S))).inv.hom) := by
   rw [← comap_comp, affineBlowupι_toSpecCoeff,
-    comap_ofIdealTop_map_ΓSpecIso_inv, CommRingCat.hom_ofHom]
+    comap_ofIdealSpec, CommRingCat.hom_ofHom]
 
 end TauCeti.AlgebraicGeometry

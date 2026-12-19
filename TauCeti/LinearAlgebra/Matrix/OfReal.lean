@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.DetDescent
@@ -31,7 +32,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
 * `Matrix.map_ofReal_mul_transpose_map_ofReal_eq_one`: an orthogonal real matrix `O` satisfies
   `O Oᵀ = 1` as a complex matrix.
 * `Matrix.map_ofReal_mem_unitaryGroup`: an orthogonal real matrix is unitary.
-* `Matrix.conjTranspose_map_ofReal`: a real matrix has `Xᴴ = Xᵀ` as a complex matrix.
+* `Matrix.conjTranspose_map_ofReal` and `Matrix.conjTranspose_map_ofReal_transpose`: on real
+  matrices the complex adjoint acts as the transpose.
 * `Matrix.transpose_mul_eq_transpose_mul_of_mem_unitaryGroup`: the real and imaginary parts of a
   unitary frame `X + i Y` satisfy `Xᵀ Y = Yᵀ X`, so the frame spans a Lagrangian.
 * `Matrix.IsHermitian.map_ofReal`: a real symmetric matrix is Hermitian.
@@ -39,11 +41,15 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
 * `Matrix.map_im_map_ofReal_of_transpose_eq`: for a symmetric complex matrix `Ω`, the complex
   matrix of `Im Ω` is `(Ω - Ωᴴ) / 2i`.
 * `Matrix.conjTranspose_I_smul_one`: the conjugate transpose of `i·1` is `-(i·1)`.
+* `Matrix.I_smul_add_mul_neg_I_smul_add`: if `C Dᵀ = D Cᵀ`, then
+  `(C i + D)(-Cᵀ i + Dᵀ) = C Cᵀ + D Dᵀ`.
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
   `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative, commutes with `mulVec`,
   preserves the identity and commutes with the trace.
 * `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
   complex vector separately.
+* `Matrix.norm_re_map_ofReal_mulVec_le`: for the `L∞` operator norm, a real matrix `A` scales the
+  sup norm of the real parts of a complex vector by at most `‖A‖`.
 * `Matrix.im_dotProduct_map_ofReal_mulVec_star`: the imaginary part of `zᵀ X (conj w)` for a real
   matrix `X`, in terms of the real and imaginary parts of `z` and `w`.
 * `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
@@ -104,6 +110,12 @@ theorem conjTranspose_map_ofReal (X : Matrix m n ℝ) :
   ext i j
   simp
 
+/-- The complex adjoint of a real transpose recovers the original matrix. -/
+@[simp high]
+theorem conjTranspose_map_ofReal_transpose (X : Matrix m n ℝ) :
+    (Xᵀ.map ((↑) : ℝ → ℂ))ᴴ = X.map ((↑) : ℝ → ℂ) := by
+  rw [conjTranspose_map_ofReal, ← transpose_map, transpose_transpose]
+
 /-- **A unitary frame spans a Lagrangian.** If `X + i Y` is unitary, with `X` and `Y` real, then
 `Xᵀ Y = Yᵀ X`. -/
 theorem transpose_mul_eq_transpose_mul_of_mem_unitaryGroup [Fintype n] [DecidableEq n]
@@ -144,6 +156,20 @@ theorem conjTranspose_I_smul_one [DecidableEq n] :
     (Complex.I • (1 : Matrix n n ℂ))ᴴ = -(Complex.I • 1) := by
   rw [conjTranspose_smul, conjTranspose_one, Complex.star_def, Complex.conj_I, neg_smul]
 
+/-- For complex matrices with `C Dᵀ = D Cᵀ`, `(C i + D)(-Cᵀ i + Dᵀ) = C Cᵀ + D Dᵀ`. For real `C`
+and `D` the left-hand side is `(C i + D)(C i + D)ᴴ`. -/
+theorem I_smul_add_mul_neg_I_smul_add [Fintype n] {C D : Matrix n n ℂ} (h : C * Dᵀ = D * Cᵀ) :
+    (Complex.I • C + D) * (-Complex.I • Cᵀ + Dᵀ) = C * Cᵀ + D * Dᵀ := by
+  calc (Complex.I • C + D) * (-Complex.I • Cᵀ + Dᵀ) =
+        (Complex.I * -Complex.I) • (C * Cᵀ) + Complex.I • (C * Dᵀ) + (-Complex.I) • (D * Cᵀ) +
+          D * Dᵀ := by
+        simp only [Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, smul_add,
+          smul_smul]
+        module
+    _ = C * Cᵀ + D * Dᵀ := by
+        rw [h, mul_neg, Complex.I_mul_I, neg_neg, one_smul, neg_smul]
+        abel
+
 /-- The entrywise coercion of real matrices to complex matrices is multiplicative. -/
 @[simp]
 theorem map_ofReal_mul [Fintype m] (X : Matrix l m ℝ) (Y : Matrix m n ℝ) :
@@ -169,6 +195,20 @@ theorem mulVec_im [Fintype n] (X : Matrix m n ℝ) (z : n → ℂ) :
     X *ᵥ (fun j ↦ (z j).im) = fun i ↦ ((X.map ((↑) : ℝ → ℂ) *ᵥ z) i).im := by
   ext i
   simp [mulVec, dotProduct, Complex.im_sum]
+
+section linftyOp
+
+open scoped Matrix.Norms.Operator
+
+/-- The complexification `z ↦ A *ᵥ z` of a real matrix `A` sends the vertical strip of width `M`
+into the vertical strip of width `‖A‖ M`, for the `L∞` operator norm of `A`: the real part of
+`A *ᵥ z` is `A` applied to the real part of `z` (`Matrix.mulVec_re`). -/
+theorem norm_re_map_ofReal_mulVec_le [Fintype m] [Fintype n] (A : Matrix m n ℝ) {z : n → ℂ}
+    {M : ℝ} (hz : ‖fun i ↦ (z i).re‖ ≤ M) : ‖fun k ↦ (A.map (↑) *ᵥ z) k |>.re‖ ≤ ‖A‖ * M := by
+  rw [← mulVec_re]
+  exact (linfty_opNorm_mulVec A _).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg A))
+
+end linftyOp
 
 /-- For a real matrix `X` and complex vectors `z = x + i y` and `w = u + i v`, the imaginary part
 of the sesquilinear expression `zᵀ X (conj w)` is `yᵀ X u - xᵀ X v`. -/

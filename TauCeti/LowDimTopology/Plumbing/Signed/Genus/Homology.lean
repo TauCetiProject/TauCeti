@@ -379,11 +379,11 @@ private theorem 𝒟_apply_vtx (c : PlumbingCube (Fin 1) →₀ R[X]) (m : ℤ) 
   classical
   induction c using Finsupp.induction_linear with
   | zero => simp
-  | add c c' hc hc' => simp only [map_add, Finsupp.add_apply, hc, hc']; ring
+  | add c c' hc hc' => simp only [map_add, add_apply, hc, hc']; ring
   | single C a =>
     obtain ⟨n, rfl | rfl⟩ := cube_eq C
     · simp [𝒟_single_vtx, vtx_ne_edge]
-    · rw [𝒟_single_edge, Finsupp.sub_apply]
+    · rw [𝒟_single_edge, sub_apply]
       rcases eq_or_ne m (n + 1) with rfl | h1
       · simp [vtx_injective.eq_iff, edge_injective.eq_iff]
       rcases eq_or_ne m n with rfl | h2
@@ -535,7 +535,7 @@ private theorem reduce_apply_eq_zero (c : PlumbingCube (Fin 1) →₀ R[X]) {D :
     rw [reduce_single, Finsupp.single_apply]
     split_ifs with h
     · rcases minimum_eq_zero_or_eq_one (C.base 0) with hm | hm <;> rw [hm] at h
-      exacts [absurd h.symm h0, absurd h.symm h1]
+      exacts [absurd h h0, absurd h h1]
     · rfl
 
 /-- A reduced chain is supported on the two minima. -/
@@ -544,14 +544,14 @@ private theorem reduce_eq (c : PlumbingCube (Fin 1) →₀ R[X]) :
       Finsupp.single (vtx 1) (reduce R c (vtx 1)) := by
   classical
   refine Finsupp.ext fun D => ?_
-  simp only [Finsupp.add_apply, Finsupp.single_apply]
-  by_cases h0 : vtx 0 = D
+  simp only [add_apply, Finsupp.single_apply]
+  by_cases h0 : D = vtx 0
   · subst h0
-    simp [vtx_zero_ne_one.symm]
-  · by_cases h1 : vtx 1 = D
+    simp [vtx_zero_ne_one]
+  · by_cases h1 : D = vtx 1
     · subst h1
-      simp [vtx_zero_ne_one]
-    · simp [h0, h1, reduce_apply_eq_zero R c (Ne.symm h0) (Ne.symm h1)]
+      simp [vtx_zero_ne_one.symm]
+    · simp [h0, h1, reduce_apply_eq_zero R c h0 h1]
 
 /-! #### The tower and the torsion class -/
 
@@ -559,13 +559,14 @@ private theorem reduce_eq (c : PlumbingCube (Fin 1) →₀ R[X]) :
 private noncomputable def read :
     (PlumbingCube (Fin 1) →₀ R[X]) →ₗ[R[X]] R[X] × (R[X] ⧸ Ideal.span {(X : R[X])}) :=
   (Finsupp.linearCombination R[X] fun C => (X : R[X]) ^ (χ (C.base 0)).toNat).prod
-    ((Submodule.mkQ _).comp (Finsupp.lapply (vtx 1)))
+    ((Submodule.mkQ _).comp
+      (FunLike.evalLinearMap R[X] (PlumbingCube (Fin 1) →₀ R[X]) (vtx 1)))
 
 private theorem read_apply (c : PlumbingCube (Fin 1) →₀ R[X]) :
     read R c = (Finsupp.linearCombination R[X] (fun C => (X : R[X]) ^ (χ (C.base 0)).toNat) c,
       Submodule.Quotient.mk (c (vtx 1))) := by
   rw [read, LinearMap.prod_apply, Function.prod_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
-    Finsupp.lapply_apply]
+    FunLike.evalLinearMap_apply]
 
 private theorem read_single (C : PlumbingCube (Fin 1)) (a : R[X]) :
     read R (Finsupp.single C a) =
@@ -618,7 +619,7 @@ private theorem mem_range_of_read_eq_zero {z : PlumbingCube (Fin 1) →₀ R[X]}
   refine Submodule.add_mem _ (sub_reduce_mem_range R hz) ?_
   rw [← read_reduce R hz, reduce_eq, map_add, read_single, read_single] at h
   simp only [vtx_base, χ_zero, χ_one, Int.toNat_zero, pow_zero, mul_one, Finsupp.single_apply,
-    vtx_zero_ne_one, ite_false, ite_true, Prod.mk_add_mk, Prod.mk_eq_zero] at h
+    vtx_zero_ne_one.symm, ite_false, ite_true, Prod.mk_add_mk, Prod.mk_eq_zero] at h
   obtain ⟨hp, hq⟩ := h
   rw [Submodule.Quotient.mk_zero, zero_add, Submodule.Quotient.mk_eq_zero] at hq
   -- The reading forces `q = r U` and `p = -q`, and then `p [0] + q [1] = ∂ (r [0, 1])`.

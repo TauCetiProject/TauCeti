@@ -28,7 +28,12 @@ Each arrow raises the level `x + y` of a point by one, so a path from `u` to `v`
 to the difference of their levels (`TauCeti.LatticeQuiver.level_eq_add_length`), and both
 coordinates increase weakly along it. Hence there are only finitely many paths between two points,
 and the number of paths with `h` east and `k` north steps is the binomial coefficient
-`(h + k).choose h` (`TauCeti.LatticeQuiver.card_path`).
+`(h + k).choose h` (`TauCeti.LatticeQuiver.card_path`). For arbitrary endpoints the count is
+`TauCeti.latticePathCount` of the two coordinate differences, which is `0` when either is negative
+(`TauCeti.LatticeQuiver.card_path_eq_latticePathCount`).
+A path from `u` to `v` exists exactly when `v` is weakly north-east of `u`
+(`TauCeti.LatticeQuiver.nonempty_path_iff`), and one of them is the hook running east along the row
+of `u` and then north along the column of `v` (`TauCeti.LatticeQuiver.exists_path_hook`).
 
 `Quiver.Path.toLatticePath` reads a path of the quiver as a `TauCeti.LatticePath`, a vertex on each
 level. Through it the crossing lemma `TauCeti.LatticePath.exists_common_vertex_of_crossing` applies
@@ -42,6 +47,33 @@ public section
 namespace TauCeti
 
 open _root_.Quiver
+
+/-- The number of north-east lattice paths with `h` east and `v` north unit steps: the binomial
+coefficient `(h + v).choose h` when `h` and `v` are nonnegative, and `0` otherwise. It counts the
+paths between two points of the lattice quiver
+(`TauCeti.LatticeQuiver.card_path_eq_latticePathCount`), for coordinate differences of either
+sign. -/
+def latticePathCount (h v : ℤ) : ℕ :=
+  if 0 ≤ h ∧ 0 ≤ v then (h + v).toNat.choose h.toNat else 0
+
+/-- For nonnegative step counts, `latticePathCount` is a binomial coefficient. -/
+theorem latticePathCount_of_nonneg {h v : ℤ} (hh : 0 ≤ h) (hv : 0 ≤ v) :
+    latticePathCount h v = (h + v).toNat.choose h.toNat := by
+  simp [latticePathCount, hh, hv]
+
+/-- For natural step counts `h` and `v`, `latticePathCount` is `(h + v).choose h`. -/
+@[simp]
+theorem latticePathCount_natCast (h v : ℕ) : latticePathCount h v = (h + v).choose h := by
+  rw [latticePathCount_of_nonneg (Int.natCast_nonneg h) (Int.natCast_nonneg v)]
+  simp only [← Int.natCast_add, Int.toNat_natCast]
+
+/-- There are no lattice paths with a negative number of east steps. -/
+theorem latticePathCount_of_neg_left {h : ℤ} (hh : h < 0) (v : ℤ) : latticePathCount h v = 0 := by
+  simp [latticePathCount, hh.not_ge]
+
+/-- There are no lattice paths with a negative number of north steps. -/
+theorem latticePathCount_of_neg_right (h : ℤ) {v : ℤ} (hv : v < 0) : latticePathCount h v = 0 := by
+  simp [latticePathCount, hv.not_ge]
 
 /-- A vertex of the north-east lattice quiver: a point `(x, y)` of the integer plane. The arrows
 of the quiver are the unit east steps `(x, y) ⟶ (x + 1, y)` and the unit north steps
@@ -201,12 +233,43 @@ theorem card_path (u v : LatticeQuiver) (h k : ℕ) (hx : v.x = u.x + h) (hy : v
         show h + 1 + (k + 1) = h + (k + 1) + 1 by omega, Nat.choose_succ_succ,
         show h + 1 + k = h + (k + 1) by omega]
 
+/-- **Lattice paths are counted by `latticePathCount`.** The number of paths from `u` to `v` is
+the number of lattice paths with `v.x - u.x` east and `v.y - u.y` north steps, which is `0` unless
+both step counts are nonnegative. -/
+theorem card_path_eq_latticePathCount (u v : LatticeQuiver) :
+    Nat.card (Path u v) = latticePathCount (v.x - u.x) (v.y - u.y) := by
+  by_cases h : u.x ≤ v.x ∧ u.y ≤ v.y
+  · rw [card_path u v (v.x - u.x).toNat (v.y - u.y).toNat (by omega) (by omega),
+      latticePathCount_of_nonneg (by omega) (by omega), Int.toNat_add (by omega) (by omega)]
+  · have := isEmpty_path (u := u) (v := v) (by omega)
+    rw [Nat.card_of_isEmpty]
+    rcases not_and_or.mp h with h | h
+    · exact (latticePathCount_of_neg_left (by omega) _).symm
+    · exact (latticePathCount_of_neg_right _ (by omega)).symm
+
 /-- There is a path from `u` to `v` exactly when `v` is weakly north-east of `u`. -/
 @[simp]
 theorem nonempty_path_iff : Nonempty (Path u v) ↔ u.x ≤ v.x ∧ u.y ≤ v.y := by
   refine ⟨fun ⟨p⟩ ↦ le_of_path p, fun h ↦ ?_⟩
   have hc := card_path u v (v.x - u.x).toNat (v.y - u.y).toNat (by omega) (by omega)
   exact (Nat.card_pos_iff.mp (hc ▸ Nat.choose_pos (Nat.le_add_right _ _))).1
+
+/-- **The east-then-north hook.** If `v` is weakly north-east of `u`, some path from `u` to `v`
+has all its vertices on the horizontal segment from `u` to `⟨v.x, u.y⟩` or on the vertical
+segment from `⟨v.x, u.y⟩` to `v`. -/
+theorem exists_path_hook (hx : u.x ≤ v.x) (hy : u.y ≤ v.y) :
+    ∃ p : Path u v, ∀ w ∈ p.vertices,
+      w.y = u.y ∧ u.x ≤ w.x ∧ w.x ≤ v.x ∨ w.x = v.x ∧ u.y ≤ w.y ∧ w.y ≤ v.y := by
+  obtain ⟨p⟩ := (nonempty_path_iff (u := u) (v := ⟨v.x, u.y⟩)).2 ⟨hx, le_rfl⟩
+  obtain ⟨q⟩ := (nonempty_path_iff (u := ⟨v.x, u.y⟩) (v := v)).2 ⟨le_rfl, hy⟩
+  refine ⟨p.comp q, fun w hw ↦ ?_⟩
+  rcases (Path.mem_vertices_comp p q).1 hw with hw | hw
+  · obtain ⟨p₁, p₂, -⟩ := p.exists_eq_comp_of_mem_vertices hw
+    exact .inl ⟨le_antisymm (le_of_path p₂).2 (le_of_path p₁).2, (le_of_path p₁).1,
+      (le_of_path p₂).1⟩
+  · obtain ⟨q₁, q₂, -⟩ := q.exists_eq_comp_of_mem_vertices hw
+    exact .inr ⟨le_antisymm (le_of_path q₂).1 (le_of_path q₁).1, (le_of_path q₁).2,
+      (le_of_path q₂).2⟩
 
 /-- The position on a path of its vertex on a given level lies within its vertex list. -/
 private theorem toNat_sub_lt_length_vertices (p : Path u v)

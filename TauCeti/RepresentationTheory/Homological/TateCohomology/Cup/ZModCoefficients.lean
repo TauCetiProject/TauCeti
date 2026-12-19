@@ -295,8 +295,7 @@ theorem cupMul_zmodPeriodicityClass_bijective {r r' : ℤ} (h : r + 2 = r') :
     Function.Bijective fun x : tateCohomology (Rep.trivial ℤ G (ZMod n)) r ↦
       cupMul (ZMod n) r 2 r' h x (zmodPeriodicityClass hg) := by
   simp only [cupMul_zmodPeriodicityClass]
-  exact ((tateCohomologyFunctor r').mapIso (ρ_ _)).toLinearEquiv.bijective.comp
-    (cup_intPeriodicityClass_bijective hg _ h)
+  exact rightUnitor_cup_intPeriodicityClass_bijective hg _ h
 
 /-- The inverse `t ∈ Ĥ⁻²(G, ℤ/n)` of the periodicity class `u`: the unique class with `t u = 1`. -/
 def zmodPeriodicityClassInv : tateCohomology (Rep.trivial ℤ G (ZMod n)) (-2) :=
