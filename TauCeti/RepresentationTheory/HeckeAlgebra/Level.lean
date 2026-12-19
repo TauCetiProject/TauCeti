@@ -82,10 +82,9 @@ instance Subgroup.isFiniteRelIndex_conjAct_of_finiteStabilizerOrbits
     [FiniteStabilizerOrbits G (G ⧸ K)] (g : G) :
     (ConjAct.toConjAct g • K).IsFiniteRelIndex K where
   relIndex_ne_zero := by
-    have hstab : stabilizer G ((1 : G) : G ⧸ K) = K := by ext x; simp
     have hfin : (orbit K ((g : G) : G ⧸ K)).Finite := by
       have h := FiniteStabilizerOrbits.finite_orbit (G := G) ((1 : G) : G ⧸ K) (g : G ⧸ K)
-      rwa [hstab] at h
+      rwa [MulAction.stabilizer_quotient] at h
     have hconj : ConjAct.toConjAct g • K = MulAut.conj g • K := by
       ext x
       simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]

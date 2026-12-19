@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
+import TauCeti.Data.List.ProdOfFn
 
 /-!
 # Double coset indicators and powers in the Hecke function algebra
@@ -155,11 +156,10 @@ theorem pow_indicatorDoubleCoset_apply_of_isCosetSystem {g : G}
     let e : (Σ i : κ, {c : Fin m → κ // (b i)⁻¹ * x ∈ (List.ofFn (b ∘ c)).prod • (K : Set G)}) ≃
         {c : Fin (m + 1) → κ // x ∈ (List.ofFn (b ∘ c)).prod • (K : Set G)} :=
       { toFun := fun ⟨i, ⟨c, hc⟩⟩ ↦ ⟨Fin.cons i c, by
-          rw [List.ofFn_succ, List.prod_cons, mul_smul]
-          simp only [Function.comp_apply, Fin.cons_zero, Fin.cons_succ]
+          rw [Fin.comp_cons, List.prod_ofFn_cons, mul_smul]
           exact Set.mem_smul_set_iff_inv_smul_mem.mpr hc⟩
         invFun := fun ⟨c, hc⟩ ↦ ⟨c 0, ⟨c ∘ Fin.succ, by
-          rw [List.ofFn_succ, List.prod_cons, Function.comp_apply, mul_smul] at hc
+          rw [List.prod_ofFn_succ, Function.comp_apply, mul_smul] at hc
           exact Set.mem_smul_set_iff_inv_smul_mem.mp hc⟩⟩
         left_inv := fun ⟨i, ⟨c, _⟩⟩ ↦
           Sigma.ext rfl (heq_of_eq (Subtype.ext (by ext j; simp)))

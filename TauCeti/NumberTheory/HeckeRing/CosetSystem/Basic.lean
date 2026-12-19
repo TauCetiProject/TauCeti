@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.HeckeRing.Basic
 
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Tactic.Group
+import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Map
 
@@ -169,7 +170,7 @@ theorem iUnion_prod_smul_eq_doubleCoset_pow {κ : Type*} {b : κ → G}
       simp only [Set.mem_iUnion]
       constructor
       · rintro ⟨c, hc⟩
-        rw [List.ofFn_succ, List.prod_cons, mul_smul] at hc
+        rw [List.prod_ofFn_succ, Function.comp_apply, mul_smul] at hc
         obtain ⟨y, hy, rfl⟩ := Set.mem_smul_set.mp hc
         exact Set.mul_mem_mul (hb.mem_doubleCoset (c 0))
           (ih ▸ Set.mem_iUnion.mpr ⟨c ∘ Fin.succ, hy⟩)
@@ -183,8 +184,7 @@ theorem iUnion_prod_smul_eq_doubleCoset_pow {κ : Type*} {b : κ → G}
           exact ⟨k * v, (mul_mem_doubleCoset_iff hk).mpr hv, z, hz, mul_assoc _ _ _⟩
         obtain ⟨c', hc'⟩ := Set.mem_iUnion.mp (ih.symm ▸ hky)
         refine ⟨Fin.cons i c', ?_⟩
-        rw [List.ofFn_succ, List.prod_cons, mul_smul]
-        simp only [Function.comp_apply, Fin.cons_zero, Fin.cons_succ]
+        rw [Fin.comp_cons, List.prod_ofFn_cons, mul_smul]
         exact Set.mem_smul_set.mpr ⟨k * y, hc', (mul_assoc _ _ _).symm⟩
 
 /-- The left cosets of a coset system are pairwise disjoint. -/

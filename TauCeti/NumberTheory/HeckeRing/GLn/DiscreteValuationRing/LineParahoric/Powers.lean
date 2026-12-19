@@ -75,7 +75,7 @@ private theorem exists_forall_mem_maximalIdeal_and_isUnit_det_toBlock_of_mem_dou
   let T : Matrix ι ι R := Matrix.diagonal (Pi.mulSingle i ϖ)
   have hT_map : T.map (algebraMap R K) =
       (GeneralLinearGroup.diagonal (Pi.mulSingle i π) : Matrix ι ι K) := by
-    rw [map_diagonal_mulSingle (map_zero _) (map_one _), hπ]
+    rw [map_diagonal_mulSingle (map_zero _) (map_one _), hπ, GeneralLinearGroup.coe_diagonal_apply]
     exact congrArg diagonal (funext fun j ↦
       (Pi.apply_mulSingle (fun _ ↦ Units.val) (fun _ ↦ Units.val_one) i π j).symm)
   obtain ⟨hT_col, hT_det⟩ := forall_diagonal_mulSingle_mem_maximalIdeal_and_isUnit_det_toBlock hϖ i
