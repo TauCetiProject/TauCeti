@@ -84,33 +84,16 @@ theorem moduleSourceAction_apply
     (h : LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) :
     moduleSourceAction q x h = h.comp x.unop := rfl
 
-/-- Matrix coordinates are the same actual coordinates as the opposite-linear decomposition. -/
-theorem coordinates_opposite_decomposition (hr : q ^ 2 = -1)
-    (h : LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) :
-    letI : Module (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ ℂ :=
-      characterModule q Fact.out
-    coordinateEquiv q hr h =
-      ![(oppositeDecomposition q hr h).1,
-        (oppositeDecomposition q hr h).2] := rfl
-
+omit [Fact (q ^ 2 ≠ 1)] in
 /-- The genuine opposite-module End algebra is the full two-by-two complex matrix algebra. -/
 @[expose] def moduleEndMatrixEquiv (hr : q ^ 2 = -1) :
     Module.End (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
       (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) ≃ₐ[ℂ]
-    Matrix (Fin 2) (Fin 2) ℂ :=
-  (moduleEndComplexEquiv q).trans
+    Matrix (Fin 2) (Fin 2) ℂ := by
+  letI : Fact (q ^ 2 ≠ 1) := ⟨by rw [hr]; norm_num⟩
+  exact (moduleEndComplexEquiv q).trans
     (((coordinateEquiv q hr).conjAlgEquiv ℂ).trans
       LinearMap.toMatrixAlgEquiv')
-
-omit [Fact (q ^ 2 ≠ 1)] in
-/-- Both primitive fourth roots give the actual module-End matrix algebra
-without extra hypotheses. -/
-@[expose] def rootModuleEndMatrixEquiv (hr : q ^ 2 = -1) :
-    Module.End (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
-      (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) ≃ₐ[ℂ]
-    Matrix (Fin 2) (Fin 2) ℂ := by
-  let instRoot : Fact (q ^ 2 ≠ 1) := ⟨by rw [hr]; norm_num⟩
-  exact moduleEndMatrixEquiv q hr
 
 /-- The lifted arbitrary source action occupies exactly its scalar matrix coordinates. -/
 theorem source_moduleEnd_matrix (hr : q ^ 2 = -1)
@@ -131,7 +114,7 @@ theorem moduleEnd_matrix_action (hr : q ^ 2 = -1)
       (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)))
     (h : LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) :
     coordinateEquiv q hr (T h) =
-      (rootModuleEndMatrixEquiv q hr T).mulVec
+      (moduleEndMatrixEquiv q hr T).mulVec
         (coordinateEquiv q hr h) := by
   let : Fact (q ^ 2 ≠ 1) := ⟨by rw [hr]; norm_num⟩
   change coordinateEquiv q hr (T h) =
@@ -195,53 +178,6 @@ theorem oppositeAction_not_surjective (hr : q ^ 2 = -1) :
     ((oppositeAction q).mem_range.mpr ⟨x, hx⟩)
 
 
-/-- Arbitrary actual opposite-module End composition corresponds to matrix multiplication. -/
-theorem moduleEnd_product (hr : q ^ 2 = -1)
-    (T U : Module.End (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
-      (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1))) :
-    moduleEndMatrixEquiv q hr (T * U) =
-      moduleEndMatrixEquiv q hr T *
-        moduleEndMatrixEquiv q hr U :=
-  (moduleEndMatrixEquiv q hr).map_mul T U
-
-/-- Every matrix is realized by an actual opposite-module End, with its full action formula. -/
-theorem moduleEnd_matrix (hr : q ^ 2 = -1)
-    (A : Matrix (Fin 2) (Fin 2) ℂ)
-    (h : LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) :
-    moduleEndMatrixEquiv q hr
-      ((moduleEndMatrixEquiv q hr).symm A) = A ∧
-    coordinateEquiv q hr
-      ((moduleEndMatrixEquiv q hr).symm A h) =
-      A.mulVec (coordinateEquiv q hr h) := by
-  constructor
-  · exact (moduleEndMatrixEquiv q hr).apply_symm_apply A
-  · have H := moduleEnd_matrix_action q hr
-      ((moduleEndMatrixEquiv q hr).symm A) h
-    change coordinateEquiv q hr
-      ((moduleEndMatrixEquiv q hr).symm A h) =
-      (moduleEndMatrixEquiv q hr
-        ((moduleEndMatrixEquiv q hr).symm A)).mulVec
-          (coordinateEquiv q hr h) at H
-    simpa only [(moduleEndMatrixEquiv q hr).apply_symm_apply] using H
-
-omit [Fact (q ^ 2 ≠ 1)] in
-/-- Every actual module End intertwines arbitrary opposite source action on every actual Hom. -/
-theorem moduleEnd_equivariance
-    (T : Module.End (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
-      (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)))
-    (x : (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ)
-    (h : LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) :
-    T (h.comp x.unop) = (T h).comp x.unop := T.map_smul x h
-
-/-- Full module-End matrix algebra coexists with the faithful nonfull source action. -/
-theorem moduleEnd_faithful_not_full (hr : q ^ 2 = -1) :
-    Function.Injective (oppositeAction q) ∧
-    ¬Function.Surjective (oppositeAction q) ∧
-    Function.Surjective (moduleEndMatrixEquiv q hr) :=
-  ⟨oppositeAction_injective q hr,
-    oppositeAction_not_surjective q hr,
-    (moduleEndMatrixEquiv q hr).surjective⟩
-
 /-- Faithful-but-not-full holds with the genuine opposite-module End algebra as target. -/
 theorem moduleEnd_actual_source_image (hr : q ^ 2 = -1) :
     Function.Injective (moduleSourceAction q) ∧
@@ -258,19 +194,5 @@ theorem moduleEnd_actual_source_image (hr : q ^ 2 = -1) :
     refine ⟨x, ?_⟩
     have H := congrArg (moduleEndComplexEquiv q) hx
     simpa [moduleSourceAction] using H
-
-omit [Fact (q ^ 2 ≠ 1)] in
-/-- Every matrix has a unique actual module-End realization at either primitive fourth root. -/
-theorem moduleEnd_root_realization (hr : q ^ 2 = -1)
-    (A : Matrix (Fin 2) (Fin 2) ℂ) :
-    ∃! T : Module.End (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
-      (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)),
-      rootModuleEndMatrixEquiv q hr T = A := by
-  refine ⟨(rootModuleEndMatrixEquiv q hr).symm A,
-    (rootModuleEndMatrixEquiv q hr).apply_symm_apply A, ?_⟩
-  intro T hT
-  exact (rootModuleEndMatrixEquiv q hr).injective
-    (hT.trans ((rootModuleEndMatrixEquiv q hr).apply_symm_apply A).symm)
-
 
 end TauCeti.UqSl2.LadderModule.HighestWeightTwo.NegativeHom

@@ -363,14 +363,6 @@ theorem projections_apply (hr : q ^ 2 = -1)
       secondProjection q hr h) = linearEquiv q hr h :=
   rfl
 
-omit [Fact (q ^ 2 ≠ 1)] in
-/-- Multiplication of arbitrary opposite inputs has the actual precomposition order. -/
-theorem opposite_action_order
-    (x y : (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ)
-    (h : LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) :
-    (x * y) • h = x • (y • h) ∧ (x * y) • h = (h.comp y.unop).comp x.unop := by
-  exact ⟨mul_smul x y h, rfl⟩
-
 end Decomposition
 
 /-- The actual algebra action supplies the complex/opposite-source/Hom scalar tower. -/
@@ -385,18 +377,9 @@ theorem oppositeScalarTower :
   rw [map_smul]
   rfl
 
-/-- Full native coordinates expressed as the standard Fin 2 vector. -/
-@[expose] def pairEquiv : (ℂ × ℂ) ≃ₗ[ℂ] (Fin 2 → ℂ) where
-  toFun z := ![z.1, z.2]
-  invFun z := (z 0, z 1)
-  left_inv z := rfl
-  right_inv z := by ext i; fin_cases i <;> rfl
-  map_add' a b := by ext i; fin_cases i <;> rfl
-  map_smul' c z := by ext i; fin_cases i <;> rfl
-
 /-- All two-coordinate vectors are genuine native negative Hom maps. -/
 @[expose] def coordinateEquiv (hr : q ^ 2 = -1) :
     (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) ≃ₗ[ℂ] (Fin 2 → ℂ) :=
-  (linearEquiv q hr).trans pairEquiv
+  (linearEquiv q hr).trans (LinearEquiv.finTwoArrow ℂ ℂ).symm
 
 end TauCeti.UqSl2.LadderModule.HighestWeightTwo.NegativeHom
