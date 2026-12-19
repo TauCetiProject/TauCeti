@@ -11,7 +11,7 @@ import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Analysis.SpecialFunctions.Log.Sum
 
 /-!
-# Two-sided bounds on `log ⌊x⌋!` with half-logarithmic error
+# Bounds on `log ⌊x⌋!` and an explicit Stirling upper bound
 
 For every real `x ≥ 1`,
 `x log x - x - (1 / 2) log x + (1 / 2) log π ≤ log ⌊x⌋₊! ≤ x log x - x + (1 / 2) log x + 1`,
@@ -27,6 +27,11 @@ least `√π` (`Stirling.le_log_factorial_stirling`), which gives the lower boun
 `n = ⌊x⌋₊` to the real `x` uses that `t log t - t` is nondecreasing on `[1, ∞)`, with increment
 at most `log x` over `[n, x]`.
 
+For positive integers, the factor `exp (1 / (12n))` bounds the ratio of `n!` to Stirling's
+approximation. This gives the factorial estimate used by Bennett and Siksek. We telescope
+Robbins' step estimate `Stirling.log_stirlingSeq_sdiff_le` over `m ≤ j < n` for `1 ≤ m ≤ n`,
+then pass to the limit using `Stirling.tendsto_stirlingSeq_sqrt_pi`.
+
 Separately, the elementary bound `x ^ n / n! ≤ e ^ x` for `n = ⌊x⌋₊` (a single term of the
 exponential series, `Real.pow_div_factorial_le_exp`) gives `∑_{1 ≤ k ≤ x} log (x / k) ≤ x` for
 every real `x ≥ 0`.
@@ -41,10 +46,21 @@ every real `x ≥ 0`.
   for `1 ≤ x`.
 * `Real.abs_log_floor_factorial_sub_le`: `|log ⌊x⌋₊! - (x log x - x)| ≤ (1 / 2) log x + 1`
   for `1 ≤ x`.
+* `Stirling.log_stirlingSeq_sub_le` bounds the logarithmic difference for `m ≤ n`.
+* `Stirling.log_stirlingSeq_sub_log_sqrt_pi_le` and `Stirling.stirlingSeq_le_sqrt_pi_mul_exp`
+  give upper bounds for `log (stirlingSeq n) - log √π` and `stirlingSeq n` for every natural `n`.
+* `Stirling.factorial_le_stirling` gives `n! ≤ √(2πn) (n / e) ^ n exp (1 / (12n))` for `n ≠ 0`.
 * `TauCeti.factorial_le_exp_one_mul_sqrt_mul_pow`: `n! ≤ e √n (n / e) ^ n` for `n ≠ 0`.
 * `TauCeti.eventually_factorial_succ_mul_pow_le`: for `0 < d < e`, eventually
   `(n + 1)! d ^ (n + 1) ≤ (n + 1) ^ (n + 1)`.
 * `Real.sum_log_div_le`: `∑_{1 ≤ k ≤ x} log (x / k) ≤ x` for `0 ≤ x`.
+
+## References
+
+* H. Robbins, *A Remark on Stirling's Formula*, Amer. Math. Monthly 62 (1955), 26–29.
+  We prove a non-strict version of the upper bound in (1)–(2).
+* M. A. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
+  sums*, Ann. of Math. 191 (2020), proof of Proposition 9.1, p. 384.
 -/
 
 public section
@@ -174,6 +190,55 @@ theorem sum_log_div_le (hx : 0 ≤ x) : ∑ k ∈ Finset.Icc 1 ⌊x⌋₊, log (
   exact (log_le_iff_le_exp (by positivity)).mpr (pow_div_factorial_le_exp x hx _)
 
 end Real
+
+namespace Stirling
+
+open Filter Real
+
+/-- For `m ≤ n`, the difference `log (stirlingSeq m) - log (stirlingSeq n)` is at most
+`1 / (12m) - 1 / (12n)`. This includes `m = 0` with `log 0 = 0` and `1 / 0 = 0`. -/
+theorem log_stirlingSeq_sub_le {m n : ℕ} (hmn : m ≤ n) :
+    log (stirlingSeq m) - log (stirlingSeq n) ≤ 1 / (12 * m) - 1 / (12 * n) := by
+  -- `sum_Ico_sub` telescopes forward differences, while Robbins bounds the backward ones.
+  have reverse_sub (a b c d : ℝ) : a - b ≤ c - d ↔ d - c ≤ b - a := by
+    rw [← neg_le_neg_iff, neg_sub, neg_sub]
+  rw [reverse_sub, ← sum_Ico_sub (fun j : ℕ ↦ 1 / (12 * (j : ℝ))) hmn,
+    ← sum_Ico_sub (fun j ↦ log (stirlingSeq j)) hmn]
+  refine sum_le_sum fun j _ ↦ ?_
+  rw [reverse_sub]
+  -- At zero the reciprocal difference is negative, so the step bound alone does not suffice.
+  rcases eq_or_ne j 0 with rfl | hj
+  · simp [log_div, log_sqrt]
+    linarith [log_le_sub_one_of_pos zero_lt_two]
+  refine (log_stirlingSeq_sdiff_le j).trans_eq ?_
+  push_cast
+  field
+
+/-- For every natural `n`, the difference between `log (stirlingSeq n)` and its limit
+`log √π` is bounded above by `1 / (12n)`. -/
+theorem log_stirlingSeq_sub_log_sqrt_pi_le (n : ℕ) :
+    log (stirlingSeq n) - log √π ≤ 1 / (12 * n) := by
+  refine le_of_tendsto ((tendsto_stirlingSeq_sqrt_pi.log (by positivity)).const_sub _) ?_
+  filter_upwards [eventually_ge_atTop n] with m hm
+  exact (log_stirlingSeq_sub_le hm).trans (sub_le_self _ (by positivity))
+
+/-- The Stirling sequence is at most `√π exp (1 / (12n))` for every natural `n`. -/
+theorem stirlingSeq_le_sqrt_pi_mul_exp (n : ℕ) :
+    stirlingSeq n ≤ √π * exp (1 / (12 * n)) := by
+  rw [← exp_log (by positivity : 0 < √π), ← exp_add]
+  exact le_exp_of_log_le (sub_le_iff_le_add'.mp (log_stirlingSeq_sub_log_sqrt_pi_le n))
+
+/-- Stirling's upper bound for `n ≠ 0` with error factor `exp (1 / (12n))`, complementing
+`Stirling.le_factorial_stirling`. -/
+theorem factorial_le_stirling {n : ℕ} (hn : n ≠ 0) :
+    (n ! : ℝ) ≤ √(2 * π * n) * (n / exp 1) ^ n * exp (1 / (12 * n)) := by
+  have h := stirlingSeq_le_sqrt_pi_mul_exp n
+  rw [stirlingSeq, div_le_iff₀ (by positivity)] at h
+  refine h.trans_eq ?_
+  rw [mul_right_comm (2 : ℝ) π, sqrt_mul (by positivity) π]
+  ac_rfl
+
+end Stirling
 
 namespace TauCeti
 
