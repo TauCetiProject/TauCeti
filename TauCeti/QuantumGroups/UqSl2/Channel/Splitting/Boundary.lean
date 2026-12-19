@@ -38,4 +38,40 @@ theorem nativeChannel_isCompl_iff :
         (Submodule.subset_span (by simp)) hcup)
   · exact nativeChannel_isCompl q
 
+/-- Raw cap evaluation is injective on the actual cup line exactly off the zero eigenvalue. -/
+theorem nativeChannelCupCap_injective_iff :
+    Function.Injective ((nativeChannelCap q).domRestrict
+      (Submodule.span ℂ {nativeChannelCup q})) ↔ q ^ 2 + 1 ≠ 0 := by
+  constructor
+  · intro hi hz
+    let a : Submodule.span ℂ {nativeChannelCup q} :=
+      ⟨nativeChannelCup q, Submodule.subset_span (by simp)⟩
+    have he : (nativeChannelCap q).domRestrict _ a =
+        (nativeChannelCap q).domRestrict (Submodule.span ℂ {nativeChannelCup q}) 0 := by
+      change nativeChannelCap q (nativeChannelCup q) = nativeChannelCap q 0
+      rw [nativeChannelCap_cup, hz, map_zero]
+    exact nativeChannelCup_ne_zero q
+      (congrArg (fun v : Submodule.span ℂ {nativeChannelCup q} =>
+        (v : NativeChannelTensor q)) (hi he))
+  · exact nativeChannelCupCap_injective q
+
+/-- Raw cap evaluation covers every scalar on the actual cup line
+exactly off the zero eigenvalue. -/
+theorem nativeChannelCupCap_surjective_iff :
+    Function.Surjective ((nativeChannelCap q).domRestrict
+      (Submodule.span ℂ {nativeChannelCup q})) ↔ q ^ 2 + 1 ≠ 0 := by
+  constructor
+  · intro hs hz
+    have hline : Submodule.span ℂ {nativeChannelCup q} ≤
+        LinearMap.ker (nativeChannelCap q) := by
+      apply Submodule.span_le.mpr
+      intro v hv
+      have hv' : v = nativeChannelCup q := by simpa using hv
+      change nativeChannelCap q v = 0
+      rw [hv', nativeChannelCap_cup, hz]
+    obtain ⟨a, ha⟩ := hs 1
+    have hzero : nativeChannelCap q a = 0 := LinearMap.mem_ker.mp (hline a.property)
+    exact zero_ne_one (hzero.symm.trans ha)
+  · exact nativeChannelCupCap_surjective q
+
 end TauCeti.UqSl2
