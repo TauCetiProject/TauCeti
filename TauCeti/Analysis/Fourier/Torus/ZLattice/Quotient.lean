@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Analysis.Fourier.Torus.Projection
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
@@ -19,7 +20,8 @@ import TauCeti.Analysis.Fourier.Monomial
 A lattice basis identifies the quotient by the lattice with the unit torus. Pulling back its
 Fourier modes gives the characters of the lattice quotient. In an inner product space, the
 frequency of a mode is the adjoint of the real coordinate map applied to its integer index:
-if the columns of the lattice basis form a matrix `A`, this is `A⁻ᵀ n`.
+if the columns of the lattice basis form a matrix `A`, this is `A⁻ᵀ n`. These frequencies range
+over exactly `ZLattice.dual L.toIntSubmodule`.
 
 Circle coordinates preserve Haar probability, so finite Fourier sums have precisely their
 usual torus norms. This transports multiplier estimates without covolume factors.
@@ -133,6 +135,32 @@ theorem inner_coe_basis_dualLatticePoint (i : d) (n : d → ℤ) :
     euclideanEquivL_basis]
   simp [EuclideanSpace.inner_single_left]
 
+/-- Every integer Fourier index gives a point of the dual period lattice. -/
+theorem dualLatticePoint_mem_dual (n : d → ℤ) :
+    b.dualLatticePoint n ∈ ZLattice.dual L.toIntSubmodule := by
+  classical
+  refine ZLattice.mem_dual.mpr fun y hy ↦ ?_
+  let z : L.toIntSubmodule := ⟨y, hy⟩
+  refine ⟨∑ i, b.repr z i * n i, ?_⟩
+  rw [real_inner_comm]
+  have hz := congrArg (fun v : L.toIntSubmodule ↦ ⟪(v : E), b.dualLatticePoint n⟫)
+    (b.sum_repr z)
+  simpa only [Submodule.coe_sum, Submodule.coe_smul, sum_inner,
+    inner_smul_left_eq_smul, inner_coe_basis_dualLatticePoint, zsmul_eq_mul,
+    Int.cast_sum, Int.cast_mul] using hz.symm
+
+/-- Every point of the dual period lattice is the frequency of an integer Fourier index. -/
+theorem exists_dualLatticePoint_eq {x : E} (hx : x ∈ ZLattice.dual L.toIntSubmodule) :
+    ∃ n : d → ℤ, b.dualLatticePoint n = x := by
+  classical
+  have hn : ∀ i, ∃ n : ℤ, ⟪(b i : E), x⟫ = n := fun i ↦ by
+    simpa only [real_inner_comm] using ZLattice.mem_dual.mp hx (b i) (b i).property
+  choose n hn using hn
+  refine ⟨n, ext_inner_left ℝ fun v ↦ ?_⟩
+  rw [← (b.ofZLatticeBasis ℝ L.toIntSubmodule).sum_repr v, sum_inner, sum_inner]
+  simp only [real_inner_smul_left, ofZLatticeBasis_apply,
+    inner_coe_basis_dualLatticePoint, hn]
+
 /-- The dual frequency of the zero integer index is zero. -/
 @[simp]
 theorem dualLatticePoint_zero : b.dualLatticePoint 0 = 0 := by
@@ -148,8 +176,10 @@ theorem dualLatticePoint_neg (n : d → ℤ) :
 @[simp]
 theorem dualLatticePoint_add (n m : d → ℤ) :
     b.dualLatticePoint (n + m) = b.dualLatticePoint n + b.dualLatticePoint m := by
-  simp [dualLatticePoint_def, ← sub_neg_eq_add, TauCeti.latticePoint_sub,
-    TauCeti.latticePoint_neg]
+  simp only [dualLatticePoint_def, ← map_add]
+  congr 1
+  ext i
+  simp
 
 /-- A lattice Fourier mode lifted to Euclidean space is the plane wave at its dual-lattice
 frequency. -/

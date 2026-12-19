@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Torus.ZLatticeQuotient
+public import TauCeti.Analysis.Fourier.Torus.ZLattice.Quotient
 public import TauCeti.Analysis.Fourier.Multiplier.DeLeeuw
 import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 
