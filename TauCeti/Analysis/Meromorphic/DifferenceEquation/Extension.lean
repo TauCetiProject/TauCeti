@@ -352,10 +352,10 @@ theorem existsUnique_horizontalOnComplZero_of_germ_infty :
     have hLHS : (HInfty.map (meromorphicGerms.rescale q⁻¹)).map (meromorphicGerms.rescale q) =
         HInfty := by ext i j; simp [← AlgEquiv.trans_apply]
     have hL : (B.map germAtInfty).map (meromorphicGerms.rescale q) = Ltilde.map germAtZero := by
-      ext i j
+      refine Matrix.ext fun i j ↦ ?_
       exact (germAtZero_complZeroEquivPlane_rescale_inv q (B i j)).symm
     have hR : (A⁻¹.map germAtInfty).map (meromorphicGerms.rescale q) = Rtilde.map germAtZero := by
-      ext i j
+      refine Matrix.ext fun i j ↦ ?_
       exact (germAtZero_complZeroEquivPlane_rescale_inv q (A⁻¹ i j)).symm
     have h2 := congrArg (Matrix.map · (meromorphicGerms.rescale q)) h1
     rwa [hLHS, Matrix.map_mul, Matrix.map_mul, hL, hR] at h2
