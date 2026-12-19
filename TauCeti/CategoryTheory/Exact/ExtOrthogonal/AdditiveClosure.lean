@@ -112,4 +112,26 @@ theorem hasInjectiveDimensionLE_of_additiveClosure {n : ℕ} (hd : HasInjectiveD
   (injectiveDimension_le_iff X n).1
     ((injectiveDimension_le_of_additiveClosure hX).trans ((injectiveDimension_le_iff T n).2 hd))
 
+/-- Equal additive closures give equal projective dimensions. -/
+theorem projectiveDimension_eq_of_additiveClosure_eq (h : additiveClosure T = additiveClosure M) :
+    projectiveDimension T = projectiveDimension M :=
+  le_antisymm (projectiveDimension_le_of_additiveClosure (additiveClosure_le_iff.1 h.le))
+    (projectiveDimension_le_of_additiveClosure (additiveClosure_le_iff.1 h.ge))
+
+/-- Equal additive closures give equal injective dimensions. -/
+theorem injectiveDimension_eq_of_additiveClosure_eq (h : additiveClosure T = additiveClosure M) :
+    injectiveDimension T = injectiveDimension M :=
+  le_antisymm (injectiveDimension_le_of_additiveClosure (additiveClosure_le_iff.1 h.le))
+    (injectiveDimension_le_of_additiveClosure (additiveClosure_le_iff.1 h.ge))
+
+/-- A projective dimension bound passes to any generator of the same additive closure. -/
+theorem hasProjectiveDimensionLE_of_additiveClosure_eq {n : ℕ} (hd : HasProjectiveDimensionLE T n)
+    (h : additiveClosure T = additiveClosure M) : HasProjectiveDimensionLE M n :=
+  hasProjectiveDimensionLE_of_additiveClosure hd M (additiveClosure_le_iff.1 h.ge)
+
+/-- An injective dimension bound passes to any generator of the same additive closure. -/
+theorem hasInjectiveDimensionLE_of_additiveClosure_eq {n : ℕ} (hd : HasInjectiveDimensionLE T n)
+    (h : additiveClosure T = additiveClosure M) : HasInjectiveDimensionLE M n :=
+  hasInjectiveDimensionLE_of_additiveClosure hd M (additiveClosure_le_iff.1 h.ge)
+
 end TauCeti
