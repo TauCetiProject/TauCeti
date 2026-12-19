@@ -10,10 +10,10 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Probability.RandomField.Stationary
 import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Analysis.Calculus.Deriv.QuadraticRemainder
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
 /-!
@@ -84,37 +84,6 @@ theorem integral_halfQuadraticVariation [IsFiniteMeasure P] (hZ : IsSecondOrderS
   simp only [hI.integral_sq_sub, hlag, hγ, sum_const, card_range, nsmul_eq_mul]
   ring
 
-/-- A double sum over `j, k < n` of an even function of `j - k`, grouped by the lag `|j - k|`. -/
-private theorem sum_range_sum_range_sub {f : ℝ → ℝ} (hf : ∀ x, f (-x) = f x) (n : ℕ) :
-    ∑ j ∈ range n, ∑ k ∈ range n, f ((j : ℝ) - k) =
-      n * f 0 + 2 * ∑ l ∈ Ico 1 n, ((n : ℝ) - l) * f l := by
-  have hT (n : ℕ) : ∑ k ∈ range n, f ((n : ℝ) - k) = ∑ l ∈ Ico 1 (n + 1), f l := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [sum_range_succ', sum_Ico_succ_top (by omega), ← ih]
-      push_cast
-      simp only [add_sub_add_right_eq_sub, sub_zero]
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hT' : ∑ j ∈ range n, f ((j : ℝ) - n) = ∑ l ∈ Ico 1 (n + 1), f l := by
-      rw [← hT]
-      exact sum_congr rfl fun j _ ↦ by rw [← hf, neg_sub]
-    have hshift :
-        ∑ l ∈ Ico 1 (n + 1), ((n : ℝ) - l) * f l = ∑ l ∈ Ico 1 n, ((n : ℝ) - l) * f l := by
-      rcases Nat.eq_zero_or_pos n with rfl | hn
-      · simp
-      · rw [sum_Ico_succ_top hn, sub_self, zero_mul, add_zero]
-    have hsplit : ∑ l ∈ Ico 1 (n + 1), (((n + 1 : ℕ) : ℝ) - l) * f l =
-        ∑ l ∈ Ico 1 (n + 1), ((n : ℝ) - l) * f l + ∑ l ∈ Ico 1 (n + 1), f l := by
-      rw [← sum_add_distrib]
-      exact sum_congr rfl fun l _ ↦ by push_cast; ring
-    rw [sum_range_succ, sum_congr rfl fun j _ ↦ sum_range_succ _ _, sum_add_distrib, ih, hT',
-      sum_range_succ, hT, hsplit, hshift, sub_self]
-    push_cast
-    ring
-
 /-- The covariance of two increments `Z ((j + 1) / n) - Z (j / n)` and `Z ((k + 1) / n) - Z (k / n)`
 of a second-order stationary process is a second difference of its stationary covariance. -/
 private theorem covariance_sub_sub_eq [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P)
@@ -149,13 +118,8 @@ theorem variance_halfQuadraticVariation (hG : IsGaussianProcess Z P)
   obtain ⟨hI, -⟩ := hZ.isIntrinsicallyStationary
   -- The increments `W j = Z ((j + 1) / n) - Z (j / n)` form a centred Gaussian process.
   set W : ℕ → Ω → ℝ := fun j ω ↦ Z (((j : ℝ) + 1) / n) ω - Z ((j : ℝ) / n) ω
-  have hWG : IsGaussianProcess W P := by
-    classical
-    exact hG.of_isGaussianProcess fun j ↦ ⟨{((j : ℝ) + 1) / n, (j : ℝ) / n},
-      { toFun x := x ⟨((j : ℝ) + 1) / n, by simp⟩ - x ⟨(j : ℝ) / n, by simp⟩
-        map_add' x y := by simp; abel
-        map_smul' a x := by simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring },
-      by simp [W]⟩
+  have hWG : IsGaussianProcess W P :=
+    hG.sub_comp (fun j : ℕ ↦ ((j : ℝ) + 1) / n) fun j : ℕ ↦ (j : ℝ) / n
   have hW0 (j : ℕ) : P[W j] = 0 := hI.integral_sub_eq_zero' _ _
   -- Their covariances depend on the lag through the second difference `c` of `K`.
   set c : ℝ → ℝ := fun x ↦ 2 * K (x / n) - K ((x + 1) / n) - K ((x - 1) / n)
@@ -169,140 +133,27 @@ theorem variance_halfQuadraticVariation (hG : IsGaussianProcess Z P)
     rw [e1, e2, e3, hKn, hKn, hKn]
     ring
   have hc0 : c 0 = 2 * (K 0 - K (1 / n)) := by
-    have e : ((0 : ℝ) - 1) / n = -(1 / n) := by ring
-    simp only [c, zero_div, zero_add]
-    rw [e, hKn]
+    simp only [c, zero_div, zero_add, zero_sub, neg_div, hKn]
     ring
-  -- Isserlis' theorem gives `Var U_n = (1 / 2) ∑_{j, k} cov(W j, W k)²`.
+  -- Isserlis' theorem gives `Var U_n = (1 / 2) ∑_{j, k} cov(W k, W j)²`, a sum over lags `k - j`.
   have hfun : halfQuadraticVariation Z n =
       fun ω ↦ (1 / 2) * ∑ j ∈ range n, (W j ω - P[W j]) ^ 2 := by
     ext ω
     simp only [hW0, sub_zero, halfQuadraticVariation_def, W]
   have hvar : Var[halfQuadraticVariation Z n; P] =
-      (1 / 2) * ∑ j ∈ range n, ∑ k ∈ range n, c ((j : ℝ) - k) ^ 2 := by
-    rw [hfun, variance_const_mul, hWG.variance_sum_sub_sq]
-    simp only [hcov]
+      (1 / 2) * ∑ j ∈ range n, ∑ k ∈ range n, (fun m : ℤ ↦ c m ^ 2) ((k : ℤ) - j) := by
+    rw [hfun, variance_const_mul, hWG.variance_sum_sub_sq, sum_comm]
+    push_cast [hcov]
     ring
-  rw [hvar, sum_range_sum_range_sub (f := fun x ↦ c x ^ 2) hc_neg, hc0]
+  have hpair (l : ℕ) (hl : l ∈ Ico 1 n) : (n - l) • ((fun m : ℤ ↦ c m ^ 2) l +
+      (fun m : ℤ ↦ c m ^ 2) (-l)) = 2 * (((n : ℝ) - l) * c l ^ 2) := by
+    push_cast [nsmul_eq_mul, Nat.cast_sub (mem_Ico.1 hl).2.le, hc_neg]
+    ring
+  rw [hvar, sum_range_sum_range_int_sub_eq (fun m : ℤ ↦ c m ^ 2) n, sum_congr rfl hpair, ← mul_sum,
+    nsmul_eq_mul]
+  push_cast
+  rw [hc0]
   ring
-
-/-- If `K` is twice continuously differentiable on `(0, 1]` with second derivative bounded by `M`
-there, then its second differences on `[0, 1]` with step `h` are at most `M h²`. -/
-private theorem abs_add_sub_two_mul_add_le {K : ℝ → ℝ} {M : ℝ} (hc : ContinuousOn K (Icc 0 1))
-    (hK2 : ContDiffOn ℝ 2 K (Ioc 0 1))
-    (hM : ∀ t ∈ Ioc (0 : ℝ) 1, |iteratedDerivWithin 2 K (Ioc 0 1) t| ≤ M)
-    {x h : ℝ} (hh : 0 ≤ h) (h0 : 0 ≤ x - h) (h1 : x + h ≤ 1) :
-    |K (x + h) - 2 * K x + K (x - h)| ≤ M * h ^ 2 := by
-  obtain ⟨hdiff, -, hK1⟩ := (contDiffOn_succ_iff_deriv_of_isOpen (n := 1) isOpen_Ioo).1
-    (hK2.mono Set.Ioo_subset_Ioc_self)
-  have hdd : DifferentiableOn ℝ (deriv K) (Ioo 0 1) := hK1.differentiableOn one_ne_zero
-  rcases hh.eq_or_lt with rfl | hpos
-  · ring_nf
-    simp
-  have hsub : Ioo (x - h) (x + h) ⊆ Ioo 0 1 := Set.Ioo_subset_Ioo h0 h1
-  obtain ⟨ξ, hξ, heq⟩ := exists_hasDerivAt_add_sub_two_mul_eq hpos
-    (hc.mono (Set.Icc_subset_Icc h0 h1))
-    (fun y hy ↦ (hdiff.differentiableAt (isOpen_Ioo.mem_nhds (hsub hy))).hasDerivAt)
-    (fun y hy ↦ (hdd.differentiableAt (isOpen_Ioo.mem_nhds (hsub hy))).hasDerivAt)
-  -- At interior points the second derivative within `(0, 1]` is `deriv (deriv K)`.
-  have h2 : iteratedDerivWithin 2 K (Ioc 0 1) ξ = deriv (deriv K) ξ := by
-    rw [iteratedDerivWithin_eq_iteratedFDerivWithin,
-      ← iteratedFDerivWithin_inter_open isOpen_Ioo (hsub hξ),
-      Set.inter_eq_right.2 Set.Ioo_subset_Ioc_self, ← iteratedDerivWithin_eq_iteratedFDerivWithin,
-      iteratedDerivWithin_of_isOpen isOpen_Ioo (hsub hξ), iteratedDeriv_succ, iteratedDeriv_one]
-  rw [show K (x + h) - 2 * K x + K (x - h) = K (x + h) + K (x - h) - 2 * K x by ring, heq,
-    abs_mul, abs_of_nonneg (sq_nonneg h), ← h2, mul_comm]
-  gcongr
-  exact hM ξ (Set.Ioo_subset_Ioc_self (hsub hξ))
-
-/-- If `φ s / s → 0` as `s → 0⁺` and `|φ (2 s) / (2 s) - φ s / s| ≤ M s` for `0 < s ≤ 1 / 2`, then
-`|φ t| ≤ M t²` for `0 < t ≤ 1`: sum the increments of `φ s / s` over the points `t / 2 ^ k`. -/
-private theorem abs_le_mul_sq_of_abs_div_sub_div_le {φ : ℝ → ℝ} {M : ℝ} (hM : 0 ≤ M)
-    (hlim : Tendsto (fun s ↦ φ s / s) (𝓝[>] 0) (𝓝 0))
-    (hstep : ∀ s, 0 < s → 2 * s ≤ 1 → |φ (2 * s) / (2 * s) - φ s / s| ≤ M * s)
-    {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) : |φ t| ≤ M * t ^ 2 := by
-  have hiter (k : ℕ) :
-      |φ t / t - φ (t * (1 / 2) ^ k) / (t * (1 / 2) ^ k)| ≤ M * t * (1 - (1 / 2) ^ k) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have hs : 0 < t * (1 / 2) ^ (k + 1) := by positivity
-      have h2s : 2 * (t * (1 / 2) ^ (k + 1)) = t * (1 / 2) ^ k := by
-        rw [pow_succ]
-        ring
-      have hle : t * (1 / 2) ^ k ≤ 1 := by
-        calc t * (1 / 2) ^ k ≤ 1 * 1 :=
-              mul_le_mul ht1 (pow_le_one₀ (by norm_num) (by norm_num)) (by positivity) zero_le_one
-          _ = 1 := one_mul 1
-      have h := hstep _ hs (h2s ▸ hle)
-      rw [h2s] at h
-      calc _ ≤ |φ t / t - φ (t * (1 / 2) ^ k) / (t * (1 / 2) ^ k)| +
-            |φ (t * (1 / 2) ^ k) / (t * (1 / 2) ^ k) -
-              φ (t * (1 / 2) ^ (k + 1)) / (t * (1 / 2) ^ (k + 1))| := abs_sub_le _ _ _
-        _ ≤ M * t * (1 - (1 / 2) ^ k) + M * (t * (1 / 2) ^ (k + 1)) := add_le_add ih h
-        _ = M * t * (1 - (1 / 2) ^ (k + 1)) := by
-          rw [pow_succ]
-          ring
-  have hu : Tendsto (fun k : ℕ ↦ t * (1 / 2) ^ k) atTop (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, Eventually.of_forall fun k ↦ Set.mem_Ioi.2 (by positivity)⟩
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
-      (by norm_num)).const_mul t
-  have hl := ((hlim.comp hu).abs).const_add (M * t)
-  rw [abs_zero, add_zero] at hl
-  have hρ : |φ t / t| ≤ M * t := by
-    refine ge_of_tendsto' hl fun k ↦ ?_
-    have h1 := abs_sub_abs_le_abs_sub (φ t / t) (φ (t * (1 / 2) ^ k) / (t * (1 / 2) ^ k))
-    have h2 : M * t * (1 - (1 / 2) ^ k) ≤ M * t := by
-      nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) k, mul_nonneg hM ht0.le]
-    simp only [Function.comp_apply]
-    linarith [hiter k]
-  rw [abs_div, abs_of_pos ht0, div_le_iff₀ ht0] at hρ
-  linarith
-
-/-- **Expansion at the origin.** If `K(t) = C - D |t| + o(|t|)` and `K` is twice
-continuously differentiable on `(0, 1]` with bounded second derivative there, then
-`|K(t) - (C - D t)| ≤ A t²` on `[0, 1]` and `|K(x + h) - 2 K(x) + K(x - h)| ≤ A h²` whenever
-`0 ≤ x - h` and `x + h ≤ 1`, for one constant `A`. -/
-theorem exists_sq_bounds_of_isLittleO_of_contDiffOn {K : ℝ → ℝ} {C D : ℝ}
-    (hK : (fun t ↦ K t - (C - D * |t|)) =o[𝓝 0] fun t ↦ t)
-    (hK2 : ContDiffOn ℝ 2 K (Ioc 0 1))
-    (hK2b : ∃ M, ∀ t ∈ Ioc (0 : ℝ) 1, |iteratedDerivWithin 2 K (Ioc 0 1) t| ≤ M) :
-    ∃ A, (∀ t ∈ Icc (0 : ℝ) 1, |K t - (C - D * t)| ≤ A * t ^ 2) ∧
-      ∀ x h, 0 ≤ h → 0 ≤ x - h → x + h ≤ 1 → |K (x + h) - 2 * K x + K (x - h)| ≤ A * h ^ 2 := by
-  obtain ⟨M, hM⟩ := hK2b
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 1 ⟨one_pos, le_rfl⟩)
-  -- `K 0 = C`, and `K` is continuous on `[0, 1]`.
-  have hC : K 0 = C := by
-    simpa [sub_eq_zero] using (hK.isBigO.eq_zero_imp).self_of_nhds rfl
-  have hcont0 : ContinuousAt K 0 := by
-    have h1 : Tendsto (fun t ↦ K t - (C - D * |t|)) (𝓝 0) (𝓝 0) := hK.trans_tendsto tendsto_id
-    have hc : Continuous (fun t : ℝ ↦ C - D * |t|) := by fun_prop
-    simpa [ContinuousAt, hC] using h1.add (hc.tendsto 0)
-  have hcont : ContinuousOn K (Icc 0 1) := by
-    intro x hx
-    rcases hx.1.eq_or_lt with rfl | hpos
-    · exact hcont0.continuousWithinAt
-    refine (hK2.continuousOn x ⟨hpos, hx.2⟩).mono_of_mem_nhdsWithin ?_
-    exact mem_nhdsWithin.2 ⟨Set.Ioi 0, isOpen_Ioi, hpos, fun y hy ↦ ⟨hy.1, hy.2.2⟩⟩
-  have hsd := fun x h (hh : 0 ≤ h) (h0 : 0 ≤ x - h) (h1 : x + h ≤ 1) ↦
-    abs_add_sub_two_mul_add_le hcont hK2 hM hh h0 h1
-  refine ⟨M, fun t ht ↦ ?_, hsd⟩
-  rcases ht.1.eq_or_lt with rfl | htpos
-  · simp [hC]
-  -- For `φ s = K s - (C - D s)`, the second difference at `(s, s)` is `φ (2 s) - 2 φ s`.
-  refine (abs_le_mul_sq_of_abs_div_sub_div_le (φ := fun s ↦ K s - (C - D * s)) hM0 ?_
-    (fun s hs hs1 ↦ ?_) htpos ht.2)
-  · refine (hK.tendsto_div_nhds_zero.mono_left nhdsWithin_le_nhds).congr'
-      (eventually_nhdsWithin_of_forall fun s (hs : 0 < s) ↦ ?_)
-    simp only [abs_of_pos hs]
-  · have h := hsd s s hs.le (by simp) (by linarith)
-    rw [sub_self, hC, ← two_mul] at h
-    have heq : (K (2 * s) - (C - D * (2 * s))) / (2 * s) - (K s - (C - D * s)) / s =
-        (K (2 * s) - 2 * K s + C) / (2 * s) := by
-      field_simp
-      ring
-    rw [heq, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * s), div_le_iff₀ (by positivity)]
-    nlinarith [mul_nonneg hM0 (sq_nonneg s)]
 
 /-- The constant of `TauCeti.exists_sq_bounds_of_isLittleO_of_contDiffOn` is nonnegative,
 `K(0) = C`, and `|K(1/n) - (C - D/n)| ≤ A / n²`. -/
@@ -432,9 +283,9 @@ theorem halfQuadraticVariation_rates (hG : IsGaussianProcess Z P)
       _ = 2 * A ^ 2 / n ^ 2 / n := by field_simp
       _ ≤ 2 * A ^ 2 / n ^ 2 := div_le_self (by positivity) hn1
   have h6 : 0 ≤ 2 * n * a ^ 2 := by positivity
-  calc |-(4 * D * a) + 2 * n * a ^ 2 + S| ≤ |-(4 * D * a)| + 2 * n * a ^ 2 + S := by
-        rw [abs_le]
-        constructor <;> linarith [abs_le.1 (le_refl |-(4 * D * a)|)]
+  calc |-(4 * D * a) + 2 * n * a ^ 2 + S| ≤ |-(4 * D * a)| + |2 * n * a ^ 2| + |S| :=
+        (abs_add_le _ _).trans (add_le_add_left (abs_add_le _ _) _)
+    _ = |-(4 * D * a)| + 2 * n * a ^ 2 + S := by rw [abs_of_nonneg h6, abs_of_nonneg hS0]
     _ ≤ 4 * |D| * (A / n ^ 2) + 2 * A ^ 2 / n ^ 2 + A ^ 2 / n ^ 2 := by linarith
     _ = (4 * |D| * A + 3 * A ^ 2) * ((n : ℝ) ^ 2)⁻¹ := by
       field_simp

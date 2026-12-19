@@ -309,6 +309,7 @@ of the squared covariances: `Var(∑_{i ∈ s} (X i - E X i)²) = 2 ∑_{i, j �
 theorem variance_sum_sub_sq (hX : IsGaussianProcess X P) (s : Finset ι) :
     Var[fun ω ↦ ∑ i ∈ s, (X i ω - P[X i]) ^ 2; P] =
       2 * ∑ i ∈ s, ∑ j ∈ s, cov[X i, X j; P] ^ 2 := by
+  -- `IsGaussianProcess.isProbabilityMeasure` needs `Nonempty ι`, so the empty case comes first.
   cases isEmpty_or_nonempty ι
   · simp [Finset.eq_empty_of_isEmpty s, ← Pi.zero_def, variance_zero]
   have := hX.isProbabilityMeasure
