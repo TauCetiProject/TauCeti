@@ -63,9 +63,8 @@ direct sums, and under submodules.
 
 ## References
 
-* M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), 155–197, Sections 1–2.
-* M. Kashiwara, *Global crystal bases of quantum groups*, Duke Math. J. 69 (1993), 455–485,
-  Section 1.3.
+* M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), 155–197.
+* M. Kashiwara, *Global crystal bases of quantum groups*, Duke Math. J. 69 (1993), 455–485.
 -/
 
 public section
@@ -93,13 +92,13 @@ def weightSpace (lam : X) : Submodule K M where
 /-- A **type-1 weight module**: the type-1 weight spaces span `M`. -/
 def IsTypeOneWeightModule : Prop := ⨆ lam : X, weightSpace D q M lam = ⊤
 
-/-- An **integrable module** (Kashiwara 1993, §1.3): a type-1 weight module on which every `Eᵢ`
+/-- An **integrable module** (Kashiwara 1993): a type-1 weight module on which every `Eᵢ`
 and every `Fᵢ` acts locally nilpotently. -/
 def IsIntegrable : Prop :=
   IsTypeOneWeightModule D q M ∧
     ∀ i (m : M), (∃ n : ℕ, e D q i ^ n • m = 0) ∧ ∃ n : ℕ, f D q i ^ n • m = 0
 
-/-- Kashiwara's category **`O_int`** (Kashiwara 1995, Definition 2.3; Kashiwara 1993, §1.3):
+/-- Kashiwara's category **`O_int`** (Kashiwara 1995; Kashiwara 1993):
 integrable modules in which every vector is killed by all words of some length in the `Eᵢ`.
 Weight spaces may be infinite-dimensional. -/
 def InOint : Prop :=
