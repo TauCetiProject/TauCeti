@@ -102,6 +102,11 @@ theorem _root_.MeasureTheory.MemLp.lawNorm_ne_top [IsProbabilityMeasure ν]
 
 variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
 
+/-- The random sum `z ↦ ∑ i, z i • x i` whose moment defines `lawNorm` is strongly measurable. -/
+theorem stronglyMeasurable_lawNorm_integrand (x : ι → E) :
+    StronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) := by
+  fun_prop
+
 /-- A tuple supported at one coordinate has random norm equal to the scalar moment
 times the norm of its vector. -/
 @[simp]

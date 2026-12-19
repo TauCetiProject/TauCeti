@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.Norm.Map
 
+import TauCeti.Data.ENNReal.Mul
+
 /-!
 # Transport of optimal type and cotype constants
 
@@ -58,10 +60,9 @@ theorem typeAt_le [Fact (1 ≤ p)] (f : E →ₗ[𝕜] F)
     _ ≤ K * (typeAt F ν p s n *
         (M * ENNReal.ofReal ‖WithLp.toLp p x‖)) := by
       gcongr
-      exact (lawNorm_le_typeAt_mul (fun i ↦ f (x i))).trans
-        (mul_le_mul_right (by
-          simpa only [ENNReal.ofReal_mul (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal] using
-            ENNReal.ofReal_le_ofReal (PiLp.norm_toLp_comp_le (p := p) hM x)) _)
+      exact (lawNorm_le_typeAt_mul (fun i ↦ f (x i))).trans (mul_le_mul_right
+        ((ENNReal.ofReal_le_coe_mul_ofReal_iff (norm_nonneg _)).mpr
+          (PiLp.norm_toLp_comp_le (p := p) hM x)) _)
     _ = _ := by ring
 
 /-- A linear embedding transports uniform type with loss at most the product
@@ -89,9 +90,9 @@ theorem cotypeAt_le [Fact (1 ≤ q)] (f : E →ₗ[𝕜] F)
   rw [cotypeAt_def]
   refine iSup_le fun x ↦ ?_
   have hseq : ENNReal.ofReal ‖WithLp.toLp q x‖ ≤
-      K * ENNReal.ofReal ‖WithLp.toLp q (fun i ↦ f (x i))‖ := by
-    simpa only [ENNReal.ofReal_mul (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal] using
-      ENNReal.ofReal_le_ofReal (PiLp.norm_le_mul_of_forall_norm_le_mul
+      K * ENNReal.ofReal ‖WithLp.toLp q (fun i ↦ f (x i))‖ :=
+    (ENNReal.ofReal_le_coe_mul_ofReal_iff (norm_nonneg _)).mpr
+      (PiLp.norm_le_mul_of_forall_norm_le_mul
         (x := WithLp.toLp q x) (y := WithLp.toLp q (fun i ↦ f (x i))) (fun i ↦ hK (x i)))
   have hrand : (M : ℝ≥0∞)⁻¹ * lawNorm ν s (fun i ↦ f (x i)) ≤ lawNorm ν s x := by
     apply (ENNReal.inv_mul_le_iff hM0' ENNReal.coe_ne_top).mpr
@@ -117,6 +118,12 @@ theorem cot_le [Fact (1 ≤ q)] (f : E →ₗ[𝕜] F)
   exact iSup_le fun n ↦ (cotypeAt_le f hK hM).trans
     (by gcongr; exact cotypeAt_le_cot n)
 
+/-- Rescaling by the inverse lower scale `b⁻¹` and the upper scale `D * b` leaves the
+distortion `D`. -/
+private theorem coe_inv_mul_mul_coe_mul {b : ℝ≥0} (hb : b ≠ 0) (D : ℝ≥0) (X : ℝ≥0∞) :
+    (b⁻¹ : ℝ≥0) * X * (D * b : ℝ≥0) = D * X := by
+  rw [mul_right_comm, ← ENNReal.coe_mul, mul_comm D b, inv_mul_cancel_left₀ hb]
+
 /-- An embedding with a common positive lower scale and upper scale `D` times as large
 transports the uniform type constant with loss at most `D`. -/
 theorem tau_le_of_distortion [Fact (1 ≤ p)] (f : E →ₗ[𝕜] F)
@@ -124,15 +131,9 @@ theorem tau_le_of_distortion [Fact (1 ≤ p)] (f : E →ₗ[𝕜] F)
     (hhi : ∀ v, ‖f v‖ ≤ (D * b : ℝ≥0) * ‖v‖) :
     tau E ν p s ≤ D * tau F ν p s := by
   have hK (v : E) : ‖v‖ ≤ (b⁻¹ : ℝ≥0) * ‖f v‖ := by
-    simpa [div_eq_inv_mul] using (le_div_iff₀ (NNReal.coe_pos.mpr hb)).mpr
-      (by simpa [mul_comm] using hlo v)
-  calc
-    _ ≤ (b⁻¹ : ℝ≥0) * tau F ν p s * (D * b : ℝ≥0) := f.tau_le hK hhi
-    _ = ((b : ℝ≥0∞)⁻¹ * b) * (D * tau F ν p s) := by
-      rw [ENNReal.coe_inv hb.ne', ENNReal.coe_mul]
-      ring
-    _ = _ := by
-      rw [ENNReal.inv_mul_cancel (by exact_mod_cast hb.ne') ENNReal.coe_ne_top, one_mul]
+    rw [NNReal.coe_inv, le_inv_mul_iff₀ (NNReal.coe_pos.mpr hb)]
+    exact hlo v
+  exact (f.tau_le hK hhi).trans_eq (coe_inv_mul_mul_coe_mul hb.ne' D _)
 
 /-- An embedding with a common positive lower scale and upper scale `D` times as large
 transports the uniform cotype constant with loss at most `D`. -/
@@ -141,15 +142,9 @@ theorem cot_le_of_distortion [Fact (1 ≤ q)] (f : E →ₗ[𝕜] F)
     (hhi : ∀ v, ‖f v‖ ≤ (D * b : ℝ≥0) * ‖v‖) :
     cot E ν q s ≤ D * cot F ν q s := by
   have hK (v : E) : ‖v‖ ≤ (b⁻¹ : ℝ≥0) * ‖f v‖ := by
-    simpa [div_eq_inv_mul] using (le_div_iff₀ (NNReal.coe_pos.mpr hb)).mpr
-      (by simpa [mul_comm] using hlo v)
-  calc
-    _ ≤ (b⁻¹ : ℝ≥0) * cot F ν q s * (D * b : ℝ≥0) := f.cot_le hK hhi
-    _ = ((b : ℝ≥0∞)⁻¹ * b) * (D * cot F ν q s) := by
-      rw [ENNReal.coe_inv hb.ne', ENNReal.coe_mul]
-      ring
-    _ = _ := by
-      rw [ENNReal.inv_mul_cancel (by exact_mod_cast hb.ne') ENNReal.coe_ne_top, one_mul]
+    rw [NNReal.coe_inv, le_inv_mul_iff₀ (NNReal.coe_pos.mpr hb)]
+    exact hlo v
+  exact (f.cot_le hK hhi).trans_eq (coe_inv_mul_mul_coe_mul hb.ne' D _)
 
 end LinearMap
 
