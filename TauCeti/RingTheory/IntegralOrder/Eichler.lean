@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 public import TauCeti.RingTheory.IntegralOrder.Matrix
 -- The standard order `TauCeti.M2O0 I` of `M₂(A)`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Lattice
@@ -309,14 +310,6 @@ private theorem diagGL_inv_mul_mul_diagGL_eq (u : Kˣ) (x : Matrix (Fin 2) (Fin 
   rw [coe_diagGL_inv_mul_mul_apply]
   fin_cases i <;> fin_cases j <;> simp [mul_comm]
 
-/-- A `2 × 2` matrix lies in `M₂(A)` exactly when its four entries lie in `A`. -/
-private theorem mem_bot_matrix_iff_fin_two {x : Matrix (Fin 2) (Fin 2) K} :
-    x ∈ (⊥ : Subalgebra A K).matrix ↔
-      x 0 0 ∈ (⊥ : Subalgebra A K) ∧ x 0 1 ∈ (⊥ : Subalgebra A K) ∧
-        x 1 0 ∈ (⊥ : Subalgebra A K) ∧ x 1 1 ∈ (⊥ : Subalgebra A K) := by
-  rw [← SetLike.mem_coe, Subalgebra.coe_matrix]
-  simp [AddSubmonoid.matrix, Set.mem_matrix, Fin.forall_fin_two, and_assoc, Algebra.mem_bot]
-
 /-- **The endomorphism ring `End(A ⊕ uA)`.** A matrix of `M₂(K)` lies in `d M₂(A) d⁻¹`,
 `d = diag(1, u)`, the endomorphism ring of the column lattice `A ⊕ uA`, exactly when its diagonal
 entries lie in `A`, its upper-right entry lies in `u⁻¹A` and its lower-left entry lies in `uA`. -/
@@ -326,7 +319,7 @@ theorem mem_map_innerAut_diagonal_bot_matrix_iff (u : Kˣ) {x : Matrix (Fin 2) (
           Matrix (Fin 2) (Fin 2) K →ₐ[A] Matrix (Fin 2) (Fin 2) K) ↔
       x 0 0 ∈ (⊥ : Subalgebra A K) ∧ x 0 1 * u ∈ (⊥ : Subalgebra A K) ∧
         (u : K)⁻¹ * x 1 0 ∈ (⊥ : Subalgebra A K) ∧ x 1 1 ∈ (⊥ : Subalgebra A K) := by
-  rw [mem_map_innerAut_iff, diagGL_inv_mul_mul_diagGL_eq, mem_bot_matrix_iff_fin_two]
+  rw [mem_map_innerAut_iff, diagGL_inv_mul_mul_diagGL_eq, Subalgebra.mem_matrix_iff_fin_two]
   simp
 
 /-- Conjugation by `diag(1, 1)` is the identity, so it fixes `M₂(A)`. -/
@@ -336,7 +329,7 @@ private theorem map_innerAut_diagonal_one_bot_matrix (h : algebraMap A K 1 ≠ 0
           Matrix (Fin 2) (Fin 2) K →ₐ[A] Matrix (Fin 2) (Fin 2) K) =
       (⊥ : Subalgebra A K).matrix := by
   ext x
-  rw [mem_map_innerAut_diagonal_bot_matrix_iff, mem_bot_matrix_iff_fin_two]
+  rw [mem_map_innerAut_diagonal_bot_matrix_iff, Subalgebra.mem_matrix_iff_fin_two]
   simp
 
 /-- **`O₀(st)` for coprime `s` and `t`.** If `s` and `t` are coprime, the standard order
@@ -361,7 +354,7 @@ theorem map_M2O0_span_singleton_mul_eq_inf {s t : A} (hs : algebraMap A K s ≠ 
   simp only [Units.val_mk0]
   constructor
   · rintro ⟨hx, c, hc, hcx⟩
-    obtain ⟨h00, h01, -, h11⟩ := mem_bot_matrix_iff_fin_two.1 hx
+    obtain ⟨h00, h01, -, h11⟩ := Subalgebra.mem_matrix_iff_fin_two.1 hx
     obtain ⟨d, rfl⟩ := Ideal.mem_span_singleton'.1 hc
     rw [← hcx]
     refine ⟨⟨h00, Subalgebra.mul_mem _ h01 (Subalgebra.algebraMap_mem _ s),
@@ -382,7 +375,7 @@ theorem map_M2O0_span_singleton_mul_eq_inf {s t : A} (hs : algebraMap A K s ≠ 
       simp only [map_add, map_mul, hα, hβ]
       field_simp
       linear_combination (x 1 0) * hab'
-    refine ⟨mem_bot_matrix_iff_fin_two.2 ⟨h00, Algebra.mem_bot.2 ⟨a * p + b * q, ?_⟩,
+    refine ⟨Subalgebra.mem_matrix_iff_fin_two.2 ⟨h00, Algebra.mem_bot.2 ⟨a * p + b * q, ?_⟩,
       Algebra.mem_bot.2 ⟨_, h10⟩, h11⟩, _, Ideal.mem_span_singleton'.2 ⟨_, rfl⟩, h10⟩
     · simp only [map_add, map_mul, hp, hq]
       linear_combination (x 0 1) * hab'
@@ -429,7 +422,7 @@ private theorem mem_map_M2O0_diagGL_conj_iff {β γ : K} (hβ : β ≠ 0) {r : A
       rw [Algebra.linearMap_apply, map_mul, hr] at hcx
       rw [← hcx, Algebra.smul_def]
       ring
-  rw [diagGL_inv_mul_mul_diagGL_eq, mem_map_M2O0_iff, mem_bot_matrix_iff_fin_two]
+  rw [diagGL_inv_mul_mul_diagGL_eq, mem_map_M2O0_iff, Subalgebra.mem_matrix_iff_fin_two]
   simp only [Units.val_inv_eq_inv_val, Units.val_mk0, inv_inv, Fin.isValue, of_apply, cons_val',
     cons_val_zero, cons_val_one, empty_val', cons_val_fin_one]
   rw [e1, e2]
@@ -477,7 +470,7 @@ private theorem single_one_zero_mem_map_innerAut_diagonal_bot_matrix_iff {s : A}
 /-- `c e₁₀` lies in `O₀(I)` exactly when `c ∈ I`. -/
 private theorem single_one_zero_mem_map_M2O0_iff {I : Ideal A} (c : A) :
     single 1 0 (algebraMap A K c) ∈ (M2O0 I).map (Algebra.ofId A K).mapMatrix ↔ c ∈ I := by
-  rw [mem_map_M2O0_iff, mem_bot_matrix_iff_fin_two]
+  rw [mem_map_M2O0_iff, Subalgebra.mem_matrix_iff_fin_two]
   simp only [single_apply_same, ne_eq, zero_ne_one, not_false_eq_true, single_apply_of_row_ne,
     one_ne_zero, single_apply_of_col_ne, Subalgebra.zero_mem, Subalgebra.algebraMap_mem,
     true_and, Submodule.mem_map, Algebra.linearMap_apply,
@@ -648,7 +641,7 @@ theorem isMaximalOrder_and_map_M2O0_le_iff {I : Ideal A} :
         (h10 : y 1 0 = 0) : y ∈ Λ :=
       hle (mem_map_M2O0_iff.2 ⟨hy, 0, I.zero_mem, by simp [h10]⟩)
     have hsingle {i j : Fin 2} (hij : ¬(i = 1 ∧ j = 0)) : single i j (1 : K) ∈ Λ :=
-      hle' (mem_bot_matrix_iff_fin_two.2 (by
+      hle' (Subalgebra.mem_matrix_iff_fin_two.2 (by
         fin_cases i <;> fin_cases j <;> simp)) (by grind)
     obtain ⟨β, γ, -, -, ⟨r, hr⟩, hΛ⟩ :=
       hmax.isOrder.exists_forall_mem_iff_of_single_mem fun i => hsingle (by grind)
@@ -680,7 +673,7 @@ theorem isMaximalOrder_and_map_M2O0_le_iff {I : Ideal A} :
   · rintro ⟨s, hs, hI, rfl⟩
     refine ⟨(isMaximalOrder_map_iff _).2 isMaximalOrder_bot_matrix, fun x hx => ?_⟩
     obtain ⟨hx, c, hc, hcx⟩ := mem_map_M2O0_iff.1 hx
-    obtain ⟨h00, h01, -, h11⟩ := mem_bot_matrix_iff_fin_two.1 hx
+    obtain ⟨h00, h01, -, h11⟩ := Subalgebra.mem_matrix_iff_fin_two.1 hx
     obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.1 (hI hc)
     rw [mem_map_innerAut_diagonal_bot_matrix_iff, Units.val_mk0]
     refine ⟨h00, Subalgebra.mul_mem _ h01 (Subalgebra.algebraMap_mem _ s),
@@ -721,7 +714,7 @@ theorem isMaximalOrder_and_isMaximalOrder_and_inf_eq_map_M2O0_iff {I : Ideal A}
           mem_map_innerAut_diagonal_bot_matrix_iff]
         simp [hd]
       obtain ⟨e, he⟩ := Algebra.mem_bot.1
-        (mem_bot_matrix_iff_fin_two.1 (mem_map_M2O0_iff.1 hmem).1).2.1
+        (Subalgebra.mem_matrix_iff_fin_two.1 (mem_map_M2O0_iff.1 hmem).1).2.1
       refine IsUnit.of_mul_eq_one e (IsFractionRing.injective A K ?_)
       simp only [single_apply_same] at he
       rw [map_mul, he, map_one, mul_inv_cancel₀ hd]
