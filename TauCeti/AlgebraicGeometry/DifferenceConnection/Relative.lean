@@ -359,7 +359,8 @@ using the pullback composition comparison on the source and target sheaves. -/
   enlarge_map_hom σ _ f
 
 @[simp] lemma enlargeMulRight_obj_sheaf (I J : X.IdealSheafData)
-    (E : RelativeDifferenceConnection σ J) : ((enlargeMulRight σ I J).obj E).sheaf = E.sheaf := (rfl)
+    (E : RelativeDifferenceConnection σ J) :
+    ((enlargeMulRight σ I J).obj E).sheaf = E.sheaf := (rfl)
 
 /-- Enlargement restricts the connection isomorphism along the inclusion of pole complements,
 using the pullback composition comparison on the source and target sheaves. -/
@@ -498,7 +499,8 @@ lemma baseChange_def {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S'
     (E : RelativeDifferenceConnection
       (Limits.pullback.map f s f s σ (𝟙 S) (𝟙 B) (by simp [hσ]) (by simp)) I) :
     ((baseChange f s g σ hσ I).obj E).sheaf =
-      (FiniteLocallyFreeSheaf.pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)).obj E.sheaf := (rfl)
+      (FiniteLocallyFreeSheaf.pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)).obj E.sheaf :=
+  (rfl)
 
 /-- Equivariant pullback transports the restricted connection around the square of pole
 complements and then uses the square expressing equivariance. -/
@@ -517,7 +519,8 @@ complements and then uses the square expressing equivariance. -/
       eqToIso (congrArg R.obj (baseChange_obj_sheaf f s g σ hσ I E)) ≪≫
       (c.app E.sheaf ≪≫ (FiniteLocallyFreeSheaf.pullback hU).mapIso E.iso ≪≫
         c.symm.app ((FiniteLocallyFreeSheaf.pullback τ).obj E.sheaf) ≪≫
-        R.mapIso ((pullbackCompIsoOfCommSq (show CommSq τ' h h τ from ⟨by ext <;> simp⟩)).symm.app E.sheaf)) ≪≫
+        R.mapIso ((pullbackCompIsoOfCommSq
+          (show CommSq τ' h h τ from ⟨by ext <;> simp [τ, τ', h]⟩)).symm.app E.sheaf)) ≪≫
       eqToIso (congrArg (fun L ↦ R.obj ((FiniteLocallyFreeSheaf.pullback τ').obj L))
         (baseChange_obj_sheaf f s g σ hσ I E)).symm :=
   pullback_obj_iso _ _ I E
