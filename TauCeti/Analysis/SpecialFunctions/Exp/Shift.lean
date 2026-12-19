@@ -37,6 +37,9 @@ a larger constant.
   `b > 0`, is nonpositive.
 * `TauCeti.mul_exp_neg_mul_le_mul_exp_neg_mul`: `C exp (-κ D) ≤ C' exp (-κ' D)` for a larger
   nonnegative constant `C'`, a slower rate `κ'` and `D ≥ 0`.
+* `TauCeti.mul_exp_neg_mul_sub_le`: `C exp (-κ' (d - T)) ≤ C' exp (-κ d)` for a slower rate
+  `κ ≤ κ'`, `d ≥ 0` and `C' ≥ max C 0 · exp (κ' T)`, so a bound past a height `T` becomes a bound
+  from `0` at the cost of the constant.
 * `TauCeti.isBigO_exp_neg_mul_norm_of_le`: `exp (-c' ‖x‖) = O(exp (-c ‖x‖))` for `c ≤ c'`, so a
   decay estimate at a rate `c'` gives one at every slower rate `c`.
 * `TauCeti.exists_forall_le_mul_exp_of_eventually_le`: an exponential bound outside a compact set
@@ -100,6 +103,17 @@ theorem mul_exp_neg_mul_le_mul_exp_neg_mul {C C' κ κ' D : ℝ} (hC : C ≤ C')
     (hκ : κ' ≤ κ) (hD : 0 ≤ D) : C * Real.exp (-(κ * D)) ≤ C' * Real.exp (-(κ' * D)) :=
   mul_le_mul hC (Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hκ hD)))
     (Real.exp_pos _).le hC'
+
+/-- A bound `C exp (-κ' (d - T))` with `d ≥ 0` is at most `C' exp (-κ d)` for every smaller rate
+`κ ≤ κ'` and every constant `C' ≥ max C 0 · exp (κ' T)`. -/
+theorem mul_exp_neg_mul_sub_le {C C' κ κ' d T : ℝ} (hC : max C 0 * Real.exp (κ' * T) ≤ C')
+    (hκ : κ ≤ κ') (hd : 0 ≤ d) : C * Real.exp (-(κ' * (d - T))) ≤ C' * Real.exp (-(κ * d)) :=
+  calc C * Real.exp (-(κ' * (d - T))) ≤ max C 0 * Real.exp (-(κ' * (d - T))) :=
+        mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le
+    _ = max C 0 * Real.exp (κ' * T) * Real.exp (-(κ' * d)) := by
+        rw [mul_assoc, ← Real.exp_add, show κ' * T + -(κ' * d) = -(κ' * (d - T)) by ring]
+    _ ≤ C' * Real.exp (-(κ * d)) := mul_exp_neg_mul_le_mul_exp_neg_mul hC
+        ((mul_nonneg (le_max_right _ _) (Real.exp_pos _).le).trans hC) hκ hd
 
 open Asymptotics in
 /-- A faster exponential decay is a stronger bound: `exp (-c' ‖x‖) = O(exp (-c ‖x‖))` along any

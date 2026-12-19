@@ -76,17 +76,6 @@ namespace TauCeti.SymplecticForm
 open Floer CylinderSobolev
 open StripSobolev (stripMeasure jet)
 
-/-- A bound `C e^{-κ' (d - T)}` with `d ≥ 0` is at most `C' e^{-κ d}` for every smaller rate
-`κ ≤ κ'` and every constant `C' ≥ max C 0 · e^{κ' T}`. -/
-private theorem mul_exp_neg_mul_sub_le {C C' κ κ' d T : ℝ} (hC : max C 0 * exp (κ' * T) ≤ C')
-    (hκ : κ ≤ κ') (hd : 0 ≤ d) : C * exp (-(κ' * (d - T))) ≤ C' * exp (-(κ * d)) :=
-  calc C * exp (-(κ' * (d - T))) ≤ max C 0 * exp (-(κ' * (d - T))) :=
-        mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
-    _ = max C 0 * exp (κ' * T) * exp (-(κ' * d)) := by
-        rw [mul_assoc, ← exp_add, show κ' * T + -(κ' * d) = -(κ' * (d - T)) by ring]
-    _ ≤ C' * exp (-(κ * d)) := mul_exp_neg_mul_le_mul_exp_neg_mul hC
-        ((mul_nonneg (le_max_right _ _) (exp_pos _).le).trans hC) hκ hd
-
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {W : Set (ℝ × V)} {K : Set V}
