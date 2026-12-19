@@ -267,16 +267,13 @@ theorem developingMap_eq_devMatrixInt_mulVec_chart {n : ℕ} {R : Type*} [CommRi
     rw [devRayInt_add_one_eq, hw, cast_mulVec]
     congr 1; ext t; fin_cases t <;> simp
   rcases hp with ⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩
-  · rw [developingMap_ray, LiftedConePoint.proj_ray, chart_ray_self (by omega), hray_self,
-      ← Matrix.mulVec_smul]
+  · simp [chart_ray_self hn, hray_self, ← Matrix.mulVec_smul]
     congr 1; ext t; fin_cases t <;> simp
-  · rw [developingMap_interior, LiftedConePoint.proj_interior, Int.cast_sub, Int.cast_one,
-      chart_interior_pred, sub_add_cancel, hray_pred, hray_self, ← Matrix.mulVec_smul,
-      ← Matrix.mulVec_smul, ← Matrix.mulVec_add]
+  · simp [hray_pred, hray_self, ← Matrix.mulVec_smul, ← Matrix.mulVec_add]
     congr 1; ext t; fin_cases t <;> simp
-  · rw [developingMap_interior, LiftedConePoint.proj_interior, chart_interior_self (by omega),
-      hray_self, hray_succ, ← Matrix.mulVec_smul, ← Matrix.mulVec_smul, ← Matrix.mulVec_add]
-    congr 1; ext t; fin_cases t <;> simp [sub_eq_add_neg, add_comm, mul_comm]
+  · simp [chart_interior_self hn, hray_self, hray_succ, ← Matrix.mulVec_smul,
+      ← Matrix.mulVec_add]
+    congr 1; ext t; fin_cases t <;> simp <;> ring
 
 /-- Deck translation by `n` acts equivariantly on `developingMap d` via `monodromy d`. -/
 theorem developingMap_deck {n : ℕ} {R : Type*} [CommRing R] [LT R]
