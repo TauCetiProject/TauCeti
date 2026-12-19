@@ -161,7 +161,7 @@ theorem discriminantExponent_eq_two : discriminantExponent ℚ_[2] DyadicSqrtNeg
 /-- The dyadic quadratic extension `ℚ₂(i)/ℚ₂` is wildly ramified. -/
 theorem isWildlyRamified : IsWildlyRamified ℚ_[2] DyadicSqrtNegOne := by
   rw [isWildlyRamified_iff, ramificationIndex_eq_two]
-  simp [_root_.Padic.ringChar_residueField]
+  simp
 
 /-- The wild upper bound is strict for `ℚ₂(i)/ℚ₂`: `d = 2 < 3 = e - 1 + v_L(e)`. -/
 theorem differentExponent_lt_ramificationIndex_sub_one_add_natCastValuation :

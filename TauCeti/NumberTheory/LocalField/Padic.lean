@@ -202,6 +202,7 @@ theorem natCard_residueField :
       PadicInt.residueField).toEquiv, ZMod.card]
 
 /-- The residue field of `ℚ_[p]` has characteristic `p`. -/
+@[simp]
 theorem ringChar_residueField : ringChar 𝓀[ℚ_[p]] = p := by
   let _ := Fintype.ofFinite 𝓀[ℚ_[p]]
   refine CharP.ringChar_of_prime_eq_zero Fact.out ?_
