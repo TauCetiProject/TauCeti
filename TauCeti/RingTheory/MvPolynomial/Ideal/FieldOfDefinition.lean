@@ -88,6 +88,37 @@ theorem mem_coeffsIn_subfield_iff {K : Type*} [Field K] {F : Subfield K} {p : Mv
   mem_coeffsIn_toIntSubmodule_iff.trans <| forall_congr' fun _ ↦
     Subring.mem_toAddSubgroup.trans (F.mem_toSubring _)
 
+variable {K : Type*} [Field K]
+
+/-- Applying an `F`-linear functional `f : K → F` to every coefficient of a polynomial. -/
+private noncomputable def mapCoeffs {F : Subfield K} (f : K →ₗ[F] F) (q : MvPolynomial σ K) :
+    MvPolynomial σ K :=
+  AddMonoidAlgebra.map ((F.subtype : F →+ K).comp f.toAddMonoidHom) q
+
+/-- The coefficients of `mapCoeffs f q` are the images under `f` of those of `q`. -/
+private theorem coeff_mapCoeffs {F : Subfield K} (f : K →ₗ[F] F) (q : MvPolynomial σ K)
+    (m : σ →₀ ℕ) : (mapCoeffs f q).coeff m = f (q.coeff m) := by
+  simp [mapCoeffs]
+
+/-- Expanding the coefficients of `p` in an `F`-basis `b` of `K` writes `p` as a `K`-combination
+of the polynomials obtained by applying the coordinate functionals of `b` to its coefficients. -/
+private theorem exists_eq_sum_smul_mapCoeffs_coord {F : Subfield K} {ι : Type*}
+    (b : Module.Basis ι F K) (p : MvPolynomial σ K) :
+    ∃ T : Finset ι, p = ∑ i ∈ T, b i • mapCoeffs (b.coord i) p := by
+  classical
+  refine ⟨p.support.biUnion fun m ↦ (b.repr (p.coeff m)).support, ?_⟩
+  ext m
+  have hT : (b.repr (p.coeff m)).support ⊆
+      p.support.biUnion fun m ↦ (b.repr (p.coeff m)).support := by
+    by_cases hm : m ∈ p.support
+    · exact Finset.subset_biUnion_of_mem (fun m ↦ (b.repr (p.coeff m)).support) hm
+    · simp [notMem_support_iff.1 hm]
+  conv_lhs => rw [← b.linearCombination_repr (p.coeff m)]
+  rw [Finsupp.linearCombination_apply, Finsupp.sum_of_support_subset _ hT
+    (fun i a ↦ a • b i) fun _ _ ↦ zero_smul _ _, coeff_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [coeff_mapCoeffs, Subfield.smul_def, mul_comm]
+
 end MvPolynomial
 
 namespace Submodule
@@ -98,11 +129,10 @@ variable {σ K : Type*} [Field K] {V : Submodule K (MvPolynomial σ K)}
 applying an `F`-linear functional `f : K → F` to every coefficient: on a polynomial with
 coefficients in `F` this is multiplication by `f 1`, and applying `f` to the coefficients of
 `a • q` is applying `f ∘ (a • ·)` to those of `q`. -/
-private theorem map_mem_of_span_inter_coeffsIn_eq {F : Subfield K}
+private theorem mapCoeffs_mem_of_span_inter_coeffsIn_eq {F : Subfield K}
     (hV : span K ((V : Set (MvPolynomial σ K)) ∩
       coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule) = V)
-    {q : MvPolynomial σ K} (hq : q ∈ V) (f : K →ₗ[F] F) :
-    AddMonoidAlgebra.map ((F.subtype : F →+ K).comp f.toAddMonoidHom) q ∈ V := by
+    {q : MvPolynomial σ K} (hq : q ∈ V) (f : K →ₗ[F] F) : mapCoeffs f q ∈ V := by
   rw [← hV] at hq
   induction hq using span_induction generalizing f with
   | mem q hq =>
@@ -110,15 +140,15 @@ private theorem map_mem_of_span_inter_coeffsIn_eq {F : Subfield K}
     ext m
     obtain ⟨c, hc⟩ : ∃ c : F, (c : K) = q.coeff m :=
       ⟨⟨_, mem_coeffsIn_subfield_iff.1 hq.2 m⟩, rfl⟩
-    rw [AddMonoidAlgebra.coeff_smul_apply, ← hc, smul_eq_mul, mul_comm]
-    simpa [Algebra.smul_def, Subfield.algebraMap_ofSubfield, hc] using
+    simp only [coeff_mapCoeffs, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, ← hc]
+    simpa [mul_comm, Algebra.smul_def, Subfield.algebraMap_ofSubfield] using
       congrArg Subtype.val (f.map_smul c 1)
-  | zero => simp
-  | add x y _ _ hx hy => simpa [AddMonoidAlgebra.map_add] using V.add_mem (hx f) (hy f)
+  | zero => simp [mapCoeffs]
+  | add x y _ _ hx hy => simpa [mapCoeffs, AddMonoidAlgebra.map_add] using V.add_mem (hx f) (hy f)
   | smul a x _ hx =>
     convert hx (f ∘ₗ LinearMap.mulLeft F a) using 1
     ext m
-    simp
+    simp [coeff_mapCoeffs]
 
 /-- **Restricting the support of a space defined over `F`.** If a space `V` of polynomials over
 `K` is spanned by its polynomials with coefficients in a subfield `F`, then for every set `s` of
@@ -132,40 +162,18 @@ theorem span_inf_restrictSupport_inter_coeffsIn_eq {F : Subfield K}
       V ⊓ restrictSupport K s := by
   refine le_antisymm (span_le.2 fun p hp ↦ hp.1) fun p hp ↦ ?_
   obtain ⟨hpV, hps⟩ := mem_inf.1 hp
-  -- Apply an `F`-linear functional `f : K → F` to every coefficient.
-  let φ (f : K →ₗ[F] F) (q : MvPolynomial σ K) : MvPolynomial σ K :=
-    AddMonoidAlgebra.map ((F.subtype : F →+ K).comp f.toAddMonoidHom) q
-  have hφ (f : K →ₗ[F] F) (q : MvPolynomial σ K) (m : σ →₀ ℕ) :
-      (φ f q).coeff m = f (q.coeff m) := by
-    simp [φ]
-  -- Each `φ f p` lies in `V`, is supported on `s` and has coefficients in `F`.
-  have hφmem (f : K →ₗ[F] F) : φ f p ∈ ((V ⊓ restrictSupport K s : Submodule K _) :
+  -- Each `mapCoeffs f p` lies in `V`, is supported on `s` and has coefficients in `F`.
+  have hmem (f : K →ₗ[F] F) : mapCoeffs f p ∈ ((V ⊓ restrictSupport K s : Submodule K _) :
       Set (MvPolynomial σ K)) ∩ coeffsIn σ F.toSubring.toAddSubgroup.toIntSubmodule := by
-    refine ⟨mem_inf.2 ⟨map_mem_of_span_inter_coeffsIn_eq hV hpV f, ?_⟩,
-      mem_coeffsIn_subfield_iff.2 fun m ↦ by simp [hφ]⟩
+    refine ⟨mem_inf.2 ⟨mapCoeffs_mem_of_span_inter_coeffsIn_eq hV hpV f, ?_⟩,
+      mem_coeffsIn_subfield_iff.2 fun m ↦ by simp [coeff_mapCoeffs]⟩
     refine (mem_restrictSupport_iff K).2 (subset_trans (fun m hm ↦ ?_)
       ((mem_restrictSupport_iff K).1 hps))
     rw [Finset.mem_coe, mem_support_iff] at hm ⊢
-    exact fun h ↦ hm (by simp [hφ, h])
-  -- Expanding the coefficients of `p` in an `F`-basis `b` of `K` writes `p` as a `K`-combination
-  -- of the polynomials `φ (b.coord i) p`.
-  let b := Module.Basis.ofVectorSpace F K
-  classical
-  let T := p.support.biUnion fun m ↦ (b.repr (p.coeff m)).support
-  have hT (m : σ →₀ ℕ) : (b.repr (p.coeff m)).support ⊆ T := by
-    by_cases hm : m ∈ p.support
-    · exact Finset.subset_biUnion_of_mem (fun m ↦ (b.repr (p.coeff m)).support) hm
-    · simp [notMem_support_iff.1 hm]
-  have hp : p = ∑ i ∈ T, b i • φ (b.coord i) p := by
-    ext m
-    conv_lhs => rw [← b.linearCombination_repr (p.coeff m)]
-    rw [Finsupp.linearCombination_apply, Finsupp.sum_of_support_subset _ (hT m)
-      (fun i a ↦ a • b i) fun _ _ ↦ zero_smul _ _, coeff_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [AddMonoidAlgebra.coeff_smul_apply, hφ, Module.Basis.coord_apply, smul_eq_mul, mul_comm]
-    simp [Algebra.smul_def, Subfield.algebraMap_ofSubfield]
-  rw [hp]
-  exact sum_mem fun i _ ↦ smul_mem _ _ (subset_span (hφmem _))
+    exact fun h ↦ hm (by simp [coeff_mapCoeffs, h])
+  obtain ⟨T, hT⟩ := exists_eq_sum_smul_mapCoeffs_coord (Module.Basis.ofVectorSpace F K) p
+  rw [hT]
+  exact sum_mem fun i _ ↦ smul_mem _ _ (subset_span (hmem _))
 
 /-- The finite-dimensional case of `Submodule.span_inter_coeffsIn_iInf_eq`:
 `Submodule.isDefinedOver_iInf_iff` applied to the coefficient vectors. -/
