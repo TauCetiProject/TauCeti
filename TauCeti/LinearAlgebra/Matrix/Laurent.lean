@@ -84,18 +84,20 @@ theorem add_laurentMatrixMul [NonUnitalNonAssocSemiring R] [Fintype n]
 /-- Laurent convolution is associative. -/
 theorem laurentMatrixMul_assoc {p : Type*} [NonUnitalSemiring R] [Fintype n] [Fintype l]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) (H : ℤ →₀ Matrix l p R) :
-    (F.laurentMatrixMul G).laurentMatrixMul H = F.laurentMatrixMul (G.laurentMatrixMul H) :=
-  laurentConv_assoc laurentMulPairing laurentMulPairing laurentMulPairing laurentMulPairing
-    (by intros; simp only [laurentMulPairing_apply, Matrix.mul_assoc]) F G H
+    (F.laurentMatrixMul G).laurentMatrixMul H = F.laurentMatrixMul (G.laurentMatrixMul H) := by
+  unfold laurentMatrixMul
+  apply laurentConv_assoc
+  intros
+  simp only [laurentMulPairing_apply, Matrix.mul_assoc]
 
 /-- The family `single 0 1` is a right unit for Laurent convolution. -/
 @[simp] theorem laurentMatrixMul_single_zero_one [NonAssocSemiring R] [Fintype n] [DecidableEq n]
     (F : ℤ →₀ Matrix m n R) : F.laurentMatrixMul (single 0 1) = F :=
-  laurentConv_single_zero_right laurentMulPairing 1 (by intro A; simp) F
+  laurentConv_single_zero_right _ 1 (fun A ↦ by simp) F
 
 /-- The family `single 0 1` is a left unit for Laurent convolution. -/
 @[simp] theorem single_zero_one_laurentMatrixMul [NonAssocSemiring R] [Fintype m] [DecidableEq m]
     (F : ℤ →₀ Matrix m n R) : (single 0 1).laurentMatrixMul F = F :=
-  single_zero_laurentConv laurentMulPairing 1 (by intro A; simp) F
+  single_zero_laurentConv _ 1 (fun A ↦ by simp) F
 
 end Finsupp
