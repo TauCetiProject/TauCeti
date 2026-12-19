@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.Derivation.Bimodule
 import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.AlternatingSum
 import Mathlib.Tactic.FinCases
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
