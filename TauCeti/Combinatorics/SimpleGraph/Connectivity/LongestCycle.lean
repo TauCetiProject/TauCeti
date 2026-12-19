@@ -59,17 +59,6 @@ theorem IsCycle.card_support_toFinset {c : G.Walk u u} (hc : c.IsCycle) :
     Finset.insert_eq_of_mem (List.mem_toFinset.2 (c.end_mem_tail_support hc.not_nil))]
 
 
-/-- The two arcs of a walk on either side of one of its vertices have lengths adding up to the
-length of the walk. -/
-theorem length_takeUntil_add_length_dropUntil {a b w : V} (p : G.Walk a b)
-    (hw : w ∈ p.support) :
-    (p.takeUntil w hw).length + (p.dropUntil w hw).length = p.length := by
-  have h1 := congrArg Walk.length (Walk.take_spec p hw)
-  rw [Walk.length_append] at h1
-  exact h1
-
-
-
 /-- The arc of a cycle from a vertex on it back to the base is a path. -/
 theorem IsCycle.isPath_dropUntil {c : G.Walk u u} (hc : c.IsCycle) (hv : v ∈ c.support)
     (huv : u ≠ v) : (c.dropUntil v hv).IsPath := by
@@ -78,43 +67,25 @@ theorem IsCycle.isPath_dropUntil {c : G.Walk u u} (hc : c.IsCycle) (hv : v ∈ c
   exact hc'.isPath_of_append_right (Walk.not_nil_of_ne huv)
 
 
-/-- A vertex of the first arc of a cycle from the base to `v` lies on the cycle. -/
-theorem support_takeUntil_subset {a b w : V} (p : G.Walk a b) (hw : w ∈ p.support) {x : V}
-    (hx : x ∈ (p.takeUntil w hw).support) : x ∈ p.support :=
-  Walk.support_takeUntil_subset_support p hw hx
-
-/-- A vertex of the second arc of a cycle from `v` back to the base lies on the cycle. -/
-theorem support_dropUntil_subset {a b w : V} (p : G.Walk a b) (hw : w ∈ p.support) {x : V}
-    (hx : x ∈ (p.dropUntil w hw).support) : x ∈ p.support :=
-  Walk.support_dropUntil_subset_support p hw hx
-
-
-/-- A vertex of a cycle lies on one of the two arcs from the base to another vertex `v`. -/
-theorem IsCycle.mem_support_takeUntil_or_dropUntil {c : G.Walk u u} {v : V}
-    (hv : v ∈ c.support) {x : V} (hx : x ∈ c.support) :
-    x ∈ (c.takeUntil v hv).support ∨ x ∈ (c.dropUntil v hv).support := by
-  have := congrArg Walk.support (Walk.take_spec c hv)
-  rw [← this, Walk.mem_support_append_iff] at hx
-  exact hx
-
-/-- A vertex of a cycle lying on both arcs from the base to `v` is the base or `v`. -/
-theorem IsCycle.eq_or_eq_of_mem_support_takeUntil_of_mem_support_dropUntil {c : G.Walk u u}
-    (hc : c.IsCycle) {v : V} (hv : v ∈ c.support) {x : V}
-    (h1 : x ∈ (c.takeUntil v hv).support) (h2 : x ∈ (c.dropUntil v hv).support) :
-    x = u ∨ x = v := by
-  by_contra hx
-  push Not at hx
-  have hnodup := hc.support_nodup
-  have hspec := congrArg (fun w : G.Walk u u ↦ w.support.tail) (Walk.take_spec c hv)
-  simp only [Walk.tail_support_append] at hspec
-  rw [← hspec, List.nodup_append'] at hnodup
-  have hx1 : x ∈ (c.takeUntil v hv).support.tail :=
-    ((c.takeUntil v hv).mem_support_iff.1 h1).resolve_left hx.1
-  have hx2 : x ∈ (c.dropUntil v hv).support.tail :=
-    ((c.dropUntil v hv).mem_support_iff.1 h2).resolve_left hx.2
-  exact hnodup.2.2 hx1 hx2
 
 end Arcs
+
+/-- Two paths meeting only at their common endpoint concatenate to a path. -/
+theorem isPath_append_of_inter {a b c : V} {p : G.Walk a b} {q : G.Walk b c}
+    (hp : p.IsPath) (hq : q.IsPath) (h : ∀ w ∈ p.support, w ∈ q.support → w = b) :
+    (p.append q).IsPath := by
+  classical
+  rw [Walk.isPath_append]
+  refine ⟨hp, hq.tail, ?_⟩
+  rw [List.disjoint_left]
+  intro w hw hw'
+  have hwq : w ∈ q.support := List.mem_of_mem_tail hw'
+  have := h w hw hwq
+  subst this
+  have hnd := hq.support_nodup
+  rw [← Walk.cons_tail_support q] at hnd
+  exact (List.nodup_cons.1 hnd).1 hw'
+
 
 
 /-! ### Longest cycles -/
@@ -242,20 +213,21 @@ theorem IsCycle.exists_two_paths {u x y : V} {c : G.Walk u u} (hc : c.IsCycle)
   have hlen : c'.length = c.length := Walk.length_rotate c x hx
   refine ⟨c'.takeUntil y hy', (c'.dropUntil y hy').reverse, hc'.isPath_takeUntil hy',
     (Walk.isPath_reverse_iff _).2 (IsCycle.isPath_dropUntil hc' hy' hxy), ?_, ?_, ?_, ?_, ?_⟩
-  · rw [Walk.length_reverse, length_takeUntil_add_length_dropUntil, hlen]
+  · rw [Walk.length_reverse, ← Walk.length_append, Walk.take_spec, hlen]
   · intro z hz
-    exact (Walk.mem_support_rotate_iff c x hx).1 (support_takeUntil_subset c' hy' hz)
+    exact (Walk.mem_support_rotate_iff c x hx).1 (Walk.support_takeUntil_subset_support c' hy' hz)
   · intro z hz
     rw [Walk.support_reverse, List.mem_reverse] at hz
-    exact (Walk.mem_support_rotate_iff c x hx).1 (support_dropUntil_subset c' hy' hz)
+    exact (Walk.mem_support_rotate_iff c x hx).1 (Walk.support_dropUntil_subset_support c' hy' hz)
   · intro z hz
-    have hz' : z ∈ c'.support := (Walk.mem_support_rotate_iff c x hx).2 hz
-    rcases IsCycle.mem_support_takeUntil_or_dropUntil hy' hz' with h | h
+    have hz' : z ∈ ((c'.takeUntil y hy').append (c'.dropUntil y hy')).support := by
+      rw [Walk.take_spec]
+      exact (Walk.mem_support_rotate_iff c x hx).2 hz
+    rw [Walk.mem_support_append_iff] at hz'
+    rcases hz' with h | h
     · exact .inl h
     · exact .inr (by rwa [Walk.support_reverse, List.mem_reverse])
-  · intro z hzP hzQ
-    rw [Walk.support_reverse, List.mem_reverse] at hzQ
-    exact IsCycle.eq_or_eq_of_mem_support_takeUntil_of_mem_support_dropUntil hc' hy' hzP hzQ
+  · exact Walk.internallyDisjoint_def.1 (hc'.takeUntil_internallyDisjoint_dropUntil_reverse hy')
 
 
 /-- Two vertex-disjoint longest cycles cannot exist in a `2`-vertex-connected graph: the two
@@ -338,36 +310,20 @@ theorem not_disjoint_of_longest_cycles [Finite V] [DecidableEq V] (hG : G.IsVert
         · exact (hnd (List.mem_toFinset.2 hzd)).elim
         · exact (hcd _ (h ▸ ha1c) hzd).elim
         · exact .inr h
-  have hApath : (C₁.append (P 1)).IsPath := by
-    rw [Walk.isPath_append]
-    refine ⟨hC₁, (hP 1).tail, ?_⟩
-    rw [List.disjoint_left]
-    intro z hzC hzP
-    have hzP' : z ∈ (P 1).support := List.mem_of_mem_tail hzP
-    have hzc := hC₁c z hzC
-    rcases hPint 1 z hzP' with ⟨hnc, -⟩ | h | h
-    · exact hnc (List.mem_toFinset.2 hzc)
-    · -- `z = a 1`, but the tail of `P 1` does not contain its start unless...
-      have := (hP 1).support_nodup
-      rw [← Walk.cons_tail_support (P 1)] at this
-      exact (List.nodup_cons.1 this).1 (h ▸ hzP)
-    · subst h
-      exact hcd _ hzc (List.mem_toFinset.1 (hb 1))
-  have hBpath : ((P 0).append D₁).IsPath := by
-    rw [Walk.isPath_append']
-    refine ⟨(hP 0).dropLast, hD₁, ?_⟩
-    rw [List.disjoint_left]
-    intro z hzP hzD
-    have hzP' : z ∈ (P 0).support := List.mem_of_mem_dropLast hzP
-    have hzd := hD₁d z hzD
-    rcases hPint 0 z hzP' with ⟨-, hnd⟩ | h | h
-    · exact hnd (List.mem_toFinset.2 hzd)
-    · subst h
-      exact hcd _ (List.mem_toFinset.1 (ha 0)) hzd
-    · -- `z = b 0` is the end of `P 0`, not in its dropLast
-      have hnd := (hP 0).support_nodup
-      rw [← Walk.dropLast_support_concat (P 0), List.nodup_append'] at hnd
-      exact hnd.2.2 hzP (by simp [h])
+  have hApath : (C₁.append (P 1)).IsPath :=
+    isPath_append_of_inter hC₁ (hP 1) fun z hzC hzP ↦ by
+      have hzc := hC₁c z hzC
+      rcases hPint 1 z hzP with ⟨hnc, -⟩ | h | h
+      · exact (hnc (List.mem_toFinset.2 hzc)).elim
+      · exact h
+      · exact (hcd _ hzc (h ▸ List.mem_toFinset.1 (hb 1))).elim
+  have hBpath : ((P 0).append D₁).IsPath :=
+    isPath_append_of_inter (hP 0) hD₁ fun z hzP hzD ↦ by
+      have hzd := hD₁d z hzD
+      rcases hPint 0 z hzP with ⟨-, hnd⟩ | h | h
+      · exact (hnd (List.mem_toFinset.2 hzd)).elim
+      · exact (hcd _ (h ▸ List.mem_toFinset.1 (ha 0)) hzd).elim
+      · exact h
   have hcycle : ((C₁.append (P 1)).append ((P 0).append D₁).reverse).IsCycle :=
     isCycle_append_reverse_of_inter hApath hBpath hAB (by
       rw [Walk.length_append, Walk.length_append]
@@ -401,7 +357,7 @@ theorem not_disjoint_of_longest_cycles [Finite V] [DecidableEq V] (hG : G.IsVert
 /-- If two cycles meet in exactly one vertex `x`, and the graph stays connected after deleting
 `x`, then there is a path from a vertex of the first cycle other than `x` to a vertex of the
 second other than `x` that avoids `x` and meets the two cycles only at its ends. -/
-theorem exists_bridge_of_inter_eq_singleton
+private theorem exists_bridge_of_inter_eq_singleton
     (hG : G.IsVertexConnected 2) {x : V} {c d : G.Walk x x} (hc : c.IsCycle) (hd : d.IsCycle)
     :
     ∃ (y z : V) (p : G.Walk y z), p.IsPath ∧ y ∈ c.support ∧ y ≠ x ∧ z ∈ d.support ∧ z ≠ x ∧
@@ -489,48 +445,30 @@ theorem not_inter_eq_singleton_of_longest_cycles
     (hmax' : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ d.length)
     (hinter : ∀ z ∈ c.support, z ∈ d.support → z = x) : False := by
   classical
-  obtain ⟨y, z, p, hp, hy, hyx, hz, hzx, hpx, hpc, hpd⟩ :=
+  obtain ⟨y, z, p, hp, hy, hyx, hz, hzx, _, hpc, hpd⟩ :=
     exists_bridge_of_inter_eq_singleton hG hc hd
   -- two paths from `x` to `z`: through `y` and `p`, and back along `d`
   let U₁ := (c.takeUntil y hy).append p
   let U₂ := (d.dropUntil z hz).reverse
   let W₁ := ((c.dropUntil y hy).reverse).append p
   let W₂ := d.takeUntil z hz
-  have hU₁ : U₁.IsPath := by
-    rw [Walk.isPath_append]
-    refine ⟨hc.isPath_takeUntil hy, hp.tail, ?_⟩
-    rw [List.disjoint_left]
-    intro w hw hw'
-    have hwp : w ∈ p.support := List.mem_of_mem_tail hw'
-    have hwc : w ∈ c.support := support_takeUntil_subset c hy hw
-    have := hpc w hwp hwc
-    subst this
-    -- `y` is the end of `takeUntil`, not in the tail of `p`: it is the start of `p`, excluded
-    have hnd := hp.support_nodup
-    rw [← Walk.cons_tail_support p] at hnd
-    exact (List.nodup_cons.1 hnd).1 hw'
+  have hU₁ : U₁.IsPath :=
+    isPath_append_of_inter (hc.isPath_takeUntil hy) hp fun w hw hwp ↦
+      hpc w hwp (Walk.support_takeUntil_subset_support c hy hw)
   have hU₂ : U₂.IsPath := (Walk.isPath_reverse_iff _).2 (IsCycle.isPath_dropUntil hd hz hzx.symm)
-  have hW₁ : W₁.IsPath := by
-    rw [Walk.isPath_append]
-    refine ⟨(Walk.isPath_reverse_iff _).2 (IsCycle.isPath_dropUntil hc hy hyx.symm), hp.tail, ?_⟩
-    rw [List.disjoint_left]
-    intro w hw hw'
-    have hwp : w ∈ p.support := List.mem_of_mem_tail hw'
-    rw [Walk.support_reverse, List.mem_reverse] at hw
-    have hwc : w ∈ c.support := support_dropUntil_subset c hy hw
-    have := hpc w hwp hwc
-    subst this
-    have hnd := hp.support_nodup
-    rw [← Walk.cons_tail_support p] at hnd
-    exact (List.nodup_cons.1 hnd).1 hw'
+  have hW₁ : W₁.IsPath :=
+    isPath_append_of_inter ((Walk.isPath_reverse_iff _).2 (IsCycle.isPath_dropUntil hc hy hyx.symm))
+      hp fun w hw hwp ↦ by
+        rw [Walk.support_reverse, List.mem_reverse] at hw
+        exact hpc w hwp (Walk.support_dropUntil_subset_support c hy hw)
   have hW₂ : W₂.IsPath := hd.isPath_takeUntil hz
   have hintU : ∀ w ∈ U₁.support, w ∈ U₂.support → w = x ∨ w = z := by
     intro w hw1 hw2
     rw [Walk.mem_support_append_iff] at hw1
     rw [Walk.support_reverse, List.mem_reverse] at hw2
-    have hwd : w ∈ d.support := support_dropUntil_subset d hz hw2
+    have hwd : w ∈ d.support := Walk.support_dropUntil_subset_support d hz hw2
     rcases hw1 with hwc | hwp
-    · have hwc' : w ∈ c.support := support_takeUntil_subset c hy hwc
+    · have hwc' : w ∈ c.support := Walk.support_takeUntil_subset_support c hy hwc
       exact .inl (hinter w hwc' hwd)
     · by_cases hwz : w = z
       · exact .inr hwz
@@ -539,10 +477,10 @@ theorem not_inter_eq_singleton_of_longest_cycles
   have hintW : ∀ w ∈ W₁.support, w ∈ W₂.support → w = x ∨ w = z := by
     intro w hw1 hw2
     rw [Walk.mem_support_append_iff] at hw1
-    have hwd : w ∈ d.support := support_takeUntil_subset d hz hw2
+    have hwd : w ∈ d.support := Walk.support_takeUntil_subset_support d hz hw2
     rcases hw1 with hwc | hwp
     · rw [Walk.support_reverse, List.mem_reverse] at hwc
-      have hwc' : w ∈ c.support := support_dropUntil_subset c hy hwc
+      have hwc' : w ∈ c.support := Walk.support_dropUntil_subset_support c hy hwc
       exact .inl (hinter w hwc' hwd)
     · by_cases hwz : w = z
       · exact .inr hwz
@@ -568,8 +506,10 @@ theorem not_inter_eq_singleton_of_longest_cycles
   have hleU := hmax _ _ hcycU
   have hleW := hmax' _ _ hcycW
   simp only [U₁, U₂, W₁, W₂, Walk.length_append, Walk.length_reverse] at hleU hleW
-  have hcs := length_takeUntil_add_length_dropUntil c hy
-  have hds := length_takeUntil_add_length_dropUntil d hz
+  have hcs : (c.takeUntil y hy).length + (c.dropUntil y hy).length = c.length := by
+    rw [← Walk.length_append, Walk.take_spec]
+  have hds : (d.takeUntil z hz).length + (d.dropUntil z hz).length = d.length := by
+    rw [← Walk.length_append, Walk.take_spec]
   omega
 
 
@@ -577,7 +517,7 @@ theorem not_inter_eq_singleton_of_longest_cycles
 
 /-- If two longest cycles meet exactly in the endpoints of arcs `P`, `Q` of the first and `R`,
 `S` of the second, then all four arcs have the same length. -/
-theorem length_eq_of_longest_cycles_inter_two {u v : V} {P Q R S : G.Walk u v}
+private theorem length_eq_of_longest_cycles_inter_two {u v : V} {P Q R S : G.Walk u v}
     (hP : P.IsPath) (hQ : Q.IsPath) (hR : R.IsPath) (hS : S.IsPath)
     (hPQ : ∀ x ∈ P.support, x ∈ Q.support → x = u ∨ x = v)
     (hRS : ∀ x ∈ R.support, x ∈ S.support → x = u ∨ x = v)
@@ -614,112 +554,12 @@ theorem length_eq_of_longest_cycles_inter_two {u v : V} {P Q R S : G.Walk u v}
   omega
 
 
-/-- A vertex in the interior of an arc from `u` to `v` is neither `u` nor `v`. -/
-theorem ne_endpoints_of_mem_interior {u v x : V} {P : G.Walk u v} (hx : x ∈ P.interior) :
-    x ≠ u ∧ x ≠ v := ⟨(Walk.mem_interior.1 hx).2.1, (Walk.mem_interior.1 hx).2.2⟩
-
-
 /-- An arc of length at least two has an interior vertex. -/
 theorem exists_mem_interior_of_two_le_length {u v : V} {P : G.Walk u v} (hP : P.IsPath)
     (h : 2 ≤ P.length) : ∃ x, x ∈ P.interior := by
   obtain ⟨x, hx, hxu, hxv⟩ := exists_mem_support_ne_ne_of_two_le_length hP h
   exact ⟨x, Walk.mem_interior.2 ⟨hx, hxu, hxv⟩⟩
 
-
-/-- If `G - {u, v}` is connected and `A`, `B` are nonempty sets of vertices other than `u` and
-`v`, there is a path from `A` to `B` avoiding `u` and `v` whose internal vertices lie in neither
-`A` nor `B`, provided `A` and `B` are disjoint. -/
-theorem exists_bridge_between_sets (hG : G.IsVertexConnected 3)
-    {u v : V} (huv : u ≠ v) {A B : Finset V} (hA : A.Nonempty) (hB : B.Nonempty)
-    (hAu : u ∉ A) (hAv : v ∉ A) (hBu : u ∉ B) (hBv : v ∉ B) :
-    ∃ (x y : V) (p : G.Walk x y), p.IsPath ∧ x ∈ A ∧ y ∈ B ∧
-      (∀ w ∈ p.support, w ≠ u ∧ w ≠ v) ∧
-      (∀ w ∈ p.support, w ∈ A → w = x) ∧ (∀ w ∈ p.support, w ∈ B → w = y) := by
-  classical
-  obtain ⟨x₀, hx₀⟩ := hA
-  obtain ⟨y₀, hy₀⟩ := hB
-  have hdel : ({u, v} : Set V).encard < 3 := by
-    rw [Set.encard_pair huv]
-    exact_mod_cast (by decide : (2 : ℕ) < 3)
-  obtain ⟨q, hq⟩ := isVertexReachable_iff_exists_walk.1 (hG.isVertexReachable x₀ y₀)
-    (s := ({u, v} : Set V)) hdel (by simp [show x₀ ≠ u from fun h ↦ hAu (h ▸ hx₀),
-      show x₀ ≠ v from fun h ↦ hAv (h ▸ hx₀)])
-    (by simp [show y₀ ≠ u from fun h ↦ hBu (h ▸ hy₀), show y₀ ≠ v from fun h ↦ hBv (h ▸ hy₀)])
-  let S : Finset ℕ := (Finset.range (q.length + 1)).filter fun n ↦
-    ∃ (x y : V) (p : G.Walk x y), x ∈ A ∧ y ∈ B ∧ (∀ w ∈ p.support, w ≠ u ∧ w ≠ v) ∧
-      p.length = n
-  have hS : S.Nonempty := ⟨q.length, by
-    simp only [S, mem_filter, mem_range]
-    refine ⟨Nat.lt_succ_self _, x₀, y₀, q, hx₀, hy₀, fun w hw ↦ ?_, rfl⟩
-    have := hq w hw
-    simpa using this⟩
-  obtain ⟨n, hn, hmin⟩ := S.exists_min_image id hS
-  simp only [S, mem_filter, mem_range] at hn
-  obtain ⟨-, x, y, p, hx, hy, hp, rfl⟩ := hn
-  have hshort : ∀ (x' y' : V) (p' : G.Walk x' y'), x' ∈ A → y' ∈ B →
-      (∀ w ∈ p'.support, w ≠ u ∧ w ≠ v) → p.length ≤ p'.length := by
-    intro x' y' p' hx' hy' hp'
-    by_cases hle : p'.length ≤ q.length
-    · exact hmin _ (by
-        simp only [S, mem_filter, mem_range]
-        exact ⟨Nat.lt_succ_of_le hle, x', y', p', hx', hy', hp', rfl⟩)
-    · have hqS : q.length ∈ S := by
-        simp only [S, mem_filter, mem_range]
-        refine ⟨Nat.lt_succ_self _, x₀, y₀, q, hx₀, hy₀, fun w hw ↦ ?_, rfl⟩
-        have := hq w hw
-        simpa using this
-      have := hmin _ hqS
-      simp only [id] at this
-      omega
-  have hpath : p.IsPath := by
-    have hle := hshort x y p.bypass hx hy
-      (fun w hw ↦ hp w (Walk.support_bypass_subset_support p hw))
-    have heq : p.bypass = p := (Walk.length_le_bypass_length_iff p).1 hle
-    exact heq ▸ p.bypass_isPath
-  refine ⟨x, y, p, hpath, hx, hy, hp, ?_, ?_⟩
-  · intro w hw hwA
-    by_contra hwx
-    have hle := hshort w y (p.dropUntil w hw) hwA hy
-      (fun w' hw' ↦ hp w' (Walk.support_dropUntil_subset_support p hw hw'))
-    have := Walk.length_dropUntil_lt_length hw (fun h ↦ hwx h)
-    omega
-  · intro w hw hwB
-    by_contra hwy
-    have hle := hshort x w (p.takeUntil w hw) hx hwB
-      (fun w' hw' ↦ hp w' (Walk.support_takeUntil_subset_support p hw hw'))
-    have := Walk.length_takeUntil_lt_length hw hwy
-    omega
-
-
-
-/-- Two paths meeting only at their common endpoint concatenate to a path. -/
-theorem isPath_append_of_inter {a b c : V} {p : G.Walk a b} {q : G.Walk b c}
-    (hp : p.IsPath) (hq : q.IsPath) (h : ∀ w ∈ p.support, w ∈ q.support → w = b) :
-    (p.append q).IsPath := by
-  classical
-  rw [Walk.isPath_append]
-  refine ⟨hp, hq.tail, ?_⟩
-  rw [List.disjoint_left]
-  intro w hw hw'
-  have hwq : w ∈ q.support := List.mem_of_mem_tail hw'
-  have := h w hw hwq
-  subst this
-  have hnd := hq.support_nodup
-  rw [← Walk.cons_tail_support q] at hnd
-  exact (List.nodup_cons.1 hnd).1 hw'
-
-
-
-/-- A vertex of the arc of a path before an interior vertex `x` is not the end of the path. -/
-theorem end_notMem_support_takeUntil [DecidableEq V] {a b x : V} {P : G.Walk a b}
-    (hP : P.IsPath) (hx : x ∈ P.support) (hxb : x ≠ b) : b ∉ (P.takeUntil x hx).support := by
-  intro hb
-  have h1 := Walk.length_takeUntil_lt_length hx hxb
-  rw [Walk.mem_support_iff_exists_getVert] at hb
-  obtain ⟨i, hi, hile⟩ := hb
-  rw [Walk.getVert_takeUntil hx hile] at hi
-  have := hP.getVert_injOn (by simp; omega) (by simp) (hi.trans (Walk.getVert_length P).symm)
-  omega
 
 /-- A vertex of the arc of a path after an interior vertex `x` is not the start of the path. -/
 theorem start_notMem_support_dropUntil [DecidableEq V] {a b x : V} {P : G.Walk a b}
@@ -753,7 +593,7 @@ theorem start_notMem_support_dropUntil [DecidableEq V] {a b x : V} {P : G.Walk a
 
 /-- A bridge avoiding `u` and `v` between the interiors of the two arcs of one of two longest
 cycles meeting exactly in `u` and `v` gives a longer cycle. -/
-theorem false_of_bridge_same_cycle {u v x y : V}
+private theorem false_of_bridge_same_cycle {u v x y : V}
     {P Q R S : G.Walk u v} {p : G.Walk x y}
     (hP : P.IsPath) (hQ : Q.IsPath) (hR : R.IsPath) (hS : S.IsPath) (hp : p.IsPath)
     (hx : x ∈ P.interior) (hy : y ∈ Q.interior)
@@ -771,22 +611,24 @@ theorem false_of_bridge_same_cycle {u v x y : V}
   classical
   have hxP : x ∈ P.support := (Walk.mem_interior.1 hx).1
   have hyQ : y ∈ Q.support := (Walk.mem_interior.1 hy).1
-  obtain ⟨hxu, hxv⟩ := ne_endpoints_of_mem_interior hx
-  obtain ⟨hyu, hyv⟩ := ne_endpoints_of_mem_interior hy
+  have ⟨hxu, hxv⟩ : x ≠ u ∧ x ≠ v := ⟨(Walk.mem_interior.1 hx).2.1, (Walk.mem_interior.1 hx).2.2⟩
+  have ⟨hyu, hyv⟩ : y ≠ u ∧ y ≠ v := ⟨(Walk.mem_interior.1 hy).2.1, (Walk.mem_interior.1 hy).2.2⟩
   have hxQ : x ∉ Q.support := fun h ↦ (hPQ x hxP h).elim hxu hxv
   have hxS : x ∉ S.support := fun h ↦ (hPS x hxP h).elim hxu hxv
   have hyP : y ∉ P.support := fun h ↦ (hPQ y h hyQ).elim hyu hyv
   have hyS : y ∉ S.support := fun h ↦ (hQS y hyQ h).elim hyu hyv
   have huP : u ∉ (P.dropUntil x hxP).support := start_notMem_support_dropUntil hP hxP hxu
-  have hvQ : v ∉ (Q.takeUntil y hyQ).support := end_notMem_support_takeUntil hQ hyQ hyv
-  have hvP : v ∉ (P.takeUntil x hxP).support := end_notMem_support_takeUntil hP hxP hxv
+  have hvQ : v ∉ (Q.takeUntil y hyQ).support :=
+    Walk.endpoint_notMem_support_takeUntil hQ hyQ hyv.symm
+  have hvP : v ∉ (P.takeUntil x hxP).support :=
+    Walk.endpoint_notMem_support_takeUntil hP hxP hxv.symm
   have huQ : u ∉ (Q.dropUntil y hyQ).support := start_notMem_support_dropUntil hQ hyQ hyu
   let A := (P.dropUntil x hxP).append S.reverse
   have hA : A.IsPath := by
     refine isPath_append_of_inter (hP.dropUntil hxP) ((Walk.isPath_reverse_iff _).2 hS) ?_
     intro w hw hw'
     rw [Walk.support_reverse, List.mem_reverse] at hw'
-    have hwP := support_dropUntil_subset P hxP hw
+    have hwP := Walk.support_dropUntil_subset_support P hxP hw
     rcases hPS w hwP hw' with h | h
     · exact (huP (h ▸ hw)).elim
     · exact h
@@ -794,10 +636,10 @@ theorem false_of_bridge_same_cycle {u v x y : V}
   have hZ : Z.IsPath := by
     refine isPath_append_of_inter hA (hQ.takeUntil hyQ) ?_
     intro w hw hw'
-    have hwQ := support_takeUntil_subset Q hyQ hw'
+    have hwQ := Walk.support_takeUntil_subset_support Q hyQ hw'
     rw [Walk.mem_support_append_iff] at hw
     rcases hw with hw | hw
-    · have hwP := support_dropUntil_subset P hxP hw
+    · have hwP := Walk.support_dropUntil_subset_support P hxP hw
       rcases hPQ w hwP hwQ with h | h
       · exact h
       · exact (hvQ (h ▸ hw')).elim
@@ -812,10 +654,10 @@ theorem false_of_bridge_same_cycle {u v x y : V}
     rcases hw with hw | hw
     · rw [Walk.mem_support_append_iff] at hw
       rcases hw with hw | hw
-      · exact .inl (support_dropUntil_subset P hxP hw)
+      · exact .inl (Walk.support_dropUntil_subset_support P hxP hw)
       · rw [Walk.support_reverse, List.mem_reverse] at hw
         exact .inr (.inr (.inr hw))
-    · exact .inr (.inl (support_takeUntil_subset Q hyQ hw))
+    · exact .inr (.inl (Walk.support_takeUntil_subset_support Q hyQ hw))
   have hp1 : 1 ≤ p.length := by
     refine Nat.pos_of_ne_zero fun h ↦ hxQ ?_
     rw [Walk.eq_of_length_eq_zero h]
@@ -837,7 +679,7 @@ theorem false_of_bridge_same_cycle {u v x y : V}
     refine isPath_append_of_inter ((Walk.isPath_reverse_iff _).2 (hP.takeUntil hxP)) hR ?_
     intro w hw hw'
     rw [Walk.support_reverse, List.mem_reverse] at hw
-    have hwP := support_takeUntil_subset P hxP hw
+    have hwP := Walk.support_takeUntil_subset_support P hxP hw
     rcases hPR w hwP hw' with h | h
     · exact h
     · exact (hvP (h ▸ hw)).elim
@@ -846,11 +688,11 @@ theorem false_of_bridge_same_cycle {u v x y : V}
     refine isPath_append_of_inter hB ((Walk.isPath_reverse_iff _).2 (hQ.dropUntil hyQ)) ?_
     intro w hw hw'
     rw [Walk.support_reverse, List.mem_reverse] at hw'
-    have hwQ := support_dropUntil_subset Q hyQ hw'
+    have hwQ := Walk.support_dropUntil_subset_support Q hyQ hw'
     rw [Walk.mem_support_append_iff] at hw
     rcases hw with hw | hw
     · rw [Walk.support_reverse, List.mem_reverse] at hw
-      have hwP := support_takeUntil_subset P hxP hw
+      have hwP := Walk.support_takeUntil_subset_support P hxP hw
       rcases hPQ w hwP hwQ with h | h
       · exact (huQ (h ▸ hw')).elim
       · exact h
@@ -865,10 +707,10 @@ theorem false_of_bridge_same_cycle {u v x y : V}
     · rw [Walk.mem_support_append_iff] at hw
       rcases hw with hw | hw
       · rw [Walk.support_reverse, List.mem_reverse] at hw
-        exact .inl (support_takeUntil_subset P hxP hw)
+        exact .inl (Walk.support_takeUntil_subset_support P hxP hw)
       · exact .inr (.inr (.inl hw))
     · rw [Walk.support_reverse, List.mem_reverse] at hw
-      exact .inr (.inl (support_dropUntil_subset Q hyQ hw))
+      exact .inr (.inl (Walk.support_dropUntil_subset_support Q hyQ hw))
   have htP : 1 ≤ (P.takeUntil x hxP).length :=
     Nat.pos_of_ne_zero fun h ↦ hxu (Walk.eq_of_length_eq_zero h).symm
   have hdQ : 1 ≤ (Q.dropUntil y hyQ).length :=
@@ -886,14 +728,16 @@ theorem false_of_bridge_same_cycle {u v x y : V}
   have e2 : (W.append p.reverse).length =
       (P.takeUntil x hxP).length + R.length + (Q.dropUntil y hyQ).length + p.length := by
     simp only [W, B, Walk.length_append, Walk.length_reverse]
-  have hsP := length_takeUntil_add_length_dropUntil P hxP
-  have hsQ := length_takeUntil_add_length_dropUntil Q hyQ
+  have hsP : (P.takeUntil x hxP).length + (P.dropUntil x hxP).length = P.length := by
+    rw [← Walk.length_append, Walk.take_spec]
+  have hsQ : (Q.takeUntil y hyQ).length + (Q.dropUntil y hyQ).length = Q.length := by
+    rw [← Walk.length_append, Walk.take_spec]
   omega
 
 
 /-- A bridge avoiding `u` and `v` from the interior of an arc `P` of one of two longest cycles
 meeting exactly in `u` and `v` to the interior of an arc `R` of the other gives a longer cycle. -/
-theorem false_of_bridge_other_cycle {u v x y : V}
+private theorem false_of_bridge_other_cycle {u v x y : V}
     {P Q R S : G.Walk u v} {p : G.Walk x y}
     (hP : P.IsPath) (hQ : Q.IsPath) (hR : R.IsPath) (hS : S.IsPath) (hp : p.IsPath)
     (hx : x ∈ P.interior) (hy : y ∈ R.interior)
@@ -912,11 +756,13 @@ theorem false_of_bridge_other_cycle {u v x y : V}
   classical
   have hxP : x ∈ P.support := (Walk.mem_interior.1 hx).1
   have hyR : y ∈ R.support := (Walk.mem_interior.1 hy).1
-  obtain ⟨hxu, hxv⟩ := ne_endpoints_of_mem_interior hx
-  obtain ⟨hyu, hyv⟩ := ne_endpoints_of_mem_interior hy
+  have ⟨hxu, hxv⟩ : x ≠ u ∧ x ≠ v := ⟨(Walk.mem_interior.1 hx).2.1, (Walk.mem_interior.1 hx).2.2⟩
+  have ⟨hyu, hyv⟩ : y ≠ u ∧ y ≠ v := ⟨(Walk.mem_interior.1 hy).2.1, (Walk.mem_interior.1 hy).2.2⟩
   have huP : u ∉ (P.dropUntil x hxP).support := start_notMem_support_dropUntil hP hxP hxu
-  have hvP : v ∉ (P.takeUntil x hxP).support := end_notMem_support_takeUntil hP hxP hxv
-  have hvR : v ∉ (R.takeUntil y hyR).support := end_notMem_support_takeUntil hR hyR hyv
+  have hvP : v ∉ (P.takeUntil x hxP).support :=
+    Walk.endpoint_notMem_support_takeUntil hP hxP hxv.symm
+  have hvR : v ∉ (R.takeUntil y hyR).support :=
+    Walk.endpoint_notMem_support_takeUntil hR hyR hyv.symm
   have huR : u ∉ (R.dropUntil y hyR).support := start_notMem_support_dropUntil hR hyR hyu
   -- the cycle `x -P- v -S⁻- u -R- y -p⁻- x`
   let A := (P.dropUntil x hxP).append S.reverse
@@ -924,7 +770,7 @@ theorem false_of_bridge_other_cycle {u v x y : V}
     refine isPath_append_of_inter (hP.dropUntil hxP) ((Walk.isPath_reverse_iff _).2 hS) ?_
     intro w hw hw'
     rw [Walk.support_reverse, List.mem_reverse] at hw'
-    have hwP := support_dropUntil_subset P hxP hw
+    have hwP := Walk.support_dropUntil_subset_support P hxP hw
     rcases hPS w hwP hw' with h | h
     · exact (huP (h ▸ hw)).elim
     · exact h
@@ -932,10 +778,10 @@ theorem false_of_bridge_other_cycle {u v x y : V}
   have hZ : Z.IsPath := by
     refine isPath_append_of_inter hA (hR.takeUntil hyR) ?_
     intro w hw hw'
-    have hwR := support_takeUntil_subset R hyR hw'
+    have hwR := Walk.support_takeUntil_subset_support R hyR hw'
     rw [Walk.mem_support_append_iff] at hw
     rcases hw with hw | hw
-    · have hwP := support_dropUntil_subset P hxP hw
+    · have hwP := Walk.support_dropUntil_subset_support P hxP hw
       rcases hPR w hwP hwR with h | h
       · exact h
       · exact (hvR (h ▸ hw')).elim
@@ -950,10 +796,10 @@ theorem false_of_bridge_other_cycle {u v x y : V}
     rcases hw with hw | hw
     · rw [Walk.mem_support_append_iff] at hw
       rcases hw with hw | hw
-      · exact .inl (support_dropUntil_subset P hxP hw)
+      · exact .inl (Walk.support_dropUntil_subset_support P hxP hw)
       · rw [Walk.support_reverse, List.mem_reverse] at hw
         exact .inr (.inr (.inr hw))
-    · exact .inr (.inr (.inl (support_takeUntil_subset R hyR hw)))
+    · exact .inr (.inr (.inl (Walk.support_takeUntil_subset_support R hyR hw)))
   have hp1 : 1 ≤ p.length := by
     refine Nat.pos_of_ne_zero fun h ↦ ?_
     have hxy : x = y := Walk.eq_of_length_eq_zero h
@@ -975,7 +821,7 @@ theorem false_of_bridge_other_cycle {u v x y : V}
     refine isPath_append_of_inter ((Walk.isPath_reverse_iff _).2 (hP.takeUntil hxP)) hQ ?_
     intro w hw hw'
     rw [Walk.support_reverse, List.mem_reverse] at hw
-    have hwP := support_takeUntil_subset P hxP hw
+    have hwP := Walk.support_takeUntil_subset_support P hxP hw
     rcases hPQ w hwP hw' with h | h
     · exact h
     · exact (hvP (h ▸ hw)).elim
@@ -984,11 +830,11 @@ theorem false_of_bridge_other_cycle {u v x y : V}
     refine isPath_append_of_inter hB ((Walk.isPath_reverse_iff _).2 (hR.dropUntil hyR)) ?_
     intro w hw hw'
     rw [Walk.support_reverse, List.mem_reverse] at hw'
-    have hwR := support_dropUntil_subset R hyR hw'
+    have hwR := Walk.support_dropUntil_subset_support R hyR hw'
     rw [Walk.mem_support_append_iff] at hw
     rcases hw with hw | hw
     · rw [Walk.support_reverse, List.mem_reverse] at hw
-      have hwP := support_takeUntil_subset P hxP hw
+      have hwP := Walk.support_takeUntil_subset_support P hxP hw
       rcases hPR w hwP hwR with h | h
       · exact (huR (h ▸ hw')).elim
       · exact h
@@ -1003,10 +849,10 @@ theorem false_of_bridge_other_cycle {u v x y : V}
     · rw [Walk.mem_support_append_iff] at hw
       rcases hw with hw | hw
       · rw [Walk.support_reverse, List.mem_reverse] at hw
-        exact .inl (support_takeUntil_subset P hxP hw)
+        exact .inl (Walk.support_takeUntil_subset_support P hxP hw)
       · exact .inr (.inl hw)
     · rw [Walk.support_reverse, List.mem_reverse] at hw
-      exact .inr (.inr (.inl (support_dropUntil_subset R hyR hw)))
+      exact .inr (.inr (.inl (Walk.support_dropUntil_subset_support R hyR hw)))
   have htP : 1 ≤ (P.takeUntil x hxP).length :=
     Nat.pos_of_ne_zero fun h ↦ hxu (Walk.eq_of_length_eq_zero h).symm
   have hdR : 1 ≤ (R.dropUntil y hyR).length :=
@@ -1024,14 +870,17 @@ theorem false_of_bridge_other_cycle {u v x y : V}
   have e2 : (W.append p.reverse).length =
       (P.takeUntil x hxP).length + Q.length + (R.dropUntil y hyR).length + p.length := by
     simp only [W, B, Walk.length_append, Walk.length_reverse]
-  have hsP := length_takeUntil_add_length_dropUntil P hxP
-  have hsR := length_takeUntil_add_length_dropUntil R hyR
+  have hsP : (P.takeUntil x hxP).length + (P.dropUntil x hxP).length = P.length := by
+    rw [← Walk.length_append, Walk.take_spec]
+  have hsR : (R.takeUntil y hyR).length + (R.dropUntil y hyR).length = R.length := by
+    rw [← Walk.length_append, Walk.take_spec]
   omega
 
 
-/-- Version of `exists_bridge_between_sets` that only assumes that any two vertices outside
-`{u, v}` are joined by a walk avoiding `u` and `v`. -/
-theorem exists_bridge_between_sets_of_forall_exists_walk {u v : V} {A B : Finset V}
+/-- Given two nonempty sets `A` and `B` avoiding `u` and `v` such that any two vertices outside
+`{u, v}` are joined by a walk avoiding `u` and `v`, there is a path from `A` to `B` avoiding `u`
+and `v` whose internal vertices lie in neither `A` nor `B`. -/
+private theorem exists_bridge_between_sets_of_forall_exists_walk {u v : V} {A B : Finset V}
     (hconn : ∀ x y : V, x ≠ u → x ≠ v → y ≠ u → y ≠ v →
       ∃ q : G.Walk x y, ∀ w ∈ q.support, w ≠ u ∧ w ≠ v)
     (hA : A.Nonempty) (hB : B.Nonempty)
@@ -1084,10 +933,6 @@ theorem exists_bridge_between_sets_of_forall_exists_walk {u v : V} {A B : Finset
       (fun w' hw' ↦ hp w' (Walk.support_takeUntil_subset_support p hw hw'))
     have := Walk.length_takeUntil_lt_length hw hwy
     omega
-
-/-- A vertex of an arc in its interior lies on the arc. -/
-theorem mem_support_of_mem_interior {u v x : V} {P : G.Walk u v} (hx : x ∈ P.interior) :
-    x ∈ P.support := (Walk.mem_interior.1 hx).1
 
 /-- **Two longest cycles meeting in exactly two vertices.** If two longest cycles of a finite
 graph meet exactly in two vertices `u` and `v`, then some walk between vertices outside
@@ -1148,7 +993,7 @@ theorem exists_forall_walk_mem_of_longest_cycles_inter_two [Finite V]
     simp only [B, mem_filter, mem_univ, true_and]
     exact Or.inl hyR⟩
   have hnotend : ∀ {X : G.Walk u v} {w : V}, w ∈ X.interior → w ≠ u ∧ w ≠ v :=
-    fun h ↦ ne_endpoints_of_mem_interior h
+    fun h ↦ ⟨(Walk.mem_interior.1 h).2.1, (Walk.mem_interior.1 h).2.2⟩
   have hAu : u ∉ A := by
     simp only [A, mem_filter, mem_univ, true_and, not_or]
     exact ⟨fun h ↦ (hnotend h).1 rfl, fun h ↦ (hnotend h).1 rfl⟩

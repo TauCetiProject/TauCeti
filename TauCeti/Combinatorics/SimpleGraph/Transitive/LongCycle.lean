@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Transitive
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.LongestCycle
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Cycle
+import TauCeti.GroupTheory.GroupAction.Transitive
 
 /-!
 # Long cycles in vertex-transitive graphs
@@ -73,55 +74,34 @@ theorem card_mul_card_le_of_forall_le_card_inter [Fintype V] [DecidableEq V]
     calc k * Fintype.card Γ = ∑ _φ ∈ (univ : Finset Γ), k := by
           rw [sum_const, card_univ, smul_eq_mul, mul_comm]
       _ ≤ _ := sum_le_sum hfib
-  -- count by `(x, y) ∈ B × C`
+  -- count by `y ∈ C` using `Finset.card_mul_card_filter_smul_mem`
+  have : MulAction.IsPretransitive Γ V := isVertexTransitive_iff_isPretransitive.1 hvt
   have h2 : #T * Fintype.card V ≤ #B * #C * Fintype.card Γ := by
-    -- the fibre sizes `#{φ | φ y = x}` do not depend on `x`, by vertex-transitivity
-    have hconst (x x' y : V) : #{φ : Γ | φ • y = x} = #{φ : Γ | φ • y = x'} := by
-      obtain ⟨ψ, hψ⟩ := isVertexTransitive_iff.1 hvt x x'
-      refine card_nbij' (fun φ ↦ ψ * φ) (fun φ ↦ ψ⁻¹ * φ) ?_ ?_ ?_ ?_
-      · intro φ hφ
-        simp only [mem_coe, mem_filter, mem_univ, true_and] at hφ ⊢
-        rw [mul_smul, hφ, RelIso.smul_def, hψ]
-      · intro φ hφ
-        simp only [mem_coe, mem_filter, mem_univ, true_and] at hφ ⊢
-        rw [mul_smul, hφ, ← hψ, ← RelIso.smul_def, inv_smul_smul]
-      · intro φ _
-        exact inv_mul_cancel_left ψ φ
-      · intro φ _
-        exact mul_inv_cancel_left ψ φ
-    have hsum (y : V) : ∑ x : V, #{φ : Γ | φ • y = x} = Fintype.card Γ := by
-      rw [← card_eq_sum_card_fiberwise (f := fun φ : Γ ↦ φ • y) (t := univ)
-        fun _ _ ↦ mem_univ _, card_univ]
-    have hstab (x y : V) : #{φ : Γ | φ • y = x} * Fintype.card V = Fintype.card Γ := by
-      rw [← hsum y, sum_congr rfl (fun x' _ ↦ hconst x' x y), sum_const, card_univ,
-        smul_eq_mul, mul_comm]
-    -- fibre decomposition over `(x, y)`
-    have hT : #T = ∑ p ∈ B ×ˢ C, #{φ : Γ | φ • p.2 = p.1} := by
-      rw [card_eq_sum_card_fiberwise (f := fun t : Γ × V × V ↦ t.2) (t := B ×ˢ C) ?_]
-      · refine sum_congr rfl fun p hp ↦ ?_
-        rw [mem_product] at hp
-        refine card_nbij' (fun t ↦ t.1) (fun φ ↦ (φ, p)) ?_ ?_ ?_ ?_
+    have hT : #T = ∑ y ∈ C, #{φ : Γ | φ • y ∈ B} := by
+      rw [card_eq_sum_card_fiberwise (f := fun t : Γ × V × V ↦ t.2.2) (t := C) ?_]
+      · refine sum_congr rfl fun y hy ↦ ?_
+        refine card_nbij' (fun t ↦ t.1) (fun φ ↦ (φ, φ • y, y)) ?_ ?_ ?_ ?_
         · intro t ht
-          simp only [mem_coe, mem_filter, T, mem_filter, mem_univ, true_and] at ht
-          obtain ⟨⟨-, -, hs⟩, he⟩ := ht
-          simp only [mem_coe, mem_filter, mem_univ, true_and]
-          rw [← he]
-          exact hs
+          simp only [mem_coe, mem_filter, T, mem_univ, true_and] at ht ⊢
+          rw [← ht.2, ht.1.2.2]
+          exact ht.1.1
         · intro φ hφ
-          simp only [mem_coe, mem_filter, mem_univ, true_and] at hφ
-          simp only [mem_coe, mem_filter, T, mem_filter, mem_univ, true_and]
-          exact ⟨⟨hp.1, hp.2, hφ⟩, trivial⟩
+          simp only [mem_coe, mem_filter, T, mem_univ, true_and] at hφ ⊢
+          exact ⟨⟨hφ, hy, trivial⟩, trivial⟩
         · intro t ht
-          simp only [mem_coe, mem_filter] at ht
-          obtain ⟨-, he⟩ := ht
-          exact Prod.ext rfl he.symm
+          simp only [mem_coe, mem_filter, T, mem_univ, true_and] at ht
+          exact Prod.ext rfl (Prod.ext (ht.2 ▸ ht.1.2.2) ht.2.symm)
         · intro φ _
           rfl
       · intro t ht
         simp only [mem_coe, T, mem_filter, mem_univ, true_and] at ht
-        exact mem_coe.2 (mem_product.2 ⟨ht.1, ht.2.1⟩)
+        exact mem_coe.2 ht.2.1
     rw [hT, sum_mul]
-    rw [sum_congr rfl (fun p _ ↦ hstab p.1 p.2), sum_const, card_product, smul_eq_mul]
+    have hfib (y : V) : #{φ : Γ | φ • y ∈ B} * Fintype.card V = Fintype.card Γ * #B := by
+      rw [mul_comm]
+      exact Finset.card_mul_card_filter_smul_mem (G := Γ) B y
+    rw [sum_congr rfl (fun y _ ↦ hfib y), sum_const, smul_eq_mul]
+    exact le_of_eq (by ac_rfl)
   have hΓ : 0 < Fintype.card Γ := Fintype.card_pos_iff.2 ⟨1⟩
   have := Nat.mul_le_mul_right (Fintype.card V) h1
   rw [mul_assoc] at this
@@ -136,30 +116,13 @@ theorem card_mul_card_le_of_forall_le_card_inter [Fintype V] [DecidableEq V]
 
 /-! ### Regularity and two-connectivity -/
 
-/-- Automorphisms preserve degrees. -/
-theorem Iso.degree_apply [Fintype V] [DecidableRel G.Adj] (φ : G ≃g G) (v : V) :
-    G.degree (φ v) = G.degree v := by
-  rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-  refine (card_bij (fun w _ ↦ φ w) ?_ ?_ ?_).symm
-  · intro w hw
-    rw [mem_neighborFinset] at hw ⊢
-    exact φ.map_adj_iff.2 hw
-  · intro a _ b _ h
-    exact φ.injective h
-  · intro w hw
-    refine ⟨φ.symm w, ?_, φ.apply_symm_apply w⟩
-    rw [mem_neighborFinset] at hw ⊢
-    have := φ.symm.map_adj_iff (v := φ v) (w := w)
-    rw [φ.symm_apply_apply] at this
-    exact this.2 hw
-
 /-- A vertex-transitive graph is regular. -/
 theorem IsVertexTransitive.exists_isRegularOfDegree [Fintype V] [DecidableRel G.Adj]
     (hvt : G.IsVertexTransitive) (hV : Nonempty V) : ∃ k, G.IsRegularOfDegree k := by
   obtain ⟨v⟩ := hV
   refine ⟨G.degree v, fun w ↦ ?_⟩
   obtain ⟨φ, rfl⟩ := isVertexTransitive_iff.1 hvt v w
-  exact φ.degree_apply v
+  exact φ.degree_eq v
 
 
 /-- A finite graph has a longest path. -/
