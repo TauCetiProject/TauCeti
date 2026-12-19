@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular.MultiInvertible
+import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
 # Upper triangular semi-invariants at several places
@@ -98,11 +99,10 @@ theorem mem_multiDualWeylModule_of_forall_aeval_mul_of_isUpperTriangular :
   intro B hB _
   have hC : aeval (R := R) (fun p => LaurentPolynomial.C (X p)) f =
       LaurentPolynomial.C f := by
-    clear hf
-    induction f using MvPolynomial.induction_on with
-    | C r => simp [LaurentPolynomial.algebraMap_apply, algebraMap_eq]
-    | add f g hf hg => simp only [map_add, hf, hg]
-    | mul_X f i hf => simp only [map_mul, aeval_X, hf]
+    simpa only [Function.comp_def, ← LaurentPolynomial.C_eq_algebraMap,
+      aeval_X_left_apply] using
+      MvPolynomial.aeval_algebraMap_apply
+        (LaurentPolynomial (MvPolynomial (Σ τ, Fin (N τ) × Fin (n τ)) R)) (X (R := R)) f
   have hEval : (fun p : Σ τ, Fin (N τ) × Fin (n τ) =>
       (Y p.1).map LaurentPolynomial.C p.2.1 p.2.2) =
       fun p => LaurentPolynomial.C (X p) := by
