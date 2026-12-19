@@ -11,6 +11,8 @@ public import TauCeti.Topology.CategoryTheory.Etale
 public import TauCeti.Topology.CategoryTheory.FullSubcategory
 public import TauCeti.Topology.CategoryTheory.Functor.IsomorphismClasses
 public import TauCeti.Topology.CategoryTheory.Groupoid.Basic
+import Mathlib.GroupTheory.Coset.Card
+import TauCeti.CategoryTheory.Groupoid.Basic
 
 /-!
 # The ineffective kernel and effective quotient of an étale groupoid
@@ -62,6 +64,9 @@ For the action groupoid of a discrete group acting on a space, these notions are
   they induce the same germ.
 * `TauCeti.quotientIneffectiveKernelMulEquivAut`: the isotropy of the effective quotient at `x` is
   `Aut x` divided by the ineffective kernel.
+* `TauCeti.natCard_hom_eq_natCard_ineffectiveKernel_mul`: there are as many arrows `x ⟶ y` as
+  ineffective automorphisms of `x` times arrows between the images of `x` and `y` in the effective
+  quotient.
 * `TauCeti.EffectiveQuotient.isomorphismClassesHomeomorph`: the coarse spaces of `C` and of its
   effective quotient are homeomorphic.
 
@@ -257,6 +262,16 @@ theorem EffectiveQuotient.objHomeomorph_symm_apply (x : EffectiveQuotient C) :
     (EffectiveQuotient.objHomeomorph C).symm x = (EffectiveQuotient.objEquiv C).symm x :=
   (rfl)
 
+/-- The homeomorphism of objects is the object map of the projection to the effective quotient. -/
+theorem EffectiveQuotient.coe_objHomeomorph :
+    ⇑(EffectiveQuotient.objHomeomorph C) = (toEffectiveQuotient C).obj :=
+  (rfl)
+
+/-- The inverse homeomorphism of objects is the inverse identification of the objects. -/
+theorem EffectiveQuotient.coe_objHomeomorph_symm :
+    ⇑(EffectiveQuotient.objHomeomorph C).symm = (EffectiveQuotient.objEquiv C).symm :=
+  (rfl)
+
 /-- The projection to the effective quotient is a homeomorphism on objects. -/
 theorem isHomeomorph_toEffectiveQuotient_obj : IsHomeomorph (toEffectiveQuotient C).obj :=
   (EffectiveQuotient.objHomeomorph C).isHomeomorph
@@ -390,6 +405,13 @@ theorem finite_ineffectiveKernel (hp : IsProperMap (fun a : Quiver.Total C ↦ (
   have := finite_aut_of_proper_source_target hp hs x
   inferInstance
 
+/-- When the source-target map is also proper, the ineffective kernels have positive order. -/
+theorem natCard_ineffectiveKernel_pos
+    (hp : IsProperMap (fun a : Quiver.Total C ↦ (a.left, a.right))) (x : C) :
+    0 < Nat.card (ineffectiveKernel hs x) :=
+  have := finite_ineffectiveKernel hs hp x
+  Nat.card_pos
+
 /-- The order of the ineffective kernel only depends on the isomorphism class of the object. -/
 theorem card_ineffectiveKernel_eq_of_iso {x y : C} (e : x ≅ y) :
     Nat.card (ineffectiveKernel hs x) = Nat.card (ineffectiveKernel hs y) := by
@@ -507,6 +529,23 @@ theorem quotientIneffectiveKernelMulEquivAut_mk (x : C) (g : Aut x) :
     quotientIneffectiveKernelMulEquivAut hs x (QuotientGroup.mk g) =
       (toEffectiveQuotient C).mapAut x g :=
   (rfl)
+
+/-- In an étale groupoid, the arrows `x ⟶ y` are as many as the ineffective automorphisms of `x`
+times the arrows between the images of `x` and `y` in the effective quotient: the projection
+identifies two arrows exactly when they induce the same germ, and the arrows inducing a given germ
+form a coset of the ineffective kernel. As usual, `Nat.card` is zero for infinite types. -/
+theorem natCard_hom_eq_natCard_ineffectiveKernel_mul (x y : C) :
+    Nat.card (x ⟶ y) = Nat.card (ineffectiveKernel hs x) *
+      Nat.card ((toEffectiveQuotient C).obj x ⟶ (toEffectiveQuotient C).obj y) := by
+  rcases isEmpty_or_nonempty (x ⟶ y) with h | ⟨⟨f⟩⟩
+  · have : IsEmpty ((toEffectiveQuotient C).obj x ⟶ (toEffectiveQuotient C).obj y) :=
+      ⟨fun g ↦ h.elim ((toEffectiveQuotient C).preimage g)⟩
+    simp
+  · rw [Groupoid.natCard_hom_eq_natCard_aut f,
+      Groupoid.natCard_hom_eq_natCard_aut ((toEffectiveQuotient C).map f),
+      card_ineffectiveKernel_eq_of_iso hs (asIso f),
+      Subgroup.card_eq_card_quotient_mul_card_subgroup (ineffectiveKernel hs y), mul_comm,
+      Nat.card_congr (quotientIneffectiveKernelMulEquivAut hs y).toEquiv]
 
 /-- The projection to the effective quotient of an étale groupoid is faithful exactly when every
 ineffective kernel is trivial. -/
