@@ -72,6 +72,9 @@ is used anywhere.
   equation `energyFormH1 a b c u v = ∫ ⟪G, F⟫ dν` with no `f` term, for a single `v ∈ H¹(Ω)`.
 * `TauCeti.PDE.energyFormH1_smul_coefficients_eq_sub_of_eq`: the same scaling for the weak
   equation `a(u, v) = ∫ f v - ∫ ⟪F, ∇v⟫` tested against a fixed `v ∈ H¹(Ω)`.
+* `TauCeti.PDE.energyFormIntegral_smul_coefficients_eq_of_eq`,
+  `TauCeti.PDE.integral_matrixBilinearForm_smul_eq_of_eq`: the same for the weak equation with
+  right-hand side `div F`, written with the integrated energy form or with its principal part.
 * `TauCeti.PDE.aestronglyMeasurable_energyFormH1`: for coefficients jointly measurable in a
   parameter and in space, the energy form is a.e. strongly measurable in the parameter.
 * `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral`,
@@ -557,6 +560,31 @@ theorem energyFormH1_smul_coefficients_eq_of_eq {u : W1p mu Omega 2}
   simpa only [smul_zero, Pi.zero_apply, zero_mul, integral_zero, add_zero] using
     energyFormH1_smul_coefficients_eq_of_eq_add (h := 0) t (by simpa only [Pi.zero_apply,
       zero_mul, integral_zero, add_zero] using hu)
+
+/-- Multiplying the coefficients `a`, `b`, `c` and the datum `F` of the weak equation for the
+integrated energy form with right-hand side `div F`, tested against `v`, by the same scalar `t`
+preserves it. -/
+theorem energyFormIntegral_smul_coefficients_eq_of_eq {p q : ENNReal} [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] {u : W1p mu Omega p} {v : W1p mu Omega q}
+    {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (t : ℝ)
+    (hu : energyFormIntegral (mu.restrict Omega) a b c (jetField u) (jetField v) =
+      -∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu) :
+    energyFormIntegral (mu.restrict Omega) (t • a) (t • b) (t • c) (jetField u) (jetField v) =
+      -∫ x in Omega, ⟪(t • F) x, W1p.gradient v x⟫_ℝ ∂mu := by
+  refine (energyFormIntegral_smul (mu.restrict Omega) a b c (jetField u) (jetField v) t).trans ?_
+  simp only [hu, Pi.smul_apply, real_inner_smul_left, integral_const_mul, mul_neg]
+
+/-- Multiplying the principal coefficients `a` and the datum `F` of the weak equation
+`∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` by the same scalar `t` preserves it. -/
+theorem integral_matrixBilinearForm_smul_eq_of_eq {p q : ENNReal} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    {u : W1p mu Omega p} {v : W1p mu Omega q} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (t : ℝ)
+    (hu : ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
+      -∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu) :
+    ∫ x in Omega, matrixBilinearForm ((t • a) x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
+      -∫ x in Omega, ⟪(t • F) x, W1p.gradient v x⟫_ℝ ∂mu := by
+  simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, real_inner_smul_left,
+    integral_const_mul, hu, mul_neg]
 
 /-- Multiplying the coefficients `a`, `b`, `c` and the datum `G` of the weak equation
 `energyFormH1 a b c u v = ∫ ⟪G, F⟫ dν` by the same scalar `t` preserves it, for any field `F` and
