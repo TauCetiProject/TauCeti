@@ -264,6 +264,8 @@ theorem contMDiffAt_section_associatedCore_iff {y : E}
     {σ : ∀ x, (hp.associatedCore ρ).Fiber x} :
     ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) (p y) ↔
       ContMDiffAt I 𝓘(𝕜, F) m (hp.associatedSectionEquiv ρ σ : E → F) y := by
+  -- The associated core is opaque outside its defining module. Transport the smoothness
+  -- instance first so the total space in the automorphy criterion has a manifold structure.
   have hcore := hp.isContMDiff_associatedCore (IB := IB) (n := m) ρ
   rw [hp.associatedCore_eq_automorphyCore ρ] at hcore
   rw [hp.associatedSectionEquiv_coe ρ σ]

@@ -47,22 +47,10 @@ compatible with the monoidal tensor product and `TauCeti.tensorPow`:
 * `IsQuotientCoveringMap.characterFiniteRankCoreMulIso`: `L_χ ⊗ L_ψ ≅ L_{χ * ψ}`;
 * `IsQuotientCoveringMap.characterFiniteRankCoreTensorPowerIso`: `L_χ^{\otimes m} ≅ L_{χ ^ m}`.
 
-The pair `(y, v) ∈ E × F` represents the point over `p y` whose coordinate in the chart through
-`y` is `v` (`IsQuotientCoveringMap.associatedMk`). Two pairs represent the same point exactly when
-they lie in one orbit of `g • (y, v) = (g • y, ρ g v)`
-(`IsQuotientCoveringMap.associatedMk_eq_associatedMk_iff`). Near `(e, v)` the map
-`E × F → E ×_G F` is `p × id` read in the chart through `e`, because over the image of the local
-section of `p` through `e` the deck transformation between the local sections through `y` and `e`
-is trivial (`IsQuotientCoveringMap.deckChange_eq_one_of_mem_target`). So it is a local
-homeomorphism (`IsQuotientCoveringMap.isLocalHomeomorph_associatedMk`) and an open quotient map
-(`IsQuotientCoveringMap.isOpenQuotientMap_associatedMk`): the total space of the bundle built from
-transition functions is homeomorphic to the quotient of `E × F` by the orbit relation
-(`IsQuotientCoveringMap.associatedQuotientHomeomorph`). This quotient API follows the one for the
-bundle `P ×_G F` associated with a principal bundle `P` in
-`TauCeti.Topology.FiberBundle.Associated.Basic`: its orbit relation
-`TauCeti.AssociatedBundle.orbitRel`, the open quotient map
-`TauCeti.AssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk`, and the homeomorphism
-`TauCeti.AssociatedBundle.quotientHomeomorph` built from `Topology.IsQuotientMap.homeomorph`.
+For the total space as a quotient of `E × F`, specialize
+`IsQuotientCoveringMap.automorphyMk` and `IsQuotientCoveringMap.automorphyQuotientHomeomorph`
+to `AutomorphyFactor.ofMonoidHom ρ` and `AutomorphyFactor.continuous_ofMonoidHom ρ`.
+The corresponding orbit relation is the diagonal action `g • (y, v) = (g • y, ρ g v)`.
 
 ## Main definitions
 
@@ -70,21 +58,10 @@ bundle `P ×_G F` associated with a principal bundle `P` in
 * `IsQuotientCoveringMap.characterCore`: the line bundle associated with a character.
 * `IsQuotientCoveringMap.associatedSectionEquiv`: sections of the associated bundle are
   equivariant functions upstairs.
-* `IsQuotientCoveringMap.associatedMk`: the point of the associated bundle represented by a pair
-  in `E × F`.
 * `IsQuotientCoveringMap.associatedFiniteRankCore`: point-indexed finite-rank core of a
   representation on `Fin r → 𝕜`.
 * `IsQuotientCoveringMap.characterFiniteRankCore`: point-indexed rank-one core of a character,
   together with its monoidal multiplicativity and tensor-power isomorphisms.
-
-## Main results
-
-* `IsQuotientCoveringMap.associatedMk_eq_associatedMk_iff`: the fibres of `E × F → E ×_G F` are
-  the orbits of the diagonal action.
-* `IsQuotientCoveringMap.isOpenQuotientMap_associatedMk`: the total space of `E ×_G F` is the
-  quotient of `E × F`.
-* `IsQuotientCoveringMap.associatedQuotientHomeomorph`: the homeomorphism from the quotient of
-  `E × F` by the orbit relation `TauCeti.associatedOrbitRel` to the total space.
 
 ## References
 
@@ -225,26 +202,17 @@ theorem associatedSectionEquiv_apply_coe (σ : ∀ x, (hp.associatedCore ρ).Fib
   exact hp.automorphySectionEquiv_apply_coe (AutomorphyFactor.ofMonoidHom ρ)
       (AutomorphyFactor.continuous_ofMonoidHom ρ) σ y
 
-/-- Inverting the section correspondence amounts to using the constant automorphy factor. -/
-theorem associatedSectionEquiv_symm
-    (f : {f : E → F // ∀ (g : G) (y : E), f (g • y) = (ρ g : F →L[𝕜] F) (f y)}) :
-    (hp.associatedSectionEquiv ρ).symm f =
-      (hp.automorphySectionEquiv (AutomorphyFactor.ofMonoidHom ρ)
-        (AutomorphyFactor.continuous_ofMonoidHom ρ)).symm
-          ⟨f.val, by
-            rw [AutomorphyFactor.mem_sections_iff]
-            simp only [AutomorphyFactor.ofMonoidHom_apply]
-            exact f.property⟩ := (rfl)
-
 /-- The section attached to an equivariant function `f` takes at `x` the value of `f` at the
 point chosen over `x`, read in the preferred chart at `x`. -/
 @[simp]
 theorem associatedSectionEquiv_symm_apply
     (f : {f : E → F // ∀ (g : G) (y : E), f (g • y) = (ρ g : F →L[𝕜] F) (f y)}) (x : X) :
     (hp.associatedSectionEquiv ρ).symm f x = (f : E → F) ((hp.associatedCore ρ).indexAt x) := by
-    rw [associatedSectionEquiv_symm]
-    exact hp.automorphySectionEquiv_symm_apply (AutomorphyFactor.ofMonoidHom ρ)
-      (AutomorphyFactor.continuous_ofMonoidHom ρ) _ x
+  exact hp.automorphySectionEquiv_symm_apply (AutomorphyFactor.ofMonoidHom ρ)
+    (AutomorphyFactor.continuous_ofMonoidHom ρ) ⟨f.val, by
+      rw [AutomorphyFactor.mem_sections_iff]
+      simp only [AutomorphyFactor.ofMonoidHom_apply]
+      exact f.property⟩ x
 
 /-- Over the domain of the chart through `y`, a section reads, in that chart, as the
 corresponding equivariant function composed with the local section of `p` through `y`. -/
@@ -266,17 +234,6 @@ theorem eventuallyEq_localTriv_associatedSectionEquiv
   exact hp.eventuallyEq_localTriv_automorphySectionEquiv (AutomorphyFactor.ofMonoidHom ρ)
     (AutomorphyFactor.continuous_ofMonoidHom ρ) σ y
 
-/-- The section attached to an equivariant function `f` reads as `x ↦ f (localInverseAt y x)` in
-the chart through `y`. -/
-theorem localTriv_associatedSectionEquiv_symm_apply_snd
-    (f : {f : E → F // ∀ (g : G) (y : E), f (g • y) = (ρ g : F →L[𝕜] F) (f y)}) {y : E} {x : X}
-    (hx : x ∈ (hp.isLocalHomeomorph.localInverseAt y).source) :
-    ((hp.associatedCore ρ).localTriv y ⟨x, (hp.associatedSectionEquiv ρ).symm f x⟩).2 =
-      (f : E → F) (hp.isLocalHomeomorph.localInverseAt y x) := by
-  rw [associatedSectionEquiv_symm]
-  exact hp.localTriv_automorphySectionEquiv_symm_apply_snd (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ) _ hx
-
 /-- The equivariant function attached to a section vanishes at `y` exactly when the section
 vanishes at `p y`. -/
 theorem associatedSectionEquiv_apply_eq_zero_iff (σ : ∀ x, (hp.associatedCore ρ).Fiber x)
@@ -284,143 +241,6 @@ theorem associatedSectionEquiv_apply_eq_zero_iff (σ : ∀ x, (hp.associatedCore
   rw [hp.associatedSectionEquiv_coe ρ σ]
   exact hp.automorphySectionEquiv_apply_eq_zero_iff (AutomorphyFactor.ofMonoidHom ρ)
     (AutomorphyFactor.continuous_ofMonoidHom ρ) σ y
-
-/-! ### The total space as a quotient of `E × F` -/
-
-/-- The point of the associated bundle `E ×_G F` represented by `(y, v) ∈ E × F`: the point over
-`p y` whose coordinate in the chart through `y` is `v`
-(`IsQuotientCoveringMap.localTriv_associatedMk_self`). Two pairs represent the same point exactly
-when they lie in one orbit of `g • (y, v) = (g • y, ρ g v)`
-(`IsQuotientCoveringMap.associatedMk_eq_associatedMk_iff`), and this map is an open quotient map
-(`IsQuotientCoveringMap.isOpenQuotientMap_associatedMk`), so the total space is the quotient of
-`E × F` by that action. -/
-noncomputable def associatedMk (q : E × F) : (hp.associatedCore ρ).TotalSpace :=
-  hp.automorphyMk (AutomorphyFactor.ofMonoidHom ρ) (AutomorphyFactor.continuous_ofMonoidHom ρ) q
-
-/-- The point represented by `(y, v)` lies over `p y`. -/
-@[simp]
-theorem associatedMk_proj (q : E × F) : (hp.associatedMk ρ q).proj = p q.1 :=
-  hp.automorphyMk_proj (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ) q
-
-/-- The point represented by `(y, v)` is the point with coordinates `(p y, v)` in the chart
-through `y`. -/
-theorem associatedMk_eq_localTriv_symm (y : E) (v : F) :
-    hp.associatedMk ρ (y, v) =
-      ((hp.associatedCore ρ).localTriv y).toOpenPartialHomeomorph.symm (p y, v) :=
-  hp.automorphyMk_eq_localTriv_symm (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ) y v
-
-/-- In the chart through `e`, the point represented by `(y, v)` has coordinate
-`coordChange y e (p y) v`. -/
-theorem localTriv_associatedMk {e y : E} (he : p y ∈ (hp.associatedCore ρ).baseSet e) (v : F) :
-    (hp.associatedCore ρ).localTriv e (hp.associatedMk ρ (y, v)) =
-      (p y, (hp.associatedCore ρ).coordChange y e (p y) v) :=
-  hp.localTriv_automorphyMk (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ) he v
-
-/-- In the chart through `y`, the point represented by `(y, v)` has coordinate `v`. -/
-theorem localTriv_associatedMk_self (y : E) (v : F) :
-    (hp.associatedCore ρ).localTriv y (hp.associatedMk ρ (y, v)) = (p y, v) :=
-  hp.localTriv_automorphyMk_self (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ) y v
-
-/-- Near `e`, along the local section of `p` through `e`, the chart through `e` reads the point
-represented by `(y, v)` as `(p y, v)`. -/
-theorem localTriv_associatedMk_of_mem_target {e y : E}
-    (hy : y ∈ (hp.isLocalHomeomorph.localInverseAt e).target) (v : F) :
-    (hp.associatedCore ρ).localTriv e (hp.associatedMk ρ (y, v)) = (p y, v) :=
-  hp.localTriv_automorphyMk_of_mem_target (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ) hy v
-
-/-- Two pairs with the same first component represent the same point only if they are equal. -/
-@[simp]
-theorem associatedMk_right_inj {y : E} {v v' : F} :
-    hp.associatedMk ρ (y, v) = hp.associatedMk ρ (y, v') ↔ v = v' :=
-  hp.automorphyMk_right_inj (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ)
-
-/-- The pairs `(y, v)` and `g • (y, v) = (g • y, ρ g v)` represent the same point. -/
-@[simp]
-theorem associatedMk_smul (g : G) (y : E) (v : F) :
-    hp.associatedMk ρ (g • y, (ρ g : F →L[𝕜] F) v) = hp.associatedMk ρ (y, v) := by
-  simpa only [AutomorphyFactor.ofMonoidHom_apply] using!
-    hp.automorphyMk_smul (AutomorphyFactor.ofMonoidHom ρ)
-      (AutomorphyFactor.continuous_ofMonoidHom ρ) g y v
-
-/-- **The fibres of `E × F → E ×_G F` are the orbits** of `g • (y, v) = (g • y, ρ g v)`. -/
-theorem associatedMk_eq_associatedMk_iff {y y' : E} {v v' : F} :
-    hp.associatedMk ρ (y, v) = hp.associatedMk ρ (y', v') ↔
-      ∃ g : G, g • y = y' ∧ (ρ g : F →L[𝕜] F) v = v' := by
-  simpa only [AutomorphyFactor.ofMonoidHom_apply] using!
-    hp.automorphyMk_eq_automorphyMk_iff (AutomorphyFactor.ofMonoidHom ρ)
-      (AutomorphyFactor.continuous_ofMonoidHom ρ)
-
-/-- Every point of the associated bundle is represented by a pair in `E × F`. -/
-theorem associatedMk_surjective : Function.Surjective (hp.associatedMk ρ) :=
-  hp.automorphyMk_surjective (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ)
-
-/-- The pair `(y, f y)`, for the equivariant function `f` attached to a section `σ`, represents
-the value of `σ` at `p y`. -/
-theorem associatedMk_associatedSectionEquiv (σ : ∀ x, (hp.associatedCore ρ).Fiber x) (y : E) :
-    hp.associatedMk ρ (y, (hp.associatedSectionEquiv ρ σ : E → F) y) = ⟨p y, σ (p y)⟩ := by
-  rw [hp.associatedSectionEquiv_coe ρ σ]
-  exact hp.automorphyMk_automorphySectionEquiv (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ) σ y
-
-/-- **The map `E × F → E ×_G F` is a local homeomorphism.** Near `(e, v)`, it is the inverse of
-the chart through `e` composed with `p × id`, restricted to the image of the local section of `p`
-through `e`. -/
-theorem isLocalHomeomorph_associatedMk : IsLocalHomeomorph (hp.associatedMk ρ) :=
-  hp.isLocalHomeomorph_automorphyMk (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ)
-
-/-- **The total space of `E ×_G F` is the quotient of `E × F`** by `g • (y, v) = (g • y, ρ g v)`:
-the map `E × F → E ×_G F` is an open quotient map, whose fibres are the orbits by
-`IsQuotientCoveringMap.associatedMk_eq_associatedMk_iff`. -/
-theorem isOpenQuotientMap_associatedMk : IsOpenQuotientMap (hp.associatedMk ρ) :=
-  hp.isOpenQuotientMap_automorphyMk (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ)
-
-omit [TopologicalSpace E] in
-variable (E) in
-/-- The relation on `E × F` identifying `(y, v)` with `(g • y, ρ g v)` for every `g : G`. For a
-quotient covering `p : E → X`, its quotient is the total space of the associated bundle
-(`IsQuotientCoveringMap.associatedQuotientHomeomorph`). -/
-def _root_.TauCeti.associatedOrbitRel : Setoid (E × F) :=
-  TauCeti.automorphyOrbitRel E (AutomorphyFactor.ofMonoidHom ρ)
-
-omit [TopologicalSpace E] in
-/-- Two pairs are related by `TauCeti.associatedOrbitRel` when they differ by the action of an
-element of `G`. -/
-theorem _root_.TauCeti.associatedOrbitRel_iff {q q' : E × F} :
-    TauCeti.associatedOrbitRel E ρ q q' ↔
-      ∃ g : G, g • q.1 = q'.1 ∧ (ρ g : F →L[𝕜] F) q.2 = q'.2 := by
-  simpa only [AutomorphyFactor.ofMonoidHom_apply] using!
-    TauCeti.automorphyOrbitRel_iff (AutomorphyFactor.ofMonoidHom ρ)
-
-/-- The orbit relation is the kernel of `E × F → E ×_G F`. -/
-theorem associatedOrbitRel_eq_ker :
-    TauCeti.associatedOrbitRel E ρ = Setoid.ker (hp.associatedMk ρ) :=
-  hp.automorphyOrbitRel_eq_ker (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ)
-
-/-- The total space of the associated bundle is homeomorphic to the quotient of `E × F` by the
-orbit relation `(y, v) ∼ (g • y, ρ g v)`; the homeomorphism sends the class of `(y, v)` to the
-point it represents (`IsQuotientCoveringMap.associatedQuotientHomeomorph_mk`). -/
-noncomputable def associatedQuotientHomeomorph :
-    Quotient (TauCeti.associatedOrbitRel E ρ) ≃ₜ (hp.associatedCore ρ).TotalSpace :=
-  hp.automorphyQuotientHomeomorph (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ)
-
-/-- The homeomorphism `associatedQuotientHomeomorph` sends the class of `(y, v)` to the point it
-represents. -/
-@[simp]
-theorem associatedQuotientHomeomorph_mk (q : E × F) :
-    hp.associatedQuotientHomeomorph ρ (Quotient.mk _ q) = hp.associatedMk ρ q :=
-  hp.automorphyQuotientHomeomorph_mk (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ) q
 
 end AssociatedCore
 

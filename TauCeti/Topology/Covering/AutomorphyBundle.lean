@@ -805,9 +805,10 @@ theorem automorphyHomEquiv_totalSpaceMap_mk
     (a : hp.automorphyFiniteRankCore J hJ ⟶ hp.automorphyFiniteRankCore K hK) (x : X) :
     ((hp.automorphyHomEquiv J hJ K hK a).val (Function.surjInv hp.surjective x)) =
       a.fiberMap x := by
-  have hx := congrArg (fun M ↦ M.fiberMap x) ((hp.automorphyHomEquiv J hJ K hK).left_inv a)
-  dsimp only [automorphyHomEquiv, Equiv.coe_fn_symm_mk] at hx
-  rwa [hp.equivariantToHom_fiberMap] at hx
+  have hx := hp.automorphyHomEquiv_symm_apply_fiberMap J hJ K hK
+    (hp.automorphyHomEquiv J hJ K hK a) x
+  rw [Equiv.symm_apply_apply] at hx
+  exact hx.symm
 
 /-- The upstairs operator of the identity is the identity. -/
 @[simp] theorem automorphyHomEquiv_id :
