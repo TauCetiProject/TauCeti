@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.TubeSupport
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.TransverseFlux
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.SliceLimit
+import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.NewtonVariance
 import TauCeti.Analysis.Polynomial.PrescribedPowerSums
 
 /-!
@@ -30,9 +31,10 @@ slices are in use:
   discs (`TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_sliceMoment_isJHolomorphicOn`).
 
 When the fields are close to the vacuum outside the disc of radius `R`, `|α|² > 1 / 2` there,
-the current vanishes outside the tube `X × closedBall 0 R`, and the two descriptions agree: the
-positive and negative slice measures are the measures with densities the positive and negative
-parts of the slice of `T` (`TauCeti.SeibergWitten.posSliceMeasure_sliceDensity_prodMk`,
+the current vanishes outside the tube `X × closedBall 0 R`, and the two descriptions agree
+(`TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.SliceMeasure`): the positive and negative
+slice measures are the measures with densities the positive and negative parts of the slice of
+`T` (`TauCeti.SeibergWitten.posSliceMeasure_sliceDensity_prodMk`,
 `TauCeti.SeibergWitten.negSliceMeasure_sliceDensity_prodMk`), so their moments differ by the
 slice moments of `T`
 (`TauCeti.SeibergWitten.integral_posSliceMeasure_sub_integral_negSliceMeasure_sliceDensity_prodMk`).
@@ -83,180 +85,6 @@ namespace TauCeti.SeibergWitten
 
 universe u
 
-/-! ### The slice measures as slices of the normalized current -/
-
-section Slice
-
-variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {χ : ℝ → ℝ}
-  {b : X × ℂ → (X × ℂ) [⋀^Fin 1]→L[ℝ] ℝ} {α : X × ℂ → ℂ} {R : ℝ}
-
-/-- The slice density of the normal disc `w ↦ (z, w)` is the coefficient of the cutoff current on
-the fibre frame `((0, 1), (0, i))`. -/
-@[simp]
-theorem sliceDensity_prodMk (z : X) (w : ℂ) :
-    sliceDensity χ b α (Prod.mk z) w = cutoffCurrent χ b α (z, w) ![(0, 1), (0, I)] := by
-  have hframe :
-      ⇑(ContinuousLinearMap.inr ℝ X ℂ) ∘ ![(1 : ℂ), I] = ![((0 : X), (1 : ℂ)), (0, I)] := by
-    ext i : 1
-    fin_cases i <;> simp
-  rw [sliceDensity_def, (hasFDerivAt_prodMk_right z w).fderiv,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply, hframe]
-
-/-- `ENNReal.ofReal` truncates at `0`, so it takes the same value at `x⁺ / 2π` and at `x / 2π`. -/
-private theorem ofReal_posPart_div_two_pi (x : ℝ) :
-    ENNReal.ofReal (x⁺ / (2 * π)) = ENNReal.ofReal ((2 * π)⁻¹ * x) := by
-  rw [posPart_def, ← max_div_div_right (by positivity), ENNReal.ofReal_max, zero_div,
-    ENNReal.ofReal_zero]
-  simp [div_eq_inv_mul]
-
-/-- **The positive slice measure is the positive part of the normalized slice.** If the cutoff
-current vanishes on the normal fibre over `z` outside the closed disc of radius `R`, the positive
-slice measure of the normal disc over `z` is the measure with density the positive part of the
-slice of the normalized current `Θ / 2π`. -/
-theorem posSliceMeasure_sliceDensity_prodMk {z : X}
-    (hΘ : ∀ w ∉ closedBall (0 : ℂ) R, cutoffCurrent χ b α (z, w) = 0) :
-    posSliceMeasure (sliceDensity χ b α (Prod.mk z)) R = volume.withDensity fun w ↦
-      ENNReal.ofReal (((2 * π)⁻¹ • cutoffCurrent χ b α) (z, w) ![(0, 1), (0, I)]) := by
-  rw [posSliceMeasure_def, ← withDensity_indicator measurableSet_closedBall]
-  congr 1
-  funext w
-  by_cases hw : w ∈ closedBall (0 : ℂ) R
-  · rw [indicator_of_mem hw, sliceDensity_prodMk, ofReal_posPart_div_two_pi]
-    simp
-  · rw [indicator_of_notMem hw]
-    simp [hΘ w hw]
-
-/-- **The negative slice measure is the negative part of the normalized slice.** If the cutoff
-current vanishes on the normal fibre over `z` outside the closed disc of radius `R`, the negative
-slice measure of the normal disc over `z` is the measure with density the negative part of the
-slice of the normalized current `Θ / 2π`. -/
-theorem negSliceMeasure_sliceDensity_prodMk {z : X}
-    (hΘ : ∀ w ∉ closedBall (0 : ℂ) R, cutoffCurrent χ b α (z, w) = 0) :
-    negSliceMeasure (sliceDensity χ b α (Prod.mk z)) R = volume.withDensity fun w ↦
-      ENNReal.ofReal (-((2 * π)⁻¹ • cutoffCurrent χ b α) (z, w) ![(0, 1), (0, I)]) := by
-  rw [negSliceMeasure_def, ← withDensity_indicator measurableSet_closedBall]
-  congr 1
-  funext w
-  by_cases hw : w ∈ closedBall (0 : ℂ) R
-  · rw [indicator_of_mem hw, sliceDensity_prodMk, ← posPart_neg, ofReal_posPart_div_two_pi]
-    simp
-  · rw [indicator_of_notMem hw]
-    simp [hΘ w hw]
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- **The moments of the normalized slices are the slice moments of `Θ / 2π`.** If `α` is `C²`,
-`b` is `C¹`, the cutoff `χ` is `C¹` and vanishes near `0`, and the cutoff current vanishes outside
-the tube `X × closedBall 0 R`, then over every base point `z` the moments of the positive and
-negative slice measures of the normal disc differ by the slice moment of the normalized current
-`Θ / 2π`, for every continuous weight `g`. -/
-theorem integral_posSliceMeasure_sub_integral_negSliceMeasure_sliceDensity_prodMk
-    (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
-    (hΘ : ∀ z, ∀ w ∉ closedBall (0 : ℂ) R, cutoffCurrent χ b α (z, w) = 0) (z : X) {g : ℂ → F}
-    (hg : Continuous g) :
-    ∫ w, g w ∂posSliceMeasure (sliceDensity χ b α (Prod.mk z)) R -
-        ∫ w, g w ∂negSliceMeasure (sliceDensity χ b α (Prod.mk z)) R =
-      sliceMoment ((2 * π)⁻¹ • cutoffCurrent χ b α) g z := by
-  rw [posSliceMeasure_sliceDensity_prodMk (hΘ z), negSliceMeasure_sliceDensity_prodMk (hΘ z)]
-  exact integral_withDensity_sub_integral_withDensity_eq_sliceMoment (isCompact_closedBall 0 R)
-    (continuous_const.smul (continuous_cutoffCurrent hα hb hχ hχ₀))
-    (fun z w hw ↦ by simp [hΘ z w hw]) z hg
-
-/-- **The flux of the normalized slice is its mass.** Under the hypotheses of
-`TauCeti.SeibergWitten.integral_posSliceMeasure_sub_integral_negSliceMeasure_sliceDensity_prodMk`,
-the flux of the slice of `Θ / 2π` over `z` is the mass of the positive slice measure minus that of
-the negative one. -/
-theorem integral_slice_eq_measureReal_posSliceMeasure_sub_measureReal_negSliceMeasure
-    (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
-    (hΘ : ∀ z, ∀ w ∉ closedBall (0 : ℂ) R, cutoffCurrent χ b α (z, w) = 0) (z : X) :
-    ∫ w, ((2 * π)⁻¹ • cutoffCurrent χ b α) (z, w) ![(0, 1), (0, I)] =
-      (posSliceMeasure (sliceDensity χ b α (Prod.mk z)) R).real univ -
-        (negSliceMeasure (sliceDensity χ b α (Prod.mk z)) R).real univ := by
-  rw [posSliceMeasure_sliceDensity_prodMk (hΘ z), negSliceMeasure_sliceDensity_prodMk (hΘ z)]
-  exact (measureReal_withDensity_sub_measureReal_withDensity_eq_integral (isCompact_closedBall 0 R)
-    (continuous_const.smul (continuous_cutoffCurrent hα hb hχ hχ₀))
-    (fun z w hw ↦ by simp [hΘ z w hw]) z).symm
-
-/-- **The negative mass of the normalized slice.** The mass of the negative part of the slice of
-`Θ / 2π` over `z` is the mass of the negative slice measure, when the cutoff current vanishes on
-the fibre over `z` outside the closed disc of radius `R`. -/
-theorem integral_max_neg_slice_eq_measureReal_negSliceMeasure (hα : ContDiff ℝ 2 α)
-    (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) {z : X}
-    (hΘ : ∀ w ∉ closedBall (0 : ℂ) R, cutoffCurrent χ b α (z, w) = 0) :
-    ∫ w, max (-((2 * π)⁻¹ • cutoffCurrent χ b α) (z, w) ![(0, 1), (0, I)]) 0 =
-      (negSliceMeasure (sliceDensity χ b α (Prod.mk z)) R).real univ := by
-  rw [negSliceMeasure_sliceDensity_prodMk hΘ]
-  exact (measureReal_withDensity_slice (continuous_const.smul
-    (continuous_cutoffCurrent hα hb hχ hχ₀)) z continuous_neg).symm
-
-/-- **Integrals against the positive slice measure.** Integrating a weight `g` against the
-positive slice measure over `z` is integrating it against the positive part of the slice of
-`Θ / 2π`, when the cutoff current vanishes on the fibre over `z` outside the closed disc of
-radius `R`. -/
-theorem integral_posSliceMeasure_sliceDensity_prodMk (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b)
-    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) {z : X}
-    (hΘ : ∀ w ∉ closedBall (0 : ℂ) R, cutoffCurrent χ b α (z, w) = 0) (g : ℂ → F) :
-    ∫ w, g w ∂posSliceMeasure (sliceDensity χ b α (Prod.mk z)) R =
-      ∫ w, max (((2 * π)⁻¹ • cutoffCurrent χ b α) (z, w) ![(0, 1), (0, I)]) 0 • g w := by
-  rw [posSliceMeasure_sliceDensity_prodMk hΘ]
-  exact integral_withDensity_slice (continuous_const.smul
-    (continuous_cutoffCurrent hα hb hχ hχ₀)) z continuous_id g
-
-/-- **A bound for the moments of a normalized slice.** Under the hypotheses of
-`TauCeti.SeibergWitten.integral_posSliceMeasure_sub_integral_negSliceMeasure_sliceDensity_prodMk`,
-if over `z` the positive and negative slice measures have masses differing by `m` and the negative
-one has mass at most `δ`, then the moments `∫ wᵏ dμ⁺ - ∫ wᵏ dμ⁻` are at most
-`(m + 2 δ) (max R 0)ᵏ`. -/
-theorem norm_integral_pow_posSliceMeasure_sub_integral_pow_negSliceMeasure_le
-    (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
-    (hΘ : ∀ z, ∀ w ∉ closedBall (0 : ℂ) R, cutoffCurrent χ b α (z, w) = 0) (z : X) {m δ : ℝ}
-    (hm : (posSliceMeasure (sliceDensity χ b α (Prod.mk z)) R).real univ -
-      (negSliceMeasure (sliceDensity χ b α (Prod.mk z)) R).real univ = m)
-    (hδ : (negSliceMeasure (sliceDensity χ b α (Prod.mk z)) R).real univ ≤ δ) (k : ℕ) :
-    ‖∫ w, w ^ k ∂posSliceMeasure (sliceDensity χ b α (Prod.mk z)) R -
-        ∫ w, w ^ k ∂negSliceMeasure (sliceDensity χ b α (Prod.mk z)) R‖ ≤
-      (m + 2 * δ) * max R 0 ^ k := by
-  have hTc : Continuous ((2 * π)⁻¹ • cutoffCurrent χ b α) :=
-    continuous_const.smul (continuous_cutoffCurrent hα hb hχ hχ₀)
-  have hT (z : X) (w : ℂ) (hw : w ∉ closedBall (0 : ℂ) R) :
-      ((2 * π)⁻¹ • cutoffCurrent χ b α) (z, w) = 0 := by
-    simp [hΘ z w hw]
-  rw [integral_posSliceMeasure_sub_integral_negSliceMeasure_sliceDensity_prodMk hα hb hχ hχ₀ hΘ z
-    (continuous_pow k)]
-  -- The moment is at most the total variation `m + 2 δ` of the slice times `(max R 0)ᵏ`.
-  refine (norm_sliceMoment_le_integral_abs_mul (isCompact_closedBall 0 R) hTc hT z
-    fun w hw ↦ ?_).trans (mul_le_mul_of_nonneg_right ?_ (pow_nonneg (le_max_right R 0) k))
-  · rw [norm_pow]
-    exact pow_le_pow_left₀ (norm_nonneg w) ((mem_closedBall_zero_iff.1 hw).trans
-      (le_max_left R 0)) k
-  · refine integral_abs_slice_le (isCompact_closedBall 0 R) hTc hT z ?_ ?_
-    · rw [integral_slice_eq_measureReal_posSliceMeasure_sub_measureReal_negSliceMeasure hα hb hχ
-        hχ₀ hΘ z, hm]
-    · rw [integral_max_neg_slice_eq_measureReal_negSliceMeasure hα hb hχ hχ₀ (hΘ z)]
-      exact hδ
-
-/-- **The Newton variance of a normalized slice.** Under the hypotheses of
-`TauCeti.SeibergWitten.integral_posSliceMeasure_sub_integral_negSliceMeasure_sliceDensity_prodMk`,
-the Newton variance of the normalized slice over `z`, the integral of `‖P(w)‖²` against the
-positive slice measure for the Newton polynomial `P` of degree `m` of its moments, is the
-integral of `‖P(w)‖²` against the positive part of the slice of `Θ / 2π`, with `P` the Newton
-polynomial of the slice moments of `Θ / 2π`. -/
-theorem integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_sliceDensity_prodMk
-    (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
-    (hΘ : ∀ z, ∀ w ∉ closedBall (0 : ℂ) R, cutoffCurrent χ b α (z, w) = 0) (z : X) (m : ℕ) :
-    ∫ w, ‖(newtonPolynomial (fun k ↦
-        ∫ w, w ^ k ∂posSliceMeasure (sliceDensity χ b α (Prod.mk z)) R -
-          ∫ w, w ^ k ∂negSliceMeasure (sliceDensity χ b α (Prod.mk z)) R) m).eval w‖ ^ 2
-        ∂posSliceMeasure (sliceDensity χ b α (Prod.mk z)) R =
-      ∫ w, max (((2 * π)⁻¹ • cutoffCurrent χ b α) (z, w) ![(0, 1), (0, I)]) 0 *
-        ‖(newtonPolynomial (fun k ↦ sliceMoment ((2 * π)⁻¹ • cutoffCurrent χ b α) (· ^ k) z)
-          m).eval w‖ ^ 2 := by
-  simp_rw [integral_posSliceMeasure_sub_integral_negSliceMeasure_sliceDensity_prodMk hα hb hχ hχ₀
-    hΘ z (continuous_pow _), integral_posSliceMeasure_sliceDensity_prodMk hα hb hχ hχ₀ (hΘ z),
-    smul_eq_mul]
-
-end Slice
-
 /-! ### Convergence of the zero sets to the multigraph of the limiting roots -/
 
 section Sequence
@@ -306,8 +134,9 @@ private theorem exists_newtonPolynomial_tendstoUniformlyOn [l.NeBot]
       ‖((R₀ x).map (· ^ k)).sum‖ ≤ (m + 2 * 1) * max R 0 ^ k := by
     refine le_of_tendsto ((hmom k hk hkm).tendsto_at hx).norm ?_
     filter_upwards [hmass, hneg 1 one_pos] with i hmi hni
-    exact norm_integral_pow_posSliceMeasure_sub_integral_pow_negSliceMeasure_le (hα i) (hb i) hχ
-      hχ₀ (hΘ i) x (hmi x hx) (hni x hx) k
+    exact norm_integral_pow_posSliceMeasure_sub_integral_pow_negSliceMeasure_le
+      ((continuous_sliceDensity (hα i) (hb i) hχ hχ₀ (contDiff_prodMk_right x)).continuousOn
+        |>.integrableOn_compact (isCompact_closedBall 0 R)) (hmi x hx) (hni x hx) k
   have hconv := tendstoUniformlyOn_coeff_newtonPolynomial (by positivity) (le_max_right R 0) hM₀
     hmom
   refine ⟨fun x ↦ newtonPolynomial (fun k ↦ ((R₀ x).map (· ^ k)).sum) m,
@@ -502,27 +331,6 @@ theorem exists_mem_norm_eq_of_tendstoUniformlyOn [l.NeBot]
 end Sequence
 
 /-! ### The limiting `J_N`-holomorphic curve -/
-
-/-- Scaling a two-form `T` on `E × ℂ` by a constant `c` scales by `|c|` the `Lᵖ` norm over the
-base of the fibre integrals of its part anti-invariant under fields `L` of linear maps. -/
-private theorem eLpNorm_integral_norm_smul_sub_compContinuousLinearMap {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] (c : ℝ)
-    (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) (L : E × ℂ → E × ℂ →L[ℝ] E × ℂ) (p : ENNReal)
-    (μ : Measure E) :
-    eLpNorm (fun z ↦ ∫ w, ‖(c • T) (z, w) - ((c • T) (z, w)).compContinuousLinearMap (L (z, w))‖)
-      p μ = ‖c‖ₑ *
-        eLpNorm (fun z ↦ ∫ w, ‖T (z, w) - (T (z, w)).compContinuousLinearMap (L (z, w))‖) p μ := by
-  rw [← Real.eNorm_abs, ← eLpNorm_const_smul]
-  congr 1
-  funext z
-  rw [Pi.smul_apply, smul_eq_mul, ← integral_const_mul]
-  congr 1
-  funext w
-  have hsub : c • T (z, w) - (c • T (z, w)).compContinuousLinearMap (L (z, w)) =
-      c • (T (z, w) - (T (z, w)).compContinuousLinearMap (L (z, w))) := by
-    ext v
-    simp [smul_sub]
-  rw [Pi.smul_apply, hsub, norm_smul, Real.norm_eq_abs]
 
 /-- **The zero sets converge to a `J_N`-holomorphic root multigraph.** Let `(b n, α n)` be smooth
 pairs on the tube `ℂ × ℂ`, with base coordinate `z` and normal coordinate `w`, whose sections
