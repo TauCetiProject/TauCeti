@@ -28,6 +28,11 @@ set-theoretic statement — it assumes no measurability — and it is what lets 
 an invariant event through a reindexing; the complementary fact, that a contractable law is
 preserved by such a reindexing, needs strict monotonicity and lives with `ContractableLaw`.
 
+Partial sums of a path split along the shift (`sum_range_add_eq_add_sum_shift_iterate`): the sum
+over the first `j + k` coordinates is the sum over the first `j` plus the sum over the first `k`
+coordinates of the path shifted `j` times. So the two partial sums of the path agree when the
+shifted one vanishes, and only then in a cancellative monoid (`sum_range_add_eq_left_iff`).
+
 Along the shift, the Birkhoff average of an observable of the coordinate `r` is the average of
 that observable over the coordinates `r, r + 1, …` (`birkhoffAverage_shift_comp_eval`).
 
@@ -68,6 +73,28 @@ theorem shift_iterate_apply (n k : ℕ) (x : ℕ → α) :
   | succ n ih =>
       rw [Function.iterate_succ_apply]
       simpa [shift_apply, Nat.add_assoc] using ih k (shift α x)
+
+/-- The partial sum of `ω` over `range (j + k)` is the partial sum over `range j` plus the
+partial sum over `range k` of `ω` shifted `j` times. -/
+theorem sum_range_add_eq_add_sum_shift_iterate {G : Type*} [AddCommMonoid G] (ω : ℕ → G) (j k : ℕ) :
+    ∑ i ∈ Finset.range (j + k), ω i =
+      ∑ i ∈ Finset.range j, ω i + ∑ i ∈ Finset.range k, (shift G)^[j] ω i := by
+  rw [Finset.sum_range_add]
+  exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by rw [shift_iterate_apply, add_comm])
+
+/-- If the partial sum over `range k` of `ω` shifted `j` times vanishes, then the partial sums of
+`ω` over `range (j + k)` and over `range j` agree. -/
+theorem sum_range_add_eq_left_of_sum_shift_iterate_eq_zero {G : Type*} [AddCommMonoid G]
+    {ω : ℕ → G} {j k : ℕ} (h : ∑ i ∈ Finset.range k, (shift G)^[j] ω i = 0) :
+    ∑ i ∈ Finset.range (j + k), ω i = ∑ i ∈ Finset.range j, ω i := by
+  rw [sum_range_add_eq_add_sum_shift_iterate, h, add_zero]
+
+/-- In a cancellative monoid, the partial sums of `ω` over `range (j + k)` and over `range j` agree
+exactly when the partial sum over `range k` of `ω` shifted `j` times vanishes. -/
+theorem sum_range_add_eq_left_iff {G : Type*} [AddCancelCommMonoid G] {ω : ℕ → G} {j k : ℕ} :
+    ∑ i ∈ Finset.range (j + k), ω i = ∑ i ∈ Finset.range j, ω i ↔
+      ∑ i ∈ Finset.range k, (shift G)^[j] ω i = 0 := by
+  rw [sum_range_add_eq_add_sum_shift_iterate, add_eq_left]
 
 omit [MeasurableSpace α] in
 /-- The `n`th shift iterate is the coordinate reindexing `k ↦ k + n`. -/

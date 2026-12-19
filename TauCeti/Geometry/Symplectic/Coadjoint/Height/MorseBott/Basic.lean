@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Degenerate
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.MorseBott
 import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.Torus.Stabilizer
-import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!

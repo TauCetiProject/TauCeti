@@ -38,7 +38,9 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_eq_sub`).
 * `TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`: beyond the height `0`,
   where `φ'_∞(ζ)` has norm at least `2`
-  (`TauCeti.Floer.two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf`), the output end
+  (`TauCeti.Floer.two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf`), so that it misses
+  the open disc `|c| < 2`
+  (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_ne_of_norm_lt_two`), the output end
   translated by `c` with `|c| ≤ 1` stays in `S`. Conversely, for such `c` a
   point beyond the height `T + 1` of the output end recentred at `c` lies beyond the height `T ≥ 0`
   of the output end (`TauCeti.Floer.lt_fst_positiveEndCoord_inf_of_add_one_lt`), and beyond the
@@ -218,6 +220,12 @@ theorem two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf {ζ : ℝ × ℝ}
   rw [norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2]
   have := add_one_le_exp (2 * π * ζ.1)
   nlinarith [pi_pos]
+
+/-- On the part `s ≥ 0` of the output end, the point `φ'_∞(ζ)` misses every point `c` of the open
+disc `|c| < 2`. -/
+theorem equivRealProdCLM_symm_positiveEndChart_inf_ne_of_norm_lt_two {c : ℂ} (hc : ‖c‖ < 2)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) : Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) ≠ c :=
+  ne_of_apply_ne norm (hc.trans_le (two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ)).ne'
 
 /-- A point beyond the height `0` of the output end, translated by `c` with `|c| ≤ 1`, lies on
 the pair of pants `S`: the point `w = φ'_∞(ζ)` has `|w| > 2`, so `w + c` is neither `0` nor `1`. -/

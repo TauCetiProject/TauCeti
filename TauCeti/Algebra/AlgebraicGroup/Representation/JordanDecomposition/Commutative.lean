@@ -99,7 +99,7 @@ theorem semisimplePart_apply_of_isGroupLikeElem (g : WithConv (H →ₐ[k] K)) {
   have h' := congrArg (fun p ↦ p.ofConv
     (MonoidAlgebra.single (⟨c, hc⟩ : GroupLike k H) (1 : k) : MonoidAlgebra k (GroupLike k H))) h
   simp only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply] at h'
-  simpa [MonoidAlgebra.liftGroupLikeBialgHom_single] using h'.symm
+  simpa [GroupLike.liftGroupLikeBialgHom_single] using h'.symm
 
 /-- The semisimple part of a base-valued point acts on a vector of group-like weight `c` by the
 scalar `g c`. -/

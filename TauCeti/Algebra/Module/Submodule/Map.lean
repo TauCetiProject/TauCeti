@@ -37,6 +37,7 @@ product `I • ⊤` into `I • ⊤` (`Submodule.map_mem_smul_top`).
 * `LinearMap.subtype_comp_submoduleMap`: the map to the image commutes with the inclusions
   of the submodule and its image.
 * `LinearMap.submoduleComapOrderIsoOfSurjective`: submodule correspondence along a surjection.
+* `LinearMap.isCoatomic_submodule_range`: coatomicity passes to the range.
 * `Submodule.comap_sup_eq_of_le_range`, `Submodule.comap_sup_of_surjective`: inverse image
   preserves binary suprema when one submodule lies in the range, in particular along a surjection.
 * `Submodule.comap_sup_eq_top_iff_of_surjective`: along a surjection, two inverse images span the
@@ -54,6 +55,7 @@ product `I • ⊤` into `I • ⊤` (`Submodule.map_mem_smul_top`).
   an eigenvector with a unit eigenvalue onto itself.
 * `Submodule.mapIic_symm_apply`: the inverse of `Submodule.mapIic` takes inverse images along the
   inclusion.
+* `Submodule.isAtom_map_subtype_iff`: the inclusion of a submodule preserves and reflects atoms.
 * `Submodule.map_equiv_eq_iff`: a semilinear equivalence carries `p` onto `q` exactly when it
   maps a vector into `q` precisely when the vector lies in `p`.
 * `LinearEquiv.map_comap_subtype_ofSubmodules`: a semilinear equivalence restricted to `p` and
@@ -109,6 +111,13 @@ isomorphism's round-trip laws. -/
 theorem mapIic_symm_apply (p : Submodule R M) (N : Set.Iic p) :
     p.mapIic.symm N = (N : Submodule R M).comap p.subtype :=
   rfl
+
+/-- A submodule of `P` is an atom precisely when its image in the ambient module is an atom. -/
+@[simp]
+theorem isAtom_map_subtype_iff {P : Submodule R M} (W : Submodule R P) :
+    IsAtom (W.map P.subtype) ↔ IsAtom W := by
+  rw [← coe_mapIic_apply, ← P.mapIic.isAtom_iff W]
+  exact ⟨fun h ↦ h.Iic (P.mapIic W).property, IsAtom.of_isAtom_coe_Iic⟩
 
 section Equiv
 
@@ -204,6 +213,16 @@ theorem submoduleComapOrderIsoOfSurjective_symm_apply (f : V →ₛₗ[σ] W) (h
     (P : Set.Ici (LinearMap.ker f)) :
     (submoduleComapOrderIsoOfSurjective f hf).symm P = P.val.map f :=
   (rfl)
+
+/-- Every proper submodule of the range lies in a maximal submodule if the same is
+true of the source. The range is a quotient via the surjective range restriction. -/
+theorem isCoatomic_submodule_range {S N : Type*} [Semiring S] [AddCommGroup N] [Module S N]
+    {τ : A →+* S} [RingHomSurjective τ] [IsCoatomic (Submodule A V)] (f : V →ₛₗ[τ] N) :
+    IsCoatomic (Submodule S (LinearMap.range f)) := by
+  -- Over a semiring the range inherits additive inverses from the image of the additive map.
+  let : AddCommGroup (LinearMap.range f) := inferInstanceAs (AddCommGroup f.toAddMonoidHom.range)
+  exact (f.rangeRestrict.submoduleComapOrderIsoOfSurjective
+    f.surjective_rangeRestrict).isCoatomic_iff.mpr inferInstance
 
 /-- Inverse image along a semilinear map preserves the binary supremum of two submodules, provided
 one of them lies in its range. This is the submodule form of `Subgroup.comap_sup_eq_of_le_range`,

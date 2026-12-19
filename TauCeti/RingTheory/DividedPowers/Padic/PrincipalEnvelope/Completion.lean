@@ -62,14 +62,8 @@ instance t2Space : T2Space (periodPDEnvelopeCompletion p A ξ) :=
 
 /-- Multiplication by `p` remains injective after completing the principal envelope. -/
 theorem isSMulRegular_natCast :
-    IsSMulRegular (periodPDEnvelopeCompletion p A ξ) (p : periodPDEnvelopeCompletion p A ξ) := by
-  have h : IsSMulRegular (periodPDEnvelopeCompletion p A ξ)
-      (p : periodPDEnvelope p A ξ) :=
-    IsSMulRegular.adicCompletion (R := periodPDEnvelope p A ξ) (M := periodPDEnvelope p A ξ)
-      (fun x y hxy ↦ periodPDEnvelope.isSMulRegular_natCast p A ξ
-        (by simpa only [smul_eq_mul] using hxy))
-  have h' := (isSMulRegular_algebraMap_iff (periodPDEnvelopeCompletion p A ξ)).mpr h
-  simpa only [map_natCast] using h'
+    IsSMulRegular (periodPDEnvelopeCompletion p A ξ) (p : periodPDEnvelopeCompletion p A ξ) :=
+  Subalgebra.isSMulRegular_natCast_adicCompletion_localizationAway p (periodPDEnvelope p A ξ)
 
 end periodPDEnvelopeCompletion
 

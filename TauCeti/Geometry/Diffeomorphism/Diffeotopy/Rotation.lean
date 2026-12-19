@@ -10,7 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 
 /-!
 # Rotation diffeotopies of a unit sphere
