@@ -19,6 +19,7 @@ import TauCeti.AlgebraicGeometry.Blowup.AwayFromCenter
 import TauCeti.AlgebraicGeometry.Blowup.CenterFiber
 import TauCeti.AlgebraicGeometry.Blowup.EtaleCoordinates
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
+import TauCeti.AlgebraicGeometry.Blowup.Smooth
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
@@ -201,10 +202,8 @@ private lemma exists_open_smoothOfRelativeDimension_blowup (d : ℕ) (hs : s ≫
     exact IsZariskiLocalAtSource.comp hsm _
   · have hU := s.ker.compl_support_comap s.ker.blowupToBase
     refine ⟨(s.ker.comap s.ker.blowupToBase).support.compl, hU ▸ hp, ?_⟩
-    rw [hU, ← morphismRestrict_ι_assoc]
-    have := s.ker.isIso_blowupToBase_restrict_compl_support
-    exact IsZariskiLocalAtSource.comp
-      (IsZariskiLocalAtSource.comp (P := @SmoothOfRelativeDimension d) inferInstance _) _
+    rw [hU]
+    exact smoothOfRelativeDimension_ι_preimage_compl_support_blowupToBase_comp f s.ker
 
 /-- **The blowup of a section of a smooth morphism is smooth.** If `s : S ⟶ X` is a
 closed-immersion section of a morphism `f : X ⟶ S` smooth of relative dimension `d`, then
@@ -256,9 +255,8 @@ private theorem exists_isPullback_exceptional_projSymmetricAlgebra_of_chart {d :
   have hk := Proj.isPullback_symmetricAlgebraPiBaseChangeMap (Γ(X, V) ⧸ s.ker.ideal V)
     Γ(S, W) (Fin xs.length) (Fin d) (finCongr (by simp [xs]))
   have hpasted := hk.paste_horiz <| by
-    simpa only [Proj.toSpecCoeff_homogeneousSubmodule] using
-      (isPullback_affineBlowupExceptionalIsoProjSymmetricAlgebra hxs hIxs).paste_horiz
-        (s.ker.isPullback_blowupChart_fromSpec V.property).flip
+    simpa only [Proj.toSpecCoeff_homogeneousSubmodule, Category.assoc] using
+      s.ker.isPullback_blowupChart_projSymmetricAlgebra V.property hxs hIxs
   rw [← Spec.map_comp_assoc, hquot_comp,
     IsAffineOpen.SpecMap_appLE_fromSpec s V.property W.property hsV.ge] at hpasted
   obtain ⟨m₀, hm₀⟩ : ∃ m₀, IsPullback m₀
