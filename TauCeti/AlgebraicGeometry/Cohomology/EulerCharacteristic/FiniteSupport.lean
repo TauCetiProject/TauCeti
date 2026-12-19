@@ -8,18 +8,14 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Modules.FiniteType
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteScheme
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
-import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
-import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
-import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-import TauCeti.RingTheory.Artinian.Finrank
-import TauCeti.RingTheory.Length
 
 /-!
 # The Euler characteristic of a sheaf with finite support
@@ -75,68 +71,8 @@ noncomputable section
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable (k : Type u) [Field k] {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
-
-/-- **Global sections on a finite scheme over a field.** Let `Z` be a scheme finite over a field
-`k` and `G` a quasi-coherent sheaf of finite type on `Z`. Then
-`dim_k Γ(Z, G) = Σ_z [κ(z) : k] · ℓ_{𝒪_{Z,z}}(G_z)`, the sum over the finitely many points of `Z`.
-For `G = 𝒪_Z` this is `Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length`. -/
-theorem finrank_globalSections_eq_finsum_of_isFinite [IsFinite (Z ↘ Spec (.of k))]
-    (G : Z.Modules) [G.IsQuasicoherent] [G.IsFiniteType] :
-    finrank k Γ(G, ⊤) = ∑ᶠ z : Z, (Z ↘ Spec (.of k)).residueDegree z *
-      (Module.length (Z.presheaf.stalk z) (G.presheaf.stalk z)).toNat := by
-  -- The base action of `k` on `Γ(Z, G)` is, by definition, through `k → Γ(Z, ⊤)`.
-  let : Algebra k Γ(Z, ⊤) := (baseRingToGlobalSections k Z).toAlgebra
-  have : IsScalarTower k Γ(Z, ⊤) Γ(G, ⊤) := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-  have : IsAffine Z := isAffine_of_isAffineHom (Z ↘ Spec (.of k))
-  have hk : algebraMap k Γ(Z, ⊤) =
-      ((Scheme.ΓSpecIso (.of k)).inv ≫ (Z ↘ Spec (.of k)).appTop).hom :=
-    RingHom.ext fun c ↦ baseRingToGlobalSections_apply k Z c
-  have : Module.Finite k Γ(Z, ⊤) := (Z ↘ Spec (.of k)).moduleFinite_appTop hk
-  have hU := isAffineOpen_top Z
-  have : Module.Finite Γ(Z, ⊤) Γ(G, ⊤) := finite_sections_of_isAffineOpen G ⊤ hU
-  -- `Γ(Z, G)` is the product of its localizations at the primes of the Artinian ring `Γ(Z, ⊤)`.
-  rw [TauCeti.Module.finrank_eq_finsum_finrank_localization_tensorProduct k (A := Γ(Z, ⊤))
-    Γ(G, ⊤)]
-  -- The points of the affine scheme `Z` are the primes of `Γ(Z, ⊤)`.
-  let e : Z ≃ PrimeSpectrum Γ(Z, ⊤) :=
-    { toFun := fun z ↦ hU.primeIdealOf ⟨z, trivial⟩
-      invFun := hU.fromSpec
-      left_inv := fun z ↦ hU.fromSpec_primeIdealOf ⟨z, trivial⟩
-      right_inv := fun p ↦ hU.fromSpec.isOpenEmbedding.injective
-        (hU.fromSpec_primeIdealOf ⟨hU.fromSpec p, trivial⟩) }
-  rw [← finsum_comp_equiv e]
-  refine finsum_congr fun z ↦ ?_
-  let q := hU.primeIdealOf ⟨z, trivial⟩
-  -- `e` sends `z` to `q` by definition.
-  rw [show e z = q from rfl]
-  -- Both `A_𝔮 ⊗ Γ(Z, G)` and the stalk `G_z` are localizations of `Γ(Z, G)` at `𝔮`.
-  let x : (⊤ : Z.Opens) := ⟨z, trivial⟩
-  let := G.moduleSectionStalk x
-  have := isLocalizedModule_germₗ G x hU
-  have : IsLocalizedModule q.asIdeal.primeCompl
-      (TensorProduct.mk Γ(Z, ⊤) (Localization.AtPrime q.asIdeal) Γ(G, ⊤) 1) :=
-    (isLocalizedModule_iff_isBaseChange q.asIdeal.primeCompl _ _).mpr
-      (TensorProduct.isBaseChange _ _ _)
-  let φ := IsLocalizedModule.linearEquiv q.asIdeal.primeCompl
-    (TensorProduct.mk Γ(Z, ⊤) (Localization.AtPrime q.asIdeal) Γ(G, ⊤) 1) (G.germₗ x)
-  have : IsScalarTower k Γ(Z, ⊤) (G.presheaf.stalk z) :=
-    IsScalarTower.of_algebraMap_smul fun c m ↦ by
-      -- Both actions are through the germ at `z` of the image of `c` in `Γ(Z, ⊤)`.
-      rw [base_smul_stalk_def, Scheme.baseRingToStalk_apply]
-      rfl
-  rw [(φ.restrictScalars k).finrank_eq]
-  -- Over the local `k`-algebra `𝒪_{Z,z}`, `dim_k G_z = ℓ(G_z) · [κ(z) : k]`; the base action of
-  -- `k` on `G_z` is, by definition, through `k → 𝒪_{Z,z}`.
-  let : Algebra k (Z.presheaf.stalk z) := (Scheme.baseRingToStalk k Z z).toAlgebra
-  have : IsScalarTower k (Z.presheaf.stalk z) (G.presheaf.stalk z) :=
-    IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-  rw [TauCeti.finrank_eq_length_mul_finrank_residueField k (Z.presheaf.stalk z),
-    (Z ↘ Spec (.of k)).finrank_residueField_stalk z, mul_comm]
-  exact RingHom.ext fun c ↦ (Scheme.baseRingToStalk_apply k Z z c).trans
-    (congrArg _ (baseRingToGlobalSections_apply k Z c))
-
-variable {X : Scheme.{u}} [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [LocallyOfFiniteType (X ↘ Spec (.of k))]
 
 /-- A quasi-coherent sheaf of finite type with finite support, on a scheme locally of finite type
 over `k`, is the direct image of a quasi-coherent sheaf of finite type along a closed immersion
@@ -210,9 +146,7 @@ theorem eulerCharBelow_eq_finsum_of_finite_support (M : X.Modules) [M.IsQuasicoh
       ← length_stalk_pushforward ι G z]
     let ε : M.presheaf.stalk (ι z) ≃ₗ[X.presheaf.stalk (ι z)]
         ((pushforward ι).obj G).presheaf.stalk (ι z) :=
-      .ofLinearMap (e.hom.stalkₗ _) (e.inv.stalkₗ _)
-        (by rw [← Hom.stalkₗ_comp, e.inv_hom_id, Hom.stalkₗ_id])
-        (by rw [← Hom.stalkₗ_comp, e.hom_inv_id, Hom.stalkₗ_id])
+      PresheafOfModules.stalkLinearEquivCommRing (ι z) ((toPresheafOfModules X).mapIso e)
     rw [ε.length_eq]
   · have : Subsingleton (M.presheaf.stalk x) := by
       rw [hι] at hx
