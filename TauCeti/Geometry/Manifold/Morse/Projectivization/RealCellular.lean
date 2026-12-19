@@ -248,10 +248,8 @@ For `m - 1 ≤ a ≤ b ≤ c` with `m ≤ b` and `m + 1 ≤ c`, the maps of pair
 `TauCeti.RealProjectiveSpace.projectiveMomentSkeletonPairMap` at `m` and `m + 1` carry the cellular
 differential `Hₘ₊₁(Xᵐ⁺¹, Xᵐ) ⟶ Hₘ(Xᵐ, Xᵐ⁻¹)` of the standard CW structure to the connecting map
 `Hₘ₊₁({f ≤ c}, {f ≤ b}) ⟶ Hₘ({f ≤ b}, {f ≤ a})` of the sublevel triple of the moment function,
-with coefficients in any abelian category with coproducts. Both are connecting maps of triples,
-the first of the skeletal triple `(Xᵐ⁺¹, Xᵐ, Xᵐ⁻¹)`
-(`TauCeti.cellularDifferential_eq_singularHomologyδ`), and the homeomorphism is a map from that
-triple to the sublevel triple. For `m - 1 ≤ a < m ≤ b < m + 1 ≤ c < m + 2` the two maps of pairs
+with coefficients in any abelian category with coproducts. For
+`m - 1 ≤ a < m ≤ b < m + 1 ≤ c < m + 2` the two maps of pairs
 induce isomorphisms
 (`TauCeti.RealProjectiveSpace.isIso_singularHomologyMap_projectiveMomentSkeletonPairMap`), so the
 connecting maps of the sublevel triples, the first-page differentials of the Morse spectral
@@ -277,69 +275,57 @@ theorem cellularDifferential_comp_singularHomologyMap_projectiveMomentSkeletonPa
         (by push_cast; linarith) hbc) rfl, ← cellularDifferential_eq_singularHomologyδ] at h
 
 /-- **The Morse connecting maps of `ℝℙⁿ` out of odd degrees vanish.** For even `m` and bounds
-`m - 1 ≤ a ≤ b ≤ c` with `m ≤ b < m + 1 ≤ c < m + 2`, the connecting map
+`m - 1 ≤ a ≤ b` with `m ≤ b < m + 1 ≤ c < m + 2`, the connecting map
 `Hₘ₊₁({f ≤ c}, {f ≤ b}; R) ⟶ Hₘ({f ≤ b}, {f ≤ a}; R)` of the sublevel triple of the moment function
-vanishes, for every ring `R`. Through the isomorphisms induced by
-`TauCeti.RealProjectiveSpace.projectiveMomentSkeletonPairMap` it is the cellular differential out
-of degree `m + 1`, whose incidence numbers `1 + (-1) ^ (m + 1)` vanish
-(`TauCeti.RealProjectiveSpace.cellularIncidence_cwComplex_eq_zero_of_even`). -/
+vanishes, for every ring `R`. -/
 theorem singularHomologyδ_projectiveMomentFunction_eq_zero_of_even (R : Type) [Ring R] {m : ℕ}
     (hm : Even m) {a b c : ℝ} (ha : (m : ℝ) - 1 ≤ a) (hb : (m : ℝ) ≤ b) (hbm : b < m + 1)
-    (hc : (m : ℝ) + 1 ≤ c) (hcm : c < m + 2) (hab : a ≤ b) (hbc : b ≤ c) :
+    (hc : (m : ℝ) + 1 ≤ c) (hcm : c < m + 2) (hab : a ≤ b) :
     (TopTriple.ofInclusions (X := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
         (sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ)) hab)
         (sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))
-          hbc)).singularHomologyδ (ModuleCat.of R R) (m + 1) m = 0 := by
+          (hbm.le.trans hc))).singularHomologyδ (ModuleCat.of R R) (m + 1) m = 0 := by
   have := isIso_singularHomologyMap_projectiveMomentSkeletonPairMap (n := n) (m + 1) (a := b)
     (b := c) (by push_cast; linarith) (by push_cast; linarith) (by push_cast; linarith)
     (by push_cast; linarith) (ModuleCat.of R R) (m + 1)
   have key := cellularDifferential_comp_singularHomologyMap_projectiveMomentSkeletonPairMap
-    (n := n) m ha hb hc hab hbc (ModuleCat.of R R)
+    (n := n) m ha hb hc hab (hbm.le.trans hc) (ModuleCat.of R R)
   rw [(cellularDifferential_eq_zero_iff _ R m).2 fun c c' ↦
     cellularIncidence_cwComplex_eq_zero_of_even R hm c c', zero_comp] at key
   exact (cancel_epi _).1 (key.symm.trans comp_zero.symm)
 
 /-- **Ranks of the Morse connecting maps of `ℝℙⁿ` away from characteristic two.** If `2 ≠ 0` in
-the division ring `F`, then for bounds `m - 1 ≤ a ≤ b ≤ c` with `m ≤ b < m + 1 ≤ c < m + 2`, the
-connecting map `Hₘ₊₁({f ≤ c}, {f ≤ b}; F) ⟶ Hₘ({f ≤ b}, {f ≤ a}; F)` of the sublevel triple of the
-moment function has rank `1` for odd `m < n` and rank `0` otherwise, as the cellular differential
-of the standard CW structure does
+the division ring `F`, then for bounds `m - 1 ≤ a < m ≤ b < m + 1 ≤ c < m + 2`, the connecting
+map `Hₘ₊₁({f ≤ c}, {f ≤ b}; F) ⟶ Hₘ({f ≤ b}, {f ≤ a}; F)` of the sublevel triple of the moment
+function has rank `1` for odd `m < n` and rank `0` otherwise, as the cellular differential of the
+standard CW structure does
 (`TauCeti.RealProjectiveSpace.finrank_range_cellularChainComplex_d_of_two_ne_zero`). Over `ℚ` on
 `ℝℙ²` the critical counts are `1, 1, 1`, the Betti numbers `1, 0, 0`, and the connecting maps out
 of degrees `1` and `2` have ranks `0` and `1`. -/
 theorem finrank_range_singularHomologyδ_projectiveMomentFunction_of_two_ne_zero {F : Type}
     [DivisionRing F] (h2 : (2 : F) ≠ 0) (m : ℕ) {a b c : ℝ} (ha : (m : ℝ) - 1 ≤ a) (ham : a < m)
-    (hb : (m : ℝ) ≤ b) (hbm : b < m + 1) (hc : (m : ℝ) + 1 ≤ c) (hcm : c < m + 2) (hab : a ≤ b)
-    (hbc : b ≤ c) :
+    (hb : (m : ℝ) ≤ b) (hbm : b < m + 1) (hc : (m : ℝ) + 1 ≤ c) (hcm : c < m + 2) :
     Module.finrank F (LinearMap.range ((TopTriple.ofInclusions
         (X := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
-        (sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ)) hab)
         (sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))
-          hbc)).singularHomologyδ (ModuleCat.of F F) (m + 1) m).hom) =
+          (ham.le.trans hb))
+        (sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))
+          (hbm.le.trans hc))).singularHomologyδ (ModuleCat.of F F) (m + 1) m).hom) =
       if Odd m ∧ m < n then 1 else 0 := by
   have := isIso_singularHomologyMap_projectiveMomentSkeletonPairMap (n := n) m ha ham hb hbm
     (ModuleCat.of F F) m
   have := isIso_singularHomologyMap_projectiveMomentSkeletonPairMap (n := n) (m + 1) (a := b)
     (b := c) (by push_cast; linarith) (by push_cast; linarith) (by push_cast; linarith)
     (by push_cast; linarith) (ModuleCat.of F F) (m + 1)
-  have key := cellularDifferential_comp_singularHomologyMap_projectiveMomentSkeletonPairMap
-    (n := n) m ha hb hc hab hbc (ModuleCat.of F F)
-  have hsq := (ModuleCat.hom_comp _ _).symm.trans
-    ((congrArg ModuleCat.Hom.hom key.symm).trans (ModuleCat.hom_comp _ _))
-  refine (LinearMap.finrank_range_eq_of_comp_eq _ (e₂ := (asIso (TopPair.singularHomologyMap
-      (projectiveMomentSkeletonPairMap m ha hb hab) (ModuleCat.of F F) m)).toLinearEquiv)
-      (ConcreteCategory.bijective_of_isIso _).2 hsq).trans ?_
-  rw [← finrank_range_cellularChainComplex_d_of_two_ne_zero h2]
+  rw [ModuleCat.finrank_range_hom_eq_of_comp_eq
+    (cellularDifferential_comp_singularHomologyMap_projectiveMomentSkeletonPairMap (n := n) m ha hb
+      hc (ham.le.trans hb) (hbm.le.trans hc) (ModuleCat.of F F)).symm,
+    ← finrank_range_cellularChainComplex_d_of_two_ne_zero h2]
   -- The differential of the cellular chain complex is the cellular differential, up to the
   -- identifications `TauCeti.cellularChainComplex_X` of its objects with the cellular chain groups.
-  have hK : eqToHom (cellularChainComplex_X univ (ModuleCat.of F F) (m + 1)).symm ≫
-      (cellularChainComplex (univ : Set (RealProjectiveSpace n)) (ModuleCat.of F F)).d (m + 1) m =
-        cellularDifferential univ (ModuleCat.of F F) m ≫
-          eqToHom (cellularChainComplex_X univ (ModuleCat.of F F) m).symm := by
-    simp only [cellularChainComplex_d, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  exact (LinearMap.finrank_range_eq_of_comp_eq _
-    (eqToIso (cellularChainComplex_X univ (ModuleCat.of F F) m)).symm.toLinearEquiv
-    (ConcreteCategory.bijective_of_isIso (eqToHom _)).2 ((ModuleCat.hom_comp _ _).symm.trans
-      ((congrArg ModuleCat.Hom.hom hK).trans (ModuleCat.hom_comp _ _)))).symm
+  refine (ModuleCat.finrank_range_hom_eq_of_comp_eq
+    (e₁ := eqToHom (cellularChainComplex_X univ (ModuleCat.of F F) (m + 1)).symm)
+    (e₂ := eqToHom (cellularChainComplex_X univ (ModuleCat.of F F) m).symm) ?_).symm
+  simp only [cellularChainComplex_d, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
 
 end TauCeti.RealProjectiveSpace
