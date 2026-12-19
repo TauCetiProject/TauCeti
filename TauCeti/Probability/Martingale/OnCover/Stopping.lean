@@ -29,7 +29,11 @@ martingales on a cover by `TauCeti.MartingaleOnCover.sub`; the increments of the
 are those of `f` on `{τ ≤ i}` (`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
 In particular, `f` started at time `k` on an `ℱ k`-measurable set `A` and stopped at time `b ≥ k`,
 `1_A (f (min n b) - f (min n k))`, is a martingale on a cover
-(`TauCeti.MartingaleOnCover.indicator_sub_min`). On `ℤ`, a martingale on a cover with `f b ∈ L¹`,
+(`TauCeti.MartingaleOnCover.indicator_sub_min`). Shifted by a function `c` that is strongly
+measurable for `⨅ i, ℱ i` and σ-integrable at every level, the process
+`c + (f (min n b) - f (min n a))` started at `a` and stopped at `b` is a martingale on a cover
+(`TauCeti.MartingaleOnCover.add_sub_min`) that equals `c` up to time `a` and `c + (f b - f a)`
+from time `b` on. On `ℤ`, a martingale on a cover with `f b ∈ L¹`,
 stopped at time `b` and shifted to start at time `a`, is a martingale for the shifted filtration
 `k ↦ ℱ (a + k)` indexed by `ℕ` (`TauCeti.MartingaleOnCover.martingale_min_add_natCast`).
 
@@ -64,6 +68,24 @@ namespace TauCeti
 variable {Ω E ι : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [LinearOrder ι] [Countable ι] [Nonempty ι]
   {ℱ : Filtration ι m} {f : ι → Ω → E} {τ σ ρ : Ω → WithTop ι} {i j : ι}
+
+section Window
+
+variable {κ M : Type*} [LinearOrder κ] [AddGroup M] {g : κ → M} {c : M} {a b k : κ}
+
+/-- A process `g` started at time `a`, stopped at time `b ≥ a` and shifted by `c`, namely
+`n ↦ c + (g (min n b) - g (min n a))`, is constant up to time `a`. -/
+theorem add_sub_min_eq_of_le (hab : a ≤ b) (hk : k ≤ a) :
+    c + (g (min k b) - g (min k a)) = c + (g (min a b) - g (min a a)) := by
+  rw [min_eq_left (hk.trans hab), min_eq_left hk, min_eq_left hab, min_self, sub_self, sub_self]
+
+/-- A process `g` started at time `a`, stopped at time `b ≥ a` and shifted by `c`, namely
+`n ↦ c + (g (min n b) - g (min n a))`, is constant from time `b` on. -/
+theorem add_sub_min_eq_of_ge (hab : a ≤ b) (hk : b ≤ k) :
+    c + (g (min k b) - g (min k a)) = c + (g (min b b) - g (min b a)) := by
+  rw [min_eq_right hk, min_eq_right (hab.trans hk), min_self, min_eq_right hab]
+
+end Window
 
 namespace MartingaleOnCover
 
@@ -126,6 +148,18 @@ theorem indicator_sub_min [CompleteSpace E] [SuccOrder ι] [IsSuccArchimedean ι
           (Set.piecewise_eq_of_notMem A (fun _ ↦ (k : WithTop ι)) (fun _ ↦ (b : WithTop ι)) hω)]
   exact heq ▸ (hf.stoppedProcess (isStoppingTime_const ℱ b)).sub
     (hf.stoppedProcess (isStoppingTime_piecewise_const hkb hA))
+
+/-- A martingale on a cover `f`, started at time `a`, stopped at time `b ≥ a` and shifted by a
+function `c` that is strongly measurable for `⨅ i, ℱ i` and σ-integrable at every level, is a
+martingale on a cover. It equals `c` up to time `a` (`TauCeti.add_sub_min_eq_of_le`) and
+`c + (f b - f a)` from time `b` on (`TauCeti.add_sub_min_eq_of_ge`). -/
+theorem add_sub_min [CompleteSpace E] [SuccOrder ι] [IsSuccArchimedean ι]
+    (hf : MartingaleOnCover f ℱ μ) {a b : ι} (hab : a ≤ b) {c : Ω → E}
+    (hc : StronglyMeasurable[⨅ i, ℱ i] c) (hcσ : ∀ i, SigmaIntegrable (ℱ i) c μ) :
+    MartingaleOnCover (fun n ↦ c + (f (min n b) - f (min n a))) ℱ μ := by
+  have h := (const hc hcσ).add (hf.indicator_sub_min hab MeasurableSet.univ)
+  simp only [Set.indicator_univ] at h
+  exact h
 
 section SigmaFinite
 

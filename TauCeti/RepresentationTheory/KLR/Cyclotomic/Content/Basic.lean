@@ -131,6 +131,24 @@ theorem mkAlgHom_contentIdempotent_mem_center (ν : I →₀ ℕ) :
   Subalgebra.mem_center_iff.mpr
     (Semigroup.mem_center_iff.mp (isMulCentral_mkAlgHom_contentIdempotent ν))
 
+/-- A sequence idempotent `e(i)`, compressed to `R^Λ(ν)`, is idempotent. -/
+theorem isIdempotentElem_compress_mkAlgHom_e (ν : I →₀ ℕ) (i : Fin n → I) :
+    IsIdempotentElem ((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) ν).compress
+      (mkAlgHom (e (P := P) i))) := by
+  simpa only [IsIdempotentElem.compressAlgHom_apply] using
+    (isIdempotentElem_mkAlgHom_e P n Λ i).map
+      ((isIdempotentElem_mkAlgHom_contentIdempotent ν).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent ν))
+
+/-- The idempotent `e(i)` of a sequence of content `ν` lies in `R^Λ(ν)`: compressing it there
+does not change it. -/
+theorem val_compress_mkAlgHom_e {ν : I →₀ ℕ} {i : Fin n → I} (hi : content i = ν) :
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) ν).compress
+      (mkAlgHom (e (P := P) i))).val = mkAlgHom (e i) := by
+  rw [IsIdempotentElem.val_compress_of_commute _
+    ((isMulCentral_mkAlgHom_contentIdempotent ν).comm _), ← map_mul, contentIdempotent_mul_e]
+  simp only [hi, ite_true]
+
 /-- The images of the content idempotents of the sequences of length `n` form a complete
 family of orthogonal idempotents of the cyclotomic quotient. -/
 theorem completeOrthogonalIdempotents_mkAlgHom_contentIdempotent :

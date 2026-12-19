@@ -58,6 +58,8 @@ are in `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Isometry/Transvection.le
 * `Matrix.det_unitaryTransvection_eq` and `Matrix.det_unitaryTransvection`: the determinant
   `1 + a B(v, v)`, which is `1` when `v` is isotropic.
 * `Matrix.unitaryTransvection_smul`: rescaling the vector, `τ_{c v,a} = τ_{v, a c σ(c)}`.
+* `Matrix.map_unitaryTransvection`: entrywise change of scalars along a ring homomorphism
+  intertwining the two involutions.
 * `Matrix.mul_unitaryTransvection`: the conjugation law `g τ_{v,a} = τ_{g v,a} g` for `g`
   preserving `B`.
 * `Matrix.transpose_map_unitaryTransvection_mul_mul`: the isometry defect
@@ -166,6 +168,16 @@ theorem unitaryTransvection_smul (c a : R) :
   rw [unitaryTransvection_def, unitaryTransvection_def, TauCeti.map_comp_smul, smul_vecMul,
     smul_vecMulVec, vecMulVec_smul, smul_smul, smul_smul, mul_assoc]
 
+/-- Entrywise change of scalars along a ring homomorphism `f : R →+* S` intertwining `σ` and `τ`
+sends `τ_{v,a}` to the unitary transvection for `Q.map f`, `f ∘ v`, and `f a`. -/
+theorem map_unitaryTransvection {S : Type*} [CommSemiring S] (f : R →+* S) {τ : S →+* S}
+    (hστ : ∀ x, f (σ x) = τ (f x)) (a : R) :
+    (Q.unitaryTransvection σ v a).map f =
+      (Q.map f).unitaryTransvection τ (f ∘ v) (f a) := by
+  ext i j
+  simp [unitaryTransvection_def, Matrix.one_apply, vecMulVec_apply, vecMul, dotProduct,
+    map_sum, hστ]
+
 /-- **The conjugation law.** A matrix `g` preserving the form, `σ(g)ᵀ Q g = Q`, carries the
 transvection `τ_{v,a}` to `τ_{g v,a}`: `g τ_{v,a} = τ_{g v,a} g`. -/
 theorem mul_unitaryTransvection {g : Matrix n n R} (hg : (g.map σ)ᵀ * Q * g = Q) (a : R) :
@@ -214,6 +226,14 @@ theorem transpose_map_unitaryTransvection_mul_mul_self (hσ : Function.Involutiv
 section StarRing
 
 variable [StarRing R] {A : Matrix n n R} {a : R}
+
+/-- Entrywise change of scalars along a star-compatible ring homomorphism `f : R →+* S` sends
+`τ_{v,a}` for `starRingEnd R` to `τ_{f ∘ v, f a}` for `starRingEnd S`. -/
+theorem map_unitaryTransvection_starRingEnd {S : Type*} [CommSemiring S] [StarRing S]
+    (f : R →+* S) (hf : ∀ x, f (star x) = star (f x)) (a : R) :
+    (A.unitaryTransvection (starRingEnd R) v a).map f =
+      (A.map f).unitaryTransvection (starRingEnd S) (f ∘ v) (f a) :=
+  map_unitaryTransvection f (fun x ↦ by simpa only [starRingEnd_apply] using hf x) a
 
 /-- **Admissible unitary transvections preserve a Hermitian form.** For Hermitian `A`, the unitary
 transvection `τ_{v,a} = 1 + a • v (star v ᵥ* A)` satisfies `star τ_{v,a} * A * τ_{v,a} = A` when

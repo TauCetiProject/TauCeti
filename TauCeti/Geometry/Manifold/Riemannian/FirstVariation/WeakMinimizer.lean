@@ -66,9 +66,7 @@ theorem isQuadraticActionMinimizerOn_chartMetric
       MapsTo v (Icc a b) (extChartAt I x₀).target →
       v a = extChartAt I x₀ (γ a) → v b = extChartAt I x₀ (γ b) →
       (∀ s ∈ Icc a b, v s = v a + ∫ r in a..s, z r) →
-      movingMetricAction I (fun t ↦ (g t).ofLE (by norm_num)) U γ a b ≤
-        movingMetricAction I (fun t ↦ (g t).ofLE (by norm_num)) U
-          ((extChartAt I x₀).symm ∘ v) a b) :
+      movingMetricAction I g U γ a b ≤ movingMetricAction I g U ((extChartAt I x₀).symm ∘ v) a b) :
     IsQuadraticActionMinimizerOn
       (fun z : ℝ × E ↦ (g z.1).toNondegenerateMetric.chartMetric x₀ z.2)
       (fun z : ℝ × E ↦ U z.1 ((extChartAt I x₀).symm z.2))
@@ -81,11 +79,7 @@ theorem isQuadraticActionMinimizerOn_chartMetric
   have hu : ContinuousOn (e ∘ γ) (Icc a b) :=
     intervalIntegral.continuousOn_of_forall_eq_add_integral hab (e ∘ γ) hwint hprimitive
   have htarget : MapsTo (e ∘ γ) (Icc a b) e.target := fun s hs ↦ e.map_source (hsrc hs)
-  have hpair := continuousOn_id.prodMk hu
-  have hdom : MapsTo (fun s ↦ (s, (e ∘ γ) s)) (Icc a b) (Icc a b ×ˢ e.target) :=
-    fun s hs ↦ ⟨hs, htarget hs⟩
-  have hint := intervalIntegrable_quadraticDensity hab (hG.comp hpair hdom)
-    (hV.comp hpair hdom) hw
+  have hint := intervalIntegrable_quadraticDensity_of_mapsTo hab hG hV hu htarget hw
   apply (isQuadraticActionMinimizerOn_iff _ _ _ _ _ _ _).mpr
   refine ⟨hab, htarget, hw, hprimitive, hint, ?_⟩
   intro v z hz hvtarget hva hvb hprimv _
@@ -128,9 +122,7 @@ theorem contMDiffOn_of_minimizing_movingMetricAction_in_chart
       MapsTo v (Icc a b) (extChartAt I x₀).target →
       v a = extChartAt I x₀ (γ a) → v b = extChartAt I x₀ (γ b) →
       (∀ s ∈ Icc a b, v s = v a + ∫ r in a..s, z r) →
-      movingMetricAction I (fun t ↦ (g t).ofLE (by norm_num)) U γ a b ≤
-        movingMetricAction I (fun t ↦ (g t).ofLE (by norm_num)) U
-          ((extChartAt I x₀).symm ∘ v) a b) :
+      movingMetricAction I g U γ a b ≤ movingMetricAction I g U ((extChartAt I x₀).symm ∘ v) a b) :
     ContMDiffOn 𝓘(ℝ) I ∞ γ (Icc a b) := by
   by_cases hab : a < b
   swap

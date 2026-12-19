@@ -163,9 +163,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_i
     Scheme.Modules.isFiniteLocallyFree X M ↔
       ∀ (U : X.Opens), IsAffineOpen U →
         Module.Finite Γ(X, U) Γ(M, U) ∧ Module.Projective Γ(X, U) Γ(M, U) := by
-  refine ⟨fun ⟨_, _⟩ U hU ↦ (Scheme.Modules.isFiniteLocallyFree_pullback_fromSpec_iff M hU).mp
-    ⟨Scheme.Modules.isLocallyFree_pullback hU.fromSpec M,
-      Scheme.Modules.isFinitePresentation_pullback hU.fromSpec M⟩, fun h ↦ ?_⟩
+  refine ⟨fun hM U hU ↦ (Scheme.Modules.isFiniteLocallyFree_pullback_fromSpec_iff M hU).mp
+    (Scheme.Modules.isFiniteLocallyFree_pullback hU.fromSpec hM), fun h ↦ ?_⟩
   exact M.isFiniteLocallyFree_of_finite_projective_sections (fun U : X.affineOpens ↦ U.val)
     (fun U ↦ U.property) (iSup_affineOpens_eq_top X) fun U ↦ h U.val U.property
 

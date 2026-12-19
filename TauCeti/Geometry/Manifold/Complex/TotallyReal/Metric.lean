@@ -305,10 +305,8 @@ theorem IsTotallyRealEmbedding.exists_contMDiffRiemannianMetric_compatible_total
     ContMDiffRiemannianMetric.ofPositiveDefiniteSection_inner _ _ x v w
   refine ⟨G, fun x v w ↦ by rw [hGσ, hGσ]; exact (hσ x).2.2.1 v w, fun y ↦ ?_⟩
   -- At `ι y` the metric is `J`-invariant and makes `T L` orthogonal to `J T L`.
-  have hL : IsMaximalTotallyReal (J.toEndomorphism (ι y)).toLinearMap
-      (LinearMap.range (mfderiv I' I ι y).toLinearMap) := by
-    simpa using isMaximalTotallyRealMap_iff.1 h.isMaximalTotallyRealMap y
-  refine hL.orthogonal_eq_map (LinearMap.ext fun v ↦ by simp)
+  refine (h.isMaximalTotallyRealMap.isMaximalTotallyReal_range_mfderiv y).orthogonal_eq_map
+    (LinearMap.ext fun v ↦ by simp)
     (fun v w ↦ by simpa [hGσ] using (hσ (ι y)).2.2.1 v w) ?_ fun a _ ha ↦ by
       simpa using G.pos _ a ha
   rintro _ ⟨u, rfl⟩ _ ⟨u', rfl⟩

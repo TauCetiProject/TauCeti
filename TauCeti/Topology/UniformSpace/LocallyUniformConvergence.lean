@@ -13,6 +13,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.OpenPartialHomeomorph.Continuity
+import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -81,6 +82,14 @@ each `Zᵢ ∩ Uᵢ` (`TauCeti.exists_tendstoLocallyUniformlyOn_iUnion_sdiff`). 
 gluing on open sets: if `F` converges locally uniformly on each open set `Gᵢ`, with values in a
 Hausdorff space, the limits agree on the overlaps and `F` converges locally uniformly on the union
 to the glued limit (`TauCeti.exists_tendstoLocallyUniformlyOn_iUnion`).
+
+Locally uniform convergence gives pointwise convergence within any open set containing the
+limit image (`TendstoLocallyUniformlyOn.tendsto_nhdsWithin_of_mapsTo`). Eventual composition
+identities pass to the limit when the outer maps converge locally uniformly to a continuous
+limit on that set, the inner maps converge pointwise within it, and the composites
+converge pointwise in a Hausdorff space
+(`TendstoLocallyUniformlyOn.eqOn_comp_of_eventually_eq`). This also preserves eventual
+left-inverse identities (`TendstoLocallyUniformlyOn.leftInvOn_of_eventually_leftInverse`).
 
 A locally uniform limit in the source of a target chart gives a compact source coordinate ball on
 which the late maps and the limit lie in a common target ball
@@ -533,3 +542,47 @@ theorem Continuous.tendstoLocallyUniformly_of_tendsto {δ γ : Type*} [Topologic
     (hp : Tendsto p l (𝓝 q)) : TendstoLocallyUniformly (fun i ↦ Φ (p i)) (Φ q) l :=
   TauCeti.tendstoLocallyUniformly_of_forall_continuousAt (Φ := fun x d ↦ Φ d x)
     (fun _ ↦ (hΦ.comp continuous_swap).continuousAt) hp
+
+section LimitIdentities
+
+/-- Local uniform convergence gives pointwise convergence within an open set
+containing the image of the limit map. -/
+theorem TendstoLocallyUniformlyOn.tendsto_nhdsWithin_of_mapsTo
+    {X Y I : Type*} [UniformSpace Y] {p : Filter I}
+    {U : Set X} {V : Set Y} {f : I → X → Y} {f₀ : X → Y}
+    [TopologicalSpace X] (hf : TendstoLocallyUniformlyOn f f₀ p U)
+    (hV : IsOpen V) (hfV : MapsTo f₀ U V) {x : X} (hx : x ∈ U) :
+    Tendsto (fun i ↦ f i x) p (𝓝[V] f₀ x) := by
+  rw [hV.nhdsWithin_eq (hfV hx)]
+  exact hf.tendsto_at hx
+
+variable {X Y Z ι : Type*} [TopologicalSpace Y] [UniformSpace Z] [T2Space Z]
+  {l : Filter ι} [l.NeBot]
+
+/-- Composition identities pass to the limit under locally uniform convergence of the outer
+maps and pointwise convergence of the inner maps and composites. -/
+theorem TendstoLocallyUniformlyOn.eqOn_comp_of_eventually_eq
+    {U : Set X} {V : Set Y} {f : ι → X → Y} {f₀ : X → Y}
+    {g : ι → Y → Z} {g₀ : Y → Z} {h : ι → X → Z} {h₀ : X → Z}
+    (hg : TendstoLocallyUniformlyOn g g₀ l V) (hgc : ContinuousOn g₀ V)
+    (hfV : MapsTo f₀ U V) (hf : ∀ x ∈ U, Tendsto (fun i ↦ f i x) l (𝓝[V] f₀ x))
+    (hh : ∀ x ∈ U, Tendsto (fun i ↦ h i x) l (𝓝 (h₀ x)))
+    (heq : ∀ x ∈ U, ∀ᶠ i in l, g i (f i x) = h i x) :
+    EqOn (g₀ ∘ f₀) h₀ U := by
+  intro x hx
+  exact tendsto_nhds_unique (hg.tendsto_comp (hgc _ (hfV hx)) (hfV hx) (hf x hx))
+    ((hh x hx).congr' ((heq x hx).mono fun _ hi ↦ hi.symm))
+
+variable {E : Type*} [UniformSpace E] [T2Space E]
+
+/-- Local uniform convergence of inverse maps preserves a left inverse on the limit
+domain whenever the forward maps converge within the domain of that inverse. -/
+theorem TendstoLocallyUniformlyOn.leftInvOn_of_eventually_leftInverse
+    {U : Set E} {V : Set Y} {f : ι → E → Y} {f₀ : E → Y}
+    {g : ι → Y → E} {g₀ : Y → E}
+    (hg : TendstoLocallyUniformlyOn g g₀ l V) (hgc : ContinuousOn g₀ V)
+    (hfV : MapsTo f₀ U V) (hf : ∀ x ∈ U, Tendsto (fun i ↦ f i x) l (𝓝[V] f₀ x))
+    (hinv : ∀ x ∈ U, ∀ᶠ i in l, g i (f i x) = x) : LeftInvOn g₀ f₀ U :=
+  hg.eqOn_comp_of_eventually_eq hgc hfV hf (fun _ _ ↦ tendsto_const_nhds) hinv
+
+end LimitIdentities

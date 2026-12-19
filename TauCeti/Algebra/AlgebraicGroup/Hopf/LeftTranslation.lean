@@ -112,6 +112,13 @@ theorem leftTranslationAlgEquiv_apply (g : WithConv (H →ₐ[R] R)) (x : H) :
   | tmul a b => simp [Algebra.smul_def]
   | add y z hy hz => simp only [map_add, hy, hz]
 
+/-- Left translation scales a group-like element by its value at the translating point. -/
+theorem leftTranslationAlgEquiv_of_isGroupLikeElem (g : WithConv (H →ₐ[R] R))
+    {x : H} (hx : IsGroupLikeElem R x) :
+    leftTranslationAlgEquiv g x = g.ofConv x • x := by
+  rw [leftTranslationAlgEquiv_apply, hx.comul_eq_tmul_self]
+  simp
+
 /-- Precomposition by left translation multiplies an arbitrary algebra-valued point
 on the left by the constant translating point. -/
 theorem toConv_comp_leftTranslationAlgEquiv {A : Type*} [CommRing A] [Algebra R A]

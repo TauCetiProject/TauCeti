@@ -129,7 +129,7 @@ private lemma lintegral_exp_mul_catoniPhi_risk_sub_empiricalRisk_le (hℓ : Meas
   rw [← ofReal_integral_eq_lintegral_ofReal _ (ae_of_all _ fun _ ↦ (Real.exp_pos _).le),
     ← ENNReal.ofReal_one]
   · exact ENNReal.ofReal_le_ofReal (integral_exp_mul_catoniPhi_risk_sub_empiricalRisk_le
-      hℓ.of_uncurry_left.aemeasurable (ae_of_all _ (hb θ)) β)
+      (ae_of_all _ (hb θ)) β)
   · refine ProbabilityTheory.integrable_exp_mul_of_mem_Icc
       (a := catoniPhi (β / n) (risk P ℓ θ) - 1) (b := catoniPhi (β / n) (risk P ℓ θ))
       ((measurable_empiricalRisk hℓ).of_uncurry_left.aemeasurable.const_sub _)

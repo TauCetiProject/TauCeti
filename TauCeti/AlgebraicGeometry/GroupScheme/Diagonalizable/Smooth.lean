@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable
+public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 import Mathlib.AlgebraicGeometry.Morphisms.SmoothFiber
@@ -47,6 +47,8 @@ algebra `Γ(S, ⊤)[M]`, which is étale by `TauCeti.MonoidAlgebra.etale_of_isUn
   `R[M]` is smooth over every commutative ring `R`.
 * `TauCeti.GroupScheme.etale_diagonalizable_iff`: `D_S(M)` is étale over `S` iff the order of `M`
   is invertible on `S`.
+* `TauCeti.GroupScheme.etale_mu_of_ne_zero`: over a field in which the positive integer `N`
+  is nonzero, `μ_N` is étale.
 * `TauCeti.GroupScheme.finite_of_etale_diagonalizable`: over a nonempty base, if `D_S(M)` is étale
   then `M` is finite.
 
@@ -152,6 +154,12 @@ theorem etale_diagonalizable_iff :
       exact MorphismProperty.baseChange_obj (P := @Etale) _ _ ‹_›
     exact (MorphismProperty.over_iso_iff (@Etale)
       ((Grp.forget _).mapIso (diagonalizableBaseChangeIso M S.toSpecΓ))).mp this
+
+/-- The group scheme of `N`-th roots of unity is étale over a field in which `N` is nonzero. -/
+theorem etale_mu_of_ne_zero {F : Type u} [Field F] {N : ℕ} [NeZero N] (hN : (N : F) ≠ 0) :
+    Etale (mu (Spec (.of F)) N).X.hom := by
+  rw [etale_diagonalizable_iff, Nat.card_ulift, Nat.card_zmod, Scheme.isInvertibleOn_Spec_iff]
+  exact isUnit_iff_ne_zero.mpr hN
 
 /-- Over a nonempty base, an étale diagonalizable group scheme `D_S(M)` has finite character
 group `M`. -/

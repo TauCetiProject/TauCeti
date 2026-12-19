@@ -47,7 +47,8 @@ centered at zero lie on the same line exactly when they are equal or antipodal.
 The normalization lemmas compute the norm of `R⁻¹ • z` when `R ≥ 0`, and for `R > 0` they
 characterize the unit norm conditions for `R⁻¹ • z` and transport bounds `‖z‖ ≤ R * r` and
 `R * r ≤ ‖z‖` to `‖R⁻¹ • z‖ ≤ r` and `r ≤ ‖R⁻¹ • z‖` (`TauCeti.norm_inv_smul_le_iff`,
-`TauCeti.le_norm_inv_smul_iff`).
+`TauCeti.le_norm_inv_smul_iff`), and weighted bounds `r * ‖z‖ ≤ B * R` to `r * ‖R⁻¹ • z‖ ≤ B`
+(`TauCeti.mul_norm_inv_smul_le_iff`).
 They need only a norm homogeneous under real scalar multiplication; no additive structure
 or metric on the vector type is required.
 
@@ -75,7 +76,9 @@ For `t ≥ 0`, the outer parallel set `K + t • closedBall 0 1` of a compact se
 `2 ‖x - y‖ ≤ δ`, the ball of radius `‖x - y‖` about the midpoint of `x` and `y` lies in the closed
 `δ`-thickening of `S` (`TauCeti.ball_midpoint_subset_cthickening`). In a seminormed real affine
 space, the open ball of radius `dist x y / 2` about the midpoint of `x` and `y` lies in the ball of
-radius `dist x y` about `x` (`TauCeti.ball_midpoint_subset_ball`).
+radius `dist x y` about `x` (`TauCeti.ball_midpoint_subset_ball`). In a proper real normed space,
+a closed ball inside an open set stays inside it after its radius grows by some `δ > 0`
+(`TauCeti.exists_pos_closedBall_add_subset`).
 
 A scalar of norm one maps the product of a set with a ball about zero to itself when it acts on the
 ball factor (`TauCeti.mapsTo_prodMk_smul_ball`). A scalar `c` maps the ball of radius `R` about
@@ -310,6 +313,12 @@ theorem norm_inv_smul_of_nonneg {z : E} {R : ℝ} (hR : 0 ≤ R) : ‖R⁻¹ •
 theorem norm_inv_smul_le_iff {z : E} {R r : ℝ} (hR : 0 < R) :
     ‖R⁻¹ • z‖ ≤ r ↔ ‖z‖ ≤ R * r := by
   rw [norm_inv_smul_of_nonneg hR.le, div_le_iff₀ hR, mul_comm]
+
+/-- Rescaling by the inverse of a positive real `R` turns a weighted upper bound
+`r * ‖z‖ ≤ B * R` into `r * ‖R⁻¹ • z‖ ≤ B`, for any weight `r`. -/
+theorem mul_norm_inv_smul_le_iff {z : E} {R r B : ℝ} (hR : 0 < R) :
+    r * ‖R⁻¹ • z‖ ≤ B ↔ r * ‖z‖ ≤ B * R := by
+  rw [norm_inv_smul_of_nonneg hR.le, mul_div_assoc', div_le_iff₀ hR]
 
 /-- Rescaling by the inverse of a positive real `R` turns a lower bound `R * r ≤ ‖z‖` into
 `r ≤ ‖R⁻¹ • z‖`. -/
@@ -609,5 +618,18 @@ theorem ball_midpoint_subset_ball {P : Type*} [PseudoMetricSpace P] [NormedAddTo
   ball_subset_ball' (by rw [dist_midpoint_left, Real.norm_ofNat]; linarith)
 
 end Midpoint
+
+section Enlarge
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
+
+/-- In a proper real normed space, a closed ball inside an open set `U` stays inside `U` after its
+radius grows by some `δ > 0`. -/
+theorem exists_pos_closedBall_add_subset {U : Set E} (hU : IsOpen U) {x : E} {R : ℝ} (hR : 0 ≤ R)
+    (h : closedBall x R ⊆ U) : ∃ δ > 0, closedBall x (δ + R) ⊆ U := by
+  obtain ⟨δ, hδ, hδU⟩ := (isCompact_closedBall x R).exists_cthickening_subset_open hU h
+  exact ⟨δ, hδ, by rwa [cthickening_closedBall hδ.le hR] at hδU⟩
+
+end Enlarge
 
 end TauCeti

@@ -328,6 +328,20 @@ lemma _root_.ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map {X X' 
   -- `(linearYonedaFunctor k Z).obj (op X)`, which agree only by unfolding.
   exact (Category.assoc (β.f i) a g).symm
 
+/-- Coefficient maps commute on cohomology with the maps induced by chain maps: postcomposing
+cocycles with `g : Y ⟶ Z` and precomposing them with `β : X ⟶ X'` can be done in either order. -/
+@[reassoc]
+lemma _root_.ChainComplex.homologyMap_linearYonedaObjMap_comp_homologyMap_linearYonedaFunctor_map
+    {X X' : ChainComplex C α} (β : X ⟶ X') {Y Z : C} (g : Y ⟶ Z) (i : α) :
+    HomologicalComplex.homologyMap (X'.linearYonedaObjMap k g) i ≫
+        HomologicalComplex.homologyMap ((linearYonedaFunctor k Z).map β.op) i =
+      HomologicalComplex.homologyMap ((linearYonedaFunctor k Y).map β.op) i ≫
+        HomologicalComplex.homologyMap (X.linearYonedaObjMap k g) i :=
+  (HomologicalComplex.homologyMap_comp _ _ i).symm.trans
+    ((congrArg (HomologicalComplex.homologyMap · i)
+      (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k β g)).trans
+      (HomologicalComplex.homologyMap_comp _ _ i))
+
 /-- The coefficient map sends the class of a cocycle to the class of its image. -/
 @[simp]
 lemma _root_.ChainComplex.homologyMap_linearYonedaObjMap_homologyπ_apply
