@@ -73,11 +73,12 @@ theorem β_tensorUnit_hom : (b.β (𝟙_ C)).hom = (ρ_ X).hom ≫ (λ_ X).inv :
   simpa [whiskerRight_id] using congrArg (fun f ↦ (ρ_ _).inv ≫ f ≫ (ρ_ _).hom) h₃
 
 /-- Contracting both inputs to the tensor unit removes the half-braiding. -/
-theorem β_hom_comp_tensorHom_comp_leftUnitor_hom (e : X ⟶ 𝟙_ C) :
-    (b.β X).hom ≫ (e ⊗ₘ e) ≫ (λ_ (𝟙_ C)).hom =
-      (e ⊗ₘ e) ≫ (λ_ (𝟙_ C)).hom := by
+theorem β_hom_comp_tensorHom_comp_leftUnitor_hom {U : C}
+    (e : X ⟶ 𝟙_ C) (f : U ⟶ 𝟙_ C) :
+    (b.β U).hom ≫ (f ⊗ₘ e) ≫ (λ_ (𝟙_ C)).hom =
+      (e ⊗ₘ f) ≫ (λ_ (𝟙_ C)).hom := by
   calc
-    _ = X ◁ e ≫ (ρ_ X).hom ≫ e := by
+    _ = X ◁ f ≫ (ρ_ X).hom ≫ e := by
       rw [tensorHom_def, Category.assoc, ← b.naturality_assoc, b.β_tensorUnit_hom]
       simp
     _ = _ := by

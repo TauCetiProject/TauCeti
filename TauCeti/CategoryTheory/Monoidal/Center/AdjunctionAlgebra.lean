@@ -8,8 +8,6 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Center.Basic
 public import Mathlib.CategoryTheory.Monoidal.Functor
 public import Mathlib.CategoryTheory.Monoidal.Mon
-public import Mathlib.CategoryTheory.Monoidal.Mod
-public import TauCeti.CategoryTheory.Monoidal.Functor.RightMod
 public import Mathlib.CategoryTheory.Monoidal.CommMon_
 
 /-!
@@ -82,7 +80,7 @@ theorem rightAdjoint_tensorUnit_isCommMonObj {R : C ⥤ Center C} (adj : forget 
   -- The centre forgetful tensor comparison is the identity on the underlying tensor.
   erw [Category.id_comp]
   exact HalfBraiding.β_hom_comp_tensorHom_comp_leftUnitor_hom
-    (R.obj (𝟙_ C)).2 (adj.counit.app (𝟙_ C))
+    (R.obj (𝟙_ C)).2 (adj.counit.app (𝟙_ C)) (adj.counit.app (𝟙_ C))
 
 /-- The canonical commutative algebra carried by the right adjoint's value at the unit. -/
 @[expose]

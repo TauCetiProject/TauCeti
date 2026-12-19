@@ -32,6 +32,11 @@ variable (F : C ⥤ D) [F.LaxMonoidal]
 def rightUnitAction (X : C) : F.obj X ⊗ F.obj (𝟙_ C) ⟶ F.obj X :=
   LaxMonoidal.μ F X (𝟙_ C) ≫ F.map (ρ_ X).hom
 
+/-- The right action is the lax tensor comparison followed by the mapped right unitor. -/
+theorem rightUnitAction_def (X : C) :
+    F.rightUnitAction X = LaxMonoidal.μ F X (𝟙_ C) ≫ F.map (ρ_ X).hom :=
+  (rfl)
+
 /-- The lax unit acts as the right unitor. -/
 @[reassoc]
 theorem rightUnitAction_unit (X : C) :
