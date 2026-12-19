@@ -7,8 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
--- The pullback comparison uses compl_support_comap in its public statement.
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
@@ -423,38 +421,6 @@ lemma baseChange_def {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S'
     baseChange f s g σ hσ I =
       pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)
         (by ext <;> simp) I := (rfl)
-
-lemma baseChange_obj_sheaf {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
-    (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData)
-    (E : RelativeDifferenceConnection
-      (Limits.pullback.map f s f s σ (𝟙 S) (𝟙 B) (by simp [hσ]) (by simp)) I) :
-    ((baseChange f s g σ hσ I).obj E).sheaf =
-      (FiniteLocallyFreeSheaf.pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)).obj E.sheaf :=
-  (rfl)
-
-/-- Base change transports the restricted connection along `X ×_B S' ⟶ X ×_B S` using the
-square relating the two base-changed endomorphisms. -/
-lemma baseChange_obj_iso {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
-    (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData)
-    (E : RelativeDifferenceConnection
-      (Limits.pullback.map f s f s σ (𝟙 S) (𝟙 B) (by simp [hσ]) (by simp)) I) :
-    let h := Limits.pullback.mapSnd f s (g ≫ s) g rfl
-    ((baseChange f s g σ hσ I).obj E).iso =
-      pullbackIso h (by ext <;> simp [h]) I E :=
-  pullback_obj_iso _ _ I E
-
-lemma baseChange_map_hom {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
-    (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData)
-    {E F : RelativeDifferenceConnection
-      (Limits.pullback.map f s f s σ (𝟙 S) (𝟙 B) (by simp [hσ]) (by simp)) I} (φ : E ⟶ F) :
-    ((baseChange f s g σ hσ I).map φ).hom.hom =
-      (FiniteLocallyFreeSheaf.pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)).map φ.hom.hom :=
-  pullback_map_hom _ _ I φ
-
-instance baseChange_additive {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
-    (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData) :
-    (baseChange f s g σ hσ I).Additive :=
-  pullback_additive _ _ I
 
 /-- For a projection `π : Y ⟶ B` invariant under `σ : Y ⟶ Y` (`σ ≫ π = π`) and any finite
 locally free sheaf `L` on `B`, the pullback `π^* L` carries a canonical relative difference
