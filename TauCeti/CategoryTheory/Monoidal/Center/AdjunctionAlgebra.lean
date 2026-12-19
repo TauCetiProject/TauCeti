@@ -17,8 +17,14 @@ public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
 For any right adjoint `R` of `Center.forget C`, the lax monoidal structure
 supplied by the adjunction makes `R.obj (𝟙_ C)` a commutative monoid object.
 The construction requires only a monoidal category and the given adjunction.
-`rightAdjointToRightMod` lifts every morphism to the native right-module category.
-It supplies the canonical central algebra in TensorMoritaAndCentres §3.1.
+`rightAdjointToRightMod` lifts every morphism to right modules, encoded as left modules
+in the monoidal opposite of the centre.
+
+## References
+
+* P. Etingof, S. Gelaki, D. Nikshych and V. Ostrik, *Tensor Categories*,
+  Mathematical Surveys and Monographs 205, American Mathematical Society, 2015.
+  The central algebra associated to the right adjoint of a central functor motivates this result.
 -/
 
 public section
@@ -31,7 +37,8 @@ namespace CategoryTheory
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
 /-- Contracting both inputs to the tensor unit removes the half-braiding. -/
-theorem HalfBraiding.counit_square {X : C} (b : HalfBraiding X) (e : X ⟶ 𝟙_ C) :
+theorem HalfBraiding.β_hom_comp_tensorHom_comp_leftUnitor_hom {X : C} (b : HalfBraiding X)
+    (e : X ⟶ 𝟙_ C) :
     (b.β X).hom ≫ (e ⊗ₘ e) ≫ (λ_ (𝟙_ C)).hom =
       (e ⊗ₘ e) ≫ (λ_ (𝟙_ C)).hom := by
   calc
@@ -68,9 +75,12 @@ theorem rightAdjoint_unit_isCommMonObj {R : C ⥤ Center C} (adj : forget C ⊣ 
   rw [Adjunction.homEquiv_naturality_left_symm]
   simp only [hmul, Equiv.symm_apply_apply, forget_δ, forget_map, braiding_hom_f']
   erw [Category.id_comp]
-  exact HalfBraiding.counit_square (R.obj (𝟙_ C)).2 (adj.counit.app (𝟙_ C))
+  exact HalfBraiding.β_hom_comp_tensorHom_comp_leftUnitor_hom
+    (R.obj (𝟙_ C)).2 (adj.counit.app (𝟙_ C))
 
-/-- The right adjoint lifts to right modules over its value at the tensor unit. -/
+/-- The right adjoint lifts to right modules over its value at the tensor unit.
+Right modules are encoded as left `Mod` objects in `(Center C)ᴹᵒᵖ`. The action on `R.obj X`
+is `Functor.LaxMonoidal.μ R X (𝟙_ C) ≫ R.map (ρ_ X).hom`, transported by `mop`. -/
 @[simps! obj_X]
 abbrev rightAdjointToRightMod {R : C ⥤ Center C} (adj : forget C ⊣ R) :
     letI := adj.rightAdjointLaxMonoidal
