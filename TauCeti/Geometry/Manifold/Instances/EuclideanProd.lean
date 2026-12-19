@@ -532,7 +532,7 @@ theorem mfderiv_prodCongrProdEuclidean_comp_mfderiv_prodMk_right (hr : r ≠ 0) 
     ← mfderiv_comp p.2
       ((contMDiff_prodMk_right_prodEuclideanChartedSpace (h₁ p.1)).mdifferentiableAt hr)
       (h₂.mdifferentiable hr _)]
-  -- Both composites are `x ↦ (h₁ x, h₂ y)` by `coe_prodCongrProdEuclidean`, which holds by `rfl`;
+  -- Both composites are `y ↦ (h₁ x, h₂ y)` by `coe_prodCongrProdEuclidean`, which holds by `rfl`;
   -- `simp` cannot rewrite inside `mfderiv`, whose tangent spaces depend on the map's values.
   rfl
 
