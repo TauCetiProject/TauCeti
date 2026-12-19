@@ -17,11 +17,14 @@ gives a partial-trace formula for arbitrary morphisms, without a pivotal structu
 For a tensor of morphisms the trace is multiplicative when the unit endomorphism from the
 right factor acts equally from the left and the right. This holds in a linear monoidal
 category whose unit endomorphisms are scalars.
+For inverse double-dual morphisms, closing the left factor gives the corresponding left
+partial trace on the right factor. Their tensor traces are multiplicative under the analogous
+unit-action condition, in particular when the unit endomorphisms are scalars.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory Functor.LaxMonoidal
+open CategoryTheory MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
 namespace TauCeti
 
@@ -90,6 +93,81 @@ theorem doubleDualTrace_tensorHom_eq_comp_of_surjective
     doubleDualTrace ((f ⊗ₘ g) ≫ μ (doubleRightDualFunctor C) X Y) =
       doubleDualTrace f ≫ doubleDualTrace g :=
   doubleDualTrace_tensorHom_eq_comp f g
+    (leftUnitor_inv_scalar_whiskerRight_leftUnitor_hom_of_surjective h _ _)
+
+/-- The inverse double-dual tensor comparison replaces the chosen tensor dual by the
+tensor product pairing inside the inverse double-dual trace. -/
+theorem doubleDualTrace_rightAdjointMate_doubleRightDualFunctor_δ_comp {X Y : C}
+    (h : (Xᘁ : C)ᘁ ⊗ (Yᘁ : C)ᘁ ⟶ X ⊗ Y) :
+    doubleDualTrace ((δ (doubleRightDualFunctor C) X Y ≫ h)ᘁ) =
+      η_ (Yᘁ ⊗ Xᘁ) ((Xᘁ : C)ᘁ ⊗ (Yᘁ : C)ᘁ) ≫
+        (Yᘁ ⊗ Xᘁ) ◁ h ≫ ε_ (X ⊗ Y) (Yᘁ ⊗ Xᘁ) := by
+  -- The inverse comparison uses functor-object aliases; give it concrete right-dual objects.
+  let d : ((X ⊗ Y)ᘁ : C)ᘁ ⟶ (Xᘁ : C)ᘁ ⊗ (Yᘁ : C)ᘁ :=
+    δ (doubleRightDualFunctor C) X Y
+  have hd : d = (rightDualTensorIso X Y).invᘁ ≫ (rightDualTensorIso Yᘁ Xᘁ).hom := by
+    have hh := doubleRightDualFunctor_δ C X Y
+    change d = (rightDualTensorIso X Y).invᘁ ≫ (rightDualTensorIso Yᘁ Xᘁ).hom at hh
+    exact hh
+  change doubleDualTrace ((d ≫ h)ᘁ) = _
+  rw [hd, doubleDualTrace_rightAdjointMate]
+  simp only [whiskerLeft_comp, Category.assoc]
+  rw [coevaluation_comp_rightAdjointMate_assoc, ← whisker_exchange_assoc,
+    ← whisker_exchange_assoc, coevaluation_comp_whiskerLeft_rightDualTensorIso_hom_assoc,
+    rightDualTensorIso_inv_whiskerRight_evaluation]
+
+/-- The inverse double-dual trace of an arbitrary tensor morphism is obtained by closing
+the left factor first, giving a left partial trace on the right factor. -/
+theorem doubleDualTrace_rightAdjointMate_tensorObj {X Y : C}
+    (h : (Xᘁ : C)ᘁ ⊗ (Yᘁ : C)ᘁ ⟶ X ⊗ Y) :
+    doubleDualTrace ((δ (doubleRightDualFunctor C) X Y ≫ h)ᘁ) =
+      doubleDualTrace (((λ_ ((Yᘁ : C)ᘁ)).inv ≫
+        η_ (Xᘁ : C) ((Xᘁ : C)ᘁ) ▷ ((Yᘁ : C)ᘁ) ≫
+        (α_ (Xᘁ : C) ((Xᘁ : C)ᘁ) ((Yᘁ : C)ᘁ)).hom ≫ (Xᘁ : C) ◁ h ≫
+        (α_ (Xᘁ : C) X Y).inv ≫ ε_ X Xᘁ ▷ Y ≫ (λ_ Y).hom)ᘁ) := by
+  rw [doubleDualTrace_rightAdjointMate_doubleRightDualFunctor_δ_comp,
+    doubleDualTrace_rightAdjointMate, CategoryTheory.ExactPairing.tensor_coevaluation,
+    CategoryTheory.ExactPairing.tensor_evaluation]
+  monoidal
+
+/-- The inverse double-dual trace of a tensor of morphisms is a nested inverse trace:
+the trace of the left factor acts on the double right dual of the right factor from the left. -/
+theorem doubleDualTrace_rightAdjointMate_tensorHom {X Y : C}
+    (f : (Xᘁ : C)ᘁ ⟶ X) (g : (Yᘁ : C)ᘁ ⟶ Y) :
+    doubleDualTrace ((δ (doubleRightDualFunctor C) X Y ≫ (f ⊗ₘ g))ᘁ) =
+      doubleDualTrace (((λ_ ((Yᘁ : C)ᘁ)).inv ≫
+        doubleDualTrace (fᘁ) ▷ ((Yᘁ : C)ᘁ : C) ≫ (λ_ ((Yᘁ : C)ᘁ)).hom ≫ g)ᘁ) := by
+  -- The tensor morphism writes the functor-object aliases as concrete iterated duals.
+  erw [doubleDualTrace_rightAdjointMate_doubleRightDualFunctor_δ_comp]
+  refine (ExactPairing.coevaluation_whiskerLeft_tensorHom_evaluation f g).trans ?_
+  rw [doubleDualTrace_rightAdjointMate, doubleDualTrace_rightAdjointMate]
+
+/-- Inverse double-dual tensor traces are multiplicative if the left-factor trace acts
+equally from both sides on the double right dual of the right factor. -/
+theorem doubleDualTrace_rightAdjointMate_tensorHom_eq_comp {X Y : C}
+    (f : (Xᘁ : C)ᘁ ⟶ X) (g : (Yᘁ : C)ᘁ ⟶ Y)
+    (h : (λ_ ((Yᘁ : C)ᘁ)).inv ≫ doubleDualTrace (fᘁ) ▷ ((Yᘁ : C)ᘁ : C) ≫
+      (λ_ ((Yᘁ : C)ᘁ)).hom =
+        (ρ_ ((Yᘁ : C)ᘁ)).inv ≫ ((Yᘁ : C)ᘁ) ◁ doubleDualTrace (fᘁ) ≫
+          (ρ_ ((Yᘁ : C)ᘁ)).hom) :
+    doubleDualTrace ((δ (doubleRightDualFunctor C) X Y ≫ (f ⊗ₘ g))ᘁ) =
+      doubleDualTrace (fᘁ) ≫ doubleDualTrace (gᘁ) := by
+  -- Unfold the functor-object aliases of the tensor morphism for the trace equation.
+  erw [doubleDualTrace_rightAdjointMate_tensorHom]
+  rw [reassoc_of% h, ← rightUnitor_naturality, whisker_exchange_assoc,
+    ← rightUnitor_inv_naturality_assoc,
+    doubleDualTrace_rightAdjointMate_comp_whiskerLeft_scalar, scalar_comm]
+
+/-- In a linear monoidal category whose unit endomorphisms are scalars, inverse double-dual
+traces of tensor products are multiplicative. -/
+theorem doubleDualTrace_rightAdjointMate_tensorHom_eq_comp_of_surjective
+    {R : Type w} [CommSemiring R] [Preadditive C] [MonoidalPreadditive C]
+    [Linear R C] [MonoidalLinear R C]
+    (h : Function.Surjective (algebraMap R (End (𝟙_ C))))
+    {X Y : C} (f : (Xᘁ : C)ᘁ ⟶ X) (g : (Yᘁ : C)ᘁ ⟶ Y) :
+    doubleDualTrace ((δ (doubleRightDualFunctor C) X Y ≫ (f ⊗ₘ g))ᘁ) =
+      doubleDualTrace (fᘁ) ≫ doubleDualTrace (gᘁ) :=
+  doubleDualTrace_rightAdjointMate_tensorHom_eq_comp f g
     (leftUnitor_inv_scalar_whiskerRight_leftUnitor_hom_of_surjective h _ _)
 
 end TauCeti

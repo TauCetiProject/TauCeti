@@ -151,6 +151,21 @@ theorem doubleDualTrace_scalar_whiskerRight_comp {X : C}
       _ = _ := by rw [comp_scalar_whiskerRight_assoc]; simp
   rw [doubleDualTrace_def, doubleDualTrace_def, reassoc_of% h]
 
+/-- A unit endomorphism acting from the right factors out of the inverse double-dual trace. -/
+theorem doubleDualTrace_rightAdjointMate_comp_whiskerLeft_scalar {X : C}
+    (g : (Xᘁ : C)ᘁ ⟶ X) (a : 𝟙_ C ⟶ 𝟙_ C) :
+    doubleDualTrace ((g ≫ (ρ_ X).inv ≫ X ◁ a ≫ (ρ_ X).hom)ᘁ) =
+      doubleDualTrace (gᘁ) ≫ a := by
+  have h : (Xᘁ : C) ◁ ((ρ_ X).inv ≫ X ◁ a ≫ (ρ_ X).hom) ≫ ε_ X Xᘁ =
+      ε_ X Xᘁ ≫ a := by
+    calc
+      _ = (ρ_ ((Xᘁ : C) ⊗ X)).inv ≫ ((Xᘁ : C) ⊗ X) ◁ a ≫
+          ((ρ_ ((Xᘁ : C) ⊗ X)).hom ≫ ε_ X Xᘁ) := by monoidal
+      _ = _ := by rw [whiskerLeft_scalar_comp]; simp
+  rw [doubleDualTrace_rightAdjointMate, doubleDualTrace_rightAdjointMate,
+    whiskerLeft_comp, Category.assoc, h]
+  simp only [Category.assoc]
+
 section Linear
 
 variable [Preadditive C] [MonoidalPreadditive C]
