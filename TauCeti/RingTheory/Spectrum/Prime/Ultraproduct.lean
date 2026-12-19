@@ -31,42 +31,72 @@ namespace PrimeSpectrum
 
 variable {ι : Type*} {B : ι → Type*} [∀ i, CommSemiring (B i)]
 
+/-- A tuple equal to one on the support of a characteristic idempotent outside the prime
+is itself outside the prime. -/
+theorem notMem_asIdeal_of_piecewise_notMem (p : PrimeSpectrum (∀ i, B i)) {s : Set ι}
+    [DecidablePred (· ∈ s)] (hs : s.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal)
+    {x : ∀ i, B i} (hx : ∀ i ∈ s, x i = 1) : x ∉ p.asIdeal := by
+  intro h
+  have mul : s.piecewise (1 : ∀ i, B i) 0 * x = s.piecewise (1 : ∀ i, B i) 0 := by
+    funext i
+    by_cases hi : i ∈ s
+    · simp [Set.piecewise_eq_of_mem _ _ _ hi, hx i hi]
+    · simp [Set.piecewise_eq_of_notMem _ _ _ hi]
+  exact hs (mul ▸ p.asIdeal.mul_mem_left _ h)
+
+/-- The idempotent of an intersection survives modulo the prime exactly when both
+characteristic idempotents do. -/
+theorem piecewise_inter_notMem_asIdeal_iff (p : PrimeSpectrum (∀ i, B i)) (s t : Set ι)
+    [DecidablePred (· ∈ s)] [DecidablePred (· ∈ t)] [d : DecidablePred (· ∈ s ∩ t)] :
+    (s ∩ t).piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal ↔
+      s.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal ∧ t.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal := by
+  have mul : s.piecewise (1 : ∀ i, B i) 0 * t.piecewise (1 : ∀ i, B i) 0 =
+      (s ∩ t).piecewise (1 : ∀ i, B i) 0 := by
+    funext i
+    by_cases h : i ∈ s <;> simp [Set.piecewise, h]
+  rw [← mul, p.isPrime.mul_mem_iff_mem_or_mem, not_or]
+
+open Classical in
+private noncomputable def piFilter (p : PrimeSpectrum (∀ i, B i)) : Filter ι where
+  sets := {s | s.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal}
+  univ_sets := by simpa using p.isPrime.one_notMem
+  sets_of_superset := fun {s t} hs hst ↦
+    p.notMem_asIdeal_of_piecewise_notMem (s := s) hs fun i hi ↦
+      Set.piecewise_eq_of_mem t _ _ (hst hi)
+  inter_sets := fun {s t} hs ht ↦ by
+    apply (p.piecewise_inter_notMem_asIdeal_iff s t
+      (d := fun i ↦ Classical.propDecidable (i ∈ s ∩ t))).mpr ⟨hs, ht⟩
+
+private theorem mem_piFilter_iff (p : PrimeSpectrum (∀ i, B i)) (s : Set ι)
+    [d : DecidablePred (· ∈ s)] :
+    s ∈ p.piFilter ↔ s.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal := by
+  rw [Subsingleton.elim d (fun i ↦ Classical.propDecidable (i ∈ s))]
+  exact Iff.rfl
+
+private theorem compl_notMem_piFilter_iff (p : PrimeSpectrum (∀ i, B i)) (s : Set ι) :
+    sᶜ ∉ p.piFilter ↔ s ∈ p.piFilter := by
+  classical
+  constructor
+  · rw [mem_piFilter_iff, mem_piFilter_iff, not_not]
+    intro hc hs
+    apply p.isPrime.one_notMem
+    simpa [Set.piecewise_compl, ← Set.piecewise_add] using p.asIdeal.add_mem hs hc
+  · intro hs hc
+    have h := inter_mem hs hc
+    rw [Set.inter_compl_self, mem_piFilter_iff] at h
+    simp at h
+
 /-- The ultrafilter attached to a prime of a product. A subset belongs to it if its
 characteristic idempotent survives modulo the prime. -/
-noncomputable def piUltrafilter (p : PrimeSpectrum (∀ i, B i)) : Ultrafilter ι := by
-  classical
-  let e (s : Set ι) := s.piecewise (1 : ∀ i, B i) 0
-  have mul (s t : Set ι) : e s * e t = e (s ∩ t) := by
-    funext i
-    by_cases h : i ∈ s <;> simp [e, Set.piecewise, h]
-  refine Ultrafilter.ofComplNotMemIff
-    { sets := {s | e s ∉ p.asIdeal}
-      univ_sets := by simpa [e] using p.isPrime.one_notMem
-      sets_of_superset := fun {s t} hs hst ht ↦ hs ?_
-      inter_sets := fun {s t} hs ht h ↦ ?_ } ?_
-  · simpa only [mul, Set.inter_eq_self_of_subset_left hst] using p.asIdeal.mul_mem_left (e s) ht
-  · rw [← mul] at h
-    exact (p.isPrime.mem_or_mem h).elim hs ht
-  · intro s
-    suffices e sᶜ ∈ p.asIdeal ↔ e s ∉ p.asIdeal by
-      exact not_not.trans this
-    constructor
-    · intro hc hs
-      have add : e s + e sᶜ = 1 := by
-        simp [e, Set.piecewise_compl, ← Set.piecewise_add]
-      exact p.isPrime.one_notMem (add ▸ p.asIdeal.add_mem hs hc)
-    · intro hs
-      exact (p.isPrime.mem_or_mem (x := e s) (y := e sᶜ)
-        (by rw [mul]; simp [e])).resolve_left hs
+noncomputable def piUltrafilter (p : PrimeSpectrum (∀ i, B i)) : Ultrafilter ι :=
+  Ultrafilter.ofComplNotMemIff p.piFilter p.compl_notMem_piFilter_iff
 
 /-- Membership in the ultrafilter is detected by the basic open of an idempotent. -/
 @[simp]
 theorem mem_piUltrafilter_iff (p : PrimeSpectrum (∀ i, B i)) (s : Set ι)
-    [d : DecidablePred (· ∈ s)] :
-    s ∈ p.piUltrafilter ↔ s.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal := by
-  rw [Subsingleton.elim d (fun i ↦ Classical.propDecidable (i ∈ s))]
-  -- Ultrafilter.ofComplNotMemIff keeps the supplied filter's sets definitionally.
-  exact Iff.rfl
+    [DecidablePred (· ∈ s)] :
+    s ∈ p.piUltrafilter ↔ s.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal :=
+  Ultrafilter.mem_coe.symm.trans (p.mem_piFilter_iff s)
 
 /-- The projection to the Stone–Čech compactification of the discrete index set is continuous. -/
 @[fun_prop]
@@ -91,11 +121,25 @@ theorem piUltrafilter_comap_pi {C : ι → Type*} [∀ i, CommSemiring (C i)]
   apply Ultrafilter.ext
   intro s
   rw [mem_piUltrafilter_iff, mem_piUltrafilter_iff, comap_asIdeal, Ideal.mem_comap]
-  apply not_congr
-  apply Iff.of_eq
-  apply congrArg (· ∈ p.asIdeal)
-  funext i
-  simp [Set.piecewise, apply_ite (f i)]
+  have map : (RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom B i))
+      (s.piecewise 1 0) = s.piecewise (1 : ∀ i, C i) 0 := by
+    funext i
+    simpa [RingHom.pi_apply] using! (s.apply_piecewise (1 : ∀ i, B i) 0
+      (fun j ↦ f j) (x := i))
+  rw [map]
+
+/-- Contraction along a map of reduced products commutes with the maps to product spectra.
+At an ultrafilter this gives the induced map between the corresponding fibres. -/
+theorem comap_eventuallyOneMap {C : ι → Type*} [∀ i, CommSemiring (C i)]
+    (l : Filter ι) (f : ∀ i, B i →+* C i)
+    (p : PrimeSpectrum (Localization (Submonoid.eventuallyOne l C))) :
+    comap (algebraMap (∀ i, B i) _) (comap (Localization.eventuallyOneMap l f) p) =
+      comap (RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom B i))
+        (comap (algebraMap (∀ i, C i) _) p) := by
+  rw [← comap_comp_apply, ← comap_comp_apply]
+  congr 1
+  ext x
+  simp
 
 /-- The spectrum of the ultraproduct embeds with image the fibre over the ultrafilter.
 Together with `localization_comap_isEmbedding` this identifies the subspace topology. -/
@@ -114,14 +158,12 @@ theorem range_comap_eventuallyOne (U : Ultrafilter ι) (L : Type*) [CommSemiring
     rw [Ultrafilter.mem_coe, mem_piUltrafilter_iff]
     apply h
     exact (Submonoid.mem_eventuallyOne _ _).mpr
-      (Filter.mem_of_superset hs fun i hi ↦ by simp [Set.piecewise, hi])
+      (Filter.mem_of_superset hs fun i hi ↦ Set.piecewise_eq_of_mem _ _ _ hi)
   · intro h x hx hp
     let s := {i | x i = 1}
     have hs : s ∈ p.piUltrafilter := h.symm ▸ (Submonoid.mem_eventuallyOne _ _).mp hx
-    have mul : s.piecewise (1 : ∀ i, B i) 0 * x = s.piecewise (1 : ∀ i, B i) 0 := by
-      funext i
-      simp +contextual [s, Set.piecewise, ite_mul]
-    exact (mem_piUltrafilter_iff p s).mp hs (mul ▸ p.asIdeal.mul_mem_left _ hp)
+    exact p.notMem_asIdeal_of_piecewise_notMem ((mem_piUltrafilter_iff p s).mp hs)
+      (fun _ hi ↦ hi) hp
 
 /-- The fibre over a principal ultrafilter is the image of the corresponding factor
 under the embedding induced by evaluation. -/

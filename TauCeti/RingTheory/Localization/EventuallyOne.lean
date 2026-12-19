@@ -35,8 +35,8 @@ to the localization is annihilated by a tuple `s` taking the value `1` at some c
 * `IsLocalization.eventuallyOne_isUnit_algebraMap_iff` tests units by eventual invertibility.
 * `Localization.nontrivial_eventuallyOne` gives nontriviality for nontrivial factors and `l.NeBot`.
 * `IsLocalization.eventuallyOne_pure` identifies the reduced product at `pure i` with `B i`.
-* `Filter.eventuallyOne_le_comap_pi` shows that coordinatewise maps preserve the submonoid,
-  enabling functoriality via `IsLocalization.map`.
+* `Submonoid.eventuallyOne_le_comap_pi` shows that coordinatewise maps preserve the submonoid,
+  giving the induced map `Localization.eventuallyOneMap` on reduced products.
 * `IsLocalization.eventuallyOne_perfectRing_of_eventually`,
   `IsLocalization.eventuallyOne_perfectRing`: a localization of a product of commutative semirings
   at `Submonoid.eventuallyOne l B` is `p`-perfect whenever the factors are `p`-perfect eventually
@@ -220,15 +220,34 @@ instance Localization.nontrivial_eventuallyOne {ι : Type*} {l : Filter ι} [l.N
   obtain ⟨i, hi⟩ := ((Submonoid.mem_eventuallyOne l B).mp h).exists
   exact zero_ne_one hi
 
+section
+
+variable {ι : Type*} {B : ι → Type*} {C : ι → Type*}
+  [∀ i, CommSemiring (B i)] [∀ i, CommSemiring (C i)] (l : Filter ι) (f : ∀ i, B i →+* C i)
+
 /-- `Submonoid.eventuallyOne l B` lies in the preimage of `Submonoid.eventuallyOne l C` under
 the coordinatewise product of the maps `f i`, as required by `IsLocalization.map`. -/
-theorem Filter.eventuallyOne_le_comap_pi {ι : Type*} (l : Filter ι) {B C : ι → Type*}
-    [∀ i, CommSemiring (B i)] [∀ i, CommSemiring (C i)] (f : ∀ i, B i →+* C i) :
+theorem Submonoid.eventuallyOne_le_comap_pi :
     Submonoid.eventuallyOne l B ≤
       (Submonoid.eventuallyOne l C).comap (RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom B i)) := by
   intro x hx
   rw [Submonoid.mem_comap, Submonoid.mem_eventuallyOne]
   exact ((Submonoid.mem_eventuallyOne _ _).mp hx).mono fun i hi ↦ by simp [hi]
+
+/-- The homomorphism of reduced products induced by a family of homomorphisms. -/
+noncomputable def Localization.eventuallyOneMap :
+    Localization (Submonoid.eventuallyOne l B) →+* Localization (Submonoid.eventuallyOne l C) :=
+  IsLocalization.map _ _ (Submonoid.eventuallyOne_le_comap_pi l f)
+
+/-- The induced homomorphism acts coordinatewise on representatives. -/
+@[simp]
+theorem Localization.eventuallyOneMap_algebraMap (x : ∀ i, B i) :
+    Localization.eventuallyOneMap l f (algebraMap (∀ i, B i) _ x) =
+      algebraMap (∀ i, C i) (Localization (Submonoid.eventuallyOne l C))
+        ((RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom B i)) x) :=
+  IsLocalization.map_eq (Submonoid.eventuallyOne_le_comap_pi l f) x
+
+end
 
 /-- At the pure filter the reduced product is the selected factor, with evaluation
 as its structure map. -/
