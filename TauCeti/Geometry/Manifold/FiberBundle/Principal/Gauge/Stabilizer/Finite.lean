@@ -223,6 +223,8 @@ theorem finite_quotient_gaugeIneffectiveKernel_of_isLieAbelian
   -- The zero bracket form is the bracket of the abelian Lie algebra.
   have hβ₀ (a b : GroupLieAlgebra IG G) : (0 : EG →L[ℝ] EG →L[ℝ] EG) a b = ⁅a, b⁆ := by
     rw [trivial_lie_zero]
+    -- `GroupLieAlgebra IG G` is the tangent space `EG` at `1`, so both sides are `0 : EG`;
+    -- `zero_apply` cannot fire because `a` and `b` are not syntactically elements of `EG`.
     rfl
   exact (hA.finite_quotient_gaugeIneffectiveKernel_iff hβ₀).2
     (adDerivedCohomologyZero_eq_bot hβ₀ hA)
