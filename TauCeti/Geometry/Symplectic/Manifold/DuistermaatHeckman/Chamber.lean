@@ -12,14 +12,10 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Density
 public import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
-import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.Geometry.Lie.Subgroup.Stabilizer
-import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
-import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section.Family
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
@@ -46,18 +42,14 @@ The proof glues the local formula of
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_inter_eq_withDensity`
 over a cover of `μ⁻¹(C)` by saturations of sections.
 
-* **Sections through free points.** Through every point `x` with trivial stabilizer there is a
-  section `s` of the momentum map over an open set `U ⊆ 𝔤* × ℝ^{2r}`, smooth on `U`, meeting every
-  orbit at most once, whose saturation `{g • s p | p ∈ U}` is an open neighbourhood of `x`
-  (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_section_mem_isOpen_saturation`). It is a
-  slice transverse to the orbit (`IsLocalDiffeomorphAt.exists_isOpen_smul_slice`) read in a chart
-  that straightens the momentum map along it, which is a submersion at `x` since the stabilizer is
-  trivial.
-* **Gluing.** Since `M` is second countable, countably many such saturations cover `μ⁻¹(C)`, and
-  their disjointed parts are measurable and invariant. On each part the local formula computes the
-  Duistermaat–Heckman measure, with density `(2π)ⁿ` times the reduced volume of the slices of the
-  part. Over a level `c`, the slices of the parts, read in `X_c`, are disjoint and cover `X_c`, so
-  these reduced volumes add up to `vol(X_c, τ_c)`.
+* **Sections through free points.** Countably many sections of the momentum map over open sets of
+  `𝔤* × ℝ^{2r}`, each meeting every orbit at most once, have open saturations covering `μ⁻¹(C)`
+  (`exists_countable_contMDiffOn_section_prod_iUnion_eq`, in the namespace
+  `TauCeti.SmoothTwoForm.HamiltonianTorusData`).
+* **Gluing.** The disjointed parts of these saturations are measurable and invariant. On each part
+  the local formula computes the Duistermaat–Heckman measure, with density `(2π)ⁿ` times the
+  reduced volume of the slices of the part. Over a level `c`, the slices of the parts, read in
+  `X_c`, are disjoint and cover `X_c`, so these reduced volumes add up to `vol(X_c, τ_c)`.
 
 For `r = 0` the reduced spaces are points, and the theorem recovers the density `2π` of the
 height function on the sphere over the open interval of heights
@@ -73,8 +65,6 @@ null set are not part of this file.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_section_mem_isOpen_saturation`: a section of
-  the momentum map through a free point, with open saturation.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.duistermaatHeckmanMeasure_restrict_eq_withDensity`:
   over an open set of values with free action, the Duistermaat–Heckman measure is
   lattice-normalised Lebesgue measure with density `(2π)ⁿ` times the reduced volume.
@@ -115,175 +105,6 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 namespace SmoothTwoForm.HamiltonianTorusData
 
 variable {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-
-/-! ### Sections through free points -/
-
-omit [FiniteDimensional ℝ E] [TopologicalSpace H] [I.Boundaryless] [ChartedSpace H G]
-  [LieGroup I ∞ G] [T2Space G] [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M]
-  [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
-/-- A slice `φ` of the action, on whose tube `G × U₀` the slice map `(g, w) ↦ g • φ w` is
-injective and a local homeomorphism, read in a chart `ψ` in which the momentum map along the
-slice `m ∘ φ` is the first coordinate of a linear equivalence `L`, gives a section
-`p ↦ φ (ψ⁻¹ (L⁻¹ p))` of the momentum map over any open set `C` of values, meeting every orbit at
-most once, with open saturation. -/
-private theorem exists_section_of_slice {m : M → StrongDual ℝ E} {W : Type*}
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {φ : W → M} {U₀ : Set W} (hU₀ : IsOpen U₀)
-    (hφ : ContMDiffOn 𝓘(ℝ, W) 𝓘(ℝ, E') ∞ φ U₀)
-    (hinj : InjOn (fun p : G × W ↦ p.1 • φ p.2) (univ ×ˢ U₀))
-    (hloc : IsLocalHomeomorphOn (fun p : G × W ↦ p.1 • φ p.2) (univ ×ˢ U₀))
-    {ψ : OpenPartialHomeomorph W W} (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, W) ∞ W)
-    (L : W ≃L[ℝ] StrongDual ℝ E × (Fin (2 * r) → ℝ))
-    (hL : ∀ y ∈ ψ.target, m (φ (ψ.symm y)) = (L y).1)
-    {w₀ : W} (hw₀ : w₀ ∈ ψ.source) (hw₀U : w₀ ∈ U₀) {C : Set (StrongDual ℝ E)} (hC : IsOpen C)
-    (hw₀C : m (φ w₀) ∈ C) :
-    ∃ U : Set (StrongDual ℝ E × (Fin (2 * r) → ℝ)), IsOpen U ∧ (∀ p ∈ U, p.1 ∈ C) ∧
-      ∃ s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M,
-        ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U ∧
-        (∀ p ∈ U, m (s p) = p.1) ∧
-        (∀ p ∈ U, ∀ p' ∈ U, ∀ g : G, g • s p = s p' → p = p') ∧
-        IsOpen {y | ∃ g : G, ∃ p ∈ U, g • s p = y} ∧
-        φ w₀ ∈ {y | ∃ g : G, ∃ p ∈ U, g • s p = y} := by
-  set A : Set W := (ψ.target ∩ ψ.symm ⁻¹' U₀) ∩ (fun y ↦ (L y).1) ⁻¹' C
-  have hA : IsOpen A := (ψ.isOpen_inter_preimage_symm hU₀).inter (hC.preimage (by fun_prop))
-  have hmem (p : StrongDual ℝ E × (Fin (2 * r) → ℝ)) (hp : L.symm p ∈ A) :
-      m (φ (ψ.symm (L.symm p))) = p.1 :=
-    (hL _ hp.1.1).trans (by rw [L.apply_symm_apply])
-  -- The saturation is the image of the open tube over `ψ⁻¹(A)` under the slice map.
-  have hsat : {y | ∃ g : G, ∃ p ∈ L.symm ⁻¹' A, g • φ (ψ.symm (L.symm p)) = y} =
-      (fun p : G × W ↦ p.1 • φ p.2) '' (univ ×ˢ (ψ.symm '' A)) := by
-    ext y
-    constructor
-    · rintro ⟨g, p, hp, rfl⟩
-      exact ⟨(g, ψ.symm (L.symm p)), ⟨mem_univ _, L.symm p, hp, rfl⟩, rfl⟩
-    · rintro ⟨⟨g, _⟩, ⟨-, a, ha, rfl⟩, rfl⟩
-      exact ⟨g, L a, by rwa [mem_preimage, L.symm_apply_apply], by rw [L.symm_apply_apply]⟩
-  have hw₀A : ψ w₀ ∈ A := ⟨⟨ψ.map_source hw₀, by rwa [mem_preimage, ψ.left_inv hw₀]⟩,
-    by rw [mem_preimage, ← hL _ (ψ.map_source hw₀), ψ.left_inv hw₀]; exact hw₀C⟩
-  refine ⟨L.symm ⁻¹' A, hA.preimage L.symm.continuous,
-    fun p hp ↦ by simpa only [mem_preimage, L.apply_symm_apply] using hp.2,
-    fun p ↦ φ (ψ.symm (L.symm p)), ?_, hmem, ?_, ?_, ?_⟩
-  · exact hφ.comp ((contMDiffOn_symm_of_mem_maximalAtlas hψ).comp
-      L.symm.contDiff.contMDiff.contMDiffOn fun _ hp ↦ hp.1.1) fun _ hp ↦ hp.1.2
-  · intro p hp p' hp' g hg
-    have h1 := hinj (mk_mem_prod (mem_univ g) hp.1.2) (mk_mem_prod (mem_univ (1 : G)) hp'.1.2)
-      (hg.trans (one_smul _ _).symm)
-    exact L.symm.injective (ψ.symm.injOn hp.1.1 hp'.1.1 (congrArg Prod.snd h1))
-  · rw [hsat]
-    have hQ : IsOpen (ψ.symm '' A) := ψ.symm.isOpen_image_of_subset_source hA fun _ hy ↦ hy.1.1
-    refine isOpen_iff_mem_nhds.2 ?_
-    rintro _ ⟨z, hz, rfl⟩
-    have hzs : z ∈ univ ×ˢ U₀ := by
-      obtain ⟨y, hy, hyz⟩ := hz.2
-      exact ⟨mem_univ _, hyz ▸ hy.1.2⟩
-    rw [← hloc.map_nhds_eq hzs]
-    exact Filter.image_mem_map ((isOpen_univ.prod hQ).mem_nhds hz)
-  · refine ⟨1, L (ψ w₀), by rwa [mem_preimage, L.symm_apply_apply], ?_⟩
-    beta_reduce
-    rw [one_smul, L.symm_apply_apply, ψ.left_inv hw₀]
-
-omit [I.Boundaryless] [T2Space G] in
-/-- Along a slice transverse to the orbit through a regular point `x`, the momentum map is a
-submersion at `x`: its differential kills the orbit directions, so a complement of the orbit
-tangent space is mapped onto `𝔤*`. -/
-private theorem surjective_mfderiv_comp_extChartAt_symm_add (h : σ.HamiltonianTorusData μ)
-    {x : M} (hsurj : Surjective (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, StrongDual ℝ E)
-      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x))
-    {W : Submodule ℝ E'}
-    (hW : IsCompl ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).orbitTangent x) W) :
-    Surjective (mfderiv 𝓘(ℝ, W) 𝓘(ℝ, StrongDual ℝ E)
-      ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘
-        fun w : W ↦ (extChartAt 𝓘(ℝ, E') x).symm (extChartAt 𝓘(ℝ, E') x x + W.subtypeL w)) 0) := by
-  have hx0 : (extChartAt 𝓘(ℝ, E') x).symm (extChartAt 𝓘(ℝ, E') x x + W.subtypeL 0) = x := by
-    simp
-  have hd := (((h.toIsMomentMap.contMDiff_toContinuousLinearMap
-    ((extChartAt 𝓘(ℝ, E') x).symm (extChartAt 𝓘(ℝ, E') x x + W.subtypeL 0))).mdifferentiableAt
-      (by simp)).hasMFDerivAt).comp 0 (hasMFDerivAt_extChartAt_symm_add x W.subtypeL)
-  rw [hd.mfderiv, hx0]
-  intro v
-  obtain ⟨u, rfl⟩ := hsurj v
-  obtain ⟨o, ho, w, hw, rfl⟩ := Submodule.mem_sup.1 (hW.sup_eq_top ▸ Submodule.mem_top :
-    u ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).orbitTangent x ⊔ W)
-  -- The momentum map is invariant, so its differential kills the orbit directions.
-  have hker := orbitTangent_fundamental_le_ker_mfderiv (I := I) (G := G)
-    (JQ := 𝓘(ℝ, StrongDual ℝ E)) (p := fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
-      StrongDual ℝ E)) (Filter.Eventually.of_forall fun g ↦ by simp only [h.apply_smul_eq]) ho
-  have ho0 : mfderiv 𝓘(ℝ, E') 𝓘(ℝ, StrongDual ℝ E)
-      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x o = 0 :=
-    LinearMap.mem_ker.1 hker
-  have h2 : mfderiv 𝓘(ℝ, E') 𝓘(ℝ, StrongDual ℝ E)
-      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x (o + w) =
-      mfderiv 𝓘(ℝ, E') 𝓘(ℝ, StrongDual ℝ E)
-        (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x w := by
-    rw [map_add, ho0, zero_add]
-  exact ⟨⟨w, hw⟩, h2.symm⟩
-
-/-- **Sections through a free point.** Let `σ` be nondegenerate on a manifold of dimension
-`2 (r + dim G)`, and let `x` be a point with trivial stabilizer under a proper action. Then for
-every open set `C` of values containing `μ x` there is a section `s` of the momentum map over an
-open set `U ⊆ 𝔤* × ℝ^{2r}` of parameters with first coordinates in `C`, smooth on `U`, with
-`μ (s (c, b)) = c`, meeting every orbit at most once, whose saturation `{g • s p | p ∈ U}` is an
-open neighbourhood of `x`. -/
-theorem exists_section_mem_isOpen_saturation [T2Space M] [ProperSMul G M]
-    (h : σ.HamiltonianTorusData μ) (hσ : σ.IsNondegenerate)
-    (hdim : finrank ℝ E' = 2 * r + 2 * finrank ℝ E) {x : M}
-    (hx : MulAction.stabilizer G x = ⊥) {C : Set (StrongDual ℝ E)} (hC : IsOpen C)
-    (hxC : (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C) :
-    ∃ U : Set (StrongDual ℝ E × (Fin (2 * r) → ℝ)), IsOpen U ∧ (∀ p ∈ U, p.1 ∈ C) ∧
-      ∃ s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M,
-        ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U ∧
-        (∀ p ∈ U, (LinearMap.toContinuousLinearMap (μ (s p)) : StrongDual ℝ E) = p.1) ∧
-        (∀ p ∈ U, ∀ p' ∈ U, ∀ g : G, g • s p = s p' → p = p') ∧
-        IsOpen {y | ∃ g : G, ∃ p ∈ U, g • s p = y} ∧
-        x ∈ {y | ∃ g : G, ∃ p ∈ U, g • s p = y} := by
-  set a := InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M
-  have hiso : a.isotropy x = ⊥ := by
-    have : Subsingleton (MulAction.stabilizer G x) := by rw [hx]; infer_instance
-    exact (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot (I := I) (I' := 𝓘(ℝ, E'))).1
-      inferInstance
-  have hsurj := (h.toIsMomentMap.surjective_mfderiv_toContinuousLinearMap_iff
-    (hσ.nondegenerate_bilinFormAt x)).2 hiso
-  -- A slice through `x` in a chart, transverse to the orbit.
-  obtain ⟨W, hW⟩ : ∃ W : Submodule ℝ E', IsCompl (a.orbitTangent x) W :=
-    Submodule.exists_isCompl _
-  set φ : W → M := fun w ↦ (extChartAt 𝓘(ℝ, E') x).symm (extChartAt 𝓘(ℝ, E') x x + W.subtypeL w)
-  have hx0 : φ 0 = x := by simp [φ]
-  obtain ⟨U₀, hU₀, h0, hinj, hloc⟩ :=
-    (isLocalDiffeomorphAt_smul_extChartAt_symm (G := G) hiso hW).exists_isOpen_smul_slice
-      (σ := φ) (by rwa [hx0])
-  set D := {w : W | extChartAt 𝓘(ℝ, E') x x + W.subtypeL w ∈ (extChartAt 𝓘(ℝ, E') x).target}
-  have hD : IsOpen (U₀ ∩ D) := hU₀.inter (isOpen_setOf_extChartAt_add_mem_target x W.subtypeL)
-  have hφ : ContMDiffOn 𝓘(ℝ, W) 𝓘(ℝ, E') ∞ φ (U₀ ∩ D) :=
-    (contMDiffOn_extChartAt_symm_add x W.subtypeL).mono inter_subset_right
-  -- Along the slice the momentum map is a submersion at `x`; straighten it in a chart `ψ`.
-  obtain ⟨ψ, L, hψ0, hψ, -, hψL⟩ :=
-    ContMDiffOn.exists_domChart_mem_maximalAtlas_of_surjective_mfderiv
-      (h.toIsMomentMap.contMDiff_toContinuousLinearMap.comp_contMDiffOn hφ) hD
-      ⟨h0, zero_mem_setOf_extChartAt_add_mem_target x W.subtypeL⟩ (by simp)
-      (surjective_mfderiv_comp_extChartAt_symm_add h hsurj hW)
-  have hk : finrank ℝ (Fin (2 * r) → ℝ) =
-      finrank ℝ (Fin (finrank ℝ W - finrank ℝ (StrongDual ℝ E)) → ℝ) := by
-    have h1 : finrank ℝ (a.orbitTangent x) + finrank ℝ W = finrank ℝ E' :=
-      Submodule.finrank_add_eq_of_isCompl hW
-    have h2 : finrank ℝ (a.orbitTangent x) = finrank ℝ E :=
-      InfinitesimalAction.finrank_orbitTangent_of_isotropy_eq_bot _ _ hiso
-    have h3 : finrank ℝ (StrongDual ℝ E) = finrank ℝ E :=
-      (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).finrank_eq.symm.trans
-        Subspace.dual_finrank_eq
-    simp only [Module.finrank_fin_fun]
-    omega
-  set L' := L.trans ((ContinuousLinearEquiv.refl ℝ (StrongDual ℝ E)).prodCongr
-    (ContinuousLinearEquiv.ofFinrankEq hk).symm)
-  have hL' : ∀ y ∈ ψ.target, (LinearMap.toContinuousLinearMap (μ (φ (ψ.symm y))) :
-      StrongDual ℝ E) = (L' y).1 := by
-    intro y hy
-    have hy' : y ∈ (ψ.extend 𝓘(ℝ, W)).target := by simpa [OpenPartialHomeomorph.extend_target]
-    simpa [L', OpenPartialHomeomorph.extend_coe_symm] using hψL hy'
-  obtain ⟨U, hU, hUC, s, hs, hμs, hsinj, hsat, hxsat⟩ := exists_section_of_slice
-    (m := fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) (r := r)
-    hD hφ (hinj.mono (prod_mono_right inter_subset_left)) (hloc.isLocalHomeomorphOn.mono
-      (prod_mono_right inter_subset_left)) hψ L' hL' hψ0
-    ⟨h0, zero_mem_setOf_extChartAt_add_mem_target x W.subtypeL⟩ hC (by rwa [hx0])
-  exact ⟨U, hU, hUC, s, hs, hμs, hsinj, hsat, hx0 ▸ hxsat⟩
 
 /-! ### Gluing the local formula over the levels -/
 
@@ -419,13 +240,16 @@ private theorem tsum_setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_univ
   · exact fun k ↦ (hW k).image_of_continuousOn_injOn ((hq k).1.continuousOn.mono fun _ hb ↦ hb.1)
       ((hq k).2.1.mono fun _ hb ↦ hb.1)
 
+omit [T2Space G] in
 /-- **Countably many sections cover the free regular part.** If every point over an open set `C`
-of values has trivial stabilizer under a proper action, then countably many sections of the
+of values has trivial stabilizer under a proper action, then a sequence of sections of the
 momentum map over open sets of parameters with first coordinates in `C`, each meeting every orbit
-at most once, have open saturations covering `μ⁻¹(C)`. -/
-private theorem exists_seq_section [T2Space M] [SecondCountableTopology M] [ProperSMul G M]
+at most once, has open saturations covering `μ⁻¹(C)`: an enumeration of the countable family of
+`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_countable_contMDiffOn_section_prod_iUnion_eq`.
+-/
+private theorem exists_seq_section [SecondCountableTopology M] [ProperSMul G M]
     (h : σ.HamiltonianTorusData μ) (hσ : σ.IsNondegenerate)
-    (hdim : finrank ℝ E' = 2 * r + 2 * finrank ℝ E) {C : Set (StrongDual ℝ E)} (hC : IsOpen C)
+    (hdim : finrank ℝ E' = 2 * (r + finrank ℝ E)) {C : Set (StrongDual ℝ E)} (hC : IsOpen C)
     (hfree : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C →
       MulAction.stabilizer G x = ⊥)
     (hne : {x | (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C}.Nonempty) :
@@ -438,25 +262,20 @@ private theorem exists_seq_section [T2Space M] [SecondCountableTopology M] [Prop
       (∀ k, IsOpen {y | ∃ g : G, ∃ p ∈ U k, g • s k p = y}) ∧
       ⋃ k, {y | ∃ g : G, ∃ p ∈ U k, g • s k p = y} =
         {x | (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C} := by
-  choose U hU hUC s hs hμs hinj hopen hmem using
-    fun x : {x | (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C} ↦
-      h.exists_section_mem_isOpen_saturation (r := r) hσ hdim (hfree x x.property) hC
-        x.property
-  have hall : ⋃ x, {y | ∃ g : G, ∃ p ∈ U x, g • s x p = y} =
-      {x | (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C} := by
-    refine Subset.antisymm (iUnion_subset fun x ↦ ?_) fun y hy ↦ mem_iUnion.2 ⟨⟨y, hy⟩, hmem _⟩
-    rintro _ ⟨g, p, hp, rfl⟩
-    rw [mem_ofPred_eq, h.apply_smul_eq, hμs x p hp]
-    exact hUC x p hp
-  obtain ⟨T, hTc, hTU⟩ := TopologicalSpace.isOpen_iUnion_countable _ hopen
+  obtain ⟨T, hTc, U, s, hU, hcov⟩ :=
+    h.exists_countable_contMDiffOn_section_prod_iUnion_eq (r := r) hσ hdim hC
+  rw [show {z | MulAction.stabilizer G z = ⊥ ∧
+      (LinearMap.toContinuousLinearMap (μ z) : StrongDual ℝ E) ∈ C} =
+      {x | (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C} from
+    ext fun x ↦ ⟨And.right, fun hx ↦ ⟨hfree x hx, hx⟩⟩] at hcov
   obtain ⟨f, rfl⟩ := hTc.exists_eq_range (by
     obtain ⟨y, hy⟩ := hne
-    rw [← hall, ← hTU] at hy
-    obtain ⟨x, hx, -⟩ := mem_iUnion₂.1 hy
+    obtain ⟨x, hx, -⟩ := mem_iUnion₂.1 (hcov.symm ▸ hy)
     exact ⟨x, hx⟩)
-  refine ⟨fun k ↦ U (f k), fun k ↦ s (f k), fun k ↦ hU _, fun k ↦ hUC _, fun k ↦ hs _,
-    fun k ↦ hμs _, fun k ↦ hinj _, fun k ↦ hopen _, ?_⟩
-  rw [← hall, ← hTU, biUnion_range]
+  have hk (k : ℕ) := hU (f k) (mem_range_self k)
+  exact ⟨fun k ↦ U (f k), fun k ↦ s (f k), fun k ↦ (hk k).1, fun k _ hp ↦ ((hk k).2.1 hp).1,
+    fun k ↦ (hk k).2.2.1, fun k ↦ (hk k).2.2.2.1, fun k ↦ (hk k).2.2.2.2.2.1,
+    fun k ↦ (hk k).2.2.2.2.2.2, by rw [← hcov, biUnion_range]⟩
 
 /-- **Gluing the local formula over disjoint pieces of saturations.** Let `T k` be disjoint
 measurable invariant sets, each in the saturation of a section `s k` as in
@@ -583,11 +402,10 @@ theorem duistermaatHeckmanMeasure_restrict_eq_withDensity
     (span_range_two_pi_smul_eq_top B hRB) hper
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, E')) ∞
   have : ProperSMul G M := properSMul_of_compactSpace G M
-  have hdim : finrank ℝ E' = 2 * r + 2 * finrank ℝ E := by
+  have hdim : finrank ℝ E' = 2 * (r + finrank ℝ E) := by
     rw [Fact.out (p := finrank ℝ E' = 2 * N), ← hN, ← (LinearMap.toContinuousLinearMap (𝕜 := ℝ)
       (E := E) (F' := ℝ)).finrank_eq.symm.trans Subspace.dual_finrank_eq,
       Module.finrank_eq_card_basis B, Fintype.card_fin]
-    ring
   have := ChartedSpace.secondCountable_of_lindelof E' M
   obtain ⟨U, s, hU, hUC, hs, hμs, hinj, hopen, hcov⟩ := exists_seq_section h hσ hdim hC hfree hne
   -- Disjoint invariant pieces of the saturations of the sections tile the preimage of `C`.

@@ -58,8 +58,8 @@ All in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`.
 
 * `exists_contMDiffOn_section_prod_injOn_smul`: a family of sections through a free point, landing
   in free orbits, meeting every orbit at most once and with open saturation.
-* `exists_countable_contMDiffOn_section_prod_iUnion_eq`: countably many such families sweep out the
-  free points over an open set of values of the moment map.
+* `exists_countable_contMDiffOn_section_prod_iUnion_eq`: countably many such families, with open
+  saturations, sweep out the free points over an open set of values of the moment map.
 
 ## References
 
@@ -217,8 +217,8 @@ theorem exists_contMDiffOn_section_prod_injOn_smul [ProperSMul G M]
 Hamiltonian torus data `(σ, μ)` and `σ` nondegenerate, and let `C ⊆ 𝔤*` be open. Then there is a
 countable set `T ⊆ M` and, for each `y ∈ T`, a smooth family `s y` of sections
 of the moment map over an open set `U y ⊆ C × ℝ^{2r}`, landing in free orbits and meeting every
-orbit at most once, such that the saturations `{g • s y p | g ∈ G, p ∈ U y}`, `y ∈ T`, cover
-exactly the points with trivial stabilizer and moment value in `C`. -/
+orbit at most once, such that the saturations `{g • s y p | g ∈ G, p ∈ U y}`, `y ∈ T`, are open
+and cover exactly the points with trivial stabilizer and moment value in `C`. -/
 theorem exists_countable_contMDiffOn_section_prod_iUnion_eq [ProperSMul G M]
     [SecondCountableTopology M] (h : σ.HamiltonianTorusData μ)
     (hσ : σ.IsNondegenerate)
@@ -229,7 +229,8 @@ theorem exists_countable_contMDiffOn_section_prod_iUnion_eq [ProperSMul G M]
         ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) I' ∞ (s y) (U y) ∧
         (∀ p ∈ U y, (LinearMap.toContinuousLinearMap (μ (s y p)) : StrongDual ℝ E) = p.1) ∧
         (∀ p ∈ U y, MulAction.stabilizer G (s y p) = ⊥) ∧
-        (∀ p ∈ U y, ∀ p' ∈ U y, ∀ g : G, g • s y p = s y p' → p = p')) ∧
+        (∀ p ∈ U y, ∀ p' ∈ U y, ∀ g : G, g • s y p = s y p' → p = p') ∧
+        IsOpen {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z}) ∧
       ⋃ y ∈ T, {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z} =
         {z | MulAction.stabilizer G z = ⊥ ∧
           (LinearMap.toContinuousLinearMap (μ z) : StrongDual ℝ E) ∈ C} := by
@@ -271,8 +272,8 @@ theorem exists_countable_contMDiffOn_section_prod_iUnion_eq [ProperSMul G M]
       exact ho
   refine ⟨Subtype.val '' T, hT.image _, U, s, ?_, ?_⟩
   · rintro _ ⟨y, -, rfl⟩
-    obtain ⟨hUC, hUo, -, -, hs, hμ, hfree, hinj, -⟩ := hUs y y.property
-    exact ⟨hUo, hUC, hs, hμ, hfree, hinj⟩
+    obtain ⟨hUC, hUo, -, -, hs, hμ, hfree, hinj, ho⟩ := hUs y y.property
+    exact ⟨hUo, hUC, hs, hμ, hfree, hinj, ho⟩
   · rw [biUnion_image, hTU, hsat]
 
 end SmoothTwoForm.HamiltonianTorusData
