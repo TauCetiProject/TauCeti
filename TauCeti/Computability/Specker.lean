@@ -5,14 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Real.OfDigits
+public import TauCeti.Analysis.Real.OfDigits
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.Order.Group.Indicator
-import Mathlib.Data.Rat.BigOperators
-import Mathlib.Topology.Algebra.InfiniteSum.Order
-import TauCeti.Analysis.Real.OfDigits
 import TauCeti.Analysis.SpecificLimits.HalfPowSucc
 import TauCeti.Computability.Enumeration.Relative.Range
 
@@ -28,10 +23,10 @@ computable (or computable in an oracle `O`), both `speckerNum f` and `speckerExp
 When `f` is injective (or more generally whenever `(1 / 2 : ℝ) ^ (f i + 1)` is summable),
 the partial sums strictly increase toward the real limit
 `speckerLimit f = ∑' i, (1 / 2 : ℝ) ^ (f i + 1)` and remain below `1` on every finitely injective
-initial segment. Conversely, for any set `A : Set ℕ`, the binary expansion
-`A.dyadicApprox k = A.dyadicNum k / 2 ^ k` is fast-Cauchy and computable in the oracle `A.oracle`,
-approximating the binary expansion `Real.ofDigits (A.indicator (1 : ℕ → Fin 2))` within
-`2 ^ (-k)`; specializing to `A = Set.range f` for injective `f` yields a sequence computable
+initial segment. Conversely, the binary expansion `A.dyadicApprox k = A.dyadicNum k / 2 ^ k`
+(defined in `TauCeti.Analysis.Real.OfDigits`, with oracle-computable numerators in
+`TauCeti.Computability.DyadicApprox`) approximates `Real.ofDigits (A.indicator (1 : ℕ → Fin 2))`
+within `2 ^ (-k)`; specializing to `A = Set.range f` for injective `f` yields a sequence computable
 in `Set.range f` converging to `speckerLimit f`.
 
 On the negative side, whenever `f` is `O`-computable and `(1 / 2 : ℝ) ^ (f i + 1)` is summable (for
@@ -50,10 +45,8 @@ with modulus `1 / p + 2 / 2 ^ m`.
 
 * `TauCeti.speckerSum`: the rational partial sums `∑ i ≤ n, 2 ^ (-(f i + 1))`.
 * `TauCeti.speckerExp`, `TauCeti.speckerNum`: exact dyadic exponent and numerator for `speckerSum`.
-* `TauCeti.speckerLimit`: the real limit `∑' i, (1 / 2 : ℝ) ^ (f i + 1)`.
-* `Set.dyadicNum`: the `k`-bit binary numerator `∑_{j < k, j ∈ A} 2 ^ (k - 1 - j)`.
-* `Set.dyadicApprox`: the `k`-th dyadic prefix sum
-  `A.dyadicNum k / 2 ^ k = ∑_{j < k, j ∈ A} 2 ^ (-(j + 1))`.
+* `TauCeti.speckerLimit`: the real series sum `∑' i, (1 / 2 : ℝ) ^ (f i + 1)` (the limit of
+  `speckerSum f` when the series is summable).
 
 ## Main results
 
@@ -63,10 +56,10 @@ with modulus `1 / p + 2 / 2 ^ m`.
   relative computability of the dyadic representation.
 * `Summable.tendsto_speckerSum`, `Summable.mem_range_iff_exists_le_of_speckerLimit_sub_lt`: real
   convergence of `speckerSum` and the tail-bound criterion for `m ∈ Set.range f`.
-* `Set.computableIn_dyadicNum`, `Set.abs_ofDigits_indicator_sub_dyadicApprox_le`,
-  `Function.Injective.abs_speckerLimit_sub_dyadicApprox_le`: `A.oracle` computes a fast-Cauchy
-  dyadic sequence approximating `Real.ofDigits (A.indicator (1 : ℕ → Fin 2))`, and `Set.range f`
-  computes one converging to `speckerLimit f`.
+* `Function.Injective.abs_speckerLimit_sub_dyadicApprox_le`,
+  `Function.Injective.exists_forall_abs_speckerSum_sub_dyadicApprox_le`:
+  `(Set.range f).dyadicApprox` approximates `speckerLimit f` within `2 ^ (-k)` and `speckerSum f`
+  with modulus `1 / p + 2 / 2 ^ m`.
 * `Summable.exists_computableIn_bool_mem_range_of_approx`,
   `ComputableIn.exists_computableIn_bool_mem_range_of_forall_exists_abs_speckerSum_sub_le`: if `f`
   is `O`-computable (with summable Specker series in the approximation criterion, e.g. when `f`
@@ -321,7 +314,8 @@ end
 
 namespace TauCeti
 
-/-- The real limit `∑' i, (1 / 2 : ℝ) ^ (f i + 1)` of a Specker sequence. -/
+/-- The real series sum `∑' i, (1 / 2 : ℝ) ^ (f i + 1)` of a Specker sequence; when the series
+is summable, this is the limit of the partial sums `speckerSum f`. -/
 noncomputable def speckerLimit (f : ℕ → ℕ) : ℝ :=
   ∑' i, (1 / 2 : ℝ) ^ (f i + 1)
 
@@ -376,8 +370,8 @@ theorem Function.Injective.speckerLimit_le_one {f : ℕ → ℕ} (hf : Function.
     speckerLimit f ≤ 1 :=
   hf.speckerLimit_eq_ofDigits_indicator.trans_le (Real.ofDigits_le_one _)
 
-/-- Once the tail `speckerLimit f - speckerSum f n` is strictly below `2 ^ (-(m + 1))`, every
-later index `i > n` satisfies `m < f i`. -/
+/-- When the Specker series is summable and the tail `speckerLimit f - speckerSum f n` is
+strictly below `2 ^ (-(m + 1))`, every later index `i > n` satisfies `m < f i`. -/
 theorem Summable.lt_of_speckerLimit_sub_speckerSum_lt {f : ℕ → ℕ}
     (hf : Summable fun i => (1 / 2 : ℝ) ^ (f i + 1)) {n m i : ℕ}
     (h : speckerLimit f - (speckerSum f n : ℝ) < (1 / 2 : ℝ) ^ (m + 1)) (hni : n < i) :
@@ -408,138 +402,7 @@ theorem Summable.mem_range_iff_exists_le_of_speckerLimit_sub_lt {f : ℕ → ℕ
   · rintro ⟨i, _, rfl⟩
     exact ⟨i, rfl⟩
 
-/-! ### Dyadic truncation from the range oracle -/
-
-namespace Set
-
-/-- The `k`-bit binary numerator `∑_{j < k, j ∈ A} 2 ^ (k - 1 - j)` representing the first `k`
-bits of `A : Set ℕ`. -/
-noncomputable def dyadicNum (A : Set ℕ) (k : ℕ) : ℕ :=
-  ∑ j ∈ Finset.range k, A.indicator (fun j => 2 ^ (k - 1 - j)) j
-
-/-- Characteristic equation for `Set.dyadicNum`. -/
-theorem dyadicNum_def (A : Set ℕ) (k : ℕ) :
-    A.dyadicNum k = ∑ j ∈ Finset.range k, A.indicator (fun j => 2 ^ (k - 1 - j)) j := (rfl)
-
-/-- The `k`-th dyadic rational truncation `A.dyadicNum k / 2 ^ k` of `A : Set ℕ`. -/
-noncomputable def dyadicApprox (A : Set ℕ) (k : ℕ) : ℚ :=
-  (A.dyadicNum k : ℚ) / (2 ^ k : ℚ)
-
-/-- Characteristic equation for `Set.dyadicApprox`. -/
-theorem dyadicApprox_def (A : Set ℕ) (k : ℕ) :
-    A.dyadicApprox k = (A.dyadicNum k : ℚ) / (2 ^ k : ℚ) := (rfl)
-
-/-- Base case of `Set.dyadicNum`: the 0-bit dyadic numerator is `0`. -/
-@[simp]
-theorem dyadicNum_zero (A : Set ℕ) : A.dyadicNum 0 = 0 := by
-  simp [dyadicNum]
-
-/-- Recurrence for `Set.dyadicNum`: shifting left by one bit and adding `1` if `k ∈ A`. -/
-@[simp]
-theorem dyadicNum_succ (A : Set ℕ) (k : ℕ) :
-    A.dyadicNum (k + 1) = 2 * A.dyadicNum k + A.indicator 1 k := by
-  rw [dyadicNum, Finset.sum_range_succ, dyadicNum, Finset.mul_sum]
-  congr 1
-  · refine Finset.sum_congr rfl fun j hj => ?_
-    have hjlt : j < k := Finset.mem_range.1 hj
-    by_cases hjA : j ∈ A
-    · have hexp : k - j = (k - 1 - j) + 1 := by omega
-      simp only [Set.indicator_of_mem hjA, Nat.add_sub_cancel]
-      rw [hexp, pow_succ']
-    · simp [hjA]
-  · by_cases hkA : k ∈ A <;> simp [hkA]
-
-/-- Base case of `Set.dyadicApprox`: the 0-th dyadic truncation is `0`. -/
-@[simp]
-theorem dyadicApprox_zero (A : Set ℕ) : A.dyadicApprox 0 = 0 := by
-  simp [dyadicApprox]
-
-/-- `A.dyadicApprox k` equals `∑ j < k, A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j`. -/
-theorem dyadicApprox_eq_sum (A : Set ℕ) (k : ℕ) :
-    A.dyadicApprox k = ∑ j ∈ Finset.range k, A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j := by
-  rw [dyadicApprox, dyadicNum, Nat.cast_sum, Finset.sum_div]
-  refine Finset.sum_congr rfl fun j hj => ?_
-  have hjlt : j + 1 ≤ k := Nat.succ_le_of_lt (Finset.mem_range.1 hj)
-  by_cases hjA : j ∈ A
-  · simp only [Set.indicator_of_mem hjA, Nat.cast_pow, Nat.cast_ofNat]
-    rw [show k - 1 - j = k - (j + 1) by omega, pow_sub₀ (2 : ℚ) two_ne_zero hjlt, one_div_pow]
-    field_simp
-  · simp [hjA]
-
-/-- Every `k`-bit dyadic numerator is strictly less than `2 ^ k`. -/
-theorem dyadicNum_lt_two_pow (A : Set ℕ) (k : ℕ) : A.dyadicNum k < 2 ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [dyadicNum_succ, pow_succ']
-    have hind : A.indicator 1 k ≤ 1 := by
-      by_cases hk : k ∈ A <;> simp [hk]
-    omega
-
-/-- The dyadic truncations `A.dyadicApprox` satisfy the fast-Cauchy modulus
-`|A.dyadicApprox k - A.dyadicApprox (k + i)| ≤ 2 ^ (-k)`. -/
-theorem abs_dyadicApprox_sub_le (A : Set ℕ) (k i : ℕ) :
-    |A.dyadicApprox k - A.dyadicApprox (k + i)| ≤ (1 / 2 : ℚ) ^ k := by
-  rw [dyadicApprox_eq_sum, dyadicApprox_eq_sum]
-  have hsub : Finset.range k ⊆ Finset.range (k + i) := Finset.range_mono (Nat.le_add_right k i)
-  have hdiff :
-      ∑ j ∈ Finset.range (k + i), A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j -
-        ∑ j ∈ Finset.range k, A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j =
-        ∑ j ∈ Finset.range (k + i) \ Finset.range k,
-          A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j :=
-    (Finset.sum_sdiff_eq_sub hsub).symm
-  have hnonneg : 0 ≤ ∑ j ∈ Finset.range (k + i) \ Finset.range k,
-      A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j :=
-    Finset.sum_nonneg fun _ _ => Set.indicator_nonneg (fun _ _ => by positivity) _
-  have htail :
-      ∑ j ∈ Finset.range (k + i) \ Finset.range k,
-          A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j ≤
-        ∑ j ∈ Finset.range (k + i) \ Finset.range k, (1 / 2 : ℚ) ^ (j + 1) :=
-    Finset.sum_le_sum fun j _ => Set.indicator_le_self' (fun _ _ => by positivity) j
-  have hgeom :
-      ∑ j ∈ Finset.range (k + i) \ Finset.range k, (1 / 2 : ℚ) ^ (j + 1) =
-        (1 / 2 : ℚ) ^ k - (1 / 2 : ℚ) ^ (k + i) := by
-    rw [Finset.sum_sdiff_eq_sub hsub, sum_range_half_pow_succ, sum_range_half_pow_succ]
-    ring
-  have hpos : (0 : ℚ) ≤ (1 / 2 : ℚ) ^ (k + i) := by positivity
-  rw [abs_sub_comm, abs_of_nonneg (by rwa [hdiff]), hdiff]
-  linarith [htail, hgeom, hpos]
-
-/-- `A.dyadicNum` is computable in the oracle `A.oracle`. -/
-theorem computableIn_dyadicNum (A : Set ℕ) : ComputableIn {A.oracle} A.dyadicNum := by
-  have hind : ComputableIn {A.oracle} (A.indicator (1 : ℕ → ℕ)) :=
-    (Set.turingReducible_iff_computableIn_indicator (A := A) (O := A.oracle)).1 .rfl
-  let hstep : ℕ → ℕ × ℕ → ℕ := fun _ p => 2 * p.2 + A.indicator 1 p.1
-  have hh : ComputableIn₂ {A.oracle} hstep :=
-    Primrec.nat_add.computableIn.comp
-      ((Primrec.nat_mul.computableIn.comp
-        ((ComputableIn.const 2).pair (ComputableIn.snd.comp ComputableIn.snd))).pair
-        (hind.comp (ComputableIn.fst.comp ComputableIn.snd)))
-  refine (ComputableIn.nat_rec ComputableIn.id (ComputableIn.const 0) hh).of_eq fun k => ?_
-  have hrec : ∀ m, Nat.rec 0 (fun n b => hstep k (n, b)) m = A.dyadicNum m := by
-    intro m
-    induction m with
-    | zero => simp
-    | succ m ihm => simp [hstep, ihm]
-  exact hrec k
-
-/-- For any `A : Set ℕ`, the dyadic truncations `A.dyadicApprox k` approximate the binary
-expansion `Real.ofDigits (A.indicator (1 : ℕ → Fin 2))` within `2 ^ (-k)`. -/
-theorem abs_ofDigits_indicator_sub_dyadicApprox_le (A : Set ℕ) (k : ℕ) :
-    |Real.ofDigits (A.indicator (1 : ℕ → Fin 2)) - (A.dyadicApprox k : ℝ)| ≤
-      (1 / 2 : ℝ) ^ k := by
-  have hcast : (A.dyadicApprox k : ℝ) =
-      ∑ j ∈ Finset.range k, Real.ofDigitsTerm (A.indicator (1 : ℕ → Fin 2)) j := by
-    rw [A.dyadicApprox_eq_sum, Rat.cast_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    by_cases hj : j ∈ A <;> simp [Real.ofDigitsTerm, hj]
-  have hle := Real.sum_ofDigitsTerm_le_ofDigits (A.indicator (1 : ℕ → Fin 2)) k
-  have hge := Real.ofDigits_le_sum_ofDigitsTerm_add (A.indicator (1 : ℕ → Fin 2)) k
-  rw [← hcast] at hle hge
-  rw [abs_of_nonneg (sub_nonneg.2 hle), sub_le_iff_le_add', one_div, inv_pow]
-  simpa only [Nat.cast_ofNat] using hge
-
-end Set
+/-! ### Dyadic approximation of `speckerLimit` -/
 
 /-- For an injective `f : ℕ → ℕ`, the dyadic truncations `(Set.range f).dyadicApprox k`
 approximate `speckerLimit f` within `2 ^ (-k)`. -/

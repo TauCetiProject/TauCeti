@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.OfDigits
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Order.Group.Indicator
+import TauCeti.Analysis.SpecificLimits.HalfPowSucc
 
 /-!
 # Comparing base-`b` expansions
@@ -20,6 +23,16 @@ ternary expansions using only the digits `0` and `2` are ordered lexicographical
 the Cantor function is shown to take the dyadic value `0.s₀s₁…` (in base `2`) at the Cantor
 point `0.(2s₀)(2s₁)…` (in base `3`).
 
+For subsets `A : Set ℕ`, the file also defines the binary dyadic truncations `A.dyadicNum k` and
+`A.dyadicApprox k = A.dyadicNum k / 2 ^ k`, establishes their fast-Cauchy modulus, and shows that
+`A.dyadicApprox k` approximates `Real.ofDigits (A.indicator (1 : ℕ → Fin 2))` within `2 ^ (-k)`.
+
+## Main definitions
+
+* `Set.dyadicNum`: the `k`-bit binary numerator `∑_{j < k, j ∈ A} 2 ^ (k - 1 - j)`.
+* `Set.dyadicApprox`: the `k`-th dyadic prefix sum
+  `A.dyadicNum k / 2 ^ k = ∑_{j < k, j ∈ A} 2 ^ (-(j + 1))`.
+
 ## Main results
 
 * `Real.ofDigits_const_zero`: the all-zero digit sequence has value `0`.
@@ -29,6 +42,11 @@ point `0.(2s₀)(2s₁)…` (in base `3`).
 * `Real.ofDigits_le_ofDigits_of_lt`: lexicographic monotonicity of `Real.ofDigits`.
 * `Real.ofDigits_lt_ofDigits_of_add_one_lt`: strict lexicographic monotonicity when the first
   differing digits are at least two apart.
+* `Set.dyadicApprox_eq_sum`: `A.dyadicApprox k` as a partial sum of `A`-indicated powers of `1 / 2`.
+* `Set.abs_dyadicApprox_sub_le`: fast-Cauchy modulus `|A.dyadicApprox k - A.dyadicApprox (k + i)| ≤
+  (1 / 2 : ℚ) ^ k`.
+* `Set.abs_ofDigits_indicator_sub_dyadicApprox_le`: `A.dyadicApprox k` approximates
+  `Real.ofDigits (A.indicator (1 : ℕ → Fin 2))` within `(1 / 2 : ℝ) ^ k`.
 -/
 
 public section
@@ -89,3 +107,119 @@ theorem ofDigits_lt_ofDigits_of_add_one_lt {a a' : ℕ → Fin b} {n : ℕ}
   exact mul_pos (by linarith) (by positivity)
 
 end Real
+
+/-! ### Dyadic truncations of subsets of `ℕ` -/
+
+namespace Set
+
+/-- The `k`-bit binary numerator `∑_{j < k, j ∈ A} 2 ^ (k - 1 - j)` representing the first `k`
+bits of `A : Set ℕ`. -/
+noncomputable def dyadicNum (A : Set ℕ) (k : ℕ) : ℕ :=
+  ∑ j ∈ Finset.range k, A.indicator (fun j => 2 ^ (k - 1 - j)) j
+
+/-- Characteristic equation for `Set.dyadicNum`. -/
+theorem dyadicNum_def (A : Set ℕ) (k : ℕ) :
+    A.dyadicNum k = ∑ j ∈ Finset.range k, A.indicator (fun j => 2 ^ (k - 1 - j)) j := (rfl)
+
+/-- The `k`-th dyadic rational truncation `A.dyadicNum k / 2 ^ k` of `A : Set ℕ`. -/
+noncomputable def dyadicApprox (A : Set ℕ) (k : ℕ) : ℚ :=
+  (A.dyadicNum k : ℚ) / (2 ^ k : ℚ)
+
+/-- Characteristic equation for `Set.dyadicApprox`. -/
+theorem dyadicApprox_def (A : Set ℕ) (k : ℕ) :
+    A.dyadicApprox k = (A.dyadicNum k : ℚ) / (2 ^ k : ℚ) := (rfl)
+
+/-- Base case of `Set.dyadicNum`: the 0-bit dyadic numerator is `0`. -/
+@[simp]
+theorem dyadicNum_zero (A : Set ℕ) : A.dyadicNum 0 = 0 := by
+  simp [dyadicNum]
+
+/-- Recurrence for `Set.dyadicNum`: shifting left by one bit and adding `1` if `k ∈ A`. -/
+@[simp]
+theorem dyadicNum_succ (A : Set ℕ) (k : ℕ) :
+    A.dyadicNum (k + 1) = 2 * A.dyadicNum k + A.indicator 1 k := by
+  rw [dyadicNum, Finset.sum_range_succ, dyadicNum, Finset.mul_sum]
+  congr 1
+  · refine Finset.sum_congr rfl fun j hj => ?_
+    have hjlt : j < k := Finset.mem_range.1 hj
+    by_cases hjA : j ∈ A
+    · have hexp : k - j = (k - 1 - j) + 1 := by omega
+      simp only [Set.indicator_of_mem hjA, Nat.add_sub_cancel]
+      rw [hexp, pow_succ']
+    · simp [hjA]
+  · by_cases hkA : k ∈ A <;> simp [hkA]
+
+/-- Base case of `Set.dyadicApprox`: the 0-th dyadic truncation is `0`. -/
+@[simp]
+theorem dyadicApprox_zero (A : Set ℕ) : A.dyadicApprox 0 = 0 := by
+  simp [dyadicApprox]
+
+/-- `A.dyadicApprox k` equals `∑ j < k, A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j`. -/
+theorem dyadicApprox_eq_sum (A : Set ℕ) (k : ℕ) :
+    A.dyadicApprox k = ∑ j ∈ Finset.range k, A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j := by
+  rw [dyadicApprox, dyadicNum, Nat.cast_sum, Finset.sum_div]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  have hjlt : j + 1 ≤ k := Nat.succ_le_of_lt (Finset.mem_range.1 hj)
+  by_cases hjA : j ∈ A
+  · simp only [Set.indicator_of_mem hjA, Nat.cast_pow, Nat.cast_ofNat]
+    rw [show k - 1 - j = k - (j + 1) by omega, pow_sub₀ (2 : ℚ) two_ne_zero hjlt, one_div_pow]
+    field_simp
+  · simp [hjA]
+
+/-- Every `k`-bit dyadic numerator is strictly less than `2 ^ k`. -/
+theorem dyadicNum_lt_two_pow (A : Set ℕ) (k : ℕ) : A.dyadicNum k < 2 ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [dyadicNum_succ, pow_succ']
+    have hind : A.indicator 1 k ≤ 1 := by
+      by_cases hk : k ∈ A <;> simp [hk]
+    omega
+
+/-- The dyadic truncations `A.dyadicApprox` satisfy the fast-Cauchy modulus
+`|A.dyadicApprox k - A.dyadicApprox (k + i)| ≤ 2 ^ (-k)`. -/
+theorem abs_dyadicApprox_sub_le (A : Set ℕ) (k i : ℕ) :
+    |A.dyadicApprox k - A.dyadicApprox (k + i)| ≤ (1 / 2 : ℚ) ^ k := by
+  rw [dyadicApprox_eq_sum, dyadicApprox_eq_sum]
+  have hsub : Finset.range k ⊆ Finset.range (k + i) := Finset.range_mono (Nat.le_add_right k i)
+  have hdiff :
+      ∑ j ∈ Finset.range (k + i), A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j -
+        ∑ j ∈ Finset.range k, A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j =
+        ∑ j ∈ Finset.range (k + i) \ Finset.range k,
+          A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j :=
+    (Finset.sum_sdiff_eq_sub hsub).symm
+  have hnonneg : 0 ≤ ∑ j ∈ Finset.range (k + i) \ Finset.range k,
+      A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j :=
+    Finset.sum_nonneg fun _ _ => Set.indicator_nonneg (fun _ _ => by positivity) _
+  have htail :
+      ∑ j ∈ Finset.range (k + i) \ Finset.range k,
+          A.indicator (fun j => (1 / 2 : ℚ) ^ (j + 1)) j ≤
+        ∑ j ∈ Finset.range (k + i) \ Finset.range k, (1 / 2 : ℚ) ^ (j + 1) :=
+    Finset.sum_le_sum fun j _ => Set.indicator_le_self' (fun _ _ => by positivity) j
+  have hgeom :
+      ∑ j ∈ Finset.range (k + i) \ Finset.range k, (1 / 2 : ℚ) ^ (j + 1) =
+        (1 / 2 : ℚ) ^ k - (1 / 2 : ℚ) ^ (k + i) := by
+    rw [Finset.sum_sdiff_eq_sub hsub, TauCeti.sum_range_half_pow_succ,
+      TauCeti.sum_range_half_pow_succ]
+    ring
+  have hpos : (0 : ℚ) ≤ (1 / 2 : ℚ) ^ (k + i) := by positivity
+  rw [abs_sub_comm, abs_of_nonneg (by rwa [hdiff]), hdiff]
+  linarith [htail, hgeom, hpos]
+
+/-- For any `A : Set ℕ`, the dyadic truncations `A.dyadicApprox k` approximate the binary
+expansion `Real.ofDigits (A.indicator (1 : ℕ → Fin 2))` within `2 ^ (-k)`. -/
+theorem abs_ofDigits_indicator_sub_dyadicApprox_le (A : Set ℕ) (k : ℕ) :
+    |Real.ofDigits (A.indicator (1 : ℕ → Fin 2)) - (A.dyadicApprox k : ℝ)| ≤
+      (1 / 2 : ℝ) ^ k := by
+  have hcast : (A.dyadicApprox k : ℝ) =
+      ∑ j ∈ Finset.range k, Real.ofDigitsTerm (A.indicator (1 : ℕ → Fin 2)) j := by
+    rw [A.dyadicApprox_eq_sum, Rat.cast_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    by_cases hj : j ∈ A <;> simp [Real.ofDigitsTerm, hj]
+  have hle := Real.sum_ofDigitsTerm_le_ofDigits (A.indicator (1 : ℕ → Fin 2)) k
+  have hge := Real.ofDigits_le_sum_ofDigitsTerm_add (A.indicator (1 : ℕ → Fin 2)) k
+  rw [← hcast] at hle hge
+  rw [abs_of_nonneg (sub_nonneg.2 hle), sub_le_iff_le_add', one_div, inv_pow]
+  simpa only [Nat.cast_ofNat] using hge
+
+end Set
