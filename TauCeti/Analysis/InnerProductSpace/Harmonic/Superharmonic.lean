@@ -197,14 +197,14 @@ theorem IsSuperharmonicOn.le_of_ae_le [μ.IsOpenPosMeasure] (ht : IsSuperharmoni
   have hball : closedBall x (ρ / 2) ⊆ {y | (c : EReal) < s y} ∩ Ω :=
     (closedBall_subset_ball (half_lt_self hρ)).trans hsub
   have hΩsub : closedBall x (ρ / 2) ⊆ Ω := fun y hy ↦ (hball hy).2
-  have hae : ∀ᵐ y ∂μ.restrict (ball x (ρ / 2)), (ContinuousMap.const E c y : EReal) ≤ t y := by
+  have hae : (fun _ ↦ (c : EReal)) ≤ᵐ[μ.restrict (ball x (ρ / 2))] t := by
     filter_upwards [ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hΩsub) h,
       ae_restrict_mem measurableSet_ball] with y hy hyB
     exact (hball (ball_subset_closedBall hyB)).1.le.trans hy
-  have hmean := (ContinuousMap.const E c).setAverage_le_ballMean_of_ae_le
-    (ht.lowerSemicontinuousOn.mono hΩsub) (fun y hy ↦ ht.ne_bot y (hΩsub hy)) hae
-  simp only [ContinuousMap.const_apply, setAverage_const (measure_ball_pos μ x hρ₂).ne'
-    measure_ball_lt_top.ne] at hmean
+  have hmean := (le_ballMean_of_forall_le (s := fun _ ↦ (c : EReal))
+    (measure_ball_pos μ x hρ₂).ne' measure_ball_lt_top.ne fun _ _ ↦ le_rfl).trans
+      (ballMean_mono_ae (ht.lowerSemicontinuousOn.mono hΩsub)
+        (fun y hy ↦ ht.ne_bot y (hΩsub hy)) hae)
   exact htc.not_ge (hmean.trans (ht.ballMean_le hρ₂ hΩsub))
 
 /-- On an open set, two superharmonic functions that are equal almost everywhere are equal. -/
