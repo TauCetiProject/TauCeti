@@ -93,6 +93,9 @@ is used in the affine Dynkin classification.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
+* `Matrix.PosSemidef.nonneg_of_mulVec_eq_smul` and `Matrix.PosSemidef.nonneg_of_mul_eq_smul`:
+  over a linearly ordered ring with trivial star, an eigenvalue of a positive-semidefinite matrix
+  with a nonzero eigenvector, or with `M * E = c • E` for a nonzero matrix `E`, is nonnegative.
 * `Matrix.PosSemidef.trace_pos`, `Matrix.PosSemidef.re_trace_pos`: a nonzero
   positive-semidefinite matrix over an `RCLike` field has positive trace.
 * `Matrix.PosSemidef.posDef_of_det_ne_zero`: over a linearly ordered commutative ring with
@@ -645,3 +648,32 @@ theorem posSemidef_smul_one_sub_of_pos_eigenvector {ι K : Type*}
     hM.dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector hn hδ heig x
 
 end Matrix.IsSymm
+
+namespace Matrix.PosSemidef
+
+variable {n m R : Type*} [Fintype n] [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+  [StarRing R] [TrivialStar R] {M : Matrix n n R}
+
+/-- **Eigenvalues of positive semidefinite matrices are nonnegative**, over a linearly ordered
+commutative ring with trivial star: if `M *ᵥ v = c • v` for a nonzero vector `v`, then
+`0 ≤ c`. -/
+theorem nonneg_of_mulVec_eq_smul (hM : M.PosSemidef) {v : n → R} (hv : v ≠ 0) {c : R}
+    (h : M *ᵥ v = c • v) : 0 ≤ c := by
+  have h1 := hM.dotProduct_mulVec_nonneg v
+  rw [h, star_trivial, dotProduct_smul, smul_eq_mul] at h1
+  have h2 : 0 < v ⬝ᵥ v := lt_of_le_of_ne (Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (v i))
+    (Ne.symm (dotProduct_self_eq_zero.not.mpr hv))
+  exact (mul_nonneg_iff_of_pos_right h2).mp h1
+
+/-- If `M * E = c • E` for a positive semidefinite matrix `M` and a nonzero matrix `E`, then
+`0 ≤ c`: every nonzero column of `E` is an eigenvector of `M` with eigenvalue `c`. -/
+theorem nonneg_of_mul_eq_smul (hM : M.PosSemidef)
+    {E : Matrix n m R} (hE : E ≠ 0) {c : R} (h : M * E = c • E) : 0 ≤ c := by
+  obtain ⟨i, j, hij⟩ : ∃ i j, E i j ≠ 0 := by
+    by_contra! hE'
+    exact hE (Matrix.ext hE')
+  refine hM.nonneg_of_mulVec_eq_smul (v := fun i ↦ E i j) (fun hv ↦ hij (congrFun hv i)) ?_
+  funext i'
+  simpa [Matrix.mul_apply, mulVec, dotProduct] using congrFun (congrFun h i') j
+
+end Matrix.PosSemidef
