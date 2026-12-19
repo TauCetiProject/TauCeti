@@ -21,6 +21,13 @@ one orientation `ω` of the model fibre
 
 This is how local indices are transported between bundles glued from the same local data, for
 instance between a line bundle and its point twist away from the twisting point.
+
+The model fibres may differ: if `L : F₁ ≃ F₂` is a linear equivalence, `e₂` reads the orientations
+as the transport `L ω` of the orientation `ω` read by `e₁`, and the fibre coordinates of `s₂` are
+those of `s₁` followed by `L`, the two sections again have the same local index
+(`TauCeti.VectorBundleOrientation.sectionIndex_eq_of_snd_apply_eq_apply`). This compares, for
+instance, a section of a complex line bundle with model fibre `ℂ` with its image in a plane bundle
+with model fibre `Fin 2 → ℝ`, through the coordinates in the basis `1, i`.
 -/
 
 public section
@@ -89,6 +96,70 @@ theorem sectionIndex_eq_of_snd_apply_eq {z : M} {U : Set M} (hU : IsOpen U) (hz 
       (hcoord x.val x.property.2).symm) hσz
   rw [← ω.kronecker_localCohomologyClass_zsmul hF (o₂.sectionIndex hF oM hs₂ z), ← h₂, h₁,
     ω.kronecker_localCohomologyClass_zsmul hF]
+
+section Model
+
+variable {M E' : Type} [TopologicalSpace M] [T2Space M] [NormedAddCommGroup E']
+  [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [ChartedSpace E' M] {n : ℕ}
+  {F₁ : Type} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
+  {F₂ : Type} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+  {E₁ : M → Type} [TopologicalSpace (TotalSpace F₁ E₁)] [∀ x, AddCommMonoid (E₁ x)]
+  [∀ x, Module ℝ (E₁ x)] [∀ x, TopologicalSpace (E₁ x)] [FiberBundle F₁ E₁] [VectorBundle ℝ F₁ E₁]
+  {E₂ : M → Type} [TopologicalSpace (TotalSpace F₂ E₂)] [∀ x, AddCommMonoid (E₂ x)]
+  [∀ x, Module ℝ (E₂ x)] [∀ x, TopologicalSpace (E₂ x)] [FiberBundle F₂ E₂] [VectorBundle ℝ F₂ E₂]
+  (o₁ : VectorBundleOrientation F₁ E₁ (Fin (n + 1)))
+  (o₂ : VectorBundleOrientation F₂ E₂ (Fin (n + 1)))
+  (hF₁ : finrank ℝ F₁ = n + 1) (hF₂ : finrank ℝ F₂ = n + 1)
+  (oM : HomologicalOrientation M E' (n + 1))
+  {s₁ : ∀ x, E₁ x} {s₂ : ∀ x, E₂ x}
+  (hs₁ : Continuous fun x ↦ TotalSpace.mk' F₁ x (s₁ x))
+  (hs₂ : Continuous fun x ↦ TotalSpace.mk' F₂ x (s₂ x))
+  (e₁ : Trivialization F₁ (π F₁ E₁)) [e₁.IsLinear ℝ]
+  (e₂ : Trivialization F₂ (π F₂ E₂)) [e₂.IsLinear ℝ]
+
+/-- **Sections with linearly related fibre coordinates have the same local index.** Let `s₁` and
+`s₂` be sections of oriented vector bundles `E₁` and `E₂` over `M`, with model fibres `F₁` and
+`F₂`, and let `e₁` and `e₂` be linear trivializations whose base sets contain an open neighbourhood
+`U` of `z`. Let `L : F₁ ≃ F₂` be a linear equivalence. If `e₁` reads the orientations of all fibres
+over `U` as an orientation `ω` of `F₁`, `e₂` reads them as its transport `L ω`, and the fibre
+coordinates of `s₂` in `e₂` are those of `s₁` in `e₁` followed by `L`, then `s₁` and `s₂` have the
+same local index at `z`. -/
+theorem sectionIndex_eq_of_snd_apply_eq_apply (L : F₁ ≃L[ℝ] F₂) {z : M} {U : Set M}
+    (hU : IsOpen U) (hz : z ∈ U) (hUe₁ : U ⊆ e₁.baseSet) (hUe₂ : U ⊆ e₂.baseSet)
+    {ω : Orientation ℝ F₁ (Fin (n + 1))}
+    (ho₁ : ∀ x (hx : x ∈ U), e₁.mapOrientation (Fin (n + 1)) (hUe₁ hx) (o₁ x) = ω)
+    (ho₂ : ∀ x (hx : x ∈ U),
+      e₂.mapOrientation (Fin (n + 1)) (hUe₂ hx) (o₂ x) = ω.map _ L.toLinearEquiv)
+    (hcoord : ∀ x ∈ U,
+      (e₂ (TotalSpace.mk' F₂ x (s₂ x))).2 = L (e₁ (TotalSpace.mk' F₁ x (s₁ x))).2) :
+    o₂.sectionIndex hF₂ oM hs₂ z = o₁.sectionIndex hF₁ oM hs₁ z := by
+  have : FiniteDimensional ℝ F₁ := .of_finrank_eq_succ hF₁
+  have : FiniteDimensional ℝ F₂ := .of_finrank_eq_succ hF₂
+  -- At `z` the two sections vanish together.
+  have hzero : s₂ z = 0 ↔ s₁ z = 0 := by
+    rw [← e₂.snd_apply_eq_zero_iff ℝ (v := TotalSpace.mk' F₂ z (s₂ z)) (hUe₂ hz),
+      ← e₁.snd_apply_eq_zero_iff ℝ (v := TotalSpace.mk' F₁ z (s₁ z)) (hUe₁ hz), hcoord z hz,
+      L.map_eq_zero_iff]
+  by_cases hsz : s₁ z = 0
+  swap
+  · rw [sectionIndex_of_ne_zero _ _ _ _ (mt hzero.1 hsz), sectionIndex_of_ne_zero _ _ _ _ hsz]
+  -- Both local indices are that of the fibre coordinate of `s₁`, read in `F₁`.
+  let V : TopologicalSpace.Opens M := ⟨U, hU⟩
+  let oF₁ : HomologicalOrientation F₁ F₁ (n + 1) :=
+    .ofSimplyConnectedSpace 0 (ω.localOrientation hF₁)
+  have hoF₁ : oF₁ 0 = ω.localOrientation hF₁ :=
+    HomologicalOrientation.ofSimplyConnectedSpace_apply_self _ _
+  rw [o₂.sectionIndex_eq_localIndex_symm_comp_fiberCoord hF₂ oM hs₂ e₂ hF₁ L V hz (hzero.2 hsz) hUe₂
+      (Filter.eventually_of_mem (hU.mem_nhds hz) fun x hx _ ↦ ho₂ x hx) oF₁ hoF₁,
+    o₁.sectionIndex_eq_localIndex_fiberCoord hF₁ oM hs₁ e₁ V hz hsz hUe₁
+      (Filter.eventually_of_mem (hU.mem_nhds hz) fun x hx _ ↦ ho₁ x hx) oF₁ hoF₁]
+  congr 1
+  ext x
+  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+  rw [fiberCoord_apply hs₂ e₂ hUe₂ x, fiberCoord_apply hs₁ e₁ hUe₁ x, hcoord x x.property,
+    ContinuousLinearEquiv.symm_apply_apply]
+
+end Model
 
 end VectorBundleOrientation
 
