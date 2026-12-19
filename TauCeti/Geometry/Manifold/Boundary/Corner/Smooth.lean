@@ -88,17 +88,16 @@ theorem halfPlaneSqrt_apply (q : ℝ × ℝ) :
 
 /-- `TauCeti.quadrantHomeomorphHalfPlane` is complex squaring `TauCeti.quadrantSq` on the
 quadrant. -/
-theorem quadrantSq_coe (p : ℝ≥0 × ℝ≥0) :
-    quadrantSq (p.1, p.2) =
-      (((quadrantHomeomorphHalfPlane p).1 : ℝ), (quadrantHomeomorphHalfPlane p).2) := by
+theorem coe_quadrantHomeomorphHalfPlane_apply (p : ℝ≥0 × ℝ≥0) :
+    (((quadrantHomeomorphHalfPlane p).1 : ℝ), (quadrantHomeomorphHalfPlane p).2) =
+      quadrantSq (p.1, p.2) := by
   simp [quadrantSq_apply]
 
 /-- The inverse of `TauCeti.quadrantHomeomorphHalfPlane` is `TauCeti.halfPlaneSqrt` on the
 half-plane. -/
-theorem halfPlaneSqrt_coe (q : ℝ≥0 × ℝ) :
-    halfPlaneSqrt (q.1, q.2) =
-      (((quadrantHomeomorphHalfPlane.symm q).1 : ℝ),
-        ((quadrantHomeomorphHalfPlane.symm q).2 : ℝ)) := by
+theorem coe_quadrantHomeomorphHalfPlane_symm_apply (q : ℝ≥0 × ℝ) :
+    (((quadrantHomeomorphHalfPlane.symm q).1 : ℝ), ((quadrantHomeomorphHalfPlane.symm q).2 : ℝ)) =
+      halfPlaneSqrt (q.1, q.2) := by
   simp [halfPlaneSqrt_apply]
 
 /-- Complex squaring is smooth. -/
@@ -266,12 +265,6 @@ theorem coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph
       euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply]
     simp [prodHalfSpaceAmbient]
 
-/-- The boundary coordinates of `euclideanHalfSpaceBoundaryNormalEquiv n (x, t)` are `x`. -/
-private theorem boundaryProj_boundaryNormalEquiv (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
-    euclideanHalfSpaceBoundaryProj n (euclideanHalfSpaceBoundaryNormalEquiv n (x, t)) = x := by
-  rw [← euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_fst,
-    ContinuousLinearEquiv.symm_apply_apply]
-
 /-- `TauCeti.prodHalfSpaceAmbientInv` is a right inverse of `TauCeti.prodHalfSpaceAmbient` on the
 half-space. -/
 @[simp]
@@ -283,20 +276,14 @@ theorem prodHalfSpaceAmbient_prodHalfSpaceAmbientInv {v : EuclideanSpace ℝ (Fi
   refine Fin.cases ?_ (fun j ↦ ?_) i
   · simpa [prodHalfSpaceAmbient, prodHalfSpaceAmbientInv] using h.1
   rw [← euclideanHalfSpaceBoundaryProj_apply, ← euclideanHalfSpaceBoundaryProj_apply]
-  simp only [prodHalfSpaceAmbient, prodHalfSpaceAmbientInv, boundaryProj_boundaryNormalEquiv,
+  simp only [prodHalfSpaceAmbient, prodHalfSpaceAmbientInv,
+    euclideanHalfSpaceBoundaryProj_boundaryNormalEquiv,
     euclideanHalfSpaceBoundaryNormalEquiv_apply_zero, Prod.mk.eta,
     ContinuousLinearEquiv.symm_apply_apply]
   refine Fin.cases ?_ (fun k ↦ ?_) j
   · rw [euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
     exact h.2
   · rw [euclideanHalfSpaceBoundaryNormalEquiv_apply_succ, euclideanHalfSpaceBoundaryProj_apply]
-
-/-- A point is recovered from its boundary coordinates and its normal coordinate. -/
-private theorem boundaryNormalEquiv_boundaryProj (n : ℕ) (y : EuclideanSpace ℝ (Fin (n + 1))) :
-    euclideanHalfSpaceBoundaryNormalEquiv n (euclideanHalfSpaceBoundaryProj n y, y 0) = y := by
-  rw [← euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_fst,
-    ← euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_snd, Prod.mk.eta,
-    ContinuousLinearEquiv.apply_symm_apply]
 
 /-- `TauCeti.prodHalfSpaceAmbientInv` is a left inverse of `TauCeti.prodHalfSpaceAmbient` on the
 product of the two half-spaces. -/
@@ -307,9 +294,10 @@ theorem prodHalfSpaceAmbientInv_prodHalfSpaceAmbient
     prodHalfSpaceAmbientInv p q (prodHalfSpaceAmbient p q x) = x := by
   have h := halfPlaneSqrt_quadrantSq (p := (x.1 0, x.2 0)) h₁ h₂
   rw [quadrantSq_apply] at h
-  simp only [prodHalfSpaceAmbientInv, prodHalfSpaceAmbient, boundaryProj_boundaryNormalEquiv,
+  simp only [prodHalfSpaceAmbientInv, prodHalfSpaceAmbient,
+    euclideanHalfSpaceBoundaryProj_boundaryNormalEquiv,
     euclideanHalfSpaceBoundaryNormalEquiv_apply_zero, ContinuousLinearEquiv.apply_symm_apply, h,
-    boundaryNormalEquiv_boundaryProj]
+    euclideanHalfSpaceBoundaryNormalEquiv_boundaryProj]
 
 /-- **Rounding the corner of a product of half-spaces is smooth.** -/
 theorem contMDiff_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph {n : WithTop ℕ∞} :
