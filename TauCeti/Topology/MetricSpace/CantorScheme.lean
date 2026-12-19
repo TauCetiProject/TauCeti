@@ -13,6 +13,11 @@ public import Mathlib.Topology.MetricSpace.CantorScheme
 A closure-antitone scheme with vanishing diameter on a complete metric space
 has closed induced-map domain. A branch belongs to the domain exactly when each
 of its nodes is nonempty; empty nodes are permitted elsewhere in the scheme.
+
+The proof of `CantorScheme.VanishingDiam.mem_domain_of_nonempty` adapts the proof of Mathlib's
+`CantorScheme.ClosureAntitone.map_of_vanishingDiam` in `Mathlib.Topology.MetricSpace.CantorScheme`,
+whose total nonemptiness hypothesis `∀ l, (A l).Nonempty` is here weakened to nonemptiness of the
+nodes along a single branch.
 -/
 
 public section
@@ -23,6 +28,8 @@ namespace CantorScheme
 
 variable {X : Type*} [PseudoMetricSpace X] [CompleteSpace X]
   {A : List ℕ → Set X}
+
+namespace VanishingDiam
 
 /-- A branch through nonempty nodes of a complete shrinking scheme has a limit. -/
 theorem mem_domain_of_nonempty (hdiam : VanishingDiam A) (hanti : ClosureAntitone A)
@@ -65,5 +72,7 @@ theorem isClosed_domain (hdiam : VanishingDiam A) (hanti : ClosureAntitone A) :
   intro y hy hd
   rw [cylinder_eq_res] at hy
   exact hn ⟨(inducedMap A).2 ⟨y, hd⟩, by rw [← hy]; exact map_mem ⟨y, hd⟩ n⟩
+
+end VanishingDiam
 
 end CantorScheme

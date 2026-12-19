@@ -200,7 +200,7 @@ private theorem exists_closed_baire_bijection_metric :
   have hdiam : CantorScheme.VanishingDiam A := fsScheme_vanishingDiam
   have hanti : CantorScheme.ClosureAntitone A := fun l ↦ (fsScheme_spec l).1
   have hdis : CantorScheme.Disjoint A := fun l ↦ (fsScheme_spec l).2.1
-  exact ⟨(CantorScheme.inducedMap A).1, CantorScheme.isClosed_domain hdiam hanti,
+  exact ⟨(CantorScheme.inducedMap A).1, hdiam.isClosed_domain hanti,
     (CantorScheme.inducedMap A).2, hdiam.map_continuous,
     hdis.map_injective, fsScheme_surjective⟩
 
