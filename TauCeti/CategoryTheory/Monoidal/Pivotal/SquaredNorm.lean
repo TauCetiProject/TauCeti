@@ -135,6 +135,19 @@ theorem doubleDualTrace_zero [HasZeroMorphisms C] (X : C) :
     doubleDualTrace (0 : X ⟶ (Xᘁ : C)ᘁ) = 0 := by
   simp [doubleDualTrace_def]
 
+/-- A unit endomorphism acting from the left factors out of the double-dual trace. -/
+theorem doubleDualTrace_scalar_whiskerRight_comp {X : C}
+    (a : 𝟙_ C ⟶ 𝟙_ C) (f : X ⟶ (Xᘁ : C)ᘁ) :
+    doubleDualTrace ((λ_ X).inv ≫ a ▷ X ≫ (λ_ X).hom ≫ f) =
+      a ≫ doubleDualTrace f := by
+  have h : η_ X Xᘁ ≫ ((λ_ X).inv ≫ a ▷ X ≫ (λ_ X).hom ≫ f) ▷ (Xᘁ : C) =
+      a ≫ η_ X Xᘁ ≫ f ▷ (Xᘁ : C) := by
+    calc
+      _ = (η_ X Xᘁ ≫ (λ_ (X ⊗ (Xᘁ : C))).inv) ≫ a ▷ (X ⊗ (Xᘁ : C)) ≫
+          (λ_ (X ⊗ (Xᘁ : C))).hom ≫ f ▷ (Xᘁ : C) := by monoidal
+      _ = _ := by rw [comp_scalar_whiskerRight_assoc]; simp
+  rw [doubleDualTrace_def, doubleDualTrace_def, reassoc_of% h]
+
 section Linear
 
 variable [Preadditive C] [MonoidalPreadditive C]
