@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.Siegel.KostantSequence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Diagonal.Normalizer
 import Mathlib.LinearAlgebra.Transvection.Basic
+import TauCeti.Algebra.Module.Submodule.LinearEquiv
 import TauCeti.LinearAlgebra.Basis.CoordinateSubspace
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
@@ -164,7 +165,7 @@ theorem comap_mul_siegelFlag {p : V ≃ₗ[R] V}
     (hp : (e.siegelFlag m).comap (p : V →ₗ[R] V) = e.siegelFlag m) (x : V ≃ₗ[R] V) :
     (e.siegelFlag m).comap ((p * x : V ≃ₗ[R] V) : V →ₗ[R] V) =
       (e.siegelFlag m).comap (x : V →ₗ[R] V) := by
-  rw [LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp, comap_comp, hp]
+  rw [comap_coe_mul, hp]
 
 /-- **Moving along the Borel subgroup**: if `b` stabilizes `E_i`, then
 `(x b)⁻¹ L₀ ∩ E_i = b⁻¹ (x⁻¹ L₀ ∩ E_i)`. -/
@@ -172,7 +173,7 @@ theorem comap_mul_inf_siegelFlag (x : V ≃ₗ[R] V) {b : V ≃ₗ[R] V} {i : �
     (hb : (e.siegelFlag i).comap (b : V →ₗ[R] V) = e.siegelFlag i) :
     (e.siegelFlag m).comap ((x * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ e.siegelFlag i =
       ((e.siegelFlag m).comap (x : V →ₗ[R] V) ⊓ e.siegelFlag i).comap (b : V →ₗ[R] V) := by
-  rw [comap_inf, hb, LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp, comap_comp]
+  rw [comap_inf, hb, comap_coe_mul]
 
 /-- **Constancy along the Borel subgroup**: if `b` stabilizes `E_i`, then `(x b)⁻¹ L₀` meets `E_i`
 in the same dimension as `x⁻¹ L₀`. -/
@@ -203,11 +204,16 @@ theorem finrank_comap_inf_siegelFlag_of_apply_mem_span_singleton [StrongRankCond
   rw [inf_comm, comap_siegelFlag_of_apply_mem_span_singleton w hn hnw,
     e.siegelFlag_eq_span_image_addNat, ← e.linearIndependent.span_image_inter,
     e.linearIndependent.finrank_span_image]
-  -- Count the `j < i` with `w (m + j)` in the upper half through the indices `m + j`.
-  rw [← Set.image_inter_preimage,
-    Set.ncard_image_of_injective _ (Fin.strictMono_addNat m).injective, Set.preimage_ofPred_eq,
-    ← Set.ofPred_and, siegelKostantSequence_eq_card_filter, ← Set.ncard_coe_finset,
-    Finset.coe_filter_univ]
+  -- Pull the counted indices `m + j` back to the `j < i` that Kostant's sequence counts.
+  have hcount : {j : Fin m | (j : ℕ) < i} ∩
+      (Fin.addNat · m) ⁻¹' {k | m ≤ (siegelWeylPerm.{u} m w k : ℕ)} =
+        ↑(Finset.univ.filter fun j : Fin m ↦
+          (j : ℕ) < i ∧ m ≤ (siegelWeylPerm.{u} m w (j.addNat m) : ℕ)) := by
+    ext
+    simp
+  rw [← Set.image_inter_preimage, hcount,
+    Set.ncard_image_of_injective _ (Fin.strictMono_addNat m).injective, Set.ncard_coe_finset,
+    siegelKostantSequence_eq_card_filter]
 
 /-- **Kostant's sequence as intersection dimensions.** Let `p` stabilize `L₀`, let `n` move each
 `e_k` into the line of `e_{w k}`, and let `b` stabilize `E_i`. Then `x = p n b` has
@@ -325,8 +331,7 @@ theorem comap_mul_mul_siegelFlag_of_apply_mem_span_singleton_self
     congr 2
     ext k
     simp
-  rw [LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp, comap_comp, comap_mul_siegelFlag hp,
-    hn', hb]
+  rw [comap_coe_mul, comap_mul_siegelFlag hp, hn', hb]
 
 /-- **Genus one, at a Weyl representative**: a lift `n` of the nontrivial Weyl element has
 `n⁻¹ L₀ = R e₀`. -/
@@ -371,8 +376,7 @@ theorem exists_comap_mul_siegelFlag_ne {R V : Type*} [Ring R] [Nontrivial R] [Ad
     rw [mem_comap, e.siegelFlag_one_one, LinearEquiv.coe_toLinearMap,
       LinearEquiv.transvection.apply,
       Submodule.add_mem_iff_left _ (smul_mem _ _ (mem_span_singleton_self _))]
-  · rw [LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp, comap_comp,
-      comap_siegelFlag_one_of_ne_one hw (n := (n : V →ₗ[R] V)) n.injective hn] at h
+  · rw [comap_coe_mul, comap_siegelFlag_one_of_ne_one hw (n := (n : V →ₗ[R] V)) n.injective hn] at h
     have h0 : e 0 ∈ (R ∙ e 0).comap (LinearEquiv.transvection h01 : V →ₗ[R] V) := by
       rw [h]
       exact mem_span_singleton_self (e 0)
