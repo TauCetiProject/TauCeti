@@ -231,17 +231,18 @@ private theorem normalizedTraceCompletionToLevelKerSub_apply_toCompletion (n : �
     (x : normalizedTraceToLevelKer p n) :
     normalizedTraceCompletionToLevelKerSub p n hσ (normalizedTraceToLevelKerToCompletion p n x) =
       normalizedTraceToLevelKerToCompletion p n (normalizedTraceToLevelKerSub p n hσ x) := by
-  let j := normalizedTraceToLevelKerCompletionEquiv p n
-  let J := j.toContinuousLinearEquiv
   have hj (y : normalizedTraceToLevelKer p n) :
-      J y = normalizedTraceToLevelKerToCompletion p n y :=
-    LinearIsometry.fromCompletion_apply_coe (normalizedTraceToLevelKerToCompletion p n) y
-  rw [← hj x]
-  -- Transport through the completion equivalence, cancel its inverse, then evaluate
-  -- the completed difference on the algebraic element.
-  change (J.symm.trans (normalizedTraceToLevelKerSub p n hσ).completion).trans J (J x) = _
-  rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
-    ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.completion_apply_coe, hj]
+      (normalizedTraceToLevelKerCompletionEquiv p n).toContinuousLinearEquiv y =
+        normalizedTraceToLevelKerToCompletion p n y := by
+    rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+    unfold normalizedTraceToLevelKerCompletionEquiv
+    -- The normed and seminormed structures of the completed kernel are definitionally equal.
+    -- Apply the surjective isometry's coercion equation directly across these instances.
+    exact (congrFun (LinearIsometryEquiv.coe_ofSurjective _ _) _).trans
+      (LinearIsometry.fromCompletion_apply_coe _ _)
+  rw [← hj x, normalizedTraceCompletionToLevelKerSub, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_apply,
+    ContinuousLinearEquiv.completion_apply_coe, hj]
 
 /-- On the completed normalized-trace kernel the automorphism is the actual completed
 cyclotomic automorphism minus the identity. -/
@@ -266,15 +267,15 @@ theorem norm_normalizedTraceCompletionToLevelKerSub_symm_apply_le (n : ℕ)
     (y : (normalizedTraceCompletionToLevel p n).ker) :
     ‖(normalizedTraceCompletionToLevelKerSub p n hσ).symm y‖ ≤
       (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖y‖ := by
-  let j := normalizedTraceToLevelKerCompletionEquiv p n
-  let J := j.toContinuousLinearEquiv
-  have h := norm_normalizedTraceToLevelKerSub_completion_symm_apply_le p n hσ (J.symm y)
-  have hy : ‖J.symm y‖ = ‖y‖ := by
-    rw [show ⇑J.symm = j.symm from LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv j]
-    exact j.symm.norm_map y
-  rw [hy] at h
+  have h := norm_normalizedTraceToLevelKerSub_completion_symm_apply_le p n hσ
+    ((normalizedTraceToLevelKerCompletionEquiv p n).symm y)
+  rw [LinearIsometryEquiv.norm_map] at h
+  have hsymm : (normalizedTraceToLevelKerCompletionEquiv p n).toContinuousLinearEquiv.symm y =
+      (normalizedTraceToLevelKerCompletionEquiv p n).symm y :=
+    congrFun (LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv _) y
+  rw [← hsymm] at h
   simpa only [normalizedTraceCompletionToLevelKerSub, ContinuousLinearEquiv.symm_trans_apply,
     ContinuousLinearEquiv.symm_symm, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    LinearIsometryEquiv.norm_map, J, j, subInverseBound] using h
+    LinearIsometryEquiv.norm_map, subInverseBound] using h
 
 end TauCeti.padicCyclotomicField

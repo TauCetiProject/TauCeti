@@ -248,7 +248,14 @@ noncomputable def normalizedTraceToLevelKerToCompletion (n : ℕ) :
 theorem coe_normalizedTraceToLevelKerToCompletion (n : ℕ) (x : normalizedTraceToLevelKer p n) :
     (normalizedTraceToLevelKerToCompletion p n x : UniformSpace.Completion F) =
       (⟨x, ((mem_normalizedTraceToLevelKer_iff p n).mp x.property).1⟩ : F) := by
-  exact ContinuousLinearMap.coe_kerToCompletion _ _
+  -- Expose the completed trace in the implicit kernel type before rewriting the composition.
+  change ((normalizedTraceToLevel p n).kerToCompletion.comp
+    (normalizedTraceToLevelKerEquiv p n).toLinearIsometry x : UniformSpace.Completion F) = _
+  rw [LinearIsometry.coe_comp, Function.comp_apply,
+    LinearIsometryEquiv.coe_toLinearIsometry, ContinuousLinearMap.coe_kerToCompletion]
+  -- The remaining equivalence only changes membership proofs of the same tower element.
+  simp [normalizedTraceToLevelKerEquiv]
+  rfl
 
 /-- The algebraic trace kernel is dense in the kernel of the completed trace. -/
 theorem denseRange_normalizedTraceToLevelKerToCompletion (n : ℕ) :
@@ -260,6 +267,10 @@ theorem denseRange_normalizedTraceToLevelKerToCompletion (n : ℕ) :
     · exact normalizedTraceToLevel_apply_of_mem p n _ y.property
     · rw [one_mul]
       exact le_rfl
+  -- Expose the completed trace in the implicit codomain kernel before rewriting.
+  change DenseRange ((normalizedTraceToLevel p n).kerToCompletion.comp
+    (normalizedTraceToLevelKerEquiv p n).toLinearIsometry)
+  rw [LinearIsometry.coe_comp, LinearIsometryEquiv.coe_toLinearIsometry]
   exact hd.comp (normalizedTraceToLevelKerEquiv p n).surjective.denseRange
     (normalizedTraceToLevel p n).kerToCompletion.continuous
 
