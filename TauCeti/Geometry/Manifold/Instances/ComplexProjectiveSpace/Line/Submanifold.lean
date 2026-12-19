@@ -326,13 +326,6 @@ private noncomputable def incidenceChart [Finite L] :
   (finiteGrassmannian.orderedGraphChart σ).prod
     (OpenPartialHomeomorph.pi fun l ↦ affineChart (σ (Fin.castAdd (n + 2 - 2) (k l))))
 
-private theorem incidenceChart_mem_atlas [Finite L] :
-    incidenceChart σ k ∈
-      atlas (ModelProd (Fin 2 → Fin (n + 2 - 2) → ℂ) (ModelPi fun _ : L ↦ Fin (n + 1) → ℂ))
-        (finiteGrassmannian ℂ 2 (n + 2) × (L → ComplexProjectiveSpace (n + 1))) :=
-  mem_image2_of_mem (finiteGrassmannian.orderedGraphChart_mem_atlas σ)
-    (mem_image_of_mem _ fun _ _ ↦ (mem_atlas_iff _).2 ⟨_, rfl⟩)
-
 private theorem incidenceChart_symm_apply [Finite L]
     (w : ModelProd (Fin 2 → Fin (n + 2 - 2) → ℂ) (ModelPi fun _ : L ↦ Fin (n + 1) → ℂ)) :
     (incidenceChart σ k).symm w = (finiteGrassmannian.orderedGraph σ (Matrix.of w.1),
@@ -411,7 +404,9 @@ theorem isMAnalyticSubmanifold_pointedLineIncidence {m : ℕ}
       exact ⟨c, (homeomorphProjectivization_mem_affineOpen_iff _ _).1
         ((Projectivization.mem_affineOpen_iff _ _).2 hc)⟩
     choose k hk using hk
-    refine ⟨incidenceChart σ k, IsManifold.subset_maximalAtlas (incidenceChart_mem_atlas σ k),
+    refine ⟨incidenceChart σ k, IsManifold.mem_maximalAtlas_prod
+      (IsManifold.subset_maximalAtlas (finiteGrassmannian.orderedGraphChart_mem_atlas σ))
+      (pi_mem_maximalAtlas fun _ ↦ IsManifold.subset_maximalAtlas ((mem_atlas_iff _).2 ⟨_, rfl⟩)),
       ⟨hσ, fun l _ ↦ by simpa only [affineChart_source] using hk l⟩, univ, isOpen_univ,
       mem_univ _, ?_⟩
     rw [univ_inter, image_comp, extend_image_incidenceChart]
