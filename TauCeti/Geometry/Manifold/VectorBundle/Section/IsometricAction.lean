@@ -25,8 +25,8 @@ which maps of sections act on the Sobolev spaces of sections
 `κ y` itself rather than over the point `h⁻¹ • y`, which is only propositionally equal to it.
 
 Conversely, fibre maps that move smooth sections as an isometric bundle action does are themselves
-isometric (`TauCeti.norm_apply_eq_of_forall_apply_eq`), since every fibre vector is the value of a
-smooth section.
+isometric (`TauCeti.IsometricBundleAction.norm_apply_eq_of_forall_apply_eq`), since every fibre
+vector is the value of a smooth section.
 -/
 
 public section
@@ -34,7 +34,7 @@ public section
 open Bundle
 open scoped ContDiff Manifold
 
-namespace TauCeti
+namespace TauCeti.IsometricBundleAction
 
 variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
   {I : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
@@ -42,8 +42,6 @@ variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [Topologic
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, NormedSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℂ V E]
   {G : Type*} [Group G] [MulAction G M]
-
-namespace IsometricBundleAction
 
 /-- **Moving sections by an isometric bundle action is semilinear.** Let `Φ` be an action of `G`
 on `E` by linear isometries of the fibres, and let `κ` be a diffeomorphism of `M` acting as
@@ -56,8 +54,6 @@ theorem map_smul_eq_compRightComplexAlgEquiv_smul (Φ : IsometricBundleAction �
     A (g • u) = κ.compRightComplexAlgEquiv g • A u := by
   ext y
   simp [hA, hκ]
-
-end IsometricBundleAction
 
 variable [FiniteDimensional ℝ EM] [T2Space M] [ENat.LEInfty n] [IsManifold I n M]
   [VectorBundle ℝ V E] [ContMDiffVectorBundle n V E I]
@@ -75,4 +71,4 @@ theorem norm_apply_eq_of_forall_apply_eq {α : G → M ≃ₘ^n⟮I, I⟯ M}
   simp only [ContMDiffSection.coeFn_mk] at h
   rw [← hsf, h, LinearIsometry.norm_map, hαG]
 
-end TauCeti
+end TauCeti.IsometricBundleAction

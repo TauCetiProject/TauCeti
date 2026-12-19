@@ -196,7 +196,7 @@ private theorem exists_forall_re_inner_sectionClassicalPrincipalSymbol_pos
       ∀ p₀ p : Icc (0 : ℝ) 1, |(p : ℝ) - p₀| < η →
         ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 → ∀ v : E x, v ≠ 0 →
           0 < RCLike.re ⟪H p₀ x ξ v, sectionClassicalPrincipalSymbol m (Q p) x ξ v⟫_ℂ := by
-  have hκFn := norm_apply_eq_of_forall_apply_eq hαG Ψ hκFΨ
+  have hκFn := Ψ.norm_apply_eq_of_forall_apply_eq hαG hκFΨ
   -- Charts with cutoffs summing to `1`, each over the base sets of trivializations of `E`, `F`.
   obtain ⟨N, x₀, θ, hθU, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_nhds
     (E := CoordinateSpace n) (M := M)
@@ -493,7 +493,7 @@ theorem exists_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_integra
       0 < RCLike.re ⟪H 0 x ξ v, sectionClassicalPrincipalSymbol m Q x ξ v⟫_ℂ := by
     have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
     refine re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral ν hα hκF hκE
-      hσ hP (fun s x φ ↦ ?_) (norm_apply_eq_of_forall_apply_eq hαG Ψ hκFΨ) (hHG 0 h0)
+      hσ hP (fun s x φ ↦ ?_) (Ψ.norm_apply_eq_of_forall_apply_eq hαG hκFΨ) (hHG 0 h0)
       (fun x ξ hξ ↦ (hHb 0 h0 x ξ hξ).1) hPH x hξ hv
     simp only [hκFΨ]
     exact hQP s x φ
