@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.DynkinType.Multiset
-import TauCeti.Algebra.Cluster.ExchangeMatrix.DynkinType.Realization
 import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.FiniteType
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
 import Mathlib.LinearAlgebra.Matrix.Notation
@@ -72,7 +71,7 @@ private theorem exists_isFiniteType_cartanCompanion_matrixMutationWord_zero_fin_
   exact (h.isFiniteType_cartanCompanion_iff_of_card_le_two (by simp)).mpr fun _ _ _ ↦ by simp
 
 /-- The `2 × 2` zero matrix has Dynkin-type multiset `{A₁, A₁}`. -/
-example :
+theorem dynkinTypeMultiset_zero_fin_two :
     ∃ (h : (0 : Matrix (Fin 2) (Fin 2) ℤ).IsSkewSymmetrizer (fun _ ↦ 1))
       (hft : ∃ w : List (Fin 2), TauCeti.IsFiniteType
         (matrixMutationWord (Function.Embedding.refl (Fin 2)) (0 : Matrix (Fin 2) (Fin 2) ℤ)
@@ -132,34 +131,6 @@ example :
     (by decide) [] (Equiv.swap (0 : Fin 2) 1) fun i j ↦ ?_⟩
   rw [matrixMutationWord_nil, hcomp]
   rfl
-
-/-- Distinct valid Dynkin types have realizations in different mutation classes, even after
-simultaneous relabelling of their indices. -/
-theorem exists_inequivalent_realizations_of_dynkinType_ne {t₁ t₂ : DynkinType}
-    (ht₁ : t₁.Valid) (ht₂ : t₂.Valid) (hne : t₁ ≠ t₂) :
-    ∃ (B₁ : ExchangeMatrix (Function.Embedding.refl (Fin t₁.rank)))
-      (B₂ : ExchangeMatrix (Function.Embedding.refl (Fin t₂.rank))),
-      B₁.matrix.cartanCompanion = t₁.cartanMatrixᵀ ∧ B₂.matrix.cartanCompanion = t₂.cartanMatrixᵀ ∧
-      TauCeti.IsFiniteType B₁.matrix.cartanCompanion ∧
-      TauCeti.IsFiniteType B₂.matrix.cartanCompanion ∧
-      ¬ ∃ (e : Fin t₁.rank ≃ Fin t₂.rank) (w : List (Fin t₂.rank)),
-        B₁.matrix = (matrixMutationWord (Function.Embedding.refl (Fin t₂.rank))
-          B₂.matrix w).submatrix e e := by
-  obtain ⟨B₁, hB₁, -, hft₁, hc₁⟩ := DynkinType.exists_exchangeMatrix_cartanCompanion_eq_transpose
-    t₁ ht₁
-  obtain ⟨B₂, hB₂, -, hft₂, hc₂⟩ := DynkinType.exists_exchangeMatrix_cartanCompanion_eq_transpose
-    t₂ ht₂
-  refine ⟨B₁, B₂, hB₁, hB₂, hft₁, hft₂, fun hmut ↦ hne ?_⟩
-  have ht₁' := B₁.isSkewSymmetrizable_matrix.dynkinTypeOfConnected_eq_of_valid hc₁
-    ⟨[], by simpa using hft₁⟩ ht₁ [] (Equiv.refl _) fun i j ↦ by
-      simpa using congrArg (fun M ↦ M i j) hB₁
-  have ht₂' := B₂.isSkewSymmetrizable_matrix.dynkinTypeOfConnected_eq_of_valid hc₂
-    ⟨[], by simpa using hft₂⟩ ht₂ [] (Equiv.refl _) fun i j ↦ by
-      simpa using congrArg (fun M ↦ M i j) hB₂
-  rw [← ht₁', ← ht₂']
-  exact (Matrix.IsSkewSymmetrizable.exists_equiv_matrixMutationWord_eq_iff_dynkinTypeOfConnected_eq
-    B₁.isSkewSymmetrizable_matrix hc₁ ⟨[], by simpa using hft₁⟩
-    B₂.isSkewSymmetrizable_matrix hc₂ ⟨[], by simpa using hft₂⟩).mp hmut
 
 /-- Realizations of the distinct valid Dynkin types `B₃` and `C₃` of the same rank, that is,
 exchange matrices whose Cartan companions are the transposed Cartan matrices of `B₃` and `C₃`,
