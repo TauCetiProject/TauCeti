@@ -13,9 +13,9 @@ import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Function.Lp.BallAverage
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Integral.Lebesgue.CompactlySupported
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Affine
-import TauCeti.Topology.Semicontinuity.Approximation
 
 /-!
 # Ball means by continuous minorants
@@ -222,40 +222,40 @@ private theorem aemeasurable_and_lintegral_le_of_ballMean_le
       ∫⁻ y in ball x r, (s y - c).toENNReal ∂μ ≤
         ENNReal.ofReal ((m - c) * μ.real (ball x r)) := by
   classical
-  -- Extended by `⊤` off the closed ball, the excess is lower semicontinuous everywhere, so it is
-  -- an increasing limit of continuous functions `g n`; each `c + g n` is a continuous minorant.
+  -- Extended by `⊤` off the closed ball, the excess is lower semicontinuous everywhere, so its
+  -- integral is the supremum over compactly supported continuous `g` below it; each `c + g` is
+  -- a continuous minorant.
   have hcont : Continuous fun e : EReal ↦ (e - c).toENNReal := by
     simpa only [Function.comp_def, sub_eq_add_neg, ← EReal.coe_neg] using
       EReal.continuous_toENNReal.comp (EReal.continuous_add_coe (-c))
   have hlsc := hcont.comp_lowerSemicontinuous
     (hs.lowerSemicontinuous_piecewise_top isClosed_closedBall)
     fun _ _ h ↦ EReal.toENNReal_le_toENNReal (EReal.sub_le_sub h le_rfl)
-  obtain ⟨g, hmono, hsup⟩ := hlsc.exists_boundedContinuous_monotone_iSup_eq
-  have hgm (n : ℕ) : Measurable fun y ↦ (g n y : ℝ≥0∞) :=
-    (g n).continuous.measurable.coe_nnreal_ennreal
-  -- On the closed ball the approximations increase to the excess of `s` over `c`.
-  have heq : ∀ y ∈ closedBall x r, ⨆ n, (g n y : ℝ≥0∞) = (s y - c).toENNReal := fun y hy ↦ by
-    rw [hsup y, Function.comp_apply, Set.piecewise_eq_of_mem _ _ _ hy]
-  have heqB : EqOn (fun y ↦ ⨆ n, (g n y : ℝ≥0∞)) (fun y ↦ (s y - c).toENNReal) (ball x r) :=
+  -- On the closed ball the extension is the excess of `s` over `c`.
+  have heq : ∀ y ∈ closedBall x r,
+      ((fun e : EReal ↦ (e - c).toENNReal) ∘ (closedBall x r).piecewise s ⊤) y =
+        (s y - c).toENNReal := fun y hy ↦ by
+    rw [Function.comp_apply, Set.piecewise_eq_of_mem _ _ _ hy]
+  have heqB : EqOn ((fun e : EReal ↦ (e - c).toENNReal) ∘ (closedBall x r).piecewise s ⊤)
+      (fun y ↦ (s y - c).toENNReal) (ball x r) :=
     fun y hy ↦ heq y (ball_subset_closedBall hy)
-  refine ⟨(Measurable.iSup hgm).aemeasurable.congr
-    ((ae_restrict_mem measurableSet_ball).mono heqB), ?_⟩
-  rw [← setLIntegral_congr_fun measurableSet_ball heqB, lintegral_iSup hgm hmono]
-  refine iSup_le fun n ↦ ?_
-  have hint : IntegrableOn (fun y ↦ (g n y : ℝ)) (ball x r) μ :=
-    (NNReal.continuous_coe.comp (g n).continuous).continuousOn.integrableOn_ball
+  refine ⟨hlsc.measurable.aemeasurable.congr ((ae_restrict_mem measurableSet_ball).mono heqB), ?_⟩
+  rw [← setLIntegral_congr_fun measurableSet_ball heqB,
+    hlsc.lintegral_eq_iSup_lintegral_compactlySupported]
+  refine iSup₂_le fun g hg ↦ ?_
+  have hint : IntegrableOn (fun y ↦ (g y : ℝ)) (ball x r) μ :=
+    (NNReal.continuous_coe.comp g.continuous).continuousOn.integrableOn_ball
   rw [lintegral_coe_eq_integral _ hint]
   refine ENNReal.ofReal_le_ofReal ?_
   rcases eq_or_ne (μ (ball x r)) 0 with h₀ | h₀
   · simp [Measure.real, h₀, Measure.restrict_eq_zero.2 h₀]
-  -- The function `c + g n` is a continuous minorant of `s` on the closed ball.
-  let φ : C(E, ℝ) := ⟨fun y ↦ c + g n y, by fun_prop⟩
+  -- The function `c + g` is a continuous minorant of `s` on the closed ball.
+  let φ : C(E, ℝ) := ⟨fun y ↦ c + g y, by fun_prop⟩
   have hφ : ∀ y ∈ closedBall x r, (φ y : EReal) ≤ s y := fun y hy ↦ by
-    have hle : (g n y : ℝ≥0∞) ≤ (s y - c).toENNReal := heq y hy ▸ le_iSup (fun k ↦ (g k y : ℝ≥0∞)) n
-    calc (φ y : EReal) = c + ((g n y : ℝ≥0∞) : EReal) := by
+    calc (φ y : EReal) = c + ((g y : ℝ≥0∞) : EReal) := by
           simp [φ, EReal.coe_nnreal_eq_coe_real]
       _ ≤ c + ((s y - c).toENNReal : EReal) :=
-          add_le_add_right (EReal.coe_ennreal_le_coe_ennreal_iff.2 hle) _
+          add_le_add_right (EReal.coe_ennreal_le_coe_ennreal_iff.2 ((hg y).trans_eq (heq y hy))) _
       _ = s y := (EReal.eq_coe_add_toENNReal_sub (hc y hy)).symm
   exact (setAverage_const_add_le_iff hint h₀ measure_ball_lt_top.ne).1
     (EReal.coe_le_coe_iff.1 ((φ.setAverage_le_ballMean hφ).trans hm))
