@@ -73,7 +73,9 @@ holonomy of a flat connection is locally trivial: every point of the base has a 
 which all `C²` loops have trivial holonomy
 (`exists_isOpen_forall_holonomy_eq_one_of_gaugeCurvature_eq_zero`, in the namespace
 `TauCeti.PrincipalBundle.IsConnectionForm`).
-Invariance of holonomy under homotopies of loops is not proved here.
+Homotopy invariance of holonomy is proved in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Flat.Monodromy`
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_of_homotopic`).
 
 ## Main results
 
