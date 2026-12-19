@@ -30,7 +30,7 @@ Its affine reflections are `s_{β,c}(λ) = λ - (⟨λ, β^∨⟩ - c ℓ_β) β
 `M_ℓ` is spanned by the `(ℓ/d_β) β` (`RootPairing.corootSpan_levelPairing_of_dvd`), which is
 `ℓ ℤΦ^∨` through a form identifying `β` with `d_β β^∨`
 (`RootPairing.corootSpan_levelPairing_eq_map_of_dvd`). These are the two descriptions of Sawin's
-Lemma 1.
+Lemma 1, proved in `LevelPairing.lean`.
 
 `W_ℓ` and its dot action commute with the translations by the weights `χ` with `⟨χ, β^∨⟩ = 0` for
 every root `β` (`RootPairing.apply_add_of_mem_affineWeylGroup_levelPairing`,
@@ -40,8 +40,6 @@ every root `β` (`RootPairing.apply_add_of_mem_affineWeylGroup_levelPairing`,
 
 * `RootPairing.dotAction_affineCoreflection_levelPairing`: the generators of the dot action.
 * `RootPairing.mem_affineWeylGroup_levelPairing_iff`: `W_ℓ = W ⋉ M_ℓ`.
-* `RootPairing.corootSpan_levelPairing_of_coprime`, `RootPairing.corootSpan_levelPairing_of_dvd`,
-  `RootPairing.corootSpan_levelPairing_eq_map_of_dvd`: the lattice `M_ℓ` in the two cases.
 * `RootPairing.dotAction_apply_add_of_mem_affineWeylGroup_levelPairing`: the dot action of
   `W_ℓ` commutes with the translations by `X^W`.
 

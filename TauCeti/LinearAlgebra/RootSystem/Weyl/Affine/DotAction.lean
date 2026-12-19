@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 
 /-!
 # The dot action of the affine Weyl group
@@ -27,6 +28,10 @@ The dot action commutes with the translations by the vectors on which every root
 (`RootPairing.dotAction_apply_add_of_mem_affineWeylGroup`), as the affine Weyl group does
 (`RootPairing.apply_add_of_mem_affineWeylGroup`).
 
+On the weights `M` of `P`, a Weyl group element `w` acts linearly through `Equiv.weightHom P w`,
+and `AffineEquiv.dotAction` with the Weyl vector of a base is the finite dot action
+`TauCeti.dotAction` (`TauCeti.affineDotAction_weightHom_toAffineEquiv`).
+
 ## Main results
 
 * `RootPairing.dotAction_affineCoreflection`: the dot action of an affine reflection.
@@ -34,6 +39,9 @@ The dot action commutes with the translations by the vectors on which every root
   dot actions of the affine reflections `s_{αᵢ,k}`, `k ∈ ℤ`.
 * `RootPairing.dotAction_apply_add_of_mem_affineWeylGroup`: the dot action of the affine Weyl
   group commutes with the translations by the vectors on which every root vanishes.
+* `TauCeti.affineDotAction_weightHom_toAffineEquiv`: on the linear Weyl group acting on the
+  weights, `AffineEquiv.dotAction` with the Weyl vector of a base is the dot action
+  `TauCeti.dotAction` of the Weyl group.
 -/
 
 public section
@@ -72,3 +80,23 @@ theorem dotAction_apply_add_of_mem_affineWeylGroup {f : N ≃ᵃ[R] N}
   abel
 
 end RootPairing
+
+namespace TauCeti
+
+open RootPairing
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] (P : RootPairing ι R M N) [CharZero R] (b : P.Base) [Finite ι]
+  [Invertible (2 : R)]
+
+/-- **The affine dot action extends the dot action of the Weyl group**: on the linear action of a
+Weyl group element `w` on the weights, `AffineEquiv.dotAction` with the Weyl vector `ρ` of a base
+is `TauCeti.dotAction`, `w ⬝ x = w (x + ρ) - ρ`. -/
+@[simp]
+theorem affineDotAction_weightHom_toAffineEquiv (w : P.weylGroup) (x : M) :
+    AffineEquiv.dotAction (weylVector P b) (Equiv.weightHom P w).toAffineEquiv x =
+      dotAction P b w x := by
+  rw [AffineEquiv.dotAction_apply, dotAction_def]
+  rfl
+
+end TauCeti
