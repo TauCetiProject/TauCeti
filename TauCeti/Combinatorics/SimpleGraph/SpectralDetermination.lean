@@ -317,6 +317,11 @@ theorem IsBipartite.of_adjSpectrum_eq (hG : G.IsBipartite) (h : G.adjSpectrum = 
   rw [isBipartite_iff_rootMultiplicity_neg] at hG ⊢
   simpa only [hχ] using hG
 
+/-- Graphs with equal adjacency spectra are bipartite simultaneously. -/
+theorem isBipartite_iff_of_adjSpectrum_eq (h : G.adjSpectrum = H.adjSpectrum) :
+    G.IsBipartite ↔ H.IsBipartite :=
+  ⟨fun hb ↦ hb.of_adjSpectrum_eq h, fun hb ↦ hb.of_adjSpectrum_eq h.symm⟩
+
 /-! ### Regular graphs -/
 
 /-- If a `k`-regular graph and another finite graph have the same adjacency spectrum, so do their
@@ -397,6 +402,13 @@ theorem IsRegularOfDegree.connected_of_adjSpectrum_eq {k : ℕ} (hG : G.IsRegula
     (hc : G.Connected) (h : G.adjSpectrum = H.adjSpectrum) : H.Connected := by
   rw [← card_connectedComponent_eq_one_iff] at hc ⊢
   rw [hG.card_connectedComponent_eq_of_adjSpectrum_eq h, hc]
+
+/-- **The adjacency spectrum recognizes connected graphs among regular graphs.** -/
+theorem IsRegularOfDegree.connected_iff_of_adjSpectrum_eq {k : ℕ}
+    (hG : G.IsRegularOfDegree k) (h : G.adjSpectrum = H.adjSpectrum) :
+    G.Connected ↔ H.Connected := by
+  rw [← card_connectedComponent_eq_one_iff, ← card_connectedComponent_eq_one_iff,
+    hG.card_connectedComponent_eq_of_adjSpectrum_eq h]
 
 /-! ### Graphs determined by their adjacency spectrum -/
 
