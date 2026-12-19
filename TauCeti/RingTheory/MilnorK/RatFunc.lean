@@ -556,12 +556,12 @@ theorem ratFuncResidue_map_ratFuncMapRingHom {p : F[X]} {q : F'[X]} (hp : Irredu
       multiplicity q (p.map (algebraMap F F')) •
         map (Ideal.quotientMap _ (mapRingHom (algebraMap F F'))
           (Ideal.span_singleton_le_comap_span_singleton_iff.2 hqp)) (ratFuncResidue F hp y) := by
-  let _ : Algebra (RatFunc F) (RatFunc F') := (ratFuncMapRingHom F F').toAlgebra
+  let _ := ratFuncMapAlgebra F F'
   -- The place of `q` lies over the place of `p`, with ramification index `e`.
   have hord (r : RatFunc F) :
       (adicOfIrreducible hq).valuation.ord (algebraMap (RatFunc F) (RatFunc F') r) =
         multiplicity q (p.map (algebraMap F F')) * (adicOfIrreducible hp).valuation.ord r := by
-    rw [Place.ord_valuation, Place.ord_valuation, RingHom.algebraMap_toAlgebra,
+    rw [Place.ord_valuation, Place.ord_valuation, algebraMap_ratFuncMapAlgebra,
       ratFuncMapRingHom_eq_mapRingHom]
     exact ord_adicOfIrreducible_mapRingHom_of_dvd_map _ _ hp hq hqp r
   have he : (0 : ℤ) < multiplicity q (p.map (algebraMap F F')) := by
@@ -571,9 +571,9 @@ theorem ratFuncResidue_map_ratFuncMapRingHom {p : F[X]} {q : F'[X]} (hp : Irredu
   -- The ramification formula for the residue, read through `F[t]/(p)` and `F'[t]/(q)`.
   have key := Valuation.milnorResidue_map_algebraMap (adicOfIrreducible hp).valuation
     (adicOfIrreducible hq).valuation _ (ord_polyUnit_self hp) _ (ord_polyUnit_self hq) hord y
-  rw [RingHom.algebraMap_toAlgebra] at key
+  rw [algebraMap_ratFuncMapAlgebra] at key
   have hmap := RingHom.congr_fun (congrArg map (residueFieldToQuotient_comp_algebraMap
-    (RingHom.algebraMap_toAlgebra (ratFuncMapRingHom F F')) hp hq hqp))
+    (algebraMap_ratFuncMapAlgebra F F') hp hq hqp))
     ((adicOfIrreducible hp).valuation.milnorResidue _ (ord_polyUnit_self hp) y)
   simp only [map_comp, RingHom.comp_apply] at hmap
   simp only [ratFuncResidue, AddMonoidHom.coe_comp, Function.comp_apply,
@@ -651,18 +651,18 @@ ramification index one. -/
 theorem ratFuncInftyResidue_map_ratFuncMapRingHom (y : MilnorK (RatFunc F)) :
     ratFuncInftyResidue F' (map (ratFuncMapRingHom F F') y) =
       map (algebraMap F F') (ratFuncInftyResidue F y) := by
-  let _ : Algebra (RatFunc F) (RatFunc F') := (ratFuncMapRingHom F F').toAlgebra
+  let _ := ratFuncMapAlgebra F F'
   have hord (r : RatFunc F) : (infty F').valuation.ord (algebraMap (RatFunc F) (RatFunc F') r) =
       1 * (infty F).valuation.ord r := by
-    rw [Place.ord_valuation, Place.ord_valuation, RingHom.algebraMap_toAlgebra,
+    rw [Place.ord_valuation, Place.ord_valuation, algebraMap_ratFuncMapAlgebra,
       ratFuncMapRingHom_eq_mapRingHom, ord_infty_mapRingHom, one_mul]
   have := Valuation.HasExtension.of_ord_algebraMap_eq_mul one_pos hord
   -- The ramification formula for the residue with `e = 1`, read through `F` and `F'`.
   have key := Valuation.milnorResidue_map_algebraMap (infty F).valuation (infty F').valuation _
     (ord_infty_inv_mk0_X F) _ (ord_infty_inv_mk0_X F') hord y
-  rw [RingHom.algebraMap_toAlgebra] at key
+  rw [algebraMap_ratFuncMapAlgebra] at key
   have hmap := RingHom.congr_fun (congrArg map (inftyResidueFieldToConst_comp_algebraMap
-    (RingHom.algebraMap_toAlgebra (ratFuncMapRingHom F F'))))
+    (algebraMap_ratFuncMapAlgebra F F')))
     ((infty F).valuation.milnorResidue _ (ord_infty_inv_mk0_X F) y)
   simp only [map_comp, RingHom.comp_apply] at hmap
   simp only [ratFuncInftyResidue, AddMonoidHom.coe_comp, Function.comp_apply,

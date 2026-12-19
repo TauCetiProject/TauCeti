@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Diagonal
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
+import TauCeti.Order.Northcott.Comparison
 
 /-!
 # Spectrum and resolvent of diagonal operators
@@ -46,6 +47,9 @@ compactness of the resolvent of a tensor sum to counting pairs of eigenvalues
 * `HilbertBasis.inner_resolvent_diagonalPMap`: the coordinates of the resolvent.
 * `HilbertBasis.spectrum_diagonalPMap`: the spectrum is the closure of the coefficients.
 * `HilbertBasis.hasCompactResolvent_diagonalPMap_iff`: the compact resolvent criterion.
+* `HilbertBasis.northcott_sq_of_hasCompactResolvent_diagonalPMap`: the squared coefficients of a
+  diagonal operator with real coefficients and compact resolvent have only finitely many members
+  below every bound.
 
 ## References
 
@@ -187,5 +191,18 @@ theorem hasCompactResolvent_diagonalPMap_iff :
     isCompactOperator_diagonal_iff]
   refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
   simpa only [resolventEntries_apply, norm_inv] using h0
+
+variable {b} in
+/-- **The squared eigenvalues of an operator with compact resolvent.** If the diagonal operator
+`b.diagonalPMap λ` with real coefficients has compact resolvent, then only finitely many of the
+squares `λ i ²` lie below every bound. -/
+theorem northcott_sq_of_hasCompactResolvent_diagonalPMap {lam : ι → ℝ}
+    (h : (b.diagonalPMap fun i ↦ (lam i : 𝕜)).HasCompactResolvent) :
+    Northcott fun i ↦ lam i ^ 2 :=
+  have := (b.hasCompactResolvent_diagonalPMap_iff _).1 h
+  -- `x ^ 2` is Northcott when `|x|` is, since `|x| ≤ x ^ 2 + 1`.
+  Northcott.of_le_add (h := fun i ↦ ‖(lam i : 𝕜)‖) 1 fun i ↦ by
+    rw [RCLike.norm_ofReal]
+    nlinarith [abs_nonneg (lam i), sq_abs (lam i)]
 
 end HilbertBasis
