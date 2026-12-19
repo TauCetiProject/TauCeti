@@ -67,7 +67,7 @@ action, which is the rotation `Ad_g û = (g u)^` of `ℝ³`
 (`TauCeti.adjointRepresentation_specialOrthogonalThreeEquiv`), and its identification `B♭` of the
 Lie algebra with its dual is `û ↦ ν_u`
 (`TauCeti.specialOrthogonalThreeForm_specialOrthogonalThreeEquiv`). Through it momentum maps of
-actions of `SO(3)` take values in the Lie algebra (`TauCeti.lieAlgebraMomentumMap`).
+actions of `SO(3)` take values in the Lie algebra (`TauCeti.lieAlgebraMomentMap`).
 
 As for the special unitary group, matrices carry the `ℓ²` operator norm: the statements are made
 with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNormedAlgebraReal`.

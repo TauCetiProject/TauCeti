@@ -17,8 +17,8 @@ on a finite-dimensional `𝔤` identifies `𝔤` with `𝔤*` by `B♭ : X ↦ B
 
 `μ_B = B♭⁻¹ ∘ μ : M → 𝔤`, characterized by `B (μ_B x) = μ x`
 
-(`TauCeti.lieAlgebraMomentumMap`, `TauCeti.apply_lieAlgebraMomentumMap`,
-`TauCeti.lieAlgebraMomentumMap_eq_iff`). Conversely a map
+(`TauCeti.lieAlgebraMomentMap`, `TauCeti.apply_lieAlgebraMomentMap`,
+`TauCeti.lieAlgebraMomentMap_eq_iff`). Conversely a map
 `Φ : M → 𝔤` is `μ_B` for `μ = B♭ ∘ Φ`, the map `x ↦ B (Φ x)`. Scaling `B` by `c ≠ 0` scales
 `μ_B` by `c⁻¹`, so `μ_B` depends on `B` and not only on its line.
 
@@ -27,7 +27,7 @@ representation `Ad`, the identification `B♭` intertwines `Ad` with the coadjoi
 `Ad*` (`TauCeti.Representation.IsInvariantForm.toDual_symm_dual_apply`). So `μ_B` is equivariant
 for `Ad` exactly where `μ` is equivariant for `Ad*`: for `g ∈ G` and `x ∈ M`,
 `μ_B (g • x) = Ad_g (μ_B x)` holds exactly when `μ (g • x) = Ad*_g (μ x)`
-(`TauCeti.lieAlgebraMomentumMap_smul_eq_adjointRepresentation_iff`). For a coadjoint-equivariant
+(`TauCeti.lieAlgebraMomentMap_smul_eq_adjointRepresentation_iff`). For a coadjoint-equivariant
 momentum map (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), `μ_B` is therefore
 `Ad`-equivariant.
 
@@ -37,17 +37,17 @@ this covers tori, on which the Killing form vanishes. On a semisimple Lie algebr
 is nondegenerate and invariant under every automorphism. For the rotation group `SO(3)` acting on
 `T*ℝ³`, the dot product read through the hat map `u ↦ (v ↦ u ⨯₃ v)` is invariant, and `μ_B` is
 the angular momentum `q ⨯₃ p`
-(`TauCeti.CotangentBundle.lieAlgebraMomentumMap_momentMap_specialOrthogonalGroup`).
+(`TauCeti.CotangentBundle.lieAlgebraMomentMap_momentMap_specialOrthogonalGroup`).
 
 ## Main definitions
 
-* `TauCeti.lieAlgebraMomentumMap B hB μ`: the map `μ_B = B♭⁻¹ ∘ μ : M → 𝔤`.
+* `TauCeti.lieAlgebraMomentMap B hB μ`: the map `μ_B = B♭⁻¹ ∘ μ : M → 𝔤`.
 
 ## Main results
 
-* `TauCeti.apply_lieAlgebraMomentumMap`: `B (μ_B x) = μ x`.
-* `TauCeti.lieAlgebraMomentumMap_eq_iff`: `μ_B x = X` exactly when `μ x = B X`.
-* `TauCeti.lieAlgebraMomentumMap_smul_eq_adjointRepresentation_iff`: for an `Ad`-invariant `B`,
+* `TauCeti.apply_lieAlgebraMomentMap`: `B (μ_B x) = μ x`.
+* `TauCeti.lieAlgebraMomentMap_eq_iff`: `μ_B x = X` exactly when `μ x = B X`.
+* `TauCeti.lieAlgebraMomentMap_smul_eq_adjointRepresentation_iff`: for an `Ad`-invariant `B`,
   `μ_B (g • x) = Ad_g (μ_B x)` exactly when `μ (g • x) = Ad*_g (μ x)`.
 
 ## References
@@ -71,29 +71,29 @@ variable {K M 𝔤 : Type*} [Field K] [AddCommGroup 𝔤] [Module K 𝔤] [Finit
 variable (B : LinearMap.BilinForm K 𝔤) (hB : B.Nondegenerate) in
 /-- The **momentum map with values in the Lie algebra** `μ_B = B♭⁻¹ ∘ μ : M → 𝔤` of a map
 `μ : M → 𝔤*`, through a nondegenerate bilinear form `B` on `𝔤`: `μ_B x` is the element `X` of
-`𝔤` with `B X = μ x` (`TauCeti.lieAlgebraMomentumMap_eq_iff`). -/
-def lieAlgebraMomentumMap (μ : M → Module.Dual K 𝔤) (x : M) : 𝔤 :=
+`𝔤` with `B X = μ x` (`TauCeti.lieAlgebraMomentMap_eq_iff`). -/
+def lieAlgebraMomentMap (μ : M → Module.Dual K 𝔤) (x : M) : 𝔤 :=
   (B.toDual hB).symm (μ x)
 
 variable {B : LinearMap.BilinForm K 𝔤} {hB : B.Nondegenerate}
 
-theorem lieAlgebraMomentumMap_apply (μ : M → Module.Dual K 𝔤) (x : M) :
-    lieAlgebraMomentumMap B hB μ x = (B.toDual hB).symm (μ x) :=
+theorem lieAlgebraMomentMap_apply (μ : M → Module.Dual K 𝔤) (x : M) :
+    lieAlgebraMomentMap B hB μ x = (B.toDual hB).symm (μ x) :=
   (rfl)
 
 /-- **The covector of `μ_B x` is `μ x`**: `B (μ_B x) = μ x`. -/
 @[simp]
-theorem apply_lieAlgebraMomentumMap (μ : M → Module.Dual K 𝔤) (x : M) :
-    B (lieAlgebraMomentumMap B hB μ x) = μ x :=
+theorem apply_lieAlgebraMomentMap (μ : M → Module.Dual K 𝔤) (x : M) :
+    B (lieAlgebraMomentMap B hB μ x) = μ x :=
   LinearMap.ext fun Y ↦ by
-    rw [lieAlgebraMomentumMap_apply, LinearMap.BilinForm.apply_toDual_symm_apply]
+    rw [lieAlgebraMomentMap_apply, LinearMap.BilinForm.apply_toDual_symm_apply]
 
 /-- **The value of `μ_B` is the element whose covector is the value of `μ`**: `μ_B x = X` exactly
 when `μ x = B X`. -/
-theorem lieAlgebraMomentumMap_eq_iff {μ : M → Module.Dual K 𝔤} {x : M} {X : 𝔤} :
-    lieAlgebraMomentumMap B hB μ x = X ↔ μ x = B X := by
-  refine ⟨fun h ↦ by rw [← h, apply_lieAlgebraMomentumMap], fun h ↦ ?_⟩
-  rw [lieAlgebraMomentumMap_apply, h, LinearEquiv.symm_apply_eq]
+theorem lieAlgebraMomentMap_eq_iff {μ : M → Module.Dual K 𝔤} {x : M} {X : 𝔤} :
+    lieAlgebraMomentMap B hB μ x = X ↔ μ x = B X := by
+  refine ⟨fun h ↦ by rw [← h, apply_lieAlgebraMomentMap], fun h ↦ ?_⟩
+  rw [lieAlgebraMomentMap_apply, h, LinearEquiv.symm_apply_eq]
   exact LinearMap.ext fun Y ↦ (LinearMap.BilinForm.toDual_def hB).symm
 
 end Field
@@ -111,12 +111,12 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 adjoint representation, `μ_B (g • x) = Ad_g (μ_B x)` holds exactly when
 `μ (g • x) = Ad*_g (μ x)`: the identification `B♭` intertwines `Ad` with the coadjoint
 representation `Ad*`. -/
-theorem lieAlgebraMomentumMap_smul_eq_adjointRepresentation_iff
+theorem lieAlgebraMomentMap_smul_eq_adjointRepresentation_iff
     (hBG : Representation.IsInvariantForm (Lie.adjointRepresentation 𝕜 I G) B) {g : G} {x : M} :
-    lieAlgebraMomentumMap B hB μ (g • x) =
-        Lie.adjointRepresentation 𝕜 I G g (lieAlgebraMomentumMap B hB μ x) ↔
+    lieAlgebraMomentMap B hB μ (g • x) =
+        Lie.adjointRepresentation 𝕜 I G g (lieAlgebraMomentMap B hB μ x) ↔
       μ (g • x) = Lie.coadjointRepresentation 𝕜 I G g (μ x) := by
-  rw [lieAlgebraMomentumMap_apply, lieAlgebraMomentumMap_apply,
+  rw [lieAlgebraMomentMap_apply, lieAlgebraMomentMap_apply,
     ← hBG.toDual_symm_dual_apply hB, ← Lie.coadjointRepresentation_def,
     (B.toDual hB).symm.injective.eq_iff]
 
