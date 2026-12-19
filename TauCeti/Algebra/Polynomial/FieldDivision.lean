@@ -17,7 +17,9 @@ relation has degree at least `deg p - deg (gcd p q)`: this is the degree bound b
 nonvanishing of the principal subresultant coefficient at the degree of the gcd.
 
 Two polynomials over a field that are not coprime have a monic irreducible common factor
-(`Polynomial.exists_monic_irreducible_dvd_of_not_isCoprime`).
+(`Polynomial.exists_monic_irreducible_dvd_of_not_isCoprime`). A divisor of a nonzero constant
+times a product of monic irreducible polynomials is its leading coefficient times the product of
+a subset of the factors (`Polynomial.exists_subset_eq_C_mul_prod_of_dvd`).
 
 The file also records the degree of a Euclidean quotient: `natDegree (p / q) = deg p - deg q` for
 `q ≠ 0` (`Polynomial.natDegree_div`), and how the remainder `p % q` changes when `p` or `q` is
@@ -46,6 +48,41 @@ theorem exists_monic_irreducible_dvd_of_not_isCoprime {x y : K[X]} (hxy : ¬IsCo
     h.1 ▸ dvd_zero X, h.2 ▸ dvd_zero X⟩) fun z hz hzx hzy ↦ ?_)
   obtain ⟨u, hum, hu, huz⟩ := exists_monic_irreducible_factor z hz.not_isUnit
   exact hcon ⟨u, hu, hum, huz.trans hzx, huz.trans hzy⟩
+
+/-- A divisor `G` of `a ∏_{i ∈ T} vᵢ` over a field, with `a ≠ 0` and the `vᵢ` monic and
+irreducible, is `lc(G) ∏_{i ∈ S} vᵢ` for a subset `S` of `T`. The `vᵢ` may repeat.
+
+Adapted from B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/Recombination.lean`
+(https://github.com/bjbraams/lean-POLY). -/
+theorem exists_subset_eq_C_mul_prod_of_dvd {ι : Type*} {T : Finset ι} {G : K[X]} {a : K}
+    (ha : a ≠ 0) {v : ι → K[X]} (hmon : ∀ i ∈ T, (v i).Monic)
+    (hirr : ∀ i ∈ T, Irreducible (v i)) (hG : G ∣ C a * ∏ i ∈ T, v i) :
+    ∃ S ⊆ T, G = C G.leadingCoeff * ∏ i ∈ S, v i := by
+  classical
+  induction T using Finset.induction_on generalizing G with
+  | empty =>
+    refine ⟨∅, subset_rfl, ?_⟩
+    rw [Finset.prod_empty, mul_one] at hG ⊢
+    have h0 : G.natDegree = 0 :=
+      Nat.le_zero.mp ((natDegree_le_of_dvd hG (C_ne_zero.mpr ha)).trans (natDegree_C a).le)
+    rw [← coeff_natDegree, h0]
+    exact eq_C_of_natDegree_eq_zero h0
+  | insert j T hj ih =>
+    have hmonT : ∀ i ∈ T, (v i).Monic := fun i hi ↦ hmon i (Finset.mem_insert_of_mem hi)
+    have hirrT : ∀ i ∈ T, Irreducible (v i) := fun i hi ↦ hirr i (Finset.mem_insert_of_mem hi)
+    rw [Finset.prod_insert hj, mul_left_comm] at hG
+    by_cases hjG : v j ∣ G
+    · obtain ⟨G', rfl⟩ := hjG
+      have hj' := hmon j (Finset.mem_insert_self j T)
+      obtain ⟨S, hS, hG'⟩ := ih hmonT hirrT ((mul_dvd_mul_iff_left hj'.ne_zero).mp hG)
+      refine ⟨insert j S, Finset.insert_subset_insert j hS, ?_⟩
+      rw [Finset.prod_insert (fun h ↦ hj (hS h)), leadingCoeff_mul, hj'.leadingCoeff, one_mul]
+      conv_lhs => rw [hG']
+      ring
+    · have hcop : IsCoprime G (v j) :=
+        ((hirr j (Finset.mem_insert_self j T)).coprime_iff_not_dvd.mpr hjG).symm
+      obtain ⟨S, hS, hG'⟩ := ih hmonT hirrT (hcop.dvd_of_dvd_mul_left hG)
+      exact ⟨S, hS.trans (Finset.subset_insert j T), hG'⟩
 
 end
 
