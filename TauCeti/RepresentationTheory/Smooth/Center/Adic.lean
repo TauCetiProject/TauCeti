@@ -47,11 +47,11 @@ theorem ext_of_levelCenter_smodEq {𝒦 : Set (OpenSubgroup G)}
 
 /-- The smooth centre over an adically separated coefficient ring is adically separated. -/
 instance isHausdorff : IsHausdorff I (SmoothCenter.{max u v} A G) := by
-  refine isHausdorff_iff.mpr fun z hz ↦
-    ext_of_levelCenter_smodEq I (𝒦 := Set.univ) (fun U ↦ ⟨U, Set.mem_univ _, le_rfl⟩) ?_
-  intro K _ n
-  rw [map_zero, SModEq.zero]
-  exact Submodule.smul_top_le_comap_smul_top (I ^ n) (levelCenter (A := A) K).toLinearMap
-    (SModEq.zero.mp (hz n))
+  let 𝒦 : Set (OpenSubgroup G) := Set.univ
+  let ρ := fun K : 𝒦 ↦ Representation.ofMulAction A G (G ⧸ (K.val : Subgroup G))
+  exact IsHausdorff.of_injective I
+    (N := ∀ K, ↥(Subalgebra.center A (Representation.IntertwiningMap (ρ K) (ρ K))))
+    ((levelCenterLimit A 𝒦).val.comp (toLevelCenterLimit A 𝒦)).toLinearMap
+    (Subtype.val_injective.comp (toLevelCenterLimit_injective fun U ↦ ⟨U, Set.mem_univ _, le_rfl⟩))
 
 end TauCeti.SmoothCenter
