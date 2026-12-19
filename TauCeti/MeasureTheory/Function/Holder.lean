@@ -144,18 +144,6 @@ theorem _root_.MeasureTheory.eLpNorm_clm_apply_const_le (v : V) :
 
 end Evaluation
 
-section Smul
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- A scalar `L^p` function times a vector-valued `L^q` function is integrable when the exponents
-are Hölder conjugate. -/
-theorem integrable_smul {f : α → 𝕜} {g : α → E} (hf : MemLp f p μ) (hg : MemLp g q μ) :
-    Integrable (fun x ↦ f x • g x) μ :=
-  memLp_one_iff_integrable.1 (hf.smul hg)
-
-end Smul
-
 section Composition
 
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
@@ -192,6 +180,13 @@ theorem integrable_bilinear_apply (hB : MemLp B ⊤ μ) (hf : MemLp f p μ) (hg 
   exact hBf.integrable_apply hg
 
 end Bilinear
+
+/-- A scalar `L^p` function times a vector-valued `L^q` function is integrable when the exponents
+are Hölder conjugate. -/
+theorem integrable_smul {R E : Type*} [NormedRing R] [NormedAddCommGroup E]
+    [MulActionWithZero R E] [IsBoundedSMul R E] {f : α → R} {g : α → E} (hf : MemLp f p μ)
+    (hg : MemLp g q μ) : Integrable (fun x ↦ f x • g x) μ :=
+  memLp_one_iff_integrable.1 (hf.smul hg)
 
 end MeasureTheory.MemLp
 

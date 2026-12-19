@@ -280,16 +280,19 @@ namespace MeasureTheory.MemLp
 within any positive `Lᵖ` distance of a simple function, including at `p = ∞`, where this is
 uniform approximation off a null set. For `p < ∞` no properness is needed
 (`MeasureTheory.MemLp.exists_simpleFunc_eLpNorm_sub_lt`). -/
-theorem exists_simpleFunc_eLpNorm_sub_lt_of_properSpace [NormedSpace ℝ E] [ProperSpace E]
+theorem exists_simpleFunc_eLpNorm_sub_lt_of_properSpace [ProperSpace E]
     {p : ℝ≥0∞} {f : α → E} (hf : MemLp f p μ) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ g : SimpleFunc α E, eLpNorm (f - ⇑g) p μ < ε := by
   rcases ne_or_eq p ∞ with hp | rfl
   · obtain ⟨g, hg, -⟩ := hf.exists_simpleFunc_eLpNorm_sub_lt hp hε
     exact ⟨g, hg⟩
+  -- the density of simple functions in `L∞` is stated for a linear map; the scalars `ℤ`, which
+  -- act boundedly on every normed group, avoid assuming any module structure on `E`
+  have : IsBoundedSMul ℤ E := .of_norm_smul_le norm_zsmul_le
   obtain ⟨_, ⟨g, rfl⟩, hg⟩ := EMetric.mem_closure_iff.1
-    ((SimpleFunc.denseRange_toLpTop (μ := μ) (𝕜 := ℝ)) (hf.toLp f)) ε (pos_iff_ne_zero.2 hε)
+    ((SimpleFunc.denseRange_toLpTop (μ := μ) (𝕜 := ℤ)) (hf.toLp f)) ε (pos_iff_ne_zero.2 hε)
   refine ⟨g, (eLpNorm_congr_ae ?_).trans_lt ((Lp.edist_def _ _).symm.trans_lt hg)⟩
-  filter_upwards [hf.coeFn_toLp, SimpleFunc.coeFn_toLpTop (μ := μ) (𝕜 := ℝ) g] with x h₁ h₂
+  filter_upwards [hf.coeFn_toLp, SimpleFunc.coeFn_toLpTop (μ := μ) (𝕜 := ℤ) g] with x h₁ h₂
   simp [h₁, h₂]
 
 end MeasureTheory.MemLp
