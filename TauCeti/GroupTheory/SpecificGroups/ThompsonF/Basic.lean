@@ -12,7 +12,6 @@ public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.Order.MonotoneContinuity
 public import Mathlib.Topology.UnitInterval
-import Mathlib.Data.Finset.Sort
 import Mathlib.Order.Hom.Set
 import Mathlib.Order.Interval.Set.Image
 import Mathlib.Order.Interval.Set.OrderIso
@@ -20,8 +19,10 @@ import Mathlib.Order.Monotone.Union
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
+import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Order.Fin.Basic
+import TauCeti.Order.Hom.Set
+import TauCeti.Order.Interval.Finite
 import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
@@ -50,8 +51,8 @@ Multiplication is composition, `(f * g) t = f (g t)`.
 
 * `TauCeti.IsDyadicPLWith.strictMonoOn`, `TauCeti.IsDyadicPLWith.surjOn`: a dyadic piecewise
   linear map is strictly increasing on `[0, 1]` and maps it onto `[f 0, f 1]`.
-* `TauCeti.IsDyadicPL.comp`: dyadic piecewise linear maps are closed under composition with
-  order automorphisms fixing `0` and `1`.
+* `TauCeti.IsDyadicPL.comp`: the composition of dyadic piecewise linear maps is dyadic piecewise
+  linear when the inner map is an order automorphism fixing `0` and `1`.
 * `TauCeti.IsDyadicPLWith.symm`: the subdivision points of the inverse of a dyadic piecewise
   linear order automorphism fixing `0` and `1` are the images of those of the map, and the slopes
   are inverse.
@@ -138,23 +139,11 @@ private theorem strictMonoOn_piece (h : IsDyadicPLWith f p k) (i : Fin n) :
 
 private theorem surjOn_piece (h : IsDyadicPLWith f p k) (i : Fin n) :
     SurjOn f (Icc (p i.castSucc) (p i.succ)) (Icc (f (p i.castSucc)) (f (p i.succ))) := by
-  intro y hy
-  have hc : (0 : ℝ) < 2 ^ k i := by positivity
   have hab : p i.castSucc ≤ p i.succ := (h.strictMono Fin.castSucc_lt_succ).le
-  rw [h.apply_eq i _ ⟨hab, le_rfl⟩] at hy
-  have hmem : p i.castSucc + ((2 : ℝ) ^ k i)⁻¹ * (y - f (p i.castSucc)) ∈
-      Icc (p i.castSucc) (p i.succ) := by
-    constructor
-    · have := mul_nonneg (inv_nonneg.2 hc.le) (sub_nonneg.2 hy.1)
-      linarith
-    · have : ((2 : ℝ) ^ k i)⁻¹ * (y - f (p i.castSucc)) ≤ p i.succ - p i.castSucc := by
-        rw [inv_mul_le_iff₀ hc]
-        linarith [hy.2]
-      linarith
-  refine ⟨_, hmem, ?_⟩
-  rw [h.apply_eq i _ hmem]
-  field_simp
-  ring
+  have hc : ContinuousOn f (Icc (p i.castSucc) (p i.succ)) :=
+    (continuous_const.add (continuous_const.mul (continuous_id.sub continuous_const))).continuousOn
+      |>.congr (h.apply_eq i)
+  exact hc.surjOn_Icc (left_mem_Icc.2 hab) (right_mem_Icc.2 hab)
 
 private theorem strictMonoOn_Icc_head (h : IsDyadicPLWith f p k) (i : Fin (n + 1)) :
     StrictMonoOn f (Icc (p 0) (p i)) := by
@@ -262,29 +251,16 @@ private theorem of_finset (S : Finset ℝ) (hS : ∀ x ∈ S, x ∈ Icc (0 : ℝ
     (hf : ∀ a ∈ S, ∀ b ∈ S, a < b → (∀ x ∈ S, x ∉ Ioo a b) →
       ∃ k : ℤ, ∀ t ∈ Icc a b, f t = f a + (2 : ℝ) ^ k * (t - a)) :
     IsDyadicPL f := by
-  obtain ⟨N, hN⟩ : ∃ N, S.card = N + 1 :=
-    Nat.exists_eq_succ_of_ne_zero (Finset.card_ne_zero.mpr ⟨0, h0⟩)
-  set r := S.orderEmbOfFin hN
-  have hrS (x : ℝ) : x ∈ S ↔ ∃ j, r j = x := by
-    rw [← Finset.mem_coe, ← S.range_orderEmbOfFin hN, Set.mem_range]
-  have hr (j : Fin (N + 1)) : r j ∈ S := (hrS _).mpr ⟨j, rfl⟩
-  have gap (i : Fin N) (x : ℝ) (hx : x ∈ S) : x ∉ Ioo (r i.castSucc) (r i.succ) := by
-    obtain ⟨j, rfl⟩ := (hrS x).mp hx
-    rintro ⟨hj₁, hj₂⟩
-    rcases le_or_gt j i.castSucc with h | h
-    · exact (r.monotone h).not_gt hj₁
-    · exact (r.monotone (Fin.castSucc_lt_iff_succ_le.mp h)).not_gt hj₂
-  choose k hk using fun i : Fin N ↦
-    hf _ (hr i.castSucc) _ (hr i.succ) (r.strictMono Fin.castSucc_lt_succ) (gap i)
-  refine ⟨N, r, k, r.strictMono, ?_, ?_, fun i ↦ (hS _ (hr i)).2, hk⟩
-  · obtain ⟨j, hj⟩ := (hrS 0).mp h0
-    exact le_antisymm ((r.monotone (Fin.zero_le j)).trans hj.le) (hS _ (hr 0)).1.1
-  · obtain ⟨j, hj⟩ := (hrS 1).mp h1
-    exact le_antisymm (hS _ (hr _)).1.2 (hj.ge.trans (r.monotone (Fin.le_last j)))
+  obtain ⟨m, d, hd, hdS, hd0, hd1, hgap⟩ :=
+    S.finite_toSet.exists_strictMono_fin_consecutive (Finset.mem_coe.2 h0) (Finset.mem_coe.2 h1)
+      zero_lt_one
+  choose k hk using fun i : Fin (m + 1) ↦
+    hf _ (hdS i.castSucc) _ (hdS i.succ) (hd Fin.castSucc_lt_succ) fun x hx hxi ↦
+      hgap i hx hxi.1 hxi.2
+  exact ⟨m + 1, d, k, hd, hd0, hd1, fun i ↦ (hS _ (hdS i)).2, hk⟩
 
 /-- The composition `f ∘ g` of dyadic piecewise linear maps is dyadic piecewise linear when `g` is
-an order automorphism fixing `0` and `1`. Its subdivision points are those of `g` together with
-the preimages under `g` of those of `f`. -/
+an order automorphism fixing `0` and `1`. -/
 theorem comp {f : ℝ → ℝ} {g : ℝ ≃o ℝ} (hf : IsDyadicPL f) (hg : IsDyadicPL g)
     (hg₀ : g 0 = 0) (hg₁ : g 1 = 1) : IsDyadicPL (f ∘ g) := by
   obtain ⟨n, p, kf, hp⟩ := hf
@@ -325,7 +301,7 @@ theorem comp {f : ℝ → ℝ} {g : ℝ ≃o ℝ} (hf : IsDyadicPL f) (hg : IsDy
 
 end IsDyadicPL
 
-/-- The identity is dyadic piecewise linear, with the subdivision `0 < 1` and slope `2 ^ 0`. -/
+/-- The identity is dyadic piecewise linear. -/
 theorem isDyadicPL_id : IsDyadicPL id :=
   IsDyadicPLWith.isDyadicPL (n := 1) (p := fun i ↦ (i : ℕ)) (k := 0)
     { strictMono := Nat.strictMono_cast.comp Fin.val_strictMono
@@ -334,41 +310,22 @@ theorem isDyadicPL_id : IsDyadicPL id :=
       isDyadic := fun i ↦ Real.isDyadic_natCast _
       apply_eq := fun _ _ _ ↦ by simp }
 
-/-- An order automorphism of `ℝ` fixing the complement of `[0, 1]` maps `[0, 1]` into itself. -/
-private theorem apply_mem_Icc_of_forall_notMem {f : ℝ ≃o ℝ}
-    (hf : ∀ t ∉ Icc (0 : ℝ) 1, f t = t) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    f t ∈ Icc (0 : ℝ) 1 := by
-  by_contra h
-  rw [f.injective (hf _ h)] at h
-  exact h ht
-
-/-- An order automorphism of `ℝ` fixing the complement of `[0, 1]` fixes `0` and `1`. -/
-private theorem apply_zero_and_apply_one {f : ℝ ≃o ℝ} (hf : ∀ t ∉ Icc (0 : ℝ) 1, f t = t) :
-    f 0 = 0 ∧ f 1 = 1 := by
-  have hf' : ∀ t ∉ Icc (0 : ℝ) 1, f.symm t = t := fun t ht ↦ by rw [f.symm_apply_eq, hf t ht]
-  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-  have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
-  refine ⟨le_antisymm ?_ (apply_mem_Icc_of_forall_notMem hf h0).1,
-    le_antisymm (apply_mem_Icc_of_forall_notMem hf h1).2 ?_⟩
-  · simpa using f.monotone (apply_mem_Icc_of_forall_notMem hf' h0).1
-  · simpa using f.monotone (apply_mem_Icc_of_forall_notMem hf' h1).2
-
 /-- **Thompson's group `F`**: the order automorphisms of the real line that are the identity
 outside `[0, 1]` and dyadic piecewise linear on `[0, 1]`, i.e. affine with slopes integer powers
 of `2` on the intervals of a subdivision of `[0, 1]` at finitely many dyadic points. -/
 def ThompsonF : Subgroup (ℝ ≃o ℝ) where
   carrier := {f | (∀ t ∉ Icc (0 : ℝ) 1, f t = t) ∧ IsDyadicPL f}
   mul_mem' {f g} hf hg := by
-    obtain ⟨hg₀, hg₁⟩ := apply_zero_and_apply_one hg.1
     refine ⟨fun t ht ↦ by rw [RelIso.mul_apply, hg.1 t ht, hf.1 t ht], ?_⟩
     rw [RelIso.coe_mul]
-    exact hf.2.comp hg.2 hg₀ hg₁
+    exact hf.2.comp hg.2 (OrderIso.apply_eq_self_of_isLeast hg.1 (isLeast_Icc zero_le_one))
+      (OrderIso.apply_eq_self_of_isGreatest hg.1 (isGreatest_Icc zero_le_one))
   one_mem' := ⟨fun _ _ ↦ rfl, by rw [RelIso.coe_one]; exact isDyadicPL_id⟩
   inv_mem' {f} hf := by
-    obtain ⟨h₀, h₁⟩ := apply_zero_and_apply_one hf.1
     obtain ⟨n, p, k, h⟩ := hf.2
     exact ⟨fun t ht ↦ f.injective (by rw [RelIso.apply_inv_self, hf.1 t ht]),
-      (h.symm h₀ h₁).isDyadicPL⟩
+      (h.symm (OrderIso.apply_eq_self_of_isLeast hf.1 (isLeast_Icc zero_le_one))
+        (OrderIso.apply_eq_self_of_isGreatest hf.1 (isGreatest_Icc zero_le_one))).isDyadicPL⟩
 
 theorem mem_ThompsonF {f : ℝ ≃o ℝ} :
     f ∈ ThompsonF ↔ (∀ t ∉ Icc (0 : ℝ) 1, f t = t) ∧ IsDyadicPL f :=
@@ -388,11 +345,11 @@ theorem isDyadicPL : IsDyadicPL (f : ℝ ≃o ℝ) :=
 
 @[simp]
 theorem apply_zero : (f : ℝ ≃o ℝ) 0 = 0 :=
-  (apply_zero_and_apply_one f.property.1).1
+  OrderIso.apply_eq_self_of_isLeast f.property.1 (isLeast_Icc zero_le_one)
 
 @[simp]
 theorem apply_one : (f : ℝ ≃o ℝ) 1 = 1 :=
-  (apply_zero_and_apply_one f.property.1).2
+  OrderIso.apply_eq_self_of_isGreatest f.property.1 (isGreatest_Icc zero_le_one)
 
 @[simp]
 theorem zero_le_apply_iff {t : ℝ} : 0 ≤ (f : ℝ ≃o ℝ) t ↔ 0 ≤ t := by
@@ -435,13 +392,20 @@ theorem ext {f g : ThompsonF} (h : ∀ t ∈ Icc (0 : ℝ) 1, (f : ℝ ≃o ℝ)
 private def extend (g : ℝ → ℝ) (t : ℝ) : ℝ :=
   if t ∈ Icc (0 : ℝ) 1 then g t else t
 
+private theorem extend_of_mem {g : ℝ → ℝ} {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : extend g t = g t := by
+  rw [extend, ite_eq_left ht]
+
+private theorem extend_of_notMem {g : ℝ → ℝ} {t : ℝ} (ht : t ∉ Icc (0 : ℝ) 1) :
+    extend g t = t := by
+  rw [extend, ite_eq_right ht]
+
 private theorem strictMono_extend {g : ℝ → ℝ} (hg : IsDyadicPL g) (h0 : g 0 = 0)
     (h1 : g 1 = 1) : StrictMono (extend g) := by
   have hmaps : MapsTo g (Icc 0 1) (Icc 0 1) := by
     simpa [h0, h1] using hg.strictMonoOn.monotoneOn.mapsTo_Icc
   intro s t hst
   by_cases hs : s ∈ Icc (0 : ℝ) 1 <;> by_cases ht : t ∈ Icc (0 : ℝ) 1 <;>
-    simp only [extend, hs, ht, ↓reduceIte]
+    simp only [extend_of_mem, extend_of_notMem, hs, ht, not_false_eq_true]
   · exact hg.strictMonoOn hs ht hst
   · have : 1 < t := by
       simp only [mem_Icc, not_and_or, not_le] at ht
@@ -462,23 +426,30 @@ private theorem surjective_extend {g : ℝ → ℝ} (hg : IsDyadicPL g) (h0 : g 
   intro y
   by_cases hy : y ∈ Icc (0 : ℝ) 1
   · obtain ⟨t, ht, rfl⟩ := hg.surjOn (by rwa [h0, h1])
-    exact ⟨t, ite_eq_left ht⟩
-  · exact ⟨y, ite_eq_right hy⟩
+    exact ⟨t, extend_of_mem ht⟩
+  · exact ⟨y, extend_of_notMem hy⟩
 
 /-- The element of `F` that agrees on `[0, 1]` with a dyadic piecewise linear map `g` fixing `0`
 and `1`. -/
 def ofIsDyadicPL (g : ℝ → ℝ) (hg : IsDyadicPL g) (h0 : g 0 = 0) (h1 : g 1 = 1) : ThompsonF :=
   ⟨StrictMono.orderIsoOfSurjective (extend g) (strictMono_extend hg h0 h1)
       (surjective_extend hg h0 h1),
-    fun _ ht ↦ ite_eq_right ht, hg.congr fun _ ht ↦ (ite_eq_left ht).symm⟩
+    fun _ ht ↦ by rw [StrictMono.coe_orderIsoOfSurjective, extend_of_notMem ht],
+    hg.congr fun _ ht ↦ by rw [StrictMono.coe_orderIsoOfSurjective, extend_of_mem ht]⟩
 
+private theorem coe_ofIsDyadicPL {g : ℝ → ℝ} (hg : IsDyadicPL g) (h0 : g 0 = 0) (h1 : g 1 = 1) :
+    ⇑(ofIsDyadicPL g hg h0 h1 : ℝ ≃o ℝ) = extend g := by
+  rw [ofIsDyadicPL, StrictMono.coe_orderIsoOfSurjective]
+
+@[simp]
 theorem ofIsDyadicPL_apply_of_mem {g : ℝ → ℝ} (hg : IsDyadicPL g) (h0 : g 0 = 0) (h1 : g 1 = 1)
-    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : (ofIsDyadicPL g hg h0 h1 : ℝ ≃o ℝ) t = g t :=
-  ite_eq_left ht
+    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : (ofIsDyadicPL g hg h0 h1 : ℝ ≃o ℝ) t = g t := by
+  rw [coe_ofIsDyadicPL, extend_of_mem ht]
 
+@[simp]
 theorem ofIsDyadicPL_apply_of_notMem {g : ℝ → ℝ} (hg : IsDyadicPL g) (h0 : g 0 = 0)
-    (h1 : g 1 = 1) {t : ℝ} (ht : t ∉ Icc (0 : ℝ) 1) : (ofIsDyadicPL g hg h0 h1 : ℝ ≃o ℝ) t = t :=
-  ite_eq_right ht
+    (h1 : g 1 = 1) {t : ℝ} (ht : t ∉ Icc (0 : ℝ) 1) : (ofIsDyadicPL g hg h0 h1 : ℝ ≃o ℝ) t = t := by
+  rw [coe_ofIsDyadicPL, extend_of_notMem ht]
 
 /-- Restriction to the unit interval, as a homomorphism from `F` to the group of homeomorphisms of
 `[0, 1]`. -/
