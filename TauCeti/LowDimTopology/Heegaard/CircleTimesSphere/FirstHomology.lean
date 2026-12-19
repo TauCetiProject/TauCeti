@@ -170,18 +170,11 @@ theorem circleTimesSphereArcClass_beta :
   ext i
   fin_cases i <;> simp
 
-/-- A vector of `ℤ²` lies in `⟨(1, 0)⟩` exactly when its second coordinate vanishes. -/
-private theorem mem_span_one_zero_iff {v : Fin 2 → ℤ} : v ∈ ℤ ∙ ![1, 0] ↔ v 1 = 0 := by
-  rw [Submodule.mem_span_singleton]
-  refine ⟨fun ⟨a, ha⟩ => by simp [← ha], fun h => ⟨v 0, ?_⟩⟩
-  ext i
-  fin_cases i <;> simp [h]
-
 /-- **Every cycle of `α ∪ β` is homologous in the torus to a multiple of `α`.** The class of every
 cycle lies in `⟨(1, 0)⟩ = ⟨[α], [β]⟩`. -/
 theorem circleTimesSphereArcClass_mem_span (c : (circleTimesSphere r).arcCycles) :
-    circleTimesSphereArcClass r c ∈ Submodule.span ℤ {![1, 0], ![1, 0]} := by
-  simp [mem_span_one_zero_iff]
+    circleTimesSphereArcClass r c ∈ Submodule.span ℤ {![1, 0], ![1, 0]} :=
+  (mem_span_lens_iff 0 1).mpr (by simp)
 
 /-! ### `CurveHomology` and `H₁(T²) / ⟨[α], [β]⟩` -/
 
@@ -224,7 +217,9 @@ theorem mk_zero_one_notMem_range_circleTimesSphereCurveHomologyStraightHom :
         (Fin 2 → ℤ) ⧸ (Submodule.span ℤ {![1, 0], ![1, 0]}).toAddSubgroup) ∉
       (circleTimesSphereCurveHomologyStraightHom r).range := by
   rintro ⟨ξ, hξ⟩
-  simpa [QuotientAddGroup.eq_zero_iff, mem_span_one_zero_iff] using hξ.symm
+  have h : (![0, 1] : Fin 2 → ℤ) ∈ Submodule.span ℤ {![1, 0], ![1, 0]} := by
+    simpa [QuotientAddGroup.eq_zero_iff] using hξ.symm
+  simpa using (mem_span_lens_iff 0 1).mp h
 
 /-- **The image of `CurveHomology` is proper.** The class map
 `CurveHomology → H₁(T²) / ⟨[α], [β]⟩ = ℤ² / ⟨(1, 0)⟩ ≅ ℤ` is not onto. -/
