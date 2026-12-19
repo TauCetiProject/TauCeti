@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Linear.Finite
-public import TauCeti.CategoryTheory.Linear.FiniteAdjoint
+public import TauCeti.CategoryTheory.Linear.Finite.Basic
+public import TauCeti.CategoryTheory.Linear.Finite.Adjoint
 import Mathlib.CategoryTheory.Limits.Constructions.EpiMono
 
 /-!
@@ -49,7 +49,7 @@ noncomputable def finiteLinearRightAdjoint : D ⥤ C := by
   let _ := hC.isLeftAdjoint_of_preservesFiniteColimits hD F
   exact F.rightAdjoint
 
-/-- The corresponding adjunction; no representing adjunction is assumed. -/
+/-- The finite linear right adjoint is right adjoint to the given right exact functor. -/
 noncomputable def finiteLinearAdjunction : F ⊣ finiteLinearRightAdjoint hC hD F := by
   let _ := hC.isLeftAdjoint_of_preservesFiniteColimits hD F
   exact Adjunction.ofIsLeftAdjoint F
