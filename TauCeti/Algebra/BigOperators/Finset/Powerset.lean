@@ -65,6 +65,8 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
   sums over `powersetCard` for a family commuting pairwise everywhere.
 * `Finset.sum_powerset_filter_card`: a sum over the subsets of `s` with cardinality in a given set,
   of a function of the cardinality, grouped by cardinality.
+* `Finset.sum_powerset_card`: the sum of the cardinalities of all subsets of `s` equals
+  `#s * 2 ^ (#s - 1)`.
 * `Finset.prod_powerset_eq_mul_prod_insert_max`, `Finset.sum_powerset_eq_add_sum_insert_max`:
   splitting a product or sum over `u.powerset` in a linear order into `∅` and nonempty subsets
   grouped by their maximum element.
@@ -257,6 +259,13 @@ theorem sum_powerset_filter_card {ι M : Type*} [AddCommMonoid M] (s : Finset ι
     ∑ I ∈ s.powerset with p #I, g #I = ∑ m ∈ range (#s + 1) with p m, (#s).choose m • g m := by
   rw [sum_filter, sum_powerset_apply_card fun m ↦ if p m then g m else 0, sum_filter]
   simp_rw [smul_ite, nsmul_zero]
+
+/-- The sum of the cardinalities of all subsets of a finite set `s` equals `#s * 2 ^ (#s - 1)`. -/
+theorem sum_powerset_card {ι : Type*} (s : Finset ι) :
+    ∑ t ∈ s.powerset, #t = #s * 2 ^ (#s - 1) := by
+  rw [sum_powerset_apply_card (fun n ↦ n)]
+  simp_rw [smul_eq_mul, mul_comm ((#s).choose _)]
+  exact Nat.sum_range_mul_choose #s
 
 /-- Splitting a product over `u.powerset` in a linear order into `s = ∅` and nonempty subsets
 grouped by their maximum element `j ∈ u`. -/
