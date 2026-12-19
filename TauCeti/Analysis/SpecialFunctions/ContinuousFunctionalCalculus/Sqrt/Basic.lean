@@ -33,8 +33,7 @@ hypothesis.
 In a non-unital algebra with a continuous functional calculus, the square root also commutes with
 passing to the opposite algebra `Aᵐᵒᵖ`, which has the same order and the same squares, and
 `CFC.sqrt x` commutes with every element commuting with `x` (`Commute.cfcSqrt`). In a unital
-algebra the same holds for `√(1 - x)` and `√(1 - x²)`, and `CFC.sqrt a` commutes with `1 - c • a`
-(`CFC.commute_sqrt_one_sub_smul`).
+algebra the same holds for `√(1 - x)` and `√(1 - x²)`.
 
 For a strictly positive element `c`, conjugation by the square root `CFC.conjSqrt c` is an order
 isomorphism with inverse `CFC.conjSqrt c⁻¹ʳ` (`CFC.conjSqrt_le_conjSqrt_iff`). Consequently,
@@ -91,11 +90,6 @@ theorem Commute.cfcSqrt_one_sub {x b : A} (h : Commute x b) : Commute (CFC.sqrt 
 theorem Commute.cfcSqrt_one_sub_mul_self {x b : A} (h : Commute x b) :
     Commute (CFC.sqrt (1 - x * x)) b :=
   (h.mul_left h).cfcSqrt_one_sub
-
-/-- The square root `CFC.sqrt a` commutes with `1 - c • a`, such as the iteration matrix of
-Richardson's iteration. -/
-theorem CFC.commute_sqrt_one_sub_smul (a : A) (c : ℝ) : Commute (CFC.sqrt a) (1 - c • a) :=
-  ((Commute.one_right a).sub_right ((Commute.refl a).smul_right c)).cfcSqrt
 
 end Commute
 

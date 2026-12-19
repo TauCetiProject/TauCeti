@@ -21,8 +21,7 @@ matrix `Xᴴ = -X` has purely imaginary diagonal entries
 index type, such as a `1 × 1` matrix, is the real scalar given by the real part of its unique entry
 (`Matrix.IsHermitian.eq_algebraMap_re`). If a Hermitian matrix over an `RCLike` field is a scalar
 multiple of another Hermitian matrix, the scalar can be taken real
-(`Matrix.IsHermitian.exists_eq_real_smul_of_eq_smul`). For Hermitian `A` and a self-adjoint scalar
-`c`, the matrix `1 - c • A` is Hermitian (`Matrix.IsHermitian.one_sub_smul`).
+(`Matrix.IsHermitian.exists_eq_real_smul_of_eq_smul`).
 -/
 
 public section
@@ -87,12 +86,5 @@ theorem IsHermitian.exists_eq_real_smul_of_eq_smul {ι 𝕜 : Type*} [RCLike �
       mul_right_cancel₀ hij (by simpa using congrFun (congrFun hstar i) j)
     refine ⟨RCLike.re c, ?_⟩
     rw [hc, RCLike.conj_eq_iff_re.mp (by simpa [RCLike.star_def] using hc_conj)]
-
-/-- For a Hermitian matrix `A` and a self-adjoint scalar `c`, the matrix `1 - c • A`, such as the
-iteration matrix of Richardson's iteration, is Hermitian. -/
-theorem IsHermitian.one_sub_smul {n α R : Type*} [DecidableEq n] [Ring α] [StarRing α] [Star R]
-    [SMul R α] [StarModule R α] {A : Matrix n n α} (hA : A.IsHermitian) {c : R}
-    (hc : IsSelfAdjoint c) : (1 - c • A).IsHermitian :=
-  isHermitian_one.sub (hA.smul hc)
 
 end Matrix

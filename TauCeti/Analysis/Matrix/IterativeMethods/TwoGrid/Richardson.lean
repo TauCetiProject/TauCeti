@@ -9,11 +9,11 @@ public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.Analysis.Matrix.IterativeMethods.Galerkin
 public import TauCeti.Analysis.Matrix.IterativeMethods.Richardson
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
+import TauCeti.Algebra.Ring.Commute
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
-import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 
 /-!
 # Two-grid convergence in the energy norm with Richardson smoothing
@@ -46,13 +46,12 @@ open Matrix
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 
-/-- The smoothing factor of Richardson's iteration:
-`‖Q^{1/2} A^{1/2} (I − ‖A‖⁻¹ A)^ν‖² ≤ ‖Q‖ η₀(2ν) ‖A‖`. The left side is `0` unless `A` and `Q` are
-positive semidefinite. -/
-private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le (A Q : Matrix n n 𝕜) (ν : ℕ) :
-    ‖CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν‖ ^ 2 ≤
-      ‖Q‖ * (richardsonEta (2 * ν) * ‖A‖) := by
-  have hη := (richardsonEta_pos (2 * ν)).le
+/-- For a Hermitian `S` commuting with `A^{1/2}`, such as Richardson's iteration matrix,
+`‖Q^{1/2} A^{1/2} S^ν‖² ≤ ‖Q‖ ‖A S^{2ν}‖`. The left side is `0` unless `A` and `Q` are positive
+semidefinite. -/
+private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le (A Q : Matrix n n 𝕜) {S : Matrix n n 𝕜}
+    (hSh : Sᴴ = S) (hLS : Commute (CFC.sqrt A) S) (ν : ℕ) :
+    ‖CFC.sqrt Q * CFC.sqrt A * S ^ ν‖ ^ 2 ≤ ‖Q‖ * ‖A * S ^ (2 * ν)‖ := by
   by_cases hA : A.PosSemidef
   swap
   · rw [CFC.sqrt_of_not_nonneg (a := A) (mt nonneg_iff_posSemidef.1 hA),
@@ -65,14 +64,12 @@ private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le (A Q : Matrix n n 𝕜) (ν : �
     positivity
   set L := CFC.sqrt A
   set R := CFC.sqrt Q
-  set S := (1 : Matrix n n 𝕜) - (‖A‖⁻¹ : ℝ) • A
   have hLL : L * L = A := CFC.sqrt_mul_sqrt_self A hA.nonneg
   have hLh : Lᴴ = L := by
     simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq
   have hRh : Rᴴ = R := by
     simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq
-  have hSh : Sᴴ = S := (hA.isHermitian.one_sub_smul (IsSelfAdjoint.all _)).eq
-  have hLS : Commute L (S ^ ν) := (CFC.commute_sqrt_one_sub_smul A _).pow_right ν
+  replace hLS : Commute L (S ^ ν) := hLS.pow_right ν
   -- `X Xᴴ = R (A S^{2ν}) R` for `X = R L S^ν`.
   have hXX : (R * L * S ^ ν) * (R * L * S ^ ν)ᴴ = R * (A * S ^ (2 * ν)) * R := by
     rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_pow, hSh, hLh, hRh, two_mul, pow_add,
@@ -87,8 +84,6 @@ private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le (A Q : Matrix n n 𝕜) (ν : �
   rw [sq, ← l2_opNorm_mul_conjTranspose_self, hXX]
   calc ‖R * (A * S ^ (2 * ν)) * R‖ ≤ ‖R‖ * ‖A * S ^ (2 * ν)‖ * ‖R‖ := norm_mul₃_le
     _ = ‖Q‖ * ‖A * S ^ (2 * ν)‖ := by rw [mul_right_comm, hR]
-    _ ≤ ‖Q‖ * (richardsonEta (2 * ν) * ‖A‖) :=
-      mul_le_mul_of_nonneg_left (hA.norm_mul_one_sub_inv_norm_smul_pow_le (2 * ν)) (norm_nonneg _)
 
 variable (H : LevelHierarchy 𝕜)
 
@@ -144,8 +139,11 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
   have hRR : (CFC.sqrt Q)ᴴ * CFC.sqrt Q = Q := by
     rw [← star_eq_conjTranspose, (CFC.sqrt_nonneg Q).star_eq]
     exact CFC.sqrt_mul_sqrt_self Q hQ.nonneg
-  have hLS := CFC.commute_sqrt_one_sub_smul A ‖A‖⁻¹
-  have hSh := hpd.isHermitian.one_sub_smul (IsSelfAdjoint.all ‖A‖⁻¹)
+  -- Richardson's iteration matrix `S = I − ‖A‖⁻¹ A` is Hermitian and commutes with `A^{1/2}`.
+  have hLS : Commute (CFC.sqrt A) (1 - (‖A‖⁻¹ : ℝ) • A) :=
+    ((Commute.refl A).one_sub_smul_right _).cfcSqrt
+  have hSh : (1 - (‖A‖⁻¹ : ℝ) • A).IsHermitian :=
+    isHermitian_one.sub (hpd.isHermitian.smul (IsSelfAdjoint.all _))
   have hM (ν₁ ν₂ : ℕ) : energyOpNorm A (H.twoGridMatrix ν₁ ν₂ ℓ) ≤
       ‖(CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₂)ᴴ *
         (CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₁)‖ := by
@@ -157,8 +155,10 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
   have hX' (ν : ℕ) : ‖CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν‖ ≤
       √(C_A * richardsonEta (2 * ν)) := by
     refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
-    refine (norm_sqrt_mul_sqrt_mul_pow_sq_le A Q ν).trans ?_
+    refine (norm_sqrt_mul_sqrt_mul_pow_sq_le A Q hSh.eq hLS ν).trans ?_
     have := (richardsonEta_pos (2 * ν)).le
+    have hS := mul_le_mul_of_nonneg_left
+      (hpd.posSemidef.norm_mul_one_sub_inv_norm_smul_pow_le (2 * ν)) (norm_nonneg Q)
     nlinarith
   have hC : 0 ≤ C_A := (mul_nonneg (norm_nonneg _) (norm_nonneg _)).trans hA
   refine ⟨(hM ν₁ ν₂).trans ((norm_mul_le _ _).trans ?_),
