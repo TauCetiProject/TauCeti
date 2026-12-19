@@ -81,15 +81,6 @@ The attaching circle `β` is the curve `θ ↦ (θ, θ + circleTimesSphereHeight
 (`TauCeti.trefoilBetaMap`), with the height `-sin (2π θ) / 4` of the `S¹ × S²` diagram for
 `ε = -1/4`. -/
 
-/-- The lifted height `t + circleTimesSphereHeight (-1 / 4) t` of `β` is antisymmetric about
-`1/2`. -/
-theorem add_circleTimesSphereHeight_neg_quarter_one_sub (t : ℝ) :
-    (1 - t) + circleTimesSphereHeight (-1 / 4) ((1 - t : ℝ) : UnitAddCircle) =
-      1 - (t + circleTimesSphereHeight (-1 / 4) t) := by
-  rw [circleTimesSphereHeight_coe, circleTimesSphereHeight_coe,
-    show 2 * π * (1 - t) = -(2 * π * t) + 2 * π by ring, sin_add_two_pi, sin_neg]
-  ring
-
 /-- **The rainbow below `α`.** For `0 < t < 1/4` the lifted height of `β` lies in `(-1/4, 0)`. -/
 theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_zero_quarter {t : ℝ}
     (ht : t ∈ Ioo (0 : ℝ) (1 / 4)) :
@@ -121,7 +112,7 @@ theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_quarter_three
     exact ⟨h'.1, by linarith [h'.2]⟩
   · have h' := add_circleTimesSphereHeight_neg_quarter_mem_Ioc_of_mem_Ioc (t := 1 - t)
       ⟨by linarith [ht.2], by linarith⟩
-    rw [add_circleTimesSphereHeight_neg_quarter_one_sub] at h'
+    rw [circleTimesSphereHeight_coe_one_sub] at h'
     exact ⟨by linarith [h'.2], by linarith [h'.1]⟩
 
 /-- **The rainbow above `α`.** For `3/4 < t < 1` the lifted height of `β` lies in `(1, 5/4)`. -/
@@ -130,7 +121,7 @@ theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_threeQuarters
     t + circleTimesSphereHeight (-1 / 4) t ∈ Ioo (1 : ℝ) (5 / 4) := by
   have h' := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_zero_quarter (t := 1 - t)
     ⟨by linarith [ht.2], by linarith [ht.1]⟩
-  rw [add_circleTimesSphereHeight_neg_quarter_one_sub] at h'
+  rw [circleTimesSphereHeight_coe_one_sub] at h'
   exact ⟨by linarith [h'.2], by linarith [h'.1]⟩
 
 /-! ### The three intersection points -/
