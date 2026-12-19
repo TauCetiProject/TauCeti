@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Monoidal
+import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 
 /-!
 # Tensor compatibility of the affine vector-bundle equivalence
@@ -42,7 +43,8 @@ variable (R : CommRingCat.{u})
 
 /-- The affine equivalence preserves tensor products and the tensor unit, using the canonical
 comparisons of the associated-sheaf functor. -/
-instance finiteProjectiveEquivFunctorMonoidal : (finiteProjectiveEquiv R).functor.Monoidal :=
+@[instance_reducible]
+def finiteProjectiveEquivFunctorMonoidal : (finiteProjectiveEquiv R).functor.Monoidal :=
   Functor.CoreMonoidal.toMonoidal
     { εIso := ObjectProperty.isoMk _ (Functor.Monoidal.εIso (tilde.functor R))
       μIso M N := ObjectProperty.isoMk _ (Functor.Monoidal.μIso (tilde.functor R) M.obj N.obj)
@@ -61,6 +63,17 @@ instance finiteProjectiveEquivFunctorMonoidal : (finiteProjectiveEquiv R).functo
       right_unitality M := by
         apply ObjectProperty.hom_ext
         exact Functor.LaxMonoidal.right_unitality (tilde.functor R) M.obj }
+
+/-- The associated-sheaf functor on finite projective modules preserves the symmetric braiding. -/
+instance finiteProjectiveEquivFunctorBraided : (finiteProjectiveEquiv R).functor.Braided :=
+  letI := finiteProjectiveEquivFunctorMonoidal R
+  { toMonoidal := finiteProjectiveEquivFunctorMonoidal R
+    braided M N := ObjectProperty.hom_ext _ <| by
+      -- Unfold the full-subcategory monoidal comparison to match `tilde.functor R`.
+      change μ (tilde.functor R) M.obj N.obj ≫ (tilde.functor R).map (β_ M.obj N.obj).hom =
+        (β_ ((tilde.functor R).obj M.obj) ((tilde.functor R).obj N.obj)).hom ≫
+          μ (tilde.functor R) N.obj M.obj
+      exact Functor.Braided.braided (F := tilde.functor R) M.obj N.obj }
 
 /-- The underlying unit comparison is that of the associated-sheaf functor. -/
 @[simp]
@@ -90,12 +103,48 @@ theorem finiteProjectiveEquiv_functor_δ_hom
 
 /-- Global sections on finite locally free sheaves carries the monoidal structure inverse to
 that of the associated-sheaf functor. -/
-instance finiteProjectiveEquivInverseMonoidal : (finiteProjectiveEquiv R).inverse.Monoidal :=
+@[instance_reducible]
+def finiteProjectiveEquivInverseMonoidal : (finiteProjectiveEquiv R).inverse.Monoidal :=
   (finiteProjectiveEquiv R).inverseMonoidal
+
+/-- Global sections on finite locally free sheaves preserves the symmetric braiding. -/
+instance finiteProjectiveEquivInverseBraided : (finiteProjectiveEquiv R).inverse.Braided :=
+  letI := (finiteProjectiveEquiv R).inverseMonoidal
+  { toMonoidal := (finiteProjectiveEquiv R).inverseMonoidal
+    braided := (finiteProjectiveEquiv R).toAdjunction.rightAdjointLaxBraided.braided }
 
 /-- The affine equivalence, with its canonical unit and counit, is monoidal. -/
 instance finiteProjectiveEquiv_isMonoidal : (finiteProjectiveEquiv R).IsMonoidal := by
   infer_instance
+
+/-- The underlying unit comparison of global sections on finite locally free sheaves is that of
+`moduleSpecΓFunctor`. -/
+@[simp]
+theorem finiteProjectiveEquiv_inverse_ε_hom :
+    (ε (finiteProjectiveEquiv R).inverse).hom = ε (moduleSpecΓFunctor (R := R)) := by
+  rw [show ε (finiteProjectiveEquiv R).inverse =
+      (finiteProjectiveEquiv R).unitIso.hom.app _ ≫
+        (finiteProjectiveEquiv R).inverse.map (η (finiteProjectiveEquiv R).functor) from rfl,
+    ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_unitIso_hom_app_hom,
+    finiteProjectiveEquiv_inverse_map_hom, finiteProjectiveEquiv_functor_η_hom]
+  rfl
+
+/-- The underlying tensor comparison of global sections on finite locally free sheaves is that of
+`moduleSpecΓFunctor`. -/
+@[simp]
+theorem finiteProjectiveEquiv_inverse_μ_hom (E F : FiniteLocallyFreeSheaf (Spec R)) :
+    (μ (finiteProjectiveEquiv R).inverse E F).hom =
+      μ (moduleSpecΓFunctor (R := R)) E.obj F.obj := by
+  rw [show μ (finiteProjectiveEquiv R).inverse E F =
+      (finiteProjectiveEquiv R).unitIso.hom.app _ ≫
+        (finiteProjectiveEquiv R).inverse.map
+          (δ (finiteProjectiveEquiv R).functor _ _ ≫
+            ((finiteProjectiveEquiv R).counitIso.hom.app E ⊗ₘ
+              (finiteProjectiveEquiv R).counitIso.hom.app F)) from rfl,
+    ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_unitIso_hom_app_hom,
+    finiteProjectiveEquiv_inverse_map_hom, ObjectProperty.FullSubcategory.comp_hom,
+    finiteProjectiveEquiv_functor_δ_hom]
+  rfl
 
 end
 

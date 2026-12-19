@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
+public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Evaluation
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 
 /-!
 # The sheaf associated with a tensor product of modules
@@ -62,8 +65,8 @@ private def forgetSpec :
     (Spec R).Modules ⥤ PresheafOfModulesOfCommRing.{u} (Spec R).presheaf :=
   _root_.SheafOfModules.forget _
 
-private instance : (forgetSpec (R := R)).LaxMonoidal :=
-  SheafOfModules.forgetLaxMonoidal (Spec R).sheaf
+private instance : (forgetSpec (R := R)).LaxBraided :=
+  SheafOfModules.forgetLaxBraided (Spec R).sheaf
 
 /-- Global sections of `𝒪_{Spec R}`-modules, as a composite of lax monoidal functors: sections
 over `⊤` of the underlying presheaf of modules, with scalars restricted along `R ≅ Γ(Spec R, ⊤)`.
@@ -72,7 +75,7 @@ private def globalSections : (Spec R).Modules ⥤ ModuleCat.{u} R :=
   forgetSpec ⋙ PresheafOfModulesOfCommRing.evaluation (R := (Spec R).presheaf) (.op ⊤) ⋙
     ModuleCat.restrictScalars (Scheme.ΓSpecIso R).inv.hom
 
-private instance : (globalSections (R := R)).LaxMonoidal := by
+private instance : (globalSections (R := R)).LaxBraided := by
   unfold globalSections
   infer_instance
 
@@ -162,7 +165,29 @@ def tildeMonoidal : (tilde.functor R).Monoidal :=
   haveI := isIso_δ (R := R)
   Functor.Monoidal.ofOplaxMonoidal _
 
-attribute [instance] tildeMonoidal
+/-- The functor `M ↦ M~` preserves the symmetric braiding, as the left adjoint of the lax
+braided global-sections functor. -/
+@[instance_reducible]
+def tildeBraided : (tilde.functor R).Braided :=
+  letI := (tildeAdjunction (R := R)).leftAdjointOplaxMonoidal
+  letI := tildeMonoidal (R := R)
+  { toMonoidal := tildeMonoidal
+    braided := (tildeAdjunction (R := R)).leftAdjointBraided.braided }
+
+attribute [instance] tildeBraided
+
+/-- The global sections functor on `𝒪_{Spec R}`-modules is lax braided, as the right adjoint of
+the braided strong monoidal associated-sheaf functor. -/
+instance moduleSpecΓFunctorLaxBraided : (moduleSpecΓFunctor (R := R)).LaxBraided :=
+  letI := (tilde.adjunction (R := R)).rightAdjointLaxMonoidal
+  { toLaxMonoidal := (tilde.adjunction (R := R)).rightAdjointLaxMonoidal
+    braided := (tilde.adjunction (R := R)).rightAdjointLaxBraided.braided }
+
+/-- The tilde--global sections adjunction is monoidal for `tildeBraided` and
+`moduleSpecΓFunctorLaxBraided`. -/
+instance tildeAdjunction_isMonoidal : (tilde.adjunction (R := R)).IsMonoidal where
+  leftAdjoint_ε := rfl
+  leftAdjoint_μ _ _ := rfl
 
 /-- The inverse unit comparison `R~ ⟶ 𝒪_{Spec R}` of `M ↦ M~` is the identification
 `AlgebraicGeometry.tildeSelf` of `R~` with `𝒪_{Spec R}`. -/
