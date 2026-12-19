@@ -217,8 +217,10 @@ theorem memLp_and_eLpNorm_inv_sqrt_smul_le_of_eq_zero_of_notMem_image {F : ℝ �
       hbd).1.aestronglyMeasurable.restrict (a := R - 1)
     (b := R + 1) (c := c) (m := 2 * π ^ 2) (by linarith) (by positivity)
     (.of_forall fun z hz ↦ hvan z ?_) (fun ζ hζ ↦ ?_) (fun ζ hζ ↦ ?_)
-  · refine ⟨h.1, h.2.trans_eq ?_⟩
-    rw [show R + 1 - (R - 1) = 2 by ring]
+  · -- The neck has width `2`.
+    have hw : R + 1 - (R - 1) = 2 := by ring
+    refine ⟨h.1, h.2.trans_eq ?_⟩
+    rw [hw]
   · -- A point of the image of the neck has band coordinates in the neck.
     rintro ⟨ζ, hζ, rfl⟩
     have hb := endLiftBandChart.bandCoord_chart hζ.2
@@ -483,7 +485,7 @@ private theorem exists_eventually_floerOperator_preglueEnd_bound
     (E := fun R ↦ ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
       (preglueEnd x u v R ∘ φ))
     ((hC'.and (eventually_ge_atTop (T + 2))).mono fun R ⟨hR, hRT⟩ ζ hζ ↦
-      hR ζ ⟨show T < ζ.1 by linarith [hζ.1.1, hRT], hζ.2⟩)
+      hR ζ ⟨mem_Ioi.2 (by linarith [hζ.1.1, hRT]), hζ.2⟩)
     ((eventually_ge_atTop (T + 2)).mono fun R hRT ζ hζ ↦
       det_mul_norm_floerOperator_sq_le_of_max_le ω hH hHs hJeq hK (by linarith [hζ.1.1])
         ((contDiff_preglueEnd hx₁ hxp hu hv hvp (by linarith)).differentiable one_ne_zero _))

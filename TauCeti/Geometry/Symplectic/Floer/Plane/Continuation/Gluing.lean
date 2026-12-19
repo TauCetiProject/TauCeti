@@ -288,7 +288,7 @@ private theorem exists_eventually_floerOperator_continuationPerturbation_preglue
   obtain ⟨c₀, hc₀⟩ := exists_eventually_det_mul_norm_sq_le_of_norm_le hJe hx₁.continuous hxp hvp hκ
     hux hvx ((hC'.and (eventually_ge_atTop (T + 2))).mono fun R ⟨hR, hRT⟩ ζ hζ ↦ by
       rw [← preglueEnd_eq_preglueEndChart] at hR
-      exact hR ζ ⟨show T < ζ.1 by linarith [hζ.1.1, hRT], hζ.2⟩
+      exact hR ζ ⟨mem_Ioi.2 (by linarith [hζ.1.1, hRT]), hζ.2⟩
         (by simp only [mem_Iic]; linarith [hζ.1.2, hRT]))
     ((eventually_ge_atTop (T + 2)).mono fun R hRT ζ hζ ↦
       det_mul_norm_floerOperator_continuationPerturbation_sq_le ω (H := H) (L := 2 * R) hG hGs

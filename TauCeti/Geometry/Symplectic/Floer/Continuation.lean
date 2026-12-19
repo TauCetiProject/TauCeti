@@ -382,9 +382,10 @@ theorem floerOperator_continuationHomotopy_eq_zero_of_eventuallyEq (ω : Symplec
     {c : ℝ} {ζ : ℝ × ℝ} (hev : f =ᶠ[𝓝 ζ] fun y ↦ v (y - (c, 0))) :
     ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0)
       (fun q ↦ continuationHomotopy H₀ H₁ (ζ.1 - c, q.2)) f ζ = 0 := by
+  have hζ : ζ - (c, 0) = (ζ.1 - c, ζ.2) := by ext <;> simp
   rw [ω.floerOperator_congr_of_eventuallyEq _ _ _ hev,
-    ω.floerOperator_comp_sub J (fun t ↦ continuationHomotopy H₀ H₁ (ζ.1 - c, t)) v c ζ,
-    show ζ - (c, 0) = (ζ.1 - c, ζ.2) by ext <;> simp, ← hvF (ζ.1 - c, ζ.2)]
+    ω.floerOperator_comp_sub J (fun t ↦ continuationHomotopy H₀ H₁ (ζ.1 - c, t)) v c ζ, hζ,
+    ← hvF (ζ.1 - c, ζ.2)]
   -- At `(ζ.1 - c, ζ.2)` the frozen datum is the continuation datum.
   exact ω.floerOperator_congr_data v rfl rfl rfl
 
