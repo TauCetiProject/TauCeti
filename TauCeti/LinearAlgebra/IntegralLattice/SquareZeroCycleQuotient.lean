@@ -41,14 +41,14 @@ variable {V : Type u} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
   {n : ℕ} [NeZero n] (C : SquareZeroCycle L n)
 
 /-- The radical quotient `E` of `L.restrict C.nullOrthogonal`. When `L` is nondegenerate
-(`ker_quotientMap`), `E` identifies with `δ^⊥ / ℤδ`. -/
+(`ker_isotropicQuotientMap`), `E` identifies with `δ^⊥ / ℤδ`. -/
 noncomputable abbrev quotientLattice :
     IntegralLattice ((ℚ ⊗[ℤ] C.nullOrthogonal) ⧸ (L.restrict C.nullOrthogonal).radical) :=
   L.isotropicQuotient C.nullClass
 
 /-- The canonical projection `δ^⊥ →ₗ[ℤ] E`, whose kernel is `ℤδ` when `L` is nondegenerate. -/
 noncomputable abbrev quotientMap : C.nullOrthogonal →ₗ[ℤ] C.quotientLattice :=
-  L.restrictRadicalQuotientMap C.nullOrthogonal
+  L.isotropicQuotientMap C.nullClass
 
 @[simp] theorem quotientMap_nullClass :
     C.quotientMap ⟨C.nullClass, C.spanSubmodule_le_nullOrthogonal C.nullClass_mem_spanSubmodule⟩ =
@@ -57,32 +57,6 @@ noncomputable abbrev quotientMap : C.nullOrthogonal →ₗ[ℤ] C.quotientLattic
 
 instance instIsNondegenerateQuotientLattice : C.quotientLattice.IsNondegenerate :=
   L.instIsNondegenerateIsotropicQuotient C.nullClass
-
-/-- If every vector in `δ^⊥` has even norm in `L`, then `E` is even. -/
-theorem isEven_quotientLattice (heven : ∀ x ∈ C.nullOrthogonal, Even (L.integralNorm x)) :
-    C.quotientLattice.IsEven :=
-  L.isEven_isotropicQuotient C.nullClass heven
-
-/-- When `L` is nondegenerate, the kernel of `quotientMap : δ^⊥ → E` is `ℤ δ`. -/
-theorem ker_quotientMap [L.IsNondegenerate] :
-    LinearMap.ker C.quotientMap = (ℤ ∙ C.nullClass).comap C.nullOrthogonal.subtype := by
-  exact L.ker_isotropicQuotientMap C.isPrimitive_nullClass
-
-/-- In a nondegenerate lattice, a vector of `δ^⊥` maps to zero in `E` if and only if it is an
-integer multiple of `δ`. -/
-theorem quotientMap_eq_zero_iff [L.IsNondegenerate] (x : C.nullOrthogonal) :
-    C.quotientMap x = 0 ↔ (x : L) ∈ ℤ ∙ C.nullClass :=
-  L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_nullClass x
-
-/-- When `L` is unimodular, the quotient lattice `E = δ^⊥ / ℤδ` is unimodular. -/
-theorem isUnimodular_quotientLattice (hL : L.IsUnimodular) : C.quotientLattice.IsUnimodular :=
-  L.isUnimodular_isotropicQuotient hL C.integralForm_nullClass_self
-
-/-- When `L` is nondegenerate, `rank E + 2 = rank L`. -/
-theorem finrank_quotientLattice_add_two [L.IsNondegenerate] :
-    Module.finrank ℤ C.quotientLattice + 2 = Module.finrank ℤ L :=
-  L.finrank_isotropicQuotient_add_two C.isPrimitive_nullClass.ne_zero
-    C.integralForm_nullClass_self
 
 /-! ## The cycle sublattice `Mbar ≅ -A_{n-1}` and the image `R` of `K = M^⊥` in `E` -/
 
@@ -230,17 +204,12 @@ end SquareZeroCycle
 noncomputable def hyperbolicPlaneCycle : SquareZeroCycle hyperbolicPlane 1 where
   comp _ := hyperbolicPlaneBasis 0
   integralForm_comp i j := by
-    fin_cases i; fin_cases j; rw [← gramMatrix_apply, gramMatrix_hyperbolicPlaneBasis]; decide
+    fin_cases i; fin_cases j; rw [integralForm_hyperbolicPlaneBasis_apply]; decide
   isPrimitive_sum := by simpa using (hyperbolicPlaneBasis.isPrimitive 0)
 
 /-- The sole component of the cycle in `U` is the first hyperbolic basis vector. -/
 @[simp] theorem hyperbolicPlaneCycle_comp (i : ZMod 1) :
     hyperbolicPlaneCycle.comp i = hyperbolicPlaneBasis 0 := (rfl)
-
-private theorem doubleHyperbolicPlanePair (a b : Fin 2) :
-    hyperbolicPlane.integralForm (hyperbolicPlaneBasis a) (hyperbolicPlaneBasis b) =
-      !![0, 1; 1, 0] a b := by
-  rw [← gramMatrix_apply, gramMatrix_hyperbolicPlaneBasis]
 
 /-- In `U ⊕ U`, `(0, e₂ - f₂)` and `(e₁, f₂ - e₂)` form a `(-2)`-cycle of length `2`. -/
 noncomputable def doubleHyperbolicPlaneCycle :
@@ -256,7 +225,7 @@ noncomputable def doubleHyperbolicPlaneCycle :
       have h0m : (0 : ZMod 2) - 1 = 1 := by decide
       have hZ2 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
       rcases hZ2 i with rfl | rfl <;> rcases hZ2 j with rfl | rfl <;>
-        simp [v0, v1, e, f, h01, h11, h0m, integralForm_orthogonalSum, doubleHyperbolicPlanePair]
+        simp [v0, v1, e, f, h01, h11, h0m, integralForm_orthogonalSum]
     isPrimitive_sum := by
       have hsum : (∑ i : ZMod 2, if i = 0 then v0 else v1) =
           orthogonalSumInl hyperbolicPlane hyperbolicPlane e := by

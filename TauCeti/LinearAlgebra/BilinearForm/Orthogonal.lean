@@ -612,6 +612,14 @@ open Module
 
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
 
+/-- A trivial kernel on a submodule makes it disjoint from its orthogonal complement. -/
+theorem disjoint_orthogonal_of_ker_restrict_eq_bot {B : LinearMap.BilinForm R M}
+    {W : Submodule R M} (b : B.IsRefl) (h : LinearMap.ker (B.restrict W) = ⊥) :
+    Disjoint W (B.orthogonal W) := by
+  rw [disjoint_iff_inf_le]
+  simpa only [h, Submodule.map_bot] using
+    (inf_orthogonal_self_le_ker_restrict (W := W) b)
+
 /-- The quotient by the orthogonal complement of a submodule is torsion-free. -/
 instance isTorsionFree_quotient_orthogonal (B : LinearMap.BilinForm R M) (S : Submodule R M) :
     Module.IsTorsionFree R (M ⧸ B.orthogonal S) := by
