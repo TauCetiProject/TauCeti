@@ -33,12 +33,11 @@ theorem isIntegralVector_plucker {v : Fin k → ι → ℝ} (h : ∀ i, IsIntegr
   choose z hz using fun i ↦ isIntegralVector_iff.mp (h i)
   have he : (fun i j ↦ Int.castRingHom ℝ (z i j)) = v := by
     funext i j
-    exact hz i j
+    simpa only [Int.coe_castRingHom] using hz i j
   apply isIntegralVector_iff.mpr
   intro s
   refine ⟨plucker z s, ?_⟩
-  rw [← he, plucker_map]
-  rfl
+  rw [← he, plucker_map, Int.coe_castRingHom]
 
 variable [Fintype ι]
 
@@ -76,6 +75,13 @@ theorem norm_plucker_cons_le (x : ι → ℝ) (v : Fin k → ι → ℝ) :
   let e := (Fin.succAboveOrderEmb i).trans (ofFinEmbEquiv.symm r)
   have ht := norm_le_pi_norm (plucker v) (ofFinEmbEquiv e)
   rw [plucker_apply, Equiv.symm_apply_apply] at ht
+  let w : Fin (k + 1) → ι → ℝ := Fin.cons x v
+  have hd :
+      (Matrix.of fun a b ↦ w a (ofFinEmbEquiv.symm r b)).submatrix
+        Fin.succ i.succAbove = Matrix.of fun a b ↦ v a (e b) := by
+    ext a b
+    simp [w, e]
+  rw [hd]
   exact ht
 
 omit [Fintype ι] in

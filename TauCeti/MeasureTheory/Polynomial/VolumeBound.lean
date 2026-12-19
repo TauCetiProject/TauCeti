@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Polynomial.Height
 
 /-!
-# Quantitative nondivergence for the integer lattice
+# Short integer vectors along polynomial paths
 
 For each nonzero rational subspace, its height must reach a fixed lower
 bound somewhere on the interval. This excludes uniformly short vectors
@@ -17,7 +17,8 @@ except on a prescribed small fraction of the interval.
 The assertion also applies to paths through the identity, where the
 integer minors give the required lower bound in every dimension.
 
-See Kleinbock and Margulis, *Flows on homogeneous spaces and Diophantine
+The threshold `α` is existential. The explicit power law remains open here.
+The argument follows Kleinbock and Margulis, *Flows on homogeneous spaces and Diophantine
 approximation on manifolds* (1998), Theorems 4.1 and 5.2.
 -/
 

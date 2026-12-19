@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Submodule.IntegralVectors
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.Normed.Group.Real
+import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
 # Integer coordinates in a real vector space
@@ -33,19 +34,13 @@ def IsIntegralVector (v : ι → ℝ) : Prop :=
   Submodule.mem_integralVectors_iff ℤ (fun i : ι ↦ (LinearMap.proj i : (ι → ℝ) →ₗ[ℤ] ℝ))
     (v := v)
 
-/-- The maximum norm of a nonzero vector is the norm of one coordinate. -/
-theorem exists_norm_apply_eq_pi_norm [Fintype ι] {E : Type*} [NormedAddCommGroup E]
-    {v : ι → E} (hv : v ≠ 0) : ∃ i, ‖v i‖ = ‖v‖ := by
-  obtain ⟨j, _⟩ := Function.ne_iff.mp hv
-  have : Nonempty ι := ⟨j⟩
-  exact (IsGreatest.pi_norm v).1
-
 /-- The maximum norm of an integral vector is a natural number. -/
 theorem IsIntegralVector.exists_nat_norm [Fintype ι] {v : ι → ℝ} (h : IsIntegralVector v) :
     ∃ n : ℕ, ‖v‖ = n := by
   by_cases hz : v = 0
   · exact ⟨0, by simp [hz]⟩
-  obtain ⟨i, hi⟩ := exists_norm_apply_eq_pi_norm hz
+  have : Nonempty ι := ⟨(Function.ne_iff.mp hz).choose⟩
+  obtain ⟨i, hi⟩ := Pi.exists_norm_apply_eq_norm v
   obtain ⟨z, he⟩ := isIntegralVector_iff.mp h i
   refine ⟨z.natAbs, ?_⟩
   rw [← hi, ← he]

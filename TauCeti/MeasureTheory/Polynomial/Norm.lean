@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.UnmarkedTimes
 public import TauCeti.MeasureTheory.Polynomial.Sublevel
-import TauCeti.Analysis.Normed.Module.IntegralVectors
+import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
 # Sublevel set bounds for polynomial norms
@@ -58,7 +58,8 @@ theorem IsPolynomialPath.isPolynomialNorm
   refine ⟨h.continuous.norm, fun t ↦ ?_⟩
   by_cases hz : Q t = 0
   · exact ⟨0, by simp, by simp [hz], fun u ↦ by simp⟩
-  obtain ⟨i, hi⟩ := exists_norm_apply_eq_pi_norm hz
+  have : Nonempty ι := ⟨(Function.ne_iff.mp hz).choose⟩
+  obtain ⟨i, hi⟩ := Pi.exists_norm_apply_eq_norm (Q t)
   obtain ⟨p, hp, he⟩ := h.exists_polynomial i
   refine ⟨p, hp, ?_, fun u ↦ ?_⟩
   · rw [he, ← Real.norm_eq_abs]
