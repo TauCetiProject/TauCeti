@@ -58,6 +58,11 @@ whose isoperimetric constants are bounded away from `0` is a family of expanders
   `|∂S| ≤ Δ(G) |T|`.
 * `SimpleGraph.isoperimetricConstant_top`: `h(Kₙ) = ⌈n/2⌉` for `n ≥ 2`.
 * `SimpleGraph.isoperimetricConstant_cycleGraph`: `h(Cₙ) = 2/⌊n/2⌋` for `n ≥ 3`.
+* `SimpleGraph.Iso.mem_image_iff`: membership in `S.image e` under a graph isomorphism `e`.
+* `SimpleGraph.Iso.card_edgeBoundary_image`: graph isomorphisms preserve `|∂S|`.
+* `SimpleGraph.le_card_edgeBoundary_of_forall_le_degree`: a nonempty set whose vertices all
+  have degree at least `k` and each have a neighbour outside has `|∂A| ≥ k`.
+* `SimpleGraph.IsRegularOfDegree.le_card_edgeBoundary`: the `k`-regular specialization.
 
 ## References
 
@@ -481,15 +486,21 @@ theorem isoperimetricConstant_spec (hV : 2 ≤ Fintype.card V) :
 
 variable {G}
 
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+/-- A vertex lies in the image of a finset `S` under a graph isomorphism `e` iff its preimage
+lies in `S`. -/
+@[simp]
+theorem Iso.mem_image_iff {W : Type*} [DecidableEq W] {H : SimpleGraph W} (e : G ≃g H)
+    {S : Finset V} {x : W} : x ∈ S.image e ↔ e.symm x ∈ S :=
+  ⟨fun hx ↦ by obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hx; simpa using hy,
+    fun hx ↦ Finset.mem_image.2 ⟨e.symm x, hx, by simp⟩⟩
+
 /-- A graph isomorphism preserves the number of edge-boundary pairs: the image of `S` has as many
 boundary pairs as `S`. -/
 @[simp]
 theorem Iso.card_edgeBoundary_image {W : Type*} [Fintype W] [DecidableEq W] {H : SimpleGraph W}
     [DecidableRel H.Adj] (e : G ≃g H) (S : Finset V) :
     #(H.edgeBoundary (S.image e)) = #(G.edgeBoundary S) := by
-  have hmem (x : W) : x ∈ S.image e ↔ e.symm x ∈ S :=
-    ⟨fun hx ↦ by obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hx; simpa using hy,
-      fun hx ↦ Finset.mem_image.2 ⟨e.symm x, hx, by simp⟩⟩
   refine card_nbij' (fun p ↦ (e.symm p.1, e.symm p.2)) (fun p ↦ (e p.1, e p.2)) ?_ ?_ ?_ ?_ <;>
     rintro ⟨a, b⟩ h <;>
     simp_all [mem_edgeBoundary, ← e.symm.map_adj_iff]

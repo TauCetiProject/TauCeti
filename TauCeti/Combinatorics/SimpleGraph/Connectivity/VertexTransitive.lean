@@ -220,7 +220,7 @@ private theorem card_corner_add_card_corner_le {B F : Finset V} :
     by_cases hT : v ∈ G.nbhd F <;> simp_all
 
 /-- Counting the cells of the partitions `B, N(B), far B` and `F, N(F), far F`: the corner around
-`B ∩ F`, the far side of `F` and `B ∩ F` have together as many vertices as `N(B)`, `B` and
+`B ∩ F`, the far side of `F` and `B ∩ F` have together at most as many vertices as `N(B)`, `B` and
 `far B ∩ far F`. -/
 private theorem card_corner_add_card_far_add_card_inter {B F : Finset V} :
     #(B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F) + #(G.far F) + #(B ∩ F) ≤
@@ -272,11 +272,8 @@ private theorem subset_of_inter_nonempty {κ a : ℕ}
 
 private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
     G.nbhd (A.image φ) = (G.nbhd A).image φ := by
-  have hmem (S : Finset V) (x : V) : x ∈ S.image φ ↔ φ.symm x ∈ S :=
-    ⟨fun hx ↦ by obtain ⟨z, hz, rfl⟩ := Finset.mem_image.1 hx; simpa using hz,
-      fun hx ↦ Finset.mem_image.2 ⟨φ.symm x, hx, by simp⟩⟩
   ext y
-  simp only [hmem, mem_nbhd]
+  simp only [Iso.mem_image_iff, mem_nbhd]
   constructor
   · rintro ⟨h, x, hx, hxy⟩
     exact ⟨h, φ.symm x, hx, φ.symm.map_adj_iff.2 hxy⟩
@@ -285,11 +282,8 @@ private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
 
 private theorem far_image (φ : G ≃g G) (A : Finset V) :
     G.far (A.image φ) = (G.far A).image φ := by
-  have hmem (S : Finset V) (x : V) : x ∈ S.image φ ↔ φ.symm x ∈ S :=
-    ⟨fun hx ↦ by obtain ⟨z, hz, rfl⟩ := Finset.mem_image.1 hx; simpa using hz,
-      fun hx ↦ Finset.mem_image.2 ⟨φ.symm x, hx, by simp⟩⟩
   ext y
-  simp only [mem_far_iff, nbhd_image, hmem]
+  simp only [mem_far_iff, nbhd_image, Iso.mem_image_iff]
 
 /-- If every nonempty vertex set `F` with a nonempty far side has at least `κ` neighbours outside
 it, and there are more than `κ` vertices, then `G` is `κ`-vertex-connected. -/
@@ -327,7 +321,7 @@ private theorem le_vertexConnectivity {κ : ℕ} (hcard : κ + 1 ≤ Fintype.car
   norm_cast at h3
   omega
 
-/-- A nonempty set `A` with nonempty far side has fewer than `n - 1` neighbours, `n` being the
+/-- A nonempty set `A` with nonempty far side has at most `n - 1` neighbours, `n` being the
 number of vertices: `A`, its neighbourhood and its far side are disjoint. -/
 private theorem card_nbhd_add_one_le {A : Finset V} (hA : A.Nonempty) (hA' : (G.far A).Nonempty) :
     #(G.nbhd A) + 1 ≤ Fintype.card V := by
