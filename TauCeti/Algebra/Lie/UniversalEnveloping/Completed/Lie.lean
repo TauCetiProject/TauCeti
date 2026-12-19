@@ -6,18 +6,15 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import TauCeti.Algebra.Lie.Graded.Completion
-public import TauCeti.Algebra.Lie.UniversalEnveloping.DegreeFiltration
-public import TauCeti.RingTheory.FilteredAlgebra.Bialgebra
-
-import TauCeti.Algebra.Lie.UniversalEnveloping.BCH
-import TauCeti.Algebra.Module.GradedModule.Coarsen
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Completed.Primitive
 
 /-!
 # Completed Lie algebras and primitive elements of completed enveloping algebras
 
 For a graded Lie algebra `L` with nonnegative support relative to `d : Γ →+ ℤ`, coarsening along
 `n ↦ (d n).toNat` preserves the enveloping degree filtration identically, so the comultiplication
-preserves the total-degree filtration over any commutative ring (`degreeFiltration_le_comap_comul`).
+preserves the total-degree filtration over any commutative ring
+(`degreeFiltration_ideal_le_comap_comul_of_nonneg`).
 
 For `d : PositiveDegrees N` and a positive grading `ℒ`, the Lie inclusion descends to finite cutoffs
 (`truncatedLieToU`) and extends to a Lie homomorphism `completedLieToU` landing in the completed
@@ -45,101 +42,6 @@ namespace TauCeti.UniversalEnvelopingAlgebra
 open _root_.UniversalEnvelopingAlgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
-
-section Comul
-
-variable {Γ R L : Type*} [AddCommMonoid Γ] [DecidableEq Γ] [CommRing R] [LieRing L]
-  [LieAlgebra R L] (ℒ : Γ → Submodule R L) (d : Γ →+ ℤ) [GradedLieAlgebra ℒ]
-  (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
-
-/-- Coarsening a nonnegatively supported Lie grading along `n ↦ (d n).toNat` gives an
-`ℕ`-graded Lie algebra. -/
-@[instance_reducible]
-private noncomputable def gradedLieAlgebra_coarsen :
-    GradedLieAlgebra (TauCeti.coarsenGrading ℒ fun n => (d n).toNat) where
-  toDecomposition := inferInstance
-  bracket_mem {i j x y} hx hy := by
-    refine TauCeti.coarsenGrading_induction hx (fun a ha x hx => ?_) (by simp)
-      (fun x₁ x₂ h₁ h₂ => by simpa only [add_lie] using add_mem h₁ h₂)
-    refine TauCeti.coarsenGrading_induction hy (fun b hb y hy => ?_) (by simp)
-      (fun y₁ y₂ h₁ h₂ => by simpa only [lie_add] using add_mem h₁ h₂)
-    by_cases ha0 : d a < 0
-    · have hx0 : x = 0 := by simpa only [hneg a ha0, Submodule.mem_bot] using hx
-      simp [hx0]
-    · by_cases hb0 : d b < 0
-      · have hy0 : y = 0 := by simpa only [hneg b hb0, Submodule.mem_bot] using hy
-        simp [hy0]
-      · have hab : (d (a + b)).toNat = i + j := by
-          rw [map_add, Int.toNat_add (not_lt.mp ha0) (not_lt.mp hb0), ha, hb]
-        simpa only [vadd_eq_add, hab] using TauCeti.mem_coarsenGrading_of_mem
-          (fun n => (d n).toNat) (SetLike.GradedBracket.bracket_mem hx hy)
-
-/-- Coarsening a nonnegatively supported Lie grading along `n ↦ (d n).toNat` preserves the
-enveloping degree filtration identically. -/
-private theorem degreeFiltration_eq_coarsen :
-    let _ := gradedLieAlgebra_coarsen ℒ d hneg
-    degreeFiltration ℒ d hneg =
-      degreeFiltration (TauCeti.coarsenGrading ℒ fun n => (d n).toNat)
-        (Nat.castAddMonoidHom ℤ) (fun _ hn => absurd hn (by simp)) := by
-  let _ := gradedLieAlgebra_coarsen ℒ d hneg
-  let ℒₙ := TauCeti.coarsenGrading ℒ fun n => (d n).toNat
-  let Fₙ := degreeFiltration ℒₙ (Nat.castAddMonoidHom ℤ) (fun _ hn => absurd hn (by simp))
-  have hword₁ : ∀ m : List (Σ i, ℒ i),
-      (m.map fun x => ι R (x.2 : L)).prod ∈ Fₙ.ideal (d (m.map Sigma.fst).sum).toNat := by
-    intro m; induction m with
-    | nil => simp [Fₙ]
-    | cons a m ih =>
-      simp only [List.map_cons, List.prod_cons, List.sum_cons, map_add]
-      by_cases ha : d a.1 < 0
-      · have h0 : (a.2 : L) = 0 := by simpa only [hneg a.1 ha, Submodule.mem_bot] using a.2.property
-        simp [h0]
-      · exact Fₙ.antitone (by omega) (Fₙ.mul_mem (ι_mem_degreeFiltration ℒₙ _ _
-          (TauCeti.mem_coarsenGrading_of_mem (fun i => (d i).toNat) a.2.property) le_rfl) ih)
-  have hι : ∀ j (x : L), x ∈ ℒₙ j → ι R x ∈ (degreeFiltration ℒ d hneg).ideal j := fun j x hx =>
-    TauCeti.coarsenGrading_induction hx (fun n hn y hy => by
-      by_cases h0 : d n < 0
-      · have hy0 : y = 0 := by simpa only [hneg n h0, Submodule.mem_bot] using hy
-        simp [hy0]
-      · exact ι_mem_degreeFiltration ℒ d hneg hy (by omega))
-      (by simp) (fun _ _ hy hz => by simpa only [map_add] using Ideal.add_mem _ hy hz)
-  have hword₂ : ∀ t : List (Σ j, ℒₙ j),
-      (t.map fun x => ι R (x.2 : L)).prod ∈
-        (degreeFiltration ℒ d hneg).ideal (t.map Sigma.fst).sum := by
-    intro t; induction t with
-    | nil => simp
-    | cons a t ih => exact (degreeFiltration ℒ d hneg).mul_mem (hι a.1 _ a.2.property) ih
-  refine AlgFiltration.ext (funext fun k => le_antisymm ?_ ?_)
-  · exact (degreeFiltration_ideal_le_iff ℒ d hneg k _).mpr fun n hn a ha =>
-      (Submodule.restrictScalars_mem R _ _).mp
-        ((homogeneousSubmodule_le_iff ℒ n ((Fₙ.ideal k).restrictScalars R)).mpr (fun l hl =>
-          Fₙ.antitone (by rw [hl]; omega) (hword₁ l)) ha)
-  · exact (degreeFiltration_ideal_le_iff ℒₙ _ _ k _).mpr fun m hm a ha =>
-      (Submodule.restrictScalars_mem R _ _).mp
-        ((homogeneousSubmodule_le_iff ℒₙ m
-          (((degreeFiltration ℒ d hneg).ideal k).restrictScalars R)).mpr (fun l hl =>
-          (degreeFiltration ℒ d hneg).antitone (by rw [hl]; simpa using hm) (hword₂ l)) ha)
-
-/-- The enveloping comultiplication sends each degree filtration ideal into the corresponding
-total-degree tensor filtration ideal. -/
-theorem degreeFiltration_le_comap_comul (k : ℕ) :
-    (degreeFiltration ℒ d hneg).ideal k ≤
-      (((degreeFiltration ℒ d hneg).tensorProduct R (degreeFiltration ℒ d hneg)).ideal k).comap
-        (Bialgebra.comulAlgHom R (_root_.UniversalEnvelopingAlgebra R L)) := by
-  let _ := gradedLieAlgebra_coarsen ℒ d hneg
-  rw [degreeFiltration_eq_coarsen ℒ d hneg]
-  exact degreeFiltration_ideal_le_comap_comul (TauCeti.coarsenGrading ℒ fun n => (d n).toNat) k
-
-/-- Truncated Friedrichs criterion for an integer-valued degree map with nonnegative support. -/
-private theorem exists_ι_sub_mem_degreeFiltration [Algebra ℚ R]
-    {u : _root_.UniversalEnvelopingAlgebra R L} {k : ℕ}
-    (hu : Coalgebra.comul (R := R) u - (1 ⊗ₜ[R] u + u ⊗ₜ[R] 1) ∈
-      ((degreeFiltration ℒ d hneg).tensorProduct R (degreeFiltration ℒ d hneg)).ideal k) :
-    ∃ x : L, ι R x - u ∈ (degreeFiltration ℒ d hneg).ideal k := by
-  let _ := gradedLieAlgebra_coarsen ℒ d hneg
-  rw [degreeFiltration_eq_coarsen ℒ d hneg] at hu ⊢
-  exact exists_ι_sub_mem_of_comul_sub_mem (TauCeti.coarsenGrading ℒ fun n => (d n).toNat) hu
-
-end Comul
 
 section CompletedLie
 
@@ -190,16 +92,12 @@ theorem factor_truncatedLieToU {k l : ℕ} (h : k ≤ l) (x : d.truncatedLie ℒ
   simp only [LieIdeal.mkQ_apply, truncatedLieToU_mk, Ideal.Quotient.factor_mk,
     PositiveDegrees.truncationMap_mk]
 
-private theorem truncationMap_eq_factor {k l : ℕ} (h : k ≤ l) :
-    d.truncationMap ℒ h = LieIdeal.factor (d.degreeIdeal_antitone ℒ h) :=
-  (d.degreeIdeal ℒ l).lieHom_qext fun y => by simp [LieIdeal.mkQ_apply]
-
 /-- The canonical Lie homomorphism from the completed Lie algebra into the degree-completed
 enveloping algebra, defined levelwise by `truncatedLieToU`. -/
 noncomputable def completedLieToU : d.completedLie ℒ →ₗ⁅R⁆ (F).completion where
   toFun x := ⟨fun k => truncatedLieToU d ℒ k.unop (π k.unop x),
     ((F).mem_completion_iff _).mpr fun h => by
-      rw [factor_truncatedLieToU d ℒ h, truncationMap_eq_factor]
+      rw [factor_truncatedLieToU d ℒ h, PositiveDegrees.truncationMap_eq_factor]
       exact congrArg (truncatedLieToU d ℒ _)
         (LieIdeal.factor_completionProjection (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ) h x)⟩
   map_add' x y := (F).completion_ext fun k => by simp only [map_add, AlgFiltration.projection_apply]
@@ -243,37 +141,11 @@ theorem completedLieToU_mem_completionIdeal_one (x : d.completedLie ℒ) :
 
 /-- The canonical completed Lie map lands in the completed primitive elements. -/
 theorem isCompletedPrimitive_completedLieToU (x : d.completedLie ℒ) :
-    (F).IsCompletedPrimitive R (degreeFiltration_le_comap_comul ℒ d.degree hneg)
+    (F).IsCompletedPrimitive R (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d.degree hneg)
       (completedLieToU d ℒ x) := by
-  refine (AlgFiltration.isCompletedPrimitive_iff R F _).mpr
-    (((F).tensorProduct R F).completion_ext fun k => ?_)
+  refine isCompletedPrimitive_of_forall_exists_ι_of_nonneg ℒ d.degree hneg (fun k => ?_)
   obtain ⟨a, ha⟩ := (d.degreeIdeal ℒ k).surjective_mkQ (π k x)
-  have hrep : Ideal.Quotient.mk ((F).ideal (k + 1)) (ι R a) =
-      (F).projection k (completedLieToU d ℒ x) := by
-    rw [projection_completedLieToU, ← ha, LieIdeal.mkQ_apply, truncatedLieToU_mk]
-  exact ((F).projection_completedComul_eq_iff R _ hrep).mpr <| by
-    rw [comul_ι, add_comm (ι R a ⊗ₜ[R] 1), sub_self]; exact Ideal.zero_mem _
-
-/-- Assemble a compatible family of finite Lie truncations into an element of the Lie completion. -/
-private noncomputable def mkCompletedLie (y : ∀ k, d.truncatedLie ℒ k)
-    (hy : ∀ k, d.truncationMap ℒ (Nat.le_succ k) (y (k + 1)) = y k) : d.completedLie ℒ :=
-  LieIdeal.completionLift (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ)
-    (fun k =>
-      { toLinearMap := LinearMap.toSpanSingleton R (d.truncatedLie ℒ k) (y k)
-        map_lie' := fun {r s} => by
-          simp only [LinearMap.toFun_eq_coe, LinearMap.toSpanSingleton_apply,
-            LieRing.of_associative_ring_bracket, mul_comm r s, sub_self, zero_smul, smul_lie,
-            lie_smul, lie_self, smul_zero] })
-    (fun k => by
-      ext r; rw [LieHom.comp_apply, ← truncationMap_eq_factor d ℒ (Nat.le_succ k)]
-      exact (map_smul (d.truncationMap ℒ (Nat.le_succ k)) r (y (k + 1))).trans
-        (congrArg (r • ·) (hy k)))
-    (1 : R)
-
-private theorem completionProjection_mkCompletedLie (y : ∀ k, d.truncatedLie ℒ k)
-    (hy : ∀ k, d.truncationMap ℒ (Nat.le_succ k) (y (k + 1)) = y k) (k : ℕ) :
-    π k (mkCompletedLie d ℒ y hy) = y k := by
-  rw [mkCompletedLie, LieIdeal.completionProjection_lift]; exact one_smul R (y k)
+  exact ⟨a, by rw [projection_completedLieToU, ← ha, LieIdeal.mkQ_apply, truncatedLieToU_mk]⟩
 
 /-- Homogeneous enveloping components of finite Lie representatives agree in low degrees. -/
 private theorem ι_component_eq_of_representatives (u : (F).completion) (a : ℕ → L)
@@ -327,9 +199,11 @@ theorem mem_range_completedLieToU_iff (u : (F).completion) :
     intro n hnk
     rw [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
       hdecomp (k + 1) n (by omega), hdecomp k n hnk, sub_self]
-  refine ⟨mkCompletedLie d ℒ (fun k => LieSubmodule.Quotient.mk (s k)) hy,
-    (F).completion_ext fun k => ?_⟩
-  rw [projection_completedLieToU, completionProjection_mkCompletedLie, truncatedLieToU_mk, ← ha k]
+  refine ⟨LieIdeal.completionMk (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ)
+    (fun k => LieSubmodule.Quotient.mk (s k)) (fun k => by
+      rw [← d.truncationMap_eq_factor ℒ]; exact hy k), (F).completion_ext fun k => ?_⟩
+  rw [projection_completedLieToU, LieIdeal.completionProjection_completionMk,
+    truncatedLieToU_mk, ← ha k]
   refine Ideal.Quotient.eq.mpr ((mem_degreeFiltration_ideal_iff ℒ d.degree hneg).mpr fun n hn => ?_)
   simp only [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub, ι_apply,
     coe_decompose_mkAlgHom_ι, hdecomp k n (by omega)]
@@ -363,20 +237,20 @@ theorem completedLieToU_injective : Function.Injective (completedLieToU d ℒ) :
 enveloping algebra are precisely the canonical images of completed Lie elements. -/
 theorem mem_range_completedLieToU_iff_isCompletedPrimitive (u : (F).completion) :
     u ∈ Set.range (completedLieToU d ℒ) ↔
-      (F).IsCompletedPrimitive R (degreeFiltration_le_comap_comul ℒ d.degree hneg) u := by
+      (F).IsCompletedPrimitive R
+        (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d.degree hneg) u := by
   refine ⟨by rintro ⟨x, rfl⟩; exact isCompletedPrimitive_completedLieToU d ℒ x, fun hu => ?_⟩
   rw [mem_range_completedLieToU_iff]; intro k
-  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective ((F).projection k u)
-  obtain ⟨y, hy⟩ := exists_ι_sub_mem_degreeFiltration ℒ d.degree hneg
-    ((AlgFiltration.isCompletedPrimitive_iff_forall_comul_sub_mem R F _).mp hu k a ha)
-  exact ⟨LieSubmodule.Quotient.mk y, by rw [truncatedLieToU_mk, Ideal.Quotient.eq.mpr hy, ha]⟩
+  obtain ⟨y, hy⟩ := (isCompletedPrimitive_iff_forall_exists_ι_of_nonneg ℒ d.degree hneg).mp hu k
+  exact ⟨LieSubmodule.Quotient.mk y, by rw [truncatedLieToU_mk, hy]⟩
 
 /-- Over a commutative rational algebra, `completedLieToU` identifies `d.completedLie ℒ`
 bijectively with the completed primitive elements of the first completed ideal. -/
 noncomputable def completedPrimitiveEquiv :
     d.completedLie ℒ ≃
       {x : (F).completionIdeal 1 //
-        (F).IsCompletedPrimitive R (degreeFiltration_le_comap_comul ℒ d.degree hneg) x} :=
+        (F).IsCompletedPrimitive R
+          (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d.degree hneg) x} :=
   Equiv.ofBijective
     (fun x => ⟨⟨completedLieToU d ℒ x, completedLieToU_mem_completionIdeal_one d ℒ x⟩,
       isCompletedPrimitive_completedLieToU d ℒ x⟩)
@@ -396,7 +270,8 @@ noncomputable def completedPrimitiveEquiv :
 element. -/
 @[simp] theorem completedLieToU_completedPrimitiveEquiv_symm
     (p : {x : (F).completionIdeal 1 //
-      (F).IsCompletedPrimitive R (degreeFiltration_le_comap_comul ℒ d.degree hneg) x}) :
+      (F).IsCompletedPrimitive R
+        (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d.degree hneg) x}) :
     completedLieToU d ℒ ((completedPrimitiveEquiv d ℒ).symm p) = p.val :=
   congrArg (fun q => (q.val : (F).completion)) ((completedPrimitiveEquiv d ℒ).apply_symm_apply p)
 

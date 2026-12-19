@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors, Codex
 -/
 module
 
-public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup
-public import TauCeti.Algebra.Lie.UniversalEnveloping.CompletedLie
+public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup.Exp
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Completed.Lie
 
 /-!
 # Completed BCH groups and group-like units of completed enveloping algebras
@@ -32,121 +32,6 @@ retained.
 
 public section
 
-namespace TauCeti.PositiveDegrees
-
-attribute [local instance 100] LieRing.ofAssociativeRing
-
-variable {N R L : Type*} [AddCommMonoid N] [DecidableEq N] [CommRing R] [SMul ℚ R]
-  [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
-  (d : PositiveDegrees N) (ℒ : N → Submodule R L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
-
-local notation "π" => LieIdeal.completionProjection (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ)
-
-omit [SMul ℚ R] [LieAlgebra ℚ L] [IsScalarTower ℚ R L] in
-private theorem truncationMap_eq_factor {k l : ℕ} (h : k ≤ l) :
-    d.truncationMap ℒ h = LieIdeal.factor (d.degreeIdeal_antitone ℒ h) :=
-  (d.degreeIdeal ℒ l).lieHom_qext fun y => by simp [LieIdeal.mkQ_apply]
-
-/-- Assemble levelwise BCH logarithms of a completed BCH element into a completed Lie element. -/
-private noncomputable def completedBCHLog (g : d.completedBCHGroup ℒ) : d.completedLie ℒ :=
-  LieIdeal.completionLift (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ)
-    (fun k =>
-      { toLinearMap := LinearMap.toSpanSingleton R (d.truncatedLie ℒ k)
-          (BCHGroup.log (L := d.truncatedLie ℒ k) (CompletedGroup.projection k g))
-        map_lie' := fun {r s} => by
-          simp only [LinearMap.toFun_eq_coe, LinearMap.toSpanSingleton_apply,
-            LieRing.of_associative_ring_bracket, mul_comm r s, sub_self, zero_smul, smul_lie,
-            lie_smul, lie_self, smul_zero] })
-    (fun k => by
-      ext r; rw [LieHom.comp_apply, ← truncationMap_eq_factor d ℒ (Nat.le_succ k)]
-      exact (map_smul (d.truncationMap ℒ (Nat.le_succ k)) r _).trans <| congrArg (r • ·) <|
-        (BCHGroup.log_truncationMap d ℒ (Nat.le_succ k)
-          (CompletedGroup.projection (k + 1) g)).symm.trans
-            (congrArg (BCHGroup.log (L := d.truncatedLie ℒ k))
-              (BCHGroup.truncationMap_projection d ℒ (Nat.le_succ k) g)))
-    (1 : R)
-
-private theorem completionProjection_completedBCHLog (k : ℕ) (g : d.completedBCHGroup ℒ) :
-    π k (completedBCHLog d ℒ g) =
-      BCHGroup.log (L := d.truncatedLie ℒ k) (CompletedGroup.projection k g) := by
-  rw [completedBCHLog, LieIdeal.completionProjection_lift]; exact one_smul R _
-
-/-- Levelwise exponential identifies the completed Lie algebra with the completed BCH group as
-sets, with inverse given by levelwise logarithms. -/
-noncomputable def completedBCHExp : d.completedLie ℒ ≃ d.completedBCHGroup ℒ where
-  toFun x := ⟨fun k => BCHGroup.exp (π k x),
-    (mem_completedGroup_iff _ _).mpr fun k l h => by
-      rw [bchTower_map]
-      exact (BCHGroup.truncationMap_exp d ℒ h (π l x)).trans <| congrArg BCHGroup.exp <| by
-        rw [truncationMap_eq_factor d ℒ h]
-        exact LieIdeal.factor_completionProjection (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ) h x⟩
-  invFun := completedBCHLog d ℒ
-  left_inv x := LieIdeal.completion_ext (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ) fun k => by
-    rw [completionProjection_completedBCHLog, CompletedGroup.projection_apply]
-    exact BCHGroup.log_exp (L := d.truncatedLie ℒ k) (π k x)
-  right_inv g := CompletedGroup.ext fun k => by
-    rw [CompletedGroup.projection_apply]
-    exact (congrArg BCHGroup.exp (completionProjection_completedBCHLog d ℒ k g)).trans
-      (BCHGroup.exp_log (L := d.truncatedLie ℒ k) (CompletedGroup.projection k g))
-
-/-- The order-`k` projection of `completedBCHExp` is the BCH exponential of the order-`k` Lie
-projection. -/
-@[simp] theorem projection_completedBCHExp (k : ℕ) (x : d.completedLie ℒ) :
-    CompletedGroup.projection k (d.completedBCHExp ℒ x) = BCHGroup.exp (π k x) := by
-  rw [CompletedGroup.projection_apply]; rfl
-
-/-- The order-`k` Lie projection of `(completedBCHExp).symm` is the BCH logarithm of the order-`k`
-group projection. -/
-@[simp] theorem completionProjection_completedBCHExp_symm (k : ℕ) (g : d.completedBCHGroup ℒ) :
-    π k ((d.completedBCHExp ℒ).symm g) = BCHGroup.log (CompletedGroup.projection k g) :=
-  completionProjection_completedBCHLog d ℒ k g
-
-/-- Zero exponentiates to the identity of the completed BCH group. -/
-@[simp] theorem completedBCHExp_zero : d.completedBCHExp ℒ 0 = 1 :=
-  CompletedGroup.ext fun k => by
-    rw [projection_completedBCHExp, map_zero, map_one]; exact BCHGroup.exp_zero
-
-/-- Negation in the completed Lie algebra exponentiates to inversion in the completed BCH group. -/
-@[simp] theorem completedBCHExp_neg (x : d.completedLie ℒ) :
-    d.completedBCHExp ℒ (-x) = (d.completedBCHExp ℒ x)⁻¹ :=
-  CompletedGroup.ext fun k => by
-    rw [projection_completedBCHExp, map_neg, map_inv, projection_completedBCHExp]
-    exact BCHGroup.exp_neg _
-
-/-- Commuting completed Lie elements exponentiate additively. -/
-theorem completedBCHExp_add_of_lie_eq_zero {x y : d.completedLie ℒ} (h : ⁅x, y⁆ = 0) :
-    d.completedBCHExp ℒ (x + y) = d.completedBCHExp ℒ x * d.completedBCHExp ℒ y :=
-  CompletedGroup.ext fun k => by
-    rw [map_mul, projection_completedBCHExp, projection_completedBCHExp,
-      projection_completedBCHExp, map_add]
-    exact BCHGroup.exp_add_of_lie_eq_zero (by rw [← LieHom.map_lie, h, map_zero])
-
-/-- Integer multiples of a completed Lie element exponentiate to integer powers. -/
-theorem completedBCHExp_zsmul (x : d.completedLie ℒ) (n : ℤ) :
-    d.completedBCHExp ℒ (n • x) = d.completedBCHExp ℒ x ^ n :=
-  CompletedGroup.ext fun k => by
-    rw [map_zpow, projection_completedBCHExp, projection_completedBCHExp, map_zsmul]
-    exact BCHGroup.exp_zsmul n (π k x)
-
-/-- The identity of the completed BCH group has logarithmic coordinate zero. -/
-@[simp] theorem completedBCHExp_symm_one : (d.completedBCHExp ℒ).symm 1 = 0 :=
-  (d.completedBCHExp ℒ).injective (by simp)
-
-/-- Inversion in the completed BCH group negates logarithmic coordinates. -/
-@[simp] theorem completedBCHExp_symm_inv (g : d.completedBCHGroup ℒ) :
-    (d.completedBCHExp ℒ).symm g⁻¹ = -(d.completedBCHExp ℒ).symm g :=
-  (d.completedBCHExp ℒ).injective (by simp)
-
-/-- On elements of `L`, `completedBCHExp` agrees with `expToCompletion`. -/
-@[simp] theorem completedBCHExp_toCompletion (x : L) :
-    d.completedBCHExp ℒ (LieIdeal.toCompletion (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ) x) =
-      d.expToCompletion ℒ x :=
-  CompletedGroup.ext fun k => by
-    rw [projection_completedBCHExp, LieIdeal.completionProjection_toCompletion,
-      projection_expToCompletion]
-
-end TauCeti.PositiveDegrees
-
 namespace TauCeti.UniversalEnvelopingAlgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -160,9 +45,15 @@ local notation "U" => _root_.UniversalEnvelopingAlgebra R L
 local notation "hneg" => (fun n hn => d.eq_bot_of_degree_nonpos ℒ n (le_of_lt hn))
 local notation "hpos" => (fun n hn => d.eq_bot_of_degree_nonpos ℒ n hn)
 local notation "F" => degreeFiltration ℒ d.degree hneg
-local notation "hΔ" => degreeFiltration_le_comap_comul ℒ d.degree hneg
+local notation "hΔ" => degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d.degree hneg
 local notation "hε" => counit_eq_zero_of_mem_degreeFiltration_one ℒ d.degree hneg
 local notation "G" => AlgFiltration.completedGroupLikeSubgroup R (F) hΔ hε
+
+/-- Retract the rational scalar map of the enveloping algebra along its counit. -/
+private noncomputable abbrev counitRatAlgebra (R L : Type*) [CommRing R] [LieRing L]
+    [LieAlgebra R L] [Algebra ℚ (_root_.UniversalEnvelopingAlgebra R L)] : Algebra ℚ R :=
+  ((Bialgebra.counitAlgHom R (_root_.UniversalEnvelopingAlgebra R L) : _ →+* R).comp
+    (algebraMap ℚ (_root_.UniversalEnvelopingAlgebra R L))).toAlgebra
 
 open scoped Pointwise in
 private theorem range_truncatedLieToU_pow_subset_zero (k : ℕ) :
@@ -283,7 +174,7 @@ theorem completedBCHToGroupLike_unique (f : d.completedBCHGroup ℒ →* G)
 
 /-- `completedBCHToGroupLike` is injective without any freeness assumption on `L`. -/
 theorem completedBCHToGroupLike_injective : Function.Injective (completedBCHToGroupLike d ℒ) := by
-  let _ : Algebra ℚ R := ((Bialgebra.counitAlgHom R U : U →+* R).comp (algebraMap ℚ U)).toAlgebra
+  let _ : Algebra ℚ R := counitRatAlgebra R L
   intro g h hgh
   apply (d.completedBCHExp ℒ).symm.injective; apply completedLieToU_injective d ℒ
   have hlog := congrArg (fun u : G => (F).completedLog ⟨u.val, groupLike_sub_one_mem d ℒ u⟩) hgh
@@ -292,7 +183,7 @@ theorem completedBCHToGroupLike_injective : Function.Injective (completedBCHToGr
 /-- Every completed group-like unit lies in the image of `completedBCHToGroupLike`. -/
 theorem completedBCHToGroupLike_surjective :
     Function.Surjective (completedBCHToGroupLike d ℒ) := by
-  let _ : Algebra ℚ R := ((Bialgebra.counitAlgHom R U : U →+* R).comp (algebraMap ℚ U)).toAlgebra
+  let _ : Algebra ℚ R := counitRatAlgebra R L
   intro u
   have hsub := groupLike_sub_one_mem d ℒ u
   have hprim := ((F).isCompletedPrimitive_completedLog_iff R hΔ hε ⟨u.val, hsub⟩).mpr
@@ -322,7 +213,7 @@ theorem coe_completedBCHGroupLikeEquiv_completedBCHExp (x : d.completedLie ℒ) 
 
 /-- The inverse of `completedBCHGroupLikeEquiv` corresponds to `completedLog` under
 `completedLieToU`. -/
-@[simp] theorem completedLieToU_completedBCHGroupLikeEquiv_symm (u : G) :
+@[simp] theorem completedLieToU_completedBCHExp_symm_completedBCHGroupLikeEquiv_symm (u : G) :
     completedLieToU d ℒ ((d.completedBCHExp ℒ).symm ((completedBCHGroupLikeEquiv d ℒ).symm u)) =
       (F).completedLog ⟨(u.val : (F).completion),
         ((AlgFiltration.mem_completedGroupLikeSubgroup R (F) hΔ hε).mp u.property).sub_one_mem

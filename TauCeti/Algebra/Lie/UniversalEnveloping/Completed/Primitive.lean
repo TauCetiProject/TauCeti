@@ -51,6 +51,52 @@ local notation "ι" => _root_.UniversalEnvelopingAlgebra.ι R
 local notation "𝓕" => degreeFiltration ℒ (Nat.castAddMonoidHom ℤ)
   (fun _ hn => absurd hn (by simp))
 
+section Comul
+
+variable {Γ : Type*} [AddCommMonoid Γ] [DecidableEq Γ]
+  (ℒ : Γ → Submodule R L) (d : Γ →+ ℤ) [GradedLieAlgebra ℒ]
+  (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
+
+open _root_.UniversalEnvelopingAlgebra
+
+local notation "Fd" => degreeFiltration ℒ d hneg
+
+/-- Truncated Friedrichs criterion for an integer-valued degree map with nonnegative support. -/
+private theorem exists_ι_sub_mem_degreeFiltration [Algebra ℚ R]
+    {u : _root_.UniversalEnvelopingAlgebra R L} {k : ℕ}
+    (hu : Coalgebra.comul (R := R) u - (1 ⊗ₜ[R] u + u ⊗ₜ[R] 1) ∈
+      ((degreeFiltration ℒ d hneg).tensorProduct R (degreeFiltration ℒ d hneg)).ideal k) :
+    ∃ x : L, ι x - u ∈ (degreeFiltration ℒ d hneg).ideal k := by
+  let _ := gradedLieAlgebra_coarsen ℒ d hneg
+  rw [degreeFiltration_eq_coarsen ℒ d hneg] at hu ⊢
+  exact exists_ι_sub_mem_of_comul_sub_mem (TauCeti.coarsenGrading ℒ fun n => (d n).toNat) hu
+
+/-- An element of the completed enveloping algebra each of whose finite-order components is the
+class of a Lie element is completed primitive. -/
+theorem isCompletedPrimitive_of_forall_exists_ι_of_nonneg {x : (Fd).completion}
+    (hx : ∀ k, ∃ y : L, Ideal.Quotient.mk ((Fd).ideal (k + 1)) (ι y) = (Fd).projection k x) :
+    (Fd).IsCompletedPrimitive R (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d hneg) x :=
+  (AlgFiltration.isCompletedPrimitive_iff R Fd _).mpr
+    (((Fd).tensorProduct R Fd).completion_ext fun k => by
+      obtain ⟨y, hy⟩ := hx k
+      refine ((Fd).projection_completedComul_eq_iff R _ hy).mpr ?_
+      rw [comul_ι, add_comm (ι y ⊗ₜ[R] 1), sub_self]
+      exact Ideal.zero_mem _)
+
+/-- **Completed Friedrichs criterion.** Over a commutative rational algebra, an element of the
+completed enveloping algebra is completed primitive exactly when each of its finite-order
+components is the class of a Lie element. -/
+theorem isCompletedPrimitive_iff_forall_exists_ι_of_nonneg [Algebra ℚ R] {x : (Fd).completion} :
+    (Fd).IsCompletedPrimitive R (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d hneg) x ↔
+      ∀ k, ∃ y : L, Ideal.Quotient.mk ((Fd).ideal (k + 1)) (ι y) = (Fd).projection k x := by
+  refine ⟨fun hx k => ?_, isCompletedPrimitive_of_forall_exists_ι_of_nonneg ℒ d hneg⟩
+  obtain ⟨u, hu⟩ := Ideal.Quotient.mk_surjective ((Fd).projection k x)
+  obtain ⟨y, hy⟩ := exists_ι_sub_mem_degreeFiltration ℒ d hneg
+    ((AlgFiltration.isCompletedPrimitive_iff_forall_comul_sub_mem R Fd _).mp hx k u hu)
+  exact ⟨y, (Ideal.Quotient.eq.mpr hy).trans hu⟩
+
+end Comul
+
 section Primitive
 
 /-- An element of the completed enveloping algebra each of whose finite-order components is the
@@ -58,12 +104,8 @@ class of a Lie element is completed primitive. -/
 theorem isCompletedPrimitive_of_forall_exists_ι {x : (𝓕).completion}
     (hx : ∀ k, ∃ y : L, Ideal.Quotient.mk ((𝓕).ideal (k + 1)) (ι y) = (𝓕).projection k x) :
     (𝓕).IsCompletedPrimitive R (degreeFiltration_ideal_le_comap_comul ℒ) x :=
-  (AlgFiltration.isCompletedPrimitive_iff R 𝓕 _).mpr
-    (((𝓕).tensorProduct R 𝓕).completion_ext fun k => by
-      obtain ⟨y, hy⟩ := hx k
-      refine ((𝓕).projection_completedComul_eq_iff R _ hy).mpr ?_
-      rw [comul_ι, add_comm (ι y ⊗ₜ[R] 1), sub_self]
-      exact Ideal.zero_mem _)
+  isCompletedPrimitive_of_forall_exists_ι_of_nonneg ℒ (Nat.castAddMonoidHom ℤ)
+    (fun _ hn => absurd hn (by simp)) hx
 
 /-- **Completed Friedrichs criterion.** Over a commutative rational algebra, an element of the
 completed enveloping algebra is completed primitive exactly when each of its finite-order
@@ -71,11 +113,8 @@ components is the class of a Lie element. -/
 theorem isCompletedPrimitive_iff_forall_exists_ι [Algebra ℚ R] {x : (𝓕).completion} :
     (𝓕).IsCompletedPrimitive R (degreeFiltration_ideal_le_comap_comul ℒ) x ↔
       ∀ k, ∃ y : L, Ideal.Quotient.mk ((𝓕).ideal (k + 1)) (ι y) = (𝓕).projection k x := by
-  refine ⟨fun hx k => ?_, isCompletedPrimitive_of_forall_exists_ι ℒ⟩
-  obtain ⟨u, hu⟩ := Ideal.Quotient.mk_surjective ((𝓕).projection k x)
-  obtain ⟨y, hy⟩ := exists_ι_sub_mem_of_comul_sub_mem ℒ
-    ((AlgFiltration.isCompletedPrimitive_iff_forall_comul_sub_mem R 𝓕 _).mp hx k u hu)
-  exact ⟨y, (Ideal.Quotient.eq.mpr hy).trans hu⟩
+  exact isCompletedPrimitive_iff_forall_exists_ι_of_nonneg ℒ (Nat.castAddMonoidHom ℤ)
+    (fun _ hn => absurd hn (by simp))
 
 end Primitive
 

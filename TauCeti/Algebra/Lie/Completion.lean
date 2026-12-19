@@ -203,6 +203,36 @@ theorem completionProjection_lift (f : ∀ k, M →ₗ⁅R⁆ L ⧸ I k) (hf)
       (fun k => (quotientEquiv I hI k).symm.toLinearMap.comp (f k).toLinearMap) _ x) = _
   simp [projectionLinear, ModuleTower.limπ_apply]
 
+section
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- Assemble a family of quotient elements compatible with each successive transition. -/
+noncomputable def completionMk (y : ∀ k, L ⧸ I k)
+    (hy : ∀ k, LieIdeal.factor (hI (Nat.le_succ k)) (y (k + 1)) = y k) : completion I hI :=
+  completionLift I hI
+    (fun k =>
+      { toLinearMap := LinearMap.toSpanSingleton R (L ⧸ I k) (y k)
+        map_lie' := fun {r s} => by
+          simp only [LinearMap.toFun_eq_coe, LinearMap.toSpanSingleton_apply,
+            LieRing.of_associative_ring_bracket, mul_comm r s, sub_self, zero_smul, smul_lie,
+            lie_smul, lie_self, smul_zero] })
+    (fun k => by
+      ext r
+      rw [LieHom.comp_apply]
+      exact (map_smul (LieIdeal.factor (hI (Nat.le_succ k))) r (y (k + 1))).trans
+        (congrArg (r • ·) (hy k)))
+    (1 : R)
+
+/-- Evaluating a compatible family at a given order recovers its specified element. -/
+@[simp]
+theorem completionProjection_completionMk (y : ∀ k, L ⧸ I k) (hy) (k : ℕ) :
+    completionProjection I hI k (completionMk I hI y hy) = y k := by
+  rw [completionMk, completionProjection_lift]
+  exact one_smul R (y k)
+
+end
+
 /-- A compatible lift is uniquely determined by its projections. -/
 theorem completionLift_unique (f : ∀ k, M →ₗ⁅R⁆ L ⧸ I k) (hf)
     (g : M →ₗ⁅R⁆ completion I hI)
