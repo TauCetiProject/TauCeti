@@ -19,7 +19,7 @@ relations of the coordinate functions, even for an infinite family.
 For a nonzero tuple the homogeneous relations form a relevant prime. The kernel
 formula `HomogeneousIdeal.ker_projι` identifies the closed subscheme of the
 quotient with the reduced zero locus of this prime.
-`isIntegral_subscheme_homogeneousRelations` gives its integrality.
+`isIntegral_subscheme_ker_projι_homogeneousRelations` gives its integrality.
 -/
 
 public section
@@ -77,8 +77,8 @@ variable (σ K : Type u) [CommRing K]
 
 /-- A nonzero tuple in a semiring without zero divisors defines an integral projective
 subscheme by its homogeneous relations. -/
-theorem isIntegral_subscheme_homogeneousRelations {A : Type*} [CommSemiring A] [Algebra K A]
-    [NoZeroDivisors A] {B : σ → A} (hB : B ≠ 0) :
+theorem isIntegral_subscheme_ker_projι_homogeneousRelations {A : Type*}
+    [CommSemiring A] [Algebra K A] [NoZeroDivisors A] {B : σ → A} (hB : B ≠ 0) :
     AlgebraicGeometry.IsIntegral (homogeneousRelations K B).projι.ker.subscheme := by
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hB
   have : Nontrivial A := ⟨B i, 0, hi⟩
