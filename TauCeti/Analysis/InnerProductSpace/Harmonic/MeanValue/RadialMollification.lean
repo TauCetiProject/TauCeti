@@ -18,7 +18,7 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 A **radial mollifier** is a nonnegative kernel `ρ` of integral `1`, supported in `ball 0 R`,
 whose value `ρ y` depends only on `‖y‖`. A lower bound for the means of `f` over the spheres
 about `x` of radius less than `R` bounds the mollification `(ρ ⋆ f) x`
-(`TauCeti.le_convolution_lsmul_of_mul_le_integral_toSphere`).
+(`Function.IsRadial.le_convolution_lsmul_of_mul_le_integral_toSphere`).
 
 On an inner product space, for an upper semicontinuous subharmonic function `u : E → EReal`
 (`TauCeti.ESubharmonicOn`, with values in `[-∞, ∞)` and the sub-mean-value inequality on
@@ -32,9 +32,9 @@ which only increases it. When moreover `u ≠ -∞` almost everywhere on `U`, up
 bounds the mollifications from above near `x`, and as the supports of the mollifiers shrink to
 `0`, the mollifications converge to `u x` from above in `EReal`, also at points where `u x = -∞`
 (`TauCeti.ESubharmonicOn.tendsto_convolution_lsmul_toReal`). With the smooth radial kernels of
-`TauCeti.exists_contDiff_radial_mollifier` this gives the regularisation of `u`: mollifications
-`ρ n ⋆ v` by smooth kernels, lying above `u` and converging to it at every point of `U`
-(`TauCeti.ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal`).
+`MeasureTheory.Measure.exists_contDiff_radial_mollifier` this gives the regularisation of `u`:
+mollifications `ρ n ⋆ v` by smooth kernels, lying above `u` and converging to it at every point
+of `U` (`TauCeti.ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal`).
 
 The hypotheses on `u` beyond subharmonicity, local integrability of `v` (which makes the
 convolutions exist) and `u ≠ -∞` almost everywhere, hold for every subharmonic function on a
@@ -99,7 +99,7 @@ theorem ESubharmonicOn.le_convolution_lsmul_toReal (hu : ESubharmonicOn u U)
   by_cases hbot : u x = ⊥
   · simp [hbot]
   rw [← EReal.coe_toReal (hu.ne_top x hxU) hbot, EReal.coe_le_coe_iff]
-  refine le_convolution_lsmul_of_mul_le_integral_toSphere hρr hρs hρ0 hρ1 hρu
+  refine hρr.le_convolution_lsmul_of_mul_le_integral_toSphere hρs hρ0 hρ1 hρu
     fun r hr hint ↦ ?_
   have hrU : closedBall x r ⊆ U := (closedBall_subset_ball hr.2).trans hxR
   have hmem (θ : sphere (0 : E) 1) : x + r • (θ : E) ∈ U :=
@@ -162,7 +162,7 @@ theorem ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal
       ∀ x ∈ U, Tendsto (fun n ↦ ((ρ n ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) atTop
         (𝓝[≥] (u x)) := by
   choose ρ hρc hρr hρ0 hρ1 hρs hρk using fun n : ℕ ↦
-    exists_contDiff_radial_mollifier (volume : Measure E) (R := 1 / (n + 1)) Nat.one_div_pos_of_nat
+    (volume : Measure E).exists_contDiff_radial_mollifier (R := 1 / (n + 1)) Nat.one_div_pos_of_nat
   -- The kernel `ρ n` is continuous with compact support, and `v` is integrable on every closed
   -- ball in `U`, so the mollification exists at the centre of such a ball of radius `1 / (n + 1)`.
   have hex (n : ℕ) (x : E) (hx : closedBall x (1 / (n + 1)) ⊆ U) :

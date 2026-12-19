@@ -18,8 +18,8 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
 On a finite-dimensional real inner product space with an additive Haar measure `μ`, every ball
 `ball 0 R` carries a smooth nonnegative kernel of integral `1` whose value depends only on the
 norm and whose support is exactly the ball
-(`TauCeti.exists_contDiff_radial_mollifier`). The kernel is a normalisation of the radial
-cutoff `y ↦ smoothTransition (1 - ‖y‖ ^ 2 / R ^ 2)` of
+(`MeasureTheory.Measure.exists_contDiff_radial_mollifier`). The kernel is a normalisation of
+the radial cutoff `y ↦ smoothTransition (1 - ‖y‖ ^ 2 / R ^ 2)` of
 `Real.smoothTransition.contDiff_add_mul_norm_sub_sq`.
 
 The bumps `ContDiffBump` of Mathlib are built from a base bump chosen by an instance, which on a
@@ -30,9 +30,9 @@ itself, need the kernel to be radial and use these kernels instead.
 
 public section
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
-open MeasureTheory Metric Set
+open Metric Set
 open scoped ContDiff
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -67,4 +67,4 @@ theorem exists_contDiff_radial_mollifier (μ : Measure E) [μ.IsAddHaarMeasure] 
   · rw [integral_const_mul, inv_mul_cancel₀ hψpos.ne']
   · rw [Function.support_mul, Function.support_const (inv_ne_zero hψpos.ne'), univ_inter, hψs]
 
-end TauCeti
+end MeasureTheory.Measure

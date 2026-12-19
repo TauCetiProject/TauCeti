@@ -22,16 +22,16 @@ at least `a`, then `a ≤ (ρ ⋆ f) x`.
 
 ## Main declarations
 
-* `TauCeti.le_convolution_lsmul_of_mul_le_integral_toSphere`: a lower bound for the means of `f`
-  over the spheres about `x` of radius less than `R` bounds the mollification `(ρ ⋆ f) x` by a
-  radial mollifier supported in `ball 0 R`.
+* `Function.IsRadial.le_convolution_lsmul_of_mul_le_integral_toSphere`: a lower bound for the
+  means of `f` over the spheres about `x` of radius less than `R` bounds the mollification
+  `(ρ ⋆ f) x` by a radial mollifier supported in `ball 0 R`.
 -/
 
 public section
 
-namespace TauCeti
+namespace Function.IsRadial
 
-open MeasureTheory Metric Set ContinuousLinearMap
+open MeasureTheory Metric Set ContinuousLinearMap TauCeti
 open scoped Convolution
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -80,4 +80,4 @@ theorem le_convolution_lsmul_of_mul_le_integral_toSphere [Nontrivial E]
         _ ≤ _ := mul_le_mul_of_nonneg_left hfr (hρ0 _)
     _ = (ρ ⋆[lsmul ℝ ℝ, μ] f) x := hconv.symm
 
-end TauCeti
+end Function.IsRadial
