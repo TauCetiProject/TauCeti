@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Algebra.Module.LinearMap.SemilinearConj
 
@@ -31,13 +30,19 @@ Maschke's theorem is for actions that are linear over the base ring.
 * `LinearMap.semilinearAverage_smul`: the average is equivariant.
 * `LinearMap.IsProj.semilinearAverage`: the average of a projection onto an invariant submodule is
   a projection onto that submodule.
-* `Submodule.exists_isCompl_forall_smul_mem`: over a semisimple ring, an invariant submodule has an
-  invariant complement.
+* `LinearMap.semilinearAverage_eq_self_iff`: a linear map is its own average exactly when it is
+  equivariant.
+* `Submodule.exists_isCompl_forall_smul_mem`: if every submodule of `M` has a complement, for
+  example over a field, then an invariant submodule has an invariant complement.
 * `LinearMap.exists_equivariant_section_of_section`: an equivariant map with a linear section has
   an equivariant linear section.
 
+The construction and the proof adapt `LinearMap.equivariantProjection` and
+`MonoidAlgebra.Submodule.exists_isCompl` from Mathlib to semilinear actions.
+
 ## References
 
+* Mathlib, `Mathlib/RepresentationTheory/Maschke.lean`.
 * K. S. Kedlaya, *Local monodromy of p-adic differential equations: an overview* (2005),
   Lemma 4.2.3.
 -/
@@ -58,6 +63,7 @@ def semilinearAverage (f : M →ₗ[R] N) : M →ₗ[R] N :=
   ⅟(Fintype.card G : R) • ∑ g : G, f.semilinearConj g
 
 /-- The value of the average of the semilinear conjugates of a linear map. -/
+@[simp]
 theorem semilinearAverage_apply (f : M →ₗ[R] N) (x : M) :
     f.semilinearAverage G x = ⅟(Fintype.card G : R) • ∑ g : G, g • f (g⁻¹ • x) := by
   simp [semilinearAverage]
@@ -78,6 +84,20 @@ theorem semilinearAverage_smul (f : M →ₗ[R] N) (g : G) (x : M) :
   refine congrArg _ ?_
   rw [Finset.smul_sum]
   exact Fintype.sum_equiv (Equiv.mulLeft g⁻¹) _ _ fun h ↦ by simp [mul_smul]
+
+/-- A linear map is equal to the average of its semilinear conjugates exactly when it is
+equivariant. -/
+theorem semilinearAverage_eq_self_iff {f : M →ₗ[R] N} :
+    f.semilinearAverage G = f ↔ ∀ (g : G) (x : M), f (g • x) = g • f x := by
+  refine ⟨fun h g x ↦ by simpa only [h] using f.semilinearAverage_smul g x,
+    fun hf ↦ ext fun x ↦ ?_⟩
+  have h (g : G) : g • f (g⁻¹ • x) = f x := by rw [← hf, smul_inv_smul]
+  simp only [semilinearAverage_apply, h, Fintype.invOf_card_smul_sum_const]
+
+/-- The average of an average is the same average. -/
+theorem semilinearAverage_semilinearAverage (f : M →ₗ[R] N) :
+    (f.semilinearAverage G).semilinearAverage G = f.semilinearAverage G :=
+  semilinearAverage_eq_self_iff.2 f.semilinearAverage_smul
 
 /-- The average of a projection onto an invariant submodule is a projection onto that submodule. -/
 theorem IsProj.semilinearAverage {W : Submodule R M} (hW : ∀ (g : G), ∀ w ∈ W, g • w ∈ W)
