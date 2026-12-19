@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
 public import TauCeti.AlgebraicGeometry.Stack.OfSheaf
-public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv
+public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
@@ -183,20 +183,6 @@ end IsRepresentableBySpaces
 section Schemes
 
 open Opposite Limits StackInGroupoids
-
-/-- Representability by an algebraic space of a 2-fibre product is unchanged when its first leg is
-replaced by an isomorphic morphism. -/
-lemma isRepresentableBySpace_twoFiberProduct_iff_of_iso {P Q R : SchPseudofunctor.{u}}
-    {z z' : P ⟶ R} (e : z ≅ z') (f : Q ⟶ R) :
-    IsRepresentableBySpace (twoFiberProduct.{u + 1, u} z f) ↔
-      IsRepresentableBySpace (twoFiberProduct.{u + 1, u} z' f) := by
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : ((𝟙 P : P ⟶ P).app S).toFunctor.IsEquivalence := by
-    rw [Pseudofunctor.StrongTrans.categoryStruct_id_app, Cat.Hom.id_toFunctor]
-    infer_instance
-  rw [isRepresentableBySpace_iff_of_isEquivalence (twoFiberProduct.swap.{u + 1, u} z f),
-    isRepresentableBySpace_iff_of_isEquivalence (twoFiberProduct.swap.{u + 1, u} z' f)]
-  exact isRepresentableBySpace_iff_of_isEquivalence
-    (twoFiberProduct.mapRight.{u + 1, u} f (𝟙 P) (e ≪≫ (λ_ z').symm))
 
 /-- **Base change of a morphism of algebraic spaces.** For a morphism `g : G ⟶ H` of algebraic
 spaces and a morphism `j : P ⟶ H` from a pseudofunctor `P` representable by an algebraic space,
