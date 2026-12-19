@@ -406,9 +406,9 @@ theorem baseChangeHom_injective_of_flat_of_injective
         rw [hE]
         simp only [ψ, TensorProduct.AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply,
           AlgEquiv.toLinearEquiv_apply, baseChangeEquivOfInjective_apply]
-        simp only [hL, coe_baseChangeHom_tmul, one_smul,
-          Polynomial.smul_eq_C_mul, Polynomial.map_map, ← IsScalarTower.algebraMap_eq P P' B',
-          Algebra.smul_def]
+        rw [hL]
+        simp only [coe_baseChangeHom_tmul, Algebra.smul_def, map_one, one_mul,
+          Polynomial.map_map, ← IsScalarTower.algebraMap_eq P P' B', Polynomial.algebraMap_eq]
   exact fun x y hxy ↦ E.injective (Subtype.val_injective ((LinearMap.congr_fun hEq x).symm.trans
     ((congrArg Subtype.val hxy).trans (LinearMap.congr_fun hEq y))))
 
