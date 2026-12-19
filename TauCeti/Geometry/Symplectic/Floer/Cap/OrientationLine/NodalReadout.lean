@@ -151,9 +151,8 @@ theorem rightUnitor_inv_comp_negativePlaneOperator_stationaryNodalFunctional {ι
       (∑ p ∈ S, (p.negOnePow : ℤ) * Fintype.card (ι p)) • 𝟙 O := by
   rw [negativePlaneOperator_stationaryNodalFunctional, Iso.inv_hom_id_assoc,
     ← whiskerLeft_comp_assoc,
-    linearHomComplexCoevaluation_comp_linearHomComplexRightEvaluation b S hS, whiskerLeft_zsmul,
-    whiskerLeft_id, Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.id_comp,
-    Iso.inv_hom_id]
+    linearHomComplexCoevaluation_comp_linearHomComplexRightEvaluation b S hS]
+  simp
 
 /-- **The stationary nodal operator is `(-1)^n` times the identity.** If `λ` is a line of degree
 `n`, free of rank one in cochain degree `-n` and zero in every other degree, then the operator of
@@ -166,8 +165,8 @@ theorem rightUnitor_inv_comp_negativePlaneOperator_stationaryNodalFunctional_of_
         negativePlaneOperator P hV (stationaryNodalFunctional O P) =
       n.negOnePow • 𝟙 O := by
   rw [rightUnitor_inv_comp_negativePlaneOperator_stationaryNodalFunctional O P hV b {-n}
-    (fun p hp => hL p (Finset.notMem_singleton.mp hp)), Finset.sum_singleton, hn,
-    Int.negOnePow_neg, Nat.cast_one, mul_one, Units.smul_def]
+    (fun p hp => hL p (Finset.notMem_singleton.mp hp))]
+  simp [hn, Units.smul_def]
 
 end Complexes
 
