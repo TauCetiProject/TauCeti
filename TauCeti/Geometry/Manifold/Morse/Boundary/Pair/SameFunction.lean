@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Hom
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap
 public import TauCeti.LinearAlgebra.Finsupp.Transvection
 import TauCeti.Dynamics.Flow.Lyapunov
@@ -20,12 +19,10 @@ pseudo-gradients adapted to `f` forming a Morse–Smale pair
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`), with orientation data `𝔬₀` and `𝔬₁`. The
 signed pair map `TauCeti.IsAdaptedPseudoGradient.signedPairMap` counts the points of
 `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` with signs, and commutes with the integral Morse boundaries
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.signedMorseBoundary_comp_signedPairMap`); it is
-the integral continuation map along the identity of `M`
-(`TauCeti.IsAdaptedPseudoGradient.signedContinuationMap_refl`). This file shows that, because both
-fields decrease the same function, it is an isomorphism, and computes how the integral Morse
-boundary changes when it is an elementary matrix, the algebraic form of the handle-slide chain
-change.
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.signedMorseBoundary_comp_signedPairMap`). This
+file shows that, because both fields decrease the same function, it is bijective, and computes how
+the integral Morse boundary changes when it is an elementary matrix, the algebraic form of the
+handle-slide chain change.
 
 * **Triangularity.** The function `f` decreases along the flows of both fields, strictly away from
   the critical points. So a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` with `p ≠ q` forces `f q < f p`
@@ -38,12 +35,9 @@ change.
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.signedPairCoeff_self_eq_one_or_eq_neg_one`).
 * **Invertibility.** Ordered by decreasing critical value, the matrix of the pair map is triangular
   with diagonal entries `±1`, so the map is bijective over every ring
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.bijective_signedPairMap`). The continuation
-  morphism along the identity is therefore an isomorphism between the integral Morse chain
-  complexes of `(f, X₀)` and of `(f, X₁)`
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.signedMorseComplexIso`), not merely a homotopy
-  equivalence, and so induces isomorphisms on Morse homology through
-  `HomologicalComplex.homologyMapIso`.
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.bijective_signedPairMap`). The resulting
+  isomorphism of integral Morse chain complexes, the continuation morphism along the identity, is
+  in `TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Refl`.
 * **Handle slides.** In a generic one-parameter family of pseudo-gradients of `f`, the Morse–Smale
   condition fails at isolated handle-slide events, where a trajectory appears between two critical
   points `p` and `q` of equal index. The integral Morse complexes on either side are then
@@ -72,11 +66,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmalePair.signedPairCoeff_self_eq_one_or_eq_neg_one`,
   `IsMorseSmalePair.isUnit_signedPairCoeff_self`: its diagonal entries are `±1`, and
   `IsMorseSmalePair.signedPairCoeff_reverse_self_eq_one` makes them `1` by reversing orientations.
-* `IsMorseSmalePair.bijective_signedPairMap`,
-  `IsMorseSmalePair.bijective_signedContinuationMapAt_refl`: the pair map and its graded pieces are
-  bijective.
-* `IsMorseSmalePair.signedMorseComplexIso`: the isomorphism of integral Morse chain complexes given
-  by the continuation morphism along the identity.
+* `IsMorseSmalePair.bijective_signedPairMap`: the pair map is bijective.
 * `signedPairMap_eq_transvection`, `IsMorseSmalePair.signedMorseBoundary_comp_transvection`: an
   elementary pair map is a transvection intertwining the integral Morse boundaries.
 * `IsMorseSmalePair.signedMorseBoundaryCoeff_handleSlide`: the handle-slide formula for the
@@ -95,7 +85,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 public section
 
-open CategoryTheory Function Set
+open Function Set
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -226,81 +216,7 @@ theorem IsMorseSmalePair.bijective_signedPairMap (h : IsMorseSmalePair hX₀ hX�
   exact Finsupp.bijective_intMatrixMap_of_forall_ne_of_le (fun p : criticalPoints 𝓘(ℝ, E) f ↦ f p)
     (fun _ _ ↦ signedPairCoeff_eq_zero_of_ne_of_value_le) (h.isUnit_signedPairCoeff_self hf)
 
-variable (h : IsMorseSmalePair hX₀ hX₁) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
-
-include h h₀ h₁ in
-/-- The integral continuation map along the identity, which is the signed pair map, commutes with
-the integral Morse boundaries of a Morse–Smale pair of Morse–Smale pseudo-gradients. -/
-theorem IsMorseSmalePair.signedMorseBoundary_comp_signedContinuationMap_refl :
-    hX₁.signedMorseBoundary 𝔬₁ hf R ∘ₗ
-        hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ (Diffeomorph.refl 𝓘(ℝ, E) M ∞) hf R =
-      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ (Diffeomorph.refl 𝓘(ℝ, E) M ∞) hf R ∘ₗ
-        hX₀.signedMorseBoundary 𝔬₀ hf R := by
-  rw [signedContinuationMap_refl]
-  exact h.signedMorseBoundary_comp_signedPairMap h₀ h₁ hf hf 𝔬₀ 𝔬₁
-
-include h in
-/-- **The graded pair maps of two pseudo-gradients of one Morse function are bijective**: for a
-Morse–Smale pair, the graded integral continuation map along the identity, between the chains of
-index `n`, is bijective with coefficients in any ring. -/
-theorem IsMorseSmalePair.bijective_signedContinuationMapAt_refl (n : ℕ) :
-    Bijective (hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ (Diffeomorph.refl 𝓘(ℝ, E) M ∞) hf R n) := by
-  have := hf.finite_criticalPoints.to_subtype
-  have heq : hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ (Diffeomorph.refl 𝓘(ℝ, E) M ∞) hf R n =
-      Finsupp.intMatrixMap R fun p q ↦ hX₀.signedPairCoeff hX₁ 𝔬₀ 𝔬₁ p.val q.val :=
-    Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by simp
-  rw [heq]
-  exact Finsupp.bijective_intMatrixMap_of_forall_ne_of_le
-    (fun p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} ↦ f p.val)
-    (fun _ _ hpq ↦ signedPairCoeff_eq_zero_of_ne_of_value_le (Subtype.coe_injective.ne hpq))
-    fun p ↦ h.isUnit_signedPairCoeff_self hf p.val
-
-include h in
-private theorem IsMorseSmalePair.isIso_signedContinuationHom_refl :
-    IsIso (signedContinuationHom h₀ h₁
-      (h.signedMorseBoundary_comp_signedContinuationMap_refl (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) (hf := hf)
-        (R := R) h₀ h₁)) := by
-  have (n : ℕ) : IsIso ((signedContinuationHom h₀ h₁
-      (h.signedMorseBoundary_comp_signedContinuationMap_refl (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) (hf := hf)
-        (R := R) h₀ h₁)).f n) := by
-    rw [signedContinuationHom_f]
-    exact (ConcreteCategory.isIso_iff_bijective _).2 (h.bijective_signedContinuationMapAt_refl n)
-  exact HomologicalComplex.Hom.isIso_of_components _
-
 end Iso
-
-section ComplexIso
-
-variable {hX₀ : IsAdaptedPseudoGradient f X₀} {hX₁ : IsAdaptedPseudoGradient f X₁}
-  {hf : IsMorse 𝓘(ℝ, E) f}
-
-/-- **Pseudo-gradients of one Morse function forming a Morse–Smale pair have isomorphic integral
-Morse complexes.** For a Morse–Smale pair `(X₀, X₁)` of Morse–Smale pseudo-gradients adapted to the
-same Morse function `f`, and orientation data `𝔬₀` and `𝔬₁`, the integral continuation morphism
-along the identity of `M`, whose components count the points of `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` with
-signs, is an isomorphism from the integral Morse chain complex of `(f, X₀)` to that of `(f, X₁)`,
-with coefficients in any ring `R`. -/
-noncomputable def IsMorseSmalePair.signedMorseComplexIso (h : IsMorseSmalePair hX₀ hX₁)
-    (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (𝔬₀ : MorseOrientation f X₀)
-    (𝔬₁ : MorseOrientation f X₁) (R : Type*) [Ring R] :
-    h₀.signedMorseComplex 𝔬₀ hf R ≅ h₁.signedMorseComplex 𝔬₁ hf R :=
-  haveI := h.isIso_signedContinuationHom_refl (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) (hf := hf) (R := R) h₀ h₁
-  asIso (signedContinuationHom h₀ h₁
-    (h.signedMorseBoundary_comp_signedContinuationMap_refl (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) (hf := hf) h₀ h₁))
-
-variable (h : IsMorseSmalePair hX₀ hX₁) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
-  (𝔬₀ : MorseOrientation f X₀) (𝔬₁ : MorseOrientation f X₁) (R : Type*) [Ring R]
-
-/-- The isomorphism is the integral continuation morphism along the identity. -/
-@[simp]
-theorem IsMorseSmalePair.signedMorseComplexIso_hom :
-    (h.signedMorseComplexIso (hf := hf) h₀ h₁ 𝔬₀ 𝔬₁ R).hom =
-      signedContinuationHom h₀ h₁
-        (h.signedMorseBoundary_comp_signedContinuationMap_refl (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) (hf := hf)
-          h₀ h₁) :=
-  (rfl)
-
-end ComplexIso
 
 /-! ### Handle slides -/
 
