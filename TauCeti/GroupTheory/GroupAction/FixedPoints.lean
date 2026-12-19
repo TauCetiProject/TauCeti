@@ -153,6 +153,7 @@ theorem mem_fixedPoints_quotient_iff {y : fixedPoints H α} :
 variable {G α} {H : Subgroup G} [H.Normal] in
 /-- Translation by an ambient group element preserves membership in the fixed points of a
 normal subgroup. -/
+@[simp high]
 theorem smul_mem_fixedPoints_iff_of_normal (g : G) (x : α) :
     g • x ∈ fixedPoints H α ↔ x ∈ fixedPoints H α := by
   constructor

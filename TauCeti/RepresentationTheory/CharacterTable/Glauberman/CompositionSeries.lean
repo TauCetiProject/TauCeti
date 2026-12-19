@@ -378,12 +378,8 @@ theorem glaubermanStep_smul (hUT : U ≤ T)
   let eU := MulEquiv.subgroupCongr (FixedPoints.subgroup_subgroupOf (α := Γ) hUT)
   let β := eU.trans ((MulDistribMulAction.toMulAut S (FixedPoints.subgroup U Γ) b).trans eU.symm)
   let γT : T ≃* T := MulAut.conjNormal b
-  have hN : N.map γT.toMonoidHom = N := by
-    ext t
-    simp only [Subgroup.mem_map_equiv]
-    simp only [N, γT, Subgroup.mem_subgroupOf, MulAut.conjNormal_symm_apply]
-    exact ⟨fun ht => by simpa [mul_assoc] using (inferInstance : U.Normal).conj_mem _ ht b,
-      fun ht => (inferInstance : U.Normal).conj_mem' _ ht b⟩
+  have hN : N.map γT.toMonoidHom = N :=
+    Subgroup.map_conjNormal_subgroupOf b
   let γ := QuotientGroup.congr N N γT hN
   have hβ (y : FixedPoints.subgroup N Γ) : (β y : Γ) = b • (y : Γ) := by
     simp [β, eU]
