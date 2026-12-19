@@ -180,6 +180,39 @@ theorem weight_toFinsupp {σ M : Type*} [DecidableEq σ] [AddCommMonoid M]
       Multiset.toFinsupp_singleton, map_add, weight_single]
     simpa using congrArg (w i + ·) ih
 
+/-- For block weights (each variable has weight at most `1`, and a nonzero weight for at most one
+`k`), a monomial of multidegree at most `D + E` splits as the product of a monomial of multidegree
+at most `D` and one of multidegree at most `E`. -/
+theorem exists_add_eq_of_weight_le_add {σ κ : Type*} {w : κ → σ → ℕ} (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) {D E : κ → ℕ} {u : σ →₀ ℕ}
+    (hu : ∀ k, Finsupp.weight (w k) u ≤ D k + E k) :
+    ∃ u₁ u₂ : σ →₀ ℕ, u₁ + u₂ = u ∧ (∀ k, Finsupp.weight (w k) u₁ ≤ D k) ∧
+      ∀ k, Finsupp.weight (w k) u₂ ≤ E k := by
+  classical
+  obtain ⟨s, rfl⟩ := Multiset.toFinsupp.surjective u
+  induction s using Multiset.induction_on generalizing D E with
+  | empty => exact ⟨0, 0, by simp, by simp, by simp⟩
+  | cons i s ih =>
+    simp only [← Multiset.singleton_add, map_add, Multiset.toFinsupp_singleton,
+      Finsupp.weight_single, smul_eq_mul, one_mul] at hu ⊢
+    obtain ⟨u₁, u₂, hu₁₂, h₁, h₂⟩ := ih fun k ↦ (Nat.le_add_left _ _).trans (hu k)
+    obtain ⟨k₀, hk₀⟩ := hw i
+    have hw' (k : κ) (u : σ →₀ ℕ) :
+        Finsupp.weight (w k) (Finsupp.single i 1 + u) = w k i + Finsupp.weight (w k) u := by
+      simp [Finsupp.weight_single]
+    -- The new variable only counts in the block `k₀`, where one of the two halves has room.
+    by_cases hD : Finsupp.weight (w k₀) u₁ < D k₀
+    · refine ⟨Finsupp.single i 1 + u₁, u₂, by rw [← hu₁₂, add_assoc], fun k ↦ ?_, h₂⟩
+      rw [hw']
+      obtain rfl | hk := eq_or_ne k k₀
+      · have := hw₁ k i; omega
+      · simpa [hk₀ k hk] using h₁ k
+    · refine ⟨u₁, Finsupp.single i 1 + u₂, by rw [← hu₁₂, add_left_comm], h₁, fun k ↦ ?_⟩
+      rw [hw']
+      obtain rfl | hk := eq_or_ne k k₀
+      · have := hw₁ k i; have := hu k; rw [← hu₁₂, map_add] at this; omega
+      · simpa [hk₀ k hk] using h₂ k
+
 /-- A product of powers of one fixed element `a`, with exponents given by `t`, is `a` raised to
 the degree of `t`. It is a simp lemma, so that `simp` turns Mathlib's `MvPowerSeries.coeff_rescale`
 for a constant family into the total-degree form

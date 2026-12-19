@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.MvPolynomial.MultiWeightFiltration
-import Mathlib.Data.Finsupp.Interval
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Analysis.Polynomial.Basic
@@ -255,30 +254,9 @@ theorem degree_le_of_eventually_multiWeightHilbertFunction_nsmul_eq
   have := Fintype.ofFinite σ
   choose k hk using hw
   set M := ∑ i, D (k i)
-  -- The monomials of multidegree at most `t • D` have every exponent at most `t * M`.
-  have hbound (t : ℕ) : multiWeightHilbertFunction w I (t • D) ≤ (t * M + 1) ^ Nat.card σ := by
-    let f : σ →₀ ℕ := Finsupp.equivFunOnFinite.symm fun _ ↦ t * M
-    have hle :
-        multiWeightFiltration K w (t • D) ≤ restrictSupport K (Finset.Iic f : Set (σ →₀ ℕ)) := by
-      rw [multiWeightFiltration_eq_restrictSupport]
-      refine restrictSupport_mono K fun u hu ↦ Finset.mem_coe.2 (Finset.mem_Iic.2 fun i ↦ ?_)
-      calc u i ≤ Finsupp.weight (w (k i)) u := Finsupp.le_weight _ (hk i) u
-        _ ≤ t * D (k i) := by simpa using hu (k i)
-        _ ≤ t * M := Nat.mul_le_mul_left _
-          (Finset.single_le_sum (fun j _ ↦ Nat.zero_le (D (k j))) (Finset.mem_univ i))
-    have : Module.Finite K (restrictSupport K (Finset.Iic f : Set (σ →₀ ℕ))) :=
-      .of_basis (basisRestrictSupport K _)
-    calc multiWeightHilbertFunction w I (t • D) ≤ finrank K (multiWeightFiltration K w (t • D)) :=
-          multiWeightHilbertFunction_le_finrank (fun i ↦ ⟨k i, hk i⟩) I _
-      _ ≤ finrank K (restrictSupport K (Finset.Iic f : Set (σ →₀ ℕ))) :=
-          Submodule.finrank_mono hle
-      _ = (Finset.Iic f).card := by
-          rw [finrank_eq_card_basis (basisRestrictSupport K _)]
-          simp
-      _ = ∏ i ∈ f.support, (Finset.Iic (f i)).card := Finsupp.card_Iic f
-      _ ≤ ∏ i, (Finset.Iic (f i)).card :=
-          Finset.prod_le_prod_of_subset_of_one_le (Finset.subset_univ _) fun _ _ _ ↦ by simp
-      _ = (t * M + 1) ^ Nat.card σ := by simp [f, Nat.card_eq_fintype_card]
+  have hbound (t : ℕ) : multiWeightHilbertFunction w I (t • D) ≤ (t * M + 1) ^ Nat.card σ :=
+    (multiWeightHilbertFunction_le_finrank (fun i ↦ ⟨k i, hk i⟩) I _).trans
+      (finrank_multiWeightFiltration_nsmul_le K k hk D t)
   -- Compare `P` with `(M X + 1) ^ n`, which has degree at most `n = Nat.card σ`.
   let Q : Polynomial ℚ := (Polynomial.C (M : ℚ) * Polynomial.X + 1) ^ Nat.card σ
   have hQ : Q.degree ≤ Nat.card σ := Polynomial.degree_le_of_natDegree_le

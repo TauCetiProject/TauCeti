@@ -20,6 +20,7 @@ import TauCeti.Algebra.Module.GradedModule.HilbertSerre
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.Polynomial.HilbertPoly
 
 /-!
@@ -204,15 +205,13 @@ theorem exists_hilbertPolynomial_pow (V : Submodule k A) [FiniteDimensional k V]
       ∀ᶠ n : ℕ in atTop, (Module.finrank k ↥(V ^ n) : ℚ) = P.eval (n : ℚ) := by
   -- Present `⨁ₙ Vⁿ` as the quotient of the polynomial ring on a basis `x` of `V` by the ideal `J`
   -- spanned by the forms vanishing at `x`.
-  let x : Fin (Module.finrank k V) → A := fun i ↦ (Module.finBasis k V i : A)
+  let x := V.subtype ∘ Module.finBasis k V
   let φ := aeval (R := k) x
   have hV : span k (Set.range x) = V := by
-    rw [show x = V.subtype ∘ Module.finBasis k V from rfl, Set.range_comp, span_image,
+    rw [Set.range_comp, span_image,
       (Module.finBasis k V).span_eq, map_top, range_subtype]
   have hpow (n : ℕ) : V ^ n = (homogeneousSubmodule _ k n).map φ.toLinearMap := by
-    rw [← congrArg (· ^ n) hV, ← homogeneousSubmodule_one_pow, Submodule.map_pow,
-      homogeneousSubmodule_one_eq_span_X, Submodule.map_span, ← Set.range_comp]
-    simp [Function.comp_def, φ]
+    rw [TauCeti.map_homogeneousSubmodule_aeval_eq_span_range_pow, hV]
   let J : Ideal (MvPolynomial (Fin (Module.finrank k V)) k) :=
     Ideal.span {p | ∃ n, p ∈ homogeneousSubmodule _ k n ∧ φ p = 0}
   have hJ : J.IsHomogeneous (homogeneousSubmodule _ k) :=

@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.WeightFiltration
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.InvariantBasisNumber
 import Mathlib.Data.Finsupp.Interval
-import Mathlib.Data.Finsupp.Multiset
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.MvPolynomial.Box
 
 /-!
 # Polynomials of bounded multidegree
@@ -133,38 +137,33 @@ theorem finite_multiWeightFiltration [Finite σ] (hw : ∀ i, ∃ k, w k i ≠ 0
   rw [multiWeightFiltration_eq_restrictSupport]
   exact .of_basis (basisRestrictSupport R S)
 
-/-- For block weights (each variable has weight at most `1`, and a nonzero weight for at most one
-`k`), a monomial of multidegree at most `D + E` splits as the product of a monomial of multidegree
-at most `D` and one of multidegree at most `E`. -/
-private theorem exists_add_eq_of_weight_le_add (hw₁ : ∀ k i, w k i ≤ 1)
-    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) {D E : κ → ℕ} {u : σ →₀ ℕ}
-    (hu : ∀ k, Finsupp.weight (w k) u ≤ D k + E k) :
-    ∃ u₁ u₂ : σ →₀ ℕ, u₁ + u₂ = u ∧ (∀ k, Finsupp.weight (w k) u₁ ≤ D k) ∧
-      ∀ k, Finsupp.weight (w k) u₂ ≤ E k := by
+variable (R) in
+/-- If `k i` selects a positive weight for each variable `i`, the polynomials of multidegree at
+most `t • D` have rank at most `(t * ∑ i, D (k i) + 1) ^ Nat.card σ`: each exponent is bounded
+by `t * ∑ i, D (k i)`. -/
+theorem finrank_multiWeightFiltration_nsmul_le [Fintype σ] [StrongRankCondition R]
+    (k : σ → κ) (hk : ∀ i, w (k i) i ≠ 0) (D : κ → ℕ) (t : ℕ) :
+    Module.finrank R (multiWeightFiltration R w (t • D)) ≤
+      (t * ∑ i, D (k i) + 1) ^ Nat.card σ := by
   classical
-  obtain ⟨s, rfl⟩ := Multiset.toFinsupp.surjective u
-  induction s using Multiset.induction_on generalizing D E with
-  | empty => exact ⟨0, 0, by simp, by simp, by simp⟩
-  | cons i s ih =>
-    simp only [← Multiset.singleton_add, map_add, Multiset.toFinsupp_singleton,
-      Finsupp.weight_single, smul_eq_mul, one_mul] at hu ⊢
-    obtain ⟨u₁, u₂, hu₁₂, h₁, h₂⟩ := ih fun k ↦ (Nat.le_add_left _ _).trans (hu k)
-    obtain ⟨k₀, hk₀⟩ := hw i
-    have hw' (k : κ) (u : σ →₀ ℕ) :
-        Finsupp.weight (w k) (Finsupp.single i 1 + u) = w k i + Finsupp.weight (w k) u := by
-      simp [Finsupp.weight_single]
-    -- The new variable only counts in the block `k₀`, where one of the two halves has room.
-    by_cases hD : Finsupp.weight (w k₀) u₁ < D k₀
-    · refine ⟨Finsupp.single i 1 + u₁, u₂, by rw [← hu₁₂, add_assoc], fun k ↦ ?_, h₂⟩
-      rw [hw']
-      obtain rfl | hk := eq_or_ne k k₀
-      · have := hw₁ k i; omega
-      · simpa [hk₀ k hk] using h₁ k
-    · refine ⟨u₁, Finsupp.single i 1 + u₂, by rw [← hu₁₂, add_left_comm], h₁, fun k ↦ ?_⟩
-      rw [hw']
-      obtain rfl | hk := eq_or_ne k k₀
-      · have := hw₁ k i; have := hu k; rw [← hu₁₂, map_add] at this; omega
-      · simpa [hk₀ k hk] using h₂ k
+  let M := ∑ i, D (k i)
+  let S : Set (σ →₀ ℕ) := {u | ∀ i, u i ≤ t * M}
+  have hS : S.Finite := by
+    simpa only [range_boxMonomial] using Set.finite_range (boxMonomial (fun _ : σ ↦ t * M))
+  let := hS.fintype
+  have : Module.Finite R (restrictSupport R S) := .of_basis (basisRestrictSupport R S)
+  have hle : multiWeightFiltration R w (t • D) ≤ restrictSupport R S := by
+    rw [multiWeightFiltration_eq_restrictSupport]
+    refine restrictSupport_mono R fun u hu i ↦ ?_
+    calc u i ≤ Finsupp.weight (w (k i)) u := Finsupp.le_weight _ (hk i) u
+      _ ≤ t * D (k i) := by simpa using hu (k i)
+      _ ≤ t * M := Nat.mul_le_mul_left _
+        (Finset.single_le_sum (fun j _ ↦ Nat.zero_le (D (k j))) (Finset.mem_univ i))
+  calc Module.finrank R (multiWeightFiltration R w (t • D)) ≤
+        Module.finrank R (restrictSupport R S) := Submodule.finrank_mono hle
+    _ = (t * M + 1) ^ Nat.card σ := by
+      rw [finrank_restrictSupport_box R (fun _ : σ ↦ t * M)]
+      simp [Nat.card_eq_fintype_card]
 
 variable (R) in
 /-- For block weights (each variable has weight at most `1`, and a nonzero weight for at most one
@@ -181,7 +180,7 @@ theorem multiWeightFiltration_add (hw₁ : ∀ k i, w k i ≤ 1)
   rw [p.as_sum]
   refine Submodule.sum_mem _ fun u hu ↦ ?_
   obtain ⟨u₁, u₂, rfl, h₁, h₂⟩ :=
-    exists_add_eq_of_weight_le_add hw₁ hw (mem_multiWeightFiltration_iff.1 hp u hu)
+    Finsupp.exists_add_eq_of_weight_le_add hw₁ hw (mem_multiWeightFiltration_iff.1 hp u hu)
   rw [← mul_one (p.coeff _), ← monomial_mul_monomial]
   exact Submodule.mul_mem_mul (by simp [h₁]) (by simp [h₂])
 
