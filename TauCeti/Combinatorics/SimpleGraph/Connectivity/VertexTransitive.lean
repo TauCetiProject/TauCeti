@@ -29,8 +29,8 @@ equal or disjoint.
   leaving the atom bounds its boundary below by `k`.
 * **Vertex atoms.** A fragment is a nonempty vertex set `F` whose exterior (vertices neither in
   `F` nor adjacent to `F`) is nonempty, achieving the least number of outside neighbours `κ₀`; a
-  vertex atom is a fragment of least size `a`. The crossing argument on the three-by-three partitions of two
-  fragments shows that an atom meeting a fragment lies in it, so atoms are blocks of
+  vertex atom is a fragment of least size `a`. The crossing argument on the three-by-three
+  partitions of two fragments shows that an atom meeting a fragment lies in it, so atoms are blocks of
   imprimitivity, the neighbourhood of an atom is a union of atoms, and `2 a ≤ κ₀`. Counting the
   neighbours of a vertex of the atom gives `k + 1 ≤ a + κ₀`, and `κ₀` is at most the vertex
   connectivity, which gives `2 (k + 1) ≤ 3 κ₀`.
