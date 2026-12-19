@@ -57,7 +57,8 @@ function supported in `closedBall 0 R` gives a function supported in `closedBall
 (`TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall`). It likewise pulls `ball 0 R` back to
 `ball y (ε * R)` (`TauCeti.inv_smul_sub_mem_ball_zero_iff`,
 `TauCeti.preimage_inv_smul_sub_ball_zero`), and in particular maps `ball y ε` into the unit ball
-(`TauCeti.inv_smul_sub_mem_ball_zero_one`).
+(`TauCeti.inv_smul_sub_mem_ball_zero_one`). It pulls `sphere 0 R` back to `sphere y (ε * R)`
+(`TauCeti.inv_smul_sub_mem_sphere_zero_iff`).
 
 In a nontrivial real normed space, one ball lies in another exactly when its radius plus the
 distance between the centres is at most the radius of the other. The sufficiency holds in every
@@ -338,6 +339,12 @@ theorem inv_smul_sub_mem_closedBall_zero_iff {ε : ℝ} (hε : 0 < ε) {R : ℝ}
 theorem inv_smul_sub_mem_ball_zero_iff {ε : ℝ} (hε : 0 < ε) {R : ℝ} {y z : E} :
     ε⁻¹ • (z - y) ∈ ball (0 : E) R ↔ z ∈ ball y (ε * R) := by
   simp [norm_smul, abs_of_pos hε, dist_eq_norm, inv_mul_lt_iff₀ hε]
+
+/-- For `0 < ε`, the rescaled point `ε⁻¹ • (z - y)` lies in `sphere 0 R` exactly when `z` lies
+in `sphere y (ε * R)`. -/
+theorem inv_smul_sub_mem_sphere_zero_iff {ε : ℝ} (hε : 0 < ε) {R : ℝ} {y z : E} :
+    ε⁻¹ • (z - y) ∈ sphere (0 : E) R ↔ z ∈ sphere y (ε * R) := by
+  simp [norm_smul, abs_of_pos hε, inv_mul_eq_iff_eq_mul₀ hε.ne']
 
 /-- The rescaling `z ↦ ε⁻¹ • (z - y)` maps `ball y ε` into the unit ball `ball 0 1`. -/
 theorem inv_smul_sub_mem_ball_zero_one {ε : ℝ} {y z : E} (hz : z ∈ ball y ε) :

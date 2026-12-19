@@ -187,7 +187,8 @@ theorem harmonicOnNhd_rescaledBallPoissonIntegral (c : EuclideanSpace ℝ (Fin n
   have hpre : (fun x : EuclideanSpace ℝ (Fin n) ↦ -(R⁻¹ • c) + R⁻¹ • x) ⁻¹'
       (sphere (0 : EuclideanSpace ℝ (Fin n)) 1)ᶜ = (sphere c R)ᶜ := by
     ext x
-    simp [neg_add_eq_sub, ← smul_sub, hR]
+    rw [mem_preimage, mem_compl_iff, mem_compl_iff, neg_add_eq_sub, ← smul_sub,
+      inv_smul_sub_mem_sphere_zero_iff hR, mul_one]
   rwa [hfun, hpre] at h
 
 /-- The Poisson integral of `ball c R` of zero data is zero. -/
@@ -301,9 +302,8 @@ theorem tendsto_rescaledBallPoissonIntegral {c : EuclideanSpace ℝ (Fin n)} {R 
     exact tendsto_bot
   have hg' : Continuous fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ g (c + R • (θ : _)) :=
     hg.comp_continuous (by fun_prop) fun θ ↦ add_smul_mem_sphere_one hR.le θ.property
-  have hz' : R⁻¹ • (z - c) ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) 1 := by
-    rw [mem_sphere_zero_iff_norm, norm_inv_smul_eq_one_iff hR, ← dist_eq_norm]
-    exact mem_sphere.1 hz
+  have hz' : R⁻¹ • (z - c) ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
+    (inv_smul_sub_mem_sphere_zero_iff hR).2 (by rwa [mul_one])
   have h := tendsto_ballPoissonIntegral hg' ⟨_, hz'⟩
   have hgz : g (c + R • R⁻¹ • (z - c)) = g z := by
     rw [smul_inv_smul₀ hR.ne', add_sub_cancel]
@@ -333,8 +333,7 @@ theorem eqOn_rescaledBallPoissonIntegral_of_harmonicOnNhd (hn : n ≠ 0)
   -- its closure, so it is the unit-ball Poisson integral of its boundary values.
   have hvc : ContinuousOn (fun y : EuclideanSpace ℝ (Fin n) ↦ u (c + R • y)) (closedBall 0 1) :=
     hc.comp (by fun_prop) fun y hy ↦ by
-      rw [mem_closedBall_zero_iff] at hy
-      simpa [norm_smul, abs_of_pos hR] using mul_le_of_le_one_right hR.le hy
+      simpa only [mul_one] using add_smul_mem_closedBall (c := c) hR.le hy
   have hv := eqOn_ballPoissonIntegral_of_harmonicOnNhd hn hvc
     ((harmonicOnNhd_comp_const_add_smul_ball_iff c hR).2 hu)
   intro x hx
