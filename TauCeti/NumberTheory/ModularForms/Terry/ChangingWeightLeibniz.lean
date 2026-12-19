@@ -50,7 +50,7 @@ theorem serreBinomialProduct_zero (F G : ℕ → ℍ → ℂ) :
 /-- If `F` and `G` are Serre jet sequences of respective weights `a` and `b`, and their zeroth
 jets are holomorphic, then the Serre derivative of weight `a + b + 2 * (n : ℂ)` sends their
 order-`n` binomial product to the order-`n + 1` binomial product. -/
-theorem serreBinomialProduct_succ (a b : ℂ) (F G : ℕ → ℍ → ℂ)
+theorem serreDerivative_serreBinomialProduct (a b : ℂ) (F G : ℕ → ℍ → ℂ)
     (hF0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F 0))
     (hG0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (G 0))
     (hF : ∀ n, F (n + 1) = serreDerivative (a + 2 * (n : ℂ)) (F n))
@@ -119,7 +119,7 @@ theorem serreBinomialProduct_unique (a b : ℂ) (F G H : ℕ → ℍ → ℂ)
   induction n with
   | zero => simpa using hH0
   | succ n ih =>
-      rw [hH, ih, serreBinomialProduct_succ a b F G hF0 hG0 hF hG]
+      rw [hH, ih, serreDerivative_serreBinomialProduct a b F G hF0 hG0 hF hG]
 
 /-- Arbitrary finite coordinate combinations commute with scalar binomial product jets. -/
 theorem serreBinomialProduct_sum_right {s : ℕ} (c : Fin s → ℂ)
@@ -139,7 +139,7 @@ theorem serreBinomialProduct_sum_right {s : ℕ} (c : Fin s → ℂ)
 
 /-- For integral `a` and `b`, the successor identity uses the complex cast of
 `a + b + 2 * (n : ℤ)` as its Serre derivative parameter. -/
-theorem serreBinomialProduct_succ_int (a b : ℤ) (F G : ℕ → ℍ → ℂ)
+theorem serreDerivative_serreBinomialProduct_int (a b : ℤ) (F G : ℕ → ℍ → ℂ)
     (hF0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F 0))
     (hG0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (G 0))
     (hF : ∀ n, F (n + 1) = serreDerivative ((a + 2 * (n : ℤ) : ℤ) : ℂ) (F n))
@@ -154,6 +154,6 @@ theorem serreBinomialProduct_succ_int (a b : ℤ) (F G : ℕ → ℍ → ℂ)
     intro j
     simpa only [Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast] using hG j
   simpa only [Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast] using
-    (serreBinomialProduct_succ (a : ℂ) (b : ℂ) F G hF0 hG0 hF' hG' n)
+    (serreDerivative_serreBinomialProduct (a : ℂ) (b : ℂ) F G hF0 hG0 hF' hG' n)
 
 end TauCeti.ModularCovariantDifferentialEquations
