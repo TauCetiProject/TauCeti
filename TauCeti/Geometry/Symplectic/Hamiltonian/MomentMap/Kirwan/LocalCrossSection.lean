@@ -67,7 +67,8 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `exists_isConvexChart_of_forall_isConvexChart_coe_crossSection`: convexity charts of the
   restriction of an invariant map to the cross-section give a convexity chart at `x`.
 * `exists_isMinimallyDegenerateAt_iff_coe_crossSection`: an invariant function, `C²` at `x`, is
-  minimally degenerate at `x` exactly when its restriction to the cross-section is at such a `z`.
+  minimally degenerate at `x` exactly when its restriction to the cross-section is at such a
+  translate `z = g • x`.
 
 ## References
 
@@ -181,10 +182,10 @@ theorem exists_isConvexChart_of_forall_isConvexChart_coe_crossSection
 omit [T2Space M] in
 include hD hT hB hsep hF ht hX hσ in
 /-- **Minimal degeneracy is read on the cross-section at the chamber value.** Let `f` be a
-`G`-invariant function on `M` and `x ∈ M` a point at which `f` is `C²`. There is a point `z` of
-the symplectic cross-section `Y_{μ₊ x}` along the image of `ad (μ₊ x)`, with `μ(z) = B (μ₊ x)`,
-such that `f` is minimally degenerate at `x` exactly when its restriction to `Y_{μ₊ x}` is
-minimally degenerate at `z`. -/
+`G`-invariant function on `M` and `x ∈ M` a point at which `f` is `C²`. There is a translate
+`z = g • x` lying in the symplectic cross-section `Y_{μ₊ x}` along the image of `ad (μ₊ x)`, with
+`μ(z) = B (μ₊ x)`, such that `f` is minimally degenerate at `x` exactly when its restriction to
+`Y_{μ₊ x}` is minimally degenerate at `z`. -/
 theorem exists_isMinimallyDegenerateAt_iff_coe_crossSection {f : M → ℝ}
     (x : M) (hf : ContMDiffAt I' 𝓘(ℝ) 2 f x) (hfG : ∀ (g : G) y, f (g • y) = f y) {n : ℕ}
     (hn : finrank ℝ E' - finrank ℝ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G)
@@ -196,14 +197,14 @@ theorem exists_isMinimallyDegenerateAt_iff_coe_crossSection {f : M → ℝ}
           (hD.chamberMap hT hB hsep hF ht hX μ x : t))) ∧
         μ y ∈ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G)
           (hD.chamberMap hT hB hsep hF ht hX μ x : t))).dualAnnihilator},
-      μ z = B (hD.chamberMap hT hB hsep hF ht hX μ x : t) ∧
+      (∃ g : G, (z : M) = g • x) ∧ μ z = B (hD.chamberMap hT hB hsep hF ht hX μ x : t) ∧
         (IsMinimallyDegenerateAt I' f x ↔
           IsMinimallyDegenerateAt 𝓘(ℝ, Fin n → ℝ) (f ∘ Subtype.val) z) := by
   let _ := h.crossSectionChartedSpace
     (h.forall_surjective_dualRestrict_comp_differential_kirillovOpens hσ) hn
   obtain ⟨g, hg, hmem⟩ :=
     hD.exists_smul_mem_crossSection_range_ad_chamberMap hT hB hsep hF ht hX h x
-  refine ⟨⟨g • x, hmem⟩, hg, ?_⟩
+  refine ⟨⟨g • x, hmem⟩, ⟨g, rfl⟩, hg, ?_⟩
   -- Translating by `g` carries `x` to the point `g • x` of the cross-section and preserves `f`.
   have : ContMDiffConstSMul I' ∞ G M := ⟨fun g ↦ ContMDiffSMul.contMDiff_const_smul (I := I) g⟩
   -- Since `f` is invariant, `f = f ∘ (g⁻¹ • ·)` is `C²` at `g • x`.
