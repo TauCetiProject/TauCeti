@@ -201,6 +201,20 @@ lemma pairing_comm [IsCommMonObj G] (c : LineBundleClass G.left) {T : Over S} (x
     pairing c x y = pairing c y x := by
   rw [pairing_def, pairing_def, mul_comm x y, mul_right_comm _ (pullback x.left c)⁻¹]
 
+/-- **Pairing with the tautological point over a test scheme with trivial Picard group.** When
+every line bundle on `T` is trivial, for instance when `T` is the spectrum of a field, a `T`-point
+`a` pairs trivially with the second projection of `T ×_S G` exactly when the translation
+`(t, x) ↦ (t, a(t) x)` of `T ×_S G` fixes the pullback of `c`. -/
+lemma pairing_fst_comp_snd_eq_one_iff [Subsingleton (LineBundleClass T.left)]
+    {c : LineBundleClass G.left} {a : T ⟶ G} :
+    pairing c (fst T G ≫ a) (snd T G) = 1 ↔
+      pullback ((fst T G ≫ a) * snd T G).left c = pullback (snd T G).left c := by
+  -- The two factors of the pairing pulled back along the first projection are trivial.
+  have h (b : T ⟶ G) : pullback (fst T G ≫ b).left c = 1 := by
+    rw [Over.comp_left, ← pullback_comp, Subsingleton.elim (pullback b.left c) 1, pullback_one]
+  rw [pairing_def, h, ← MonObj.comp_one (fst T G), h, inv_one, _root_.mul_one, _root_.mul_one,
+    mul_inv_eq_one]
+
 end Monoid
 
 section BaseChange
