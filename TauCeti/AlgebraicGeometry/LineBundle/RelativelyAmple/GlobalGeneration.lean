@@ -88,22 +88,15 @@ theorem IsRelativelyAmple.eventually_isRelativelyGloballyGenerated_mul_pow [Comp
   obtain ⟨s, hs, hsS⟩ :=
     isCompact_iff_finite_and_eq_biUnion_affineOpens (X := S) (U := ⊤).mp isCompact_univ
   have := hs.to_subtype
-  obtain ⟨L, rfl⟩ := mk_surjective a
-  obtain ⟨K, rfl⟩ := mk_surjective b
   filter_upwards
-    [L.eventually_exists_generatingSections_pullback_tensor_tensorPow_of_isRelativelyAmple
-      ha K.obj (fun V : s ↦ (V.val : S.Opens)) (fun V ↦ V.val.property)] with n hn
+    [Filter.eventually_all.mpr fun V : s ↦
+      (ha.isAmple_pullback V.val V.val.property).eventually_isGloballyGenerated_mul_pow
+        (LineBundleClass.pullback _ b)] with n hn
   refine (isRelativelyGloballyGenerated_iff_of_iSup_eq_top_of_isAffineOpen
     (fun V : s ↦ (V.val : S.Opens)) (by rw [hsS, iSup_subtype'])
     (fun V ↦ V.val.property)).mpr fun V ↦ ?_
-  rw [← mk_tensorPow, ← mk_tensorProduct, pullback_mk, isGloballyGenerated_mk_iff,
-    InvertibleSheaf.isGloballyGenerated_iff_nonempty_generatingSections]
-  let e : (K.tensorProduct (TauCeti.tensorPow L n)).obj ≅
-      K.obj ⊗ TauCeti.tensorPow L.obj n :=
-    K.tensorProductObjIso (TauCeti.tensorPow L n) ≪≫
-      whiskerLeftIso K.obj (eqToIso (InvertibleSheaf.tensorPow_obj L n))
-  exact ⟨_root_.SheafOfModules.GeneratingSections.equivOfIso
-    ((Scheme.Modules.pullback (f ⁻¹ᵁ V.val).ι).mapIso e).symm (hn V).choose⟩
+  rw [pullback_mul, pullback_pow]
+  exact hn V
 
 /-- Over a quasi-compact base, a relatively ample line-bundle class is relatively semiample. -/
 theorem IsRelativelyAmple.isRelativelySemiample [CompactSpace S] {a : LineBundleClass X}
