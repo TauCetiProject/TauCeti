@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Filtration
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+public import TauCeti.RingTheory.AdicCompletion.Exactness
 
 /-!
 # The Artin–Rees lemma for homology classes
@@ -33,18 +33,8 @@ theorem exists_homologyπ_mem_pow_smul_top [IsNoetherianRing R] (I : Ideal R)
     (C : HomologicalComplex (ModuleCat R) c) (i : ι) [Module.Finite R (C.X i)] :
     ∃ k : ℕ, ∀ (n : ℕ) (z : C.cycles i), C.iCycles i z ∈ I ^ (n + k) • (⊤ : Submodule R (C.X i)) →
       C.homologyπ i z ∈ I ^ n • (⊤ : Submodule R (C.homology i)) := by
-  obtain ⟨k, hk⟩ := I.exists_pow_inf_eq_pow_smul (LinearMap.range (C.iCycles i).hom)
-  refine ⟨k, fun n z hz ↦ ?_⟩
-  -- the cycle lies in `I ^ n • Z_i`, by Artin–Rees for `Z_i ⊆ C_i`
-  have hmem : C.iCycles i z ∈ (I ^ n • ⊤ : Submodule R (C.cycles i)).map (C.iCycles i).hom := by
-    rw [Submodule.map_smul'', Submodule.map_top]
-    have h : C.iCycles i z ∈ I ^ (n + k) • ⊤ ⊓ LinearMap.range (C.iCycles i).hom :=
-      ⟨hz, LinearMap.mem_range_self _ z⟩
-    rw [hk (n + k) (Nat.le_add_left k n), Nat.add_sub_cancel] at h
-    exact (smul_mono_right (I ^ n) inf_le_right :
-      I ^ n • (I ^ k • ⊤ ⊓ LinearMap.range (C.iCycles i).hom) ≤ _) h
-  obtain ⟨w, hw, hwz⟩ := hmem
-  rw [← C.moduleCat_iCycles_injective i hwz]
-  exact Submodule.smul_top_le_comap_smul_top _ (C.homologyπ i).hom hw
+  obtain ⟨k, hk⟩ :=
+    AdicCompletion.exists_comap_pow_add_smul_top_le I (C.moduleCat_iCycles_injective i)
+  exact ⟨k, fun n z hz ↦ Submodule.smul_top_le_comap_smul_top _ (C.homologyπ i).hom (hk n hz)⟩
 
 end HomologicalComplex

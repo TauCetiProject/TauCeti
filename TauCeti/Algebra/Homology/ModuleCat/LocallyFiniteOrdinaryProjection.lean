@@ -115,6 +115,18 @@ theorem isLocallyFinite_of_finite [∀ i, Module.Finite R (C.X i)] {T : C ⟶ C}
     T.IsLocallyFinite I :=
   fun _ ↦ Module.End.isLocallyFinite_of_finite
 
+/-- The identity chain endomorphism is locally finite. -/
+@[simp]
+theorem isLocallyFinite_id : Hom.IsLocallyFinite (𝟙 C) I := fun _ ↦ by
+  rw [id_f, ModuleCat.hom_id, ← Module.End.one_eq_id]
+  exact Module.End.isLocallyFinite_one
+
+/-- The zero chain endomorphism is locally finite. -/
+@[simp]
+theorem isLocallyFinite_zero : Hom.IsLocallyFinite (0 : C ⟶ C) I := fun _ ↦ by
+  rw [zero_f, ModuleCat.hom_zero]
+  exact Module.End.isLocallyFinite_zero
+
 namespace IsLocallyFinite
 
 /-- The components of a locally finite chain endomorphism are locally finite. -/
