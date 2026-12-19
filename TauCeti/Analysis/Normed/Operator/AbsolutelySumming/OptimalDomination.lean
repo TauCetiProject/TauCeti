@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
+import TauCeti.MeasureTheory.Measure.RadonProbability.Basic
 
 /-!
 # The optimal mixed domination of an operator on `C(K)`
@@ -104,10 +104,10 @@ theorem exists_isProbabilityMeasure_mixed_bound_of_forall_gt (T : C(K, 𝕜) →
   obtain ⟨μ, hμ⟩ := hS
   rw [Set.mem_iInter] at hμ
   -- Replace `μ` by the regular measure with the same integrals of continuous functions.
-  obtain ⟨ν, hreg, huniv, hint⟩ := Measure.exists_regular_integral_eq (μ : Measure K)
-  refine ⟨ν, ⟨by rw [huniv, measure_univ]⟩, hreg, fun g ↦ ?_⟩
-  have hg : ∫ t, ‖g t‖ ∂ν = ∫ t, ‖g t‖ ∂(μ : Measure K) :=
-    hint ⟨fun t ↦ ‖g t‖, by fun_prop⟩
+  let ν := TauCeti.RadonProbability.regularize μ
+  refine ⟨ν.toMeasure, inferInstance, inferInstance, fun g ↦ ?_⟩
+  have hg : ∫ t, ‖g t‖ ∂ν.toMeasure = ∫ t, ‖g t‖ ∂(μ : Measure K) :=
+    TauCeti.RadonProbability.integral_regularize μ ⟨fun t ↦ ‖g t‖, by fun_prop⟩
   rw [hg]
   have hlim := ((tendsto_one_div_add_atTop_nhds_zero_nat.const_add C).mul_const
     ((∫ t, ‖g t‖ ∂(μ : Measure K)) ^ (1 / q.toReal))).mul_const (‖g‖ ^ (1 - 1 / q.toReal))
