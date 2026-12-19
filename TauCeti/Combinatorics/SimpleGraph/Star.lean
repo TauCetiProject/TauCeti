@@ -84,18 +84,51 @@ theorem Connected.exists_eq_starGraph_or_eq_top [G.LocallyFinite] (hG : G.Connec
     by_contra hcy'
     obtain ⟨c', -, hc'⟩ := degree_eq_one_iff_existsUnique_adj.1 (h c y hcy hcy')
     have hcu (z : V) (hz : G.Adj c z) : z = u := (hc' z hz).trans (hc' u huc.symm).symm
-    have hclosed : ∀ {a z : V}, G.Walk a z → a = u ∨ a = c → z = u ∨ z = c := by
-      intro a z p
-      induction p with
-      | nil => exact id
-      | cons hab _ ih =>
-        rintro (rfl | rfl)
-        · exact ih (Or.inr (hc _ hab))
-        · exact ih (Or.inl (hcu _ hab))
+    -- Any walk from u to w must leave {u, c}, contradicting that all neighbours of c are in {u, c}.
     obtain ⟨p⟩ := hG.preconnected u w
-    rcases hclosed p (Or.inl rfl) with rfl | rfl
-    · exact huw rfl
-    · exact hadj huc
+    have hbd : ∃ d : G.Dart, d ∈ p.darts ∧ d.fst ∈ ({u, c} : Set V) ∧ d.snd ∉ ({u, c} : Set V) :=
+      p.exists_boundary_dart ({u, c} : Set V) (by simp [Set.mem_insert_iff]) (by
+        intro hw
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
+        rcases hw with (rfl | rfl) <;> simp_all
+      )
+    obtain ⟨d, hd, hd1, hd2⟩ := hbd
+    have hd1' : d.fst = u ∨ d.fst = c := by
+      simpa [Set.mem_insert_iff, Set.mem_singleton_iff] using hd1
+    cases hd1' with
+    | inl hdu =>
+      -- d.fst = u
+      have hd2' : d.snd ≠ u ∧ d.snd ≠ c := by
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hd2 ⊢
+        tauto
+      -- u has degree 1 and its only neighbour is c, but G.Adj u d.snd gives another neighbour
+      have hdeg : G.degree u = 1 := by
+        have := h u w huw hadj
+        exact this
+      obtain ⟨c', _hc', hc''⟩ := degree_eq_one_iff_existsUnique_adj.1 hdeg
+      have h_adj : G.Adj u d.snd := by
+        have h : G.Adj d.fst d.snd := d.adj
+        rw [hdu] at h
+        exact h
+      have hd_snd_eq_c' : d.snd = c' := by
+        apply hc''
+        exact h_adj
+      have hc_eq_c' : c = c' := by
+        apply hc''
+        exact huc
+      have hd_snd_eq_c : d.snd = c := by
+        calc
+          d.snd = c' := hd_snd_eq_c'
+          _ = c := by rw [hc_eq_c'.symm]
+      have h₁ : d.snd ≠ c := hd2'.2
+      exact h₁ hd_snd_eq_c
+    | inr hdc =>
+      -- d.fst = c
+      have hcn := hcu _ (by
+        have h : G.Adj d.fst d.snd := d.adj
+        rw [hdc] at h
+        exact h
+      ) ; aesop
   -- Each vertex `a ≠ c` has degree `1`, and its neighbour is `c`.
   have hleaf (a : V) (hac : a ≠ c) (b : V) (hab : G.Adj a b) : b = c := by
     by_cases hau : a = u
