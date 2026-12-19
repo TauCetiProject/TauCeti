@@ -552,13 +552,13 @@ against the fixed linear part `A`, the remainders `z ↦ V c (x c + z) - A z` ar
 `ε`-Lipschitz on one ball of confinement of radius `r`, and jointly uniformly `C^n` on the product
 of balls.
 
-The remainders `M c` returned here agree with those of `V c` for `c` in the closed ball of radius
-`r` around `c₀` and with the remainder of `V c₀` elsewhere, so that every `M c` is `ε`-Lipschitz on
-the ball of confinement, as the parametric cut-off construction requires. For `c` in the open ball
+The ball of confinement can be taken of radius at most any given `R > 0`. The remainders `M c`
+returned here agree with those of `V c` for `c` in the closed ball of radius `r` around `c₀` and
+with the remainder of `V c₀` elsewhere, so that every `M c` is `ε`-Lipschitz on the ball of
+confinement, as the parametric cut-off construction requires. For `c` in the open ball
 they vanish at `0` and `A + M c` is the field `V c` in displacement coordinates around `x c`. The
 parameter radius `ρ` keeps every Lyapunov--Perron solution with a parameter in the closed ball of
-radius `ρ` strictly inside the ball of confinement. The radius `r` can be taken below any given
-`R > 0`. -/
+radius `ρ` strictly inside the ball of confinement. -/
 private theorem exists_vectorFieldFamily_remainder_data (P : E →L[ℝ] E)
     (hs : ∀ t : ℝ, 0 ≤ t → ∀ z : E,
       ‖NormedSpace.exp (t • A) (P z)‖ ≤ K * Real.exp (-α * t) * ‖z‖)
@@ -587,14 +587,14 @@ private theorem exists_vectorFieldFamily_remainder_data (P : E →L[ℝ] E)
     simpa only [hxc₀] using hA.hasFDerivAt_comp_add_sub_zero
   obtain ⟨ε, hε, hsmall⟩ := exists_pos_two_mul_mul_lt (K := K) hα
   obtain ⟨t, ht, hlip⟩ := hGlip ε hε
-  -- One radius `r`, at most `R`, serves the Lipschitz bound, the uniform regularity, the implicit
-  -- function and the uniqueness of the zero.
+  -- One radius `r` serves the Lipschitz bound, the uniform regularity, the implicit function and
+  -- the uniqueness of the zero.
   obtain ⟨r₁, hr₁, hr₁t⟩ := Metric.mem_nhds_iff.1 ht
   obtain ⟨r₂, hr₂, hGu⟩ := hG.exists_uniformContDiffOn_closedBall
   obtain ⟨r₃, hr₃, hr₃z⟩ := Metric.mem_nhds_iff.1 (((hxn.eventually (by simp)).and hzero).and hlip)
   obtain ⟨r₄, hr₄, hr₄u⟩ := Metric.mem_nhds_iff.1 huniq
   obtain ⟨r, hr, hr1, hr2, hr3, hr4, hrR⟩ : ∃ r > 0, r < r₁ ∧ r ≤ r₂ ∧ r < r₃ ∧ r ≤ r₄ ∧ r ≤ R :=
-    ⟨min (min (min (r₁ / 2) r₂) (min (r₃ / 2) r₄)) R, by positivity, by grind, by grind, by grind,
+    ⟨min (min (r₁ / 2) r₂) (min (min (r₃ / 2) r₄) R), by positivity, by grind, by grind, by grind,
       by grind, by grind⟩
   have hlipr (c : Λ) (hc : c ∈ closedBall c₀ r) :
       LipschitzOnWith ε (fun z ↦ V c (x c + z) - A z) (closedBall 0 r) :=
@@ -654,10 +654,9 @@ stable projection `P`. Then for `c` in a ball of radius `δ` around `c₀`:
   map `g c` with values in `ker P`, which vanishes at `0` and is Lipschitz with a constant
   independent of `c`; these solutions tend to `x c`.
 
-The radii `δ`, `r` and `ρ` do not depend on `c`, and `(z, c) ↦ g c z` is jointly `C^n` at every
-point with `‖z‖ ≤ ρ` and `c` in the ball of radius `δ`. At `c₀` the graph is tangent to
-`range P`. The confinement radius `r` can be taken below any given `R > 0`, for instance to keep
-the balls inside a chart. -/
+The radii `δ`, `r` and `ρ` do not depend on `c`, the confinement radius `r` can be taken below any
+given `R > 0`, and `(z, c) ↦ g c z` is jointly `C^n` at every point with `‖z‖ ≤ ρ` and `c` in the
+ball of radius `δ`. At `c₀` the graph is tangent to `range P`. -/
 theorem exists_localStableGraph_contDiffAt_prod {R : ℝ} (hR : 0 < R) :
     ∃ x : Λ → E, x c₀ = x₀ ∧ ∃ δ > 0, ∃ r > 0, r ≤ R ∧ ∃ ρ > 0, ∃ g : Λ → E → E, ∃ C : ℝ≥0,
       HasFDerivAt (g c₀) (0 : E →L[ℝ] E) 0 ∧

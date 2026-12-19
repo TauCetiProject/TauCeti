@@ -88,8 +88,9 @@ namespace TauCeti
 /-- The binary Kullback–Leibler divergence `a log (a / b) + (1 - a) log ((1 - a) / (1 - b))`.
 For `a ∈ [0, 1]` and `b ∈ (0, 1)` it is the divergence of the Bernoulli law with mass `a` at
 `true` from that with mass `b` at `true`, on `Bool` (or on any space whose two atoms some
-measurable set separates, `TauCeti.klDiv_bernoulliMeasure`); at `b ∈ {0, 1}` it takes the junk
-value given by `Real.log 0 = 0`. -/
+measurable set separates, `TauCeti.klDiv_bernoulliMeasure`); at `b ∈ {0, 1}` with `a ≠ b` the
+divergence is infinite, and `klBin a b` takes the junk value given by `Real.log 0 = 0`, which is
+nonpositive for `a ∈ [0, 1]`, so a bound `exp (-(n klBin a b))` is trivial there. -/
 noncomputable def klBin (a b : ℝ) : ℝ :=
   a * log (a / b) + (1 - a) * log ((1 - a) / (1 - b))
 

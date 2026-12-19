@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.PositivePower
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Remainder
 public import TauCeti.Geometry.Manifold.ContMDiffMap.L2
-import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Analysis.Pseudodifferential.Manifold.Inverse
+import TauCeti.Analysis.Pseudodifferential.Manifold.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Classical
+import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Remainder
 import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 import TauCeti.Analysis.Pseudodifferential.Symbol.ChartCompression
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -59,7 +59,11 @@ pseudodifferential operator of order `-2`
 powers of `A` commute with `A^{-1}`. So the operator `T` on smooth functions given by a power
 satisfies `T = P T G`, and the remainder `T - Q` has order `-∞` by
 `TauCeti.sub_mem_smoothingPseudodifferentialOperators_of_comp_comp_eq`: conjugating by `P` and `G`
-moves the fixed source space of the remainder down by two orders at a time. This shows that
+moves the fixed source space of the remainder down by two orders at a time. This argument holds
+for elliptic operators of every positive order, and is applied here in the forms
+`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub` and
+`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_eq_sub`, to
+remainders read from `L²(M, μ)` on smooth functions. This shows that
 `A^{-σ}` is classical for `0 < σ < 1`, and that `A^σ - Q` has order `-∞` for the chart
 quantization `Q` describing `A^σ`. Every real power is then classical by composition
 (`TauCeti.exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one` and its
@@ -115,33 +119,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
   (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
 
-/-! ### Operators on smooth functions from operators on `L²` -/
-
-section Lift
-
-include hμ
-
-/-- A linear map into `L²(M, μ)` whose values are classes of smooth functions, read as an operator
-on smooth functions. -/
-private def smoothLift
-    (L : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] Lp ℂ 2 μ)
-    (hL : ∀ u, L u ∈ LinearMap.range (ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ)) :
-    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  (LinearEquiv.ofInjective _ (haveI := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-    ContMDiffMap.toL2_injective μ)).symm.toLinearMap ∘ₗ
-    L.codRestrict _ hL
-
-private theorem toL2_smoothLift
-    (L : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] Lp ℂ 2 μ)
-    (hL : ∀ u, L u ∈ LinearMap.range (ContMDiffMap.toL2 μ))
-    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ContMDiffMap.toL2 μ (smoothLift hμ L hL u) = L u :=
-  by rw [smoothLift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.ofInjective_symm_apply, LinearMap.codRestrict_apply]
-
-end Lift
-
 /-! ### Chart quantizations on smooth functions -/
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
@@ -157,7 +134,8 @@ private theorem chartSobolevQuantization_toChartSobolevSpace_eq {m : ℝ}
       toChartSobolevSpace he φ (r - m)
         ((∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (c i)) u) := by
   rw [chartSobolevQuantization_toChartSobolevSpace he θ φ hφ]
-  simp only [LinearMap.sum_apply, chartQuantization_eq_complexCutoffPullback]
+  simp only [patchedSymbolQuantization_apply, LinearMap.sum_apply,
+    chartQuantization_eq_complexCutoffPullback]
 
 omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [Fintype ι] in
@@ -349,109 +327,16 @@ variable {hμ he hφ}
   (hker : (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
     (zero_le_two : (0 : ℝ) ≤ 2)).ker = ⊥)
 
-/-- `A^{-σ}` acts on smooth functions: there is an operator `T` on smooth functions with
-`A^{-σ} u = T u`. -/
-private theorem exists_linearMap_negPow_eq_toL2
-    (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
-      smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
-    (σ : ℝ≥0) :
-    ∃ T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ∀ u, (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
-          (zero_le_two : (0 : ℝ) ≤ 2)).negPow hA h σ (ContMDiffMap.toL2 μ u) =
-        ContMDiffMap.toL2 μ (T u) := by
-  set A := chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
-    (zero_le_two : (0 : ℝ) ≤ 2)
-  have hPe : IsClassicalElliptic 2 (ContMDiffMap.complexifyLinearMap D.val) :=
-    (isClassicalElliptic_complexifyLinearMap_iff D.property).2 fun x ξ hξ ↦ (hD x ξ hξ).ne
-  let L : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] Lp ℂ 2 μ :=
-    (A.negPow hA h σ).toLinearMap ∘ₗ ContMDiffMap.toL2 μ
-  have hL (u) : L u ∈ LinearMap.range (ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ) :=
-    let ⟨v, hv⟩ := hPe.exists_toLp_eq_negPow_chartSobolevRealization_toLp two_pos hA h σ u
-    ⟨v, by simpa only [L, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-      ContMDiffMap.toL2_apply] using hv⟩
-  exact ⟨smoothLift hμ L hL, fun u ↦ (toL2_smoothLift hμ L hL u).symm⟩
-
-include hpos hker in
-/-- **The inverse of `P` on smooth functions.** There is a classical pseudodifferential operator
-`G` of order `-2` acting as `A^{-1}` on smooth functions. -/
-private theorem exists_inverse [NeZero n]
-    (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
-      smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0) :
-    ∃ G : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, G ∈ classicalPseudodifferentialOperators (-2) ∧
-      ∀ u, ContMDiffMap.toL2 μ (G u) = (chartSobolevRealization hμ he φ hφ
-        (ContMDiffMap.complexifyLinearMap D.val) (zero_le_two : (0 : ℝ) ≤ 2)).negPow hA h 1
-          (ContMDiffMap.toL2 μ u) := by
-  set P := ContMDiffMap.complexifyLinearMap D.val
-  set A := chartSobolevRealization hμ he φ hφ P (zero_le_two : (0 : ℝ) ≤ 2)
-  have hPe : IsClassicalElliptic 2 P :=
-    (isClassicalElliptic_complexifyLinearMap_iff D.property).2 fun x ξ hξ ↦ (hD x ξ hξ).ne
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have hinj := ContMDiffMap.toL2_injective (I := 𝓘(ℝ, CoordinateSpace n)) μ
-  obtain ⟨G, hG⟩ := exists_linearMap_negPow_eq_toL2 hA h hD 1
-  -- `A^1 w = P w` on smooth functions, so `w = A^{-1} (P w)`.
-  have hA1 (w) : A.negPow hA h 1 (ContMDiffMap.toL2 μ (P w)) = ContMDiffMap.toL2 μ w := by
-    have hP : P ∈ classicalPseudodifferentialOperators 2 :=
-      complexifyLinearMap_mem_classicalPseudodifferentialOperators D.property
-    simpa only [Nat.cast_one, pow_one, ContMDiffMap.toL2_apply] using
-      negPow_natCast_toLp_pow_apply hA h hpos hP hker 1 w
-  have hGP : G ∘ₗ P = LinearMap.id :=
-    LinearMap.ext fun u ↦ hinj <| by rw [LinearMap.comp_apply, ← hG, hA1, LinearMap.id_apply]
-  exact ⟨_, hPe.mem_classicalPseudodifferentialOperators_of_comp_eq_id hGP, fun u ↦ (hG u).symm⟩
-
-include hpos hker in
-/-- **The core argument.** Let `T` be an operator on smooth functions commuting with `A^{-1}`, and
-`Q` a classical pseudodifferential operator of order `m` such that `T - Q` maps `L²(M, μ)` into
-every `H^{2 s}(M)` through bounded operators `S`. Then `T - Q` has order `-∞`. -/
-private theorem sub_mem_smoothingPseudodifferentialOperators_of_toL2
-    {T Q G : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {m : ℝ}
-    (hQ : Q ∈ classicalPseudodifferentialOperators m)
-    (hGmem : G ∈ classicalPseudodifferentialOperators (-2))
-    (hTG : ∀ u, ContMDiffMap.toL2 μ (T (G u)) = (chartSobolevRealization hμ he φ hφ
-      (ContMDiffMap.complexifyLinearMap D.val) (zero_le_two : (0 : ℝ) ≤ 2)).negPow hA h 1
-        (ContMDiffMap.toL2 μ (T u)))
-    (hrem : ∀ s : ℝ≥0, ∃ S : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (s * 2), ∀ u,
-      ContMDiffMap.toL2 μ ((T - Q) u) =
-        chartSobolevToLp μ he φ hμ hφ (by positivity) (S (ContMDiffMap.toL2 μ u))) :
-    T - Q ∈ smoothingPseudodifferentialOperators := by
-  set P := ContMDiffMap.complexifyLinearMap D.val
-  have hP : P ∈ classicalPseudodifferentialOperators 2 :=
-    complexifyLinearMap_mem_classicalPseudodifferentialOperators D.property
-  -- Apply `P` to the smooth identity `T (G u) = A^{-1} (T u)`.
-  have hPTG : P ∘ₗ T ∘ₗ G = T := LinearMap.ext fun u ↦ by
-    have hwu := hTG u
-    rw [ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply] at hwu
-    simpa only [LinearMap.comp_apply, pow_one] using
-      pow_apply_eq_of_toLp_eq_negPow_natCast hA h hpos hP hker 1
-        (w := T (G u)) (u := T u) (by simpa only [Nat.cast_one] using hwu)
-  -- The remainder gains every order from `H⁰(M)`.
-  refine sub_mem_smoothingPseudodifferentialOperators_of_comp_comp_eq hφ hQ hP hGmem two_pos hPTG
-    (s₀ := 0) fun s ↦ ?_
-  obtain ⟨S, hS⟩ := hrem (s / 2).toNNReal
-  have hs : s ≤ ((s / 2).toNNReal : ℝ) * 2 := by
-    rw [Real.coe_toNNReal']
-    linarith [le_max_left (s / 2) 0]
-  obtain ⟨C, hC⟩ := exists_norm_toLp_le_norm_chartReading_zero he φ hμ hφ
-  refine ⟨‖S‖ * |C|, fun u ↦ ?_⟩
-  -- The chart readings of `(T - Q) u` of order `2 s'` are `S u`.
-  have hTQ : toChartSobolevSpace he φ _ ((T - Q) u) = S (ContMDiffMap.toL2 μ u) :=
-    chartSobolevToLp_injective he φ hμ hφ (by positivity) <| by
-      rw [chartSobolevToLp_toChartSobolevSpace, ← ContMDiffMap.toL2_apply, hS]
-  have hn : ‖chartReading he φ (((s / 2).toNNReal : ℝ) * 2) ((T - Q) u)‖ =
-      ‖S (ContMDiffMap.toL2 μ u)‖ := by
-    rw [← hTQ, toChartSobolevSpace, LinearMap.norm_toRangeClosure]
-  calc ‖chartReading he φ s ((T - Q) u)‖
-      ≤ ‖chartReading he φ (((s / 2).toNNReal : ℝ) * 2) ((T - Q) u)‖ :=
-        norm_chartReading_le_of_le he φ hs _
-    _ ≤ ‖S‖ * (|C| * ‖chartReading he φ 0 u‖) := by
-        rw [hn]
-        refine (S.le_opNorm _).trans ?_
-        gcongr
-        rw [ContMDiffMap.toL2_apply]
-        exact le_mul_of_le_mul_of_nonneg_right (hC u) (le_abs_self C) (norm_nonneg _)
-    _ = ‖S‖ * |C| * ‖chartReading he φ 0 u‖ := by ring
+/-- A bounded operator `S : L²(M, μ) → H^{2 (s / 2)}(M)`, followed by the inclusion, is a bounded
+operator `L²(M, μ) → H^s(M)` with the same values in `L²(M, μ)`. This puts Seeley's remainders,
+which gain the orders `2 s`, in the form gaining every order `s`. -/
+private theorem exists_chartSobolevToLp_eq_of_div_two (s : ℝ≥0)
+    (S : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (((s / 2 : ℝ≥0) : ℝ) * 2)) :
+    ∃ S' : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ s, ∀ f,
+      chartSobolevToLp μ he φ hμ hφ s.coe_nonneg (S' f) =
+        chartSobolevToLp μ he φ hμ hφ (by positivity) (S f) :=
+  ⟨chartSobolevInclusion he φ (le_of_eq (by push_cast; ring)) ∘L S, fun f ↦ by
+    rw [ContinuousLinearMap.comp_apply, chartSobolevToLp_chartSobolevInclusion]⟩
 
 include hpos hker in
 /-- Seeley's chart quantization `Q = ∑ᵢ θᵢ Op(dᵢ) φᵢ` of `A^σ`, whose remainder `A^σ - Q` maps
@@ -485,31 +370,32 @@ private theorem sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperato
       smoothingPseudodifferentialOperators := by
   set A := chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
     (zero_le_two : (0 : ℝ) ≤ 2)
-  obtain ⟨G, hGmem, hG⟩ := exists_inverse hA h hpos hker hD
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have hPe : IsClassicalElliptic 2 (ContMDiffMap.complexifyLinearMap D.val) :=
+    (isClassicalElliptic_complexifyLinearMap_iff D.property).2 fun x ξ hξ ↦ (hD x ξ hξ).ne
   have hQ : ∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (d i) ∈
       classicalPseudodifferentialOperators (2 * σ) := Submodule.sum_mem _ fun i _ ↦
     (e i).chartQuantization_mem_classicalPseudodifferentialOperators (he i) _ _ _
-  have hσ (u) : ContMDiffMap.toL2 μ u = A.negPow hA h σ (ContMDiffMap.toL2 μ (T u)) :=
-    (LinearPMap.posPow_apply_eq_iff hpos hker σ _ _).1 (hT u).2
-  refine sub_mem_smoothingPseudodifferentialOperators_of_toL2 hA h hpos hker hQ hGmem
-    (fun u ↦ LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker σ ?_)
-    fun s ↦ ?_
-  · -- `A^{-σ}` sends `T (G u)` to `G u = A^{-1} u = A^{-1} A^{-σ} (T u)`.
-    rw [← hσ, hG, hσ u, (LinearPMap.commute_negPow_negPow hpos 1 σ).apply_apply]
-  · -- The remainder of Seeley's description.
-    obtain ⟨S, hS⟩ := H s
-    refine ⟨-S, fun u ↦ ?_⟩
-    obtain ⟨hx, hEq⟩ := hS (toChartSobolevSpace he φ (2 * σ) u)
+  -- The remainder of Seeley's description gains every order from `L²(M, μ)`.
+  obtain ⟨T', -, hT'Q, hT'⟩ :=
+    hPe.exists_mem_classicalPseudodifferentialOperators_posPow_of_eq_sub two_pos hA h hpos hker hQ
+      fun s ↦ by
+        obtain ⟨S, hS⟩ := H (s / 2)
+        obtain ⟨S', hS'⟩ := exists_chartSobolevToLp_eq_of_div_two s S
+        refine ⟨S', fun u hu ↦ ?_⟩
+        obtain ⟨hx, hEq⟩ := hS (toChartSobolevSpace he φ (2 * σ) u)
+        have e1 : A.posPow hA h σ ⟨_, hx⟩ = A.posPow hA h σ ⟨_, hu⟩ := by
+          congr 2
+          rw [chartSobolevToLp_toChartSobolevSpace, ContMDiffMap.toL2_apply]
+        rw [e1, chartSobolevQuantization_toChartSobolevSpace_eq he hφ,
+          chartSobolevToLp_toChartSobolevSpace, chartSobolevToLp_toChartSobolevSpace] at hEq
+        rw [hEq, hS', ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply]
+  -- `T` is the operator `T'` describing `A^σ` on smooth functions.
+  obtain rfl : T = T' := LinearMap.ext fun u ↦ ContMDiffMap.toL2_injective μ <| by
     obtain ⟨hu, hTu⟩ := hT u
-    have e1 : A.posPow hA h σ ⟨_, hx⟩ = ContMDiffMap.toL2 μ (T u) := by
-      rw [← hTu]
-      congr 2
-      rw [chartSobolevToLp_toChartSobolevSpace, ContMDiffMap.toL2_apply]
-    rw [e1, chartSobolevQuantization_toChartSobolevSpace_eq he hφ,
-      chartSobolevToLp_toChartSobolevSpace, chartSobolevToLp_toChartSobolevSpace] at hEq
-    rw [LinearMap.sub_apply, map_sub, hEq, neg_apply, map_neg,
-      ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply]
-    abel
+    obtain ⟨hu', hT'u⟩ := hT' u
+    rw [← hTu, ← hT'u]
+  exact hT'Q
 
 include hpos hker in
 /-- The negative powers `A^{-σ}`, `0 < σ < 1`, of an operator of Laplace type are classical
@@ -524,42 +410,33 @@ private theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one
       ∀ u, (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
           (zero_le_two : (0 : ℝ) ≤ 2)).negPow hA h σ (ContMDiffMap.toL2 μ u) =
         ContMDiffMap.toL2 μ (T u) := by
-  set P := ContMDiffMap.complexifyLinearMap D.val
-  set A := chartSobolevRealization hμ he φ hφ P (zero_le_two : (0 : ℝ) ≤ 2)
-  obtain ⟨G, hGmem, hG⟩ := exists_inverse hA h hpos hker hD
+  have hPe : IsClassicalElliptic 2 (ContMDiffMap.complexifyLinearMap D.val) :=
+    (isClassicalElliptic_complexifyLinearMap_iff D.property).2 fun x ξ hξ ↦ (hD x ξ hξ).ne
   obtain ⟨ψ, θ, hψ, hθ⟩ := exists_cutoffs (φ := φ)
   -- Seeley's chart quantization `Q = ∑ᵢ θᵢ Op(cᵢ) φᵢ` of `A^{-σ}`.
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, c, hc, -, -, H⟩ :=
     exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub hμ he hφ
       hD hψ hθ hA h hpos hker hσ hσ1
   set Q := ∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (c i) with hQdef
-  have hQ : Q ∈ classicalPseudodifferentialOperators (-2 - 2 * σ + 2) := Submodule.sum_mem _
-    fun i _ ↦ (e i).chartQuantization_mem_classicalPseudodifferentialOperators (he i) _ _ _
-  -- `T` is `A^{-σ}` on smooth functions.
-  obtain ⟨T, hT⟩ := exists_linearMap_negPow_eq_toL2 hA h hD σ
-  have hTQ := sub_mem_smoothingPseudodifferentialOperators_of_toL2 hA h hpos hker hQ hGmem
-    (T := T) (fun u ↦ by
-      rw [← hT (G u), hG, ← hT u, (LinearPMap.commute_negPow_negPow hpos 1 σ).apply_apply])
-    fun s ↦ ?_
-  · have hmem :=
-      mem_classicalPseudodifferentialOperators_of_sub_mem_smoothingPseudodifferentialOperators
-        hQ hTQ
-    refine ⟨T, ?_, hT⟩
-    convert hmem using 2
+  have hQ : Q ∈ classicalPseudodifferentialOperators (-(2 * σ)) := by
+    convert Submodule.sum_mem _ fun i _ ↦
+      (e i).chartQuantization_mem_classicalPseudodifferentialOperators (he i) (θ i) (φ i) (c i)
+      using 2
     ring
-  -- The remainder of Seeley's description.
-  obtain ⟨S, hS⟩ := H s
-  refine ⟨-S, fun u ↦ ?_⟩
-  have hEq := congrArg (fun F : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ ↦ F (ContMDiffMap.toL2 μ u)) hS
-  have hTu := hT u
-  simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContMDiffMap.toL2_apply, chartSobolevSpaceZeroEquivLp_symm_toLp,
-    chartSobolevQuantization_toChartSobolevSpace_eq he hφ,
-    chartSobolevToLp_toChartSobolevSpace, ← hQdef] at hEq hTu
-  rw [hTu] at hEq
-  rw [LinearMap.sub_apply, map_sub, ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply,
-    ContMDiffMap.toL2_apply, hEq, neg_apply, map_neg]
-  abel
+  -- The remainder of Seeley's description gains every order from `L²(M, μ)`.
+  obtain ⟨T, hTmem, -, hT⟩ :=
+    hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub two_pos hA h hpos hker hQ
+      fun s ↦ by
+        obtain ⟨S, hS⟩ := H (s / 2)
+        obtain ⟨S', hS'⟩ := exists_chartSobolevToLp_eq_of_div_two s S
+        refine ⟨S', fun u ↦ ?_⟩
+        have hEq := congrArg (fun F : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ ↦ F (ContMDiffMap.toL2 μ u)) hS
+        simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+          ContMDiffMap.toL2_apply, chartSobolevSpaceZeroEquivLp_symm_toLp,
+          chartSobolevQuantization_toChartSobolevSpace_eq he hφ,
+          chartSobolevToLp_toChartSobolevSpace, ← hQdef] at hEq
+        rw [hS', ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply, hEq]
+  exact ⟨T, hTmem, hT⟩
 
 include hpos hker in
 /-- **The positive powers of an operator of Laplace type are classical pseudodifferential

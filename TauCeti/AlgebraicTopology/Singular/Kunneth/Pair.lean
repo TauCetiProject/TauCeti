@@ -72,6 +72,8 @@ chain-level constructions are not compared here.
   product of pairs is induced by the absolute shuffle map.
 * `TopCat.shufflePair_naturality`: naturality in maps of both pairs.
 * `TopCat.shufflePair_coefficient_naturality`: naturality in the coefficients.
+* `TopCat.homologyCross_comp_homologyMap_shufflePair_naturality`: on homology, the cross product
+  followed by the shuffle map of the product of pairs is natural in maps of both pairs.
 * `TopCat.singularHomologyCrossRel_comp_singularHomologyMap`: the relative cross product restricts
   to the product of pairs through `shufflePair`.
 * `TopCat.singularHomologyCross_comp_singularHomologyπ_union`: so does the absolute cross product,
@@ -517,6 +519,54 @@ theorem singularHomologyCross_comp_singularHomologyπ_union
   rfl
 
 end Cross
+
+section CrossNaturality
+
+variable {X' Y' : TopCat.{w}} {A' : Set X'} {B' : Set Y'} (p q n : ℕ) (h : p + q = n)
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorLeft (((TopPair.ofSubset A).singularChainComplex R).homology p))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorRight (((TopPair.ofSubset B).singularChainComplex S).cycles q))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorRight (((TopPair.ofSubset B).singularChainComplex S).X ((ComplexShape.down ℕ).prev q)))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorLeft (((TopPair.ofSubset A').singularChainComplex R).homology p))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorRight (((TopPair.ofSubset B').singularChainComplex S).cycles q))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorRight (((TopPair.ofSubset B').singularChainComplex S).X ((ComplexShape.down ℕ).prev q)))]
+
+/-- **Naturality of the relative cross product of a product of pairs on homology.** For maps of
+pairs `f : (X, A) ⟶ (X', A')` and `g : (Y, B) ⟶ (Y', B')`, the cross product of the images of
+`a ∈ Hₚ(X, A; R)` and `b ∈ H_q(Y, B; S)`, followed by the shuffle map of the product of `(X', A')`
+and `(Y', B')`, is the image under `f × g` of the cross product of `a` and `b` followed by the
+shuffle map of the product of `(X, A)` and `(Y, B)`. -/
+@[reassoc]
+theorem homologyCross_comp_homologyMap_shufflePair_naturality (f : X ⟶ X')
+    (hf : Set.MapsTo f A A') (g : Y ⟶ Y') (hg : Set.MapsTo g B B') :
+    (TopPair.singularHomologyMap (TopPair.ofSubsetMap f hf) R p ⊗ₘ
+        TopPair.singularHomologyMap (TopPair.ofSubsetMap g hg) S q) ≫
+      homologyCross ((TopPair.ofSubset A').singularChainComplex R)
+          ((TopPair.ofSubset B').singularChainComplex S) p q n h ≫
+        homologyMap (shufflePair X' Y' A' B' R S) n =
+      homologyCross ((TopPair.ofSubset A).singularChainComplex R)
+          ((TopPair.ofSubset B).singularChainComplex S) p q n h ≫
+        homologyMap (shufflePair X Y A B R S) n ≫
+          TopPair.singularHomologyMap (TopPair.ofSubsetMap (f ⊗ₘ g)
+            (mapsTo_tensorHom_preimage_union f g hf hg)) (R ⊗ S) n :=
+  -- The relative singular homology maps are by definition the maps induced on the homology of the
+  -- singular chain complexes, so the algebraic naturality of the cross product and the naturality
+  -- of the shuffle map apply; the composites are reassociated by hand, as in
+  -- `TopCat.singularHomologyCrossRel_naturality`.
+  (Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ homologyMap (shufflePair X' Y' A' B' R S) n)
+      (homologyCross_naturality (TopPair.singularChainComplexMap (TopPair.ofSubsetMap f hf) R)
+        (TopPair.singularChainComplexMap (TopPair.ofSubsetMap g hg) S) p q n h)).trans <|
+    (Category.assoc _ _ _).trans <| congrArg (_ ≫ ·) ((homologyMap_comp _ _ n).symm.trans
+      ((congrArg (homologyMap · n) (shufflePair_naturality X Y A B R S f hf g hg)).trans
+        (homologyMap_comp _ _ n)))
+
+end CrossNaturality
 
 section QuasiIso
 

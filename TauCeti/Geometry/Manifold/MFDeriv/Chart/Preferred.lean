@@ -64,7 +64,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     `MDifferentiableAt.fderiv_writtenInExtChartAt`, and
     `MDifferentiableAt.tangentSpaceCastModel_mfderiv_apply`: regularity and derivative formulas
     for maps between manifolds in preferred extended charts, with product-chart forms
-    `ContMDiffAt.contDiffAt_comp_prod_extChartAt_symm` and
+    `ContMDiffAt.contDiffAt_comp_prod_extChartAt_symm`,
+    `ContMDiffAt.contDiffAt_extChartAt_comp_prod_extChartAt_symm` and
     `MDifferentiableAt.differentiableAt_comp_prod_extChartAt_symm`.
   - `ContinuousAt.writtenInExtChartAt_comp`: near the chart coordinate of `x`, the coordinate
     expression of a composite is the composite of the coordinate expressions.
@@ -422,6 +423,22 @@ theorem MDifferentiableAt.differentiableAt_comp_prod_extChartAt_symm [I'.Boundar
       (extChartAt I x x, extChartAt I' x' x') := by
   simpa only [writtenInExtChartAt, extChartAt_prod, PartialEquiv.prod_coe_symm,
     PartialEquiv.prod_coe, Function.comp_def] using hg.differentiableAt_writtenInExtChartAt
+
+/-- On a product of boundaryless manifolds, a map into a manifold which is `C^n` at `(x, x')` has a
+`C^n` coordinate expression in the preferred extended charts at `x` and `x'` and at the image of
+`(x, x')`, at the pair of chart images. For a family of maps parametrized by the first factor, this
+reads the family in fixed charts as a jointly `C^n` family of maps between model spaces. -/
+theorem ContMDiffAt.contDiffAt_extChartAt_comp_prod_extChartAt_symm [I'.Boundaryless]
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E''] {H'' : Type*} [TopologicalSpace H'']
+    {I'' : ModelWithCorners 𝕜 E'' H''} {M'' : Type*} [TopologicalSpace M'']
+    [ChartedSpace H'' M''] {n : WithTop ℕ∞} {g : M × M' → M''} {x : M} {x' : M'}
+    (hg : ContMDiffAt (I.prod I') I'' n g (x, x')) :
+    ContDiffAt 𝕜 n
+      (fun z : E × E' ↦ extChartAt I'' (g (x, x'))
+        (g ((extChartAt I x).symm z.1, (extChartAt I' x').symm z.2)))
+      (extChartAt I x x, extChartAt I' x' x') := by
+  simpa only [writtenInExtChartAt, extChartAt_prod, PartialEquiv.prod_coe_symm,
+    PartialEquiv.prod_coe, Function.comp_def] using hg.contDiffAt_writtenInExtChartAt
 
 /-- On a boundaryless source, the coordinate expression of `g ∘ f` is the composite of the
 coordinate expressions of `g` and `f` near the chart coordinate of `x`, when `f` is continuous at
