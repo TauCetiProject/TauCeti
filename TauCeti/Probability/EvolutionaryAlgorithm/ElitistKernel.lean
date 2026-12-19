@@ -49,6 +49,8 @@ of the longest all-ones prefix.
 * `TauCeti.elitistKernel_apply_setOf_lt`: the elitist chain never lowers the objective;
   `TauCeti.elitistKernel_apply_setOf_gt`: it raises the objective with the probability that the
   offspring is strictly better.
+* `TauCeti.bitFlipMask_apply_pi`: under standard bit mutation a box of masks has the product of
+  the per-bit probabilities.
 * `TauCeti.bitFlipMask_apply_singleton`: a mask with `a` ones and `b` zeros has probability
   `p ^ a * (1 - p) ^ b` under standard bit mutation.
 * `TauCeti.rlsMask_apply`: under random local search, a set of masks has probability the number
@@ -243,6 +245,15 @@ noncomputable def bitFlipMask (n : ℕ) (p : I) : Measure (Fin n → Bool) :=
 instance (n : ℕ) (p : I) : IsProbabilityMeasure (bitFlipMask n p) := by
   unfold bitFlipMask
   infer_instance
+
+theorem bitFlipMask_def (n : ℕ) (p : I) :
+    bitFlipMask n p = Measure.pi fun _ => bernoulliMeasure true false p := (rfl)
+
+/-- Under standard bit mutation the bits of the mask are independent: a box of masks has the
+product of the per-bit probabilities. -/
+theorem bitFlipMask_apply_pi (p : I) (s : Fin n → Set Bool) :
+    bitFlipMask n p (Set.univ.pi s) = ∏ i, bernoulliMeasure true false p (s i) := by
+  rw [bitFlipMask_def, Measure.pi_pi]
 
 /-- Under standard bit mutation with rate `p`, a mask with `a` ones and `b` zeros has probability
 `p ^ a * (1 - p) ^ b`. -/
