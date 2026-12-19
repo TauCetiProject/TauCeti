@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.EReal
+public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Basic
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.BallPotential
@@ -43,6 +45,11 @@ kernel `-|x| / 2` is bounded near `0`; this is why `n ≥ 2` is assumed.
 
 ## Main statements
 
+* `TauCeti.fundamentalSolutionKernel_two_eq`: in the plane, the real kernel is the planar
+  Newtonian kernel after any linear isometry onto `ℂ`.
+* `TauCeti.locallyIntegrable_fundamentalSolutionKernel`: the real kernel is locally integrable.
+* `TauCeti.setAverage_ball_fundamentalSolutionKernel_sub_le`: the super-mean-value inequality of
+  the real kernel on the balls whose centre is not the pole.
 * `TauCeti.isSuperharmonicOn_fundamentalSolution_sub`: for `n ≥ 2`, `Φ(· - a)` is superharmonic
   on every open set.
 
@@ -63,13 +70,15 @@ variable {n : ℕ}
 
 /-- In the plane, the real kernel of `Φ` is the planar Newtonian kernel after any linear isometry
 onto `ℂ`. -/
-private theorem fundamentalSolutionKernel_two_eq (e : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ) :
+theorem fundamentalSolutionKernel_two_eq (e : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ) :
     fundamentalSolutionKernel 2 = planarNewtonianKernel ∘ e := by
   ext v
   simp [fundamentalSolutionKernel_def, planarNewtonianKernel_def, e.norm_map]
 
-/-- The kernel dominates its averages over the balls whose centre is not the pole. -/
-private theorem setAverage_ball_fundamentalSolutionKernel_sub_le
+/-- **Super-mean-value inequality of the real kernel.** In every dimension, the real kernel
+`k = TauCeti.fundamentalSolutionKernel n` of `Φ` dominates its averages over the balls whose centre
+is not the pole: `⨍_{B(x, r)} k(y - a) dy ≤ k(x - a)` for `x ≠ a`. -/
+theorem setAverage_ball_fundamentalSolutionKernel_sub_le
     {x a : EuclideanSpace ℝ (Fin n)} (hxa : x ≠ a) {r : ℝ} (hr : 0 < r) :
     ⨍ y in ball x r, fundamentalSolutionKernel n (y - a) ≤
       fundamentalSolutionKernel n (x - a) := by
@@ -89,7 +98,9 @@ private theorem setAverage_ball_fundamentalSolutionKernel_sub_le
   · simp_rw [fundamentalSolutionKernel_of_ne_two h2, newtonianKernel_sub_comm n _ a]
     exact setAverage_ball_newtonianKernel_sub_le hxa.symm hr
 
-private theorem locallyIntegrable_fundamentalSolutionKernel (n : ℕ) :
+/-- The real kernel `TauCeti.fundamentalSolutionKernel n` of `Φ` is locally integrable in every
+dimension. -/
+theorem locallyIntegrable_fundamentalSolutionKernel (n : ℕ) :
     LocallyIntegrable (fundamentalSolutionKernel n) := by
   rcases eq_or_ne n 2 with rfl | h2
   · rw [fundamentalSolutionKernel_two_eq Complex.orthonormalBasisOneI.repr.symm]
