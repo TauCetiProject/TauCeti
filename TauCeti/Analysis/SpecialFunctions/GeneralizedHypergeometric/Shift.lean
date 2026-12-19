@@ -110,13 +110,6 @@ factor `Γ(d)⁻¹`, `𝐅(d, 𝐚; d, 𝐛; z) = Γ(d)⁻¹ 𝐅(𝐚; 𝐛; z)
 theorem regularizedGeneralizedHypergeometric_cons_cons_self (d : ℂ) (a b : Multiset ℂ) (z : ℂ) :
     regularizedGeneralizedHypergeometric (d ::ₘ a) (d ::ₘ b) z =
       (Gamma d)⁻¹ * regularizedGeneralizedHypergeometric a b z := by
-  -- the series: `(d)ₙ Γ(d + n)⁻¹ = Γ(d)⁻¹` for every `d`
-  have hs (w : ℂ) :
-      regularizedHGFun (d ::ₘ a) (d ::ₘ b) w = (Gamma d)⁻¹ * regularizedHGFun a b w := by
-    rw [regularizedHGFun_eq_tsum, regularizedHGFun_eq_tsum, ← tsum_mul_left]
-    refine tsum_congr fun n => ?_
-    rw [regularizedHGFunCoeff_cons_cons, inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add d n]
-    ring
   by_cases h : a.card = b.card + 1
   · have hc : (d ::ₘ a).card = (d ::ₘ b).card + 1 := by simp [h]
     by_cases hz : 1 - z ∈ slitPlane
@@ -124,11 +117,12 @@ theorem regularizedGeneralizedHypergeometric_cons_cons_self (d : ℂ) (a b : Mul
       have hf := isPrincipalContinuation_regularizedGeneralizedHypergeometric h.le
       have hg : IsPrincipalContinuation (d ::ₘ a) (d ::ₘ b)
           fun w => (Gamma d)⁻¹ * regularizedGeneralizedHypergeometric a b w :=
-        ⟨hf.differentiableOn.const_mul _, fun w hw => by rw [hs, hf.eqOn_ball hw]⟩
+        ⟨hf.differentiableOn.const_mul _, fun w hw => by
+          rw [regularizedHGFun_cons_cons_self, hf.eqOn_ball hw]⟩
       exact hg.eqOn_regularizedGeneralizedHypergeometric hc hz
     · rw [regularizedGeneralizedHypergeometric_of_one_sub_notMem_slitPlane hc hz,
         regularizedGeneralizedHypergeometric_of_one_sub_notMem_slitPlane h hz, mul_zero]
   · rw [regularizedGeneralizedHypergeometric_of_card_ne (by simpa using h),
-      regularizedGeneralizedHypergeometric_of_card_ne h, hs]
+      regularizedGeneralizedHypergeometric_of_card_ne h, regularizedHGFun_cons_cons_self]
 
 end TauCeti
