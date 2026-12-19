@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
+public import Mathlib.Topology.Defs.Filter
 
 /-!
 # Quasi-measure-preserving maps
@@ -24,7 +25,14 @@ measurable conull sets mapped into each other: take a conull set `X₁` on which
 conull set `Y₀` on which `f ∘ g = id` and which `g` maps into `X₁`; then `X₁ ∩ f ⁻¹' Y₀` and `Y₀`
 work.
 
+If a map intertwines a convergent iteration with a quasi-measure-preserving map,
+positive measure of the range implies positive measure of the image of each
+neighborhood of the limit.
+
 ## Main declarations
+
+* `MeasureTheory.QuasiMeasurePreserving.measure_image_pos_of_semiconj_tendsto` gives positive
+  measure for images of neighborhoods of a common limit under a semiconjugacy.
 
 * `MeasureTheory.QuasiMeasurePreserving.of_map_le_smul`: an almost everywhere measurable map whose
   pushforward is dominated by a multiple of `ν` is quasi-measure preserving.
@@ -165,5 +173,25 @@ theorem QuasiMeasurePreserving.exists_measurableSet_invOn {ι : Type*} {g : β �
     exact hy
 
 end InvOn
+
+open Set Filter Topology in
+/-- Suppose that `φ` has range of positive measure and intertwines `F` and `D`.
+If the iterates of `F` converge to a common point and `D` preserves null sets
+under preimage, then `φ` maps each neighborhood of that point to a set of
+positive measure. -/
+theorem QuasiMeasurePreserving.measure_image_pos_of_semiconj_tendsto
+    {X Y : Type*} [TopologicalSpace X] [MeasurableSpace Y] {m : Measure Y}
+    {F : X → X} {φ : X → Y} {D : Y → Y}
+    {x₀ : X} (hD : QuasiMeasurePreserving D m m) (he : Function.Semiconj φ F D)
+    (hF : ∀ x, Tendsto (fun n ↦ F^[n] x) atTop (𝓝 x₀))
+    (ho : 0 < m (range φ)) {A : Set X} (ha : A ∈ 𝓝 x₀) : 0 < m (φ '' A) := by
+  have hi : range φ ⊆ ⋃ n : ℕ, D^[n] ⁻¹' (φ '' A) := by
+    rintro _ ⟨x, rfl⟩
+    obtain ⟨n, hn⟩ := ((hF x).eventually (eventually_mem_set.mpr ha)).exists
+    exact mem_iUnion.mpr ⟨n, F^[n] x, hn, he.iterate_right n x⟩
+  by_contra! hz
+  refine ho.ne' (measure_mono_null hi (measure_iUnion_null ?_))
+  intro n
+  exact (hD.iterate n).preimage_null (nonpos_iff_eq_zero.mp hz)
 
 end MeasureTheory
