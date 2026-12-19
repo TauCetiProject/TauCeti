@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Embedding.TruncLEHomology
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import TauCeti.Algebra.Homology.Embedding.Boundary
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Good truncation of complexes
@@ -43,7 +44,6 @@ the inclusion `K.truncLE e ⟶ K` of the canonical truncation and, when `e.IsTru
 * `HomologicalComplex.liftTruncLE'`: the factorization of a morphism into `K.restriction e`
   whose boundary components are killed by the differential, and
   `HomologicalComplex.liftTruncLE'_truncLE'ToRestriction`, its defining property.
-* `HomologicalComplex.opcyclesMap_add`: taking opcycles is additive on morphisms of complexes.
 * `HomologicalComplex.truncGEMap_add` and `HomologicalComplex.truncLEMap_add`: the canonical
   truncations are additive functors, so they apply termwise to complexes of complexes.
 * `ComplexShape.Embedding.shortComplexTruncLEFunctor`: the cokernel sequences of the truncations
@@ -241,13 +241,6 @@ end HomologicalComplex
 /-! ### Additivity of the canonical truncations -/
 
 namespace HomologicalComplex
-
-/-- Taking opcycles is additive on morphisms of complexes. -/
-@[simp]
-lemma opcyclesMap_add {ι : Type*} {c : ComplexShape ι} {C : Type*} [Category* C] [Preadditive C]
-    {K L : HomologicalComplex C c} (φ φ' : K ⟶ L) (i : ι) [K.HasHomology i] [L.HasHomology i] :
-    opcyclesMap (φ + φ') i = opcyclesMap φ i + opcyclesMap φ' i := by
-  simp [← cancel_epi (K.pOpcycles i)]
 
 variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
   {C : Type*} [Category* C] [Preadditive C] {K L : HomologicalComplex C c'} (φ φ' : K ⟶ L)
