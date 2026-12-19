@@ -591,8 +591,9 @@ def orbitRelQuotientHomeomorphRightTranslation :
   toEquiv := orbitRelQuotientEquivRightTranslation K Z
   continuous_toFun := continuous_orbitProj.quotient_lift _
   -- On representatives the inverse is `z ↦ G • [1, z]`.
-  continuous_invFun := isQuotientMap_quot_mk.continuous_iff.2 <| continuous_quot_mk.comp <|
-    continuous_quot_mk.comp (continuous_const.prodMk continuous_id)
+  continuous_invFun := isQuotientMap_quotient_mk'.continuous_iff.2 <|
+    (continuous_quotient_mk'.comp <| continuous_mk.comp <| continuous_const.prodMk continuous_id)
+      |>.congr fun z ↦ (orbitRelQuotientEquivRightTranslation_symm_mk z).symm
 
 @[simp]
 theorem orbitRelQuotientHomeomorphRightTranslation_toEquiv :

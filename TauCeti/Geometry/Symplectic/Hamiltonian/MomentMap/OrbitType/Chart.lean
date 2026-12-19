@@ -23,10 +23,12 @@ nondegenerate, with stabilizer `K = G_p` and moment value `ν = μ(p)` fixed by 
 of `G`, for instance `ν = 0`. The singular reduced space at `ν` is the orbit space `μ⁻¹(ν) / G`,
 here the orbit space of the preimage `μ⁻¹(O)` of the coadjoint orbit `O = {ν}`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitPreimageSubMulAction`). It is in general not
-a manifold. This file shows that near the orbit of `p` it is modelled on the reduced space of the
-symplectic slice: a neighbourhood of `G · p` in `μ⁻¹(ν) / G` is homeomorphic to a neighbourhood
-of the origin in `μ_V⁻¹(0) / K`, where `V` is the symplectic slice at `p` and `μ_V` the quadratic
-moment map of the linear action of `K` on it
+a manifold. This file shows, under the hypotheses of the Marle–Guillemin–Sternberg normal form
+at `p` (an adapted symplectic splitting of `T_pM` with complements `𝔪` and `𝔮` in the Lie
+algebra, and the conditions on the moment map of the local model), that near the orbit of `p` it
+is modelled on the reduced space of the symplectic slice: a neighbourhood of `G · p` in
+`μ⁻¹(ν) / G` is homeomorphic to a neighbourhood of the origin in `μ_V⁻¹(0) / K`, where `V` is
+the symplectic slice at `p` and `μ_V` the quadratic moment map of the linear action of `K` on it
 (`TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`).
 The homeomorphism sends `G · p` to `K · 0` and preserves orbit types: if `G · x` goes to `K · v`,
 then the stabilizer `G_x` is conjugate in `G` to the stabilizer `K_v`. So `G_x` and `K_v` have the
@@ -93,7 +95,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {K : Subgroup G}
 /-- The inclusion `v ↦ (0, v)` of a `K`-invariant subset of the slice `V` into `𝔪* × V`. -/
 private def zeroProdInclusion (L : SubMulAction K V) : L →[K] StrongDual ℝ 𝔪 × V where
   toFun v := (0, v)
-  map_smul' k v := by rw [Prod.smul_mk, smul_zero, SubMulAction.val_smul, id_eq]
+  map_smul' k v := by simp
 
 omit [TopologicalSpace G] in
 private theorem zeroProdInclusion_apply (L : SubMulAction K V) (v : L) :
@@ -268,10 +270,10 @@ private theorem exists_openPartialHomeomorph_of_forall_mem_iff [IsTopologicalGro
     have hxU : x ∈ Φ.source := hxg ▸ hΦs g₁ _ (Φ.mem_sourceSubMulAction.1 x'.property.2)
     have hx' : x ∈ Z ⊓ Φ.sourceSubMulAction hΦs := ⟨hx, Φ.mem_sourceSubMulAction.2 hxU⟩
     -- `G · Φ x` is the image of `K · v`.
-    have hv' := congrArg a (((congrArg χ (he₁_mk x hx')).symm.trans (hχ _)).symm.trans hxv)
-    rw [hab, MulActionHom.orbitRelQuotientMap_mk, hψ,
-      SubMulAction.restrictMulActionHom_apply] at hv'
-    exact exists_stabilizer_eq_map_conj hΦs hΦe hxU (v := ⟨v, hv⟩) hv'.symm
+    have hv' : a (Quotient.mk _ ⟨v, hv⟩) = Quotient.mk _ (Φ x) := by
+      rw [← hxv, ← he₁_mk x hx', hχ, hab, MulActionHom.orbitRelQuotientMap_mk, hψ,
+        SubMulAction.restrictMulActionHom_apply]
+    exact exists_stabilizer_eq_map_conj hΦs hΦe hxU (v := ⟨v, hv⟩) hv'
 
 end Transport
 
