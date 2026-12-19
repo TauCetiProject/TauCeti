@@ -112,6 +112,7 @@ variable {D q} {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvel
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 /-- The defining property of `M_λ`. -/
+@[simp]
 theorem mem_weightSpace {lam : X} {m : M} :
     m ∈ weightSpace D q M lam ↔ ∀ y, k D q y • m = q ^ D.pairing lam y • m :=
   Iff.rfl
