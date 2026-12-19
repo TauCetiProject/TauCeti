@@ -161,9 +161,9 @@ private lemma eLpNorm_comp_higherReflectionNode {k : ℕ} (j : Fin k) (f : ℝ �
     (higherReflectionNode_neg j).ne p Set.univ
   simp only [Set.preimage_univ, Measure.restrict_univ, smul_eq_mul, Module.finrank_self,
     Nat.cast_one] at h
-  rw [h, abs_inv, ← Real.inv_rpow (abs_nonneg _),
-    ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 (abs_nonneg _)) (by positivity), one_div,
-    one_div p, ENNReal.toReal_inv]
+  -- Only the Jacobian constants differ in form.
+  rw [h]
+  simp [abs_inv, Real.inv_rpow, ENNReal.ofReal_rpow_of_nonneg, ENNReal.toReal_inv]
 
 /-- The lower-branch `Lᵖ` estimate before cutting off the negative half-line. -/
 private lemma eLpNorm_higherReflectionLower_le (k : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p) (f : ℝ → F) :
