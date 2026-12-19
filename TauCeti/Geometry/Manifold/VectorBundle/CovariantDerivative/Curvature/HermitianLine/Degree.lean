@@ -48,7 +48,7 @@ of a section.
   No error term appears: the frames, cutoffs and discs at the zeros are arbitrary.
 
 The local degree `deg d_p` is the degree of the boundary loop of `σ` in a unit frame
-(`CovariantDerivative.IsHermitianLine.exists_frameCoordinate_loop`). Its
+(`CovariantDerivative.IsHermitianLine.exists_continuousMap_frameCoordinate`). Its
 identification with the local index of `σ` at `p`, which would identify `∑_p deg d_p` with the
 Euler number `⟨e(V), [M]⟩ = c₁(V)[M]`, is not made here.
 
@@ -86,7 +86,7 @@ Hermitian line, `u : N → M` a smooth map and `e` a smooth section of `V` along
 continuous map `γ : Y → N` on which `σ ∘ u` does not vanish and `e` has length one, the coordinates
 `⟪e, σ / ‖σ‖⟫ + i ⟪J e, σ / ‖σ‖⟫` of `σ / ‖σ‖` in the frame `(e, J e)` form a continuous map `d`
 to the unit circle. For `Y` the circle, `d` is a loop; for `Y = P × S¹` it is a family of loops. -/
-theorem exists_frameCoordinate_loop (hL : cov.IsHermitianLine J) {σ : Π x : M, V x}
+theorem exists_continuousMap_frameCoordinate (hL : cov.IsHermitianLine J) {σ : Π x : M, V x}
     (hσ : CMDiff ∞ (T% σ)) {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
     [ChartedSpace H' N] {u : N → M} (hu : ContMDiff I' I ∞ u) {e : Π z : N, V (u z)}

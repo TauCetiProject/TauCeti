@@ -214,8 +214,9 @@ theorem exists_int_integral_mul_cutoffCurrent_apply_mfderiv_eq
   -- The loop of coordinates of `α / |α|` in the frame `(e, J e)` along the circle of radius `r`,
   -- which lies in the annulus.
   have hmem := mem_closedBall_and_le_norm hr hψr hψb
-  obtain ⟨d, hd⟩ := exists_frameCoordinate_loop hL hα hu he (γ := fun ζ : Circle ↦ (r : ℂ) * ζ)
-    (continuous_const.mul continuous_subtypeVal) (fun ζ ↦ (hαr _ (hmem ζ).1 (hmem ζ).2).1)
+  obtain ⟨d, hd⟩ := exists_continuousMap_frameCoordinate hL hα hu he
+    (γ := fun ζ : Circle ↦ (r : ℂ) * ζ) (continuous_const.mul continuous_subtypeVal)
+    (fun ζ ↦ (hαr _ (hmem ζ).1 (hmem ζ).2).1)
     fun ζ ↦ he₁ _ (hbW (hmem ζ).1)
   exact ⟨_, integral_mul_cutoffCurrent_apply_mfderiv_eq_two_pi_mul_degree hL hu hr hψ hψr hψb hα
     hχ hχ₀ hαr he hW hbW he₁ d hd⟩
@@ -278,7 +279,7 @@ theorem integral_mul_cutoffCurrent_apply_mfderiv_eq_of_continuousOn (hL : cov.Is
   have hloop : Continuous fun x : S × Circle ↦ σ x.1 ((r : ℂ) * x.2) :=
     hσc.comp_continuous (f := fun x : S × Circle ↦ ((x.1 : P), (r : ℂ) * x.2)) (by fun_prop)
       fun x ↦ ⟨x.1.property, by simp [abs_of_pos hr]⟩
-  obtain ⟨G, hG⟩ := exists_frameCoordinate_loop hL hα contMDiff_id (e := e) he hloop
+  obtain ⟨G, hG⟩ := exists_continuousMap_frameCoordinate hL hα contMDiff_id (e := e) he hloop
     (fun x ↦ (hαr _ x.1.property _ (hA x.2).1 (hA x.2).2).1)
     fun x ↦ he₁ _ (hbW _ x.1.property ⟨_, (hA x.2).1, rfl⟩)
   have hcharge (x : S) : ∫ z, ψ z * cov.cutoffCurrent J χ α (σ x z)
