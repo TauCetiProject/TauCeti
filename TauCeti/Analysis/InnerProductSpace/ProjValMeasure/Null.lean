@@ -103,6 +103,49 @@ theorem proj_eq_zero_iff_compl_mem_ae (P : ProjValMeasure X H)
     P.proj s hs = 0 ↔ sᶜ ∈ P.ae := by
   rw [P.proj_eq_zero_iff_forall_diag_apply_eq_zero s hs, P.compl_mem_ae_iff]
 
+/-- Two measurable sets with the same spectral projection differ only on a PVM-null set:
+everything in the first and not the second is PVM-null. -/
+private theorem compl_diff_mem_ae_of_proj_eq (P : ProjValMeasure X H) {A B : Set X}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (h : P.proj A hA = P.proj B hB) :
+    (A \ B)ᶜ ∈ P.ae := by
+  refine (P.proj_eq_zero_iff_compl_mem_ae _ (hA.diff hB)).mp ?_
+  rw [P.proj_congr (Set.sdiff_eq A B) (hA.diff hB) (hA.inter hB.compl),
+    ← P.proj_inter A Bᶜ hA hB.compl, h,
+    P.proj_mul_eq_zero_of_disjoint hB hB.compl disjoint_compl_right]
+
+/-- Splitting a measurable set along another one adds its projections. -/
+private theorem proj_eq_proj_inter_add_proj_sdiff (P : ProjValMeasure X H) {A B : Set X}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    P.proj A hA = P.proj (A ∩ B) (hA.inter hB) + P.proj (A \ B) (hA.diff hB) := by
+  rw [← P.proj_union (hA.inter hB) (hA.diff hB) (Set.disjoint_sdiff_right.mono_left
+    Set.inter_subset_right)]
+  exact P.proj_congr (Set.inter_union_sdiff A B).symm hA _
+
+/-- **Two measurable sets have the same spectral projection exactly when they agree
+PVM-almost everywhere.** -/
+theorem proj_eq_proj_iff_ae_eq (P : ProjValMeasure X H) {A B : Set X}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    P.proj A hA = P.proj B hB ↔ A =ᶠ[P.ae] B := by
+  constructor
+  · intro h
+    rw [Filter.eventuallyEqSet_iff]
+    filter_upwards [P.compl_diff_mem_ae_of_proj_eq hA hB h,
+      P.compl_diff_mem_ae_of_proj_eq hB hA h.symm] with x hx hx'
+    simp only [Set.mem_compl_iff, Set.mem_sdiff, not_and, not_not] at hx hx'
+    exact ⟨hx, hx'⟩
+  · intro h
+    have hnull : ∀ {C D : Set X} (hC : MeasurableSet C) (hD : MeasurableSet D),
+        C =ᶠ[P.ae] D → P.proj (C \ D) (hC.diff hD) = 0 := by
+      intro C D hC hD hCD
+      refine (P.proj_eq_zero_iff_compl_mem_ae _ (hC.diff hD)).mpr ?_
+      rw [Filter.eventuallyEqSet_iff] at hCD
+      filter_upwards [hCD] with x hx
+      simp only [Set.mem_compl_iff, Set.mem_sdiff, not_and, not_not]
+      exact hx.mp
+    rw [P.proj_eq_proj_inter_add_proj_sdiff hA hB, P.proj_eq_proj_inter_add_proj_sdiff hB hA,
+      hnull hA hB h, hnull hB hA h.symm, add_zero, add_zero]
+    exact P.proj_congr (Set.inter_comm A B) _ _
+
 /-- PVM-null measurable sets are downward closed. -/
 theorem proj_eq_zero_of_subset (P : ProjValMeasure X H)
     {s t : Set X} (hst : s ⊆ t) (hs : MeasurableSet s)
