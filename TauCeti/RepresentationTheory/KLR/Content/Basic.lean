@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Weight
 
-import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Fixed-content summands of quiver Hecke algebras
@@ -84,11 +84,9 @@ theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.im
 theorem sum_comp_eq_weight_of_content_eq {M : Type*} [AddCommMonoid M]
     {β : I →₀ ℕ} {i : Fin n → I} (hi : content i = β) (f : I → M) :
     ∑ r, f (i r) = Finsupp.weight f β := by
-  rw [← hi, Finsupp.weight_apply, Finsupp.sum]
-  simp_rw [content_apply]
-  symm
-  exact sum_card_filter_nsmul_eq_sum_comp
-    (fun r _ => by simp [support_content]) f
+  rw [← hi, content, Finsupp.weight_toFinsupp, Multiset.map_map,
+    Finset.sum_eq_multiset_sum]
+  rfl
 
 /-- A sequence whose content is a multiple of `α_c` has all its entries equal to `c`. -/
 theorem apply_eq_of_content_eq_single {i : Fin n → I} {c : I} {m : ℕ}
