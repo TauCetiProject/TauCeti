@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Matrix.Frobenius
 import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.Analysis.Fourier.Multiplier.L2
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.MeasureTheory.Function.Lp.UnitBallBound
 
 /-!
 # Level norms of Fourier multipliers on Schatten-valued `Lᵖ`
@@ -71,6 +72,23 @@ theorem lpSchattenNorm_def {k : ℕ} (f : Lp (Matrix (Fin k) (Fin k) ℂ) 2 (vol
       (EuclideanSpace ℂ (Fin k)) (EuclideanSpace ℂ (Fin k)) p (f x).toEuclideanLin) p volume :=
   (rfl)
 
+/-- The `Lᵖ(S_p^k)` norm is absolutely homogeneous. -/
+theorem lpSchattenNorm_const_smul {k : ℕ} (c : ℂ)
+    (f : Lp (Matrix (Fin k) (Fin k) ℂ) 2 (volume : Measure V)) :
+    lpSchattenNorm p (c • f) = ‖c‖ₑ * lpSchattenNorm p f := by
+  rw [lpSchattenNorm, lpSchattenNorm, ← eNorm_norm c, ← eLpNorm_const_smul]
+  refine eLpNorm_congr_ae ((Lp.coeFn_smul c f).mono fun x hx ↦ ?_)
+  simp [hx, map_smul_eq_mul]
+
+/-- The `Lᵖ(S_p^k)` norm is definite. -/
+@[simp]
+theorem lpSchattenNorm_eq_zero_iff {k : ℕ}
+    {f : Lp (Matrix (Fin k) (Fin k) ℂ) 2 (volume : Measure V)} :
+    lpSchattenNorm p f = 0 ↔ f = 0 := by
+  rw [lpSchattenNorm, eLpNorm_eq_zero_iff (zero_lt_one.trans_le Fact.out).ne',
+    Lp.eq_zero_iff_ae_eq_zero]
+  exact Filter.eventually_congr (.of_forall fun x ↦ by simp)
+
 /-- The level-`k` norm `‖T_m^{(k)}‖_p` of the Fourier multiplier with symbol `m ∈ L^∞(V)`: the
 supremum of `‖T_m f‖_{Lᵖ(S_p^k)}` over the `f ∈ L²(V; F_k)` with `‖f‖_{Lᵖ(S_p^k)} ≤ 1`, where
 `T_m` acts entrywise on `k × k` matrices. -/
@@ -91,6 +109,16 @@ theorem fourierMultiplierLevelNorm_le_iff {k : ℕ} {m : Lp ℂ ∞ (volume : Me
       ∀ f : Lp (Matrix (Fin k) (Fin k) ℂ) 2 (volume : Measure V), lpSchattenNorm p f ≤ 1 →
         lpSchattenNorm p (Lp.fourierMultiplierCLM (Matrix (Fin k) (Fin k) ℂ) m f) ≤ C :=
   iSup₂_le_iff
+
+/-- **The level-`k` norm bounds the multiplier.** For every `f ∈ L²(V; F_k)` of finite
+`Lᵖ(S_p^k)` norm, `‖T_m f‖_{Lᵖ(S_p^k)} ≤ ‖T_m^{(k)}‖_p ‖f‖_{Lᵖ(S_p^k)}`. -/
+theorem lpSchattenNorm_fourierMultiplierCLM_le {k : ℕ} (m : Lp ℂ ∞ (volume : Measure V))
+    {f : Lp (Matrix (Fin k) (Fin k) ℂ) 2 (volume : Measure V)} (hf : lpSchattenNorm p f ≠ ∞) :
+    lpSchattenNorm p (Lp.fourierMultiplierCLM (Matrix (Fin k) (Fin k) ℂ) m f) ≤
+      fourierMultiplierLevelNorm p k m * lpSchattenNorm p f :=
+  (Lp.fourierMultiplierCLM (Matrix (Fin k) (Fin k) ℂ) m).toLinearMap.le_mul_of_forall_le_one
+    (lpSchattenNorm_const_smul p) (fun _ ↦ (lpSchattenNorm_eq_zero_iff p).1)
+    (lpSchattenNorm_const_smul p) ((fourierMultiplierLevelNorm_le_iff p).1 le_rfl) hf
 
 /-- The completely bounded norm `‖T_m‖_{cb,p}` of the Fourier multiplier with symbol
 `m ∈ L^∞(V)`: the supremum over all `k` of the level-`k` norms. -/
