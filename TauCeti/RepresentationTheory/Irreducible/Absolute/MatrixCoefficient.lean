@@ -111,7 +111,7 @@ theorem eq_zero_of_forall_sum_apply_eq_zero_of_isAbsolutelyIrreducible [Fintype 
 
 /-- A subspace of functions on the monoid that contains every right translate of the character
 of an absolutely irreducible representation contains every one of its matrix coefficients. -/
-theorem forall_dual_apply_mem_of_character_mul_mem {E : Type*} [AddCommGroup E] [Module k E]
+theorem dual_apply_mem_of_forall_character_mul_mem {E : Type*} [AddCommGroup E] [Module k E]
     (ρ : Representation k G E) (hρ : ρ.IsAbsolutelyIrreducible)
     (U : Submodule k (G → k)) (hU : ∀ a, (fun g ↦ ρ.character (g * a)) ∈ U)
     (φ : Module.Dual k (Module.End k E)) : (fun g ↦ φ (ρ g)) ∈ U := by
@@ -149,7 +149,7 @@ theorem sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible [Fintype ι]
   have (i : ι) : FiniteDimensional k (V i) := (hρ i).finiteDimensional
   have hcoeff (i : ι) (φ : Module.Dual k (Module.End k (V i))) :
       (fun g ↦ φ (ρ i g)) ∈ W :=
-    forall_dual_apply_mem_of_character_mul_mem (ρ i) (hρ i) W (hW i) φ
+    dual_apply_mem_of_forall_character_mul_mem (ρ i) (hρ i) W (hW i) φ
   -- The matrix coefficient map `(φ i) ↦ (g ↦ ∑ i, φ i (ρ i g))` into `W` is injective.
   let c : (∀ i, Module.Dual k (Module.End k (V i))) →ₗ[k] W :=
     { toFun φ := ⟨fun g ↦ ∑ i, φ i (ρ i g), by
