@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.E6.Minuscule.Generated.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Generated
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
+import TauCeti.Algebra.Lie.E6.Minuscule.Generated.Smooth
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -191,11 +192,8 @@ variable (k : Type u) [Field k]
 /-- The positive subgroup generated over any field is smooth, including over imperfect fields. -/
 theorem smooth_coordinateHopfAlgebra :
     smoothCommHopfAlgProperty k (coordinateHopfAlgebra k) := by
-  let : ∀ j, Algebra.IsGeometricallyReduced k (generatorCodomain k j) := by
-    rintro (i | ⟨⟩)
-    · exact inferInstance
-    · exact (DiagonalizableGroup.geometricallyReduced_coordinateRing k
-        (SplitTorus.characterGroup (Fin 6))).isGeometricallyReduced
+  let : ∀ j, Algebra.IsGeometricallyReduced k (generatorCodomain k j) :=
+    fun _ ↦ isGeometricallyReduced_generatorCoordinateAlgebra k _
   exact
     CommHopfAlgCat.smoothCommHopfAlgProperty_quotient_commonKernelHopfIdeal_of_geometricallyReduced
       (generator k)
