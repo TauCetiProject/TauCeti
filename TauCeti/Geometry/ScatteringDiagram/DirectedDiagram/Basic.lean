@@ -144,11 +144,6 @@ theorem mem_active (k : ℕ) (j : ι) :
     j ∈ D.active k ↔ projection k (D.wall j).label ≠ 1 :=
   Iff.rfl
 
-/-- An active wall has a nonidentity label before projection. -/
-theorem label_ne_one_of_mem_active
-    {k : ℕ} {j : ι} (hj : j ∈ D.active k) : (D.wall j).label ≠ 1 :=
-  fun he => (D.mem_active k j).mp hj (he ▸ map_one _)
-
 /-- An embedding that preserves projected labels preserves and reflects activity. -/
 theorem mem_active_iff_of_projection_eq {κ : Type*}
     (E : DirectedDiagram (d := d) h H κ) (k : ℕ) {e : ι → κ} {j : ι}

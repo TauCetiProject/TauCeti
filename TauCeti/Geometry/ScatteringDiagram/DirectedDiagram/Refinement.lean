@@ -122,22 +122,23 @@ include r
 
 /-- The assignment on walls active at order `k`. -/
 private def activeAssign (k : ℕ) (j : E.active k) : D.active k :=
-  ⟨r.assign ⟨j.val, label_ne_one_of_mem_active E j.property⟩, by
+  ⟨r.assign ⟨j.val, ne_one_of_map ((E.mem_active k _).mp j.property)⟩, by
     rw [mem_active, ← r.label_eq]
     exact (E.mem_active k j.val).mp j.property⟩
 
 private theorem activeAssign_val (k : ℕ) (j : E.active k) :
-    (r.activeAssign k j).val = r.assign ⟨j.val, label_ne_one_of_mem_active E j.property⟩ := (rfl)
+    (r.activeAssign k j).val =
+      r.assign ⟨j.val, ne_one_of_map ((E.mem_active k _).mp j.property)⟩ := (rfl)
 
 private theorem levelSupport_subset (k : ℕ) (j : E.active k) :
     E.levelSupport k j ⊆ D.levelSupport k (r.activeAssign k j) := by
   simpa only [levelSupport, activeAssign_val] using
-    r.support_subset ⟨j.val, label_ne_one_of_mem_active E j.property⟩
+    r.support_subset ⟨j.val, ne_one_of_map ((E.mem_active k _).mp j.property)⟩
 
 private theorem levelSupport_cover (k : ℕ) (a : D.active k) :
     D.levelSupport k a ⊆ ⋃ j ∈ r.activeAssign k ⁻¹' {a}, E.levelSupport k j := by
   intro z hz
-  have ha : (D.wall a.val).label ≠ 1 := label_ne_one_of_mem_active D a.property
+  have ha : (D.wall a.val).label ≠ 1 := ne_one_of_map ((D.mem_active k _).mp a.property)
   obtain ⟨j, hj, hzj⟩ := mem_iUnion₂.mp (r.support_subset_iUnion a.val ha hz)
   have hj' : r.assign j = a.val := by simpa using hj
   have hact : j.val ∈ E.active k := by
@@ -157,7 +158,8 @@ private theorem levelSupport_wallCover (k : ℕ) (a : D.active k) (z : V)
   apply AffineSubspace.ext_of_direction_eq _
     ⟨z, subset_affineSpan ℝ _ hzj, subset_affineSpan ℝ _ hz⟩
   rw [levelSupport, levelSupport, (E.wall j).direction_support, (D.wall a).direction_support,
-    r.normal_eq ⟨j.val, label_ne_one_of_mem_active E j.property⟩, ← r.activeAssign_val k j, hja]
+    r.normal_eq ⟨j.val, ne_one_of_map ((E.mem_active k _).mp j.property)⟩,
+    ← r.activeAssign_val k j, hja]
 
 private def coarsenLevelPrefunctor (k : ℕ) :
     WallComplement (E.levelSupport k) ⥤q WallComplement (D.levelSupport k) :=
@@ -181,7 +183,8 @@ theorem levelPathProduct_eq (k : ℕ)
     (fun j => by rw [activeAssign_val, ← r.label_eq]) p q hpq.symm
   intro j₁ hj₁ j₂ hj₂ hne
   have hmem (j : E.active k) (hj : j ∈ r.activeAssign k ⁻¹' {a}) :
-      (⟨j.val, label_ne_one_of_mem_active E j.property⟩ : {j : κ // (E.wall j).label ≠ 1}) ∈
+      (⟨j.val, ne_one_of_map ((E.mem_active k _).mp j.property)⟩ :
+        {j : κ // (E.wall j).label ≠ 1}) ∈
         r.assign ⁻¹' {a.val} := by
     rw [Set.mem_preimage, Set.mem_singleton_iff, ← activeAssign_val,
       Set.mem_singleton_iff.mp (Set.mem_preimage.mp hj)]
