@@ -26,6 +26,7 @@ gas with the dilated potential: for `a ≠ 0` the partition function of the dila
 * `betaGasPartitionFunction_comp_mul`: the partition function of the dilated potential.
 * `map_smul_betaGasMeasure_comp_mul`: dilating the gas with potential `s ↦ V (a s)` by `a` gives
   the gas with potential `V`.
+* `map_neg_betaGasMeasure`: for an even potential, the reflection `x ↦ -x` preserves the gas.
 -/
 
 public section
@@ -101,5 +102,13 @@ theorem map_smul_betaGasMeasure_comp_mul (n : ℕ) (β : ℝ) (V : ℝ → ℝ) 
   rw [← he, betaGasMeasure_def, hpdf, withDensity_smul' _ _ ENNReal.ofReal_ne_top,
     Measure.map_smul _ e.measurable.aemeasurable, hmap, hvol, withDensity_smul_measure, smul_smul,
     hc, one_smul, betaGasMeasure_def]
+
+/-- **Reflection of the beta gas.** For an even potential `V`, the reflection `x ↦ -x` of all
+particles preserves the beta gas: this is the dilation by `-1`. -/
+theorem map_neg_betaGasMeasure (n : ℕ) (β : ℝ) {V : ℝ → ℝ} (hV : ∀ s, V (-s) = V s) :
+    (betaGasMeasure n β V).map Neg.neg = betaGasMeasure n β V := by
+  have h := map_smul_betaGasMeasure_comp_mul n β V (a := -1) (by norm_num)
+  simp only [neg_one_mul, hV, neg_one_smul] at h
+  exact h
 
 end TauCeti.Probability

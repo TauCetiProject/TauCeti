@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.BetaGas.LargeDeviation.Principle
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
-public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalueRate
+public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.Rate
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Probability.Distributions.BetaGas.OneParticle
@@ -49,6 +49,12 @@ the gas is then the eigenvalue law of the Gaussian orthogonal or unitary ensembl
 lower bound holds for the gas at `β = 2` and for the largest eigenvalue of the Gaussian unitary
 ensemble.
 
+Since the probability in the finite-`N` lower bound is at most `1`, the same bound, with `x ↓ 2`,
+shows that `N⁻¹ log (Z'ₙ / Z_N) ≤ β / 2 + o(1)` under the edge input alone
+(`TauCeti.Probability.eventually_log_betaGasPartitionFunction_div_le`). This is the upper half of
+the limit of the ratio of partition functions, which is completed for every `β > 0` in
+`TauCeti.Probability.tendsto_log_betaGasPartitionFunction_sq_div_two_div`.
+
 ## Main results
 
 * `TauCeti.Probability.ofReal_mul_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo`: the
@@ -57,6 +63,10 @@ ensemble.
 * `TauCeti.Probability.le_liminf_log_map_iSup_betaGasMeasure_sq_div_two_of_mem_nhds`: the local
   large deviation lower bound for the largest particle of the Gaussian beta gas, for every `β > 0`,
   given the two inputs above.
+* `TauCeti.Probability.eventually_log_betaGasPartitionFunction_div_le`: the upper half of the
+  limit of the ratio of partition functions.
+* `TauCeti.Probability.toReal_gaussianLargestEigenvalueRate_eq_integral_log`: the rate through the
+  semicircle logarithmic potential, `J_β(x) = (β / 4) x² - β / 2 - β ∫ log |x - u| dσ(u)`.
 * `TauCeti.Probability.le_liminf_log_map_iSup_betaGasMeasure_sq_div_two_two_of_mem_nhds` and
   `TauCeti.Probability.le_liminf_log_map_iSup_eigenvalues_gaussianEnsemble_two_of_mem_nhds`: the
   local lower bound at `β = 2`, for the gas and for the largest eigenvalue of the GUE.
@@ -251,6 +261,37 @@ private theorem eventually_one_half_le_betaGasMeasure_sq_div_two_setOf_forall_le
   calc (1 / 2 : ℝ≥0∞) = 1 - 1 / 2 := by rw [one_div, ENNReal.one_sub_inv_two]
     _ ≤ 1 - betaGasMeasure n β (fun s ↦ s ^ 2 / 2) (A n) := tsub_le_tsub_left hn.le 1
 
+/-- **The lower bound for one particle above the bulk, eventually.** Under the edge input of
+`TauCeti.Probability.le_liminf_log_map_iSup_betaGasMeasure_sq_div_two_of_mem_nhds`, for
+`2 < M < x` and `ε > 0`, eventually in `n` the first of `n + 1` particles lies in `(x, x + δ)`
+while the others lie below `M` with probability at least
+`(Z' / Z) δ exp (-(β (n + 1) / 4) (x + δ)²) exp (β (n (∫ log |x - u| dσ(u) - ε) - 1 / 2)) / 2`: the
+finite-`N` lower bound applies on the good event, which has probability at least `1 / 2`. -/
+private theorem eventually_ofReal_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo (hβ : 0 < β)
+    (hedge : ∀ M > 2, Tendsto (fun n ↦ betaGasMeasure n β (fun s ↦ s ^ 2 / 2)
+      {y | ∃ j, M < y j}) atTop (𝓝 0))
+    {x M δ ε : ℝ} (h2M : 2 < M) (hMx : M < x) (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop,
+      ENNReal.ofReal (betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
+          betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2) * δ *
+            exp (-(β * (n + 1) / 4) * (x + δ) ^ 2) *
+              exp (β * (n * ((∫ u, log |x - u| ∂semicircleReal 0 1) - ε) - 1 / 2)) * (1 / 2)) ≤
+        betaGasMeasure (n + 1) β (fun s ↦ s ^ 2 / 2)
+          {z | z 0 ∈ Ioo x (x + δ) ∧ Fin.tail z ∈ {y : Fin n → ℝ | ∀ j, y j ≤ M}} := by
+  obtain ⟨φ, hφc, ⟨C, hφb⟩, hφle, hφσ⟩ :=
+    exists_continuous_le_log_sub_integral_semicircleReal_eq h2M hMx
+  set I := ∫ u, log |x - u| ∂semicircleReal 0 1
+  have hgood := eventually_one_half_le_betaGasMeasure_sq_div_two_setOf_forall_le hβ hedge h2M hφc
+    hφb (a := I - ε) (by rw [hφσ]; linarith)
+  filter_upwards [hgood] with n hn
+  have hmain := ofReal_mul_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo hβ (δ := δ)
+    (a := n * (I - ε)) (E := {y : Fin n → ℝ | (∀ j, y j ≤ M) ∧ n * (I - ε) < ∑ j, φ (y j)})
+    (by linarith) hMx (by measurability) (fun y hy ↦ hy.1)
+    fun y hy ↦ hy.2.le.trans (Finset.sum_le_sum fun j _ ↦ hφle _ (hy.1 j))
+  rw [ENNReal.ofReal_mul' (by norm_num), ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_one,
+    ENNReal.ofReal_ofNat]
+  exact (mul_le_mul_of_nonneg_left hn bot_le).trans hmain
+
 /-- **The asymptotic lower bound for one particle above the bulk.** Under the two inputs of
 `TauCeti.Probability.le_liminf_log_map_iSup_betaGasMeasure_sq_div_two_of_mem_nhds`, for `2 < M < x`,
 `δ > 0` and `ε > 0`, the probability that the first of `N = n + 1` particles lies in `(x, x + δ)`
@@ -268,12 +309,8 @@ private theorem le_liminf_log_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo (hβ 
       liminf (fun n : ℕ ↦ ((((n + 1 : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) : EReal) *
         ENNReal.log (betaGasMeasure (n + 1) β (fun s ↦ s ^ 2 / 2)
           {z | z 0 ∈ Ioo x (x + δ) ∧ Fin.tail z ∈ {y : Fin n → ℝ | ∀ j, y j ≤ M}})) atTop := by
-  obtain ⟨φ, hφc, ⟨C, hφb⟩, hφle, hφσ⟩ :=
-    exists_continuous_le_log_sub_integral_semicircleReal_eq h2M hMx
   set I := ∫ u, log |x - u| ∂semicircleReal 0 1
-  have hgood := eventually_one_half_le_betaGasMeasure_sq_div_two_setOf_forall_le hβ hedge h2M hφc
-    hφb (a := I - ε) (by rw [hφσ]; linarith)
-  -- On the good event, the finite-`N` bound applies; normalized by `N`, its logarithm is `r n`.
+  -- The normalized logarithm of the eventual lower bound is `r n`.
   set r : ℕ → ℝ := fun n ↦
     log (betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
         betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2)) / (n + 1) +
@@ -286,20 +323,95 @@ private theorem le_liminf_log_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo (hβ 
     convert ((hZ.add h1).add h2).sub_const (β / 4 * (x + δ) ^ 2) using 2
     ring
   refine TauCeti.ENNReal.le_liminf_coe_mul_log_of_ofReal_exp_div_le
-    (.of_forall fun n ↦ by positivity) (hgood.mono fun n hn ↦ ?_) hr
-  have hmain := ofReal_mul_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo hβ (δ := δ)
-    (a := n * (I - ε)) (E := {y : Fin n → ℝ | (∀ j, y j ≤ M) ∧ n * (I - ε) < ∑ j, φ (y j)})
-    (by linarith) hMx (by measurability) (fun y hy ↦ hy.1)
-    fun y hy ↦ hy.2.le.trans (Finset.sum_le_sum fun j _ ↦ hφle _ (hy.1 j))
+    (.of_forall fun n ↦ by positivity)
+    ((eventually_ofReal_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo hβ hedge h2M hMx hε
+      (δ := δ)).mono fun n hn ↦ le_of_eq_of_le ?_ hn) hr
   have hq : 0 < betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
       betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2) :=
     div_pos (betaGasPartitionFunction_const_mul_sq_div_two_pos n hβ)
       (betaGasPartitionFunction_pos_of_integrable (n + 1) β _
         (integrable_betaGasWeight_quadratic (n + 1) hβ))
-  refine le_trans ?_ ((mul_le_mul_of_nonneg_left hn bot_le).trans hmain)
   simp only [hr_def]
-  rw [exp_div_inv_natCast_add_one_eq hq hδ, ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_one, ENNReal.ofReal_ofNat]
+  rw [exp_div_inv_natCast_add_one_eq hq hδ]
+
+/-- The exponent `(β / 4) (x + δ)² - β (∫ log |x - u| dσ(u) - ε)` of the bound on the ratio of
+partition functions, at `δ = ε = x - 2`, tends to `β / 2` as `x ↓ 2`: the semicircle logarithmic
+potential is continuous at the edge `2`, where it equals `1 / 2`. -/
+private theorem tendsto_sq_sub_integral_log_abs_sub :
+    Tendsto (fun x : ℝ ↦ β / 4 * (x + (x - 2)) ^ 2 -
+      β * ((∫ u, log |x - u| ∂semicircleReal 0 1) - (x - 2))) (𝓝[>] 2) (𝓝 (β / 2)) := by
+  set F : ℝ → ℝ := fun x ↦ x ^ 2 / 4 - 1 / 2 - |x| * √(x ^ 2 - 4) / 4 +
+    log ((|x| + √(x ^ 2 - 4)) / 2) with hF_def
+  have hF : ContinuousAt F 2 :=
+    (by fun_prop : ContinuousAt (fun x : ℝ ↦ x ^ 2 / 4 - 1 / 2 - |x| * √(x ^ 2 - 4) / 4) 2).add
+      (ContinuousAt.log (by fun_prop) (by norm_num))
+  have hF2 : F 2 = 1 / 2 := by
+    simp only [hF_def]
+    norm_num
+  have hI : Tendsto (fun x : ℝ ↦ ∫ u, log |x - u| ∂semicircleReal 0 1) (𝓝[>] 2) (𝓝 (1 / 2)) := by
+    refine (hF2 ▸ hF.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with x (hx : 2 < x)
+    rw [integral_log_abs_sub_semicircleReal_zero_one_of_two_le_abs
+      (by rw [abs_of_pos (by linarith)]; linarith)]
+  have hid : Tendsto (fun x : ℝ ↦ x) (𝓝[>] 2) (𝓝 2) := tendsto_id.mono_left nhdsWithin_le_nhds
+  convert (((hid.add (hid.sub_const 2)).pow 2).const_mul (β / 4)).sub
+    ((hI.sub (hid.sub_const 2)).const_mul β) using 2
+  ring
+
+/-- **The ratio of partition functions is at most `β / 2 + o(1)`** (Anderson, Guionnet and
+Zeitouni, Lemma 2.6.7, upper half). Let `β > 0`, and assume that the largest particle of the
+`n`-particle Gaussian beta gas exceeds any `M > 2` with probability tending to `0`. Then for every
+`η > 0`, eventually `N⁻¹ log (Z'ₙ / Z_N) ≤ β / 2 + η`, where `Z_N` is the partition function of the
+`N = n + 1`-particle Gaussian gas and `Z'ₙ` that of the `n`-particle gas with potential
+`((n + 1) / n) s² / 2`. The probability in the eventual lower bound for one particle in
+`(x, x + δ)` is at most `1`, which bounds `Z'ₙ / Z_N` above by
+`exp (N ((β / 4) (x + δ)² - β (∫ log |x - u| dσ(u) - ε)) + o(N))`; this exponent tends to `β / 2`
+as `x ↓ 2` and `δ, ε ↓ 0`. -/
+theorem eventually_log_betaGasPartitionFunction_div_le (hβ : 0 < β)
+    (hedge : ∀ M > 2, Tendsto (fun n ↦ betaGasMeasure n β (fun s ↦ s ^ 2 / 2)
+      {y | ∃ j, M < y j}) atTop (𝓝 0))
+    {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ n : ℕ in atTop,
+      log (betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
+        betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2)) / (n + 1) ≤ β / 2 + η := by
+  -- Choose `x > 2` with `(β / 4) (x + δ)² - β (I(x) - ε) < β / 2 + η` for `δ = ε = x - 2`.
+  obtain ⟨x, hgx, hx⟩ := ((tendsto_order.1 (tendsto_sq_sub_integral_log_abs_sub (β := β))).2
+    (β / 2 + η) (by linarith)).and self_mem_nhdsWithin |>.exists
+  set I := ∫ u, log |x - u| ∂semicircleReal 0 1
+  set δ := x - 2
+  have hδ : 0 < δ := sub_pos.2 hx
+  set s : ℕ → ℝ := fun n ↦ (log 2 - log δ + β / 2) / (n + 1) + β / 4 * (x + δ) ^ 2 -
+    β * (I - δ) * (n / (n + 1)) with hs_def
+  have hs : Tendsto s atTop (𝓝 (β / 4 * (x + δ) ^ 2 - β * (I - δ))) := by
+    have h1 : Tendsto (fun n : ℕ ↦ (log 2 - log δ + β / 2) / ((n : ℝ) + 1)) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
+    have h2 := (tendsto_natCast_div_add_atTop (1 : ℝ)).const_mul (β * (I - δ))
+    convert (h1.add_const (β / 4 * (x + δ) ^ 2)).sub h2 using 2
+    simp
+  filter_upwards [eventually_ofReal_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo hβ hedge
+    (x := x) (M := (2 + x) / 2) (δ := δ) (by linarith) (by linarith) hδ,
+    (tendsto_order.1 hs).2 _ hgx] with n hn hsn
+  have : IsProbabilityMeasure (betaGasMeasure (n + 1) β fun s ↦ s ^ 2 / 2) :=
+    isProbabilityMeasure_betaGasMeasure (n + 1) β _ (integrable_betaGasWeight_quadratic (n + 1) hβ)
+  set q := betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
+    betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2)
+  have hq : 0 < q :=
+    div_pos (betaGasPartitionFunction_const_mul_sq_div_two_pos n hβ)
+      (betaGasPartitionFunction_pos_of_integrable (n + 1) β _
+        (integrable_betaGasWeight_quadratic (n + 1) hβ))
+  -- The probability in the lower bound is at most `1`.
+  have hle := ENNReal.ofReal_le_one.1 (hn.trans prob_le_one)
+  have hlog := log_nonpos (by positivity) hle
+  rw [log_mul (by positivity) (by norm_num), log_mul (by positivity) (exp_pos _).ne',
+    log_mul (by positivity) (exp_pos _).ne', log_mul hq.ne' hδ.ne', log_exp, log_exp,
+    one_div, log_inv] at hlog
+  have hn1 : (0 : ℝ) < n + 1 := by positivity
+  have hsn' : s n * (n + 1) = log 2 - log δ + β / 2 + β / 4 * (x + δ) ^ 2 * (n + 1) -
+      β * (I - δ) * n := by
+    simp only [hs_def]
+    field_simp
+  rw [div_le_iff₀ hn1]
+  nlinarith [mul_le_mul_of_nonneg_right hsn.le hn1.le]
 
 /-- `-J_β(x) = β / 2 - (β / 4) x² + β ∫ log |x - u| dσ(u)` for `x ≥ 2`, as real numbers: the rate
 `J_β(x)` is the excess of the effective potential `(β / 2) (x² / 2 - 2 ∫ log |x - u| dσ(u))` over
@@ -317,6 +429,18 @@ private theorem neg_toReal_gaussianLargestEigenvalueRate_eq {x : ℝ} (hx : 2 �
     rw [arcosh, hsq, add_div]
   rw [h, harc]
   ring
+
+/-- **The rate through the semicircle logarithmic potential.** For `β ≥ 0` and `x ≥ 2`,
+`J_β(x) = (β / 4) x² - β / 2 - β ∫ log |x - u| dσ(u)`, where `σ` is the standard semicircle law:
+`J_β(x)` is the excess of the effective potential `(β / 2) (x² / 2 - 2 ∫ log |x - u| dσ(u))` over
+its value `β / 2` on the support of `σ`. -/
+theorem toReal_gaussianLargestEigenvalueRate_eq_integral_log (hβ : 0 ≤ β) {x : ℝ} (hx : 2 ≤ x) :
+    (gaussianLargestEigenvalueRate β x).toReal =
+      β / 4 * x ^ 2 - β / 2 - β * ∫ u, log |x - u| ∂semicircleReal 0 1 := by
+  have h := neg_toReal_gaussianLargestEigenvalueRate_eq (β := β) hx
+  have hle := mul_le_mul_of_nonneg_left (integral_log_abs_sub_semicircleReal_zero_one_le x) hβ
+  rw [gaussianLargestEigenvalueRate_eq_arcosh hx, ENNReal.toReal_ofReal (by linarith)]
+  linarith
 
 /-- **The local lower bound above the edge.** For `x > 2`, under the two inputs of
 `TauCeti.Probability.le_liminf_log_map_iSup_betaGasMeasure_sq_div_two_of_mem_nhds`, let one particle

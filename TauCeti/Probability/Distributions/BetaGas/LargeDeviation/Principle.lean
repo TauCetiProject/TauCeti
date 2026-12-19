@@ -73,9 +73,10 @@ Throughout, `N = n + 1` particles are indexed by `n : ℕ` and the inverse speed
   almost surely to it.
 * `TauCeti.Probability.ae_tendsto_empiricalMeasureOfFintype_of_hasLaw_sq_div_two`: for the
   Gaussian potential they converge almost surely to the standard semicircle law.
-* `TauCeti.Probability.tendsto_betaGasMeasure_sq_div_two_setOf_sum_le`: for the Gaussian potential,
+* `TauCeti.Probability.exists_eventually_betaGasMeasure_sq_div_two_setOf_sum_le_le` and
+  `TauCeti.Probability.tendsto_betaGasMeasure_sq_div_two_setOf_sum_le`: for the Gaussian potential,
   the linear statistic `∑ⱼ φ (yⱼ)` of a bounded continuous `φ` falls below `n a`, for any
-  `a < ∫ φ dσ`, with probability tending to `0`.
+  `a < ∫ φ dσ`, with probability at most `exp (-c n²)`, which tends to `0`.
 
 ## References
 
@@ -353,16 +354,17 @@ theorem ae_tendsto_empiricalMeasureOfFintype_of_hasLaw_sq_div_two {Ω : Type*} [
     tendsto_logarithmicConfinement_sq_div_two
     (fun _ h ↦ isMinOn_logarithmicEnergy_sq_div_two_iff.1 h) hX
 
-/-- **Concentration of the linear statistics of the Gaussian beta gas.** For `β > 0`, a bounded
-continuous `φ` and `a < ∫ φ dσ`, where `σ` is the standard semicircle law, the sum `∑ⱼ φ (yⱼ)` over
-the `n` particles of the Gaussian beta gas is at most `n a` with probability tending to `0`. On
-this event the empirical measure lies outside the weakly open set `{ν | a < ∫ φ dν}`, which
-contains `σ`, so its probability is at most `exp (-c n²)`. -/
-theorem tendsto_betaGasMeasure_sq_div_two_setOf_sum_le (hβ : 0 < β) {φ : ℝ → ℝ}
+/-- **Exponential concentration of the linear statistics of the Gaussian beta gas.** For `β > 0`,
+a bounded continuous `φ` and `a < ∫ φ dσ`, where `σ` is the standard semicircle law, there is
+`c > 0` such that the sum `∑ⱼ φ (yⱼ)` over the `n` particles of the Gaussian beta gas is at most
+`n a` with probability eventually at most `exp (-c n²)`. On this event the empirical measure lies
+outside the weakly open set `{ν | a < ∫ φ dν}`, which contains `σ`. -/
+theorem exists_eventually_betaGasMeasure_sq_div_two_setOf_sum_le_le (hβ : 0 < β) {φ : ℝ → ℝ}
     (hφ : Continuous φ) {C : ℝ} (hC : ∀ u, ‖φ u‖ ≤ C) {a : ℝ}
     (ha : a < ∫ u, φ u ∂semicircleReal 0 1) :
-    Tendsto (fun n ↦ betaGasMeasure n β (fun s ↦ s ^ 2 / 2) {y | ∑ j, φ (y j) ≤ n * a}) atTop
-      (𝓝 0) := by
+    ∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in atTop,
+      betaGasMeasure n β (fun s ↦ s ^ 2 / 2) {y | ∑ j, φ (y j) ≤ n * a} ≤
+        ENNReal.ofReal (exp (-c * (n : ℝ) ^ 2)) := by
   set W : Set (ProbabilityMeasure ℝ) := {ν | a < ∫ u, φ u ∂(ν : Measure ℝ)}
   have hW : IsOpen W := isOpen_lt continuous_const
     (ProbabilityMeasure.continuous_integral_of_continuous_of_norm_le _ hφ hC)
@@ -371,13 +373,9 @@ theorem tendsto_betaGasMeasure_sq_div_two_setOf_sum_le (hβ : 0 < β) {φ : ℝ 
     (integrable_exp_neg_mul_sq_div_two hβ) hW fun μ hμ ↦ by
       rwa [isMinOn_logarithmicEnergy_sq_div_two_iff.1 hμ, mem_ofPred_eq,
         Measure.coe_toProbabilityMeasure]
-  have hexp : Tendsto (fun m : ℕ ↦ ENNReal.ofReal (exp (-c * ((m + 1 : ℝ) ^ 2)))) atTop
-      (𝓝 0) := by
-    simpa using ENNReal.tendsto_ofReal (tendsto_exp_neg_atTop_nhds_zero.comp
-      (((tendsto_pow_atTop two_ne_zero).comp (tendsto_atTop_add_const_right _ 1
-        tendsto_natCast_atTop_atTop)).const_mul_atTop hc))
-  refine (tendsto_add_atTop_iff_nat 1).1 (tendsto_of_tendsto_of_tendsto_of_le_of_le'
-    tendsto_const_nhds hexp (.of_forall fun _ ↦ bot_le) (hconc.mono fun m hm ↦ le_trans ?_ hm))
+  refine ⟨c, hc, ?_⟩
+  rw [← map_add_atTop_eq_nat 1, eventually_map]
+  refine hconc.mono fun m hm ↦ le_trans ?_ (hm.trans_eq (by rw [Nat.cast_add_one]))
   refine (measure_mono fun y hy ↦ ?_).trans
     (Measure.le_map_apply measurable_empiricalMeasureOfFintype.aemeasurable _)
   simp only [mem_ofPred_eq] at hy
@@ -386,5 +384,22 @@ theorem tendsto_betaGasMeasure_sq_div_two_setOf_sum_le (hβ : 0 < β) {φ : ℝ 
     smul_eq_mul, inv_mul_le_iff₀ (by positivity)]
   push_cast at hy ⊢
   linarith
+
+/-- **Concentration of the linear statistics of the Gaussian beta gas.** For `β > 0`, a bounded
+continuous `φ` and `a < ∫ φ dσ`, where `σ` is the standard semicircle law, the sum `∑ⱼ φ (yⱼ)` over
+the `n` particles of the Gaussian beta gas is at most `n a` with probability tending to `0`, at the
+rate `exp (-c n²)` of
+`TauCeti.Probability.exists_eventually_betaGasMeasure_sq_div_two_setOf_sum_le_le`. -/
+theorem tendsto_betaGasMeasure_sq_div_two_setOf_sum_le (hβ : 0 < β) {φ : ℝ → ℝ}
+    (hφ : Continuous φ) {C : ℝ} (hC : ∀ u, ‖φ u‖ ≤ C) {a : ℝ}
+    (ha : a < ∫ u, φ u ∂semicircleReal 0 1) :
+    Tendsto (fun n ↦ betaGasMeasure n β (fun s ↦ s ^ 2 / 2) {y | ∑ j, φ (y j) ≤ n * a}) atTop
+      (𝓝 0) := by
+  obtain ⟨c, hc, h⟩ := exists_eventually_betaGasMeasure_sq_div_two_setOf_sum_le_le hβ hφ hC ha
+  have hexp : Tendsto (fun n : ℕ ↦ ENNReal.ofReal (exp (-c * (n : ℝ) ^ 2))) atTop (𝓝 0) := by
+    simpa using ENNReal.tendsto_ofReal (tendsto_exp_neg_atTop_nhds_zero.comp
+      (((tendsto_pow_atTop two_ne_zero).comp tendsto_natCast_atTop_atTop).const_mul_atTop hc))
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hexp
+    (.of_forall fun _ ↦ bot_le) h
 
 end TauCeti.Probability
