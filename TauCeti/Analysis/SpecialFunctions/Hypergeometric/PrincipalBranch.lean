@@ -43,7 +43,8 @@ is their common value on the cut plane, and `0` off it; `Complex.gaussHypergeome
 * `Complex.regularizedGaussHypergeometric_eq_regularizedGaussHGFun`: DLMF 15.2.2, the series on
   the unit disk; `Complex.gaussHypergeometric_eq_ordinaryHypergeometric`: DLMF 15.2.1.
 * `Complex.differentiableOn_regularizedGaussHypergeometric`: joint holomorphy on `ℂ³` times the
-  cut plane.
+  cut plane; `Complex.analyticOnNhd_gaussHypergeometric`: holomorphy of `F` in `z` on the cut
+  plane.
 * `Complex.regularizedGaussHypergeometric_comm`, `Complex.regularizedGaussHypergeometric_conj`:
   symmetry in `a`, `b` and conjugation.
 
@@ -307,6 +308,13 @@ theorem analyticOnNhd_regularizedGaussHypergeometric (a b c : ℂ) :
     AnalyticOnNhd ℂ (regularizedGaussHypergeometric a b c) {z | 1 - z ∈ slitPlane} :=
   fun z hz => (analyticAt_regularizedGaussHypergeometric (x := (a, b, c, z)) hz).comp
     (f := fun w : ℂ => (a, b, c, w)) (by fun_prop)
+
+/-- `F(a, b; c; ·) = Γ(c) 𝐅(a, b; c; ·)` is holomorphic on the cut plane. -/
+theorem analyticOnNhd_gaussHypergeometric (a b c : ℂ) :
+    AnalyticOnNhd ℂ (gaussHypergeometric a b c) {z | 1 - z ∈ slitPlane} := by
+  rw [show gaussHypergeometric a b c = fun z => Gamma c * regularizedGaussHypergeometric a b c z
+    from funext (gaussHypergeometric_def a b c)]
+  exact fun z hz => analyticAt_const.mul (analyticOnNhd_regularizedGaussHypergeometric a b c z hz)
 
 /-- **Symmetry in `a` and `b`**: `𝐅(a, b; c; z) = 𝐅(b, a; c; z)`. -/
 theorem regularizedGaussHypergeometric_comm (a b c z : ℂ) :
