@@ -9,6 +9,7 @@ public import TauCeti.Algebra.CubicAlgebra.Index.Form
 public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.ModSq
 public import TauCeti.RingTheory.IntegralOrder.OverringIdeal
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
@@ -319,14 +320,9 @@ namespace Cubic.CubicAlgebra
 
 variable (P : Cubic ℤ) (p : ℕ) [Fact p.Prime]
 
-/-- `p` is invertible in `R(f) ⊗ ℚ`. -/
-private theorem isUnit_natCast : IsUnit ((p : ℕ) : (P.map (Int.castRingHom ℚ)).CubicAlgebra) := by
-  have := (IsUnit.mk0 (p : ℚ) (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)).map
-    (algebraMap ℚ (P.map (Int.castRingHom ℚ)).CubicAlgebra)
-  rwa [map_natCast] at this
-
 private theorem isUnit_natCast_inv_mul (y : (P.map (Int.castRingHom ℚ)).CubicAlgebra) :
-    ↑(isUnit_natCast P p).unit⁻¹ * y = (p : ℚ)⁻¹ • y := by
+    ↑(TauCeti.isUnit_natCast_of_ne_zero ℚ (A := (P.map (Int.castRingHom ℚ)).CubicAlgebra)
+      (Fact.out : p.Prime).ne_zero).unit⁻¹ * y = (p : ℚ)⁻¹ • y := by
   rw [Algebra.smul_def]
   congr 1
   refine Units.inv_eq_of_mul_eq_one_right ?_
@@ -343,7 +339,8 @@ noncomputable def overringIndexEquiv :
       (mapRingHom (Int.castRingHom ℚ) P).range ≤ S ∧
         (mapRingHom (Int.castRingHom ℚ) P).range.toAddSubgroup.relIndex S.toAddSubgroup = p} ≃
       P.projectiveZerosModSq p :=
-  ((mapRingHom (Int.castRingHom ℚ) P).overringEquivIdeal (isUnit_natCast P p)
+  ((mapRingHom (Int.castRingHom ℚ) P).overringEquivIdeal
+      (TauCeti.isUnit_natCast_of_ne_zero ℚ (Fact.out : p.Prime).ne_zero)
       (mapRingHom_injective (P := P) (Int.castRingHom ℚ) Int.cast_injective)).trans <|
     ((negBasis P).overringIdealEquiv negBasis_zero p).trans
       (Equiv.subtypeEquivRight fun _ ↦ by rw [indexForm_negBasis])
