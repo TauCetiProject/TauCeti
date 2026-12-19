@@ -91,7 +91,8 @@ structure CechPullbackSplitting (α : P ⟶ (TopCat.Presheaf.pushforward A f).ob
   toFamily : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ T
   /-- The refinement refines the inverse image of the cover of `Y`. -/
   split : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i)
-  isIso_comparison : IsIso (cechComplexPullback f U α ≫ cechComplexMap Q split)
+  isIso_comparison : IsIso (Functor.cechComplexPullbackAlong (Opens.map f) U Q
+    (fun _ _ ↦ inferInstance) α ≫ cechComplexMap Q split)
 
 namespace CechPullbackSplitting
 
@@ -113,7 +114,8 @@ private theorem comp_toFamily (D : CechPullbackSplitting α T)
 refinement to `W`. -/
 private abbrev comparison (D : CechPullbackSplitting α T) :
     (cechComplexFunctor D.U).obj P ⟶ (cechComplexFunctor D.W).obj Q :=
-  cechComplexPullback f D.U α ≫ cechComplexMap Q D.split
+  Functor.cechComplexPullbackAlong (Opens.map f) D.U Q
+    (fun _ _ ↦ inferInstance) α ≫ cechComplexMap Q D.split
 
 /-- If splittings exist for all covers, then any two splittings refining `T` have a common
 refinement refining `T`: a splitting refining the pairwise intersections of their families, with
@@ -208,11 +210,13 @@ private theorem homologyMap_cechComplexPullback_comp_leg (D : CechPullbackSplitt
     {ν : Type u} {U' : ν → Opens Y} (hU' : IsOpenCover U')
     (r : FormalCoproduct.mk _ D.U ⟶ FormalCoproduct.mk _ U')
     (ψ : FormalCoproduct.mk _ T ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U' i)) :
-    HomologicalComplex.homologyMap (cechComplexPullback f U' α) n ≫
+    HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map f) U' Q
+      (fun _ _ ↦ inferInstance) α) n ≫
         HomologicalComplex.homologyMap (cechComplexMap Q ψ) n ≫ D.leg n =
       (TauCeti.Topology.toCechCohomology A n U' hU').app P := by
   have := D.isIso_comparison
-  have key : HomologicalComplex.homologyMap (cechComplexPullback f U' α) n ≫
+  have key : HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map f) U' Q
+    (fun _ _ ↦ inferInstance) α) n ≫
       HomologicalComplex.homologyMap (cechComplexMap Q ψ) n ≫
         HomologicalComplex.homologyMap (cechComplexMap Q D.toFamily) n =
       HomologicalComplex.homologyMap (cechComplexMap P r) n ≫

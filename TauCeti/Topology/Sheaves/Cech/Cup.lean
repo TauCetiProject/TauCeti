@@ -14,7 +14,8 @@ public import TauCeti.Topology.Sheaves.LocallyConstant.Algebra
 
 Let `f : X ⟶ Y` be a continuous map, `P` a presheaf of `R`-algebras on `Y`, `Q` a presheaf of
 `R`-algebras on `X` and `α : P ⟶ f_* Q` a morphism of presheaves of algebras. For a family `U` of
-opens of `Y`, the pullback map of Čech complexes `TopCat.Hom.cechComplexPullback f U α` sends the
+opens of `Y`, the pullback map of Čech complexes `Functor.cechComplexPullbackAlong (Opens.map f)
+U` sends the
 Čech complex of the presheaf of modules underlying `P` for `U` to that of `Q` for the inverse-image
 family `f⁻¹(U)`. This file proves that it preserves the cup product of Čech cochains
 (`TauCeti.CategoryTheory.cechCup`) and the unit cochain:
@@ -86,15 +87,18 @@ variable {X Y : TopCat.{u}} (f : X ⟶ Y) {ι : Type u} (U : ι → Opens Y) {R 
 inverse-image family satisfies `f^* (a ⌣ b) = f^* a ⌣ f^* b`. -/
 theorem cechComplexPullback_cechCup {p q n : ℕ} (h : p + q = n) (a : (cechAlgebraComplex U P).X p)
     (b : (cechAlgebraComplex U P).X q) :
-    ((cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+    ((Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+      (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
         (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f n).hom
         (cechCup p q n h a b) =
       cechCup p q n h
-        ((cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+        ((Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+          (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
           (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f p |>.hom a)
-        ((cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+        ((Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+          (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
           (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f q |>.hom b) := by
-  simp only [cechComplexPullback_def, HomologicalComplex.comp_f, ModuleCat.hom_comp,
+  simp only [Functor.cechComplexPullbackAlong_def, HomologicalComplex.comp_f, ModuleCat.hom_comp,
     LinearMap.comp_apply]
   rw [cechComplexFunctor_map_cechCup, cechComplexCompIso_inv_cechCup]
 
@@ -103,11 +107,12 @@ theorem cechComplexPullback_cechCup {p q n : ℕ} (h : p + q = n) (a : (cechAlge
 to the unit cochain. -/
 @[simp]
 theorem cechComplexPullback_cechOne :
-    ((cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+    ((Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+      (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
         (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f 0).hom
         (cechOne U P) =
       cechOne (fun i ↦ (Opens.map f).obj (U i)) Q := by
-  simp only [cechComplexPullback_def, HomologicalComplex.comp_f, ModuleCat.hom_comp,
+  simp only [Functor.cechComplexPullbackAlong_def, HomologicalComplex.comp_f, ModuleCat.hom_comp,
     LinearMap.comp_apply]
   rw [cechComplexFunctor_map_cechOne]
   -- `f_* Q` is `(Opens.map f).op ⋙ Q` by definition
@@ -118,17 +123,17 @@ theorem cechComplexPullback_cechOne :
 example {R : Type u} [CommRing R] {p q n : ℕ} (h : p + q = n)
     (a : (cechAlgebraComplex U (locallyConstantAlgCatPresheaf Y R)).X p)
     (b : (cechAlgebraComplex U (locallyConstantAlgCatPresheaf Y R)).X q) :
-    ((cechComplexPullback
-        (Q := locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+    ((Functor.cechComplexPullbackAlong (Opens.map f) U (locallyConstantAlgCatPresheaf X R ⋙
+      forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
         (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
           (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f n).hom (cechCup p q n h a b) =
       cechCup p q n h
-        ((cechComplexPullback
-          (Q := locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+        ((Functor.cechComplexPullbackAlong (Opens.map f) U (locallyConstantAlgCatPresheaf X R ⋙
+          forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
           (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
             (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f p |>.hom a)
-        ((cechComplexPullback
-          (Q := locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+        ((Functor.cechComplexPullbackAlong (Opens.map f) U (locallyConstantAlgCatPresheaf X R ⋙
+          forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
           (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
             (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f q |>.hom b) :=
   cechComplexPullback_cechCup f U _ h a b
@@ -141,15 +146,18 @@ product. -/
 theorem homologyMap_cechComplexPullback_cechCupHomology {p q n : ℕ} (h : p + q = n)
     (a : (cechAlgebraComplex U P).homology p) (b : (cechAlgebraComplex U P).homology q) :
     (HomologicalComplex.homologyMap
-        (cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+        (Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+          (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
           (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))) n).hom
         (cechCupHomology U P p q n h a b) =
       cechCupHomology (fun i ↦ (Opens.map f).obj (U i)) Q p q n h
         ((HomologicalComplex.homologyMap
-          (cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+          (Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+            (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
             (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))) p).hom a)
         ((HomologicalComplex.homologyMap
-          (cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+          (Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+            (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
             (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))) q).hom b) :=
   homologyMap_cechCupHomology _ (fun _ _ _ h a b ↦ cechComplexPullback_cechCup f U α h a b) h a b
 
@@ -157,7 +165,8 @@ theorem homologyMap_cechComplexPullback_cechCupHomology {p q n : ℕ} (h : p + q
 @[simp]
 theorem homologyMap_cechComplexPullback_cechOneHomology :
     (HomologicalComplex.homologyMap
-        (cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+        (Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+          (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
           (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))) 0).hom
         (cechOneHomology U P) =
       cechOneHomology (fun i ↦ (Opens.map f).obj (U i)) Q :=

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-
+public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Canonical
 public import TauCeti.AlgebraicGeometry.Cohomology.SectionsQuotient.Linear
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Cohomology.Trivial
@@ -18,19 +16,20 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeRightExact
 
 /-!
-# Flat base change for cohomology
+# Flat base change and two-affine cohomology
 
-Let `X` be a scheme over a commutative ring `R`, let `R → R'` be a flat ring map, and let
+Let `X` be a scheme over a commutative ring `R`, let `R → R'` be a ring map, and let
 `Y = X ×_R R'` be the base change, given as a pullback square `H` over `Spec R' ⟶ Spec R`. This
-file proves base change in degree zero for quasicoherent sheaves on a quasi-compact
-quasi-separated scheme, and in degree one on a two-affine cover, and records the structure-sheaf
-consequences:
+file proves flat base change in degree zero for quasicoherent sheaves on a quasi-compact
+quasi-separated scheme, base change in degree one on a two-affine cover along any ring map,
+and records the structure-sheaf consequences:
 
 * `H⁰(Y, g^* M) ≅ R' ⊗_R H⁰(X, M)` for flat `R → R'`, when `X` is quasi-compact and
   quasi-separated, using the canonical pullback of global sections;
 * `H¹(Y, g^* M) ≅ R' ⊗_R H¹(X, M)` for a quasicoherent `M` and an arbitrary base-ring
   map, when `X` has a two-affine cover with affine intersection;
-* `H⁰(Y, 𝒪_Y) ≅ R' ⊗_R H⁰(X, 𝒪_X)` when `X` is quasi-compact and quasi-separated;
+* `H⁰(Y, 𝒪_Y) ≅ R' ⊗_R H⁰(X, 𝒪_X)` for flat `R → R'`, when `X` is quasi-compact and
+  quasi-separated;
 * `H¹(Y, 𝒪_Y) ≅ R' ⊗_R H¹(X, 𝒪_X)` for flat `R → R'`, when `X` is quasi-separated and covered by
   two affine opens.
 

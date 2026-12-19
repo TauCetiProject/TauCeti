@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Embedding.MapExtend
-public import TauCeti.Algebra.Homology.ModuleCat.BaseChange
-public import TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange
+public import TauCeti.Algebra.Homology.ModuleCat.BaseChange.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.Flat
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Ordered.HomotopyEquiv
+public import TauCeti.AlgebraicGeometry.Cohomology.Cech.Ordered
 import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
 import TauCeti.Algebra.Homology.Embedding.Extend
 import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
@@ -42,7 +42,7 @@ the `R`-modules of sections of `M` consists of flat modules
 (`AlgebraicGeometry.Scheme.Modules.flat_cechComplexFunctor_obj_X_of_flat_stalk`), computes
 `Hⁿ(X, M)` (`AlgebraicGeometry.Scheme.Modules.homologyCechComplexLinearEquiv`), and after
 extension of scalars to `R'` computes `Hⁿ(Y, g^* M)`
-(`TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange`), but it is unbounded. Ordering the
+(`TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange.Basic`), but it is unbounded. Ordering the
 cover, the ordered Čech complex `Čₒ(U, M)` of strictly increasing tuples vanishes in degrees
 `≥ N` (`TauCeti.CategoryTheory.isZero_strictMonoCechComplexFunctor_obj_X`) and is homotopy
 equivalent to `Č(U, M)` (`TauCeti.CategoryTheory.strictMonoCechComplexHomotopyEquiv`). The
@@ -52,13 +52,8 @@ complex of flat modules with finitely generated cohomology which computes the co
 base change of `M`, and Mumford's lemma replaces it by a finite projective complex compatibly with
 every base change.
 
-## Main definitions
-
-* `TauCeti.AlgebraicGeometry.orderedCechComplex`: the ordered Čech complex `Čₒ(U, M)` of
-  `R`-modules, extended to `ℤ`.
-* `TauCeti.AlgebraicGeometry.orderedCechComplexToExtend`: the homotopy equivalence
-  (`TauCeti.AlgebraicGeometry.homotopyEquivalences_orderedCechComplexToExtend`) from `Čₒ(U, M)` to
-  the Čech complex `Č(U, M)` extended to `ℤ`.
+The ordered complex and its comparison to the full complex are defined in
+`TauCeti.AlgebraicGeometry.Cohomology.Cech.Ordered`.
 
 ## Main results
 
@@ -101,43 +96,6 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] {ι : Type u}
   (U : ι → X.Opens) (M : X.Modules)
-
-variable (R) in
-/-- The ordered Čech complex of the `R`-modules of sections of `M` for an ordered family of opens
-`U`, the complex of strictly increasing tuples of members of `U`, extended from `ℕ` to `ℤ` by zero
-in negative degrees. -/
-abbrev orderedCechComplex [LinearOrder ι] : CochainComplex (ModuleCat.{u} R) ℤ :=
-  ((strictMonoCechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).extend
-    embeddingUpNat
-
-variable (R) in
-/-- The comparison from the ordered Čech complex `Čₒ(U, M)` to the Čech complex `Č(U, M)`, both
-extended from `ℕ` to `ℤ`: the extension of the inverse of
-`TauCeti.CategoryTheory.strictMonoCechComplexHomotopyEquiv`. -/
-def orderedCechComplexToExtend [LinearOrder ι] :
-    orderedCechComplex R U M ⟶
-      ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).extend
-        embeddingUpNat :=
-  HomologicalComplex.extendMap
-    (strictMonoCechComplexHomotopyEquiv U ((sectionsBasePresheafFunctor R).obj M)).inv
-    embeddingUpNat
-
-variable (R) in
-/-- `orderedCechComplexToExtend` is the extension from `ℕ` to `ℤ` of the inverse of
-`TauCeti.CategoryTheory.strictMonoCechComplexHomotopyEquiv`. -/
-lemma orderedCechComplexToExtend_def [LinearOrder ι] :
-    orderedCechComplexToExtend R U M = HomologicalComplex.extendMap
-      (strictMonoCechComplexHomotopyEquiv U ((sectionsBasePresheafFunctor R).obj M)).inv
-      embeddingUpNat :=
-  (rfl)
-
-variable (R) in
-/-- The comparison from the ordered to the full Čech complex is a homotopy equivalence. -/
-lemma homotopyEquivalences_orderedCechComplexToExtend [LinearOrder ι] :
-    HomologicalComplex.homotopyEquivalences (ModuleCat R) (.up ℤ)
-      (orderedCechComplexToExtend R U M) :=
-  (HomologicalComplex.homotopyEquivalences_extendMap_iff _ embeddingUpNat).2
-    ⟨(strictMonoCechComplexHomotopyEquiv U _).symm, rfl⟩
 
 /-- The ordered Čech complex of a sheaf whose stalks are flat over `R`, for a finite family of
 opens with affine nonempty finite intersections, consists of flat `R`-modules: its terms are direct
@@ -357,5 +315,7 @@ theorem epi_kernelComparison_cech_iff_epi_kernelComparison_ordered :
   ((MorphismProperty.epimorphisms _).arrow_mk_iso_iff (kernelComparisonCechArrowIso U M P ψ)).symm
 
 end KernelComparison
+
+
 
 end TauCeti.AlgebraicGeometry

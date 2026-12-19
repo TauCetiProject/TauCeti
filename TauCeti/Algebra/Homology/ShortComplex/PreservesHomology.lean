@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorEquivalence
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
 # Homology classes and diagrams under functors preserving homology
@@ -77,6 +78,65 @@ theorem map_homologyπ_comp_mapHomologyIso_inv [S.HasHomology] [(S.map F).HasHom
     F.map S.homologyπ ≫ (S.mapHomologyIso F).inv =
       (S.mapCyclesIso F).inv ≫ (S.map F).homologyπ := by
   rw [Iso.comp_inv_eq, Category.assoc, homologyπ_comp_mapHomologyIso_hom, Iso.inv_hom_id_assoc]
+
+section Composition
+
+variable {A B E : Type*} [Category* A] [Category* B] [Category* E]
+  [Limits.HasZeroMorphisms A] [Limits.HasZeroMorphisms B] [Limits.HasZeroMorphisms E]
+
+/-- Functors preserving left homology successively also preserve it as a composite. -/
+lemma preservesLeftHomologyOf_comp (T : ShortComplex A) (F : A ⥤ B) (G : B ⥤ E)
+    [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms] [T.HasLeftHomology]
+    [F.PreservesLeftHomologyOf T] [G.PreservesLeftHomologyOf (T.map F)] :
+    (F ⋙ G).PreservesLeftHomologyOf T := by
+  let h := T.leftHomologyData
+  have : h.IsPreservedBy (F ⋙ G) := {
+    g := by
+      have := LeftHomologyData.IsPreservedBy.hg h F
+      have := LeftHomologyData.IsPreservedBy.hg (h.map F) G
+      have e : Limits.parallelPair T.g 0 ⋙ F ≅ Limits.parallelPair (T.map F).g 0 :=
+        F.mapParallelPairZeroIso T.g
+      have := Limits.preservesLimit_of_iso_diagram G e.symm
+      infer_instance
+    f' := by
+      have := LeftHomologyData.IsPreservedBy.hf' h F
+      have := LeftHomologyData.IsPreservedBy.hf' (h.map F) G
+      have e : Limits.parallelPair h.f' 0 ⋙ F ≅ Limits.parallelPair (h.map F).f' 0 :=
+        (h.map_f' F).symm ▸ F.mapParallelPairZeroIso h.f'
+      have := Limits.preservesColimit_of_iso_diagram G e.symm
+      infer_instance }
+  exact Functor.PreservesLeftHomologyOf.mk' (F := F ⋙ G) h
+
+/-- Homology comparison along a composite functor is the composite of the comparisons.
+Mapping a short complex twice and mapping it by the composite are definitionally the same:
+the three objects and the two arrows are mapped componentwise, and the proofs that their
+composite vanishes agree by proof irrelevance. This identifies their `HasHomology` instances
+and the chosen cycles and homology objects. -/
+theorem mapHomologyIso_comp_hom (T : ShortComplex A) (F : A ⥤ B) (G : B ⥤ E)
+    [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms]
+    [T.HasHomology] [(T.map F).HasHomology] [(T.map (F ⋙ G)).HasHomology]
+    [F.PreservesLeftHomologyOf T] [G.PreservesLeftHomologyOf (T.map F)] :
+    letI := preservesLeftHomologyOf_comp T F G
+    letI : ((T.map F).map G).HasHomology := ‹(T.map (F ⋙ G)).HasHomology›
+    (T.mapHomologyIso (F ⋙ G)).hom =
+      ((T.map F).mapHomologyIso G).hom ≫ G.map (T.mapHomologyIso F).hom := by
+  have := preservesLeftHomologyOf_comp T F G
+  let : ((T.map F).map G).HasHomology := ‹(T.map (F ⋙ G)).HasHomology›
+  have hc : (T.mapCyclesIso (F ⋙ G)).hom =
+      ((T.map F).mapCyclesIso G).hom ≫ G.map (T.mapCyclesIso F).hom := by
+    have h := T.mapCyclesIso_inv_comp_iCycles (F ⋙ G)
+    have : Mono ((F ⋙ G).map T.iCycles) := h ▸ inferInstance
+    rw [← cancel_mono ((F ⋙ G).map T.iCycles), mapCyclesIso_hom_iCycles]
+    rw [Category.assoc, Functor.comp_map, ← G.map_comp, mapCyclesIso_hom_iCycles]
+    exact ((T.map F).mapCyclesIso_hom_iCycles G).symm
+  rw [← cancel_epi (T.map (F ⋙ G)).homologyπ]
+  have hG : (T.map (F ⋙ G)).homologyπ ≫ ((T.map F).mapHomologyIso G).hom =
+      ((T.map F).mapCyclesIso G).hom ≫ G.map (T.map F).homologyπ :=
+    (T.map F).homologyπ_comp_mapHomologyIso_hom G
+  simp only [homologyπ_comp_mapHomologyIso_hom, hc, Category.assoc, Functor.comp_map,
+    reassoc_of% hG, ← G.map_comp]
+
+end Composition
 
 end Map
 

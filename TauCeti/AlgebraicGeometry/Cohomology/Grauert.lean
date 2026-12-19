@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Grauert
+public import TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange.Comparison
+public import TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange.Ordered
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
-public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
+public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
+
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Kernel
 import TauCeti.RingTheory.LocalProperties.Fiber.KernelBaseChange
 
@@ -26,10 +29,11 @@ constant on `Spec R`. Then:
   whose rank at `p` is `dim_{κ(p)} Hⁿ(X_p, M_p)`
   (`TauCeti.AlgebraicGeometry.rankAtStalk_cohomology_eq_finrank_cohomology_fiber`);
 * its formation commutes with every base change: for every `R`-algebra `R'`, with
-  `Y = X ×_R R'` and projection `g : Y ⟶ X`, `Hⁿ(Y, g^* M) ≅ R' ⊗_R Hⁿ(X, M)`
-  (`TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_pullback`);
-* so does `Hⁿ⁻¹`: `Hⁿ⁻¹(Y, g^* M) ≅ R' ⊗_R Hⁿ⁻¹(X, M)`
-  (`TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_pullback_of_succ`).
+  `Y = X ×_R R'` and projection `g : Y ⟶ X`, the canonical map
+  `R' ⊗_R Hⁿ(X, M) ⟶ Hⁿ(Y, g^* M)` is bijective
+  (`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_of_isLocallyConstant`);
+* the canonical base change map is also bijective in the previous degree
+  (`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_of_isLocallyConstant_succ`).
 
 In particular, if `Hⁿ` vanishes on every fibre then `Hⁿ⁻¹` commutes with every base change.
 For `n = 1` the module of global sections is moreover
@@ -44,21 +48,14 @@ The proof applies the algebraic Grauert theorem for complexes
 complex `P` of finite projective `R`-modules computing the cohomology of every base change of `M`
 (`TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback_of_compactSpace`).
 
-The base change isomorphisms above are stated as the existence of `R'`-linear equivalences, as in
-`TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback`. The fibres in the
-statements over all of `Spec R` are the concrete pullbacks
+The fibres in the statements over all of `Spec R` are the concrete pullbacks
 `pullback (X ↘ Spec R) (Spec κ(p) ⟶ Spec R)`; the base change statements accept any pullback
-square. In degree zero, if `p ↦ dim_{κ(p)} H⁰(X_p, M_p)` is locally constant, the canonical map
-`TauCeti.AlgebraicGeometry.cohomologyBaseChange H M 0 : R' ⊗_R H⁰(X, M) ⟶ H⁰(Y, g^* M)` is
-bijective for every scalar extension `R → R'`
-(`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_isLocallyConstant`). Its proof
-shows that extension of scalars preserves the kernel of the Čech differential from degree zero
-to degree one, and applies
-`TauCeti.AlgebraicGeometry.isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison` and
-`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend`.
+square. The canonical map is identified with the homology base change comparison through a
+finite affine Čech cover. This comparison agrees with geometric pullback on tensors with scalar `1`.
 
-The same comparison gives cohomology and base change in degree zero over any Noetherian ring,
-reduced or not. If the base change map `κ(m) ⊗_R H⁰(X, M) ⟶ H⁰(X_m, M_m)` is surjective for
+The kernel of the first Čech differential gives a separate cohomology and base change criterion
+in degree zero over any Noetherian ring, reduced or not. If the base change map
+`κ(m) ⊗_R H⁰(X, M) ⟶ H⁰(X_m, M_m)` is surjective for
 every maximal ideal `m` of `R`, then `R' ⊗_R H⁰(X, M) ⟶ H⁰(Y, g^* M)` is bijective for every
 scalar extension `R → R'`
 (`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_forall_surjective`), and
@@ -73,6 +70,8 @@ extension of scalars preserves its kernel.
 
 ## References
 
+* Axel Delaval, Jie Xu and Shitan Xu, Jacobian formalization: the finite projective models
+  and their use in cohomology base change motivated this adaptation.
 * D. Mumford, *Abelian Varieties*, §5, Corollary 2.
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Theorems III.12.9 and III.12.11.
 -/
@@ -167,63 +166,13 @@ theorem rankAtStalk_cohomology_eq_finrank_cohomology_fiber (p : PrimeSpectrum R)
     (CochainComplex.prev ℤ n) (CochainComplex.next ℤ n)
     (isLocallyConstant_finrank_homology_extendScalars M P hPY h) p
 
-/-- **Grauert's theorem: cohomology commutes with base change.** Under the hypotheses of
-`projective_cohomology_of_isLocallyConstant_finrank_cohomology_fiber`, for every `R`-algebra `R'`
-and every base change `Y = X ×_R R'` with projection `g : Y ⟶ X`,
-`Hⁿ(Y, g^* M) ≅ R' ⊗_R Hⁿ(X, M)`. -/
-theorem nonempty_linearEquiv_tensor_cohomology_pullback (R' : Type u) [CommRing R'] [Algebra R R']
-    {Y : Scheme.{u}} [Y.Over (Spec (.of R'))] {g : Y ⟶ X}
-    (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
-    Nonempty (R' ⊗[R] Cohomology M n ≃ₗ[R'] Cohomology ((Scheme.Modules.pullback g).obj M) n) := by
-  obtain ⟨P, -, hP, hPX, hPY⟩ :=
-    exists_finite_projective_complex_cohomology_pullback_of_compactSpace M hM hfin
-  have := (hP n).1
-  have := (hP (n + 1)).1
-  have := (hP (n + 1)).2
-  obtain ⟨e⟩ := hPX n
-  obtain ⟨e'⟩ := hPY R' Y g H n
-  let e'' := LinearEquiv.ofBijective _ (P.homologyBaseChange_bijective_of_isLocallyConstant
-    (CochainComplex.prev ℤ n) (CochainComplex.next ℤ n)
-    (isLocallyConstant_finrank_homology_extendScalars M P hPY h) R')
-  exact ⟨(LinearEquiv.baseChange R R' _ _ e).symm ≪≫ₗ e'' ≪≫ₗ e'⟩
-
-omit h in
-/-- **Grauert's theorem: the previous cohomology commutes with base change.** Let `R` be a reduced
-Noetherian ring, `X` a quasi-compact scheme over `R` with affine diagonal and `M` a quasi-coherent
-sheaf on `X` with stalks flat over `R` and finitely generated cohomology. If
-`p ↦ dim_{κ(p)} Hⁿ⁺¹(X_p, M_p)` is locally constant on `Spec R`, then for every `R`-algebra `R'`
-and every base change `Y = X ×_R R'` with projection `g : Y ⟶ X`,
-`Hⁿ(Y, g^* M) ≅ R' ⊗_R Hⁿ(X, M)`. -/
-theorem nonempty_linearEquiv_tensor_cohomology_pullback_of_succ
-    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ finrank p.asIdeal.ResidueField
-      (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) (n + 1)))
-    (R' : Type u) [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
-    {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
-    Nonempty (R' ⊗[R] Cohomology M n ≃ₗ[R'] Cohomology ((Scheme.Modules.pullback g).obj M) n) := by
-  obtain ⟨P, -, hP, hPX, hPY⟩ :=
-    exists_finite_projective_complex_cohomology_pullback_of_compactSpace M hM hfin
-  have := (hP ((n + 1 : ℕ) : ℤ)).1
-  have := (hP ((n + 1 : ℕ) : ℤ)).2
-  have := (hP ((n + 1 : ℕ) + 1 : ℤ)).1
-  have := (hP ((n + 1 : ℕ) + 1 : ℤ)).2
-  obtain ⟨e⟩ := hPX n
-  obtain ⟨e'⟩ := hPY R' Y g H n
-  let e'' := LinearEquiv.ofBijective _
-    (P.homologyBaseChange_bijective_prev_of_isLocallyConstant (i := (n : ℤ)) (by simp)
-      (CochainComplex.next ℤ _) (isLocallyConstant_finrank_homology_extendScalars M P hPY h)
-      (CochainComplex.prev ℤ n) (by simp) R')
-  exact ⟨(LinearEquiv.baseChange R R' _ _ e).symm ≪≫ₗ e'' ≪≫ₗ e'⟩
-
 omit h in
 /-- **Grauert's theorem in degree zero: global sections are locally free.** Let `R` be a reduced
 Noetherian ring, `X` a quasi-compact scheme over `R` with affine diagonal and `M` a
 quasi-coherent sheaf on `X` with stalks flat over `R` and finitely generated cohomology. If
 `p ↦ dim_{κ(p)} H¹(X_p, M_p)` is locally constant on `Spec R`, for instance if `H¹` vanishes on
 every fibre, then `H⁰(X, M)` is a projective `R`-module; its formation commutes with every base
-change by `nonempty_linearEquiv_tensor_cohomology_pullback_of_succ`. -/
+change by `bijective_cohomologyBaseChange_of_isLocallyConstant_succ`. -/
 theorem projective_cohomology_zero_of_isLocallyConstant_finrank_cohomology_one_fiber
     (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ finrank p.asIdeal.ResidueField
       (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
@@ -247,7 +196,149 @@ theorem projective_cohomology_zero_of_isLocallyConstant_finrank_cohomology_one_f
   have := Module.finitePresentation_of_finite R (Cohomology M 0)
   exact Module.Flat.projective_of_finitePresentation
 
-omit h in
+end Grauert
+
+section CechBaseChange
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+  (M : X.Modules) [M.IsQuasicoherent]
+
+variable {ι : Type u} (U : ι → X.Opens)
+  {S : Type u} [CommRing S] [Algebra R S]
+
+variable [Finite ι] [IsNoetherianRing R]
+  (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤)
+  (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
+  (hfin : ∀ n, Module.Finite R (Cohomology M n))
+
+include hU hcover hM hfin
+
+/-- An algebraic base change criterion on the finite projective model gives the corresponding
+criterion for Čech cohomology. The local constancy hypothesis transfers in degree `m`. -/
+private lemma homologyBaseChange_cech_bijective_of_finiteProjective (n m : ℕ)
+    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ fiberCohomologyFinrank M (X ↘ Spec (.of R))
+      m p)
+    (criterion : ∀ (P : CochainComplex (ModuleCat.{u} R) ℤ)
+      [∀ i, Module.Finite R (P.X i)] [∀ i, Module.Projective R (P.X i)],
+      (IsLocallyConstant fun p : PrimeSpectrum R ↦ finrank p.asIdeal.ResidueField
+        ((((ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)).mapHomologicalComplex
+          _).obj P).homology (m : ℤ))) →
+      Function.Bijective (P.homologyBaseChange (CochainComplex.prev ℤ (n : ℤ))
+        (CochainComplex.next ℤ (n : ℤ)) S)) :
+    Function.Bijective (((cechComplexFunctor U).obj
+      ((sectionsBasePresheafFunctor R).obj M)).homologyBaseChange
+        (rfl : (ComplexShape.up ℕ).prev n = _)
+        (CochainComplex.next ℕ n) S) := by
+  classical
+  have hAffine (i : ι) : IsAffineOpen (U i) := by
+    simpa only [Finset.inf_singleton] using hU {i} (Finset.singleton_nonempty i)
+  have : CompactSpace X := by
+    constructor
+    have hcompact := isCompact_iUnion (fun i ↦ (hAffine i).isCompact)
+    rwa [← TopologicalSpace.Opens.coe_iSup, hcover, TopologicalSpace.Opens.coe_top] at hcompact
+  have : QuasiSeparatedSpace X :=
+    Scheme.quasiSeparatedSpace_of_isOpenCover U (.mk hcover) hAffine fun i j ↦ by
+      simpa only [Finset.inf_insert, Finset.inf_singleton, TopologicalSpace.Opens.coe_inf] using
+        (hU {i, j} (Finset.insert_nonempty _ _)).isCompact
+  simp_rw [fiberCohomologyFinrank_eq_finrank_cohomology_pullback] at h
+  let : LinearOrder ι := linearOrderOfSTO WellOrderingRel
+  obtain ⟨P, ψ, -, -, hP, hψ, hψ', hPY⟩ :=
+    exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
+  have := hψ' S (algebraMap R S)
+  let : ∀ i, Module.Finite R (P.X i) := fun i ↦ (hP i).1
+  let : ∀ i, Module.Projective R (P.X i) := fun i ↦ (hP i).2
+  exact (homologyBaseChange_bijective_iff_cech_of_quasiIsoAt M U P ψ n).1
+    (criterion P (isLocallyConstant_finrank_homology_extendScalars M P hPY h))
+
+variable [IsReduced R]
+
+/-- Over a reduced Noetherian affine base, suppose the quasi-coherent module has flat stalks and
+finite cohomology and the finite cover has affine nonempty finite intersections. Local constancy
+of the fibre cohomology dimension makes the Čech base change map bijective in that degree. -/
+theorem homologyBaseChange_cech_bijective_of_isLocallyConstant (n : ℕ)
+    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ fiberCohomologyFinrank M (X ↘ Spec (.of R))
+      n p) :
+    Function.Bijective (((cechComplexFunctor U).obj
+      ((sectionsBasePresheafFunctor R).obj M)).homologyBaseChange
+        (rfl : (ComplexShape.up ℕ).prev n = _)
+        (CochainComplex.next ℕ n) S) := by
+  refine homologyBaseChange_cech_bijective_of_finiteProjective M U hU hcover hM hfin n n h ?_
+  intro P _ _ hP
+  exact P.homologyBaseChange_bijective_of_isLocallyConstant
+    (CochainComplex.prev ℤ (n : ℤ)) (CochainComplex.next ℤ (n : ℤ)) hP S
+
+/-- Under the same hypotheses on the base, module, and cover as
+`homologyBaseChange_cech_bijective_of_isLocallyConstant`, local constancy of the fibre cohomology
+dimension in degree `n + 1` makes the Čech base change map bijective in degree `n`. -/
+theorem homologyBaseChange_cech_bijective_of_isLocallyConstant_succ (n : ℕ)
+    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ fiberCohomologyFinrank M (X ↘ Spec (.of R))
+      (n + 1) p) :
+    Function.Bijective (((cechComplexFunctor U).obj
+      ((sectionsBasePresheafFunctor R).obj M)).homologyBaseChange
+        (rfl : (ComplexShape.up ℕ).prev n = _)
+        (CochainComplex.next ℕ n) S) := by
+  refine homologyBaseChange_cech_bijective_of_finiteProjective M U hU hcover hM hfin n (n + 1) h ?_
+  intro P _ _ hP
+  exact P.homologyBaseChange_bijective_prev_of_isLocallyConstant (i := (n : ℤ)) (by simp)
+    (CochainComplex.next ℤ _) hP (CochainComplex.prev ℤ (n : ℤ)) (by simp) S
+
+
+end CechBaseChange
+
+section CanonicalBaseChange
+
+variable {R : Type u} [CommRing R] [IsNoetherianRing R] [IsReduced R]
+  {X : Scheme.{u}} [X.Over (Spec (.of R))] [CompactSpace X]
+  [IsAffineHom (pullback.diagonal (terminal.from X))]
+  (M : X.Modules) [M.IsQuasicoherent]
+  (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
+  (hfin : ∀ n, Module.Finite R (Cohomology M n))
+  {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
+  {g : Y ⟶ X}
+
+include hM hfin
+
+/-- **Grauert's theorem: canonical base change.** Suppose `X` is quasi-compact with affine
+diagonal over a reduced Noetherian affine base and the quasi-coherent module has flat stalks and
+finite cohomology. If the fibre cohomology dimension is locally constant in degree `n`, the
+canonical base change map in degree `n` is bijective. -/
+theorem bijective_cohomologyBaseChange_of_isLocallyConstant {n : ℕ}
+    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ fiberCohomologyFinrank M (X ↘ Spec (.of R))
+      n p)
+    (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
+    Function.Bijective (cohomologyBaseChange H M n) := by
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
+  exact (bijective_cohomologyBaseChange_iff_bijective_homologyBaseChange H U M hU hcover n).2
+    (homologyBaseChange_cech_bijective_of_isLocallyConstant M U hU hcover hM hfin n h)
+
+/-- **Grauert's theorem: canonical base change in the previous degree.** Under the same
+hypotheses on the base, scheme, and module as `bijective_cohomologyBaseChange_of_isLocallyConstant`,
+local constancy of the fibre cohomology dimension in degree `n + 1` makes the canonical base
+change map bijective in degree `n`. -/
+theorem bijective_cohomologyBaseChange_of_isLocallyConstant_succ {n : ℕ}
+    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ fiberCohomologyFinrank M (X ↘ Spec (.of R))
+      (n + 1) p)
+    (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
+    Function.Bijective (cohomologyBaseChange H M n) := by
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
+  exact (bijective_cohomologyBaseChange_iff_bijective_homologyBaseChange H U M hU hcover n).2
+    (homologyBaseChange_cech_bijective_of_isLocallyConstant_succ M U hU hcover hM hfin n h)
+
+end CanonicalBaseChange
+
+section GrauertGlobalSections
+
+variable {R : Type u} [CommRing R] [IsNoetherianRing R] [IsReduced R]
+  {X : Scheme.{u}} [X.Over (Spec (.of R))] [CompactSpace X]
+  [IsAffineHom (pullback.diagonal (terminal.from X))]
+  (M : X.Modules) [M.IsQuasicoherent]
+  (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
+  (hfin : ∀ n, Module.Finite R (Cohomology M n))
+
+include hM hfin
+
 /-- **Grauert's theorem in degree zero: the rank of global sections.** Under the hypotheses of
 `projective_cohomology_zero_of_isLocallyConstant_finrank_cohomology_one_fiber`, the rank of the
 locally free module `H⁰(X, M)` at `p` is `dim_{κ(p)} H⁰(X_p, M_p)`. In particular the function
@@ -262,59 +353,20 @@ theorem rankAtStalk_cohomology_zero_eq_finrank_cohomology_fiber
         (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 0) := by
   have := projective_cohomology_zero_of_isLocallyConstant_finrank_cohomology_one_fiber M hM hfin h
   have := hfin 0
-  obtain ⟨e⟩ := nonempty_linearEquiv_tensor_cohomology_pullback_of_succ M hM hfin (n := 0) h
-    p.asIdeal.ResidueField (Y := pullback (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))
-    (IsPullback.of_hasPullback _ _)
+  have : QuasiSeparatedSpace X :=
+    (quasiSeparatedSpace_iff_quasiSeparated X).2 ⟨inferInstance⟩
+  have h' : IsLocallyConstant fun p : PrimeSpectrum R ↦ fiberCohomologyFinrank M (X ↘ Spec (.of
+    R)) 1 p := by
+    simpa only [fiberCohomologyFinrank_eq_finrank_cohomology_pullback] using h
+  let e := LinearEquiv.ofBijective _
+    (bijective_cohomologyBaseChange_of_isLocallyConstant_succ M hM hfin (n := 0) h'
+      (Y := pullback (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))
+      (IsPullback.of_hasPullback _ _))
   rw [rankAtStalk_eq]
   exact e.finrank_eq
 
-end Grauert
-
-private lemma isIso_kernelComparison_cech_of_isLocallyConstant
-    {R R' : Type u} [CommRing R] [CommRing R'] [Algebra R R'] [IsNoetherianRing R]
-    [IsReduced R] {X : Scheme.{u}} [X.Over (Spec (.of R))] (M : X.Modules) [M.IsQuasicoherent]
-    (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
-    (hfin : ∀ n, Module.Finite R (Cohomology M n))
-    {ι : Type u} [Finite ι] [LinearOrder ι] (U : ι → X.Opens)
-    (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤)
-    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ finrank p.asIdeal.ResidueField
-      (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 0)) :
-    IsIso (kernelComparison (((cechComplexFunctor U).obj
-      ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
-      (ModuleCat.extendScalars (algebraMap R R'))) := by
-  obtain ⟨K, ψ, hK, -, hP, hψ, hψ', hPY⟩ :=
-    exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
-  have hP₀ := isLocallyConstant_finrank_homology_extendScalars M K hPY h
-  have := (hP 0).1
-  have := (hP 1).1
-  have := (hP 1).2
-  have := HomologicalComplex.isIso_kernelComparison_d_zero_one_of_isLocallyConstant (S := R') K hP₀
-  have := hψ' R' (algebraMap R R')
-  exact isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered U M K ψ
-
-/-- **Grauert's theorem in degree zero, with the canonical map.** Let `X` be quasi-compact
-with affine diagonal over a reduced Noetherian ring `R`. For a quasi-coherent sheaf with
-`R`-flat stalks and finite cohomology, locally constant dimension of fibrewise global
-sections implies that the canonical map `R' ⊗_R H⁰(X, M) ⟶ H⁰(Y, g^* M)` is bijective for every
-scalar extension `R → R'`, where `Y = X ×_R R'`. -/
-theorem bijective_cohomologyBaseChange_zero_of_isLocallyConstant
-    {R : Type u} [CommRing R] [IsNoetherianRing R] [IsReduced R] {X : Scheme.{u}}
-    [X.Over (Spec (.of R))] [CompactSpace X] [IsAffineHom (pullback.diagonal (terminal.from X))]
-    (M : X.Modules) [M.IsQuasicoherent] (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
-    (hfin : ∀ n, Module.Finite R (Cohomology M n))
-    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ finrank p.asIdeal.ResidueField
-      (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 0))
-    {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
-    {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
-    Function.Bijective (cohomologyBaseChange H M 0) := by
-  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
-  have := isIso_kernelComparison_cech_of_isLocallyConstant (R' := R') M hM hfin U hU hcover h
-  have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU hcover
-  exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H M
+end GrauertGlobalSections
 
 section CohomologyAndBaseChange
 

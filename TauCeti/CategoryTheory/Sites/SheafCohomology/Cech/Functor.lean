@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
 
 /-!
 # Čech complexes along a functor preserving products
@@ -27,23 +28,25 @@ from the opens contained in `Y` along `V ↦ Y ∩ V`, which preserves intersect
 
 ## Main definitions
 
-* `TauCeti.CategoryTheory.cechComplexCompIso`: the isomorphism between the Čech complex of `Q` for
+* `CategoryTheory.Functor.cechComplexCompIso`: the isomorphism between the Čech complex of `Q` for
   `G ∘ U` and the Čech complex of `G.op ⋙ Q` for `U`.
+* `CategoryTheory.Functor.cechComplexPullbackAlong`: the map of Čech complexes induced by a
+  coefficient morphism `P ⟶ G.op ⋙ Q`.
 
 ## Main results
 
-* `TauCeti.CategoryTheory.cechComplexFunctor_map_comp_cechComplexCompIso_hom`: this isomorphism is
+* `CategoryTheory.Functor.cechComplexFunctor_map_comp_cechComplexCompIso_hom`: this isomorphism is
   natural in the presheaf.
-* `TauCeti.CategoryTheory.cechComplexMap_comp_cechComplexCompIso_hom`: this isomorphism commutes
+* `CategoryTheory.Functor.cechComplexMap_comp_cechComplexCompIso_hom`: this isomorphism commutes
   with refinement maps, retaining their actual index functions.
-* `TauCeti.CategoryTheory.cechComplexMapHomotopy_hom_comp_cechComplexCompIso_hom`: for a thin
+* `CategoryTheory.Functor.cechComplexMapHomotopy_hom_comp_cechComplexCompIso_hom`: for a thin
   target, this isomorphism carries the homotopy between two refinement maps to the corresponding
   homotopy.
-* `TauCeti.CategoryTheory.cechAugmentation_comp_cechComplexCompIso_hom`: this isomorphism is
+* `CategoryTheory.Functor.cechAugmentation_comp_cechComplexCompIso_hom`: this isomorphism is
   compatible with the augmentations.
 * `CategoryTheory.Functor.exactAt_cechComplexFunctor_obj_comp_iff`: the unaugmented complexes
   are exact in the same degrees.
-* `TauCeti.CategoryTheory.quasiIso_cechAugmentation_op_comp_iff`: the augmented Čech complex of
+* `CategoryTheory.Functor.quasiIso_cechAugmentation_op_comp_iff`: the augmented Čech complex of
   `G.op ⋙ Q` for `U` is exact if and only if the one of `Q` for `G ∘ U` is.
 -/
 
@@ -55,7 +58,9 @@ open CategoryTheory Limits Opposite AlgebraicTopology
 
 universe w v v' v'' u u' u''
 
-namespace TauCeti.CategoryTheory
+namespace CategoryTheory.Functor
+
+open TauCeti.CategoryTheory
 
 variable {C : Type u} [Category.{v} C] [HasFiniteProducts C] {A : Type u'} [Category.{v'} A]
   [Preadditive A] [HasProducts.{w} A] {ι : Type w}
@@ -136,6 +141,17 @@ theorem cechComplexCompIso_hom_f_π (n : ℕ) (a : Fin (n + 1) → ι) :
   (_ ≫= (cechXIso_hom_π U (G.op ⋙ Q) n a).symm).trans <|
     (compXIso_hom_π G U Q hG n a).trans (cechXIso_hom_π_assoc _ Q n a _)
 
+/-- The inverse comparison acts on the factors by the inverses of the product comparison maps. -/
+@[reassoc]
+theorem cechComplexCompIso_inv_f_π (n : ℕ) (a : Fin (n + 1) → ι) :
+    (cechComplexCompIso G U Q hG).inv.f n ≫ Pi.π _ a =
+      Pi.π _ a ≫ Q.map (CategoryTheory.inv (haveI := hG n a; piComparison G fun j ↦ U (a j))).op
+        := by
+  exact (CommSq.horiz_inv
+    (f := HomologicalComplex.Hom.isoApp (cechComplexCompIso G U Q hG) n)
+    (i := Q.mapIso (prodIso G U hG n a).op)
+    ⟨cechComplexCompIso_hom_f_π G U Q hG n a⟩).w
+
 /-- The isomorphism of Čech complexes `cechComplexCompIso` is natural in the presheaf `Q`. -/
 @[reassoc]
 theorem cechComplexFunctor_map_comp_cechComplexCompIso_hom {Q' : Dᵒᵖ ⥤ A} (β : Q ⟶ Q') :
@@ -152,6 +168,82 @@ theorem cechComplexFunctor_map_comp_cechComplexCompIso_hom {Q' : Dᵒᵖ ⥤ A} 
   conv_rhs =>
     rw [← Category.assoc (cechXIso U (G.op ⋙ Q) n).hom, ← Category.assoc, compXIso_hom_π]
   simp
+
+section Pullback
+
+variable {P : Cᵒᵖ ⥤ A}
+
+/-- A map `P ⟶ G.op ⋙ Q` induces a Čech cochain map from the family `U` to the family `G.obj ∘ U`
+by applying the coefficient map and then the inverse of the product comparison. -/
+def cechComplexPullbackAlong (α : P ⟶ G.op ⋙ Q) :
+    (cechComplexFunctor U).obj P ⟶ (cechComplexFunctor (fun i ↦ G.obj (U i))).obj Q :=
+  (cechComplexFunctor U).map α ≫ (cechComplexCompIso G U Q hG).inv
+
+/-- The defining factorization of the Čech pullback along `G`. -/
+theorem cechComplexPullbackAlong_def (α : P ⟶ G.op ⋙ Q) :
+    cechComplexPullbackAlong G U Q hG α =
+      (cechComplexFunctor U).map α ≫ (cechComplexCompIso G U Q hG).inv := by
+  unfold cechComplexPullbackAlong
+  rfl
+
+/-- An isomorphism of coefficients induces an isomorphism of Čech complexes. -/
+instance isIso_cechComplexPullbackAlong (α : P ⟶ G.op ⋙ Q) [IsIso α] :
+    IsIso (cechComplexPullbackAlong G U Q hG α) := by
+  rw [cechComplexPullbackAlong_def]
+  infer_instance
+
+/-- Composing the pullback with the product comparison recovers the coefficient map. -/
+@[reassoc (attr := simp)]
+theorem cechComplexPullbackAlong_comp_cechComplexCompIso_hom (α : P ⟶ G.op ⋙ Q) :
+    cechComplexPullbackAlong G U Q hG α ≫ (cechComplexCompIso G U Q hG).hom =
+      (cechComplexFunctor U).map α := by
+  simp [cechComplexPullbackAlong_def]
+
+/-- On a tuple, pullback applies the coefficient map and then the inverse product comparison. -/
+@[reassoc]
+theorem cechComplexPullbackAlong_f_π (α : P ⟶ G.op ⋙ Q) (n : ℕ) (a : Fin (n + 1) → ι) :
+    (cechComplexPullbackAlong G U Q hG α).f n ≫ Pi.π (fun b : Fin (n + 1) → ι ↦
+      Q.obj (op (∏ᶜ fun j ↦ G.obj (U (b j))))) a =
+      Pi.π _ a ≫ α.app (op (∏ᶜ fun j ↦ U (a j))) ≫
+        Q.map (CategoryTheory.inv (haveI := hG n a; piComparison G fun j ↦ U (a j))).op := by
+  rw [cechComplexPullbackAlong_def, HomologicalComplex.comp_f]
+  let r := Q.map (CategoryTheory.inv (haveI := hG n a; piComparison G fun j ↦ U (a j))).op
+  exact (Category.assoc _ _ _).trans <|
+    (_ ≫= cechComplexCompIso_inv_f_π G U Q hG n a).trans <|
+      (Category.assoc _ _ r).symm.trans <|
+        ((cechComplexFunctor_map_f_π U P α n a) =≫ r).trans (Category.assoc _ _ r)
+
+/-- A commuting square of coefficient morphisms induces a commuting square of Čech pullbacks. -/
+@[reassoc]
+theorem cechComplexPullbackAlong_naturality {P' : Cᵒᵖ ⥤ A} {Q' : Dᵒᵖ ⥤ A}
+    (α : P ⟶ G.op ⋙ Q) (α' : P' ⟶ G.op ⋙ Q') (β : P ⟶ P') (γ : Q ⟶ Q')
+    (h : β ≫ α' = α ≫ Functor.whiskerLeft G.op γ) :
+    (cechComplexFunctor U).map β ≫ cechComplexPullbackAlong G U Q' hG α' =
+      cechComplexPullbackAlong G U Q hG α ≫ (cechComplexFunctor (fun i ↦ G.obj (U i))).map γ := by
+  rw [← cancel_mono (cechComplexCompIso G U Q' hG).hom]
+  simp only [Category.assoc, cechComplexPullbackAlong_comp_cechComplexCompIso_hom,
+    cechComplexFunctor_map_comp_cechComplexCompIso_hom,
+    cechComplexPullbackAlong_comp_cechComplexCompIso_hom_assoc]
+  exact ((cechComplexFunctor U).map_comp β α').symm.trans
+    ((congrArg (cechComplexFunctor U).map h).trans ((cechComplexFunctor U).map_comp _ _))
+
+end Pullback
+
+/-- Pullback of Čech complexes along the identity functor is the coefficient map. -/
+@[simp]
+theorem cechComplexPullbackAlong_id {P Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
+    cechComplexPullbackAlong (𝟭 C) U Q (fun _ _ ↦ inferInstance) α =
+      (cechComplexFunctor U).map α := by
+  ext n : 1
+  refine Pi.hom_ext (f := fun a : Fin (n + 1) → ι ↦
+    Q.obj (op (∏ᶜ fun j ↦ U (a j)))) _ _ fun a ↦ ?_
+  refine (cechComplexPullbackAlong_f_π (𝟭 C) U Q (fun _ _ ↦ inferInstance) α n a).trans ?_
+  have hinv : CategoryTheory.inv (piComparison (𝟭 C) (fun j ↦ U (a j))) = 𝟙 _ :=
+    IsIso.inv_eq_of_hom_inv_id ((Category.comp_id _).trans (piComparison_id _))
+  have hmap := (congrArg (fun g ↦ Q.map (Quiver.Hom.op g)) hinv).trans
+    ((congrArg Q.map op_id).trans (Q.map_id _))
+  exact (_ ≫= ((α.app _ ≫= hmap).trans (Category.comp_id _))).trans
+    (cechComplexFunctor_map_f_π U P α n a).symm
 
 /-- The comparison along `G` commutes with actual refinement functions, including ones that
 repeat or identify indices. -/
@@ -194,6 +286,22 @@ theorem cechComplexMap_comp_cechComplexCompIso_hom {κ : Type w} {V : κ → C}
     simp only [Quiver.Hom.unop_op, Category.assoc, Pi.map_π, Pi.lift_comp_π, Pi.lift_comp_π_assoc,
       ← G.map_comp]
   exact (Category.assoc _ _ _).trans ((_ ≫= hm).trans (Category.assoc _ _ _).symm)
+
+/-- Pullback commutes with refinement by the same index function and the image morphisms. -/
+@[reassoc]
+theorem cechComplexMap_comp_cechComplexPullbackAlong {κ : Type w} {V : κ → C}
+    (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V)
+    (hV : ∀ (n : ℕ) (a : Fin (n + 1) → κ), IsIso (piComparison G fun j ↦ V (a j)))
+    {P : Cᵒᵖ ⥤ A} (α : P ⟶ G.op ⋙ Q) :
+    cechComplexMap P φ ≫ cechComplexPullbackAlong G U Q hG α =
+      cechComplexPullbackAlong G V Q hV α ≫ cechComplexMap Q
+        (⟨φ.f, fun i ↦ G.map (φ.φ i)⟩ : FormalCoproduct.mk _ (G.obj ∘ U) ⟶
+          FormalCoproduct.mk _ (G.obj ∘ V)) := by
+  rw [← cancel_mono (cechComplexCompIso G U Q hG).hom]
+  simp only [Category.assoc, cechComplexPullbackAlong_comp_cechComplexCompIso_hom]
+  rw [cechComplexMap_comp_cechComplexCompIso_hom G U Q hG φ hV, ← Category.assoc,
+    cechComplexPullbackAlong_comp_cechComplexCompIso_hom]
+  exact (cechComplexMap_naturality P α φ).symm
 
 section ThinHomotopy
 
@@ -257,6 +365,25 @@ theorem cechComplexMapHomotopy_hom_comp_cechComplexCompIso_hom {κ : Type w} {V 
   refine Eq.trans ?_ (_ ≫= (Q.map_comp _ _))
   exact π_comp_map_eq_of_eq Q (funext fun l ↦ by split_ifs <;> rfl) _ _
 
+/-- Pullback carries the prism homotopy between two refinements to the prism homotopy between
+their images in a thin category. -/
+@[reassoc]
+theorem cechComplexPullbackAlong_f_comp_cechComplexMapHomotopy_hom
+    {κ : Type w} {V : κ → C} (φ ψ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V)
+    (hV : ∀ (n : ℕ) (a : Fin (n + 1) → κ), IsIso (piComparison G fun j ↦ V (a j)))
+    {P : Cᵒᵖ ⥤ A} (α : P ⟶ G.op ⋙ Q) (i j : ℕ) :
+    (cechComplexPullbackAlong G V Q hV α).f i ≫ (cechComplexMapHomotopy Q
+      (⟨φ.f, fun i ↦ G.map (φ.φ i)⟩ : FormalCoproduct.mk _ (G.obj ∘ U) ⟶
+        FormalCoproduct.mk _ (G.obj ∘ V)) ⟨ψ.f, fun i ↦ G.map (ψ.φ i)⟩).hom i j =
+      (cechComplexMapHomotopy P φ ψ).hom i j ≫ (cechComplexPullbackAlong G U Q hG α).f j := by
+  rw [← cancel_mono ((cechComplexCompIso G U Q hG).hom.f j),
+    Category.assoc, Category.assoc, cechComplexMapHomotopy_hom_comp_cechComplexCompIso_hom G U Q
+      hG φ ψ hV,
+    ← Category.assoc, ← HomologicalComplex.comp_f, ← HomologicalComplex.comp_f,
+    cechComplexPullbackAlong_comp_cechComplexCompIso_hom,
+    cechComplexPullbackAlong_comp_cechComplexCompIso_hom]
+  exact cechComplexMapHomotopy_hom_naturality P α φ ψ i j
+
 end ThinHomotopy
 
 variable [HasZeroObject A] {T : C} (hT : IsTerminal T) (hGT : IsTerminal (G.obj T))
@@ -279,13 +406,26 @@ theorem cechAugmentation_comp_cechComplexCompIso_hom :
       (congrArg (fun g ↦ Q.map (Quiver.Hom.op g)) (hGT.hom_ext _ _)).trans
         (cechAugmentation_f_zero_comp_π U hT (G.op ⋙ Q) a).symm
 
+/-- The Čech pullback commutes with augmentation by sections over a terminal object
+whose image is terminal. -/
+@[reassoc]
+theorem cechAugmentation_comp_cechComplexPullbackAlong {P : Cᵒᵖ ⥤ A}
+    (α : P ⟶ G.op ⋙ Q) :
+    cechAugmentation U hT P ≫ cechComplexPullbackAlong G U Q hG α =
+      (CochainComplex.single₀ A).map (α.app (op T)) ≫
+        cechAugmentation (G.obj ∘ U) hGT Q := by
+  rw [← cancel_mono (cechComplexCompIso G U Q hG).hom]
+  simp only [Category.assoc, cechComplexPullbackAlong_comp_cechComplexCompIso_hom]
+  exact (cechAugmentation_naturality U hT P α).trans
+    (_ ≫= (cechAugmentation_comp_cechComplexCompIso_hom G U Q hG hT hGT).symm)
+
 variable [CategoryWithHomology A]
 
 omit [HasZeroObject A] in
 include hG in
 /-- If `G` preserves the products of members of `U`, exactness of the Čech complex of
 `G.op ⋙ Q` for `U` is equivalent to exactness of the Čech complex of `Q` for `G ∘ U`. -/
-theorem _root_.CategoryTheory.Functor.exactAt_cechComplexFunctor_obj_comp_iff (n : ℕ) :
+theorem exactAt_cechComplexFunctor_obj_comp_iff (n : ℕ) :
     ((cechComplexFunctor U).obj (G.op ⋙ Q)).ExactAt n ↔
       ((cechComplexFunctor (fun i ↦ G.obj (U i))).obj Q).ExactAt n :=
   (exactAt_iff_of_quasiIsoAt (cechComplexCompIso G U Q hG).hom n).symm
@@ -303,4 +443,4 @@ theorem quasiIso_cechAugmentation_op_comp_iff :
   rw [← cechAugmentation_comp_cechComplexCompIso_hom G U Q hG hT hGT]
   exact quasiIso_iff_comp_right _ _
 
-end TauCeti.CategoryTheory
+end CategoryTheory.Functor

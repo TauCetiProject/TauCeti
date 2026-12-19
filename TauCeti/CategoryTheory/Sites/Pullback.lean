@@ -233,6 +233,69 @@ lemma sheafPullbackId'_hom_app_constantSheaf [HasWeakSheafify J A] (X : A) :
 
 end Id'
 
+section AdjointPresheafMap
+
+variable (A : Type*) [Category* A] {J : GrothendieckTopology C} {K : GrothendieckTopology D}
+  (p : C ⥤ D) [p.IsContinuous J K] [(p.sheafPushforwardContinuous A J K).IsRightAdjoint]
+
+/-- The underlying presheaf map of an adjoint morphism of sheaves, with pushforward written as
+precomposition by `p.op`. -/
+def adjointPresheafMap {F : Sheaf J A} {G : Sheaf K A}
+    (φ : (p.sheafPullback A J K).obj F ⟶ G) : F.obj ⟶ p.op ⋙ G.obj :=
+  ((p.sheafAdjunctionContinuous A J K).homEquiv _ _ φ).hom
+
+/-- The adjoint map on sections applies the adjunction unit followed by the coefficient map. -/
+@[reassoc]
+lemma adjointPresheafMap_app {F : Sheaf J A} {G : Sheaf K A}
+    (φ : (p.sheafPullback A J K).obj F ⟶ G) (W : Cᵒᵖ) :
+    (adjointPresheafMap A p φ).app W =
+      ((p.sheafAdjunctionContinuous A J K).unit.app F).hom.app W ≫ φ.hom.app (p.op.obj W) := by
+  unfold adjointPresheafMap
+  rw [Adjunction.homEquiv_unit, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app]
+  exact congrArg (((p.sheafAdjunctionContinuous A J K).unit.app F).hom.app W ≫ ·)
+    (sheafPushforwardContinuous_map_hom_app p A J K φ W)
+
+/-- The adjoint presheaf maps commute with a square of coefficient morphisms. -/
+@[reassoc]
+lemma adjointPresheafMap_naturality {F F' : Sheaf J A} {G G' : Sheaf K A}
+    {φ : (p.sheafPullback A J K).obj F ⟶ G} {ψ : (p.sheafPullback A J K).obj F' ⟶ G'}
+    {f : F ⟶ F'} {g : G ⟶ G'} (h : (p.sheafPullback A J K).map f ≫ ψ = φ ≫ g) :
+    f.hom ≫ adjointPresheafMap A p ψ = adjointPresheafMap A p φ ≫ whiskerLeft p.op g.hom := by
+  have h' := congrArg ((p.sheafAdjunctionContinuous A J K).homEquiv F G') h
+  rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_right] at h'
+  exact congrArg (·.hom) h'
+
+private lemma mate_sheafPullbackId' {F G : Sheaf J A} (f : F ⟶ G) :
+    ((𝟭 C).sheafAdjunctionContinuous A J J).homEquiv F G
+      ((sheafPullbackId' (Iso.refl (𝟭 C)) A J).hom.app F ≫ f) =
+      f ≫ (sheafPushforwardContinuousId' (Iso.refl (𝟭 C)) A J).inv.app G := by
+  let a := (𝟭 C).sheafAdjunctionContinuous A J J
+  let e := sheafPullbackId' (Iso.refl (𝟭 C)) A J
+  let r := sheafPushforwardContinuousId' (Iso.refl (𝟭 C)) A J
+  have ht := unit_conjugateEquiv .id a e.hom F
+  rw [conjugateEquiv_sheafPullbackId'_hom] at ht
+  have he : a.homEquiv F ((𝟭 (Sheaf J A)).obj F) (e.hom.app F) = r.inv.app F := by
+    rw [Adjunction.homEquiv_unit]
+    exact ht.symm.trans (Category.id_comp _)
+  rw [Adjunction.homEquiv_naturality_right, he]
+  exact (r.inv.naturality f).symm
+
+/-- The adjoint presheaf map along the identity site recovers the original morphism. -/
+@[simp]
+lemma adjointPresheafMap_id {F G : Sheaf J A} (f : F ⟶ G) :
+    adjointPresheafMap A (𝟭 C)
+      ((sheafPullbackId' (Iso.refl (𝟭 C)) A J).hom.app F ≫ f) = f.hom := by
+  apply NatTrans.ext
+  funext W
+  have hw := congrArg (fun s ↦ s.hom.app W) (mate_sheafPullbackId' A f)
+  have hr := (sheafPushforwardContinuousId'_inv_app_hom_app
+    (Iso.refl (𝟭 C)) A J G W).trans (G.obj.map_id W)
+  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app] at hw
+  unfold adjointPresheafMap
+  exact hw.trans ((congrArg (f.hom.app W ≫ ·) hr).trans (Category.comp_id _))
+
+end AdjointPresheafMap
+
 section Comp
 
 variable (u : C ⥤ D) (v : D ⥤ E) (A : Type*) [Category* A]

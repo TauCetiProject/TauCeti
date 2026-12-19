@@ -88,17 +88,20 @@ private theorem isIso_cechComplexPullback_comp_cechComplexMap
     {ι : Type u} {U : ι → Opens Y} {W : ι → Opens X} (hle : ∀ i, W i ≤ (Opens.map f).obj (U i))
     (hU : ∀ i, (U i : Set Y) ⊆ Set.range f ∨ Disjoint (U i : Set Y) S)
     (hW : ∀ i, ¬Disjoint (U i : Set Y) S → W i = (Opens.map f).obj (U i)) :
-    IsIso (cechComplexPullback f U α ≫ cechComplexMap Q
+    IsIso (Functor.cechComplexPullbackAlong (Opens.map f) U Q
+      (fun _ _ ↦ inferInstance) α ≫ cechComplexMap Q
       (⟨id, fun i ↦ homOfLE (hle i)⟩ :
         FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i))) := by
   set φ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i) :=
     ⟨id, fun i ↦ homOfLE (hle i)⟩
-  have (n : ℕ) : IsIso ((cechComplexPullback f U α ≫ cechComplexMap Q φ).f n) := by
+  have (n : ℕ) : IsIso ((Functor.cechComplexPullbackAlong (Opens.map f) U Q
+    (fun _ _ ↦ inferInstance) α ≫ cechComplexMap Q φ).f n) := by
     -- in degree `n` the comparison is the product of its maps `c a` on the tuples of members
     let c (a : Fin (n + 1) → ι) := α.app (op (∏ᶜ fun j ↦ U (a j))) ≫
       Q.map (inv (piComparison (Opens.map f) fun j ↦ U (a j))).op ≫
         Q.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op
-    have e : (cechComplexPullback f U α ≫ cechComplexMap Q φ).f n = Limits.Pi.map c :=
+    have e : (Functor.cechComplexPullbackAlong (Opens.map f) U Q
+      (fun _ _ ↦ inferInstance) α ≫ cechComplexMap Q φ).f n = Limits.Pi.map c :=
       Pi.hom_ext _ _ fun a ↦ (cechComplexPullback_comp_cechComplexMap_f_π f U α φ n a).trans
         (Pi.map_π c a).symm
     have (a : Fin (n + 1) → ι) : IsIso (c a) := by

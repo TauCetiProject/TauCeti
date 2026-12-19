@@ -483,15 +483,20 @@ theorem transitionClass_refine_comap {C' : SmoothGoodCover IN (M := N)} {f : N �
       fun i ↦ (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (C.openSet i))
     (x : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
     C'.transitionClass (NonabelianCechH1.refine φ.f (fun k ↦ leOfHom (φ.φ k)) (x.comap hf)) =
-      HomologicalComplex.homologyMap (TopCat.Hom.cechComplexPullback
-          (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+      HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom
+        ⟨f, hf.continuous⟩))
+          C.openSet _ (fun _ _ ↦ by
+            have := Opens.instPreservesFiniteLimitsCarrierMap (TopCat.ofHom ⟨f, hf.continuous⟩)
+            infer_instance)
           ((TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ) ≫
         CategoryTheory.cechComplexMap (TopCat.locallyConstantAddCommGrpSheaf (TopCat.of N) ℤ).obj
           φ) 2 (C.transitionClass x) := by
   -- The pullback map of the Čech complexes of the smooth circle-valued functions.
-  let p₃ := TopCat.Hom.cechComplexPullback (A := AddCommGrpCat)
-    (Q := (smoothSheafCommGroup IN (𝓡 1) N Circle).obj ⋙ commGroupAddCommGroupEquivalence.functor)
-    (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+  let p₃ := Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)) C.openSet
+    ((smoothSheafCommGroup IN (𝓡 1) N Circle).obj ⋙ commGroupAddCommGroupEquivalence.functor)
+    (fun _ _ ↦ by
+      have := Opens.instPreservesFiniteLimitsCarrierMap (TopCat.ofHom ⟨f, hf.continuous⟩)
+      infer_instance)
     (Functor.whiskerRight (hf.smoothSheafCommGroupHom IN IM (𝓡 1) Circle).hom
       commGroupAddCommGroupEquivalence.functor)
   -- Pulling back along `f` and refining along `φ` maps the Čech complexes of the three sheaves of
@@ -500,10 +505,16 @@ theorem transitionClass_refine_comap {C' : SmoothGoodCover IN (M := N)} {f : N �
         (sheafToPresheaf _ _)).map (cechComplexFunctor (C := Opens (TopCat.of M)) C.openSet) ⟶
       ((smoothSheafAddCommGroup.circleExponentialShortComplex IN N 1).map
         (sheafToPresheaf _ _)).map (cechComplexFunctor (C := Opens (TopCat.of N)) C'.openSet) :=
-    { τ₁ := TopCat.Hom.cechComplexPullback (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+    { τ₁ := Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩))
+          C.openSet _ (fun _ _ ↦ by
+            have := Opens.instPreservesFiniteLimitsCarrierMap (TopCat.ofHom ⟨f, hf.continuous⟩)
+            infer_instance)
           ((TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ) ≫
         CategoryTheory.cechComplexMap _ φ
-      τ₂ := TopCat.Hom.cechComplexPullback (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+      τ₂ := Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩))
+          C.openSet _ (fun _ _ ↦ by
+            have := Opens.instPreservesFiniteLimitsCarrierMap (TopCat.ofHom ⟨f, hf.continuous⟩)
+            infer_instance)
           (hf.smoothSheafAddCommGroupHom IN IM 𝓘(ℝ) ℝ).hom ≫
         CategoryTheory.cechComplexMap _ φ
       τ₃ := p₃ ≫ CategoryTheory.cechComplexMap _ φ
