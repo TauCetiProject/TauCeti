@@ -73,8 +73,9 @@ theorem norm_oqSL2_monomial_le_one (φ : OqSL2 q →⋆ₐ[ℂ] B) (x : ℤ × �
 of the compact real form. In particular the set of representation norms of any fixed
 algebra element has a finite bound independent of the representation and its target. -/
 theorem norm_oqSL2_apply_le_sum_norm_repr (φ : OqSL2 q →⋆ₐ[ℂ] B) (x : OqSL2 q) :
-    ‖φ x‖ ≤ ((monomialBasis q).repr x).sum (fun _ r => ‖r‖) :=
-  (monomialBasis q).norm_apply_le_sum_norm_repr (φ : OqSL2 q →ₗ[ℂ] B)
-    (fun i => by simpa using norm_oqSL2_monomial_le_one φ i) x
+    ‖φ x‖ ≤ ((monomialBasis q).repr x).sum (fun _ r => ‖r‖) := by
+  simpa only [one_mul, AlgHom.toLinearMap_apply, StarAlgHom.coe_toAlgHom] using
+    (monomialBasis q).norm_apply_le_mul_sum_norm_repr (C := 1) φ.toAlgHom.toLinearMap
+      (fun i => by simpa using norm_oqSL2_monomial_le_one φ i) x
 
 end StarAlgHom
