@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
@@ -209,7 +210,8 @@ private theorem injective_isotropicQuotientMap_perp (L : IntegralLattice V) [L.I
     {δ e : L} (he : L.integralForm δ e = 1) :
     Function.Injective
       ((L.isotropicQuotientMap δ).comp
-        (Submodule.inclusion (L.integralForm.orthogonal_span_pair_le_orthogonal_span_singleton δ e))) := by
+        (Submodule.inclusion
+          (L.integralForm.orthogonal_span_pair_le_orthogonal_span_singleton δ e))) := by
   refine (LinearMap.ker_eq_bot).mp (eq_bot_iff.mpr fun ⟨x, hxP⟩ hfx ↦ ?_)
   have hxδ : x ∈ L.integralForm.orthogonal (ℤ ∙ δ) :=
     L.integralForm.orthogonal_span_pair_le_orthogonal_span_singleton δ e hxP
