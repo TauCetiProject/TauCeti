@@ -10,10 +10,10 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Cpow
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Algebra.Order.BigOperators.ArithmeticProgression
+import TauCeti.Analysis.Calculus.FDeriv.RadialField
 
 /-!
 # Mixed coordinate derivatives of complex powers of `a + ‖ξ‖²`
@@ -28,8 +28,9 @@ explicit bounds. This file computes them in closed form:
 
 `∂ᴬ (a + ‖ξ‖²) ^ (z / 2) = (∏_{k < |A|} (z - 2k)) (∏_{j ∈ A} ξ_j) (a + ‖ξ‖²) ^ (z / 2 - |A|)`
 
-(`TauCeti.addNormSqCpowMixedDeriv`). The formula comes from a coordinate chain rule for radial
-functions (`TauCeti.hasDerivAt_prod_smul_comp_norm_sq_add_smul_single`): the partial derivative
+(`TauCeti.addNormSqCpowMixedDeriv`). The formula comes from the coordinate chain rule for radial
+functions (`TauCeti.hasDerivAt_prod_smul_comp_norm_sq_add_smul_single`, in
+`TauCeti.Analysis.Calculus.FDeriv.RadialField`): the partial derivative
 in a coordinate `i ∉ A` of `(∏_{j ∈ A} ξ_j) φ(‖ξ‖²)` is `2 (∏_{j ∈ insert i A} ξ_j) φ'(‖ξ‖²)`,
 since `∂ᵢ ‖ξ‖² = 2ξᵢ` and the product does not depend on `ξᵢ`. Applied to
 `φ(r) = (a + r) ^ (z / 2 - n)`, the factor `2 (z / 2 - n) = z - 2n` is the next coefficient.
@@ -47,8 +48,6 @@ in dimension one.
 
 ## Main declarations
 
-* `TauCeti.hasDerivAt_prod_smul_comp_norm_sq_add_smul_single`: the coordinate chain rule for
-  radial functions.
 * `TauCeti.addNormSqCpowMixedDeriv`: the closed-form mixed derivative, with
   `TauCeti.addNormSqCpowMixedDeriv_empty`, `TauCeti.addNormSqCpowMixedDeriv_zero_empty` and
   `TauCeti.addNormSqCpowMixedDeriv_one_empty` identifying the symbol itself.
@@ -71,37 +70,6 @@ open Finset Complex
 namespace TauCeti
 
 variable {ι : Type*}
-
-section Radial
-
-variable [Fintype ι] [DecidableEq ι] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- **Coordinate chain rule for radial functions.** If `φ` has derivative `φ'` at `‖ξ‖²` and
-`i ∉ A`, then the partial derivative in the coordinate `i` at `ξ` of
-`ξ ↦ (∏_{j ∈ A} ξ_j) • φ (‖ξ‖²)` is `(2 ∏_{j ∈ insert i A} ξ_j) • φ'`. -/
-theorem hasDerivAt_prod_smul_comp_norm_sq_add_smul_single {φ : ℝ → E} {φ' : E}
-    {A : Finset ι} {i : ι} (hi : i ∉ A) {ξ : EuclideanSpace ℝ ι}
-    (hφ : HasDerivAt φ φ' (‖ξ‖ ^ 2)) :
-    HasDerivAt (fun t : ℝ ↦ (∏ j ∈ A, (ξ + t • EuclideanSpace.single i (1 : ℝ)) j) •
-        φ (‖ξ + t • EuclideanSpace.single i 1‖ ^ 2))
-      ((2 * ∏ j ∈ insert i A, ξ j) • φ') 0 := by
-  have hprod (t : ℝ) : ∏ j ∈ A, (ξ + t • EuclideanSpace.single i (1 : ℝ)) j = ∏ j ∈ A, ξ j :=
-    prod_congr rfl fun j hj ↦ by simp [ne_of_mem_of_not_mem hj hi]
-  have hline : HasDerivAt (fun t : ℝ ↦ ξ + t • EuclideanSpace.single i (1 : ℝ))
-      (EuclideanSpace.single i 1) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (EuclideanSpace.single i (1 : ℝ))).const_add ξ
-  have hnorm : HasDerivAt (fun t : ℝ ↦ ‖ξ + t • EuclideanSpace.single i (1 : ℝ)‖ ^ 2)
-      (2 * ξ i) 0 := by
-    simpa [EuclideanSpace.inner_single_right] using hline.norm_sq
-  have h := (hφ.scomp_of_eq 0 hnorm (by simp)).const_smul (∏ j ∈ A, ξ j)
-  simp_rw [hprod]
-  convert h using 1
-  · ext t
-    simp only [Pi.smul_apply, Function.comp_apply]
-  · rw [prod_insert hi, smul_smul]
-    ring_nf
-
-end Radial
 
 section Cpow
 
@@ -129,8 +97,9 @@ theorem addNormSqCpowMixedDeriv_empty (a : ℝ) (z : ℂ) (ξ : EuclideanSpace �
 /-- For `a = 0` the symbol is the homogeneous power `‖ξ‖ ^ z`. -/
 theorem addNormSqCpowMixedDeriv_zero_empty (z : ℂ) (ξ : EuclideanSpace ℝ ι) :
     addNormSqCpowMixedDeriv 0 z ∅ ξ = (‖ξ‖ : ℂ) ^ z := by
-  rw [addNormSqCpowMixedDeriv_empty, zero_add, ← Real.rpow_two,
-    ← cpow_mul_ofReal_nonneg (norm_nonneg ξ), ofReal_ofNat, mul_div_cancel₀ z two_ne_zero]
+  have h := cpow_mul_ofReal_nonneg (norm_nonneg ξ) 2 (z / 2)
+  push_cast at h
+  simpa [mul_div_cancel₀ z two_ne_zero] using h.symm
 
 /-- For `a = 1` the symbol is the complex power `⟨ξ⟩ ^ z` of the Japanese bracket. -/
 theorem addNormSqCpowMixedDeriv_one_empty (z : ℂ) (ξ : EuclideanSpace ℝ ι) :
@@ -187,8 +156,7 @@ theorem norm_pow_mul_norm_addNormSqCpowMixedDeriv_le {a : ℝ} (ha : 0 ≤ a) (z
     have hξ : ‖ξ‖ = 0 := by nlinarith [norm_nonneg ξ]
     rcases A.eq_empty_or_nonempty with rfl | hA
     · have h := norm_cpow_le ((a + ‖ξ‖ ^ 2 : ℝ) : ℂ) (z / 2)
-      rw [arg_ofReal_of_nonneg hR, zero_mul, Real.exp_zero, div_one, norm_real,
-        Real.norm_of_nonneg hR] at h
+      rw [arg_ofReal_of_nonneg hR, norm_real, Real.norm_of_nonneg hR] at h
       simpa using h
     · rw [hξ, zero_pow (card_ne_zero.2 hA), zero_mul]
       positivity
@@ -198,7 +166,7 @@ theorem norm_pow_mul_norm_addNormSqCpowMixedDeriv_le {a : ℝ} (ha : 0 ≤ a) (z
             exact PiLp.norm_apply_le ξ j
         _ = (‖ξ‖ ^ 2) ^ #A := by rw [prod_const]; ring
         _ ≤ (a + ‖ξ‖ ^ 2) ^ #A := by gcongr; linarith
-    rw [addNormSqCpowMixedDeriv_def, norm_smul, norm_mul, norm_prod, norm_prod,
+    simp only [addNormSqCpowMixedDeriv_def, norm_smul, norm_mul, norm_prod,
       norm_cpow_eq_rpow_re_of_pos hpos, sub_re, div_ofNat_re, natCast_re]
     calc ‖ξ‖ ^ #A * ((∏ j ∈ A, ‖ξ j‖) * ((∏ k ∈ range #A, ‖z - 2 * k‖) *
           (a + ‖ξ‖ ^ 2) ^ (z.re / 2 - #A)))
@@ -231,7 +199,7 @@ theorem sum_prod_range_norm_sub_two_mul_le (z : ℂ) :
         sum_powerset_prod_range_add_mul_le (norm_nonneg z) zero_le_two univ
     _ ≤ (‖z‖ + 1 + 2 * (Fintype.card ι - 1) / 2) ^ Fintype.card ι :=
         prod_range_add_mul_le_pow fun k _ ↦ by positivity
-    _ = (‖z‖ + Fintype.card ι) ^ Fintype.card ι := by ring_nf
+    _ = (‖z‖ + Fintype.card ι) ^ Fintype.card ι := by ring
 
 end Cpow
 
