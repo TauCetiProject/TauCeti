@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
-public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.ZModTwo
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Determinant
@@ -32,9 +32,10 @@ values in an `R`-algebra `A` are the orthogonal automorphisms `g` of `TauCeti.sp
 (`TauCeti.QuadraticOrthogonal.splitPointsMulEquiv`), and each has a Dickson invariant
 `TauCeti.splitEvenDickson g`, an idempotent of `A`. A point of the constant group `ℤ/2ℤ` with values
 in `A` is the same as an idempotent of `A`, the value of the indicator function of the nontrivial
-element, and the group law is `(d, d') ↦ d + d' - 2dd'`. Since the Dickson invariant is
-multiplicative in this sense and compatible with base change, it is a natural transformation of
-the functors of points, hence a morphism of group schemes (`CommHopfAlgCat.homOfPointsMap`).
+element, and the group law is `(d, d') ↦ d + d' - 2dd'`
+(`TauCeti.ConstantGroup.zmodTwoPointsEquiv`). Since the Dickson invariant is multiplicative in this
+sense and compatible with base change, it is a natural transformation of the functors of points,
+hence a morphism of group schemes (`CommHopfAlgCat.homOfPointsMap`).
 
 The swap of `e₁` and `f₁` is an orthogonal automorphism with Dickson invariant `1`, and for an
 idempotent `d` the automorphism equal to the swap where `d = 1` and to the identity where `d = 0`
@@ -43,8 +44,6 @@ on points with values in every `R`-algebra.
 
 ## Main definitions
 
-* `TauCeti.splitFormIsometryEquiv`: the isometry from `q_{2n}` on `A^{2n}` to
-  `TauCeti.splitEvenForm A n`.
 * `TauCeti.QuadraticOrthogonal.splitPointsMulEquiv`: the points of `O(q_{2n})` with values in `A`
   are the orthogonal automorphisms of `TauCeti.splitEvenForm A n`.
 * `TauCeti.QuadraticOrthogonal.splitDicksonMap`: the coordinate morphism
@@ -71,99 +70,9 @@ on points with values in every `R`-algebra.
 public section
 
 open CategoryTheory Matrix WithConv
-open QuadraticForm (baseChangeForm)
-open TauCeti.QuadraticForm (splitForm splitForm_apply baseChangeForm_splitForm)
+open TauCeti.QuadraticForm (splitForm baseChangeForm_splitForm)
 
 namespace TauCeti
-
-/-! ### The split form in coordinates -/
-
-section Coordinates
-
-variable (A : Type*) [CommRing A] (n : ℕ)
-
-/-- The positions of the basis `splitEvenDualBasis` among the coordinates of `A^{2n}`: the `i`-th
-dual coordinate functional sits at position `i` and the `i`-th coordinate vector at position
-`2n - 1 - i`. -/
-private def splitIndexEquiv : Fin n ⊕ Fin n ≃ Fin (2 * n) :=
-  ((Equiv.refl _).sumCongr Fin.revPerm).trans (finSumFinEquiv.trans (finCongr (two_mul n).symm))
-
-private theorem splitIndexEquiv_inl (i : Fin n) :
-    splitIndexEquiv n (.inl i) = Fin.castLE (by omega) i :=
-  Fin.ext rfl
-
-private theorem splitIndexEquiv_inr (i : Fin n) :
-    splitIndexEquiv n (.inr i) = (Fin.castLE (by omega) i).rev := by
-  ext
-  simp only [splitIndexEquiv, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr,
-    Fin.revPerm_apply, finSumFinEquiv_apply_right, finCongr_apply, Fin.val_cast, Fin.val_natAdd,
-    Fin.val_rev, Fin.val_castLE]
-  omega
-
-/-- The basis `splitEvenDualBasis` of the split even space, indexed by the coordinates of
-`A^{2n}`. -/
-private noncomputable def splitCoordBasis : Module.Basis (Fin (2 * n)) A (SplitEvenSpace A n) :=
-  (splitEvenDualBasis A n).reindex (splitIndexEquiv n)
-
-private theorem splitCoordBasis_equivFun_symm_fst (x : Fin (2 * n) → A) (y : Fin n → A) :
-    ((splitCoordBasis A n).equivFun.symm x).1 y = ∑ i, x (Fin.castLE (by omega) i) * y i := by
-  rw [Module.Basis.equivFun_symm_apply, splitCoordBasis, ← (splitIndexEquiv n).sum_comp,
-    Fintype.sum_sum_type]
-  simp only [Module.Basis.reindex_apply, Equiv.symm_apply_apply]
-  simp [splitIndexEquiv_inl, Prod.fst_sum, LinearMap.sum_apply]
-
-private theorem splitCoordBasis_equivFun_symm_snd (x : Fin (2 * n) → A) (i : Fin n) :
-    ((splitCoordBasis A n).equivFun.symm x).2 i = x (Fin.castLE (by omega) i).rev := by
-  rw [Module.Basis.equivFun_symm_apply, splitCoordBasis, ← (splitIndexEquiv n).sum_comp,
-    Fintype.sum_sum_type]
-  simp only [Module.Basis.reindex_apply, Equiv.symm_apply_apply]
-  simp [splitIndexEquiv_inr, Prod.snd_sum, Pi.single_apply]
-
-/-- **The standard split form `q_{2n}` in coordinates.** The linear equivalence from `A^{2n}` to
-the split even space `M* × M`, `M = Aⁿ`, sending the standard basis to `e₁, …, eₙ, fₙ, …, f₁`,
-where `eᵢ` is the `i`-th dual coordinate functional and `fᵢ` the `i`-th coordinate vector, is an
-isometry from `q_{2n}(x) = Σ_{i < n} x_i x_{2n-1-i}` to `TauCeti.splitEvenForm A n`. -/
-noncomputable def splitFormIsometryEquiv :
-    (splitForm A (2 * n)).IsometryEquiv (splitEvenForm A n) where
-  toLinearEquiv := (splitCoordBasis A n).equivFun.symm
-  map_app' x := by
-    change splitEvenForm A n ((splitCoordBasis A n).equivFun.symm x) = splitForm A (2 * n) x
-    have h₁ (i : Fin n) : 2 * ((Fin.castLE (by omega) i : Fin (2 * n)) : ℕ) < 2 * n := by
-      rw [Fin.val_castLE]
-      omega
-    have h₂ (i : Fin n) : ¬ 2 * (((Fin.castLE (by omega) i : Fin (2 * n)).rev : Fin (2 * n)) : ℕ) <
-        2 * n := by
-      rw [Fin.val_rev, Fin.val_castLE]
-      omega
-    rw [splitEvenForm_apply, splitCoordBasis_equivFun_symm_fst, splitForm_apply,
-      ← (splitIndexEquiv n).sum_comp, Fintype.sum_sum_type]
-    simp only [splitIndexEquiv_inl, splitIndexEquiv_inr, splitCoordBasis_equivFun_symm_snd, h₁, h₂,
-      ↓reduceIte, Finset.sum_const_zero, add_zero]
-
-/-- The dual-coordinate part of the image of `x`: the functional `y ↦ Σ_{i < n} x_i y_i`. -/
-theorem splitFormIsometryEquiv_apply_fst (x : Fin (2 * n) → A) (y : Fin n → A) :
-    (splitFormIsometryEquiv A n x).1 y = ∑ i, x (Fin.castLE (by omega) i) * y i :=
-  splitCoordBasis_equivFun_symm_fst A n x y
-
-/-- The coordinate part of the image of `x`: its `i`-th entry is `x_{2n-1-i}`. -/
-theorem splitFormIsometryEquiv_apply_snd (x : Fin (2 * n) → A) (i : Fin n) :
-    (splitFormIsometryEquiv A n x).2 i = x (Fin.castLE (by omega) i).rev :=
-  splitCoordBasis_equivFun_symm_snd A n x i
-
-/-- The coordinate isometry commutes with base change along an algebra `A → B`. -/
-theorem splitEvenSpaceBaseChange_splitFormIsometryEquiv (B : Type*) [CommRing B] [Algebra A B]
-    (x : Fin (2 * n) → A) :
-    splitEvenSpaceBaseChange A B n (splitFormIsometryEquiv A n x) =
-      splitFormIsometryEquiv B n (algebraMap A B ∘ x) := by
-  refine Prod.ext (LinearMap.ext fun y ↦ ?_) (funext fun i ↦ ?_)
-  · rw [splitEvenSpaceBaseChange_fst_apply, splitFormIsometryEquiv_apply_fst]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [splitFormIsometryEquiv_apply_fst, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj])
-      (by simp), Pi.single_eq_same, mul_one, Algebra.smul_def, Function.comp_apply]
-  · rw [splitEvenSpaceBaseChange_snd, splitFormIsometryEquiv_apply_snd,
-      splitFormIsometryEquiv_apply_snd, Function.comp_apply]
-
-end Coordinates
 
 namespace QuadraticOrthogonal
 
@@ -251,103 +160,6 @@ private theorem splitEvenSpaceBaseChange_splitPointsMulEquiv {B : Type*} [CommRi
 
 end Points
 
-/-! ### Points of the constant group `ℤ/2ℤ` -/
-
-section ConstantTwo
-
-/-- The nontrivial element of `ℤ/2ℤ`, written multiplicatively. -/
-local notation "τ" => Multiplicative.ofAdd (1 : ZMod 2)
-
-variable {R : Type u} [CommRing R] {A : Type w} [CommRing A] [Algebra R A]
-
-private theorem eq_one_or_eq_tau (x : Multiplicative (ZMod 2)) : x = 1 ∨ x = τ := by
-  revert x
-  decide
-
-private theorem one_ne_tau : (1 : Multiplicative (ZMod 2)) ≠ τ := by
-  decide
-
-/-- The algebra map `(ℤ/2ℤ → R) → A`, `f ↦ f 0 • (1 - e) + f 1 • e`, of an idempotent `e`. -/
-private noncomputable def idempotentFunctionAlgHom (e : A) (he : IsIdempotentElem e) :
-    (Multiplicative (ZMod 2) → R) →ₐ[R] A :=
-  AlgHom.ofLinearMap
-    ((LinearMap.proj (R := R) (φ := fun _ : Multiplicative (ZMod 2) ↦ R) 1).smulRight (1 - e) +
-      (LinearMap.proj (R := R) (φ := fun _ : Multiplicative (ZMod 2) ↦ R) τ).smulRight e)
-    (by simp)
-    (fun f g ↦ by
-      simp only [LinearMap.add_apply, LinearMap.smulRight_apply, LinearMap.proj_apply,
-        Pi.mul_apply, Algebra.smul_def, map_mul]
-      linear_combination (algebraMap R A (f τ) - algebraMap R A (f 1)) *
-        (algebraMap R A (g 1) - algebraMap R A (g τ)) * he.eq)
-
-/-- The point of the constant group `ℤ/2ℤ` with values in `A` given by an idempotent `e`: it is
-the nontrivial element where `e = 1` and the identity where `e = 0`. -/
-private noncomputable def idempotentPoint (e : A) (he : IsIdempotentElem e) :
-    WithConv (ConstantGroup.coordinateRing R (Multiplicative (ZMod 2)) →ₐ[R] A) :=
-  toConv ((idempotentFunctionAlgHom e he).comp
-    (ConstantGroup.functionAlgEquiv R (Multiplicative (ZMod 2))).toAlgHom)
-
-private theorem idempotentPoint_delta (e : A) (he : IsIdempotentElem e) :
-    (idempotentPoint (R := R) e he).ofConv
-        (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ) = e := by
-  simp [idempotentPoint, idempotentFunctionAlgHom, one_ne_tau]
-
-private theorem delta_one :
-    ConstantGroup.delta R (Multiplicative (ZMod 2)) 1 =
-      1 - ConstantGroup.delta R (Multiplicative (ZMod 2)) τ := by
-  apply (ConstantGroup.functionAlgEquiv R (Multiplicative (ZMod 2))).injective
-  funext x
-  rcases eq_one_or_eq_tau x with rfl | rfl <;> simp [one_ne_tau, one_ne_tau.symm]
-
-private theorem isIdempotentElem_delta :
-    IsIdempotentElem (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ) := by
-  have h : ConstantGroup.functionAlgEquiv R (Multiplicative (ZMod 2))
-      (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ *
-        ConstantGroup.delta R (Multiplicative (ZMod 2)) τ) =
-      ConstantGroup.functionAlgEquiv R (Multiplicative (ZMod 2))
-        (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ) := by
-    rw [map_mul, ConstantGroup.functionAlgEquiv_delta, ← Pi.single_mul, mul_one]
-  exact (ConstantGroup.functionAlgEquiv R (Multiplicative (ZMod 2))).injective h
-
-/-- A point of the constant group `ℤ/2ℤ` is determined by its value on the indicator function of
-the nontrivial element. -/
-private theorem constantTwo_point_ext
-    {p p' : WithConv (ConstantGroup.coordinateRing R (Multiplicative (ZMod 2)) →ₐ[R] A)}
-    (h : p.ofConv (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ) =
-      p'.ofConv (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) : p = p' := by
-  set F := ConstantGroup.functionAlgEquiv R (Multiplicative (ZMod 2))
-  have hf (f : ConstantGroup.coordinateRing R (Multiplicative (ZMod 2))) :
-      f = F f 1 • 1 + (F f τ - F f 1) • ConstantGroup.delta R (Multiplicative (ZMod 2)) τ := by
-    apply F.injective
-    funext x
-    rcases eq_one_or_eq_tau x with rfl | rfl <;> simp [F, one_ne_tau]
-  apply WithConv.ofConv_injective
-  refine AlgHom.ext fun f ↦ ?_
-  rw [hf f]
-  simp only [map_add, map_smul, _root_.map_one, h]
-
-/-- The value of a convolution product of points of `ℤ/2ℤ` on the indicator function of the
-nontrivial element: `(p p')(δ) = (1 - p(δ)) p'(δ) + p(δ) (1 - p'(δ))`. -/
-private theorem mul_ofConv_delta
-    (p p' : WithConv (ConstantGroup.coordinateRing R (Multiplicative (ZMod 2)) →ₐ[R] A)) :
-    (p * p').ofConv (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ) =
-      (1 - p.ofConv (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) *
-          p'.ofConv (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ) +
-        p.ofConv (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ) *
-          (1 - p'.ofConv (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) := by
-  rw [AlgHom.convMul_apply, ConstantGroup.comul_delta, map_sum,
-    Fintype.sum_eq_add 1 τ one_ne_tau fun x hx ↦ ((eq_one_or_eq_tau x).elim hx.1 hx.2).elim]
-  simp only [Algebra.TensorProduct.lift_tmul, inv_one, one_mul, inv_mul_cancel, delta_one,
-    map_sub, _root_.map_one]
-
-private theorem one_ofConv_delta :
-    (1 : WithConv (ConstantGroup.coordinateRing R (Multiplicative (ZMod 2)) →ₐ[R] A)).ofConv
-      (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ) = 0 := by
-  rw [AlgHom.convOne_apply, ConstantGroup.counit_apply, ConstantGroup.functionAlgEquiv_delta]
-  simp [one_ne_tau]
-
-end ConstantTwo
-
 /-! ### The Dickson invariant as a morphism of group schemes -/
 
 section Dickson
@@ -365,22 +177,25 @@ private noncomputable def splitDicksonPointsHom (A : Type w) [CommRing A] [Algeb
       HopfAlgebra.points (R := R)
         (H := _root_.CommHopfAlgCat.of R (ConstantGroup.coordinateRing R (Multiplicative (ZMod 2))))
         (CommAlgCat.of R A) where
-  toFun p := idempotentPoint (splitEvenDickson (splitPointsMulEquiv R n A p))
-    (isIdempotentElem_splitEvenDickson _)
-  map_one' := constantTwo_point_ext <| by
-    rw [idempotentPoint_delta, _root_.map_one (splitPointsMulEquiv R n A), splitEvenDickson_one,
-      one_ofConv_delta]
-  map_mul' p p' := constantTwo_point_ext <| by
-    rw [idempotentPoint_delta, _root_.map_mul (splitPointsMulEquiv R n A), splitEvenDickson_mul,
-      mul_ofConv_delta, idempotentPoint_delta, idempotentPoint_delta]
-    ring
+  toFun p := (ConstantGroup.zmodTwoPointsEquiv R).symm
+    ⟨splitEvenDickson (splitPointsMulEquiv R n A p), isIdempotentElem_splitEvenDickson _⟩
+  map_one' := by
+    rw [Equiv.symm_apply_eq]
+    refine Subtype.ext ?_
+    simp only [ConstantGroup.coe_zmodTwoPointsEquiv_one, _root_.map_one, splitEvenDickson_one]
+  map_mul' p p' := by
+    rw [Equiv.symm_apply_eq]
+    refine Subtype.ext ?_
+    simp only [Subtype.coe_mk, ConstantGroup.coe_zmodTwoPointsEquiv_mul, Equiv.apply_symm_apply,
+      _root_.map_mul, splitEvenDickson_mul]
 
 private theorem splitDicksonPointsHom_delta {A : Type w} [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
       (CommAlgCat.of R A)) :
     (splitDicksonPointsHom R n A p).ofConv (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ) =
-      splitEvenDickson (splitPointsMulEquiv R n A p) :=
-  idempotentPoint_delta _ _
+      splitEvenDickson (splitPointsMulEquiv R n A p) := by
+  rw [splitDicksonPointsHom, MonoidHom.coe_mk, OneHom.coe_mk,
+    ConstantGroup.zmodTwoPointsEquiv_symm_apply_delta]
 
 /-- The Dickson invariant on points commutes with change of the value algebra. -/
 private theorem mapValue_splitDicksonPointsHom {A : Type w} [CommRing A] [Algebra R A]
@@ -392,7 +207,7 @@ private theorem mapValue_splitDicksonPointsHom {A : Type w} [CommRing A] [Algebr
         φ (splitDicksonPointsHom R n A p) =
       splitDicksonPointsHom R n B
         (AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n))) φ p) := by
-  apply constantTwo_point_ext
+  apply ConstantGroup.zmodTwo_point_ext R
   rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, splitDicksonPointsHom_delta,
     splitDicksonPointsHom_delta]
   let _ : Algebra A B := φ.toRingHom.toAlgebra
@@ -417,6 +232,17 @@ private noncomputable def splitDicksonPointsMap :
       ((mapValue_splitDicksonPointsHom R n f.hom p).symm.trans
         (HopfAlgebra.pointsFunctor_map_eq_mapValue f (splitDicksonPointsHom R n A p)).symm)
 
+/-- On a point with values in `A`, the natural transformation `splitDicksonPointsMap` is the
+homomorphism `splitDicksonPointsHom` at `A`. -/
+private theorem splitDicksonPointsMap_app_apply (A : CommAlgCat.{u} R)
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
+      A) :
+    (splitDicksonPointsMap R n).app A p = splitDicksonPointsHom R n A p :=
+  -- The component at `A` is `GrpCat.ofHom (splitDicksonPointsHom R n A)` by definition. Its source
+  -- is `HopfAlgebra.pointsFunctor.obj A` rather than a `GrpCat.of`, so `simp` cannot match
+  -- `GrpCat.ofHom_apply`, while elaborating it against the goal unfolds the component.
+  GrpCat.ofHom_apply _ _
+
 /-- **The Dickson invariant of the split orthogonal group scheme.** For `n ≥ 1`, the coordinate
 morphism `O(ℤ/2ℤ) ⟶ O(O(q_{2n}))` of the homomorphism of group schemes `D_q : O(q_{2n}) → ℤ/2ℤ` to
 the constant group, which sends a point `g` to its Dickson invariant `TauCeti.splitEvenDickson`:
@@ -433,6 +259,7 @@ variable {R n} {A : Type w} [CommRing A] [Algebra R A]
 `R`-algebra `A` in any universe, the indicator function of the nontrivial element of `ℤ/2ℤ`, pulled
 back along `D_q` and evaluated at `g`, is the Dickson invariant of the orthogonal automorphism of
 the split even space given by `g`. -/
+@[simp]
 theorem splitDicksonMap_delta
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
       (CommAlgCat.of R A)) :
@@ -440,18 +267,10 @@ theorem splitDicksonMap_delta
       splitEvenDickson (splitPointsMulEquiv R n A p) := by
   -- Every point is the image of the universal point `AlgHom.id` under its own value map, so the
   -- formula follows from the natural transformation at the universal point.
-  have h := CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app (splitDicksonPointsMap R n)
-    (CommAlgCat.of R A) p
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
-  have happ : (splitDicksonPointsMap R n).app
-      (CommAlgCat.of R (coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n))))
-      (toConv (AlgHom.id R (coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n))))) =
-      splitDicksonPointsHom R n (coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
-        (toConv (AlgHom.id R (coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n))))) := rfl
-  rw [happ, mapValue_splitDicksonPointsHom, AlgHom.mapValue_apply, ofConv_toConv,
-    AlgHom.comp_id, toConv_ofConv] at h
-  rw [← splitDicksonPointsHom_delta, ← h]
-  rfl
+  rw [← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply, splitDicksonMap,
+    CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app, splitDicksonPointsMap_app_apply,
+    mapValue_splitDicksonPointsHom, splitDicksonPointsHom_delta, AlgHom.mapValue_apply,
+    ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
 
 /-- **`det = (-1)^{D_q}` on `O(q_{2n})`**: the determinant of a point `g` of `O(q_{2n})` with values
 in any `R`-algebra is `1 - 2 D_q(g)`, with `D_q(g)` the idempotent of
@@ -494,8 +313,9 @@ theorem mapDomain_splitDicksonMap_surjective {R : Type u} [CommRing R] [Algebra 
   intro x
   have hε : IsIdempotentElem (x.ofConv (ConstantGroup.delta R (Multiplicative (ZMod 2))
       (Multiplicative.ofAdd 1))) :=
-    isIdempotentElem_delta.map x.ofConv
-  refine ⟨(splitPointsMulEquiv R n A).symm (splitEvenMixedSwap 0 hε), constantTwo_point_ext ?_⟩
+    (ConstantGroup.isIdempotentElem_delta R _ _).map x.ofConv
+  refine ⟨(splitPointsMulEquiv R n A).symm (splitEvenMixedSwap 0 hε),
+    ConstantGroup.zmodTwo_point_ext R ?_⟩
   rw [BialgHom.mapDomain_apply_apply, splitDicksonMap_delta, MulEquiv.apply_symm_apply,
     splitEvenDickson_splitEvenMixedSwap]
 

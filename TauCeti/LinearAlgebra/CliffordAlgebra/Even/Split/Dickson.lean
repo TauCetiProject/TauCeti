@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.HyperbolicPair
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 
 /-!
 # The Dickson invariant of the split even form
@@ -40,9 +39,6 @@ Dickson invariant `ε`. So every idempotent is a Dickson invariant.
 ## Main definitions
 
 * `TauCeti.splitEvenDickson`: the Dickson invariant of an orthogonal automorphism of `q`.
-* `TauCeti.splitEvenSwap`: the orthogonal automorphism `sⱼ` exchanging `eⱼ` and `fⱼ`.
-* `TauCeti.splitEvenMixedSwap`: for an idempotent `ε`, the orthogonal automorphism
-  `(1 - ε) + ε sⱼ`.
 
 ## Main results
 
@@ -52,8 +48,10 @@ Dickson invariant `ε`. So every idempotent is a Dickson invariant.
 * `TauCeti.splitEvenDickson_mul` and `TauCeti.splitEvenDickson_one`: it is a homomorphism to
   `ℤ/2ℤ`, written additively on idempotents.
 * `TauCeti.splitEvenDickson_of_splitEvenSpaceBaseChange`: compatibility with base change.
-* `TauCeti.splitEvenDickson_splitEvenSwap`: `sⱼ` has Dickson invariant `1`.
-* `TauCeti.splitEvenDickson_splitEvenMixedSwap`: `(1 - ε) + ε sⱼ` has Dickson invariant `ε`.
+* `TauCeti.splitEvenDickson_splitEvenSwap`: the swap `sⱼ` (`TauCeti.splitEvenSwap`) has Dickson
+  invariant `1`.
+* `TauCeti.splitEvenDickson_splitEvenMixedSwap`: the mixture `(1 - ε) + ε sⱼ`
+  (`TauCeti.splitEvenMixedSwap`) has Dickson invariant `ε`.
 
 ## References
 
@@ -78,16 +76,12 @@ local notation "z" => (splitEvenCentralIdempotent R n : CliffordAlgebra (splitEv
 
 /-! ### Elements of the centre and vectors -/
 
-/-- A vector exchanges `1 - z` and `z`: `v (1 - z) = z v`. -/
-private theorem ι_mul_one_sub_splitEvenCentralIdempotent (v : SplitEvenSpace R n) :
-    ι q v * (1 - z) = z * ι q v := by
-  rw [mul_sub, mul_one, ι_mul_splitEvenCentralIdempotent, sub_mul, one_mul, sub_sub_cancel]
-
 /-- The anticommutator of `a (1 - z) + b z` with a vector `v` is `(a + b) v`. -/
 private theorem smul_one_sub_add_smul_mul_ι_add (a b : R) (v : SplitEvenSpace R n) :
     (a • (1 - z) + b • z) * ι q v + ι q v * (a • (1 - z) + b • z) = (a + b) • ι q v := by
   rw [add_mul, mul_add, smul_mul_assoc, smul_mul_assoc, mul_smul_comm, mul_smul_comm,
-    ι_mul_one_sub_splitEvenCentralIdempotent, ι_mul_splitEvenCentralIdempotent, sub_mul, one_mul]
+    (ι_mul_one_sub_splitEvenCentralIdempotent v).eq, ι_mul_splitEvenCentralIdempotent, sub_mul,
+    one_mul]
   module
 
 /-- The image of `z` under the automorphism of an isometry `g` also satisfies
@@ -106,111 +100,6 @@ private theorem eq_zero_of_smul_ι_single_eq_zero {r : R} {i : Fin n}
     simp [polar_splitEvenForm]
   rw [Algebra.algebraMap_eq_smul_one, ← ι_mul_ι_add_swap_of_polar_eq_one hpol, smul_add,
     ← smul_mul_assoc, ← mul_smul_comm, h, zero_mul, mul_zero, add_zero]
-
-/-- The orthogonal automorphism of a product is the composite of the automorphisms. -/
-private theorem orthogonalGroupEquivIsometryEquiv_mul
-    (g h : QuadraticMap.orthogonalGroup (splitEvenForm R n)) :
-    QuadraticMap.orthogonalGroupEquivIsometryEquiv _ (g * h) =
-      (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ h).trans
-        (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g) :=
-  DFunLike.ext _ _ fun v ↦ by
-    simp only [QuadraticMap.IsometryEquiv.trans_apply,
-      QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv,
-      QuadraticMap.orthogonalGroup.coe_mul_apply]
-
-/-! ### Swapping a hyperbolic pair -/
-
-/-- The vector `fⱼ - eⱼ` of the `j`-th hyperbolic pair. -/
-private def swapVector (j : Fin n) : V := (-LinearMap.proj j, Pi.single j 1)
-
-private theorem splitEvenForm_swapVector (j : Fin n) : q (swapVector j) = -1 := by
-  simp [swapVector]
-
-/-- `q(fⱼ - eⱼ) = -1` is invertible. -/
-private noncomputable local instance (j : Fin n) : Invertible (q (swapVector j)) :=
-  ⟨-1, by rw [splitEvenForm_swapVector]; ring, by rw [splitEvenForm_swapVector]; ring⟩
-
-private theorem invOf_splitEvenForm_swapVector (j : Fin n) : ⅟(q (swapVector j)) = -1 := rfl
-
-variable (R) in
-/-- **The swap of the `j`-th hyperbolic pair**: the orthogonal automorphism of the split even form
-exchanging `eⱼ = (δⱼ*, 0)` and `fⱼ = (0, δⱼ)` and fixing `eᵢ` and `fᵢ` for `i ≠ j`
-(`TauCeti.splitEvenSwap_apply`). It is the reflection in `fⱼ - eⱼ`, a vector with
-`q(fⱼ - eⱼ) = -1`. -/
-noncomputable def splitEvenSwap (j : Fin n) : QuadraticMap.orthogonalGroup (splitEvenForm R n) :=
-  QuadraticMap.reflectionOrthogonal q (swapVector j)
-
-/-- The swap of the `j`-th hyperbolic pair is `v ↦ v + (v₁(δⱼ) - v₂(j)) (fⱼ - eⱼ)`. -/
-theorem splitEvenSwap_apply (j : Fin n) (v : V) :
-    (splitEvenSwap R j : V ≃ₗ[R] V) v =
-      v + (v.1 (Pi.single j 1) - v.2 j) • ((-LinearMap.proj j, Pi.single j 1) : V) := by
-  rw [splitEvenSwap, QuadraticMap.coe_reflectionOrthogonal, QuadraticMap.reflection_apply,
-    invOf_splitEvenForm_swapVector, polar_splitEvenForm, sub_eq_add_neg, ← neg_smul]
-  congr 2
-  simp only [swapVector, LinearMap.neg_apply, LinearMap.proj_apply]
-  ring
-
-/-- The swap `sⱼ` sends `eⱼ = (δⱼ*, 0)` to `fⱼ = (0, δⱼ)`. -/
-@[simp]
-theorem splitEvenSwap_apply_proj (j : Fin n) :
-    (splitEvenSwap R j : V ≃ₗ[R] V) (LinearMap.proj j, 0) = (0, Pi.single j 1) := by
-  rw [splitEvenSwap_apply]
-  simp
-
-/-- The swap `sⱼ` sends `fⱼ = (0, δⱼ)` to `eⱼ = (δⱼ*, 0)`. -/
-@[simp]
-theorem splitEvenSwap_apply_single (j : Fin n) :
-    (splitEvenSwap R j : V ≃ₗ[R] V) (0, Pi.single j 1) = (LinearMap.proj j, 0) := by
-  rw [splitEvenSwap_apply]
-  simp
-
-/-- The swap of a hyperbolic pair is an involution. -/
-@[simp]
-theorem splitEvenSwap_mul_self (j : Fin n) :
-    splitEvenSwap R j * splitEvenSwap R j = (1 : QuadraticMap.orthogonalGroup q) :=
-  QuadraticMap.reflectionOrthogonal_mul_self _ _
-
-/-- The linear map `v ↦ (1 - ε) v + ε sⱼ(v)`. -/
-private noncomputable def mixedSwapLinearMap (j : Fin n) (ε : R) : V →ₗ[R] V :=
-  (1 - ε) • LinearMap.id + ε • ((splitEvenSwap R j : V ≃ₗ[R] V) : V →ₗ[R] V)
-
-private theorem mixedSwapLinearMap_apply (j : Fin n) (ε : R) (v : V) :
-    mixedSwapLinearMap j ε v = (1 - ε) • v + ε • (splitEvenSwap R j : V ≃ₗ[R] V) v :=
-  rfl
-
-/-- **The mixture of the identity and a swap along an idempotent.** For an idempotent `ε` of `R`,
-the orthogonal automorphism `v ↦ (1 - ε) v + ε sⱼ(v)` (`TauCeti.splitEvenMixedSwap_apply`), where
-`sⱼ` is the swap of the `j`-th hyperbolic pair (`TauCeti.splitEvenSwap`): it is `sⱼ` over `ε = 1`
-and the identity over `ε = 0`. -/
-noncomputable def splitEvenMixedSwap (j : Fin n) {ε : R} (hε : IsIdempotentElem ε) :
-    QuadraticMap.orthogonalGroup (splitEvenForm R n) :=
-  have hss (v : V) : (splitEvenSwap R j : V ≃ₗ[R] V) ((splitEvenSwap R j : V ≃ₗ[R] V) v) = v := by
-    rw [← QuadraticMap.orthogonalGroup.coe_mul_apply, splitEvenSwap_mul_self]
-    rfl
-  have hq (v : V) : q ((splitEvenSwap R j : V ≃ₗ[R] V) v) = q v :=
-    QuadraticMap.mem_orthogonalGroup_iff.mp (splitEvenSwap R j).property v
-  have hinv : Function.Involutive (mixedSwapLinearMap j ε) := fun v ↦ by
-    have h₁ : (1 - ε) * (1 - ε) = 1 - ε := by linear_combination hε.eq
-    have h₂ : (1 - ε) * ε = 0 := by linear_combination -hε.eq
-    have h₃ : ε * (1 - ε) = 0 := by linear_combination -hε.eq
-    simp only [mixedSwapLinearMap_apply, map_add, map_smul, hss, smul_add, smul_smul, h₁, h₂, h₃,
-      hε.eq, zero_smul, add_zero, zero_add]
-    rw [← add_smul, sub_add_cancel, one_smul]
-  ⟨LinearEquiv.ofInvolutive _ hinv,
-    QuadraticMap.mem_orthogonalGroup_iff.mpr fun v ↦ by
-      rw [LinearEquiv.coe_ofInvolutive, mixedSwapLinearMap_apply,
-        QuadraticMap.map_add (q : V → R), QuadraticMap.map_smul, QuadraticMap.map_smul,
-        QuadraticMap.polar_smul_left, QuadraticMap.polar_smul_right, hq, smul_eq_mul, smul_eq_mul,
-        smul_eq_mul, smul_eq_mul]
-      linear_combination (2 * q v - QuadraticMap.polar q v ((splitEvenSwap R j : V ≃ₗ[R] V) v)) *
-        hε.eq⟩
-
-/-- The mixture of the identity and the swap `sⱼ` along `ε` is `v ↦ (1 - ε) v + ε sⱼ(v)`. -/
-theorem splitEvenMixedSwap_apply (j : Fin n) {ε : R} (hε : IsIdempotentElem ε) (v : V) :
-    (splitEvenMixedSwap j hε : V ≃ₗ[R] V) v =
-      (1 - ε) • v + ε • (splitEvenSwap R j : V ≃ₗ[R] V) v := by
-  rw [splitEvenMixedSwap]
-  exact mixedSwapLinearMap_apply j ε v
 
 /-! ### The Dickson invariant -/
 
@@ -254,6 +143,7 @@ theorem evenEquivOfIsometry_splitEvenCentralIdempotent
         (splitEvenCentralIdempotent R n) =
       splitEvenDickson g • (1 - splitEvenCentralIdempotent R n) +
         (1 - splitEvenDickson g) • splitEvenCentralIdempotent R n := by
+  rw [splitEvenDickson]
   set e := QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g
   set p := (splitEvenProdEquivCenterEven R n).symm
     ⟨evenEquivOfIsometry e (splitEvenCentralIdempotent R n),
@@ -274,7 +164,6 @@ theorem evenEquivOfIsometry_splitEvenCentralIdempotent
     rw [eq_sub_iff_add_eq, add_comm, ← sub_eq_zero]
     exact eq_zero_of_smul_ι_single_eq_zero (by rw [sub_smul, one_smul, hflip, sub_self])
   rw [hp, h2]
-  rfl
 
 /-- The Dickson invariant is an idempotent. -/
 theorem isIdempotentElem_splitEvenDickson
@@ -299,7 +188,8 @@ theorem splitEvenDickson_mul (g h : QuadraticMap.orthogonalGroup (splitEvenForm 
   apply splitEvenDickson_eq_of_evenEquivOfIsometry
     (b := 1 - (splitEvenDickson g + splitEvenDickson h -
       2 * splitEvenDickson g * splitEvenDickson h))
-  rw [orthogonalGroupEquivIsometryEquiv_mul, ← evenEquivOfIsometry_trans, AlgEquiv.trans_apply,
+  rw [QuadraticMap.orthogonalGroupEquivIsometryEquiv_mul, ← evenEquivOfIsometry_trans,
+    AlgEquiv.trans_apply,
     evenEquivOfIsometry_splitEvenCentralIdempotent, map_add, map_smul, map_smul, map_sub, map_one,
     evenEquivOfIsometry_splitEvenCentralIdempotent]
   module
@@ -308,10 +198,8 @@ theorem splitEvenDickson_mul (g h : QuadraticMap.orthogonalGroup (splitEvenForm 
 @[simp]
 theorem splitEvenDickson_one : splitEvenDickson (1 : QuadraticMap.orthogonalGroup q) = 0 := by
   apply splitEvenDickson_eq_of_evenEquivOfIsometry (b := 1)
-  have h : QuadraticMap.orthogonalGroupEquivIsometryEquiv q 1 =
-      QuadraticMap.IsometryEquiv.refl q :=
-    DFunLike.ext _ _ fun v ↦ by simp
-  rw [h, evenEquivOfIsometry_refl, AlgEquiv.coe_refl, id_eq, zero_smul, zero_add, one_smul]
+  rw [QuadraticMap.orthogonalGroupEquivIsometryEquiv_one, evenEquivOfIsometry_refl,
+    AlgEquiv.coe_refl, id_eq, zero_smul, zero_add, one_smul]
 
 /-! ### Base change, swaps and mixtures -/
 
@@ -347,6 +235,7 @@ theorem splitEvenDickson_of_splitEvenSpaceBaseChange {S : Type*} [CommRing S] [A
 
 /-- **The swap of a hyperbolic pair has Dickson invariant `1`**: it exchanges the central
 idempotents `z` and `1 - z` of the even Clifford algebra. -/
+@[simp]
 theorem splitEvenDickson_splitEvenSwap (j : Fin n) :
     splitEvenDickson (splitEvenSwap R j) = 1 := by
   set φ : CliffordAlgebra q →ₐ[R] CliffordAlgebra q :=
@@ -365,6 +254,7 @@ theorem splitEvenDickson_splitEvenSwap (j : Fin n) :
   simp [hz]
 
 /-- **The mixture of the identity and a swap along `ε` has Dickson invariant `ε`.** -/
+@[simp]
 theorem splitEvenDickson_splitEvenMixedSwap (j : Fin n) {ε : R} (hε : IsIdempotentElem ε) :
     splitEvenDickson (splitEvenMixedSwap j hε) = ε := by
   have hε' : ε * (1 - ε) = 0 := hε.mul_one_sub_self

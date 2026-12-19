@@ -60,8 +60,10 @@ the base change map of even Clifford algebras sends `z` to `z`.
 
 ## Main results
 
-* `TauCeti.isIdempotentElem_splitEvenCentralIdempotent`: `z` is idempotent.
-* `TauCeti.ι_mul_splitEvenCentralIdempotent`: `v z = (1 - z) v` for every vector `v`.
+* `TauCeti.isIdempotentElem_splitEvenCentralIdempotent`: `z` is idempotent, and
+  `TauCeti.isIdempotentElem_coe_splitEvenCentralIdempotent`: so is its image in `C(q)`.
+* `TauCeti.ι_mul_splitEvenCentralIdempotent`: `v z = (1 - z) v` for every vector `v`, and
+  `TauCeti.ι_mul_one_sub_splitEvenCentralIdempotent`: `v (1 - z) = z v`.
 * `TauCeti.splitEvenCentralIdempotent_mem_center`: `z` is central in `C₀(q)`.
 * `TauCeti.spinAction_splitEvenCentralIdempotent_one`,
   `TauCeti.spinAction_one_sub_splitEvenCentralIdempotent_one`: `z` kills the vacuum `1 ∈ ⋀ Rⁿ` of
@@ -297,7 +299,7 @@ private theorem coe_splitEvenCentralIdempotent :
   rfl
 
 /-- `z` is idempotent as an element of `C(q)`. -/
-private theorem isIdempotentElem_coe_splitEvenCentralIdempotent :
+theorem isIdempotentElem_coe_splitEvenCentralIdempotent :
     IsIdempotentElem (splitEvenCentralIdempotent R n : CliffordAlgebra q) :=
   isIdempotentElem_parity (List.finRange n)
 
@@ -356,7 +358,7 @@ theorem ι_mul_splitEvenCentralIdempotent (v : SplitEvenSpace R n) :
       (List.nodup_finRange n) (hj j)
 
 /-- The complement `1 - z` is exchanged with `z` by every vector: `v (1 - z) = z v`. -/
-private theorem ι_mul_one_sub_splitEvenCentralIdempotent (v : SplitEvenSpace R n) :
+theorem ι_mul_one_sub_splitEvenCentralIdempotent (v : SplitEvenSpace R n) :
     SemiconjBy (ι q v) (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q))
       (splitEvenCentralIdempotent R n : CliffordAlgebra q) := by
   simpa only [sub_sub_cancel] using
@@ -381,16 +383,6 @@ theorem splitEvenCentralIdempotent_mem_center :
   exact Subtype.ext (commute_splitEvenCentralIdempotent_of_mem_evenOdd hy).eq
 
 /-! ### The Fock action on the vacuum -/
-
-/-- The first isotropic summand of the split polarization is free, with basis `splitEvenBasis`. -/
-private local instance free_splitEvenPolarization_W :
-    Module.Free R (splitEvenPolarization R n).W :=
-  .of_basis (splitEvenBasis R n)
-
-/-- The first isotropic summand of the split polarization is finite. -/
-private local instance finite_splitEvenPolarization_W :
-    Module.Finite R (splitEvenPolarization R n).W :=
-  .of_basis (splitEvenBasis R n)
 
 private theorem vecF_mem_W' (i : Fin n) : vecF R n i ∈ (splitEvenPolarization R n).W' := by
   rw [splitEvenPolarization_W']

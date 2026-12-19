@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Dickson
 public import Mathlib.LinearAlgebra.Determinant
 import TauCeti.LinearAlgebra.CliffordAlgebra.Filtration
+import TauCeti.LinearAlgebra.CliffordAlgebra.VolumeElement.Reverse
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
 import TauCeti.LinearAlgebra.Trace.AlgHom
@@ -72,32 +73,15 @@ local notation "ρ" => spinAction (splitEvenForm R n) (splitEvenPolarization R n
 
 local notation "z" => (splitEvenCentralIdempotent R n : CliffordAlgebra (splitEvenForm R n))
 
-/-- The first isotropic summand of the split polarization is free, with basis `splitEvenBasis`. -/
-private local instance free_splitEvenPolarization_W :
-    Module.Free R (splitEvenPolarization R n).W :=
-  .of_basis (splitEvenBasis R n)
-
-/-- The first isotropic summand of the split polarization is finite. -/
-private local instance finite_splitEvenPolarization_W :
-    Module.Finite R (splitEvenPolarization R n).W :=
-  .of_basis (splitEvenBasis R n)
-
 /-! ### The grading element -/
-
-/-- `z` is idempotent in the Clifford algebra. -/
-private theorem z_mul_z : z * z = z := by
-  rw [← Subalgebra.coe_mul, isIdempotentElem_splitEvenCentralIdempotent.eq]
-
-/-- A vector exchanges `z` and `1 - z`: `z v = v (1 - z)`. -/
-private theorem z_mul_ι (v : V) : z * ι q v = ι q v * (1 - z) := by
-  rw [mul_sub, mul_one, ι_mul_splitEvenCentralIdempotent, sub_mul, one_mul, sub_sub_cancel]
 
 /-- The grading element `γ = 1 - 2z`. It acts on the Fock module as the parity `(-1)^{deg}`. -/
 private noncomputable def grading : CliffordAlgebra q :=
   1 - (2 : R) • z
 
 private theorem grading_mul_grading : (grading : CliffordAlgebra q) * grading = 1 := by
-  simp only [grading, sub_mul, mul_sub, one_mul, mul_one, smul_mul_smul_comm, z_mul_z]
+  simp only [grading, sub_mul, mul_sub, one_mul, mul_one, smul_mul_smul_comm,
+    isIdempotentElem_coe_splitEvenCentralIdempotent.eq]
   module
 
 /-- `γ` anticommutes with vectors: `γ x = involute x * γ`, for the grade involution `involute`. -/
@@ -140,7 +124,8 @@ private theorem z_mul_prod (l : List V) :
   | cons v l ih =>
     have h : z * (ι q v * (l.map (ι q)).prod) = ι q v * ((l.map (ι q)).prod -
         (l.map (ι q)).prod * (if Even l.length then z else 1 - z)) := by
-      rw [← mul_assoc, z_mul_ι, mul_assoc, sub_mul, one_mul, ih]
+      rw [← mul_assoc, (ι_mul_one_sub_splitEvenCentralIdempotent v).eq.symm, mul_assoc, sub_mul,
+        one_mul, ih]
     rw [List.map_cons, List.prod_cons, h, List.length_cons]
     simp only [Nat.even_add_one]
     split_ifs <;> noncomm_ring
@@ -161,16 +146,16 @@ private theorem str_prod_eq_zero_of_odd {l : List V} (hl : Odd l.length) :
   simp only [hne, ↓reduceIte] at h
   have h' : (1 - z) * (l.map (ι q)).prod = (l.map (ι q)).prod * z := by
     rw [sub_mul, one_mul, h, mul_sub, mul_one, sub_sub_cancel]
-  have hz' : (1 - z) * (1 - z) = 1 - z := by
-    rw [sub_mul, one_mul, mul_sub, mul_one, z_mul_z, sub_self, sub_zero]
+  have hz : z * z = z := isIdempotentElem_coe_splitEvenCentralIdempotent.eq
+  have hz' : (1 - z) * (1 - z) = 1 - z := isIdempotentElem_coe_splitEvenCentralIdempotent.one_sub.eq
   have hγ : (grading : CliffordAlgebra q) = (1 - z) - z := by
     rw [grading]
     module
   rw [str_apply, hγ, sub_mul, map_sub, map_sub,
     trace_spinAction_mul_eq_zero hz'
-      (by rw [h', mul_assoc, mul_sub, mul_one, z_mul_z, sub_self, mul_zero]),
-    trace_spinAction_mul_eq_zero z_mul_z
-      (by rw [h, mul_assoc, sub_mul, one_mul, z_mul_z, sub_self, mul_zero]), sub_zero]
+      (by rw [h', mul_assoc, mul_sub, mul_one, hz, sub_self, mul_zero]),
+    trace_spinAction_mul_eq_zero hz
+      (by rw [h, mul_assoc, sub_mul, one_mul, hz, sub_self, mul_zero]), sub_zero]
 
 /-- The supertrace vanishes on an element commuting with `ι e`, for a vector `e` paired with some
 `f` by the polar form. -/
@@ -184,44 +169,25 @@ private theorem str_eq_zero_of_commute {e f : V} (hef : polar q e f = 1) {x : Cl
         rw [mul_add, map_add, ← mul_assoc, ← mul_assoc]
     _ = 0 := by rw [h2, add_neg_cancel]
 
-/-- A vector orthogonal to every factor of a product of vectors passes through it with the sign
-`(-1)^{length}`. -/
-private theorem ι_mul_prod_of_polar_eq_zero {e : V} {l : List V}
-    (hl : ∀ v ∈ l, polar q e v = 0) :
-    ι q e * (l.map (ι q)).prod = (-1 : R) ^ l.length • ((l.map (ι q)).prod * ι q e) := by
-  induction l with
-  | nil => simp
-  | cons v l ih =>
-    have hv : ι q e * ι q v = -(ι q v * ι q e) := by
-      rw [eq_neg_iff_add_eq_zero, ι_mul_ι_add_swap, hl v List.mem_cons_self, map_zero]
-    have ih' := ih fun w hw ↦ hl w (List.mem_cons_of_mem _ hw)
-    rw [List.map_cons, List.prod_cons, List.length_cons,
-      show ι q e * (ι q v * (l.map (ι q)).prod) = ι q e * ι q v * (l.map (ι q)).prod from
-        (mul_assoc _ _ _).symm, hv, neg_mul, mul_assoc, ih', mul_smul_comm, pow_succ]
-    rw [show ι q v * ((l.map (ι q)).prod * ι q e) = ι q v * (l.map (ι q)).prod * ι q e from
-      (mul_assoc _ _ _).symm]
-    module
-
-/-- A vector orthogonal to every factor of an even product of vectors commutes with it. -/
-private theorem commute_ι_prod_of_polar_eq_zero {e : V} {l : List V}
-    (hl : ∀ v ∈ l, polar q e v = 0) (he : Even l.length) : Commute (ι q e) (l.map (ι q)).prod := by
-  rw [Commute, SemiconjBy, ι_mul_prod_of_polar_eq_zero hl, he.neg_one_pow, one_smul]
-
-/-- `fᵢ` is orthogonal to every basis vector other than `eᵢ`. -/
-private theorem polar_inr_eq_zero {i : Fin n} {x : Fin n ⊕ Fin n} (hx : x ≠ Sum.inl i) :
-    polar q (splitEvenDualBasis R n (.inr i)) (splitEvenDualBasis R n x) = 0 := by
+/-- Every basis vector other than `eᵢ` is orthogonal to `fᵢ`. -/
+private theorem isOrtho_inr {i : Fin n} {x : Fin n ⊕ Fin n} (hx : x ≠ Sum.inl i) :
+    QuadraticMap.IsOrtho q (splitEvenDualBasis R n x) (splitEvenDualBasis R n (.inr i)) := by
+  refine isOrtho_polarBilin.mp ?_
+  rw [polarBilin_apply_apply]
   rcases x with j | j
   · have hij : i ≠ j := fun h ↦ hx (h ▸ rfl)
-    simp [polar_splitEvenForm, hij]
+    simp [polar_splitEvenForm, hij.symm]
   · simp [polar_splitEvenForm]
 
-/-- `eᵢ` is orthogonal to every basis vector other than `fᵢ`. -/
-private theorem polar_inl_eq_zero {i : Fin n} {x : Fin n ⊕ Fin n} (hx : x ≠ Sum.inr i) :
-    polar q (splitEvenDualBasis R n (.inl i)) (splitEvenDualBasis R n x) = 0 := by
+/-- Every basis vector other than `fᵢ` is orthogonal to `eᵢ`. -/
+private theorem isOrtho_inl {i : Fin n} {x : Fin n ⊕ Fin n} (hx : x ≠ Sum.inr i) :
+    QuadraticMap.IsOrtho q (splitEvenDualBasis R n x) (splitEvenDualBasis R n (.inl i)) := by
+  refine isOrtho_polarBilin.mp ?_
+  rw [polarBilin_apply_apply]
   rcases x with j | j
   · simp [polar_splitEvenForm]
   · have hij : j ≠ i := fun h ↦ hx (h ▸ rfl)
-    simp [polar_splitEvenForm, hij]
+    simp [polar_splitEvenForm, hij.symm]
 
 private theorem polar_inr_inl (i : Fin n) :
     polar q (splitEvenDualBasis R n (.inr i)) (splitEvenDualBasis R n (.inl i)) = 1 := by
@@ -261,13 +227,13 @@ private theorem str_eq_zero_of_mem_filtration {k : ℕ} (hk : k < 2 * n) {x : Cl
     rcases Nat.even_or_odd w.length with he | ho
     · obtain ⟨i, hi | hi⟩ := exists_not_mem (hw.trans_lt hk)
       · refine str_eq_zero_of_commute (polar_inr_inl i)
-          (commute_ι_prod_of_polar_eq_zero (fun v hv ↦ ?_) (by rwa [List.length_map]))
+          (commute_ι_prod_map_ι_of_forall_isOrtho (fun v hv ↦ ?_) (by rwa [List.length_map]))
         obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hv
-        exact polar_inr_eq_zero fun h ↦ hi (h ▸ hx)
+        exact isOrtho_inr fun h ↦ hi (h ▸ hx)
       · refine str_eq_zero_of_commute (polar_inl_inr i)
-          (commute_ι_prod_of_polar_eq_zero (fun v hv ↦ ?_) (by rwa [List.length_map]))
+          (commute_ι_prod_map_ι_of_forall_isOrtho (fun v hv ↦ ?_) (by rwa [List.length_map]))
         obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hv
-        exact polar_inl_eq_zero fun h ↦ hi (h ▸ hx)
+        exact isOrtho_inl fun h ↦ hi (h ▸ hx)
     · exact str_prod_eq_zero_of_odd (by rwa [List.length_map])
   | zero => exact map_zero _
   | add x y _ _ hx hy => rw [map_add, hx, hy, add_zero]
@@ -324,11 +290,11 @@ private noncomputable def vacuum : CliffordAlgebra q :=
 private theorem commute_ι_inr {i j : Fin n} (hij : i ≠ j) :
     Commute (ι q (splitEvenDualBasis R n (.inl i)) * ι q (splitEvenDualBasis R n (.inr i)))
       (ι q (splitEvenDualBasis R n (.inr j))) := by
-  have h := commute_ι_prod_of_polar_eq_zero (e := splitEvenDualBasis R n (.inr j))
+  have h := commute_ι_prod_map_ι_of_forall_isOrtho (Q := q) (m := splitEvenDualBasis R n (.inr j))
     (l := [splitEvenDualBasis R n (.inl i), splitEvenDualBasis R n (.inr i)])
     (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      exact ⟨polar_inr_eq_zero (by simpa using hij), polar_inr_eq_zero (by simp)⟩)
+      exact ⟨isOrtho_inr (by simpa using hij), isOrtho_inr (by simp)⟩)
     (by simp)
   simpa using h.symm
 
