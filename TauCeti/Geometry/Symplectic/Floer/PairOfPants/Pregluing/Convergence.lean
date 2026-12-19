@@ -8,9 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence
-import TauCeti.Analysis.Sobolev.Strip.ExpWeight
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Reading
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Near a broken pair of pants, the orthonormal jets of `w_k - w_{R_k}` tend to zero
