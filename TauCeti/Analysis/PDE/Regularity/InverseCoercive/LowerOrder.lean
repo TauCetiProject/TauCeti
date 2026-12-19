@@ -66,8 +66,11 @@ exponents and the dimension, and on the normalization of the Haar measure. All o
   `C R^(-α) (R^(-n/2) ‖u‖_{L²(Ω)} + (R^(2-n/r) ‖f‖_{Lʳ} + R^(1-n/q) ‖F‖_{L^q}) / λ)`
   (Gilbarg–Trudinger, Theorems 8.17 and 8.24; in the same namespace, the theorems with the suffix
   `_lowerOrder_of_memLp_add_divergence_of_mul_sq_le`, and for `f = 0`, `F = 0`,
-  `exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le`). In particular the
-  precise representative of a weak solution of the homogeneous equation is continuous on `Ω`
+  `exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le`). On every compact subset
+  of `Ω` the precise representative of a weak solution of the homogeneous equation is `α`-Hölder
+  with `α` depending only on `ratio`, the dimension and the Haar normalization, not on `β` or `γ`
+  (`exists_holderOnWith_preciseRepresentative_of_isCompact_lowerOrder`); in particular it is
+  continuous on `Ω`
   (`TauCeti.PDE.IsUniformlyEllipticAE.continuousOn_preciseRepresentative_lowerOrder`).
 * **Moser's weak Harnack and Harnack inequalities.** On balls with `βr ≤ σλ` and `γr² ≤ σλ`, a
   nonnegative weak supersolution satisfies `(⨍_{B(x₀, r)} u^s)^{1/s} ≤ C u(x)` for
@@ -828,6 +831,62 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le (ratio
   exact hhol h' ha' (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
     (norm_inv_smul_apply_le h.pos hbb) (norm_inv_smul_apply_le h.pos hcb) hu' hR hRK
     (div_mul_le_mul_one h.pos hβ) (div_mul_le_mul_one h.pos hγ)
+
+/-- **De Giorgi's theorem with lower-order terms on compact sets under inverse-coercive
+ellipticity.** Fix a bound `ratio` for the ellipticity ratio. There is `α ∈ (0, 1]`, depending only
+on `ratio`, the dimension and the normalization of the additive Haar measure `mu`, such that the
+following holds. Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive sense
+with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, let `b` and `c` be measurable and
+bounded on `Ω`, `c` of either sign, and let `u ∈ H¹(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0`. Then the precise representative of `u` is Hölder continuous
+with exponent `α` on every compact `K ⊆ Ω`.
+
+The exponent depends neither on `λ` and `Λ` separately nor on the bounds `β` and `γ` of the
+lower-order coefficients: around a compact set the radius `R` of the estimate on thickenings, in
+this namespace `exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le`, can be chosen
+with `βR ≤ λ` and `γR² ≤ λ`. The Hölder constant depends on `K` through that radius,
+and no constant independent of the distance from `K` to `∂Ω` exists
+(`TauCeti.PDE.not_exists_forall_holderOnWith_preciseRepresentative_of_isCompact`). -/
+theorem exists_holderOnWith_preciseRepresentative_of_isCompact_lowerOrder (ratio : ℝ) :
+    ∃ α : ℝ≥0, 0 < α ∧ α ≤ 1 ∧ ∀ {lam Lam : ℝ}
+      {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ}
+      {u : W1p mu Omega 2} {K : Set (EuclideanSpace ℝ ι)},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      AEStronglyMeasurable b (mu.restrict Omega) →
+      AEStronglyMeasurable c (mu.restrict Omega) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = 0) →
+      IsCompact K → K ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+        ∃ C : ℝ≥0, HolderOnWith C α (preciseRepresentative mu (W1p.value u)) K := by
+  obtain ⟨α, _, hα, hα1, -, hhol⟩ :=
+    exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le (mu := mu) ratio 1
+  refine ⟨α, hα, hα1, fun {lam Lam Omega a b c beta gamma u K} h hratio ha hb hc hbb hcb hu hK
+    hKΩ => ?_⟩
+  obtain ⟨R₀, hR₀, hR₀K⟩ := hK.exists_cthickening_subset_open Omega.isOpen hKΩ
+  -- Shrink the radius so that `βR ≤ λ` and `γR² ≤ λ`.
+  have hlam : 0 < lam := h.pos
+  set R := min R₀ (min 1 (lam / (|beta| + |gamma| + 1)))
+  have hR : 0 < R := lt_min hR₀ (lt_min one_pos (by positivity))
+  have hR1 : R ≤ 1 := (min_le_right _ _).trans (min_le_left _ _)
+  have hRlam : R * (|beta| + |gamma| + 1) ≤ 1 * lam := by
+    rw [one_mul, ← le_div_iff₀ (by positivity)]
+    exact (min_le_right _ _).trans (min_le_right _ _)
+  have hβ : beta * R ≤ 1 * lam :=
+    calc beta * R ≤ |beta| * R := mul_le_mul_of_nonneg_right (le_abs_self _) hR.le
+      _ ≤ R * (|beta| + |gamma| + 1) := by nlinarith [abs_nonneg gamma]
+      _ ≤ 1 * lam := hRlam
+  have hγ : gamma * R ^ 2 ≤ 1 * lam :=
+    calc gamma * R ^ 2 ≤ |gamma| * R ^ 2 :=
+          mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity)
+      _ ≤ |gamma| * R := mul_le_mul_of_nonneg_left (pow_le_of_le_one hR.le hR1 two_ne_zero)
+          (abs_nonneg _)
+      _ ≤ R * (|beta| + |gamma| + 1) := by nlinarith [abs_nonneg beta]
+      _ ≤ 1 * lam := hRlam
+  exact ⟨_, hhol h hratio ha hb hc hbb hcb hu hR
+    ((cthickening_mono (min_le_left _ _) K).trans hR₀K) hβ hγ⟩
 
 /-! ### The Harnack inequalities -/
 
