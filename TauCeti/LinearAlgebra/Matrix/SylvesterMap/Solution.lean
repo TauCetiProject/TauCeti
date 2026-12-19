@@ -295,7 +295,7 @@ theorem sylvesterSol_diagonal {b a : n → K} (h : ∀ i j, a i ≠ b j) :
   have hdet := sylvesterDet_diagonal_ne_zero_iff.mpr h
   refine (eq_sylvesterSol_of_mul_sub_mul_eq hdet ?_).symm
   have hne (i : n) := sub_ne_zero.2 (h i i).symm
-  simp [diagonal_mul_diagonal]
+  simp only [diagonal_mul_diagonal, diagonal_sub, diagonal_eq_one]
   funext i
   rw [mul_comm _ (a i), ← sub_mul, mul_inv_cancel₀ (hne i), Pi.one_apply]
 
