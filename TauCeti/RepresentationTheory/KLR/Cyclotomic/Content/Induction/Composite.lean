@@ -136,6 +136,25 @@ def gradedColorInductionCompCastIso :
       (gradedColorInductionCompIso P Λ β i m l ≪≫
         Functor.isoWhiskerLeft G (eqToIso (contentCastEquivalence_inverse P Λ hn hβ).symm))
 
+/-- The cast-cancelled comparison is block transitivity followed by cancellation of the
+content transport equivalence. -/
+theorem gradedColorInductionCompCastIso_def :
+    gradedColorInductionCompCastIso.{u₁, u₂, v} P Λ β i m l =
+      (let hn := Finsupp.degree_add_add_eq_of_add_eq β (Finsupp.single_add i m l).symm
+       let hβ := (add_assoc β (Finsupp.single i m) (Finsupp.single i l)).trans
+         (congrArg (β + ·) (Finsupp.single_add i m l).symm)
+       let e := contentCastEquivalence.{max u₁ u₂ v} P Λ hn hβ
+       let F := (gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β (Finsupp.single i m) ⋙
+         contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)).symm rfl) ⋙
+           gradedInductionFunctor P Λ (β + Finsupp.single i m) (Finsupp.single i l)
+       let G := gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β
+         (Finsupp.single i (m + l))
+       Functor.isoWhiskerLeft F (eqToIso (contentCastEquivalence_functor P Λ hn hβ).symm) ≪≫
+         Iso.compInverseIso (H := e.symm)
+           (gradedColorInductionCompIso P Λ β i m l ≪≫
+             Functor.isoWhiskerLeft G
+               (eqToIso (contentCastEquivalence_inverse P Λ hn hβ).symm))) := (rfl)
+
 /-- The composite of two same-colour block inductions is a direct sum of shifted copies of
 `Fᵢ^(m+l)`. The shifts are the exponents of `[m+l]ᵢ!`. This includes empty blocks.
 The composite is transported to the strand count and content of the one-block divided-power
