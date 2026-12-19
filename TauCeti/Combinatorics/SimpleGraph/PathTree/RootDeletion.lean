@@ -281,14 +281,12 @@ theorem range_pathTreePrependEmbedding (w : G.neighborSet u) :
 
 /-- The embedding of a branch sends the root to the one-edge path from `u` to `w`, the root's
 neighbour in the path tree of `G` that ends at `w`. -/
-theorem pathTreePrependEmbedding_pathTreeRoot {p : Σ v, G.Path u v} (h : G.Adj u p.1)
-    (hp : p.2.val = Walk.cons h Walk.nil) :
-    G.pathTreePrependEmbedding u ⟨p.1, h⟩ ((G.induce ({u}ᶜ : Set V)).pathTreeRoot _) = p := by
-  obtain ⟨v, q, hq⟩ := p
-  rw [pathTreeRoot_def, pathTreePrependEmbedding_apply]
+theorem pathTreePrependEmbedding_pathTreeRoot (w : G.neighborSet u) :
+    G.pathTreePrependEmbedding u w ((G.induce ({u}ᶜ : Set V)).pathTreeRoot _) =
+      (G.pathTreeRootNeighborSetEquiv u).symm w := by
+  rw [pathTreeRoot_def, pathTreePrependEmbedding_apply, pathTreeRootNeighborSetEquiv_symm_apply_coe]
   refine Sigma.ext rfl (heq_of_eq (Subtype.ext ?_))
-  simp only at hp
-  simp [hp, pathTreePrepend_val]
+  simp [pathTreePrepend_val]
 
 variable {G u} in
 /-- Two adjacent vertices of the path tree, neither of them the root, are paths with the same

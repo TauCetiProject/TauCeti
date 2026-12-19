@@ -144,12 +144,9 @@ theorem matchingPolynomial_induce_mul_pathTree [Finite V] :
         ((G.pathTree u).induce {G.pathTreeRoot u, p.val}ᶜ).matchingPolynomial =
       (G.induce ({u, (e p).val}ᶜ : Set V)).matchingPolynomial *
         ((G.pathTree u).induce {G.pathTreeRoot u}ᶜ).matchingPolynomial := by
-    obtain ⟨h, hp⟩ := pathTree_adj_root.1 p.property
-    have he : e p = ⟨p.val.1, h⟩ := Subtype.ext (G.pathTreeRootNeighborSetEquiv_apply_coe u p)
     have hφ : G.pathTreePrependEmbedding u (e p)
         ((G.induce ({u}ᶜ : Set V)).pathTreeRoot _) = p.val := by
-      rw [he]
-      exact G.pathTreePrependEmbedding_pathTreeRoot u h hp
+      rw [pathTreePrependEmbedding_pathTreeRoot, Equiv.symm_apply_apply]
     obtain ⟨c, hc, hc'⟩ := G.exists_matchingPolynomial_induce_pathTree_eq_mul u (e p)
     rw [hφ] at hc'
     rw [hc, hc', ← G.image_val_compl_singleton u (e p), ← matchingPolynomial_induce_induce]
