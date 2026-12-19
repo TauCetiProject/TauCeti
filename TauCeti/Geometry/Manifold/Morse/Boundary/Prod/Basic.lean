@@ -255,6 +255,22 @@ theorem coe_morseTrajectorySliceProdLeftEquiv_apply {x : M}
     (hX.morseTrajectorySliceProdLeftEquiv hY hx q q' w : M × N) = (x, (w : N)) :=
   (rfl)
 
+/-- A trajectory `w` of `Y` from `q` to `q'` gives the trajectory `(x, w)` of the product field
+`(X, Y)` from `(x, q)` to `(x, q')`, for a critical point `x` of `f`. -/
+theorem mk_mem_morseTrajectorySlice_prod_left {x : M} (hx : x ∈ criticalPoints 𝓘(ℝ, E) f)
+    {q q' w : N} (hw : w ∈ hY.morseTrajectorySlice q q') :
+    (x, w) ∈ (hX.prod hY).morseTrajectorySlice (x, q) (x, q') := by
+  rw [hX.morseTrajectorySlice_prod_left hY hx q q']
+  exact Set.mem_image_of_mem _ hw
+
+/-- `morseTrajectorySliceProdLeftEquiv` sends a trajectory `w` of `Y` to the trajectory `(x, w)`
+of the product (`mk_mem_morseTrajectorySlice_prod_left`). -/
+theorem morseTrajectorySliceProdLeftEquiv_apply {x : M} (hx : x ∈ criticalPoints 𝓘(ℝ, E) f)
+    {q q' : N} (w : hY.morseTrajectorySlice q q') :
+    hX.morseTrajectorySliceProdLeftEquiv hY hx q q' w =
+      ⟨(x, (w : N)), hX.mk_mem_morseTrajectorySlice_prod_left hY hx w.property⟩ :=
+  Subtype.ext (hX.coe_morseTrajectorySliceProdLeftEquiv_apply hY hx w)
+
 /-- The trajectories of `X` from `p` to `p'` as the trajectories of the product field `(X, Y)` from
 `(p, y)` to `(p', y)`, for a critical point `y` of `g` (`morseTrajectorySlice_prod_right`). -/
 noncomputable def morseTrajectorySliceProdRightEquiv {y : N}
@@ -269,6 +285,22 @@ theorem coe_morseTrajectorySliceProdRightEquiv_apply {y : N}
     (hy : y ∈ criticalPoints 𝓘(ℝ, E') g) {p p' : M} (x : hX.morseTrajectorySlice p p') :
     (hX.morseTrajectorySliceProdRightEquiv hY hy p p' x : M × N) = ((x : M), y) :=
   (rfl)
+
+/-- A trajectory `x` of `X` from `p` to `p'` gives the trajectory `(x, y)` of the product field
+`(X, Y)` from `(p, y)` to `(p', y)`, for a critical point `y` of `g`. -/
+theorem mk_mem_morseTrajectorySlice_prod_right {y : N} (hy : y ∈ criticalPoints 𝓘(ℝ, E') g)
+    {p p' x : M} (hx : x ∈ hX.morseTrajectorySlice p p') :
+    (x, y) ∈ (hX.prod hY).morseTrajectorySlice (p, y) (p', y) := by
+  rw [hX.morseTrajectorySlice_prod_right hY hy p p']
+  exact Set.mem_image_of_mem _ hx
+
+/-- `morseTrajectorySliceProdRightEquiv` sends a trajectory `x` of `X` to the trajectory `(x, y)`
+of the product (`mk_mem_morseTrajectorySlice_prod_right`). -/
+theorem morseTrajectorySliceProdRightEquiv_apply {y : N} (hy : y ∈ criticalPoints 𝓘(ℝ, E') g)
+    {p p' : M} (x : hX.morseTrajectorySlice p p') :
+    hX.morseTrajectorySliceProdRightEquiv hY hy p p' x =
+      ⟨((x : M), y), hX.mk_mem_morseTrajectorySlice_prod_right hY hy x.property⟩ :=
+  Subtype.ext (hX.coe_morseTrajectorySliceProdRightEquiv_apply hY hy x)
 
 omit hX hY in
 /-- **No trajectory of index one moves both components.** For Morse–Smale `X` and `Y`, if the

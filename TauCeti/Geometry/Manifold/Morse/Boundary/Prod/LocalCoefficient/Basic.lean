@@ -450,11 +450,8 @@ theorem twistedMorseBoundaryMap_prod_right (hXs : hX.IsMorseSmale)
     _).trans (Finset.sum_congr rfl fun x _ ↦ ?_)
   obtain ⟨hu, hs, -⟩ := hX.mem_morseTrajectorySlice.1 x.property
   -- `φ x` is the trajectory `(x, q)` of the product.
-  have hz : ((x : M), (q : N)) ∈ (hX.prod hY).morseTrajectorySlice ((p : M), (q : N))
-      ((p' : M), (q : N)) :=
-    hX.morseTrajectorySlice_prod_right hY q.property p p' ▸ Set.mem_image_of_mem _ x.property
-  rw [show φ x = ⟨_, hz⟩ from
-    Subtype.ext (hX.coe_morseTrajectorySliceProdRightEquiv_apply hY q.property x)]
+  have hz := hX.mk_mem_morseTrajectorySlice_prod_right hY q.property x.property
+  rw [show φ x = ⟨_, hz⟩ from hX.morseTrajectorySliceProdRightEquiv_apply hY q.property x]
   refine (congrArg₂ (· • ·) (trajectorySign_prod_right (hX := hX) (hY := hY)
     (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart p') (𝔬'.coord_mfderiv_chart q) hf hg
     q.property ⟨hu, hs⟩ (bijective_trajectoryComparison (𝔬.coord_mfderiv_chart p)
@@ -509,11 +506,8 @@ theorem twistedMorseBoundaryMap_prod_left (hYs : hY.IsMorseSmale)
     _).trans (Finset.sum_congr rfl fun w _ ↦ ?_)
   obtain ⟨hu, hs, -⟩ := hY.mem_morseTrajectorySlice.1 w.property
   -- `φ w` is the trajectory `(p, w)` of the product.
-  have hz : ((p : M), (w : N)) ∈ (hX.prod hY).morseTrajectorySlice ((p : M), (q : N))
-      ((p : M), (q' : N)) :=
-    hX.morseTrajectorySlice_prod_left hY p.property q q' ▸ Set.mem_image_of_mem _ w.property
-  rw [show φ w = ⟨_, hz⟩ from
-    Subtype.ext (hX.coe_morseTrajectorySliceProdLeftEquiv_apply hY p.property w)]
+  have hz := hX.mk_mem_morseTrajectorySlice_prod_left hY p.property w.property
+  rw [show φ w = ⟨_, hz⟩ from hX.morseTrajectorySliceProdLeftEquiv_apply hY p.property w]
   rw [TensorProduct.tmul_smul, smul_smul]
   exact congrArg₂ (· • ·) (trajectorySign_prod_left (hX := hX) (hY := hY)
     (𝔬.coord_mfderiv_chart p) (𝔬'.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q') hf hg
