@@ -28,7 +28,7 @@ In infinite dimensions the defect must also be small on the other side: if both 
 `1 - A ∘ R` have norm less than one, then `A` is invertible, with `‖A⁻¹‖` bounded by
 `‖R‖ / (1 - ‖1 - R ∘ A‖)`. This is how an operator is inverted from an explicit approximate
 inverse, such as the compression of the inverse of an operator that nearly commutes with an
-idempotent (`ContinuousLinearMap.isInvertible_compress`).
+idempotent (`ContinuousLinearMap.isInvertible_compress_self`).
 
 Applied to a vector `x`, the defect is controlled by a bound on `A x` alone:
 `‖x - R (A x)‖ ≤ (1 + C b) ‖x‖` when `‖R‖ ≤ C` and `‖A x‖ ≤ b ‖x‖`. Gluing theorems use this
@@ -109,8 +109,8 @@ theorem isInvertible_of_norm_symm_comp_sub_id_lt_one {𝕜 E F : Type*} [Nontriv
 
 /-- **Two-sided approximate inverses.** Suppose geometric series of endomorphisms of norm less
 than one converge on `E` and on `F`. If `R ∘ A` and `A ∘ R` both differ from the identity by
-operators of norm less than one, then `A` is invertible. Neither `A` nor `R` needs to be an
-equivalence: `R ∘ A` and `A ∘ R` are units, so `A` has a left and a right inverse. -/
+operators of norm less than one, then `A` is invertible. Neither `A` nor `R` needs to be given
+as an equivalence (contrast `isInvertible_of_norm_symm_comp_sub_id_lt_one`). -/
 theorem isInvertible_of_norm_one_sub_comp_lt_one {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [HasSummableGeomSeries (E →L[𝕜] E)]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [HasSummableGeomSeries (F →L[𝕜] F)]
