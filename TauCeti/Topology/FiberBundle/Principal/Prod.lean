@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.FiberBundle.Principal.Basic
 public import TauCeti.Topology.FiberBundle.Principal.Equiv
+public import TauCeti.Topology.FiberBundle.Principal.Extension
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.FiberBundle.Constructions
 
 /-!
@@ -35,6 +37,10 @@ Equivalences `φ : P ≃ P'` and `ψ : Q ≃ Q'` of principal bundles (`TauCeti.
 induce an equivalence of fibre products `(p, q) ↦ (φ p, ψ q)`
 (`TauCeti.PrincipalBundle.Equiv.fiberProd`), compatible with identities, inverses and composites.
 
+Extending the fibre product along the second projection `G × H → H` gives back `Q`
+(`TauCeti.PrincipalBundle.FiberProd.extendSndEquiv`): the projection `(p, q) ↦ q` is equivariant
+along it, so it induces `[(p, q), h] ↦ q • h`.
+
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.FiberProd`: the fibre product of two bundles over the same base.
@@ -42,6 +48,8 @@ induce an equivalence of fibre products `(p, q) ↦ (φ p, ψ q)`
   components.
 * `TauCeti.PrincipalBundle.Equiv.fiberProd`: the equivalence of fibre products induced by
   equivalences of the factors.
+* `TauCeti.PrincipalBundle.FiberProd.extendSndEquiv`: the equivalence `(P ×_B Q) ×_{pr₂} H ≃ Q`
+  of principal `H`-bundles.
 
 ## Main results
 
@@ -57,6 +65,8 @@ induce an equivalence of fibre products `(p, q) ↦ (φ p, ψ q)`
   pair `r ↦ (φ r, ψ r)` carries divisions to their images under `(ρ, χ) : K →* G × H`; so it
   identifies two points exactly when their division lies in the kernel of `(ρ, χ)`, and it is
   onto every fibre when `(ρ, χ)` is onto.
+* `TauCeti.PrincipalBundle.FiberProd.extendSndEquiv_toEquiv_inl`: the equivalence
+  `(P ×_B Q) ×_{pr₂} H ≃ Q` sends `[(p, q), 1]` to `q`.
 
 ## References
 
@@ -295,6 +305,35 @@ theorem mk_eq_mk_iff_division_mem_ker
   rw [MonoidHom.mem_ker, ← division_mk_eq_prod_division hφ hψ, division_eq_iff, op_one, one_smul]
 
 end Pair
+
+section ExtendSnd
+
+variable {G H} [IsTopologicalGroup H] [PrincipalBundle G P] [PrincipalBundle H Q]
+
+variable (P Q) in
+/-- **Extending the fibre product along the second projection gives back the second factor**:
+the equivalence of principal `H`-bundles `(P ×_B Q) ×_{pr₂} H ≃ Q`, `[(p, q), h] ↦ q • h`, induced
+by the projection `(p, q) ↦ q`, which is equivariant along the second projection `G × H → H`. -/
+noncomputable def extendSndEquiv :
+    Equiv H (Extend (FiberProd P Q) (ContinuousMonoidHom.snd G H : G × H →* H)
+      (map_continuous (ContinuousMonoidHom.snd G H))) Q :=
+  Extend.principalEquivOfEquivariant (P := FiberProd P Q) _ _ (fun _ z ↦ z.snd)
+    (fun _ z g ↦ by
+      rw [snd_smul, unop_op]
+      simp only [MonoidHom.coe_ofClass, ContinuousMonoidHom.snd_toFun])
+    continuous_totalSpaceMk_snd
+
+/-- **The equivalence `(P ×_B Q) ×_{pr₂} H ≃ Q` at `[(p, q), 1]`**: it sends `[(p, q), 1]` to
+`q`. Not `@[simp]`: `ContinuousMonoidHom.coe_snd` rewrites the coerced projection in its
+left-hand side to `MonoidHom.snd`. -/
+theorem extendSndEquiv_toEquiv_inl (p : P b) (q : Q b) :
+    (extendSndEquiv P Q).toEquiv b
+        (Extend.inl (ContinuousMonoidHom.snd G H : G × H →* H)
+          (map_continuous (ContinuousMonoidHom.snd G H)) (mk p q)) = q := by
+  rw [extendSndEquiv, Extend.principalEquivOfEquivariant_toEquiv, Extend.equivOfEquivariant_inl,
+    snd_mk]
+
+end ExtendSnd
 
 end Bundle
 
