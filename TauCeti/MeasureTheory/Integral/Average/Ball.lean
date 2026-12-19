@@ -137,8 +137,9 @@ theorem lt_ballMean_of_exists_lt [μ.IsOpenPosMeasure] {c : ℝ}
     refine IntegrableOn.of_bound hfin.lt_top hg.aestronglyMeasurable (b - c) ?_
     exact ae_of_all _ fun z ↦ (Real.norm_of_nonneg (le_max_left _ _)).trans_le (hbound z)
   have hμ := (measure_ball_pos μ x (pos_of_mem_ball hy)).ne'
-  have havg := isOpen_ball.setAverage_pos hfin hg.continuousOn
-    (ae_of_all _ fun z ↦ le_max_left _ _) hi hy hpos
+  have havg := hg.continuousOn.setAverage_pos_of_mem_closure_interior hfin hi
+    (ae_of_all _ fun z ↦ le_max_left _ _) hy
+    (by rw [isOpen_ball.interior_eq]; exact subset_closure hy) hpos
   let φ : C(E, ℝ) := ⟨fun z ↦ c + g z, continuous_const.add hg⟩
   refine lt_of_lt_of_le ?_ (φ.setAverage_le_ballMean fun z hz ↦ ?_)
   · rw [EReal.coe_lt_coe_iff, ContinuousMap.coe_mk,
@@ -167,8 +168,9 @@ theorem ballMean_eq_top_of_eventually_eq_top [μ.IsOpenPosMeasure] {c : ℝ} {y 
     refine ae_of_all _ fun z ↦ (Real.norm_of_nonneg (le_max_left _ _)).trans_le ?_
     exact max_le hε.le (sub_le_self _ dist_nonneg)
   have hμ := (measure_ball_pos μ x (pos_of_mem_ball hy)).ne'
-  have havg := isOpen_ball.setAverage_pos hfin hg.continuousOn
-    (ae_of_all _ fun z ↦ le_max_left _ _) hi hy (by simp [g, hε])
+  have havg := hg.continuousOn.setAverage_pos_of_mem_closure_interior hfin hi
+    (ae_of_all _ fun z ↦ le_max_left _ _) hy
+    (by rw [isOpen_ball.interior_eq]; exact subset_closure hy) (by simp [g, hε])
   refine (EReal.eq_top_iff_forall_lt _).2 fun M ↦ ?_
   -- A tent of height `k ε` above the constant `c`, with `k` chosen to make the average exceed `M`.
   set k : ℝ := (|M - c| + 1) / ⨍ z in ball x r, g z ∂μ
