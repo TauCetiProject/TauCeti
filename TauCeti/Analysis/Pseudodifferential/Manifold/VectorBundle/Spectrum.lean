@@ -40,6 +40,11 @@ sections of `E`.
   non-integer `m` it is not a classical operator of order `m` in general. In particular the
   eigenvectors of `A` are the classes of smooth eigensections
   (`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq_smul`).
+  The same bootstrap applies to a pair of elliptic operators `P : Γ(E) → Γ(F)` and
+  `Q : Γ(F) → Γ(E)` of order `m > 0`: if `Q y = z x` and `P x = z y`, then `x` and `y` are smooth
+  (`exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul_of_eq_smul`, in
+  the namespace `TauCeti.IsSectionClassicalElliptic`), which gives the single-operator statement
+  for `F = E`, `Q = P` and `y = x`.
 * **The kernel is smooth.** For an elliptic `Q : Γ(E) → Γ(F)` of order `m ≥ 0` between two
   bundles, the kernel of its realization lies in every `H^s(M; E)`
   (`ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection`, in the
@@ -74,6 +79,9 @@ and assumes that the corresponding realization has compact resolvent. This is th
   `TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq_smul`:
   eigensections of an elliptic operator of positive order in any Sobolev space, and in `L²`, are
   smooth.
+* `exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul_of_eq_smul` in
+  the namespace `TauCeti.IsSectionClassicalElliptic`: solutions of `Q y = z x` and `P x = z y`
+  for elliptic operators `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(E)` of positive order are smooth.
 * `TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization`:
   the kernel of the realization of an elliptic operator between bundles consists of smooth
   sections.
@@ -126,10 +134,128 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
   (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m : ℝ}
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
+  {ι' κ' : Type*} [Fintype ι'] [Fintype κ'] {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ))
+  (t' : ι' → Trivialization W (π W F)) [∀ j, MemTrivializationAtlas (t' j)]
+  (χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet)
+  (b' : Module.Basis κ' ℂ W)
+  (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+  (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
 
 /-! ### Smoothness of eigensections -/
 
 namespace IsSectionClassicalElliptic
+
+omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
+  [ContinuousFiberNorm W F] in
+include hψ hρψ hφ hχφ in
+/-- One step of the elliptic bootstrap: if `x ∈ H^s(M; E)` and `y ∈ H^s(M; F)` satisfy
+`P x = z y` in `H^r(M; F)`, where `r + m ≤ s`, and both lie in `H^a` for some `a ≥ s`, then `x`
+lies in `H^{a + m}(M; E)`. -/
+private theorem exists_sectionChartSobolevInclusion_eq_of_extension_eq_smul
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hm : 0 ≤ m) {r s a : ℝ} (hrs : r + m ≤ s) (hsa : s ≤ a) {z : ℂ}
+    {x : sectionChartSobolevSpace he ψ t ρ hρ b s} {y : sectionChartSobolevSpace he' φ t' χ hχ b' s}
+    (hxy : sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s r x =
+      z • sectionChartSobolevInclusion he' φ t' χ hχ b' (by linarith) y)
+    {x' : sectionChartSobolevSpace he ψ t ρ hρ b a}
+    {y' : sectionChartSobolevSpace he' φ t' χ hχ b' a}
+    (hx : sectionChartSobolevInclusion he ψ t ρ hρ b hsa x' = x)
+    (hy : sectionChartSobolevInclusion he' φ t' χ hχ b' hsa y' = y) :
+    ∃ x'' : sectionChartSobolevSpace he ψ t ρ hρ b (a + m),
+      sectionChartSobolevInclusion he ψ t ρ hρ b (le_add_of_nonneg_right hm) x'' = x' := by
+  -- By elliptic regularity it suffices that `P x' = z y'` in `H^{a - m}(M; F)`, and this follows
+  -- from `P x = z y` in `H^r(M; F)`, since `H^{a - m}(M; F) ⊆ H^r(M; F)` is injective.
+  refine hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hφ hχφ
+    (le_add_of_nonneg_right hm) (y := sectionChartSobolevInclusion he' φ t' χ hχ b'
+      (by linarith : a + m - m ≤ a) (z • y')) ?_
+  refine sectionChartSobolevInclusion_injective he' φ t' χ hχ b' (by linarith : r ≤ a - m) ?_
+  have h := DFunLike.congr_fun
+    (sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem (he' := he')
+      (φ := φ) (t' := t') (hχ := hχ) (b' := b') hP hψ hρψ hsa (by linarith : r ≤ a - m)
+      (by linarith) le_rfl) x'
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hx, hxy, ← hy] at h
+  rw [← h, sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply,
+    sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply, map_smul, map_smul,
+    sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply]
+
+omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
+  [ContinuousFiberNorm W F] in
+include hψ hρψ hφ hχφ in
+/-- **Coupled eigensections of elliptic operators are smooth.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(E)` be elliptic classical pseudodifferential operators of
+order `m > 0`, and let `r + m ≤ s`. If `x ∈ H^s(M; E)` and `y ∈ H^s(M; F)` satisfy `Q y = z x`
+and `P x = z y` in `H^r` for some `z ∈ ℂ`, then `x` and `y` are smooth sections `u` and `v` with
+`Q v = z u` and `P u = z v`. For `F = E`, `Q = P` and `y = x` these are the eigensections of `P`
+(`exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul`). -/
+theorem exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul_of_eq_smul
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
+    (hm : 0 < m) {r s : ℝ} (hrs : r + m ≤ s) {z : ℂ}
+    {x : sectionChartSobolevSpace he ψ t ρ hρ b s} {y : sectionChartSobolevSpace he' φ t' χ hχ b' s}
+    (hQy : sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q s r y =
+      z • sectionChartSobolevInclusion he ψ t ρ hρ b (by linarith) x)
+    (hPx : sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s r x =
+      z • sectionChartSobolevInclusion he' φ t' χ hχ b' (by linarith) y) :
+    ∃ u v, Q v = z • u ∧ P u = z • v ∧ toSectionChartSobolevSpace he ψ t ρ hρ b s u = x ∧
+      toSectionChartSobolevSpace he' φ t' χ hχ b' s v = y := by
+  -- `x` and `y` lie in every `H^{s + k m}`: `P x = z y` and `Q y = z x` each gain the order `m`.
+  have hk (k : ℕ) : ∃ (x' : sectionChartSobolevSpace he ψ t ρ hρ b (s + k * m))
+      (y' : sectionChartSobolevSpace he' φ t' χ hχ b' (s + k * m)),
+      sectionChartSobolevInclusion he ψ t ρ hρ b
+          (le_add_of_nonneg_right (by positivity)) x' = x ∧
+        sectionChartSobolevInclusion he' φ t' χ hχ b'
+          (le_add_of_nonneg_right (by positivity)) y' = y := by
+    induction k with
+    | zero =>
+      refine ⟨sectionChartSobolevInclusion he ψ t ρ hρ b (by simp) x,
+        sectionChartSobolevInclusion he' φ t' χ hχ b' (by simp) y, ?_, ?_⟩ <;> simp
+    | succ k ih =>
+      obtain ⟨x', y', hx', hy'⟩ := ih
+      obtain ⟨x'', hx''⟩ := exists_sectionChartSobolevInclusion_eq_of_extension_eq_smul he ψ t ρ
+        hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hP hPe hm.le hrs _ hPx hx' hy'
+      obtain ⟨y'', hy''⟩ := exists_sectionChartSobolevInclusion_eq_of_extension_eq_smul he' φ t' χ
+        hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ hQ hQe hm.le hrs _ hQy hy' hx'
+      have hle : s + (k + 1 : ℕ) * m ≤ s + k * m + m := by push_cast; linarith
+      refine ⟨sectionChartSobolevInclusion he ψ t ρ hρ b hle x'',
+        sectionChartSobolevInclusion he' φ t' χ hχ b' hle y'', ?_, ?_⟩
+      · rw [sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply, ← hx', ← hx'',
+          sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply]
+      · rw [sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply, ← hy', ← hy'',
+          sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply]
+  -- So `x` and `y` lie in every Sobolev space, hence are smooth.
+  have hka {a : ℝ} : ∃ k : ℕ, a ≤ s + k * m := by
+    obtain ⟨k, hk⟩ := exists_nat_ge ((a - s) / m)
+    exact ⟨k, by rw [div_le_iff₀ hm] at hk; linarith⟩
+  obtain ⟨u, rfl⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ x).2 fun a _ ↦ by
+    obtain ⟨k, hak⟩ := hka (a := a)
+    obtain ⟨x', -, rfl, -⟩ := hk k
+    exact ⟨sectionChartSobolevInclusion he ψ t ρ hρ b hak x',
+      sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply ..⟩
+  obtain ⟨v, rfl⟩ := (mem_range_toSectionChartSobolevSpace_iff hφ hχφ y).2 fun a _ ↦ by
+    obtain ⟨k, hak⟩ := hka (a := a)
+    obtain ⟨-, y', -, rfl⟩ := hk k
+    exact ⟨sectionChartSobolevInclusion he' φ t' χ hχ b' hak y',
+      sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply ..⟩
+  -- The equations then hold between the smooth sections.
+  refine ⟨u, v, toSectionChartSobolevSpace_injective he ψ t ρ hρ b hψ hρψ r ?_,
+    toSectionChartSobolevSpace_injective he' φ t' χ hχ b' hφ hχφ r ?_, rfl, rfl⟩
+  · rw [← sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (t := t') (hρ := hχ)
+      (b := b') (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) hQ hφ hχφ (by linarith), hQy,
+      map_smul]
+    simp
+  · rw [← sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (t := t) (hρ := hρ)
+      (b := b) (he' := he') (φ := φ) (t' := t') (hχ := hχ) (b' := b') hP hψ hρψ (by linarith), hPx,
+      map_smul]
+    simp
 
 omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E] in
 include hψ hρψ in
@@ -144,45 +270,11 @@ theorem exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_
     (hx : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P s r x =
       z • sectionChartSobolevInclusion he ψ t ρ hρ b (by linarith) x) :
     ∃ u, P u = z • u ∧ toSectionChartSobolevSpace he ψ t ρ hρ b s u = x := by
-  -- The equation `P x = z x` already holds in `H^{s - m}(M; E)`.
-  replace hx : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P s (s - m) x =
-      z • sectionChartSobolevInclusion he ψ t ρ hρ b (sub_le_self s hm.le) x := by
-    have hr : r ≤ s - m := by linarith
-    refine sectionChartSobolevInclusion_injective he ψ t ρ hρ b hr ?_
-    have h := DFunLike.congr_fun
-      (sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem (he' := he) (φ := ψ)
-        (t' := t) (hχ := hρ) (b' := b) hP hψ hρψ le_rfl hr hr le_rfl) x
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      sectionChartSobolevInclusion_self, one_apply_eq_self, hx] at h
-    rw [← h, map_smul, sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply]
-  -- `x` lies in every `H^{s + k m}(M; E)`.
-  have hxk (k : ℕ) : ∃ y : sectionChartSobolevSpace he ψ t ρ hρ b (s + k * m),
-      sectionChartSobolevInclusion he ψ t ρ hρ b
-        (le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) hm.le)) y = x := by
-    induction k with
-    | zero =>
-      refine ⟨sectionChartSobolevInclusion he ψ t ρ hρ b (by simp) x, ?_⟩
-      simp
-    | succ k ih =>
-      -- If `x ∈ H^{s + k m}(M; E)`, then `P x = z x ∈ H^{s + k m}(M; E)`, so
-      -- `x ∈ H^{s + (k + 1) m}(M; E)`.
-      obtain ⟨y, hy⟩ := ih
-      have hk : s + (k + 1 : ℕ) * m - m ≤ s + k * m := by push_cast; linarith
-      refine hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hψ hρψ _
-        (y := sectionChartSobolevInclusion he ψ t ρ hρ b hk (z • y)) ?_
-      rw [hx, ← hy]
-      simp
-  -- So `x` lies in every Sobolev space, hence is smooth.
-  obtain ⟨u, rfl⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ x).2 fun a hsa ↦ by
-    obtain ⟨k, hk⟩ := exists_nat_ge ((a - s) / m)
-    have hka : a ≤ s + k * m := by rw [div_le_iff₀ hm] at hk; linarith
-    obtain ⟨y, rfl⟩ := hxk k
-    exact ⟨sectionChartSobolevInclusion he ψ t ρ hρ b hka y,
-      sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply ..⟩
-  refine ⟨u, toSectionChartSobolevSpace_injective he ψ t ρ hρ b hψ hρψ (s - m) ?_, rfl⟩
-  rw [← sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (t := t) (hρ := hρ) (b := b)
-    (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) hP hψ hρψ le_rfl, hx, map_smul]
-  simp
+  obtain ⟨u, v, -, hPu, hu, hv⟩ :=
+    hPe.exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul_of_eq_smul he
+      ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ hP hP hPe hm hrs hx hx
+  obtain rfl := toSectionChartSobolevSpace_injective he ψ t ρ hρ b hψ hρψ s (hv.trans hu.symm)
+  exact ⟨v, hPu, hu⟩
 
 end IsSectionClassicalElliptic
 
@@ -211,19 +303,6 @@ theorem IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealizat
 /-! ### Smoothness of the kernel -/
 
 section Kernel
-
-variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
-  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
-  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
-  {ι' κ' : Type*} [Fintype ι'] [Fintype κ'] {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
-  (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  (φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ))
-  (t' : ι' → Trivialization W (π W F)) [∀ j, MemTrivializationAtlas (t' j)]
-  (χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet)
-  (b' : Module.Basis κ' ℂ W)
-  (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
-  (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
 
 /-- **The kernel of the realization consists of smooth sections.** On a compact manifold, let
 `Q : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m ≥ 0`. Every
