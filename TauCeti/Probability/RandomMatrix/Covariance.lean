@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.TraceWord.Connected
 public import TauCeti.Probability.RandomMatrix.MomentBounds
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.RandomMatrix.Wigner.Trace.Integrability
 
 /-!
@@ -44,13 +43,11 @@ single-matrix statements are these specializations.
 
 ## Main results
 
-* `TauCeti.integral_trace_list_ofFn_mul_trace_list_ofFn_sub_wignerMatrix` and
-  `TauCeti.integral_trace_pow_mul_trace_pow_sub_wignerMatrix`: the connected two-trace expansion
-  under off-diagonal centering, for words in a family and for powers of one matrix.
+* `TauCeti.integral_trace_list_ofFn_mul_trace_list_ofFn_sub_wignerMatrix`: the connected
+  two-trace expansion of words in a family under off-diagonal centering.
 * `TauCeti.norm_inv_mul_inv_mul_integral_trace_list_ofFn_mul_sub_wignerMatrix_le` and
   `TauCeti.norm_integral_inv_mul_trace_list_ofFn_wignerMatrix_sub_mul_le`, with the single-matrix
-  forms `TauCeti.norm_inv_mul_inv_mul_integral_trace_pow_mul_sub_wignerMatrix_le` and
-  `TauCeti.norm_integral_inv_mul_trace_pow_wignerMatrix_sub_mul_le`: quantitative `O(n⁻²)`
+  form `TauCeti.norm_integral_inv_mul_trace_pow_wignerMatrix_sub_mul_le`: quantitative `O(n⁻²)`
   bounds on normalized two-trace covariances for all `k₁, k₂, n : ℕ`.
 * `TauCeti.integral_norm_inv_mul_trace_list_ofFn_wignerMatrix_sub_sq_le`,
   `TauCeti.integral_norm_inv_mul_trace_pow_wignerMatrix_sub_sq_le` and
@@ -146,24 +143,14 @@ private theorem integral_prod_mul_prod_sub_eq_zero_of_not_connected {k₁ k₂ n
       hξm hηm hindep c₁ w₁ (fun i ↦ w₁ (finRotate k₁ i)) c₂ w₂ (fun j ↦ w₂ (finRotate k₂ j))
       fun i j _ hij ↦ hshare ⟨i, j, hij⟩)
 
-/-- On a finite measure space, the product of the entries read along two closed walks in words of
-a family of Wigner matrices is integrable when the corner entries lie in `L^(k₁ + k₂)`. -/
-private theorem integrable_prod_mul_prod_wignerMatrix_family_apply [IsFiniteMeasure P]
-    {k₁ k₂ n : ℕ}
-    (hξp : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ a ij) (k₁ + k₂ : ℕ) P)
-    (hηp : ∀ a, ∀ i < n, MemLp (η a i) (k₁ + k₂ : ℕ) P) (c₁ : Fin k₁ → κ) (c₂ : Fin k₂ → κ)
-    (w₁ : Fin k₁ → Fin n) (w₂ : Fin k₂ → Fin n) :
-    Integrable (fun ω ↦ (∏ i, wignerMatrix (ξ (c₁ i)) (η (c₁ i)) n ω (w₁ i) (w₁ (finRotate k₁ i))) *
-      ∏ j, wignerMatrix (ξ (c₂ j)) (η (c₂ j)) n ω (w₂ j) (w₂ (finRotate k₂ j))) P := by
-  have h := integrable_fun_prod_of_memLp_card (μ := P) (s := univ)
-    (f := Sum.elim (fun i ω ↦ wignerMatrix (ξ (c₁ i)) (η (c₁ i)) n ω (w₁ i) (w₁ (finRotate k₁ i)))
-      (fun j ω ↦ wignerMatrix (ξ (c₂ j)) (η (c₂ j)) n ω (w₂ j) (w₂ (finRotate k₂ j))))
-    fun t _ ↦ by
-      rw [card_univ, Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
-      cases t with
-      | inl i => exact memLp_wignerMatrix_apply (hξp (c₁ i)) (hηp (c₁ i)) _ _
-      | inr j => exact memLp_wignerMatrix_apply (hξp (c₂ j)) (hηp (c₂ j)) _ _
-  simpa only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr] using h
+/-- The product of the traces of two products of matrices, expanded over pairs of closed walks. -/
+private theorem trace_list_ofFn_prod_mul_trace_list_ofFn_prod {m R : Type*} [Fintype m]
+    [DecidableEq m] [CommSemiring R] {k₁ k₂ : ℕ} [NeZero k₁] [NeZero k₂]
+    (A : Fin k₁ → Matrix m m R) (B : Fin k₂ → Matrix m m R) :
+    (List.ofFn A).prod.trace * (List.ofFn B).prod.trace =
+      ∑ p : (Fin k₁ → m) × (Fin k₂ → m),
+        (∏ i, A i (p.1 i) (p.1 (finRotate k₁ i))) * ∏ j, B j (p.2 j) (p.2 (finRotate k₂ j)) := by
+  rw [trace_list_ofFn_prod, trace_list_ofFn_prod, Fintype.sum_prod_type, Fintype.sum_mul_sum]
 
 /-- **Connected two-trace expansion of Wigner words.** For a family of Wigner matrices whose
 corner entries of size `n` are jointly independent and in `L^(k₁ + k₂)`, with centered strictly
@@ -204,37 +191,20 @@ theorem integral_trace_list_ofFn_mul_trace_list_ofFn_sub_wignerMatrix {k₁ k₂
   · simp [integral_mul_const]
   have : NeZero k₁ := ⟨hk₁⟩
   have : NeZero k₂ := ⟨hk₂⟩
-  have hint {k : ℕ} (hk : k ≤ k₁ + k₂) (c : Fin k → κ) (w : Fin k → Fin n) :
-      Integrable (fun ω ↦ ∏ t, wignerMatrix (ξ (c t)) (η (c t)) n ω (w t) (w (finRotate k t))) P :=
-    integrable_fun_prod_of_memLp_card fun t _ ↦ by
-      simpa using memLp_wignerMatrix_apply
-        (fun ij hij ↦ (hξp (c t) ij hij).mono_exponent (by exact_mod_cast hk))
-        (fun i hi ↦ (hηp (c t) i hi).mono_exponent (by exact_mod_cast hk)) (w t) (w (finRotate k t))
-  simp_rw [trace_list_ofFn_prod]
-  have hmul_sum (ω : Ω) :
-      (∑ w₁ : Fin k₁ → Fin n, ∏ i, wignerMatrix (ξ (c₁ i)) (η (c₁ i)) n ω
-          (w₁ i) (w₁ (finRotate k₁ i))) *
-        (∑ w₂ : Fin k₂ → Fin n, ∏ j, wignerMatrix (ξ (c₂ j)) (η (c₂ j)) n ω
-          (w₂ j) (w₂ (finRotate k₂ j))) =
-      ∑ p : (Fin k₁ → Fin n) × (Fin k₂ → Fin n),
-        (∏ i, wignerMatrix (ξ (c₁ i)) (η (c₁ i)) n ω (p.1 i) (p.1 (finRotate k₁ i))) *
-          (∏ j, wignerMatrix (ξ (c₂ j)) (η (c₂ j)) n ω (p.2 j) (p.2 (finRotate k₂ j))) := by
-    rw [Fintype.sum_prod_type, sum_mul_sum]
-  have hmul_int :
-      (∑ w₁ : Fin k₁ → Fin n, ∫ ω, ∏ i, wignerMatrix (ξ (c₁ i)) (η (c₁ i)) n ω
-          (w₁ i) (w₁ (finRotate k₁ i)) ∂P) *
-        (∑ w₂ : Fin k₂ → Fin n, ∫ ω, ∏ j, wignerMatrix (ξ (c₂ j)) (η (c₂ j)) n ω
-          (w₂ j) (w₂ (finRotate k₂ j)) ∂P) =
-      ∑ p : (Fin k₁ → Fin n) × (Fin k₂ → Fin n),
-        (∫ ω, ∏ i, wignerMatrix (ξ (c₁ i)) (η (c₁ i)) n ω (p.1 i) (p.1 (finRotate k₁ i)) ∂P) *
-          ∫ ω, ∏ j, wignerMatrix (ξ (c₂ j)) (η (c₂ j)) n ω (p.2 j) (p.2 (finRotate k₂ j)) ∂P := by
-    rw [Fintype.sum_prod_type, sum_mul_sum]
-  simp_rw [hmul_sum]
-  rw [integral_finsetSum _ fun p _ ↦
-      integrable_prod_mul_prod_wignerMatrix_family_apply hξp hηp c₁ c₂ p.1 p.2,
-    integral_finsetSum _ fun w₁ _ ↦ hint (Nat.le_add_right k₁ k₂) c₁ w₁,
-    integral_finsetSum _ fun w₂ _ ↦ hint (Nat.le_add_left k₂ k₁) c₂ w₂,
-    hmul_int, ← sum_sub_distrib]
+  simp_rw [trace_list_ofFn_prod_mul_trace_list_ofFn_prod, trace_list_ofFn_prod]
+  rw [integral_finsetSum _ fun p _ ↦ by
+      simpa only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, Function.comp_apply] using
+        integrable_prod_wignerMatrix_family_apply (ι := Fin k₁ ⊕ Fin k₂)
+          (by simpa only [Fintype.card_sum, Fintype.card_fin] using hξp)
+          (by simpa only [Fintype.card_sum, Fintype.card_fin] using hηp) (Sum.elim c₁ c₂)
+          (Sum.elim p.1 p.2) (Sum.elim (p.1 ∘ finRotate k₁) (p.2 ∘ finRotate k₂)),
+    integral_finsetSum _ fun w₁ _ ↦ integrable_prod_wignerMatrix_family_apply
+      (fun a ij hij ↦ (hξp a ij hij).mono_exponent (by simp))
+      (fun a i hi ↦ (hηp a i hi).mono_exponent (by simp)) c₁ w₁ fun i ↦ w₁ (finRotate k₁ i),
+    integral_finsetSum _ fun w₂ _ ↦ integrable_prod_wignerMatrix_family_apply
+      (fun a ij hij ↦ (hξp a ij hij).mono_exponent (by simp))
+      (fun a i hi ↦ (hηp a i hi).mono_exponent (by simp)) c₂ w₂ fun j ↦ w₂ (finRotate k₂ j),
+    Fintype.sum_mul_sum, ← Fintype.sum_prod_type', ← sum_sub_distrib]
   symm
   apply sum_filter_of_ne
   intro p _ hp
@@ -265,50 +235,31 @@ theorem norm_integral_prod_wignerMatrix_family_apply_mul_integral_prod_le
     ‖(∫ ω, ∏ s, wignerMatrix (ξ (c₁ s)) (η (c₁ s)) n ω (u₁ s) (v₁ s) ∂P) *
         ∫ ω, ∏ t, wignerMatrix (ξ (c₂ t)) (η (c₂ t)) n ω (u₂ t) (v₂ t) ∂P‖ ≤
       (Real.sqrt n)⁻¹ ^ (Fintype.card ι₁ + Fintype.card ι₂) * B := by
-  set K := Fintype.card ι₁ + Fintype.card ι₂
-  let F : ι₁ ⊕ ι₂ → Ω × Ω → ℂ := fun x z ↦
-    match x with
-    | .inl s => wignerMatrix (ξ (c₁ s)) (η (c₁ s)) n z.1 (u₁ s) (v₁ s)
-    | .inr t => wignerMatrix (ξ (c₂ t)) (η (c₂ t)) n z.2 (u₂ t) (v₂ t)
-  have hprod : (∫ ω, ∏ s, wignerMatrix (ξ (c₁ s)) (η (c₁ s)) n ω (u₁ s) (v₁ s) ∂P) *
-      (∫ ω, ∏ t, wignerMatrix (ξ (c₂ t)) (η (c₂ t)) n ω (u₂ t) (v₂ t) ∂P) =
-      ∫ z, ∏ x, F x z ∂P.prod P := by
-    rw [← integral_prod_mul]
-    refine integral_congr_ae (.of_forall fun z ↦ ?_)
-    simp [F, Fintype.prod_sum_type]
-  have hcard : Fintype.card (ι₁ ⊕ ι₂) = K := Fintype.card_sum
-  have hK_ne : (K : ℝ) ≠ 0 := by
-    rw [← hcard]
-    exact Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  have hint (x : ι₁ ⊕ ι₂) : Integrable (fun z ↦ ‖F x z‖ ^ K) (P.prod P) := by
-    have hK0 : K ≠ 0 := by rw [← hcard]; exact Fintype.card_ne_zero
-    cases x with
-    | inl s =>
-      exact ((memLp_wignerMatrix_apply (hξp (c₁ s)) (hηp (c₁ s)) (u₁ s)
-        (v₁ s)).integrable_norm_pow hK0).comp_fst P
-    | inr t =>
-      exact ((memLp_wignerMatrix_apply (hξp (c₂ t)) (hηp (c₂ t)) (u₂ t)
-        (v₂ t)).integrable_norm_pow hK0).comp_snd P
-  have hmom (x : ι₁ ⊕ ι₂) : ∫ z, ‖F x z‖ ^ K ∂P.prod P ≤ (Real.sqrt n)⁻¹ ^ K * B := by
-    cases x with
-    | inl s =>
-      simpa [F, integral_fun_fst
-        (fun ω ↦ ‖wignerMatrix (ξ (c₁ s)) (η (c₁ s)) n ω (u₁ s) (v₁ s)‖ ^ K)] using
-        integral_norm_wignerMatrix_apply_pow_le (hξ (c₁ s)) (hη (c₁ s)) (u₁ s) (v₁ s)
-    | inr t =>
-      simpa [F, integral_fun_snd
-        (fun ω ↦ ‖wignerMatrix (ξ (c₂ t)) (η (c₂ t)) n ω (u₂ t) (v₂ t)‖ ^ K)] using
-        integral_norm_wignerMatrix_apply_pow_le (hξ (c₂ t)) (hη (c₂ t)) (u₂ t) (v₂ t)
-  rw [hprod]
-  calc
-    ‖∫ z, ∏ x, F x z ∂P.prod P‖ ≤
-        (K : ℝ)⁻¹ * ∑ x, ∫ z, ‖F x z‖ ^ K ∂P.prod P := by
-      simpa [hcard] using norm_integral_prod_le_inv_card_mul_sum_integral_norm_pow F univ_nonempty
-        (fun x _ ↦ by simpa [hcard] using hint x)
-    _ ≤ (K : ℝ)⁻¹ * ∑ _x : ι₁ ⊕ ι₂, (Real.sqrt n)⁻¹ ^ K * B := by
-      gcongr with x
-      exact hmom x
-    _ = (Real.sqrt n)⁻¹ ^ K * B := by simp [hcard, hK_ne]
+  -- Under `P.prod P`, the two products read the family pulled back along the two projections.
+  let ξ' : κ ⊕ κ → StrictUpper → Ω × Ω → ℂ :=
+    Sum.elim (fun a ij z ↦ ξ a ij z.1) (fun a ij z ↦ ξ a ij z.2)
+  let η' : κ ⊕ κ → ℕ → Ω × Ω → ℝ := Sum.elim (fun a i z ↦ η a i z.1) (fun a i z ↦ η a i z.2)
+  have h := norm_integral_prod_wignerMatrix_family_apply_le (P := P.prod P) (ξ := ξ') (η := η')
+    (Sum.forall.2 ⟨fun a ij hij ↦ by rw [Fintype.card_sum]; exact (hξp a ij hij).comp_fst P,
+      fun a ij hij ↦ by rw [Fintype.card_sum]; exact (hξp a ij hij).comp_snd P⟩)
+    (Sum.forall.2 ⟨fun a i hi ↦ by rw [Fintype.card_sum]; exact (hηp a i hi).comp_fst P,
+      fun a i hi ↦ by rw [Fintype.card_sum]; exact (hηp a i hi).comp_snd P⟩)
+    (Sum.forall.2 ⟨fun a ij hij ↦ (integral_fun_fst (fun ω ↦ ‖ξ a ij ω‖ ^ _)).trans_le <| by
+        simpa only [probReal_univ, one_smul, Fintype.card_sum] using hξ a ij hij,
+      fun a ij hij ↦ (integral_fun_snd (fun ω ↦ ‖ξ a ij ω‖ ^ _)).trans_le <| by
+        simpa only [probReal_univ, one_smul, Fintype.card_sum] using hξ a ij hij⟩)
+    (Sum.forall.2 ⟨fun a i hi ↦ (integral_fun_fst (fun ω ↦ ‖η a i ω‖ ^ _)).trans_le <| by
+        simpa only [probReal_univ, one_smul, Fintype.card_sum] using hη a i hi,
+      fun a i hi ↦ (integral_fun_snd (fun ω ↦ ‖η a i ω‖ ^ _)).trans_le <| by
+        simpa only [probReal_univ, one_smul, Fintype.card_sum] using hη a i hi⟩)
+    (Sum.elim (Sum.inl ∘ c₁) (Sum.inr ∘ c₂)) (Sum.elim u₁ u₂) (Sum.elim v₁ v₂)
+  have h₁ (a : κ) (z : Ω × Ω) : wignerMatrix (ξ' (.inl a)) (η' (.inl a)) n z =
+      wignerMatrix (ξ a) (η a) n z.1 := wignerMatrix_congr z (fun _ _ ↦ rfl) fun _ _ ↦ rfl
+  have h₂ (a : κ) (z : Ω × Ω) : wignerMatrix (ξ' (.inr a)) (η' (.inr a)) n z =
+      wignerMatrix (ξ a) (η a) n z.2 := wignerMatrix_congr z (fun _ _ ↦ rfl) fun _ _ ↦ rfl
+  rw [← integral_prod_mul]
+  simpa only [Fintype.card_sum, Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr,
+    Function.comp_apply, h₁, h₂] using h
 
 private theorem norm_integral_prod_mul_prod_sub_wignerMatrix_le [IsProbabilityMeasure P]
     {k₁ k₂ n : ℕ} [Nonempty (Fin k₁ ⊕ Fin k₂)] {B : ℝ}
@@ -429,16 +380,13 @@ private theorem integrable_trace_list_ofFn_mul_trace_list_ofFn_wignerMatrix [IsF
       c₁).mul_const _
   have : NeZero k₁ := ⟨hk₁⟩
   have : NeZero k₂ := ⟨hk₂⟩
-  have hprod (ω : Ω) : (List.ofFn fun i ↦ wignerMatrix (ξ (c₁ i)) (η (c₁ i)) n ω).prod.trace *
-      (List.ofFn fun j ↦ wignerMatrix (ξ (c₂ j)) (η (c₂ j)) n ω).prod.trace =
-      ∑ p : (Fin k₁ → Fin n) × (Fin k₂ → Fin n),
-        (∏ i, wignerMatrix (ξ (c₁ i)) (η (c₁ i)) n ω (p.1 i) (p.1 (finRotate k₁ i))) *
-          (∏ j, wignerMatrix (ξ (c₂ j)) (η (c₂ j)) n ω (p.2 j) (p.2 (finRotate k₂ j))) := by
-    rw [trace_list_ofFn_prod, trace_list_ofFn_prod, sum_mul_sum, ← univ_product_univ,
-      sum_product]
-  simp_rw [hprod]
-  exact integrable_finsetSum _ fun p _ ↦
-    integrable_prod_mul_prod_wignerMatrix_family_apply hξp hηp c₁ c₂ p.1 p.2
+  simp_rw [trace_list_ofFn_prod_mul_trace_list_ofFn_prod]
+  refine integrable_finsetSum _ fun p _ ↦ ?_
+  simpa only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, Function.comp_apply] using
+    integrable_prod_wignerMatrix_family_apply (ι := Fin k₁ ⊕ Fin k₂)
+      (by simpa only [Fintype.card_sum, Fintype.card_fin] using hξp)
+      (by simpa only [Fintype.card_sum, Fintype.card_fin] using hηp) (Sum.elim c₁ c₂)
+      (Sum.elim p.1 p.2) (Sum.elim (p.1 ∘ finRotate k₁) (p.2 ∘ finRotate k₂))
 
 /-- **Centered normalized two-trace covariance bound for Wigner words.** For a nonempty index type
 `κ`, under jointly independent entries in the `n × n` corners in `L^(k₁ + k₂)` with centered
@@ -562,64 +510,6 @@ end MomentBounds
 end Family
 
 variable {ξ : StrictUpper → Ω → ℂ} {η : ℕ → Ω → ℝ}
-
-/-- **Connected two-trace expansion of Wigner moments.** For independent entries in the `n × n`
-corner in `L^(k₁ + k₂)` with centered strictly upper coordinates, subtracting the product of
-expected traces from the expected product of traces restricts the double walk sum to pairs
-`(w₁, w₂)` that share at least one unordered cyclic edge and have no singleton nonloop unordered
-cyclic edge across `Fin k₁ ⊕ Fin k₂`. -/
-theorem integral_trace_pow_mul_trace_pow_sub_wignerMatrix {k₁ k₂ n : ℕ}
-    (hindep : iIndepFun
-      (fun r : {ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n} ↦
-        Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P)
-    (hξzero : ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ξ ij ω ∂P = 0)
-    (hξp : ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ ij) (k₁ + k₂ : ℕ) P)
-    (hηp : ∀ i < n, MemLp (η i) (k₁ + k₂ : ℕ) P) :
-    (∫ ω, (wignerMatrix ξ η n ω ^ k₁).trace * (wignerMatrix ξ η n ω ^ k₂).trace ∂P) -
-        (∫ ω, (wignerMatrix ξ η n ω ^ k₁).trace ∂P) *
-          (∫ ω, (wignerMatrix ξ η n ω ^ k₂).trace ∂P) =
-      ∑ p : (Fin k₁ → Fin n) × (Fin k₂ → Fin n) with
-        (∃ i j, s(p.1 i, p.1 (finRotate k₁ i)) = s(p.2 j, p.2 (finRotate k₂ j))) ∧
-          ∀ t : Fin k₁ ⊕ Fin k₂,
-            Sum.elim p.1 p.2 t ≠
-              Sum.elim (fun i ↦ p.1 (finRotate k₁ i)) (fun j ↦ p.2 (finRotate k₂ j)) t →
-              ∃ t' ≠ t,
-                Sum.elim (fun i ↦ s(p.1 i, p.1 (finRotate k₁ i)))
-                  (fun j ↦ s(p.2 j, p.2 (finRotate k₂ j))) t' =
-                Sum.elim (fun i ↦ s(p.1 i, p.1 (finRotate k₁ i)))
-                  (fun j ↦ s(p.2 j, p.2 (finRotate k₂ j))) t,
-        ((∫ ω, (∏ i, wignerMatrix ξ η n ω (p.1 i) (p.1 (finRotate k₁ i))) *
-            (∏ j, wignerMatrix ξ η n ω (p.2 j) (p.2 (finRotate k₂ j))) ∂P) -
-          (∫ ω, ∏ i, wignerMatrix ξ η n ω (p.1 i) (p.1 (finRotate k₁ i)) ∂P) *
-            ∫ ω, ∏ j, wignerMatrix ξ η n ω (p.2 j) (p.2 (finRotate k₂ j)) ∂P) := by
-  simpa only [List.ofFn_const, List.prod_replicate] using
-    integral_trace_list_ofFn_mul_trace_list_ofFn_sub_wignerMatrix (ξ := fun _ : Unit ↦ ξ)
-      (η := fun _ ↦ η) (iIndepFun_unit_family_of_iIndepFun hindep) (fun _ ↦ hξzero)
-      (fun _ ↦ hξp) (fun _ ↦ hηp) (fun _ ↦ ()) (fun _ ↦ ())
-
-/-- **Normalized two-trace covariance bound (uncentered difference form).** Under independent
-entries in the `n × n` corner in `L^(k₁ + k₂)` with centered strictly upper coordinates and
-`(k₁ + k₂)`-th absolute moments bounded by `B`, the covariance of the normalized traces
-`(n : ℂ)⁻¹ * tr(Hₙ ^ k₁)` and `(n : ℂ)⁻¹ * tr(Hₙ ^ k₂)` has norm at most
-`2 * ((k₁ + k₂) / 2)^(k₁ + k₂) * B / n²` for all `k₁, k₂, n : ℕ`. -/
-theorem norm_inv_mul_inv_mul_integral_trace_pow_mul_sub_wignerMatrix_le {k₁ k₂ n : ℕ} {B : ℝ}
-    (hindep : iIndepFun
-      (fun r : {ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n} ↦
-        Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P)
-    (hξzero : ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ξ ij ω ∂P = 0)
-    (hξp : ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ ij) (k₁ + k₂ : ℕ) P)
-    (hηp : ∀ i < n, MemLp (η i) (k₁ + k₂ : ℕ) P)
-    (hξ : ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ‖ξ ij ω‖ ^ (k₁ + k₂) ∂P ≤ B)
-    (hη : ∀ i < n, ∫ ω, ‖η i ω‖ ^ (k₁ + k₂) ∂P ≤ B) :
-    ‖(n : ℂ)⁻¹ * (n : ℂ)⁻¹ *
-        ((∫ ω, (wignerMatrix ξ η n ω ^ k₁).trace * (wignerMatrix ξ η n ω ^ k₂).trace ∂P) -
-          (∫ ω, (wignerMatrix ξ η n ω ^ k₁).trace ∂P) *
-            ∫ ω, (wignerMatrix ξ η n ω ^ k₂).trace ∂P)‖ ≤
-      2 * ((((k₁ + k₂) / 2 : ℕ) : ℝ) ^ (k₁ + k₂)) * B / (n : ℝ) ^ 2 := by
-  simpa only [List.ofFn_const, List.prod_replicate] using
-    norm_inv_mul_inv_mul_integral_trace_list_ofFn_mul_sub_wignerMatrix_le (ξ := fun _ : Unit ↦ ξ)
-      (η := fun _ ↦ η) (iIndepFun_unit_family_of_iIndepFun hindep) (fun _ ↦ hξzero)
-      (fun _ ↦ hξp) (fun _ ↦ hηp) (fun _ ↦ hξ) (fun _ ↦ hη) (fun _ ↦ ()) (fun _ ↦ ())
 
 /-- **Centered normalized two-trace covariance bound.** Under independent entries in the `n × n`
 corner in `L^(k₁ + k₂)` with centered strictly upper coordinates and `(k₁ + k₂)`-th absolute

@@ -230,20 +230,6 @@ end Family
 
 variable {ξ : StrictUpper → Ω → ℂ} {η : ℕ → Ω → ℝ}
 
-/-- Uniform `k`th absolute moments on the `n × n` corner bound every expected product of `k`
-entries of the `n × n` Wigner matrix, indexed by a finite nonempty type `ι` of cardinality `k`.
-The positions may repeat, and no independence or centering is required. -/
-theorem norm_integral_prod_wignerMatrix_apply_le {ι : Type*} [Fintype ι] [Nonempty ι]
-    {n : ℕ} {B : ℝ}
-    (hξp : ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ ij) (Fintype.card ι) P)
-    (hηp : ∀ i < n, MemLp (η i) (Fintype.card ι) P)
-    (hξ : ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ‖ξ ij ω‖ ^ Fintype.card ι ∂P ≤ B)
-    (hη : ∀ i < n, ∫ ω, ‖η i ω‖ ^ Fintype.card ι ∂P ≤ B) (u v : ι → Fin n) :
-    ‖∫ ω, ∏ t, wignerMatrix ξ η n ω (u t) (v t) ∂P‖ ≤
-      (Real.sqrt n)⁻¹ ^ Fintype.card ι * B :=
-  norm_integral_prod_wignerMatrix_family_apply_le (ξ := fun _ : Unit ↦ ξ) (η := fun _ ↦ η)
-    (fun _ ↦ hξp) (fun _ ↦ hηp) (fun _ ↦ hξ) (fun _ ↦ hη) (fun _ ↦ ()) u v
-
 /-- Under a uniform `k`th absolute moment bound `B` on the `n × n` corner, the sum over any
 collection of length-`k` cyclic Wigner words visiting at most `r` vertices has norm at most
 `r^k n^r (√n)⁻ᵏ B`, for `k ≠ 0`. No independence or centering is required. -/

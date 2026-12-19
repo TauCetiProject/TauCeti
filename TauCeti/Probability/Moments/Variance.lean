@@ -26,7 +26,6 @@ import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
-import TauCeti.Probability.Moments.Chebyshev
 import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
@@ -58,9 +57,7 @@ everywhere strongly measurable, almost everywhere nonnegative real function, and
 functions on finite measure spaces, the deviation of each from its own integral (its mean when the
 measure is a probability measure) tends to zero in measure when the variances tend to zero
 (Chebyshev), and almost everywhere on a fixed finite measure space when the variances are summable
-(Borel--Cantelli); the integrals themselves may vary and need not converge. More generally,
-square-integrable functions with values in a normed group and summable second moments tend to zero
-almost everywhere, for any measure.
+(Borel--Cantelli); the integrals themselves may vary and need not converge.
 
 On a probability space, the standardized variable `(X - E[X]) / √Var[X]` has mean `0`, and second
 moment `1` when the variance is nonzero: these are the normalizations under which central and
@@ -136,8 +133,6 @@ deviation `√Var[X]`.
 * `TauCeti.Probability.ae_tendsto_sub_integral_of_summable_variance`: on a finite measure space,
   summable variances imply that the deviations of square-integrable functions from their own
   integrals (their means when the measure is a probability measure) tend to zero almost everywhere.
-* `TauCeti.Probability.ae_tendsto_zero_of_summable_integral_norm_sq`: square-integrable functions
-  with values in a normed group and summable second moments tend to zero almost everywhere.
 * `MeasureTheory.AEStronglyMeasurable.integral_pos_of_nonneg_ae_of_variance_ne_zero`: on a finite
   measure space, an almost everywhere strongly measurable, almost everywhere nonnegative real
   function with nonzero variance has strictly positive integral.
@@ -671,18 +666,6 @@ theorem ae_tendsto_sub_integral_of_summable_variance {Ω : Type*} [MeasurableSpa
   refine ne_top_of_le_ne_top (hvar.div_const (ε ^ 2)).tsum_ofReal_ne_top
     (tsum_le_tsum fun n ↦ ?_)
   simpa only [Pi.zero_apply, Real.dist_eq, sub_zero] using meas_ge_le_variance_div_sq (hX n) hε
-
-/-- **Borel--Cantelli almost-everywhere convergence from summable second moments.** If
-square-integrable functions with values in a normed group have summable second moments
-`∫ ‖f n‖ ^ 2`, then they converge to zero almost everywhere. The measure need not be finite. -/
-theorem ae_tendsto_zero_of_summable_integral_norm_sq {Ω E : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [NormedAddCommGroup E] {f : ℕ → Ω → E} (hf : ∀ n, MemLp (f n) 2 P)
-    (hsum : Summable fun n ↦ ∫ ω, ‖f n ω‖ ^ 2 ∂P) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ f n ω) atTop (𝓝 0) := by
-  filter_upwards [ae_tendsto_div_of_summable_integral_sq_div (b := 1)
-    (fun n ↦ (hf n).integrable_norm_pow two_ne_zero)
-    (by simpa only [Pi.one_apply, one_pow, div_one] using hsum)] with ω hω
-  exact tendsto_zero_iff_norm_tendsto_zero.2 (by simpa only [Pi.one_apply, div_one] using hω)
 
 section ProdSections
 

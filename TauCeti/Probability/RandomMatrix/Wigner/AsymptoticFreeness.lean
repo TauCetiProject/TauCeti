@@ -13,7 +13,7 @@ public import TauCeti.Probability.FreeProbability.Semicircular.System
 public import TauCeti.Probability.RandomMatrix.MomentBounds
 import Mathlib.Analysis.PSeries
 import TauCeti.Data.Nat.Factorial.Asymptotics
-import TauCeti.Probability.Moments.Variance
+import TauCeti.Probability.Moments.Chebyshev
 import TauCeti.Probability.Moments.WeakConvergence
 import TauCeti.Probability.RandomMatrix.Covariance
 import TauCeti.Probability.RandomMatrix.Wigner.Trace.Integrability
@@ -324,15 +324,26 @@ theorem ae_tendsto_inv_mul_trace_list_ofFn_wignerMatrix_sub_integral {k : ℕ} {
   have hs : Summable fun n : ℕ ↦ 2 * (k : ℝ) ^ (2 * k) * B / (n : ℝ) ^ 2 := by
     simpa only [div_eq_mul_inv] using
       (Real.summable_nat_pow_inv.mpr one_lt_two).mul_left (2 * (k : ℝ) ^ (2 * k) * B)
-  refine Probability.ae_tendsto_zero_of_summable_integral_norm_sq (fun n ↦ ?_)
-    (Summable.of_nonneg_of_le (fun n ↦ integral_nonneg fun _ ↦ sq_nonneg _) (fun n ↦ ?_) hs)
-  · exact ((memLp_trace_list_ofFn_wignerMatrix (p := 2) (n := n) (fun _ ↦ inferInstance)
+  -- `X n` is the fluctuation of the normalized trace of the word in the matrices of size `n`.
+  set X : ℕ → Ω → ℂ := fun n ω ↦
+    (n : ℂ)⁻¹ * (List.ofFn fun t ↦ wignerMatrix (ξ (c t)) (η (c t)) n ω).prod.trace -
+      ∫ ω', (n : ℂ)⁻¹ * (List.ofFn fun t ↦ wignerMatrix (ξ (c t)) (η (c t)) n ω').prod.trace ∂P
+  have hX (n : ℕ) : MemLp (X n) 2 P :=
+    ((memLp_trace_list_ofFn_wignerMatrix (p := 2) (n := n) (fun _ ↦ inferInstance)
       (fun a ij _ ↦ by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hξp a ij)
       (fun a i _ ↦ by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hηp a i) c).const_mul
       _).sub (memLp_const _)
-  · exact integral_norm_inv_mul_trace_list_ofFn_wignerMatrix_sub_sq_le
-      (iIndepFun_prod_sumElim_ofReal_subtype_lt hindep) (fun a ij _ ↦ hξzero a ij)
-      (fun a ij _ ↦ hξp a ij) (fun a i _ ↦ hηp a i) (fun a ij _ ↦ hξ a ij) (fun a i _ ↦ hη a i) c
+  have hXs : Summable fun n ↦ ∫ ω, ‖X n ω‖ ^ 2 ∂P :=
+    .of_nonneg_of_le (fun n ↦ integral_nonneg fun _ ↦ sq_nonneg _)
+      (fun n ↦ integral_norm_inv_mul_trace_list_ofFn_wignerMatrix_sub_sq_le
+        (iIndepFun_prod_sumElim_ofReal_subtype_lt hindep) (fun a ij _ ↦ hξzero a ij)
+        (fun a ij _ ↦ hξp a ij) (fun a i _ ↦ hηp a i) (fun a ij _ ↦ hξ a ij)
+        (fun a i _ ↦ hη a i) c) hs
+  -- Chebyshev's inequality and the Borel–Cantelli lemma, applied to the norms `‖X n‖`.
+  filter_upwards [ae_tendsto_div_of_summable_integral_sq_div (b := 1)
+    (fun n ↦ (hX n).integrable_norm_pow two_ne_zero)
+    (by simpa only [Pi.one_apply, one_pow, div_one] using hXs)] with ω hω
+  exact tendsto_zero_iff_norm_tendsto_zero.2 (by simpa only [Pi.one_apply, div_one] using hω)
 
 /-- **Independent Wigner matrices are asymptotically free, almost surely**
 (Anderson–Guionnet–Zeitouni, Theorem 5.4.2, without the deterministic matrices). Let the entries
@@ -368,7 +379,8 @@ theorem ae_tendstoInMoments_wignerMatrix [Countable κ] [DecidableEq κ] {A : Ty
       hσ hindep hξzero hξsq (hξp _) (hηp _) hBξ hBη w.get
     filter_upwards [ae_tendsto_inv_mul_trace_list_ofFn_wignerMatrix_sub_integral hindep hξzero
       (hξp _) (hηp _) hBξ' hBη' w.get] with ω hω
-    simpa [integral_const_mul] using hω.add hmean
+    simpa only [List.get_eq_getElem, integral_const_mul, sub_add_cancel, zero_add] using
+      hω.add hmean
   filter_upwards [ae_all_iff.2 hword] with ω hω
   refine tendstoInMoments_iff.2 fun w ↦ ?_
   simpa only [LinearMap.smul_apply, traceLinearMap_apply, smul_eq_mul, Function.comp_def,
@@ -412,7 +424,9 @@ theorem ae_tendsto_spectralMeasure_lift_wignerMatrix [Countable κ] [DecidableEq
   rw [starDistribution_apply, map_pow] at hk
   rw [ProbabilityMeasure.coe_mk, φ.ofReal_integral_pow_law ha]
   refine hk.congr fun n ↦ ?_
-  simpa [starDistribution_apply] using (ofReal_integral_pow_spectralMeasure (𝕜 := ℂ) _
-    (hp.map (StarPolynomial.lift fun a ↦ wignerMatrix (ξ a) (η a) (n + 1) ω)).isHermitian k).symm
+  simpa only [Nat.cast_add, Nat.cast_one, starDistribution_apply, map_pow, LinearMap.smul_apply,
+    traceLinearMap_apply, smul_eq_mul, Fintype.card_fin, Complex.coe_algebraMap] using
+    (ofReal_integral_pow_spectralMeasure (𝕜 := ℂ) _
+      (hp.map (StarPolynomial.lift fun a ↦ wignerMatrix (ξ a) (η a) (n + 1) ω)).isHermitian k).symm
 
 end TauCeti

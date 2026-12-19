@@ -403,8 +403,8 @@ theorem integral_trace_list_ofFn_wignerMatrix_eq_sum [DecidableEq κ] {k n : ℕ
         ∫ ω, ∏ t, wignerMatrix (ξ (c t)) (η (c t)) n ω (w t) (w (finRotate k t)) ∂P := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   simp_rw [trace_list_ofFn_prod]
-  rw [integral_finsetSum _ fun w _ ↦ integrable_fun_prod_of_memLp_card fun t _ ↦ by
-    simpa using memLp_wignerMatrix_apply (hξk (c t)) (hηk (c t)) (w t) (w (finRotate k t))]
+  rw [integral_finsetSum _ fun w _ ↦ integrable_prod_wignerMatrix_family_apply (P := P) (ξ := ξ)
+    (η := η) (by simpa using hξk) (by simpa using hηk) c w fun t ↦ w (finRotate k t)]
   refine (Finset.sum_filter_of_ne fun w _ hw t hne ↦ ?_).symm
   by_contra! h
   exact hw (integral_prod_wignerMatrix_family_apply_eq_zero_of_ne
