@@ -10,13 +10,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Period
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
-import TauCeti.AlgebraicGeometry.Cohomology.Trivial
-import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 import TauCeti.AlgebraicGeometry.Curves.Degree.RationalPoint
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
-import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 import TauCeti.AlgebraicGeometry.Curves.Genus.Zero
 import TauCeti.AlgebraicGeometry.LineBundle.GenusZero.Degree
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
@@ -382,44 +376,6 @@ theorem curvePeriod_eq_one_of_genus_eq_zero
   have h := (curvePeriod_dvd_iff f₀ (d := 1)).2 ⟨a, ha⟩
   exact Nat.dvd_one.mp (Int.natCast_dvd_natCast.mp h)
 
-/-- A smooth proper geometrically connected genus-zero curve has an effective Cartier divisor of
-degree two. -/
-private theorem exists_isEffectiveCartier_finrank_eq_two_of_genus_eq_zero
-    (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0) :
-    ∃ I : X.IdealSheafData, I.IsEffectiveCartier ∧ (I.subschemeι ≫ f₀).finrank default = 2 := by
-  refine InvertibleSheaf.smoothCurveInstancesElim (k := k) (X := X) ?_
-  intro _ _ _ _ _ _ _ _ _
-  -- A line-bundle class of degree two exists with or without a rational point.
-  obtain ⟨c, hc⟩ : ∃ c : LineBundleClass X, c.eulerDegree k = 2 := by
-    by_cases hs : ∃ s : S₀ ⟶ X, s ≫ f₀ = 𝟙 S₀
-    · obtain ⟨s, hs⟩ := hs
-      exact LineBundleClass.eulerDegree_surjective_of_smooth_of_section hs 2
-    · exact (LineBundleClass.mem_range_eulerDegree_iff_even_of_genus_eq_zero_of_no_section
-        hg hs 2).2 even_two
-  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
-  rw [LineBundleClass.eulerDegree_mk] at hc
-  -- By Riemann–Roch it has a nonzero section, whose zero divisor has degree two.
-  have hpos : 0 < Module.finrank k (Scheme.Modules.Cohomology L.obj 0) := by
-    have hdegree := L.eulerDegree_eq_finrank_sub k
-    have htrivial := Scheme.Modules.finrank_cohomology_zero_trivial_pos k (X := X)
-    omega
-  obtain ⟨s, hs⟩ := (Scheme.Modules.finrank_cohomology_zero_pos_iff_of_isProper k L.obj).mp hpos
-  obtain ⟨I, hI, -, hd⟩ := L.exists_isEffectiveCartier_eulerDegree_eq_of_ne_zero k s hs
-  exact ⟨I, hI, by omega⟩
-
-/-- On a smooth proper geometrically connected genus-zero curve without a rational point, every
-effective Cartier divisor has even degree. -/
-private theorem even_finrank_of_isEffectiveCartier_of_genus_eq_zero
-    (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0)
-    (hs : ¬ ∃ s : S₀ ⟶ X, s ≫ f₀ = 𝟙 S₀) {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
-    Even ((I.subschemeι ≫ f₀).finrank default : ℤ) := by
-  refine InvertibleSheaf.smoothCurveInstancesElim (k := k) (X := X) ?_
-  intro _ _ _ _ _ _ _ _ _
-  have := hI.isFinite_subschemeι_comp (f := f₀)
-  rw [← hI.eulerDegree_inv_mk_toInvertibleSheaf k I default]
-  exact (LineBundleClass.mem_range_eulerDegree_iff_even_of_genus_eq_zero_of_no_section
-    hg hs _).1 ⟨_, rfl⟩
-
 /-! The `k`-rational divisors of `Div_{X/k}(k)` are divisors on the base change
 `Spec k ×_k X` of `X` along the identity, a smooth proper geometrically connected curve over `k`
 of the same genus. -/
@@ -428,6 +384,13 @@ section BaseChange
 
 /-- The base change of `X` along the identity of `Spec k`, as a scheme over `k`. -/
 private noncomputable local instance : (pullback (𝟙 S₀) f₀).Over S₀ := ⟨pullback.fst _ _⟩
+
+omit [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
+  [GeometricallyConnected (X ↘ Spec (.of k))] in
+/-- The chosen `Over` instance uses the first projection as its structure morphism. -/
+@[simp]
+private theorem pullback_id_over :
+    pullback (𝟙 S₀) f₀ ↘ S₀ = pullback.fst (𝟙 S₀) f₀ := rfl
 
 private local instance : IsProper (pullback (𝟙 S₀) f₀ ↘ S₀) :=
   inferInstanceAs (IsProper (pullback.fst _ _))
@@ -446,7 +409,10 @@ private theorem finrank_cohomology_one_trivial_pullback_id :
     Module.finrank k
         (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (pullback (𝟙 S₀) f₀)).obj 1) =
       Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) := by
-  have : (pullback.snd (𝟙 S₀) f₀).IsOver S₀ := ⟨pullback.condition.symm.trans (Category.comp_id _)⟩
+  have : (pullback.snd (𝟙 S₀) f₀).IsOver S₀ := by
+    constructor
+    rw [pullback_id_over]
+    exact pullback.condition.symm.trans (Category.comp_id _)
   exact (pullback.snd (𝟙 S₀) f₀).finrank_cohomology_trivial_of_isIso k 1
 
 /-- **A genus-zero curve has index dividing two**: it has an effective divisor of degree two over
@@ -454,8 +420,10 @@ private theorem finrank_cohomology_one_trivial_pullback_id :
 theorem curveIndex_dvd_two_of_genus_eq_zero
     (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0) :
     curveIndex f₀ ∣ 2 := by
-  obtain ⟨I, hI, hd⟩ := exists_isEffectiveCartier_finrank_eq_two_of_genus_eq_zero
-    (X := pullback (𝟙 S₀) f₀) (finrank_cohomology_one_trivial_pullback_id.trans hg)
+  obtain ⟨I, hI, hd⟩ :=
+    Scheme.IdealSheafData.exists_isEffectiveCartier_finrank_eq_two_of_genus_eq_zero
+      (X := pullback (𝟙 S₀) f₀) (finrank_cohomology_one_trivial_pullback_id.trans hg)
+  rw [pullback_id_over] at hd
   refine curveIndex_dvd f₀
     ⟨⟨I, (mem_relativeEffectiveCartierSubfunctor_obj_iff f₀).2
       ((Scheme.IdealSheafData.isRelativeEffectiveCartier_iff_isEffectiveCartier I
@@ -476,13 +444,14 @@ theorem curveIndex_eq_two_of_genus_eq_zero_of_no_section
     rintro ⟨s, hs'⟩
     refine hs ⟨s ≫ pullback.snd _ _, ?_⟩
     rw [Category.assoc, ← pullback.condition, Category.comp_id]
-    exact hs'
+    simpa only [pullback_id_over] using hs'
   rintro d ⟨⟨I, hrel⟩, hd⟩
   have hI := (Scheme.IdealSheafData.isRelativeEffectiveCartier_iff_isEffectiveCartier I
     (pullback.fst (𝟙 S₀) f₀)).1 ((mem_relativeEffectiveCartierSubfunctor_obj_iff f₀).1 hrel)
-  have h := even_finrank_of_isEffectiveCartier_of_genus_eq_zero
+  have h := Scheme.IdealSheafData.even_finrank_of_isEffectiveCartier_of_genus_eq_zero
     (X := pullback (𝟙 S₀) f₀) (finrank_cohomology_one_trivial_pullback_id.trans hg) hs' hI
-  have hd' : (I.subschemeι ≫ pullback (𝟙 S₀) f₀ ↘ S₀).finrank (default : S₀) = d :=
+  rw [pullback_id_over] at h
+  have hd' : (I.subschemeι ≫ pullback.fst (𝟙 S₀) f₀).finrank (default : S₀) = d :=
     congrFun ((mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f₀).1 hd) (default : S₀)
   rw [hd'] at h
   exact (Int.even_natCast d).1 h |>.two_dvd
