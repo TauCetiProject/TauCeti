@@ -98,7 +98,7 @@ theorem existsUnique_dynkinType_of_connected (h : B.IsSkewSymmetrizable)
     ∃! t : DynkinType, t.Valid ∧ ∃ (w : List K) (e : K ≃ Fin t.rank),
       ∀ i j, (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion i j =
         t.cartanMatrixᵀ (e i) (e j) := by
-  obtain ⟨s, h⟩ := h.exists_symmetrizer
+  obtain ⟨s, h⟩ := h
   obtain ⟨w, hw⟩ := hft
   have hconn_w : (diagramGraph
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanionᵀ).Connected := by
@@ -245,7 +245,7 @@ theorem exists_equiv_matrixMutationWord_eq_iff_dynkinTypeOfConnected_eq
     rw [← heq] at hex
     obtain ⟨w₂, e₂, hw₂⟩ := hex
     exact exists_equiv_matrixMutationWord_eq_of_dynkinType_eq
-      h₁.exists_symmetrizer.choose_spec h₂.exists_symmetrizer.choose_spec
+      h₁.choose_spec h₂.choose_spec
       e₁ hw₁ e₂ hw₂
 
 /-- Two connected finite-type skew-symmetrizable matrices have the same mutation class up to

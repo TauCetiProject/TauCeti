@@ -424,7 +424,7 @@ protected theorem _root_.Matrix.IsSkewSymmetrizer.matrixMutation (h : B.IsSkewSy
 /-- A single matrix mutation preserves skew-symmetrizability. -/
 protected theorem _root_.Matrix.IsSkewSymmetrizable.matrixMutation (h : B.IsSkewSymmetrizable)
     (k : K) : (matrixMutation (Function.Embedding.refl K) B k).IsSkewSymmetrizable :=
-  (h.exists_symmetrizer.choose_spec.matrixMutation k).isSkewSymmetrizable
+  (h.choose_spec.matrixMutation k).isSkewSymmetrizable
 
 end skewSymmetrizer
 

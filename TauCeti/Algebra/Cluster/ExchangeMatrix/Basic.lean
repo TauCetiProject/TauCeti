@@ -182,6 +182,7 @@ section SkewSymmetrizable
 variable [Ring R] [PartialOrder R]
 
 /-- A matrix is skew-symmetrizable if it admits a positive skew-symmetrizer. -/
+@[expose]
 def IsSkewSymmetrizable {K : Type*} (B : Matrix K K R) : Prop :=
   ∃ s, B.IsSkewSymmetrizer s
 
@@ -202,9 +203,6 @@ protected theorem IsSkewSymmetrizable.fromBlocks {K₁ K₂ : Type*}
 protected theorem IsSkewSymmetrizable.submatrix {K K' : Type*} {B : Matrix K K R}
     (h : B.IsSkewSymmetrizable) (e : K' → K) : (B.submatrix e e).IsSkewSymmetrizable :=
   (h.choose_spec.submatrix e).isSkewSymmetrizable
-
-theorem IsSkewSymmetrizable.exists_symmetrizer {K : Type*} {B : Matrix K K R}
-    (h : B.IsSkewSymmetrizable) : ∃ s, B.IsSkewSymmetrizer s := h
 
 end SkewSymmetrizable
 
