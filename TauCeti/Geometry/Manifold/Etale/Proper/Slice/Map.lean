@@ -19,10 +19,13 @@ their arrows from `x` to `y` are the elements `g ∈ G` with `g • σ x = σ y`
 a prefunctor between them (`CategoryTheory.InducedCategory.actionCategoryPrefunctor`). For the
 charts of the total arrows pulled back along the source, it is smooth on total arrows whenever both
 slice maps `(h, y) ↦ h • σ y` and `(h, y) ↦ h • τ y` are local diffeomorphisms
-(`CategoryTheory.InducedCategory.contMDiff_mapTotal_actionCategoryPrefunctor`). So when the two
-conditions are equivalent the two presentations have exactly the same invariant forms
+(`CategoryTheory.InducedCategory.contMDiff_mapTotal_actionCategoryPrefunctor`), and it pulls every
+invariant form of the second presentation back to an invariant form of the first
+(`CategoryTheory.InducedCategory.invariantForms_le_of_smul_eq_imp`). So when the two conditions are
+equivalent the two presentations have exactly the same invariant forms
 (`CategoryTheory.InducedCategory.invariantForms_eq_of_smul_eq_iff`): a form on `X` presents a form
-on the orbit space of `M` exactly when it presents one on the orbit space of `N`.
+on the open subset `G • σ(X) / G` of the orbit space of `M` exactly when it presents one on the
+open subset `G • τ(X) / G` of the orbit space of `N`.
 
 The main instance is transport along an equivariant map. If `e : M → N` is a local diffeomorphism
 with `e (g • m) = g • e m` and the slice map of `σ` is a local diffeomorphism, then so is the slice
@@ -32,8 +35,9 @@ slice map of `σ` followed by `e`. If `e` is moreover injective, an element `g` 
 along `e ∘ σ` are identified, with the same invariant forms
 (`CategoryTheory.InducedCategory.invariantForms_comp_eq_of_injective`). Applied to an equivariant
 diffeomorphism between two locally free levels of a moment map, this identifies the orbifold
-presentations of their reduced spaces built from corresponding slices; every label is kept,
-including those acting trivially on the slices.
+presentations of the open subsets `G • σ(X) / G` and `G • e(σ(X)) / G` of their reduced spaces,
+built from corresponding slices, which present the whole reduced spaces when `σ` meets every
+orbit; every label is kept, including those acting trivially on the slices.
 
 ## Main definitions
 
@@ -44,10 +48,10 @@ including those acting trivially on the slices.
 
 * `CategoryTheory.InducedCategory.contMDiff_mapTotal_actionCategoryPrefunctor`: it is smooth on
   total arrows.
+* `CategoryTheory.InducedCategory.invariantForms_le_of_smul_eq_imp`: it pulls invariant forms back
+  to invariant forms.
 * `CategoryTheory.InducedCategory.invariantForms_eq_of_smul_eq_iff`: slice presentations with the
   same labels between the same objects have the same invariant forms.
-* `TauCeti.isLocalDiffeomorph_smul_comp_of_isLocalDiffeomorph_smul`: composing slices with an
-  equivariant local diffeomorphism gives slices.
 * `CategoryTheory.InducedCategory.invariantForms_comp_eq_of_injective`: composing slices with an
   injective equivariant local diffeomorphism does not change the invariant forms of the slice
   presentation.
@@ -160,6 +164,53 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [TopologicalSpace X] [ChartedSpace K X] [IsManifold J ∞ X] {σ : X → M} {τ : X → N}
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ}
 
+/-- **The prefunctor keeping the labels pulls invariant forms back to invariant forms.** Let both
+slice maps `(h, y) ↦ h • σ y` and `(h, y) ↦ h • τ y` be smooth local diffeomorphisms `G × X → M`
+and `G × X → N`, and suppose that every `g` carrying `σ x` to `σ y` also carries `τ x` to `τ y`.
+Then every invariant form of the pullback of `G ⋉ N` along `τ` is an invariant form of the pullback
+of `G ⋉ M` along `σ`. -/
+theorem invariantForms_le_of_smul_eq_imp
+    (hΦσ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
+    (hΦτ : IsLocalDiffeomorph (I.prod J) I'' ∞ fun p : G × X ↦ p.1 • τ p.2)
+    (h : ∀ (g : G) (x y : X), g • σ x = σ y → g • τ x = τ y) :
+    letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+      hΦσ.isLocalHomeomorph).chartedSpaceComap (H := K)
+    letI : IsManifold J ∞ (Quiver.Total (InducedCategory (ActionCategory G M)
+        fun x : X ↦ ActionCategory.objEquiv G M (σ x))) :=
+      (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+        hΦσ.isLocalHomeomorph).isManifold_chartedSpaceComap
+    letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+      hΦτ.isLocalHomeomorph).chartedSpaceComap (H := K)
+    letI : IsManifold J ∞ (Quiver.Total (InducedCategory (ActionCategory G N)
+        fun x : X ↦ ActionCategory.objEquiv G N (τ x))) :=
+      (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+        hΦτ.isLocalHomeomorph).isManifold_chartedSpaceComap
+    TauCeti.Quiver.invariantForms J J
+        ((isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+          hΦτ.isLocalHomeomorph).contMDiff_chartedSpaceComap)
+        (contMDiff_target_of_isLocalDiffeomorph_smul hΦτ) V k ≤
+      TauCeti.Quiver.invariantForms J J
+        ((isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+          hΦσ.isLocalHomeomorph).contMDiff_chartedSpaceComap)
+        (contMDiff_target_of_isLocalDiffeomorph_smul hΦσ) V k := by
+  set hsσ := isLocalHomeomorph_source_of_isLocalHomeomorph_smul hΦσ.isLocalHomeomorph
+  set hsτ := isLocalHomeomorph_source_of_isLocalHomeomorph_smul hΦτ.isLocalHomeomorph
+  let := hsσ.chartedSpaceComap (H := K)
+  let : IsManifold J ∞ (Quiver.Total (InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x))) := hsσ.isManifold_chartedSpaceComap
+  let := hsτ.chartedSpaceComap (H := K)
+  let : IsManifold J ∞ (Quiver.Total (InducedCategory (ActionCategory G N)
+      fun x : X ↦ ActionCategory.objEquiv G N (τ x))) := hsτ.isManifold_chartedSpaceComap
+  intro φ hφ
+  have := (actionCategoryPrefunctor h).mpullback_mem_invariantForms
+    (hs := hsσ.contMDiff_chartedSpaceComap)
+    (ht := contMDiff_target_of_isLocalDiffeomorph_smul hΦσ) contMDiff_id
+    (contMDiff_mapTotal_actionCategoryPrefunctor hΦσ hΦτ h) hφ
+  -- The prefunctor keeping the labels is the identity on objects, so it pulls every invariant
+  -- form back to itself.
+  change TauCeti.SmoothForm.mpullback id contMDiff_id φ ∈ _ at this
+  simpa only [TauCeti.SmoothForm.mpullback_id, LinearMap.id_apply] using this
+
 /-- **Slice presentations with the same labels have the same invariant forms.** Let both slice
 maps `(h, y) ↦ h • σ y` and `(h, y) ↦ h • τ y` be smooth local diffeomorphisms `G × X → M` and
 `G × X → N`, and suppose that an element `g` carries `σ x` to `σ y` exactly when it carries `τ x`
@@ -188,70 +239,13 @@ theorem invariantForms_eq_of_smul_eq_iff
       TauCeti.Quiver.invariantForms J J
         ((isLocalHomeomorph_source_of_isLocalHomeomorph_smul
           hΦτ.isLocalHomeomorph).contMDiff_chartedSpaceComap)
-        (contMDiff_target_of_isLocalDiffeomorph_smul hΦτ) V k := by
-  set hsσ := isLocalHomeomorph_source_of_isLocalHomeomorph_smul hΦσ.isLocalHomeomorph
-  set hsτ := isLocalHomeomorph_source_of_isLocalHomeomorph_smul hΦτ.isLocalHomeomorph
-  let := hsσ.chartedSpaceComap (H := K)
-  let : IsManifold J ∞ (Quiver.Total (InducedCategory (ActionCategory G M)
-      fun x : X ↦ ActionCategory.objEquiv G M (σ x))) := hsσ.isManifold_chartedSpaceComap
-  let := hsτ.chartedSpaceComap (H := K)
-  let : IsManifold J ∞ (Quiver.Total (InducedCategory (ActionCategory G N)
-      fun x : X ↦ ActionCategory.objEquiv G N (τ x))) := hsτ.isManifold_chartedSpaceComap
-  -- The prefunctors keeping the labels in both directions are the identity on objects, so they
-  -- pull every invariant form back to itself.
-  refine le_antisymm (fun φ hφ ↦ ?_) (fun φ hφ ↦ ?_)
-  · have := (actionCategoryPrefunctor fun g x y ↦ (h g x y).2).mpullback_mem_invariantForms
-      (hs := hsτ.contMDiff_chartedSpaceComap)
-      (ht := contMDiff_target_of_isLocalDiffeomorph_smul hΦτ) contMDiff_id
-      (contMDiff_mapTotal_actionCategoryPrefunctor hΦτ hΦσ _) hφ
-    have hid : TauCeti.SmoothForm.mpullback id contMDiff_id φ = φ :=
-      LinearMap.congr_fun TauCeti.SmoothForm.mpullback_id φ
-    rw [← hid]
-    exact this
-  · have := (actionCategoryPrefunctor fun g x y ↦ (h g x y).1).mpullback_mem_invariantForms
-      (hs := hsσ.contMDiff_chartedSpaceComap)
-      (ht := contMDiff_target_of_isLocalDiffeomorph_smul hΦσ) contMDiff_id
-      (contMDiff_mapTotal_actionCategoryPrefunctor hΦσ hΦτ _) hφ
-    have hid : TauCeti.SmoothForm.mpullback id contMDiff_id φ = φ :=
-      LinearMap.congr_fun TauCeti.SmoothForm.mpullback_id φ
-    rw [← hid]
-    exact this
+        (contMDiff_target_of_isLocalDiffeomorph_smul hΦτ) V k :=
+  le_antisymm (invariantForms_le_of_smul_eq_imp hΦτ hΦσ fun g x y ↦ (h g x y).2)
+    (invariantForms_le_of_smul_eq_imp hΦσ hΦτ fun g x y ↦ (h g x y).1)
 
 end InvariantForm
 
-end CategoryTheory.InducedCategory
-
-namespace TauCeti
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H}
-  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-  {I' : ModelWithCorners ℝ E' H'}
-  {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
-  {I'' : ModelWithCorners ℝ E'' H''}
-  {F K : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace K]
-  {J : ModelWithCorners ℝ F K} {n : ℕ∞ω}
-  {G M N X : Type*} [Group G] [TopologicalSpace G] [ChartedSpace H G]
-  [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M]
-  [TopologicalSpace N] [ChartedSpace H'' N] [MulAction G N]
-  [TopologicalSpace X] [ChartedSpace K X] {σ : X → M} {e : M → N}
-
-/-- **Equivariant local diffeomorphisms carry slices to slices.** If the slice map
-`(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M` and `e : M → N` is a `C^n` local
-diffeomorphism with `e (g • m) = g • e m`, then the slice map `(h, y) ↦ h • e (σ y)` of `e ∘ σ` is
-a `C^n` local diffeomorphism `G × X → N`: it is the slice map of `σ` followed by `e`. -/
-theorem isLocalDiffeomorph_smul_comp_of_isLocalDiffeomorph_smul
-    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2)
-    (he : IsLocalDiffeomorph I' I'' n e) (heG : ∀ (g : G) (m : M), e (g • m) = g • e m) :
-    IsLocalDiffeomorph (I.prod J) I'' n fun p : G × X ↦ p.1 • e (σ p.2) := by
-  have hcomp : (fun p : G × X ↦ p.1 • e (σ p.2)) = e ∘ fun p : G × X ↦ p.1 • σ p.2 :=
-    funext fun p ↦ (heG p.1 (σ p.2)).symm
-  rw [hcomp]
-  exact fun p ↦ (hΦ p).comp (hg := he _)
-
-end TauCeti
-
-namespace CategoryTheory.InducedCategory
+section Comp
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H}
@@ -303,5 +297,7 @@ theorem invariantForms_comp_eq_of_injective
   invariantForms_eq_of_smul_eq_iff hΦ
     (TauCeti.isLocalDiffeomorph_smul_comp_of_isLocalDiffeomorph_smul hΦ he heG) fun g x y ↦ by
     rw [← heG, hinj.eq_iff]
+
+end Comp
 
 end CategoryTheory.InducedCategory
