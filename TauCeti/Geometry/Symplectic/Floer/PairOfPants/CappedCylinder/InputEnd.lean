@@ -95,16 +95,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {Jm : ℝ → V → V →L[ℝ] V} {J : ℝ × ℝ → V → V →L[ℝ] V} {x : ℝ → V} {u v : ℝ × ℝ → V}
   {C κ : ℝ}
 
-omit [FiniteDimensional ℝ V] in
-/-- For large `s`, the capped data on the cylinder are the cylindrical data `(J_0, 0, H_0)`. -/
-private theorem eventually_atTop_cappedCylinderComponent_eq (hHb : Periodic (Hb zero) 1)
-    (hL : 2 ≤ L) (hJm : ∀ᶠ s in atTop, ∀ t, J (s, t) = Jm t) :
-    ∀ᶠ s in atTop, ∀ t, J (s, t) = Jm t ∧ cappedCylinderComponent Hb L 1 (s, t) = 0 ∧
-      cappedCylinderComponent Hb L Complex.I (s, t) = Hb zero t := by
-  filter_upwards [hJm, eventually_ge_atTop 2] with s hs hs₂ t
-  refine ⟨hs t, funext fun y ↦ ?_, funext fun y ↦ ?_⟩ <;>
-    simp [cappedCylinderComponent_of_two_le hHb hL (z := (s, t)) hs₂]
-
 /-- **Uniformly bounded right inverses along a Floer cylinder glued to the input end of the capped
 pair of pants.** Let `u` be a `C¹` map of the cylinder converging in `C¹` to a one-periodic orbit
 `x` of `H_0` at `+∞`, with the capped datum of neck length `L ≥ 2` and endomorphisms `J(s, t)` equal
