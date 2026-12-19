@@ -72,12 +72,12 @@ the chains supported on `x₁` and `x₃`
 `H_*(A⁻(H, s)) ≅ 𝔽₂[U₁, U₂] ⧸ (U₁ - U₂)`
 
 for every `s` (`TauCeti.HeegaardRegionSystem.hopfLinkLinkSurgeryHomologyEquiv`): a single tower,
-on which the two variables act alike. These are the vertex complexes of the surgery hypercube of
-the Hopf link; the edge maps between them and the surgery formula itself are not part of this
-file. As elsewhere in `TauCeti.HeegaardRegionSystem`, the coefficients count domains rather than
-holomorphic disks; the diagram is nice, since `M` and `O` are rectangles and the other regions are
-bigons, which is the condition under which the two counts agree, but that agreement is not
-formalized here.
+on which the two variables act alike. These are the complexes at the initial vertex of the surgery
+hypercube of the Hopf link, the one for the whole link; the complexes of the sublinks at the other
+vertices, the edge maps and the surgery formula itself are not part of this file. As elsewhere in
+`TauCeti.HeegaardRegionSystem`, the coefficients count domains rather than holomorphic disks; the
+diagram is nice, since `M` and `O` are rectangles and the other regions are bigons, which is the
+condition under which the two counts agree, but that agreement is not formalized here.
 
 ## Main definitions
 
@@ -372,7 +372,7 @@ theorem minusDomains_hopfLink_two_three :
   simp [funext_iff, Fin.forall_fin_succ, Pi.single_apply]
   omega
 
-/-- The two nonnegative domains of Maslov index one from `x₁` to `x₀` are the bigons `B₂ + M`
+/-- The two nonnegative domains of Maslov index one from `x₁` to `x₀` are the domains `B₂ + M`
 and `B₂ + O`, which differ by the periodic domain `M - O`. -/
 @[simp]
 theorem minusDomains_hopfLink_one_zero :
@@ -424,7 +424,7 @@ theorem minusDomains_hopfLink_eq_empty {a c : Fin 4} (h : c = a ∨ c = a + 2) :
   rw [mem_minusDomains_hopfLink_iff] at hD
   fin_cases a <;> fin_cases c <;> simp at h hD ⊢ <;> omega
 
-/-- Summing over the two bigons `B + M` and `B + O` with the same bigon `B`. -/
+/-- Summing over the two domains `B + M` and `B + O` with the same bigon `B`. -/
 private theorem finsum_mem_pair_hopfLink {M : Type*} [AddCommMonoid M] (f : (Fin 6 → ℤ) → M)
     (r : Fin 6) :
     ∑ᶠ D ∈ ({Pi.single r 1 + Pi.single 4 1, Pi.single r 1 + Pi.single 5 1} : Set (Fin 6 → ℤ)),
