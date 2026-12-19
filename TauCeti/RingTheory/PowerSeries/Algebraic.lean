@@ -71,35 +71,30 @@ private theorem isAlgebraic_map_of_linearMap {S A : Type*} [CommRing S] [Algebra
     [CommRing A] [Algebra R A] (l : S →ₗ[R] A) {g : R⟦X⟧} {P : S[X][X]}
     (hPg : Polynomial.aeval (map (algebraMap R S) g) P = 0) {i j : ℕ}
     (hl : l ((P.coeff i).coeff j) ≠ 0) : IsAlgebraic A[X] (map (algebraMap R A) g) := by
-  -- Apply `l` to all coefficients of `P`.
-  let q (i : ℕ) : A[X] :=
-    ∑ j ∈ (P.coeff i).support, Polynomial.monomial j (l ((P.coeff i).coeff j))
-  have hq (i n : ℕ) : (q i).coeff n = l ((P.coeff i).coeff n) := by
-    simp only [q, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial,
-      Finsupp.single_apply, Finset.sum_ite_eq]
-    split_ifs with h
-    · rfl
-    · rw [Finsupp.notMem_support_iff.mp h, map_zero]
-  let Q : A[X][X] := ∑ i ∈ Finset.range (P.natDegree + 1), Polynomial.monomial i (q i)
-  have hi : i < P.natDegree + 1 := by
-    by_contra! h
-    simp [Polynomial.coeff_eq_zero_of_natDegree_lt (Nat.lt_of_succ_le h)] at hl
-  refine ⟨Q, fun hQ ↦ hl ?_, ?_⟩
-  · have h := congrArg (fun p : A[X][X] ↦ (p.coeff i).coeff j) hQ
-    simpa only [Q, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial, Finsupp.single_apply,
-      Finset.sum_ite_eq, Finset.mem_range, hi, ite_true, hq, AddMonoidAlgebra.coeff_zero,
-      zero_apply] using h
+  -- Apply `l` to the coefficients of the coefficients of `P`, through `PolynomialModule.map`.
+  let Φ : S[X] →ₗ[R] A[X] := PolynomialModule.equivPolynomial.toLinearMap ∘ₗ
+    PolynomialModule.map R l ∘ₗ PolynomialModule.equivPolynomial.symm.toLinearMap
+  let Q : A[X][X] := PolynomialModule.equivPolynomial
+    (PolynomialModule.map R Φ (PolynomialModule.equivPolynomial.symm P))
+  have hQ (i n : ℕ) : (Q.coeff i).coeff n = l ((P.coeff i).coeff n) := rfl
+  have hQdeg : Q.natDegree < P.natDegree + 1 :=
+    Nat.lt_succ_of_le <| Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun i hi ↦ by
+      ext n
+      rw [hQ, Polynomial.coeff_eq_zero_of_natDegree_lt hi, Polynomial.coeff_zero, map_zero,
+        Polynomial.coeff_zero]
+  refine ⟨Q, fun hQ0 ↦ hl ?_, ?_⟩
+  · rw [← hQ i j, hQ0, Polynomial.coeff_zero, Polynomial.coeff_zero]
   · ext n
     have h := congrArg (fun f ↦ l (coeff n f)) hPg
     rw [Polynomial.aeval_eq_sum_range] at h
     simp only [map_sum, map_zero] at h
-    rw [map_zero, ← h]
-    simp only [Q, map_sum, Polynomial.aeval_monomial]
+    rw [map_zero, ← h, Polynomial.aeval_eq_sum_range' hQdeg, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Algebra.smul_def, ← map_pow, ← map_pow, algebraMap_polynomial_powerSeries,
-      algebraMap_polynomial_powerSeries, coeff_mul, coeff_mul, map_sum]
+    rw [Algebra.smul_def, Algebra.smul_def, ← map_pow, ← map_pow,
+      algebraMap_polynomial_powerSeries, algebraMap_polynomial_powerSeries, coeff_mul, coeff_mul,
+      map_sum]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [Polynomial.coeff_coe, Polynomial.coeff_coe, hq, coeff_map, coeff_map, mul_comm,
+    rw [Polynomial.coeff_coe, Polynomial.coeff_coe, hQ, coeff_map, coeff_map, mul_comm,
       mul_comm _ (algebraMap R S _), ← Algebra.smul_def, ← Algebra.smul_def, map_smul]
 
 /-- **Algebraicity does not depend on the coefficient ring.** Let `R` be a domain and `S` a
@@ -201,31 +196,6 @@ theorem isAlgebraic_subst [IsDomain R] {g h : R⟦X⟧} (hg : IsAlgebraic R[X] g
 
 /-! ### Derivatives -/
 
-/-- The chain rule for `P(X, g)`, where `Q` is the derivative of `P` in `X`:
-`(P(X, g))' = Q(X, g) + P_Y(X, g) g'`. -/
-private theorem exists_coeff_eq_derivative_and_derivative_aeval_eq (g : R⟦X⟧) (P : R[X][X]) :
-    ∃ Q : R[X][X], (∀ i, Q.coeff i = Polynomial.derivative (P.coeff i)) ∧
-      d⁄dX (Polynomial.aeval g P) =
-        Polynomial.aeval g Q + Polynomial.aeval g (Polynomial.derivative P) * d⁄dX g := by
-  induction P using Polynomial.induction_on' with
-  | add P₁ P₂ h₁ h₂ =>
-    obtain ⟨Q₁, hQ₁, h₁⟩ := h₁
-    obtain ⟨Q₂, hQ₂, h₂⟩ := h₂
-    refine ⟨Q₁ + Q₂, fun i ↦ by simp [hQ₁, hQ₂], ?_⟩
-    simp only [map_add, h₁, h₂]
-    ring
-  | monomial n c =>
-    refine ⟨Polynomial.monomial n (Polynomial.derivative c), fun i ↦ ?_, ?_⟩
-    · rcases eq_or_ne n i with rfl | h
-      · rw [Polynomial.coeff_monomial_same, Polynomial.coeff_monomial_same]
-      · rw [Polynomial.coeff_monomial_of_ne _ h.symm, Polynomial.coeff_monomial_of_ne _ h.symm,
-          map_zero]
-    · rw [Polynomial.aeval_monomial, Polynomial.derivative_monomial, Polynomial.aeval_monomial,
-        Polynomial.aeval_monomial, Derivation.leibniz, Derivation.leibniz_pow,
-        derivative_algebraMap_polynomial, map_mul, map_natCast]
-      simp only [smul_eq_mul, nsmul_eq_mul]
-      ring
-
 /-- Over a perfect field, an algebraic series is a root of a polynomial whose derivative in `Y`
 does not vanish at the series. Starting from any equation `P`, pass to its derivative in `Y`, to its
 derivative in `X`, or, when both derivatives are zero, to its `p`-th root. -/
@@ -244,7 +214,12 @@ private theorem exists_aeval_derivative_ne_zero {K : Type*} [Field K] [PerfectFi
   swap
   · have := Polynomial.natDegree_derivative_lt hd
     exact exists_aeval_derivative_ne_zero _ h₂ h₁
-  obtain ⟨Q, hQ, hQg⟩ := exists_coeff_eq_derivative_and_derivative_aeval_eq g P
+  -- `Q` differentiates the coefficients of `P`; by the chain rule `Q(X, g) = 0`.
+  have hQg := derivative_aeval_polynomial g P
+  have hQ (i : ℕ) :
+      (PolynomialModule.equivPolynomial (Polynomial.derivative'.mapCoeffs P)).coeff i =
+        Polynomial.derivative (P.coeff i) := rfl
+  generalize PolynomialModule.equivPolynomial (Polynomial.derivative'.mapCoeffs P) = Q at hQg hQ
   rw [hPg, h₁, zero_mul, add_zero, map_zero, eq_comm] at hQg
   have hQdeg : Q.natDegree ≤ P.natDegree := Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
     fun i hi ↦ by rw [hQ, Polynomial.coeff_eq_zero_of_natDegree_lt hi, map_zero]
@@ -290,8 +265,7 @@ theorem isAlgebraic_derivative [IsDomain R] {g : R⟦X⟧} (hg : IsAlgebraic R[X
   rw [← isAlgebraic_map_algebraMap_iff (S := L)] at hg ⊢
   obtain ⟨P, hP, hPg⟩ := id hg
   obtain ⟨P, hPg, hP'⟩ := exists_aeval_derivative_ne_zero P hP hPg
-  obtain ⟨Q, -, hQ⟩ := exists_coeff_eq_derivative_and_derivative_aeval_eq
-    (map (algebraMap R L) g) P
+  have hQ := derivative_aeval_polynomial (map (algebraMap R L) g) P
   rw [hPg, map_zero] at hQ
   -- `P_Y(g) g' = -Q(g)`, where `P_Y(g) ≠ 0` and `Q(g)` are algebraic.
   have halg (S : L[X][X]) : IsAlgebraic L[X] (Polynomial.aeval (map (algebraMap R L) g) S) :=
@@ -300,6 +274,6 @@ theorem isAlgebraic_derivative [IsDomain R] {g : R⟦X⟧} (hg : IsAlgebraic R[X
   rw [← derivative_map]
   refine (halg _).of_mul (mem_nonZeroDivisors_of_ne_zero hP') ?_
   rw [eq_neg_of_add_eq_zero_right hQ.symm]
-  exact (halg Q).neg
+  exact (halg _).neg
 
 end PowerSeries
