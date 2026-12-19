@@ -107,9 +107,7 @@ private theorem integrable_secondDifference (t : ℝ) :
     (by fun_prop) (ae_of_all _ fun ⟨h, x⟩ ↦ ?_)
   simp only [Function.uncurry_apply_pair, norm_mul, ← ofReal_mul, norm_exp_ofReal_mul_I,
     mul_one, norm_real, Real.norm_eq_abs]
-  have hRe : (levyIntegrand h x).re = Real.cos (h * x) - 1 := by
-    simp [levyIntegrand_def, ← ofReal_mul, exp_ofReal_mul_I_re]
-  rw [abs_sub_comm, ← hRe]
+  rw [abs_sub_comm, ← re_levyIntegrand]
   exact (abs_re_le_norm _).trans (norm_levyIntegrand_le h x)
 
 /-- The characteristic function of `sincMeasure` is the average over `0 ≤ h ≤ 1` of

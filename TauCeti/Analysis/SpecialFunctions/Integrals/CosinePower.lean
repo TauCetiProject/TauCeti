@@ -28,7 +28,10 @@ exponentials reduces its value to Euler's second beta integral.
 * `TauCeti.integral_Ioi_exp_neg_mul_mul_one_sub_cos`: the Laplace transform of the cosine
   difference;
 * `TauCeti.integral_Ioi_rpow_neg_mul_one_sub_cos`: the closed form of the power-weighted
-  cosine integral.
+  cosine integral;
+* `TauCeti.tendsto_integral_exp_neg_mul_one_sub_cos`: the integral over a period of
+  `exp (-c (1 - cos u))` tends to `0` as `c → ∞`, by dominated convergence with the bound
+  `TauCeti.norm_exp_neg_mul_one_sub_cos_le_one`.
 -/
 
 public section
@@ -152,5 +155,41 @@ theorem integral_Ioi_rpow_neg_mul_one_sub_cos {q : ℝ} (hq : 0 < q) (hq2 : q < 
   have hsin : 0 < sin (Real.pi * q / 2) :=
     sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])
   field_simp [hGamma.ne', hsin.ne']
+
+/-! ### Period integrals of `exp (-c (1 - cos u))` -/
+
+section PeriodIntegral
+
+open Filter Topology
+
+/-- For `c ≥ 0`, the function `exp (-c (1 - cos u))` has norm at most `1`. -/
+theorem norm_exp_neg_mul_one_sub_cos_le_one {c : ℝ} (hc : 0 ≤ c) (u : ℝ) :
+    ‖Real.exp (-(c * (1 - Real.cos u)))‖ ≤ 1 := by
+  rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_one_iff, neg_nonpos]
+  exact mul_nonneg hc (sub_nonneg.2 (Real.cos_le_one u))
+
+/-- The integral over a period of `exp (-c (1 - cos u))` tends to `0` as `c → ∞`. -/
+theorem tendsto_integral_exp_neg_mul_one_sub_cos :
+    Tendsto (fun c : ℝ ↦ ∫ u in (0 : ℝ)..2 * π, Real.exp (-(c * (1 - Real.cos u)))) atTop
+      (𝓝 0) := by
+  suffices h : Tendsto (fun c : ℝ ↦ ∫ u in (0 : ℝ)..2 * π, Real.exp (-(c * (1 - Real.cos u)))) atTop
+      (𝓝 (∫ _ in (0 : ℝ)..2 * π, (0 : ℝ))) by
+    rwa [intervalIntegral.integral_zero] at h
+  refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 1)
+    (Eventually.of_forall fun c ↦ ?_) ?_ intervalIntegrable_const ?_
+  · exact (by fun_prop : Continuous fun u ↦
+      Real.exp (-(c * (1 - Real.cos u)))).aestronglyMeasurable
+  · filter_upwards [eventually_ge_atTop 0] with c hc
+    exact ae_of_all _ fun u _ ↦ norm_exp_neg_mul_one_sub_cos_le_one hc u
+  · -- Off the null set `{2 π}` the cosine is less than `1`.
+    filter_upwards [compl_mem_ae_iff.2 (measure_singleton (2 * π))] with u hu hmem
+    rw [uIoc_of_le Real.two_pi_pos.le] at hmem
+    have hcos : 0 < 1 - Real.cos u := by
+      refine sub_pos.2 ((Real.cos_le_one u).lt_of_ne fun h ↦ hmem.1.ne' ?_)
+      exact (Real.cos_eq_one_iff_of_lt_of_lt (by linarith [hmem.1, Real.pi_pos])
+        (hmem.2.lt_of_ne hu)).1 h
+    exact Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.atTop_mul_const hcos)
+
+end PeriodIntegral
 
 end TauCeti
