@@ -27,6 +27,7 @@ over a general nontrivially normed field, it is analyticity.
 ## Main definitions
 
 * `spatialFDeriv`: the spatial Jacobian of a parametric map.
+* `TauCeti.parameterFDeriv`: the derivative of a parametric map in the parameter.
 * `timeFDeriv`: the parameter velocity at a specified parameter value.
 
 ## Main results
@@ -48,6 +49,8 @@ over a general nontrivially normed field, it is analyticity.
 * `TauCeti.hasDerivAt_parameterCurve_uncurry`, `TauCeti.hasDerivAt_timeSlice_uncurry`: the same
   for a curried function `u`, as directional derivatives of `uncurry u`.
 * `TauCeti.hasDerivAt_comp_prodMk`: the chain rule along a curve `s ↦ F (s, γ s)`.
+* `DifferentiableAt.hasFDerivAt_comp_graph`: the chain rule along a graph `s ↦ F (s, u s)`, in
+  terms of `TauCeti.parameterFDeriv` and `spatialFDeriv`.
 * `TauCeti.hasFDerivAt_apply_snd_fst`: the derivative of `(x, (t, e)) ↦ F t x`, in terms of the
   parameter velocity and the derivative of the slice `F t`.
 * `ContDiffAt.deriv_parameterCurve_eventuallyEq_timeFDeriv`: near a point, the derivatives of the
@@ -141,6 +144,24 @@ theorem spatialFDeriv_eq (F : P × E → F') (x : E) :
 @[simp]
 theorem spatialFDeriv_apply (F : P × E → F') (x : E) (t : P) (w : E) :
     spatialFDeriv (𝕜 := 𝕜) F x t w = fderiv 𝕜 F (t, x) (0, w) :=
+  (rfl)
+
+/-- The derivative of a parametric map in the parameter at `(t, x)`: the restriction of its
+Fréchet derivative to the parameter factor. It is `0` where the map is not differentiable. -/
+def TauCeti.parameterFDeriv (F : P × E → F') (x : E) (t : P) : P →L[𝕜] F' :=
+  (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inl 𝕜 P E)
+
+/-- The derivative in the parameter as the restriction of the full derivative to the parameter
+factor. -/
+theorem TauCeti.parameterFDeriv_def (F : P × E → F') (x : E) (t : P) :
+    parameterFDeriv (𝕜 := 𝕜) F x t =
+      (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inl 𝕜 P E) :=
+  (rfl)
+
+/-- The derivative in the parameter applied to `h` is the derivative applied to `(h, 0)`. -/
+@[simp]
+theorem TauCeti.parameterFDeriv_apply (F : P × E → F') (x : E) (t h : P) :
+    parameterFDeriv (𝕜 := 𝕜) F x t h = fderiv 𝕜 F (t, x) (h, 0) :=
   (rfl)
 
 end Spatial
@@ -302,6 +323,20 @@ theorem hasDerivAt_comp_prodMk {F : 𝕜 × E → F'} {γ : 𝕜 → E} {v : E} 
   refine (hF.hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_id t).prodMk hγ)).congr_deriv ?_
   rw [timeFDeriv_apply, spatialFDeriv_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
 
+/-- **The chain rule along a graph.** If `F` is differentiable at `(t, u t)` and `u` has
+derivative `u'` at `t`, then `s ↦ F (s, u s)` has derivative `∂_t F + ∂_x F ∘ u'` at `t`. -/
+theorem _root_.DifferentiableAt.hasFDerivAt_comp_graph {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace 𝕜 P] {F : P × E → F'} {u : P → E} {u' : P →L[𝕜] E} {t : P}
+    (hF : DifferentiableAt 𝕜 F (t, u t)) (hu : HasFDerivAt u u' t) :
+    HasFDerivAt (fun s ↦ F (s, u s))
+      (parameterFDeriv (𝕜 := 𝕜) F (u t) t + spatialFDeriv (𝕜 := 𝕜) F (u t) t ∘L u') t := by
+  -- `F` is the uncurried form of `fun s x ↦ F (s, x)` (eta for pairs), and the two partial
+  -- derivatives are the compositions of `fderiv 𝕜 F (t, u t)` with `inl` and `inr`.
+  have hF' : HasFDerivAt (Function.uncurry fun s x ↦ F (s, x)) (fderiv 𝕜 F (t, u t)) (t, u t) :=
+    hF.hasFDerivAt
+  rw [TauCeti.parameterFDeriv_def, spatialFDeriv_def]
+  exact hF'.superposition hu
+
 /-- A scalar function `F(t, x)` of a parameter and a point, viewed as a function of
 `(x, (t, e))` that ignores the extra coordinate `e`, has derivative
 `(δx, δt, δe) ↦ ∂_t F(t, x) δt + d(F t)(x) δx` where it is differentiable. -/
@@ -426,7 +461,7 @@ theorem hasFDerivAt_spatialFDeriv {P : Type*} [NormedAddCommGroup P] [NormedSpac
 /-- The parameter derivative of a jointly `C²` map, applied to a fixed direction, is
 spatially differentiable. Its derivative is evaluation of the spatial derivative of the
 parameter-derivative family at that direction. -/
-theorem hasFDerivAt_parameterFDeriv_apply {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+theorem hasFDerivAt_fderiv_slice_left_apply {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
     {F : P × E → F'} {p : P} {x : E} (hF : ContDiffAt 𝕜 2 F (p, x)) (h : P) :
     HasFDerivAt (fun y ↦ fderiv 𝕜 (fun q ↦ F (q, y)) p h)
       ((fderiv 𝕜 (fun y ↦ fderiv 𝕜 (fun q ↦ F (q, y)) p) x).flip h) x := by
@@ -445,7 +480,7 @@ theorem fderiv_fderiv_slice_apply_comm {P : Type*} [NormedAddCommGroup P] [Norme
     fderiv 𝕜 (fun q ↦ fderiv 𝕜 (fun y ↦ F (q, y)) x v) p h =
       fderiv 𝕜 (fun y ↦ fderiv 𝕜 (fun q ↦ F (q, y)) p h) x v := by
   rw [((hasFDerivAt_spatialFDeriv hF).clm_apply_const v).fderiv,
-    (hasFDerivAt_parameterFDeriv_apply (hF.of_le le_minSmoothness) h).fderiv]
+    (hasFDerivAt_fderiv_slice_left_apply (hF.of_le le_minSmoothness) h).fderiv]
   simp only [ContinuousLinearMap.flip_apply]
 
 /-- **Mixed partial derivatives of a coordinate commute.** For a map `F` into a finite `L^p`
@@ -571,7 +606,7 @@ theorem hasDerivAt_spatialFDeriv {F : 𝕜 × E → F'} {t : 𝕜} {x : E}
   have hSlice := (TauCeti.hasFDerivAt_spatialFDeriv hF).hasDerivAt
   have hcurve := (hF.of_le (le_trans (by norm_num) le_minSmoothness))
     |>.deriv_parameterCurve_eventuallyEq_timeFDeriv
-  have hTime := (TauCeti.hasFDerivAt_parameterFDeriv_apply
+  have hTime := (TauCeti.hasFDerivAt_fderiv_slice_left_apply
     (hF.of_le le_minSmoothness) 1).congr_of_eventuallyEq
     (f₁ := timeFDeriv F t) (by
       simpa only [← fderiv_apply_one_eq_deriv] using

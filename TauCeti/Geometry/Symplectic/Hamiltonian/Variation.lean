@@ -129,7 +129,7 @@ theorem fderiv_hamiltonianVectorField_parameter_apply (ω : SymplecticForm V)
       ω.hamiltonianVectorField (fun y ↦ fderiv ℝ (fun q ↦ K q y) p h) x := by
   have hA := hasFDerivAt_spatialFDeriv (𝕜 := ℝ) (F := Function.uncurry K)
     (by simpa using hK)
-  have hδ := hasFDerivAt_parameterFDeriv_apply (F := fun w ↦ K w.1 w.2) hK h
+  have hδ := hasFDerivAt_fderiv_slice_left_apply (F := fun w ↦ K w.1 w.2) hK h
   have hX := ω.toBilinForm.toContinuousBilinearMap.inverse.hasFDerivAt.comp p hA
   simp only [Function.comp_def, Function.uncurry_def] at hX
   simp only [hamiltonianVectorField_def]
