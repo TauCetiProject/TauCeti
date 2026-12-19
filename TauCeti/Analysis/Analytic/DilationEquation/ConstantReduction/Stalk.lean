@@ -113,9 +113,9 @@ theorem eq_of_holomorphic_gauge_of_nonresonant
       A * H₂) :
     H₁ = H₂ := by
   let _ := Classical.decEq ι
-  obtain ⟨F, hFan, hF, hF₀⟩ := exists_analyticAt_matrix_of_stalk (0 : ℂ) A
-  obtain ⟨G₁, hG₁an, hG₁, hG₁₀⟩ := exists_analyticAt_matrix_of_stalk (0 : ℂ) H₁
-  obtain ⟨G₂, hG₂an, hG₂, hG₂₀⟩ := exists_analyticAt_matrix_of_stalk (0 : ℂ) H₂
+  obtain ⟨F, hFan, hF, hF₀⟩ := exists_analyticAt_matrix_toFilterGerm_eq (0 : ℂ) A
+  obtain ⟨G₁, hG₁an, hG₁, hG₁₀⟩ := exists_analyticAt_matrix_toFilterGerm_eq (0 : ℂ) H₁
+  obtain ⟨G₂, hG₂an, hG₂, hG₂₀⟩ := exists_analyticAt_matrix_toFilterGerm_eq (0 : ℂ) H₂
   have heq₁ := (stalk_gauge_eq_iff_eventually_comp_mul q hF hG₁).mp h₁
   have heq₂ := (stalk_gauge_eq_iff_eventually_comp_mul q hF hG₂).mp h₂
   have h0' : G₁ 0 = G₂ 0 := hG₁₀.trans (h₀.trans hG₂₀.symm)
@@ -150,7 +150,7 @@ theorem exists_holomorphic_gauge_of_nonresonant
             (map (eval 𝓘(ℂ) ℂ (0 : ℂ)) A) =
         A * H := by
   have _ : CompleteSpace (Matrix ι ι ℂ) := FiniteDimensional.completeSpace ℂ (Matrix ι ι ℂ)
-  obtain ⟨F, hFan, hF, hF₀⟩ := exists_analyticAt_matrix_of_stalk (0 : ℂ) A.val
+  obtain ⟨F, hFan, hF, hF₀⟩ := exists_analyticAt_matrix_toFilterGerm_eq (0 : ℂ) A.val
   have hF₀_unit : IsUnit (F 0) := by
     rw [hF₀, ← val_map_apply]
     exact (map (eval 𝓘(ℂ) ℂ (0 : ℂ)) A).isUnit
@@ -159,7 +159,7 @@ theorem exists_holomorphic_gauge_of_nonresonant
     simpa only [hF₀] using hres
   obtain ⟨Hfun, hHan, hH₀, hHeq, -, -⟩ :=
     AnalyticAt.exists_comp_mul_mul_eq_mul hFan hF₀_unit hq hres'
-  obtain ⟨Hmat, hH, hHmat₀⟩ := exists_stalk_matrix_of_analyticAt hHan
+  obtain ⟨Hmat, hH, hHmat₀⟩ := exists_matrix_toFilterGerm_eq_of_analyticAt hHan
   have hdet : IsUnit Hmat.det := by
     rw [isUnit_stalk_iff, RingHom.map_det, RingHom.mapMatrix_apply, hHmat₀, hH₀, det_one]
     exact one_ne_zero

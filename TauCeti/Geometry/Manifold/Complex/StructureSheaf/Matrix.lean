@@ -17,10 +17,10 @@ matrices of holomorphic germs:
 
 * `TauCeti.holomorphicStructureSheaf.toFilterGerm_matrix_mul`: passing to germs along `l ≤ 𝓝 x`
   turns a product of stalk matrices into the pointwise product of representatives.
-* `TauCeti.holomorphicStructureSheaf.exists_analyticAt_matrix_of_stalk`: on a complex normed
+* `TauCeti.holomorphicStructureSheaf.exists_analyticAt_matrix_toFilterGerm_eq`: on a complex normed
   space, every matrix of holomorphic germs at `p` is represented by an analytic matrix-valued
   function near `p` whose value at `p` is the entrywise evaluation.
-* `TauCeti.holomorphicStructureSheaf.exists_stalk_matrix_of_analyticAt`: conversely, every
+* `TauCeti.holomorphicStructureSheaf.exists_matrix_toFilterGerm_eq_of_analyticAt`: conversely, every
   matrix-valued function analytic at `p` is represented by a matrix of holomorphic germs at `p`.
 -/
 
@@ -72,7 +72,7 @@ variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V]
 /-- Every matrix of holomorphic germs at a point `p` of a complex normed space has a matrix
 representative analytic at `p`, simultaneously along every filter finer than `𝓝 p`, whose value
 at `p` equals the entrywise evaluation of the stalk matrix. -/
-theorem exists_analyticAt_matrix_of_stalk {m n : Type*} [Fintype m] [Fintype n] (p : V)
+theorem exists_analyticAt_matrix_toFilterGerm_eq {m n : Type*} [Fintype m] [Fintype n] (p : V)
     (M : Matrix m n ↑((holomorphicStructureSheaf 𝓘(ℂ, V) V).presheaf.stalk p)) :
     ∃ F : V → Matrix m n ℂ, AnalyticAt ℂ F p ∧
       (∀ i j (l : Filter V) (hl : l ≤ 𝓝 p),
@@ -93,7 +93,7 @@ theorem exists_analyticAt_matrix_of_stalk {m n : Type*} [Fintype m] [Fintype n] 
 /-- Every matrix-valued function analytic at a point `p` of a complex normed space is represented
 by a matrix of holomorphic germs at `p`, simultaneously along every filter finer than `𝓝 p`,
 whose entrywise evaluation at `p` recovers `H p`. -/
-theorem exists_stalk_matrix_of_analyticAt {m n : Type*} [Fintype m] [Fintype n] {p : V}
+theorem exists_matrix_toFilterGerm_eq_of_analyticAt {m n : Type*} [Fintype m] [Fintype n] {p : V}
     {H : V → Matrix m n ℂ} (hH : AnalyticAt ℂ H p) :
     ∃ M : Matrix m n ↑((holomorphicStructureSheaf 𝓘(ℂ, V) V).presheaf.stalk p),
       (∀ i j (l : Filter V) (hl : l ≤ 𝓝 p),

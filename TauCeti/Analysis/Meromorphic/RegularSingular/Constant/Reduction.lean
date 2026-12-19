@@ -163,14 +163,6 @@ theorem exists_iso_ofConstant_of_isRegularSingular {q : ℂˣ} (hq : ‖(q : ℂ
       (eqToIso (congrArg MatrixDifferenceSystem.toFrobeniusModule hgauge))
   exact ⟨A.size, C, hspec, ⟨eA.symm.trans eG⟩⟩
 
-/-- A `q`-difference module over `ℂ({z})` isomorphic to the realization of a constant system is
-regular singular. -/
-theorem isRegularSingular_of_iso_ofConstant {q : ℂˣ}
-    {M : FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom} {n : ℕ}
-    {C : GL (Fin n) ℂ} (e : M ≅ (MatrixDifferenceSystem.ofConstant q C).toFrobeniusModule) :
-    M.IsRegularSingular :=
-  (isRegularSingular_iff_of_iso e).mpr (MatrixDifferenceSystem.isRegularSingular_ofConstant q C)
-
 /-- For `‖q‖ < 1`, a `q`-difference module over `ℂ({z})` is regular singular if and only if it
 is isomorphic to a constant system with eigenvalues in `‖q‖ < ‖a‖ ≤ 1`. -/
 theorem isRegularSingular_iff_exists_iso_ofConstant_norm_mem_Ioc {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1)

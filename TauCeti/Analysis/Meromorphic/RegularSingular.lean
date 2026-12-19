@@ -130,4 +130,16 @@ theorem isRegularSingular_ofConstant (q : ℂˣ) {n : ℕ} (C : GL (Fin n) ℂ) 
 
 end MatrixDifferenceSystem
 
+namespace FrobeniusModuleCat
+
+/-- A `q`-difference module over `ℂ({z})` isomorphic to the realization of a constant system is
+regular singular. -/
+theorem isRegularSingular_of_iso_ofConstant {q : ℂˣ}
+    {M : FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom} {n : ℕ}
+    {C : GL (Fin n) ℂ} (e : M ≅ (MatrixDifferenceSystem.ofConstant q C).toFrobeniusModule) :
+    M.IsRegularSingular :=
+  (isRegularSingular_iff_of_iso e).mpr (MatrixDifferenceSystem.isRegularSingular_ofConstant q C)
+
+end FrobeniusModuleCat
+
 end TauCeti
