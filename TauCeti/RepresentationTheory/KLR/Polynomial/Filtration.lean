@@ -37,6 +37,13 @@ open _root_.MvPolynomial
 variable {I σ k : Type*} [LinearOrder I] [LinearOrder σ] [Fintype σ]
   (A : SymmetrizableDatum I)
 
+omit [LinearOrder I] [LinearOrder σ] [Fintype σ] in
+private theorem weight_two_mul_symmetrizer_eq_natCast (c : σ → I) (u : σ →₀ ℕ) :
+    Finsupp.weight (fun t ↦ (2 * A.symmetrizer (c t) : ℤ)) u =
+      (Finsupp.weight (fun t ↦ 2 * A.symmetrizer (c t)) u : ℤ) := by
+  simpa [Function.comp_def] using
+    Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) (fun t ↦ 2 * A.symmetrizer (c t)) u
+
 section Polynomial
 
 variable [CommSemiring k]
@@ -53,6 +60,15 @@ theorem mem_polynomialFiltration (c : σ → I) (d : ℤ) (f : MvPolynomial σ k
         polynomialShift A c ≤ d :=
   mem_restrictSupport_iff k
 
+/-- A monomial belongs to the filtration exactly when its coefficient vanishes or its
+shifted degree is at most the bound. -/
+@[simp]
+theorem monomial_mem_polynomialFiltration_iff (c : σ → I) (d : ℤ) (u : σ →₀ ℕ) (r : k) :
+    monomial u r ∈ polynomialFiltration A c d ↔
+      r = 0 ∨ Finsupp.weight (fun t ↦ (2 * A.symmetrizer (c t) : ℤ)) u +
+        polynomialShift A c ≤ d := by
+  rw [polynomialFiltration, monomial_mem_restrictSupport, Set.mem_ofPred_eq, or_comm]
+
 /-- Raising the integer degree enlarges the polynomial filtration. -/
 theorem polynomialFiltration_mono (c : σ → I) : Monotone (polynomialFiltration (k := k) A c) :=
   fun _ _ h ↦ restrictSupport_mono k (fun _ hu ↦ hu.trans h)
@@ -64,13 +80,7 @@ theorem polynomialFiltration_shift_natCast (c : σ → I) (d : ℕ) :
       MvPolynomial.weightFiltration k (fun t ↦ 2 * A.symmetrizer (c t)) d := by
   ext f
   rw [mem_polynomialFiltration, MvPolynomial.mem_weightFiltration_iff]
-  have hw (u : σ →₀ ℕ) :
-      Finsupp.weight (fun t ↦ (2 * A.symmetrizer (c t) : ℤ)) u =
-        (Finsupp.weight (fun t ↦ 2 * A.symmetrizer (c t)) u : ℤ) := by
-    simpa [Function.comp_def] using
-      Finsupp.weight_comp (Nat.castAddMonoidHom ℤ)
-        (fun t ↦ 2 * A.symmetrizer (c t)) u
-  simp only [hw, add_le_add_iff_right, Nat.cast_le]
+  simp only [weight_two_mul_symmetrizer_eq_natCast, add_le_add_iff_right, Nat.cast_le]
 
 /-- No polynomial monomial has shifted degree below the shift. -/
 theorem polynomialFiltration_eq_bot_of_lt_shift (c : σ → I) {d : ℤ}
@@ -147,17 +157,15 @@ private theorem polynomialCrossing_monomial_mem (hP : P.IsFiltered)
   have hf : monomial u (1 : k) ∈ polynomialGrade A c (m + polynomialShift A c) := by
     rw [mem_polynomialGrade]
     apply isWeightedHomogeneous_monomial
-    simpa [Function.comp_def, m] using
-      Finsupp.weight_comp (Nat.castAddMonoidHom ℤ)
-        (fun t ↦ 2 * A.symmetrizer (c t)) u
+    simpa only [add_sub_cancel_right] using weight_two_mul_symmetrizer_eq_natCast A c u
   by_cases hc : c a = c b
   · have h := P.isHomogeneous_homogeneousPart.polynomialCrossing_mem_polynomialGrade c hab hf
     rw [hc, polynomialCrossing_self] at h ⊢
     exact polynomialGrade_le_polynomialFiltration A _ _ h
-  · have hf' : monomial u (1 : k) ∈
-        MvPolynomial.weightFiltration k (fun t ↦ 2 * A.symmetrizer (c t)) m := by
-      simp only [MvPolynomial.monomial_mem_weightFiltration_iff]
-      exact Or.inl le_rfl
+  · have hf' : monomial u (1 : k) ∈ polynomialFiltration A c (m + polynomialShift A c) := by
+      simp only [monomial_mem_polynomialFiltration_iff, weight_two_mul_symmetrizer_eq_natCast,
+        m, le_refl, or_true]
+    rw [polynomialFiltration_shift_natCast] at hf'
     have h := hP.polynomialCrossing_mem_weightFiltration_of_ne c hab.ne hc hf'
     rw [← polynomialFiltration_shift_natCast A] at h
     have hs := polynomialShift_comp_swap A c hab
@@ -165,11 +173,12 @@ private theorem polynomialCrossing_monomial_mem (hP : P.IsFiltered)
     congr 1
     dsimp only [m]
     rcases lt_or_gt_of_ne hc with hij | hji
-    · simp only [hij, not_lt_of_gt hij, ite_true, ite_false] at hs ⊢
-      rw [hs, Nat.cast_add, Nat.cast_mul, Nat.cast_mul, natCast_edgeDegree A hc]
+    · simp only [ite_eq_left hij, ite_eq_right (not_lt_of_gt hij)] at hs ⊢
+      rw [hs]
       push_cast
+      rw [natCast_edgeDegree A hc]
       ring
-    · simp only [hji, not_lt_of_gt hji, ite_true, ite_false] at hs ⊢
+    · simp only [ite_eq_left hji, ite_eq_right (not_lt_of_gt hji)] at hs ⊢
       rw [hs]
       simp only [Nat.zero_add, neg_mul]
       rw [← A.symmetrizes (c a) (c b)]
@@ -188,11 +197,8 @@ theorem IsFiltered.polynomialCrossing_mem_polynomialFiltration (hP : P.IsFiltere
   induction hf using Submodule.span_induction with
   | mem f hf =>
     obtain ⟨u, hu, rfl⟩ := hf
-    have hw := Finsupp.weight_comp (Nat.castAddMonoidHom ℤ)
-      (fun t ↦ 2 * A.symmetrizer (c t)) u
     apply polynomialFiltration_mono A _ _ (polynomialCrossing_monomial_mem hP c hab u)
-    simp [Function.comp_def] at hw
-    simp only [Set.mem_ofPred_eq] at hu
+    simp only [Set.mem_ofPred_eq, weight_two_mul_symmetrizer_eq_natCast] at hu
     omega
   | zero => simp
   | add f g _ _ hf hg => simpa only [map_add] using add_mem hf hg
