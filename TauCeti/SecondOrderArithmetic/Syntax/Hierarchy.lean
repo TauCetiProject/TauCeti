@@ -564,12 +564,12 @@ private theorem pushNotInduction {P : ∀ {n s : ℕ}, BoundedFormula L2 α β n
   · exact sigma00 hsig
   · by_cases hex : ∃ ψ, φ = ∃ⁿ ψ
     · obtain ⟨ψ, hψ⟩ := hex
-      have hlt : sizeOf ψ < sizeOf φ := hψ ▸ sizeOf_exN ψ
+      have hlt : sizeOf ψ < sizeOf φ := hψ ▸ sizeOf_lt_sizeOf_exN ψ
       subst hψ
       exact exN hsig (pushNotInduction sigma00 exN allN other ψ)
     · by_cases hall : ∃ ψ, φ = ∀ⁿ ψ
       · obtain ⟨ψ, hψ⟩ := hall
-        have hlt : sizeOf ψ < sizeOf φ := hψ ▸ sizeOf_allN ψ
+        have hlt : sizeOf ψ < sizeOf φ := hψ ▸ sizeOf_lt_sizeOf_allN ψ
         subst hψ
         exact allN hsig (pushNotInduction sigma00 exN allN other ψ)
       · push Not at hex hall

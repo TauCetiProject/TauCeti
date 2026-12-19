@@ -186,13 +186,13 @@ theorem exN_injective {n s : ℕ} :
   exact h
 
 /-- `φ` is strictly smaller than `∃ⁿ φ` under `sizeOf`. -/
-theorem sizeOf_exN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+theorem sizeOf_lt_sizeOf_exN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
     sizeOf φ < sizeOf (∃ⁿ φ) := by
   simp [exN_eq_imp_allN]
   omega
 
 /-- `φ` is strictly smaller than `∀ⁿ φ` under `sizeOf`. -/
-theorem sizeOf_allN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+theorem sizeOf_lt_sizeOf_allN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
     sizeOf φ < sizeOf (∀ⁿ φ) := by
   simp
   omega
