@@ -256,7 +256,8 @@ theorem exists_le_and_ae_eq_and_holderOnWith_quasilinear_of_le_mul {ι : Type*} 
   obtain ⟨r, hnr, hrq⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hqn
   have hnr' : (Fintype.card ι : ℝ) < r := by exact_mod_cast hnr
   have hcard : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
-  have hr : (1 : ℝ≥0) < r := by exact_mod_cast (show (1 : ℝ) < r by linarith)
+  have hr' : (1 : ℝ) < r := by linarith
+  have hr : (1 : ℝ≥0) < r := by exact_mod_cast hr'
   have hrn : (Fintype.card ι : ℝ) < 2 * r := by linarith
   have hqn' : (Fintype.card ι : ℝ) < ((Fintype.card ι + 2 : ℝ≥0) : ℝ) := by push_cast; linarith
   obtain ⟨α₀, hα₀, H⟩ := hΩ.exists_ae_eq_and_holderOnWith_quasilinear_of_le_mul (mu := mu) hb ratio
