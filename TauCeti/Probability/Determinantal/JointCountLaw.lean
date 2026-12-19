@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Analytic.MultiIndex.Coeff
-import TauCeti.Analysis.Matrix.DeterminantBound.Hadamard
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecificLimits.SqrtFactorial
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -44,7 +43,7 @@ at most `2 ^ k` (`TauCeti.norm_prod_neg_one_pow_mul_choose_le`). Collecting thes
 
 `∑ₖ (1 / k!) ∑_{c : Fin k → Fin m} (∏ⱼ (-1) ^ (n j - a j) * C(n j, a j)) ∫ det [K (xᵢ, xⱼ)] dμᵏ`,
 
-the integral being over `B (c 0) × ⋯ × B (c (k - 1))`. When `μ` is finite and `K` is measurable
+the integral being over `B (c 0) × ⋯ × B (c (k - 1))`. When `μ` is finite and `K` is measurable,
 and bounded by `c` on a set carrying `μ`, Hadamard's inequality bounds the `k`-th term by
 `(√k * 2 * m * |c| * μ(S)) ^ k / k!`, and for every `z` the double series over `k` and `a`
 converges absolutely, so that `det(I + K M_g) = ∑ₐ countLawCoeff K μ B a * ∏ⱼ z j ^ a j`
@@ -62,8 +61,8 @@ converges absolutely, so that `det(I + K M_g) = ∑ₐ countLawCoeff K μ B a * 
 
 The count-law coefficients are continuous in the kernel under bounded pointwise convergence
 (`TauCeti.tendsto_countLawCoeff`), by dominated convergence of their series. This gives the
-**convergence criterion** for joint count laws (AGZ §4.2, Soshnikov 2000): if kernels `Kᵢ`,
-eventually bounded on a set carrying `μ` restricted to `W`, converge pointwise there to a
+**convergence criterion** for joint count laws (AGZ §4.2, Soshnikov 2000): if measurable kernels
+`Kᵢ`, eventually bounded on a set carrying `μ` restricted to `W`, converge pointwise there to a
 measurable `K` and have joint count laws `Qᵢ`, then `K` has a joint count law `Q`, and
 `Qᵢ {a} → Q {a}` for every count vector `a`, in particular for the gap probability at `a = 0`
 (`TauCeti.exists_isJointCountLaw_tendsto`; under uniform convergence,
@@ -122,9 +121,9 @@ variable [MeasurableSpace S]
 over the assignments `c` of `k` points to the windows, with `n j = #{p | c p = j}` points in
 window `j` and the integral over `B (c 0) × ⋯ × B (c (k - 1))`. They are the coefficients of
 the Fredholm determinant `det(I + K M_g)`, `g = ∑ⱼ (z j - 1) 1_{B j}`, as a power series in `z`
-(`TauCeti.hasSum_countLawCoeff_mul_prod_pow`), so, for a kernel that is measurable and bounded
-on a set carrying `μ` restricted to `W = ⋃ⱼ B j`, a joint count law of `K` gives probability
-`countLawCoeff K (μ.restrict W) B a` to the count vector `a`
+(`TauCeti.hasSum_countLawCoeff_mul_prod_pow`), so, for a measurable kernel bounded on a set
+carrying the finite measure `μ` restricted to `W = ⋃ⱼ B j`, with measurable windows, a joint
+count law of `K` gives probability `countLawCoeff K (μ.restrict W) B a` to the count vector `a`
 (`TauCeti.IsJointCountLaw.measureReal_singleton_eq_countLawCoeff`). -/
 def countLawCoeff (K : S → S → 𝕜) (μ : Measure S) (B : Fin m → Set S) (a : Fin m → ℕ) : 𝕜 :=
   ∑' k : ℕ, (k.factorial : 𝕜)⁻¹ * ∑ c : Fin k → Fin m,
@@ -284,7 +283,7 @@ private theorem hasSum_countLawTerm_mul_prod_pow [IsFiniteMeasure μ]
   simp only [← sub_eq_add_neg] at this
   exact this.mul_right _
 
-/-- **The Fredholm determinant `det(I + K M_g)` as a power series.** Let `K` be measurable and
+/-- **The Fredholm determinant `det(I + K M_g)` as a power series.** Let `K` be measurable, and
 bounded on a set carrying the finite measure `μ`, and let the windows `B j` be measurable. For
 every `z : Fin m → 𝕜`, Fredholm's series of the kernel `-K(x, y) g(y)`,
 `g = ∑ⱼ (z j - 1) 1_{B j}`, is `∑ₐ countLawCoeff K μ B a * ∏ⱼ z j ^ a j`. -/
@@ -380,9 +379,10 @@ theorem unique (h : IsJointCountLaw K μ B Q) (h' : IsJointCountLaw K μ B Q') :
   exact Measure.ext_of_integral_prod_pow (𝕜 := 𝕜) fun z hz ↦
     (h.integral_prod_pow z fun j ↦ (hz j).le).trans (h'.integral_prod_pow z fun j ↦ (hz j).le).symm
 
-/-- **The probabilities of a joint count law.** If `μ` restricted to `W = ⋃ⱼ B j` is finite and
-carried by a set on which `K` is measurable and bounded, and the windows are measurable, a joint
-count law of `K` gives probability `countLawCoeff K (μ.restrict W) B a` to the count vector `a`. -/
+/-- **The probabilities of a joint count law.** If `K` is measurable, `μ` restricted to
+`W = ⋃ⱼ B j` is finite and carried by a set `s`, `K` is bounded on `s × s`, and the windows are
+measurable, a joint count law of `K` gives probability `countLawCoeff K (μ.restrict W) B a` to the
+count vector `a`. -/
 theorem measureReal_singleton_eq_countLawCoeff (h : IsJointCountLaw K μ B Q)
     [IsFiniteMeasure (μ.restrict (⋃ j, B j))] (hKm : Measurable (uncurry K))
     (hs : ∀ᵐ x ∂μ.restrict (⋃ j, B j), x ∈ s) (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c)
@@ -555,7 +555,7 @@ theorem exists_isJointCountLaw_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
   exact h1.unique (hasSum_countLawCoeff_mul_prod_pow hKm hs hK hB z)
 
 /-- **The convergence criterion under uniform convergence.** Let `μ` restricted to
-`W = ⋃ⱼ B j` be finite and carried by `s`, let `K` be measurable and bounded on `s × s`, and let
+`W = ⋃ⱼ B j` be finite and carried by `s`, let `K` be measurable, and bounded on `s × s`, and let
 measurable kernels `Kᵢ` converge to `K` uniformly on `s × s`. If `Qᵢ` is eventually a joint count
 law of `Kᵢ` on the measurable windows `B j` (which are then pairwise disjoint), then `K` has a
 joint count law `Q`, and `Qᵢ {a} → Q {a}` for every count vector `a`. -/
