@@ -11,6 +11,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.Topology.Algebra.Indicator
 
 /-!
 # Continuity in `L¹` of the Green kernel of a ball in its pole
@@ -34,8 +35,9 @@ singularity of `G(x, ·)` at `x = y` moves with `y`. The argument uses instead t
 Newtonian kernel, and dominated convergence with the translated bounds `|K(· - y)| + C`
 (`MeasureTheory.Integrable.tendsto_setIntegral_norm_sub_of_norm_le_comp_sub`), which converge in
 `L¹(B)` because translation is continuous in `L¹`. This is done once for any kernel with such a
-bound that is continuous in its second variable on the closed ball off the diagonal and vanishes on
-the sphere (`TauCeti.tendsto_setIntegral_abs_indicator_ball_sub_of_abs_le`), and applied to the
+bound that is continuous in its second variable (in the ambient space) at the points of the closed
+ball off the diagonal and vanishes on the sphere
+(`TauCeti.tendsto_setIntegral_abs_indicator_ball_sub_of_abs_le`), and applied to the
 Green kernel of the unit ball of `ℝⁿ` and to that of a disk of `ℂ` of any centre and radius. In
 dimension two `TauCeti.ballGreenKernel` vanishes identically, and the planar Green kernel is
 `TauCeti.planarGreenKernelDisk`.
@@ -66,28 +68,15 @@ section General
 
 variable {E : Type*} [NormedAddCommGroup E] {K : E → ℝ} {G : E → E → ℝ} {c : E} {R C : ℝ}
 
-/-- A function continuous at a point `y₀` of the closed ball and vanishing on the sphere has its
-indicator on the open ball continuous at `y₀`: inside the ball the indicator agrees with the
-function near `y₀`, and on the sphere it is squeezed by the function, which vanishes there. -/
-private theorem continuousAt_indicator_ball {g : E → ℝ} {y₀ : E} (hg : ContinuousAt g y₀)
-    (hg0 : ∀ y ∈ sphere c R, g y = 0) (hy₀ : y₀ ∈ closedBall c R) :
-    ContinuousAt ((ball c R).indicator g) y₀ := by
-  by_cases h : y₀ ∈ ball c R
-  · exact hg.congr (eventuallyEq_of_mem (isOpen_ball.mem_nhds h) fun y hy ↦
-      (indicator_of_mem hy _).symm)
-  have hs : y₀ ∈ sphere c R := by rw [← closedBall_sdiff_ball]; exact ⟨hy₀, h⟩
-  have h0 : Tendsto g (𝓝 y₀) (𝓝 0) := by simpa [ContinuousAt, hg0 y₀ hs] using hg
-  rw [ContinuousAt, indicator_of_notMem h]
-  exact squeeze_zero_norm (fun y ↦ norm_indicator_le_norm_self _ _) (by simpa using h0.norm)
-
 variable [MeasurableSpace E] {μ : Measure E}
 
 /-- **The kernel of a ball is continuous in its pole, in `L¹`.** Let `B = ball c R` in a
 nontrivial finite-dimensional space with an additive Haar measure, and let `G` be a kernel on `B`
 with `|G(x, y)| ≤ |K(x - y)| + C` for `x ≠ y` in `B`, where `K` is locally integrable and continuous
-off `0`. Suppose that `G(x, ·)` is continuous on the closed ball off `x` and vanishes on the sphere,
-for every `x ∈ B`. Then `y ↦ 1_B(y) G(·, y)` is continuous into `L¹(B)`:
-`∫_B |1_B(y) G(x, y) - 1_B(y₀) G(x, y₀)| dx → 0` as `y → y₀`, for every `y₀`. -/
+off `0`. Suppose that, for every `x ∈ B`, `G(x, ·)` is continuous (in the ambient space) at every
+point of the closed ball other than `x`, and vanishes on the sphere. Then `y ↦ 1_B(y) G(·, y)` is
+continuous into `L¹(B)`: `∫_B |1_B(y) G(x, y) - 1_B(y₀) G(x, y₀)| dx → 0` as `y → y₀`, for every
+`y₀`. -/
 theorem tendsto_setIntegral_abs_indicator_ball_sub_of_abs_le [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [Nontrivial E] [BorelSpace E] [μ.IsAddHaarMeasure]
     (hK : LocallyIntegrable K μ) (hKc : ∀ w ≠ 0, ContinuousAt K w)
@@ -143,7 +132,8 @@ theorem tendsto_setIntegral_abs_indicator_ball_sub_of_abs_le [NormedSpace ℝ E]
   have hlim : ∀ᵐ x ∂μ.restrict (ball c R), Tendsto (fun y ↦ (ball c R).indicator (G x) y)
       (𝓝 y₀) (𝓝 ((ball c R).indicator (G x) y₀)) := by
     filter_upwards [ae_restrict_mem measurableSet_ball, hne] with x hx hxy
-    exact (continuousAt_indicator_ball (hGc x hx y₀ hy₀ hxy) (hG0 x hx) hy₀).tendsto
+    exact ((hGc x hx y₀ hy₀ hxy).indicator fun h ↦
+      hG0 x hx y₀ (frontier_ball_subset_sphere h)).tendsto
   simpa only [Real.norm_eq_abs] using hk.tendsto_setIntegral_norm_sub_of_norm_le_comp_sub
     tendsto_id hkc (.of_forall hind) (hind y₀) (.of_forall hbound) (hbound y₀) hlim
 
@@ -241,8 +231,9 @@ theorem tendsto_setIntegral_abs_indicator_planarGreenKernelDisk_sub (c : ℂ) (R
     refine (abs_planarGreenKernel_le ((norm_inv_smul_lt_one_iff hR).2 (mem_ball_iff_norm.1 hx))
       ((norm_inv_smul_lt_one_iff hR).2 (mem_ball_iff_norm.1 hy))
       (fun h ↦ hxy (sub_left_inj.1 (smul_right_injective ℂ hR' h)).symm)).trans_eq ?_
-    rw [planarNewtonianKernel_eq_of_norm_eq (w := R⁻¹ • (x - y))]
-    rw [← smul_sub, sub_sub_sub_cancel_right, norm_smul, norm_smul, norm_sub_rev]
+    rw [← planarNewtonianKernel_neg (R⁻¹ • (x - y))]
+    congr 3
+    module
   · by_cases h : y ∈ ball c R
     · exact (harmonicAt_planarGreenKernelDisk hR (mem_ball_iff_norm.1 hx) (mem_ball_iff_norm.1 h)
         (Ne.symm hxy)).1.continuousAt
