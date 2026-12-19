@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InverseProblems.RegularizationScheme
 import Mathlib.Topology.MetricSpace.Antilipschitz
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 
 /-!
 # Unboundedness of regularization schemes and Bakushinskii's theorem
