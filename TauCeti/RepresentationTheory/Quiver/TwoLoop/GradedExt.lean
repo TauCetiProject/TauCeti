@@ -255,6 +255,16 @@ theorem shortExact_xyWordPresentation : (xyWordPresentation k).ShortExact :=
 instance projective_xyWordPresentation_X₂ : Projective (xyWordPresentation k).X₂ :=
   inferInstanceAs (Projective (gradedRegular k))
 
+/-- The middle term remains projective after forgetting the grading. -/
+private instance projective_map_toModuleCat_X₂ :
+    Projective ((xyWordPresentation k).map GradedModuleCat.toModuleCat).X₂ := by
+  -- ShortComplex.map takes X₂ to toModuleCat.obj (gradedRegular k).
+  -- Forgetting the grading on ofIdeal leaves the carrier Ideal.span {1}.
+  have : Module.Projective (pathAlgebra k TwoLoop)
+      ((xyWordPresentation k).map GradedModuleCat.toModuleCat).X₂ :=
+    (IsIdempotentElem.one : IsIdempotentElem (1 : pathAlgebra k TwoLoop)).projective_span_singleton
+  exact ModuleCat.projective_of_categoryTheory_projective _
+
 /-! ### The simple module -/
 
 variable {k}
@@ -491,6 +501,7 @@ theorem rank_directSum_gradedExt_one :
 theorem nonempty_linearEquiv_directSum_gradedExt_one :
     Nonempty ((⨁ j : ℤ, GradedExt.{w} (GradedModuleCat.shift (integerGrade k TwoLoop))
       (gradedXyWordQuotient k) (gradedVertexSimple k TwoLoop vertex) 1 j) ≃ₗ[k] (⨁ _ : ℕ, k)) := by
+  -- Instance search for Module.Free on this direct sum times out at the rank comparison.
   let : Module.Free k (⨁ j : ℤ, GradedExt.{w} (GradedModuleCat.shift (integerGrade k TwoLoop))
       (gradedXyWordQuotient k) (gradedVertexSimple k TwoLoop vertex) 1 j) :=
     Module.Free.of_divisionRing _ _
@@ -518,11 +529,6 @@ theorem nonempty_linearEquiv_fun_ext_one :
       (finrank_gradedVertexSimple k TwoLoop vertex) hs₀ (f.hom (xyWordIdealBasis k n))
     refine ⟨c, ModuleCat.hom_ext ((xyWordIdealBasis k).ext fun n => ?_)⟩
     exact ((xyWordIdealBasis k).constr_basis k (fun i => c i • s₀) n).trans (hc n)
-  have : Module.Projective (pathAlgebra k TwoLoop)
-      ((xyWordPresentation k).map GradedModuleCat.toModuleCat).X₂ :=
-    (IsIdempotentElem.one : IsIdempotentElem (1 : pathAlgebra k TwoLoop)).projective_span_singleton
-  have := ModuleCat.projective_of_module_projective
-    ((xyWordPresentation k).map GradedModuleCat.toModuleCat).X₂
   exact ⟨(LinearEquiv.ofBijective _ ⟨homOfCoeff_injective hs₀, hs⟩).trans
     (LinearEquiv.ofBijective _ (homBoundary_bijective k shortExact_map_toModuleCat _
       map_inclusion_comp_eq_zero))⟩
