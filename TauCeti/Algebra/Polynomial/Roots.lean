@@ -159,6 +159,18 @@ theorem countP_roots_comp_le {K R : Type*} [CommRing K] [IsDomain K] [CommRing R
 
 variable {R : Type*} [CommRing R] [IsDomain R]
 
+/-- Equal cross products give the same signed root count on any set.
+Nonvanishing of one cross product ensures all four factors are nonzero. -/
+theorem card_filter_roots_sub_eq_of_mul_eq_mul {p q r t : R[X]}
+    (P : R → Prop) [DecidablePred P] (hne : r * q ≠ 0) (h : p * t = r * q) :
+    ((p.roots.filter P).card : ℤ) - (q.roots.filter P).card =
+      ((r.roots.filter P).card : ℤ) - (t.roots.filter P).card := by
+  have e := congrArg (fun a : R[X] ↦ (a.roots.filter P).card) h
+  simp only [roots_mul (h.symm ▸ hne : p * t ≠ 0), roots_mul hne, Multiset.filter_add,
+    Multiset.card_add] at e
+  rw [sub_eq_sub_iff_add_eq_add, ← Nat.cast_add, ← Nat.cast_add]
+  exact congrArg (Nat.cast : ℕ → ℤ) e
+
 /-- The root zero occurs in `f.roots` with multiplicity the order of vanishing of `f` at zero. -/
 theorem count_zero_roots [DecidableEq R] (f : R[X]) : f.roots.count 0 = f.natTrailingDegree := by
   rw [count_roots, rootMultiplicity_eq_natTrailingDegree']
