@@ -27,10 +27,13 @@ In the parameter ranges of the literature, `σ ≠ 0` for the Gaussian kernel, `
 Laplace kernel, and `c ≠ 0` and `β > 0` for the inverse multiquadric kernel, all three are scale
 mixtures `∫ exp (-t ‖x - y‖²) dρ(t)` of Gaussians, which is how one proves that they are positive
 semidefinite and characteristic (Wendland, Theorems 7.13–7.15). This file does not prove these
-facts in general. It proves the positive semidefiniteness of the Gaussian kernel, for every `σ`,
-as the real part of the complex Gaussian kernel of `TauCeti.posSemidef_cexp_neg_mul_sq_norm`, its
-strict positive definiteness for `σ ≠ 0`, from `TauCeti.posDef_exp_neg_mul_sq_norm`, and records
-the elementary properties of all three kernels.
+facts for the Laplace and inverse multiquadric kernels. It proves the positive semidefiniteness of
+the Gaussian kernel, for every `σ`, as the real part of the complex Gaussian kernel of
+`TauCeti.posSemidef_cexp_neg_mul_sq_norm`, its strict positive definiteness for `σ ≠ 0`, from
+`TauCeti.posDef_exp_neg_mul_sq_norm`, and records the elementary properties of all three kernels.
+It also proves that the Gaussian kernels `exp (-c ‖x - y‖²)` with `c > 0` are characteristic, on
+every second-countable real inner product space and not only on `ℝᵈ`: their mean embeddings are
+injective on finite Borel measures (`TauCeti.kernelMeanEmbedding_exp_neg_mul_sq_norm_inj`).
 
 The definitions accept every parameter value, and outside these ranges they are other kernels.
 For `σ = 0`, `x / 0 = 0` makes the Gaussian and Laplace kernels the constant kernel `1`. For

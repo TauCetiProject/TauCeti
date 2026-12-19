@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PositiveDefinite.Kernel.EnergyDistance.Basic
 
 import TauCeti.Analysis.PositiveDefinite.Kernel.Gaussian
+import TauCeti.Analysis.PositiveDefinite.Kernel.GaussianEnergy
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExpPower
 
 /-!
@@ -21,7 +22,7 @@ embedding on these measures.
 
 The proof writes the distance as a mixture of Gaussians,
 
-  `C s = ∫_{u > 0} u⁻² (1 - exp (-(s u)²)) du`,  `s ≥ 0`,  `C > 0`,
+  `C * s = ∫_{u > 0} u⁻² (1 - exp (-(s u)²)) du` for `s ≥ 0`, where `C = Γ(1/2) > 0`,
 
 so that the energy distance is a mixture, with positive weights `C⁻¹ u⁻²`, of the squared maximum
 mean discrepancies of the Gaussian kernels `exp (-u² ‖x - y‖²)`. If it vanishes, so does the
@@ -58,38 +59,26 @@ namespace TauCeti
 
 /-- The weight `u⁻² (1 - exp (-(s u)²))` in the Gaussian mixture representation of `s`. -/
 private def gaussianMixtureWeight (s u : ℝ) : ℝ :=
-  u ^ (-2 : ℝ) * (1 - exp (-(s * u) ^ (2 : ℝ)))
+  (u ^ 2)⁻¹ * (1 - exp (-(s * u) ^ 2))
 
 /-- The constant `∫_{u > 0} u⁻² (1 - exp (-u²)) du` of the Gaussian mixture representation. -/
 private def gaussianMixtureConst : ℝ := Gamma (1 / 2)
 
-private theorem gaussianMixtureConst_pos : 0 < gaussianMixtureConst :=
-  Gamma_pos_of_pos (by norm_num)
-
-private theorem gaussianMixtureWeight_nonneg (s : ℝ) {u : ℝ} (hu : 0 < u) :
-    0 ≤ gaussianMixtureWeight s u := by
-  refine mul_nonneg (rpow_nonneg hu.le _) (sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 ?_)))
-  rw [rpow_two]
-  positivity
+private theorem gaussianMixtureWeight_nonneg (s u : ℝ) : 0 ≤ gaussianMixtureWeight s u :=
+  mul_nonneg (by positivity) (sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 (by positivity))))
 
 /-- For `s ≥ 0`, the weight `u⁻² (1 - exp (-(s u)²))` is integrable on `(0, ∞)` with integral
-`C s`. -/
+`C * s`. This is the case `q = 1`, `p = 2` of the compensated exponential-power integral. -/
 private theorem integrableOn_and_integral_gaussianMixtureWeight {s : ℝ} (hs : 0 ≤ s) :
     IntegrableOn (gaussianMixtureWeight s) (Ioi 0) ∧
       ∫ u in Ioi 0, gaussianMixtureWeight s u = s * gaussianMixtureConst := by
-  rcases hs.eq_or_lt with rfl | hs
-  · have h : gaussianMixtureWeight 0 = 0 := by
-      ext u
-      simp [gaussianMixtureWeight]
-    simp [h, Pi.zero_def]
-  have h := integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hs one_pos one_lt_two
-  rw [rpow_one, div_one, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at h
-  simp only [one_add_one_eq_two] at h
-  unfold gaussianMixtureWeight gaussianMixtureConst
-  exact ⟨Integrable.of_integral_ne_zero (h ▸ (mul_pos hs gaussianMixtureConst_pos).ne'), h⟩
+  have hi := integrableOn_rpow_neg_mul_one_sub_exp_neg_mul_rpow hs one_pos one_lt_two
+  have he := integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hs one_pos one_lt_two
+  norm_num at hi he
+  exact ⟨hi, he⟩
 
 /-- **Gaussian mixture representation of a mean.** For a nonnegative integrable function `g`, the
-averages `∫ u⁻² (1 - exp (-(g u)²)) dρ` are integrable over `u > 0`, with integral `C ∫ g dρ`. -/
+averages `∫ u⁻² (1 - exp (-(g u)²)) dρ` are integrable over `u > 0`, with integral `C * ∫ g dρ`. -/
 private theorem integrableOn_and_integral_integral_gaussianMixtureWeight {Z : Type*}
     [MeasurableSpace Z] {ρ : Measure Z} [SFinite ρ] {g : Z → ℝ} (hg : Integrable g ρ)
     (hg0 : ∀ z, 0 ≤ g z) :
@@ -109,8 +98,8 @@ private theorem integrableOn_and_integral_integral_gaussianMixtureWeight {Z : Ty
     refine (hg.mul_const gaussianMixtureConst).congr (ae_of_all _ fun z ↦ ?_)
     dsimp only
     rw [← (integrableOn_and_integral_gaussianMixtureWeight (hg0 z)).2]
-    exact setIntegral_congr_fun measurableSet_Ioi fun u hu ↦
-      (norm_of_nonneg (gaussianMixtureWeight_nonneg _ hu)).symm
+    exact setIntegral_congr_fun measurableSet_Ioi fun u _ ↦
+      (norm_of_nonneg (gaussianMixtureWeight_nonneg _ u)).symm
   refine ⟨hint.integral_prod_right, ?_⟩
   rw [integral_integral_swap (f := fun u z ↦ gaussianMixtureWeight (g z) u) hint.swap,
     ← integral_mul_const]
@@ -125,13 +114,10 @@ is `u⁻²` times the product of the masses minus the double integral of the Gau
 private theorem integral_gaussianMixtureWeight_prod [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (u : ℝ) :
     ∫ z, gaussianMixtureWeight ‖z.1 - z.2‖ u ∂μ.prod ν =
-      u ^ (-2 : ℝ) * (μ.real univ * ν.real univ -
+      (u ^ 2)⁻¹ * (μ.real univ * ν.real univ -
         ∫ y, ∫ x, exp (-(u ^ 2 * ‖x - y‖ ^ 2)) ∂μ ∂ν) := by
-  have hexp : Integrable (fun z : E × E ↦ exp (-(u ^ 2 * ‖z.1 - z.2‖ ^ 2))) (μ.prod ν) := by
-    refine Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun z ↦ ?_)
-    rw [norm_of_nonneg (exp_pos _).le, exp_le_one_iff, neg_nonpos]
-    positivity
-  simp only [gaussianMixtureWeight, rpow_two, mul_pow, mul_comm (_ ^ 2) (u ^ 2)]
+  have hexp := integrable_exp_neg_mul_sq_norm_sub (μ.prod ν) (sq_nonneg u)
+  simp only [gaussianMixtureWeight, mul_pow, mul_comm (_ ^ 2) (u ^ 2)]
   rw [integral_const_mul, integral_sub (integrable_const _) hexp, integral_prod_symm _ hexp]
   simp [← univ_prod_univ, measureReal_prod_prod]
 
@@ -143,7 +129,7 @@ private theorem integral_gaussianMixtureWeight_eq_mul_mmd_sq [IsFiniteMeasure μ
     2 * ∫ z, gaussianMixtureWeight ‖z.1 - z.2‖ u ∂μ.prod ν -
         ∫ z, gaussianMixtureWeight ‖z.1 - z.2‖ u ∂μ.prod μ -
         ∫ z, gaussianMixtureWeight ‖z.1 - z.2‖ u ∂ν.prod ν =
-      u ^ (-2 : ℝ) * (posSemidef_exp_neg_mul_sq_norm (V := E) (sq_nonneg u)).mmd μ ν ^ 2 := by
+      (u ^ 2)⁻¹ * (posSemidef_exp_neg_mul_sq_norm (V := E) (sq_nonneg u)).mmd μ ν ^ 2 := by
   have hreal : μ.real univ = ν.real univ := congrArg ENNReal.toReal h
   rw [Matrix.PosSemidef.mmd_def, Matrix.PosSemidef.norm_kernelMeanEmbedding_sub_sq _
       (integrable_kolmogorovFeature_exp_neg_mul_sq_norm (sq_nonneg u) μ)
@@ -158,9 +144,9 @@ the squared maximum mean discrepancy of the Gaussian kernel `exp (-u² ‖x - y�
 private theorem integrableOn_and_energyDist_mul_eq_integral_mmd_sq [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] (h : μ univ = ν univ) (hμ : Integrable (fun x ↦ ‖x‖) μ)
     (hν : Integrable (fun x ↦ ‖x‖) ν) :
-    IntegrableOn (fun u : ℝ ↦ u ^ (-2 : ℝ) *
+    IntegrableOn (fun u : ℝ ↦ (u ^ 2)⁻¹ *
         (posSemidef_exp_neg_mul_sq_norm (V := E) (sq_nonneg u)).mmd μ ν ^ 2) (Ioi 0) ∧
-      energyDist μ ν * gaussianMixtureConst = ∫ u in Ioi 0, u ^ (-2 : ℝ) *
+      energyDist μ ν * gaussianMixtureConst = ∫ u in Ioi 0, (u ^ 2)⁻¹ *
         (posSemidef_exp_neg_mul_sq_norm (V := E) (sq_nonneg u)).mmd μ ν ^ 2 := by
   have hdist {ρ σ : Measure E} [IsFiniteMeasure ρ] [IsFiniteMeasure σ]
       (hρ : Integrable (fun x ↦ ‖x‖) ρ) (hσ : Integrable (fun x ↦ ‖x‖) σ) :
@@ -194,14 +180,13 @@ theorem energyDist_eq_zero_iff [IsFiniteMeasure μ] (h : μ univ = ν univ)
   obtain ⟨hint, heq⟩ := integrableOn_and_energyDist_mul_eq_integral_mmd_sq h hμ hν
   -- The mixture of nonnegative squared discrepancies vanishes, hence so does almost every one.
   have hae := (setIntegral_eq_zero_iff_of_nonneg_ae
-    ((ae_restrict_mem measurableSet_Ioi).mono fun u hu ↦
-      mul_nonneg (rpow_nonneg (le_of_lt hu) _) (sq_nonneg _)) hint).1
+    (ae_of_all _ fun u ↦ by positivity) hint).1
     (by rw [← heq, h0, zero_mul])
   have : (ae (volume.restrict (Ioi (0 : ℝ)))).NeBot :=
     ae_neBot.2 (Measure.restrict_eq_zero.not.2 (by simp))
   obtain ⟨u, hu0, hu⟩ := ((ae_restrict_mem measurableSet_Ioi).and hae).exists
   have hmmd := (pow_eq_zero_iff two_ne_zero).1
-    ((mul_eq_zero.1 hu).resolve_left (rpow_pos_of_pos hu0 _).ne')
+    ((mul_eq_zero.1 hu).resolve_left (inv_pos.2 (pow_pos hu0 2)).ne')
   rw [Matrix.PosSemidef.mmd_eq_zero_iff] at hmmd
   exact (kernelMeanEmbedding_exp_neg_mul_sq_norm_inj (pow_pos hu0 2)).1 hmmd
 

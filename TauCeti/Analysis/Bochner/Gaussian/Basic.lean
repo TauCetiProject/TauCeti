@@ -148,10 +148,11 @@ positive definite for every `c ≥ 0`, on any real inner-product space. This is 
 `isPositiveDefinite_cexp_neg_mul_sq_norm`, avoiding any explicit choice of involution on the
 domain.
 
-Positive definiteness constrains only finite families of points, and any finite family spans a
-finite-dimensional subspace on which the kernel restricts to the Gaussian kernel of that
-subspace; so the statement follows from the finite-dimensional case, where the Gaussian is the
-characteristic function of the standard Gaussian measure. -/
+Positive definiteness constrains only finite families of points. The images of a finite family
+in the separation quotient span a finite-dimensional subspace, and the quotient map preserves all
+pairwise distances, so the kernel restricts to the Gaussian kernel of that subspace; the
+statement then follows from the finite-dimensional case, where the Gaussian is the characteristic
+function of the standard Gaussian measure. -/
 theorem posSemidef_cexp_neg_mul_sq_norm {c : ℝ} (hc : 0 ≤ c) :
     Matrix.PosSemidef fun a b : V => Complex.exp (-(c * ‖a - b‖ ^ 2 : ℝ)) := by
   refine posSemidef_iff_finite_sum.mpr ⟨fun a b => ?_, fun {ι : Type} _ v x => ?_⟩

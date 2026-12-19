@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 
+import TauCeti.Analysis.PositiveDefinite.Kernel.GaussianEnergy
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 import TauCeti.Probability.Moments.Determinacy
 
@@ -133,10 +134,9 @@ theorem Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq [IsFiniteMeasure μ]
   have hw0 (y : E) : w y ≠ 0 := by simpa [w] using exp_pos _
   have hwtop (y : E) : w y ≠ ⊤ := ENNReal.ofReal_ne_top
   have hgauss (ρ : Measure E) [IsFiniteMeasure ρ] (x : E) :
-      Integrable (fun y ↦ exp (-(c * ‖x - y‖ ^ 2))) ρ := by
-    refine Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun y ↦ ?_)
-    rw [norm_of_nonneg (exp_pos _).le, exp_le_one_iff, neg_nonpos]
-    positivity
+      Integrable (fun y ↦ exp (-(c * ‖x - y‖ ^ 2))) ρ :=
+    (integrable_map_measure (by fun_prop) measurable_prodMk_left.aemeasurable).1
+      (TauCeti.integrable_exp_neg_mul_sq_norm_sub (ρ.map (Prod.mk x)) hc.le)
   -- Completing the square: `⟪u, y⟫ - c ‖y‖² = ‖u‖² / (4c) - c ‖u / (2c) - y‖²`.
   have hsq (u y : E) : (w y).toReal • exp ⟪u, y⟫ =
       exp (c * ‖(2 * c)⁻¹ • u‖ ^ 2) * exp (-(c * ‖(2 * c)⁻¹ • u - y‖ ^ 2)) := by
