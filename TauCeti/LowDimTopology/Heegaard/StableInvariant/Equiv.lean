@@ -323,6 +323,14 @@ noncomputable def rTensorProd : StableHomotopyEquiv R (d.rTensor (R × R)) (b + 
     ((PiTensorProduct.subsingletonEquiv (R := R) (s := fun _ : Fin 1 => R × R) 0).symm.lTensor M)
     ((LinearMap.lTensor_comp_rTensor _ d _).trans (LinearMap.rTensor_comp_lTensor _ d _).symm) rfl
 
+@[simp]
+theorem rTensorProd_sourceFactors : (rTensorProd d b).sourceFactors = 0 :=
+  (rfl)
+
+@[simp]
+theorem rTensorProd_targetFactors : (rTensorProd d b).targetFactors = 1 :=
+  (rfl)
+
 /-! ### Homology -/
 
 /-- **A stable equivalence induces an isomorphism on homology** `H(d) ⊗ W^{⊗ k} ≅ H(e) ⊗ W^{⊗ k'}`,
@@ -546,6 +554,16 @@ noncomputable def hatStableHomotopyEquivStabilize (b : ℕ) :
     ((LinearEquiv.symm_comp_eq_comp_symm_iff _).mpr
       (H.hatDifferential_comp_stabilizeChainEquiv r₀).symm)) b
 
+@[simp]
+theorem hatStableHomotopyEquivStabilize_sourceFactors (b : ℕ) :
+    (H.hatStableHomotopyEquivStabilize r₀ (χ := χ) b).sourceFactors = 0 :=
+  (rfl)
+
+@[simp]
+theorem hatStableHomotopyEquivStabilize_targetFactors (b : ℕ) :
+    (H.hatStableHomotopyEquivStabilize r₀ (χ := χ) b).targetFactors = 0 :=
+  (rfl)
+
 /-- **The stable object is unchanged by a stabilization of type `g`.** -/
 @[simp]
 theorem hatStableObject_stabilize [Fintype Basepoint]
@@ -579,6 +597,16 @@ noncomputable def hatStableHomotopyEquivAddBasepoint (hr₀ : r₀ ∈ Set.range
         LinearMap.comp_assoc])
     rfl
 
+@[simp]
+theorem hatStableHomotopyEquivAddBasepoint_sourceFactors (hr₀ : r₀ ∈ Set.range H.basepoint)
+    (b : ℕ) : (H.hatStableHomotopyEquivAddBasepoint (χ := χ) hr₀ b).sourceFactors = 0 :=
+  (rfl)
+
+@[simp]
+theorem hatStableHomotopyEquivAddBasepoint_targetFactors (hr₀ : r₀ ∈ Set.range H.basepoint)
+    (b : ℕ) : (H.hatStableHomotopyEquivAddBasepoint (χ := χ) hr₀ b).targetFactors = 1 :=
+  (rfl)
+
 /-- **The stable object is unchanged by a stabilization of type `b`**: adding a basepoint in a
 region containing a basepoint. -/
 @[simp]
@@ -602,6 +630,18 @@ noncomputable def hatStableHomotopyEquivIterateAddBasepoint (hr₀ : r₀ ∈ Se
       (H.hatDifferential χ) b :=
   .ofLinearEquiv (H.iterateAddBasepointProdEquiv r₀ k)
     (H.iterateAddBasepointProdEquiv_comp_hatDifferential hr₀ k) rfl
+
+@[simp]
+theorem hatStableHomotopyEquivIterateAddBasepoint_sourceFactors
+    (hr₀ : r₀ ∈ Set.range H.basepoint) (b k : ℕ) :
+    (H.hatStableHomotopyEquivIterateAddBasepoint (χ := χ) hr₀ b k).sourceFactors = 0 :=
+  (rfl)
+
+@[simp]
+theorem hatStableHomotopyEquivIterateAddBasepoint_targetFactors
+    (hr₀ : r₀ ∈ Set.range H.basepoint) (b k : ℕ) :
+    (H.hatStableHomotopyEquivIterateAddBasepoint (χ := χ) hr₀ b k).targetFactors = k :=
+  (rfl)
 
 /-- **The stable object is unchanged by adding `k` basepoints**, each in a region containing a
 basepoint. -/
