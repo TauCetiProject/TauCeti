@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Valuation.LocalSubring
 public import TauCeti.FieldTheory.PExtension.Polynomial
 import Mathlib.Algebra.Polynomial.Eval.Irreducible
-import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.RingTheory.Polynomial.GaussLemma
 
 /-!

@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.PExtension.Closed
-import Mathlib.Data.Nat.Factorization.Induction
-import Mathlib.FieldTheory.KummerPolynomial
 
 /-!
 # Irreducible polynomials over a `P`-closed field
