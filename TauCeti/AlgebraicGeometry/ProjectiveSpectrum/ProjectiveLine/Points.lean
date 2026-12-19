@@ -18,7 +18,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 Evaluating one affine coordinate gives a point in a standard chart over any commutative ring.
 On the overlap, reciprocal coordinates give the same point. The evaluation maps are natural
 in the target ring and under extension of coefficients. The universal evaluations identify
-the base-change squares of the polynomial charts. An endomorphism of `ℙ¹_S` over `Spec S` that
+the base-change squares of the polynomial charts. The origins of the two charts give sections
+of the projective line and of its base changes. An endomorphism of `ℙ¹_S` over `Spec S` that
 fixes the universal point of the second chart of the special fibre fixes the special fibre.
 Over a domain `R`, identifying `k(ℙ¹_R)` with `R(X)` turns the generic point into the universal
 point `X` of the first chart (`SpecMap_functionFieldEquiv_fromSpecStalk`).
@@ -359,5 +360,65 @@ theorem SpecMap_functionFieldEquiv_fromSpecStalk :
     RatFunc.algebraMap_X]
 
 end FunctionField
+
+section ChartOrigin
+
+open MonoidalCategory CartesianMonoidalCategory
+
+variable {X : Scheme.{u}} [X.Over (Spec (.of R))]
+
+local notation "f" => (X ↘ Spec (CommRingCat.of R))
+local notation "p" => (projectiveLine R ↘ Spec (CommRingCat.of R))
+local notation "Y" => Limits.pullback p f
+local notation "p₁" => (pullback.fst p f)
+local notation "p₂" => (pullback.snd p f)
+
+/-- The section of the projective line at the origin of the `i`th chart. -/
+noncomputable def chartOrigin (i : Fin 2) :
+    𝟙_ (Over (Spec (.of R))) ⟶ projectiveLine.toOver R :=
+  Over.homMk (projectiveLine.polynomialPoint R (RingHom.id R) i 0) (by
+    -- The two over-category structure maps are the projective-line projection and the identity.
+    change projectiveLine.polynomialPoint R (RingHom.id R) i 0 ≫ p = 𝟙 _
+    simpa using projectiveLine.polynomialPoint_over R (RingHom.id R) i 0)
+
+/-- The underlying scheme map of a coordinate parameter is its polynomial chart point. -/
+@[simp]
+theorem chartOrigin_left (i : Fin 2) :
+    (chartOrigin R i).left = projectiveLine.polynomialPoint R (RingHom.id R) i 0 :=
+  (rfl)
+
+/-- The inclusion of the fibre over the origin of the `i`th projective-line chart. -/
+noncomputable def chartOriginBaseChangeSection (i : Fin 2) : X ⟶ Y :=
+  pullback.lift (f ≫ projectiveLine.polynomialPoint R (RingHom.id R) i 0) (𝟙 X) (by
+    rw [Category.assoc, projectiveLine.polynomialPoint_over]
+    simp)
+
+/-- The base projection of the coordinate fiber inclusion is the identity. -/
+@[reassoc (attr := simp)]
+theorem chartOriginBaseChangeSection_snd (i : Fin 2) :
+    chartOriginBaseChangeSection (X := X) R i ≫ p₂ = 𝟙 X :=
+  pullback.lift_snd _ _ _
+
+/-- The projective-line projection of the coordinate fiber inclusion is the chosen chart point. -/
+@[reassoc (attr := simp)]
+theorem chartOriginBaseChangeSection_fst (i : Fin 2) :
+    chartOriginBaseChangeSection (X := X) R i ≫ p₁ =
+      f ≫ projectiveLine.polynomialPoint R (RingHom.id R) i 0 :=
+  pullback.lift_fst _ _ _
+
+/-- Pulling back the chart origin gives the base-change section after the unit projection. -/
+theorem pullback_map_chartOrigin_left (i : Fin 2) :
+    ((Over.pullback f).map (chartOrigin R i)).left =
+      pullback.snd (𝟙 _) f ≫ chartOriginBaseChangeSection (X := X) R i := by
+  refine (Over.pullback_map_left f (k := chartOrigin R i) _).trans ?_
+  dsimp only [Over.tensorUnit_hom]
+  apply (IsPullback.of_hasPullback p f).hom_ext
+  · refine (pullback.lift_fst _ _ _).trans ?_
+    simp only [chartOrigin_left, Category.assoc, chartOriginBaseChangeSection_fst]
+    rw [← pullback.condition_assoc, Category.id_comp]
+  · refine (pullback.lift_snd _ _ _).trans ?_
+    simp only [Category.assoc, chartOriginBaseChangeSection_snd, Category.comp_id]
+
+end ChartOrigin
 
 end TauCeti.AlgebraicGeometry.projectiveLine
