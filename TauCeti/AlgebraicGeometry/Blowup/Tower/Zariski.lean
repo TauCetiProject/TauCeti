@@ -410,7 +410,7 @@ theorem next_lift_comp (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
 
 /-- The center of the next stage projects to the current center. -/
 @[simp]
-theorem next_center (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+theorem blowupToBase_next_center (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     S.centerIdeal.blowupToBase (S.next hV).center = S.center := by
   exact congrArg (fun f ↦ f (closedPoint (CommRingCat.of V))) (S.nextLift_comp_blowupToBase hV)
 
@@ -429,7 +429,7 @@ theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
   have := S.isIntegral_blowup hV
   have := S.isModification_blowupToBase hV
   rw [S.stalkSubringOver_next hV]
-  exact stalkSubringOver_le_comp S.tower.toBase S.centerIdeal.blowupToBase (S.next_center hV)
+  exact stalkSubringOver_le_comp S.tower.toBase S.centerIdeal.blowupToBase (S.blowupToBase_next_center hV)
 
 /-- **Blowup division property.** Each step `S ↦ S.next` yields a nonzero nonunit
 `t ∈ stalkSubringOver S.tower.toBase S.center` dividing all nonunits inside `S.next`. -/
@@ -509,7 +509,7 @@ theorem stalkSubringOver_zariskiStage_mono :
         (zariskiStage X V hV l₀ hl₀ n).center) :=
   monotone_nat_of_le_succ fun n ↦ (zariskiStage X V hV l₀ hl₀ n).stalkSubringOver_le_next hV
 
-private theorem hfrac_zariskiStage : ∀ x ∈ V,
+private theorem exists_eq_div_stalkSubringOver_zariskiStage_zero : ∀ x ∈ V,
     ∃ a ∈ stalkSubringOver (zariskiStage X V hV l₀ hl₀ 0).tower.toBase
       (zariskiStage X V hV l₀ hl₀ 0).center,
     ∃ b ∈ stalkSubringOver (zariskiStage X V hV l₀ hl₀ 0).tower.toBase
@@ -535,7 +535,7 @@ theorem iSup_stalkSubringOver_zariskiStage [IsDiscreteValuationRing V] :
       V.toSubring :=
   ValuationSubring.iSup_eq_toSubring_of_blowup_chain V _
     (fun n ↦ (zariskiStage X V hV l₀ hl₀ n).stalkSubringOver_le)
-    (hfrac_zariskiStage hV l₀ hl₀)
+    (exists_eq_div_stalkSubringOver_zariskiStage_zero hV l₀ hl₀)
     (fun n _ hx hunit ↦
       (zariskiStage X V hV l₀ hl₀ n).inv_mem_stalkSubringOver_of_isUnit hx hunit)
     fun n ↦ (zariskiStage X V hV l₀ hl₀ n).exists_div_mem_stalkSubringOver_next hV

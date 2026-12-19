@@ -29,7 +29,8 @@ universe u
 variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
   (f : Y ⟶ X) [IsDominant f]
 
-/-- The discrete valuation subring of `X.functionField` attached to a DVR stalk `η : Y`. -/
+/-- The valuation subring of `X.functionField` obtained by pulling back the valuation of the DVR
+stalk at `η : Y` along `f`. It is a DVR when `f` is birational. -/
 noncomputable def divisorialValuationSubring (η : Y)
     [IsDiscreteValuationRing (Y.presheaf.stalk η)] : ValuationSubring X.functionField :=
   ((IsDiscreteValuationRing.maximalIdeal (Y.presheaf.stalk η)).valuation

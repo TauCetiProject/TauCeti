@@ -11,8 +11,9 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 /-!
 # Blowup chains in valuation rings
 
-Along a local sequence `R : ℕ → Subring K` in a DVR `V` of `K` satisfying blowup division,
-if every element of `V` is a quotient of two elements of `R 0` with nonzero denominator,
+Each subring `R n` of a DVR `V` contains the inverses of its elements that are units in `V`.
+At each step a nonzero nonunit in `R n` divides every nonunit of `V` in `R n` with quotient in
+`R (n + 1)`. If every element of `V` is a quotient of two elements of `R 0` with nonzero denominator,
 then `⨆ n, R n = V`
 (`ValuationSubring.iSup_eq_toSubring_of_blowup_chain`).
 
@@ -69,9 +70,11 @@ private theorem div_mem_of_addVal_eq (V : ValuationSubring K) [IsDiscreteValuati
       simpa [div_div_div_cancel_right₀ ht0 a b] using ih m' (by omega) (n + 1) (a / t) hat (b / t)
         hbt (div_ne_zero hb0 ht0) ((div_div_div_cancel_right₀ ht0 a b).symm ▸ hab) hm'.symm
 
-/-- **Blowup chain exhaustion.** A local sequence `R : ℕ → Subring K` in a DVR `V`
-satisfying blowup division has `⨆ n, R n = V` if every element of `V` is a quotient of two elements
-of `R 0` with nonzero denominator. -/
+/-- **Blowup chain exhaustion.** Suppose each `R n` contains the inverse of every element
+of `R n` that is a unit in the DVR `V`. Suppose also that some nonzero `t ∈ R n` is a nonunit
+of `V` and satisfies `b / t ∈ R (n + 1)` for every `b ∈ R n` that is a nonunit of `V`, at each
+stage `n`. Then `⨆ n, R n = V` if every element of `V` is a quotient of two elements of `R 0`
+with nonzero denominator. -/
 theorem iSup_eq_toSubring_of_blowup_chain (V : ValuationSubring K) [IsDiscreteValuationRing V]
     (R : ℕ → Subring K) (hle : ∀ n, R n ≤ V.toSubring)
     (hfrac : ∀ x ∈ V, ∃ a ∈ R 0, ∃ b ∈ R 0, b ≠ 0 ∧ x = a / b)
