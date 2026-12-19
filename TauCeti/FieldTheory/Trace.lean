@@ -25,7 +25,7 @@ This file collects reusable trace facts for field extensions.
   trace-vanishing statement for any field extension.
 * `TauCeti.Algebra.discr_one_elem_eq_trace_sq_sub_four_mul_norm`: in a quadratic algebra, the
   trace-form discriminant of `{1, x}` is `tr(x)² - 4 N(x)`.
-* `RingEquiv.normalizedTrace_map_ringEquiv`: normalized trace equivariance for commuting field
+* `Algebra.normalizedTrace_eq_of_equiv_equiv`: normalized trace equivariance for commuting field
   isomorphisms.
 * `IntermediateField.normalizedTrace_apply_of_map_eq`: equivariance for automorphisms preserving
   the target intermediate field.
@@ -53,23 +53,21 @@ public section
 
 open Module Polynomial
 
-namespace RingEquiv
-
-open Algebra
+namespace Algebra
 
 variable {K K' L L' : Type*} [Field K] [Field K'] [Field L] [Field L']
   [Algebra K L] [Algebra K' L'] [CharZero K] [CharZero K']
   [Algebra.IsIntegral K L] [Algebra.IsIntegral K' L']
 
 /-- The normalized trace is compatible with a pair of commuting field isomorphisms. -/
-theorem normalizedTrace_map_ringEquiv (f : K ≃+* K') (g : L ≃+* L')
+theorem normalizedTrace_eq_of_equiv_equiv (f : K ≃+* K') (g : L ≃+* L')
     (hcomp : (algebraMap K' L').comp f = (g : L →+* L').comp (algebraMap K L)) (x : L) :
     normalizedTrace K' L' (g x) = f (normalizedTrace K L x) := by
   rw [normalizedTrace_minpoly, normalizedTrace_minpoly, ← minpoly.map_eq_of_equiv_equiv hcomp,
     Polynomial.natDegree_map_eq_of_injective f.injective, Polynomial.nextCoeff_map_eq]
   simp [smul_eq_mul]
 
-end RingEquiv
+end Algebra
 
 namespace IntermediateField
 
@@ -87,7 +85,7 @@ theorem normalizedTrace_apply_of_map_eq (E : IntermediateField K L) (σ : L ≃�
       (σ.toRingEquiv : L →+* L).comp (algebraMap E L) := by
     ext y
     simp [f, coe_equivMap_apply, equivOfEq_apply]
-  have h := f.toRingEquiv.normalizedTrace_map_ringEquiv σ.toRingEquiv hcomp x
+  have h := Algebra.normalizedTrace_eq_of_equiv_equiv f.toRingEquiv σ.toRingEquiv hcomp x
   simpa [f, coe_equivMap_apply, equivOfEq_apply] using congrArg (fun y : E ↦ (y : L)) h
 
 end IntermediateField
