@@ -667,6 +667,17 @@ theorem simpleTensorIndexEquiv_apply (a b c : ι) (i : Fin (N.N a b c)) :
   -- The toFun sigma constructor inserts the two default subtype-PUnit simple basis vectors.
   rfl
 
+/-- The inverse recovers the fusion channel for arbitrary simple basis vectors. -/
+@[simp]
+theorem simpleTensorIndexEquiv_symm_apply (a b c : ι)
+    {x : (simple P a).basis a} {y : (simple P b).basis b} (i : Fin (N.N a b c)) :
+    (simpleTensorIndexEquiv (P := P) a b c).symm ⟨a, b, x, y, i⟩ = i := by
+  have h : simpleTensorIndexEquiv (P := P) a b c i = ⟨a, b, x, y, i⟩ := by
+    simpa only [Subsingleton.elim x default, Subsingleton.elim y default] using
+      (simpleTensorIndexEquiv_apply (P := P) a b c i)
+  rw [← h]
+  exact (simpleTensorIndexEquiv (P := P) a b c).symm_apply_apply i
+
 end Index
 
 variable [CommRing R] {N : FusionRules ι} {P : PreFSymbols R N}

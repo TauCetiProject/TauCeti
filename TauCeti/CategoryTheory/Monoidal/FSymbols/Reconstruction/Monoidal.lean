@@ -29,7 +29,8 @@ Equivalence.inverseMonoidal supplies the original inverse and unit/counit compat
 # Canonical tensor and unit comparisons
 
 The general tensorator on arbitrary model objects is the sum of chosen fusion vectors followed
-by native model inclusions. Its inclusion formula `tensorator_incl` identifies each pair of model
+by native model inclusions. Its inclusion formula
+`incl_tensorHom_incl_comp_tensorator` identifies each pair of model
 summands with those fusion vectors. On simple pairs, comparison with the actual functor matrix
 realizes every standard channel. The unit comparison uses the actual model unit and simple-object
 identifications. These comparisons do not assume a monoidal-functor instance or an independent
@@ -59,7 +60,8 @@ variable [MonoidalPreadditive C]
 
 /-- Each native pair of realized summands is sent through the chosen fusion channels. -/
 @[reassoc]
-theorem tensorator_incl (X Y : Model P) (a b : ι) (x : X.basis a) (y : Y.basis b) :
+theorem incl_tensorHom_incl_comp_tensorator (X Y : Model P) (a b : ι)
+    (x : X.basis a) (y : Y.basis b) :
     (incl P S X a x ⊗ₘ incl P S Y b y) ≫ tensorator P S φ X Y =
       ∑ c, ∑ i : Fin (N.N a b c), φ.basis a b c i ≫
         incl P S (Model.tensorObj X Y) c ⟨a, b, x, y, i⟩ := by
@@ -354,9 +356,9 @@ theorem tensorator_naturality {X X' Y Y' : Model P} (f : X ⟶ X') (g : Y ⟶ Y'
   apply tensor_hom_ext P S
   intro a b x y
   rw [← Category.assoc, tensorHom_comp_tensorHom,
-    incl_comp_functor_map, incl_comp_functor_map, tensorator_incl_assoc]
+    incl_comp_functor_map, incl_comp_functor_map, incl_tensorHom_incl_comp_tensorator_assoc]
   simp only [sum_tensor, tensor_sum, smul_tensorHom, tensorHom_smul,
-    Preadditive.sum_comp, Linear.smul_comp, tensorator_incl,
+    Preadditive.sum_comp, Linear.smul_comp, incl_tensorHom_incl_comp_tensorator,
     Preadditive.comp_sum, Category.assoc, incl_comp_functor_map_tensorHom,
     Linear.comp_smul]
   simp_rw [Finset.smul_sum, smul_smul, mul_comm]
@@ -525,7 +527,7 @@ variable [MonoidalCategory C] [MonoidalPreadditive C] (φ : FusionBasis R S N)
 
 /-- The two left-associated comparisons realize the actual left fusion family. -/
 @[reassoc]
-theorem tensorator_left_incl (X Y Z : Model P) (a b c : ι)
+theorem incl_tensorHom_comp_whiskerRight_tensorator_comp_tensorator (X Y Z : Model P) (a b c : ι)
     (x : X.basis a) (y : Y.basis b) (z : Z.basis c) :
     ((incl P S X a x ⊗ₘ incl P S Y b y) ⊗ₘ incl P S Z c z) ≫
       (tensorator P S φ X Y ▷ (functor P S).obj Z) ≫
@@ -534,9 +536,9 @@ theorem tensorator_left_incl (X Y Z : Model P) (a b c : ι)
         incl P S (Model.tensorObj (Model.tensorObj X Y) Z) d
           ((Model.leftEquiv X Y Z d).symm ⟨(a, b, c), (x, y, z), t⟩) := by
   classical
-  simp only [← Category.assoc, tensorHom_comp_whiskerRight, tensorator_incl,
+  simp only [← Category.assoc, tensorHom_comp_whiskerRight, incl_tensorHom_incl_comp_tensorator,
     sum_tensor, Preadditive.sum_comp]
-  simp only [← whiskerRight_comp_tensorHom, Category.assoc, tensorator_incl,
+  simp only [← whiskerRight_comp_tensorHom, Category.assoc, incl_tensorHom_incl_comp_tensorator,
     Preadditive.comp_sum]
   simp only [Fintype.sum_sigma, Fintype.sum_prod_type, FusionBasis.left_mk, Category.assoc]
   conv_lhs =>
@@ -548,7 +550,7 @@ theorem tensorator_left_incl (X Y Z : Model P) (a b c : ι)
 
 /-- The two right-associated comparisons realize the actual right fusion family. -/
 @[reassoc]
-theorem tensorator_right_incl (X Y Z : Model P) (a b c : ι)
+theorem incl_tensorHom_comp_whiskerLeft_tensorator_comp_tensorator (X Y Z : Model P) (a b c : ι)
     (x : X.basis a) (y : Y.basis b) (z : Z.basis c) :
     (incl P S X a x ⊗ₘ (incl P S Y b y ⊗ₘ incl P S Z c z)) ≫
       ((functor P S).obj X ◁ tensorator P S φ Y Z) ≫
@@ -557,9 +559,9 @@ theorem tensorator_right_incl (X Y Z : Model P) (a b c : ι)
         incl P S (Model.tensorObj X (Model.tensorObj Y Z)) d
           ((Model.rightEquiv X Y Z d).symm ⟨(a, b, c), (x, y, z), r⟩) := by
   classical
-  simp only [← Category.assoc, tensorHom_comp_whiskerLeft, tensorator_incl,
+  simp only [← Category.assoc, tensorHom_comp_whiskerLeft, incl_tensorHom_incl_comp_tensorator,
     tensor_sum, Preadditive.sum_comp]
-  simp only [← whiskerLeft_comp_tensorHom, Category.assoc, tensorator_incl,
+  simp only [← whiskerLeft_comp_tensorHom, Category.assoc, incl_tensorHom_incl_comp_tensorator,
     Preadditive.comp_sum]
   simp only [Fintype.sum_sigma, Fintype.sum_prod_type, FusionBasis.right_mk, Category.assoc]
   conv_lhs =>
@@ -634,7 +636,8 @@ theorem tensorator_associativity
         tensorator (φ.fSymbols hS).toPreFSymbols S φ X (Model.tensorObj Y Z) := by
   apply tensor_triple_hom_ext _ S
   intro a b c x y z
-  rw [tensorator_left_incl_assoc, associator_naturality_assoc, tensorator_right_incl]
+  rw [incl_tensorHom_comp_whiskerRight_tensorator_comp_tensorator_assoc,
+    associator_naturality_assoc, incl_tensorHom_comp_whiskerLeft_tensorator_comp_tensorator]
   exact sum_left_comp_incl_comp_functor_map_associator S φ hS X Y Z a b c x y z
 
 end TauCeti.FSymbols.Reconstruction

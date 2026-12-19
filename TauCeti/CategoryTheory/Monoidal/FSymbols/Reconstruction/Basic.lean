@@ -178,8 +178,9 @@ theorem sum_proj_comp_incl (X : Model P) :
     _ = _ := by simp
 
 /-- An additive functor preserves the joint detection by realized native summands. -/
-theorem mapped_incl_hom_ext (F : C ⥤ C) [F.Additive]
-    {X : Model P} {Z : C} {f g : F.obj ((functor P S).obj X) ⟶ Z}
+theorem mapped_incl_hom_ext {D : Type*} [Category D] [Preadditive D]
+    (F : C ⥤ D) [F.Additive]
+    {X : Model P} {Z : D} {f g : F.obj ((functor P S).obj X) ⟶ Z}
     (h : ∀ a (x : X.basis a), F.map (incl P S X a x) ≫ f =
       F.map (incl P S X a x) ≫ g) : f = g := by
   have hh : F.map (∑ a, ∑ x : X.basis a, proj P S X a x ≫ incl P S X a x) ≫ f =
