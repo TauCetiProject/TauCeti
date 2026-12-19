@@ -82,6 +82,14 @@ instance (P : LinearTensor k C Cᴹᵒᵖ) :
       P.fst ◁ (f ▷ unmop P.snd) + P.fst ◁ (g ▷ unmop P.snd)
     simp
 
+/-- Each two-sided tensor summand is scalar-linear in the acted-on object. -/
+instance (P : LinearTensor k C Cᴹᵒᵖ) :
+    ((twoSidedLinearTensorFunctor k C).obj P).Linear k where
+  map_smul := by
+    intro Z Z' f a
+    change P.fst ◁ ((a • f) ▷ unmop P.snd) = a • (P.fst ◁ (f ▷ unmop P.snd))
+    simp
+
 /-- The total action of pure tensor morphisms is the corresponding threefold tensor. -/
 theorem twoSidedLinearTensorFunctor_actionHom_tmul
     {P Q : LinearTensor k C Cᴹᵒᵖ} {Z Z' : C}

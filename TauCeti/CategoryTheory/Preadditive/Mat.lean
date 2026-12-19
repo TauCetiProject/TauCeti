@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Preadditive.Mat
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Restriction
+import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
@@ -820,6 +821,71 @@ theorem natTransOfEmbedding_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.A
     e.inv.app ((embedding C).obj X) = α.app X
   rw [he]
   exact H.liftToBiproductsNatTrans_app_embedding F α X
+
+/-- Extend an isomorphism between restrictions of additive functors to all finite families. -/
+def natIsoOfEmbedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
+    (α : embedding C ⋙ F ≅ embedding C ⋙ G) : F ≅ G where
+  hom := natTransOfEmbedding α.hom
+  inv := natTransOfEmbedding α.inv
+  hom_inv_id := by
+    apply natTrans_ext_on_embedding
+    intro X
+    simp only [NatTrans.comp_app, natTransOfEmbedding_app_embedding, Iso.hom_inv_id_app,
+      NatTrans.id_app, Functor.comp_obj]
+  inv_hom_id := by
+    apply natTrans_ext_on_embedding
+    intro X
+    simp only [NatTrans.comp_app, natTransOfEmbedding_app_embedding, Iso.inv_hom_id_app,
+      NatTrans.id_app, Functor.comp_obj]
+
+@[simp]
+theorem natIsoOfEmbedding_hom_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
+    (α : embedding C ⋙ F ≅ embedding C ⋙ G) (X : C) :
+    (natIsoOfEmbedding α).hom.app ((embedding C).obj X) = α.hom.app X :=
+  natTransOfEmbedding_app_embedding α.hom X
+
+section Bifunctor
+
+variable {D : Type*} [Category* D] [Preadditive D]
+
+local instance : HasFiniteBiproducts (Mat_ D ⥤ E) :=
+  HasFiniteBiproducts.of_hasFiniteProducts
+
+/-- Extend a separately additive bifunctor isomorphism from pairs of one-term families.
+The resulting comparison is natural in arbitrary matrix morphisms in both variables. -/
+def natIsoOfEmbeddingBifunctor {F G : Mat_ C ⥤ Mat_ D ⥤ E}
+    [F.Additive] [G.Additive] [∀ M, (F.obj M).Additive] [∀ M, (G.obj M).Additive]
+    (α : embedding C ⋙ F ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D) ≅
+      embedding C ⋙ G ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D)) :
+    F ≅ G := by
+  have (X : C) : ((embedding C ⋙ F).obj X).Additive := by
+    change (F.obj ((embedding C).obj X)).Additive
+    infer_instance
+  have (X : C) : ((embedding C ⋙ G).obj X).Additive := by
+    change (G.obj ((embedding C).obj X)).Additive
+    infer_instance
+  refine natIsoOfEmbedding (NatIso.ofComponents
+    (fun X ↦ natIsoOfEmbedding (α.app X)) ?_)
+  intro X Y f
+  apply natTrans_ext_on_embedding
+  intro Z
+  simpa only [NatTrans.comp_app, natIsoOfEmbedding_hom_app_embedding, Iso.app_hom,
+    Functor.comp_map, Functor.whiskeringLeft_obj_map, Functor.whiskerLeft_app] using
+    congrArg (fun t ↦ t.app Z) (α.hom.naturality f)
+
+@[simp]
+theorem natIsoOfEmbeddingBifunctor_hom_app_embedding_embedding
+    {F G : Mat_ C ⥤ Mat_ D ⥤ E}
+    [F.Additive] [G.Additive] [∀ M, (F.obj M).Additive] [∀ M, (G.obj M).Additive]
+    (α : embedding C ⋙ F ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D) ≅
+      embedding C ⋙ G ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D))
+    (X : C) (Y : D) :
+    ((natIsoOfEmbeddingBifunctor α).hom.app ((embedding C).obj X)).app
+      ((embedding D).obj Y) = (α.hom.app X).app Y := by
+  simp only [natIsoOfEmbeddingBifunctor, natIsoOfEmbedding_hom_app_embedding,
+    NatIso.ofComponents_hom_app, Iso.app_hom]
+
+end Bifunctor
 
 /-- An additive functor on the matrix category is determined by its restriction to the one-term
 families, and every additive functor into a category with finite biproducts extends. -/

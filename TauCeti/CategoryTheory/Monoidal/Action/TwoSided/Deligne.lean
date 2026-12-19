@@ -56,6 +56,16 @@ noncomputable def twoSidedTensorSummandsIso (M : DeligneProduct k C Cᴹᵒᵖ) 
   rw [lift_obj]
   exact Iso.refl _
 
+/-- Every finite-family two-sided endofunctor is scalar-linear in the acted-on object. -/
+instance (M : DeligneProduct k C Cᴹᵒᵖ) :
+    ((twoSidedTensorFunctor k C).obj M).Linear k := by
+  have : (⨁ fun i ↦ (twoSidedLinearTensorFunctor k C).obj (M.X i)).Linear k :=
+    { map_smul := by
+        intro Z Z' f a
+        simp only [biproduct_functor_map_eq_sum, Functor.map_smul, Linear.comp_smul,
+          Linear.smul_comp, Finset.smul_sum] }
+  exact Functor.linear_of_iso k (twoSidedTensorSummandsIso k C M).symm
+
 /-- Tensor comparison for arbitrary Deligne objects, natural in the acted-on object. -/
 noncomputable def twoSidedTensorAssocNatIso (M N : DeligneProduct k C Cᴹᵒᵖ) :
     (twoSidedTensorFunctor k C).obj (M ⊗ N) ≅
