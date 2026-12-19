@@ -10,11 +10,17 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Analysis.Polynomial.Path
 
 /-!
-# Polynomial matrix paths on a half-line
+# Polynomial functions on a half-line
 
-Determinants of fixed matrix products and traces are polynomials on
-the same half-line as the entries. A polynomial starting at one has
-absolute value at least one for all sufficiently large arguments.
+`IsPolynomialOnTail T f` means that `f` agrees with a real polynomial on `[T, ∞)`.
+The lemmas `congr` and `mono` transfer the formula to equal functions and later tails.
+The property is closed under addition, subtraction, multiplication and finite sums.
+If the entries of two matrix paths are polynomial on the tail, so are the entries of
+their product. Traces and determinants of square matrix paths also preserve this property.
+
+`eq_of_frequently_bounded` shows that a polynomial function on the tail is constant there
+if its absolute value stays below a fixed bound at arbitrarily large arguments.
+A polynomial starting at one has absolute value at least one for all sufficiently large arguments.
 -/
 
 public section
@@ -99,6 +105,7 @@ theorem eq_of_frequently_bounded {C : ℝ} (hb : ∃ᶠ t in atTop, |f t| ≤ C)
   obtain ⟨s, hs, hs', hs''⟩ := (hb.and_eventually
     ((eventually_ge_atTop T).and (hl.eventually_gt_atTop C))).exists
   rw [hp _ hs'] at hs
+  simp only [id_eq, Real.norm_eq_abs] at hs''
   exact (hs.not_gt hs'').elim
 
 /-- A polynomial that starts at one eventually has absolute value at least one. -/

@@ -182,14 +182,14 @@ theorem pow_mul_add_one_sub {R : Type*} [Ring R]
     (A * P + (1 - P)) ^ n = A ^ n * P + (1 - P) := by
   set B := A * P + (1 - P) with hB
   have he : P * B = A * P := by
-    rw [hB, mul_add, ← mul_assoc, ha, mul_sub, mul_one, hp.eq, sub_self, add_zero]
+    simp only [hB, mul_add, ← mul_assoc, ha, mul_sub, mul_one, hp.eq, sub_self, add_zero]
   have he' : (1 - P) * B = 1 - P := by
     rw [sub_mul, one_mul, he]
     exact add_sub_cancel_left _ _
   induction n with
-  | zero => rw [pow_zero, pow_zero, one_mul, add_sub_cancel]
+  | zero => simp only [pow_zero, one_mul, add_sub_cancel]
   | succ n ih =>
-    rw [pow_succ, ih, add_mul, mul_assoc, he, he', ← mul_assoc, pow_succ]
+    simp only [pow_succ, ih, add_mul, mul_assoc, he, he']
 
 end IsIdempotentElem
 

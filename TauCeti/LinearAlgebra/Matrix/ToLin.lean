@@ -679,5 +679,4 @@ end TauCeti.Algebra
 theorem Matrix.commute_mulVecLin {R ι : Type*} [CommSemiring R] [Fintype ι]
     {x y : Matrix ι ι R} (h : Commute x y) :
     Commute x.mulVecLin y.mulVecLin := by
-  classical
-  exact h.map (Matrix.toLinAlgEquiv' (n := ι) (R := R))
+  simp only [Commute, SemiconjBy, Module.End.mul_eq_comp, ← Matrix.mulVecLin_mul, h.eq]

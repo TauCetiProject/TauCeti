@@ -18,9 +18,12 @@ import TauCeti.LinearAlgebra.Matrix.Idempotent.Projection
 /-!
 # Scalar bounds on the range of a projection
 
-Let `A = a * s`, where the powers of `a` lie in a compact set. Suppose `A` preserves the
-range of a nonzero projection `P`. If `s` acts on that range by a positive scalar below
-one, the powers of `A * P + (1 - P)` have a subsequence with singular limit.
+Let `A = a.val * s`, where the powers of `a` lie in a compact set and `s` commutes with `A`.
+Suppose `A` preserves the range of a nonzero projection `P` and `s` acts there by a positive
+scalar `r`. The matrix `A * P + (1 - P)` extends this restriction of `A` by the identity
+on the kernel of `P`. If its absolute determinant is at least one, then `1 ≤ r`.
+
+`PolynomialPath.Restriction` uses this bound to prove `eventually_weight_ge_one`.
 -/
 
 public section

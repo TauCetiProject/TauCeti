@@ -115,12 +115,11 @@ theorem pow_mul_eq_smul_pow_mul_of_commute {R A : Type*} [CommSemiring R]
   induction n with
   | zero => simp
   | succ n ih =>
+    rw [pow_succ' X, mul_assoc]
     calc
-      _ = a * (X ^ n * (s * P)) := by
-        rw [pow_succ' X, ← mul_assoc (X ^ n), ← (hc.pow_right n).eq, ← mul_assoc,
-          ← mul_assoc, ← ha]
+      _ = a * (s * (X ^ n * P)) := by rw [← mul_assoc a s, ← ha]
       _ = _ := by
-        rw [hs, mul_smul_comm, ih, mul_smul_comm, mul_smul_comm, ← mul_assoc,
-          ← pow_succ', smul_smul, ← pow_succ']
+        rw [(hc.pow_right n).left_comm, hs]
+        simp only [mul_smul_comm, ih, smul_smul, pow_succ', mul_assoc]
 
 end TauCeti

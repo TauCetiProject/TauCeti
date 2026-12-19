@@ -118,10 +118,10 @@ theorem sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq_mul_eq_zero
   obtain ⟨k, hk⟩ := exists_nat_gt (C / |D i j|)
   obtain ⟨n, hn, hkn⟩ := (hx.and_eventually (eventually_ge_atTop k)).exists
   have hlt := (div_lt_iff₀ (abs_pos.mpr hne)).mp (hk.trans_le (Nat.cast_le.mpr hkn))
-  have hle := hC _ hn
-  rw [he, add_sub_cancel_right, Matrix.smul_apply, nsmul_eq_mul, Real.norm_eq_abs,
-    abs_mul, Nat.abs_cast] at hle
-  exact hlt.not_ge hle
+  apply hlt.not_ge
+  have hbound : ‖(M ^ n * B - B) i j‖ ≤ C := hC _ hn
+  rw [he, add_sub_cancel_right, Matrix.smul_apply] at hbound
+  simpa only [nsmul_eq_mul, Real.norm_eq_abs, abs_mul, Nat.abs_cast] using hbound
 
 /-- A real matrix of maximal trace is the identity if arbitrarily large powers
 belong to a fixed compact set. -/
