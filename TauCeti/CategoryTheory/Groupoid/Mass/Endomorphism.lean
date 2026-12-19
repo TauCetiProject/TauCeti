@@ -127,7 +127,11 @@ private theorem bijective_mk_pairOfOrbit : Bijective fun i =>
     (⟦pairOfOrbit P i⟧ : _root_.Quotient (isIsomorphicSetoid P.FullSubcategory)) := by
   refine ⟨fun ⟨c, ω⟩ ⟨c', ω'⟩ h => ?_, fun q => ?_⟩
   · obtain ⟨e⟩ := _root_.Quotient.exact h
-    obtain rfl : c = c' := _root_.Quotient.out_equiv_out.mp ⟨carrierIso (P.ι.mapIso e)⟩
+    -- The carriers of the two pairs are `c.out` and `c'.out` (`pairOfOrbit_obj`).
+    have hcc' : Nonempty (c.out ≅ c'.out) := by
+      simpa only [ObjectProperty.ι_obj, pairOfOrbit_obj, ofEnd_a] using
+        Nonempty.intro (carrierIso (P.ι.mapIso e))
+    obtain rfl : c = c' := _root_.Quotient.out_equiv_out.mp hcc'
     have hω : ω = ω' := by
       refine _root_.Quotient.out_equiv_out.mp (orbitRel_apply.mpr (mem_orbit_iff.mpr
         ⟨.of (carrierIso (P.ι.mapIso e.symm)), Subtype.ext ?_⟩))

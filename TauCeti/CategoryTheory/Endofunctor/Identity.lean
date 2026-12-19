@@ -38,7 +38,7 @@ automorphisms of `(x, θ)` form the stabilizer of `θ` for the conjugation actio
   endomorphism into the other.
 -/
 
-@[expose] public section
+public section
 
 universe v u
 
@@ -60,19 +60,17 @@ theorem ofEnd_a_of_str (A : Algebra (𝟭 C)) : ofEnd A.a (End.of A.str) = A :=
 
 /-- An isomorphism `e : x ≅ y` conjugating `θ` into `θ'` is an isomorphism of pairs
 `(x, θ) ≅ (y, θ')`. -/
-@[simps!]
+@[expose, simps!]
 def ofEndIsoMk {x y : C} (e : x ≅ y) {θ : End x} {θ' : End y} (h : e.conj θ = θ') :
     ofEnd x θ ≅ ofEnd y θ' :=
   isoMk e (by subst h; simp [Iso.conj_apply_asHom])
 
 /-- The isomorphism of carriers underlying an isomorphism of algebras, the image of the
-isomorphism under `CategoryTheory.Endofunctor.Algebra.forget`. -/
-@[simps]
-def carrierIso {F : C ⥤ C} {A B : Algebra F} (e : A ≅ B) : A.a ≅ B.a where
-  hom := e.hom.f
-  inv := e.inv.f
-  hom_inv_id := by rw [← comp_f, e.hom_inv_id, id_f]
-  inv_hom_id := by rw [← comp_f, e.inv_hom_id, id_f]
+isomorphism under `CategoryTheory.Endofunctor.Algebra.forget`, stated between the carriers `A.a` and
+`B.a` (as Mathlib's `CategoryTheory.Comma.leftIso` is for comma categories). -/
+@[expose, simps!]
+def carrierIso {F : C ⥤ C} {A B : Algebra F} (e : A ≅ B) : A.a ≅ B.a :=
+  (forget F).mapIso e
 
 /-- An isomorphism of pairs conjugates one endomorphism into the other. -/
 theorem conj_carrierIso_of_str {A B : Algebra (𝟭 C)} (e : A ≅ B) :
@@ -90,7 +88,7 @@ attribute [local instance] Aut.conjMulAction
 
 /-- The automorphisms of a pair `(x, θ)` are the automorphisms of `x` commuting with `θ`: the
 stabilizer of `θ` for the conjugation action of `Aut x` on `End x`. -/
-@[simps! apply_coe_asIso]
+@[expose, simps! apply_coe_asIso symm_apply_asIso]
 def autOfEndMulEquivStabilizer (x : C) (θ : End x) :
     Aut (ofEnd x θ) ≃* MulAction.stabilizer (Aut x) θ where
   toFun a := ⟨.of (carrierIso a.asIso),
