@@ -199,7 +199,7 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le
     B hB hK g hg hgp
   have hproj := randomized_operator_interval_le (ν := ν) hH hp hp_top
     (fun i ↦ m i b) hM (fun i ↦ l i b) (fun i ↦ u i b) g hg hgp
-  have hbound := eLpNorm_sum_fourierInv_affine_cutoff_le_of_bounds hp m
+  have hbound := eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_bounds hp m
     (fun i ↦ deriv (m i)) hm (fun i t ht ↦ (hd i t ht).hasDerivAt) hi hlocal c d hc g hg
     (by simpa only [htransport] using hproj)
     (by simpa only [htransport] using havg)
@@ -209,7 +209,7 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le
 
 /-- A uniform derivative Rademacher bound gives the reference interval length times
 that bound in the randomized operator-valued localization estimate. Empty bands are allowed. -/
-theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_rad_le
+theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_radBound_deriv
     (hH : FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
       FourierMultiplierBound p

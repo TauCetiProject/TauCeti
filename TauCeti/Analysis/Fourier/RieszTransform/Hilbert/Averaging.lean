@@ -202,7 +202,7 @@ theorem FourierMultiplierBound.randomized_affine_cutoff_le
     simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
       Real.fourierInv_const_smul, htransport, smul_comm _ (φ b), ← Finset.smul_sum,
       ← Pi.smul_def]
-  have hbound := eLpNorm_sum_fourierInv_affine_cutoff_le_of_bounds hp
+  have hbound := eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_bounds hp
     (fun _ t ↦ φ t • ContinuousLinearMap.id ℂ X)
     (fun _ t ↦ deriv φ t • ContinuousLinearMap.id ℂ X)
     (fun _ ↦ hφ.smul continuousOn_const)

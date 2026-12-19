@@ -214,7 +214,7 @@ private theorem fourierInv_affine_operator_cutoff_eq
 /-- Endpoint and derivative-projection estimates combine to bound affine localized symbols.
 The derivative may be specified explicitly for either scalar or operator-valued cutoffs.
 The exponent may be infinite and the phase law may be arbitrary. -/
-theorem eLpNorm_sum_fourierInv_affine_cutoff_le_of_bounds
+theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_bounds
     {ι : Type*} [Fintype ι] {ρ : Measure (ι → Circle)}
     (hp : 1 ≤ p) (m m' : ι → ℝ → X →L[ℂ] Y)
     (hm : ∀ i, ContinuousOn (m i) (Icc a b))
