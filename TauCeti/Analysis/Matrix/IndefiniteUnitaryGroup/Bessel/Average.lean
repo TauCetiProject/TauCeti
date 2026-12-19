@@ -111,7 +111,8 @@ variable [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N
 uniformly in `y`, for a right-invariant measure `ν` on the Bessel subgroup, then the average
 `y ↦ ∫ c(x⁻¹ s y) • π(s)⁻¹ v dν(s)` is a Bessel function of type `π`. Integrability is not
 assumed: an integral that does not converge is `0` by convention. The hypothesis `hv` follows from
-`continuous_besselSRepresentation` when `π` is strongly continuous at `v`. -/
+`continuous_besselSRepresentation` when `π` is strongly continuous at `v`, the σ-algebra on the
+group is Borel and `E` is separable. -/
 theorem isBesselFunction_besselAverage
     [MeasurableMul₂ (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
     {π : unitaryGroup κ ℂ →* (E ≃ₗᵢ[ℂ] E)}
