@@ -13,7 +13,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!

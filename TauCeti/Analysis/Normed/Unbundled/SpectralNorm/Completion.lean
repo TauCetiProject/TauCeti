@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.Analysis.Normed.Field.Completion
-
-import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
+public import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 
 /-!
 # Algebra isomorphisms of algebraic extensions extend to completions
