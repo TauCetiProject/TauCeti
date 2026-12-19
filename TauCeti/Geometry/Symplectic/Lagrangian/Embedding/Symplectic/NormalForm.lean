@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Action
 public import TauCeti.Geometry.Symplectic.MinimalCoupling.Bundle
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
-import TauCeti.Topology.VectorBundle.LinearAction.TotalSpace
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Quotient
@@ -923,8 +922,8 @@ theorem exists_equivariant_diffeomorph_opens_minimalCouplingForm [I.Boundaryless
   have := Φ.continuousSMul_totalSpaceMulAction
   have : ContMDiffSMul IΓ (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞ Γ
       (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn) :=
-    ⟨(i.contMDiff_symplecticNormalAction_symm (IΓ := IΓ) hi hf hθΓ hn (m := ∞) (by simp)
-      (by simp) hr).comp (((contMDiff_inv IΓ ∞).comp contMDiff_fst).prodMk contMDiff_snd)⟩
+    Φ.contMDiffSMul_totalSpaceMulAction (i.contMDiff_symplecticNormalAction_symm (IΓ := IΓ) hi hf
+      hθΓ hn (m := ∞) (by simp) (by simp) hr)
   have hsmul := Φ.totalSpaceMk_symm_eq_inv_smul
   -- The invariant core `U` of a neighbourhood of the zero section on which `ω_∇` is
   -- nondegenerate.
