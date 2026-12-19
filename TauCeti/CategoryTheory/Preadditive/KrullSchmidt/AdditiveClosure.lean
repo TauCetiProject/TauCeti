@@ -82,4 +82,20 @@ theorem additiveClosure_iff_forall_indecomposable [IsKrullSchmidt C] {M X : C} :
       ⟨{ i := biproduct.ι P i ≫ e.inv, r := e.hom ≫ biproduct.π P i }⟩
     exact (additiveClosure M).prop_of_retract r (additiveClosure_self M)
 
+/-- Two objects generate the same additive closure exactly when they have the same
+indecomposable direct summands, disregarding multiplicities. -/
+theorem additiveClosure_eq_iff_forall_indecomposable [IsKrullSchmidt C] {X Y : C} :
+    additiveClosure X = additiveClosure Y ↔
+      ∀ Z : C, Indecomposable Z → (Nonempty (Retract Z X) ↔ Nonempty (Retract Z Y)) := by
+  constructor
+  · intro h Z hZ
+    have := (IsKrullSchmidt.indecomposable_iff_isLocalRing_end Z).1 hZ
+    rw [← additiveClosure_iff_nonempty_retract, h, additiveClosure_iff_nonempty_retract]
+  · intro h
+    exact le_antisymm
+      (additiveClosure_le_iff.2 (additiveClosure_iff_forall_indecomposable.2 fun Z hZ ↦
+        (h Z hZ).1))
+      (additiveClosure_le_iff.2 (additiveClosure_iff_forall_indecomposable.2 fun Z hZ ↦
+        (h Z hZ).2))
+
 end TauCeti
