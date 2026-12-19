@@ -22,8 +22,9 @@ in a Heegaard diagram (`TauCeti.exists_contMDiffOn_bijOn_cons_image_strip`), who
 coordinates are intersection points of the remaining attaching curves. More generally, the curve
 `t ↦ (replicate k (g t)).append s` in `Sym α (k + n)` moves `k` coinciding points together. On the
 symmetric powers of the Riemann sphere these curves, with `g` the inclusion of `ℂ`, are the spheres
-whose classes generate `π₂` (`Sym.pi2MulEquivInt_symm_ofAdd_one`) and represent `k` times the
-generator (`Sym.pi2MulEquivInt_map_riemannSphereSquare_of_append_replicate`).
+whose classes generate `π₂` (`Sym.pi2MulEquivInt_symm_ofAdd_one`) and, in positive total degree
+`k + n ≠ 0`, represent `k` times the generator
+(`Sym.pi2MulEquivInt_map_riemannSphereSquare_of_append_replicate`).
 
 For a point `z` outside `s`, such as a basepoint off the attaching curves, the curve meets the
 basepoint divisor `V_z` exactly when `g` passes through `z`, and, where `g` is not constant, it
