@@ -82,8 +82,7 @@ theorem exists_le_influence_of_totalInfluence {f : (ι → ZMod 2) → ℝ}
     rw [Real.rpow_pow_comm (by norm_num), Real.rpow_neg_eq_inv_rpow]
     norm_num
   have hs' := pow_le_pow_left₀ (by positivity) hs 2
-  rw [mul_pow, div_pow, hp, Real.sq_sqrt hi.le] at hs'
-  norm_num at hs'
+  rw [mul_pow, div_pow, (by norm_num : (3 : ℝ) ^ 2 = 9), hp, Real.sq_sqrt hi.le] at hs'
   exact hs'
 
 /-- **Kahn–Kalai–Linial theorem.** On a cube of positive dimension `n`, every sign-valued
@@ -108,11 +107,8 @@ theorem exists_log_div_le_influence [Nonempty ι] {f : (ι → ZMod 2) → ℝ}
     linarith
   obtain ⟨i, hi⟩ := exists_le_influence_of_totalInfluence hf hv.ne'
   refine ⟨i, le_trans ?_ ((log_div_five_mul_le_nine_div_sq_mul_rpow_neg hr hl).trans hi)⟩
-  have hv₁ : variance f ≤ 1 := by
-    rw [variance_eq_one_sub_sq_expect hf]
-    exact sub_le_self _ (sq_nonneg _)
   have : 0 ≤ Real.log n := (by positivity : 0 ≤ 5 * (totalInfluence f / variance f)).trans hl
   calc 1 / 5 * variance f * Real.log n / n = variance f * (Real.log n / (5 * n)) := by ring
-    _ ≤ _ := mul_le_of_le_one_left (by positivity) hv₁
+    _ ≤ _ := mul_le_of_le_one_left (by positivity) (variance_le_one hf)
 
 end TauCeti
