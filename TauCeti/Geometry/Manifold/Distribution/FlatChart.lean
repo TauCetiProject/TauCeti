@@ -232,8 +232,8 @@ theorem IsInvolutiveDistribution.exists_flatChart [FiniteDimensional ℝ E] [IsM
     map_mfderiv_splitChart_eq_ker_snd hT hW
   have hdisj : Disjoint (LinearMap.ker (LinearMap.snd ℝ W T))
       (LinearMap.ker (LinearMap.fst ℝ W T)) := by
-    rw [← LinearMap.range_inl, ← LinearMap.range_inr]
-    exact LinearMap.isCompl_range_inl_inr.disjoint
+    rw [LinearMap.ker_snd, LinearMap.ker_fst]
+    exact (Submodule.isCompl_fst_snd ℝ W T).disjoint
   obtain ⟨φ, hsrc, hfix, hφ, hφ', hmap⟩ :=
     exists_flat_coordinates hmn Ψ hinv hD hxΨ (hbase ▸ hdisj)
   have hint : A (Ψ x) ∈ interior (range I) := by

@@ -296,7 +296,7 @@ theorem mem_iterCommutatorDomain_iff (hA : Dense (A.domain : Set E)) {k : ℕ} {
     refine ⟨fun ⟨_, h₀, h⟩ ↦ ⟨h₀, h⟩, fun ⟨h₀, h⟩ ↦ ⟨fun j hj ↦ ?_, h₀, h⟩⟩
     rcases j with _ | j
     · exact h₀
-    · exact h j (by omega)
+    · simpa only [Function.iterate_succ_apply] using h j (by omega)
 
 /-- For densely defined `A`, `T` lies in the smooth domain of `δ_A` exactly when every iterate
 `δ_A^j(T)` lies in the domain of `δ_A`. -/

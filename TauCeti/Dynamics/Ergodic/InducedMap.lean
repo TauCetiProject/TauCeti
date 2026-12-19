@@ -194,12 +194,13 @@ theorem preimage_firstEntrySet_sdiff (n : ℕ) :
   simp only [Set.mem_sdiff, mem_preimage, mem_firstEntrySet_iff]
   constructor
   · rintro ⟨⟨h, hB⟩, hx⟩
-    refine ⟨fun i hi ↦ ?_, hB⟩
+    refine ⟨fun i hi ↦ ?_, by rwa [Function.iterate_succ_apply]⟩
     rcases i with _ | i
     · exact hx
-    · exact h i (by omega)
+    · simpa only [Function.iterate_succ_apply] using h i (by omega)
   · rintro ⟨h, hB⟩
-    exact ⟨⟨fun i hi ↦ h (i + 1) (by omega), hB⟩, h 0 (by omega)⟩
+    refine ⟨⟨fun i hi ↦ ?_, by rwa [← Function.iterate_succ_apply]⟩, h 0 (by omega)⟩
+    simpa only [Function.iterate_succ_apply] using h (i + 1) (by omega)
 
 omit [MeasurableSpace X] in
 /-- The first-entry sets into `B ⊆ A` at different times are disjoint. -/
