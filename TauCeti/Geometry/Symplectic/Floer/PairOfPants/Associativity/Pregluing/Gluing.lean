@@ -687,8 +687,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_associativi
   -- Floer equation.
   have hmem {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) : positiveEndChart inf ζ ∈ {z : ℝ × ℝ | ∀ i,
       Complex.equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} :=
-    fun i ↦ equivRealProdCLM_symm_positiveEndChart_inf_ne_of_norm_lt_two
-      (by linarith [norm_associativityCenter_le_of_nonneg (L := L) (by linarith) τ i]) hζ
+    fun i ↦ equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ hζ i
   -- The regular pieces give uniformly bounded right inverses along the pre-glued maps.
   obtain ⟨C₁, hQ⟩ :=
     exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_associativity ω
