@@ -16,9 +16,9 @@ import TauCeti.Probability.Process.Kolmogorov.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
-# Brownian Gaussian skeletons on countable time sets
+# Brownian Gaussian skeletons on time sets
 
-Construct a Gaussian skeleton on any countable subset of nonnegative real time, with
+Construct a Gaussian skeleton on any subset of nonnegative real time, with
 Mathlib's `BrownianReal.projectiveFamily` as its finite-dimensional laws, not independent
 Gaussian marginals. The coordinate process satisfies every positive even-moment Kolmogorov
 bound. No path continuity or law on continuous path space is asserted here.
@@ -96,12 +96,12 @@ theorem isGaussianProcess_of_hasLaw_brownianRealProjectiveFamily : IsGaussianPro
 
 end Laws
 
-/-- Every countable set of nonnegative real times supports a probability law with the Brownian
+/-- Every set of nonnegative real times supports a probability law with the Brownian
 finite-dimensional Gaussian laws and all positive even-moment Kolmogorov bounds. Finite time
 sets are indexed directly by their original labels. In particular, this applies to nonnegative
 rational times. The choice `n = 2` gives exponents 4 and 2 and constant 3. -/
-theorem exists_measurePreserving_brownianRealProjectiveFamily_isKolmogorovProcess_of_countable
-    (S : Set ℝ≥0) [Countable S] :
+theorem exists_measurePreserving_brownianRealProjectiveFamily_isKolmogorovProcess
+    (S : Set ℝ≥0) :
     ∃ P : Measure (S → ℝ), IsProbabilityMeasure P ∧
       (∀ (I : Finset ℝ≥0) (hI : (I : Set ℝ≥0) ⊆ S),
         MeasurePreserving (fun (x : S → ℝ) (i : I) ↦ x ⟨i.val, hI i.property⟩) P
