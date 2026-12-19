@@ -43,7 +43,8 @@ The proof has two steps.
 * **The tensor product.** `MonoidAlgebra.piTensorEquiv`, built from Mathlib's
   `MonoidAlgebra.tensorEquiv`, identifies `(P → R[G]) ⊗[R] (Q → R[H])` with `P × Q → R[G × H]`,
   carrying the Koszul differential `D_a ⊗ 1 + τ ⊗ D_b`, for the Koszul twist `τ` of the grading
-  of `P → R[G]` with `x` in degree `-ind x`, to the twisted differential of the tensor matrix.
+  of `P → R[G]` with `x` in degree `-ind x`, to the twisted differential of the tensor matrix
+  (`TauCeti.twistedDifferential_monoidAlgebraTensorMatrix_piTensorEquiv`).
   Tensoring the contraction of the second factor with the first
   (`TauCeti.LinearContraction.lTensor`) contracts the tensor product onto `(P → R[G]) ⊗[R] R`,
   where the twisted differential of `a` is acyclic away from `q`, and a cycle whose projection is
@@ -57,6 +58,9 @@ Only the second factor needs the homotopy; the first needs only its grading and 
 
 ## Main results
 
+* `TauCeti.twistedDifferential_monoidAlgebraTensorMatrix_piTensorEquiv`: under
+  `MonoidAlgebra.piTensorEquiv`, the twisted differential of the tensor matrix is the Koszul
+  differential of the tensor product.
 * `TauCeti.exists_twistedDifferential_monoidAlgebraTensorMatrix_eq`: the tensor matrix of two
   matrices acyclic away from their minima is acyclic away from the pair of minima.
 
@@ -104,29 +108,28 @@ theorem monoidAlgebraTensorMatrix_apply (ind : P → ℤ) (a : P → P → Monoi
         else 0 :=
   (rfl)
 
-variable (R G) in
-/-- The grading of `P → R[G]` with the generator `x` in degree `-ind x`. -/
-private abbrev twistedGrading (ind : P → ℤ) : InternalGrading R (P → MonoidAlgebra R G) ℤ :=
-  InternalGrading.ofDecomposition (twistedTotalGrading (trivialGrading R (MonoidAlgebra R G)) ind)
-
-/-- Under `piTensorEquiv`, the Koszul differential of the tensor product is the twisted
-differential of the tensor matrix. -/
-private theorem piTensorEquiv_rTensor_add_map (ind : P → ℤ) (a : P → P → MonoidAlgebra R G)
-    (b : Q → Q → MonoidAlgebra R H)
+/-- **The twisted complex of the tensor matrix is the Koszul tensor product.** Under
+`MonoidAlgebra.piTensorEquiv`, the twisted differential of `TauCeti.monoidAlgebraTensorMatrix` is
+the Koszul differential `D_a ⊗ 1 + τ ⊗ D_b`, where `τ` is the Koszul twist of the grading of
+`P → R[G]` with the generator `x` in degree `-ind x`. -/
+theorem twistedDifferential_monoidAlgebraTensorMatrix_piTensorEquiv (ind : P → ℤ)
+    (a : P → P → MonoidAlgebra R G) (b : Q → Q → MonoidAlgebra R H)
     (z : (P → MonoidAlgebra R G) ⊗[R] (Q → MonoidAlgebra R H)) :
-    piTensorEquiv R G H P Q
+    twistedDifferential (monoidAlgebraTensorMatrix ind a b) (trivialGrading R _) 0
+        (piTensorEquiv R G H P Q z) =
+      piTensorEquiv R G H P Q
         (((twistedDifferential a (trivialGrading R _) 0).rTensor _ +
-          TensorProduct.map ((twistedGrading R G ind).koszulTwist 1)
+          TensorProduct.map ((InternalGrading.ofDecomposition
+              (twistedTotalGrading (trivialGrading R (MonoidAlgebra R G)) ind)).koszulTwist 1)
             (twistedDifferential b (trivialGrading R _) 0) :
-          _ →ₗ[R] (P → MonoidAlgebra R G) ⊗[R] (Q → MonoidAlgebra R H)) z) =
-      twistedDifferential (monoidAlgebraTensorMatrix ind a b) (trivialGrading R _) 0
-        (piTensorEquiv R G H P Q z) := by
+          _ →ₗ[R] (P → MonoidAlgebra R G) ⊗[R] (Q → MonoidAlgebra R H)) z) := by
   suffices h : (piTensorEquiv R G H P Q).toLinearMap ∘ₗ
       ((twistedDifferential a (trivialGrading R _) 0).rTensor _ +
-        TensorProduct.map ((twistedGrading R G ind).koszulTwist 1)
+        TensorProduct.map ((InternalGrading.ofDecomposition
+            (twistedTotalGrading (trivialGrading R (MonoidAlgebra R G)) ind)).koszulTwist 1)
           (twistedDifferential b (trivialGrading R _) 0)) =
       twistedDifferential (monoidAlgebraTensorMatrix ind a b) (trivialGrading R _) 0 ∘ₗ
-        (piTensorEquiv R G H P Q).toLinearMap from LinearMap.congr_fun h z
+        (piTensorEquiv R G H P Q).toLinearMap from (LinearMap.congr_fun h z).symm
   refine TensorProduct.ext' fun v w ↦ funext fun ⟨x', y'⟩ ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.rTensor_tmul, map_tmul,
     map_add, Pi.add_apply, LinearEquiv.coe_toLinearMap, piTensorEquiv_tmul,
@@ -158,10 +161,10 @@ private theorem augmentation_piTensorEquiv (q : P) (q' : Q)
     simpa using LinearMap.congr_fun h z
   refine TensorProduct.ext' fun v w ↦ ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_proj,
-    Function.eval, piTensorEquiv_tmul, tensorEquiv_tmul, augmentationLinearMap_apply, map_mul,
-    LinearMap.lTensor_tmul, TensorProduct.rid_tmul, Pi.smul_apply, augmentation_smul]
-  rw [← RingHom.comp_apply, augmentation_comp_mapDomainRingHom, ← RingHom.comp_apply,
-    augmentation_comp_mapDomainRingHom, mul_comm]
+    Function.eval, piTensorEquiv_tmul, augmentation_tensorEquiv_tmul,
+    augmentationLinearMap_apply, LinearMap.lTensor_tmul, TensorProduct.rid_tmul, Pi.smul_apply,
+    augmentation_smul]
+  exact mul_comm _ _
 
 /-- **Acyclicity away from the minimum passes to the Koszul tensor product.** Let `a` be a matrix
 over `R[G]` on a finite set `P` graded by `ind`, with entries only from a generator to one of index
@@ -204,18 +207,23 @@ theorem exists_twistedDifferential_monoidAlgebraTensorMatrix_eq {ind : P → ℤ
   set c' := c.lTensor (isHomogeneous_twistedDifferential_trivialGrading (R := R) hgr)
   set e := piTensorEquiv R G H P Q
   have hrid : ∀ y, TensorProduct.rid R _
-      ((Da.rTensor R + TensorProduct.map ((twistedGrading R G ind).koszulTwist 1) 0 :
+      ((Da.rTensor R + TensorProduct.map ((InternalGrading.ofDecomposition
+          (twistedTotalGrading (trivialGrading R (MonoidAlgebra R G)) ind)).koszulTwist 1) 0 :
         (P → MonoidAlgebra R G) ⊗[R] R →ₗ[R] (P → MonoidAlgebra R G) ⊗[R] R) y) =
       Da (TensorProduct.rid R _ y) := by
     have : (TensorProduct.rid R (P → MonoidAlgebra R G)).toLinearMap ∘ₗ
-        (Da.rTensor R + TensorProduct.map ((twistedGrading R G ind).koszulTwist 1) 0) =
+        (Da.rTensor R + TensorProduct.map ((InternalGrading.ofDecomposition
+          (twistedTotalGrading (trivialGrading R (MonoidAlgebra R G)) ind)).koszulTwist 1) 0) =
         Da ∘ₗ (TensorProduct.rid R (P → MonoidAlgebra R G)).toLinearMap :=
       TensorProduct.ext' fun u r ↦ by simp
     exact LinearMap.congr_fun this
-  have hx : (Da.rTensor _ + TensorProduct.map ((twistedGrading R G ind).koszulTwist 1) Db :
+  have hx : (Da.rTensor _ + TensorProduct.map ((InternalGrading.ofDecomposition
+      (twistedTotalGrading (trivialGrading R (MonoidAlgebra R G)) ind)).koszulTwist 1) Db :
       (P → MonoidAlgebra R G) ⊗[R] (Q → MonoidAlgebra R H) →ₗ[R]
         (P → MonoidAlgebra R G) ⊗[R] (Q → MonoidAlgebra R H)) (e.symm v) = 0 :=
-    e.injective (by rw [piTensorEquiv_rTensor_add_map, LinearEquiv.apply_symm_apply, hv, map_zero])
+    e.injective (by
+      rw [← twistedDifferential_monoidAlgebraTensorMatrix_piTensorEquiv,
+        LinearEquiv.apply_symm_apply, hv, map_zero])
   -- The projection of `e⁻¹ v` is, through `rid`, a cycle of `a` of augmentation zero at `q`.
   obtain ⟨w, hw⟩ := ha (TensorProduct.rid R _ (c'.proj (e.symm v)))
     (by rw [← hrid, ← c'.proj_dM_apply, hx, map_zero, map_zero])
@@ -225,7 +233,9 @@ theorem exists_twistedDifferential_monoidAlgebraTensorMatrix_eq {ind : P → ℤ
       simp only [c', c, LinearContraction.lTensor_proj])
   obtain ⟨z', hz'⟩ := c'.exists_dM_eq_of_proj_eq_dN hx (y := (TensorProduct.rid R _).symm w)
     ((TensorProduct.rid R _).injective (by rw [hrid, LinearEquiv.apply_symm_apply, hw]))
-  exact ⟨e z', by rw [← piTensorEquiv_rTensor_add_map, hz', LinearEquiv.apply_symm_apply]⟩
+  exact ⟨e z', by
+    rw [twistedDifferential_monoidAlgebraTensorMatrix_piTensorEquiv, hz',
+      LinearEquiv.apply_symm_apply]⟩
 
 end Product
 

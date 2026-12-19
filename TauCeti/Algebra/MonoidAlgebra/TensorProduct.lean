@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
 public import Mathlib.RingTheory.TensorProduct.Quotient
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Ideal
 
 /-!
@@ -43,6 +44,8 @@ commutes with base change. For a commutative ring `R`, a commutative additive mo
 * `MonoidAlgebra.tensorEquiv_tmul` and `MonoidAlgebra.commute_mapDomainRingHom_inl_inr`: for
   monoids `M` and `N`, `x ⊗ y` is the product of the images of `x` and `y` under `M → M × N` and
   `N → M × N`, which commute.
+* `MonoidAlgebra.augmentation_tensorEquiv_tmul`: the augmentation of `x ⊗ y ∈ R[M × N]` is the
+  product of the augmentations of `x` and `y`.
 * `MonoidAlgebra.scalarTensorEquiv_one_tmul` and
   `MonoidAlgebra.scalarTensorEquiv_comp_includeRight`, with their additive versions: Mathlib's
   base change `S ⊗[R] R[M] ≃ₐ[S] S[M]`, restricted to `1 ⊗ R[M]`, is the coefficient change
@@ -133,6 +136,14 @@ theorem tensorEquiv_tmul (x : MonoidAlgebra R M) (y : MonoidAlgebra R N) :
     | zero => simp
     | add y₁ y₂ h₁ h₂ => rw [tmul_add, map_add, h₁, h₂, map_add, mul_add]
     | single n s => simp
+
+/-- Under `MonoidAlgebra.tensorEquiv`, the augmentation of `x ⊗ y ∈ R[M × N]` is the product of the
+augmentations of `x` and `y`. -/
+@[simp]
+theorem augmentation_tensorEquiv_tmul (x : MonoidAlgebra R M) (y : MonoidAlgebra R N) :
+    augmentation R (M × N) (tensorEquiv R (x ⊗ₜ y)) = augmentation R M x * augmentation R N y := by
+  rw [tensorEquiv_tmul, map_mul, ← RingHom.comp_apply, augmentation_comp_mapDomainRingHom,
+    ← RingHom.comp_apply, augmentation_comp_mapDomainRingHom]
 
 end Mul
 
