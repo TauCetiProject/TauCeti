@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Two
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 import Mathlib.GroupTheory.Perm.Fin
@@ -292,6 +293,20 @@ theorem ι_mul_basis {I : Type w} [LinearOrder I]
       (by simp [hi])
   · have h := basis_singleton_mul_basis_erase b i (insert i s) (Finset.mem_insert_self i s)
     rwa [Finset.erase_insert hi] at h
+
+/-- **Creating a basis coordinate in characteristic two** inserts it into the index set, with no
+sign, and gives zero when the coordinate is already present: the shuffle sign of `ι_mul_basis` is
+`±1`, and `-1 = 1` when `2 = 0`. -/
+theorem ι_mul_basis_of_charP_two [CharP R 2] {I : Type w} [LinearOrder I]
+    (b : Module.Basis I R M) (i : I) (s : Finset I) :
+    ExteriorAlgebra.ι R (b i) * b.ExteriorAlgebra s =
+      if i ∈ s then 0 else b.ExteriorAlgebra (insert i s) := by
+  rw [ι_mul_basis]
+  refine if_congr Iff.rfl rfl ?_
+  obtain h | h := Int.units_eq_one_or (basisEraseSign i (insert i s))
+  · rw [h, one_smul]
+  · rw [h, Units.neg_smul, one_smul, neg_eq_iff_add_eq_zero, ← two_smul R, CharTwo.two_eq_zero,
+      zero_smul]
 
 /-- Contracting an exterior-basis vector erases the contracted coordinate, with the shuffle sign
 that moves that coordinate to the front; it is zero when the coordinate is absent. -/

@@ -83,6 +83,10 @@ connected sum is weakly admissible exactly when the original diagram is
   `TauCeti.HeegaardRegionSystem.hatDomains_sumCircleTimesSphere_zero_one` and
   `TauCeti.HeegaardRegionSystem.hatDomains_sumCircleTimesSphere_one_zero`: the domains counted by
   the hat differential between the generators `(x, i)` and `(y, j)`.
+* `TauCeti.HeegaardRegionSystem.IsNice.hatDomains_sumCircleTimesSphere_zero_one_self` and
+  `TauCeti.HeegaardRegionSystem.IsNice.hatDomains_sumCircleTimesSphere_zero_one_of_ne`: when the
+  original diagram is nice and weakly admissible, the domains counted from `(x, p)` to `(y, q)` are
+  the two bigons if `x = y`, and there are none otherwise.
 
 ## References
 
@@ -624,6 +628,40 @@ theorem hatDomains_sumCircleTimesSphere_one_zero (hr₀ : r₀ ∈ Set.range H.b
   rw [← Set.image_eq_empty (f := (· ∘ sumCircleTimesSphereRegion r₀)),
     ← H.hatDomains_addBasepoint_eq_image_hatDomains_sumCircleTimesSphere r₀ hr₀,
     H.hatDomains_addBasepoint_one_zero r₀ hr₀]
+
+variable {H} in
+/-- When `r₀` contains a basepoint and the original diagram is nice and weakly admissible, the
+domains counted by the hat differential of the connected sum from `(x, p)` to `(x, q)` are the two
+bigons. -/
+theorem IsNice.hatDomains_sumCircleTimesSphere_zero_one_self (hN : H.IsNice χ)
+    (hr₀ : r₀ ∈ Set.range H.basepoint) (hW : H.WeaklyAdmissible) (x : H.Generator) :
+    (H.sumCircleTimesSphere r₀).hatDomains (sumCircleTimesSphereEuler χ r₀)
+        (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ x 1) =
+      {(Sum.elim 0 (Pi.single 0 1) : Region ⊕ Fin 2 → ℤ),
+        (Sum.elim 0 (Pi.single 1 1) : Region ⊕ Fin 2 → ℤ)} := by
+  rw [H.hatDomains_sumCircleTimesSphere_zero_one r₀ hr₀]
+  ext D
+  simp only [Set.mem_image, Set.mem_prod, Set.mem_ofPred_eq, Set.mem_univ, and_true,
+    Prod.exists, Set.mem_insert_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨E, k, ⟨hE, hz, hE0, hμ⟩, rfl⟩
+    obtain rfl := hN.eq_zero_of_maslovIndex_nonpos hW hE hE0 hz hμ.le
+    fin_cases k <;> simp
+  · rintro (rfl | rfl)
+    · exact ⟨0, 0, ⟨isDomainBetween_zero x, by simp, le_rfl, map_zero _⟩, rfl⟩
+    · exact ⟨0, 1, ⟨isDomainBetween_zero x, by simp, le_rfl, map_zero _⟩, rfl⟩
+
+variable {H} in
+/-- When `r₀` contains a basepoint and the original diagram is nice, no domain counted by the hat
+differential of the connected sum runs from `(x, p)` to `(y, q)` for `x ≠ y`. -/
+theorem IsNice.hatDomains_sumCircleTimesSphere_zero_one_of_ne (hN : H.IsNice χ)
+    (hr₀ : r₀ ∈ Set.range H.basepoint) {x y : H.Generator} (hxy : x ≠ y) :
+    (H.sumCircleTimesSphere r₀).hatDomains (sumCircleTimesSphereEuler χ r₀)
+        (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ y 1) = ∅ := by
+  rw [H.hatDomains_sumCircleTimesSphere_zero_one r₀ hr₀, Set.image_eq_empty,
+    Set.prod_eq_empty_iff]
+  refine Or.inl (Set.eq_empty_of_forall_notMem fun E ⟨hE, hz, hE0, hμ⟩ => ?_)
+  exact hxy (hN.eq_of_maslovIndex_nonpos hE hE0 hz hμ.le)
 
 end Hat
 
