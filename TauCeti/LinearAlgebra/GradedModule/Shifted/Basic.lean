@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Filtration
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.DirectSum.Supported
 public import TauCeti.Algebra.PositiveDegrees.Completion
@@ -355,17 +356,13 @@ theorem toLimQuotients_shifted_injective :
   | succ k => exact iInf_le _ k
 
 private def shiftedBaseProj : shiftedSubmodule ℳ d.monoid p →ₗ[R] ℳ p :=
-  (_root_.DirectSum.component R Γ (fun q => ℳ q) p).comp
-    ((_root_.DirectSum.decomposeLinearEquiv ℳ).toLinearMap.comp
-      (shiftedSubmodule ℳ d.monoid p).subtype)
-
-private theorem shiftedBaseProj_apply (x : shiftedSubmodule ℳ d.monoid p) :
-    d.shiftedBaseProj ℳ p x = _root_.DirectSum.decompose ℳ (x : M) p := (rfl)
+  (homogeneousProj ℳ p).comp (shiftedSubmodule ℳ d.monoid p).subtype
 
 private theorem ker_shiftedBaseProj :
     LinearMap.ker (d.shiftedBaseProj ℳ p) = d.shiftedFiltration ℳ p 1 := by
   ext x
-  rw [LinearMap.mem_ker, d.shiftedBaseProj_apply ℳ p, d.mem_shiftedFiltration_iff ℳ p]
+  rw [LinearMap.mem_ker, shiftedBaseProj, LinearMap.comp_apply,
+    Submodule.subtype_apply, homogeneousProj_apply, d.mem_shiftedFiltration_iff ℳ p]
   simp only [Subtype.ext_iff, ZeroMemClass.coe_zero]
   constructor
   · intro hx q hq
@@ -382,7 +379,8 @@ private theorem shiftedBaseProj_surjective :
     Function.Surjective (d.shiftedBaseProj ℳ p) := by
   intro a
   refine ⟨Submodule.inclusion (le_shiftedSubmodule_zero ℳ d.monoid p) a, ?_⟩
-  rw [d.shiftedBaseProj_apply ℳ p]
+  rw [shiftedBaseProj, LinearMap.comp_apply,
+    Submodule.subtype_apply, homogeneousProj_apply]
   apply Subtype.ext
   exact _root_.DirectSum.decompose_of_mem_same ℳ a.property
 
@@ -398,7 +396,8 @@ theorem shiftedQuotientZeroEquiv_mk (x : shiftedSubmodule ℳ d.monoid p) :
     d.shiftedQuotientZeroEquiv ℳ p (Submodule.Quotient.mk x) =
       _root_.DirectSum.decompose ℳ (x : M) p := by
   simp only [shiftedQuotientZeroEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk, d.shiftedBaseProj_apply ℳ p]
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
+  rw [shiftedBaseProj, LinearMap.comp_apply, Submodule.subtype_apply, homogeneousProj_apply]
 
 /-- The inverse order-zero equivalence embeds `ℳ p` into the order-zero truncation. -/
 @[simp]
@@ -419,6 +418,33 @@ def shiftedCompletionEquivPi :
     ((d.shiftedFiltration_antitone ℳ p).comp_monotone (monotone_id.add_const 1))
     (d.shiftedFiltration_succ ℳ p)
     (fun _ hn => shiftedGrading_eq_bot ℳ d.monoid p hn)
+
+local notation "J" => (fun k : ℕ => d.shiftedFiltration ℳ p (k + 1))
+local notation "hJ" => Antitone.comp_monotone (d.shiftedFiltration_antitone ℳ p)
+  (Monotone.add_const monotone_id 1)
+
+/-- Coordinates are the completed homogeneous components in relative degree. -/
+@[simp]
+theorem shiftedCompletionEquivPi_apply (x : d.ShiftedCoefficients ℳ p) (n : Γ) :
+    d.shiftedCompletionEquivPi ℳ p x n =
+      d.completionComponent (shiftedGrading ℳ d.monoid p) J hJ
+        (d.shiftedFiltration_succ ℳ p) n x := by
+  rw [shiftedCompletionEquivPi, completionEquivPi_apply]
+
+/-- The canonical map into the completion preserves every relative component. -/
+theorem shiftedCompletionEquivPi_of (x : shiftedSubmodule ℳ d.monoid p) (n : Γ) :
+    d.shiftedCompletionEquivPi ℳ p (ModuleTower.toLimQuotients J hJ x) n =
+      _root_.DirectSum.decompose (shiftedGrading ℳ d.monoid p) x n := by
+  rw [shiftedCompletionEquivPi_apply, completionComponent_of]
+
+/-- Projection of the inverse sums exactly the coefficients retained by the cutoff. -/
+@[simp↓]
+theorem projection_shiftedCompletionEquivPi_symm
+    (x : ∀ n, shiftedGrading ℳ d.monoid p n) (k : ℕ) :
+    (d.shiftedQuotientTower ℳ p).limπ k ((d.shiftedCompletionEquivPi ℳ p).symm x) =
+      ModuleTower.quotientsπ J hJ k
+        (∑ n ∈ (d.finite_cutoff k).toFinset, (x n : shiftedSubmodule ℳ d.monoid p)) :=
+  by rw [shiftedCompletionEquivPi, projection_completionEquivPi_symm]
 
 end PositiveDegrees
 

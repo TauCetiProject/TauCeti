@@ -14,8 +14,8 @@ public import TauCeti.LinearAlgebra.GradedModule.Shifted.Basic
 A positively graded Lie algebra preserves the module supported in any translate
 `p + P` of its positive monoid. On this module, the action raises relative degree:
 a Lie element above cutoff `a` sends coefficients of order `b` to order
-`a + b + 1`. Thus the filtered Lie representations of `TauCeti.Algebra.Lie.Filtered.Action`
-and their characteristic-zero exponential actions apply directly to shifted coefficients.
+`a + b + 1`. Over a rational algebra these filtered representations give exponential
+actions on shifted coefficients via `TauCeti.Algebra.Lie.Filtered.Module`.
 
 The relative filtration is `TauCeti.PositiveDegrees.shiftedFiltration`; its presentation
 on `TauCeti.PositiveDegrees.shiftedLieSubmodule` retains Mathlib's restricted Lie action.
@@ -79,8 +79,9 @@ theorem lie_mem_shiftedSubmodule (x : L) {y : M} (hy : y ∈ shiftedSubmodule �
 
 end MonoidAction
 
+section Restricted
 variable {Γ R L M : Type*} [CommRing R]
-  [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
+  [LieRing L] [Module R L] [AddCommGroup M] [Module R M]
   [LieRingModule L M] [DecidableEq Γ]
 
 section Monoid
@@ -148,6 +149,17 @@ theorem shiftedSupportLieInclusion_lie (q : Γ) (hpq : p - q ∈ d.monoid)
   apply Subtype.ext
   simp only [coe_shiftedSupportLieInclusion, LieSubmodule.coe_bracket]
 
+end Group
+
+end Restricted
+
+section Filtered
+
+variable {Γ R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup M] [Module R M] [LieRingModule L M] [DecidableEq Γ] [AddCommGroup Γ]
+  (d : PositiveDegrees Γ) (ℒ : Γ → Submodule R L) (ℳ : Γ → Submodule R M)
+  [DirectSum.Decomposition ℒ] [IsPositiveGrading d ℒ] [SetLike.GradedBracket ℒ ℳ] (p : Γ)
+
 variable [DirectSum.Decomposition ℳ]
 
 /-- The restricted Lie action raises the relative coefficient filtration. -/
@@ -202,6 +214,6 @@ theorem mapQ_shiftedSupportLieInclusion_quotientLieAction [LieModule R L M]
     (d.shiftedSupportLieInclusion_lie ℒ ℳ p q hpq)
     (d.shiftedSupportInclusion_filtered ℳ p q hpq (k + 1)) x y
 
-end Group
+end Filtered
 
 end TauCeti.PositiveDegrees
