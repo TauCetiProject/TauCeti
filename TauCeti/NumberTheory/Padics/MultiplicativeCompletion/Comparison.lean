@@ -13,8 +13,9 @@ public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.AdicCompletio
 
 The tower `TauCeti.padicCompletionUnits p L` has the subspace topology from the product
 of the power-class groups `Lˣ ⧸ (Lˣ)^(p^n)`. Each group has the quotient topology from
-`Lˣ`, with its units topology induced by `L`. The target of the comparison carries the
-inverse-limit topology from the scope `TauCeti.PadicCompletion`.
+`Lˣ`, whose topology is induced by `Units.embedProduct L`, the embedding
+`u ↦ (↑u, MulOpposite.op ↑u⁻¹)` into `L × Lᵐᵒᵖ`. The target of the comparison carries
+the inverse-limit topology from the scope `TauCeti.PadicCompletion`.
 
 The inverse of `TauCeti.padicCompletionUnitsAdicEquiv` is continuous for any topology on
 the monoid. In the forward direction we need the power-class quotients to be discrete,
