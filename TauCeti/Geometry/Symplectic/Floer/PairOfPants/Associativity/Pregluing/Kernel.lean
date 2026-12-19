@@ -225,11 +225,8 @@ theorem exists_forall_eventually_ker_preglueEnd_eq_span_singleton_of_associativi
   have hK (ζ : ℝ × ℝ) (hζ : 3 ≤ ζ.1) :=
     associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation (H := H) (G := G)
       (G' := G') (L := L) (by linarith) τ hHout (ζ := ζ) (by linarith)
-  -- The structures on the output end have period one, as the end chart does.
-  have hJoutp : Periodic Jout 1 := fun t ↦ by
-    rw [← hJoutq (3, t + 1) (by norm_num), ← hJoutq (3, t) (by norm_num), positiveEndChart_add_one]
   exact exists_forall_eventually_ker_preglueEnd_eq_span_singleton_of_movingEnds ω
-    (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout hJoutp
+    (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout
     hcfg.1 hcfg.2.1 hcfg.2.2
     (fun z hz ↦ hJ z hz) (T₀ := 3) (by norm_num) (fun ζ hζ ↦ hJoutq ζ (by linarith))
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
