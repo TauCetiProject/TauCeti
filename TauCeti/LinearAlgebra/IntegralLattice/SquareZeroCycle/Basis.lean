@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle
+public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 
 /-!
 # A basis of the quotient of a square-zero cycle
