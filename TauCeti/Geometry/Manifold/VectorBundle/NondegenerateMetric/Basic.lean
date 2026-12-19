@@ -448,6 +448,14 @@ theorem eventually_isSymm_chartMetric (hy : y ∈ (extChartAt I x₀).source) :
   Filter.eventually_of_mem (extChartAt_target_mem_nhdsWithin' hy) fun _ hz ↦
     LinearMap.BilinForm.isSymm_iff.mpr (g.isSymm_chartMetric hz)
 
+/-- At the chart image of an interior point, the chart metric is symmetric in an ambient
+neighborhood. -/
+theorem eventually_isSymm_chartMetric_nhds (hy : y ∈ (extChartAt I x₀).source)
+    (hi : extChartAt I x₀ y ∈ interior (Set.range I)) :
+    ∀ᶠ z in 𝓝 (extChartAt I x₀ y), (g.chartMetric x₀ z).toBilinForm.IsSymm := by
+  rw [← nhdsWithin_eq_nhds.2 (mem_interior_iff_mem_nhds.1 hi)]
+  exact g.eventually_isSymm_chartMetric hy
+
 /-- The chart metric is nondegenerate at every point of the chart target. -/
 theorem nondegenerate_chartMetric {z : E} (hz : z ∈ (extChartAt I x₀).target) :
     (g.chartMetric x₀ z).toBilinForm.Nondegenerate :=
@@ -468,23 +476,34 @@ theorem contDiffOn_chartMetric [ENat.LEInfty k] (x₀ : M) :
   exact (g.contMDiffAt_inCoordinates x₀ (by simpa using (extChartAt I x₀).map_target hz))
     |>.comp_contMDiffWithinAt z (contMDiffOn_extChartAt_symm x₀ z hz)
 
+/-- The chart metric is of class `C^n` on the chart target for `n ≤ k` and `n ≤ ∞`. -/
+theorem contDiffOn_chartMetric_of_le {n : ℕ∞ω} [ENat.LEInfty n] (hnk : n ≤ k) (x₀ : M) :
+    ContDiffOn ℝ n (g.chartMetric x₀) (extChartAt I x₀).target :=
+  g.chartMetric_ofLE hnk x₀ ▸ (g.ofLE hnk).contDiffOn_chartMetric x₀
+
 /-- The chart metric at `x₀` is of class `C^n`, for `n ≤ k` and `n ≤ ∞`, within `range I` at the
 chart image of any point of the chart domain. -/
 theorem contDiffWithinAt_chartMetric {n : ℕ∞ω} [ENat.LEInfty n] (hnk : n ≤ k)
     (hy : y ∈ (extChartAt I x₀).source) :
     ContDiffWithinAt ℝ n (g.chartMetric x₀) (Set.range I) (extChartAt I x₀ y) :=
-  g.chartMetric_ofLE hnk x₀ ▸ ((g.ofLE hnk).contDiffOn_chartMetric x₀ _
+  (g.contDiffOn_chartMetric_of_le hnk x₀ _
     ((extChartAt I x₀).map_source hy)).mono_of_mem_nhdsWithin
       (extChartAt_target_mem_nhdsWithin' hy)
+
+/-- The chart metric is of class `C^n`, for `n ≤ k` and `n ≤ ∞`, at interior points of the
+chart target. -/
+theorem contDiffAt_chartMetric_of_le {n : ℕ∞ω} [ENat.LEInfty n] (hnk : n ≤ k)
+    (hy : y ∈ (extChartAt I x₀).source) (hint : extChartAt I x₀ y ∈ interior (Set.range I)) :
+    ContDiffAt ℝ n (g.chartMetric x₀) (extChartAt I x₀ y) :=
+  (g.contDiffOn_chartMetric_of_le hnk x₀).contDiffAt
+    (TauCeti.extChartAt_target_mem_nhds_of_mem_interior ((extChartAt I x₀).map_source hy) hint)
 
 /-- The chart metric is of class `C^k`, for `k ≤ ∞`, at the chart image of every point of the
 chart domain lying in the interior of the model. -/
 theorem contDiffAt_chartMetric [ENat.LEInfty k] (hy : y ∈ (extChartAt I x₀).source)
     (hint : extChartAt I x₀ y ∈ interior (Set.range I)) :
-    ContDiffAt ℝ k (g.chartMetric x₀) (extChartAt I x₀ y) := by
-  refine (g.contDiffOn_chartMetric x₀).contDiffAt ?_
-  rw [← nhdsWithin_eq_nhds.2 (mem_interior_iff_mem_nhds.1 hint)]
-  exact extChartAt_target_mem_nhdsWithin' hy
+    ContDiffAt ℝ k (g.chartMetric x₀) (extChartAt I x₀ y) :=
+  g.contDiffAt_chartMetric_of_le le_rfl hy hint
 
 end Chart
 

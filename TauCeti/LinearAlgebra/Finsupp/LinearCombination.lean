@@ -335,6 +335,24 @@ end Finsupp
 
 namespace Finsupp
 
+variable {ι R : Type*} [CommSemiring R]
+
+/-- The image of the diagonal map multiplying the coefficient of each `i` by `m i` consists of the
+finitely supported functions whose coefficient of each `i` is divisible by `m i`. -/
+theorem mem_range_linearCombination_single_iff {m : ι → R} {d : ι →₀ R} :
+    d ∈ LinearMap.range (linearCombination R fun j => single j (m j)) ↔ ∀ i, m i ∣ d i := by
+  refine ⟨fun ⟨c, hc⟩ i => ⟨c i, by rw [← hc, linearCombination_single_apply_eq_mul, mul_comm]⟩,
+    fun h => ?_⟩
+  choose c hc using h
+  refine ⟨d.sum fun i _ => single i (c i), ?_⟩
+  rw [map_finsuppSum]
+  refine (sum_congr fun i _ => ?_).trans d.sum_single
+  rw [linearCombination_single, smul_single, smul_eq_mul, mul_comm, ← hc]
+
+end Finsupp
+
+namespace Finsupp
+
 variable {ι κ μ R : Type*} [CommSemiring R] [Finite μ]
 
 /-- The matrix coefficients of the `R`-bilinear map on free modules with matrix coefficients `f`,

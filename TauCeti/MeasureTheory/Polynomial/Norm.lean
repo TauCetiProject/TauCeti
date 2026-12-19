@@ -21,25 +21,20 @@ Margulis, *Flows on homogeneous spaces and Diophantine approximation on
 manifolds* (1998), Proposition 3.2 and §4.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Set Polynomial
 
 namespace TauCeti.Polynomial
-
-/-- Some coordinate attains the maximum norm of a nonzero vector. -/
-theorem exists_norm_eq_of_ne_zero {ι : Type*} [Fintype ι] {x : ι → ℝ} (hx : x ≠ 0) :
-    ∃ i, ‖x i‖ = ‖x‖ := by
-  by_contra! h
-  exact lt_irrefl _ ((pi_norm_lt_iff (norm_pos_iff.mpr hx)).mpr fun i ↦
-    lt_of_le_of_ne (norm_le_pi_norm _ i) (h i))
 
 variable {d e : ℕ} {f : ℝ → ℝ}
 
 /-- At each time, an absolute polynomial of degree at most `d` attains
 the value of `f` and is bounded above by `f` at all times. -/
 structure IsPolynomialNorm (d : ℕ) (f : ℝ → ℝ) : Prop where
+  /-- The norm varies continuously with time. -/
   continuous : Continuous f
+  /-- At every time a scalar polynomial attains the bound. -/
   exists_polynomial : ∀ t, ∃ p : ℝ[X], p.natDegree ≤ d ∧ |p.eval t| = f t ∧
     ∀ u, |p.eval u| ≤ f u
 
@@ -51,16 +46,6 @@ theorem mono (h : IsPolynomialNorm d f) (hde : d ≤ e) : IsPolynomialNorm e f :
   obtain ⟨p, hd, hp, hb⟩ := h.exists_polynomial t
   exact ⟨p, hd.trans hde, hp, hb⟩
 
-/-- A nonnegative scalar preserves the degree bound for a polynomial norm. -/
-theorem const_mul (h : IsPolynomialNorm d f) {c : ℝ} (hc : 0 ≤ c) :
-    IsPolynomialNorm d (fun t ↦ c * f t) := by
-  refine ⟨continuous_const.mul h.continuous, fun t ↦ ?_⟩
-  obtain ⟨p, hd, hp, hb⟩ := h.exists_polynomial t
-  refine ⟨C c * p, (natDegree_C_mul_le _ _).trans hd, ?_, fun u ↦ ?_⟩
-  · rw [eval_mul, eval_C, abs_mul, abs_of_nonneg hc, hp]
-  rw [eval_mul, eval_C, abs_mul, abs_of_nonneg hc]
-  exact mul_le_mul_of_nonneg_left (hb u) hc
-
 end IsPolynomialNorm
 
 /-- A path with polynomial coordinates in the maximum norm. -/
@@ -70,7 +55,9 @@ theorem IsPolynomialPath.isPolynomialNorm
   refine ⟨h.continuous.norm, fun t ↦ ?_⟩
   by_cases hz : Q t = 0
   · exact ⟨0, by simp, by simp [hz], fun u ↦ by simp⟩
-  obtain ⟨i, hi⟩ := exists_norm_eq_of_ne_zero hz
+  obtain ⟨j, _⟩ := Function.ne_iff.mp hz
+  have : Nonempty ι := ⟨j⟩
+  obtain ⟨i, hi⟩ := (IsGreatest.pi_norm (Q t)).1
   obtain ⟨p, hp, he⟩ := h.exists_polynomial i
   refine ⟨p, hp, ?_, fun u ↦ ?_⟩
   · rw [he, ← Real.norm_eq_abs]
@@ -80,7 +67,7 @@ theorem IsPolynomialPath.isPolynomialNorm
 
 /-- Scalar interpolation bounds every polynomial norm, with thresholds
 that depend only on degree, the upper threshold and the desired proportion. -/
-theorem uniformSublevelBounds_polynomialNorm (d : ℕ) :
+theorem uniformSublevelBounds_isPolynomialNorm (d : ℕ) :
     TauCeti.UniformSublevelBounds (IsPolynomialNorm d) := by
   refine ⟨fun _ h ↦ h.continuous, ?_⟩
   intro ε ρ hε hρ
