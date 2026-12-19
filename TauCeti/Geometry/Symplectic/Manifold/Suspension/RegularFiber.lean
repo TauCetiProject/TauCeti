@@ -464,13 +464,14 @@ theorem contMDiff_horizontalFiberFlow (a : UnitAddCircle) :
   let := horizontalFiberChartedSpace hH hu a
   obtain ⟨x, hx, e, he⟩ := exists_diffeomorph_regularFiber_closedOrbit hu hH hinj hu₁ a
   have : Fact (0 < (minimalPeriod φ x : ℝ)) := ⟨Nat.cast_pos.2 hx⟩
-  have h : uncurry (horizontalFiberFlow hu hH hinj hu₁ a) = fun p ↦ e.symm (e p.2 + p.1) :=
+  have h : uncurry (horizontalFiberFlow hu hH hinj hu₁ a) =
+      fun p ↦ e.symm (AddCircle.translationFlow _ p.1 (e p.2)) :=
     funext fun p ↦ by
-      rw [uncurry_apply_pair, ← apply_horizontalFiberFlow_eq_add hu hH hinj hu₁ _ rfl he,
-        e.symm_apply_apply]
+      rw [uncurry_apply_pair, AddCircle.translationFlow_apply,
+        ← apply_horizontalFiberFlow_eq_add hu hH hinj hu₁ _ rfl he, e.symm_apply_apply]
   rw [h]
-  exact e.symm.contMDiff.comp ((e.contMDiff.comp contMDiff_snd).add
-    ((AddCircle.contMDiff_coe _ ∞).comp contMDiff_fst))
+  exact e.symm.contMDiff.comp ((AddCircle.contMDiff_translationFlow _).comp
+    (contMDiff_fst.prodMk (e.contMDiff.comp contMDiff_snd)))
 
 /-- **The time field on a regular fibre**: the generator of the time flow on the fibre, its
 velocity at time zero, for the regular-fibre atlas. The mapping torus component carries it to the
