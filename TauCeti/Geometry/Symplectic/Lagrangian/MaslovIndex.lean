@@ -316,29 +316,11 @@ theorem map_symm (Λ : ω.LagrangianPath) (e : V ≃ₗ[ℝ] W) (he : IsSymplect
     Λ.symm.map e he = (Λ.map e he).symm :=
   ext fun t ↦ by simp
 
-/-- A linear map of `V` preserving `ω` is injective, hence a linear automorphism of `V`. -/
-private def equivOfMapEq (f : V →ₗ[ℝ] V) (hf : ∀ u v, ω (f u) (f v) = ω u v) : V ≃ₗ[ℝ] V :=
-  LinearEquiv.ofInjectiveEndo f
-    (ω.injective_of_map_eq_mul one_ne_zero fun u v ↦ (hf u v).trans (one_mul _).symm)
-
-private theorem equivOfMapEq_apply (f : V →ₗ[ℝ] V) (hf : ∀ u v, ω (f u) (f v) = ω u v) (u : V) :
-    equivOfMapEq f hf u = f u :=
-  (rfl)
-
-private theorem coe_equivOfMapEq (f : V →ₗ[ℝ] V) (hf : ∀ u v, ω (f u) (f v) = ω u v) :
-    (equivOfMapEq f hf : V →ₗ[ℝ] V) = f :=
-  LinearMap.ext (equivOfMapEq_apply f hf)
-
-/-- A linear map of `V` preserving `ω` is a linear symplectomorphism of `V`. -/
-private theorem isSymplectomorphism_equivOfMapEq (f : V →ₗ[ℝ] V)
-    (hf : ∀ u v, ω (f u) (f v) = ω u v) : IsSymplectomorphism ω ω (equivOfMapEq f hf) :=
-  isSymplectomorphism_iff.2 hf
-
 /-- Each subspace of a path of Lagrangian subspaces is Lagrangian. -/
 theorem isLagrangian (Λ : ω.LagrangianPath) (t : I) : ω.IsLagrangian (Λ t) := by
   obtain ⟨L, hL, Φ, -, hΦ, h⟩ := Λ.exists_frame
-  rw [h t, ← coe_equivOfMapEq (Φ t : V →ₗ[ℝ] V) (hΦ t)]
-  exact (isSymplectomorphism_equivOfMapEq _ (hΦ t)).isLagrangian_map_iff.2 hL
+  rw [h t, ← ω.coe_equivOfMapEq (Φ t : V →ₗ[ℝ] V) (hΦ t)]
+  exact (ω.isSymplectomorphism_equivOfMapEq _ (hΦ t)).isLagrangian_map_iff.2 hL
 
 /-- The restriction of a path to a single point is constant. -/
 @[simp]
@@ -377,7 +359,7 @@ def trans (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) : ω.Lagrang
     obtain ⟨L₂, -, Φ₂, hc₂, hΦ₂, h₂⟩ := Λ₂.exists_frame
     -- `Φ₂ 0` is invertible, and `A = (Φ₂ 0)⁻¹ ∘ Φ₁ 1` preserves `ω` and maps `L₁` onto `L₂`, so
     -- the frames `Φ₁` of `Λ₁` and `Φ₂ ∘ A` of `Λ₂` with the common Lagrangian `L₁` join up.
-    let e := equivOfMapEq (Φ₂ 0 : V →ₗ[ℝ] V) (hΦ₂ 0)
+    let e := ω.equivOfMapEq (Φ₂ 0 : V →ₗ[ℝ] V) (hΦ₂ 0)
     let A : V →L[ℝ] V := LinearMap.toContinuousLinearMap (e.symm : V →ₗ[ℝ] V) ∘L Φ₁ 1
     have hAu (u : V) : Φ₂ 0 (A u) = Φ₁ 1 u := e.apply_symm_apply _
     have hA : Φ₁ 1 = Φ₂ 0 ∘L A := ContinuousLinearMap.ext fun u ↦ (hAu u).symm
@@ -393,12 +375,13 @@ def trans (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) : ω.Lagrang
     let P₂ : Path (Φ₂ 0 ∘L A) (Φ₂ 1 ∘L A) :=
       ⟨⟨fun t ↦ Φ₂ t ∘L A, hc₂.clm_comp continuous_const⟩, rfl, rfl⟩
     refine ⟨L₁, hL₁, P₁.trans (P₂.cast hA rfl), (P₁.trans _).continuous, fun t u v ↦ ?_,
-      fun t ↦ ?_⟩ <;> rw [Path.trans_apply] <;> split_ifs
+      fun t ↦ ?_⟩ <;>
+      simp only [Path.trans_apply, Path.cast_coe, P₁, P₂, Path.coe_mk_mk] <;> split_ifs
     · exact hΦ₁ _ u v
-    · exact (hΦ₂ _ (A u) (A v)).trans (hωA u v)
+    · rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
+      exact (hΦ₂ _ (A u) (A v)).trans (hωA u v)
     · exact h₁ _
-    · simp only [Path.cast_coe, P₂, Path.coe_mk_mk]
-      rw [h₂, ← hLA, ← Submodule.map_comp, ← ContinuousLinearMap.toLinearMap_comp]
+    · rw [h₂, ← hLA, ← Submodule.map_comp, ← ContinuousLinearMap.toLinearMap_comp]
 
 /-- The catenation is `Λ₁` at double speed on `[0, 1/2]` and `Λ₂` at double speed after. -/
 theorem trans_apply (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) (t : I) :

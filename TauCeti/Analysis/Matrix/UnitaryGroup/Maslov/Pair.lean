@@ -170,7 +170,9 @@ theorem pairMaslovIndex_subpath_eq_add {U V U' V' : unitaryGroup n ℂ} (γ : Pa
         pairMaslovIndex (γ.subpath q r) (δ.subpath q r) := by
   have h (a b : I) : pairMaslovIndex (γ.subpath a b) (δ.subpath a b) =
       maslovIndex ((δ.inv.mul γ).subpath a b) :=
-    pairMaslovIndex_eq_maslovIndex _ _ _ fun _ ↦ rfl
+    pairMaslovIndex_eq_maslovIndex _ _ ((δ.inv.mul γ).subpath a b) fun _ ↦ by
+      rw [Path.subpath, Path.coe_mk_mk, Function.comp_apply, Path.mul_apply, Path.inv_apply]
+      simp [Path.subpath]
   rw [h, h, h, maslovIndex_subpath_eq_add]
 
 /-- **Reversal.** Reversing both paths negates the pair index. -/
