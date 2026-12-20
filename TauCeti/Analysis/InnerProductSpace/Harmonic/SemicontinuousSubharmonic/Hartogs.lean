@@ -109,7 +109,7 @@ theorem exists_eSubharmonicOn_subseq_tendsto_setLIntegral_enorm_sub
   obtain ⟨s, hs, hsg, hstend, -⟩ := exists_isSuperharmonicOn_ae_eq_of_ae_setAverage_ball_le hU
     hg.neg (ae_setAverage_ball_le_of_tendsto_setLIntegral_enorm_sub hU (fun j ↦ (hw (φ j)).neg)
       hg.neg hsup hlim')
-  refine ⟨-s, hs.eSubharmonicOn_neg hU, ?_, φ, hφ, fun K hKU hK ↦ ?_, fun x hx ↦ ?_⟩
+  refine ⟨-s, hs.eSubharmonicOn_neg, ?_, φ, hφ, fun K hKU hK ↦ ?_, fun x hx ↦ ?_⟩
   · filter_upwards [hsg] with x hx hxU
     simp [hx hxU]
   · refine (hlim K hK hKU).congr fun j ↦ lintegral_congr_ae ?_
