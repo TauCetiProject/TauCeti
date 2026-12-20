@@ -21,8 +21,8 @@ Let `ν` be a measure on an open set `Ω` of a finite-dimensional real normed sp
 additive Haar measure `μ`, finite on compact sets. A kernel `ρ : G → ℝ` mollifies `ν` to the
 function `x ↦ ∫ ρ (x - t) dν(t)`. By Fubini, pairing this function with a continuous `g` of compact
 support is pairing `ν` with the function `t ↦ ∫ ρ (x - t) • g x dx`
-(`TauCeti.integral_integral_sub_smul_eq_integral_integral_sub_smul`), once the support of `ρ` is
-small enough for the thickening of the support of `g` to stay in `Ω`. For nonnegative continuous
+(`TauCeti.integral_integral_sub_smul_swap`), once the support of `ρ` is small enough for the
+thickening of the support of `g` to stay in `Ω`. For nonnegative continuous
 kernels `ρ i` of integral `1` whose supports shrink to `0`, these functions converge to `g`
 uniformly, so the mollified measures converge to `ν` against every such `g` with support in `Ω`
 (`TauCeti.tendsto_integral_integral_sub_smul`): they converge vaguely.
@@ -63,7 +63,7 @@ open set `Ω`, finite on compact sets, `g` a continuous function with compact su
 `δ`-thickening lies in `Ω`, and `ρ` a continuous kernel supported in `ball 0 δ`. Then pairing the
 mollification `x ↦ ∫ ρ (x - t) dν(t)` of `ν` with `g` is pairing `ν` with
 `t ↦ ∫ ρ (x - t) • g x dx`. -/
-theorem integral_integral_sub_smul_eq_integral_integral_sub_smul
+theorem integral_integral_sub_smul_swap
     {Ω : TopologicalSpace.Opens G} {ν : Measure Ω} [IsFiniteMeasureOnCompacts ν]
     (hg : Continuous g) (hgc : HasCompactSupport g) {ρ : G → ℝ} (hρ : Continuous ρ) {δ : ℝ}
     (hρs : support ρ ⊆ ball 0 δ) (hΩ : cthickening δ (tsupport g) ⊆ Ω) :
@@ -140,7 +140,7 @@ theorem tendsto_integral_integral_sub_smul {Ω : TopologicalSpace.Opens G}
   · rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hgs]
     refine hlim.congr' ?_
     filter_upwards [hρc, tendsto_smallSets_iff.1 hρs _ (ball_mem_nhds 0 hδ)] with i hi hsupp
-    rw [integral_integral_sub_smul_eq_integral_integral_sub_smul hg hgc hi hsupp hδΩ]
+    rw [integral_integral_sub_smul_swap hg hgc hi hsupp hδΩ]
     simp only [hconv, comp_apply]
     refine setIntegral_eq_integral_of_forall_compl_eq_zero fun t ht ↦ ?_
     rw [← hconv]

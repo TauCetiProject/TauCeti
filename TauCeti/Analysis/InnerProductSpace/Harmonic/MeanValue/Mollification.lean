@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -44,7 +45,8 @@ The centre `y` is arbitrary, not only one of the points where the sub-mean-value
 ## The argument
 
 Mollify: `ρ ⋆ u`, with `ρ` a normalized smooth bump of outer radius `ε`, is smooth on the points
-whose closed `ε`-ball lies in `U` (`ContDiffBump.contDiffAt_normed_convolution`). It inherits the
+whose closed `ε`-ball lies in `U`
+(`MeasureTheory.contDiffAt_convolution_left_of_locallyIntegrableOn`). It inherits the
 sub-mean-value property on small balls (`ContDiffBump.normed_convolution_le_setAverage_ball`): by
 Fubini and translation invariance, the average of `ρ ⋆ u` over `ball y r` is the `ρ`-weighted
 average over `t` of the averages of `u` over `ball (y - t) r`, and each of these is at least
@@ -151,7 +153,7 @@ theorem normed_convolution_le_setAverage_ball (φ : ContDiffBump (0 : E)) {y : E
 Laplacian.** Let `u` be locally integrable on the open set `U`, with the sub-mean-value property at
 almost every point of `U` on every ball whose closure lies in `U`. Then the Laplacian of
 `φ.normed μ ⋆ u` is nonnegative at every point `y` with `closedBall y φ.rOut ⊆ U`, where the
-mollification is smooth by `ContDiffBump.contDiffAt_normed_convolution`. -/
+mollification is smooth by `MeasureTheory.contDiffAt_convolution_left_of_locallyIntegrableOn`. -/
 theorem laplacian_normed_convolution_nonneg (φ : ContDiffBump (0 : E)) (hU : IsOpen U)
     (hu : LocallyIntegrableOn u U μ)
     (hsub : ∀ᵐ x ∂μ, x ∈ U → ∀ r, 0 < r → closedBall x r ⊆ U → u x ≤ ⨍ z in ball x r, u z ∂μ)
@@ -159,7 +161,8 @@ theorem laplacian_normed_convolution_nonneg (φ : ContDiffBump (0 : E)) (hU : Is
     0 ≤ Δ (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) y := by
   obtain ⟨δ, hδ, hδU⟩ := TauCeti.exists_pos_closedBall_add_subset hU φ.rOut_pos.le hy
   refine TauCeti.laplacian_nonneg_of_frequently_le_setAverage (μ := μ)
-    (φ.contDiffAt_normed_convolution hU hu hy) (Eventually.frequently ?_)
+    (contDiffAt_convolution_left_of_locallyIntegrableOn φ.contDiff_normed
+      φ.support_normed_eq.subset hU hu hy) (Eventually.frequently ?_)
   filter_upwards [Ioo_mem_nhdsGT hδ] with r hr
   -- Every ball of radius `r` about a point of `ball y φ.rOut` has its closure in `U`.
   have hrU {x : E} (hx : x ∈ ball y φ.rOut) : closedBall x r ⊆ U :=
@@ -206,7 +209,8 @@ theorem setAverage_ball_le_setAverage_ball_of_ae_le_setAverage_ball (hU : IsOpen
       ⨍ z in ball y R, ((φ n).normed μ ⋆[lsmul ℝ ℝ, μ] u) z ∂μ := by
     have hC (z : E) (hz : z ∈ closedBall y R) :
         ContDiffAt ℝ 2 ((φ n).normed μ ⋆[lsmul ℝ ℝ, μ] u) z :=
-      (φ n).contDiffAt_normed_convolution hU hu ((hK hz).trans hδU)
+      contDiffAt_convolution_left_of_locallyIntegrableOn (φ n).contDiff_normed
+        (φ n).support_normed_eq.subset hU hu ((hK hz).trans hδU)
     exact setAverage_ball_le_setAverage_ball_of_laplacian_nonneg
       (fun z hz ↦ (hC z (ball_subset_closedBall hz)).contDiffWithinAt)
       (fun z hz ↦ (hC z hz).continuousAt.continuousWithinAt)

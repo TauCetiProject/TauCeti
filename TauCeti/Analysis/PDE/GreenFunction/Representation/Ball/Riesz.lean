@@ -73,19 +73,6 @@ namespace TauCeti
 variable {n : ℕ} {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n))}
   {u : EuclideanSpace ℝ (Fin n) → EReal} {ρ : ℕ → EuclideanSpace ℝ (Fin n) → ℝ}
 
-/-- A function upper semicontinuous on a nonempty compact set, and never `⊤` there, has real part
-bounded above there by a nonnegative real number. -/
-private theorem exists_nonneg_toReal_le {K : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K)
-    (hu : UpperSemicontinuousOn u K) (htop : ∀ y ∈ K, u y ≠ ⊤) :
-    ∃ M : ℝ, 0 ≤ M ∧ ∀ y ∈ K, (u y).toReal ≤ M := by
-  rcases K.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨0, le_rfl, by simp⟩
-  obtain ⟨z, hzK, hz⟩ := hu.exists_isMaxOn hne hK
-  refine ⟨max (u z).toReal 0, le_max_right _ _, fun y hy ↦ ?_⟩
-  rcases eq_or_ne (u y) ⊥ with hy' | hy'
-  · simp [hy']
-  exact (EReal.toReal_le_toReal (hz hy) hy' (htop z hzK)).trans (le_max_left _ _)
-
 /-- Near the closed unit ball, the mollifications `ρ k ⋆ u` by kernels supported in
 `ball 0 (1 / (k + 1))` are eventually `C²`, above `u` when they lie above `u` at the centre of
 every closed ball of radius `1 / (k + 1)` in `Ω`, and below a constant `M`, since `u` is bounded
@@ -97,16 +84,21 @@ private theorem ESubharmonicOn.exists_eventually_convolution_le (hu : ESubharmon
     (hρs : ∀ k : ℕ, Function.support (ρ k) ⊆ ball 0 (1 / (k + 1)))
     (hρle : ∀ (k : ℕ) x, closedBall x (1 / (k + 1)) ⊆ Ω →
       u x ≤ ((ρ k ⋆[lsmul ℝ ℝ, volume] fun y ↦ (u y).toReal) x : EReal)) :
-    ∃ M : ℝ, 0 ≤ M ∧ ∀ᶠ k in atTop, ∀ y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1,
+    ∃ M : ℝ, ∀ᶠ k in atTop, ∀ y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1,
       ContDiffAt ℝ 2 (ρ k ⋆[lsmul ℝ ℝ, volume] fun y ↦ (u y).toReal) y ∧
       u y ≤ ((ρ k ⋆[lsmul ℝ ℝ, volume] fun y ↦ (u y).toReal) y : EReal) ∧
       (ρ k ⋆[lsmul ℝ ℝ, volume] fun y ↦ (u y).toReal) y ≤ M := by
-  -- A compact neighbourhood `L` of the closed ball in `Ω`, on which `u ≤ M`.
+  -- A compact neighbourhood of the closed ball in `Ω`, on which `u ≤ C`.
   obtain ⟨δ, hδ, hδΩ⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)
     |>.exists_cthickening_subset_open Ω.isOpen hΩ
-  obtain ⟨M, hM0, hM⟩ := exists_nonneg_toReal_le (isCompact_closedBall _ 1).cthickening
-    (hu.upperSemicontinuousOn.mono hδΩ) fun y hy ↦ hu.ne_top y (hδΩ hy)
-  refine ⟨M, hM0, ?_⟩
+  obtain ⟨C, hC⟩ := (hu.upperSemicontinuousOn.mono hδΩ).exists_forall_le_coe
+    (isCompact_closedBall _ 1).cthickening fun y hy ↦ hu.ne_top y (hδΩ hy)
+  have hM (y : EuclideanSpace ℝ (Fin n)) (hy : y ∈ cthickening δ (closedBall 0 1)) :
+      (u y).toReal ≤ max C 0 := by
+    rcases eq_or_ne (u y) ⊥ with hy' | hy'
+    · simp [hy']
+    exact (EReal.toReal_le_toReal (hC y hy) hy' (EReal.coe_ne_top C)).trans (le_max_left _ _)
+  refine ⟨max C 0, ?_⟩
   filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hδ)]
     with k hk y hy
   have hball : closedBall y (1 / (k + 1)) ⊆ cthickening δ (closedBall 0 1) :=
@@ -117,25 +109,25 @@ private theorem ESubharmonicOn.exists_eventually_convolution_le (hu : ESubharmon
   · exact convolution_lsmul_le_of_forall_le (hρs k) (hρ0 k) (hρ1 k) hex
       fun z hz ↦ hM z (hball (ball_subset_closedBall hz))
   · rw [convolution_def, integral_undef hex]
-    exact hM0
+    exact le_max_right _ _
 
-/-- **The Poisson integrals of the mollifications converge.** Under the hypotheses of
-`ESubharmonicOn.exists_eventually_convolution_le`, if `u` is finite somewhere on each connected
-component of `Ω` and almost everywhere on `Ω`, and the mollifications `ρ k ⋆ u` converge to `u` on
-the closed ball, then along any sequence of indices tending to infinity their Poisson integrals
-converge to that of `u` at every point. Indeed `u` is finite almost everywhere on the unit sphere,
-with integrable real part there, and the mollifications are dominated on the sphere by `|u| + M`. -/
+/-- **The Poisson integrals of the mollifications converge.** Let `u` be finite somewhere on each
+connected component of `Ω` and almost everywhere on `Ω`, and let the mollifications `ρ k ⋆ u`
+converge to `u` on `Ω`. If they are eventually `C²`, above `u` and below a constant `M` on the
+closed ball, as `ESubharmonicOn.exists_eventually_convolution_le` provides, then along any sequence
+of indices tending to infinity their Poisson integrals converge to that of `u` at every point.
+Indeed `u` is finite almost everywhere on the unit sphere, with integrable real part there, and the
+mollifications are dominated on the sphere by `|u| + |M|`. -/
 private theorem ESubharmonicOn.tendsto_ballPoissonIntegral_convolution (hn0 : n ≠ 0)
     (hu : ESubharmonicOn u Ω)
     (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn (Ω : Set (EuclideanSpace ℝ (Fin n))) x, u y ≠ ⊥)
     (hbot : ∀ᵐ y, y ∈ Ω → u y ≠ ⊥) (hΩ : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 ⊆ Ω)
-    (hloc : LocallyIntegrableOn (fun y ↦ (u y).toReal) Ω)
-    (hρc : ∀ k, ContDiff ℝ 2 (ρ k)) (hρ0 : ∀ k y, 0 ≤ ρ k y) (hρ1 : ∀ k, ∫ y, ρ k y = 1)
-    (hρs : ∀ k : ℕ, Function.support (ρ k) ⊆ ball 0 (1 / (k + 1)))
-    (hρle : ∀ (k : ℕ) x, closedBall x (1 / (k + 1)) ⊆ Ω →
-      u x ≤ ((ρ k ⋆[lsmul ℝ ℝ, volume] fun y ↦ (u y).toReal) x : EReal))
     (hρlim : ∀ x ∈ Ω, Tendsto (fun k ↦
       ((ρ k ⋆[lsmul ℝ ℝ, volume] fun y ↦ (u y).toReal) x : EReal)) atTop (𝓝 (u x)))
+    {M : ℝ} (hM : ∀ᶠ k in atTop, ∀ y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1,
+      ContDiffAt ℝ 2 (ρ k ⋆[lsmul ℝ ℝ, volume] fun y ↦ (u y).toReal) y ∧
+      u y ≤ ((ρ k ⋆[lsmul ℝ ℝ, volume] fun y ↦ (u y).toReal) y : EReal) ∧
+      (ρ k ⋆[lsmul ℝ ℝ, volume] fun y ↦ (u y).toReal) y ≤ M)
     {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop) (x : EuclideanSpace ℝ (Fin n)) :
     Tendsto (fun k ↦ ballPoissonIntegral (fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       (ρ (φ k) ⋆[lsmul ℝ ℝ, volume] fun y ↦ (u y).toReal) y) x) atTop
@@ -159,10 +151,9 @@ private theorem ESubharmonicOn.tendsto_ballPoissonIntegral_convolution (hn0 : n 
   have hvS : ∀ᵐ y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ∂volume.toSphere, u y ≠ ⊥ := by
     filter_upwards [hs.ae_ne_top_sphere hn0 hΩ hx₀ hx₀u] with y hy
     simpa [EReal.neg_eq_top_iff] using hy
-  obtain ⟨M, hM0, hM⟩ := hu.exists_eventually_convolution_le hΩ hloc hρc hρ0 hρ1 hρs hρle
   have hMφ := hφ.eventually hM
-  refine tendsto_ballPoissonIntegral_of_dominated (bound := fun y ↦ |(u y).toReal| + M) ?_ ?_
-    (hvint.abs.add (integrable_const M)) ?_ x
+  refine tendsto_ballPoissonIntegral_of_dominated (bound := fun y ↦ |(u y).toReal| + |M|) ?_ ?_
+    (hvint.abs.add (integrable_const |M|)) ?_ x
   · filter_upwards [hMφ] with k hk
     exact (continuous_iff_continuousAt.2 fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       (hk y (sphere_subset_closedBall y.property)).1.continuousAt.comp
@@ -173,7 +164,8 @@ private theorem ESubharmonicOn.tendsto_ballPoissonIntegral_convolution (hn0 : n 
     rw [← EReal.coe_toReal (hu.ne_top _ (hΩ (sphere_subset_closedBall y.property))) hy,
       EReal.coe_le_coe_iff] at hlow
     rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [neg_abs_le (u y).toReal, abs_nonneg (u y).toReal]
+    constructor <;> linarith [neg_abs_le (u y).toReal, abs_nonneg (u y).toReal, le_abs_self M,
+      abs_nonneg M]
   · filter_upwards [hvS] with y hy
     refine EReal.tendsto_coe.1 ?_
     rw [EReal.coe_toReal (hu.ne_top _ (hΩ (sphere_subset_closedBall y.property))) hy]
@@ -216,13 +208,10 @@ theorem ESubharmonicOn.ae_eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel
   have hρsupp (k : ℕ) := (hρ k).2.2.2.2
   have hρlim' (x : EuclideanSpace ℝ (Fin n)) (hx : x ∈ Ω) := (hρlim x hx).mono_right
     nhdsWithin_le_nhds
-  have hρs : Tendsto (fun k ↦ Function.support (ρ k)) atTop (𝓝 0).smallSets := by
-    refine tendsto_smallSets_iff.2 fun t ht ↦ ?_
-    obtain ⟨ε, hε, hεt⟩ := Metric.mem_nhds_iff.1 ht
-    filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hε)] with k hk
-    rw [hρsupp k]
-    exact (ball_subset_ball hk.le).trans hεt
-  obtain ⟨M, -, hM⟩ := hu.exists_eventually_convolution_le hΩ hloc hρc hρ0 hρ1
+  have hρs : Tendsto (fun k ↦ Function.support (ρ k)) atTop (𝓝 0).smallSets :=
+    ((tendsto_closedBall_smallSets 0).comp tendsto_one_div_add_atTop_nhds_zero_nat).smallSets_mono
+      (.of_forall fun k ↦ (hρsupp k).trans_subset ball_subset_closedBall)
+  obtain ⟨M, hM⟩ := hu.exists_eventually_convolution_le hΩ hloc hρc hρ0 hρ1
     (fun k ↦ (hρsupp k).subset) hρle
   -- Along a subsequence, the Green potentials converge almost everywhere on `B`.
   obtain ⟨φ, hφ, hG⟩ :=
@@ -232,8 +221,7 @@ theorem ESubharmonicOn.ae_eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel
   filter_upwards [hG] with x hxG hx
   refine tendsto_nhds_unique ((hρlim' x (hΩ (ball_subset_closedBall hx))).comp hφ.tendsto_atTop)
     (EReal.tendsto_coe.2 ?_)
-  refine (((hu.tendsto_ballPoissonIntegral_convolution hn0 hfin hbot hΩ hloc hρc
-    hρ0 hρ1 (fun k ↦ (hρsupp k).subset) hρle hρlim'
+  refine (((hu.tendsto_ballPoissonIntegral_convolution hn0 hfin hbot hΩ hρlim' hM
     hφ.tendsto_atTop x).sub (hxG hx))).congr' ?_
   filter_upwards [hφ.tendsto_atTop.eventually hM] with k hk
   exact (eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_mul_laplacian hn hn0
