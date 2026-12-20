@@ -23,8 +23,9 @@ not identically `⊥`. Then:
   `u` over a ball `B(x, r)` whose closure lies in `U` is the Lebesgue integral of its real part, so
   in particular it is finite;
 * `TauCeti.ESubharmonicOn.le_setAverage_toReal`: `u x` is at most the Lebesgue average of `u` over
-  every such ball, and `TauCeti.ESubharmonicOn.ae_toReal_le_setAverage_toReal` is the resulting
-  sub-mean-value property of the real part of `u` almost everywhere;
+  every such ball (this one needs no hypothesis on the components), and
+  `TauCeti.ESubharmonicOn.ae_toReal_le_setAverage_toReal` is the resulting sub-mean-value property
+  of the real part of `u` almost everywhere;
 * `TauCeti.ESubharmonicOn.setAverage_toReal_le_setAverage_toReal` and
   `TauCeti.ESubharmonicOn.monotoneOn_setAverage_toReal`: these averages are nondecreasing in the
   radius;
@@ -40,7 +41,8 @@ part of `u` once `u` is known to be finite almost everywhere.
 
 The hypothesis on the components cannot be dropped: the function equal to `0` on one ball and to
 `⊥` on a disjoint one is subharmonic on their union, not `⊥` everywhere, and not finite almost
-everywhere (`TauCeti.eSubharmonicOn_and_ne_bot_and_not_ae_ne_bot_indicator_ball`).
+everywhere
+(`TauCeti.Examples.DisjointBalls.eSubharmonicOn_and_ne_bot_and_not_ae_ne_bot_indicator_ball`).
 
 ## References
 
@@ -95,16 +97,28 @@ theorem ESubharmonicOn.erealIntegral_ball_eq_setIntegral_toReal (hu : ESubharmon
   rw [erealIntegral_congr_ae hae, erealIntegral_coe hint]
 
 /-- **The sub-mean-value inequality for Lebesgue averages.** If `u` is subharmonic on the open set
-`U` and finite somewhere on each connected component of `U`, then `u x` is at most the average of
-the real part of `u` over every ball `B(x, r)` whose closure lies in `U`. -/
-theorem ESubharmonicOn.le_setAverage_toReal (hu : ESubharmonicOn u U) (hU : IsOpen U)
-    (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) (hr : 0 < r)
+`U`, then `u x` is at most the average of the real part of `u` over every ball `B(x, r)` whose
+closure lies in `U`. -/
+theorem ESubharmonicOn.le_setAverage_toReal (hu : ESubharmonicOn u U) (hU : IsOpen U) (hr : 0 < r)
     (hxr : closedBall x r ⊆ U) :
     u x ≤ ((⨍ y in ball x r, (u y).toReal : ℝ) : EReal) := by
-  have h := (hu.isSuperharmonicOn_neg hfin).setAverage_toReal_le hU hr hxr
-  simp only [Pi.neg_apply, EReal.toReal_neg_eq, setAverage_eq, integral_neg, smul_neg,
-    EReal.coe_neg, EReal.neg_le_neg_iff] at h
-  rwa [setAverage_eq]
+  -- Work on the connected component `C` of `x` in `U`, which contains the closed ball.
+  set C := connectedComponentIn U x
+  have hxC : x ∈ C := mem_connectedComponentIn (hxr (mem_closedBall_self hr.le))
+  have hxrC : closedBall x r ⊆ C :=
+    (convex_closedBall x r).isPreconnected.subset_connectedComponentIn
+      (mem_closedBall_self hr.le) hxr
+  by_cases hC : ∃ y ∈ C, u y ≠ ⊥
+  · have hfin : ∀ z ∈ C, ∃ y ∈ connectedComponentIn C z, u y ≠ ⊥ := fun z hz ↦ by
+      rwa [isPreconnected_connectedComponentIn.connectedComponentIn hz]
+    have h := ((hu.mono (connectedComponentIn_subset U x)).isSuperharmonicOn_neg
+      hfin).setAverage_toReal_le hU.connectedComponentIn hr hxrC
+    simp only [Pi.neg_apply, EReal.toReal_neg_eq, setAverage_eq, integral_neg, smul_neg,
+      EReal.coe_neg, EReal.neg_le_neg_iff] at h
+    rwa [setAverage_eq]
+  · push Not at hC
+    rw [hC x hxC]
+    exact bot_le
 
 /-- **The sub-mean-value property of the real part.** If `u` is subharmonic on the open set `U`
 and finite somewhere on each connected component of `U`, then at almost every `x ∈ U` the real
@@ -118,7 +132,7 @@ theorem ESubharmonicOn.ae_toReal_le_setAverage_toReal (hu : ESubharmonicOn u U) 
   filter_upwards [(ae_restrict_iff' hU.measurableSet).1 (hu.ae_ne_bot hU hfin)]
     with x hx hxU r hr hxr
   rw [← EReal.coe_le_coe_iff, EReal.coe_toReal (hu.ne_top x hxU) (hx hxU)]
-  exact hu.le_setAverage_toReal hU hfin hr hxr
+  exact hu.le_setAverage_toReal hU hr hxr
 
 /-- **Monotonicity of the ball means.** If `u` is subharmonic on the open set `U` and finite
 somewhere on each connected component of `U`, then for `0 < r ≤ R` with `closedBall x R ⊆ U` the
