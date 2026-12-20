@@ -552,29 +552,23 @@ full measure, with the pulled-back measure. -/
 theorem isIsomorphicModNull_restrict_of_ae_mem [Nonempty s]
     (hs : MeasurableSet s) (hae : ∀ᵐ x ∂μ, x ∈ s) (hMaps : MapsTo T s s) :
     IsIsomorphicModNull T μ (hMaps.restrict T s s) (μ.comap Subtype.val) := by
-  let hf := MeasurableEmbedding.subtypeVal hs
-  exact ⟨{
-    toFun := hf.invFun
-    invFun := Subtype.val
-    source := s
-    target := univ
-    measurableSet_source := hs
-    measurableSet_target := .univ
-    measure_compl_source := ae_iff.mp hae
-    measure_compl_target := by simp
-    mapsTo_source := hMaps
-    mapsTo_target := mapsTo_univ _ _
-    mapsTo_toFun := mapsTo_univ _ _
-    mapsTo_invFun := fun y _ ↦ y.property
-    invFun_toFun := fun x hx ↦ congrArg Subtype.val (hf.leftInverse_invFun ⟨x, hx⟩)
-    toFun_invFun := fun y _ ↦ hf.leftInverse_invFun y
-    measurePreserving_toFun :=
-      (isFactorMap_invFun_restrict_of_ae_mem hs hae hMaps).measurePreserving
-    measurePreserving_invFun := ⟨hf.measurable,
-      Measure.map_comap_subtype_coe_eq_self μ hs (ae_iff.mp hae)⟩
-    toFun_comp := fun x hx ↦ by
-      rw [hf.leftInverse_invFun ⟨T x, hMaps hx⟩, hf.leftInverse_invFun ⟨x, hx⟩]
-      rfl }⟩
+  have : Nonempty X := Nonempty.map Subtype.val ‹Nonempty s›
+  have hcoe : ⇑(MeasurableEquiv.Set.univ s) = Subtype.val := by
+    rw [← MeasurableEquiv.coe_toEquiv]
+    exact Equiv.Set.coe_univ s
+  have hmp : MeasurePreserving (MeasurableEquiv.Set.univ s)
+      ((μ.comap Subtype.val).comap Subtype.val) (μ.comap Subtype.val) := by
+    rw [hcoe]
+    simpa only [Measure.restrict_univ] using
+      measurePreserving_subtypeVal (μa := μ.comap Subtype.val) MeasurableSet.univ
+  have hconj : Semiconj (MeasurableEquiv.Set.univ s)
+      ((mapsTo_univ (hMaps.restrict T s s) univ).restrict (hMaps.restrict T s s) univ univ)
+      (hMaps.restrict T s s) := fun x ↦ by
+    rw [hcoe]
+    exact (mapsTo_univ (hMaps.restrict T s s) univ).val_restrict_apply x
+  exact (IsomorphismModNull.ofMeasurableEquivRestrict MeasurableSet.univ hs (by simp)
+    (ae_iff.mp hae) (mapsTo_univ _ _) hMaps (MeasurableEquiv.Set.univ s) hmp
+    hconj).symm.isIsomorphicModNull
 
 end Restrict
 

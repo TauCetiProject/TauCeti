@@ -40,9 +40,10 @@ neighborhood of the limit.
   conull when `A` and `B` are.
 * `MeasureTheory.QuasiMeasurePreserving.comp_iterate_ae_eq`: an almost-everywhere intertwining
   `π ∘ T =ᵐ[μ] S ∘ π` by a quasi-measure-preserving `T` passes to all iterates.
-* `MeasureTheory.QuasiMeasurePreserving.of_comp_ae_eq`: quasi-measure-preservation transfers from
-  `T` to `S` along quasi-measure-preserving maps `f`, `g` with `f ∘ g =ᵐ[ν] id` and
-  `f ∘ T =ᵐ[μ] S ∘ f`.
+* `MeasureTheory.QuasiMeasurePreserving.of_comp_ae_eq`,
+  `MeasureTheory.QuasiMeasurePreserving.iff_of_comp_ae_eq`: quasi-measure-preservation transfers
+  along almost-everywhere intertwining quasi-measure-preserving maps with an almost-everywhere
+  inverse.
 * `MeasureTheory.exists_measurableSet_forall_mapsTo_of_ae`: for a countable family of
   quasi-measure-preserving maps, an almost-everywhere property holds on a measurable conull set
   that is forward invariant under every map in the family.
@@ -97,6 +98,16 @@ theorem QuasiMeasurePreserving.of_comp_ae_eq {g : β → α} {T : α → α} {S 
     (hg : QuasiMeasurePreserving g ν μ) (hfg : f ∘ g =ᵐ[ν] id) (h : f ∘ T =ᵐ[μ] S ∘ f) :
     QuasiMeasurePreserving S ν ν :=
   (hf.comp (hT.comp hg)).congr ((hg.ae_eq_comp h).trans (hfg.fun_comp S))
+
+/-- If quasi-measure-preserving maps `f : α → β` and `g : β → α` are mutually inverse almost
+everywhere and intertwine `T` and `S` in both directions almost everywhere, then `T` is
+quasi-measure-preserving if and only if `S` is. -/
+theorem QuasiMeasurePreserving.iff_of_comp_ae_eq {g : β → α} {T : α → α} {S : β → β}
+    (hf : QuasiMeasurePreserving f μ ν) (hg : QuasiMeasurePreserving g ν μ)
+    (hl : g ∘ f =ᵐ[μ] id) (hr : f ∘ g =ᵐ[ν] id)
+    (hfT : f ∘ T =ᵐ[μ] S ∘ f) (hgS : g ∘ S =ᵐ[ν] T ∘ g) :
+    QuasiMeasurePreserving T μ μ ↔ QuasiMeasurePreserving S ν ν :=
+  ⟨fun hT ↦ hT.of_comp_ae_eq hf hg hr hfT, fun hS ↦ hS.of_comp_ae_eq hg hf hl hgS⟩
 
 section Invariant
 
