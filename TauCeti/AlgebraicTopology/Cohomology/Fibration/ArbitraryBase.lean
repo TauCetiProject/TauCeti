@@ -68,7 +68,7 @@ map of pullbacks induces a morphism of the spectral objects
 `Hⁿ(f) : Hⁿ(E'; M) ⟶ Hⁿ(E; M)` on the abutments
 (`TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso_hom_naturality`). A change of
 coefficients `g : M ⟶ M'` induces a morphism of spectral sequences
-(`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap`), which is an
+(`TopCat.Hom.arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap`), which is an
 isomorphism on every page if `g` induces isomorphisms on the cohomology of every fibre
 (`TauCeti.TopCat.isIso_arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap_hom_f`).
 
@@ -494,14 +494,17 @@ theorem isIso_arbitraryBaseSerreCohomologySpectralSequenceMapOver_hom_f (hp : se
 
 end MapOver
 
+end TopCat
+
+end TauCeti
+
 /-! ### Naturality in the coefficients -/
 
-section Coefficients
+namespace TopCat.Hom
 
-variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (R : Type u) [Ring R] (k : Type*) [Ring k]
+variable {E B : TopCat.{u}} (p : E ⟶ B) (R : Type u) [Ring R] (k : Type*) [Ring k]
   [Linear k (ModuleCat.{u} R)] {M M' : ModuleCat.{u} R} (g : M ⟶ M')
 
-variable (p) in
 /-- **The morphism of cohomological Serre spectral sequences over an arbitrary base induced by a
 change of coefficients.** Postcomposition of cochains with `g : M ⟶ M'` induces a morphism from
 the cohomological Serre spectral sequence of `p` over an arbitrary base with values in `M` to the
@@ -511,8 +514,19 @@ approximation `ΓB` of `B`. -/
 abbrev arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap :
     p.arbitraryBaseSerreCohomologySpectralSequence R k M ⟶
       p.arbitraryBaseSerreCohomologySpectralSequence R k M' :=
-  serreCohomologySpectralSequenceCoefficientMap univ
-    (_root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p) R k g
+  TauCeti.TopCat.serreCohomologySpectralSequenceCoefficientMap univ
+    (TopCat.pullbackFst (TauCeti.sigmaCWApproximationMap B) p) R k g
+
+end TopCat.Hom
+
+namespace TauCeti
+
+namespace TopCat
+
+section Coefficients
+
+variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (R : Type u) [Ring R] (k : Type*) [Ring k]
+  [Linear k (ModuleCat.{u} R)] {M M' : ModuleCat.{u} R} (g : M ⟶ M')
 
 /-- **The comparison theorem for changes of coefficients of the cohomological Serre spectral
 sequence over an arbitrary base.** Let `p` be a Serre fibration, with no hypothesis on its base
@@ -525,7 +539,7 @@ theorem isIso_arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap_hom_f
     (hfib : ∀ (b : B) (q : ℕ),
       IsIso ((p.fiber b).singularCohomologyValueMap (R := ModuleCat.of R R) k g q))
     (r : ℤ) (hr : 1 ≤ r) (st : ℤ × ℤ) :
-    IsIso (((arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap p R k g).hom r hr).f
+    IsIso (((p.arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap R k g).hom r hr).f
       st) := by
   refine isIso_serreCohomologySpectralSequenceCoefficientMap_hom_f univ R k g
     (mem_serreFibrations_pullbackFst hp _) (fun c _ q ↦ ?_) r hr st
