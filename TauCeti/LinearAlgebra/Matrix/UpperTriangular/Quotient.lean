@@ -21,11 +21,12 @@ the matrices vanishing at the diagonal entry `(0, 0)`, respectively `(1, 1)`
 (`TauCeti.UpperTriangularTwo.mem_span_singleton_iff_apply_zero_zero`,
 `TauCeti.UpperTriangularTwo.mem_span_pair_iff_apply_one_one`). They meet in `J`, and the left
 module `T ⧸ J` is the product of `T ⧸ T E₁₁` and `T ⧸ (T E₀₀ + T E₀₁)`
-(`TauCeti.UpperTriangularTwo.nonempty_quotient_span_singleton_equiv_prod`).
+(`TauCeti.UpperTriangularTwo.quotientSpanSingletonEquivProd`).
 
 The first factor is projective, as `E₁₁` is idempotent
-(`TauCeti.UpperTriangularTwo.projective_quotient_span_singleton`). Over a division ring, the
-quotient by a left ideal consisting of the matrices vanishing at a diagonal entry is simple
+(`TauCeti.UpperTriangularTwo.projective_quotient_span_singleton_single_one_one`). Over a
+division ring, the quotient by a left ideal consisting of the matrices vanishing at a diagonal entry
+is simple
 (`TauCeti.UpperTriangularTwo.isSimpleModule_quotient_of_mem_iff`), so both factors are simple.
 -/
 
@@ -75,10 +76,11 @@ theorem mem_span_pair_iff_apply_one_one {d e : T} (hd : (d : M₂) = single 0 0 
 
 /-- **Decomposing `T ⧸ J`.** For the ideal `J = T E₀₁`, the left module `T ⧸ J` is the product of
 `T ⧸ T E₁₁` and `T ⧸ (T E₀₀ + T E₀₁)`, by the Chinese remainder theorem: these left ideals meet in
-`J` and sum to `T`, as `E₀₀ + E₁₁ = 1`. -/
-theorem nonempty_quotient_span_singleton_equiv_prod {d e f : T} (hd : (d : M₂) = single 0 0 1)
+`J` and sum to `T`, as `E₀₀ + E₁₁ = 1`. The components of the equivalence are the two quotient maps
+(`quotientSpanSingletonEquivProd_mk`). -/
+def quotientSpanSingletonEquivProd {d e f : T} (hd : (d : M₂) = single 0 0 1)
     (he : (e : M₂) = single 0 1 1) (hf : (f : M₂) = single 1 1 1) :
-    Nonempty ((T ⧸ Ideal.span {e}) ≃ₗ[T] (T ⧸ Ideal.span {f}) × (T ⧸ Ideal.span {d, e})) := by
+    (T ⧸ Ideal.span {e}) ≃ₗ[T] (T ⧸ Ideal.span {f}) × (T ⧸ Ideal.span {d, e}) := by
   have hI₀ := mem_span_singleton_iff_apply_zero_zero hf
   have hI₁ := mem_span_pair_iff_apply_one_one hd he
   let F := (Ideal.span {f}).mkQ.prod (Ideal.span {d, e}).mkQ
@@ -93,12 +95,19 @@ theorem nonempty_quotient_span_singleton_equiv_prod {d e f : T} (hd : (d : M₂)
       (Submodule.subset_span (by simp))
   have hF : LinearMap.range F = ⊤ := by
     rw [LinearMap.range_prod_eq hsup, Submodule.range_mkQ, Submodule.range_mkQ, Submodule.prod_top]
-  exact ⟨(Submodule.quotEquivOfEq _ _ hker).trans (F.quotKerEquivOfSurjective
-    (LinearMap.range_eq_top.1 hF))⟩
+  exact (Submodule.quotEquivOfEq _ _ hker).trans
+    (F.quotKerEquivOfSurjective (LinearMap.range_eq_top.1 hF))
+
+@[simp]
+theorem quotientSpanSingletonEquivProd_mk {d e f : T} (hd : (d : M₂) = single 0 0 1)
+    (he : (e : M₂) = single 0 1 1) (hf : (f : M₂) = single 1 1 1) (x : T) :
+    quotientSpanSingletonEquivProd hd he hf (Submodule.Quotient.mk x) =
+      (Submodule.Quotient.mk x, Submodule.Quotient.mk x) := by
+  simp [quotientSpanSingletonEquivProd]
 
 /-- **The projective summand.** The left module `T ⧸ T E₁₁` is projective, since `E₁₁` is
 idempotent. -/
-theorem projective_quotient_span_singleton {f : T} (hf : (f : M₂) = single 1 1 1) :
+theorem projective_quotient_span_singleton_single_one_one {f : T} (hf : (f : M₂) = single 1 1 1) :
     Module.Projective T (T ⧸ Ideal.span {f}) :=
   Module.Projective.quotient_span_singleton_of_isIdempotentElem (Subtype.ext (by simp [hf]))
 
@@ -124,8 +133,8 @@ theorem isSimpleModule_quotient_of_mem_iff (i : Fin 2) {I : Ideal T}
   simp [c, single_mul_apply_same, hg]
 
 /-- Over a division ring, the left module `T ⧸ T E₁₁` is simple. -/
-theorem isSimpleModule_quotient_span_singleton {f : T} (hf : (f : M₂) = single 1 1 1) :
-    IsSimpleModule T (T ⧸ Ideal.span {f}) :=
+theorem isSimpleModule_quotient_span_singleton_single_one_one {f : T}
+    (hf : (f : M₂) = single 1 1 1) : IsSimpleModule T (T ⧸ Ideal.span {f}) :=
   isSimpleModule_quotient_of_mem_iff 0 (mem_span_singleton_iff_apply_zero_zero hf)
 
 /-- Over a division ring, the left module `T ⧸ (T E₀₀ + T E₀₁)` is simple. -/

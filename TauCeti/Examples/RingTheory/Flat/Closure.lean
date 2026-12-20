@@ -10,12 +10,13 @@ public import TauCeti.RingTheory.Flat.Balanced.Closure
 
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Projective.Rat
-import TauCeti.RingTheory.Flat.ZMod
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 
 /-!
 # Flat and non-flat modules over `ℤ` and over upper triangular matrices
 
-These are checks for the closure properties of flat modules.
+Examples of flat modules that are not projective and of modules that are not flat, over `ℤ` and over
+the ring of upper triangular `2 × 2` matrices.
 
 * **Abelian groups.** `ℚ` is flat over `ℤ`, being torsion-free over a Dedekind domain, but not
   projective, since every `ℤ`-linear map `ℚ → ℤ` vanishes (`TauCeti.not_projective_int_rat`). For
@@ -25,10 +26,11 @@ These are checks for the closure properties of flat modules.
   ring `A`, and `J = T E₀₁` the ideal of matrices supported at the entry `(0, 1)`, the Jacobson
   radical of `T₂(k)` for a field `A = k`. The left module `T ⧸ J` is the product of
   `T ⧸ T E₁₁` and `T ⧸ (T E₀₀ + T E₀₁)`
-  (`TauCeti.UpperTriangularTwo.nonempty_quotient_span_singleton_equiv_prod`), which are simple when
+  (`TauCeti.UpperTriangularTwo.quotientSpanSingletonEquivProd`), which are simple when
   `A` is a division ring. The first is projective, since `E₁₁` is idempotent
-  (`TauCeti.UpperTriangularTwo.projective_quotient_span_singleton`). The second is not flat when
-  `A` is nontrivial (`TauCeti.UpperTriangularTwo.not_balancedFlat_quotient_span_pair`): its kernel
+  (`TauCeti.UpperTriangularTwo.projective_quotient_span_singleton_single_one_one`). The second is
+  not flat when `A` is nontrivial
+  (`TauCeti.UpperTriangularTwo.not_balancedFlat_quotient_span_pair`): its kernel
   `K = T E₀₀ + T E₀₁` contains `E₀₁ ∈ J • T` but `J • K = 0`, against the ideal-intersection
   criterion `K ⊓ J • T = J • K` (`LinearMap.ker_inf_smul_top_eq_smul_of_balancedFlat`).
 
@@ -108,9 +110,9 @@ example (k : Type u) [Field k] :
     Nonempty ((T₂ ⧸ Ideal.span {e}) ≃ₗ[T₂] (T₂ ⧸ Ideal.span {f}) × (T₂ ⧸ Ideal.span {d, e})) ∧
       IsSimpleModule T₂ (T₂ ⧸ Ideal.span {f}) ∧ Module.Projective T₂ (T₂ ⧸ Ideal.span {f}) ∧
       IsSimpleModule T₂ (T₂ ⧸ Ideal.span {d, e}) ∧ ¬ BalancedFlat T₂ (T₂ ⧸ Ideal.span {d, e}) :=
-  ⟨UpperTriangularTwo.nonempty_quotient_span_singleton_equiv_prod rfl rfl rfl,
-    UpperTriangularTwo.isSimpleModule_quotient_span_singleton rfl,
-    UpperTriangularTwo.projective_quotient_span_singleton rfl,
+  ⟨⟨UpperTriangularTwo.quotientSpanSingletonEquivProd rfl rfl rfl⟩,
+    UpperTriangularTwo.isSimpleModule_quotient_span_singleton_single_one_one rfl,
+    UpperTriangularTwo.projective_quotient_span_singleton_single_one_one rfl,
     UpperTriangularTwo.isSimpleModule_quotient_span_pair rfl rfl,
     UpperTriangularTwo.not_balancedFlat_quotient_span_pair rfl rfl⟩
 
