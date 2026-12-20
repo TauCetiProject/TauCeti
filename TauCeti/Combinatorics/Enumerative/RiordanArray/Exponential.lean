@@ -44,6 +44,9 @@ The standard examples are Pascal's triangle `[eᵗ, t]`, the Stirling array of t
 
 ## References
 
+* The definition, product computation and Pascal proof are adapted from B. Braams,
+  [lean-COMB](https://github.com/bjbraams/lean-COMB), `COMB/RiordanArray/Exponential.lean`
+  (commit `33abc96`).
 * L. Shapiro, R. Sprugnoli, P. Barry, G.-S. Cheon, T.-X. He, D. Merlini and W. Wang, *The Riordan
   Group and Applications*, Springer, 2022: (6.1.1), p. 124; (6.1.2), the product law and
   Example 6.1, p. 125; §6.4, pp. 153–154; p. 170.
@@ -72,6 +75,15 @@ theorem expRiordanArray_apply (g f : A⟦X⟧) (n k : ℕ) :
     expRiordanArray g f n k = algebraMap ℚ A ((n ! : ℚ) / k !) * coeff n (g * f ^ k) :=
   (rfl)
 
+/-- The exponential Riordan array `[1, t]` is the identity matrix. -/
+@[simp] theorem expRiordanArray_one_X : expRiordanArray (1 : A⟦X⟧) X = 1 := by
+  ext n k
+  rw [expRiordanArray_apply, one_mul, coeff_X_pow, Matrix.one_apply]
+  split_ifs with h
+  · subst k
+    rw [div_self (by positivity), map_one, one_mul]
+  · exact mul_zero _
+
 /-- If `f(0) = 0`, the array `[g, f]` is lower triangular. -/
 theorem expRiordanArray_eq_zero_of_lt (g : A⟦X⟧) {f : A⟦X⟧} (hf : constantCoeff f = 0)
     {n k : ℕ} (hnk : n < k) : expRiordanArray g f n k = 0 := by
@@ -84,9 +96,10 @@ theorem expRiordanArray_eq_zero_of_lt (g : A⟦X⟧) {f : A⟦X⟧} (hf : consta
 theorem factorial_smul_egf_expRiordanArray (g f : A⟦X⟧) (k : ℕ) :
     (k ! : ℚ) • egf (fun n ↦ expRiordanArray g f n k) = g * f ^ k := by
   ext n
-  rw [coeff_smul, coeff_egf, expRiordanArray_apply, ← mul_assoc, ← map_mul,
-    Algebra.smul_def, ← mul_assoc, ← map_mul]
-  rw [show (k ! : ℚ) * (1 / n ! * (n ! / k !)) = 1 by field_simp, map_one, one_mul]
+  have hfac : (k ! : ℚ) * (1 / n !) * (n ! / k !) = 1 := by field_simp
+  rw [coeff_smul]
+  simp only [coeff_egf, expRiordanArray_apply, Algebra.smul_def, ← mul_assoc,
+    ← map_mul, hfac, map_one, one_mul]
 
 /-- An entry of `[g, f]` is read off from an exponential generating function of its column:
 if `k! egf c = g fᵏ`, then `[g, f]_{n,k} = c n`. -/
@@ -132,15 +145,16 @@ theorem sum_expRiordanArray_mul_expRiordanArray (g e l : A⟦X⟧) {f : A⟦X⟧
   rw [expRiordanArray_apply, ← subst_pow hs, mul_assoc, ← subst_mul hs,
     coeff_mul_subst_eq_sum_range g _ hf n, mul_sum]
   refine sum_congr rfl fun j _ ↦ ?_
-  have e : algebraMap ℚ A ((n ! : ℚ) / k !) =
+  have hfac : algebraMap ℚ A ((n ! : ℚ) / k !) =
       algebraMap ℚ A ((n ! : ℚ) / j !) * algebraMap ℚ A ((j ! : ℚ) / k !) := by
     rw [← map_mul, div_mul_div_cancel₀ (by positivity)]
-  rw [expRiordanArray_apply, expRiordanArray_apply, e, smul_eq_mul]
+  rw [expRiordanArray_apply, expRiordanArray_apply, hfac, smul_eq_mul]
   ring
 
 /-- **Pascal's triangle** (Shapiro et al., Example 6.1, p. 125): `[eᵗ, t]` has entries
 `(n choose k)`. -/
-theorem expRiordanArray_exp_X (n k : ℕ) : expRiordanArray (exp A) X n k = (n.choose k : A) := by
+@[simp] theorem expRiordanArray_exp_X (n k : ℕ) :
+    expRiordanArray (exp A) X n k = (n.choose k : A) := by
   rw [expRiordanArray_apply, coeff_mul_X_pow', coeff_exp]
   split_ifs with h
   · rw [← map_mul, ← map_natCast (algebraMap ℚ A), Nat.cast_choose ℚ h]
@@ -150,7 +164,7 @@ theorem expRiordanArray_exp_X (n k : ℕ) : expRiordanArray (exp A) X n k = (n.c
 
 /-- **The Stirling array of the second kind** (Shapiro et al., §6.4, pp. 153–154): `[1, eᵗ - 1]`
 has entries `S(n, k)`. -/
-theorem expRiordanArray_one_exp_sub_one (n k : ℕ) :
+@[simp] theorem expRiordanArray_one_exp_sub_one (n k : ℕ) :
     expRiordanArray 1 (exp A - 1) n k = (Nat.stirlingSecond n k : A) := by
   refine expRiordanArray_eq_of_factorial_smul_egf_eq (c := fun n ↦ (Nat.stirlingSecond n k : A))
     ?_ n
