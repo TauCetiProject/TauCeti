@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.DegreeFiltration.Spanning
+import TauCeti.GroupTheory.Coxeter.Length
 
 /-!
 # Finiteness and a lower bound for the coloured degree filtration
@@ -44,11 +45,11 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 the coefficient ring. -/
 theorem finite_degreeFiltration_of_isFiltered (hP : P.IsFiltered) (d : ℤ) :
     Module.Finite k (degreeFiltration P n d) := by
-  choose ω hω using (permCoxeterSystem n).exists_isReduced
+  let cs := permCoxeterSystem n
   rw [Module.Finite.iff_fg,
-    degreeFiltration_eq_span_psi_mul_monomial_mul_e_of_isFiltered P n hP ω
-      (fun w => (hω w).1) (fun w => (hω w).2.symm) d]
-  exact Submodule.fg_span (finite_setOf_normalForm_degree_le P ω d)
+    degreeFiltration_eq_span_psi_mul_monomial_mul_e_of_isFiltered P n hP cs.reducedWord
+      cs.isReduced_reducedWord cs.wordProd_reducedWord d]
+  exact Submodule.fg_span (finite_setOf_normalForm_degree_le P cs.reducedWord d)
 
 /-- For filtered parameters, the degree filtration vanishes in sufficiently negative degree.
 The bound is uniform over all elements of the algebra. -/
@@ -56,9 +57,9 @@ theorem exists_forall_lt_degreeFiltration_eq_bot_of_isFiltered (hP : P.IsFiltere
     ∃ N : ℤ, ∀ d < N, degreeFiltration P n d = ⊥ := by
   obtain ⟨N, hN⟩ := exists_forall_le_normalForm_degree (A := A) (n := n)
   refine ⟨N, fun d hd => ?_⟩
-  choose ω hω using (permCoxeterSystem n).exists_isReduced
-  rw [degreeFiltration_eq_span_psi_mul_monomial_mul_e_of_isFiltered P n hP ω
-    (fun w => (hω w).1) (fun w => (hω w).2.symm) d, Submodule.span_eq_bot]
+  let cs := permCoxeterSystem n
+  rw [degreeFiltration_eq_span_psi_mul_monomial_mul_e_of_isFiltered P n hP cs.reducedWord
+    cs.isReduced_reducedWord cs.wordProd_reducedWord d, Submodule.span_eq_bot]
   rintro _ ⟨w, a, i, hwi, rfl⟩
   have hle := hN w a i
   omega

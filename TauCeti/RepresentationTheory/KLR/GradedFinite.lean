@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Grading
 public import TauCeti.RepresentationTheory.KLR.Spanning
 import TauCeti.Algebra.DirectSum.Component
+import TauCeti.GroupTheory.Coxeter.Length
 
 /-!
 # Finiteness of the homogeneous pieces of quiver Hecke algebras
@@ -126,10 +127,10 @@ theorem gradedPiece_eq_span (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
 /-- When the word spans form a decomposition, every homogeneous piece of the quiver Hecke algebra
 is a finitely generated module over the coefficient ring. -/
 instance instFiniteGradedPiece (d : ℤ) : Module.Finite k (gradedPiece P n d) := by
-  choose ω hω using (permCoxeterSystem n).exists_isReduced
-  rw [Module.Finite.iff_fg, gradedPiece_eq_span P ω (fun w => (hω w).1)
-    (fun w => (hω w).2.symm) d]
-  refine Submodule.fg_span ((finite_setOf_normalForm_degree_le P ω d).subset ?_)
+  let cs := permCoxeterSystem n
+  rw [Module.Finite.iff_fg, gradedPiece_eq_span P cs.reducedWord cs.isReduced_reducedWord
+    cs.wordProd_reducedWord d]
+  refine Submodule.fg_span ((finite_setOf_normalForm_degree_le P cs.reducedWord d).subset ?_)
   rintro _ ⟨w, a, i, hd, rfl⟩
   exact ⟨w, a, i, le_of_eq hd, rfl⟩
 
@@ -139,8 +140,8 @@ theorem exists_forall_lt_gradedPiece_eq_bot :
     ∃ N : ℤ, ∀ d < N, gradedPiece P n d = ⊥ := by
   obtain ⟨N, hN⟩ := exists_forall_le_normalForm_degree (A := A) (n := n)
   refine ⟨N, fun d hd => ?_⟩
-  choose ω hω using (permCoxeterSystem n).exists_isReduced
-  rw [gradedPiece_eq_span P ω (fun w => (hω w).1) (fun w => (hω w).2.symm) d,
+  let cs := permCoxeterSystem n
+  rw [gradedPiece_eq_span P cs.reducedWord cs.isReduced_reducedWord cs.wordProd_reducedWord d,
     Submodule.span_eq_bot]
   rintro _ ⟨w, a, i, hwi, rfl⟩
   have hle := hN w a i
