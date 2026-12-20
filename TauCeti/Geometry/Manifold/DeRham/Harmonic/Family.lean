@@ -46,10 +46,8 @@ smooth family (`TauCeti.contMDiff_primitiveSelectorSection_mpullback_prodMk`), s
 form (`TauCeti.verticalForm`), which vanishes on `∂_t` and has slices `S η_t`, is a smooth form
 `TauCeti.primitiveSelectorFamily η` on `ℝ × M`
 (`TauCeti.mpullback_prodMk_primitiveSelectorFamily`). For a family `σ` of closed, pairwise
-cohomologous forms, the slices of `TauCeti.primitiveSelectorFamily σ.timeDeriv` are primitives of
-the velocities of `σ`
-(`TauCeti.mextDerivₗ_mpullback_prodMk_primitiveSelectorFamily_timeDeriv`), which is the
-time-dependent primitive of Moser's argument.
+cohomologous forms, the slices of `TauCeti.primitiveSelectorFamily σ.timeDeriv` are therefore
+primitives of the velocities of `σ`, which is the time-dependent primitive of Moser's argument.
 
 The statements are in the intermediate degrees `0 < k + 1 < m`, where the harmonic projection and
 the primitive selector are defined.
@@ -70,9 +68,6 @@ the primitive selector are defined.
   cohomologous closed forms, the primitive selector of each velocity is a primitive of it.
 * `TauCeti.mpullback_prodMk_primitiveSelectorFamily`: the slices of the primitive-selector family
   are the primitive selectors of the slices.
-* `TauCeti.mextDerivₗ_mpullback_prodMk_primitiveSelectorFamily_timeDeriv`: for a smooth family `σ`
-  of cohomologous closed forms, the slices of `primitiveSelectorFamily σ.timeDeriv` are primitives
-  of the velocities of `σ`.
 
 ## References
 
@@ -220,22 +215,6 @@ theorem mpullback_prodMk_primitiveSelectorFamily
     rw [SmoothForm.coe_mpullback, coe_primitiveSelectorFamily, mpullback_prodMk_verticalForm,
       ← SmoothBundleForm.coe_ofContMDiffSection, ofContMDiffSection_primitiveSelectorSection,
       SmoothBundleForm.ofContMDiffSection_toContMDiffSection]
-
-/-- **The primitive-selector family of the velocity is a family of primitives.** For a smooth form
-`σ` on `ℝ × M` whose slices `σ_t` are closed and pairwise cohomologous, the slices of the
-primitive-selector family of the time derivative `∂_t σ` are primitives of the velocities:
-`d (S (∂_t σ_t)) = ∂_t σ_t`. -/
-theorem mextDerivₗ_mpullback_prodMk_primitiveSelectorFamily_timeDeriv
-    (σ : SmoothForm (𝓘(ℝ, ℝ).prod 𝓘(ℝ, CoordinateSpace n)) (ℝ × M) ℝ (k + 1))
-    (hσ : ∀ u, (SmoothForm.mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) σ).IsClosed)
-    (hσ' : ∀ s t, SmoothForm.mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) σ -
-        SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ ∈
-      exactForms 𝓘(ℝ, CoordinateSpace n) M (k + 1)) (t : ℝ) :
-    mextDerivₗ 𝓘(ℝ, CoordinateSpace n) k (SmoothForm.mpullback (Prod.mk t)
-        (contMDiff_const.prodMk contMDiff_id) (primitiveSelectorFamily o hkl hkl' σ.timeDeriv)) =
-      SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ.timeDeriv := by
-  rw [mpullback_prodMk_primitiveSelectorFamily]
-  exact mextDerivₗ_primitiveSelector_mpullback_prodMk_timeDeriv o hkl hkl' σ hσ hσ' t
 
 end Family
 

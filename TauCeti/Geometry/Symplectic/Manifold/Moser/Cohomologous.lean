@@ -158,8 +158,8 @@ theorem mpullback_moserDiffeomorph_primitiveSelectorFamily
         (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ) =
       SmoothForm.mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) σ :=
   mpullback_moserDiffeomorph hσ hcl (fun u ↦ by
-    rw [← mextDerivₗ_apply,
-      mextDerivₗ_mpullback_prodMk_primitiveSelectorFamily_timeDeriv o hkl hkl' σ hcl hex u,
+    rw [← mextDerivₗ_apply, mpullback_prodMk_primitiveSelectorFamily,
+      mextDerivₗ_primitiveSelector_mpullback_prodMk_timeDeriv o hkl hkl' σ hcl hex u,
       SmoothForm.coe_mpullback, SmoothForm.coe_timeDeriv]) s t
 
 /-- **The canonical Moser isotopy of a family that does not move is the identity.** If every
