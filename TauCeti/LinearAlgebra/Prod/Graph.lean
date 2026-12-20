@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Prod
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Graphs of linear maps
@@ -28,8 +30,15 @@ bundle at a zero vector, the zero section is the axis and the graph of a section
 vector is the graph of its linearization. The complement on the other side,
 `LinearMap.isCompl_graph_ker_fst`, holds for every `f`.
 
+For two coordinate maps `e` and `f` into a common space, the graph of `D` is represented
+by the range of `e + f ∘ D`. If `e x = f y` forces `x = 0`, a lower bound on the sum of
+the dimensions of the intersections of `W` with this graph and the range of `f`
+forces `D` to send the first slice of `W` into the second.
+
 ## Main results
 
+* `LinearMap.mapsTo_comap_of_finrank_inf_range`: dimension bounds on the intersections force
+  `D` to map `W.comap e` into `W.comap f`.
 * `LinearMap.finrank_graph`: the graph of a linear map `M → M₂` has the dimension of `M`.
 * `LinearMap.isCompl_graph_ker_fst`: the graph of a linear map `M → M₂` is a complement of
   `0 × M₂`.
@@ -90,7 +99,7 @@ variable {R M M₂ : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup
 when `f` is injective: their intersection is `ker f × 0`. -/
 theorem disjoint_range_inl_graph_iff (f : M →ₗ[R] M₂) :
     Disjoint (range (inl R M M₂)) (graph f) ↔ Function.Injective f := by
-  simp only [range_inl, Submodule.disjoint_def, mem_ker, snd_apply, mem_graph_iff,
+  simp only [range_inl, Submodule.disjoint_def, mem_graph_iff,
     injective_iff_map_eq_zero, Prod.forall, Prod.mk_eq_zero]
   exact ⟨fun h x hx ↦ (h x 0 rfl hx.symm).1, fun h x y hy hxy ↦ ⟨h x (hxy ▸ hy), hy⟩⟩
 
@@ -127,5 +136,51 @@ theorem codisjoint_range_inl_graph_iff (f : M →ₗ[R] M₂) :
 theorem isCompl_range_inl_graph_iff (f : M →ₗ[R] M₂) :
     IsCompl (range (inl R M M₂)) (graph f) ↔ Function.Bijective f := by
   rw [isCompl_iff, disjoint_range_inl_graph_iff, codisjoint_range_inl_graph_iff, Function.Bijective]
+
+section Graph
+
+open Module Submodule
+
+variable {K U T V : Type*} [DivisionRing K] [AddCommGroup U] [Module K U]
+  [AddCommGroup T] [Module K T] [AddCommGroup V] [Module K V]
+  {W : Submodule K V} [FiniteDimensional K W]
+
+/-- If the intersections with the second coordinate space and a graph have dimensions
+adding up to at least that of `W`, the graph map sends the first slice of `W` into its
+second slice. The two coordinate maps need not span the ambient space. -/
+theorem mapsTo_comap_of_finrank_inf_range
+    {e : U →ₗ[K] V} {f : T →ₗ[K] V} {D : U →ₗ[K] T}
+    (hef : ∀ x y, e x = f y → x = 0)
+    (hd : finrank K W ≤ finrank K ↥(W ⊓ range (e + f.comp D)) + finrank K ↥(W ⊓ range f)) :
+    Set.MapsTo D (W.comap e) (W.comap f) := by
+  let G := e + f.comp D
+  have hG (x : U) : G x = e x + f (D x) := by
+    simp only [G, LinearMap.add_apply, LinearMap.comp_apply]
+  have hdis : Disjoint (W ⊓ range G) (W ⊓ range f) := by
+    rw [Submodule.disjoint_def]
+    rintro _ ⟨_, x, rfl⟩ ⟨_, y, hxy⟩
+    rw [hG] at hxy
+    have hx : x = 0 := hef x (y - D x) (by rw [map_sub, hxy, add_sub_cancel_right])
+    rw [hx, map_zero]
+  have hsum : (W ⊓ range G) ⊔ (W ⊓ range f) = W := by
+    apply Submodule.eq_of_le_of_finrank_le (sup_le inf_le_left inf_le_left)
+    have := finiteDimensional_of_le (inf_le_left : W ⊓ range G ≤ W)
+    have := finiteDimensional_of_le (inf_le_left : W ⊓ range f ≤ W)
+    have hdim : finrank K W ≤ finrank K ↥(W ⊓ range G) + finrank K ↥(W ⊓ range f) := hd
+    rwa [← finrank_sup_add_finrank_inf_eq, hdis.eq_bot, finrank_bot, add_zero] at hdim
+  intro x hx
+  rw [SetLike.mem_coe, Submodule.mem_comap] at hx ⊢
+  have hw : e x ∈ (W ⊓ range G) ⊔ (W ⊓ range f) := by rw [hsum]; exact hx
+  obtain ⟨_, ⟨hu, u, rfl⟩, _, ⟨_, v, rfl⟩, heq⟩ := Submodule.mem_sup.mp hw
+  rw [hG] at heq
+  have hux : x = u := by
+    apply sub_eq_zero.mp
+    apply hef _ (D u + v)
+    rw [map_sub, map_add, ← heq, add_assoc, add_sub_cancel_left]
+  subst x
+  rw [hG] at hu
+  exact (W.add_mem_iff_right hx).mp hu
+
+end Graph
 
 end LinearMap

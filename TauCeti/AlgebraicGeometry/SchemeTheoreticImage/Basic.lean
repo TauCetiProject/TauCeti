@@ -44,7 +44,7 @@ open CategoryTheory Opposite
 
 namespace TauCeti
 
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry
 
 universe u
 

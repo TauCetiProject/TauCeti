@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.DetRatio
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram.BilinearForm
 
 /-!
 # The relative volume density of two Riemannian metrics
@@ -322,11 +323,6 @@ theorem contMDiffWithinAt_relativeVolumeDensity
   -- Evaluate both sections in one smooth chart frame, then take the determinant ratio.
   have hb : ContMDiffWithinAt IP I k b s p :=
     (contMDiffWithinAt_totalSpace_iff.mp hg).1
-  have hframe (i : Fin (Module.finrank ℝ E)) :=
-    ((contMDiffOn_chartLocalFrame (I := I) (n := k) (b p) i).contMDiffAt
-      ((trivializationAt E (TangentSpace I) (b p)).open_baseSet.mem_nhds
-        (by simpa only [TangentBundle.trivializationAt_baseSet] using
-          mem_chart_source H (b p)))).comp_contMDiffWithinAt p hb
   let A (q : P) := Matrix.of fun i j ↦
     (g q).inner (b q) (chartLocalFrame (I := I) (b p) i (b q))
       (chartLocalFrame (I := I) (b p) j (b q))
@@ -341,13 +337,8 @@ theorem contMDiffWithinAt_relativeVolumeDensity
       (i j : Fin (Module.finrank ℝ E)) :
       ContMDiffWithinAt IP 𝓘(ℝ) k
         (fun q ↦ (g₀ q).inner (b q) (chartLocalFrame (I := I) (b p) i (b q))
-          (chartLocalFrame (I := I) (b p) j (b q))) s p := by
-    have hval : ContMDiffWithinAt IP (I.prod 𝓘(ℝ)) k
-        (fun q ↦ TotalSpace.mk' ℝ (E := Bundle.Trivial M ℝ) (b q)
-          ((g₀ q).inner (b q) (chartLocalFrame (I := I) (b p) i (b q))
-            (chartLocalFrame (I := I) (b p) j (b q)))) s p :=
-      h.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (hframe i) (hframe j)
-    exact (contMDiffWithinAt_totalSpace_iff.mp hval).2
+          (chartLocalFrame (I := I) (b p) j (b q))) s p :=
+    contMDiffWithinAt_bilinearForm_chartLocalFrame h i j
   have hdet {A₀ : P → Matrix (Fin (Module.finrank ℝ E)) (Fin (Module.finrank ℝ E)) ℝ}
       (h : ∀ i j, ContMDiffWithinAt IP 𝓘(ℝ) k (fun q ↦ A₀ q i j) s p) :
       ContMDiffWithinAt IP 𝓘(ℝ) k (fun q ↦ (A₀ q).det) s p := by
@@ -360,18 +351,8 @@ theorem contMDiffWithinAt_relativeVolumeDensity
       0 < (Matrix.of fun i j ↦ g₀.inner (b p)
         (chartLocalFrame (I := I) (b p) i (b p))
         (chartLocalFrame (I := I) (b p) j (b p))).det := by
-    let B := (trivializationAt E (TangentSpace I) (b p)).basisAt (Module.finBasis ℝ E)
-      (by simpa only [TangentBundle.trivializationAt_baseSet] using mem_chart_source H (b p))
-    have hGram : (Matrix.of fun i j ↦ g₀.inner (b p)
-        (chartLocalFrame (I := I) (b p) i (b p))
-        (chartLocalFrame (I := I) (b p) j (b p))) =
-        LinearMap.BilinForm.toMatrix B (g₀.inner (b p)).toBilinForm := by
-      ext i j
-      simp only [B, Matrix.of_apply, LinearMap.BilinForm.toMatrix_apply,
-        chartLocalFrame_apply_of_mem_chart_source _ (mem_chart_source H (b p))]
-      rfl
-    rw [hGram]
-    exact B.det_bilinFormToMatrix_pos (g₀.symm (b p)) (g₀.pos (b p))
+    rw [← g₀.chartGramMatrix_toWithMetric (b p) (b p)]
+    exact chartGramMatrix_det_pos _ (by simp)
   have hratio := (hdet (hentry hg')).div₀ (hdet (hentry hg)) (hpos (g p)).ne'
   have hratio_pos : 0 < (A' p).det / (A p).det := div_pos (hpos (g' p)) (hpos (g p))
   -- Basis independence identifies the smooth coordinate expression with the density locally.
