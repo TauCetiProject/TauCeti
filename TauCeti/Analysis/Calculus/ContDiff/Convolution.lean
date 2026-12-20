@@ -63,7 +63,9 @@ records two bounds that need no regularity of the mollified function `u`. One-si
 forward differences of `u` in a direction pass to the directional derivative of `ρ ⋆ u`: this is
 how a nonsmooth subsolution of a Hamilton–Jacobi inequality, such as a Hopf–Lax function, becomes
 a smooth one. And a bounded `u` has a mollification with bounded derivatives of every order the
-kernel allows, hence Lipschitz.
+kernel allows, hence Lipschitz. A `C^n` compactly supported kernel also smooths a function that is
+only locally integrable on an open set, at the points whose reflected translates of the support of
+the kernel lie in that set.
 
 ## Main declarations
 
@@ -105,6 +107,9 @@ kernel allows, hence Lipschitz.
   `M * ∫ ‖Dⁿρ‖`.
 * `HasCompactSupport.lipschitzWith_convolution_left`: so it is Lipschitz with constant
   `M * ∫ ‖Dρ‖`.
+* `HasCompactSupport.contDiffAt_convolution_left_of_locallyIntegrableOn`: a `C^n` compactly
+  supported `f` smooths a function `g` locally integrable on an open `U` containing
+  `x - tsupport f`: `f ⋆ g` is `C^n` at `x`.
 -/
 
 public section
@@ -345,6 +350,19 @@ theorem _root_.HasCompactSupport.lipschitzWith_convolution_left_of_integrable [�
   rw [← convolution_flip]
   simpa only [opNorm_flip, mul_right_comm] using
     hcf.lipschitzWith_convolution_right_of_integrable L.flip hg hf
+
+omit [SFinite μ] in
+/-- **Smoothing a function locally integrable on an open set.** Let `f` be `C^n` with compact
+support and `g` locally integrable on the open set `U`. Then `f ⋆ g` is `C^n` at every point `x`
+such that `x - t ∈ U` for every `t` in the support of `f`: near `x` it only reads `g` on a compact
+subset of `U`. -/
+theorem _root_.HasCompactSupport.contDiffAt_convolution_left_of_locallyIntegrableOn
+    [μ.IsNegInvariant] [ProperSpace G] (hfc : HasCompactSupport f) {n : ℕ∞} (hf : ContDiff 𝕜 n f)
+    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
+    (hx : ∀ t ∈ tsupport f, x - t ∈ U) :
+    ContDiffAt 𝕜 n (f ⋆[L, μ] g) x := by
+  obtain ⟨δ, hw, heq⟩ := hfc.exists_convolution_eventuallyEq_indicator_cthickening L hU hg hx
+  exact (hfc.contDiff_convolution_left L hf hw).contDiffAt.congr_of_eventuallyEq heq
 
 end RCLike
 
