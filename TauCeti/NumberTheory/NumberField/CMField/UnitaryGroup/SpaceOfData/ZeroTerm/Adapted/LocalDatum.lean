@@ -100,6 +100,49 @@ theorem localDatum_def (hc : indicatorOne (K := E) A * star (indicatorOne (K := 
           (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩ (W.dataVacuum s)) :=
   (rfl)
 
+variable (s : n → ℤˣ) (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0)
+  (h : ReadsAt O A π)
+
+/-- The local datum of the Fock vector `0` is `0`. -/
+@[simp]
+theorem localDatum_zero_right (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) :
+    W.localDatum s hc h Ψ 0 = 0 := by
+  simp [localDatum_def]
+
+/-- The local datum is additive in the Fock vector. -/
+theorem localDatum_add_right (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ)
+    (v v' : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h Ψ (v + v') = W.localDatum s hc h Ψ v + W.localDatum s hc h Ψ v' := by
+  simp [localDatum_def]
+
+/-- The local datum is homogeneous in the Fock vector. -/
+theorem localDatum_smul_right (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) (c : ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h Ψ (c • v) = c • W.localDatum s hc h Ψ v := by
+  simp [localDatum_def]
+
+/-- The local datum of the function `0` is `0`. -/
+@[simp]
+theorem localDatum_zero_left (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h 0 v = 0 := by
+  calc W.localDatum s hc h 0 v = W.realIntegrated s v (W.schrodingerOp s hc 0 (W.dataVacuum s)) :=
+        -- The function named by `0` is, by definition, the zero of the range.
+        (rfl)
+    _ = 0 := by simp
+
+/-- The local datum is homogeneous in the function `Ψ`. -/
+theorem localDatum_smul_left (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) (c : ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h (c • Ψ) v = c • W.localDatum s hc h Ψ v := by
+  rw [localDatum_def, localDatum_def, ← map_smul]
+  -- The function named by `c • Ψ` is, by definition, `c` times the one named by `Ψ`, and a
+  -- multiple `c • T` of an operator sends the vacuum to `c • T vac`.
+  exact congrArg (W.realIntegrated s v)
+    (congrArg (fun T ↦ T (W.dataVacuum s)) ((W.schrodingerOp s hc).map_smul c
+      ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
+        (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
+          (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩))
+
 end WeilData
 
 namespace IsotropicSplitting

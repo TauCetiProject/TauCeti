@@ -31,6 +31,12 @@ isotropic lines are computed from the line terms of their data.
 
 * `TauCeti.WeilData.localThetaIntegral`: the theta integral `I(v, Ψ)` of a local datum.
 
+## Main results
+
+* `TauCeti.WeilData.localThetaIntegral_smul_right`, `TauCeti.WeilData.localThetaIntegral_smul_left`
+  and the `_zero` lemmas: `I(v, Ψ)` is homogeneous in `v` and in `Ψ`, and vanishes when either is
+  `0`.
+
 ## References
 
 Ported from `New.Exchange.thetaLarge` in `src/Lib/Weil/DualPair/ThetaIntegrals.lean` of
@@ -92,6 +98,37 @@ theorem localThetaIntegral_apply (Ψ : LocallyConstant.compactlySupported ℂ (m
       ∫ x, θ (W.pairWeilRep s t a a h₄ h₇ (g, x) (W.localDatum (pairSigns t s) hc h Ψ v)) ∂μ := by
   rw [localThetaIntegral_def, FramedHermitianSpace.ThetaKernel.thetaIntegral_def,
     pairThetaKernel_omega, pairThetaKernel_theta]
+
+/-- The theta integral of the local datum of the Fock vector `0` is `0`. -/
+@[simp]
+theorem localThetaIntegral_zero_right (Ψ : LocallyConstant.compactlySupported ℂ (m × n → F) ℂ) :
+    W.localThetaIntegral a h₄ h₇ hθ μ hc h Ψ 0 = 0 := by
+  simp [localThetaIntegral_def]
+
+/-- The theta integral of a local datum is homogeneous in the Fock vector. -/
+theorem localThetaIntegral_smul_right (Ψ : LocallyConstant.compactlySupported ℂ (m × n → F) ℂ)
+    (c : ℂ) (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))) :
+    W.localThetaIntegral a h₄ h₇ hθ μ hc h Ψ (c • v) =
+      c • W.localThetaIntegral a h₄ h₇ hθ μ hc h Ψ v := by
+  rw [localThetaIntegral_def, localDatum_smul_right,
+    FramedHermitianSpace.ThetaKernel.thetaIntegral_smul,
+    localThetaIntegral_def]
+
+/-- The theta integral of the local datum of the function `0` is `0`. -/
+@[simp]
+theorem localThetaIntegral_zero_left
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))) :
+    W.localThetaIntegral a h₄ h₇ hθ μ hc h 0 v = 0 := by
+  simp [localThetaIntegral_def]
+
+/-- The theta integral of a local datum is homogeneous in the function `Ψ`. -/
+theorem localThetaIntegral_smul_left (Ψ : LocallyConstant.compactlySupported ℂ (m × n → F) ℂ)
+    (c : ℂ) (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))) :
+    W.localThetaIntegral a h₄ h₇ hθ μ hc h (c • Ψ) v =
+      c • W.localThetaIntegral a h₄ h₇ hθ μ hc h Ψ v := by
+  rw [localThetaIntegral_def, localDatum_smul_left,
+    FramedHermitianSpace.ThetaKernel.thetaIntegral_smul,
+    localThetaIntegral_def]
 
 end WeilData
 

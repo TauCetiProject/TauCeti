@@ -33,8 +33,9 @@ Levi point.
 ## Main results
 
 * `TauCeti.IsotropicSplitting.constantTerm_const`, `TauCeti.IsotropicSplitting.constantTerm_smul`,
-  `TauCeti.IsotropicSplitting.constantTerm_neg`: the constant term of a constant is that constant,
-  and the constant term commutes with scalars and negation.
+  `TauCeti.IsotropicSplitting.constantTerm_neg`, `TauCeti.IsotropicSplitting.constantTerm_zero`:
+  the constant term of a constant is that constant, and the constant term commutes with scalars
+  and negation.
 
 ## References
 
@@ -107,12 +108,14 @@ theorem constantTerm_smul (c : ℂ) (f : adelicUnitaryGroup E s → ℂ)
 theorem constantTerm_neg (f : adelicUnitaryGroup E s → ℂ)
     (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
     D.constantTerm hj (-f) x = -D.constantTerm hj f x := by
-  simp only [constantTerm_def]
-  rw [← AddSubgroup.quotientMean_neg]
-  congr 1
-  ext c'
-  rw [Pi.neg_apply, ← AddSubgroup.quotientMean_neg]
-  congr 1
+  simpa only [neg_one_smul] using D.constantTerm_smul hj (-1 : ℂ) f x
+
+/-- The constant term of the function `0` is `0`. -/
+@[simp]
+theorem constantTerm_zero
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
+    D.constantTerm hj 0 x = 0 :=
+  D.constantTerm_const hj 0 x
 
 end IsotropicSplitting
 

@@ -36,11 +36,18 @@ multiplicative character of `O` and `y` an integral `b × n` matrix.
 
 ## Main definitions
 
+* `TauCeti.IsotropicSplitting.planeRow`: the integral matrix `y I^∨` in the coordinates `σ`.
 * `TauCeti.IsotropicSplitting.planeRowDatum`: the standard row datum composed with the projection
   to the core.
 * `TauCeti.WeilData.planeDatum`: the plane datum.
 * `TauCeti.WeilData.planeConstantTerm`: the constant term along `D` of the theta integral of the
   plane datum.
+
+## Main results
+
+* `TauCeti.WeilData.planeDatum_add`, `TauCeti.WeilData.planeDatum_smul`,
+  `TauCeti.WeilData.planeConstantTerm_smul` and the `_zero` lemmas: the plane datum is linear in
+  the Fock vector, and the plane constant term is homogeneous in it.
 
 ## References
 
@@ -103,17 +110,26 @@ and of `x` (columns in the order `σ`) lies in `GL_{n′}(O)`, and to `0` otherw
 def planeRowDatum : LocallyConstant.compactlySupported ℂ (m' × n' → F) ℂ :=
   haveI := h.isTopologicalRing
   haveI : T2Space F := h.isEmbedding_lift.t2Space
-  ⟨⟨_, O.isLocallyConstant_standardRowDatum_reindex χ (planeRow hD h σ y) σ h.isOpen hχ⟩,
-    LocallyConstant.mem_compactlySupported.2
-      (O.hasCompactSupport_standardRowDatum_reindex χ (planeRow hD h σ y) σ h.isCompact)⟩
+  -- The standard row datum on the matrices, carried to `m′ × n′ → F` by reading the columns in
+  -- the order `σ`.
+  LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+    (((Homeomorph.piCongrLeft (Y := fun _ : m' × n' ↦ F) ((Equiv.refl m').prodCongr σ)).symm.trans
+      Homeomorph.piCurry).trans Matrix.ofHomeomorph).symm
+    ⟨⟨_, O.isLocallyConstant_standardRowDatum χ (planeRow hD h σ y) h.isOpen hχ⟩,
+      LocallyConstant.mem_compactlySupported.2
+        (O.hasCompactSupport_standardRowDatum χ (planeRow hD h σ y) h.isCompact)⟩
 
 /-- The plane row datum at `x` is the standard row datum of `y I^∨` at `x`, both read in the
 coordinates `σ`. -/
 @[simp]
 theorem planeRowDatum_apply (x : m' × n' → F) :
     (planeRowDatum hD h σ y χ hχ : LocallyConstant (m' × n' → F) ℂ) x =
-      O.standardRowDatum χ (planeRow hD h σ y) (Matrix.of fun i j ↦ x (i, σ j)) :=
-  (rfl)
+      O.standardRowDatum χ (planeRow hD h σ y) (Matrix.of fun i j ↦ x (i, σ j)) := by
+  simp only [planeRowDatum, LocallyConstant.compactlySupported.congrLeftₗ_apply,
+    Homeomorph.symm_symm, Homeomorph.trans_apply, Matrix.coe_ofHomeomorph,
+    Homeomorph.piCongrLeft_symm_apply]
+  -- `Homeomorph.piCurry` is `Function.curry`, so both matrices have entry `x (i, σ j)` at `(i, j)`.
+  rfl
 
 end IsotropicSplitting
 
@@ -144,6 +160,25 @@ theorem planeDatum_def :
       W.localDatum (pairSigns t' s') hc h (IsotropicSplitting.planeRowDatum hD h σ y χ hχ) v :=
   (rfl)
 
+/-- The plane datum of the Fock vector `0` is `0`. -/
+@[simp]
+theorem planeDatum_zero :
+    W.planeDatum hD hc h σ y χ hχ
+      (0 : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))) = 0 :=
+  W.localDatum_zero_right _ hc h _
+
+/-- The plane datum is additive in the Fock vector. -/
+theorem planeDatum_add
+    (v v' : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))) :
+    W.planeDatum hD hc h σ y χ hχ (v + v') =
+      W.planeDatum hD hc h σ y χ hχ v + W.planeDatum hD hc h σ y χ hχ v' :=
+  W.localDatum_add_right _ hc h _ v v'
+
+/-- The plane datum is homogeneous in the Fock vector. -/
+theorem planeDatum_smul (c : ℂ) :
+    W.planeDatum hD hc h σ y χ hχ (c • v) = c • W.planeDatum hD hc h σ y χ hχ v :=
+  W.localDatum_smul_right _ hc h _ c v
+
 variable (a : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) {θ : W.spaceOfData (pairSigns t' s') →L[ℂ] ℂ}
   (hθ : IsLatticeInvariant (S'.hom T').rationalVectors θ)
@@ -167,6 +202,23 @@ theorem planeConstantTerm_def
       D.constantTerm hj (W.localThetaIntegral a h₄ h₇ hθ μ hc h
         (IsotropicSplitting.planeRowDatum hD h σ y χ hχ) v) x :=
   (rfl)
+
+/-- The plane constant term of the Fock vector `0` is `0`. -/
+@[simp]
+theorem planeConstantTerm_zero
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s) :
+    W.planeConstantTerm hD hc h σ y χ hχ
+      (0 : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))) a h₄ h₇ hθ μ hj x =
+        0 := by
+  simp [planeConstantTerm_def]
+
+/-- The plane constant term is homogeneous in the Fock vector. -/
+theorem planeConstantTerm_smul (c : ℂ)
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s) :
+    W.planeConstantTerm hD hc h σ y χ hχ (c • v) a h₄ h₇ hθ μ hj x =
+      c • W.planeConstantTerm hD hc h σ y χ hχ v a h₄ h₇ hθ μ hj x := by
+  rw [planeConstantTerm_def, localThetaIntegral_smul_right, IsotropicSplitting.constantTerm_smul,
+    planeConstantTerm_def]
 
 end WeilData
 
