@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.Analytic.ConvergenceRadius
 
 /-!
 # Integrating an analytic function over a family of contractions
@@ -78,17 +79,15 @@ private theorem intervalIntegral_smul_comp_coefficients
         simpa using ht hmem
   have hradius : p.radius ≤ FormalMultilinearSeries.radius
       fun n ↦ ∫ t in a..b, g t • (p n).compContinuousLinearMap fun _ ↦ L t := by
-    refine ENNReal.le_of_forall_nnreal_lt fun ρ hρ ↦ ?_
-    obtain ⟨C, -, hC⟩ := p.norm_mul_pow_le_of_lt_radius hρ
-    refine FormalMultilinearSeries.le_radius_of_bound _ (|∫ t in a..b, ‖g t‖| * C) fun n ↦ ?_
-    calc
-      _ ≤ (|∫ t in a..b, ‖g t‖| * ‖p n‖) * (ρ : ℝ) ^ n := by
-        gcongr
-        simpa only [intervalIntegral.integral_mul_const, abs_mul, abs_norm] using
-          norm_integral_le_abs_of_norm_le ((ae_restrict_iff' measurableSet_uIoc).2 (hbound n))
-            (hg.norm.mul_const ‖p n‖)
-      _ = |∫ t in a..b, ‖g t‖| * (‖p n‖ * (ρ : ℝ) ^ n) := by ring
-      _ ≤ |∫ t in a..b, ‖g t‖| * C := by gcongr; exact hC n
+    have h := FormalMultilinearSeries.div_le_radius_of_isBigO
+      (p := p) (q := fun n ↦ ∫ t in a..b, g t • (p n).compContinuousLinearMap fun _ ↦ L t)
+      (c := 1) (Asymptotics.IsBigO.of_bound (|∫ t in a..b, ‖g t‖|)
+        (Filter.Eventually.of_forall fun n ↦ by
+          simpa only [NNReal.coe_one, one_pow, one_mul, norm_norm,
+            intervalIntegral.integral_mul_const, abs_mul, abs_norm] using
+            norm_integral_le_abs_of_norm_le ((ae_restrict_iff' measurableSet_uIoc).2 (hbound n))
+              (hg.norm.mul_const ‖p n‖)))
+    simpa only [ENNReal.coe_one, div_one] using h
   exact ⟨hint, hradius⟩
 
 /-- A weighted integral of a function along a measurable family of linear contractions
