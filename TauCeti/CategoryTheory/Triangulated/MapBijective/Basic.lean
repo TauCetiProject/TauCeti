@@ -67,16 +67,6 @@ variable [HasZeroObject C] [HasShift C ℤ] [Preadditive C] [∀ n : ℤ, (shift
 
 variable [G.CommShift ℤ] [G.IsTriangulated] [Q.IsStableUnderShift ℤ]
 
-instance : (G.leftMapBijective Q).ContainsZero where
-  exists_zero := ⟨0, isZero_zero C, leftMapBijective_iff.mpr fun _ _ ↦
-    ⟨fun _ _ _ ↦ (isZero_zero C).eq_of_src _ _,
-      fun _ ↦ ⟨0, (G.map_isZero (isZero_zero C)).eq_of_src _ _⟩⟩⟩
-
-instance : (G.rightMapBijective Q).ContainsZero where
-  exists_zero := ⟨0, isZero_zero C, rightMapBijective_iff.mpr fun _ _ ↦
-    ⟨fun _ _ _ ↦ (isZero_zero C).eq_of_tgt _ _,
-      fun _ ↦ ⟨0, (G.map_isZero (isZero_zero C)).eq_of_tgt _ _⟩⟩⟩
-
 /-- **Extensions of objects of `G.leftMapBijective Q` stay in it**: by the five lemma applied to
 the long exact sequences of `Hom(-, Y)` along a distinguished triangle and its image under `G`. -/
 instance : (G.leftMapBijective Q).IsTriangulatedClosed₂ :=

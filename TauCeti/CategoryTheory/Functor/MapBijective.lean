@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.HomCongr
 public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
+public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
@@ -15,6 +16,7 @@ public import Mathlib.CategoryTheory.Retract
 public import Mathlib.CategoryTheory.Shift.CommShift
 
 import Mathlib.CategoryTheory.Limits.Preserves.Opposites
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 import Mathlib.CategoryTheory.Limits.Yoneda
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
@@ -229,13 +231,32 @@ theorem leftMapBijective_isClosedUnderColimitsOfShape (J : Type*)
     exact (hα X).1 (TauCeti.isIso_app_coconePt_of_forall_isIso_app α h.isColimit fun j ↦
       (hα _).2 (leftMapBijective_iff.mp (h.prop_diag_obj j) Y hY))
 
+section zero
+
+open Limits ZeroObject
+
+variable [HasZeroObject C] [HasZeroMorphisms C] [HasZeroMorphisms D] [F.PreservesZeroMorphisms]
+
+instance : (F.leftMapBijective Q).ContainsZero where
+  exists_zero := ⟨0, isZero_zero C, leftMapBijective_iff.mpr fun _ _ ↦
+    ⟨fun _ _ _ ↦ (isZero_zero C).eq_of_src _ _,
+      fun _ ↦ ⟨0, (F.map_isZero (isZero_zero C)).eq_of_src _ _⟩⟩⟩
+
+instance : (F.rightMapBijective Q).ContainsZero where
+  exists_zero := ⟨0, isZero_zero C, rightMapBijective_iff.mpr fun _ _ ↦
+    ⟨fun _ _ _ ↦ (isZero_zero C).eq_of_tgt _ _,
+      fun _ ↦ ⟨0, (F.map_isZero (isZero_zero C)).eq_of_tgt _ _⟩⟩⟩
+
+end zero
+
 /-! ### Shifts -/
 
 section shift
 
-variable [HasShift C ℤ] [HasShift D ℤ] [F.CommShift ℤ] [Q.IsStableUnderShift ℤ]
+variable {A : Type*} [AddGroup A] [HasShift C A] [HasShift D A]
+variable [F.CommShift A] [Q.IsStableUnderShift A]
 
-instance : (F.leftMapBijective Q).IsStableUnderShift ℤ where
+instance : (F.leftMapBijective Q).IsStableUnderShift A where
   isStableUnderShiftBy a := ⟨fun X hX ↦ by
     refine ((F.leftMapBijective Q).prop_shift_iff _ _).2 (leftMapBijective_iff.mpr ?_)
     intro Y hY
@@ -244,7 +265,7 @@ instance : (F.leftMapBijective Q).IsStableUnderShift ℤ where
       ((shiftFunctorCompIsoId C (-a) a (neg_add_cancel a)).app Y)).2
         ((F.map_bijective_shift_iff X _ a).2 (leftMapBijective_iff.mp hX _ hY'))⟩
 
-instance : (F.rightMapBijective Q).IsStableUnderShift ℤ where
+instance : (F.rightMapBijective Q).IsStableUnderShift A where
   isStableUnderShiftBy a := ⟨fun Y hY ↦ by
     refine ((F.rightMapBijective Q).prop_shift_iff _ _).2 (rightMapBijective_iff.mpr ?_)
     intro X hX
