@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
 public import TauCeti.AlgebraicGeometry.Blowup.Point.Transform
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
-import TauCeti.AlgebraicGeometry.Blowup.Regular
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.DivisorialPart
 import TauCeti.AlgebraicGeometry.IdealSheaf.FiniteLength
