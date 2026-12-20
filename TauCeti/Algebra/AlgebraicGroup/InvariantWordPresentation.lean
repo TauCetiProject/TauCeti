@@ -90,6 +90,7 @@ def invariants (n : ℕ) :
 
 /-- A function on tuples is invariant if it is natural in the algebra and unchanged by simultaneous
 conjugation by points of `N`. -/
+@[simp]
 theorem mem_invariants {n : ℕ}
     {f : ∀ R : CommAlgCat.{u} k, (Fin n → (points N φ hφ).obj R) → R} :
     f ∈ invariants N φ hφ n ↔
