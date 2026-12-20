@@ -8,27 +8,26 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
 public import TauCeti.Geometry.Manifold.Flow.Eulerian
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
 # The velocity field of a diffeotopy
 
 Let `φ_t`, `t ∈ [0, 1]`, be a diffeotopy of a manifold `M`, with motion `(x, t) ↦ φ_t x` on the
-cylinder `M × [0, 1]` (`TauCeti.Diffeotopy.cylinderMap`). The **velocity field** `X_t`
-(`TauCeti.Diffeotopy.velocity`) at `x` is the full cylinder differential at `(φ_t⁻¹ x, t)`
-applied to the unit time vector `(0, 1)`. At order zero the cylinder map may fail to be
-differentiable there. The differential then defaults to zero, even if the trajectory has
-nonzero speed.
+cylinder `M × [0, 1]` (`TauCeti.Diffeotopy.cylinderMap`). Its **velocity field** at time `t` is the
+time-dependent vector field
 
-For a diffeotopy of positive order, `X_t (φ_t y) = ∂ₜ φ_t y`
-(`TauCeti.Diffeotopy.velocity_apply`), with one-sided derivatives at the endpoints. The
-Eulerian description reads the field at the current position, while the Lagrangian description
-follows the trajectory from its initial position `y`. For a family `φ : ℝ → M ≃ M` extending
-the motion, `X_t` agrees with `TauCeti.eulerianField` wherever the corresponding extended
-trajectory is differentiable (`TauCeti.Diffeotopy.velocity_eq_eulerianField`).
+`X_t = (∂ₜ φ_t) ∘ φ_t⁻¹`
 
-The following differential identities also assume positive order.
+(`TauCeti.Diffeotopy.velocity`): at a point `x` it is the velocity of the trajectory through
+`φ_t⁻¹ x`, so that `X_t (φ_t y) = ∂ₜ φ_t y` (`TauCeti.Diffeotopy.velocity_apply`). This is the
+Eulerian description of the motion, in which the field is read at the current position; the
+time derivative `∂ₜ φ_t x` at the initial position `x` is its Lagrangian description. For a family
+`φ : ℝ → M ≃ M` extending the diffeotopy beyond `[0, 1]`, it is the Eulerian velocity field
+`TauCeti.eulerianField` of the family wherever the trajectories are differentiable
+(`TauCeti.Diffeotopy.velocity_eq_eulerianField`); it is defined from the diffeotopy alone, with
+one-sided time derivatives at the time ends.
+
 Along a trajectory whose time is reparametrized by a curve `β : ℝ → [0, 1]`, the chain rule reads
 the velocity as `∂ₛ φ_{β s} x = β' s • X_{β s} (φ_{β s} x)`
 (`TauCeti.Diffeotopy.curveVelocity_comp_eq_deriv_smul_velocity`), also where `β` meets an end of
@@ -45,15 +44,11 @@ velocity field: the time derivative of `φ_t⁻¹ x` is carried by `dφ_t` to `-
 
 ## Main definitions
 
-* `TauCeti.Diffeotopy.velocity`: the cylinder differential in the unit time direction, evaluated
-  over the inverse image of the current point.
+* `TauCeti.Diffeotopy.velocity`: the velocity field `X_t = (∂ₜ φ_t) ∘ φ_t⁻¹` of a diffeotopy.
 
 ## Main results
 
-The trajectory and composition formulas below assume positive order.
-
-* `TauCeti.Diffeotopy.velocity_apply` evaluates the cylinder differential at `(y, t)`.
-  At positive order this gives `X_t (φ_t y) = ∂ₜ φ_t y`.
+* `TauCeti.Diffeotopy.velocity_apply`: `X_t (φ_t y) = ∂ₜ φ_t y`.
 * `TauCeti.Diffeotopy.curveVelocity_comp_eq_deriv_smul_velocity`: the velocity of the
   reparametrized trajectory `s ↦ φ_{β s} x` is `β' s • X_{β s} (φ_{β s} x)`.
 * `TauCeti.Diffeotopy.curveVelocity_projIcc_eq_velocity`: at interior times, the trajectory
@@ -62,9 +57,9 @@ The trajectory and composition formulas below assume positive order.
   extension of the diffeotopy to all times.
 * `TauCeti.Diffeotopy.velocity_refl`: the constant diffeotopy has zero velocity.
 * `TauCeti.Diffeotopy.velocity_eq_zero_of_forall_apply_eq`: the velocity field vanishes at the
-  points the motion fixes, even for a continuous diffeotopy.
-* `TauCeti.Diffeotopy.apply_eq_self_of_velocity_eq_zero`: for a diffeotopy of positive order,
-  a point where the velocity field vanishes at every time is fixed throughout the motion.
+  points the motion fixes.
+* `TauCeti.Diffeotopy.apply_eq_self_of_velocity_eq_zero`: conversely, the motion fixes the points
+  of an open set on which the velocity field vanishes.
 * `TauCeti.Diffeotopy.mfderiv_timeSlice_mfderiv_cylinderMap_symm`: the velocity of the inverse
   diffeotopy, `dφ_t (∂ₜ (φ_t⁻¹ x)) = -X_t x`.
 * `TauCeti.Diffeotopy.velocity_trans`: the product velocity identity `X_(ψ φ) = X_ψ + (ψ_t)_* X_φ`.
@@ -95,22 +90,21 @@ namespace Diffeotopy
 
 variable (Φ : Diffeotopy J n M)
 
-/-- The **velocity field** at `x` is the cylinder differential at `(φ_t⁻¹ x, t)` applied to
-`(0, 1)`. At positive order this is the velocity of the trajectory through `x`. At order zero
-it defaults to zero wherever the cylinder map fails to be differentiable. -/
+/-- The **velocity field** `X_t = (∂ₜ φ_t) ∘ φ_t⁻¹` of a diffeotopy at time `t`: at `x` it is the
+time derivative of the motion `(y, t) ↦ φ_t y` at the point `(φ_t⁻¹ x, t)`, the velocity of the
+trajectory currently passing through `x`. -/
 def velocity (t : I) (x : M) : TangentSpace J x :=
   mfderiv (J.prod (𝓡∂ 1)) J Φ.cylinderMap (Φ.symm (t, x), t)
     ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))
 
-/-- The cylinder differential defining the velocity field at `x`. -/
+/-- The velocity field unfolds to the time derivative of the motion at `(φ_t⁻¹ x, t)`. -/
 theorem velocity_def (t : I) (x : M) :
     Φ.velocity t x = mfderiv (J.prod (𝓡∂ 1)) J Φ.cylinderMap (Φ.symm (t, x), t)
       ((0 : E), (1 : TangentSpace (𝓡∂ 1) t)) :=
   (rfl)
 
-/-- **The velocity field along the motion.** At `φ_t y` the field is the cylinder differential
-at `(y, t)` applied to `(0, 1)`. When the cylinder map is differentiable there, this is the
-time derivative `∂ₜ φ_t y` of the trajectory. -/
+/-- **The velocity field along the motion.** At the point `φ_t y` reached from `y`, the velocity
+field is the time derivative `∂ₜ φ_t y` of the trajectory of `y`. -/
 theorem velocity_apply (t : I) (y : M) :
     Φ.velocity t (Φ (t, y)) = mfderiv (J.prod (𝓡∂ 1)) J Φ.cylinderMap (y, t)
       ((0 : E), (1 : TangentSpace (𝓡∂ 1) t)) := by
@@ -157,7 +151,7 @@ theorem curveVelocity_projIcc_eq_velocity (hn : 1 ≤ n) (x : M) {t : ℝ}
     one_smul]
 
 /-- **The velocity field is the Eulerian field of an extension.** Let `φ : ℝ → M ≃ M` be a family
-of bijections which agrees with a positive-order diffeotopy on `[0, 1]`. Where the trajectory
+of bijections which agrees with the diffeotopy at the times of `[0, 1]`. Where the trajectory
 `u ↦ φ_u (φ_t⁻¹ x)` is differentiable at `t`, the velocity field of the diffeotopy is the Eulerian
 velocity field `TauCeti.eulerianField` of the family. -/
 theorem velocity_eq_eulerianField (hn : 1 ≤ n) {φ : ℝ → M ≃ M}
@@ -171,31 +165,82 @@ theorem velocity_eq_eulerianField (hn : 1 ≤ n) {φ : ℝ → M ≃ M}
       exact (φ t).apply_symm_apply x
     rw [← hx, symm_apply_mk_apply]
   -- Along the time direction, the motion is the trajectory `u ↦ φ_u y` restricted to `[0, 1]`.
-  have htraj : Function.curry Φ.cylinderMap y = (fun u ↦ φ u y) ∘ Subtype.val :=
-    funext fun s ↦ by rw [Function.curry_apply, cylinderMap_apply, Function.comp_apply, hφ]
+  have htraj : (fun s : I ↦ Φ.cylinderMap (y, s)) = (fun u ↦ φ u y) ∘ Subtype.val :=
+    funext fun s ↦ by rw [cylinderMap_apply, Function.comp_apply, hφ]
   have hval : MDifferentiableAt (𝓡∂ 1) 𝓘(ℝ) (Subtype.val : I → ℝ) t :=
     (contMDiff_subtypeVal_Icc (n := 1)).mdifferentiableAt one_ne_zero
   rw [velocity_def, hy, eulerianField_def, Manifold.curveVelocity_apply]
-  have hΦ := Φ.contMDiff_cylinderMap.mdifferentiableAt (x := (y, t))
-    (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
-  rw [← Function.uncurry_curry Φ.cylinderMap] at hΦ ⊢
-  rw [hΦ.mfderiv_uncurry_apply_zero_mk, htraj]
-  exact (mfderiv_comp_apply (t : I) hd hval (1 : TangentSpace (𝓡∂ 1) t)).trans
-    (congrArg _ (mfderiv_subtypeVal_Icc_one t))
-
-/-- **The velocity field vanishes where nothing moves.** If the motion fixes a point `x` at every
-time, then the velocity field vanishes at `x` at every time. This holds even at order zero,
-since the manifold derivative is zero wherever the motion is not differentiable. -/
-theorem velocity_eq_zero_of_forall_apply_eq {x : M} (h : ∀ s, Φ (s, x) = x)
-    (t : I) : Φ.velocity t x = 0 := by
-  rw [velocity_def, Φ.symm_apply_eq_self_iff.2 (h t)]
-  exact mfderiv_inr_eq_zero_of_forall_apply_eq (f := Φ.cylinderMap)
-    (fun s ↦ by rw [cylinderMap_apply, cylinderMap_apply, h, h]) 1
+  refine (mfderiv_prod_eq_add_apply (Φ.contMDiff_cylinderMap.mdifferentiableAt
+    (zero_lt_one.trans_le (by exact_mod_cast hn)).ne')).trans ?_
+  refine ((congrArg (· + _) (map_zero _)).trans (zero_add _)).trans ?_
+  have hcomp := mfderiv_comp_apply (t : I) hd hval (1 : TangentSpace (𝓡∂ 1) t)
+  exact (congrArg (fun f : I → M ↦ (mfderiv (𝓡∂ 1) J f t (1 : TangentSpace (𝓡∂ 1) t) : E))
+    htraj).trans (hcomp.trans (congrArg _ (mfderiv_subtypeVal_Icc_one t)))
 
 /-- The constant diffeotopy has zero velocity. -/
 @[simp]
-theorem velocity_refl (t : I) : (refl J n M).velocity t = 0 :=
-  funext fun x ↦ (refl J n M).velocity_eq_zero_of_forall_apply_eq (fun s ↦ refl_apply (s, x)) t
+theorem velocity_refl (t : I) : (refl J n M).velocity t = 0 := by
+  have hcyl : (refl J n M).cylinderMap = Prod.fst := funext fun p ↦ by simp
+  funext x
+  rw [velocity_def, hcyl, mfderiv_fst]
+  -- The spatial component of `(0, ∂ₜ)` is `0`. The tangent space of the product is `E × ℝ¹` only
+  -- up to unfolding `TangentSpace`, so `ContinuousLinearMap.coe_fst'` does not rewrite here and
+  -- the projection is computed by `rfl`.
+  rfl
+
+/-- **The velocity field vanishes where nothing moves.** If the motion fixes a point `x` at every
+time, then the velocity field vanishes at `x` at every time. -/
+theorem velocity_eq_zero_of_forall_apply_eq (hn : 1 ≤ n) {x : M} (h : ∀ s, Φ (s, x) = x)
+    (t : I) : Φ.velocity t x = 0 := by
+  have htraj : (fun s : I ↦ Φ.cylinderMap (x, s)) = fun _ ↦ x :=
+    funext fun s ↦ by rw [cylinderMap_apply, h]
+  rw [velocity_def, Φ.symm_apply_eq_self_iff.2 (h t)]
+  refine (mfderiv_prod_eq_add_apply (Φ.contMDiff_cylinderMap.mdifferentiableAt
+    (zero_lt_one.trans_le (by exact_mod_cast hn)).ne')).trans ?_
+  -- The spatial component of the tangent vector `(0, ∂ₜ)` is zero, so its summand vanishes by
+  -- `map_zero`. As in `velocity_eq_eulerianField`, the product tangent space is a type synonym
+  -- which `rw [map_zero]` cannot see through, so the summand is dropped by `congrArg`.
+  refine ((congrArg (· + _) (map_zero _)).trans (zero_add _)).trans ?_
+  -- Only the time derivative of the trajectory `s ↦ φ_s x` remains, and it is constant. The zero
+  -- map applied to `∂ₜ` is `0` by definition; `zero_apply` does not apply, since the codomain
+  -- `TangentSpace J (φ_t x)` is only a type synonym of `TangentSpace J x` after rewriting.
+  rw [htraj, mfderiv_const]
+  rfl
+
+/-- **A diffeotopy fixes the open sets on which its velocity vanishes.** If the velocity field of
+a diffeotopy vanishes at every time on an open set `U`, then the motion fixes every point of `U`
+at every time. This is a converse of `TauCeti.Diffeotopy.velocity_eq_zero_of_forall_apply_eq`: for
+instance, an isotopy generated by Hamiltonians which are constant on `U` fixes `U` pointwise. -/
+theorem apply_eq_self_of_velocity_eq_zero [IsManifold J 1 M] [T2Space M] (hn : 1 ≤ n)
+    {U : Set M} (hU : IsOpen U) (hX : ∀ t, ∀ y ∈ U, Φ.velocity t y = 0) {x : M} (hx : x ∈ U)
+    (t : I) : Φ (t, x) = x := by
+  -- The trajectory of `x` over real times clamped to `[0, 1]`.
+  set γ : ℝ → M := fun u ↦ Φ (Set.projIcc 0 1 zero_le_one u, x)
+  have hγc : Continuous γ :=
+    Φ.contMDiff.continuous.comp (continuous_projIcc.prodMk continuous_const)
+  have hγ0 : γ 0 = x := by simp [γ]
+  -- At an interior time at which it lies in `U`, the trajectory has velocity zero.
+  have hγ (u : ℝ) (hu : u ∈ Set.Ioo (0 : ℝ) 1) (hγu : γ u ∈ U) :
+      HasMFDerivWithinAt 𝓘(ℝ, ℝ) J γ (Set.Ioo 0 1) u 0 := by
+    have hd : MDifferentiableAt 𝓘(ℝ, ℝ) J γ u :=
+      (Φ.contMDiff.mdifferentiableAt (zero_lt_one.trans_le (by exact_mod_cast hn)).ne').comp u
+        ((mdifferentiableAt_projIcc hu).prodMk mdifferentiableAt_const)
+    have hv : Manifold.curveVelocity J γ u = 0 :=
+      (Φ.curveVelocity_projIcc_eq_velocity hn x hu).trans (hX _ _ hγu)
+    have h := (Manifold.hasMFDerivAt_curveVelocity hd).hasMFDerivWithinAt (s := Set.Ioo 0 1)
+    rwa [hv, ContinuousLinearMap.smulRight_zero] at h
+  -- Shortly after time `0` the trajectory is still in `U`, and from then on it stays put.
+  obtain ⟨t₀, ht₀, ht₀U⟩ := Filter.nonempty_of_mem (Filter.inter_mem
+    (Ioo_mem_nhdsGT zero_lt_one)
+    (nhdsWithin_le_nhds (hγc.continuousAt.preimage_mem_nhds (hU.mem_nhds (hγ0 ▸ hx)))))
+  have hconst : Set.Ioo (0 : ℝ) 1 ⊆ {u | γ u = γ t₀} := fun u hu ↦
+    isPreconnected_Ioo.apply_eq_of_hasMFDerivWithinAt_zero hU hγc.continuousOn hγ ht₀ ht₀U hu
+  -- By continuity the trajectory is at `γ t₀` on all of `[0, 1]`, in particular at time `0`.
+  have hclosed : Set.Icc (0 : ℝ) 1 ⊆ {u | γ u = γ t₀} := by
+    rw [← closure_Ioo zero_ne_one]
+    exact closure_minimal hconst (isClosed_eq hγc continuous_const)
+  have ht : Φ (t, x) = γ t := by simp [γ]
+  rw [ht, hclosed t.property, ← hclosed (Set.left_mem_Icc.2 zero_le_one), hγ0]
 
 /-- **The velocity of the inverse diffeotopy.** Differentiating `φ_t (φ_t⁻¹ x) = x` in time, the
 differential of `φ_t` carries the time derivative `∂ₜ (φ_t⁻¹ x)` of the inverse diffeotopy to
@@ -219,33 +264,6 @@ theorem mfderiv_timeSlice_mfderiv_cylinderMap_symm (hn : 1 ≤ n) (t : I) (x : M
     ((congrArg _ hsplit.symm).trans hd)
   have hinl := Φ.mfderiv_cylinderMap_inl hn (Φ.symm.cylinderMap (x, t), t) V
   exact eq_neg_of_add_eq_zero_left ((congrArg (· + _) hinl).symm.trans hsum)
-
-/-- **A diffeotopy fixes any point where its velocity vanishes at every time.** The inverse
-trajectory through that point has zero derivative, so it is constant on the whole interval.
-At positive order this is the converse of
-`TauCeti.Diffeotopy.velocity_eq_zero_of_forall_apply_eq`. -/
-theorem apply_eq_self_of_velocity_eq_zero [IsManifold J 1 M] (hn : 1 ≤ n)
-    {x : M} (hX : ∀ t, Φ.velocity t x = 0) (t : I) : Φ (t, x) = x := by
-  have hn₀ : n ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
-  have hΦ (s : I) := Φ.symm.contMDiff_cylinderMap.mdifferentiableAt (x := (x, s)) hn₀
-  rw [← Function.uncurry_curry Φ.symm.cylinderMap] at hΦ
-  have hd : MDifferentiable (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) :=
-    fun s ↦ (hΦ s).curry_right
-  have hz (s : I) : mfderiv (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) s 1 = 0 := by
-    -- The differential of the time slice sends the inverse velocity to `-X_s x`.
-    have h := Φ.mfderiv_timeSlice_mfderiv_cylinderMap_symm hn s x
-    rw [hX, neg_zero] at h
-    have hv := ((Φ.timeSlice s).isInvertible_mfderiv hn₀ (x := Φ.symm (s, x))).injective
-      (h.trans (map_zero _).symm)
-    rw [← Function.uncurry_curry Φ.symm.cylinderMap] at hv
-    exact ((hΦ s).mfderiv_uncurry_apply_zero_mk 1).symm.trans hv
-  have hzero (s : I) : mfderiv (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) s = 0 := by
-    -- Use the intrinsic unit tangent, whose chart coordinate changes sign at the right endpoint.
-    refine ContinuousLinearMap.ext fun w ↦ ?_
-    rw [eq_mvfderiv_subtypeVal_smul_one_Icc s w]
-    simp [hz, -Function.curry_apply]
-  have h := hd.apply_eq_of_mfderiv_eq_zero hzero t 0
-  simpa only [Function.curry_apply, cylinderMap_apply, apply_zero, symm_apply_eq_self_iff] using h
 
 /-- **The product velocity identity.** The velocity field of the pointwise composite
 `t ↦ ψ_t ∘ φ_t` of two diffeotopies (`TauCeti.Diffeotopy.trans`) is `X_ψ + (ψ_t)_* X_φ`: at the

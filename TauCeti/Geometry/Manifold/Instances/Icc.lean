@@ -51,9 +51,7 @@ The unit tangent vector `1` of the interval has the chart sign as its coordinate
 (`TauCeti.one_tangentSpace_Icc_apply`), every preferred chart sends it to its sign times the
 unit vector (`TauCeti.mvfderiv_extChartAt_Icc_one`), and the unit vector field `t ↦ 1` is a
 smooth section of the tangent bundle, including at both endpoints
-(`TauCeti.contMDiff_one_tangentSpace_Icc`). The differential of the inclusion sends this vector
-to `1 ∈ ℝ` (`TauCeti.mvfderiv_subtypeVal_Icc_one`) and recovers the coefficient of every tangent
-vector in this basis (`TauCeti.eq_mvfderiv_subtypeVal_smul_one_Icc`).
+(`TauCeti.contMDiff_one_tangentSpace_Icc`).
 -/
 
 public section
@@ -631,27 +629,6 @@ theorem _root_.HasDerivAt.mvfderiv_comp_subtypeVal_Icc_one {F : Type*} [NormedAd
   -- `NormedSpace.fromTangentSpace` is the identity of `ℝ`, and `toSpanSingleton ℝ g'` sends `1`
   -- to `1 • g'`.
   exact one_smul ℝ g'
-
-/-- The differential of the inclusion of `[a, b]` into `ℝ`, read in `ℝ`, is injective at every
-point, including both endpoints. -/
-theorem injective_mvfderiv_subtypeVal_Icc (x : Icc a b) :
-    Function.Injective (mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x) := by
-  rw [mvfderiv, ← subtypeValIccTangentEquiv_toContinuousLinearMap]
-  exact (subtypeValIccTangentEquiv x).injective
-
-/-- The differential of the inclusion of `[a, b]` into `ℝ`, read in `ℝ`, sends the unit tangent
-vector `1` to `1 ∈ ℝ`. -/
-@[simp]
-theorem mvfderiv_subtypeVal_Icc_one (x : Icc a b) :
-    mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x 1 = 1 := by
-  simpa only [Function.id_comp] using (hasDerivAt_id (x : ℝ)).mvfderiv_comp_subtypeVal_Icc_one
-
-/-- Every tangent vector `v` of `[a, b]` is the multiple `v = ι'(v) • 1` of the unit tangent
-vector, where `ι'` is the differential of the inclusion into `ℝ`. -/
-theorem eq_mvfderiv_subtypeVal_smul_one_Icc (x : Icc a b) (v : TangentSpace (𝓡∂ 1) x) :
-    v = mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x v • (1 : TangentSpace (𝓡∂ 1) x) := by
-  apply injective_mvfderiv_subtypeVal_Icc x
-  rw [map_smul, mvfderiv_subtypeVal_Icc_one, smul_eq_mul, mul_one]
 
 /-- The preferred chart of `[a, b]` at `α` sends the unit tangent vector `1` at any point `x` to
 the sign of the chart times the unit vector: `+1` for the translation chart and `-1` for the
