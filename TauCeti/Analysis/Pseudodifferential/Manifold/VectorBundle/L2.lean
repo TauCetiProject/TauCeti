@@ -44,6 +44,8 @@ extension of `P` applied to `f`. On smooth sections it is `P`
   `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`, then the realizations of `P` and `Q` are formal adjoints of each
   other in `L²` (`TauCeti.isFormalAdjoint_sectionChartSobolevRealization`), so the realization of
   `Q` lies in the adjoint of that of `P` (`TauCeti.sectionChartSobolevRealization_le_adjoint`).
+  Conversely, formally adjoint realizations make `Q` a formal adjoint of `P`
+  (`TauCeti.integral_inner_eq_of_isFormalAdjoint_sectionChartSobolevRealization`).
 * **Closedness.** If `P` is elliptic, its realization is a **closed** operator
   (`TauCeti.IsSectionClassicalElliptic.isClosed_sectionChartSobolevRealization`), by the elliptic
   estimate `‖x‖_{H^m} ≤ C (‖P x‖_{H⁰} + ‖x‖_{H⁰})`
@@ -105,6 +107,8 @@ the Laplacians of elliptic complexes, are developed.
 * `TauCeti.isFormalAdjoint_sectionChartSobolevRealization`,
   `TauCeti.sectionChartSobolevRealization_le_adjoint`: formal adjoints give formally adjoint
   realizations.
+* `TauCeti.integral_inner_eq_of_isFormalAdjoint_sectionChartSobolevRealization`: conversely,
+  formally adjoint realizations come from formal adjoints.
 * `TauCeti.IsSectionClassicalElliptic.isClosed_sectionChartSobolevRealization`: the realization of
   an elliptic operator is closed.
 * `TauCeti.sectionChartSobolevPairing_comp_sectionChartSobolevExtension`: pairing the extension
@@ -361,6 +365,31 @@ theorem isFormalAdjoint_sectionChartSobolevRealization
     (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ hρψ (by linarith))
     (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hQ hφ hχφ (by linarith)) x y
   simpa using h
+
+/-- **Formally adjoint realizations come from formal adjoints.** If `P : Γ(E) → Γ(F)` and
+`Q : Γ(F) → Γ(E)` are classical pseudodifferential operators of order `m ≥ 0` whose realizations
+are formally adjoint, `⟪A f, g⟫ = ⟪f, B g⟫` in `L²` for `f` in the domain `H^m(M; E)` of the
+realization `A` of `P` and `g` in the domain `H^m(M; F)` of the realization `B` of `Q`, then `Q` is
+a formal adjoint of `P` for `μ` and the Hermitian metrics. This is the converse of
+`TauCeti.isFormalAdjoint_sectionChartSobolevRealization`. -/
+theorem integral_inner_eq_of_isFormalAdjoint_sectionChartSobolevRealization
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPQ : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+      hm).IsFormalAdjoint
+      (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ Q hm))
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ := by
+  -- Test the adjoint identity of the realizations on the classes of `u` and `v`.
+  have h := hPQ
+    ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b'
+      hφ hχφ P hm u⟩
+    ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b
+      hψ hρψ Q hm v⟩
+  rwa [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm hP,
+    sectionChartSobolevRealization_toLp hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ Q hm hQ,
+    ContMDiffSection.inner_toLp, ContMDiffSection.inner_toLp] at h
 
 /-- **The realization of a formal adjoint lies in the adjoint.** If `P : Γ(E) → Γ(F)` and
 `Q : Γ(F) → Γ(E)` are classical pseudodifferential operators of order `m ≥ 0` and `Q` is a formal
