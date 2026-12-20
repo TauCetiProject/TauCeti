@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.List.Intervals
 public import TauCeti.Combinatorics.Enumerative.LoopWord
 public import TauCeti.Combinatorics.Enumerative.SuccessorArray
+import Mathlib.Algebra.BigOperators.Intervals
+import TauCeti.Data.List.Intervals
 
 /-!
 # The excursion process of a sequence
@@ -48,6 +50,8 @@ excursions is nothing but a prescribed finite path.
   of the original sequence.
 * `TauCeti.loopSteps_excursionPrefix`: the number of reconstructed transitions is the difference
   of the endpoint visit times.
+* `TauCeti.sum_range_visitTime_eq_add_sum_excursion`: the sum of an observable up to an existing
+  visit splits into the sum before the first visit and the sums over the return cycles.
 * `TauCeti.visitCount_loopPathAt`: a loop visits its base state once per excursion.
 * `TauCeti.eqOn_loopPathAt_iff_excursionPrefix_eq`: for a path whose relevant return exists, having
   prescribed first excursions is the same as spelling out their loop word.
@@ -297,6 +301,34 @@ theorem loopSteps_excursionPrefix_of_infinite_of_zero
     (h : {n | x n = a}.Infinite) (h0 : x 0 = a) (m : ℕ) :
     loopSteps (excursionPrefix x a m) = visitTime x a m :=
   loopSteps_excursionPrefix_of_zero (exists_visitCount_of_infinite h m) h0
+
+/-! ## Sums over return cycles -/
+
+/-- **Splitting a sum at the visits.** If the visit of `x` to `a` indexed by `m` exists (the first
+visit has index `0`), the sum of `f` over the times before it is the sum before the first visit
+plus the sums of `f` over the first `m` return cycles, each made of a visit to `a` and the
+excursion following it. -/
+theorem sum_range_visitTime_eq_add_sum_excursion {M : Type*} [AddCommMonoid M]
+    (h : ∃ n, x n = a ∧ visitCount x a n = m) (f : α → M) :
+    ∑ k ∈ Finset.range (visitTime x a m), f (x k) =
+      ∑ k ∈ Finset.range (visitTime x a 0), f (x k) +
+        ∑ i ∈ Finset.range m, (f a + ((excursion x a i).map f).sum) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hlt : visitTime x a m < visitTime x a (m + 1) :=
+      visitTime_lt_visitTime_of_le h (Nat.lt_succ_self m) le_rfl
+    calc ∑ k ∈ Finset.range (visitTime x a (m + 1)), f (x k)
+        = ∑ k ∈ Finset.range (visitTime x a m), f (x k) +
+            ∑ k ∈ Finset.Ico (visitTime x a m) (visitTime x a (m + 1)), f (x k) :=
+          (Finset.sum_range_add_sum_Ico _ hlt.le).symm
+      _ = ∑ k ∈ Finset.range (visitTime x a m), f (x k) +
+            (f a + ((excursion x a m).map f).sum) := by
+          -- The cycle is the visit at its start followed by the excursion.
+          rw [Finset.sum_eq_sum_Ico_succ_bot hlt, apply_visitTime_of_le h (Nat.le_succ m)]
+          simp [excursion_def, List.sum_map_Ico, Function.comp_def]
+      _ = _ := by
+          rw [ih (exists_visitCount_of_le h (Nat.le_succ m)), Finset.sum_range_succ, add_assoc]
 
 /-! ## Excursion prefixes as finite-path events -/
 

@@ -140,11 +140,7 @@ theorem eventually_lastExitAdmissible_of_recurrent {π : α → Equiv.Perm ℕ} 
   have hsupported : ∀ p ∈ {p : α × ℕ | π p.1 p.2 ≠ p.2 ∧ ∃ t, x t = p.1},
       ∀ᶠ m in atTop, p.2 + 1 < visitCount x p.1 m := by
     intro p hp
-    have hinfinite := hrec p.1 ⟨p.2, hp.1⟩ hp.2
-    have hcount : Tendsto (visitCount x p.1) atTop atTop := by
-      refine tendsto_atTop_atTop.2 fun b => ?_
-      obtain ⟨n, -, hn⟩ := exists_visitCount_of_infinite hinfinite b
-      exact ⟨n, fun m hnm => hn ▸ visitCount_monotone x p.1 hnm⟩
+    have hcount := tendsto_visitCount_atTop_of_infinite (hrec p.1 ⟨p.2, hp.1⟩ hp.2)
     obtain ⟨N, hN⟩ := tendsto_atTop_atTop.1 hcount (p.2 + 2)
     exact eventually_atTop.2 ⟨N, fun m hm => by have := hN m hm; omega⟩
   filter_upwards [hπ.eventually_all.2 hsupported] with m hm
