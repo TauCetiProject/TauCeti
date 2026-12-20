@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Convex.Majorization
+import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.RingTheory.Binomial
 
@@ -39,6 +40,10 @@ hypercontractive inequality on the cube, and the base of its proof by induction 
   `a + b χ` for the Walsh character `χ` of one coordinate is `twoPointNorm p a b`.
 * `TauCeti.mul_add_mul_le_twoPointNorm_mul_twoPointNorm`: Hölder's inequality for two points.
 * `TauCeti.twoPointNorm_mul_le`: **Bonami's two-point inequality**.
+* `TauCeti.isLittleO_twoPointNorm_one_sub`: the second-order expansion
+  `twoPointNorm p 1 t = 1 + (p - 1) / 2 * t ^ 2 + o(t ^ 2)` for `p ≠ 0`.
+* `TauCeti.twoPointNorm_mul_le_iff`: for `1 ≤ p ≤ q` and `0 ≤ ρ`, the two-point inequality holds
+  for all `a`, `b` exactly when `ρ ≤ 1` and `ρ ^ 2 * (q - 1) ≤ p - 1`.
 
 ## Implementation notes
 
@@ -435,5 +440,100 @@ theorem twoPointNorm_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
     _ ≤ twoPointNorm 2 a (τ * b) := twoPointNorm_mul_le_of_two_le le_rfl hq₂ hσ a (τ * b)
     _ ≤ twoPointNorm p a b :=
         twoPointNorm_mul_le_of_le_two hp₂ le_rfl one_lt_two (by rw [hτ]; linarith) a b
+
+/-! ### Sharpness of the two-point inequality -/
+
+/-- **Second-order expansion of the two-point norm.** For `p ≠ 0` the two-point formula
+`twoPointNorm p 1 t` is `1 + (p - 1) / 2 * t ^ 2 + o(t ^ 2)` as `t → 0`. For `1 ≤ p` this is the
+`L^p` norm of `1 + t x` for a uniform random sign `x`; for `0 < p < 1` it is the `L^p`
+quasinorm, and for other exponents it is only the formula. -/
+theorem isLittleO_twoPointNorm_one_sub {p : ℝ} (hp : p ≠ 0) :
+    (fun t ↦ twoPointNorm p 1 t - (1 + (p - 1) / 2 * t ^ 2)) =o[𝓝 0] fun t ↦ t ^ 2 := by
+  -- The binomial series of `(1 + u) ^ r` truncated after `K` terms has remainder `O(u ^ K)`.
+  have hbin (r : ℝ) (K : ℕ) : (fun u : ℝ ↦ (1 + u) ^ r -
+      ∑ k ∈ Finset.range K, Ring.choose r k * u ^ k) =O[𝓝 0] fun u ↦ u ^ K := by
+    obtain ⟨A, ε, hε, h⟩ := exists_abs_one_add_rpow_sub_sum_le r K
+    refine Asymptotics.IsBigO.of_bound A ?_
+    filter_upwards [Metric.ball_mem_nhds 0 hε] with u hu
+    simpa [Real.norm_eq_abs, abs_pow] using h u (by simpa using hu)
+  -- The mean `F t` of `|1 ± t| ^ p` is `1 + p (p - 1) / 2 * t ^ 2 + O(t ^ 3)`.
+  set F : ℝ → ℝ := fun t ↦ (|1 + t| ^ p + |1 - t| ^ p) / 2 with hF_def
+  have hF : (fun t ↦ F t - (1 + p * (p - 1) / 2 * t ^ 2)) =O[𝓝 0] fun t ↦ t ^ 3 := by
+    have hneg : (fun t : ℝ ↦ (-t) ^ 3) =O[𝓝 0] fun t ↦ t ^ 3 :=
+      (Asymptotics.isBigO_refl (fun t : ℝ ↦ t ^ 3) _).neg_left.congr_left fun t ↦
+        (Odd.neg_pow (by decide) t).symm
+    have hminus := ((hbin p 3).comp_tendsto (by simpa using (continuous_neg.tendsto (0 : ℝ)))).trans
+      hneg
+    refine (((hbin p 3).add hminus).const_mul_left (1 / 2)).congr' ?_ EventuallyEq.rfl
+    filter_upwards [Metric.ball_mem_nhds 0 one_pos] with t ht
+    rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs, abs_lt] at ht
+    have ht₁ : 0 < 1 + t := by linarith
+    have ht₂ : 0 < 1 - t := by linarith
+    simp only [Function.comp_apply, Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
+      Ring.choose_zero_right, Ring.choose_one_right, TauCeti.Ring.choose_two_right, hF_def,
+      abs_of_pos ht₁, abs_of_pos ht₂, ← sub_eq_add_neg]
+    ring
+  -- Hence `w = F - 1` is `O(t ^ 2)`, and `F ^ p⁻¹ = (1 + w) ^ p⁻¹` is `1 + w / p + O(w ^ 2)`.
+  have h32 : (fun t : ℝ ↦ t ^ 3) =o[𝓝 0] fun t ↦ t ^ 2 :=
+    Asymptotics.isLittleO_pow_pow (by norm_num)
+  have hw : (fun t ↦ F t - 1) =O[𝓝 0] fun t ↦ t ^ 2 :=
+    ((hF.trans h32.isBigO).add ((Asymptotics.isBigO_refl (fun t : ℝ ↦ t ^ 2) _).const_mul_left
+      (p * (p - 1) / 2))).congr_left fun t ↦ by ring
+  have hw₀ : Tendsto (fun t ↦ F t - 1) (𝓝 0) (𝓝 0) :=
+    hw.trans_tendsto (by simpa using (continuous_pow 2).tendsto (0 : ℝ))
+  have hw2 : (fun t ↦ (F t - 1) ^ 2) =o[𝓝 0] fun t ↦ t ^ 2 :=
+    (hw.pow 2).trans_isLittleO ((Asymptotics.isLittleO_pow_pow (𝕜 := ℝ) (m := 2) (n := 4)
+      (by norm_num)).congr_left fun t ↦ by ring)
+  have hroot : (fun t ↦ (1 + (F t - 1)) ^ p⁻¹ - (1 + p⁻¹ * (F t - 1))) =o[𝓝 0]
+      fun t ↦ t ^ 2 := by
+    refine (((hbin p⁻¹ 2).comp_tendsto hw₀).trans_isLittleO hw2).congr_left fun t ↦ ?_
+    simp [Finset.sum_range_succ]
+  refine (hroot.add ((hF.trans_isLittleO h32).const_mul_left p⁻¹)).congr_left fun t ↦ ?_
+  simp only [twoPointNorm_def, add_sub_cancel, hF_def]
+  field_simp
+  ring
+
+/-- **Sharpness of Bonami's two-point inequality.** For `1 ≤ p ≤ q` and `0 ≤ ρ`, the noise
+operator `a + b x ↦ a + ρ b x` on functions of one uniform random sign `x` is a contraction from
+`L^p` to `L^q` exactly when `ρ ≤ 1` and `ρ ^ 2 * (q - 1) ≤ p - 1`. -/
+theorem twoPointNorm_mul_le_iff {p q ρ : ℝ} (hp : 1 ≤ p) (hpq : p ≤ q) (hρ : 0 ≤ ρ) :
+    (∀ a b : ℝ, twoPointNorm q a (ρ * b) ≤ twoPointNorm p a b) ↔
+      ρ ≤ 1 ∧ ρ ^ 2 * (q - 1) ≤ p - 1 := by
+  have hp₀ : p ≠ 0 := by positivity
+  have hq₀ : q ≠ 0 := by linarith
+  constructor
+  · intro h
+    have hρ₁ : ρ ≤ 1 := by
+      simpa [twoPointNorm_zero_left hq₀, twoPointNorm_zero_left hp₀, abs_of_nonneg hρ] using h 0 1
+    refine ⟨hρ₁, ?_⟩
+    -- Otherwise the second-order expansions at `a = 1` and `b = t` contradict `h` for small `t`.
+    by_contra! hlt
+    set c := (ρ ^ 2 * (q - 1) - (p - 1)) / 2 with hc
+    have hc₀ : 0 < c := by linarith
+    have hρt : Tendsto (fun t : ℝ ↦ ρ * t) (𝓝 0) (𝓝 0) := by
+      simpa using ((continuous_const_mul ρ).tendsto (0 : ℝ))
+    have he := (((isLittleO_twoPointNorm_one_sub hq₀).comp_tendsto hρt).trans_isBigO
+      (((Asymptotics.isBigO_refl (fun t : ℝ ↦ t ^ 2) _).const_mul_left (ρ ^ 2)).congr_left
+        fun t ↦ by simp [mul_pow])).sub (isLittleO_twoPointNorm_one_sub hp₀)
+    obtain ⟨t, ht, ht₀⟩ := ((he.def (half_pos hc₀)).filter_mono nhdsWithin_le_nhds |>.and
+      (self_mem_nhdsWithin : {t : ℝ | t ≠ 0} ∈ 𝓝[≠] 0)).exists
+    have hct : 0 < c * t ^ 2 := mul_pos hc₀ (sq_pos_of_ne_zero ht₀)
+    simp only [Function.comp_apply, Real.norm_eq_abs, abs_pow, sq_abs] at ht
+    have hle := h 1 t
+    have := (abs_le.1 ht).1
+    nlinarith
+  · rintro ⟨hρ₁, hρq⟩ a b
+    have hq₁ : 1 ≤ q := by linarith
+    rcases hq₁.eq_or_lt with rfl | hq₁
+    · -- For `p = q = 1` the convex even function `c ↦ |a + c| + |a - c|` grows with `|c|`.
+      obtain rfl : p = 1 := le_antisymm hpq hp
+      have hρ' : |ρ| ≤ 1 := abs_le.2 ⟨by linarith, hρ₁⟩
+      have hplus := norm_add_smul_le_of_abs_le hρ' a b
+      have hminus := norm_add_smul_le_of_abs_le ((abs_neg ρ).trans_le hρ') a b
+      simp only [Real.norm_eq_abs, smul_eq_mul, neg_mul, ← sub_eq_add_neg, sub_neg_eq_add]
+        at hplus hminus
+      simp only [twoPointNorm_def, rpow_one, inv_one]
+      linarith
+    · exact twoPointNorm_mul_le hpq hq₁ hρq a b
 
 end TauCeti

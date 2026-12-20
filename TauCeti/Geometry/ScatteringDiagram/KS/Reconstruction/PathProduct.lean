@@ -17,7 +17,8 @@ A path through the finite reconstruction of a group element computes the negativ
 its target times the inverse negative factor at its source. At a wall, the change in negative
 factors is the middle factor, inverted for a crossing of positive coorientation. Consequently
 the reconstructed complex is consistent, and a path from the positive to the negative chamber
-recovers the original group element.
+recovers the original group element, so that element is the chamber transport of its
+reconstruction.
 
 ## References
 
@@ -191,22 +192,25 @@ theorem pathProduct_reconstructFinite_of_pos_of_neg (g : G) {x y : WallComplemen
 /-- The two degree points are joined by an admissible path whose product is the
 truncated group element being reconstructed. -/
 theorem exists_pathProduct_reconstructFinite_eq (g : G) :
-    ∃ (x y : WallComplement W) (p : AdmissiblePLPath x y),
-      x.val = s.degreePoint d ∧ y.val = -s.degreePoint d ∧
+    ∃ p : AdmissiblePLPath (d.reconstructFinite s ℒ g).degreePoint
+      (d.reconstructFinite s ℒ g).negDegreePoint,
         (d.reconstructFinite s ℒ g).pathProduct p = g := by
   let D := d.reconstructFinite s ℒ g
-  let x : WallComplement W := ⟨s.degreePoint d, D.degreePoint_not_mem⟩
-  let y : WallComplement W := ⟨-s.degreePoint d, D.neg_degreePoint_not_mem⟩
   have hcell (P : Walls) := FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property
   obtain ⟨p, _⟩ := AdmissiblePLPath.exists_length_eq_two
-    (fun P => FinitePolyhedralComplex.isConvexPolyhedron C (hcell P).1) (fun P => (hcell P).2) x y
-  refine ⟨x, y, p, rfl, rfl, d.pathProduct_reconstructFinite_of_pos_of_neg s ℒ g p ?_ ?_⟩
-  · intro n hn
-    simpa only [x, ← s.normal_apply] using s.normal_degreePoint_pos d
-      (d.mem_cutoff.mp hn.1).1 hn.2
-  · intro n hn
-    simp only [y, map_neg, AddMonoidHom.neg_apply, neg_lt_zero]
-    simpa only [s.normal_apply] using s.normal_degreePoint_pos d
-      (d.mem_cutoff.mp hn.1).1 hn.2
+    (fun P => FinitePolyhedralComplex.isConvexPolyhedron C (hcell P).1) (fun P => (hcell P).2)
+    D.degreePoint D.negDegreePoint
+  exact ⟨p, d.pathProduct_reconstructFinite_of_pos_of_neg s ℒ g p
+    (D.degreePoint_val ▸ s.evaluation_degreePoint_pos d k)
+    (D.negDegreePoint_val ▸ s.evaluation_neg_degreePoint_neg d k)⟩
+
+/-- Transport of a finite reconstruction from the positive to the negative degree point
+recovers the element being reconstructed. -/
+@[simp]
+theorem transport_reconstructFinite (g : G) :
+    (d.isConsistent_reconstructFinite s ℒ g).transport (d.reconstructFinite s ℒ g).degreePoint
+      (d.reconstructFinite s ℒ g).negDegreePoint = g := by
+  obtain ⟨p, hp⟩ := d.exists_pathProduct_reconstructFinite_eq s ℒ g
+  rw [← (d.isConsistent_reconstructFinite s ℒ g).pathProduct_eq_transport p, hp]
 
 end TauCeti.PositiveDegrees

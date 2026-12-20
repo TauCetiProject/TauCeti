@@ -88,11 +88,11 @@ of its weight spaces, and is locally finite for `𝔟`, for every `lam`. -/
 theorem isCategoryO_vermaModule (lam : Dual K H) :
     IsCategoryO H (borelSubalgebra H b) (VermaModule b lam) where
   exists_finset_lieSpan_eq_top := ⟨{vermaGenerator b lam}, by
-    simpa using UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top (vermaIdeal b lam)⟩
+    simpa using lieSpan_vermaGenerator_eq_top b lam⟩
   iSup_weightSpace_eq_top :=
     eq_top_iff.2 <| (iSup_weightSpace_vermaModule_eq_top b lam).ge.trans (iSup_comp_le _ _)
   locallyFiniteSubmodule_eq_top := eq_top_iff.2 <|
-    (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top (vermaIdeal b lam)).ge.trans <|
+    (lieSpan_vermaGenerator_eq_top b lam).ge.trans <|
       LieSubmodule.lieSpan_le.2 <| Set.singleton_subset_iff.2
         (isHighestWeightVector_vermaGenerator b lam).mem_locallyFiniteSubmodule
 

@@ -79,6 +79,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.Edge.yonedaEquiv_symm_edge_app_zero`, `SSet.Edge.yonedaEquiv_symm_edge_app_one`: the map
   `Δ[1] ⟶ X` given by an edge sends the vertices `0` and `1` to its source and target.
 * `SSet.eq_const_yonedaEquiv`: a map from `Δ[0]` is the constant map at its vertex.
+* `SSet.mem_nonDegenerate_of_mono`: a simplex whose map from the standard simplex is a
+  monomorphism is nondegenerate.
 * `SSet.fstStdSimplexZeroIso`: the projection `K ⊗ Δ[0] ⟶ K` is an isomorphism.
 
 * `SSet.boundary.isConnected`: the boundary `∂Δ[n + 2]` is connected.
@@ -98,6 +100,13 @@ namespace SSet
 /-- A map from `Δ[0]` is the constant map at its vertex. -/
 lemma eq_const_yonedaEquiv {X : SSet.{u}} (f : Δ[0] ⟶ X) : f = const (yonedaEquiv f) :=
   yonedaEquiv.injective (yonedaEquiv_const _).symm
+
+/-- A simplex whose map from the standard simplex is a monomorphism is nondegenerate. -/
+lemma mem_nonDegenerate_of_mono {X : SSet.{u}} {n : ℕ} (x : X _⦋n⦌)
+    [Mono (yonedaEquiv.symm x)] : x ∈ X.nonDegenerate n := by
+  rw [← yonedaEquiv_symm_app_id x, nonDegenerate_iff_of_mono,
+    stdSimplex.mem_nonDegenerate_iff_mono, stdSimplex.objEquiv_yonedaEquiv_id]
+  infer_instance
 
 /-- The boundary `∂Δ[0]` of the standard `0`-simplex is empty. -/
 lemma not_nonempty_boundary_zero : ¬ (∂Δ[0] : SSet.{u}).Nonempty :=
@@ -606,5 +615,17 @@ lemma boundary.edgeZero_eq_yonedaEquiv_const (n : ℕ) :
   change _ = yonedaEquiv (const (boundary.vertex n 0).val)
   rw [boundary.vertex_val]
   exact stdSimplex.ext _ _ fun _ ↦ rfl
+
+/-- A simplex in a product is the pairing of the two representing maps. -/
+lemma exists_yonedaEquiv_lift_eq {U V : SSet.{u}} {d : ℕ} (x : (U ⊗ V) _⦋d⦌) :
+    ∃ (a : Δ[d] ⟶ U) (b : Δ[d] ⟶ V), yonedaEquiv (lift a b) = x := by
+  obtain ⟨g, rfl⟩ := yonedaEquiv.surjective x
+  exact ⟨g ≫ fst _ _, g ≫ snd _ _, by simp⟩
+
+/-- A commuting triangle carries each represented simplex to the same simplex of the base. -/
+lemma yonedaEquiv_symm_comp_of_triangle {X Y S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S}
+    {f : X ⟶ Y} (hf : f ≫ q = p) {n : ℕ} (x : X _⦋n⦌) :
+    yonedaEquiv.symm (f.app _ x) ≫ q = yonedaEquiv.symm (p.app _ x) := by
+  rw [yonedaEquiv_symm_comp, ← hf, NatTrans.comp_app, types_comp_apply]
 
 end SSet

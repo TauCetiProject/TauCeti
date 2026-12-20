@@ -29,7 +29,10 @@ intertwine two such products intertwine the products on cohomology
 up to coboundaries on cocycles, as provided by a cochain homotopy
 (`TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂_of_sub_mem_range`). Associativity up
 to coboundaries on cocycles, as provided by an associativity homotopy, is enough for associativity
-on cohomology (`TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc_of_sub_mem_range`).
+on cohomology (`TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc_of_sub_mem_range`), and
+commutativity up to coboundaries on cocycles, as provided by a commutativity homotopy such as
+Steenrod's cup-one product, for commutativity on cohomology
+(`TauCeti.CochainComplex.moduleCatHomologyMap₂_comm_of_sub_mem_range`).
 
 Connecting maps of short exact sequences are derivations of compatible products
 (`TauCeti.CochainComplex.δ_moduleCatHomologyMap₂`). If a product of the middle terms of three
@@ -65,6 +68,8 @@ multiplicatively filtered complex `K`, which is the connecting map of the sequen
   to coboundaries on cocycles.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_comm`: two products of cochains related by
   `μ' b a = c • μ a b` induce products on cohomology related in the same way.
+* `TauCeti.CochainComplex.moduleCatHomologyMap₂_comm_of_sub_mem_range`: so does that relation up
+  to coboundaries on cocycles.
 * `TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`: naturality under cochain maps
   intertwining the products.
 * `TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂_of_sub_mem_range`: so does naturality
@@ -377,6 +382,26 @@ variable
         (-1 : ℤ) ^ p • μ' p (q + 1) (n + 1) ((Nat.add_succ p q).trans (congrArg Nat.succ h)) b
           ((K₁.d q (q + 1)).hom a))
 
+/-- **Commutativity on cohomology, up to coboundaries.** If products of cochains
+`μ : K₁ × K₂ → K₀` and `μ' : K₂ × K₁ → K₀` are such that, for all cocycles `a` of degree `p` and
+`b` of degree `q`, the difference `μ' b a - c • μ a b` is a coboundary `d x`, then the induced
+products on cohomology satisfy `μ' β α = c • μ α β` on classes of the same degrees. This is the
+case when the two products are related by a cochain homotopy `H` of degree `-1`, such as
+Steenrod's cup-one product for the cup product, with `c = (-1) ^ (p q)`. The coboundary may be
+taken from any degree `k`; the differential `d k n` vanishes unless `k + 1 = n`. -/
+theorem moduleCatHomologyMap₂_comm_of_sub_mem_range {p q n : ℕ} (k : ℕ) (h : p + q = n) (c : R)
+    (hcomm : ∀ (a : K₁.X p) (b : K₂.X q), (K₁.d p (p + 1)).hom a = 0 →
+      (K₂.d q (q + 1)).hom b = 0 →
+      μ' q p n ((add_comm q p).trans h) b a - c • μ p q n h a b ∈ LinearMap.range (K₀.d k n).hom)
+    (α : K₁.homology p) (β : K₂.homology q) :
+    moduleCatHomologyMap₂ μ' hμ' q p n ((add_comm q p).trans h) β α =
+      c • moduleCatHomologyMap₂ μ hμ p q n h α β := by
+  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
+  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
+  obtain ⟨x, hx⟩ := hcomm ((K₁.iCycles p).hom a) ((K₂.iCycles q).hom b) (by simp) (by simp)
+  simp only [moduleCatHomologyMap₂_homologyπ, ← map_smul]
+  exact K₀.moduleCat_homologyπ_eq_of_iCycles_sub_eq_d x (by simp [hx])
+
 /-- **Commutativity on cohomology.** If products of cochains `μ : K₁ × K₂ → K₀` and
 `μ' : K₂ × K₁ → K₀` satisfy `μ' b a = c • μ a b` on cochains `a` of degree `p` and `b` of degree
 `q`, then the induced products on cohomology satisfy `μ' β α = c • μ α β` on classes of the same
@@ -386,13 +411,9 @@ theorem moduleCatHomologyMap₂_comm {p q n : ℕ} (h : p + q = n) (c : R)
       μ' q p n ((add_comm q p).trans h) b a = c • μ p q n h a b)
     (α : K₁.homology p) (β : K₂.homology q) :
     moduleCatHomologyMap₂ μ' hμ' q p n ((add_comm q p).trans h) β α =
-      c • moduleCatHomologyMap₂ μ hμ p q n h α β := by
-  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
-  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-  simp only [moduleCatHomologyMap₂_homologyπ, ← map_smul]
-  congr 1
-  apply K₀.moduleCat_iCycles_injective
-  simp [hcomm]
+      c • moduleCatHomologyMap₂ μ hμ p q n h α β :=
+  moduleCatHomologyMap₂_comm_of_sub_mem_range μ hμ μ' hμ' n h c
+    (fun a b _ _ ↦ by simp [hcomm]) α β
 
 end Comm
 

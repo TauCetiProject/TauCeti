@@ -51,6 +51,11 @@ under a logarithmic lower bound by a real power of `1 + |x|`.
 For any `θ < 1` and any exponent `β`, some base `τ ∈ (0, 1)` has `θ < τ ^ β`. This is how a
 geometric ratio is chosen in iteration arguments, such as the absorption lemma.
 
+A real number `A < √x` is at most `x ^ a` for some exponent `0 < a < 1 / 2`, since `x ^ a` is
+continuous in `a` at `1 / 2` for `x ≠ 0`. This turns a strict gain over a square-root bound into a
+power bound with exponent strictly below `1 / 2`, as in the finite tests for Rademacher type and
+cotype.
+
 For `0 < α` and `0 < b`, every multiple `c r ^ α` is at most `b` for some `r ∈ (0, 1]`. This is
 how a small scale is chosen to absorb a term `c r ^ α X` into `X` in a priori estimates. Likewise,
 for `0 < α`, every `c (ε ^ (1 + α) + ε ^ α)` is at most `b > 0` at some scale `ε ∈ (0, ε₀]`, as
@@ -159,6 +164,8 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.finsetProd_rpow_add_le`: a positive lower bound for a product of nonnegative factors
   bounds the nonpositive part of a split exponent.
 * `Real.exists_pos_lt_one_lt_rpow`: for `θ < 1` and any `β`, some `τ ∈ (0, 1)` has `θ < τ ^ β`.
+* `Real.exists_pos_lt_one_half_le_rpow_of_lt_sqrt`: for `A < √x`, some `a ∈ (0, 1 / 2)` has
+  `A ≤ x ^ a`.
 * `Real.exists_mul_rpow_le_rpow_mul`: for `0 < c` and `1 < X₀`, some `D` has `K X ^ B ≤ X ^ D y`
   whenever `X₀ ≤ X` and `c ≤ y`.
 * `Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow`,
@@ -210,7 +217,8 @@ a bound on a product of ordered successive minima bounds each minimum.
   product-seminorm corollary `‖p.1‖ ^ (1 - x) * ‖p.2‖ ^ x ≤ ‖p‖`, and right-continuity at `ε = 0`
   of `(M₀ + ε) ^ (1 - θ) * (M₁ + ε) ^ θ * C` for `θ ∈ [0, 1]`.
 * `TauCeti.rpow_neg_one_add_div_le`: `(1 + u / q) ^ (-q) ≤ (1 + u / p) ^ (-p)` for `0 ≤ u` and
-  `0 < p ≤ q`.
+  `0 < p ≤ q`, and its consequence `TauCeti.one_add_div_pow_le_one_add_div_pow`:
+  `(1 + u / p) ^ p ≤ (1 + u / q) ^ q` for natural numbers `p ≤ q`.
 * `Fin.le_rpow_inv_of_prod_le_of_monotone`: `aᵢ ≤ V ^ (1 / (n - i))` for a monotone sequence
   `a : Fin n → ℝ` of terms at least `1` with `∏ⱼ aⱼ ≤ V`.
 -/
@@ -314,6 +322,20 @@ theorem exists_pos_lt_one_lt_rpow {θ : ℝ} (hθ : θ < 1) (β : ℝ) :
     refine ⟨c ^ β⁻¹, rpow_pos_of_pos hc0 _, rpow_lt_one hc0.le hc1 (inv_pos.2 hβ), ?_⟩
     rw [← rpow_mul hc0.le, inv_mul_cancel₀ hβ.ne', rpow_one]
     exact lt_max_of_lt_left (by linarith)
+
+/-- A real number below `√x` is at most `x ^ a` for some exponent `0 < a < 1 / 2`. -/
+theorem exists_pos_lt_one_half_le_rpow_of_lt_sqrt {x A : ℝ} (h : A < √x) :
+    ∃ a : ℝ, 0 < a ∧ a < 1 / 2 ∧ A ≤ x ^ a := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · refine ⟨1 / 4, by norm_num, by norm_num, ?_⟩
+    rw [zero_rpow (by norm_num)]
+    simpa using h.le
+  have hev : ∀ᶠ a : ℝ in nhds (1 / 2), A < x ^ a :=
+    (continuousAt_const_rpow hx).eventually (lt_mem_nhds (by simpa only [sqrt_eq_rpow] using h))
+  obtain ⟨l, u, hlu, hsub⟩ := hev.exists_Ioo_subset
+  obtain ⟨a, ha, ha'⟩ := exists_between (max_lt hlu.1 (by norm_num : (0 : ℝ) < 1 / 2))
+  exact ⟨a, (le_max_right l 0).trans_lt ha, ha',
+    (hsub ⟨(le_max_left l 0).trans_lt ha, ha'.trans hlu.2⟩).le⟩
 
 /-- For `0 < α` and `0 < b`, every multiple `c r ^ α` is at most `b` for some `r ∈ (0, 1]`, since
 `r ^ α → 0` as `r → 0`. -/
@@ -944,6 +966,16 @@ theorem rpow_neg_one_add_div_le {u p q : ℝ} (hu : 0 ≤ u) (hp : 0 < p) (hpq :
           rw [← Real.rpow_mul (by positivity), div_mul_cancel₀ q hp.ne']
   rw [Real.rpow_neg (by positivity), Real.rpow_neg (by positivity)]
   exact inv_anti₀ (Real.rpow_pos_of_pos (by positivity) p) hpow
+
+/-- For `u ≥ 0`, the sequence `(1 + u / p) ^ p` is monotone in the natural number `p`. -/
+theorem one_add_div_pow_le_one_add_div_pow {u : ℝ} (hu : 0 ≤ u) {p q : ℕ} (hpq : p ≤ q) :
+    (1 + u / p) ^ p ≤ (1 + u / q) ^ q := by
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · simpa using one_le_pow₀ (le_add_of_nonneg_right (by positivity : 0 ≤ u / q))
+  have hp' : (0 : ℝ) < p := Nat.cast_pos.2 hp
+  have h := rpow_neg_one_add_div_le hu hp' (Nat.cast_le.2 hpq)
+  simp only [Real.rpow_neg_natCast, zpow_neg, zpow_natCast] at h
+  exact (inv_le_inv₀ (by positivity) (by positivity)).1 h
 
 end TauCeti
 
