@@ -9,9 +9,9 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Order
-import Mathlib.Algebra.LinearRecurrence
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.Analysis.ODE.LinearMultistep.Generated
 
 /-!
 # The root condition and zero-stability of linear multistep methods
@@ -197,15 +197,10 @@ theorem isZeroStable_iff : m.IsZeroStable ↔ ∃ K, m.IsZeroStableWith K :=
 theorem exists_sum_mul_eq_zero_of_ne_zero (hα : m.α (Fin.last k) ≠ 0) (init : Fin k → ℝ) :
     ∃ y : ℕ → ℝ, (∀ n, ∑ j : Fin (k + 1), m.α j * y (n + j) = 0) ∧
       ∀ s : Fin k, y s = init s := by
-  let R : LinearRecurrence ℝ := ⟨k, fun i ↦ -(m.α i.castSucc / m.α (Fin.last k))⟩
-  refine ⟨R.mkSol init, fun n ↦ ?_, R.mkSol_eq_init init⟩
-  have hsol := R.is_sol_mkSol init n
-  simp only [R] at hsol
-  rw [Fin.sum_univ_castSucc, Fin.val_last, hsol, mul_sum, ← sum_add_distrib]
-  refine sum_eq_zero fun i _ ↦ ?_
-  simp only [Fin.val_castSucc]
-  field_simp
-  ring
+  -- the real case of the `E`-valued existence statement `exists_sum_smul_eq_zero`
+  obtain ⟨y, hy, hinit⟩ :=
+    exists_sum_smul_eq_zero hα fun n : ℕ ↦ if h : n < k then init ⟨n, h⟩ else 0
+  exact ⟨y, by simpa only [smul_eq_mul] using hy, fun s ↦ by simp [hinit s s.isLt]⟩
 
 variable {m}
 

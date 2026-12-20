@@ -70,6 +70,8 @@ and `pr₂_*((o × x) ⌢ pr₁^* u) = ⟨u, o⟩ • x` because `V` is contract
   `(V × S, (V ∖ 0) × S) → (M, M ∖ f(S))`.
 * `TauCeti.IsFramedTube.pontryaginThomCollapsePairMap`: the collapse as a map of pairs
   `(M, M ∖ f(S)) → (V⁺, V⁺ ∖ 0)`.
+* `TauCeti.IsFramedTube.framingPairMap`: the framing at a point of the core as a map of pairs
+  `(V, V ∖ 0) → (M, M ∖ f(S))`.
 
 ## Main results
 
@@ -77,6 +79,8 @@ and `pr₂_*((o × x) ⌢ pr₁^* u) = ⟨u, o⟩ • x` because `V` is contract
   core is closed.
 * `TauCeti.IsFramedTube.tubePairMap_comp_pontryaginThomCollapsePairMap`: the collapse reads in the
   tube as the projection to the fibre.
+* `TauCeti.IsFramedTube.framingPairMap_comp_pontryaginThomCollapsePairMap`: the collapse reads on
+  a fibre as the inclusion `(V, V ∖ 0) → (V⁺, V⁺ ∖ 0)`.
 * `TauCeti.IsFramedTube.singularKronecker_pontryaginThomCollapse`: `⟨c^* u, z⟩ = ⟨u, c_* z⟩`, with
   `z` read in `H(M, M ∖ f(S))`.
 * `TauCeti.IsFramedTube.map_comp_singularKronecker_pontryaginThomCollapse_eq_zero_of_homotopic`:
@@ -199,6 +203,20 @@ theorem isIso_singularHomologyMap_tubePairMap (h : IsFramedTube f τ) (hf : IsCl
     (by rintro _ ⟨x, rfl⟩; exact ⟨((0 : V), x), h.apply_zero x⟩) n
   rwa [localHomologyMap_def] at this
 
+/-- The framing of a framed tube at `x ∈ S`, `v ↦ τ (x, v)`, as a map of pairs
+`(V, V ∖ 0) → (M, M ∖ f(S))`: the inclusion of the fibre pair over `x`. -/
+def framingPairMap (h : IsFramedTube f τ) (x : S) :
+    TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ ⟶
+      TopPair.ofSubset (X := TopCat.of M) (range f)ᶜ :=
+  TopPair.ofSubsetMap (TopCat.ofHom (h.framing x)) fun v hv hvf ↦ hv <|
+    h.apply_mem_range_iff.1 (by simpa only [ConcreteCategory.hom_ofHom, framing_apply] using hvf)
+
+/-- The framing at `x` as a map of pairs is the framing on the ambient spaces. -/
+@[simp]
+theorem framingPairMap_fst (h : IsFramedTube f τ) (x : S) :
+    TopPair.Hom.fst (h.framingPairMap x) = TopCat.ofHom (h.framing x) :=
+  TopPair.ofSubsetMap_fst _ _
+
 variable [CompactSpace S] [T2Space M]
 
 /-- **The Pontryagin–Thom collapse as a map of pairs**: the collapse `c : M → V⁺` carries the
@@ -228,6 +246,18 @@ theorem tubePairMap_comp_pontryaginThomCollapsePairMap (h : IsFramedTube f τ) :
   simp only [ConcreteCategory.comp_apply, ConcreteCategory.hom_ofHom,
     ContinuousMap.coe_mk, coe_pontryaginThomCollapseMap]
   exact pontryaginThomCollapse_apply h.isOpenEmbedding.injective _ _
+
+/-- **The collapse reads on a fibre as the inclusion into `V⁺`**: the framing at `x` followed by
+the collapse is the inclusion `(V, V ∖ 0) → (V⁺, V⁺ ∖ 0)`. -/
+theorem framingPairMap_comp_pontryaginThomCollapsePairMap (h : IsFramedTube f τ) (x : S) :
+    h.framingPairMap x ≫ h.pontryaginThomCollapsePairMap = onePointThomPairIncl V :=
+  TopPair.hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun v ↦ by
+    simp only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply, framingPairMap_fst,
+      pontryaginThomCollapsePairMap_fst, ConcreteCategory.hom_ofHom, framing_apply]
+    rw [coe_pontryaginThomCollapseMap (M := M) h.isOpenEmbedding,
+      pontryaginThomCollapse_apply h.isOpenEmbedding.injective]
+    exact (TopPair.ofSubsetMap_fst_apply
+      (TopCat.ofHom ⟨((↑) : V → OnePoint V), OnePoint.continuous_coe⟩) _ v).symm)
 
 /-- **Pulling back by the collapse commutes with forgetting the subspace**: reading the pull-back
 `c^* u ∈ Hⁿ(M, M ∖ f(S))` of `u ∈ Hⁿ(V⁺, V⁺ ∖ 0)` in absolute cohomology gives the pull-back
