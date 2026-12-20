@@ -41,8 +41,10 @@ monomials: over `ℤ`, the leading term of `2 X 0 + X 1` for the lexicographic o
 while its image over `ZMod 2` is `X 1`.
 
 When `φ` is injective, the coefficient map preserves all supports, and more holds: remainders map
-to remainders, the extended ideal contracts back to `I`, and conversely a subset `G ⊆ I` is a
-(reduced monic) Gröbner basis of `I` as soon as its image is one of the extended ideal.
+to remainders, the extended ideal contracts back to `I` when `I` has a Gröbner basis whose
+nonzero members have unit leading coefficients, and conversely a subset `G ⊆ I` whose nonzero
+members have unit leading coefficients (for instance a set of monic polynomials) is a (reduced
+monic) Gröbner basis of `I` as soon as its image is one of the extended ideal.
 
 ## Main results
 
@@ -62,10 +64,12 @@ to remainders, the extended ideal contracts back to `I`, and conversely a subset
 * `MonomialOrder.IsRemainder.map`: for injective `φ`, if `r` is a remainder of `f` on division by
   `B`, then `map φ r` is a remainder of `map φ f` on division by `map φ '' B`.
 * `MonomialOrder.isGroebnerBasis_map_iff` and `MonomialOrder.isReducedGroebnerBasis_map_iff`: for
-  injective `φ`, a subset `G ⊆ I` is a (reduced monic) Gröbner basis of `I` if and only if its
-  image is one of the extended ideal.
-* `MonomialOrder.IsGroebnerBasis.comap_map_eq`: for injective `φ`, an ideal with such a Gröbner
-  basis is the contraction of its extension.
+  injective `φ`, a subset `G ⊆ I` whose nonzero members have unit leading coefficients is a
+  Gröbner basis of `I` if and only if its image is one of the extended ideal, and a subset
+  `G ⊆ I` is a reduced monic Gröbner basis of `I` if and only if its image is one of the extended
+  ideal.
+* `MonomialOrder.IsGroebnerBasis.comap_map_eq`: for injective `φ`, an ideal with a Gröbner basis
+  whose nonzero members have unit leading coefficients is the contraction of its extension.
 * `MonomialOrder.isGroebnerBasis_map_iff_of_field` and
   `MonomialOrder.isReducedGroebnerBasis_map_iff_of_field`: over a field, a set of polynomials is a
   (reduced monic) Gröbner basis of `I` if and only if its image is one of the extended ideal.
@@ -217,7 +221,7 @@ theorem IsGroebnerBasis.map (φ : R →+* S) (h : m.IsGroebnerBasis G I)
     have hu := hG g hg hg0
     rw [← m.degree_map_of_isUnit_leadingCoeff φ hu]
     exact hr.not_degree_le hc (Set.mem_image_of_mem _ hg)
-      (m.leadingCoeff_ne_zero_iff.1 (m.isUnit_leadingCoeff_map φ hu).ne_zero)
+      (m.map_ne_zero_of_isUnit_leadingCoeff φ hu)
   rwa [← eq_zero_of_mem_map_of_mem_restrictSupport φ h hG hrI hrs]
 
 /-- **Leading terms of an extended ideal.** If `I` has a Gröbner basis whose nonzero members have
@@ -248,7 +252,7 @@ theorem IsGroebnerBasis.standardMonomials_map [Nontrivial S] (φ : R →+* S)
   refine ⟨fun hc g hg hg0 ↦ ?_, ?_⟩
   · have hu := hG g hg hg0
     have := hc _ (Set.mem_image_of_mem _ hg)
-      (m.leadingCoeff_ne_zero_iff.1 (m.isUnit_leadingCoeff_map φ hu).ne_zero)
+      (m.map_ne_zero_of_isUnit_leadingCoeff φ hu)
     rwa [m.degree_map_of_isUnit_leadingCoeff φ hu] at this
   · rintro hc _ ⟨g, hg, rfl⟩ hg0
     have hg0' : g ≠ 0 := fun h ↦ hg0 (by rw [h, map_zero])

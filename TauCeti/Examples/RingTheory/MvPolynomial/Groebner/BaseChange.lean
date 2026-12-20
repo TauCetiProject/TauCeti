@@ -87,7 +87,6 @@ theorem lex_degree_C_two_mul_X_zero_add_X_one :
 theorem lex_degree_map_intCastRingHom_C_two_mul_X_zero_add_X_one :
     lex.degree (map (Int.castRingHom (ZMod 2)) (C 2 * X 0 + X 1 : MvPolynomial (Fin 2) ℤ)) =
       Finsupp.single 1 1 := by
-  have h2 : Int.castRingHom (ZMod 2) 2 = 0 := by decide
-  rw [map_add, map_mul, map_C, map_X, map_X, h2, C_0, zero_mul, zero_add, lex.degree_X]
+  simp [CharTwo.two_eq_zero, lex.degree_X]
 
 end TauCeti

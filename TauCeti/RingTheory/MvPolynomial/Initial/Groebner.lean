@@ -84,18 +84,14 @@ theorem IsRemainder.weightInitialForm_mem_span
         (by simpa [add_comm] using hlt))]
     exact zero_mem _
 
-/-- A coefficient map commutes with taking the weight-initial form of a polynomial whose leading
-coefficient for the weight-refined order is a unit. -/
-theorem weightInitialForm_map_of_isUnit_leadingCoeff {S : Type*} [CommSemiring S] (φ : R →+* S)
-    (h : IsUnit ((m.weightRefinement w).leadingCoeff f)) :
-    weightInitialForm w (map φ f) = map φ (weightInitialForm w f) := by
-  nontriviality S
-  have hdeg : (map φ f).weightedTotalDegree w = f.weightedTotalDegree w := by
+/-- A coefficient map that does not kill the leading coefficient of `f` for the weight-refined
+order commutes with taking the weight-initial form of `f`. -/
+theorem weightInitialForm_map_of_leadingCoeff_ne_zero {S : Type*} [CommSemiring S]
+    (φ : R →+* S) (h : φ ((m.weightRefinement w).leadingCoeff f) ≠ 0) :
+    weightInitialForm w (map φ f) = map φ (weightInitialForm w f) :=
+  weightInitialForm_map w φ <| by
     rw [← m.weight_degree_weightRefinement w, ← m.weight_degree_weightRefinement w,
-      (m.weightRefinement w).degree_map_of_isUnit_leadingCoeff φ h]
-  ext d
-  simp only [coeff_weightInitialForm, hdeg, coeff_map]
-  split_ifs <;> simp
+      (m.weightRefinement w).degree_map_of_leadingCoeff_ne_zero φ h]
 
 end CommSemiring
 
@@ -179,10 +175,11 @@ theorem IsGroebnerBasis.weightInitialIdeal_map {S : Type*} [CommRing S] (φ : R 
       (I.weightInitialIdeal w).map (MvPolynomial.map φ) := by
   rw [(h.map φ hG).weightInitialIdeal_eq_span, h.weightInitialIdeal_eq_span, Ideal.map_span,
     Set.image_image, Set.image_image]
+  nontriviality S
   refine congrArg _ (Set.image_congr fun g hg ↦ ?_)
   rcases eq_or_ne g 0 with rfl | hg0
   · simp
-  exact weightInitialForm_map_of_isUnit_leadingCoeff φ (hG g hg hg0)
+  exact weightInitialForm_map_of_leadingCoeff_ne_zero φ ((hG g hg hg0).map φ).ne_zero
 
 end CommRing
 
