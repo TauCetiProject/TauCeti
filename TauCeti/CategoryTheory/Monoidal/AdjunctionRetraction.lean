@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Functor
-public import Mathlib.CategoryTheory.MorphismProperty.Retract
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Monoidal.Functor.RightMod
-import Mathlib.CategoryTheory.Adjunction.FullyFaithful
+import TauCeti.CategoryTheory.Adjunction.SplitUnit
 
 /-!
-# Adjunctions between monoidal categories whose unit splits at the tensor unit
+# Adjunctions between monoidal categories whose lax unit splits
 
 Let `F : C ⥤ D` be left adjoint to a lax monoidal functor `G : D ⥤ C` between monoidal categories.
 There is a natural comparison morphism `X ⊗ G (𝟙_ D) ⟶ G (F X)`. The projection formula says that
@@ -34,9 +32,6 @@ to `ℓ`.
 ## Main results
 
 * `CategoryTheory.Adjunction.unit_comp_unitRetraction`: it is a retraction of the unit.
-* `CategoryTheory.Adjunction.faithful_of_unit_comp_eq_id` and
-  `CategoryTheory.Adjunction.reflectsIsomorphisms_of_unit_comp_eq_id`: the consequences of a natural
-  retraction of the unit, for an arbitrary adjunction.
 * `CategoryTheory.Adjunction.faithful_of_unit_retraction` and
   `CategoryTheory.Adjunction.reflectsIsomorphisms_of_unit_retraction`: the functor `F` is faithful
   and reflects isomorphisms.
@@ -54,28 +49,6 @@ public section
 open CategoryTheory MonoidalCategory Functor.LaxMonoidal
 
 namespace CategoryTheory.Adjunction
-
-section Split
-
-variable {C D : Type*} [Category* C] [Category* D] {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
-  {s : F ⋙ G ⟶ 𝟭 C} (hs : adj.unit ≫ s = 𝟙 (𝟭 C))
-
-include adj hs
-
-/-- A left adjoint is faithful if the unit of the adjunction has a natural retraction. -/
-theorem faithful_of_unit_comp_eq_id : F.Faithful :=
-  have (X : C) : Mono (adj.unit.app X) := mono_of_mono_fac (congr_app hs X)
-  adj.faithful_L_of_mono_unit_app
-
-/-- A left adjoint reflects isomorphisms if the unit of the adjunction has a natural retraction. A
-morphism `f` is then a retract of `G (F f)`. -/
-theorem reflectsIsomorphisms_of_unit_comp_eq_id : F.ReflectsIsomorphisms where
-  reflects {_ _} f _ :=
-    (MorphismProperty.isomorphisms C).of_retract
-      (((evaluation C C).map f).retractArrowApp (Retract.mk adj.unit s hs))
-      (inferInstanceAs (IsIso (G.map (F.map f))))
-
-end Split
 
 variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
   {F : C ⥤ D} {G : D ⥤ C} [G.LaxMonoidal] (adj : F ⊣ G)
@@ -119,7 +92,7 @@ formula is true for the object `X`. -/
 noncomputable def unitRetractionApp : G.obj (F.obj X) ⟶ X :=
   inv (adj.tensorUnitComparison X) ≫ X ◁ r ≫ (ρ_ X).hom
 
-/-- The definition of the retraction at `X`. -/
+/-- The definition of the morphism `unitRetractionApp` at `X`. -/
 theorem unitRetractionApp_def : adj.unitRetractionApp r X =
     inv (adj.tensorUnitComparison X) ≫ X ◁ r ≫ (ρ_ X).hom :=
   (rfl)
@@ -133,8 +106,8 @@ theorem tensorUnitComparison_comp_unitRetractionApp :
 
 variable {r}
 
-/-- **The unit of the adjunction splits at `X`**, if it splits at the tensor unit and the projection
-formula is true for `X`. -/
+/-- **The unit of the adjunction splits at `X`**, if the lax unit `ε G` has a retraction and the
+comparison morphism at `X` is an isomorphism. -/
 @[reassoc (attr := simp)]
 theorem unit_app_comp_unitRetractionApp (hr : ε G ≫ r = 𝟙 (𝟙_ C)) :
     adj.unit.app X ≫ adj.unitRetractionApp r X = 𝟙 X := by
@@ -163,7 +136,8 @@ theorem unitRetraction_app (X : C) :
 
 variable {r}
 
-/-- **The unit of the adjunction splits naturally**, if it splits at the tensor unit. -/
+/-- **The unit of the adjunction splits naturally**, if the lax unit `ε G` has a retraction and the
+comparison morphism is an isomorphism at each object. -/
 @[simp]
 theorem unit_comp_unitRetraction (hr : ε G ≫ r = 𝟙 (𝟙_ C)) :
     adj.unit ≫ adj.unitRetraction r = 𝟙 (𝟭 C) := by
@@ -174,19 +148,20 @@ variable (hr : ε G ≫ r = 𝟙 (𝟙_ C))
 
 include adj hr
 
-/-- **The left adjoint is faithful**, if the unit of the adjunction splits at the tensor unit. -/
+/-- **The left adjoint is faithful**, if the lax unit `ε G` has a retraction and the comparison
+morphism is an isomorphism at each object. -/
 theorem faithful_of_unit_retraction : F.Faithful :=
   adj.faithful_of_unit_comp_eq_id (adj.unit_comp_unitRetraction hr)
 
-/-- **The left adjoint reflects isomorphisms**, if the unit of the adjunction splits at the tensor
-unit. -/
+/-- **The left adjoint reflects isomorphisms**, if the lax unit `ε G` has a retraction and the
+comparison morphism is an isomorphism at each object. -/
 theorem reflectsIsomorphisms_of_unit_retraction : F.ReflectsIsomorphisms :=
   adj.reflectsIsomorphisms_of_unit_comp_eq_id (adj.unit_comp_unitRetraction hr)
 
 omit [∀ X, IsIso (adj.tensorUnitComparison X)] in
-/-- **The objects in the image of the right adjoint generate under retracts**, if the unit of the
-adjunction splits at the tensor unit: a property that is stable under retracts holds for `X` if it
-holds for `G (F X)` and the projection formula is true for `X`. -/
+/-- **The objects in the image of the right adjoint generate under retracts**, if the lax unit `ε G`
+has a retraction: a property that is stable under retracts holds for `X` if it holds for `G (F X)`
+and the comparison morphism at `X` is an isomorphism. -/
 theorem prop_of_prop_obj_obj (P : ObjectProperty C) [P.IsStableUnderRetracts] {X : C}
     [IsIso (adj.tensorUnitComparison X)] (hX : P (G.obj (F.obj X))) : P X :=
   P.prop_of_retract ⟨adj.unit.app X, adj.unitRetractionApp r X,
