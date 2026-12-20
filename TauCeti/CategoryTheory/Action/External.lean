@@ -127,7 +127,7 @@ omit [MonoidalCategory V] in
 @[simp]
 theorem resFunLeftIdIso_hom_hom (X : Action V (I → G)) :
     (resFunLeftIdIso X).hom.hom = 𝟙 X.V :=
-  -- By definition of `resCongr` and `resId`, this is the composite of two identities.
+  -- The components of `Action.resCongr` and `Action.resId` are identities by definition.
   Category.comp_id (𝟙 X.V)
 
 omit [MonoidalCategory V] in
@@ -135,7 +135,6 @@ omit [MonoidalCategory V] in
 @[simp]
 theorem resFunLeftIdIso_inv_hom (X : Action V (I → G)) :
     (resFunLeftIdIso X).inv.hom = 𝟙 X.V :=
-  -- By definition of `resCongr` and `resId`, this is the composite of two identities.
   Category.comp_id (𝟙 X.V)
 
 omit [MonoidalCategory V] in
@@ -197,21 +196,17 @@ def externalProductFoldIso (X Y : Action V (I → G)) :
 @[simp]
 theorem externalProductFoldIso_hom_hom (X Y : Action V (I → G)) :
     (externalProductFoldIso X Y).hom.hom = 𝟙 (X.V ⊗ Y.V) := by
-  rw [externalProductFoldIso, Iso.trans_hom, Action.comp_hom, externalProductResIso_hom_hom]
-  -- The object underlying a restriction or a tensor product is by definition the expected one.
-  refine (Category.id_comp _).trans ?_
-  exact (congrArg₂ (· ⊗ₘ ·) (resFunLeftIdIso_hom_hom X) (resFunLeftIdIso_hom_hom Y)).trans
-    (id_tensorHom_id X.V Y.V)
+  simp only [externalProductFoldIso, Iso.trans_hom, tensorIso_hom, comp_hom, tensorHom_hom,
+    externalProductResIso_hom_hom, resFunLeftIdIso_hom_hom]
+  exact (Category.id_comp _).trans (id_tensorHom_id _ _)
 
 /-- The inverse of the folding isomorphism is the identity on the underlying object of `V`. -/
 @[simp]
 theorem externalProductFoldIso_inv_hom (X Y : Action V (I → G)) :
     (externalProductFoldIso X Y).inv.hom = 𝟙 (X.V ⊗ Y.V) := by
-  rw [externalProductFoldIso, Iso.trans_inv, Action.comp_hom, externalProductResIso_inv_hom]
-  -- The object underlying a restriction or a tensor product is by definition the expected one.
-  refine (Category.comp_id _).trans ?_
-  exact (congrArg₂ (· ⊗ₘ ·) (resFunLeftIdIso_inv_hom X) (resFunLeftIdIso_inv_hom Y)).trans
-    (id_tensorHom_id X.V Y.V)
+  simp only [externalProductFoldIso, Iso.trans_inv, tensorIso_inv, comp_hom, tensorHom_hom,
+    externalProductResIso_inv_hom, resFunLeftIdIso_inv_hom]
+  exact (Category.comp_id _).trans (id_tensorHom_id _ _)
 
 /-- The folding isomorphism is natural: it turns the restriction of
 `Action.externalProductHom a b` into `a ⊗ₘ b`. -/
