@@ -49,7 +49,7 @@ its lattice of flats.
 
 ## Main results
 
-* `Matroid.IsFlat.restrict_inter`: if `F` is a flat and `R ⊆ M.E`, then `F ∩ R` is a flat of
+* `Matroid.IsFlat.isFlat_restrict_inter`: if `F` is a flat and `R ⊆ M.E`, then `F ∩ R` is a flat of
   `M ↾ R`.
 * `Matroid.Flat.instCompleteLattice`: the complete lattice of flats, with `Matroid.Flat.coe_inf`,
   `Matroid.Flat.coe_sup`, `Matroid.Flat.coe_bot`, `Matroid.Flat.coe_top`,
@@ -87,7 +87,7 @@ lemma IsFlat.inter (hF : M.IsFlat F) (hG : M.IsFlat G) : M.IsFlat (F ∩ G) := b
   exact IsFlat.iInter fun b ↦ by cases b <;> assumption
 
 /-- Intersecting a flat with a subset of the ground set gives a flat of the restriction. -/
-lemma IsFlat.restrict_inter {R : Set α} (hF : M.IsFlat F) (hR : R ⊆ M.E) :
+lemma IsFlat.isFlat_restrict_inter {R : Set α} (hF : M.IsFlat F) (hR : R ⊆ M.E) :
     (M ↾ R).IsFlat (F ∩ R) := by
   rw [isFlat_iff_closure_eq, restrict_closure_eq _ inter_subset_right hR]
   refine (inter_subset_inter_left R ?_).antisymm
