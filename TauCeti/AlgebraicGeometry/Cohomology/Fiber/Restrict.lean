@@ -30,9 +30,18 @@ cohomology over a ring, so that statements over a general base reduce to those o
   (`AlgebraicGeometry.Scheme.Hom.fiberCohomologyFinrank_restrict_of_isAffineOpen`) and the fibre
   cohomology vanishes at the same points
   (`AlgebraicGeometry.Scheme.Hom.subsingleton_cohomology_fiber_restrict_iff_of_isAffineOpen`).
+  Read on the concrete fibres over the primes `p` of `Γ(S, U)`, the base changes along
+  `Spec κ(p) ⟶ Spec Γ(S, U)` used by the theorems over a ring, these are
+  `fiberCohomologyFinrank_eq_finrank_cohomology_restrict_of_isAffineOpen` and
+  `subsingleton_cohomology_fiber_iff_cohomology_restrict_of_isAffineOpen`, in the namespace
+  `AlgebraicGeometry.Scheme.Hom`.
 * If `f` is proper, `S` is locally Noetherian and `M` is coherent, the cohomology of the
   restriction is finitely generated over `Γ(S, U)`
   (`AlgebraicGeometry.Scheme.Hom.finite_cohomology_restrict_of_isAffineOpen`).
+* The preimage `f⁻¹ U` is quasi-compact when `f` is
+  (`AlgebraicGeometry.Scheme.Hom.compactSpace_preimage_of_isCompact`) and separated when `f` is
+  (`AlgebraicGeometry.Scheme.Hom.isSeparated_preimage`), as the theorems over a ring require of
+  the total space.
 -/
 
 public section
@@ -162,7 +171,62 @@ theorem subsingleton_cohomology_fiber_restrict_iff_of_isAffineOpen (n : ℕ)
   exact (hU.isPullback_morphismRestrict_isoSpec f).subsingleton_cohomology_fiber_baseChange_iff
     M n q
 
+include hU in
+/-- For a prime `p` of `Γ(S, U)`, the fibre cohomology finrank of `M` at the corresponding point of
+the affine open `U` is the dimension over `κ(p)` of the cohomology of the base change of the
+restriction of `M` to `f⁻¹ U` along `Spec κ(p) ⟶ Spec Γ(S, U)`, for the structure of a scheme over
+`Spec Γ(S, U)` given by `f ∣_ U` and `U ≅ Spec Γ(S, U)`. -/
+theorem fiberCohomologyFinrank_eq_finrank_cohomology_restrict_of_isAffineOpen (n : ℕ)
+    (p : PrimeSpectrum Γ(S, U)) :
+    letI : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
+    Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec p) =
+      Module.finrank p.asIdeal.ResidueField
+        (Cohomology ((Scheme.Modules.pullback (pullback.fst
+          ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)))
+            (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))))).obj
+              (M.restrict (f ⁻¹ᵁ U).ι)) n) := by
+  let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨chart f hU⟩
+  have : QuasiCompact ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) :=
+    inferInstanceAs (QuasiCompact (chart f hU))
+  have : QuasiSeparated ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) :=
+    inferInstanceAs (QuasiSeparated (chart f hU))
+  rw [← fiberCohomologyFinrank_restrict_of_isAffineOpen f hU M n p]
+  exact Scheme.Modules.fiberCohomologyFinrank_eq_finrank_cohomology_pullback _ p n
+
+include hU in
+/-- For a prime `p` of `Γ(S, U)`, the cohomology of `M` vanishes on the fibre of `f` at the
+corresponding point of the affine open `U` exactly when that of the base change of the restriction
+of `M` to `f⁻¹ U` along `Spec κ(p) ⟶ Spec Γ(S, U)` vanishes, for the structure of a scheme over
+`Spec Γ(S, U)` given by `f ∣_ U` and `U ≅ Spec Γ(S, U)`. -/
+theorem subsingleton_cohomology_fiber_iff_cohomology_restrict_of_isAffineOpen (n : ℕ)
+    (p : PrimeSpectrum Γ(S, U)) :
+    letI : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
+    Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι (hU.fromSpec p))).obj M) n) ↔
+      Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst
+        ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)))
+          (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))))).obj
+            (M.restrict (f ⁻¹ᵁ U).ι)) n) := by
+  let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨chart f hU⟩
+  have : QuasiCompact ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) :=
+    inferInstanceAs (QuasiCompact (chart f hU))
+  have : QuasiSeparated ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) :=
+    inferInstanceAs (QuasiSeparated (chart f hU))
+  rw [← subsingleton_cohomology_fiber_restrict_iff_of_isAffineOpen f hU M n p]
+  exact Scheme.Modules.subsingleton_cohomology_fiber_iff_cohomology_pullback _ p n
+
 end QuasiCompact
+
+/-- Over a quasi-compact open `V` of `S`, for instance an affine one, the preimage `f⁻¹ V` is
+quasi-compact when `f` is. -/
+theorem compactSpace_preimage_of_isCompact [QuasiCompact f] {V : S.Opens}
+    (hV : IsCompact (V : Set S)) : CompactSpace (f ⁻¹ᵁ V) :=
+  isCompact_iff_compactSpace.1 (f.isCompact_preimage hV)
+
+/-- Over an open `V` of `S` that is a separated scheme, for instance an affine one, the preimage
+`f⁻¹ V` is a separated scheme when `f` is separated. -/
+theorem isSeparated_preimage [IsSeparated f] (V : S.Opens) [V.toScheme.IsSeparated] :
+    (f ⁻¹ᵁ V).toScheme.IsSeparated :=
+  ⟨by rw [← terminal.comp_from (f ∣_ V)]; infer_instance⟩
 
 include hU in
 /-- Over an affine open `U` of a locally Noetherian scheme `S`, the cohomology of the restriction

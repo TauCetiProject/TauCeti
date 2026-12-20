@@ -15,10 +15,8 @@ public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
-import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 
 /-!
@@ -62,8 +60,8 @@ and its degree-zero companions) or zero
 the sheaf of a finite projective module is finite locally free
 (`TauCeti.AlgebraicGeometry.isFiniteLocallyFree_tilde`). This last step, over a single affine
 open `U`, is `isFiniteLocallyFree_restrict_higherDirectImage_of_isAffineOpen_of_projective` in the
-namespace `AlgebraicGeometry.Scheme.Hom`: if `Hⁿ(f⁻¹ U, M)` is projective over `Γ(S, U)`, then
-`Rⁿ f_* M` is finite locally free on `U`.
+namespace `AlgebraicGeometry.Scheme.Hom`: if `Hⁿ(f⁻¹ U, M)` is finite and projective over
+`Γ(S, U)`, then `Rⁿ f_* M` is finite locally free on `U`.
 
 ## References
 
@@ -90,16 +88,22 @@ variable (hM : ∀ x : X, letI := Module.compHom (M.presheaf.stalk x) (f.stalkMa
   Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
 
 /-- `Rⁿ f_* M` is finite locally free as soon as, over every affine open `U` of `S`, the module
-`Hⁿ(f⁻¹ U, M)` is projective over `Γ(S, U)`. -/
+`Hⁿ(f⁻¹ U, M)` is projective over `Γ(S, U)`. The hypothesis may use the instances the theorems over
+a ring require: `Γ(S, U)` is Noetherian and `f⁻¹ U` is quasi-compact and separated. -/
 private lemma isFiniteLocallyFree_higherDirectImage_of_forall_isAffineOpen (n : ℕ)
     (h : ∀ (U : S.Opens) (hU : IsAffineOpen U),
       letI : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
-      Module.Projective Γ(S, U) (Cohomology (M.restrict (f ⁻¹ᵁ U).ι) n)) :
+      ∀ [IsNoetherianRing Γ(S, U)] [CompactSpace (f ⁻¹ᵁ U)] [(f ⁻¹ᵁ U).toScheme.IsSeparated],
+        Module.Projective Γ(S, U) (Cohomology (M.restrict (f ⁻¹ᵁ U).ι) n)) :
     isFiniteLocallyFree S ((f.higherDirectImage n).obj M) := by
   refine isFiniteLocallyFree_of_forall_exists_open _ fun s ↦ ?_
   obtain ⟨U, hU, hsU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top s)
-  exact ⟨U, hsU,
-    isFiniteLocallyFree_restrict_higherDirectImage_of_isAffineOpen_of_projective f M hU n (h U hU)⟩
+  have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  have : IsAffine U := hU
+  have := f.compactSpace_preimage_of_isCompact hU.isCompact
+  have := f.isSeparated_preimage U
+  exact ⟨U, hsU, isFiniteLocallyFree_restrict_higherDirectImage_of_isAffineOpen_of_projective f M hU
+    n (finite_cohomology_restrict_of_isAffineOpen f hU M n) (h U hU)⟩
 
 omit [IsLocallyNoetherian S] in
 /-- Over an affine open `U` of `S`, local constancy of the fibre cohomology finranks of `M` gives
@@ -113,15 +117,11 @@ private lemma isLocallyConstant_finrank_cohomology_fiber_restrict {U : S.Opens}
       (Cohomology ((Scheme.Modules.pullback (pullback.fst ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)))
         (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))))).obj
           (M.restrict (f ⁻¹ᵁ U).ι)) n) := by
-  let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
-  have : IsProper ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) :=
-    inferInstanceAs (IsProper (f ∣_ U ≫ hU.isoSpec.hom))
   have h' : IsLocallyConstant fun p : PrimeSpectrum Γ(S, U) ↦
       fiberCohomologyFinrank M f n (hU.fromSpec p) :=
     h.comp_continuous hU.fromSpec.continuous
   convert h' using 2 with p
-  rw [← fiberCohomologyFinrank_restrict_of_isAffineOpen f hU M n p]
-  exact (fiberCohomologyFinrank_eq_finrank_cohomology_pullback _ p n).symm
+  exact (fiberCohomologyFinrank_eq_finrank_cohomology_restrict_of_isAffineOpen f hU M n p).symm
 
 omit [IsLocallyNoetherian S] in
 /-- Over an affine open `U` of `S`, if the cohomology of `M` vanishes on every fibre of `f`, then
@@ -134,12 +134,9 @@ private lemma subsingleton_cohomology_fiber_restrict {U : S.Opens} (hU : IsAffin
     Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst
       ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)))
         (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) I.ResidueField))))).obj
-          (M.restrict (f ⁻¹ᵁ U).ι)) n) := by
-  let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
-  have : IsProper ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) :=
-    inferInstanceAs (IsProper (f ∣_ U ≫ hU.isoSpec.hom))
-  exact (subsingleton_cohomology_fiber_iff_cohomology_pullback _ ⟨I, inferInstance⟩ n).mp
-    ((subsingleton_cohomology_fiber_restrict_iff_of_isAffineOpen f hU M n _).mpr (h _))
+          (M.restrict (f ⁻¹ᵁ U).ι)) n) :=
+  (subsingleton_cohomology_fiber_iff_cohomology_restrict_of_isAffineOpen f hU M n
+    ⟨I, inferInstance⟩).mp (h _)
 
 include hM in
 /-- **Grauert's theorem over a locally Noetherian base.** Let `f : X ⟶ S` be a proper morphism to
@@ -150,15 +147,8 @@ cohomology of `M` on the fibres of `f` is locally constant on `S`, then the high
 theorem isFiniteLocallyFree_higherDirectImage_of_isLocallyConstant_fiberCohomologyFinrank
     [IsReduced S] (n : ℕ) (h : IsLocallyConstant (fiberCohomologyFinrank M f n)) :
     isFiniteLocallyFree S ((f.higherDirectImage n).obj M) := by
-  refine isFiniteLocallyFree_higherDirectImage_of_forall_isAffineOpen f M n fun U hU ↦ ?_
+  refine isFiniteLocallyFree_higherDirectImage_of_forall_isAffineOpen f M n fun U hU _ _ _ ↦ ?_
   let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
-  have : IsProper ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) :=
-    inferInstanceAs (IsProper (f ∣_ U ≫ hU.isoSpec.hom))
-  have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  have : CompactSpace (f ⁻¹ᵁ U) := isCompact_iff_compactSpace.1 (f.isCompact_preimage hU.isCompact)
-  have : IsSeparated (terminal.from (f ⁻¹ᵁ U).toScheme) := by
-    rw [← terminal.comp_from (f ∣_ U ≫ hU.isoSpec.hom)]
-    infer_instance
   exact projective_cohomology_of_isLocallyConstant_finrank_cohomology_fiber _
     (flat_stalk_restrict_of_isAffineOpen f hU M hM)
     (finite_cohomology_restrict_of_isAffineOpen f hU M)
@@ -173,15 +163,8 @@ theorem isFiniteLocallyFree_pushforward_of_isLocallyConstant_fiberCohomologyFinr
     [IsReduced S] (h : IsLocallyConstant (fiberCohomologyFinrank M f 1)) :
     isFiniteLocallyFree S ((pushforward f).obj M) := by
   refine (isFiniteLocallyFree S).prop_of_iso (f.higherDirectImageZeroIso.app M)
-    (isFiniteLocallyFree_higherDirectImage_of_forall_isAffineOpen f M 0 fun U hU ↦ ?_)
+    (isFiniteLocallyFree_higherDirectImage_of_forall_isAffineOpen f M 0 fun U hU _ _ _ ↦ ?_)
   let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
-  have : IsProper ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) :=
-    inferInstanceAs (IsProper (f ∣_ U ≫ hU.isoSpec.hom))
-  have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  have : CompactSpace (f ⁻¹ᵁ U) := isCompact_iff_compactSpace.1 (f.isCompact_preimage hU.isCompact)
-  have : IsSeparated (terminal.from (f ⁻¹ᵁ U).toScheme) := by
-    rw [← terminal.comp_from (f ∣_ U ≫ hU.isoSpec.hom)]
-    infer_instance
   exact projective_cohomology_zero_of_isLocallyConstant_finrank_cohomology_one_fiber _
     (flat_stalk_restrict_of_isAffineOpen f hU M hM)
     (finite_cohomology_restrict_of_isAffineOpen f hU M)
@@ -196,15 +179,8 @@ theorem isFiniteLocallyFree_pushforward_of_forall_subsingleton_cohomology_one_fi
     (h : ∀ s : S, Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) 1)) :
     isFiniteLocallyFree S ((pushforward f).obj M) := by
   refine (isFiniteLocallyFree S).prop_of_iso (f.higherDirectImageZeroIso.app M)
-    (isFiniteLocallyFree_higherDirectImage_of_forall_isAffineOpen f M 0 fun U hU ↦ ?_)
+    (isFiniteLocallyFree_higherDirectImage_of_forall_isAffineOpen f M 0 fun U hU _ _ _ ↦ ?_)
   let _ : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) := ⟨f ∣_ U ≫ hU.isoSpec.hom⟩
-  have : IsProper ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) :=
-    inferInstanceAs (IsProper (f ∣_ U ≫ hU.isoSpec.hom))
-  have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  have : CompactSpace (f ⁻¹ᵁ U) := isCompact_iff_compactSpace.1 (f.isCompact_preimage hU.isCompact)
-  have : IsSeparated (terminal.from (f ⁻¹ᵁ U).toScheme) := by
-    rw [← terminal.comp_from (f ∣_ U ≫ hU.isoSpec.hom)]
-    infer_instance
   exact projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber _
     (flat_stalk_restrict_of_isAffineOpen f hU M hM)
     (finite_cohomology_restrict_of_isAffineOpen f hU M)
@@ -227,10 +203,9 @@ theorem isZero_higherDirectImage_of_forall_subsingleton_cohomology_fiber (n : �
   have : IsProper ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) :=
     inferInstanceAs (IsProper (f ∣_ U ≫ hU.isoSpec.hom))
   have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  have : CompactSpace (f ⁻¹ᵁ U) := isCompact_iff_compactSpace.1 (f.isCompact_preimage hU.isCompact)
-  have : IsSeparated (terminal.from (f ⁻¹ᵁ U).toScheme) := by
-    rw [← terminal.comp_from (f ∣_ U ≫ hU.isoSpec.hom)]
-    infer_instance
+  have : IsAffine U := hU
+  have := f.compactSpace_preimage_of_isCompact hU.isCompact
+  have := f.isSeparated_preimage U
   have : Subsingleton (Cohomology N n) :=
     subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber _
     (flat_stalk_restrict_of_isAffineOpen f hU M hM)
