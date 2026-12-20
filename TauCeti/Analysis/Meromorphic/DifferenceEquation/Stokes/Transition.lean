@@ -53,12 +53,9 @@ variable {z : ℂ}
 
 theorem stokesTransition_eq_iff (hF : (F z).det ≠ 0) {M : Matrix ι ι ℂ} :
     stokesTransition F G z = M ↔ F z * M = G z := by
-  constructor
-  · rintro rfl
-    exact mul_stokesTransition hF G
-  · intro h
-    rw [stokesTransition_apply, ← h,
-      Matrix.nonsing_inv_mul_cancel_left _ _ (isUnit_iff_ne_zero.mpr hF)]
+  rw [stokesTransition_apply]
+  let := Matrix.invertibleOfIsUnitDet (F z) (isUnit_iff_ne_zero.mpr hF)
+  exact (Matrix.inv_mul_eq_iff_eq_mul_of_invertible (F z) (G z) M).trans eq_comm
 
 @[simp] theorem stokesTransition_self (hF : (F z).det ≠ 0) :
     stokesTransition F F z = 1 := Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hF)
@@ -148,5 +145,52 @@ theorem stokesTransition_mul_eq_mul_stokesTransition (hF : HasSlopePoleBound q �
     (hF.blockUnitriangular hz).isUnit_det (hF.blockUnitriangular hqz).isUnit_det
 
 end HasSlopePoleBound
+
+variable {A B : ℂ → Matrix ι ι ℂ}
+
+/-- A pole-bounded intertwiner from the model to the target on a direction open. -/
+structure StokesGauge (q : ℂˣ) (μ : ι → ℤ) (A B : ℂ → Matrix ι ι ℂ) (c : ℂˣ) where
+  /-- The gauge matrix. -/
+  val : ℂ → Matrix ι ι ℂ
+  /-- The gauge is normalized to the identity outside the admissible domain. -/
+  outside : ∀ z ∉ admissibleDomain (q : ℂ) (c : ℂ), val z = 1
+  /-- The gauge is block unitriangular on the admissible domain, with each above-diagonal
+  block's pole order bounded by the slope gap. -/
+  bound : HasSlopePoleBound q μ c val
+  /-- The gauge intertwines the model and the target. -/
+  intertwines : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), val ((q : ℂ) * z) * B z = A z * val z
+
+attribute [simp] StokesGauge.outside
+
+namespace StokesGauge
+
+variable {c : ℂˣ} {F : ℂ → Matrix ι ι ℂ}
+  (hF : HasSlopePoleBound q μ c F)
+  (h : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), F ((q : ℂ) * z) * B z = A z * F z)
+
+/-- Normalize a local intertwiner by extending it by the identity off its direction open. -/
+noncomputable def ofLocal (hF : HasSlopePoleBound q μ c F)
+    (h : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), F ((q : ℂ) * z) * B z = A z * F z) :
+    StokesGauge q μ A B c where
+  val := (admissibleDomain (q : ℂ) (c : ℂ)).mulIndicator F
+  outside _ hz := Set.mulIndicator_of_notMem hz _
+  bound := hF.congr fun _ hz ↦ (Set.mulIndicator_of_mem hz _).symm
+  intertwines z hz := by
+    rw [Set.mulIndicator_of_mem hz,
+      Set.mulIndicator_of_mem ((mul_mem_admissibleDomain_iff q.ne_zero c.ne_zero).mpr hz)]
+    exact h z hz
+
+@[simp] theorem val_ofLocal (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)) :
+    (ofLocal hF h).val z = F z := Set.mulIndicator_of_mem hz _
+
+end StokesGauge
+
+@[ext] theorem StokesGauge.ext {c : ℂˣ} {S T : StokesGauge q μ A B c}
+    (h : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), S.val z = T.val z) : S = T := by
+  have he : S.val = T.val :=
+    (Set.mulIndicator_eq_self.mpr (Function.mulSupport_subset_iff'.mpr S.outside)).symm.trans
+      ((Set.mulIndicator_congr (fun z hz ↦ h z hz)).trans
+        (Set.mulIndicator_eq_self.mpr (Function.mulSupport_subset_iff'.mpr T.outside)))
+  cases S; cases T; congr
 
 end TauCeti

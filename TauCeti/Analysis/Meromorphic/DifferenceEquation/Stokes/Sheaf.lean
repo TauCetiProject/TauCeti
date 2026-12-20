@@ -104,10 +104,10 @@ variable {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ}
 
 @[ext] theorem ext {S T : StokesSection μ B U}
     (h : ∀ z ∈ stokesDomain U, S.val z = T.val z) : S = T := by
-  have he : S.val = T.val := funext fun z ↦ by
-    by_cases hz : z ∈ stokesDomain U
-    · exact h z hz
-    · rw [S.outside z hz, T.outside z hz]
+  have he : S.val = T.val :=
+    (Set.mulIndicator_eq_self.mpr (Function.mulSupport_subset_iff'.mpr S.outside)).symm.trans
+      ((Set.mulIndicator_congr (fun z hz ↦ h z hz)).trans
+        (Set.mulIndicator_eq_self.mpr (Function.mulSupport_subset_iff'.mpr T.outside)))
   cases S; cases T; congr
 
 instance : One (StokesSection μ B U) where
@@ -145,25 +145,22 @@ instance : Group (StokesSection μ B U) where
   mul_one S := ext fun z _ ↦ mul_one (S.val z)
   inv_mul_cancel S := ext fun z hz ↦ Matrix.nonsing_inv_mul _ (S.triangular z hz).isUnit_det
 
-open scoped Classical in
 /-- Extend a matrix satisfying the local section laws by the identity off the lift. -/
 def ofLocal (S : ℂ → Matrix ι ι ℂ)
     (ht : ∀ z ∈ stokesDomain U, (S z).BlockUnitriangular μ)
     (ha : ∀ i j, AnalyticOnNhd ℂ (fun z ↦ S z i j) (stokesDomain U))
     (hh : ∀ z ∈ stokesDomain U, S ((q : ℂ) * z) * B z = B z * S z) :
     StokesSection μ B U where
-  val z := if z ∈ stokesDomain U then S z else 1
-  outside z hz := ite_eq_right hz
-  triangular z hz := by rw [ite_eq_left hz]; exact ht z hz
-  analytic i j z hz := by
-    apply (ha i j z hz).congr
-    filter_upwards [(isOpen_stokesDomain U).mem_nhds hz] with w hw
-    rw [ite_eq_left hw]
+  val := (stokesDomain U).mulIndicator S
+  outside z hz := Set.mulIndicator_of_notMem hz _
+  triangular z hz := by rw [Set.mulIndicator_of_mem hz]; exact ht z hz
+  analytic i j := (ha i j).congr (isOpen_stokesDomain U) fun z hz ↦ by
+    rw [Set.mulIndicator_of_mem hz]
   horizontal z hz := by
-    rw [ite_eq_left hz, ite_eq_left (mul_mem_stokesDomain hz), hh z hz]
+    rw [Set.mulIndicator_of_mem hz, Set.mulIndicator_of_mem (mul_mem_stokesDomain hz), hh z hz]
 
 @[simp] theorem val_ofLocal (S : ℂ → Matrix ι ι ℂ) (ht ha hh) (hz : z ∈ stokesDomain U) :
-    (ofLocal (μ := μ) (B := B) (U := U) S ht ha hh).val z = S z := ite_eq_left hz
+    (ofLocal (μ := μ) (B := B) (U := U) S ht ha hh).val z = S z := Set.mulIndicator_of_mem hz _
 
 /-- Restrict horizontal sections to a smaller open of the quotient. -/
 def restrict (h : V ≤ U) : StokesSection μ B U →* StokesSection μ B V where
@@ -174,7 +171,8 @@ def restrict (h : V ≤ U) : StokesSection μ B U →* StokesSection μ B V wher
   map_mul' S T := ext fun z hz ↦ by simp only [val_ofLocal _ _ _ _ hz, val_mul]
 
 @[simp] theorem val_restrict (h : V ≤ U) (S : StokesSection μ B U) (hz : z ∈ stokesDomain V) :
-    (restrict h S).val z = S.val z := ite_eq_left hz
+    (restrict h S).val z = S.val z := by
+  simp only [restrict, MonoidHom.coe_mk, OneHom.coe_mk, val_ofLocal _ _ _ _ hz]
 
 @[simp] theorem restrict_rfl (S : StokesSection μ B U) : restrict le_rfl S = S :=
   ext fun _ hz ↦ val_restrict le_rfl S hz
@@ -214,19 +212,12 @@ exposed so that restriction maps have source and target the groups of sections. 
 
 @[simp] theorem mem_stokesDomain_iSup {κ : Type*} {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)} :
     z ∈ stokesDomain (iSup W) ↔ ∃ i, z ∈ stokesDomain (W i) := by
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    obtain ⟨i, hi⟩ := Opens.mem_iSup.mp hx
-    exact ⟨i, x, hi, rfl⟩
-  · rintro ⟨i, hi⟩
-    exact stokesDomain_mono (le_iSup W i) hi
+  simp only [stokesDomain, Opens.coe_iSup, Set.preimage_iUnion, Set.image_iUnion, Set.mem_iUnion]
 
 @[simp] theorem mem_stokesDomain_inf :
     z ∈ stokesDomain (U ⊓ V) ↔ z ∈ stokesDomain U ∧ z ∈ stokesDomain V := by
-  constructor
-  · exact fun hz ↦ ⟨stokesDomain_mono inf_le_left hz, stokesDomain_mono inf_le_right hz⟩
-  · rintro ⟨⟨x, hx, rfl⟩, h⟩
-    exact ⟨x, ⟨hx, val_mem_stokesDomain_iff.mp h⟩, rfl⟩
+  simp only [stokesDomain, Opens.coe_inf, Set.preimage_inter, Set.image_inter Units.val_injective,
+    Set.mem_inter_iff]
 
 open StokesSection in
 /-- Horizontal holomorphic block unitriangular sections glue uniquely over open covers. -/
@@ -252,9 +243,8 @@ theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix
   have ha (a b : ι) : AnalyticOnNhd ℂ (fun z ↦ F z a b) (stokesDomain (iSup W)) := by
     intro z hz
     obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
-    apply ((S i).analytic a b z hi).congr
-    filter_upwards [(isOpen_stokesDomain _).mem_nhds hi] with w hw
-    rw [he i w hw]
+    exact ((S i).analytic a b |>.congr (isOpen_stokesDomain _) (g := fun w ↦ F w a b)
+      fun w hw ↦ congrArg (fun M ↦ M a b) (he i w hw).symm) z hi
   have hh (z : ℂ) (hz : z ∈ stokesDomain (iSup W)) : F ((q : ℂ) * z) * B z = B z * F z := by
     obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
     rw [he i z hi, he i _ (mul_mem_stokesDomain hi), (S i).horizontal z hi]
@@ -306,50 +296,7 @@ def stokesOpen (hq : ‖(q : ℂ)‖ < 1) (c : ℂˣ) : Opens (ℂˣ ⧸ Subgrou
 
 variable {μ : ι → ℤ} {A B : ℂ → Matrix ι ι ℂ} {hq : ‖(q : ℂ)‖ < 1}
 
-/-- A pole-bounded intertwiner from the model to the target on a direction open. -/
-structure StokesGauge (q : ℂˣ) (μ : ι → ℤ) (A B : ℂ → Matrix ι ι ℂ) (c : ℂˣ) where
-  /-- The gauge matrix. -/
-  val : ℂ → Matrix ι ι ℂ
-  /-- The gauge is normalized to the identity outside the admissible domain. -/
-  outside : ∀ z ∉ admissibleDomain (q : ℂ) (c : ℂ), val z = 1
-  /-- The gauge is block unitriangular on the admissible domain, with each above-diagonal
-  block's pole order bounded by the slope gap. -/
-  bound : HasSlopePoleBound q μ c val
-  /-- The gauge intertwines the model and the target. -/
-  intertwines : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), val ((q : ℂ) * z) * B z = A z * val z
-
-attribute [simp] StokesGauge.outside StokesSection.outside
-
-namespace StokesGauge
-
-variable {c : ℂˣ} {F : ℂ → Matrix ι ι ℂ}
-  (hF : HasSlopePoleBound q μ c F)
-  (h : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), F ((q : ℂ) * z) * B z = A z * F z)
-
-open scoped Classical in
-/-- Normalize a local intertwiner by extending it by the identity off its direction open. -/
-def ofLocal (hF : HasSlopePoleBound q μ c F)
-    (h : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), F ((q : ℂ) * z) * B z = A z * F z) :
-    StokesGauge q μ A B c where
-  val z := if z ∈ admissibleDomain (q : ℂ) (c : ℂ) then F z else 1
-  outside _ hz := ite_eq_right hz
-  bound := hF.congr fun _ hz ↦ (ite_eq_left hz).symm
-  intertwines z hz := by
-    rw [ite_eq_left hz, ite_eq_left ((mul_mem_admissibleDomain_iff q.ne_zero c.ne_zero).mpr hz)]
-    exact h z hz
-
-@[simp] theorem val_ofLocal (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)) :
-    (ofLocal hF h).val z = F z := ite_eq_left hz
-
-end StokesGauge
-
-@[ext] theorem StokesGauge.ext {c : ℂˣ} {S T : StokesGauge q μ A B c}
-    (h : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), S.val z = T.val z) : S = T := by
-  have he : S.val = T.val := funext fun z ↦ by
-    by_cases hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)
-    · exact h z hz
-    · rw [S.outside z hz, T.outside z hz]
-  cases S; cases T; congr
+attribute [simp] StokesSection.outside
 
 namespace StokesSection
 
@@ -371,7 +318,8 @@ def transition (F : StokesGauge q μ A B c) (G : StokesGauge q μ A B d)
 
 @[simp] theorem val_transition (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d)
     (hz : z ∈ stokesDomain U) :
-    (transition F G hc hd).val z = stokesTransition F.val G.val z := ite_eq_left hz
+    (transition F G hc hd).val z = stokesTransition F.val G.val z := by
+  simp only [transition, val_ofLocal _ _ _ _ hz]
 
 @[simp] theorem transition_self (hc : U ≤ stokesOpen hq c) :
     transition F F hc hc = 1 := by
@@ -421,8 +369,9 @@ theorem transition_eq_inv_mul_transition_mul
     transition F' G' hc hd = P⁻¹ * transition F G hc hd * T := by
   apply ext
   intro z hz
-  simp only [val_transition _ _ _ _ hz, val_mul, val_inv, stokesTransition_apply, hf z hz, hg z hz,
-    Matrix.mul_inv_rev, Matrix.mul_assoc]
+  simp only [val_transition _ _ _ _ hz, val_mul, val_inv]
+  simpa only [stokesTransition_apply, hf z hz, hg z hz] using
+    stokesTransition_mul_right F.val G.val P.val T.val z
 
 end StokesSection
 
