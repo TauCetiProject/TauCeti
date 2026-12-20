@@ -184,13 +184,13 @@ theorem totalAnomalyCoefficient_eq_zero_of_lt_add (k l n i j : ℕ) (hij : i + j
       have hj0 : j = 0 := by omega
       subst l j
       apply Finset.sum_eq_zero
-      intro r hr
+      intro r _
       exact rawAnomalyCoefficient_zero_right (by omega) k i r
   · have hk0 : k = 0 := by omega
     have hi0 : i = 0 := by omega
     subst k i
     apply Finset.sum_eq_zero
-    intro r hr
+    intro r _
     exact rawAnomalyCoefficient_zero_left (by omega) l j r
 
 /-- No pair of surviving jet orders whose sum exceeds the bracket order has any supporting
