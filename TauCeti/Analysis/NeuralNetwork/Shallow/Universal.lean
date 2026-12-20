@@ -13,9 +13,9 @@ import Mathlib.Topology.Algebra.Order.Polynomial
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.IteratedDeriv.CompactConvergence
 import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
-import TauCeti.Analysis.InnerProductSpace.Ridge
 import TauCeti.Analysis.NeuralNetwork.Shallow.Convolution
 import TauCeti.Analysis.NeuralNetwork.Shallow.Polynomial
+import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
 
 /-!
@@ -25,20 +25,17 @@ This file proves the universal approximation theorem of Leshno, Lin, Pinkus and 
 one-hidden-layer neural networks on any real inner product space `E`, together with Hornik's and
 Cybenko's theorems for bounded and sigmoidal activations.
 
-The proof has two parts:
-1. **Reduction to one variable**: since the linear span of continuous ridge functions
-   `x ↦ h ⟪a, x⟫` is dense on compact sets (`TauCeti.denseOnCompacts_span_ridge`), density of
-   univariate networks with activation `σ` implies density of `E`-networks with activation `σ`
-   (`TauCeti.denseOnCompacts_shallowNetFunctions_of_real`), with no regularity on `σ`.
-2. **Univariate density**: for a continuous activation `σ : ℝ → ℝ`, the closure on compact sets
-   of `shallowNetFunctions σ ℝ` contains all convolutions `φ ⋆ σ` and their affine rescalings,
-   and taking difference quotients shows that if `ψ` is `C^k` with all affine rescalings in a
-   closed-on-compacts submodule `M`, then `t ↦ t ^ k * iteratedDeriv k ψ θ` lies in `M`
-   (`TauCeti.pow_mul_iteratedDeriv_mem_closureOnCompacts`).
-   If some monomial `t ^ k` is missing from the closure, then `iteratedDeriv k (φ ⋆ σ) = 0` for
-   every bump function `φ`, forcing `φ ⋆ σ` and hence `σ` to be a polynomial of degree `< k`.
+For a continuous activation `σ : ℝ → ℝ`, the closure on compact sets of
+`shallowNetFunctions σ ℝ` contains all convolutions `φ ⋆ σ` and their affine rescalings,
+and taking difference quotients shows that if `ψ` is `C^k` with all affine rescalings in a
+closed-on-compacts submodule `M`, then `t ↦ t ^ k * iteratedDeriv k ψ θ` lies in `M`
+(`TauCeti.pow_mul_iteratedDeriv_mem_closureOnCompacts`).
+If some monomial `t ^ k` is missing from the closure, then `iteratedDeriv k (φ ⋆ σ) = 0` for
+every bump function `φ`, forcing `φ ⋆ σ` and hence `σ` to be a polynomial of degree `< k`.
 
-Combining univariate density with the polynomial obstruction yields the characterization on any
+Combining univariate density with the reduction to one variable
+(`TauCeti.denseOnCompacts_shallowNetFunctions_of_real`) and the polynomial obstruction
+(`TauCeti.not_denseOnCompacts_shallowNetFunctions_of_polynomial`) yields the characterization on any
 nontrivial real inner product space: networks with continuous activation `σ` are dense on compact
 sets if and only if `σ` is not a polynomial function. Bounded nonconstant continuous activations
 and continuous activations with distinct limits at `±∞` are nonpolynomial, yielding Hornik's and
@@ -46,7 +43,6 @@ Cybenko's theorems.
 
 ## Main results
 
-* `TauCeti.denseOnCompacts_shallowNetFunctions_of_real`: reduction from `E` to `ℝ`.
 * `TauCeti.denseOnCompacts_shallowNetFunctions_real`: density on `ℝ` for continuous nonpolynomial
   activations.
 * `TauCeti.denseOnCompacts_shallowNetFunctions_iff`: the theorem of Leshno, Lin, Pinkus and
@@ -61,7 +57,7 @@ Cybenko's theorems.
   nonpolynomial activation function can approximate any function*, Neural Networks 6 (1993),
   861–867.
 * A. Pinkus, *Approximation theory of the MLP model in neural networks*, Acta Numerica 8 (1999),
-  143–195: Theorem 3.1, Propositions 3.3, 3.4, 3.7, and pp. 152–153.
+  143–195: Theorem 3.1, Propositions 3.4, 3.7, and pp. 152–153.
 * K. Hornik, *Approximation capabilities of multilayer feedforward networks*, Neural Networks 4
   (1991), 251–257.
 * G. Cybenko, *Approximation by superpositions of a sigmoidal function*, Math. Control Signals
@@ -70,28 +66,10 @@ Cybenko's theorems.
 
 public section
 
-open Filter MeasureTheory Polynomial Set
-open scoped Convolution RealInnerProductSpace Topology
+open Filter MeasureTheory Polynomial
+open scoped Convolution Topology
 
 namespace TauCeti
-
-/-- **Reduction to one variable.** If univariate one-hidden-layer networks with activation `σ` are
-dense on compact subsets of `ℝ`, then networks with activation `σ` are dense on compact subsets of
-any real inner product space `E`. No regularity of `σ` is assumed. -/
-theorem denseOnCompacts_shallowNetFunctions_of_real {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] {σ : ℝ → ℝ}
-    (hσ : DenseOnCompacts (shallowNetFunctions σ ℝ)) :
-    DenseOnCompacts (shallowNetFunctions σ E) := by
-  refine denseOnCompacts_span_ridge.of_approx ?_
-  rw [← coe_shallowNetSubmodule, ← (shallowNetSubmodule σ E).coe_closureOnCompacts]
-  refine SetLike.coe_subset_coe.mpr (Submodule.span_le.mpr ?_)
-  rintro _ ⟨a, h, hh, rfl⟩
-  have hh_cl : h ∈ closureOnCompacts (shallowNetFunctions σ ℝ) :=
-    mem_closureOnCompacts_iff.mpr fun K hK ε hε => denseOnCompacts_iff.mp hσ hK hh.continuousOn hε
-  exact Submodule.mem_closureOnCompacts.mpr (by
-    rw [coe_shallowNetSubmodule]
-    exact comp_mem_closureOnCompacts (e := fun x : E => ⟪a, x⟫) (by fun_prop)
-      (fun _ hg => compInner_mem_shallowNetFunctions hg a) hh_cl)
 
 /-- If the monomial `t ^ k` is absent from the compact-convergence closure of univariate
 networks with continuous activation `σ`, then convolution with any normed bump function is a
@@ -154,11 +132,8 @@ theorem denseOnCompacts_shallowNetFunctions_real {σ : ℝ → ℝ} (hσ : Conti
         (F := fun n => (ContDiffBump.shrinking (c := (0 : ℝ)) one_pos n).normed volume ⋆ σ)
         (Eventually.of_forall fun n => subset_closureOnCompacts _
           (exists_mem_degreeLT_convolution_of_pow_notMem hσ hk _)) fun K hK => ?_
-      exact ContDiffBump.tendstoUniformlyOn_normed_convolution
-        (ContDiffBump.tendsto_rOut_shrinking one_pos) one_pos
-        (((hK.cthickening (r := 1)).uniformContinuousOn_of_continuous hσ.continuousOn).mono
-          (Metric.thickening_subset_cthickening 1 K))
-        hσ.aestronglyMeasurable
+      exact ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn
+        (ContDiffBump.tendsto_rOut_shrinking one_pos) hK univ_mem hσ.continuousOn
     rw [closureOnCompacts_eval_degreeLT k] at hσ_cl
     obtain ⟨p, _, hp⟩ := hσ_cl
     exact hpoly ⟨p, fun t => congrFun hp t⟩
