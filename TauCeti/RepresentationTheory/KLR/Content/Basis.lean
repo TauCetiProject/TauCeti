@@ -78,6 +78,13 @@ theorem contentBasisOfReducedWords_apply
       contentNormalForm (P := P) ν (ω x.1) x.2.1 x.2.2 :=
   Module.Basis.mk_apply _ _ x
 
+/-- Every fixed-content central corner is free over the coefficient ring. This also gives
+freeness of `ContentQuiverHeckeAlgebra` for arbitrary colour types by support restriction. -/
+instance : Module.Free k
+    (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner :=
+  .of_basis (contentBasisOfReducedWords P n ν (permCoxeterSystem n).reducedWord
+    (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord)
+
 end QuiverHeckeAlgebra
 
 namespace ContentQuiverHeckeAlgebra
@@ -135,13 +142,6 @@ theorem val_basisOfReducedWords_apply
         (MvPolynomial.monomial x.2.1 (1 : k)) *
           e (fun r => (⟨x.2.2 r, x.2.2.apply_mem_support r⟩ : ν.support)) := by
   simp [basisOfReducedWords, supportSeqEquiv]
-
-/-- Fixed-content quiver Hecke algebras are free over the coefficient ring even when the
-colour type is infinite. -/
-instance : Module.Free k (ContentQuiverHeckeAlgebra P ν) :=
-  .of_basis (basisOfReducedWords P ν (permCoxeterSystem ν.degree).reducedWord
-    (permCoxeterSystem ν.degree).isReduced_reducedWord
-    (permCoxeterSystem ν.degree).wordProd_reducedWord)
 
 end ContentQuiverHeckeAlgebra
 
