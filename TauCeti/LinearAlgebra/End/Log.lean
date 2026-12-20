@@ -41,8 +41,8 @@ affine group acting on its coordinate ring, which is not finite-dimensional.
 * `Module.End.locallyUnipotentLog_eq_log`: for unipotent `u` the logarithm is `IsNilpotent.log u`.
 * `Module.End.map_locallyUnipotentLog`: an additive map intertwining two locally unipotent
   endomorphisms intertwines their logarithms.
-* `Module.End.comp_log_eq_log_comp` and `Module.End.comp_exp_smul_eq_exp_smul_comp_iff`: linear maps
-  which intertwine unipotent endomorphisms, and their logarithms.
+* `Module.End.comp_log_eq_log_comp` and `Module.End.comp_exp_eq_exp_comp_iff`: linear maps which
+  intertwine unipotent endomorphisms, and their logarithms.
 * `Module.End.locallyUnipotentLog_apply_eq_log_restrict`: on a `u`-stable subspace where `u - 1`
   is nilpotent, the logarithm is `IsNilpotent.log` of the restriction.
 * `Module.End.exists_pow_locallyUnipotentLog_apply_eq_zero`: the logarithm is locally nilpotent.
@@ -238,30 +238,23 @@ theorem comp_log_eq_log_comp {R M M' : Type*} [Semiring R] [AddCommGroup M] [Mod
 
 /-- The logarithm undoes the exponential of a nilpotent endomorphism. The coefficient semiring needs
 no rational scalars: `IsNilpotent.log_exp` applies to the rational algebra of the endomorphisms. -/
+@[simp]
 theorem log_exp {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] [Module ℚ M]
     {N : Module.End R M} (hN : IsNilpotent N) : IsNilpotent.log (IsNilpotent.exp N) = N := by
   let : Algebra ℚ (Module.End R M) := Algebra.ofModule smul_mul_assoc mul_smul_comm
   exact IsNilpotent.log_exp hN
 
-/-- For nilpotent `N` and `N'` and an invertible scalar `a`, a linear map `f` satisfies
-`f ∘ exp (a • N) = exp ((a * b) • N') ∘ f` exactly when `f ∘ N = (b • N') ∘ f`. -/
-theorem comp_exp_smul_eq_exp_smul_comp_iff {R M M' : Type*} [CommSemiring R]
+/-- For nilpotent `N` and `N'`, a linear map intertwines `exp N` and `exp N'` exactly when it
+intertwines `N` and `N'`. -/
+theorem comp_exp_eq_exp_comp_iff {R M M' : Type*} [Semiring R]
     [AddCommGroup M] [Module R M] [Module ℚ M] [AddCommGroup M'] [Module R M'] [Module ℚ M']
     {f : M →ₗ[R] M'} {N : Module.End R M} {N' : Module.End R M'}
-    (hN : IsNilpotent N) (hN' : IsNilpotent N')
-    {a b : R} (ha : IsUnit a) :
-    f ∘ₗ IsNilpotent.exp (a • N) = IsNilpotent.exp ((a * b) • N') ∘ₗ f ↔
-      f ∘ₗ N = (b • N') ∘ₗ f := by
-  constructor
-  · intro h
-    have h1 := comp_log_eq_log_comp (IsNilpotent.isNilpotent_exp_sub_one (hN.smul a))
-      (IsNilpotent.isNilpotent_exp_sub_one (hN'.smul (a * b))) h
-    rw [log_exp (hN.smul a), log_exp (hN'.smul (a * b)),
-      LinearMap.comp_smul, mul_smul, LinearMap.smul_comp] at h1
-    exact ha.smul_left_cancel.mp h1
-  · intro h
-    refine LinearMap.ext (map_exp _ (hN.smul a) (hN'.smul (a * b)) f fun x ↦ ?_)
-    simpa [mul_smul] using congrArg (a • ·) (LinearMap.congr_fun h x)
+    (hN : IsNilpotent N) (hN' : IsNilpotent N') :
+    f ∘ₗ IsNilpotent.exp N = IsNilpotent.exp N' ∘ₗ f ↔ f ∘ₗ N = N' ∘ₗ f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ LinearMap.ext (map_exp _ hN hN' f (LinearMap.congr_fun h))⟩
+  have h1 := comp_log_eq_log_comp (IsNilpotent.isNilpotent_exp_sub_one hN)
+    (IsNilpotent.isNilpotent_exp_sub_one hN') h
+  rwa [log_exp hN, log_exp hN'] at h1
 
 end Module.End
 

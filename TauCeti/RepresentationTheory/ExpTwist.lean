@@ -32,13 +32,16 @@ variable {E W V : Type*} [CommRing E] [Monoid W] [AddCommGroup V] [Module E V] [
 
 /-- The twist `w ↦ exp (σ w • N) * ρ w` of a representation `ρ` by the exponential of a nilpotent
 operator `N`. The operators `ρ w` scale `N` by `χ w`, and `σ` is a cocycle for `χ`. -/
-noncomputable def expTwist (hN : IsNilpotent N) (hχ : χ 1 = 1)
+noncomputable def expTwist (hN : IsNilpotent N)
     (h : ∀ w, ρ w * N = (χ w • N) * ρ w) (hσ : ∀ w w', σ (w * w') = σ w + χ w * σ w') :
     Representation E W V where
   toFun w := exp (σ w • N) * ρ w
   map_one' := by
-    have h1 : σ 1 = 0 := by simpa [hχ] using hσ 1 1
-    simp [h1]
+    -- `hσ 1 1` gives `χ 1 * σ 1 = 0`, and `h 1` gives `N = χ 1 • N`.
+    have hσ1 : χ 1 * σ 1 = 0 := by simpa using hσ 1 1
+    have hN1 : N = χ 1 • N := by simpa using h 1
+    have h0 : σ 1 • N = 0 := by rw [hN1, smul_smul, mul_comm, hσ1, zero_smul]
+    rw [h0, exp_zero, map_one, one_mul]
   map_mul' w w' := by
     have hadd (a b : E) : exp ((a + b) • N) = exp (a • N) * exp (b • N) := by
       simpa only [Units.val_mul, TauCeti.coe_expSMulHom, toAdd_mul, toAdd_ofAdd] using
@@ -54,9 +57,9 @@ noncomputable def expTwist (hN : IsNilpotent N) (hχ : χ 1 = 1)
 
 /-- The operators of the twisted representation. -/
 @[simp]
-theorem expTwist_apply (hN : IsNilpotent N) (hχ : χ 1 = 1)
+theorem expTwist_apply (hN : IsNilpotent N)
     (h : ∀ w, ρ w * N = (χ w • N) * ρ w) (hσ : ∀ w w', σ (w * w') = σ w + χ w * σ w') (w : W) :
-    expTwist hN hχ h hσ w = exp (σ w • N) * ρ w :=
+    expTwist hN h hσ w = exp (σ w • N) * ρ w :=
   (rfl)
 
 end Representation
