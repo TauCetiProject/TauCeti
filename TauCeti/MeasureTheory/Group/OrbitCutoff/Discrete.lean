@@ -80,6 +80,9 @@ variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X] [Group H] [MulAct
 
 /-- A proper action of `H` on a σ-compact Hausdorff space has an orbit cutoff for every nonzero
 s-finite right invariant measure `ν` on `H` that is finite on compact sets. -/
+@[to_additive /-- A proper additive action of `H` on a σ-compact Hausdorff space has an additive
+orbit cutoff for every nonzero s-finite right invariant measure `ν` on `H` that is finite on
+compact sets. -/]
 instance hasOrbitCutoff_of_properSMul {ν : Measure H} [SFinite ν] [ν.IsMulRightInvariant]
     [IsFiniteMeasureOnCompacts ν] [NeZero ν] [SigmaCompactSpace X] [T2Space X]
     [OpensMeasurableSpace X] [ProperSMul H X] : HasOrbitCutoff ν X := by
@@ -132,6 +135,9 @@ variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X] [Group H] [MulAct
 
 /-- For a countable group with counting measure, the integral over `H \ X` of an invariant
 function `F ≥ 0` against an orbit cutoff is its integral over any fundamental domain. -/
+@[to_additive /-- For a countable additive group with counting measure, the integral over `H \ X`
+of an invariant function `F ≥ 0` against an additive orbit cutoff is its integral over any additive
+fundamental domain. -/]
 theorem IsOrbitCutoff.lintegral_withDensity_eq_setLIntegral
     (hβ : IsOrbitCutoff (count : Measure H) β) (hs : IsFundamentalDomain H s μ) {F : X → ℝ≥0∞}
     (hF : Measurable F) (hF_inv : ∀ (h : H) (x : X), F (h • x) = F x) :
@@ -146,6 +152,9 @@ theorem IsOrbitCutoff.lintegral_withDensity_eq_setLIntegral
 
 /-- The total mass of the measure computing integrals over `H \ X`, for a countable group with
 counting measure, is the covolume of the action. -/
+@[to_additive addCutoffMeasure_univ_eq_addCovolume /-- The total mass of the measure computing
+integrals over `H \ X`, for a countable additive group with counting measure, is the additive
+covolume of the action. -/]
 theorem cutoffMeasure_univ_eq_covolume [HasOrbitCutoff (count : Measure H) X]
     [HasFundamentalDomain H X μ] :
     (count : Measure H).cutoffMeasure μ univ = covolume H X μ := by
@@ -190,6 +199,9 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
 omit [LocallyCompactSpace G] [SecondCountableTopology G] in
 /-- **Unfolding over a discrete subgroup** (Weil's formula): for `f` integrable for a left Haar
 measure `μ`, `g ↦ ∑ γ, f (γ g)` is integrable over `Γ \ G` and its integral is `∫ f dμ`. -/
+@[to_additive _root_.MeasureTheory.AddSubgroup.integral_cutoffMeasure_tsum /-- **Unfolding over a
+discrete additive subgroup** (Weil's formula): for `f` integrable for a left additive Haar measure
+`μ`, `g ↦ ∑ γ, f (γ + g)` is integrable over `Γ \ G` and its integral is `∫ f dμ`. -/]
 theorem integral_cutoffMeasure_tsum [SigmaCompactSpace G]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {f : G → E} (hf : Integrable f μ) :
@@ -249,8 +261,12 @@ theorem integral_cutoffMeasure_mul_right [SigmaCompactSpace G]
     hF_inv).integral_eq
 
 /-- The measure computing integrals over `Γ \ G` is not zero. -/
-instance : NeZero (Γ.cutoffMeasure μ) :=
+@[to_additive _root_.MeasureTheory.AddSubgroup.instNeZeroCutoffMeasure /-- The measure computing
+integrals over `Γ \ G` is not zero. -/]
+instance instNeZeroCutoffMeasure : NeZero (Γ.cutoffMeasure μ) :=
   ⟨fun h_zero ↦ by
+    have : Countable Γ := Γ.countable_of_discreteTopology
+    have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
     have h_map : ((Γ.cutoffMeasure μ).prod count).map (fun p : G × Γ ↦ p.2 • p.1) = μ :=
       measurePreserving_cutoffMeasure.map_eq
     simp only [h_zero, zero_prod, Measure.map_zero] at h_map
@@ -283,10 +299,15 @@ theorem isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
 
 /-- **A cocompact discrete subgroup has finite covolume**: if `Γ C = G` for a compact set `C`, the
 measure computing integrals over `Γ \ G` is finite. -/
+@[to_additive _root_.MeasureTheory.AddSubgroup.isFiniteMeasure_cutoffMeasure_of_isCompact /-- **A
+cocompact discrete additive subgroup has finite covolume**: if `Γ + C = G` for a compact set `C`,
+the measure computing integrals over `Γ \ G` is finite. -/]
 theorem isFiniteMeasure_cutoffMeasure_of_isCompact {C : Set G} (hC : IsCompact C)
     (hΓC : (Γ : Set G) * C = univ) : IsFiniteMeasure (Γ.cutoffMeasure μ) := by
   -- The number of `γ` with `γ x ∈ C` is at least one; by unfolding its integral over `Γ \ G` is
   -- `μ C < ∞`.
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
   set σ : Measure G := Γ.cutoffMeasure μ
   let E : Set (G × Γ) := (fun p : G × Γ ↦ p.2 • p.1) ⁻¹' C
   have h_one_le (x : G) : 1 ≤ count (Prod.mk x ⁻¹' E) := by
@@ -303,6 +324,9 @@ theorem isFiniteMeasure_cutoffMeasure_of_isCompact {C : Set G} (hC : IsCompact C
 
 /-- **Continuous invariant functions are integrable over a cocompact quotient**: if `Γ C = G` for a
 compact set `C`, every continuous left `Γ`-invariant function `f` is integrable over `Γ \ G`. -/
+@[to_additive _root_.MeasureTheory.AddSubgroup.integrable_cutoffMeasure_of_isCompact /--
+**Continuous invariant functions are integrable over a cocompact quotient**: if `Γ + C = G` for a
+compact set `C`, every continuous left `Γ`-invariant function `f` is integrable over `Γ \ G`. -/]
 theorem integrable_cutoffMeasure_of_isCompact {F : Type*} [NormedAddCommGroup F] {C : Set G}
     (hC : IsCompact C) (hΓC : (Γ : Set G) * C = univ) {f : G → F} (hf : Continuous f)
     (hinv : ∀ γ ∈ Γ, ∀ x, f (γ * x) = f x) : Integrable f (Γ.cutoffMeasure μ) := by
