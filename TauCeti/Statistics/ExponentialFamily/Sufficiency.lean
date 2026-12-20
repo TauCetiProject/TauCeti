@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.ExponentialFamily.Basic
 public import TauCeti.Statistics.Sufficiency.Basic
+import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Statistics.Sufficiency.Factorization
 
 /-!
@@ -29,9 +30,15 @@ variable {Θ X E : Type*} [MeasurableSpace X] [StandardBorelSpace X]
 /-- The canonical statistic is sufficient for any family of probability measures obtained
 by exponential tilting along that statistic. -/
 theorem isSufficientStatistic_exponentialFamilyMeasure [Nonempty Θ] {P : Θ → Measure X}
-    [∀ θ, IsProbabilityMeasure (P θ)] (μ : Measure X) [SFinite μ] {T : X → E}
+    [∀ θ, IsProbabilityMeasure (P θ)] (μ : Measure X) {T : X → E}
     (hT : Measurable T) (η : Θ → E) (hP : ∀ θ, P θ = exponentialFamilyMeasure μ T (η θ)) :
     IsSufficientStatistic P T := by
+  obtain ⟨θ₀⟩ := ‹Nonempty Θ›
+  have : SigmaFinite μ := by
+    apply Measure.sigmaFinite_of_integrable_exp (f := fun x ↦ ⟪η θ₀, T x⟫)
+    by_contra h
+    apply NeZero.ne (P θ₀)
+    rw [hP, exponentialFamilyMeasure_def, tilted_of_not_integrable h]
   let Z (θ : Θ) := ∫ x, Real.exp ⟪η θ, T x⟫ ∂μ
   let g (θ : Θ) (t : E) := Real.exp ⟪η θ, t⟫ / Z θ
   have hg (θ : Θ) : Measurable (g θ) ∧ ∀ t, 0 ≤ g θ t := by
