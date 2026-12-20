@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.CompactSupport
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.ExtChartAt.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
@@ -134,17 +135,11 @@ theorem continuous_integralTopForm_of_continuousOn_inChartAt
     Module.finBasisOfFinrankEq ℝ E (by simpa using l.card_eq.symm)
   -- A finite chart cover of `K` whose coordinate images have compact closures in the targets.
   obtain ⟨n, α, u, B, hu, hcover⟩ := exists_finite_precompact_chart_cover (I := I) hK
-  have hint (p : P) : IntegrableTopForm (θ p) := by
-    refine (θ p).integrableTopForm_of_open_cover
-      (hK.of_isClosed_subset (isClosed_tsupport _) (hsupp p)) b α u (fun i ↦ (hu i).1)
-      (fun i ↦ by simpa only [extChartAt_source] using (hu i).2.1) ((hsupp p).trans hcover)
-      fun i ↦ ?_
-    have hcont : ContinuousOn ((θ p).signedInChartAt b (α i) fun _ ↦ 1)
-        (extChartAt I (α i)).target :=
-      (θ p).continuousOn_signedInChartAt b (α i) _ continuous_const
-        ((hθ (α i)).comp (Continuous.prodMk_right p).continuousOn fun _ hz ↦ ⟨mem_univ _, hz⟩)
-    exact ((hcont.mono (hu i).2.2.2.1).integrableOn_compact (hu i).2.2.1).mono_set
-      (hu i).2.2.2.2
+  have hint (p : P) : IntegrableTopForm (θ p) :=
+    (θ p).integrableTopForm_of_continuousOn_inChartAt
+      (hK.of_isClosed_subset (isClosed_tsupport _) (hsupp p))
+      (fun α ↦ (hθ α).comp (Continuous.prodMk_right p).continuousOn
+        fun _ hz ↦ ⟨mem_univ _, hz⟩) b
   have heq (p : P) := integralTopForm_eq_sum_disjointed_chart_integrals l (θ p) (hint p) b α u
     (fun i ↦ (hu i).1) (fun i ↦ (hu i).2.1) ((hsupp p).trans hcover)
   simp only [heq]
