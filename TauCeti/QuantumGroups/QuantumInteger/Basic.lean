@@ -326,22 +326,6 @@ theorem quantumInteger_eq_zero_iff {q : K} (hq : q ≠ 0) (r : ℤ) :
     zpow_neg]
   constructor <;> intro h <;> field_simp at h ⊢ <;> linear_combination h
 
-/-- At a nonzero parameter with q² ≠ 1, the quantum integer `[1]_q` is nonzero. -/
-theorem quantumInteger_one_ne_zero_of_sq_ne_one {q : K} (hq0 : q ≠ 0)
-    (hq : q ^ 2 ≠ 1) : quantumInteger q 1 ≠ 0 := by
-  intro h
-  exact hq (by simpa using (quantumInteger_eq_zero_iff hq0 1).mp h)
-
-/-- At q² = 1, every totalized quantum integer is zero over any field. -/
-theorem quantumInteger_eq_zero_of_sq_eq_one (q : K) (hq : q ^ 2 = 1) (r : ℤ) :
-    quantumInteger q r = 0 := by
-  have hq0 : q ≠ 0 := by
-    intro h
-    rw [h] at hq
-    norm_num at hq
-  apply (quantumInteger_eq_zero_iff hq0 r).mpr
-  simp only [zpow_mul, zpow_ofNat, hq, one_zpow]
-
 /-- Every nonzero-index quantum integer is nonzero at a generic parameter. -/
 theorem quantumInteger_ne_zero {q : K} (hq : IsGenericQuantumParameter q) {r : ℤ}
     (hr : r ≠ 0) : quantumInteger q r ≠ 0 := by

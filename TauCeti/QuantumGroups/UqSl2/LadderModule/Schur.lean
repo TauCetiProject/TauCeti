@@ -25,11 +25,7 @@ This file extracts `LadderModule.schurScalar` from the highest coordinate of an 
 The scalar formula `apply_eq_schurScalar_smul` only needs the source degree's condition, and
 `schurScalar_comp` only needs the middle degree’s finite condition.
 
-The opposite-sign theorem `hom_eq_zero_of_sign_ne` uses the finite condition at every degree.
-At `q² = 1`, `hom_eq_zero_of_sign_ne_of_sq_eq_one` needs no finite condition. In degree one,
-`hom_eq_zero_of_sign_ne_degreeOne` combines the two cases for every nonzero parameter,
-including `q = ±1` and the primitive fourth roots `q = ±i`. On simple endomorphism modules, the
-scalar agrees with
+On simple endomorphism modules, the scalar agrees with
 `TauCeti.endAlgEquivSelfOfIsSimpleModule`.
 
 ## References
@@ -68,53 +64,6 @@ theorem apply_vec_zero_eq_schurScalar_smul
   have h0 := (e_smul_eq_zero_iff hqn (f (vec q m ε 0))).mp (by rw [← f.map_smul]; simp)
   rw [← vec_coe (0 : Fin (n + 1))] at h0
   simpa only [Fin.val_zero, Nat.cast_zero, schurScalar] using h0
-
-/-- Finite quantum-integer nonvanishing makes opposite signed ladders of any equal degree
-have no intertwiners. -/
-theorem hom_eq_zero_of_sign_ne
-    (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0) (hε : ε ≠ δ)
-    (φ : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q m δ) : φ = 0 := by
-  apply hom_ext hq
-  rw [LinearMap.zero_apply, apply_vec_zero_eq_schurScalar_smul hq φ]
-  have hk := φ.map_smul (k q) (vec q m ε 0)
-  rw [k_smul_vec, φ.map_smul_of_tower, apply_vec_zero_eq_schurScalar_smul hq φ,
-    smul_comm (k q), k_smul_vec, smul_smul] at hk
-  simp only [mul_zero, sub_zero, zpow_natCast] at hk
-  have hc := congrArg (fun v => (basis q m δ).repr v 0) hk
-  simp only [map_smul, smul_apply, smul_eq_mul, smul_smul] at hc
-  simp only [basis_repr_vec, Fin.val_zero, Nat.cast_zero, ite_true, mul_one] at hc
-  rw [mul_comm (schurScalar φ)] at hc
-  have ha : schurScalar φ = 0 := by
-    by_contra ha
-    have hs := mul_right_cancel₀ (pow_ne_zero m (Fact.out : q ≠ 0))
-      (mul_right_cancel₀ ha hc)
-    exact hε (Units.ext (by exact_mod_cast hs))
-  simp only [ha, zero_smul]
-
-/-- At q² = 1, opposite signed ladders of every degree have no intertwiners,
-without quantum-integer nonvanishing conditions. -/
-theorem hom_eq_zero_of_sign_ne_of_sq_eq_one (hq : q ^ 2 = 1) (hε : ε ≠ δ)
-    (φ : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q m δ) : φ = 0 := by
-  ext x
-  have h := φ.map_smul (k q) x
-  rw [k_smul_of_sq_eq_one (ε := ε) hq, φ.map_smul_of_tower,
-    k_smul_of_sq_eq_one (ε := δ) hq] at h
-  have hc : (((ε : ℂ) - (δ : ℂ)) * q ^ m) • φ x = 0 := by
-    rw [sub_mul, sub_smul, h, sub_self]
-  have hs : (ε : ℂ) ≠ (δ : ℂ) := fun h => hε (Units.ext (by exact_mod_cast h))
-  exact (smul_eq_zero.mp hc).resolve_left
-    (mul_ne_zero (sub_ne_zero.mpr hs) (pow_ne_zero m (Fact.out : q ≠ 0)))
-
-/-- Every actual intertwiner between different signed degree-one ladders vanishes for all
-nonzero parameters, including q = ±1 and the coincident-spectrum parameters q² = −1. -/
-theorem hom_eq_zero_of_sign_ne_degreeOne (hε : ε ≠ δ)
-    (φ : LadderModule q 1 ε →ₗ[UqSl2 q] LadderModule q 1 δ) : φ = 0 := by
-  by_cases hq : q ^ 2 = 1
-  · exact hom_eq_zero_of_sign_ne_of_sq_eq_one hq hε φ
-  · apply hom_eq_zero_of_sign_ne (hε := hε) (φ := φ)
-    intro r hr hm
-    obtain rfl : r = 1 := by omega
-    exact quantumInteger_one_ne_zero_of_sq_ne_one Fact.out hq
 
 /-- The Schur scalar is the highest coordinate of the image of the highest vector. -/
 theorem schurScalar_eq_repr_apply_vec_zero

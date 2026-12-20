@@ -33,7 +33,6 @@ where `[r]_q` is the symmetric quantum integer and the out-of-range vectors `v_(
 These are the signed simple modules of `U_q(sl₂)`. For a generic parameter (nonzero and not a
 root of unity), `L_m^ε` is a simple module whose endomorphisms are the complex scalars (Schur's
 lemma), and `L_m^ε` and `L_n^δ` are isomorphic only when `m = n` and `ε = δ`.
-For degree one, simplicity holds exactly when `q² ≠ 1`.
 
 A vector `v` of weight `ε q^m` in any `UqSl2 q`-module, killed by `E` and by `F^(m+1)`,
 determines a unique module map from `L_m^ε` that sends `v₀` to `v`, and more generally sends
@@ -342,38 +341,6 @@ theorem kInv_smul_basis (i : Fin (m + 1)) :
     kInv q • basis q m ε i = (ε * q ^ (2 * (i : ℤ) - m)) • basis q m ε i := by
   simpa only [vec_coe] using (kInv_smul_vec (q := q) (m := m) (ε := ε) i)
 
-/-- E acts by zero on every signed ladder at q² = 1. -/
-theorem e_smul_eq_zero_of_sq_eq_one (hq : q ^ 2 = 1) (x : LadderModule q m ε) : e q • x = 0 := by
-  have he : Algebra.lsmul ℂ ℂ (LadderModule q m ε) (e q) = 0 := by
-    apply (basis q m ε).ext
-    intro i
-    simp only [Algebra.lsmul_coe, LinearMap.zero_apply, e_smul_basis,
-      quantumInteger_eq_zero_of_sq_eq_one q hq, mul_zero, zero_smul]
-  exact LinearMap.congr_fun he x
-
-/-- F acts by zero on every signed ladder at q² = 1. -/
-theorem f_smul_eq_zero_of_sq_eq_one (hq : q ^ 2 = 1) (x : LadderModule q m ε) : f q • x = 0 := by
-  have hf : Algebra.lsmul ℂ ℂ (LadderModule q m ε) (f q) = 0 := by
-    apply (basis q m ε).ext
-    intro i
-    simp only [Algebra.lsmul_coe, LinearMap.zero_apply, f_smul_basis,
-      quantumInteger_eq_zero_of_sq_eq_one q hq, zero_smul]
-  exact LinearMap.congr_fun hf x
-
-/-- K is the scalar ε q^m on every degree-m signed ladder at q² = 1. -/
-theorem k_smul_of_sq_eq_one (hq : q ^ 2 = 1) (x : LadderModule q m ε) :
-    k q • x = ((ε : ℂ) * q ^ m) • x := by
-  have hpow (i : Fin (m + 1)) : q ^ ((m : ℤ) - 2 * (i : ℤ)) = q ^ m := by
-    rw [zpow_sub₀ (Fact.out : q ≠ 0), zpow_mul]
-    norm_num only [zpow_ofNat, hq, one_zpow, one_pow, div_one, zpow_natCast]
-  have hk : Algebra.lsmul ℂ ℂ (LadderModule q m ε) (k q) =
-      ((ε : ℂ) * q ^ m) • LinearMap.id := by
-    apply (basis q m ε).ext
-    intro i
-    simp only [Algebra.lsmul_coe, LinearMap.smul_apply, LinearMap.id_apply,
-      k_smul_basis, hpow]
-  exact LinearMap.congr_fun hk x
-
 /-- The action of the powers of `E` on the ladder vectors. -/
 theorem e_pow_smul_vec (n : ℕ) (j : ℤ) :
     e q ^ n • vec q m ε j =
@@ -621,77 +588,6 @@ theorem e_smul_eq_zero_iff
   · intro hx
     rw [hx, smul_comm (e q)]
     simp
-
-
-section DegreeOne
-
-variable (q ε)
-
-omit [Fact (q ≠ 0)] in
-private def projectionLinear : Module.End ℂ (LadderModule q 1 ε) :=
-  (basis q 1 ε).constr ℂ ![basis q 1 ε 0, 0]
-
-omit [Fact (q ≠ 0)] in
-@[simp] private theorem projectionLinear_basis (i : Fin 2) :
-    projectionLinear q ε (basis q 1 ε i) = ![basis q 1 ε 0, 0] i := by
-  simp [projectionLinear]
-
-private theorem projection_e (hq : q ^ 2 = 1) (x : LadderModule q 1 ε) :
-    projectionLinear q ε (e q • x) = e q • projectionLinear q ε x := by
-  rw [e_smul_eq_zero_of_sq_eq_one hq x, map_zero]
-  exact (e_smul_eq_zero_of_sq_eq_one hq (projectionLinear q ε x)).symm
-
-private theorem projection_f (hq : q ^ 2 = 1) (x : LadderModule q 1 ε) :
-    projectionLinear q ε (f q • x) = f q • projectionLinear q ε x := by
-  rw [f_smul_eq_zero_of_sq_eq_one hq x, map_zero]
-  exact (f_smul_eq_zero_of_sq_eq_one hq (projectionLinear q ε x)).symm
-
-private theorem projection_k (hq : q ^ 2 = 1) (x : LadderModule q 1 ε) :
-    projectionLinear q ε (k q • x) = k q • projectionLinear q ε x := by
-  rw [k_smul_of_sq_eq_one hq x, map_smul]
-  exact (k_smul_of_sq_eq_one hq (projectionLinear q ε x)).symm
-
-/-- At q² = 1 the first basis coordinate projection is a genuine Uq endomorphism. -/
-private def degreeOneEndpointProjection (hq : q ^ 2 = 1) :
-    Module.End (UqSl2 q) (LadderModule q 1 ε) :=
-  homOfVec (projectionLinear q ε)
-    (fun j _ => projection_e q ε hq (vec q 1 ε j))
-    (fun j _ => projection_f q ε hq (vec q 1 ε j))
-    (fun j _ => projection_k q ε hq (vec q 1 ε j))
-
-/-- The endpoint projection fixes the first basis vector and kills the second. -/
-@[simp] private theorem degreeOneEndpointProjection_basis (hq : q ^ 2 = 1) (i : Fin 2) :
-    degreeOneEndpointProjection q ε hq (basis q 1 ε i) = ![basis q 1 ε 0, 0] i := by
-  simp [degreeOneEndpointProjection]
-
-/-- At q² = 1 the signed degree-one ladder is not a simple Uq module. -/
-private theorem not_isSimpleModule_one (hq : q ^ 2 = 1) :
-    ¬ IsSimpleModule (UqSl2 q) (LadderModule q 1 ε) := by
-  intro hs
-  -- Register the supplied simplicity assumption for the injectivity instance below.
-  have := hs
-  have hn : degreeOneEndpointProjection q ε hq ≠ 0 := by
-    intro h
-    have h0 := LinearMap.congr_fun h (basis q 1 ε 0)
-    have hz : basis q 1 ε 0 = 0 := by simpa using h0
-    exact (basis q 1 ε).ne_zero 0 hz
-  have hi := LinearMap.injective_of_ne_zero hn
-  have hz : basis q 1 ε 1 = 0 := hi (by simp)
-  exact (basis q 1 ε).ne_zero 1 hz
-
-/-- The signed degree-one ladder is simple exactly when q² ≠ 1. -/
-theorem isSimpleModule_one_iff :
-    IsSimpleModule (UqSl2 q) (LadderModule q 1 ε) ↔ q ^ 2 ≠ 1 := by
-  constructor
-  · intro hs hq
-    exact not_isSimpleModule_one q ε hq hs
-  · intro hq
-    apply isSimpleModule (m := 1) (ε := ε)
-    intro r hr hm
-    obtain rfl : r = 1 := by omega
-    exact quantumInteger_one_ne_zero_of_sq_ne_one Fact.out hq
-
-end DegreeOne
 
 /-- The `UqSl2 q`-module map `L_m^ε → V` determined by a vector `v` of weight `ε q^m` killed by
 `E` and by `F^(m+1)`. It sends `v_j` to `F^j v / ([1]_q ⋯ [j]_q)`. -/
