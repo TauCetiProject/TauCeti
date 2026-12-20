@@ -19,7 +19,8 @@ Let `T : R ⥤ (C ⥤ C)` be a `k`-linear functor and let `Θ : E →ₐ[k] CatC
 homomorphism to the centre of `C`. For objects `V W` of `R`, the morphism `φ : V ⟶ W` and the
 element `f : E` give the morphism `T φ ≫ (T W ◁ Θ f)` from `T V` to `T W`.
 This file extends this assignment to a `k`-linear map on `E ⊗[k] (V ⟶ W)` and proves that it is
-compatible with composition, with units and with tensor products of morphisms.
+compatible with composition and with the unit of the lax monoidal structure of `T`. It is also
+compatible with tensor products of morphisms whenever `Θ f` commutes with `T Y`.
 
 ## Main results
 
@@ -28,8 +29,11 @@ compatible with composition, with units and with tensor products of morphisms.
 * `CategoryTheory.Functor.catCenterAct_tmul`: its value on a pure tensor.
 * `CategoryTheory.Functor.catCenterAct_one_tmul`: the element `1 : E` acts as `T.map`.
 * `CategoryTheory.Functor.catCenterAct_comp`: compatibility with composition.
-* `CategoryTheory.Functor.catCenterAct_unit`: compatibility with the tensor unit.
-* `CategoryTheory.Functor.catCenterAct_tensorHom`: compatibility with tensor products of morphisms.
+* `CategoryTheory.Functor.ε_comp_catCenterAct_tensorUnit`: compatibility with the lax unit `ε`.
+* `CategoryTheory.Functor.catCenterAct_tensorUnit`: the same, as a conjugation by the unit
+  isomorphism of a monoidal functor.
+* `CategoryTheory.Functor.catCenterAct_tensorHom`: compatibility with tensor products of
+  morphisms, when `Θ f` commutes with `T Y`.
 
 ## References
 
@@ -59,8 +63,14 @@ variable {k : Type u} [CommRing k] {R : Type r} [Category.{v} R] [Preadditive R]
 noncomputable def catCenterAct (V W : R) : E ⊗[k] (V ⟶ W) →ₗ[k] (T.obj V ⟶ T.obj W) :=
   TensorProduct.lift <| LinearMap.mk₂ k
     (fun f φ => T.map φ ≫ Functor.whiskerLeft (T.obj W) (Θ f).asHom)
-    (by intro f g φ; rw [_root_.map_add, ← Preadditive.comp_add]; rfl)
-    (by intro a f φ; rw [_root_.map_smul, ← CategoryTheory.Linear.comp_smul]; rfl)
+    (by
+      intro f g φ
+      rw [_root_.map_add, ← Preadditive.comp_add]
+      congr 1)
+    (by
+      intro a f φ
+      rw [_root_.map_smul, ← CategoryTheory.Linear.comp_smul]
+      congr 1)
     (by intro f φ ψ; rw [T.map_add, Preadditive.add_comp])
     (by intro a f φ; rw [T.map_smul, CategoryTheory.Linear.smul_comp])
 
@@ -90,36 +100,38 @@ theorem catCenterAct_comp (f g : E) (φ : V ⟶ W) (ψ : W ⟶ X) :
   congr 1
   exact (CatCenter.naturality_assoc (Θ f) ((T.map ψ).app Y) _).symm
 
-/-- On the tensor unit, the action is the conjugate of `Θ f` by the unit isomorphism of `T`. -/
-theorem catCenterAct_unit [MonoidalCategory R] [T.Monoidal] (f : E) :
-    T.catCenterAct Θ (𝟙_ R) (𝟙_ R) (f ⊗ₜ[k] 𝟙 (𝟙_ R)) =
-      (εIso T).inv ≫ (Θ f).asHom ≫ (εIso T).hom := by
+/-- The action on the identity of the tensor unit is intertwined with `Θ f` by the lax unit `ε`
+of `T`. -/
+theorem ε_comp_catCenterAct_tensorUnit [MonoidalCategory R] [T.LaxMonoidal] (f : E) :
+    ε T ≫ T.catCenterAct Θ (𝟙_ R) (𝟙_ R) (f ⊗ₜ[k] 𝟙 (𝟙_ R)) = (Θ f).asHom ≫ ε T := by
   rw [catCenterAct_tmul, T.map_id, Category.id_comp]
   ext Y
   simp only [Functor.whiskerLeft_app, NatTrans.comp_app]
-  refine Eq.trans ?_ (congrArg ((εIso T).inv.app Y ≫ ·)
-    (CatCenter.naturality (Θ f) ((εIso T).hom.app Y)))
-  change _ = (εIso T).inv.app Y ≫ (εIso T).hom.app Y ≫ (Θ f).app _
-  rw [← Category.assoc, ← NatTrans.comp_app, Iso.inv_hom_id]
-  exact (Category.id_comp _).symm
+  exact CatCenter.naturality (Θ f) ((ε T).app Y)
+
+/-- On the tensor unit, the action is the conjugate of `Θ f` by the unit isomorphism of `T`. -/
+theorem catCenterAct_tensorUnit [MonoidalCategory R] [T.Monoidal] (f : E) :
+    T.catCenterAct Θ (𝟙_ R) (𝟙_ R) (f ⊗ₜ[k] 𝟙 (𝟙_ R)) =
+      (εIso T).inv ≫ (Θ f).asHom ≫ (εIso T).hom := by
+  have h := ε_comp_catCenterAct_tensorUnit T Θ f
+  rw [← Functor.Monoidal.εIso_hom] at h
+  exact (Iso.eq_inv_comp _).2 h
 
 /-- The action is compatible with the tensor product of morphisms, when `Θ f` commutes with
 `T Y`. -/
-theorem catCenterAct_tensorHom [MonoidalCategory R] [T.Monoidal] {Y : R} (f g : E)
+theorem catCenterAct_tensorHom [MonoidalCategory R] [T.LaxMonoidal] {Y : R} (f g : E)
     (φ : V ⟶ W) (ψ : X ⟶ Y)
     (hf : ∀ Z : C, (T.obj Y).map ((Θ f).app Z) = (Θ f).app ((T.obj Y).obj Z)) :
     (T.catCenterAct Θ V W (f ⊗ₜ[k] φ) ⊗ₘ T.catCenterAct Θ X Y (g ⊗ₜ[k] ψ)) ≫ μ T W Y =
       μ T V X ≫ T.catCenterAct Θ (V ⊗ X) (W ⊗ Y) ((f * g) ⊗ₜ[k] (φ ⊗ₘ ψ)) := by
-  rw [catCenterAct_tmul, catCenterAct_tmul, catCenterAct_tmul]
-  rw [← tensorHom_comp_tensorHom, Category.assoc, ← Category.assoc (μ T V X),
-    ← μ_natural, Category.assoc]
-  congr 1
-  ext M
-  rw [MonoidalCategory.tensorHom_def, NatTrans.comp_app, NatTrans.comp_app,
-    endofunctorMonoidalCategory_whiskerRight_app, endofunctorMonoidalCategory_whiskerLeft_app,
-    Functor.whiskerLeft_app, Functor.whiskerLeft_app, hf, NatTrans.comp_app,
-    Functor.whiskerLeft_app, _root_.map_mul]
-  exact (congrArg (· ≫ (μ T W Y).app M) (CatCenter.mul_app (Θ f) (Θ g) _).symm).trans
-    (CatCenter.naturality (Θ f * Θ g) ((μ T W Y).app M)).symm
+  -- The coefficients act after `T φ` and `T ψ`, and they pass `μ` together.
+  have h : (Functor.whiskerLeft (T.obj W) (Θ f).asHom ⊗ₘ
+      Functor.whiskerLeft (T.obj Y) (Θ g).asHom) ≫ μ T W Y =
+        μ T W Y ≫ Functor.whiskerLeft (T.obj (W ⊗ Y)) (Θ (f * g)).asHom := by
+    ext M
+    have hμ := (CatCenter.naturality (Θ f * Θ g) ((μ T W Y).app M)).symm
+    rw [CatCenter.mul_app _ _ ((T.obj W ⊗ T.obj Y).obj M), CatCenter.mul_app'] at hμ
+    simpa [MonoidalCategory.tensorHom_def, hf] using hμ
+  simp only [catCenterAct_tmul, ← tensorHom_comp_tensorHom, Category.assoc, h, μ_natural_assoc]
 
 end CategoryTheory.Functor
