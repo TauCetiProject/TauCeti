@@ -20,8 +20,8 @@ realification isomorphism identifies with the complex unitary group `U(n)`
 
 The intersection is compact because it is a closed subgroup of the compact unitary group. The
 symplectic group is closed and contains the unitary polar factor of each of its elements
-(`SymplecticGroup.polarUnitary_mem`), so both statements are instances of the maximality theorems
-for closed polar-stable subgroups,
+(`TauCeti.GLSymplectic.toUnits_polarUnitary_mem`), so both statements are instances of the
+maximality theorems for closed polar-stable subgroups,
 `Matrix.GeneralLinearGroup.eq_inf_unitarySubgroup_of_isCompact_of_le_of_polarUnitary_mem` and
 `Matrix.GeneralLinearGroup.maximal_isCompact_unitarySubgroup_subgroupOf`.
 
@@ -56,12 +56,6 @@ theorem isCompact_inf_unitarySubgroup :
   rw [Subgroup.coe_inf]
   exact isCompact_unitarySubgroup.inter_left (isClosed_GLSymplectic n 𝕜)
 
-/-- The unitary polar factor of a symplectic matrix is symplectic. -/
-private theorem toUnits_polarUnitary_mem {A : GL (n ⊕ n) 𝕜} (hA : A ∈ GLSymplectic n 𝕜) :
-    Unitary.toUnits (Units.polarUnitary A) ∈ GLSymplectic n 𝕜 :=
-  mem_iff_mem_symplecticGroup.2
-    (SymplecticGroup.polarUnitary_mem (mem_iff_mem_symplecticGroup.1 hA))
-
 /-- **Maximal compactness in the symplectic group.** A compact subgroup of the ambient general
 linear group lying in the symplectic group and containing its unitary elements is exactly their
 intersection. -/
@@ -71,15 +65,6 @@ theorem eq_inf_unitarySubgroup_of_isCompact_of_le {K : Subgroup (GL (n ⊕ n) �
     K = GLSymplectic n 𝕜 ⊓ unitarySubgroup (GL (n ⊕ n) 𝕜) :=
   eq_inf_unitarySubgroup_of_isCompact_of_le_of_polarUnitary_mem
     (fun _ ↦ toUnits_polarUnitary_mem) hK hKS hUK
-
-/-- A compact subgroup of the symplectic group containing every unitary symplectic matrix consists
-entirely of unitary symplectic matrices. -/
-theorem mem_inf_unitarySubgroup_of_isCompact_of_le {K : Subgroup (GL (n ⊕ n) 𝕜)}
-    (hK : IsCompact (K : Set (GL (n ⊕ n) 𝕜))) (hKS : K ≤ GLSymplectic n 𝕜)
-    (hUK : GLSymplectic n 𝕜 ⊓ unitarySubgroup (GL (n ⊕ n) 𝕜) ≤ K)
-    {A : GL (n ⊕ n) 𝕜} (hA : A ∈ K) :
-    A ∈ GLSymplectic n 𝕜 ⊓ unitarySubgroup (GL (n ⊕ n) 𝕜) :=
-  eq_inf_unitarySubgroup_of_isCompact_of_le hK hKS hUK ▸ hA
 
 /-- **The unitary symplectic matrices form a maximal compact subgroup of `Sp(2n, 𝕜)`.** Over `ℝ`
 this is the realified unitary group `U(n)` in `Sp(2n, ℝ)`, and over `ℂ` the compact symplectic group
