@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Topology.Sheaves.Stalks
 public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
@@ -42,42 +43,23 @@ variable {X : Scheme.{u}} [IsIntegral X]
 
 /-! ### Stalk embeddings and local lattices -/
 
-/-- Cocone on open neighborhoods of `x` sending sections to `E_η`. -/
-private def stalkToGenericFiberCocone (E : FiniteLocallyFreeSheaf X) (x : X) :
-    Cocone ((OpenNhds.inclusion x).op ⋙ E.obj.presheaf) where
-  pt := AddCommGrpCat.of ((genericFiber X).obj E).obj
-  ι := {
-    app U := have : Nonempty (U.unop.val : X.Opens) := ⟨⟨x, U.unop.property⟩⟩
-      AddCommGrpCat.ofHom (sectionsToGenericFiber E U.unop.val).toAddMonoidHom
-    naturality {U V} i := by
-      ext s
-      have : Nonempty (U.unop.val : X.Opens) := ⟨⟨x, U.unop.property⟩⟩
-      have : Nonempty (V.unop.val : X.Opens) := ⟨⟨x, V.unop.property⟩⟩
-      exact sectionsToGenericFiber_restrict E (homOfLE i.unop.le) s }
-
-/-- The additive map `E_x →+ E_η` induced by `sectionsToGenericFiber`. -/
-private def stalkToGenericFiberAddHom (E : FiniteLocallyFreeSheaf X) (x : X) :
-    E.obj.presheaf.stalk x →+ ((genericFiber X).obj E).obj :=
-  (colimit.desc ((OpenNhds.inclusion x).op ⋙ E.obj.presheaf) (stalkToGenericFiberCocone E x)).hom
-
-private lemma stalkToGenericFiberAddHom_germ (E : FiniteLocallyFreeSheaf X) (x : X)
-    (U : X.Opens) [Nonempty U] (hx : x ∈ U) (s : Γ(E.obj, U)) :
-    stalkToGenericFiberAddHom E x (E.obj.presheaf.germ U x hx s) = sectionsToGenericFiber E U s :=
-  ConcreteCategory.congr_hom
-    (colimit.ι_desc (stalkToGenericFiberCocone E x) (op (⟨U, hx⟩ : OpenNhds x))) s
-
 /-- The canonical map `E_x → E_η`, semilinear over `X.stalkSubringEquiv x`. -/
 def stalkToGenericFiber (E : FiniteLocallyFreeSheaf X) (x : X) :
     E.obj.presheaf.stalk x →ₛₗ[(X.stalkSubringEquiv x : X.presheaf.stalk x →+* X.stalkSubring x)]
       ((genericFiber X).obj E).obj where
-  toFun := stalkToGenericFiberAddHom E x
+  toFun := E.obj.presheaf.stalkLiftAddHom x (fun U hx ↦
+    have : Nonempty U := ⟨⟨x, hx⟩⟩
+    (sectionsToGenericFiber E U).toAddMonoidHom) (fun {U V} i hx s ↦ by
+      have : Nonempty U := ⟨⟨x, hx⟩⟩
+      have : Nonempty V := ⟨⟨x, i.le hx⟩⟩
+      exact sectionsToGenericFiber_restrict E i s)
   map_add' := map_add _
   map_smul' a m := by
     obtain ⟨U, hxU, r, rfl⟩ := X.presheaf.exists_germ_eq a
     obtain ⟨V, hVU, hxV, s, rfl⟩ := E.obj.presheaf.exists_le_germ_eq m hxU
     have : Nonempty V := ⟨⟨x, hxV⟩⟩
-    rw [← X.presheaf.germ_res_apply (homOfLE hVU) x hxV r, ← E.obj.germ_smul,
-      stalkToGenericFiberAddHom_germ, stalkToGenericFiberAddHom_germ,
+    erw [← X.presheaf.germ_res_apply (homOfLE hVU) x hxV r, ← E.obj.germ_smul,
+      TopCat.Presheaf.stalkLiftAddHom_germ, TopCat.Presheaf.stalkLiftAddHom_germ,
        (sectionsToGenericFiber E V).map_smulₛₗ]
     exact congrArg (· • _) (by rw [RingHom.coe_coe, Scheme.coe_stalkSubringEquiv_germ])
 
@@ -85,8 +67,15 @@ def stalkToGenericFiber (E : FiniteLocallyFreeSheaf X) (x : X) :
 @[simp]
 theorem stalkToGenericFiber_germ (E : FiniteLocallyFreeSheaf X) (x : X)
     (U : X.Opens) [Nonempty U] (hx : x ∈ U) (s : Γ(E.obj, U)) :
-    stalkToGenericFiber E x (E.obj.presheaf.germ U x hx s) = sectionsToGenericFiber E U s :=
-  stalkToGenericFiberAddHom_germ E x U hx s
+    stalkToGenericFiber E x (E.obj.presheaf.germ U x hx s) = sectionsToGenericFiber E U s := by
+  unfold stalkToGenericFiber
+  simp only [LinearMap.coe_mk, AddHom.coe_mk]
+  erw [TopCat.Presheaf.stalkLiftAddHom_germ]
+  · rfl
+  · intro V W i hv t
+    have : Nonempty V := ⟨⟨x, hv⟩⟩
+    have : Nonempty W := ⟨⟨x, i.le hv⟩⟩
+    exact sectionsToGenericFiber_restrict E i t
 
 /-- `stalkToGenericFiber` is natural in morphisms of finite locally free sheaves. -/
 @[simp]
