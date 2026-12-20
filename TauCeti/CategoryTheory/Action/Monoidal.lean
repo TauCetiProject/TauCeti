@@ -23,7 +23,7 @@ any comparison map. The unit and the tensorator of `Action.res V f` are therefor
 
 Consequently the natural isomorphisms `Action.resId`, `Action.resComp` and `Action.resCongr` of
 Mathlib are monoidal natural isomorphisms, and so is the square of `Action.res` with
-`Functor.mapAction` for a monoidal functor. These express that restriction is compatible with
+`Functor.mapAction` for a lax monoidal functor. These express that restriction is compatible with
 identities, composition, equal homomorphisms and change of the monoidal category.
 
 This is the structure a Grothendieck-ring construction needs of a functor before it induces a ring
@@ -46,11 +46,6 @@ rings in `TauCeti/RepresentationTheory/RepresentationRing/Restriction.lean`.
 * `CategoryTheory.Functor.mapActionResIso_isMonoidal`: the natural isomorphism
   `Functor.mapActionResIso` of `F.mapAction` with `Action.res` is monoidal when `F` is
   lax monoidal.
-
-## References
-
-* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
-  arXiv:2102.13459 (2021), Section VIII.4.
 -/
 
 public section
@@ -121,10 +116,10 @@ underlying object of `V`, being the inverse of `Action.res_μ_hom`. -/
 theorem res_δ_hom (X Y : Action V H) : (δ (res V f) X Y).hom = 𝟙 (X.V ⊗ Y.V) :=
   (rfl)
 
-/-! The isomorphisms `Action.resId`, `Action.resComp` and `Action.resCongr` have identities as
-underlying morphisms, like the structure maps of restriction. So each compatibility below is an
-equation between composites of identities. As in `Action.resMonoidal`, the `exact` restates it with
-`X.V` in place of the definitionally equal `((res V f).obj X).V`. -/
+-- In the three instances below, `exact (show … by simp)` restates the goal with `X.V` in place of
+-- `((res V f).obj X).V`, as in `Action.resMonoidal`. After the `simp only`, the composites contain
+-- both forms as objects. They agree only after `Action.res` is unfolded, which `dsimp` and `simp`
+-- do not do: `dsimp; simp` fails on each goal with "`simp` made no progress".
 
 /-- The natural isomorphism `Action.resId` from restriction along the identity to the identity
 functor is monoidal. -/
@@ -160,11 +155,11 @@ instance resCongr_isMonoidal {f f' : G →* H} (h : f = f') :
     NatTrans.IsMonoidal (resCongr V h).hom where
   unit := by
     ext
-    simp only [comp_hom, res_ε_hom, resCongr_hom_app_hom]
+    simp only [comp_hom, res_ε_hom, resCongr_hom]
     exact (show 𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V) by simp)
   tensor X Y := by
     ext
-    simp only [comp_hom, tensorHom_hom, res_μ_hom, resCongr_hom_app_hom]
+    simp only [comp_hom, tensorHom_hom, res_μ_hom, resCongr_hom]
     exact (show 𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V) = (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V) by simp)
 
 end Action
@@ -177,6 +172,9 @@ variable {V W : Type*} [Category V] [Category W] {G H : Type*} [Monoid G] [Monoi
 is a lax monoidal functor, hence also when it is monoidal. -/
 instance mapActionResIso_isMonoidal [MonoidalCategory V] [MonoidalCategory W] (F : V ⥤ W)
     [F.LaxMonoidal] (f : G →* H) : NatTrans.IsMonoidal (F.mapActionResIso f).hom where
+  -- Each `exact (show … by simp)` restates the goal with `F.obj X.V` in place of the underlying
+  -- object of `(F.mapAction H ⋙ Action.res W f).obj X`. The two forms agree only after `Action.res`
+  -- and `Functor.mapAction` are unfolded, so `dsimp; simp` makes no progress here.
   unit := by
     ext
     simp only [Action.comp_hom, Functor.LaxMonoidal.comp_ε, Action.res_map_hom,

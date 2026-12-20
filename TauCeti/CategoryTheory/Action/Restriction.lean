@@ -30,8 +30,6 @@ representations over a commutative ring.
 * `MonoidHom.actionRes_id`: restriction along the identity is the identity functor.
 * `Action.res_ρ_comm_ρAut_hom`: conjugation by `g` intertwines restrictions along
   `σ ∘ φ` and `σ'`, with the compatibility required by `Action.mkIso`.
-* `Action.resCongr_hom_app_hom`, `Action.resCongr_inv_app_hom`: the isomorphism between the
-  restrictions along equal homomorphisms is the identity on underlying objects.
 * `CategoryTheory.Functor.mapActionResIso`: restriction of actions along `f` commutes with
   `F.mapAction`, up to a natural isomorphism, with the lemmas `mapActionResIso_hom_app_hom` and
   `mapActionResIso_inv_app_hom`.
@@ -83,17 +81,6 @@ theorem MonoidHom.finrank_hom_actionRes_of_surjective {k : Type*} [Semiring k]
       Module.finrank k (X ⟶ Y) := by
   let : (Action.res V f).Full := Action.full_res V f hf
   exact ((Action.res V f).homLinearEquiv k X Y).finrank_eq.symm
-
-/-- The underlying morphism of the component of `Action.resCongr` at `X` is the identity. -/
-theorem Action.resCongr_hom_app_hom {f f' : H →* K} (h : f = f') (X : Action V K) :
-    ((Action.resCongr V h).hom.app X).hom = 𝟙 X.V :=
-  (rfl)
-
-/-- The underlying morphism of the inverse component of `Action.resCongr` at `X` is the
-identity. -/
-theorem Action.resCongr_inv_app_hom {f f' : H →* K} (h : f = f') (X : Action V K) :
-    ((Action.resCongr V h).inv.app X).hom = 𝟙 X.V :=
-  (rfl)
 
 /-- For a functor `F : V ⥤ W`, restriction of actions along `f : G →* H` commutes with
 `F.mapAction`, up to a natural isomorphism. -/
