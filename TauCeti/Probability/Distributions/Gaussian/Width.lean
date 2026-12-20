@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.Convex.SupportFunction
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Projection
@@ -41,6 +43,8 @@ by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`.
   width `0`.
 * `Set.gaussianWidth_convexHull`, `Set.gaussianWidth_closure`: the width does not change under
   convex hull and closure.
+* `Set.integrable_realSupportFunction_stdGaussian`, `Set.gaussianWidth_nonneg`: for bounded `K`
+  the supremum of `⟪g, u⟫` over `u ∈ K` is integrable, and the width is nonnegative.
 * `Submodule.gaussianWidth_inter_sphere`: the width of the unit sphere of a subspace.
 * `Finset.gaussianWidth_le_mul_sqrt_two_log_card`: the width of a finite set in the closed ball
   of radius `R` is at most `R √(2 log #K)`; in the unit ball
@@ -111,6 +115,24 @@ omit [BorelSpace E] in
 @[simp]
 theorem gaussianWidth_closure (K : Set E) : (closure K).gaussianWidth = K.gaussianWidth := by
   simp only [gaussianWidth_eq_integral_realSupportFunction, realSupportFunction_closure]
+
+/-- The support function of a bounded set is integrable under the standard Gaussian measure. -/
+theorem integrable_realSupportFunction_stdGaussian {K : Set E} (hK : Bornology.IsBounded K) :
+    Integrable K.realSupportFunction (stdGaussian E) := by
+  obtain ⟨R, hR0, hR⟩ := hK.subset_closedBall_lt 0 0
+  refine (IsGaussian.integrable_id.norm.const_mul R).mono'
+    (continuous_realSupportFunction hK).aestronglyMeasurable (ae_of_all _ fun g ↦ ?_)
+  simpa using abs_realSupportFunction_sub_le_of_subset_closedBall hR hR0.le g 0
+
+/-- The Gaussian width of a bounded set is nonnegative. -/
+theorem gaussianWidth_nonneg {K : Set E} (hK : Bornology.IsBounded K) : 0 ≤ K.gaussianWidth := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+  · exact gaussianWidth_empty.ge
+  rw [← gaussianWidth_singleton x]
+  exact integral_mono (integrable_realSupportFunction_stdGaussian Bornology.isBounded_singleton)
+    (integrable_realSupportFunction_stdGaussian hK) fun g ↦
+      realSupportFunction_mono (singleton_nonempty x) (singleton_subset_iff.2 hx)
+        (hK.image_inner g).bddAbove
 
 end Set
 
