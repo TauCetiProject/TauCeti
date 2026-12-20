@@ -12,8 +12,8 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 # Principal fractional ideals of valuation subrings
 
 The principal fractional ideals of the valuation subring of a field are ordered by the
-valuation of their generators, including the zero ideal. This generalizes the previous
-local-field formalization `TauCeti.spanSingleton_le_spanSingleton_iff_valuation_le`.
+valuation of their generators, including the zero ideal. The local-field theorem
+`TauCeti.spanSingleton_le_spanSingleton_iff_valuation_le` specializes this comparison.
 -/
 
 public section

@@ -20,8 +20,6 @@ negative powers. The resulting valuation inequality applies without restricting
 the residue field to be finite.
 
 The additive estimate also holds for inseparable extensions because their trace is zero.
-The proofs generalize the previous local-field trace-ideal and rounding arguments in
-`TauCeti/NumberTheory/LocalField/Different/FractionalTrace.lean` at revision `352ad0f9ef3c`.
 
 ## Main results
 

@@ -14,9 +14,9 @@ public import TauCeti.FieldTheory.Trace
 For a finite extension of discretely valued fields of characteristic zero with finite
 extension of valuation subrings, the different exponent and the ramification rounding loss
 bound the normalized trace, taking into account the actual extension degree. A scalar whose
-valuation absorbs that loss makes the normalized trace nonexpanding. The scalar-loss argument
-generalizes the previous local-field formalization
-`TauCeti.valuation_normalizedTrace_le_of_discriminantExponent`.
+valuation absorbs that loss makes the normalized trace nonexpanding.
+The local-field discriminant bound `TauCeti.valuation_normalizedTrace_le_of_discriminantExponent`
+is a specialization of the scalar-loss theorem.
 
 ## References
 

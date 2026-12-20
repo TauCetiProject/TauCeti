@@ -18,6 +18,8 @@ public import TauCeti.RingTheory.Valuation.Continuous.Basic
 public import TauCeti.RingTheory.Valuation.NormNormalization
 
 import TauCeti.FieldTheory.Minpoly.Lifts
+import TauCeti.RingTheory.Valuation.Discrete.RealPower
+import TauCeti.Topology.Algebra.Valued.Integer
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
@@ -102,11 +104,7 @@ section Integral
 
 variable {K L : Type*} [NormedField K] [IsUltrametricDist K] [Field L] [Algebra K L]
 
-private theorem mem_normedField_valuationSubring_iff_norm_le_one (c : K) :
-    c ∈ (NormedField.valuation (K := K)).valuationSubring ↔ ‖c‖ ≤ 1 := by
-  rw [Valuation.mem_valuationSubring_iff, NormedField.valuation_apply, ← NNReal.coe_le_coe,
-    coe_nnNorm, NNReal.coe_one]
-
+open scoped NormedField in
 /-- An algebraic element of spectral norm at most one is integral over the valuation subring
 of the base. -/
 theorem isIntegral_of_spectralNorm_le_one {a : L} (haInt : IsIntegral K a)
@@ -115,8 +113,10 @@ theorem isIntegral_of_spectralNorm_le_one {a : L} (haInt : IsIntegral K a)
   rw [spectralNorm] at ha
   have hcoeff := (spectralValue_le_one_iff (minpoly.monic haInt)).mp ha
   apply haInt.of_minpoly_mem_lifts
+  -- The norm valuation's subring and the integers of the norm-induced valued field
+  -- have the same underlying carrier.
   exact (Polynomial.lifts_iff_coeff_lifts _).mpr fun n ↦
-    ⟨⟨_, (mem_normedField_valuationSubring_iff_norm_le_one _).mpr (hcoeff n)⟩, rfl⟩
+    ⟨⟨_, Valued.integer.mem_iff_norm_le_one.mpr (hcoeff n)⟩, rfl⟩
 
 end Integral
 
@@ -163,6 +163,7 @@ theorem comap_spectralValuation :
     (spectralValuation K L).comap (algebraMap K L) = NormedField.valuation :=
   Valuation.ext fun c ↦ by simp [NormedField.valuation_apply]
 
+open scoped NormedField in
 /-- An element of spectral norm at most one has value at most one for every valuation that is at
 most one on the image of the closed unit ball of `K`. -/
 private theorem le_one_of_spectralValuation_le_one {Γ₀ : Type*}
@@ -175,7 +176,9 @@ private theorem le_one_of_spectralValuation_le_one {Γ₀ : Type*}
   have hc : (NormedField.valuation (K := K)).valuationSubring ≤
       w.valuationSubring.comap (algebraMap K L) := by
     intro c hc
-    exact hw c ((mem_normedField_valuationSubring_iff_norm_le_one c).mp hc)
+    -- The norm valuation subring and `Valued.integer K` have the same carrier.
+    change c ∈ Valued.integer K at hc
+    exact hw c (Valued.integer.mem_iff_norm_le_one.mp hc)
   exact ((NormedField.valuation (K := K)).valuationSubring.isIntegral_iff_forall_comap_le.mp hi)
     w.valuationSubring hc
 
@@ -293,10 +296,7 @@ theorem ord_discreteNormalization_pos_of_spectralNorm_lt_one {b : L}
     0 < Valuation.ord (w).discreteNormalization b := by
   have hbv : w b < 1 := by
     rwa [← NNReal.coe_lt_coe, coe_spectralValuation, NNReal.coe_one]
-  rw [← Valuation.ord_one (w).discreteNormalization]
-  exact (Valuation.ord_lt_ord_iff_valuation_gt (w).discreteNormalization (by simp)
-    ((w).discreteNormalization.ne_zero_iff.mpr hb)).mpr
-    (by rw [map_one]; exact (w).discreteNormalization_lt_one_iff.mpr hbv)
+  exact ((w).ord_discreteNormalization_pos_iff ((w).ne_zero_iff.mpr hb)).mpr hbv
 
 /-- The spectral norm of a nonzero element can be recovered from its discrete order relative
 to any element of norm strictly between zero and one. -/
@@ -305,18 +305,10 @@ theorem spectralNorm_eq_rpow_ord_div_ord {b x : L}
     spectralNorm K L x = spectralNorm K L b ^
       ((Valuation.ord (w).discreteNormalization x : ℝ) /
         (Valuation.ord (w).discreteNormalization b : ℝ)) := by
-  let r : ℝ := ((Valuation.IsRankOneDiscrete.generator w : ℝ≥0) : ℝ)
-  have hn (a : L) (ha : a ≠ 0) :
-      spectralNorm K L a = r ^ (Valuation.ord (w).discreteNormalization a : ℝ) := by
-    have hv := ((w).ord_discreteNormalization_eq_iff ((w).ne_zero_iff.mpr ha)).mp rfl
-    rw [Real.rpow_intCast, ← coe_spectralValuation]
-    have hvR := congrArg (fun y : ℝ≥0 ↦ (y : ℝ)) hv
-    simpa only [Units.val_zpow_eq_zpow_val, NNReal.coe_zpow, r] using hvR
-  have hr : 0 ≤ r := NNReal.coe_nonneg _
-  have hpos := ord_discreteNormalization_pos_of_spectralNorm_lt_one K L hb hb1
-  rw [hn x hx, hn b hb, ← Real.rpow_mul hr]
-  congr 1
-  field_simp [Int.cast_ne_zero.mpr hpos.ne']
+  have hbv : w b < 1 := by
+    rwa [← NNReal.coe_lt_coe, coe_spectralValuation, NNReal.coe_one]
+  simpa only [coe_spectralValuation] using
+    (w).coe_eq_rpow_ord_div_ord ((w).ne_zero_iff.mpr hb) hbv ((w).ne_zero_iff.mpr hx)
 
 /-- The order of a nonzero natural number in the spectral valuation is the order of p
 times its p-adic divisibility exponent. -/
@@ -331,10 +323,7 @@ theorem spectralValuation_ord_natCast_eq_padicValNat_mul (p : ℕ) [Fact p.Prime
     rw [coe_spectralValuation, coe_spectralValuation, spectralNorm_extends, spectralNorm_extends,
       norm_pow, norm_natCast_eq_pow_multiplicity (Fact.out : p.Prime) hpK hn, Nat.padicValNat_def]
   rw [map_pow] at he
-  have hw := (w).isEquiv_discreteNormalization.eq_iff.mpr he
-  have ho : Valuation.ord (w).discreteNormalization (algebraMap K L (n : K)) =
-      Valuation.ord (w).discreteNormalization ((algebraMap K L (p : K)) ^ padicValNat p n) := by
-    rw [Valuation.ord_def, Valuation.ord_def, hw]
+  have ho := (w).ord_discreteNormalization_eq_of_valuation_eq he
   rwa [Valuation.ord_pow] at ho
 
 end DiscreteOrder
