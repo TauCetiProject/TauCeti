@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
+public import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 public import TauCeti.Probability.RandomSums.Norm.Orthogonal
 
 /-!
@@ -37,24 +38,13 @@ optimal constants of `TauCeti.TypeCotype.typeAt` and `TauCeti.TypeCotype.cotypeA
 
 public noncomputable section
 
-open MeasureTheory MeasureTheory.Measure Filter
+open MeasureTheory MeasureTheory.Measure
 open scoped ENNReal
 
 namespace TauCeti.TypeCotype
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
   {p q s : ℝ≥0∞} {n : ℕ}
-
-/-- A quantity bounded below by `a n ^ c` at every positive length `n`, for some `a ≠ 0` and
-`c > 0`, is infinite. -/
-private theorem eq_top_of_mul_rpow_le {c : ℝ} (hc : 0 < c) {a T : ℝ≥0∞} (ha : a ≠ 0)
-    (h : ∀ n : ℕ, n ≠ 0 → a * (n : ℝ≥0∞) ^ c ≤ T) : T = ∞ := by
-  have hlim := ENNReal.Tendsto.const_mul
-    ((ENNReal.tendsto_rpow_at_top hc).comp ENNReal.tendsto_nat_nhds_top)
-    (Or.inl ENNReal.top_ne_zero) (a := a)
-  rw [ENNReal.mul_top ha] at hlim
-  exact top_le_iff.1 (le_of_tendsto hlim
-    (eventually_atTop.2 ⟨1, fun n hn ↦ h n (Nat.one_le_iff_ne_zero.1 hn)⟩))
 
 section Repeated
 
@@ -123,7 +113,7 @@ theorem tau_eq_top_of_two_lt [Nontrivial E] (hν : MemLp id 2 ν) (h0 : ∫ z, z
     · have h2 : (2 : ℝ) < p.toReal := by
         simpa using (ENNReal.toReal_lt_toReal ENNReal.ofNat_ne_top hp').2 hp
       exact sub_pos.2 (inv_strictAnti₀ two_pos h2)
-  exact eq_top_of_mul_rpow_le hc hν₀ fun n hn ↦
+  exact ENNReal.eq_top_of_forall_mul_natCast_rpow_le hc hν₀ fun n hn ↦
     (eLpNorm_mul_rpow_le_typeAt hν h0 (one_le_two.trans hp.le) hs hn).trans (typeAt_le_tau n)
 
 /-- **Repetition rules out cotype below two.** On a nonzero normed space, for a centered law
@@ -137,7 +127,8 @@ theorem cot_eq_top_of_lt_two [Nontrivial E] (hν : MemLp id 2 ν) (h0 : ∫ z, z
     have h2 : q.toReal < 2 := by
       simpa using (ENNReal.toReal_lt_toReal (hq₂.trans_le le_top).ne ENNReal.ofNat_ne_top).2 hq₂
     exact sub_pos.2 (inv_strictAnti₀ (zero_lt_one.trans_le h1) h2)
-  exact eq_top_of_mul_rpow_le hc (ENNReal.inv_ne_zero.2 hν.eLpNorm_ne_top) fun n hn ↦
+  exact ENNReal.eq_top_of_forall_mul_natCast_rpow_le hc
+    (ENNReal.inv_ne_zero.2 hν.eLpNorm_ne_top) fun n hn ↦
     ((mul_comm _ _).trans_le (rpow_mul_inv_eLpNorm_le_cotypeAt hν h0 hq hs hn)).trans
       (cotypeAt_le_cot n)
 
