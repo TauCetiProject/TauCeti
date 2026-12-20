@@ -29,9 +29,10 @@ equivalence `lp.strongDualEquiv`, evaluated by `lp.strongDualEquiv_apply` and
 coordinate `i`, with entry `g`, corresponds to the functional `g ∘ evalᵢ`
 (`lp.strongDualEquiv_lp_single` and `lp.strongDualEquiv_symm_comp_evalCLM`). The norm identity
 `ContinuousLinearMap.norm_rpow_eq_tsum_norm_comp_lp_single_rpow` computes the norm of a
-functional from these restrictions. For a finite family of functionals, a bound on its pairings
-with all vectors bounds its conjugate `PiLp` norm (`PiLp.ofReal_norm_toLp_le_of_enorm_sum_apply_le` and
-`PiLp.norm_toLp_le_of_norm_sum_apply_le`); this needs no norm attainment. The coordinate estimates build on the scalar duality
+functional from these restrictions. For a finite family of functionals, a bound on its
+pairings with all vectors bounds its conjugate `PiLp` norm, without norm attainment
+(`PiLp.ofReal_norm_toLp_le_of_enorm_sum_apply_le` and
+`PiLp.norm_toLp_le_of_norm_sum_apply_le`). The coordinate estimates build on the scalar duality
 estimates in `TauCeti.Analysis.Normed.Lp.Dual`.
 
 ## References
