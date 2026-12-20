@@ -125,6 +125,19 @@ def universal : CrossedCocycle (β.dualAction (CharacterGroup β)) where
 theorem universal_apply (γ : Γ) : universal β γ = mk β γ :=
   (rfl)
 
+/-- The generators at the identity of `Γ` are trivial. -/
+@[simp]
+theorem mk_one : mk β 1 = 1 := by
+  rw [← universal_apply, CrossedCocycle.apply_one]
+
+/-- The generators at an inverse, through the generators at the element. -/
+@[simp]
+theorem mk_inv {Γ : Type*} [Group Γ] (β : Γ →* MulAut M) (γ : Γ) (m : M) :
+    mk β γ⁻¹ m = (mk β γ (β γ m))⁻¹ := by
+  refine eq_inv_of_mul_eq_one_right ?_
+  have h := mk_mul β γ γ⁻¹ (β γ m)
+  rwa [mul_inv_cancel, mk_one, MonoidHom.one_apply, MulEquiv.symm_apply_apply, eq_comm] at h
+
 variable {β}
 
 /-- The homomorphism from the character group that belongs to a crossed cocycle. -/
