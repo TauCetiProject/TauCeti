@@ -81,8 +81,6 @@ def sheafComposeDescentData :
 /-- Composing with `F` commutes with the functors from sheaves on `J.over S` to descent data
 along `f`. The components are identities, as composing with `F` commutes on the nose with the
 pullbacks of sheaves along `Over.map`. -/
--- Exposed so that its components are identities by definition.
-@[expose]
 def toDescentDataCompSheafComposeDescentDataIso :
     (J.pseudofunctorOver A).toDescentData f ⋙ sheafComposeDescentData F f ≅
       sheafCompose (J.over S) F ⋙ (J.pseudofunctorOver B).toDescentData f :=

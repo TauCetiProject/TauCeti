@@ -263,10 +263,9 @@ def glueAddCommGrpRestrictIso (i : ι) :
         erw [← restrictEquiv_apply, Equiv.apply_symm_apply]
       map_add' _ _ := rfl })
     (fun {Z Z'} a ↦ AddCommGrpCat.ext fun s ↦ by
-      -- Expose restriction in the composite so that restrict_val can match.
-      change (s.restrict ((Over.map (f i)).map a.unop)).val i Z'.unop (𝟙 _) (by simp) = _
-      erw [GlueSection.restrict_val]
-      simpa using! (s.map_val a.unop (𝟙 _) (by simp)).symm))
+      refine (gluePresheafAddCommGrp_map_val D ((Over.map (f i)).map a.unop).op s i
+        Z'.unop (𝟙 _) (by simp)).trans ?_
+      exact (s.val_congr (by simp) _).trans (s.map_val a.unop (𝟙 _) (by simp)).symm))
 
 @[simp]
 lemma glueAddCommGrpRestrictIso_hom_hom_app_apply (i : ι) (Z : (Over (X i))ᵒᵖ)
@@ -315,14 +314,16 @@ def toGlueSectionAddMonoidHom (T : Over S) :
   toFun m :=
     (toGlueSection (f := f) (T := T) ((sheafCompose _ (forget AddCommGrpCat.{max t u v w})).obj M)
       m).map ((toDescentDataCompSheafComposeDescentDataIso
-        (forget AddCommGrpCat.{max t u v w}) f).app M).inv
+        (forget AddCommGrpCat.{max t u v w}) f).inv.app M)
   map_zero' := by
     ext i Z g hg
-    rw [GlueSection.val_map, toGlueSection_val]
+    simp only [GlueSection.val_map, toGlueSection_val,
+      toDescentDataCompSheafComposeDescentDataIso_inv_app_hom (J := J) (forget _) f M i]
     exact map_zero (M.obj.map _).hom
   map_add' m m' := by
     ext i Z g hg
-    simp only [GlueSection.add_val, GlueSection.val_map, toGlueSection_val]
+    simp only [GlueSection.add_val, GlueSection.val_map, toGlueSection_val,
+      toDescentDataCompSheafComposeDescentDataIso_inv_app_hom (J := J) (forget _) f M i]
     exact map_add (M.obj.map _).hom _ _
 
 /-- The values of the glued section of a section of `M` are its restrictions. -/
@@ -333,9 +334,9 @@ lemma toGlueSectionAddMonoidHom_apply_val (T : Over S) (m : M.obj.obj (op T)) (i
       M.obj.map (Over.homMk g (by simpa using hg) : (Over.map (f i)).obj Z ⟶ T).op m := by
   refine (GlueSection.val_map _ (toGlueSection (f := f) (T := T)
     ((sheafCompose _ (forget AddCommGrpCat.{max t u v w})).obj M) m) i Z g hg).trans ?_
-  rw [toGlueSection_val]
-  -- The components of `toDescentDataCompSheafComposeDescentDataIso` are identities, and the
-  -- restriction maps of `(sheafCompose _ (forget _)).obj M` are those of `M`, both by definition.
+  simp only [toGlueSection_val,
+    toDescentDataCompSheafComposeDescentDataIso_inv_app_hom (J := J) (forget _) f M i]
+  -- Forgetting the group structure leaves the restriction map of M unchanged.
   rfl
 
 variable {M} in
@@ -368,8 +369,10 @@ noncomputable def isoGlueAddCommGrp (hf : Sieve.ofArrows X f ∈ J S) :
         (toGlueSectionAddMonoidHom M T.unop m).restrict r.unop
       ext i Z g hg
       simp only [GlueSection.restrict_val]
-      erw [toGlueSectionAddMonoidHom_apply_val, toGlueSectionAddMonoidHom_apply_val,
+      rw [toGlueSectionAddMonoidHom_apply_val M T'.unop,
+        toGlueSectionAddMonoidHom_apply_val M T.unop,
         ← ConcreteCategory.comp_apply, ← Functor.map_comp]
+      -- Over.homMk g _ ≫ r.unop is Over.homMk (g ≫ r.unop.left) _ by definition.
       rfl))
 
 variable {M} in
@@ -420,7 +423,8 @@ noncomputable def toDescentDataCompGlueAddCommGrpIso (hf : Sieve.ofArrows X f �
           (((J.pseudofunctorOver _).toDescentData f).map φ))
     ext i Z g hg
     simp only [GlueSection.val_map]
-    erw [toGlueSectionAddMonoidHom_apply_val, toGlueSectionAddMonoidHom_apply_val]
+    rw [toGlueSectionAddMonoidHom_apply_val N T.unop,
+      toGlueSectionAddMonoidHom_apply_val M T.unop]
     exact (NatTrans.naturality_apply φ.hom _ m).symm)
 
 @[simp]
