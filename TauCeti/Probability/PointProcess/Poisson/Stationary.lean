@@ -64,7 +64,7 @@ theorem IsPoissonPointProcess.isStationary_iff_isAddRightInvariant [AddGroup G]
     simpa only [isPoissonPointProcess_iff, PointMeasure.toMeasure_vadd] using h'
   -- Both laws are determined by the laws of the underlying random measures.
   have hT := PointMeasure.measurable_toMeasure (S := G)
-  refine Measure.map_injective_of_comap (f := PointMeasure.toMeasure) rfl ?_
+  refine Measure.map_injective_of_comap PointMeasure.measurableSpace_eq_comap ?_
   rw [Measure.map_map hT hx.measurable, Measure.map_map hT h.measurable]
   exact (IsPoissonRandomMeasure.identDistrib hx h).map_eq
 
