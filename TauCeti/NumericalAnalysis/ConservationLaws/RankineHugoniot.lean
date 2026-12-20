@@ -33,6 +33,13 @@ The single jump from the state `a` to the state `b` moving with speed `s`, the f
 `(∫₀^∞ φ(t, s t) dt) • ((f a - f b) - s (a - b)) = 0`, by Fubini's theorem and the fundamental
 theorem of calculus on each half-line; a bump function makes the first factor positive.
 
+The same computation shows that a superposition of jumps is a weak solution: if `u` is `a` plus
+an integral, over a measure of parameters `i`, of jumps `c i` across the lines `x = s i t`, and
+`f(u)` is `f a` plus the integral of the flux jumps `s i • c i`, then each jump satisfies the
+Rankine–Hugoniot condition for its flux jump, and Fubini's theorem turns the weak residual of `u`
+into the integral of their vanishing residuals. Rarefaction fans and Riemann fans of systems are
+of this form.
+
 ## Main declarations
 
 * `TauCeti.IsWeakConservationLaw f u₀ u`: `u` is a weak solution of `∂ₜu + ∂ₓf(u) = 0` with
@@ -42,6 +49,7 @@ theorem of calculus on each half-line; a bump function makes the first factor po
 ## Main results
 
 * `TauCeti.isWeakConservationLaw_singleJump_iff`: the Rankine–Hugoniot condition.
+* `TauCeti.isWeakConservationLaw_of_ae_eq_integral`: superpositions of jumps are weak solutions.
 * `TauCeti.locallyIntegrable_riemannData`: the Riemann datum is locally integrable.
 
 ## References
@@ -315,5 +323,181 @@ theorem isWeakConservationLaw_singleJump_iff [CompleteSpace E] (f : E → E) (a 
     refine isWeakConservationLaw_iff.2
       ⟨locallyIntegrable_riemannData a b, hmeas, ⟨_, hbdd⟩, fun φ hφ hφs ↦ ?_⟩
     rw [hres φ hφ hφs, hdefect.2 H, smul_zero]
+
+section Superposition
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- A test-function weight times a superposition of steps `x ↦ 0` before and `d i` after a
+measurable interface is integrable on the product with the parameter measure. -/
+private theorem integrable_smul_step {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    {g : β → ℝ} (hg : Integrable g ν) {d : α → E} (hd : Integrable d μ) {S : Set (β × α)}
+    (hS : MeasurableSet S) :
+    Integrable (fun z : β × α ↦ g z.1 • S.indicator (fun z ↦ d z.2) z) (ν.prod μ) := by
+  have hm : AEStronglyMeasurable (fun z : β × α ↦ g z.1) (ν.prod μ) :=
+    hg.aestronglyMeasurable.comp_fst
+  have hm' : AEStronglyMeasurable (S.indicator fun z : β × α ↦ d z.2) (ν.prod μ) :=
+    hd.aestronglyMeasurable.comp_snd.indicator hS
+  refine (hg.norm.mul_prod hd.norm).mono' (hm.smul hm') (Eventually.of_forall fun z ↦ ?_)
+  rw [norm_smul]
+  gcongr
+  exact norm_indicator_le_norm_self _ _
+
+omit [NormedSpace ℝ E] in
+/-- A step `if x < y then 0 else d`, written with the condition `y ≤ x` of an indicator. -/
+private theorem ite_lt_eq_ite_le (x y : ℝ) (d : E) :
+    (if x < y then 0 else d) = if y ≤ x then d else 0 := by
+  by_cases h : x < y
+  · simp [h, not_le.2 h]
+  · simp [h, le_of_not_gt h]
+
+/-- The superposition of steps along the lines `x = s i * t` against a test-function weight. -/
+private theorem integrable_smul_jump {ρ : Measure (ℝ × ℝ)} {s : α → ℝ}
+    (hs : Measurable s) {g : ℝ × ℝ → ℝ} (hg : Integrable g ρ) {d : α → E} (hd : Integrable d μ) :
+    Integrable (fun z : (ℝ × ℝ) × α ↦ g z.1 • (if z.1.2 < s z.2 * z.1.1 then 0 else d z.2))
+      (ρ.prod μ) := by
+  have hS : MeasurableSet {z : (ℝ × ℝ) × α | s z.2 * z.1.1 ≤ z.1.2} :=
+    measurableSet_le ((hs.comp measurable_snd).mul (measurable_fst.comp measurable_fst))
+      (measurable_snd.comp measurable_fst)
+  refine (integrable_smul_step hg hd hS).congr (Eventually.of_forall fun z ↦ ?_)
+  simp only [ite_lt_eq_ite_le, Set.indicator_apply, Set.mem_ofPred_eq]
+
+omit [NormedSpace ℝ E] in
+/-- For fixed `(t, x)`, the step `i ↦ if x < s i * t then 0 else d i` is integrable. -/
+private theorem integrable_jump {s : α → ℝ} (hs : Measurable s) {d : α → E}
+    (hd : Integrable d μ) (t x : ℝ) : Integrable (fun i ↦ if x < s i * t then 0 else d i) μ := by
+  refine (hd.indicator (measurableSet_le (hs.mul_const t) (measurable_const (a := x)))).congr
+    (Eventually.of_forall fun i ↦ ?_)
+  simp only [ite_lt_eq_ite_le, Set.indicator_apply, Set.mem_ofPred_eq]
+
+/-- The superposition of steps is measurable in `(t, x)`. -/
+private theorem aestronglyMeasurable_integral_jump [SFinite μ] {ρ : Measure (ℝ × ℝ)} {s : α → ℝ}
+    (hs : Measurable s) {d : α → E} (hd : Integrable d μ) :
+    AEStronglyMeasurable (fun z : ℝ × ℝ ↦ ∫ i, (if z.2 < s i * z.1 then 0 else d i) ∂μ) ρ := by
+  have hS : MeasurableSet {z : (ℝ × ℝ) × α | s z.2 * z.1.1 ≤ z.1.2} :=
+    measurableSet_le ((hs.comp measurable_snd).mul (measurable_fst.comp measurable_fst))
+      (measurable_snd.comp measurable_fst)
+  have h := (hd.aestronglyMeasurable.comp_snd (μ := ρ)).indicator hS
+  refine h.integral_prod_right'.congr (Eventually.of_forall fun z ↦ ?_)
+  simp only [ite_lt_eq_ite_le, Set.indicator_apply, Set.mem_ofPred_eq]
+
+/-- Pulling the integral over the parameters out of a weighted superposition of steps. -/
+private theorem smul_add_integral_jump {s : α → ℝ} {c : α → E} (hs : Measurable s)
+    (hc : Integrable c μ) (hsc : Integrable (fun i ↦ s i • c i) μ) (a fa : E) (w₁ w₂ t x : ℝ) :
+    w₁ • (a + ∫ i, (if x < s i * t then 0 else c i) ∂μ) +
+      w₂ • (fa + ∫ i, (if x < s i * t then 0 else s i • c i) ∂μ) =
+      (w₁ • a + w₂ • fa) + ∫ i, (w₁ • (if x < s i * t then 0 else c i) +
+        w₂ • (if x < s i * t then 0 else s i • c i)) ∂μ := by
+  have h₁ : Integrable (fun i ↦ w₁ • (if x < s i * t then 0 else c i)) μ :=
+    (integrable_jump hs hc t x).smul w₁
+  have h₂ : Integrable (fun i ↦ w₂ • (if x < s i * t then 0 else s i • c i)) μ :=
+    (integrable_jump hs hsc t x).smul w₂
+  rw [integral_add h₁ h₂, integral_smul, integral_smul]
+  module
+
+/-- The Riemann datum from `a` to `a + ∫ c` is `a` plus the superposition of the steps from `0`
+to `c i` at `x = 0`. -/
+private theorem smul_riemannData_eq_add_integral (c : α → E) (a : E) (w x : ℝ) :
+    w • riemannData a (a + ∫ i, c i ∂μ) x = w • a + ∫ i, w • (if x < 0 then 0 else c i) ∂μ := by
+  rw [integral_smul, ← smul_add]
+  by_cases hx : x < 0
+  · simp [hx]
+  · simp [hx, le_of_not_gt hx]
+
+/-- The weak residual of the superposition `a + ∫ i, (if x < s i * t then 0 else c i) ∂μ`, with
+flux `f a + ∫ i, (if x < s i * t then 0 else s i • c i) ∂μ` and the Riemann datum from `a` to
+`a + ∫ c`, vanishes: it is the integral over `i` of the residuals of the single jumps from `0`
+to `c i` with speed `s i`, which satisfy the Rankine–Hugoniot condition for the linear flux
+`v ↦ s i • v`. -/
+private theorem integral_superposition_residual [CompleteSpace E] [SFinite μ] {s : α → ℝ}
+    {c : α → E} (hs : Measurable s) (hc : Integrable c μ)
+    (hsc : Integrable (fun i ↦ s i • c i) μ) (a fa : E)
+    {φ : ℝ × ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hφs : HasCompactSupport φ) :
+    (∫ t in Ioi 0, ∫ x, (fderiv ℝ φ (t, x) (1, 0) •
+        (a + ∫ i, (if x < s i * t then 0 else c i) ∂μ) + fderiv ℝ φ (t, x) (0, 1) •
+        (fa + ∫ i, (if x < s i * t then 0 else s i • c i) ∂μ))) +
+      ∫ x, φ (0, x) • riemannData a (a + ∫ i, c i ∂μ) x = 0 := by
+  set ρ := (volume.restrict (Ioi (0 : ℝ))).prod (volume : Measure ℝ)
+  have hint (v : ℝ × ℝ) : Integrable (fderiv ℝ φ · v) ρ :=
+    (((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const).integrable_of_hasCompactSupport
+      (hφs.fderiv_apply ℝ v)).mono_measure (Measure.prod_mono Measure.restrict_le_self le_rfl)
+  have h0 : Integrable (fun x ↦ φ (0, x)) :=
+    (hφ.continuous.comp (Continuous.prodMk_right 0)).integrable_of_hasCompactSupport
+      (hφs.comp_prodMk_right 0)
+  set H : (ℝ × ℝ) × α → E := fun z ↦
+    fderiv ℝ φ z.1 (1, 0) • (if z.1.2 < s z.2 * z.1.1 then 0 else c z.2) +
+      fderiv ℝ φ z.1 (0, 1) • (if z.1.2 < s z.2 * z.1.1 then 0 else s z.2 • c z.2)
+  have hH : Integrable H (ρ.prod μ) :=
+    (integrable_smul_jump hs (hint (1, 0)) hc).add (integrable_smul_jump hs (hint (0, 1)) hsc)
+  set H₀ : ℝ × α → E := fun z ↦ φ (0, z.1) • (if z.1 < 0 then 0 else c z.2) with hH₀def
+  have hH₀ : Integrable H₀ ((volume : Measure ℝ).prod μ) := by
+    refine (integrable_smul_step h0 hc
+      (measurableSet_le (measurable_const (a := (0 : ℝ))) measurable_fst)).congr
+      (Eventually.of_forall fun z ↦ ?_)
+    simp only [hH₀def, ite_lt_eq_ite_le, Set.indicator_apply, Set.mem_ofPred_eq]
+  have hsplit (p : ℝ × ℝ) : fderiv ℝ φ p (1, 0) • (a + ∫ i, (if p.2 < s i * p.1 then 0 else c i) ∂μ)
+      + fderiv ℝ φ p (0, 1) • (fa + ∫ i, (if p.2 < s i * p.1 then 0 else s i • c i) ∂μ) =
+      (fderiv ℝ φ p (1, 0) • a + fderiv ℝ φ p (0, 1) • fa) + ∫ i, H (p, i) ∂μ :=
+    smul_add_integral_jump hs hc hsc a fa _ _ p.1 p.2
+  have hsplit₀ (x : ℝ) : φ (0, x) • riemannData a (a + ∫ i, c i ∂μ) x =
+      φ (0, x) • a + ∫ i, H₀ (x, i) ∂μ := smul_riemannData_eq_add_integral c a _ x
+  have hA : Integrable (fun p ↦ fderiv ℝ φ p (1, 0) • a + fderiv ℝ φ p (0, 1) • fa) ρ :=
+    ((hint (1, 0)).smul_const a).add ((hint (0, 1)).smul_const fa)
+  have hconst := integral_jump_eq hφ hφs a a fa fa 0
+  simp only [ite_self, sub_self, smul_zero] at hconst
+  have hjump (i : α) := integral_jump_eq hφ hφs 0 (c i) 0 (s i • c i) (s i)
+  simp only [zero_sub, smul_neg, sub_neg_eq_add, neg_add_cancel, smul_zero] at hjump
+  simp_rw [hsplit, hsplit₀]
+  have e₁ := integral_prod (μ := volume.restrict (Ioi 0)) (ν := volume)
+    (fun p : ℝ × ℝ ↦ (fderiv ℝ φ p (1, 0) • a + fderiv ℝ φ p (0, 1) • fa) + ∫ i, H (p, i) ∂μ)
+    (hA.add hH.integral_prod_left)
+  have e₂ := integral_prod (μ := volume.restrict (Ioi 0)) (ν := volume) _ hA
+  rw [← e₁, integral_add hA hH.integral_prod_left, integral_add (h0.smul_const a)
+    hH₀.integral_prod_left, integral_integral_swap (f := fun p i ↦ H (p, i)) hH,
+    integral_integral_swap (f := fun x i ↦ H₀ (x, i)) hH₀, e₂, add_add_add_comm, hconst, zero_add,
+    ← integral_add hH.integral_prod_right hH₀.integral_prod_right]
+  refine integral_eq_zero_of_ae (hH.prod_left_ae.mono fun i hi ↦ ?_)
+  change (∫ p, H (p, i) ∂ρ) + ∫ x, H₀ (x, i) = 0
+  rw [integral_prod _ hi]
+  exact hjump i
+
+/-- **Superpositions of jumps are weak solutions.** Let `μ` be a measure on a space of
+parameters `i`, each carrying a speed `s i` and a jump `c i`, with `c` and `s • c` integrable. If,
+for almost every `(t, x)` with `t > 0`, the state is `a` plus the jumps `c i` of the lines
+`x = s i * t` to the left of `x`, and the flux of the state is `f a` plus the corresponding jumps
+`s i • c i`, then the state is a weak solution of `∂ₜu + ∂ₓf(u) = 0` with the Riemann datum from
+`a` to `a + ∫ c`.
+
+Each jump `c i` with speed `s i` satisfies the Rankine–Hugoniot condition for its flux jump
+`s i • c i`, so its weak residual vanishes, and the residual of the superposition is their
+integral. A rarefaction fan is the superposition of its infinitesimal jumps `W' ξ dξ`, and a
+fan of several waves adds the jumps of its shocks. -/
+theorem isWeakConservationLaw_of_ae_eq_integral [SFinite μ] (f : E → E) (a : E)
+    {s : α → ℝ} {c : α → E} (hs : Measurable s) (hc : Integrable c μ)
+    (hsc : Integrable (fun i ↦ s i • c i) μ) {u : ℝ → ℝ → E}
+    (hu : ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume),
+      u z.1 z.2 = a + ∫ i, (if z.2 < s i * z.1 then 0 else c i) ∂μ ∧
+        f (u z.1 z.2) = f a + ∫ i, (if z.2 < s i * z.1 then 0 else s i • c i) ∂μ) :
+    IsWeakConservationLaw f (riemannData a (a + ∫ i, c i ∂μ)) u := by
+  refine ⟨locallyIntegrable_riemannData _ _,
+    (aestronglyMeasurable_const.add (aestronglyMeasurable_integral_jump hs hc)).congr
+      (hu.mono fun z hz ↦ hz.1.symm), ⟨‖a‖ + ∫ i, ‖c i‖ ∂μ, ?_⟩, fun φ hφ hφs ↦ ?_⟩
+  · filter_upwards [hu] with z hz
+    rw [hz.1]
+    refine (norm_add_le _ _).trans (add_le_add_right ((norm_integral_le_integral_norm _).trans
+      (integral_mono (integrable_jump hs hc _ _).norm hc.norm fun i ↦ ?_)) _)
+    dsimp only
+    split_ifs <;> simp
+  · by_cases hE : CompleteSpace E
+    swap
+    · simp only [integral_of_not_completeSpace hE, add_zero]
+    rw [← integral_superposition_residual hs hc hsc a (f a) hφ hφs]
+    congr 1
+    refine integral_congr_ae ((Measure.ae_ae_of_ae_prod hu).mono fun t ht ↦ ?_)
+    refine integral_congr_ae (ht.mono fun x hx ↦ ?_)
+    dsimp only at hx ⊢
+    rw [hx.2, hx.1]
+
+end Superposition
 
 end TauCeti
