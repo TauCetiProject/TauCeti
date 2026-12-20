@@ -217,6 +217,20 @@ theorem qBundleHomEquiv_apply_coe (hq : ¬ IsOfFinOrder q) {r s : ℕ}
   simp only [qBundleHomEquiv_apply_coe]
   exact (isQuotientCoveringMap_quotientMk q).automorphyHomEquiv_comp _ _ _ _ a.toHom b.toHom z
 
+omit [DiscreteTopology (Subgroup.zpowers q)] in
+/-- Changing the holomorphic frame preserves regularity at the generator. -/
+theorem contMDiff_qBundleGauge (hq : ¬ IsOfFinOrder q) {r : ℕ}
+    (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
+    (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
+    (u : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
+    (hu : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (u z).val) :
+    ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω
+      (fun z ↦ (u (q * z) * B z * (u z)⁻¹).val) := by
+  simpa only [AutomorphyFactor.changeFrame_apply, AutomorphyFactor.ofZPowers_gen,
+    Subgroup.smul_def, smul_eq_mul] using
+    AutomorphyFactor.contMDiff_changeFrame (AutomorphyFactor.ofZPowers hq B)
+      (contMDiff_ofZPowers hq B hB) u hu ⟨q, Subgroup.mem_zpowers q⟩
+
 /-- A holomorphic gauge `u` gives an isomorphism `V_B ≅ V_{z ↦ u (q * z) * B z * (u z)⁻¹}`. -/
 noncomputable def qBundleGaugeIso (hq : ¬ IsOfFinOrder q) {r : ℕ}
     (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
@@ -224,9 +238,7 @@ noncomputable def qBundleGaugeIso (hq : ¬ IsOfFinOrder q) {r : ℕ}
     (u : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
     (hu : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (u z).val) :
     qBundle q hq B hB ≅ qBundle q hq (fun z ↦ u (q * z) * B z * (u z)⁻¹)
-      (((hu.comp (contMDiff_const_smul (I := 𝓘(ℂ)) (n := ω)
-          (⟨q, Subgroup.mem_zpowers q⟩ : Subgroup.zpowers q))).clm_comp hB).clm_comp
-        hu.units_inv_pi) :=
+      (contMDiff_qBundleGauge q hq B hB u hu) :=
   let hp := isQuotientCoveringMap_quotientMk q
   hp.automorphyChangeFrameIso (AutomorphyFactor.ofZPowers hq B)
     (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk (contMDiff_ofZPowers hq B hB) u hu ≪≫
@@ -262,8 +274,7 @@ private theorem changeFrameIso_hom_of_eq {r : ℕ}
   rw [qBundleHomEquiv_apply_coe]
   refine changeFrameIso_hom_of_eq q _ _ (contMDiff_ofZPowers hq B hB)
     (contMDiff_ofZPowers hq _ ?_) u hu (AutomorphyFactor.ofZPowers_changeFrame hq B u)
-  exact ((hu.comp (contMDiff_const_smul (I := 𝓘(ℂ)) (n := ω)
-    (⟨q, Subgroup.mem_zpowers q⟩ : Subgroup.zpowers q))).clm_comp hB).clm_comp hu.units_inv_pi
+  exact contMDiff_qBundleGauge q hq B hB u hu
 
 /-- Two rank-`r` bundles `V_B` and `V_C` are isomorphic iff `B` and `C` are holomorphically
 gauge-equivalent. -/

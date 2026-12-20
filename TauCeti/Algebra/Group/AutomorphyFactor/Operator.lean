@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.AutomorphyFactor.ZPowers
 public import TauCeti.Analysis.Normed.Operator.PiTranspose
-public import TauCeti.Analysis.Normed.Operator.Units
+public import TauCeti.Topology.Algebra.Module.Equiv.Basic
 public import Mathlib.LinearAlgebra.Determinant
 
 /-!
@@ -49,7 +49,8 @@ theorem forall_zpowers_comp_eq_iff {r s : ℕ}
       have hstep := ha (a⁻¹ • y)
       simp only [smul_inv_smul] at hstep
       rw [J.map_inv, K.map_inv]
-      exact ContinuousLinearMap.comp_units_inv_eq_of_comp_eq hstep
+      exact (ContinuousLinearEquiv.comp_symm_eq_symm_comp_iff
+        (.ofUnit (J a (a⁻¹ • y))) (.ofUnit (K a (a⁻¹ • y)))).mpr hstep
 
 end ZPowers
 
