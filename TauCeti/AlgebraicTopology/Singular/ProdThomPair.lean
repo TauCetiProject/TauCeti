@@ -296,6 +296,8 @@ theorem prodThomPairSndCompFiberMapHomotopy_fst_apply_snd (b : B)
     (t : unitInterval) (p : B × F) :
     ((prodThomPairSndCompFiberMapHomotopy F b).fst (t, p)).2 = p.2 := by
   simp only [prodThomPairSndCompFiberMapHomotopy, ContinuousMap.Homotopy.cast_apply]
+  -- erw crosses the definitional carrier identification TopCat.of (B × F) = B × F
+  -- in the ambient subset-homotopy evaluation.
   erw [TopPair.ofSubsetHomotopy_fst_apply]
   -- prodMap is built from prodMk and compContinuousMap; its second component is refl.
   rfl
