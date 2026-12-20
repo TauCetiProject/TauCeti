@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 public import TauCeti.Topology.VectorBundle.Thom.IntegralCoefficients
 
 /-!
-# The genus of an embedded pseudoholomorphic curve is bounded by its class
+# The genus of an embedded pseudoholomorphic curve and the adjunction formula up to sign
 
 Let `X` be a closed almost complex four-manifold and `u : Σ → X` an embedded `J`-holomorphic curve
 of genus `g`, in the class `A = u_*[Σ]`. The adjunction identity
@@ -22,7 +22,8 @@ of genus `g`, in the class `A = u_*[Σ]`. The adjunction identity
 normal bundle `N_C` with its complex structure (the **normal Chern number**,
 `TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber`), and the self-intersection `A · A`
 is the Euler number of `N_C` for the Thom class of a tube around the curve. This file connects the
-two and bounds the genera of embedded curves by their classes.
+two, derives the adjunction formula up to the sign of `A · A`, and bounds the genera of embedded
+curves by their classes.
 
 * **The normal bundle.** The parametrization of an embedded curve is a smooth embedding
   (`TauCeti.EmbeddedPseudoholomorphicCurve.toSmoothEmbedding`), with the normal bundle, its complex
@@ -34,11 +35,30 @@ two and bounds the genera of embedded curves by their classes.
   which is `±[Σ]`, so `A · A = ±⟨c₁(N_C), [Σ]⟩`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_or_eq_neg`).
   Fixing the sign `+`, which needs the local comparison of the orientations of `Σ`, of `N_C` and of
-  `X` through the tube, is not done here.
+  `X` through the tube, is not done here. The sign does not matter for the absolute value, so
+  `|A · A| = |⟨c₁(N_C), [Σ]⟩|`
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.abs_intersectionForm_homologyClass_self`), and `A` has
+  square zero exactly when the normal Chern number vanishes
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_zero_iff`).
 * **The adjunction identity in terms of the class**
   (`TauCeti.EmbeddedPseudoholomorphicCurve.singularKronecker_firstChernClass_homologyClass_eq`),
   for the complex orientation of `Σ`, which is its canonical homological orientation
   (`TauCeti.toHomologicalOrientation_orientation_ofComplexManifold`).
+* **The adjunction formula up to sign.** With `κ = -c₁(TX, J)`, the canonical class, the two
+  identities give `2 g - 2 = ±(A · A) + κ · A`, for every orientation of `X`
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.two_mul_genus_sub_two_eq_or_eq`); the sign `+` is the
+  adjunction formula. What does not depend on the sign holds as stated:
+  - the index `d(A) = A · A - κ · A` of the class of an embedded curve is even
+    (`TauCeti.EmbeddedPseudoholomorphicCurve.`
+    `even_intersectionForm_homologyClass_self_add_singularKronecker_firstChernClass`);
+  - for a curve of square zero, `κ · A = 2 g - 2`
+    (`TauCeti.EmbeddedPseudoholomorphicCurve.`
+    `singularKronecker_firstChernClass_homologyClass_eq_of_intersectionForm_self_eq_zero`), so a
+    curve of square zero is orthogonal to `κ` exactly when it is a torus
+    (`TauCeti.EmbeddedPseudoholomorphicCurve.`
+    `singularKronecker_firstChernClass_homologyClass_eq_zero_iff_genus_eq_one`). A square-zero
+    torus thus has `κ · A = 0` and index `d(A) = 0`; these are the curves that may carry a
+    multiplicity above one in Taubes's count of embedded curves.
 * **The genus bound.** Hence `2 g ≤ 2 + |A · A| + |⟨c₁(TX, J), A⟩|`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.two_mul_genus_le`), a bound depending only on `A`.
   With Gromov's finiteness of the classes of embedded curves of bounded area
@@ -167,6 +187,20 @@ theorem intersectionForm_homologyClass_self_eq_or_eq_neg (o : HomologicalOrienta
   · exact Or.inl (by rw [hself, h, hkron])
   · exact Or.inr (by rw [hself, h, map_neg, hkron])
 
+/-- The absolute value of the self-intersection of an embedded pseudoholomorphic curve is that of
+its normal Chern number, for every orientation of `X`. -/
+theorem abs_intersectionForm_homologyClass_self (o : HomologicalOrientation X E 4)
+    (hE : finrank ℝ E = 4) :
+    |o.intersectionForm hE rfl C.homologyClass C.homologyClass| = |C.normalChernNumber hE| := by
+  rcases C.intersectionForm_homologyClass_self_eq_or_eq_neg o hE with h | h <;> simp [h]
+
+/-- **An embedded pseudoholomorphic curve has square zero exactly when its normal bundle has first
+Chern number zero.** -/
+theorem intersectionForm_homologyClass_self_eq_zero_iff (o : HomologicalOrientation X E 4)
+    (hE : finrank ℝ E = 4) :
+    o.intersectionForm hE rfl C.homologyClass C.homologyClass = 0 ↔ C.normalChernNumber hE = 0 := by
+  rw [← abs_eq_zero, C.abs_intersectionForm_homologyClass_self o hE, abs_eq_zero]
+
 end SelfIntersection
 
 section Genus
@@ -205,14 +239,74 @@ theorem two_mul_genus_le (o : HomologicalOrientation X E 4) (hE : finrank ℝ E 
           (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
             C.homologyClass).down| := by
   have h := C.singularKronecker_firstChernClass_homologyClass_eq G' hE
-  have hN : |o.intersectionForm hE rfl C.homologyClass C.homologyClass| =
-      |C.normalChernNumber hE| := by
-    rcases C.intersectionForm_homologyClass_self_eq_or_eq_neg o hE with h' | h' <;>
-      simp [h']
-  rw [hN]
+  rw [C.abs_intersectionForm_homologyClass_self o hE]
   linarith [le_abs_self (C.normalChernNumber hE), neg_abs_le (((TopCat.of X).singularKronecker ℤ 2
     (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
       C.homologyClass).down]
+
+/-- **The adjunction formula of an embedded pseudoholomorphic curve, up to the sign of its
+self-intersection.** For an embedded pseudoholomorphic curve of genus `g` in the class `A` of a
+closed almost complex four-manifold, and for every orientation of `X`, either
+`2 g - 2 = A · A - ⟨c₁(TX, J), A⟩` or `2 g - 2 = -(A · A) - ⟨c₁(TX, J), A⟩`. With the canonical
+class `κ = -c₁(TX, J)`, the first is the adjunction formula `2 g - 2 = A · A + κ · A`. -/
+theorem two_mul_genus_sub_two_eq_or_eq (o : HomologicalOrientation X E 4)
+    (hE : finrank ℝ E = 4) :
+    2 * (RiemannSurface.genus C.carrier : ℤ) - 2 =
+        o.intersectionForm hE rfl C.homologyClass C.homologyClass -
+          (((TopCat.of X).singularKronecker ℤ 2
+            (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
+              C.homologyClass).down ∨
+      2 * (RiemannSurface.genus C.carrier : ℤ) - 2 =
+        -o.intersectionForm hE rfl C.homologyClass C.homologyClass -
+          (((TopCat.of X).singularKronecker ℤ 2
+            (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
+              C.homologyClass).down := by
+  have h := C.singularKronecker_firstChernClass_homologyClass_eq G' hE
+  rcases C.intersectionForm_homologyClass_self_eq_or_eq_neg o hE with h' | h'
+  · exact Or.inl (by rw [h', h]; ring)
+  · exact Or.inr (by rw [h', h]; ring)
+
+/-- **The index of the class of an embedded pseudoholomorphic curve is even.** For an embedded
+pseudoholomorphic curve in the class `A` of a closed almost complex four-manifold, and for every
+orientation of `X`, the index `d(A) = A · A - κ · A = A · A + ⟨c₁(TX, J), A⟩` is even. -/
+theorem even_intersectionForm_homologyClass_self_add_singularKronecker_firstChernClass
+    (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4) :
+    Even (o.intersectionForm hE rfl C.homologyClass C.homologyClass +
+      (((TopCat.of X).singularKronecker ℤ 2
+        (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
+          C.homologyClass).down) := by
+  rcases C.two_mul_genus_sub_two_eq_or_eq G' o hE with h | h
+  · exact ⟨o.intersectionForm hE rfl C.homologyClass C.homologyClass + 1 -
+      RiemannSurface.genus C.carrier, by linarith⟩
+  · exact ⟨1 - RiemannSurface.genus C.carrier, by linarith⟩
+
+/-- **The adjunction formula for an embedded pseudoholomorphic curve of square zero.** If the class
+`A` of an embedded pseudoholomorphic curve of genus `g` has `A · A = 0`, for some orientation of
+`X`, then `⟨c₁(TX, J), A⟩ = 2 - 2 g`, that is `κ · A = 2 g - 2` for the canonical class
+`κ = -c₁(TX, J)`. -/
+theorem singularKronecker_firstChernClass_homologyClass_eq_of_intersectionForm_self_eq_zero
+    (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4)
+    (h : o.intersectionForm hE rfl C.homologyClass C.homologyClass = 0) :
+    (((TopCat.of X).singularKronecker ℤ 2
+        (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
+          C.homologyClass).down =
+      2 - 2 * (RiemannSurface.genus C.carrier : ℤ) := by
+  rw [C.singularKronecker_firstChernClass_homologyClass_eq G' hE,
+    (C.intersectionForm_homologyClass_self_eq_zero_iff o hE).1 h, add_zero]
+
+/-- **An embedded pseudoholomorphic curve of square zero is orthogonal to the canonical class
+exactly when it is a torus.** If the class `A` of an embedded pseudoholomorphic curve has
+`A · A = 0`, for some orientation of `X`, then `⟨c₁(TX, J), A⟩ = 0` if and only if the curve has
+genus one. -/
+theorem singularKronecker_firstChernClass_homologyClass_eq_zero_iff_genus_eq_one
+    (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4)
+    (h : o.intersectionForm hE rfl C.homologyClass C.homologyClass = 0) :
+    (((TopCat.of X).singularKronecker ℤ 2
+        (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
+          C.homologyClass).down = 0 ↔ RiemannSurface.genus C.carrier = 1 := by
+  rw [C.singularKronecker_firstChernClass_homologyClass_eq_of_intersectionForm_self_eq_zero G' o hE
+    h]
+  omega
 
 end Genus
 
