@@ -11,8 +11,9 @@ public import Mathlib.CategoryTheory.Triangulated.Subcategory
 # Extension-closed properties of objects in a pretriangulated category
 
 Let `P` be a property of objects of a pretriangulated category `C` which is closed under
-extensions: whenever `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧` is distinguished and `P X₁`, `P X₃` hold, so does
-`P X₂` (`ObjectProperty.IsTriangulatedClosed₂`). Since `X ⨯ Y` is the middle vertex of the split
+extensions: whenever `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧` is distinguished and `P X₁`, `P X₃` hold, the object
+`X₂` is isomorphic to an object with the property `P` (`ObjectProperty.IsTriangulatedClosed₂`).
+Assume also that `P` is closed under isomorphisms. Since `X ⨯ Y` is the middle vertex of the split
 distinguished triangle `X ⟶ X ⨯ Y ⟶ Y ⟶ X⟦1⟧`, such a property is closed under binary products,
 and under finite products once it also contains a zero object.
 
@@ -22,16 +23,18 @@ aisles and coaisles of a `t`-structure and to its heart. The proofs are Mathlib'
 `ObjectProperty.IsTriangulated` in `Mathlib.CategoryTheory.Triangulated.Subcategory`, with the
 hypothesis weakened to `IsTriangulatedClosed₂`.
 
-If `P` is also closed under the shift by `-1`, then the inverse rotation of triangles gives the
-property for the first vertex of a distinguished triangle from the other two
-(`ObjectProperty.IsTriangulatedClosed₁`). This applies to the coaisles of a `t`-structure.
+If `P` is closed under extensions and under the shift by `-1`, then the inverse rotation of
+triangles gives the property for the first vertex of a distinguished triangle from the other two,
+up to isomorphism (`ObjectProperty.IsTriangulatedClosed₁`). This applies to the coaisles of a
+`t`-structure.
 
 ## Main results
 
 * `CategoryTheory.ObjectProperty.isClosedUnderBinaryProducts_of_isTriangulatedClosed₂`
 * `CategoryTheory.ObjectProperty.isClosedUnderFiniteProducts_of_isTriangulatedClosed₂`
 * `CategoryTheory.ObjectProperty.isTriangulatedClosed₁_of_isTriangulatedClosed₂`: stability under
-  the shift by `-1` gives the property for the first vertex of a distinguished triangle.
+  the shift by `-1` gives the property for the first vertex of a distinguished triangle, up to
+  isomorphism.
 -/
 
 public section
