@@ -43,7 +43,76 @@ variable {G : Type*} [Group G]
 
 variable {A : Type*} [SeminormedRing A] [IsUltrametricDist A] [MulSemiringAction G A]
 
+/-- The two fixed-point carriers have the same elements and addition. -/
+private def fixedPointsAddEquivSubring (H : Subgroup G) :
+    FixedPoints.addSubgroup H A ≃+ FixedPoints.subring A H :=
+  AddEquiv.refl _
+
+private theorem fixedPointsAddEquivSubring_coe (H : Subgroup G)
+    (x : FixedPoints.addSubgroup H A) :
+    (fixedPointsAddEquivSubring H x : A) = (x : A) := (rfl)
+
+private theorem fixedPointsAddEquivSubring_norm (H : Subgroup G)
+    (x : FixedPoints.addSubgroup H A) :
+    ‖fixedPointsAddEquivSubring H x‖ = ‖x‖ := (rfl)
+
+attribute [local instance] Subgroup.fixedPointsSubringQuotientAction in
+private theorem fixedPointsAddEquivSubring_smul (H : Subgroup G) [H.Normal]
+    (q : G ⧸ H) (x : FixedPoints.addSubgroup H A) :
+    fixedPointsAddEquivSubring H (q • x) = q • fixedPointsAddEquivSubring H x := by
+  -- Evaluate the equality of the two inherited additive actions on the common carrier.
+  exact congrArg (fun ρ : DistribMulAction (G ⧸ H) (FixedPoints.addSubgroup H A) ↦
+    @SMul.smul _ _ ρ.toSMul q x) (H.fixedPointsSubringQuotientAction_toDistribMulAction
+      (A := A)).symm
+
+attribute [local instance] Subgroup.fixedPointsSubringQuotientAction in
+private theorem fixedPointsAddEquivSubring_d0 (H : Subgroup G) [H.Normal]
+    (b : FixedPoints.addSubgroup H A) (q : G ⧸ H) :
+    fixedPointsAddEquivSubring H (d0 (G ⧸ H) (FixedPoints.addSubgroup H A) b q) =
+      d0 (G ⧸ H) (FixedPoints.subring A H) (fixedPointsAddEquivSubring H b) q := by
+  simp only [d0_apply, map_sub, fixedPointsAddEquivSubring_smul]
+
+attribute [local instance] Subgroup.fixedPointsSubringQuotientAction in
+private theorem fixedPointsAddEquivSubring_d1 (H : Subgroup G) [H.Normal]
+    (a : G ⧸ H → FixedPoints.addSubgroup H A) (q r : G ⧸ H) :
+    fixedPointsAddEquivSubring H (d1 (G ⧸ H) (FixedPoints.addSubgroup H A) a (q, r)) =
+      d1 (G ⧸ H) (FixedPoints.subring A H) (fun s ↦ fixedPointsAddEquivSubring H (a s))
+        (q, r) := by
+  simp only [d1_apply, map_add, map_sub, fixedPointsAddEquivSubring_smul]
+
+attribute [local instance] Subgroup.fixedPointsSubringQuotientAction in
 /-- Apply finite trace homotopy inside the subring fixed by a finite-index normal subgroup. -/
+private theorem exists_bounded_subring_trace_homotopy (H : Subgroup G) [H.Normal] [H.FiniteIndex]
+    (α : FixedPoints.subring A H) (hα : ∑ q : G ⧸ H, q • α = 1) {C : ℝ}
+    (hαbound : ∀ q : G ⧸ H, ‖q • α‖ ≤ C)
+    (a : G ⧸ H → FixedPoints.subring A H) {R D : ℝ}
+    (ha : ∀ q, ‖a q‖ ≤ R)
+    (hda : ∀ q r, ‖d1 (G ⧸ H) (FixedPoints.subring A H) a (q, r)‖ ≤ D) :
+    ∃ b : FixedPoints.subring A H, ‖b‖ ≤ C * R ∧
+      ∀ q, ‖d0 (G ⧸ H) (FixedPoints.subring A H) b q - a q‖ ≤ C * D := by
+  let B := FixedPoints.subring A H
+  let Q := G ⧸ H
+  let : SMulDistribClass Q B B := ⟨fun q x y ↦ smul_mul' q x y⟩
+  -- Choose a conjugate of maximal norm as the trace-one weight.
+  obtain ⟨q₀, -, hmax⟩ := Finset.exists_max_image Finset.univ
+    (fun q : Q ↦ ‖q • α‖) Finset.univ_nonempty
+  let β := q₀ • α
+  have hβ : ∑ q : Q, q • β = 1 := by
+    simp_rw [β, ← mul_smul]
+    exact (Equiv.sum_comp (Equiv.mulRight q₀) fun q : Q ↦ q • α).trans hα
+  have hconj (q : Q) : ‖q • β‖ ≤ ‖β‖ := by
+    simp_rw [β, ← mul_smul]
+    exact hmax (q * q₀) (Finset.mem_univ _)
+  let b := traceHomotopy β a
+  have hb : ‖b‖ ≤ ‖β‖ * R := norm_traceHomotopy_le hconj ha
+  have hd (q : Q) : ‖d0 Q B b q - a q‖ ≤ ‖β‖ * D :=
+    norm_d0_traceHomotopy_apply_sub_le hβ hconj hda q
+  have hR : 0 ≤ R := (norm_nonneg (a 1)).trans (ha 1)
+  have hD : 0 ≤ D := (norm_nonneg (d1 Q B a (1, 1))).trans (hda 1 1)
+  exact ⟨b, hb.trans (mul_le_mul_of_nonneg_right (hαbound q₀) hR),
+    fun q ↦ (hd q).trans (mul_le_mul_of_nonneg_right (hαbound q₀) hD)⟩
+
+/-- Transport the trace homotopy estimates to the additive fixed-point carrier. -/
 private theorem exists_bounded_quotient_trace_homotopy (H : Subgroup G) [H.Normal] [H.FiniteIndex]
     (α : FixedPoints.addSubgroup H A)
     (hα : (∑ q : G ⧸ H, ((q • α : FixedPoints.addSubgroup H A) : A)) = 1)
@@ -57,43 +126,42 @@ private theorem exists_bounded_quotient_trace_homotopy (H : Subgroup G) [H.Norma
         FixedPoints.addSubgroup H A)‖ ≤ C * D := by
   let B := FixedPoints.subring A H
   let Q := G ⧸ H
-  let := H.fixedSubringQuotientAction (A := A)
-  let : SMulDistribClass Q B B := ⟨fun q x y ↦ smul_mul' q x y⟩
-  -- Both fixed-point carriers are the subtype cut out by `∀ h : H, h • x = x`.
-  -- The ring action inherits the same additive quotient action, as recorded in
-  -- `Subgroup.fixedSubringQuotientAction_toDistribMulAction`. Thus addition,
-  -- subtraction, norm and both differentials agree definitionally on the carriers.
-  let aB : Q → B := a
-  -- Choose a conjugate of maximal norm as the trace-one weight.
-  obtain ⟨q₀, -, hmax⟩ := Finset.exists_max_image Finset.univ
-    (fun q : Q ↦ ‖((q • α : FixedPoints.addSubgroup H A) : A)‖) Finset.univ_nonempty
-  let β := q₀ • α
-  have hβ : (∑ q : Q, ((q • β : FixedPoints.addSubgroup H A) : A)) = 1 := by
-    simp_rw [β, ← mul_smul]
-    exact (Equiv.sum_comp (Equiv.mulRight q₀)
-      fun q : Q ↦ ((q • α : FixedPoints.addSubgroup H A) : A)).trans hα
-  have hconj (q : Q) : ‖((q • β : FixedPoints.addSubgroup H A) : A)‖ ≤ ‖(β : A)‖ := by
-    simp_rw [β, ← mul_smul]
-    exact hmax (q * q₀) (Finset.mem_univ _)
-  let αB : B := β
+  let := H.fixedPointsSubringQuotientAction (A := A)
+  let e := fixedPointsAddEquivSubring (A := A) H
+  let αB := e α
+  let aB : Q → B := fun q ↦ e (a q)
   have hsum : ∑ q : Q, q • αB = 1 := by
     apply B.subtype_injective
     rw [map_sum, map_one]
-    exact hβ
-  -- Transfer the estimates through the definitionally equal additive carrier and action.
-  have hconjB (q : Q) : ‖q • αB‖ ≤ ‖αB‖ := hconj q
-  have haB (q : Q) : ‖aB q‖ ≤ R := ha q
-  have hdaB (q r : Q) : ‖d1 Q B aB (q, r)‖ ≤ D := hda q r
-  let b := traceHomotopy αB aB
-  have hb : ‖b‖ ≤ ‖αB‖ * R := norm_traceHomotopy_le hconjB haB
-  have hd (q : Q) : ‖d0 Q B b q - aB q‖ ≤ ‖αB‖ * D :=
-    norm_d0_traceHomotopy_apply_sub_le hsum hconjB hdaB q
-  have hR : 0 ≤ R := (norm_nonneg (a 1 : A)).trans (ha 1)
-  have hD : 0 ≤ D := (norm_nonneg
-    (d1 (G ⧸ H) (FixedPoints.addSubgroup H A) a (1, 1) : A)).trans (hda 1 1)
-  -- The output is read in the identical fixed-point additive subtype.
-  exact ⟨b, hb.trans (mul_le_mul_of_nonneg_right (hαbound q₀) hR),
-    fun q ↦ (hd q).trans (mul_le_mul_of_nonneg_right (hαbound q₀) hD)⟩
+    -- Express the inclusion into the ambient ring as the subtype coercion.
+    change (∑ q : Q, ((q • αB : B) : A)) = 1
+    simpa only [αB, e, ← fixedPointsAddEquivSubring_smul, fixedPointsAddEquivSubring_coe]
+      using hα
+  have hαB (q : Q) : ‖q • αB‖ ≤ C := by
+    simpa only [αB, e, ← fixedPointsAddEquivSubring_smul, fixedPointsAddEquivSubring_norm]
+      using hαbound q
+  have haB (q : Q) : ‖aB q‖ ≤ R := by
+    simpa only [aB, e, fixedPointsAddEquivSubring_norm] using ha q
+  have hdaB (q r : Q) : ‖d1 Q B aB (q, r)‖ ≤ D := by
+    simpa only [aB, e, ← fixedPointsAddEquivSubring_d1, fixedPointsAddEquivSubring_norm]
+      using hda q r
+  obtain ⟨b, hb, hdefect⟩ := exists_bounded_subring_trace_homotopy H αB hsum hαB aB haB hdaB
+  let b₀ := e.symm b
+  have hb₀ : e b₀ = b := e.apply_symm_apply b
+  refine ⟨b₀, ?_, fun q ↦ ?_⟩
+  · calc
+      ‖(b₀ : A)‖ = ‖e b₀‖ := (fixedPointsAddEquivSubring_norm H b₀).symm
+      _ = ‖b‖ := by rw [hb₀]
+      _ ≤ C * R := hb
+  · calc
+      ‖d0 Q (FixedPoints.addSubgroup H A) b₀ q - a q‖ =
+          ‖e (d0 Q (FixedPoints.addSubgroup H A) b₀ q - a q)‖ :=
+        (fixedPointsAddEquivSubring_norm H _).symm
+      _ = ‖d0 Q B b q - aB q‖ := by
+        have hd₀ : e (d0 Q (FixedPoints.addSubgroup H A) b₀ q) = d0 Q B (e b₀) q :=
+          fixedPointsAddEquivSubring_d0 H b₀ q
+        rw [map_sub, hd₀, hb₀]
+      _ ≤ C * D := hdefect q
 
 end Quotient
 

@@ -21,7 +21,7 @@ constructions such as ramification groups be applied directly to a subgroup of t
 `FixedPoints.mem_subring` and `FixedPoints.coe_subring` describe the fixed subring
 `FixedPoints.subring B G`, and `TauCeti.fixedPoints_subring_bot` shows that the trivial subgroup
 fixes all of `B`. A normal subgroup's fixed subring carries the quotient action, with the
-noncommutative construction `Subgroup.fixedSubringQuotientAction`. We also record the canonical
+noncommutative construction `Subgroup.fixedPointsSubringQuotientAction`. We also record the canonical
 equivalences between fixed-point subobjects
 (`TauCeti.fixedPointsSubmonoidEquivSubsemiring`, `TauCeti.fixedPointsSubsemiringEquivSubring`,
 `TauCeti.fixedPointsSubsemiringEquivSubalgebra`, `TauCeti.fixedPointsSubringEquivSubalgebra`),
@@ -73,7 +73,7 @@ rings. This construction is made available explicitly, since Mathlib already pro
 instance when the ring is commutative. The definition is exposed since its underlying actions
 are the existing additive and multiplicative quotient actions on the same fixed-point carrier. -/
 @[expose, instance_reducible]
-def fixedSubringQuotientAction {G A : Type*} [Group G] [Ring A]
+def fixedPointsSubringQuotientAction {G A : Type*} [Group G] [Ring A]
     [MulSemiringAction G A] (H : Subgroup G) [H.Normal] :
     MulSemiringAction (G ⧸ H) (FixedPoints.subring A H) where
   __ := (inferInstance : DistribMulAction (G ⧸ H) (FixedPoints.addSubgroup H A))
@@ -81,15 +81,15 @@ def fixedSubringQuotientAction {G A : Type*} [Group G] [Ring A]
 
 /-- The additive action underlying the fixed-subring quotient action is the existing action
 on the fixed-point additive subgroup. -/
-theorem fixedSubringQuotientAction_toDistribMulAction {G A : Type*} [Group G] [Ring A]
+theorem fixedPointsSubringQuotientAction_toDistribMulAction {G A : Type*} [Group G] [Ring A]
     [MulSemiringAction G A] (H : Subgroup G) [H.Normal] :
-    (H.fixedSubringQuotientAction (A := A)).toDistribMulAction =
+    (H.fixedPointsSubringQuotientAction (A := A)).toDistribMulAction =
       (inferInstance : DistribMulAction (G ⧸ H) (FixedPoints.addSubgroup H A)) := (rfl)
 
-attribute [local instance] fixedSubringQuotientAction in
+attribute [local instance] fixedPointsSubringQuotientAction in
 /-- A quotient representative acts on the fixed subring by its original action on the ring. -/
 @[simp]
-theorem coe_fixedSubring_mk_smul {G A : Type*} [Group G] [Ring A]
+theorem coe_fixedPointsSubring_mk_smul {G A : Type*} [Group G] [Ring A]
     [MulSemiringAction G A] (H : Subgroup G) [H.Normal] (g : G) (x : FixedPoints.subring A H) :
     (((g : G ⧸ H) • x : FixedPoints.subring A H) : A) = g • (x : A) := (rfl)
 
