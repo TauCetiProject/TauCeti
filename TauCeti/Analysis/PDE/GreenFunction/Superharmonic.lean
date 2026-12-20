@@ -133,15 +133,6 @@ theorem continuousOn_greenFunction_ball (hn : 3 ≤ n) (hy : y ∈ ball c R) :
     (fun _ hx ↦ (continuousAt_greenKernelAux hn hx hy).continuousWithinAt)
     fun _ hx ↦ greenFunction_ball_eq_greenKernelAux hn hx hy
 
-/-- The corrector of the Green kernel of `B(c, R)` is harmonic in its first variable on the ball,
-for a second variable in the closed ball. -/
-private theorem harmonicOnNhd_rescaledBallGreenCorrector_left (hy : ‖y - c‖ ≤ R) :
-    HarmonicOnNhd (fun z ↦ rescaledBallGreenCorrector n c R z y) (ball c R) := by
-  have h : (fun z ↦ rescaledBallGreenCorrector n c R z y) = rescaledBallGreenCorrector n c R y :=
-    funext fun z ↦ rescaledBallGreenCorrector_comm c R z y
-  rw [h]
-  exact harmonicOnNhd_rescaledBallGreenCorrector hy
-
 private theorem integrableOn_ball_rescaledBallGreenCorrector (hxr : closedBall x r ⊆ ball c R)
     (hy : ‖y - c‖ ≤ R) :
     IntegrableOn (fun z ↦ rescaledBallGreenCorrector n c R z y) (ball x r) :=
