@@ -14,8 +14,9 @@ In Whitehead's and Munkres' construction of a smooth triangulation of a manifold
 complex in a coordinate chart is first made rectilinear near a polyhedron of the chart, and fitted
 together with it along a common subcomplex
 (`TauCeti.IsStarImmersion.eventually_exists_isStarImmersion_and_space_eq_union`). This file supplies
-the step after that: the embedded complex and the polyhedron together are again one embedded
-complex, a single injective star immersion of one complex.
+the gluing used after fitting, once the fitted complex has been subdivided compatibly with the
+triangulation of the overlap: the embedded complex and the polyhedron together are again one
+embedded complex, a single injective star immersion of one complex.
 
 Injective star immersions represent the embedded complexes used here. A star immersion
 (`TauCeti.IsStarImmersion`) is an immersion on every closed simplex whose differential at every
@@ -32,7 +33,7 @@ which agree exactly on the common part. The polyhedral form constructs `K`: for 
 immersion `G : |A| → E` and a geometric simplicial complex `N` in `E`, labelling every vertex of
 `A` by its image under `G`, the faces of `A` and of `N` form one complex on the labels, and `G`
 together with the inclusion of `|N|` glues to an injective star immersion of it with image
-`G(|A|) ∪ |N|`. The hypotheses are those left by fitting: `G` is linear on the faces it sends onto
+`G(|A|) ∪ |N|`. The hypotheses require that `G` is linear on the faces it sends onto
 faces of `N`, meets `|N|` only in them, and sends the whole closed star of any point where it meets
 a face of `N` not coming from `A` onto faces of `N`.
 
