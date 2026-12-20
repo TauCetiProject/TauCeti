@@ -70,6 +70,7 @@ theorem representation_frobeniusSubOne (g : G) (v : M.carrier) :
     D.representation g (M.frobeniusSubOne v) = M.frobeniusSubOne (D.representation g v) := by
   have h1 : M.frobeniusSubOne v = M.frobenius v - v := frobeniusSubOne_apply M v
   rw [h1, frobeniusSubOne_apply M (D.representation g v)]
+  -- Restricting scalars preserves the carrier, so subtraction can be taken in M.carrier.
   exact ((D.representation g).map_sub _ _).trans
     (congrArg (fun x : M.carrier ↦ x - (show M.carrier from D.representation g v))
       (D.representation_frobenius g v))
@@ -98,6 +99,7 @@ def kerRep :
         (ModuleCat.of _ (LinearMap.ker M.frobeniusSubOne))) := by
   exact (D.fixedRingRep σ).subrepresentation
     (restrictFixedSubmodule (M := M) h (LinearMap.ker M.frobeniusSubOne)) fun g v hv ↦ by
+      -- The restricted kernel and the ambient module use the same underlying vectors.
       have hz : M.frobeniusSubOne (show M.carrier from v) = 0 := hv
       exact (D.representation_frobeniusSubOne g v).symm.trans
         ((congrArg (D.representation g) hz).trans (map_zero _))
@@ -199,7 +201,7 @@ private theorem range_eq_ker_cokerDescendMap :
     let w : (D.descend h).carrier := ⟨avg, (D.fixedRingRep σ).averageMap_invariant x⟩
     refine ⟨w, Subtype.ext ?_⟩
     rw [D.descend_frobeniusSubOne_val h w]
-    change M.frobeniusSubOne avg = v.val
+    dsimp only [w]
     let F : Representation.IntertwiningMap (D.fixedRingRep σ) (D.fixedRingRep σ) :=
       { toLinearMap :=
           { toFun := M.frobeniusSubOne

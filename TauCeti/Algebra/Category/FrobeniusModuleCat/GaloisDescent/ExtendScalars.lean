@@ -41,6 +41,7 @@ open _root_.ModuleCat (extendScalarsRepEnd extendScalarsRepEnd_inv_tmul
   extendScalarsRepEnd_map_smul extendScalars_induction)
 
 private theorem extendScalarsRepEnd_commute_frobenius
+    (G : Type*) [Monoid G] [MulSemiringAction G L] [SMulCommClass G K L]
     (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) (g : G)
     (v : (ModuleCat.extendScalars (algebraMap K L)).obj M.carrier) :
     extendScalarsRepEnd (L := L) G M.carrier g
@@ -87,7 +88,7 @@ def ofExtendScalars (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) :
       map_one' := ModuleCat.extendScalarsRepEnd_one G M.carrier
       map_mul' := ModuleCat.extendScalarsRepEnd_mul G M.carrier }
   map_smul := extendScalarsRepEnd_map_smul G M.carrier
-  representation_frobenius := extendScalarsRepEnd_commute_frobenius G h M hτ
+  representation_frobenius := extendScalarsRepEnd_commute_frobenius h M G hτ
 
 /-- The descent action agrees on every vector with the coefficient action. -/
 theorem ofExtendScalars_representation (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a))
