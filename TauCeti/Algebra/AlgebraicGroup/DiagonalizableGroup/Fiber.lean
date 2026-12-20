@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 import TauCeti.Algebra.MonoidAlgebra.CosetBasis
+import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.Algebra.MonoidAlgebra.Finite
-import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.GroupTheory.TwistedPower
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.RingTheory.Finite.FiberPoints
@@ -51,8 +51,7 @@ the power `q`. The hypothesis `q ^ m ≠ 1` is necessary: for `F = 1` and `q = 1
   `TauCeti.DiagonalizableGroup.moduleFinite_quotient_fiberIdeal` and
   `TauCeti.DiagonalizableGroup.finrank_quotient_fiberIdeal`: the fibre of an isogeny is finite and
   free, and its rank is the order of the cokernel on characters.
-* TauCeti.DiagonalizableGroup.exists_map_eq_zpow_mul_of_isRootableBy and
-  TauCeti.DiagonalizableGroup.exists_map_eq_zpow_mul_of_isAlgClosed: the equation
+* `MonoidHom.exists_map_eq_zpow_mul_of_isRootableBy`: the equation
   `F(t) = t ^ q u` has a solution in a divisible commutative group, in particular in units of an
   algebraically closed field.
 
@@ -119,6 +118,20 @@ theorem fiberIdeal_eq_span :
   le_antisymm (fiberIdeal_le_iff.mpr fun g ↦ Ideal.subset_span ⟨g, rfl⟩) <| Ideal.span_le.mpr <|
     Set.range_subset_iff.mpr (single_sub_algebraMap_mem_fiberIdeal p u)
 
+variable (p) in
+/-- The fibre over the identity is defined by the quotient on characters. -/
+theorem fiberIdeal_one :
+    fiberIdeal p (1 : G →* Rˣ) =
+      RingHom.ker (mapDomainRingHom R (QuotientGroup.mk' p.range)) := by
+  rw [fiberIdeal_eq_span, TauCeti.MonoidAlgebra.ker_mapDomainRingHom_eq_span]
+  congr 1
+  apply Set.Subset.antisymm
+  · rintro _ ⟨g, rfl⟩
+    exact ⟨⟨p g, (QuotientGroup.eq_one_iff _).mpr ⟨g, rfl⟩⟩, by simp; rfl⟩
+  · rintro _ ⟨k, rfl⟩
+    obtain ⟨g, hg⟩ := (QuotientGroup.eq_one_iff _).mp k.property
+    exact ⟨g, by simp [hg]; rfl⟩
+
 /-- A homomorphism of algebras vanishes on the ideal of the fibre over `u` exactly when the
 corresponding point is a solution of the equation `t ∘ p = u`. -/
 theorem fiberIdeal_le_ker_iff {S : Type*} [Semiring S] [Algebra R S]
@@ -178,22 +191,33 @@ theorem fiberPointsEquiv_symm_apply_mk {S : Type*} [Semiring S] [Algebra R S]
 
 /-- For an injective `p`, the coordinate ring of the fibre has a basis that is indexed by
 `H ⧸ p(G)`. It is the base change of the coset basis of `R[H]` over `R[G]`. -/
-theorem nonempty_basis_quotient_fiberIdeal (hp : Function.Injective p) :
-    Nonempty (Module.Basis (H ⧸ p.range) R (MonoidAlgebra R H ⧸ fiberIdeal p u)) := by
+noncomputable def basisQuotientFiberIdeal (hp : Function.Injective p) :
+    Module.Basis (H ⧸ p.range) R (MonoidAlgebra R H ⧸ fiberIdeal p u) := by
   let _ : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
   have : IsScalarTower R (MonoidAlgebra R G) (MonoidAlgebra R H) :=
     .of_algebraMap_eq fun x ↦ ((mapDomainAlgHom R R p).commutes x).symm
-  exact ⟨(TauCeti.MonoidAlgebra.basisCosets R p hp).quotientMapKer (point u)⟩
+  exact (TauCeti.MonoidAlgebra.basisCosets R p hp).quotientMapKer (point u)
+
+@[simp]
+theorem basisQuotientFiberIdeal_apply (hp : Function.Injective p) (q : H ⧸ p.range) :
+    basisQuotientFiberIdeal (u := u) hp q =
+      Ideal.Quotient.mk (fiberIdeal p u) (single q.out⁻¹ (1 : R)) := by
+  let _ : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
+  have : IsScalarTower R (MonoidAlgebra R G) (MonoidAlgebra R H) :=
+    .of_algebraMap_eq fun x ↦ ((mapDomainAlgHom R R p).commutes x).symm
+  exact ((TauCeti.MonoidAlgebra.basisCosets R p hp).quotientMapKer_apply (point u) q).trans
+    (congrArg (Ideal.Quotient.mk (fiberIdeal p u))
+      (TauCeti.MonoidAlgebra.basisCosets_apply R p hp q))
 
 /-- The coordinate ring of each fibre of `D(H) → D(G)` is free over the base if the homomorphism on
 characters is injective. -/
 theorem free_quotient_fiberIdeal (hp : Function.Injective p) :
     Module.Free R (MonoidAlgebra R H ⧸ fiberIdeal p u) :=
-  .of_basis (nonempty_basis_quotient_fiberIdeal hp).some
+  .of_basis (basisQuotientFiberIdeal (u := u) hp)
 
 /-- The coordinate ring of each fibre of `D(H) → D(G)` is finite over the base if the homomorphism
 on characters has a finite cokernel. -/
-theorem moduleFinite_quotient_fiberIdeal [Finite (H ⧸ p.range)] :
+instance moduleFinite_quotient_fiberIdeal [Finite (H ⧸ p.range)] :
     Module.Finite R (MonoidAlgebra R H ⧸ fiberIdeal p u) := by
   exact AlgHom.Finite.finite_quotient_map_ker (f := mapDomainAlgHom R R p)
     (TauCeti.MonoidAlgebra.mapDomainRingHom_finite_of_finite_quotient R p) (point u)
@@ -202,15 +226,8 @@ theorem moduleFinite_quotient_fiberIdeal [Finite (H ⧸ p.range)] :
 homomorphism on characters is injective. -/
 theorem finrank_quotient_fiberIdeal [Nontrivial R] (hp : Function.Injective p) :
     Module.finrank R (MonoidAlgebra R H ⧸ fiberIdeal p u) = Nat.card (H ⧸ p.range) :=
-  Module.finrank_eq_nat_card_basis (nonempty_basis_quotient_fiberIdeal hp).some
+  Module.finrank_eq_nat_card_basis (basisQuotientFiberIdeal (u := u) hp)
 
 end Fiber
-
-/-- **The tame torus isogeny on geometric points.** In an algebraically closed field, the equation
-`F(t) = t ^ q u` on the torus `D(G)` has a solution for each `u`, if `F ^ m = 1` and `q ^ m ≠ 1`. -/
-theorem exists_map_eq_zpow_mul_of_isAlgClosed {G : Type*} [CommGroup G] [IsMulTorsionFree G]
-    {F : G →* G} {m : ℕ} {q : ℤ} {K : Type*} [Field K] [IsAlgClosed K] (hF : ∀ x, F^[m] x = x)
-    (hq : q ^ m ≠ 1) (u : G →* Kˣ) : ∃ t : G →* Kˣ, ∀ x, t (F x) = t x ^ q * u x :=
-  exists_map_eq_zpow_mul_of_isRootableBy hF hq u
 
 end TauCeti.DiagonalizableGroup

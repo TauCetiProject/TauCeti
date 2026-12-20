@@ -20,6 +20,7 @@ computation: if `F` acts on `x` as the power `q`, then `x ^ (q ^ m - 1) = 1`.
 
 ## Main results
 
+* `MonoidHom.exists_map_eq_zpow_mul_of_isRootableBy`: solvability for divisible targets.
 * `MonoidHom.injective_div_zpowGroupHom`: the injectivity.
 * `MonoidHom.finite_quotient_range_div_zpowGroupHom`: the finiteness of the cokernel.
 * `TauCeti.zpow_pow_sub_one_eq_one_of_map_eq_zpow`: the computation.
@@ -62,10 +63,6 @@ theorem finite_quotient_range_div_zpowGroupHom [Group.FG G] (hF : ∀ x, F^[m] x
   rw [← map_zpow, ← div_eq_one, ← map_div]
   exact (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
 
-end MonoidHom
-
-namespace TauCeti.DiagonalizableGroup
-
 /-- The tame torus equation has a solution in a divisible character target, if `F ^ m = 1`
 and `q ^ m ≠ 1`. -/
 theorem exists_map_eq_zpow_mul_of_isRootableBy {G : Type*} [CommGroup G] [IsMulTorsionFree G]
@@ -78,4 +75,4 @@ theorem exists_map_eq_zpow_mul_of_isRootableBy {G : Type*} [CommGroup G] [IsMulT
   rw [← ht]
   simp
 
-end TauCeti.DiagonalizableGroup
+end MonoidHom

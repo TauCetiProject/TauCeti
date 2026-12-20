@@ -260,6 +260,42 @@ theorem quotient_apply (b : Basis ι R A) (J : Ideal R) (i : ι) :
 
 end Quotient
 
+section QuotientMapKer
+
+variable {R A B ι : Type*} [CommRing R] [CommRing A] [Ring B] [Algebra R A] [Algebra A B]
+  [Algebra R B] [IsScalarTower R A B]
+
+/-- Let `b` be a basis of the `A`-algebra `B`, and let `σ : A →ₐ[R] R` be a point. The classes of
+the vectors of `b` are a basis over `R` of the quotient of `B` by the extension of `ker σ`. -/
+noncomputable def quotientMapKer (b : Module.Basis ι A B) (σ : A →ₐ[R] R) :
+    Module.Basis ι R (B ⧸ (RingHom.ker (σ : A →+* R)).map (algebraMap A B)) :=
+  Module.Basis.ofRepr <|
+    ((b.quotientEquiv (RingHom.ker (σ : A →+* R))).restrictScalars R) ≪≫ₗ
+      Finsupp.mapRange.linearEquiv
+        (Ideal.quotientKerAlgEquivOfRightInverse (f := σ) (g := algebraMap R A)
+          σ.commutes).toLinearEquiv
+
+/-- The coordinates of the class of `x` are the values of `σ` on the coordinates of `x`. -/
+@[simp]
+theorem quotientMapKer_repr_mk (b : Module.Basis ι A B) (σ : A →ₐ[R] R) (x : B)
+    (i : ι) : (b.quotientMapKer σ).repr (Ideal.Quotient.mk _ x) i = σ (b.repr x i) := by
+  simp only [Module.Basis.quotientMapKer, LinearEquiv.trans_apply,
+    LinearEquiv.restrictScalars_apply, Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_apply,
+    Module.Basis.quotientEquiv_mk]
+  -- The kernel equivalence evaluates a residue class by applying σ to its representative.
+  rfl
+
+/-- The basis vectors are the classes of the given basis vectors. -/
+@[simp]
+theorem quotientMapKer_apply (b : Module.Basis ι A B) (σ : A →ₐ[R] R) (i : ι) :
+    b.quotientMapKer σ i = Ideal.Quotient.mk _ (b i) := by
+  apply (b.quotientMapKer σ).repr.injective
+  ext j
+  classical
+  simp [Finsupp.single_apply, apply_ite σ]
+
+end QuotientMapKer
+
 section QuotientSMulTop
 
 variable {M : Type*} [Ring R] [AddCommGroup M] [Module R M]
@@ -388,42 +424,3 @@ theorem toMatrix_quotient {J : Ideal R} {V' : Type*} [AddCommMonoid V'] [Module 
   rw [toMatrix_apply, h, Basis.quotient_repr_mk, map_apply, toMatrix_apply]
 
 end LinearMap
-
-namespace Ideal
-
-section BasisQuotient
-
-variable {R A B ι : Type*} [CommRing R] [CommRing A] [Ring B] [Algebra R A] [Algebra A B]
-  [Algebra R B] [IsScalarTower R A B]
-
-/-- Let `b` be a basis of the `A`-algebra `B`, and let `σ : A →ₐ[R] R` be a point. The classes of
-the vectors of `b` are a basis over `R` of the quotient of `B` by the extension of `ker σ`. -/
-noncomputable def _root_.Module.Basis.quotientMapKer (b : Module.Basis ι A B) (σ : A →ₐ[R] R) :
-    Module.Basis ι R (B ⧸ (RingHom.ker (σ : A →+* R)).map (algebraMap A B)) :=
-  Module.Basis.ofRepr <|
-    ((b.quotientEquiv (RingHom.ker (σ : A →+* R))).restrictScalars R) ≪≫ₗ
-      Finsupp.mapRange.linearEquiv
-        (quotientKerAlgEquivOfRightInverse (f := σ) (g := algebraMap R A) σ.commutes).toLinearEquiv
-
-/-- The coordinates of the class of `x` are the values of `σ` on the coordinates of `x`. -/
-@[simp]
-theorem _root_.Module.Basis.quotientMapKer_repr_mk (b : Module.Basis ι A B) (σ : A →ₐ[R] R) (x : B)
-    (i : ι) : (b.quotientMapKer σ).repr (Ideal.Quotient.mk _ x) i = σ (b.repr x i) := by
-  simp only [Module.Basis.quotientMapKer, LinearEquiv.trans_apply,
-    LinearEquiv.restrictScalars_apply, Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_apply,
-    Module.Basis.quotientEquiv_mk]
-  -- The kernel equivalence evaluates a residue class by applying σ to its representative.
-  rfl
-
-/-- The basis vectors are the classes of the given basis vectors. -/
-@[simp]
-theorem _root_.Module.Basis.quotientMapKer_apply (b : Module.Basis ι A B) (σ : A →ₐ[R] R) (i : ι) :
-    b.quotientMapKer σ i = Ideal.Quotient.mk _ (b i) := by
-  apply (b.quotientMapKer σ).repr.injective
-  ext j
-  classical
-  simp [Finsupp.single_apply, apply_ite σ]
-
-end BasisQuotient
-
-end Ideal
