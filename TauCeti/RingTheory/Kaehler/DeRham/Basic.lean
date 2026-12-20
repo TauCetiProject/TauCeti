@@ -672,6 +672,18 @@ theorem map_ι (f : A →ₐ[R] B) (ω : Ω[A⁄R]) :
     simp only [LinearMap.map_smul, map_smul, ih, KaehlerDifferential.mapSemilinear_smul]
   | add _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
 
+/-- `TauCeti.KaehlerDeRham.map f` commutes with `CliffordAlgebra.involute`. -/
+@[simp]
+theorem map_involute (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map f (CliffordAlgebra.involute (Q := (0 : QuadraticForm A Ω[A⁄R])) x) =
+      CliffordAlgebra.involute (Q := (0 : QuadraticForm B Ω[B⁄R])) (map f x) := by
+  induction x using TauCeti.KaehlerDeRham.inductionOn with
+  | algebraMap a =>
+    simp [CliffordAlgebra.involute.commutes]
+  | ι_D a => simp
+  | mul x y ihx ihy => simp [map_mul, ihx, ihy]
+  | add x y ihx ihy => simp [map_add, ihx, ihy]
+
 /-- `map` carries the identity `R`-algebra homomorphism to the identity `DGAlgHom`. -/
 @[simp]
 theorem map_id : map (AlgHom.id R A) = TauCeti.DGAlgHom.id (isDGAlgebra R A) :=
