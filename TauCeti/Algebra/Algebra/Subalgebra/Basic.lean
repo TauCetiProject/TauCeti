@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
-public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.Module.Equiv.Basic
@@ -32,6 +32,8 @@ subalgebra.
 
 Any subalgebra contained in the range of an injective algebra homomorphism lifts uniquely to
 a homomorphism into the source algebra (`Subalgebra.codRestrictOfInjective`).
+A subalgebra `C` contained in a subalgebra `D` is isomorphic to its preimage in `D`
+(`Subalgebra.comapValEquivOfLe`).
 An injective algebra homomorphism is an equivalence onto any subalgebra equal to its range
 (`AlgHom.equivOfRangeEq`). Two algebra homomorphisms agree on the range of a homomorphism `f`
 exactly when they agree after composition with `f` (`AlgHom.comp_val_range_eq_iff`).
@@ -55,6 +57,9 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
   algebra is regular in the subalgebra.
 * `Subalgebra.codRestrictOfInjective`: lift a subalgebra contained in the range of an injective
   algebra homomorphism into the source algebra.
+* `Subalgebra.comapValEquivOfLe`: for `C ≤ D`, `C` viewed as a subalgebra of `D` is isomorphic to
+  `C`; `Subalgebra.coe_comapValEquivOfLe_apply` and `Subalgebra.coe_comapValEquivOfLe_symm_apply`
+  describe it and its inverse.
 * `AlgHom.equivOfRangeEq`: an injective homomorphism gives an equivalence with a specified
   subalgebra equal to its range.
 * `AlgHom.comp_val_range_eq_iff`: two homomorphisms agree on the range of `f` exactly when
@@ -214,6 +219,31 @@ theorem comp_codRestrictOfInjective (A₀ : Subalgebra R B) (f : A →ₐ[R] A')
     codRestrictOfInjective_comp_apply A₀ (ι.comp f) (hι.comp hf) h x
 
 end CodRestrictOfInjective
+
+section ComapVal
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {C D : Subalgebra R A}
+
+variable (C) in
+/-- For subalgebras `C ≤ D`, the subalgebra `C`, viewed as a subalgebra of `D` through
+`Subalgebra.comap`, is isomorphic to `C`. -/
+noncomputable def comapValEquivOfLe (hCD : C ≤ D) : C.comap D.val ≃ₐ[R] C :=
+  ((C.comap D.val).equivMapOfInjective D.val Subtype.val_injective).trans
+    (equivOfEq _ _ (map_comap_eq_self (by rwa [range_val])))
+
+/-- The isomorphism `Subalgebra.comapValEquivOfLe` commutes with the inclusions into `A`. -/
+@[simp]
+theorem coe_comapValEquivOfLe_apply (hCD : C ≤ D) (x : C.comap D.val) :
+    (comapValEquivOfLe C hCD x : A) = ((x : D) : A) :=
+  (rfl)
+
+/-- The inverse of `Subalgebra.comapValEquivOfLe` sends `y ∈ C` to `y`, viewed in `D`. -/
+@[simp]
+theorem coe_comapValEquivOfLe_symm_apply (hCD : C ≤ D) (y : C) :
+    ((comapValEquivOfLe C hCD).symm y : D) = ⟨y, hCD y.property⟩ :=
+  Subtype.ext <| by rw [← coe_comapValEquivOfLe_apply hCD, AlgEquiv.apply_symm_apply]
+
+end ComapVal
 
 end Subalgebra
 

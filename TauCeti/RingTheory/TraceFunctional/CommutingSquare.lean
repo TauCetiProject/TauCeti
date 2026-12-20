@@ -88,8 +88,10 @@ original square commutes. -/
 theorem isCommutingSquare_map_iff (e : A ≃ₐ[K] A') {τ' : A' →ₗ[K] K} (he : ∀ a, τ' (e a) = τ a) :
     IsCommutingSquare (A₀.map (e : A →ₐ[K] A')) (A₁.map (e : A →ₐ[K] A'))
       (B₀.map (e : A →ₐ[K] A')) τ' ↔ IsCommutingSquare A₀ A₁ B₀ τ := by
-  simp only [isCommutingSquare_iff, e.surjective.forall, traceExpectation_map e he,
-    e.injective.eq_iff]
+  have hmap (C : Subalgebra K A) (a : A) :
+      (C.map (e : A →ₐ[K] A')).traceExpectation τ' (e a) = e (C.traceExpectation τ a) :=
+    traceExpectation_map (e : A →ₐ[K] A') e.injective he a
+  simp only [isCommutingSquare_iff, e.surjective.forall, hmap, e.injective.eq_iff]
 
 variable [FiniteDimensional K A₀] [FiniteDimensional K A₁] [FiniteDimensional K B₀]
   (h₀ : ∀ x ∈ A₀, (∀ y ∈ A₀, τ (x * y) = 0) → x = 0)

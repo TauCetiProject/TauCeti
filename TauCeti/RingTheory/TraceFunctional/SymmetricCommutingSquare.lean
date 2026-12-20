@@ -67,18 +67,18 @@ public section
 namespace Subalgebra
 
 variable {K A : Type*} [Field K] [Ring A] [Algebra K A] {A₀ A₁ B₀ : Subalgebra K A}
-  {τ : A →ₗ[K] K} [FiniteDimensional K A₀] [FiniteDimensional K B₀]
+  {τ : A →ₗ[K] K} [FiniteDimensional K B₀]
   (h₀ : ∀ x ∈ A₀, (∀ y ∈ A₀, τ (x * y) = 0) → x = 0)
   (h₁ : ∀ x ∈ A₁, (∀ y ∈ A₁, τ (x * y) = 0) → x = 0)
   (hB : ∀ x ∈ B₀, (∀ y ∈ B₀, τ (x * y) = 0) → x = 0)
 
-include h₀ hB in
+include hB in
 /-- In a symmetric commuting square, a quasi-basis of `A₀ ⊆ B₀` is a quasi-basis of `A₁ ⊆ A`: if
 `A` is spanned by the products `b * a` with `b ∈ B₀` and `a ∈ A₁`, and `uᵢ, vᵢ` with `vᵢ ∈ B₀`
 satisfy `b = ∑ᵢ uᵢ E_{A₀} (vᵢ b)` for every `b ∈ B₀`, then `z = ∑ᵢ uᵢ E_{A₁} (vᵢ z)` for every
 `z : A`. -/
-theorem IsCommutingSquare.sum_mul_traceExpectation_mul_eq (hAB : A₀ ≤ B₀)
-    (h : IsCommutingSquare A₀ A₁ B₀ τ) (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤)
+theorem IsCommutingSquare.sum_mul_traceExpectation_mul_eq (h : IsCommutingSquare A₀ A₁ B₀ τ)
+    (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤)
     {ι : Type*} [Fintype ι] {u v : ι → A} (hv : ∀ i, v i ∈ B₀)
     (huv : ∀ b ∈ B₀, ∑ i, u i * A₀.traceExpectation τ (v i * b) = b) (z : A) :
     ∑ i, u i * A₁.traceExpectation τ (v i * z) = z := by
@@ -87,8 +87,8 @@ theorem IsCommutingSquare.sum_mul_traceExpectation_mul_eq (hAB : A₀ ≤ B₀)
   · -- `E_{A₁} (vᵢ b a) = E_{A₁} (vᵢ b) a = E_{A₀} (vᵢ b) a`, since `vᵢ b ∈ B₀`.
     conv_rhs => rw [← huv b hb, Finset.sum_mul]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← mul_assoc (v i), traceExpectation_mul_of_mem_right _ ha,
-      (isCommutingSquare_iff_forall_mem h₀ hB hAB).mp h _ (mul_mem (hv i) hb), mul_assoc]
+    rw [← mul_assoc (v i), traceExpectation_mul_of_mem_right _ ha, mul_assoc,
+      ← h.traceExpectation_traceExpectation, traceExpectation_of_mem hB (mul_mem (hv i) hb)]
   · simp only [mul_add, map_add, Finset.sum_add_distrib, hx, hy]
 
 variable [FiniteDimensional K A₁] [IsSemisimpleRing A₀] (hτ : ∀ a b, τ (a * b) = τ (b * a))
@@ -104,7 +104,7 @@ private theorem IsCommutingSquare.exists_sum_mul_traceExpectation_mul_eq (hAB : 
       (∀ b ∈ B₀, ∑ i, u i * A₀.traceExpectation τ (v i * b) = b) ∧
       ∀ z, ∑ i, u i * A₁.traceExpectation τ (v i * z) = z := by
   obtain ⟨n, u, v, hu, hv, huv⟩ := exists_sum_mul_traceExpectation_mul_eq_of_le h₀ hB hAB
-  exact ⟨n, u, v, hu, hv, huv, h.sum_mul_traceExpectation_mul_eq h₀ hB hAB hspan hv huv⟩
+  exact ⟨n, u, v, hu, hv, huv, h.sum_mul_traceExpectation_mul_eq hB hspan hv huv⟩
 
 include h₀ h₁ hB hτ hA in
 /-- One direction of `Subalgebra.IsCommutingSquare.toSubmodule_mul_toSubmodule_eq_top_comm`. -/
@@ -122,8 +122,8 @@ include h₀ h₁ hB hτ hA in
 a tracial `τ` with nondegenerate trace pairing on `A` and on the members of the square, with `A₀`
 semisimple, `A` is spanned by the products `b * a` with `b ∈ B₀` and `a ∈ A₁` exactly when it is
 spanned by the products `a * b`. -/
-theorem IsCommutingSquare.toSubmodule_mul_toSubmodule_eq_top_comm (hAB : A₀ ≤ B₀)
-    (h : IsCommutingSquare A₀ A₁ B₀ τ) :
+theorem IsCommutingSquare.toSubmodule_mul_toSubmodule_eq_top_comm [FiniteDimensional K A₀]
+    (hAB : A₀ ≤ B₀) (h : IsCommutingSquare A₀ A₁ B₀ τ) :
     toSubmodule B₀ * toSubmodule A₁ = ⊤ ↔ toSubmodule A₁ * toSubmodule B₀ = ⊤ :=
   ⟨h.toSubmodule_mul_toSubmodule_eq_top h₀ h₁ hB hτ hA hAB,
     (h.symm h₀ h₁ hB hτ hAB).toSubmodule_mul_toSubmodule_eq_top h₀ hB h₁ hτ hA (h.le h₀)⟩
@@ -156,8 +156,9 @@ include h₀ h₁ hB hτ hA in
 semisimple and `A` spanned by the products `b * a` with `b ∈ B₀` and `a ∈ A₁`, the restriction of
 `τ` to `A₁` is a Markov trace with parameter `c` for `A₀ ⊆ A₁` exactly when `τ` is a Markov trace
 with parameter `c` for `B₀ ⊆ A`. -/
-theorem IsCommutingSquare.isMarkovTrace_horizontal_iff (hAB : A₀ ≤ B₀)
-    (h : IsCommutingSquare A₀ A₁ B₀ τ) (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤) {c : K} :
+theorem IsCommutingSquare.isMarkovTrace_horizontal_iff [FiniteDimensional K A₀]
+    (hAB : A₀ ≤ B₀) (h : IsCommutingSquare A₀ A₁ B₀ τ)
+    (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤) {c : K} :
     (A₀.comap A₁.val).IsMarkovTrace (τ ∘ₗ A₁.val.toLinearMap) c ↔ B₀.IsMarkovTrace τ c :=
   (h.symm h₀ h₁ hB hτ hAB).isMarkovTrace_vertical_iff h₀ hB h₁ hτ hA (h.le h₀)
     ((h.toSubmodule_mul_toSubmodule_eq_top_comm h₀ h₁ hB hτ hA hAB).mp hspan)
