@@ -19,6 +19,8 @@ functions with values in the product. This is the strong-measurability analogue 
 
 * `MeasureTheory.StronglyMeasurable.of_eval`: coordinatewise strong measurability implies strong
   measurability.
+* `MeasureTheory.StronglyMeasurable.finSnoc`: adding a strongly measurable last coordinate
+  preserves strong measurability.
 * `MeasureTheory.AEStronglyMeasurable.of_eval`: the same for a.e. strong measurability.
 * `TauCeti.stronglyMeasurable_comap_restrict_of_update_eq`: a strongly measurable function on a
   product that does not depend on coordinate `i` is strongly measurable for the σ-algebra
@@ -53,6 +55,16 @@ theorem AEStronglyMeasurable.of_eval {_ : MeasurableSpace α} {μ : Measure α}
     AEStronglyMeasurable f μ :=
   ⟨fun a i ↦ (hf i).mk _ a, .of_eval fun i ↦ (hf i).stronglyMeasurable_mk,
     (ae_all_iff.2 fun i ↦ (hf i).ae_eq_mk).mono fun _ ha ↦ funext ha⟩
+
+/-- A vector with an added last coordinate is strongly measurable if both parts are. -/
+theorem StronglyMeasurable.finSnoc {Ω β : Type*} [TopologicalSpace β] {m : MeasurableSpace Ω}
+    {d : ℕ} {x : Ω → Fin d → β} {y : Ω → β} (hx : StronglyMeasurable[m] x)
+    (hy : StronglyMeasurable[m] y) :
+    StronglyMeasurable[m] fun ω ↦ (Fin.snoc (x ω) (y ω) : Fin (d + 1) → β) := by
+  have hc : Continuous fun p : (Fin d → β) × β ↦ (Fin.snoc p.1 p.2 : Fin (d + 1) → β) :=
+    Continuous.finSnoc (A := fun _ ↦ β) continuous_fst continuous_snd
+  exact hc.comp_stronglyMeasurable (hx.prodMk hy)
+
 
 end MeasureTheory
 
