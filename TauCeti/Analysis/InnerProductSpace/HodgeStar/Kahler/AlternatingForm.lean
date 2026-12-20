@@ -29,7 +29,8 @@ forms.
 * The **dual Lefschetz operator** `Λ` (`TauCeti.AlmostComplexStructure.formDualLefschetz`) is the
   adjoint of `L` for the inner product of forms, and is the contraction with `ω`:
   `Λ α = (1/2) ∑ᵢ ι_{J bᵢ} ι_{bᵢ} α` for every orthonormal basis `b`. On two-forms,
-  `Λ β = ⟨ω, β⟩`.
+  `Λ β = ⟨ω, β⟩`, so `⟨ω, β⟩ = (1/2) ∑ᵢ β(bᵢ, J bᵢ)`
+  (`TauCeti.AlmostComplexStructure.alternatingFormInner_alternatingFormEquiv_kahlerForm_eq_sum`).
 * They satisfy `[Λ, L] = (n - k) Id` on `k`-forms, and **pointwise hard Lefschetz** holds:
   `Lʲ` is injective on `k`-forms when `k + j ≤ n`, and `L^(n-k)` is a linear isomorphism from
   `k`-forms onto `(2n - k)`-forms.
@@ -225,6 +226,15 @@ theorem formDualLefschetz_zero_apply (β : V [⋀^Fin 2]→L[ℝ] ℝ) (v : Fin 
   obtain ⟨y, rfl⟩ := (alternatingFormEquiv V 2).surjective β
   simp [alternatingFormEquiv_apply, inner_dualLefschetz_left, lefschetz_zero_ιMulti,
     alternatingFormInner_alternatingFormEquiv, real_inner_comm]
+
+/-- **The inner product with the Kähler form in an orthonormal basis**:
+`⟨ω, β⟩ = (1/2) ∑ᵢ β(bᵢ, J bᵢ)` for every two-form `β` and every orthonormal basis `b`. -/
+theorem alternatingFormInner_alternatingFormEquiv_kahlerForm_eq_sum {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ V) (β : V [⋀^Fin 2]→L[ℝ] ℝ) :
+    alternatingFormInner V 2 (alternatingFormEquiv V 2 J.kahlerForm) β =
+      2⁻¹ * ∑ i, β ![b i, J (b i)] := by
+  rw [← J.formDualLefschetz_zero_apply β ![], J.formDualLefschetz_eq_sum b]
+  simp
 
 /-! ### The commutator `[Λ, L]` and pointwise hard Lefschetz -/
 
