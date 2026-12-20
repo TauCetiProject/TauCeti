@@ -34,6 +34,8 @@ divisor sums with pullback.
   the product of the inverse images.
 * `AlgebraicGeometry.Scheme.IdealSheafData.compl_support_comap`: the complement of the support of
   `I.comap f` is the inverse image of the complement of the support of `I`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.coe_support_comap_inv`: the support of `I.comap e.inv`
+  along a scheme isomorphism `e : X ≅ Y` is the image of the support of `I` under `e.hom`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_eq_top_iff`: `I.comap f` is the unit ideal sheaf
   exactly when `f` maps into the complement of the support of `I`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_injective_of_isIso`,
@@ -167,6 +169,21 @@ theorem compl_support_comap (I : Y.IdealSheafData) (f : X ⟶ Y) :
     (I.comap f).support.compl = f ⁻¹ᵁ I.support.compl := by
   ext x
   simp [support_comap]
+
+/-- For a scheme isomorphism `e : X ≅ Y`, the support of `I.comap e.inv` is the image of the
+support of `I` under `e.hom`. -/
+theorem coe_support_comap_inv (I : X.IdealSheafData) (e : X ≅ Y) :
+    ((I.comap e.inv).support : Set Y) = e.hom.base '' (I.support : Set X) := by
+  ext y
+  rw [support_comap, TopologicalSpace.Closeds.coe_preimage, Set.mem_preimage]
+  constructor
+  · intro hy
+    refine ⟨e.inv.base y, hy, ?_⟩
+    exact congrArg (fun f : Y ⟶ Y ↦ f.base y) e.inv_hom_id
+  · rintro ⟨x, hx, rfl⟩
+    have hxy : e.inv.base (e.hom.base x) = x :=
+      congrArg (fun f : X ⟶ X ↦ f.base x) e.hom_inv_id
+    rwa [hxy]
 
 /-- The inverse image of an ideal sheaf `I` along `f` is the unit ideal sheaf exactly when `f`
 maps into the open complement of `V(I)`. -/
