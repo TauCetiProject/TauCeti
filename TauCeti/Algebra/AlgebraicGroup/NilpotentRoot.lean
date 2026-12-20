@@ -109,7 +109,8 @@ theorem existsUnique_pow_eq_of_sub_mem (hI : IsNilpotent I) (hr : IsUnit (r : A)
         (AlgHom.toConv_toLinearMap_ofConvMul v hone hmul).symm)
     rw [← AlgHom.toLinearMap_convPow, hhg]
 
-/-- Two points that are congruent to the identity are equal if their `r`-th powers are equal. -/
+/-- Let `I` be nilpotent and `r` a unit in `A`. Two points congruent to the identity modulo `I`
+are equal if their `r`-th powers are equal. -/
 theorem eq_of_pow_eq_pow_of_sub_mem (hI : IsNilpotent I) (hr : IsUnit (r : A))
     {g h : WithConv (H →ₐ[R] A)} (hgh : g ^ r = h ^ r)
     (hg : ∀ x, g x - algebraMap R A (Coalgebra.counit x) ∈ I)
@@ -130,6 +131,7 @@ theorem eq_one_of_pow_eq_one_of_sub_mem (hI : IsNilpotent I) (hr : IsUnit (r : A
   eq_of_pow_eq_pow_of_sub_mem hI hr (by rw [h, one_pow]) hg (by simp)
 
 /-- **Roots of fixed points remain fixed under the congruence hypothesis.**
+Assume that `I` is nilpotent and `r` is a unit in `A`.
 Let `Φ` be an endomorphism of the monoid of `A`-points, for
 example from an endomorphism of the monoid scheme or of the algebra `A`. If `h` and `Φ h` are
 congruent to the identity and `Φ` fixes `h ^ r`, then `Φ` fixes `h`. -/
