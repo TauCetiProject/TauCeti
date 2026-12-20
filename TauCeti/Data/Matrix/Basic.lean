@@ -171,19 +171,19 @@ end Matrix
 
 namespace TauCeti
 
-/-- Flattening equivalence identifying `d`-tuples of `n × n` matrices with functions on
-`Fin d × n × n`. -/
-def matrixTupleCoords (d : ℕ) (n R : Type*) :
-    (Fin d → Matrix n n R) ≃ (Fin d × n × n → R) where
+/-- Flattening equivalence identifying families of rectangular matrices with functions on
+`ι × m × n`. -/
+def matrixTupleCoords (ι m n R : Type*) :
+    (ι → Matrix m n R) ≃ (ι × m × n → R) where
   toFun X p := X p.1 p.2.1 p.2.2
   invFun v k a b := v (k, a, b)
   left_inv _ := rfl
   right_inv _ := rfl
 
-@[simp] theorem matrixTupleCoords_apply {d : ℕ} {n R : Type*} (X : Fin d → Matrix n n R)
-    (p : Fin d × n × n) : matrixTupleCoords d n R X p = X p.1 p.2.1 p.2.2 := (rfl)
+@[simp] theorem matrixTupleCoords_apply {ι m n R : Type*} (X : ι → Matrix m n R)
+    (p : ι × m × n) : matrixTupleCoords ι m n R X p = X p.1 p.2.1 p.2.2 := (rfl)
 
-@[simp] theorem matrixTupleCoords_symm_apply {d : ℕ} {n R : Type*} (v : Fin d × n × n → R)
-    (k : Fin d) (a b : n) : (matrixTupleCoords d n R).symm v k a b = v (k, a, b) := (rfl)
+@[simp] theorem matrixTupleCoords_symm_apply {ι m n R : Type*} (v : ι × m × n → R)
+    (k : ι) (a : m) (b : n) : (matrixTupleCoords ι m n R).symm v k a b = v (k, a, b) := (rfl)
 
 end TauCeti

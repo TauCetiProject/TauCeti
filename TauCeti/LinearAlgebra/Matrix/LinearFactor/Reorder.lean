@@ -95,11 +95,11 @@ noncomputable def wordFactorSwap (ω : List (Fin (d - 1))) (X : Fin d → Matrix
 
 private theorem wordFactorSwapPresentation_spec (ω : List (Fin (d - 1))) :
     (∀ X : Fin d → Matrix n n K,
-      matrixTupleCoords d n K X ∈ (wordFactorSwapPresentation d n K ω).dom ↔
+      matrixTupleCoords (Fin d) n n K X ∈ (wordFactorSwapPresentation d n K ω).dom ↔
         CanWordFactorSwap ω X) ∧
     (∀ X : Fin d → Matrix n n K, CanWordFactorSwap ω X →
-      (wordFactorSwapPresentation d n K ω).eval (matrixTupleCoords d n K X) =
-        matrixTupleCoords d n K (wordFactorSwap ω X)) := by
+      (wordFactorSwapPresentation d n K ω).eval (matrixTupleCoords (Fin d) n n K X) =
+        matrixTupleCoords (Fin d) n n K (wordFactorSwap ω X)) := by
   induction ω using List.reverseRecOn with
   | nil => simp
   | append_singleton ω i ih =>
@@ -118,15 +118,16 @@ private theorem wordFactorSwapPresentation_spec (ω : List (Fin (d - 1))) :
 /-- A tuple `X` lies in the domain of `wordFactorSwapPresentation ω` iff `CanWordFactorSwap ω X`. -/
 @[simp] theorem mem_dom_wordFactorSwapPresentation_iff (ω : List (Fin (d - 1)))
     (X : Fin d → Matrix n n K) :
-    matrixTupleCoords d n K X ∈ (wordFactorSwapPresentation d n K ω).dom ↔ CanWordFactorSwap ω X :=
+    matrixTupleCoords (Fin d) n n K X ∈ (wordFactorSwapPresentation d n K ω).dom ↔
+      CanWordFactorSwap ω X :=
   (wordFactorSwapPresentation_spec ω).1 X
 
 /-- On `CanWordFactorSwap ω X`, evaluating `wordFactorSwapPresentation ω` agrees with
 `wordFactorSwap ω X`. -/
 theorem eval_wordFactorSwapPresentation (ω : List (Fin (d - 1))) {X : Fin d → Matrix n n K}
     (h : CanWordFactorSwap ω X) :
-    (wordFactorSwapPresentation d n K ω).eval (matrixTupleCoords d n K X) =
-      matrixTupleCoords d n K (wordFactorSwap ω X) :=
+    (wordFactorSwapPresentation d n K ω).eval (matrixTupleCoords (Fin d) n n K X) =
+      matrixTupleCoords (Fin d) n n K (wordFactorSwap ω X) :=
   (wordFactorSwapPresentation_spec ω).2 X h
 
 /-- On `CanWordFactorSwap ω X`, `wordFactorSwap ω` preserves `charmatrixProd`. -/
@@ -342,15 +343,15 @@ theorem factorReorder_def (σ : Equiv.Perm (Fin d)) (X : Fin d → Matrix n n K)
 /-- A tuple `X` lies in the domain of `factorReorderPresentation σ` iff `CanReorder σ X`. -/
 @[simp] theorem mem_dom_factorReorderPresentation_iff (σ : Equiv.Perm (Fin d))
     (X : Fin d → Matrix n n K) :
-    matrixTupleCoords d n K X ∈ (factorReorderPresentation d n K σ).dom ↔ CanReorder σ X :=
+    matrixTupleCoords (Fin d) n n K X ∈ (factorReorderPresentation d n K σ).dom ↔ CanReorder σ X :=
   mem_dom_wordFactorSwapPresentation_iff _ X
 
 /-- On `CanReorder σ X`, evaluating `factorReorderPresentation σ` agrees with
 `factorReorder σ X`. -/
 theorem eval_factorReorderPresentation (σ : Equiv.Perm (Fin d)) {X : Fin d → Matrix n n K}
     (h : CanReorder σ X) :
-    (factorReorderPresentation d n K σ).eval (matrixTupleCoords d n K X) =
-      matrixTupleCoords d n K (factorReorder σ X) :=
+    (factorReorderPresentation d n K σ).eval (matrixTupleCoords (Fin d) n n K X) =
+      matrixTupleCoords (Fin d) n n K (factorReorder σ X) :=
   eval_wordFactorSwapPresentation _ h
 
 /-- On `CanReorder σ X`, `factorReorder σ` preserves `charmatrixProd`. -/
@@ -475,7 +476,7 @@ theorem factorReorder_diagonal (σ : Equiv.Perm (Fin d)) {a : Fin d → n → K}
 theorem dom_factorReorderPresentation_nonempty_of_injective (σ : Equiv.Perm (Fin d))
     {c : Fin d → K} (hc : Function.Injective c) :
     (factorReorderPresentation d n K σ).dom.Nonempty := by
-  refine ⟨matrixTupleCoords d n K (fun i ↦ diagonal fun _ ↦ c i), ?_⟩
+  refine ⟨matrixTupleCoords (Fin d) n n K (fun i ↦ diagonal fun _ ↦ c i), ?_⟩
   rw [mem_dom_factorReorderPresentation_iff]
   exact canReorder_diagonal σ fun _ _ hij _ _ ↦ hc.ne hij
 

@@ -93,6 +93,7 @@ private theorem strand_cases (i : Fin (d - 1)) (k : Fin d) :
 theorem charpoly_adjFactorSwap {i : Fin (d - 1)} {X : Fin d → Matrix n n K}
     (h : CanAdjFactorSwap i X) (k : Fin d) :
     (adjFactorSwap i X k).charpoly = (X (transposition i k)).charpoly := by
+  -- Expose both compositions to distribute charpoly over updates and expand the swap.
   change (Matrix.charpoly ∘ adjFactorSwap i X) k = ((Matrix.charpoly ∘ X) ∘ transposition i) k
   rw [transposition_eq_swap, Equiv.comp_swap_eq_update, adjFactorSwap, Function.comp_update,
     Function.comp_update, charpoly_factorSwap_fst h, charpoly_factorSwap_snd h]
@@ -126,6 +127,7 @@ theorem adjFactorSwap_units_conj (G : (Matrix n n K)ˣ) (i : Fin (d - 1))
     adjFactorSwap i (fun k ↦ (G : Matrix n n K) * X k * (↑G⁻¹ : Matrix n n K)) =
       fun k ↦ (G : Matrix n n K) * adjFactorSwap i X k * (↑G⁻¹ : Matrix n n K) := by
   let f (A : Matrix n n K) := (G : Matrix n n K) * A * (↑G⁻¹ : Matrix n n K)
+  -- Write conjugation as postcomposition so comp_update applies to both entries.
   change adjFactorSwap i (fun k ↦ f (X k)) = f ∘ adjFactorSwap i X
   unfold adjFactorSwap f
   rw [Function.comp_update, Function.comp_update, factorSwap_units_conj]
@@ -177,6 +179,7 @@ theorem canAdjFactorSwap_diagonal {i : Fin (d - 1)} {a : Fin d → n → K}
 theorem adjFactorSwap_diagonal {i : Fin (d - 1)} {a : Fin d → n → K}
     (h : ∀ r s, a (strand i) r ≠ a (strandSucc i) s) :
     adjFactorSwap i (fun k ↦ diagonal (a k)) = fun k ↦ diagonal (a (transposition i k)) := by
+  -- Expose precomposition by the transposition for Equiv.comp_swap_eq_update.
   change adjFactorSwap i (fun k ↦ diagonal (a k)) = (fun k ↦ diagonal (a k)) ∘ transposition i
   rw [transposition_eq_swap, Equiv.comp_swap_eq_update, adjFactorSwap, factorSwap_diagonal h]
 
@@ -196,8 +199,8 @@ at `strand i` and `strandSucc i`, respectively. -/
 noncomputable def adjFactorSwapPresentation (d : ℕ) (n R : Type*) [CommRing R] [Fintype n]
     [DecidableEq n] (i : Fin (d - 1)) :
     RationalMapPresentation (Fin d × n × n) (Fin d × n × n) R :=
-  let X := coordMatrix d n R (strand i)
-  let Y := coordMatrix d n R (strandSucc i)
+  let X := coordMatrix (Fin d) n n R (strand i)
+  let Y := coordMatrix (Fin d) n n R (strandSucc i)
   let Δ := sylvesterDet Y X
   let A := sylvesterAdj Y X
   let denom := Δ * A.det
@@ -205,33 +208,36 @@ noncomputable def adjFactorSwapPresentation (d : ℕ) (n R : Type*) [CommRing R]
   { denom := denom
     num := fun p ↦
       Function.update
-        (Function.update (fun k ↦ denom • coordMatrix d n R k) (strandSucc i) (denom • Y - corr))
+        (Function.update (fun k ↦ denom • coordMatrix (Fin d) n n R k)
+          (strandSucc i) (denom • Y - corr))
         (strand i) (denom • X + corr) p.1 p.2.1 p.2.2 }
 
 theorem adjFactorSwapPresentation_denom (d : ℕ) (n R : Type*) [CommRing R] [Fintype n]
     [DecidableEq n] (i : Fin (d - 1)) :
     (adjFactorSwapPresentation d n R i).denom =
-      let X := coordMatrix d n R (strand i)
-      let Y := coordMatrix d n R (strandSucc i)
+      let X := coordMatrix (Fin d) n n R (strand i)
+      let Y := coordMatrix (Fin d) n n R (strandSucc i)
       sylvesterDet Y X * (sylvesterAdj Y X).det := (rfl)
 
 theorem adjFactorSwapPresentation_num (d : ℕ) (n R : Type*) [CommRing R] [Fintype n]
     [DecidableEq n] (i : Fin (d - 1)) (p : Fin d × n × n) :
     (adjFactorSwapPresentation d n R i).num p =
-      let X := coordMatrix d n R (strand i)
-      let Y := coordMatrix d n R (strandSucc i)
+      let X := coordMatrix (Fin d) n n R (strand i)
+      let Y := coordMatrix (Fin d) n n R (strandSucc i)
       let Δ := sylvesterDet Y X
       let corr := (Δ * Δ) • (sylvesterAdj Y X).adjugate
       let denom := (adjFactorSwapPresentation d n R i).denom
       Function.update
-        (Function.update (fun k ↦ denom • coordMatrix d n R k) (strandSucc i) (denom • Y - corr))
+        (Function.update (fun k ↦ denom • coordMatrix (Fin d) n n R k)
+          (strandSucc i) (denom • Y - corr))
         (strand i) (denom • X + corr) p.1 p.2.1 p.2.2 := (rfl)
 
 variable {K n : Type*} [CommRing K] [Fintype n] [DecidableEq n] {d : ℕ}
 
 private theorem eval_det_sylvesterAdj_coordMatrix (i : Fin (d - 1)) (X : Fin d → Matrix n n K)
-    : MvPolynomial.eval (matrixTupleCoords d n K X)
-      (sylvesterAdj (coordMatrix d n K (strandSucc i)) (coordMatrix d n K (strand i))).det =
+    : MvPolynomial.eval (matrixTupleCoords (Fin d) n n K X)
+      (sylvesterAdj (coordMatrix (Fin d) n n K (strandSucc i))
+        (coordMatrix (Fin d) n n K (strand i))).det =
       (sylvesterAdj (X (strandSucc i)) (X (strand i))).det := by
   rw [RingHom.map_det, RingHom.mapMatrix_apply, RingHom.map_sylvesterAdj, map_eval_coordMatrix,
       map_eval_coordMatrix]
@@ -248,7 +254,8 @@ variable {K n : Type*} [CommRing K] [Fintype n] [DecidableEq n] {d : ℕ}
 
 /-- Evaluating the denominator of `adjFactorSwapPresentation` at `X`. -/
 theorem eval_adjFactorSwapPresentation_denom (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
-    MvPolynomial.eval (matrixTupleCoords d n K X) (adjFactorSwapPresentation d n K i).denom =
+    MvPolynomial.eval (matrixTupleCoords (Fin d) n n K X)
+      (adjFactorSwapPresentation d n K i).denom =
       sylvesterDet (X (strandSucc i)) (X (strand i)) *
         (sylvesterAdj (X (strandSucc i)) (X (strand i))).det := by
   simp only [adjFactorSwapPresentation, map_mul, RingHom.map_sylvesterDet,
@@ -256,12 +263,14 @@ theorem eval_adjFactorSwapPresentation_denom (i : Fin (d - 1)) (X : Fin d → Ma
 
 private theorem eval_adjFactorSwapPresentation_adjugate (i : Fin (d - 1)) (X : Fin d → Matrix n n K)
     (a b : n) :
-    MvPolynomial.eval (matrixTupleCoords d n K X)
-      ((sylvesterAdj (coordMatrix d n K (strandSucc i))
-        (coordMatrix d n K (strand i))).adjugate a b) =
+    MvPolynomial.eval (matrixTupleCoords (Fin d) n n K X)
+      ((sylvesterAdj (coordMatrix (Fin d) n n K (strandSucc i))
+        (coordMatrix (Fin d) n n K (strand i))).adjugate a b) =
       (sylvesterAdj (X (strandSucc i)) (X (strand i))).adjugate a b := by
-  have := congrFun (congrFun (RingHom.map_adjugate (MvPolynomial.eval (matrixTupleCoords d n K X))
-    (sylvesterAdj (coordMatrix d n K (strandSucc i)) (coordMatrix d n K (strand i)))) a) b
+  have := congrFun (congrFun (RingHom.map_adjugate
+    (MvPolynomial.eval (matrixTupleCoords (Fin d) n n K X))
+    (sylvesterAdj (coordMatrix (Fin d) n n K (strandSucc i))
+      (coordMatrix (Fin d) n n K (strand i)))) a) b
   simpa [RingHom.mapMatrix_apply, RingHom.map_sylvesterAdj, map_eval_coordMatrix] using this
 
 end Evaluation
@@ -270,7 +279,8 @@ variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
 
 /-- A tuple `X` lies in the domain of `adjFactorSwapPresentation i` iff `CanAdjFactorSwap i X`. -/
 @[simp] theorem mem_dom_adjFactorSwapPresentation_iff (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
-    matrixTupleCoords d n K X ∈ (adjFactorSwapPresentation d n K i).dom ↔ CanAdjFactorSwap i X := by
+    matrixTupleCoords (Fin d) n n K X ∈ (adjFactorSwapPresentation d n K i).dom ↔
+      CanAdjFactorSwap i X := by
   rw [RationalMapPresentation.mem_dom_iff, eval_adjFactorSwapPresentation_denom, mul_ne_zero_iff,
     canAdjFactorSwap_iff, canSwap_iff]
 
@@ -300,8 +310,8 @@ private theorem eval_adjFactorSwapPresentation_corr (i : Fin (d - 1)) {X : Fin d
 `adjFactorSwap i X`. -/
 theorem eval_adjFactorSwapPresentation (i : Fin (d - 1)) {X : Fin d → Matrix n n K}
     (h : CanAdjFactorSwap i X) :
-    (adjFactorSwapPresentation d n K i).eval (matrixTupleCoords d n K X) =
-      matrixTupleCoords d n K (adjFactorSwap i X) := by
+    (adjFactorSwapPresentation d n K i).eval (matrixTupleCoords (Fin d) n n K X) =
+      matrixTupleCoords (Fin d) n n K (adjFactorSwap i X) := by
   have hden_ne : sylvesterDet (X (strandSucc i)) (X (strand i)) *
       (sylvesterAdj (X (strandSucc i)) (X (strand i))).det ≠ 0 :=
     mul_ne_zero h.sylvesterDet_ne_zero h.det_sylvesterAdj_ne_zero
