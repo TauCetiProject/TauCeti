@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Bicategory.Adjunction.Adj
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import Mathlib.CategoryTheory.Sites.Descent.IsPrestack
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Monoidal.Basic
 public import TauCeti.AlgebraicGeometry.Stack.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.DescentData
 
@@ -246,6 +246,52 @@ lemma qcohPseudofunctor_map_toFunctor_map_hom {T T' : LocallyDiscrete Scheme.{u}
 lemma qcohPseudofunctor_map_toFunctor {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ} (f : T ⟶ T') :
     (qcohPseudofunctor.map f).toFunctor = QuasicoherentSheaf.pullback f.as.unop :=
   (QuasicoherentSheaf.pullback_def f.as.unop).symm
+
+open MonoidalCategory Pseudofunctor.LocallyDiscreteOpToCat in
+/-- Pullback by the quasi-coherent pseudofunctor preserves the tensor unit. -/
+noncomputable def qcohPseudofunctorPullbackUnitIso {A B : Scheme.{u}} (p : A ⟶ B) :
+    (qcohPseudofunctor.map p.op.toLoc).toFunctor.obj (𝟙_ (QuasicoherentSheaf B)) ≅
+      𝟙_ (QuasicoherentSheaf A) :=
+  eqToIso (C := QuasicoherentSheaf A) (congrArg (·.obj (𝟙_ (QuasicoherentSheaf B)))
+      (qcohPseudofunctor_map_toFunctor p.op.toLoc)) ≪≫
+    (Functor.Monoidal.εIso (QuasicoherentSheaf.pullback p)).symm
+
+open MonoidalCategory Pseudofunctor.LocallyDiscreteOpToCat in
+/-- The underlying morphism of the quasi-coherent unit comparison is the module unit
+comparison after identifying the two pullback objects. -/
+@[simp]
+lemma qcohPseudofunctorPullbackUnitIso_hom_hom {A B : Scheme.{u}} (p : A ⟶ B) :
+    (qcohPseudofunctorPullbackUnitIso p).hom.hom =
+      eqToHom (qcohPseudofunctor_map_toFunctor_obj_obj p.op.toLoc (𝟙_ (QuasicoherentSheaf B))) ≫
+        (Scheme.Modules.pullbackObjUnitIso p).hom := by
+  let F : QuasicoherentSheaf B ⥤ QuasicoherentSheaf A :=
+    (qcohPseudofunctor.map p.op.toLoc).toFunctor
+  let h : F.obj (𝟙_ _) = (QuasicoherentSheaf.pullback p).obj (𝟙_ _) :=
+    congrArg (·.obj (𝟙_ (QuasicoherentSheaf B))) (qcohPseudofunctor_map_toFunctor p.op.toLoc)
+  have h₁ := ObjectProperty.eqToHom_hom h
+  have h₂ := QuasicoherentSheaf.pullback_η_hom p
+  refine (congrArg₂ (· ≫ ·) h₁ h₂).trans ?_
+  exact (Category.assoc _ _ _).symm.trans
+    (congrArg (· ≫ (Scheme.Modules.pullbackObjUnitIso p).hom) (eqToHom_trans _ _))
+
+open MonoidalCategory Pseudofunctor.LocallyDiscreteOpToCat in
+/-- The inverse quasi-coherent unit comparison has the inverse module comparison as its
+underlying morphism, followed by transport to the quasi-coherent pullback. -/
+@[simp]
+lemma qcohPseudofunctorPullbackUnitIso_inv_hom {A B : Scheme.{u}} (p : A ⟶ B) :
+    (qcohPseudofunctorPullbackUnitIso p).inv.hom =
+      (Scheme.Modules.pullbackObjUnitIso p).inv ≫
+        eqToHom (qcohPseudofunctor_map_toFunctor_obj_obj p.op.toLoc
+          (𝟙_ (QuasicoherentSheaf B))).symm := by
+  let F : QuasicoherentSheaf B ⥤ QuasicoherentSheaf A :=
+    (qcohPseudofunctor.map p.op.toLoc).toFunctor
+  let h : F.obj (𝟙_ _) = (QuasicoherentSheaf.pullback p).obj (𝟙_ _) :=
+    congrArg (·.obj (𝟙_ (QuasicoherentSheaf B))) (qcohPseudofunctor_map_toFunctor p.op.toLoc)
+  have h₁ := QuasicoherentSheaf.pullback_ε_hom p
+  have h₂ := ObjectProperty.eqToHom_hom h.symm
+  refine (congrArg₂ (· ≫ ·) h₁ h₂).trans ?_
+  exact (Category.assoc _ _ _).trans
+    (congrArg ((Scheme.Modules.pullbackObjUnitIso p).inv ≫ ·) (eqToHom_trans _ _))
 
 /-- The unit isomorphisms of `qcohPseudofunctor` are those of pullback of modules. -/
 @[simp]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Reflection
+public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.SignedFrame
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.ThetaCoordinates
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
@@ -41,6 +41,14 @@ frames (`Φ_φ (β_Y)` positive definite away from `φ₀`, as `Im φ (ξ) > 0`)
 `E_B (Q_b y, Q_b z) = Tr_{E/ℚ} (ξ zᴴ β_Y y)`
 (`TauCeti.PolarizedPeriodMap.AnalyticFamily.neg_riemannForm_periodMap_vecEmbedding`).
 
+**Points.** As the Riemann forms of the members are positive, `(g, J_b)` is a signed frame, with
+`β_Y` as a matrix for it (`TauCeti.PolarizedPeriodMap.AnalyticFamily.isSignedFrame`, a special case
+of `TauCeti.PolarizedPeriodMap.isSignedFrame`). So for marked vectors `p : ι → (E ⊗ ℝ)ⁿ` and a
+parameter `q = (b, ζ) ∈ P × Vᶥ`, the *point* of the family at `q` for `p`
+(`TauCeti.PolarizedPeriodMap.AnalyticFamily.point`) is the moduli point
+`(g, J_b, (Q_b⁻¹ ζ_i + p_i)_i)` (`TauCeti.ModuliPoint`). It is defined for every `b ∈ P`, not
+only on the domain.
+
 **Analytic theta coordinates.** Fix `b₀ ∈ U` and write `Q = Q_b ∘ Q_{b₀}⁻¹`, so that `Q` carries
 the lattices `Λ_S` of `Y_{b₀}` onto those of `Y_b`. Since `B_b (Q u, ·) = B_{b₀} (u, ·)` and the
 Riemann forms satisfy `E_b (Q u, Q v) = E_{b₀} (u, v)` (both are the trace form on `Eⁿ`), the
@@ -64,6 +72,8 @@ generator, with `c (b) ≠ 0` near `b₀`.
   `V`, with parameters in `P`.
 * `TauCeti.PolarizedPeriodMap.AnalyticFamily.betaY`: the matrix `β_Y` of a family, the negative
   of the stored matrix of its members.
+* `TauCeti.PolarizedPeriodMap.AnalyticFamily.point`: the point `(g, J_b, (Q_b⁻¹ ζ_i + p_i)_i)` of
+  a family at a parameter `(b, ζ)` for marked vectors `p`.
 
 ## Main results
 
@@ -76,6 +86,8 @@ generator, with `c (b) ≠ 0` near `b₀`.
 * `TauCeti.PolarizedPeriodMap.AnalyticFamily.isFrameFor_betaY`,
   `TauCeti.PolarizedPeriodMap.AnalyticFamily.neg_riemannForm_periodMap_vecEmbedding`: `g` is a
   frame for `β_Y`, and `E_B (Q_b y, Q_b z) = Tr_{E/ℚ} (ξ zᴴ β_Y y)` for `y, z ∈ Eⁿ`.
+* `TauCeti.PolarizedPeriodMap.AnalyticFamily.isSignedFrame`: `(g, J_b)` is a signed frame, with
+  `β_Y` as a matrix for it.
 
 ## References
 
@@ -186,11 +198,8 @@ theorem betaY_eq : f.betaY = -(f.torus b).formMatrix := by
   rw [betaY, f.formMatrix_eq 0 b]
 
 /-- The frame of the family is a frame for `β_Y`. -/
-theorem isFrameFor_betaY : IsFrameFor E f.betaY f.frame := by
-  obtain ⟨ε, hε⟩ := isFrameFor_iff.1 (f.torus 0).isFrameFor
-  refine isFrameFor_iff.2 ⟨-ε, ?_⟩
-  rw [betaY, Matrix.map_neg _ (map_neg (algebraMap E 𝔸ᶠ[E])), Matrix.mul_neg, Matrix.neg_mul, hε]
-  simp
+theorem isFrameFor_betaY : IsFrameFor E f.betaY f.frame :=
+  (f.torus 0).isFrameFor.neg
 
 open _root_.Matrix in
 /-- With the Riemann form `E_B = -E` of `B_b`, the Riemann form of each member is the trace form
@@ -201,6 +210,50 @@ theorem neg_riemannForm_periodMap_vecEmbedding (y z : n → E) :
       Algebra.trace ℚ E (D.xi * (star z ⬝ᵥ f.betaY *ᵥ y)) := by
   rw [f.betaY_eq b, (f.torus b).riemannForm_periodMap_vecEmbedding, Matrix.neg_mulVec,
     dotProduct_neg, mul_neg, map_neg, Rat.cast_neg]
+
+/-! ### Signed frames and the points of the family -/
+
+/-- The frame of the family and the matrix `J_b` of each member form a signed frame
+(`TauCeti.IsSignedFrame`); `β_Y` is a matrix for it
+(`TauCeti.PolarizedPeriodMap.AnalyticFamily.isFrameFor_betaY`,
+`TauCeti.PolarizedPeriodMap.posDef_map_neg_formMatrix_mul`,
+`TauCeti.PolarizedPeriodMap.posDef_map_neg_formMatrix`). -/
+theorem isSignedFrame : IsSignedFrame Φ φ₀ f.frame (f.reflection b) :=
+  (f.torus b).isSignedFrame
+
+/-- The **point** of the family at a parameter `q = (b, ζ) ∈ P × Vᶥ` for marked vectors
+`p : ι → (E ⊗ ℝ)ⁿ`: the moduli point `(g, J_b, (Q_b⁻¹ ζ_i + p_i)_i)`. -/
+def point {ι : Type*} (p : ι → Φ → n → ℂ) (q : P × (ι → V)) : ModuliPoint Φ φ₀ n ι where
+  frame := f.frame
+  reflection := f.reflection q.1
+  markedPoint i := (f.torus q.1).periodMap.symm (q.2 i) + p i
+  isSignedFrame := f.isSignedFrame q.1
+  isNegReflection := f.isNegReflection q.1
+
+/-- The frame of a point of the family is the frame `g` of the family. -/
+@[simp]
+theorem point_frame {ι : Type*} (p : ι → Φ → n → ℂ) (q : P × (ι → V)) :
+    (f.point p q).frame = f.frame :=
+  (rfl)
+
+/-- The reflection of the point at `q = (b, ζ)` is the matrix `J_b`. -/
+@[simp]
+theorem point_reflection {ι : Type*} (p : ι → Φ → n → ℂ) (q : P × (ι → V)) :
+    (f.point p q).reflection = f.reflection q.1 :=
+  (rfl)
+
+/-- The marked vectors of the point at `q = (b, ζ)` for `p` are the `Q_b⁻¹ ζ_i + p_i`. -/
+@[simp]
+theorem point_markedPoint {ι : Type*} (p : ι → Φ → n → ℂ) (q : P × (ι → V)) (i : ι) :
+    (f.point p q).markedPoint i = (f.torus q.1).periodMap.symm (q.2 i) + p i :=
+  (rfl)
+
+/-- At a parameter `(b, 0)` the marked vectors of the point for `p` are the `p_i`. -/
+@[simp]
+theorem point_mk_zero_markedPoint {ι : Type*} (p : ι → Φ → n → ℂ) :
+    (f.point p (b, 0)).markedPoint = p := by
+  funext i
+  simp
 
 /-! ### Comparing the members of the family -/
 
@@ -235,17 +288,7 @@ private theorem scalarAction_comparison (c : E) (u : V) :
 private theorem riemannForm_periodMap (w w' : Φ → n → ℂ) :
     (f.torus b).form.riemannForm ((f.torus b).periodMap w) ((f.torus b).periodMap w') =
       (f.torus b₀).form.riemannForm ((f.torus b₀).periodMap w) ((f.torus b₀).periodMap w') := by
-  let F (c : P) : LinearMap.BilinForm ℝ (Φ → n → ℂ) :=
-    (f.torus c).form.riemannForm.compl₁₂ (f.torus c).periodMap.toLinearMap
-      (f.torus c).periodMap.toLinearMap
-  have h : F b = F b₀ := by
-    refine LinearMap.ext_on (CMType.span_range_vecEmbedding Φ) ?_
-    rintro _ ⟨y, rfl⟩
-    refine LinearMap.ext_on (CMType.span_range_vecEmbedding Φ) ?_
-    rintro _ ⟨z, rfl⟩
-    simp only [F, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
-      riemannForm_periodMap_vecEmbedding, f.formMatrix_eq b b₀]
-  exact LinearMap.congr_fun₂ h w w'
+  rw [riemannForm_periodMap_eq_finsum, riemannForm_periodMap_eq_finsum, f.formMatrix_eq b b₀]
 
 private theorem riemannForm_comparison (u v : V) :
     (f.torus b).form.riemannForm (f.comparison b₀ b u) (f.comparison b₀ b v) =

@@ -373,6 +373,22 @@ theorem norm_toLp_comp_equiv {E : Type*} [Norm E] {κ : Type*} [Fintype κ]
   · simp only [norm_eq_sum hp]
     exact congrArg (· ^ _) (Fintype.sum_equiv e _ _ fun _ ↦ rfl)
 
+/-- Extending a finite family by zero along an embedding preserves its `Lᵖ` norm,
+for every exponent, including zero and infinity. -/
+@[simp]
+theorem norm_toLp_extend_zero {E : Type*} [SeminormedAddCommGroup E] {κ : Type*} [Fintype κ]
+    (e : ι ↪ κ) (x : ι → E) :
+    ‖WithLp.toLp p (Function.extend e x 0)‖ = ‖WithLp.toLp p x‖ := by
+  classical
+  rcases p.trichotomy with rfl | rfl | hp
+  · simp [norm_eq_card, ← Finset.sum_boole,
+      Function.apply_extend (fun a : E ↦ if ‖a‖ ≠ 0 then (1 : ℝ) else 0),
+      Finset.sum_extend_zero_of_injective _ e.injective]
+  · simpa only [PiLp.norm_toLp] using
+      (e.injective.factorsThrough x).norm_extend (by simp)
+  · simp [norm_eq_sum hp, Function.apply_extend (‖·‖ ^ p.toReal), hp.ne',
+      Finset.sum_extend_zero_of_injective _ e.injective]
+
 /-- For `p ≠ 0`, a finite family of multiples of one vector has `Lᵖ` norm equal to the `Lᵖ` norm
 of the coefficients times the norm of the vector. -/
 theorem norm_toLp_smul_const {F 𝕜 : Type*} [SeminormedAddGroup F] [SeminormedAddGroup 𝕜]

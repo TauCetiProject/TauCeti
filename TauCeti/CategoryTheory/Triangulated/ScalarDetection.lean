@@ -63,7 +63,7 @@ theorem isZero_iff_isZero_cone_smul_and_exists_smul_eq_zero
       ∀ K, P K → ∀ (n : ℤ) (f : K⟦n⟧ ⟶ X), ∃ s ∈ Submonoid.closure S, s • f = 0 := by
   refine ⟨fun hX ↦ ⟨fun s _ Z g h hT ↦ ?_, fun K _ n f ↦ ⟨1, one_mem _, hX.eq_of_tgt _ _⟩⟩,
     fun ⟨h₁, h₂⟩ ↦ isZero_of_forall_exists_smul_eq_zero (R := R) hP ?_⟩
-  · exact Triangle.isZero₃_of_isIso₁ _ hT ⟨0, hX.eq_of_src _ _, hX.eq_of_src _ _⟩
+  · exact Triangle.isZero₃_of_isZero₁₂ _ hT hX hX
   · rintro K' ⟨K, n, e, hK⟩ f
     obtain ⟨s, hs, hf⟩ := h₂ K hK n (e.inv ≫ f)
     have : IsIso (s • 𝟙 X) := Linear.isIso_smul_id_of_mem_closure (fun r hr ↦ by

@@ -351,6 +351,43 @@ theorem leadingCoeff_map_of_leadingCoeff_ne_zero (h : φ (m.leadingCoeff f) ≠ 
     m.leadingCoeff (map φ f) = φ (m.leadingCoeff f) := by
   rw [leadingCoeff, degree_map_of_leadingCoeff_ne_zero m φ h, coeff_map, leadingCoeff]
 
+/-- A coefficient map that does not kill the leading coefficient sends the leading term to the
+leading term of the image. -/
+theorem leadingTerm_map_of_leadingCoeff_ne_zero (h : φ (m.leadingCoeff f) ≠ 0) :
+    m.leadingTerm (map φ f) = map φ (m.leadingTerm f) := by
+  rw [leadingTerm, leadingTerm, map_monomial, m.degree_map_of_leadingCoeff_ne_zero φ h,
+    m.leadingCoeff_map_of_leadingCoeff_ne_zero φ h]
+
+/-- A coefficient map to a nontrivial ring preserves the leading monomial of a polynomial whose
+leading coefficient is a unit. -/
+theorem degree_map_of_isUnit_leadingCoeff [Nontrivial S] (h : IsUnit (m.leadingCoeff f)) :
+    m.degree (map φ f) = m.degree f :=
+  m.degree_map_of_leadingCoeff_ne_zero φ (h.map φ).ne_zero
+
+/-- A coefficient map that does not kill the leading coefficient does not kill the polynomial. -/
+theorem map_ne_zero_of_leadingCoeff_ne_zero (h : φ (m.leadingCoeff f) ≠ 0) : map φ f ≠ 0 :=
+  m.leadingCoeff_ne_zero_iff.1 (by rwa [m.leadingCoeff_map_of_leadingCoeff_ne_zero φ h])
+
+/-- A coefficient map sends a polynomial whose leading coefficient is a unit to a polynomial whose
+leading coefficient is a unit. -/
+theorem isUnit_leadingCoeff_map (h : IsUnit (m.leadingCoeff f)) :
+    IsUnit (m.leadingCoeff (map φ f)) := by
+  nontriviality S
+  rw [m.leadingCoeff_map_of_leadingCoeff_ne_zero φ (h.map φ).ne_zero]
+  exact h.map φ
+
+variable {m} in
+/-- The leading coefficient of a monic polynomial is a unit. -/
+theorem Monic.isUnit_leadingCoeff (hf : m.Monic f) : IsUnit (m.leadingCoeff f) :=
+  hf.leadingCoeff_eq_one ▸ isUnit_one
+
+variable {m} in
+/-- A coefficient map sends a monic polynomial to a monic polynomial. -/
+theorem Monic.map (hf : m.Monic f) : m.Monic (map φ f) := by
+  nontriviality S
+  have h : φ (m.leadingCoeff f) ≠ 0 := by simp [hf.leadingCoeff_eq_one]
+  rw [Monic, m.leadingCoeff_map_of_leadingCoeff_ne_zero φ h, hf.leadingCoeff_eq_one, map_one]
+
 variable {φ}
 
 /-- An injective coefficient map preserves the leading monomial. -/
