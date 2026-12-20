@@ -27,7 +27,7 @@ identifications of `gr^F_a M` with `𝒜 a` and with `𝒜' a` give a linear equ
 `𝒜 a ≃ₗ[R] 𝒜' a` (`TauCeti.IsFiltrationSplitting.comparison`). It is the unique linear
 equivalence which moves each element only by an element of `F (a - 1)`, that is, which induces
 the identity on `gr^F_a M` (`TauCeti.IsFiltrationSplitting.existsUnique_sub_mem`). These
-comparisons are the identity for `𝒜 = 𝒜'` and compose.
+comparisons are the identity for `𝒜 = 𝒜'`, compose, and are inverted by exchanging `𝒜` and `𝒜'`.
 
 The two rings are needed in the main examples, the Alexander filtrations of knot Floer and grid
 complexes: there `S` is a polynomial ring whose variables lower the degree, so each filtration
@@ -53,6 +53,8 @@ level is an `S`-submodule while each piece `𝒜 a` is only a submodule over the
   equivalence `𝒜 a ≃ₗ[R] 𝒜' a` that moves elements only by elements of `F (a - 1)`.
 * `TauCeti.IsFiltrationSplitting.comparison_self`, `TauCeti.IsFiltrationSplitting.comparison_trans`:
   the comparison of a splitting with itself is the identity, and comparisons compose.
+* `TauCeti.IsFiltrationSplitting.comparison_symm`: the comparison in the other direction is the
+  inverse.
 
 ## References
 
@@ -208,6 +210,12 @@ theorem comparison_trans (a : ℤ) :
     have := add_mem (h.sub_comparison_mem h' c)
       (h'.sub_comparison_mem h'' (h.comparison h' a c))
     simpa only [sub_add_sub_cancel, LinearEquiv.trans_apply] using this).symm
+
+/-- The comparison of `𝒜'` with `𝒜` is the inverse of the comparison of `𝒜` with `𝒜'`. -/
+theorem comparison_symm (a : ℤ) : h'.comparison h a = (h.comparison h' a).symm :=
+  (h'.eq_comparison_of_sub_mem h (h.comparison h' a).symm fun c => by
+    simpa only [neg_sub, LinearEquiv.apply_symm_apply] using
+      neg_mem (h.sub_comparison_mem h' ((h.comparison h' a).symm c))).symm
 
 end comparison
 
