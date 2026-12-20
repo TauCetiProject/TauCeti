@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.NoncommCoprod
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Basic
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # The grading groups of two consecutive sets of points
@@ -130,11 +131,6 @@ end Linking
 
 section Extension
 
-/-- The number of points at which a concatenation of boundaries is odd. -/
-private theorem card_odd_append (a : Fin l → ℤ) (b : Fin r → ℤ) :
-    #{x | Odd (Fin.append a b x)} = #{i | Odd (a i)} + #{j | Odd (b j)} := by
-  simp only [card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
-
 variable (r) in
 /-- Extending a class by zero from the first `l` of `l + r` points: the homomorphism of grading
 groups keeping the Maslov component and sending the boundary `δ` to `Fin.append δ 0`. -/
@@ -209,13 +205,13 @@ theorem natAdd_injective : Function.Injective (natAdd l : StrandGradingGroup (Fi
 @[simp]
 theorem castAdd_mem_gPrime_iff {g : StrandGradingGroup (Fin l)} :
     castAdd r g ∈ gPrime ↔ g ∈ gPrime := by
-  simp [mem_gPrime, card_odd_append, Fin.sum_univ_add]
+  simp [mem_gPrime, Fin.card_filter_append, Fin.sum_univ_add]
 
 /-- Extending a class by zero from the last `r` points preserves and reflects `G'`. -/
 @[simp]
 theorem natAdd_mem_gPrime_iff {g : StrandGradingGroup (Fin r)} :
     natAdd l g ∈ gPrime ↔ g ∈ gPrime := by
-  simp [mem_gPrime, card_odd_append, Fin.sum_univ_add]
+  simp [mem_gPrime, Fin.card_filter_append, Fin.sum_univ_add]
 
 /-- The product of a class extended from the first `l` points with a class extended from the last
 `r` points, in this order, adds the Maslov components and concatenates the boundaries: the first
@@ -353,7 +349,7 @@ theorem mem_range_append_iff {g : StrandGradingGroup (Fin (l + r))} :
     have hga : mk ((#{i | Odd (a i)} : ℚ) / 4) a ∈ gPrime := mk_mem_gPrime ha
     have hgb : mk (g.maslov - (#{i | Odd (a i)} : ℚ) / 4) b ∈ gPrime := by
       refine mem_gPrime.2 ⟨⟨k, ?_⟩, by simpa using hb⟩
-      rw [mk_maslov, mk_boundary, hk, hab, card_odd_append]
+      rw [mk_maslov, mk_boundary, hk, hab, Fin.card_filter_append]
       push_cast
       ring
     refine ⟨(⟨_, hga⟩, ⟨_, hgb⟩), ?_⟩

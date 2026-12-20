@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.Arced.Domain
-public import TauCeti.LowDimTopology.Bordered.Grading.Domain
+public import TauCeti.LowDimTopology.Bordered.Grading.Generator
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Append
 
 /-!
@@ -41,7 +41,10 @@ basepoints, at a generator `x₀` form a subgroup `P(x₀)` of `G'(l) ×_λ G'(r
 generator conjugates it. Two domains from `x₀` to `x` with the same multiplicities at both
 basepoints have gradings in the same right coset of `P(x₀)`
 (`IsDomainBetween.rightRel_arcedPeriodicGradings_domainGrading`, in the namespace
-`TauCeti.BorderedHeegaardRegionSystem`).
+`TauCeti.BorderedHeegaardRegionSystem`). These are the cases of the gradings relative to a subgroup
+of the periodic domains (`TauCeti.BorderedHeegaardRegionSystem.periodicGradingsOf`,
+`TauCeti.BorderedHeegaardRegionSystem.generatorGradingOf`) for the periodic domains avoiding both
+basepoints.
 So a generator `x` joined to `x₀` by a domain avoiding both basepoints has a well-defined grading,
 the coset `P(x₀) g'(B)` for any such domain `B`
 (`TauCeti.BorderedHeegaardRegionSystem.arcedGeneratorGrading`), and a domain `B` avoiding both
@@ -133,18 +136,14 @@ variable (H) in
 arced diagram at the generator `x`: the gradings of the periodic domains of the drilled diagram
 avoiding both basepoints. -/
 def arcedPeriodicGradings (x : H.Generator) : Subgroup (StrandGradingGroup (Fin (l + r))) :=
-  ((H.periodicGrading χ x).comp (AddMonoidHom.toMultiplicative
-    (AddSubgroup.inclusion H.arcedPeriodicDomains_le_periodicDomains))).range
+  H.periodicGradingsOf χ H.arcedPeriodicDomains H.arcedPeriodicDomains_le_periodicDomains x
 
 variable {x y : H.Generator} {D : Region → ℤ}
 
 theorem mem_arcedPeriodicGradings_iff {a : StrandGradingGroup (Fin (l + r))} :
     a ∈ H.arcedPeriodicGradings χ x ↔
-      ∃ P ∈ H.arcedPeriodicDomains, H.domainGrading χ x x P = a := by
-  simp only [arcedPeriodicGradings, MonoidHom.mem_range, MonoidHom.comp_apply,
-    AddMonoidHom.toMultiplicative_apply_apply, periodicGrading_apply, toAdd_ofAdd,
-    AddSubgroup.coe_inclusion]
-  exact ⟨fun ⟨P, hP⟩ => ⟨_, P.toAdd.property, hP⟩, fun ⟨P, hP, h⟩ => ⟨.ofAdd ⟨P, hP⟩, h⟩⟩
+      ∃ P ∈ H.arcedPeriodicDomains, H.domainGrading χ x x P = a :=
+  mem_periodicGradingsOf_iff
 
 /-- The periodic domains of the arced diagram are periodic domains of the drilled diagram, so
 their gradings are among the periodic gradings of the drilled diagram. -/
@@ -166,17 +165,8 @@ theorem arcedPeriodicGradings_le_range_append (x : H.Generator) :
 `y`, `P(y) = g'(D)⁻¹ P(x) g'(D)`. -/
 theorem IsDomainBetween.arcedPeriodicGradings_eq (hD : H.IsDomainBetween x y D) :
     H.arcedPeriodicGradings χ y =
-      MulAut.conj (H.domainGrading χ x y D)⁻¹ • H.arcedPeriodicGradings χ x := by
-  have hconj {P : Region → ℤ} (hP : P ∈ H.periodicDomains) :=
-    hD.domainGrading_eq_inv_mul_mul χ hP
-  ext a
-  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, inv_inv, MulAut.smul_def,
-    MulAut.conj_apply, mem_arcedPeriodicGradings_iff, mem_arcedPeriodicGradings_iff]
-  constructor
-  · rintro ⟨P, hP, rfl⟩
-    exact ⟨P, hP, by rw [hconj (H.arcedPeriodicDomains_le_periodicDomains hP)]; group⟩
-  · rintro ⟨P, hP, h⟩
-    exact ⟨P, hP, by rw [hconj (H.arcedPeriodicDomains_le_periodicDomains hP), h]; group⟩
+      MulAut.conj (H.domainGrading χ x y D)⁻¹ • H.arcedPeriodicGradings χ x :=
+  hD.periodicGradingsOf_eq χ
 
 /-- **The relative grading of an arced diagram is well defined.** Two domains from `x` to `y`
 with the same multiplicities at both basepoints have gradings in the same right coset of the
@@ -186,12 +176,9 @@ theorem IsDomainBetween.rightRel_arcedPeriodicGradings_domainGrading {D' : Regio
     (h₀ : D' (H.borderRegion 0) = D (H.borderRegion 0))
     (h₁ : D' H.junctionRegion = D H.junctionRegion) :
     QuotientGroup.rightRel (H.arcedPeriodicGradings χ x) (H.domainGrading χ x y D)
-      (H.domainGrading χ x y D') := by
-  have hP := hD.sub_mem_arcedPeriodicDomains_iff.mpr ⟨hD', h₀, h₁⟩
-  rw [QuotientGroup.rightRel_apply, mem_arcedPeriodicGradings_iff]
-  refine ⟨D' - D, hP, ?_⟩
-  rw [eq_mul_inv_iff_mul_eq, ← ((isDomainBetween_self_iff.mpr
-    (H.arcedPeriodicDomains_le_periodicDomains hP)).1.domainGrading_add χ hD), sub_add_cancel]
+      (H.domainGrading χ x y D') :=
+  hD.rightRel_periodicGradingsOf_domainGrading χ
+    (hD.sub_mem_arcedPeriodicDomains_iff.mpr ⟨hD', h₀, h₁⟩)
 
 end Periodic
 
@@ -209,9 +196,22 @@ from `x₀` to `x`, modulo the gradings `P(x₀)` of the periodic domains of the
 noncomputable def arcedGeneratorGrading (x₀ x : H.Generator)
     (h : ∃ B, H.IsDomainBetween x₀ x B ∧ B (H.borderRegion 0) = 0 ∧ B H.junctionRegion = 0) :
     Quotient (QuotientGroup.rightRel (H.arcedPeriodicGradings χ x₀)) :=
-  Quotient.mk _ (H.domainGrading χ x₀ x h.choose)
+  H.generatorGradingOf χ H.arcedPeriodicDomains H.arcedPeriodicDomains_le_periodicDomains
+    ((Pi.evalAddMonoidHom (fun _ => ℤ) (H.borderRegion 0)).ker ⊓
+      (Pi.evalAddMonoidHom (fun _ => ℤ) H.junctionRegion).ker) x₀ x
+    (have ⟨B, hB, hB₀, hB₁⟩ := h; ⟨B, ⟨hB₀, hB₁⟩, hB⟩)
 
 variable {x₀ x y : H.Generator} {D B : Region → ℤ}
+
+omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
+/-- A domain from a generator to itself avoiding both basepoints is a periodic domain of the arced
+diagram. -/
+private theorem mem_arcedPeriodicDomains_of_mem_ker_inf_ker [Finite Point] :
+    ∀ P ∈ (Pi.evalAddMonoidHom (fun _ => ℤ) (H.borderRegion 0)).ker ⊓
+      (Pi.evalAddMonoidHom (fun _ => ℤ) H.junctionRegion).ker,
+      H.IsDomainBetween x₀ x₀ P → P ∈ H.arcedPeriodicDomains :=
+  fun _ hP hPx =>
+    H.mem_arcedPeriodicDomains_iff.mpr ⟨isDomainBetween_self_iff.mp ⟨hPx, hP.1⟩, hP.2⟩
 
 /-- **The grading of a generator of an arced diagram is the class of the grading of any domain**
 from the base generator to it avoiding both basepoints. -/
@@ -219,17 +219,16 @@ theorem IsDomainBetween.arcedGeneratorGrading_eq (hD : H.IsDomainBetween x₀ x 
     (h₀ : D (H.borderRegion 0) = 0) (h₁ : D H.junctionRegion = 0)
     (h : ∃ B, H.IsDomainBetween x₀ x B ∧ B (H.borderRegion 0) = 0 ∧ B H.junctionRegion = 0) :
     H.arcedGeneratorGrading χ x₀ x h = Quotient.mk _ (H.domainGrading χ x₀ x D) := by
-  have hB := h.choose_spec
-  exact Quotient.sound
-    (hB.1.rightRel_arcedPeriodicGradings_domainGrading χ hD (h₀.trans hB.2.1.symm)
-      (h₁.trans hB.2.2.symm))
+  unfold arcedGeneratorGrading
+  exact hD.generatorGradingOf_eq χ mem_arcedPeriodicDomains_of_mem_ker_inf_ker ⟨h₀, h₁⟩ _
 
 /-- The base generator has the grading of the trivial coset. -/
 @[simp]
 theorem arcedGeneratorGrading_self (x₀ : H.Generator)
     (h : ∃ B, H.IsDomainBetween x₀ x₀ B ∧ B (H.borderRegion 0) = 0 ∧ B H.junctionRegion = 0) :
     H.arcedGeneratorGrading χ x₀ x₀ h = Quotient.mk _ 1 := by
-  rw [(isDomainBetween_zero x₀).arcedGeneratorGrading_eq χ rfl rfl, domainGrading_zero]
+  unfold arcedGeneratorGrading
+  exact generatorGradingOf_self χ mem_arcedPeriodicDomains_of_mem_ker_inf_ker _
 
 /-- **A domain multiplies the grading by its own grading.** If `B` connects `x` to `y` avoiding
 both basepoints, then `gr(y) = gr(x) g'(B)` for the gradings of the arced diagram relative to any
@@ -241,13 +240,8 @@ theorem IsDomainBetween.arcedGeneratorGrading_eq_mk_mul (hB : H.IsDomainBetween 
     (ha : H.arcedGeneratorGrading χ x₀ x hx = Quotient.mk _ a)
     (hy : ∃ D, H.IsDomainBetween x₀ y D ∧ D (H.borderRegion 0) = 0 ∧ D H.junctionRegion = 0) :
     H.arcedGeneratorGrading χ x₀ y hy = Quotient.mk _ (a * H.domainGrading χ x y B) := by
-  obtain ⟨D, hD, hD₀, hD₁⟩ := hx
-  rw [hD.arcedGeneratorGrading_eq χ hD₀ hD₁] at ha
-  have hrel : QuotientGroup.rightRel _ _ _ := Quotient.exact ha
-  rw [(hD.add hB).arcedGeneratorGrading_eq χ (by simp [hD₀, h₀]) (by simp [hD₁, h₁]),
-    hD.domainGrading_add χ hB]
-  exact Quotient.sound <| QuotientGroup.rightRel_apply.mpr <| by
-    simpa [mul_assoc] using QuotientGroup.rightRel_apply.mp hrel
+  unfold arcedGeneratorGrading at ha ⊢
+  exact hB.generatorGradingOf_eq_mk_mul χ mem_arcedPeriodicDomains_of_mem_ker_inf_ker ⟨h₀, h₁⟩ ha _
 
 end Generator
 
