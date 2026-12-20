@@ -26,7 +26,7 @@ the local Hecke stack.
 ## Main definitions
 
 * `TauCeti.TwoSidedAct.autOneMulEquiv`: the automorphisms of `1` are the diagonal pairs.
-* `TauCeti.twoSidedActionGroupoid i j`: the functor of action groupoids of two-sided actions.
+* `CategoryTheory.NatTrans.twoSidedActionGroupoid i j`: the two-sided action groupoid functor.
 
 ## Main results
 
@@ -90,6 +90,12 @@ end TwoSidedAct
 
 end Group
 
+end TauCeti
+
+namespace CategoryTheory.NatTrans
+
+open TauCeti
+
 universe w v u
 
 variable {D : Type u} [Category.{v} D] {N M G : D ⥤ GrpCat.{w}} (i : N ⟶ G) (j : M ⟶ G)
@@ -131,4 +137,4 @@ theorem twoSidedActionGroupoid_map {X Y : D} (f : X ⟶ Y) :
         fun m ↦ (ConcreteCategory.congr_hom (j.naturality f) m).symm) :=
   (rfl)
 
-end TauCeti
+end CategoryTheory.NatTrans
