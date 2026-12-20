@@ -433,20 +433,23 @@ instance (q : 𝕜ˣ) (r : ℕ) (a : ℤ) : (laurentModelFunctor q r a).Additive
     intro M N f g
     apply FrobeniusModuleCat.hom_ext
     rw [FrobeniusModuleCat.add_hom_f]
-    apply ConcreteCategory.ext_apply
+    apply ModuleCat.hom_ext
+    rw [ModuleCat.hom_add]
+    apply LinearMap.ext
     intro v
+    rw [LinearMap.add_apply]
     apply Subtype.ext
     let v' : (laurentModelModule M r a).carrier := v
     let x : laurentModelSubmodule N r a := ((laurentModelFunctor q r a).map f).hom.f v'
     let y : laurentModelSubmodule N r a := ((laurentModelFunctor q r a).map g).hom.f v'
+    -- Use the concrete morphism applications from `laurentModelFunctor_map_val`.
     change (((laurentModelFunctor q r a).map (f + g)).hom.f v').val = (x + y).val
     rw [laurentModelFunctor_map_val, Submodule.coe_add,
       show x.val = f.hom.f v'.val from laurentModelFunctor_map_val r a f v',
       show y.val = g.hom.f v'.val from laurentModelFunctor_map_val r a g v',
       FrobeniusModuleCat.add_hom_f]
-    change (f.hom.f + g.hom.f).hom v'.val = _
-    rw [ModuleCat.hom_add]
-    exact LinearMap.add_apply _ _ v'.val
+    exact (LinearMap.congr_fun (ModuleCat.hom_add f.hom.f g.hom.f) v'.val).trans
+      (LinearMap.add_apply _ _ v'.val)
 
 /-- The locally finite submodule included in the restriction of the original carrier. -/
 private def laurentModelInclusion (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
