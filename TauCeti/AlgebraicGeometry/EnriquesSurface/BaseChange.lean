@@ -7,9 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.BaseChange
 public import TauCeti.AlgebraicGeometry.EnriquesSurface.Basic
-import TauCeti.AlgebraicGeometry.Descent.Field
+import TauCeti.AlgebraicGeometry.Descent.Proper
+import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Canonical
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -20,8 +23,7 @@ is an Enriques surface over `K`, then `X` is an Enriques surface over `k`. Each 
 conditions descends separately.
 
 * Smoothness of relative dimension two, properness and geometric integrality descend along the
-  flat, surjective, quasi-compact morphism `Spec K ⟶ Spec k`; see
-  `TauCeti.AlgebraicGeometry.Descent.Field`.
+  flat, surjective, quasi-compact morphism `Spec K ⟶ Spec k`.
 * Differential forms commute with base change, so the canonical class of `X_K` is the pullback of
   the canonical class of `X`. Pullback along `X_K ⟶ X` preserves surface intersection numbers, so
   numerical triviality of the pulled-back class implies numerical triviality of the original one
@@ -76,8 +78,14 @@ theorem isEnriques_of_isPullback
   -- Smoothness of relative dimension two, properness and geometric integrality descend along the
   -- flat, surjective, quasi-compact morphism `Spec K ⟶ Spec k`.
   have := h.smoothOfRelativeDimension
-  obtain ⟨_, _, _⟩ := smoothOfRelativeDimension_and_isProper_and_geometricallyIntegral_of_isPullback
-    H h.smoothOfRelativeDimension h.isProper h.geometricallyIntegral
+  have : SmoothOfRelativeDimension 2 (X ↘ Spec (.of k)) :=
+    MorphismProperty.of_isPullback_of_surjective_of_flat_of_quasiCompact H.flip
+      h.smoothOfRelativeDimension
+  have : IsProper (X ↘ Spec (.of k)) :=
+    MorphismProperty.of_isPullback_of_surjective_of_flat_of_quasiCompact H.flip h.isProper
+  have : GeometricallyIntegral (X ↘ Spec (.of k)) :=
+    MorphismProperty.of_isPullback_of_descendsAlong (Q := @Surjective) H.flip inferInstance
+      h.geometricallyIntegral
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
   have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated (X ↘ Spec (.of k))
   refine ⟨‹_›, ‹_›, ‹_›, NumericallyEquivalent.of_pullback H ?_, ?_⟩
