@@ -346,7 +346,7 @@ theorem modularPolynomial_one : modularPolynomial 1 = Y - C X := by
   refine eq_modularPolynomial_of_map_aeval_j_eq fun τ ↦ ?_
   let I₁ : FixedDetMatrix (Fin 2) ℤ ((1 : ℕ) : ℤ) := FixedDetMatrix.diagonal 1 1 (one_mul _)
   have hI₁ : I₁ ∈ primitiveReps ((1 : ℕ) : ℤ) :=
-    diagonal_mem_primitiveReps one_pos one_pos isCoprime_one_left _
+    diagonal_mem_primitiveReps one_pos one_ne_zero isCoprime_one_left _
   have hI₁_reps : I₁ ∈ reps ((1 : ℕ) : ℤ) := (mem_primitiveReps.1 hI₁).1
   have hreps : primitiveReps ((1 : ℕ) : ℤ) = {I₁} := by
     ext A

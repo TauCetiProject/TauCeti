@@ -61,8 +61,9 @@ theorem card_primitiveReps (n : ℤ) :
 theorem one_lt_card_primitiveReps {n : ℕ} (hn : 1 < n) :
     1 < (primitiveReps (n : ℤ)).card := by
   have hpos : 0 < (n : ℤ) := by omega
-  refine Finset.one_lt_card.mpr ⟨_, diagonal_mem_primitiveReps one_pos hpos isCoprime_one_left
-    (one_mul _), _, diagonal_mem_primitiveReps hpos one_pos isCoprime_one_right (mul_one _), ?_⟩
+  refine Finset.one_lt_card.mpr ⟨_, diagonal_mem_primitiveReps one_pos hpos.ne'
+    isCoprime_one_left (one_mul _), _, diagonal_mem_primitiveReps hpos one_ne_zero
+    isCoprime_one_right (mul_one _), ?_⟩
   intro h
   have he := congrArg (fun M : FixedDetMatrix (Fin 2) ℤ (n : ℤ) ↦ M.val 0 0) h
   simp at he
