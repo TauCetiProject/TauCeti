@@ -102,7 +102,10 @@ second factor (`TauCeti.liftSndCotangentSymbol`,
 
 * `TauCeti.prodCotangentFst_innerSL_comp_mvfderiv`,
   `TauCeti.prodCotangentSnd_innerSL_comp_mvfderiv`: the components of a covector read in a product
-  chart are the blocks of its frequency.
+  chart `e₁.prodEuclidean e₂` are the blocks of its frequency; equivalently, the blocks of the
+  frequency of a covector in a product chart are the frequencies of its components
+  (`TauCeti.fst_finAddEquivProd_toDual_symm_comp_inverse_mvfderiv`,
+  `TauCeti.snd_finAddEquivProd_toDual_symm_comp_inverse_mvfderiv`).
 * `TauCeti.prodCotangentFst_comp_mfderiv_prodCongrProdEuclidean`,
   `TauCeti.prodCotangentSnd_comp_mfderiv_prodCongrProdEuclidean`: the components of a covector
   pulled back along a product of diffeomorphisms are the pullbacks of its components.
@@ -456,67 +459,141 @@ theorem conicCutoffSndCotangentSymbol_of_le
   rw [le_div_iff₀ (by linarith)]
   linarith
 
-/-- **The first component of a covector read in a product chart.** In the product chart at `p`,
-the covector `⟪ζ, ·⟫ ∘ de` at a point `x` of its source has the first component `⟪ζ₁, ·⟫ ∘ dc₁`,
-where `ζ₁` is the first block of `ζ` and `c₁` the chart of `M₁` at `p.1`. -/
+/-- **The first component of a covector read in a product chart.** In the product chart
+`c = e₁.prodEuclidean e₂` of charts `e₁` of `M₁` and `e₂` of `M₂`, the covector `⟪ζ, ·⟫ ∘ dc` at a
+point `x` of its source has the first component `⟪ζ₁, ·⟫ ∘ de₁`, where `ζ₁` is the first block of
+`ζ`. -/
 theorem prodCotangentFst_innerSL_comp_mvfderiv [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂] {e₁ : OpenPartialHomeomorph M₁ (CoordinateSpace n₁)}
+    {e₂ : OpenPartialHomeomorph M₂ (CoordinateSpace n₂)}
+    (he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n₁) 1 M₁)
+    (he₂ : e₂ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n₂) 1 M₂) {x : M₁ × M₂}
+    (hx : x ∈ (e₁.prodEuclidean e₂).source) (ζ : CoordinateSpace (n₁ + n₂)) :
+    prodCotangentFst x ((innerSL ℝ ζ).comp
+      (mvfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (e₁.prodEuclidean e₂) x)) =
+      (innerSL ℝ (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) ζ).1).comp
+        (mvfderiv 𝓘(ℝ, CoordinateSpace n₁) e₁ x.1) := by
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) 1
+  obtain ⟨x₁, x₂⟩ := x
+  set F := EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := n₁) (m := n₂)
+  have hx' : x₁ ∈ e₁.source ∧ x₂ ∈ e₂.source := by simpa using hx
+  -- Along the first factor the product chart is `y ↦ F⁻¹ (e₁ y, e₂ x₂)`, so its derivative there
+  -- is `w ↦ F⁻¹ (w, 0)` after `de₁`.
+  have hG : HasFDerivAt (fun z ↦ F.symm (z, e₂ x₂))
+      ((F.symm : CoordinateSpace n₁ × CoordinateSpace n₂ →L[ℝ] CoordinateSpace (n₁ + n₂)).comp
+        ((ContinuousLinearMap.id ℝ _).prod 0)) (e₁ x₁) :=
+    F.symm.hasFDerivAt.comp _ ((hasFDerivAt_id _).prodMk (hasFDerivAt_const _ _))
+  ext v
+  simp only [prodCotangentFst, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
+  rw [mvfderiv_mfderiv_apply_of_eqOn (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he₁ he₂)
+    he₁ hx'.1 hx
+    ((contMDiff_prodMk_left_prodEuclideanChartedSpace (r := 1) x₂).mdifferentiable
+      one_ne_zero x₁) hG fun y _ ↦ by simp [F]]
+  exact EuclideanSpace.inner_finAddEquivProd_symm_mk_zero ζ _
+
+/-- **The second component of a covector read in a product chart.** In the product chart
+`c = e₁.prodEuclidean e₂` of charts `e₁` of `M₁` and `e₂` of `M₂`, the covector `⟪ζ, ·⟫ ∘ dc` at a
+point `x` of its source has the second component `⟪ζ₂, ·⟫ ∘ de₂`, where `ζ₂` is the second block
+of `ζ`. -/
+theorem prodCotangentSnd_innerSL_comp_mvfderiv [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂] {e₁ : OpenPartialHomeomorph M₁ (CoordinateSpace n₁)}
+    {e₂ : OpenPartialHomeomorph M₂ (CoordinateSpace n₂)}
+    (he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n₁) 1 M₁)
+    (he₂ : e₂ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n₂) 1 M₂) {x : M₁ × M₂}
+    (hx : x ∈ (e₁.prodEuclidean e₂).source) (ζ : CoordinateSpace (n₁ + n₂)) :
+    prodCotangentSnd x ((innerSL ℝ ζ).comp
+      (mvfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (e₁.prodEuclidean e₂) x)) =
+      (innerSL ℝ (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) ζ).2).comp
+        (mvfderiv 𝓘(ℝ, CoordinateSpace n₂) e₂ x.2) := by
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) 1
+  obtain ⟨x₁, x₂⟩ := x
+  set F := EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := n₁) (m := n₂)
+  have hx' : x₁ ∈ e₁.source ∧ x₂ ∈ e₂.source := by simpa using hx
+  -- Along the second factor the product chart is `y ↦ F⁻¹ (e₁ x₁, e₂ y)`, so its derivative there
+  -- is `w ↦ F⁻¹ (0, w)` after `de₂`.
+  have hG : HasFDerivAt (fun z ↦ F.symm (e₁ x₁, z))
+      ((F.symm : CoordinateSpace n₁ × CoordinateSpace n₂ →L[ℝ] CoordinateSpace (n₁ + n₂)).comp
+        ((0 : _ →L[ℝ] CoordinateSpace n₁).prod (ContinuousLinearMap.id ℝ _))) (e₂ x₂) :=
+    F.symm.hasFDerivAt.comp _ ((hasFDerivAt_const _ _).prodMk (hasFDerivAt_id _))
+  ext v
+  simp only [prodCotangentSnd, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
+  rw [mvfderiv_mfderiv_apply_of_eqOn (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he₁ he₂)
+    he₂ hx'.2 hx
+    ((contMDiff_prodMk_right_prodEuclideanChartedSpace (r := 1) x₁).mdifferentiable
+      one_ne_zero x₂) hG fun y _ ↦ by simp [F]]
+  exact EuclideanSpace.inner_finAddEquivProd_symm_zero_mk ζ _
+
+/-- The first component of a covector read in the product chart at `p`, the chart of
+`TauCeti.prodEuclideanChartedSpace` at `p`: the case `e₁ = chartAt p.1`, `e₂ = chartAt p.2` of
+`TauCeti.prodCotangentFst_innerSL_comp_mvfderiv`. -/
+theorem prodCotangentFst_innerSL_comp_mvfderiv_chartAt [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁]
     [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂] {p x : M₁ × M₂}
     (hx : x ∈ (chartAt (CoordinateSpace (n₁ + n₂)) p).source) (ζ : CoordinateSpace (n₁ + n₂)) :
     prodCotangentFst x ((innerSL ℝ ζ).comp
       (mvfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (chartAt (CoordinateSpace (n₁ + n₂)) p) x)) =
       (innerSL ℝ (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) ζ).1).comp
         (mvfderiv 𝓘(ℝ, CoordinateSpace n₁) (chartAt (CoordinateSpace n₁) p.1) x.1) := by
-  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) 1
-  obtain ⟨x₁, x₂⟩ := x
-  set F := EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := n₁) (m := n₂)
-  set c₁ := chartAt (CoordinateSpace n₁) p.1
-  set c₂ := chartAt (CoordinateSpace n₂) p.2
-  have hx' : x₁ ∈ c₁.source ∧ x₂ ∈ c₂.source := by
-    simpa [c₁, c₂, prodEuclideanChartedSpace_chartAt] using hx
-  -- Along the first factor the product chart is `y ↦ F⁻¹ (c₁ y, c₂ x₂)`, so its derivative there
-  -- is `w ↦ F⁻¹ (w, 0)` after `dc₁`.
-  have hG : HasFDerivAt (fun z ↦ F.symm (z, c₂ x₂))
-      ((F.symm : CoordinateSpace n₁ × CoordinateSpace n₂ →L[ℝ] CoordinateSpace (n₁ + n₂)).comp
-        ((ContinuousLinearMap.id ℝ _).prod 0)) (c₁ x₁) :=
-    F.symm.hasFDerivAt.comp _ ((hasFDerivAt_id _).prodMk (hasFDerivAt_const _ _))
-  ext v
-  simp only [prodCotangentFst, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
-  rw [mvfderiv_mfderiv_apply_of_eqOn (IsManifold.chart_mem_maximalAtlas p)
-    (IsManifold.chart_mem_maximalAtlas p.1)
-    hx'.1 hx ((contMDiff_prodMk_left_prodEuclideanChartedSpace (r := 1) x₂).mdifferentiable
-      one_ne_zero x₁) hG fun y _ ↦ by simp [c₂, F, prodEuclideanChartedSpace_chartAt]]
-  exact EuclideanSpace.inner_finAddEquivProd_symm_mk_zero ζ _
+  rw [prodEuclideanChartedSpace_chartAt] at hx ⊢
+  exact prodCotangentFst_innerSL_comp_mvfderiv (IsManifold.chart_mem_maximalAtlas p.1)
+    (IsManifold.chart_mem_maximalAtlas p.2) hx ζ
 
-/-- **The second component of a covector read in a product chart.** In the product chart at `p`,
-the covector `⟪ζ, ·⟫ ∘ de` at a point `x` of its source has the second component `⟪ζ₂, ·⟫ ∘ dc₂`,
-where `ζ₂` is the second block of `ζ` and `c₂` the chart of `M₂` at `p.2`. -/
-theorem prodCotangentSnd_innerSL_comp_mvfderiv [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁]
+/-- The second component of a covector read in the product chart at `p`, the chart of
+`TauCeti.prodEuclideanChartedSpace` at `p`: the case `e₁ = chartAt p.1`, `e₂ = chartAt p.2` of
+`TauCeti.prodCotangentSnd_innerSL_comp_mvfderiv`. -/
+theorem prodCotangentSnd_innerSL_comp_mvfderiv_chartAt [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁]
     [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂] {p x : M₁ × M₂}
     (hx : x ∈ (chartAt (CoordinateSpace (n₁ + n₂)) p).source) (ζ : CoordinateSpace (n₁ + n₂)) :
     prodCotangentSnd x ((innerSL ℝ ζ).comp
       (mvfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (chartAt (CoordinateSpace (n₁ + n₂)) p) x)) =
       (innerSL ℝ (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) ζ).2).comp
         (mvfderiv 𝓘(ℝ, CoordinateSpace n₂) (chartAt (CoordinateSpace n₂) p.2) x.2) := by
+  rw [prodEuclideanChartedSpace_chartAt] at hx ⊢
+  exact prodCotangentSnd_innerSL_comp_mvfderiv (IsManifold.chart_mem_maximalAtlas p.1)
+    (IsManifold.chart_mem_maximalAtlas p.2) hx ζ
+
+/-- **The first block of the frequency of a covector in a product chart.** Let `η` be the frequency
+of a covector `ζ` of `M₁ × M₂` at `p` in the product chart `e₁.prodEuclidean e₂`, the vector dual
+to `ζ ∘ (dc_p)⁻¹`. Then the first block of `η` is the frequency of the component of `ζ` on `M₁` in
+the chart `e₁`. -/
+theorem fst_finAddEquivProd_toDual_symm_comp_inverse_mvfderiv
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂]
+    {e₁ : OpenPartialHomeomorph M₁ (CoordinateSpace n₁)}
+    {e₂ : OpenPartialHomeomorph M₂ (CoordinateSpace n₂)}
+    (he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n₁) 1 M₁)
+    (he₂ : e₂ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n₂) 1 M₂) {p : M₁ × M₂}
+    (hp : p ∈ (e₁.prodEuclidean e₂).source)
+    (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
+    (EuclideanSpace.finAddEquivProd ((InnerProductSpace.toDual ℝ (CoordinateSpace (n₁ + n₂))).symm
+      (ζ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (e₁.prodEuclidean e₂) p).inverse))).1 =
+      (InnerProductSpace.toDual ℝ (CoordinateSpace n₁)).symm
+        ((prodCotangentFst p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n₁) e₁ p.1).inverse) := by
   have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) 1
-  obtain ⟨x₁, x₂⟩ := x
-  set F := EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := n₁) (m := n₂)
-  set c₁ := chartAt (CoordinateSpace n₁) p.1
-  set c₂ := chartAt (CoordinateSpace n₂) p.2
-  have hx' : x₁ ∈ c₁.source ∧ x₂ ∈ c₂.source := by
-    simpa [c₁, c₂, prodEuclideanChartedSpace_chartAt] using hx
-  -- Along the second factor the product chart is `y ↦ F⁻¹ (c₁ x₁, c₂ y)`, so its derivative there
-  -- is `w ↦ F⁻¹ (0, w)` after `dc₂`.
-  have hG : HasFDerivAt (fun z ↦ F.symm (c₁ x₁, z))
-      ((F.symm : CoordinateSpace n₁ × CoordinateSpace n₂ →L[ℝ] CoordinateSpace (n₁ + n₂)).comp
-        ((0 : _ →L[ℝ] CoordinateSpace n₁).prod (ContinuousLinearMap.id ℝ _))) (c₂ x₂) :=
-    F.symm.hasFDerivAt.comp _ ((hasFDerivAt_const _ _).prodMk (hasFDerivAt_id _))
-  ext v
-  simp only [prodCotangentSnd, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
-  rw [mvfderiv_mfderiv_apply_of_eqOn (IsManifold.chart_mem_maximalAtlas p)
-    (IsManifold.chart_mem_maximalAtlas p.2)
-    hx'.2 hx ((contMDiff_prodMk_right_prodEuclideanChartedSpace (r := 1) x₁).mdifferentiable
-      one_ne_zero x₂) hG fun y _ ↦ by simp [c₁, F, prodEuclideanChartedSpace_chartAt]]
-  exact EuclideanSpace.inner_finAddEquivProd_symm_zero_mk ζ _
+  conv_rhs => rw [← innerSL_toDual_symm_comp_inverse_mvfderiv
+    (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he₁ he₂) hp ζ,
+    prodCotangentFst_innerSL_comp_mvfderiv he₁ he₂ hp]
+  rw [toDual_symm_innerSL_comp_mvfderiv_comp_inverse he₁ (by simpa using hp : _ ∧ _).1]
+
+/-- **The second block of the frequency of a covector in a product chart.** Let `η` be the
+frequency of a covector `ζ` of `M₁ × M₂` at `p` in the product chart `e₁.prodEuclidean e₂`, the
+vector dual to `ζ ∘ (dc_p)⁻¹`. Then the second block of `η` is the frequency of the component of
+`ζ` on `M₂` in the chart `e₂`. -/
+theorem snd_finAddEquivProd_toDual_symm_comp_inverse_mvfderiv
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂]
+    {e₁ : OpenPartialHomeomorph M₁ (CoordinateSpace n₁)}
+    {e₂ : OpenPartialHomeomorph M₂ (CoordinateSpace n₂)}
+    (he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n₁) 1 M₁)
+    (he₂ : e₂ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n₂) 1 M₂) {p : M₁ × M₂}
+    (hp : p ∈ (e₁.prodEuclidean e₂).source)
+    (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
+    (EuclideanSpace.finAddEquivProd ((InnerProductSpace.toDual ℝ (CoordinateSpace (n₁ + n₂))).symm
+      (ζ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (e₁.prodEuclidean e₂) p).inverse))).2 =
+      (InnerProductSpace.toDual ℝ (CoordinateSpace n₂)).symm
+        ((prodCotangentSnd p ζ).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n₂) e₂ p.2).inverse) := by
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) 1
+  conv_rhs => rw [← innerSL_toDual_symm_comp_inverse_mvfderiv
+    (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he₁ he₂) hp ζ,
+    prodCotangentSnd_innerSL_comp_mvfderiv he₁ he₂ hp]
+  rw [toDual_symm_innerSL_comp_mvfderiv_comp_inverse he₂ (by simpa using hp : _ ∧ _).2]
 
 /-- A covector of `M₁ × M₂` vanishes exactly when both of its components on the factors vanish. -/
 theorem prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff
@@ -535,7 +612,8 @@ theorem prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff
     (ζ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) e p).inverse)
   have hζ : (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) e p) = ζ :=
     innerSL_toDual_symm_comp_inverse_mvfderiv he hp ζ
-  rw [← hζ, prodCotangentFst_innerSL_comp_mvfderiv hp, prodCotangentSnd_innerSL_comp_mvfderiv hp,
+  rw [← hζ, prodCotangentFst_innerSL_comp_mvfderiv_chartAt hp,
+    prodCotangentSnd_innerSL_comp_mvfderiv_chartAt hp,
     innerSL_comp_mvfderiv_eq_zero_iff (IsManifold.chart_mem_maximalAtlas p.1)
       (mem_chart_source _ p.1),
     innerSL_comp_mvfderiv_eq_zero_iff (IsManifold.chart_mem_maximalAtlas p.2)
@@ -571,8 +649,8 @@ private theorem chartCotangentSymbol_conicCutoffFstCotangentSymbol
             (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) w.2).1) := by
   have hx := (chartAt (CoordinateSpace (n₁ + n₂)) p).map_target hw
   simp only [chartCotangentSymbol_apply, conicCutoffFstCotangentSymbol_apply,
-    prodCotangentFst_innerSL_comp_mvfderiv hx, prodCotangentSnd_innerSL_comp_mvfderiv hx,
-    Complex.ofReal_re]
+    prodCotangentFst_innerSL_comp_mvfderiv_chartAt hx,
+    prodCotangentSnd_innerSL_comp_mvfderiv_chartAt hx, Complex.ofReal_re]
   rw [prodEuclideanChartedSpace_chartAt, OpenPartialHomeomorph.prodEuclidean_symm_apply]
 
 /-- **The cut-off lift from the first factor is a homogeneous symbol.** Let `q₁` and `q₂` be
@@ -640,8 +718,8 @@ private theorem chartCotangentSymbol_conicCutoffSndCotangentSymbol
             (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) w.2).2) := by
   have hx := (chartAt (CoordinateSpace (n₁ + n₂)) p).map_target hw
   simp only [chartCotangentSymbol_apply, conicCutoffSndCotangentSymbol_apply,
-    prodCotangentFst_innerSL_comp_mvfderiv hx, prodCotangentSnd_innerSL_comp_mvfderiv hx,
-    Complex.ofReal_re]
+    prodCotangentFst_innerSL_comp_mvfderiv_chartAt hx,
+    prodCotangentSnd_innerSL_comp_mvfderiv_chartAt hx, Complex.ofReal_re]
   rw [prodEuclideanChartedSpace_chartAt, OpenPartialHomeomorph.prodEuclidean_symm_apply,
     add_comm (q₁ _ _)]
 
@@ -699,7 +777,7 @@ private theorem chartCotangentSymbol_liftFstCotangentSymbol
           (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) w.2).1) := by
   have hx := (chartAt (CoordinateSpace (n₁ + n₂)) p).map_target hw
   simp only [chartCotangentSymbol_apply, liftFstCotangentSymbol_apply,
-    prodCotangentFst_innerSL_comp_mvfderiv hx]
+    prodCotangentFst_innerSL_comp_mvfderiv_chartAt hx]
   rw [prodEuclideanChartedSpace_chartAt, OpenPartialHomeomorph.prodEuclidean_symm_apply]
 
 /-- The lift of `s` from the second factor, read in the product chart at `p`: at `(z, ζ)` it is
@@ -714,7 +792,7 @@ private theorem chartCotangentSymbol_liftSndCotangentSymbol
           (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) w.2).2) := by
   have hx := (chartAt (CoordinateSpace (n₁ + n₂)) p).map_target hw
   simp only [chartCotangentSymbol_apply, liftSndCotangentSymbol_apply,
-    prodCotangentSnd_innerSL_comp_mvfderiv hx]
+    prodCotangentSnd_innerSL_comp_mvfderiv_chartAt hx]
   rw [prodEuclideanChartedSpace_chartAt, OpenPartialHomeomorph.prodEuclidean_symm_apply]
 
 /-- **The lift from the first factor is continuous.** If `s` is a smooth positively homogeneous
