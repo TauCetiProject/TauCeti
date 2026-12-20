@@ -22,6 +22,8 @@ so removing the translation reduces the result to the naturality of the lattice 
 
 ## Main declaration
 
+* `ContinuousMap.singularHomologyMap_eq_mul_of_apply_mk_eq_mul_add`: the homology action of a
+  specified affine lift.
 * `ContMDiff.exists_singularHomologyMap_eq_mul`: the affine multiplier gives the induced map
   on lattice displacements.
 -/
@@ -31,18 +33,17 @@ public section
 open TauCeti
 open scoped Manifold ContDiff
 
-/-- For a holomorphic map of lattice quotients of `ℂ`, its map on integral first homology
-acts under the lattice equivalences by multiplication by its affine multiplier. -/
-theorem ContMDiff.exists_singularHomologyMap_eq_mul
-    {L L' : Submodule ℤ ℂ} [DiscreteTopology L] [DiscreteTopology L'] [IsZLattice ℝ L]
-    {n : ℕ∞ω} {f : C(AddAction.orbitRel.Quotient L ℂ, AddAction.orbitRel.Quotient L' ℂ)}
-    (hf : ContMDiff 𝓘(ℂ) 𝓘(ℂ) n f) (hn : n ≠ 0) :
-    ∃ a : ℂ,
-      ∀ c : ((singularChains ℤ).obj (TopCat.of (AddAction.orbitRel.Quotient L ℂ))).homology 1,
+/-- The action on first homology of a continuous map with a specified affine lift is
+multiplication by the linear part of that lift, under the lattice equivalences. -/
+theorem ContinuousMap.singularHomologyMap_eq_mul_of_apply_mk_eq_mul_add
+    {L L' : Submodule ℤ ℂ} [DiscreteTopology L] [DiscreteTopology L']
+    (f : C(AddAction.orbitRel.Quotient L ℂ, AddAction.orbitRel.Quotient L' ℂ))
+    {a b : ℂ} (hf_mk : ∀ z, f (Quotient.mk _ z) =
+      Quotient.mk (AddAction.orbitRel L' ℂ) (a * z + b)) :
+    ∀ c : ((singularChains ℤ).obj (TopCat.of (AddAction.orbitRel.Quotient L ℂ))).homology 1,
       (L'.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
         (ContinuousMap.singularHomologyMap ℤ 1 f c) : ℂ) =
       a * (L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv c : ℂ) := by
-  obtain ⟨a, b, -, hf_mk⟩ := hf.exists_apply_mk_eq_mul_add hn
   let p : AddAction.orbitRel.Quotient L' ℂ := Quotient.mk _ (-b)
   let g := (ContinuousMap.addRight p).comp f
   have hg z : g (Quotient.mk _ z) =
@@ -56,8 +57,22 @@ theorem ContMDiff.exists_singularHomologyMap_eq_mul
     dsimp only [g]
     rw [ContinuousMap.singularHomologyMap_comp, ← htranslation,
       ContinuousMap.singularHomologyMap_id]
-  refine ⟨a, fun c ↦ ?_⟩
+  intro c
   rw [← hgmap]
   simpa only [AddMonoidHom.coe_mulLeft] using
     L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap L'.toAddSubgroup
       (AddMonoidHom.mulLeft a) (continuous_const.mul continuous_id) g hg c
+
+/-- For a holomorphic map of lattice quotients of `ℂ`, its map on integral first homology
+acts under the lattice equivalences by multiplication by its affine multiplier. -/
+theorem ContMDiff.exists_singularHomologyMap_eq_mul
+    {L L' : Submodule ℤ ℂ} [DiscreteTopology L] [DiscreteTopology L'] [IsZLattice ℝ L]
+    {n : ℕ∞ω} {f : C(AddAction.orbitRel.Quotient L ℂ, AddAction.orbitRel.Quotient L' ℂ)}
+    (hf : ContMDiff 𝓘(ℂ) 𝓘(ℂ) n f) (hn : n ≠ 0) :
+    ∃ a : ℂ,
+      ∀ c : ((singularChains ℤ).obj (TopCat.of (AddAction.orbitRel.Quotient L ℂ))).homology 1,
+      (L'.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
+        (ContinuousMap.singularHomologyMap ℤ 1 f c) : ℂ) =
+      a * (L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv c : ℂ) := by
+  obtain ⟨a, b, -, hf_mk⟩ := hf.exists_apply_mk_eq_mul_add hn
+  exact ⟨a, f.singularHomologyMap_eq_mul_of_apply_mk_eq_mul_add hf_mk⟩
