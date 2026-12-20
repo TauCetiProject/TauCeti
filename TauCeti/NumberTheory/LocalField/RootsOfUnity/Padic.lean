@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 
@@ -47,6 +46,7 @@ variable {p : ℕ} [Fact p.Prime]
 /-- **For an odd prime `p`, the field `ℚ_[p]` has no nontrivial `p`-power root of unity.** A
 primitive `p`-th root of unity would be a root of `Φ_p`, which is irreducible of degree
 `p - 1 > 1` over `ℚ_[p]`. -/
+@[simp]
 theorem pPowerRootsOfUnity_ratPadic_eq_bot (hp : p ≠ 2) : pPowerRootsOfUnity p ℚ_[p] = ⊥ := by
   have hno : ∀ ζ : ℚ_[p], ¬ IsPrimitiveRoot ζ (p ^ (0 + 1)) := by
     intro ζ hζ
@@ -66,6 +66,7 @@ theorem pPowerRootsOfUnity_ratPadic_eq_bot (hp : p ≠ 2) : pPowerRootsOfUnity p
   exact Units.ext (by simpa using h)
 
 /-- **For an odd prime `p`, the roots of unity of `ℚ_[p]` form a group of order `p - 1`.** -/
+@[simp high]
 theorem natCard_torsion_units_ratPadic (hp : p ≠ 2) :
     Nat.card (CommGroup.torsion ℚ_[p]ˣ) = p - 1 := by
   rw [natCard_torsion_units ℚ_[p], Padic.natCard_residueField, _root_.Padic.ringChar_residueField,
