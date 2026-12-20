@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Mollification
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Integral.HaarToSphere.Complex
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -49,6 +51,11 @@ somewhere on it, then
   sphere, its real part is integrable there, and the sphere integral is the Lebesgue integral of
   that real part. This is what makes the Poisson integral of the values of `u` on a sphere
   meaningful.
+* `TauCeti.ESubharmonicOn.ae_ne_bot_circleMap`, `TauCeti.ESubharmonicOn.circleIntegrable_toReal`:
+  on a circle of `ℂ` whose closed disc lies in `U`, `u` is finite almost everywhere along the
+  parametrization `θ ↦ circleMap c R θ`, and its real part is circle integrable. These come from
+  the sphere statements through the identification of the surface measure of the unit circle with
+  arc length (`TauCeti.erealIntegral_toSphere_eq_erealIntegral_circleMap`).
 
 The sphere statements follow from those on the ball by integration in polar coordinates: the
 sphere integrals are nondecreasing in the radius
@@ -374,5 +381,58 @@ theorem ESubharmonicOn.integrable_toReal_toSphere (hu : ESubharmonicOn u U) (hU 
   integrable_toReal_of_erealIntegral_ne_bot_of_ne_top
     (hu.upperSemicontinuous_comp_sphere hR.le hxR).measurable.aemeasurable
     (hu.erealIntegral_toSphere_ne_bot hU hfin hR hxR) (hu.erealIntegral_toSphere_ne_top hR.le hxR)
+
+
+/-! ### Integrability on circles of `ℂ` -/
+
+section Circle
+
+open Real
+
+variable {u : ℂ → EReal} {U : Set ℂ} {c : ℂ}
+
+/-- On the circle of radius `R > 0` about `c`, `θ ↦ u (circleMap c R θ)` is upper semicontinuous
+when `closedBall c R ⊆ U`, hence measurable. -/
+private theorem ESubharmonicOn.measurable_comp_circleMap (hu : ESubharmonicOn u U) (hR : 0 < R)
+    (hcR : closedBall c R ⊆ U) : Measurable fun θ ↦ u (circleMap c R θ) :=
+  (upperSemicontinuousOn_univ_iff.1 ((hu.upperSemicontinuousOn.mono hcR).comp
+    (continuous_circleMap c R).continuousOn fun θ _ ↦
+      sphere_subset_closedBall (circleMap_mem_sphere c hR.le θ))).measurable
+
+/-- Along the parametrization `θ ↦ circleMap c R θ` of the circle over one period, the
+extended-real integral of a subharmonic function is the integral of its real part over the unit
+sphere; in particular it is finite. -/
+private theorem ESubharmonicOn.erealIntegral_circleMap_eq (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hfin : ∃ y ∈ connectedComponentIn U c, u y ≠ ⊥) (hR : 0 < R) (hcR : closedBall c R ⊆ U) :
+    erealIntegral (volume.restrict (Ioc 0 (2 * π))) (fun θ ↦ u (circleMap c R θ)) =
+      ((∫ θ, (u (c + R • (θ : ℂ))).toReal ∂(volume : Measure ℂ).toSphere : ℝ) : EReal) := by
+  rw [← hu.erealIntegral_toSphere_eq_integral_toReal hU hfin hR hcR,
+    erealIntegral_toSphere_eq_erealIntegral_circleMap fun z ↦ u (c + R • z)]
+  simp [circleMap, Complex.real_smul]
+
+/-- **A subharmonic function is finite almost everywhere on circles.** Let `u` be subharmonic on
+an open `U ⊆ ℂ` and finite somewhere on the connected component of `c` in `U`. Then on every
+circle of radius `R > 0` about `c` whose closed disc lies in `U`, `u (circleMap c R θ)` is not `⊥`
+for almost every `θ ∈ (0, 2π]`. -/
+theorem ESubharmonicOn.ae_ne_bot_circleMap (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hfin : ∃ y ∈ connectedComponentIn U c, u y ≠ ⊥) (hR : 0 < R) (hcR : closedBall c R ⊆ U) :
+    ∀ᵐ θ ∂volume.restrict (Ioc 0 (2 * π)), u (circleMap c R θ) ≠ ⊥ :=
+  ae_ne_bot_of_erealIntegral_ne_bot (hu.measurable_comp_circleMap hR hcR).aemeasurable
+    (hu.erealIntegral_circleMap_eq hU hfin hR hcR ▸ EReal.coe_ne_bot _)
+
+/-- **A subharmonic function is integrable on circles.** Let `u` be subharmonic on an open
+`U ⊆ ℂ` and finite somewhere on the connected component of `c` in `U`. Then on every circle of
+radius `R > 0` about `c` whose closed disc lies in `U`, the real part of `u` is circle
+integrable. -/
+theorem ESubharmonicOn.circleIntegrable_toReal (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hfin : ∃ y ∈ connectedComponentIn U c, u y ≠ ⊥) (hR : 0 < R) (hcR : closedBall c R ⊆ U) :
+    CircleIntegrable (fun z ↦ (u z).toReal) c R := by
+  have h := hu.erealIntegral_circleMap_eq hU hfin hR hcR
+  rw [circleIntegrable_def, intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le]
+  exact integrable_toReal_of_erealIntegral_ne_bot_of_ne_top
+    (hu.measurable_comp_circleMap hR hcR).aemeasurable (h ▸ EReal.coe_ne_bot _)
+    (h ▸ EReal.coe_ne_top _)
+
+end Circle
 
 end TauCeti

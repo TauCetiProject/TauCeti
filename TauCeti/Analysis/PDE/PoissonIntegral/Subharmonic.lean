@@ -10,7 +10,6 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmo
 public import TauCeti.Analysis.PDE.PoissonIntegral.Rescaled
 import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Integrability
 import TauCeti.Analysis.PDE.PoissonIntegral.Superharmonic
-import TauCeti.MeasureTheory.Integral.HaarToSphere.Complex
 
 /-!
 # The Poisson integral of a subharmonic function minus the function
@@ -50,12 +49,10 @@ Green's representation on a disc
 (`TauCeti.eq_planarPoissonIntegral_sub_setIntegral_planarGreenKernelDisk_mul_laplacian`), whose
 Green kernel is `TauCeti.planarGreenKernelDisk`, so it is the step of the Riesz representation in
 dimension two. It suffices that `u` be subharmonic on an open `U` containing the closed disc and
-finite somewhere on the connected component of `c`, since the real part of `u` is then integrable
-on the circle
-(`TauCeti.ESubharmonicOn.circleIntegrable_toReal`, from
-`TauCeti.ESubharmonicOn.erealIntegral_toSphere_eq_integral_toReal` and the identification of the
-surface measure of the circle with arc length,
-`TauCeti.erealIntegral_toSphere_eq_erealIntegral_circleMap`).
+finite somewhere on the connected component of `c`, since `u` is then finite almost everywhere on
+the circle and its real part is integrable there
+(`TauCeti.ESubharmonicOn.ae_ne_bot_circleMap`, `TauCeti.ESubharmonicOn.circleIntegrable_toReal`),
+so that dominated convergence applies (`TauCeti.tendsto_planarPoissonIntegral_of_dominated`).
 
 ## Main declarations
 
@@ -63,8 +60,6 @@ surface measure of the circle with arc length,
   superharmonic on `ball c R`.
 * `TauCeti.ESubharmonicOn.tendsto_ballPoissonIntegral_of_le`: Poisson integrals of approximations
   of `u` from above converge to `P[u]`.
-* `TauCeti.ESubharmonicOn.circleIntegrable_toReal`: on a disc of `ℂ`, the real part of `u` is
-  integrable on the circle.
 * `TauCeti.ESubharmonicOn.tendsto_planarPoissonIntegral_of_le`: on a disc of `ℂ`, planar Poisson
   integrals of approximations of `u` from above converge to that of `u`.
 
@@ -98,6 +93,15 @@ theorem ESubharmonicOn.isSuperharmonicOn_rescaledBallPoissonIntegral_sub
       -- The ball is connected, so `u` is finite somewhere on the component of each point.
       rw [(convex_ball c R).isPreconnected.connectedComponentIn hx]
       exact hfin
+
+/-- The domination behind the Poisson integrals of approximations from above: a real `b` between
+an extended real `a ≠ ⊥` and `M` satisfies `‖b‖ ≤ |a.toReal| + |M|`. -/
+private theorem norm_le_abs_toReal_add_abs {a : EReal} {b M : ℝ} (ha : a ≠ ⊥) (hab : a ≤ b)
+    (hbM : b ≤ M) : ‖b‖ ≤ |a.toReal| + |M| := by
+  rw [← EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top b) hab) ha,
+    EReal.coe_le_coe_iff] at hab
+  rw [Real.norm_eq_abs, abs_le]
+  constructor <;> linarith [neg_abs_le a.toReal, abs_nonneg a.toReal, le_abs_self M, abs_nonneg M]
 
 /-- **Poisson integrals of approximations from above.** Let `u` be subharmonic on an open `U`
 containing the closed unit ball, in the sense of functions with values in `[-∞, ∞)`, and finite
@@ -138,12 +142,8 @@ theorem ESubharmonicOn.tendsto_ballPoissonIntegral_of_le {U : Set (EuclideanSpac
     (hint.abs.add (integrable_const _)) ?_ x
   · filter_upwards [hle, hM] with i hi hiM
     filter_upwards [hs.ae_ne_top_sphere hn0 hUb hx₀ hx₀u] with y hy
-    have hlo := hi y y.property
-    rw [← EReal.coe_toReal (hu.ne_top y (hUb (sphere_subset_closedBall y.property)))
-      (by simpa [EReal.neg_eq_top_iff] using hy), EReal.coe_le_coe_iff] at hlo
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [neg_abs_le (u y).toReal, abs_nonneg (u y).toReal, le_abs_self M,
-      abs_nonneg M, hiM y y.property]
+    exact norm_le_abs_toReal_add_abs (by simpa [EReal.neg_eq_top_iff] using hy) (hi y y.property)
+      (hiM y y.property)
   · filter_upwards [hs.ae_ne_top_sphere hn0 hUb hx₀ hx₀u] with y hy
     exact hlim y y.property (by simpa [EReal.neg_eq_top_iff] using hy)
 
@@ -152,41 +152,8 @@ theorem ESubharmonicOn.tendsto_ballPoissonIntegral_of_le {U : Set (EuclideanSpac
 section Disc
 
 open Real
-open scoped Interval
 
 variable {U : Set ℂ} {u : ℂ → EReal} {c : ℂ} {R : ℝ}
-
-/-- On the circle of radius `R > 0` about `c`, `θ ↦ u (circleMap c R θ)` is upper semicontinuous
-when `closedBall c R ⊆ U`, hence measurable. -/
-private theorem ESubharmonicOn.measurable_comp_circleMap (hu : ESubharmonicOn u U) (hR : 0 < R)
-    (hcR : closedBall c R ⊆ U) : Measurable fun θ ↦ u (circleMap c R θ) :=
-  (upperSemicontinuousOn_univ_iff.1 ((hu.upperSemicontinuousOn.mono hcR).comp
-    (continuous_circleMap c R).continuousOn fun θ _ ↦
-      sphere_subset_closedBall (circleMap_mem_sphere c hR.le θ))).measurable
-
-/-- Along the parametrization `θ ↦ circleMap c R θ` of the circle over one period, the
-extended-real integral of a subharmonic function is the integral of its real part over the unit
-sphere; in particular it is finite. -/
-private theorem ESubharmonicOn.erealIntegral_circleMap_eq (hu : ESubharmonicOn u U) (hU : IsOpen U)
-    (hfin : ∃ y ∈ connectedComponentIn U c, u y ≠ ⊥) (hR : 0 < R) (hcR : closedBall c R ⊆ U) :
-    erealIntegral (volume.restrict (Ioc 0 (2 * π))) (fun θ ↦ u (circleMap c R θ)) =
-      ((∫ θ, (u (c + R • (θ : ℂ))).toReal ∂(volume : Measure ℂ).toSphere : ℝ) : EReal) := by
-  rw [← hu.erealIntegral_toSphere_eq_integral_toReal hU hfin hR hcR,
-    erealIntegral_toSphere_eq_erealIntegral_circleMap fun z ↦ u (c + R • z)]
-  simp [circleMap, Complex.real_smul]
-
-/-- **A subharmonic function is integrable on circles.** Let `u` be subharmonic on an open
-`U ⊆ ℂ` and finite somewhere on the connected component of `c` in `U`. Then on every circle of
-radius `R > 0` about `c` whose closed disc lies in `U`, the real part of `u` is circle
-integrable. -/
-theorem ESubharmonicOn.circleIntegrable_toReal (hu : ESubharmonicOn u U) (hU : IsOpen U)
-    (hfin : ∃ y ∈ connectedComponentIn U c, u y ≠ ⊥) (hR : 0 < R) (hcR : closedBall c R ⊆ U) :
-    CircleIntegrable (fun z ↦ (u z).toReal) c R := by
-  have h := hu.erealIntegral_circleMap_eq hU hfin hR hcR
-  rw [circleIntegrable_def, intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le]
-  exact integrable_toReal_of_erealIntegral_ne_bot_of_ne_top
-    (hu.measurable_comp_circleMap hR hcR).aemeasurable (h ▸ EReal.coe_ne_bot _)
-    (h ▸ EReal.coe_ne_top _)
 
 /-- **Planar Poisson integrals of approximations from above.** Let `u` be subharmonic on an open
 `U ⊆ ℂ` containing the closed disc `closedBall c R`, `0 < R`, in the sense of functions with values
@@ -207,45 +174,15 @@ theorem ESubharmonicOn.tendsto_planarPoissonIntegral_of_le (hu : ESubharmonicOn 
     Tendsto (fun i ↦ planarPoissonIntegral (w i) c R z) l
       (𝓝 (planarPoissonIntegral (fun y ↦ (u y).toReal) c R z)) := by
   have hmem (θ : ℝ) : circleMap c R θ ∈ sphere c R := circleMap_mem_sphere c hR.le θ
-  have hI : Ι 0 (2 * π) = Ioc 0 (2 * π) := uIoc_of_le two_pi_pos.le
-  -- The Poisson kernel with pole `z` is continuous, hence bounded, on the circle.
-  have hK : Continuous fun θ ↦ poissonKernel c z (circleMap c R θ) :=
-    (continuousOn_poissonKernel hz).comp_continuous (continuous_circleMap c R) hmem
-  obtain ⟨K, hKb⟩ := (isCompact_sphere c R).exists_bound_of_continuousOn
-    (continuousOn_poissonKernel (c := c) hz)
-  -- `u` is finite at almost every point of the circle, and its real part is integrable there.
-  have hbot : ∀ᵐ θ, θ ∈ Ι 0 (2 * π) → u (circleMap c R θ) ≠ ⊥ := by
-    rw [hI, ← ae_restrict_iff' measurableSet_Ioc]
-    exact ae_ne_bot_of_erealIntegral_ne_bot (hu.measurable_comp_circleMap hR hcR).aemeasurable
-      (hu.erealIntegral_circleMap_eq hU hfin hR hcR ▸ EReal.coe_ne_bot _)
-  have hint := (circleIntegrable_def _ c R).1 (hu.circleIntegrable_toReal hU hfin hR hcR)
-  -- Dominated convergence along the parametrization of the circle over one period.
-  have hconv : Tendsto (fun i ↦ ∫ θ in 0..2 * π,
-      poissonKernel c z (circleMap c R θ) * w i (circleMap c R θ)) l
-      (𝓝 (∫ θ in 0..2 * π,
-        poissonKernel c z (circleMap c R θ) * (u (circleMap c R θ)).toReal)) := by
-    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
-      (fun θ ↦ K * (|(u (circleMap c R θ)).toReal| + |M|)) ?_ ?_
-      ((hint.abs.add intervalIntegrable_const).const_mul K) ?_
-    · filter_upwards [hwm] with i hi
-      rw [hI]
-      exact hK.aestronglyMeasurable.mul hi
-    · -- On the circle `u ≤ w i ≤ M`, so `|w i| ≤ |u| + |M|` wherever `u` is finite.
-      filter_upwards [hle, hM] with i hi hiM
-      filter_upwards [hbot] with θ hθ hθI
-      have hlo := hi _ (hmem θ)
-      rw [← EReal.coe_toReal (hu.ne_top _ (hcR (sphere_subset_closedBall (hmem θ)))) (hθ hθI),
-        EReal.coe_le_coe_iff] at hlo
-      rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
-      refine mul_le_mul (by simpa using hKb _ (hmem θ)) (abs_le.2 ⟨?_, ?_⟩) (abs_nonneg _)
-        ((abs_nonneg _).trans (by simpa using hKb _ (hmem θ)))
-      · linarith [neg_abs_le (u (circleMap c R θ)).toReal, abs_nonneg M]
-      · linarith [hiM _ (hmem θ), le_abs_self M, abs_nonneg (u (circleMap c R θ)).toReal]
-    · filter_upwards [hbot] with θ hθ hθI
-      exact (hlim _ (hmem θ) (hθ hθI)).const_mul _
-  simpa only [planarPoissonIntegral_def, circleAverage_def, Pi.smul_apply, Pi.mul_apply,
-    smul_eq_mul] using
-    hconv.const_smul (2 * π)⁻¹
+  -- `u` is finite almost everywhere on the circle, which gives the domination `|w i| ≤ |u| + |M|`.
+  refine tendsto_planarPoissonIntegral_of_dominated (bound := fun y ↦ |(u y).toReal| + |M|) hwm
+    ?_ ((hu.circleIntegrable_toReal hU hfin hR hcR).abs.add (circleIntegrable_const _ c R)) ?_
+    (by rwa [abs_of_pos hR])
+  · filter_upwards [hle, hM] with i hi hiM
+    filter_upwards [hu.ae_ne_bot_circleMap hU hfin hR hcR] with θ hθ
+    exact norm_le_abs_toReal_add_abs hθ (hi _ (hmem θ)) (hiM _ (hmem θ))
+  · filter_upwards [hu.ae_ne_bot_circleMap hU hfin hR hcR] with θ hθ
+    exact hlim _ (hmem θ) hθ
 
 end Disc
 
