@@ -36,8 +36,6 @@ fan, by contrast, gives a proper morphism that need not be finite; it is not of 
 
 ## Main declarations
 
-* `TauCeti.Toric.changeLatticeChartRingMap`, `TauCeti.Toric.changeLatticeChartMap`: the chart
-  ring map `R[σ^∨ ∩ M] → R[σ^∨ ∩ M']` and the chart morphism of a change of lattice.
 * `TauCeti.Toric.isPullback_faceAffineChartMap_changeLatticeChartMap`: the chart of a face for
   `N'` is the inverse image of its chart for `N` in the chart of the cone for `N'`.
 * `TauCeti.Toric.Fan.changeLattice`: the same finite fan, for the lattice `N'`.
@@ -75,32 +73,12 @@ variable (R : Type*) [CommSemiring R] {N N' V : Type*} [AddCommGroup N] [AddComm
   (hi' : IsIntegralLattice i') {f : N' →+ N} (hf : ∀ n, i' n = i (f n))
   {σ τ : PointedCone ℝ V}
 
-/-- The chart ring map `R[σ^∨ ∩ M] → R[σ^∨ ∩ M']` of a change of lattice: restriction of
-characters along a compatible map `f : N' →+ N` of integral lattices in the same real vector
-space, extended `R`-linearly on monomials. -/
-noncomputable def changeLatticeChartRingMap (σ : PointedCone ℝ V) :
-    affineChartRing R hi σ →ₐ[R] affineChartRing R hi' σ :=
-  mapDomainAlgHom R R (dualSemigroupMap hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V)))
-
-/-- The chart ring map of a change of lattice sends the monomial of a character to the monomial
-of its restriction. -/
-@[simp]
-theorem changeLatticeChartRingMap_single (m : dualSemigroup hi σ) (r : R) :
-    changeLatticeChartRingMap R hi hi' hf σ (single m r) =
-      single (dualSemigroupMap hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V)) m) r := by
-  simp [changeLatticeChartRingMap]
-
-/-- As a ring homomorphism, the chart ring map of a change of lattice is the map of monoid
-algebras induced by restriction of characters. -/
-theorem changeLatticeChartRingMap_toRingHom (σ : PointedCone ℝ V) :
-    (changeLatticeChartRingMap R hi hi' hf σ).toRingHom =
-      mapDomainRingHom R (dualSemigroupMap hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V))) :=
-  (rfl)
-
 /-- Changing the lattice commutes with restriction to a face. -/
 theorem faceAffineChartRingMap_comp_changeLatticeChartRingMap (hτσ : τ.IsFaceOf σ) :
-    (faceAffineChartRingMap R hi' hτσ).comp (changeLatticeChartRingMap R hi hi' hf σ) =
-      (changeLatticeChartRingMap R hi hi' hf τ).comp (faceAffineChartRingMap R hi hτσ) := by
+    (faceAffineChartRingMap R hi' hτσ).comp
+      (coneChartRingMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V))) =
+      (coneChartRingMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (τ : Set V))).comp
+        (faceAffineChartRingMap R hi hτσ) := by
   apply AlgHom.toLinearMap_injective
   ext m : 2
   simpa using congrArg (single · (1 : R)) (Subtype.ext (by ext; simp) :
@@ -128,10 +106,12 @@ of `τ` for `N`. Both restrictions invert the monomial of one character, and the
 `N'` is the restriction of the character for `N`. -/
 theorem isPushout_changeLatticeChartRingMap_faceAffineChartRingMap
     (hσ : IsLatticeRational i σ) (hτσ : τ.IsFaceOf σ) :
-    IsPushout (CommRingCat.ofHom (changeLatticeChartRingMap R hi hi' hf σ).toRingHom)
+    IsPushout (CommRingCat.ofHom
+      (coneChartRingMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V))).toRingHom)
       (CommRingCat.ofHom (faceAffineChartRingMap R hi hτσ).toRingHom)
       (CommRingCat.ofHom (faceAffineChartRingMap R hi' hτσ).toRingHom)
-      (CommRingCat.ofHom (changeLatticeChartRingMap R hi hi' hf τ).toRingHom) := by
+      (CommRingCat.ofHom
+        (coneChartRingMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (τ : Set V))).toRingHom) := by
   obtain ⟨m, hm, hτ⟩ := hσ.exists_mem_dualSemigroup_inf_ker_eq hi hτσ
   let m₀ : dualSemigroup hi σ := ⟨m, hm⟩
   let m' : dualSemigroup hi' σ :=
@@ -145,9 +125,10 @@ theorem isPushout_changeLatticeChartRingMap_faceAffineChartRingMap
     subst hτ
     exact isLocalization_away_faceAffineChartRingMap_inf_ker R hi hσ.fg m₀
   have hloc' : IsLocalization ((Submonoid.powers (single m₀ (1 : R))).map
-      (changeLatticeChartRingMap R hi hi' hf σ).toRingHom) (affineChartRing R hi' τ) := by
+      (coneChartRingMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V))).toRingHom)
+      (affineChartRing R hi' τ) := by
     rw [Submonoid.map_powers, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      changeLatticeChartRingMap_single]
+      coneChartRingMap_single]
     subst hτ'
     exact isLocalization_away_faceAffineChartRingMap_inf_ker R hi'
       ((isLatticeRational_iff_of_comp hi hi' hf).2 hσ).fg m'
@@ -156,32 +137,22 @@ theorem isPushout_changeLatticeChartRingMap_faceAffineChartRingMap
       (faceAffineChartRingMap_comp_changeLatticeChartRingMap R hi hi' hf hτσ)).symm
     (Submonoid.powers (single m₀ (1 : R)))
 
-/-- The chart morphism of a change of lattice, from the affine chart of a cone for `N'` to its
-affine chart for `N`. -/
-noncomputable def changeLatticeChartMap (σ : PointedCone ℝ V) :
-    affineChart R hi' σ ⟶ affineChart R hi σ :=
-  Spec.map (CommRingCat.ofHom (changeLatticeChartRingMap R hi hi' hf σ).toRingHom)
-
-/-- The chart morphism of a change of lattice is the spectrum of the chart ring map. -/
-theorem changeLatticeChartMap_def (σ : PointedCone ℝ V) :
-    changeLatticeChartMap R hi hi' hf σ =
-      Spec.map (CommRingCat.ofHom (changeLatticeChartRingMap R hi hi' hf σ).toRingHom) :=
-  (rfl)
-
 /-- The chart morphism of a change of lattice is finite for a lattice-rational cone. -/
 theorem isFinite_changeLatticeChartMap (hσ : IsLatticeRational i σ) :
-    IsFinite (changeLatticeChartMap R hi hi' hf σ) := by
-  rw [changeLatticeChartMap_def, IsFinite.SpecMap_iff, CommRingCat.hom_ofHom,
-    changeLatticeChartRingMap_toRingHom]
+    IsFinite (coneChartMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V))) := by
+  rw [coneChartMap_def, IsFinite.SpecMap_iff, CommRingCat.hom_ofHom,
+    coneChartRingMap_toRingHom]
   exact finite_mapDomainRingHom_dualSemigroupMap hi hi' hf hσ R
 
 /-- Changing the lattice commutes with the face chart morphisms. -/
 @[reassoc]
 theorem faceAffineChartMap_comp_changeLatticeChartMap (hτσ : τ.IsFaceOf σ) :
-    faceAffineChartMap R hi' hτσ ≫ changeLatticeChartMap R hi hi' hf σ =
-      changeLatticeChartMap R hi hi' hf τ ≫ faceAffineChartMap R hi hτσ := by
-  rw [faceAffineChartMap_def, faceAffineChartMap_def, changeLatticeChartMap_def,
-    changeLatticeChartMap_def, ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+    faceAffineChartMap R hi' hτσ ≫
+        coneChartMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V)) =
+      coneChartMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (τ : Set V)) ≫
+        faceAffineChartMap R hi hτσ := by
+  rw [faceAffineChartMap_def, faceAffineChartMap_def, coneChartMap_def,
+    coneChartMap_def, ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
     ← CommRingCat.ofHom_comp]
   exact congrArg (fun φ : affineChartRing R hi σ →ₐ[R] affineChartRing R hi' τ ↦
     Spec.map (CommRingCat.ofHom φ.toRingHom))
@@ -192,38 +163,13 @@ image of the chart of `τ` for `N` under the chart morphism of `σ`: the face ch
 the chart morphisms of a change of lattice form a cartesian square. -/
 theorem isPullback_faceAffineChartMap_changeLatticeChartMap (hσ : IsLatticeRational i σ)
     (hτσ : τ.IsFaceOf σ) :
-    IsPullback (faceAffineChartMap R hi' hτσ) (changeLatticeChartMap R hi hi' hf τ)
-      (changeLatticeChartMap R hi hi' hf σ) (faceAffineChartMap R hi hτσ) := by
-  rw [faceAffineChartMap_def, faceAffineChartMap_def]
+    IsPullback (faceAffineChartMap R hi' hτσ)
+      (coneChartMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (τ : Set V)))
+      (coneChartMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V)))
+      (faceAffineChartMap R hi hτσ) := by
+  rw [faceAffineChartMap_def, faceAffineChartMap_def, coneChartMap_def, coneChartMap_def]
   exact isPullback_SpecMap_of_isPushout _ _ _ _
     (isPushout_changeLatticeChartRingMap_faceAffineChartRingMap R hi hi' hf hσ hτσ)
-
-/-- The chart morphism of a change of lattice is a morphism over `Spec R`. -/
-@[reassoc (attr := simp)]
-theorem changeLatticeChartMap_comp_specAlgebraMap (σ : PointedCone ℝ V) :
-    changeLatticeChartMap R hi hi' hf σ ≫ Spec.algebraMap R (affineChartRing R hi σ) =
-      Spec.algebraMap R (affineChartRing R hi' σ) := by
-  rw [changeLatticeChartMap_def, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  exact congrArg (fun φ ↦ Spec.map (CommRingCat.ofHom φ))
-    (changeLatticeChartRingMap R hi hi' hf σ).comp_algebraMap
-
-variable (S : Type u) [CommRing S] [Algebra R S]
-
-/-- Changing the lattice commutes with changing coefficients along `R → S`. -/
-@[reassoc]
-theorem specAlgebraMap_affineChartRing_comp_changeLatticeChartMap (σ : PointedCone ℝ V) :
-    Spec.algebraMap (affineChartRing R hi' σ) (affineChartRing S hi' σ) ≫
-        changeLatticeChartMap R hi hi' hf σ =
-      changeLatticeChartMap S hi hi' hf σ ≫
-        Spec.algebraMap (affineChartRing R hi σ) (affineChartRing S hi σ) := by
-  rw [changeLatticeChartMap_def, changeLatticeChartMap_def, Spec.algebraMap, Spec.algebraMap,
-    ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
-  congr 2
-  apply AddMonoidAlgebra.ringHom_ext
-  · intro r
-    simp
-  · intro m
-    simp
 
 end Scheme
 
@@ -264,11 +210,13 @@ variable (R : Type u) [CommRing R]
 -- The chart morphisms of a change of lattice are compatible with the face chart morphisms.
 private theorem faceAffineChartMap_comp_changeLatticeChartMap_comp_affineChartι
     {τ σ : PointedCone ℝ V} (hτ : τ ∈ Φ.cones) (hσ : σ ∈ Φ.cones) (h : τ.IsFaceOf σ) :
-    faceAffineChartMap R hi' h ≫ changeLatticeChartMap R Φ.lattice hi' hf σ ≫
+    faceAffineChartMap R hi' h ≫
+      coneChartMap R hi' Φ.lattice f LinearMap.id hf (Set.mapsTo_id (σ : Set V)) ≫
         Φ.affineChartι R ⟨σ, hσ⟩ =
-      changeLatticeChartMap R Φ.lattice hi' hf τ ≫ Φ.affineChartι R ⟨τ, hτ⟩ := by
+      coneChartMap R hi' Φ.lattice f LinearMap.id hf (Set.mapsTo_id (τ : Set V)) ≫
+        Φ.affineChartι R ⟨τ, hτ⟩ := by
   rw [faceAffineChartMap_comp_changeLatticeChartMap_assoc]
-  exact congrArg (changeLatticeChartMap R Φ.lattice hi' hf τ ≫ ·)
+  exact congrArg (coneChartMap R hi' Φ.lattice f LinearMap.id hf (Set.mapsTo_id (τ : Set V)) ≫ ·)
     (faceAffineChartMap_comp_affineChartι R (τ := ⟨τ, hτ⟩) (σ := ⟨σ, hσ⟩) h)
 
 /-- The morphism of toric schemes `X(Φ.changeLattice)_R ⟶ X(Φ)_R` of a change of lattice: on the
@@ -277,7 +225,7 @@ by restricting characters. -/
 noncomputable def changeLatticeMap :
     (Φ.changeLattice hi' hf).finiteFanScheme R ⟶ Φ.finiteFanScheme R :=
   (Φ.changeLattice hi' hf).finiteFanSchemeDesc R
-    (fun σ ↦ changeLatticeChartMap R Φ.lattice hi' hf σ ≫
+    (fun σ ↦ coneChartMap R hi' Φ.lattice f LinearMap.id hf (Set.mapsTo_id (σ : Set V)) ≫
       Φ.affineChartι R ⟨σ, (Φ.mem_changeLattice_cones hi' hf).1 σ.property⟩)
     fun _ ↦ Φ.faceAffineChartMap_comp_changeLatticeChartMap_comp_affineChartι hi' hf R _ _ _
 
@@ -286,7 +234,7 @@ the inclusion of the chart. -/
 @[reassoc (attr := simp)]
 theorem affineChartι_changeLatticeMap (σ : (Φ.changeLattice hi' hf).cones) :
     (Φ.changeLattice hi' hf).affineChartι R σ ≫ Φ.changeLatticeMap hi' hf R =
-      changeLatticeChartMap R Φ.lattice hi' hf σ ≫
+      coneChartMap R hi' Φ.lattice f LinearMap.id hf (Set.mapsTo_id (σ : Set V)) ≫
         Φ.affineChartι R ⟨σ, (Φ.mem_changeLattice_cones hi' hf).1 σ.property⟩ :=
   (Φ.changeLattice hi' hf).affineChartι_finiteFanSchemeDesc R _
     (fun _ ↦ Φ.faceAffineChartMap_comp_changeLatticeChartMap_comp_affineChartι hi' hf R _ _ _) σ
@@ -298,7 +246,8 @@ private noncomputable def changeLatticeRelativeGluingData :
     (Φ.affineChartOpenCover R).RelativeGluingData where
   functor := (Φ.changeLattice hi' hf).affineChartDiagram R
   natTrans :=
-    { app := fun (σ : Φ.cones) ↦ changeLatticeChartMap R Φ.lattice hi' hf σ
+    { app := fun (σ : Φ.cones) ↦
+        coneChartMap R hi' Φ.lattice f LinearMap.id hf (Set.mapsTo_id (σ : Set V))
       naturality := fun (τ σ : Φ.cones) g ↦
         faceAffineChartMap_comp_changeLatticeChartMap R Φ.lattice hi' hf
           (Φ.isFaceOf_of_le σ.property τ.property (leOfHom g)) }
@@ -315,7 +264,7 @@ private theorem changeLatticeMap_eq_toBase :
 /-- The affine chart of a cone for `N'` is the inverse image of its affine chart for `N` under
 the morphism of a change of lattice. -/
 theorem isPullback_affineChartι_changeLatticeMap (σ : (Φ.changeLattice hi' hf).cones) :
-    IsPullback (changeLatticeChartMap R Φ.lattice hi' hf σ)
+    IsPullback (coneChartMap R hi' Φ.lattice f LinearMap.id hf (Set.mapsTo_id (σ : Set V)))
       ((Φ.changeLattice hi' hf).affineChartι R σ)
       (Φ.affineChartι R ⟨σ, (Φ.mem_changeLattice_cones hi' hf).1 σ.property⟩)
       (Φ.changeLatticeMap hi' hf R) := by
@@ -339,7 +288,8 @@ theorem changeLatticeMap_comp_finiteFanSchemeToSpec :
   ext σ : 1
   rw [affineChartι_changeLatticeMap_assoc, affineChartι_finiteFanSchemeToSpec,
     affineChartι_finiteFanSchemeToSpec]
-  exact changeLatticeChartMap_comp_specAlgebraMap R Φ.lattice hi' hf σ
+  exact coneChartMap_comp_specMap_algebraMap R hi' Φ.lattice f LinearMap.id hf
+    (Set.mapsTo_id (σ.val : Set V))
 
 /-- The morphism of a change of lattice is a morphism over `Spec R`. -/
 instance isOver_changeLatticeMap : (Φ.changeLatticeMap hi' hf R).IsOver (Spec (.of R)) where
@@ -353,7 +303,7 @@ theorem finiteFanSchemeMap_comp_changeLatticeMap (S : Type u) [CommRing S] [Alge
   ext σ : 1
   rw [affineChartι_finiteFanSchemeMap_assoc, affineChartι_changeLatticeMap,
     affineChartι_changeLatticeMap_assoc, affineChartι_finiteFanSchemeMap,
-    specAlgebraMap_affineChartRing_comp_changeLatticeChartMap_assoc]
+    specAlgebraMap_affineChartRing_comp_coneChartMap_assoc]
 
 end Fan
 

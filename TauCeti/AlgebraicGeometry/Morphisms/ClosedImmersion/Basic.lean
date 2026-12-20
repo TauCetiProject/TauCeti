@@ -260,4 +260,18 @@ theorem IsClosedImmersion.pullbackLift_specMap {R A₁ A₂ A₁₂ : Type u} [C
   rw [e, MorphismProperty.cancel_right_of_respectsIso (P := @IsClosedImmersion)]
   exact .spec_of_surjective _ hf
 
+/-- A cartesian overlap is closed in the fiber product of the charts over the base
+exactly when the corresponding diagonal comparison is a closed immersion. -/
+theorem IsClosedImmersion.pullbackLift_iff_mapDesc {U X Y Z S : Scheme.{u}}
+    {i : U ⟶ X} {j : U ⟶ Y} {a : X ⟶ Z} {b : Y ⟶ Z} (p : Z ⟶ S)
+    {f : X ⟶ S} {g : Y ⟶ S} (ha : a ≫ p = f) (hb : b ≫ p = g)
+    (w : i ≫ a = j ≫ b) [IsIso (pullback.lift i j w)] (h : i ≫ f = j ≫ g) :
+    IsClosedImmersion (pullback.lift i j h) ↔ IsClosedImmersion (pullback.mapDesc a b p) := by
+  have he : pullback.lift i j w ≫ pullback.mapDesc a b p =
+      pullback.lift i j h ≫ (pullback.congrHom ha hb).inv := by
+    apply pullback.hom_ext <;> simp [pullback.mapDesc, pullback.map]
+  rw [← MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion
+    _ (pullback.congrHom ha hb).inv, ← he,
+    MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion]
+
 end AlgebraicGeometry

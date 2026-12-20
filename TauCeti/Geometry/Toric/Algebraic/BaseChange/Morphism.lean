@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Separated
+public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 public import TauCeti.Geometry.Toric.Algebraic.Fan.LeastCone
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 

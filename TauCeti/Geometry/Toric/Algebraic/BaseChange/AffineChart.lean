@@ -579,6 +579,7 @@ theorem faceAffineChartMap_eq_coneChartMap (hi : IsIntegralLattice i)
   rw [faceAffineChartMap_def, coneChartMap, faceAffineChartRingMap_eq_coneChartRingMap]
 
 /-- Changing coefficients commutes with the cone chart map. -/
+@[reassoc]
 theorem specAlgebraMap_affineChartRing_comp_coneChartMap (S : Type u) [CommRing S] [Algebra R S]
     (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
     (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))

@@ -510,6 +510,19 @@ theorem isPullback_finiteFanSchemeMap :
   · exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 
+/-- The two face maps from the intersection chart agree in the fan scheme. -/
+theorem faceAffineChartMap_inf_comp_affineChartι (Φ : Fan i) (R : Type u) [CommRing R]
+    (σ τ : Φ.cones) :
+    faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property) ≫
+        Φ.affineChartι R σ =
+      faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_right σ.property τ.property) ≫
+        Φ.affineChartι R τ :=
+    (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
+      Φ.inf_mem σ.property τ.property⟩) (σ := σ) (Φ.inf_isFaceOf_left σ.property τ.property)).trans
+      (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
+        Φ.inf_mem σ.property τ.property⟩) (σ := τ)
+          (Φ.inf_isFaceOf_right σ.property τ.property)).symm
+
 /-- The affine chart of `σ ⊓ τ` maps isomorphically to the pullback of the chart inclusions of `σ`
 and `τ` into `Φ.finiteFanScheme R`. -/
 theorem isIso_pullbackLift_faceAffineChartMap (Φ : Fan i) (R : Type u) [CommRing R]
@@ -517,19 +530,11 @@ theorem isIso_pullbackLift_faceAffineChartMap (Φ : Fan i) (R : Type u) [CommRin
     IsIso (pullback.lift
       (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property))
       (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_right σ.property τ.property))
-      ((Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
-        Φ.inf_mem σ.property τ.property⟩) (σ := σ)
-        (Φ.inf_isFaceOf_left σ.property τ.property)).trans
-        (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
-          Φ.inf_mem σ.property τ.property⟩) (σ := τ)
-          (Φ.inf_isFaceOf_right σ.property τ.property)).symm)) := by
+      (Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ)) := by
   let hL := Φ.inf_isFaceOf_left σ.property τ.property
   let hR := Φ.inf_isFaceOf_right σ.property τ.property
   let f := pullback.lift (faceAffineChartMap R Φ.lattice hL) (faceAffineChartMap R Φ.lattice hR)
-    ((Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
-      Φ.inf_mem σ.property τ.property⟩) (σ := σ) hL).trans
-      (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
-        Φ.inf_mem σ.property τ.property⟩) (σ := τ) hR).symm)
+    (Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ)
   have hcomp : f ≫ pullback.fst (Φ.affineChartι R σ) (Φ.affineChartι R τ) =
       faceAffineChartMap R Φ.lattice hL := pullback.lift_fst _ _ _
   have : IsOpenImmersion (faceAffineChartMap R Φ.lattice hL) :=

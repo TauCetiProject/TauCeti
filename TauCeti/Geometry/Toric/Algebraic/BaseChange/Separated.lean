@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 
-import TauCeti.AlgebraicGeometry.Gluing.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 /-!
@@ -70,10 +69,7 @@ instance isSeparated_finiteFanSchemeToSpec (Φ : Fan i) (R : Type u) [CommRing R
   let hR := Φ.inf_isFaceOf_right σ.property τ.property
   let w : faceAffineChartMap R Φ.lattice hL ≫ Φ.affineChartι R σ =
       faceAffineChartMap R Φ.lattice hR ≫ Φ.affineChartι R τ :=
-    (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
-      Φ.inf_mem σ.property τ.property⟩) (σ := σ) hL).trans
-      (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
-        Φ.inf_mem σ.property τ.property⟩) (σ := τ) hR).symm
+    Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ
   have : IsIso (pullback.lift _ _ w) := Φ.isIso_pullbackLift_faceAffineChartMap R σ τ
   rw [Φ.affineChartOpenCover_f R σ, Φ.affineChartOpenCover_f R τ]
   have hw : faceAffineChartMap R Φ.lattice hL ≫
