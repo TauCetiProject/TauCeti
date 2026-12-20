@@ -727,6 +727,24 @@ theorem saturationIndex_pos : 0 < C.saturationIndex :=
 
 end CycleQuotient
 
+variable (C : SquareZeroCycle L n)
+
+/-- The cycle sublattice `M = span ℤ (range D)` has rank `n`. -/
+@[simp]
+theorem finrank_spanSubmodule : Module.finrank ℤ C.spanSubmodule = n :=
+  (Module.finrank_eq_card_basis ((Basis.span C.linearIndependent).map
+    (LinearEquiv.ofEq _ _ C.spanSubmodule_def.symm))).trans (ZMod.card n)
+
+/-- The saturation `M^sat` of the cycle sublattice has rank `n`. -/
+@[simp]
+theorem finrank_saturationSubmodule : Module.finrank ℤ C.saturationSubmodule = n := by
+  have he := L.restrictIsometryEquivOfLeSaturation C.spanSubmodule_le_saturationSubmodule
+    C.saturationSubmodule_def.le
+  rw [(L.restrictCarrierEquiv C.saturationSubmodule).finrank_eq,
+    (L.restrict C.saturationSubmodule).finrank_carrier, ← he.toLinearEquiv.finrank_eq,
+    ← (L.restrict C.spanSubmodule).finrank_carrier,
+    ← (L.restrictCarrierEquiv C.spanSubmodule).finrank_eq, C.finrank_spanSubmodule]
+
 end SquareZeroCycle
 
 end TauCeti.IntegralLattice

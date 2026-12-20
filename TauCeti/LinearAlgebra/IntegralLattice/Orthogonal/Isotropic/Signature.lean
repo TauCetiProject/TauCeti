@@ -19,7 +19,8 @@ import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 Given an integral lattice `L` and a nonzero isotropic vector `δ : L`, this file records how
 evenness and signature behave under restriction and passage to `L.isotropicQuotient δ`:
 evenness from `L` even or `δ` characteristic, signature `(1, 0, 1)` for a plane spanned by `δ` and
-a partner pairing to `1`, the drop of `sigPos` and `sigNeg` by `1` in `L.isotropicQuotient δ`,
+a partner pairing to `1`, the drop of `sigPos` and `sigNeg` by `1` for a nondegenerate lattice
+with such a partner or for a unimodular lattice,
 and negative definiteness of `L.isotropicQuotient δ` when `L` is unimodular with `L.sigPos = 1`.
 
 ## References
@@ -38,21 +39,6 @@ universe u
 
 variable {V : Type u} [AddCommGroup V] [Module ℚ V]
 
-/-- Restricting a negative definite integral lattice to any submodule yields a negative definite
-lattice. -/
-theorem IsNegDef.restrict {L : IntegralLattice V} (hL : L.IsNegDef) (S : Submodule ℤ L) :
-    (L.restrict S).IsNegDef := by
-  rw [isNegDef_iff] at hL ⊢
-  intro x hx
-  rw [← L.form_restrictMap S]
-  exact hL (L.restrictMap S x) (fun h ↦ hx (L.restrictMap_injective S (by simpa using h)))
-
-/-- The isotropic quotient of an even integral lattice is even. -/
-theorem isEven_isotropicQuotient_of_isEven {L : IntegralLattice V} (hL : L.IsEven) (δ : L) :
-    (L.isotropicQuotient δ).IsEven :=
-  L.isEven_isotropicQuotient δ fun x _ ↦
-    (L.even_integralNorm_iff x).mpr (hL.exists_norm_eq_two_mul x)
-
 /-- If `δ` is a characteristic vector of `L`, then every vector orthogonal to `δ` has even norm,
 so `L.isotropicQuotient δ` is even. -/
 theorem isEven_isotropicQuotient_of_isCharacteristicVector {L : IntegralLattice V} {δ : L}
@@ -70,25 +56,10 @@ theorem isEven_isotropicQuotient_of_isCharacteristicVector {L : IntegralLattice 
 theorem signature_restrict_span_pair (L : IntegralLattice V) {v w : L}
     (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1) :
     (L.restrict (Submodule.span ℤ (Set.range ![v, w]))).signature = (1, 0, 1) := by
-  have hwv : L.integralForm w v = 1 := (L.isSymm_integralForm.eq w v).trans hvw
-  have hli : LinearIndependent ℤ ![v, w] := by
-    refine Fintype.linearIndependent_iff.mpr fun g hg i ↦ ?_
-    rw [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at hg
-    have hb : g 1 = 0 := by
-      have h := congrArg (L.integralForm v) hg
-      simpa [map_add, map_zsmul, hv, hvw] using h
-    have ha : g 0 = 0 := by
-      have h := congrArg (L.integralForm w) hg
-      simpa [map_add, map_zsmul, hb, hwv] using h
-    fin_cases i <;> assumption
   let S := Submodule.span ℤ (Set.range ![v, w])
-  let b : Basis (Fin 2) ℤ (L.restrict S) := (Basis.span hli).map (L.restrictCarrierEquiv S)
-  have hgram : (L.restrict S).gramMatrix b = !![0, 1; 1, L.integralForm w w] := by
-    ext i j; rw [gramMatrix_apply]
-    simp only [b, Basis.map_apply, Basis.span_apply, integralForm_restrictCarrierEquiv]
-    fin_cases i <;> fin_cases j <;> simp [hv, hvw, hwv]
   have hdet : (L.restrict S).determinant = -1 := by
-    rw [(L.restrict S).determinant_eq_gramDet b, gramDet_def, hgram, Matrix.det_fin_two_of]
+    rw [restrict_def, determinant_eq_gramDet _ (L.spanPairBasis hv hvw), gramDet_def,
+      L.gramMatrix_spanPairBasis hv hvw, Matrix.det_fin_two_of]
     norm_num
   have hdisc : (L.restrict S).discriminant = 1 := by
     rw [(L.restrict S).discriminant_def, hdet]; decide
@@ -100,7 +71,7 @@ theorem signature_restrict_span_pair (L : IntegralLattice V) {v w : L}
       ((L.restrict S).isDegenerate_iff_sigNull_pos.mpr (Nat.pos_of_ne_zero hne))) hnd
   have hsum : (L.restrict S).sigPos + (L.restrict S).sigNull + (L.restrict S).sigNeg = 2 := by
     rw [(L.restrict S).signature_sum_eq_finrank, ← (L.restrict S).finrank_carrier,
-      Module.finrank_eq_card_basis b]; simp
+      restrict_def, Module.finrank_eq_card_basis (L.spanPairBasis hv hvw)]; simp
   have hsign := (L.restrict S).determinant_eq_neg_one_pow_sigNeg_mul_discriminant
   rw [hdet, hdisc, Nat.cast_one, mul_one] at hsign
   have hneg : (L.restrict S).sigNeg = 1 := by
@@ -145,13 +116,7 @@ private theorem sig_isotropicQuotient_add_one (L : IntegralLattice V) (hL : L.Is
     (L.isotropicQuotient δ).sigPos + 1 = L.sigPos ∧
       (L.isotropicQuotient δ).sigNeg + 1 = L.sigNeg := by
   have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
-  obtain ⟨d, p, hd, hp, rfl⟩ := exists_eq_zsmul_isPrimitive hδ
-  have hp0 : L.integralForm p p = 0 := by
-    simpa [map_zsmul, smul_eq_mul, hd.ne'] using h0
-  have hperp : L.integralForm.orthogonal (ℤ ∙ d • p) = L.integralForm.orthogonal (ℤ ∙ p) := by
-    ext x
-    simp only [LinearMap.BilinForm.mem_orthogonal_iff, Submodule.mem_span_singleton]
-    simp [hd.ne']
+  obtain ⟨p, hp, hp0, hperp⟩ := L.exists_isPrimitive_isotropic_orthogonal_eq hδ h0
   obtain ⟨e, he⟩ := hL.exists_integralForm_eq_one hp
   -- The radical quotient depends only on the orthogonal submodule.
   rw [isotropicQuotient, hperp]

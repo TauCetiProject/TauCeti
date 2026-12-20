@@ -94,7 +94,7 @@ variable {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
 include hv hvw
 
 /-- The Gram matrix of `v, w` is `!![0, 1; 1, w²]`, of determinant `-1`. -/
-private theorem integralForm_pair (i j : Fin 2) :
+theorem integralForm_pair (i j : Fin 2) :
     L.integralForm (![v, w] i) (![v, w] j) = 1 * !![0, 1; 1, L.integralForm w w] i j := by
   have hwv : L.integralForm w v = 1 := by rw [L.isSymm_integralForm.eq w v]; exact hvw
   fin_cases i <;> fin_cases j <;> simp [hv, hvw, hwv]
@@ -104,7 +104,7 @@ private theorem isUnit_det_pair : IsUnit !![(0 : ℤ), 1; 1, L.integralForm w w]
   simp [Matrix.det_fin_two_of]
 
 /-- An isotropic vector and a partner pairing to `1` with it are linearly independent. -/
-private theorem linearIndependent_pair : LinearIndependent ℤ ![v, w] :=
+theorem linearIndependent_pair : LinearIndependent ℤ ![v, w] :=
   LinearMap.BilinForm.linearIndependent_of_isUnit_det (one_mem _) (L.integralForm_pair hv hvw)
     L.isUnit_det_pair
 
@@ -124,28 +124,26 @@ section HyperbolicPair
 variable {v w : L} (hv : L.integralForm v v = 0) (hw : L.integralForm w w = 0)
   (hvw : L.integralForm v w = 1)
 
-/-- The integral basis `v, w` of the rationalized span of a hyperbolic pair. -/
-private noncomputable def spanPairBasis :
+/-- The integral basis of the span of an isotropic vector and a partner pairing to one. -/
+noncomputable def spanPairBasis :
     Basis (Fin 2) ℤ
       (ofIntegralForm (L.integralForm.restrict (span ℤ (Set.range ![v, w])))
         (L.isSymm_integralForm.restrict (span ℤ (Set.range ![v, w])))) :=
   (Basis.span (L.linearIndependent_pair hv hvw)).map (ofIntegralForm.carrierEquiv _ _)
 
-private theorem coe_spanPairBasis (i : Fin 2) :
+theorem coe_spanPairBasis (i : Fin 2) :
     (spanPairBasis L hv hvw i : ℚ ⊗[ℤ] span ℤ (Set.range ![v, w])) =
       1 ⊗ₜ[ℤ] (⟨![v, w] i, subset_span (Set.mem_range_self i)⟩ : span ℤ (Set.range ![v, w])) := by
   simp only [spanPairBasis, Basis.map_apply, Basis.span_apply,
     ofIntegralForm.coe_carrierEquiv_apply]
 
-include hw in
-private theorem gramMatrix_spanPairBasis :
+theorem gramMatrix_spanPairBasis :
     (ofIntegralForm (L.integralForm.restrict (span ℤ (Set.range ![v, w])))
       (L.isSymm_integralForm.restrict (span ℤ (Set.range ![v, w])))).gramMatrix
-        (spanPairBasis L hv hvw) = !![0, 1; 1, 0] := by
+        (spanPairBasis L hv hvw) = !![0, 1; 1, L.integralForm w w] := by
   ext i j
   apply Int.cast_injective (α := ℚ)
   have h := L.integralForm_pair hv hvw i j
-  rw [hw] at h
   simp [gramMatrix_apply, integralForm_cast, coe_spanPairBasis, LinearMap.BilinForm.restrict_apply,
     h]
 
@@ -157,7 +155,7 @@ private noncomputable def spanPairIsometry :
       (ofIntegralForm (L.integralForm.restrict (span ℤ (Set.range ![v, w])))
         (L.isSymm_integralForm.restrict (span ℤ (Set.range ![v, w])))) :=
   Isometry.ofGramMatrixEq hyperbolicPlaneBasis (spanPairBasis L hv hvw)
-    (by rw [gramMatrix_hyperbolicPlaneBasis, gramMatrix_spanPairBasis L hv hw hvw])
+    (by rw [gramMatrix_hyperbolicPlaneBasis, gramMatrix_spanPairBasis L hv hvw, hw])
 
 private theorem spanPairIsometry_apply (x : Fin 2 → ℚ) :
     spanPairIsometry L hv hw hvw x =

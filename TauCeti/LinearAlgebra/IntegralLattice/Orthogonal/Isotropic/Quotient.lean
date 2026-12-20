@@ -296,6 +296,21 @@ private theorem isUnimodular_isotropicQuotient_zero (L : IntegralLattice V) (hL 
     simp [e])
   exact g.isUnimodular_iff.mp hL
 
+/-- A nonzero isotropic vector has the same orthogonal complement as a primitive
+isotropic vector. -/
+theorem exists_isPrimitive_isotropic_orthogonal_eq (L : IntegralLattice V)
+    {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
+    ∃ p : L, IsPrimitive p ∧ L.integralForm p p = 0 ∧
+      L.integralForm.orthogonal (ℤ ∙ δ) = L.integralForm.orthogonal (ℤ ∙ p) := by
+  obtain ⟨d, p, hd, hp, rfl⟩ := exists_eq_zsmul_isPrimitive hδ
+  have hp0 : L.integralForm p p = 0 := by
+    simpa [map_zsmul, smul_eq_mul, hd.ne'] using h0
+  have hperp : L.integralForm.orthogonal (ℤ ∙ d • p) = L.integralForm.orthogonal (ℤ ∙ p) := by
+    ext x
+    simp only [LinearMap.BilinForm.mem_orthogonal_iff, Submodule.mem_span_singleton]
+    simp [hd.ne']
+  exact ⟨p, hp, hp0, hperp⟩
+
 /-- In a unimodular lattice, the radical quotient of the orthogonal complement of any isotropic
 vector is unimodular. -/
 theorem isUnimodular_isotropicQuotient (L : IntegralLattice V) (hL : L.IsUnimodular)
@@ -304,13 +319,7 @@ theorem isUnimodular_isotropicQuotient (L : IntegralLattice V) (hL : L.IsUnimodu
   by_cases hδ : δ = 0
   · subst δ
     exact L.isUnimodular_isotropicQuotient_zero hL
-  obtain ⟨d, p, hd, hp, rfl⟩ := exists_eq_zsmul_isPrimitive hδ
-  have hp0 : L.integralForm p p = 0 := by
-    simpa [map_zsmul, smul_eq_mul, hd.ne'] using h0
-  have hperp : L.integralForm.orthogonal (ℤ ∙ d • p) = L.integralForm.orthogonal (ℤ ∙ p) := by
-    ext x
-    simp only [LinearMap.BilinForm.mem_orthogonal_iff, Submodule.mem_span_singleton]
-    simp [hd.ne']
+  obtain ⟨p, hp, hp0, hperp⟩ := L.exists_isPrimitive_isotropic_orthogonal_eq hδ h0
   -- The radical quotient depends only on the orthogonal submodule.
   rw [isotropicQuotient, hperp]
   have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
@@ -360,5 +369,11 @@ theorem natCard_torsion_quotient_isotropicQuotient (L : IntegralLattice V) [L.Is
   exact ((Nat.card_congr e.toEquiv).trans
     ((Nat.card_congr (e1.submoduleMap _).toEquiv).trans
       (congrArg (fun S : Submodule ℤ _ ↦ Nat.card S) e1.map_torsion))).symm
+
+/-- The isotropic quotient of an even integral lattice is even. -/
+theorem isEven_isotropicQuotient_of_isEven {L : IntegralLattice V} (hL : L.IsEven) (δ : L) :
+    (L.isotropicQuotient δ).IsEven :=
+  L.isEven_isotropicQuotient δ fun x _ ↦
+    (L.even_integralNorm_iff x).mpr (hL.exists_norm_eq_two_mul x)
 
 end TauCeti.IntegralLattice
