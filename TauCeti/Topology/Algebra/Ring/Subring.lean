@@ -21,17 +21,10 @@ import TauCeti.Topology.Algebra.Group.LocallyConstant
 /-!
 # Subrings of a topological ring
 
-This file records facts about a subring `R` of a topological ring `B` without auxiliary ideal or
-adic data: the underlying set of `Subring.topologicalClosure` is the closure of the underlying
-set of `R`, and the integral closure of `R` in `B` is open as soon as `R` is, for which only
-separate continuity of addition is needed.
-
-The first is the `Subring` case of the family `Subsemigroup.coe_topologicalClosure`,
-`Submonoid.coe_topologicalClosure`, `Subsemiring.topologicalClosure_coe`; Mathlib stops short of
-`Subring`, so the equation is only available as a definitional unfolding, which is what this file
-supplies as a rewrite. The second is the observation that the integral closure contains `R` and
-that an additive subgroup containing an open one is open. The same observation shows that an ideal
-of `B` is open exactly when its trace on an open subring is.
+The integral closure of an open subring `R` in a topological ring `B` is open because
+it contains `R` and any additive subgroup containing an open one is open. This uses only
+separate continuity of addition. The same argument shows that an ideal of `B` is open
+exactly when its trace on an open subring is.
 
 Powers of a topologically nilpotent scalar absorb elements of the ambient ring into any open
 subring. For submodules over that subring, they absorb the ambient span element by element,
@@ -46,7 +39,6 @@ locally constant, being constant on the open cosets of its kernel.
 
 ## Main results
 
-* `Subring.topologicalClosure_coe`: `↑S.topologicalClosure = closure ↑S`.
 * `isOpen_integralClosure_toSubring`: the integral closure of an open subring is open.
 * `Ideal.isOpen_comap_subtype_iff`: an ideal is open exactly when its trace on an open subring is.
 * `Subring.isLocalizationAway_of_isOpen`: an open subring containing a topologically nilpotent
@@ -74,19 +66,6 @@ locally constant, being constant on the open cosets of its kernel.
 -/
 
 public section
-
-namespace Subring
-
-variable {R : Type*} [Ring R] [TopologicalSpace R] [IsSemitopologicalRing R]
-
-/-- The closure of a subring, as a set, is the closure of its underlying set: that set is how
-`Subring.topologicalClosure` is defined. Mathlib has the `Subsemigroup`, `Submonoid` and
-`Subsemiring` forms of this equation but not the `Subring` one. -/
-@[simp]
-theorem topologicalClosure_coe (S : Subring R) :
-    (S.topologicalClosure : Set R) = _root_.closure (S : Set R) := (rfl)
-
-end Subring
 
 section Ideal
 

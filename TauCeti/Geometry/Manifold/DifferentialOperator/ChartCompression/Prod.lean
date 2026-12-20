@@ -121,6 +121,15 @@ theorem exists_prodEuclideanCutoff_eqOn_one (ψ : 𝓓(⟨e.target, e.open_targe
     hΞ₁ () _ (subset_tsupport _ (left_ne_zero_of_mul hz)),
     hΞ₂ () _ (subset_tsupport _ (right_ne_zero_of_mul hz)), mul_one]
 
+/-- If the product chart carries the support of the product cutoff into `s`, then every point of
+its source at which the product cutoff is nonzero lies in `s`. -/
+theorem mem_of_prodEuclideanCutoff_ne_zero {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {φ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} {s : Set (M × N)}
+    (hs : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' ψ φ) ⊆ s) {p : M × N}
+    (hp : p ∈ (e.prodEuclidean e').source) (h : ψ (e p.1) * φ (e' p.2) ≠ 0) : p ∈ s :=
+  hs ⟨e.prodEuclidean e' p, subset_tsupport _ (by simpa [prodEuclidean_apply] using h),
+    (e.prodEuclidean e').left_inv hp⟩
+
 variable [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace m) N]
 
 attribute [local instance] prodEuclideanChartedSpace

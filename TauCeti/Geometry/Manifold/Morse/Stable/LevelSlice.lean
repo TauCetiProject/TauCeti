@@ -111,7 +111,9 @@ vector space.
   resp. `min (f x) c` (`TauCeti.IsAdaptedPseudoGradient.apply_upperLevelPoint_eq_max`,
   `TauCeti.IsAdaptedPseudoGradient.apply_lowerLevelPoint_eq_min`), the only such points
   (`TauCeti.IsAdaptedPseudoGradient.upperLevelPoint_eq_of_apply_eq_max`,
-  `TauCeti.IsAdaptedPseudoGradient.lowerLevelPoint_eq_of_apply_eq_min`), and depend continuously
+  `TauCeti.IsAdaptedPseudoGradient.lowerLevelPoint_eq_of_apply_eq_min`; so moving up to a level
+  through a lower one is moving up to it directly,
+  `TauCeti.IsAdaptedPseudoGradient.upperLevelPoint_upperLevelPoint`), and depend continuously
   on `x` there
   (`TauCeti.IsAdaptedPseudoGradient.continuousOn_upperLevelPoint`,
   `TauCeti.IsAdaptedPseudoGradient.continuousOn_lowerLevelPoint`), as do the crossing times
@@ -973,6 +975,19 @@ theorem exists_upperLevelPoint_eq_flow (c : ℝ) (x : M) :
   rw [Flow.map_neg_apply_map] at hm
   exact ⟨-t, hm⟩
 
+/-- **Points of one orbit have the same upper level point on a level above both.** For a point
+`x` of `W^u(p)` and a level `c < f p` at or above both `x` and a point `flow s x` of its orbit,
+the upper level points of `x` and of `flow s x` at `c` agree: both are the point of the orbit on
+the level `c`. -/
+theorem upperLevelPoint_flow {p x : M} (hx : x ∈ hX.flow.unstableSet p) {c : ℝ} (hcp : c < f p)
+    (hxc : f x ≤ c) {s : ℝ} (hsc : f (hX.flow s x) ≤ c) :
+    hX.upperLevelPoint c (hX.flow s x) = hX.upperLevelPoint c x := by
+  obtain ⟨r, hr⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  refine hX.upperLevelPoint_eq_of_apply_eq_max ((Flow.apply_mem_unstableSet_iff _ s).2 hx) hcp
+    (t := r - s) ?_ ?_
+  · rw [← Flow.map_add, sub_add_cancel, hr]
+  · rw [hX.apply_upperLevelPoint_eq_max hx hcp, max_eq_right hxc, max_eq_right hsc]
+
 /-- **The upper level point of a point of `W^u(p) ∩ W^s(q)` lies in `W^u(p) ∩ W^s(q)`.** -/
 theorem upperLevelPoint_mem_unstableSet_inter_stableSet {p q x : M}
     (hx : x ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) (c : ℝ) :
@@ -986,6 +1001,28 @@ theorem upperLevelPoint_mem_stableSet_iff {q : M} (c : ℝ) (x : M) :
   obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c x
   rw [ht]
   exact Flow.apply_mem_stableSet_iff _ _
+
+/-- **The upper level point of `x` lies in `W^u(p)` exactly when `x` does.** -/
+theorem upperLevelPoint_mem_unstableSet_iff {p : M} (c : ℝ) (x : M) :
+    hX.upperLevelPoint c x ∈ hX.flow.unstableSet p ↔ x ∈ hX.flow.unstableSet p := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  rw [ht]
+  exact Flow.apply_mem_unstableSet_iff _ _
+
+/-- **Moving up to a level through a lower one.** For a point `q` of `W^u(p)` and levels
+`c₁ ≤ c₂ < f p`, the upper level point on `c₂` of the upper level point of `q` on `c₁` is the upper
+level point of `q` on `c₂`. -/
+theorem upperLevelPoint_upperLevelPoint {p q : M} (hq : q ∈ hX.flow.unstableSet p) {c₁ c₂ : ℝ}
+    (hc : c₁ ≤ c₂) (hc₂ : c₂ < f p) :
+    hX.upperLevelPoint c₂ (hX.upperLevelPoint c₁ q) = hX.upperLevelPoint c₂ q := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c₁ q
+  obtain ⟨s, hs⟩ := hX.exists_upperLevelPoint_eq_flow c₂ q
+  have hu : hX.upperLevelPoint c₁ q ∈ hX.flow.unstableSet p :=
+    (hX.upperLevelPoint_mem_unstableSet_iff _ _).2 hq
+  refine hX.upperLevelPoint_eq_of_apply_eq_max hu hc₂ (t := s - t) ?_ ?_
+  · rw [ht, ← Flow.map_add, sub_add_cancel, hs]
+  · rw [hX.apply_upperLevelPoint_eq_max hq hc₂,
+      hX.apply_upperLevelPoint_eq_max hq (hc.trans_lt hc₂), max_assoc, max_eq_right hc]
 
 /-- **Moving up to a level along a trajectory.** On a trajectory from `p` to `r`, the upper level
 point on a level `c'` below `f p` of the point on a lower level `v` above `f r` is the point of the
