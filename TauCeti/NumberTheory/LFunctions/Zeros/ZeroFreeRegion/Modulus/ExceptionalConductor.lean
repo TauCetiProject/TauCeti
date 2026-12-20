@@ -33,7 +33,7 @@ conductors `N₁ < N₂` at width `c ≤ c₀ / 3` satisfy `N₁ ^ 2 < N₂`.
 * `TauCeti.IsExceptionalConductor`, `TauCeti.isExceptionalConductor_iff`, and
   `DirichletCharacter.IsExceptionalPair.isExceptionalConductor`: the `c`-exceptional conductor
   predicate and its introduction/characterization API.
-* `TauCeti.exists_pos_not_isExceptionalConductor`: unconditional emptiness of exceptional
+* `TauCeti.exists_pos_forall_not_isExceptionalConductor`: unconditional emptiness of exceptional
   conductors below the Landau–Siegel exclusion constant.
 * `TauCeti.sq_lt_of_isExceptionalConductor_of_two_real_zero`: for a given Landau–Page
   constant `c₀`, exceptional conductors at width `c ≤ c₀ / 3` satisfy `N₁ ^ 2 < N₂` if `N₁ < N₂`.
@@ -108,7 +108,7 @@ theorem not_isExceptionalConductor_of_le_two {c : ℝ} {N : ℕ} (hN : N ≤ 2) 
 
 /-- **Unconditional emptiness of exceptional conductors.** There is an absolute constant
 `c_LS > 0` such that for every `c ≤ c_LS`, no natural number is a `c`-exceptional conductor. -/
-theorem exists_pos_not_isExceptionalConductor :
+theorem exists_pos_forall_not_isExceptionalConductor :
     ∃ c_LS : ℝ, 0 < c_LS ∧ ∀ {c : ℝ}, c ≤ c_LS → ∀ N : ℕ, ¬ IsExceptionalConductor c N := by
   obtain ⟨c_LS, hc_LS, hno⟩ := exists_pos_forall_not_isExceptionalPair
   exact ⟨c_LS, hc_LS, fun hc N ⟨_, χ, β, _, hβ⟩ ↦ hno _ hc N χ β hβ⟩
@@ -148,10 +148,11 @@ theorem sq_lt_of_isExceptionalConductor_of_two_real_zero {c₀ c : ℝ} {N₁ N�
     exact mul_le_mul_of_nonneg_left hle' (Nat.cast_nonneg _)
   have hcube₂ : (N₁ : ℝ) * (N₂ : ℝ) ≤ (N₂ : ℝ) ^ 3 :=
     hcube₁.trans (pow_le_pow_left₀ (Nat.cast_nonneg _) h12.le _)
+  have hc' : c ≤ c₀ / (↑(3 : ℕ) : ℝ) := by exact_mod_cast hc
   have hcut₁ : 1 - c₀ / Real.log ((N₁ : ℝ) * (N₂ : ℝ)) < β₁ :=
-    hβ₁.cutoff_lt_of_le_cube hc hprod hcube₁
+    hβ₁.cutoff_lt_of_le_pow (k := 3) hc' hprod hcube₁
   have hcut₂ : 1 - c₀ / Real.log ((N₁ : ℝ) * (N₂ : ℝ)) < β₂ :=
-    hβ₂.cutoff_lt_of_le_cube hc hprod hcube₂
+    hβ₂.cutoff_lt_of_le_pow (k := 3) hc' hprod hcube₂
   simp only [p₁, p₂, PNat.mk_coe] at hmin
   exact not_lt_of_ge (lt_min hcut₁ hcut₂).le hmin
 
