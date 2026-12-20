@@ -38,9 +38,13 @@ provided by
   directions. Its unit and counit are computed by the generic
   `CategoryTheory.Functor.dualityEquivalence_unitIso_hom_app` and its three companions; the
   specializations to `evalIso` hold by `rfl`.
+  In particular, `cartierDuality_counitIso_inv_app` identifies the inverse counit with
+  the map from a Hopf algebra to its double finite dual given by evaluation.
 
 ## References
 
+* M. Demazure and A. Grothendieck, *Schémas en groupes (SGA 3)*, Exposé VIIA, §3.3,
+  for Cartier duality.
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, Chapter 2.
 * J. S. Milne, *Algebraic Groups* (2017), Section 11.c, with Aside 11.17 for a base ring.
 -/
@@ -314,6 +318,14 @@ theorem cartierDuality_functor : (cartierDuality (k := k)).functor = dualFunctor
 theorem cartierDuality_inverse :
     (cartierDuality (k := k)).inverse = (dualFunctor (k := k)).rightOp :=
   (rfl)
+
+/-- The inverse counit of Cartier duality sends each element of `H` to evaluation at that
+element on the finite dual of `H`. -/
+@[simp]
+theorem cartierDuality_counitIso_inv_app (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k) :
+    (cartierDuality (k := k)).counitIso.inv.app H = (evalIso H).hom :=
+  (Functor.dualityEquivalence_counitIso_inv_app dualFunctor evalNatIso
+    isInvolutiveDual_dualFunctor H).trans (evalNatIso_hom_app H)
 
 instance dualFunctorIsEquivalence : (dualFunctor (k := k)).IsEquivalence :=
   (cartierDuality (k := k)).isEquivalence_functor
