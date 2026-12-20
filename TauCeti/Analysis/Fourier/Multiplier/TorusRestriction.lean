@@ -41,9 +41,10 @@ The Lebesgue-point hypotheses are imposed in the original Euclidean coordinates;
 are transported through the linear map rather than replaced by continuity assumptions.
 
 For trigonometric sums `∑ₖ 𝐞 ⟪b k, x⟫ • c k` with arbitrary frequencies `b k ∈ V`, not
-necessarily on a lattice, the same windowing compares pointwise bounds: if the input sum has norm
-at most `M` everywhere and the sum with the symbol values has norm at least `a` everywhere, then
-`a ≤ C M` (`TauCeti.FourierMultiplierBound.le_mul_of_forall_norm_sum_fourierChar_smul`). This
+necessarily on a lattice, the same windowing compares pointwise bounds: if each `b k` is a
+Lebesgue point of the tested orbit `ξ ↦ n ξ (c k)` with value `n (b k) (c k)`, the input sum has
+norm at most `M` everywhere and the sum with the symbol values has norm at least `a` everywhere,
+then `a ≤ C M` (`TauCeti.FourierMultiplierBound.le_mul_of_forall_norm_sum_fourierChar_smul`). This
 applies to orbits of unitary groups, whose norm is constant, and transfers Fourier multipliers to
 spectral Schur multipliers.
 
