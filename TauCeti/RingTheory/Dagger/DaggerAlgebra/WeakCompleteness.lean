@@ -14,8 +14,6 @@ import TauCeti.RingTheory.Dagger.FaithfullyFlat
 import TauCeti.RingTheory.Dagger.NoetherNormalization
 import TauCeti.RingTheory.Dagger.Noetherian
 import TauCeti.RingTheory.Dagger.Weierstrass
-import TauCeti.RingTheory.Ideal.KrullIntersection
-import TauCeti.RingTheory.Ideal.Quotient.Integral
 import TauCeti.RingTheory.RingHom.Flat
 
 /-!
@@ -33,7 +31,8 @@ needs to be imposed on them.
 maximal ideal of `C`, since `C ⧸ m ^ k` is finite-dimensional over `K` and homomorphisms into it
 are determined by the variables (`TauCeti.Dagger.washnitzerAlgebra.algHom_ext_of_isIntegral`).
 Krull's intersection theorem (`Ideal.iInf_isMaximal_pow_eq_bot`) gives equality. This holds for
-every noetherian target whose residue fields at maximal ideals are integral over `K`.
+every noetherian target whose residue fields at maximal ideals are integral over `K`
+(`TauCeti.Dagger.washnitzerAlgebra.algHom_ext_of_forall_isMaximal_isIntegral`).
 
 *Existence.* Choose a presentation `π : W_m ↠ C` with kernel `I`, and let `f ∈ C` with
 `|f|sup ≤ 1`.
@@ -63,9 +62,9 @@ Adjoining the elements one at a time and substituting variables
 
 ## Main results
 
-* `TauCeti.Dagger.washnitzerAlgebra.algHom_ext_of_isNoetherianRing`: homomorphisms from
-  `K⟨X⟩†` into a noetherian algebra whose residue fields are integral over `K` are determined by
-  the variables; `TauCeti.Dagger.washnitzerAlgebra.algHom_ext` is the case of a dagger algebra.
+* `TauCeti.Dagger.washnitzerAlgebra.algHom_ext`: homomorphisms from `K⟨X⟩†` into a dagger
+  algebra are determined by the variables; this is the case of a dagger algebra of
+  `TauCeti.Dagger.washnitzerAlgebra.algHom_ext_of_forall_isMaximal_isIntegral`.
 * `TauCeti.Dagger.washnitzerAlgebra.supSeminorm_apply_X_le_one`: homomorphisms into a dagger
   algebra send the variables into the unit ball of `|·|sup`.
 * `TauCeti.Dagger.washnitzerAlgebra.exists_monic_eval₂_eq_zero_of_supSeminorm_le_one`: for a
@@ -92,31 +91,12 @@ section Ext
 variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
   {σ : Type*} [Finite σ] {B : Type*} [CommRing B] [Algebra K B]
 
-/-- **Homomorphisms are determined by the variables.** Two `K`-algebra homomorphisms from the
-Monsky–Washnitzer algebra in finitely many variables into a noetherian `K`-algebra whose residue
-fields at maximal ideals are integral over `K` agree as soon as they agree on every variable. No
-continuity is assumed. -/
-theorem algHom_ext_of_isNoetherianRing [IsNoetherianRing B]
-    (hB : ∀ m : Ideal B, m.IsMaximal → Algebra.IsIntegral K (B ⧸ m))
-    {φ ψ : washnitzerAlgebra σ K →ₐ[K] B} (h : ∀ i, φ (X σ K i) = ψ (X σ K i)) : φ = ψ := by
-  ext f
-  -- By Krull's intersection theorem it suffices to compare the maps modulo every `m ^ k`.
-  rw [← sub_eq_zero, ← Ideal.mem_bot, ← Ideal.iInf_isMaximal_pow_eq_bot]
-  simp only [Ideal.mem_iInf]
-  intro m hm k _
-  -- Modulo `m ^ k` the two maps agree, since `B ⧸ m ^ k` is integral over `K`.
-  have := (hB m hm).quotient_pow k
-  have hk := algHom_ext_of_isIntegral (φ := (Ideal.Quotient.mkₐ K (m ^ k)).comp φ)
-    (ψ := (Ideal.Quotient.mkₐ K (m ^ k)).comp ψ) fun i ↦ by simp [h i]
-  rw [← Ideal.Quotient.eq]
-  simpa using AlgHom.congr_fun hk f
-
 /-- **Homomorphisms into a dagger algebra are determined by the variables.** -/
 @[ext]
 theorem algHom_ext [IsDaggerAlgebra K B] {φ ψ : washnitzerAlgebra σ K →ₐ[K] B}
     (h : ∀ i, φ (X σ K i) = ψ (X σ K i)) : φ = ψ :=
   have := IsDaggerAlgebra.isNoetherianRing (K := K) (A := B)
-  algHom_ext_of_isNoetherianRing (fun m _ ↦
+  algHom_ext_of_forall_isMaximal_isIntegral (fun m _ ↦
     have := IsDaggerAlgebra.finite_quotient_of_isMaximal K m
     inferInstance) h
 
