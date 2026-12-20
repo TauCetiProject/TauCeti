@@ -45,8 +45,9 @@ those:
   iterated function spaces uses continuity of evaluation `C(G, V) × G → V`, which is where local
   compactness of `G` enters; profinite groups are locally compact.
 
-The cochain functor is defined in `Additive.lean`, and the coefficient short complex is defined
-in `ShortExact.lean`.
+The cochain functor is Mathlib's `ContinuousCohomology.homogeneousCochainsFunctor`, whose
+additivity and linearity are in `Additive.lean`; the coefficient short complex is defined in
+`ShortExact.lean`.
 
 ## Main definitions
 
