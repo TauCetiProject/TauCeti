@@ -50,9 +50,7 @@ open Finset
 
 namespace TauCeti
 
-variable {F : Type*} [Field F] [Finite F] [DecidableEq F]
-
-attribute [local instance] Fintype.ofFinite
+variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
 
 /-- **Weil's bound for shifted quadratic characters.** In odd characteristic, the sum of
 products over a nonempty set `T` of shifts is at most `(#T - 1) √q` in absolute value. -/
