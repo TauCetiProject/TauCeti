@@ -30,26 +30,26 @@ open scoped Pointwise
 
 open Polynomial IsNilpotent TauCeti.ExpWord
 
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 namespace TauCeti
 
-/-- Exponential coordinates and a bound on the degree of all products
-of the corresponding paths. -/
+/-- Exponential coordinates for a Lie algebra of nilpotent generators. -/
 structure ExpCoordinates (U R : Type*) [Group U] [TopologicalSpace U]
     [NormedRing R] [NormedAlgebra ℝ R] [Algebra ℚ R] where
-  /-- The subspace of infinitesimal generators. -/
-  lie : Submodule ℝ R
+  /-- The Lie subalgebra of infinitesimal generators. -/
+  lie : LieSubalgebra ℝ R
   isNilpotent : ∀ x ∈ lie, IsNilpotent x
-  exists_degree_bound : ∃ d : ℕ, ∀ (l : List lie) (i : ℕ), d ≤ i → (word l).coeff i = 0
   norm_one_le : ‖(1 : R)‖ ≤ 1
   /-- The faithful representation in the ambient algebra. -/
   rep : U →* R
   injective : Function.Injective rep
   /-- The group element at time one of the exponential path. -/
-  exp : lie → U
+  exp : lie.toSubmodule → U
   continuous_exp : Continuous exp
-  rep_exp : ∀ x : lie, rep (exp x) = IsNilpotent.exp x.val
+  rep_exp : ∀ x : lie.toSubmodule, rep (exp x) = IsNilpotent.exp x.val
   /-- A generator whose exponential is the given group element. -/
-  log : U → lie
+  log : U → lie.toSubmodule
   continuous_log : Continuous log
   exp_log : ∀ u, exp (log u) = u
 
@@ -68,24 +68,24 @@ variable {U R : Type*} [Group U] [TopologicalSpace U]
 
 /-- An exponential at a natural multiple of a generator equals the
 corresponding power of the exponential. -/
-theorem exp_natCast_smul (x : c.lie) (n : ℕ) : c.exp ((n : ℝ) • x) = (c.exp x) ^ n := by
+theorem exp_natCast_smul (x : c.lie.toSubmodule) (n : ℕ) : c.exp ((n : ℝ) • x) = (c.exp x) ^ n := by
   apply c.injective
   rw [map_pow, c.rep_exp, c.rep_exp, Submodule.coe_smul_of_tower]
   exact IsNilpotent.exp_natCast_smul ℝ (c.isNilpotent _ x.property) n
 
 /-- Evaluate each factor at time `n` and multiply in list order. -/
-noncomputable def powerProduct (n : ℕ) (l : List c.lie) : U :=
+noncomputable def powerProduct (n : ℕ) (l : List c.lie.toSubmodule) : U :=
   (l.map fun x ↦ c.exp x ^ n).prod
 
-theorem powerProduct_def (n : ℕ) (l : List c.lie) :
+theorem powerProduct_def (n : ℕ) (l : List c.lie.toSubmodule) :
     c.powerProduct n l = (l.map fun x ↦ c.exp x ^ n).prod := (rfl)
 
 @[simp] theorem powerProduct_nil (n : ℕ) : c.powerProduct n [] = 1 := (rfl)
 
-@[simp] theorem powerProduct_cons (n : ℕ) (x : c.lie) (l : List c.lie) :
+@[simp] theorem powerProduct_cons (n : ℕ) (x : c.lie.toSubmodule) (l : List c.lie.toSubmodule) :
     c.powerProduct n (x :: l) = c.exp x ^ n * c.powerProduct n l := (rfl)
 
-theorem rep_powerProduct (n : ℕ) (l : List c.lie) :
+theorem rep_powerProduct (n : ℕ) (l : List c.lie.toSubmodule) :
     c.rep (c.powerProduct n l) = evalAlgebraMapRingHom R (n : ℝ) (word l) := by
   induction l with
   | nil => simp
@@ -95,16 +95,16 @@ theorem rep_powerProduct (n : ℕ) (l : List c.lie) :
       evalAlgebraMapRingHom_apply R (n : ℝ) (expPath (x : R)),
       eval_expPath_algebraMap (c.isNilpotent _ x.property), Submodule.coe_smul]
 
-theorem powerProduct_eq_of_word_eq {l m : List c.lie} (he : word l = word m) (n : ℕ) :
+theorem powerProduct_eq_of_word_eq {l m : List c.lie.toSubmodule} (he : word l = word m) (n : ℕ) :
     c.powerProduct n l = c.powerProduct n m := by
   apply c.injective
   rw [c.rep_powerProduct, c.rep_powerProduct, he]
 
-@[simp] theorem powerProduct_append (n : ℕ) (l m : List c.lie) :
+@[simp] theorem powerProduct_append (n : ℕ) (l m : List c.lie.toSubmodule) :
     c.powerProduct n (l ++ m) = c.powerProduct n l * c.powerProduct n m := by
   simp [powerProduct_def]
 
-@[simp] theorem powerProduct_reverseNeg (n : ℕ) (l : List c.lie) :
+@[simp] theorem powerProduct_reverseNeg (n : ℕ) (l : List c.lie.toSubmodule) :
     c.powerProduct n (reverseNeg l) = (c.powerProduct n l)⁻¹ := by
   apply eq_inv_of_mul_eq_one_right
   apply c.injective
@@ -116,7 +116,8 @@ represent its product at any positive natural time `n`. -/
 theorem exists_powerProduct_of_mem_pow {B : Set U} {M : ℝ}
     (hM : ∀ u ∈ B, ‖c.log u‖ ≤ M) {n : ℕ} (hn : 0 < n) {m : ℕ} {u : U}
     (hu : u ∈ B ^ m) :
-    ∃ l : List c.lie, l.length = m ∧ WordBound l ((n : ℝ)⁻¹ * M) ∧ c.powerProduct n l = u := by
+    ∃ l : List c.lie.toSubmodule, l.length = m ∧
+      WordBound l ((n : ℝ)⁻¹ * M) ∧ c.powerProduct n l = u := by
   induction m generalizing u with
   | zero =>
     rw [pow_zero, mem_one] at hu
@@ -136,7 +137,7 @@ theorem exists_powerProduct_of_mem_pow {B : Set U} {M : ℝ}
 `n` has a representative at time `n` with a coefficient bound independent of `n`. -/
 theorem exists_geometricCoeffBound_of_isCompact {B : Set U} (hB : IsCompact B) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ n : ℕ, 0 < n → ∀ u ∈ B ^ n,
-      ∃ l : List c.lie, c.powerProduct n l = u ∧ GeometricCoeffBound (word l) M := by
+      ∃ l : List c.lie.toSubmodule, c.powerProduct n l = u ∧ GeometricCoeffBound (word l) M := by
   obtain ⟨M, hM⟩ := hB.exists_bound_of_continuousOn c.continuous_log.continuousOn
   refine ⟨max M 0, le_max_right _ _, fun n hn u hu ↦ ?_⟩
   obtain ⟨l, hl, hb, he⟩ := c.exists_powerProduct_of_mem_pow
@@ -153,7 +154,7 @@ theorem exists_power_factors [FiniteDimensional ℝ R] :
     ∃ k : ℕ, 0 < k ∧ ∀ B : Set U, IsCompact B → ∃ C : Set U, IsCompact C ∧
       ∀ n : ℕ, 0 < n → ∀ g ∈ B ^ n, ∃ x : Fin k → U, (∀ i, x i ∈ C) ∧
         (List.ofFn (fun i ↦ x i ^ n)).prod = g := by
-  obtain ⟨_, hd⟩ := c.exists_degree_bound
+  obtain ⟨_, hd⟩ := ExpWord.exists_degree_bound c.lie c.isNilpotent
   obtain ⟨k, hk, hb⟩ := exists_bounded_length c.norm_one_le c.isNilpotent hd
   refine ⟨k, hk, fun B hB ↦ ?_⟩
   obtain ⟨M, hM, h⟩ := c.exists_geometricCoeffBound_of_isCompact hB

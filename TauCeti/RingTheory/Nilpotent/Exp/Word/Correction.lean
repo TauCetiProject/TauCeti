@@ -71,7 +71,7 @@ private theorem exists_word_of_sum {ι : Type*} (b : Basis ι ℝ (leadingSpace 
       exact (f.le_opNorm v).trans (mul_le_mul_of_nonneg_left hv (norm_nonneg _))
     obtain ⟨m, hm, hm', hq, hmj⟩ := hb v hv
     let r := rescaleLeading j (b.repr v i) l
-    have hr := hl.rescaleLeading hn (b.repr v i)
+    have hr := hl.word_rescaleLeading hn (b.repr v i)
     refine ⟨r ++ m, ?_, (hbound.rescaleLeading hL hc j).append hm', ?_, ?_⟩
     · rw [List.length_append, hm, length_rescaleLeading]
     · rw [word_append]

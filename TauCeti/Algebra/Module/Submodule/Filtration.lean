@@ -12,7 +12,8 @@ import Mathlib.Algebra.Group.Monoid
 # Powers of an element that lowers a filtration
 
 Each multiplication by `x` advances one step in the filtration.
-The conclusion for a power uses only associativity and the identity.
+The lemma `coeff_word_mem_filtration` uses this bound to control the degree
+of products of exponential paths.
 -/
 
 public section

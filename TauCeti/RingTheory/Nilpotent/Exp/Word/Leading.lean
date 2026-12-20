@@ -43,7 +43,7 @@ theorem coeff_word_reverseNeg {l : List A} (hj : 0 < j) (hl : VanishesBelow j (w
   simp only [word_mul_reverseNeg hn, coeff_one, hj.ne', ite_false] at he
   exact eq_neg_of_add_eq_zero_right he.symm
 
-theorem _root_.Polynomial.VanishesBelow.reverseNeg {l : List A}
+theorem _root_.Polynomial.VanishesBelow.word_reverseNeg {l : List A}
     (hl : VanishesBelow j (word l)) :
     VanishesBelow j (word (TauCeti.ExpWord.reverseNeg l)) := by
   apply vanishesBelow_iff.mpr
@@ -67,11 +67,11 @@ omit hn [Algebra ℚ R] in
     (rescaleLeading j c l).length = l.length + l.length := by
   simp [rescaleLeading_def]
 
-theorem _root_.Polynomial.VanishesBelow.rescaleLeading {l : List A}
+theorem _root_.Polynomial.VanishesBelow.word_rescaleLeading {l : List A}
     (hl : VanishesBelow j (word l)) (c : ℝ) :
     VanishesBelow j (word (TauCeti.ExpWord.rescaleLeading j c l)) := by
   rw [rescaleLeading_def, word_append, ← rescale_word hn, ← rescale_word hn]
-  exact (hl.rescale _).mul ((hl.reverseNeg hn).rescale _)
+  exact (hl.rescale _).mul ((hl.word_reverseNeg hn).rescale _)
 
 theorem coeff_word_rescaleLeading {l : List A} (hj : 0 < j)
     (hl : VanishesBelow j (word l)) (c : ℝ) :
@@ -99,7 +99,7 @@ def leadingSpace (hn : ∀ x ∈ A, IsNilpotent x) (hj : 0 < j) :
     · rw [word_append, coeff_word_mul_of_vanishesBelow hn hj hl]
   smul_mem' := by
     rintro c _ ⟨l, hl, rfl⟩
-    exact ⟨rescaleLeading j c l, hl.rescaleLeading hn c, coeff_word_rescaleLeading hn hj hl c⟩
+    exact ⟨rescaleLeading j c l, hl.word_rescaleLeading hn c, coeff_word_rescaleLeading hn hj hl c⟩
 
 @[simp] theorem mem_leadingSpace {x : R} {hj : 0 < j} :
     x ∈ leadingSpace hn hj ↔ ∃ l : List A, VanishesBelow j (word l) ∧ (word l).coeff j = x :=

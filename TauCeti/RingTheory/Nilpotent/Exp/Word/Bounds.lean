@@ -12,8 +12,8 @@ public import TauCeti.Analysis.Polynomial.GeometricBound
 # Uniform bounds on the coefficients of words
 
 If the generators have norm at most `M`, the coefficient of order `i` of
-a product of `n` exponential paths has norm at most `(n * M)^i`. Rescaling
-time by `1 / n` gives bounds independent of the length.
+a product of `n` exponential paths has norm at most `(n * M)^i`. The file
+`PowerFactors.lean` uses this estimate when it rescales the generators.
 -/
 
 public section

@@ -11,8 +11,9 @@ import TauCeti.Topology.Algebra.Group.WordLength
 /-!
 # Displacements of nearby orbits on word balls
 
-Suppose the cosets of `u * g` have representatives in a fixed compact set
-for words of length at most `4 * R`. The estimate `exists_inner_oscillation`
+Suppose the cosets of `u * g` have representatives in a set
+with bounded coordinate image for words of length at most `4 * R`.
+The estimate `exists_inner_oscillation`
 bounds the variation of their coordinates on translates of a smaller word ball.
 The bound holds for every correction on the right by the acting subgroup.
 
@@ -43,7 +44,7 @@ def displacements (A : Set U) (g : G) : Set G :=
 @[simp] theorem mem_displacements {A : Set U} {g b : G} :
     b ∈ displacements A g ↔ ∃ u ∈ A, ∃ v : U, b = u.val * g * v.val⁻¹ := Iff.rfl
 
-/-- If q is constant on right U-cosets, the coordinates of each element of W * U
+/-- If q is constant on the left cosets `x * U`, the coordinates of each element of W * U
 belong to the image of W under q. -/
 theorem mem_image_of_mem_mul (hsep : ∀ x y : G, x⁻¹ * y ∈ U → q x = q y)
     {a : G} (ha : a ∈ W * (U : Set G)) : q a ∈ q '' W := by
@@ -51,7 +52,7 @@ theorem mem_image_of_mem_mul (hsep : ∀ x y : G, x⁻¹ * y ∈ U → q x = q y
   exact ⟨w, hw, hsep _ _ (by rw [inv_mul_cancel_left]; exact hv)⟩
 
 /-- A correction on the right by an element of the subgroup preserves the coordinates. -/
-theorem right_invariant (hs : ∀ x y : G, x⁻¹ * y ∈ U → q x = q y)
+theorem apply_mul_inv_eq (hs : ∀ x y : G, x⁻¹ * y ∈ U → q x = q y)
     (a : G) (v : U) : q (a * v.val⁻¹) = q a := by
   symm
   exact hs _ _ (by rw [inv_mul_cancel_left]; exact U.inv_mem v.property)
@@ -69,7 +70,7 @@ theorem exists_inner_oscillation [Fintype J] (h : WordInterpolation B q c d)
   refine ⟨L, hl, ?_⟩
   intro R g hg n hn hle a ha u hu
   obtain ⟨z, hz, v, rfl⟩ := mem_displacements.mp ha
-  rw [← mul_assoc, right_invariant hs, right_invariant hs]
+  rw [← mul_assoc, apply_mul_inv_eq hs, apply_mul_inv_eq hs]
   apply hL n hn _ _ u hu
   intro w hw
   rw [← mul_assoc, ← Subgroup.coe_mul]
@@ -80,14 +81,14 @@ theorem exists_inner_oscillation [Fintype J] (h : WordInterpolation B q c d)
 variable [TopologicalSpace G] [IsTopologicalGroup G] [ConnectedSpace U]
 
 /-- Suppose the radii tend to infinity and the balls of radius `4 * R i` at `g i`
-have representatives in a compact set W. If displacements from the balls of radius
+have representatives in W with bounded coordinate image. If displacements from the balls of radius
 `2 * R i` converge to b, then b normalizes U, provided that fixed cosets come
 from the normalizer. -/
 theorem mem_normalizer_of_tendsto_displacements [Finite J]
     (h : WordInterpolation B q c d) (hq : Continuous q)
     (hs : ∀ x y : G, x⁻¹ * y ∈ U → q x = q y)
     (hfix : ∀ b : G, (∀ u : U, q (u.val * b) = q b) → b ∈ Subgroup.normalizer (U : Set G))
-    (hb : B ∈ 𝓝 1) (hw : IsCompact W) {R : ℕ → ℕ} {g f : ℕ → G} {b : G}
+    (hb : B ∈ 𝓝 1) (hw : Bornology.IsBounded (q '' W)) {R : ℕ → ℕ} {g f : ℕ → G} {b : G}
     (hr : Tendsto R atTop atTop)
     (hsmall : ∀ᶠ i in atTop, ∀ u ∈ B ^ (4 * R i), u.val * g i ∈ W * (U : Set G))
     (hf : ∀ᶠ i in atTop, f i ∈ displacements (B ^ (2 * R i)) (g i))
@@ -100,7 +101,7 @@ theorem mem_normalizer_of_tendsto_displacements [Finite J]
   by_contra hne
   have hdist := dist_pos.mpr hne
   obtain ⟨L, _, hl⟩ := exists_inner_oscillation h hs (mem_of_mem_nhds hb)
-    (hw.image hq).isBounded (half_pos hdist)
+    hw (half_pos hdist)
   have ht' := (hq.continuousAt.tendsto.comp (tendsto_const_nhds (x := u.val) |>.mul ht)).dist
     (hq.continuousAt.tendsto.comp ht)
   apply (half_lt_self hdist).not_ge
