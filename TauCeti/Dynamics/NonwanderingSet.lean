@@ -141,11 +141,12 @@ theorem Function.Semiconj.nonwanderingSet_eq_univ {Y : Type*} [TopologicalSpace 
     h.mapsTo_nonwanderingSet hφ (hg ▸ mem_univ y)
 
 /-- A continuous map `f` with dense range that is topologically transitive in forward time has
-every point non-wandering: transitivity carries each nonempty open set `U` into its preimage
-`f ⁻¹' U` under some iterate `f^[n]`, so `U` returns to itself at the positive time `n + 1`. -/
+every point non-wandering. -/
 theorem Continuous.nonwanderingSet_eq_univ_of_isTopologicallyTransitive
     [MulAction.IsTopologicallyTransitive (IterateMulAct f) X] (hf : Continuous f)
     (hd : DenseRange f) : nonwanderingSet f = univ := by
+  -- Transitivity carries `U` into its preimage `f ⁻¹' U` under some iterate `f^[n]`, so `U`
+  -- returns to itself at the positive time `n + 1`.
   refine eq_univ_of_forall fun x ↦ mem_nonwanderingSet_iff_forall_isOpen.2 fun U hU hxU ↦ ?_
   obtain ⟨⟨n⟩, -, ⟨y, hy, rfl⟩, hny⟩ :=
     MulAction.IsTopologicallyTransitive.exists_smul_inter (M := IterateMulAct f) hU ⟨x, hxU⟩
