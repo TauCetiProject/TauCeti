@@ -124,7 +124,8 @@ noncomputable def quotientToCoinvariantsMkQ (V : SmoothRep.{w} A G) :
   -- The restriction of the coinvariants along `mk'` is the `G`-representation `toCoinvariants`.
   ObjectProperty.homMk (Rep.toCoinvariantsMkQ V.obj N)
 
-/-- The projection sends `v` to its class in the coinvariants. -/
+/-- The projection sends `v` to its class in the coinvariants. This is not a `simp` lemma, because
+`simp` first rewrites the restricted representation in the type of its left side. -/
 theorem quotientToCoinvariantsMkQ_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj) :
     (quotientToCoinvariantsMkQ A N V).hom.hom v = Coinvariants.mk (V.obj.ρ.comp N.subtype) v :=
   (rfl)
