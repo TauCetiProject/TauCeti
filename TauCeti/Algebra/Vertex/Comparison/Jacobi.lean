@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Vertex.Comparison.Fields
 public import TauCeti.Algebra.Vertex.Module.Hom
 public import TauCeti.Algebra.BigOperators.Finprod
-public import TauCeti.RingTheory.Binomial
 public import Mathlib.Data.Nat.Cast.SetInterval
 
 /-!
@@ -170,7 +169,7 @@ theorem _root_.TauCeti.FormalVertexAxioms.WeakModule.toVertexExponentCoefficient
   apply (hasExponentVacuum_iff A _).mpr
   intro j
   rw [LinearMap.toVertexExponentCoefficients_apply]
-  rw [VertexOperator.coeff_eq_ncoeff, B.field_vacuum, VertexOperator.ncoeff_idField]
+  rw [VertexOperator.coeff_eq_ncoeff, B.ncoeff_field_vacuum]
   simp only [sub_eq_iff_eq_add, neg_add_cancel, neg_eq_zero]
 
 /-- Native weak modules recover the full integer-indexed exponent Jacobi identity. -/
@@ -234,11 +233,9 @@ def exponentHomEquivNative (A : FormalVertexAxioms R V)
           LinearMap.toFun_eq_coe] using f.property a (-n - 1) x }
   invFun f := ⟨f.toLinearMap, by
     intro a j x
-    rw [LinearMap.toVertexExponentCoefficients_apply,
-      LinearMap.toVertexExponentCoefficients_apply]
-    have h := f.map_ncoeff_field_apply a (-j - 1) x
-    simpa only [VertexOperator.ncoeff_apply, neg_sub, sub_neg_eq_add, add_sub_cancel_left,
-      FormalVertexAxioms.WeakModule.Hom.coe_toLinearMap] using h⟩
+    simpa only [LinearMap.toVertexExponentCoefficients_apply, VertexOperator.coeff_eq_ncoeff,
+      FormalVertexAxioms.WeakModule.Hom.coe_toLinearMap]
+      using f.map_ncoeff_field_apply a (-j - 1) x⟩
   left_inv _ := Subtype.ext rfl
   right_inv f := by
     apply FormalVertexAxioms.WeakModule.Hom.toLinearMap_injective

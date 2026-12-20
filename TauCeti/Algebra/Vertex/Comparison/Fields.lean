@@ -50,6 +50,11 @@ Mode n is read at exponent −n−1; the bound may depend on both vectors. -/
 def IsRegular (Y : StateCoefficients R V M) : Prop :=
   ∀ (a : V) (b : M), ∃ N : ℤ, ∀ n : ℤ, N ≤ n → (Y a (-n - 1)) b = 0
 
+/-- Regularity is exactly eventual mode vanishing for each state and action vector. -/
+theorem isRegular_iff (Y : StateCoefficients R V M) :
+    IsRegular Y ↔ ∀ (a : V) (b : M), ∃ N : ℤ,
+      ∀ n : ℤ, N ≤ n → (Y a (-n - 1)) b = 0 := Iff.rfl
+
 /-- Source mode truncation gives exactly the bounded-pole condition of `of_coeff`. -/
 theorem support_bddBelow (Y : StateCoefficients R V M) (h : IsRegular Y) (a : V) (b : M) :
     BddBelow (Function.support fun j : ℤ => (Y a j) b) := by
