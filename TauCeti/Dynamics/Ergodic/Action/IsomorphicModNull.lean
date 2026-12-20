@@ -20,12 +20,13 @@ everywhere: `TauCeti.IsIsomorphismModNullSMul M f g μ ν` says that `f : X → 
 are factor maps of the `M`-actions (measure-preserving, intertwining each parameter almost
 everywhere) and are mutually inverse almost everywhere.
 
-For actions of countable types by quasi-measure-preserving maps, this agrees with
-the conull-set definition: the almost-everywhere identities hold exactly on measurable conull sets
-that are forward invariant, mapped into each other by `f` and `g`
-(`TauCeti.isIsomorphismModNullSMul_iff_exists_measurableSet`). The construction starts from an
-invariant conull set `X₁` on which `g ∘ f = id` and `f` intertwines, takes an invariant conull
-`Y₀` on which `f ∘ g = id` and `g` lands in `X₁`
+For actions of countable types where every parameter acts quasi-measure-preservingly on at least
+one side, this agrees with the conull-set definition: the almost-everywhere identities hold
+exactly on measurable conull sets that are forward invariant, mapped into each other by `f` and
+`g` (`TauCeti.isIsomorphismModNullSMul_iff_exists_measurableSet`). The conjugacy transfers
+quasi-measure-preservation to the other side (`MeasureTheory.QuasiMeasurePreserving.of_comp_ae_eq`),
+then the construction starts from an invariant conull set `X₁` on which `g ∘ f = id` and `f`
+intertwines, takes an invariant conull `Y₀` on which `f ∘ g = id` and `g` lands in `X₁`
 (`MeasureTheory.exists_measurableSet_forall_mapsTo_of_ae`), and sets `X₀ = X₁ ∩ f ⁻¹' Y₀`
 (`MeasureTheory.QuasiMeasurePreserving.exists_measurableSet_invOn`).
 The single-map version is `TauCeti.isIsomorphicModNull_iff_exists_ae`.
@@ -49,8 +50,8 @@ The single-map version is `TauCeti.isIsomorphicModNull_iff_exists_ae`.
   sets `X₀`, `Y₀`, with `X₀` forward invariant, `g` mapping `Y₀` into `X₀` and `f` intertwining
   every parameter on `X₀`, are almost-everywhere inverse factor maps.
 * `TauCeti.IsIsomorphismModNullSMul.exists_measurableSet`: conversely, for a countable type
-  acting by quasi-measure-preserving maps, they are mutually inverse and intertwine
-  every parameter exactly on measurable conull forward-invariant sets;
+  whose every parameter acts quasi-measure-preservingly on at least one side, they are mutually
+  inverse and intertwine every parameter exactly on measurable conull forward-invariant sets;
   `TauCeti.isIsomorphismModNullSMul_iff_exists_measurableSet` is the equivalence.
 -/
 
@@ -201,28 +202,36 @@ section Countable
 
 variable [SMul M X] [SMul M Y] [Countable M]
 
-/-- **Invariant conull realization of an isomorphism mod 0.** For a countable type acting by
-quasi-measure-preserving maps on both sides, the maps of an isomorphism mod 0 are mutually
-inverse, and the forward map intertwines every parameter, exactly on measurable conull
+/-- **Invariant conull realization of an isomorphism mod 0.** For a countable type whose every
+parameter acts quasi-measure-preservingly on at least one side, the maps of an isomorphism mod 0
+are mutually inverse, and the forward map intertwines every parameter, exactly on measurable conull
 forward-invariant sets `X₀` and `Y₀` with `f '' X₀ ⊆ Y₀` and `g '' Y₀ ⊆ X₀`. -/
 @[to_additive /-- **Invariant conull realization of an isomorphism mod 0.** For a countable type
-acting additively by quasi-measure-preserving maps on both sides, the maps of an isomorphism mod 0
-are mutually inverse, and the forward map intertwines every parameter, exactly on measurable conull
-forward-invariant sets `X₀` and `Y₀` with `f '' X₀ ⊆ Y₀` and `g '' Y₀ ⊆ X₀`. -/]
+whose every parameter acts additively and quasi-measure-preservingly on at least one side, the maps
+of an isomorphism mod 0 are mutually inverse, and the forward map intertwines every parameter,
+exactly on measurable conull forward-invariant sets `X₀` and `Y₀` with `f '' X₀ ⊆ Y₀` and
+`g '' Y₀ ⊆ X₀`. -/]
 theorem exists_measurableSet (h : IsIsomorphismModNullSMul M f g μ ν)
-    (hMX : ∀ m : M, QuasiMeasurePreserving (m • ·) μ μ)
-    (hMY : ∀ m : M, QuasiMeasurePreserving (m • ·) ν ν) :
+    (hM : ∀ m : M, QuasiMeasurePreserving (m • · : X → X) μ μ ∨
+      QuasiMeasurePreserving (m • · : Y → Y) ν ν) :
     ∃ (X₀ : Set X) (Y₀ : Set Y), MeasurableSet X₀ ∧ MeasurableSet Y₀ ∧ μ X₀ᶜ = 0 ∧ ν Y₀ᶜ = 0 ∧
       (∀ m : M, MapsTo (m • ·) X₀ X₀) ∧ (∀ m : M, MapsTo (m • ·) Y₀ Y₀) ∧ MapsTo f X₀ Y₀ ∧
       MapsTo g Y₀ X₀ ∧ InvOn g f X₀ Y₀ ∧ ∀ m : M, ∀ x ∈ X₀, f (m • x) = m • f x := by
   have hf := h.isFactorMapSMul.measurePreserving
+  have hg := h.isFactorMapSMul_symm.measurePreserving
+  have hMX (m : M) : QuasiMeasurePreserving (m • · : X → X) μ μ :=
+    (hM m).elim id fun hY ↦ hY.of_comp_ae_eq hg.quasiMeasurePreserving hf.quasiMeasurePreserving
+      h.left_inv (h.isFactorMapSMul_symm.comp_smul_ae_eq m)
+  have hMY (m : M) : QuasiMeasurePreserving (m • · : Y → Y) ν ν :=
+    (hM m).elim (fun hX ↦ hX.of_comp_ae_eq hf.quasiMeasurePreserving hg.quasiMeasurePreserving
+      h.right_inv (h.isFactorMapSMul.comp_smul_ae_eq m)) id
   obtain ⟨X₁, hX₁m, hX₁0, hX₁M, hX₁⟩ := exists_measurableSet_forall_mapsTo_of_ae hMX
     (p := fun x ↦ g (f x) = x ∧ ∀ m : M, f (m • x) = m • f x)
     (by filter_upwards [h.left_inv, ae_all_iff.mpr h.isFactorMapSMul.comp_smul_ae_eq]
           with x h₁ h₂ using ⟨h₁, h₂⟩)
   have hY : ∀ᵐ y ∂ν, f (g y) = y ∧ g y ∈ X₁ := by
-    filter_upwards [h.right_inv, h.isFactorMapSMul_symm.measurePreserving.quasiMeasurePreserving.ae
-      (mem_ae_iff.mpr hX₁0)] with y h₁ h₂ using ⟨h₁, h₂⟩
+    filter_upwards [h.right_inv, hg.quasiMeasurePreserving.ae (mem_ae_iff.mpr hX₁0)]
+      with y h₁ h₂ using ⟨h₁, h₂⟩
   obtain ⟨Y₀, hY₀m, hY₀0, hY₀M, hY₀⟩ := exists_measurableSet_forall_mapsTo_of_ae hMY hY
   obtain ⟨X₀, hX₀₁, hX₀m, hX₀0, hX₀M, hfX, hgY, hinv⟩ :=
     hf.quasiMeasurePreserving.exists_measurableSet_invOn hf.measurable hX₁m hX₁0 hX₁M
@@ -268,23 +277,25 @@ theorem ergodicSMul_iff [MeasurableConstSMul M X] [MeasurableConstSMul M Y]
 
 end IsIsomorphicModNullSMul
 
-/-- For a countable type acting by quasi-measure-preserving maps, measure-preserving maps `f` and
-`g` are an isomorphism mod 0 of the actions exactly when they are mutually inverse, and `f`
-intertwines every parameter, on measurable conull forward-invariant sets mapped into each other. -/
-@[to_additive /-- For a countable type acting additively by quasi-measure-preserving maps,
-measure-preserving maps `f` and `g` are an isomorphism mod 0 of the additive actions exactly when
-they are mutually inverse, and `f` intertwines every parameter, on measurable conull
-forward-invariant sets mapped into each other. -/]
+/-- For a countable type whose every parameter acts quasi-measure-preservingly on at least one
+side, measure-preserving maps `f` and `g` are an isomorphism mod 0 of the actions exactly when they
+are mutually inverse, and `f` intertwines every parameter, on measurable conull forward-invariant
+sets mapped into each other. -/
+@[to_additive /-- For a countable type whose every parameter acts additively and
+quasi-measure-preservingly on at least one side, measure-preserving maps `f` and `g` are an
+isomorphism mod 0 of the additive actions exactly when they are mutually inverse, and `f`
+intertwines every parameter, on measurable conull forward-invariant sets mapped into each
+other. -/]
 theorem isIsomorphismModNullSMul_iff_exists_measurableSet [SMul M X] [SMul M Y] [Countable M]
-    (hMX : ∀ m : M, QuasiMeasurePreserving (m • ·) μ μ)
-    (hMY : ∀ m : M, QuasiMeasurePreserving (m • ·) ν ν) (hf : MeasurePreserving f μ ν)
-    (hg : MeasurePreserving g ν μ) :
+    (hM : ∀ m : M, QuasiMeasurePreserving (m • · : X → X) μ μ ∨
+      QuasiMeasurePreserving (m • · : Y → Y) ν ν)
+    (hf : MeasurePreserving f μ ν) (hg : MeasurePreserving g ν μ) :
     IsIsomorphismModNullSMul M f g μ ν ↔
       ∃ (X₀ : Set X) (Y₀ : Set Y), MeasurableSet X₀ ∧ MeasurableSet Y₀ ∧ μ X₀ᶜ = 0 ∧
         ν Y₀ᶜ = 0 ∧ (∀ m : M, MapsTo (m • ·) X₀ X₀) ∧ (∀ m : M, MapsTo (m • ·) Y₀ Y₀) ∧
         MapsTo f X₀ Y₀ ∧ MapsTo g Y₀ X₀ ∧ InvOn g f X₀ Y₀ ∧
         ∀ m : M, ∀ x ∈ X₀, f (m • x) = m • f x :=
-  ⟨fun h ↦ h.exists_measurableSet hMX hMY, fun ⟨_, _, _, _, hX₀, hY₀, hX₀M, _, _, hgY, hinv,
+  ⟨fun h ↦ h.exists_measurableSet hM, fun ⟨_, _, _, _, hX₀, hY₀, hX₀M, _, _, hgY, hinv,
     hfm⟩ ↦ .of_invOn hf hg hX₀ hY₀ hX₀M hgY hinv hfm⟩
 
 end TauCeti
