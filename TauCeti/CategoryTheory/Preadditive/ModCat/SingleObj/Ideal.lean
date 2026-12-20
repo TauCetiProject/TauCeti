@@ -162,15 +162,56 @@ theorem mem_yonedaSingleObj_iff (K : Ideal A) {Z : SingleObj Aᵐᵒᵖ}
     exact a.property
   · exact yonedaSingleObj_hom_app K _ ⟨_, h⟩
 
+section Transport
+
+/-! The left and right versions of the comparison of cyclic modules with quotients of representables
+are instances of one construction, for a functor `G` from modules over a ring to modules over a
+preadditive category. -/
+
+universe v w
+
+variable {R : Type u} [Ring R] {M : Type u} [AddCommGroup M] [Module R M]
+  {C : Type w} [Category.{v} C] [Preadditive C] (G : ModuleCat.{u} R ⥤ ModCat.{u} C)
+  [G.PreservesZeroMorphisms] [PreservesColimitsOfShape WalkingParallelPair G]
+  {P : ModCat.{u} C} (e : G.obj (ModuleCat.of R M) ≅ P) (p : Submodule R M)
+
+/-- If `G` preserves cokernels and `e` identifies `G(M)` with `P`, then `G(M ⧸ p)` is the quotient
+of `P` by the image of `G(p)`. -/
+private def mapQuotientIso :
+    G.obj (ModuleCat.of R (M ⧸ p)) ≅
+      cokernel (ModCat.Submodule.range (G.map (ModuleCat.ofHom p.subtype) ≫ e.hom)).ι :=
+  G.mapIso (ModuleCat.cokernelSubtypeIso p).symm ≪≫ PreservesCokernel.iso _ _ ≪≫
+    (cokernelCompIsIso _ _).symm ≪≫ (ModCat.Submodule.cokernelRangeIso _).symm
+
+/-- The comparison `mapQuotientIso G e p` matches the two quotient maps. -/
+private theorem map_mkQ_comp_mapQuotientIso_hom :
+    G.map (ModuleCat.ofHom p.mkQ) ≫ (mapQuotientIso G e p).hom =
+      e.hom ≫ cokernel.π
+        (ModCat.Submodule.range (G.map (ModuleCat.ofHom p.subtype) ≫ e.hom)).ι := by
+  rw [mapQuotientIso, Iso.trans_hom, Functor.mapIso_hom, ← Functor.map_comp_assoc, Iso.symm_hom,
+    ModuleCat.ofHom_mkQ_cokernelSubtypeIso_inv]
+  simp
+
+/-- The compatibility square of `mapQuotientIso G e p`, evaluated at an element `x` of `G(M)`. -/
+private theorem mapQuotientIso_hom_hom_app_apply (X : Cᵒᵖ)
+    (x : (G.obj (ModuleCat.of R M)).obj.obj X) :
+    (mapQuotientIso G e p).hom.hom.app X ((G.map (ModuleCat.ofHom p.mkQ)).hom.app X x) =
+      (cokernel.π (ModCat.Submodule.range (G.map (ModuleCat.ofHom p.subtype) ≫ e.hom)).ι).hom.app X
+        (e.hom.hom.app X x) := by
+  simpa only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    ConcreteCategory.comp_apply] using
+    ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.hom.app X)
+      (map_mkQ_comp_mapQuotientIso_hom G e p)) x
+
+end Transport
+
 /-- The cyclic right module `A ⧸ I` corresponds to the quotient of `Hom(∗, -)` by the right
 ideal `I`. -/
 def moduleCatMulOppositeEquivModCatOpQuotientIso (I : Submodule Aᵐᵒᵖ A) :
     (moduleCatMulOppositeEquivModCatOp.{u} A).functor.obj (ModuleCat.of Aᵐᵒᵖ (A ⧸ I)) ≅
       cokernel I.yonedaSingleObjOp.ι :=
-  (moduleCatMulOppositeEquivModCatOp.{u} A).functor.mapIso
-      (ModuleCat.cokernelSubtypeIso I).symm ≪≫
-    PreservesCokernel.iso _ _ ≪≫ (cokernelCompIsIso _ _).symm ≪≫
-      (ModCat.Submodule.cokernelRangeIso _).symm
+  mapQuotientIso (moduleCatMulOppositeEquivModCatOp.{u} A).functor
+    (moduleCatMulOppositeEquivModCatOpRegularIso A) I
 
 /-- The comparison `I.moduleCatMulOppositeEquivModCatOpQuotientIso` matches the two quotient
 maps: it sends the class of `a` in `A ⧸ I` to the class of the arrow `op a`. -/
@@ -178,10 +219,8 @@ maps: it sends the class of `a` in `A ⧸ I` to the class of the arrow `op a`. -
 theorem map_mkQ_comp_moduleCatMulOppositeEquivModCatOpQuotientIso_hom (I : Submodule Aᵐᵒᵖ A) :
     (moduleCatMulOppositeEquivModCatOp.{u} A).functor.map (ModuleCat.ofHom I.mkQ) ≫
         I.moduleCatMulOppositeEquivModCatOpQuotientIso.hom =
-      (moduleCatMulOppositeEquivModCatOpRegularIso A).hom ≫ cokernel.π I.yonedaSingleObjOp.ι := by
-  rw [moduleCatMulOppositeEquivModCatOpQuotientIso, Iso.trans_hom, Functor.mapIso_hom,
-    ← Functor.map_comp_assoc, Iso.symm_hom, ModuleCat.ofHom_mkQ_cokernelSubtypeIso_inv]
-  simp [yonedaSingleObjOp]
+      (moduleCatMulOppositeEquivModCatOpRegularIso A).hom ≫ cokernel.π I.yonedaSingleObjOp.ι :=
+  map_mkQ_comp_mapQuotientIso_hom _ _ I
 
 /-- The comparison `I.moduleCatMulOppositeEquivModCatOpQuotientIso` sends the class of `a` in
 `A ⧸ I` to the class of the arrow `op a`. -/
@@ -193,25 +232,19 @@ theorem moduleCatMulOppositeEquivModCatOpQuotientIso_hom_hom_app_mk (I : Submodu
       (I.moduleCatMulOppositeEquivModCatOpQuotientIso.hom.hom.app X) (Submodule.Quotient.mk a) =
     AddCommGrpCat.Hom.hom (X := AddCommGrpCat.of (X.unop ⟶ op (SingleObj.star Aᵐᵒᵖ)))
       ((cokernel.π I.yonedaSingleObjOp.ι).hom.app X)
-      (Quiver.Hom.op (X := SingleObj.star Aᵐᵒᵖ) (Y := X.unop.unop) (MulOpposite.op a)) := by
-  -- Evaluate the compatibility square at `a`, viewed in the value of the regular module at `X`.
-  have h := ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.hom.app X)
-    (map_mkQ_comp_moduleCatMulOppositeEquivModCatOpQuotientIso_hom I))
-    (show ((moduleCatMulOppositeEquivModCatOp.{u} A).functor.obj (ModuleCat.of Aᵐᵒᵖ A)).obj.obj X
-      from a)
-  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app] at h
-  -- Composites of group homomorphisms evaluate as composite functions.
-  exact h.trans (congrArg ((cokernel.π I.yonedaSingleObjOp.ι).hom.app X).hom
-    (moduleCatMulOppositeEquivModCatOpRegularIso_hom_hom_app_hom_apply X a))
+      (Quiver.Hom.op (X := SingleObj.star Aᵐᵒᵖ) (Y := X.unop.unop) (MulOpposite.op a)) :=
+  -- The functor sends `I.mkQ` to the quotient map on values, and the regular comparison sends `a`
+  -- to `op a`.
+  (mapQuotientIso_hom_hom_app_apply _ (moduleCatMulOppositeEquivModCatOpRegularIso A) I X a).trans
+    (congrArg ((cokernel.π I.yonedaSingleObjOp.ι).hom.app X).hom
+      (moduleCatMulOppositeEquivModCatOpRegularIso_hom_hom_app_hom_apply X a))
 
 /-- The cyclic left module `A ⧸ K` corresponds to the quotient of `Hom(-, ∗)` by the left
 ideal `K`. -/
 def moduleCatEquivModCatQuotientIso (K : Ideal A) :
     (moduleCatEquivModCat.{u} A).functor.obj (ModuleCat.of A (A ⧸ K)) ≅
       cokernel K.yonedaSingleObj.ι :=
-  (moduleCatEquivModCat.{u} A).functor.mapIso (ModuleCat.cokernelSubtypeIso K).symm ≪≫
-    PreservesCokernel.iso _ _ ≪≫ (cokernelCompIsIso _ _).symm ≪≫
-      (ModCat.Submodule.cokernelRangeIso _).symm
+  mapQuotientIso (moduleCatEquivModCat.{u} A).functor (moduleCatEquivModCatSelfIso A) K
 
 /-- The comparison `K.moduleCatEquivModCatQuotientIso` matches the two quotient maps: it sends the
 class of `a` in `A ⧸ K` to the class of the arrow `op a`. -/
@@ -219,10 +252,8 @@ class of `a` in `A ⧸ K` to the class of the arrow `op a`. -/
 theorem map_mkQ_comp_moduleCatEquivModCatQuotientIso_hom (K : Ideal A) :
     (moduleCatEquivModCat.{u} A).functor.map (ModuleCat.ofHom (Submodule.mkQ K)) ≫
         K.moduleCatEquivModCatQuotientIso.hom =
-      (moduleCatEquivModCatSelfIso A).hom ≫ cokernel.π K.yonedaSingleObj.ι := by
-  rw [moduleCatEquivModCatQuotientIso, Iso.trans_hom, Functor.mapIso_hom,
-    ← Functor.map_comp_assoc, Iso.symm_hom, ModuleCat.ofHom_mkQ_cokernelSubtypeIso_inv]
-  simp [yonedaSingleObj]
+      (moduleCatEquivModCatSelfIso A).hom ≫ cokernel.π K.yonedaSingleObj.ι :=
+  map_mkQ_comp_mapQuotientIso_hom _ _ K
 
 /-- The comparison `K.moduleCatEquivModCatQuotientIso` sends the class of `a` in `A ⧸ K` to the
 class of the arrow `op a`. -/
@@ -233,14 +264,11 @@ theorem moduleCatEquivModCatQuotientIso_hom_hom_app_mk (K : Ideal A) (X : (Singl
       (Y := (cokernel K.yonedaSingleObj.ι).obj.obj X)
       (K.moduleCatEquivModCatQuotientIso.hom.hom.app X) (Submodule.Quotient.mk a) =
     AddCommGrpCat.Hom.hom (X := AddCommGrpCat.of (X.unop ⟶ SingleObj.star Aᵐᵒᵖ))
-      ((cokernel.π K.yonedaSingleObj.ι).hom.app X) (MulOpposite.op a : Aᵐᵒᵖ) := by
-  -- Evaluate the compatibility square at `a`, viewed in the value of the regular module at `X`.
-  have h := ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.hom.app X)
-    (map_mkQ_comp_moduleCatEquivModCatQuotientIso_hom K))
-    (show ((moduleCatEquivModCat.{u} A).functor.obj (ModuleCat.of A A)).obj.obj X from a)
-  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app] at h
-  -- Composites of group homomorphisms evaluate as composite functions.
-  exact h.trans (congrArg ((cokernel.π K.yonedaSingleObj.ι).hom.app X).hom
-    (moduleCatEquivModCatSelfIso_hom_hom_app_hom_apply (A := A) X a))
+      ((cokernel.π K.yonedaSingleObj.ι).hom.app X) (MulOpposite.op a : Aᵐᵒᵖ) :=
+  -- The functor sends `K.mkQ` to the quotient map on values, and the self-isomorphism sends `a`
+  -- to `op a`.
+  (mapQuotientIso_hom_hom_app_apply _ (moduleCatEquivModCatSelfIso A) K X a).trans
+    (congrArg ((cokernel.π K.yonedaSingleObj.ι).hom.app X).hom
+      (moduleCatEquivModCatSelfIso_hom_hom_app_hom_apply (A := A) X a))
 
 end Submodule
