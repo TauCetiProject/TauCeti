@@ -280,10 +280,14 @@ private theorem exists_halfPlane_bubble (hW : IsOpen W) (hJ : ContDiffOn ℝ ∞
   obtain ⟨φ, g, hφ, hg⟩ := exists_subseq_tendsto_of_norm_fderivWithin_le_two hK hR'
     (hsol.mono fun n hn ↦ (hn.2 _ le_rfl).elim fun hcd ⟨_, _, hnK, hbd⟩ ↦ ⟨hcd, hnK, hbd⟩)
   -- On each half-disc of integer radius, the whole subsequence converges with all derivatives.
-  have hm (m : ℕ) := contDiffOn_and_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto
-    hW hJ hK hKW hJsq hLV hJL isOpen_ball (u := fun n ↦ v' (φ n)) (v := g) (M := 2)
-    (hφ.tendsto_atTop.eventually ((hsol.and (hR'.eventually_ge_atTop (m : ℝ))).mono
-      fun n hn ↦ hn.1.2 m hn.2)) fun y hy ↦ hg y hy.2
+  have hm (m : ℕ) :=
+    let hev := hφ.tendsto_atTop.eventually ((hsol.and (hR'.eventually_ge_atTop (m : ℝ))).mono
+      fun n hn ↦ hn.1.2 m hn.2)
+    contDiffOn_and_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto
+      hW hJ hK hKW hJsq hLV hJL isOpen_ball (u := fun n ↦ v' (φ n)) (v := g)
+      (hev.mono fun _ hn ↦ ⟨hn.1, hn.2.1, hn.2.2.1, hn.2.2.2.1⟩)
+      (hev.exists_forall_of_atTop.imp fun _ hN _ _ hC ↦
+        ⟨2, fun n hn y hy ↦ (hN n hn).2.2.2.2 y (hC hy)⟩) fun y hy ↦ hg y hy.2
   choose hvm hvK hvL hvCR hconvm using hm
   have hball (x : ℂ) : ∃ m : ℕ, x ∈ ball (0 : ℂ) m :=
     (exists_nat_gt ‖x‖).imp fun _ hm ↦ mem_ball_zero_iff.2 hm
@@ -478,8 +482,10 @@ private theorem contDiff_and_tendstoLocallyUniformly_of_translate (hW : IsOpen W
     simp only [hH, mem_ofPred_eq]
     linarith
   have hm (m : ℕ) := contDiffOn_and_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto
-    hW hJ hK hKW hJsq hLV hJL isOpen_ball (M := 2) (v := fun w ↦ g (w - b m)) (h m)
-    fun y _ ↦ hg (y - b m)
+    hW hJ hK hKW hJsq hLV hJL isOpen_ball (v := fun w ↦ g (w - b m))
+    ((h m).mono fun _ hn ↦ ⟨hn.1, hn.2.1, hn.2.2.1, hn.2.2.2.1⟩)
+    ((h m).exists_forall_of_atTop.imp fun _ hN _ _ hC ↦
+      ⟨2, fun n hn y hy ↦ (hN n hn).2.2.2.2 y (hC hy)⟩) fun y _ ↦ hg (y - b m)
   choose hgm hgK _ hgCR hconvm using hm
   -- On the disc about `b`, derivatives within the closed upper half-plane are derivatives.
   have hiter (F : ℂ → V) (m : ℕ) (x : ℂ) (hx : x ∈ ball (b m) m) (i : ℕ) :
