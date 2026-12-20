@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.ContDiff.Prod
-public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.DetLine
-public import TauCeti.Analysis.Sobolev.JetOperator.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.InputEnd
-public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Rotation
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.Gluing
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.BandChart.DetLine
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
@@ -21,75 +18,56 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 # The determinant line along a sphere with moving input ends pre-glued at an input end
 
 A sphere with moving input ends is the plane minus the centers `c j` of its input ends, with
-nonzero scales `a j`, and an output end at `∞`; the associativity family of the pair-of-pants
-product lives on such spheres. The input end `i` is the end `0` of the pair of pants moved by
-`A(w) = c i + a i w`, read in the chart `ψ_i = A ∘ φ'_0`
+nonzero complex scales `a j`, and an output end at `∞`; the associativity family of the
+pair-of-pants product lives on such spheres. The input end `i` is the end `0` of the pair of pants
+moved by `A(w) = c i + a i w`, read in the chart `ψ_i = A ∘ φ'_0`
 (`TauCeti.Floer.movingEndChart c a (some i)`). At the boundary of a one-dimensional moduli space a
 member `u` breaks off a Floer cylinder `v` at the input end `i`, and the orientation of the glued
 solutions near the broken configuration `(u, v)` must be the product of the orientations of the
-pieces. Orientations of moduli spaces are orientations of the determinant lines of their
-linearized operators, so the product is an isomorphism
+pieces. Orientations of moduli spaces are orientations of the determinant lines of their linearized
+operators, so the product is an isomorphism
 
 `det D_u ⊗ det D_v ≃ det D_w`
 
 for the realizations `D_u : W^{1,2}_0 → L²` on the sphere minus the centers (for the weight
-`TauCeti.Floer.movingEndsWeight c`), `D_v : W^{1,2}(ℝ × S¹, V) → L²` and `D_w` along a map `w`
-glued from `u` and `v` at the input end, such as the pre-glued map
-`w_R = preglueAffineEnd (c i) (a i) 0 x u v R` (`TauCeti.Floer.preglueAffineEnd`).
+`TauCeti.Floer.movingEndsWeight c`), `D_v : W^{1,2}(ℝ × S¹, V) → L²` of the end datum `H(t) dt`
+along `v`, and `D_w` along a map `w` glued from `u` and `v` at the input end, such as the pre-glued
+map `w_R = preglueAffineEnd (c i) (a i) 0 x u v R` (`TauCeti.Floer.preglueAffineEnd`).
 
 Read in the chart `ψ_i`, the operator of the cylinder piece is `D_v` followed by the rotation of
-`J_i(t, v)` by the unit tangent `|a i|⁻¹ a i τ₀` of the input end
-(`TauCeti.Floer.movingEndsInputUnitTangent`), not by the rotation of the end model of a puncture of
-the pair of pants (`TauCeti.Floer.endModelRotation`) through which
-`TauCeti.SymplecticForm.preglueEndDetLineEquiv` reads it. This file constructs the isomorphism for
-this reading, for regular pieces, and proves that for long necks the orientation it transports is
-well defined, in the namespace `TauCeti.SymplecticForm`.
+`J_i(t)` along `v` by the unit tangent `|a i|⁻¹ a i τ₀` of the input end
+(`TauCeti.Floer.movingEndsInputUnitTangent`), where `τ₀` is the unit tangent of `φ'_0`. For a scale
+`a i` that is not a positive real number this is not the rotation of the end chart of a puncture of
+the pair of pants (`TauCeti.Floer.endModelRotation`), along which the isomorphism of a pair of pants
+(`TauCeti.SymplecticForm.preglueEndDetLineEquiv`) is built. The isomorphism at an input end is the
+gluing isomorphism of a Floer cylinder read through a rotation by unit vectors
+(`TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv`), for the band chart of the input end `i`
+(`TauCeti.Floer.movingEndBandChart` at the end `some i`), its far-end transfer
+(`TauCeti.Floer.movingEndFarTransfer`) and the unit tangent of the input end. This file proves, in
+the namespace `TauCeti.SymplecticForm`:
 
-* **The cylinder piece read in the chart.** The operator of `D_v` followed by the rotation of
-  `J_i(t, v)` by the unit tangent has the kernel of `D_v`, and is onto, stabilized by the zero map
-  on `Unit`, when `D_v` is: these hold for a rotation by any continuous field of unit vectors
-  (`TauCeti.SymplecticForm.ker_jetOperator_rotation_comp_floerJetCoeff`,
-  `TauCeti.SymplecticForm.surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero`).
-* **The isomorphism** (`movingEndsInputGluingDetLineEquiv`). Stabilize `D_u`, the cylinder piece
-  and `D_w` by the zero maps on `Unit`; for a right inverse `Q` of `D_w`, `Q × 0` is one of the
-  stabilized `D_w` (`TauCeti.SymplecticForm.rightInverse_prod_zero_coprod_endGluedStabilizer_zero`).
-  If the pregluing of the kernels at the input end `i` along the far-end transfer
-  `TauCeti.Floer.movingEndFarTransfer`, followed by the projection `p ↦ p - Q (D_w p)`, is a
-  bijection `ker D_u × ker D_v ≃ ker D_w`, as it is along `w_R` for long necks
-  (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd_of_movingEnds`),
-  the gluing isomorphism at the end of the band chart of the input end
-  (`TauCeti.ConformalBandChart.endGluingDetLineEquiv` for `TauCeti.Floer.movingEndBandChart` at
-  `some i`) applies
-  (`TauCeti.SymplecticForm.bijective_endGluingKerMap_rotation_comp_floerJetCoeff`), after the
-  identification of `det D_v` with the determinant line of the
-  rotated cylinder piece (`TauCeti.detLineJetOperatorCompEquiv`).
 * **Independence of the right inverse**
-  (`eventually_forall_exists_pos_movingEndsInputGluingDetLineEquiv_apply_eq_smul`). For regular
-  pieces, every bound `C₁` and every large `R`, the isomorphisms along `w_R` built from two right
-  inverses of `D_{w_R}` of norm at most `C₁` differ by a positive factor, so they carry an
-  orientation of `det D_u ⊗ det D_v` to the same orientation of `det D_{w_R}`. This is the
-  independence at an end of a sphere with moving input ends
+  (`eventually_forall_exists_pos_rotationEndGluingDetLineEquiv_apply_eq_smul_of_movingEnds`). For
+  every bound `C₁` and every large gluing parameter `R`, the isomorphisms along `w_R` built from
+  any two right inverses of `D_{w_R}` of norm at most `C₁` differ by a positive factor. Right
+  inverses of norm bounded independently of `R` exist
+  (`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueAffineEnd_of_`
+  `movingEnds`), so for long necks the glued orientation is well defined. This is the independence
+  at an end of a sphere with moving input ends
   (`TauCeti.Floer.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_movingEnds`)
-  at the input end `i`, applied to the coefficient fields of `D_u`, of the rotated cylinder piece
-  and of `D_{w_R}`, which satisfy its hypotheses by
+  at the input end `i`, applied to the coefficient fields of `D_u`, of `D_v` read in the chart and
+  of `D_{w_R}`, which satisfy its hypotheses by
   `exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_movingEnds`.
 
-These are the counterparts at an input end of the statements at the output end in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.DetLine`. The target is a
+This is the counterpart at an input end of the statement at the output end,
+`eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_movingEnds`. The target is a
 symplectic vector space.
-
-## Main definitions
-
-* `TauCeti.SymplecticForm.movingEndsInputGluingDetLineEquiv`: the gluing isomorphism
-  `det D_u ⊗ det D_v ≃ det D_w` of regular pieces at an input end of a sphere with moving input
-  ends.
 
 ## Main results
 
-In the namespace `TauCeti.SymplecticForm`:
-
-* `eventually_forall_exists_pos_movingEndsInputGluingDetLineEquiv_apply_eq_smul`: for long necks
-  the glued orientation at an input end does not depend on the right inverse.
+* `eventually_forall_exists_pos_rotationEndGluingDetLineEquiv_apply_eq_smul_of_movingEnds`, in the
+  namespace `TauCeti.SymplecticForm`: for long necks the glued orientation along a sphere with
+  moving input ends pre-glued at an input end does not depend on the right inverse.
 
 ## References
 
@@ -106,236 +84,41 @@ public section
 
 open Set Function Filter Topology MeasureTheory TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
-open scoped ENNReal TensorProduct
+open scoped ENNReal NNReal TensorProduct
 
 namespace TauCeti.SymplecticForm
 
 open Floer ContinuousLinearMap StripSobolev
 
+-- Stabilized kernels `(D₁.coprod D₂).ker` are finite-dimensional when `D₁.ker` and `Λ` are.
+attribute [local instance] finiteDimensional_ker_coprod
+
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ι : Type*} [Fintype ι]
 
-/-! ### The gluing isomorphism at an input end -/
-
-/-- **The determinant-line isomorphism of gluing a Floer cylinder into an input end of a sphere
-with moving input ends.** Let the scales `a j` be nonzero and the discs `|w - c j| < |a j| / 2`
-pairwise disjoint and contained in the disc `|w| ≤ 2 exp (2π)`. Let `D_u` be the linearized
-operator on the sphere minus the centers, for the weight `movingEndsWeight c`, of a map `u`, and
-`D_v` that of a solution `v` of the Floer equation of `(J_i(t), 0, H_{(s, t)})` on the cylinder,
-both onto with finite-dimensional kernels, as for regular pieces. Let `Q` be a right inverse of the
-linearized operator `D_w` of Floer data `(J, K'_s, K'_t)` along a map `w`, such that the pregluing
-of the kernels at the gluing parameter `R` at the input end `i`, along the far-end transfer
-`TauCeti.Floer.movingEndFarTransfer`, followed by the projection `p ↦ p - Q (D_w p)` is a bijection
-`ker D_u × ker D_v → ker D_w`. Along `w_R = preglueAffineEnd (c i) (a i) 0 x u v R` this holds for
-long necks and right inverses of bounded norm
-(`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd_of_movingEnds`).
-This is the ordered isomorphism
-
-`det D_u ⊗ det D_v ≃ det D_w`
-
-of the gluing at the end of the band chart of the input end `i`
-(`TauCeti.ConformalBandChart.endGluingDetLineEquiv` for `TauCeti.Floer.movingEndBandChart` at
-`some i`), for the stabilizations by the zero maps on `Unit` and the right inverse `Q × 0`, between
-the identifications of `det D_u` and `det D_w` with the determinant lines of the operators of their
-coefficient fields, and of `det D_v` with the determinant line of `D_v` followed by the rotation of
-`J_i(t, v)` by the unit tangent of the input end (`TauCeti.detLineJetOperatorCompEquiv`). -/
-noncomputable def movingEndsInputGluingDetLineEquiv (ω : SymplecticForm V) {c a : ι → ℂ}
-    (ha : ∀ j, a j ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ j, ‖c j‖ + ‖a j‖ / 2 ≤ 2 * Real.exp (2 * Real.pi)) (i : ι)
-    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
-    {Ji : ℝ → V → AlmostComplexStructure V}
-    (hJi : ContDiff ℝ 1 fun p : ℝ × V ↦ (Ji p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ}
-    {u v w : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
-    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator (movingEndsDomain c)
-      (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker]
-    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
-      (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v).ker]
-    (hDu : Function.Surjective (ω.floerConformalSobolevOperator (movingEndsDomain c)
-      (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u))
-    (hDv : Function.Surjective (ω.floerSobolevOperator 2
-      (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v))
-    (R : ℝ) {Q : Lp V 2 (volume.restrict (movingEndsDomain c)) →L[ℝ]
-      ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c)}
-    (hQ : Function.RightInverse Q (ω.floerConformalSobolevOperator (movingEndsDomain c)
-      (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w))
-    (h : Function.Bijective fun k : (ω.floerConformalSobolevOperator (movingEndsDomain c)
-        (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker ×
-        (ω.floerSobolevOperator 2 (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
-          (fun _ _ ↦ 0) Hv v).ker ↦
-      (ω.floerConformalSobolevOperator (movingEndsDomain c) (movingEndsWeight c)
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w).projKerOfRightInverse Q hQ
-        (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit)
-          (movingEndFarTransfer ha hsep hout (some i)) R
-          (((k.1 : _), ()), ((k.2 : _), ()))).1) :
-    ((ω.floerConformalSobolevOperator (movingEndsDomain c) (movingEndsWeight c)
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u :
-          ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c) →L[ℝ]
-            Lp V 2 (volume.restrict (movingEndsDomain c))) :
-          ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c) →ₗ[ℝ]
-            Lp V 2 (volume.restrict (movingEndsDomain c))).detLine ⊗[ℝ]
-      ((ω.floerSobolevOperator 2 (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) Hv v :
-          CylinderSobolev.W1p V 2 →L[ℝ] Lp V 2 stripMeasure) :
-          CylinderSobolev.W1p V 2 →ₗ[ℝ] Lp V 2 stripMeasure).detLine ≃ₗ[ℝ]
-      ((ω.floerConformalSobolevOperator (movingEndsDomain c) (movingEndsWeight c)
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w :
-          ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c) →L[ℝ]
-            Lp V 2 (volume.restrict (movingEndsDomain c))) :
-          ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c) →ₗ[ℝ]
-            Lp V 2 (volume.restrict (movingEndsDomain c))).detLine :=
-  have hτ := fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i)
-  have hRot := ω.memLp_rotation_and_floerJetCoeff hHv hJi hv
-    (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
-  have := finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff ω hHv hJi hv
-    (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
-  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff (movingEndsDomain c)
-    (movingEndsWeight c) ω
-    (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
-  (TensorProduct.congr
-      (LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
-        (floerConformalSobolevOperator_def (U := movingEndsDomain c) (ρ := movingEndsWeight c) ω _
-          Ks Kt u)))
-      ((LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
-        (floerSobolevOperator_def ω 2 _ _ _ v))).trans
-        (detLineJetOperatorCompEquiv hRot.1 hRot.2.1 hRot.2.2
-          (.of_forall fun ζ ↦ (Ji ζ.2 (v ζ)).rotation_comp_rotation_neg (hτ ζ))
-          (.of_forall fun ζ ↦ (Ji ζ.2 (v ζ)).rotation_neg_comp_rotation (hτ ζ))
-          (CylinderSobolev.H1 V).subtypeL))).trans
-    (((movingEndBandChart c a (some i) fun j _ ↦ ha j).endGluingDetLineEquiv
-      (Tr := movingEndFarTransfer ha hsep hout (some i))
-      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
-        (movingEndBandChart c a (some i) fun j _ ↦ ha j) R hQ)
-      (surjective_jetOperator_floerConformalJetCoeff_coprod_zero ω hDu)
-      (surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero ω hHv hJi hv
-        (continuous_movingEndsInputUnitTangent (a i)) hτ hvB hDv)
-      (bijective_endGluingKerMap_rotation_comp_floerJetCoeff ω _ _ hHv hJi hv
-        (continuous_movingEndsInputUnitTangent (a i)) hτ hvB R hQ h)).trans
-      (LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
-        (floerConformalSobolevOperator_def (U := movingEndsDomain c) (ρ := movingEndsWeight c) ω _
-          Ks' Kt' w)).symm))
-
-/-- `TauCeti.SymplecticForm.movingEndsInputGluingDetLineEquiv` is the gluing isomorphism at the end
-of the band chart of the input end `i` (`TauCeti.ConformalBandChart.endGluingDetLineEquiv`), for
-the stabilizations by the zero maps on `Unit` and the right inverse `Q × 0`, between the
-identifications of `det D_u` and `det D_w` with the determinant lines of the operators of their
-coefficient fields and of `det D_v` with the determinant line of the rotated cylinder piece
-(`TauCeti.detLineJetOperatorCompEquiv`). -/
-theorem movingEndsInputGluingDetLineEquiv_apply (ω : SymplecticForm V) {c a : ι → ℂ}
-    (ha : ∀ j, a j ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ j, ‖c j‖ + ‖a j‖ / 2 ≤ 2 * Real.exp (2 * Real.pi)) (i : ι)
-    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
-    {Ji : ℝ → V → AlmostComplexStructure V}
-    (hJi : ContDiff ℝ 1 fun p : ℝ × V ↦ (Ji p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ}
-    {u v w : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
-    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator (movingEndsDomain c)
-      (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker]
-    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
-      (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v).ker]
-    (hDu : Function.Surjective (ω.floerConformalSobolevOperator (movingEndsDomain c)
-      (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u))
-    (hDv : Function.Surjective (ω.floerSobolevOperator 2
-      (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v))
-    (R : ℝ) {Q : Lp V 2 (volume.restrict (movingEndsDomain c)) →L[ℝ]
-      ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c)}
-    (hQ : Function.RightInverse Q (ω.floerConformalSobolevOperator (movingEndsDomain c)
-      (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w))
-    (h : Function.Bijective fun k : (ω.floerConformalSobolevOperator (movingEndsDomain c)
-        (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker ×
-        (ω.floerSobolevOperator 2 (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
-          (fun _ _ ↦ 0) Hv v).ker ↦
-      (ω.floerConformalSobolevOperator (movingEndsDomain c) (movingEndsWeight c)
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w).projKerOfRightInverse Q hQ
-        (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit)
-          (movingEndFarTransfer ha hsep hout (some i)) R
-          (((k.1 : _), ()), ((k.2 : _), ()))).1)
-    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict (movingEndsDomain c))
-      (ω.floerConformalJetCoeff (movingEndsWeight c)
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
-          (ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c)).subtypeL).ker]
-    [FiniteDimensional ℝ ((jetOperator 2 stripMeasure fun ζ ↦
-      ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
-        (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker]
-    (hA₁ : Function.Surjective (((jetOperator 2 (volume.restrict (movingEndsDomain c))
-      (ω.floerConformalJetCoeff (movingEndsWeight c)
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
-          (ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c)).subtypeL).coprod
-            (0 : Unit →L[ℝ] Lp V 2 (volume.restrict (movingEndsDomain c)))))
-    (hA₂ : Function.Surjective (((jetOperator 2 stripMeasure fun ζ ↦
-      ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
-        (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).coprod
-        (0 : Unit →L[ℝ] Lp V 2 stripMeasure)))
-    (hb : Function.Bijective ((movingEndBandChart c a (some i) fun j _ ↦ ha j).endGluingKerMap
-      (movingEndFarTransfer ha hsep hout (some i))
-      (ω.floerConformalJetCoeff (movingEndsWeight c)
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)
-      (fun ζ ↦ ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
-        (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          Hv v ζ))
-      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
-        (movingEndBandChart c a (some i) fun j _ ↦ ha j) R hQ)))
-    (t) :
-    movingEndsInputGluingDetLineEquiv ω ha hsep hout i hHv hJi hv hvB hDu hDv R hQ h t =
-      LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
-        (floerConformalSobolevOperator_def (U := movingEndsDomain c) (ρ := movingEndsWeight c) ω _
-          Ks' Kt' w).symm)
-        ((movingEndBandChart c a (some i) fun j _ ↦ ha j).endGluingDetLineEquiv
-          (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
-            (movingEndBandChart c a (some i) fun j _ ↦ ha j) R hQ) hA₁ hA₂ hb
-          (TensorProduct.congr
-            (LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
-              (floerConformalSobolevOperator_def (U := movingEndsDomain c)
-                (ρ := movingEndsWeight c) ω _ Ks Kt u)))
-            ((LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
-              (floerSobolevOperator_def ω 2 _ _ _ v))).trans
-              (detLineJetOperatorCompEquiv
-                (ω.memLp_rotation_and_floerJetCoeff hHv hJi hv
-                  (continuous_movingEndsInputUnitTangent (a i))
-                  (fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i)) hvB).1
-                (ω.memLp_rotation_and_floerJetCoeff hHv hJi hv
-                  (continuous_movingEndsInputUnitTangent (a i))
-                  (fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i)) hvB).2.1
-                (ω.memLp_rotation_and_floerJetCoeff hHv hJi hv
-                  (continuous_movingEndsInputUnitTangent (a i))
-                  (fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i)) hvB).2.2
-                (.of_forall fun ζ ↦ (Ji ζ.2 (v ζ)).rotation_comp_rotation_neg
-                  (fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i) ζ))
-                (.of_forall fun ζ ↦ (Ji ζ.2 (v ζ)).rotation_neg_comp_rotation
-                  (fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i) ζ))
-                (CylinderSobolev.H1 V).subtypeL)) t)) :=
-  (rfl)
-
-/-! ### Independence of the right inverse along the pre-glued sphere -/
-
-/-- **For long necks the glued orientation of regular pieces along a sphere with moving input ends
-pre-glued at an input end does not depend on the right inverse.** Let the scales `a j` be nonzero
-and the discs `|w - c j| < |a j| / 2` pairwise disjoint and contained in the disc
+/-- **For long necks the glued orientation of regular pieces along a sphere with moving input
+ends pre-glued at an input end does not depend on the right inverse.** Let the scales `a j` be
+nonzero and the discs `|w - c j| < |a j| / 2` pairwise disjoint and contained in the disc
 `|w| ≤ 2 exp (2π)`. Let `(J, K)`, `u`, `x` and `v` be as in
-`exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_movingEnds`: data
-on the sphere minus the centers which beyond the height `T₀ > 0` of the input end `i` read as the
-end datum `H(t) dt` with the structures `J_i(t)`, a map `u` solving the Floer equation there and
+`exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_movingEnds`: data on
+the sphere minus the centers which beyond the height `T₀ > 0` of the input end `i` read as the end
+datum `H(t) dt` with the structures `J_i(t)`, a map `u` solving the Floer equation there and
 converging exponentially to the orbit `x`, and a Floer cylinder `v` of the end datum breaking off
 there. Let `D_u` and `D_v` have bounded right inverses `Q_u` and `Q_v` and finite-dimensional
 kernels, as for regular pieces, and fix a bound `C₁`. For every large gluing parameter `R` and any
 two right inverses `Q` and `Q'` of the linearized operator `D_{w_R}` along
 `w_R = preglueAffineEnd (c i) (a i) 0 x u v R` with `‖Q‖ ≤ C₁` and `‖Q'‖ ≤ C₁`, the gluing
 isomorphisms `det D_u ⊗ det D_v ≃ det D_{w_R}` built from `Q` and from `Q'`
-(`TauCeti.SymplecticForm.movingEndsInputGluingDetLineEquiv`) differ by a positive factor, so they
-carry an orientation of `det D_u ⊗ det D_v` to the same orientation of `det D_{w_R}`. Here `h` and
-`h'` are the bijectivity of the kernel gluing maps along `Q` and `Q'`, which the isomorphisms take
-as hypotheses; it holds for every large `R` and every such right inverse
+(`TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv` for the band chart, the far-end transfer
+and the unit tangent of the input end `i`) differ by a positive factor, so they carry an orientation
+of `det D_u ⊗ det D_v` to the same orientation of `det D_{w_R}`. Here `h` and `h'` are the
+bijectivity of the kernel gluing maps along `Q` and `Q'`, which the isomorphisms take as
+hypotheses; it holds for every large `R` and every such right inverse
 (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd_of_movingEnds`),
-and such right inverses exist for a suitable `C₁` and every large `R` (in this namespace,
-`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueAffineEnd_of_`
+and such right inverses exist for a suitable `C₁` and every large `R`
+(`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueAffineEnd_of_`
 `movingEnds`). -/
-theorem eventually_forall_exists_pos_movingEndsInputGluingDetLineEquiv_apply_eq_smul
+theorem eventually_forall_exists_pos_rotationEndGluingDetLineEquiv_apply_eq_smul_of_movingEnds
     (ω : SymplecticForm V) {c a : ι → ℂ} (ha : ∀ j, a j ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ j, ‖c j‖ + ‖a j‖ / 2 ≤ 2 * Real.exp (2 * Real.pi)) (i : ι)
@@ -416,12 +199,18 @@ theorem eventually_forall_exists_pos_movingEndsInputGluingDetLineEquiv_apply_eq_
         ‖Q‖ ≤ C₁ → ‖Q'‖ ≤ C₁ →
         ∀ h h',
           ∃ c' : ℝ, 0 < c' ∧ ∀ t,
-            movingEndsInputGluingDetLineEquiv ω ha hsep hout i
-                (hHs.uncurry_comp_snd (S := ℝ)) hJi hv hvB
+            rotationEndGluingDetLineEquiv ω (hHs.uncurry_comp_snd (S := ℝ)) hJi
+                (continuous_movingEndsInputUnitTangent (a i))
+                (fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i))
+                (movingEndBandChart c a (some i) fun j _ ↦ ha j)
+                (movingEndFarTransfer ha hsep hout (some i)) hv hvB
                 (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R hQ'
                 h' t =
-              c' • movingEndsInputGluingDetLineEquiv ω ha hsep hout i
-                (hHs.uncurry_comp_snd (S := ℝ)) hJi hv hvB
+              c' • rotationEndGluingDetLineEquiv ω (hHs.uncurry_comp_snd (S := ℝ)) hJi
+                (continuous_movingEndsInputUnitTangent (a i))
+                (fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i))
+                (movingEndBandChart c a (some i) fun j _ ↦ ha j)
+                (movingEndFarTransfer ha hsep hout (some i)) hv hvB
                 (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R hQ
                 h t := by
   -- The structures `J_i(t)` have period one, as the chart of the input end does.
@@ -454,19 +243,12 @@ theorem eventually_forall_exists_pos_movingEndsInputGluingDetLineEquiv_apply_eq_
       (fun σ ↦ ae_zero_apply_eq_zero σ) hQ₁ hQ₂ B C₁
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR
   intro Q Q' hQ hQ' hQn hQ'n h h'
-  obtain ⟨hb, hb', c', hc', hct⟩ := hR₀ R hR _ hM' hMB hcore hend _ _
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
-      (movingEndBandChart c a (some i) fun j _ ↦ ha j) R hQ)
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
-      (movingEndBandChart c a (some i) fun j _ ↦ ha j) R hQ')
-    (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])
-  have hA₁ := surjective_jetOperator_floerConformalJetCoeff_coprod_zero ω
-    (rightInverse_of_comp hQu).surjective
-  have hA₂ := surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero ω hHv hJi hv
-    (continuous_movingEndsInputUnitTangent (a i)) hτ hvB (rightInverse_of_comp hQv).surjective
-  refine ⟨c', hc', fun t ↦ ?_⟩
-  rw [movingEndsInputGluingDetLineEquiv_apply (hA₁ := hA₁) (hA₂ := hA₂) (hb := hb'),
-    movingEndsInputGluingDetLineEquiv_apply (hA₁ := hA₁) (hA₂ := hA₂) (hb := hb)]
-  exact (congrArg _ (hct hA₁ hA₂ _)).trans (LinearEquiv.map_smul _ _ _)
-
+  exact exists_pos_rotationEndGluingDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv ω hHv hJi
+    (continuous_movingEndsInputUnitTangent (a i)) hτ _ _ hv hvB _ _ R hQ hQ'
+    (hR₀ R hR _ hM' hMB hcore hend _ _
+      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
+        (movingEndBandChart c a (some i) fun j _ ↦ ha j) R hQ)
+      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
+        (movingEndBandChart c a (some i) fun j _ ↦ ha j) R hQ')
+      (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])) h h'
 end TauCeti.SymplecticForm
