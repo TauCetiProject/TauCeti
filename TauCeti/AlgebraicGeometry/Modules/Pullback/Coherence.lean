@@ -163,8 +163,11 @@ theorem pullbackCompIsoOfCommSq_id_inv_app {X Y : Scheme.{u}} (σ : X ⟶ Y)
     Category.assoc, ← Functor.map_comp, Iso.inv_hom_id_app]
   simp only [Functor.id_obj, CategoryTheory.Functor.map_id]
   have hr : (pullbackId X).inv.app ((pullback σ).obj M) =
-      eqToHom (by simp) ≫ (pullbackComp (𝟙 X) σ).inv.app M := by
-    simpa [pullbackCongr] using (congrArg (fun e ↦ e.inv.app M) (pullback_id_comp σ)).symm
+      eqToHom (by rw [Category.id_comp, Functor.id_obj]) ≫ (pullbackComp (𝟙 X) σ).inv.app M := by
+    simpa only [pullbackCongr, eqToIso.inv, eqToHom_app, Iso.trans_inv, NatTrans.comp_app,
+      Functor.rightUnitor_inv_app, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
+      Category.id_comp, Category.comp_id] using
+      (congrArg (fun e ↦ e.inv.app M) (pullback_id_comp σ)).symm
   simp only [pullbackCompIsoOfCommSq_inv_app]
   rw [reassoc_of% hr]
   simp only [Category.assoc, Iso.inv_hom_id_app_assoc]
