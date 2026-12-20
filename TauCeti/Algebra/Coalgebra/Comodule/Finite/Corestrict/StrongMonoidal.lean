@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Corestrict
@@ -59,7 +60,7 @@ noncomputable instance instMonoidalCorestrict :
         have h : Comodule.coact (R := R) (C := D) (M := R) =
             Comodule.corestrictCoact (R := R) (C := C) (D := D) (M := R) f.toCoalgHom :=
           Eq.symm (Comodule.corestrictCoact_trivial (R := R) (M := R) f)
-        exact map_refl_comp_coact_of_eq (R₀ := R) (C₀ := D) (M := R) h
+        exact TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := D) (M := R) h
       μIso M N := isoOfLinearEquiv (LinearEquiv.refl R (M ⊗[R] N)) <| by
         -- The tensor notation hides the named objects required by tensor_coact.
         have h : Comodule.coact (R := R) (C := D)
@@ -71,7 +72,7 @@ noncomputable instance instMonoidalCorestrict :
             tensor_coact]
           -- Bundling a corestriction preserves its module and chosen coaction.
           exact Comodule.tensorCoact_corestrict (R := R) (M := M) (N := N) f
-        exact map_refl_comp_coact_of_eq (R₀ := R) (C₀ := D) (M := M ⊗[R] N) h
+        exact TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := D) (M := M ⊗[R] N) h
       -- Both comparisons are identities. After `toLinearMap_comp` and the `toLinearMap` lemmas
       -- for the associator and the unitors, each law holds by definition on pure tensors.
       μIso_hom_natural_left _ _ := hom_ext_toLinearMap <| by

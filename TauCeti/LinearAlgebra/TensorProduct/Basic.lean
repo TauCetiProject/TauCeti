@@ -496,6 +496,15 @@ end LinearMap
 
 namespace TensorProduct
 
+/-- Tensoring the identity with the identity intertwines two equal linear maps. -/
+theorem map_refl_id_comp_of_eq {R₀ C₀ M : Type*} [CommSemiring R₀]
+    [AddCommMonoid C₀] [Module R₀ C₀] [AddCommMonoid M] [Module R₀ M]
+    {ρ σ : M →ₗ[R₀] TensorProduct R₀ M C₀} (h : ρ = σ) :
+    TensorProduct.map (LinearEquiv.refl R₀ M).toLinearMap LinearMap.id ∘ₗ ρ =
+      σ ∘ₗ (LinearEquiv.refl R₀ M).toLinearMap := by
+  subst h
+  simp
+
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N]
 

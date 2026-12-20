@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.SubquotientHull
@@ -63,7 +64,7 @@ theorem essImage_corestrict_iff (f : C →ₗc[R] D) (hf : Function.Injective f)
     let := σ
     refine ⟨of (R := R) (C := C) M, ⟨isoOfLinearEquiv (LinearEquiv.refl R M) ?_⟩⟩
     rw [corestrict_obj_coact, Comodule.corestrictCoact_eq_lTensor, of_coact]
-    exact map_refl_comp_coact_of_eq (R₀ := R) (C₀ := D) (M := M) hσ
+    exact TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := D) (M := M) hσ
 
 end
 

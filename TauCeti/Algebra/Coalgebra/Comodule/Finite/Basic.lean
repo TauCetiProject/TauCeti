@@ -306,15 +306,6 @@ theorem sum_apply {ι : Type*} {M N : FGComoduleCat.{u, v, w} R C} (s : Finset �
   map_sum ({ toFun g := g m, map_zero' := zero_apply m, map_add' g g' := add_apply g g' m } :
     (M ⟶ N) →+ N) f s
 
-/-- Equal coactions on a common module make the identity linear equivalence colinear. -/
-theorem map_refl_comp_coact_of_eq {R₀ C₀ M : Type*} [CommSemiring R₀]
-    [AddCommMonoid C₀] [Module R₀ C₀] [AddCommMonoid M] [Module R₀ M]
-    {ρ σ : M →ₗ[R₀] TensorProduct R₀ M C₀} (h : ρ = σ) :
-    TensorProduct.map (LinearEquiv.refl R₀ M).toLinearMap LinearMap.id ∘ₗ ρ =
-      σ ∘ₗ (LinearEquiv.refl R₀ M).toLinearMap := by
-  subst h
-  simp
-
 /-- Build an isomorphism of finitely generated comodules from a linear equivalence of the
 underlying modules whose *forward* map respects the coactions.
 

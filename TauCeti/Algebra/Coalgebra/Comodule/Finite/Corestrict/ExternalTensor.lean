@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.RecoverTensorCoaction
@@ -290,7 +291,7 @@ private theorem map_refl_comp_coact (h : ρ.coalgHom = f) (M : FGComoduleCat.{u,
     (N : FGComoduleCat.{u, v, v} k C') :
     map (LinearEquiv.refl k (M ⊗[k] N)).toLinearMap LinearMap.id ∘ₗ (ρ.comodule M N).coact =
       (f.tensorCoaction.comodule M N).coact ∘ₗ (LinearEquiv.refl k (M ⊗[k] N)).toLinearMap := by
-  apply FGComoduleCat.map_refl_comp_coact_of_eq
+  apply TensorProduct.map_refl_id_comp_of_eq
   rw [← h, ρ.tensorCoaction_coalgHom]
 
 /-- The bifunctor of a natural family with recovered coalgebra map `f` is the external tensor
