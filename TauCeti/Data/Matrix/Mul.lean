@@ -44,8 +44,9 @@ factors, intertwines `mulVec` with `vecMul`, and commutes with entrywise ring ho
 transposition with `MulOpposite.op` and with `MulOpposite.unop` are mutually inverse.
 
 Sandwiching a matrix over an `R`-algebra between two matrices with entries in `R` gives entries that
-are `R`-linear combinations of the entries of the middle factor; in particular this describes a
-scalar change of basis `Pᵀ * u * Qᵀ` in coordinates. If `U * V = 1` over a commutative semiring,
+are `R`-linear combinations of the entries of the middle factor, so an `R`-linear map applied to the
+entries commutes with the sandwich; in particular this describes a scalar change of basis
+`Pᵀ * u * Qᵀ` in coordinates. If `U * V = 1` over a commutative semiring,
 then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order,
 and if `B * A = 1`, then the images of `B` and `A` along a ring homomorphism cancel on vectors.
 Over a commutative semiring, the sum `∑ p, E p * M * E p` over a finite family of square matrices
@@ -107,8 +108,9 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   `G` with entries in `R` and `u` over an `R`-algebra, are `∑ q, ∑ p, (F i p * G q j) • u p q`.
 * `Matrix.transpose_map_algebraMap_mul_mul_transpose_map_algebraMap`: the same for the scalar
   change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
-* `Matrix.map_map_algebraMap_mul_mul_map_algebraMap`: an `R`-algebra morphism applied entrywise
-  to `F * u * G`, for `F` and `G` with entries in `R`, only changes `u`.
+* `Matrix.map_map_algebraMap_mul_mul_map_algebraMap`: an `R`-linear map between `R`-algebras
+  (for instance an `R`-algebra morphism) applied entrywise to `F * u * G`, for `F` and `G` with
+  entries in `R`, only changes `u`.
 * `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
@@ -477,15 +479,18 @@ theorem transpose_map_algebraMap_mul_mul_transpose_map_algebraMap {R A l m n o :
   rw [map_algebraMap_mul_mul_map_algebraMap_apply, of_apply, Finset.sum_comm]
   simp only [transpose_apply]
 
-/-- Applying an `R`-algebra morphism `ψ` entrywise to `F * u * G`, for `F` and `G` with entries
-in `R`, only changes the middle factor `u`. -/
+/-- Applying an `R`-linear map `ψ` between `R`-algebras entrywise to `P * u * Q`, for `P` and `Q`
+with entries in `R`, only changes the middle factor `u`: the matrix analogue of
+`LinearMap.map_algebraMap_mul` and `LinearMap.map_mul_algebraMap`. This covers in particular
+`R`-algebra morphisms. -/
 theorem map_map_algebraMap_mul_mul_map_algebraMap {R C B F l m n o : Type*} [CommSemiring R]
-    [Semiring C] [Algebra R C] [Semiring B] [Algebra R B] [FunLike F C B] [AlgHomClass F R C B]
-    [Fintype m] [Fintype n] (ψ : F) (P : Matrix l m R) (u : Matrix m n C) (Q : Matrix n o R) :
+    [Semiring C] [Algebra R C] [Semiring B] [Algebra R B] [FunLike F C B]
+    [LinearMapClass F R C B] [Fintype m] [Fintype n] (ψ : F) (P : Matrix l m R)
+    (u : Matrix m n C) (Q : Matrix n o R) :
     (P.map (algebraMap R C) * u * Q.map (algebraMap R C)).map ψ =
       P.map (algebraMap R B) * u.map ψ * Q.map (algebraMap R B) := by
   ext i j
-  simp [Matrix.mul_apply, map_sum, AlgHomClass.commutes]
+  simp only [map_apply, map_algebraMap_mul_mul_map_algebraMap_apply, map_sum, map_smul]
 
 omit [Fintype n] in
 /-- A left inverse `B` of a rectangular matrix stays one after an entrywise ring homomorphism. -/
