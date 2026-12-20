@@ -118,15 +118,7 @@ theorem apply_inv {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCo
 value at their quotient is `1`. -/
 theorem apply_mul_inv_eq_one_iff {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
     {γ δ : Γ} (h : α γ = α δ) : c (γ * δ⁻¹) = 1 ↔ c γ = c δ := by
-  rw [c.apply_mul, c.apply_inv, h, ← MulAut.mul_apply, ← _root_.map_mul, mul_inv_cancel,
-    _root_.map_one, MulAut.one_apply, mul_inv_eq_one]
-
-/-- The value of a crossed cocycle at a power of an element that acts trivially. -/
-theorem apply_pow_of_eq_one (c : CrossedCocycle α) {γ : Γ} (h : α γ = 1) (k : ℕ) :
-    c (γ ^ k) = c γ ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih => simp [pow_succ, c.apply_mul, h, ih]
+  simp [c.apply_mul, h, mul_inv_eq_one]
 
 /-- The unit crossed cocycle `γ ↦ 1`. -/
 instance : One (CrossedCocycle α) :=
