@@ -153,16 +153,6 @@ theorem lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image_quotientMk
     if hb : μ (s (a, b)) = c then ⟨s (a, b), h.mem_levelSubMulAction.2 hb⟩ else z₀
   have hts (b : Fin (2 * r) → ℝ) (hb : b ∈ V) : (t b : M) = s (a, b) := by
     simp [t, hμs b hb]
-  -- Near each point of `V`, the slice and `t` agree as maps into `M`.
-  have heq (b : Fin (2 * r) → ℝ) (hb : b ∈ V) :
-      Subtype.val ∘ t =ᶠ[𝓝 b] fun b' ↦ s (a, b') :=
-    Filter.eventually_of_mem (hV.mem_nhds hb) fun b' hb' ↦ hts b' hb'
-  have hslice (b : Fin (2 * r) → ℝ) (hb : b ∈ V) :
-      ContMDiffAt 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') ∞ (fun b' ↦ s (a, b')) b :=
-    (hs b hb).comp b (contDiff_const.prodMk contDiff_id).contMDiff.contMDiffAt
-  have ht (b : Fin (2 * r) → ℝ) (hb : b ∈ V) :
-      ContMDiffAt 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') ∞ (Subtype.val ∘ t) b :=
-    (hslice b hb).congr_of_eventuallyEq (heq b hb)
   let π := Quotient.mk (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
     (h.levelSubMulAction c))
   have himage : (π ∘ t) '' V = π '' (Subtype.val ⁻¹' ((fun b ↦ s (a, b)) '' V)) := by
@@ -170,17 +160,14 @@ theorem lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image_quotientMk
     rintro _ ⟨z, ⟨b, hb, hbz⟩, rfl⟩
     exact ⟨b, hb, congrArg _ (Subtype.ext ((hts b hb).trans hbz))⟩
   rw [← himage]
-  refine SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image hV
-    (fun b hb ↦ (hs b hb).mdifferentiableAt (by simp))
-    (fun b hb ↦ ((hπ _).comp b (hemb.contMDiffAt_iff_comp.2 (ht b hb))).mdifferentiableAt
-      (by simp) |>.mdifferentiableWithinAt) ?_ fun b hb ↦ ?_
-  · -- Two points of the slice with the same class lie in one `G`-orbit.
-    intro b hb b' hb' hbb'
-    obtain ⟨g, hg⟩ := (h.quotientMk_eq_quotientMk_iff_levelSubMulAction (t b) (t b')).1 hbb'
-    rw [hts b hb, hts b' hb'] at hg
-    exact (hinj b' hb' b hb g hg).symm
-  · rw [← (heq b hb).mpullback_eq]
-    exact (h.mpullback_quotientMk_comp_eq hreg hn d τ hτ (ht b hb)).symm
+  -- The orbit projection reads the slice: it identifies only points of one `G`-orbit, and pulls
+  -- `τ` back to `σ` along smooth maps into the level.
+  refine (SmoothTwoForm.setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image_comp (G := G)
+    (ι := Subtype.val) (π := π)
+    (fun z z' hzz' ↦ (h.quotientMk_eq_quotientMk_iff_levelSubMulAction z' z).1 hzz'.symm) hV
+    hV.measurableSet subset_rfl hs hinj hts fun b hb ↦ ⟨?_, ?_⟩).2
+  · exact ((hπ _).comp b (hemb.contMDiffAt_iff_comp.2 hb)).mdifferentiableAt (by simp)
+  · exact (h.mpullback_quotientMk_comp_eq hreg hn d τ hτ hb).symm
 
 /-- **The fibre volume of a section over a level is the reduced volume.** If, in
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image_quotientMk`,

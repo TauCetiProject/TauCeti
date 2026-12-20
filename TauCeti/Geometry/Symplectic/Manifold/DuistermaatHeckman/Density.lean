@@ -57,6 +57,9 @@ full reduced volume.
   a level is the reduced Liouville volume of the slice;
   `TauCeti.SmoothTwoForm.setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image` integrates it
   over a measurable part of the slice domain.
+* `TauCeti.SmoothTwoForm.setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image_comp`: the same
+  for a slice read through a map into a level and a projection identifying only points of one
+  orbit, such as the orbit projection to the reduced space.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_eq_withDensity`: the
   Duistermaat–Heckman measure of the saturation of a section has density `(2π)ⁿ` times the reduced
   volume of the slice.
@@ -76,7 +79,7 @@ public section
 noncomputable section
 
 open Function MeasureTheory Module Set
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -163,6 +166,52 @@ theorem lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image {X : Type*} [Topo
       τ.liouvilleMeasure r (q '' V) :=
   setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image hV hV.measurableSet subset_rfl hs hq
     hinj hτ
+
+/-- **The fibre volume of a section is the reduced volume of its slice image.** Let `π` read
+points `ι z` of `M`, such as the points of a level `μ⁻¹(c)`, in a manifold `X` with a two-form `τ`,
+identifying two of them only if they lie in one `G`-orbit. Let `s` be smooth at the points
+`(a, b)` with `b` in an open set `V`, no two of which lie in one orbit, and let `t` read the slice
+`b ↦ s (a, b)`: `ι (t b) = s (a, b)` on `V`, and wherever `ι ∘ t` is smooth the composite
+`π ∘ t` is differentiable and pulls `τ` back to the pullback of `σ` along `ι ∘ t`. Then for every
+measurable `W ⊆ V` the image `(π ∘ t)(W)` is measurable, and its Liouville volume `|τ^r / r!|` is
+the integral over `W` of the absolute value of the fibre volume density of `s`. -/
+theorem setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image_comp {X : Type*}
+    [TopologicalSpace X] [ChartedSpace H'' X] [IsManifold J ∞ X] [T2Space X] [MeasurableSpace X]
+    [BorelSpace X] [LindelofSpace X] {σ : SmoothTwoForm 𝓘(ℝ, E') M} {τ : SmoothTwoForm J X}
+    {G : Type*} [SMul G M] {Z : Type*} {ι : Z → M} {π : Z → X}
+    (hπ : ∀ z z', π z = π z' → ∃ g : G, g • ι z = ι z') {s : F × (Fin (2 * r) → ℝ) → M} {a : F}
+    {V W : Set (Fin (2 * r) → ℝ)} (hV : IsOpen V) (hW : MeasurableSet W) (hWV : W ⊆ V)
+    (hs : ∀ b ∈ V, ContMDiffAt 𝓘(ℝ, F × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s (a, b))
+    (hinj : ∀ b ∈ V, ∀ b' ∈ V, ∀ g : G, g • s (a, b) = s (a, b') → b = b')
+    {t : (Fin (2 * r) → ℝ) → Z} (ht : ∀ b ∈ V, ι (t b) = s (a, b))
+    (hτ : ∀ b, ContMDiffAt 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') ∞ (fun b ↦ ι (t b)) b →
+      MDifferentiableAt 𝓘(ℝ, Fin (2 * r) → ℝ) J (π ∘ t) b ∧
+        TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ ι (t b)) σ.val b =
+          TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J (π ∘ t) τ.val b) :
+    MeasurableSet ((π ∘ t) '' W) ∧
+      ∫⁻ b in W, ENNReal.ofReal |σ.fiberVolumeDensity r s (a, b)| =
+        τ.liouvilleMeasure r ((π ∘ t) '' W) := by
+  -- Near each point of `V`, `ι ∘ t` is the smooth slice of `s`.
+  have heq (b : Fin (2 * r) → ℝ) (hb : b ∈ V) : (fun b' ↦ ι (t b')) =ᶠ[𝓝 b] fun b' ↦ s (a, b') :=
+    Filter.eventually_of_mem (hV.mem_nhds hb) fun b' hb' ↦ ht b' hb'
+  have hslice (b : Fin (2 * r) → ℝ) (hb : b ∈ V) :
+      ContMDiffAt 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') ∞ (fun b' ↦ s (a, b')) b :=
+    (hs b hb).comp b (contDiff_const.prodMk contDiff_id).contMDiff.contMDiffAt
+  have hread (b : Fin (2 * r) → ℝ) (hb : b ∈ V) :=
+    hτ b ((hslice b hb).congr_of_eventuallyEq (heq b hb))
+  have hq : MDifferentiableOn 𝓘(ℝ, Fin (2 * r) → ℝ) J (π ∘ t) V := fun b hb ↦
+    (hread b hb).1.mdifferentiableWithinAt
+  -- Two slice parameters with the same reading lie in one orbit, hence are equal.
+  have hqinj : InjOn (π ∘ t) V := by
+    intro b hb b' hb' hbb'
+    obtain ⟨g, hg⟩ := hπ (t b) (t b') hbb'
+    rw [ht b hb, ht b' hb'] at hg
+    exact hinj b hb b' hb' g hg
+  refine ⟨hW.image_of_continuousOn_injOn (hq.continuousOn.mono hWV) (hqinj.mono hWV),
+    setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image hV hW hWV
+      (fun b hb ↦ (hs b hb).mdifferentiableAt (by simp)) hq hqinj fun b hb ↦ ?_⟩
+  rw [← (heq b hb).mpullback_eq]
+  exact (hread b hb).2
 
 end SmoothTwoForm
 

@@ -21,10 +21,8 @@ coefficient
 `ψ_(q x)(dq_x b₁, …, dq_x bₖ)`
 
 of `ψ` on the images of the basis vectors
-(`TauCeti.RoughForm.map_withDensity_restrict_eq_restrict_image`). In particular the mass
-`|ψ|(q(V))` is the integral of this coefficient over `V`
-(`TauCeti.RoughForm.lintegral_ofReal_abs_apply_mfderiv_eq_measure_image`), and likewise for every
-measurable subset of `V`
+(`TauCeti.RoughForm.map_withDensity_restrict_eq_restrict_image`). In particular, for every
+measurable `S ⊆ V`, the mass `|ψ|(q(S))` is the integral of this coefficient over `S`
 (`TauCeti.RoughForm.setLIntegral_ofReal_abs_apply_mfderiv_eq_measure_image`). For `P = ℝᵏ` and its
 standard basis, the Haar measure is Lebesgue measure.
 
@@ -121,16 +119,6 @@ theorem setLIntegral_ofReal_abs_apply_mfderiv_eq_measure_image (ψ : RoughForm I
     Measure.restrict_apply hqS, Measure.restrict_restrict' hV.measurableSet,
     inter_eq_left.2 (image_mono hSV)] at h
   rwa [hinj.preimage_image_inter hSV] at h
-
-/-- **The mass of a parametrized set.** If `q : P → N` is differentiable and injective on an open
-set `V`, then the measure `|ψ|` of the image `q(V)` is the integral over `V`, for the Haar measure
-of a basis `b` of `P`, of the absolute value of the coefficient `ψ_(q x)(dq_x b₁, …, dq_x bₖ)`. -/
-theorem lintegral_ofReal_abs_apply_mfderiv_eq_measure_image (ψ : RoughForm I N ℝ k)
-    (b : Basis (Fin k) ℝ P) {q : P → N} {V : Set P} (hV : IsOpen V)
-    (hq : MDifferentiableOn 𝓘(ℝ, P) I q V) (hinj : InjOn q V) :
-    ∫⁻ x in V, ENNReal.ofReal |ψ (q x) fun l ↦ mfderiv 𝓘(ℝ, P) I q x (b l)| ∂b.addHaar =
-      ψ.measure (q '' V) :=
-  setLIntegral_ofReal_abs_apply_mfderiv_eq_measure_image ψ b hV hV.measurableSet subset_rfl hq hinj
 
 end RoughForm
 

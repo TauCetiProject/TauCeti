@@ -59,9 +59,9 @@ measure is computed in the angle coordinates of `s_i`
 of values it is `(2π)ⁿ` times the integral over `c ∈ A` of the fibre volume of `s_i` over the slice
 parameters `b` with `s_i (c, b) ∈ D_i`. This fibre volume is the reduced volume of the image of
 these parameters in `X_c`
-(`TauCeti.SmoothTwoForm.setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image`). For a fixed
-`c ∈ C` these images are disjoint, since the `D_i` are, and cover `X_c`, since the `D_i` cover the
-level; so their reduced volumes add up to `vol(M_c)`.
+(`TauCeti.SmoothTwoForm.setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image_comp`). For a
+fixed `c ∈ C` these images are disjoint, since the `D_i` are, and cover `X_c`, since the `D_i`
+cover the level; so their reduced volumes add up to `vol(M_c)`.
 
 ## Main results
 
@@ -172,64 +172,6 @@ private theorem liouvilleMeasure_inter_inter_preimage_eq [T2Space M] [Measurable
       (hs.of_le (by simp)) hY).mono_measure (Measure.prod_mono Measure.restrict_le_self le_rfl))]
   exact lintegral_congr (lintegral_indicator_fiberVolumeDensity B hU hs hY)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace G] [ChartedSpace H G]
-  [LieGroup I ∞ G] [T2Space G] [FiniteDimensional ℝ E'] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
-/-- **The fibre volume of a section is the reduced volume of its slice image.** Let `π` read a
-subset `Z ⊆ M`, such as a level `μ⁻¹(c)`, in a manifold `X` with a two-form `τ`, identifying
-exactly the points of one orbit and pulling `τ` back to `σ` along maps into `Z`. Let `s` be a
-family of sections over `U` meeting every orbit at most once, and let `t` be a map into `Z`
-agreeing with the slice `b ↦ s (c, b)` on its domain. Then for a measurable `Y ⊆ M`, the image
-under `π ∘ t` of the slice parameters with section value in `Y` is measurable, and its Liouville
-volume `|τ^r / r!|` is the fibre volume of `s` over these parameters. -/
-private theorem setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image_comp
-    [MeasurableSpace M] [BorelSpace M] [Fact (finrank ℝ E'' = 2 * r)] {c : StrongDual ℝ E}
-    {X : Type*} [TopologicalSpace X] [ChartedSpace H'' X] [IsManifold J ∞ X] [T2Space X]
-    [MeasurableSpace X] [BorelSpace X] [LindelofSpace X] {τ : SmoothTwoForm J X} {Z : Set M}
-    {π : Z → X} (hπ : ∀ x y, π x = π y ↔ ∃ g : G, g • (x : M) = y)
-    (hτ : ∀ (t : (Fin (2 * r) → ℝ) → Z) (b),
-      ContMDiffAt 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') ∞ (fun b ↦ (t b : M)) b →
-      MDifferentiableAt 𝓘(ℝ, Fin (2 * r) → ℝ) J (π ∘ t) b ∧
-        TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ (t b : M)) σ.val b =
-          TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J (π ∘ t) τ.val b)
-    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
-    (hinj : ∀ p ∈ U, ∀ p' ∈ U, ∀ g : G, g • s p = s p' → p = p')
-    {t : (Fin (2 * r) → ℝ) → Z} (ht : ∀ b, (c, b) ∈ U → (t b : M) = s (c, b)) {Y : Set M}
-    (hY : MeasurableSet Y) :
-    MeasurableSet ((π ∘ t) '' {b | (c, b) ∈ U ∧ s (c, b) ∈ Y}) ∧
-      ∫⁻ b in {b | (c, b) ∈ U ∧ s (c, b) ∈ Y}, ENNReal.ofReal |σ.fiberVolumeDensity r s (c, b)| =
-        τ.liouvilleMeasure r ((π ∘ t) '' {b | (c, b) ∈ U ∧ s (c, b) ∈ Y}) := by
-  set V := {b : Fin (2 * r) → ℝ | (c, b) ∈ U}
-  have hk : Continuous fun b : Fin (2 * r) → ℝ ↦ (c, b) := by fun_prop
-  have hV : IsOpen V := hU.preimage hk
-  have hW : MeasurableSet {b | (c, b) ∈ U ∧ s (c, b) ∈ Y} :=
-    hs.continuousOn.measurableSet_setOf_mem_and_mem hU hY hk
-  have hWV : {b | (c, b) ∈ U ∧ s (c, b) ∈ Y} ⊆ V := fun _ hb ↦ hb.1
-  -- Near each slice parameter, `t` is the smooth slice of `s`.
-  have heq (b : Fin (2 * r) → ℝ) (hb : b ∈ V) :
-      (fun b' ↦ (t b' : M)) =ᶠ[𝓝 b] fun b' ↦ s (c, b') :=
-    Filter.eventually_of_mem (hV.mem_nhds hb) fun b' hb' ↦ ht b' hb'
-  have hsb (b : Fin (2 * r) → ℝ) (hb : b ∈ V) :
-      ContMDiffAt 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s (c, b) :=
-    hs.contMDiffAt (hU.mem_nhds hb)
-  have hslice (b : Fin (2 * r) → ℝ) (hb : b ∈ V) :
-      ContMDiffAt 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') ∞ (fun b' ↦ s (c, b')) b :=
-    (hsb b hb).comp b (contDiff_const.prodMk contDiff_id).contMDiff.contMDiffAt
-  have hread (b : Fin (2 * r) → ℝ) (hb : b ∈ V) :=
-    hτ t b ((hslice b hb).congr_of_eventuallyEq (heq b hb))
-  have hq : MDifferentiableOn 𝓘(ℝ, Fin (2 * r) → ℝ) J (π ∘ t) V := fun b hb ↦
-    (hread b hb).1.mdifferentiableWithinAt
-  -- Two slice parameters with the same reading lie in one orbit, hence are equal.
-  have hqinj : InjOn (π ∘ t) V := by
-    intro b hb b' hb' hbb'
-    obtain ⟨g, hg⟩ := (hπ (t b) (t b')).1 hbb'
-    rw [ht b hb, ht b' hb'] at hg
-    exact congrArg Prod.snd (hinj _ hb _ hb' g hg)
-  refine ⟨hW.image_of_continuousOn_injOn (hq.continuousOn.mono hWV) (hqinj.mono hWV),
-    SmoothTwoForm.setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image hV hW hWV
-      (fun b hb ↦ (hsb b hb).mdifferentiableAt (by simp)) hq hqinj fun b hb ↦ ?_⟩
-  rw [← (heq b hb).mpullback_eq]
-  exact (hread b hb).2
-
 omit [FiniteDimensional ℝ E] [TopologicalSpace H] [I.Boundaryless] [TopologicalSpace G]
   [ChartedSpace H G] [LieGroup I ∞ G] [T2Space G] [FiniteDimensional ℝ E']
   [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
@@ -295,9 +237,12 @@ private theorem tsum_setLIntegral_fiberVolumeDensity_eq_indicator [MeasurableSpa
     if hb : (c, b) ∈ U i then ⟨s i (c, b), hμs i _ hb⟩ else ⟨x₀, hx₀⟩
   have ht (i : ι) (b : Fin (2 * r) → ℝ) (hb : (c, b) ∈ U i) : (t i b : M) = s i (c, b) := by
     simp [t, hb]
-  have key (i : ι) := setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image_comp
-    (Z := {x | m x = c}) (hπ c hc)
-    (hτ c hc) (hU i) (hs i) (hinj i) (ht i) (hY i)
+  have key (i : ι) := SmoothTwoForm.setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image_comp
+    (ι := Subtype.val) (V := {b | (c, b) ∈ U i}) (fun z z' hzz' ↦ (hπ c hc z z').1 hzz')
+    ((hU i).preimage (by fun_prop))
+    ((hs i).continuousOn.measurableSet_setOf_mem_and_mem (hU i) (hY i) (by fun_prop))
+    (fun _ hb ↦ hb.1) (fun b hb ↦ (hs i).contMDiffAt ((hU i).mem_nhds hb))
+    (fun b hb b' hb' g hg ↦ congrArg Prod.snd (hinj i _ hb _ hb' g hg)) (ht i) (hτ c hc (t i))
   rw [tsum_congr fun i ↦ (key i).2, ← measure_iUnion ?_ fun i ↦ (key i).1]
   · -- Every point of the reduced space is read from some slice.
     refine congrArg _ (eq_univ_of_forall fun z ↦ ?_)
