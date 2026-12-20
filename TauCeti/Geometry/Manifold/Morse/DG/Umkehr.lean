@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Identity
-public import TauCeti.Geometry.Manifold.Morse.DG.Opposite.PoincareDuality
+public import TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Duality
 
 /-!
 # The Umkehr map of DG Morse complexes
@@ -46,7 +46,13 @@ The Umkehr map inherits the properties of the cochain pullback:
 * along the identity of `M`, for a continuation chain system whose diagonal chains have unit
   augmentation, it is a quasi-isomorphism (`IsMorseSmale.quasiIso_dgMorseComplexUmkehrHom_id`): in
   DG Morse homology `id_!` is an isomorphism. That it is the identity map is a stronger statement,
-  not proved here.
+  proved in `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id`
+  under the hypotheses of the identity law of direct maps,
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id`: the
+  coefficient ring has `1` as its only unit, as `ZMod 2` does; the continuation chain system
+  represents fundamental classes of the continuation spaces; and the DG Morse complex with
+  coefficients in the loop chains is a Brown model, through a cell chain system on the Latour cells
+  representing classes fundamental at the minima.
 
 The Morse function on each side is the negative of the one whose cochains are pulled back, and its
 chain system is the backward reading of a chain system of that function, because this is the form

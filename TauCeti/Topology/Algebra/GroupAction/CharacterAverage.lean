@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.TietzeExtension
 public import TauCeti.RepresentationTheory.Compact.Averaging
-public import TauCeti.Topology.Algebra.GroupAction.OrbitTrivialization
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Topology.Circle.Normalize
 

@@ -49,22 +49,11 @@ theorem exists_pos_isKappaNoncollapsedOn_of_rescale_const
   refine ⟨κ, hκ, hκtop, ?_⟩
   apply (isKappaNoncollapsedOn_iff J κ ⊤).2
   intro t x r hr _ hJ hbound
-  have ht : t ∈ Ioc (t - r ^ 2) t := ⟨sub_lt_self _ (sq_pos_of_pos hr), le_rfl⟩
-  have htJ := hJ ht
-  have hself :
-      riemannianEDist I (toWithMetric (g t) x) (toWithMetric (g t) x) < ENNReal.ofReal r := by
-    rw [riemannianEDist_self]
-    exact ENNReal.ofReal_pos.2 hr
-  have hc := (parabolicCurvatureBound_iff t x r).1 hbound t ht x hself
-  rw [heq t htJ, g₀.riemannCurvatureNorm_rescale_const (ha t htJ)] at hc
-  have htest : (a t)⁻¹ * K ≤ r⁻¹ ^ 2 :=
-    (mul_le_mul_of_nonneg_left (hcurv x) (inv_nonneg.2 (ha t htJ).le)).trans hc
+  have htJ := hJ (mem_parabolicTime_Ioc hr.ne')
   have hradius : r ≤ Real.sqrt (a t / K) := by
-    apply (Real.le_sqrt' hr).2
-    apply (le_div_iff₀ hK).2
-    have hat := ha t htJ
-    field_simp at htest
-    nlinarith only [htest]
+    apply hbound.radius_le_sqrt_div (ha t htJ) hK
+    rw [heq t htJ, g₀.riemannCurvatureNorm_rescale_const (ha t htJ)]
+    exact mul_le_mul_of_nonneg_left (hcurv x) (inv_nonneg.mpr (ha t htJ).le)
   rw [div_eq_mul_inv, Real.sqrt_mul (ha t htJ).le] at hradius
   rw [heq t htJ]
   exact g₀.riemannianVolume_eball_lower_bound_rescale_const (ha t htJ) hvol

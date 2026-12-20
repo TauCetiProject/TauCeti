@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
 import Mathlib.Topology.CompactOpen
+import Mathlib.Topology.Homeomorph.Quotient
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
 
 /-!
@@ -150,6 +151,33 @@ private theorem rel_inl_iff (q q' : X) (r r' : NNReal) :
 protected theorem funext {Z : Sort*} {f g : OpenCone X → Z}
     (ha : f (apex X) = g (apex X)) (hm : ∀ q r, f (mk q r) = g (mk q r)) : f = g := by
   exact _root_.funext (OpenCone.induction ha hm)
+
+/-- The map out of `OpenCone X` induced by `g` is the only one sending the apex to `z₀` and
+`mk q r` to `g q r`. -/
+theorem lift_unique {Z : Sort*} (z₀ : Z) (g : X → NNReal → Z) (hg : ∀ q, g q 0 = z₀)
+    {f : OpenCone X → Z} (ha : f (apex X) = z₀) (hm : ∀ q r, f (mk q r) = g q r) :
+    f = lift z₀ g hg :=
+  OpenCone.funext (by rw [ha, lift_apex]) fun q r ↦ by rw [hm, lift_mk]
+
+/-- The open cone on the empty space is the single point `apex`. -/
+instance instUniqueOfIsEmpty [IsEmpty X] : Unique (OpenCone X) :=
+  Unique.mk' _
+
+variable (X) in
+/-- The presentation `(X × NNReal) ⊕ Unit → OpenCone X` of the open cone, sending `inl (q, r)` to
+`mk q r` and the extra point to the apex. -/
+def proj : (X × NNReal) ⊕ Unit → OpenCone X :=
+  Sum.elim (fun qr ↦ mk qr.1 qr.2) fun _ ↦ apex X
+
+@[simp] theorem proj_inl (qr : X × NNReal) : proj X (.inl qr) = mk qr.1 qr.2 := (rfl)
+
+@[simp] theorem proj_inr (u : Unit) : proj X (.inr u) = apex X := (rfl)
+
+variable (X) in
+theorem surjective_proj : Function.Surjective (proj X) := fun x ↦ by
+  induction x using OpenCone.induction with
+  | ha => exact ⟨.inr (), rfl⟩
+  | hm q r => exact ⟨.inl (q, r), rfl⟩
 
 /-- Apply a function to the base coordinate while preserving height. -/
 def map {Y : Type*} (f : X → Y) : OpenCone X → OpenCone Y :=
@@ -334,6 +362,55 @@ theorem liftContinuousMap_mk {Z : Type*} [TopologicalSpace Z] (z₀ : Z)
 theorem continuousMap_ext {Z : Type*} [TopologicalSpace Z] {f g : C(OpenCone X, Z)}
     (ha : f (apex X) = g (apex X)) (hm : ∀ q r, f (mk q r) = g (mk q r)) : f = g :=
   DFunLike.coe_injective (OpenCone.funext ha hm)
+
+section Proj
+
+variable (X) in
+theorem isQuotientMap_proj : IsQuotientMap (proj X) := by
+  refine ⟨isCoinducing_iff.2 fun s ↦ ?_, surjective_proj X⟩
+  rw [isOpen_iff, isOpen_sum_iff]
+  exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, isOpen_discrete _⟩⟩
+
+variable (X) in
+@[fun_prop]
+theorem continuous_proj : Continuous (proj X) :=
+  (isQuotientMap_proj X).continuous
+
+variable {Y : Type*} [TopologicalSpace Y] {f : (X × NNReal) ⊕ Unit → Y}
+
+/-- **A quotient map with the fibres of the cone presents the open cone.** If a quotient map
+`f : (X × NNReal) ⊕ Unit → Y` identifies two points exactly when `TauCeti.OpenCone.proj` does,
+then `Y` is homeomorphic to `OpenCone X`, by the map sending `proj X p` to `f p`. -/
+noncomputable def homeomorphOfIsQuotientMap (hf : IsQuotientMap f)
+    (h : ∀ a b, f a = f b ↔ proj X a = proj X b) : OpenCone X ≃ₜ Y :=
+  ((isQuotientMap_proj X).homeomorph (f := ⟨proj X, continuous_proj X⟩)).symm.trans <|
+    (Homeomorph.Quotient.congrRight (r := Setoid.ker (proj X)) (r' := Setoid.ker f)
+      fun a b ↦ (h a b).symm).trans (hf.homeomorph (f := ⟨f, hf.continuous⟩))
+
+@[simp]
+theorem homeomorphOfIsQuotientMap_proj (hf : IsQuotientMap f)
+    (h : ∀ a b, f a = f b ↔ proj X a = proj X b) (p : (X × NNReal) ⊕ Unit) :
+    homeomorphOfIsQuotientMap hf h (proj X p) = f p := by
+  have hp : ((isQuotientMap_proj X).homeomorph (f := ⟨proj X, continuous_proj X⟩)).symm
+      (proj X p) = Quotient.mk _ p := by
+    rw [Homeomorph.symm_apply_eq]
+    rfl
+  rw [homeomorphOfIsQuotientMap, Homeomorph.trans_apply, hp]
+  rfl
+
+@[simp]
+theorem homeomorphOfIsQuotientMap_mk (hf : IsQuotientMap f)
+    (h : ∀ a b, f a = f b ↔ proj X a = proj X b) (q : X) (r : NNReal) :
+    homeomorphOfIsQuotientMap hf h (mk q r) = f (.inl (q, r)) :=
+  homeomorphOfIsQuotientMap_proj hf h (.inl (q, r))
+
+@[simp]
+theorem homeomorphOfIsQuotientMap_apex (hf : IsQuotientMap f)
+    (h : ∀ a b, f a = f b ↔ proj X a = proj X b) :
+    homeomorphOfIsQuotientMap hf h (apex X) = f (.inr ()) :=
+  homeomorphOfIsQuotientMap_proj hf h (.inr ())
+
+end Proj
 
 end OpenCone
 

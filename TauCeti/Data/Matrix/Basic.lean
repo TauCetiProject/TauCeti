@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Matrix.Basic
 
 /-!
-# Change of coefficients of scalar matrices, matrices over a product, and matrix subrings
+# Entrywise matrix maps, products of coefficient rings and matrix subrings
 
 This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEquiv` and
 `Subring.matrix` API of `Mathlib.Data.Matrix.Basic`.
@@ -33,6 +33,9 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEqu
   components.
 * `Matrix.map_evalRingHom_piEquiv_symm`: the image in a factor of the matrix over `Π j, A j`
   assembled by `Matrix.piEquiv` is the member of the family.
+* `Matrix.map_comm` lifts a commuting square of functions to entrywise maps.
+* `Matrix.map_mul_mul_eq_mul_mul_of_map_mul_eq` composes solutions of the matrix equations
+  `σ(X) A = B X` and `σ(Y) B = C Y` to obtain `σ(Y X) A = C (Y X)`.
 -/
 
 public section
@@ -147,5 +150,21 @@ theorem map_evalRingHom_piEquiv_symm {J : Type*} {A : J → Type*} [∀ j, NonAs
   rfl
 
 end Pi
+
+/-- Entrywise maps preserve a commuting square of functions. -/
+theorem map_comm {ι κ R S : Type*} (H : Matrix κ ι R)
+    {φ : R → S} {σ : R → R} {τ : S → S} (hc : ∀ x, φ (σ x) = τ (φ x)) :
+    (H.map σ).map φ = (H.map φ).map τ :=
+  Matrix.ext fun i j ↦ hc (H i j)
+
+/-- Twisted intertwiners for a common coefficient map compose by matrix multiplication. -/
+theorem map_mul_mul_eq_mul_mul_of_map_mul_eq {R G ι κ μ : Type*} [Semiring R]
+    [FunLike G R R] [RingHomClass G R R]
+    [Fintype ι] [Fintype κ] [Fintype μ] (σ : G)
+    {A : Matrix ι ι R} {B : Matrix κ κ R} {C : Matrix μ μ R}
+    {X : Matrix κ ι R} {Y : Matrix μ κ R}
+    (h₁ : X.map σ * A = B * X) (h₂ : Y.map σ * B = C * Y) :
+    (Y * X).map σ * A = C * (Y * X) := by
+  rw [Matrix.map_mul, Matrix.mul_assoc, h₁, ← Matrix.mul_assoc, h₂, Matrix.mul_assoc]
 
 end Matrix
