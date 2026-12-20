@@ -12,12 +12,15 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.GeneralLinear
+import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.Algebra.Order.Field.Rat
+import Mathlib.LinearAlgebra.DFinsupp
 import Mathlib.LinearAlgebra.Finsupp.Span
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Group.Hom.Conj
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
@@ -151,9 +154,8 @@ include hθ in
 /-- Conjugation of the coefficient matrix corresponds to the endomorphism `θ g`. -/
 private theorem coeff_action (c : R) (w : Fin d → H) (g : GL (Fin n) ℚ) (B : M) :
     coeffFamily Y c w (conjugateTensor g B) = θ g (coeffFamily Y c w B) := by
-  have hB : ((algebraMap ℚ A).mapMatrix B).map (θ g) = (algebraMap ℚ A).mapMatrix B := by
-    ext i j
-    exact RingHom.map_rat_algebraMap (θ g : A →+* A) (B i j)
+  have hB : ((algebraMap ℚ A).mapMatrix B).map (θ g) = (algebraMap ℚ A).mapMatrix B :=
+    Matrix.map_map_algebraMap (θ g : A →+* A).toRatAlgHom B
   rw [coeffFamily_apply, coeffFamily_apply, map_smul, AddMonoidHom.map_trace (θ g), Matrix.map_mul,
     map_kroneckerPi, hB]
   simp only [conjugateTensor, hθ, RingHom.mapMatrix_apply, Matrix.map_mul, map_kroneckerPower,
@@ -203,19 +205,12 @@ private theorem map_mem (s : Finset (Σ d : ℕ, R × (Fin d → H))) (g : GL (F
     (v : A) (hv : v ∈ ⨆ b ∈ s, (coeffFamily Y b.2.1 b.2.2).range) :
     θ g v ∈ ⨆ b ∈ s, (coeffFamily Y b.2.1 b.2.2).range := by
   classical
-  refine Submodule.iSup_induction (fun b ↦ ⨆ _ : b ∈ s, (coeffFamily Y b.2.1 b.2.2).range)
-    (motive := fun v ↦ θ g v ∈ ⨆ b ∈ s, (coeffFamily Y b.2.1 b.2.2).range) hv ?_
-    (by rw [map_zero]; exact Submodule.zero_mem _)
-    (fun _ _ ha hb ↦ by rw [map_add]; exact Submodule.add_mem _ ha hb)
-  intro b v hv
-  by_cases hb : b ∈ s
-  · rw [iSup_pos hb] at hv
-    obtain ⟨B, rfl⟩ := hv
-    rw [← coeff_action Y θ hθ]
-    exact Submodule.mem_iSup_of_mem b (Submodule.mem_iSup_of_mem hb ⟨_, rfl⟩)
-  · have hv0 : v = 0 := by simpa [hb] using hv
-    rw [hv0, map_zero]
-    exact Submodule.zero_mem _
+  obtain ⟨μ, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).mp hv
+  rw [map_sum]
+  refine Submodule.sum_mem_biSup fun b _ ↦ ?_
+  obtain ⟨B, hB⟩ := (μ b).property
+  rw [← hB, ← coeff_action Y θ hθ]
+  exact ⟨_, rfl⟩
 
 variable [Algebra ℚ R] [IsScalarTower ℚ R A]
 
@@ -379,8 +374,7 @@ theorem mem_adjoin_trace_of_smul_eq {k A : Type*} [CommRing k] [Algebra ℚ k] [
     (fun g h ↦ ?_) hf fun g ↦ hfix (ψ g)
   have e (g : GL (Fin n) ℚ) : (ψ g).val.map (algebraMap k A) = g.val.map (algebraMap ℚ A) := by
     rw [GeneralLinearGroup.val_map_apply]
-    ext i j
-    exact (IsScalarTower.algebraMap_apply ℚ k A _).symm
+    exact Matrix.map_map_algebraMap (IsScalarTower.toAlgHom ℚ k A) g.val
   rw [← e, ← e, map_inv]
   exact hY (ψ g) h
 
