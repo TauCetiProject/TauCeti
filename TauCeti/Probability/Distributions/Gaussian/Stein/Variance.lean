@@ -122,18 +122,33 @@ private lemma abs_mul_comp_le (hw0 : ∀ t, 0 ≤ w t) (hw1 : ∀ t, 0 ≤ t →
           (abs_sqrt_one_sub_exp_le_one _) x y m
     _ = C * (exp (-t) * ((1 + ‖x‖) ^ m * (1 + ‖y‖) ^ m)) := by ring
 
+/-- The function `c e^{-t} (1 + ‖y‖)^k` dominating the integrands of Mehler averages is
+integrable on `(0, ∞) × E`. -/
+private lemma integrable_mul_exp_neg_mul_one_add_norm_pow (k : ℕ) (c : ℝ) :
+    Integrable (fun p : ℝ × E ↦ c * (exp (-p.1) * (1 + ‖p.2‖) ^ k))
+      ((volume.restrict (Ioi (0 : ℝ))).prod (stdGaussian E)) :=
+  ((integrableOn_exp_neg_Ioi 0).mul_prod
+    (IsGaussian.integrable_one_add_norm_pow (μ := stdGaussian E) k)).const_mul c
+
+omit [BorelSpace E] in
+/-- The integrand of the Mehler average at `x` is dominated by
+`C (1 + ‖x‖)^m e^{-t} (1 + ‖y‖)^m`. -/
+private lemma ae_norm_mehlerAvg_integrand_le (hw0 : ∀ t, 0 ≤ w t)
+    (hw1 : ∀ t, 0 ≤ t → w t ≤ exp (-t)) (hfC : ∀ x, |f x| ≤ C * (1 + ‖x‖) ^ m) (x : E) :
+    ∀ᵐ p ∂(volume.restrict (Ioi (0 : ℝ))).prod (stdGaussian E),
+      ‖w p.1 * f (exp (-p.1) • x + √(1 - exp (-(2 * p.1))) • p.2)‖ ≤
+        C * (1 + ‖x‖) ^ m * (exp (-p.1) * (1 + ‖p.2‖) ^ m) := by
+  filter_upwards [ae_pos_fst] with p hp
+  rw [Real.norm_eq_abs]
+  exact (abs_mul_comp_le hw0 hw1 hfC hp.le x p.2).trans_eq (by ring)
+
 private lemma integrable_mehlerAvg_integrand (hw : Measurable w) (hw0 : ∀ t, 0 ≤ w t)
     (hw1 : ∀ t, 0 ≤ t → w t ≤ exp (-t)) (hf : Measurable f)
     (hfC : ∀ x, |f x| ≤ C * (1 + ‖x‖) ^ m) (x : E) :
     Integrable (fun p : ℝ × E ↦ w p.1 * f (exp (-p.1) • x + √(1 - exp (-(2 * p.1))) • p.2))
-      ((volume.restrict (Ioi (0 : ℝ))).prod (stdGaussian E)) := by
-  refine ((((integrableOn_exp_neg_Ioi 0).mul_prod
-    (IsGaussian.integrable_one_add_norm_pow (μ := stdGaussian E) m)).const_mul
-      ((1 + ‖x‖) ^ m)).const_mul C).mono' (by fun_prop) ?_
-  filter_upwards [ae_pos_fst] with p hp
-  rw [Real.norm_eq_abs]
-  refine (abs_mul_comp_le hw0 hw1 hfC hp.le x p.2).trans_eq ?_
-  ring
+      ((volume.restrict (Ioi (0 : ℝ))).prod (stdGaussian E)) :=
+  (integrable_mul_exp_neg_mul_one_add_norm_pow m _).mono' (by fun_prop)
+    (ae_norm_mehlerAvg_integrand_le hw0 hw1 hfC x)
 
 private lemma integrable_mehlerAvg_integrand_prod (hw : Measurable w) (hw0 : ∀ t, 0 ≤ w t)
     (hw1 : ∀ t, 0 ≤ t → w t ≤ exp (-t)) (hf : Measurable f)
@@ -199,23 +214,18 @@ private lemma abs_mehlerAvg_le (hw0 : ∀ t, 0 ≤ w t)
     (hw1 : ∀ t, 0 ≤ t → w t ≤ exp (-t)) (hfC : ∀ x, |f x| ≤ C * (1 + ‖x‖) ^ m) (x : E) :
     |mehlerAvg w f x| ≤ C * (∫ p : ℝ × E, exp (-p.1) * (1 + ‖p.2‖) ^ m
       ∂(volume.restrict (Ioi (0 : ℝ))).prod (stdGaussian E)) * (1 + ‖x‖) ^ m := by
-  have hint := (((integrableOn_exp_neg_Ioi 0).mul_prod
-    (IsGaussian.integrable_one_add_norm_pow (μ := stdGaussian E) m)).const_mul
-      ((1 + ‖x‖) ^ m)).const_mul C
   rw [← Real.norm_eq_abs]
-  refine (norm_integral_le_of_norm_le hint ?_).trans_eq ?_
-  · filter_upwards [ae_pos_fst] with p hp
-    rw [Real.norm_eq_abs]
-    refine (abs_mul_comp_le hw0 hw1 hfC hp.le x p.2).trans_eq ?_
-    ring
-  · rw [integral_const_mul, integral_const_mul]
-    ring
+  refine (norm_integral_le_of_norm_le (integrable_mul_exp_neg_mul_one_add_norm_pow m _)
+    (ae_norm_mehlerAvg_integrand_le hw0 hw1 hfC x)).trans_eq ?_
+  rw [integral_const_mul]
+  ring
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private lemma abs_pow_four_le (hfC : ∀ x, |f x| ≤ C * (1 + ‖x‖) ^ m) (x : E) :
-    |f x ^ 4| ≤ C ^ 4 * (1 + ‖x‖) ^ (m * 4) := by
+/-- A polynomial bound on `|f|` bounds the powers `|f ^ n|` polynomially. -/
+private lemma abs_pow_le_mul_one_add_norm_pow (hfC : ∀ x, |f x| ≤ C * (1 + ‖x‖) ^ m) (n : ℕ)
+    (x : E) : |f x ^ n| ≤ C ^ n * (1 + ‖x‖) ^ (m * n) := by
   rw [abs_pow, pow_mul, ← mul_pow]
-  exact pow_le_pow_left₀ (abs_nonneg _) (hfC x) 4
+  exact pow_le_pow_left₀ (abs_nonneg _) (hfC x) n
 
 /-- **Hölder's inequality for the Mehler average** of a nonnegative function, at the fourth
 power: `(A_w f)⁴ ≤ (∫ w)³ A_w (f⁴)`. -/
@@ -224,11 +234,14 @@ private lemma mehlerAvg_pow_four_le (hw : Measurable w) (hw0 : ∀ t, 0 ≤ w t)
     (hfC : ∀ x, |f x| ≤ C * (1 + ‖x‖) ^ m) (x : E) :
     mehlerAvg w f x ^ 4 ≤
       (∫ t in Ioi 0, w t) ^ 3 * mehlerAvg w (fun z ↦ f z ^ 4) x := by
-  have hfC4 := abs_pow_four_le hfC
+  have hfC4 := abs_pow_le_mul_one_add_norm_pow hfC 4
   have h1 : Integrable (fun p : ℝ × E ↦ w p.1)
       ((volume.restrict (Ioi (0 : ℝ))).prod (stdGaussian E)) := by
-    simpa using integrable_mehlerAvg_integrand (f := fun _ ↦ (1 : ℝ)) (C := 1) (m := 0) hw hw0
-      hw1 measurable_const (by simp) x
+    refine (integrable_mul_exp_neg_mul_one_add_norm_pow 0 1).mono'
+      (hw.comp measurable_fst).aestronglyMeasurable ?_
+    filter_upwards [ae_pos_fst] with p hp
+    rw [Real.norm_eq_abs, abs_of_nonneg (hw0 _), pow_zero, mul_one, one_mul]
+    exact hw1 _ hp.le
   have h4 := integrable_mehlerAvg_integrand hw hw0 hw1 (hf.pow_const 4) hfC4 x
   have hH := integral_rpow_mul_rpow_le (.of_forall fun (p : ℝ × E) ↦ hw0 p.1)
     (.of_forall fun (p : ℝ × E) ↦ mul_nonneg (hw0 p.1) (pow_nonneg (hf0 _) 4)) h1 h4
@@ -262,7 +275,7 @@ private lemma integral_mehlerAvg_pow_four_le (hw : Measurable w) (hw0 : ∀ t, 0
     Integrable (fun x ↦ mehlerAvg w f x ^ 4) (stdGaussian E) ∧
       ∫ x, mehlerAvg w f x ^ 4 ∂stdGaussian E ≤
         (∫ t in Ioi 0, w t) ^ 4 * ∫ x, f x ^ 4 ∂stdGaussian E := by
-  have hfC4 := abs_pow_four_le hfC
+  have hfC4 := abs_pow_le_mul_one_add_norm_pow hfC 4
   have hi : Integrable (fun x ↦ mehlerAvg w f x ^ 4) (stdGaussian E) := by
     refine IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
       ((stronglyMeasurable_mehlerAvg hw hf).aestronglyMeasurable.pow 4) (m := m * 4)
@@ -405,12 +418,6 @@ private lemma ae_norm_steinFactorDeriv_le {K : ℝ} {k : ℕ}
       ≤ 2 * K ^ 2 * (exp (-p.1) * ((2 + ‖x₀‖) ^ (2 * k) * (1 + ‖p.2‖) ^ k)) := by gcongr
     _ = 2 * K ^ 2 * (2 + ‖x₀‖) ^ (2 * k) * (exp (-p.1) * (1 + ‖p.2‖) ^ k) := by ring
 
-private lemma integrable_steinFactorDeriv_bound (k : ℕ) (c : ℝ) :
-    Integrable (fun p : ℝ × E ↦ c * (exp (-p.1) * (1 + ‖p.2‖) ^ k))
-      ((volume.restrict (Ioi (0 : ℝ))).prod (stdGaussian E)) :=
-  ((integrableOn_exp_neg_Ioi 0).mul_prod
-    (IsGaussian.integrable_one_add_norm_pow (μ := stdGaussian E) k)).const_mul c
-
 omit [MeasurableSpace E] [BorelSpace E] in
 private lemma continuous_steinFactorDeriv (hg : ContDiff ℝ 2 g) :
     Continuous (fun q : E × (ℝ × E) ↦ steinFactorDeriv g q.1 q.2) := by
@@ -431,7 +438,7 @@ private lemma hasFDerivAt_gaussianSteinFactor (hg : ContDiff ℝ 2 g) {K : ℝ} 
     (.of_forall fun x ↦ (integrable_steinFactor_integrand hG x).aestronglyMeasurable)
     (integrable_steinFactor_integrand hG x₀)
     ((continuous_steinFactorDeriv hg).comp (Continuous.prodMk_right x₀)).aestronglyMeasurable
-    (ae_norm_steinFactorDeriv_le hG hH x₀) (integrable_steinFactorDeriv_bound k _)
+    (ae_norm_steinFactorDeriv_le hG hH x₀) (integrable_mul_exp_neg_mul_one_add_norm_pow k _)
     (.of_forall fun p x _ ↦ hasFDerivAt_steinFactor_integrand hg p x)
 
 private lemma continuous_integral_steinFactorDeriv (hg : ContDiff ℝ 2 g) {K : ℝ} {k : ℕ}
@@ -442,7 +449,7 @@ private lemma continuous_integral_steinFactorDeriv (hg : ContDiff ℝ 2 g) {K : 
   refine continuous_iff_continuousAt.2 fun x₀ ↦ continuousAt_of_dominated
     (.of_forall fun x ↦
       ((continuous_steinFactorDeriv hg).comp (Continuous.prodMk_right x)).aestronglyMeasurable)
-    ?_ (integrable_steinFactorDeriv_bound k (2 * K ^ 2 * (2 + ‖x₀‖) ^ (2 * k)))
+    ?_ (integrable_mul_exp_neg_mul_one_add_norm_pow k (2 * K ^ 2 * (2 + ‖x₀‖) ^ (2 * k)))
     (.of_forall fun p ↦ ((continuous_steinFactorDeriv hg).comp
       (Continuous.prodMk_left p)).continuousAt)
   filter_upwards [Metric.ball_mem_nhds x₀ one_pos] with x hx
@@ -474,7 +481,8 @@ private lemma norm_fderiv_gaussianSteinFactor_le_mul (hg : ContDiff ℝ 2 g) {K 
         (1 + ‖x‖) ^ (2 * k) := by
   rw [(hasFDerivAt_gaussianSteinFactor hg hG hH x).fderiv]
   refine (norm_integral_le_of_norm_le
-    (integrable_steinFactorDeriv_bound k (2 * K ^ 2 * (1 + ‖x‖) ^ (2 * k))) ?_).trans_eq ?_
+    (integrable_mul_exp_neg_mul_one_add_norm_pow k (2 * K ^ 2 * (1 + ‖x‖) ^ (2 * k)))
+      ?_).trans_eq ?_
   · filter_upwards [ae_pos_fst] with p hp
     exact (norm_steinFactorDeriv_le_mul hG hH x hp.le).trans_eq (by ring)
   · rw [integral_const_mul]
@@ -534,14 +542,12 @@ private lemma integral_norm_fderiv_gaussianSteinFactor_sq_le_aux (hg : ContDiff 
     (stronglyMeasurable_mehlerAvg (w := fun t ↦ exp (-t) * exp (-t)) (by fun_prop)
       hHc.norm.measurable).aestronglyMeasurable hbK
     (abs_mehlerAvg_le exp_neg_mul_exp_neg_nonneg (fun _ ↦ exp_neg_mul_exp_neg_le) haK) 2 2
-  have iT : Integrable (fun x ↦ ‖fderiv ℝ (gaussianSteinFactor g) x‖ ^ 2) (stdGaussian E) := by
-    simpa using IsGaussian.integrable_pow_mul_pow_of_norm_le (μ := stdGaussian E)
-      (v := fun _ ↦ (1 : ℝ)) (B := 1)
-      ((contDiff_gaussianSteinFactor_of_le hg hG hH).continuous_fderiv
-        one_ne_zero).norm.aestronglyMeasurable
-      aestronglyMeasurable_const (fun x ↦ by
-        rw [norm_norm]; exact norm_fderiv_gaussianSteinFactor_le_mul hg hG hH x)
-      (fun x ↦ by simpa using one_le_pow₀ (by simp : (1 : ℝ) ≤ 1 + ‖x‖)) 2 0
+  have iT : Integrable (fun x ↦ ‖fderiv ℝ (gaussianSteinFactor g) x‖ ^ 2) (stdGaussian E) :=
+    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
+      (((contDiff_gaussianSteinFactor_of_le hg hG hH).continuous_fderiv
+        one_ne_zero).norm.pow 2).aestronglyMeasurable
+      (abs_pow_le_mul_one_add_norm_pow
+        (abs_norm_le_of_norm_le (norm_fderiv_gaussianSteinFactor_le_mul hg hG hH)) 2)
   rw [← integral_const_mul, ← integral_const_mul, ← integral_add (iaP.const_mul _)
     (ibQ.const_mul _)]
   refine integral_mono iT ((iaP.const_mul _).add (ibQ.const_mul _)) fun x ↦ ?_
@@ -596,14 +602,12 @@ theorem integral_norm_fderiv_gaussianSteinFactor_sq_le (hg : ContDiff ℝ 2 g)
   have hHc := hg.continuous_fderiv_gradient le_rfl
   have haK := abs_norm_le_of_norm_le hH
   have hbK := abs_norm_le_of_norm_le hG
-  have ia4 : Integrable (fun x ↦ ‖fderiv ℝ (gradient g) x‖ ^ 4) (stdGaussian E) := by
-    simpa using IsGaussian.integrable_pow_mul_pow_of_norm_le (μ := stdGaussian E)
-      hHc.norm.aestronglyMeasurable
-      hHc.norm.aestronglyMeasurable haK haK 4 0
-  have ib4 : Integrable (fun x ↦ ‖gradient g x‖ ^ 4) (stdGaussian E) := by
-    simpa using IsGaussian.integrable_pow_mul_pow_of_norm_le (μ := stdGaussian E)
-      hgc.norm.aestronglyMeasurable
-      hgc.norm.aestronglyMeasurable hbK hbK 4 0
+  have ia4 : Integrable (fun x ↦ ‖fderiv ℝ (gradient g) x‖ ^ 4) (stdGaussian E) :=
+    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
+      (hHc.norm.pow 4).aestronglyMeasurable (abs_pow_le_mul_one_add_norm_pow haK 4)
+  have ib4 : Integrable (fun x ↦ ‖gradient g x‖ ^ 4) (stdGaussian E) :=
+    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
+      (hgc.norm.pow 4).aestronglyMeasurable (abs_pow_le_mul_one_add_norm_pow hbK 4)
   obtain ⟨iP4, hP4, iQ4, hsQ⟩ := mehlerAvg_gradient_moments hg hG hH
   have ha4 : ∫ x, ‖fderiv ℝ (gradient g) x‖ ^ 4 ∂stdGaussian E =
       ∫ x, ‖iteratedFDeriv ℝ 2 g x‖ ^ 4 ∂stdGaussian E := by simp only [norm_fderiv_gradient]

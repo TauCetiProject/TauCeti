@@ -124,17 +124,17 @@ theorem integrable_one_add_norm_pow (n : ℕ) : Integrable (fun x : E ↦ (1 + �
 /-- Products of powers `u ^ i * v ^ j` of two real functions of polynomial growth are integrable
 for a Gaussian measure: these are the mixed moments of functions of polynomial growth. -/
 theorem integrable_pow_mul_pow_of_norm_le {u v : E → ℝ} (hu : AEStronglyMeasurable u μ)
-    (hv : AEStronglyMeasurable v μ) {A B : ℝ} {k : ℕ} (huA : ∀ x, ‖u x‖ ≤ A * (1 + ‖x‖) ^ k)
-    (hvB : ∀ x, ‖v x‖ ≤ B * (1 + ‖x‖) ^ k) (i j : ℕ) :
+    (hv : AEStronglyMeasurable v μ) {A B : ℝ} {k l : ℕ} (huA : ∀ x, ‖u x‖ ≤ A * (1 + ‖x‖) ^ k)
+    (hvB : ∀ x, ‖v x‖ ≤ B * (1 + ‖x‖) ^ l) (i j : ℕ) :
     Integrable (fun x ↦ u x ^ i * v x ^ j) μ := by
   have hA : 0 ≤ A := by simpa using (norm_nonneg _).trans (huA 0)
   refine integrable_of_norm_le_mul_one_add_norm_pow ((hu.pow i).mul (hv.pow j))
-    (C := A ^ i * B ^ j) (m := k * i + k * j) fun x ↦ ?_
+    (C := A ^ i * B ^ j) (m := k * i + l * j) fun x ↦ ?_
   rw [norm_mul, norm_pow, norm_pow]
-  calc ‖u x‖ ^ i * ‖v x‖ ^ j ≤ (A * (1 + ‖x‖) ^ k) ^ i * (B * (1 + ‖x‖) ^ k) ^ j :=
+  calc ‖u x‖ ^ i * ‖v x‖ ^ j ≤ (A * (1 + ‖x‖) ^ k) ^ i * (B * (1 + ‖x‖) ^ l) ^ j :=
         mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) (huA x) i)
           (pow_le_pow_left₀ (norm_nonneg _) (hvB x) j) (by positivity) (by positivity)
-    _ = A ^ i * B ^ j * (1 + ‖x‖) ^ (k * i + k * j) := by ring
+    _ = A ^ i * B ^ j * (1 + ‖x‖) ^ (k * i + l * j) := by ring
 
 /-- A function bounded by a product of polynomial weights is integrable against the product
 of two Gaussian measures. -/
