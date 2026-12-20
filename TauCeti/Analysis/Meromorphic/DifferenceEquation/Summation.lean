@@ -633,6 +633,15 @@ def birkhoffGuentherSummationGauge (u : meromorphicGerms.BirkhoffGuentherParam �
     (fun z _ i j h ↦ (birkhoffGuentherEval_apply_of_eq μ C.val u z h).trans
       (scaleRowsBySlopeEval_apply μ C.val z i j).symm)
 
+/-- The Birkhoff–Guenther gauge is the canonical gauge for the evaluated normal form. -/
+theorem birkhoffGuentherSummationGauge_eq_summationGauge
+    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
+    birkhoffGuentherSummationGauge hq c hC hc u =
+      summationGauge hq c hC hc (differentiableOn_birkhoffGuentherEval μ C.val u)
+        (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
+        (fun z _ i j h ↦ (birkhoffGuentherEval_apply_of_eq μ C.val u z h).trans
+          (scaleRowsBySlopeEval_apply μ C.val z i j).symm) := (rfl)
+
 /-- The normal form with zero parameters has identity gauge. -/
 @[simp] theorem birkhoffGuentherSummationGauge_zero :
     birkhoffGuentherSummationGauge hq c hC hc 0 = fun _ ↦ 1 := by
@@ -642,7 +651,7 @@ def birkhoffGuentherSummationGauge (u : meromorphicGerms.BirkhoffGuentherParam �
     · simp [Matrix.blockDiagonalPart_apply, h]
     · simp [Matrix.blockDiagonalPart_apply, h, (mem_leviSubgroup μ).mp hC i j h]
   symm
-  unfold birkhoffGuentherSummationGauge
+  rw [birkhoffGuentherSummationGauge_eq_summationGauge]
   apply eq_summationGauge hq c hC hc _ _ _ (hasSlopePoleBound_one q μ c)
   · intro z _
     simp [hdiag]
