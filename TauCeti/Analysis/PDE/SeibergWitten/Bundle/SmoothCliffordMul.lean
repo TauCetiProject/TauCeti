@@ -51,6 +51,8 @@ bundles, which are those of the principal bundle `P`; no smoothness of `P` itsel
   bilinear map `V × S^ε → S^{ε'}`.
 * `TauCeti.SpinCStructure.cliffordMulVectorBundle`: Clifford multiplication
   `Λ¹_s x → Hom_ℝ (W^ε_x, W^{ε'}_x)` on the fibres of the vector bundle.
+* `TauCeti.SpinCStructure.cliffordMulL`: Clifford multiplication `c(v) : W^ε_x → W^{ε'}_x` by the
+  vectors of `E x` as a continuous real-bilinear map.
 
 ## Main results
 
@@ -176,6 +178,24 @@ theorem cliffordMulVectorBundle_vectorEquiv (s : SpinCStructure F E 4) (hε : ε
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
   rw [vectorEquiv_apply s p, cliffordMulVectorBundle_mk, cliffordMul_mk,
     cliffordMulL_apply_apply, LinearIsometryEquiv.apply_symm_apply]
+
+variable (o hQ b ρ hρ) in
+/-- **Clifford multiplication** `c(v) : W^ε_x → W^{ε'}_x` between the half-spinor bundles, for
+`ε' = -ε`, as a continuous real-bilinear map of `v ∈ E x` and the half-spinor: the descended bundle
+map `TauCeti.SpinCStructure.cliffordMulVectorBundle` read through the isometry
+`TauCeti.SpinCStructure.vectorEquiv`. It is `TauCeti.SpinCStructure.cliffordMul`
+(`TauCeti.SpinCStructure.cliffordMulL_apply_apply`). -/
+def cliffordMulL (s : SpinCStructure F E 4) (hε : ε' = -ε) (x : X) :
+    E x →L[ℝ] s.halfSpinorBundle o hQ b ρ hρ ε x →L[ℝ] s.halfSpinorBundle o hQ b ρ hρ ε' x :=
+  (s.cliffordMulVectorBundle o hQ b ρ hρ hε x).comp
+    (s.vectorEquiv hQ b x).toContinuousLinearEquiv.toContinuousLinearMap
+
+/-- The continuous bilinear Clifford multiplication is `c(v) ψ`. -/
+@[simp]
+theorem cliffordMulL_apply_apply (s : SpinCStructure F E 4) (hε : ε' = -ε) {x : X}
+    (v : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    s.cliffordMulL o hQ b ρ hρ hε x v ψ = s.cliffordMul o hQ b ρ hρ hε x v ψ :=
+  cliffordMulVectorBundle_vectorEquiv s hε v ψ
 
 /-- **The Clifford relation** `c(v) c(v) = -‖v‖²` on the vector bundle. -/
 theorem cliffordMulVectorBundle_cliffordMulVectorBundle (s : SpinCStructure F E 4)

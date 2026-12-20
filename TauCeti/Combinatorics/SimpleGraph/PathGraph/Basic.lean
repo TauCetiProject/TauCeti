@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
+public import Mathlib.Combinatorics.SimpleGraph.Maps
 
 /-!
 # A finite tree of maximum degree two is a path graph
@@ -33,6 +35,8 @@ of `p`. The subgraph spanned by `p` is therefore all of `G`, and Mathlib's
 * `SimpleGraph.neighborFinset_pathGraph`, `SimpleGraph.prod_neighborFinset_pathGraph`,
   `SimpleGraph.sum_neighborFinset_pathGraph`, `SimpleGraph.degree_pathGraph`: the neighbour finset
   of a vertex of `pathGraph n`, products or sums over it, and its degree.
+* `SimpleGraph.reachable_induce_pathGraph`: two vertices of an induced subgraph of a path graph
+  are reachable when the whole interval between them lies in the vertex set.
 * `SimpleGraph.IsTree.nonempty_iso_pathGraph_of_degree_le_two`: a finite tree of maximum degree two
   is isomorphic to the path graph on its vertices.
 * `SimpleGraph.Iso.adj_iff_of_pathGraph`: adjacency read through such a numbering is
@@ -103,6 +107,59 @@ theorem degree_pathGraph {n : ℕ} (v : Fin n) [Fintype ((pathGraph n).neighborS
       (if 0 < (v : ℕ) then 1 else 0) + (if (v : ℕ) + 1 < n then 1 else 0) := by
   rw [← card_neighborFinset_eq_degree, Finset.card_eq_sum_ones, sum_neighborFinset_pathGraph]
   split_ifs <;> rfl
+
+/-! ## Reachability in induced subgraphs of a path graph -/
+
+/-- Walking right along the path from `a` to `m` stays inside an induced subgraph when every
+intermediate vertex lies in its vertex set. -/
+private lemma reachable_induce_pathGraph_of_le {n : ℕ} {D : Set (Fin n)} {a : Fin n}
+    (ha : a ∈ D) :
+    ∀ (m : ℕ) (ham : (a : ℕ) ≤ m) (hm : m < n)
+      (hseg : ∀ k : ℕ, (a : ℕ) ≤ k → k ≤ m → ∀ hk : k < n, (⟨k, hk⟩ : Fin n) ∈ D),
+      ((pathGraph n).induce D).Reachable ⟨a, ha⟩ ⟨⟨m, hm⟩, hseg m ham le_rfl hm⟩ := by
+  intro m ham
+  induction m, ham using Nat.le_induction with
+  | base =>
+    intro hm hseg
+    exact ⟨Walk.nil⟩
+  | succ m ham ih =>
+    intro hm hseg
+    have hm' : m < n := by omega
+    have hstep := ih hm' (fun k hk1 hk2 hk ↦ hseg k hk1 (by omega) hk)
+    have hadj : ((pathGraph n).induce D).Adj
+        ⟨⟨m, hm'⟩, hseg m ham (Nat.le_succ m) hm'⟩
+        ⟨⟨m + 1, hm⟩, hseg (m + 1) (ham.trans (Nat.le_succ m)) le_rfl hm⟩ := by
+      rw [induce_adj, pathGraph_adj]
+      exact Or.inl (by simp)
+    exact hstep.trans hadj.reachable
+
+/-- **Reachability in an induced subgraph of a path graph**: if the whole interval between two
+vertices `a` and `b` of `pathGraph n` lies in `D`, then `a` and `b` are reachable in the induced
+subgraph on `D`, by walking along the path. -/
+theorem reachable_induce_pathGraph {n : ℕ} {D : Set (Fin n)} {a b : Fin n}
+    (ha : a ∈ D) (hb : b ∈ D) (hseg : Set.uIcc a b ⊆ D) :
+    ((pathGraph n).induce D).Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by
+  obtain ⟨m, hm⟩ := b
+  rcases le_total (a : ℕ) m with hab | hab
+  · exact reachable_induce_pathGraph_of_le ha m hab hm
+      (fun k hk1 hk2 hk => hseg (Set.mem_uIcc.2 (Or.inl ⟨hk1, hk2⟩)))
+  · exact (reachable_induce_pathGraph_of_le hb (a : ℕ) hab a.isLt
+      (fun k hk1 hk2 hk => hseg (Set.mem_uIcc.2 (Or.inr ⟨hk1, hk2⟩)))).symm
+
+/-- **An order-connected induced subgraph of a path graph is connected**: a nonempty
+`OrdConnected` set of vertices of `pathGraph n` induces a connected subgraph, since
+the whole interval between any two of its vertices lies in the set. -/
+theorem connected_induce_pathGraph_of_ordConnected {n : ℕ} {D : Set (Fin n)}
+    (hD : D.OrdConnected) (hne : D.Nonempty) :
+    ((pathGraph n).induce D).Connected := by
+  obtain ⟨a, ha⟩ := hne
+  rw [SimpleGraph.connected_iff_exists_forall_reachable]
+  refine ⟨⟨a, ha⟩, fun ⟨y, hy⟩ => reachable_induce_pathGraph ha hy ?_⟩
+  intro z hz
+  rw [Set.mem_uIcc] at hz
+  rcases hz with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact hD.out ha hy ⟨h1, h2⟩
+  · exact hD.out hy ha ⟨h1, h2⟩
 
 variable {V : Type*} {G : SimpleGraph V}
 

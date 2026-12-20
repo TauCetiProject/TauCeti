@@ -71,6 +71,21 @@ namespace CategoryTheory
 
 namespace Over
 
+/-- A commutative square with a side over `S` remains commutative after composing to `S`. -/
+theorem Hom.comp_hom_eq_of_comm {C : Type u} [Category.{v} C] {S A B : C}
+    {X Y : Over S} (f : X ⟶ Y) {x : A ⟶ X.left} {i : A ⟶ B} {y : B ⟶ Y.left}
+    (w : x ≫ f.left = i ≫ y) : x ≫ X.hom = i ≫ y ≫ Y.hom := by
+  calc
+    x ≫ X.hom = (x ≫ f.left) ≫ Y.hom := by rw [Category.assoc, Over.w]
+    _ = i ≫ y ≫ Y.hom := by rw [w, Category.assoc]
+
+/-- A factorization through the underlying map of a slice morphism agrees over the base. -/
+theorem Hom.comp_hom_eq_of_comp_left_eq {C : Type u} [Category.{v} C] {S A : C}
+    {X Y : Over S} (f : X ⟶ Y) {x : A ⟶ X.left} {y : A ⟶ Y.left}
+    (w : x ≫ f.left = y) : x ≫ X.hom = y ≫ Y.hom := by
+  exact (f.comp_hom_eq_of_comm (i := 𝟙 A) (w.trans (Category.id_comp y).symm)).trans
+    (Category.id_comp _)
+
 /-- The underlying morphism of an isomorphism in `Over X` is an isomorphism. -/
 instance isIso_left {T : Type u} [Category.{v} T] {X : T} {f g : Over X} (φ : f ⟶ g)
     [IsIso φ] : IsIso φ.left :=

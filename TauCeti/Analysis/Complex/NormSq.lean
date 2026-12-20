@@ -32,6 +32,7 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
 
 * `RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`: under a ring homomorphism to `ℂ`, a square
   root of an integer `D` has norm `√|D|`.
+* `Complex.sq_norm_add_mul_conj`: the squared norm of `z + μ * conj z` in real coordinates.
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
 * `Complex.sub_mul_sub_conj`: the monic quadratic with roots `r` and `conj r` is
@@ -61,6 +62,8 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
   `2 |re z| / R`.
 * `Complex.sqrt_sq_add_sq_le_norm_add_mul_I`: a lower bound from a nonnegative real-coordinate
   margin at a fixed imaginary height.
+* `Complex.norm_le_norm_of_im_eq_of_abs_re_le`: at a fixed imaginary part, the norm increases
+  with the absolute value of the real part.
 * `Complex.eNorm_sq_eq_ofReal_normSq`: `‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w)`.
 * `Complex.eNorm_pow_four_eq_ofReal_normSq_sq`: `‖w‖ₑ ^ 4 = ENNReal.ofReal (normSq w) ^ 2`.
 * `Complex.eNorm_of_nonneg`: `‖(r : ℂ)‖ₑ = ENNReal.ofReal r` for `0 ≤ r`.
@@ -76,6 +79,15 @@ theorem norm_sq_add_I_mul_div_sqrt_two (x y : ℝ) :
     ‖((x : ℂ) + I * y) / (Real.sqrt 2 : ℝ)‖ ^ 2 = (x ^ 2 + y ^ 2) / 2 := by
   rw [Complex.sq_norm, map_div₀, normSq_ofReal, mul_comm I,
     normSq_add_mul_I, Real.mul_self_sqrt (by norm_num)]
+
+open scoped ComplexConjugate in
+/-- Expand the squared norm of `z + μ * conj z` in real coordinates. -/
+theorem sq_norm_add_mul_conj (μ z : ℂ) :
+    ‖z + μ * conj z‖ ^ 2 =
+      (1 + ‖μ‖ ^ 2 + 2 * μ.re) * z.re ^ 2 + 4 * μ.im * z.re * z.im +
+        (1 + ‖μ‖ ^ 2 - 2 * μ.re) * z.im ^ 2 := by
+  simp only [Complex.sq_norm, normSq_apply, add_re, add_im, mul_re, mul_im, conj_re, conj_im]
+  ring
 
 /-- The squared norm of `z + t` for a complex number `z` and real `t`. -/
 theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
@@ -239,6 +251,14 @@ theorem sqrt_sq_add_sq_le_norm_add_mul_I {a c t : ℝ} (ha : 0 ≤ a) (hac : a �
   apply (Real.sqrt_le_left (norm_nonneg _)).mpr
   rw [Complex.sq_norm, Complex.normSq_add_mul_I]
   nlinarith only [ha, hac, sq_abs c]
+
+/-- A complex number has norm at most that of one with the same imaginary part and a real part
+of at least the same absolute value. -/
+theorem norm_le_norm_of_im_eq_of_abs_re_le (z : ℂ) {w : ℂ} (him : z.im = w.im)
+    (hre : |z.re| ≤ |w.re|) : ‖z‖ ≤ ‖w‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm, normSq_apply,
+    normSq_apply, him]
+  nlinarith [sq_le_sq.2 hre]
 
 /-- The square of the extended norm of a complex number is its squared norm, in `ℝ≥0∞`. -/
 theorem eNorm_sq_eq_ofReal_normSq (w : ℂ) : ‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w) := by

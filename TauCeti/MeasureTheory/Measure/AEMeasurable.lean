@@ -25,6 +25,9 @@ For an ordered target, if a function `f` is bounded almost everywhere by an a.e.
 function `g` and pointwise by a measurable majorant `u`, then `g` has a measurable representative
 that still bounds `f` everywhere.
 
+A function whose values almost everywhere lie in a nonempty set has a measurable representative
+valued in that subtype. The set need not be measurable.
+
 An almost everywhere reciprocal `w'` of a function `w` (that is, `w' w = 1` almost everywhere)
 inherits a.e. measurability and a.e. positivity from `w`.
 
@@ -54,6 +57,15 @@ public section
 namespace AEMeasurable
 
 open MeasureTheory
+
+/-- An a.e. measurable function whose values almost everywhere lie in a nonempty set has a
+measurable representative valued in that subtype. The set need not be measurable. -/
+theorem exists_measurable_subtype {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) {s : Set β}
+    (hs : ∀ᵐ x ∂μ, f x ∈ s) (hne : s.Nonempty) :
+    ∃ g : α → s, Measurable g ∧ f =ᵐ[μ] (↑) ∘ g := by
+  obtain ⟨g, hg, hgs, hfg⟩ := hf.exists_ae_eq_range_subset hs hne
+  exact ⟨fun x ↦ ⟨g x, hgs (Set.mem_range_self x)⟩, hg.subtype_mk, hfg⟩
 
 /-- Given a function `f` bounded almost everywhere by an a.e. measurable function `g` and
 pointwise by a measurable majorant `u`, there is a measurable representative `g'` of `g` that

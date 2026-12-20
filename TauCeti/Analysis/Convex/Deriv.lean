@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.Monotone
 
 /-!
 # Derivatives and convexity on intervals
@@ -38,6 +39,8 @@ positive derivative at the second.
 * `ConvexOn.exists_mul_sub_le_max_zero`: a supporting line with nonnegative slope and
   nonpositive intercept to the positive part of a convex function `Φ` on `[0, ∞)` with
   `Φ 0 ≤ 0`.
+* `ConcaveOn.exists_le_mul_add`: a supporting line with nonnegative slope and nonnegative
+  intercept to a nonnegative concave function on `(0, ∞)`.
 * `StrictConvexOn.exists_setOf_eq_zero_eq_pair`: the two zeros of a strictly convex function that
   is positive at the ends of an interval and negative inside.
 * `TauCeti.strictConvexOn_Icc_of_deriv3_pos`: strict convexity on `[a, b]` from a positive third
@@ -135,6 +138,37 @@ theorem exists_mul_sub_le_max_zero {Φ : ℝ → ℝ} (hΦ : ConvexOn ℝ (Ici 0
   exact ⟨k, k * c - Ψ c, hk, hd, fun s hs ↦ by linarith [htan s hs], by ring⟩
 
 end ConvexOn
+
+namespace ConcaveOn
+
+/-- **A supporting line to a nonnegative concave function.** If `ψ` is concave and nonnegative on
+`(0, ∞)`, then at every `x > 0` it has a supporting line `r ↦ k * r + d` with slope `k ≥ 0` and
+intercept `d ≥ 0`: it lies above `ψ` on `(0, ∞)` and touches it at `x`. -/
+theorem exists_le_mul_add {ψ : ℝ → ℝ} (hψ : ConcaveOn ℝ (Ioi 0) ψ)
+    (hψ₀ : ∀ r, 0 < r → 0 ≤ ψ r) {x : ℝ} (hx : 0 < x) :
+    ∃ k d : ℝ, 0 ≤ k ∧ 0 ≤ d ∧ (∀ r, 0 < r → ψ r ≤ k * r + d) ∧ ψ x = k * x + d := by
+  -- The tangent line of the convex function `-ψ` at `x`, with the right derivative as slope.
+  set k := -derivWithin (-ψ) (Ioi x) x with hk_def
+  have htan (r : ℝ) (hr : 0 < r) : ψ r ≤ k * r + (ψ x - k * x) := by
+    have h := hψ.neg.add_rightDeriv_mul_sub_le (x := x) (by rwa [interior_Ioi]) (mem_Ioi.2 hr)
+    rw [← neg_neg (derivWithin (-ψ) (Ioi x) x), ← hk_def] at h
+    simp only [Pi.neg_apply] at h
+    linarith
+  -- The slope is nonnegative since `ψ` is nondecreasing, and the intercept since `ψ ≥ 0`.
+  have hk : 0 ≤ k := by
+    have hmono := hψ.monotoneOn_Ioi_of_nonneg hψ₀ (mem_Ioi.2 hx)
+      (mem_Ioi.2 (by positivity : 0 < 2 * x)) (by linarith)
+    nlinarith [htan (2 * x) (by positivity)]
+  have hd : 0 ≤ ψ x - k * x := by
+    have hlim : Tendsto (fun r : ℝ ↦ -(k * r)) (𝓝[>] 0) (𝓝 0) := by
+      have hcont : Continuous fun r : ℝ ↦ -(k * r) := by fun_prop
+      simpa using (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
+    refine le_of_tendsto hlim ?_
+    filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
+    linarith [htan r hr, hψ₀ r hr]
+  exact ⟨k, ψ x - k * x, hk, hd, htan, by ring⟩
+
+end ConcaveOn
 
 /-- A strictly convex function, differentiable on `[l, u]`, positive at `l` and `u` and negative
 at `x ∈ (l, u)`, has exactly two zeros `p < x < q` in `(l, u)`. It is negative between them, with

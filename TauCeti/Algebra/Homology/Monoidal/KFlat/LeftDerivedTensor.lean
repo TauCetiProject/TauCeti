@@ -389,12 +389,12 @@ lemma derivedTensorCounit_naturality {K K' L L' : CochainComplex C ℤ} (f : K �
         ((derivedTensor C).obj (DerivedCategory.Q.obj K')).map (DerivedCategory.Q.map g) ≫
         ((derivedTensorCounit C).app K').app L' =
       ((derivedTensorCounit C).app K).app L ≫ DerivedCategory.Q.map (f ⊗ₘ g) := by
-  simpa only [whiskeringLeft₂HomEquiv_apply_app, Functor.comp_map, comp_obj, prod_map,
-    prod_obj, uncurry_obj_map, uncurry_obj_obj, whiskeringRight_obj_obj,
-    whiskeringRight_obj_map, whiskerRight_app, MonoidalCategory.curriedTensor_obj_obj,
-    MonoidalCategory.curriedTensor_map_app, MonoidalCategory.curriedTensor_obj_map,
-    MonoidalCategory.tensorHom_def, map_comp, Category.assoc] using
-      (whiskeringLeft₂HomEquiv (derivedTensorCounit C)).naturality ((f, g) : (K, L) ⟶ (K', L'))
+  -- Naturality in the second variable at `K'` along `g`.
+  have h₂ := ((derivedTensorCounit C).app K').naturality g
+  -- Naturality in the first variable along `f`, evaluated at `L`.
+  have h₁ := NatTrans.congr_app ((derivedTensorCounit C).naturality f) L
+  dsimp at h₁ h₂
+  rw [h₂, reassoc_of% h₁, ← Functor.map_comp, ← MonoidalCategory.tensorHom_def]
 
 instance (K : CochainComplex C ℤ) :
     ((derivedTensor C).obj (DerivedCategory.Q.obj K)).IsLeftDerivedFunctor

@@ -49,6 +49,8 @@ opens, which come from a finite stage, and they glue there.
 * `TauCeti.AlgebraicGeometry.UnitCocycle.twist`: the twist of a quasi-coherent descent datum.
 * `TauCeti.AlgebraicGeometry.UnitCocycle.pull` and `UnitCocycle.pullFunctorObjTwistIso`: pulling
   back unit cocycles, compatibly with twisting.
+* `UnitCocycle.pullbackTwistOfTrivial`: pulling back a quasi-coherent trivialization with prescribed
+  transition functions.
 * `TauCeti.AlgebraicGeometry.UnitCocycle.ofIso` and `UnitCocycle.isoTwistOfIso`: the unit cocycle
   by which two descent data with invertible objects differ.
 * `TauCeti.AlgebraicGeometry.UnitCocycle.exists_isInvertible_iso_twist`: unit cocycles on fpqc
@@ -240,6 +242,77 @@ def pullFunctorObjTwistIso (c : UnitCocycle f) (D : qcohPseudofunctor.DescentDat
       CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
     exact e.symm
 
+/-- The forward components of the pullback-twist comparison are identities. -/
+@[simp]
+lemma pullFunctorObjTwistIso_hom_hom (c : UnitCocycle f)
+    (D : qcohPseudofunctor.DescentData f) (i : ι') :
+    (c.pullFunctorObjTwistIso w D).hom.hom i = 𝟙 _ := (rfl)
+
+/-- The inverse components of the pullback-twist comparison are identities. -/
+@[simp]
+lemma pullFunctorObjTwistIso_inv_hom (c : UnitCocycle f)
+    (D : qcohPseudofunctor.DescentData f) (i : ι') :
+    (c.pullFunctorObjTwistIso w D).inv.hom i = 𝟙 _ := (rfl)
+
+/-- Pull a twisted trivialization back along a morphism of families. A cocycle equality can
+identify the pulled-back cocycle with the transition functions on the target family. -/
+def pullbackTwistOfTrivial (c : UnitCocycle f) (d : UnitCocycle f') (hd : c.pull w = d)
+    {N : QuasicoherentSheaf S}
+    (eN : (qcohPseudofunctor.toDescentData f).obj N ≅
+      c.twist ((qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S)))) :
+    (qcohPseudofunctor.toDescentData f').obj ((qcohPseudofunctor.map p.op.toLoc).toFunctor.obj N) ≅
+      d.twist ((qcohPseudofunctor.toDescentData f').obj (𝟙_ (QuasicoherentSheaf S'))) := by
+  subst d
+  let e := DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor w
+  let P := DescentData.pullFunctor qcohPseudofunctor w
+  let D := (qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S))
+  let eUnit := (qcohPseudofunctor.toDescentData f').mapIso (qcohPseudofunctorPullbackUnitIso p)
+  exact (e.app N).symm ≪≫ P.mapIso eN ≪≫ c.pullFunctorObjTwistIso w D ≪≫
+    (c.pull w).twistIso ((e.app _).trans eUnit)
+
+/-- The component of the pulled-back trivialization is the pullback of the original component
+between the descent comparisons, followed by the tensor-unit comparison. -/
+@[simp]
+lemma pullbackTwistOfTrivial_hom_hom (c : UnitCocycle f) (d : UnitCocycle f') (hd : c.pull w = d)
+    {N : QuasicoherentSheaf S}
+    (eN : (qcohPseudofunctor.toDescentData f).obj N ≅
+      c.twist ((qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S)))) (i : ι') :
+    let e := DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor w
+    (pullbackTwistOfTrivial w c d hd eN).hom.hom i =
+      (e.app N).inv.hom i ≫
+        (qcohPseudofunctor.map (p' i).op.toLoc).toFunctor.map (eN.hom.hom (α i)) ≫
+        (e.app (𝟙_ (QuasicoherentSheaf S))).hom.hom i ≫
+        (qcohPseudofunctor.map (f' i).op.toLoc).toFunctor.map
+          (qcohPseudofunctorPullbackUnitIso p).hom := by
+  subst d
+  simp only [pullbackTwistOfTrivial, Iso.trans_hom, Functor.mapIso_hom,
+    twistIso_hom_hom, DescentData.isoApp_hom, DescentData.comp_hom,
+    pullFunctorObjTwistIso_hom_hom, DescentData.pullFunctor_map_hom, Iso.symm_hom]
+  erw [Category.id_comp, Functor.mapIso_hom, Pseudofunctor.toDescentData_map_hom]
+  rfl
+
+/-- The inverse component applies the inverse tensor-unit and descent comparisons before the
+pullback of the inverse trivialization. -/
+@[simp]
+lemma pullbackTwistOfTrivial_inv_hom (c : UnitCocycle f) (d : UnitCocycle f') (hd : c.pull w = d)
+    {N : QuasicoherentSheaf S}
+    (eN : (qcohPseudofunctor.toDescentData f).obj N ≅
+      c.twist ((qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S)))) (i : ι') :
+    let e := DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor w
+    (pullbackTwistOfTrivial w c d hd eN).inv.hom i =
+      (qcohPseudofunctor.map (f' i).op.toLoc).toFunctor.map
+          (qcohPseudofunctorPullbackUnitIso p).inv ≫
+        (e.app (𝟙_ (QuasicoherentSheaf S))).inv.hom i ≫
+        (qcohPseudofunctor.map (p' i).op.toLoc).toFunctor.map (eN.inv.hom (α i)) ≫
+        (e.app N).hom.hom i := by
+  subst d
+  simp only [pullbackTwistOfTrivial, Iso.trans_inv, Functor.mapIso_inv,
+    twistIso_inv_hom, DescentData.isoApp_inv, DescentData.comp_hom,
+    pullFunctorObjTwistIso_inv_hom, DescentData.pullFunctor_map_hom, Iso.symm_inv,
+    Category.assoc]
+  erw [Category.id_comp, Functor.mapIso_inv, Pseudofunctor.toDescentData_map_hom]
+  rfl
+
 end Pull
 
 /-! ### The difference of two descent data with invertible objects -/
@@ -405,6 +478,58 @@ lemma valInf_mul (c : UnitCocycle fun a ↦ (U a).ι) (a b d : ι) :
       U a ⊓ U b ⊓ U d ≤ U a ⊓ U d)).appTop (c.valInf a d) := by
   simp only [valInf, c.appTop_val, Scheme.homOfLE_homOfLE]
   exact c.val_mul _ _ _ (by simp) (by simp)
+
+private lemma val_homOfLE_inf (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) :
+    c.val (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i))
+      (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j))
+      (isPullback_opens_inf (U i) (U j)).w = c.valInf i j := by
+  rfl
+
+private lemma scalar_comp_twist
+    (D : qcohPseudofunctor.DescentData (fun i ↦ (U i).ι))
+    (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) (s : Γ((U i).toScheme, ⊤))
+    (t : Γ((U j).toScheme, ⊤))
+    (hs : (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i)).appTop s * c.valInf i j =
+      (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j)).appTop t) :
+    let p := S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i)
+    let q := S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j)
+    let h := (isPullback_opens_inf (U i) (U j)).w.symm
+    (qcohPseudofunctor.map p.op.toLoc).toFunctor.map (qcohSmul (D.obj i) s) ≫
+        (c.twist D).hom (p ≫ (U i).ι) p q rfl h =
+      D.hom (p ≫ (U i).ι) p q rfl h ≫
+        (qcohPseudofunctor.map q.op.toLoc).toFunctor.map (qcohSmul (D.obj j) t) := by
+  dsimp only
+  rw [map_qcohSmul, map_qcohSmul, ← Category.assoc,
+    ← qcohSmul_mul, val_homOfLE_inf c i j, hs, ← qcohSmul_naturality]
+
+/-- Chart scalars satisfying the twisted overlap equation define a morphism to the twist. -/
+def smulToTwistHom
+    (c : UnitCocycle (fun i ↦ (U i).ι)) (D : qcohPseudofunctor.DescentData (fun i ↦ (U i).ι))
+    (s : ∀ i : ι, Γ((U i).toScheme, ⊤))
+    (hs : ∀ i j, (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i)).appTop (s i) * c.valInf i j =
+      (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j)).appTop (s j)) : D ⟶ c.twist D :=
+  DescentData.homMkOfIsPullback (fun i ↦ qcohSmul (D.obj i) (s i))
+    (fun i j ↦ isPullback_opens_inf (U i) (U j))
+    (fun i j ↦ scalar_comp_twist D c i j _ _ (hs i j))
+
+/-- The chart component of the morphism to the twist is scalar multiplication. -/
+@[simp]
+lemma smulToTwistHom_hom
+    (c : UnitCocycle (fun i ↦ (U i).ι)) (D : qcohPseudofunctor.DescentData (fun i ↦ (U i).ι))
+    (s : ∀ i : ι, Γ((U i).toScheme, ⊤))
+    (hs : ∀ i j, (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i)).appTop (s i) * c.valInf i j =
+      (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j)).appTop (s j)) (i : ι) :
+    (c.smulToTwistHom D s hs).hom i = qcohSmul (D.obj i) (s i) :=
+  DescentData.homMkOfIsPullback_hom ..
+
+/-- On the underlying modules, the chart component is multiplication by the chart scalar. -/
+lemma smulToTwistHom_hom_hom
+    (c : UnitCocycle (fun i ↦ (U i).ι)) (D : qcohPseudofunctor.DescentData (fun i ↦ (U i).ι))
+    (s : ∀ i : ι, Γ((U i).toScheme, ⊤))
+    (hs : ∀ i j, (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i)).appTop (s i) * c.valInf i j =
+      (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j)).appTop (s j)) (i : ι) :
+    ((c.smulToTwistHom D s hs).hom i).hom = globalSectionsSmul (D.obj i).obj (s i) :=
+  congrArg InducedCategory.Hom.hom (c.smulToTwistHom_hom D s hs i)
 
 /-- The unit cocycle on an open cover with transition functions `g a b` on `U a ⊓ U b`, given
 `g a a = 1` and the cocycle identity on triple intersections. -/

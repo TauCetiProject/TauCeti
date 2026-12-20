@@ -41,7 +41,8 @@ For `0 ≤ f` and `3 f ≤ 1`, which holds for every neck length `L ≥ 0`, alon
 discs `‖w - c_i‖ < ‖a_i‖ / 2` of the three input ends are pairwise disjoint
 (`TauCeti.Floer.pairwise_add_le_norm_associativityCenter_sub`) and lie in the disc
 `‖w‖ ≤ 2 exp (2π)` on which the output datum vanishes
-(`TauCeti.Floer.norm_associativityCenter_add_le`), and for `0 < f` the scales do not vanish
+(`TauCeti.Floer.norm_associativityCenter_add_le`); the centers themselves lie in the disc
+`‖w‖ ≤ 3 / 2` (`TauCeti.Floer.norm_associativityCenter_le`). For `0 < f` the scales do not vanish
 (`TauCeti.Floer.associativityScale_ne_zero`). The same holds for the smaller discs
 `‖w - c_i‖ < ‖a_i‖ exp (-2π) / 2` on which the input data are supported
 (`TauCeti.Floer.pairwise_mul_exp_add_le_norm_associativityCenter_sub`,
@@ -438,14 +439,14 @@ theorem pairwise_add_le_norm_associativityCenter_sub (hf : 0 ≤ f) (hf₃ : 3 *
     exact hbc
   · exact absurd rfl hij
 
-/-- **The input discs stay inside the disc where the output datum vanishes.** For `0 ≤ f ≤ 1`,
-every input disc `‖w - c_i‖ < ‖a_i‖ / 2` along the associativity path lies in the disc
-`‖w‖ ≤ 2 exp (2π)`. -/
-theorem norm_associativityCenter_add_le (hf : 0 ≤ f) (hf₁ : f ≤ 1) (τ : ℝ) (i : Fin 3) :
-    ‖associativityCenter f τ i‖ + ‖associativityScale f τ i‖ / 2 ≤ 2 * Real.exp (2 * π) := by
-  have hexp : 2 ≤ Real.exp (2 * π) := by
-    have := Real.add_one_le_exp (2 * π)
-    linarith [Real.two_le_pi]
+/-- **The centers along the associativity path stay in the disc of radius `3 / 2`.** For
+`0 ≤ f ≤ 1`, the centers `0`, `f + (1 - f) β` and `1 - f β' + (β₁ - β₆) i` of the path, with
+`β`, `β'`, `β₁`, `β₆` values of the smooth transition in `[0, 1]`, have norm at most `3 / 2`: the
+first two lie in `[0, 1]`, and the third has real part in `[0, 1]` and imaginary part in
+`[-1, 1]`. So the part `|w| ≥ 2` of the output end stays at distance at least `|w| / 4` from every
+center. -/
+theorem norm_associativityCenter_le (hf : 0 ≤ f) (hf₁ : f ≤ 1) (τ : ℝ) (i : Fin 3) :
+    ‖associativityCenter f τ i‖ ≤ 3 / 2 := by
   have h₁ := smoothTransition.nonneg (8 * τ - 1)
   have h₁' := smoothTransition.le_one (8 * τ - 1)
   have h₂ := smoothTransition.nonneg (8 * τ - 2)
@@ -454,21 +455,37 @@ theorem norm_associativityCenter_add_le (hf : 0 ≤ f) (hf₁ : f ≤ 1) (τ : �
   have h₃' := smoothTransition.le_one (8 * τ - 3)
   have h₆ := smoothTransition.nonneg (8 * τ - 6)
   have h₆' := smoothTransition.le_one (8 * τ - 6)
-  have h₇' := smoothTransition.le_one (8 * τ - 7)
-  have hc : ‖associativityCenter f τ i‖ ≤ 2 := by
-    fin_cases i
-    · simp
-    · rw [Fin.mk_one, norm_associativityCenter_one hf hf₁]
-      nlinarith
-    · simp only [Fin.reduceFinMk]
-      refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
-      rw [associativityCenter_two_re, associativityCenter_two_im, abs_of_nonneg (by nlinarith)]
-      have : |smoothTransition (8 * τ - 1) - smoothTransition (8 * τ - 6)| ≤ 1 :=
+  fin_cases i
+  · norm_num
+  · rw [Fin.mk_one, norm_associativityCenter_one hf hf₁]
+    nlinarith [h₂, h₂']
+  · -- The real part lies in `[0, 1]` and the imaginary part in `[-1, 1]`, so `‖c‖² ≤ 2`.
+    simp only [Fin.reduceFinMk]
+    have hsq : ‖associativityCenter f τ 2‖ ^ 2 ≤ 2 := by
+      rw [Complex.sq_norm, Complex.normSq_apply, associativityCenter_two_re,
+        associativityCenter_two_im]
+      have hre₀ : 0 ≤ 1 - f * smoothTransition (8 * τ - 3) := by nlinarith
+      have hre₁ : 1 - f * smoothTransition (8 * τ - 3) ≤ 1 := by nlinarith
+      have him : |smoothTransition (8 * τ - 1) - smoothTransition (8 * τ - 6)| ≤ 1 :=
         abs_le.2 ⟨by linarith, by linarith⟩
-      nlinarith
+      nlinarith [him, abs_mul_abs_self (smoothTransition (8 * τ - 1) -
+        smoothTransition (8 * τ - 6)),
+        abs_nonneg (smoothTransition (8 * τ - 1) - smoothTransition (8 * τ - 6))]
+    nlinarith [norm_nonneg (associativityCenter f τ 2)]
+
+/-- **The input discs stay inside the disc where the output datum vanishes.** For `0 ≤ f ≤ 1`,
+every input disc `‖w - c_i‖ < ‖a_i‖ / 2` along the associativity path lies in the disc
+`‖w‖ ≤ 2 exp (2π)`. -/
+theorem norm_associativityCenter_add_le (hf : 0 ≤ f) (hf₁ : f ≤ 1) (τ : ℝ) (i : Fin 3) :
+    ‖associativityCenter f τ i‖ + ‖associativityScale f τ i‖ / 2 ≤ 2 * Real.exp (2 * π) := by
+  have hexp : 2 ≤ Real.exp (2 * π) := by
+    have := Real.add_one_le_exp (2 * π)
+    linarith [Real.two_le_pi]
+  have hc := norm_associativityCenter_le hf hf₁ τ i
   have ha : ‖associativityScale f τ i‖ ≤ 1 := by
     fin_cases i
     · rw [Fin.zero_eta, norm_associativityScale_zero hf]
+      have h₇' := smoothTransition.le_one (8 * τ - 7)
       nlinarith
     · rw [Fin.mk_one, norm_associativityScale_one hf]
       exact hf₁
@@ -531,6 +548,14 @@ theorem norm_associativityCenter_add_mul_exp_le_of_nonneg (hL : 0 ≤ L) (τ : �
         ‖associativityScale (Real.exp (-(2 * π * L)) / 4) τ i‖ * Real.exp (-(2 * π)) / 2 ≤
       2 * Real.exp (2 * π) :=
   norm_associativityCenter_add_mul_exp_le (by positivity)
+    (by linarith [Real.exp_le_one_iff.2 (by nlinarith [pi_pos] : -(2 * π * L) ≤ 0)]) τ i
+
+/-- **The centers along the path with a plumbing factor stay in the disc of radius `3 / 2`.** For
+the plumbing factor `f = exp (-2πL) / 4` of a neck length `L ≥ 0`, every center along the path has
+norm at most `3 / 2`. -/
+theorem norm_associativityCenter_le_of_nonneg (hL : 0 ≤ L) (τ : ℝ) (i : Fin 3) :
+    ‖associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i‖ ≤ 3 / 2 :=
+  norm_associativityCenter_le (by positivity)
     (by linarith [Real.exp_le_one_iff.2 (by nlinarith [pi_pos] : -(2 * π * L) ≤ 0)]) τ i
 
 /-- **The path starts at the plumbed configuration of `(a ⋆ b) ⋆ c`.** For `τ ≤ 0` and the
@@ -801,7 +826,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {H : Fin 3 → ℝ → M → ℝ} {Hout : ℝ → M → ℝ} {f : ℝ}
 
 /-- **The curvature along the associativity path is bounded uniformly.** Let the inputs `a`, `b`,

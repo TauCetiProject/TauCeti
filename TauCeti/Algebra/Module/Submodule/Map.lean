@@ -37,6 +37,7 @@ product `I • ⊤` into `I • ⊤` (`Submodule.map_mem_smul_top`).
 * `LinearMap.subtype_comp_submoduleMap`: the map to the image commutes with the inclusions
   of the submodule and its image.
 * `LinearMap.submoduleComapOrderIsoOfSurjective`: submodule correspondence along a surjection.
+* `LinearMap.isCoatomic_submodule_range`: coatomicity passes to the range.
 * `Submodule.comap_sup_eq_of_le_range`, `Submodule.comap_sup_of_surjective`: inverse image
   preserves binary suprema when one submodule lies in the range, in particular along a surjection.
 * `Submodule.comap_sup_eq_top_iff_of_surjective`: along a surjection, two inverse images span the
@@ -61,6 +62,8 @@ product `I • ⊤` into `I • ⊤` (`Submodule.map_mem_smul_top`).
   `e(p)` carries the trace of `W` in `p` onto the trace of `e(W)` in `e(p)`.
 * `LinearEquiv.ofSubmodules_ofBijective_apply`: the restriction to `p` and `q` of the equivalence
   defined by a bijective map `f` agrees with `f.restrict`.
+* `Submodule.map_map_symm_trans`: moving `p` by `e₀` and then by `e₀.symm.trans e` is moving it
+  by `e`.
 * `Submodule.map_mem_smul_top`: every `A`-linear map sends `I • ⊤` into `I • ⊤` for any
   `k`-submodule `I` of `A`.
 * `Submodule.inf_restrictScalars_eq_map_comap`: `P ⊓ W` is the image of the pullback of `P` to a
@@ -149,6 +152,16 @@ theorem _root_.LinearEquiv.ofSubmodules_ofBijective_apply (f : M →ₛₗ[τ₁
 
 end Equiv
 
+/-- Moving a submodule by `e₀` and then by `e₀.symm.trans e` is moving it by `e`. -/
+theorem map_map_symm_trans {N P : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid P]
+    [Module R P] (p : Submodule R M) (e₀ : M ≃ₗ[R] N) (e : M ≃ₗ[R] P) :
+    (p.map (e₀ : M →ₗ[R] N)).map ((e₀.symm.trans e : N ≃ₗ[R] P) : N →ₗ[R] P) =
+      p.map (e : M →ₗ[R] P) := by
+  rw [← map_comp]
+  congr 1
+  ext
+  simp
+
 /-- Every `A`-linear map sends `I • ⊤` into `I • ⊤` for any `k`-submodule `I` of `A`. -/
 theorem map_mem_smul_top {k : Type*} {A : Type*} [Semiring k] [Semiring A] [Module k A]
     {M : Type*} [AddCommMonoid M] [Module k M] [Module A M] [IsScalarTower k A M]
@@ -212,6 +225,16 @@ theorem submoduleComapOrderIsoOfSurjective_symm_apply (f : V →ₛₗ[σ] W) (h
     (P : Set.Ici (LinearMap.ker f)) :
     (submoduleComapOrderIsoOfSurjective f hf).symm P = P.val.map f :=
   (rfl)
+
+/-- Every proper submodule of the range lies in a maximal submodule if the same is
+true of the source. The range is a quotient via the surjective range restriction. -/
+theorem isCoatomic_submodule_range {S N : Type*} [Semiring S] [AddCommGroup N] [Module S N]
+    {τ : A →+* S} [RingHomSurjective τ] [IsCoatomic (Submodule A V)] (f : V →ₛₗ[τ] N) :
+    IsCoatomic (Submodule S (LinearMap.range f)) := by
+  -- Over a semiring the range inherits additive inverses from the image of the additive map.
+  let : AddCommGroup (LinearMap.range f) := inferInstanceAs (AddCommGroup f.toAddMonoidHom.range)
+  exact (f.rangeRestrict.submoduleComapOrderIsoOfSurjective
+    f.surjective_rangeRestrict).isCoatomic_iff.mpr inferInstance
 
 /-- Inverse image along a semilinear map preserves the binary supremum of two submodules, provided
 one of them lies in its range. This is the submodule form of `Subgroup.comap_sup_eq_of_le_range`,

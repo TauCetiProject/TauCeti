@@ -271,7 +271,7 @@ private theorem addHaar_image_criticalPoints_eq_zero_aux (k : ℕ) (hk1 : 1 ≤ 
     rcases subsingleton_or_nontrivial F with _ | _
     · simp [surjective_to_subsingleton]
     · have : Subsingleton E := Module.finrank_zero_iff.mp (Nat.le_zero.mp hE)
-      exact (Set.Subsingleton.image (fun x _ y _ ↦ Subsingleton.elim x y) f).measure_zero ν
+      exact (Set.Subsingleton.image f (fun x _ y _ ↦ Subsingleton.elim x y)).measure_zero ν
   | succ n ih =>
     intro E _ _ _ hE F _ _ _ _ _ ν _ hkEF U hU f hf
     -- A trivial target has no critical points at all.

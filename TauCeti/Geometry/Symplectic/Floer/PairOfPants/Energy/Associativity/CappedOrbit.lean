@@ -61,9 +61,12 @@ The members `τ ≥ 1` are treated in the same way, with the inputs of the plumb
 `x₃` are the inputs `0` and `1` of the inserted one. They do not depend on the intermediate
 Hamiltonian `G` of `(x₁ x₂) x₃`, and the constant is `∑ i, B i + Bout + 2 BG'`.
 
-The members `0 < τ < 1`, spheres with three moving input ends that are not plumbed, need a cap of
-the output glued from the caps of the inputs along a sphere with three holes, which is not
-constructed here.
+The members `0 < τ < 1`, spheres with three moving input ends that are not plumbed, have their cap
+of the output glued from the caps of the inputs in
+`TauCeti.Floer.SphericalCapClass.associativityGlue`. Their energy identity, energy cutoff and
+action bound, read on the plumbed sphere of `(x₁ x₂) x₃` through the flow
+`TauCeti.Floer.associativityFlow` moving the input discs, are stated for every member in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity.Flow`.
 
 ## Main results
 
@@ -237,7 +240,7 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate
 open Floer
 
 variable {E E' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace E']
-  {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold I (⊤ : ℕ∞) M]
   [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ}
   {Hout G G' : ℝ → M → ℝ} {L : ℝ}
 
