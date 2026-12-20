@@ -647,8 +647,12 @@ private abbrev braidedGenSignature : TensorSignature.{u, max u v} where
     | .inr (.inl p) => p.2.tensor p.1
     | .inr (.inr p) => p.1.tensor p.2
 
-private theorem projectObj_of (X : FreeMonoidalCategory S.Obj) :
+/-- Interpreting a word in the objects of `S` by the generating objects of the free braided
+category recovers the word. -/
+theorem projectObj_of (X : FreeMonoidalCategory S.Obj) :
     projectObj (D := S.FreeBraided) (fun a ↦ of a) X = ⟨X⟩ := by
+  -- Both sides unfold on the constructors of the word: `projectObj` sends `tensor` to `⊗`, and
+  -- the tensor product of `S.FreeBraided` is `tensor` on the underlying words.
   induction X with
   | of a => rfl
   | unit => rfl
