@@ -335,11 +335,6 @@ theorem frobeniusSubOne_surjective_iff_of_iso {M N : FrobeniusModuleCat σ} (e :
     ← Submodule.Quotient.subsingleton_iff, ← Submodule.Quotient.subsingleton_iff]
   exact (cokerEquivOfIso e).toEquiv.subsingleton_congr
 
-/-- Bijectivity of `frobeniusSubOne` is preserved by horizontal isomorphisms. -/
-theorem frobeniusSubOne_bijective_iff_of_iso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
-    Function.Bijective M.frobeniusSubOne ↔ Function.Bijective N.frobeniusSubOne :=
-  and_congr (frobeniusSubOne_injective_iff_of_iso e) (frobeniusSubOne_surjective_iff_of_iso e)
-
 end
 
 end TauCeti.FrobeniusModuleCat

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RepresentationTheory.Intertwining.Transport
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
 
 /-!
@@ -100,17 +101,7 @@ theorem extendScalarsRepEnd_baseChange_repr {ι : Type*} (b : Module.Basis ι K 
           (extendScalarsRepEnd (L := L) G N g
             ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv x))) i =
       g • ((b.baseChange L).repr x i) := by
-  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
-  induction x using TensorProduct.inductionOn with
-  | tmul a m =>
-    have hstep : extendScalarsRepEnd (L := L) G N g (e.inv (a ⊗ₜ[K] m)) =
-        e.inv ((g • a) ⊗ₜ[K] m) :=
-      extendScalarsRepEnd_inv_tmul G N g a m
-    rw [hstep, ModuleCat.hom_inv_apply,
-      Module.Basis.baseChange_repr_tmul, Module.Basis.baseChange_repr_tmul]
-    exact (smul_comm g (b.repr m i) a).symm
-  | add x y hx hy =>
-    -- The action is K-linear on the restriction of the L-module used by the two isomorphisms.
-    erw [map_add, map_add, map_add, map_add, add_apply, map_add, add_apply, smul_add, hx, hy]
+  rw [extendScalarsRepEnd_apply, ModuleCat.hom_inv_apply, ModuleCat.hom_inv_apply]
+  exact (b.map_baseChange_repr (Representation.ofDistribMulAction K G L g) x i).symm
 
 end ModuleCat

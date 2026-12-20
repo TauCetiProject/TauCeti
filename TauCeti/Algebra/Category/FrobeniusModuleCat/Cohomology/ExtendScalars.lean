@@ -101,14 +101,6 @@ theorem frobeniusSubOne_surjective_extendScalars_iff_of_ringEquiv :
     (extendScalarsSemilinearEquivOfRingEquiv_comp_frobeniusSubOne e h M).symm)).trans ?_
   exact EquivLike.comp_surjective _ _
 
-/-- Scalar extension along an intertwining ring isomorphism preserves and reflects bijectivity of
-`frobeniusSubOne`. -/
-theorem frobeniusSubOne_bijective_extendScalars_iff_of_ringEquiv :
-    Function.Bijective ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne ↔
-      Function.Bijective M.frobeniusSubOne :=
-  and_congr (frobeniusSubOne_injective_extendScalars_iff_of_ringEquiv e h M)
-    (frobeniusSubOne_surjective_extendScalars_iff_of_ringEquiv e h M)
-
 end RingEquiv
 
 end TauCeti.FrobeniusModuleCat

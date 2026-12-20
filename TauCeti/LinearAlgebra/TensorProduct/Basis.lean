@@ -320,14 +320,11 @@ theorem baseChange_repr_one_tmul (b : Basis ι R M) (m : M) :
 theorem exists_one_tmul_eq_of_baseChange_repr_mem_range (b : Basis ι R M) (y : S ⊗[R] M)
     (hy : ∀ i, (b.baseChange S).repr y i ∈ Set.range (algebraMap R S)) :
     ∃ m : M, (1 : S) ⊗ₜ[R] m = y := by
-  classical
-  choose a ha using hy
-  refine ⟨∑ i ∈ ((b.baseChange S).repr y).support, a i • b i, ?_⟩
-  rw [TensorProduct.tmul_sum]
-  refine Eq.trans ?_ ((b.baseChange S).linearCombination_repr y)
-  rw [Finsupp.linearCombination_apply, Finsupp.sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← ha, baseChange_apply, TensorProduct.tmul_smul, IsScalarTower.algebraMap_smul]
+  have hr : (b.baseChange S).repr y ∈ Set.range (Finsupp.mapRange (α := ι)
+      (algebraMap R S) (map_zero _)) := by rw [Finsupp.range_mapRange]; exact hy
+  obtain ⟨c, hc⟩ := hr
+  refine ⟨b.repr.symm c, (b.baseChange S).repr.injective ?_⟩
+  rw [b.baseChange_repr_one_tmul, LinearEquiv.apply_symm_apply, hc]
 
 /-- In a base-changed basis, the coordinates of `1 ⊗ₜ m` are those of `m`, mapped along
 `algebraMap R S`. -/

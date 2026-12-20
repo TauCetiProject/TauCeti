@@ -38,17 +38,8 @@ variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
   (M : FrobeniusModuleCat (σ : K →+* K))
 
-open _root_.ModuleCat (extendScalarsRepEnd extendScalarsRepEnd_inv_tmul
-  extendScalarsRepEnd_map_smul extendScalars_induction)
-
-private theorem extendScalars_frobenius_inv_tmul (c : L) (m : M.carrier) :
-    ((extendScalars (algebraMap K L) h).obj M).frobenius
-      ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv (c ⊗ₜ[K] m)) =
-      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
-        (τ c ⊗ₜ[K] M.frobenius m) := by
-  rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul,
-    ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
-  exact extendScalars_frobenius_tmul (algebraMap K L) h M c m
+open _root_.ModuleCat (extendScalarsRepEnd extendScalarsRepEnd_tmul
+  extendScalarsRepEnd_map_smul)
 
 private theorem extendScalarsRepEnd_commute_frobenius
     (G : Type*) [Monoid G] [MulSemiringAction G L] [SMulCommClass G K L]
@@ -57,19 +48,18 @@ private theorem extendScalarsRepEnd_commute_frobenius
     extendScalarsRepEnd (L := L) G M.carrier g
         (((extendScalars (algebraMap K L) h).obj M).frobenius v) =
       ((extendScalars (algebraMap K L) h).obj M).frobenius
-        (extendScalarsRepEnd (L := L) G M.carrier g v) :=
-  extendScalars_induction M.carrier
-    (motive := fun w ↦ extendScalarsRepEnd (L := L) G M.carrier g
-        (((extendScalars (algebraMap K L) h).obj M).frobenius w) =
-      ((extendScalars (algebraMap K L) h).obj M).frobenius
-        (extendScalarsRepEnd (L := L) G M.carrier g w))
-    (fun x y hx hy ↦ by
-      erw [map_add, map_add, hx, hy, map_add, map_add]
-      -- Restricting scalars preserves the underlying addition.
-      rfl)
-    (fun a m ↦ by
-      rw [extendScalars_frobenius_inv_tmul, extendScalarsRepEnd_inv_tmul,
-        extendScalarsRepEnd_inv_tmul, extendScalars_frobenius_inv_tmul, hτ]) v
+        (extendScalarsRepEnd (L := L) G M.carrier g v) := by
+  induction v using TensorProduct.inductionOn with
+  | add x y hx hy =>
+    erw [map_add, map_add, hx, hy, map_add, map_add]
+    -- Restricting scalars preserves the underlying addition.
+    rfl
+  | tmul a m =>
+    -- The tensor uses L restricted along algebraMap, while the Frobenius acts on L.
+    -- Unfold this restriction and the coercion of τ to a ring homomorphism.
+    erw [extendScalars_frobenius_tmul, extendScalarsRepEnd_tmul, extendScalarsRepEnd_tmul,
+      extendScalars_frobenius_tmul, hτ]
+    rfl
 
 /-- The canonical Galois descent data on the scalar extension
 `(extendScalars (algebraMap K L) h).obj M`, acting on the left factor by `g • (a ⊗ₜ m) =
@@ -151,18 +141,14 @@ private theorem toDescendOfExtendScalarsLinear_surjective :
   rw [toDescendOfExtendScalarsLinear_apply_val, hm]
   exact ModuleCat.inv_hom_apply e x
 
-private theorem toDescendOfExtendScalarsLinear_bijective :
-    Function.Bijective (toDescendOfExtendScalarsLinear G h M hτ) :=
-  ⟨toDescendOfExtendScalarsLinear_injective G h M hτ,
-    toDescendOfExtendScalarsLinear_surjective G h M hτ⟩
-
 /-- Over a Galois extension `L / K`, descending the canonical Galois descent data on the
 scalar extension of `M` recovers `M`. -/
 def descendOfExtendScalarsIso : M ≅ (ofExtendScalars G h M hτ).descend h :=
   let f : M.carrier ⟶ ((ofExtendScalars G h M hτ).descend h).carrier :=
     ModuleCat.ofHom (toDescendOfExtendScalarsLinear G h M hτ)
   have : IsIso f := (ConcreteCategory.isIso_iff_bijective f).mpr
-    (toDescendOfExtendScalarsLinear_bijective G h M hτ)
+    ⟨toDescendOfExtendScalarsLinear_injective G h M hτ,
+      toDescendOfExtendScalarsLinear_surjective G h M hτ⟩
   isoMkOfFrobenius (asIso f) fun m ↦ Subtype.ext <| by
     -- Expose the underlying map of the bundled isomorphism on the descent subtype.
     change (toDescendOfExtendScalarsLinear G h M hτ (M.frobenius m)).val =

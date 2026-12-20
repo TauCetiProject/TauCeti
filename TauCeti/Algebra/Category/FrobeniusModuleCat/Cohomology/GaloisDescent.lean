@@ -257,12 +257,6 @@ theorem descend_frobeniusSubOne_surjective (hs : Function.Surjective M.frobenius
   exact LinearMap.range_eq_top.mp
     (Submodule.Quotient.subsingleton_iff.mp (D.cokerDescendEquiv h).toEquiv.subsingleton)
 
-/-- When `#G` is invertible in `K^{σ = 1}`, bijectivity of `frobeniusSubOne` descends along Galois
-descent data. -/
-theorem descend_frobeniusSubOne_bijective (hb : Function.Bijective M.frobeniusSubOne) :
-    Function.Bijective (D.descend h).frobeniusSubOne :=
-  ⟨D.descend_frobeniusSubOne_injective h hb.1, D.descend_frobeniusSubOne_surjective h hb.2⟩
-
 end Average
 
 end CommRing
@@ -347,16 +341,6 @@ theorem frobeniusSubOne_surjective_of_extendScalars [Fintype G]
     Function.Surjective M.frobeniusSubOne :=
   (frobeniusSubOne_surjective_iff_of_iso (descendOfExtendScalarsIso G h M hτ)).mpr
     ((ofExtendScalars G h M hτ).descend_frobeniusSubOne_surjective h hs)
-
-include hτ in
-/-- Bijectivity of `frobeniusSubOne` descends from scalar extension along a finite Galois field
-extension of order invertible in the fixed ring. -/
-theorem frobeniusSubOne_bijective_of_extendScalars [Fintype G]
-    [Invertible (Fintype.card G : (σ : K →+* K).eqLocus (RingHom.id K))]
-    (hb : Function.Bijective ((extendScalars (algebraMap K L) h).obj M).frobeniusSubOne) :
-    Function.Bijective M.frobeniusSubOne :=
-  ⟨frobeniusSubOne_injective_of_extendScalars h M hb.1,
-    frobeniusSubOne_surjective_of_extendScalars G h M hτ hb.2⟩
 
 end Field
 
