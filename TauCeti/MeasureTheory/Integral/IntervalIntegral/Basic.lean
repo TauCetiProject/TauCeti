@@ -26,6 +26,8 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.norm_integral_smul_eq_norm_integral_abs_smul`: replacing a real weight
   of constant weak sign almost everywhere by its absolute value preserves the norm of an interval
   integral, without integrability or completeness assumptions.
+* `TauCeti.intervalIntegral.integral_eq_neg_integral_comp_neg`: the substitution `t ↦ -t` turns
+  the integral over `a..b` into minus the integral over `-a..-b`.
 * `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_fin` and
   `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_Ico_int`: additivity of interval
   integrals over `Fin`-indexed and `ℤ`-indexed (`Finset.Ico a n`) partitions.
@@ -161,12 +163,12 @@ namespace TauCeti
 
 namespace intervalIntegral
 
-/-- Reflection of an integral from `0` to `x`. -/
-theorem integral_zero_eq_integral_zero_neg {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (g : ℝ → E) (x : ℝ) :
-    ∫ t in (0 : ℝ)..x, g t = ∫ t in (0 : ℝ)..-x, -g (-t) := by
-  rw [intervalIntegral.integral_neg, intervalIntegral.integral_comp_neg, neg_neg, neg_zero,
-    ← intervalIntegral.integral_symm]
+/-- **Reflection of an interval integral.** The substitution `t ↦ -t` negates both endpoints, in
+the same order, and changes the sign of the integral. -/
+theorem integral_eq_neg_integral_comp_neg {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : ℝ → E) (a b : ℝ) :
+    ∫ t in a..b, g t = -∫ t in -a..-b, g (-t) := by
+  rw [intervalIntegral.integral_comp_neg, neg_neg, neg_neg, ← intervalIntegral.integral_symm]
 
 /-- For ordered endpoints and a measure giving points zero mass, the closed interval integral
 agrees with the oriented interval integral. -/

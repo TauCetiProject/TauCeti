@@ -16,6 +16,8 @@ Mathlib's `intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le` evaluates `∫ 
 integrable. When `f` is nonnegative on `(a, b)` the integrability is automatic
 (`intervalIntegral.integrableOn_deriv_of_nonneg`), which matters for integrands that are unbounded
 at an endpoint, such as `1 / √(x - a)`. This file records the combined statement.
+It also records the form of FTC-2 for an antiderivative on `(a, b]` that has a limit, and not
+necessarily a value, at the left endpoint.
 
 In the converse direction, FTC-1 recovers the derivative of a `T`-periodic function `x` from the
 integral equation `x(t) - x(0) = ∫₀ᵗ Y` over a single period `[0, T]`, when `Y` is continuous and
@@ -41,6 +43,7 @@ continuous there, the repeated integral `∫_a^x ∫_a^v f` is `x • ∫_a^x f 
 ## Main declarations
 
 * `TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le_of_nonneg`
+* `TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto_nhdsGT`
 * `TauCeti.intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT`
 * `TauCeti.intervalIntegral.hasDerivWithinAt_integral`
 * `TauCeti.intervalIntegral.integral_integral_eq_smul_integral_sub_add`
@@ -60,15 +63,16 @@ namespace TauCeti
 namespace intervalIntegral
 
 open Filter in
-/-- If a primitive tends to zero at the left endpoint, its value at the right endpoint
-equals the integral of its derivative on the interval. -/
-theorem integral_eq_of_hasDerivAt_of_tendsto_zero {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {G g : ℝ → E} {a b : ℝ} (hab : a < b)
+/-- **FTC-2 with a limit at the left endpoint.** If `G` has derivative `g` on `(a, b]`, where `g` is
+interval integrable on `[a, b]`, and `G` tends to `m` at `a` from the right, then
+`∫ t in a..b, g t = G b - m`. The value of `G` at `a` does not matter. -/
+theorem integral_eq_sub_of_hasDerivAt_of_tendsto_nhdsGT {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {G g : ℝ → E} {a b : ℝ} {m : E} (hab : a < b)
     (hd : ∀ t ∈ Ioc a b, HasDerivAt G (g t) t) (hi : IntervalIntegrable g volume a b)
-    (h0 : Tendsto G (𝓝[>] a) (𝓝 0)) : ∫ t in a..b, g t = G b := by
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto hab
-    (fun t ht => hd t ⟨ht.1, ht.2.le⟩) hi h0
-    ((hd b ⟨hab, le_rfl⟩).continuousAt.tendsto.mono_left nhdsWithin_le_nhds), sub_zero]
+    (ha : Tendsto G (𝓝[>] a) (𝓝 m)) : ∫ t in a..b, g t = G b - m :=
+  intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto hab
+    (fun t ht => hd t ⟨ht.1, ht.2.le⟩) hi ha
+    ((hd b ⟨hab, le_rfl⟩).continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
 
 /-- **FTC-2 for a nonnegative derivative.** If `F` is continuous on `[a, b]` and has derivative
 `f x ≥ 0` at every `x ∈ (a, b)`, then `∫ x in a..b, f x = F b - F a`; the integrability of `f`

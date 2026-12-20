@@ -39,7 +39,8 @@ power satisfies `(at)^ν = a^ν t^ν`, so `t ↦ J_ν(at)` is `a^ν t^ν` times 
 for every complex `a`. In particular `J_ν(a ·)` and `J_ν(b ·)` are orthogonal on `[0, x]` with
 weight `t` when `J_ν(ax) = J_ν(bx) = 0` and `a² ≠ b²`, for arbitrary complex zeros; with `b` the
 conjugate of `a` this is the classical route to the reality of the zeros of `J_ν` for real
-`ν > −1`.
+`ν > −1`. The orthogonality relation is stated for every order `ν`: when the integrand is not
+integrable, its integral is `0` by convention.
 
 ## Main results
 
@@ -96,15 +97,15 @@ theorem hasDerivAt_lommel {u u₁ v v₁ : 𝕜 → ℂ} {ν σ a b : ℂ} {z : 
   have hz' : algebraMap 𝕜 ℂ z ≠ 0 := (map_ne_zero _).2 hz
   refine ((algebraMapCLM 𝕜 ℂ).hasDerivAt.mul
     (((hu₁.const_mul a).mul hv).sub ((hu.const_mul b).mul hv₁))).congr_deriv ?_
-  simp
+  simp only [algebraMapCLM_apply, map_one, Pi.sub_apply, Pi.mul_apply, one_mul]
   field_simp
   ring
 
-/-- **Lommel's second primitive** (DLMF 10.22.5). Let `u₀`, `u`, `u₁` satisfy at `z ≠ 0` the
+/-- **Lommel's second primitive** (DLMF 10.22.5). Let `u₀`, `u`, `u₁` satisfy at `z` the
 recurrences of `𝒞_{ν−1}(az)`, `𝒞_ν(az)`, `𝒞_{ν+1}(az)`, for instance those of `J` with `σ = 1`, and
 let `v₀`, `v`, `v₁` satisfy the same recurrences. Then `z² (2 u v − u₀ v₁ − u₁ v₀) / 4` has
 derivative `z u v` at `z`. The variable may be real or complex. -/
-theorem hasDerivAt_lommel_self {u₀ u u₁ v₀ v v₁ : 𝕜 → ℂ} {ν σ a : ℂ} {z : 𝕜} (hz : z ≠ 0)
+theorem hasDerivAt_lommel_self {u₀ u u₁ v₀ v v₁ : 𝕜 → ℂ} {ν σ a : ℂ} {z : 𝕜}
     (hu₀ : HasDerivAt u₀ ((ν - 1) / algebraMap 𝕜 ℂ z * u₀ z - a * σ * u z) z)
     (hu : HasDerivAt u (a / 2 * (u₀ z - σ * u₁ z)) z)
     (hu₁ : HasDerivAt u₁ (a * u z - (ν + 1) / algebraMap 𝕜 ℂ z * u₁ z) z)
@@ -114,10 +115,13 @@ theorem hasDerivAt_lommel_self {u₀ u u₁ v₀ v v₁ : 𝕜 → ℂ} {ν σ a
     HasDerivAt
       (fun w => algebraMap 𝕜 ℂ w ^ 2 * (2 * u w * v w - u₀ w * v₁ w - u₁ w * v₀ w) / 4)
       (algebraMap 𝕜 ℂ z * u z * v z) z := by
-  have hz' : algebraMap 𝕜 ℂ z ≠ 0 := (map_ne_zero _).2 hz
   refine ((((algebraMapCLM 𝕜 ℂ).hasDerivAt.pow 2).mul
     ((((hu.const_mul 2).mul hv).sub (hu₀.mul hv₁)).sub (hu₁.mul hv₀))).div_const 4).congr_deriv ?_
-  simp
+  simp only [Nat.cast_ofNat, algebraMapCLM_apply, Nat.add_one_sub_one, pow_one, map_one, mul_one,
+    Pi.sub_apply, Pi.mul_apply, Pi.pow_apply]
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  have hz' : algebraMap 𝕜 ℂ z ≠ 0 := (map_ne_zero _).2 hz
   field_simp
   ring
 
@@ -130,7 +134,7 @@ section Scaled
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
 
 /-- Lommel's first primitive for `J_ν`, from the derivative formula for `w ↦ J_μ(cw)`. -/
-private theorem hasDerivAt_lommel_besselJ_aux (ν : ℂ) {a b : ℂ} {z : 𝕜} (hz : z ≠ 0)
+private theorem hasDerivAt_lommel_besselJ_aux (ν : ℂ) {a b : ℂ} {z : 𝕜}
     (h : ∀ c ∈ ({a, b} : Set ℂ), ∀ μ, HasDerivAt (fun w => besselJ μ (c * algebraMap 𝕜 ℂ w))
       (μ / algebraMap 𝕜 ℂ z * besselJ μ (c * algebraMap 𝕜 ℂ z) -
         c * besselJ (μ + 1) (c * algebraMap 𝕜 ℂ z)) z) :
@@ -139,14 +143,20 @@ private theorem hasDerivAt_lommel_besselJ_aux (ν : ℂ) {a b : ℂ} {z : 𝕜} 
           b * besselJ ν (a * algebraMap 𝕜 ℂ w) * besselJ (ν + 1) (b * algebraMap 𝕜 ℂ w)))
       ((a ^ 2 - b ^ 2) * algebraMap 𝕜 ℂ z * besselJ ν (a * algebraMap 𝕜 ℂ z) *
         besselJ ν (b * algebraMap 𝕜 ℂ z)) z := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · -- `J₁(cw)` has derivative `c/2` at `0`, so the formula for order `1` forces `a = b = 0`
+    have h0 (c : ℂ) (hc : c ∈ ({a, b} : Set ℂ)) : c = 0 := by
+      simpa [besselJ_zero] using
+        (hasDerivAt_besselJ_const_mul_of_succ (h c hc 1)).unique (h c hc 1)
+    simp [h0 a (by simp), h0 b (by simp), hasDerivAt_const]
   have h₁ (c : ℂ) (hc : c ∈ ({a, b} : Set ℂ)) :=
-    hasDerivAt_besselJ_const_mul_of_succ hz (h c hc (ν + 1))
+    hasDerivAt_besselJ_const_mul_of_succ (h c hc (ν + 1))
   simp only [add_sub_cancel_right] at h₁
   exact hasDerivAt_lommel (σ := 1) hz (by simpa only [mul_one] using h a (by simp) ν)
     (h₁ a (by simp)) (by simpa only [mul_one] using h b (by simp) ν) (h₁ b (by simp))
 
 /-- Lommel's second primitive for `J_ν`, from the derivative formula for `w ↦ J_μ(aw)`. -/
-private theorem hasDerivAt_lommel_besselJ_self_aux (ν : ℂ) {a : ℂ} {z : 𝕜} (hz : z ≠ 0)
+private theorem hasDerivAt_lommel_besselJ_self_aux (ν : ℂ) {a : ℂ} {z : 𝕜}
     (h : ∀ μ, HasDerivAt (fun w => besselJ μ (a * algebraMap 𝕜 ℂ w))
       (μ / algebraMap 𝕜 ℂ z * besselJ μ (a * algebraMap 𝕜 ℂ z) -
         a * besselJ (μ + 1) (a * algebraMap 𝕜 ℂ z)) z) :
@@ -157,14 +167,13 @@ private theorem hasDerivAt_lommel_besselJ_self_aux (ν : ℂ) {a : ℂ} {z : �
       ((ν - 1) / algebraMap 𝕜 ℂ z * besselJ (ν - 1) (a * algebraMap 𝕜 ℂ z) -
         a * 1 * besselJ ν (a * algebraMap 𝕜 ℂ z)) z := by
     simpa only [sub_add_cancel, mul_one] using h (ν - 1)
-  have h₁ := hasDerivAt_besselJ_const_mul_of_succ hz (h (ν + 1))
+  have h₁ := hasDerivAt_besselJ_const_mul_of_succ (h (ν + 1))
   rw [add_sub_cancel_right] at h₁
   have h₂ := (h ν).congr_deriv (g' := a / 2 * (besselJ (ν - 1) (a * algebraMap 𝕜 ℂ z) -
       1 * besselJ (ν + 1) (a * algebraMap 𝕜 ℂ z))) (by
-    linear_combination
-      two_mul_div_mul_besselJ_const_mul ν a ((map_ne_zero (algebraMap 𝕜 ℂ)).2 hz) / 2)
+    linear_combination ((h ν).unique (hasDerivAt_besselJ_const_mul_of_succ (h ν))) / 2)
   convert hasDerivAt_lommel_self (σ := 1) (u := fun w => besselJ ν (a * algebraMap 𝕜 ℂ w))
-    (v := fun w => besselJ ν (a * algebraMap 𝕜 ℂ w)) hz h₀ h₂ h₁ h₀ h₂ h₁ using 1
+    (v := fun w => besselJ ν (a * algebraMap 𝕜 ℂ w)) h₀ h₂ h₁ h₀ h₂ h₁ using 1
   · funext w
     ring
   · ring
@@ -179,7 +188,7 @@ theorem hasDerivAt_lommel_besselJ (ν : ℂ) {a b z : ℂ} (ha : a * z ∈ slitP
     HasDerivAt (fun w => w * (a * besselJ (ν + 1) (a * w) * besselJ ν (b * w) -
         b * besselJ ν (a * w) * besselJ (ν + 1) (b * w)))
       ((a ^ 2 - b ^ 2) * z * besselJ ν (a * z) * besselJ ν (b * z)) z := by
-  refine hasDerivAt_lommel_besselJ_aux ν (right_ne_zero_of_mul (slitPlane_ne_zero ha)) ?_
+  refine hasDerivAt_lommel_besselJ_aux ν ?_
   rintro c (rfl | rfl) μ
   exacts [hasDerivAt_besselJ_const_mul μ ha, hasDerivAt_besselJ_const_mul μ hb]
 
@@ -190,8 +199,7 @@ theorem hasDerivAt_lommel_besselJ_self (ν : ℂ) {a z : ℂ} (ha : a * z ∈ sl
     HasDerivAt (fun w => w ^ 2 / 2 *
         (besselJ ν (a * w) ^ 2 - besselJ (ν - 1) (a * w) * besselJ (ν + 1) (a * w)))
       (z * besselJ ν (a * z) ^ 2) z :=
-  hasDerivAt_lommel_besselJ_self_aux ν (right_ne_zero_of_mul (slitPlane_ne_zero ha))
-    fun μ => hasDerivAt_besselJ_const_mul μ ha
+  hasDerivAt_lommel_besselJ_self_aux ν fun μ => hasDerivAt_besselJ_const_mul μ ha
 
 /-! ### Behaviour at `0` -/
 
@@ -265,22 +273,24 @@ theorem sq_sub_sq_mul_integral_mul_besselJ_mul_besselJ {ν : ℂ} (hν : -1 < ν
         x * (a * besselJ (ν + 1) (a * x) * besselJ ν (b * x) -
           b * besselJ ν (a * x) * besselJ (ν + 1) (b * x)) := by
     rw [← intervalIntegral.integral_const_mul]
-    refine TauCeti.intervalIntegral.integral_eq_of_hasDerivAt_of_tendsto_zero
+    refine (TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto_nhdsGT (m := 0)
       (G := fun t : ℝ => (t : ℂ) * (a * besselJ (ν + 1) (a * t) * besselJ ν (b * t) -
-        b * besselJ ν (a * t) * besselJ (ν + 1) (b * t))) hx (fun t ht => ?_) ?_ ?_
-    · simpa only [coe_algebraMap, mul_assoc] using hasDerivAt_lommel_besselJ_aux (𝕜 := ℝ) ν ht.1.ne'
+        b * besselJ ν (a * t) * besselJ (ν + 1) (b * t))) hx (fun t ht => ?_) ?_ ?_).trans
+      (sub_zero _)
+    · simpa only [coe_algebraMap, mul_assoc] using hasDerivAt_lommel_besselJ_aux (𝕜 := ℝ) ν
         fun c _ μ => hasDerivAt_besselJ_const_mul_ofReal μ c ht.1.ne'
     · simpa using (intervalIntegrable_pow_mul_besselJ_mul_besselJ (n := 1) (μ := ν) (ν := ν)
-        (by norm_num; linarith) a b x).const_mul (a ^ 2 - b ^ 2)
+        (by rw [Nat.cast_one]; linarith) a b x).const_mul (a ^ 2 - b ^ 2)
     · have h₁ := (tendsto_pow_mul_besselJ_mul_besselJ (n := 1) (μ := ν + 1) (ν := ν)
-        (by norm_num; linarith) a b).const_mul a
+        (by simp only [Nat.cast_one, add_re, one_re]; linarith) a b).const_mul a
       have h₂ := (tendsto_pow_mul_besselJ_mul_besselJ (n := 1) (μ := ν) (ν := ν + 1)
-        (by norm_num; linarith) a b).const_mul b
+        (by simp only [Nat.cast_one, add_re, one_re]; linarith) a b).const_mul b
       simpa only [mul_zero, sub_zero] using (h₁.sub h₂).congr fun t => by ring
   rcases lt_trichotomy x 0 with hx | rfl | hx
-  · rw [TauCeti.intervalIntegral.integral_zero_eq_integral_zero_neg]
+  · rw [TauCeti.intervalIntegral.integral_eq_neg_integral_comp_neg, neg_zero]
     have h := key (-a) (-b) (neg_pos.2 hx)
     simp only [ofReal_neg, neg_sq, neg_mul, mul_neg, neg_neg] at h ⊢
+    rw [intervalIntegral.integral_neg]
     linear_combination h
   · simp
   · exact key a b hx
@@ -293,33 +303,103 @@ theorem integral_mul_besselJ_sq {ν : ℂ} (hν : -1 < ν.re) (a : ℂ) (x : ℝ
   have key (a : ℂ) {x : ℝ} (hx : 0 < x) : ∫ t in (0 : ℝ)..x, (t : ℂ) * besselJ ν (a * t) ^ 2 =
       x ^ 2 / 2 *
         (besselJ ν (a * x) ^ 2 - besselJ (ν - 1) (a * x) * besselJ (ν + 1) (a * x)) := by
-    refine TauCeti.intervalIntegral.integral_eq_of_hasDerivAt_of_tendsto_zero
+    refine (TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto_nhdsGT (m := 0)
       (G := fun t : ℝ => (t : ℂ) ^ 2 / 2 *
         (besselJ ν (a * t) ^ 2 - besselJ (ν - 1) (a * t) * besselJ (ν + 1) (a * t))) hx
-      (fun t ht => ?_) ?_ ?_
-    · exact hasDerivAt_lommel_besselJ_self_aux (𝕜 := ℝ) ν ht.1.ne'
+      (fun t ht => ?_) ?_ ?_).trans (sub_zero _)
+    · exact hasDerivAt_lommel_besselJ_self_aux (𝕜 := ℝ) ν
         fun μ => hasDerivAt_besselJ_const_mul_ofReal μ a ht.1.ne'
     · simpa [sq, mul_assoc] using intervalIntegrable_pow_mul_besselJ_mul_besselJ (n := 1) (μ := ν)
-        (ν := ν) (by norm_num; linarith) a a x
+        (ν := ν) (by rw [Nat.cast_one]; linarith) a a x
     · have h₁ := (tendsto_pow_mul_besselJ_mul_besselJ (n := 2) (μ := ν) (ν := ν)
-        (by norm_num; linarith) a a).const_mul 2⁻¹
+        (by rw [Nat.cast_ofNat]; linarith) a a).const_mul 2⁻¹
       have h₂ := (tendsto_pow_mul_besselJ_mul_besselJ (n := 2) (μ := ν - 1) (ν := ν + 1)
-        (by norm_num; linarith) a a).const_mul 2⁻¹
+        (by simp only [Nat.cast_ofNat, add_re, sub_re, one_re]; linarith) a a).const_mul 2⁻¹
       simpa only [mul_zero, sub_zero] using (h₁.sub h₂).congr fun t => by ring
   rcases lt_trichotomy x 0 with hx | rfl | hx
-  · rw [TauCeti.intervalIntegral.integral_zero_eq_integral_zero_neg]
+  · rw [TauCeti.intervalIntegral.integral_eq_neg_integral_comp_neg, neg_zero]
     simpa using key (-a) (neg_pos.2 hx)
   · simp
   · exact key a hx
 
-/-- **Orthogonality at zeros** (DLMF 10.22.37 for distinct zeros): for `Re ν > −1`, if `ax` and
-`bx` are zeros of `J_ν`, real or complex, and `a² ≠ b²`, then `∫₀ˣ t J_ν(at) J_ν(bt) dt = 0`. -/
-theorem integral_mul_besselJ_mul_besselJ_eq_zero {ν a b : ℂ} {x : ℝ} (hν : -1 < ν.re)
+/-- For `Re ν ≤ −1` with `ν` not a negative integer, and `a`, `b` nonzero, `t J_ν(at) J_ν(bt)` is
+not integrable at `0`: it is `t^{1 + 2ν}` times a continuous function that does not vanish at
+`0`. -/
+private theorem not_intervalIntegrable_mul_besselJ_mul_besselJ {ν a b : ℂ} {x : ℝ} (hx : 0 < x)
+    (hν : ν.re ≤ -1) (hΓ : Gamma (ν + 1) ≠ 0) (ha : a ≠ 0) (hb : b ≠ 0) :
+    ¬IntervalIntegrable (fun t : ℝ => (t : ℂ) * besselJ ν (a * t) * besselJ ν (b * t))
+      volume 0 x := by
+  intro hi
+  have hc := continuous_besselJEntire_mul ν ν a b
+  set F : ℝ → ℂ := fun t => a ^ ν * b ^ ν * besselJEntire ν (a ^ 2 * (t : ℂ) ^ 2) *
+    besselJEntire ν (b ^ 2 * (t : ℂ) ^ 2)
+  have hF0 : F 0 ≠ 0 := by simp [F, hΓ, ha, hb, cpow_eq_zero_iff]
+  obtain ⟨δ, hδ, hFδ⟩ := Metric.eventually_nhds_iff.1 (hc.continuousAt.eventually_ne hF0)
+  set y := min x (δ / 2)
+  have hy : 0 < y := lt_min hx (half_pos hδ)
+  have hF (t : ℝ) (ht : t ∈ Icc 0 y) : F t ≠ 0 := hFδ <| by
+    rw [Real.dist_0_eq_abs, abs_of_nonneg ht.1]
+    linarith [ht.2.trans (min_le_right x (δ / 2))]
+  have hi' : IntervalIntegrable (fun t : ℝ => (t : ℂ) ^ (1 + ν + ν)) volume 0 y := by
+    have hsub : uIcc 0 y ⊆ uIcc 0 x := by
+      rw [uIcc_of_le hy.le, uIcc_of_le hx.le]
+      exact Icc_subset_Icc_right (min_le_left _ _)
+    refine ((hi.mono_set hsub).mul_continuousOn (g := fun t => (F t)⁻¹) ?_).congr fun t ht => ?_
+    · rw [uIcc_of_le hy.le]
+      exact hc.continuousOn.inv₀ hF
+    · rw [uIoc_of_le hy.le] at ht
+      have h := pow_mul_besselJ_mul_besselJ_eq 1 ν ν a b ht.1
+      simp only [pow_one, Nat.cast_one] at h
+      exact (congrArg (· * (F t)⁻¹) h).trans (mul_inv_cancel_right₀ (hF t ⟨ht.1.le, ht.2⟩) _)
+  rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hy.le,
+    intervalIntegral.integrableOn_Ioo_cpow_iff hy] at hi'
+  simp only [add_re, one_re] at hi'
+  linarith
+
+/-- **Orthogonality at zeros** (DLMF 10.22.37 for distinct zeros): if `ax` and `bx` are zeros of
+`J_ν`, real or complex, and `a² ≠ b²`, then `∫₀ˣ t J_ν(at) J_ν(bt) dt = 0`. For `Re ν > −1` the
+integrand is integrable (`Complex.intervalIntegrable_pow_mul_besselJ_mul_besselJ`). For other
+orders it need not be, and the integral is then `0` by convention. -/
+theorem integral_mul_besselJ_mul_besselJ_eq_zero {ν a b : ℂ} {x : ℝ}
     (hab : a ^ 2 ≠ b ^ 2) (ha : besselJ ν (a * x) = 0) (hb : besselJ ν (b * x) = 0) :
     ∫ t in (0 : ℝ)..x, (t : ℂ) * besselJ ν (a * t) * besselJ ν (b * t) = 0 := by
-  have h := sq_sub_sq_mul_integral_mul_besselJ_mul_besselJ hν a b x
-  rw [ha, hb, mul_zero, mul_zero, zero_mul, sub_zero, mul_zero] at h
-  exact (mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 hab)
+  -- the case `Re ν > −1` is Lommel's first integral
+  have key {ν : ℂ} (hν : -1 < ν.re) (ha : besselJ ν (a * x) = 0) (hb : besselJ ν (b * x) = 0) :
+      ∫ t in (0 : ℝ)..x, (t : ℂ) * besselJ ν (a * t) * besselJ ν (b * t) = 0 := by
+    have h := sq_sub_sq_mul_integral_mul_besselJ_mul_besselJ hν a b x
+    rw [ha, hb, mul_zero, mul_zero, zero_mul, sub_zero, mul_zero] at h
+    exact (mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 hab)
+  rcases lt_or_ge (-1) ν.re with hν | hν
+  · exact key hν ha hb
+  have hν0 : ν ≠ 0 := fun h => by norm_num [h] at hν
+  by_cases hΓ : Gamma (ν + 1) = 0
+  · -- `ν` is a negative integer `-k`, and `J_ν = (-1)ᵏ J_k`
+    obtain ⟨m, hm⟩ := (Gamma_eq_zero_iff _).1 hΓ
+    have hJ (u : ℂ) : besselJ ν u = (-1) ^ (m + 1) * besselJ (m + 1 : ℕ) u := by
+      have h := besselJ_neg_int (m + 1 : ℕ) u
+      rwa [show (-((m + 1 : ℕ) : ℤ) : ℂ) = ν by push_cast; linear_combination -hm,
+        zpow_natCast] at h
+    have hs : (-1 : ℂ) ^ (m + 1) ≠ 0 := by simp
+    have hm' : -1 < ((m + 1 : ℕ) : ℂ).re := by
+      rw [natCast_re]
+      exact neg_one_lt_zero.trans_le (Nat.cast_nonneg _)
+    rw [hJ] at ha hb
+    rw [intervalIntegral.integral_congr (g := fun t : ℝ => ((-1 : ℂ) ^ (m + 1)) ^ 2 *
+        (t * besselJ (m + 1 : ℕ) (a * t) * besselJ (m + 1 : ℕ) (b * t)))
+        fun t _ => by simp only [hJ]; ring,
+      intervalIntegral.integral_const_mul, key hm' ((mul_eq_zero.1 ha).resolve_left hs)
+        ((mul_eq_zero.1 hb).resolve_left hs), mul_zero]
+  rcases eq_or_ne a 0 with rfl | ha0
+  · simp [besselJ_zero, hν0]
+  rcases eq_or_ne b 0 with rfl | hb0
+  · simp [besselJ_zero, hν0]
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · rw [TauCeti.intervalIntegral.integral_eq_neg_integral_comp_neg, neg_zero]
+    simpa using intervalIntegral.integral_undef (not_intervalIntegrable_mul_besselJ_mul_besselJ
+      (neg_pos.2 hx) hν hΓ (neg_ne_zero.2 ha0) (neg_ne_zero.2 hb0))
+  · exact intervalIntegral.integral_same
+  · exact intervalIntegral.integral_undef
+      (not_intervalIntegrable_mul_besselJ_mul_besselJ hx hν hΓ ha0 hb0)
 
 /-- **Normalization at a zero** (DLMF 10.22.37 for equal zeros): for `Re ν > −1`, if `ax` is a zero
 of `J_ν`, real or complex, then `∫₀ˣ t J_ν(at)² dt = x² J_{ν+1}(ax)² / 2`. -/

@@ -42,6 +42,8 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
 
 * `Complex.hasDerivAt_besselJ`: `J_ν′(z) = (ν / z) J_ν(z) − J_{ν+1}(z)` on the slit plane, and
   `Complex.hasDerivAt_besselJ'`: `J_ν′(z) = J_{ν−1}(z) − (ν / z) J_ν(z)` (DLMF 10.6.2).
+* `Complex.hasDerivAt_besselJ_const_mul`, `Complex.hasDerivAt_besselJ_const_mul'`: the same two
+  formulas for `w ↦ J_ν(aw)`, where `aw` lies on the slit plane.
 * `Complex.besselJ_sub_one_add_besselJ_add_one`, `Complex.besselJ_sub_one_sub_besselJ_add_one`:
   `J_{ν−1}(z) + J_{ν+1}(z) = (2ν/z) J_ν(z)` and `J_{ν−1}(z) − J_{ν+1}(z) = 2 J_ν′(z)`
   (DLMF 10.6.1).

@@ -19,8 +19,9 @@ Mathlib defines the Bessel function of the first kind `Complex.besselJ ν z` thr
 hypergeometric function `₀F₁`, establishes its parity and `J_{-n}(z) = (-1)^n J_n(z)` for integer
 orders, and proves analyticity on `Complex.slitPlane` (and on all of `ℂ` for integer orders).
 
-This file develops the power series, full-period circle integrals and polar plane integrals of
-`Complex.besselJ`, paralleling the real modified-Bessel development in
+This file develops the power series, the dependence of `J_ν(at)` on a real variable `t`, full-period
+circle integrals and polar plane integrals of `Complex.besselJ`, paralleling the real
+modified-Bessel development in
 `TauCeti/Analysis/SpecialFunctions/Bessel/I.lean`:
 
 * Power series: `Complex.hasSum_besselJ` expresses `J_ν(z)` as its alternating power series
@@ -32,6 +33,13 @@ This file develops the power series, full-period circle integrals and polar plan
   `E_ν' = -E_{ν+1}/2` (`Complex.hasDerivAt_besselJEntire`) and the recurrence
   `E_ν(y) = 2 (ν + 1) E_{ν+1}(y) - y E_{ν+2}(y)` (`Complex.besselJEntire_eq_mul_sub_mul`), and
   `J_ν(z) = zᵛ E_ν(z²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`).
+* The function `t ↦ J_ν(at)` of a real variable: for every complex `a` it is `a^ν t^ν E_ν(a² t²)`
+  for `t ≥ 0` (`Complex.besselJ_mul_ofReal`) and has derivative `(ν/t) J_ν(at) − a J_{ν+1}(at)`
+  (`Complex.hasDerivAt_besselJ_const_mul_ofReal`), equivalently `a J_{ν−1}(at) − (ν/t) J_ν(at)`
+  (`Complex.hasDerivAt_besselJ_const_mul_ofReal'`), at every real `t ≠ 0`, whether or not `at` lies
+  on the cut of `J_ν`. The two forms are related by the scaled recurrence
+  `(2ν/z) J_ν(az) = a (J_{ν−1}(az) + J_{ν+1}(az))` (`Complex.two_mul_div_mul_besselJ_const_mul`,
+  `Complex.hasDerivAt_besselJ_const_mul_of_succ`).
 * Circle integrals: the full-period Hansen–Bessel representation
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
   (`Complex.integral_exp_I_mul_cos_mul_exp`) and its `[0, 2π]` form
@@ -52,9 +60,13 @@ This file develops the power series, full-period circle integrals and polar plan
 ## Main results
 
 * `Complex.hasSum_besselJ`, `Complex.hasSum_besselJ_natCast`, `Complex.hasSum_besselJ_zero_left`
-* `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.differentiable_besselJEntire`,
+* `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.besselJEntire_zero_right`,
+  `Complex.differentiable_besselJEntire`,
   `Complex.hasDerivAt_besselJEntire`, `Complex.besselJEntire_eq_mul_sub_mul`,
   `Complex.besselJ_eq_cpow_mul_besselJEntire`
+* `Complex.besselJ_mul_ofReal`, `Complex.two_mul_div_mul_besselJ_const_mul`,
+  `Complex.hasDerivAt_besselJ_const_mul_of_succ`, `Complex.hasDerivAt_besselJ_const_mul_ofReal`,
+  `Complex.hasDerivAt_besselJ_const_mul_ofReal'`
 * `Complex.integral_exp_I_mul_cos_mul_exp`, `Complex.integral_zero_two_pi_exp_I_mul_cos_mul_exp`,
   `Complex.integral_exp_mul_sub_mul_sin_mul_I`
 * `Complex.integral_exp_mul_cos_mul_I`, `Complex.besselJ_zero_left_eq_integral`
@@ -122,6 +134,13 @@ theorem hasSum_besselJEntire (m y : ℂ) :
   rw [regularizedHGFunCoeff_zero_singleton, add_right_comm]
   ring
 
+/-- `E_m(0) = 1 / (2ᵐ Γ(m + 1))`, which vanishes exactly when `m` is a negative integer. -/
+@[simp]
+theorem besselJEntire_zero_right (m : ℂ) : besselJEntire m 0 = (2 ^ m * Gamma (m + 1))⁻¹ := by
+  rw [besselJEntire_def, neg_zero, zero_div, regularizedHGFun_zero,
+    regularizedHGFunCoeff_zero_singleton]
+  simp [div_eq_mul_inv, mul_comm]
+
 /-- `E_m` is an entire function of its argument. -/
 theorem differentiable_besselJEntire (m : ℂ) : Differentiable ℂ (besselJEntire m) :=
   ((differentiable_regularizedHGFun_of_card_le (by simp)).comp
@@ -180,9 +199,21 @@ section Scaled
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
 
-/-- The formula `(ν/z) J_ν(az) − a J_{ν+1}(az)` for the derivative of `w ↦ J_ν(aw)` at `z ≠ 0`
-implies the formula `a J_{ν−1}(az) − (ν/z) J_ν(az)`. -/
-theorem hasDerivAt_besselJ_const_mul_of_succ {ν a : ℂ} {z : 𝕜} (hz : z ≠ 0)
+/-- For an integer order `n`, the function `w ↦ J_n(aw)` has derivative
+`(a/2) (J_{n−1}(az) − J_{n+1}(az))` at every `z`. -/
+private theorem hasDerivAt_besselJ_intCast_const_mul (n : ℤ) (a : ℂ) (z : 𝕜) :
+    HasDerivAt (fun w => besselJ n (a * algebraMap 𝕜 ℂ w))
+      (a / 2 * (besselJ (n - 1) (a * algebraMap 𝕜 ℂ z) -
+        besselJ (n + 1) (a * algebraMap 𝕜 ℂ z))) z := by
+  refine ((analyticAt_besselJ_int n _).differentiableAt.hasDerivAt.comp z
+    ((algebraMapCLM 𝕜 ℂ).hasDerivAt.const_mul a)).congr_deriv ?_
+  simp only [algebraMapCLM_apply, map_one, mul_one]
+  linear_combination a / 2 * two_mul_deriv_besselJ_int n (a * algebraMap 𝕜 ℂ z)
+
+/-- The formula `(ν/z) J_ν(az) − a J_{ν+1}(az)` for the derivative of `w ↦ J_ν(aw)` at `z`
+implies the formula `a J_{ν−1}(az) − (ν/z) J_ν(az)`. This includes `z = 0`, where `ν/z = 0` by
+convention. -/
+theorem hasDerivAt_besselJ_const_mul_of_succ {ν a : ℂ} {z : 𝕜}
     (h : HasDerivAt (fun w => besselJ ν (a * algebraMap 𝕜 ℂ w))
       (ν / algebraMap 𝕜 ℂ z * besselJ ν (a * algebraMap 𝕜 ℂ z) -
         a * besselJ (ν + 1) (a * algebraMap 𝕜 ℂ z)) z) :
@@ -190,7 +221,23 @@ theorem hasDerivAt_besselJ_const_mul_of_succ {ν a : ℂ} {z : 𝕜} (hz : z ≠
       (a * besselJ (ν - 1) (a * algebraMap 𝕜 ℂ z) -
         ν / algebraMap 𝕜 ℂ z * besselJ ν (a * algebraMap 𝕜 ℂ z)) z := by
   refine h.congr_deriv ?_
-  linear_combination two_mul_div_mul_besselJ_const_mul ν a ((map_ne_zero (algebraMap 𝕜 ℂ)).2 hz)
+  rcases eq_or_ne z 0 with rfl | hz
+  · -- at `0` both formulas vanish unless `ν = ±1`, and then the derivative is known
+    have key (n : ℤ) (hn : ν = n) : a * (besselJ (ν - 1) 0 + besselJ (ν + 1) 0) = 0 := by
+      subst hn
+      have h' := (hasDerivAt_besselJ_intCast_const_mul n a (0 : 𝕜)).unique h
+      simp only [map_zero, mul_zero, div_zero, zero_mul, zero_sub] at h'
+      linear_combination 2 * h'
+    have h0 : a * (besselJ (ν - 1) 0 + besselJ (ν + 1) 0) = 0 := by
+      by_cases h₁ : ν - 1 = 0
+      · exact key 1 (by simpa using sub_eq_zero.1 h₁)
+      by_cases h₂ : ν + 1 = 0
+      · exact key (-1) (by simpa using eq_neg_of_add_eq_zero_left h₂)
+      · simp [besselJ_zero, h₁, h₂]
+    simp only [map_zero, mul_zero, div_zero, zero_mul, zero_sub, sub_zero]
+    linear_combination -h0
+  · linear_combination two_mul_div_mul_besselJ_const_mul ν a
+      ((map_ne_zero (algebraMap 𝕜 ℂ)).2 hz)
 
 end Scaled
 
@@ -235,7 +282,7 @@ theorem hasDerivAt_besselJ_const_mul_ofReal (ν a : ℂ) {t : ℝ} (ht : t ≠ 0
 theorem hasDerivAt_besselJ_const_mul_ofReal' (ν a : ℂ) {t : ℝ} (ht : t ≠ 0) :
     HasDerivAt (fun s : ℝ => besselJ ν (a * s))
       (a * besselJ (ν - 1) (a * t) - ν / t * besselJ ν (a * t)) t :=
-  hasDerivAt_besselJ_const_mul_of_succ (𝕜 := ℝ) ht (hasDerivAt_besselJ_const_mul_ofReal ν a ht)
+  hasDerivAt_besselJ_const_mul_of_succ (𝕜 := ℝ) (hasDerivAt_besselJ_const_mul_ofReal ν a ht)
 
 /-! ### Circle-integral representations -/
 
