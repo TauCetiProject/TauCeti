@@ -19,23 +19,18 @@ Let `B` be an algebra over a field `K`. A geometric point of `B` is a `K`-algebr
 `B` to an algebraically closed extension `E` of `K`. This file bounds the Krull dimension of `B` by
 the transcendence degrees of fields of definition of the geometric points.
 
-* If each geometric point of `B` has values in a subextension of transcendence degree at most `d`,
-  then the Krull dimension of `B` is at most `d`. No finiteness condition on `B` is necessary. If
-  `B` is of finite type, then the converse holds.
-* If each geometric point of `B` factors through one of the homomorphisms `φ i : B → C i`, and if
-  all `C i` are of finite type and have Krull dimension at most `d`, then the Krull dimension of `B`
-  is at most `d`. Geometrically, the dimension of a scheme that is covered by the images of schemes
-  of dimension at most `d` is at most `d`.
+If each geometric point of `B` has values in a subextension of transcendence degree at most `d`,
+then the Krull dimension of `B` is at most `d`. No finiteness condition on `B` is necessary. If
+`B` is of finite type, then the converse holds.
 
-These criteria bound the dimension of a moduli scheme from a parametrization of its geometric
-points. For example, they apply to the scheme of Langlands parameters: after a stratification, the
+This criterion bounds the dimension of a moduli scheme from a parametrization of its geometric
+points. For example, it applies to the scheme of Langlands parameters: after a stratification, the
 parameters in one stratum are given by a conjugating element and an element of a centralizer.
 
 ## Main results
 
 * `TauCeti.ringKrullDim_le_of_forall_exists_intermediateField`: the bound by fields of definition.
 * `TauCeti.ringKrullDim_le_iff_forall_exists_intermediateField`: the equivalence in finite type.
-* `TauCeti.ringKrullDim_le_of_forall_exists_comp_eq`: the bound by a family of homomorphisms.
 
 ## References
 
@@ -122,19 +117,5 @@ theorem ringKrullDim_le_iff_forall_exists_intermediateField [Algebra.FiniteType 
       ∃ T : IntermediateField K E, Algebra.trdeg K T ≤ d ∧ ∀ b, f b ∈ T :=
   ⟨fun hB _ _ _ _ f ↦ exists_intermediateField_of_ringKrullDim_le hB f,
     ringKrullDim_le_of_forall_exists_intermediateField⟩
-
-/-- **Krull dimension from a family that is surjective on geometric points.** Let `φ i : B → C i` be
-homomorphisms into algebras of finite type and of Krull dimension at most `d`. If each point of `B`
-in an algebraically closed extension of `K` factors through one of the `φ i`, then the Krull
-dimension of `B` is at most `d`. -/
-theorem ringKrullDim_le_of_forall_exists_comp_eq {ι : Type*} {C : ι → Type v}
-    [∀ i, CommRing (C i)] [∀ i, Algebra K (C i)] [∀ i, Algebra.FiniteType K (C i)]
-    (φ : (i : ι) → B →ₐ[K] C i) (hC : ∀ i, ringKrullDim (C i) ≤ d)
-    (h : ∀ (E : Type v) [Field E] [IsAlgClosed E] [Algebra K E] (f : B →ₐ[K] E),
-      ∃ (i : ι) (g : C i →ₐ[K] E), g.comp (φ i) = f) : ringKrullDim B ≤ d := by
-  refine ringKrullDim_le_of_forall_exists_intermediateField (K := K) fun E _ _ _ f ↦ ?_
-  obtain ⟨i, g, rfl⟩ := h E f
-  obtain ⟨T, hT, hg⟩ := exists_intermediateField_of_ringKrullDim_le (hC i) g
-  exact ⟨T, hT, fun b ↦ hg ((φ i) b)⟩
 
 end TauCeti
