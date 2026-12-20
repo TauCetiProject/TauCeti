@@ -49,9 +49,9 @@ theorem det_torsionGaloisRepresentation (hζ : IsPrimitiveRoot ζ n) (σ : K ≃
   -- On the additive copy of the roots of unity, scalar multiplication is exponentiation.
   rw [← ZMod.natCast_zmod_val (modularCyclotomicCharacter K hζ.card_rootsOfUnity
     σ.toRingEquiv : ZMod n), Nat.cast_smul_eq_nsmul]
-  refine Additive.toMul.injective <| Subtype.val_injective <| Units.val_injective ?_
-  rw [toMul_ofMul, toMul_nsmul, restrictRootsOfUnity_coe_apply,
-    SubmonoidClass.coe_pow, Units.val_pow_eq_pow_val]
+  refine Additive.toMul.injective <| rootsOfUnity.coe_injective ?_
+  simp only [toMul_ofMul, toMul_nsmul, restrictRootsOfUnity_coe_apply,
+    rootsOfUnity.coe_pow]
   exact modularCyclotomicCharacter.spec K hζ.card_rootsOfUnity σ.toRingEquiv
     (TauCeti.Isogeny.weilPairing _ n hζ.neZero'.out P Q).toMul.property
 
