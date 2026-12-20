@@ -47,7 +47,8 @@ variable (ρ : Representation K G V)
 
 /-- **Homogeneous invariants vanish at a scaled eigenvector.** Let `p` be a homogeneous
 polynomial function of degree `d` on `V` that is fixed by `g`. If `g` sends `v` to `a • v` with
-`a ^ d - 1` not a zero divisor, then `p` vanishes at `v`. -/
+`a ^ d - 1` not a zero divisor, then `p` vanishes at `v`. The eigenvector equation is needed: for
+`g = 1` on `V = ℚ`, the coordinate function is fixed and does not vanish at `1`, also if `a = 2`. -/
 theorem lift_eval_eq_zero_of_apply_eq_smul {p : SymmetricAlgebra K (Module.Dual K V)} {g : G}
     (hg : ρ.dual.symmetricAlgebra g p = p) {v : V} {a : K} (hv : ρ g v = a • v) {d : ℕ}
     (hp : p ∈ homogeneousSubmodule K (Module.Dual K V) d)
