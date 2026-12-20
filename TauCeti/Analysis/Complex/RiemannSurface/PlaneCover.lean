@@ -11,11 +11,14 @@ public import TauCeti.Algebra.Group.Periods
 public import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Tactic.TypeStar
+import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
 import TauCeti.Analysis.Complex.Conformal.EntireInjection
-import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity
+import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity.LocalDiffeomorph
+import TauCeti.Data.Setoid.Basic
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.Instances.Quotient
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Covering
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Topology.Algebra.Module.CompactQuotient
 import TauCeti.Topology.Algebra.Module.Quotient
 
@@ -49,23 +52,13 @@ and [CompactCoverModels](https://github.com/shuxuezhuyi/lean-low-dimensional-top
 
 public noncomputable section
 
-open Filter Function Set
+open Function Set
 open scoped ContDiff Manifold Topology
-
-open TauCeti.RiemannSurface
 
 namespace IsCoveringMap
 
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   {p : ℂ → X}
-
-private theorem isLocalDiffeomorph_planeCover (hp : IsCoveringMap p)
-    (ha : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) p) : IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) 1 p := by
-  intro z
-  obtain ⟨U, hU, hz, hinj⟩ := hp.isLocalHomeomorph.isLocallyInjective z
-  have hnear : ∀ᶠ w in 𝓝 z, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) p w := .of_forall ha
-  exact (localMultiplicity_eq_one_iff_isLocalDiffeomorphAt hnear).1
-    ((localMultiplicity_eq_one_iff hnear).2 ⟨U, hU.mem_nhds hz, hinj⟩)
 
 /-- Two points of a holomorphic plane covering have the same image exactly when their difference
 is a translation period. -/
@@ -74,19 +67,14 @@ theorem apply_eq_iff_sub_mem_periods (hp : IsCoveringMap p)
     p z = p w ↔ z - w ∈ Function.periods p := by
   rw [Function.mem_periods]
   refine ⟨fun h ↦ ?_, fun h ↦ by simpa only [add_sub_cancel] using h w⟩
-  -- Lift the covering through itself with the two choices of starting point.
-  have hlocal := isLocalDiffeomorph_planeCover hp ha
-  obtain ⟨f, hf, hpf, hfw⟩ := hp.exists_contMDiff_lift hlocal hlocal.contMDiff w h
-  obtain ⟨g, ⟨hgz, hpg⟩, -⟩ :=
-    hp.existsUnique_continuousMap_lifts ⟨p, hp.continuous⟩ z w h.symm
-  change p ∘ g = p at hpg
-  have hgf : g ∘ f = id :=
-    hp.eq_of_comp_eq (g.continuous.comp hf.continuous) continuous_id
-      (by rw [← Function.comp_assoc, hpg, hpf, Function.comp_id]) w
-      (by rw [Function.comp_apply, hfw, hgz, id_eq])
-  have hfinj : Injective f := (show LeftInverse g f from congrFun hgf).injective
+  have hlocal := ha.isLocalDiffeomorph_of_isLocallyInjective hp.isLocalHomeomorph.isLocallyInjective
+  obtain ⟨f, hfw, hpf⟩ := hp.exists_homeomorph_comp_eq_of_simplyConnectedSpace hp (e₀ := w) rfl h
+  have hf := (hlocal.comp_contMDiff_iff f.continuous).1 (by
+    rw [hpf]
+    exact hlocal.contMDiff)
   obtain ⟨a, b, -, hab⟩ :=
-    ((contMDiff_iff_contDiff.mp hf).differentiable one_ne_zero).exists_eq_mul_add_of_injective hfinj
+    ((contMDiff_iff_contDiff.mp hf).differentiable one_ne_zero).exists_eq_mul_add_of_injective
+      f.injective
   have ha1 : a = 1 := by
     by_contra hne
     -- An affine lift with linear coefficient different from one has a fixed point.
@@ -96,7 +84,7 @@ theorem apply_eq_iff_sub_mem_periods (hp : IsCoveringMap p)
       dsimp only [q]
       field_simp [sub_ne_zero.mpr (Ne.symm hne)]
       ring
-    have hid : f = id := hp.eq_of_comp_eq hf.continuous continuous_id
+    have hid : (f : ℂ → ℂ) = id := hp.eq_of_comp_eq f.continuous continuous_id
       (by rwa [Function.comp_id]) q hq
     have hb : b = 0 := by simpa [hab] using congrFun hid 0
     exact hne (by simpa [hab, hb] using congrFun hid 1)
@@ -124,34 +112,40 @@ theorem exists_biholomorph_periods (hp : IsCoveringMap p)
   let q : ℂ → AddAction.orbitRel.Quotient L ℂ := Quotient.mk _
   have hfiber (z w : ℂ) : q z = q w ↔ p z = p w :=
     (L.orbitRelQuotient_mk_eq_mk_iff).trans (hp.apply_eq_iff_sub_mem_periods ha).symm
-  let f := Quotient.lift p fun z w h ↦ (hfiber z w).1 (Quotient.sound h)
+  let f : AddAction.orbitRel.Quotient L ℂ ≃ X :=
+    (Quotient.congrRight fun z w ↦ Quotient.eq.symm.trans
+      ((hfiber z w).trans Setoid.ker_def.symm)).trans (Setoid.quotientKerEquivOfSurjective p hs)
+  have hcomp : (f : AddAction.orbitRel.Quotient L ℂ → X) ∘ q = p := by
+    funext z
+    simp only [Function.comp_apply, q, f, Equiv.trans_apply, Quotient.congrRight_mk,
+      Setoid.quotientKerEquivOfSurjective, Setoid.quotientKerEquivOfRightInverse_apply,
+      Setoid.kerLift_mk]
   have hq : IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) 1 q :=
     TauCeti.isLocalDiffeomorph_addQuotientMk (G := L)
-  have hp' := isLocalDiffeomorph_planeCover hp ha
+  have hp' := ha.isLocalDiffeomorph_of_isLocallyInjective hp.isLocalHomeomorph.isLocallyInjective
+  rw [← hcomp] at hp'
   have hf : IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) 1 f := by
     intro u
     obtain ⟨z, rfl⟩ := Quotient.mk_surjective u
     exact (IsLocalDiffeomorphAt.comp_iff_right (f := f) (hq z)).1 (hp' z)
-  have hbij : Bijective f :=
-    ⟨fun u v h ↦ Quotient.inductionOn₂ u v (fun z w hw ↦ (hfiber z w).2 hw) h,
-      fun x ↦ let ⟨z, hz⟩ := hs x; ⟨q z, hz⟩⟩
-  exact ⟨inferInstance, hf.diffeomorphOfBijective hbij, fun z ↦ by
+  exact ⟨inferInstance, hf.diffeomorphOfBijective f.bijective, fun z ↦ by
     rw [IsLocalDiffeomorph.coe_diffeomorphOfBijective]
-    rfl⟩
+    exact congrFun hcomp z⟩
 
 /-- A surjective holomorphic covering of a compact Riemann surface by the plane induces a
 biholomorphism from the complex torus of its translation periods. The periods form a full lattice
 in `ℂ`. -/
 theorem exists_biholomorph_full_lattice [CompactSpace X] (hp : IsCoveringMap p)
     (ha : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) p) (hs : Surjective p) :
-    ∃ (L : Submodule ℤ ℂ) (_ : DiscreteTopology L), IsZLattice ℝ L ∧
-      ∃ e : AddAction.orbitRel.Quotient L ℂ ≃ₘ^1⟮𝓘(ℂ), 𝓘(ℂ)⟯ X,
+    ∃ (_ : DiscreteTopology (Function.periods p).toIntSubmodule),
+      IsZLattice ℝ (Function.periods p).toIntSubmodule ∧
+      ∃ e : AddAction.orbitRel.Quotient (Function.periods p).toIntSubmodule ℂ ≃ₘ^1⟮𝓘(ℂ), 𝓘(ℂ)⟯ X,
         ∀ z : ℂ, e (Quotient.mk _ z) = p z := by
   let L := (Function.periods p).toIntSubmodule
   obtain ⟨hL, e, he⟩ := hp.exists_biholomorph_periods ha hs
   let : CompactSpace (ℂ ⧸ L.toAddSubgroup) :=
     (e.symm.toHomeomorph.trans L.orbitRelQuotientContinuousAddEquiv.toHomeomorph).compactSpace
-  exact ⟨L, hL, ⟨AddSubgroup.span_eq_top_of_compactSpace_quotient L.toAddSubgroup⟩,
+  exact ⟨hL, ⟨AddSubgroup.span_eq_top_of_compactSpace_quotient L.toAddSubgroup⟩,
     e, he⟩
 
 end IsCoveringMap
