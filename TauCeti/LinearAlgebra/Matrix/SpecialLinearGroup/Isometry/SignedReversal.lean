@@ -11,7 +11,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# The special orthogonal group of the signed reversal form and the graph automorphism of `SL₃`
+# The special isometries of the signed reversal form as fixed points of the graph automorphism
 
 Let `Q = TauCeti.typeAGraphConjugator r R` be the signed reversal matrix, the Gram matrix of the
 form fixed by the pinned graph automorphism `θ g = Q (g⁻¹)ᵀ Q⁻¹` of `SL_{r+1}(R)`
@@ -19,20 +19,18 @@ form fixed by the pinned graph automorphism `θ g = Q (g⁻¹)ᵀ Q⁻¹` of `SL
 special isometries of the bilinear form of Gram matrix `Q`
 (`Matrix.SpecialLinearGroup.typeAGraphAutomorphism_eq_self_iff`). For `r = 2` the matrix
 `Q = !![0, 0, 1; 0, -1, 0; 1, 0, 0]` is symmetric, and this group is the split special orthogonal
-group `SO₃(R)` of `Q`. Over a nontrivial ring the graph automorphism of `SL₃` is outer
-(`Matrix.SpecialLinearGroup.typeAGraphAutomorphism_ne_conj`): conjugation preserves traces, while
-`θ` sends a matrix of trace `1` to one of trace `0`. It acts on the centre of `SL_{r+1}`, the
-scalar matrices, by inversion
-(`Matrix.SpecialLinearGroup.typeAGraphAutomorphism_eq_inv_of_mem_center`).
+group `SO₃(R)` of `Q`.
 
 When `2` is regular, three explicit elements of `SO₃(R)` with integer entries,
 `diag(-1, 1, -1)`, `Q` itself and the unipotent matrix `!![1, 2, 2; 0, 1, 2; 0, 0, 1]`, already
 act on `R³` without nonzero fixed vectors and with commutant the scalar matrices. Hence:
 
-* `Matrix.eq_zero_of_forall_mem_specialIsometryGroup_mulVec_eq_self`: `SO₃(R)` fixes no nonzero
-  vector of `R³`;
-* `Matrix.mem_range_scalar_of_forall_mem_specialIsometryGroup_commute`: a matrix commuting with
-  `SO₃(R)` is scalar.
+* `Matrix.eq_zero_of_forall_mem_specialIsometryGroup_typeAGraphConjugator_two_mulVec_eq_self`:
+  `SO₃(R)` fixes no nonzero vector of `R³`;
+* `Matrix.mem_range_scalar_of_commute_specialIsometryGroup_typeAGraphConjugator_two`: a matrix
+  commuting with `SO₃(R)` is scalar;
+* `Matrix.SpecialLinearGroup.mem_center_of_commute_specialIsometryGroup_typeAGraphConjugator_two`:
+  an element of `SL₃(R)` commuting with `SO₃(R)` is central.
 
 These are the inputs for computing centralizers of `SO₃` inside larger groups, such as the
 centralizer of `SO₃` in the split group `G₂` of automorphisms of the split octonions.
@@ -63,40 +61,6 @@ theorem SpecialLinearGroup.typeAGraphAutomorphism_eq_self_iff (r : ℕ)
     typeAGraphAutomorphism_eq_iff_transpose_mul_conjugator_mul_eq,
     SpecialLinearGroup.coe_GL_coe_matrix, mem_specialIsometryGroup_iff, RingHom.coe_id,
     Matrix.map_id]
-
-/-- **The pinned graph automorphism inverts the centre of `SL_{r+1}`**: a central element is a
-scalar matrix, so its inverse transpose is its inverse, and it commutes with `Q`. -/
-theorem SpecialLinearGroup.typeAGraphAutomorphism_eq_inv_of_mem_center (r : ℕ)
-    {A : SpecialLinearGroup (Fin (r + 1)) R}
-    (hA : A ∈ Subgroup.center (SpecialLinearGroup (Fin (r + 1)) R)) :
-    SpecialLinearGroup.typeAGraphAutomorphism r R A = A⁻¹ := by
-  obtain ⟨s, -, hs⟩ := SpecialLinearGroup.mem_center_iff.mp (inv_mem hA)
-  have hQ : (typeAGraphConjugator r R : Matrix (Fin (r + 1)) (Fin (r + 1)) R) *
-      (typeAGraphConjugator r R : Matrix (Fin (r + 1)) (Fin (r + 1)) R)ᵀ = 1 := by
-    rw [← typeAGraphConjugator_inv_eq_transpose, mul_nonsing_inv _ (isUnits_det_units _)]
-  have hst : (scalar (Fin (r + 1)) s)ᵀ = scalar (Fin (r + 1)) s := by
-    simp [scalar_apply]
-  ext : 1
-  rw [SpecialLinearGroup.coe_typeAGraphAutomorphism, ← SpecialLinearGroup.coe_inv, ← hs, hst,
-    ← (scalar_commute s (Commute.all s) _).eq, Matrix.mul_assoc, hQ, Matrix.mul_one]
-
-/-- **The pinned graph automorphism of `SL₃` is not inner** over a nontrivial commutative ring:
-it is not conjugation by any `A`. The matrix `B = !![0, 0, 1; 1, 0, 0; 0, 1, 1]` has trace `1`,
-while `θ B`, which is conjugate to `(B⁻¹)ᵀ`, has the trace `0` of the adjugate of `B`. -/
-theorem SpecialLinearGroup.typeAGraphAutomorphism_ne_conj [Nontrivial R]
-    (A : SpecialLinearGroup (Fin 3) R) :
-    SpecialLinearGroup.typeAGraphAutomorphism 2 R ≠ MulAut.conj A := by
-  intro h
-  let B : SpecialLinearGroup (Fin 3) R := ⟨!![0, 0, 1; 1, 0, 0; 0, 1, 1], by simp [det_fin_three]⟩
-  have hQ : (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R)ᵀ *
-      (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R) = 1 := by
-    rw [← typeAGraphConjugator_inv_eq_transpose, nonsing_inv_mul _ (isUnits_det_units _)]
-  have hB := congrArg (fun M : SpecialLinearGroup (Fin 3) R => trace (M : Matrix (Fin 3) (Fin 3) R))
-    (DFunLike.congr_fun h B)
-  simp only [coe_typeAGraphAutomorphism, MulAut.conj_apply, SpecialLinearGroup.coe_mul] at hB
-  rw [trace_mul_cycle, hQ, Matrix.one_mul, trace_transpose, trace_mul_cycle,
-    ← SpecialLinearGroup.coe_mul, inv_mul_cancel, SpecialLinearGroup.coe_one, Matrix.one_mul] at hB
-  simp [B, adjugate_fin_three, trace_fin_three] at hB
 
 /-! ### Three elements of `SO₃` -/
 
@@ -137,8 +101,8 @@ private theorem signedReversal_mem : signedReversal ∈
 
 /-- **`SO₃` fixes no nonzero vector**: if `2` is regular (a non-zero-divisor), the only vector of
 `R³` fixed by every special isometry of the signed reversal form is `0`. -/
-theorem eq_zero_of_forall_mem_specialIsometryGroup_mulVec_eq_self (h2 : IsRegular (2 : R))
-    {v : Fin 3 → R}
+theorem eq_zero_of_forall_mem_specialIsometryGroup_typeAGraphConjugator_two_mulVec_eq_self
+    (h2 : IsRegular (2 : R)) {v : Fin 3 → R}
     (h : ∀ g ∈ (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R).specialIsometryGroup
       (RingHom.id R), (g : Matrix (Fin 3) (Fin 3) R) *ᵥ v = v) :
     v = 0 := by
@@ -159,8 +123,8 @@ theorem eq_zero_of_forall_mem_specialIsometryGroup_mulVec_eq_self (h2 : IsRegula
 
 /-- **`SO₃` has scalar commutant**: if `2` is regular (a non-zero-divisor), a `3 × 3` matrix
 commuting with every special isometry of the signed reversal form is a scalar matrix. -/
-theorem mem_range_scalar_of_forall_mem_specialIsometryGroup_commute (h2 : IsRegular (2 : R))
-    {A : Matrix (Fin 3) (Fin 3) R}
+theorem mem_range_scalar_of_commute_specialIsometryGroup_typeAGraphConjugator_two
+    (h2 : IsRegular (2 : R)) {A : Matrix (Fin 3) (Fin 3) R}
     (h : ∀ g ∈ (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R).specialIsometryGroup
       (RingHom.id R), Commute (g : Matrix (Fin 3) (Fin 3) R) A) :
     A ∈ Set.range (scalar (Fin 3)) := by
@@ -201,5 +165,19 @@ theorem mem_range_scalar_of_forall_mem_specialIsometryGroup_commute (h2 : IsRegu
   refine ⟨A 0 0, ?_⟩
   ext i j
   fin_cases i <;> fin_cases j <;> simp [a01, a10, a12, a21, a20, a02, a22, a11]
+
+/-- **An element of `SL₃` commuting with `SO₃` is central**, when `2` is regular: its matrix is
+scalar by `Matrix.mem_range_scalar_of_commute_specialIsometryGroup_typeAGraphConjugator_two`. -/
+theorem SpecialLinearGroup.mem_center_of_commute_specialIsometryGroup_typeAGraphConjugator_two
+    (h2 : IsRegular (2 : R)) {A : SpecialLinearGroup (Fin 3) R}
+    (hA : ∀ B ∈ (typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R).specialIsometryGroup
+      (RingHom.id R), Commute B A) :
+    A ∈ Subgroup.center (SpecialLinearGroup (Fin 3) R) := by
+  obtain ⟨r, hr⟩ := mem_range_scalar_of_commute_specialIsometryGroup_typeAGraphConjugator_two h2
+    fun B hB => by
+      simpa only [Commute, SemiconjBy, SpecialLinearGroup.coe_mul] using
+        congrArg (fun M : SpecialLinearGroup (Fin 3) R => (M : Matrix (Fin 3) (Fin 3) R)) (hA B hB)
+  refine SpecialLinearGroup.mem_center_iff.mpr ⟨r, ?_, hr⟩
+  simpa [← hr] using A.prop
 
 end Matrix
