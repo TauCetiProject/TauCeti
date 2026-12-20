@@ -95,6 +95,19 @@ theorem exists_ι_sub_mem_of_comul_sub_mem {u : U} {k : ℕ}
     (by simp)]
   simp
 
+/-- Truncated Friedrichs criterion for an integer-valued degree map with nonnegative support. -/
+theorem exists_ι_sub_mem_of_comul_sub_mem_of_nonneg
+    {Γ : Type*} [AddCommMonoid Γ] [DecidableEq Γ] (ℒ : Γ → Submodule R L)
+    (d : Γ →+ ℤ) [GradedLieAlgebra ℒ] (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
+    {u : _root_.UniversalEnvelopingAlgebra R L} {k : ℕ}
+    (hu : Coalgebra.comul (R := R) u - (1 ⊗ₜ[R] u + u ⊗ₜ[R] 1) ∈
+      ((degreeFiltration ℒ d hneg).tensorProduct R (degreeFiltration ℒ d hneg)).ideal k) :
+    ∃ x : L, _root_.UniversalEnvelopingAlgebra.ι R x - u ∈
+      (degreeFiltration ℒ d hneg).ideal k := by
+  let _ := gradedLieAlgebraCoarsen ℒ d hneg
+  rw [degreeFiltration_eq_coarsen ℒ d hneg] at hu ⊢
+  exact exists_ι_sub_mem_of_comul_sub_mem (TauCeti.coarsenGrading ℒ fun n => (d n).toNat) hu
+
 end Criterion
 
 section Exp

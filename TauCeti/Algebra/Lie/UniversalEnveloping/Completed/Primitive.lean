@@ -61,16 +61,6 @@ open _root_.UniversalEnvelopingAlgebra
 
 local notation "Fd" => degreeFiltration ℒ d hneg
 
-/-- Truncated Friedrichs criterion for an integer-valued degree map with nonnegative support. -/
-private theorem exists_ι_sub_mem_degreeFiltration [Algebra ℚ R]
-    {u : _root_.UniversalEnvelopingAlgebra R L} {k : ℕ}
-    (hu : Coalgebra.comul (R := R) u - (1 ⊗ₜ[R] u + u ⊗ₜ[R] 1) ∈
-      ((degreeFiltration ℒ d hneg).tensorProduct R (degreeFiltration ℒ d hneg)).ideal k) :
-    ∃ x : L, ι x - u ∈ (degreeFiltration ℒ d hneg).ideal k := by
-  let _ := gradedLieAlgebraCoarsen ℒ d hneg
-  rw [degreeFiltration_eq_coarsen ℒ d hneg] at hu ⊢
-  exact exists_ι_sub_mem_of_comul_sub_mem (TauCeti.coarsenGrading ℒ fun n => (d n).toNat) hu
-
 /-- An element of the completed enveloping algebra each of whose finite-order components is the
 class of a Lie element is completed primitive. -/
 theorem isCompletedPrimitive_of_forall_exists_ι_of_nonneg {x : (Fd).completion}
@@ -91,7 +81,7 @@ theorem isCompletedPrimitive_iff_forall_exists_ι_of_nonneg [Algebra ℚ R] {x :
       ∀ k, ∃ y : L, Ideal.Quotient.mk ((Fd).ideal (k + 1)) (ι y) = (Fd).projection k x := by
   refine ⟨fun hx k => ?_, isCompletedPrimitive_of_forall_exists_ι_of_nonneg ℒ d hneg⟩
   obtain ⟨u, hu⟩ := Ideal.Quotient.mk_surjective ((Fd).projection k x)
-  obtain ⟨y, hy⟩ := exists_ι_sub_mem_degreeFiltration ℒ d hneg
+  obtain ⟨y, hy⟩ := exists_ι_sub_mem_of_comul_sub_mem_of_nonneg ℒ d hneg
     ((AlgFiltration.isCompletedPrimitive_iff_forall_comul_sub_mem R Fd _).mp hx k u hu)
   exact ⟨y, (Ideal.Quotient.eq.mpr hy).trans hu⟩
 
