@@ -8,8 +8,8 @@ module
 public import TauCeti.RingTheory.RingHom.StandardSyntomic
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.RingTheory.Extension.Presentation.Fiber
-import TauCeti.RingTheory.Flat.Fiber.Dimension
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
+import TauCeti.RingTheory.Syntomic.FiberDimension
 import TauCeti.RingTheory.Syntomic.KrullDimension
 
 /-!

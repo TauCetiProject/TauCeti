@@ -117,19 +117,6 @@ theorem _root_.Algebra.Presentation.isStandardSyntomicOfRelativeDimension [Modul
     P.reindex (Fintype.equivFin ι).symm (Fintype.equivFin σ).symm, by simpa using hP⟩
   ringKrullDim_fiber := hfib
 
-/-- Krull's height theorem bounds the dimension of every nontrivial fibre from below by
-the number of generators minus the number of relations. -/
-theorem _root_.Algebra.Presentation.le_ringKrullDim_fiber
-    {ι σ : Type*} [Finite ι] [Finite σ] (P : _root_.Algebra.Presentation R S ι σ)
-    (hP : Nat.card ι = n + Nat.card σ) (p : Ideal R) [p.IsPrime] [Nontrivial (p.Fiber S)] :
-    ↑n ≤ ringKrullDim (p.Fiber S) := by
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal (p.Fiber S)
-  have hdim : (P.baseChange p.ResidueField).dimension = n := by
-    rw [_root_.Algebra.Presentation.dimension, hP, Nat.add_sub_cancel]
-  have h := (P.baseChange p.ResidueField).dimension_le_height_of_isMaximal m
-  rw [hdim] at h
-  exact (WithBot.coe_le_coe.mpr h).trans Ideal.height_le_ringKrullDim_of_isPrime
-
 /-- Over a field, a nonzero algebra of Krull dimension at most `n` with a finite presentation
 having at least `n` more generators than relations is standard syntomic of relative dimension
 `n`: by Krull's height theorem the presentation has exactly `n` more generators than relations,

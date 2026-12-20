@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Extension.Presentation.Basic
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.RingTheory.KrullDimension.FiniteType
 public import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.Data.Set.Card
@@ -170,6 +171,19 @@ theorem dimension_le_height_of_isMaximal (m : Ideal A) [m.IsMaximal] :
     norm_cast at hM ⊢
     simp only [dimension]
     omega
+
+/-- Krull's height theorem bounds the dimension of every nontrivial fibre from below by
+the number of generators minus the number of relations. -/
+theorem le_ringKrullDim_fiber {n : ℕ} {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {ι σ : Type*} [Finite ι] [Finite σ] (P : Presentation R S ι σ)
+    (hP : Nat.card ι = n + Nat.card σ) (p : Ideal R) [p.IsPrime] [Nontrivial (p.Fiber S)] :
+    ↑n ≤ ringKrullDim (p.Fiber S) := by
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal (p.Fiber S)
+  have hdim : (P.baseChange p.ResidueField).dimension = n := by
+    rw [dimension, hP, Nat.add_sub_cancel]
+  have h := (P.baseChange p.ResidueField).dimension_le_height_of_isMaximal m
+  rw [hdim] at h
+  exact (WithBot.coe_le_coe.mpr h).trans Ideal.height_le_ringKrullDim_of_isPrime
 
 /-- Let `A` be an algebra over a field with a finite presentation by `m` generators and `c`
 relations, such that `dim A ≤ m - c`. Then every nonzero localization `A[1/g]` has Krull dimension
