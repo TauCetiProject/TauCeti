@@ -81,16 +81,13 @@ lemma differentialFormsSectionsEquiv_ιMulti (X : Scheme.{u}) [X.Over (Spec (.of
           (ModuleCat.exteriorPower.mk (fun k ↦
             relativeDifferentialsSectionsEquiv R X U (ω k)))) := by
   let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
-  unfold differentialFormsSectionsEquiv
-  exact (LinearEquiv.trans_apply _).trans <|
-    (congrArg (((X.relativeDifferentials R).exteriorPowerSectionsEquiv U.property p).trans
-        (Scheme.Modules.sectionsLinearEquiv
-          (eqToIso (differentialForms_def R X p).symm) U.val))
-      (LinearEquiv.exteriorPower_apply_ιMulti _ p ω)).trans <|
-    (LinearEquiv.trans_apply _).trans <|
-    (Scheme.Modules.sectionsLinearEquiv_apply _ _ _).trans <|
-    congrArg ((eqToHom (differentialForms_def R X p).symm).app U.val)
-      (Scheme.Modules.exteriorPowerSectionsEquiv_apply _ U.property p _)
+  simp only [differentialFormsSectionsEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.exteriorPower_apply_ιMulti]
+  -- The second composite uses the module of sections on the underlying open.
+  erw [LinearEquiv.trans_apply, Scheme.Modules.sectionsLinearEquiv_apply,
+    Scheme.Modules.exteriorPowerSectionsEquiv_apply, eqToIso.hom]
+  -- ModuleCat.exteriorPower.mk is ιMulti applied to the coordinatewise composite.
+  rfl
 
 /-- `differentialFormsSectionsEquiv` sends an elementary form `c • dv₀ ∧ ⋯ ∧ dv_{p-1}` to the
 corresponding wedge of universal differentials over `U`. -/
@@ -210,9 +207,9 @@ private def affineD (p : ℕ) (U : X.affineOpens) :
   let e := differentialFormsSectionsEquiv R X U p
   let e' := differentialFormsSectionsEquiv R X U (p + 1)
   haveI : IsScalarTower R Γ(X, U) Γ(differentialForms R (X ↘ Spec (.of R)) p, U.val) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
+    .of_algebraMap_smul fun r x ↦ (Scheme.Modules.sectionsBaseModule_smul_def R _ U.val r x).symm
   haveI : IsScalarTower R Γ(X, U) Γ(differentialForms R (X ↘ Spec (.of R)) (p + 1), U.val) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
+    .of_algebraMap_smul fun r x ↦ (Scheme.Modules.sectionsBaseModule_smul_def R _ U.val r x).symm
   ModuleCat.ofHom (((e'.restrictScalars R).toLinearMap.comp (TauCeti.DeRham.d R Γ(X, U) p)).comp
     (e.restrictScalars R).symm.toLinearMap)
 
@@ -358,7 +355,7 @@ theorem deRhamComplex_X (p : ℕ) :
   simp only [deRhamComplex, CochainComplex.of_X]
 
 /-- The differential of `deRhamComplex R X` in degree `p` is `differentialFormsD R X p`. -/
-theorem deRhamComplex_d (p : ℕ) :
+@[simp] theorem deRhamComplex_d (p : ℕ) :
     (deRhamComplex R X).d p (p + 1) = eqToHom (deRhamComplex_X R X p) ≫
       differentialFormsD R X p ≫ eqToHom (deRhamComplex_X R X (p + 1)).symm := by
   unfold deRhamComplex

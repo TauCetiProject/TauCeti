@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Restriction
-public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
+public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Coherence
@@ -239,35 +239,17 @@ theorem differentialFormsPullbackHom_one (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
     (differentialForms_def R X 1) _).trans
     ((congrArg (· ≫ _) (eqToHom_refl _ _)).trans (Category.id_comp _))
 
-/-- The pullback comparison along an open immersion is restriction of forms. -/
-theorem differentialFormsPullbackHom_of_isOpenImmersion (j : X ⟶ Y)
-    [j.IsOver (Spec (.of R))] [IsOpenImmersion j] (p : ℕ) :
-    differentialFormsPullbackHom R j p =
-      (Scheme.Modules.restrictFunctorIsoPullback j).inv.app
-        (differentialForms R (Y ↘ Spec (.of R)) p) ≫ (differentialFormsRestrictIso R j p).hom := by
-  rw [differentialFormsPullbackHom_def, differentialFormsRestrictIso_hom,
-    pullbackExteriorPowerComparison_app_of_isOpenImmersion,
-    cotangentMap_of_isOpenImmersion]
-  let e := Scheme.Modules.restrictFunctorIsoPullback j
-  let F := SheafOfModules.exteriorPower X.sheaf p
-  let M := Y.relativeDifferentials R
-  have hc := (F.map_comp (e.hom.app M) (e.inv.app M ≫
-    (relativeDifferentialsRestrictIso R j).hom)).symm
-  have he := e.hom_inv_id_app M
-  -- Scheme modules and sheaves of modules carry definitionally equal category instances.
-  erw [← Category.assoc, he, Category.id_comp] at hc
-  simp only [Category.assoc]
-  have ha := Category.assoc ((restrictExteriorPowerIso j p).inv.app M) (F.map (e.hom.app M))
-    (F.map (e.inv.app M ≫ (relativeDifferentialsRestrictIso R j).hom) ≫
-      eqToHom (differentialForms_def R X p).symm)
-  erw [ha, reassoc_of% hc, reassoc_of% (e.inv.naturality (eqToHom (differentialForms_def R Y p)))]
-  rfl
-
 instance isIso_differentialFormsPullbackHom_of_isOpenImmersion (j : X ⟶ Y)
     [j.IsOver (Spec (.of R))] [IsOpenImmersion j] (p : ℕ) :
     IsIso (differentialFormsPullbackHom R j p) := by
-  rw [differentialFormsPullbackHom_of_isOpenImmersion]
-  infer_instance
+  rw [differentialFormsPullbackHom_def]
+  have hy : IsIso (eqToHom (differentialForms_def R Y p)) :=
+    (eqToIso (differentialForms_def R Y p)).isIso_hom
+  have hx : IsIso (eqToHom (differentialForms_def R X p).symm) :=
+    (eqToIso (differentialForms_def R X p).symm).isIso_hom
+  exact IsIso.comp_isIso' (Functor.map_isIso (Scheme.Modules.pullback j) _)
+    (IsIso.comp_isIso' (Scheme.Modules.isIso_pullbackExteriorPowerComparison_app _ _ _)
+      (IsIso.comp_isIso' (Functor.map_isIso _ (cotangentMap R j)) hx))
 
 end Sheaf
 
@@ -476,25 +458,8 @@ theorem differentialFormsToPushforward_app_top (p : ℕ)
     (s : Γ(differentialForms R (X ↘ Spec (.of R)) p, ⊤)) :
     (differentialFormsToPushforward R j p).app ⊤ s = differentialFormsPullback R j p s := by
   rw [differentialFormsToPushforward_app_apply, differentialFormsPullback_apply]
+  -- The inverse image of the top open is definitionally the top open.
   rfl
-
-/-- On exterior generators the comparison pulls back each section by the adjunction unit. -/
-private lemma pullbackComparison_mk (M : X.Modules) (W : X.Opens)
-    {p : ℕ} (m : Fin p → Γ(M, W)) :
-    ((Scheme.Modules.pullbackExteriorPowerComparison j p).app M).app (j ⁻¹ᵁ W)
-      (j.pullbackSections _ W (M.exteriorPowerSections W p (ModuleCat.exteriorPower.mk m))) =
-    ((Scheme.Modules.pullback j).obj M).exteriorPowerSections (j ⁻¹ᵁ W) p
-      (ModuleCat.exteriorPower.mk (j.pullbackSections M W ∘ m)) := by
-  have h := SheafOfModules.pullbackExteriorPowerComparison_app_val_app_unit_mk
-    (Scheme.Modules.pullbackPushforwardAdjunction j) p M (op W) m
-  rw [← Scheme.Modules.pullbackExteriorPowerComparison_eq] at h
-  -- The comparison uses the sheaf components at op W, definitionally the scheme sections.
-  erw [Scheme.Modules.exteriorPowerSections_mk,
-    Scheme.Modules.exteriorPowerSections_mk _ _ (j.pullbackSections M W ∘ m),
-    Scheme.Hom.pullbackSections_apply]
-  simp only [Function.comp_def]
-  conv_rhs => arg 3; ext i; rw [Scheme.Hom.pullbackSections_apply]
-  exact h
 
 /-- Restriction along a morphism preserves wedges of exact one-forms. -/
 lemma differentialFormsToPushforward_app_wedge (W : X.Opens) (p : ℕ)
@@ -517,7 +482,8 @@ lemma differentialFormsToPushforward_app_wedge (W : X.Opens) (p : ℕ)
     ((eqToHom e.symm).app W t)).trans (congrArg (j.pullbackSections _ W)
       (Scheme.Modules.eqToHom_app_eqToHom_symm_app e W t))
   have hw := (congrArg (((Scheme.Modules.pullbackExteriorPowerComparison j p).app M).app
-    (j ⁻¹ᵁ W)) hn).trans (pullbackComparison_mk j M W m)
+    (j ⁻¹ᵁ W)) hn).trans
+      (Scheme.Modules.pullbackExteriorPowerComparison_app_pullbackSections_mk j M W m)
   refine congrArg ((eqToHom (differentialForms_def R U p).symm).app (j ⁻¹ᵁ W)) ?_
   refine (congrArg (Scheme.Modules.Hom.app (X := U)
     ((SheafOfModules.exteriorPower U.sheaf p).map (cotangentMap R j)) (j ⁻¹ᵁ W)) hw).trans ?_
