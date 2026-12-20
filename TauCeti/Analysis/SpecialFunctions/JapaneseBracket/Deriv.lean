@@ -41,8 +41,6 @@ factor, so `(1 + ‖c x‖ ^ 2) ^ r` satisfies the same bounds.
   `(1 + ‖x‖ ^ 2) ^ r`.
 * `TauCeti.contDiff_one_add_norm_sq_rpow`, `TauCeti.contDiff_ofReal_one_add_norm_sq_rpow`: the
   bracket power `(1 + ‖x‖ ^ 2) ^ r` and its complex version are smooth.
-* `TauCeti.norm_fderiv_one_add_norm_sq_rpow_le`: the first derivative of the bracket power
-  `(1 + ‖x‖ ^ 2) ^ (s / 2)` has norm at most `|s| (1 + ‖x‖ ^ 2) ^ ((s - 1) / 2)`.
 * `TauCeti.iteratedFDeriv_two_one_add_norm_sq_rpow_apply`: the second derivative of
   `(1 + ‖x‖ ^ 2) ^ r`, explicitly.
 * `TauCeti.iteratedFDeriv_two_one_add_norm_sq_rpow_zero_ne_zero`: for `r ≠ 0`, that second
@@ -348,24 +346,6 @@ theorem hasStrictFDerivAt_one_add_norm_sq_rpow (r : ℝ) (x : E) :
   ext v
   simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, nsmul_eq_mul]
   ring
-
-/-- The derivative of the bracket power `⟨x⟩ ^ s = (1 + ‖x‖ ^ 2) ^ (s / 2)` has norm at most
-`|s| ⟨x⟩ ^ (s - 1)`. -/
-theorem norm_fderiv_one_add_norm_sq_rpow_le (s : ℝ) (x : E) :
-    ‖fderiv ℝ (fun x : E ↦ (1 + ‖x‖ ^ 2) ^ (s / 2)) x‖ ≤ |s| * (1 + ‖x‖ ^ 2) ^ ((s - 1) / 2) := by
-  rw [(hasStrictFDerivAt_one_add_norm_sq_rpow (s / 2) x).hasFDerivAt.fderiv, norm_smul, norm_smul,
-    innerSL_apply_norm, Real.norm_of_nonneg (by positivity), Real.norm_eq_abs (2 * (s / 2)),
-    show 2 * (s / 2) = s by ring]
-  -- `‖x‖ ≤ ⟨x⟩`, and `⟨x⟩ ^ (s - 2) ⟨x⟩ = ⟨x⟩ ^ (s - 1)`.
-  have hx : ‖x‖ ≤ (1 + ‖x‖ ^ 2) ^ (1 / 2 : ℝ) := by
-    rw [← Real.sqrt_eq_rpow]
-    exact Real.le_sqrt_of_sq_le (by linarith)
-  calc (1 + ‖x‖ ^ 2) ^ (s / 2 - 1) * (|s| * ‖x‖)
-      ≤ (1 + ‖x‖ ^ 2) ^ (s / 2 - 1) * (|s| * (1 + ‖x‖ ^ 2) ^ (1 / 2 : ℝ)) := by gcongr
-    _ = |s| * ((1 + ‖x‖ ^ 2) ^ (s / 2 - 1) * (1 + ‖x‖ ^ 2) ^ (1 / 2 : ℝ)) := by ring
-    _ = |s| * (1 + ‖x‖ ^ 2) ^ ((s - 1) / 2) := by
-        rw [← Real.rpow_add (by positivity)]
-        ring_nf
 
 open scoped InnerProductSpace in
 /-- The second derivative of `(1 + ‖x‖ ^ 2) ^ r`:
