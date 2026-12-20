@@ -38,22 +38,6 @@ variable {R V ι Γ H : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
 section
 variable [AddZeroClass H] {N : H →+ ℝ} {δ : H → Γ}
 
-/-- The exponent degrees in a homogeneous series of degree `k` are among the differences
-`-deg i + k` when each coefficient piece is contained in the span of the corresponding
-vectors `x i`. The family need not be finite or independent. -/
-theorem image_support_subset_of_mem_gradeByCoeff (x : ι → V)
-    (hspan : ∀ j, 𝒱 j ≤ Submodule.span R (x '' {i | deg i = j})) {k : Γ} {v : NovikovSeries V H N}
-    (hv : v ∈ gradeByCoeff N 𝒱 δ k) :
-    δ '' v.support ⊆ range (fun i => -deg i + k) := by
-  rintro _ ⟨A, hA, rfl⟩
-  by_contra hn
-  have he : {i | deg i = k - δ A} = ∅ := by
-    refine eq_empty_of_forall_notMem fun i hi => hn ⟨i, ?_⟩
-    exact neg_add_eq_iff_eq_add.mpr (eq_sub_iff_add_eq.mp hi).symm
-  have hm := hspan _ (mem_gradeByCoeff.mp hv A)
-  rw [he, image_empty, Submodule.span_empty, Submodule.mem_bot] at hm
-  exact mem_support.mp hA hm
-
 private theorem finite_image_basisCoordinates [Fintype ι] {v : NovikovSeries V H N}
     (hv : (δ '' v.support).Finite) :
     ((fun s : Σ _ : ι, H => deg s.1 + δ s.2) ''
@@ -67,8 +51,9 @@ private theorem finite_image_basisCoordinates [Fintype ι] {v : NovikovSeries V 
 variable [Finite ι]
 include h𝒱
 
-/-- A series is a finite sum of homogeneous series iff its support meets only finitely many
-exponent degrees. No additivity of the degree function is required. -/
+/-- For a finite basis `b` homogeneous for `𝒱`, a series is a finite sum of homogeneous series
+iff its support meets only finitely many exponent degrees.
+No additivity of the degree function is required. -/
 theorem mem_iSup_gradeByCoeff_iff_finite {v : NovikovSeries V H N} :
     v ∈ ⨆ k, gradeByCoeff N 𝒱 δ k ↔ (δ '' v.support).Finite := by
   let := Fintype.ofFinite ι
@@ -95,8 +80,8 @@ theorem mem_iSup_gradeByCoeff_iff_finite {v : NovikovSeries V H N} :
     rw [← Submodule.map_iSup, Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply] at ha
     exact ha
 
-/-- The completed module is an internal direct sum for total degree iff every series meets
-only finitely many exponent degrees. -/
+/-- For a finite basis `b` homogeneous for `𝒱`, the completed module is an internal direct sum
+for total degree iff every series meets only finitely many exponent degrees. -/
 theorem isInternal_gradeByCoeff_iff [DecidableEq Γ] :
     DirectSum.IsInternal (gradeByCoeff N 𝒱 δ) ↔
       ∀ v : NovikovSeries V H N, (δ '' v.support).Finite := by
@@ -124,29 +109,13 @@ grading is internal exactly when the period vanishes or the exponent grading has
 range. This includes gradings by finite cyclic groups. -/
 theorem isInternal_gradeByCoeff_iff_eq_zero_or_finite_range (δ : H →+ Γ) :
     DirectSum.IsInternal (gradeByCoeff N 𝒱 δ) ↔ N = 0 ∨ (range δ).Finite := by
-  rw [isInternal_gradeByCoeff_iff b deg h𝒱]
-  refine ⟨fun h => ?_, fun h v => ?_⟩
-  · apply (forall_finite_image_support_iff_eq_zero_or_finite_range (R := ℕ) δ).mp
-    -- Only the support matters, so copy it with a fixed nonzero vector as coefficient.
-    intro a
-    obtain ⟨x, hx⟩ := exists_ne (0 : V)
-    let v : NovikovSeries V H N :=
-      { coeff := a.support.indicator (fun _ => x)
-        finite_lt C := (a.finite_lt C).subset fun _ hy =>
-          ⟨mem_support.mp (mem_of_indicator_ne_zero hy.1), hy.2⟩ }
-    exact (h v).subset (image_mono fun A hA => mem_support.mpr (by simp [v, hA, hx]))
-  · rcases h with hN | hδ
-    · obtain ⟨x, rfl⟩ := (ofFinsupp_surjective_iff (R := V)).mpr hN v
-      rw [support_ofFinsupp]
-      exact x.support.finite_toSet.image _
-    · exact hδ.subset (image_subset_range _ _)
+  rw [isInternal_gradeByCoeff_iff b deg h𝒱,
+    forall_finite_image_support_iff_eq_zero_or_finite_range]
 
 /-- For a torsion-free degree group and a nonzero module with a finite homogeneous basis,
 the completed series form an internal direct sum iff the period or the degree vanishes. -/
 theorem isInternal_gradeByCoeff_iff_eq_zero_or_eq_zero [IsAddTorsionFree Γ] (δ : H →+ Γ) :
     DirectSum.IsInternal (gradeByCoeff N 𝒱 δ) ↔ N = 0 ∨ δ = 0 := by
-  rw [isInternal_gradeByCoeff_iff_eq_zero_or_finite_range b deg h𝒱,
-    ← forall_finite_image_support_iff_eq_zero_or_finite_range (R := ℕ),
-    forall_finite_image_support_iff]
+  rw [isInternal_gradeByCoeff_iff b deg h𝒱, forall_finite_image_support_iff]
 
 end TauCeti.NovikovSeries
