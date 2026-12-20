@@ -136,6 +136,10 @@ theorem signFactor_of_forall_sign_eq (g : G) {x : V} {t : SignType}
     (fun n hn => hx n (d.mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot ℒ hn))]
   exact LieSubalgebra.mem_top _
 
+/-- At the origin the middle sign factor is the entire element. -/
+@[simp] theorem signFactor_zero_zero (a : G) : s.signFactor d ℒ a 0 0 = a := by
+  simpa using s.signFactor_of_forall_sign_eq d ℒ a (t := 0) (fun _ _ => by simp) 0
+
 end KSSpace
 
 namespace PositiveDegrees
