@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Convex.Polyhedron.Chamber
 public import TauCeti.RepresentationTheory.Automorphic.PartialRegularization
 public import TauCeti.RepresentationTheory.Automorphic.VertexSum
 import TauCeti.LinearAlgebra.Basis.IndexEquiv
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
 # Determinant splitting of Arthur families
@@ -38,7 +37,6 @@ at every parameter, including zero.
 public noncomputable section
 
 open Finset MeasureTheory Module Submodule TauCeti
-open scoped ContDiff
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] {V : Submodule ℝ E}
@@ -47,31 +45,7 @@ local notation "N" D:max => Submodule.dualCoannihilator (span ℝ D)
 
 namespace Module.Basis
 
-variable {ι κ : Type*}
-
--- To compare determinants we bring the ambient normal basis back inside V.
-private theorem arthurTheta_map_subtype {U : Submodule ℝ V} [Fintype ι]
-    (a : Basis ι ℝ (U.map V.subtype)) (ν : Measure U) [ν.IsAddHaarMeasure]
-    (x : E →ₗ[ℝ] ℝ) :
-    let e := equivMapOfInjective V.subtype V.subtype_injective U
-    letI := (a.map e.symm).finiteDimensional_of_finite
-    (a.map e.symm).arthurTheta ν ((V.imaginaryRestriction x).comp U.subtype) =
-      a.arthurTheta (ν.map e) ((U.map V.subtype).imaginaryRestriction x) := by
-  intro e
-  have := (a.map e.symm).finiteDimensional_of_finite
-  have := a.finiteDimensional_of_finite
-  have he (w : U.map V.subtype) : ((e.symm w : V) : E) = w :=
-    map_equivMapOfInjective_symm_apply V.subtype V.subtype_injective _ w
-  have ha : ((a.map e.symm).addHaar.map e) = a.addHaar := by
-    have hab : (a.map e.symm).map e = a := by ext i; simp
-    exact ((a.map e.symm).map_addHaar e.toContinuousLinearEquiv).trans
-      (congrArg (fun c ↦ c.addHaar) hab)
-  have hν : ν.map e = ν.addHaarScalarFactor (a.map e.symm).addHaar • a.addHaar := by
-    conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul ν (a.map e.symm).addHaar]
-    have hm : Measurable e := e.toContinuousLinearEquiv.continuous.measurable
-    rw [Measure.map_smul _ hm.aemeasurable, ha]
-  simp [arthurTheta_def, hν, Measure.addHaarScalarFactor_smul, he]
-
+variable {ι κ K : Type*} [Field K] [Algebra ℝ K]
 variable [Finite ι] (a : Basis ι ℝ V) (b : Basis κ ℝ V)
   {δ : Dual ℝ V}
 
@@ -86,17 +60,17 @@ theorem inv_arthurTheta_dualVertexBasis {s : Set ι} {t : Set κ} [Fintype s] [F
     (hc : IsCompl (N D) (N H)) (y : 𝒱) (hl : y.val ∈ D) (hr : y.val - δ ∈ H)
     (hi : LinearIndepOn ℝ (Sum.elim a b) (𝒜 y)) [Fintype (𝒜 y)]
     (μ : Measure V) [μ.IsAddHaarMeasure] (ν : Measure (N D)) [ν.IsAddHaarMeasure]
-    (ρ : Measure (N H)) [ρ.IsAddHaarMeasure] (x : E →ₗ[ℝ] ℝ) :
+    (ρ : Measure (N H)) [ρ.IsAddHaarMeasure] (ξ : E →ₗ[ℝ] K) :
     letI := Finite.of_equiv ι (a.indexEquiv b)
     letI := a.finiteDimensional_of_finite
     let e := equivMapOfInjective V.subtype V.subtype_injective (N D)
     let f := equivMapOfInjective V.subtype V.subtype_injective (N H)
-    ((dualVertexBasis y hi).arthurTheta μ (V.imaginaryRestriction x))⁻¹ =
-      ((N D).addHaarSplittingCoeff (N H) μ ν ρ : ℝ) *
+    ((dualVertexBasis y hi).arthurTheta μ (ξ.comp V.subtype))⁻¹ =
+      algebraMap ℝ K ((N D).addHaarSplittingCoeff (N H) μ ν ρ : ℝ) *
         (((a.dualFaceNormalBasis hs).arthurTheta (ν.map e)
-          (((N D).map V.subtype).imaginaryRestriction x))⁻¹ *
+          (ξ.comp ((N D).map V.subtype).subtype))⁻¹ *
         ((b.dualFaceNormalBasis ht).arthurTheta (ρ.map f)
-          (((N H).map V.subtype).imaginaryRestriction x))⁻¹) := by
+          (ξ.comp ((N H).map V.subtype).subtype))⁻¹) := by
   intro e f
   have := Finite.of_equiv ι (a.indexEquiv b)
   have := a.finiteDimensional_of_finite
@@ -116,11 +90,10 @@ theorem inv_arthurTheta_dualVertexBasis {s : Set ι} {t : Set κ} [Fintype s] [F
     intro i j hij
     apply C.injective
     rw [hg, hg, hij])
-  have heq := C.arthurTheta_eq_of_sameRay μ (V.imaginaryRestriction x)
+  have heq := C.arthurTheta_eq_of_sameRay μ (ξ.comp V.subtype)
     (dualVertexBasis y hi) (Equiv.ofBijective g hb) (fun i ↦ by rw [hg]; exact SameRay.refl _)
   rw [← heq, arthurTheta_map_prodEquivOfIsCompl A B hc μ ν ρ,
     arthurTheta_map_subtype, arthurTheta_map_subtype, inv_div, div_eq_mul_inv, mul_inv]
-  rfl
 
 end Module.Basis
 
@@ -129,50 +102,9 @@ namespace TauCeti.ArthurFamily.IsCorootFamily
 variable {P F : Type*} {ι : P → Type*} [Fintype P] [∀ p, Fintype (ι p)]
   [∀ p, DecidableEq (ι p)] {b : ∀ p, Basis (ι p) ℝ V} {τ : Equiv.Perm (Σ p, ι p)}
 
-section Face
-
-variable [NormedAddCommGroup F] [NormedSpace ℂ F] {c : P → StrongDual ℝ E → F}
-  (hc : IsCorootFamily b τ c) (D : Set (Dual ℝ V))
-  [FiniteDimensional ℝ (N D)] (ν : Measure (N D)) [ν.IsAddHaarMeasure]
-
-open scoped Classical in
-/-- The partial regularized sum along `D`, normalized by a measure on its normal
-space in `V`. The parameter still ranges over the full imaginary dual. -/
-def faceSum : StrongDual ℝ E → F :=
-  (hc.restrict_dualFace D).regularizedSum
-    (ν.map (equivMapOfInjective V.subtype V.subtype_injective (N D)))
-
-include hc
-
-open scoped Classical in
-/-- Express the partial sum as the regularization of the restricted family, with the
-normal measure pushed into the ambient space. -/
-theorem faceSum_def :
-    hc.faceSum D ν = (hc.restrict_dualFace D).regularizedSum
-      (ν.map (equivMapOfInjective V.subtype V.subtype_injective (N D))) := (rfl)
-
-/-- Partial sums along a face are smooth, including on the walls of that face. -/
-theorem contDiff_faceSum : ContDiff ℝ ∞ (hc.faceSum D ν) := by
-  classical
-  exact (hc.restrict_dualFace D).contDiff_regularizedSum _
-
-open scoped Classical in
-/-- Off the walls of the normal system, each chamber presenting `D` contributes
-its member divided by the denominator for the coroots normal to `D`. -/
-theorem faceSum_eq (x : StrongDual ℝ E)
-    (hx : ∀ u : Basis.DualFaceFiber b D, ∀ i ∈ u.val.2ᶜ, x (b u.val.1 i) ≠ 0) :
-    let W := (N D).map V.subtype
-    let e := equivMapOfInjective V.subtype V.subtype_injective (N D)
-    hc.faceSum D ν x = ∑ u : Basis.DualFaceFiber b D,
-      (((b u.val.1).dualFaceNormalBasis u.property).arthurTheta
-        (ν.map e) (W.imaginaryRestriction x))⁻¹ • c u.val.1 x := by
-  exact (hc.restrict_dualFace D).regularizedSum_eq _ x fun u i ↦ by
-    simpa only [Basis.coe_dualFaceNormalBasis] using hx u i i.property
-
-end Face
-
 variable [FiniteDimensional ℝ V]
 
+open scoped Classical in
 /-- **Determinant splitting.** Translate by any `δ` making the chamber intersections simple,
 as provided by `TauCeti.exists_dual_forall_linearIndepOn_activeSet`. For pairwise disjoint
 open chambers the regularized product splits over the resulting pairs of faces. The
@@ -208,8 +140,13 @@ theorem regularizedSum_mul_eq_sum_splittingFaces [NormedRing F] [NormedAlgebra �
     arthurVertexSum_def, sum_smul]
   refine Basis.sum_splittingFaces b δ h _ _ ?_
   intro D H u v hcomp y hl hr
-  rw [smul_mul_smul_comm, smul_smul,
+  let ξ := Complex.I • (Complex.ofRealAm.toLinearMap.comp x.toLinearMap)
+  have hξ (W : Submodule ℝ E) : ξ.comp W.subtype = W.imaginaryRestriction x := by
+    apply LinearMap.ext
+    intro w
+    simp [ξ]
+  rw [smul_mul_smul_comm, smul_smul, ← hξ V,
     Basis.inv_arthurTheta_dualVertexBasis _ _ u.property v.property hcomp y hl hr
-      (h _ _ y) μ (ν (N D)) (ν (N H)) x]
+      (h _ _ y) μ (ν (N D)) (ν (N H)) ξ, hξ, hξ, Complex.coe_algebraMap]
 
 end TauCeti.ArthurFamily.IsCorootFamily
