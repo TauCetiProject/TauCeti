@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.Coop
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.TensorProduct
+public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.Coalgebra.Contraction
@@ -32,7 +33,9 @@ The pairing makes `A` a module algebra in two ways, by contracting one leg of th
 `A` against `B`:
 
 * `b ⇀ a = Σ a₁ φ(a₂, b)`, a module algebra over the co-opposite of `B`
-  (`SkewHopfPairing.contractRight`);
+  (`SkewHopfPairing.contractRight`). This is the convolution action
+  (`TauCeti.Comodule.convolutionAction`) on the regular comodule `A`, pulled back along the
+  algebra map `b ↦ φ(·, b)` into the convolution dual of `A` (`SkewHopfPairing.toConvAlgHom`);
 * `b · a = Σ φ(a₁, S b) a₂`, a module algebra over `B` when `B` is a Hopf algebra
   (`SkewHopfPairing.contractLeft`).
 
@@ -43,6 +46,8 @@ action through which the double of `A` and `B` embeds in a smash product.
 ## Main definitions
 
 * `TauCeti.SkewHopfPairing R A B`: skew-Hopf pairings of `A` and `B`.
+* `TauCeti.SkewHopfPairing.toConvAlgHom`: the algebra map `b ↦ φ(·, b)` from `B` into the
+  convolution algebra of the linear dual of `A`.
 * `TauCeti.SkewHopfPairing.contractRight`, `TauCeti.SkewHopfPairing.contractLeft` and
   `TauCeti.SkewHopfPairing.contractBoth`: the module algebra structures on `A` described above.
 
@@ -169,72 +174,68 @@ theorem apply_mul_right {a : A} {ι : Type*} (r : Repr R a ι) (b b' : B) :
 
 /-! ### Contracting the right leg -/
 
-/-- The bilinear map `(b, a) ↦ Σ a₁ φ(a₂, b)`. -/
-private noncomputable def contractRightₗ : B →ₗ[R] Module.End R A :=
-  LinearMap.mk₂ R (fun b a ↦ TensorProduct.rid R A ((φ.toLinearMap.flip b).lTensor A (comul a)))
-    (fun b b' a ↦ by simp [LinearMap.lTensor_add])
-    (fun c b a ↦ by simp [LinearMap.lTensor_smul])
-    (fun b a a' ↦ by simp)
-    (fun c b a ↦ by simp)
+/-- The pairing as the algebra map `b ↦ φ(·, b)` from `B` into the convolution algebra of the
+linear dual of `A`. It is multiplicative because `φ(a, b b') = Σ φ(a₁, b) φ(a₂, b')`. -/
+noncomputable def toConvAlgHom : B →ₐ[R] WithConv (A →ₗ[R] R) :=
+  AlgHom.ofLinearMap
+    ((WithConv.linearEquiv R (A →ₗ[R] R)).symm.toLinearMap ∘ₗ φ.toLinearMap.flip)
+    (WithConv.ext <| LinearMap.ext fun a ↦ by simp)
+    fun b b' ↦ WithConv.ext <| LinearMap.ext fun a ↦ by
+      simpa [(ℛ R a).convMul_apply] using φ.apply_mul_right (ℛ R a) b b'
 
-private theorem contractRightₗ_def (b : B) (a : A) :
-    φ.contractRightₗ b a = TensorProduct.rid R A ((φ.toLinearMap.flip b).lTensor A (comul a)) :=
-  rfl
+@[simp]
+theorem ofConv_toConvAlgHom (b : B) : (φ.toConvAlgHom b).ofConv = φ.toLinearMap.flip b := by
+  simp [toConvAlgHom]
 
-private theorem contractRightₗ_apply {a : A} {ι : Type*} (r : Repr R a ι) (b : B) :
-    φ.contractRightₗ b a = ∑ i ∈ r.index, φ (r.right i) b • r.left i := by
-  simp [contractRightₗ, ← r.eq, map_sum]
+private theorem convolutionAction_toConvAlgHom {a : A} {ι : Type*} (r : Repr R a ι) (b : B) :
+    Comodule.convolutionAction (R := R) (C := A) (M := A) (φ.toConvAlgHom b) a =
+      ∑ i ∈ r.index, φ (r.right i) b • r.left i := by
+  simp [← r.eq, map_sum]
 
-private theorem comul_contractRightₗ (b : B) (a : A) :
-    comul (R := R) (φ.contractRightₗ b a) = (φ.contractRightₗ b).lTensor A (comul a) :=
-  LinearMap.congr_fun (LinearMap.comp_rid_lTensor_of_coassoc (comul (R := R) (A := A))
-    (Coalgebra.coassoc_apply (R := R)) (φ.toLinearMap.flip b)) a
-
-private theorem contractRightₗ_mul (b b' : B) :
-    φ.contractRightₗ (b * b') = φ.contractRightₗ b * φ.contractRightₗ b' := by
-  have hcomp : φ.toLinearMap.flip b ∘ₗ φ.contractRightₗ b' = φ.toLinearMap.flip (b * b') := by
-    ext a
-    simp [φ.contractRightₗ_apply (ℛ R a), φ.apply_mul_right (ℛ R a), map_sum, mul_comm]
-  ext a
-  rw [mul_apply_eq_comp, contractRightₗ_def, contractRightₗ_def, comul_contractRightₗ,
-    ← LinearMap.lTensor_comp_apply, hcomp]
-
-private theorem contractRightₗ_one : φ.contractRightₗ 1 = 1 := by
-  ext a
-  simp [φ.contractRightₗ_apply (ℛ R a), sum_smul_counit]
-
-/-- The module algebra structure `b ⇀ a = Σ a₁ φ(a₂, b)` on `A` over the co-opposite of `B`. -/
+/-- The module algebra structure `b ⇀ a = Σ a₁ φ(a₂, b)` on `A` over the co-opposite of `B`:
+the convolution action of `φ(·, b)` on the regular comodule `A`. -/
 noncomputable def contractRight : LeftModuleAlgebra R (Coop B) A where
-  action := AlgHom.ofLinearMap (φ.contractRightₗ ∘ₗ (Coop.linearEquiv R B).toLinearMap)
-    (by simp [φ.contractRightₗ_one]) fun x y ↦ by simpa using φ.contractRightₗ_mul x.val y.val
+  action := (Comodule.convolutionAction (R := R) (C := A) (M := A)).comp
+    (φ.toConvAlgHom.comp (Coop.algEquiv R B).toAlgHom)
   action_one b := by
-    simp [contractRightₗ, Bialgebra.comul_one, Algebra.TensorProduct.one_def, Coop.counit_apply]
+    induction b with | mk b =>
+    simp [Bialgebra.comul_one, Algebra.TensorProduct.one_def, Coop.counit_apply]
   action_mul b a a' := by
     induction b with | mk b =>
     let ra := ℛ R a
     let ra' := ℛ R a'
     refine action_mul_of_contraction _ (fun x y ↦ φ x y.val) (ℛ R b).coop
       (s := ra.index) (t := ra'.index) ra.left ra.right ra'.left ra'.right ?_ ?_ ?_ (fun x x' ↦ ?_)
-    · simpa [Finset.sum_product] using φ.contractRightₗ_apply (ra.mul ra') b
-    · intro y; simpa using φ.contractRightₗ_apply ra y.val
-    · intro y; simpa using φ.contractRightₗ_apply ra' y.val
+    · simpa [Finset.sum_product] using φ.convolutionAction_toConvAlgHom (ra.mul ra') b
+    · intro y; simpa using φ.convolutionAction_toConvAlgHom ra y.val
+    · intro y; simpa using φ.convolutionAction_toConvAlgHom ra' y.val
     · simpa using φ.apply_mul_left (ℛ R b) x x'
+
+private theorem contractRight_action_mk (b : B) :
+    φ.contractRight.action (Coop.mk b) =
+      Comodule.convolutionAction (R := R) (C := A) (M := A) (φ.toConvAlgHom b) := by
+  simp [contractRight]
 
 /-- `b ⇀ a = Σ a₁ φ(a₂, b)` in any representation of `Δ a`. -/
 theorem contractRight_action {a : A} {ι : Type*} (r : Repr R a ι) (b : B) :
     φ.contractRight.action (Coop.mk b) a = ∑ i ∈ r.index, φ (r.right i) b • r.left i := by
-  simp [contractRight, φ.contractRightₗ_apply r]
-
-private theorem contractRight_action_mk (b : B) :
-    φ.contractRight.action (Coop.mk b) = φ.contractRightₗ b := by
-  ext a
-  simp [contractRight]
+  rw [contractRight_action_mk, φ.convolutionAction_toConvAlgHom r]
 
 /-- `Δ(b ⇀ a) = a₁ ⊗ (b ⇀ a₂)`. -/
 theorem comul_contractRight_action (b : B) (a : A) :
     comul (R := R) (φ.contractRight.action (Coop.mk b) a) =
       (φ.contractRight.action (Coop.mk b)).lTensor A (comul a) := by
-  rw [contractRight_action_mk, comul_contractRightₗ]
+  have hφ : Comodule.convolutionAction (R := R) (C := A) (M := A) (φ.toConvAlgHom b) =
+      Comodule.coactComponent (R := R) (C := A) (φ.toLinearMap.flip b) :=
+    LinearMap.ext fun a ↦ by
+      rw [Comodule.convolutionAction_apply, Comodule.coactComponent_apply, ofConv_toConvAlgHom]
+  have hc : Comodule.coactComponent (R := R) (C := A) (M := A) (φ.toLinearMap.flip b) =
+      LinearMap.tensorComponent (φ.toLinearMap.flip b) ∘ₗ comul :=
+    LinearMap.ext fun a ↦ by
+      rw [Comodule.coactComponent_apply, LinearMap.comp_apply, Comodule.instSelf_coact]
+  have h := Comodule.coact_coactComponent (R := R) (C := A) (M := A) (φ.toLinearMap.flip b) a
+  rw [Comodule.instSelf_coact, ← hc] at h
+  rw [contractRight_action_mk, hφ, h]
 
 end Bialgebra
 
@@ -340,10 +341,9 @@ theorem commute_contractLeft_contractRight (x : B) (z : Coop B) :
     Commute (φ.contractLeft.action x) (φ.contractRight.action z) := by
   induction z with | mk z =>
   refine LinearMap.ext fun a ↦ ?_
-  simp only [mul_apply_eq_comp, contractLeft, contractRight, AlgHom.ofLinearMap_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coop.linearEquiv_apply]
-  rw [contractLeftₗ_def, contractLeftₗ_def, comul_contractRightₗ, ← LinearMap.lTensor_rTensor_comm,
-    LinearMap.lid_lTensor_apply]
+  simp only [mul_apply_eq_comp, contractLeft, AlgHom.ofLinearMap_apply]
+  rw [contractLeftₗ_def, contractLeftₗ_def, comul_contractRight_action,
+    ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply]
 
 /-- The module algebra structure on `A` over `B ⊗ Bᶜᵒᵖ` combining the two contractions:
 `(x ⊗ z) · a = Σ φ(a₁, S x) a₂ φ(a₃, z)`. -/
