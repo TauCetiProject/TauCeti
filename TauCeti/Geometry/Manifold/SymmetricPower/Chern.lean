@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.SymmetricPower.HomotopyGroup
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
 public import TauCeti.Topology.VectorBundle.Complex.Clutching
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Chern
-import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Clutching
 
 /-!
@@ -63,17 +62,6 @@ namespace Sym
 attribute [local instance] symChartedSpace isManifold_symChartedSpace
 
 variable {n : ℕ}
-
-/-- The homeomorphism `Sym (OnePoint ℂ) n ≃ₜ CPⁿ` is a local biholomorphism: it is the binary form
-`Sym.binaryFormDiffeomorph` followed by the biholomorphism between the projectivization and the
-sphere-quotient model of `CPⁿ`. -/
-private theorem isLocalDiffeomorph_homeomorphComplexProjectiveSpace :
-    IsLocalDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ω
-      (homeomorphComplexProjectiveSpace : Sym (OnePoint ℂ) n → ComplexProjectiveSpace n) := by
-  convert (binaryFormDiffeomorph.trans
-    (ComplexProjectiveSpace.diffeomorphProjectivization n ω).symm).isLocalDiffeomorph
-  ext t
-  simp [(ComplexProjectiveSpace.homeomorphProjectivization n).eq_symm_apply]
 
 /-- **The first Chern number of `Sym^n(S²)` is `n + 1` times the degree.** For `n ≥ 1`, at a base
 point `t` sent to the class of a unit vector `v` in `CPⁿ`, the clutching number of the holomorphic
