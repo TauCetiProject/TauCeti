@@ -20,7 +20,7 @@ ring `R` equipped with a Hausdorff topology, its image under `map (Nat.castRingH
 coefficientwise product, indexed by `r : ℕ+`, of
 `expand r _ ↑(invOneSubPow R 1 ^ (b r : ℤ))`. Each mapped factor has multichoose coefficients.
 The file also proves finite-denominator inverse identities through every inclusive prefix;
-such identities for all prefixes certify natural coefficients at all indices.
+such identities for all prefixes characterize the mapped colored-partition series exactly.
 -/
 
 public section
@@ -216,26 +216,25 @@ theorem coeff_map_coloredEulerSeries_mul_finiteEulerDenominator
   rw [← PowerSeries.coeff_map, hmap] at he
   simpa only [apply_ite, map_one, map_zero] using he
 
-/-- A series inverse to every finite Euler denominator through that prefix has constant
-coefficient one and natural coefficients in every degree. -/
-theorem constantCoeff_eq_one_and_hasNaturalCoefficients_of_coeff_mul_finiteEulerDenominator
-    {R : Type*} [CommRing R] (b : ℕ → ℕ) (C : PowerSeries R)
-    (hC : ∀ N n : ℕ, n ≤ N →
-      PowerSeries.coeff n (C * finiteEulerDenominator R b N) =
-        (if n = 0 then (1 : R) else 0)) :
-    PowerSeries.constantCoeff C = 1 ∧ PowerSeries.HasNaturalCoefficients C := by
+/-- The mapped colored-partition series is characterized by being inverse to each finite
+Euler denominator through every coefficient visible in that prefix. -/
+theorem eq_map_coloredEulerSeries_iff_coeff_mul_finiteEulerDenominator
+    {R : Type*} [CommRing R] (b : ℕ → ℕ) (C : PowerSeries R) :
+    C = (coloredEulerSeries b).map (Nat.castRingHom R) ↔
+      ∀ N n : ℕ, n ≤ N →
+        PowerSeries.coeff n (C * finiteEulerDenominator R b N) =
+          (if n = 0 then (1 : R) else 0) := by
   constructor
-  · simpa only [finiteEulerDenominator_zero, mul_one,
-      PowerSeries.coeff_zero_eq_constantCoeff_apply, ↓reduceIte] using hC 0 0 le_rfl
-  · apply (PowerSeries.hasNaturalCoefficients_iff_coeff C).2
-    intro n
-    have heq : PowerSeries.coeff n C = PowerSeries.coeff n (finiteEulerInverse R b n) := by
-      apply PowerSeries.coeff_eq_of_coeff_mul_eq_of_isUnit n
-        (isUnit_finiteEulerDenominator R b n)
-      intro k hk
-      rw [hC n k hk, finiteEulerInverse_mul_finiteEulerDenominator, PowerSeries.coeff_one]
-    rw [heq]
-    exact (hasNaturalCoefficients_finiteEulerInverse R b n).coeff n
+  · intro hC N n hn
+    rw [hC]
+    exact coeff_map_coloredEulerSeries_mul_finiteEulerDenominator b N n hn
+  · intro hC
+    ext n
+    apply PowerSeries.coeff_eq_of_coeff_mul_eq_of_isUnit n
+      (isUnit_finiteEulerDenominator R b n)
+    intro k hk
+    rw [hC n k hk,
+      coeff_map_coloredEulerSeries_mul_finiteEulerDenominator b n k hk]
 
 end
 

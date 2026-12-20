@@ -30,17 +30,17 @@ namespace PowerSeries
 noncomputable section
 
 /-- Every coefficient of a power series is the cast of a natural number. -/
-def HasNaturalCoefficients {R : Type*} [CommSemiring R] (F : PowerSeries R) : Prop :=
+def HasNaturalCoefficients {R : Type*} [Semiring R] (F : PowerSeries R) : Prop :=
   F ∈ (PowerSeries.map (Nat.castRingHom R)).rangeS
 
 /-- Membership in `HasNaturalCoefficients` is witnessed by a power series over `ℕ`. -/
-theorem hasNaturalCoefficients_iff {R : Type*} [CommSemiring R] (F : PowerSeries R) :
+theorem hasNaturalCoefficients_iff {R : Type*} [Semiring R] (F : PowerSeries R) :
     HasNaturalCoefficients F ↔
       ∃ G : PowerSeries ℕ, G.map (Nat.castRingHom R) = F := by
   exact RingHom.mem_rangeS
 
 /-- A series has natural coefficients iff each coefficient is the cast of a natural number. -/
-theorem hasNaturalCoefficients_iff_coeff {R : Type*} [CommSemiring R] (F : PowerSeries R) :
+theorem hasNaturalCoefficients_iff_coeff {R : Type*} [Semiring R] (F : PowerSeries R) :
     HasNaturalCoefficients F ↔ ∀ n : ℕ, ∃ m : ℕ, coeff n F = (m : R) := by
   constructor
   · intro hF
@@ -54,56 +54,56 @@ theorem hasNaturalCoefficients_iff_coeff {R : Type*} [CommSemiring R] (F : Power
     ext n
     simpa [a] using (Classical.choose_spec (hF n)).symm
 
-/-- Mapping a series over `ℕ` to a commutative semiring gives natural coefficients. -/
+/-- Mapping a series over `ℕ` to a semiring gives natural coefficients. -/
 @[simp]
-theorem hasNaturalCoefficients_map_nat {R : Type*} [CommSemiring R] (F : PowerSeries ℕ) :
+theorem hasNaturalCoefficients_map_nat {R : Type*} [Semiring R] (F : PowerSeries ℕ) :
     HasNaturalCoefficients (F.map (Nat.castRingHom R)) := by
   exact RingHom.mem_rangeS_self (PowerSeries.map (Nat.castRingHom R)) F
 
 /-- The constant series one has natural coefficients. -/
 @[simp]
-theorem hasNaturalCoefficients_one {R : Type*} [CommSemiring R] :
+theorem hasNaturalCoefficients_one {R : Type*} [Semiring R] :
     HasNaturalCoefficients (1 : PowerSeries R) := by
   exact (PowerSeries.map (Nat.castRingHom R)).rangeS.one_mem
 
 /-- The zero series has natural coefficients. -/
 @[simp]
-theorem hasNaturalCoefficients_zero {R : Type*} [CommSemiring R] :
+theorem hasNaturalCoefficients_zero {R : Type*} [Semiring R] :
     HasNaturalCoefficients (0 : PowerSeries R) := by
   exact (PowerSeries.map (Nat.castRingHom R)).rangeS.zero_mem
 
 /-- The indeterminate has natural coefficients. -/
 @[simp]
-theorem hasNaturalCoefficients_X {R : Type*} [CommSemiring R] :
+theorem hasNaturalCoefficients_X {R : Type*} [Semiring R] :
     HasNaturalCoefficients (X : PowerSeries R) := by
   simpa using hasNaturalCoefficients_map_nat (X : PowerSeries ℕ)
 
 /-- Every natural-number constant series has natural coefficients. -/
 @[simp]
-theorem hasNaturalCoefficients_natCast {R : Type*} [CommSemiring R] (n : ℕ) :
+theorem hasNaturalCoefficients_natCast {R : Type*} [Semiring R] (n : ℕ) :
     HasNaturalCoefficients (n : PowerSeries R) := by
   simpa using hasNaturalCoefficients_map_nat (n : PowerSeries ℕ)
 
 /-- A finite sum of series with natural coefficients again has natural coefficients. -/
-theorem HasNaturalCoefficients.sum {R : Type*} [CommSemiring R] {ι : Type*}
+theorem HasNaturalCoefficients.sum {R : Type*} [Semiring R] {ι : Type*}
     {s : Finset ι} {F : ι → PowerSeries R} (hF : ∀ i ∈ s, HasNaturalCoefficients (F i)) :
     HasNaturalCoefficients (∑ i ∈ s, F i) := by
   exact (PowerSeries.map (Nat.castRingHom R)).rangeS.sum_mem hF
 
 /-- A sum of two series with natural coefficients again has natural coefficients. -/
-theorem HasNaturalCoefficients.add {R : Type*} [CommSemiring R] {F G : PowerSeries R}
+theorem HasNaturalCoefficients.add {R : Type*} [Semiring R] {F G : PowerSeries R}
     (hF : HasNaturalCoefficients F) (hG : HasNaturalCoefficients G) :
     HasNaturalCoefficients (F + G) := by
   exact (PowerSeries.map (Nat.castRingHom R)).rangeS.add_mem hF hG
 
 /-- A product of two series with natural coefficients again has natural coefficients. -/
-theorem HasNaturalCoefficients.mul {R : Type*} [CommSemiring R] {F G : PowerSeries R}
+theorem HasNaturalCoefficients.mul {R : Type*} [Semiring R] {F G : PowerSeries R}
     (hF : HasNaturalCoefficients F) (hG : HasNaturalCoefficients G) :
     HasNaturalCoefficients (F * G) := by
   exact (PowerSeries.map (Nat.castRingHom R)).rangeS.mul_mem hF hG
 
 /-- Natural coefficients are preserved by natural powers. -/
-theorem HasNaturalCoefficients.pow {R : Type*} [CommSemiring R] {F : PowerSeries R}
+theorem HasNaturalCoefficients.pow {R : Type*} [Semiring R] {F : PowerSeries R}
     (hF : HasNaturalCoefficients F) (n : ℕ) : HasNaturalCoefficients (F ^ n) := by
   exact (PowerSeries.map (Nat.castRingHom R)).rangeS.pow_mem hF n
 
@@ -114,7 +114,7 @@ theorem HasNaturalCoefficients.prod {R : Type*} [CommSemiring R] {ι : Type*}
   exact (PowerSeries.map (Nat.castRingHom R)).rangeS.prod_mem hF
 
 /-- Each coefficient of a series with natural coefficients is a natural-number cast. -/
-theorem HasNaturalCoefficients.coeff {R : Type*} [CommSemiring R] {F : PowerSeries R}
+theorem HasNaturalCoefficients.coeff {R : Type*} [Semiring R] {F : PowerSeries R}
     (hF : HasNaturalCoefficients F)
     (n : ℕ) : ∃ m : ℕ, coeff n F = (m : R) := by
   exact (hasNaturalCoefficients_iff_coeff F).mp hF n
