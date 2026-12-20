@@ -18,12 +18,10 @@ exactly when no nonzero `x ∈ W` pairs to zero with every `v i`. Linearity redu
 all of `W` to pairing with the spanning family, and reflexivity makes the left-separating
 condition enough.
 
-The restriction identity holds over commutative semirings and the index formula over rings.
-For submodules `M ≤ S`,
-`dualMap_inclusion_restrict` identifies the restriction to `M` of the character of a vector
-in `M`. If restriction of duals and the pairing on `S` are injective,
-`natCard_range_restrict_quotient_comap` identifies `[S : M]` with the index in the pairing
-image of `S` of those characters that restrict to the pairing image of `M`.
+For submodules `M ≤ S`, `dualMap_inclusion_restrict` computes the restriction to `M` of the
+character of a vector in `M`. If restriction of duals is injective,
+`comap_range_restrict_dualMap_inclusion` identifies the preimage of the restricted pairing
+image with the image of `M` under the pairing on `S`.
 
 ## Main results
 
@@ -99,31 +97,6 @@ theorem comap_range_restrict_dualMap_inclusion
       simpa only [LinearMap.comp_apply] using B.dualMap_inclusion_restrict hMS u
   rw [← hcomp, LinearMap.range_comp, LinearMap.range_comp, Submodule.range_inclusion,
     Submodule.comap_map_eq_of_injective hinj, Submodule.submoduleOf]
-
-/-- The pairing identifies a submodule index with the corresponding dual image index. -/
-theorem natCard_range_restrict_quotient_comap
-    (hMS : M ≤ S) (hinj : Function.Injective (Submodule.inclusion hMS).dualMap)
-    (hB : Function.Injective (B.restrict S)) :
-    letI := (B.restrict S).range.addCommGroup
-    Nat.card ((B.restrict S).range ⧸
-      ((B.restrict M).range.comap (Submodule.inclusion hMS).dualMap).submoduleOf
-        (B.restrict S).range) = Nat.card (S ⧸ M.submoduleOf S) := by
-  let eg := LinearEquiv.ofInjective (B.restrict S) hB
-  have heg : eg.toLinearMap =
-      (B.restrict S).codRestrict _ (LinearMap.mem_range_self _) := by
-    apply LinearMap.ext
-    intro u
-    apply Subtype.ext
-    rw [LinearMap.codRestrict_apply]
-    exact LinearEquiv.ofInjective_apply (B.restrict S) u
-  have hmap : (M.submoduleOf S).map eg.toLinearMap =
-      ((LinearMap.range (B.restrict M)).comap
-        (Submodule.inclusion hMS).dualMap).submoduleOf
-        (LinearMap.range (B.restrict S)) := by
-    rw [heg, LinearMap.map_codRestrict, ← B.comap_range_restrict_dualMap_inclusion hMS hinj,
-      Submodule.submoduleOf]
-  exact (Nat.card_congr
-    (Submodule.Quotient.equiv (M.submoduleOf S) _ eg hmap).toEquiv).symm
 
 end Restriction
 

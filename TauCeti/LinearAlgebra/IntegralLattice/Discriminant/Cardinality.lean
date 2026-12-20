@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.Dual.Submodule
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
-import TauCeti.LinearAlgebra.Submodule.Quotient
+import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
@@ -246,7 +246,7 @@ theorem natCard_dual_quotient_range_integralForm (L : IntegralLattice V) :
     Nat.card (Module.Dual ℤ L ⧸ LinearMap.range L.integralForm) = L.discriminant := by
   classical
   let b := Module.Free.chooseBasis ℤ L
-  rw [Submodule.natCard_quotient_eq_index,
+  rw [← Submodule.cardQuot_apply, Submodule.cardQuot,
     LinearMap.index_range_eq_natAbs_det_toMatrix b b.dualBasis,
     Module.Basis.toMatrix_dualBasis_eq_transpose_toMatrix₂, Matrix.det_transpose,
     ← LinearMap.BilinForm.toMatrix, ← L.gramMatrix_eq_toMatrix b,
@@ -284,18 +284,10 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
     Nat.card (LinearMap.range (dw.comp ((Submodule.inclusion hMS).dualMap.comp
       (E'.integralForm.compl₂ S.subtype)))) =
       (E'.restrict S).discriminant * Nat.card (S ⧸ M.submoduleOf S) := by
-  -- Compute [Dual S : Q0] via Qsat. The two factors are disc(S) and [S : M].
-  let Q0 := (LinearMap.range (E'.integralForm.restrict M)).comap
-    (Submodule.inclusion hMS).dualMap
-  let Qsat := LinearMap.range (E'.integralForm.restrict S)
   have hinj := Submodule.dualMap_inclusion_injective_of_forall_exists_smul_mem hMS
     (fun s hs ↦ by
       obtain ⟨k, hk, hks⟩ := hsat s hs
       exact ⟨k, mul_right_injective₀ hk, hks⟩)
-  have hQ0_le : Q0 ≤ Qsat := by
-    dsimp only [Q0]
-    rw [E'.integralForm.comap_range_restrict_dualMap_inclusion hMS hinj]
-    exact LinearMap.map_le_range
   have hreq : LinearMap.range (dw.comp (Submodule.inclusion hMS).dualMap) =
       LinearMap.range (dw.comp ((Submodule.inclusion hMS).dualMap.comp
         (E'.integralForm.compl₂ S.subtype))) := by
@@ -303,22 +295,19 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
       (LinearMap.range_eq_top.mpr hres)]
   have h := (dw.comp (Submodule.inclusion hMS).dualMap).quotKerEquivRange
   rw [LinearMap.ker_comp, hker] at h
-  have hidx : Q0.toAddSubgroup.relIndex Qsat.toAddSubgroup * Qsat.toAddSubgroup.index =
-      Q0.toAddSubgroup.index :=
-    AddSubgroup.relIndex_mul_index hQ0_le
-  have hrel : Nat.card (Qsat ⧸ Q0.submoduleOf Qsat) =
-      Q0.toAddSubgroup.relIndex Qsat.toAddSubgroup := by
-    have h := Submodule.natCard_quotient_submoduleOf Q0 Qsat
-    rwa [← AddSubgroup.index_eq_card, ← Submodule.natCard_quotient_eq_index] at h
-  rw [← hreq, ← Nat.card_congr h.toEquiv, Submodule.natCard_quotient_eq_index]
-  refine hidx.symm.trans ?_
-  rw [mul_comm, ← Submodule.natCard_quotient_eq_index Qsat, ← hrel,
-    natCard_dual_quotient_range_integralForm_restrict E' S]
-  by_cases h : (E'.restrict S).form.Nondegenerate
-  · have : (E'.restrict S).IsNondegenerate := ⟨h⟩
-    exact congrArg (_ * ·)
-      (E'.integralForm.natCard_range_restrict_quotient_comap hMS hinj
-        (E'.integralForm_restrict_injective S))
-  · rw [((E'.restrict S).discriminant_eq_zero_iff).mpr h, zero_mul, zero_mul]
+  have hdisc := natCard_dual_quotient_range_integralForm_restrict E' S
+  rw [← Submodule.cardQuot_apply, Submodule.cardQuot] at hdisc
+  rw [← hreq, ← Nat.card_congr h.toEquiv,
+    E'.integralForm.comap_range_restrict_dualMap_inclusion hMS hinj,
+    ← Submodule.cardQuot_apply, Submodule.cardQuot, Submodule.map_toAddSubgroup,
+    AddSubgroup.index_map, mul_comm]
+  have hrange : (E'.integralForm.restrict S : S →+ Module.Dual ℤ S).range.index =
+      (E'.restrict S).discriminant := hdisc
+  rw [hrange]
+  by_cases hnd : (E'.restrict S).form.Nondegenerate
+  · have : (E'.restrict S).IsNondegenerate := ⟨hnd⟩
+    rw [AddMonoidHom.ker_eq_bot _ (E'.integralForm_restrict_injective S), sup_bot_eq,
+      ← Submodule.cardQuot_apply, Submodule.cardQuot]
+  · rw [((E'.restrict S).discriminant_eq_zero_iff).mpr hnd, zero_mul, zero_mul]
 
 end TauCeti.IntegralLattice

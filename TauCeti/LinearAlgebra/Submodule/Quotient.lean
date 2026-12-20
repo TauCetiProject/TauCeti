@@ -76,11 +76,6 @@ namespace Submodule
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
   [AddCommMonoid N] [Module R N]
 
-/-- The cardinality of a submodule quotient is the index of the underlying additive subgroup. -/
-theorem natCard_quotient_eq_index (p : Submodule R M) :
-    Nat.card (M ⧸ p) = p.toAddSubgroup.index :=
-  rfl
-
 /-- If `F = p ⊔ p'` and `p` and `p'` are disjoint, the quotient of `F` by `p'` is `p`. -/
 noncomputable def quotientEquivOfEqSup (F p p' : Submodule R M) (hF : F = p ⊔ p')
     (h : Disjoint p p') : (F ⧸ p'.comap F.subtype) ≃ₗ[R] p := by
