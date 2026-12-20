@@ -375,7 +375,8 @@ theorem grpObjPointsMulEquiv_apply (H : _root_.CommHopfAlgCat.{u} R)
 
 /-- The identity point corresponds to the convolution unit. -/
 @[simp]
-theorem grpObj_one_unop_hom (K : _root_.CommHopfAlgCat.{u} R) (X : (CommAlgCat.{u} R)ᵒᵖ) :
+theorem _root_.CommHopfAlgCat.grpObj_one_unop_hom
+    (K : _root_.CommHopfAlgCat.{u} R) (X : (CommAlgCat.{u} R)ᵒᵖ) :
     (1 : X ⟶ CommHopfAlgCat.grpObj K).unop.hom = (1 : WithConv (K →ₐ[R] X.unop)).ofConv :=
   toConv_injective ((CommHopfAlgCat.grpObjPointsMulEquiv_apply K X 1).symm.trans
     (map_one (CommHopfAlgCat.grpObjPointsMulEquiv K X)))

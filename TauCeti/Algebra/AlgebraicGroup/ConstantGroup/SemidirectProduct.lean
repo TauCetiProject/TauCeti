@@ -164,7 +164,7 @@ def action (ρ : Γ →* Aut H) :
     apply Quiver.Hom.unop_inj
     apply CommAlgCat.hom_ext
     rw [unop_hom_lift_comp,
-      CommHopfAlgCat.grpObj_one_unop_hom, pointAct_one]
+      _root_.CommHopfAlgCat.grpObj_one_unop_hom, pointAct_one]
   mul_act X g g' n := by
     apply Quiver.Hom.unop_inj
     apply CommAlgCat.hom_ext
@@ -206,8 +206,7 @@ abbrev semidirectProductCoordinateHopfAlgebra (ρ : Γ →* Aut H) : _root_.Comm
 functions from the group to `H`. -/
 def semidirectProductAlgEquiv (ρ : Γ →* Aut H) :
     semidirectProductCoordinateHopfAlgebra ρ ≃ₐ[R] (Γ → H) :=
-  (action ρ).coordinateAlgEquiv.trans
-    ((Algebra.TensorProduct.comm R H (coordinateRing R Γ)).trans (tensorAlgEquiv R Γ H))
+  (action ρ).coordinateAlgEquiv.trans (tensorFunctionAlgEquiv R R H Γ)
 
 /-- On a pure tensor, the function of `semidirectProductAlgEquiv` is a product of values. -/
 @[simp]
@@ -216,6 +215,19 @@ theorem semidirectProductAlgEquiv_coordinateAlgEquiv_symm_tmul (ρ : Γ →* Aut
     dsimp% (semidirectProductAlgEquiv ρ ((action ρ).coordinateAlgEquiv.symm (h ⊗ₜ f)) γ =
       functionAlgEquiv R Γ f γ • h) := by
   simp [semidirectProductAlgEquiv]
+
+/-- The point with components `n` and `γ` evaluates a function by applying `n` to its
+`γ`-component. -/
+theorem semidirectProductAlgEquiv_eval (ρ : Γ →* Aut H) {A : Type u} [CommRing A] [Algebra R A]
+    (n : H →ₐ[R] A) (γ : Γ) (x : semidirectProductCoordinateHopfAlgebra ρ) :
+    Algebra.TensorProduct.lift n ((Algebra.ofId R A).comp (eval R Γ γ)) (fun _ _ ↦ .all _ _)
+      ((action ρ).coordinateAlgEquiv x) = n (semidirectProductAlgEquiv ρ x γ) := by
+  have key : Algebra.TensorProduct.lift n ((Algebra.ofId R A).comp (eval R Γ γ))
+      (fun _ _ ↦ .all _ _) = (n.comp (Pi.evalAlgHom R (fun _ ↦ H) γ)).comp
+        (tensorFunctionAlgEquiv R R H Γ).toAlgHom := by
+    ext y <;> simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
+  rw [key]
+  rfl
 
 end
 

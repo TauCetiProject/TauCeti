@@ -355,11 +355,10 @@ theorem algHom_ext_of_pieces (g : coordinateRing R Γ →ₐ[R] A) {f f' : H →
   have := Fintype.ofFinite Γ
   have hmul (γ : Γ) (x : coordinateRing R Γ) :
       (g x - algebraMap R A (eval R Γ γ x)) * g (delta R Γ γ) = 0 := by
-    rw [← g.commutes, ← map_sub, ← map_mul]
-    convert map_zero g
-    apply (functionAlgEquiv R Γ).injective
-    ext γ'
-    rcases eq_or_ne γ' γ with rfl | h <;> simp [*]
+    rw [sub_mul, sub_eq_zero, ← g.commutes, ← map_mul, ← map_mul, eval_apply]
+    have h := (functionAlgEquiv R Γ).mul_symm_single_one γ x
+    rw [← functionAlgEquiv_delta, AlgEquiv.symm_apply_apply] at h
+    exact congrArg g h
   apply AlgHom.ext
   intro h
   apply (completeOrthogonalIdempotents_comp_delta g).bijective_pi.1
