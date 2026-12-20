@@ -71,7 +71,10 @@ The factorisation is adapted from `New.Space.theta_boxProd` in
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended
 from https://github.com/lsernau/grh-lean). There it is an exact equality for the canonical theta
 functionals, stated for spaces and spaces of maps; here the theta functionals are arbitrary, so
-uniqueness gives a constant `c`.
+uniqueness gives a constant `c`. The transport along a change of coordinates,
+`TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_coordChange_map`, generalises
+`New.exists_theta_flipCoords_map_eq_mul` in `src/Lib/Weil/DualPair/Flip.lean` of the same
+repository at `bc0e48a9c6` from the flip to an arbitrary change of coordinates.
 -/
 
 public section

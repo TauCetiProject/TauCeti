@@ -39,7 +39,9 @@ in `src/Lib/Weil/Construction/ProductsAndTransport.lean` of the community Rieman
 repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
 Apache 2.0; it descends from https://github.com/lsernau/grh-lean). Here it is derived from
 `TauCeti.WeilData.weilMultiplier_reindexEquiv` and `TauCeti.WeilData.weilMultiplier_sumHom`,
-which state its two halves separately.
+which state its two halves separately. `TauCeti.WeilData.weilMultiplier_eq_of_transpose` follows
+`New.weilMultiplier_onHom_swap_neg` in `src/Lib/Weil/DualPair/Flip.lean` of the same repository at
+`bc0e48a9c6`.
 -/
 
 public section

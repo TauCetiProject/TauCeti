@@ -50,9 +50,9 @@ then carries theta functionals of `Hom(S, V')` to theta functionals of `Hom(V, S
 ## Source
 
 Ported from `src/Lib/Weil/DualPair/Flip.lean` (`New.flipIdele`, `New.flipCoords`,
-`New.flipCoords_apply`, `New.weilMultiplier_onHom_swap_neg`,
-`New.exists_theta_flipCoords_map_eq_mul`) of leanprover-community/riemann-hypothesis at commit
-`bc0e48a9c6` (Apache-2.0), which descends from lsernau/grh-lean.
+`New.flipCoords_apply`, `New.exists_theta_flipCoords_map_eq_mul`) of
+leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache-2.0), which descends from
+lsernau/grh-lean.
 -/
 
 public section
