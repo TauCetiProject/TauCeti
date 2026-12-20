@@ -66,6 +66,8 @@ The other fibres of that map are described by twisting in
 * `TauCeti.NonabelianH1.IsGroupExtension.map_eq_one_iff_mem_range_connecting`: exactness at
   `H¹(G, A')`.
 * `TauCeti.NonabelianH1.IsGroupExtension.map_eq_one_iff_mem_range_map`: exactness at `H¹(G, A)`.
+* `TauCeti.NonabelianH1.IsGroupExtension.subsingleton_nonabelianH1`: `H¹(G, A)` is trivial when
+  `H¹(G, A')` and `H¹(G, A'')` are trivial.
 
 ## References
 
@@ -354,6 +356,14 @@ theorem map_eq_one_iff_mem_range_map {x : NonabelianH1 G A} :
     induction y using induction_on with | mk f' =>
     rw [map_mk, map_mk, mk_eq_one_iff]
     exact ⟨1, fun g ↦ by simp [hE.mulExact.apply_apply_eq_one]⟩
+
+/-- **Vanishing in an extension**: if `H¹(G, A')` and `H¹(G, A'')` are trivial, then `H¹(G, A)` is
+trivial. No splitting of the extension is needed. -/
+theorem subsingleton_nonabelianH1 [Subsingleton (NonabelianH1 G A')]
+    [Subsingleton (NonabelianH1 G A'')] : Subsingleton (NonabelianH1 G A) := by
+  refine subsingleton_of_forall_eq 1 fun x ↦ ?_
+  obtain ⟨y, hy⟩ := (hE.map_eq_one_iff_mem_range_map (x := x)).mp (Subsingleton.elim _ _)
+  rw [← hy, Subsingleton.elim y 1, NonabelianH1.map_one]
 
 /-- **The neutral fibre of `H¹(G, A) → H¹(G, A'')`** is the quotient of `H¹(G, A')` by the action of
 `A''ᴳ`: the map `H¹(G, A') → H¹(G, A)` induces a bijection from the `A''ᴳ`-orbits onto the classes

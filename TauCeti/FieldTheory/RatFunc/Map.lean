@@ -151,6 +151,18 @@ theorem ratFuncMapRingHom_eq_mapRingHom :
         (Polynomial.map_injective _ (FaithfulSMul.algebraMap_injective K L))) := by
   rw [ratFuncMapRingHom]
 
+/-- The algebra structure induced by `TauCeti.ratFuncMapRingHom K L`. Choose it locally since
+`RatFunc L` can carry other `RatFunc K`-algebra structures. -/
+noncomputable abbrev ratFuncMapAlgebra : Algebra (RatFunc K) (RatFunc L) :=
+  (ratFuncMapRingHom K L).toAlgebra
+
+/-- The algebra map of `TauCeti.ratFuncMapAlgebra` is `TauCeti.ratFuncMapRingHom`. -/
+@[simp]
+theorem algebraMap_ratFuncMapAlgebra :
+    letI := ratFuncMapAlgebra K L
+    algebraMap (RatFunc K) (RatFunc L) = ratFuncMapRingHom K L :=
+  RingHom.algebraMap_toAlgebra _
+
 end Hom
 
 section Evaluation
@@ -176,18 +188,6 @@ theorem ratFuncMapRingHom_C (c : K) :
     ratFuncMapRingHom K L (C c) = C (algebraMap K L c) := by
   rw [← algebraMap_C, ratFuncMapRingHom_algebraMap, Polynomial.map_C, algebraMap_C]
 
-/-- The coefficient map `K(X) → L(X)` along `[Algebra K L]`, as an algebra structure. It is not
-an instance, since `RatFunc K` and `RatFunc L` may carry other algebra structures. -/
-noncomputable abbrev ratFuncMapAlgebra : Algebra (RatFunc K) (RatFunc L) :=
-  (ratFuncMapRingHom K L).toAlgebra
-
-/-- The algebra map of `TauCeti.ratFuncMapAlgebra` is `TauCeti.ratFuncMapRingHom`. -/
-@[simp]
-theorem algebraMap_ratFuncMapAlgebra :
-    letI := ratFuncMapAlgebra K L
-    algebraMap (RatFunc K) (RatFunc L) = ratFuncMapRingHom K L :=
-  rfl
-
 /-- The coefficient-map algebra structure `TauCeti.ratFuncMapAlgebra` is compatible with the
 constants: `K → K(X) → L(X)` is `K → L → L(X)`. -/
 theorem isScalarTower_ratFuncMapAlgebra :
@@ -210,7 +210,21 @@ variable {F Q : Type*} [CommSemiring F] [Semiring Q]
   [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
   [Algebra (RatFunc L) Q] [IsScalarTower L (RatFunc L) Q]
 
-section CoefficientMap
+variable [Algebra (RatFunc K) (RatFunc L)] [IsScalarTower K (RatFunc K) (RatFunc L)] in
+/-- Suppose the `K`-algebra map `K(X) → L(X)` sends `X` to `X`. If the route `K(X) → F → Q`
+sends `X` to the image of `X` from `L(X)`, the two routes agree on all of `K(X)`. -/
+theorem algebraMap_ratFunc_apply_eq
+    (hX : algebraMap (RatFunc K) (RatFunc L) X = X)
+    (hX' : algebraMap F Q (algebraMap (RatFunc K) F X) = algebraMap (RatFunc L) Q X)
+    (w : RatFunc K) :
+    algebraMap (RatFunc L) Q (algebraMap (RatFunc K) (RatFunc L) w) =
+      algebraMap F Q (algebraMap (RatFunc K) F w) := by
+  have hhom :
+      ((IsScalarTower.toAlgHom L (RatFunc L) Q).restrictScalars K).comp
+          (IsScalarTower.toAlgHom K (RatFunc K) (RatFunc L)) =
+        (IsScalarTower.toAlgHom K F Q).comp (IsScalarTower.toAlgHom K (RatFunc K) F) :=
+    RatFunc.algHom_ext (by simp [hX, hX'])
+  exact congr($hhom w)
 
 variable (hX : algebraMap F Q (algebraMap (RatFunc K) F X) = algebraMap (RatFunc L) Q X)
 
@@ -229,13 +243,11 @@ the algebra maps into `Q`. -/
 theorem algebraMap_ratFuncMapRingHom [FaithfulSMul K L] (r : RatFunc K) :
     algebraMap (RatFunc L) Q (ratFuncMapRingHom K L r) =
       algebraMap F Q (algebraMap (RatFunc K) F r) := by
-  have h : (algebraMap (RatFunc L) Q).comp (ratFuncMapRingHom K L) =
-      (algebraMap F Q).comp (algebraMap (RatFunc K) F) := by
-    apply IsLocalization.ringHom_ext (nonZeroDivisors K[X])
-    exact RingHom.ext fun p ↦ by simp [algebraMap_algebraMap_polynomial hX]
-  exact congr($h r)
+  let _ := ratFuncMapAlgebra K L
+  have := isScalarTower_ratFuncMapAlgebra K L
+  exact algebraMap_ratFunc_apply_eq (ratFuncMapRingHom_X K L) hX r
 
-end CoefficientMap
+end Towers
 
 variable [Algebra (RatFunc K) (RatFunc L)] [IsScalarTower K (RatFunc K) (RatFunc L)]
 
@@ -248,23 +260,6 @@ theorem algebraMap_ratFunc_algebraMap_polynomial
       algebraMap L[X] (RatFunc L) (f.map (algebraMap K L)) := by
   simpa using algebraMap_algebraMap_polynomial (K := K) (L := L) (F := RatFunc K)
     (Q := RatFunc L) (by simpa using hX) f
-
-/-- Suppose the `K`-algebra map `K(X) → L(X)` sends `X` to `X`. If the route `K(X) → F → Q`
-sends `X` to the image of `X` from `L(X)`, the two routes agree on all of `K(X)`. -/
-theorem algebraMap_ratFunc_apply_eq
-    (hX : algebraMap (RatFunc K) (RatFunc L) X = X)
-    (hX' : algebraMap F Q (algebraMap (RatFunc K) F X) = algebraMap (RatFunc L) Q X)
-    (w : RatFunc K) :
-    algebraMap (RatFunc L) Q (algebraMap (RatFunc K) (RatFunc L) w) =
-      algebraMap F Q (algebraMap (RatFunc K) F w) := by
-  have hhom :
-      ((IsScalarTower.toAlgHom L (RatFunc L) Q).restrictScalars K).comp
-          (IsScalarTower.toAlgHom K (RatFunc K) (RatFunc L)) =
-        (IsScalarTower.toAlgHom K F Q).comp (IsScalarTower.toAlgHom K (RatFunc K) F) :=
-    RatFunc.algHom_ext (by simp [hX, hX'])
-  exact congr($hhom w)
-
-end Towers
 
 end TauCeti
 

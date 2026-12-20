@@ -144,7 +144,7 @@ theorem IsConsistent.transport_mem_truncatedSignSubgroup {D : KSComplex s d ℒ 
   · apply D.pathProduct_toPath_mem_signSubgroup e
     intro P t ht n hn hz
     have he := (hvσ n hn).symm.trans (sign_evaluation_right_of_crossing ht (hx n hn) hz)
-    cases σ <;> simp_all
+    cases σ <;> simp at hσ he
 
 variable {D : KSComplex s d ℒ C k} {a b x y : WallComplement (fun P : C.walls => (P : Set V))}
 

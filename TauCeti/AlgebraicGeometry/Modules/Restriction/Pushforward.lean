@@ -106,6 +106,44 @@ lemma restrictFunctorComp_inv_app_comp_restrictFunctor_map_pushforwardRestrictio
   erw [pushforward_obj_presheaf_map, ← Functor.map_comp]
   exact congrArg M.presheaf.map (Subsingleton.elim _ _)
 
+/-- Transposing a composite through two open charts agrees with transposing along the chart
+inclusion of their composite, using the canonical identifications of the restrictions. -/
+theorem restrictAdjunction_homEquiv_symm_comp_pushforward_map
+    {W U X : Scheme.{u}} {i : W ⟶ U} {j : U ⟶ X} {k : W ⟶ X} (w : i ≫ j = k)
+    [IsOpenImmersion i] [IsOpenImmersion j]
+    {L : X.Modules} {M : U.Modules} {N : W.Modules}
+    (x : L ⟶ (pushforward j).obj M) (y : M ⟶ (pushforward i).obj N) :
+    letI : IsOpenImmersion k := w ▸ inferInstanceAs (IsOpenImmersion (i ≫ j))
+    (restrictFunctorCongr w).hom.app L ≫
+        ((restrictAdjunction k).homEquiv _ _).symm
+          (x ≫ (pushforward j).map y ≫
+            (pushforwardComp i j).hom.app N ≫ (pushforwardCongr w).hom.app N) =
+      (restrictFunctorComp i j).hom.app L ≫
+        (restrictFunctor i).map (((restrictAdjunction j).homEquiv _ _).symm x) ≫
+          ((restrictAdjunction i).homEquiv _ _).symm y := by
+  have : IsOpenImmersion k := w ▸ inferInstanceAs (IsOpenImmersion (i ≫ j))
+  let y' := ((restrictAdjunction i).homEquiv _ _).symm y
+  let e := (pushforwardComp i j).hom ≫ (pushforwardCongr w).hom
+  have hy : y = (restrictAdjunction i).homEquiv _ _ y' := (Equiv.apply_symm_apply _ _).symm
+  have hfactor : (pushforward j).map y ≫ e.app N =
+      (pushforwardRestriction i j k w).app M ≫ (pushforward k).map y' := by
+    conv_lhs => rw [hy, Adjunction.homEquiv_unit, Functor.map_comp, Category.assoc]
+    have hnat := e.naturality y'
+    simp only [Functor.comp_map] at hnat
+    rw [hnat]
+    simp only [pushforwardRestriction, NatTrans.comp_app, Functor.whiskerLeft_app,
+      Functor.whiskerRight_app,
+      Category.assoc, e]
+  rw [← NatTrans.comp_app, hfactor, ← Category.assoc x, Adjunction.homEquiv_naturality_right_symm,
+    ← cancel_epi ((restrictFunctorComp i j).inv.app L)]
+  simp only [Adjunction.homEquiv_counit, Functor.map_comp, Category.assoc, Iso.inv_hom_id_app_assoc]
+  have hnat := ((restrictFunctorComp i j).inv ≫ (restrictFunctorCongr w).hom).naturality x
+  simp only [NatTrans.comp_app, Functor.comp_map] at hnat
+  rw [← reassoc_of% hnat,
+    reassoc_of% (restrictFunctorComp_inv_app_comp_restrictFunctor_map_pushforwardRestriction_app
+      i j k w M)]
+  simp only [y', Adjunction.homEquiv_counit]
+
 /-- For opens `W ≤ V` and `U` of `X` with `U ⊓ V ≤ W`, the restriction map
 `(V.ι)_* M ⟶ (W.ι)_* (M|_W)` becomes an isomorphism after restriction to `U`: over an open
 contained in `U`, both sides are the sections of `M` over its intersection with `V`. -/

@@ -38,6 +38,11 @@ on smooth sections. This is the bundle form of the chart quantization
   (`TauCeti.sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol`), so it is the
   extension to the Sobolev scale of that classical pseudodifferential operator
   (`TauCeti.sectionChartSobolevQuantization_toSymbol_eq_sectionChartSobolevExtension`).
+* For symbols that need not be classical, when moreover the sources of the `cᵢ` lie in the base
+  sets of the `s'ᵢ`, on smooth sections it is `u ↦ ∑ᵢ s'ᵢ⁻¹ ((θᵢ wᵢ) ∘ cᵢ)` for the Schwartz
+  functions `wᵢ = Op(Tᵢ) (ψ₀ᵢ · sᵢ(u ∘ cᵢ⁻¹))`, the form of the patched quantizations of symbols
+  (in the namespace `TauCeti`:
+  `sectionChartSobolevQuantization_toSectionChartSobolevSpace_eq_sum_chartCutoffSection`).
 * Its norm is controlled by the operators `Op(Tᵢ)` on the entries, so it is bounded uniformly for
   symbols with uniformly bounded seminorms
   (`TauCeti.exists_forall_norm_sectionChartSobolevQuantization_le`), and it depends continuously on
@@ -55,6 +60,8 @@ on smooth sections. This is the bundle form of the chart quantization
 
 * `TauCeti.sectionChartSobolevQuantization_toSectionChartSobolevSpace`: its value on a smooth
   section, entry by entry.
+* `TauCeti.sectionChartSobolevQuantization_toSectionChartSobolevSpace_eq_sum_chartCutoffSection`:
+  its value on a smooth section as a sum of chart cut-off sections, for any symbols.
 * `TauCeti.sectionChartSobolevQuantization_toSymbol_eq_sectionChartSobolevExtension`: for
   classical symbols, when the data defining `H^r(M; E)` form a chart partition and `ρ₀ᵢ`, `χ₀ᵢ`
   equal `1` on the cutoff supports read in the base sets of `sᵢ`, `s'ᵢ`, it is the extension of
@@ -279,6 +286,46 @@ theorem sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol
   simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     LinearMap.toSpanSingleton_apply, chartQuantization_eq_complexCutoffPullback,
     ClassicalSymbol.toSymbol_map]
+
+/-- **On smooth sections, as a sum of chart cut-off sections.** When the data defining `H^r(M; E)`
+form a chart partition, the sources of the charts `cᵢ` lie in the base sets of `s'ᵢ`,
+`cᵢ⁻¹(supp ψ₀ᵢ)` lies in the base set of `sᵢ`, and `ρ₀ᵢ`, `χ₀ᵢ` equal `1` on `cᵢ⁻¹(supp ψ₀ᵢ)` and
+`cᵢ⁻¹(supp θᵢ)`, the chart quantization on the Sobolev scale of symbols `Tᵢ`, not necessarily
+classical, sends a smooth section `u` to the sum of the sections `s'ᵢ⁻¹ ((θᵢ wᵢ) ∘ cᵢ)` of the
+Schwartz functions `wᵢ = Op(Tᵢ) (ψ₀ᵢ · sᵢ(u ∘ cᵢ⁻¹))`. These are the patched quantizations of
+symbols over finitely many charts (`TauCeti.sectionPatchedSymbolQuantization`), such as the weakly
+parametric resolvent parametrices on a bundle. -/
+theorem sectionChartSobolevQuantization_toSectionChartSobolevSpace_eq_sum_chartCutoffSection
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hF : ∀ i, (c i).source ⊆ (s' i).baseSet)
+    (hψ₀ : ∀ i, (c i).symm '' tsupport (ψ₀ i) ⊆ (s i).baseSet)
+    (hρ₀ψ₀ : ∀ i, ∀ y ∈ tsupport (ψ₀ i), ρ₀ i ((c i).symm y) = 1)
+    (hχ₀θ : ∀ i, ∀ y ∈ tsupport (θ i), χ₀ i ((c i).symm y) = 1) (T : γ → Symbol n V W m)
+    (hT : ∀ i, (T i).HasCompactSpatialSupport) (r : ℝ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (w : γ → 𝓢(CoordinateSpace n, W))
+    (hw : ∀ i, ⇑(w i) = quantizeSchwartzValue (T i).coefficient
+      ((c i).sectionCutoffPushforwardSchwartz (hc i) (s i) (ψ₀ i) (hψ₀ i) u)) :
+    sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ T hT r
+        (toSectionChartSobolevSpace he ψ t ρ hρ b r u) =
+      toSectionChartSobolevSpace he' φ t' χ hχ b' (r - m)
+        (∑ i, (s' i).chartCutoffSection (hc i) (hF i) (θ i) (w i)) := by
+  rw [sectionChartSobolevQuantization_toSectionChartSobolevSpace he t hρ b he' φ t' χ hχ b' hc θ ψ₀
+    s ρ₀ hρ₀ s' χ₀ hχ₀ hψ hρψ]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- Expand `wᵢ` in the cut-off frame `χ₀ᵢ s'ᵢ⁻¹ b'_l`, and each coordinate `b'_l*(wᵢ)` in the
+  -- entries of `Tᵢ` applied to the cut-off frame coefficients `ρ₀ᵢ b_k*(sᵢ u)`.
+  rw [(s' i).chartCutoffSection_eq_sum (hc i) (hF i) (θ i) (w i) (χ₀ i) (hχ₀ i) (hχ₀θ i) b']
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [← Finset.sum_smul, ← map_sum]
+  congr 2
+  ext y
+  simp only [ContMDiffMap.coe_sum, ContMDiffMap.coe_ofContDiff, Finset.sum_apply,
+    SchwartzMap.coe_postcompCLM, Function.comp_apply, hw i]
+  refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans (Symbol.apply_quantizeSchwartzValue_eq_sum (T i)
+    b (b'.coord l).toContinuousLinearMap _ y).symm
+  rw [postcompCLM_sectionCutoffPushforwardSchwartz (hc i) (s i) (ψ₀ i) (hψ₀ i) (hρ₀ i) (hρ₀ψ₀ i)]
 
 /-- **Classical symbols quantize to extensions of pseudodifferential operators.** When the data
 defining `H^r(M; E)` form a chart partition, `cᵢ⁻¹(supp ψ₀ᵢ)` lies in the base set of `sᵢ` and

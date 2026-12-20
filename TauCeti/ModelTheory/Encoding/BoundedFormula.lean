@@ -215,6 +215,31 @@ theorem primrec₂_iff : Primrec₂ FormulaCode.iff :=
 theorem primrec_ex : Primrec FormulaCode.ex :=
   primrec_not.comp (primrec_all.comp primrec_not)
 
+universe u v w
+
+variable {L : FirstOrder.Language.{u, v}} {α : Type w}
+variable [Encodable α] [Encodable (Σ i, L.Functions i)] [Encodable (Σ i, L.Relations i)]
+
+/-- The code of a term letter. -/
+theorem encode_inl_letter {k : ℕ} (t : L.Term (α ⊕ Fin k)) :
+    encode (Sum.inl ⟨k, t⟩ : (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)) =
+      2 * Nat.pair k (encode t) := by
+  rw [encode_inl, encode_sigma_val, encode_nat]
+
+/-- The code of a number letter. -/
+theorem encode_inr_inr_letter (j : ℕ) :
+    encode (Sum.inr (Sum.inr j) : (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)) =
+      4 * j + 3 := by
+  simp only [encode_inr, encode_nat]
+  omega
+
+/-- The code of a relation letter. -/
+theorem encode_inr_inl_letter (R : Σ n, L.Relations n) :
+    encode (Sum.inr (Sum.inl R) : (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)) =
+      4 * encode R + 1 := by
+  simp only [encode_inr, encode_inl]
+  omega
+
 end TauCeti.FormulaCode
 
 namespace FirstOrder.Language.BoundedFormula
@@ -327,12 +352,6 @@ section Checks
 
 /-- The alphabet of the list encoding of bounded formulas. -/
 local notation "Γ" => (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)
-
-example (k : ℕ) : encode (Sum.inr (Sum.inr k) : Γ) = 4 * k + 3 := by
-  simp only [encode_inr, encode_nat]; omega
-
-example (R : Σ n, L.Relations n) : encode (Sum.inr (Sum.inl R) : Γ) = 4 * encode R + 1 := by
-  simp only [encode_inr, encode_inl]; omega
 
 example (t : Σ k, L.Term (α ⊕ Fin k)) : encode (Sum.inl t : Γ) = 2 * encode t := encode_inl t
 

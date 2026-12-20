@@ -201,7 +201,7 @@ theorem map_riemannianVolume_mk :
     (riemannianVolume (𝓡 1) Circle).map (mk d) =
       (d : ℝ≥0∞) • riemannianVolume (𝓡 1) (CircleQuotient d) := by
   rw [(isQuotientCoveringMap_mk d).map_riemannianVolume
-    (isLocalRiemannianIsometry_mk d).inner_mfderiv, natCard_powMonoidHom_ker]
+    (isLocalRiemannianIsometry_mk d).inner_mfderiv rfl, natCard_powMonoidHom_ker]
 
 /-- For the trivial group of rotations, `d = 1`, the projection preserves the volume. -/
 theorem map_riemannianVolume_mk_one :

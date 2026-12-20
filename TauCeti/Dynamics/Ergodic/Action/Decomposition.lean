@@ -23,6 +23,9 @@ The kernel `actionComponentKernel G μ` conditions a finite invariant measure on
 invariant σ-algebra. We prove that almost every component is ergodic for a countable
 monoid or for a continuous action of a separable first-countable monoid.
 
+The theorem `ae_eq_map_actionComponentKernel` transfers a selector on ergodic
+probabilities to the image of almost every component under a measurable map.
+
 The main step is `ae_ergodicSMul_actionComponentKernel_of_ae_smulInvariantMeasure`.
 It suffices to prove that almost every component is invariant. Convex combinations of
 translates of indicators in `L²` give tests on one conull set. A countable family of
@@ -217,5 +220,44 @@ theorem ae_ergodicSMul_actionComponentKernel_of_continuousSMul :
     ∀ᵐ x ∂μ, ErgodicSMul G X (actionComponentKernel G μ x) :=
   ae_ergodicSMul_actionComponentKernel_of_ae_smulInvariantMeasure
     (ae_smulInvariantMeasure_actionComponentKernel_of_le le_rfl)
+
+end TauCeti
+
+namespace TauCeti
+
+/-- Suppose almost every component of `μ` is ergodic and `f` maps `μ`-almost every point
+into `S`. Suppose also that for each ergodic probability `η` carried by `f ⁻¹' S`,
+`F (f x) = η.map f` for `η`-almost every `x`. Then for `μ`-almost every `x`, the value
+`F (f x)` is the image under `f` of the component at `x`. -/
+theorem ae_eq_map_actionComponentKernel (G : Type*) {X : Type*} [MeasurableSpace X]
+    [StandardBorelSpace X] [SMul G X] {μ : Measure X} [IsFiniteMeasure μ]
+    (hG : ∀ᵐ x ∂μ, ErgodicSMul G X (actionComponentKernel G μ x))
+    {Y : Type*} [MeasurableSpace Y] [MeasurableSpace.CountablyGenerated Y]
+    {F : Y → Measure Y} (hF : Measurable F)
+    {f : X → Y} (hf : Measurable f) {S : Set Y}
+    (hs : ∀ᵐ x ∂μ, f x ∈ S)
+    (hsel : ∀ η : Measure X, IsProbabilityMeasure η → ErgodicSMul G X η →
+      (∀ᵐ x ∂η, f x ∈ S) → ∀ᵐ x ∂η, F (f x) = η.map f) :
+    ∀ᵐ x ∂μ, F (f x) = (actionComponentKernel G μ x).map f := by
+  have he : ∀ᵐ x ∂μ, ∀ᵐ y ∂actionComponentKernel G μ x,
+      F (f y) = (actionComponentKernel G μ x).map f := by
+    filter_upwards [Probability.ae_ae_condExpKernel (aeSMulInvariants_le (M := G)) hs, hG]
+      with x hx hx'
+    exact hsel _ inferInstance hx' hx
+  have ht (A : MeasureTheory.ProbabilityMeasureCodeIndex Y) : ∀ᵐ x ∂μ,
+      F (f x) A.val = (actionComponentKernel G μ x).map f A.val := by
+    have hm := MeasureTheory.measurableSet_probabilityMeasureCodeIndex A
+    have hm' := Kernel.measurable_coe (actionComponentKernel G μ) (hf hm)
+    simp only [Measure.map_apply hf hm]
+    apply hm'.ae_of_ae_condExpKernel (p := fun x v ↦ F (f x) A.val = v) aeSMulInvariants_le
+      (measurableSet_eq_fun ((Measure.measurable_coe hm).comp (hF.comp hf))
+        (hm'.mono aeSMulInvariants_le le_rfl))
+    filter_upwards [he] with x hx
+    filter_upwards [hx] with y hy
+    rw [hy, Measure.map_apply hf hm]
+  filter_upwards [ae_all_iff.mpr ht] with x hx
+  have : IsProbabilityMeasure ((actionComponentKernel G μ x).map f) :=
+    (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).mpr inferInstance
+  exact (Measure.ext_of_probabilityMeasureCodeIndex fun i ↦ (hx i).symm).symm
 
 end TauCeti
