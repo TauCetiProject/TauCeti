@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Bialgebra.Coop
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.HopfAlgebra.Antipode
-import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.Coalgebra.Contraction
 
 /-!
@@ -349,7 +348,7 @@ theorem commute_contractLeft_contractRight (x : B) (z : Coop B) :
 /-- The module algebra structure on `A` over `B ⊗ Bᶜᵒᵖ` combining the two contractions:
 `(x ⊗ z) · a = Σ φ(a₁, S x) a₂ φ(a₃, z)`. -/
 noncomputable def contractBoth : LeftModuleAlgebra R (B ⊗[R] Coop B) A :=
-  φ.contractLeft.tensor φ.contractRight φ.commute_contractLeft_contractRight
+  φ.contractLeft.tensorLift φ.contractRight φ.commute_contractLeft_contractRight
 
 @[simp]
 theorem contractBoth_action_tmul (x : B) (z : Coop B) (a : A) :

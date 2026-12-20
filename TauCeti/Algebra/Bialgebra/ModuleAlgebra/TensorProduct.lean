@@ -17,7 +17,7 @@ commute, then `A` is a left module algebra over the tensor product bialgebra `K 
 
 ## Main definitions
 
-* `TauCeti.LeftModuleAlgebra.tensor`: the module algebra structure over `K ⊗ L` determined by
+* `TauCeti.LeftModuleAlgebra.tensorLift`: the module algebra structure over `K ⊗ L` determined by
   two commuting module algebra structures over `K` and `L`.
 -/
 
@@ -35,7 +35,7 @@ variable {R K L A : Type*} [CommSemiring R] [Semiring K] [Bialgebra R K] [Semiri
 
 /-- Two commuting module algebra structures over `K` and `L` give a module algebra structure
 over `K ⊗ L`, with `(k ⊗ l) · a = k · (l · a)`. -/
-noncomputable def tensor (μ : LeftModuleAlgebra R K A) (ν : LeftModuleAlgebra R L A)
+noncomputable def tensorLift (μ : LeftModuleAlgebra R K A) (ν : LeftModuleAlgebra R L A)
     (h : ∀ k l, Commute (μ.action k) (ν.action l)) : LeftModuleAlgebra R (K ⊗[R] L) A where
   action := Algebra.TensorProduct.lift μ.action ν.action h
   action_one x := by
@@ -58,10 +58,10 @@ noncomputable def tensor (μ : LeftModuleAlgebra R K A) (ν : LeftModuleAlgebra 
       exact Finset.sum_comm
 
 @[simp]
-theorem tensor_action_tmul (μ : LeftModuleAlgebra R K A) (ν : LeftModuleAlgebra R L A)
+theorem tensorLift_action_tmul (μ : LeftModuleAlgebra R K A) (ν : LeftModuleAlgebra R L A)
     (h : ∀ k l, Commute (μ.action k) (ν.action l)) (k : K) (l : L) (a : A) :
-    (μ.tensor ν h).action (k ⊗ₜ[R] l) a = μ.action k (ν.action l a) := by
-  simp [tensor, Algebra.TensorProduct.lift_tmul, mul_apply_eq_comp]
+    (μ.tensorLift ν h).action (k ⊗ₜ[R] l) a = μ.action k (ν.action l a) := by
+  simp [tensorLift, Algebra.TensorProduct.lift_tmul, mul_apply_eq_comp]
 
 end LeftModuleAlgebra
 
