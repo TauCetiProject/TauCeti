@@ -11,9 +11,10 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 /-!
 # Two criteria for a module to be semisimple
 
-A module over a ring `R` inherits semisimplicity along an inclusion of annihilators, and a
-finite-dimensional module over an algebra is semisimple as soon as it is isomorphic to `U ⊕ M / U`
-for every submodule `U`.
+Let `M` be a semisimple module over a ring `R` that is finitely generated over `Module.End R M`. A
+module whose annihilator contains the annihilator of `M` is semisimple, and a finite-dimensional
+module over an algebra is semisimple as soon as it is isomorphic to `U ⊕ M / U` for every submodule
+`U`.
 
 ## Main results
 

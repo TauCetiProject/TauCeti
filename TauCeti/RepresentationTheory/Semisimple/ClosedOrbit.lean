@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RepresentationTheory.BrauerNesbitt
 public import TauCeti.RingTheory.Semisimple.Criteria
+import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 
 /-!
 # Closed conjugation orbits of matrix representations
@@ -30,13 +30,16 @@ finiteness of `G` is needed.
 * `Representation.exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit`: a point of the orbit
   closure is a representation that satisfies every linear relation between the operators `ρ g` and
   has the same characteristic polynomials.
-* `Representation.familyCoordinates_degeneration_mem`: if `p` is a projection onto an invariant
-  subspace, then the block diagonal part of `ρ` with respect to `p` lies in the orbit closure.
+* `Representation.familyCoordinates_sub_mul_add_mul_mem_zeroLocus_vanishingIdeal_conjugationOrbit`:
+  if `p` is a projection onto an invariant subspace, then the block diagonal part of `ρ` with
+  respect to `p` lies in the orbit closure.
 * `Representation.zeroLocus_vanishingIdeal_conjugationOrbit_eq_iff`: the orbit is closed if and only
   if `ρ` is semisimple.
 
 ## References
 
+* M. Artin, *On Azumaya algebras and finite dimensional representations of rings*,
+  J. Algebra 11 (1969), 532–563, §12, for representations of an algebra.
 * R. W. Richardson, *Conjugacy classes of n-tuples in Lie algebras and algebraic groups*,
   Duke Math. J. 57 (1988), 1–35, Theorem 3.6, for tuples in a reductive group.
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
@@ -115,8 +118,8 @@ theorem familyCoordinates_mem_conjugationOrbit_iff :
     simp
   · refine congrArg _ (funext fun g ↦ LinearMap.ext fun v ↦ ?_)
     obtain ⟨w, rfl⟩ := e.toLinearEquiv.surjective v
-    change e (ρ g (e.toLinearEquiv.symm (e.toLinearEquiv w))) = σ g (e w)
-    rw [LinearEquiv.symm_apply_apply]
+    simp only [LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply]
     exact LinearMap.congr_fun (e.isIntertwining' g) w
 
 /-- The matrix whose entries are the coordinate functions that belong to `g`. -/
@@ -156,20 +159,22 @@ theorem exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit [FiniteDimension
     refine hx (P i j) ?_
     rintro _ ⟨e, rfl⟩
     exact congrFun₂ (hP e) i j
+  have key' (P Q : Matrix ι ι (MvPolynomial (G × ι × ι) k))
+      (hPQ : ∀ e, (aeval (familyCoordinates b (c e))).mapMatrix P =
+        (aeval (familyCoordinates b (c e))).mapMatrix Q) :
+      (aeval (familyCoordinates b y)).mapMatrix P =
+        (aeval (familyCoordinates b y)).mapMatrix Q := by
+    have h := key (P - Q) fun e ↦ by rw [map_sub, hPQ e, sub_self]
+    rwa [map_sub, sub_eq_zero] at h
   have hone : y 1 = 1 := by
-    have h := key (genericMatrix k ι 1 - 1) fun e ↦ by
-      rw [map_sub, mapMatrix_genericMatrix, map_one (c e), LinearMap.toMatrix_one, map_one,
-        sub_self]
-    rw [map_sub, mapMatrix_genericMatrix, map_one (AlgHom.mapMatrix _), sub_eq_zero,
-      ← LinearMap.toMatrix_one b] at h
+    have h := key' (genericMatrix k ι 1) 1 fun e ↦ by
+      rw [mapMatrix_genericMatrix, map_one (c e), LinearMap.toMatrix_one, map_one]
+    rw [mapMatrix_genericMatrix, map_one (AlgHom.mapMatrix _), ← LinearMap.toMatrix_one b] at h
     exact (LinearMap.toMatrix b b).injective h
-  have hmul (g h : G) : y (g * h) = y g * y h := by
-    have h := key
-        (genericMatrix k ι (g * h) - genericMatrix k ι g * genericMatrix k ι h) fun e ↦ by
-      rw [map_sub, map_mul, mapMatrix_genericMatrix, mapMatrix_genericMatrix,
-        mapMatrix_genericMatrix, map_mul, LinearMap.toMatrix_mul, sub_self]
-    rw [map_sub, map_mul, mapMatrix_genericMatrix, mapMatrix_genericMatrix,
-      mapMatrix_genericMatrix, sub_eq_zero, ← LinearMap.toMatrix_mul] at h
+  have hmul (g g' : G) : y (g * g') = y g * y g' := by
+    have h := key' (genericMatrix k ι (g * g')) (genericMatrix k ι g * genericMatrix k ι g')
+      fun e ↦ by simp only [map_mul, mapMatrix_genericMatrix, LinearMap.toMatrix_mul]
+    simp only [map_mul, mapMatrix_genericMatrix, ← LinearMap.toMatrix_mul] at h
     exact (LinearMap.toMatrix b b).injective h
   let σ : Representation k G V := ⟨⟨y, hone⟩, hmul⟩
   refine ⟨σ, rfl, fun a ha ↦ ?_, fun g ↦ ?_⟩
@@ -193,51 +198,35 @@ theorem exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit [FiniteDimension
     exact h.symm
 
 /-- Let `p` be a projection onto an invariant subspace. The block diagonal part
-`g ↦ ρ g - p * ρ g + ρ g * p` of `ρ` lies in the closure of the conjugation orbit. It is the value
-at `t = 0` of a polynomial family whose value at `t ≠ 0` is the conjugate of `ρ` by the scaling of
-the range of `p` by `t`. -/
-theorem familyCoordinates_degeneration_mem [Infinite k] {p : Module.End k V} (hp : p * p = p)
-    (h : ∀ g, p * ρ g * p = ρ g * p) :
+`g ↦ ρ g - p * ρ g + ρ g * p` of `ρ` lies in the closure of the conjugation orbit. -/
+theorem familyCoordinates_sub_mul_add_mul_mem_zeroLocus_vanishingIdeal_conjugationOrbit
+    [Infinite k] {p : Module.End k V} (hp : p * p = p) (h : ∀ g, p * ρ g * p = ρ g * p) :
     (familyCoordinates b fun g ↦ ρ g - p * ρ g + ρ g * p) ∈
       zeroLocus k (vanishingIdeal k (ρ.conjugationOrbit b)) := by
-  intro P hP
   let D (g : G) : Module.End k V := p * ρ g - ρ g * p
-  let F : MvPolynomial (G × ι × ι) k →ₐ[k] Polynomial k := aeval fun q ↦
-    Polynomial.C (familyCoordinates b ρ q) +
-      (Polynomial.X - 1) * Polynomial.C (familyCoordinates b D q)
-  have hF (t : k) :
-      (F P).eval t = aeval (familyCoordinates b fun g ↦ ρ g + (t - 1) • D g) P := by
-    have : (Polynomial.aeval t).comp F =
-        aeval (familyCoordinates b fun g ↦ ρ g + (t - 1) • D g) := by
-      refine MvPolynomial.algHom_ext fun q ↦ ?_
-      simp [F, familyCoordinates]
-    exact DFunLike.congr_fun this P
-  have h0 : F P = 0 := by
-    refine Polynomial.eq_zero_of_infinite_isRoot _
-      ((Set.finite_singleton (0 : k)).infinite_compl.mono fun t ht ↦ ?_)
-    have ht : t ≠ 0 := ht
-    let d (r : k) : Module.End k V := 1 + (r - 1) • p
-    have hd (r s : k) (hrs : r * s = 1) : d r * d s = 1 := by
-      have : d r * d s = 1 + (r * s - 1) • p := by
-        simp only [d, add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, hp]
-        module
-      rw [this, hrs, sub_self, zero_smul, add_zero]
-    let e : V ≃ₗ[k] V := .ofLinearMap (d t) (d t⁻¹) (hd _ _ (mul_inv_cancel₀ ht))
-      (hd _ _ (inv_mul_cancel₀ ht))
-    change (F P).eval t = 0
-    rw [hF]
-    refine hP _ ⟨e, congrArg _ (funext fun g ↦ ?_)⟩
-    have hdg : d t * ρ g = (ρ g + (t - 1) • D g) * d t := by
-      simp only [d, D, add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, sub_mul,
-        h, mul_assoc, hp, sub_self, smul_zero, add_zero]
+  -- The point is the value at `t = 0` of a line whose value at `t ≠ 0` is the conjugate of `ρ` by
+  -- the scaling `d t` of the range of `p` by `t`.
+  refine mem_zeroLocus_vanishingIdeal_of_forall_add_smul_mem (v := familyCoordinates b D)
+    fun t ht ↦ ?_
+  let d (r : k) : Module.End k V := 1 + (r - 1) • p
+  have hd (r s : k) (hrs : r * s = 1) : d r * d s = 1 := by
+    have : d r * d s = 1 + (r * s - 1) • p := by
+      simp only [d, add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, hp]
       module
-    change d t * ρ g * d t⁻¹ = _
-    rw [hdg, mul_assoc, hd _ _ (mul_inv_cancel₀ ht), mul_one]
-  have hfun : (fun g ↦ ρ g - p * ρ g + ρ g * p) = fun g ↦ ρ g + ((0 : k) - 1) • D g := by
-    funext g
-    simp only [D]
+    rw [this, hrs, sub_self, zero_smul, add_zero]
+  let e : V ≃ₗ[k] V := .ofLinearMap (d t) (d t⁻¹) (hd _ _ (mul_inv_cancel₀ ht))
+    (hd _ _ (inv_mul_cancel₀ ht))
+  have he (g : G) : e.conjAlgEquiv k (ρ g) = d t * ρ g * d t⁻¹ :=
+    LinearMap.ext fun v ↦ by simp [e, LinearEquiv.conjAlgEquiv_apply]
+  have hdg (g : G) : d t * ρ g = (ρ g - p * ρ g + ρ g * p + t • D g) * d t := by
+    simp only [d, D, add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, sub_mul,
+      h, mul_assoc, hp, sub_self, smul_zero, add_zero]
     module
-  rw [hfun, ← hF, h0, Polynomial.eval_zero]
+  have hconj (g : G) : e.conjAlgEquiv k (ρ g) = ρ g - p * ρ g + ρ g * p + t • D g := by
+    rw [he, hdg, mul_assoc, hd _ _ (mul_inv_cancel₀ ht), mul_one]
+  refine ⟨e, funext fun ⟨g, i, j⟩ ↦ ?_⟩
+  simp only [familyCoordinates_apply, hconj, map_add, map_smul, Pi.add_apply, Pi.smul_apply,
+    Matrix.add_apply, Matrix.smul_apply]
 
 omit [AddCommGroup V] [Module k V] [Fintype ι] [DecidableEq ι] in
 /-- If the block diagonal part of the action on `M` is conjugate to the action itself, then `M` is
@@ -250,6 +239,7 @@ private theorem nonempty_linearEquiv_prod_quotient {M : Type*} [AddCommGroup M] 
         MonoidAlgebra.single g (1 : k) • p (e v)) : Nonempty (M ≃ₗ[k[G]] U × (M ⧸ U)) := by
   let L : M →ₗ[k] U × (M ⧸ U) :=
     ((p.codRestrict (U.restrictScalars k) mem).prod (U.mkQ.restrictScalars k)) ∘ₗ e.toLinearMap
+  -- By definition of `L`.
   have hL₁ (v : M) : ((L v).1 : M) = p (e v) := rfl
   have hL₂ (v : M) : (L v).2 = U.mkQ (e v) := rfl
   have hL (g : G) (v : M) :
@@ -257,25 +247,31 @@ private theorem nonempty_linearEquiv_prod_quotient {M : Type*} [AddCommGroup M] 
     refine Prod.ext (Subtype.ext ?_) ?_
     · rw [Prod.smul_fst, Submodule.coe_smul, hL₁, hL₁, he, map_add, map_sub, fix _ (mem _),
         sub_self, zero_add, fix _ (U.smul_mem _ (mem _))]
-    · rw [Prod.smul_snd, hL₂, hL₂, ← map_smul, he, ← sub_eq_zero, ← map_sub, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero, add_sub_right_comm, sub_sub_cancel_left, neg_add_eq_sub]
-      exact U.sub_mem (U.smul_mem _ (mem _)) (mem _)
+    · have h : e (MonoidAlgebra.single g (1 : k) • v) -
+          MonoidAlgebra.single g (1 : k) • e v ∈ U := by
+        rw [he]
+        convert U.sub_mem (U.smul_mem (MonoidAlgebra.single g (1 : k)) (mem (e v)))
+          (mem (MonoidAlgebra.single g (1 : k) • e v)) using 1
+        abel
+      rw [Prod.smul_snd, hL₂, hL₂, ← map_smul, Submodule.mkQ_apply, Submodule.mkQ_apply]
+      exact (Submodule.Quotient.eq U).2 h
   refine ⟨.ofBijective (MonoidAlgebra.equivariantOfLinearOfComm L hL)
     ⟨(injective_iff_map_eq_zero _).mpr fun v hv ↦ ?_, fun ⟨u, q⟩ ↦ ?_⟩⟩
-  · have hv : L v = 0 := hv
+  · rw [MonoidAlgebra.equivariantOfLinearOfComm_apply] at hv
     have h1 : p (e v) = 0 := by rw [← hL₁, hv, Prod.fst_zero, Submodule.coe_zero]
     have h2 : e v ∈ U := by
       rw [← Submodule.Quotient.mk_eq_zero U, ← Submodule.mkQ_apply, ← hL₂, hv, Prod.snd_zero]
     exact e.map_eq_zero_iff.mp ((fix _ h2).symm.trans h1)
   · obtain ⟨w, rfl⟩ := U.mkQ_surjective q
     refine ⟨e.symm (u + (w - p w)), ?_⟩
-    change L _ = _
+    rw [MonoidAlgebra.equivariantOfLinearOfComm_apply]
     refine Prod.ext (Subtype.ext ?_) ?_
     · rw [hL₁, e.apply_symm_apply, map_add, map_sub, fix _ (mem _), sub_self, add_zero,
         fix _ u.property]
-    · rw [hL₂, e.apply_symm_apply, ← sub_eq_zero, ← map_sub, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero, add_sub_assoc, sub_sub_cancel_left, ← sub_eq_add_neg]
-      exact U.sub_mem u.property (mem _)
+    · rw [hL₂, e.apply_symm_apply, Submodule.mkQ_apply, Submodule.mkQ_apply]
+      refine (Submodule.Quotient.eq U).2 ?_
+      convert U.sub_mem u.property (mem w) using 1
+      abel
 
 /-- Over an infinite field, a representation with closed conjugation orbit is semisimple. -/
 theorem isSemisimpleRepresentation_of_zeroLocus_vanishingIdeal_eq [Infinite k]
@@ -295,7 +291,9 @@ theorem isSemisimpleRepresentation_of_zeroLocus_vanishingIdeal_eq [Infinite k]
   have hp : p * p = p := LinearMap.ext fun v ↦ fix (mem v)
   have hpρ (g : G) : p * ρ g * p = ρ g * p := LinearMap.ext fun v ↦ fix (hU g (mem v))
   obtain ⟨e, he⟩ : _ ∈ ρ.conjugationOrbit b :=
-    hρ ▸ familyCoordinates_degeneration_mem b hp hpρ
+    hρ ▸
+      familyCoordinates_sub_mul_add_mul_mem_zeroLocus_vanishingIdeal_conjugationOrbit b
+        hp hpρ
   have he (g : G) (v : V) : e (ρ g v) = ρ g (e v) - p (ρ g (e v)) + ρ g (p (e v)) := by
     simpa using
       LinearMap.congr_fun (congrFun ((familyCoordinates_bijective b).injective he) g) (e v)
