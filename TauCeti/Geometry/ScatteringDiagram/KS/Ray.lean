@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Graded.Ray.Abelian
 public import TauCeti.Geometry.ScatteringDiagram.KS.Basic
+import TauCeti.LinearAlgebra.AffineSpace.Span
 import TauCeti.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.PositiveDegrees.Ray.Commensurable
 
@@ -80,12 +81,23 @@ theorem exists_normal_eq_smul_of_mem_rayDegrees {w : SupportedRay d} {n : N}
   refine ⟨a, Int.cast_pos.mpr ha, LinearMap.ext fun θ => ?_⟩
   rw [s.normal_zsmul, LinearMap.smul_apply, LinearMap.smul_apply, zsmul_eq_mul, smul_eq_mul]
 
-/-- The vector span of a set annihilated by a degree lies in the kernel of its normal. -/
-private theorem vectorSpan_le_ker_normal {σ : Set V} {m : N}
-    (hσ : ∀ θ ∈ σ, s.evaluation θ m = 0) : vectorSpan ℝ σ ≤ LinearMap.ker (s.normal m) := by
-  rw [vectorSpan_def, Submodule.span_le]
-  rintro _ ⟨θ, hθ, θ', hθ', rfl⟩
-  simp [hσ θ hθ, hσ θ' hθ']
+section Rational
+
+variable [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
+
+/-- The kernel of any degree normal is a rational polyhedron. -/
+theorem isRationalNormalPolyhedron_ker_normal (n : N) :
+    IsRationalNormalPolyhedron h (LinearMap.ker (s.normal n) : Set V) := by
+  let := h.finiteDimensional
+  let ℓ : V →L[ℝ] ℝ := ⟨s.normal n, (s.normal n).continuous_of_finiteDimensional⟩
+  have hℓ : Toric.IsRationalFunctional h ℓ.toLinearMap := by
+    have heq : ℓ.toLinearMap = h.realCharacter (AddMonoidHom.eval n) :=
+      s.normal_eq_realCharacter n
+    rw [heq]
+    exact Toric.IsRationalFunctional.realCharacter h (AddMonoidHom.eval n).toIntLinearMap
+  exact isRationalNormalPolyhedron_setOf_eq_const ℓ hℓ 0
+
+end Rational
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   (ℒ : N → Submodule R L) [SetLike.GradedBracket ℒ ℒ]
@@ -100,18 +112,6 @@ theorem rayLieSubalgebra_le_orthogonalLieSubalgebra
   rintro _ ⟨θ, hθ, rfl⟩
   exact s.evaluation_eq_zero_of_mem_rayDegrees hn hm (hσ θ hθ)
 
-private theorem orthogonalLieSubalgebra_le_of_forall_mem_monoid
-    [IsPositiveGrading d ℒ] {σ : Set V} {K : LieSubalgebra R L}
-    (H : ∀ m ∈ d.monoid, m ≠ 0 → (∀ θ ∈ σ, s.evaluation θ m = 0) → ℒ m ≤ K.toSubmodule) :
-    orthogonalLieSubalgebra ℒ (s.evaluation '' σ) ≤ K := by
-  rw [orthogonalLieSubalgebra_le_iff]
-  intro m hm
-  simp only [Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at hm
-  by_cases hm0 : m ∉ d.monoid ∨ m = 0
-  · rw [IsPositiveGrading.eq_bot (d := d) (ℒ := ℒ) m hm0]; exact bot_le
-  simp only [not_or, not_not] at hm0
-  exact H m hm0.1 hm0.2 hm
-
 /-- If the vector span of `σ` contains the kernel of the normal of a degree on a supported ray,
 the Lie algebra orthogonal to `σ` is the Lie algebra of that ray. -/
 theorem orthogonalLieSubalgebra_eq_rayLieSubalgebra
@@ -121,9 +121,12 @@ theorem orthogonalLieSubalgebra_eq_rayLieSubalgebra
     (hker : LinearMap.ker (s.normal n) ≤ vectorSpan ℝ σ) :
     orthogonalLieSubalgebra ℒ (s.evaluation '' σ) = rayLieSubalgebra ℒ w := by
   refine le_antisymm ?_ (s.rayLieSubalgebra_le_orthogonalLieSubalgebra ℒ hn hσ)
-  refine s.orthogonalLieSubalgebra_le_of_forall_mem_monoid ℒ (d := d) fun m hmem hm0 hm => ?_
+  rw [orthogonalLieSubalgebra_le_iff_of_isPositiveGrading ℒ d]
+  simp only [Set.forall_mem_image]
+  intro m hmem hm0 hm
   obtain ⟨_, b, -, hb, hab⟩ := s.exists_nsmul_eq_nsmul_of_ker_normal_le d
-    (SupportedRay.mem_rayDegrees.mp hn).1 hmem hm0 (hker.trans (s.vectorSpan_le_ker_normal hm))
+    (SupportedRay.mem_rayDegrees.mp hn).1 hmem hm0 (hker.trans
+      (vectorSpan_le_ker_of_forall_eq_zero (s.normal m) (by simpa only [normal_apply] using hm)))
   exact le_rayLieSubalgebra ℒ (SupportedRay.mem_rayDegrees_of_nsmul_eq_nsmul hn hmem hb hab)
 
 /-- With abelian rays, elements of a nilpotent BCH group whose logarithms lie in the Lie algebra
@@ -139,7 +142,8 @@ theorem commute_of_log_mem_orthogonalLieSubalgebra
   by_cases hex : ∃ m ∈ d.monoid, m ≠ 0 ∧ ∀ θ ∈ σ, s.evaluation θ m = 0
   · obtain ⟨m, hm, hm0, hσm⟩ := hex
     let := h.finiteDimensional
-    have hle := hker.trans (s.vectorSpan_le_ker_normal hσm)
+    have hle := hker.trans (vectorSpan_le_ker_of_forall_eq_zero (s.normal m)
+      (by simpa only [normal_apply] using hσm))
     have hn0 : s.normal n ≠ 0 := fun hz => s.normal_ne_zero d hm hm0 <|
       LinearMap.ker_eq_top.mp (top_unique ((by rw [hz, LinearMap.ker_zero] : ⊤ ≤ _).trans hle))
     have hkeq := (Module.Dual.ker_eq_of_le_of_finrank_add_one (s.normal m)
@@ -150,8 +154,9 @@ theorem commute_of_log_mem_orthogonalLieSubalgebra
     exact BCHGroup.commute_of_lie_log_eq_zero (LieSubalgebra.lie_eq_zero_of_mem hg hg')
   · have hbot : orthogonalLieSubalgebra ℒ (s.evaluation '' σ) = ⊥ := by
       rw [eq_bot_iff]
-      exact s.orthogonalLieSubalgebra_le_of_forall_mem_monoid ℒ (d := d)
-        fun m hmem hm0 hm => (hex ⟨m, hmem, hm0, hm⟩).elim
+      rw [orthogonalLieSubalgebra_le_iff_of_isPositiveGrading ℒ d]
+      simp only [Set.forall_mem_image]
+      exact fun m hmem hm0 hm => (hex ⟨m, hmem, hm0, hm⟩).elim
     rw [hbot, LieSubalgebra.mem_bot] at hg hg'
     exact BCHGroup.commute_of_lie_log_eq_zero (by rw [hg, hg', lie_zero])
 
@@ -236,7 +241,8 @@ theorem normal_pos_iff_of_label_eq {C' : FinitePolyhedralComplex h} (E : KSCompl
       (hR : D.label P = F.label R') :
       LinearMap.ker (s.normal (F.degree R')) ≤ LinearMap.ker (s.normal m) := by
     rw [F.ker_normal R', direction_affineSpan]
-    exact s.vectorSpan_le_ker_normal fun x hx => by
+    exact vectorSpan_le_ker_of_forall_eq_zero (s.normal m) fun x hx => by
+      rw [KSSpace.normal_apply]
       by_contra hne0
       exact hm ((s.mem_labelSubgroup_iff d ℒ).mp (hR ▸ F.label_mem R') x hx m hne0)
   have hdm := s.normal_degreePoint_pos d hm_pos.1 hm_pos.2

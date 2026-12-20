@@ -118,6 +118,18 @@ theorem orthogonalLieSubalgebra_singleton {B : Type*} [AddCommMonoid B] [LinearO
   funext n
   simp [AddSubmonoid.mem_toSubsemigroup]
 
+/-- For a positive grading, it suffices to test nonzero degrees of the grading monoid. -/
+theorem orthogonalLieSubalgebra_le_iff_of_isPositiveGrading (d : PositiveDegrees N)
+    [IsPositiveGrading d ℒ] (S : Set (N →+ A)) (K : LieSubalgebra R L) :
+    orthogonalLieSubalgebra ℒ S ≤ K ↔
+      ∀ m ∈ d.monoid, m ≠ 0 → (∀ θ ∈ S, θ m = 0) → ℒ m ≤ K.toSubmodule := by
+  rw [orthogonalLieSubalgebra_le_iff]
+  refine ⟨fun h m _ _ ↦ h m, fun h m hm ↦ ?_⟩
+  by_cases hm0 : m ∉ d.monoid ∨ m = 0
+  · rw [IsPositiveGrading.eq_bot (d := d) (ℒ := ℒ) m hm0]; exact bot_le
+  simp only [not_or, not_not] at hm0
+  exact h m hm0.1 hm0.2 hm
+
 end General
 
 namespace PositiveDegrees

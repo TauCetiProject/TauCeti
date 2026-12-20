@@ -174,4 +174,12 @@ theorem vectorSpan_add {k V : Type*} [Ring k] [AddCommGroup V] [Module k V] {s t
     · exact Submodule.subset_span ⟨x + q, Set.add_mem_add hx hq, add_sub_add_right_eq_sub x p q⟩
     · exact Submodule.subset_span ⟨p + y, Set.add_mem_add hp hy, add_sub_add_left_eq_sub y q p⟩
 
+/-- A linear map vanishing on a set kills its vector span. -/
+theorem vectorSpan_le_ker_of_forall_eq_zero {R V W : Type*} [Ring R]
+    [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+    (f : V →ₗ[R] W) {S : Set V} (h : ∀ x ∈ S, f x = 0) : vectorSpan R S ≤ LinearMap.ker f := by
+  rw [vectorSpan_def, Submodule.span_le]
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  simp [h x hx, h y hy]
+
 end TauCeti
