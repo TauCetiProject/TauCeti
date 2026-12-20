@@ -7,8 +7,7 @@ module
 
 public import Mathlib.GroupTheory.PresentedGroup
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup
-public import TauCeti.GroupTheory.CrossedCocycle.Inflation
-import TauCeti.GroupTheory.PresentedGroup
+import TauCeti.GroupTheory.CrossedCocycle.Inflation
 
 /-!
 # Crossed cocycles on a presented group
@@ -44,7 +43,7 @@ variable {H : Type*} [Group H] {I : Type*} {rels : Set (FreeGroup I)}
 
 /-- **Crossed cocycles on a presented group.** They are the families of elements of `H` such that
 the corresponding cocycle on the free group has the value one at each relator. -/
-def presentedGroupEquiv (α : PresentedGroup rels →* MulAut H) :
+noncomputable def presentedGroupEquiv (α : PresentedGroup rels →* MulAut H) :
     CrossedCocycle α ≃ {x : I → H // ∀ r ∈ rels,
       (ofFreeGroup x : CrossedCocycle (α.comp (PresentedGroup.mk rels))) r = 1} :=
   (inflateEquiv (P := Subgroup.normalClosure rels) (α := α.comp (PresentedGroup.mk rels))
@@ -59,7 +58,9 @@ def presentedGroupEquiv (α : PresentedGroup rels →* MulAut H) :
 @[simp]
 theorem coe_presentedGroupEquiv_apply (α : PresentedGroup rels →* MulAut H) (c : CrossedCocycle α)
     (i : I) : (presentedGroupEquiv α c : I → H) i = c (.of i) :=
-  -- `PresentedGroup.of i` is by definition the class of `FreeGroup.of i` in the quotient.
+  -- By definition, `presentedGroupEquiv` is `inflateEquiv` followed by `freeGroupEquiv`, and
+  -- `PresentedGroup.of i` is the class of `FreeGroup.of i`. `simp` cannot do these steps, because
+  -- `PresentedGroup rels` is the quotient of the free group only after unfolding.
   (freeGroupEquiv_apply _ i).trans
     ((congrArg (fun d : CrossedCocycle _ ↦ d (FreeGroup.of i)) (coe_inflateEquiv_apply _ c)).trans
       (inflate_apply _ c (FreeGroup.of i)))

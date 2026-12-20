@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup
+public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.GroupTheory.GraphOfGroups.Cyclic
+import TauCeti.GroupTheory.CrossedCocycle.FreeGroup
 import TauCeti.GroupTheory.CrossedCocycle.Presented
 import TauCeti.GroupTheory.PresentedGroup
 
@@ -64,7 +65,7 @@ Let `τ = PresentedGroup.of false` be the inertia generator, `F = PresentedGroup
 Frobenius element, and `θ = α F`. The relator is `F * τ * F⁻¹ * τ ^ (-q)`. If `τ` acts trivially,
 then the crossed cocycles are the pairs `(x, y)` of values at `τ` and `F` with
 `y * θ x = x ^ q * y`. -/
-def tameEquiv (α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H)
+noncomputable def tameEquiv (α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H)
     (hα : α (.of false) = 1) :
     CrossedCocycle α ≃ {z : H × H // z.2 * α (.of true) z.1 = z.1 ^ q * z.2} :=
   (presentedGroupEquiv α).trans <| (Equiv.boolArrowEquivProd H).subtypeEquiv fun x ↦ by
@@ -77,8 +78,8 @@ def tameEquiv (α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* Mul
 @[simp]
 theorem coe_tameEquiv_apply (α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H)
     (hα : α (.of false) = 1) (c : CrossedCocycle α) :
-    (tameEquiv α hα c : H × H) = (c (.of false), c (.of true)) :=
-  Prod.ext (coe_presentedGroupEquiv_apply α c false) (coe_presentedGroupEquiv_apply α c true)
+    (tameEquiv α hα c : H × H) = (c (.of false), c (.of true)) := by
+  simp [tameEquiv]
 
 @[simp]
 theorem tameEquiv_symm_apply_of_false
@@ -103,19 +104,19 @@ variable {H : Type*} [CommGroup H]
 `τ = PresentedGroup.of false` act trivially, and let `F = PresentedGroup.of true` act by `θ = α F`.
 The crossed cocycles are the pairs of an element `x` with `θ x = x ^ q`, the value at `τ`, and an
 arbitrary element, the value at `F`. -/
-def tameEquivOfComm : CrossedCocycle α ≃ {x : H // α (.of true) x = x ^ q} × H :=
+noncomputable def tameEquivOfComm : CrossedCocycle α ≃ {x : H // α (.of true) x = x ^ q} × H :=
   (tameEquiv α hα).trans <| (Equiv.subtypeEquivRight fun z ↦ by
     rw [mul_comm (z.1 ^ q), mul_right_inj]).trans Equiv.prodSubtypeFstEquivSubtypeProd
 
 @[simp]
 theorem tameEquivOfComm_apply_fst (c : CrossedCocycle α) :
-    ((tameEquivOfComm α hα c).1 : H) = c (.of false) :=
-  congrArg Prod.fst (coe_tameEquiv_apply α hα c)
+    ((tameEquivOfComm α hα c).1 : H) = c (.of false) := by
+  simp [tameEquivOfComm, Equiv.prodSubtypeFstEquivSubtypeProd]
 
 @[simp]
 theorem tameEquivOfComm_apply_snd (c : CrossedCocycle α) :
-    (tameEquivOfComm α hα c).2 = c (.of true) :=
-  congrArg Prod.snd (coe_tameEquiv_apply α hα c)
+    (tameEquivOfComm α hα c).2 = c (.of true) := by
+  simp [tameEquivOfComm, Equiv.prodSubtypeFstEquivSubtypeProd]
 
 @[simp]
 theorem tameEquivOfComm_symm_apply_of_false (z : {x : H // α (.of true) x = x ^ q} × H) :

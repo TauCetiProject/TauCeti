@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.CrossedCocycle.Restriction
-import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
@@ -72,8 +71,6 @@ lands in the fixed points of `N` and assumes continuous cocycles for a `MulDistr
   injective; it is compatible with identity (`TauCeti.CrossedCocycle.inflateOfLE_self`) and
   composition (`TauCeti.CrossedCocycle.inflateOfLE_inflateOfLE`).
 * `TauCeti.CrossedCocycle.GaugeClass.inflate_injective`: inflation is injective on gauge classes.
-* `TauCeti.CrossedCocycle.forall_mem_normalClosure_iff`: for a set that acts trivially, a crossed
-  cocycle is trivial on its normal closure if and only if it is trivial on the set.
 * `TauCeti.CrossedCocycle.continuous_inflate_iff` and
   `TauCeti.CrossedCocycle.continuous_descend_iff`: inflation and descent preserve and reflect
   continuity.
@@ -95,19 +92,6 @@ variable {Γ H : Type*} [Group Γ] [Group H] {α : Γ →* MulAut H}
 theorem apply_mul_of_mem {P : Subgroup Γ} {c : CrossedCocycle α} (hc : ∀ p ∈ P, c p = 1)
     (γ : Γ) {p : Γ} (hp : p ∈ P) : c (γ * p) = c γ := by
   simp [c.apply_mul, hc p hp]
-
-/-- **A crossed cocycle is trivial on a normal closure** if the generating set acts trivially and
-the cocycle has the value `1` at each element of the generating set. -/
-theorem forall_mem_normalClosure_iff (c : CrossedCocycle α) {s : Set Γ} (hs : ∀ r ∈ s, α r = 1) :
-    (∀ γ ∈ Subgroup.normalClosure s, c γ = 1) ↔ ∀ r ∈ s, c r = 1 := by
-  refine ⟨fun h r hr ↦ h r (Subgroup.subset_normalClosure hr), fun h γ hγ ↦ ?_⟩
-  -- The set where `α` and `c` are trivial is the kernel of `γ ↦ (c γ, α γ)`, a normal subgroup.
-  let f := c.toSemidirectHom (β := MonoidHom.id (MulAut H)) (η := α)
-  have hf (δ : Γ) : (f δ).left = c δ := left_toSemidirectHom (β := MonoidHom.id _) c δ
-  have hle : Subgroup.normalClosure s ≤ f.ker := Subgroup.normalClosure_le_normal fun r hr ↦
-    MonoidHom.mem_ker.2 <| SemidirectProduct.ext ((hf r).trans (h r hr))
-      ((right_toSemidirectHom (β := MonoidHom.id _) c r).trans (hs r hr))
-  rw [← hf, MonoidHom.mem_ker.1 (hle hγ), SemidirectProduct.one_left]
 
 /-- Gauge preserves triviality on a subgroup acting trivially. -/
 theorem smul_apply_eq_one_of_mem {P : Subgroup Γ} (hP : P ≤ α.ker) {c : CrossedCocycle α}
