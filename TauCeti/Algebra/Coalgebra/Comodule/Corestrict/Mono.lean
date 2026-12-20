@@ -31,8 +31,10 @@ instance (f : C →ₗc[R] D) : (corestrict.{a, b, c, d} f).PreservesMonomorphis
     apply (forget₂ _ (ModuleCat.{d} R)).mono_of_mono_map
     have hg := (ModuleCat.mono_iff_injective _).mp ((forget₂ _ (ModuleCat.{d} R)).map_mono g)
     rw [ModuleCat.mono_iff_injective]
+    -- Expose the underlying linear map for forget₂_moduleCat_map.
     change Function.Injective ((forget₂ _ (ModuleCat R)).map ((corestrict f).map g)).hom
     rw [forget₂_moduleCat_map, corestrict_map_toLinearMap]
+    -- Expose the underlying linear map for forget₂_moduleCat_map.
     change Function.Injective ((forget₂ _ (ModuleCat R)).map g).hom at hg
     rwa [forget₂_moduleCat_map] at hg
 

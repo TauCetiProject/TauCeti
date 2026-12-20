@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Splitting
-public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Linear reductivity and split exact sequences

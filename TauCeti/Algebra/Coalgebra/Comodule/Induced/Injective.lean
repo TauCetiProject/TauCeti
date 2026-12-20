@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Mono
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
-public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 
 /-!
 # Induction preserves injective comodules
