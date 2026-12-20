@@ -44,6 +44,11 @@ harmonic extensions of the continuous majorants of `u` on the sphere
 over the sphere is the infimum of the integrals of those majorants
 (`UpperSemicontinuous.erealIntegral_eq_iInf_integral`).
 
+As an application, the small-ball criterion shows that `-s` is subharmonic on an open set `U`
+whenever `s` is superharmonic there in the sense of `TauCeti.IsSuperharmonicOn`
+(`TauCeti.IsSuperharmonicOn.eSubharmonicOn_neg`). This is the converse of
+`TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`.
+
 ## Main declarations
 
 * `TauCeti.mul_le_erealIntegral_toSphere_of_forall_le_of_harmonicOnNhd`: an upper semicontinuous
@@ -55,6 +60,8 @@ over the sphere is the infimum of the integrals of those majorants
 * `UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_ball`: the
   sub-mean-value inequality on the balls of arbitrarily small radius about each interior point
   suffices for subharmonicity.
+* `TauCeti.IsSuperharmonicOn.eSubharmonicOn_neg`: on an open set, the negative of a superharmonic
+  function is subharmonic.
 
 ## References
 
