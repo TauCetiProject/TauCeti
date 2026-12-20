@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Complex.LineFrame
+import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
+import TauCeti.Topology.FiberBundle.SquareQuotient
 
 /-!
 # The torus clutching number is the first Chern class
 
 Let `X` be a torus glued from the square by a quotient map `u : I² → X` that identifies exactly the
-points whose coordinates differ by integers, for instance a lattice torus `E ⧸ Λ` read in the
-coordinates of a basis of `Λ`. A complex line bundle `E` over `X` has two invariants measuring its
+points whose coordinates differ by integers, for instance a lattice torus `ℂ ⧸ Λ` read through
+`Module.Basis.cubeToQuotient`. A complex line bundle `E` over `X` has two invariants measuring its
 twisting: its torus clutching number `n` along `u` (`TauCeti.torusClutchingNumber`), the winding
 around the boundary of the square of the transition from a frame over the square to a frame along
 the two glued circles, and its first Chern class `c₁(E) ∈ H²(X; ℤ)` (`TauCeti.lineFirstChernClass`),
@@ -44,10 +46,12 @@ The proof computes the Euler class through the zeros of a section with a single 
   of framed tubes around the zeros of a section, weighted by its zero charges
   (`TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse`).
 
-For the normal line of an embedded torus in an almost complex four-manifold, this identifies the
-torus clutching number, which decides whether the line has a frame
-(`TauCeti.torusClutchingNumber_cubeToQuotient_eq_zero_iff`), with its first Chern class, which the
-adjunction formula relates to the self-intersection of the torus.
+For the normal line of an embedded torus in an almost complex four-manifold, this expresses the
+first Chern class, which the adjunction formula relates to the self-intersection of the torus, as
+`n` times the point class `c^* θ`, where the torus clutching number `n` decides whether the line has
+a frame (`TauCeti.torusClutchingNumber_cubeToQuotient_eq_zero_iff`). Comparing `n` with
+`⟨c₁(E), [X]⟩`, and so with the self-intersection, still needs `⟨c^* θ, [X]⟩ = ±1`, which is not
+proved here.
 
 ## Main definitions
 
@@ -55,6 +59,8 @@ adjunction formula relates to the self-intersection of the torus.
 
 ## Main results
 
+* `TauCeti.squareCenterTube_apply`, `TauCeti.squareCenterTube_unit_zero`: the tube, and its core
+  the image of the centre of the square.
 * `TauCeti.isFramedTube_squareCenterTube`: it is a framed tube.
 * `TauCeti.exists_sectionZeroCharge_normalDisc_squareCenterTube_eq_torusClutchingNumber`: a
   continuous section vanishing only at the centre, with zero charge the torus clutching number.
@@ -113,65 +119,10 @@ private theorem eq_zero_of_signedPow_eq_zero {n : ℤ} {w : ℂ} (h : signedPow 
   · simp only [signedPow, hn, ↓reduceIte] at h
     exact (map_eq_zero _).1 (eq_zero_of_pow_eq_zero h)
 
-/-! ### The disc about the centre of the square -/
+/-! ### The disc about the centre of the square
 
-/-- The point of the square with offset `w` from the centre, when both coordinates of `w` have
-absolute value at most `1 / 2`, clamped to the square otherwise. -/
-private def squareOfOffset (w : ℂ) : Fin 2 → I :=
-  ![Set.projIcc 0 1 zero_le_one (1 / 2 + w.re), Set.projIcc 0 1 zero_le_one (1 / 2 + w.im)]
-
-private theorem continuous_squareOfOffset : Continuous squareOfOffset := by
-  refine continuous_pi fun i ↦ ?_
-  fin_cases i
-  · exact (continuous_projIcc (a := (0 : ℝ)) (b := 1) (h := zero_le_one)).comp
-      (continuous_const.add Complex.continuous_re)
-  · exact (continuous_projIcc (a := (0 : ℝ)) (b := 1) (h := zero_le_one)).comp
-      (continuous_const.add Complex.continuous_im)
-
-private theorem coe_projIcc_half_add {x : ℝ} (hx : |x| ≤ 1 / 2) :
-    (Set.projIcc (0 : ℝ) 1 zero_le_one (2⁻¹ + x) : ℝ) = 2⁻¹ + x := by
-  obtain ⟨h₁, h₂⟩ := abs_le.1 hx
-  rw [Set.coe_projIcc, min_eq_right (by linarith), max_eq_right (by linarith)]
-
-private theorem squareCenterOffset_squareOfOffset {w : ℂ} (hw : ‖w‖ ≤ 1 / 2) :
-    squareCenterOffset (squareOfOffset w) = w := by
-  apply Complex.ext
-  · simp [squareOfOffset, coe_projIcc_half_add ((Complex.abs_re_le_norm w).trans hw)]
-  · simp [squareOfOffset, coe_projIcc_half_add ((Complex.abs_im_le_norm w).trans hw)]
-
-private theorem squareOfOffset_squareCenterOffset (y : Fin 2 → I) :
-    squareOfOffset (squareCenterOffset y) = y := by
-  funext i
-  fin_cases i <;> simp [squareOfOffset]
-
-/-! The disc about the centre is read through `univBall 0 (1 / 4)`, the homeomorphism
+The disc about the centre is read through `univBall 0 (1 / 4)`, the homeomorphism
 `z ↦ z / (4 √(1 + |z|²))` of `ℂ` onto the open disc of radius `1 / 4`. -/
-
-private theorem univBall_zero_quarter_apply (z : ℂ) :
-    univBall (0 : ℂ) 4⁻¹ z = ((4⁻¹ * (√(1 + ‖z‖ ^ 2))⁻¹ : ℝ) : ℂ) * z := by
-  have h : (0 : ℝ) < 4⁻¹ := by norm_num
-  -- `univBall 0 r` is the composite `univUnitBall` followed by `unitBallBall 0 r`, and the
-  -- composite `trans'` of two open partial homeomorphisms applies them in turn by definition.
-  have hcomp : univBall (0 : ℂ) 4⁻¹ z = unitBallBall (0 : ℂ) 4⁻¹ h (univUnitBall z) := by
-    rw [univBall, dite_eq_left h]
-    rfl
-  rw [hcomp, unitBallBall_apply, univUnitBall_apply, vadd_eq_add, add_zero, smul_smul,
-    Complex.real_smul]
-
-private theorem univBall_zero_quarter_scale_pos (z : ℂ) : 0 < 4⁻¹ * (√(1 + ‖z‖ ^ 2))⁻¹ := by
-  positivity
-
-private theorem norm_univBall_zero_quarter_lt (z : ℂ) : ‖univBall (0 : ℂ) 4⁻¹ z‖ < 4⁻¹ := by
-  have h := (univBall (0 : ℂ) 4⁻¹).map_source (x := z) (by simp)
-  rw [univBall_target _ (by norm_num), mem_ball_zero_iff] at h
-  exact h
-
-private theorem isOpenEmbedding_univBall_zero_quarter : IsOpenEmbedding (univBall (0 : ℂ) 4⁻¹) :=
-  (univBall (0 : ℂ) 4⁻¹).isOpenEmbedding (univBall_source _ _)
-
-private theorem univBall_zero_quarter_eq_zero_iff {z : ℂ} : univBall (0 : ℂ) 4⁻¹ z = 0 ↔ z = 0 := by
-  rw [univBall_zero_quarter_apply, mul_eq_zero, Complex.ofReal_eq_zero]
-  exact or_iff_right (univBall_zero_quarter_scale_pos z).ne'
 
 variable {X : Type} [TopologicalSpace X] {u : C(Fin 2 → I, X)}
 
@@ -217,13 +168,20 @@ variable (u) in
 `ℂ` goes to the image under `u` of the point of the square with offset `z / (4 √(1 + |z|²))` from
 the centre `(1 / 2, 1 / 2)`, a homeomorphism of `ℂ` onto the open disc of radius `1 / 4` about the
 centre. Its core is the image `u (1 / 2, 1 / 2)` of the centre
-(`TauCeti.isFramedTube_squareCenterTube`). -/
+(`TauCeti.squareCenterTube_unit_zero`, `TauCeti.isFramedTube_squareCenterTube`). -/
 def squareCenterTube (p : Unit × ℂ) : X :=
   u (squareOfOffset (univBall (0 : ℂ) 4⁻¹ p.2))
 
-private theorem squareCenterTube_apply (p : Unit × ℂ) :
+/-- The tube about the centre sends `z` to the image of the point of the square with offset
+`univBall 0 (1 / 4) z` from the centre. -/
+theorem squareCenterTube_apply (p : Unit × ℂ) :
     squareCenterTube u p = u (squareOfOffset (univBall (0 : ℂ) 4⁻¹ p.2)) :=
   (rfl)
+
+/-- The core of the tube about the centre is the image of the centre of the square, the point with
+offset `0`. -/
+theorem squareCenterTube_unit_zero : squareCenterTube u ((), 0) = u (squareOfOffset 0) := by
+  rw [squareCenterTube_apply, univBall_apply_zero]
 
 /-- **The tube about the centre is a framed tube** around the image of the centre of the square,
 when `u` is a quotient map identifying only points whose coordinates differ by integers: the open
@@ -235,23 +193,25 @@ theorem isFramedTube_squareCenterTube (hu : IsQuotientMap u)
     have hP : Continuous fun p : Unit × ℂ ↦ squareOfOffset (univBall (0 : ℂ) 4⁻¹ p.2) :=
       continuous_squareOfOffset.comp
         ((continuous_univBall _ _).comp continuous_snd)
+    have hlt (z : ℂ) : ‖univBall (0 : ℂ) 4⁻¹ z‖ < 4⁻¹ :=
+      mem_ball_zero_iff.1 (univBall_mem_ball (by norm_num) 0 z)
     have hoff (z : ℂ) : squareCenterOffset (squareOfOffset (univBall (0 : ℂ) 4⁻¹ z)) =
         univBall (0 : ℂ) 4⁻¹ z :=
-      squareCenterOffset_squareOfOffset ((norm_univBall_zero_quarter_lt z).le.trans (by norm_num))
+      squareCenterOffset_squareOfOffset ((hlt z).le.trans (by norm_num))
     refine .of_continuous_injective_isOpenMap ((map_continuous u).comp hP) ?_ fun U hU ↦ ?_
     · rintro ⟨⟨⟩, z⟩ ⟨⟨⟩, z'⟩ h
-      have h₁ := eq_squareOfOffset_of_apply_eq hfib (norm_univBall_zero_quarter_lt z') h
+      have h₁ := eq_squareOfOffset_of_apply_eq hfib (hlt z') h
       have h₂ : univBall (0 : ℂ) 4⁻¹ z = univBall (0 : ℂ) 4⁻¹ z' := by
         rw [← hoff z, h₁, hoff z']
-      rw [isOpenEmbedding_univBall_zero_quarter.injective h₂]
+      rw [(isOpenEmbedding_univBall (0 : ℂ) 4⁻¹).injective h₂]
     · rw [← hu.isOpen_preimage]
       have hW : IsOpen (univBall (0 : ℂ) 4⁻¹ '' (Prod.snd '' U)) :=
-        isOpenEmbedding_univBall_zero_quarter.isOpenMap _ (isOpenMap_snd _ hU)
+        (isOpenEmbedding_univBall (0 : ℂ) 4⁻¹).isOpenMap _ (isOpenMap_snd _ hU)
       convert hW.preimage continuous_squareCenterOffset using 1
       ext y
       constructor
       · rintro ⟨⟨⟨⟩, z⟩, hz, hy⟩
-        have hy' := eq_squareOfOffset_of_apply_eq hfib (norm_univBall_zero_quarter_lt z) hy.symm
+        have hy' := eq_squareOfOffset_of_apply_eq hfib (hlt z) hy.symm
         rw [mem_preimage, hy', hoff]
         exact ⟨z, ⟨_, hz, rfl⟩, rfl⟩
       · rintro ⟨z, ⟨p, hp, rfl⟩, hz⟩
@@ -275,22 +235,6 @@ private theorem signedPow_squareCenterOffset (n : ℤ) (y : Fin 2 → I) :
       field_simp
   rw [← signedPow_ofReal_mul, ← hw]
 
-/-- The offset from the centre has the same norm at the two ends of a horizontal segment. -/
-private theorem norm_squareCenterOffset_right_eq_left (t : I) :
-    ‖squareCenterOffset ![1, t]‖ = ‖squareCenterOffset ![0, t]‖ := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
-    Complex.normSq_apply, Complex.normSq_apply]
-  simp
-  ring
-
-/-- The offset from the centre has the same norm at the two ends of a vertical segment. -/
-private theorem norm_squareCenterOffset_top_eq_bottom (s : I) :
-    ‖squareCenterOffset ![s, 1]‖ = ‖squareCenterOffset ![s, 0]‖ := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
-    Complex.normSq_apply, Complex.normSq_apply]
-  simp
-  ring
-
 /-- **The model monomial has zero charge `n`.** Read on the unit disc through `univBall 0 (1 / 4)`,
 the monomial `signedPow n` winds `n` times around `0`: on the circle of radius `1 / 2` it is a
 positive multiple of `ζ ^ n`. -/
@@ -308,24 +252,22 @@ private theorem zeroCharge_signedPow_univBall_zero_quarter (n : ℤ) :
   refine (ContinuousMap.zeroCharge_eq_degree_toBasedLoop (u := U) (r := 1 / 2) (z₀ := 0)
     (by norm_num) (closedBall_subset_ball (by norm_num)) (fun z hz ↦ ?_) fun ζ hζ ↦ ?_).trans hdeg
   · rw [ContinuousMap.id_apply, ContinuousMap.coe_mk] at hz
-    rw [univBall_zero_quarter_eq_zero_iff.1 (eq_zero_of_signedPow_eq_zero hz)]
+    rw [univBall_eq_center_iff.1 (eq_zero_of_signedPow_eq_zero hz)]
     simp
   · set w : ℂ := 0 + ((1 / 2 : ℝ) : ℂ) * ζ
-    set a : ℝ := 4⁻¹ * (√(1 + ‖w‖ ^ 2))⁻¹ * (1 / 2)
-    have ha : 0 < a := mul_pos (univBall_zero_quarter_scale_pos w) (by norm_num)
+    set a : ℝ := 4⁻¹ / √(1 + ‖w‖ ^ 2) * (1 / 2)
+    have ha : 0 < a := by positivity
     have hw : signedPow n (univBall (0 : ℂ) 4⁻¹ w) =
-        ((a ^ n.natAbs : ℝ) : ℂ) * ((ζ ^ n : Circle) : ℂ) := by
-      rw [univBall_zero_quarter_apply,
-        show ((4⁻¹ * (√(1 + ‖w‖ ^ 2))⁻¹ : ℝ) : ℂ) * w = (a : ℂ) * ζ by
+        (a : ℂ) ^ n.natAbs * ((ζ ^ n : Circle) : ℂ) := by
+      rw [univBall_apply (by norm_num), vadd_eq_add, add_zero, Complex.real_smul,
+        show ((4⁻¹ / √(1 + ‖w‖ ^ 2) : ℝ) : ℂ) * w = (a : ℂ) * ζ by
           simp only [w, a, zero_add]; push_cast; ring,
         signedPow_ofReal_mul]
-      push_cast
-      rfl
     simp only [ContinuousMap.id_apply, ContinuousMap.coe_mk, Complex.UnitDisc.coe_mk]
-    rw [hw, norm_mul, Complex.norm_real, Circle.norm_coe, mul_one,
-      Real.norm_of_nonneg (by positivity), Complex.ofReal_pow,
+    rw [hw, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg ha.le, Circle.norm_coe,
+      mul_one, Complex.ofReal_pow,
       mul_div_cancel_left₀ _ (pow_ne_zero _ (Complex.ofReal_ne_zero.2 ha.ne'))]
-    rfl
+    simp [U]
 
 /-! ### A section with a single zero -/
 
@@ -421,7 +363,7 @@ theorem exists_sectionZeroCharge_normalDisc_squareCenterTube_eq_torusClutchingNu
     rw [hsu, map_eq_zero_iff _ (Ψ y).injective] at h
     apply hx
     rw [← squareOfOffset_squareCenterOffset y, eq_zero_of_signedPow_eq_zero h,
-      squareCenterTube_apply, univBall_zero_quarter_eq_zero_iff.2 rfl]
+      squareCenterTube_unit_zero]
   -- Its zero charge, read in the frame `Ψ` along the normal disc, is that of the model monomial.
   set P : ℂ → Fin 2 → I := fun z ↦ squareOfOffset (univBall (0 : ℂ) 4⁻¹ z)
   have hPc : Continuous P :=
@@ -435,9 +377,9 @@ theorem exists_sectionZeroCharge_normalDisc_squareCenterTube_eq_torusClutchingNu
       fun z ↦ by
         simp only [ContinuousMap.coe_mk, IsFramedTube.normalDisc_apply, squareCenterTube_apply]
         rw [hsu]
-        simp only [G, P, squareCenterOffset_squareOfOffset
-          ((norm_univBall_zero_quarter_lt z).le.trans (by norm_num) :
-            ‖univBall (0 : ℂ) 4⁻¹ z‖ ≤ 1 / 2)],
+        have hz : ‖univBall (0 : ℂ) 4⁻¹ z‖ ≤ 1 / 2 :=
+          (mem_ball_zero_iff.1 (univBall_mem_ball (by norm_num) 0 (z : ℂ))).le.trans (by norm_num)
+        simp only [G, P, squareCenterOffset_squareOfOffset hz],
     zeroCharge_signedPow_univBall_zero_quarter]
 
 /-! ### The first Chern class -/

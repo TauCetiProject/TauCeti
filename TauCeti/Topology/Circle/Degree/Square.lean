@@ -65,6 +65,7 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
 * `TauCeti.squareBoundaryDegree`: the degree of a circle-valued map around the boundary.
 * `TauCeti.squareCenterOffset`, `TauCeti.squareCenterDirection`: the offset of a point of the
   square from the centre, as a complex number, and its direction.
+* `TauCeti.squareOfOffset`: the point of the square with a given offset from the centre.
 
 ## Main results
 
@@ -697,6 +698,54 @@ theorem squareCenterOffset_ne_zero_of_mem {y : Fin 2 → I} (hy : y ∈ Cube.bou
     Complex.zero_im, sub_eq_zero] at h0
   obtain ⟨i, hi | hi⟩ := hy <;> fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one] at hi <;>
     norm_num [hi] at h0
+
+/-- The point of the square with offset `w` from the centre: the inverse of
+`TauCeti.squareCenterOffset` on offsets of norm at most `1 / 2`
+(`TauCeti.squareCenterOffset_squareOfOffset`). Other offsets are clamped to the square. -/
+def squareOfOffset (w : ℂ) : Fin 2 → I :=
+  ![Set.projIcc 0 1 zero_le_one (1 / 2 + w.re), Set.projIcc 0 1 zero_le_one (1 / 2 + w.im)]
+
+theorem continuous_squareOfOffset : Continuous squareOfOffset := by
+  refine continuous_pi fun i ↦ ?_
+  fin_cases i
+  · exact (continuous_projIcc (a := (0 : ℝ)) (b := 1) (h := zero_le_one)).comp
+      (continuous_const.add Complex.continuous_re)
+  · exact (continuous_projIcc (a := (0 : ℝ)) (b := 1) (h := zero_le_one)).comp
+      (continuous_const.add Complex.continuous_im)
+
+private theorem coe_projIcc_half_add {x : ℝ} (hx : |x| ≤ 1 / 2) :
+    (Set.projIcc (0 : ℝ) 1 zero_le_one (2⁻¹ + x) : ℝ) = 2⁻¹ + x := by
+  obtain ⟨h₁, h₂⟩ := abs_le.1 hx
+  rw [Set.coe_projIcc, min_eq_right (by linarith), max_eq_right (by linarith)]
+
+/-- The point with offset `w` from the centre has offset `w`, when `‖w‖ ≤ 1 / 2`. -/
+theorem squareCenterOffset_squareOfOffset {w : ℂ} (hw : ‖w‖ ≤ 1 / 2) :
+    squareCenterOffset (squareOfOffset w) = w := by
+  apply Complex.ext
+  · simp [squareOfOffset, coe_projIcc_half_add ((Complex.abs_re_le_norm w).trans hw)]
+  · simp [squareOfOffset, coe_projIcc_half_add ((Complex.abs_im_le_norm w).trans hw)]
+
+/-- Every point of the square is the point with its own offset from the centre. -/
+theorem squareOfOffset_squareCenterOffset (y : Fin 2 → I) :
+    squareOfOffset (squareCenterOffset y) = y := by
+  funext i
+  fin_cases i <;> simp [squareOfOffset]
+
+/-- The offset from the centre has the same norm at the two ends of a horizontal segment. -/
+theorem norm_squareCenterOffset_right_eq_left (t : I) :
+    ‖squareCenterOffset ![1, t]‖ = ‖squareCenterOffset ![0, t]‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
+    Complex.normSq_apply, Complex.normSq_apply]
+  simp
+  ring
+
+/-- The offset from the centre has the same norm at the two ends of a vertical segment. -/
+theorem norm_squareCenterOffset_top_eq_bottom (s : I) :
+    ‖squareCenterOffset ![s, 1]‖ = ‖squareCenterOffset ![s, 0]‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
+    Complex.normSq_apply, Complex.normSq_apply]
+  simp
+  ring
 
 /-- The direction of a point of the square from its centre, the point `c / ‖c‖` of the circle for
 `c = squareCenterOffset y` (`TauCeti.coe_squareCenterDirection`). It is `1` at the centre. -/
