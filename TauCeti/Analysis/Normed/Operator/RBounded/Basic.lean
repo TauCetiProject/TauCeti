@@ -11,17 +11,20 @@ public import TauCeti.Probability.RandomSums.UnitRandomization
 /-!
 # Finite tests for R-bounds of operator families
 
-For a coefficient law `ν` on the scalar field and moments `p, q`, the optimal bound
-`TauCeti.RBounded.familyBound ν p q S` of a set `S` of bounded operators `X →L[𝕜] Y` is the least
-constant `C` with
+For a coefficient law `ν` on the scalar field and moments `p, q`, the bound
+`TauCeti.RBounded.familyBound ν p q S` of a set `S` of bounded operators `X →L[𝕜] Y` is the
+supremum of the ratios of the two sides of the finite tests
 
 `‖∑ i, zᵢ • Tᵢ xᵢ‖_{Lᵖ} ≤ C * ‖∑ i, zᵢ • xᵢ‖_{L^q}`
 
-for all finite tuples `Tᵢ ∈ S` and `xᵢ ∈ X`, where the `zᵢ` are independent with law `ν`.
+over all finite tuples `Tᵢ ∈ S` and `xᵢ ∈ X`, where the `zᵢ` are independent with law `ν`.
 The random norms are `MeasureTheory.Measure.lawNorm`. Repetitions in the tuple of operators are
-allowed, and the optimal constant is the supremum of the ratios. A test whose input and output
-both vanish contributes nothing (`0 / 0 = 0`), while a test with vanishing input and nonzero
-output forces `familyBound = ∞`.
+allowed. When all input moments are finite, `familyBound` is the least constant `C` passing
+these tests (`TauCeti.RBounded.familyBound_le_iff`). A test whose input moment is infinite
+contributes nothing (its ratio is `0`, even when the output moment is also infinite), so in
+general `familyBound` need not pass such tests. A test whose input and output both vanish
+contributes nothing (`0 / 0 = 0`), while a test with vanishing input and nonzero output forces
+`familyBound = ∞`.
 With unit coefficients (signs or phases) this is the R-bound of `S`;
 with Gaussian coefficients it is the γ-bound.
 
@@ -60,9 +63,11 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
   {ν : Measure 𝕜} {p p' q q' : ℝ≥0∞} {S S' : Set (X →L[𝕜] Y)}
 
 variable (ν p q) in
-/-- The optimal constant in the finite tests of a family of operators, with output moment `p`
+/-- The supremum of the finite-test ratios of a family of operators, with output moment `p`
 and input moment `q` of random sums with independent coefficients of law `ν`. The supremum runs
-over all finite tuples of operators in `S`, repetitions allowed, and of input vectors. -/
+over all finite tuples of operators in `S`, repetitions allowed, and of input vectors. A test with
+infinite input moment has ratio `0`; when all input moments are finite, this is the optimal
+constant in the finite tests (`familyBound_le_iff`). -/
 def familyBound (S : Set (X →L[𝕜] Y)) : ℝ≥0∞ :=
   ⨆ (k : ℕ) (T : Fin k → X →L[𝕜] Y) (_ : ∀ i, T i ∈ S) (x : Fin k → X),
     lawNorm ν p (fun i ↦ T i (x i)) / lawNorm ν q x
