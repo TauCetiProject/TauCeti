@@ -25,6 +25,9 @@ This file shows that the Green potentials on the ball `B = B(c, R)` converge too
 `x ↦ ∫_B G_{c,R}(x, y) Δ(ρ_ε ⋆ u)(y) dy` converge in `L¹(B)` to the Green potential
 `x ↦ ∫_B G_{c,R}(x, y) dν(y)` of `ν` on `B`, and almost everywhere along a subsequence
 (`TauCeti.exists_seq_tendsto_ae_setIntegral_rescaledBallGreenKernel_mul_laplacian_convolution`).
+The convergence in `L¹(B)` is the theorem
+`TauCeti.tendsto_setIntegral_abs_setIntegral_rescaledBallGreenKernel_mul_laplacian_convolution_sub`
+below.
 
 The pairing is with the `L¹(B)`-valued function `y ↦ 1_B(y) G_{c,R}(y, ·)`
 (`TauCeti.rescaledBallGreenKernelL1`), which is continuous with compact support. So the vague
@@ -43,13 +46,15 @@ there, and the Green kernel of the disk is `TauCeti.planarGreenKernelDisk`.
 
 * `TauCeti.tendsto_integral_laplacian_convolution_smul_rescaledBallGreenKernelL1`: convergence of
   the Green potentials as elements of `L¹(B)`.
+* The theorem
+`TauCeti.tendsto_setIntegral_abs_setIntegral_rescaledBallGreenKernel_mul_laplacian_convolution_sub`
+  states the convergence in `L¹(B)` for the Green potentials as functions.
 * `TauCeti.exists_seq_tendsto_ae_setIntegral_rescaledBallGreenKernel_mul_laplacian_convolution`:
   along a subsequence, the Green potentials converge almost everywhere in `B`.
 * `TauCeti.tendsto_integral_laplacian_convolution_smul_ballGreenKernelL1`,
+  `TauCeti.tendsto_setIntegral_abs_setIntegral_ballGreenKernel_mul_laplacian_convolution_sub`,
   `TauCeti.exists_seq_tendsto_ae_setIntegral_ballGreenKernel_mul_laplacian_convolution`: the same
   for the unit ball.
-* `TauCeti.tendsto_setIntegral_abs_setIntegral_ballGreenKernel_mul_laplacian_convolution_sub`: on
-  the unit ball, the convergence in `L¹(B)` for the Green potentials as functions.
 
 ## References
 
@@ -88,6 +93,43 @@ theorem tendsto_integral_laplacian_convolution_smul_rescaledBallGreenKernelL1
   tendsto_integral_laplacian_convolution_smul hu huν (continuous_rescaledBallGreenKernelL1 n c R)
     (hasCompactSupport_rescaledBallGreenKernelL1 n c R)
     ((tsupport_rescaledBallGreenKernelL1_subset n c R).trans hΩ) hρd hρ0 hρ1 hρs
+
+/-- **The Green potentials of the mollified Riesz measures converge in `L¹(B(c, R))`.** Let `u` be
+locally integrable on an open `Ω` containing the closed ball `closedBall c R`, with distributional
+Laplacian a measure `ν` on `Ω` that is finite on compact sets. If `ρ i` are smooth nonnegative
+kernels of integral `1` whose supports shrink to `0`, then the Green potentials
+`x ↦ ∫_{B(c, R)} G_{c,R}(x, y) Δ(ρ i ⋆ u)(y) dy` converge in `L¹(B(c, R))` to the Green potential
+`x ↦ ∫_{B(c, R)} G_{c,R}(x, y) dν(y)` of `ν` on `B(c, R)`. -/
+theorem tendsto_setIntegral_abs_setIntegral_rescaledBallGreenKernel_mul_laplacian_convolution_sub
+    (hu : LocallyIntegrableOn u Ω)
+    (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : EuclideanSpace ℝ (Fin n) → ℝ) x • u x =
+      ∫ t, (φ : EuclideanSpace ℝ (Fin n) → ℝ) t ∂ν)
+    (hΩ : closedBall c R ⊆ Ω)
+    (hρd : ∀ᶠ i in l, ContDiff ℝ ∞ (ρ i)) (hρ0 : ∀ᶠ i in l, ∀ x, 0 ≤ ρ i x)
+    (hρ1 : ∀ᶠ i in l, ∫ x, ρ i x = 1)
+    (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets) :
+    Tendsto (fun i => ∫ x in ball c R, |(∫ y in ball c R, rescaledBallGreenKernel n c R x y *
+        Δ (ρ i ⋆[lsmul ℝ ℝ, volume] u) y) -
+        ∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin n)) ⁻¹' ball c R,
+          rescaledBallGreenKernel n c R x t ∂ν|)
+      l (𝓝 0) := by
+  -- The `L¹(B(c, R))` distance of the `L¹`-valued integrals, which tends to `0`.
+  have h := tendsto_iff_dist_tendsto_zero.1
+    (tendsto_integral_laplacian_convolution_smul_rescaledBallGreenKernelL1 hu huν hΩ hρd hρ0 hρ1
+      hρs)
+  refine h.congr' ?_
+  -- Once the Laplacians are continuous on the closed ball, these integrals are the Green
+  -- potentials.
+  filter_upwards [eventually_continuousOn_laplacian_convolution Ω.isOpen hu
+    (isCompact_closedBall c R) hΩ (hρd.mono fun i hi ↦ hi.of_le (by simp)) hρs] with i hi
+  rw [L1.dist_eq_integral_dist]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_integral_smul_rescaledBallGreenKernelL1
+      ((hi.integrableOn_compact (μ := volume) (isCompact_closedBall c R)).mono_set
+        ball_subset_closedBall),
+    coeFn_integral_rescaledBallGreenKernelL1_subtype (ν := ν) hΩ] with x h₁ h₂
+  rw [h₁, h₂, Real.dist_eq]
+  simp_rw [rescaledBallGreenKernel_comm c R _ x]
 
 /-- **The Green potentials of the mollified Riesz measures converge almost everywhere in
 `B(c, R)` along a subsequence.** Let `u` be locally integrable on an open `Ω` containing the closed
@@ -150,10 +192,9 @@ theorem tendsto_integral_laplacian_convolution_smul_ballGreenKernelL1
     (hρ1 : ∀ᶠ i in l, ∫ x, ρ i x = 1)
     (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets) :
     Tendsto (fun i => ∫ y, Δ (ρ i ⋆[lsmul ℝ ℝ, volume] u) y • ballGreenKernelL1 n y) l
-      (𝓝 (∫ t, ballGreenKernelL1 n t ∂ν)) :=
-  tendsto_integral_laplacian_convolution_smul hu huν (continuous_ballGreenKernelL1 n)
-    (hasCompactSupport_ballGreenKernelL1 n) ((tsupport_ballGreenKernelL1_subset n).trans hΩ) hρd
-    hρ0 hρ1 hρs
+      (𝓝 (∫ t, ballGreenKernelL1 n t ∂ν)) := by
+  simpa only [ballGreenKernelL1_eq] using
+    tendsto_integral_laplacian_convolution_smul_rescaledBallGreenKernelL1 hu huν hΩ hρd hρ0 hρ1 hρs
 
 /-- **The Green potentials of the mollified Riesz measures converge in `L¹`.** Let `u` be locally
 integrable on an open `Ω` containing the closed unit ball, with distributional Laplacian a measure
@@ -172,18 +213,9 @@ theorem tendsto_setIntegral_abs_setIntegral_ballGreenKernel_mul_laplacian_convol
         Δ (ρ i ⋆[lsmul ℝ ℝ, volume] u) y) -
         ∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin n)) ⁻¹' ball 0 1, ballGreenKernel n x t ∂ν|)
       l (𝓝 0) := by
-  have h := tendsto_iff_dist_tendsto_zero.1
-    (tendsto_integral_laplacian_convolution_smul_ballGreenKernelL1 hu huν hΩ hρd hρ0 hρ1 hρs)
-  refine h.congr' ?_
-  filter_upwards [eventually_continuousOn_laplacian_convolution Ω.isOpen hu
-    (isCompact_closedBall 0 1) hΩ (hρd.mono fun i hi ↦ hi.of_le (by simp)) hρs] with i hi
-  rw [L1.dist_eq_integral_dist]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_integral_smul_ballGreenKernelL1
-      ((hi.integrableOn_compact (μ := volume) (isCompact_closedBall 0 1)).mono_set
-        ball_subset_closedBall),
-    coeFn_integral_ballGreenKernelL1_subtype (ν := ν) hΩ] with x h₁ h₂
-  rw [h₁, h₂, Real.dist_eq]
+  simpa only [rescaledBallGreenKernel_zero_one] using
+    tendsto_setIntegral_abs_setIntegral_rescaledBallGreenKernel_mul_laplacian_convolution_sub hu
+      huν hΩ hρd hρ0 hρ1 hρs
 
 /-- **The Green potentials of the mollified Riesz measures converge almost everywhere along a
 subsequence.** Let `u` be locally integrable on an open `Ω` containing the closed unit ball, with
