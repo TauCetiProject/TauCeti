@@ -64,8 +64,11 @@ theorem functor_obj_map_moduleLeftSMul_apply (M : ModuleCat.{v} Aᵐᵒᵖ) (N :
   let := moduleLeft R N
   have h : tensorHom R (𝟙 M) (moduleLeftSMul R N r) = r • 𝟙 (tensorObj R M N) := by
     refine tensorObj_hom_ext R fun m n ↦ ?_
-    rw [tensorHom_tmul, moduleLeftSMul_apply, ← moduleLeft_smul, tmul_smul]
-    rfl
+    rw [tensorHom_tmul, moduleLeftSMul_apply, ← moduleLeft_smul, tmul_smul,
+      ModuleCat.id_apply]
+    -- Read the application of the morphism `r • 𝟙` as that of its underlying linear map.
+    change _ = (r • 𝟙 (tensorObj R M N)).hom (tmul R A m n)
+    rw [ModuleCat.hom_smul, LinearMap.smul_apply, ModuleCat.hom_id, LinearMap.id_apply]
   exact ConcreteCategory.congr_hom h z
 
 section LinearIso
