@@ -253,8 +253,8 @@ theorem inv_frame_snd_mul_inv_gram_map :
       star (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) := by
   have h := V.inv_frame_snd_mul_inv_gram_map_mul_inv_star
   rw [← Units.coe_star, ← Matrix.coe_units_inv, ← Matrix.coe_units_inv] at h
-  rw [← Units.coe_star, ← Matrix.one_mul ((star V.frame.2 : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]),
-    ← h, Units.inv_mul_cancel_right]
+  rw [← Units.coe_star]
+  exact ((Units.mul_inv_eq_iff_eq_mul _).1 h).trans (Matrix.one_mul _)
 
 /-- The moved finite frame still pulls the finite Gram form back to the identity form. -/
 theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :

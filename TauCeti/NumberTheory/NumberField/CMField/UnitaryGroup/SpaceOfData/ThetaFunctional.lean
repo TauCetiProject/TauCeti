@@ -195,7 +195,7 @@ theorem exists_norm_eq_one_apply_coordChange_map [DecidableEq (InfinitePlace E)]
   obtain ⟨θ', hθ'⟩ : ∃ θ' : W.spaceOfData s₁ →L[ℂ] ℂ, ∀ f, θ' f = σ (θ (D.map f)) := by
     rcases Complex.ringHom_eq_id_or_conj_of_continuous σ.isometry.continuous with rfl | rfl
     · exact ⟨θ ∘L D.map, fun _ ↦ rfl⟩
-    · exact ⟨(starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap.comp (θ.comp D.map), fun _ ↦ rfl⟩
+    · exact ⟨(starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap.comp (θ.comp D.map), fun _ ↦ by simp⟩
   have h := hθ.transport (σ := σ) (T := D.map)
     (a := D.equiv.symm.toAddEquiv.toAddMonoidHom) (W.isSelfDualLattice_rationalVectors _) ν₁
     D.equiv.symm.continuous ?_ ?_ ?_ ?_ hθ'

@@ -103,7 +103,7 @@ def flipCoordChange : W.CoordChange (pairSigns (-t) s) (pairSigns s t) (RingHom.
     have h2' : star (algebraMap E 𝔸ᶠ[E] 2⁻¹) = algebraMap E 𝔸ᶠ[E] 2⁻¹ := by
       rw [← algebraMap_star_comm, star_inv₀, star_ofNat]
     rw [RingHom.id_apply, finiteDatum_apply, finiteDatum_apply, star_mulStarSwapEquiv_dotProduct,
-      mul_neg, ← W.selfDualAddChar_star, star_mul, star_star, h2', mul_comm]
+      mul_neg, ← W.selfDualAddChar_star, star_mul, star_star, h2', mul_comm (star y ⬝ᵥ x)]
   finiteVacuum_finEquiv z := by
     refine W.finiteVacuum_apply_eq_of_star_dotProduct_eq_neg _ (fun x ↦ ?_) (fun x ↦ ?_) z
     · rw [star_mulStarSwapEquiv_dotProduct, neg_inj]
@@ -111,10 +111,9 @@ def flipCoordChange : W.CoordChange (pairSigns (-t) s) (pairSigns s t) (RingHom.
     · simp only [IsDedekindDomain.FiniteAdeleRing.mem_piIntegralAdeles, mulStarSwapEquiv_apply]
       refine ⟨fun h q ↦ ?_, fun h p ↦
         mul_mem hcO (NumberField.IsCMField.star_mem_integralAdeles_iff.2 (h _))⟩
-      have hq := neg_mem
-        (mul_mem hcO (NumberField.IsCMField.star_mem_integralAdeles_iff.2 (h q.swap)))
-      rwa [← mulStarSwapEquiv_apply hc, ← mulStarSwapEquiv_symm_apply hc,
-        ContinuousAddEquiv.symm_apply_apply] at hq
+      rw [← congrFun ((mulStarSwapEquiv hc).symm_apply_apply x) q, mulStarSwapEquiv_symm_apply,
+        mulStarSwapEquiv_apply]
+      exact neg_mem (mul_mem hcO (NumberField.IsCMField.star_mem_integralAdeles_iff.2 (h q.swap)))
 
 /-- The real part of the flip is the flip of coordinates of the real dual pair. -/
 @[simp]
@@ -199,8 +198,8 @@ theorem flipCoordChange_equiv_onHom_smul (g : adelicUnitaryGroup E t) (h : adeli
     have hh₂ (a l : n) : u *
         star ((((h : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2⁻¹ : GL n _) : Matrix n n _) l a) =
           ((h : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n _) a l * u := by
-      rw [coe_inv_eq_star_of_mem_unitarySubgroup h.property.2, Matrix.star_apply, star_star,
-        mul_comm]
+      rw [coe_inv_eq_star_of_mem_unitarySubgroup h.property.2, Matrix.star_apply, star_star]
+      exact mul_comm u _
     simpa only [mul_one] using mul_star_kronecker_mulVec_swap hg₂ hh₂ x.2
 
 section Rational

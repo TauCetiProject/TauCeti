@@ -114,7 +114,11 @@ theorem star_mulStarSwapEquiv_dotProduct [Fintype m] [Fintype n] (x y : m × n �
   have hs (z : m × n → R) : star (star z ∘ Equiv.prodComm n m) = z ∘ Equiv.prodComm n m := by
     ext p
     simp
-  rw [h, h, star_smul, hs, smul_dotProduct, dotProduct_smul, smul_smul, hc, neg_one_smul,
-    comp_equiv_dotProduct_comp_equiv, dotProduct_comm, star_dotProduct]
+  calc star (mulStarSwapEquiv hc y) ⬝ᵥ mulStarSwapEquiv hc x
+      = (star c * c) • (y ∘ Equiv.prodComm n m ⬝ᵥ star x ∘ Equiv.prodComm n m) := by
+        simp only [h, star_smul, hs, smul_dotProduct, dotProduct_smul, smul_smul,
+          mul_comm c (star c)]
+    _ = -star (star y ⬝ᵥ x) := by
+        rw [hc, neg_one_smul, comp_equiv_dotProduct_comp_equiv, dotProduct_comm, star_dotProduct]
 
 end TauCeti
