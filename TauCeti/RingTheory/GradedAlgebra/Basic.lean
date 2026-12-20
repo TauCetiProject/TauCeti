@@ -58,7 +58,7 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
   where `i + l = d`.
 * `TauCeti.GradedAlgebra.isScalarTower_gradeZero`: the scalars act on a graded algebra through its
   degree-zero part.
-* `TauCeti.GradedAlgebra.gradeZeroSubmodule`: each homogeneous piece as a submodule over the
+* `TauCeti.GradedAlgebra.gradeSubmodule`: each homogeneous piece as a submodule over the
   degree-zero semiring.
 * `SetLike.GradeZero.isIdempotentElem_coe`: an element of the degree-zero part is idempotent there
   exactly when it is idempotent in the ambient ring.
@@ -324,14 +324,14 @@ instance isScalarTower_gradeZero : IsScalarTower R (𝒜 0) A :=
 
 end GradeZero
 
-section GradeZeroSubmodule
+section GradeSubmodule
 
 variable {A ι σ : Type*} [AddMonoid ι] [CommSemiring A] [SetLike σ A]
   [AddSubmonoidClass σ A] (𝒜 : ι → σ) [SetLike.GradedMonoid 𝒜]
 
 /-- The degree-`i` piece as a submodule of the ambient semiring over its degree-zero part.
 The scalar action is multiplication in the ambient semiring. -/
-def gradeZeroSubmodule (i : ι) : Submodule (𝒜 0) A where
+def gradeSubmodule (i : ι) : Submodule (𝒜 0) A where
   carrier := 𝒜 i
   zero_mem' := zero_mem _
   add_mem' := add_mem
@@ -341,11 +341,16 @@ def gradeZeroSubmodule (i : ι) : Submodule (𝒜 0) A where
 
 /-- Passing to the degree-zero scalar action preserves the underlying homogeneous piece. -/
 @[simp]
-theorem mem_gradeZeroSubmodule {i : ι} {x : A} :
-    x ∈ gradeZeroSubmodule 𝒜 i ↔ x ∈ 𝒜 i :=
+theorem mem_gradeSubmodule {i : ι} {x : A} :
+    x ∈ gradeSubmodule 𝒜 i ↔ x ∈ 𝒜 i :=
   Iff.rfl
 
-end GradeZeroSubmodule
+/-- The carrier of the degree-zero scalar submodule is the homogeneous piece. -/
+@[simp]
+theorem coe_gradeSubmodule (i : ι) : (gradeSubmodule 𝒜 i : Set A) = 𝒜 i :=
+  (rfl)
+
+end GradeSubmodule
 
 end TauCeti.GradedAlgebra
 
