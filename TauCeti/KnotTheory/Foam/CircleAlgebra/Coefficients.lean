@@ -99,6 +99,16 @@ section UniversalRing
 
 variable (R : Type*) [CommRing R] (N : ℕ)
 
+/-- Composing two signed `Fin.rev` `aeval` homomorphisms whose exponent sequences match under
+`Fin.rev` gives the identity. -/
+private theorem aeval_signedRev_comp {e₁ e₂ : Fin N → ℕ} (h : ∀ i, e₁ i.rev = e₂ i) :
+    (MvPolynomial.aeval (R := R) fun j : Fin N ↦
+        MvPolynomial.C ((-1 : R) ^ e₁ j) * MvPolynomial.X j.rev).comp
+      (MvPolynomial.aeval fun i : Fin N ↦
+        MvPolynomial.C ((-1 : R) ^ e₂ i) * MvPolynomial.X i.rev) = AlgHom.id R _ := by
+  ext i
+  simp [h, ← mul_assoc, ← mul_pow]
+
 /-- The signed index reversal sending the `freeMonic` coordinates (`X j` = coefficient of `x^j`)
 to the `singleLabelPolynomial` coordinates (`X i` = `e_{i+1}`, signed coefficient of
 `x^{N - (i + 1)}`). -/
@@ -108,22 +118,8 @@ private def freeToEquiv : MvPolynomial (Fin N) R ≃ₐ[R] MvPolynomial (Fin N) 
       MvPolynomial.C ((-1 : R) ^ (N - j.val)) * MvPolynomial.X j.rev)
     (MvPolynomial.aeval fun i : Fin N ↦
       MvPolynomial.C ((-1 : R) ^ (i.val + 1)) * MvPolynomial.X i.rev)
-    (by
-      apply MvPolynomial.algHom_ext
-      intro i
-      have h : N - (i.rev : ℕ) = i.val + 1 := by rw [Fin.val_rev]; omega
-      simp only [AlgHom.comp_apply, AlgHom.id_apply, MvPolynomial.aeval_X, map_mul, map_pow,
-        map_neg, map_one, ← mul_assoc, Fin.rev_rev, h]
-      rw [← mul_pow]
-      simp)
-    (by
-      apply MvPolynomial.algHom_ext
-      intro j
-      have h : (j.rev : ℕ) + 1 = N - j.val := by rw [Fin.val_rev]; omega
-      simp only [AlgHom.comp_apply, AlgHom.id_apply, MvPolynomial.aeval_X, map_mul, map_pow,
-        map_neg, map_one, ← mul_assoc, Fin.rev_rev, h]
-      rw [← mul_pow]
-      simp)
+    (aeval_signedRev_comp R N fun i ↦ by rw [Fin.val_rev]; omega)
+    (aeval_signedRev_comp R N fun j ↦ by rw [Fin.val_rev]; omega)
 
 private theorem map_freeMonic_freeToEquiv :
     (Polynomial.freeMonic R N).map
@@ -225,9 +221,8 @@ def algHomEquivMonic (S : Type*) [CommRing S] [Algebra R S] :
 @[simp] theorem algHomEquivMonic_apply_val {S : Type*} [CommRing S] [Algebra R S]
     (φ : MvPolynomial (Fin N) R →ₐ[R] S) :
     (algHomEquivMonic R N S φ).val = (singleLabelPolynomial R N).map φ.toRingHom := by
-  rw [algHomEquivMonic, Equiv.trans_apply, mapEquivMonic_apply_val, Equiv.coe_fn_mk,
-    AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, ← Polynomial.map_map,
-    map_freeMonic_freeToEquiv, ← AlgHom.toRingHom_eq_coe]
+  simp [algHomEquivMonic, mapEquivMonic_apply_val, AlgHom.comp_toRingHom,
+    ← map_freeMonic_freeToEquiv, Polynomial.map_map]
 
 /-- The inverse of `algHomEquivMonic` is `specializationAlgHom`. -/
 @[simp] theorem algHomEquivMonic_symm_apply {S : Type*} [CommRing S] [Algebra R S]
@@ -276,16 +271,25 @@ along `φ`. -/
 @[simp] theorem specializationAlgHom_map_singleLabelPolynomial {S : Type*} [CommRing S]
     [Algebra R S] (φ : MvPolynomial (Fin N) R →ₐ[R] S) :
     specializationAlgHom R N ((singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S)) =
-      φ := by
-  simpa only [← AlgHom.toRingHom_eq_coe, ← algHomEquivMonic_apply_val,
-    ← algHomEquivMonic_symm_apply] using (algHomEquivMonic R N S).symm_apply_apply φ
+      φ :=
+  calc specializationAlgHom R N
+        ((singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S))
+      = specializationAlgHom R N (algHomEquivMonic R N S φ).val := by
+        rw [algHomEquivMonic_apply_val, AlgHom.toRingHom_eq_coe]
+    _ = (algHomEquivMonic R N S).symm (algHomEquivMonic R N S φ) :=
+        (algHomEquivMonic_symm_apply R N _).symm
+    _ = φ := (algHomEquivMonic R N S).symm_apply_apply φ
 
 /-- Recovering a ring map `φ : ℤ[e₁, …, e_N] →+* R` from its specialized circle polynomial. -/
 @[simp] theorem specialization_map_singleLabelPolynomial {R : Type*} [CommRing R] (N : ℕ)
     (φ : MvPolynomial (Fin N) ℤ →+* R) :
-    specialization N ((singleLabelPolynomial ℤ N).map φ) = φ := by
-  simpa only [← ringHomEquivMonic_apply_val, ← ringHomEquivMonic_symm_apply] using
-    (ringHomEquivMonic R N).symm_apply_apply φ
+    specialization N ((singleLabelPolynomial ℤ N).map φ) = φ :=
+  calc specialization N ((singleLabelPolynomial ℤ N).map φ)
+      = specialization N (ringHomEquivMonic R N φ).val := by
+        rw [ringHomEquivMonic_apply_val]
+    _ = (ringHomEquivMonic R N).symm (ringHomEquivMonic R N φ) :=
+        (ringHomEquivMonic_symm_apply N _).symm
+    _ = φ := (ringHomEquivMonic R N).symm_apply_apply φ
 
 /-- The specialization of the universal circle polynomial is the identity algebra map. -/
 @[simp] theorem specializationAlgHom_singleLabelPolynomial :
@@ -502,7 +506,7 @@ theorem specializationAlgHom_X_pow (N : ℕ) {S : Type*} [CommRing S] [Algebra R
   simp [Polynomial.coeff_X_pow, hne]
 
 /-- The integral specialization attached to `X^N` sends every `e_k` to `0`. -/
-theorem specialization_X_pow_X (N : ℕ) (i : Fin N) :
+theorem specialization_X_pow_apply_X (N : ℕ) (i : Fin N) :
     specialization N (Polynomial.X ^ N : R[X]) (MvPolynomial.X i) = 0 := by
   simp [specialization, specializationAlgHom_X_pow]
 
@@ -519,7 +523,7 @@ theorem specializationAlgHom_X_pow_sub_apply_X (N : ℕ) {S : Type*} [CommRing S
 
 /-- The specialization attached to `X^N - C c` sends `e_N` to `(-1)^(N+1) * c` and all
 lower `e_k` to `0`. -/
-theorem specializationAlgHom_X_pow_sub_C_X (N : ℕ) {S : Type*} [CommRing S] [Algebra R S]
+theorem specializationAlgHom_X_pow_sub_C_apply_X (N : ℕ) {S : Type*} [CommRing S] [Algebra R S]
     (c : S) (i : Fin N) :
     specializationAlgHom R N (Polynomial.X ^ N - Polynomial.C c) (MvPolynomial.X i) =
       if i.val + 1 = N then (-1 : S) ^ (N + 1) * c else 0 := by
@@ -530,11 +534,11 @@ theorem specializationAlgHom_X_pow_sub_C_X (N : ℕ) {S : Type*} [CommRing S] [A
 
 /-- The specialization attached to Gornik's polynomial `X^N - 1` sends `e_N` to `(-1)^(N+1)` and
 all lower `e_k` to `0`. -/
-theorem specializationAlgHom_X_pow_sub_one_X (N : ℕ) {S : Type*} [CommRing S] [Algebra R S]
+theorem specializationAlgHom_X_pow_sub_one_apply_X (N : ℕ) {S : Type*} [CommRing S] [Algebra R S]
     (i : Fin N) :
     specializationAlgHom R N (Polynomial.X ^ N - 1 : S[X]) (MvPolynomial.X i) =
       if i.val + 1 = N then (-1 : S) ^ (N + 1) else 0 := by
-  simpa using specializationAlgHom_X_pow_sub_C_X R N (1 : S) i
+  simpa using specializationAlgHom_X_pow_sub_C_apply_X R N (1 : S) i
 
 /-- For any `ℤ`-graded commutative ring and any element `c` of quantum degree `-2N`, the
 specialization attached to `X^N - C c` is homogeneous for quantum degrees. -/
@@ -547,7 +551,7 @@ theorem specialization_X_pow_sub_C_mem_quantum {R S : Type*} [CommRing R] [SetLi
     (fun i : Fin N ↦ 2 * (i.val + 1 : ℤ)) 𝒜 (-AddMonoidHom.id ℤ)
     (specialization N (Polynomial.X ^ N - Polynomial.C c))).mpr (fun i ↦ ?_) hp
   rw [specialization_def, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    specializationAlgHom_X_pow_sub_C_X]
+    specializationAlgHom_X_pow_sub_C_apply_X]
   split_ifs with h
   · rw [show (-AddMonoidHom.id ℤ) (2 * (i.val + 1 : ℤ)) = -(2 * (N : ℤ)) by
       simp only [AddMonoidHom.neg_apply, AddMonoidHom.id_apply]; omega]
@@ -641,10 +645,8 @@ def krasnerAlgHomEquivTraceless {N : ℕ} (hN : 1 ≤ N) (S : Type*) [CommRing S
     [CommRing S] [Algebra R S] (ψ : MvPolynomial (Fin (N - 1)) R →ₐ[R] S) :
     (krasnerAlgHomEquivTraceless R hN S ψ).val.val =
       (krasnerPolynomial R N).map ψ.toRingHom := by
-  rw [krasnerAlgHomEquivTraceless, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
-    mapEquivMonic_apply_val, Equiv.coe_fn_mk, krasnerPolynomial, AlgHom.toRingHom_eq_coe,
-    AlgHom.comp_toRingHom, ← Polynomial.map_map, ← AlgHom.toRingHom_eq_coe,
-    ← AlgHom.toRingHom_eq_coe]
+  simp [krasnerAlgHomEquivTraceless, krasnerPolynomial, mapEquivMonic_apply_val,
+    AlgHom.comp_toRingHom, Polynomial.map_map]
 
 /-- The inverse direction of `krasnerAlgHomEquivTraceless` sends `a_i` to the `i`-th coefficient
 of the traceless polynomial. -/
@@ -652,9 +654,7 @@ of the traceless polynomial. -/
     [CommRing S] [Algebra R S]
     (p : {p : Polynomial.MonicDegreeEq S N // p.val.coeff (N - 1) = 0}) (i : Fin (N - 1)) :
     (krasnerAlgHomEquivTraceless R hN S).symm p (MvPolynomial.X i) = p.val.val.coeff i.val := by
-  rw [krasnerAlgHomEquivTraceless, Equiv.symm_trans_apply, Equiv.coe_fn_symm_mk,
-    Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply, AlgHom.comp_apply, MvPolynomial.rename_X,
-    mapEquivMonic_symm_X, Fin.val_castLE]
+  simp [krasnerAlgHomEquivTraceless, mapEquivMonic_symm_X]
 
 /-- Under the quantum grading on `R[a₀, …, a_{N-2}]` with `a_j` in degree `-2(N - j)`,
 the specialization to Krasner's universal traceless polynomial is homogeneous. -/
@@ -683,7 +683,7 @@ theorem specialization_krasnerPolynomial_mem_quantum (N : ℕ) {d : ℤ}
 
 /-- The specialization attached to Lewark–Lobb's potential `X^N - X^(N-1)` sends `e₁` to `1` and
 `e_k` to `0` for `k ≥ 2`. -/
-theorem specializationAlgHom_X_pow_sub_X_pow_pred_X {N : ℕ} {S : Type*} [CommRing S]
+theorem specializationAlgHom_X_pow_sub_X_pow_pred_apply_X {N : ℕ} {S : Type*} [CommRing S]
     [Algebra R S] (i : Fin N) :
     specializationAlgHom R N (Polynomial.X ^ N - Polynomial.X ^ (N - 1) : S[X])
         (MvPolynomial.X i) = if i.val = 0 then 1 else 0 := by
@@ -699,15 +699,15 @@ The rank-two specialization `X^2 - h X - t` is Khovanov's universal rank-two Fro
 arXiv:math/0411447). -/
 
 /-- At rank `N = 2`, the specialization attached to `X^2 - h X - t` sends `e₁ ↦ h`. -/
-theorem specializationAlgHom_X_sq_sub_C_mul_X_sub_C_X_zero {S : Type*} [CommRing S] [Algebra R S]
-    (h t : S) :
+theorem specializationAlgHom_X_sq_sub_C_mul_X_sub_C_apply_X_zero {S : Type*} [CommRing S]
+    [Algebra R S] (h t : S) :
     specializationAlgHom R 2 (Polynomial.X ^ 2 - Polynomial.C h * Polynomial.X - Polynomial.C t)
         (MvPolynomial.X 0) = h := by
   simp [Polynomial.coeff_X_pow, Polynomial.coeff_C]
 
 /-- At rank `N = 2`, the specialization attached to `X^2 - h X - t` sends `e₂ ↦ -t`. -/
-theorem specializationAlgHom_X_sq_sub_C_mul_X_sub_C_X_one {S : Type*} [CommRing S] [Algebra R S]
-    (h t : S) :
+theorem specializationAlgHom_X_sq_sub_C_mul_X_sub_C_apply_X_one {S : Type*} [CommRing S]
+    [Algebra R S] (h t : S) :
     specializationAlgHom R 2 (Polynomial.X ^ 2 - Polynomial.C h * Polynomial.X - Polynomial.C t)
         (MvPolynomial.X 1) = -t := by
   simp [Polynomial.coeff_X_pow, Polynomial.coeff_C]
