@@ -258,7 +258,7 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   -- A neighbourhood of `y₀` in `Y` on which the path is nondegenerate, and inside it a smaller
   -- one `W₀` stable under the homotopy.
   obtain ⟨NS, hNS, hx₀NS, hndNS⟩ := exists_isOpen_forall_nondegenerate (σ₀ := θS) (σ₁ := σS)
-    (isCompact_singleton (x := x₀)) fun x hx s _ ↦ (mem_singleton_iff.1 hx) ▸ hnd₀ s
+    (K := {x₀}) fun x hx s _ ↦ (mem_singleton_iff.1 hx) ▸ hnd₀ s
   obtain ⟨W₀, hW₀, hy₀W₀, hW₀N, hW₀S⟩ := hSnhds _
     ((S₀.isOpen.isOpenMap_subtypeVal NS hNS).mem_nhds ⟨x₀, hx₀NS (mem_singleton x₀), rfl⟩)
   -- Its saturation `W` is open, invariant, stable under the homotopy and inside the source of `Ψ`.

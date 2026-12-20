@@ -50,6 +50,16 @@ instance : CoeFun (Seq ν) (fun _ => Fin ν.degree → I) := ⟨Subtype.val⟩
 theorem ext {i j : Seq ν} (h : ∀ r, i r = j r) : i = j :=
   Subtype.ext (funext h)
 
+/-- A fixed-content sequence is determined by its underlying colour function. -/
+theorem coe_injective : Function.Injective (fun i : Seq ν => (i : Fin ν.degree → I)) :=
+  fun _ _ h => ext (congrFun h)
+
+/-- Equality of underlying colour functions is equality of fixed-content sequences. -/
+@[simp]
+theorem coe_inj {i j : Seq ν} :
+    (i : Fin ν.degree → I) = (j : Fin ν.degree → I) ↔ i = j :=
+  coe_injective.eq_iff
+
 /-- The multiset of colours of a sequence is its prescribed content. -/
 @[simp]
 theorem ofFn_eq (i : Seq ν) : (List.ofFn i : Multiset I) = ν.toMultiset :=

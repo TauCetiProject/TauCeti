@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Pretransitive
+public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Finite
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
@@ -33,6 +36,11 @@ contains a vertex with fewer than `k` neighbours in it: the greedy step of colou
 The *conjugate degree sequence* is `d*ᵢ = #{x | i ≤ d(x)}`, the conjugate partition of the degree
 sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph on `n` vertices.
 
+For any vertex `v` of a finite graph, splitting the degree sum `∑ u, d(u) = 2m` along the
+closed neighbourhood of `v` yields the identity
+`∑ u ∈ G.neighborFinset v, d(u) + ∑ u ∈ (insert v (G.neighborFinset v))ᶜ, (d(u) - 1) = 2m - n + 1`
+over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`).
+
 ## Main definitions
 
 * `SimpleGraph.conjDegree G i`: the number of vertices of degree at least `i`.
@@ -40,6 +48,9 @@ sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph o
 ## Main results
 
 * `SimpleGraph.sum_conjDegree`: the conjugate degrees sum to twice the number of edges.
+* `SimpleGraph.conjDegree_compl_add`: `d*ᵢ(Gᶜ) + d*ⱼ(G) = n` whenever `i + j = n`.
+* `SimpleGraph.conjDegree_induce_compl_singleton_of_isIsolated`: deleting an isolated vertex
+  does not change the conjugate degrees `d*ᵢ` for `i ≥ 1`.
 * `SimpleGraph.degree_smul`: a graph action preserves degrees.
 * `SimpleGraph.degree_eq_of_pretransitive`: a pretransitive graph action makes degrees equal.
 * `SimpleGraph.neighborSet_nontrivial_iff_one_lt_degree`: a vertex has at least two neighbours
@@ -330,6 +341,53 @@ theorem sum_conjDegree :
     min_eq_right (G.degree_lt_card_verts _).le] using
     (sum_min_eq_sum_range_card_filter_lt univ (fun x ↦ G.degree x) (Fintype.card V)).symm
 
+variable [DecidableEq V] in
+/-- Deleting an isolated vertex `x` does not change the conjugate degrees `d*ᵢ` for `i ≥ 1`. -/
+theorem conjDegree_induce_compl_singleton_of_isIsolated {x : V} (hx : G.IsIsolated x)
+    (i : ℕ) :
+    (G.induce {x}ᶜ).conjDegree (i + 1) = G.conjDegree (i + 1) := by
+  have hdeg (y : ({x}ᶜ : Set V)) : (G.induce {x}ᶜ).degree y = G.degree y := by
+    rw [degree_induce_compl_singleton, ite_eq_right fun h ↦ hx y h.symm, Nat.sub_zero]
+  rw [conjDegree_def, conjDegree_def]
+  refine card_bij (fun y _ ↦ (y : V)) (fun y hy ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+    fun y hy ↦ ⟨⟨y, Set.mem_compl_singleton_iff.2 fun hyx ↦ ?_⟩, ?_, rfl⟩
+  · simpa only [mem_filter, mem_univ, true_and, hdeg] using hy
+  · rw [mem_filter, hyx, hx.degree_eq_zero] at hy
+    omega
+  · simpa only [mem_filter, mem_univ, true_and, hdeg] using hy
+
+variable [DecidableEq V] in
+/-- **Conjugate degrees of the complement**: `d*ᵢ(Gᶜ) + d*ⱼ(G) = n` whenever `i + j = n`, since a
+vertex has degree at least `i` in `Gᶜ` exactly when it has degree less than `j` in `G`. -/
+theorem conjDegree_compl_add {i j : ℕ} (h : i + j = Fintype.card V) :
+    Gᶜ.conjDegree i + G.conjDegree j = Fintype.card V := by
+  have hf : filter (fun y ↦ i ≤ Gᶜ.degree y) univ = filter (fun y ↦ ¬j ≤ G.degree y) univ := by
+    ext y
+    have := G.degree_lt_card_verts y
+    simp only [mem_filter, mem_univ, true_and, degree_compl]
+    omega
+  rw [conjDegree_def, conjDegree_def, hf, add_comm, card_filter_add_card_filter_not, card_univ]
+
 end ConjDegree
+
+
+open Finset in
+/-- The degrees of the neighbours of `v` add up to `2m - n + 1` minus the sum of `d(u) - 1`
+over the vertices `u` outside the closed neighbourhood of `v`. -/
+theorem sum_neighborFinset_degree_add_sum_compl {V R : Type*} [CommRing R] [Fintype V]
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
+    ∑ u ∈ G.neighborFinset v, (G.degree u : R) +
+        ∑ u ∈ (insert v (G.neighborFinset v))ᶜ, ((G.degree u : R) - 1) =
+      2 * #G.edgeFinset - Fintype.card V + 1 := by
+  have hsum : ∑ u, (G.degree u : R) = 2 * #G.edgeFinset := by
+    simpa [Nat.cast_sum] using congrArg ((↑) : ℕ → R) G.sum_degrees_eq_twice_card_edges
+  have hcard : (#(insert v (G.neighborFinset v))ᶜ : R) = Fintype.card V - (G.degree v + 1) := by
+    rw [Finset.card_compl, Nat.cast_sub (Finset.card_le_univ _),
+      Finset.card_insert_of_notMem (G.notMem_neighborFinset_self v), card_neighborFinset_eq_degree,
+      Nat.cast_succ]
+  rw [← Finset.sum_add_sum_compl (insert v (G.neighborFinset v)),
+    Finset.sum_insert (G.notMem_neighborFinset_self v)] at hsum
+  rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, hcard, ← hsum]
+  ring
 
 end SimpleGraph

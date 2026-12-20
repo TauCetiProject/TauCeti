@@ -21,7 +21,7 @@ The recoupling coefficient `((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) 
 (`TauCeti.SU2.recouplingCoefficient`) is the inner product of two coupled vectors of three spins,
 written in the product basis `e_{m₁} ⊗ e_{m₂} ⊗ e_{m₃}` with Clebsch–Gordan coefficients. This file
 transports the raising and lowering recursions of the Clebsch–Gordan coefficients to these
-three-spin vectors and draws three consequences, without the representation theory of `SU(2)`:
+three-spin vectors and draws four consequences, without the representation theory of `SU(2)`:
 
 * `TauCeti.SU2.recouplingCoefficient_eq_of_le`: the recoupling coefficient does not depend on `M`
   [Edmonds, §6.1];
@@ -35,7 +35,11 @@ three-spin vectors and draws three consequences, without the representation theo
   coupled spin `j₁₂` of its first two factors, is the recoupling coefficient times
   `(j₁₂ m₁₂ j₃ m₃ | J M)`, and the left coupled vector, projected onto the coupled spin `j₂₃` of
   its last two factors, is the recoupling coefficient times `(j₁ m₁ j₂₃ m₂₃ | J M)` (the
-  recoupling theorem in the product basis) [Edmonds, §6.1].
+  recoupling theorem in the product basis) [Edmonds, §6.1];
+* `TauCeti.SU2.sum_recouplingCoefficient_mul_recouplingCoefficient`,
+  `TauCeti.SU2.sum_recouplingCoefficient_mul_recouplingCoefficient_right`: the recoupling matrix,
+  with rows `j₁₂` and columns `j₂₃`, is orthogonal [Edmonds, §6.1]. Through the recoupling theorem
+  this is the orthogonality of the 6-j symbols.
 
 ## Main definitions
 
@@ -46,12 +50,19 @@ three-spin vectors and draws three consequences, without the representation theo
 
 * `TauCeti.SU2.recouplingCoefficient_eq_sum`: the recoupling coefficient is the inner product of
   the two coupled vectors.
-* `TauCeti.SU2.coupledRightCoeff_eq_coupledLeftCoeff`, `TauCeti.SU2.recouplingCoefficient_reverse`:
+* `TauCeti.SU2.coupledRightCoeff_eq_coupledLeftCoeff`,
+  `TauCeti.SU2.coupledLeftCoeff_eq_coupledRightCoeff`, `TauCeti.SU2.recouplingCoefficient_reverse`:
   reversing the spins `(j₁, j₂, j₃)` exchanges the two coupled vectors, up to a sign, and leaves the
   recoupling coefficient unchanged.
 * `TauCeti.SU2.coupledLeftCoeff_raising`, `TauCeti.SU2.coupledRightCoeff_raising`,
   `TauCeti.SU2.coupledLeftCoeff_lowering`, `TauCeti.SU2.coupledRightCoeff_lowering`: raising and
   lowering act on the coupled vectors as on the standard basis vector `e_M` of spin `J`.
+* `TauCeti.SU2.sum_coupledLeftCoeff_mul_coupledLeftCoeff`,
+  `TauCeti.SU2.sum_coupledRightCoeff_mul_coupledRightCoeff`: the left and the right coupled vectors
+  of admissible couplings are orthonormal.
+* `TauCeti.SU2.sum_recouplingCoefficient_mul_coupledLeftCoeff`,
+  `TauCeti.SU2.sum_recouplingCoefficient_mul_coupledRightCoeff`: the recoupling coefficients
+  express each kind of coupled vector in the other.
 * `TauCeti.SU2.coupledLeftCoeff_eq_zero_of_not_isTriad`,
   `TauCeti.SU2.coupledLeftCoeff_eq_zero_of_ne`, `TauCeti.SU2.coupledLeftCoeff_eq_zero_of_lt`,
   `TauCeti.SU2.coupledLeftCoeff_eq_zero_of_top_lt` and their counterparts for `coupledRightCoeff`:
@@ -75,6 +86,11 @@ raising and lowering act on them with the factors `(J - M)(J + M + 1)` and
 expanding in the coupled basis of `j₁₂ ⊗ j₃` with the completeness of the Clebsch–Gordan
 coefficients (`TauCeti.SU2.sum_clebschGordan_mul_clebschGordan_right`); the projection of the left
 coupled vector onto `j₂₃` is the same statement for the reversed spins `(j₃, j₂, j₁)`.
+Expanding in the same way in `(m₁, m₂)` with the completeness of the coefficients of `j₁ ⊗ j₂`
+writes the right coupled vector in the left coupled vectors; pairing this expansion with a second
+right coupled vector turns the orthonormality of the right coupled vectors into the orthogonality
+of the columns of the recoupling matrix. The statements for left coupled vectors and for the rows
+are the same statements for the reversed spins.
 
 ## Prior formalizations
 
@@ -200,6 +216,13 @@ theorem coupledRightCoeff_eq_coupledLeftCoeff (a b c f D I p q r : ℕ) :
   refine sum_congr rfl fun l _ ↦ ?_
   rw [clebschGordan_swap b c, clebschGordan_swap a f, pow_add]
   ring
+
+/-- The left coupled vector is the right coupled vector of the reversed spins `(j₃, j₂, j₁)`, up to
+a sign. -/
+theorem coupledLeftCoeff_eq_coupledRightCoeff (a b c e D I p q r : ℕ) :
+    coupledLeftCoeff a b c e D I p q r =
+      (-1) ^ ((b + a - e) / 2 + (c + e - D) / 2) * coupledRightCoeff c b a e D I r q p := by
+  rw [coupledRightCoeff_eq_coupledLeftCoeff, neg_one_pow_mul_neg_one_pow_mul]
 
 /-- **Reversal of the three spins**:
 `((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) j₂₃; J M) = ((j₃ j₂) j₂₃, j₁; J M | j₃, (j₂ j₁) j₁₂; J M)`,
@@ -449,6 +472,177 @@ theorem sum_clebschGordan_mul_coupledLeftCoeff (a b c e f D I p l : ℕ) :
         simp only [← pow_add]
         exact (Nat.even_iff.2 (by omega)).neg_one_pow
       linear_combination recouplingCoefficient a b c e f D I * clebschGordan a f D p l I * hs
+
+/-! ### The recoupling matrix -/
+
+/-- **Orthonormality of the right coupled vectors**: for admissible `(j₂, j₃, j₂₃)` and
+`(j₁, j₂₃, J)` and `|M| ≤ J`, the inner product of the right coupled vectors
+`|j₁, (j₂ j₃) j₂₃; J M⟩` and `|j₁, (j₂ j₃) j₂₃'; J' M'⟩` is `δ_{j₂₃ j₂₃'} δ_{J J'} δ_{M M'}`. -/
+theorem sum_coupledRightCoeff_mul_coupledRightCoeff {a b c f f' D D' I I' : ℕ}
+    (hf : IsTriad b c f) (hD : IsTriad a f D) (hI : I ≤ D) :
+    ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+        coupledRightCoeff a b c f D I p q r * coupledRightCoeff a b c f' D' I' p q r =
+      if f = f' ∧ D = D' ∧ I = I' then 1 else 0 := by
+  -- Summing over `(m₂, m₃)` first, the orthogonality of the coefficients of `j₂ ⊗ j₃` leaves
+  -- `δ_{j₂₃ j₂₃'}` times the orthogonality of the coefficients of `j₁ ⊗ j₂₃`.
+  have h₂₃ (p : ℕ) : ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+      coupledRightCoeff a b c f D I p q r * coupledRightCoeff a b c f' D' I' p q r =
+        ∑ l ∈ range (f + 1), ∑ l' ∈ range (f' + 1),
+          clebschGordan a f D p l I * clebschGordan a f' D' p l' I' *
+            ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+              clebschGordan b c f q r l * clebschGordan b c f' q r l' := by
+    simp only [coupledRightCoeff_def, sum_mul, mul_sum]
+    rw [sum_comm_pairs, sum_comm]
+    exact sum_congr rfl fun l _ ↦ sum_congr rfl fun l' _ ↦ sum_congr rfl fun q _ ↦
+      sum_congr rfl fun r _ ↦ by ring
+  simp only [h₂₃]
+  by_cases hff : f = f'
+  · subst hff
+    have h' (p : ℕ) : ∑ l ∈ range (f + 1), ∑ l' ∈ range (f + 1),
+        clebschGordan a f D p l I * clebschGordan a f D' p l' I' *
+          ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+            clebschGordan b c f q r l * clebschGordan b c f q r l' =
+        ∑ l ∈ range (f + 1), clebschGordan a f D p l I * clebschGordan a f D' p l I' :=
+      sum_congr rfl fun l hl ↦ by
+        simp only [sum_clebschGordan_mul_clebschGordan hf (Nat.lt_succ_iff.1 (mem_range.1 hl)),
+          true_and, mul_ite, mul_one, mul_zero, sum_ite_eq, hl, ite_true]
+    simp only [h', sum_clebschGordan_mul_clebschGordan hD hI, true_and]
+  · simp only [hff, false_and, ↓reduceIte]
+    refine sum_eq_zero fun p _ ↦ sum_eq_zero fun l hl ↦ sum_eq_zero fun l' _ ↦ ?_
+    simp only [sum_clebschGordan_mul_clebschGordan hf (Nat.lt_succ_iff.1 (mem_range.1 hl)), hff,
+      false_and, ↓reduceIte, mul_zero]
+
+/-- **Orthonormality of the left coupled vectors**: for admissible `(j₁, j₂, j₁₂)` and
+`(j₁₂, j₃, J)` and `|M| ≤ J`, the inner product of the left coupled vectors
+`|(j₁ j₂) j₁₂, j₃; J M⟩` and `|(j₁ j₂) j₁₂', j₃; J' M'⟩` is `δ_{j₁₂ j₁₂'} δ_{J J'} δ_{M M'}`. -/
+theorem sum_coupledLeftCoeff_mul_coupledLeftCoeff {a b c e e' D D' I I' : ℕ}
+    (he : IsTriad a b e) (hD : IsTriad e c D) (hI : I ≤ D) :
+    ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+        coupledLeftCoeff a b c e D I p q r * coupledLeftCoeff a b c e' D' I' p q r =
+      if e = e' ∧ D = D' ∧ I = I' then 1 else 0 := by
+  -- Reversing the spins turns the left coupled vectors into right coupled vectors.
+  simp only [coupledLeftCoeff_eq_coupledRightCoeff a b c,
+    mul_mul_mul_comm _ (coupledRightCoeff _ _ _ _ _ _ _ _ _), ← mul_sum]
+  rw [sum_comm_cycle, sum_congr rfl fun r _ ↦ sum_comm,
+    sum_coupledRightCoeff_mul_coupledRightCoeff ((isTriad_comm _ _ _).1 he)
+      ((isTriad_comm _ _ _).1 hD) hI]
+  split_ifs with h
+  · obtain ⟨rfl, rfl, rfl⟩ := h
+    rw [mul_one, neg_one_pow_mul_neg_one_pow]
+  · exact mul_zero _
+
+/-- **The recoupling expansion** [Edmonds, §6.1]: the right coupled vector
+`|j₁, (j₂ j₃) j₂₃; J M⟩` is the sum over `j₁₂` of the recoupling coefficients
+`((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) j₂₃; J M)` times the left coupled vectors
+`|(j₁ j₂) j₁₂, j₃; J M⟩`. -/
+theorem sum_recouplingCoefficient_mul_coupledLeftCoeff (a b c f D I p q r : ℕ) :
+    ∑ e ∈ range (a + b + 1),
+        recouplingCoefficient a b c e f D I * coupledLeftCoeff a b c e D I p q r =
+      coupledRightCoeff a b c f D I p q r := by
+  by_cases hpq : p ≤ a ∧ q ≤ b
+  swap
+  · rcases not_and_or.1 hpq with hp | hq
+    · simp [coupledLeftCoeff_eq_zero_of_lt (Or.inl (not_le.1 hp)),
+        coupledRightCoeff_eq_zero_of_lt (Or.inl (not_le.1 hp))]
+    · simp [coupledLeftCoeff_eq_zero_of_lt (Or.inr (Or.inl (not_le.1 hq))),
+        coupledRightCoeff_eq_zero_of_lt (Or.inr (Or.inl (not_le.1 hq)))]
+  -- Each term is the projection of the right coupled vector onto `(j₁ m₁ j₂ m₂ | j₁₂ m₁₂)`, and
+  -- the completeness of these coefficients reassembles the right coupled vector.
+  calc ∑ e ∈ range (a + b + 1),
+        recouplingCoefficient a b c e f D I * coupledLeftCoeff a b c e D I p q r
+      = ∑ e ∈ range (a + b + 1), ∑ k ∈ range (e + 1),
+          clebschGordan a b e p q k * ∑ p' ∈ range (a + 1), ∑ q' ∈ range (b + 1),
+            clebschGordan a b e p' q' k * coupledRightCoeff a b c f D I p' q' r := by
+        refine sum_congr rfl fun e _ ↦ ?_
+        rw [coupledLeftCoeff_def, mul_sum]
+        exact sum_congr rfl fun k _ ↦ by
+          rw [sum_clebschGordan_mul_coupledRightCoeff]
+          ring
+    _ = ∑ p' ∈ range (a + 1), ∑ q' ∈ range (b + 1), coupledRightCoeff a b c f D I p' q' r *
+          ∑ e ∈ range (a + b + 1), ∑ k ∈ range (e + 1),
+            clebschGordan a b e p q k * clebschGordan a b e p' q' k := by
+        simp only [mul_sum]
+        refine (sum_congr rfl fun e _ ↦ sum_comm_cycle.symm).trans ?_
+        rw [← sum_comm_cycle]
+        exact sum_congr rfl fun p' _ ↦ sum_congr rfl fun q' _ ↦ sum_congr rfl fun e _ ↦
+          sum_congr rfl fun k _ ↦ by ring
+    _ = coupledRightCoeff a b c f D I p q r := by
+        simp only [sum_clebschGordan_mul_clebschGordan_right hpq.1 hpq.2,
+          ite_and, mul_ite, mul_one, mul_zero, sum_ite_irrel, sum_const_zero, sum_ite_eq,
+          mem_range, Nat.lt_succ_iff, hpq.1, hpq.2, ite_true]
+
+/-- **The inverse recoupling expansion** [Edmonds, §6.1]: the left coupled vector
+`|(j₁ j₂) j₁₂, j₃; J M⟩` is the sum over `j₂₃` of the recoupling coefficients
+`((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) j₂₃; J M)` times the right coupled vectors
+`|j₁, (j₂ j₃) j₂₃; J M⟩`. -/
+theorem sum_recouplingCoefficient_mul_coupledRightCoeff (a b c e D I p q r : ℕ) :
+    ∑ f ∈ range (b + c + 1),
+        recouplingCoefficient a b c e f D I * coupledRightCoeff a b c f D I p q r =
+      coupledLeftCoeff a b c e D I p q r := by
+  -- This is the recoupling expansion for the reversed spins `(j₃, j₂, j₁)`; the signs of the
+  -- reversal agree wherever the recoupling coefficient is nonzero.
+  have hterm (f : ℕ) : recouplingCoefficient a b c e f D I * coupledRightCoeff a b c f D I p q r =
+      (-1) ^ ((b + a - e) / 2 + (c + e - D) / 2) *
+        (recouplingCoefficient c b a f e D I * coupledLeftCoeff c b a f D I r q p) := by
+    rw [recouplingCoefficient_reverse, coupledRightCoeff_eq_coupledLeftCoeff]
+    by_cases h : IsTriad a b e ∧ IsTriad e c D ∧ IsTriad b c f ∧ IsTriad a f D
+    · have l₁ := isTriad_iff_mod_two.1 h.1
+      have l₂ := isTriad_iff_mod_two.1 h.2.1
+      have l₃ := isTriad_iff_mod_two.1 h.2.2.1
+      have l₄ := isTriad_iff_mod_two.1 h.2.2.2
+      rw [neg_one_pow_congr (n := (b + c - f) / 2 + (a + f - D) / 2)
+        (m := (b + a - e) / 2 + (c + e - D) / 2) (by simp only [Nat.even_iff]; omega)]
+      ring
+    · rw [← recouplingCoefficient_reverse, recouplingCoefficient_eq_zero_of_not_isTriad h]
+      ring
+  rw [sum_congr rfl fun f _ ↦ hterm f, ← mul_sum, add_comm b c,
+    sum_recouplingCoefficient_mul_coupledLeftCoeff, coupledLeftCoeff_eq_coupledRightCoeff]
+
+/-- **Orthogonality of the recoupling matrix** [Edmonds, §6.1]: for admissible `(j₂, j₃, j₂₃)` and
+`(j₁, j₂₃, J)` and `|M| ≤ J`,
+`Σ_{j₁₂} ((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) j₂₃; J M)
+((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) j₂₃'; J M) = δ_{j₂₃ j₂₃'}`. -/
+theorem sum_recouplingCoefficient_mul_recouplingCoefficient {a b c f f' D I : ℕ}
+    (hf : IsTriad b c f) (hD : IsTriad a f D) (hI : I ≤ D) :
+    ∑ e ∈ range (a + b + 1),
+        recouplingCoefficient a b c e f D I * recouplingCoefficient a b c e f' D I =
+      if f = f' then 1 else 0 := by
+  -- Write the recoupling coefficient of `j₂₃'` as the inner product of the left coupled vector
+  -- with the right coupled vector of `j₂₃'`, and resum over `j₁₂` by the recoupling expansion.
+  calc ∑ e ∈ range (a + b + 1),
+        recouplingCoefficient a b c e f D I * recouplingCoefficient a b c e f' D I
+      = ∑ e ∈ range (a + b + 1), recouplingCoefficient a b c e f D I *
+          ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+            coupledLeftCoeff a b c e D I p q r * coupledRightCoeff a b c f' D I p q r := by
+        refine sum_congr rfl fun e _ ↦ ?_
+        rw [sum_coupledLeftCoeff_mul_coupledRightCoeff, ite_eq_left ⟨rfl, rfl⟩]
+    _ = ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+          (∑ e ∈ range (a + b + 1),
+            recouplingCoefficient a b c e f D I * coupledLeftCoeff a b c e D I p q r) *
+          coupledRightCoeff a b c f' D I p q r := by
+        simp only [mul_sum, sum_mul]
+        refine sum_comm.trans (sum_congr rfl fun p _ ↦ sum_comm.trans (sum_congr rfl fun q _ ↦
+          sum_comm.trans (sum_congr rfl fun r _ ↦ sum_congr rfl fun e _ ↦ ?_)))
+        ring
+    _ = if f = f' then 1 else 0 := by
+        simp only [sum_recouplingCoefficient_mul_coupledLeftCoeff,
+          sum_coupledRightCoeff_mul_coupledRightCoeff hf hD hI, and_self, and_true]
+
+/-- **Orthogonality of the recoupling matrix, rows** [Edmonds, §6.1]: for admissible
+`(j₁, j₂, j₁₂)` and `(j₁₂, j₃, J)` and `|M| ≤ J`,
+`Σ_{j₂₃} ((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) j₂₃; J M)
+((j₁ j₂) j₁₂', j₃; J M | j₁, (j₂ j₃) j₂₃; J M) = δ_{j₁₂ j₁₂'}`. -/
+theorem sum_recouplingCoefficient_mul_recouplingCoefficient_right {a b c e e' D I : ℕ}
+    (he : IsTriad a b e) (hD : IsTriad e c D) (hI : I ≤ D) :
+    ∑ f ∈ range (b + c + 1),
+        recouplingCoefficient a b c e f D I * recouplingCoefficient a b c e' f D I =
+      if e = e' then 1 else 0 := by
+  -- This is the orthogonality of the columns for the reversed spins `(j₃, j₂, j₁)`.
+  simp only [recouplingCoefficient_reverse a b c]
+  rw [add_comm b c, sum_recouplingCoefficient_mul_recouplingCoefficient ((isTriad_comm _ _ _).1 he)
+    ((isTriad_comm _ _ _).1 hD) hI]
+
+/-! ### The row symmetry -/
 
 /-- The sum over `M` of the recoupling coefficients is `2J + 1` times the one at `M = J`. -/
 private theorem sum_recouplingCoefficient (a b c e f D : ℕ) :

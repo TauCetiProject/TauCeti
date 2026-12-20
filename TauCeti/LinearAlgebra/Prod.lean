@@ -88,7 +88,8 @@ quadratic forms with the subgroup preserving both summands.
   over a ring these are criteria: `f.prod g` is injective, onto or bijective exactly when `f` is
   onto (for the last two) and `g` is injective, onto or bijective on the kernel of `f`.
 * `LinearMap.bijective_prod_iff_of_kerCokerEquiv`: isomorphisms of the kernels and the cokernels of
-  `f` and `f'`, compatible with `g` and `g'`, preserve bijectivity of the augmented maps.
+  `f` and `f'`, compatible with `g` and `g'`, preserve bijectivity of the augmented maps; following
+  `g` by a linear equivalence does too (`LinearMap.bijective_prod_comp_iff`).
 * `LinearMap.injective_prod_of_finrank_ker_eq_one`: a linear form not vanishing on the
   one-dimensional kernel of `g` completes `g` to an injective map `(l, g)`.
 * `LinearMap.injective_coprod_subtype_of_leftInverse`: for a section `j` of `P` and a submodule
@@ -513,6 +514,16 @@ theorem bijective_domRestrict_of_bijective_prod {f : M₁ →ₗ[R] M₂} {g : M
   ⟨injective_domRestrict_of_injective_prod h.1, fun v ↦
     let ⟨m, hm⟩ := h.2 (0, v)
     ⟨⟨m, congrArg Prod.fst hm⟩, congrArg Prod.snd hm⟩⟩
+
+/-- Following the second component `g` of `f.prod g` by a linear equivalence `ψ` does not change
+bijectivity of the augmented map. -/
+theorem bijective_prod_comp_iff (f : M₁ →ₗ[R] M₂) (g : M₁ →ₗ[R] M₃) (ψ : M₃ ≃ₗ[R] M₄) :
+    Function.Bijective (f.prod ((ψ : M₃ →ₗ[R] M₄) ∘ₗ g)) ↔ Function.Bijective (f.prod g) := by
+  have : f.prod ((ψ : M₃ →ₗ[R] M₄) ∘ₗ g) =
+      ((LinearEquiv.refl R M₂).prodCongr ψ : M₂ × M₃ →ₗ[R] M₂ × M₄) ∘ₗ f.prod g := by
+    ext <;> simp
+  rw [this, coe_comp, LinearEquiv.coe_toLinearMap]
+  exact EquivLike.comp_bijective _ _
 
 /-- If `f.prod g` is injective and the target of `g` is Noetherian, the kernel of `f` is finite. -/
 theorem finite_ker_of_injective_prod [IsNoetherian R M₃] {f : M₁ →ₗ[R] M₂} {g : M₁ →ₗ[R] M₃}

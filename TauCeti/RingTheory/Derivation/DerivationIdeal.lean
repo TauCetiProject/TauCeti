@@ -185,15 +185,8 @@ theorem derivativeIdeal_span (s : Set R) :
     (span s).derivativeIdeal k = span (s ∪ ⋃ D : Derivation k R R, D '' s) := by
   refine le_antisymm ((derivativeIdeal_le_iff k).mpr ⟨span_mono Set.subset_union_left, ?_⟩) ?_
   · intro D f hf
-    induction hf using Submodule.span_induction with
-    | mem x hx =>
-      exact subset_span (Or.inr (Set.mem_iUnion.mpr ⟨D, Set.mem_image_of_mem _ hx⟩))
-    | zero => simp
-    | add x y _ _ hx hy => simpa using add_mem hx hy
-    | smul a x hx' hx =>
-      rw [smul_eq_mul, D.leibniz, smul_eq_mul, smul_eq_mul]
-      exact add_mem (mul_mem_left _ _ hx)
-        (mul_mem_right _ _ (span_mono Set.subset_union_left hx'))
+    exact D.apply_mem_of_mem_span (span_mono Set.subset_union_left)
+      (fun x hx ↦ subset_span (Or.inr (Set.mem_iUnion.mpr ⟨D, Set.mem_image_of_mem _ hx⟩))) hf
   · refine span_le.mpr (Set.union_subset (subset_span.trans (le_derivativeIdeal k _)) ?_)
     simp only [Set.iUnion_subset_iff, Set.image_subset_iff]
     exact fun D f hf ↦ apply_mem_derivativeIdeal k D (subset_span hf)
