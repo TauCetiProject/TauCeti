@@ -134,7 +134,8 @@ theorem smoothClosedFiltration_antitone (S : Closeds X) :
     Antitone (f.smoothClosedFiltration S) :=
   fun _ _ h ↦ Function.antitone_iterate_of_le_id (f.reducedSingularRemainder_le) h S
 
-/-- The successive layer is the range of the canonical smooth locally closed immersion. -/
+/-- The successive layer is the range of the canonical locally closed immersion of a stratum
+smooth over `Y`. -/
 theorem smoothClosedFiltration_layer (S : Closeds X) (n : ℕ) :
     Set.range (f.smoothStratumι (f.smoothClosedFiltration S n)) =
       (f.smoothClosedFiltration S n : Set X) \ (f.smoothClosedFiltration S (n + 1) : Set X) :=
