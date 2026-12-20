@@ -79,11 +79,12 @@ Humilière and Oancea.
 **Representing chain systems.** The induction on the dimension runs over a whole family: compact
 manifolds with corners `M x y`, for `x` and `y` in a finite set graded by `ind`, charted on the
 quadrants `[0, ∞)^(ind x - ind y - 1)`, with associative composition maps
-`ι x z y : M x z × M z y → ∂M x y` whose faces cover a dense part of each boundary, as for the
+`ι x z y : M x z × M z y → ∂M x y` that are open embeddings on the products of the interiors,
+whose faces cover a dense part of each boundary and miss each other's interiors, as for the
 compactified spaces of Morse or Floer trajectories. Their fundamental classes relative to the
 boundary are then represented by a twisting chain system, whose chains have as boundaries the
 signed sums of the cross products of the chains of their faces: over a ring whose only unit is `1`
-with no further hypothesis (in the namespace `TauCeti.TwistingChainSystem`,
+with no orientation hypothesis (in the namespace `TauCeti.TwistingChainSystem`,
 `exists_isRepresenting_of_subsingleton_units_euclideanQuadrant`), and with integral coefficients
 when the product orientation of each face is `(-1) ^ (ind x - ind z)` times the boundary
 orientation
@@ -94,7 +95,9 @@ These are the theorems for collared spaces,
 chart and face-map hypotheses discharged by the quadrant charts: the boundaries are collared, they
 are manifolds of one dimension less, charted on `ℝ^(ind x - ind y - 2)` (and empty in dimension
 `0`), and each face map carries the boundary of its source off the interior of its face. The
-density of the faces and the orientations of the faces remain hypotheses.
+associativity of the composition maps, their landing in the boundaries, their open embedding on
+the products of the interiors, the density of the faces, their disjointness and, over `ℤ`, the
+orientations of the faces remain hypotheses.
 
 The spaces lie in the lowest universe, the universe of the model `ℝⁿ` of the boundary.
 
