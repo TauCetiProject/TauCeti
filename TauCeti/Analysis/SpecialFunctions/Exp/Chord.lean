@@ -22,8 +22,9 @@ By convexity, the real exponential lies below its chord over an interval.
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
 * `Real.chord_exp_mul_le_one`: for `0 ≤ a * b`, the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is
   at most `1`.
-* `Real.exists_chord_exp_mul`: for all real `c₁`, `c₂` there is an affine function above
-  `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
+* `Real.exp_mul_le_add_mul_and_add_mul_le_exp_mul`, `Real.exists_chord_exp_mul`: for all real `c₁`,
+  `c₂` an explicit piecewise affine function lies above `t ↦ exp (d t)` on `[c₁, c₂]` and below
+  it outside `(c₁, c₂)`.
 * `Real.exists_chord_mul_exp_add_mul_exp`: for `a < b < c` and `c₁ ≤ c₂` a positive combination of
   `exp (a t)` and `exp (c t)` lies below `exp (b t)` on `[c₁, c₂]` and above it outside `(c₁, c₂)`.
 
@@ -107,18 +108,26 @@ theorem chord_exp_mul_le_one {a b : ℝ} (hab : 0 ≤ a * b) (t : ℝ) :
     convert h using 2
     ring
 
-/-- **Chord of an exponential.** For real `c₁`, `c₂` there is an affine function `t ↦ k₀ + k₁ t`
-lying above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`: the chord through the
-two endpoints when `c₁ < c₂`, the tangent line at `c₁` when `c₁ = c₂`, and the zero function when
-`c₂ < c₁`. -/
-theorem exists_chord_exp_mul (d c₁ c₂ : ℝ) :
-    ∃ k₀ k₁ : ℝ, ∀ t, (c₁ ≤ t → t ≤ c₂ → exp (d * t) ≤ k₀ + k₁ * t) ∧
+/-- **Explicit chord of an exponential.** For real `d`, `c₁`, `c₂`, the piecewise affine function
+`t ↦ k₀ + k₁ t` — the secant through `(c₁, exp (d c₁))` and `(c₂, exp (d c₂))` for `c₁ < c₂`, the
+tangent line at `c₁` for `c₁ = c₂`, and `0` for `c₂ < c₁` — lies above `t ↦ exp (d t)` on
+`[c₁, c₂]` and below it outside `(c₁, c₂)`. -/
+theorem exp_mul_le_add_mul_and_add_mul_le_exp_mul (d c₁ c₂ t : ℝ) :
+    let k₀ := if c₂ < c₁ then 0 else if c₁ < c₂ then
+      (c₂ * exp (d * c₁) - c₁ * exp (d * c₂)) / (c₂ - c₁)
+      else exp (d * c₁) - d * exp (d * c₁) * c₁
+    let k₁ := if c₂ < c₁ then 0 else if c₁ < c₂ then
+      (exp (d * c₂) - exp (d * c₁)) / (c₂ - c₁)
+      else d * exp (d * c₁)
+    (c₁ ≤ t → t ≤ c₂ → exp (d * t) ≤ k₀ + k₁ * t) ∧
       (t ≤ c₁ ∨ c₂ ≤ t → k₀ + k₁ * t ≤ exp (d * t)) := by
+  intro k₀ k₁
   rcases lt_or_ge c₂ c₁ with hc | hc
-  · exact ⟨0, 0, fun t ↦ ⟨fun h₁ h₂ ↦ absurd (h₁.trans h₂) hc.not_ge, fun _ ↦ by
-      simpa using (exp_pos _).le⟩⟩
+  · simp only [k₀, k₁, hc, ↓reduceIte, zero_mul, add_zero]
+    exact ⟨fun h₁ h₂ ↦ absurd (h₁.trans h₂) hc.not_ge, fun _ ↦ (exp_pos _).le⟩
   rcases hc.lt_or_eq with hc | rfl
-  · set G : ℝ → ℝ := fun t ↦ exp (d * t)
+  · simp only [k₀, k₁, hc.not_gt, hc, ↓reduceIte]
+    set G : ℝ → ℝ := fun s ↦ exp (d * s)
     have hconv : ConvexOn ℝ Set.univ G := convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ d)
     -- The three-point form of convexity, with non-strict inequalities.
     have h3 {x y z : ℝ} (hxy : x ≤ y) (hyz : y ≤ z) (hxz : x < z) :
@@ -129,9 +138,7 @@ theorem exists_chord_exp_mul (d c₁ c₂ : ℝ) :
         · nlinarith
       · nlinarith
     have hpos : 0 < c₂ - c₁ := by linarith
-    -- On `[c₁, c₂]` this is the chord inequality `exp_mul_le_add_mul`.
-    refine ⟨(c₂ * G c₁ - c₁ * G c₂) / (c₂ - c₁), (G c₂ - G c₁) / (c₂ - c₁),
-      fun t ↦ ⟨fun h₁ h₂ ↦ exp_mul_le_add_mul hc ⟨h₁, h₂⟩ d, fun h ↦ ?_⟩⟩
+    refine ⟨fun h₁ h₂ ↦ exp_mul_le_add_mul hc ⟨h₁, h₂⟩ d, fun h ↦ ?_⟩
     have key : ((c₂ * G c₁ - c₁ * G c₂) / (c₂ - c₁) + (G c₂ - G c₁) / (c₂ - c₁) * t) *
         (c₂ - c₁) = (c₂ - t) * G c₁ + (t - c₁) * G c₂ := by
       field_simp
@@ -140,14 +147,23 @@ theorem exists_chord_exp_mul (d c₁ c₂ : ℝ) :
     rcases h with h | h
     · nlinarith [h3 h hc.le (h.trans_lt hc)]
     · nlinarith [h3 hc.le h (hc.trans_le h)]
-  · refine ⟨exp (d * c₁) - d * exp (d * c₁) * c₁, d * exp (d * c₁), fun t ↦ ⟨fun h₁ h₂ ↦ ?_, ?_⟩⟩
+  · simp only [k₀, k₁, lt_irrefl, ↓reduceIte]
+    refine ⟨fun h₁ h₂ ↦ ?_, fun _ ↦ ?_⟩
     · obtain rfl := le_antisymm h₂ h₁
       linarith
-    · intro _
-      calc exp (d * c₁) - d * exp (d * c₁) * c₁ + d * exp (d * c₁) * t
+    · calc exp (d * c₁) - d * exp (d * c₁) * c₁ + d * exp (d * c₁) * t
           = exp (d * c₁) * (d * (t - c₁) + 1) := by ring
         _ ≤ exp (d * c₁) * exp (d * (t - c₁)) := by gcongr; exact add_one_le_exp _
         _ = exp (d * t) := by rw [← exp_add]; ring_nf
+
+/-- **Chord of an exponential.** For real `c₁`, `c₂` there is an affine function `t ↦ k₀ + k₁ t`
+lying above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`: the chord through the
+two endpoints when `c₁ < c₂`, the tangent line at `c₁` when `c₁ = c₂`, and the zero function when
+`c₂ < c₁`. -/
+theorem exists_chord_exp_mul (d c₁ c₂ : ℝ) :
+    ∃ k₀ k₁ : ℝ, ∀ t, (c₁ ≤ t → t ≤ c₂ → exp (d * t) ≤ k₀ + k₁ * t) ∧
+      (t ≤ c₁ ∨ c₂ ≤ t → k₀ + k₁ * t ≤ exp (d * t)) :=
+  ⟨_, _, exp_mul_le_add_mul_and_add_mul_le_exp_mul d c₁ c₂⟩
 
 /-- The two-exponential chord for `x < 0 < y` over `[c₁, c₂]` with `c₁ < c₂`: the convex
 combination `A exp (x t) + B exp (y t)` through `(c₁, 1)` and `(c₂, 1)`. -/
