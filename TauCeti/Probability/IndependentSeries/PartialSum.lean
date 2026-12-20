@@ -29,6 +29,7 @@ about these partial sums.
   splits at an intermediate time, the second part being a partial sum of the shifted sequence.
 * `TauCeti.Probability.partialSum_add`, `TauCeti.Probability.partialSum_neg`,
   `TauCeti.Probability.partialSum_sub`: partial sums are additive in the sequence.
+* `TauCeti.Probability.partialSum_comp`: an additive map commutes with partial sums.
 * `TauCeti.Probability.partialSum_sub_partialSum`: the increment between two partial sums as a
   sum over `Finset.Ico`.
 * `TauCeti.Probability.exists_tendsto_partialSum_congr`: changing finitely many terms on a path
@@ -40,6 +41,8 @@ about these partial sums.
 * `TauCeti.Probability.measurable_partialSum`, `TauCeti.Probability.stronglyMeasurable_partialSum`,
   `TauCeti.Probability.aestronglyMeasurable_partialSum`, `TauCeti.Probability.memLp_partialSum`:
   a partial sum of random variables is again a random variable, and is in `Lᵖ` when its terms are.
+* `AEMeasurable.of_partialSum_succ`: for a sequence of functions, `X i` is almost everywhere
+  measurable if `partialSum X i` and `partialSum X (i + 1)` are almost everywhere measurable.
 * `TauCeti.Probability.ae_forall_le_partialSum_eq`: sequences that agree almost everywhere at
   each index `i < n` have partial sums that agree almost everywhere at every time `k ≤ n`.
 -/
@@ -86,6 +89,13 @@ theorem partialSum_add_eq_add_partialSum (X : ℕ → Ω → β) (a j : ℕ) (ω
 theorem partialSum_add (X Y : ℕ → Ω → β) : partialSum (X + Y) = partialSum X + partialSum Y := by
   funext n ω
   simp [partialSum_apply, sum_add_distrib]
+
+/-- An additive map commutes with partial sums: the partial sums of the termwise images under `φ`
+are the images under `φ` of the partial sums. -/
+theorem partialSum_comp {γ F : Type*} [AddCommMonoid γ] [FunLike F β γ] [AddMonoidHomClass F β γ]
+    (φ : F) (X : ℕ → Ω → β) : partialSum (fun i ↦ φ ∘ X i) = fun n ↦ φ ∘ partialSum X n := by
+  funext n ω
+  simp [partialSum_apply, map_sum]
 
 end AddCommMonoid
 
@@ -198,6 +208,15 @@ theorem aestronglyMeasurable_partialSum [AddCommMonoid β] [TopologicalSpace β]
     {μ : Measure Ω} (hX : ∀ i < n, AEStronglyMeasurable (X i) μ) :
     AEStronglyMeasurable (partialSum X n) μ :=
   (range n).aestronglyMeasurable_fun_sum fun i hi ↦ hX i (mem_range.1 hi)
+
+/-- For a sequence of functions, `X i` is almost everywhere measurable if `partialSum X i` and
+`partialSum X (i + 1)` are almost everywhere measurable. -/
+theorem _root_.AEMeasurable.of_partialSum_succ [AddCommGroup β] [MeasurableSpace β]
+    [MeasurableSub₂ β] {μ : Measure Ω} {i : ℕ} (h₀ : AEMeasurable (partialSum X i) μ)
+    (h₁ : AEMeasurable (partialSum X (i + 1)) μ) : AEMeasurable (X i) μ := by
+  convert h₁.sub h₀ using 1
+  ext ω
+  simp [partialSum_succ]
 
 /-- A partial sum of random variables in `Lᵖ` is in `Lᵖ`. -/
 theorem memLp_partialSum [TopologicalSpace β] [ESeminormedAddCommMonoid β] [ContinuousAdd β]

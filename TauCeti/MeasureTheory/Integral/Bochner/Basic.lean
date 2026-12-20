@@ -210,6 +210,11 @@ Adapted from the AINTLIB `LeanModularForms` project,
 `HeckeRIngs/GL2/AdjointTheory/SummandAdjoint.lean`, `setIntegral_biUnion_finset_ae`, where it is
 stated for the same purpose. The name here follows the Mathlib lemma it weakens rather than that
 source's.
+
+## Equality in the triangle inequality
+
+* `MeasureTheory.abs_integral_eq_integral_abs_iff`: for an integrable real function,
+  `|∫ f| = ∫ |f|` exactly when `f` has constant sign almost everywhere.
 -/
 
 public section
@@ -1298,3 +1303,23 @@ theorem MeasureTheory.MemLp.sub_integral {Ω E : Type*} [MeasurableSpace Ω] {μ
     [IsFiniteMeasure μ] [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞} {X : Ω → E}
     (hX : MemLp X p μ) : MemLp (fun ω ↦ X ω - ∫ ω', X ω' ∂μ) p μ :=
   hX.sub (memLp_const _)
+
+/-- For an integrable real function, `|∫ f| = ∫ |f|` exactly when `f` has constant sign almost
+everywhere. -/
+theorem MeasureTheory.abs_integral_eq_integral_abs_iff {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} (hf : Integrable f μ) :
+    |∫ a, f a ∂μ| = ∫ a, |f a| ∂μ ↔ 0 ≤ᵐ[μ] f ∨ f ≤ᵐ[μ] 0 := by
+  -- If `∫ g = ∫ |g|`, then `|g| - g ≥ 0` has integral zero.
+  have key {g : α → ℝ} (hg : Integrable g μ) (h : ∫ a, g a ∂μ = ∫ a, |g a| ∂μ) : 0 ≤ᵐ[μ] g := by
+    have hz := (integral_eq_iff_of_ae_le hg hg.abs (.of_forall fun a ↦ le_abs_self (g a))).1 h
+    exact hz.mono fun a ha ↦ (abs_nonneg (g a)).trans_eq ha.symm
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rcases abs_choice (∫ a, f a ∂μ) with h' | h'
+    · exact .inl (key hf (h'.symm.trans h))
+    · refine .inr ((key hf.neg ?_).mono fun a ha ↦ by simpa using ha)
+      simpa [integral_neg] using h'.symm.trans h
+  · rintro (h | h)
+    · rw [abs_of_nonneg (integral_nonneg_of_ae h)]
+      exact integral_congr_ae (h.mono fun a ha ↦ (abs_of_nonneg ha).symm)
+    · rw [abs_of_nonpos (integral_nonpos_of_ae h), ← integral_neg]
+      exact integral_congr_ae (h.mono fun a ha ↦ (abs_of_nonpos ha).symm)

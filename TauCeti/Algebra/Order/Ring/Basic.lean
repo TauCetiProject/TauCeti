@@ -55,6 +55,10 @@ do not have the sign opposite to that of a nonzero `b` do not have opposite sign
 This is the transitivity of not changing sign through a vertex where a function is nonzero, used
 for the nodal domains of graph eigenvectors.
 
+In a linearly ordered ring, a monotone map `f` satisfies `f c * a ≤ f t * a` whenever
+`(t - c) * a ≥ 0`: the multiplier `a` has the sign of `t - c`. This is the pointwise step of a
+Neyman–Pearson comparison, with `f` the exponential and `a` the difference of two tests.
+
 ## Main results
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
@@ -80,6 +84,8 @@ for the nodal domains of graph eigenvectors.
   its scaled variant `TauCeti.max_mul_two_mul_max_lt_of_mul_two_mul_lt`.
 * `TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg`: `0 ≤ a c` from `0 ≤ a b`, `0 ≤ b c` and
   `b ≠ 0`.
+* `Monotone.mul_le_mul_of_sub_mul_nonneg`: `f c * a ≤ f t * a` for monotone `f` when
+  `(t - c) * a ≥ 0`.
 -/
 
 public section
@@ -274,3 +280,17 @@ theorem mul_nonneg_of_mul_nonneg_of_mul_nonneg {α : Type*} [Semiring α] [Linea
   · exact mul_nonneg (nonneg_of_mul_nonneg_left hab hb) (nonneg_of_mul_nonneg_right hbc hb)
 
 end TauCeti
+
+namespace Monotone
+
+/-- A monotone map respects the sign of a multiplier: if `(t - c) * a ≥ 0`, then
+`f c * a ≤ f t * a`. -/
+theorem mul_le_mul_of_sub_mul_nonneg {α : Type*} [Ring α] [LinearOrder α] [IsStrictOrderedRing α]
+    {f : α → α} (hf : Monotone f) {t c a : α} (h : 0 ≤ (t - c) * a) : f c * a ≤ f t * a := by
+  rcases lt_trichotomy c t with hct | rfl | hct
+  · exact mul_le_mul_of_nonneg_right (hf hct.le) (nonneg_of_mul_nonneg_right h (sub_pos.2 hct))
+  · exact le_rfl
+  · refine mul_le_mul_of_nonpos_right (hf hct.le) (le_of_not_gt fun ha ↦ ?_)
+    exact (mul_neg_of_neg_of_pos (sub_neg.2 hct) ha).not_ge h
+
+end Monotone
