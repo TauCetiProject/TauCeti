@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.GroupTheory.Commutator.Basic
+public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -151,6 +153,23 @@ series of a profinite group.
 -/
 
 public section
+
+open Set in
+/-- The orbit under the closure of a subgroup lies in the closure of the orbit. -/
+theorem Subgroup.orbit_topologicalClosure_subset_closure {G X : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [MulAction G X]
+    [ContinuousSMul G X] (H : Subgroup G) (x : X) :
+    MulAction.orbit H.topologicalClosure x ⊆ _root_.closure (MulAction.orbit H x) := by
+  have h : MapsTo (· • x) (H : Set G) (MulAction.orbit H x) :=
+    fun g hg ↦ MulAction.mem_orbit x (⟨g, hg⟩ : H)
+  rintro y ⟨g, he⟩
+  have hg : g.val ∈ _root_.closure (H : Set G) := by
+    rw [← Subgroup.topologicalClosure_coe]
+    exact g.property
+  rw [← he]
+  dsimp only
+  rw [Subgroup.smul_def]
+  exact h.closure (continuous_id.smul continuous_const) hg
 
 namespace TauCeti
 

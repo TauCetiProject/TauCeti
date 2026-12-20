@@ -44,8 +44,8 @@ translation increments of `χ u`, for a Lipschitz cutoff `χ`, uniformly small i
 Fréchet–Kolmogorov criterion
 (`TauCeti.totallyBounded_of_comp_add_sub_of_isBounded_of_ae_eq_zero_compl`) gives total
 boundedness. A diagonal argument over a compact exhaustion of `U`
-(`TauCeti.exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure`) turns this into sequential
-compactness in `L¹_loc(U)`.
+(`TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_isCompact_closure`) turns this into
+sequential compactness in `L¹_loc(U)`.
 
 No upper bound on the functions is needed: the `L¹_loc` bound alone gives compactness. In Hartogs'
 lemma the bound comes from the dichotomy for sequences locally uniformly bounded above: unless they
@@ -395,21 +395,12 @@ theorem exists_subseq_tendsto_setLIntegral_enorm_sub_of_ae_le_setAverage_ball {U
     ∃ v : E → ℝ, LocallyIntegrableOn v U μ ∧ ∃ φ : ℕ → ℕ, StrictMono φ ∧
       ∀ K, IsCompact K → K ⊆ U →
         Tendsto (fun j ↦ ∫⁻ x in K, ‖u (φ j) x - v x‖ₑ ∂μ) atTop (𝓝 0) := by
-  have hint (n : ℕ) (K : Set E) (hK : IsCompact K) (hKU : K ⊆ U) :
-      MemLp (u n) 1 (μ.restrict K) :=
-    memLp_one_iff_integrable.2 ((hu n).integrableOn_compact_subset hKU hK)
-  obtain ⟨v, hv, φ, hφ, hlim⟩ := exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure hU hint
-    fun K hK hKU ↦ by
-      have h := totallyBounded_of_ae_le_setAverage_ball (S := range u) hU
-        (by rintro _ ⟨n, rfl⟩; exact hu n) (by rintro _ ⟨n, rfl⟩; exact hsub n)
-        (fun L hL hLU ↦ let ⟨M, hM⟩ := hbdd L hL hLU; ⟨M, by rintro _ ⟨n, rfl⟩; exact hM n⟩)
-        hK hKU
-      simpa using h.closure.isCompact_of_isClosed isClosed_closure
-  refine ⟨v, (locallyIntegrableOn_iff hU.isLocallyClosed).2 fun K hKU hK ↦
-    memLp_one_iff_integrable.1 (hv K hK hKU), φ, hφ, fun K hK hKU ↦
-      (hlim K hK hKU).congr fun j ↦ ?_⟩
-  rw [eLpNorm_one_eq_lintegral_eNorm ((hint _ K hK hKU).aestronglyMeasurable.sub
-    (hv K hK hKU).aestronglyMeasurable)]
-  simp only [Pi.sub_apply]
+  refine exists_subseq_tendsto_setLIntegral_enorm_sub_of_isCompact_closure hU
+    (fun n K hK hKU ↦ (hu n).integrableOn_compact_subset hKU hK) fun K hK hKU ↦ ?_
+  have h := totallyBounded_of_ae_le_setAverage_ball (S := range u) hU
+    (by rintro _ ⟨n, rfl⟩; exact hu n) (by rintro _ ⟨n, rfl⟩; exact hsub n)
+    (fun L hL hLU ↦ let ⟨M, hM⟩ := hbdd L hL hLU; ⟨M, by rintro _ ⟨n, rfl⟩; exact hM n⟩)
+    hK hKU
+  simpa using h.closure.isCompact_of_isClosed isClosed_closure
 
 end TauCeti
