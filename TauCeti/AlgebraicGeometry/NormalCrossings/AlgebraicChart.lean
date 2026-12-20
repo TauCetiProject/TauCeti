@@ -219,6 +219,7 @@ theorem isRelativeNormalCrossings_iff_forall_exists_etale_algebraicChart
       (fun x ↦ ⟨x, hx x⟩) hu
     refine MorphismProperty.IsLocalAtSource.of_zeroHypercover (P := @Smooth)
       (K := Scheme.etalePrecoverage) 𝒰 fun x ↦ ?_
+    -- The cover map at `x` is `u x` by the definition of `Scheme.Cover.mkOfCovers`.
     change Smooth (u x ≫ f)
     rw [← hσ x]
     exact (hc x).some.isRelativeStrictNormalCrossings.smooth

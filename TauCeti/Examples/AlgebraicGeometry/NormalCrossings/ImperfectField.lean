@@ -73,13 +73,7 @@ theorem not_isReduced_baseChange_xPowSubCDivisor {p : ℕ} (hp : p.Prime) [CharP
   let v := subschemeMap (ofIdealSpec J) _ hpb.isoPullback.hom (le_map_iff_comap_le.mpr hcomap.le)
   have : IsIso v := ((xPowSubCDivisor p a).comap _).isIso_subschemeMap_of_comap_eq _ hcomap
     (by rw [Set.range_eq_univ.mpr hpb.isoPullback.hom.surjective]; exact Set.subset_univ _)
-  have := isReduced_of_isOpenImmersion (f := v)
-  have hrad := ((ofIdealSpec J).isReduced_subscheme_iff_isRadical_ideal.mp inferInstance)
-    ⟨⊤, isAffineOpen_top _⟩
-  rw [ofIdealSpec, ofIdealTop_ideal, show (Spec _).presheaf.map (homOfLE le_top).op = 𝟙 _
-    from by simp, CommRingCat.hom_id, Ideal.map_id] at hrad
-  have hJrad : J.IsRadical := Ideal.comap_map_of_bijective (Scheme.ΓSpecIso _).inv.hom
-    (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv) (I := J) ▸ hrad.comap _
+  have hJrad := isRadical_of_isReduced_subscheme_ofIdealSpec J (isReduced_of_isOpenImmersion v)
   have : CharP L p := charP_of_injective_ringHom (algebraMap k L).injective p
   have : Fact p.Prime := ⟨hp⟩
   have hfac : P.map (algebraMap k L) = (Polynomial.X - Polynomial.C b) ^ p :=
