@@ -162,6 +162,13 @@ theorem Memℓp.countable_dsupport {ι : Type*} {E : ι → Type*} [∀ i, Norme
     refine (hf.summable hpr).countable_support.mono fun i hi ↦ ?_
     exact (Real.rpow_pos_of_pos (norm_pos_iff.2 hi) p.toReal).ne'
 
+/-- Membership in ℓ¹ is summability of the coordinate norms. -/
+theorem memℓp_one_iff_summable_norm {ι : Type*} {E : ι → Type*}
+    [∀ i, NormedAddCommGroup (E i)] {f : ∀ i, E i} :
+    Memℓp f 1 ↔ Summable fun i ↦ ‖f i‖ := by
+  rw [memℓp_gen_iff (by norm_num : 0 < (1 : ℝ≥0∞).toReal)]
+  simp
+
 namespace lp
 
 variable {ι 𝕜 : Type*} {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
@@ -730,6 +737,30 @@ theorem memℓp_prod {ι₁ ι₂ : Type*} {G : ι₁ → ι₂ → Type*} [∀ 
       (lp.norm_apply_le_norm ENNReal.top_ne_zero ζ i)
   · exact memℓp_gen <| lp.summable_norm_rpow_prod
       (ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp) ζ
+
+section Mask
+
+variable {α 𝕜 : Type*} {F : α → Type*} [NontriviallyNormedField 𝕜]
+  [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)]
+  {q : ℝ≥0∞} [Fact (1 ≤ q)] (s : α → Prop) [DecidablePred s]
+
+/-- Retain precisely the coordinates satisfying `s`. -/
+noncomputable def maskProjCLM : lp F q →L[𝕜] lp F q :=
+  lp.mapCLM q (fun k ↦ if s k then ContinuousLinearMap.id 𝕜 (F k) else 0)
+    zero_le_one fun k ↦ by
+      split
+      · exact ContinuousLinearMap.norm_id_le
+      · simp
+
+@[simp] theorem maskProjCLM_apply (x : lp F q) (i : α) :
+    maskProjCLM (𝕜 := 𝕜) s x i = if s i then x i else 0 := by
+  simp only [maskProjCLM, lp.coe_mapCLM_apply]
+  split <;> simp
+
+theorem norm_maskProjCLM_le : ‖(maskProjCLM s : lp F q →L[𝕜] lp F q)‖ ≤ 1 :=
+  lp.norm_mapCLM_le _ _ _ _
+
+end Mask
 
 end lp
 
