@@ -9,9 +9,9 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Data.Rat.Defs
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank.FiniteFieldCount
+import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 
 /-!
 # Right kernels of uniform rectangular matrices
@@ -133,24 +133,8 @@ theorem matrixKernelLaw_succ_succ (m : ℕ) (n j : ℕ) :
   have hq : 1 < q := by unfold q; exact_mod_cast Finite.one_lt_card (α := F)
   have hj : q ^ (j + 1) - 1 ≠ 0 :=
     sub_ne_zero.mpr (one_lt_pow₀ hq (Nat.succ_ne_zero j)).ne'
-  -- Telescope the factors that depend on the number of columns.
-  have shift (r : ℕ) (hr : r ≤ n) :
-      (∏ i ∈ range r, (q ^ (n + 1) - q ^ i)) * (q ^ (n - r + 1) - 1) =
-        (∏ i ∈ range r, (q ^ n - q ^ i)) * (q ^ (n + 1) - 1) := by
-    induction r with
-    | zero => simp
-    | succ r ih =>
-      have step : (q ^ (n + 1) - q ^ r) * (q ^ (n - (r + 1) + 1) - 1) =
-          (q ^ (n - r + 1) - 1) * (q ^ n - q ^ r) := by
-        rw [show n - (r + 1) + 1 = n - r by omega]
-        have e : q ^ n = q ^ r * q ^ (n - r) := by
-          rw [← pow_add, Nat.add_sub_of_le (by omega)]
-        rw [pow_succ, e, pow_succ]
-        ring
-      rw [prod_range_succ, prod_range_succ, mul_assoc, step, ← mul_assoc, ih (by omega)]
-      ring
-  have hs := shift (n - j) (Nat.sub_le _ _)
-  rw [Nat.sub_sub_self h] at hs
+  have hs := prod_pow_succ_sub_pow_mul_pow_sub_one q n (n - j)
+  rw [Nat.succ_sub (Nat.sub_le n j), Nat.sub_sub_self h] at hs
   rw [matrixKernelLaw_eq_prod F m (Nat.succ_le_succ h), matrixKernelLaw_eq_prod F m h,
     Nat.succ_sub_succ_eq_sub, Nat.mul_succ, pow_add]
   simp only [prod_div_distrib, prod_mul_distrib]
