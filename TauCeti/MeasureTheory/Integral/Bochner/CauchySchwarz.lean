@@ -18,12 +18,12 @@ For square-integrable real functions `f` and `g`,
 
 `(∫ f g)² ≤ (∫ f²) (∫ g²)`
 
-(`TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq`). Applied to `u²` and `v²`, it gives
-the fourth-moment form `∫ u² v² ≤ √(∫ u⁴) √(∫ v⁴)`
-(`TauCeti.integral_sq_mul_sq_le_sqrt_mul_sqrt`). Mathlib states Hölder's inequality
+(`TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq`). Mathlib states Hölder's inequality
 for real integrals with real exponents and roots
 (`MeasureTheory.integral_mul_le_Lp_mul_Lq_of_nonneg`); this is the squared form for `p = q = 2`,
-without roots or sign conditions, as it is used in energy estimates.
+without roots or sign conditions, as it is used in energy estimates. Applied to `u²` and `v²`,
+the Cauchy–Schwarz inequality gives the fourth-moment form `∫ u² v² ≤ √(∫ u⁴) √(∫ v⁴)`
+(`TauCeti.integral_sq_mul_sq_le_sqrt_mul_sqrt`).
 
 Against the constant function `1` it gives the set-integral form
 `(∫ x in S, f x ∂μ)² ≤ μ(S) ∫ x in S, f x² ∂μ` on a set of finite measure

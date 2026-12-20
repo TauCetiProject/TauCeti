@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
@@ -19,9 +19,11 @@ adding an independent standard Gaussian transformed by the defect operator
 `CFC.sqrt (1 - D ∘L D.adjoint)` to the image under `D` gives a standard Gaussian on `E`.
 The identity `ContinuousLinearMap.map_add_defect_stdGaussian` includes singular contractions
 and zero-dimensional spaces. For the scalar contraction `a • id`, `|a| ≤ 1`, it says that
-`a X + √(1 - a²) Y` is standard Gaussian for independent standard Gaussian vectors `X` and `Y`
-(`TauCeti.Probability.map_smul_add_sqrt_smul_stdGaussian`); with `a = e^{-t}` this is the
-invariance of the standard Gaussian law under the Ornstein–Uhlenbeck (Mehler) transition.
+`a X + √(1 - a²) Y` is standard Gaussian for independent standard Gaussian vectors `X` and `Y`.
+This scalar case holds for every centred Gaussian measure `μ` on a separable Banach space, by
+rotation invariance of `μ.prod μ`
+(`ProbabilityTheory.IsGaussian.map_smul_add_sqrt_smul_eq_self`); with `a = e^{-t}` it is the
+invariance of a centred Gaussian law under the Ornstein–Uhlenbeck (Mehler) transition.
 
 ## References
 
@@ -34,7 +36,6 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped NNReal
 open scoped RealInnerProductSpace
 
 namespace ContinuousLinearMap
@@ -87,52 +88,33 @@ theorem map_add_defect_stdGaussian (D : F →L[ℝ] E) (hD : ‖D‖ ≤ 1) :
 
 end ContinuousLinearMap
 
-namespace TauCeti.Probability
+namespace ProbabilityTheory.IsGaussian
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsGaussian μ]
 
-/-- **Mehler's interpolation.** For `|a| ≤ 1` and independent standard Gaussian vectors `X` and
-`Y`, the vector `a X + √(1 - a²) Y` is again standard Gaussian. This is the defect completion
-`ContinuousLinearMap.map_add_defect_stdGaussian` of the scalar contraction `a • id`. -/
-theorem map_smul_add_sqrt_smul_stdGaussian {a : ℝ} (ha : |a| ≤ 1) :
-    ((stdGaussian E).prod (stdGaussian E)).map (fun q ↦ a • q.1 + √(1 - a ^ 2) • q.2) =
-      stdGaussian E := by
-  let D : E →L[ℝ] E := a • ContinuousLinearMap.id ℝ E
-  have ha2 : 0 ≤ 1 - a ^ 2 := sub_nonneg.2 ((sq_le_one_iff_abs_le_one a).2 ha)
-  have hD : ‖D‖ ≤ 1 := (norm_smul_le a (ContinuousLinearMap.id ℝ E)).trans <| by
-    rw [Real.norm_eq_abs]
-    exact (mul_le_mul ha ContinuousLinearMap.norm_id_le (norm_nonneg _) zero_le_one).trans_eq
-      (one_mul 1)
-  have hS : CFC.sqrt (1 - D ∘L D.adjoint) = √(1 - a ^ 2) • ContinuousLinearMap.id ℝ E := by
-    have h1 : 1 - D ∘L D.adjoint = algebraMap ℝ≥0 (E →L[ℝ] E) (1 - a ^ 2).toNNReal := by
-      ext x
-      simp only [map_smul, ContinuousLinearMap.adjoint_id, ContinuousLinearMap.comp_smulₛₗ,
-        RingHom.id_apply, ContinuousLinearMap.comp_id, smul_smul, sub_apply,
-        one_apply_eq_self, smul_apply,
-        ContinuousLinearMap.id_apply, Algebra.algebraMap_eq_smul_one, NNReal.smul_def,
-        Real.coe_toNNReal _ ha2, D]
-      module
-    rw [h1, CFC.sqrt_algebraMap]
-    ext x
-    simp only [Algebra.algebraMap_eq_smul_one, NNReal.smul_def, Real.coe_sqrt,
-      Real.coe_toNNReal _ ha2, smul_apply,
-      one_apply_eq_self, ContinuousLinearMap.id_apply]
-  have h := D.map_add_defect_stdGaussian hD
-  rw [hS] at h
-  convert h using 2
-  funext q
-  simp [D]
+/-- **Mehler's interpolation.** For a centred Gaussian measure `μ`, `|a| ≤ 1` and independent
+vectors `X` and `Y` with law `μ`, the vector `a X + √(1 - a²) Y` again has law `μ`. This is the
+first coordinate of the rotation of angle `arccos a`, under which `μ.prod μ` is invariant
+(`ProbabilityTheory.IsGaussian.map_rotation_eq_self`). -/
+theorem map_smul_add_sqrt_smul_eq_self (hμ : μ[id] = 0) {a : ℝ} (ha : |a| ≤ 1) :
+    (μ.prod μ).map (fun q ↦ a • q.1 + √(1 - a ^ 2) • q.2) = μ := by
+  have hf : (fun q : E × E ↦ a • q.1 + √(1 - a ^ 2) • q.2) =
+      Prod.fst ∘ ContinuousLinearMap.rotation (Real.arccos a) := by
+    funext q
+    simp only [Function.comp_apply, ContinuousLinearMap.rotation_apply,
+      Real.cos_arccos (abs_le.1 ha).1 (abs_le.1 ha).2, Real.sin_arccos]
+  rw [hf, ← Measure.map_map measurable_fst (ContinuousLinearMap.rotation _).continuous.measurable,
+    map_rotation_eq_self hμ, Measure.map_fst_prod, measure_univ, one_smul]
 
-/-- The integral form of `TauCeti.Probability.map_smul_add_sqrt_smul_stdGaussian`:
-`E f(a X + √(1 - a²) Y) = E f(X)` for `|a| ≤ 1` and independent standard Gaussian vectors `X` and
-`Y`. -/
-theorem integral_comp_smul_add_sqrt_smul_stdGaussian {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {a : ℝ} (ha : |a| ≤ 1) {f : E → F}
-    (hf : AEStronglyMeasurable f (stdGaussian E)) :
-    ∫ q, f (a • q.1 + √(1 - a ^ 2) • q.2) ∂(stdGaussian E).prod (stdGaussian E) =
-      ∫ x, f x ∂stdGaussian E := by
-  rw [← map_smul_add_sqrt_smul_stdGaussian (E := E) ha] at hf ⊢
-  rw [integral_map (by fun_prop) hf, map_smul_add_sqrt_smul_stdGaussian ha]
+/-- The integral form of `ProbabilityTheory.IsGaussian.map_smul_add_sqrt_smul_eq_self`:
+`E f(a X + √(1 - a²) Y) = E f(X)` for `|a| ≤ 1` and independent vectors `X` and `Y` with the same
+centred Gaussian law `μ`. -/
+theorem integral_comp_smul_add_sqrt_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hμ : μ[id] = 0) {a : ℝ} (ha : |a| ≤ 1) {f : E → F} (hf : AEStronglyMeasurable f μ) :
+    ∫ q, f (a • q.1 + √(1 - a ^ 2) • q.2) ∂μ.prod μ = ∫ x, f x ∂μ := by
+  have h := map_smul_add_sqrt_smul_eq_self hμ ha
+  rw [← h] at hf
+  rw [← integral_map (by fun_prop) hf, h]
 
-end TauCeti.Probability
+end ProbabilityTheory.IsGaussian

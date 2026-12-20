@@ -37,7 +37,7 @@ The proof is the covariance representation of `ContDiff.integral_mul_comp_stdGau
 `f - E f(Z)`: it gives `Var f(Z) = E T_f(Z)`, which
 `TauCeti.Probability.integral_gaussianSteinFactor` writes as the integral over `t > 0` of
 `e^{-t} E⟪∇f(Z), ∇f(Z_t)⟫` with `Z_t = e^{-t} Z + √(1 - e^{-2t}) Y`. Since `Z_t` is again standard
-Gaussian (`TauCeti.Probability.integral_comp_smul_add_sqrt_smul_stdGaussian`), the bound
+Gaussian (`ProbabilityTheory.IsGaussian.integral_comp_smul_add_sqrt_smul`), the bound
 `⟪a, b⟫ ≤ (‖a‖² + ‖b‖²) / 2` gives `E⟪∇f(Z), ∇f(Z_t)⟫ ≤ E‖∇f(Z)‖²` for every `t`.
 
 ## References
@@ -68,7 +68,7 @@ private lemma integral_inner_gradient_le {f : E → ℝ} (hf : ContDiff ℝ 1 f)
   have hgr := hf.continuous_gradient one_ne_zero
   have hmp : MeasurePreserving (fun q : E × E ↦ a • q.1 + √(1 - a ^ 2) • q.2)
       ((stdGaussian E).prod (stdGaussian E)) (stdGaussian E) :=
-    ⟨by fun_prop, map_smul_add_sqrt_smul_stdGaussian ha⟩
+    ⟨by fun_prop, IsGaussian.map_smul_add_sqrt_smul_eq_self (by simp) ha⟩
   have hsq : Integrable (fun x ↦ ‖gradient f x‖ ^ 2) (stdGaussian E) := by
     refine IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow (C := C ^ 2) (m := m * 2)
       (by fun_prop) fun x ↦ ?_
@@ -90,8 +90,8 @@ private lemma integral_inner_gradient_le {f : E → ℝ} (hf : ContDiff ℝ 1 f)
         nlinarith [sq_nonneg (‖gradient f q.1‖ - ‖gradient f (a • q.1 + √(1 - a ^ 2) • q.2)‖)]
     _ = ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂stdGaussian E := by
         rw [integral_div, integral_add hsq₁ hsq₂, integral_fun_fst (fun x ↦ ‖gradient f x‖ ^ 2)]
-        rw [integral_comp_smul_add_sqrt_smul_stdGaussian (f := fun x ↦ ‖gradient f x‖ ^ 2) ha
-          (by fun_prop)]
+        rw [IsGaussian.integral_comp_smul_add_sqrt_smul (f := fun x ↦ ‖gradient f x‖ ^ 2)
+          (by simp) ha (by fun_prop)]
         simp [norm_gradient_eq_norm_fderiv]
 
 /-- **The Gaussian Poincaré inequality for `C¹` functions of polynomial growth.** If `f` is `C¹`

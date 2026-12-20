@@ -49,7 +49,7 @@ differentiated under the integral sign, and
 `‖∇T_g(x)‖ ≤ ‖∇²g(x)‖ ∫₀^∞ e^{-t} E‖∇g(Z_t)‖ dt + ‖∇g(x)‖ ∫₀^∞ e^{-2t} E‖∇²g(Z_t)‖ dt`.
 The two weighted Mehler averages on the right are controlled in `L⁴` by Hölder's inequality in
 `(t, Y)` and the invariance of the standard Gaussian law under `x ↦ Z_t`
-(`TauCeti.Probability.integral_comp_smul_add_sqrt_smul_stdGaussian`); the weights have total mass
+(`ProbabilityTheory.IsGaussian.integral_comp_smul_add_sqrt_smul`); the weights have total mass
 `1` and `1/2`. With the Cauchy–Schwarz inequality this gives the bound on `E‖∇T_g(Z)‖²`. Finally
 `E T_g(Z) = v` by the covariance representation with `φ = id`, and the Poincaré inequality
 `ContDiff.variance_le_integral_norm_fderiv_sq_stdGaussian` bounds `E(v - T_g(Z))²`.
@@ -184,8 +184,8 @@ private lemma integral_mehlerAvg (hw : Measurable w) (hw0 : ∀ t, 0 ≤ w t)
         simp_rw [integral_const_mul]
         rw [← integral_prod_symm _ (hfi t (le_of_lt ht)),
           ← neg_mul, ← exp_neg_sq,
-          integral_comp_smul_add_sqrt_smul_stdGaussian (abs_exp_neg_le_one (le_of_lt ht))
-            hf.aestronglyMeasurable]
+          IsGaussian.integral_comp_smul_add_sqrt_smul (by simp [γ])
+            (abs_exp_neg_le_one (le_of_lt ht)) hf.aestronglyMeasurable]
     _ = (∫ t in Ioi 0, w t) * ∫ x, f x ∂γ := integral_mul_const _ _
 
 private lemma stronglyMeasurable_mehlerAvg (hw : Measurable w) (hf : Measurable f) :
