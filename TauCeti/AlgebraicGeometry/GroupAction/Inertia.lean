@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.Affine
 public import TauCeti.AlgebraicGeometry.ResidueField
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
+import TauCeti.AlgebraicGeometry.GroupAction.GlobalSections
 
 /-!
 # Decomposition and inertia groups of a group acting on a scheme
@@ -34,8 +35,9 @@ the residue field of the image of `y` in `X`. Moving the point by `g` conjugates
 
 On values of global functions, `residueAction σ y` agrees with the action `g • a = (σ g⁻¹)^*(a)`
 of `G` on `Γ(Y, ⊤)` (`AlgebraicGeometry.Scheme.globalSectionsMulSemiringAction`), evaluated at `y`
-(`residueAction_Γevaluation`). The canonical morphism `Y ⟶ Spec Γ(Y, ⊤)` is `G`-equivariant for
-this action (`AlgebraicGeometry.Scheme.toSpecΓ_equivariant`). Comparing with the prime ideal
+(`residueAction_Γevaluation`). Using the `G`-equivariance of `Y ⟶ Spec Γ(Y, ⊤)`
+(`AlgebraicGeometry.Scheme.toSpecΓ_equivariant` in
+`TauCeti.AlgebraicGeometry.GroupAction.GlobalSections`), comparing with the prime ideal
 `P = (Y.toSpecΓ y).asIdeal` of global functions vanishing at `y`, `D_y` lies in the stabilizer of
 `P` and `I_y` lies in `Ideal.inertia G P` (`decomposition_le_stabilizer`,
 `inertia_le_ideal_inertia`); when `Y.toSpecΓ` is a monomorphism (in particular when `Y` is
@@ -84,8 +86,6 @@ Galois extensions of rings available for affine Galois covers.
   the residue field.
 * `residueAction_Γevaluation`: evaluation of global functions at `y` is equivariant for the
   decomposition group.
-* `AlgebraicGeometry.Scheme.toSpecΓ_equivariant`: the canonical morphism `Y ⟶ Spec Γ(Y, ⊤)` is
-  `G`-equivariant for `σ` and the induced action on `Spec Γ(Y, ⊤)`.
 * `decomposition_eq_stabilizer`, `inertia_eq_ideal_inertia`: when `Y.toSpecΓ` is a monomorphism
   (in particular on a quasi-affine scheme), the decomposition and inertia groups of `y` are the
   stabilizer and the inertia group of the prime ideal of global functions vanishing at `y`.
@@ -491,23 +491,6 @@ theorem inertia_specAction (P : Spec (.of A)) :
 end Affine
 
 section GlobalSections
-
-open AffineInvariantQuotient
-
-/-- For a group acting on a scheme `Y`, the canonical morphism `Y ⟶ Spec Γ(Y, ⊤)` is
-`G`-equivariant for `σ` and the induced action `TauCeti.AffineInvariantQuotient.specAction` on
-`Spec Γ(Y, ⊤)`. -/
-@[reassoc]
-theorem _root_.AlgebraicGeometry.Scheme.toSpecΓ_equivariant (g : G) :
-    letI := Scheme.globalSectionsMulSemiringAction σ
-    (σ g).asIso.hom ≫ Y.toSpecΓ =
-      Y.toSpecΓ ≫ (specAction Γ(Y, ⊤) G g).asIso.hom := by
-  let _ := Scheme.globalSectionsMulSemiringAction σ
-  rw [Scheme.toSpecΓ_naturality, specAction_asIso_hom, specComap_def]
-  congr 2
-  ext a
-  simp only [CommRingCat.hom_ofHom, MulSemiringAction.toRingHom_apply,
-    Scheme.globalSectionsMulSemiringAction_smul_def, inv_inv]
 
 /-- The decomposition group of `y` stabilizes the prime ideal of global functions vanishing at
 `y`. -/
