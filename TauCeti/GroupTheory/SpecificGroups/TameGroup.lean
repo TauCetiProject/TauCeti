@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GraphOfGroups.Cyclic
-public import TauCeti.GroupTheory.GroupAction.ConjAct.Power
+public import TauCeti.GroupTheory.GroupAction.ConjAct.Conjugators
 
 /-!
 # Homomorphisms from the tame group
@@ -25,8 +25,8 @@ The fibre of evaluation at `τ` over `x` consists of the conjugators from `x` to
   `TauCeti.TameGroup.Fr` and the tame relation.
 * `TauCeti.TameGroup.lift`: the homomorphism with given values at the generators.
 * `TauCeti.TameGroup.homEquiv`: homomorphisms are pairs with the tame relation.
-* `TauCeti.TameGroup.frobeniusEquiv`: evaluation at `Fr` on a fixed inertia fibre.
-* `TauCeti.TameGroup.stabilizerEquivFibre`: a choice of conjugator identifies this fibre with
+* `TauCeti.TameGroup.fiberEquivConjugators`: evaluation at `Fr` on a fixed inertia fibre.
+* `TauCeti.TameGroup.centralizerEquivFiber`: a choice of conjugator identifies this fibre with
   the centralizer.
 
 ## References
@@ -128,7 +128,7 @@ theorem homEquiv_symm_apply_Fr (p : {p : H × H // p.2 * p.1 * p.2⁻¹ = p.1 ^ 
 
 /-- On the fibre over `x` of evaluation at `τ`, evaluation at `Fr` gives the conjugators from
 `x` to `x ^ q`. -/
-def frobeniusEquiv (q : ℕ) (x : H) :
+def fiberEquivConjugators (q : ℕ) (x : H) :
     {f : TameGroup q →* H // f (τ q) = x} ≃ {y : H // y * x * y⁻¹ = x ^ q} where
   toFun f := ⟨f.val (Fr q), by
     have h := congrArg f.val (Fr_mul_τ_mul_Fr_inv q)
@@ -142,33 +142,33 @@ def frobeniusEquiv (q : ℕ) (x : H) :
   right_inv y := Subtype.ext (lift_Fr y.property)
 
 @[simp]
-theorem frobeniusEquiv_apply {x : H} (f : {f : TameGroup q →* H // f (τ q) = x}) :
-    (frobeniusEquiv q x f : H) = f.val (Fr q) :=
+theorem fiberEquivConjugators_apply {x : H} (f : {f : TameGroup q →* H // f (τ q) = x}) :
+    (fiberEquivConjugators q x f : H) = f.val (Fr q) :=
   (rfl)
 
 @[simp]
-theorem frobeniusEquiv_symm_apply_Fr {x : H} (y : {y : H // y * x * y⁻¹ = x ^ q}) :
-    ((frobeniusEquiv q x).symm y).val (Fr q) = y.val :=
+theorem fiberEquivConjugators_symm_apply_Fr {x : H} (y : {y : H // y * x * y⁻¹ = x ^ q}) :
+    ((fiberEquivConjugators q x).symm y).val (Fr q) = y.val :=
   lift_Fr y.property
 
 /-- Given one possible image `y` of Frobenius, the fibre over `x` of evaluation at tame inertia
 is parametrized by the centralizer of `x`. -/
-def stabilizerEquivFibre {x y : H} (h : y * x * y⁻¹ = x ^ q) :
-    MulAction.stabilizer (ConjAct H) x ≃ {f : TameGroup q →* H // f (τ q) = x} :=
-  (ConjAct.stabilizerEquivConjugatorsPow h).trans (frobeniusEquiv q x).symm
+def centralizerEquivFiber {x y : H} (h : y * x * y⁻¹ = x ^ q) :
+    Subgroup.centralizer {x} ≃ {f : TameGroup q →* H // f (τ q) = x} :=
+  (ConjAct.centralizerEquivConjugators h).trans (fiberEquivConjugators q x).symm
 
 @[simp]
-theorem stabilizerEquivFibre_apply_Fr {x y : H} (h : y * x * y⁻¹ = x ^ q)
-    (u : MulAction.stabilizer (ConjAct H) x) :
-    (stabilizerEquivFibre h u).val (Fr q) = y * ConjAct.ofConjAct u.val :=
-  (frobeniusEquiv_symm_apply_Fr (ConjAct.stabilizerEquivConjugatorsPow h u)).trans
-    (ConjAct.coe_stabilizerEquivConjugatorsPow h u)
+theorem centralizerEquivFiber_apply_Fr {x y : H} (h : y * x * y⁻¹ = x ^ q)
+    (u : Subgroup.centralizer {x}) :
+    (centralizerEquivFiber h u).val (Fr q) = y * u.val :=
+  (fiberEquivConjugators_symm_apply_Fr (ConjAct.centralizerEquivConjugators h u)).trans
+    (ConjAct.coe_centralizerEquivConjugators h u)
 
 @[simp]
-theorem stabilizerEquivFibre_symm_apply {x y : H} (h : y * x * y⁻¹ = x ^ q)
+theorem centralizerEquivFiber_symm_apply {x y : H} (h : y * x * y⁻¹ = x ^ q)
     (f : {f : TameGroup q →* H // f (τ q) = x}) :
-    ((stabilizerEquivFibre h).symm f).val = ConjAct.toConjAct (y⁻¹ * f.val (Fr q)) :=
-  ConjAct.coe_stabilizerEquivConjugatorsPow_symm h (frobeniusEquiv q x f)
+    ((centralizerEquivFiber h).symm f).val = y⁻¹ * f.val (Fr q) :=
+  ConjAct.coe_centralizerEquivConjugators_symm h (fiberEquivConjugators q x f)
 
 end TameGroup
 
