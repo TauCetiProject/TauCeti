@@ -1002,6 +1002,21 @@ theorem upperLevelPoint_levelPoint {p r q₀ : M}
   rw [hX.levelPoint_eq hpr hq₀ hτ, hX.upperLevelPoint_of_lt (hτ ▸ hvc),
     hX.levelPoint_flow hpr hq₀ ⟨τ', hτ'⟩]
 
+/-- **Moving up to a level in two steps.** For a point `e` of `W^u(p)` below the levels
+`c₁ < c₂ < f p`, the point on `c₂` of its orbit is that of the point on `c₁` of its orbit. -/
+theorem upperLevelPoint_upperLevelPoint {p e : M} (he : e ∈ hX.flow.unstableSet p)
+    {c₁ c₂ : ℝ} (hec : f e < c₁) (hc₁₂ : c₁ < c₂) (hc₂p : c₂ < f p) :
+    hX.upperLevelPoint c₂ (hX.upperLevelPoint c₁ e) = hX.upperLevelPoint c₂ e := by
+  obtain ⟨t, ht⟩ := hX.exists_flow_upperLevelPoint_eq c₂ e
+  obtain ⟨t', ht'⟩ := hX.exists_upperLevelPoint_eq_flow c₁ e
+  have hu : hX.upperLevelPoint c₁ e ∈ hX.flow.unstableSet p :=
+    ht' ▸ (Flow.apply_mem_unstableSet_iff _ t').2 he
+  refine hX.upperLevelPoint_eq_of_flow_eq hu hc₂p ?_
+    (hX.apply_upperLevelPoint_of_mem_unstableSet he hc₂p (hec.trans hc₁₂)) (t := t' + t) ?_
+  · rw [hX.apply_upperLevelPoint_of_mem_unstableSet he (hc₁₂.trans hc₂p) hec]
+    exact hc₁₂
+  · rw [Flow.map_add, ht, ht']
+
 /-- The orbit of the lower level point of `x` passes through `x`. -/
 theorem exists_flow_lowerLevelPoint_eq (c : ℝ) (x : M) :
     ∃ t, hX.flow t (hX.lowerLevelPoint c x) = x := by
