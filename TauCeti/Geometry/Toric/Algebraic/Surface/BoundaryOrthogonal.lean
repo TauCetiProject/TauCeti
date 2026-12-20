@@ -600,38 +600,15 @@ theorem isPrimitiveEmbedding_boundaryOrthogonalLattice (u : RayCycle ω n ι) [F
     IntegralLattice.IsPrimitiveEmbedding
       (u.boundaryOrthogonalLattice hN j)
       (u.blowupLattice hN κ)
-      ((u.blowupLattice hN κ).restrictMap (u.boundaryOrthogonalSubmodule hN j)) where
-  injective := (u.blowupLattice hN κ).restrictMap_injective _
-  map_form x y := by
-    rw [boundaryOrthogonalLattice_def]
-    exact (u.blowupLattice hN κ).form_restrictMap _ x y
-  map_carrier := by
-    rintro _ ⟨x, hx, rfl⟩
-    rw [boundaryOrthogonalLattice_def] at hx
-    obtain ⟨s, rfl⟩ := (IntegralLattice.mem_restrict_carrier_iff _ _ _).mp hx
-    simp [s.val.property]
-  saturated y hy k hk hky := by
-    obtain ⟨x, hx, hxy⟩ := hky
-    rw [boundaryOrthogonalLattice_def] at hx
-    obtain ⟨s, rfl⟩ := (IntegralLattice.mem_restrict_carrier_iff _ _ _).mp hx
-    obtain ⟨p, hp⟩ := (u.blowupLatticeCarrierEquiv hN κ).surjective ⟨y, hy⟩
-    have hval : (u.blowupLatticeCarrierEquiv hN κ (k • p)).val = s.val.val := by
-      rw [map_smul]
-      rw [hp, Submodule.coe_smul_of_tower]
-      rw [LinearMap.restrictScalars_apply, IntegralLattice.restrictMap_tmul, one_smul] at hxy
-      exact hxy.symm
-    have hkp : k • p ∈ u.boundaryOrthogonal hN j := by
-      have hs := s.property
-      rw [← show u.blowupLatticeCarrierEquiv hN κ (k • p) = s.val from Subtype.ext hval,
-        mem_boundaryOrthogonalSubmodule_iff, LinearEquiv.symm_apply_apply] at hs
-      exact hs
-    have hp_mem : p ∈ u.boundaryOrthogonal hN j :=
-      Submodule.isClosed_saturation_iff.mp (u.isClosed_saturation_boundaryOrthogonal hN j)
-        k (mem_nonZeroDivisors_iff_ne_zero.mpr hk) p hkp
-    refine ⟨1 ⊗ₜ[ℤ] ⟨⟨y, hy⟩, ⟨p, hp_mem, hp⟩⟩, ?_, ?_⟩
-    · rw [boundaryOrthogonalLattice_def]
-      exact (IntegralLattice.mem_restrict_carrier_iff _ _ _).mpr ⟨_, rfl⟩
-    · simp
+      ((u.blowupLattice hN κ).restrictMap (u.boundaryOrthogonalSubmodule hN j)) := by
+  rw [boundaryOrthogonalLattice_def]
+  apply IntegralLattice.isPrimitiveEmbedding_restrictMap
+  rw [Submodule.isClosed_saturation_iff]
+  intro k hk x hx
+  rw [mem_boundaryOrthogonalSubmodule_iff, map_smul] at hx
+  rw [mem_boundaryOrthogonalSubmodule_iff]
+  exact Submodule.isClosed_saturation_iff.mp
+    (u.isClosed_saturation_boundaryOrthogonal hN j) k hk _ hx
 
 /-- If the rays `u (j i)` span `ℚ ⊗[ℤ] N`, then `boundaryOrthogonalLattice` has rank `#κ - 2`. -/
 theorem finrank_boundaryOrthogonalLattice_of_span_baseChange (u : RayCycle ω n ι) [Fintype ι]
