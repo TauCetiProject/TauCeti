@@ -32,7 +32,8 @@ cofaces, because `φ` is compatible with the unit and the comultiplication.
 ## Main results
 
 * `TauCeti.Comodule.Cohomology.cochainsRestrict_comp`: restriction is functorial in the bialgebra.
-* `TauCeti.Comodule.Cohomology.cohomologyRestrict_naturality`: restriction is natural in the
+* `TauCeti.Comodule.Cohomology.cochainComplexMap_comp_cochainComplexRestrict` and
+  `TauCeti.Comodule.Cohomology.cohomologyRestrict_naturality`: restriction is natural in the
   coefficients.
 * `TauCeti.Comodule.Cohomology.coe_cohomologyZeroIso_hom_cohomologyRestrict`: in degree zero the map
   is the inclusion `M^G ⊆ M^N`.
@@ -272,6 +273,20 @@ theorem cochainsRestrict_comp_cochainsMap (φ : H →ₐc[R] K) (f : Hom R H M N
       (congrArg (TensorProduct.map · φ.toCoalgHom.toLinearMap) ih).trans
         (LinearMap.rTensor_comp_map _ _ _ _).symm
 
+/-- The restriction map of cochain complexes is natural in the coefficients. -/
+theorem cochainComplexMap_comp_cochainComplexRestrict (φ : H →ₐc[R] K) (f : Hom R H M N) :
+    letI := Corestrict (M := M) φ.toCoalgHom
+    letI := Corestrict (M := N) φ.toCoalgHom
+    cochainComplexMap.{u, v, w} f ≫ cochainComplexRestrict.{u, v, w} N φ =
+      cochainComplexRestrict.{u, v, w} M φ ≫
+        cochainComplexMap.{u, v, w} (corestrictHom φ.toCoalgHom f) := by
+  let := Corestrict (M := M) φ.toCoalgHom
+  let := Corestrict (M := N) φ.toCoalgHom
+  ext i : 1
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, cochainComplexMap_f,
+    cochainComplexMap_f]
+  exact ModuleCat.hom_ext (cochainsRestrict_comp_cochainsMap φ f i)
+
 /-- Restriction in cohomology is natural in the coefficients. -/
 theorem cohomologyRestrict_naturality (φ : H →ₐc[R] K) (f : Hom R H M N) (n : ℕ) :
     letI := Corestrict (M := M) φ.toCoalgHom
@@ -282,13 +297,10 @@ theorem cohomologyRestrict_naturality (φ : H →ₐc[R] K) (f : Hom R H M N) (n
         (cochainComplexMap.{u, v, w} (corestrictHom φ.toCoalgHom f)) n := by
   let := Corestrict (M := M) φ.toCoalgHom
   let := Corestrict (M := N) φ.toCoalgHom
-  refine (HomologicalComplex.homologyMap_comp _ _ _).symm.trans
-    (Eq.trans ?_ (HomologicalComplex.homologyMap_comp _ _ _))
-  refine congrArg (HomologicalComplex.homologyMap · n) ?_
-  ext i : 1
-  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, cochainComplexMap_f,
-    cochainComplexMap_f]
-  exact ModuleCat.hom_ext (cochainsRestrict_comp_cochainsMap φ f i)
+  exact (HomologicalComplex.homologyMap_comp _ _ _).symm.trans <|
+    (congrArg (HomologicalComplex.homologyMap · n)
+      (cochainComplexMap_comp_cochainComplexRestrict φ f)).trans
+        (HomologicalComplex.homologyMap_comp _ _ _)
 
 end Complex
 
