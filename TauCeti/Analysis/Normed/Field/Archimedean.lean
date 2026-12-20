@@ -82,7 +82,7 @@ theorem norm_ratCast_eq_rpow (h : 1 < ‖(2 : K)‖) (q : ℚ) :
   -- By Ostrowski's theorem the restriction of the norm to `ℚ` is a power of `|·|`.
   set v := (IsAbsoluteValue.toAbsoluteValue (norm : K → ℝ)).comp (f := Rat.castHom K)
     Rat.cast_injective
-  have hv (q : ℚ) : v q = ‖(q : K)‖ := (rfl)
+  have hv (q : ℚ) : v q = ‖(q : K)‖ := by simp [v]
   have hequiv : v.IsEquiv Rat.AbsoluteValue.real :=
     Rat.AbsoluteValue.equiv_real_of_unbounded fun hb ↦ (hb 2).not_gt (by simpa [hv] using h)
   obtain ⟨c, -, hcv⟩ := AbsoluteValue.isEquiv_iff_exists_rpow_eq.mp hequiv.symm
@@ -132,24 +132,21 @@ theorem exists_ringEquiv_real_or_complex_norm_eq_rpow [CompleteSpace K] (h : 1 <
   have hn (n : ℕ) : toAbsoluteValue K n ^ α⁻¹ ≤ n := by
     have hnα := norm_ratCast_eq_rpow h n
     rw [Rat.cast_natCast, Rat.cast_natCast, Nat.abs_cast] at hnα
-    rw [toAbsoluteValue_apply, hnα, ← Real.rpow_mul (Nat.cast_nonneg n), mul_inv_cancel₀ hα.ne',
-      Real.rpow_one]
+    rw [toAbsoluteValue_apply, hnα, Real.rpow_rpow_inv (Nat.cast_nonneg n) hα.ne']
   let w := (toAbsoluteValue K).rpow (inv_pos.mpr hα)
     ((toAbsoluteValue K).rpow_add_le_of_forall_natCast (inv_pos.mpr hα) hn)
   have hw (x : K) : ‖(WithAbs.equiv w).symm x‖ = ‖x‖ ^ α⁻¹ := by
     simp [w, WithAbs.norm_eq_apply_ofAbs]
-  have hpow (x : K) : (‖x‖ ^ α⁻¹) ^ α = ‖x‖ := by
-    rw [← Real.rpow_mul (norm_nonneg x), inv_mul_cancel₀ hα.ne', Real.rpow_one]
   -- For this absolute value `ℝ →+* K` preserves norms, so real Gelfand–Mazur applies.
   let ι' : ℝ →+* WithAbs w := (WithAbs.equiv w).symm.toRingHom.comp ι
   have hι' (r : ℝ) : ‖ι' r‖ = |r| := by
     rw [RingHom.comp_apply, RingEquiv.coe_toRingHom, hw, hι,
-      ← Real.rpow_mul (abs_nonneg r), mul_inv_cancel₀ hα.ne', Real.rpow_one]
+      Real.rpow_rpow_inv (abs_nonneg r) hα.ne']
   rcases ι'.exists_ringEquiv_real_or_complex hι' with ⟨e, -, he⟩ | ⟨e, -, he⟩
   · exact .inl ⟨(WithAbs.equiv w).symm.trans e,
-      fun x ↦ by rw [RingEquiv.trans_apply, he, hw, hpow]⟩
+      fun x ↦ by rw [RingEquiv.trans_apply, he, hw, Real.rpow_inv_rpow (norm_nonneg x) hα.ne']⟩
   · exact .inr ⟨(WithAbs.equiv w).symm.trans e,
-      fun x ↦ by rw [RingEquiv.trans_apply, he, hw, hpow]⟩
+      fun x ↦ by rw [RingEquiv.trans_apply, he, hw, Real.rpow_inv_rpow (norm_nonneg x) hα.ne']⟩
 
 /-- **Classification of complete archimedean fields.** A complete normed field `K` with
 `1 < ‖2‖` is isomorphic to `ℝ` or to `ℂ` with a power `‖·‖ ^ α` of the usual absolute value, for
