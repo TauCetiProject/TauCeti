@@ -68,17 +68,20 @@ theorem mem_range_pairing_iff [DecidableEq ι] (f : Dual R (⨁ i, M i)) :
       ext x
       exact pairing_lof p y i x
     refine ⟨fun i => ⟨y i, (e i).symm⟩, ?_⟩
-    simpa only [e, DirectSum.lmap_apply] using DFinsupp.finite_support (DirectSum.lmap p y)
+    -- The finite-support theorem is stated for the underlying dependent function.
+    have hs : {i | DirectSum.lmap p y i ≠ 0}.Finite :=
+      DFinsupp.finite_support (DirectSum.lmap p y : Π₀ i, Dual R (M i))
+    simpa only [e, DirectSum.lmap_apply] using hs
   · rintro ⟨h, hs⟩
     choose y hy using h
-    let z : ⨁ i, N i := DFinsupp.mk hs.toFinset fun i => y i
+    let z : ⨁ i, N i := DirectSum.mk N hs.toFinset fun i => y i
     refine ⟨z, linearMap_ext R fun i => ?_⟩
     ext x
     rw [LinearMap.comp_apply, pairing_lof]
     by_cases hi : i ∈ hs.toFinset
-    · simp only [z, DFinsupp.mk_of_mem hi, hy]
+    · simp only [z, DirectSum.mk_apply_of_mem hi, hy]
     · have hzero : f ∘ₗ lof R ι M i = 0 := by simpa using hi
-      simp only [z, DFinsupp.mk_of_notMem hi, map_zero, hzero]
+      simp only [z, DirectSum.mk_apply_of_notMem hi, map_zero, hzero]
 
 /-- Surjectivity on each summand gives surjectivity on the sum when the family of
 nontrivial modules on the functional side has finite support. -/

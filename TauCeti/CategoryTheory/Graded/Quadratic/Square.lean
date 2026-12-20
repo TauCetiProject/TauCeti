@@ -37,14 +37,14 @@ abbrev Square (i j : ι) := ⨁ x, V x j ⊗[R] V i x
 variable {V} {i j : ι}
 
 /-- Include a composable pair, with the later arrow on the left. -/
-def path (x : ι) (a : V x j) (b : V i x) : Square R V i j := by
-  classical
-  exact lof R ι (fun x => V x j ⊗[R] V i x) x (a ⊗ₜ[R] b)
+def path (x : ι) (a : V x j) (b : V i x) : Square R V i j :=
+  letI := Classical.typeDecidableEq ι
+  lof R ι (fun x => V x j ⊗[R] V i x) x (a ⊗ₜ[R] b)
 
 theorem path_eq_lof [d : DecidableEq ι] (x : ι) (a : V x j) (b : V i x) :
     path R x a b = lof R ι (fun x => V x j ⊗[R] V i x) x (a ⊗ₜ[R] b) := by
+  unfold path
   rw [Subsingleton.elim d (Classical.typeDecidableEq ι)]
-  rfl
 
 @[simp]
 theorem path_zero_left (x : ι) (b : V i x) :
@@ -83,33 +83,40 @@ variable {R} {P : Type*} [AddCommMonoid P] [Module R P]
 theorem path_ext {f g : Square R V i j →ₗ[R] P}
     (h : ∀ x (a : V x j) (b : V i x), f (path R x a b) = g (path R x a b)) : f = g := by
   classical
-  exact linearMap_ext R fun x => TensorProduct.ext' (h x)
+  refine linearMap_ext R fun x => TensorProduct.ext' fun a b => ?_
+  simpa only [LinearMap.comp_apply, path_eq_lof] using h x a b
+
+/-- The linear map induced by a family of bilinear operations on composable arrows. -/
+def lift (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) : Square R V i j →ₗ[R] P :=
+  letI := Classical.typeDecidableEq ι
+  toModule R ι P fun x => TensorProduct.lift (m x)
+
+@[simp]
+theorem lift_path (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P)
+    (x : ι) (a : V x j) (b : V i x) :
+    lift m (path R x a b) = m x a b := by
+  letI := Classical.typeDecidableEq ι
+  rw [lift, path_eq_lof, toModule_lof, TensorProduct.lift.tmul]
 
 /-- Linear maps out of the square are families of bilinear maps, without a
 support condition on the family. -/
 def liftEquiv :
     (∀ x, V x j →ₗ[R] V i x →ₗ[R] P) ≃ₗ[R] (Square R V i j →ₗ[R] P) := by
   classical
+  -- Mathlib bundles the direct sum universal property on its underlying DFinsupp.
+  -- We identify its action with toModule on generators below.
   exact LinearEquiv.piCongrRight (fun x =>
     TensorProduct.lift.equiv (.id R) (V x j) (V i x) P) ≪≫ₗ DFinsupp.lsum R
 
-/-- The linear map induced by a family of bilinear operations on composable arrows. -/
-def lift (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) : Square R V i j →ₗ[R] P :=
-  liftEquiv m
-
 @[simp]
 theorem liftEquiv_apply (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) :
-    liftEquiv m = lift m := (rfl)
-
-@[simp]
-theorem lift_path (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P)
-    (x : ι) (a : V x j) (b : V i x) :
-    lift m (path R x a b) = m x a b := by
+    liftEquiv m = lift m := by
   classical
-  rw [path_eq_lof, ← DirectSum.single_eq_lof]
-  dsimp only [lift, liftEquiv, LinearEquiv.trans_apply]
-  rw [DFinsupp.lsum_single]
-  simp
+  apply path_ext
+  intro x a b
+  rw [lift_path, path_eq_lof, ← DirectSum.single_eq_lof]
+  simp only [liftEquiv, LinearEquiv.trans_apply, DFinsupp.lsum_single,
+    LinearEquiv.piCongrRight_apply, TensorProduct.lift.equiv_apply]
 
 @[simp]
 theorem _root_.LinearMap.quadraticLiftEquiv_symm_apply (f : Square R V i j →ₗ[R] P)
