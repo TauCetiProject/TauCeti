@@ -635,9 +635,10 @@ theorem lectureObstruction.boundaries_eq_bot_of_not_four_le_enatCard (hF : ¬4 �
     boundaries F = ⊥ := by
   have hu (u : Additive Fˣ) : u = 0 ∨ u.toMul = -1 := by
     by_contra! h
-    refine hF (four_le_enatCard_of_sq_ne_one u.toMul.ne_zero (sq_ne_one_iff.2 ⟨fun h1 => ?_, ?_⟩))
+    refine hF (four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one u.toMul.ne_zero
+      (fun h1 => ?_) fun h1 => ?_)
     · exact h.1 (by rw [← ofMul_toMul u, Units.val_eq_one.1 h1, ofMul_one])
-    · exact fun h1 => h.2 (Units.ext (by rw [h1, Units.val_neg, Units.val_one]))
+    · exact h.2 (Units.ext (by rw [h1, Units.val_neg, Units.val_one]))
   have hsymm (s : Additive Fˣ ⊗[ℤ] Additive Fˣ) : s + TensorProduct.comm ℤ _ _ s = 0 := by
     induction s using TensorProduct.inductionOn with
     | tmul a b =>

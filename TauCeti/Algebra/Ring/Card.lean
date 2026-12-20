@@ -31,7 +31,8 @@ A root of `t² - t + 1` in a nontrivial ring supplies such an element
 Conversely, a ring without zero divisors and with at least four elements has a nonzero element
 whose square is not one (`TauCeti.exists_ne_zero_sq_ne_one_of_four_le_enatCard`), since only `1`
 and `-1` square to one. The rings `𝔽₂` and `𝔽₃` have no such element. In the other direction, every
-ring with such an element has at least four elements (`TauCeti.four_le_enatCard_of_sq_ne_one`).
+ring with an element outside `{0, 1, -1}` has at least four elements
+(`TauCeti.four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one`).
 
 A prime that does not divide `Nat.card R` of a nontrivial ring `R` is nonzero in `R`
 (`TauCeti.natCast_ne_zero_of_not_dvd_natCard`). In particular, `3 ≠ 0` in a ring whose order is
@@ -116,17 +117,17 @@ theorem exists_ne_zero_sq_ne_one_of_four_le_enatCard {R : Type*} [Ring R] [NoZer
   simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
   exact ⟨a, ha.1, sq_ne_one_iff.mpr ha.2⟩
 
-/-- A ring with a nonzero element `x` whose square is not one has at least four elements: `x` is
-neither `1` nor `-1`, so `0, 1, x, x + 1` are distinct. This is the converse of
-`TauCeti.exists_ne_zero_sq_ne_one_of_four_le_enatCard`. -/
-theorem four_le_enatCard_of_sq_ne_one {R : Type*} [Ring R] {x : R} (hx0 : x ≠ 0)
-    (hx : x ^ 2 ≠ 1) : 4 ≤ ENat.card R := by
+/-- A ring with an element `x` outside `{0, 1, -1}` has at least four elements: `0, 1, x, x + 1`
+are distinct. In particular this is a converse of
+`TauCeti.exists_ne_zero_sq_ne_one_of_four_le_enatCard`, since a nonzero `x` with `x ^ 2 ≠ 1` is
+neither `1` nor `-1`. -/
+theorem four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one {R : Type*} [Ring R] {x : R}
+    (hx0 : x ≠ 0) (hx1 : x ≠ 1) (hxn : x ≠ -1) : 4 ≤ ENat.card R := by
   classical
   have : Nontrivial R := ⟨⟨x, 0, hx0⟩⟩
-  have hx1 : x ≠ 1 := by rintro rfl; simp at hx
-  have hxn : x + 1 ≠ 0 := fun h => hx (by rw [eq_neg_of_add_eq_zero_left h]; simp)
+  have hx1n : x + 1 ≠ 0 := fun h => hxn (eq_neg_of_add_eq_zero_left h)
   have : ({0, 1, x, x + 1} : Finset R).card = 4 := by
-    rw [Finset.card_insert_of_notMem (by simp [hx0.symm, hxn.symm]),
+    rw [Finset.card_insert_of_notMem (by simp [hx0.symm, hx1n.symm]),
       Finset.card_insert_of_notMem (by simp [hx1.symm, hx0]), Finset.card_pair (by simp)]
   exact_mod_cast this ▸ Finset.card_le_enatCard ({0, 1, x, x + 1} : Finset R)
 
