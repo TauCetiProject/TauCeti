@@ -10,8 +10,6 @@ public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.Algebra.MvPolynomial.Division
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-public import Mathlib.RingTheory.GradedAlgebra.RingHom
-public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
@@ -21,7 +19,6 @@ import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 import TauCeti.RingTheory.MvPolynomial.Initial.Weight
-import TauCeti.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Data.Finsupp.Weight
@@ -352,7 +349,7 @@ end MvPolynomial.IsHomogeneous
 
 namespace TauCeti
 
-open _root_.MvPolynomial
+open MvPolynomial
 
 variable {σ R : Type*} [CommSemiring R]
 
@@ -365,56 +362,6 @@ theorem eval_coe_homogeneousSubmodule_eq_sum [Fintype σ] [DecidableEq σ] {n : 
   simpa using ((mem_homogeneousSubmodule n _).mp p.property).aeval_eq_sum_finsuppAntidiag v
 
 end TauCeti
-
-namespace TauCeti.MvPolynomial
-
-open _root_.MvPolynomial
-
-section CoefficientMap
-
-attribute [local instance] _root_.MvPolynomial.gradedAlgebra
-
-variable (σ K L : Type*) [CommSemiring K] [CommSemiring L] [Algebra K L]
-
-/-- Extending polynomial coefficients preserves the total degree grading. -/
-noncomputable def gradedCoeffMap :
-    homogeneousSubmodule σ K →+*ᵍ homogeneousSubmodule σ L where
-  toRingHom := map (algebraMap K L)
-  map_mem h := (IsHomogeneous.map h (algebraMap K L))
-
-@[simp]
-theorem gradedCoeffMap_apply (p : MvPolynomial σ K) :
-    gradedCoeffMap σ K L p = map (algebraMap K L) p := (rfl)
-
-/-- The underlying ring homomorphism of the graded map is coefficientwise extension. -/
-@[simp]
-theorem toRingHom_gradedCoeffMap :
-    (gradedCoeffMap σ K L).toRingHom = map (algebraMap K L) := (rfl)
-
-/-- The graded coefficient map respects the ground ring. -/
-theorem gradedCoeffMap_commutes (r : K) :
-    gradedCoeffMap σ K L (algebraMap K _ r) = algebraMap K (MvPolynomial σ L) r :=
-  map_C (algebraMap K L) r
-
-/-- The graded coefficient extension, viewed as an algebra homomorphism, realizes base change. -/
-theorem isBaseChange_gradedCoeffMap :
-    IsBaseChange L ({ toRingHom := (gradedCoeffMap σ K L).toRingHom,
-      commutes' := gradedCoeffMap_commutes σ K L } :
-        MvPolynomial σ K →ₐ[K] MvPolynomial σ L).toLinearMap := by
-  have h : mapAlgHom (Algebra.ofId K L) =
-      ({ toRingHom := (gradedCoeffMap σ K L).toRingHom,
-        commutes' := gradedCoeffMap_commutes σ K L } :
-          MvPolynomial σ K →ₐ[K] MvPolynomial σ L) := by
-    apply AlgHom.ext
-    intro p
-    simpa only [mapAlgHom_apply, Algebra.toRingHom_ofId] using
-      (gradedCoeffMap_apply σ K L p).symm
-  rw [← h]
-  exact _root_.MvPolynomial.isBaseChange_mapAlgHom σ K L
-
-end CoefficientMap
-
-end TauCeti.MvPolynomial
 
 namespace MvPolynomial
 
@@ -816,7 +763,7 @@ end MvPolynomial
 
 namespace TauCeti
 
-open _root_.MvPolynomial
+open MvPolynomial
 
 /-- The `n`-th power of a linear form is homogeneous of degree `n`. -/
 theorem sum_smul_X_pow_mem_homogeneousSubmodule {σ R : Type*} [Fintype σ] [CommSemiring R]
