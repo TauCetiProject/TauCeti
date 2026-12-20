@@ -20,9 +20,14 @@ import TauCeti.Probability.InfinitelyDivisible.Existence
 /-!
 # Existence in law of Lévy processes
 
-Every Lévy triplet occurs as the triplet at time one of the coordinate process on real path
-space, for a suitable probability measure (`TauCeti.exists_isLevyProcessInLaw`). The path space
-carries its product σ-algebra. No path regularity is asserted.
+For every Lévy–Khintchine triplet `T`, with exponent `ψ`, this file builds a probability measure
+on the path space `ℝ≥0 → ℝ`, with the product σ-algebra, under which the coordinate process
+`(ω ↦ ω t)_t` is a Lévy process in law whose law at time `1` has triplet `T`. It is the converse
+of the uniqueness in law `TauCeti.IsLevyProcessInLaw.map_path_eq`: every triplet arises from a
+Lévy process in law, and its path law is determined by the triplet. The statement is about laws
+only; the set of càdlàg paths is not measurable for the product σ-algebra.
+
+## Construction
 
 On each finite time grid, take independent variables with triplets scaled by the successive
 time gaps and sum them up to each observation time. The increment laws on the grid determine
@@ -30,12 +35,19 @@ its joint law by `ProbabilityTheory.HasIndepIncrements.identDistrib`. This gives
 under restriction, so Mathlib's Kolmogorov extension theorem applies directly to all real
 times. Lévy's continuity theorem gives continuity in probability.
 
+## Main results
+
+* `TauCeti.exists_isLevyProcessInLaw`: for every triplet `T` there is a probability measure on
+  `ℝ≥0 → ℝ` under which the coordinate process is a Lévy process in law whose law at time `1`
+  has triplet `T`.
+
 ## References
 
-* K. Sato, *Lévy Processes and Infinitely Divisible Distributions*, Cambridge University
-  Press, 1999, Theorem 7.10.
-* J. L. Bretagnolle, *Processus à accroissements indépendants*, translated by P. Ouwehand
-  as *The Lévy–Itô decomposition theorem*, §1.
+* K. Sato, *Lévy Processes and Infinitely Divisible Distributions*, Cambridge Studies in
+  Advanced Mathematics 68, Cambridge University Press, 1999, Theorem 7.10.
+* J. L. Bretagnolle, *Processus à accroissements indépendants*, École d'Été de Probabilités de
+  Saint-Flour, Lecture Notes in Mathematics 307, Springer, 1973, pp. 1–26. Translated with notes
+  by P. Ouwehand as *The Lévy–Itô decomposition theorem*, arXiv:1506.06624, §1.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Finset
@@ -91,9 +103,7 @@ private theorem exists_grid_process (T : LevyTriplet) (I : Finset ℝ≥0) :
   rw [(hind.restrict _).charFun_map_fun_finsetSum_eq_prod (fun i _ ↦ (hm i).aemeasurable),
     Finset.prod_apply, LevyTriplet.exponent_smul, ← hlen]
   simp_rw [(hY _).map_eq, (hμ _).charFun_eq, LevyTriplet.exponent_smul]
-  rw [← Complex.exp_sum, ← sum_mul]
-  push_cast
-  rfl
+  rw [← Complex.exp_sum, ← sum_mul, NNReal.coe_sum, Complex.ofReal_sum]
 
 /-- A path measure whose restriction to each finite grid agrees in law with a process
 having the prescribed increment triplets on that grid. -/
@@ -173,9 +183,10 @@ private theorem tendstoInMeasure_of_hasLevyTriplet_sub {Ω : Type*} [MeasurableS
   · simp [D, A, max_eq_right hst, min_eq_left hst, norm_sub_rev]
   · simp [D, A, max_eq_left hts, min_eq_right hts]
 
-/-- **Existence in law.** For every Lévy triplet there is a probability measure on the
-product σ-algebra of real paths under which the coordinate process is a Lévy process in
-law with the prescribed triplet at time one. -/
+/-- **Existence in law of Lévy processes.** For every Lévy–Khintchine triplet `T` there is a
+probability measure `Q` on the path space `ℝ≥0 → ℝ`, with the product σ-algebra, under which the
+coordinate process `(ω ↦ ω t)_t` is a Lévy process in law whose law at time `1` has triplet
+`T`. -/
 public theorem exists_isLevyProcessInLaw (T : LevyTriplet) :
     ∃ Q : Measure (ℝ≥0 → ℝ), IsProbabilityMeasure Q ∧
       IsLevyProcessInLaw (fun t ω ↦ ω t) Q ∧ HasLevyTriplet (Q.map fun ω ↦ ω 1) T := by

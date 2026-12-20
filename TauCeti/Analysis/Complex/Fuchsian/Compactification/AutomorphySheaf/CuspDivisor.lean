@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Compactness
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Regular
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
