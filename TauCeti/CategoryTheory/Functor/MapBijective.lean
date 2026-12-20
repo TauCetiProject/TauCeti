@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.HomCongr
 public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
+public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import Mathlib.CategoryTheory.Retract
@@ -227,5 +228,31 @@ theorem leftMapBijective_isClosedUnderColimitsOfShape (J : Type*)
       (isIso_op_iff _).trans ((CategoryTheory.isIso_iff_bijective _).trans ULift.map_bijective)
     exact (hα X).1 (TauCeti.isIso_app_coconePt_of_forall_isIso_app α h.isColimit fun j ↦
       (hα _).2 (leftMapBijective_iff.mp (h.prop_diag_obj j) Y hY))
+
+/-! ### Shifts -/
+
+section shift
+
+variable [HasShift C ℤ] [HasShift D ℤ] [F.CommShift ℤ] [Q.IsStableUnderShift ℤ]
+
+instance : (F.leftMapBijective Q).IsStableUnderShift ℤ where
+  isStableUnderShiftBy a := ⟨fun X hX ↦ by
+    refine ((F.leftMapBijective Q).prop_shift_iff _ _).2 (leftMapBijective_iff.mpr ?_)
+    intro Y hY
+    have hY' : Q (Y⟦-a⟧) := (Q.prop_shift_iff _ _).1 (Q.le_shift (-a) Y hY)
+    exact (F.map_bijective_iff_of_iso (Iso.refl _)
+      ((shiftFunctorCompIsoId C (-a) a (neg_add_cancel a)).app Y)).2
+        ((F.map_bijective_shift_iff X _ a).2 (leftMapBijective_iff.mp hX _ hY'))⟩
+
+instance : (F.rightMapBijective Q).IsStableUnderShift ℤ where
+  isStableUnderShiftBy a := ⟨fun Y hY ↦ by
+    refine ((F.rightMapBijective Q).prop_shift_iff _ _).2 (rightMapBijective_iff.mpr ?_)
+    intro X hX
+    have hX' : Q (X⟦-a⟧) := (Q.prop_shift_iff _ _).1 (Q.le_shift (-a) X hX)
+    exact (F.map_bijective_iff_of_iso
+      ((shiftFunctorCompIsoId C (-a) a (neg_add_cancel a)).app X) (Iso.refl _)).2
+        ((F.map_bijective_shift_iff _ Y a).2 (rightMapBijective_iff.mp hY _ hX'))⟩
+
+end shift
 
 end CategoryTheory.Functor

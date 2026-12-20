@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Triangulated.Compact.Basic
 public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 
+import TauCeti.CategoryTheory.Preadditive.MapBijective
 import TauCeti.CategoryTheory.Triangulated.MapBijective.Basic
 
 /-!

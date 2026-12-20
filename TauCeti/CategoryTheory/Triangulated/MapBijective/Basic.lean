@@ -57,32 +57,6 @@ open Category Limits Pretriangulated Preadditive ZeroObject
 
 variable {C D : Type*} [Category* C] [Category* D] (G : C ⥤ D) (Q : ObjectProperty C)
 
-/-! ### Shifts -/
-
-section shift
-
-variable [HasShift C ℤ] [HasShift D ℤ] [G.CommShift ℤ] [Q.IsStableUnderShift ℤ]
-
-instance : (G.leftMapBijective Q).IsStableUnderShift ℤ where
-  isStableUnderShiftBy a := ⟨fun X hX ↦ by
-    refine ((G.leftMapBijective Q).prop_shift_iff _ _).2 (leftMapBijective_iff.mpr ?_)
-    intro Y hY
-    have hY' : Q (Y⟦-a⟧) := (Q.prop_shift_iff _ _).1 (Q.le_shift (-a) Y hY)
-    exact (G.map_bijective_iff_of_iso (Iso.refl _)
-      ((shiftFunctorCompIsoId C (-a) a (neg_add_cancel a)).app Y)).2
-        ((G.map_bijective_shift_iff X _ a).2 (leftMapBijective_iff.mp hX _ hY'))⟩
-
-instance : (G.rightMapBijective Q).IsStableUnderShift ℤ where
-  isStableUnderShiftBy a := ⟨fun Y hY ↦ by
-    refine ((G.rightMapBijective Q).prop_shift_iff _ _).2 (rightMapBijective_iff.mpr ?_)
-    intro X hX
-    have hX' : Q (X⟦-a⟧) := (Q.prop_shift_iff _ _).1 (Q.le_shift (-a) X hX)
-    exact (G.map_bijective_iff_of_iso
-      ((shiftFunctorCompIsoId C (-a) a (neg_add_cancel a)).app X) (Iso.refl _)).2
-        ((G.map_bijective_shift_iff _ Y a).2 (rightMapBijective_iff.mp hY _ hX'))⟩
-
-end shift
-
 /-! ### Extensions -/
 
 section triangulated
