@@ -549,6 +549,9 @@ def pullbackId {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealSheafData)
               ((pullback (𝟙 X) hcomm I).obj E)).hom := by
           dsimp only [Functor.comp_obj]; rw [enlarge_obj_iso]
         refine h1.trans ((pullbackId_hom_eq σ I hcomm E).trans ?_)
+        -- The source sheaf of the comparison is definitionally the identity pullback.
+        erw [eqToIso_refl, Iso.refl_trans, Iso.app_hom, Iso.app_inv]
+        -- The remaining middle arrow is E.iso.hom evaluated at the identity functor object.
         rfl)))
     (fun f ↦ comp_isoMk_hom _ _ _ _ _ _ (by
       have h := (FiniteLocallyFreeSheaf.pullbackId X).hom.naturality f.hom.hom
