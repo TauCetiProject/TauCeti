@@ -348,12 +348,45 @@ def alternating : CompletedDiagram s d ℒ where
 @[simp] theorem alternating_complex (k : ℕ) :
     (alternating s d ℒ hb hb0 ha ha0 x hx).complex k = alternatingComplex s a b k := (rfl)
 
-/-- Transport the stage along the complex equality to identify the dependent level. -/
-theorem alternating_level (k : ℕ) :
-    (alternating s d ℒ hb hb0 ha ha0 x hx).level k =
-      (((alternating_complex s d ℒ hb hb0 ha ha0 x hx k).trans
-        (alternatingComplex_def s a b k)).symm ▸
-          stageKS s d ℒ hb hb0 ha ha0 (projection k x) (hx k) (decide (Even k))) := (rfl)
+@[simp] theorem alternating_level_label_of_subset (k : ℕ)
+    {P : ((alternating s d ℒ hb hb0 ha ha0 x hx).complex k).walls}
+    (hP : (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
+    ((alternating s d ℒ hb hb0 ha ha0 x hx).level k).label P = projection k x := by
+  revert P
+  dsimp only [alternating]
+  cases decide (Even k) <;> intro P hP
+  · exact stageKS_false_label_of_subset _ _ _ _ _ _ _ _ _ hP
+  · rfl
+
+@[simp] theorem alternating_level_label_of_not_subset (k : ℕ)
+    {P : ((alternating s d ℒ hb hb0 ha ha0 x hx).complex k).walls}
+    (hP : ¬ (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
+    ((alternating s d ℒ hb hb0 ha ha0 x hx).level k).label P = 1 := by
+  revert P
+  dsimp only [alternating]
+  cases decide (Even k) <;> intro P hP
+  · exact stageKS_false_label_of_not_subset _ _ _ _ _ _ _ _ _ hP
+  · exact (hP (eq_ker_of_mem_stageComplex_true_walls P.property).le).elim
+
+@[simp] theorem alternating_level_degree_of_subset (k : ℕ)
+    {P : ((alternating s d ℒ hb hb0 ha ha0 x hx).complex k).walls}
+    (hP : (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
+    (((alternating s d ℒ hb hb0 ha ha0 x hx).level k).degree P : N) = b := by
+  revert P
+  dsimp only [alternating]
+  cases decide (Even k) <;> intro P hP
+  · exact stageKS_false_degree_of_subset _ _ _ _ _ _ _ _ _ hP
+  · rfl
+
+@[simp] theorem alternating_level_degree_of_not_subset (k : ℕ)
+    {P : ((alternating s d ℒ hb hb0 ha ha0 x hx).complex k).walls}
+    (hP : ¬ (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
+    (((alternating s d ℒ hb hb0 ha ha0 x hx).level k).degree P : N) = a := by
+  revert P
+  dsimp only [alternating]
+  cases decide (Even k) <;> intro P hP
+  · exact stageKS_false_degree_of_not_subset _ _ _ _ _ _ _ _ _ hP
+  · exact (hP (eq_ker_of_mem_stageComplex_true_walls P.property).le).elim
 
 /-- The alternating completed diagram is consistent. -/
 theorem isConsistent_alternating : (alternating s d ℒ hb hb0 ha ha0 x hx).IsConsistent :=

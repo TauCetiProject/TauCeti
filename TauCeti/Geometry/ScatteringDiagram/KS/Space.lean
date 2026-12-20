@@ -162,10 +162,14 @@ def normalCLM (s : KSSpace h) (n : N) : V →L[ℝ] ℝ :=
   let := h.finiteDimensional
   simp only [normalCLM, LinearMap.coe_toContinuousLinearMap', s.normal_apply]
 
+@[simp] theorem toLinearMap_normalCLM (s : KSSpace h) (n : N) :
+    (normalCLM s n).toLinearMap = s.normal n := by
+  ext v
+  exact (normalCLM_apply s n v).trans (s.normal_apply n v).symm
+
 theorem isRationalFunctional_normalCLM (s : KSSpace h) (n : N) :
     Toric.IsRationalFunctional h (normalCLM s n).toLinearMap := by
-  let := h.finiteDimensional
-  rw [normalCLM, LinearMap.coe_toContinuousLinearMap]
+  rw [toLinearMap_normalCLM]
   exact s.isRationalFunctional_normal n
 
 theorem normalCLM_ne_zero {s : KSSpace h} {n : N} (hn : s.normal n ≠ 0) :
