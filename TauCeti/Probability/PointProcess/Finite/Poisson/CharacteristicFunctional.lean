@@ -30,8 +30,9 @@ surely, so the product over its configuration is the product over the tuple, who
 
 ## Main results
 
-* `TauCeti.prod_ae_eq_poissonConfigLaw`: functions that agree `μ|W`-almost everywhere have
-  almost surely equal products over Poisson configurations.
+* `TauCeti.prod_ae_eq_poissonConfigLaw`, `TauCeti.sum_ae_eq_poissonConfigLaw`: functions that
+  agree `μ|W`-almost everywhere have almost surely equal products and sums over Poisson
+  configurations.
 * `TauCeti.integrable_prod_poissonConfigLaw`: the product of an integrable function over the
   points of a configuration is integrable.
 * `TauCeti.integral_prod_poissonConfigLaw`: the characteristic functional formula.
@@ -53,6 +54,8 @@ variable {S : Type*} [MeasurableSpace S] {μ : Measure S} {W : Set S}
 
 /-- Functions that agree at `μ|W`-almost every point have almost surely equal products over the
 points of a configuration of the Poisson law. -/
+@[to_additive /-- Functions that agree at `μ|W`-almost every point have almost surely equal sums
+over the points of a configuration of the Poisson law. -/]
 theorem prod_ae_eq_poissonConfigLaw {M : Type*} [CommMonoid M] {h h' : S → M}
     (hh : h =ᵐ[μ.restrict W] h') :
     (fun x : Finset S ↦ ∏ u ∈ x, h u) =ᵐ[poissonConfigLaw μ W] fun x ↦ ∏ u ∈ x, h' u :=
@@ -105,9 +108,7 @@ private theorem integral_prod_poissonConfigLaw_of_measurable (hW : μ W ≠ ∞)
           classical
           dsimp only
           rw [toConfig_def, prod_image fun i _ j _ hij ↦ hx hij]
-      _ = _ := by
-          rw [integral_fintype_prod_eq_prod (fun _ ↦ h), prod_const, card_univ,
-            Fintype.card_fin]
+      _ = _ := by simp [integral_fintype_prod_eq_prod fun _ ↦ h]
   simp_rw [integral_smul_measure, hpiece]
   -- The exponential series.
   obtain ⟨r, hr⟩ : ∃ r : ℝ≥0, (r : ℝ≥0∞) = μ W := ⟨(μ W).toNNReal, ENNReal.coe_toNNReal hW⟩
@@ -115,14 +116,15 @@ private theorem integral_prod_poissonConfigLaw_of_measurable (hW : μ W ≠ ∞)
       Real.exp (-r) / n.factorial := by
     rw [ENNReal.toReal_div, ← hr, ENNReal.expNeg_coe]
     simp [(Real.exp_pos _).le]
-  have hone : ∫ _ in W, (1 : ℂ) ∂μ = r := by
+  have hsub : ∫ u in W, (h u - 1) ∂μ = -r + ∫ u in W, h u ∂μ := by
+    rw [integral_sub hi (integrableOn_const hW), sub_eq_neg_add]
     simp [Measure.real, ← hr]
   have hexp : Complex.exp (∫ u in W, h u ∂μ) =
       ∑' n : ℕ, (∫ u in W, h u ∂μ) ^ n / n.factorial := by
     rw [Complex.exp_eq_exp_ℂ, NormedSpace.exp_eq_tsum_div]
-  simp_rw [hcoef, integral_sub hi (integrableOn_const (C := (1 : ℂ)) hW), hone, Complex.real_smul,
-    sub_eq_neg_add, Complex.exp_add, hexp, ← tsum_mul_left]
+  rw [hsub, Complex.exp_add, hexp, ← tsum_mul_left]
   refine tsum_congr fun n ↦ ?_
+  rw [hcoef, Complex.real_smul]
   push_cast
   ring
 
