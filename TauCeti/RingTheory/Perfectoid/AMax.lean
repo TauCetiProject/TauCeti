@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # Colmez's period rings `A_max` and `B⁺_max`
@@ -71,6 +72,13 @@ of it.
   `TauCeti.Perfectoid.AMax.frobenius_algebraMap`,
   `TauCeti.Perfectoid.AMax.natCast_mul_frobenius_xiDivP`,
   `TauCeti.Perfectoid.AMax.frobenius_xiDivP_of_eq`: canonical Frobenius endomorphism on `A_max`.
+* `TauCeti.Perfectoid.AMax.divP`, `TauCeti.Perfectoid.AMax.natCast_mul_divP`,
+  `TauCeti.Perfectoid.AMax.eq_divP_iff`, `TauCeti.Perfectoid.AMax.divP_xi`,
+  `TauCeti.Perfectoid.AMax.natCast_mul_frobenius_divP`,
+  `TauCeti.Perfectoid.AMax.frobenius_divP_teichmuller`: the element `a / p` of `A_max` for
+  `a ∈ (p, ξ)`, characterized by `p * (a / p) = a`, and Frobenius on it; for `a = [ϖ]`,
+  `φ([ϖ] / p) = p ^ (p - 1) ([ϖ] / p) ^ p`, the identity behind Brinon's proof that Frobenius is
+  injective on `A_max`.
 * `TauCeti.Perfectoid.AMax.lift`, `TauCeti.Perfectoid.AMax.lift_algebraMap`,
   `TauCeti.Perfectoid.AMax.lift_xiDivP`, `TauCeti.Perfectoid.AMax.theta`,
   `TauCeti.Perfectoid.AMax.theta_algebraMap`, `TauCeti.Perfectoid.AMax.theta_xiDivP`: universal
@@ -108,6 +116,8 @@ step behind `AMaxPre.map`, `AMax.map` and `BMaxPlus.map` is the one behind the a
 
 * Pierre Colmez, *Espaces de Banach de dimension finie*, J. Inst. Math. Jussieu 1 (2002),
   331–439, §§4–5 (construction of the period rings `A_max` and `B⁺_max`).
+* Olivier Brinon, *On the injectivity of Frobenius on `p`-adic period rings*, Proc. Amer. Math.
+  Soc. 150 (2022), 75–78 (the element `x = [p♭] / p` and `φ(x) = p ^ (p - 1) x ^ p`).
 * Laurent Berger, *Représentations modulaires de `GL₂(ℚ_p)` et représentations galoisiennes de
   dimension 2*, Astérisque 330 (2010), 263–279 (explicit blowup presentation of `A_max`).
 -/
@@ -476,6 +486,63 @@ theorem frobenius_xiDivP_of_eq (ε : S) (c : WittVector p S)
         algebraMap (WittVector p S) (AMax p ε) ((xi p ε) ^ (p - 1)) * xiDivP p ε := by
   rw [← algebraMap_xiDivP, frobenius_algebraMap_pre, AMaxPre.frobenius_xiDivP_of_eq p ε c hc]
   simp [IsScalarTower.algebraMap_apply (WittVector p S) (AMaxPre p ε) (AMax p ε)]
+
+/-- The element `a / p` of `A_max` for `a ∈ (p, ξ)`: the image of `a / p ∈ W(S)[ξ/p]`. For `a = ξ`
+it is `AMax.xiDivP` (`AMax.divP_xi`); for a Teichmüller representative `a = [ϖ]` it is the
+element `[ϖ] / p` on which Frobenius acts by `x ↦ p ^ (p - 1) x ^ p`
+(`AMax.frobenius_divP_teichmuller`). -/
+noncomputable def divP (ε : S) (a : WittVector p S)
+    (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε}) : AMax p ε :=
+  algebraMap (AMaxPre p ε) (AMax p ε)
+    ⟨TauCeti.Localization.divBy a (p : WittVector p S), Ideal.divBy_mem_affineBlowup ha⟩
+
+/-- The defining relation `p * (a / p) = a` in `A_max`. -/
+@[simp]
+theorem natCast_mul_divP (ε : S) (a : WittVector p S)
+    (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε}) :
+    (p : AMax p ε) * divP p ε a ha = algebraMap (WittVector p S) (AMax p ε) a := by
+  have h : (p : AMaxPre p ε) *
+      ⟨TauCeti.Localization.divBy a (p : WittVector p S), Ideal.divBy_mem_affineBlowup ha⟩ =
+        algebraMap (WittVector p S) (AMaxPre p ε) a := by
+    ext
+    rw [Subalgebra.coe_mul, ← map_natCast (algebraMap (WittVector p S) (AMaxPre p ε)) p,
+      Subalgebra.coe_algebraMap, Subalgebra.coe_algebraMap,
+      TauCeti.Localization.algebraMap_mul_divBy]
+  have h' := congrArg (algebraMap (AMaxPre p ε) (AMax p ε)) h
+  rwa [map_mul, map_natCast, ← IsScalarTower.algebraMap_apply] at h'
+
+/-- Since `A_max` is `p`-torsion-free, `a / p` is the unique `y` with `p * y = a`. -/
+theorem eq_divP_iff (ε : S) (a : WittVector p S)
+    (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε}) (y : AMax p ε) :
+    y = divP p ε a ha ↔ (p : AMax p ε) * y = algebraMap (WittVector p S) (AMax p ε) a := by
+  refine ⟨fun h ↦ h ▸ natCast_mul_divP p ε a ha, fun h ↦ isSMulRegular_natCast p ε ?_⟩
+  simp only [smul_eq_mul, h, natCast_mul_divP]
+
+/-- `AMax.divP` at `a = ξ` is `ξ / p`. -/
+theorem divP_xi (ε : S) :
+    divP p ε (xi p ε) (Ideal.subset_span (by simp)) = xiDivP p ε :=
+  ((eq_divP_iff p ε _ _ _).mpr (natCast_mul_xiDivP p ε)).symm
+
+/-- `AMax.frobenius` sends `a / p` to an element whose product with `p` is `φ(a)`. -/
+@[simp]
+theorem natCast_mul_frobenius_divP (ε : S) (a : WittVector p S)
+    (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε}) :
+    (p : AMax p ε) * frobenius p ε (divP p ε a ha) =
+      algebraMap (WittVector p S) (AMax p ε) (WittVector.frobenius a) := by
+  rw [← map_natCast (frobenius p ε) p, ← map_mul, natCast_mul_divP, frobenius_algebraMap,
+    WittVector.frobeniusEquiv_apply]
+
+/-- Frobenius on the element `x = [ϖ] / p` of `A_max`: `φ(x) = p ^ (p - 1) x ^ p`, since
+`p φ(x) = φ([ϖ]) = [ϖ] ^ p = (p x) ^ p` and `A_max` is `p`-torsion-free. -/
+theorem frobenius_divP_teichmuller (ε : S) (ϖ : S)
+    (hϖ : teichmuller p ϖ ∈ Ideal.span {(p : WittVector p S), xi p ε}) :
+    frobenius p ε (divP p ε (teichmuller p ϖ) hϖ) =
+      (p : AMax p ε) ^ (p - 1) * divP p ε (teichmuller p ϖ) hϖ ^ p := by
+  refine isSMulRegular_natCast p ε ?_
+  simp only [smul_eq_mul]
+  rw [natCast_mul_frobenius_divP, WittVector.frobenius_teichmuller, map_pow,
+    ← natCast_mul_divP p ε _ hϖ, mul_pow, ← mul_assoc, ← pow_succ',
+    Nat.sub_add_cancel (Fact.out : p.Prime).one_le]
 
 /-- Universal property of `A_max`: when `ξ` is regular modulo `p` in `W(S)`, any ring homomorphism
 `f : W(S) →+* R` into a `p`-adically complete ring `R` together with `x : R` satisfying
