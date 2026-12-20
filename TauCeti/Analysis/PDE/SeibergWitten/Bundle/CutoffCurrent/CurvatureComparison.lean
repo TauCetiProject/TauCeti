@@ -410,7 +410,6 @@ theorem IsHermitianLine.abs_integralTopForm_cutoffCurrent_wedge_add_le
     (isClosed_tsupport _).isCompact
   rw [hL.integralTopForm_cutoffCurrent_wedge_add_eq j hα hχ hχ₀ o ζ hζc,
     integralTopForm_reindex_finCongr, integralTopForm_reindex_finCongr]
-  have hdζ : IsSmoothForm I ∞ (mextDeriv ζ.val) := isSmoothForm_mextDeriv ζ.isSmoothForm (by simp)
   -- The modulus-potential term.
   have h₁ := abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm o
     (η := LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q)
@@ -418,9 +417,6 @@ theorem IsHermitianLine.abs_integralTopForm_cutoffCurrent_wedge_add_le
         SeibergWitten.modulusPotential χ (‖α x‖ ^ 2) • mextDeriv (fun y ↦
           (mextDeriv ζ.val y).compContinuousLinearMap (-j.toEndomorphism y)) x))
     (ρ := fun x ↦ A₂ / c * |1 - ‖α x‖ ^ 2|)
-    ((RoughForm.isSmoothForm_cast_iff _).2 ((isSmoothForm_mextDeriv
-      (j.isSmoothForm_compContinuousLinearMap_neg le_rfl hdζ) (by simp)).fun_smul
-        ((contMDiff_modulusPotential_norm_sq hα hχ.continuous hχ₀).of_le (by simp))))
     (continuous_const.mul (continuous_const.sub
       ((contMDiff_norm_sq_bundle I ∞ F V).comp hα).continuous).abs) fun x ↦ by
       rw [RoughForm.norm_cast_apply]
@@ -430,10 +426,7 @@ theorem IsHermitianLine.abs_integralTopForm_cutoffCurrent_wedge_add_le
     (η := LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q)
       (show 2 + l = 1 + (l + 1) by omega).symm
         ((cov.cutoffDBarForm J j χ α).wedge (mextDeriv ζ.val)))
-    (ρ := fun x ↦ 2 * A₁ / √c * D x) ((RoughForm.isSmoothForm_cast_iff _).2
-      ((hL.isMetricCompatible.isSmoothForm_cutoffDBarForm j hL.contMDiff hL.inner_apply_left hα hχ
-        hχ₀).wedge (hdζ.of_le (by simp))))
-    (continuous_const.mul hD) fun x ↦ by
+    (ρ := fun x ↦ 2 * A₁ / √c * D x) (continuous_const.mul hD) fun x ↦ by
       rw [RoughForm.norm_cast_apply]
       have hD₀ : 0 ≤ D x := le_trans (by positivity) (hDα x)
       have hE : ‖cov.cutoffDBarForm J j χ α x‖ ≤ 2 / √c * D x :=
