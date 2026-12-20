@@ -46,7 +46,8 @@ theorem sum_cartanExponents_eq_ord_det (P : Place K F) (g : GL (Fin n) F) :
   have hu_ne : ((u : P.integers) : F) ≠ 0 := fun h ↦ u.ne_zero (Subtype.ext h)
   have hu0 : P.ord ((u : P.integers) : F) = 0 :=
     (P.isUnit_iff_ord_eq_zero hu_ne).mp u.isUnit
-  have hu_eq : algebraMap P.integers F u = ((u : P.integers) : F) := rfl
+  have hu_eq : algebraMap P.integers F u = ((u : P.integers) : F) := by
+    rw [ValuationSubring.algebraMap_apply]
   rw [hu, hu_eq, htπ, P.ord_mul hu_ne (zpow_ne_zero _ ht0), hu0, zero_add, P.ord_zpow,
     ht1, mul_one]
 

@@ -212,7 +212,7 @@ theorem cartanExponents_map (u : GL (Fin n) R) :
 
 /-- If integral changes of basis carry a diagonal of uniformizer powers to an integral
 matrix, every exponent is nonnegative. -/
-theorem nonneg_of_diagonal_zpow_of_mem_range {R K ι : Type*} [CommRing R] [Field K]
+private theorem nonneg_of_diagonal_zpow_of_mem_range {R K ι : Type*} [CommRing R] [Field K]
     [Algebra R K] [IsFractionRing R K] [Fintype ι] [DecidableEq ι] {ϖ : R} {π : Kˣ} {g : GL ι K}
     (hent : ∀ i j, (g : Matrix ι ι K) i j ∈ Set.range (algebraMap R K))
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {a : ι → ℤ} {x y : GL ι R}

@@ -44,7 +44,7 @@ variable {K n : Type*} [Field K] [DecidableEq n]
 
 private theorem one_apply_mem_integers (P : Place K (RatFunc K)) (i j : n) :
     (1 : Matrix n n (RatFunc K)) i j ∈ P.integers := by
-  rw [← map_one_apply_entry (algebraMap P.integers (RatFunc K))]
+  rw [← apply_one_apply (algebraMap P.integers (RatFunc K))]
   exact Subtype.property _
 
 private theorem rightFactorGaugeRat_mem_integers_of_inv_X_mem (P : Place K (RatFunc K))
@@ -81,8 +81,8 @@ theorem eval_infty_rightFactorGaugeRat (B : Matrix n n K) (i j : n) :
   rw [hsub, map_sub, map_mul, hinv_eval, zero_mul, sub_zero]
   have hone : (⟨(1 : Matrix n n (RatFunc K)) i j, one_apply_mem_integers _ i j⟩ :
       (Place.infty K).integers) = (1 : Matrix n n (Place.infty K).integers) i j :=
-    Subtype.ext (map_one_apply_entry (algebraMap (Place.infty K).integers (RatFunc K)) i j).symm
-  rw [hone, map_one_apply_entry]
+    Subtype.ext (apply_one_apply (algebraMap (Place.infty K).integers (RatFunc K)) i j).symm
+  rw [hone, apply_one_apply]
 
 /-- Under the canonical identification of the residue field at `∞` with `K`, `rightFactorGaugeRat B`
 evaluates to the identity matrix. -/
@@ -92,7 +92,7 @@ theorem inftyResidueFieldEquiv_symm_eval_rightFactorGaugeRat (B : Matrix n n K) 
         ⟨rightFactorGaugeRat B i j, rightFactorGaugeRat_mem_integers_infty B i j⟩) =
       (1 : Matrix n n K) i j := by
   rw [eval_infty_rightFactorGaugeRat]
-  exact map_one_apply_entry _ i j
+  exact apply_one_apply _ i j
 
 /-- The right factor is integral at finite places away from zero. -/
 theorem rightFactorGaugeRat_mem_integers_adicOfIrreducible (B : Matrix n n K)
@@ -109,13 +109,19 @@ section Divisor
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
 
+/-- The determinant order is the characteristic polynomial order minus the pole contribution. -/
+theorem ord_det_rightFactorGaugeRat (P : Place K (RatFunc K)) (B : Matrix n n K) :
+    P.ord (rightFactorGaugeRat B).det = -(Fintype.card n : ℤ) * P.ord RatFunc.X +
+      P.ord (algebraMap K[X] (RatFunc K) B.charpoly) := by
+  rw [det_rightFactorGaugeRat, P.ord_mul (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))
+      (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero),
+    P.ord_pow, P.ord_inv, mul_neg, neg_mul]
+
 /-- The determinant of `I - X⁻¹ B` has order `0` at `∞`. -/
 theorem ord_infty_det_rightFactorGaugeRat (B : Matrix n n K) :
     (Place.infty K).ord (rightFactorGaugeRat B).det = 0 := by
-  rw [det_rightFactorGaugeRat,
-    (Place.infty K).ord_mul (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))
-      (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero),
-    (Place.infty K).ord_pow, Place.ord_infty_inv_X, mul_one, Place.ord_infty,
+  rw [ord_det_rightFactorGaugeRat, neg_mul, ← mul_neg, ← Place.ord_inv,
+    Place.ord_infty_inv_X, mul_one, Place.ord_infty,
     RatFunc.intDegree_polynomial, B.charpoly_natDegree_eq_dim]
   simp
 
@@ -123,12 +129,9 @@ theorem ord_infty_det_rightFactorGaugeRat (B : Matrix n n K) :
 theorem ord_adicOfIrreducible_X_det_rightFactorGaugeRat {B : Matrix n n K} (hB : IsUnit B) :
     (Place.adicOfIrreducible (irreducible_X (R := K))).ord (rightFactorGaugeRat B).det =
       -(Fintype.card n : ℤ) := by
-  let P₀ := Place.adicOfIrreducible (irreducible_X (R := K))
-  rw [det_rightFactorGaugeRat, P₀.ord_mul (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))
-      (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero),
-    P₀.ord_pow, P₀.ord_inv, Place.ord_adicOfIrreducible_X_self,
+  rw [ord_det_rightFactorGaugeRat, Place.ord_adicOfIrreducible_X_self,
     Place.ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd _ (not_X_dvd_charpoly_of_isUnit hB)]
-  omega
+  simp
 
 /-- At a finite place other than `0`, the order of `det (I - X⁻¹ B)` is the multiplicity of its
 irreducible polynomial in `B.charpoly`. -/
@@ -136,10 +139,7 @@ theorem ord_adicOfIrreducible_det_rightFactorGaugeRat (B : Matrix n n K) {p : K[
     (hp : Irreducible p) (hX : ¬ Associated p X) :
     (Place.adicOfIrreducible hp).ord (rightFactorGaugeRat B).det =
       multiplicity p B.charpoly := by
-  let P := Place.adicOfIrreducible hp
-  rw [det_rightFactorGaugeRat, P.ord_mul (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))
-      (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero),
-    P.ord_pow, P.ord_inv, Place.ord_adicOfIrreducible_X_of_not_associated hp hX,
+  rw [ord_det_rightFactorGaugeRat, Place.ord_adicOfIrreducible_X_of_not_associated hp hX,
     Place.ord_adicOfIrreducible_algebraMap hp]; simp
 
 /-- At a nonzero rational point `c`, the order of `det (I - X⁻¹ B)` is
@@ -278,7 +278,7 @@ theorem cartanExponents_adicOfIrreducible_rightFactorGaugeGL_of_multiplicity_eq_
     (Matrix.GeneralLinearGroup.cartanExponents_nonneg_iff (R := P.integers) _).mpr
       fun i j ↦ ⟨⟨rightFactorGaugeRat B i j,
         rightFactorGaugeRat_mem_integers_adicOfIrreducible B hp hX i j⟩, by
-          rw [coe_rightFactorGaugeGL]; rfl⟩
+          rw [coe_rightFactorGaugeGL, ValuationSubring.algebraMap_apply]⟩
   have hsum : ∑ i, (rightFactorGaugeGL B).cartanExponents P.integers i = 1 := by
     rw [sum_cartanExponents_eq_ord_det P, coe_rightFactorGaugeGL,
       ord_adicOfIrreducible_det_rightFactorGaugeRat B hp hX, hmult]

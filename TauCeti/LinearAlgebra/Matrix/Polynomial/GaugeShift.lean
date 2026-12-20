@@ -29,13 +29,17 @@ public noncomputable section
 
 open Polynomial TauCeti
 
-namespace Matrix
+namespace TauCeti
 
 /-- A homomorphism preserving zero and one preserves each entry of the identity matrix. -/
-theorem map_one_apply_entry {R S F n : Type*} [Zero R] [One R] [Zero S] [One S]
+theorem apply_one_apply {R S F n : Type*} [Zero R] [One R] [Zero S] [One S]
     [DecidableEq n] [FunLike F R S] [ZeroHomClass F R S] [OneHomClass F R S]
     (f : F) (i j : n) : f ((1 : Matrix n n R) i j) = (1 : Matrix n n S) i j := by
   simp only [Matrix.one_apply, apply_ite f, map_one, map_zero]
+end TauCeti
+
+namespace Matrix
+
 section Pointwise
 
 variable {K n : Type*} [Field K] [DecidableEq n]
@@ -123,7 +127,7 @@ theorem map_rescale_rightFactorGaugeRat [Fintype n] (q : Kˣ) (B : Matrix n n K)
   simp only [Matrix.map_apply, rightFactorGaugeRat_def, Matrix.sub_apply, Matrix.smul_apply,
     smul_eq_mul, map_sub, map_mul, map_inv₀, TauCeti.RatFunc.rescale_X, TauCeti.RatFunc.rescale_C,
     mul_inv]
-  rw [map_one_apply_entry]; ring
+  rw [apply_one_apply]; ring
 
 /-- The determinant of `I - X⁻¹ B` is `X^(-n) * B.charpoly`. -/
 theorem det_rightFactorGaugeRat [Fintype n] (B : Matrix n n K) :
