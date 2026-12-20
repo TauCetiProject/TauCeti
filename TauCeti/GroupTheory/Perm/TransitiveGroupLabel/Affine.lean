@@ -42,9 +42,6 @@ representation of the action on `ZMod 5`, with the points numbered through `ZMod
 private noncomputable abbrev affinePermHom : AffineGroup (ZMod 5) →* Perm (Fin 5) :=
   Equiv.permutationRepresentation (ZMod.finEquiv 5).toEquiv.symm
 
-private theorem affinePermHom_injective : Function.Injective affinePermHom :=
-  Equiv.permutationRepresentation_injective _
-
 private theorem range_affinePermHom :
     affinePermHom.range = referenceSubgroup 5 ⟨2, by simp⟩ := by
   refine (Subgroup.eq_of_le_of_card_ge ?_ ?_).symm
@@ -58,8 +55,7 @@ private theorem range_affinePermHom :
       rw [Equiv.permutationRepresentation_apply]
       fin_cases i <;> rfl
   · have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-    rw [natCard_referenceSubgroup_five_two,
-      ← Nat.card_congr (MonoidHom.ofInjective affinePermHom_injective).toEquiv]
+    rw [natCard_referenceSubgroup_five_two, Equiv.natCard_range_permutationRepresentation]
     exact (card_affineGroup (ZMod 5)).trans_le (by rw [Nat.card_zmod])
 
 /-- **The reference subgroup `5T3` is the affine group `AGL(1, 5)`.** The isomorphism is
@@ -67,7 +63,8 @@ compatible with the two actions on five points, numbered through `ZMod.finEquiv 
 `TauCeti.referenceSubgroupFiveTwoMulEquivAffineGroup_smul`. -/
 noncomputable def referenceSubgroupFiveTwoMulEquivAffineGroup :
     referenceSubgroup 5 ⟨2, by simp⟩ ≃* AffineGroup (ZMod 5) :=
-  ((MonoidHom.ofInjective affinePermHom_injective).trans
+  ((MonoidHom.ofInjective (f := affinePermHom) (Equiv.permutationRepresentation_injective
+      (G := AffineGroup (ZMod 5)) (ZMod.finEquiv 5).toEquiv.symm)).trans
     (MulEquiv.subgroupCongr range_affinePermHom)).symm
 
 /-- The permutation of `Fin 5` attached to an affine map of `ZMod 5` is that affine map, read
