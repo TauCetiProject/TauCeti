@@ -73,6 +73,9 @@ function divided by its parameter is completely monotone.
 * `TauCeti.isBigO_sub_pow_smul_iteratedDeriv`: a `C^(m+1)` function that is `O(hᵐ)` is
   `hᵐ Φ^(m)(0) / m! + O(h^(m+1))`.
 * `TauCeti.iteratedDeriv_div_id`: the formula for the `n`-th derivative of `t ↦ f t / t`.
+* `TauCeti.iteratedDerivWithin_taylorWithinEval_add`: the `k`-th derivative of the Taylor
+  polynomial of degree `m + k` of `f` is the Taylor polynomial of degree `m` of the `k`-th
+  derivative of `f`.
 
 ## References
 
@@ -428,5 +431,26 @@ theorem isBigO_sub_pow_smul_iteratedDeriv {Φ : ℝ → E} {m : ℕ}
   abel
 
 end LeadingCoefficient
+
+section IteratedDeriv
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The `k`-th derivative of the Taylor polynomial of degree `m + k` of `f` is the Taylor polynomial
+of degree `m` of the `k`-th derivative of `f`. The derivatives of `f` are taken within `s`, those of
+the polynomial within any set `t` of unique differentiability, and `f` need not be
+differentiable. -/
+theorem iteratedDerivWithin_taylorWithinEval_add (f : ℝ → E) (m k : ℕ) (s : Set ℝ) {t : Set ℝ}
+    (ht : UniqueDiffOn ℝ t) (x₀ : ℝ) {x : ℝ} (hx : x ∈ t) :
+    iteratedDerivWithin k (taylorWithinEval f (m + k) s x₀) t x =
+      taylorWithinEval (iteratedDerivWithin k f s) m s x₀ x := by
+  induction k generalizing f with
+  | zero => simp
+  | succ k ih =>
+    rw [iteratedDerivWithin_succ', ← add_assoc, iteratedDerivWithin_succ', ← ih]
+    exact iteratedDerivWithin_congr (fun y hy ↦
+      (hasDerivAt_taylorWithinEval_succ f (m + k)).hasDerivWithinAt.derivWithin (ht y hy)) hx
+
+end IteratedDeriv
 
 end TauCeti
