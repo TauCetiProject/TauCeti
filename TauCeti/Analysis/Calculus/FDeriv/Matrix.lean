@@ -479,3 +479,21 @@ theorem DifferentiableAt.matrix_mul {𝕜 R E : Type*} [NontriviallyNormedField 
   refine (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)).mpr fun i ↦
     (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)).mpr fun j ↦ ?_
   exact hasFDerivAt_iff_isLittleOTVS.mp (hcomp i j).hasFDerivAt
+
+/-- Each entry of a matrix product is differentiable on the common domain. -/
+theorem TauCeti.differentiableOn_matrix_mul_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E R : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedRing R] [NormedAlgebra 𝕜 R]
+    {s : Set E} {I J K : Type*} [Fintype J]
+    {M : E → Matrix I J R} {N : E → Matrix J K R}
+    (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) s)
+    (hN : ∀ j k, DifferentiableOn 𝕜 (fun z ↦ N z j k) s) (i : I) (k : K) :
+    DifferentiableOn 𝕜 (fun z ↦ (M z * N z) i k) s := by
+  simp_rw [Matrix.mul_apply]
+  exact DifferentiableOn.fun_sum fun j _ ↦ (hM i j).mul (hN j k)
+
+/-- Precomposing matrix entries with nonzero scaling preserves differentiability off zero. -/
+theorem TauCeti.differentiableOn_matrix_apply_const_mul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {R : Type*} [NormedAddCommGroup R] [NormedSpace 𝕜 R] {I J : Type*} {M : 𝕜 → Matrix I J R}
+    (q : 𝕜ˣ) (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) {0}ᶜ) (i : I) (j : J) :
+    DifferentiableOn 𝕜 (fun z ↦ M ((q : 𝕜) * z) i j) {0}ᶜ :=
+  (hM i j).comp (differentiableOn_id.const_mul _) (fun _ hz ↦ mul_ne_zero (Units.ne_zero q) hz)
