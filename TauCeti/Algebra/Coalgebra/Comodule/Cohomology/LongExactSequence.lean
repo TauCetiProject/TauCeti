@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Functor
+public import TauCeti.Algebra.Homology.Linear
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 
 /-!
@@ -163,6 +164,13 @@ instance : (cochainComplexFunctor R H).Additive where
   map_add {_ _ f g} := by
     rw [cochainComplexFunctor_map, cochainComplexFunctor_map, cochainComplexFunctor_map]
     exact cochainComplexMap_add f g
+
+/-- The Hochschild complex functor is linear: a scalar multiple of a comodule morphism acts on
+cochains as the scalar multiple of the induced map. -/
+instance : (cochainComplexFunctor R H).Linear R where
+  map_smul f r := by
+    rw [cochainComplexFunctor_map, cochainComplexFunctor_map]
+    exact cochainComplexMap_smul r f
 
 /-- In degree `n`, the Hochschild complex functor sends a comodule morphism to its induced map on
 cochains. -/

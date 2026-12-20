@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
 
-import Mathlib.Algebra.Homology.Linear
-import Mathlib.Algebra.Homology.ShortComplex.Linear
-
 /-!
 # Reduction modulo a scalar in Hochschild cohomology of comodules
 
@@ -18,11 +15,13 @@ N → 0` be a short exact sequence of right `H`-comodules whose first map is the
 `r`. So `r` is regular on `M`, and `N` is the reduction of `M` modulo `r`. The long exact sequence
 in Hochschild cohomology then compares the cohomology of `M` with the cohomology of `N`.
 
-This file proves that each invariant of `N` lifts to an invariant of `M` if and only if `r` is
-injective on `H¹(H, M)`. It also proves that the vanishing of the cohomology of `N` in one degree
-makes `r` surjective on the cohomology of `M` in this degree, and injective in the next degree. So
-the cohomology of `M` vanishes in the next degree if it is also `r`-power torsion, for example if it
-vanishes after inversion of `r`.
+This file proves, in each degree `n`, that the map `Hⁿ(H, M) → Hⁿ(H, N)` is surjective if and only
+if `r` is injective on `Hⁿ⁺¹(H, M)`, and that this map is zero if and only if `r` is surjective on
+`Hⁿ(H, M)`. In degree zero the first statement says when each invariant of `N` lifts to an invariant
+of `M`. So the vanishing of the cohomology of `N` in one degree makes `r` surjective on the
+cohomology of `M` in this degree, and injective in the next degree. The cohomology of `M` vanishes
+in the next degree if it is also `r`-power torsion, for example if it vanishes after inversion of
+`r`.
 
 When `H` is the coordinate algebra of a reductive group over `ℤ_ℓ` and `r = ℓ`, these statements
 pass from the rational cohomology over the residue field to the rational cohomology over `ℤ_ℓ`.
@@ -31,6 +30,9 @@ pass from the rational cohomology over the residue field to the rational cohomol
 
 * `TauCeti.Comodule.Cohomology.cohomologyFunctor_map_hom_apply_of_smul`: the multiplication by a
   scalar on a comodule acts on the cohomology as the multiplication by this scalar.
+* `TauCeti.Comodule.Cohomology.cohomologyFunctor_map_surjective_iff_smul_injective`,
+  `TauCeti.Comodule.Cohomology.smul_surjective_iff_cohomologyFunctor_map_eq_zero`: the action of `r`
+  on the cohomology of `M`, and the reduction map on the cohomology.
 * `TauCeti.Comodule.Cohomology.fixedMap_surjective_iff_smul_injective_cohomology_one`: the lifting
   of invariants.
 * `TauCeti.Comodule.Cohomology.smul_surjective_cohomology`,
@@ -61,23 +63,12 @@ variable {R : Type u} [CommRing R] {H : Type v} [Semiring H] [Bialgebra R H]
 cohomology as the multiplication by this scalar. -/
 theorem cohomologyFunctor_map_hom_apply_of_smul {f : M ⟶ M} (hf : ∀ m : M, f m = r • m) (n : ℕ)
     (c : cohomology R H M n) : ((cohomologyFunctor R H n).map f).hom c = r • c := by
-  have hc (k : ℕ) : cochainsMap f k = r • LinearMap.id := by
-    induction k with
-    | zero => exact (cochainsMap_zero f).trans (LinearMap.ext hf)
-    | succ k ih => rw [cochainsMap_succ, ih, LinearMap.rTensor_smul, LinearMap.rTensor_id]
-  have h : (cochainComplexFunctor R H).map f = r • 𝟙 ((cochainComplexFunctor R H).obj M) := by
-    ext k : 1
-    refine ModuleCat.hom_ext ?_
-    rw [hom_cochainComplexFunctor_map_f, hc]
-    rfl
-  have hs : (HomologicalComplex.shortComplexFunctor (ModuleCat.{max v w} R) (.up ℕ) n).map
-      (r • 𝟙 ((cochainComplexFunctor R H).obj M)) =
-        r • 𝟙 (((cochainComplexFunctor R H).obj M).sc n) := by
-    ext : 1 <;> rfl
-  change (HomologicalComplex.homologyMap ((cochainComplexFunctor R H).map f) n).hom c = r • c
-  rw [h, HomologicalComplex.homologyMap, hs, ShortComplex.homologyMap_smul,
-    ShortComplex.homologyMap_id]
-  rfl
+  have h : f = r • 𝟙 M := by
+    ext m
+    exact (hf m).trans (ComoduleCat.smul_apply (r := r) (f := 𝟙 M) (m := m)).symm
+  rw [h, Functor.map_smul, CategoryTheory.Functor.map_id, ModuleCat.hom_smul, ModuleCat.hom_id]
+  -- The value of the functor at `M` is `cohomology R H M n` (`cohomologyFunctor_obj`).
+  exact LinearMap.smul_apply r (LinearMap.id (M := (cohomologyFunctor R H n).obj M)) c
 
 section Reduction
 
@@ -94,24 +85,50 @@ theorem smul_eq_zero_iff_mem_range_δ {n : ℕ} (c : cohomology R H M (n + 1)) :
   exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
     (mapShortComplex₁_exact hX rfl) c
 
+/-- **Lifting of cohomology classes.** Each class in the `n`-th cohomology of the reduction of `M`
+modulo `r` lifts to a class of `M` if and only if `r` is injective on the next cohomology of `M`. -/
+theorem cohomologyFunctor_map_surjective_iff_smul_injective {n : ℕ} :
+    Function.Surjective ((cohomologyFunctor R H n).map g).hom ↔
+      Function.Injective fun c : cohomology R H M (n + 1) ↦ r • c := by
+  have hlift (z : cohomology R H N n) :
+      (δ hX n (n + 1) rfl).hom z = 0 ↔ ∃ b, ((cohomologyFunctor R H n).map g).hom b = z :=
+    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+      (mapShortComplex₃_exact hX rfl) z
+  refine .trans ?_ (injective_iff_map_eq_zero (DistribSMul.toAddMonoidHom _ r)).symm
+  refine ⟨fun h c hc ↦ ?_, fun h z ↦
+    (hlift z).1 (h _ ((smul_eq_zero_iff_mem_range_δ hX hf _).2 ⟨z, rfl⟩))⟩
+  obtain ⟨z, rfl⟩ := (smul_eq_zero_iff_mem_range_δ hX hf c).1 hc
+  exact (hlift z).2 (h z)
+
 /-- If the `n`-th cohomology of the reduction of `M` modulo `r` is zero, then `r` is injective on
 the next cohomology of `M`. -/
 theorem smul_injective_cohomology_succ {n : ℕ} (h : IsZero (cohomology R H N n)) :
-    Function.Injective fun c : cohomology R H M (n + 1) ↦ r • c := by
-  have : Subsingleton (cohomology R H N n) := ModuleCat.isZero_iff_subsingleton.1 h
-  refine (injective_iff_map_eq_zero (DistribSMul.toAddMonoidHom _ r)).2 fun c hc ↦ ?_
-  obtain ⟨z, rfl⟩ := (smul_eq_zero_iff_mem_range_δ hX hf c).1 hc
-  exact (congrArg _ (Subsingleton.elim z 0)).trans (map_zero _)
+    Function.Injective fun c : cohomology R H M (n + 1) ↦ r • c :=
+  have := ModuleCat.isZero_iff_subsingleton.1 h
+  (cohomologyFunctor_map_surjective_iff_smul_injective hX hf).1
+    (Function.surjective_to_subsingleton (β := cohomology R H N n) _)
+
+/-- The scalar `r` is surjective on the `n`-th cohomology of `M` if and only if the map to the
+`n`-th cohomology of the reduction of `M` modulo `r` is zero. -/
+theorem smul_surjective_iff_cohomologyFunctor_map_eq_zero {n : ℕ} :
+    (Function.Surjective fun c : cohomology R H M n ↦ r • c) ↔
+      (cohomologyFunctor R H n).map g = 0 := by
+  have hlift (c : cohomology R H M n) :
+      ((cohomologyFunctor R H n).map g).hom c = 0 ↔
+        ∃ b, ((cohomologyFunctor R H n).map f).hom b = c :=
+    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+      (mapShortComplex₂_exact hX n) c
+  refine ⟨fun h ↦ ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_), fun h c ↦ ?_⟩
+  · obtain ⟨b, hb⟩ := h c
+    exact (hlift c).2 ⟨b, (cohomologyFunctor_map_hom_apply_of_smul hf n b).trans hb⟩
+  · obtain ⟨b, hb⟩ := (hlift c).1 (by rw [h]; exact LinearMap.zero_apply c)
+    exact ⟨b, (cohomologyFunctor_map_hom_apply_of_smul hf n b).symm.trans hb⟩
 
 /-- If the `n`-th cohomology of the reduction of `M` modulo `r` is zero, then `r` is surjective on
 the `n`-th cohomology of `M`. -/
 theorem smul_surjective_cohomology {n : ℕ} (h : IsZero (cohomology R H N n)) :
-    Function.Surjective fun c : cohomology R H M n ↦ r • c := by
-  have : Subsingleton (cohomology R H N n) := ModuleCat.isZero_iff_subsingleton.1 h
-  intro c
-  obtain ⟨b, hb⟩ := ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    (mapShortComplex₂_exact hX n) c).1 (Subsingleton.elim (α := cohomology R H N n) _ _)
-  exact ⟨b, (cohomologyFunctor_map_hom_apply_of_smul hf n b).symm.trans hb⟩
+    Function.Surjective fun c : cohomology R H M n ↦ r • c :=
+  (smul_surjective_iff_cohomologyFunctor_map_eq_zero hX hf).2 (h.eq_of_tgt _ _)
 
 /-- **Vanishing from the reduction.** If the `n`-th cohomology of the reduction of `M` modulo `r` is
 zero and each class in the next cohomology of `M` is killed by a power of `r`, then the next
@@ -128,15 +145,15 @@ invariant of `M` if and only if `r` is injective on the first cohomology of `M`.
 theorem fixedMap_surjective_iff_smul_injective_cohomology_one :
     Function.Surjective (Hom.fixedMap g) ↔
       Function.Injective fun c : cohomology R H M 1 ↦ r • c := by
-  have hlift : Function.Surjective (Hom.fixedMap g) ↔
-      ∀ z : fixedSubcomodule R H N,
-        (δ hX 0 1 rfl).hom ((cohomologyZeroIso R H N).inv.hom z) = 0 :=
-    forall_congr' fun z ↦ (δ_zero_eq_zero_iff hX z).symm
-  refine hlift.trans (.trans ?_ (injective_iff_map_eq_zero (DistribSMul.toAddMonoidHom _ r)).symm)
-  refine ⟨fun h c hc ↦ ?_, fun h z ↦ h _ ((smul_eq_zero_iff_mem_range_δ hX hf _).2 ⟨_, rfl⟩)⟩
-  obtain ⟨b, rfl⟩ := (smul_eq_zero_iff_mem_range_δ hX hf c).1 hc
-  have hb := h ((cohomologyZeroIso R H N).hom.hom b)
-  rwa [Iso.hom_inv_id_apply] at hb
+  rw [← cohomologyFunctor_map_surjective_iff_smul_injective (n := 0) hX hf]
+  have hnat (b : cohomology R H M 0) :
+      (cohomologyZeroIso R H N).hom.hom (((cohomologyFunctor R H 0).map g).hom b) =
+        Hom.fixedMap g ((cohomologyZeroIso R H M).hom.hom b) :=
+    congr(ModuleCat.Hom.hom $(homologyMap_comp_cohomologyZeroIso_hom g) b)
+  have h : (cohomologyZeroIso R H N).toLinearEquiv ∘ ((cohomologyFunctor R H 0).map g).hom =
+      Hom.fixedMap g ∘ (cohomologyZeroIso R H M).toLinearEquiv := funext hnat
+  rw [← (cohomologyZeroIso R H M).toLinearEquiv.surjective.of_comp_iff, ← h]
+  exact (cohomologyZeroIso R H N).toLinearEquiv.toEquiv.comp_surjective _
 
 end Reduction
 
