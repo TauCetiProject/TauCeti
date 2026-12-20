@@ -17,6 +17,9 @@ walls: supports move by `e`, normals by `m ∘ T_Λ⁻¹`, primitive rays by `T_
 induced completed BCH group isomorphism. Signed velocities transform by the linear part.
 The equivalence preserves and reflects both incoming and outgoing walls.
 
+In `swap_ofAffineHyperplane_fst`, the plane coordinate swap carries the hyperplane `{x = 0}`
+with normal `e₁*` to `{y = 0}` with normal `e₂*`, preserving the ray and label.
+
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedWall/AffineTransport.lean` at Mei commit
 `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0), following T. Mandel
 ([arXiv:1503.06183v5](https://arxiv.org/abs/1503.06183v5), §2) and Leung–Ma–Young

@@ -184,6 +184,8 @@ def imagePoint (x : D.Point) : (D.image e E hE).Point :=
       (x.project (E.degreeMap.modulus k))).notMem j
     simpa only [imageLevelPath_obj_val, CommonWallComplement.project_val] using hx⟩
 @[simp] theorem imagePoint_val (x : D.Point) : (D.imagePoint e E hE x).val = e x.val := (rfl)
+/-- The order-`k` projection of a transported point is its projection at the modulus
+followed by finite-order transport. -/
 theorem project_imagePoint (k : ℕ) (x : D.Point) :
     (D.imagePoint e E hE x).project k =
       (D.imageLevelPath e E hE k le_rfl).obj (x.project (E.degreeMap.modulus k)) :=
@@ -205,6 +207,8 @@ instance imageLevelPath_mapReverse (k : ℕ) {a : ℕ} (ha : E.degreeMap.modulus
 instance imagePath_mapReverse : (D.imagePath e E hE).MapReverse where
   map_reverse' _ := Subsingleton.elim _ _
 
+/-- All-order path transport followed by projection to order `k` equals projection at the
+modulus followed by finite-order path transport. -/
 theorem imagePath_comp_projectPrefunctor (k : ℕ) :
     D.imagePath e E hE ⋙q CommonWallComplement.projectPrefunctor k =
       CommonWallComplement.projectPrefunctor (E.degreeMap.modulus k) ⋙q
@@ -349,9 +353,9 @@ theorem LevelTransportEquiv.image {F : DirectedDiagram (d := d) h H κ} {k a : �
   rw [levelPathProduct_image, levelPathProduct_image,
     (D.levelTransportEquiv_iff F a).mp hDF p q hx hy]
 
-/-- Transport equivalence survives a change of coordinates at all orders. At a fixed cutoff,
-a forward modulus bound suffices for preservation. Mutual bounds suffice for preservation and
-reflection. -/
+/-- Transport equivalence at all orders is preserved by a change of coordinates.
+See `LevelTransportEquiv.image` and `levelTransportEquiv_image_iff_of_modulus_le` for the
+fixed-cutoff statements. -/
 theorem TransportEquiv.image {F : DirectedDiagram (d := d) h H κ} (hDF : D.TransportEquiv F) :
     (D.image e E hE).TransportEquiv (F.image e E hE) :=
   ((D.image e E hE).transportEquiv_iff _).mpr fun k =>

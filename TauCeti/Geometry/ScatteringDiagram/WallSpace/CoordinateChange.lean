@@ -370,6 +370,7 @@ variable [DecidableEq Γ] [DecidableEq Γ'] [DecidableEq Γ''] [SMul ℚ R]
   [LieAlgebra ℚ L''] [IsScalarTower ℚ R L''] [GradedLieAlgebra ℒ] [GradedLieAlgebra ℳ]
   [GradedLieAlgebra ℋ] [IsPositiveGrading d ℒ] [IsPositiveGrading e ℳ] [IsPositiveGrading p ℋ]
 
+/-- Restricting scalars to ℚ commutes with the completed BCH map. -/
 theorem restrictScalars_completedMap (E : CoordinateChange d e H H') :
     (E.restrictScalars ℚ).gradedLieHom.completedMap =
       (E.gradedLieHom.restrictScalars ℚ).completedMap :=
@@ -454,6 +455,8 @@ def rayEquiv (E : CoordinateChange d e H H') : SupportedRay d ≃ SupportedRay e
   right_inv w := SupportedRay.ext (E.degreeEquiv.apply_symm_apply w.generator)
 @[simp] theorem rayEquiv_generator (E : CoordinateChange d e H H') (w : SupportedRay d) :
     (E.rayEquiv w).generator = E.degreeEquiv w.generator := (rfl)
+@[simp] theorem rayEquiv_symm_generator (E : CoordinateChange d e H H') (w : SupportedRay e) :
+    (E.rayEquiv.symm w).generator = E.degreeEquiv.symm w.generator := (rfl)
 @[simp] theorem mem_rayDegrees_rayEquiv (E : CoordinateChange d e H H') (w : SupportedRay d)
     (n : Γ) : E.degreeEquiv n ∈ (E.rayEquiv w).rayDegrees ↔ n ∈ w.rayDegrees := by
   simp only [SupportedRay.mem_rayDegrees, E.monoid_mem_iff, rayEquiv_generator, ← map_zsmul,

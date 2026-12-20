@@ -37,12 +37,15 @@ def planeSwapEquiv :
 @[simp] theorem planeSwapEquiv_latticeEquiv : planeSwapEquiv.latticeEquiv = AddEquiv.prodComm :=
   by simp [planeSwapEquiv]
 
+/-- The linear part of the plane coordinate swap exchanges the two coordinates. -/
+@[simp] theorem planeSwapEquiv_linear_apply (x : ℝ × ℝ) :
+    planeSwapEquiv.toAffineEquiv.linear x = x.swap := by
+  simpa using (planeSwapEquiv.toAffineEquiv.map_vadd 0 x).symm.trans (planeSwapEquiv_apply _)
+
 /-- The plane coordinate swap reverses orientation: its linear part has determinant `-1`. -/
 theorem det_planeSwapEquiv :
     LinearMap.det (planeSwapEquiv.toAffineEquiv.linear : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) = -1 := by
   rw [LinearMap.det_finTwoProd]
-  have hlin (x : ℝ × ℝ) : planeSwapEquiv.toAffineEquiv.linear x = x.swap := by
-    simpa using (planeSwapEquiv.toAffineEquiv.map_vadd 0 x).symm.trans (planeSwapEquiv_apply _)
-  simp [hlin]
+  simp
 
 end TauCeti.Toric
