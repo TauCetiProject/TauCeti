@@ -558,10 +558,8 @@ end TauCeti.SmoothTwoForm.IsNondegenerate
 
 /-! ### Ends read through affine maps
 
-The readings of solutions along an end read through an affine map
-(`contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`) are stated for the
-manifold structure `IsManifold I ⊤ M`, so the results along such ends are stated for it as
-well. -/
+The results of this section read solutions along an end through an affine map
+(`contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`). -/
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -570,7 +568,7 @@ open TauCeti.Complex (realChart)
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
