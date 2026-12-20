@@ -10,8 +10,8 @@ public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 /-!
 # Projection of endomorphisms to an orthogonal summand
 
-An additive functor and a finite biproduct decomposition of its value induce a ring map
-on endomorphisms at any summand with no maps to the other summands.
+An additive functor and a biproduct decomposition of its value induce a ring map on
+endomorphisms at any summand admitting no nonzero maps to the other summands.
 -/
 
 public noncomputable section

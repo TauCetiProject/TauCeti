@@ -13,7 +13,11 @@ import Mathlib.RingTheory.Int.Basic
 /-!
 # Lifting power relations modulo a cyclic subgroup
 
-Bézout's identity inverts a power coprime to the order of a root of unity.
+Suppose `p ^ r = q` and `a` is coprime to `r`. A relation
+`c₂ ^ r * (c₁ ^ r)⁻¹ ∈ Subgroup.zpowers q` lifts to `c₂ = c₁ * p ^ k * η ^ a` for an integer `k`
+and an `r`-th root of unity `η`. When `q` has infinite order, the root of unity in such a lift is
+unique. These results identify the parameters in the classification of the pure normal forms
+`E(r, a, c)`.
 -/
 
 public section

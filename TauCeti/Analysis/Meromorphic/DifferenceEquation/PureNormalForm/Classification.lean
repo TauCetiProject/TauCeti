@@ -523,7 +523,8 @@ theorem pureNormalFormHomAddEquiv_symm_hom_f
         Ramified.kummer 𝕜 r η⁻¹ (pureNormalFormCarrierEquiv q r p hp a c₁ m) := by
   classical
   let L : rootsOfUnity (r : ℕ) 𝕜 → _ := fun ζ ↦ ramifiedRankOne r p a (c₁ * (ζ : 𝕜ˣ) ^ a)
-  let g : L η ⟶ ramifiedRankOne r p a c₂ :=
+  rw [pureNormalFormHomAddEquiv_symm_apply, pureNormalFormHomAddEquivPi_symm_apply]
+  set g : L η ⟶ ramifiedRankOne r p a c₂ :=
     (ramifiedRankOneHomAddEquiv r p (fun h ↦ hq (hp ▸ h.pow)) a k
       (by rw [hc, mul_right_comm])).symm s
   have hdesc : biproduct.desc (Pi.single η g) = biproduct.π L η ≫ g := by
@@ -532,13 +533,6 @@ theorem pureNormalFormHomAddEquiv_symm_hom_f
     · subst ζ
       simp
     · simp [Pi.single_eq_of_ne h, biproduct.ι_π_ne_assoc _ h]
-  rw [pureNormalFormHomAddEquiv_symm_apply, pureNormalFormHomAddEquivPi_symm_apply]
-  change pureNormalFormCarrierEquiv q r p hp a c₂
-    (((extendRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
-      (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).homEquiv
-        (pureNormalForm q r p hp a c₁) (ramifiedRankOne r p a c₂)
-        ((extendScalarsPureNormalFormIso q r p hp a c₁).hom ≫
-          biproduct.desc (Pi.single η g))).hom.f m) = _
   rw [hdesc, ← Category.assoc, extendScalarsPureNormalFormIso_hom_π]
   refine (pureNormalFormCarrierEquiv_apply_eq q r p hp a c₂ _).trans <|
     (extendRestrictScalarsAdj_homEquiv_apply (algebraMap K (Ramified 𝕜 r))
@@ -714,7 +708,7 @@ theorem simple_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r 
       dsimp only [F, e, L] at hη
       -- The adjunction uses the restricted rank-one module as the pure normal form.
       erw [Category.assoc, extendScalarsPureNormalFormIso_hom_π,
-        extendScalarsPureNormalFormProj_eq, ← adj.homEquiv_naturality_left_symm] at hη
+        extendScalarsPureNormalFormProj_def, ← adj.homEquiv_naturality_left_symm] at hη
       apply hf_ne
       apply zero_of_comp_mono (pureNormalFormIsoOfEqMul q r p hp a (c₁ := c)
         (c₂ := c * (η : 𝕜ˣ) ^ a) η 0 (by simp)).hom
