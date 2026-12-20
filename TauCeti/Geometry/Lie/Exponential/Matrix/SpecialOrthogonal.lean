@@ -66,6 +66,9 @@ theorem det_exp_eq_one_of_transpose_eq_neg (A : Matrix n n ℝ) (hA : Aᵀ = -A)
     (exp A).det = 1 := by
   have h := det_exp A
   rw [trace_eq_zero_of_transpose_eq_neg A hA, NormedSpace.exp_zero] at h
+  -- `det_exp` is stated with the default entrywise matrix topology, while the local
+  -- `linftyOpTopologicalSpace` instance gives a syntactically different but definitionally equal
+  -- `exp` (`Matrix.linftyOpTopologicalSpace_eq`), so `exact` is used instead of `rw [det_exp]`.
   exact h
 
 /-- The exponential of an element of the real orthogonal Lie algebra is special orthogonal. -/
