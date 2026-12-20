@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Transforms
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Symmetry
 
@@ -65,49 +66,6 @@ noncomputable section
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
-namespace TauCeti.Probability
-
-/-- The uniform law on the complex unit circle: the image of Haar probability on the circle
-`AddCircle 1` of period one under the first Fourier character `t ↦ exp (2 π i t)`. -/
-def phaseLaw : Measure ℂ :=
-  (AddCircle.haarAddCircle : Measure (AddCircle (1 : ℝ))).map (AddCircle.fourier 1)
-
-/-- The defining formula of `TauCeti.Probability.phaseLaw`. -/
-theorem phaseLaw_def :
-    phaseLaw =
-      (AddCircle.haarAddCircle : Measure (AddCircle (1 : ℝ))).map (AddCircle.fourier 1) :=
-  (rfl)
-
-instance : IsProbabilityMeasure phaseLaw :=
-  (Measure.isProbabilityMeasure_map_iff
-    (AddCircle.fourier 1).continuous.measurable.aemeasurable).2 inferInstance
-
-/-- The uniform phase law is concentrated on the unit circle. -/
-theorem ae_norm_eq_one_phaseLaw : ∀ᵐ z ∂phaseLaw, ‖z‖ = 1 := by
-  rw [phaseLaw_def, ae_map_iff (AddCircle.fourier 1).continuous.measurable.aemeasurable
-    (measurableSet_eq_fun measurable_norm measurable_const)]
-  exact Filter.Eventually.of_forall fun t ↦ by simp
-
-/-- Multiplication by a fixed complex number of norm one preserves the uniform phase law. -/
-theorem phaseLaw_map_const_mul {a : ℂ} (ha : ‖a‖ = 1) :
-    phaseLaw.map (a * ·) = phaseLaw := by
-  let c : Circle := ⟨a, mem_sphere_zero_iff_norm.2 ha⟩
-  let θ : AddCircle (1 : ℝ) := (AddCircle.homeomorphCircle one_ne_zero).symm c
-  have hrot : (a * ·) ∘ (AddCircle.fourier 1 : AddCircle (1 : ℝ) → ℂ) =
-      AddCircle.fourier 1 ∘ (· + θ) := by
-    funext t
-    have hθ : (θ.toCircle : ℂ) = a := by
-      rw [← AddCircle.homeomorphCircle_apply one_ne_zero θ,
-        (AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply]
-    simp [AddCircle.toCircle_add, hθ, mul_comm]
-  have hf : Measurable (AddCircle.fourier 1 : AddCircle (1 : ℝ) → ℂ) :=
-    (AddCircle.fourier 1).continuous.measurable
-  rw [phaseLaw_def, Measure.map_map (measurable_const_mul a) hf, hrot,
-    ← Measure.map_map hf (measurable_add_const θ),
-    (measurePreserving_add_right AddCircle.haarAddCircle θ).map_eq]
-
-end TauCeti.Probability
-
 namespace MeasureTheory.Measure
 
 open TauCeti TauCeti.Probability
@@ -155,31 +113,20 @@ theorem isUnitLaw_iff {ν : Measure 𝕜} :
   refine ⟨(measurable_const_mul a).aemeasurable, aemeasurable_id, ?_⟩
   simpa [smul_eq_mul] using h₂ a ha
 
-/-- There is only one unit probability law on `𝕜`. Averaging `ν` over the rotations drawn from
-`μ` gives `ν`, while averaging `μ` over the rotations drawn from `ν` gives `μ`, and both
-averages are the image of `μ.prod ν` under multiplication. -/
+/-- There is only one unit probability law on `𝕜`. -/
 theorem IsUnitLaw.unique {μ ν : Measure 𝕜} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ : IsUnitLaw μ) (hν : IsUnitLaw ν) : μ = ν := by
-  ext s hs
-  have hm : MeasurableSet ((fun p : 𝕜 × 𝕜 ↦ p.1 * p.2) ⁻¹' s) := measurable_mul hs
-  have hleft : (μ.prod ν) ((fun p : 𝕜 × 𝕜 ↦ p.1 * p.2) ⁻¹' s) = ν s := by
-    rw [prod_apply hm]
-    calc ∫⁻ a, ν (Prod.mk a ⁻¹' ((fun p : 𝕜 × 𝕜 ↦ p.1 * p.2) ⁻¹' s)) ∂μ = ∫⁻ _, ν s ∂μ := by
-          refine lintegral_congr_ae (hμ.ae_norm_eq_one.mono fun a ha ↦ ?_)
-          simp only [Set.preimage_preimage]
-          rw [← map_apply (measurable_const_mul a) hs, hν.map_const_mul ha]
-      _ = ν s := by simp
-  have hright : (μ.prod ν) ((fun p : 𝕜 × 𝕜 ↦ p.1 * p.2) ⁻¹' s) = μ s := by
-    rw [prod_apply_symm hm]
-    calc ∫⁻ z, μ ((fun a ↦ (a, z)) ⁻¹' ((fun p : 𝕜 × 𝕜 ↦ p.1 * p.2) ⁻¹' s)) ∂ν =
-          ∫⁻ _, μ s ∂ν := by
-          refine lintegral_congr_ae (hν.ae_norm_eq_one.mono fun z hz ↦ ?_)
-          simp only [Set.preimage_preimage, mul_comm _ z]
-          rw [← map_apply (measurable_const_mul z) hs, hμ.map_const_mul hz]
-      _ = μ s := by simp
-  rw [← hleft, hright]
+  -- Both laws are the image of the product measure under multiplication.
+  have hleft := hν.symmetricLaw.map_prod_smul hμ.ae_norm_eq_one
+  have hright := hμ.symmetricLaw.map_prod_smul hν.ae_norm_eq_one
+  rw [← prod_swap, map_map
+    (by fun_prop : Measurable (fun p : 𝕜 × 𝕜 ↦ p.1 • p.2)) measurable_swap] at hright
+  calc
+    μ = (μ.prod ν).map (fun p ↦ p.1 • p.2) := by
+      simpa [Function.comp_def, smul_eq_mul, mul_comm] using hright.symm
+    _ = ν := hleft
 
-/-- The Rademacher law of independent real signs is a unit law. -/
+/-- The Rademacher law, the symmetric law on `{-1, 1}`, is a unit law. -/
 theorem isUnitLaw_rademacherMeasure : IsUnitLaw rademacherMeasure where
   ae_norm_eq_one := (show HasLaw id rademacherMeasure rademacherMeasure from
     ⟨aemeasurable_id, Measure.map_id⟩).ae_norm_eq_one_of_rademacherMeasure
@@ -217,19 +164,15 @@ theorem isStandardGaussianLaw_iff {ν : Measure 𝕜} :
     IsStandardGaussianLaw ν ↔ ∀ a : 𝕜, ν.map (fun z ↦ RCLike.re (a * z)) =
       gaussianReal 0 (‖a‖₊ ^ 2 / (1 + ‖(RCLike.I : 𝕜)‖₊)) := Iff.rfl
 
-/-- A standard Gaussian law has mass one: its projection along `a = 0` is a Dirac mass. -/
+/-- A standard Gaussian law is a probability measure. -/
 theorem IsStandardGaussianLaw.isProbabilityMeasure {ν : Measure 𝕜}
     (hν : IsStandardGaussianLaw ν) : IsProbabilityMeasure ν := by
-  have h := hν 0
-  simp only [zero_mul, map_zero, nnNorm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-    zero_pow, zero_div, gaussianReal_zero_var, map_const] at h
-  refine ⟨?_⟩
-  simpa using congrArg (fun m : Measure ℝ ↦ m Set.univ) h
+  -- The projection along zero is a Dirac mass.
+  exact ⟨by simpa using congrArg (fun m : Measure ℝ ↦ m Set.univ) (hν 0)⟩
 
 variable [BorelSpace 𝕜]
 
-/-- There is only one standard Gaussian law on `𝕜`: two laws with the same real projections
-have the same characteristic function. -/
+/-- There is only one standard Gaussian law on `𝕜`. -/
 theorem IsStandardGaussianLaw.unique {μ ν : Measure 𝕜} (hμ : IsStandardGaussianLaw μ)
     (hν : IsStandardGaussianLaw ν) : μ = ν := by
   have := hμ.isProbabilityMeasure
@@ -302,8 +245,8 @@ theorem isStandardGaussianLaw_properComplexGaussianScalar :
   rw [map_re_mul_properComplexGaussianScalar]
   congr 1
   ext
-  simp [RCLike.I_to_complex, Real.toNNReal_of_nonneg (by positivity : (0 : ℝ) ≤ ‖a‖ ^ 2 / 2)]
-  norm_num
+  norm_num [RCLike.I_to_complex,
+    Real.toNNReal_of_nonneg (by positivity : (0 : ℝ) ≤ ‖a‖ ^ 2 / 2)]
 
 /-- A real law is a standard Gaussian law exactly when it is the standard normal law. -/
 theorem isStandardGaussianLaw_iff_eq_gaussianReal {ν : Measure ℝ} :
@@ -328,13 +271,12 @@ probability measure. -/
 theorem lawNorm_phaseLaw_eq_eLpNorm (s : ℝ≥0∞) (x : ι → E) :
     phaseLaw.lawNorm s x = eLpNorm (fun ω : ι → AddCircle (1 : ℝ) ↦
       ∑ j, AddCircle.fourier 1 (ω j) • x j) s volume := by
-  have hvol : (volume : Measure (AddCircle (1 : ℝ))) = AddCircle.haarAddCircle := by
-    simp [AddCircle.volume_eq_smul_haarAddCircle]
   have hf : Measurable (AddCircle.fourier 1 : AddCircle (1 : ℝ) → ℂ) :=
     (AddCircle.fourier 1).continuous.measurable
   have hpi : (Measure.pi fun _ : ι ↦ phaseLaw) =
       (volume : Measure (ι → AddCircle (1 : ℝ))).map fun ω j ↦ AddCircle.fourier 1 (ω j) := by
-    rw [volume_pi, hvol, Measure.pi_map_pi fun _ ↦ hf.aemeasurable, phaseLaw_def]
+    rw [TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle,
+      Measure.pi_map_pi fun _ ↦ hf.aemeasurable, phaseLaw_def]
   have hsum : Continuous fun z : ι → ℂ ↦ ∑ j, z j • x j := by fun_prop
   have hω : Measurable fun (ω : ι → AddCircle (1 : ℝ)) j ↦ AddCircle.fourier 1 (ω j) := by
     fun_prop
