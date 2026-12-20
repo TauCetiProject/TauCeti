@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.CategoryTheory.Endomorphism
 
@@ -26,6 +27,13 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 universe u
 
 variable {X X' : Scheme.{u}}
+
+/-- The nonvanishing locus of a product with a pullback maps into the nonvanishing locus
+of the second factor. -/
+theorem compl_support_mul_comap_le_preimage_right {X Y : Scheme} {σ₁ : X ⟶ Y}
+    (I₁ : X.IdealSheafData) (I₂ : Y.IdealSheafData) :
+    (I₁ * I₂.comap σ₁).support.compl ≤ σ₁ ⁻¹ᵁ I₂.support.compl :=
+  (compl_support_mul_le_right I₁ (I₂.comap σ₁)).trans (compl_support_comap I₂ σ₁).le
 
 /-- The product of the ideals obtained by pulling back `I` along the first `n` powers of `σ`.
 If each factor defines an effective Cartier divisor, this product defines the sum
