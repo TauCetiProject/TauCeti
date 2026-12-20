@@ -24,6 +24,15 @@ cuspidal expansion, a coordinate and the growth condition, with transports for p
 nonzero scalars and field embeddings; `IsFiniteDeficient` and `IsInfiniteDeficient` are their
 existential forms.  No congruence-kernel classification or coefficient bound is assumed.
 
+## Main declarations
+
+* `TauCeti.FinitePlaceCoefficientUnbounded` and `TauCeti.InfinitePlaceCoefficientUnbounded`:
+  the two coefficient-growth conditions, with their defining `iff` lemmas and their `expand`,
+  `const_mul` and `map_of_pow_eq` transports.
+* `TauCeti.FiniteDeficiencyWitness` and `TauCeti.InfiniteDeficiencyWitness`: the bundled
+  witnesses, with `natMulPeriod`, `smul`, `mapOfPowEq` and their `@[simp]` field equations.
+* `TauCeti.IsFiniteDeficient` and `TauCeti.IsInfiniteDeficient`: the existential forms.
+
 ## References
 
 * F. Calegari, V. Dimitrov, Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math. Soc.

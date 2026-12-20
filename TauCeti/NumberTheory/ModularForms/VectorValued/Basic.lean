@@ -25,6 +25,14 @@ The vector-valued Sturm comparison in
 hypotheses rather than as a predicate; this module supplies the predicate and its zero,
 addition and scalar-multiplication closure.
 
+## Main declarations
+
+* `TauCeti.IsVectorValuedForm`: the CDT Definition 7.3.1 condition on `F : ℍ → ℂⁿ`.
+* `TauCeti.isVectorValuedForm_zero`, `TauCeti.IsVectorValuedForm.add` and
+  `TauCeti.IsVectorValuedForm.smul`: the zero form and closure under addition and scalars.
+* `TauCeti.vectorComponent`: the `j`-th coordinate of a vector-valued function, with its
+  rewrite lemmas.
+
 ## References
 
 * F. Calegari, V. Dimitrov, Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math. Soc.

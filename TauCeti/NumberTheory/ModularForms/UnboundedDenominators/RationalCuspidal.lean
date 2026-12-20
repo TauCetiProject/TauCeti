@@ -25,6 +25,19 @@ expansion, `rationalCuspidalFormSubmodule` is the resulting `K`-subspace, and
 inside the kernel of the representation.  The three nonexistence lemmas at the end are the
 boundaries used by the concrete examples.
 
+## Main declarations
+
+* `TauCeti.HasCuspidalExpansionOver`: the native rational cuspidal expansion condition, with
+  `coefficients_unique`, `nat_mul`, `add`, `smul`, `map`, `add_lcm` and `smul_add_smul_lcm`.
+* `TauCeti.IsRationalCuspidalVectorForm`, `TauCeti.isRationalCuspidalVectorForm_iff` and
+  `TauCeti.rationalCuspidalFormSubmodule`: the predicate, its elimination API and the
+  `K`-subspace it cuts out.
+* `TauCeti.coordinateCuspForm`: a coordinate bundled as a `CuspForm` on a finite-index subgroup
+  inside the kernel of the representation.
+* `TauCeti.not_exists_hasCuspidalExpansionOver_of_coeff_zero_ne`,
+  `TauCeti.not_exists_hasCuspidalExpansionOver_of_not_isBoundedAtImInfty` and
+  `TauCeti.not_exists_hasCuspidalExpansionOver_of_coeff_notMem_range`: the three boundaries.
+
 ## References
 
 * F. Calegari, V. Dimitrov, Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math. Soc.
