@@ -195,23 +195,19 @@ theorem tupleEval_reindexInvariants (ζ : κ → ι) (f : tupleInvariants O C κ
     tupleEval x (reindexInvariants ζ f : ⨂[O] _ : ι, C) = tupleEval (x ∘ ζ) f.val := by
   rw [coe_reindexInvariants, tupleEval_fiberwiseMul]
 
-/-- Functions on `H^ι` are equal if they have the same value at the universal tuple. -/
-private theorem eq_of_tupleEval_univTuple {f f' : ⨂[O] _ : ι, C}
-    (h : tupleEval (univTuple O C ι) f = tupleEval (univTuple O C ι) f') : f = f' := by
-  simpa using h
-
 @[simp]
 theorem reindexInvariants_id :
     reindexInvariants (id : ι → ι) = AlgHom.id O (tupleInvariants O C ι) :=
-  AlgHom.ext fun f ↦ Subtype.ext <| eq_of_tupleEval_univTuple <| by
-    rw [tupleEval_reindexInvariants, Function.comp_id, AlgHom.id_apply]
+  AlgHom.ext fun f ↦ Subtype.ext <| by
+    rw [coe_reindexInvariants, AlgHom.id_apply]
+    exact AlgHom.congr_fun (fiberwiseMul_id O fun _ : ι ↦ C) f.val
 
 theorem reindexInvariants_comp (ζ : κ → ι) (ξ : τ → κ) :
     reindexInvariants (O := O) (C := C) (ζ ∘ ξ) =
       (reindexInvariants ζ).comp (reindexInvariants ξ) :=
-  AlgHom.ext fun f ↦ Subtype.ext <| eq_of_tupleEval_univTuple <| by
-    rw [tupleEval_reindexInvariants, AlgHom.comp_apply, tupleEval_reindexInvariants,
-      tupleEval_reindexInvariants, Function.comp_assoc]
+  AlgHom.ext fun f ↦ Subtype.ext <| by
+    rw [AlgHom.comp_apply, coe_reindexInvariants, coe_reindexInvariants, coe_reindexInvariants]
+    exact AlgHom.congr_fun (fiberwiseMul_comp (R := O) (A := fun _ : ι ↦ C) ζ ξ).symm f.val
 
 @[simp]
 theorem reindexInvariants_reindexInvariants (ζ : κ → ι) (ξ : τ → κ)
