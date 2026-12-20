@@ -34,10 +34,10 @@ In both cases the jets read in `Φ` tend to zero in `Lᵖ` of the strip
 `TauCeti.Floer.tendsto_eLpNorm_indicator_jet_sub_preglue`), and when the conformal factor `r √ρ`
 read in `Φ` lies between `1` and `M` beyond `T₀`, the `Lᵖ(U)` norm on `E` of an orthonormal jet is
 at most `M (M + 2)` times the `Lᵖ` norm on the strip of the jet read in `Φ`
-(`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). These are the counterparts for
-any conformal band chart of the statements at the ends of the pair of pants,
-`TauCeti.Floer.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq_positiveEndChart` and
-`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd`.
+(`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). The end steps of the
+statements for the pair of pants, the input-exchange family and the PSS planes are the cases of the
+positive end chart, the recentred output end chart and the end lift, for instance
+`TauCeti.Floer.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq_positiveEndChart`.
 
 ## References
 
