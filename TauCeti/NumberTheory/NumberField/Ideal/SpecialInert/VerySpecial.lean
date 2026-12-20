@@ -93,13 +93,12 @@ theorem isVerySpecialInert_iff [IsTotallyComplex F] {v : Ideal (𝓞 (maximalRea
       ∀ P ∈ v.primesOver (𝓞 (maximalRealSubfield (reflexiveClosure F τ))),
         P.ramificationIdx (𝓞 (maximalRealSubfield F)) = 1 ∧
           P.inertiaDeg (𝓞 (maximalRealSubfield F)) = 1 := by
-  refine ⟨fun h ↦ ⟨h.toIsSpecialInert, ?_⟩, fun ⟨h, hP⟩ ↦ ⟨h, ?_⟩⟩
-  · have := h.isMaximal
-    exact (ncard_primesOver_eq_finrank_iff_forall_ramificationIdx_eq_one_and_inertiaDeg_eq_one
-      v).mp h.ncard_primesOver_eq_finrank
-  · have := h.isMaximal
-    exact (ncard_primesOver_eq_finrank_iff_forall_ramificationIdx_eq_one_and_inertiaDeg_eq_one
-      v).mpr hP
+  have key (h : v.IsSpecialInert F) := by
+    have := h.isMaximal
+    exact ncard_primesOver_eq_finrank_iff_forall_ramificationIdx_eq_one_and_inertiaDeg_eq_one
+      (S := 𝓞 (maximalRealSubfield (reflexiveClosure F τ))) v
+  exact ⟨fun h ↦ ⟨h.toIsSpecialInert, (key h.toIsSpecialInert).mp h.ncard_primesOver_eq_finrank⟩,
+    fun ⟨h, hP⟩ ↦ ⟨h, (key h).mpr hP⟩⟩
 
 namespace IsVerySpecialInert
 

@@ -334,18 +334,18 @@ theorem algebraMap_maximalRealSubfield_reflexiveClosure_surjective
     (h : reflexiveClosure F τ = τ.toRatAlgHom.fieldRange) :
     Function.Surjective
       (algebraMap (maximalRealSubfield F) (maximalRealSubfield (reflexiveClosure F τ))) := by
-  let τ' := τ.codRestrict (reflexiveClosure F τ) (apply_mem_reflexiveClosure τ)
-  have hτ' : Function.Surjective τ' := by
+  have hτ : Function.Bijective
+      (τ.codRestrict (reflexiveClosure F τ) (apply_mem_reflexiveClosure τ)) := by
+    refine ⟨RingHom.injective _, ?_⟩
     rintro ⟨y, hy⟩
     obtain ⟨x, rfl⟩ : y ∈ τ.toRatAlgHom.fieldRange := h ▸ hy
-    exact ⟨x, rfl⟩
-  let e := RingEquiv.ofBijective τ' ⟨τ'.injective, hτ'⟩
+    exact ⟨x, Subtype.ext (τ.codRestrict_apply _ _ x)⟩
   rintro ⟨y, hy⟩
-  obtain ⟨x, hx, hxy⟩ := Subfield.mem_map.mp ((map_maximalRealSubfield e).ge hy)
+  obtain ⟨x, hx, rfl⟩ :=
+    Subfield.mem_map.mp ((map_maximalRealSubfield (.ofBijective _ hτ)).ge hy)
   refine ⟨⟨x, hx⟩, Subtype.ext <| Subtype.ext ?_⟩
-  dsimp only
-  rw [coe_algebraMap_maximalRealSubfield_reflexiveClosure, ← hxy, RingHom.coe_coe]
-  exact (congrArg Subtype.val (RingEquiv.ofBijective_apply τ' _ x)).symm
+  simp only [coe_algebraMap_maximalRealSubfield_reflexiveClosure, RingHom.coe_coe,
+    RingEquiv.ofBijective_apply, RingHom.codRestrict_apply]
 
 end Closure
 
