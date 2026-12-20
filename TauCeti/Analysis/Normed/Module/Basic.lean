@@ -45,6 +45,8 @@ normed spaces:
   `a`.
 * `TauCeti.norm_inv_sqrt_smul_sq`: scaling a vector by `(√a)⁻¹`, `a ≥ 0`, divides its squared
   norm by `a`.
+* `TauCeti.sum_norm_inv_sqrt_smul_sq_le`: replacing each vector of a finite family by `n` copies
+  scaled by `(√n)⁻¹` does not increase the sum of the squared norms.
 * `TauCeti.norm_inv_smul_le_of_le_mul_norm_smul`: for `t ≠ 0`, a bound
   `‖v‖ ≤ C * ‖t • e‖` implies `‖t⁻¹ • v‖ ≤ C * ‖e‖`.
 * `TauCeti.norm_sum_choose_smul_le`: a binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of
@@ -269,6 +271,18 @@ theorem norm_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace �
 theorem norm_inv_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {a : ℝ}
     (ha : 0 ≤ a) (x : E) : ‖(√a)⁻¹ • x‖ ^ 2 = ‖x‖ ^ 2 / a := by
   simp [norm_smul, mul_pow, Real.sq_sqrt ha, div_eq_inv_mul]
+
+/-- Replacing each vector of a finite family by `n` copies scaled by `(√n)⁻¹` does not increase
+the sum of the squared norms. -/
+theorem sum_norm_inv_sqrt_smul_sq_le {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] (v : ι → E) (n : ℕ) :
+    ∑ j : ι × Fin n, ‖(√(n : ℝ))⁻¹ • v j.1‖ ^ 2 ≤ ∑ i, ‖v i‖ ^ 2 := by
+  simp only [norm_inv_sqrt_smul_sq (Nat.cast_nonneg n), Fintype.sum_prod_type, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  · rw [mul_div_cancel₀ _ (by positivity)]
 
 /-- A binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of vectors of norm at most `c` has norm
 at most `2 ^ r * c`. -/

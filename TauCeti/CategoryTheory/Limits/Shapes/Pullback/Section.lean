@@ -67,6 +67,14 @@ noncomputable def pullback.mapSnd (π : Y ⟶ S) (a : T ⟶ S) (a' : T' ⟶ S) (
     (hk : k ≫ a = a') [HasPullback π a] [HasPullback π a'] : pullback π a' ⟶ pullback π a :=
   pullback.map π a' π a (𝟙 Y) k (𝟙 S) (by simp) (by simp [hk])
 
+/-- Changing the second factor is the general pullback map with identities on the first factor
+and on the base. -/
+theorem pullback.mapSnd_def (π : Y ⟶ S) (a : T ⟶ S) (a' : T' ⟶ S) (k : T' ⟶ T)
+    (hk : k ≫ a = a') [HasPullback π a] [HasPullback π a'] :
+    pullback.mapSnd π a a' k hk =
+      pullback.map π a' π a (𝟙 Y) k (𝟙 S) (by simp) (by simp [hk]) :=
+  (rfl)
+
 /-- Base change of the second factor is the identity on the first factor `Y`: it commutes with
 the first projections. -/
 @[reassoc (attr := simp)]

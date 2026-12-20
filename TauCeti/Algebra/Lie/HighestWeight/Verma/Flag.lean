@@ -5,18 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.HighestWeight.Verma
+public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Basic
 public import TauCeti.Algebra.Module.Filtration.Factors
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import Mathlib.LinearAlgebra.Basis.Exact
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.Lie.HighestWeight.Verma.Induced
+import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Decomposition
+import TauCeti.Algebra.Module.Filtration.PrimaryComponent
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.RightFree
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Exact
 
 /-!
-# Verma flags of induced modules
+# Verma flags
 
 Let `L` be a finite-dimensional Lie algebra with non-degenerate Killing form over a field `K` of
 characteristic zero, with a splitting Cartan subalgebra `H`, a base `b` of its root system and the
@@ -33,6 +36,13 @@ is exact in `E`, since `U(L)` is a free right `U(𝔟)`-module, and it sends the
 of weight `lam` to `M(lam)`. A basis vector of maximal weight spans a submodule of `E`, so the flag
 is built by induction on the dimension of `E`.
 
+Verma flags pass to the generalized eigenspaces of the centre `Z(U(L))`. The centre acts on `M(lam)`
+through the central character `chi_lam`, and the kernels of distinct characters are coprime maximal
+ideals of `Z(U(L))`. So for a character `χ`, the generalized eigenspace `M_χ` of a module `M` with a
+Verma flag, a `U(L)`-submodule, has a filtration whose factors are the factors `M(lam)` of the flag
+of `M` with `chi_lam = χ`: the intersection of the flag of `M` with `M_χ`
+(`Submodule.HasFiltrationFactors.inf_primaryComponent`).
+
 ## Main definitions
 
 * `TauCeti.HasVermaFlag`: a `U(L)`-module has a Verma flag with factors `M(lam)`, for `lam` in a
@@ -44,6 +54,10 @@ is built by induction on the dimension of `E`.
   `U(𝔟)`-module with a finite basis of weight vectors.
 * `TauCeti.exists_hasVermaFlag_balancedExtension`: for a finite-dimensional `U(𝔟)`-module which is
   the sum of its weight spaces, the Verma module `M(χ)` occurs `dim E_χ` times.
+* `TauCeti.HasVermaFlag.hasFiltrationFactors_generalizedCharacter`: the generalized eigenspace `M_χ`
+  has a filtration whose factors are the factors `M(lam)` of the flag of `M` with `chi_lam = χ`, and
+  `TauCeti.HasVermaFlag.hasFiltrationFactors_generalizedCharacter_subtype`, the same for a flag
+  indexed by a finite type.
 
 ## References
 
@@ -227,5 +241,67 @@ theorem exists_hasVermaFlag_balancedExtension [FiniteDimensional K E] [LieRingMo
     exact (mem_weightSpace _ _).mp (hint.collectedBasis_mem _ i) ⟨x, hx⟩
 
 end Induced
+
+/-! ### The generalized eigenspaces of the centre -/
+
+section GeneralizedCharacter
+
+open TauCeti.UniversalEnvelopingAlgebra
+
+variable {b} {M : Type*} [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+  [Module (_root_.UniversalEnvelopingAlgebra K L) M]
+  [IsScalarTower K (_root_.UniversalEnvelopingAlgebra K L) M]
+
+/-- **The generalized eigenspaces of the centre inherit Verma flags.** Let `M` be a `U(L)`-module
+whose action extends the Lie action of `L` on `M`, with a Verma flag with factors `M(lam)`,
+`lam ∈ s`, and let `χ` be a character of the centre of `U(L)`. Then the generalized eigenspace
+`M_χ` has a filtration by `U(L)`-submodules whose factors are the `M(lam)` with `chi_lam = χ`,
+counted with multiplicity. Here `M_χ` is
+`TauCeti.UniversalEnvelopingAlgebra.generalizedCharacter`, a `U(L)`-submodule of `M` through
+`TauCeti.UniversalEnvelopingAlgebra.lieSubmoduleOrderIso`. -/
+theorem HasVermaFlag.hasFiltrationFactors_generalizedCharacter {s : Multiset (Dual K H)}
+    (h : HasVermaFlag b M s)
+    (hcompat : ∀ (x : L) (m : M), _root_.UniversalEnvelopingAlgebra.ι K x • m = ⁅x, m⁆)
+    (χ : Subalgebra.center K U →ₐ[K] K)
+    [DecidablePred fun lam : Dual K H ↦ vermaCentralCharacter b lam = χ] :
+    (lieSubmoduleOrderIso hcompat (generalizedCharacter K L M χ)).HasFiltrationFactors
+      (VermaModule b) (s.filter fun lam ↦ vermaCentralCharacter b lam = χ) := by
+  -- The centre acts on `M(lam)` through `chi_lam`.
+  have hker (lam : Dual K H) :
+      RingHom.ker (vermaCentralCharacter b lam : Subalgebra.center K U →+* K) ≤
+        Module.annihilator (Subalgebra.center K U) (VermaModule b lam) :=
+    (VermaModule.hasInfinitesimalCharacter b lam).ker_le_annihilator (cyclicModule_ι_smul _)
+  rw [← top_inf_eq (lieSubmoduleOrderIso hcompat _)]
+  refine h.inf_primaryComponent (Z := Subalgebra.center K U)
+    (q := RingHom.ker (χ : Subalgebra.center K U →+* K)) ?_ _ (fun lam _ hlam ↦ ⟨1, ?_⟩)
+    fun lam _ hlam ↦ ?_
+  · ext m
+    rw [Submodule.restrictScalars_mem, mem_lieSubmoduleOrderIso,
+      mem_generalizedCharacter_iff_mem_primaryComponent hcompat]
+  · rw [pow_one, ← hlam]
+    exact hker lam
+  · -- The kernels of the distinct characters `χ` and `chi_lam` are coprime.
+    exact Ideal.isCoprime_iff_codisjoint.mpr
+      ((AlgHom.isCoprime_ker (Ne.symm hlam)).codisjoint.mono_right (hker lam))
+
+/-- **The generalized eigenspaces of the centre inherit Verma flags**, for a flag indexed by a
+finite type: if the factors of a Verma flag of `M` are the `M(μ i)`, one for each `i : ι`, then
+`M_χ` has a filtration by `U(L)`-submodules whose factors are the `M(μ i)` with `chi_{μ i} = χ`, one
+for each such `i`. -/
+theorem HasVermaFlag.hasFiltrationFactors_generalizedCharacter_subtype {ι : Type*} [Fintype ι]
+    {μ : ι → Dual K H} (h : HasVermaFlag b M (Finset.univ.val.map μ))
+    (hcompat : ∀ (x : L) (m : M), _root_.UniversalEnvelopingAlgebra.ι K x • m = ⁅x, m⁆)
+    (χ : Subalgebra.center K U →ₐ[K] K)
+    [DecidablePred fun i ↦ vermaCentralCharacter b (μ i) = χ] :
+    (lieSubmoduleOrderIso hcompat (generalizedCharacter K L M χ)).HasFiltrationFactors
+      (VermaModule b)
+      (Finset.univ.val.map fun i : {i // vermaCentralCharacter b (μ i) = χ} ↦ μ i) := by
+  classical
+  have h' := h.hasFiltrationFactors_generalizedCharacter hcompat χ
+  rw [Multiset.filter_map, ← Finset.filter_val, ← Finset.univ_val_map_subtype_restrict] at h'
+  -- The two sides agree up to decidability instances and unfolding `Subtype.restrict`.
+  convert h' <;> rfl
+
+end GeneralizedCharacter
 
 end TauCeti

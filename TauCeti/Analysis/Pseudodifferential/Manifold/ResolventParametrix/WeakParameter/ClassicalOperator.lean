@@ -69,7 +69,9 @@ positive off the zero section
 every chart its symbol expands around a positive model, homogeneous above the radius `2` and
 parameter-elliptic on the open left half-plane of reciprocal parameters
 (`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_complexChartCompression`).
-Hence every real power of `A` is classical, with no hypothesis on the chart symbols:
+Over all the charts, these are Seeley's chart data for every operator with positive principal
+symbol (`TauCeti.exists_expansion_of_classicalPrincipalSymbol_pos`). Hence every real power of `A`
+is classical, with no hypothesis on the chart symbols:
 
 * `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow`,
   `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`.
@@ -84,6 +86,8 @@ results for operators of Laplace type
 * `TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`: the fractional negative
   powers are chart quantizations of classical symbols modulo operators gaining every order from
   `L²(M, μ)`.
+* `TauCeti.exists_expansion_of_classicalPrincipalSymbol_pos`: the chart expansions exist for every
+  operator with positive principal symbol.
 * `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow`,
   `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`: the real
   powers of every positive elliptic operator of positive order are classical.
@@ -352,9 +356,9 @@ omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [Fintype ι] in
 `θᵢ`) is, over the support of `ψᵢ` and for every `K ≥ 1`, an expansion
 `pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ,K` as in
 `TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`, with `pᵢ`
-parameter-elliptic on the open left half-plane `R` of reciprocal parameters, which contains the
-negative real axis, and `pᵢ`, `bᵢₗ` homogeneous above the radius `2`. -/
-private theorem exists_expansion_of_classicalPrincipalSymbol_pos
+parameter-elliptic on an open set `R` of reciprocal parameters containing the negative real axis,
+and `pᵢ`, `bᵢₗ` homogeneous above the radius `2`. -/
+theorem exists_expansion_of_classicalPrincipalSymbol_pos
     (hP : P ∈ classicalPseudodifferentialOperators d)
     (hσ : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       0 < classicalPrincipalSymbol d P x ξ)
