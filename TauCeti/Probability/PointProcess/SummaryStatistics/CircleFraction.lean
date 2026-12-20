@@ -20,7 +20,7 @@ fraction; the correction is usable up to the radius `t` for which every circle o
 For the closed unit square `[0, 1]²` this threshold is `√2/2`: about a point of the square, every
 circle of radius `r` with `|r| < √2/2` meets it in a set of angles of positive measure, since the
 point of the circle in the diagonal direction towards the farthest corner lies in the open square;
-about the centre `(1/2, 1/2)`, every circle of radius `r > √2/2` misses it.
+about the centre `(1/2, 1/2)`, the circle fraction is `0` for every radius `r > √2/2`.
 
 ## Main definitions
 
@@ -32,8 +32,8 @@ about the centre `(1/2, 1/2)`, every circle of radius `r > √2/2` misses it.
 
 * `TauCeti.circleFraction_unitSquare_pos`: for `x ∈ [0, 1]²` and `|r| < √2/2`,
   `0 < circleFraction unitSquare x r`.
-* `TauCeti.circleFraction_unitSquare_center_eq_zero`: for `r > √2/2`, the circle of radius `r`
-  about the centre of the square misses it.
+* `TauCeti.circleFraction_unitSquare_center_eq_zero`: for `r > √2/2`, the circle fraction
+  of radius `r` about the centre of the square is `0`.
 * `TauCeti.circleFraction_unitSquare`: the two statements together, for `r ∈ (0, √2/2)`.
 
 ## References
@@ -70,6 +70,7 @@ theorem circleFraction_def (W : Set (EuclideanSpace ℝ (Fin 2))) (x : Euclidean
 def unitSquare : Set (EuclideanSpace ℝ (Fin 2)) :=
   {x | ∀ i, x i ∈ Icc (0 : ℝ) 1}
 
+@[simp]
 theorem mem_unitSquare {x : EuclideanSpace ℝ (Fin 2)} :
     x ∈ unitSquare ↔ ∀ i, x i ∈ Icc (0 : ℝ) 1 := Iff.rfl
 
@@ -125,8 +126,8 @@ theorem circleFraction_unitSquare_pos {x : EuclideanSpace ℝ (Fin 2)} (hx : x �
   rcases eq_or_ne r 0 with rfl | hr₀
   · rw [circleFraction_zero_right hx]
     exact one_pos
-  obtain ⟨ε₁, hε₁, h₁⟩ := exists_sign_add_mem_Ioo (hx 0) hr₀ hr
-  obtain ⟨ε₂, hε₂, h₂⟩ := exists_sign_add_mem_Ioo (hx 1) hr₀ hr
+  obtain ⟨ε₁, hε₁, h₁⟩ := exists_sign_add_mem_Ioo (mem_unitSquare.1 hx 0) hr₀ hr
+  obtain ⟨ε₂, hε₂, h₂⟩ := exists_sign_add_mem_Ioo (mem_unitSquare.1 hx 1) hr₀ hr
   obtain ⟨θ₀, hθ₀, hcos, hsin⟩ := exists_cos_sin_diagonal hε₁ hε₂
   -- The open set of angles in `(0, 2π)` whose point lies in the open square.
   set V := Ioo 0 (2 * π) ∩ {θ | x 0 + r * cos θ ∈ Ioo (0 : ℝ) 1 ∧ x 1 + r * sin θ ∈ Ioo (0 : ℝ) 1}
@@ -135,7 +136,7 @@ theorem circleFraction_unitSquare_pos {x : EuclideanSpace ℝ (Fin 2)} (hx : x �
   have hVS : V ⊆ {θ ∈ Ico 0 (2 * π) |
       x + WithLp.toLp 2 ![r * cos θ, r * sin θ] ∈ unitSquare} := by
     rintro θ ⟨hθ, h0, h1⟩
-    refine ⟨Ioo_subset_Ico_self hθ, fun i ↦ ?_⟩
+    refine ⟨Ioo_subset_Ico_self hθ, mem_unitSquare.2 fun i ↦ ?_⟩
     fin_cases i
     · simpa using Ioo_subset_Icc_self h0
     · simpa using Ioo_subset_Icc_self h1
@@ -144,8 +145,8 @@ theorem circleFraction_unitSquare_pos {x : EuclideanSpace ℝ (Fin 2)} (hx : x �
   rw [circleFraction_def]
   exact ENNReal.div_pos (fun h ↦ hpos (measure_mono_null hVS h)) ENNReal.ofReal_ne_top
 
-/-- **Beyond `√2/2` the centre sees nothing.** About the centre `(1/2, 1/2)` of the unit square,
-every circle of radius `r > √2/2` misses the square. -/
+/-- **Beyond `√2/2` the circle fraction about the centre vanishes.** About the centre `(1/2, 1/2)`
+of the unit square, the circle fraction of the square is `0` for every radius `r > √2/2`. -/
 theorem circleFraction_unitSquare_center_eq_zero {r : ℝ} (hr : √2 / 2 < r) :
     circleFraction unitSquare (WithLp.toLp 2 ![1 / 2, 1 / 2]) r = 0 := by
   have hr2 : 2⁻¹ < r ^ 2 := by
@@ -154,16 +155,16 @@ theorem circleFraction_unitSquare_center_eq_zero {r : ℝ} (hr : √2 / 2 < r) :
   have hempty : {θ ∈ Ico 0 (2 * π) | WithLp.toLp 2 ![1 / 2, 1 / 2] +
       WithLp.toLp 2 ![r * cos θ, r * sin θ] ∈ unitSquare} = ∅ := by
     refine eq_empty_of_forall_notMem fun θ ⟨_, hθ⟩ ↦ ?_
-    have h0 := hθ 0
-    have h1 := hθ 1
+    have h0 := mem_unitSquare.1 hθ 0
+    have h1 := mem_unitSquare.1 hθ 1
     simp only [PiLp.add_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       mem_Icc] at h0 h1
     nlinarith [sin_sq_add_cos_sq θ]
   rw [circleFraction_def, hempty, measure_empty, ENNReal.zero_div]
 
 /-- **Ripley's threshold for the unit square is `√2/2`**: circles of radius `r ∈ (0, √2/2)` about
-points of the square meet it in a set of angles of positive measure, and every circle of radius
-`r > √2/2` about its centre misses it. -/
+points of the square meet it in a set of angles of positive measure, and the circle fraction about
+its centre is `0` for every radius `r > √2/2`. -/
 theorem circleFraction_unitSquare :
     (∀ x ∈ unitSquare, ∀ r ∈ Ioo 0 (√2 / 2), 0 < circleFraction unitSquare x r) ∧
       ∀ r, √2 / 2 < r → circleFraction unitSquare (WithLp.toLp 2 ![1 / 2, 1 / 2]) r = 0 :=
