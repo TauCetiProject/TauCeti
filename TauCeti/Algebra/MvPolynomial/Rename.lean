@@ -95,17 +95,14 @@ namespace MvPolynomial
 variable {R σ τ : Type*} [CommSemiring R]
 
 /-- A monomial whose exponents of `xᵢ` and `xⱼ` agree is fixed by their transposition. -/
+@[simp]
 theorem rename_swap_monomial_of_eq [DecidableEq σ] {i j : σ} (d : σ →₀ ℕ) (r : R)
     (hd : d i = d j) : rename (Equiv.swap i j) (monomial d r) = monomial d r := by
   rw [rename_monomial]
   apply congrArg (fun e : σ →₀ ℕ ↦ monomial e r)
   ext l
   simp only [Finsupp.mapDomain_equiv_apply, Equiv.symm_swap]
-  by_cases hi : l = i
-  · subst l; simpa using hd.symm
-  by_cases hj : l = j
-  · subst l; simpa using hd
-  · simp [Equiv.swap_apply_of_ne_of_ne hi hj]
+  exact Equiv.apply_swap_eq_self (v := ⇑d) hd l
 
 /-- Injective variable renaming reindexes the native coefficient vector by the induced
 embedding of exponent vectors. -/

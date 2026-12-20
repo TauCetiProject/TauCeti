@@ -35,8 +35,8 @@ replacing the factor at `a` by `1` gives the product over `s.erase a`, with or w
   set that agree outside `{a, b}` and have equal products (sums) on `{a, b}` have equal products
   (sums) on the whole set.
 * `Finset.prod_mul_mul_eq_prod_mul_mul_of_eq_outside_two`,
-  `Finset.sum_add_add_eq_sum_add_add_of_eq_outside_two`: for two functions that agree outside
-  `{a, b}`, the products (sums) on the whole set differ only by the values at `a` and `b`.
+  `Finset.sum_add_add_eq_sum_add_add_of_eq_outside_two`: for distinct `a, b ∈ s` and two functions
+  that agree outside `{a, b}`, the products (sums) on `s` differ only by the values at `a` and `b`.
 * `Fintype.prod_smul_eq_smul_prod_erase_smul`, `Fintype.sum_vadd_eq_vadd_sum_erase_vadd`: scaling
   a family `x` by the product of all entries of `m` scales each `xᵢ` by `mᵢ` and by the product of
   the other entries of `m`.
@@ -119,12 +119,13 @@ theorem prod_eq_of_eq_outside_two {ι M : Type*} [CommMonoid M] {s : Finset ι}
   rw [mem_erase, mem_erase] at hi
   exact hout i hi.2.2 hi.2.1 hi.1
 
-/-- Two functions on a finite set `s` that agree outside `{a, b}` have products on `s` that differ
-only by their values at `a` and `b`: `(∏ i ∈ s, f i) * (g a * g b) = (∏ i ∈ s, g i) * (f a * f b)`.
--/
+/-- For distinct elements `a ≠ b` of a finite set `s`, two functions that agree on `s` outside
+`{a, b}` have products on `s` that differ only by their values at `a` and `b`:
+`(∏ i ∈ s, f i) * (g a * g b) = (∏ i ∈ s, g i) * (f a * f b)`. -/
 @[to_additive
-/-- Two functions on a finite set `s` that agree outside `{a, b}` have sums on `s` that differ only
-by their values at `a` and `b`: `∑ i ∈ s, f i + (g a + g b) = ∑ i ∈ s, g i + (f a + f b)`. -/]
+/-- For distinct elements `a ≠ b` of a finite set `s`, two functions that agree on `s` outside
+`{a, b}` have sums on `s` that differ only by their values at `a` and `b`:
+`∑ i ∈ s, f i + (g a + g b) = ∑ i ∈ s, g i + (f a + f b)`. -/]
 theorem prod_mul_mul_eq_prod_mul_mul_of_eq_outside_two {ι M : Type*} [CommMonoid M]
     {s : Finset ι} {a b : ι} (ha : a ∈ s) (hb : b ∈ s) (hab : a ≠ b) {f g : ι → M}
     (hout : ∀ i ∈ s, i ≠ a → i ≠ b → f i = g i) :

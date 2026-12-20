@@ -15,31 +15,36 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 # The Laplace–Beltrami operator is triangular on monomial symmetric polynomials
 
 Stanley's operator `D(α)` (`TauCeti.Jack.laplaceBeltrami`) acts on the monomial symmetric
-polynomial `m_λ` of a partition `λ` in `N` variables by
+polynomial `m_λ` of a partition `λ` with at most `N` parts, in `N` variables, by
 
 `D(α) m_λ = (α n(λ') - n(λ) + (N - 1) |λ|) m_λ + ∑_{μ ◁ λ} c_{λμ} m_μ`,
 
 a combination of `m_λ` and of the `m_μ` with `μ` dominated by `λ`, where `n(λ) = ∑ᵢ i λᵢ` (rows
 numbered from `0`) and `n(λ') = ∑ᵢ (λᵢ choose 2)`. Its diagonal coefficient is written here as
 `α ∑ᵢ (λᵢ choose 2) + ∑ᵢ (N - 1 - i) λᵢ`, summing over the rows `i < N`
-(`TauCeti.Jack.exists_sum_smul_msymm_eq_laplaceBeltrami_msymm`). This triangularity is the starting
-point for constructing the Jack polynomials as eigenfunctions of `D(α)`.
+(`TauCeti.Jack.exists_sum_smul_msymm_eq_laplaceBeltrami_msymm`). When `λ` has more than `N` parts,
+`m_λ = 0` in `N` variables, so its coefficient in an expansion of `D(α) m_λ` is not determined.
+This triangularity is the starting point for constructing the Jack polynomials as eigenfunctions
+of `D(α)`.
 
-On a monomial `xᵃ`, `D(α)` keeps `xᵃ` and adds the divided differences
-`Δᵢⱼ (aᵢ x^(a + eᵢ))` for `i < j` (`TauCeti.Jack.laplaceBeltrami_monomial`). Each monomial `xᵉ`
-of such a divided difference moves the pair of exponents `(aᵢ, aⱼ)` to a pair `(eᵢ, eⱼ)` with
-the same sum and a minimum at least as large (`TauCeti.coeff_demazure_monomial`), which can only
-lower the partition of the exponents in the dominance order
-(`TauCeti.weightPartition_dominates_of_min_le`).
-The coefficient of `D(α) m_λ` at the decreasing monomial `x^λ` comes from `x^λ` alone: another
-monomial of `m_λ` would have to exchange two exponents (`TauCeti.sym2_eq_of_weightPartition_eq`)
-in a way the divided differences do not produce. This gives the diagonal coefficient.
+On a monomial `xᵃ`, `D(α)` gives the multiple `α (∑ᵢ (aᵢ choose 2)) xᵃ` of `xᵃ` (which can
+vanish) plus the divided differences `Δᵢⱼ (aᵢ x^(a + eᵢ))` for `i < j`
+(`TauCeti.Jack.laplaceBeltrami_monomial`). Each monomial `xᵉ` of such a divided difference moves
+the pair of exponents `(aᵢ, aⱼ)` to a pair `(eᵢ, eⱼ)` with the same sum and a minimum at least as
+large (`TauCeti.coeff_demazure_monomial`), which can only lower the partition of the exponents in
+the dominance order (`TauCeti.weightPartition_dominates_of_min_le`). For `λ` with at most `N`
+parts, the coefficient of `D(α) m_λ` at the decreasing monomial `x^λ` comes from `x^λ` alone:
+another monomial of `m_λ` would have to exchange two exponents
+(`TauCeti.sym2_eq_of_weightPartition_eq`) in a way the divided differences do not produce. This
+gives the diagonal coefficient.
 
 ## Main results
 
 * `TauCeti.Jack.dominates_weightPartition_of_coeff_laplaceBeltrami_msymm_ne_zero`: over any
   finite linearly ordered alphabet, every monomial occurring in `D(α) m_λ` has exponents forming
   a partition dominated by `λ`.
+* `TauCeti.Jack.coeff_rowLenWeight_laplaceBeltrami_msymm`: for `λ` with at most `N` parts, the
+  coefficient of `D(α) m_λ` in `N` variables at the decreasing monomial `x^λ`.
 * `TauCeti.Jack.exists_sum_smul_msymm_eq_laplaceBeltrami_msymm`: the expansion of `D(α) m_λ` in
   `N` variables in the `m_μ`, with its diagonal coefficient.
 
@@ -69,10 +74,8 @@ theorem dominates_weightPartition_of_coeff_laplaceBeltrami_msymm_ne_zero (α : R
   rw [as_sum (msymm σ R lam), map_sum, coeff_sum] at h
   obtain ⟨a, ha, hne⟩ := exists_ne_zero_of_sum_ne_zero h
   -- The exponents of a monomial of `m_λ` form the partition `λ`.
-  have hdeg : a.degree = n := by_contra fun hd ↦
-    mem_support_iff.1 ha (coeff_msymm_eq_zero_of_degree_ne R lam hd)
-  obtain rfl : weightPartition a hdeg = lam := by_contra fun hw ↦
-    mem_support_iff.1 ha (by rw [coeff_msymm R lam hdeg, ite_eq_right hw])
+  have hdeg := degree_eq_of_mem_support_msymm R lam ha
+  obtain rfl : weightPartition a hdeg = lam := weightPartition_eq_of_mem_support_msymm R lam ha
   -- `xᵉ` is `xᵃ`, or moves one pair of exponents of `a` closer together.
   rw [coeff_laplaceBeltrami_monomial] at hne
   by_cases hae : e = a
@@ -82,13 +85,14 @@ theorem dominates_weightPartition_of_coeff_laplaceBeltrami_msymm_ne_zero (α : R
   obtain ⟨i, -, hi⟩ := exists_ne_zero_of_sum_ne_zero hne
   obtain ⟨j, hj, hij⟩ := exists_ne_zero_of_sum_ne_zero hi
   split_ifs at hij with h₁ h₂ h₃
-  · exact weightPartition_dominates_of_min_le hdeg he (mem_Ioi.1 hj).ne h₁.1 h₁.2 (by omega)
-  · exact weightPartition_dominates_of_min_le hdeg he (mem_Ioi.1 hj).ne h₁.1 h₁.2 (by omega)
+  · exact weightPartition_dominates_of_min_le hdeg he (mem_Ioi.1 hj).ne h₁.1 (by omega)
+  · exact weightPartition_dominates_of_min_le hdeg he (mem_Ioi.1 hj).ne h₁.1 (by omega)
   all_goals exact absurd rfl hij
 
-/-- The coefficient of `D(α) m_λ` at the decreasing monomial `x^λ = x₀^{λ₀} x₁^{λ₁} ⋯` is
-`α ∑ᵢ (λᵢ choose 2) + ∑ᵢ (N - 1 - i) λᵢ`. -/
-private theorem coeff_rowLenWeight_laplaceBeltrami_msymm {N : ℕ} (α : R) (lam : n.Partition)
+/-- **The diagonal coefficient of `D(α)` on the monomial symmetric polynomials.** For a partition
+`λ` with at most `N` parts, the coefficient of `D(α) m_λ` in `N` variables at the decreasing
+monomial `x^λ = x₀^{λ₀} x₁^{λ₁} ⋯` is `α ∑ᵢ (λᵢ choose 2) + ∑ᵢ (N - 1 - i) λᵢ`. -/
+theorem coeff_rowLenWeight_laplaceBeltrami_msymm {N : ℕ} (α : R) (lam : n.Partition)
     (hlam : lam.parts.card ≤ N) :
     (laplaceBeltrami α (msymm (Fin N) R lam)).coeff (rowLenWeight N (ofPartition lam)) =
       α * ∑ i : Fin N, (((ofPartition lam).rowLen i).choose 2 : R) +
@@ -110,12 +114,10 @@ private theorem coeff_rowLenWeight_laplaceBeltrami_msymm {N : ℕ} (α : R) (lam
       ite_eq_left ⟨hanti hj, le_rfl⟩, one_mul], sum_const, Fin.card_Ioi, nsmul_eq_mul,
       rowLenWeight_apply]
   · -- A different monomial `xᵃ` of `m_λ` would have to exchange `bᵢ < bⱼ`, which is excluded.
-    have hdeg : a.degree = n := by_contra fun hd ↦
-      mem_support_iff.1 ha (coeff_msymm_eq_zero_of_degree_ne R lam hd)
+    have hdeg := degree_eq_of_mem_support_msymm R lam ha
     have hw : weightPartition a hdeg = weightPartition b hb := by
       rw [weightPartition_rowLenWeight lam hlam hb]
-      exact by_contra fun hw ↦
-        mem_support_iff.1 ha (by rw [coeff_msymm R lam hdeg, ite_eq_right hw])
+      exact weightPartition_eq_of_mem_support_msymm R lam ha
     rw [coeff_laplaceBeltrami_monomial, ite_eq_right (Ne.symm hab), zero_add]
     refine sum_eq_zero fun i _ ↦ sum_eq_zero fun j hj ↦ ?_
     split_ifs with h₁ h₂ h₃ <;> try rfl

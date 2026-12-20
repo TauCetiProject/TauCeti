@@ -40,8 +40,9 @@ Roth's theorem.
 
 * `MvPolynomial.hasseDeriv_monomial`, `MvPolynomial.hasseDeriv_coeff`: the values on monomials
   and the coefficients `[X^m] ∂^d P = (∏ⱼ (mⱼ + dⱼ choose dⱼ)) [X^(m + d)] P`.
-* `MvPolynomial.X_pow_mul_hasseDeriv_single_monomial`: the Euler-type identity
-  `Xᵢ ^ k ∂ᵢ^(k) (a X^m) = (mᵢ choose k) a X^m`.
+* `MvPolynomial.monomial_one_mul_hasseDeriv_monomial`,
+  `MvPolynomial.X_pow_mul_hasseDeriv_single_monomial`: the Euler-type identities
+  `X^d ∂^d (a X^m) = (∏ⱼ (mⱼ choose dⱼ)) a X^m` and `Xᵢ ^ k ∂ᵢ^(k) (a X^m) = (mᵢ choose k) a X^m`.
 * `MvPolynomial.eval_const_hasseDeriv_monomial`: the jet `∂^d (a X^m)` at a diagonal point
   `(x, …, x)`.
 * `MvPolynomial.abv_coeff_hasseDeriv_le`: for an absolute value `v`,
@@ -106,15 +107,21 @@ theorem hasseDeriv_monomial (d m : σ →₀ ℕ) (a : R) :
       monomial (m - d) (((d.prod fun j k ↦ (m j).choose k : ℕ) : R) * a) := by
   simp [hasseDeriv]
 
+/-- **An Euler-type identity for Hasse derivatives**:
+`X^d ∂^d (a X^m) = (∏ⱼ (mⱼ choose dⱼ)) a X^m`. -/
+theorem monomial_one_mul_hasseDeriv_monomial (d m : σ →₀ ℕ) (a : R) :
+    monomial d 1 * hasseDeriv d (monomial m a) =
+      (d.prod fun j k ↦ (m j).choose k) • monomial m a := by
+  rw [hasseDeriv_monomial, smul_monomial, nsmul_eq_mul]
+  by_cases hd : d ≤ m
+  · rw [monomial_mul_monomial, one_mul, add_tsub_cancel_of_le hd]
+  · simp [prod_choose_eq_zero_iff.2 hd]
+
 /-- **An Euler-type identity for Hasse derivatives**: `Xᵢ ^ k ∂ᵢ^(k) (a X^m) = (mᵢ choose k) a X^m`,
 where `∂ᵢ^(k)` is the Hasse derivative of order `k` in `Xᵢ`. -/
 theorem X_pow_mul_hasseDeriv_single_monomial (i : σ) (k : ℕ) (m : σ →₀ ℕ) (a : R) :
     X i ^ k * hasseDeriv (single i k) (monomial m a) = (m i).choose k • monomial m a := by
-  rw [hasseDeriv_monomial, prod_single_index (by simp), smul_monomial, nsmul_eq_mul]
-  by_cases hk : k ≤ m i
-  · rw [X_pow_eq_monomial, monomial_mul_monomial, one_mul,
-      add_tsub_cancel_of_le (single_le_iff.2 hk)]
-  · simp [Nat.choose_eq_zero_of_lt (not_le.1 hk)]
+  rw [X_pow_eq_monomial, monomial_one_mul_hasseDeriv_monomial, prod_single_index (by simp)]
 
 /-- The jet `∂^d (a X^m)` at the diagonal point `(x, …, x)` is
 `(∏ⱼ (mⱼ choose dⱼ)) a x ^ (∑ⱼ (mⱼ - dⱼ))`. -/
