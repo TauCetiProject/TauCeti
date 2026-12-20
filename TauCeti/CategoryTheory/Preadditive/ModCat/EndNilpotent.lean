@@ -96,19 +96,8 @@ whose kernel contains `⋂_{a ∈ L} ker a`, and this intersection shrinks stric
 theorem wellFoundedGT_leftAnnihilator_end [IsArtinianObject F] :
     WellFoundedGT (Set.range (Set.leftAnnihilator (S := End F))) := by
   have := (isArtinianObject_iff_wellFoundedLT_submodule F).1 inferInstance
-  let K (L : Set.range (Set.leftAnnihilator (S := End F))) : Submodule F :=
-    ⨅ a ∈ (L : Set (End F)), ker a.asHom
-  have hK (L : Set.range (Set.leftAnnihilator (S := End F))) (a : End F) :
-      a ∈ (L : Set (End F)) ↔ K L ≤ ker a.asHom := by
-    obtain ⟨_, X, rfl⟩ := L
-    refine ⟨fun ha ↦ iInf₂_le a ha, fun h ↦ Set.mem_leftAnnihilator.2 fun x hx ↦ ?_⟩
-    rw [mul_eq_zero_iff_range_le_ker]
-    exact le_trans
-      (le_iInf₂ fun b hb ↦ mul_eq_zero_iff_range_le_ker.1 (Set.mem_leftAnnihilator.1 hb x hx)) h
-  refine StrictAnti.wellFoundedGT (f := K) fun L₁ L₂ hlt ↦ ?_
-  refine lt_of_le_of_ne (le_iInf₂ fun a ha ↦ iInf₂_le a (hlt.le ha)) fun heq ↦ hlt.ne ?_
-  ext a
-  rw [hK, hK, heq]
+  exact Set.wellFoundedGT_range_leftAnnihilator (fun a ↦ ker a.asHom) (fun a ↦ range a.asHom)
+    fun _ _ ↦ mul_eq_zero_iff_range_le_ker
 
 /-- **The right annihilators of the endomorphism ring of a Noetherian module satisfy the ascending
 chain condition**, stated for the left annihilators of the opposite ring: a right annihilator `R`
@@ -117,22 +106,12 @@ strictly with `R`. -/
 theorem wellFoundedGT_leftAnnihilator_end_mulOpposite [IsNoetherianObject F] :
     WellFoundedGT (Set.range (Set.leftAnnihilator (S := (End F)ᵐᵒᵖ))) := by
   have := (isNoetherianObject_iff_wellFoundedGT_submodule F).1 inferInstance
-  let W (L : Set.range (Set.leftAnnihilator (S := (End F)ᵐᵒᵖ))) : Submodule F :=
-    ⨆ y ∈ (L : Set (End F)ᵐᵒᵖ), range y.unop.asHom
-  have hW (L : Set.range (Set.leftAnnihilator (S := (End F)ᵐᵒᵖ))) (a : (End F)ᵐᵒᵖ) :
-      a ∈ (L : Set (End F)ᵐᵒᵖ) ↔ range a.unop.asHom ≤ W L := by
-    obtain ⟨_, X, rfl⟩ := L
-    refine ⟨fun ha ↦ le_iSup₂ (f := fun y _ ↦ range y.unop.asHom) a ha,
-      fun h ↦ Set.mem_leftAnnihilator.2 fun x hx ↦ ?_⟩
-    rw [← MulOpposite.unop_inj, MulOpposite.unop_mul, MulOpposite.unop_zero,
-      mul_eq_zero_iff_range_le_ker]
-    refine h.trans (iSup₂_le fun b hb ↦ mul_eq_zero_iff_range_le_ker.1 ?_)
-    rw [← MulOpposite.unop_mul, Set.mem_leftAnnihilator.1 hb x hx, MulOpposite.unop_zero]
-  refine StrictMono.wellFoundedGT (f := W) fun L₁ L₂ hlt ↦ ?_
-  refine lt_of_le_of_ne (iSup₂_le fun a ha ↦ le_iSup₂ (f := fun y _ ↦ range y.unop.asHom) a
-    (hlt.le ha)) fun heq ↦ hlt.ne ?_
-  ext a
-  rw [hW, hW, heq]
+  -- This is the previous argument in the order dual, with kernels and ranges interchanged.
+  refine Set.wellFoundedGT_range_leftAnnihilator (L := (Submodule F)ᵒᵈ)
+    (fun a ↦ OrderDual.toDual (range a.unop.asHom)) (fun a ↦ OrderDual.toDual (ker a.unop.asHom))
+    fun a b ↦ ?_
+  rw [← MulOpposite.unop_inj, MulOpposite.unop_mul, MulOpposite.unop_zero,
+    mul_eq_zero_iff_range_le_ker, OrderDual.toDual_le_toDual]
 
 /-- **Fisher's descending chain** [Fisher 1972, proof of Thm. 1.5]. Over a module with the
 descending chain condition on submodules, no sequence of endomorphisms `x` has nonzero initial
@@ -149,16 +128,8 @@ private theorem false_of_seq_of_wellFoundedLT [WellFoundedLT (Submodule F)] (x :
       exact Submodule.range_comp_le _ _)
   -- Hence `ker sᵢ ⊔ x i F = F` for `i ≥ k`.
   have hsup (i : ℕ) (hi : k ≤ i) : ker (s i).asHom ⊔ range (x i).asHom = ⊤ := by
-    refine eq_top_iff.2 (Submodule.le_def.2 fun X m _ ↦ ?_)
-    have hm : (s i).asHom.hom.app X m ∈ (range (s (i + 1)).asHom).carrier X := by
-      rw [← hk (i + 1) (by omega), hk i hi]
-      exact (Submodule.mem_range _).2 ⟨m, rfl⟩
-    obtain ⟨m', hm'⟩ := (Submodule.mem_range _).1 hm
-    rw [hs, End.mul_asHom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-      ConcreteCategory.comp_apply] at hm'
-    refine Submodule.mem_sup.2 ⟨m - (x i).asHom.hom.app X m', ?_, _,
-      (Submodule.mem_range _).2 ⟨m', rfl⟩, sub_add_cancel _ _⟩
-    rw [Submodule.mem_ker, map_sub, hm', sub_self]
+    rw [sup_comm, ← codisjoint_iff, ← Submodule.range_comp_eq_range_iff, ← End.mul_asHom, ← hs]
+    exact (hk (i + 1) (by omega)).symm.trans (hk i hi)
   obtain ⟨j, hj⟩ := IsModularLattice.exists_eq_top_of_sup_eq_top
     (fun n ↦ ker (s (k + n)).asHom) (fun i ↦ range (x (k + i)).asHom)
     (fun i ↦ hsup _ (Nat.le_add_right k i))
@@ -184,19 +155,8 @@ private theorem false_of_seq_of_wellFoundedGT [WellFoundedGT (Submodule F)] (x :
       exact Submodule.ker_le_ker_comp _ _⟩
   -- Hence `x i` is injective on `pᵢ F` for `i ≥ k`.
   have hinj (i : ℕ) (hi : k ≤ i) : range (p i).asHom ⊓ ker (x i).unop.asHom = ⊥ := by
-    refine eq_bot_iff.2 (Submodule.le_def.2 fun X y hy ↦ ?_)
-    rw [Submodule.carrier_inf, AddSubgroup.mem_inf] at hy
-    obtain ⟨hy, hm⟩ := hy
-    obtain ⟨m, rfl⟩ := (Submodule.mem_range _).1 hy
-    have hm' : m ∈ (ker (p (i + 1)).asHom).carrier X := by
-      rw [Submodule.mem_ker] at hm ⊢
-      rwa [hp, End.mul_asHom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-        ConcreteCategory.comp_apply]
-    have hker : ker (p (i + 1)).asHom = ker (p i).asHom :=
-      (hk (i + 1) (by omega)).symm.trans (hk i hi)
-    rw [hker, Submodule.mem_ker] at hm'
-    rw [hm']
-    exact zero_mem _
+    rw [inf_comm, ← disjoint_iff, ← Submodule.ker_comp_eq_ker_iff, ← End.mul_asHom, ← hp]
+    exact (hk (i + 1) (by omega)).symm.trans (hk i hi)
   obtain ⟨j, hj⟩ := IsModularLattice.exists_eq_bot_of_inf_eq_bot
     (fun n ↦ range (p (k + n)).asHom) (fun i ↦ ker (x (k + i)).unop.asHom)
     (fun i ↦ hinj _ (Nat.le_add_right k i)) fun i n h ↦ hkill _ _ (Nat.add_lt_add_left h k)

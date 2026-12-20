@@ -66,6 +66,10 @@ module has a maximal proper subobject.
 * `TauCeti.ModCat.Submodule.nonempty_orderIsoSubobject`: the submodules and the subobjects of
   `F` form isomorphic orders.
 * `TauCeti.ModCat.Submodule.range_le_ker_iff`: `range φ ≤ ker ψ` exactly when `φ ≫ ψ = 0`.
+* `TauCeti.ModCat.Submodule.range_comp_eq_range_iff`,
+  `TauCeti.ModCat.Submodule.ker_comp_eq_ker_iff`: when composing with a further map leaves the
+  range or the kernel unchanged.
+* `TauCeti.ModCat.Submodule.ker_eq_bot_iff`: a morphism is mono exactly when its kernel is zero.
 * `TauCeti.ModCat.Submodule.orderIsoSubobject_ker`: the pointwise kernel corresponds to the
   categorical kernel subobject.
 * `TauCeti.ModCat.Submodule.cokernel_π_app_surjective`,
@@ -559,18 +563,39 @@ theorem mem_ker {G : ModCat.{w} C} (φ : F ⟶ G) {X : Cᵒᵖ} {x : F.obj.obj X
 /-- The range of `φ` lies in the kernel of `ψ` exactly when `φ ≫ ψ = 0`. -/
 theorem range_le_ker_iff {A G : ModCat.{w} C} (φ : A ⟶ F) (ψ : F ⟶ G) :
     range φ ≤ ker ψ ↔ φ ≫ ψ = 0 := by
-  rw [← range_eq_bot_iff, eq_bot_iff, le_def, le_def]
-  refine forall_congr' fun X ↦ ?_
-  -- Both sides say that `ψ` kills `φ a` for every `a ∈ A(X)`.
-  simp only [IsMemLE.le_iff_mem_imp_mem, mem_range, mem_ker, carrier_bot, AddSubgroup.mem_bot,
-    forall_exists_index, forall_apply_eq_imp_iff, ObjectProperty.FullSubcategory.comp_hom,
-    NatTrans.comp_app, ConcreteCategory.comp_apply]
+  rw [← range_eq_bot_iff, le_def, ← carrier_injective.eq_iff, funext_iff]
+  exact forall_congr' fun X ↦
+    (AddMonoidHom.range_le_ker_iff _ _).trans AddMonoidHom.range_eq_bot_iff.symm
+
+/-- The inclusion of the kernel of `φ` composes with `φ` to zero. -/
+@[reassoc (attr := simp)]
+theorem ker_ι_comp {G : ModCat.{w} C} (φ : F ⟶ G) : (ker φ).ι ≫ φ = 0 :=
+  (range_le_ker_iff _ _).1 (range_ι _).le
 
 /-- Postcomposition enlarges the kernel. -/
 theorem ker_le_ker_comp {G H : ModCat.{w} C} (φ : F ⟶ G) (ψ : G ⟶ H) :
-    ker φ ≤ ker (φ ≫ ψ) := by
-  rw [← range_ι (ker φ), range_le_ker_iff, ← Category.assoc,
-    (range_le_ker_iff _ _).1 (range_ι (ker φ)).le, zero_comp]
+    ker φ ≤ ker (φ ≫ ψ) :=
+  le_def.2 fun X ↦ AddMonoidHom.ker_le_comap (φ.hom.app X).hom (ψ.hom.app X).hom.ker
+
+/-- Precomposing `ψ` with `φ` keeps its range exactly when the range of `φ` and the kernel of `ψ`
+together generate the whole module. -/
+theorem range_comp_eq_range_iff {A B : ModCat.{w} C} (φ : A ⟶ B) (ψ : B ⟶ F) :
+    range (φ ≫ ψ) = range ψ ↔ Codisjoint (range φ) (ker ψ) := by
+  rw [codisjoint_iff, ← carrier_injective.eq_iff, ← carrier_injective.eq_iff, funext_iff,
+    funext_iff]
+  refine forall_congr' fun X ↦ ?_
+  rw [carrier_sup, carrier_top, ← codisjoint_iff]
+  exact (AddMonoidHom.range_comp _ _).congr_left.trans AddSubgroup.map_eq_range_iff
+
+/-- Postcomposing `φ` with `ψ` keeps its kernel exactly when the kernel of `ψ` meets the range of
+`φ` trivially. -/
+theorem ker_comp_eq_ker_iff {G H : ModCat.{w} C} (φ : F ⟶ G) (ψ : G ⟶ H) :
+    ker (φ ≫ ψ) = ker φ ↔ Disjoint (ker ψ) (range φ) := by
+  rw [disjoint_iff, ← carrier_injective.eq_iff, ← carrier_injective.eq_iff, funext_iff,
+    funext_iff]
+  refine forall_congr' fun X ↦ ?_
+  rw [carrier_inf, carrier_bot, ← disjoint_iff]
+  exact (AddMonoidHom.comap_ker _ _).symm.congr_left.trans AddSubgroup.comap_eq_ker
 
 /-- The pointwise kernel represents the categorical kernel subobject. -/
 theorem orderIsoSubobject_ker {G : ModCat.{w} C} (φ : F ⟶ G) :
@@ -585,6 +610,12 @@ theorem orderIsoSubobject_ker {G : ModCat.{w} C} (φ : F ⟶ G) :
 theorem ker_eq_top_iff {G : ModCat.{w} C} (φ : F ⟶ G) : ker φ = ⊤ ↔ φ = 0 := by
   rw [← top_le_iff, ← (range_eq_top_iff (𝟙 F)).2 inferInstance, range_le_ker_iff,
     Category.id_comp]
+
+/-- The kernel of a module map is zero exactly when the map is a monomorphism. -/
+theorem ker_eq_bot_iff {G : ModCat.{w} C} (φ : F ⟶ G) : ker φ = ⊥ ↔ Mono φ := by
+  rw [← (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι.mono_map_iff_mono φ, NatTrans.mono_iff_mono_app,
+    ← carrier_injective.eq_iff, funext_iff]
+  exact forall_congr' fun X ↦ (AddCommGrpCat.mono_iff_ker_eq_bot (φ.hom.app X)).symm
 
 /-- A submodule is a simple module exactly when it is an atom of the submodule lattice. -/
 theorem simple_toModCat_iff : Simple S.toModCat ↔ IsAtom S := by

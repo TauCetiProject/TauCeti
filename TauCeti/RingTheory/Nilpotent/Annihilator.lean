@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.Algebra.GroupWithZero.Annihilator
 public import TauCeti.RingTheory.Jacobson.TNilpotent
 
+import Mathlib.Algebra.Group.Pointwise.Set.ListOfFn
+import TauCeti.Algebra.BigOperators.Group.List
+
 /-!
 # Nil sets under the ascending chain condition on left annihilators
 
@@ -28,7 +31,8 @@ nilpotent; the module-theoretic half is `TauCeti.ModCat.exists_prod_eq_zero_of_i
   sequence `x` in `I` whose initial products `x 0 * ⋯ * x (n - 1)` are all nonzero but are killed
   on the right by each of their own factors. Fisher states it for nil subrings; the proof only
   compares left annihilators of products of members of `I` and uses that such products are
-  nilpotent, so it applies to multiplicatively closed nil sets.
+  nilpotent, so it applies to multiplicatively closed nil sets, and only the left annihilators of
+  single elements need to satisfy the chain condition.
 
 ## References
 
@@ -53,11 +57,6 @@ open Set (leftAnnihilator mem_leftAnnihilator mem_leftAnnihilator_singleton
 private def blockProd (x : ℕ → S) (i len : ℕ) : S :=
   ((List.range len).map fun l ↦ x (i + l)).prod
 
-/-- `List.range_add` for initial products, with the second factor written as a `blockProd`. -/
-private theorem prod_range_add_eq_mul_blockProd (x : ℕ → S) (i len : ℕ) :
-    ((List.range (i + len)).map x).prod = ((List.range i).map x).prod * blockProd x i len := by
-  simp [blockProd, List.range_add, List.prod_append, Function.comp_def]
-
 private theorem blockProd_succ (x : ℕ → S) (i len : ℕ) :
     blockProd x i (len + 1) = x i * blockProd x (i + 1) len := by
   simp only [blockProd, List.prod_range_succ', add_zero]
@@ -67,24 +66,6 @@ private theorem blockProd_mem {I : Set S} (hI : ∀ a ∈ I, ∀ b ∈ I, a * b 
     (hx : ∀ i, x i ∈ I) (i len : ℕ) : blockProd x i (len + 1) ∈ I :=
   List.prod_induction_nonempty (· ∈ I) (fun a b ha hb ↦ hI a ha b hb) (by simp)
     (List.forall_mem_map.2 fun _ _ ↦ hx _)
-
-/-- Iterating a selector `f` from `1`: if an invariant `Q` holds at `1` and passes from `c` to
-`c * f c`, there is a sequence `x` whose initial products all satisfy `Q`, each term being the
-value of `f` at the initial product before it. -/
-private theorem exists_seq_of_selector {Q : S → Prop} {f : S → S} (h1 : Q 1)
-    (hf : ∀ c, Q c → Q (c * f c)) :
-    ∃ x : ℕ → S, (∀ n, Q ((List.range n).map x).prod) ∧
-      ∀ n, x n = f ((List.range n).map x).prod := by
-  let c : ℕ → S := fun n ↦ Nat.rec 1 (fun _ c ↦ c * f c) n
-  have hprod (n : ℕ) : ((List.range n).map fun k ↦ f (c k)).prod = c n := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [List.prod_range_succ, ih]
-  refine ⟨fun k ↦ f (c k), fun n ↦ ?_, fun n ↦ by rw [hprod]⟩
-  rw [hprod]
-  induction n with
-  | zero => exact h1
-  | succ n ih => exact hf _ ih
 
 /-- `c` *has an infinite chain* in `I`: some sequence `z` in `I` has `c * z 0 * ⋯ * z (t - 1) ≠ 0`
 for every `t`. -/
@@ -97,45 +78,48 @@ private theorem HasChain.exists_mul {I : Set S} {c : S} (h : HasChain I c) :
   refine ⟨z 0, hzI 0, fun j ↦ z (j + 1), fun j ↦ hzI _, fun t ↦ ?_⟩
   simpa [List.prod_range_succ', mul_assoc] using hz (t + 1)
 
-variable [WellFoundedGT (Set.range (leftAnnihilator (S := S)))]
-
+open scoped Pointwise in
 /-- **Left T-nilpotent sets are nilpotent under the ascending chain condition on left
 annihilators** [Fisher 1970, Prop. 1.5]: if every sequence in `I` has a vanishing initial product,
 then all products of some fixed number of members of `I` vanish. -/
-theorem IsLeftTNilpotent.exists_prod_eq_zero {I : Set S} (hI : IsLeftTNilpotent I) :
+theorem IsLeftTNilpotent.exists_prod_eq_zero
+    [WellFoundedGT (Set.range (leftAnnihilator (S := S)))] {I : Set S} (hI : IsLeftTNilpotent I) :
     ∃ n, ∀ a : Fin n → S, (∀ i, a i ∈ I) → (List.ofFn a).prod = 0 := by
-  -- `P k` is the set of products of `k` members of `I`.
-  let P : ℕ → Set S := fun k ↦ {p | ∃ a : Fin k → S, (∀ i, a i ∈ I) ∧ (List.ofFn a).prod = p}
-  have hmono (k : ℕ) : leftAnnihilator (P k) ⊆ leftAnnihilator (P (k + 1)) := by
-    refine fun c hc ↦ mem_leftAnnihilator.2 ?_
-    rintro _ ⟨a, ha, rfl⟩
-    rw [List.ofFn_succ', List.prod_concat, ← mul_assoc,
-      mem_leftAnnihilator.1 hc _ ⟨_, fun i ↦ ha _, rfl⟩, zero_mul]
-  -- The left annihilators of the `P k` stabilize at some `m`.
+  have hmono (k : ℕ) : leftAnnihilator (I ^ k) ⊆ leftAnnihilator (I ^ (k + 1)) := by
+    refine fun c hc ↦ mem_leftAnnihilator.2 fun x hx ↦ ?_
+    rw [pow_succ] at hx
+    obtain ⟨p, hp, a, -, rfl⟩ := Set.mem_mul.1 hx
+    rw [← mul_assoc, mem_leftAnnihilator.1 hc p hp, zero_mul]
+  -- The left annihilators of the sets `I ^ k` of `k`-fold products stabilize at some `m`.
   obtain ⟨m, hm⟩ := exists_maximalFor_of_wellFoundedGT (fun _ : ℕ ↦ True)
-    (fun k ↦ Set.rangeFactorization leftAnnihilator (P k)) ⟨0, trivial⟩
-  have hstab : leftAnnihilator (P (m + 1)) = leftAnnihilator (P m) :=
+    (fun k ↦ Set.rangeFactorization leftAnnihilator (I ^ k)) ⟨0, trivial⟩
+  have hstab : leftAnnihilator (I ^ (m + 1)) = leftAnnihilator (I ^ m) :=
     congrArg Subtype.val ((hm.2 trivial (hmono m)).antisymm (hmono m))
   refine ⟨m, fun a ha ↦ by_contra fun hne ↦ ?_⟩
-  -- Outside `leftAnnihilator (P m)`, every element can be extended on the right by a member of
+  -- Outside `leftAnnihilator (I ^ m)`, every element can be extended on the right by a member of
   -- `I` without entering it, so iterating from `1` gives a sequence with nonzero initial products.
-  have step (c : S) (hc : c ∉ leftAnnihilator (P m)) : ∃ x ∈ I, c * x ∉ leftAnnihilator (P m) := by
+  have step (c : S) (hc : c ∉ leftAnnihilator (I ^ m)) :
+      ∃ x ∈ I, c * x ∉ leftAnnihilator (I ^ m) := by
     rw [← hstab] at hc
-    simp only [mem_leftAnnihilator, not_forall] at hc
-    obtain ⟨_, ⟨b, hb, rfl⟩, hcb⟩ := hc
-    refine ⟨b 0, hb 0, fun h ↦ hcb ?_⟩
-    rw [List.ofFn_succ, List.prod_cons, ← mul_assoc]
-    exact mem_leftAnnihilator.1 h _ ⟨_, fun i ↦ hb _, rfl⟩
+    simp only [mem_leftAnnihilator, not_forall, pow_succ'] at hc
+    obtain ⟨_, hmem, hc⟩ := hc
+    obtain ⟨x, hx, p, hp, rfl⟩ := Set.mem_mul.1 hmem
+    refine ⟨x, hx, fun h ↦ hc ?_⟩
+    rw [← mul_assoc, mem_leftAnnihilator.1 h p hp]
   choose! f hfI hf using step
-  obtain ⟨x, hx, hxf⟩ := exists_seq_of_selector (Q := (· ∉ leftAnnihilator (P m)))
-    (fun h ↦ hne (by simpa using mem_leftAnnihilator.1 h _ ⟨a, ha, rfl⟩)) hf
+  obtain ⟨x, hx, hxf⟩ := List.exists_seq_prod_range_of_selector
+    (Q := (· ∉ leftAnnihilator (I ^ m)))
+    (fun h ↦ hne (by
+      simpa using mem_leftAnnihilator.1 h _ (Set.mem_pow.2 ⟨fun i ↦ ⟨a i, ha i⟩, rfl⟩))) hf
   obtain ⟨n, hn⟩ := isLeftTNilpotent_iff.1 hI x fun n ↦ hxf n ▸ hfI _ (hx n)
   exact hx n (hn ▸ zero_mem_leftAnnihilator _)
 
 /-- The inductive construction in Fisher's selection lemma: a sequence `x` in `I` with nonzero
 initial products, each term having a maximal left annihilator among the members `y` of `I` for
 which the previous initial product times `y` still has an infinite chain. -/
-private theorem exists_seq_maximal {I : Set S} (h : ¬ IsLeftTNilpotent I) :
+private theorem exists_seq_maximal
+    [WellFoundedGT (Set.range fun y : S ↦ leftAnnihilator {y})] {I : Set S}
+    (h : ¬ IsLeftTNilpotent I) :
     ∃ x : ℕ → S, (∀ i, x i ∈ I) ∧ (∀ n, HasChain I ((List.range n).map x).prod) ∧
       ∀ i, ∀ y ∈ I, HasChain I (((List.range i).map x).prod * y) →
         leftAnnihilator {x i} ⊆ leftAnnihilator {y} →
@@ -145,7 +129,7 @@ private theorem exists_seq_maximal {I : Set S} (h : ¬ IsLeftTNilpotent I) :
         leftAnnihilator {y'} = leftAnnihilator {y} := by
     obtain ⟨y, hy, hmax⟩ := exists_maximalFor_of_wellFoundedGT
       (fun y ↦ y ∈ I ∧ HasChain I (c * y))
-      (fun y ↦ Set.rangeFactorization leftAnnihilator {y}) hc.exists_mul
+      (Set.rangeFactorization fun y : S ↦ leftAnnihilator {y}) hc.exists_mul
     exact ⟨y, hy.1, hy.2, fun y' hy'I hy' hle ↦
       congrArg Subtype.val ((hmax ⟨hy'I, hy'⟩ hle).antisymm hle)⟩
   choose! g hgI hgC hgmax using sel
@@ -153,17 +137,20 @@ private theorem exists_seq_maximal {I : Set S} (h : ¬ IsLeftTNilpotent I) :
     simp only [isLeftTNilpotent_iff, not_forall, not_exists] at h
     obtain ⟨z, hzI, hz⟩ := h
     exact ⟨z, hzI, fun t ↦ by simpa using hz t⟩
-  obtain ⟨x, hx, hxg⟩ := exists_seq_of_selector h1 hgC
+  obtain ⟨x, hx, hxg⟩ := List.exists_seq_prod_range_of_selector h1 hgC
   refine ⟨x, fun i ↦ hxg i ▸ hgI _ (hx i), hx, fun i ↦ ?_⟩
   rw [hxg i]
   exact hgmax _ (hx i)
 
 /-- **Fisher's selection lemma** [Fisher 1972, Lemma 1.3]. Under the ascending chain condition on
-left annihilators, if a multiplicatively closed set `I` of nilpotent elements is not left
-T-nilpotent, there is a sequence `x` in `I` whose initial products `x 0 * ⋯ * x (n - 1)` are all
-nonzero, while each of them is killed on the right by each of its own factors `x i`, `i < n`. -/
-theorem exists_seq_of_not_isLeftTNilpotent {I : Set S} (hI : ∀ a ∈ I, ∀ b ∈ I, a * b ∈ I)
-    (hnil : ∀ a ∈ I, IsNilpotent a) (h : ¬ IsLeftTNilpotent I) :
+the left annihilators of single elements, if a multiplicatively closed set `I` of nilpotent
+elements is not left T-nilpotent, there is a sequence `x` in `I` whose initial products
+`x 0 * ⋯ * x (n - 1)` are all nonzero, while each of them is killed on the right by each of its own
+factors `x i`, `i < n`. -/
+theorem exists_seq_of_not_isLeftTNilpotent
+    [WellFoundedGT (Set.range fun y : S ↦ leftAnnihilator {y})] {I : Set S}
+    (hI : ∀ a ∈ I, ∀ b ∈ I, a * b ∈ I) (hnil : ∀ a ∈ I, IsNilpotent a)
+    (h : ¬ IsLeftTNilpotent I) :
     ∃ x : ℕ → S, (∀ i, x i ∈ I) ∧ (∀ n, ((List.range n).map x).prod ≠ 0) ∧
       ∀ i n, i < n → ((List.range n).map x).prod * x i = 0 := by
   obtain ⟨x, hxI, hxC, hmax⟩ := exists_seq_maximal h
@@ -174,7 +161,7 @@ theorem exists_seq_of_not_isLeftTNilpotent {I : Set S} (hI : ∀ a ∈ I, ∀ b 
   have hblock (i len : ℕ) :
       leftAnnihilator {blockProd x i (len + 1)} = leftAnnihilator {x i} := by
     refine hmax i _ (blockProd_mem hI hxI i len) ?_ fun a ha ↦ ?_
-    · rw [← prod_range_add_eq_mul_blockProd, ← add_assoc]
+    · rw [blockProd, ← List.prod_range_add, ← add_assoc]
       exact hxC _
     · rw [mem_leftAnnihilator_singleton] at ha ⊢
       rw [blockProd_succ, ← mul_assoc, ha, zero_mul]
@@ -189,7 +176,7 @@ theorem exists_seq_of_not_isLeftTNilpotent {I : Set S} (hI : ∀ a ∈ I, ∀ b 
   have hwx : leftAnnihilator {w * x i} = leftAnnihilator {x i} := by
     refine hmax i _ (hI _ (blockProd_mem hI hxI i len) _ (hxI i)) ?_ fun a ha ↦ ?_
     · refine ⟨fun t ↦ x (i + 1 + t), fun _ ↦ hxI _, fun t h0 ↦ hP' t ?_⟩
-      rw [prod_range_add_eq_mul_blockProd, ← hw, blockProd_succ, ← h0]
+      rw [List.prod_range_add, ← blockProd, ← hw, blockProd_succ, ← h0]
       simp only [blockProd, mul_assoc]
     · rw [mem_leftAnnihilator_singleton] at ha ⊢
       rw [hw, blockProd_succ, ← mul_assoc, ← mul_assoc, ha, zero_mul, zero_mul]

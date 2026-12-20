@@ -28,7 +28,7 @@ transported along equivalences.
 
 * `CategoryTheory.isNoetherianObject_iff_of_orderIso`,
   `CategoryTheory.isArtinianObject_iff_of_orderIso`: an object is Noetherian (Artinian) iff any
-  partial order isomorphic to its subobject lattice satisfies the ascending (descending) chain
+  preorder isomorphic to its subobject lattice satisfies the ascending (descending) chain
   condition.
 * `CategoryTheory.Equivalence.subobjectOrderIso_mk`: it sends the subobject represented by a
   monomorphism `f` to the one represented by `e.functor.map f`.
@@ -43,18 +43,18 @@ namespace CategoryTheory
 
 universe v₁ v₂ u₁ u₂ w
 
-/-- An object is Noetherian iff any partial order isomorphic to its subobject lattice satisfies the
+/-- An object is Noetherian iff any preorder isomorphic to its subobject lattice satisfies the
 ascending chain condition. -/
 theorem isNoetherianObject_iff_of_orderIso {C : Type u₁} [Category.{v₁} C] {X : C}
-    {α : Type w} [PartialOrder α] (e : Subobject X ≃o α) :
+    {α : Type w} [Preorder α] (e : Subobject X ≃o α) :
     IsNoetherianObject X ↔ WellFoundedGT α := by
   rw [IsNoetherianObject, ObjectProperty.is_iff, isNoetherianObject]
   exact ⟨fun _ ↦ e.symm.strictMono.wellFoundedGT, fun _ ↦ e.strictMono.wellFoundedGT⟩
 
-/-- An object is Artinian iff any partial order isomorphic to its subobject lattice satisfies the
+/-- An object is Artinian iff any preorder isomorphic to its subobject lattice satisfies the
 descending chain condition. -/
 theorem isArtinianObject_iff_of_orderIso {C : Type u₁} [Category.{v₁} C] {X : C}
-    {α : Type w} [PartialOrder α] (e : Subobject X ≃o α) :
+    {α : Type w} [Preorder α] (e : Subobject X ≃o α) :
     IsArtinianObject X ↔ WellFoundedLT α := by
   rw [IsArtinianObject, ObjectProperty.is_iff, isArtinianObject]
   exact ⟨fun _ ↦ e.symm.strictMono.wellFoundedLT, fun _ ↦ e.strictMono.wellFoundedLT⟩
