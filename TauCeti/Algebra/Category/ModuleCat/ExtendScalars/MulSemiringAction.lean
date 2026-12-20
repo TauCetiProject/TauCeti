@@ -52,6 +52,8 @@ theorem extendScalarsRep_apply (g : G)
     extendScalarsRep (L := L) G N g v =
       (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv
         (g • (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).hom v) := by
+  -- The restricted carrier uses Module.compHom. Restricting the linear equivalence
+  -- keeps both underlying functions of the scalar extension isomorphism.
   unfold extendScalarsRep
   erw [Representation.transport_apply, Representation.ofDistribMulAction_apply_apply]
   rfl

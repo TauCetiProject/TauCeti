@@ -168,7 +168,8 @@ private def descendInvariants :
       (D.representation.restrictScalars ((σ : K →+* K).eqLocus (RingHom.id K))).invariants :=
   let C := (σ : K →+* K).eqLocus (RingHom.id K)
   LinearEquiv.ofEq (D.representation.invariants.restrictScalars C)
-    (D.representation.restrictScalars C).invariants (by ext; simp)
+    (D.representation.restrictScalars C).invariants
+    (Representation.invariants_restrictScalars C D.representation).symm
 
 private def cokerDescendMap :
     (D.descend h).carrier →ₗ[(σ : K →+* K).eqLocus (RingHom.id K)] (D.cokerRep h).invariants :=

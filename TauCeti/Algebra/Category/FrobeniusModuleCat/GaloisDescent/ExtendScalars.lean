@@ -102,6 +102,7 @@ private def toDescendOfExtendScalarsLinear :
     M.carrier →ₗ[K] ((ofExtendScalars G h M hτ).descend h).carrier :=
   ((ModuleCat.extendRestrictScalarsAdj (algebraMap K L)).unit.app M.carrier).hom.codRestrict
     (ofExtendScalars G h M hτ).representation.invariants fun m g ↦ by
+      -- The adjunction unit takes values in the restricted carrier of the extension.
       erw [ModuleCat.extendRestrictScalarsAdj_unit_app_apply]
       exact (ofExtendScalars_representation_tmul G h M hτ g (1 : L) m).trans (by rw [smul_one])
 
@@ -117,6 +118,7 @@ private theorem toDescendOfExtendScalarsLinear_injective :
   apply (LinearMap.injective_codRestrict_iff _).mpr
   intro x y he
   apply ModuleCat.ExtendScalars.oneTmul_injective (S := L) M.carrier
+  -- Here he uses the linear map underlying the unit in the restricted module.
   erw [ModuleCat.extendRestrictScalarsAdj_unit_app_apply,
     ModuleCat.extendRestrictScalarsAdj_unit_app_apply] at he
   rw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
