@@ -12,10 +12,12 @@ public import Mathlib.Basic.Sign.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Algebra.Module.Determinant
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.MetricSpace.Thickening
@@ -46,10 +48,11 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
 
 ## Main declarations
 
-* `ContinuousLinearMap.det_id`, `ContinuousLinearMap.det_comp`, `ContinuousLinearMap.det_smul`,
-  `ContinuousLinearMap.det_piMap`, `ContinuousLinearMap.det_prodMap`: the determinant of the
-  identity, of a composition, of a scalar multiple, of a coordinatewise endomorphism of a finite
-  dependent product and of a product of two endomorphisms.
+* `ContinuousLinearMap.det_id`, `ContinuousLinearMap.det_one`, `ContinuousLinearMap.det_comp`,
+  `ContinuousLinearMap.det_mul`, `ContinuousLinearMap.det_smul`, `ContinuousLinearMap.det_piMap`,
+  `ContinuousLinearMap.det_prodMap`: the determinant of the identity, of a composition or product,
+  of a scalar multiple, of a coordinatewise endomorphism of a finite dependent product and of a
+  product of two endomorphisms.
 * `ContinuousLinearMap.det_fst_prod_smul_snd`: the map `(x, y) ↦ (x, c • y)` on `M × M'` has
   determinant `c ^ finrank R M'`.
 * `ContinuousLinearMap.det_conj`: conjugating by a continuous linear equivalence preserves the
@@ -75,6 +78,9 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
   determinant.
 * `IsCompact.exists_pos_forall_dist_lt_normalizeDet`: near a compact set of maps of determinant
   one, the determinant is positive and `normalizeDet` moves maps by less than any given `ε`.
+* `ContinuousLinearMap.isUnit_iff_isUnit_det`, `ContinuousLinearMap.isInvertible_iff_isUnit_det`:
+  over a complete field, a continuous linear endomorphism of a finite-dimensional space is a unit,
+  or equivalently invertible, exactly when its determinant is a unit.
 * `TauCeti.det_pos_of_continuous_of_forall_det_ne_zero`: a continuous family of endomorphisms of a
   real normed space over a preconnected space with nonvanishing determinants has positive
   determinants if one of them is positive; for instance the Jacobian determinants of a continuous
@@ -96,10 +102,20 @@ variable {R M : Type*} [CommRing R] [TopologicalSpace M] [AddCommGroup M] [Modul
 theorem det_id : (ContinuousLinearMap.id R M).det = 1 :=
   LinearMap.det_id
 
+/-- The identity `1` has determinant one. -/
+@[simp]
+theorem det_one : (1 : M →L[R] M).det = 1 :=
+  det_id
+
 /-- The determinant of a composition is the product of the determinants. -/
 @[simp]
 theorem det_comp (f g : M →L[R] M) : (f ∘L g).det = f.det * g.det :=
   LinearMap.det_comp (f : M →ₗ[R] M) g
+
+/-- The determinant of a product is the product of the determinants. -/
+@[simp]
+theorem det_mul (f g : M →L[R] M) : (f * g).det = f.det * g.det :=
+  det_comp f g
 
 /-- Multiplying a map by a scalar `c` multiplies its determinant by `c ^ finrank R M`. -/
 @[simp]
@@ -246,6 +262,18 @@ theorem det_one_add_ne_zero {T : E →L[𝕜] E} (hT : ‖T‖ < 1) : (1 + T).de
   have h := T.le_opNorm x
   rw [hTx, norm_neg] at h
   exact (h.trans_lt (mul_lt_of_lt_one_left (norm_pos_iff.2 hne) hT)).false
+
+/-- A continuous linear endomorphism of a finite-dimensional space over a complete field is a
+unit exactly when its determinant is. -/
+theorem isUnit_iff_isUnit_det [CompleteSpace 𝕜] (f : E →L[𝕜] E) : IsUnit f ↔ IsUnit f.det :=
+  haveI := FiniteDimensional.completeSpace 𝕜 E
+  isUnit_iff_isUnit_toLinearMap.trans (LinearMap.isUnit_iff_isUnit_det _)
+
+/-- A continuous linear endomorphism of a finite-dimensional space over a complete field is
+invertible exactly when its determinant is a unit. -/
+theorem isInvertible_iff_isUnit_det [CompleteSpace 𝕜] (f : E →L[𝕜] E) :
+    f.IsInvertible ↔ IsUnit f.det :=
+  isInvertible_iff_isUnit.trans f.isUnit_iff_isUnit_det
 
 end NormLtOne
 

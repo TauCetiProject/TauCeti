@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.LowDimTopology.Bordered.Grading.TypeAA.Basic
 
 /-!
-# Integer lifts of the gradings of type `AA` bimodules
+# Integer lifts of the gradings of type `AA` bimodules, their morphisms and homotopies
 
 The bordered algebras `A` and `B` of Lipshitz, Ozsváth and Thurston are graded by nonabelian
 groups `G_A` and `G_B` with distinguished central elements, and a type `AA` bimodule `_B M_A` by a
@@ -43,7 +43,10 @@ The same lift applies to morphisms. A morphism of graded type `AA` bimodules hom
 bimodules, which have degree `c = 1`, the morphism is integer graded
 (`TauCeti.UngradedAInfinityBimoduleHom.IsHomogeneous.isIntGraded_coarsenGrading`), and so it is a
 morphism between the `ℤ`-cochain specializations of the two bimodules, with the same components
-(`TauCeti.UngradedAInfinityBimoduleHom.IsHomogeneous.toAInfinityBimoduleHom`).
+(`TauCeti.UngradedAInfinityBimoduleHom.IsHomogeneous.toAInfinityBimoduleHom`). Likewise a homotopy
+homogeneous for such a degree, whose component `h_{i,1,j}` has degree `c λ^{i+j+1}` lifting to
+`-i - j - 1`, is a homotopy between the specializations of the two morphisms
+(`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.IsHomogeneous.toGradedHomotopy`).
 
 ## Main definitions
 
@@ -52,6 +55,9 @@ morphism between the `ℤ`-cochain specializations of the two bimodules, with th
 * `TauCeti.UngradedAInfinityBimoduleHom.IsHomogeneous.toAInfinityBimoduleHom`: in characteristic
   two, a homogeneous morphism of graded type `AA` bimodules whose degree lifts to `0`, as a
   morphism of their `ℤ`-cochain specializations.
+* `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.IsHomogeneous.toGradedHomotopy`: in
+  characteristic two, a homogeneous homotopy between such morphisms, as a homotopy between their
+  `ℤ`-cochain specializations.
 
 ## Main results
 
@@ -64,6 +70,9 @@ morphism between the `ℤ`-cochain specializations of the two bimodules, with th
   morphism whose degree lifts to `0` is integer graded by the lifted gradings.
 * `TauCeti.UngradedAInfinityBimoduleHom.IsHomogeneous.component_toAInfinityBimoduleHom`: the
   components of the morphism of `ℤ`-cochain specializations.
+* `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.IsHomogeneous.isIntGraded_coarsenGrading` and
+  `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.IsHomogeneous.component_toGradedHomotopy`: the
+  same for homotopies.
 
 ## References
 
@@ -295,6 +304,78 @@ theorem component_toAInfinityBimoduleHom (i j : ℕ) (x : M) (b : Fin i → B) (
   UngradedAInfinityBimoduleHom.component_toAInfinityBimoduleHom ..
 
 end IsHomogeneous
+
+namespace Homotopy.IsHomogeneous
+
+variable {g : UngradedAInfinityBimoduleHom Mm Mm'} {H : Homotopy f g}
+
+/-- **A homogeneous homotopy of graded type `AA` bimodules is integer graded by an integer lift.**
+For an integer lift `φ_A`, `φ_B`, `ψ` as in
+`TauCeti.UngradedAInfinityBimoduleHom.IsHomogeneous.isIntGraded_coarsenGrading`, a homotopy
+homogeneous for a degree `c` with `φ_A(c) = 0` has component `h_{i,1,j}` of cohomological degree
+`-i - j - 1` for the lifted gradings. -/
+theorem isIntGraded_coarsenGrading (hH : H.IsHomogeneous Bg Ag Mg Mg' l c)
+    (φA : GA →* Multiplicative ℤ) (φB : GB →* Multiplicative ℤ) (ψ : S → ℤ)
+    (hl : φA l = Multiplicative.ofAdd 1)
+    (hψA : ∀ (g : GA) (s : S), ψ (g • s) = ψ s - (φA g).toAdd)
+    (hψB : ∀ (h : GB) (s : S), ψ (op h • s) = ψ s - (φB h).toAdd) (hc : φA c = 1) :
+    H.IsIntGraded (coarsenGrading Bg fun h ↦ (φB h).toAdd)
+      (coarsenGrading Ag fun g ↦ (φA g).toAdd) (coarsenGrading Mg ψ) (coarsenGrading Mg' ψ) :=
+  Homotopy.isIntGraded_iff.2 fun i j _ _ _ _ _ _ hb hx ha ↦ by
+    convert UngradedAInfinityBimodule.IsGraded.apply_mem_coarsenGrading φA φB ψ hl hψA hψB hc
+      (H.map i j) (i + j + 1 : ℕ) (fun _ _ _ _ _ _ hb ha hx ↦ by
+        simpa only [zpow_natCast] using hH.map_mem hb ha hx) hb hx ha using 2
+    push_cast
+    ring
+
+variable [CharP R 2] [DecidableEq S] {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜]
+  [DirectSum.Decomposition 𝒜] {ℬ : ℤ → Submodule R B} [SetLike.GradedMul ℬ]
+  [DirectSum.Decomposition ℬ]
+
+/-- **The `ℤ`-cochain specialization of a homogeneous homotopy of graded type `AA` bimodules**, in
+characteristic two. Under the hypotheses of
+`TauCeti.UngradedAInfinityBimoduleHom.IsHomogeneous.toAInfinityBimoduleHom`, a homotopy between
+two morphisms homogeneous of a degree `c` with `φ_A(c) = 0`, itself homogeneous for `c`, is a
+homotopy between their `ℤ`-cochain specializations, with the same components
+(`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.IsHomogeneous.component_toGradedHomotopy`). -/
+noncomputable def toGradedHomotopy (hH : H.IsHomogeneous Bg Ag Mg Mg' l c)
+    (hf : f.IsHomogeneous Bg Ag Mg Mg' l c) (hg : g.IsHomogeneous Bg Ag Mg Mg' l c)
+    (hMm : Mm.IsGraded Bg Ag Mg l) (hMm' : Mm'.IsGraded Bg Ag Mg' l)
+    (φA : GA →* Multiplicative ℤ) (φB : GB →* Multiplicative ℤ) (ψ : S → ℤ)
+    (hl : φA l = Multiplicative.ofAdd 1)
+    (hψA : ∀ (g : GA) (s : S), ψ (g • s) = ψ s - (φA g).toAdd)
+    (hψB : ∀ (h : GB) (s : S), ψ (op h • s) = ψ s - (φB h).toAdd) (hc : φA c = 1)
+    (h𝒜 : IsNonUnitalDGAlgebra 𝒜 dA) (hℬ : IsNonUnitalDGAlgebra ℬ dB)
+    (h𝒜A : ∀ k, 𝒜 k ≤ coarsenGrading Ag (fun g ↦ (φA g).toAdd) k)
+    (hℬB : ∀ k, ℬ k ≤ coarsenGrading Bg (fun h ↦ (φB h).toAdd) k)
+    (hM : DirectSum.IsInternal Mg) (hM' : DirectSum.IsInternal Mg') :
+    AInfinityBimoduleHom.Homotopy
+      (hf.toAInfinityBimoduleHom hMm hMm' φA φB ψ hl hψA hψB hc h𝒜 hℬ h𝒜A hℬB hM hM')
+      (hg.toAInfinityBimoduleHom hMm hMm' φA φB ψ hl hψA hψB hc h𝒜 hℬ h𝒜A hℬB hM hM') :=
+  H.toGradedHomotopy hℬ h𝒜 _ _ _ _ <| by
+    rw [InternalGrading.coarsen_piece, InternalGrading.coarsen_piece]
+    exact (hH.isIntGraded_coarsenGrading φA φB ψ hl hψA hψB hc).of_le hℬB h𝒜A
+
+variable (hH : H.IsHomogeneous Bg Ag Mg Mg' l c) (hf : f.IsHomogeneous Bg Ag Mg Mg' l c)
+  (hg : g.IsHomogeneous Bg Ag Mg Mg' l c) (hMm : Mm.IsGraded Bg Ag Mg l)
+  (hMm' : Mm'.IsGraded Bg Ag Mg' l) (φA : GA →* Multiplicative ℤ)
+  (φB : GB →* Multiplicative ℤ) (ψ : S → ℤ) (hl : φA l = Multiplicative.ofAdd 1)
+  (hψA : ∀ (g : GA) (s : S), ψ (g • s) = ψ s - (φA g).toAdd)
+  (hψB : ∀ (h : GB) (s : S), ψ (op h • s) = ψ s - (φB h).toAdd) (hc : φA c = 1)
+  (h𝒜 : IsNonUnitalDGAlgebra 𝒜 dA) (hℬ : IsNonUnitalDGAlgebra ℬ dB)
+  (h𝒜A : ∀ k, 𝒜 k ≤ coarsenGrading Ag (fun g ↦ (φA g).toAdd) k)
+  (hℬB : ∀ k, ℬ k ≤ coarsenGrading Bg (fun h ↦ (φB h).toAdd) k) (hM : DirectSum.IsInternal Mg)
+  (hM' : DirectSum.IsInternal Mg')
+
+/-- The component of the `ℤ`-cochain specialization of a homogeneous homotopy of graded type `AA`
+bimodules, with `i` left and `j` right inputs, is the component `h_{i,1,j}` of the homotopy. -/
+@[simp]
+theorem component_toGradedHomotopy (i j : ℕ) (x : M) (b : Fin i → B) (a : Fin j → A) :
+    (hH.toGradedHomotopy hf hg hMm hMm' φA φB ψ hl hψA hψB hc h𝒜 hℬ h𝒜A hℬB hM
+        hM').component i j x b a = H.map i j b a x :=
+  UngradedAInfinityBimoduleHom.Homotopy.component_toGradedHomotopy ..
+
+end Homotopy.IsHomogeneous
 
 end UngradedAInfinityBimoduleHom
 

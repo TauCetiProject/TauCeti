@@ -21,8 +21,10 @@ import TauCeti.RepresentationTheory.Invariants
 # Galois descent of difference modules
 
 Let `L/K` have a finite Galois group and let the coefficient automorphisms on `K` and `L` be
-compatible. A semilinear action of the group on a difference module over `L` that commutes
-with the difference operator restricts the operator to the invariant vectors. Extending
+compatible. Let `γ` be the automorphism of the group that conjugation by the coefficient
+automorphism of `L` induces. A semilinear action `ρ` of the group on a difference module over `L`
+with `ρ (γ g) ∘ Φ = Φ ∘ ρ g` restricts the difference operator `Φ` to the invariant vectors. The
+identity automorphism `γ` gives the actions that commute with `Φ`. Extending
 scalars on the descended module recovers the original module by a horizontal isomorphism.
 The descended module has the same rank over `K` as the original module has over `L`.
 Equivariant horizontal maps restrict to the fixed vectors, and every horizontal map between
@@ -49,10 +51,14 @@ section CommRing
 variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
   {G : Type*} [Group G] [MulSemiringAction G L] {τ : L ≃+* L}
 
-/-- A semilinear action on a difference module that commutes with its operator. -/
+/-- A semilinear action on a difference module that is compatible with its operator `Φ`: for an
+automorphism `γ` of the group, `ρ (γ g) ∘ Φ = Φ ∘ ρ g`. If the group is the Galois group of `L/K`
+and `τ` is the coefficient automorphism, then `γ` is the conjugation `g ↦ τ g τ⁻¹`. For
+`γ = MulEquiv.refl G` the action commutes with `Φ`. -/
 @[ext]
 structure GaloisDescentData (G : Type*) [Group G] [MulSemiringAction G L]
-    (K : Type u) [CommRing K] [Algebra K L] (M : FrobeniusModuleCat (τ : L →+* L)) where
+    (K : Type u) [CommRing K] [Algebra K L] (γ : G ≃* G)
+    (M : FrobeniusModuleCat (τ : L →+* L)) where
   /-- The linear representation over the base ring. -/
   representation : Representation K G ((ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier)
   /-- The action intertwines scalar multiplication with the action on the coefficient ring. -/
@@ -60,13 +66,15 @@ structure GaloisDescentData (G : Type*) [Group G] [MulSemiringAction G L]
     representation g ((a • (v : M.carrier) : M.carrier) :
       (ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier) =
         ((g • a) • (representation g v : M.carrier) : M.carrier)
-  /-- Every action operator commutes with the difference operator. -/
-  commute_frobenius (g : G) (v : ((ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier)) :
-    representation g (M.frobenius v) = M.frobenius (representation g v)
+  /-- The difference operator carries the action of `g` to the action of `γ g`. -/
+  representation_frobenius (g : G)
+      (v : ((ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier)) :
+    representation (γ g) (M.frobenius v) = M.frobenius (representation g v)
 
 namespace GaloisDescentData
 
-variable {M N : FrobeniusModuleCat (τ : L →+* L)} (D : GaloisDescentData G K M)
+variable {γ : G ≃* G} {M N : FrobeniusModuleCat (τ : L →+* L)}
+  (D : GaloisDescentData G K γ M)
   {σ : K ≃+* K}
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
 
@@ -105,8 +113,8 @@ private theorem frobenius_mem_invariants_iff
   simp only [Representation.mem_invariants]
   constructor <;> intro hv g
   · apply M.frobenius_bijective.injective
-    rw [← D.commute_frobenius, hv g]
-  · rw [D.commute_frobenius, hv g]
+    rw [← D.representation_frobenius, hv (γ g)]
+  · rw [← γ.apply_symm_apply g, D.representation_frobenius, hv (γ.symm g)]
 
 include h in
 private def restrictedFrobenius :
@@ -176,7 +184,7 @@ theorem descend_frobenius_val (v : (D.descend h).carrier) :
   rw [frobenius_ofFrobenius]
   exact D.invariantFrobenius_apply_val h v
 
-variable (E : GaloisDescentData G K N)
+variable (E : GaloisDescentData G K γ N)
 
 /-- A horizontal map is equivariant if it also intertwines the descent actions. -/
 def IsEquivariant (f : M ⟶ N) : Prop :=
@@ -235,7 +243,7 @@ theorem isEquivariant_id : D.IsEquivariant D (𝟙 M) := by
 
 variable {D E} in
 /-- The composite of equivariant horizontal maps intertwines the descent actions. -/
-theorem IsEquivariant.comp {P : FrobeniusModuleCat (τ : L →+* L)} {J : GaloisDescentData G K P}
+theorem IsEquivariant.comp {P : FrobeniusModuleCat (τ : L →+* L)} {J : GaloisDescentData G K γ P}
     {f : M ⟶ N} {g : N ⟶ P} (hf : D.IsEquivariant E f) (hg : E.IsEquivariant J g) :
     D.IsEquivariant J (f ≫ g) := by
   rw [IsEquivariant, comp_hom_f, Functor.map_comp, ModuleCat.hom_comp]
@@ -253,7 +261,7 @@ theorem descendMap_id : D.descendMap h D (𝟙 M) D.isEquivariant_id = 𝟙 (D.d
 
 /-- The composite of descended maps is the descent of the original composite. -/
 @[simp, reassoc]
-theorem descendMap_comp {P : FrobeniusModuleCat (τ : L →+* L)} (J : GaloisDescentData G K P)
+theorem descendMap_comp {P : FrobeniusModuleCat (τ : L →+* L)} (J : GaloisDescentData G K γ P)
     {f : M ⟶ N} {g : N ⟶ P} (hf : D.IsEquivariant E f) (hg : E.IsEquivariant J g) :
     D.descendMap h E f hf ≫ E.descendMap h J g hg =
       D.descendMap h J (f ≫ g) (hf.comp hg) := by
@@ -360,10 +368,11 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
 
 namespace GaloisDescentData
 
-variable {M N : FrobeniusModuleCat (τ : L →+* L)} (D : GaloisDescentData G K M)
+variable {γ : G ≃* G} {M N : FrobeniusModuleCat (τ : L →+* L)}
+  (D : GaloisDescentData G K γ M)
   {σ : K ≃+* K}
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
-  (E : GaloisDescentData G K N)
+  (E : GaloisDescentData G K γ N)
 
 private theorem extendInvariants_bijective : Function.Bijective (D.extendInvariants h) :=
   (GaloisDescent.liftBaseChange_invariants_bijective_of_isGaloisGroup D.map_smul).comp

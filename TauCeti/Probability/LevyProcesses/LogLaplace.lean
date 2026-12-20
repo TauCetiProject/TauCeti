@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.InfinitelyDivisible.LogLaplace
+public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Basic
 public import TauCeti.Probability.LevyProcesses.Triplet
 
 /-!

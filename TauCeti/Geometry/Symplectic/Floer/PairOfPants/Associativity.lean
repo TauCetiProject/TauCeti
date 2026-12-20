@@ -53,7 +53,9 @@ stated, and `N`, `N'` are the neck data of the two compositions
   nonzero Hamiltonian is the output Hamiltonian `Hout`
   (`TauCeti.Floer.associativityPerturbation_eq_pairOfPantsPerturbation_single_inf`, and
   `TauCeti.Floer.associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation` in
-  the positive end chart `φ'_∞`), whose end Hamiltonian there is `H'(t, y) = -Hout(-t, y)`
+  the positive end chart `φ'_∞`, componentwise
+  `TauCeti.Floer.associativityPerturbation_components_positiveEndChart_inf`), whose end
+  Hamiltonian there is `H'(t, y) = -Hout(-t, y)`
   (by the general `TauCeti.Floer.positiveEndHamiltonian_single_inf` of the end charts);
   there the neck data vanish, and the family is the datum `Σ_τ` of the moving input ends on the
   part `s > 0` of every input end and the part `s ≤ -1` of the output end
@@ -444,6 +446,23 @@ theorem associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbatio
         (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) := by
   refine associativityPerturbation_eq_pairOfPantsPerturbation_single_inf hL τ hHout ?_
   rwa [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+
+/-- Beyond the height `2` of the output end, read in the positive end chart `φ'_∞`, the components
+of the associativity family in the directions `1` and `i` are those of the pair-of-pants datum
+whose only nonzero Hamiltonian is the output Hamiltonian `Hout`, the end form of the theorems on
+spheres with moving input ends. -/
+theorem associativityPerturbation_components_positiveEndChart_inf (hL : 2 < L) (τ : ℝ)
+    (hHout : Periodic Hout 1) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    (fun y ↦ associativityPerturbation H Hout G G' L τ
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) =
+      (fun y ↦ pairOfPantsPerturbation (Pi.single inf Hout)
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
+    (fun y ↦ associativityPerturbation H Hout G G' L τ
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I) =
+      fun y ↦ pairOfPantsPerturbation (Pi.single inf Hout)
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I := by
+  simp only [associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation (H := H)
+    (G := G) (G' := G') hL τ hHout hζ, and_self]
 
 /-- **On the input ends the family is the datum of the moving input ends.** For `L > 2` and every
 `τ`, on the part `s > 0` of the input end `i` of the configuration at `τ`, the family is the datum
