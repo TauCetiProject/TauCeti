@@ -313,9 +313,7 @@ theorem exists_cupPairing_self_sub_cupPairing_suspensionCanonicalClass_eq
             (suspensionCanonicalClass hK hs ht G)) e =
         2 * c * (a + 1 - g) := by
   -- The monodromy `φ⁻¹` of `T_(φ⁻¹)` preserves the fundamental class of `M`.
-  have hψ := φ.symm.mapFundamentalClass_toHomologicalOrientation hE hE o o (by simp)
-    fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)
-  rw [Diffeomorph.symm_toHomeomorph] at hψ
+  have hψ := φ.mapFundamentalClass_symm_toHomologicalOrientation hE hE o o (by simp) hφ
   obtain ⟨a, c, he⟩ :=
     MappingTorus.exists_isOfFinAddOrder_sub_smul_add_smul_integralCup_integralBasisAddCircleProd
       φ.toHomeomorph.symm (o.toHomologicalOrientation hE) hE hψ
@@ -363,9 +361,7 @@ theorem sign_baseChange_tmul_two_smul_sub_suspensionCanonicalClass_apply_of_pos
       TopCat.singularCohomologyMap (addCircleProdIso φ).hom 2
         (suspensionCanonicalClass hK hs ht G))) z) = SignType.sign c := by
   -- The monodromy `φ⁻¹` of `T_(φ⁻¹)` preserves the fundamental class of `M`.
-  have hψ := φ.symm.mapFundamentalClass_toHomologicalOrientation hE hE o o (by simp)
-    fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)
-  rw [Diffeomorph.symm_toHomeomorph] at hψ
+  have hψ := φ.mapFundamentalClass_symm_toHomologicalOrientation hE hE o o (by simp) hφ
   exact sign_baseChange_tmul_two_smul_sub_addCircleProd_apply_of_pos _ 1 y o₄ hn f hf _
     (o.toHomologicalOrientation hE) hE hψ hv hY he
     (isOfFinAddOrder_singularCohomologyMap_suspensionCanonicalClass_sub_smul hK hs ht G hφ hE hKo

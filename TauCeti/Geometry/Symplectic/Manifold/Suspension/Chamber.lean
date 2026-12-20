@@ -53,7 +53,7 @@ nonpullback label (`c ≠ 0`) of nonnegative dimension lie in the chamber where 
 The half of the positive cone used here does not depend on `L`. Modulo torsion a real class of
 positive square is `y = α t + β v` with `αβ > 0`, and it pairs positively with `t + L v`, `L > 0`,
 exactly when `α, β > 0`, that is, when `y · t > 0`
-(`TauCeti.SmoothMappingTorus.baseChange_apply_tmul_add_smul_tmul_pos_iff`). So the chamber
+(`LinearMap.BilinForm.baseChange_apply_tmul_add_smul_tmul_pos_iff`). So the chamber
 statement holds for every class of positive square pairing positively with `t`
 (`TauCeti.SmoothMappingTorus.sign_baseChange_tmul_two_smul_sub_apply_of_pos`), with no choice of
 the coefficient `L` of `[Ω]`.
@@ -88,9 +88,6 @@ every `ℤ`-valued bilinear form annihilates.
 * `TauCeti.SmoothMappingTorus.sign_baseChange_tmul_two_smul_sub_apply`: under the same
   hypotheses, for a hyperbolic pair spanning `H` modulo torsion, the sign of `l · y` is the sign of
   `c` for every real class `y` with `y · y > 0` and `y · [Ω] > 0`.
-* `TauCeti.SmoothMappingTorus.baseChange_apply_tmul_add_smul_tmul_pos_iff`: a real class of
-  positive square pairs positively with `t + L v`, `L > 0`, exactly when it pairs positively with
-  `t`.
 * `TauCeti.SmoothMappingTorus.sign_baseChange_tmul_two_smul_sub_apply_of_pos`: the sign of `l · y`
   is the sign of `c` for every real class `y` with `y · y > 0` and `y · t > 0`.
 
@@ -210,13 +207,11 @@ theorem sign_baseChange_tmul_two_smul_sub_apply {𝕜 : Type*} [Field 𝕜] [Lin
   set Bk := B.baseChange 𝕜
   set Q := Bk.toQuadraticMap
   set Ω := (1 : 𝕜) ⊗ₜ[ℤ] t + L • (1 : 𝕜) ⊗ₜ[ℤ] v
-  have : FiniteDimensional 𝕜 (𝕜 ⊗[ℤ] H) := Module.finite_of_finrank_eq_succ
-    (BilinForm.finrank_tensorProduct_eq_two_of_isOfFinAddOrder_span ht hvt htv hspan)
-  have hsymm : Bk.IsSymm := BilinForm.isSymm_iff.mpr <| BilinForm.IsSymm.baseChange 𝕜 <|
-    BilinForm.isSymm_iff.mp (BilinForm.isSymm_of_isOfFinAddOrder_span (hvt.trans htv.symm) hspan)
-  have hpolar (x z : 𝕜 ⊗[ℤ] H) : QuadraticMap.polar Q x z = 2 * Bk x z := by
-    rw [LinearMap.BilinMap.polar_toQuadraticMap, hsymm.eq z x]
-    ring
+  have := BilinForm.finiteDimensional_tensorProduct_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv
+    hspan
+  have hsymm : Bk.IsSymm :=
+    BilinForm.isSymm_baseChange_of_isOfFinAddOrder_span (hvt.trans htv.symm) hspan
+  have hpolar := hsymm.polar_toQuadraticMap
   have hone (x z : H) : Bk ((1 : 𝕜) ⊗ₜ x) ((1 : 𝕜) ⊗ₜ z) = B x z := by
     simp [Bk]
   have hl := isOfFinAddOrder_two_smul_sub_sub he hκ
@@ -233,10 +228,9 @@ theorem sign_baseChange_tmul_two_smul_sub_apply {𝕜 : Type*} [Field 𝕜] [Lin
     have h2 : 2 * c = 0 := by simpa [hv, htv] using h.symm
     omega
   have hΩ : 0 < Q Ω := by
-    rw [LinearMap.BilinMap.toQuadraticMap_apply]
-    simp only [Bk, Ω, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-      BilinForm.baseChange_tmul, hv, ht, hvt, htv, smul_eq_mul, zero_smul, one_smul, mul_one]
-    linarith
+    rw [LinearMap.BilinMap.toQuadraticMap_apply,
+      BilinForm.baseChange_apply_tmul_add_smul_tmul_self hv ht hvt htv]
+    positivity
   have hxΩ : Bk ((1 : 𝕜) ⊗ₜ ((2 : ℤ) • e - κ)) Ω =
       (B ((2 : ℤ) • e - κ) t : 𝕜) + L * B ((2 : ℤ) • e - κ) v := by
     simp only [Bk, Ω, map_add, map_smul, BilinForm.baseChange_tmul, smul_eq_mul, mul_one,
@@ -252,55 +246,12 @@ theorem sign_baseChange_tmul_two_smul_sub_apply {𝕜 : Type*} [Field 𝕜] [Lin
     sign_apply_two_smul_sub_add_mul_apply hv ht hvt htv he hκ hc hd hL] at key
   simpa using key.symm
 
-/-- **The half of the positive cone containing `t + L v`.** Let `v, t` be a hyperbolic pair
-spanning `H` modulo torsion. A class `y` of `𝕜 ⊗[ℤ] H` with `y · y > 0` pairs positively with
-`t + L v`, for some or equivalently every `L > 0`, exactly when it pairs positively with `t`. In
-coordinates `y = α t + β v` with `αβ > 0`, both conditions say `α, β > 0`. -/
-theorem baseChange_apply_tmul_add_smul_tmul_pos_iff {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] (hv : B v v = 0) (ht : B t t = 0) (hvt : B v t = 1)
-    (htv : B t v = 1) (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t)))
-    {L : 𝕜} (hL : 0 < L) {y : 𝕜 ⊗[ℤ] H} (hy : 0 < B.baseChange 𝕜 y y) :
-    0 < B.baseChange 𝕜 y ((1 : 𝕜) ⊗ₜ t + L • (1 : 𝕜) ⊗ₜ v) ↔
-      0 < B.baseChange 𝕜 y ((1 : 𝕜) ⊗ₜ t) := by
-  set Bk := B.baseChange 𝕜
-  set Q := Bk.toQuadraticMap
-  have : FiniteDimensional 𝕜 (𝕜 ⊗[ℤ] H) := Module.finite_of_finrank_eq_succ
-    (BilinForm.finrank_tensorProduct_eq_two_of_isOfFinAddOrder_span ht hvt htv hspan)
-  have hsymm : Bk.IsSymm := BilinForm.isSymm_iff.mpr <| BilinForm.IsSymm.baseChange 𝕜 <|
-    BilinForm.isSymm_iff.mp (BilinForm.isSymm_of_isOfFinAddOrder_span (hvt.trans htv.symm) hspan)
-  have hpolar (x z : 𝕜 ⊗[ℤ] H) : QuadraticMap.polar Q x z = 2 * Bk x z := by
-    rw [LinearMap.BilinMap.polar_toQuadraticMap, hsymm.eq z x]
-    ring
-  have hone (x z : H) : Bk ((1 : 𝕜) ⊗ₜ x) ((1 : 𝕜) ⊗ₜ z) = B x z := by
-    simp [Bk]
-  -- `t` is a nonzero null vector, and `t · (t + L v) = L > 0`.
-  have ht0 : (1 : 𝕜) ⊗ₜ[ℤ] t ≠ 0 := fun h0 ↦ by
-    have h := hone v t
-    rw [h0, map_zero, hvt] at h
-    simp at h
-  have htΩ : Bk ((1 : 𝕜) ⊗ₜ t) ((1 : 𝕜) ⊗ₜ t + L • (1 : 𝕜) ⊗ₜ v) = L := by
-    simp [Bk, ht, htv]
-  have hΩ : 0 < Q ((1 : 𝕜) ⊗ₜ t + L • (1 : 𝕜) ⊗ₜ v) := by
-    rw [LinearMap.BilinMap.toQuadraticMap_apply]
-    simp only [Bk, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-      BilinForm.baseChange_tmul, hv, ht, hvt, htv, smul_eq_mul, zero_smul, one_smul, mul_one]
-    linarith
-  have h := QuadraticForm.polar_pos_iff_polar_pos (Q := Q) (x := (1 : 𝕜) ⊗ₜ t) (y := y)
-    (z := (1 : 𝕜) ⊗ₜ t + L • (1 : 𝕜) ⊗ₜ v)
-    (BilinForm.nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span ht hvt htv hspan)
-    (BilinForm.sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span hv ht hvt htv
-      hspan).le
-    (le_of_eq (by rw [LinearMap.BilinMap.toQuadraticMap_apply, hone, ht, Int.cast_zero])) ht0
-    (by rwa [LinearMap.BilinMap.toQuadraticMap_apply]) hΩ (by rw [hpolar, htΩ]; linarith)
-  rw [hpolar, hpolar, hsymm.eq ((1 : 𝕜) ⊗ₜ t) y] at h
-  exact ⟨fun h' ↦ by linarith [h.1 (by linarith)], fun h' ↦ by linarith [h.2 (by linarith)]⟩
-
 /-- **The chamber of a nonpullback label, in the half of the positive cone containing `t`.**
 Let `v, t` be a hyperbolic pair spanning `H` modulo torsion, and let `e = a v + c t` be a label
 with `c ≠ 0` and `d(e) ≥ 0`. For every class `y` of `𝕜 ⊗[ℤ] H` with `y · y > 0` and `y · t > 0`,
 the pairing `l · y`, with `l = 2e - κ`, has the sign of `c`. These are the classes `y` of
 positive square pairing positively with `t + L v` for one, or every, `L > 0`
-(`TauCeti.SmoothMappingTorus.baseChange_apply_tmul_add_smul_tmul_pos_iff`), so this is
+(`LinearMap.BilinForm.baseChange_apply_tmul_add_smul_tmul_pos_iff`), so this is
 `TauCeti.SmoothMappingTorus.sign_baseChange_tmul_two_smul_sub_apply` without a choice of `L`.
 
 In the wall coordinate `w(g, 0) = -2π l · [ω_g]` of the unperturbed equations, this says that
@@ -314,7 +265,7 @@ theorem sign_baseChange_tmul_two_smul_sub_apply_of_pos {𝕜 : Type*} [Field �
     (hyt : 0 < B.baseChange 𝕜 y ((1 : 𝕜) ⊗ₜ t)) :
     SignType.sign (B.baseChange 𝕜 ((1 : 𝕜) ⊗ₜ ((2 : ℤ) • e - κ)) y) = SignType.sign c :=
   sign_baseChange_tmul_two_smul_sub_apply hv ht hvt htv hspan he hκ hc hd one_pos hy
-    ((baseChange_apply_tmul_add_smul_tmul_pos_iff hv ht hvt htv hspan one_pos hy).2 hyt)
+    ((BilinForm.baseChange_apply_tmul_add_smul_tmul_pos_iff hv ht hvt htv hspan one_pos hy).2 hyt)
 
 end SmoothMappingTorus
 
