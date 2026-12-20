@@ -51,10 +51,6 @@ theorem mk_mem_grade (n : ℕ) (x : ↥((I.stableFiltration N).N n)) :
   rw [← range_mk]
   exact LinearMap.mem_range_self _ _
 
-/-- The inclusion of the degree-`n` quotient piece into the Rees module quotient is injective. -/
-theorem of_injective (n : ℕ) : Function.Injective (of I N n) :=
-  Function.LeftInverse.injective (g := coeff I N n) (coeff_of_self n)
-
 /-- The homogeneous inclusions give an internal direct sum on the quotient itself. -/
 noncomputable instance instDecomposition : DirectSum.Decomposition (grade I N) := by
   apply DirectSum.IsInternal.chooseDecomposition
@@ -105,11 +101,5 @@ theorem mem_grade_iff {n : ℕ} {x : I.ReesModuleQuotient N} :
     x ∈ grade I N n ↔ of I N n (coeff I N n x) = x := by
   rw [TauCeti.mem_iff_homogeneousComponent_apply_eq, TauCeti.homogeneousComponent_apply,
     coe_decompose_grade]
-
-/-- A homogeneous class vanishes exactly when its input in the quotient piece vanishes. -/
-@[simp]
-theorem of_eq_zero_iff {n : ℕ} (x : (I.stableFiltration N).GradedPiece n) :
-    of I N n x = 0 ↔ x = 0 :=
-  map_eq_zero_iff _ (of_injective I N n)
 
 end Ideal.ReesModuleQuotient
