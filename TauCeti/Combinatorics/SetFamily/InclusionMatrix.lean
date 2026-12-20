@@ -373,3 +373,60 @@ theorem span_range_containsVec_eq_top {j k : ℕ} (hjk : j ≤ k) (hn : Fintype.
     exact eq_top_iff.mpr fun v _ => Subsingleton.elim v 0 ▸ Submodule.zero_mem _
 
 end Finset
+
+open Finset
+
+namespace Set.powersetCard
+
+variable {α : Type*} [Fintype α] [DecidableEq α] {t k : ℕ}
+
+/-- Uniform containment counts are equivalent to the sample density sum identity on the
+real span of the inclusion rows of all `t`-sets. This includes the empty sample. -/
+theorem card_filter_subset_eq_iff_sum_eq_mul_sum
+    (Y : Finset (powersetCard α k)) :
+    (∀ T U : powersetCard α t, #{B ∈ Y | T.val ⊆ B.val} = #{B ∈ Y | U.val ⊆ B.val}) ↔
+      ∀ f ∈ Submodule.span ℝ (Set.range fun T : powersetCard α t => T.val.containsVec k),
+        ∑ B ∈ Y, f B = (#Y : ℝ) / Fintype.card (powersetCard α k) * ∑ B, f B := by
+  by_cases hk : k ≤ Fintype.card α
+  case neg =>
+    have hY : Y = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun B _ => hk (le_card B)
+    simp [hY]
+  constructor
+  · intro h f hf
+    induction hf using Submodule.span_induction with
+    | mem g hg =>
+      obtain ⟨T, rfl⟩ := hg
+      by_cases htk : t ≤ k
+      · have hc := mul_choose_eq_of_card_filter_subset_eq htk (Y := Y) (fun U => h U T)
+        have hne : ((Fintype.card α).choose k : ℝ) ≠ 0 :=
+          Nat.cast_ne_zero.mpr (Nat.choose_ne_zero_iff.mpr hk)
+        simp only [containsVec_apply, sum_boole, card_filter_subset_val htk, fintypeCard]
+        rw [div_mul_eq_mul_div, eq_div_iff hne]
+        exact_mod_cast hc
+      · have hnot (B : powersetCard α k) : ¬ T.val ⊆ B.val := by
+          intro hsub
+          apply htk
+          rw [← card_eq T, ← card_eq B]
+          exact Finset.card_le_card hsub
+        simp [containsVec_apply, hnot]
+    | zero => simp
+    | add f g _ _ hf hg =>
+      simp only [Pi.add_apply, sum_add_distrib, hf, hg, mul_add]
+    | smul a f _ hf =>
+      simp only [Pi.smul_apply, smul_eq_mul, ← mul_sum, hf]
+      rw [mul_left_comm a]
+  · intro h T U
+    by_cases htk : t ≤ k
+    case neg =>
+      have hnot (S : powersetCard α t) (B : powersetCard α k) : ¬ S.val ⊆ B.val := by
+        intro hsub
+        apply htk
+        rw [← card_eq S, ← card_eq B]
+        exact Finset.card_le_card hsub
+      simp [hnot]
+    have hrow (S : powersetCard α t) := h (S.val.containsVec k)
+      (Submodule.subset_span ⟨S, rfl⟩)
+    simp only [containsVec_apply, sum_boole, card_filter_subset_val htk] at hrow
+    exact_mod_cast (hrow T).trans (hrow U).symm
+
+end Set.powersetCard

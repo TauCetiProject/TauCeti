@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Set.PowersetCard
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Logic.Equiv.Fintype
 
@@ -449,6 +450,45 @@ theorem card_filter_val {α : Type*} [Fintype α] (n : ℕ) (q : Finset α → P
     Function.Embedding.coe_subtype, Subtype.exists, exists_and_right, exists_eq_right,
     Finset.mem_powersetCard, Finset.subset_univ, mem_iff]
   tauto
+
+section
+
+open Finset
+
+variable {α : Type*} [Fintype α] [DecidableEq α] {t k : ℕ}
+
+/-- The number of ambient `k`-sets containing a given `t`-set. -/
+theorem card_filter_subset_val (htk : t ≤ k) (T : powersetCard α t) :
+    #{B : powersetCard α k | T.val ⊆ B.val} = (Fintype.card α - t).choose (k - t) := by
+  rw [card_filter_val k (T.val ⊆ ·),
+    card_filter_powersetCard_subset T.val Finset.univ k (Finset.subset_univ _)
+      (by rwa [card_eq T]), card_univ, card_eq T]
+
+/-- If every `t`-set lies in `c` sampled blocks, then `c` is the ambient count times the
+sample density, with denominators cleared. -/
+theorem mul_choose_eq_of_card_filter_subset_eq (htk : t ≤ k)
+    {Y : Finset (powersetCard α k)} {c : ℕ}
+    (h : ∀ T : powersetCard α t, #{B ∈ Y | T.val ⊆ B.val} = c) :
+    c * (Fintype.card α).choose k = #Y * (Fintype.card α - t).choose (k - t) := by
+  by_cases hk : k ≤ Fintype.card α
+  case neg =>
+    have hY : Y = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun B _ => hk (le_card B)
+    simp [hY, Nat.choose_eq_zero_of_lt (lt_of_not_ge hk)]
+  have hpairs : (Fintype.card α).choose t * c = #Y * k.choose t := by
+    rw [← fintypeCard t, ← card_univ]
+    refine card_mul_eq_card_mul (fun (T : powersetCard α t) (B : powersetCard α k) =>
+      T.val ⊆ B.val) (fun T _ => h T) ?_
+    intro B _
+    have heq : ((Finset.univ : Finset α).powersetCard t).filter (· ⊆ B.val) =
+        B.val.powersetCard t := by
+      ext S
+      simp only [mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and, and_comm]
+    rw [bipartiteBelow, card_filter_val t (· ⊆ B.val), heq, card_powersetCard, card_eq B]
+  apply mul_left_cancel₀ (Nat.choose_ne_zero_iff.mpr (htk.trans hk))
+  rw [← mul_assoc, hpairs, mul_assoc, mul_comm (k.choose t), Nat.choose_mul htk,
+    mul_left_comm #Y]
+
+end
 
 /-- If `card ι ≤ k` and `card ι + k ≤ card α`, there are disjoint pairs
 `{p (.inl r), p (.inr r)}` of points of `α` indexed by `ι` and a `k`-element subset containing the
