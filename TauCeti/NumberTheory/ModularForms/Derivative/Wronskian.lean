@@ -183,10 +183,10 @@ theorem modularWronskian_eq_det_iterate_normalizedDerivOfComplex {s : ℕ} {F : 
     -- The terms with `j < t < s` vanish.
     refine Finset.sum_subset (by simp [j.isLt]) (fun t _ ht ↦ ?_) |>.trans
       (Finset.sum_congr rfl fun t _ ↦ mul_comm _ _)
-    rw [serreIterCoeff_of_lt k (by simpa using ht), Pi.zero_apply, zero_mul]
+    rw [serreIterCoeff_eq_zero_of_lt k (by simpa using ht), Pi.zero_apply, zero_mul]
   have hU1 : U.det = 1 := by
     rw [det_of_isUpperTriangular fun t j (h : j < t) ↦ by
-      simp [hU, serreIterCoeff_of_lt k (Fin.lt_def.mp h)]]
+      simp [hU, serreIterCoeff_eq_zero_of_lt k (Fin.lt_def.mp h)]]
     simp [hU]
   rw [modularWronskian_apply, hmul, det_mul, hU1, mul_one]
 

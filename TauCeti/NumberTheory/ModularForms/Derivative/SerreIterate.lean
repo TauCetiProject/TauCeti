@@ -50,7 +50,7 @@ This compares determinants of Serre iterates with determinants of ordinary deriv
   `∂_k^[j] (F i) ∣[k + 2j] γ = ∑ₗ A i l • ∂_k^[j] (F l)`.
 * `TauCeti.serreIter_eq_sum`: `∂_k^[j] f = ∑_{t ≤ j} c_{j,t} D^[t] f` for holomorphic `f`, with
   `c_{j,j} = 1` (`TauCeti.serreIterCoeff_self`) and `c_{j,t} = 0` for `t > j`
-  (`TauCeti.serreIterCoeff_of_lt`).
+  (`TauCeti.serreIterCoeff_eq_zero_of_lt`).
 
 ## References
 
@@ -161,6 +161,18 @@ theorem serreIter_smul (c : ℂ) (k : ℤ) (j : ℕ) (f : ℍ → ℂ) :
 theorem serreIter_zero_fun (k : ℤ) (j : ℕ) : serreIter k j (0 : ℍ → ℂ) = 0 := by
   simpa using serreIter_smul 0 k j 0
 
+/-- The Serre derivative commutes with finite sums of holomorphic functions. -/
+theorem serreDerivative_sum {ι : Type*} {s : Finset ι} {F : ι → ℍ → ℂ}
+    (hF : ∀ i ∈ s, MDiff (F i)) (k : ℂ) :
+    Derivative.serreDerivative k (∑ i ∈ s, F i) = ∑ i ∈ s, Derivative.serreDerivative k (F i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.sum_empty, Finset.sum_empty, serreDerivative_zero_fun]
+  | insert a s ha ih =>
+    rw [Finset.forall_mem_insert] at hF
+    rw [Finset.sum_insert ha, Finset.sum_insert ha,
+      Derivative.serreDerivative_add k hF.1 (MDifferentiable.sum hF.2), ih hF.2]
+
 /-- Iterated Serre derivatives commute with finite sums of holomorphic functions. -/
 theorem serreIter_sum {ι : Type*} {s : Finset ι} {F : ι → ℍ → ℂ}
     (hF : ∀ i ∈ s, MDiff (F i)) (k : ℤ) (j : ℕ) :
@@ -246,7 +258,7 @@ theorem serreIterCoeff_succ_succ (k : ℤ) (j t : ℕ) :
   (rfl)
 
 /-- The coefficient of `D^[t]` in `∂_k^[j]` vanishes above the diagonal `t = j`. -/
-theorem serreIterCoeff_of_lt (k : ℤ) {j t : ℕ} (h : j < t) : serreIterCoeff k j t = 0 := by
+theorem serreIterCoeff_eq_zero_of_lt (k : ℤ) {j t : ℕ} (h : j < t) : serreIterCoeff k j t = 0 := by
   induction j generalizing t with
   | zero =>
     obtain ⟨t, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero h.ne'
@@ -261,7 +273,7 @@ theorem serreIterCoeff_self (k : ℤ) (j : ℕ) : serreIterCoeff k j j = 1 := by
   induction j with
   | zero => rfl
   | succ j ih =>
-    rw [serreIterCoeff_succ_succ, ih, serreIterCoeff_of_lt k (Nat.lt_succ_self j),
+    rw [serreIterCoeff_succ_succ, ih, serreIterCoeff_eq_zero_of_lt k (Nat.lt_succ_self j),
       serreDerivative_zero_fun, zero_add]
 
 /-- The first Serre derivative `∂_k f = D f - (k / 12) E₂ f` has constant coefficient
@@ -281,6 +293,22 @@ theorem mdifferentiable_serreIterCoeff (k : ℤ) (j t : ℕ) : MDiff (serreIterC
     cases t with
     | zero => exact Derivative.serreDerivative_mdifferentiable _ (ih 0)
     | succ t => exact (Derivative.serreDerivative_mdifferentiable _ (ih (t + 1))).add (ih t)
+
+/-- The recursion of `TauCeti.serreIterCoeff` at the level of sums: pairing the coefficients of
+`∂_k^[j + 1]` with any sequence `g` gives the Serre derivatives of the coefficients of `∂_k^[j]`
+paired with `g`, plus the coefficients of `∂_k^[j]` paired with the shifted sequence `g (t + 1)`. -/
+theorem sum_range_serreIterCoeff_succ_mul (k : ℤ) (j : ℕ) (g : ℕ → ℍ → ℂ) :
+    ∑ t ∈ Finset.range (j + 2), serreIterCoeff k (j + 1) t * g t =
+      ∑ t ∈ Finset.range (j + 1),
+          Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIterCoeff k j t) * g t +
+        ∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * g (t + 1) := by
+  rw [Finset.sum_range_succ' _ (j + 1)]
+  simp only [serreIterCoeff_succ_succ, serreIterCoeff_succ_zero, add_mul, Finset.sum_add_distrib]
+  conv_lhs => rw [Finset.sum_range_succ]
+  conv_rhs => rw [Finset.sum_range_succ']
+  simp only [serreIterCoeff_eq_zero_of_lt k (Nat.lt_succ_self j), serreDerivative_zero_fun,
+    zero_mul, add_zero]
+  abel
 
 /-- **Triangular form of the iterated Serre derivative.** For holomorphic `f`,
 `∂_k^[j] f = D^[j] f + ∑_{t < j} c_{j,t} D^[t] f`, where the holomorphic coefficients
@@ -307,18 +335,10 @@ theorem serreIter_eq_sum (hf : MDiff f) (k : ℤ) (j : ℕ) :
       congr 2
       ext τ
       simp
-    rw [serreIter_succ, ih, ← serreIter_one,
-      serreIter_sum fun t _ ↦ (mdifferentiable_serreIterCoeff k j t).mul (hD t)]
-    simp only [serreIter_one, hterm, Finset.sum_add_distrib]
-    rw [Finset.sum_range_succ' _ (j + 1)]
-    simp only [serreIterCoeff_succ_succ, serreIterCoeff_succ_zero, add_mul, Finset.sum_add_distrib]
-    rw [Finset.sum_range_succ (fun t ↦ Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ)
-        (serreIterCoeff k j (t + 1)) * D^[t + 1] f),
-      serreIterCoeff_of_lt k (Nat.lt_succ_self j), serreDerivative_zero_fun, zero_mul, add_zero,
-      Finset.sum_range_succ' (fun t ↦ Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ)
-        (serreIterCoeff k j t) * D^[t] f)]
-    simp only [Function.iterate_zero, id_eq]
-    abel
+    rw [serreIter_succ, ih,
+      serreDerivative_sum fun t _ ↦ (mdifferentiable_serreIterCoeff k j t).mul (hD t),
+      sum_range_serreIterCoeff_succ_mul k j fun t ↦ D^[t] f]
+    simp only [hterm, Finset.sum_add_distrib]
 
 end NormalizedDeriv
 
