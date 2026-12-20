@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
-public import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.TensorProduct.AlgEquiv
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
 

@@ -42,7 +42,7 @@ variable (R : Type*) [CommRing R] {A : Type*} [CommSemiring A] [Algebra R A]
 viewed over the coefficient ring. -/
 noncomputable def projectivePoint (v : σ → A) (hv : v ≠ 0) :
     ProjectiveSpectrum (homogeneousSubmodule σ R) :=
-  ⟨homogeneousRelations R v, inferInstance, irrelevant_not_le_homogeneousRelations hv⟩
+  ⟨homogeneousRelations R v, inferInstance, not_irrelevant_le_homogeneousRelations hv⟩
 
 @[simp]
 theorem projectivePoint_asHomogeneousIdeal (v : σ → A) (hv : v ≠ 0) :
@@ -83,6 +83,6 @@ theorem isIntegral_subscheme_ker_projι_homogeneousRelations {A : Type*}
   have : Nontrivial A := ⟨B i, 0, hi⟩
   rw [HomogeneousIdeal.ker_projι]
   exact isIntegral_subscheme_projectiveVanishingIdeal _ _
-    (irrelevant_not_le_homogeneousRelations hB)
+    (not_irrelevant_le_homogeneousRelations hB)
 
 end MvPolynomial

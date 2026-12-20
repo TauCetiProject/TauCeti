@@ -10,8 +10,6 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-public import Mathlib.FieldTheory.Perfect
-import TauCeti.AlgebraicGeometry.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
@@ -21,9 +19,8 @@ import TauCeti.RingTheory.TensorProduct.MvPolynomial
 The map on projective spaces induced by extending polynomial coefficients
 is cartesian over the coefficient rings. The projective quotient defined by extended homogeneous
 equations represents the pullback of the original closed subscheme over arbitrary coefficient
-rings. Over a perfect field the reduced closed structure also commutes with scalar extension.
-The underlying closed sets agree over any field,
-so, for finitely many variables, dimension is preserved even for inseparable extensions.
+rings. The underlying closed sets agree over any field, so, for finitely many variables,
+dimension is preserved even for inseparable extensions.
 -/
 
 public section
@@ -40,12 +37,21 @@ section
 
 variable (σ K L : Type u) [CommRing K] [CommRing L] [Algebra K L]
 
+/-- The algebra homomorphism assembled from the graded map is the named coefficient map. -/
+private theorem gradedCoeffMap_mk_eq_gradedCoeffMapAlgHom :
+    ({ toRingHom := (gradedCoeffMap σ K L).toRingHom,
+       commutes' := gradedCoeffMap_commutes σ K L } : MvPolynomial σ K →ₐ[K] MvPolynomial σ L) =
+      gradedCoeffMapAlgHom σ K L :=
+  AlgHom.ext fun p ↦ (gradedCoeffMapAlgHom_apply σ K L p).symm
+
 /-- The projection on projective spaces from scalar extension. -/
 noncomputable def projectiveCoeffMap :
     Proj (homogeneousSubmodule σ L) ⟶ Proj (homogeneousSubmodule σ K) :=
   Proj.map (gradedCoeffMap σ K L)
     (HomogeneousIdeal.irrelevant_le_map_of_isBaseChange (homogeneousSubmodule σ K)
-      (gradedCoeffMap σ K L) (gradedCoeffMap_commutes σ K L) (isBaseChange_gradedCoeffMap σ K L))
+      (gradedCoeffMap σ K L) (gradedCoeffMap_commutes σ K L) (by
+        rw [gradedCoeffMap_mk_eq_gradedCoeffMapAlgHom]
+        exact isBaseChange_gradedCoeffMapAlgHom σ K L))
 
 /-- The projection from scalar extension contracts the homogeneous prime of a point. -/
 @[simp]
@@ -62,7 +68,9 @@ theorem isPullback_projectiveCoeffMap :
       (Proj.toSpecCoeff (homogeneousSubmodule σ K))
       (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
   Proj.isPullback_map_of_isBaseChange (homogeneousSubmodule σ K) (gradedCoeffMap σ K L)
-    (gradedCoeffMap_commutes σ K L) (isBaseChange_gradedCoeffMap σ K L)
+    (gradedCoeffMap_commutes σ K L) (by
+      rw [gradedCoeffMap_mk_eq_gradedCoeffMapAlgHom]
+      exact isBaseChange_gradedCoeffMapAlgHom σ K L)
 
 /-- The projective zero locus of the extended equations is the inverse image as a closed set. -/
 theorem preimage_projectiveCoeffMap_projectiveZeroLocus (I : Ideal (MvPolynomial σ K)) :
@@ -70,7 +78,7 @@ theorem preimage_projectiveCoeffMap_projectiveZeroLocus (I : Ideal (MvPolynomial
       (projectiveCoeffMap σ K L).continuous =
       projectiveZeroLocus (homogeneousSubmodule σ L) (I.map (map (algebraMap K L))) := by
   rw [projectiveCoeffMap]
-  simpa only [gradedCoeffMap_toRingHom] using
+  simpa only [toRingHom_gradedCoeffMap] using
     Proj.preimage_map_projectiveZeroLocus (gradedCoeffMap σ K L) _ I
 
 /-- The projective quotient defined by extended homogeneous equations has the ideal sheaf
@@ -81,7 +89,7 @@ theorem comap_projectiveCoeffMap_ker_projι
     (hJ : J.toIdeal = I.toIdeal.map (map (algebraMap K L))) :
     I.projι.ker.comap (projectiveCoeffMap σ K L) = J.projι.ker := by
   have hle : I.toIdeal ≤ J.toIdeal.comap (gradedCoeffMap σ K L).toRingHom := by
-    rw [hJ, gradedCoeffMap_toRingHom]
+    rw [hJ, toRingHom_gradedCoeffMap]
     exact Ideal.le_comap_map
   let q := I.quotientGradingMap J (gradedCoeffMap σ K L) hle
   have hqR (r : K) : q (algebraMap K (MvPolynomial σ K ⧸ I.toIdeal) r) =
@@ -123,16 +131,6 @@ theorem comap_projectiveCoeffMap_ker_projι
 end
 
 variable (σ K L : Type u) [Field K] [Field L] [Algebra K L]
-
-/-- The reduced ideal sheaf defined by a system of homogeneous equations over a
-perfect field pulls back to the reduced ideal sheaf of the extended system. -/
-theorem comap_projectiveCoeffMap_projectiveVanishingIdeal [PerfectField K]
-    (I : Ideal (MvPolynomial σ K)) :
-    (projectiveVanishingIdeal (homogeneousSubmodule σ K) I).comap (projectiveCoeffMap σ K L) =
-      projectiveVanishingIdeal (homogeneousSubmodule σ L) (I.map (map (algebraMap K L))) := by
-  rw [projectiveVanishingIdeal_def, projectiveVanishingIdeal_def,
-    Scheme.IdealSheafData.comap_vanishingIdeal_of_geometricallyReduced
-      (isPullback_projectiveCoeffMap σ K L), preimage_projectiveCoeffMap_projectiveZeroLocus]
 
 /-- Extending the field of coefficients preserves the dimension of a projective zero locus in
 finitely many variables. The pullback can acquire nilpotents, which have no effect on dimension. -/

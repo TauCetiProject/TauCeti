@@ -15,7 +15,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
-import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 import TauCeti.RingTheory.TensorProduct.IsIntegral
 
 /-!
@@ -89,31 +89,12 @@ theorem isBaseChange_quotientMap_mapAlgHom {R S σ : Type*} [CommRing R] [CommRi
     IsBaseChange S (Ideal.quotientMapₐ (I := I) J (mapAlgHom (Algebra.ofId R S))
       (by rw [hJ]; exact Ideal.le_comap_map)).toLinearMap := by
   subst J
-  let e := algebraTensorAlgEquiv (σ := σ) R S
-  set J := I.map (Algebra.TensorProduct.includeRightRingHom (A := S) (R := R)) with hJ_def
-  have he : I.map (map (algebraMap R S)) = J.map e.toRingHom := by
-    rw [hJ_def, Ideal.map_map]
-    apply congrArg (fun f : MvPolynomial σ R →+* MvPolynomial σ S ↦ I.map f)
-    apply RingHom.ext
-    intro p
-    rw [RingHom.comp_apply, Algebra.TensorProduct.includeRightRingHom_apply]
-    simp [e]
-  let q := Ideal.quotientEquivAlg J (I.map (map (algebraMap R S))) e he
-  refine IsBaseChange.of_equiv
-    ((Algebra.TensorProduct.tensorQuotientEquiv (R := R) S (MvPolynomial σ R) S I).trans
-      q).toLinearEquiv ?_
-  intro x
+  refine IsBaseChange.of_equiv (I.tensorQuotientMvPolynomialEquiv (B := S)).toLinearEquiv
+    fun x ↦ ?_
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [AlgEquiv.toLinearEquiv_apply, AlgEquiv.trans_apply,
-    Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul, AlgHom.toLinearMap_apply]
-  have hq : q (Ideal.Quotient.mk J ((1 : S) ⊗ₜ[R] p)) =
-      Ideal.Quotient.mk (I.map (map (algebraMap R S))) (e (1 ⊗ₜ[R] p)) :=
-    Ideal.quotientEquivAlg_mk (I := J) (J := I.map (map (algebraMap R S))) e he _
-  rw [hq]
-  have hmap := Ideal.quotient_map_mkₐ (I := I) (I.map (map (algebraMap R S)))
-    (mapAlgHom (Algebra.ofId R S)) Ideal.le_comap_map (x := p)
-  rw [hmap, Ideal.Quotient.mkₐ_eq_mk]
-  simp [e]
+  rw [AlgEquiv.toLinearEquiv_apply, Ideal.tensorQuotientMvPolynomialEquiv_tmul, one_smul,
+    AlgHom.toLinearMap_apply, Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk,
+    mapAlgHom_apply, Algebra.toRingHom_ofId]
 
 section LinearMap
 

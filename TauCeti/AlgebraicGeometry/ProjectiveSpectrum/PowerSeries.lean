@@ -64,6 +64,6 @@ theorem isIrreducible_range_projectivePoint_weightedEval :
   rw [← isIrreducible_iff_closure, closure_range_projectivePoint_weightedEval hU B hs hn,
     map_homogeneousRelations_mvPowerSeries]
   exact ProjectiveSpectrum.isIrreducible_zeroLocus_of_isPrime (homogeneousRelations 𝕜 G)
-    (irrelevant_not_le_homogeneousRelations hG)
+    (not_irrelevant_le_homogeneousRelations hG)
 
 end TauCeti.Huber

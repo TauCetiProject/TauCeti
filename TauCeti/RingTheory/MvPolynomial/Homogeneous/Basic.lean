@@ -388,7 +388,7 @@ theorem gradedCoeffMap_apply (p : MvPolynomial σ K) :
 
 /-- The underlying ring homomorphism of the graded map is coefficientwise extension. -/
 @[simp]
-theorem gradedCoeffMap_toRingHom :
+theorem toRingHom_gradedCoeffMap :
     (gradedCoeffMap σ K L).toRingHom = map (algebraMap K L) := (rfl)
 
 /-- The graded coefficient map respects the ground ring. -/
@@ -397,7 +397,6 @@ theorem gradedCoeffMap_commutes (r : K) :
   map_C (algebraMap K L) r
 
 /-- The algebra homomorphism underlying the graded coefficient-extension map. -/
-@[expose]
 noncomputable def gradedCoeffMapAlgHom : MvPolynomial σ K →ₐ[K] MvPolynomial σ L where
   toRingHom := (gradedCoeffMap σ K L).toRingHom
   commutes' := gradedCoeffMap_commutes σ K L
@@ -420,7 +419,7 @@ theorem gradedCoeffMapAlgHom_eq_mapAlgHom :
 
 /-- The algebra homomorphism underlying graded coefficient extension realizes base change of
 multivariate polynomials along the coefficient homomorphism. -/
-theorem isBaseChange_gradedCoeffMap :
+theorem isBaseChange_gradedCoeffMapAlgHom :
     IsBaseChange L (gradedCoeffMapAlgHom σ K L).toLinearMap := by
   rw [gradedCoeffMapAlgHom_eq_mapAlgHom]
   exact isBaseChange_mapAlgHom σ K L

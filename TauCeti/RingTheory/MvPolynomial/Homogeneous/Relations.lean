@@ -66,7 +66,7 @@ theorem homogeneousRelations_eq_span (B : σ → A) :
     exact (hp.mem_homogeneousRelations_iff B).mpr h
 
 /-- A nonzero tuple defines a relevant homogeneous ideal. -/
-theorem irrelevant_not_le_homogeneousRelations {B : σ → A} (hB : B ≠ 0) :
+theorem not_irrelevant_le_homogeneousRelations {B : σ → A} (hB : B ≠ 0) :
     ¬ HomogeneousIdeal.irrelevant (homogeneousSubmodule σ R) ≤ homogeneousRelations R B := by
   intro h
   apply hB
