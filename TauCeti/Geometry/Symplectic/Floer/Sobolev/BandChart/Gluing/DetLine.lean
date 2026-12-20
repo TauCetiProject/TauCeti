@@ -50,7 +50,10 @@ in the namespace `TauCeti.SymplecticForm`:
   transported along the gluing isomorphism of the kernels, with no sign. The computation holds
   for any invertible multiplication `G` in place of the rotation
   (`detLineEquivOfSurjective_endGluingDetLineEquiv_detLineJetOperatorCompEquiv`), and also gives
-  the readings at the ends of the pair of pants and of the PSS plane.
+  the readings at the ends of the pair of pants and of the PSS plane. From these readings, the
+  isomorphisms glued there are this one at their fields
+  (`TauCeti.SymplecticForm.preglueEndDetLineEquiv_eq_rotationEndGluingDetLineEquiv` and
+  `TauCeti.Floer.PSSPlane.preglueEndDetLineEquiv_eq_rotationEndGluingDetLineEquiv`).
 * **Independence of the right inverse, from the stabilized form**
   (`exists_pos_rotationEndGluingDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv`).
 
