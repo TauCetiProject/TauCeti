@@ -51,6 +51,10 @@ kernel is symmetric and `|G(x, y)| ≤ |Φ(x - y)| + C` on the ball
 (`TauCeti.exists_abs_rescaledBallGreenKernel_le`), so the Green operator acts on `L¹(B)`
 (`TauCeti.integrable_rescaledBallGreenKernel_mul`).
 
+For `c = 0` and `R = 1` these are the statements of
+`TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic` for `TauCeti.ballGreenKernel`
+(`TauCeti.rescaledBallGreenKernel_zero_one`).
+
 The Green potential on `B(c, R)` is `R²` times the Green potential on the unit ball read in the
 coordinates `w ↦ c + R • w`,
 
@@ -60,10 +64,6 @@ with `G₁ = TauCeti.ballGreenKernel n`
 (`TauCeti.setIntegral_rescaledBallGreenKernel_mul_eq_sq_mul_setIntegral_ballGreenKernel_mul`), by
 the homogeneity of the kernel and the change of variables `y = c + R • w`. This carries statements
 about Green potentials on the unit ball to every ball.
-
-For `c = 0` and `R = 1` these are the statements of
-`TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic` for `TauCeti.ballGreenKernel`
-(`TauCeti.rescaledBallGreenKernel_zero_one`).
 
 ## References
 
