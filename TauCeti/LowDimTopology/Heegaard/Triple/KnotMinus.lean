@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.GradedModule.Monomial.Finsupp
+public import TauCeti.Algebra.Polynomial.Coeff.Basic
 public import TauCeti.LowDimTopology.Heegaard.Triple.TriangleMap
 
 /-!
@@ -139,6 +140,18 @@ theorem coeff_knotMinusTriangleCoefficient (hfin : (T.minusTriangleDomains χ x 
       (Set.sep_subset _ (fun D => D (T.basepoint z) = 0) hD) w]
   exact congrArg (fun s : Set (Region → ℤ) => (s.ncard : ZMod 2)) (Set.ext fun _ => and_assoc)
 
+/-- When infinitely many domains are counted with `n_z(D) = 0`, the minus knot triangle coefficient
+is `0`. -/
+theorem knotMinusTriangleCoefficient_eq_zero_of_infinite
+    (h : {D ∈ T.minusTriangleDomains χ x y v | D (T.basepoint z) = 0}.Infinite) :
+    T.knotMinusTriangleCoefficient χ w z x y v = 0 :=
+  finsum_mem_X_pow_eq_zero_of_infinite h _
+
+/-- The minus knot triangle coefficient vanishes when no domain is counted. -/
+theorem knotMinusTriangleCoefficient_eq_zero_of_minusTriangleDomains_eq_empty
+    (h : T.minusTriangleDomains χ x y v = ∅) : T.knotMinusTriangleCoefficient χ w z x y v = 0 := by
+  simp [knotMinusTriangleCoefficient_def, h]
+
 /-- A nonzero coefficient of `U ^ k` in the minus knot triangle coefficient comes from a counted
 domain with `n_z(D) = 0` and `n_w(D) = k`. -/
 theorem exists_mem_minusTriangleDomains_of_coeff_knotMinusTriangleCoefficient_ne_zero {k : ℕ}
@@ -251,28 +264,6 @@ theorem isKnotAlexanderFunction_iff :
       A₁ x + A₂ y - A₃ v = D (T.basepoint z) - D (T.basepoint w) :=
   Iff.rfl
 
-omit [Fintype PointAB] [Fintype PointBC] [Fintype PointAC] [Fintype Region] in
-/-- A nonzero coefficient of `U ^ m` in the coefficient `∑ a b coef(x, y)` of a triangle map on the
-chains `c` and `d`, with matrix coefficients `coef x y`, comes from terms `U ^ i x` of `c`,
-`U ^ j y` of `d` and `U ^ l` of `coef x y` with `i + j + l = m`. -/
-private theorem exists_coeff_ne_zero_of_coeff_sum_ne_zero
-    {coef : T.alphaBeta.Generator → T.betaGamma.Generator → (ZMod 2)[X]}
-    {c : T.alphaBeta.Generator →₀ (ZMod 2)[X]} {d : T.betaGamma.Generator →₀ (ZMod 2)[X]}
-    {m : ℕ} (h : (c.sum fun x a => d.sum fun y b => a * b * coef x y).coeff m ≠ 0) :
-    ∃ x y i j l, (c x).coeff i ≠ 0 ∧ (d y).coeff j ≠ 0 ∧ (coef x y).coeff l ≠ 0 ∧
-      i + j + l = m := by
-  rw [Finsupp.sum, finsetSum_coeff] at h
-  obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
-  rw [Finsupp.sum, finsetSum_coeff] at hx
-  obtain ⟨y, -, hy⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx
-  rw [coeff_mul] at hy
-  obtain ⟨⟨k, l⟩, hkl, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
-  rw [coeff_mul] at hne
-  obtain ⟨⟨i, j⟩, hij, hne'⟩ := Finset.exists_ne_zero_of_sum_ne_zero (left_ne_zero_of_mul hne)
-  rw [Finset.mem_antidiagonal] at hkl hij
-  exact ⟨x, y, i, j, l, left_ne_zero_of_mul hne', right_ne_zero_of_mul hne',
-    right_ne_zero_of_mul hne, by omega⟩
-
 namespace IsKnotAlexanderFunction
 
 variable {χ : Region → ℤ} {x : T.alphaBeta.Generator} {y : T.betaGamma.Generator}
@@ -347,7 +338,8 @@ theorem sub_le_add_of_coeff_minusTriangleMap_withBasepoints_ne_zero
     (h : ((T.withBasepoints fun _ : Unit => T.basepoint w).minusTriangleMap χ c d v).coeff k ≠ 0) :
     A₃ v - k ≤ a + b := by
   rw [minusTriangleMap_apply] at h
-  obtain ⟨x, y, i, j, l, hi, hj, hl, hk⟩ := exists_coeff_ne_zero_of_coeff_sum_ne_zero h
+  obtain ⟨x, y, i, j, l, hi, hj, hl, hk⟩ :=
+    exists_coeff_ne_zero_of_coeff_finsuppSum_finsuppSum_mul_ne_zero h
   have := hc x i hi
   have := hd y j hj
   have := hA.sub_le_of_coeff_minusTriangleCoefficient_withBasepoints_ne_zero hl
@@ -366,7 +358,8 @@ theorem knotMinusTriangleMap_mem_monomialGradedPiece
   rw [mem_monomialGradedPiece_iff] at hc hd ⊢
   intro v k h
   rw [knotMinusTriangleMap_apply] at h
-  obtain ⟨x, y, i, j, l, hi, hj, hl, hk⟩ := exists_coeff_ne_zero_of_coeff_sum_ne_zero h
+  obtain ⟨x, y, i, j, l, hi, hj, hl, hk⟩ :=
+    exists_coeff_ne_zero_of_coeff_finsuppSum_finsuppSum_mul_ne_zero h
   have := hc x i hi
   have := hd y j hj
   have := hA.sub_eq_of_coeff_knotMinusTriangleCoefficient_ne_zero hl
@@ -389,7 +382,8 @@ theorem sub_lt_add_of_coeff_minusTriangleMap_withBasepoints_sub_knotMinusTriangl
     A₃ v - k < a + b := by
   rw [minusTriangleMap_apply, knotMinusTriangleMap_apply, ← Finsupp.sum_sub] at h
   simp only [← Finsupp.sum_sub, ← mul_sub] at h
-  obtain ⟨x, y, i, j, l, hi, hj, hl, hk⟩ := exists_coeff_ne_zero_of_coeff_sum_ne_zero h
+  obtain ⟨x, y, i, j, l, hi, hj, hl, hk⟩ :=
+    exists_coeff_ne_zero_of_coeff_finsuppSum_finsuppSum_mul_ne_zero h
   have := hc x i hi
   have := hd y j hj
   -- A term that keeps the level has the same coefficient in both maps.
