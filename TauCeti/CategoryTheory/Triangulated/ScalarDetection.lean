@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 import Mathlib.Data.Nat.Factorization.Induction
 import TauCeti.CategoryTheory.Linear.Endomorphism
+import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 
 /-!
 # Detection of zero objects after reduction and after inversion of scalars
@@ -29,13 +30,11 @@ after inversion of `ℓ` and after reduction modulo `ℓ`.
 
 ## Main results
 
-* `TauCeti.isZero_of_forall_exists_smul_eq_zero`: the criterion for scalars that act as
-  monomorphisms.
 * `TauCeti.isZero_iff_isZero_cone_smul_and_exists_smul_eq_zero`: the criterion for a set of scalars.
 * `TauCeti.isZero_iff_isZero_cone_smul_and_exists_pow_smul_eq_zero`: the criterion for one scalar.
 * `TauCeti.isZero_iff_isZero_cone_natCast_smul_and_exists_natCast_smul_eq_zero`: the
   criterion for the prime numbers.
-* `TauCeti.isIso_mor₁_iff_isZero_cone_smul_and_exists_pow_smul_eq_zero`: the criterion for a
+* `TauCeti.isIso₁_iff_isZero_cone_smul_and_exists_pow_smul_eq_zero`: the criterion for a
   morphism.
 
 ## References
@@ -52,17 +51,6 @@ namespace TauCeti
 
 variable {C : Type*} [Category* C] [Preadditive C] {R : Type*} [Semiring R] [Linear R C]
 
-/-- Let `Q` be a class of objects whose right orthogonal contains only zero objects. An object `X`
-is zero if each morphism from an object of `Q` to `X` is killed by a scalar that acts on `X` as a
-monomorphism. -/
-theorem isZero_of_forall_exists_smul_eq_zero {Q : ObjectProperty C}
-    (hQ : Q.rightOrthogonal = IsZero) {X : C}
-    (h : ∀ K, Q K → ∀ f : K ⟶ X, ∃ s : R, Mono (s • 𝟙 X) ∧ s • f = 0) : IsZero X := by
-  rw [← hQ, ObjectProperty.rightOrthogonal_iff]
-  intro K f hK
-  obtain ⟨s, hs, hf⟩ := h K hK f
-  rw [← cancel_mono (s • 𝟙 X), zero_comp, Linear.comp_smul, Category.comp_id, hf]
-
 variable [HasShift C ℤ] {P : ObjectProperty C}
 
 variable [HasZeroObject C] [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
@@ -72,7 +60,7 @@ of scalars. An object `X` is zero if and only if the cones of the multiplication
 `S` are zero, and each morphism from a shift of an object of `P` to `X` is killed by a product of
 elements of `S`. -/
 theorem isZero_iff_isZero_cone_smul_and_exists_smul_eq_zero
-    (hP : (P.shiftClosure ℤ).rightOrthogonal = IsZero) (S : Set R) {X : C} :
+    (hP : (P.shiftClosure ℤ).rightOrthogonal ≤ IsZero) (S : Set R) {X : C} :
     IsZero X ↔
       (∀ s ∈ S, ∀ (Z : C) (g : X ⟶ Z) (h : Z ⟶ X⟦(1 : ℤ)⟧),
         Triangle.mk (s • 𝟙 X) g h ∈ distTriang C → IsZero Z) ∧
@@ -90,7 +78,7 @@ theorem isZero_iff_isZero_cone_smul_and_exists_smul_eq_zero
 /-- **Detection by one scalar.** An object `X` is zero if and only if its reduction modulo `r` is
 zero and it vanishes after inversion of `r`. -/
 theorem isZero_iff_isZero_cone_smul_and_exists_pow_smul_eq_zero
-    (hP : (P.shiftClosure ℤ).rightOrthogonal = IsZero) (r : R) {X Z : C} {g : X ⟶ Z}
+    (hP : (P.shiftClosure ℤ).rightOrthogonal ≤ IsZero) (r : R) {X Z : C} {g : X ⟶ Z}
     {h : Z ⟶ X⟦(1 : ℤ)⟧} (hT : Triangle.mk (r • 𝟙 X) g h ∈ distTriang C) :
     IsZero X ↔ IsZero Z ∧ ∀ K, P K → ∀ (n : ℤ) (f : K⟦n⟧ ⟶ X), ∃ m : ℕ, r ^ m • f = 0 := by
   rw [isZero_iff_isZero_cone_smul_and_exists_smul_eq_zero hP {r}]
@@ -103,7 +91,7 @@ omit R [Semiring R] [Linear R C] in
 /-- **Detection by the prime numbers.** An object `X` is zero if and only if its reductions modulo
 all prime numbers are zero and it vanishes rationally. -/
 theorem isZero_iff_isZero_cone_natCast_smul_and_exists_natCast_smul_eq_zero
-    (hP : (P.shiftClosure ℤ).rightOrthogonal = IsZero) {X : C} :
+    (hP : (P.shiftClosure ℤ).rightOrthogonal ≤ IsZero) {X : C} :
     IsZero X ↔
       (∀ p : ℕ, p.Prime → ∀ (Z : C) (g : X ⟶ Z) (h : Z ⟶ X⟦(1 : ℤ)⟧),
         Triangle.mk ((p : ℤ) • 𝟙 X) g h ∈ distTriang C → IsZero Z) ∧
@@ -127,8 +115,8 @@ theorem isZero_iff_isZero_cone_natCast_smul_and_exists_natCast_smul_eq_zero
 
 /-- **Detection of isomorphisms.** A morphism with cone `T.obj₃` is an isomorphism if and only if
 the reduction of the cone modulo `r` is zero and the cone vanishes after inversion of `r`. -/
-theorem isIso_mor₁_iff_isZero_cone_smul_and_exists_pow_smul_eq_zero
-    (hP : (P.shiftClosure ℤ).rightOrthogonal = IsZero) (r : R) {T : Triangle C}
+theorem isIso₁_iff_isZero_cone_smul_and_exists_pow_smul_eq_zero
+    (hP : (P.shiftClosure ℤ).rightOrthogonal ≤ IsZero) (r : R) {T : Triangle C}
     (hT : T ∈ distTriang C) {Z : C} {g : T.obj₃ ⟶ Z} {h : Z ⟶ T.obj₃⟦(1 : ℤ)⟧}
     (hZ : Triangle.mk (r • 𝟙 T.obj₃) g h ∈ distTriang C) :
     IsIso T.mor₁ ↔

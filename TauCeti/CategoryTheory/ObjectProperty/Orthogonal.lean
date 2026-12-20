@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Int.Defs
+public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
@@ -26,6 +27,9 @@ map from such an object to every shift of `Y` vanishes
 both are triangulated subcategories, by Mathlib's `CategoryTheory.Triangulated.Orthogonal`, and in
 a derived category they express the vanishing of derived `Hom` complexes, since `Hom(X, Y⟦n⟧)` is
 the `n`-th cohomology of `RHom(X, Y)`.
+
+For a linear category, `TauCeti.isZero_of_forall_exists_smul_eq_zero` detects zero objects
+using scalars that act as monomorphisms and a class whose right orthogonal consists of zero objects.
 
 Both descriptions rest on `CategoryTheory.forall_shift_hom_eq_zero_iff`: every map `X⟦a⟧ ⟶ Y`
 vanishes if and only if every map `X ⟶ Y⟦b⟧` does, where `a + b = 0`.
@@ -67,6 +71,19 @@ theorem leftOrthogonal_ofObj_compl_iff (s : Set J) :
   · intro h j f
     by_contra hf
     exact j.property (h j ⟨f, hf⟩)
+
+/-- Let `Q` be a class of objects whose right orthogonal contains only zero objects. An object `X`
+is zero if each morphism from an object of `Q` to `X` is killed by a scalar that acts on `X` as a
+monomorphism. -/
+theorem isZero_of_forall_exists_smul_eq_zero {C : Type*} [Category* C] [Preadditive C]
+    {R : Type*} [Semiring R] [Linear R C] {Q : ObjectProperty C}
+    (hQ : Q.rightOrthogonal ≤ IsZero) {X : C}
+    (h : ∀ K, Q K → ∀ f : K ⟶ X, ∃ s : R, Mono (s • 𝟙 X) ∧ s • f = 0) : IsZero X := by
+  apply hQ
+  rw [ObjectProperty.rightOrthogonal_iff]
+  intro K f hK
+  obtain ⟨s, hs, hf⟩ := h K hK f
+  rw [← cancel_mono (s • 𝟙 X), zero_comp, Linear.comp_smul, Category.comp_id, hf]
 
 end TauCeti
 
