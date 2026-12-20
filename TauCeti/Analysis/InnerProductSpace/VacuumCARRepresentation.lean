@@ -17,7 +17,7 @@ The covariance is derived from actual bounded operators and a unit vacuum vector
 No Gaussian moments or Pfaffian formula are assumed. The abstract representation
 makes the all-n Pfaffian formula independent of a particular Fock construction.
 DMS (1997), §6.4, pp.168–170, supplies the CAR and NS normalization; pp.54–55
-provide the fermionic pairing-sign convention. The bounded Hilbert theorem here
+provide the fermionic pairing-sign convention. The bounded inner-product theorem here
 is derived, not quoted as a theorem stated in DMS. No unbounded field or lattice
 limit is constructed. Prepared with assistance: aided by Muse Spark and Codex.
 -/
@@ -189,7 +189,7 @@ def fieldWordVector (xs : List (H × H)) : E :=
     fieldWordVector R (fg :: xs) = polarizedField R fg.1 fg.2 (fieldWordVector R xs) := by
   simp only [fieldWordVector, polarizedWordOperator_cons, mul_apply_eq_comp]
 
-/-- The actual Hilbert vacuum matrix element of an ordered polarized field word.
+/-- The actual vacuum matrix element of an ordered polarized field word.
 It is defined by operator action and the inner product, without assigning Gaussian moments. -/
 def polarizedVacuumMoment (xs : List (H × H)) : 𝕜 :=
   ⟪vacuum R, fieldWordVector R xs⟫_𝕜
@@ -201,7 +201,7 @@ theorem polarizedVacuumMoment_nil : polarizedVacuumMoment R [] = 1 := by
   exact inner_self_eq_one_of_norm_eq_one (𝕜 := 𝕜) R.norm_vacuum
 
 /-- Every genuine creator has zero vacuum matrix element on its left, on the entire
-Hilbert carrier, because its adjoint annihilates the existing vacuum. -/
+inner-product carrier, because its adjoint annihilates the existing vacuum. -/
 @[simp] theorem inner_vacuum_creation (f : H) (x : E) :
     ⟪vacuum R, creation R f x⟫_𝕜 = 0 := by
   apply inner_eq_zero_symm.mp
@@ -280,7 +280,7 @@ theorem annihilation_fieldWordVector (f : H) (xs : List (H × H)) :
     simp [List.eraseIdx_cons_succ, fieldWordVector_cons, pow_succ,
       map_smul, mul_smul]
 
-/-- The Wick recurrence of actual bounded Hilbert vacuum matrix elements. Equal
+/-- The Wick recurrence of actual bounded vacuum matrix elements. Equal
 vectors may occur at several positions; erasure is always by position. -/
 theorem polarizedVacuumMoment_recurrence (f g : H) (xs : List (H × H)) :
     polarizedVacuumMoment R ((f, g) :: xs) =
@@ -296,7 +296,7 @@ theorem polarizedVacuumMoment_recurrence (f g : H) (xs : List (H × H)) :
     (fieldWordVector R (xs.eraseIdx p.2)) _
 
 
-/-- The actual Hilbert vacuum recurrence in the precise increasing-position form
+/-- The actual vacuum recurrence in the precise increasing-position form
 of the existing canonical Pfaffian first-row expansion. -/
 theorem polarizedVacuumMoment_ofFn_recurrence {n : ℕ} (v : Fin (n + 2) → H × H) :
     polarizedVacuumMoment R (List.ofFn v) =
@@ -393,7 +393,7 @@ theorem inner_vacuum_prod_eq_pfaffian (xs : List (H × H)) :
   rw [polarizedVacuumMoment_eq_vacuumState] at h
   simpa only [polarizedWordOperator, polarizedField, vacuumState_apply] using h
 
-/-- The actual four-point Hilbert vacuum formula, with the crossing pairing's
+/-- The actual four-point vacuum formula, with the crossing pairing's
 negative sign and no distinctness restriction on the vectors. -/
 theorem polarizedVacuumMoment_four (f₀ g₀ f₁ g₁ f₂ g₂ f₃ g₃ : H) :
     polarizedVacuumMoment R [(f₀, g₀), (f₁, g₁), (f₂, g₂), (f₃, g₃)] =
