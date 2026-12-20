@@ -102,17 +102,19 @@ theorem evalAt_hasseDeriv_coe_mul_rescale_exp (Q : L[X]) {ψ x : L}
   have hE := isRestricted_rescale_exp (p := p) (norm_nonneg x) (by rwa [← norm_mul])
   -- each term of the Leibniz rule is again a polynomial times `exp (ψ X)`
   have hterm (uv : ℕ × ℕ) : hasseDeriv uv.1 (Q : L⟦X⟧) * hasseDeriv uv.2 (rescale ψ (exp L)) =
-      ((Polynomial.hasseDeriv uv.1 Q * Polynomial.C ((uv.2 ! : ℚ)⁻¹ • ψ ^ uv.2) : L[X]) : L⟦X⟧) *
+      ((Polynomial.C ((uv.2 ! : ℚ)⁻¹ • ψ ^ uv.2) * Polynomial.hasseDeriv uv.1 Q : L[X]) : L⟦X⟧) *
         rescale ψ (exp L) := by
-    rw [hasseDeriv_coe, hasseDeriv_rescale, hasseDeriv_exp, rescale_smul, Polynomial.coe_mul,
-      Polynomial.coe_C, ← smul_eq_C_mul, mul_assoc, ← smul_eq_C_mul]
-    rw [smul_comm, smul_assoc]
+    rw [hasseDeriv_coe, hasseDeriv_rescale, hasseDeriv_exp, rescale_smul]
+    simp only [Polynomial.coe_mul, Polynomial.coe_C, ← smul_eq_C_mul, smul_mul_assoc,
+      mul_smul_comm, smul_assoc]
   rw [hasseDeriv_mul, Finset.sum_congr rfl fun uv _ ↦ hterm uv,
     IsRestricted.evalAt_sum _ (fun uv _ ↦ (TauCeti.PowerSeries.isRestricted_polynomial _).mul hE)
       le_rfl]
   refine Finset.sum_congr rfl fun uv _ ↦ ?_
   rw [IsRestricted.evalAt_mul (TauCeti.PowerSeries.isRestricted_polynomial _) hE le_rfl, evalAt_coe,
-    evalAt_rescale, evalAt_exp, Polynomial.coe_aeval_eq_eval, Polynomial.eval_mul,
-    Polynomial.eval_C, smul_eq_mul, Algebra.smul_def, map_inv₀, map_natCast, div_eq_inv_mul]
+    evalAt_rescale, evalAt_exp]
+  simp only [Polynomial.coe_aeval_eq_eval, Polynomial.eval_mul, Polynomial.eval_C, smul_eq_mul,
+    Algebra.smul_def, map_inv₀, map_natCast, div_eq_inv_mul]
+  ring
 
 end PowerSeries
