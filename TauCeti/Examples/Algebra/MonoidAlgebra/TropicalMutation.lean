@@ -19,7 +19,9 @@ The opposite sign in the tropical mutation would give `(-1, -1)`. Weights with `
 fixed.
 
 This is the example of Hacking and Keel, *Mirror symmetry and cluster algebras*, Proc. ICM 2018,
-Example 3-10, for `N = ℤ²`, `n = e₁` and `m = e₂^*` (so `v = m` and `w = -⟨-, n⟩`).
+Example 3-10, where `N = ℤ²` and their vectors are `v = e₁` and `m = e₂^*`. In the notation of
+this file the exchange exponent `v` is their `m = e₂^*`, and the weight `w` is
+`-⟨-, e₁⟩ = -pr₁`.
 -/
 
 public section
@@ -34,7 +36,8 @@ example :
   ext a
   simp [neg_add_eq_sub]
 
-/-- Weights that are nonnegative on `z₂` are fixed. -/
+/-- The weight `pr₂`, nonnegative on `z₂`, is fixed (an instance of
+`TauCeti.tropicalTorusMutation_of_nonneg`). -/
 example :
     tropicalTorusMutation ((0, 1) : ℤ × ℤ) (-AddMonoidHom.fst ℤ ℤ) (AddMonoidHom.snd ℤ ℤ) =
       AddMonoidHom.snd ℤ ℤ :=

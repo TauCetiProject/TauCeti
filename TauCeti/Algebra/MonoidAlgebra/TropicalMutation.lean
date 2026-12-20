@@ -23,9 +23,10 @@ piecewise linear map
 on weights: pulling back the valuation of `w₀` along the mutation gives the valuation of
 `tropicalTorusMutation v w w₀`. The map is the identity on the half-space `w₀ v ≥ 0` and is
 linear on the half-space `w₀ v ≤ 0`, and it is inverted by the tropical mutation with weight
-`-w`. Hacking and Keel write the mutation as `z^{m'} ↦ z^{m'} (1 + z^m)^{-⟨m', n⟩}` for `n ∈ N`
-and `m ∈ n^⊥`; with `v = m` and `w = -⟨-, n⟩` the tropical mutation is their
-`w₀ ↦ w₀ - min(0, ⟨m, w₀⟩) n`.
+`-w`. Hacking and Keel write the mutation as `z^{m'} ↦ z^{m'} (1 + z^m)^{-⟨m', v⟩}` for `v ∈ N`
+and `m ∈ v^⊥`, and its tropicalisation as `w₀ ↦ w₀ - min(0, ⟨m, w₀⟩) v`. Their `v` is not the
+exchange exponent here: the dictionary is that the exchange exponent `v` here is their `m`, and
+the weight `w` here is `-⟨-, v⟩` for their `v`.
 
 The theorem is stated for any ring endomorphism of `K` that sends every monomial `r z^a` to
 `r z^a (1 + z^v)^(w a)`, i.e. fixes the constants of `R` and has the character formula of the
