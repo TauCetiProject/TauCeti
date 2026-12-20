@@ -172,8 +172,9 @@ theorem exists_cocycles₁_of_mem_ker_d₁ {a b : A}
       rw [Set.mem_singleton_iff.mp hr,
         apply_eq_d₁ (Representation.freeCocycle_mul _ _) hrel (by simp [PresentedGroup.one_of_mem])]
       rw [Representation.freeCocycle_of, Representation.freeCocycle_of]
-      -- `PresentedGroup.of x` is the class of the free generator `x` by definition
-      exact LinearMap.mem_ker.mp hab
+      simp only [PresentedGroup.of_eq_mk_of] at hab
+      simpa only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Bool.cond_false, Bool.cond_true]
+        using LinearMap.mem_ker.mp hab
   exact ⟨c, hc false, hc true⟩
 
 /-- **One-cocycles of the tame group.** They are the kernel of the second differential of the tame
