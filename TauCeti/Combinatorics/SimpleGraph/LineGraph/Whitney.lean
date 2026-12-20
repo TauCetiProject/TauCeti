@@ -10,7 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
-import TauCeti.Combinatorics.SimpleGraph.Maps
+import TauCeti.Combinatorics.SimpleGraph.LineGraph.Basic
 import TauCeti.Combinatorics.SimpleGraph.Sum
 public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Star
 
@@ -34,6 +34,8 @@ whose line graphs are both `K₃`.
 * `SimpleGraph.Iso.incidenceSetEdges_ofStarPreserving` and
   `SimpleGraph.Iso.sym2Map_ofStarPreserving`: `Iso.ofStarPreserving` sends each vertex to the
   centre of its `φ`-image star and induces `φ` on edges.
+* `SimpleGraph.Iso.lineGraph_ofStarPreserving`: the line-graph isomorphism induced by
+  `Iso.ofStarPreserving` is `φ`.
 * `SimpleGraph.nonempty_iso_of_lineGraph_iso`: Whitney's line graph isomorphism theorem for all
   connected simple graphs.
 
@@ -53,6 +55,35 @@ variable {V : Type*} {G : SimpleGraph V}
 section Iso
 
 variable {W : Type*} {H : SimpleGraph W}
+
+/-- `![x₀, x₁, x₂]` is bijective when its entries are pairwise distinct and cover the type. -/
+private theorem bijective_vecCons_three {α : Type*} {x₀ x₁ x₂ : α} (h₀₁ : x₀ ≠ x₁) (h₀₂ : x₀ ≠ x₂)
+    (h₁₂ : x₁ ≠ x₂) (hcover : ∀ x, x = x₀ ∨ x = x₁ ∨ x = x₂) :
+    Function.Bijective ![x₀, x₁, x₂] :=
+  ⟨fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [Ne.symm],
+   fun x => by
+     rcases hcover x with rfl | rfl | rfl
+     exacts [⟨0, rfl⟩, ⟨1, rfl⟩, ⟨2, rfl⟩]⟩
+
+/-- `![x₀, x₁, x₂, x₃]` is bijective when its entries are pairwise distinct and cover the type. -/
+private theorem bijective_vecCons_four {α : Type*} {x₀ x₁ x₂ x₃ : α} (h₀₁ : x₀ ≠ x₁)
+    (h₀₂ : x₀ ≠ x₂) (h₀₃ : x₀ ≠ x₃) (h₁₂ : x₁ ≠ x₂) (h₁₃ : x₁ ≠ x₃) (h₂₃ : x₂ ≠ x₃)
+    (hcover : ∀ x, x = x₀ ∨ x = x₁ ∨ x = x₂ ∨ x = x₃) :
+    Function.Bijective ![x₀, x₁, x₂, x₃] :=
+  ⟨fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [Ne.symm],
+   fun x => by
+     rcases hcover x with rfl | rfl | rfl | rfl
+     exacts [⟨0, rfl⟩, ⟨1, rfl⟩, ⟨2, rfl⟩, ⟨3, rfl⟩]⟩
+
+/-- A preconnected graph whose edge set is nonempty and a subsingleton is isomorphic to `K₂`. -/
+private theorem nonempty_iso_top_fin_two_of_edgeSet_subsingleton {U : Type*} {K : SimpleGraph U}
+    (hK : K.Preconnected) (hne : K.edgeSet.Nonempty) (hsub : K.edgeSet.Subsingleton) :
+    Nonempty (K ≃g (⊤ : SimpleGraph (Fin 2))) := by
+  obtain ⟨f₀, hf₀⟩ := hne
+  obtain ⟨p, q, rfl⟩ : ∃ p q : U, f₀ = s(p, q) := Sym2.inductionOn f₀ fun p q => ⟨p, q, rfl⟩
+  exact hK.nonempty_iso_top_fin_two_of_adj ((mem_edgeSet K).1 hf₀)
+    (fun x hx => Sym2.congr_right.1 (hsub ((mem_edgeSet K).2 hx) hf₀))
+    (fun x hx => Sym2.congr_right.1 ((hsub ((mem_edgeSet K).2 hx) hf₀).trans Sym2.eq_swap))
 
 /-- Adjacency in a graph whose only edges are three spokes `s(v, A₀)`, `s(v, A₁)`, `s(v, A₂)`. -/
 private theorem adj_iff_of_three_star {v A₀ A₁ A₂ : V} {e₀ e₁ e₂ : G.edgeSet}
@@ -108,15 +139,9 @@ theorem Preconnected.nonempty_iso_top_of_triangle {W : Type*} {H : SimpleGraph W
     · rw [Sym2.eq_swap, ← h₁]; exact f₁.property
     · rw [Sym2.eq_swap, ← h₂]; exact f₂.property
     · exact absurd rfl hne
-  have hf : Function.Bijective ![a, b, c] :=
-    ⟨fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [Ne.symm],
-     fun x => by
-       rcases hverts x with rfl | rfl | rfl
-       · exact ⟨0, rfl⟩
-       · exact ⟨1, rfl⟩
-       · exact ⟨2, rfl⟩⟩
-  exact ⟨Iso.ofCommonIndex ![a, b, c] id hf Function.bijective_id fun i j => by
-    simp [top_adj, hadj, hf.1.eq_iff]⟩
+  have hf := bijective_vecCons_three hab hac hbc hverts
+  exact ⟨(RelIso.ofBijective (r := (⊤ : SimpleGraph (Fin 3)).Adj) (s := H.Adj) ![a, b, c] hf
+    fun i j => by simp [top_adj, hadj, hf.1.eq_iff]).symm⟩
 
 /-- Given three distinct edges `e₀, e₁, e₂` incident to `v`, their other endpoints `A₀, A₁, A₂` are
 pairwise distinct and distinct from `v`, with `eᵢ = s(v, Aᵢ)`. -/
@@ -159,14 +184,7 @@ private theorem nonempty_iso_completeBipartite_of_three_star (hG : G.Connected) 
         · rw [hA₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
         · rw [hA₁, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inl)
         · rw [hA₂, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inr)
-  have hf : Function.Bijective ![v, A₀, A₁, A₂] :=
-    ⟨fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [Ne.symm],
-     fun x => by
-       rcases hverts x with rfl | rfl | rfl | rfl
-       · exact ⟨0, rfl⟩
-       · exact ⟨1, rfl⟩
-       · exact ⟨2, rfl⟩
-       · exact ⟨3, rfl⟩⟩
+  have hf := bijective_vecCons_four hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hverts
   have hg : Function.Bijective (![Sum.inl 0, Sum.inr 0, Sum.inr 1, Sum.inr 2] :
       Fin 4 → Fin 1 ⊕ Fin 3) :=
     ⟨by decide, fun z => by
@@ -175,9 +193,9 @@ private theorem nonempty_iso_completeBipartite_of_three_star (hG : G.Connected) 
       · exact ⟨1, rfl⟩
       · exact ⟨2, rfl⟩
       · exact ⟨3, rfl⟩⟩
-  refine ⟨Iso.ofCommonIndex ![v, A₀, A₁, A₂] ![Sum.inl 0, Sum.inr 0, Sum.inr 1, Sum.inr 2] hf hg
-    fun i j => ?_⟩
-  rw [adj_iff_of_three_star hA₀ hA₁ hA₂ hcover]
+  refine ⟨(RelIso.ofBijective _ hf fun _ _ => Iff.rfl : G.comap ![v, A₀, A₁, A₂] ≃g G).symm.trans
+    (RelIso.ofBijective _ hg fun i j => ?_)⟩
+  rw [comap_adj, adj_iff_of_three_star hA₀ hA₁ hA₂ hcover]
   fin_cases i <;> fin_cases j <;>
     simp [hvA₀, hvA₁, hvA₂, hvA₀.symm, hvA₁.symm, hvA₂.symm,
       hA₀₁, hA₀₂, hA₁₂, hA₀₁.symm, hA₀₂.symm, hA₁₂.symm]
@@ -487,28 +505,9 @@ private theorem nonempty_iso_of_chord_case_of_first {v A₀ A₁ A₂ : V} {a b 
     (hP01 : P01) : Nonempty (G ≃g H) := by
   let f : Fin 4 → V := ![v, A₀, A₁, A₂]
   let g : Fin 4 → W := ![a, b, c, t]
-  have hf : Function.Bijective f :=
-    ⟨fun i j h => by
-       fin_cases i <;> fin_cases j <;>
-         first | rfl | exact absurd h (by simp [f, hvA₀, hvA₁, hvA₂, hA₀₁, hA₀₂, hA₁₂,
-           hvA₀.symm, hvA₁.symm, hvA₂.symm, hA₀₁.symm, hA₀₂.symm, hA₁₂.symm]),
-     fun x => by
-       rcases hverts x with rfl | rfl | rfl | rfl
-       · exact ⟨0, rfl⟩
-       · exact ⟨1, rfl⟩
-       · exact ⟨2, rfl⟩
-       · exact ⟨3, rfl⟩⟩
+  have hf : Function.Bijective f := bijective_vecCons_four hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hverts
   have hg : Function.Bijective g :=
-    ⟨fun i j h => by
-       fin_cases i <;> fin_cases j <;>
-         first | rfl | exact absurd h (by simp [g, hab, hac, hbc, hta, htb, htc,
-           hab.symm, hac.symm, hbc.symm, hta.symm, htb.symm, htc.symm]),
-     fun x => by
-       rcases hvertsH x with rfl | rfl | rfl | rfl
-       · exact ⟨0, rfl⟩
-       · exact ⟨1, rfl⟩
-       · exact ⟨2, rfl⟩
-       · exact ⟨3, rfl⟩⟩
+    bijective_vecCons_four hab hac hta.symm hbc htb.symm htc.symm hvertsH
   have hfsym : ∀ i j k l : Fin 4, s(f i, f j) = s(f k, f l) ↔ s(i, j) = s(k, l) := fun i j k l => by
     simp only [← Sym2.map_mk]
     exact (Sym2.map.injective hf.1).eq_iff
@@ -523,8 +522,10 @@ private theorem nonempty_iso_of_chord_case_of_first {v A₀ A₁ A₂ : V} {a b 
   have hg1 : b = g 1 := rfl
   have hg2 : c = g 2 := rfl
   have hg3 : t = g 3 := rfl
-  refine ⟨Iso.ofCommonIndex f g hf hg fun i j => ?_⟩
-  rw [← mem_edgeSet, hHedge, ← mem_edgeSet, hGedge, hg0, hg1, hg2, hg3, hf0, hf1, hf2, hf3]
+  refine ⟨(RelIso.ofBijective f hf fun _ _ => Iff.rfl : G.comap f ≃g G).symm.trans
+    (RelIso.ofBijective g hg fun i j => ?_)⟩
+  rw [comap_adj, ← mem_edgeSet, hHedge, ← mem_edgeSet, hGedge, hg0, hg1, hg2, hg3, hf0, hf1, hf2,
+    hf3]
   simp only [hgsym, hfsym, hP01, true_and]
   tauto
 
@@ -844,17 +845,10 @@ private theorem exists_image_incidenceSetEdges_eq_of_nontrivial
   have hsub : G.incidenceSetEdges v ⊆ G.incidenceSetEdges u := fun e he => by
     have hmem : φ.symm (φ e) ∈ G.incidenceSetEdges u := hu (φ e) (hw e he)
     rwa [RelIso.symm_apply_apply] at hmem
-  obtain rfl := eq_of_incidenceSetEdges_subset_of_nontrivial hv hsub
+  obtain rfl := eq_of_nontrivial_of_incidenceSetEdges_subset hv hsub
   refine ⟨w, Set.ext fun f => ⟨?_, fun hf => ⟨φ.symm f, hu f hf, φ.apply_symm_apply f⟩⟩⟩
   rintro ⟨e, he, rfl⟩
   exact hw e he
-
-/-- A line-graph isomorphism transports nontriviality of the edge set. -/
-private theorem edgeSet_nontrivial_of_lineGraph_iso (φ : G.lineGraph ≃g H.lineGraph)
-    (hE : G.edgeSet.Nontrivial) : H.edgeSet.Nontrivial := by
-  obtain ⟨e, he, f, hf, hef⟩ := hE
-  exact ⟨_, (φ ⟨e, he⟩).property, _, (φ ⟨f, hf⟩).property,
-    fun h => hef (congrArg Subtype.val (φ.injective (Subtype.ext h)))⟩
 
 /-- If `φ` and `φ.symm` are `Iso.StarPreserving`, `G` is preconnected with two distinct edges, and
 `G.incidenceSetEdges v` is not nontrivial, then `φ '' G.incidenceSetEdges v = H.incidenceSetEdges w`
@@ -900,17 +894,18 @@ private theorem exists_image_incidenceSetEdges_eq_of_not_nontrivial (hG : G.Prec
     · exfalso
       have hsubH : H.incidenceSetEdges w₁ ⊆ H.incidenceSetEdges wu := fun g hg =>
         hwu ▸ ⟨φ.symm g, hu₁ g hg, φ.apply_symm_apply g⟩
-      exact hw₁ne (eq_of_incidenceSetEdges_subset_of_nontrivial hfn hsubH)
+      exact hw₁ne (eq_of_nontrivial_of_incidenceSetEdges_subset hfn hsubH)
     · exact ⟨e, he, ((Set.not_nontrivial_iff.1 hfn) hf hφe_w₁).symm⟩
 
 /-- If `φ` and `φ.symm` are `Iso.StarPreserving` and `G` is preconnected with two distinct edges,
 every vertex of `G` has a unique corresponding vertex of `H` whose incidence-edge set is the image
 under `φ`. -/
-theorem existsUnique_image_incidenceSetEdges_eq (hG : G.Preconnected) (hH : H.Preconnected)
-    (φ : G.lineGraph ≃g H.lineGraph) (hφ : φ.StarPreserving) (hφs : φ.symm.StarPreserving)
-    (hE : G.edgeSet.Nontrivial) (v : V) :
+theorem Iso.existsUnique_image_incidenceSetEdges_eq (φ : G.lineGraph ≃g H.lineGraph)
+    (hG : G.Preconnected) (hH : H.Preconnected) (hφ : φ.StarPreserving)
+    (hφs : φ.symm.StarPreserving) (hE : G.edgeSet.Nontrivial) (v : V) :
     ∃! w : W, (⇑φ) '' (G.incidenceSetEdges v) = H.incidenceSetEdges w := by
-  have hEH := edgeSet_nontrivial_of_lineGraph_iso φ hE
+  have hEH : H.edgeSet.Nontrivial :=
+    Set.nontrivial_coe_sort.1 (φ.toEquiv.nontrivial_congr.1 (Set.nontrivial_coe_sort.2 hE))
   have hex : ∃ w : W, (⇑φ) '' (G.incidenceSetEdges v) = H.incidenceSetEdges w := by
     by_cases hv : (G.incidenceSetEdges v).Nontrivial
     · exact exists_image_incidenceSetEdges_eq_of_nontrivial φ hφ hφs hv
@@ -935,15 +930,16 @@ edges. -/
 noncomputable def Iso.ofStarPreserving (hG : G.Preconnected) (hH : H.Preconnected)
     (φ : G.lineGraph ≃g H.lineGraph) (hφ : φ.StarPreserving) (hφs : φ.symm.StarPreserving)
     (hE : G.edgeSet.Nontrivial) : G ≃g H :=
-  have hEH := edgeSet_nontrivial_of_lineGraph_iso φ hE
+  have hEH : H.edgeSet.Nontrivial :=
+    Set.nontrivial_coe_sort.1 (φ.toEquiv.nontrivial_congr.1 (Set.nontrivial_coe_sort.2 hE))
   let ψ : V → W := fun v =>
-    (existsUnique_image_incidenceSetEdges_eq hG hH φ hφ hφs hE v).exists.choose
+    (Iso.existsUnique_image_incidenceSetEdges_eq φ hG hH hφ hφs hE v).exists.choose
   let hψ : ∀ v, (⇑φ) '' G.incidenceSetEdges v = H.incidenceSetEdges (ψ v) := fun v =>
-    (existsUnique_image_incidenceSetEdges_eq hG hH φ hφ hφs hE v).exists.choose_spec
+    (Iso.existsUnique_image_incidenceSetEdges_eq φ hG hH hφ hφs hE v).exists.choose_spec
   let χ : W → V := fun w =>
-    (existsUnique_image_incidenceSetEdges_eq hH hG φ.symm hφs hφ hEH w).exists.choose
+    (Iso.existsUnique_image_incidenceSetEdges_eq φ.symm hH hG hφs hφ hEH w).exists.choose
   let hχ : ∀ w, (⇑φ.symm) '' H.incidenceSetEdges w = G.incidenceSetEdges (χ w) := fun w =>
-    (existsUnique_image_incidenceSetEdges_eq hH hG φ.symm hφs hφ hEH w).exists.choose_spec
+    (Iso.existsUnique_image_incidenceSetEdges_eq φ.symm hH hG hφs hφ hEH w).exists.choose_spec
   { toEquiv :=
       { toFun := ψ
         invFun := χ
@@ -978,7 +974,7 @@ theorem Iso.incidenceSetEdges_ofStarPreserving (hG : G.Preconnected) (hH : H.Pre
     (hE : G.edgeSet.Nontrivial) (v : V) :
     H.incidenceSetEdges (Iso.ofStarPreserving hG hH φ hφ hφs hE v) =
       (⇑φ) '' G.incidenceSetEdges v :=
-  (existsUnique_image_incidenceSetEdges_eq hG hH φ hφ hφs hE v).exists.choose_spec.symm
+  (Iso.existsUnique_image_incidenceSetEdges_eq φ hG hH hφ hφs hE v).exists.choose_spec.symm
 
 /-- `Iso.ofStarPreserving` induces `φ` on edges: it maps the endpoints of each edge `e` of `G` to
 the endpoints of `φ e`. -/
@@ -1001,6 +997,13 @@ theorem Iso.sym2Map_ofStarPreserving (hG : G.Preconnected) (hH : H.Preconnected)
   exact ((Sym2.mem_and_mem_iff hxy.ne).1
     ⟨hmem x (Sym2.mem_mk_left _ _), hmem y (Sym2.mem_mk_right _ _)⟩).symm
 
+/-- The line-graph isomorphism induced by `Iso.ofStarPreserving` is `φ`. -/
+@[simp]
+theorem Iso.lineGraph_ofStarPreserving (hG : G.Preconnected) (hH : H.Preconnected)
+    (φ : G.lineGraph ≃g H.lineGraph) (hφ : φ.StarPreserving) (hφs : φ.symm.StarPreserving)
+    (hE : G.edgeSet.Nontrivial) : (Iso.ofStarPreserving hG hH φ hφ hφs hE).lineGraph = φ :=
+  RelIso.ext fun e => Subtype.ext (by simp [Iso.coe_lineGraph_apply])
+
 /-- **Whitney's isomorphism theorem.** Connected simple graphs (finite or infinite) with isomorphic
 line graphs are isomorphic, except for the pair `K₃` and `K_{1,3}`.
 
@@ -1016,8 +1019,8 @@ theorem nonempty_iso_of_lineGraph_iso (hG : G.Connected) (hH : H.Connected)
     Nonempty (G ≃g H) := by
   classical
   by_cases hempty : G.edgeSet = ∅
-  · have hHempty : H.edgeSet = ∅ := Set.eq_empty_iff_forall_notMem.2 fun f hf =>
-      Set.eq_empty_iff_forall_notMem.1 hempty _ (φ.symm ⟨f, hf⟩).property
+  · have hHempty : H.edgeSet = ∅ :=
+      Set.isEmpty_coe_sort.1 (φ.toEquiv.isEmpty_congr.1 (Set.isEmpty_coe_sort.2 hempty))
     exact nonempty_iso_of_edgeSet_eq_empty hG hH hempty hHempty
   · have hGne : G.edgeSet.Nonempty := Set.ne_empty_iff_nonempty.1 hempty
     by_cases hdist : G.edgeSet.Nontrivial
@@ -1035,22 +1038,14 @@ theorem nonempty_iso_of_lineGraph_iso (hG : G.Connected) (hH : H.Connected)
         · exact absurd ⟨h.2, h.1⟩ hexc.2
         · exact h
     · have hGsub : G.edgeSet.Subsingleton := Set.not_nontrivial_iff.1 hdist
-      obtain ⟨e0, he0⟩ := hGne
-      have hHne : H.edgeSet.Nonempty := ⟨(φ ⟨e0, he0⟩ : Sym2 W), (φ ⟨e0, he0⟩).property⟩
-      have hHsub : H.edgeSet.Subsingleton := fun f₁ hf₁ f₂ hf₂ => by
-        have h := hGsub (φ.symm ⟨f₁, hf₁⟩).property (φ.symm ⟨f₂, hf₂⟩).property
-        exact congrArg Subtype.val (φ.symm.injective (Subtype.ext h))
-      obtain ⟨a, b, rfl⟩ : ∃ a b : V, e0 = s(a, b) :=
-        Sym2.inductionOn e0 fun a b => ⟨a, b, rfl⟩
-      obtain ⟨eG⟩ := hG.preconnected.nonempty_iso_top_fin_two_of_adj ((mem_edgeSet G).1 he0)
-        (fun x hx => Sym2.congr_right.1 (hGsub ((mem_edgeSet G).2 hx) he0))
-        (fun x hx => Sym2.congr_right.1 ((hGsub ((mem_edgeSet G).2 hx) he0).trans Sym2.eq_swap))
-      obtain ⟨f0, hf0⟩ := hHne
-      obtain ⟨p, q, rfl⟩ : ∃ p q : W, f0 = s(p, q) :=
-        Sym2.inductionOn f0 fun p q => ⟨p, q, rfl⟩
-      obtain ⟨eH⟩ := hH.preconnected.nonempty_iso_top_fin_two_of_adj ((mem_edgeSet H).1 hf0)
-        (fun x hx => Sym2.congr_right.1 (hHsub ((mem_edgeSet H).2 hx) hf0))
-        (fun x hx => Sym2.congr_right.1 ((hHsub ((mem_edgeSet H).2 hx) hf0).trans Sym2.eq_swap))
+      obtain ⟨e₀, he₀⟩ := hGne
+      have hHne : H.edgeSet.Nonempty := ⟨(φ ⟨e₀, he₀⟩ : Sym2 W), (φ ⟨e₀, he₀⟩).property⟩
+      have hHsub : H.edgeSet.Subsingleton :=
+        (Set.subsingleton_coe _).1
+          (φ.toEquiv.subsingleton_congr.1 ((Set.subsingleton_coe _).2 hGsub))
+      obtain ⟨eG⟩ :=
+        nonempty_iso_top_fin_two_of_edgeSet_subsingleton hG.preconnected ⟨e₀, he₀⟩ hGsub
+      obtain ⟨eH⟩ := nonempty_iso_top_fin_two_of_edgeSet_subsingleton hH.preconnected hHne hHsub
       exact ⟨eG.trans eH.symm⟩
 
 end Iso

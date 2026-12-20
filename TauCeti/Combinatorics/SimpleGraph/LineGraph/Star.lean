@@ -60,7 +60,7 @@ theorem lineGraph_adj_of_mem_incidenceSetEdges {v : V} {e f : G.edgeSet}
   lineGraph_adj_iff_exists.2 ⟨hne, v, mem_incidenceSetEdges.1 he, mem_incidenceSetEdges.1 hf⟩
 
 /-- Two edges incident to a common vertex are either equal or adjacent in the line graph. -/
-theorem eq_or_adj_of_mem_incidenceSetEdges {v : V} {e f : G.edgeSet}
+theorem eq_or_lineGraph_adj_of_mem_incidenceSetEdges {v : V} {e f : G.edgeSet}
     (he : e ∈ G.incidenceSetEdges v) (hf : f ∈ G.incidenceSetEdges v) :
     f = e ∨ G.lineGraph.Adj f e := by
   by_cases h : f = e
@@ -212,7 +212,7 @@ theorem Preconnected.forall_of_closed (hG : G.Preconnected) {P : G.edgeSet → P
 
 /-- If `incidenceSetEdges G a` has two distinct edges, it determines `a`: any vertex whose
 incident edges contain it is `a`. -/
-theorem eq_of_incidenceSetEdges_subset_of_nontrivial {a b : V}
+theorem eq_of_nontrivial_of_incidenceSetEdges_subset {a b : V}
     (ha : (G.incidenceSetEdges a).Nontrivial)
     (hsub : G.incidenceSetEdges a ⊆ G.incidenceSetEdges b) : a = b := by
   by_contra hab
@@ -323,10 +323,10 @@ private theorem lineGraph_adj_apply_of_mem_incidenceSetEdges (φ : G.lineGraph �
 
 /-- Images of two edges in an incidence-edge set are either equal or adjacent in the target line
 graph. -/
-private theorem eq_or_adj_apply_of_mem_incidenceSetEdges (φ : G.lineGraph ≃g H.lineGraph)
+private theorem eq_or_lineGraph_adj_apply_of_mem_incidenceSetEdges (φ : G.lineGraph ≃g H.lineGraph)
     {v : V} {e f : G.edgeSet} (he : e ∈ G.incidenceSetEdges v) (hf : f ∈ G.incidenceSetEdges v) :
     φ f = φ e ∨ H.lineGraph.Adj (φ f) (φ e) :=
-  (eq_or_adj_of_mem_incidenceSetEdges he hf).imp (congrArg φ) (φ.map_rel_iff.2)
+  (eq_or_lineGraph_adj_of_mem_incidenceSetEdges he hf).imp (congrArg φ) (φ.map_rel_iff.2)
 
 /-- An incidence-edge set with at least four edges is mapped into an incidence-edge set. -/
 private theorem exists_incidenceSetEdges_of_four (φ : G.lineGraph ≃g H.lineGraph) {v : V}
@@ -346,9 +346,9 @@ private theorem exists_incidenceSetEdges_of_four (φ : G.lineGraph ≃g H.lineGr
   refine ⟨w, fun e he => mem_incidenceSetEdges_of_adj_three (v := w)
     (mem_incidenceSetEdges.2 hw₀) (mem_incidenceSetEdges.2 hw₁) (mem_incidenceSetEdges.2 hw₂)
     (fun h => h₀₁ (φ.injective h)) (fun h => h₀₂ (φ.injective h)) (fun h => h₁₂ (φ.injective h))
-    (eq_or_adj_apply_of_mem_incidenceSetEdges φ he₀ he)
-    (eq_or_adj_apply_of_mem_incidenceSetEdges φ he₁ he)
-    (eq_or_adj_apply_of_mem_incidenceSetEdges φ he₂ he)⟩
+    (eq_or_lineGraph_adj_apply_of_mem_incidenceSetEdges φ he₀ he)
+    (eq_or_lineGraph_adj_apply_of_mem_incidenceSetEdges φ he₁ he)
+    (eq_or_lineGraph_adj_apply_of_mem_incidenceSetEdges φ he₂ he)⟩
 
 /-- If `incidenceSetEdges G v` is not mapped into any `incidenceSetEdges H w`, then it consists
 of exactly three edges whose images form a triangle of `H`. -/
@@ -388,9 +388,9 @@ theorem Iso.exists_triangle_of_not_star [Nonempty W] (φ : G.lineGraph ≃g H.li
     exact hnot (mem_incidenceSetEdges_of_adj_three (v := w)
       (mem_incidenceSetEdges.2 hw₀) (mem_incidenceSetEdges.2 hw₁) (mem_incidenceSetEdges.2 hw₂)
       (fun h => h₀₁ (φ.injective h)) (fun h => h₀₂ (φ.injective h)) (fun h => h₁₂ (φ.injective h))
-      (eq_or_adj_apply_of_mem_incidenceSetEdges φ he₀ hf)
-      (eq_or_adj_apply_of_mem_incidenceSetEdges φ he₁ hf)
-      (eq_or_adj_apply_of_mem_incidenceSetEdges φ he₂ hf))
+      (eq_or_lineGraph_adj_apply_of_mem_incidenceSetEdges φ he₀ hf)
+      (eq_or_lineGraph_adj_apply_of_mem_incidenceSetEdges φ he₁ hf)
+      (eq_or_lineGraph_adj_apply_of_mem_incidenceSetEdges φ he₂ hf))
   · exact htri
 
 end Iso
