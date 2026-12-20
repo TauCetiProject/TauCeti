@@ -99,7 +99,7 @@ variable {R M M₂ : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup
 when `f` is injective: their intersection is `ker f × 0`. -/
 theorem disjoint_range_inl_graph_iff (f : M →ₗ[R] M₂) :
     Disjoint (range (inl R M M₂)) (graph f) ↔ Function.Injective f := by
-  simp only [range_inl, Submodule.disjoint_def, mem_ker, snd_apply, mem_graph_iff,
+  simp only [range_inl, Submodule.disjoint_def, mem_graph_iff,
     injective_iff_map_eq_zero, Prod.forall, Prod.mk_eq_zero]
   exact ⟨fun h x hx ↦ (h x 0 rfl hx.symm).1, fun h x y hy hxy ↦ ⟨h x (hxy ▸ hy), hy⟩⟩
 

@@ -74,7 +74,7 @@ private noncomputable def circleIsometry : Circle →* LinearMap.isometryGroup a
 /-- Real angles act as rotations by the negative angle on the Heisenberg group. -/
 private noncomputable def rotation : Multiplicative ℝ →* MulAut area.Heisenberg :=
   (area.heisenbergAction.comp circleIsometry).comp
-    (Circle.expHom.comp negAddMonoidHom).toMultiplicativeLeft
+    (Real.probChar.toAddMonoidHom.comp negAddMonoidHom).toMultiplicativeLeft
 
 /-- Rotation leaves the central coordinate unchanged and rotates the displacement. -/
 @[simp] private theorem rotation_apply (a : Multiplicative ℝ) (p : area.Heisenberg) :
@@ -82,7 +82,8 @@ private noncomputable def rotation : Multiplicative ℝ →* MulAut area.Heisenb
       ⟨p.left, Multiplicative.ofAdd ((Circle.exp (-a.toAdd) : ℂ) * p.right.toAdd)⟩ := by
   rw [rotation]
   simp only [MonoidHom.comp_apply, AddMonoidHom.coe_toMultiplicativeLeft,
-    Function.comp_apply, AddMonoidHom.comp_apply, Circle.expHom_apply, negAddMonoidHom_apply,
+    Function.comp_apply, AddMonoidHom.comp_apply, AddChar.toAddMonoidHom_apply,
+    Real.probChar_apply', negAddMonoidHom_apply,
     toMul_ofMul]
   exact area.heisenbergAction_apply (circleIsometry (Circle.exp (-a.toAdd))) p
 
