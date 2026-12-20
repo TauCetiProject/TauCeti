@@ -82,6 +82,6 @@ theorem isComplete_pointFan : pointFan.IsComplete := (Fan.isComplete_iff _).2 fu
     ⟨⊥, (mem_pointFan_cones ⊥).2 rfl, Subsingleton.elim x 0 ▸ Submodule.zero_mem _⟩
 
 instance nonempty_cones_pointFan : Nonempty pointFan.cones :=
-  ⟨⟨⊥, (mem_pointFan_cones ⊥).2 rfl⟩⟩
+  isComplete_pointFan.nonempty_cones
 
 end TauCeti.Toric

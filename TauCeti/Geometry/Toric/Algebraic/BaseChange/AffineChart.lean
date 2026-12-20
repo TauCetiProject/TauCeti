@@ -429,9 +429,4 @@ theorem chartToTorus_bot_eq :
   congr 1
   exact AddMonoidHom.ext fun m ↦ (denseTorusDualEquiv_apply hi m).symm
 
-@[simp] theorem chartToTorus_bot_symm_apply (a : AddMonoidAlgebra R (N →+ ℤ)) :
-    chartToTorus R hi ⊥ (AddMonoidAlgebra.domCongr R R (denseTorusDualEquiv hi).symm a) = a := by
-  rw [chartToTorus_bot_eq, ← AddMonoidAlgebra.domCongr_symm]
-  exact (AddMonoidAlgebra.domCongr R R (denseTorusDualEquiv hi)).apply_symm_apply a
-
 end TauCeti.Toric
