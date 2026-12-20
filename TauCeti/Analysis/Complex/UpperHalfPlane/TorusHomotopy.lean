@@ -16,13 +16,15 @@ induced maps on that basis determines the free homotopy class of a map of comple
 
 ## Main declarations
 
-* `UpperHalfPlane.homotopic_iff_singularHomologyMap_torusPeriodClass_eq`: classification by
+* `ContinuousMap.homotopic_iff_singularHomologyMap_torusPeriodClass_eq`: classification by
   the images of the ordered period classes.
 -/
 
 public section
 
-namespace UpperHalfPlane
+namespace ContinuousMap
+
+open UpperHalfPlane
 
 /-- Two continuous maps between normalized complex tori are freely homotopic exactly when their
 induced maps on integral first singular homology agree on both ordered standard period classes. -/
@@ -41,7 +43,7 @@ theorem homotopic_iff_singularHomologyMap_torusPeriodClass_eq {τ σ : ℍ}
         (τ.torusPeriod i) = τ.torusPeriodClass i := by
     rw [LinearEquiv.symm_apply_eq]
     apply Subtype.ext
-    simp
+    simp only [orbitRelQuotientFirstHomologyEquiv_torusPeriodClass, coe_torusPeriod]
   simpa only [Module.Basis.map_apply, hperiod] using h i
 
-end UpperHalfPlane
+end ContinuousMap
