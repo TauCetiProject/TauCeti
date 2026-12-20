@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.AB
 public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Algebra.Module.ZMod.Dual
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.ConstantSheaf
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.SheafH.Basic
 public import TauCeti.FieldTheory.Galois.Complex
 
 /-!
@@ -21,7 +24,8 @@ two classes of torsors (`TauCeti.Examples.RealZModTwoTorsor.natCard_nonabelianH1
 a constant commutative group over a field are classified by the continuous homomorphisms from the
 Galois group (`TauCeti.FiniteEtaleScheme.constantNonabelianH1EquivOfComm`), here the homomorphisms
 from `Gal(ℂ/ℝ)`, a group of order `2` with the discrete topology, to `ℤ/2`, of which there are
-two.
+two. Via `CategoryTheory.Sheaf.NonabelianH1.equivSheafH` this gives the additive isomorphism
+`TauCeti.Examples.RealZModTwoTorsor.sheafHAddEquivZModTwo` from first étale cohomology to `ℤ/2`.
 -/
 
 public section
@@ -50,5 +54,21 @@ theorem natCard_nonabelianH1 :
   rw [Nat.card_congr
     (c.trans (e.monoidHomCongrLeftEquiv.trans AddMonoidHom.toMultiplicative.symm))]
   rw [natCard_addMonoidHom_zmod (ZModModule.char_nsmul_eq_zero 2), Nat.card_zmod]
+
+/-- The two torsor classes correspond to two classes in abelian étale cohomology. -/
+theorem natCard_sheafH :
+    Nat.card (Sheaf.H.{0} ((constantSheaf (Spec (.of ℝ)).smallEtaleTopology
+      AddCommGrpCat.{0}).obj (.of (ZMod 2))) 1) = 2 := by
+  rw [Nat.card_congr (Sheaf.NonabelianH1.equivSheafH _).symm,
+    Nat.card_congr (Sheaf.NonabelianH1.mapEquiv
+      (Scheme.constantSheafAbIsoEtaleLocallyConstantGrpSheaf _ (ZMod 2)))]
+  exact natCard_nonabelianH1
+
+/-- The first étale cohomology group of the real point with constant coefficients
+`ℤ/2` is isomorphic to `ℤ/2`. -/
+noncomputable def sheafHAddEquivZModTwo :
+    Sheaf.H.{0} ((constantSheaf (Spec (.of ℝ)).smallEtaleTopology
+      AddCommGrpCat.{0}).obj (.of (ZMod 2))) 1 ≃+ ZMod 2 :=
+  addEquivOfPrimeCardEq natCard_sheafH (Nat.card_zmod 2)
 
 end TauCeti.Examples.RealZModTwoTorsor

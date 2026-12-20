@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Small
+public import TauCeti.CategoryTheory.Sites.AbelianSheafToGrpSheaf
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.Topology.LocallyConstant.Basic
 
@@ -54,6 +55,8 @@ group, for instance `ℤ/2`-torsors.
   functions `U ↦ LocallyConstant U M`, as a functor of `M`.
 * `AlgebraicGeometry.Scheme.etaleLocallyConstantGrpSheaf S M`: for a group `M`, the étale sheaf of
   groups `U ↦ LocallyConstant U M`.
+* `AlgebraicGeometry.Scheme.constantSheafAbIsoEtaleLocallyConstantGrpSheaf`: the comparison
+  for the underlying group sheaf of a constant abelian sheaf.
 * `AlgebraicGeometry.Scheme.constToEtaleLocallyConstantPresheaf S`: the map from the constant
   presheaf sending `m` to the constant function `m`.
 * `AlgebraicGeometry.Scheme.constantSheafIsoEtaleLocallyConstantSheaf S`: the constant étale sheaf
@@ -445,5 +448,54 @@ theorem etaleConstantSheafSectionsEquiv_symm_naturality {M M' : Type u} (φ : M 
       ((etaleConstantSheafSectionsEquiv S M U).symm g) =
       (etaleConstantSheafSectionsEquiv S M' U).symm (g.map φ) := by
   rw [Equiv.eq_symm_apply, etaleConstantSheafSectionsEquiv_naturality, Equiv.apply_symm_apply]
+
+private def locallyConstantAbSheaf (A : Type u) [AddCommGroup A] :
+    Sheaf S.smallEtaleTopology AddCommGrpCat.{u} :=
+  let P : S.Etaleᵒᵖ ⥤ AddCommGrpCat.{u} :=
+    { obj U := AddCommGrpCat.of (LocallyConstant U.unop.left A)
+      map f := AddCommGrpCat.ofHom (LocallyConstant.comapAddMonoidHom f.unop.left.base.hom) }
+  ⟨P, Presheaf.isSheaf_of_isSheaf_comp _ _ (CategoryTheory.forget AddCommGrpCat)
+    (isSheaf_etaleLocallyConstantPresheaf S A)⟩
+
+private def constToLocallyConstantAb (A : Type u) [AddCommGroup A] :
+    (Functor.const _).obj (AddCommGrpCat.of A) ⟶ (locallyConstantAbSheaf S A).obj :=
+  { app U := AddCommGrpCat.ofHom (LocallyConstant.constAddMonoidHom (X := U.unop.left)) }
+
+/-- The group sheaf underlying the constant abelian étale sheaf with value `A` is the
+sheaf of locally constant functions with values in `Multiplicative A`. This allows the
+classification of torsors under constant groups to compute first abelian sheaf cohomology. -/
+noncomputable def constantSheafAbIsoEtaleLocallyConstantGrpSheaf (A : Type u) [AddCommGroup A] :
+    (abelianSheafToGrpSheaf S.smallEtaleTopology).obj
+      ((constantSheaf S.smallEtaleTopology AddCommGrpCat).obj (.of A)) ≅
+    etaleLocallyConstantGrpSheaf S (Multiplicative A) := by
+  -- Sheafify in abelian groups first. Both local conditions can be checked on sets.
+  let F := locallyConstantAbSheaf S A
+  let φ := constToLocallyConstantAb S A
+  have : Presheaf.IsLocallyInjective S.smallEtaleTopology φ :=
+    (Presheaf.isLocallyInjective_forget_iff _ _).mp
+      (inferInstanceAs (Presheaf.IsLocallyInjective S.smallEtaleTopology
+        ((constToEtaleLocallyConstantPresheaf S).app A)))
+  have : Presheaf.IsLocallySurjective S.smallEtaleTopology φ :=
+    (Presheaf.isLocallySurjective_iff_whisker_forget _ _).mpr
+      (inferInstanceAs (Presheaf.IsLocallySurjective S.smallEtaleTopology
+        ((constToEtaleLocallyConstantPresheaf S).app A)))
+  haveI := isIso_homMk_sheafifyLift (F := F) _ φ
+  let e : (constantSheaf S.smallEtaleTopology AddCommGrpCat).obj (.of A) ≅ F :=
+    asIso (ObjectProperty.homMk (sheafifyLift _ φ F.property))
+  -- Both presentations use the pointwise group law and precomposition for restriction.
+  exact (abelianSheafToGrpSheaf S.smallEtaleTopology).mapIso e
+
+/-- The comparison takes a constant presheaf section to the corresponding constant function. -/
+@[simp]
+theorem constantSheafAbIsoEtaleLocallyConstantGrpSheaf_hom_toSheafify
+    (A : Type u) [AddCommGroup A] (U : S.Etaleᵒᵖ) (a : A) :
+    (constantSheafAbIsoEtaleLocallyConstantGrpSheaf S A).hom.hom.app U
+      (abelianSheafToGrpSheafObjEquiv _ U (.ofAdd
+        (ConcreteCategory.hom (X := AddCommGrpCat.of A)
+          ((toSheafify S.smallEtaleTopology ((Functor.const _).obj (AddCommGrpCat.of A))).app U)
+          a))) =
+      LocallyConstant.const U.unop.left (Multiplicative.ofAdd a) :=
+  congr($(toSheafify_sheafifyLift S.smallEtaleTopology (constToLocallyConstantAb S A)
+    (locallyConstantAbSheaf S A).property).app U a)
 
 end AlgebraicGeometry.Scheme
