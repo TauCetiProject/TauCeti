@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.ShortExact
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Devissage
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 
 /-!
 # Čech descent for flat base change in functor cohomology
@@ -17,7 +16,7 @@ witness in `L`, the witnessed chain complex (`CategoryTheory.Witnessed`) yields 
 sequences relating the cokernels of the boundary maps in successive degrees to the free abelian
 functors on `Witnessed.functor R (m + 1)`. With the stepwise four-lemma
 `CategoryTheory.Functor.bijectiveUpTo_extBaseChange_X₃_of_shortExact`, the general Čech descent
-`CategoryTheory.Abelian.bijective_free_of_witnessed` shows: if every
+`CategoryTheory.Subfunctor.bijective_free_of_witnessed` shows: if every
 `Witnessed.functor R (m + 1) ⋙ AddCommGrpCat.free` has flat base change, then so does
 `V ⋙ AddCommGrpCat.free` (`CategoryTheory.Functor.hasFlatBaseChange_free_of_witnessed`).
 
@@ -55,7 +54,7 @@ theorem hasFlatBaseChange_free_of_witnessed {V L : C ⥤ Type w} (R : Subfunctor
     (hW : ∀ m : ℕ, HasFlatBaseChange.{t} (Witnessed.functor R (m + 1) ⋙ AddCommGrpCat.free)) :
     HasFlatBaseChange.{t} (V ⋙ AddCommGrpCat.free) := by
   refine (hasFlatBaseChange_iff.{t} _).mpr fun S _ M _ _ _ Φ n ↦ ?_
-  exact Abelian.bijective_free_of_witnessed R hR
+  exact R.bijective_free_of_witnessed hR
     (f := fun N k ↦ (extBaseChange.{t} M N Φ k : _ → _))
     (fun hS _ h₂ h₁ ↦ bijectiveUpTo_extBaseChange_X₃_of_shortExact.{t} M Φ hS h₂ h₁)
     (fun m ↦ (hW m).bijective S M Φ) n
