@@ -10,7 +10,9 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmo
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
 # The logarithm of the norm is subharmonic
@@ -92,16 +94,11 @@ theorem eSubharmonicOn_mul_log_eNorm_sub (hE : 2 ≤ Module.finrank ℝ E) {c : 
   -- Off the pole, the function is the continuous subharmonic function `c * log ‖x - a‖`.
   have hoff : ESubharmonicOn (fun x ↦ (c : EReal) * ENNReal.log ‖x - a‖ₑ) {a}ᶜ :=
     ((subharmonicOn_log_norm_sub hE a).const_smul hc.le).eSubharmonicOn.congr fun x hx ↦ by
-      rw [← ofReal_norm, ENNReal.log_ofReal_of_pos (norm_pos_iff.2 (sub_ne_zero.2 hx))]
+      rw [ENNReal.log_enorm_of_ne_zero (sub_ne_zero.2 hx)]
       simp only [Pi.smul_apply, smul_eq_mul, EReal.coe_mul]
-  -- Multiplication by the nonzero real `c` is continuous on `[-∞, ∞]`.
-  have hmul : Continuous fun y : EReal ↦ (c : EReal) * y := by
-    have hc0 : (c : EReal) ≠ 0 := EReal.coe_ne_zero.2 hc.ne'
-    refine continuous_iff_continuousAt.2 fun y ↦ ?_
-    exact (EReal.continuousAt_mul (.inl hc0) (.inl hc0) (.inl (EReal.coe_ne_bot c))
-      (.inl (EReal.coe_ne_top c))).comp (continuous_const.prodMk continuous_id).continuousAt
   have hcont : Continuous fun x ↦ (c : EReal) * ENNReal.log ‖x - a‖ₑ :=
-    hmul.comp (ENNReal.continuous_log.comp (continuous_id.sub continuous_const).eNorm)
+    (EReal.continuous_coe_mul c).comp
+      (ENNReal.continuous_log.comp (continuous_id.sub continuous_const).eNorm)
   refine ESubharmonicOn.mono ?_ (subset_univ U)
   have hbot : (c : EReal) * ENNReal.log ‖a - a‖ₑ = ⊥ := by
     rw [sub_self, eNorm_zero, ENNReal.log_zero, EReal.coe_mul_bot_of_pos hc]
@@ -109,8 +106,7 @@ theorem eSubharmonicOn_mul_log_eNorm_sub (hE : 2 ≤ Module.finrank ℝ E) {c : 
     rcases eq_or_ne x a with rfl | hx
     · rw [hbot]
       exact bot_ne_top
-    · rw [← ofReal_norm, ENNReal.log_ofReal_of_pos (norm_pos_iff.2 (sub_ne_zero.2 hx)),
-        ← EReal.coe_mul]
+    · rw [ENNReal.log_enorm_of_ne_zero (sub_ne_zero.2 hx), ← EReal.coe_mul]
       exact EReal.coe_ne_top _
   refine (hcont.upperSemicontinuous.upperSemicontinuousOn univ)
     |>.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere hne fun x _ ↦ ?_
