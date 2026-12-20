@@ -230,15 +230,15 @@ theorem dedekindZetaCoeff_prime_pow_le_choose {p : ℕ} (hp : p.Prime) (a : ℕ)
       (Ideal.mem_primesOverFinset_of_mem_normalizedFactors_of_absNorm_dvd_pow hp hJ.dvd)
     have := Ideal.isMaximal_of_mem_primesOverFinset hQS
     exact Nat.eq_of_mul_eq_mul_left (inertiaDeg_pos Q ℤ) (congrFun hφ ⟨Q, hQS⟩)
-  have hfin : U.Finite := Set.finite_coe_iff.mp <|
-    Finite.of_equiv (Sym S a) (Sym.equivNatSumOfFintype S a)
+  let e : Sym S a ≃ U := Sym.equivNatSumOfFintype S a
+  have hfin : U.Finite := Set.finite_coe_iff.mp (Finite.of_equiv _ e)
   have hcard : S.card ≤ finrank ℚ K := NumberField.card_primesOverFinset_le_finrank
   rw [dedekindZetaCoeff_eq_ncard]
   calc
     {I : Ideal (𝓞 K) | absNorm I = p ^ a}.ncard
         ≤ U.ncard := Set.ncard_le_ncard_of_injOn φ hmaps hinj hfin
     _ = Nat.card U := (Nat.card_coe_set_eq U).symm
-    _ = Nat.card (Sym S a) := Nat.card_congr (Sym.equivNatSumOfFintype S a).symm
+    _ = Nat.card (Sym S a) := Nat.card_congr e.symm
     _ = (S.card + a - 1).choose a := by
       rw [Nat.card_eq_fintype_card, Sym.card_sym_eq_choose, Fintype.card_coe]
     _ ≤ (a + (finrank ℚ K - 1)).choose a := Nat.choose_le_choose a (by omega)
