@@ -42,8 +42,8 @@ bounded kernel of order `ℓ` for every `ℓ`.
   of order `ℓ` are integrals of integrable functions.
 * `TauCeti.volume_neg_ne_zero_of_isKernelOfOrder`: a kernel of order `ℓ ≥ 2` is negative on a set
   of positive Lebesgue measure.
-* `TauCeti.integral_eval_mul_legendreKernel`: `∫ q(u) K_ℓ(u) du = q(0)` for every real polynomial
-  `q` of degree at most `ℓ`.
+* `Polynomial.integral_eval_mul_legendreKernel`: `∫ q(u) K_ℓ(u) du = q(0)` for every real
+  polynomial `q` of degree at most `ℓ`.
 * `TauCeti.isKernelOfOrder_legendreKernel`: `K_ℓ` is a kernel of order `ℓ`.
 * `TauCeti.exists_abs_legendreKernel_le`: `K_ℓ` is bounded.
 
@@ -149,7 +149,8 @@ theorem integrable_mul_legendreKernel (ℓ : ℕ) {f : ℝ → ℝ} (hf : Integr
 
 /-- **The reproducing property of the Legendre kernel**: `∫ q(u) K_ℓ(u) du = q(0)` for every real
 polynomial `q` of degree at most `ℓ`. -/
-theorem integral_eval_mul_legendreKernel {ℓ : ℕ} (q : ℝ[X]) (hq : q.natDegree ≤ ℓ) :
+theorem _root_.Polynomial.integral_eval_mul_legendreKernel {ℓ : ℕ} (q : ℝ[X])
+    (hq : q.natDegree ≤ ℓ) :
     ∫ u, q.eval u * legendreKernel ℓ u = q.eval 0 := by
   have h := integral_eval_mul_sum_legP_mul_legP q hq 0
   rw [sub_zero, one_div] at h

@@ -36,7 +36,7 @@ integer degree the Legendre function `P_n` on `ℂ \ (−∞, 1]` and the Ferrer
 * `TauCeti.legP_christoffelDarboux`: DLMF 14.18.6 for `Pₖ` over fields where `2 ≠ 0`.
 * `TauCeti.legP_christoffelDarboux_confluent`: the confluent form for `Pₖ` over
   nontrivially normed fields where `2 ≠ 0`.
-* `TauCeti.integral_eval_mul_sum_legP_mul_legP`: the reproducing property
+* `Polynomial.integral_eval_mul_sum_legP_mul_legP`: the reproducing property
   `∫₋₁¹ q(x) ∑_{k ≤ n} (2k + 1) Pₖ(x) Pₖ(y) dx = 2 q(y)` for real polynomials `q` of degree at
   most `n`, from the Christoffel–Darboux formula and orthogonality.
 
@@ -100,7 +100,8 @@ theorem legP_christoffelDarboux_confluent {K : Type*} [NontriviallyNormedField K
 /-- **The reproducing property of the Legendre Christoffel–Darboux kernel**: for every real
 polynomial `q` of degree at most `n` and every real `y`,
 `∫₋₁¹ q(x) ∑_{k ≤ n} (2k + 1) Pₖ(x) Pₖ(y) dx = 2 q(y)`, with `Pₖ(z) = P*ₖ((1 − z)/2)`. -/
-theorem integral_eval_mul_sum_legP_mul_legP (q : ℝ[X]) {n : ℕ} (hq : q.natDegree ≤ n) (y : ℝ) :
+theorem _root_.Polynomial.integral_eval_mul_sum_legP_mul_legP (q : ℝ[X]) {n : ℕ}
+    (hq : q.natDegree ≤ n) (y : ℝ) :
     ∫ x in (-1 : ℝ)..1, q.eval x * ∑ k ∈ Finset.range (n + 1),
         (2 * k + 1 : ℝ) * ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) *
           ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - y) / 2) =
