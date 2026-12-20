@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Existence
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Fredholm.MethodOfContinuity
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.WeakLimit
@@ -644,14 +645,6 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulu
     fun C hC {A} hAm hAΛ hell hη {c₀} hc hcκ hc0 u f hu0 heq => ?_⟩
   exact hC hAm hAΛ hell hη (b := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp) hc
     hcκ hc0 u f hu0 (heq.mono fun x hx => by rwa [Pi.zero_apply, inner_zero_left, add_zero])
-
-/-- From `‖u‖ ≤ C ‖λ⁻¹ • f‖` with `λ > 0`, the normalized bound `λ ‖u‖ ≤ C ‖f‖`. -/
-private theorem mul_norm_le_of_norm_le_mul_norm_inv_smul {lam : ℝ} (hlam : 0 < lam) {C : ℝ}
-    {Omega : Opens E} {u : Wkp volume Omega p 2} {f : Lp ℝ p (volume.restrict (Omega : Set E))}
-    (hu : ‖u‖ ≤ C * ‖lam⁻¹ • f‖) : lam * ‖u‖ ≤ C * ‖f‖ := by
-  rw [norm_smul, Real.norm_of_nonneg (inv_pos.2 hlam).le] at hu
-  calc lam * ‖u‖ ≤ lam * (C * (lam⁻¹ * ‖f‖)) := by gcongr
-    _ = C * ‖f‖ := by field_simp
 
 /-- **The a priori estimate for the Dirichlet problem with a drift, uniformly in the VMO modulus,
 for `p ≥ n + 1`, with constants depending on the coefficients only through the ellipticity ratio**

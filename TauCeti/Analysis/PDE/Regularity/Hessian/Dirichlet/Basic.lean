@@ -1118,6 +1118,16 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le (hp : 1 <
     rw [h1, h2]
   exact hT ▸ hC A hA hAΛ u hu
 
+omit [Fact (1 ≤ p)] in
+/-- Scaling a constant operator `A` and the right-hand side `f ∈ Lᵖ` by the same factor `c`
+preserves the equation `tr (A ∘ G) = f` almost everywhere. -/
+theorem ae_traceCLM_smul_comp_eq_smul {X F : Type*} [MeasurableSpace X] {μ : Measure X}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {A : F →L[ℝ] F}
+    {G : X → F →L[ℝ] F} {f : Lp ℝ p μ} (c : ℝ) (h : ∀ᵐ x ∂μ, traceCLM ℝ F (A ∘L G x) = f x) :
+    ∀ᵐ x ∂μ, traceCLM ℝ F ((c • A) ∘L G x) = (c • f) x := by
+  filter_upwards [h, Lp.coeFn_smul c f] with x hx hfx
+  rw [hfx, ContinuousLinearMap.smul_comp, map_smul, hx, Pi.smul_apply]
+
 /-- **The a priori estimate, uniformly in the coefficients, with a constant depending on them only
 through the ellipticity ratio** (Gilbarg–Trudinger, Lemma 9.17, for constant coefficients). Let
 `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary, as in
@@ -1152,12 +1162,8 @@ theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le_mul (
   obtain ⟨C, hC⟩ := exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le hp hp_top hΩ
     hbdry one_pos K
   refine ⟨C, fun {lam} hlam A hA hAK u f hu hf => ?_⟩
-  obtain ⟨hAK', hA'⟩ := PDE.inv_smul_principal_of_le_mul (X := Unit) (S := univ) (W := univ)
-    (A := fun _ => A) hlam (fun _ _ => hAK) fun _ _ => hA
-  have h := hC (lam⁻¹ • A) (hA' () (mem_univ _)) (hAK' () (mem_univ _)) u (lam⁻¹ • f) hu <| by
-    filter_upwards [hf, Lp.coeFn_smul lam⁻¹ f] with x hx hfx
-    rw [hfx, ContinuousLinearMap.smul_comp, map_smul, hx, Pi.smul_apply]
-  rw [norm_inv_smul_of_nonneg hlam.le, mul_div_assoc', le_div_iff₀ hlam] at h
-  exact (mul_comm lam ‖u‖).trans_le h
+  obtain ⟨hAK', hA'⟩ := PDE.inv_smul_principal_const_of_le_mul hlam hAK hA
+  exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
+    (hC (lam⁻¹ • A) hA' hAK' u (lam⁻¹ • f) hu (ae_traceCLM_smul_comp_eq_smul lam⁻¹ hf))
 
 end TauCeti

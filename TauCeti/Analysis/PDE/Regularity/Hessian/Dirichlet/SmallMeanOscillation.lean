@@ -372,12 +372,10 @@ theorem
   obtain ⟨hAΛ', hell'⟩ := inv_smul_principal_of_le_mul (S := univ) hlam (fun y _ => hAΛ y) hell
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
   obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
-  have h := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x)
-    (hAm.const_smul _) (fun y => hAΛ' y (mem_univ y)) hell' hη' (hb.const_smul _) hbβ'
-    (hc.const_mul _) hcκ'
-    (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos (inv_pos.2 hlam).le hx) u _ hu0 heq'
-  rw [norm_inv_smul_of_nonneg hlam.le, mul_div_assoc', le_div_iff₀ hlam] at h
-  exact (mul_comm lam _).trans_le h
+  exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
+    (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
+      (fun y => hAΛ' y (mem_univ y)) hell' hη' (hb.const_smul _) hbβ' (hc.const_mul _) hcκ'
+      (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos (inv_pos.2 hlam).le hx) u _ hu0 heq')
 
 end PDE
 

@@ -256,14 +256,10 @@ theorem exists_mul_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq
   obtain ⟨C, hC⟩ := exists_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_ball
     (E := E) hp hp_top one_pos K
   refine ⟨C, fun {lam} hlam A hA hAK x₀ R Omega hΩ u f hu hf => ?_⟩
-  obtain ⟨hAK', hA'⟩ := PDE.inv_smul_principal_of_le_mul (X := Unit) (S := univ) (W := univ)
-    (A := fun _ => A) hlam (fun _ _ => hAK) fun _ _ => hA
-  have h := hC (lam⁻¹ • A) (hA' () (mem_univ _)) (hAK' () (mem_univ _)) x₀ R Omega hΩ u
-    (lam⁻¹ • f) hu <| by
-      filter_upwards [hf, Lp.coeFn_smul lam⁻¹ f] with x hx hfx
-      rw [hfx, ContinuousLinearMap.smul_comp, map_smul, hx, Pi.smul_apply]
-  rw [norm_inv_smul_of_nonneg hlam.le, mul_div_assoc', le_div_iff₀ hlam] at h
-  exact (mul_comm lam _).trans_le h
+  obtain ⟨hAK', hA'⟩ := PDE.inv_smul_principal_const_of_le_mul hlam hAK hA
+  exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
+    (hC (lam⁻¹ • A) hA' hAK' x₀ R Omega hΩ u (lam⁻¹ • f) hu
+      (ae_traceCLM_smul_comp_eq_smul lam⁻¹ hf))
 
 /-- **The Dirichlet problem for constant coefficients on a ball.** Let `1 < p < ∞` and let `A` be a
 constant matrix with `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫` for some `λ > 0`. On every ball `Ω = B(x₀, R)`, `R > 0`,
@@ -432,8 +428,7 @@ theorem exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_mul_norm_le_o
     simp only [Matrix.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum, hfx,
       Pi.smul_apply] at hx
     exact mul_left_cancel₀ (inv_ne_zero hlam.ne') hx
-  · rw [norm_inv_smul_of_nonneg hlam.le, mul_div_assoc', le_div_iff₀ hlam] at hnorm
-    exact (mul_comm lam _).trans_le hnorm
+  · exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam hnorm
 
 end Euclidean
 

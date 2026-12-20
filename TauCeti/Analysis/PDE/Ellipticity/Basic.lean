@@ -38,7 +38,8 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
   `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
 * `TauCeti.PDE.inv_smul_principal_of_le_mul`: dividing a field of operators bounded by `K λ`
-  and elliptic with constant `λ` by `λ` gives one bounded by `K` and elliptic with constant `1`.
+  and elliptic with constant `λ` by `λ` gives one bounded by `K` and elliptic with constant `1`;
+  `TauCeti.PDE.inv_smul_principal_const_of_le_mul` is the same for a single operator.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.inv_smul_of_le_mul`: dividing the coefficient field by `λ`
   normalizes the ellipticity constants to `1` and `Λ / λ`.
@@ -209,6 +210,19 @@ theorem uniformlyEllipticOn_of_forall_toEuclideanCLM_mem {s : Set X} {a : X → 
     UniformlyEllipticOn s a lam Lam :=
   uniformlyEllipticOn_iff.2
     ⟨hlam, hle, fun x hx => (toEuclideanCLM_mem_ellipticCLMSet_iff _).1 (h x hx)⟩
+
+/-- **Normalizing a constant principal part.** Dividing an operator `A` on a real inner product
+space by `λ > 0` turns the bound `‖A‖ ≤ K λ` and the ellipticity constant `λ` into the bound `K`
+and the ellipticity constant `1`. -/
+theorem inv_smul_principal_const_of_le_mul {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {lam : ℝ} (hlam : 0 < lam) {K : ℝ} {A : F →L[ℝ] F}
+    (hAΛ : ‖A‖ ≤ K * lam) (hell : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A ξ, ξ⟫_ℝ) :
+    ‖lam⁻¹ • A‖ ≤ K ∧ ∀ ξ, 1 * ‖ξ‖ ^ 2 ≤ ⟪(lam⁻¹ • A) ξ, ξ⟫_ℝ := by
+  refine ⟨?_, fun ξ => ?_⟩
+  · rw [norm_smul, Real.norm_of_nonneg (inv_pos.2 hlam).le, inv_mul_le_iff₀ hlam]
+    exact hAΛ.trans_eq (mul_comm _ _)
+  · rw [smul_apply, real_inner_smul_left, one_mul, le_inv_mul_iff₀ hlam]
+    exact hell ξ
 
 /-- **Normalizing the principal part.** Dividing a field `A` of operators on a real inner product
 space by `λ > 0` turns the bound `‖A‖ ≤ K λ` on `S` and the ellipticity constant `λ` on `W` into
