@@ -65,7 +65,7 @@ part of this file.
 
 **The type `A` module.** The operations of the type `A` module count curves from the generator in
 classes `(B, ρ)` where `ρ` is a strongly boundary monotone sequence of sets of Reeb chords from the
-arc `0` occupied by the generator. Each set moves the single occupied arc, so it is a single chord
+arc `0` occupied by the generator. Only one arc is occupied, so each set is a single chord
 (`TauCeti.StrandsAlgebra.IsStronglyBoundaryMonotone.exists_eq_single_of_mem`), and no chord starts
 at the point `0`, since the border class of `B` vanishes there. From the arc `0` the only remaining
 chord is `ρ₃`, from `2` to `3`, which moves to the arc `1`; from the arc `1` the chords are `ρ₂₃`,
@@ -79,10 +79,10 @@ additive under juxtaposition, so the index of `(B, ρ)` is the number of blocks
 (`TauCeti.BorderedHeegaardRegionSystem.exists_eq_flatten_map_solidTorusTypeAChords`). Hence the
 classes of index one are exactly the single blocks
 (`TauCeti.BorderedHeegaardRegionSystem.embeddedIndex_solidTorus_eq_one_iff`): whatever the counts
-of holomorphic curves, the operations of the type `A` module with at least one algebra input can
-only be nonzero on the sequences `(ρ₃, ρ₂₃, …, ρ₂₃, ρ₂)`, those of the operations
-`m_{n+3}(x, ρ₃, ρ₂₃, …, ρ₂₃, ρ₂) = x` of `TauCeti.StrandsAlgebra.torusRho₃Rho₂TypeA`. Counting the
-curves in these classes is not part of this file.
+of holomorphic curves, the operations `m_{k+1}(x, a(ρ₁), …, a(ρₖ))` of the type `A` module with
+`k ≥ 1` sets of Reeb chords can only be nonzero on the sequences `(ρ₃, ρ₂₃, …, ρ₂₃, ρ₂)`, those of
+the operations `m_{n+3}(x, ρ₃, ρ₂₃, …, ρ₂₃, ρ₂) = x` of `TauCeti.StrandsAlgebra.torusRho₃Rho₂TypeA`.
+Counting the curves in these classes is not part of this file.
 
 ## Main definitions
 
@@ -361,8 +361,8 @@ theorem eulerMeasure_solidTorus_single_one :
   rw [eulerMeasure_single, hcorner]
   norm_num
 
-/-- **The point measure of the region `1`** at the generator is `1/2`: the generator is a corner
-of the region `1`. -/
+/-- **The point measure of the region `1`** at the generator is `1/2`: the region `1` fills two
+of the four quadrants at the generator, which is two corners of the hexagon. -/
 theorem generatorPointMeasure_solidTorus_single_one (z : solidTorus.Generator) :
     solidTorus.generatorPointMeasure z (Pi.single 1 1) = 1 / 2 := by
   norm_num [solidTorus_alphaNext, solidTorus_alphaLeft, solidTorus_alphaRight, Pi.single_apply]
@@ -558,7 +558,7 @@ private theorem isStronglyBoundaryMonotone_replicate (n : ℕ) :
   | succ n ih =>
     rw [List.replicate_succ, isStronglyBoundaryMonotone_cons, chordsOccupancy_cons,
       chordOccupancy_singleton_single _ solidTorus_matching_one, solidTorus_matching_three]
-    exact ⟨⟨isBoundaryMonotoneStep_singleton_single _ solidTorus_matching_one, ih.1⟩, ih.2⟩
+    exact ⟨⟨(isBoundaryMonotoneStep_singleton_single_iff _).2 solidTorus_matching_one, ih.1⟩, ih.2⟩
 
 /-- The chord sequence `(ρ₃, ρ₂₃, …, ρ₂₃, ρ₂)` is strongly boundary monotone from the arc
 occupied by the generator, and returns to that arc. -/
@@ -572,9 +572,7 @@ private theorem isStronglyBoundaryMonotone_solidTorusTypeAChords_and_chordsOccup
   rw [occupied_solidTorus, solidTorusTypeAChords_def, isStronglyBoundaryMonotone_cons,
     chordsOccupancy_cons, chordOccupancy_singleton_single _ solidTorus_matching_two,
     solidTorus_matching_three, isStronglyBoundaryMonotone_append, chordsOccupancy_append, hro]
-  simp [isBoundaryMonotoneStep_singleton_single _ solidTorus_matching_two, hr,
-    isBoundaryMonotoneStep_singleton_single _ solidTorus_matching_one,
-    chordOccupancy_singleton_single _ solidTorus_matching_one, solidTorus_matching_two]
+  simp [hr, chordOccupancy_singleton_single _ solidTorus_matching_one, solidTorus_matching_two]
 
 /-- **The chord sequence `(ρ₃, ρ₂₃, …, ρ₂₃, ρ₂)` is strongly boundary monotone** from the arc `0`
 occupied by the generator: `ρ₃` leaves the arc `0` for the arc `1`, each `ρ₂₃` runs from the arc
@@ -673,8 +671,8 @@ private theorem exists_eq_flatten_aux (ρ : List (StrandDiagram (Fin 4))) :
     have hs' := fun ψ hψ ↦ hs ψ (List.mem_cons_of_mem _ hψ)
     have hnp := sum_map_boundary_zero_nonpos hs'
     rw [isStronglyBoundaryMonotone_cons] at hmon
-    have hi : solidTorus.matching i = a := by
-      simpa [source_single] using hmon.1.image_source_subset
+    have hi : solidTorus.matching i = a :=
+      (isBoundaryMonotoneStep_singleton_single_iff _).1 hmon.1
     rw [chordOccupancy_singleton_single _ hi] at hmon
     rw [List.map_cons, List.sum_cons, Pi.add_apply, boundary_single_zero hij] at h0
     rw [List.map_cons, List.sum_cons, Pi.add_apply, boundary_single] at h2

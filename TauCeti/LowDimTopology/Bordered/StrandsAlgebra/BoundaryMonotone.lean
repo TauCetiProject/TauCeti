@@ -358,16 +358,21 @@ theorem IsBoundaryMonotoneStep.exists_eq_single {b : β} {ρ : StrandDiagram α}
     rw [single_self, source_idOn]
   · simpa [source_single] using h.image_source_subset
 
-/-- A single chord starting at the only occupied pair is a boundary monotone step. -/
-theorem isBoundaryMonotoneStep_singleton_single {b : β} {i j : α} (h : i ≤ j) (hi : M i = b) :
-    IsBoundaryMonotoneStep M {b} (single i j h) where
-  injOn_source := by simp [source_single]
-  injOn_target := by simp [target_single]
-  image_source_subset := by simp [source_single, hi]
-  disjoint_image_target := by simp [source_single, hi]
+/-- A single chord is a boundary monotone step from a single occupied pair exactly when it starts
+at that pair. -/
+@[simp]
+theorem isBoundaryMonotoneStep_singleton_single_iff {b : β} {i j : α} (h : i ≤ j) :
+    IsBoundaryMonotoneStep M {b} (single i j h) ↔ M i = b := by
+  refine ⟨fun hs ↦ by simpa [source_single] using hs.image_source_subset, fun hi ↦ ?_⟩
+  exact
+    { injOn_source := by simp [source_single]
+      injOn_target := by simp [target_single]
+      image_source_subset := by simp [source_single, hi]
+      disjoint_image_target := by simp [source_single, hi] }
 
 /-- A single chord starting at the only occupied pair moves the occupancy to the pair at which it
 ends. -/
+@[simp]
 theorem chordOccupancy_singleton_single {b : β} {i j : α} (h : i ≤ j) (hi : M i = b) :
     chordOccupancy M {b} (single i j h) = {M j} := by
   simp [chordOccupancy_def, source_single, target_single, hi]
