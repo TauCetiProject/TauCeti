@@ -396,15 +396,7 @@ private theorem exists_expansion_of_re_inner_pos
   have : IsContinuousRiemannianBundle V E := ContinuousFiberNorm.isContinuousRiemannianBundle
   -- The real parts of the Hermitian inner products are invariant under `i`, and the symmetry and
   -- positivity of the principal symbol are read in them.
-  have hI (x : M) (u w : E x) : ⟪Complex.I • u, Complex.I • w⟫_ℝ = ⟪u, w⟫_ℝ := by
-    simp [real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right, ← mul_assoc]
-  have hsym' (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
-      ((sectionClassicalPrincipalSymbol d P x ξ).restrictScalars ℝ).IsSymmetric :=
-    LinearMap.IsSymmetric.restrictScalars (hsym x ξ)
-  have hpos' (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (hξ : ξ ≠ 0) (v : E x)
-      (hv : v ≠ 0) : 0 < ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℝ := by
-    rw [real_inner_eq_re_inner ℂ]
-    exact hpos x ξ hξ v hv
+  obtain ⟨hI, hsym', hpos'⟩ := inner_I_smul_and_isSymmetric_and_pos_of_re_inner_pos hsym hpos
   choose a ha using fun i ↦
     exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he i) (t i) (hE i) hP (t i) (hE i)
       (θ i) (θ i)
@@ -415,7 +407,7 @@ private theorem exists_expansion_of_re_inner_pos
   refine ⟨fun i ↦ (a i).toSymbol, p, b, ha, fun i ↦ hp i (c := 0) zero_lt_one fun r hr ↦ ?_, hpd,
     hbd, fun K hK ↦ ?_⟩
   · rw [zero_mul]
-    exact (show r.re < 0 from hr).le
+    exact (Opens.mem_mk.1 hr).le
   · choose q _ hapq using fun i ↦ hq i K hK
     exact ⟨q, fun i y hy ξ ↦ ((hapq i).self_of_nhdsSet y hy ξ).symm⟩
 
@@ -463,7 +455,7 @@ private theorem exists_mem_negPow_of_re_inner_pos_of_lt_one
   -- A positive definite principal symbol is invertible at nonzero covectors.
   have hPe := isSectionClassicalElliptic_of_re_inner_apply_self_pos hpos
   exact hPe.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_lt_one
-    hμ hΦ hρΦ he hE hφ hφψ hψψ₁ hψ₁θ' ha (fun _ τ hτ ↦ show (τ : ℂ).re < 0 by simpa using hτ) hp
+    hμ hΦ hρΦ he hE hφ hφψ hψψ₁ hψ₁θ' ha (fun _ τ hτ ↦ Opens.mem_mk.2 (by simpa using hτ)) hp
     hpd hbd hpa hP hm hA h hApos hker hσ hσ1
 
 include hE hφ in
