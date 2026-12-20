@@ -236,14 +236,6 @@ theorem eq_of_mem_rayDegrees {v w : SupportedRay d} {n : N}
   obtain ⟨b, hb, hnb⟩ := hw.2
   exact ext (v.isPrimitive.eq_of_pos_zsmul_eq w.isPrimitive ha hb (hna.symm.trans hnb))
 
-/-- Two supported rays containing natural multiples of the same vector coincide.
-Unique division is used by `eq_of_mem_rayDegrees`. In ℤ × ℤ/2, the primitive generators
-(1,0) and (1,1) have the same double but are distinct. -/
-theorem eq_of_nsmul_mem_rayDegrees {v w : SupportedRay d}
-    {m : N} {p q : ℕ} (hv : p • m ∈ v.rayDegrees) (hw : q • m ∈ w.rayDegrees) : v = w :=
-  eq_of_mem_rayDegrees (nsmul_mem_rayDegrees hv (pos_of_nsmul_mem_rayDegrees hw))
-    (smul_comm q p m ▸ nsmul_mem_rayDegrees hw (pos_of_nsmul_mem_rayDegrees hv))
-
 /-- The degree sets of distinct supported rays are disjoint. -/
 theorem disjoint_rayDegrees {v w : SupportedRay d} (h : v ≠ w) :
     Disjoint v.rayDegrees w.rayDegrees := by
