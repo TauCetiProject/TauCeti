@@ -57,18 +57,32 @@ attribute [local instance] Comodule.cofree
 variable {k : Type u} [CommRing k]
 variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
 
+/-- The cofree unit is a monomorphism because the underlying coaction is injective. -/
+theorem mono_cofreeUnit (M : Type (max v w)) [AddCommGroup M] [Module k M] [Comodule k C M] :
+    Mono (ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) M)) :=
+  ConcreteCategory.mono_of_injective _ (Comodule.coact_injective (R := k) (C := C) (M := M))
+
+/-- A comodule retraction of the coaction exhibits the comodule as a retract of
+the cofree comodule on its underlying module. -/
+noncomputable def retractCofreeOfRetraction (V : ComoduleCat.{u, v, max v w} k C)
+    (r : Comodule.Hom k C (V ⊗[k] C) V)
+    (hr : ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x) :
+    Retract V (cofree k C (ModuleCat.of k V)) where
+  i := ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V)
+  r := ofHom (R := k) (C := C) r
+  retract := ComoduleCat.hom_ext k C fun x ↦ by
+    rw [ComoduleCat.comp_apply, ComoduleCat.ofHom_apply, ComoduleCat.ofHom_apply,
+      Comodule.Hom.cofreeUnit_apply, hr, ComoduleCat.id_apply]
+
 /-- An injective comodule admits a retraction of its coaction. -/
 theorem exists_retraction_of_injective (V : ComoduleCat.{u, v, max v w} k C) [Injective V] :
     ∃ r : Comodule.Hom k C (V ⊗[k] C) V,
       ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x := by
   let η : V ⟶ cofree k C (ModuleCat.of k V) :=
     ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V)
-  have : Mono η := ConcreteCategory.mono_of_injective η
-    (Comodule.coact_injective (R := k) (C := C) (M := V))
-  let s : Retract V (cofree k C (ModuleCat.of k V)) :=
-    ⟨η, Injective.factorThru (𝟙 V) η, Injective.comp_factorThru _ _⟩
-  refine ⟨ComoduleCat.hom k C s.r, fun x ↦ ?_⟩
-  have h := congrArg (fun g : V ⟶ V ↦ g x) s.retract
+  have : Mono η := mono_cofreeUnit (k := k) (C := C) V
+  refine ⟨ComoduleCat.hom k C (Injective.factorThru (𝟙 V) η), fun x ↦ ?_⟩
+  have h := congrArg (fun g : V ⟶ V ↦ g x) (Injective.comp_factorThru (𝟙 V) η)
   rw [ComoduleCat.comp_apply, ComoduleCat.id_apply] at h
   exact h
 
@@ -79,17 +93,9 @@ theorem injective_of_exists_retraction [Module.Flat k C]
     (h : ∃ r : Comodule.Hom k C (V ⊗[k] C) V,
       ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x) : Injective V := by
   obtain ⟨r, hr⟩ := h
-  let η : V ⟶ cofree k C (ModuleCat.of k V) :=
-    ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V)
   have : Injective (cofree k C (ModuleCat.of k V)) :=
     Injective.injective_of_adjoint (cofreeAdjunction.{u, v, w} k C) (ModuleCat.of k V)
-  exact Retract.injective
-      { i := η
-        r := ofHom (R := k) (C := C) r
-        retract := ComoduleCat.hom_ext k C fun x ↦ by
-          dsimp only [η]
-          rw [ComoduleCat.comp_apply, ComoduleCat.ofHom_apply, ComoduleCat.ofHom_apply,
-            Comodule.Hom.cofreeUnit_apply, hr, ComoduleCat.id_apply] }
+  exact (retractCofreeOfRetraction V r hr).injective
 
 end Retractions
 
