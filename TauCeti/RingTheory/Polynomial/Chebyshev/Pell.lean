@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.Chebyshev
+import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
 # The differential Pell equation of the Chebyshev polynomials
@@ -46,6 +47,7 @@ section CommRing
 variable {R : Type*} [CommRing R]
 
 /-- **Parity of the Chebyshev polynomials.** `Tₙ(-X) = (-1)ⁿ Tₙ(X)` as polynomials. -/
+@[simp]
 theorem T_comp_neg_X (n : ℤ) : (T R n).comp (-X) = (n.negOnePow : R[X]) * T R n := by
   -- `p.comp q` is the evaluation at `q` of the image of `p` in `R[X][X]`.
   have h (q : R[X]) : (T R n).comp q = (T R[X] n).eval q := by
@@ -91,36 +93,21 @@ theorem eq_zero_of_one_sub_X_sq_mul_derivative_derivative_eq {k : ℕ} {h : R[X]
     (hode : (1 - X ^ 2) * derivative (derivative h) = X * derivative h - (k : R[X]) ^ 2 * h) :
     h = 0 := by
   by_contra h0
-  set d := h.natDegree with hd
-  have hlc : h.coeff d ≠ 0 := by rw [hd, coeff_natDegree, Ne, leadingCoeff_eq_zero]; exact h0
-  have e := congrArg (fun p ↦ p.coeff d) hode
-  have hk2 : (k : R[X]) ^ 2 = Polynomial.C ((k : R) ^ 2) := by simp
-  simp only [hk2, sub_mul, one_mul, coeff_sub, coeff_C_mul, coeff_derivative] at e
-  rw [coeff_eq_zero_of_natDegree_lt (by omega : h.natDegree < d + 1 + 1), zero_mul, zero_mul,
-    zero_sub] at e
-  -- The coefficient of `X ^ d` is `(d² - k²) h_d`, and `d² ≠ k²`.
-  have hkd : (k : R) ^ 2 - (d : R) ^ 2 ≠ 0 := by
+  -- In terms of the Euler operator `X d/dX` the equation is `h'' = (X d/dX)² h - k² h`, so the
+  -- coefficient of `X ^ d`, where `d` is the degree of `h`, gives `(d² - k²) h_d = 0`.
+  have euler : derivative (derivative h) =
+      X * derivative (X * derivative h) - Polynomial.C ((k : R) ^ 2) * h := by
+    rw [derivative_mul, derivative_X, map_pow, map_natCast]
+    linear_combination hode
+  have e := congrArg (fun p ↦ p.coeff h.natDegree) euler
+  simp only [coeff_sub, coeff_C_mul, coeff_X_mul_derivative, coeff_derivative,
+    coeff_eq_zero_of_natDegree_lt (by omega : h.natDegree < h.natDegree + 1 + 1), zero_mul] at e
+  have hkd : (h.natDegree : R) ^ 2 - (k : R) ^ 2 ≠ 0 := by
     rw [sub_ne_zero]
-    intro he
-    norm_cast at he
-    rw [Nat.pow_left_injective (by norm_num) |>.eq_iff] at he
-    omega
-  rcases hdd : d with _ | _ | j
-  · rw [hdd] at e hlc hkd
-    simp only [mul_coeff_zero, coeff_X_pow, coeff_X_zero, zero_mul] at e
-    rw [ite_eq_right (by norm_num)] at e
-    push_cast at hkd
-    exact hlc ((mul_eq_zero.mp (by linear_combination e)).resolve_left hkd)
-  · rw [hdd] at e hlc hkd
-    simp only [coeff_X_mul, coeff_X_pow_mul', coeff_derivative] at e
-    rw [ite_eq_right (by norm_num)] at e
-    push_cast at hkd e
-    exact hlc ((mul_eq_zero.mp (by linear_combination e)).resolve_left hkd)
-  · rw [hdd] at e hlc hkd
-    simp only [coeff_X_mul, coeff_X_pow_mul', coeff_derivative] at e
-    rw [ite_eq_left (by omega), show j + 1 + 1 - 2 = j by omega] at e
-    push_cast at hkd e
-    exact hlc ((mul_eq_zero.mp (by linear_combination e)).resolve_left hkd)
+    exact_mod_cast fun he ↦ hdeg (Nat.pow_left_injective two_ne_zero he)
+  refine h0 (leadingCoeff_eq_zero.mp ((mul_eq_zero.mp ?_).resolve_left hkd))
+  rw [leadingCoeff]
+  linear_combination -e
 
 /-- The polynomial solutions of the Chebyshev differential equation `(1 - X²) h'' = X h' - k² h`
 are multiples of `Tₖ`: `2^(k-1) h = h_k Tₖ`, where `h_k` is the coefficient of `Xᵏ` in `h`. -/

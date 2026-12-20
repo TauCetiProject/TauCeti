@@ -62,29 +62,6 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-section Conj
-
-variable {l m : R[X]}
-
-/-- Conjugation by an invertible linear polynomial respects composition. -/
-private theorem conj_comp_conj (hml : m.comp l = X) (f g : R[X]) :
-    ((l.comp f).comp m).comp ((l.comp g).comp m) = (l.comp (f.comp g)).comp m := by
-  simp only [comp_assoc]
-  rw [← comp_assoc m l, hml, X_comp]
-
-/-- The conjugate `ℓ ∘ f ∘ ℓ⁻¹` satisfies `(ℓ ∘ f ∘ ℓ⁻¹) ∘ ℓ = ℓ ∘ f`. -/
-private theorem conj_comp_self (hml : m.comp l = X) (f : R[X]) :
-    ((l.comp f).comp m).comp l = l.comp f := by
-  rw [comp_assoc, hml, comp_X]
-
-/-- Conjugation by an invertible linear polynomial is injective. -/
-private theorem conj_injective (hml : m.comp l = X) {f g : R[X]}
-    (h : (l.comp f).comp m = (l.comp g).comp m) : f = g := by
-  have h' := congrArg (fun p ↦ m.comp (p.comp l)) h
-  simpa only [conj_comp_self hml, ← comp_assoc, hml, X_comp] using h'
-
-end Conj
-
 /-- `Tⱼ` commutes with `T₂ = 2x² - 1`. -/
 private theorem chebyshev_T_comp_comm (j : ℕ) :
     (Chebyshev.T R j).comp (C (2 : R) * X ^ 2 + C (-1 : R)) =
@@ -134,14 +111,6 @@ end CommRing
 section Domain
 
 variable {R : Type*} [CommRing R] [IsDomain R]
-
-/-- Conjugation by an invertible linear polynomial preserves the degree. -/
-private theorem natDegree_conj {l m : R[X]} (hlm : l.comp m = X) (f : R[X]) :
-    ((l.comp f).comp m).natDegree = f.natDegree := by
-  have h := congrArg natDegree hlm
-  rw [natDegree_comp, natDegree_X] at h
-  rw [natDegree_comp, natDegree_comp, Nat.eq_one_of_mul_eq_one_right h,
-    Nat.eq_one_of_mul_eq_one_left h, one_mul, mul_one]
 
 /-- **Degree comparison.** If `ψ(T) B = ψ B(T)` with `deg T ≥ 2`, `B ≠ 0` and `ψ ≠ 0`, then
 `deg ψ = deg B`: the two sides have degrees `deg ψ · deg T + deg B` and `deg ψ + deg B · deg T`. -/
@@ -209,10 +178,10 @@ private theorem eq_of_comp_comm (h2 : (2 : R) ≠ 0) {α c : R} (hα : α ≠ 0)
 
 variable [CharZero R]
 
-/-- If `g(xⁿ) = g(x)ⁿ`, then `φ = x g' - k g` satisfies `φ(xⁿ) g = g(xⁿ) φ`. -/
+/-- If `g(xⁿ) = g(x)ⁿ`, then `φ = x g' - k g` satisfies `φ(xⁿ) g = φ g(xⁿ)`. -/
 private theorem euler_comp_X_pow_mul {n k : ℕ} (hn : n ≠ 0) {g : R[X]}
     (h : g.comp (X ^ n) = g ^ n) : (X * derivative g - C (k : R) * g).comp (X ^ n) * g =
-      g.comp (X ^ n) * (X * derivative g - C (k : R) * g) := by
+      (X * derivative g - C (k : R) * g) * g.comp (X ^ n) := by
   have hd := congrArg derivative h
   rw [derivative_comp, derivative_X_pow, derivative_pow] at hd
   have hn' : (C (n : R)) ≠ 0 := by simpa using hn
@@ -235,7 +204,7 @@ theorem eq_C_mul_X_pow_of_comp_X_pow {n k : ℕ} (hn : 2 ≤ n) {g : R[X]}
     exact eq_C_of_natDegree_eq_zero hg
   set φ := X * derivative g - C (k : R) * g with hφ
   have hg0 : g ≠ 0 := by rintro rfl; simp at hg; omega
-  -- `φ` has degree below `k` and satisfies `φ(xⁿ) g = g(xⁿ) φ`, so it vanishes.
+  -- `φ` has degree below `k` and satisfies `φ(xⁿ) g = φ g(xⁿ)`, so it vanishes.
   have hφ0 : φ = 0 := by
     by_contra hφ0
     have hle : φ.natDegree ≤ k := by
@@ -252,13 +221,9 @@ theorem eq_C_mul_X_pow_of_comp_X_pow {n k : ℕ} (hn : 2 ≤ n) {g : R[X]}
       ring
     have hlt : φ.natDegree < k := lt_of_le_of_ne hle fun he ↦ hφ0 (by
       rw [← leadingCoeff_eq_zero, leadingCoeff, he, hk'])
-    have e := congrArg natDegree (euler_comp_X_pow_mul (k := k) (by omega) h)
-    have hc {p : R[X]} (hp : p ≠ 0) : p.comp (X ^ n) ≠ 0 := fun h0 ↦
-      hp (comp_right_cancel (h0.trans zero_comp.symm) (by simp; omega))
-    rw [← hφ, natDegree_mul (hc hφ0) hg0, natDegree_mul (hc hg0) hφ0,
-      natDegree_comp, natDegree_comp, natDegree_X_pow, hg] at e
-    have : φ.natDegree * n + k ≠ k * n + φ.natDegree := by nlinarith
-    exact this e
+    have he := natDegree_eq_of_comp_mul_eq (by rwa [natDegree_X_pow]) hg0 hφ0
+      (euler_comp_X_pow_mul (k := k) (by omega) h)
+    omega
   ext i
   have hi := congrArg (fun p ↦ p.coeff i) hφ0
   rw [coeff_C_mul_X_pow]

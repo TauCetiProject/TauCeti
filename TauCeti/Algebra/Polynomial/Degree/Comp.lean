@@ -24,6 +24,9 @@ Conversely, over a field every polynomial of degree one has a two-sided composit
 Over a domain, composition on the right with a nonconstant polynomial is injective; both facts
 are used to move linear changes of variable across decompositions `f = g.comp h`.
 
+If `m.comp l = X`, then `f ↦ (l.comp f).comp m` is the conjugation by `l`. It respects composition
+and is injective, and over a domain it preserves the degree when `l.comp m = X`.
+
 ## Main results
 
 * `Polynomial.natDegree_map_mk_eq_one_of_comp_eq_X`: over any commutative ring, `p.comp q = X`
@@ -37,6 +40,8 @@ are used to move linear changes of variable across decompositions `f = g.comp h`
   a two-sided compositional inverse of degree one.
 * `Polynomial.comp_right_cancel`: over a domain, `p.comp h = q.comp h` with `h` nonconstant
   implies `p = q`.
+* `Polynomial.conj_comp_conj`, `Polynomial.conj_comp_self`, `Polynomial.conj_injective`,
+  `Polynomial.natDegree_conj`: conjugation by a polynomial with a compositional inverse.
 * `Polynomial.exists_natDegree_eq_one_monic_comp`: over a field, a nonconstant polynomial becomes
   monic with value `0` at `0` after composition on the left with a polynomial of degree one;
   `Polynomial.Monic.comp_eq_self_of_natDegree_le_one` is the uniqueness of the result.
@@ -138,5 +143,41 @@ theorem Monic.comp_eq_self_of_natDegree_le_one {S : Type*} [Semiring S] {h l : S
   rw [← hlh'] at hlh ⊢
   rw [Monic, leadingCoeff_mul_monic hh, leadingCoeff_C] at hlh
   rw [hlh, C_1, one_mul]
+
+section Conj
+
+variable {S : Type*} [CommSemiring S] {l m : S[X]}
+
+/-- Conjugation `f ↦ (l.comp f).comp m` by a polynomial `l` with `m.comp l = X` respects
+composition. -/
+theorem conj_comp_conj (hml : m.comp l = X) (f g : S[X]) :
+    ((l.comp f).comp m).comp ((l.comp g).comp m) = (l.comp (f.comp g)).comp m := by
+  simp only [comp_assoc]
+  rw [← comp_assoc m l, hml, X_comp]
+
+/-- If `m.comp l = X`, then the conjugate `(l.comp f).comp m` satisfies
+`((l.comp f).comp m).comp l = l.comp f`. -/
+theorem conj_comp_self (hml : m.comp l = X) (f : S[X]) :
+    ((l.comp f).comp m).comp l = l.comp f := by
+  rw [comp_assoc, hml, comp_X]
+
+/-- Conjugation `f ↦ (l.comp f).comp m` by a polynomial `l` with `m.comp l = X` is injective. -/
+theorem conj_injective (hml : m.comp l = X) :
+    Function.Injective fun f : S[X] ↦ (l.comp f).comp m := fun f g h ↦ by
+  have h' := congrArg (fun p ↦ m.comp (p.comp l)) h
+  simpa only [conj_comp_self hml, ← comp_assoc, hml, X_comp] using h'
+
+end Conj
+
+/-- Over a domain, conjugation `f ↦ (l.comp f).comp m` by a polynomial `l` with `l.comp m = X`
+preserves the degree. -/
+theorem natDegree_conj {S : Type*} [Semiring S] [NoZeroDivisors S] {l m : S[X]}
+    (hlm : l.comp m = X) (f : S[X]) :
+    ((l.comp f).comp m).natDegree = f.natDegree := by
+  nontriviality S
+  have h := congrArg natDegree hlm
+  rw [natDegree_comp, natDegree_X] at h
+  rw [natDegree_comp, natDegree_comp, Nat.eq_one_of_mul_eq_one_right h,
+    Nat.eq_one_of_mul_eq_one_left h, one_mul, mul_one]
 
 end Polynomial
