@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
 
 /-!
@@ -168,13 +169,8 @@ theorem exp_neg_mul_regularizedHGFun_singleton_ode (a b c x : ℂ) :
   -- `y ↦ e^{−cy} g(2cy)` has derivative `c e^{−cy} (2 g'(2cy) − g(2cy))`
   have hE {g g' : ℂ → ℂ} (hg : ∀ y, HasDerivAt g (g' y) y) (y : ℂ) :
       HasDerivAt (fun y ↦ cexp (-c * y) * g (2 * c * y))
-        (c * (cexp (-c * y) * (2 * g' (2 * c * y) - g (2 * c * y)))) y := by
-    have h₁ : HasDerivAt (fun y ↦ -c * y) (-c) y := by
-      simpa using (hasDerivAt_id y).const_mul (-c)
-    have h₂ : HasDerivAt (fun y ↦ 2 * c * y) (2 * c) y := by
-      simpa using (hasDerivAt_id y).const_mul (2 * c)
-    exact (h₁.cexp.mul ((hg (2 * c * y)).comp y h₂)).congr_deriv
-      (by simp only [Function.comp_apply]; ring)
+        (c * (cexp (-c * y) * (2 * g' (2 * c * y) - g (2 * c * y)))) y :=
+    (hg (2 * c * y)).cexp_neg_mul_comp_const_mul.congr_deriv (by ring)
   have hM : ∀ y, HasDerivAt M (a * M₁ y) y := hasDerivAt_regularizedHGFun_singleton a b
   have hG : ∀ y, HasDerivAt (fun y ↦ 2 * (a * M₁ y) - M y)
       (2 * (a * ((a + 1) * M₂ y)) - a * M₁ y) y := fun y ↦
