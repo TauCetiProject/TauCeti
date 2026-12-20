@@ -36,7 +36,7 @@ general linear group is geometrically reductive in positive characteristic.
 
 * `MvPolynomial.linearSubst_mem_ideal_span_range_X_pow`: a linear substitution maps the
   ideal of `q`-th powers into itself.
-* `MvPolynomial.coeff_linearSubst_eq_det_pow_mul`: the determinant formula.
+* `MvPolynomial.coeff_pow_sub_one_linearSubst_eq_det_pow_mul`: the determinant formula.
 
 ## References
 
@@ -91,8 +91,7 @@ private theorem coeff_linearSubst_of_monomial {g : Matrix σ σ R}
       g.det ^ (p ^ r - 1) * P.coeff (top σ p r) := by
   induction P using MvPolynomial.induction_on' with
   | add P Q hP hQ =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, add_apply,
-      add_apply, hP, hQ, mul_add]
+    simp [hP, hQ, mul_add]
   | monomial a c =>
     have hc : (monomial a c : MvPolynomial σ R) = C c * monomial a 1 := by
       rw [C_mul_monomial, mul_one]
@@ -158,7 +157,7 @@ private theorem coeff_linearSubst_transvection {i j : σ} (hij : i ≠ j) (c : R
   have h0 : ((X i + C c * X j) ^ (p ^ r - 1) * B).coeff (top σ p r) =
       (X i ^ (p ^ r - 1) * B).coeff (top σ p r) := by
     have h := mem_ideal_span_range_X_pow_iff_coeff_eq_zero.mp hz (top σ p r) (top_lt p r)
-    rwa [sub_mul, AddMonoidAlgebra.coeff_sub, sub_apply, sub_eq_zero] at h
+    simpa [sub_mul, sub_eq_zero] using h
   have hLi : L (X i) = X i + C c * X j := by rw [hL, ite_eq_left rfl]
   calc (L (monomial (top σ p r) 1)).coeff (top σ p r)
       = ((X i + C c * X j) ^ (p ^ r - 1) * B).coeff (top σ p r) := by
@@ -196,7 +195,7 @@ private theorem coeff_linearSubst_map {S : Type*} [CommRing S] (f : R →+* S) (
 /-- **The determinant formula for the top coefficient.** In characteristic `p`, the linear
 substitution with matrix `g` multiplies the coefficient of `∏ i, X_i ^ (p ^ r - 1)` by
 `det g ^ (p ^ r - 1)`, for every polynomial. -/
-theorem coeff_linearSubst_eq_det_pow_mul (g : Matrix σ σ R) (P : MvPolynomial σ R) :
+theorem coeff_pow_sub_one_linearSubst_eq_det_pow_mul (g : Matrix σ σ R) (P : MvPolynomial σ R) :
     (linearSubst g P).coeff (Finsupp.equivFunOnFinite.symm fun _ ↦ p ^ r - 1) =
       g.det ^ (p ^ r - 1) * P.coeff (Finsupp.equivFunOnFinite.symm fun _ ↦ p ^ r - 1) := by
   refine coeff_linearSubst_of_monomial p r ?_ P
