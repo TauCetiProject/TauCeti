@@ -331,10 +331,10 @@ theorem weightedPairing_eq_comp_dualMap :
     C.weightedPairing = C.dualWeightedPairing.comp
       ((Submodule.inclusion C.isotropicQuotientCycle_le_isotropicQuotientSaturation).dualMap.comp
         ((E).integralForm.compl₂ C.isotropicQuotientSaturation.subtype)) := by
-  -- Explicit rewrites through dualMap and compl₂ exhaust the elaborator heartbeat budget.
-  -- The dual map precomposes with inclusion, whose composite with the saturation subtype
-  -- is definitionally the cycle subtype. Thus both characters evaluate on the same vector.
-  exact LinearMap.ext fun x ↦ congrArg C.dualWeightedPairing (LinearMap.ext fun _ ↦ rfl)
+  refine LinearMap.ext fun x ↦ congrArg C.dualWeightedPairing ?_
+  ext v
+  simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearMap.compl₂_apply,
+    Submodule.coe_subtype, Submodule.coe_inclusion]
 
 /-- Unimodularity gives every integral character of the saturated projected cycle. -/
 theorem integralForm_compl₂_isotropicQuotientSaturation_surjective
