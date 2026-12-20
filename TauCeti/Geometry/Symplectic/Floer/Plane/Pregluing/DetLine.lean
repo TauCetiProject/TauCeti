@@ -1135,19 +1135,18 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_glu
               c • preglueEndDetLineEquiv ω hHv hJe (J := J) (Ks := Ks) (Kt := Kt) (u := u) hv
                 hvB (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R
                 hQ h t := by
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHv hJe hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff univ cylindricalWeight ω
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   have := finiteDimensional_ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB
   have hQu' := hQu
-  have hQv' := hQv
   rw [floerConformalSobolevOperator_def] at hQu'
-  rw [floerSobolevOperator_def] at hQv'
-  -- The right inverses of the pieces stabilized by the zero maps on `Unit`.
+  -- The right inverses of the pieces stabilized by the zero maps on `Unit`; the rotation of the
+  -- end lift is the rotation by `(cos (2π t), sin (2π t))`.
   have hQ₁ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ Qu).trans hQu'
-  have hQ₂ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ _).trans
-    (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-      (.of_forall fun _ ↦ endRotation_comp_endRotation_neg _ _) hQv')
+  obtain ⟨Q₂, hQ₂⟩ := exists_jetOperator_rotation_comp_floerJetCoeff_coprod_zero_comp_eq_id ω hHv
+    hJe hv (e := fun ζ ↦ (Real.cos (2 * Real.pi * ζ.2), Real.sin (2 * Real.pi * ζ.2)))
+    (by fun_prop) (fun _ ↦ Real.cos_sq_add_sin_sq _) hvB hQv
+  simp only [← endRotation_def] at hQ₂
   have hι₁ : ∀ σ, ∀ᵐ z ∂(volume.restrict (univ : Set (ℝ × ℝ))), (0 : ℝ) <
       (endLiftCoord z).1 →
         (0 : Unit →L[ℝ] Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ)))) σ z = 0 :=
