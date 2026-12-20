@@ -15,8 +15,9 @@ Given a commuting ring extension `K → L` with a `K`-linear `MulSemiringAction`
 `L` intertwined by `τ : L ≃+* L` via a group automorphism `γ`,
 this file constructs the canonical Galois descent data
 `ofExtendScalars` on `(extendScalars (algebraMap K L) h).obj M` acting on the left tensor factor
-by `g • (a ⊗ₜ m) = (g • a) ⊗ₜ m`. Over a Galois field extension `L / K`, descending this
-data recovers `M` up to canonical horizontal isomorphism (`descendOfExtendScalarsIso`).
+by `g • (a ⊗ₜ m) = (g • a) ⊗ₜ m`. When `K` is the `G`-fixed field of `L`
+(`Algebra.IsInvariant K L G`), descending this data recovers `M` up to canonical horizontal
+isomorphism (`descendOfExtendScalarsIso`).
 -/
 
 public noncomputable section
@@ -163,7 +164,7 @@ private theorem toDescendOfExtendScalarsLinear_surjective :
   refine ⟨m, Subtype.ext ?_⟩
   rw [toDescendOfExtendScalarsLinear_apply_val, hm]
 
-/-- Over a Galois extension `L / K`, descending the canonical Galois descent data on the
+/-- When `K` is the `G`-fixed field of `L`, descending the canonical Galois descent data on the
 scalar extension of `M` recovers `M`. -/
 def descendOfExtendScalarsIso : M ≅ (ofExtendScalars G γ h M hτ).descend h :=
   let f : M.carrier ⟶ ((ofExtendScalars G γ h M hτ).descend h).carrier :=

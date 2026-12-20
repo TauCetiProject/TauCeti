@@ -28,6 +28,10 @@ For such an extension, the elements of `L ⊗[k] A` fixed by the scalar-factor a
 the tensors `1 ⊗ a`. This identifies the original vector space inside its scalar extension, in
 arbitrary characteristic.
 
+For an extension of commutative rings and any group acting on the coefficient ring by algebra
+automorphisms, the same fixed-tensor criterion holds for free modules when the invariant
+scalars are exactly the image of the base ring.
+
 More generally, a subspace of `L ⊗[k] V` stable under the scalar-factor action is the scalar
 extension of a unique subspace of `V`, namely of the vectors `v` with `1 ⊗ v` in it. The proof
 reduces to the case of a stable subspace meeting the original space trivially, by passing to the
@@ -44,6 +48,9 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
 ## Main declarations
 
 * `TauCeti.ScalarAut.stabilizer_isOpen_of_isIntegral`: tensors have open stabilizers.
+* `TauCeti.GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq`: fixed tensors
+  in the scalar extension of a free module come from that module when the fixed scalars come
+  from the base ring.
 * `TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq`: the fixed
   tensors are exactly those coming from the original vector space.
 * `Submodule.baseChange_comap_eq_of_forall_map_mem`: a stable subspace of a scalar

@@ -31,8 +31,8 @@ fixed subring `K^{σ = 1}` (`kerRep`, `cokerRep`).
 * Injectivity of `frobeniusSubOne` descends along any Galois descent data.
   When `G` is finite and `#G` is invertible in
   `K^{σ = 1}`, surjectivity descends as well.
-* For a module over a field `K` extended to a Galois field extension `L/K` with coefficient
-  action commuting with Frobenius, `kerExtendScalarsEquiv` and
+* For a field extension `L/K` whose `G`-fixed field is `K` (`Algebra.IsInvariant K L G`)
+  and whose coefficient action commutes with Frobenius, `kerExtendScalarsEquiv` and
   `cokerExtendScalarsEquiv` identify the kernel and cokernel of `M.frobeniusSubOne` with the
   `G`-invariants upstairs. Only the cokernel requires finite invertible group order.
 
@@ -321,7 +321,7 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   (M : FrobeniusModuleCat (σ : K →+* K))
   (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a))
 
-/-- Over a Galois field extension `L / K`, the kernel of `M.frobeniusSubOne` identifies with the
+/-- When `K` is the `G`-fixed field of `L`, the kernel of `M.frobeniusSubOne` identifies with the
 `G`-invariants of the kernel on the scalar extension of `M`. -/
 def kerExtendScalarsEquiv :
     LinearMap.ker M.frobeniusSubOne ≃ₗ[(σ : K →+* K).eqLocus (RingHom.id K)]
@@ -345,9 +345,9 @@ theorem kerExtendScalarsEquiv_apply_val_val (v : LinearMap.ker M.frobeniusSubOne
   (LinearEquiv.symm_apply_eq _).mpr
     (Subtype.ext (Subtype.ext (kerExtendScalarsEquiv_apply_val_val G h M hτ m).symm))
 
-/-- Over a finite Galois field extension `L / K` with `#G` invertible in `K^{σ = 1}`, the cokernel
-of `M.frobeniusSubOne` identifies with the `G`-invariants of the cokernel on the scalar extension
-of `M`. -/
+/-- When `K` is the `G`-fixed field of `L` and `G` is finite with order invertible in
+`K^{σ = 1}`, the cokernel of `M.frobeniusSubOne` identifies with the `G`-invariants of the
+cokernel on the scalar extension of `M`. -/
 def cokerExtendScalarsEquiv [Fintype G]
     [Invertible (Fintype.card G : (σ : K →+* K).eqLocus (RingHom.id K))] :
     (M.carrier ⧸ LinearMap.range M.frobeniusSubOne) ≃ₗ[(σ : K →+* K).eqLocus (RingHom.id K)]

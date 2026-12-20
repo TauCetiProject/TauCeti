@@ -153,7 +153,7 @@ def cokerEquivOfRingEquiv :
 
 /-- Scalar extension along an intertwining ring isomorphism preserves and reflects injectivity of
 `frobeniusSubOne`. -/
-theorem frobeniusSubOne_injective_extendScalars_iff_of_ringEquiv :
+theorem extendScalars_frobeniusSubOne_injective_iff_of_ringEquiv :
     Function.Injective ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne ↔
       Function.Injective M.frobeniusSubOne := by
   refine (EquivLike.injective_comp
@@ -165,7 +165,7 @@ theorem frobeniusSubOne_injective_extendScalars_iff_of_ringEquiv :
 
 /-- Scalar extension along an intertwining ring isomorphism preserves and reflects surjectivity of
 `frobeniusSubOne`. -/
-theorem frobeniusSubOne_surjective_extendScalars_iff_of_ringEquiv :
+theorem extendScalars_frobeniusSubOne_surjective_iff_of_ringEquiv :
     Function.Surjective ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne ↔
       Function.Surjective M.frobeniusSubOne := by
   refine (EquivLike.surjective_comp

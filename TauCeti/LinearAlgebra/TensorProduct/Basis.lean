@@ -380,8 +380,8 @@ theorem baseChange_repr_smul {G : Type*} [Monoid G] [DistribMulAction G S] [SMul
     induction x using TensorProduct.inductionOn with
     | add x y hx hy => rw [smul_add, map_add, hx, hy]
     | tmul s m =>
-      rw [TensorProduct.smul_tmul', TensorProduct.map_tmul, LinearMap.id_apply]
-      rfl
+      simp only [TensorProduct.smul_tmul', TensorProduct.map_tmul, LinearMap.id_apply,
+        φ, DistribSMul.toLinearMap_apply]
   rw [hact]
   exact (b.map_baseChange_repr φ x i).symm
 
