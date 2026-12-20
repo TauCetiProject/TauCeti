@@ -146,10 +146,7 @@ theorem ringKrullDim_localization_quotient_map_le_ringKrullDim_fiber (p : Ideal 
     ringKrullDim (Localization.AtPrime q ⧸ p.map (algebraMap R (Localization.AtPrime q))) ≤
       ringKrullDim (p.Fiber S) := by
   -- `q` corresponds to a prime `Q` of the fibre over `p`.
-  obtain ⟨Q, _, rfl⟩ : ∃ Q : Ideal (p.Fiber S), Q.IsPrime ∧
-      Q.comap (Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S) = q :=
-    ⟨_, (PrimeSpectrum.primesOverOrderIsoFiber R S p (Ideal.primesOver.mk p q)).isPrime,
-      p.comap_includeRight_primesOverOrderIsoFiber_apply (Ideal.primesOver.mk p q)⟩
+  obtain ⟨Q, _, rfl⟩ := p.exists_isPrime_comap_includeRight_eq q
   let := Localization.AtPrime.algebraOfLiesOver p
     (Q.comap ((Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S) : S →+* p.Fiber S))
   refine (ringKrullDim_eq_of_ringEquiv

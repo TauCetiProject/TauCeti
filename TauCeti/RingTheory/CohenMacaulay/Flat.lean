@@ -19,6 +19,7 @@ import TauCeti.RingTheory.Depth.Flat
 import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.Module
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
 /-!
@@ -149,10 +150,7 @@ theorem isCohenMacaulay_localization_atPrime_of_flat (p : Ideal R) [p.IsPrime] (
       IsCohenMacaulay (Localization.AtPrime Q) (Localization.AtPrime Q)) :
     IsCohenMacaulay (Localization.AtPrime q) (Localization.AtPrime q) := by
   -- `q` corresponds to a prime `Q` of the fibre over `p`.
-  obtain ⟨Q, _, rfl⟩ : ∃ Q : Ideal (p.Fiber S), Q.IsPrime ∧
-      Q.comap (includeRight : S →ₐ[R] p.Fiber S) = q :=
-    ⟨_, ((PrimeSpectrum.primesOverOrderIsoFiber R S p) ⟨q, ‹_›, ‹_›⟩).isPrime,
-      congrArg Subtype.val ((PrimeSpectrum.primesOverOrderIsoFiber R S p).symm_apply_apply _)⟩
+  obtain ⟨Q, _, rfl⟩ := p.exists_isPrime_comap_includeRight_eq q
   set r := Q.comap ((includeRight : S →ₐ[R] p.Fiber S) : S →+* p.Fiber S)
   let := Localization.AtPrime.algebraOfLiesOver p r
   have : IsLocalHom (algebraMap (Localization.AtPrime p) (Localization.AtPrime r)) :=

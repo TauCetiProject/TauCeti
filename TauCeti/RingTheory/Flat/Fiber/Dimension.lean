@@ -15,7 +15,6 @@ import TauCeti.RingTheory.Extension.Presentation.Basic
 import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Flat.QuotSMulTop
 import TauCeti.RingTheory.KrullDimension.Fiber
-import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 
@@ -90,7 +89,7 @@ private theorem flat_localization_atPrime_of_isMaximal (P : Presentation R A ι 
     (M.comap ψ.toRingHom) Q <| by
       ext x
       simp only [Q, ← hM, Ideal.under_def, Ideal.mem_comap]
-      exact iff_of_eq (congrArg (· ∈ M) (Algebra.TensorProduct.map_tmul ..))
+      simp [ψ, Algebra.TensorProduct.includeRight_apply]
   -- The relations lower this dimension by their number, so they are a regular sequence on `S ⧸ I`.
   let φ : S →ₐ[R] Localization.AtPrime m :=
     Localization.localAlgHom Q m (IsScalarTower.toAlgHom R P.Ring A) rfl
@@ -107,7 +106,8 @@ private theorem flat_localization_atPrime_of_isMaximal (P : Presentation R A ι 
     have : IsLocalHom (algebraMap S (S ⧸ I)) := .of_surjective _ Ideal.Quotient.mk_surjective
     refine (map_mem_nonunits_iff (algebraMap S (S ⧸ I)) _).2
       ((IsLocalization.AtPrime.to_map_mem_maximal_iff S Q _).2 ?_)
-    exact (congrArg (· ∈ m) (P.relation_mem_ker i)).mpr m.zero_mem
+    have h₀ : algebraMap P.Ring A (P.relation i) = 0 := RingHom.mem_ker.mp (P.relation_mem_ker i)
+    simp only [Q, Ideal.under_def, Ideal.mem_comap, h₀, zero_mem]
   have hreg : IsRegular (S ⧸ I) (rs.map (algebraMap S (S ⧸ I))) := by
     refine hCM.isRegular_of_ringKrullDim_quotient_add_length_le _ hmem ?_
     have hB : ringKrullDim
@@ -137,10 +137,7 @@ private theorem flat_localization_atPrime_of_isNoetherianRing (P : Presentation 
     (hP : Nat.card ι = n + Nat.card σ) (q : Ideal A) [q.IsPrime]
     (hfib : ringKrullDim ((q.under R).Fiber A) ≤ n) : Module.Flat R (Localization.AtPrime q) := by
   let p := q.under R
-  obtain ⟨Q, _, hQ⟩ : ∃ Q : Ideal (p.Fiber A), Q.IsPrime ∧
-      Q.comap (Algebra.TensorProduct.includeRight : A →ₐ[R] p.Fiber A) = q :=
-    ⟨_, (PrimeSpectrum.primesOverOrderIsoFiber R A p (Ideal.primesOver.mk p q)).isPrime,
-      p.comap_includeRight_primesOverOrderIsoFiber_apply (Ideal.primesOver.mk p q)⟩
+  obtain ⟨Q, _, hQ⟩ := p.exists_isPrime_comap_includeRight_eq q
   -- A closed point `M` of the fibre in the closure of `q` is sufficient.
   obtain ⟨M, _, hM⟩ := Ideal.exists_le_maximal Q (Ideal.IsPrime.ne_top inferInstance)
   let m : Ideal A := M.comap (Algebra.TensorProduct.includeRight : A →ₐ[R] p.Fiber A)

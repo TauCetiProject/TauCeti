@@ -190,9 +190,14 @@ theorem ker_localAlgHom (P : Presentation R S ι σ) (m : Ideal S) [m.IsPrime] :
         (algebraMap P.Ring (Localization.AtPrime (m.under P.Ring)) ∘ P.relation)) := by
   have hT : (m.under P.Ring).primeCompl.map (algebraMap P.Ring S) = m.primeCompl :=
     Ideal.map_primeCompl_comap_of_surjective _ P.algebraMap_surjective m
-  refine (IsLocalization.ker_map (S := Localization.AtPrime (m.under P.Ring))
-    (Localization.AtPrime m) (algebraMap P.Ring S) hT).trans ?_
+  -- `Localization.localAlgHom` is by definition the map of localizations that `algebraMap` induces.
+  have hφ : (Localization.localAlgHom (m.under P.Ring) m (IsScalarTower.toAlgHom R P.Ring S) rfl :
+      Localization.AtPrime (m.under P.Ring) →+* Localization.AtPrime m) =
+      IsLocalization.map (Localization.AtPrime m) (algebraMap P.Ring S)
+        (hT.symm ▸ (m.under P.Ring).primeCompl.le_comap_map) := rfl
+  refine (congrArg RingHom.ker hφ).trans ((IsLocalization.ker_map _ _ hT).trans ?_)
   rw [Set.range_comp, ← Ideal.map_span, P.span_range_relation_eq_ker]
+  -- By definition, `P.ker` is the kernel of `algebraMap P.Ring S`.
   rfl
 
 end Localization
