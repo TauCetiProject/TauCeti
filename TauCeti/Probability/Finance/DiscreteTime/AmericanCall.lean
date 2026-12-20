@@ -21,7 +21,7 @@ call is worth the European call. No finiteness of the sample space is needed.
 
 ## Main results
 
-* `TauCeti.Finance.snellEnvelope_call_eq_condExp`: the Snell envelope of the discounted call
+* `MeasureTheory.Martingale.snellEnvelope_call_eq_condExp`: the Snell envelope of the discounted call
   payoff is the conditional expectation of the discounted terminal payoff.
 
 ## References
@@ -38,21 +38,9 @@ noncomputable section
 
 open MeasureTheory
 
-namespace TauCeti.Finance
+namespace MeasureTheory.Martingale
 
 variable {Ω : Type*} {d : ℕ} {mΩ : MeasurableSpace Ω}
-
-/-- A positive numéraire that does not decrease up to `T` discounts a nonnegative strike to at
-least its value at `T`. -/
-private theorem div_le_div_of_le_succ {B : ℕ → ℝ} {T : ℕ} (hB : ∀ t ≤ T, 0 < B t)
-    (hBm : ∀ t < T, B t ≤ B (t + 1)) {K : ℝ} (hK : 0 ≤ K) {t : ℕ} (ht : t ≤ T) :
-    K / B T ≤ K / B t := by
-  have hmono : ∀ s, t ≤ s → s ≤ T → B t ≤ B s := by
-    intro s hts
-    induction s, hts using Nat.le_induction with
-    | base => exact fun _ ↦ le_rfl
-    | succ s _ ih => exact fun hs ↦ (ih (by omega)).trans (hBm s (by omega))
-  exact div_le_div_of_nonneg_left hK (hB t ht) (hmono T ht le_rfl)
 
 /-- **The American call is worth the European call.** Under a finite measure making the
 discounted prices stopped at `T` a martingale, for a nonnegative strike `K` and a positive
@@ -70,10 +58,13 @@ theorem snellEnvelope_call_eq_condExp {Q : Measure Ω} [IsFiniteMeasure Q]
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d ↦ ℝ) i).martingale_comp hQ
   have hXTi := hXi.integrable T
   simp only [min_self] at hXTi
-  refine TauCeti.snellEnvelope_ae_eq_condExp_of_le_condExp
+  refine MeasureTheory.Integrable.snellEnvelope_ae_eq_condExp_of_le_condExp
     ((hXTi.sub (integrable_const _)).sup (integrable_const 0)) fun t ht ↦ ?_
   -- The payoff now lies below the conditional expectation of the terminal payoff.
-  have h := hXi.submartingale.max_sub_le_condExp ht (div_le_div_of_le_succ hB hBm hK ht)
+  have hmono : MonotoneOn B (Set.Iic T) :=
+    monotoneOn_of_le_add_one Set.ordConnected_Iic (fun s _ _ hs ↦ hBm s (by omega))
+  have h := hXi.submartingale.max_sub_le_condExp ht
+    (div_le_div_of_nonneg_left hK (hB t ht) (hmono ht le_rfl ht))
   simpa only [min_eq_left ht, min_self] using h
 
-end TauCeti.Finance
+end MeasureTheory.Martingale
