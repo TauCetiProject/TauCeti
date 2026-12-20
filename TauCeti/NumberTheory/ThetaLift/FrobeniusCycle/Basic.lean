@@ -55,6 +55,7 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
 ## Main results
 
 * `TauCeti.FrobeniusCycle.even`: a Frobenius cycle has an even number of letters.
+* `TauCeti.FrobeniusCycle.ι_pow_q_pow`: in characteristic `p`, `T.ι s y ^ T.q ^ j = T.ι s y`.
 * `TauCeti.FrobeniusCycle.dvd_ι_of_mem_maximalIdeal`: the letter maps send the maximal ideal
   into `p R`.
 * `TauCeti.FrobeniusCycle.defectWeight_sub_mem_Icc`,
@@ -72,6 +73,9 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
   `New.FrobeniusCycle.depth`, `New.FrobeniusCycle.defectWeight`,
   `New.FrobeniusCycle.defectWeight_sub_mem_Icc`,
   `New.FrobeniusCycle.abs_weight_defectWeight_le`).
+* `TauCeti.FrobeniusCycle.ι_pow_q_pow` is adapted from `New.FrobeniusCycle.embedding_pow_q_pow` in
+  `New/UpperBound/ElementaryDivisors/DefectCount.lean` at the same revision (commit `72fead1`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -347,6 +351,15 @@ theorem ι_add_natCast [CharP R T.p] (s : ZMod N) (a : W) (j : ℕ) :
     T.ι (s + j) a = T.ι s a ^ T.P ^ j := by
   have h := T.dvd_ι_add_natCast_sub_pow s a j
   rwa [CharP.cast_eq_zero, zero_dvd_iff, sub_eq_zero] at h
+
+/-- In characteristic `T.p`, every value of `T.ι s` is fixed by raising to the power `T.q ^ j`. -/
+theorem ι_pow_q_pow [CharP R T.p] (s : ZMod N) (y : W) (j : ℕ) :
+    T.ι s y ^ T.q ^ j = T.ι s y := by
+  have h := T.ι_add_natCast s y (N * j)
+  have hs : s + ((N * j : ℕ) : ZMod N) = s := by
+    simp only [Nat.cast_mul, ZMod.natCast_self, zero_mul, add_zero]
+  rw [hs, pow_mul, ← T.q_def] at h
+  exact h.symm
 
 /-- The letter maps send the maximal ideal into `p R`. -/
 theorem dvd_ι_of_mem_maximalIdeal {y : W} (hy : y ∈ maximalIdeal W) (s : ZMod N) :

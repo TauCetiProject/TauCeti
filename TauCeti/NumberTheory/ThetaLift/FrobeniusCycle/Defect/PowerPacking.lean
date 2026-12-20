@@ -8,19 +8,15 @@ module
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Defect.Cone
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
-import Mathlib.Algebra.CharP.Frobenius
 
 /-!
 # Power packing of bounded-defect forms
 
 Let `T` be a Frobenius cycle over a ring `K` of characteristic `T.p`, and let `m = T.q ^ j` be a
-power of `q = T.q = T.P ^ N`. In characteristic `T.p`, raising to the power `m` fixes the values
-of every letter map `T.ι s`, so the twisted action `T.twistedAction g` commutes with variable
-expansion `x ↦ x ^ m` (`TauCeti.FrobeniusCycle.twistedAction_commute_expand`).
-
-Given a family `F` of forms of degree `n` in each letter, indexed by residue classes
-`u : Fin k × ZMod N → Fin m` modulo `m`, `powerPacking a n m F` packs them injectively into one
-polynomial `∑ u, expand m (formToMvPolynomial (F u)) * monomial (residueExponent a u) 1`, where
+power of `q = T.q = T.P ^ N`. Given a family `F` of forms of degree `n` in each letter, indexed by
+residue classes `u : Fin k × ZMod N → Fin m` modulo `m`, `powerPacking a n m F` packs them
+injectively into one polynomial
+`∑ u, expand m (formToMvPolynomial (F u)) * monomial (residueExponent a u) 1`, where
 `residueExponent a u` lies in the class `u` modulo `m` and has degree in `[m * k, m * k + m]` in
 each letter. When every `F u` lies in `T.defectConditions k n a a' ⊥ (3 * t)` and `g` lies in the
 two-block Levi subgroup at `a'`, any occurring exponent `α` of `T.twistedAction g (powerPacking F)`
@@ -36,8 +32,6 @@ whose defect along the simple roots inside the blocks is nonpositive satisfies
 
 ## Main results
 
-* `TauCeti.FrobeniusCycle.ι_pow_q_pow` and `TauCeti.FrobeniusCycle.twistedAction_commute_expand`:
-  in characteristic `T.p`, `T.twistedAction g` commutes with `MvPolynomial.expand (T.q ^ j)`.
 * `TauCeti.FrobeniusCycle.coeff_powerPacking` and `TauCeti.FrobeniusCycle.powerPacking_injective`:
   the packed terms do not interfere, so `powerPacking` is injective.
 * `TauCeti.FrobeniusCycle.twistedAction_powerPacking`,
@@ -49,9 +43,8 @@ whose defect along the simple roots inside the blocks is nonpositive satisfies
 
 ## Provenance
 
-Adapted from `New.FrobeniusCycle.embedding_pow_q_pow`,
-`New.FrobeniusCycle.polyAction_commute_expand`, `New.residueExponent`, `New.powerPacking`,
-`New.coeff_powerPacking`, `New.FrobeniusCycle.polyAction_powerPacking`,
+Adapted from `New.residueExponent`, `New.powerPacking`, `New.coeff_powerPacking`,
+`New.FrobeniusCycle.polyAction_powerPacking`,
 `New.FrobeniusCycle.exists_eq_add_of_coeff_polyAction_powerPacking`,
 `New.FrobeniusCycle.sum_mem_Icc_of_coeff_polyAction_powerPacking`,
 `New.FrobeniusCycle.weight_defectWeight_le_of_coeff_polyAction_powerPacking`, and
@@ -67,46 +60,6 @@ public noncomputable section
 open Finset Finsupp IsLocalRing Matrix MvPolynomial TauCeti.GeneralLinear
 
 namespace TauCeti.FrobeniusCycle
-
-/-! ### Commutation with `expand` in characteristic `T.p` -/
-
-section Expand
-
-variable {W K : Type*} [CommRing W] [IsLocalRing W] [CommRing K] {N k : ℕ}
-  (T : FrobeniusCycle W K N)
-
-/-- In characteristic `T.p`, every value of `T.ι s` is fixed by raising to the power `T.q ^ j`. -/
-theorem ι_pow_q_pow [CharP K T.p] (s : ZMod N) (y : W) (j : ℕ) :
-    T.ι s y ^ T.q ^ j = T.ι s y := by
-  have hdvd := T.dvd_ι_add_natCast_sub_pow s y (N * j)
-  have hs : s + ((N * j : ℕ) : ZMod N) = s := by
-    simp only [Nat.cast_mul, ZMod.natCast_self, zero_mul, add_zero]
-  rw [hs, CharP.cast_eq_zero K T.p, zero_dvd_iff, sub_eq_zero] at hdvd
-  rw [T.q_def, ← pow_mul, ← hdvd]
-
-/-- In characteristic `T.p`, the twisted action `T.twistedAction g` commutes with variable
-expansion `x ↦ x ^ m` for every power `m = T.q ^ j`. -/
-theorem twistedAction_commute_expand [CharP K T.p] {m j : ℕ} (hm : m = T.q ^ j)
-    (g : GL (Fin k) W) :
-    Commute (T.twistedAction g) (expand m) := by
-  have : Fact T.p.Prime := ⟨T.prime⟩
-  have hpow : m = T.p ^ (T.e * (N * j)) := by
-    rw [hm, T.q_def, T.P_def, ← pow_mul, ← pow_mul]
-  have hfixed (s : ZMod N) (y : W) : T.ι s y ^ m = T.ι s y := by
-    rw [hm, T.ι_pow_q_pow]
-  have hmat (s : ZMod N) (b c : Fin k) : T.letterMatrix s g b c ^ m = T.letterMatrix s g b c := by
-    cases hs : T.isEven s
-    · rw [T.letterMatrix_of_not_isEven hs, Matrix.map_apply, Matrix.transpose_apply, hfixed]
-    · rw [T.letterMatrix_of_isEven hs, Matrix.map_apply, hfixed]
-  refine MvPolynomial.algHom_ext fun ⟨c, s⟩ ↦ ?_
-  -- Unfold `Commute` / `AlgHom.mul_apply` to iterated application so `expand_X` and
-  -- `twistedAction_X` can rewrite the goal directly.
-  change T.twistedAction g (expand m (X (c, s))) = expand m (T.twistedAction g (X (c, s)))
-  rw [expand_X, map_pow, T.twistedAction_X, map_sum, hpow, sum_pow_char_pow]
-  refine Finset.sum_congr rfl fun b _ ↦ ?_
-  rw [smul_eq_C_mul, mul_pow, ← C_pow, ← hpow, hmat, map_mul, expand_C, expand_X]
-
-end Expand
 
 /-! ### Residue exponents and power packing -/
 

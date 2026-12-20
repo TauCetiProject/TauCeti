@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import Mathlib.Algebra.CharP.Frobenius
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.NatCard
 import TauCeti.RingTheory.MvPolynomial.GaussFiltration
@@ -48,9 +49,10 @@ forms are two instances.
 
 ## Main results
 
-* `TauCeti.FrobeniusCycle.twistedAction_X`, `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul`:
-  the action on a variable, the second through `g` at even and its inverse transpose at odd
-  letters.
+* `TauCeti.FrobeniusCycle.twistedAction_X`, `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul`,
+  `TauCeti.FrobeniusCycle.twistedAction_commute_expand`: the action on a variable, the second
+  through `g` at even and its inverse transpose at odd letters, and commutation with variable
+  expansion `x ↦ x ^ T.q ^ j` in characteristic `T.p`.
 * `TauCeti.FrobeniusCycle.card_exponent`: the number of exponents of degree `n` in each letter.
 * `TauCeti.FrobeniusCycle.mul_sum_exponent_apply`: every variable has the mean exponent `n / k`.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction`: the action preserves the degree
@@ -86,8 +88,10 @@ forms are two instances.
 * The parahoric depth test is used in
   `New.FrobeniusCycle.exists_originFunctions_factorization_det_dvd` in
   `New/UpperBound/ElementaryDivisors/Edges.lean` at the same revision.
-* `TauCeti.FrobeniusCycle.formToMvPolynomialLinear` and
-  `TauCeti.FrobeniusCycle.expand_formToMvPolynomial` are helper infrastructure adapted from
+* `TauCeti.FrobeniusCycle.twistedAction_commute_expand`,
+  `TauCeti.FrobeniusCycle.formToMvPolynomialLinear`, and
+  `TauCeti.FrobeniusCycle.expand_formToMvPolynomial` are adapted from
+  `New.FrobeniusCycle.polyAction_commute_expand` and its helpers in
   `New/UpperBound/ElementaryDivisors/DefectCount.lean` at the same revision (commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -163,6 +167,28 @@ theorem totalDegree_twistedAction_le (g : GL (Fin k) W) (f : MvPolynomial (Fin k
   have := T.neZero
   rw [twistedAction_apply]
   exact totalDegree_polynomialAction_le _ f
+
+/-- In characteristic `T.p`, the twisted action `T.twistedAction g` commutes with variable
+expansion `x ↦ x ^ m` for every power `m = T.q ^ j`. -/
+theorem twistedAction_commute_expand [CharP R T.p] {m j : ℕ} (hm : m = T.q ^ j)
+    (g : GL (Fin k) W) :
+    Commute (T.twistedAction g) (expand m) := by
+  have : Fact T.p.Prime := ⟨T.prime⟩
+  have hpow : m = T.p ^ (T.e * (N * j)) := by
+    rw [hm, T.q_def, T.P_def, ← pow_mul, ← pow_mul]
+  have hfixed (s : ZMod N) (y : W) : T.ι s y ^ m = T.ι s y := by
+    rw [hm, T.ι_pow_q_pow]
+  have hmat (s : ZMod N) (b c : Fin k) : T.letterMatrix s g b c ^ m = T.letterMatrix s g b c := by
+    cases hs : T.isEven s
+    · rw [T.letterMatrix_of_not_isEven hs, Matrix.map_apply, Matrix.transpose_apply, hfixed]
+    · rw [T.letterMatrix_of_isEven hs, Matrix.map_apply, hfixed]
+  refine MvPolynomial.algHom_ext fun ⟨c, s⟩ ↦ ?_
+  -- Unfold `Commute` / `AlgHom.mul_apply` to iterated application so `expand_X` and
+  -- `twistedAction_X` can rewrite the goal directly.
+  change T.twistedAction g (expand m (X (c, s))) = expand m (T.twistedAction g (X (c, s)))
+  rw [expand_X, map_pow, T.twistedAction_X, map_sum, hpow, sum_pow_char_pow]
+  refine Finset.sum_congr rfl fun b _ ↦ ?_
+  rw [smul_eq_C_mul, mul_pow, ← C_pow, ← hpow, hmat, map_mul, expand_C, expand_X]
 
 /-! ### Forms of degree `n` in each letter -/
 
