@@ -15,7 +15,8 @@ import TauCeti.AlgebraicGeometry.Scheme.LocalProperty
 Universal catenarity of affine neighbourhoods can be checked on any affine open cover
 or any open cover. It passes to open subschemes and recovers the ring property on spectra.
 
-See the Stacks Project, Definition 29.20.1 and Lemma 29.20.5.
+We use the affine cover criterion in the Stacks Project, Lemma 29.17.2 (Tag 02J9),
+equivalent to Definition 29.17.1 (Tag 02J8) for locally Noetherian schemes.
 -/
 
 public section
