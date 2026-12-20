@@ -28,6 +28,8 @@ The function `t ↦ t⁻¹` itself is antitone on `(0, ∞)`, so it is not opera
 * `TauCeti.isOperatorMonotoneOn_neg_inv_Ioi`: `t ↦ -t⁻¹` is operator monotone on `(0, ∞)`.
 * `TauCeti.isOperatorConvexOn_inv_Ioi`: `t ↦ t⁻¹` is operator convex on `(0, ∞)`.
 * `TauCeti.isOperatorMonotoneOn_neg_inv`: both together.
+* `TauCeti.IsOperatorMonotoneOn.inv_comp_inv`: if `f` is positive and operator monotone on a set
+  `I` of positive numbers, then `t ↦ (f t⁻¹)⁻¹` is operator monotone on `I⁻¹`.
 
 ## References
 
@@ -40,7 +42,7 @@ The function `t ↦ t⁻¹` itself is antitone on `(0, ∞)`, so it is not opera
 public section
 
 open Matrix Set
-open scoped MatrixOrder ComplexOrder
+open scoped MatrixOrder ComplexOrder Pointwise
 
 namespace TauCeti
 
@@ -80,5 +82,18 @@ Proposition V.1.6; Simon, Proposition 2.2). -/
 theorem isOperatorMonotoneOn_neg_inv :
     IsOperatorMonotoneOn (fun x ↦ -x⁻¹) (Ioi 0) ∧ IsOperatorConvexOn (fun x ↦ x⁻¹) (Ioi 0) :=
   ⟨isOperatorMonotoneOn_neg_inv_Ioi, isOperatorConvexOn_inv_Ioi⟩
+
+/-- **Conjugation by the inverse.** If `f` is operator monotone and positive on a set `I` of
+positive numbers, then `x ↦ (f x⁻¹)⁻¹` is operator monotone on `I⁻¹`. -/
+theorem IsOperatorMonotoneOn.inv_comp_inv {f : ℝ → ℝ} {I : Set ℝ} (hf : IsOperatorMonotoneOn f I)
+    (hI : I ⊆ Ioi 0) (hpos : ∀ x ∈ I, 0 < f x) :
+    IsOperatorMonotoneOn (fun x ↦ (f x⁻¹)⁻¹) I⁻¹ := by
+  -- Both inversions are monotone up to sign: `(f x⁻¹)⁻¹ = h (-f (-(-x⁻¹)))` with
+  -- `h y = -(-(-y)⁻¹)`.
+  have h := isOperatorMonotoneOn_neg_inv_Ioi.neg_comp_neg.comp
+    (hf.neg_comp_neg.comp (isOperatorMonotoneOn_neg_inv_Ioi.mono (J := I⁻¹) fun x hx ↦
+      inv_pos.1 (hI hx)) fun x hx ↦ by simpa using hx)
+    fun x hx ↦ by simpa using hpos _ hx
+  exact h.congr fun x _ ↦ by simp
 
 end TauCeti
