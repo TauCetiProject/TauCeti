@@ -12,7 +12,6 @@ public import Mathlib.Order.Grade
 public import TauCeti.Combinatorics.Enumerative.Descent
 public import TauCeti.Order.Grade
 
-
 /-!
 # R-labelings and flag vectors: definitions and basic results
 
