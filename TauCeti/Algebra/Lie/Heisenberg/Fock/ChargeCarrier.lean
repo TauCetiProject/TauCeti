@@ -94,7 +94,8 @@ theorem chargeShift_symm (lam : L) :
   apply LinearEquiv.ext
   intro c
   apply (chargeShift (R := R) lam).injective
-  simp only [LinearEquiv.apply_symm_apply, chargeShift_add, neg_add_cancel, chargeShift_zero_eq_refl, LinearEquiv.refl_apply]
+  simp only [LinearEquiv.apply_symm_apply, chargeShift_add, neg_add_cancel,
+    chargeShift_zero_eq_refl, LinearEquiv.refl_apply]
 
 end
 
