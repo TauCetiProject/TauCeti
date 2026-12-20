@@ -153,20 +153,11 @@ consecutive, possibly empty, blocks and the paths of generators of the cone from
 those of `P'`, the operations of `M` on `ψ` and the entries of the block matrix of the cone along
 the path (`TauCeti.TypeDAHom.typeABoxMap_apply_eq_sum`). -/
 noncomputable def typeABoxMap (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) ((Y → M) →ₗ[R] Y' → M) where
-  toFun a := LinearMap.funLeft R M Sum.inr ∘ₗ f.cone.typeABoxAct Mm n a ∘ₗ
-    (LinearEquiv.sumArrowLequivProdArrow Y Y' R M).symm.toLinearMap ∘ₗ
-      LinearMap.inl R (Y → M) (Y' → M)
-  map_update_add' := by
-    intro inst a i u v
-    obtain rfl : inst = instDecidableEqFin n := Subsingleton.elim _ _
-    ext φ y
-    simp [MultilinearMap.map_update_add]
-  map_update_smul' := by
-    intro inst a i c u
-    obtain rfl : inst = instDecidableEqFin n := Subsingleton.elim _ _
-    ext φ y
-    simp [MultilinearMap.map_update_smul]
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) ((Y → M) →ₗ[R] Y' → M) :=
+  (LinearMap.llcomp R (Y → M) (Y ⊕ Y' → M) (Y' → M) (LinearMap.funLeft R M Sum.inr) ∘ₗ
+    LinearMap.lcomp R (Y ⊕ Y' → M)
+      ((LinearEquiv.sumArrowLequivProdArrow Y Y' R M).symm.toLinearMap ∘ₗ
+        LinearMap.inl R (Y → M) (Y' → M))).compMultilinearMap (f.cone.typeABoxAct Mm n)
 
 theorem typeABoxMap_apply (n : ℕ) (a : Fin n → A) (φ : Y → M) (y : Y') :
     f.typeABoxMap Mm n a φ y = f.cone.typeABoxAct Mm n a (Sum.elim φ 0) (.inr y) := by
