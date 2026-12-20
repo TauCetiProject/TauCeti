@@ -173,7 +173,7 @@ theorem ConvexOn.clarkeDirDeriv_eq_dirDeriv (hf : ConvexOn ℝ univ f) (hc : Con
       (((f (y + t • v) - f y) / t : ℝ) : EReal) := by
     rw [← EReal.coe_sub, ← EReal.coe_mul, div_eq_inv_mul]
   refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun c hc' ↦ ?_)
-    (TauCeti.le_clarkeDirDeriv_of_tendsto (by simpa only [F, hq] using hepi.tendsto_dirDeriv x v))
+    (TauCeti.le_clarkeDirDeriv_of_tendsto (hf.tendsto_slope_dirDeriv x v))
   -- A quotient at `x` lies below `c`; it stays below `c` near `x` and for smaller steps.
   rw [TauCeti.dirDeriv_def, iInf_lt_iff] at hc'
   obtain ⟨⟨s, hs⟩, hsc⟩ := hc'

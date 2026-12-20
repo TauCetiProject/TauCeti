@@ -14,9 +14,7 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
-import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 import TauCeti.Topology.JacobsonSpace
 
 /-!
@@ -43,17 +41,6 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 universe u
 
 variable {k : Type u} [Field k] (A : AbelianVariety k)
-
-/-- The reduced complement of a nonempty affine open in an abelian variety is an effective
-Cartier divisor. -/
-theorem isEffectiveCartier_vanishingIdeal_compl {U : A.toScheme.Opens} (hU : IsAffineOpen U)
-    (hU₀ : (U : Set A.toScheme).Nonempty) :
-    (vanishingIdeal ⟨(U : Set A.toScheme)ᶜ, U.isOpen.isClosed_compl⟩).IsEffectiveCartier := by
-  have := Scheme.IsSeparated.of_isSeparated A.toOver.hom
-  refine A.toScheme.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen hU
-    (U.isOpen.dense hU₀) fun x _ ↦ ?_
-  have := isRegularLocalRing_stalk_of_smooth A.toOver.hom x
-  exact IsRegularLocalRing.uniqueFactorizationMonoid
 
 variable [IsAlgClosed k]
 
@@ -156,18 +143,16 @@ reduced boundary of a nonempty affine open has trivial cube. -/
 theorem isProjectiveOver_of_cubeClass_vanishingIdeal_compl_eq_one {U : A.toScheme.Opens}
     (hU : IsAffineOpen U) (hU₀ : (U : Set A.toScheme).Nonempty)
     (hc : cubeClass (G := A.toOver)
-      (LineBundleClass.mk (A.isEffectiveCartier_vanishingIdeal_compl hU hU₀).toInvertibleSheaf) =
+      (LineBundleClass.mk (IsEffectiveCartier.toInvertibleSheaf
+        (A.toOver.hom.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen hU hU₀))) =
       1) :
     let : A.toScheme.Over (Spec (.of k)) := OverClass.fromOver A.toOver
     A.toScheme.IsProjectiveOver k := by
   let I : A.toScheme.IdealSheafData :=
-    vanishingIdeal ⟨(U : Set A.toScheme)ᶜ, U.isOpen.isClosed_compl⟩
-  have hI : I.IsEffectiveCartier := A.isEffectiveCartier_vanishingIdeal_compl hU hU₀
-  have hcom : I.support.compl = U := by
-    dsimp only [I]
-    rw [support_vanishingIdeal]
-    ext x
-    simp
+    vanishingIdeal U.compl
+  have hI : I.IsEffectiveCartier :=
+    A.toOver.hom.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen hU hU₀
+  have hcom : I.support.compl = U := support_compl_vanishingIdeal_compl U
   exact (A.isAmple_sq_and_isProjectiveOver_of_isAffineOpen_support_compl hI
     (hcom.symm ▸ hU) hc).2
 

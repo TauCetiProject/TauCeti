@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Category
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Basic
 
 /-!
 # The tensor product of the model category of F-symbols
@@ -272,6 +272,104 @@ theorem whiskerRight_apply (f : X₁ ⟶ Y₁) (Y : Model P) (c : ι) :
       f a ⊗ₖ ((1 : Matrix (Y.basis b) (Y.basis b) R) ⊗ₖ
         (1 : Matrix (Fin (N.N a b c)) (Fin (N.N a b c)) R)) :=
   (rfl)
+
+/-- Expand a sum over the native tensor basis into factor bases and fusion channels. -/
+theorem sum_tensorObj_basis {M : Type*} [AddCommMonoid M]
+    (X Y : Model P) (c : ι) (f : (X ⊗ Y).basis c → M) :
+    (∑ u, f u) = ∑ a, ∑ b, ∑ x : X.basis a, ∑ y : Y.basis b,
+      ∑ i : Fin (N.N a b c), f ⟨a, b, x, y, i⟩ := by
+  -- tensorObj's basis is the dependent sum of the factor bases and fusion channels.
+  change (∑ u : Σ a b, X.basis a × Y.basis b × Fin (N.N a b c), f u) = _
+  simp only [Fintype.sum_sigma, Fintype.sum_prod_type]
+
+/-- A right-whiskering entry keeps the spectator basis vector and fusion channel fixed. -/
+public theorem whiskerRight_entry_delta {U V : Model P}
+    (f : U ⟶ V) (Y : Model P) (a b a' b' d : ι)
+    (x : U.basis a) (x' : V.basis a') (y : Y.basis b) (y' : Y.basis b')
+    (i : Fin (N.N a b d)) (i' : Fin (N.N a' b' d)) :
+    (f ▷ Y) d ⟨a, b, x, y, i⟩ ⟨a', b', x', y', i'⟩ =
+      dite (a = a' ∧ b = b')
+        (fun h => match h with
+          | ⟨rfl, rfl⟩ => if y = y' ∧ i = i' then f a x x' else 0)
+        (fun _ => 0) := by
+  by_cases ha : a = a'
+  · subst a'
+    by_cases hb : b = b'
+    · subst b'
+      by_cases hy : y = y' <;> by_cases hi : i = i' <;>
+        simp [whiskerRight_apply, Matrix.blockDiagonal'_apply_eq, kroneckerMap_apply, hy, hi]
+    · simp [whiskerRight_apply, Matrix.blockDiagonal'_apply, hb]
+  · simp [whiskerRight_apply, Matrix.blockDiagonal'_apply, ha]
+
+/-- A left-whiskering entry keeps the spectator basis vector and fusion channel fixed. -/
+public theorem whiskerLeft_entry_delta (X : Model P)
+    {U V : Model P} (g : U ⟶ V) (a b a' b' d : ι)
+    (x : X.basis a) (x' : X.basis a') (y : U.basis b) (y' : V.basis b')
+    (i : Fin (N.N a b d)) (i' : Fin (N.N a' b' d)) :
+    (X ◁ g) d ⟨a, b, x, y, i⟩ ⟨a', b', x', y', i'⟩ =
+      dite (a = a' ∧ b = b')
+        (fun h => match h with
+          | ⟨rfl, rfl⟩ => if x = x' ∧ i = i' then g b y y' else 0)
+        (fun _ => 0) := by
+  by_cases ha : a = a'
+  · subst a'
+    by_cases hb : b = b'
+    · subst b'
+      by_cases hx : x = x' <;> by_cases hi : i = i' <;>
+        simp [whiskerLeft_apply, Matrix.blockDiagonal'_apply_eq, kroneckerMap_apply, hx, hi]
+    · simp [whiskerLeft_apply, Matrix.blockDiagonal'_apply, hb]
+  · simp [whiskerLeft_apply, Matrix.blockDiagonal'_apply, ha]
+
+/-- Contract the spectator basis and channel in a right-whiskering product sum. -/
+public theorem sum_whiskerRight_mul {U V : Model P}
+    (g : U ⟶ V) (Z : Model P) (q D E : ι)
+    (u : U.basis q) (v : V.basis q) (z : Z.basis D) (i : Fin (N.N q D E))
+    (f : (V ⊗ Z).basis E → R) :
+    (∑ z₀ : Z.basis D, ∑ j : Fin (N.N q D E),
+      (g ▷ Z) E ⟨q, D, u, z, i⟩ ⟨q, D, v, z₀, j⟩ *
+        f ⟨q, D, v, z₀, j⟩) = g q u v * f ⟨q, D, v, z, i⟩ := by
+  rw [Fintype.sum_eq_single z]
+  · rw [Fintype.sum_eq_single i]
+    · rw [whiskerRight_entry_delta]
+      simp only [and_self, dite_true, ite_true]
+    · intro j hj
+      rw [whiskerRight_entry_delta]
+      simp only [and_self, dite_true, Ne.symm hj, and_false, ite_false, zero_mul]
+  · intro z₀ hz
+    apply Finset.sum_eq_zero; intro j _
+    rw [whiskerRight_entry_delta]
+    simp only [and_self, dite_true, Ne.symm hz, false_and, ite_false, zero_mul]
+
+/-- Contract a left-whiskered target while keeping the preceding factor opaque. -/
+public theorem sum_mul_whiskerLeft (W : Model P)
+    {U V : Model P} (g : U ⟶ V) (A s E : ι)
+    (w : W.basis A) (y : V.basis s) (n : Fin (N.N A s E))
+    (f : (W ⊗ U).basis E → R) :
+    (∑ v : (W ⊗ U).basis E, f v * (W ◁ g) E v ⟨A, s, w, y, n⟩) =
+    ∑ u : U.basis s, f ⟨A, s, w, u, n⟩ * g s u y := by
+  conv_lhs => rw [sum_tensorObj_basis]
+  rw [Fintype.sum_eq_single A]
+  · rw [Fintype.sum_eq_single s]
+    · rw [Fintype.sum_eq_single w]
+      · apply Finset.sum_congr rfl; intro u _
+        rw [Fintype.sum_eq_single n]
+        · rw [whiskerLeft_entry_delta]
+          simp only [and_self, dite_true, ite_true]
+        · intro n₀ hn
+          rw [whiskerLeft_entry_delta]
+          simp only [and_self, dite_true, hn, and_false, ite_false, mul_zero]
+      · intro w₀ hw
+        repeat' (apply Finset.sum_eq_zero; intro _ _)
+        rw [whiskerLeft_entry_delta]
+        simp only [and_self, dite_true, hw, false_and, ite_false, mul_zero]
+    · intro s₀ hs
+      repeat' (apply Finset.sum_eq_zero; intro _ _)
+      rw [whiskerLeft_entry_delta]
+      simp only [hs, and_false, dite_false, mul_zero]
+  · intro A₀ hA
+    repeat' (apply Finset.sum_eq_zero; intro _ _)
+    rw [whiskerLeft_entry_delta]
+    simp only [hA, false_and, dite_false, mul_zero]
 
 /-- Two basis vectors of `X ⊗ Y` are equal when their grades, their basis vectors of `X` and `Y`
 and their fusion channels are. The equation is stated at the type `(X ⊗ Y).basis c`, rather than

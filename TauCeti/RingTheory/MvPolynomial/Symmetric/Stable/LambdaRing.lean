@@ -68,7 +68,8 @@ and such products span `Λ_A`. Over the binomial structure on `ℤ` they are the
   computed in every finite alphabet.
 * `TauCeti.PreLambdaStructure.eq_symmetricFunction`: uniqueness.
 * `TauCeti.PreLambdaStructure.symmetricFunction_lambda_mem_summand`: `λⁿ` sends the symmetric
-  functions of degree `m` to those of degree `n m`.
+  functions of degree `m` to those of degree `n m`; for `n ≠ 0` also in the form
+  `TauCeti.PreLambdaStructure.symmetricFunction_lambda_mem_summand_of_ne_zero`.
 * `TauCeti.PreLambdaStructure.isDegreeLocal_symmetricFunction`: the component of degree `d` of
   `λⁿ f` only depends on the components of `f` of degree at most `d`.
 * `TauCeti.PreLambdaStructure.symmetricFunction_lambda_of_stableEsymm_one`: `λⁿ e₁ = eₙ`.
@@ -206,12 +207,22 @@ theorem symmetricFunction_lambda_mem_summand {m : ℕ} {f : SymmetricFunction A}
   rw [specialization_symmetricFunction_lambda]
   exact (hf d).mvPolynomial_lambda n
 
+/-- **The positive λ-operations scale degrees**: for `k ≠ 0`, `λᵏ` sends the symmetric functions of
+degree `i` to symmetric functions of degree `k * i`. This is
+`TauCeti.PreLambdaStructure.symmetricFunction_lambda_mem_summand` in the form of the hypothesis of
+`TauCeti.PreLambdaStructure.isDegreeLocal_of_lambda_mem`. -/
+theorem symmetricFunction_lambda_mem_summand_of_ne_zero :
+    ∀ k ≠ 0, ∀ i, ∀ x ∈ DirectSum.summand A (fun k => stableSymmetricSubmodule A k) i,
+      (symmetricFunction Λ).lambda k x ∈
+        DirectSum.summand A (fun k => stableSymmetricSubmodule A k) (k * i) :=
+  fun k _ _ _ hx => symmetricFunction_lambda_mem_summand Λ hx k
+
 /-- **The λ-operations on the symmetric functions are local in the degree**: the component of degree
 `d` of `λⁿ f` only depends on the components of `f` of degree at most `d`. -/
 theorem isDegreeLocal_symmetricFunction :
     (symmetricFunction Λ).IsDegreeLocal
       (DirectSum.summand A fun k => stableSymmetricSubmodule A k) :=
-  isDegreeLocal_of_lambda_mem _ fun n _ _ _ hf => symmetricFunction_lambda_mem_summand Λ hf n
+  isDegreeLocal_of_lambda_mem _ (symmetricFunction_lambda_mem_summand_of_ne_zero Λ)
 
 /-! ### Scalars and change of coefficients -/
 
