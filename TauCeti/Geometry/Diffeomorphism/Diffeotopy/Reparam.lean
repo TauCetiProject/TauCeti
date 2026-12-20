@@ -393,15 +393,13 @@ theorem exists_reparam_timeSlice_eq_comp (hn : n ≤ ∞) :
       ContMDiff (𝓘(ℝ, ℝ).prod J) J n (fun p : ℝ × M ↦ Φ.symm (c p.1, p.2)) := by
   have hc : ContMDiff 𝓘(ℝ, ℝ) (𝓡∂ 1) n collaredSmoothTransitionUnit :=
     contMDiff_collaredSmoothTransitionUnit hn
-  let ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯ :=
-    ⟨fun t ↦ collaredSmoothTransitionUnit t, hc.comp (contMDiff_subtypeVal_Icc (x := 0) (y := 1))⟩
-  have hρ₀ : ρ 0 = 0 := collaredSmoothTransitionUnit_eq_zero_of_le (by norm_num)
-  refine ⟨ρ, collaredSmoothTransitionUnit, hρ₀,
-    collaredSmoothTransitionUnit_eq_one_of_ge (by norm_num), hc,
+  refine ⟨collaredSmoothTransitionMap hn, collaredSmoothTransitionUnit,
+    collaredSmoothTransitionMap_zero hn, collaredSmoothTransitionMap_one hn, hc,
     fun t ↦ _root_.Diffeomorph.ext fun x ↦ ?_, Φ.contMDiff.comp (hc.prodMap contMDiff_id),
     Φ.symm.contMDiff.comp (hc.prodMap contMDiff_id)⟩
-  rw [timeSlice_apply, timeSlice_apply, reparam_apply_of_map_zero _ hρ₀]
-  rfl
+  rw [timeSlice_apply, timeSlice_apply,
+    reparam_apply_of_map_zero _ (collaredSmoothTransitionMap_zero hn),
+    collaredSmoothTransitionMap_apply]
 
 /-- **The path-class law of concatenation.** The concatenation of `Φ` and `Ψ` is homotopic to their
 pointwise composite `ψ_t ∘ φ_t`. -/
