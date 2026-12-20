@@ -42,6 +42,8 @@ locally compact, and `G_N` is σ-compact when the field is.
   and `U⁰` are closed in the unitary group of the split form.
 * `Matrix.isClosed_floorFixingSubgroup`: `H_l` is closed in the unitary group of the split form.
 * `Matrix.continuous_floorWeylElement`: `w_a(c)` is continuous in `c`.
+* `Matrix.continuous_frameOrbitPoint`: `σ ↦ σ⁻¹ f_b` is continuous.
+* `Matrix.continuous_besselSimpleRootSum`: `σ` is continuous.
 * `Matrix.polishSpace_besselU`: `U` is a Polish space over a Polish topological ring.
 * `Matrix.locallyCompactSpace_unitaryGroupOf_splitGram`, `Matrix.locallyCompactSpace_besselU`,
   `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`: `G_N` and `U` are locally compact, and
@@ -161,6 +163,24 @@ theorem continuous_floorWeylElement [ContinuousStar R]
   refine Topology.IsInducing.subtypeVal.continuous_iff.2 (Units.continuous_iff.2 ⟨h_val, ?_⟩)
   refine (h_val.comp continuous_star).congr fun c ↦ ?_
   simp [← floorWeylElement_inv]
+
+omit [T1Space R] in
+/-- The vector `σ⁻¹ f_b` of a frame vector `f_b` (`TauCeti.frameOrbitPoint`) is continuous in
+`σ`. -/
+@[fun_prop]
+theorem continuous_frameOrbitPoint [IsTopologicalRing R] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+    (b : Fin (ϱ + 1)) : Continuous (frameOrbitPoint (T := T) b) := by
+  simp_rw [funext (frameOrbitPoint_def (T := T) b)]
+  exact (unitaryGroupOf.continuous_val.comp continuous_inv).matrix_mulVec continuous_const
+
+omit [T1Space R] in
+/-- The sum `σ(γ)` of the entries just above the diagonal of the frame block is continuous. -/
+@[fun_prop]
+theorem continuous_besselSimpleRootSum [ContinuousAdd R]
+    (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
+    Continuous (besselSimpleRootSum : unitaryGroupOf (splitGram ϱ T) → R) := by
+  simp_rw [funext besselSimpleRootSum_def]
+  exact continuous_finsetSum _ fun a _ ↦ unitaryGroupOf.continuous_val.matrix_elem _ _
 
 section Field
 

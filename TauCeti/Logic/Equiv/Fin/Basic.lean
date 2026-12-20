@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Tactic.Ring
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Equivalences for finite indices and consecutive blocks of natural numbers
@@ -18,7 +18,8 @@ import TauCeti.Data.Fin.Basic
 The equivalence omitting the last finite index embeds preceding indices by `Fin.castSucc`.
 The quotient-remainder equivalence identifies a natural number with a block number and a
 position inside that block. This file records the induced block permutations and compatibility
-of nested blocks with the finite-product indexing equivalence.
+of nested blocks with the finite-product indexing equivalence. It also computes the inverse
+casts along `Nat.mul_assoc`, `Nat.one_mul` and `Nat.mul_one` in product coordinates.
 It also concatenates two finite blocks with the second block read in reverse order, and splits
 the first pair off a doubly indexed family listed pair by pair through `finProdFinEquiv`, and
 splits `Fin n` as `Fin (n - r) ⊕ Fin r` with the initial block of `r` indices moved to the end. The
@@ -61,6 +62,31 @@ theorem Fin.divNat_finProdFinEquiv {m n : ℕ} (a : Fin m) (b : Fin n) :
     (finProdFinEquiv (a, b)).divNat = a := by
   simpa only [finProdFinEquiv_symm_apply] using
     congrArg Prod.fst (finProdFinEquiv.symm_apply_apply (a, b))
+
+namespace Fin
+
+/-- The inverse associativity cast takes a right-grouped triple to left-grouped coordinates. -/
+@[simp] theorem cast_mul_assoc_symm_finProdFinEquiv {m n l : ℕ} (a : Fin m) (b : Fin n)
+    (c : Fin l) :
+    Fin.cast (Nat.mul_assoc m n l).symm (finProdFinEquiv (a, finProdFinEquiv (b, c))) =
+      finProdFinEquiv (finProdFinEquiv (a, b), c) := by
+  ext
+  simp only [Fin.val_cast, finProdFinEquiv_apply_val]
+  ring
+
+/-- The inverse left unit cast inserts the unique coordinate of `Fin 1` on the left. -/
+@[simp] theorem cast_one_mul_symm {n : ℕ} (a : Fin n) :
+    Fin.cast (Nat.one_mul n).symm a = finProdFinEquiv ((0 : Fin 1), a) := by
+  ext
+  simp [finProdFinEquiv_apply_val]
+
+/-- The inverse right unit cast inserts the unique coordinate of `Fin 1` on the right. -/
+@[simp] theorem cast_mul_one_symm {n : ℕ} (a : Fin n) :
+    Fin.cast (Nat.mul_one n).symm a = finProdFinEquiv (a, (0 : Fin 1)) := by
+  ext
+  simp [finProdFinEquiv_apply_val]
+
+end Fin
 
 namespace TauCeti
 

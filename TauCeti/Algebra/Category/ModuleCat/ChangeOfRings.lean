@@ -90,12 +90,20 @@ to `1 ⊗ (1 ⊗ m)` (`ModuleCat.extendScalarsId_hom_app_oneTmul`,
 `ModuleCat.extendScalarsComp_hom_app_oneTmul`).
 
 Morphisms `S ⊗_{R,f} M ⟶ N` out of an extension of scalars are the `f`-semilinear maps
-`M → N`, by restriction to `1 ⊗ M` (`ModuleCat.extendScalarsHomEquivSemilinearMap`). This
+`M → N`, by restriction to `1 ⊗ M` (`ModuleCat.extendScalarsHomEquivSemilinearMap`). The
+inverse of Mathlib's adjunction equivalence sends `1 ⊗ m` to `g m`, for `g` from `M` to the
+restriction of scalars of `N`
+(`ModuleCat.extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul`). The semilinear form
 describes a linearization `S ⊗_{S,σ} M ≅ M` of a Frobenius module by its semilinear Frobenius.
 The inverse equivalence agrees with the original map on `1 ⊗ m`
 (`ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_one_tmul`), and commutation of
 linearized squares is equivalent to pointwise intertwining
 (`ModuleCat.extendScalars_map_comp_extendScalarsHomEquivSemilinearMap_symm_eq_iff`).
+
+For ring endomorphisms `σ` of `R` and `σ'` of `S` with `σ' ∘ f = f ∘ σ`, a `σ`-semilinear map
+`g : M → N` extends to the `σ'`-semilinear map `S ⊗_{R,f} M → S ⊗_{R,f} N`,
+`s ⊗ m ↦ σ' s ⊗ g m` (`ModuleCat.ExtendScalars.mapSemilinear`); this is how a Frobenius on `M`
+extends along a homomorphism of rings with Frobenius lifts.
 -/
 
 public section
@@ -557,6 +565,16 @@ theorem ExtendScalars.span_range_oneTmul (M : ModuleCat.{w} R) :
   rw [hom_ofHom, hom_zero] at h'
   rw [← P.ker_mkQ, h', LinearMap.ker_zero]
 
+variable {f} in
+/-- For `f I ⊆ I'`, the map `m ↦ 1 ⊗ m` carries `I M` into `I' (S ⊗_{R,f} M)`. -/
+theorem ExtendScalars.oneTmul_mem_smul_top {M : ModuleCat.{w} R} {I : Ideal R} {I' : Ideal S}
+    (hf : I ≤ I'.comap f) {m : M} (hm : m ∈ (I • ⊤ : Submodule R M)) :
+    ExtendScalars.oneTmul f M m ∈ (I' • ⊤ : Submodule S ((extendScalars f).obj M)) :=
+  (Submodule.smul_le.mpr fun r hr y _ ↦ by
+      rw [Submodule.mem_comap, map_smulₛₗ]
+      exact Submodule.smul_mem_smul (hf hr) Submodule.mem_top :
+    I • ⊤ ≤ (I' • ⊤ : Submodule S _).comap (ExtendScalars.oneTmul f M)) hm
+
 /-- The basis `1 ⊗ bᵢ` of the extension of scalars along `f` of a module with basis `(bᵢ)`. -/
 noncomputable def ExtendScalars.basis {M : ModuleCat.{w} R} {ι : Type*}
     (b : Module.Basis ι R M) : Module.Basis ι S ((extendScalars f).obj M) :=
@@ -646,6 +664,15 @@ section Semilinear
 
 variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] (f : R →+* S)
 
+/-- The inverse equivalence of the adjunction `ModuleCat.extendRestrictScalarsAdj f` sends
+`1 ⊗ m` to the value of the original morphism at `m`. -/
+@[simp]
+theorem extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul {M : ModuleCat.{max w v} R}
+    {N : ModuleCat.{max w v} S} (g : M ⟶ (restrictScalars f).obj N) (m : M) :
+    ((extendRestrictScalarsAdj f).homEquiv M N).symm g ((1 : S) ⊗ₜ[R,f] m) = g m :=
+  (extendRestrictScalarsAdj_homEquiv_apply _ m).symm.trans
+    (ConcreteCategory.congr_hom (((extendRestrictScalarsAdj f).homEquiv M N).apply_symm_apply g) m)
+
 /-- **Morphisms out of an extension of scalars are semilinear maps.** An `S`-linear map
 `φ : S ⊗_{R,f} M → N` corresponds to the `f`-semilinear map `m ↦ φ (1 ⊗ m)`; conversely an
 `f`-semilinear map `g : M → N` linearizes to `s ⊗ m ↦ s • g m`. This combines the adjunction
@@ -703,6 +730,44 @@ theorem extendScalars_map_comp_extendScalarsHomEquivSemilinearMap_symm_eq_iff
   refine ((extendRestrictScalarsAdj f).homEquiv_naturality_right_square_iff a
     (semilinearMapAddEquiv f N Q G) (semilinearMapAddEquiv f M P F) b).trans ?_
   exact (ModuleCat.hom_ext_iff.trans LinearMap.ext_iff).trans (forall_congr' fun _ ↦ eq_comm)
+
+variable {σ : R →+* R} {σ' : S →+* S}
+
+/-- For ring endomorphisms `σ` of `R` and `σ'` of `S` with `σ' ∘ f = f ∘ σ`, the extension of
+scalars of a `σ`-semilinear map `g : M → N`: the `σ'`-semilinear map
+`S ⊗_{R,f} M → S ⊗_{R,f} N`, `s ⊗ m ↦ σ' s ⊗ g m`. -/
+noncomputable def ExtendScalars.mapSemilinear {M N : ModuleCat.{w} R}
+    (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N) :
+    (extendScalars f).obj M →ₛₗ[σ'] (extendScalars f).obj N :=
+  -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`, and `σ'` is
+  -- `σ`-semilinear over `R`, so Mathlib's semilinear `TensorProduct.map` applies.
+  letI := f.toAlgebra
+  let σR : S →ₛₗ[σ] S :=
+    { toFun := σ'
+      map_add' := map_add σ'
+      map_smul' r s := by
+        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul]
+        rw [← RingHom.comp_apply, h, RingHom.comp_apply] }
+  let φ : TensorProduct R S M →ₛₗ[σ'] TensorProduct R S N :=
+    { TensorProduct.map σR g with
+      map_smul' s x := by
+        induction x using TensorProduct.inductionOn with
+        | tmul t m => simp [σR, TensorProduct.smul_tmul']
+        | add x y hx hy => simp_all }
+  φ
+
+variable {f} {M N : ModuleCat.{w} R} (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N)
+
+@[simp]
+theorem ExtendScalars.mapSemilinear_tmul (s : S) (m : M) :
+    ExtendScalars.mapSemilinear f h g (s ⊗ₜ[R,f] m) = σ' s ⊗ₜ[R,f] g m :=
+  (rfl)
+
+@[simp]
+theorem ExtendScalars.mapSemilinear_oneTmul (m : M) :
+    ExtendScalars.mapSemilinear f h g (ExtendScalars.oneTmul f M m) =
+      ExtendScalars.oneTmul f N (g m) :=
+  (ExtendScalars.mapSemilinear_tmul h g 1 m).trans (congrArg (· ⊗ₜ[R,f] g m) (map_one σ'))
 
 end Semilinear
 

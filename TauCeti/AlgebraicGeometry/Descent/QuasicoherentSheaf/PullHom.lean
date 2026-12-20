@@ -17,7 +17,8 @@ pullback pseudofunctor of modules `TauCeti.AlgebraicGeometry.Descent.modulesPseu
 `Pseudofunctor.LocallyDiscreteOpToCat.pullHom`: a morphism `φ : f^* M ⟶ f'^* N` restricts along
 `g` to `g^* φ`, read through the composition isomorphisms of pullback. This file records how
 `pullHom` interacts with multiplication by global functions (`Scheme.Modules.globalSectionsSmul`),
-with pullbacks of morphisms of the modules themselves and with tensor products.
+with pullbacks of morphisms of the modules themselves and with tensor products, and how composites
+of restrictions act on sections.
 
 ## Main declarations
 
@@ -27,6 +28,9 @@ with pullbacks of morphisms of the modules themselves and with tensor products.
   morphism `φ`.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_comp_pullback_map`: restricting `φ ≫ f'^* ψ` gives the
   restriction of `φ` followed by the pullback of `ψ`.
+* `AlgebraicGeometry.Scheme.Modules.modulesPullHom_app_modulesPullHom_app_of_comp_eq`,
+  `AlgebraicGeometry.Scheme.Modules.modulesPullHom_app_of_eq_id`: a cocycle or unit condition on
+  restrictions, read on sections.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_pullbackObjUnitIso`: restricting the identification
   `f₁^* 𝒪 ≅ 𝒪 ≅ f₂^* 𝒪` of two pullbacks of the structure sheaf gives the corresponding
   identification, so that these identifications satisfy the cocycle condition
@@ -91,6 +95,38 @@ lemma pullHom_comp_pullback_map {X X' Y Y' : Scheme.{u}} {M : X.Modules} {N N' :
   (Pseudofunctor.pullHom_comp (F := modulesPseudofunctor) (M₁ := M) (M₂ := N) (M₃ := N')
     (f₁ := f) (f₂ := f') (f₃ := f') φ ((pullback f').map ψ) g gf gf' gf' hgf hgf' hgf').trans
       (congrArg (_ ≫ ·) (Pseudofunctor.pullHom_map (F := modulesPseudofunctor) ψ f' g gf' hgf'))
+
+/-- If the restrictions of `φ : f₁^* M ⟶ f₂^* M` along `g` and then along `g'` compose to its
+restriction along `g''`, as in a cocycle condition, then on sections applying the first two
+restrictions in turn is applying the third. -/
+lemma modulesPullHom_app_modulesPullHom_app_of_comp_eq {Y Z T : Scheme.{u}} {f₁ f₂ : Y ⟶ Z}
+    {M : Z.Modules} (φ : (pullback f₁).obj M ⟶ (pullback f₂).obj M)
+    {g g' g'' : T ⟶ Y} {gf₁ gf gf₂ : T ⟶ Z} {h₁ : g ≫ f₁ = gf₁} {h₂ : g ≫ f₂ = gf}
+    {h₃ : g' ≫ f₁ = gf} {h₄ : g' ≫ f₂ = gf₂} {h₅ : g'' ≫ f₁ = gf₁} {h₆ : g'' ≫ f₂ = gf₂}
+    (hc : pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g gf₁ gf h₁ h₂ ≫
+        pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g' gf gf₂ h₃ h₄ =
+      pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g'' gf₁ gf₂ h₅ h₆)
+    (U : T.Opens) (x : Γ((pullback gf₁).obj M, U)) :
+    (modulesPullHom φ g' gf gf₂ h₃ h₄).app U ((modulesPullHom φ g gf₁ gf h₁ h₂).app U x) =
+      (modulesPullHom φ g'' gf₁ gf₂ h₅ h₆).app U x := by
+  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom]
+  rw [← hc]
+  -- Composition in the categories of `modulesPseudofunctor` is, by definition, composition of
+  -- morphisms of sheaves of modules.
+  rfl
+
+/-- If the restriction of `φ : f₁^* M ⟶ f₂^* M` along `g` is the identity, as in a unit
+condition, then it acts as the identity on sections. -/
+lemma modulesPullHom_app_of_eq_id {Y Z T : Scheme.{u}} {f₁ f₂ : Y ⟶ Z} {M : Z.Modules}
+    (φ : (pullback f₁).obj M ⟶ (pullback f₂).obj M) {g : T ⟶ Y} {gf : T ⟶ Z}
+    {h₁ : g ≫ f₁ = gf} {h₂ : g ≫ f₂ = gf}
+    (hc : pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g gf gf h₁ h₂ = 𝟙 _)
+    (U : T.Opens) (x : Γ((pullback gf).obj M, U)) :
+    (modulesPullHom φ g gf gf h₁ h₂).app U x = x := by
+  rw [modulesPullHom_eq_pullHom]
+  rw [hc]
+  -- The identity of `modulesPseudofunctor.obj T` is, by definition, that of sheaves of modules.
+  rfl
 
 open MonoidalCategory in
 /-- Restricting the identification `f₁^* 𝒪 ≅ 𝒪 ≅ f₂^* 𝒪` of two pullbacks of the structure sheaf
@@ -183,6 +219,15 @@ categories of the pseudofunctor `qcohPseudofunctor`. -/
 noncomputable abbrev qcohSmul {Y : Scheme.{u}} (M : qcohPseudofunctor.obj (.mk (op Y)))
     (r : Γ(Y, ⊤)) : M ⟶ M :=
   ObjectProperty.homMk (globalSectionsSmul (M : QuasicoherentSheaf Y).obj r)
+
+/-- Pullback takes multiplication by a global function to multiplication by its pullback. -/
+@[simp]
+lemma map_qcohSmul {Y Z : Scheme.{u}} (f : Y ⟶ Z)
+    (M : qcohPseudofunctor.obj (.mk (op Z))) (r : Γ(Z, ⊤)) :
+    (qcohPseudofunctor.map f.op.toLoc).toFunctor.map (qcohSmul M r) =
+      qcohSmul _ (f.appTop r) :=
+  ObjectProperty.hom_ext _
+    (pullback_map_globalSectionsSmul f (M : QuasicoherentSheaf Z).obj r)
 
 @[reassoc]
 lemma qcohSmul_naturality {Y : Scheme.{u}} {M N : qcohPseudofunctor.obj (.mk (op Y))}

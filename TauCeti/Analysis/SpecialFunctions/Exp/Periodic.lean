@@ -33,7 +33,9 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 
 * `Complex.exp_pi_mul_I_mul_eq_of_sub_eq`: `exp (π i a) = exp (π i b)` whenever `a - b` is an
   even integer.
-* `Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I`: `(-1) ^ n = exp (n π i)` for an integer `n`.
+* `Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I`: `(-1) ^ n = exp (n π i)` for an integer `n`;
+  `Complex.exp_intCast_mul_pi_mul_I`, `Complex.exp_neg_intCast_mul_pi_mul_I`:
+  `exp (±n π i) = (-1) ^ n`.
 * `Complex.exists_int_eq_of_exp_pi_mul_I_eq`: if `exp (π x i)` is real for real `x`, then
   `x` is an integer `k` and `exp (π x i) = (-1) ^ k`.
 * `Complex.exp_two_pi_mul_I_mul_add_intCast`: `exp (2 π i (z + k)) = exp (2 π i z)` for an
@@ -95,6 +97,14 @@ theorem exp_pi_mul_I_mul_eq_of_sub_eq {a b : ℂ} {m : ℤ} (h : a - b = 2 * m) 
 /-- The sign `(-1) ^ n` as an exponential: `(-1) ^ n = exp (n π i)` for an integer `n`. -/
 theorem neg_one_zpow_eq_exp_intCast_mul_pi_mul_I (n : ℤ) : (-1 : ℂ) ^ n = cexp (n * (π * I)) := by
   rw [exp_intCast_mul, exp_pi_mul_I]
+
+/-- `exp (n π i) = (-1) ^ n` for an integer `n`. -/
+theorem exp_intCast_mul_pi_mul_I (n : ℤ) : cexp (n * π * I) = (-1) ^ n := by
+  rw [neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, mul_assoc]
+
+/-- `exp (-(n π i)) = (-1) ^ n` for an integer `n`. -/
+theorem exp_neg_intCast_mul_pi_mul_I (n : ℤ) : cexp (-(n * π * I)) = (-1) ^ n := by
+  rw [exp_neg, exp_intCast_mul_pi_mul_I, ← inv_zpow, inv_neg_one]
 
 /-- If `exp (π x i)` is a real number `u` for a real number `x`, then `x` is an integer `k` with
 `(-1) ^ k = u`. -/

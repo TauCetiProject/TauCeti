@@ -20,7 +20,9 @@ import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -74,9 +76,14 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 
 ## Main results
 
+* `Matrix.cfc_sqrt_mul_cfc_mul_cfc_sqrt`, `Matrix.cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt` —
+  congruence by `A^(1/2)` or `A^(-1/2)` multiplies or divides the scalar function by the identity;
 * `Matrix.IsHermitian.cfc_mul_eq_mul_cfc` — `A * V = V * B` implies `cfc f A * V = V * cfc f B`;
 * `Matrix.cfc_transpose`, `Matrix.cfc_reindex` — the functional calculus commutes with
   transposition and with reindexing;
+* `Matrix.cfc_mul_mul_conjTranspose` — `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for an isometry `V`
+  and `f 0 = 0`;
+* `Matrix.cfc_diagonal_ofReal` — the functional calculus of a real diagonal matrix;
 * `Matrix.cfc_fromBlocks_zero₁₂_zero₂₁` — the functional calculus of a block diagonal Hermitian
   matrix is block diagonal, with the functional calculi of the blocks on the diagonal;
 * `Matrix.cfc_blockDiagonal` — the functional calculus of a block-diagonal Hermitian matrix acts
@@ -141,6 +148,25 @@ scalar function by the identity. -/
 theorem IsHermitian.cfc_mul (hA : A.IsHermitian) (f : ℝ → ℝ) :
     cfc f A * A = cfc (fun x ↦ f x * x) A :=
   (TauCeti.cfc_mul_id f A (A.finite_real_spectrum.continuousOn _) hA.isSelfAdjoint).symm
+
+/-- Congruence by `A^(1/2)` multiplies the scalar function by the identity:
+`A^(1/2) u(A) A^(1/2) = cfc (fun x ↦ x * u x) A` for `A` with spectrum in `[0, ∞)`. -/
+theorem cfc_sqrt_mul_cfc_mul_cfc_sqrt (hA : spectrum ℝ A ⊆ Set.Ici 0) (u : ℝ → ℝ) :
+    cfc Real.sqrt A * cfc u A * cfc Real.sqrt A = cfc (fun x ↦ x * u x) A := by
+  have hc (v : ℝ → ℝ) : ContinuousOn v (spectrum ℝ A) := A.finite_real_spectrum.continuousOn _
+  rw [← cfc_mul _ _ A (hc _) (hc _), ← cfc_mul _ _ A (hc _) (hc _)]
+  refine cfc_congr fun x hx ↦ ?_
+  rw [mul_comm, ← mul_assoc, Real.mul_self_sqrt (hA hx)]
+
+/-- Congruence by `A^(-1/2)` divides the scalar function by the identity:
+`A^(-1/2) u(A) A^(-1/2) = cfc (fun x ↦ u x / x) A` for `A` with spectrum in `[0, ∞)`. -/
+theorem cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt (hA : spectrum ℝ A ⊆ Set.Ici 0) (u : ℝ → ℝ) :
+    cfc (fun x ↦ (Real.sqrt x)⁻¹) A * cfc u A * cfc (fun x ↦ (Real.sqrt x)⁻¹) A =
+      cfc (fun x ↦ u x / x) A := by
+  have hc (v : ℝ → ℝ) : ContinuousOn v (spectrum ℝ A) := A.finite_real_spectrum.continuousOn _
+  rw [← cfc_mul _ _ A (hc _) (hc _), ← cfc_mul _ _ A (hc _) (hc _)]
+  refine cfc_congr fun x hx ↦ ?_
+  rw [mul_comm, ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (hA hx), div_eq_inv_mul]
 
 /-- **The functional calculus preserves intertwiners.** If a rectangular matrix `V` intertwines
 the Hermitian matrices `A` and `B`, that is `A * V = V * B`, then `cfc f A * V = V * cfc f B` for
@@ -237,6 +263,52 @@ theorem cfc_blockDiagonal {m o : Type*} [Fintype m] [DecidableEq m] [Fintype o] 
     (i, k') j
   rw [Matrix.mul_apply, Matrix.mul_apply] at h
   by_cases hk : k' = k <;> simpa [V, blockDiagonal_apply, hk] using h
+
+/-- **The functional calculus of an isometric conjugate.** For `V` with `Vᴴ * V = 1` and a real
+function `f` with `f 0 = 0`, `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for every square `X`. -/
+theorem cfc_mul_mul_conjTranspose {m : Type*} [Fintype m] [DecidableEq m] {X : Matrix m m 𝕜}
+    {V : Matrix n m 𝕜} (hV : Vᴴ * V = 1) {f : ℝ → ℝ} (hf : f 0 = 0) :
+    cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ := by
+  by_cases hX : X.IsHermitian
+  swap
+  · -- Then `V * X * Vᴴ` is not Hermitian either, and both sides are `0`.
+    have hX' := mul_mul_mul_mul_of_mul_eq_one hV X
+    have hVX : ¬IsSelfAdjoint (V * X * Vᴴ) := fun h ↦ hX <| by
+      simpa only [hX'] using isHermitian_conjTranspose_mul_mul V h.isHermitian
+    rw [cfc_apply_of_not_predicate X (mt IsSelfAdjoint.isHermitian hX),
+      cfc_apply_of_not_predicate _ hVX, Matrix.mul_zero, Matrix.zero_mul]
+  have hA : (V * X * Vᴴ).IsHermitian := isHermitian_mul_mul_conjTranspose V hX
+  have h1 : V * X * Vᴴ * V = V * X := by rw [Matrix.mul_assoc, hV, Matrix.mul_one]
+  have h2 : V * X * Vᴴ * (1 - V * Vᴴ) = (1 - V * Vᴴ) * (0 : Matrix n n 𝕜) := by
+    rw [Matrix.mul_zero, Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, h1, sub_self]
+  have hc1 := hA.cfc_mul_eq_mul_cfc hX h1 f
+  have hc2 := hA.cfc_mul_eq_mul_cfc isHermitian_zero h2 f
+  rw [cfc_apply_zero, hf, map_zero, Matrix.mul_zero] at hc2
+  calc cfc f (V * X * Vᴴ)
+        = cfc f (V * X * Vᴴ) * (V * Vᴴ) + cfc f (V * X * Vᴴ) * (1 - V * Vᴴ) := by
+        rw [← Matrix.mul_add, add_sub_cancel, Matrix.mul_one]
+    _ = V * cfc f X * Vᴴ := by rw [hc2, add_zero, ← Matrix.mul_assoc, hc1]
+
+/-- **The functional calculus of a real diagonal matrix** is the diagonal matrix of the values:
+`cfc f (diagonal d) = diagonal (f ∘ d)`. -/
+@[simp]
+theorem cfc_diagonal_ofReal (f : ℝ → ℝ) (d : n → ℝ) :
+    cfc f (diagonal fun i ↦ (d i : 𝕜)) = diagonal fun i ↦ (f (d i) : 𝕜) := by
+  have hD := isHermitian_diagonal_ofReal (𝕜 := 𝕜) d
+  ext i j
+  -- The `j`-th matrix unit intertwines `diagonal d` with the scalar `d j`.
+  have h : (diagonal fun i ↦ (d i : 𝕜)) * single j j 1 =
+      single j j 1 * algebraMap ℝ (Matrix n n 𝕜) (d j) := by
+    rw [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.mul_one]
+    ext a b
+    simp only [diagonal_mul, Matrix.smul_apply, single_apply]
+    split_ifs with h1 <;> simp_all [RCLike.real_smul_eq_coe_mul]
+  have key := hD.cfc_mul_eq_mul_cfc (IsSelfAdjoint.algebraMap _ (.all (d j))).isHermitian h f
+  rw [cfc_algebraMap] at key
+  have hij := congr_fun₂ key i j
+  rw [mul_single_apply_same, mul_one] at hij
+  rw [hij]
+  by_cases hi : i = j <;> simp [hi, Algebra.algebraMap_eq_smul_one]
 
 /-- For symmetric `C` and positive `ε`, `(C² + ε I)⁻¹ C` is the functional calculus of
 `x ↦ x / (x² + ε)` at `C`, including when `C` is singular. -/

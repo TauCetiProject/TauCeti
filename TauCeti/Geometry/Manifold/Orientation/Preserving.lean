@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ModelWithCorners.ModelHomeomorph
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.Basic
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
@@ -732,6 +733,15 @@ theorem isOrientationReversingAt_of_det_fderiv_neg (o : Manifold.Orientation �
   · rw [orientationAt_eq_orientationAt o (f v) v]
     exact (_root_.Orientation.map_eq_neg_iff_det_neg _ _ o.card_eq).mpr hdet
 
+/-- Negation reverses every manifold orientation of the real line. -/
+theorem isOrientationReversingAt_real_neg
+    (o : Manifold.Orientation 𝓘(ℝ) ℝ ι) (x : ℝ) :
+    IsOrientationReversingAt o o Neg.neg x := by
+  apply isOrientationReversingAt_of_det_fderiv_neg
+  have hneg : (Neg.neg : ℝ → ℝ) = -(id : ℝ → ℝ) := rfl
+  rw [hneg, fderiv_neg, fderiv_id]
+  simp [ContinuousLinearMap.det]
+
 /-- A map `f` of `E` with derivative `R` of negative determinant at `I z`, read in the model `H`
 through `I`, reverses the constant orientation of the model at `z` when `I z` and `f (I z)` lie in
 the interior of the range of `I`. -/
@@ -755,6 +765,18 @@ theorem isOrientationReversingAt_modelWithCorners_symm_comp_comp_of_det_neg
   · exact (hg.mfderiv_eq_fderivWithin_self.trans hR').symm
   · rw [orientationAt_model, orientationAt_model]
     exact (_root_.Orientation.map_eq_neg_iff_det_neg μ R.toLinearEquiv hι).2 hR
+
+/-- A linear symmetry of the model range reverses the constant model orientation at a given
+point exactly when its determinant is negative. This holds also at the boundary. -/
+@[simp]
+theorem _root_.ContinuousLinearEquiv.isOrientationReversingAt_modelHomeomorph_iff
+    (R : E ≃L[ℝ] E) (hR : R '' Set.range I = Set.range I)
+    (μ : _root_.Orientation ℝ E ι) (hι : Fintype.card ι = Module.finrank ℝ E) (z : H) :
+    IsOrientationReversingAt (model (I := I) μ hι) (model (I := I) μ hι)
+      (R.modelHomeomorph hR) z ↔ LinearMap.det (R : E →ₗ[ℝ] E) < 0 := by
+  rw [isOrientationReversingAt_iff_of_coe_eq _ _ _ _ R (R.mfderiv_modelHomeomorph hR z).symm,
+    orientationAt_model, orientationAt_model]
+  exact _root_.Orientation.map_eq_neg_iff_det_neg μ R.toLinearEquiv hι
 
 /-- Precomposing a map which reverses orientations at `L x` with a continuous linear automorphism
 `L` of `E` of negative determinant gives a map which preserves them at `x`. -/

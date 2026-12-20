@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
-# Hahn–Banach for sublinear functions: attaining at one vector, splitting below a sum
+# Hahn–Banach for sublinear functions: attaining, splitting, factoring through a linear map
 
 For a sublinear function `N : E → ℝ` on a real vector space and a vector `v`, some linear
 functional bounded above by `N` agrees with `N` at `v`. This is Mathlib's
@@ -24,6 +24,12 @@ on `E × E`, for the sublinear function `(u, w) ↦ N₁ u + N₂ w` and the fun
 on the diagonal. In terms of support functions, it says that the set of linear minorants of
 `N₁ + N₂` is the sum of the sets of linear minorants of `N₁` and of `N₂`.
 
+For a linear map `A : E →ₗ[ℝ] F` and a sublinear function `N : F → ℝ`, a linear functional
+bounded above by `N ∘ A` is `h ∘ A` for a linear functional `h` on `F` bounded above by `N`. This
+is `exists_extension_of_le_sublinear` on `E × F`, for the sublinear function `(u, w) ↦ N w` and
+the functional `(u, A u) ↦ g u` on the graph of `A`. In terms of support functions, the linear
+minorants of `N ∘ A` are the pullbacks along `A` of the linear minorants of `N`.
+
 ## Main results
 
 * `TauCeti.exists_linearMap_le_sublinear_apply_eq`: a linear functional `g ≤ N` with
@@ -32,6 +38,8 @@ on the diagonal. In terms of support functions, it says that the set of linear m
   when `N` is bounded above near `0`.
 * `TauCeti.exists_linearMap_le_sublinear_add_eq`: a linear functional `g ≤ N₁ + N₂` splits as
   `g₁ + g₂` with `g₁ ≤ N₁` and `g₂ ≤ N₂`.
+* `TauCeti.exists_linearMap_le_sublinear_comp_eq`: a linear functional `g ≤ N ∘ A` factors as
+  `h ∘ A` with `h ≤ N`.
 -/
 
 public section
@@ -130,5 +138,34 @@ theorem exists_linearMap_le_sublinear_add_eq (N₁ N₂ : E → ℝ)
   · simpa [N₁_0] using hL_le (0, w)
   · ext u
     simpa [← map_add] using hL_eq ⟨(u, u), (hD _).2 rfl⟩
+
+/-- **Factoring through a linear map below a sublinear function.** For a linear map
+`A : E →ₗ[ℝ] F` and a positively homogeneous subadditive `N : F → ℝ`, every linear functional on
+`E` bounded above by `N ∘ A` is `h ∘ A` for a linear functional `h` on `F` bounded above by `N`.
+-/
+theorem exists_linearMap_le_sublinear_comp_eq {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (A : E →ₗ[ℝ] F) (N : F → ℝ) (N_hom : ∀ c : ℝ, 0 < c → ∀ x, N (c • x) = c * N x)
+    (N_add : ∀ x y, N (x + y) ≤ N x + N y) (g : E →ₗ[ℝ] ℝ) (hg : ∀ x, g x ≤ N (A x)) :
+    ∃ h : F →ₗ[ℝ] ℝ, (∀ y, h y ≤ N y) ∧ h ∘ₗ A = g := by
+  have N_0 : N 0 = 0 := by simpa [two_mul] using N_hom 2 two_pos 0
+  set D : Submodule ℝ (E × F) := LinearMap.ker (A ∘ₗ LinearMap.fst ℝ E F - LinearMap.snd ℝ E F)
+  have hD (p : E × F) : p ∈ D ↔ A p.1 = p.2 := by simp [D, sub_eq_zero]
+  obtain ⟨L, hL_eq, hL_le⟩ := exists_extension_of_le_sublinear
+    ⟨D, (g ∘ₗ LinearMap.fst ℝ E F).domRestrict D⟩ (fun p => N p.2)
+    (fun c hc p => N_hom c hc p.2) (fun p q => N_add p.2 q.2)
+    (by
+      rintro ⟨p, hp⟩
+      simpa [← (hD p).1 hp] using hg p.1)
+  -- `L` vanishes on `E × {0}`, since `L (u, 0) ≤ N 0 = 0` and likewise at `-u`.
+  have hL0 (u : E) : L (u, 0) = 0 := by
+    have h₁ := hL_le (u, 0)
+    have h₂ := hL_le (-(u, 0))
+    simp only [map_neg, Prod.snd_neg, neg_zero, N_0] at h₁ h₂
+    linarith
+  refine ⟨L ∘ₗ LinearMap.inr ℝ E F, fun y => by simpa using hL_le (0, y), ?_⟩
+  ext u
+  have h := hL_eq ⟨(u, 0) + (0, A u), (hD _).2 (by simp)⟩
+  simp only [LinearPMap.mk_apply, LinearMap.domRestrict_apply, map_add, hL0] at h
+  simpa using h
 
 end TauCeti

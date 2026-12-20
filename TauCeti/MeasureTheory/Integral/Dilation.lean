@@ -74,6 +74,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   scaling of the measure of a set under `z ↦ r⁻¹ • (x - z)`.
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
   `ℝ^ι` under `x ↦ (cᵢ xᵢ)ᵢ` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`.
+* `TauCeti.integral_eq_smul_integral_add_mul`: `∫ y, F y = L • ∫ u, F (b + L * u)` on `ℝ` for
+  `L > 0`.
 * `TauCeti.integral_comp_mul_pi`: `∫ x, F (fun i ↦ cᵢ xᵢ) = |∏ᵢ cᵢ|⁻¹ • ∫ y, F y` on `ℝ^ι`.
 * `TauCeti.integral_inv_pow_finrank_smul_comp_inv_smul`: for `ε > 0` the dilation `k_ε` has the
   same integral as `k`.
@@ -281,6 +283,13 @@ theorem integral_deriv_sq_comp_div (φ : ℝ → ℝ) {L : ℝ} (hLp : 0 < L) :
   rw [integral_const_mul, Measure.integral_comp_div (fun y ↦ deriv φ y ^ 2) L,
     abs_of_pos hLp, smul_eq_mul]
   field_simp
+
+/-- Affine change of variables `y = b + L u`, `L > 0`, in a Bochner integral on the line. -/
+theorem integral_eq_smul_integral_add_mul {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (F : ℝ → X) {L : ℝ} (hL : 0 < L) (b : ℝ) :
+    ∫ y, F y = L • ∫ u, F (b + L * u) := by
+  rw [Measure.integral_comp_mul_left (fun v ↦ F (b + v)) L, integral_add_left_eq_self,
+    abs_of_pos (inv_pos.2 hL), smul_smul, mul_inv_cancel₀ hL.ne', one_smul]
 
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]

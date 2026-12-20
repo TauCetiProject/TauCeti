@@ -71,6 +71,20 @@ public section
 
 open Finset IncidenceAlgebra
 
+namespace IncidenceAlgebra
+
+section Sum
+
+variable {R α : Type*} [LE α]
+
+instance [Zero R] : IsZeroApply (IncidenceAlgebra R α) := {}
+
+instance [AddZeroClass R] : IsAddApply (IncidenceAlgebra R α) := {}
+
+end Sum
+
+end IncidenceAlgebra
+
 namespace OrderEmbedding
 
 variable {𝕜 α β : Type*} [AddCommGroup 𝕜] [One 𝕜]

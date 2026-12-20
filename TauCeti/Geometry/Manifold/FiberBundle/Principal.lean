@@ -10,7 +10,7 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Manifold.FiberBundle.Basic
 public import TauCeti.Topology.FiberBundle.Principal.Basic
-import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
@@ -141,8 +141,7 @@ theorem TauCeti.PrincipalBundle.contMDiffFiberBundle_iff [ContMDiffMul IG n G] :
       ∀ (e e' : Trivialization G (π G P)) [MemTrivializationAtlas e] [MemTrivializationAtlas e'],
         ContMDiffOn IB IG n (fun b ↦ e.coordChange e' b 1) (e.baseSet ∩ e'.baseSet) := by
   refine ⟨fun h e e' _ _ ↦ ?_, fun h ↦ ⟨fun e e' _ _ ↦ ?_⟩⟩
-  · exact (h.contMDiffOn_coordChange e e').comp (contMDiffOn_id.prodMk contMDiffOn_const)
-      fun _ hb ↦ ⟨hb, mem_univ _⟩
+  · exact ContMDiffFiberBundle.contMDiffOn_coordChange_apply e e' 1
   · -- The coordinate change is left multiplication by the transition function.
     refine (((h e e').comp (s := (e.baseSet ∩ e'.baseSet) ×ˢ univ) contMDiffOn_fst
       fun _ hp ↦ hp.1).mul contMDiffOn_snd).congr ?_
@@ -257,7 +256,7 @@ theorem contMDiff_op_smul :
 
 /-- Each element of `Gᵐᵒᵖ` acts on `ManifoldTotalSpace G P` by a `C^n` map (`ContMDiffConstSMul`),
 so right translation by any `g : G` is `C^n` (packaged as a diffeomorphism by
-`Diffeomorph.constSmul` in `TauCeti.Geometry.Manifold.Algebra.SMul`). -/
+`Diffeomorph.constSmul` in `TauCeti.Geometry.Manifold.Algebra.SMul.Basic`). -/
 instance instContMDiffConstSMul :
     ContMDiffConstSMul (IB.prod IG) n Gᵐᵒᵖ (ManifoldTotalSpace G P) :=
   contMDiff_op_smul.contMDiffConstSMul_op

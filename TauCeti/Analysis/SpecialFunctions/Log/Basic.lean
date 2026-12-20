@@ -17,6 +17,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   logarithms within `log c`.
 * `Real.log_natCast_floor_le_log`: `log ⌊x⌋₊ ≤ log x` for `x ≥ 1`.
 * `Real.log_natCast_le_log_natCast`: `log` is monotone on the natural numbers, including at `0`.
+* `Real.log_prod_natCast_le_card_mul_log`: `log (∏ i ∈ s, f i) ≤ #s * log N` for natural numbers
+  `f i ≤ N`.
 * `Real.log_one_add_mul_le` and `Real.log_one_add_mul_add_le`: `log (1 + a b)` and
   `log (1 + a b' + c)` are bounded above by `log (1 + a) + log b` and
   `log (1 + a) + log (b + c)`, for nonnegative `a`, `b'`, `c`, `b ≥ 1` and `b' + 1 ≤ b`.
@@ -61,6 +63,13 @@ theorem log_natCast_le_log_natCast {m n : ℕ} (h : m ≤ n) : log m ≤ log n :
   rcases m.eq_zero_or_pos with rfl | hm
   · simpa using log_natCast_nonneg n
   · exact log_le_log (Nat.cast_pos.2 hm) (Nat.cast_le.2 h)
+
+/-- For natural numbers `f i ≤ N` indexed by a finset `s`, the logarithm of their product is at
+most `#s * log N`, including when some factor is zero. -/
+theorem log_prod_natCast_le_card_mul_log {ι : Type*} {s : Finset ι} {f : ι → ℕ} {N : ℕ}
+    (h : ∀ i ∈ s, f i ≤ N) : log (∏ i ∈ s, (f i : ℝ)) ≤ s.card * log N := by
+  have h' := log_natCast_le_log_natCast (Finset.prod_le_pow_card s f N h)
+  rwa [Nat.cast_prod, Nat.cast_pow, log_pow] at h'
 
 /-- `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0` (where both sides vanish
 by `Real.log_zero`). -/

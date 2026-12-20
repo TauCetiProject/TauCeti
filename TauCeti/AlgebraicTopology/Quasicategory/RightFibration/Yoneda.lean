@@ -5,57 +5,141 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice.Model
-public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Eval
-import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.OneSided
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.OneSided
+import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
+import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
 /-!
-# The Yoneda lemma for right fibrations
+# Maps out of a slice into a right fibration
 
-For a right fibration `p : E ⟶ S`, evaluation on the identity of `s` is a trivial Kan
-fibration from the simplicial set of maps over `S` out of the slice `S_{/s}` to the
-fibre of `p` over `s`. The statement holds for every simplicial set `S`.
+For a vertex `y` of a simplicial set `X`, the slice cone model `X_{/y} = SSet.sliceModel X y`
+contracts onto the identity edge of `y` (`SSet.sliceModelContraction`). This file proves the
+uniqueness half of the Yoneda lemma for right fibrations in this form: two maps `a, b` from
+`X_{/y}` to a right fibration `p : E ⟶ B`, lying over the same map `u : X_{/y} ⟶ B`, are homotopic
+over `u` as soon as their values at the identity of `y` are joined by an edge of the fibre of `p`.
+Every map from `X_{/y}` to `E` over `u` is moreover determined, up to such a homotopy, by a vertex
+of the fibre of `p` over the image of the identity of `y`, and every vertex of that fibre is joined
+by a fibre edge to the value at the identity of some map over `u`.
 
-We work with `sliceModel S s`, whose distinguished vertex is the identity edge.
-Its contraction onto that vertex supplies the lifting property of the vertex
-inclusion. Taking pushout-products with arbitrary monomorphisms gives the
-parametrized lifting property. Evaluation is natural for families of maps over `S`.
+Both statements come from the contraction: precomposed with `a`, it is a homotopy from `a` to the
+constant map at the value of `a` at the identity, lying over the contraction precomposed with `u`.
+So `a` and `b` are lifts with homotopic final endpoints of one edge of the right fibration
+`Fun(X_{/y}, E) ⟶ Fun(X_{/y}, B)`, and lifts of an edge with homotopic final endpoints have
+homotopic initial endpoints (`SSet.Edge.exists_edge_of_hasLiftingProperty_horn₂₂`).
+
+## Main results
+
+* `SSet.sliceModel.exists_homotopy_of_edge`: maps from `X_{/y}` over the same map are homotopic
+  over it when their values at the identity of `y` are joined in the fibre.
+* `SSet.sliceModel.exists_comp_eq_of_mem_fiber`: every vertex of the fibre over the image of the
+  identity of `y` is joined in the fibre to the value at the identity of a map over a given map.
+
+For a right fibration over the base of the slice, evaluation at the identity is a trivial
+Kan fibration onto the fibre, over any simplicial set.
 
 ## References
 
-* J. Lurie, *Kerodon*, Proposition 4.2.5.4 (Tag 0154), exponentiation for right fibrations.
-* J. Lurie, *Kerodon*, Proposition 4.7.3.20 and Corollary 4.7.3.22, the final object of a
-  slice and its right anodyne inclusion for quasicategories. Here the explicit contraction
-  of the cone model works over an arbitrary simplicial set.
+* J. Lurie, *Higher Topos Theory*, Proposition 4.4.4.5 and §2.1.1 (the slice `X_{/y}` has a
+  terminal object, and maps out of it into a right fibration are determined by its image).
+* J. Lurie, *Kerodon*, §8.3.3 (the Yoneda lemma for right fibrations).
 -/
 
 public section
 
-open CategoryTheory Limits MorphismProperty MonoidalCategory CartesianMonoidalCategory
-  MonoidalClosed Simplicial
+open CategoryTheory MonoidalCategory MonoidalClosed CartesianMonoidalCategory Simplicial
 
 universe u
 
 namespace SSet
 
-variable {E S K : SSet.{u}} {p : E ⟶ S} {s : S _⦋0⦌}
+variable {E B : SSet.{u}}
+
+namespace sliceModel
+
+variable {X : SSet.{u}} {y : X _⦋0⦌} (p : E ⟶ B) [RightFibration p]
+
+/-- The contraction of `X_{/y}` onto the identity of `y`, precomposed with a map `a`, is a homotopy
+from `a` to the constant map at its value at the identity. -/
+private noncomputable def contractionHomotopy (a : (sliceModel X y : SSet.{u}) ⟶ E) :
+    Homotopy a (const (a.app _ (sliceModelVertex y))) :=
+  Homotopy.mk' (sliceModelContraction y ≫ a) (by rw [ι₀_sliceModelContraction_assoc])
+    (by rw [ι₁_sliceModelContraction_assoc, const_comp])
+
+/-- **Maps out of a slice into a right fibration are determined by their value at the identity.**
+Two maps `a, b : X_{/y} ⟶ E` over the same map `u : X_{/y} ⟶ B`, whose values at the identity of
+`y` are joined by an edge lying over a degenerate edge, are homotopic over `u`. -/
+theorem exists_homotopy_of_edge {u : (sliceModel X y : SSet.{u}) ⟶ B}
+    {a b : (sliceModel X y : SSet.{u}) ⟶ E} (ha : a ≫ p = u) (hb : b ≫ p = u)
+    (e : Edge (a.app _ (sliceModelVertex y)) (b.app _ (sliceModelVertex y)))
+    (he : p.app _ e.edge = B.σ 0 (u.app _ (sliceModelVertex y))) :
+    ∃ H : Homotopy a b, H.h ≫ p = fst _ _ ≫ u := by
+  have : HasLiftingProperty Λ[2, 2].ι ((ihom (sliceModel X y : SSet.{u})).map p) :=
+    (rightFibration_iff_hasLiftingProperty _).1 inferInstance (2 : Fin 3) (by decide)
+  have hv (φ : (sliceModel X y : SSet.{u}) ⟶ E) :
+      ((ihom (sliceModel X y : SSet.{u})).map p).app _ ((ihomObj₀Equiv _ _).symm φ) =
+        (ihomObj₀Equiv _ _).symm (φ ≫ p) := by
+    rw [Equiv.eq_symm_apply, ihomObj₀Equiv_ihom_map_app, Equiv.apply_symm_apply]
+  have hu : p.app _ (a.app _ (sliceModelVertex y)) = u.app _ (sliceModelVertex y) := by
+    rw [← ha, NatTrans.comp_app_apply]
+  -- The edge `e`, as a homotopy between constant maps.
+  let He : Homotopy (const (a.app _ (sliceModelVertex y)) : (sliceModel X y : SSet.{u}) ⟶ E)
+      (const (b.app _ (sliceModelVertex y))) :=
+    Homotopy.mk' (snd _ Δ[1] ≫ yonedaEquiv.symm e.edge)
+      (by rw [ι₀_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_zero])
+      (by rw [ι₁_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_one])
+  have hHe : He.h ≫ p = fst _ Δ[1] ≫ const (u.app _ (sliceModelVertex y)) := by
+    simp only [He, Homotopy.mk'_h, Category.assoc, yonedaEquiv_symm_comp, he,
+      σ_zero_eq_yonedaEquiv_const, Equiv.symm_apply_apply, comp_const]
+  obtain ⟨e', he'⟩ := Edge.exists_edge_of_hasLiftingProperty_horn₂₂
+    ((ihom (sliceModel X y : SSet.{u})).map p) ((ihomEdgeEquiv _ _).symm (contractionHomotopy a))
+    ((ihomEdgeEquiv _ _).symm (contractionHomotopy b)) ((ihomEdgeEquiv _ _).symm He)
+    (by
+      rw [ihom_map_app_ihomEdgeEquiv_symm_edge, ihom_map_app_ihomEdgeEquiv_symm_edge]
+      simp only [contractionHomotopy, Homotopy.mk'_h, Category.assoc, ha, hb])
+    (by rw [ihom_map_app_ihomEdgeEquiv_symm_edge, hHe, hv, σ_zero_ihomObj₀Equiv_symm,
+      const_comp, hu])
+  refine ⟨ihomEdgeEquiv a b e', ?_⟩
+  rw [ihomEdgeEquiv_apply_h, ← uncurry_natural_right, yonedaEquiv_symm_comp, he', hv,
+    σ_zero_ihomObj₀Equiv_symm, Equiv.symm_apply_apply, uncurry_curry, ha]
+
+/-- **Every vertex of the fibre over the image of the identity is joined in the fibre to a value
+of a map out of the slice.** For a map `u : X_{/y} ⟶ B` and a vertex `z` of `E` over the image
+under `u` of the identity of `y`, there is a map `a : X_{/y} ⟶ E` over `u` whose value at the
+identity is joined to `z` by an edge lying over a degenerate edge. -/
+theorem exists_comp_eq_of_mem_fiber (u : (sliceModel X y : SSet.{u}) ⟶ B) (z : E _⦋0⦌)
+    (hz : p.app _ z = u.app _ (sliceModelVertex y)) :
+    ∃ (a : (sliceModel X y : SSet.{u}) ⟶ E) (e : Edge (a.app _ (sliceModelVertex y)) z),
+      a ≫ p = u ∧ p.app _ e.edge = B.σ 0 (u.app _ (sliceModelVertex y)) := by
+  obtain ⟨a, h, hh⟩ := RightFibration.exists_homotopy_comp_eq p (sliceModelContraction y ≫ u)
+    (const z) (by rw [const_comp, hz, ι₁_sliceModelContraction_assoc, const_comp])
+  have h₀ : ι₀ ≫ h.h = a := h.h₀
+  have h₁ : ι₁ ≫ h.h = const z := h.h₁
+  have hv : (sliceModelContraction y).app _ (verticalEdge (sliceModelVertex y)) =
+      (sliceModel X y : SSet.{u}).σ 0 (sliceModelVertex y) := by
+    rw [← yonedaEquiv_lift_const_id, ← yonedaEquiv_comp,
+      lift_const_sliceModelVertex_sliceModelContraction, σ_zero_eq_yonedaEquiv_const]
+  have hpe : p.app _ (h.h.app _ (verticalEdge (sliceModelVertex y))) =
+      B.σ 0 (u.app _ (sliceModelVertex y)) := by
+    rw [← NatTrans.comp_app_apply, hh, NatTrans.comp_app_apply, hv]
+    exact NatTrans.naturality_apply u _ _
+  refine ⟨a, Edge.mk (h.h.app _ (verticalEdge (sliceModelVertex y))) ?_ ?_, ?_, hpe⟩
+  · rw [← δ_naturality_apply, δ_one_verticalEdge, ← NatTrans.comp_app_apply, h₀]
+  · rw [← δ_naturality_apply, δ_zero_verticalEdge, ← NatTrans.comp_app_apply, h₁]
+    simp
+  · rw [← h₀, Category.assoc, hh, ι₀_sliceModelContraction_assoc]
+
+end sliceModel
 
 namespace ihomOver
 
-/-- If the vertex inclusion of `x` in `K` is right anodyne and `p` is a right fibration,
-evaluation at `x` is a trivial Kan fibration (Kerodon Proposition 4.2.5.4, vertex case). -/
-theorem rlp_evalAt_of_rightAnodyneExtensions (p : E ⟶ S) [RightFibration p] (f : K ⟶ S)
-    (x : K _⦋0⦌) (hx : f.app _ x = s) (h : rightAnodyneExtensions (yonedaEquiv.symm x)) :
-    (monomorphisms SSet.{u}).rlp (evalAt p f x hx) := by
-  let i := yonedaEquiv.symm x
-  let v : (Δ[0] : SSet.{u}) _⦋0⦌ := yonedaEquiv (𝟙 Δ[0])
-  have hv : i.app _ v = x := by
-    rw [← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]
-  have hi := isIso_evalAt_of_isTerminal (s := s) p (i ≫ f) v
-    (by rw [NatTrans.comp_app_apply, hv, hx]) stdSimplex.isTerminalObj₀
-  rw [← pre_evalAt i v hv hx]
-  exact (monomorphisms SSet.{u}).rlp.comp_mem _ _
-    ((rightFibration_iff_rlp_ihomOver_pre p).1 inferInstance i h f) (rlp_of_isIso _ _)
+open MorphismProperty
+
+variable {S : SSet.{u}}
 
 /-- **The right-fibration Yoneda lemma.** Evaluation on the identity of `s` is a
 trivial Kan fibration from the maps over `S` out of the slice to the fibre over `s`

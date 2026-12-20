@@ -17,6 +17,9 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Prod
 -- The measure of large balls is used only in the proof of `TauCeti.tendsto_ballAverage_atTop`.
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+-- Integrals over translated balls are used only in the proof of
+-- `TauCeti.lintegral_enorm_ballAverage_add_sub_ballAverage_le`.
+import TauCeti.MeasureTheory.Group.Integral
 -- `Mathlib.MeasureTheory.Integral.Prod` is imported privately: measurability of an integral in a
 -- parameter appears only inside the proof of `TauCeti.stronglyMeasurable_ballAverage`.
 import Mathlib.MeasureTheory.Integral.Prod
@@ -73,6 +76,16 @@ The definition and the first three estimates require a real normed target; the a
 estimate additionally requires completeness. The domain is assumed proper, which makes balls
 have finite measure; finite-dimensional real normed spaces are an important special case.
 
+Two further estimates, for `p = 1`, need no control on the translation increments of `f` and so
+hold uniformly over every family bounded in `L¹`. The ball average has `L¹` translation modulus
+
+`∫ ‖A_r f (x + h) - A_r f x‖ ≤ (μ (B(h, r) ∆ B(0, r)) / V) ∫ ‖f‖`,
+
+which tends to zero with `h`; and against a bounded `L`-Lipschitz weight `ψ`,
+`|∫ ψ A_r g - ∫ ψ g| ≤ L r ∫ |g|`. For a function with `g ≤ A_r g`, such as a function with the
+sub-mean-value property, the second estimate bounds `∫ ψ |A_r g - g|`, which is how families of
+such functions are shown to be compact in `L¹_loc`.
+
 The averages appearing here are the ones the Hardy--Littlewood maximal function
 `TauCeti.maximalFunction` takes a supremum of, so `‖A_r f x‖ ≤ M f x` for every `r > 0`. The two
 are put to opposite uses: the maximal function discards `r` to get a pointwise majorant of `f`,
@@ -93,14 +106,21 @@ the maximal inequality, so the two developments are kept apart.
 * `TauCeti.enorm_ballAverage_add_sub_ballAverage_le`: the equicontinuity estimate, with modulus
   the `Lᵖ` modulus of continuity of `f` itself.
 * `TauCeti.uniformEquicontinuous_ballAverage`: equicontinuity of the ball averages of a family.
-* `TauCeti.continuous_ballAverage`, `TauCeti.memLp_ballAverage`: a ball average is
-  continuous and remains in `Lᵖ`.
+* `TauCeti.continuous_ballAverage`, `TauCeti.memLp_ballAverage`,
+  `TauCeti.integrable_ballAverage`: a ball average is continuous and remains in `Lᵖ`;
+  `TauCeti.continuousAt_ballAverage_of_integrableOn` gives continuity at a point for a function
+  integrable only near it.
 * `TauCeti.tendsto_ballAverage_cocompact`: at every fixed scale the ball average of an `Lᵖ`
   function tends to zero at infinity, since `‖f‖ ^ p` has vanishing mass on far balls.
 * `TauCeti.tendsto_ballAverage_atTop`: at every fixed centre the ball average of an `Lᵖ` function
   on a finite-dimensional real normed space tends to zero as the radius tends to infinity.
 * `TauCeti.ballAverage_sub_self`, `TauCeti.eLpNorm_ballAverage_sub_le`: the deviation of `f` from
   its ball average as an average of increments, and the `Lᵖ` approximation estimate.
+* `TauCeti.lintegral_enorm_ballAverage_add_sub_ballAverage_le`: the `L¹` translation modulus of
+  a ball average, uniform over a family bounded in `L¹`; it tends to zero with the translation by
+  `MeasureTheory.Measure.tendsto_addHaar_ball_symmDiff_ball`.
+* `TauCeti.abs_integral_mul_ballAverage_sub_integral_mul_le`: against an `L`-Lipschitz weight,
+  pairing with the ball average at scale `r` moves the pairing by at most `L r ∫ |g|`.
 
 ## References
 
@@ -116,7 +136,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Metric Set
-open scoped ENNReal
+open scoped ENNReal NNReal symmDiff
 
 section Defs
 
@@ -338,6 +358,20 @@ theorem continuous_ballAverage (hp : 1 ≤ p) (hp' : p ≠ ∞) (hf : MemLp f p 
   have hbound := enorm_ballAverage_add_sub_ballAverage_le (r := r) hp hf (y - x) x
   rwa [add_sub_cancel] at hbound
 
+/-- A ball average is continuous at `x` as soon as `f` is integrable on a closed ball about `x`
+of larger radius: near `x` the averages only read `f` on that ball. -/
+theorem continuousAt_ballAverage_of_integrableOn {R : ℝ} (hrR : r < R) {x : E}
+    (hf : IntegrableOn f (closedBall x R) mu) : ContinuousAt (ballAverage mu r f) x := by
+  have hg : MemLp ((closedBall x R).indicator f) 1 mu :=
+    memLp_one_iff_integrable.2 (hf.integrable_indicator measurableSet_closedBall)
+  refine (continuous_ballAverage (r := r) le_rfl ENNReal.one_ne_top hg).continuousAt.congr ?_
+  filter_upwards [ball_mem_nhds x (sub_pos.2 hrR)] with y hy
+  simp only [ballAverage_apply]
+  refine setAverage_congr_fun measurableSet_ball (.of_forall fun z hz => indicator_of_mem ?_ f)
+  refine closedBall_subset_closedBall' ?_ (ball_subset_closedBall hz)
+  rw [mem_ball] at hy
+  linarith
+
 /-- **The ball average is an `Lᵖ` contraction**, for `1 ≤ p < ∞` (for `r ≤ 0` it is zero).
 This is Minkowski's integral inequality for the normalized indicator of a ball; it is the reason
 the smoothing operator does not have to be undone quantitatively. -/
@@ -371,6 +405,12 @@ theorem memLp_ballAverage (hf : MemLp f p mu) (hp : 1 ≤ p) (hp' : p ≠ ∞) :
     MemLp (ballAverage mu r f) p mu :=
   (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2
     (lt_of_le_of_lt (eLpNorm_ballAverage_le hp hp' hf.aestronglyMeasurable) hf.eLpNorm_lt_top)
+
+/-- Taking the ball average preserves integrability: the case `p = 1` of
+`TauCeti.memLp_ballAverage`. -/
+theorem integrable_ballAverage (hf : Integrable f mu) : Integrable (ballAverage mu r f) mu :=
+  memLp_one_iff_integrable.1
+    (memLp_ballAverage (memLp_one_iff_integrable.2 hf) le_rfl ENNReal.one_ne_top)
 
 /-- **Ball averages of an `Lᵖ` function vanish at infinity**, for `1 ≤ p < ∞`: at every fixed
 scale, `A_r f x → 0` as `x` leaves every compact set. The `p`-th power of `‖A_r f x‖` is at most
@@ -430,6 +470,136 @@ theorem tendsto_ballAverage_atTop [NormedSpace ℝ E] [FiniteDimensional ℝ E] 
     tendsto_const_nhds hlim (fun _ => bot_le) fun r => ?_)
   rw [edist_zero_right]
   exact enorm_ballAverage_le hp x
+
+omit [ProperSpace E] in
+/-- Recentred at the origin, the increment of a ball average is an integral of the translates of
+`f` against the difference of the indicators of two balls, whose modulus is the indicator of their
+symmetric difference. -/
+private theorem enorm_ballAverage_add_sub_ballAverage_le_lintegral_indicator
+    (hf : Integrable f mu) (h x : E) :
+    ‖ballAverage mu r f (x + h) - ballAverage mu r f x‖ₑ ≤ (mu (ball (0 : E) r))⁻¹ *
+      ∫⁻ e, (ball h r ∆ ball (0 : E) r).indicator (fun e ↦ ‖f (e + x)‖ₑ) e ∂mu := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ballAverage_eq_zero_of_nonpos hr]
+  set V := mu (ball (0 : E) r)
+  have hV0 : V ≠ 0 := (measure_ball_pos mu 0 hr).ne'
+  have hfx : Integrable (fun e ↦ f (e + x)) mu :=
+    (measurePreserving_add_right mu x).integrable_comp_of_integrable hf
+  have hball (y : E) : mu.real (ball y r) = V.toReal := by
+    rw [measureReal_def, Measure.addHaar_ball_center]
+  -- The integral over a ball about `x + c` is the integral of the translate over the ball
+  -- about `c`.
+  have hslice (c : E) : ∫ y in ball (x + c) r, f y ∂mu =
+      ∫ e, (ball c r).indicator (fun e ↦ f (e + x)) e ∂mu := by
+    rw [integral_indicator measurableSet_ball, setIntegral_ball_comp_add_right, add_comm]
+  have heq : ballAverage mu r f (x + h) - ballAverage mu r f x =
+      V.toReal⁻¹ • ∫ e, ((ball h r).indicator (fun e ↦ f (e + x)) e -
+        (ball (0 : E) r).indicator (fun e ↦ f (e + x)) e) ∂mu := by
+    rw [integral_sub (hfx.indicator measurableSet_ball) (hfx.indicator measurableSet_ball),
+      ← hslice, ← hslice, add_zero, smul_sub]
+    simp only [ballAverage_apply, setAverage_eq, hball]
+  have hV : ‖V.toReal⁻¹‖ₑ = V⁻¹ := by
+    simpa using Real.eNorm_toReal (ENNReal.inv_ne_top.2 hV0)
+  rw [heq, eNorm_smul, hV]
+  refine mul_le_mul' le_rfl ((eNorm_integral_le_lintegral_eNorm _).trans
+    (lintegral_mono fun e ↦ ?_))
+  by_cases h1 : e ∈ ball h r <;> by_cases h2 : e ∈ ball (0 : E) r <;>
+    simp [h1, h2, Set.mem_symmDiff]
+
+/-- **The `L¹` translation modulus of a ball average**: for an integrable `f`,
+
+`∫ ‖A_r f (x + h) - A_r f x‖ ≤ (μ (B(h, r) ∆ B(0, r)) / μ (B(0, r))) ∫ ‖f‖`.
+
+Unlike `TauCeti.enorm_ballAverage_add_sub_ballAverage_le`, the modulus does not involve the
+translation increments of `f`: it only depends on how much the ball of radius `r` moves, so it is
+uniform over every family bounded in `L¹`. -/
+theorem lintegral_enorm_ballAverage_add_sub_ballAverage_le (hf : Integrable f mu) (h : E) :
+    ∫⁻ x, ‖ballAverage mu r f (x + h) - ballAverage mu r f x‖ₑ ∂mu ≤
+      mu (ball h r ∆ ball (0 : E) r) / mu (ball (0 : E) r) * ∫⁻ x, ‖f x‖ₑ ∂mu := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ballAverage_eq_zero_of_nonpos hr]
+  have hpt (x : E) := enorm_ballAverage_add_sub_ballAverage_le_lintegral_indicator (r := r) hf h x
+  set V := mu (ball (0 : E) r)
+  set D := ball h r ∆ ball (0 : E) r
+  have hD : MeasurableSet D := measurableSet_ball.symmDiff measurableSet_ball
+  have hV0 : V ≠ 0 := (measure_ball_pos mu 0 hr).ne'
+  -- Integrating in `x` and exchanging the integrations, each slice is a translate of `‖f‖`.
+  have hjoint : AEMeasurable (Function.uncurry fun x e ↦ D.indicator (fun e ↦ ‖f (e + x)‖ₑ) e)
+      (mu.prod mu) := by
+    have hm : AEMeasurable (fun p : E × E ↦ ‖f (p.2 + p.1)‖ₑ) (mu.prod mu) :=
+      (hf.aestronglyMeasurable.comp_quasiMeasurePreserving
+        (quasiMeasurePreserving_add_swap (μ := mu) (ν := mu))).eNorm
+    refine (hm.indicator (MeasurableSet.univ.prod hD)).congr (.of_forall fun p ↦ ?_)
+    by_cases hp : p.2 ∈ D <;> simp [hp, Set.indicator, Function.uncurry]
+  calc ∫⁻ x, ‖ballAverage mu r f (x + h) - ballAverage mu r f x‖ₑ ∂mu
+      ≤ ∫⁻ x, V⁻¹ * ∫⁻ e, D.indicator (fun e ↦ ‖f (e + x)‖ₑ) e ∂mu ∂mu := lintegral_mono hpt
+    _ = V⁻¹ * ∫⁻ e, ∫⁻ x, D.indicator (fun e ↦ ‖f (e + x)‖ₑ) e ∂mu ∂mu := by
+      rw [lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hV0), lintegral_lintegral_swap hjoint]
+    _ = V⁻¹ * ∫⁻ e, D.indicator (fun _ ↦ ∫⁻ x, ‖f x‖ₑ ∂mu) e ∂mu := by
+      congr 1
+      refine lintegral_congr fun e ↦ ?_
+      by_cases he : e ∈ D
+      · simp only [indicator_of_mem he]
+        exact lintegral_add_left_eq_self (fun x ↦ ‖f x‖ₑ) e
+      · simp [indicator_of_notMem he]
+    _ = mu D / V * ∫⁻ x, ‖f x‖ₑ ∂mu := by
+      rw [lintegral_indicator hD, setLIntegral_const, div_eq_mul_inv]
+      ring
+
+/-- **Ball averages against a Lipschitz weight.** For an integrable real function `g` and a
+bounded `L`-Lipschitz `ψ`, pairing `ψ` with the ball average of `g` at scale `r`
+differs from pairing it with `g` by at most `L r ∫ |g|`. -/
+theorem abs_integral_mul_ballAverage_sub_integral_mul_le {ψ g : E → ℝ} {L : ℝ≥0} {C : ℝ}
+    (hψ : LipschitzWith L ψ) (hC : ∀ x, ‖ψ x‖ ≤ C) (hg : Integrable g mu) (hr : 0 < r) :
+    |∫ x, ψ x * ballAverage mu r g x ∂mu - ∫ x, ψ x * g x ∂mu| ≤ L * r * ∫ x, |g x| ∂mu := by
+  -- Fubini: pairing `ψ` with the ball average averages the pairings of `g` with the translates
+  -- `ψ (· - e)`, `e ∈ B`, each within `L r ∫ |g|` of the pairing of `ψ` with `g`.
+  set B := ball (0 : E) r
+  have : IsFiniteMeasure (mu.restrict B) := isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  have hG : Integrable (fun p : E × E ↦ ψ p.1 * g (p.1 + p.2)) (mu.prod (mu.restrict B)) :=
+    ((integrable_vadd_prod hg).bdd_mul (hψ.continuous.comp continuous_fst).aestronglyMeasurable
+      (ae_of_all _ fun p ↦ hC p.1)).congr (ae_of_all _ fun p ↦ by simp [add_comm])
+  have hB0 : mu.real B ≠ 0 :=
+    (ENNReal.toReal_pos (measure_ball_pos mu 0 hr).ne' measure_ball_lt_top.ne).ne'
+  have hψg (e : E) : Integrable (fun y ↦ ψ (y - e) * g y) mu :=
+    hg.bdd_mul ((hψ.continuous.comp (continuous_sub_right e)).aestronglyMeasurable)
+      (ae_of_all _ fun y ↦ hC (y - e))
+  have hslice (e : E) : ∫ x, ψ x * g (x + e) ∂mu = ∫ y, ψ (y - e) * g y ∂mu := by
+    simpa using integral_add_right_eq_self (fun y ↦ ψ (y - e) * g y) e
+  have hpair : ∫ x, ψ x * ballAverage mu r g x ∂mu =
+      (mu.real B)⁻¹ * ∫ e in B, ∫ y, ψ (y - e) * g y ∂mu ∂mu := by
+    have hx (x : E) : ψ x * ballAverage mu r g x =
+        (mu.real B)⁻¹ * ∫ e in B, ψ x * g (x + e) ∂mu := by
+      rw [ballAverage_eq_setAverage_ball_zero, setAverage_eq, smul_eq_mul, integral_const_mul]
+      ring
+    rw [integral_congr_ae (ae_of_all _ hx), integral_const_mul,
+      integral_integral_swap (f := fun x e ↦ ψ x * g (x + e)) hG]
+    simp_rw [hslice]
+  have hint : Integrable (fun e ↦ ∫ y, ψ (y - e) * g y ∂mu) (mu.restrict B) := by
+    simpa only [hslice] using hG.integral_prod_right
+  have hψg0 : Integrable (fun y ↦ ψ y * g y) mu := by simpa using hψg 0
+  -- Each translate moves the pairing by at most `L r ∫ |g|`.
+  have hshift (e : E) (he : e ∈ B) :
+      ‖∫ y, ψ (y - e) * g y ∂mu - ∫ x, ψ x * g x ∂mu‖ ≤ L * r * ∫ x, |g x| ∂mu := by
+    rw [← integral_sub (hψg e) hψg0, ← integral_const_mul]
+    refine norm_integral_le_of_norm_le (hg.abs.const_mul _) (ae_of_all _ fun y ↦ ?_)
+    rw [← sub_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+    refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+    have := hψ.dist_le_mul (y - e) y
+    rw [dist_eq_norm, dist_eq_norm, sub_sub_cancel_left, norm_neg] at this
+    rw [mem_ball_zero_iff] at he
+    exact (Real.norm_eq_abs _ ▸ this).trans (by gcongr)
+  have hconst : ∫ x, ψ x * g x ∂mu =
+      (mu.real B)⁻¹ * ∫ _ in B, (∫ x, ψ x * g x ∂mu) ∂mu := by
+    rw [setIntegral_const, smul_eq_mul, ← mul_assoc, inv_mul_cancel₀ hB0, one_mul]
+  calc |∫ x, ψ x * ballAverage mu r g x ∂mu - ∫ x, ψ x * g x ∂mu|
+      = (mu.real B)⁻¹ * ‖∫ e in B, (∫ y, ψ (y - e) * g y ∂mu - ∫ x, ψ x * g x ∂mu) ∂mu‖ := by
+        conv_lhs => rw [hpair, hconst, ← mul_sub, ← integral_sub hint (integrable_const _),
+          abs_mul, abs_of_nonneg (inv_nonneg.2 measureReal_nonneg), ← Real.norm_eq_abs]
+    _ ≤ (mu.real B)⁻¹ * (L * r * (∫ x, |g x| ∂mu) * mu.real B) := by
+        gcongr
+        exact norm_setIntegral_le_of_norm_le_const measure_ball_lt_top hshift
+    _ = L * r * ∫ x, |g x| ∂mu := by field_simp
 
 variable [CompleteSpace F]
 

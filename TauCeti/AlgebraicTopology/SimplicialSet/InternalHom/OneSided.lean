@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.KanComplex
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Eval
 
 /-!
 # Mapping spaces into left and right fibrations
@@ -95,5 +96,26 @@ theorem rightFibration_iff_rlp_ihomOver_pre (p : E ⟶ S) :
     intro n i hi
     exact ihomOver.hasLiftingProperty_of_surjective_pre fun f ↦
       exists_app_eq_of_rlp (h _ (rightAnodyneExtensions.horn_ι hi) f)
+
+namespace ihomOver
+
+variable {s : S _⦋0⦌}
+
+/-- If the vertex inclusion of `x` in `K` is right anodyne and `p` is a right fibration,
+evaluation at `x` is a trivial Kan fibration (Kerodon Proposition 4.2.5.4, vertex case). -/
+theorem rlp_evalAt_of_rightAnodyneExtensions (p : E ⟶ S) [RightFibration p] (f : K ⟶ S)
+    (x : K _⦋0⦌) (hx : f.app _ x = s) (h : rightAnodyneExtensions (yonedaEquiv.symm x)) :
+    (monomorphisms SSet.{u}).rlp (evalAt p f x hx) := by
+  let i := yonedaEquiv.symm x
+  let v : (Δ[0] : SSet.{u}) _⦋0⦌ := yonedaEquiv (𝟙 Δ[0])
+  have hv : i.app _ v = x := by
+    rw [← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]
+  have hi := isIso_evalAt_of_isTerminal (s := s) p (i ≫ f) v
+    (by rw [NatTrans.comp_app_apply, hv, hx]) stdSimplex.isTerminalObj₀
+  rw [← pre_evalAt i v hv hx]
+  exact (monomorphisms SSet.{u}).rlp.comp_mem _ _
+    ((rightFibration_iff_rlp_ihomOver_pre p).1 inferInstance i h f) (rlp_of_isIso _ _)
+
+end ihomOver
 
 end SSet

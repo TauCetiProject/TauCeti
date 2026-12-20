@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
+public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.Topology.Compactness.SigmaCompact
@@ -34,6 +35,8 @@ overlap, and are glued along the exhaustion
   sequence converging in `L¹_loc` has an almost everywhere convergent subsequence.
 * `TauCeti.ae_norm_le_of_tendsto_setLIntegral_enorm_sub`: an almost everywhere bound on the norms
   passes to a limit in `L¹_loc`.
+* `TauCeti.tendsto_setAverage_of_tendsto_setLIntegral_enorm_sub`: convergence in `L¹_loc` gives
+  convergence of the averages over every set contained in a compact subset of the domain.
 -/
 
 public section
@@ -150,5 +153,22 @@ theorem ae_norm_le_of_tendsto_setLIntegral_enorm_sub [SigmaCompactSpace X] {v : 
   obtain ⟨φ, -, hφ⟩ := exists_subseq_ae_tendsto_of_tendsto_setLIntegral_enorm_sub hu hv hlim
   filter_upwards [hφ, ae_all_iff.2 fun j => hΛ (φ j)] with x hx hxΛ
   exact le_of_tendsto' hx.norm hxΛ
+
+/-- **Averages converge under convergence in `L¹_loc`.** If `f i → g` in `L¹_loc(U)`, that is,
+`∫⁻ x in K, ‖f i x - g x‖ₑ ∂μ → 0` for every compact `K ⊆ U`, then the averages of `f i` over any
+set `s` contained in a compact subset of `U` converge to the average of `g` over `s`. -/
+theorem tendsto_setAverage_of_tendsto_setLIntegral_enorm_sub {Y E : Type*} [TopologicalSpace Y]
+    [MeasurableSpace Y] {ν : Measure Y} [NormedAddCommGroup E] [NormedSpace ℝ E] {ι : Type*}
+    {l : Filter ι} {f : ι → Y → E} {g : Y → E} {U K s : Set Y}
+    (hf : ∀ i, LocallyIntegrableOn (f i) U ν) (hg : LocallyIntegrableOn g U ν)
+    (hlim : ∀ K, IsCompact K → K ⊆ U → Tendsto (fun i ↦ ∫⁻ x in K, ‖f i x - g x‖ₑ ∂ν) l (𝓝 0))
+    (hK : IsCompact K) (hKU : K ⊆ U) (hsK : s ⊆ K) :
+    Tendsto (fun i ↦ ⨍ x in s, f i x ∂ν) l (𝓝 (⨍ x in s, g x ∂ν)) := by
+  simp only [setAverage_eq]
+  refine Tendsto.const_smul (tendsto_integral_of_L1 _
+    ((hg.integrableOn_compact_subset hKU hK).mono_set hsK).aestronglyMeasurable
+    (.of_forall fun i ↦ ((hf i).integrableOn_compact_subset hKU hK).mono_set hsK) ?_) _
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hlim _ hK hKU)
+    (fun _ ↦ zero_le) fun _ ↦ lintegral_mono_set hsK
 
 end TauCeti

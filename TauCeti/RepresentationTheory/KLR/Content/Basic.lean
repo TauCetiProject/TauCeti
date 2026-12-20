@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Weight
 
+import TauCeti.Data.Finsupp.Weight
+
 /-!
 # Fixed-content summands of quiver Hecke algebras
 
@@ -77,6 +79,14 @@ theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.im
   rw [Finsupp.mem_support_iff, content_apply, ← Nat.pos_iff_ne_zero, Finset.card_pos,
     Finset.filter_nonempty_iff]
   simp
+
+/-- Summing a function of strand colours counts each colour with its content multiplicity. -/
+theorem sum_comp_eq_weight_of_content_eq {M : Type*} [AddCommMonoid M]
+    {β : I →₀ ℕ} {i : Fin n → I} (hi : content i = β) (f : I → M) :
+    ∑ r, f (i r) = Finsupp.weight f β := by
+  rw [← hi, content, Finsupp.weight_toFinsupp, Multiset.map_map,
+    Finset.sum_eq_multiset_sum]
+  rfl
 
 /-- A sequence whose content is a multiple of `α_c` has all its entries equal to `c`. -/
 theorem apply_eq_of_content_eq_single {i : Fin n → I} {c : I} {m : ℕ}

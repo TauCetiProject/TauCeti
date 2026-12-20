@@ -241,6 +241,12 @@ theorem isInvertible_smul_id_add_smul (J : AlmostComplexStructure V) {a b : ℝ}
       sub_apply, LinearMap.coe_toContinuousLinearMap', map_add, map_sub, map_smul, J.apply_apply]
     module
 
+/-- An almost complex structure is invertible as a bounded operator: the case `a = 0`, `b = 1` of
+`TauCeti.AlmostComplexStructure.isInvertible_smul_id_add_smul`, with inverse `-J`. -/
+theorem isInvertible_toContinuousLinearMap (J : AlmostComplexStructure V) :
+    J.toLinearMap.toContinuousLinearMap.IsInvertible := by
+  simpa using J.isInvertible_smul_id_add_smul (a := 0) (b := 1) (by norm_num)
+
 /-! ### Rotations by unit vectors -/
 
 /-- The **rotation** `a + b J` of `V` by a vector `c = (a, b)` of the plane, for an almost complex
