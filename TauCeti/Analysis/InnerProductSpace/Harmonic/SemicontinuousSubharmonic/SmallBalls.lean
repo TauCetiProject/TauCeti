@@ -43,12 +43,13 @@ harmonic extensions of the continuous majorants of `u` on the sphere
 over the sphere is the infimum of the integrals of those majorants
 (`UpperSemicontinuous.erealIntegral_eq_iInf_integral`).
 
-The local criterion identifies subharmonic functions with the negatives of superharmonic functions
-in the sense of `TauCeti.IsSuperharmonicOn`, whose mean-value inequality is tested on balls by
-continuous minorants. If `s` is superharmonic on `U`, then near each interior point where `s` is
-finite it is superharmonic on a small ball, so its real part is integrable there and its ball means
-are Lebesgue averages; this is the sub-mean-value inequality on small balls for `-s`, which is
-therefore subharmonic (`TauCeti.IsSuperharmonicOn.eSubharmonicOn_neg`). With the converse
+The local criterion shows that negatives of superharmonic functions in the sense of
+`TauCeti.IsSuperharmonicOn`, whose mean-value inequality is tested on balls by continuous
+minorants, are subharmonic. If `s` is superharmonic on `U` and finite at an interior point `x`,
+then on each small closed ball about `x` in `U` its mean is at most `s x`, so its real part is
+integrable on the ball and its ball mean is a Lebesgue average; this is the sub-mean-value
+inequality on small balls for `-s`, which is therefore subharmonic
+(`TauCeti.IsSuperharmonicOn.eSubharmonicOn_neg`). With the converse
 `TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`, `-u` is superharmonic exactly when `u` is
 subharmonic and finite somewhere on each connected component of `U`
 (`TauCeti.isSuperharmonicOn_neg_iff`). Results proved for superharmonic functions, such as the
@@ -273,43 +274,35 @@ theorem IsSuperharmonicOn.eSubharmonicOn_neg {s : E → EReal} (hs : IsSuperharm
       fun _ _ h ↦ EReal.neg_le_neg_iff.2 h)
     (fun x hx ↦ by simpa [EReal.neg_eq_top_iff] using hs.ne_bot x hx) fun x hx ↦ ?_
   obtain ⟨R, hR, hxR⟩ := Metric.isOpen_iff.1 isOpen_interior x hx
-  have hRU : ball x R ⊆ U := hxR.trans interior_subset
   refine Eventually.frequently ?_
   filter_upwards [Ioo_mem_nhdsGT hR] with r hr
   have hpos : 0 < (volume : Measure E).real (ball x r) := measureReal_ball_pos _ x hr.1
   rcases eq_or_ne (s x) ⊤ with hxtop | hxtop
   · simp [hxtop, EReal.coe_mul_bot_of_pos hpos]
-  -- `s` is superharmonic on the connected `ball x R`, which contains the finite point `x`. So its
-  -- mean over `ball x r` is the Lebesgue average of its real part, and `-s` is the coercion of
-  -- `-s.toReal` almost everywhere there.
-  have hB : IsSuperharmonicOn s (ball x R) :=
-    { lowerSemicontinuousOn := hs.lowerSemicontinuousOn.mono hRU
-      ne_bot := fun y hy ↦ hs.ne_bot y (hRU hy)
-      ballMean_le := fun _ _ hr hsub ↦ hs.ballMean_le hr (hsub.trans hRU)
-      exists_ne_top := fun _ hy ↦ ⟨x, (convex_ball x R).isPreconnected.subset_connectedComponentIn
-        hy subset_rfl (mem_ball_self hR), hxtop⟩ }
-  have hsub : closedBall x r ⊆ ball x R := closedBall_subset_ball hr.2
-  have hint : IntegrableOn (fun y ↦ (s y).toReal) (ball x r) :=
-    ((hB.locallyIntegrableOn isOpen_ball).integrableOn_compact_subset hsub
-      (isCompact_closedBall x r)).mono_set ball_subset_closedBall
+  -- The mean of `s` over `ball x r` is at most the finite value `s x`, so it is the Lebesgue
+  -- average of the real part of `s`, and `-s` is the coercion of `-s.toReal` a.e. on the ball.
+  have hsub : closedBall x r ⊆ U := (closedBall_subset_ball hr.2).trans (hxR.trans interior_subset)
+  have hlsc := hs.lowerSemicontinuousOn.mono hsub
+  have hbot : ∀ y ∈ closedBall x r, s y ≠ ⊥ := fun y hy ↦ hs.ne_bot y (hsub hy)
+  have hle := hs.ballMean_le hr.1 hsub
+  have hm : ballMean s x r ≠ ⊤ := ne_top_of_le_ne_top hxtop hle
   have hae : (-s) =ᵐ[(volume : Measure E).restrict (ball x r)]
       fun y ↦ ((-(s y).toReal : ℝ) : EReal) := by
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hsub)
-      (hB.ae_ne_top isOpen_ball), ae_restrict_mem measurableSet_ball] with y hy hyB
-    rw [Pi.neg_apply, EReal.coe_neg, EReal.coe_toReal hy
-      (hB.ne_bot y (ball_subset_ball hr.2.le hyB))]
-  have hmean := hB.setAverage_toReal_le isOpen_ball hr.1 hsub
-  rw [← EReal.coe_toReal hxtop (hs.ne_bot x (hRU (mem_ball_self hR))), EReal.coe_le_coe_iff,
-    setAverage_eq, smul_eq_mul, inv_mul_le_iff₀ hpos] at hmean
-  rw [erealIntegral_congr_ae hae, erealIntegral_coe (f := fun y ↦ -(s y).toReal) hint.neg,
-    integral_neg, Pi.neg_apply,
-    ← EReal.coe_toReal hxtop (hs.ne_bot x (hRU (mem_ball_self hR))), ← EReal.coe_neg,
-    ← EReal.coe_mul, EReal.coe_le_coe_iff]
+    filter_upwards [hlsc.ae_ne_top_of_ballMean_ne_top hbot hm, ae_restrict_mem measurableSet_ball]
+      with y hy hyB
+    rw [Pi.neg_apply, EReal.coe_neg, EReal.coe_toReal hy (hbot y (ball_subset_closedBall hyB))]
+  obtain ⟨a, ha⟩ : ∃ a : ℝ, s x = a :=
+    ⟨_, (EReal.coe_toReal hxtop (hbot x (mem_closedBall_self hr.1.le))).symm⟩
+  rw [hlsc.ballMean_eq_setAverage_toReal hbot hm, ha, EReal.coe_le_coe_iff, setAverage_eq,
+    smul_eq_mul, inv_mul_le_iff₀ hpos] at hle
+  rw [erealIntegral_congr_ae hae, erealIntegral_coe (f := fun y ↦ -(s y).toReal)
+    (hlsc.integrableOn_toReal_of_ballMean_ne_top hbot hm).neg, integral_neg, Pi.neg_apply, ha]
+  norm_cast
   linarith
 
-/-- **Subharmonic functions are the negatives of superharmonic functions.** The negative of
-`u : E → EReal` is superharmonic on `U` in the sense of `TauCeti.IsSuperharmonicOn` if and only if
-`u` is subharmonic on `U` and finite somewhere on each connected component of `U`. -/
+/-- **Superharmonicity of `-u`.** The negative of `u : E → EReal` is superharmonic on `U` in the
+sense of `TauCeti.IsSuperharmonicOn` if and only if `u` is subharmonic on `U` and finite somewhere
+on each connected component of `U`. -/
 theorem isSuperharmonicOn_neg_iff :
     IsSuperharmonicOn (-u) U ↔
       ESubharmonicOn u U ∧ ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥ := by
