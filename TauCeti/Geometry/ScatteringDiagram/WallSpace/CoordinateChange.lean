@@ -311,17 +311,21 @@ def restrictScalars (E : CoordinateChange d e H H') (S : Type*) [CommRing S] [SM
   degreeEquiv := E.degreeEquiv
   tangentEquiv := E.tangentEquiv
   lieEquiv :=
-    { toFun := E.lieEquiv, invFun := E.lieEquiv.symm, left_inv := E.lieEquiv.left_inv,
-      right_inv := E.lieEquiv.right_inv, map_add' := E.lieEquiv.map_add,
-      map_smul' := fun s x => by
-        simpa only [LieHom.coe_toLinearMap, LieHom.restrictScalars_apply, LieEquiv.coe_toLieHom,
-          RingHom.id_apply] using (E.lieEquiv.toLieHom.restrictScalars S).map_smul s x
-      map_lie' := fun {x y} => E.lieEquiv.map_lie x y }
+    { toLieHom := E.lieEquiv.toLieHom.restrictScalars S
+      invFun := E.lieEquiv.symm
+      left_inv := fun x => (congrArg E.lieEquiv.symm
+        (LieHom.restrictScalars_apply (R := S) E.lieEquiv.toLieHom x)).trans (E.lieEquiv.left_inv x)
+      right_inv := fun x => (LieHom.restrictScalars_apply (R := S) E.lieEquiv.toLieHom
+        (E.lieEquiv.symm x)).trans (E.lieEquiv.right_inv x) }
   monoid_mem_iff := E.monoid_mem_iff
   map_direction := E.map_direction
-  piece_mem_iff := E.piece_mem_iff
+  piece_mem_iff n x := by
+    change E.lieEquiv.toLieHom.restrictScalars S x ∈ _ ↔ _
+    rw [LieHom.restrictScalars_apply]; exact E.piece_mem_iff n x
   wall_mem_iff n m x := by
-    simp only [restrictScalars_wall, Submodule.restrictScalars_mem]; exact E.wall_mem_iff n m x
+    simp only [restrictScalars_wall, Submodule.restrictScalars_mem]
+    change E.lieEquiv.toLieHom.restrictScalars S x ∈ _ ↔ _
+    rw [LieHom.restrictScalars_apply]; exact E.wall_mem_iff n m x
 
 section RestrictScalars
 variable {S : Type*} [CommRing S] [SMul S R] [LieAlgebra S L] [IsScalarTower S R L]
@@ -329,15 +333,18 @@ variable {S : Type*} [CommRing S] [SMul S R] [LieAlgebra S L] [IsScalarTower S R
 @[simp] theorem restrictScalars_tangentEquiv (E : CoordinateChange d e H H') :
     (E.restrictScalars S).tangentEquiv = E.tangentEquiv := (rfl)
 @[simp] theorem restrictScalars_lieEquiv_apply (E : CoordinateChange d e H H') (x : L) :
-    (E.restrictScalars S).lieEquiv x = E.lieEquiv x := (rfl)
+    (E.restrictScalars S).lieEquiv x = E.lieEquiv x :=
+  LieHom.restrictScalars_apply (R := S) E.lieEquiv.toLieHom x
 @[simp] theorem restrictScalars_refl :
-    (refl d H).restrictScalars S = refl d (H.restrictScalars S) := by apply ext <;> ext x <;> rfl
+    (refl d H).restrictScalars S = refl d (H.restrictScalars S) := by
+  apply ext <;> ext x <;> simp; rfl
 @[simp] theorem restrictScalars_symm (E : CoordinateChange d e H H') :
-    E.symm.restrictScalars S = (E.restrictScalars S).symm := by apply ext <;> ext x <;> rfl
+    E.symm.restrictScalars S = (E.restrictScalars S).symm := by
+  apply ext <;> ext x <;> simp <;> rfl
 @[simp] theorem restrictScalars_trans (E : CoordinateChange d e H H')
     (F : CoordinateChange e p H' H'') :
     (E.trans F).restrictScalars S = (E.restrictScalars S).trans (F.restrictScalars S) := by
-  apply ext <;> ext x <;> rfl
+  apply ext <;> ext x <;> simp; rfl
 end RestrictScalars
 
 section Completed
@@ -386,7 +393,7 @@ private theorem completedEquiv_eq_refl {ρ' : Γ →+ Λ'} {H' : DirectedWallSpa
 @[simp] theorem completedEquiv_restrictScalars_ofTangentEquiv (T : Λ ≃+ Λ') :
     ((ofTangentEquiv d H T).restrictScalars ℚ).completedEquiv =
       MulEquiv.refl (d.completedBCHGroup (fun n => (ℒ n).restrictScalars ℚ)) :=
-  completedEquiv_eq_refl _ fun _ => rfl
+  completedEquiv_eq_refl _ fun x => by simp
 end Completed
 end CoordinateChange
 
