@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.Herbrand.AbsoluteGaloisGroup
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
-import TauCeti.FieldTheory.Galois.FiniteIndex
+import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.Index.Supremum
 import TauCeti.Topology.Algebra.Group.Pointwise
