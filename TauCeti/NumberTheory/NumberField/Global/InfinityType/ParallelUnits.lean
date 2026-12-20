@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Units
-import Mathlib.FieldTheory.AlgebraicClosure
 
 /-!
 # Parallel weights on units
@@ -26,7 +25,11 @@ namespace TauCeti.NumberField
 
 open GlobalNumberFields.AlgebraicInfinityType
 
-variable {F K : Type*} [Field F] [Field K]
+variable {F K : Type*} [Field F]
+
+section
+
+variable [CommRing K]
 
 /-- The character of integer units with the prescribed weights at the embeddings into `K`. -/
 def unitWeightCharacter [Fintype (F →+* K)] (m : (F →+* K) → ℤ) : (𝓞 F)ˣ →* Kˣ :=
@@ -35,22 +38,13 @@ def unitWeightCharacter [Fintype (F →+* K)] (m : (F →+* K) → ℤ) : (𝓞 
   (algebraicCharacter ℤ F K (m ∘ e.symm)).comp
     (Units.map (algebraMap (𝓞 F) F).toMonoidHom)
 
-/-- The underlying value of the unit weight character is the product of the embedding powers. -/
-@[simp]
-theorem coe_unitWeightCharacter_apply [Fintype (F →+* K)] (m : (F →+* K) → ℤ) (u : (𝓞 F)ˣ) :
-    (unitWeightCharacter m u : K) = ∏ σ : F →+* K, σ (((u : 𝓞 F) : F)) ^ m σ := by
-  let := Fintype.ofEquiv _ (RingHom.equivIntAlgHom F K)
-  rw [unitWeightCharacter, MonoidHom.comp_apply, coe_algebraicCharacter_apply]
-  exact Fintype.prod_equiv (RingHom.equivIntAlgHom F K).symm _ _ fun _ ↦ rfl
-
 variable [Fintype (F →+* K)]
 
 /-- The zero weight gives the trivial character. -/
 @[simp]
 theorem unitWeightCharacter_zero :
     unitWeightCharacter (0 : (F →+* K) → ℤ) = 1 := by
-  ext u
-  simp
+  simp only [unitWeightCharacter, Pi.zero_comp, algebraicCharacter_zero, MonoidHom.one_comp]
 
 /-- Adding weights multiplies the characters. -/
 @[simp]
@@ -63,6 +57,18 @@ theorem unitWeightCharacter_add (m n : (F →+* K) → ℤ) :
 theorem unitWeightCharacter_neg (m : (F →+* K) → ℤ) :
     unitWeightCharacter (-m) = (unitWeightCharacter m)⁻¹ := by
   simp only [unitWeightCharacter, Pi.neg_comp, algebraicCharacter_neg, MonoidHom.inv_comp]
+
+end
+
+variable [Field K] [Fintype (F →+* K)]
+
+/-- The underlying value of the unit weight character is the product of the embedding powers. -/
+@[simp]
+theorem coe_unitWeightCharacter_apply (m : (F →+* K) → ℤ) (u : (𝓞 F)ˣ) :
+    (unitWeightCharacter m u : K) = ∏ σ : F →+* K, σ (((u : 𝓞 F) : F)) ^ m σ := by
+  let := Fintype.ofEquiv _ (RingHom.equivIntAlgHom F K)
+  rw [unitWeightCharacter, MonoidHom.comp_apply, coe_algebraicCharacter_apply]
+  exact Fintype.prod_equiv (RingHom.equivIntAlgHom F K).symm _ _ fun _ ↦ rfl
 
 variable [NumberField F] [CharZero K]
 
@@ -95,7 +101,7 @@ private theorem exists_equiv_unitWeightCharacter_ker
   let χ := μ.embeddingCharacter.comp (Units.map (algebraMap (𝓞 F) F).toMonoidHom)
   have hval (u : (𝓞 F)ˣ) :
       (χ u : ℂ) = ι (∏ σ : F →+* K, l σ (((u : 𝓞 F) : F)) ^ m σ) :=
-    coe_embeddingCharacter_comp_symm_of_equiv ι l e (fun _ ↦ rfl) m
+    ι.coe_embeddingCharacter_comp_symm_of_equiv l e (fun _ ↦ rfl) m
       (Units.map (algebraMap (𝓞 F) F).toMonoidHom u)
   refine ⟨e, ?_⟩
   ext u

@@ -319,8 +319,8 @@ theorem coe_embeddingCharacter_apply [NumberField K] (n : AlgebraicInfinityType 
 
 /-- An indexed family of embeddings gives the same character product after transport
 to the complex embeddings by a compatible equivalence. -/
-theorem coe_embeddingCharacter_comp_symm_of_equiv [NumberField K] {Ω : Type*}
-    [Field Ω] {α : Type*} [Fintype α] (ι : Ω →+* ℂ) (l : α → (K →+* Ω))
+theorem _root_.RingHom.coe_embeddingCharacter_comp_symm_of_equiv [NumberField K]
+    {Ω : Type*} [Field Ω] {α : Type*} [Fintype α] (ι : Ω →+* ℂ) (l : α → (K →+* Ω))
     (e : α ≃ (K →+* ℂ)) (he : ∀ τ, e τ = ι.comp (l τ)) (m : α → ℤ) (x : Kˣ) :
     (embeddingCharacter (m ∘ e.symm) x : ℂ) = ι (∏ τ, l τ (x : K) ^ m τ) := by
   rw [coe_embeddingCharacter_apply, map_prod]
@@ -335,7 +335,7 @@ theorem coe_embeddingCharacter_comp_symm [NumberField K] {Ω : Type*}
     (m : (K →+* Ω) → ℤ) (x : Kˣ) :
     (embeddingCharacter (m ∘ (ι.compLeftEquiv (K := K)).symm) x : ℂ) =
       ι (∏ τ : K →+* Ω, τ (x : K) ^ m τ) :=
-  coe_embeddingCharacter_comp_symm_of_equiv ι id (ι.compLeftEquiv (K := K))
+  ι.coe_embeddingCharacter_comp_symm_of_equiv id (ι.compLeftEquiv (K := K))
     ι.compLeftEquiv_apply m x
 
 /-- The values of an embedding character are algebraic over `ℚ`: they are monomials in the
