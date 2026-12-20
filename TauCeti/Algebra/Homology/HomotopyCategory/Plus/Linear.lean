@@ -15,8 +15,8 @@ public import TauCeti.CategoryTheory.Linear.LinearFunctor
 The bounded below homotopy categories are full
 subcategories of the corresponding linear categories. The bounded below quotient functor,
 the single-complex functors and the functors induced by linear additive functors are linear.
-In particular, applying these functors to a scalar multiple of a chain map gives the same
-scalar multiple of the image of the chain map.
+In particular, applying these functors to a scalar multiple of a morphism gives the same
+scalar multiple of the image of the morphism.
 
 ## Reference
 
