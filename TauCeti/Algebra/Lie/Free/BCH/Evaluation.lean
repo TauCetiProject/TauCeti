@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Free.BCH
+import TauCeti.Algebra.Lie.Rat
 
 /-!
 # Evaluation of the Baker–Campbell–Hausdorff series
@@ -16,11 +17,14 @@ By `TauCeti.FreeLieAlgebra.decompose_eq_bchTerm`, one can read this homogeneous 
 Dynkin's formula at any cutoff at least `n` (see `TauCeti.Algebra.Lie.Free.Dynkin.Formula`).
 The evaluated terms through degree three are
 `0`, `x + y`, `½ ⁅x, y⁆` and `1/12 (⁅x, ⁅x, y⁆⁆ + ⁅y, ⁅y, x⁆⁆)`.
-Lie homomorphisms preserve each term (`LieHom.map_bchSeriesTerm`).
+By `LieHom.map_bchSeriesTerm`, a Lie homomorphism between rational Lie algebras preserves
+each term even when the homomorphism is defined over another commutative ring.
 
 Given a topology on the Lie algebra, `TauCeti.bchSum x y` sums these evaluations by degree.
 It is defined for every pair and takes the value zero if the series is not summable
 (`TauCeti.bchSum_eq_zero_of_not_summable`). This convention makes no assertion of convergence.
+When the series is summable, it converges to `bchSum x y` (`Summable.hasSum_bchSum`).
+In a Hausdorff space any sum equals this value (`HasSum.bchSum_eq`).
 For commuting inputs only the linear term can be nonzero, so the series converges to `x + y`
 (`TauCeti.hasSum_bchSeriesTerm_of_lie_eq_zero`). In particular, `bchSum 0 y = y` and
 `bchSum x 0 = x` hold on the entire coordinate axes.
@@ -50,12 +54,15 @@ theorem bchSeriesTerm_def (x y : L) (n : ℕ) :
     bchSeriesTerm x y n =
       _root_.FreeLieAlgebra.lift ℚ ![x, y] (FreeLieAlgebra.bchTerm n : 𝔣) := (rfl)
 
-/-- Lie homomorphisms preserve each homogeneous term of the BCH series. -/
-@[simp]
+/-- An `R`-linear Lie homomorphism between rational Lie algebras preserves each BCH term. -/
+-- Map before the low-degree formulas introduce rational scalar multiples.
+@[simp↓]
 theorem _root_.LieHom.map_bchSeriesTerm {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
-    (f : L →ₗ⁅ℚ⁆ L') (x y : L) (n : ℕ) :
+    {R : Type*} [CommRing R] [LieAlgebra R L] [LieAlgebra R L']
+    (f : L →ₗ⁅R⁆ L') (x y : L) (n : ℕ) :
     f (bchSeriesTerm x y n) = bchSeriesTerm (f x) (f y) n := by
-  rw [bchSeriesTerm_def, bchSeriesTerm_def, ← LieHom.comp_apply, FreeLieAlgebra.comp_lift_pair]
+  simp only [bchSeriesTerm_def, ← f.toRatLieHom_apply, ← LieHom.comp_apply,
+    FreeLieAlgebra.comp_lift_pair]
 
 /-- The BCH series has zero constant term. -/
 @[simp]
@@ -110,6 +117,17 @@ noncomputable def bchSum (x y : L) : L := ∑' n, bchSeriesTerm x y n
 
 /-- The BCH series is the `tsum` of its homogeneous terms evaluated at the given pair. -/
 theorem bchSum_def (x y : L) : bchSum x y = ∑' n, bchSeriesTerm x y n := (rfl)
+
+/-- A summable BCH series converges to its total value. -/
+theorem _root_.Summable.hasSum_bchSum {x y : L} (h : Summable (bchSeriesTerm x y)) :
+    HasSum (bchSeriesTerm x y) (bchSum x y) := by
+  rw [bchSum_def]
+  exact h.hasSum
+
+/-- In a Hausdorff space the total BCH value equals any sum of the series. -/
+theorem _root_.HasSum.bchSum_eq [T2Space L] {x y s : L} (h : HasSum (bchSeriesTerm x y) s) :
+    bchSum x y = s := by
+  rw [bchSum_def, h.tsum_eq]
 
 /-- The value of the BCH series at a pair with nonsummable terms is zero. -/
 @[simp]
