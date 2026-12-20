@@ -681,7 +681,8 @@ private theorem pairMaslovIndex_subpath_eq_darbouxPath (Λ Λ' : ω.LagrangianPa
       Matrix.UnitaryGroup.pairMaslovIndex (Λ.darbouxPath.subpath p q)
         (Λ'.darbouxPath.subpath p q) :=
   pairMaslovIndex_eq _ _ _ (isSymplectomorphism_darbouxEquiv ω) _ _
-    (fun _ ↦ Λ.realImage_darbouxPath _) fun _ ↦ Λ'.realImage_darbouxPath _
+    (fun _ ↦ by rw [subpath_apply, ← Λ.realImage_darbouxPath]; simp [Path.subpath])
+    fun _ ↦ by rw [subpath_apply, ← Λ'.realImage_darbouxPath]; simp [Path.subpath]
 
 /-- **Catenation, by subdivision.** For `p, q, r ∈ [0, 1]`, the index of the restrictions of a pair
 of paths of Lagrangian subspaces to the interval from `p` to `r` is the sum of the indices of their

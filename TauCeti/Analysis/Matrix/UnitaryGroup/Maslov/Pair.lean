@@ -171,7 +171,9 @@ theorem pairMaslovIndex_subpath_eq_add {U V U' V' : unitaryGroup n ℂ} (γ : Pa
   have h (a b : I) : pairMaslovIndex (γ.subpath a b) (δ.subpath a b) =
       maslovIndex ((δ.inv.mul γ).subpath a b) :=
     pairMaslovIndex_eq_maslovIndex _ _ ((δ.inv.mul γ).subpath a b) fun _ ↦ by
-      rw [Path.subpath, Path.coe_mk_mk, Function.comp_apply, Path.mul_apply, Path.inv_apply]
+      -- `simp [Path.subpath]` alone cannot see through the subpath of the product path, so
+      -- unfold that one first.
+      rw [Path.subpath, Path.coe_mk_mk]
       simp [Path.subpath]
   rw [h, h, h, maslovIndex_subpath_eq_add]
 
