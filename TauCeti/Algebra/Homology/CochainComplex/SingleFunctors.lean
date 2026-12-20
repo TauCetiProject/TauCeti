@@ -29,18 +29,20 @@ public section
 
 open CategoryTheory CategoryTheory.Limits ZeroObject
 
-namespace CochainComplex
+namespace HomologicalComplex
 
 /-- The single-complex functor from a preadditive linear category is linear over any
 semiring of scalars. -/
-instance singleFunctor_linear (R C : Type*) [Semiring R] [Category* C] [Preadditive C]
-    [Linear R C] [HasZeroObject C] (n : ℤ) : (singleFunctor C n).Linear R where
+instance single_linear (R C : Type*) [Semiring R] [Category* C] [Preadditive C]
+    [Linear R C] [HasZeroObject C] {ι : Type*} [DecidableEq ι]
+    (c : ComplexShape ι) (j : ι) : (single C c j).Linear R where
   map_smul f r := by
-    -- The cochain single functor abbreviates the single functor for the up complex shape.
-    change (HomologicalComplex.single C (.up ℤ) n).map (r • f) =
-      r • (HomologicalComplex.single C (.up ℤ) n).map f
     ext
     simp [HomologicalComplex.single]
+
+end HomologicalComplex
+
+namespace CochainComplex
 
 variable {C D : Type*} [Category C] [Category D] [Preadditive C] [Preadditive D]
   [HasZeroObject C] [HasZeroObject D] (F : C ⥤ D) [F.Additive]
