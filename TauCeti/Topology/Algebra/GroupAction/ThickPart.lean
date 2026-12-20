@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.OpenMapping
+public import Mathlib.Topology.Algebra.Group.Subgroup
 
 /-!
 # The thin part of a group action
@@ -67,6 +68,17 @@ theorem injOn_smul_of_notMem_thinPart {V : Set G} (hV : V⁻¹ * V ⊆ U) (hx : 
   intro g hg h hh heq
   have hi := mem_compl_thinPart_iff.mp hx _ (hV (mul_mem_mul (inv_mem_inv.mpr hh) hg))
   exact (inv_mul_eq_one.mp (hi (by rw [mul_smul]; exact inv_smul_eq_iff.mpr heq))).symm
+
+/-- A point outside the thin part for a neighborhood of one has a discrete stabilizer. -/
+theorem discreteTopology_stabilizer_of_notMem_thinPart [TopologicalSpace G]
+    [IsTopologicalGroup G] (hU : U ∈ 𝓝 1) (hx : x ∉ thinPart X U) :
+    DiscreteTopology (stabilizer G x) := by
+  apply discreteTopology_of_isOpen_singleton_one
+  rw [isOpen_iff_mem_nhds]
+  rintro _ (rfl : _ = (1 : stabilizer G x))
+  have h : (Subtype.val : stabilizer G x → G) ⁻¹' U ∈ 𝓝 1 :=
+    continuous_subtypeVal.continuousAt.preimage_mem_nhds hU
+  exact mem_of_superset h fun g hg ↦ Subtype.ext (mem_compl_thinPart_iff.mp hx g hg g.property)
 
 /-- Translating the base point conjugates the set of possible stabilizer elements. -/
 theorem smul_mem_thinPart_iff (a : G) :
