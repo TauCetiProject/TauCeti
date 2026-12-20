@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Prod
+public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 public import TauCeti.Geometry.Manifold.Morse.Stable.Transversality
 public import TauCeti.Geometry.Manifold.VectorField.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -51,6 +52,13 @@ along `modelWithCornersSelf_prod`.
 * `TauCeti.IsAdaptedPseudoGradient.stableSet_prod` and
   `TauCeti.IsAdaptedPseudoGradient.unstableSet_prod`: its stable and unstable manifolds are the
   products of the stable and unstable manifolds of the factors.
+* `TauCeti.IsAdaptedPseudoGradient.flow_prod_neg_apply`,
+  `TauCeti.IsAdaptedPseudoGradient.stableSet_prod_neg` and
+  `TauCeti.IsAdaptedPseudoGradient.unstableSet_prod_neg`: the same for the product field
+  `(X, -Y)`, adapted to `f ∘ Prod.fst + (-g) ∘ Prod.snd`
+  (`TauCeti.comp_fst_add_comp_snd_neg_apply`), whose flow runs `Y` backwards.
+* `TauCeti.IsAdaptedPseudoGradient.exists_flow_upperLevelPoint_prod_neg_eq`: the point of an orbit
+  of `(X, -Y)` on a level is reached by flowing the two components for opposite times.
 
 ## References
 
@@ -93,6 +101,13 @@ theorem MorseChart.forall_coord_mfderiv_prod [IsManifold 𝓘(ℝ, E) ∞ M] [Is
       fun i ↦ -((φ.prod ψ).weight i * (φ.prod ψ).coord ((φ.prod ψ).toChart p) i) := by
   rw [MorseChart.toMorseBottChart_prod]
   exact φ.toMorseBottChart.forall_coord_mfderiv_prod ψ.toMorseBottChart hφ hψ
+
+/-- The value of `f ∘ Prod.fst + (-g) ∘ Prod.snd`, the function to which the product field
+`(X, -Y)` is adapted. -/
+theorem comp_fst_add_comp_snd_neg_apply {α β : Type*} {f : α → ℝ} {g : β → ℝ} (d : α × β) :
+    (f ∘ Prod.fst + (-g) ∘ Prod.snd : α × β → ℝ) d = f d.1 - g d.2 := by
+  simp only [Pi.add_apply, Function.comp_apply, Pi.neg_apply]
+  ring
 
 /-! ### Products of adapted pseudo-gradients -/
 
@@ -174,6 +189,38 @@ manifolds.** -/
 theorem unstableSet_prod (a : M × N) :
     (hX.prod hY).flow.unstableSet a = hX.flow.unstableSet a.1 ×ˢ hY.flow.unstableSet a.2 := by
   rw [hX.flow_prod hY, Flow.unstableSet_prod]
+
+/-! ### The product field `(X, -Y)` -/
+
+variable (hg : IsMorse 𝓘(ℝ, E') g)
+
+/-- The unstable manifolds of the product field `(X, -Y)` are the products
+`W^u_X × W^s_Y`. -/
+theorem unstableSet_prod_neg (c : M × N) :
+    (hX.prod (hY.neg hg)).flow.unstableSet c =
+      hX.flow.unstableSet c.1 ×ˢ hY.flow.stableSet c.2 := by
+  rw [hX.unstableSet_prod (hY.neg hg), ← hY.stableSet_eq_unstableSet_neg hg]
+
+/-- The stable manifolds of the product field `(X, -Y)` are the products `W^s_X × W^u_Y`. -/
+theorem stableSet_prod_neg (c : M × N) :
+    (hX.prod (hY.neg hg)).flow.stableSet c =
+      hX.flow.stableSet c.1 ×ˢ hY.flow.unstableSet c.2 := by
+  rw [hX.stableSet_prod (hY.neg hg), ← hY.unstableSet_eq_stableSet_neg hg]
+
+/-- The flow of the product field `(X, -Y)` runs `X` forwards and `Y` backwards. -/
+theorem flow_prod_neg_apply (t : ℝ) (c : M × N) :
+    (hX.prod (hY.neg hg)).flow t c = (hX.flow t c.1, hY.flow (-t) c.2) := by
+  rw [hX.flow_prod_apply (hY.neg hg), hY.neg_flow hg, Flow.reverse_apply]
+
+/-- The orbit of `d` under `(X, -Y)` runs through its point on a level: the first component of
+that point flows to `d.1` under `X` in some time `t`, and its second to `d.2` under `Y` in time
+`-t`. -/
+theorem exists_flow_upperLevelPoint_prod_neg_eq (c : ℝ) (d : M × N) :
+    ∃ t, hX.flow t ((hX.prod (hY.neg hg)).upperLevelPoint c d).1 = d.1 ∧
+      hY.flow (-t) ((hX.prod (hY.neg hg)).upperLevelPoint c d).2 = d.2 := by
+  obtain ⟨t, ht⟩ := (hX.prod (hY.neg hg)).exists_flow_upperLevelPoint_eq c d
+  rw [hX.flow_prod_neg_apply hY hg] at ht
+  exact ⟨t, congrArg Prod.fst ht, congrArg Prod.snd ht⟩
 
 end Flow
 

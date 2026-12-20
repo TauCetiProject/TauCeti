@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
-public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Prod
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
@@ -14,6 +13,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.Morse.Gluing.Chain
 import TauCeti.Geometry.Manifold.Morse.Gluing.Transverse
 import TauCeti.Geometry.Manifold.Morse.Prod
+import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Pair.Prod
 import TauCeti.Geometry.Manifold.TangentCone.Graph
 import TauCeti.Geometry.Manifold.TangentCone.Prod
@@ -129,33 +129,6 @@ attribute [local instance low] chartedSpaceProd
 attribute [local instance] isManifold_chartedSpaceProd
 
 namespace IsAdaptedPseudoGradient
-
-section ProdNeg
-
-variable {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-  (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
-
-/-- The unstable manifolds of the product field `(X₀, -X₁)` are the products
-`W^u_{X₀} × W^s_{X₁}`. -/
-theorem unstableSet_prod_neg (c : M × M') :
-    (hX₀.prod (hX₁.neg hf₁)).flow.unstableSet c =
-      hX₀.flow.unstableSet c.1 ×ˢ hX₁.flow.stableSet c.2 := by
-  rw [hX₀.unstableSet_prod (hX₁.neg hf₁), ← hX₁.stableSet_eq_unstableSet_neg hf₁]
-
-/-- The stable manifolds of the product field `(X₀, -X₁)` are the products
-`W^s_{X₀} × W^u_{X₁}`. -/
-theorem stableSet_prod_neg (c : M × M') :
-    (hX₀.prod (hX₁.neg hf₁)).flow.stableSet c =
-      hX₀.flow.stableSet c.1 ×ˢ hX₁.flow.unstableSet c.2 := by
-  rw [hX₀.stableSet_prod (hX₁.neg hf₁), ← hX₁.unstableSet_eq_stableSet_neg hf₁]
-
-/-- The flow of the product field `(X₀, -X₁)` runs `X₀` forwards and `X₁` backwards. -/
-theorem flow_prod_neg_apply (t : ℝ) (c : M × M') :
-    (hX₀.prod (hX₁.neg hf₁)).flow t c = (hX₀.flow t c.1, hX₁.flow (-t) c.2) := by
-  rw [hX₀.flow_prod_apply (hX₁.neg hf₁), hX₁.neg_flow hf₁, Flow.reverse_apply]
-
-end ProdNeg
 
 namespace IsMorseSmaleMap
 
@@ -337,7 +310,7 @@ private theorem exists_homeomorph_Ico_fst_of_graph (hf₁ : IsMorse 𝓘(ℝ, E'
     have hw : w.2.2 = φ w.2.1 := hZg _ hwZ
     rw [hX₀.unstableSet_prod_neg hX₁ hf₁] at hwu
     rw [hX₀.flow_prod_neg_apply hX₁ hf₁] at ht
-    simp only [Pi.add_apply, Function.comp_apply, Pi.neg_apply] at hwf
+    simp only [comp_fst_add_comp_snd_neg_apply] at hwf
     exact ⟨Or.inr ⟨⟨hwu.1, mem_preimage.2 (hw ▸ hwu.2)⟩, by linarith, t, congrArg Prod.fst ht,
       (congrArg Prod.snd ht).trans hw⟩, Prod.ext rfl (Prod.ext rfl hw.symm)⟩
   · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hOv] with v hv hvO
@@ -345,7 +318,7 @@ private theorem exists_homeomorph_Ico_fst_of_graph (hf₁ : IsMorse 𝓘(ℝ, E'
     · exact mem_insert _ _
     refine Or.inr ⟨⟨by rw [hX₀.unstableSet_prod_neg hX₁ hf₁]; exact hvS, hOZ ⟨hvO, rfl⟩⟩, ?_, t,
       ?_⟩
-    · simp only [Pi.add_apply, Function.comp_apply, Pi.neg_apply]
+    · simp only [comp_fst_add_comp_snd_neg_apply]
       linarith
     · rw [hX₀.flow_prod_neg_apply hX₁ hf₁]
       exact Prod.ext ht₀ ht₁

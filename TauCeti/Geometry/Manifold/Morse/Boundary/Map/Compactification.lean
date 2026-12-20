@@ -16,8 +16,6 @@ import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
 import TauCeti.Geometry.Manifold.Morse.Stable.Pair.Prod
-import TauCeti.Topology.Closure
-import TauCeti.Topology.Instances.Real.IcoScale
 
 /-!
 # The compactified one-dimensional intersections along a Morse–Smale map
@@ -27,8 +25,8 @@ Let `f₀` be a Morse function on a compact boundaryless manifold `M`, `f₁` on
 Morse–Smale for `(X₀, X₁)` (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`). When
 `ind p = ind r + 1`, the intersection `S = W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)` of the continuation
 trajectories along `φ` is one-dimensional. This file compactifies it by the configurations broken
-once, and shows that these form a finite collared boundary. For the identity of `M` this is
-`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ChainMap`.
+once, and shows that these form a finite collared boundary. For the identity of `M`, these give
+the results of `TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ChainMap`.
 
 The compactification is built inside `M × M × M'`. Choose a level `c₀` below `f₀ p` and above
 every critical value of `f₀` below `f₀ p`, and a level `c₁` above `f₁ r` and below every critical
@@ -122,7 +120,7 @@ variable {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace
 /-- The record of a point `x` of `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)`: the point of its `X₀`-orbit on
 the level `max (f₀ x) c₀`, the point itself, and the point of the `X₁`-orbit of `φ x` on the level
 `min (f₁ (φ x)) c₁`. -/
-noncomputable def mapRecord (c₀ c₁ : ℝ) (x : M) : M × M × M' :=
+@[expose] noncomputable def mapRecord (c₀ c₁ : ℝ) (x : M) : M × M × M' :=
   (hX₀.upperLevelPoint c₀ x, x, hX₁.lowerLevelPoint c₁ (φ x))
 
 /-- The record of a point is the triple of its upper level point, itself and the lower level point
@@ -133,28 +131,30 @@ theorem mapRecord_apply (c₀ c₁ : ℝ) (x : M) :
       (hX₀.upperLevelPoint c₀ x, x, hX₁.lowerLevelPoint c₁ (φ x)) :=
   (rfl)
 
-/-- The records of the configurations along `φ` broken at the source: a point of a trajectory of
-`X₀` from `p` to a critical point `a` on the level `c₀`, a point `y` of
-`W^u_{X₀}(a) ∩ φ⁻¹ W^s_{X₁}(r)`, and the point of the `X₁`-orbit of `φ y` on the level
-`min (f₁ (φ y)) c₁`. -/
-def sourceBrokenMapRecords (p : M) (r : M') (c₀ c₁ : ℝ) : Set (M × M × M') :=
+/-- The records of the configurations along `φ` broken at the source, for a critical point `a` with
+`ind p = ind a + 1 = ind r + 1`: a point of a trajectory of `X₀` from `p` to `a` on the level `c₀`,
+a point `y` of `W^u_{X₀}(a) ∩ φ⁻¹ W^s_{X₁}(r)`, and the point of the `X₁`-orbit of `φ y` on the
+level `min (f₁ (φ y)) c₁`. -/
+@[expose] def sourceBrokenMapRecords (p : M) (r : M') (c₀ c₁ : ℝ) : Set (M × M × M') :=
   {w | ∃ a, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
     manifoldMorseIndex 𝓘(ℝ, E) f₀ a = manifoldMorseIndex 𝓘(ℝ, E') f₁ r ∧
     w.1 ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧ f₀ w.1 = c₀ ∧
     w.2.1 ∈ hX₀.flow.unstableSet a ∩ φ ⁻¹' hX₁.flow.stableSet r ∧
     w.2.2 = hX₁.lowerLevelPoint c₁ (φ w.2.1)}
 
-/-- The records of the configurations along `φ` broken at the target: the point of the `X₀`-orbit
-of a point `y` of `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(b)` on the level `max (f₀ y) c₀`, the point `y`,
-and a point of a trajectory of `X₁` from `b` to `r` on the level `c₁`. -/
-def targetBrokenMapRecords (p : M) (r : M') (c₀ c₁ : ℝ) : Set (M × M × M') :=
+/-- The records of the configurations along `φ` broken at the target, for a critical point `b` with
+`ind p = ind b = ind r + 1`: the point of the `X₀`-orbit of a point `y` of
+`W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(b)` on the level `max (f₀ y) c₀`, the point `y`, and a point of a
+trajectory of `X₁` from `b` to `r` on the level `c₁`. -/
+@[expose] def targetBrokenMapRecords (p : M) (r : M') (c₀ c₁ : ℝ) : Set (M × M × M') :=
   {w | ∃ b, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E') f₁ b ∧
     manifoldMorseIndex 𝓘(ℝ, E') f₁ b = manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1 ∧
     w.2.1 ∈ hX₀.flow.unstableSet p ∩ φ ⁻¹' hX₁.flow.stableSet b ∧
     w.1 = hX₀.upperLevelPoint c₀ w.2.1 ∧
     w.2.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r ∧ f₁ w.2.2 = c₁}
 
-/-- No configuration along `φ` breaks both at the source and at the target. -/
+/-- No record is both the record of a configuration along `φ` broken at the source and that of one
+broken at the target. -/
 theorem disjoint_sourceBrokenMapRecords_targetBrokenMapRecords (p : M) (r : M') (c₀ c₁ : ℝ) :
     Disjoint (hX₀.sourceBrokenMapRecords φ hX₁ p r c₀ c₁)
       (hX₀.targetBrokenMapRecords φ hX₁ p r c₀ c₁) := by
@@ -407,26 +407,6 @@ attribute [local instance low] chartedSpaceProd
 
 attribute [local instance] isManifold_chartedSpaceProd
 
-omit [TopologicalSpace M] [CompactSpace M] [T2Space M] [TopologicalSpace M'] [CompactSpace M']
-  [T2Space M'] in
-/-- The value of `f₀ ∘ fst - f₁ ∘ snd`, the function to which the product field `(X₀, -X₁)` is
-adapted. -/
-private theorem comp_fst_add_comp_snd_neg_apply (d : M × M') :
-    (f₀ ∘ Prod.fst + (-f₁) ∘ Prod.snd : M × M' → ℝ) d = f₀ d.1 - f₁ d.2 := by
-  simp only [Pi.add_apply, Function.comp_apply, Pi.neg_apply]
-  ring
-
-include hf₁ in
-/-- The orbit of the point of `d` under `(X₀, -X₁)` on a level runs through `d`: its first
-component flows to `d.1` under `X₀` in some time `t`, and its second to `d.2` under `X₁` in time
-`-t`. -/
-private theorem exists_flow_upperLevelPoint_prod_neg_eq (c : ℝ) (d : M × M') :
-    ∃ t, hX₀.flow t ((hX₀.prod (hX₁.neg hf₁)).upperLevelPoint c d).1 = d.1 ∧
-      hX₁.flow (-t) ((hX₀.prod (hX₁.neg hf₁)).upperLevelPoint c d).2 = d.2 := by
-  obtain ⟨t, ht⟩ := (hX₀.prod (hX₁.neg hf₁)).exists_flow_upperLevelPoint_eq c d
-  rw [hX₀.flow_prod_neg_apply hX₁ hf₁] at ht
-  exact ⟨t, congrArg Prod.fst ht, congrArg Prod.snd ht⟩
-
 include h₀ h₁ hf₀ hf₁ in
 /-- **Breaking of the orbits in the product.** Let points `x n` of
 `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)` converge to a point `y` of `W^u_{X₀}(a) ∩ φ⁻¹ W^s_{X₁}(b)`, with
@@ -579,10 +559,56 @@ private theorem exists_homeomorph_Ico_closure_mapRecords_of_chart (hφ : Continu
     filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
       ((hgap.comp hq₂).continuousAt.eventually (gt_mem_nhds hyz))] with q hq hqc
     obtain ⟨x, hx, rfl⟩ := hq
-    refine ⟨⟨hx, ?_, exists_flow_upperLevelPoint_prod_neg_eq hf₁ _ (x, φ x)⟩, rfl⟩
-    rw [← comp_fst_add_comp_snd_neg_apply]
+    refine ⟨⟨hx, ?_, hX₀.exists_flow_upperLevelPoint_prod_neg_eq hX₁ hf₁ _ (x, φ x)⟩, rfl⟩
+    rw [← comp_fst_add_comp_snd_neg_apply (f := f₀) (g := f₁)]
     exact PX.apply_upperLevelPoint_of_mem_unstableSet (hS x hx) hcp
       (by rwa [comp_fst_add_comp_snd_neg_apply])
+
+/-- **Upper level points near a configuration broken at the source.** Let `a₁` be a point on the
+level `c₀` of a trajectory of `X₀` from `p` to `a`, and `y` a point of `W^u_{X₀}(a)`. If points
+`u i` tend to `a₁` and points `x i` of `W^u_{X₀}(p)` on their orbits tend to `y`, then the upper
+level points of the `x i` on `c₀` tend to `a₁`. -/
+private theorem tendsto_upperLevelPoint_of_flow_eq {a a₁ y : M} (hpa : p ≠ a)
+    (ha₁ : a₁ ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a) (ha₁c : f₀ a₁ = c₀)
+    (hy : y ∈ hX₀.flow.unstableSet a) {ι : Type*} {l : Filter ι} {u x : ι → M}
+    (hu : Tendsto u l (𝓝 a₁)) (hx : Tendsto x l (𝓝 y))
+    (hux : ∀ᶠ i in l, x i ∈ hX₀.flow.unstableSet p ∧ ∃ t, hX₀.flow t (u i) = x i) :
+    Tendsto (fun i ↦ hX₀.upperLevelPoint c₀ (x i)) l (𝓝 a₁) := by
+  have hIa := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa ha₁
+  have hac : f₀ a < c₀ := ha₁c ▸ hIa.1
+  have hcp : c₀ < f₀ p := ha₁c ▸ hIa.2
+  have hya : f₀ y < c₀ := (Flow.le_of_mem_unstableSet_of_antitone hy
+    hX₀.mdifferentiable.continuous.continuousAt (hX₀.antitone_flow y)).trans_lt hac
+  -- Near `y`, the upper level points are the level points of the `u i`.
+  have hev := ((hx.eventually ((hX₀.mdifferentiable.continuous.tendsto y).eventually
+    (gt_mem_nhds hya))).and hux).mono fun i hi ↦
+      hX₀.upperLevelPoint_eq_levelPoint_of_flow_eq hi.2.1 hcp hi.1 hi.2.2.choose_spec
+  have hlp := hX₀.tendsto_levelPoint ha₁ hac hcp hu (hev.mono fun i hi ↦ hi.1)
+  rw [hX₀.levelPoint_eq_self hpa ha₁ ha₁c] at hlp
+  exact hlp.congr' (hev.mono fun i hi ↦ hi.2.symm)
+
+/-- **Lower level points near a configuration broken at the target.** Let `a₂` be a point on the
+level `c₁` of a trajectory of `X₁` from `b` to `r`, and `y` a point of `W^s_{X₁}(b)`. If points
+`u i` tend to `a₂` and points `x i` of `W^s_{X₁}(r)` on their orbits tend to `y`, then the lower
+level points of the `x i` on `c₁` tend to `a₂`. -/
+private theorem tendsto_lowerLevelPoint_of_flow_eq {b a₂ y : M'} (hbr : b ≠ r)
+    (ha₂ : a₂ ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r) (ha₂c : f₁ a₂ = c₁)
+    (hy : y ∈ hX₁.flow.stableSet b) {ι : Type*} {l : Filter ι} {u x : ι → M'}
+    (hu : Tendsto u l (𝓝 a₂)) (hx : Tendsto x l (𝓝 y))
+    (hux : ∀ᶠ i in l, x i ∈ hX₁.flow.stableSet r ∧ ∃ t, hX₁.flow t (u i) = x i) :
+    Tendsto (fun i ↦ hX₁.lowerLevelPoint c₁ (x i)) l (𝓝 a₂) := by
+  have hIb := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr ha₂
+  have hrc : f₁ r < c₁ := ha₂c ▸ hIb.1
+  have hcb : c₁ < f₁ b := ha₂c ▸ hIb.2
+  have hyb : c₁ < f₁ y := hcb.trans_le (Flow.le_of_mem_stableSet_of_antitone hy
+    hX₁.mdifferentiable.continuous.continuousAt (hX₁.antitone_flow y))
+  -- Near `y`, the lower level points are the level points of the `u i`.
+  have hev := ((hx.eventually ((hX₁.mdifferentiable.continuous.tendsto y).eventually
+    (lt_mem_nhds hyb))).and hux).mono fun i hi ↦
+      hX₁.lowerLevelPoint_eq_levelPoint_of_flow_eq hi.2.1 hrc hi.1 hi.2.2.choose_spec
+  have hlp := hX₁.tendsto_levelPoint ha₂ hrc hcb hu (hev.mono fun i hi ↦ hi.1)
+  rw [hX₁.levelPoint_eq_self hbr ha₂ ha₂c] at hlp
+  exact hlp.congr' (hev.mono fun i hi ↦ hi.2.symm)
 
 include hf₁ hc₁ in
 /-- **The records tend to a configuration broken at the source.** As the points of the half-open
@@ -595,22 +621,11 @@ private theorem tendsto_mapRecord_of_source (hφ : Continuous φ) {a a₁ y : M}
       ∃ t, hX₀.flow t v.1.1 = v.2 ∧ hX₁.flow (-t) v.1.2 = φ v.2) :
     Tendsto (fun v : (M × M') × M ↦ hX₀.mapRecord φ hX₁ c₀ c₁ v.2) (𝓝[T] ((a₁, r), y))
       (𝓝 (a₁, y, hX₁.lowerLevelPoint c₁ (φ y))) := by
-  have hIa := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa ha₁
-  have hac : f₀ a < c₀ := ha₁c ▸ hIa.1
-  have hcp : c₀ < f₀ p := ha₁c ▸ hIa.2
-  have hya : f₀ y < c₀ := (Flow.le_of_mem_unstableSet_of_antitone hy.1
-    hX₀.mdifferentiable.continuous.continuousAt (hX₀.antitone_flow y)).trans_lt hac
   have hy₂ := (continuous_snd.tendsto ((a₁, r), y)).mono_left (nhdsWithin_le_nhds (s := T))
-  -- Near `y`, the upper level points are the level points of the first components of the chart.
-  have hev := ((hy₂.eventually ((hX₀.mdifferentiable.continuous.tendsto y).eventually
-    (gt_mem_nhds hya))).and self_mem_nhdsWithin).mono fun v hv ↦
-      hX₀.upperLevelPoint_eq_levelPoint_of_flow_eq (hT v hv.2).1.1 hcp hv.1
-        (hT v hv.2).2.choose_spec.1
-  have hlp := hX₀.tendsto_levelPoint ha₁ hac hcp (u := fun v : (M × M') × M ↦ v.1.1)
-    (((continuous_fst.comp continuous_fst).tendsto _).mono_left nhdsWithin_le_nhds)
-    (hev.mono fun v hv ↦ hv.1)
-  rw [hX₀.levelPoint_eq_self hpa ha₁ ha₁c] at hlp
-  exact (hlp.congr' (hev.mono fun v hv ↦ hv.2.symm)).prodMk_nhds (hy₂.prodMk_nhds
+  exact (tendsto_upperLevelPoint_of_flow_eq hpa ha₁ ha₁c hy.1
+    (((continuous_fst.comp continuous_fst).tendsto _).mono_left nhdsWithin_le_nhds) hy₂
+    (eventually_nhdsWithin_of_forall fun v hv ↦
+      ⟨(hT v hv).1.1, _, (hT v hv).2.choose_spec.1⟩)).prodMk_nhds (hy₂.prodMk_nhds
     ((hX₁.continuousOn_lowerLevelPoint hf₁ hc₁ (φ y) hy.2).tendsto.comp
       (tendsto_nhdsWithin_iff.2 ⟨(hφ.tendsto y).comp hy₂,
         eventually_nhdsWithin_of_forall fun v hv ↦ (hT v hv).1.2⟩)))
@@ -632,13 +647,9 @@ private theorem eq_of_tendsto_upperLevelPoint_prod_neg_of_source (hφ : Continuo
       (x n, φ (x n))) atTop (𝓝 w)) : w = (a₁, r) := by
   have hpa' : p ≠ a := by rintro rfl; omega
   have hIa := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa' ha₁
-  have hac : f₀ a < c₀ := ha₁c ▸ hIa.1
-  have hcp : c₀ < f₀ p := ha₁c ▸ hIa.2
-  have hya : f₀ y < c₀ := (Flow.le_of_mem_unstableSet_of_antitone hy.1
-    hX₀.mdifferentiable.continuous.continuousAt (hX₀.antitone_flow y)).trans_lt hac
   have hx : Tendsto x atTop (𝓝 y) := ((continuous_fst.comp continuous_snd).tendsto _).comp hxb
   obtain ⟨⟨hw₁, hw₂⟩, hwc⟩ := mem_of_tendsto_upperLevelPoint_prod_neg h₀ h₁ hf₀ hf₁ (a := a)
-    (b := r) (by omega) hy (by linarith) (by linarith) hxS
+    (b := r) (by omega) hy (by linarith [hIa.1]) (by linarith [hIa.2]) hxS
     (hx.prodMk_nhds ((hφ.tendsto y).comp hx)) hw
   -- The orbits break at the critical point `r` of the second factor.
   obtain hw₂r : w.2 = r := hX₁.eq_of_mem_unstableSet_inter_stableSet hw₂
@@ -646,16 +657,12 @@ private theorem eq_of_tendsto_upperLevelPoint_prod_neg_of_source (hφ : Continuo
     rw [hw₂r] at hwc
     linarith
   -- On the first factor, the level points of the limit and of the records agree.
-  have hW (n : ℕ) := exists_flow_upperLevelPoint_prod_neg_eq (hX₀ := hX₀) (hX₁ := hX₁) hf₁
-    (f₀ a₁ - f₁ r) (x n, φ (x n))
-  have hev := (hx.eventually ((hX₀.mdifferentiable.continuous.tendsto y).eventually
-    (gt_mem_nhds hya))).mono fun n hn ↦ hX₀.upperLevelPoint_eq_levelPoint_of_flow_eq (hxS n).1
-      hcp hn (hW n).choose_spec.1
-  have hlp := hX₀.tendsto_levelPoint hw₁ hac hcp ((continuous_fst.tendsto w).comp hw)
-    (hev.mono fun n hn ↦ hn.1)
-  rw [hX₀.levelPoint_eq_self hpa' hw₁ hw₁c] at hlp
-  exact Prod.ext (tendsto_nhds_unique hlp (((continuous_fst.tendsto _).comp hxb).congr'
-    (hev.mono fun n hn ↦ hn.2))) hw₂r
+  have hW (n : ℕ) := hX₀.exists_flow_upperLevelPoint_prod_neg_eq hX₁ hf₁ (f₀ a₁ - f₁ r)
+    (x n, φ (x n))
+  have hlp := tendsto_upperLevelPoint_of_flow_eq hpa' hw₁ hw₁c hy.1
+    ((continuous_fst.tendsto w).comp hw) hx
+    (.of_forall fun n ↦ ⟨(hxS n).1, _, (hW n).choose_spec.1⟩)
+  exact Prod.ext (tendsto_nhds_unique hlp ((continuous_fst.tendsto _).comp hxb)) hw₂r
 
 include hc₀ in
 /-- **The records tend to a configuration broken at the target.** As the points of the half-open
@@ -668,25 +675,13 @@ private theorem tendsto_mapRecord_of_target (hφ : Continuous φ) {y : M} {b a�
       ∃ t, hX₀.flow t v.1.1 = v.2 ∧ hX₁.flow (-t) v.1.2 = φ v.2) :
     Tendsto (fun v : (M × M') × M ↦ hX₀.mapRecord φ hX₁ c₀ c₁ v.2) (𝓝[T] ((p, a₂), y))
       (𝓝 (hX₀.upperLevelPoint c₀ y, y, a₂)) := by
-  have hIb := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr ha₂
-  have hrc : f₁ r < c₁ := ha₂c ▸ hIb.1
-  have hcb : c₁ < f₁ b := ha₂c ▸ hIb.2
-  have hyb : c₁ < f₁ (φ y) := hcb.trans_le (Flow.le_of_mem_stableSet_of_antitone hy.2
-    hX₁.mdifferentiable.continuous.continuousAt (hX₁.antitone_flow (φ y)))
   have hy₂ := (continuous_snd.tendsto ((p, a₂), y)).mono_left (nhdsWithin_le_nhds (s := T))
-  -- Near `φ y`, the lower level points are the level points of the second components of the chart.
-  have hev := ((((hφ.tendsto y).comp hy₂).eventually
-    ((hX₁.mdifferentiable.continuous.tendsto (φ y)).eventually (lt_mem_nhds hyb))).and
-      self_mem_nhdsWithin).mono fun v hv ↦
-      hX₁.lowerLevelPoint_eq_levelPoint_of_flow_eq (hT v hv.2).1.2 hrc hv.1
-        (hT v hv.2).2.choose_spec.2
-  have hlp := hX₁.tendsto_levelPoint ha₂ hrc hcb (u := fun v : (M × M') × M ↦ v.1.2)
-    (((continuous_snd.comp continuous_fst).tendsto _).mono_left nhdsWithin_le_nhds)
-    (hev.mono fun v hv ↦ hv.1)
-  rw [hX₁.levelPoint_eq_self hbr ha₂ ha₂c] at hlp
   exact ((hX₀.continuousOn_upperLevelPoint hc₀ y hy.1).tendsto.comp (tendsto_nhdsWithin_iff.2
     ⟨hy₂, eventually_nhdsWithin_of_forall fun v hv ↦ (hT v hv).1.1⟩)).prodMk_nhds
-    (hy₂.prodMk_nhds (hlp.congr' (hev.mono fun v hv ↦ hv.2.symm)))
+    (hy₂.prodMk_nhds (tendsto_lowerLevelPoint_of_flow_eq hbr ha₂ ha₂c hy.2
+      (((continuous_snd.comp continuous_fst).tendsto _).mono_left nhdsWithin_le_nhds)
+      ((hφ.tendsto y).comp hy₂) (eventually_nhdsWithin_of_forall fun v hv ↦
+        ⟨(hT v hv).1.2, _, (hT v hv).2.choose_spec.2⟩)))
 
 include h₀ h₁ hf₀ hf₁ in
 /-- **Records tending to a configuration broken at the target.** Along points `x n` of
@@ -706,31 +701,24 @@ private theorem eq_of_tendsto_upperLevelPoint_prod_neg_of_target (hφ : Continuo
       (x n, φ (x n))) atTop (𝓝 w)) : w = (p, a₂) := by
   have hbr' : b ≠ r := by rintro rfl; omega
   have hIb := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr' ha₂
-  have hrc : f₁ r < c₁ := ha₂c ▸ hIb.1
-  have hcb : c₁ < f₁ b := ha₂c ▸ hIb.2
-  have hyb : c₁ < f₁ (φ y) := hcb.trans_le (Flow.le_of_mem_stableSet_of_antitone hy.2
-    hX₁.mdifferentiable.continuous.continuousAt (hX₁.antitone_flow (φ y)))
   have hx : Tendsto x atTop (𝓝 y) := ((continuous_fst.comp continuous_snd).tendsto _).comp hxb
   have hφx := (hφ.tendsto y).comp hx
   obtain ⟨⟨hw₁, hw₂⟩, hwc⟩ := mem_of_tendsto_upperLevelPoint_prod_neg h₀ h₁ hf₀ hf₁ (a := p)
-    (b := b) (by omega) hy (by linarith) (by linarith) hxS (hx.prodMk_nhds hφx) hw
+    (b := b) (by omega) hy (by linarith [hIb.2]) (by linarith [hIb.1]) hxS (hx.prodMk_nhds hφx)
+    hw
   -- The orbits break at the critical point `p` of the first factor.
   obtain hw₁p : w.1 = p := hX₀.eq_of_mem_unstableSet_inter_stableSet hw₁
   have hw₂c : f₁ w.2 = c₁ := by
     rw [hw₁p] at hwc
     linarith
   -- On the second factor, the level points of the limit and of the records agree.
-  have hW (n : ℕ) := exists_flow_upperLevelPoint_prod_neg_eq (hX₀ := hX₀) (hX₁ := hX₁) hf₁
-    (f₀ p - f₁ a₂) (x n, φ (x n))
-  have hev := (hφx.eventually ((hX₁.mdifferentiable.continuous.tendsto (φ y)).eventually
-    (lt_mem_nhds hyb))).mono fun n hn ↦ hX₁.lowerLevelPoint_eq_levelPoint_of_flow_eq (hxS n).2
-      hrc hn (hW n).choose_spec.2
-  have hlp := hX₁.tendsto_levelPoint hw₂ hrc hcb ((continuous_snd.tendsto w).comp hw)
-    (hev.mono fun n hn ↦ hn.1)
-  rw [hX₁.levelPoint_eq_self hbr' hw₂ hw₂c] at hlp
+  have hW (n : ℕ) := hX₀.exists_flow_upperLevelPoint_prod_neg_eq hX₁ hf₁ (f₀ p - f₁ a₂)
+    (x n, φ (x n))
+  have hlp := tendsto_lowerLevelPoint_of_flow_eq hbr' hw₂ hw₂c hy.2
+    ((continuous_snd.tendsto w).comp hw) hφx
+    (.of_forall fun n ↦ ⟨(hxS n).2, _, (hW n).choose_spec.2⟩)
   exact Prod.ext hw₁p (tendsto_nhds_unique hlp
-    (((continuous_snd.comp continuous_snd).tendsto _).comp hxb |>.congr'
-      (hev.mono fun n hn ↦ hn.2)))
+    (((continuous_snd.comp continuous_snd).tendsto _).comp hxb))
 
 include h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ in
 /-- **A configuration broken at the source is an endpoint.** For a smooth Morse–Smale map `φ`, the

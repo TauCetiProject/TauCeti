@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Map.Compactification
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
-import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Collar
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
 import TauCeti.Topology.Homeomorph.Closure
 
@@ -25,8 +24,8 @@ value. For a critical point `p` of `f₀` and a critical point `r` of `f₁`, th
 pairs of a broken half-trajectory of `X₀` leaving `p` and a broken half-trajectory of `X₁` arriving
 at `r`, the image under `φ` of the end of the first being the start of the second. Its unbroken
 part is `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)`, of dimension `ind p - ind r`, and its boundary `∂N(p, r)`
-is made of the broken configurations. For the identity of `M` the results of this file are in
-`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Collar`.
+is made of the broken configurations. For the identity of `M`, the results of this file give those
+of `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Collar`.
 
 When `ind p ≤ ind r + 1`, a broken configuration is a composite of a rigid trajectory and a rigid
 configuration, so for levels dense between the critical values the boundary is finite
@@ -87,9 +86,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [T2Space M]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
-  [CompactSpace M'] [T2Space M']
-  {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {ι : Type*}
+  [CompactSpace M'] [T2Space M'] {ι : Type*}
+
+/-! ### Level points of unbroken half-trajectories -/
+
+section Levels
+
+variable {f₁ : M' → ℝ} {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {c₁ : ι → ℝ} {r : M'}
+
+/-- On an unbroken half-trajectory of `X₁` arriving at `r`, the point on the level `c₁ j₁` is the
+point of the `X₁`-orbit of its end on that level. -/
+theorem lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
+    {j₁ : (-c₁) ⁻¹' Iio ((-f₁) r)} {v : M' × ((-c₁) ⁻¹' Iio ((-f₁) r) → M')}
+    (hv : v ∈ (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁))) :
+    hX₁.lowerLevelPoint (c₁ j₁) v.1 = v.2 j₁ := by
+  obtain ⟨hy, hv⟩ := (hX₁.neg hf₁).mem_morseUnstableRecords.1 hv
+  rw [hX₁.lowerLevelPoint_eq_upperLevelPoint_neg hf₁
+    ((hX₁.stableSet_eq_unstableSet_neg hf₁ r).symm ▸ hy) (neg_lt_neg_iff.1 j₁.property), hv j₁]
+  simp only [Set.domRestrict_apply, Pi.neg_apply]
+
+end Levels
+
+variable {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x}
   {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
   {hf₁ : IsMorse 𝓘(ℝ, E') f₁} {φ : C(M, M')} {c₀ c₁ : ι → ℝ}
   {p : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
