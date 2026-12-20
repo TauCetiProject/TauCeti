@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicGeometry.NormalCrossings.Basic
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
-import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
@@ -21,10 +20,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
-import TauCeti.Data.Set.Lattice
 
 /-!
-# Relative strict normal crossings divisors
+# Relative strict and relative normal crossings divisors
 
 Let `f : X ⟶ S` be a smooth morphism of schemes. A finite family of ideal sheaves `C = (D_i)` on
 `X` is *relatively transverse over `S`* (`AlgebraicGeometry.Scheme.SNCData.IsRelativeTransverse`)
@@ -575,7 +573,7 @@ theorem isRelativeNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite
     (fun v ↦ (D.comap v).IsRelativeStrictNormalCrossings (v ≫ f)) ?_ ?_ u hcov ?_
   · rw [(D.comap_eq_top_iff _).mpr (Scheme.Opens.ι_preimage_self D.support.compl)]
     exact isRelativeStrictNormalCrossings_top _
-  · intro V g hg
+  · intro κ _ V g hg
     apply isRelativeStrictNormalCrossings_sigma V
     intro i
     rw [← comap_comp, Sigma.ι_comp_desc, ← Category.assoc, Sigma.ι_comp_desc]

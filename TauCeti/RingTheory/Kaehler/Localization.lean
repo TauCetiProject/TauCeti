@@ -40,7 +40,7 @@ its maximal ideal to `A` while preserving linear independence of its differentia
 cotangent fibre over the residue field and the product up to a unit of `L`.
 
 ## Main results
-* `KaehlerDifferential.exists_lift_linearIndependent_tmul_D`: lift a family with independent
+* `TauCeti.KaehlerDifferential.exists_lift_linearIndependent_tmul_D`: lift a family with independent
   differentials from a local ring to the original ring.
 
 * `TauCeti.KaehlerDifferential.range_map_eq_localized₀_range`: localization of differentials
@@ -193,11 +193,6 @@ theorem exists_sub_one_mem_and_basis_localizationAway [Module.Finite A Ω[A⁄R]
 
 end Basis
 
-end KaehlerDifferential
-
-end TauCeti
-
-namespace KaehlerDifferential
 
 open IsLocalRing TensorProduct
 
@@ -241,3 +236,5 @@ theorem exists_lift_linearIndependent_tmul_D (M : Submonoid A)
 end Lift
 
 end KaehlerDifferential
+
+end TauCeti

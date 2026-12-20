@@ -72,7 +72,7 @@ public section
 
 open CategoryTheory Limits IsLocalRing
 
-universe u
+universe u v
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
@@ -135,10 +135,10 @@ section Cover
 
 /-- Glue étale witnesses for a property stable under finite coproducts. The complement
 of the support supplies the remaining summand, so the resulting morphism is surjective. -/
-theorem exists_surjective_etale_of_finite_family {ι : Type*} [Finite ι] {U : ι → Scheme.{u}}
+theorem exists_surjective_etale_of_finite_family {ι : Type v} [Finite ι] {U : ι → Scheme.{u}}
     (D : X.IdealSheafData) (P : ∀ {Y : Scheme.{u}}, (Y ⟶ X) → Prop)
     (htop : P (Scheme.Opens.ι (X := X) D.support.compl))
-    (hsigma : ∀ (V : Option ι → Scheme.{u}) (g : ∀ i, V i ⟶ X),
+    (hsigma : ∀ {κ : Type v} [Finite κ] (V : κ → Scheme.{u}) (g : ∀ i, V i ⟶ X),
       (∀ i, P (g i)) → P (Sigma.desc g))
     (f : ∀ i, U i ⟶ X) [∀ i, Etale (f i)]
     (hcov : (D.support : Set X) ⊆ ⋃ i, Set.range (f i))
@@ -187,7 +187,7 @@ theorem isNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite ι] {U 
     (fun v ↦ (D.comap v).IsStrictNormalCrossings) ?_ ?_ f hcov ?_
   · rw [(D.comap_eq_top_iff _).mpr (Scheme.Opens.ι_preimage_self D.support.compl)]
     exact isStrictNormalCrossings_top
-  · intro V g hg
+  · intro κ _ V g hg
     apply isStrictNormalCrossings_sigma V
     intro i
     rw [← comap_comp, Sigma.ι_comp_desc]
