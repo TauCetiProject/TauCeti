@@ -65,17 +65,18 @@ theorem charmatrixProd_succ_last {d : ℕ} (X : Fin (d + 1) → Matrix n n R) :
 /-- The determinant of `charmatrixProd X` is the product of the characteristic polynomials. -/
 @[simp] theorem det_charmatrixProd {d : ℕ} (X : Fin d → Matrix n n R) :
     (charmatrixProd X).det = ∏ i : Fin d, (X i).charpoly := by
-  change Matrix.detMonoidHom (charmatrixProd X) = _
+  rw [← Matrix.coe_detMonoidHom]
   unfold charmatrixProd
   rw [map_list_prod, List.map_ofFn, List.prod_ofFn]
-  rfl
+  simp [Matrix.coe_detMonoidHom, Matrix.charpoly]
 
 /-- Simultaneous conjugation by an invertible matrix conjugates `charmatrixProd X`. -/
 theorem charmatrixProd_units_conj {d : ℕ} (G : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) :
     charmatrixProd (fun i ↦ (G : Matrix n n R) * X i * (↑G⁻¹ : Matrix n n R)) =
       (G : Matrix n n R).map C * charmatrixProd X * (↑G⁻¹ : Matrix n n R).map C := by
   let g := ConjAct.toConjAct (Matrix.GeneralLinearGroup.map C G)
-  change _ = g • charmatrixProd X
+  rw [show (G : Matrix n n R).map C * charmatrixProd X * (↑G⁻¹ : Matrix n n R).map C =
+      g • charmatrixProd X by rw [ConjAct.units_smul_def]; rfl]
   unfold charmatrixProd
   rw [List.smul_prod', List.map_ofFn]
   congr 2
@@ -105,7 +106,7 @@ theorem charmatrixProd_diagonal {d : ℕ} (a : Fin d → n → R) :
     rw [List.prod_ofFn]
     exact funext fun k ↦ (Finset.prod_apply k Finset.univ f).symm
   rw [he]
-  change _ = diagonalRingHom n R[X] _
+  rw [← Matrix.diagonalRingHom_apply]
   rw [map_list_prod, List.map_ofFn, charmatrixProd]
   congr 2
   funext i
