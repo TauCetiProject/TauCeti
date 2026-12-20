@@ -61,10 +61,10 @@ single simple factor and for all weights of `M`; the alcove of a weight lattice 
 * `RootPairing.Base.neg_longestElement_smul_mem_levelAlcove`: **`C_ℓ` is stable under `-w₀`**,
   which on the simple objects of the semisimplified category is taking duals.
 * `RootPairing.Base.levelAlcove_add_corootKer`: **`C_ℓ + X^W = C_ℓ`**, for the weights `X^W`
-  killed by every coroot.
-* `RootPairing.Base.finite_image_mkQ_levelAlcove`: **`C_ℓ / X^W` is finite**.
-* `RootPairing.Base.finite_levelAlcove_iff`: **a nonempty `C_ℓ` is finite exactly in the semisimple
-  case** `X^W = 0`.
+  killed by every coroot. This needs no irreducibility: for a reductive datum such as `GL_n`,
+  whose root pairing is not irreducible, `X^W ≠ 0`.
+* `RootPairing.Base.finite_levelAlcove`: **`C_ℓ` is finite** for an irreducible root pairing, where
+  `X^W = 0`.
 
 ## References
 
@@ -260,54 +260,40 @@ theorem coroot'_lt_of_mem_levelAlcove {ℓ : ℕ} {x : M} (hx : x ∈ b.levelAlc
       _ < ℓ := hx.2
   · exact hρ.trans_le (coroot'_le_coroot'_highestShortRoot hdom i) |>.trans hx.2
 
-/-- **`C_ℓ / X^W` is finite**: the alcove has finitely many images modulo the weights killed by
-every coroot. Such an image is determined by the values of the simple coroots, which are natural
-numbers below `ℓ` on `C_ℓ`. -/
-theorem finite_image_mkQ_levelAlcove (ℓ : ℕ) :
-    (P.corootKer.mkQ '' b.levelAlcove ℓ).Finite := by
-  -- `L` records the values of the simple coroots, and its kernel is `P.corootKer`.
+omit [Fintype ι] [P.IsCrystallographic] [Invertible (2 : R)] [LinearOrder R] [IsStrictOrderedRing R]
+  [P.IsReduced] in
+/-- An irreducible root pairing has no nonzero weight killed by every coroot: such weights form a
+submodule fixed pointwise by every reflection, which is not everything since `⟨α, α^∨⟩ = 2`. -/
+private theorem corootKer_eq_bot_of_isIrreducible : P.corootKer = ⊥ := by
+  by_contra h
+  have htop := IsIrreducible.eq_top_of_invtSubmodule_reflection P.corootKer (fun i ↦
+    (Module.End.mem_invtSubmodule _).mpr fun x hx ↦ by
+      rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+        reflection_apply_eq_self_of_mem_corootKer hx]
+      exact hx) h
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  have h2 := mem_corootKer.mp (htop ▸ Submodule.mem_top : P.root i ∈ P.corootKer) i
+  rw [root_coroot'_eq_pairing, pairing_same] at h2
+  exact two_ne_zero h2
+
+/-- **The alcove is finite**: a weight of `C_ℓ` is determined by the values of the simple coroots,
+which are natural numbers below `ℓ`, since an irreducible root pairing has no nonzero weight killed
+by every coroot. -/
+theorem finite_levelAlcove (ℓ : ℕ) : (b.levelAlcove ℓ).Finite := by
+  -- `L` records the values of the simple coroots, and it is injective.
   let L : M →ₗ[R] b.support → R := LinearMap.pi fun i ↦ P.coroot' i
-  have hker : LinearMap.ker L = P.corootKer := by
-    ext x
-    simp only [LinearMap.mem_ker, mem_corootKer, L, funext_iff, LinearMap.pi_apply,
-      Pi.zero_apply, Subtype.forall]
-    exact ⟨P.coroot'_eq_zero_of_forall_mem_support b, fun h i _ ↦ h i⟩
-  have hinj : Function.Injective (P.corootKer.liftQ L hker.ge) :=
-    LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ hker.le)
+  have hinj : Function.Injective L := by
+    refine LinearMap.ker_eq_bot.mp (eq_bot_iff.mpr fun x hx ↦ ?_)
+    rw [← corootKer_eq_bot_of_isIrreducible (P := P), mem_corootKer]
+    refine P.coroot'_eq_zero_of_forall_mem_support b fun i hi ↦ ?_
+    exact congrFun (LinearMap.mem_ker.mp hx) ⟨i, hi⟩
   refine Set.Finite.of_finite_image ?_ hinj.injOn
   refine (Set.Finite.pi' fun _ ↦ (Set.finite_Iio ℓ).image ((↑) : ℕ → R)).subset ?_
-  rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩ i
+  rintro _ ⟨x, hx, rfl⟩ i
   obtain ⟨n, hn⟩ := (mem_levelAlcove_iff.mp hx).1 i i.property
   have hlt := coroot'_lt_of_mem_levelAlcove hx i.property
   rw [hn] at hlt
   exact ⟨n, by exact_mod_cast hlt, by simp [L, hn]⟩
-
-/-- **In the semisimple case the alcove is finite**: when no nonzero weight is killed by every
-coroot, `C_ℓ` is finite. -/
-theorem finite_levelAlcove_of_corootKer_eq_bot (h : P.corootKer = ⊥) (ℓ : ℕ) :
-    (b.levelAlcove ℓ).Finite :=
-  (b.finite_image_mkQ_levelAlcove ℓ).of_finite_image
-    (LinearMap.ker_eq_bot.mp (by rw [Submodule.ker_mkQ, h])).injOn
-
-/-- **A nonempty alcove is finite exactly in the semisimple case**: if a nonzero weight `z` is
-killed by every coroot, the alcove contains `λ + n z` for every `λ ∈ C_ℓ` and every `n`, and these
-are distinct since `M` is dual to `N`, so a nonempty `C_ℓ` is infinite. -/
-theorem finite_levelAlcove_iff {ℓ : ℕ} (hne : (b.levelAlcove ℓ).Nonempty) :
-    (b.levelAlcove ℓ).Finite ↔ P.corootKer = ⊥ := by
-  refine ⟨fun hfin ↦ ?_, fun h ↦ b.finite_levelAlcove_of_corootKer_eq_bot h ℓ⟩
-  by_contra hne'
-  obtain ⟨z, hz, hz0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne'
-  obtain ⟨x, hx⟩ := hne
-  -- `z` pairs nontrivially with some `y`, which separates the multiples of `z`.
-  obtain ⟨y, hy⟩ : ∃ y, P.toLinearMap z y ≠ 0 := by
-    by_contra! H
-    exact hz0 ((LinearMap.IsPerfPair.bijective_left P.toLinearMap).injective
-      (by ext y; simpa using H y))
-  refine Set.infinite_of_injective_forall_mem (f := fun n : ℕ ↦ x + n • z) (fun m n hmn ↦ ?_)
-    (fun n ↦ (add_mem_levelAlcove_iff (nsmul_mem hz n)).mpr hx) hfin
-  have h := congrArg (fun v ↦ P.toLinearMap v y) (add_left_cancel hmn)
-  simp only [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul] at h
-  exact_mod_cast mul_right_cancel₀ hy h
 
 omit [P.IsIrreducible] in
 /-- **The alcove in semisimple rank one**: when the base has a single simple root `α`, the
