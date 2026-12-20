@@ -45,6 +45,11 @@ class PrimrecRelationArity (L : Language.{u, v}) [Primcodable (Σ n, L.Relations
   /-- The arity of a relation symbol is primitive recursive. -/
   primrec_fst : Primrec (Sigma.fst : (Σ n, L.Relations n) → ℕ)
 
+/-- Algebraic languages have no relation symbols, so their relation arity is primitive recursive. -/
+instance {L : Language.{u, v}} [L.IsAlgebraic] [Primcodable (Σ n, L.Relations n)] :
+    L.PrimrecRelationArity where
+  primrec_fst := (Primrec.const 0).of_eq fun s => isEmptyElim s.2
+
 variable {L : Language.{u, v}} (A : Type w)
 
 section Encodable

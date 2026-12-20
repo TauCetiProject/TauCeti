@@ -184,6 +184,10 @@ variable (L α) in
 private def run (l : List ℕ) : Stack :=
   l.foldr (step L α) []
 
+private theorem run_cons (e : ℕ) (l : List ℕ) :
+    run L α (e :: l) = step L α e (run L α l) :=
+  (rfl)
+
 /-- The code of the prenex formula with quantifiers `q` (`true` for `∀`) and matrix of code
 `c`. -/
 private def quantify (q : List Bool) (c : ℕ) : ℕ :=
@@ -325,6 +329,10 @@ private theorem reduceTop_inl_of_mod_eq_three {e : ℕ} (he : e % 4 = 3)
     reduceTop L α (Sum.inl e :: S) = reduceNumber L α (e / 4) S := by
   simp [reduceTop, he]
 
+private theorem reduceTop_inr (d : Data) (S : Stack) :
+    reduceTop L α (Sum.inr d :: S) = Sum.inr d :: S :=
+  (rfl)
+
 private theorem step_of_mod_eq_one {e : ℕ} (he : e % 4 = 1) (S : Stack) :
     step L α e S = pushRel L e S := by
   simp [step, he]
@@ -343,37 +351,17 @@ private theorem reduceTop_run_append_of_forall {T : List ℕ} (hT : ∀ e ∈ T,
   | nil => simp
   | cons e T ih =>
     have he : e % 2 = 0 := hT e (by simp)
-    rw [List.cons_append, run, List.foldr_cons, ← run,
+    rw [List.cons_append, run_cons,
       step_of_mod_ne_one (L := L) (α := α) (by omega),
       reduceTop_inl_of_mod_ne_three (L := L) (α := α) (by omega),
       ih fun e he => hT e (by simp [he]), List.map_cons, List.cons_append]
-
-/-- The code of a term letter. -/
-private theorem encode_inl_letter {k : ℕ} (t : L.Term (α ⊕ Fin k)) :
-    encode (Sum.inl ⟨k, t⟩ : (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)) =
-      2 * Nat.pair k (encode t) := by
-  rw [encode_inl, encode_sigma_val, encode_nat]
-
-/-- The code of a number letter. -/
-private theorem encode_inr_inr_letter (j : ℕ) :
-    encode (Sum.inr (Sum.inr j) : (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)) =
-      4 * j + 3 := by
-  simp only [encode_inr, encode_nat]
-  omega
-
-/-- The code of a relation letter. -/
-private theorem encode_inr_inl_letter (R : Σ n, L.Relations n) :
-    encode (Sum.inr (Sum.inl R) : (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)) =
-      4 * encode R + 1 := by
-  simp only [encode_inr, encode_inl]
-  omega
 
 /-- The stack after reading a number letter that is not the number of bound variables of an
 atomic formula. -/
 private theorem reduceTop_run_cons_number (j : ℕ) (l : List ℕ) :
     reduceTop L α (run L α ((4 * j + 3) :: l)) =
       reduceNumber L α j (reduceTop L α (run L α l)) := by
-  rw [run, List.foldr_cons, ← run, step_of_mod_ne_one (L := L) (α := α) (by omega),
+  rw [run_cons, step_of_mod_ne_one (L := L) (α := α) (by omega),
     reduceTop_inl_of_mod_eq_three (L := L) (α := α) (by omega)]
   congr 1
   omega
@@ -385,18 +373,14 @@ private theorem popFormula_reduceTop_run {n : ℕ} (φ : L.BoundedFormula α n) 
       (prenexData φ, reduceTop L α (run L α l)) := by
   induction φ generalizing l with
   | falsum =>
-    rw [listEncode, List.map_singleton, encode_inr_inr_letter, List.singleton_append,
-      reduceTop_run_cons_number, reduceNumber, popFormula_inr, prenexData]
+    simp only [listEncode, List.map_singleton, encode_inr_inr_letter, List.singleton_append]
+    rw [reduceTop_run_cons_number, reduceNumber, popFormula_inr, prenexData]
   | @equal n t₁ t₂ =>
-    simp only [listEncode, List.map_cons, List.map_nil, encode_inl_letter, List.cons_append,
-      List.nil_append]
-    rw [run, List.foldr_cons, List.foldr_cons, ← run,
-      step_of_mod_ne_one (L := L) (α := α) (by omega),
-      step_of_mod_ne_one (L := L) (α := α) (by omega),
-      reduceTop_inl_of_mod_ne_three (L := L) (α := α) (by omega),
-      reduceTop_inl_of_mod_ne_three (L := L) (α := α) (by omega),
-      popFormula_inl_inl, eqData, prenexData, code_def, ← encode_list_map_encode]
-    simp [listEncode]
+    simp only [listEncode, List.map_cons, List.map_nil, encode_inl_letter]
+    rw [reduceTop_run_append_of_forall
+      (T := [2 * Nat.pair n (encode t₁), 2 * Nat.pair n (encode t₂)]) (by simp)]
+    simp [popFormula_inl_inl, eqData, prenexData, code_def, ← encode_list_map_encode,
+      listEncode]
   | @rel n k R ts =>
     set T := (List.finRange k).map fun i => encode
       (Sum.inl ⟨n, ts i⟩ : (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ))
@@ -405,24 +389,24 @@ private theorem popFormula_reduceTop_run {n : ℕ} (φ : L.BoundedFormula α n) 
         (4 * encode (⟨k, R⟩ : Σ n, L.Relations n) + 1) :: (4 * n + 3) :: T := by
       simp [listEncode, T, ← encode_inr_inl_letter (L := L) (α := α),
         ← encode_inr_inr_letter (L := L) (α := α)]
-    rw [hcode, List.cons_append, List.cons_append, run, List.foldr_cons, List.foldr_cons, ← run,
-      step_of_mod_ne_one (L := L) (α := α) (e := 4 * n + 3) (by omega),
+    simp only [hcode, List.cons_append, run_cons]
+    rw [step_of_mod_ne_one (L := L) (α := α) (e := 4 * n + 3) (by omega),
       reduceTop_run_append_of_forall hT2,
       step_of_mod_eq_one (L := L) (α := α) (e := 4 * encode (⟨k, R⟩ : Σ n, L.Relations n) + 1)
-        (by omega), pushRel_inl,
-      relArity_four_mul_encode_add_one, List.take_left' (by simp [T]),
-      List.drop_left' (by simp [T])]
-    simp only [List.map_map, Sum.elim_comp_inl, List.map_id]
+        (by omega), pushRel_inl, relArity_four_mul_encode_add_one]
+    have hlen : (T.map (Sum.inl : ℕ → ℕ ⊕ Data)).length = k := by simp [T]
+    simp only [List.take_left' hlen, List.drop_left' hlen,
+      List.map_map, Sum.elim_comp_inl, List.map_id, reduceTop_inr, popFormula_inr]
+    simp only [prenexData, code_def, encode_prod_val, encode_nat,
+      ← encode_list_map_encode (rel R ts).listEncode, hcode]
     rw [show (4 * n + 3) / 4 = n by omega]
-    rw [reduceTop, List.headI_cons, Sum.elim_inr, popFormula_inr, prenexData, code_def,
-      encode_prod_val, encode_nat, ← encode_list_map_encode (rel R ts).listEncode, hcode]
   | imp φ ψ ih₁ ih₂ =>
-    rw [listEncode, List.map_append, List.map_cons, encode_inr_inr_letter, List.cons_append,
-      List.cons_append, List.append_assoc, reduceTop_run_cons_number, reduceNumber, ih₁, ih₂,
-      popFormula_inr, prenexData]
+    simp only [listEncode, List.map_append, List.map_cons, encode_inr_inr_letter,
+      List.cons_append, List.append_assoc]
+    rw [reduceTop_run_cons_number, reduceNumber, ih₁, ih₂, popFormula_inr, prenexData]
   | all φ ih =>
-    rw [listEncode, List.map_cons, encode_inr_inr_letter, List.cons_append,
-      reduceTop_run_cons_number, reduceNumber, ih, popFormula_inr, prenexData]
+    simp only [listEncode, List.map_cons, encode_inr_inr_letter, List.cons_append]
+    rw [reduceTop_run_cons_number, reduceNumber, ih, popFormula_inr, prenexData]
 
 /-- The code of the prenex normal form of a formula is `TauCeti.FormulaCode.toPrenex` applied to
 the code of the formula. -/
