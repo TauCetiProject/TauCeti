@@ -58,16 +58,12 @@ theorem iteratedPerronSum_eq_sum_indicator [CompleteSpace E] (a : ℕ → E) (j 
       (Ici (n : ℝ)).indicator (fun s ↦ ((s - n) ^ j / (j.factorial : ℝ)) • a n) t := by
   induction j generalizing t with
   | zero =>
-    rw [iteratedPerronSum_zero]
-    refine (Finset.sum_congr rfl fun n hn ↦ ?_).trans
-      (Finset.sum_subset (Finset.Icc_subset_Icc_right hN) fun n hn hnot ↦ ?_)
-    · obtain ⟨hn, hnt⟩ := Finset.mem_Icc.mp hn
-      have hnt : (n : ℝ) ≤ t := (Nat.le_floor_iff' (Nat.ne_zero_of_lt hn)).mp hnt
-      simp only [indicator_of_mem (mem_Ici.mpr hnt), pow_zero, Nat.factorial_zero,
-        Nat.cast_one, div_one, one_smul]
-    · have hnt : ¬ (n : ℝ) ≤ t :=
-        fun h ↦ hnot (Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hn).1, Nat.le_floor h⟩)
-      exact indicator_of_notMem hnt _
+    rw [iteratedPerronSum_zero, ← Finset.sum_indicator_subset a (Finset.Icc_subset_Icc_right hN)]
+    refine Finset.sum_congr rfl fun n hn ↦ Set.indicator_eq_indicator ?_ ?_
+    · have hn := (Finset.mem_Icc.mp hn).1
+      simp only [Finset.mem_coe, Finset.mem_Icc, hn, true_and, mem_Ici,
+        Nat.le_floor_iff' (Nat.ne_zero_of_lt hn)]
+    · simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, one_smul]
   | succ j ih =>
     rw [iteratedPerronSum_succ,
       intervalIntegral.integral_congr fun s hs ↦ ih (by
