@@ -219,6 +219,7 @@ theorem map_id :
     Category.id_comp]
 
 /-- Composition of equivariant maps on coordinates reverses on affine quotients. -/
+@[reassoc]
 theorem map_comp (ψ : B →ₐ[R] C)
     (hψ : ∀ b : B, Comodule.coact (R := R) (C := H) (ψ b) =
       Algebra.TensorProduct.map ψ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) b))
