@@ -497,21 +497,13 @@ theorem inverseTranspose_mem_columnRowFixingSubgroup_iff {P Q : Set ι} {g : GL 
 
 open GeneralLinearGroup in
 /-- The inverse transpose `g ↦ (g⁻¹)ᵀ` maps `G^(P,Q)` onto `G^(Q,P)`. -/
+@[simp]
 theorem map_inverseTranspose_columnRowFixingSubgroup (P Q : Set ι) :
-    (columnRowFixingSubgroup R P Q).map (inverseTranspose : GL ι R ≃* GL ι R).toMonoidHom =
+    (columnRowFixingSubgroup R P Q).map ((inverseTranspose : GL ι R ≃* GL ι R) : GL ι R →* GL ι R) =
       columnRowFixingSubgroup R Q P := by
   ext g
-  rw [Subgroup.mem_map_equiv, inverseTranspose_symm,
+  rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, inverseTranspose_symm,
     ← inverseTranspose_mem_columnRowFixingSubgroup_iff, inverseTranspose_inverseTranspose]
-
-open GeneralLinearGroup in
-/-- `map_inverseTranspose_columnRowFixingSubgroup` with the inverse transpose written as a
-coerced monoid homomorphism, the form in which `simp` meets the image of `G^(P,Q)`. -/
-@[simp]
-theorem map_coe_inverseTranspose_columnRowFixingSubgroup (P Q : Set ι) :
-    (columnRowFixingSubgroup R P Q).map ((inverseTranspose : GL ι R ≃* GL ι R) : GL ι R →* GL ι R) =
-      columnRowFixingSubgroup R Q P :=
-  map_inverseTranspose_columnRowFixingSubgroup R P Q
 
 end CommSemiring
 
