@@ -82,8 +82,8 @@ def moduleSpecΓPullback :
         (Functor.leftUnitor (pullback (Spec.map φ))).hom)
       (moduleSpecΓFunctor (R := S))
 
-/-- Express affine base change as a composite of whiskered natural transformations
-to check compatibility with the monoidal structures. -/
+/-- Affine base change is the composite of the whiskered unit, associators, the inverse
+tilde pullback comparison and the whiskered counit. -/
 theorem moduleSpecΓPullback_def :
     moduleSpecΓPullback φ =
       whiskerLeft (moduleSpecΓFunctor (R := R))

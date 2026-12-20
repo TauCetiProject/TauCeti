@@ -287,7 +287,8 @@ instance preservesFiniteLimits_tensorLeft_tilde_free (R : CommRingCat.{u}) (I : 
       (show (Spec R).Modules from _root_.SheafOfModules.free I) := tildeFinsupp I
   exact preservesFiniteLimits_of_natIso ((curriedTensor (Spec R).Modules).mapIso e.symm)
 
-/-- Inverting `tilde_μ_app_top_toOpen` computes `δ (tilde.functor A)` on pure tensors. -/
+/-- On global sections, the inverse tensor comparison sends the section of `m ⊗ₜ n` to
+the product of the sections of `m` and `n`. -/
 theorem tilde_δ_app_top_toOpen {A : CommRingCat.{u}} (M N : ModuleCat.{u} A)
     (m : M) (n : N) :
     (δ (tilde.functor A) M N).app ⊤ (tilde.toOpen (M ⊗ N) ⊤ (m ⊗ₜ n)) =

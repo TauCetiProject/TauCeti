@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
-public import TauCeti.CategoryTheory.Monoidal.Subcategory
 
 /-!
 # Functorial pullback of finite locally free sheaves
@@ -188,62 +187,6 @@ theorem pullbackUnitIso_inv_hom (f : X ⟶ Y) :
 section Monoidal
 
 variable (f : X ⟶ Y)
-
-/-- Pullback of finite locally free sheaves along any scheme morphism is strong symmetric
-monoidal, lifted from `Scheme.Modules.pullbackBraided`. -/
-instance pullbackBraided : (pullback f).Braided := by
-  let F : FiniteLocallyFreeSheaf Y ⥤ X.Modules :=
-    (Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f
-  let H := (Scheme.Modules.isFiniteLocallyFree X).lift F
-    (fun E ↦ Scheme.Modules.isFiniteLocallyFree_pullback f E.property)
-  letI : H.Braided := ObjectProperty.braidedLift _ F _
-  let i : H ≅ pullback f :=
-    NatIso.ofComponents (fun E ↦ ObjectProperty.isoMk _ (eqToIso (pullback_obj_obj f E).symm))
-      fun {E F'} φ ↦ by
-        apply ObjectProperty.hom_ext
-        -- Compare lifted and canonical pullback maps across the full-subcategory wrapper.
-        change (Scheme.Modules.pullback f).map φ.hom ≫ eqToHom (pullback_obj_obj f F').symm =
-          eqToHom (pullback_obj_obj f E).symm ≫ ((pullback f).map φ).hom
-        rw [pullback_map_hom]
-        simp
-  letI : (pullback f).Monoidal := Functor.Monoidal.transport i
-  letI : NatTrans.IsMonoidal i.hom := Functor.Monoidal.natTransIsMonoidal_of_transport i
-  exact { toMonoidal := inferInstance
-          braided := (Functor.LaxBraided.ofNatIso i).braided }
-
-/-- The inverse tensor comparison of pullback of finite locally free sheaves is the module
-comparison, transported along `pullback_obj_obj`. -/
-@[simp]
-theorem pullback_δ_hom (E F : FiniteLocallyFreeSheaf Y) :
-    (δ (pullback f) E F).hom =
-      eqToHom (pullback_obj_obj f (E ⊗ F)) ≫
-        δ (Scheme.Modules.pullback f) E.obj F.obj ≫
-        (eqToHom (pullback_obj_obj f E).symm ⊗ₘ eqToHom (pullback_obj_obj f F).symm) := by
-  -- Transport along the isomorphism in `pullbackBraided` without unfolding `pullback`.
-  change (eqToHom (pullback_obj_obj f (E ⊗ F)) ≫
-    δ ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f) E F) ≫ _ = _
-  have hδ : δ ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f) E F =
-      δ (Scheme.Modules.pullback f) E.obj F.obj :=
-    (congrArg (· ≫ δ (Scheme.Modules.pullback f) E.obj F.obj)
-      ((Scheme.Modules.pullback f).map_id (E.obj ⊗ F.obj))).trans (Category.id_comp _)
-  rw [Category.assoc, hδ]
-  simp [ObjectProperty.isoMk_hom, eqToIso.hom]
-
-/-- The inverse unit comparison of pullback of finite locally free sheaves is
-`Scheme.Modules.pullbackObjUnitIso`. -/
-@[simp]
-theorem pullback_η_hom :
-    (η (pullback f)).hom =
-      eqToHom (pullback_obj_obj f (𝟙_ _)) ≫ (Scheme.Modules.pullbackObjUnitIso f).hom := by
-  -- Transport along the isomorphism in `pullbackBraided` without unfolding `pullback`.
-  change eqToHom (pullback_obj_obj f (𝟙_ _)) ≫
-    η ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f) = _
-  have hη : η ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f) =
-      (Scheme.Modules.pullbackObjUnitIso f).hom :=
-    (congrArg (· ≫ η (Scheme.Modules.pullback f))
-      ((Scheme.Modules.pullback f).map_id (𝟙_ Y.Modules))).trans
-        ((Category.id_comp _).trans (Scheme.Modules.pullback_η f))
-  rw [hη]
 
 /-- The tensor comparison of pullback of finite locally free sheaves inverts the module
 comparison, transported along `pullback_obj_obj`. -/

@@ -120,9 +120,8 @@ instance finiteProjectiveEquiv_isMonoidal : (finiteProjectiveEquiv R).IsMonoidal
 theorem finiteProjectiveEquiv_inverse_ε_hom :
     (ε (finiteProjectiveEquiv R).inverse).hom = ε (moduleSpecΓFunctor (R := R)) := by
   -- The inverse unit is the adjunction unit followed by the image of the counit map.
-  rw [show ε (finiteProjectiveEquiv R).inverse =
-      (finiteProjectiveEquiv R).unitIso.hom.app _ ≫
-        (finiteProjectiveEquiv R).inverse.map (η (finiteProjectiveEquiv R).functor) from rfl,
+  rw [Adjunction.IsMonoidal.leftAdjoint_ε (adj := (finiteProjectiveEquiv R).toAdjunction),
+    Equivalence.toAdjunction_unit,
     ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_unitIso_hom_app_hom,
     finiteProjectiveEquiv_inverse_map_hom, finiteProjectiveEquiv_functor_η_hom]
   rfl
@@ -134,12 +133,8 @@ theorem finiteProjectiveEquiv_inverse_μ_hom (E F : FiniteLocallyFreeSheaf (Spec
     (μ (finiteProjectiveEquiv R).inverse E F).hom =
       μ (moduleSpecΓFunctor (R := R)) E.obj F.obj := by
   -- The inverse tensor comparison uses the unit, the forward δ and both counit components.
-  rw [show μ (finiteProjectiveEquiv R).inverse E F =
-      (finiteProjectiveEquiv R).unitIso.hom.app _ ≫
-        (finiteProjectiveEquiv R).inverse.map
-          (δ (finiteProjectiveEquiv R).functor _ _ ≫
-            ((finiteProjectiveEquiv R).counitIso.hom.app E ⊗ₘ
-              (finiteProjectiveEquiv R).counitIso.hom.app F)) from rfl,
+  rw [Adjunction.IsMonoidal.leftAdjoint_μ (adj := (finiteProjectiveEquiv R).toAdjunction),
+    Equivalence.toAdjunction_unit, Equivalence.toAdjunction_counit,
     ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_unitIso_hom_app_hom,
     finiteProjectiveEquiv_inverse_map_hom, ObjectProperty.FullSubcategory.comp_hom,
     finiteProjectiveEquiv_functor_δ_hom]

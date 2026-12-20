@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+public import TauCeti.CategoryTheory.Monoidal.Subcategory
 
 /-!
 # Finite locally free sheaves on a scheme
@@ -285,6 +286,42 @@ instance : (toFinitelyPresented X).Full :=
 
 instance : (toFinitelyPresented X).Faithful :=
   ObjectProperty.faithful_ιOfLE _
+
+section Monoidal
+
+open Functor.OplaxMonoidal
+
+variable {X} {Y : Scheme.{u}} (f : X ⟶ Y)
+
+/-- Pullback of finite locally free sheaves along any scheme morphism is strong symmetric
+monoidal, lifted from `Scheme.Modules.pullbackBraided`. -/
+instance pullbackBraided : (pullback f).Braided := by
+  rw [pullback_def]
+  exact ObjectProperty.braidedLift _ _ _
+
+/-- The inverse tensor comparison of pullback of finite locally free sheaves is the module
+comparison, transported along `pullback_obj_obj`. -/
+@[simp]
+theorem pullback_δ_hom (E F : FiniteLocallyFreeSheaf Y) :
+    (δ (pullback f) E F).hom =
+      eqToHom (pullback_obj_obj f (E ⊗ F)) ≫
+        δ (Scheme.Modules.pullback f) E.obj F.obj ≫
+        (eqToHom (pullback_obj_obj f E).symm ⊗ₘ eqToHom (pullback_obj_obj f F).symm) := by
+  change δ ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f) E F =
+    𝟙 _ ≫ δ (Scheme.Modules.pullback f) E.obj F.obj ≫ (𝟙 _ ⊗ₘ 𝟙 _)
+  simp [Functor.OplaxMonoidal.comp_δ]
+
+/-- The inverse unit comparison of pullback of finite locally free sheaves is
+`Scheme.Modules.pullbackObjUnitIso`. -/
+@[simp]
+theorem pullback_η_hom :
+    (η (pullback f)).hom =
+      eqToHom (pullback_obj_obj f (𝟙_ _)) ≫ (Scheme.Modules.pullbackObjUnitIso f).hom := by
+  change η ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f) =
+    𝟙 _ ≫ (Scheme.Modules.pullbackObjUnitIso f).hom
+  simp [Functor.OplaxMonoidal.comp_η, Scheme.Modules.pullback_η]
+
+end Monoidal
 
 end FiniteLocallyFreeSheaf
 
