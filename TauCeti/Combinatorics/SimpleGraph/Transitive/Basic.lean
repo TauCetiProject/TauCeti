@@ -47,7 +47,7 @@ two orbits exchanged by reversal, and each vertex is the tail of equally many da
 * `SimpleGraph.IsEdgeTransitive.exists_orbit_bipartition`: an edge-transitive graph without
   isolated vertices that is not vertex-transitive has a proper `2`-colouring whose colour classes
   are the automorphism orbits.
-* `SimpleGraph.IsVertexTransitive.exists_isRegularOfDegree`: a locally finite nonempty
+* `SimpleGraph.IsVertexTransitive.exists_isRegularOfDegree`: a locally finite 
   vertex-transitive graph is regular.
 * `SimpleGraph.even_degree_of_not_isArcTransitive`: a finite vertex- and edge-transitive graph
   that is not arc-transitive has even degrees.

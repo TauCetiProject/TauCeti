@@ -192,12 +192,12 @@ private lemma forall_mem_support_of_degree_le_two [G.LocallyFinite] (hconn : G.C
   obtain ⟨i, hi, hile⟩ := Walk.mem_support_iff_exists_getVert.mp ha
   rcases Nat.eq_zero_or_pos i with rfl | hipos
   · rw [Walk.getVert_zero] at hi
-    exact hb (hp.mem_support_of_adj_start hmax (hi ▸ hab.symm))
+    exact hb (hp.mem_support_of_forall_length_le_of_adj (hmax _ _) (hi ▸ hab.symm))
   rcases eq_or_lt_of_le hile with hlast | hlt
   · -- `a` is the last vertex of `p`, so `b` could be appended to the reversed path.
     rw [hlast, Walk.getVert_length] at hi
-    have hbmem := hp.reverse.mem_support_of_adj_start
-      (by simpa only [Walk.length_reverse] using hmax) (hi ▸ hab.symm)
+    have hbmem := hp.reverse.mem_support_of_forall_length_le_of_adj
+      (by simpa only [Walk.length_reverse] using hmax _ _) (hi ▸ hab.symm)
     exact hb (by simpa using hbmem)
   -- `a` is an interior vertex: its two neighbours along `p`, together with `b`, are three.
   obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩

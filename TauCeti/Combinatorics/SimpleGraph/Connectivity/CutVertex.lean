@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Graph.Connectivity.CutVertex
 
 import TauCeti.Combinatorics.Graph.Connectivity.Walk.Maps
 import Mathlib.Data.Set.Finite.Lattice
+import TauCeti.Combinatorics.SimpleGraph.Paths
 
 /-!
 # Cut vertices of simple graphs
@@ -253,6 +254,54 @@ theorem Walk.IsPath.not_isCutVertex_induce_union_support (hconn : (G.induce B).C
   · exact hr y hy
 
 end Induce
+
+/-- If every neighbour of the start of a path lies on that path, then the start is not a cut
+vertex. -/
+theorem Walk.IsPath.not_isCutVertex_of_forall_adj_mem_support {G : SimpleGraph V} {u v : V}
+    {p : G.Walk u v}
+    (hp : p.IsPath) (hnbr : ∀ z, G.Adj z u → z ∈ p.support) : ¬G.IsCutVertex u := by
+  classical
+  rw [isCutVertex_iff_exists_forall_walk_mem_support]
+  rintro ⟨x, y, hxu, hyu, ⟨r₀⟩, hall⟩
+  have hru : u ∈ r₀.support := hall r₀
+  have hrx : G.Reachable x u := ⟨r₀.takeUntil u hru⟩
+  have hry : G.Reachable y u := ⟨(r₀.dropUntil u hru).reverse⟩
+  -- Any vertex other than `u` that reaches `u` reaches `v` without passing through `u`.
+  have hreach : ∀ z, z ≠ u → G.Reachable z u → ∃ q : G.Walk z v, u ∉ q.support := by
+    intro z hzu hrz
+    obtain ⟨r, hr⟩ := hrz.exists_isPath
+    have hrnil : ¬r.Nil := Walk.not_nil_of_ne hzu
+    have hend : G.Adj r.penultimate u := r.adj_penultimate hrnil
+    have hmem : r.penultimate ∈ p.support := hnbr _ hend
+    have hpen : r.penultimate ≠ u := hend.ne
+    have hu_not : u ∉ r.dropLast.support := by
+      intro hu
+      have hnd := hr.support_nodup
+      rw [← Walk.dropLast_support_concat r, List.nodup_append'] at hnd
+      rw [Walk.support_dropLast hrnil] at hu
+      exact hnd.2.2 hu (by simp)
+    have hu_drop : u ∉ (p.dropUntil r.penultimate hmem).support :=
+      hp.start_notMem_support_dropUntil hmem hpen
+    refine ⟨r.dropLast.append (p.dropUntil r.penultimate hmem), ?_⟩
+    rw [Walk.mem_support_append_iff]
+    rintro (h | h)
+    · exact hu_not h
+    · exact hu_drop h
+  obtain ⟨qx, hqx⟩ := hreach x hxu hrx
+  obtain ⟨qy, hqy⟩ := hreach y hyu hry
+  have := hall (qx.append qy.reverse)
+  rw [Walk.mem_support_append_iff] at this
+  rcases this with h | h
+  · exact hqx h
+  · exact hqy (by simpa using h)
+
+/-- The first vertex of a longest path is not a cut vertex. -/
+theorem not_isCutVertex_of_forall_length_le {G : SimpleGraph V} {u v : V} {p : G.Walk u v}
+    (hp : p.IsPath)
+    (hmax : ∀ (a b : V) (q : G.Walk a b), q.IsPath → q.length ≤ p.length) :
+    ¬G.IsCutVertex u :=
+  hp.not_isCutVertex_of_forall_adj_mem_support fun _ hz ↦
+    hp.mem_support_of_forall_length_le_of_adj (hmax _ _) hz
 
 end SimpleGraph
 

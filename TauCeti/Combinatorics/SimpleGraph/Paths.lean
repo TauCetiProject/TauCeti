@@ -44,21 +44,19 @@ This file collects general facts about paths and cycles in a simple graph, compl
 * `SimpleGraph.exists_isPath_notMem_support_iff`: every walk avoiding one vertex can be shortened
   to a path avoiding it.
 * `SimpleGraph.Walk.IsCycle.card_support_toFinset`, `SimpleGraph.Walk.IsCycle.isPath_dropUntil`,
-  `SimpleGraph.Walk.IsCycle.exists_mem_support_notMem`, and
-  `SimpleGraph.Walk.IsCycle.exists_two_paths`: basic cardinality, avoidance, and two-arc
-  decomposition lemmas for cycles.
+  and `SimpleGraph.Walk.IsCycle.exists_two_paths`: basic cardinality and two-arc decomposition
+  lemmas for cycles.
 * `SimpleGraph.Walk.IsTrail.exists_mem_support_ne_ne_of_two_le_length`: a trail of length at
   least two has an internal vertex.
 * `SimpleGraph.Walk.IsPath.append_of_inter`,
   `SimpleGraph.Walk.IsPath.isCycle_append_reverse_of_internallyDisjoint`,
   `SimpleGraph.Walk.IsPath.start_notMem_support_dropUntil`, and
-  `SimpleGraph.Walk.IsPath.mem_support_of_adj_start`: path concatenation, interior vertex,
-  drop-until, and longest-path endpoint lemmas.
+  `SimpleGraph.Walk.IsPath.mem_support_of_forall_length_le_of_adj`: path concatenation, cycle
+  formation from internally disjoint paths, drop-until, and longest-path endpoint lemmas.
 * `SimpleGraph.Walk.length_takeUntil_add_length_dropUntil`: splitting a walk at an intermediate
   vertex preserves its total length.
-* `SimpleGraph.exists_isPath_between_sets_avoiding`: any walk between two vertex sets avoiding a
-  forbidden set yields a path between them avoiding the forbidden set whose internal vertices lie
-  outside both sets.
+* `SimpleGraph.exists_isCycle_forall_length_le`: an edge-finite graph containing a cycle has a
+  longest cycle.
 -/
 
 public section
@@ -440,18 +438,7 @@ theorem IsCycle.card_support_toFinset [DecidableEq V] {u : V} {c : G.Walk u u} (
   rw [List.toFinset_cons, head_support, List.tail_cons,
     Finset.insert_eq_of_mem (List.mem_toFinset.2 (c.end_mem_tail_support hc.not_nil))]
 
-/-- A cycle of length greater than `#X` contains a vertex outside `X`. -/
-theorem IsCycle.exists_mem_support_notMem {u : V} {c : G.Walk u u} (hc : c.IsCycle)
-    {X : Finset V} (hX : #X < c.length) : ∃ x ∈ c.support, x ∉ X := by
-  classical
-  by_contra h
-  push Not at h
-  have hsub : c.support.toFinset ⊆ X := fun a ha ↦ h a (List.mem_toFinset.1 ha)
-  have := card_le_card hsub
-  rw [hc.card_support_toFinset] at this
-  omega
-
-/-- The arc of a cycle from a vertex on it back to the base is a path. -/
+/-- The arc of a cycle from a vertex on it other than the base back to the base is a path. -/
 theorem IsCycle.isPath_dropUntil [DecidableEq V] {u v : V} {c : G.Walk u u} (hc : c.IsCycle)
     (hv : v ∈ c.support) (huv : u ≠ v) : (c.dropUntil v hv).IsPath := by
   have hc' : ((c.takeUntil v hv).append (c.dropUntil v hv)).IsCycle := by
@@ -552,12 +539,13 @@ theorem IsPath.start_notMem_support_dropUntil [DecidableEq V] {a b x : V} {P : G
     exact ha.resolve_left hxa.symm
   exact List.disjoint_left.1 hdisj (P.takeUntil x hx).start_mem_support hatail
 
-/-- A neighbour of the first vertex of a longest path lies on that path. -/
-theorem IsPath.mem_support_of_adj_start {u v x : V} {p : G.Walk u v} (hp : p.IsPath)
-    (hmax : ∀ (a b : V) (q : G.Walk a b), q.IsPath → q.length ≤ p.length) (hadj : G.Adj x u) :
+/-- A neighbour `x` of the first vertex `u` of a path `p : G.Walk u v` lies on `p` whenever
+every path from `x` to `v` has length at most `p.length`. -/
+theorem IsPath.mem_support_of_forall_length_le_of_adj {u v x : V} {p : G.Walk u v} (hp : p.IsPath)
+    (hmax : ∀ q : G.Walk x v, q.IsPath → q.length ≤ p.length) (hadj : G.Adj x u) :
     x ∈ p.support := by
   by_contra hx
-  have hle := hmax x v _ ((cons_isPath_iff hadj p).mpr ⟨hp, hx⟩)
+  have hle := hmax _ ((cons_isPath_iff hadj p).mpr ⟨hp, hx⟩)
   rw [length_cons] at hle
   omega
 
@@ -599,43 +587,18 @@ theorem Path.sigma_eq_of_concat_eq {u v w z : V} (p : G.Path u v) (q : G.Path u 
   subst q
   rfl
 
-/-- If some walk joins `A` to `B` while avoiding `X`, then there is a path from `A` to `B`
-avoiding `X` whose support meets `A` only at its start and `B` only at its end. -/
-theorem exists_isPath_between_sets_avoiding {A B X : Set V}
-    (hwalk : ∃ a ∈ A, ∃ b ∈ B, ∃ q : G.Walk a b, ∀ w ∈ q.support, w ∉ X) :
-    ∃ (x y : V) (p : G.Walk x y), p.IsPath ∧ x ∈ A ∧ y ∈ B ∧
-      (∀ w ∈ p.support, w ∉ X) ∧
-      (∀ w ∈ p.support, w ∈ A → w = x) ∧
-      (∀ w ∈ p.support, w ∈ B → w = y) := by
+/-- An edge-finite graph with a cycle has a longest cycle. -/
+theorem exists_isCycle_forall_length_le [Finite G.edgeSet]
+    (h : ∃ (u : V) (c : G.Walk u u), c.IsCycle) :
+    ∃ (u : V) (c : G.Walk u u), c.IsCycle ∧
+      ∀ (w : V) (d : G.Walk w w), d.IsCycle → d.length ≤ c.length := by
   classical
-  let P : ℕ → Prop := fun n ↦
-    ∃ a ∈ A, ∃ b ∈ B, ∃ q : G.Walk a b, q.length = n ∧ ∀ w ∈ q.support, w ∉ X
-  have hP : ∃ n, P n := by
-    obtain ⟨a, ha, b, hb, q, hq⟩ := hwalk
-    exact ⟨q.length, a, ha, b, hb, q, rfl, hq⟩
-  set n := Nat.find hP
-  obtain ⟨x, hxA, y, hyB, q, hqlen, hqX⟩ := Nat.find_spec hP
-  have hmin : ∀ {a b : V} (r : G.Walk a b), a ∈ A → b ∈ B → (∀ w ∈ r.support, w ∉ X) →
-      n ≤ r.length := fun {a b} r ha hb hrX ↦
-    Nat.find_min' hP ⟨a, ha, b, hb, r, rfl, hrX⟩
-  have hle : q.length ≤ q.bypass.length := by
-    rw [hqlen]
-    exact hmin q.bypass hxA hyB (fun w hw ↦ hqX w (Walk.support_bypass_subset_support q hw))
-  have hqpath : q.IsPath := ((Walk.length_le_bypass_length_iff q).1 hle) ▸ q.bypass_isPath
-  refine ⟨x, y, q, hqpath, hxA, hyB, hqX, fun w hw hwA ↦ ?_, fun w hw hwB ↦ ?_⟩
-  · by_contra hwx
-    have hdrop : ∀ z ∈ (q.dropUntil w hw).support, z ∉ X :=
-      fun z hz ↦ hqX z (Walk.support_dropUntil_subset_support q hw hz)
-    have hlt : (q.dropUntil w hw).length < q.length :=
-      q.length_dropUntil_lt_length hw hwx
-    have := hmin (q.dropUntil w hw) hwA hyB hdrop
-    omega
-  · by_contra hwy
-    have htake : ∀ z ∈ (q.takeUntil w hw).support, z ∉ X :=
-      fun z hz ↦ hqX z (Walk.support_takeUntil_subset_support q hw hz)
-    have hlt : (q.takeUntil w hw).length < q.length :=
-      q.length_takeUntil_lt_length hw hwy
-    have := hmin (q.takeUntil w hw) hxA hwB htake
-    omega
+  let P : ℕ → Prop := fun n ↦ ∃ (u : V) (c : G.Walk u u), c.IsCycle ∧ c.length = n
+  obtain ⟨u₀, c₀, hc₀⟩ := h
+  obtain ⟨u, c, hc, hlen⟩ := Nat.findGreatest_spec (P := P) (m := c₀.length)
+    hc₀.isTrail.length_le_ncard_edgeSet ⟨u₀, c₀, hc₀, rfl⟩
+  refine ⟨u, c, hc, fun w d hd ↦ ?_⟩
+  rw [hlen]
+  exact Nat.le_findGreatest hd.isTrail.length_le_ncard_edgeSet ⟨w, d, hd, rfl⟩
 
 end SimpleGraph

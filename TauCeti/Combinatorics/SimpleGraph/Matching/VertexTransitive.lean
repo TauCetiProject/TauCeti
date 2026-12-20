@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Matching.FactorCritical
 public import TauCeti.Combinatorics.SimpleGraph.Matching.GallaiEdmonds.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Transitive
+public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 
 /-!
 # Matchings in vertex-transitive graphs

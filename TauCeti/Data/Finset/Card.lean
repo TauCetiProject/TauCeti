@@ -31,8 +31,10 @@ import Mathlib.Data.Rat.Cast.Order
   `TauCeti.two_le_card_filter_eq_of_no_singleton_fiber`: if every element of a finset (or finite
   type) shares its value under a map with another element, every fiber over the image has at least
   two elements.
-* `Finset.card_cross_add_card_cross_of_partition`: the two opposite crosses of a `3 × 3`
-  grid of partitions together count each separator element once.
+* `Finset.card_union_inter_add_card_union_inter_of_partition`: for two three-part covers
+  `X, T_X, X'` and `Y, T_Y, Y'` with `X ⊥ X'` and `Y ⊥ Y'`, the cardinalities of the two
+  opposite unions `(T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)` and
+  `(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` sum to `#T_X + #T_Y`.
 * `TauCeti.two_mul_card_image_le_of_no_singleton_fiber`: a map with no singleton fiber has
   at most half as many image elements as domain elements.
 * `TauCeti.card_filter_eq_true_eq_card_filter_eq_false` and
@@ -458,45 +460,62 @@ end TauCeti
 
 namespace Finset
 
-/-- The two opposite crosses of a `3 × 3` grid of partitions together count each separator element
-exactly once. -/
-theorem card_cross_add_card_cross_of_partition {α : Type*} [DecidableEq α]
+/-- For two three-part covers `X, T_X, X'` and `Y, T_Y, Y'` with `X` disjoint from `X'` and
+`Y` disjoint from `Y'`, the cardinalities of the two opposite unions
+`(T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)` and `(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` sum to
+`#T_X + #T_Y` (counting each element of `T_X` once and each element of `T_Y` once, hence
+`T_X ∩ T_Y` twice). -/
+theorem card_union_inter_add_card_union_inter_of_partition {α : Type*} [DecidableEq α]
     {X T_X X' Y T_Y Y' : Finset α}
-    (hXcov : ∀ w, w ∈ X ∨ w ∈ T_X ∨ w ∈ X')
-    (hX1 : Disjoint X T_X) (hX2 : Disjoint X X') (hX3 : Disjoint T_X X')
-    (hYcov : ∀ w, w ∈ Y ∨ w ∈ T_Y ∨ w ∈ Y')
-    (hY1 : Disjoint Y T_Y) (hY2 : Disjoint Y Y') (hY3 : Disjoint T_Y Y') :
+    (hTX : T_X ⊆ Y ∪ T_Y ∪ Y') (hTY : T_Y ⊆ X ∪ T_X ∪ X')
+    (hX : Disjoint X X') (hY : Disjoint Y Y') :
     #((T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)) + #((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) =
       #T_X + #T_Y := by
-  have hd1 : Disjoint (T_X ∩ Y) (T_X ∩ T_Y) := hY1.mono inter_subset_right inter_subset_right
-  have hd2 : Disjoint ((T_X ∩ Y) ∪ (T_X ∩ T_Y)) (X ∩ T_Y) :=
-    hX1.symm.mono (union_subset inter_subset_left inter_subset_left) inter_subset_left
-  have hd3 : Disjoint (T_X ∩ Y') (T_X ∩ T_Y) := hY3.symm.mono inter_subset_right inter_subset_right
-  have hd4 : Disjoint ((T_X ∩ Y') ∪ (T_X ∩ T_Y)) (X' ∩ T_Y) :=
-    hX3.mono (union_subset inter_subset_left inter_subset_left) inter_subset_left
-  rw [card_union_of_disjoint hd2, card_union_of_disjoint hd1,
-    card_union_of_disjoint hd4, card_union_of_disjoint hd3]
-  have hTX : #(T_X ∩ Y) + #(T_X ∩ T_Y) + #(T_X ∩ Y') = #T_X := by
-    have hdisj : Disjoint ((T_X ∩ Y) ∪ (T_X ∩ T_Y)) (T_X ∩ Y') := by
-      refine disjoint_union_left.2 ⟨?_, ?_⟩
-      · exact hY2.mono inter_subset_right inter_subset_right
-      · exact hY3.mono inter_subset_right inter_subset_right
-    rw [← card_union_of_disjoint hd1, ← card_union_of_disjoint hdisj]
-    congr 1
-    ext w
+  have hunion :
+      ((T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)) ∪ ((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) =
+        T_X ∪ T_Y := by
+    ext a
     simp only [mem_union, mem_inter]
-    rcases hYcov w with hw | hw | hw <;> tauto
-  have hTY : #(X ∩ T_Y) + #(T_X ∩ T_Y) + #(X' ∩ T_Y) = #T_Y := by
-    have hd5 : Disjoint (X ∩ T_Y) (T_X ∩ T_Y) := hX1.mono inter_subset_left inter_subset_left
-    have hdisj : Disjoint ((X ∩ T_Y) ∪ (T_X ∩ T_Y)) (X' ∩ T_Y) := by
-      refine disjoint_union_left.2 ⟨?_, ?_⟩
-      · exact hX2.mono inter_subset_left inter_subset_left
-      · exact hX3.mono inter_subset_left inter_subset_left
-    rw [← card_union_of_disjoint hd5, ← card_union_of_disjoint hdisj]
-    congr 1
-    ext w
-    simp only [mem_union, mem_inter]
-    rcases hXcov w with hw | hw | hw <;> tauto
-  omega
+    constructor
+    · rintro (((⟨h, _⟩ | ⟨h, _⟩) | ⟨_, h⟩) | ((⟨h, _⟩ | ⟨h, _⟩) | ⟨_, h⟩))
+      · exact .inl h
+      · exact .inl h
+      · exact .inr h
+      · exact .inl h
+      · exact .inl h
+      · exact .inr h
+    · rintro (h | h)
+      · have h' := hTX h
+        simp only [mem_union] at h'
+        rcases h' with (hy | hty) | hy'
+        · exact .inl (.inl (.inl ⟨h, hy⟩))
+        · exact .inl (.inl (.inr ⟨h, hty⟩))
+        · exact .inr (.inl (.inl ⟨h, hy'⟩))
+      · have h' := hTY h
+        simp only [mem_union] at h'
+        rcases h' with (hx | htx) | hx'
+        · exact .inl (.inr ⟨hx, h⟩)
+        · exact .inl (.inl (.inr ⟨htx, h⟩))
+        · exact .inr (.inr ⟨hx', h⟩)
+  have hinter :
+      ((T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)) ∩ ((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) =
+        T_X ∩ T_Y := by
+    ext a
+    simp only [mem_inter, mem_union]
+    constructor
+    · rintro ⟨((⟨htx, hy⟩ | ⟨htx, hty⟩) | ⟨hx, hty⟩),
+        ((⟨htx', hy'⟩ | ⟨htx', hty'⟩) | ⟨hx', hty'⟩)⟩
+      · exact (Finset.disjoint_left.1 hY hy hy').elim
+      · exact ⟨htx, hty'⟩
+      · exact ⟨htx, hty'⟩
+      · exact ⟨htx, hty⟩
+      · exact ⟨htx, hty⟩
+      · exact ⟨htx, hty⟩
+      · exact ⟨htx', hty⟩
+      · exact ⟨htx', hty⟩
+      · exact (Finset.disjoint_left.1 hX hx hx').elim
+    · rintro ⟨htx, hty⟩
+      exact ⟨.inl (.inr ⟨htx, hty⟩), .inl (.inr ⟨htx, hty⟩)⟩
+  rw [← card_union_add_card_inter, hunion, hinter, card_union_add_card_inter]
 
 end Finset
