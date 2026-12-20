@@ -98,12 +98,12 @@ theorem laurentKronecker_smul {α m' n' : Type*} [NonUnitalNonAssocSemiring R]
     Finset.smul_sum, Matrix.kronecker_smul]
 
 /-- Mixed-product law for Laurent matrix convolution and Laurent Kronecker product. -/
-theorem laurentMatrixMul_laurentKronecker {m' n' l l' : Type*}
+theorem laurentMatrixMul_kronecker_laurentMatrixMul {m' n' l l' : Type*}
     [CommSemiring R] [Fintype n] [Fintype n']
     (F₁ : ℤ →₀ Matrix m n R) (G₁ : ℤ →₀ Matrix m' n' R)
     (F₂ : ℤ →₀ Matrix n l R) (G₂ : ℤ →₀ Matrix n' l' R) :
-    (F₁.laurentKronecker G₁).laurentMatrixMul (F₂.laurentKronecker G₂) =
-      (F₁.laurentMatrixMul F₂).laurentKronecker (G₁.laurentMatrixMul G₂) := by
+    (F₁.laurentMatrixMul F₂).laurentKronecker (G₁.laurentMatrixMul G₂) =
+      (F₁.laurentKronecker G₁).laurentMatrixMul (F₂.laurentKronecker G₂) := by
   induction F₁ using Finsupp.induction_linear with
   | zero => simp
   | add a b ha hb =>

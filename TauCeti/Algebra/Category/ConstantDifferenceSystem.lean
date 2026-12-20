@@ -11,8 +11,7 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Fin
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent
-import Mathlib.Data.Matrix.Mul
-import Mathlib.LinearAlgebra.Matrix.Reindex
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.LaurentReindex
 import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
@@ -56,9 +55,12 @@ namespace ConstantDifferenceSystem
 
 variable {K : Type u} [CommRing K] {q : Kˣ}
 
+open Matrix.Laurent
+
 section Category
 
 /-- The `K`-submodule of finitely supported Laurent intertwiners from `A` to `B`. -/
+-- The additive and linear instances use the submodule structure on the intertwiner subtype.
 @[expose] def homSubmodule (A B : ConstantDifferenceSystem q) :
     Submodule K (ℤ →₀ Matrix (Fin B.size) (Fin A.size) K) where
   carrier := {F | ∀ k : ℤ, ((q ^ k : Kˣ) : K) • (F k * A.matrix.val) = B.matrix.val * F k}
@@ -68,6 +70,13 @@ section Category
   smul_mem' c F hF k := by
     simp only [smul_apply, Matrix.smul_mul, Matrix.mul_smul,
       smul_comm ((q ^ k : Kˣ) : K) c, hF k]
+
+
+@[simp]
+theorem mem_homSubmodule {A B : ConstantDifferenceSystem q}
+    {F : ℤ →₀ Matrix (Fin B.size) (Fin A.size) K} :
+    F ∈ homSubmodule A B ↔
+      ∀ k : ℤ, ((q ^ k : Kˣ) : K) • (F k * A.matrix.val) = B.matrix.val * F k := Iff.rfl
 
 /-- Laurent polynomial intertwiners from `A` to `B`. -/
 abbrev Hom (A B : ConstantDifferenceSystem q) :=
@@ -147,82 +156,25 @@ def ofConstHom {A B : ConstantDifferenceSystem q}
     (X : Matrix (Fin B.size) (Fin A.size) K) (hX) :
     (ofConstHom (A := A) (B := B) X hX).val = Finsupp.single 0 X := (rfl)
 
-theorem ofConstHom_one (A : ConstantDifferenceSystem q) :
+@[simp] theorem ofConstHom_one (A : ConstantDifferenceSystem q) :
     ofConstHom (A := A) (B := A) 1 (by simp) = 𝟙 A := by
   ext; simp
 
-theorem ofConstHom_comp {A B C : ConstantDifferenceSystem q}
+@[simp] theorem ofConstHom_comp {A B C : ConstantDifferenceSystem q}
     (X : Matrix (Fin B.size) (Fin A.size) K) (hX)
     (Y : Matrix (Fin C.size) (Fin B.size) K) (hY) :
     ofConstHom X hX ≫ ofConstHom Y hY =
       ofConstHom (Y * X) (by rw [Matrix.mul_assoc, hX, ← Matrix.mul_assoc, hY, Matrix.mul_assoc]) :=
   by ext; simp
 
-private theorem perm_mul_perm {m n l : ℕ} (e₁ : Fin m ≃ Fin n) (e₂ : Fin n ≃ Fin l) :
-    (1 : Matrix (Fin n) (Fin n) K).submatrix e₂.symm id *
-      (1 : Matrix (Fin m) (Fin m) K).submatrix e₁.symm id =
-      (1 : Matrix (Fin m) (Fin m) K).submatrix (e₁.trans e₂).symm id := by
-  ext i j
-  simp [Matrix.mul_apply, Matrix.one_apply, Equiv.symm_apply_eq]
-
-private abbrev flatProd {m₁ m₂ n₁ n₂ : ℕ} (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
-    Fin (m₁ * m₂) ≃ Fin (n₁ * n₂) :=
-  finProdFinEquiv.symm.trans ((e₁.prodCongr e₂).trans finProdFinEquiv)
-
-private theorem reindex_perm_kronecker {m₁ m₂ n₁ n₂ : ℕ}
-    (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
-    Matrix.reindex finProdFinEquiv finProdFinEquiv
-      ((1 : Matrix (Fin m₁) (Fin m₁) K).submatrix e₁.symm id ⊗ₖ
-        (1 : Matrix (Fin m₂) (Fin m₂) K).submatrix e₂.symm id) =
-      (1 : Matrix (Fin (m₁ * m₂)) (Fin (m₁ * m₂)) K).submatrix (flatProd e₁ e₂).symm id := by
-  ext i j
-  obtain ⟨⟨a, b⟩, rfl⟩ := finProdFinEquiv.surjective i
-  obtain ⟨⟨c, d⟩, rfl⟩ := finProdFinEquiv.surjective j
-  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_apply_apply,
-    Matrix.kroneckerMap_apply, id_eq, Matrix.one_apply, flatProd, Equiv.symm_trans_apply,
-    Equiv.prodCongr_symm, Equiv.prodCongr_apply, Prod.map_apply, Equiv.symm_symm,
-    finProdFinEquiv.injective.eq_iff, Prod.mk.injEq]
-  split_ifs <;> simp_all
-
-private theorem perm_mul_eq_reindex_mul_perm {m₁ n₁ m₂ n₂ : ℕ}
-    (e₁ : Fin m₁ ≃ Fin m₂) (e₂ : Fin n₁ ≃ Fin n₂) (M : Matrix (Fin n₁) (Fin m₁) K) :
-    (1 : Matrix (Fin n₁) (Fin n₁) K).submatrix e₂.symm id * M =
-      Matrix.reindex e₂ e₁ M * (1 : Matrix (Fin m₁) (Fin m₁) K).submatrix e₁.symm id := by
-  ext i j
-  simp only [Matrix.mul_apply, Matrix.submatrix_apply, Matrix.one_apply, id_eq,
-    Matrix.reindex_apply, ite_mul, one_mul, zero_mul, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-  rw [Finset.sum_eq_single (e₁ j) (fun x _ hx ↦ ite_eq_right fun h ↦ hx (by simp [← h])) (by simp)]
-  simp
-
-private theorem reindex_zero_eq {α β γ δ : Type*} (e₁ : α ≃ γ) (e₂ : β ≃ δ) :
-    Matrix.reindex e₂ e₁ (0 : Matrix β α K) = 0 := by ext i j; rfl
-
-private theorem single_perm_laurentMatrixMul {m₁ n₁ m₂ n₂ : ℕ}
-    (e₁ : Fin m₁ ≃ Fin m₂) (e₂ : Fin n₁ ≃ Fin n₂) (F : ℤ →₀ Matrix (Fin n₁) (Fin m₁) K) :
-    (Finsupp.single 0 ((1 : Matrix (Fin n₁) (Fin n₁) K).submatrix e₂.symm id)).laurentMatrixMul F =
-      (F.mapRange (Matrix.reindex e₂ e₁) (reindex_zero_eq e₁ e₂)).laurentMatrixMul
-        (Finsupp.single 0 ((1 : Matrix (Fin m₁) (Fin m₁) K).submatrix e₁.symm id)) := by
-  induction F using Finsupp.induction_linear with
-  | zero => simp [Finsupp.mapRange_zero]
-  | add F₁ F₂ h₁ h₂ =>
-    rw [Finsupp.laurentMatrixMul_add,
-      Finsupp.mapRange_add (fun _ _ ↦ by ext i j; rfl),
-      Finsupp.add_laurentMatrixMul, h₁, h₂]
-  | single k M =>
-    rw [Finsupp.mapRange_single]
-    simp [perm_mul_eq_reindex_mul_perm e₁ e₂ M]
-
 /-- Reindexing a system along an equivalence of index sets gives an isomorphism. -/
 def reindexIso {A B : ConstantDifferenceSystem q} (e : Fin A.size ≃ Fin B.size)
     (h : B.matrix = GeneralLinearGroup.reindex K e A.matrix) : A ≅ B where
   hom := ofConstHom ((1 : Matrix (Fin A.size) (Fin A.size) K).submatrix e.symm id) (by
-    rw [h, show ((GeneralLinearGroup.reindex K e A.matrix : GL _ K) : Matrix _ _ K) =
-      Matrix.reindex e e A.matrix.val from rfl]
+    rw [h, GeneralLinearGroup.reindex_apply]
     exact perm_mul_eq_reindex_mul_perm e e A.matrix.val)
   inv := ofConstHom ((1 : Matrix (Fin B.size) (Fin B.size) K).submatrix e id) (by
-    rw [h, show ((GeneralLinearGroup.reindex K e A.matrix : GL _ K) : Matrix _ _ K) =
-      Matrix.reindex e e A.matrix.val from rfl]
+    rw [h, GeneralLinearGroup.reindex_apply]
     have h1 := perm_mul_eq_reindex_mul_perm e.symm e.symm (Matrix.reindex e e A.matrix.val)
     simpa [Matrix.reindex_apply] using h1)
   hom_inv_id := by rw [ofConstHom_comp]; exact hom_ext (by simp)
@@ -250,161 +202,55 @@ end Category
 section Monoidal
 
 /-- The tensor product of two constant systems, using the flattened Kronecker product. -/
-@[expose] def tensorObj (A B : ConstantDifferenceSystem q) : ConstantDifferenceSystem q :=
+abbrev tensorObj (A B : ConstantDifferenceSystem q) : ConstantDifferenceSystem q :=
   ⟨A.size * B.size, GeneralLinearGroup.reindex K finProdFinEquiv (A.matrix.kronecker B.matrix)⟩
 
 /-- The unit constant system of size `1`. -/
-@[expose] def tensorUnit (q : Kˣ) : ConstantDifferenceSystem q := ⟨1, 1⟩
+abbrev tensorUnit (q : Kˣ) : ConstantDifferenceSystem q := ⟨1, 1⟩
+
+private lemma laurentKronecker_intertwines {A₁ B₁ A₂ B₂ : ConstantDifferenceSystem q}
+    (k : ℤ) :
+    ∀ (F : ℤ →₀ Matrix (Fin B₁.size) (Fin A₁.size) K)
+    (G : ℤ →₀ Matrix (Fin B₂.size) (Fin A₂.size) K),
+    (∀ i : ℤ, ((q ^ i : Kˣ) : K) • (F i * A₁.matrix.val) = B₁.matrix.val * F i) →
+    (∀ j : ℤ, ((q ^ j : Kˣ) : K) • (G j * A₂.matrix.val) = B₂.matrix.val * G j) →
+    ((q ^ k : Kˣ) : K) •
+      ((F.laurentKronecker G).mapRange
+        (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by ext i j; rfl) k *
+        Matrix.reindex finProdFinEquiv finProdFinEquiv (A₁.matrix.val ⊗ₖ A₂.matrix.val)) =
+      Matrix.reindex finProdFinEquiv finProdFinEquiv (B₁.matrix.val ⊗ₖ B₂.matrix.val) *
+        (F.laurentKronecker G).mapRange
+          (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by ext i j; rfl) k := by
+  intro F G hF hG
+  rw [Finsupp.mapRange_apply, Finsupp.laurentKronecker_apply, Matrix.reindex_apply,
+    Matrix.reindex_apply, Matrix.reindex_apply,
+    Matrix.submatrix_mul_equiv _ _ _ finProdFinEquiv.symm,
+    Matrix.submatrix_mul_equiv _ _ _ finProdFinEquiv.symm]
+  have hkey : ((q ^ k : Kˣ) : K) •
+      ((∑ i ∈ F.support, F i ⊗ₖ G (k - i)) * (A₁.matrix.val ⊗ₖ A₂.matrix.val)) =
+      (B₁.matrix.val ⊗ₖ B₂.matrix.val) * (∑ i ∈ F.support, F i ⊗ₖ G (k - i)) := by
+    simp only [Matrix.sum_mul, Matrix.mul_sum, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hq : ((q ^ k : Kˣ) : K) = ((q ^ i : Kˣ) : K) * ((q ^ (k - i) : Kˣ) : K) := by
+      rw [← Units.val_mul, ← _root_.zpow_add, add_sub_cancel]
+    rw [hq, mul_smul, ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul,
+      ← Matrix.kronecker_smul, ← Matrix.smul_kronecker, hF i, hG (k - i)]
+  ext r c
+  exact congrFun (congrFun hkey (finProdFinEquiv.symm r)) (finProdFinEquiv.symm c)
 
 /-- The tensor product of two Laurent morphisms. -/
 def tensorHom {A₁ B₁ A₂ B₂ : ConstantDifferenceSystem q} (f : A₁ ⟶ B₁) (g : A₂ ⟶ B₂) :
     tensorObj A₁ A₂ ⟶ tensorObj B₁ B₂ :=
   homMk ((f.val.laurentKronecker g.val).mapRange
-    (Matrix.reindex finProdFinEquiv finProdFinEquiv) (reindex_zero_eq _ _)) fun k ↦ by
-    have hlaw : ∀ (F : ℤ →₀ Matrix (Fin B₁.size) (Fin A₁.size) K)
-        (G : ℤ →₀ Matrix (Fin B₂.size) (Fin A₂.size) K),
-        (∀ i : ℤ, ((q ^ i : Kˣ) : K) • (F i * A₁.matrix.val) = B₁.matrix.val * F i) →
-        (∀ j : ℤ, ((q ^ j : Kˣ) : K) • (G j * A₂.matrix.val) = B₂.matrix.val * G j) →
-        ((q ^ k : Kˣ) : K) •
-          ((F.laurentKronecker G).mapRange
-            (Matrix.reindex finProdFinEquiv finProdFinEquiv) (reindex_zero_eq _ _) k *
-            Matrix.reindex finProdFinEquiv finProdFinEquiv (A₁.matrix.val ⊗ₖ A₂.matrix.val)) =
-          Matrix.reindex finProdFinEquiv finProdFinEquiv (B₁.matrix.val ⊗ₖ B₂.matrix.val) *
-            (F.laurentKronecker G).mapRange
-              (Matrix.reindex finProdFinEquiv finProdFinEquiv) (reindex_zero_eq _ _) k := by
-      intro F G hF hG
-      rw [Finsupp.mapRange_apply, Finsupp.laurentKronecker_apply, Matrix.reindex_apply,
-        Matrix.reindex_apply, Matrix.reindex_apply,
-        Matrix.submatrix_mul_equiv _ _ _ finProdFinEquiv.symm,
-        Matrix.submatrix_mul_equiv _ _ _ finProdFinEquiv.symm]
-      have hkey : ((q ^ k : Kˣ) : K) •
-          ((∑ i ∈ F.support, F i ⊗ₖ G (k - i)) * (A₁.matrix.val ⊗ₖ A₂.matrix.val)) =
-          (B₁.matrix.val ⊗ₖ B₂.matrix.val) * (∑ i ∈ F.support, F i ⊗ₖ G (k - i)) := by
-        simp only [Matrix.sum_mul, Matrix.mul_sum, Finset.smul_sum]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        have hq : ((q ^ k : Kˣ) : K) = ((q ^ i : Kˣ) : K) * ((q ^ (k - i) : Kˣ) : K) := by
-          rw [← Units.val_mul, ← _root_.zpow_add, add_sub_cancel]
-        rw [hq, mul_smul, ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul,
-          ← Matrix.kronecker_smul, ← Matrix.smul_kronecker, hF i, hG (k - i)]
-      ext r c
-      exact congrFun (congrFun hkey (finProdFinEquiv.symm r)) (finProdFinEquiv.symm c)
-    exact hlaw f.val g.val f.property g.property
+    (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by ext i j; rfl)) fun k ↦
+    laurentKronecker_intertwines (A₁ := A₁) (B₁ := B₁) (A₂ := A₂) (B₂ := B₂) k
+      f.val g.val f.property g.property
 
-private theorem mapRange_reindex_laurentMatrixMul {m₁ m₂ n₁ n₂ l₁ l₂ : ℕ}
-    (F₁ : ℤ →₀ Matrix (Fin n₁) (Fin m₁) K) (F₂ : ℤ →₀ Matrix (Fin l₁) (Fin n₁) K)
-    (G₁ : ℤ →₀ Matrix (Fin n₂) (Fin m₂) K) (G₂ : ℤ →₀ Matrix (Fin l₂) (Fin n₂) K) :
-    ((F₂.laurentKronecker G₂).mapRange (Matrix.reindex finProdFinEquiv finProdFinEquiv)
-        (reindex_zero_eq _ _)).laurentMatrixMul
-      ((F₁.laurentKronecker G₁).mapRange (Matrix.reindex finProdFinEquiv finProdFinEquiv)
-        (reindex_zero_eq _ _)) =
-      ((F₂.laurentMatrixMul F₁).laurentKronecker (G₂.laurentMatrixMul G₁)).mapRange
-        (Matrix.reindex finProdFinEquiv finProdFinEquiv) (reindex_zero_eq _ _) := by
-  ext k i j
-  have hmul := congrFun (congrFun (congrArg DFunLike.coe
-    (Finsupp.laurentMatrixMul_laurentKronecker F₂ G₂ F₁ G₁)) k) (finProdFinEquiv.symm i)
-  have hmul' := congrFun hmul (finProdFinEquiv.symm j)
-  rw [Finsupp.laurentMatrixMul_apply,
-    Finsupp.support_mapRange_of_injective _ _
-      (Matrix.reindex finProdFinEquiv finProdFinEquiv).injective]
-  simp only [Matrix.sum_apply, Finsupp.mapRange_apply, Matrix.reindex_apply, Matrix.submatrix_apply]
-  rw [← hmul', Finsupp.laurentMatrixMul_apply, Matrix.sum_apply]
-  refine Finset.sum_congr rfl fun d _ ↦ ?_
-  have _ := congrFun (congrFun (Matrix.submatrix_mul_equiv
-    (F₂.laurentKronecker G₂ d) (F₁.laurentKronecker G₁ (k - d))
-    finProdFinEquiv.symm finProdFinEquiv.symm finProdFinEquiv.symm) i) j
-  simp
 
 private theorem tensorHom_comp_eq {A₁ B₁ C₁ A₂ B₂ C₂ : ConstantDifferenceSystem q}
     (f₁ : A₁ ⟶ B₁) (f₂ : B₁ ⟶ C₁) (g₁ : A₂ ⟶ B₂) (g₂ : B₂ ⟶ C₂) :
     tensorHom f₁ g₁ ≫ tensorHom f₂ g₂ = tensorHom (f₁ ≫ f₂) (g₁ ≫ g₂) :=
   hom_ext (mapRange_reindex_laurentMatrixMul f₁.val f₂.val g₁.val g₂.val)
-
-private theorem mapRange_reindex_single {m₁ m₂ n₁ n₂ : ℕ} (k : ℤ)
-    (A : Matrix (Fin m₁) (Fin n₁) K) (B : Matrix (Fin m₂) (Fin n₂) K) :
-    ((Finsupp.single k A).laurentKronecker (Finsupp.single 0 B)).mapRange
-      (Matrix.reindex finProdFinEquiv finProdFinEquiv) (reindex_zero_eq _ _) =
-      Finsupp.single k (Matrix.reindex finProdFinEquiv finProdFinEquiv (A ⊗ₖ B)) := by
-  rw [Finsupp.laurentKronecker_single_single, add_zero, Finsupp.mapRange_single]
-
-private theorem mapRange_reindex_add' {α β γ δ : Type*} (e₁ : α ≃ γ) (e₂ : β ≃ δ)
-    (F G : ℤ →₀ Matrix β α K) :
-    (F + G).mapRange (Matrix.reindex e₂ e₁) (reindex_zero_eq _ _) =
-      F.mapRange (Matrix.reindex e₂ e₁) (reindex_zero_eq _ _) +
-        G.mapRange (Matrix.reindex e₂ e₁) (reindex_zero_eq _ _) := by
-  ext k i j; simp
-
-private abbrev mapFlat {m₁ m₂ n₁ n₂ : ℕ} (F : ℤ →₀ Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K) :
-    ℤ →₀ Matrix (Fin (n₁ * n₂)) (Fin (m₁ * m₂)) K :=
-  F.mapRange (Matrix.reindex finProdFinEquiv finProdFinEquiv) (reindex_zero_eq _ _)
-
-private theorem mapRange_reindex_kronecker_assoc {m₁ m₂ m₃ n₁ n₂ n₃ : ℕ}
-    (F₁ : ℤ →₀ Matrix (Fin n₁) (Fin m₁) K) (F₂ : ℤ →₀ Matrix (Fin n₂) (Fin m₂) K)
-    (F₃ : ℤ →₀ Matrix (Fin n₃) (Fin m₃) K) :
-    (mapFlat ((mapFlat (F₁.laurentKronecker F₂)).laurentKronecker F₃)).mapRange
-      (Matrix.reindex (finCongr (Nat.mul_assoc n₁ n₂ n₃)) (finCongr (Nat.mul_assoc m₁ m₂ m₃)))
-        (reindex_zero_eq _ _) =
-      mapFlat (F₁.laurentKronecker (mapFlat (F₂.laurentKronecker F₃))) := by
-  induction F₁ using Finsupp.induction_linear with
-  | zero => simp [Finsupp.mapRange_zero]
-  | add _ _ ha hb => simp only [Finsupp.add_laurentKronecker, mapRange_reindex_add', ha, hb]
-  | single _ _ =>
-    induction F₂ using Finsupp.induction_linear with
-    | zero => simp [Finsupp.mapRange_zero]
-    | add _ _ ha hb =>
-      simp only [Finsupp.laurentKronecker_add, Finsupp.add_laurentKronecker,
-        mapRange_reindex_add', ha, hb]
-    | single _ _ =>
-      induction F₃ using Finsupp.induction_linear with
-      | zero => simp [Finsupp.mapRange_zero]
-      | add _ _ ha hb => simp only [Finsupp.laurentKronecker_add, mapRange_reindex_add', ha, hb]
-      | single _ _ =>
-        simp only [Finsupp.laurentKronecker_single_single, Finsupp.mapRange_single, add_assoc]
-        exact congrArg (Finsupp.single _)
-          (Matrix.reindex_finProdFinEquiv_kronecker_assoc _ _ _).symm
-
-private theorem mapRange_reindex_single_kronecker_left {m n : ℕ}
-    (F : ℤ →₀ Matrix (Fin n) (Fin m) K) :
-    (mapFlat ((Finsupp.single 0 (1 : Matrix (Fin 1) (Fin 1) K)).laurentKronecker F)).mapRange
-      (Matrix.reindex (finCongr (Nat.one_mul n)) (finCongr (Nat.one_mul m)))
-        (reindex_zero_eq _ _) = F := by
-  induction F using Finsupp.induction_linear with
-  | zero => simp [Finsupp.mapRange_zero]
-  | add _ _ ha hb => simp only [Finsupp.laurentKronecker_add, mapRange_reindex_add', ha, hb]
-  | single k M =>
-    simp only [Finsupp.laurentKronecker_single_single, zero_add, Finsupp.mapRange_single]
-    exact congrArg (Finsupp.single k) (Matrix.reindex_finProdFinEquiv_one_kronecker M)
-
-private theorem mapRange_reindex_single_kronecker_right {m n : ℕ}
-    (F : ℤ →₀ Matrix (Fin n) (Fin m) K) :
-    (mapFlat (F.laurentKronecker (Finsupp.single 0 (1 : Matrix (Fin 1) (Fin 1) K)))).mapRange
-      (Matrix.reindex (finCongr (Nat.mul_one n)) (finCongr (Nat.mul_one m)))
-        (reindex_zero_eq _ _) = F := by
-  induction F using Finsupp.induction_linear with
-  | zero => simp [Finsupp.mapRange_zero]
-  | add _ _ ha hb => simp only [Finsupp.add_laurentKronecker, mapRange_reindex_add', ha, hb]
-  | single k M =>
-    simp only [Finsupp.laurentKronecker_single_single, add_zero, Finsupp.mapRange_single]
-    exact congrArg (Finsupp.single k) (Matrix.reindex_finProdFinEquiv_kronecker_one M)
-
-private theorem mapRange_reindex_kronecker_comm {m₁ m₂ n₁ n₂ : ℕ}
-    (F : ℤ →₀ Matrix (Fin n₁) (Fin m₁) K) (G : ℤ →₀ Matrix (Fin n₂) (Fin m₂) K) :
-    (mapFlat (F.laurentKronecker G)).mapRange
-      (Matrix.reindex finMulCommEquiv finMulCommEquiv) (reindex_zero_eq _ _) =
-      mapFlat (G.laurentKronecker F) := by
-  induction F using Finsupp.induction_linear with
-  | zero => simp [Finsupp.mapRange_zero]
-  | add _ _ ha hb =>
-    simp only [Finsupp.add_laurentKronecker, Finsupp.laurentKronecker_add,
-      mapRange_reindex_add', ha, hb]
-  | single _ _ =>
-    induction G using Finsupp.induction_linear with
-    | zero => simp [Finsupp.mapRange_zero]
-    | add _ _ ha hb =>
-      simp only [Finsupp.laurentKronecker_add, Finsupp.add_laurentKronecker,
-        mapRange_reindex_add', ha, hb]
-    | single _ _ =>
-      simp only [Finsupp.laurentKronecker_single_single, Finsupp.mapRange_single, add_comm]
-      exact congrArg (Finsupp.single _) (Matrix.reindex_finProdFinEquiv_kronecker_comm _ _)
 
 instance : MonoidalCategoryStruct (ConstantDifferenceSystem q) where
   tensorObj := tensorObj
@@ -430,6 +276,15 @@ instance : MonoidalCategoryStruct (ConstantDifferenceSystem q) where
     (f : A₁ ⟶ B₁) (g : A₂ ⟶ B₂) :
     (f ⊗ₘ g).val = (f.val.laurentKronecker g.val).mapRange
       (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by ext i j; rfl) := (rfl)
+
+@[simp] theorem whiskerLeft_val (X : ConstantDifferenceSystem q)
+    {Y Z : ConstantDifferenceSystem q} (g : Y ⟶ Z) :
+    (X ◁ g).val = mapFlat ((Subtype.val (𝟙 X)).laurentKronecker g.val) := (rfl)
+
+@[simp] theorem whiskerRight_val {Y Z : ConstantDifferenceSystem q}
+    (g : Y ⟶ Z) (X : ConstantDifferenceSystem q) :
+    (g ▷ X).val = mapFlat (g.val.laurentKronecker (Subtype.val (𝟙 X))) := (rfl)
+
 @[simp] theorem associator_hom_val (A B C : ConstantDifferenceSystem q) :
     (α_ A B C).hom.val = Finsupp.single 0
       ((1 : Matrix (Fin (A.size * B.size * C.size)) (Fin (A.size * B.size * C.size)) K).submatrix
@@ -443,24 +298,21 @@ instance : MonoidalCategoryStruct (ConstantDifferenceSystem q) where
       ((1 : Matrix (Fin (A.size * 1)) (Fin (A.size * 1)) K).submatrix
         (finCongr (Nat.mul_one A.size)).symm id) := (rfl)
 
-private abbrev perm {m n : ℕ} (e : Fin m ≃ Fin n) : ℤ →₀ Matrix (Fin n) (Fin m) K :=
-  Finsupp.single 0 ((1 : Matrix (Fin m) (Fin m) K).submatrix e.symm id)
+@[simp] theorem associator_inv_val (A B C : ConstantDifferenceSystem q) :
+    (α_ A B C).inv.val = Finsupp.single 0
+      ((1 : Matrix (Fin (A.size * (B.size * C.size)))
+        (Fin (A.size * (B.size * C.size))) K).submatrix
+        (finCongr (Nat.mul_assoc A.size B.size C.size)) id) := (rfl)
 
-private theorem perm_single_mul {m n l : ℕ} (e₁ : Fin m ≃ Fin n) (e₂ : Fin n ≃ Fin l) :
-    (perm (K := K) e₂).laurentMatrixMul (perm (K := K) e₁) = perm (e₁.trans e₂) := by
-  rw [perm, perm, perm, Finsupp.laurentMatrixMul_single_single, add_zero, perm_mul_perm]
+@[simp] theorem leftUnitor_inv_val (A : ConstantDifferenceSystem q) :
+    (λ_ A).inv.val = Finsupp.single 0
+      ((1 : Matrix (Fin A.size) (Fin A.size) K).submatrix (finCongr (Nat.one_mul A.size)) id) :=
+  (rfl)
 
-private theorem reindex_single_perm_kronecker {m₁ m₂ n₁ n₂ : ℕ}
-    (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
-    mapFlat ((perm (K := K) e₁).laurentKronecker (perm (K := K) e₂)) = perm (flatProd e₁ e₂) := by
-  rw [perm, perm, perm, mapFlat, mapRange_reindex_single, reindex_perm_kronecker]
-
-private theorem mapRange_reindex_single_one (m n : ℕ) :
-    mapFlat ((Finsupp.single (0 : ℤ) (1 : Matrix (Fin m) (Fin m) K)).laurentKronecker
-      (Finsupp.single (0 : ℤ) (1 : Matrix (Fin n) (Fin n) K))) =
-      Finsupp.single (0 : ℤ) (1 : Matrix (Fin (m * n)) (Fin (m * n)) K) := by
-  rw [mapFlat, mapRange_reindex_single, Matrix.one_kronecker_one, Matrix.reindex_apply,
-    Matrix.submatrix_one_equiv]
+@[simp] theorem rightUnitor_inv_val (A : ConstantDifferenceSystem q) :
+    (ρ_ A).inv.val = Finsupp.single 0
+      ((1 : Matrix (Fin A.size) (Fin A.size) K).submatrix (finCongr (Nat.mul_one A.size)) id) :=
+  (rfl)
 
 private theorem tensorHom_id_id (A B : ConstantDifferenceSystem q) :
     tensorHom (𝟙 A) (𝟙 B) = 𝟙 (tensorObj A B) :=
@@ -476,11 +328,6 @@ private theorem perm_comm_sq (m n : ℕ) :
   simp [Matrix.submatrix_apply, Matrix.one_apply,
     TauCeti.finMulCommEquiv_symm, Fin.finMulCommEquiv_finProdFinEquiv]
 
-private theorem cast_mul_assoc_finProd {m n l : ℕ} (a : Fin m) (b : Fin n) (c : Fin l) :
-    Fin.cast (Nat.mul_assoc m n l) (finProdFinEquiv (finProdFinEquiv (a, b), c)) =
-      finProdFinEquiv (a, finProdFinEquiv (b, c)) := by
-  ext; simp only [Fin.val_cast, finProdFinEquiv_apply_val]; ring
-
 private theorem triangle_aux (a b : ℕ) :
     (perm (K := K) (flatProd (Equiv.refl (Fin a)) (finCongr (Nat.one_mul b)))).laurentMatrixMul
       (perm (K := K) (finCongr (Nat.mul_assoc a 1 b))) =
@@ -494,7 +341,7 @@ private theorem triangle_aux (a b : ℕ) :
     ext; simp [finProdFinEquiv_apply_val]
   have h2 : Fin.cast (Nat.mul_one a) (finProdFinEquiv (p', (0 : Fin 1))) = p' := by
     ext; simp [finProdFinEquiv_apply_val]
-  simp [flatProd, Equiv.trans_apply, finCongr_apply, cast_mul_assoc_finProd, h1, h2]
+  simp [flatProd, Equiv.trans_apply, finCongr_apply, Fin.cast_mul_assoc_finProdFinEquiv, h1, h2]
 
 private theorem pentagon_aux (w x y z : ℕ) :
     let a1 : Fin (w * x * y * z) ≃ Fin (w * (x * y) * z) :=
@@ -511,7 +358,7 @@ private theorem pentagon_aux (w x y z : ℕ) :
   obtain ⟨⟨wxy, z'⟩, rfl⟩ := finProdFinEquiv.surjective t
   obtain ⟨⟨wx, y'⟩, rfl⟩ := finProdFinEquiv.surjective wxy
   obtain ⟨⟨w', x'⟩, rfl⟩ := finProdFinEquiv.surjective wx
-  simp [a1, a2, a3, flatProd, Equiv.trans_apply, finCongr_apply, cast_mul_assoc_finProd]
+  simp [a1, a2, a3, flatProd, Equiv.trans_apply, finCongr_apply, Fin.cast_mul_assoc_finProdFinEquiv]
 
 private theorem hexagon_forward_aux (x y z : ℕ) :
     let b1 : Fin (x * y * z) ≃ Fin (y * x * z) :=
@@ -527,7 +374,7 @@ private theorem hexagon_forward_aux (x y z : ℕ) :
   refine congrArg perm (Equiv.ext fun t ↦ ?_)
   obtain ⟨⟨xy, z'⟩, rfl⟩ := finProdFinEquiv.surjective t
   obtain ⟨⟨x', y'⟩, rfl⟩ := finProdFinEquiv.surjective xy
-  simp [b1, b2, flatProd, Equiv.trans_apply, finCongr_apply, cast_mul_assoc_finProd,
+  simp [b1, b2, flatProd, Equiv.trans_apply, finCongr_apply, Fin.cast_mul_assoc_finProdFinEquiv,
     Fin.finMulCommEquiv_finProdFinEquiv]
 
 private theorem hexagon_reverse_aux (x y z : ℕ) :
@@ -635,38 +482,26 @@ instance : SymmetricCategory (ConstantDifferenceSystem q) where
   symmetry A B := by exact hom_ext (perm_comm_sq A.size B.size)
 
 instance : MonoidalPreadditive (ConstantDifferenceSystem q) where
-  whiskerLeft_zero := by
-    intro X Y Z; exact hom_ext (by
-      rw [show (X ◁ (0 : Y ⟶ Z)).val = _ from tensorHom_val _ _, zero_val,
-        Finsupp.laurentKronecker_zero, Finsupp.mapRange_zero]; rfl)
-  zero_whiskerRight := by
-    intro X Y Z; exact hom_ext (by
-      rw [show ((0 : Y ⟶ Z) ▷ X).val = _ from tensorHom_val _ _, zero_val,
-        Finsupp.zero_laurentKronecker, Finsupp.mapRange_zero]; rfl)
+  whiskerLeft_zero := by intros; apply hom_ext; simp [mapFlat]
+  zero_whiskerRight := by intros; apply hom_ext; simp [mapFlat]
   whiskerLeft_add := by
-    intro X Y Z f g; exact hom_ext (by
-      rw [show (X ◁ (f + g)).val = _ from tensorHom_val _ _, add_val,
-        Finsupp.laurentKronecker_add, mapRange_reindex_add']; rfl)
+    intros; apply hom_ext
+    simp [mapFlat, Finsupp.laurentKronecker_add,
+        mapRange_reindex_add]
   add_whiskerRight := by
-    intro X Y Z f g; exact hom_ext (by
-      rw [show ((f + g) ▷ X).val = _ from tensorHom_val _ _, add_val,
-        Finsupp.add_laurentKronecker, mapRange_reindex_add']; rfl)
+    intros; apply hom_ext
+    simp [mapFlat, Finsupp.add_laurentKronecker,
+        mapRange_reindex_add]
 
 instance : MonoidalLinear K (ConstantDifferenceSystem q) where
   whiskerLeft_smul := by
-    intro X Y Z r f; exact hom_ext (by
-      ext k i j
-      exact congrFun (congrFun (congrFun (congrArg DFunLike.coe
-        (congrArg (fun F ↦ F.mapRange (Matrix.reindex finProdFinEquiv finProdFinEquiv)
-          (reindex_zero_eq _ _)) (Finsupp.laurentKronecker_smul r (Subtype.val (𝟙 X)) f.val)))
-        k) i) j)
+    intros; apply hom_ext
+    rw [whiskerLeft_val, smul_val, Finsupp.laurentKronecker_smul, smul_val, whiskerLeft_val]
+    ext k i j; simp [mapFlat]
   smul_whiskerRight := by
-    intro r Y Z f X; exact hom_ext (by
-      ext k i j
-      exact congrFun (congrFun (congrFun (congrArg DFunLike.coe
-        (congrArg (fun F ↦ F.mapRange (Matrix.reindex finProdFinEquiv finProdFinEquiv)
-          (reindex_zero_eq _ _)) (Finsupp.smul_laurentKronecker r f.val (Subtype.val (𝟙 X)))))
-        k) i) j)
+    intros; apply hom_ext
+    rw [whiskerRight_val, smul_val, Finsupp.smul_laurentKronecker, smul_val, whiskerRight_val]
+    ext k i j; simp [mapFlat]
 
 end Monoidal
 

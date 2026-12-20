@@ -9,10 +9,11 @@ public import Mathlib.CategoryTheory.Abelian.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Transfer
 public import TauCeti.Analysis.Meromorphic.ConstantSystem
 public import TauCeti.Analysis.Meromorphic.RegularSingular.Category
-public import TauCeti.Analysis.Meromorphic.RegularSingular.Constant.Category
+public import TauCeti.Algebra.Category.ConstantDifferenceSystem
 public import TauCeti.Analysis.Meromorphic.RegularSingular.Constant.Reduction
+-- Fullness uses the algebraic closure of ℂ for Laurent coefficient reconstruction.
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Analysis.Normed.Field.ZPowers
+import TauCeti.Analysis.Normed.Ring.Finite
 
 /-!
 # Equivalence of constant and regular singular q-difference systems
@@ -59,6 +60,7 @@ private theorem matrixOfLaurentCoeffs_horizontal {m n : ℕ} {q : ℂˣ}
     rw [meromorphicLaurentCoeff_matrixOfLaurentCoeffs, ← Units.val_zpow_eq_zpow_val]
     exact hF k
 
+-- The dependent type of the map projection below reduces to a linear map on finite tuples.
 /-- The realization functor from constant `q`-difference systems with Laurent morphisms to the
 full subcategory of regular singular `q`-difference modules over `ℂ({z})`. -/
 @[expose] def toRegularSingular (q : ℂˣ) :
@@ -118,6 +120,7 @@ instance (q : ℂˣ) : (toRegularSingular q).Additive where
     apply ObjectProperty.hom_ext
     apply FrobeniusModuleCat.hom_ext
     apply ModuleCat.hom_injective
+    -- Addition in the full subcategory is induced from the ambient Hom group.
     have hsum : ((toRegularSingular q).map f + (toRegularSingular q).map g).hom =
         ((toRegularSingular q).map f).hom + ((toRegularSingular q).map g).hom := rfl
     rw [hsum, FrobeniusModuleCat.add_hom_f, ModuleCat.hom_add,
@@ -132,10 +135,7 @@ instance (q : ℂˣ) : (toRegularSingular q).Faithful where
       have hc := congrArg (fun φ ↦ φ.hom.hom.f.hom) h
       rwa [toRegularSingular_map_hom_hom_f_hom, toRegularSingular_map_hom_hom_f_hom] at hc
     have hm : matrixOfLaurentCoeffs f.val = matrixOfLaurentCoeffs g.val := by
-      apply Matrix.ext; intro i j
-      have hcol := congrFun (LinearMap.congr_fun hf (Pi.single j 1)) i
-      simpa only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Pi.single_apply,
-        mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] using hcol
+      exact Matrix.toLin'.injective hf
     exact hom_ext (matrixOfLaurentCoeffs_injective hm)
 
 /-- When `q` has infinite multiplicative order, `toRegularSingular q` is full. -/
@@ -177,18 +177,10 @@ theorem toRegularSingular_essSurj (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
       (FrobeniusModuleCat.isRegularSingular_iff.mp M.property)
     exact ⟨⟨n, C⟩, ⟨ObjectProperty.isoMk _ e.symm⟩⟩
 
-private theorem not_isOfFinOrder_of_norm_lt_one {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) :
-    ¬ IsOfFinOrder q := by
-  intro hfin
-  obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.mp hfin
-  have hnorm : ‖(q : ℂ) ^ (n : ℤ)‖ = 1 := by
-    rw [zpow_natCast, ← Units.val_pow_eq_pow_val, hpow, Units.val_one, norm_one]
-  exact norm_zpow_ne_one (ne_of_lt hq) (Nat.cast_ne_zero.mpr hn.ne') hnorm
-
 /-- For `‖q‖ < 1`, the realization functor `toRegularSingular q` is an equivalence. -/
 theorem toRegularSingular_isEquivalence (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
     (toRegularSingular q).IsEquivalence :=
-  haveI := toRegularSingular_full q (not_isOfFinOrder_of_norm_lt_one hq)
+  haveI := toRegularSingular_full q (Units.not_isOfFinOrder_of_norm_ne_one hq.ne)
   haveI := toRegularSingular_essSurj q hq
   {}
 
