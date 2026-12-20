@@ -60,6 +60,20 @@ public section
 
 open CategoryTheory Limits MonoidalCategory
 
+namespace SheafOfModules
+
+/-- A summand inclusion sends a coefficient to its multiple of the tautological section. -/
+lemma ιFree_val_app_eq_smul_freeSection.{u, v₁, u₁} {C : Type u₁} [Category.{v₁} C]
+    {J : GrothendieckTopology C} [HasWeakSheafify J AddCommGrpCat.{u}]
+    [J.WEqualsLocallyBijective AddCommGrpCat.{u}] {R : Sheaf J RingCat.{u}}
+    {I : Type u} (i : I) (U : Cᵒᵖ) (r : R.obj.obj U) :
+    (ιFree (R := R) i).val.app U r = r • (freeSection (R := R) i).eval U := by
+  -- The tautological section is the image of 1 in the unit module.
+  exact (congrArg ((ιFree (R := R) i).val.app U) (mul_one r).symm).trans
+    (((ιFree (R := R) i).val.app U).hom.map_smul r (1 : R.obj.obj U))
+
+end SheafOfModules
+
 namespace TauCeti
 
 universe u v₁ u₁
@@ -274,6 +288,28 @@ theorem freeBasis_apply (W : Cᵒᵖ) (i : I) :
   · simp [Ne.symm hij]
     -- the zero morphism of sheaves of modules is zero on sections
     rfl
+
+/-- The basis inclusion sends a coefficient to the corresponding multiple of the basis vector. -/
+lemma ιFree_val_app_eq_smul_freeBasis {I : Type u} [Finite I] (i : I) (U : Cᵒᵖ) (r : R.obj.obj U) :
+    (ιFree (R := ringCatSheaf R) i).val.app U r = r • freeBasis (R := R) I U i := by
+  rw [freeBasis_apply]
+  exact ιFree_val_app_eq_smul_freeSection (R := ringCatSheaf R) i U r
+
+/-- The canonical identification with the unit sheaf extracts the unique coordinate. -/
+lemma freePUnitIsoUnit_hom_val_app {S : Sheaf J CommRingCat.{u}} (U : Cᵒᵖ)
+    (t : (free (R := ringCatSheaf S) PUnit.{u + 1}).val.obj U) :
+    (freePUnitIsoUnit (ringCatSheaf S)).hom.val.app U t =
+      (freeBasis (R := S) PUnit U).repr t PUnit.unit := by
+  have h := (freeBasis (R := S) PUnit U).sum_repr t
+  rw [Fintype.sum_unique, ← ιFree_val_app_eq_smul_freeBasis, ← freePUnitIsoUnit_inv] at h
+  conv_lhs => rw [← h]
+  let c := (freeBasis (R := S) PUnit U).repr t PUnit.unit
+  -- For ModuleCat.comp_apply to match, view the coefficient as a section of the unit module.
+  have e := congrArg (fun g ↦ g.val.app U (show (unit (ringCatSheaf S)).val.obj U from c))
+    (freePUnitIsoUnit (ringCatSheaf S)).inv_hom_id
+  rw [comp_val, PresheafOfModules.comp_app, ModuleCat.comp_apply, id_val,
+    PresheafOfModules.id_app, ModuleCat.id_apply] at e
+  exact e
 
 /-- The restriction maps of a finite free sheaf preserve the members of `freeBasis`. -/
 theorem freeBasis_map {W W' : Cᵒᵖ} (f : W ⟶ W') (i : I) :

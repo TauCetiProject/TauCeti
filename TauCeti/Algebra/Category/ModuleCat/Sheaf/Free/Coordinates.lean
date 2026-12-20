@@ -14,7 +14,6 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 Mathlib's `SheafOfModules.pullbackObjFreeIso` identifies the pullback of a free sheaf with
 the free sheaf on the same generators. In the finite case the coordinates of a local section
 in `TauCeti.SheafOfModules.freeBasis` transform entrywise by the map of coefficient rings.
-For one generator this coordinate also computes the identification with the unit sheaf.
 -/
 
 public section
@@ -34,22 +33,12 @@ variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
 -- These formulas are explicit rewrite rules. Simplification unfolds the functor and
 -- coefficient projections in the types of the section maps before the rules can match them.
 
-/-- On sections coming from the adjunction unit, the unit comparison acts by the ring map. -/
-lemma pullbackObjUnitToUnit_app_unit (U : Cᵒᵖ) (r : S.obj.obj U) :
-    (pullbackObjUnitToUnit φ).val.app (F.op.obj U)
-      (((pullbackPushforwardAdjunction φ).unit.app (unit S)).val.app U r) =
-        φ.hom.app U r := by
-  have h := pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitToUnit φ
-  rw [Adjunction.homEquiv_unit] at h
-  exact (congrArg (fun g ↦ g.val.app U r) h).trans
-    (unitToPushforwardObjUnit_val_app_apply φ r)
-
 variable [HasWeakSheafify J AddCommGrpCat.{u}] [HasWeakSheafify K AddCommGrpCat.{u}]
   [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
   [K.WEqualsLocallyBijective AddCommGrpCat.{u}] [F.Final]
 
 /-- Pulling back a section in one summand keeps its index and maps its coefficient. -/
-lemma pullbackObjFreeIso_hom_app_unit_ιFree {I : Type u} (i : I) (U : Cᵒᵖ) (r : S.obj.obj U) :
+lemma pullbackObjFreeIso_hom_val_app_unit_ιFree {I : Type u} (i : I) (U : Cᵒᵖ) (r : S.obj.obj U) :
     (pullbackObjFreeIso φ I).hom.val.app (F.op.obj U)
       (((pullbackPushforwardAdjunction φ).unit.app (free I)).val.app U
         ((ιFree i).val.app U r)) =
@@ -59,15 +48,24 @@ lemma pullbackObjFreeIso_hom_app_unit_ιFree {I : Type u} (i : I) (U : Cᵒᵖ) 
   rw [pullback_map_ιFree_comp_pullbackObjFreeIso_hom, Adjunction.homEquiv_naturality_right,
     pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitToUnit,
     Adjunction.homEquiv_unit] at h
-  exact congrArg (fun g ↦ g.val.app U r) h.symm
+  -- For ModuleCat.comp_apply to match, view the coefficient as a section of the unit module.
+  have e := congrArg (fun g ↦ g.val.app U (show (unit S).val.obj U from r)) h.symm
+  rw [comp_val, comp_val, comp_val, PresheafOfModules.comp_app, PresheafOfModules.comp_app,
+    PresheafOfModules.comp_app, ModuleCat.comp_apply, ModuleCat.comp_apply,
+    ModuleCat.comp_apply, pushforward_map_val] at e
+  refine (PresheafOfModules.pushforward_map_app_apply φ.hom
+    (pullbackObjFreeIso φ I).hom.val U _).symm.trans (e.trans ?_)
+  exact (PresheafOfModules.pushforward_map_app_apply φ.hom (ιFree i).val U _).trans
+    (congrArg ((ιFree (R := R) i).val.app (F.op.obj U))
+      (unitToPushforwardObjUnit_val_app_apply φ r))
 
 /-- The free-sheaf comparison sends each pulled-back basis section to its namesake. -/
-lemma pullbackObjFreeIso_hom_app_unit_freeSection {I : Type u} (i : I) (U : Cᵒᵖ) :
+lemma pullbackObjFreeIso_hom_val_app_unit_freeSection {I : Type u} (i : I) (U : Cᵒᵖ) :
     (pullbackObjFreeIso φ I).hom.val.app (F.op.obj U)
       (((pullbackPushforwardAdjunction φ).unit.app (free I)).val.app U
         ((freeSection (R := S) i).eval U)) =
       (freeSection (R := R) i).eval (F.op.obj U) := by
-  have h := pullbackObjFreeIso_hom_app_unit_ιFree φ i U 1
+  have h := pullbackObjFreeIso_hom_val_app_unit_ιFree φ i U 1
   rw [map_one] at h
   exact h
 
@@ -80,24 +78,6 @@ variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
   [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
   {S : Sheaf J CommRingCat.{u}}
 
-/-- The basis inclusion sends a coefficient to the corresponding multiple of the basis vector. -/
-lemma ιFree_app_eq_smul_freeBasis {I : Type u} [Finite I] (i : I) (U : Cᵒᵖ) (r : S.obj.obj U) :
-    (ιFree (R := ringCatSheaf S) i).val.app U r = r • freeBasis (R := S) I U i := by
-  rw [freeBasis_apply]
-  have h := ((ιFree (R := ringCatSheaf S) i).val.app U).hom.map_smul r (1 : S.obj.obj U)
-  exact (congrArg ((ιFree (R := ringCatSheaf S) i).val.app U) (mul_one r).symm).trans h
-
-/-- The canonical identification with the unit sheaf extracts the unique coordinate. -/
-lemma freePUnitIsoUnit_hom_app (U : Cᵒᵖ)
-    (t : (free (R := ringCatSheaf S) PUnit.{u + 1}).val.obj U) :
-    (freePUnitIsoUnit (ringCatSheaf S)).hom.val.app U t =
-      (freeBasis (R := S) PUnit U).repr t PUnit.unit := by
-  have h := (freeBasis (R := S) PUnit U).sum_repr t
-  rw [Fintype.sum_unique, ← ιFree_app_eq_smul_freeBasis, ← freePUnitIsoUnit_inv] at h
-  conv_lhs => rw [← h]
-  exact congrArg (fun g ↦ g.val.app U ((freeBasis (R := S) PUnit U).repr t PUnit.unit))
-    (freePUnitIsoUnit (ringCatSheaf S)).inv_hom_id
-
 variable {D : Type u} [SmallCategory D] {K : GrothendieckTopology D}
   [K.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
   [HasWeakSheafify K AddCommGrpCat.{u}] [K.WEqualsLocallyBijective AddCommGrpCat.{u}]
@@ -106,7 +86,7 @@ variable {D : Type u} [SmallCategory D] {K : GrothendieckTopology D}
   [(pushforward.{u} φ).IsRightAdjoint]
 
 /-- Pullback of a local section of a finite free sheaf maps each coordinate by the ring map. -/
-lemma freeBasis_repr_pullbackObjFreeIso_hom_app_unit {I : Type u} [Finite I] (U : Cᵒᵖ)
+lemma freeBasis_repr_pullbackObjFreeIso_hom_val_app_unit {I : Type u} [Finite I] (U : Cᵒᵖ)
     (t : (free (R := ringCatSheaf S) I).val.obj U) (i : I) :
     (freeBasis (R := R) I (F.op.obj U)).repr
       ((pullbackObjFreeIso φ I).hom.val.app (F.op.obj U)
@@ -115,15 +95,18 @@ lemma freeBasis_repr_pullbackObjFreeIso_hom_app_unit {I : Type u} [Finite I] (U 
   let := Fintype.ofFinite I
   let c := fun j ↦ (freeBasis (R := S) I U).repr t j
   have h : ∑ j, (ιFree (R := ringCatSheaf S) j).val.app U (c j) = t := by
-    simp_rw [ιFree_app_eq_smul_freeBasis]
+    simp_rw [ιFree_val_app_eq_smul_freeBasis]
     exact (freeBasis (R := S) I U).sum_repr t
-  conv_lhs => rw [← h]
   -- The intermediate sum lives in the restriction of scalars along φ.
-  erw [map_sum, map_sum]
-  have hι (j : I) := (pullbackObjFreeIso_hom_app_unit_ιFree φ j U (c j)).trans
-    (ιFree_app_eq_smul_freeBasis (S := R) j (F.op.obj U) (φ.hom.app U (c j)))
-  simp_rw [hι]
-  exact congrFun ((freeBasis (R := R) I (F.op.obj U)).repr_sum_self
-    (fun j ↦ φ.hom.app U (c j))) i
+  let f := (((pullbackPushforwardAdjunction φ).unit.app (free I)).val.app U).hom
+  let g := ((pullbackObjFreeIso φ I).hom.val.app (F.op.obj U)).hom
+  let d : I → R.obj.obj (F.op.obj U) := fun j ↦ φ.hom.app U (c j)
+  have he : g (f t) = ∑ j, d j • freeBasis (R := R) I (F.op.obj U) j := by
+    rw [← h, map_sum f]
+    refine (map_sum g _ _).trans (Finset.sum_congr rfl fun j _ ↦ ?_)
+    exact (pullbackObjFreeIso_hom_val_app_unit_ιFree φ j U (c j)).trans
+      (ιFree_val_app_eq_smul_freeBasis (R := R) j (F.op.obj U) (φ.hom.app U (c j)))
+  refine (congrArg (fun x ↦ (freeBasis (R := R) I (F.op.obj U)).repr x i) he).trans ?_
+  exact congrFun ((freeBasis (R := R) I (F.op.obj U)).repr_sum_self d) i
 
 end TauCeti.SheafOfModules
