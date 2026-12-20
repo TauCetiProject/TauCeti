@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Coalgebra.Convolution
-public import Mathlib.RingTheory.Bialgebra.Convolution
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.RingTheory.Nilpotent.UnipotentRoot
 
@@ -89,8 +88,8 @@ theorem Ideal.Quotient.convPostcomp_mkₐ_eq_one_iff {f : WithConv (C →ₗ[R] 
   rw [← sub_eq_zero, ← map_one (Ideal.Quotient.mkₐ R I).convPostcomp, ← map_sub]
   exact Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff
 
-/-- An `r`-th root of `f` that is nilpotent up to `1` is congruent to `1` if `f` is so. -/
-theorem WithConv.sub_one_mem_of_pow (hr : IsUnit (r : A)) {f v : WithConv (C →ₗ[R] A)}
+/-- For `r` invertible in `A`, a unipotent `r`-th root of `f` is congruent to `1` if `f` is. -/
+theorem IsUnit.sub_one_mem_of_pow (hr : IsUnit (r : A)) {f v : WithConv (C →ₗ[R] A)}
     (hf : ∀ x, (f - 1) x ∈ I) (hv : IsNilpotent (v - 1)) (hvf : v ^ r = f) (x : C) :
     (v - 1) x ∈ I := by
   let π := (Ideal.Quotient.mkₐ R I).convPostcomp (C := C)
@@ -103,8 +102,8 @@ theorem WithConv.sub_one_mem_of_pow (hr : IsUnit (r : A)) {f v : WithConv (C →
 
 variable {H : Type*} [Semiring H] [Bialgebra R H]
 
-/-- A point that is congruent to the identity is nilpotent up to `1` in the convolution algebra. -/
-theorem WithConv.isNilpotent_toLinearMap_sub_one (hI : IsNilpotent I)
+/-- A point congruent to the identity modulo a nilpotent ideal is unipotent for convolution. -/
+theorem IsNilpotent.isNilpotent_toLinearMap_sub_one (hI : IsNilpotent I)
     {g : WithConv (H →ₐ[R] A)}
     (hg : ∀ x, g x - algebraMap R A (Coalgebra.counit x) ∈ I) :
     IsNilpotent (toConv g.ofConv.toLinearMap - 1) :=

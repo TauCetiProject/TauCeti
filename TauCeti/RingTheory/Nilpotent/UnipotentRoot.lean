@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Nilpotent.Log
+import Mathlib.Algebra.Group.Submonoid.Units
 import Mathlib.Dynamics.Newton
 import TauCeti.Algebra.Algebra.NatCast
 
@@ -108,8 +109,8 @@ namespace IsUnit
 
 variable {r : ℕ}
 
-/-- The unique root in a commutative algebra, from Newton's method. -/
-theorem existsUnique_root_of_comm {S : Type*} [CommRing S] (hr : IsUnit (r : S)) {u : S}
+/-- For invertible `r`, a unipotent element has a unique unipotent `r`-th root. -/
+private theorem existsUnique_root_of_comm {S : Type*} [CommRing S] (hr : IsUnit (r : S)) {u : S}
     (hu : IsNilpotent (u - 1)) : ∃! v : S, IsNilpotent (v - 1) ∧ v ^ r = u := by
   have h := Polynomial.existsUnique_nilpotent_sub_and_aeval_eq_zero (R := S) (S := S)
     (P := X ^ r - C u) (x := 1) (by simpa [← isNilpotent_neg_iff (x := u - 1)] using hu)
@@ -124,11 +125,9 @@ theorem existsUnique_isNilpotent_sub_one_and_pow_eq {E : Type*} [Ring E] (hr : I
   have hc : IsUnit (r : K) := by
     have hm : (hr.unit : E) ∈ Set.center E := by
       rw [hr.unit_spec]
-      exact (show (r : E) ∈ Subring.center E from natCast_mem _ _)
-    let z : K := ⟨↑hr.unit⁻¹, Set.units_inv_mem_center hm⟩
-    refine ⟨⟨r, z, Subtype.ext ?_, Subtype.ext ?_⟩, rfl⟩
-    · simp [z, K]
-    · simp [z, K]
+      exact Set.natCast_mem_center E r
+    exact ⟨K.toSubmonoid.unitsEquivUnitsType ⟨hr.unit, hm, Set.units_inv_mem_center hm⟩,
+      Subtype.ext hr.unit_spec⟩
   -- In the commutative algebra that `w` generates, each such element `u` has a unique root.
   have key (w : E) (u : Algebra.adjoin K {w}) (hu : IsNilpotent ((u : E) - 1)) :
       ∃! v : Algebra.adjoin K {w}, IsNilpotent ((v : E) - 1) ∧ v ^ r = u := by

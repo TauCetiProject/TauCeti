@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Ideal.Operations
-public import Mathlib.RingTheory.Nilpotent.Defs
 import TauCeti.RingTheory.Nilpotent.UnipotentRoot
 import Mathlib.RingTheory.Bialgebra.GroupLike
 import TauCeti.Algebra.Algebra.NatCast
@@ -34,7 +33,8 @@ onto the fixed locus.
 
 ## Main results
 
-* `IsUnit.existsUnique_isNilpotent_sub_one_and_pow_eq`: the unique root in an algebra.
+* `IsUnit.existsUnique_isNilpotent_sub_one_and_pow_eq`: the unique unipotent root
+  of a unipotent element when `r` is invertible.
 * `IsNilpotent.existsUnique_pow_eq_of_sub_mem`: the unique root of a point.
 * `IsNilpotent.eq_one_of_pow_eq_one_of_sub_mem`: a point with trivial `r`-th power that is
   congruent to the identity is the identity.
@@ -59,10 +59,11 @@ variable [Semiring H] [Bialgebra R H]
 
 /-- The root in the convolution algebra is multiplicative. -/
 private theorem root_comp_mul' (hI : IsNilpotent I) (hr : IsUnit (r : A))
-    {g : WithConv (H →ₐ[R] A)} {v : WithConv (H →ₗ[R] A)} (hv : IsNilpotent (v - 1))
+    {g : WithConv (H →ₐ[R] A)} {v : WithConv (H →ₗ[R] A)}
     (hvI : ∀ x, (v - 1) x ∈ I)
     (hvg : v ^ r = toConv g.ofConv.toLinearMap) :
     toConv (v.ofConv ∘ₗ LinearMap.mul' R H) = mulTensor v v := by
+  have hv := WithConv.isNilpotent_of_forall_mem hI hvI
   let μ := convolutionDelta R A H
   have hsq : ∀ t, (mulTensor v v - 1) t ∈ I := convPostcomp_mkₐ_eq_one_iff.mp (by
     rw [AlgHom.convPostcomp_mulTensor, convPostcomp_mkₐ_eq_one_iff.mpr hvI, mulTensor_one_one])
@@ -90,9 +91,9 @@ theorem existsUnique_pow_eq_of_sub_mem (hI : IsNilpotent I) (hr : IsUnit (r : A)
       (∀ x, h x - algebraMap R A (Coalgebra.counit x) ∈ I) ∧ h ^ r = g := by
   obtain ⟨v, ⟨hv, hvg⟩, huniq⟩ :=
     hr.natCast_of_algebra.existsUnique_isNilpotent_sub_one_and_pow_eq
-      (isNilpotent_toLinearMap_sub_one hI hg)
-  have hvI := sub_one_mem_of_pow hr hg hv hvg
-  have hmul := root_comp_mul' hI hr hv hvI hvg
+      (hI.isNilpotent_toLinearMap_sub_one hg)
+  have hvI := hr.sub_one_mem_of_pow (by simpa using hg) hv hvg
+  have hmul := root_comp_mul' hI hr hvI hvg
   have hone : v.ofConv 1 = 1 := by
     have hnil : IsNilpotent (v.ofConv 1 - 1) := by
       simpa using hv.map ((IsGroupLikeElem.one (R := R) (A := H)).evalConv (C := A))
