@@ -86,15 +86,10 @@ private theorem exists_cartanExponents (g : GL (Fin n) K) (R : Type*)
       g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)
         (map (n := Fin n) (algebraMap R K)).range
         (map (n := Fin n) (algebraMap R K)).range := by
-  let h := IsDiscreteValuationRing.exists_irreducible R
-  let π₀ : Kˣ := Units.mk0 (algebraMap R K h.choose)
-    (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-        (mem_nonZeroDivisors_of_ne_zero h.choose_spec.ne_zero))
-  obtain ⟨a, ha, hmem⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow (π := π₀)
-    h.choose_spec (Units.val_mk0 _).symm g
+  obtain ⟨ϖ₀, π₀, hϖ₀, hπ₀⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  obtain ⟨a, ha, hmem⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ₀ hπ₀ g
   refine ⟨a, ha, fun {ϖ π} hϖ hπ ↦ ?_⟩
-  rw [← doubleCoset_diagGL_zpow_eq_of_irreducible (π₁ := π₀) h.choose_spec hϖ
-    (Units.val_mk0 _).symm hπ]
+  rw [← doubleCoset_diagGL_zpow_eq_of_irreducible hϖ₀ hϖ hπ₀ hπ]
   exact hmem
 
 /-- The canonical monotone tuple of Cartan (Smith) exponents of `g : GL (Fin n) K` over a discrete

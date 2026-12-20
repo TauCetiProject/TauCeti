@@ -31,8 +31,9 @@ of two pairs of lattices are the pairwise sums of those of the factors
 (`Submodule.latticeElementaryDivisors_map₂_tensorProductMk`). Scalar extension multiplies them by
 the ramification index.
 
-The construction uses `TauCeti.existsUnique_monotone_mem_doubleCoset_diagGL_zpow`, the
-Cartan decomposition for the change-of-basis matrix. The bilattice convention follows
+The elementary divisors are the uniformizer-independent
+`Matrix.GeneralLinearGroup.cartanExponents` of the change-of-basis matrix between lattice bases.
+The bilattice convention follows
 S. Howe and C. Klevdal, *Admissible pairs and p-adic Hodge structures I*, §§3.1–3.2,
 <https://arxiv.org/abs/2308.11065>.
 -/
