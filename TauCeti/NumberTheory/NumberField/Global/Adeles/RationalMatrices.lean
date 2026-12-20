@@ -45,6 +45,8 @@ and `K^ι`:
   `TauCeti.GlobalNumberFields.forall_adeleAddChar_trace_mul_eq_one_iff`,
   `TauCeti.GlobalNumberFields.adeleAddChar_trace_map_mul_injective`: self-duality of
   `M_{m×n}(K)` for the trace pairing.
+* `TauCeti.GlobalNumberFields.trace_map_mul_eq_prodEquiv`: the trace pairing of a rational matrix
+  with an adelic matrix has components `tr(L x_∞)` and `tr(L x_f)`.
 
 The statements follow `New.isCovolOneLattice_ratMatrices`, `New.finite_setOf_map_toAdele_mem`
 (`src/Lib/Adelic/Adeles/AdditiveCharacter.lean`) and `New.isDualFamily_ratMatrices`
@@ -228,5 +230,17 @@ theorem prodEquiv_map_algebraMap (A : Matrix m n K) :
       (A.map (algebraMap K (InfiniteAdeleRing K)), A.map (algebraMap K 𝔸ᶠ[K])) :=
   Prod.ext (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_fst_def])
     (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_snd_def])
+
+/-- The trace pairing of a rational `n × m` matrix `L` with an adelic `m × n` matrix `x` has
+archimedean and finite components `tr(L x_∞)` and `tr(L x_f)`. -/
+theorem trace_map_mul_eq_prodEquiv [Fintype m] [Fintype n] (L : Matrix n m K)
+    (x : Matrix m n 𝔸[K]) :
+    (L.map (algebraMap K 𝔸[K]) * x).trace =
+      ((L.map (algebraMap K _) * (Matrix.prodEquiv m n (InfiniteAdeleRing K) 𝔸ᶠ[K] x).1).trace,
+        (L.map (algebraMap K _) * (Matrix.prodEquiv m n (InfiniteAdeleRing K) 𝔸ᶠ[K] x).2).trace) :=
+  Prod.ext (by simp [Matrix.trace, Matrix.mul_apply, AdeleRing.fst_sum, AdeleRing.fst_mul,
+      AdeleRing.algebraMap_fst_def])
+    (by simp [Matrix.trace, Matrix.mul_apply, AdeleRing.snd_sum, AdeleRing.snd_mul,
+      AdeleRing.algebraMap_snd_def])
 
 end TauCeti.GlobalNumberFields
