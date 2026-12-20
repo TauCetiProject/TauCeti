@@ -28,12 +28,13 @@ variable {V V' ι G K : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup V'] [NormedSpace ℝ V']
 
 /-- Compatible normals give the same ordered signed crossing events. -/
-theorem signedCrossingEvents_affineMap [Finite ι] {W : ι → Set V}
+theorem _root_.Quiver.Path.signedCrossingEvents_affineMap [Finite ι] {W : ι → Set V}
     (e : V ≃ᴬ[ℝ] V') (ν : ι → V →ₗ[ℝ] ℝ) (ν' : ι → V' →ₗ[ℝ] ℝ)
     (hν : ∀ i, (ν' i).comp e.toAffineEquiv.linear.toLinearMap = ν i)
     {x y : WallComplement W} (p : AdmissiblePLPath x y) :
-    (e.wallComplementPrefunctor.mapPath p).signedCrossingEvents ν' =
+    (p.affineMap e).signedCrossingEvents ν' =
       p.signedCrossingEvents ν := by
+  rw [Quiver.Path.affineMap_def]
   induction p with
   | nil => simp
   | @cons u v p a ih =>
@@ -58,7 +59,7 @@ theorem signedCrossingEvents_affineMap [Finite ι] {W : ι → Set V}
 
 /-- The label homomorphism sends the original product to the product along the image
 path when normals and labels correspond wall by wall. -/
-theorem wallPathProduct_affineMap [Finite ι] [Group G] [Group K] {W : ι → Set V}
+theorem _root_.Quiver.Path.wallPathProduct_affineMap [Finite ι] [Group G] [Group K] {W : ι → Set V}
     (e : V ≃ᴬ[ℝ] V') (ν : ι → V →ₗ[ℝ] ℝ) (ν' : ι → V' →ₗ[ℝ] ℝ)
     (hν : ∀ i, (ν' i).comp e.toAffineEquiv.linear.toLinearMap = ν i)
     (label : ι → G) (label' : ι → K)
@@ -67,11 +68,11 @@ theorem wallPathProduct_affineMap [Finite ι] [Group G] [Group K] {W : ι → Se
       Commute (label' i) (label' j))
     (f : G →* K) (hl : ∀ i, label' i = f (label i)) {x y : WallComplement W}
     (p : AdmissiblePLPath x y) :
-    (e.wallComplementPrefunctor.mapPath p).wallPathProduct ν' label' hc' =
+    (p.affineMap e).wallPathProduct ν' label' hc' =
       f (p.wallPathProduct ν label hc) := by
   rw [Quiver.Path.map_wallPathProduct, Quiver.Path.wallPathProduct_eq_prod_signedCrossingEvents,
     Quiver.Path.wallPathProduct_eq_prod_signedCrossingEvents,
-    signedCrossingEvents_affineMap e ν ν' hν p]
+    Quiver.Path.signedCrossingEvents_affineMap e ν ν' hν p]
   simp only [hl]
 
 /-- Compatible normals and unchanged labels carry consistency to the image family. -/
@@ -94,8 +95,10 @@ theorem isConsistent_affineMap [Finite ι] [Group G] {W : ι → Set V} (e : V �
   refine (WallComplement.isConsistent_iff _ _ _).mpr fun x y p q => ?_
   have hmap (r : AdmissiblePLPath x y) :
       r.wallPathProduct ν' label' hc' =
-        (e.symm.wallComplementPrefunctor.mapPath r).wallPathProduct ν label hc'' :=
-    (wallPathProduct_affineMap e.symm ν' ν hν' label' label hc' hc'' (MonoidHom.id G)
+        (e.symm.wallComplementPrefunctor.mapPath r).wallPathProduct ν label hc'' := by
+    rw [← Quiver.Path.affineMap_def]
+    exact (Quiver.Path.wallPathProduct_affineMap e.symm ν' ν hν' label' label hc' hc''
+      (MonoidHom.id G)
       (fun i => (hl i).symm) r).symm
   rw [hmap p, hmap q]; exact h'.wallPathProduct_eq _ _
 

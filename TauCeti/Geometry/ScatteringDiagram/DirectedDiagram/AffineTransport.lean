@@ -162,9 +162,9 @@ private theorem realCharacter_comp_continuousLinear (k : ℕ) {a : ℕ}
   let incl := Set.inclusion (D.active_image_subset e E hE k ha); let F := levelBCHMap E k ha
   rw [levelPathProduct_def, levelPathProduct_def, imageLevelPath]
   -- The target supports reduce to the affine images of the restricted source supports.
-  erw [Prefunctor.mapPath_comp_apply]
+  erw [Prefunctor.mapPath_comp_apply, ← Quiver.Path.affineMap_def]
   exact
-    (wallPathProduct_affineMap e.toContinuousAffineEquiv _ _
+    (Quiver.Path.wallPathProduct_affineMap e.toContinuousAffineEquiv _ _
       (D.realCharacter_comp_continuousLinear e E hE k ha)
       (fun j => projection a (D.wall (incl j)).label) _
       (fun j l hjl => D.commute_projection_of_affineSpan_eq a (incl j) (incl l) hjl)
