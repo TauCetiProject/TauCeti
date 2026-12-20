@@ -158,7 +158,8 @@ theorem map_genericMatrix_eval (g : ∀ τ, GeneralLinearGroup (Fin (N τ)) A) (
 /-- Algebra maps out of the coordinate ring are determined by their values on the
 matrix entries. -/
 @[ext]
-theorem algHom_ext {f g : CoordinateRing R N →ₐ[R] A}
+theorem algHom_ext {T : Type*} [Semiring T] [Algebra R T]
+    {f g : CoordinateRing R N →ₐ[R] T}
     (h : ∀ τ i j, f (genericMatrix R N τ i j) = g (genericMatrix R N τ i j)) : f = g := by
   apply IsLocalization.algHom_ext (Submonoid.powers (determinantProduct R N))
   ext ⟨τ, i, j⟩
