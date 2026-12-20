@@ -39,6 +39,8 @@ vertices with `m` edges that is not regular has `k_min < 2m/n < θ₁ < k_max`.
   the maximum degree exactly when the graph is regular.
 * `SimpleGraph.Connected.largestEigenvalue_lt_maxDegree`: for a connected graph that is not
   regular, `θ₁` is strictly below the maximum degree.
+* `SimpleGraph.Connected.secondAdjEigenvalue_lt_largestEigenvalue`: for a connected graph on at
+  least two vertices, the second largest adjacency eigenvalue `θ₂` is strictly below `θ₁`.
 
 The index of a `k`-regular graph is `SimpleGraph.IsRegularOfDegree.largestEigenvalue_eq`.
 
@@ -173,5 +175,21 @@ its largest adjacency eigenvalue `θ₁` is strictly below the maximum degree. -
 theorem Connected.largestEigenvalue_lt_maxDegree [Nonempty V] (hG : G.Connected)
     (h : ¬ ∃ d : ℕ, G.IsRegularOfDegree d) : G.largestEigenvalue < G.maxDegree :=
   G.largestEigenvalue_le_maxDegree.lt_of_ne (mt hG.largestEigenvalue_eq_maxDegree_iff.1 h)
+
+/-! ### The second largest eigenvalue of a connected graph -/
+
+/-- For a connected graph on at least two vertices, the second largest adjacency eigenvalue is
+strictly less than the largest one: `θ₂ < θ₁`. (On one vertex both are `0`.) -/
+theorem Connected.secondAdjEigenvalue_lt_largestEigenvalue [Nonempty V] (hG : G.Connected)
+    (hV : 2 ≤ Fintype.card V) : G.secondAdjEigenvalue < G.largestEigenvalue := by
+  refine G.secondAdjEigenvalue_le_largestEigenvalue.lt_of_ne fun h ↦ ?_
+  -- otherwise the entries of index `0` and `1` both equal `θ₁`, whose multiplicity is `1`
+  have hcard := hG.perronFrobenius.1
+  rw [adjSpectrum_def, Multiset.count_map, ← Finset.filter_val, Finset.card_val] at hcard
+  rw [G.secondAdjEigenvalue_eq hV] at h
+  have := Finset.card_le_one.1 hcard.le ⟨0, by omega⟩
+    (Finset.mem_filter.2 ⟨Finset.mem_univ _, G.largestEigenvalue_def⟩) ⟨1, hV⟩
+    (Finset.mem_filter.2 ⟨Finset.mem_univ _, h.symm⟩)
+  simp at this
 
 end SimpleGraph
