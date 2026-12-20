@@ -146,6 +146,7 @@ theorem projection_eq_sum (s : Finset ι) (x : E) :
 
 /-- The coordinate projection of a Hilbert basis transported along a linear isometric equivalence
 `e` is the conjugate by `e` of the coordinate projection of the original basis. -/
+@[simp]
 theorem projection_mapₗᵢ_apply {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
     (e : E ≃ₗᵢ[𝕜] F) (x : F) : (b.mapₗᵢ e).projection s x = e (b.projection s (e.symm x)) := by
   apply (b.mapₗᵢ e).repr.injective
