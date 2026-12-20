@@ -14,8 +14,6 @@ A finite matrix combines coefficients at each degree. When its nonzero entries j
 exponent lifts, the resulting full series sums to the matrix-transformed specified function.
 Matching and support conditions transport through the nonzero entries; a supplied left
 inverse recovers matching in both directions.
-
-This contribution was aided by Muse Spark and Codex.
 -/
 public section
 open scoped BigOperators Matrix

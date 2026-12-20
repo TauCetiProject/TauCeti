@@ -15,8 +15,6 @@ Matrix entries and vector coordinates in a nonunital subsemiring give a product 
 subsemiring. Membership in a ring-homomorphism range can be recovered with a supplied left
 inverse whose entries also lie in the range. For complex vectors, component remainder bounds
 give the sum of the entry norms times those bounds; zero entries require no estimate.
-
-This contribution was aided by Muse Spark and Codex.
 -/
 public section
 open scoped BigOperators Matrix

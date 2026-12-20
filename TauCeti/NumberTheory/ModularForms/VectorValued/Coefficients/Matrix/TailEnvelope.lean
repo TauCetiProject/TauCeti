@@ -12,8 +12,6 @@ The row sum of entry norms times component remainder bounds controls the transfo
 remainder. A real transformed main term dominating that bound, an exact inclusive prefix,
 and independent integer-cast tail witnesses give a certificate for the transformed
 dictionary. The estimates and witnesses are supplied for the chosen target coordinates.
-
-This contribution was aided by Muse Spark and Codex.
 -/
 public section
 open scoped BigOperators Matrix

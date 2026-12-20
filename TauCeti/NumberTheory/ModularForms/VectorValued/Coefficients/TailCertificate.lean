@@ -15,8 +15,6 @@ an inclusive finite prefix has exact natural-cast witnesses, and every later coe
 an independent integer-cast witness and a dominating real main term. These conditions give
 natural-cast witnesses at every integer degree. Main terms and error bounds occur only as
 existential propositions on the tail, so the certificate stores no unused values for them.
-
-This contribution was aided by Muse Spark and Codex.
 -/
 public section
 open scoped ComplexOrder
