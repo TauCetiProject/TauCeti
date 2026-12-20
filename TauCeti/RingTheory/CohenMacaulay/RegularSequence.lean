@@ -258,11 +258,10 @@ theorem isRegular_map_algebraMap (hS : IsCohenMacaulay S S) {rs : List R}
     (hdim : ringKrullDim (S ⧸ (maximalIdeal R).map (algebraMap R S)) + rs.length =
       ringKrullDim S) :
     IsRegular S (rs.map (algebraMap R S)) := by
-  refine (hS.isRegular_iff_supportDim_add_length_eq_supportDim _ fun r hr ↦ ?_).2 ?_
+  refine hS.isRegular_of_ringKrullDim_quotient_add_length_le _ (fun r hr ↦ ?_) ?_
   · obtain ⟨r, hr', rfl⟩ := List.mem_map.1 hr
     exact map_nonunit (algebraMap R S) r (hrs ▸ subset_span hr')
-  · rw [← map_ofList, hrs, smul_eq_mul, mul_top, supportDim_quotient_eq_ringKrullDim,
-      List.length_map, supportDim_self_eq_ringKrullDim, hdim]
+  · rw [← map_ofList, hrs, List.length_map, hdim]
 
 end Module.IsCohenMacaulay
 
