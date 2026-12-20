@@ -56,6 +56,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   onto, almost every map of the family is Morse–Smale.
 * `isNullSet_setOf_not_isMorseSmalePair_mpullback`: for such a family of diffeomorphisms `Ψ s`,
   the pair `(X₀, (Ψ s)^* X₁)` is Morse–Smale for almost every `s`.
+* `isNullSet_setOf_not_isMorseSmaleMap_const`: almost every constant map is Morse–Smale, so for
+  almost every point its inclusion is Morse–Smale.
 
 ## References
 
@@ -189,6 +191,21 @@ theorem isNullSet_setOf_not_isMorseSmalePair_mpullback {N : Type*} [TopologicalS
   refine (isNullSet_setOf_not_isMorseSmaleMap hX₀ hY hf₀ hg hΨ hn hsurj).mono fun s hs ↦ ?_
   rw [mem_ofPred_eq, ← isMorseSmaleMap_diffeomorph_iff] at hs
   exact hs
+
+/-- **Almost every constant map is Morse–Smale.** Let `f₀` and `f₁` be Morse functions on compact
+boundaryless manifolds `M` and `M'`, with adapted pseudo-gradients `X₀` and `X₁`. Then the points
+`b` of `M'` for which the constant map `M → M'` at `b` is not a Morse–Smale map for `(X₀, X₁)` form
+a null set of `M'`. For `M` a point this is the inclusion of the point `b`, so for almost every
+basepoint its inclusion carries the Morse data of a direct and an Umkehr map. -/
+theorem isNullSet_setOf_not_isMorseSmaleMap_const [MeasurableSpace E'] [BorelSpace E']
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁) :
+    IsNullSet 𝓘(ℝ, E') {b : M' | ¬ IsMorseSmaleMap hX₀ hX₁ fun _ : M ↦ b} :=
+  -- The constant maps form the family `(x, b) ↦ b`, whose derivative in `b` is the identity.
+  isNullSet_setOf_not_isMorseSmaleMap hX₀ hX₁ hf₀ hf₁ (Φ := Prod.snd) (n := ⊤) contMDiff_snd
+    le_top fun _ b ↦ by
+      rw [← Function.id_def, mfderiv_id]
+      exact surjective_id
 
 end IsAdaptedPseudoGradient
 

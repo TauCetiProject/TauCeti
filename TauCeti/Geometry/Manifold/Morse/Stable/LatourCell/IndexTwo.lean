@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Chart
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
-import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Centre
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Corner
-import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Gluing
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Shorten
 
 /-!
 # The collar of the boundary of an index-two Latour cell
@@ -28,16 +27,12 @@ compact boundary near each of its points. A point `w` of `∂Ū(x)` first breaks
 `z`: it is `a ⋆ b` for an unbroken trajectory `a` from `x` to `z` and a point `b` of the Latour cell
 of `z` (`exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary`, in the namespace
 `TauCeti.IsAdaptedPseudoGradient`).
-The index of `z` is `0` or `1`, and there are four kinds of point, each with its local collar.
+The index of `z` is `0` or `1`, and there are three kinds of point, each with its local collar.
 
 * If `z` has index `0`, then `w` follows `a` and stops at `z`
   (`IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_zero`).
-* If `z` has index `1` and `b` is the trivial half-trajectory at `z`, then `w` follows `a` and stops
-  at `z` (`IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase`).
-* If `z` has index `1` and `b` is unbroken but does not stay at `z`, then `w` lies in the interior
-  of the face at `z`, away from `z`
-  (`exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_two_of_manifoldMorseIndex_eq_one`
-  in `IsMorseSmale`).
+* If `z` has index `1` and `b` is unbroken, then `w` lies in the interior of the face at `z`
+  (`IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp`).
 * If `z` has index `1` and `b` is broken, then `b` breaks at a critical point `r` of index `0`
   and stops there, and `w` is a corner
   (`exists_isCollar_morseLatourCellComp_morseLatourCellComp_of_manifoldMorseIndex_eq_two` in
@@ -112,7 +107,7 @@ theorem isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_two [Countab
         hX.morseLatourCellBoundary c x) = w := Subtype.ext hw
   have hzx := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
   rcases (by omega : manifoldMorseIndex 𝓘(ℝ, E) f z = 0 ∨
-    manifoldMorseIndex 𝓘(ℝ, E) f z = 1) with hz | hz
+    manifoldMorseIndex 𝓘(ℝ, E) f z = 1) with hz | -
   · -- `w` follows `a` and stops at the sink `z`.
     exact h.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_zero hf hc hz
       (hdense x z) ha b
@@ -122,18 +117,9 @@ theorem isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_two [Countab
       hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hbB
     exact h.exists_isCollar_morseLatourCellComp_morseLatourCellComp_of_manifoldMorseIndex_eq_two
       hf hc hdense hx a b' u
-  by_cases hbz : (b : M × (c ⁻¹' Iio (f z) → M)).1 = z
-  · -- `w` follows `a` and stops at `z`: `b` is the trivial half-trajectory at `z`.
-    obtain rfl : b = hX.morseLatourCellBase c z := Subtype.ext <| by
-      rw [hX.coe_morseLatourCellBase]
-      refine Prod.ext hbz (funext fun i ↦ ?_)
-      rw [hX.apply_eq_upperLevelPoint_of_notMem_morseLatourCellBoundary hbB i, hbz]
-      exact hX.upperLevelPoint_of_le i.property.le
-    exact h.exists_isCollar_morseLatourCellComp_morseLatourCellBase hc hf hdense (by omega) a
-  · -- `w` lies in the interior of the face at `z`, away from `z`.
-    exact
-      exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_two_of_manifoldMorseIndex_eq_one
-        h hf hc hx hz (hdense x) a hbB hbz
+  · -- `w` lies in the interior of the face at `z`.
+    exact isLocallyCollaredAt_iff.1
+      (h.isLocallyCollaredAt_morseLatourCellComp hf hc hdense ha hbB)
 
 end Collar
 

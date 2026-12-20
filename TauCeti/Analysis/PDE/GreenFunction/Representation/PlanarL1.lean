@@ -273,14 +273,14 @@ integrals `∫ Δ(ρ i ⋆ u)(y) 1_D(y) G(y, ·) dy` converge to `∫ 1_D(y) G(y
 theorem tendsto_integral_laplacian_convolution_smul_planarGreenKernelDiskL1
     (hu : LocallyIntegrableOn u Ω)
     (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : ℂ → ℝ) x • u x = ∫ t, (φ : ℂ → ℝ) t ∂ν)
-    (hΩ : closedBall c R ⊆ Ω) (hρc : ∀ᶠ i in l, ContDiff ℝ (⊤ : ℕ∞) (ρ i))
+    (hΩ : closedBall c R ⊆ Ω) (hρd : ∀ᶠ i in l, ContDiff ℝ (⊤ : ℕ∞) (ρ i))
     (hρ0 : ∀ᶠ i in l, ∀ x, 0 ≤ ρ i x) (hρ1 : ∀ᶠ i in l, ∫ x, ρ i x = 1)
     (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets) :
     Tendsto (fun i ↦ ∫ y, Δ (ρ i ⋆[lsmul ℝ ℝ, volume] u) y •
       planarGreenKernelDiskL1 c R y) l (𝓝 (∫ t, planarGreenKernelDiskL1 c R t ∂ν)) :=
   tendsto_integral_laplacian_convolution_smul hu huν (continuous_planarGreenKernelDiskL1 c R)
     (hasCompactSupport_planarGreenKernelDiskL1 c R)
-    ((tsupport_planarGreenKernelDiskL1_subset c R).trans hΩ) hρc hρ0 hρ1 hρs
+    ((tsupport_planarGreenKernelDiskL1_subset c R).trans hΩ) hρd hρ0 hρ1 hρs
 
 /-- **The Green potentials of the mollified Riesz measures converge in `L¹` of a disc.** Let `u` be
 locally integrable on an open `Ω` containing the closed disc `closedBall c R`, with distributional
@@ -291,14 +291,14 @@ potentials `x ↦ ∫_D G(y, x) Δ(ρ i ⋆ u)(y) dy` converge in `L¹(D)` to th
 theorem tendsto_setIntegral_abs_setIntegral_planarGreenKernelDisk_mul_laplacian_convolution_sub
     (hu : LocallyIntegrableOn u Ω)
     (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : ℂ → ℝ) x • u x = ∫ t, (φ : ℂ → ℝ) t ∂ν)
-    (hΩ : closedBall c R ⊆ Ω) (hρc : ∀ᶠ i in l, ContDiff ℝ (⊤ : ℕ∞) (ρ i))
+    (hΩ : closedBall c R ⊆ Ω) (hρd : ∀ᶠ i in l, ContDiff ℝ (⊤ : ℕ∞) (ρ i))
     (hρ0 : ∀ᶠ i in l, ∀ x, 0 ≤ ρ i x) (hρ1 : ∀ᶠ i in l, ∫ x, ρ i x = 1)
     (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets) :
     Tendsto (fun i ↦ ∫ x in ball c R, |(∫ y in ball c R, planarGreenKernelDisk c R y x *
         Δ (ρ i ⋆[lsmul ℝ ℝ, volume] u) y) -
         ∫ t in ((↑) : Ω → ℂ) ⁻¹' ball c R, planarGreenKernelDisk c R t x ∂ν|) l (𝓝 0) := by
   have h := tendsto_iff_dist_tendsto_zero.1
-    (tendsto_integral_laplacian_convolution_smul_planarGreenKernelDiskL1 hu huν hΩ hρc hρ0 hρ1
+    (tendsto_integral_laplacian_convolution_smul_planarGreenKernelDiskL1 hu huν hΩ hρd hρ0 hρ1
       hρs)
   -- The limit is the `L¹(D)`-valued integral against the image of `ν` in `ℂ`, which is finite on
   -- the disc.
@@ -316,7 +316,7 @@ theorem tendsto_setIntegral_abs_setIntegral_planarGreenKernelDisk_mul_laplacian_
   -- that Laplacian is integrable on the disc.
   refine h.congr' ?_
   filter_upwards [eventually_continuousOn_laplacian_convolution Ω.isOpen hu
-    (isCompact_closedBall c R) hΩ (hρc.mono fun i hi ↦ hi.of_le (by simp)) hρs] with i hcont
+    (isCompact_closedBall c R) hΩ (hρd.mono fun i hi ↦ hi.of_le (by simp)) hρs] with i hcont
   rw [hmap, L1.dist_eq_integral_dist]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_integral_smul_planarGreenKernelDiskL1

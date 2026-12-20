@@ -45,6 +45,8 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
   exactly when the image of the loop is nullhomotopic.
 * `FundamentalGroup.mapOfEq_mapOfEq_of_comp_eq_id`: the induced map of a map whose composite
   with `f` is the identity undoes the induced map of `f`.
+* `FundamentalGroup.fromPath_cast_map_refl`: the image of a constant path class is the trivial
+  loop class.
 * `TauCeti.FundamentalGroup.map_range_eq_bot_iff`: the induced map has trivial range exactly
   when every loop at the basepoint becomes nullhomotopic in the target.
 * `TauCeti.FundamentalGroup.map_range_eq_bot_of_subsingleton`: if the source fundamental group
@@ -223,6 +225,12 @@ theorem mapOfEq_mapOfEq_of_comp_eq_id (g : C(Y, X)) (f : C(X, Y)) (hf : f x = y)
   rw [mapOfEq_comp g f hf hg]
   exact (mapOfEq_congr hgf _ rfl p).trans (mapOfEq_id rfl p)
 
+/-- The image of a constant path class, read as a loop at the image of its point, is trivial. -/
+@[simp]
+theorem fromPath_cast_map_refl (f : C(X, Y)) (h : y = f x) :
+    fromPath (((Path.Homotopic.Quotient.refl x).map f).cast h h) = 1 := by
+  subst h
+  rfl
 
 end FundamentalGroup
 

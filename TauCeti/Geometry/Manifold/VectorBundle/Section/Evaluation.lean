@@ -14,28 +14,33 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
 # Evaluation on Banach spaces of `C^k` sections is `C^k`
 
 Let `V` be a smooth vector bundle with model fibre `F` over a boundaryless manifold `M` modelled
-on a locally compact space over `ℝ` or `ℂ`, and give the `C^k` sections of `V` the compact
-derivative topology `ContMDiffSection.frameTopology` of a covering system of smooth frames. This
-file proves that for every linear map `T` from a normed space `N` to the `C^k` sections that is
-continuous for this topology, the map `(a, x) ↦ T a x`, with values in the total space of `V`, is
-`C^k` on `N × M` (`ContMDiffSection.contMDiff_totalSpace_eval_of_continuous`).
+on a locally compact space over `ℝ` or `ℂ`. Let `T : N → Cₛ^k⟮I; F, V⟯` be a linear map from a
+normed space which is bounded into every compact chart-frame `C^k` seminorm: in any smooth
+trivialization and on any compact subset of a chart target, the coordinate derivatives through
+order `k` of the frame coefficients of `T a` are bounded by a fixed multiple of `‖a‖`. This file
+proves that the map `(a, x) ↦ T a x`, with values in the total space of `V`, is `C^k` on `N × M`
+(`ContMDiffSection.contMDiff_totalSpace_eval_of_chartCkSeminorm_le`). This holds in particular
+when `T` is continuous for the compact derivative topology `ContMDiffSection.frameTopology` of a
+covering system of smooth frames (`ContMDiffSection.contMDiff_totalSpace_eval_of_continuous`).
 
 Near a point `x₀`, this map is read in the trivialization `e` of `V` at `x₀` and the chart of `M`
 at `x₀`: its fibre component is `(a, w) ↦ e (T a (φ⁻¹ w))`, where `φ` is the extended chart. For
 each `w` in the chart target this is a continuous linear function of `a`. Its derivatives in `w`
 of order at most `k` are bounded near each point of the chart target by a compact chart-frame
-`C^k` seminorm of `T a`. Every such seminorm is continuous for the frame topology
-(`ContMDiffSection.continuous_chartCkSeminorm_of_cover`), so composed with `T` it is bounded by a
-multiple of `‖a‖`. The joint regularity theorem for pointwise smooth families of operators,
-`TauCeti.contDiffOn_apply_of_forall_norm_iteratedFDeriv_le`, then gives joint `C^k` regularity in
-the chart (`ContMDiffSection.contDiffOn_frameCoordinates_extChartAt_symm_of_continuous`).
+`C^k` seminorm of `T a`, hence by a multiple of `‖a‖`. The joint regularity theorem for pointwise
+smooth families of operators, `TauCeti.contDiffOn_apply_of_forall_norm_iteratedFDeriv_le`, then
+gives joint `C^k` regularity in the chart
+(`ContMDiffSection.contDiffOn_frameCoordinates_extChartAt_symm_of_chartCkSeminorm_le`). For the
+frame topology, every compact chart-frame seminorm is continuous
+(`ContMDiffSection.continuous_chartCkSeminorm_of_cover`), so a continuous `T` is bounded into it.
 
 The main case is the evaluation map `(s, x) ↦ s x` on the Banach space of `C^k` sections with the
 norm of a finite chart-frame atlas whose compact pieces have relative interiors covering `M`
 (`ContMDiffSection.finiteAtlasNormedAddCommGroup`), whose topology is the frame topology
 (`ContMDiffSection.contMDiff_totalSpace_eval_finiteAtlas`). It is the bundle version of
 `ContMDiffMap.contMDiff_eval_finiteAtlas` for vector-valued maps. On a noncompact manifold there is
-no such norm, but continuous linear maps from Banach spaces still give jointly `C^k` families.
+no such norm, but continuous linear maps from Banach spaces still give jointly `C^k` families, and
+the sections supported in a fixed compact set form such a Banach space.
 
 Joint regularity of evaluation is what makes universal constructions over spaces of `C^k` sections
 smooth. For the tangent bundle, it says that the family of all `C^k` vector fields, parametrized by
@@ -44,6 +49,11 @@ results on flows of families of vector fields.
 
 ## Main results
 
+* `ContMDiffSection.contDiffOn_frameCoordinates_extChartAt_symm_of_chartCkSeminorm_le`: in a chart
+  and a smooth trivialization, the frame coefficients `(a, w) ↦ e (T a (φ⁻¹ w))` are jointly `C^k`
+  when `T` is bounded into every compact chart-frame `C^k` seminorm.
+* `ContMDiffSection.contMDiff_totalSpace_eval_of_chartCkSeminorm_le`: for such `T`,
+  `(a, x) ↦ T a x` is `C^k`.
 * `ContMDiffSection.contDiffOn_frameCoordinates_extChartAt_symm_of_continuous`: in a chart and a
   smooth trivialization, the frame coefficients `(a, w) ↦ e (T a (φ⁻¹ w))` are jointly `C^k`.
 * `ContMDiffSection.contMDiff_totalSpace_eval_of_continuous`: `(a, x) ↦ T a x` is `C^k`.
@@ -78,21 +88,20 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [IsRCLikeNormedField 𝕜] [I.Boundaryless] [LocallyCompactSpace E]
   (k : ℕ) [ContMDiffVectorBundle k F V I] [IsManifold I k M]
 
-section FrameTopology
+section Bounded
 
-variable {ι : Type*} (e : ι → Trivialization F (π F V)) [∀ i, MemTrivializationAtlas (e i)]
-  (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet) (hcover : ∀ y : M, ∃ i, y ∈ U i)
-  {N : Type*} [NormedAddCommGroup N] [NormedSpace 𝕜 N] (T : N →ₗ[𝕜] Cₛ^k⟮I; F, V⟯)
+variable {N : Type*} [NormedAddCommGroup N] [NormedSpace 𝕜 N] (T : N →ₗ[𝕜] Cₛ^k⟮I; F, V⟯)
+  (hT : ∀ (e' : Trivialization F (π F V)) [MemTrivializationAtlas e'] {U' : Opens M}
+    (hU' : (U' : Set M) ⊆ e'.baseSet) (x : U') (L : Compacts (extChartAt I x).target),
+    ∃ C, ∀ a, e'.chartCkSeminorm hU' x L k le_rfl (T a) ≤ C * ‖a‖)
+include hT
 
-include hcover in
-/-- **Frame coefficients of a continuous linear family are jointly `C^k` in charts.** Let
-`T : N → Cₛ^k⟮I; F, V⟯` be a linear map from a normed space, continuous for the compact
-derivative topology `ContMDiffSection.frameTopology` of a covering frame system. For any smooth
+/-- **Frame coefficients are jointly `C^k` in charts.** Let `T : N → Cₛ^k⟮I; F, V⟯` be a linear
+map from a normed space, bounded into every compact chart-frame `C^k` seminorm. For any smooth
 trivialization `e'` on an open set `U'` and any point `x` of `U'`, the frame coefficients
 `(a, w) ↦ e' (T a (φ⁻¹ w))`, read in the extended chart `φ` of `U'` at `x`, are `C^k` on the
 product of `N` with the chart target. -/
-theorem contDiffOn_frameCoordinates_extChartAt_symm_of_continuous
-    (hT : letI := frameTopology (I := I) (n := k) e U hU; Continuous T)
+theorem contDiffOn_frameCoordinates_extChartAt_symm_of_chartCkSeminorm_le
     (e' : Trivialization F (π F V)) [MemTrivializationAtlas e'] {U' : Opens M}
     (hU' : (U' : Set M) ⊆ e'.baseSet) (x : U') :
     ContDiffOn 𝕜 k (fun p : N × E ↦ e'.frameCoordinates hU' (T p.1) ((extChartAt I x).symm p.2))
@@ -106,18 +115,14 @@ theorem contDiffOn_frameCoordinates_extChartAt_symm_of_continuous
       map_add' := fun a b ↦ by simp only [map_add, ContMDiffMap.coe_add, Pi.add_apply]
       map_smul' := fun c a ↦ by
         simp only [map_smul, ContMDiffMap.coe_smul, Pi.smul_apply, RingHom.id_apply] }
-  -- Their derivatives in the chart are bounded near each point by a continuous compact chart
-  -- seminorm of `T a`, hence by a multiple of `‖a‖`.
+  -- Their derivatives in the chart are bounded near each point by a compact chart seminorm of
+  -- `T a`, hence by a multiple of `‖a‖`.
   have hbd (m : ℕ) (hm : m ≤ k) (w₀ : E) (hw₀ : w₀ ∈ φ.target) : ∃ C, ∀ᶠ z in 𝓝 w₀,
       ∀ a : N, ‖iteratedFDeriv 𝕜 m (fun w ↦ L w a) z‖ ≤ C * ‖a‖ := by
     obtain ⟨K, hK⟩ :=
       ContMDiffMap.exists_norm_iteratedFDeriv_extChartAt_symm_le_chartCkSeminorm (F := F) x hw₀ k
         le_rfl hm
-    let q := (e'.chartCkSeminorm hU' x K k le_rfl).comp T
-    have hq : Continuous q := by
-      let := frameTopology (I := I) (n := k) e U hU
-      exact (continuous_chartCkSeminorm_of_cover e U hU hcover e' hU' x K k le_rfl).comp hT
-    obtain ⟨C, -, hC⟩ := Seminorm.bound_of_continuous_normedSpace q hq
+    obtain ⟨C, hC⟩ := hT e' hU' x K
     refine ⟨C, hK.mono fun z hz a ↦ (hz (e'.frameCoordinates hU' (T a))).trans ?_⟩
     exact (e'.chartCkSeminorm_apply hU' x K k le_rfl (T a)).symm.trans_le (hC a)
   -- On the chart target they are continuous; outside it, replace them by `0`.
@@ -143,14 +148,12 @@ theorem contDiffOn_frameCoordinates_extChartAt_symm_of_continuous
   exact (TauCeti.contDiffOn_apply_of_forall_norm_iteratedFDeriv_le hφt hsmooth hbdΦ).congr
     fun p hp ↦ (hΦ p.2 hp.2 p.1).symm
 
-include hcover in
-/-- **Evaluation of a continuous linear family of sections is `C^k`.** Let `V` be a smooth vector
+/-- **Evaluation of a bounded linear family of sections is `C^k`.** Let `V` be a smooth vector
 bundle over a boundaryless manifold `M` modelled on a locally compact space, and let
-`T : N → Cₛ^k⟮I; F, V⟯` be a linear map from a normed space, continuous for the compact
-derivative topology `ContMDiffSection.frameTopology` of a covering frame system. Then
-`(a, x) ↦ T a x`, with values in the total space of `V`, is `C^k` on `N × M`. -/
-theorem contMDiff_totalSpace_eval_of_continuous
-    (hT : letI := frameTopology (I := I) (n := k) e U hU; Continuous T) :
+`T : N → Cₛ^k⟮I; F, V⟯` be a linear map from a normed space, bounded into every compact
+chart-frame `C^k` seminorm. Then `(a, x) ↦ T a x`, with values in the total space of `V`, is
+`C^k` on `N × M`. -/
+theorem contMDiff_totalSpace_eval_of_chartCkSeminorm_le :
     ContMDiff (𝓘(𝕜, N).prod I) (I.prod 𝓘(𝕜, F)) k
       (fun p : N × M ↦ TotalSpace.mk' F p.2 (T p.1 p.2)) := by
   rintro ⟨a₀, x₀⟩
@@ -167,7 +170,7 @@ theorem contMDiff_totalSpace_eval_of_continuous
   have hG : ContMDiffAt 𝓘(𝕜, N × E) 𝓘(𝕜, F) k
       (fun p : N × E ↦ e₀.frameCoordinates subset_rfl (T p.1) (φ.symm p.2))
       (a₀, extChartAt I x₀ x₀) :=
-    ((contDiffOn_frameCoordinates_extChartAt_symm_of_continuous k e U hU hcover T hT e₀
+    ((contDiffOn_frameCoordinates_extChartAt_symm_of_chartCkSeminorm_le k T hT e₀
       (U' := U') subset_rfl x').contDiffAt ((isOpen_univ.prod
         (isOpen_extChartAt_target x')).mem_nhds ⟨mem_univ a₀, hx₀t⟩)).contMDiffAt
   -- Near `(a₀, x₀)`, the fibre component is the composite of `(a, x) ↦ (a, φ x)` and `hG`.
@@ -189,6 +192,59 @@ theorem contMDiff_totalSpace_eval_of_continuous
     exact (extChartAt I x₀).left_inv hp.2.1
   simp only [Function.comp_apply, Trivialization.frameCoordinates_apply]
   exact congrArg (fun y ↦ (e₀ ⟨y, T p.1 y⟩).2) hsymm.symm
+
+end Bounded
+
+section FrameTopology
+
+variable {ι : Type*} (e : ι → Trivialization F (π F V)) [∀ i, MemTrivializationAtlas (e i)]
+  (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet) (hcover : ∀ y : M, ∃ i, y ∈ U i)
+  {N : Type*} [NormedAddCommGroup N] [NormedSpace 𝕜 N] (T : N →ₗ[𝕜] Cₛ^k⟮I; F, V⟯)
+
+omit [IsRCLikeNormedField 𝕜] [I.Boundaryless] in
+include hcover in
+/-- A linear map into the `C^k` sections that is continuous for the compact derivative topology
+of a covering frame system is bounded into every compact chart-frame `C^k` seminorm. -/
+private theorem exists_chartCkSeminorm_comp_le_of_continuous
+    (hT : letI := frameTopology (I := I) (n := k) e U hU; Continuous T)
+    (e' : Trivialization F (π F V)) [MemTrivializationAtlas e'] {U' : Opens M}
+    (hU' : (U' : Set M) ⊆ e'.baseSet) (x : U') (L : Compacts (extChartAt I x).target) :
+    ∃ C, ∀ a, e'.chartCkSeminorm hU' x L k le_rfl (T a) ≤ C * ‖a‖ := by
+  let := frameTopology (I := I) (n := k) e U hU
+  obtain ⟨C, -, hC⟩ := Seminorm.bound_of_continuous_normedSpace
+    ((e'.chartCkSeminorm hU' x L k le_rfl).comp T)
+    ((continuous_chartCkSeminorm_of_cover e U hU hcover e' hU' x L k le_rfl).comp hT)
+  exact ⟨C, hC⟩
+
+include hcover in
+/-- **Frame coefficients of a continuous linear family are jointly `C^k` in charts.** Let
+`T : N → Cₛ^k⟮I; F, V⟯` be a linear map from a normed space, continuous for the compact
+derivative topology `ContMDiffSection.frameTopology` of a covering frame system. For any smooth
+trivialization `e'` on an open set `U'` and any point `x` of `U'`, the frame coefficients
+`(a, w) ↦ e' (T a (φ⁻¹ w))`, read in the extended chart `φ` of `U'` at `x`, are `C^k` on the
+product of `N` with the chart target. -/
+theorem contDiffOn_frameCoordinates_extChartAt_symm_of_continuous
+    (hT : letI := frameTopology (I := I) (n := k) e U hU; Continuous T)
+    (e' : Trivialization F (π F V)) [MemTrivializationAtlas e'] {U' : Opens M}
+    (hU' : (U' : Set M) ⊆ e'.baseSet) (x : U') :
+    ContDiffOn 𝕜 k (fun p : N × E ↦ e'.frameCoordinates hU' (T p.1) ((extChartAt I x).symm p.2))
+      (univ ×ˢ (extChartAt I x).target) :=
+  contDiffOn_frameCoordinates_extChartAt_symm_of_chartCkSeminorm_le k T
+    (fun _ _ _ hU' x L ↦
+      exists_chartCkSeminorm_comp_le_of_continuous k e U hU hcover T hT _ hU' x L) e' hU' x
+
+include hcover in
+/-- **Evaluation of a continuous linear family of sections is `C^k`.** Let `V` be a smooth vector
+bundle over a boundaryless manifold `M` modelled on a locally compact space, and let
+`T : N → Cₛ^k⟮I; F, V⟯` be a linear map from a normed space, continuous for the compact
+derivative topology `ContMDiffSection.frameTopology` of a covering frame system. Then
+`(a, x) ↦ T a x`, with values in the total space of `V`, is `C^k` on `N × M`. -/
+theorem contMDiff_totalSpace_eval_of_continuous
+    (hT : letI := frameTopology (I := I) (n := k) e U hU; Continuous T) :
+    ContMDiff (𝓘(𝕜, N).prod I) (I.prod 𝓘(𝕜, F)) k
+      (fun p : N × M ↦ TotalSpace.mk' F p.2 (T p.1 p.2)) :=
+  contMDiff_totalSpace_eval_of_chartCkSeminorm_le k T
+    fun _ _ _ hU' x L ↦ exists_chartCkSeminorm_comp_le_of_continuous k e U hU hcover T hT _ hU' x L
 
 end FrameTopology
 
