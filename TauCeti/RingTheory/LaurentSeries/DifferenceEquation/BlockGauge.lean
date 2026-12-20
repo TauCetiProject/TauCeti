@@ -104,9 +104,10 @@ theorem isUnit_scaleRowsBySlope [CommRing R] [Fintype ι] [DecidableEq ι] (μ :
 conjugates `C` by `D`. -/
 theorem conj_scaleRowsBySlope_of_mem_leviSubgroup [CommRing R] [Fintype ι] [DecidableEq ι]
     {μ : ι → ℤ} (C : Matrix ι ι R) {D : GL ι R} (hD : D ∈ leviSubgroup μ R) :
-    D.val.map (HahnSeries.C (Γ := ℤ) (R := R)) * scaleRowsBySlope μ C *
-        D⁻¹.val.map (HahnSeries.C (Γ := ℤ) (R := R)) =
+    D.val.map (algebraMap R R⸨X⸩) * scaleRowsBySlope μ C *
+        D⁻¹.val.map (algebraMap R R⸨X⸩) =
       scaleRowsBySlope μ (D.val * C * D⁻¹.val) := by
+  rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
   have hD_off : ∀ i k, μ i ≠ μ k → D.val i k = 0 := (mem_leviSubgroup μ).mp hD
   refine Matrix.ext fun i j ↦ ?_
   rw [Matrix.mul_apply, scaleRowsBySlope_apply]
@@ -144,10 +145,9 @@ theorem conj_apply_of_mem_leviSubgroup {μ : ι → ℤ} {C : Matrix ι ι R} {D
     (i j : ι) (h : μ i = μ j) :
     (D.val.map (algebraMap R R⸨X⸩) * A * D⁻¹.val.map (algebraMap R R⸨X⸩)) i j =
       scaleRowsBySlope μ (D.val * C * D⁻¹.val) i j := by
-  rw [algebraMap_eq_C,
-    ← conj_scaleRowsBySlope_of_mem_leviSubgroup C hD]
+  rw [← conj_scaleRowsBySlope_of_mem_leviSubgroup C hD]
   have hoff {E : GL ι R} (hE : E ∈ leviSubgroup μ R) (a b : ι) (hab : μ a ≠ μ b) :
-      E.val.map (HahnSeries.C (Γ := ℤ)) a b = 0 := by
+      E.val.map (algebraMap R R⸨X⸩) a b = 0 := by
     rw [Matrix.map_apply, (mem_leviSubgroup μ).mp hE a b hab, map_zero]
   have step (M : Matrix ι ι R⸨X⸩) := Matrix.toSquareBlock_mul_mul_of_blockDiagonal
     (μ i) _ M _ (hoff hD) (hoff ((leviSubgroup μ R).inv_mem hD))
@@ -594,7 +594,6 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
   have heq : (D' * F * Di').map (rescale q) * scaleRowsBySlope μ (D * C * D⁻¹).val =
       (D' * A * Di') * (D' * F * Di') := by
     rw [Units.val_mul, Units.val_mul, ← conj_scaleRowsBySlope_of_mem_leviSubgroup C.val hD,
-      ← algebraMap_eq_C,
       Matrix.map_mul, Matrix.map_mul, map_rescale_map_algebraMap,
       map_rescale_map_algebraMap]
     calc

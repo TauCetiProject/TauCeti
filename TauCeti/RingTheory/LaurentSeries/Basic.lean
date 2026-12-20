@@ -170,12 +170,6 @@ theorem algebraMap_eq_C_comp (R A : Type*) [CommSemiring R] [CommSemiring A] [Al
   ext r : 1
   rw [RingHom.comp_apply, HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply,
     HahnSeries.ofPowerSeries_C]
-/-- For Laurent series over their coefficient ring the algebra map is the constant embedding. -/
-theorem algebraMap_eq_C : algebraMap R R⸨X⸩ = HahnSeries.C := by
-  rw [algebraMap_eq_C_comp]
-  ext x : 1
-  simp
-
 
 /-- Multiplying a Laurent series by a constant of the `R`-algebra structure on `R⸨X⸩` multiplies
 each coefficient by that constant. -/

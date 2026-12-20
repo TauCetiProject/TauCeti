@@ -25,5 +25,6 @@ variable {ι κ K : Type*} [CommSemiring K]
 @[simp↓] theorem Matrix.map_rescale_map_algebraMap (q : Kˣ) (M : Matrix ι κ K) :
     (M.map (algebraMap K K⸨X⸩)).map (rescale q) = M.map (algebraMap K K⸨X⸩) :=
   Matrix.ext fun i j ↦ by
-    simp only [Matrix.map_apply, algebraMap_eq_C, HahnSeries.C_apply, rescale_single, zpow_zero,
+    simp only [Matrix.map_apply, algebraMap_eq_C_comp, RingHom.comp_apply,
+      Algebra.algebraMap_self_apply, HahnSeries.C_apply, rescale_single, zpow_zero,
       Units.val_one, one_mul]
