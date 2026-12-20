@@ -45,8 +45,6 @@ over a commutative base ring.
   cocharacter are the conjugate subgroups, with `BialgHom.mem_parabolic_conjCocharacter_iff`,
   `BialgHom.mem_levi_conjCocharacter_iff` and `BialgHom.mem_unipotent_conjCocharacter_iff`
   testing membership by conjugating back.
-* `BialgHom.exists_subset_levi_conjCocharacter_iff`: a set of rational points of `P(λ)` lies in some
-  `Z(pλp⁻¹)` exactly when the limit map agrees on it with conjugation by a point of `P(λ)`.
 * `BialgHom.parabolicDefiningHopfIdeal_conjCocharacter`,
   `BialgHom.leviDefiningHopfIdeal_conjCocharacter` and
   `BialgHom.unipotentDefiningHopfIdeal_conjCocharacter`: the same for the closed subgroup
@@ -57,6 +55,8 @@ over a commutative base ring.
 * `BialgHom.conjugate_leviDefiningHopfIdeal_eq_self_iff` and
   `BialgHom.stabilizer_leviDefiningHopfIdeal_inf_parabolic`: the normalizer of `Z(λ)` in
   `P(λ)` is `Z(λ)`, on rational points.
+* `BialgHom.exists_subset_levi_conjCocharacter_iff`: a set of rational points of `P(λ)` lies in some
+  `Z(pλp⁻¹)` exactly when the limit map agrees on it with conjugation by a point of `P(λ)`.
 * `BialgHom.injOn_conjugate_leviDefiningHopfIdeal`: rational points of `U(λ)` act freely by
   conjugation on the Levi factors of `P(λ)` conjugate to `Z(λ)`.
 
