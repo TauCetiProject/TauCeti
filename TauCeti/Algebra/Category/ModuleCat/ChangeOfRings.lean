@@ -158,8 +158,6 @@ end Additive
 
 section SMul
 
-variable {S : Type u} {T : Type v} [CommRing S] [CommRing T] {w : S}
-
 /-- Extending scalars transports scalar multiples of morphisms along the ring map. -/
 @[simp] theorem extendScalars_map_smul {S : Type u} {T : Type v} [CommRing S] [CommRing T]
     (f : S →+* T) {N P : ModuleCat.{w} S} (r : S) (g : N ⟶ P) :
@@ -171,12 +169,6 @@ variable {S : Type u} {T : Type v} [CommRing S] [CommRing T] {w : S}
   rw [LinearMap.baseChange_smul]
   -- The algebra induced by f has structure map f, and the two scalar actions agree.
   rfl
-
-/-- Scalar extension sends multiplication by a scalar to multiplication by its image. -/
-@[deprecated extendScalars_map_smul +typeChanged (since := "2026-12-20")]
-theorem extendScalars_map_smul_id (f : S →+* T) (M : ModuleCat.{u} S) :
-    (extendScalars f).map (w • 𝟙 M) = f w • 𝟙 _ := by
-  rw [extendScalars_map_smul, CategoryTheory.Functor.map_id]
 
 end SMul
 
@@ -343,6 +335,7 @@ theorem exists_extendScalars_map_eq {R : Type u} {S : Type v} [CommRing R] [Comm
   let bN := TauCeti.BalancedExtension.tensorProductEquiv R S N
   let bP := TauCeti.BalancedExtension.tensorProductEquiv R S P
   let u := eN.inv ≫ g ≫ eP.hom
+  -- Under f.toAlgebra the structure map algebraMap R S is definitionally f.
   obtain ⟨l, hl⟩ := TauCeti.BalancedExtension.exists_map_eq_of_surjective
     (f := algebraMap R S) (show Function.Surjective (algebraMap R S) from hf)
     (bP.symm.toLinearMap ∘ₗ u.hom ∘ₗ bN.toLinearMap)
