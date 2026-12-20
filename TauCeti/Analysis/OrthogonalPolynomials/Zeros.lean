@@ -5,7 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.Analysis.OrthogonalPolynomials.Basic
+public import TauCeti.Analysis.OrthogonalPolynomials.System
 import Mathlib.Data.List.GetD
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.Polynomial.RealClosed.Sign
@@ -39,7 +39,9 @@ have degree less than `n`, and `monic μ n` has at least `n` such zeros.
 * `IsOrthogonalityMeasure.neg_one_pow_mul_eval_derivative_monic_zeros_pos`: the derivative of
   `monic μ n` alternates in sign at its zeros, `(-1)^{n-1-j} p_n'(x_j) > 0`.
 * `IsOrthogonalityMeasure.zeros_mem_Ioo`: if `μ` is concentrated on `[a, b]`, every zero lies in
-  `(a, b)`.
+  `(a, b)`; `IsOrthogonalityMeasure.lt_zeros` is the one-sided form for `[a, ∞)`.
+* `IsOrthogonal.eval_ne_zero_of_ae_le`: if `μ` is concentrated on one side of `y`, no member of
+  an orthogonal system vanishes at `y`.
 * `zeros_one`: the zero of `monic μ 1` is the mean `∫ x dμ / μ(ℝ)`.
 
 The argument for the reality and simplicity of the zeros follows B. Braams, `lean-DLMF`
@@ -232,6 +234,30 @@ theorem zeros_mem_Ioo {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) (n :
     hμ.exists_lt_and_exists_gt_of_mem_roots_monic hab (hμ.zeros_mem_roots n i)
   exact ⟨ht.1.trans_lt hlt, hgt.trans_le ht'.2⟩
 
+/-- If an orthogonality measure `μ` is concentrated on `[a, ∞)`, every zero of `monic μ n` is
+greater than `a`. -/
+theorem lt_zeros {a : ℝ} (ha : ∀ᵐ x ∂μ, a ≤ x) (n : ℕ) (i : Fin n) : a < zeros μ n i := by
+  obtain ⟨⟨t, ht, hlt⟩, -⟩ :=
+    hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Ici a) ha (hμ.zeros_mem_roots n i)
+  exact (Set.mem_Ici.1 ht).trans_lt hlt
+
 end IsOrthogonalityMeasure
+
+/-- If an orthogonality measure is concentrated on one side of `y`, then no member of an orthogonal
+system vanishes at `y`. -/
+theorem IsOrthogonal.eval_ne_zero_of_ae_le {p : ℕ → ℝ[X]} (hp : IsOrthogonal μ p)
+    (hμ : IsOrthogonalityMeasure μ) {y : ℝ} (hy : (∀ᵐ x ∂μ, x ≤ y) ∨ ∀ᵐ x ∂μ, y ≤ x) (n : ℕ) :
+    (p n).eval y ≠ 0 := by
+  obtain ⟨c, hc, hpc⟩ := (isOrthogonal_iff hμ p).1 hp n
+  rw [hpc, eval_mul, eval_C]
+  refine mul_ne_zero hc fun h ↦ ?_
+  have hroot : y ∈ (monic μ n).roots := (mem_roots (monic_ne_zero μ n)).2 h
+  rcases hy with hy | hy
+  · obtain ⟨-, t, ht, hlt⟩ :=
+      hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Iic y) hy hroot
+    exact hlt.not_ge ht
+  · obtain ⟨⟨t, ht, hlt⟩, -⟩ :=
+      hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Ici y) hy hroot
+    exact hlt.not_ge ht
 
 end TauCeti.OrthogonalPolynomials

@@ -62,7 +62,8 @@ built.
   cokernel of `℘_n` in both directions.
 * `TauCeti.ker_artinSchreierWitt`: over a domain of characteristic `p`, the kernel of `℘` is the
   image of the `p`-adic constants `ℤ_p = W(𝔽_p)`; elementwise this is
-  `TauCeti.artinSchreierWitt_eq_zero_iff`.
+  `TauCeti.artinSchreierWitt_eq_zero_iff`. At length `n`, the kernel of `℘_n` is the image of
+  the integers, `W_n(𝔽_p) = ℤ/p^n` (`TauCeti.ker_truncatedArtinSchreierWitt`).
 * `TauCeti.artinSchreierWitt_surjective_of_surjective_pow_sub_self`: in characteristic `p`, `℘`
   is onto as soon as `x ↦ x ^ p - x` is onto the coefficient ring, perfect or not.
 * `TauCeti.artinSchreierWitt_surjective`: `℘` is onto over a ring of characteristic `p` in which
@@ -131,6 +132,14 @@ open _root_.WittVector in
 theorem artinSchreierWitt_verschiebung_eq_verschiebung_artinSchreierWitt [CharP R p] (x : 𝕎 p R) :
     artinSchreierWitt p R (verschiebung x) = verschiebung (artinSchreierWitt p R x) := by
   simp only [artinSchreierWitt_apply, map_sub, verschiebung_frobenius_comm x]
+
+/-- In characteristic `p`, the `k`-th coordinate of `℘ (V^k x)` is `x₀ ^ p - x₀`. -/
+theorem coeff_artinSchreierWitt_iterate_verschiebung [CharP R p] (x : 𝕎 p R) (k : ℕ) :
+    (artinSchreierWitt p R (_root_.WittVector.verschiebung^[k] x)).coeff k =
+      x.coeff 0 ^ p - x.coeff 0 := by
+  rw [(Function.Commute.iterate_right
+      artinSchreierWitt_verschiebung_eq_verschiebung_artinSchreierWitt k).eq,
+    _root_.WittVector.iterate_verschiebung_coeff_self, coeff_zero_artinSchreierWitt]
 
 /-- Over `𝔽_p`, Frobenius is the identity on `W(𝔽_p) = ℤ_p`, so `℘ = 0`. -/
 @[simp]
@@ -285,6 +294,35 @@ theorem coeff_truncatedArtinSchreierWitt_zero (hn : 0 < n) (x : TruncatedWittVec
   obtain ⟨x, rfl⟩ := _root_.WittVector.truncate_surjective p n R x
   simp only [truncatedArtinSchreierWitt_wittVector_truncate, _root_.WittVector.coeff_truncate,
     coeff_zero_artinSchreierWitt]
+
+/-- Over a domain of characteristic `p`, the kernel of `℘_n` consists of the images of the
+integers, that is, of `W_n(𝔽_p) = ℤ/p^n`: a truncated Witt vector fixed by the coordinatewise
+`p`-th power map has all its coordinates in `𝔽_p`. -/
+theorem ker_truncatedArtinSchreierWitt [IsDomain R] :
+    (truncatedArtinSchreierWitt p n R).ker =
+      (Int.castAddHom (TruncatedWittVector p n R)).range := by
+  ext x
+  simp only [AddMonoidHom.mem_ker, AddMonoidHom.mem_range, Int.coe_castAddHom,
+    truncatedArtinSchreierWitt_apply, sub_eq_zero]
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · let := ZMod.algebra R p
+    -- Every coordinate of `x` is a root of `X ^ p - X`, so comes from `𝔽_p`.
+    have hc (i : Fin n) : x.coeff i ∈ Set.range (algebraMap (ZMod p) R) := by
+      have h := congr_arg (TruncatedWittVector.coeff i) hx
+      rw [TruncatedWittVector.map_coeff, frobenius_def] at h
+      rwa [← FiniteField.pow_card_eq_self_iff_mem_range_algebraMap, ZMod.card]
+    choose c hc using hc
+    -- The truncated Witt vector over `𝔽_p` with coordinates `c` is an integer `m`.
+    obtain ⟨a, ha⟩ := (TruncatedWittVector.zmodEquivTrunc p n).surjective
+      (TruncatedWittVector.mk p c)
+    obtain ⟨m, rfl⟩ := ZMod.intCast_surjective a
+    refine ⟨m, ?_⟩
+    have hx' : TruncatedWittVector.map n (algebraMap (ZMod p) R) (TruncatedWittVector.mk p c) =
+        x := TruncatedWittVector.ext fun i ↦ by
+      rw [TruncatedWittVector.map_coeff, TruncatedWittVector.coeff_mk, hc]
+    rw [← hx', ← ha, map_intCast, map_intCast]
+  · rintro ⟨m, rfl⟩
+    rw [map_intCast]
 
 end Truncated
 

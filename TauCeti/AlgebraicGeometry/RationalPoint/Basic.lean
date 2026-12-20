@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.ResidueDegree
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Rational points of a scheme over a base
@@ -45,6 +46,8 @@ fields and global functions over a field.
   a `K`-rational point forces the global functions of `X` to be the constants, that is,
   `f.appTop : Γ(Spec K, ⊤) ⟶ Γ(X, ⊤)` is bijective. Mathlib's `isField_of_universallyClosed`
   makes `Γ(X, ⊤)` a field, and evaluation at the point is a retraction of `f.appTop`.
+* `exists_section_of_residueDegree_eq_one`: conversely, over `Spec K`, any point of residue
+  degree one is the image of a `K`-rational section.
 
 The divisor-level consequences live in `TauCeti.AlgebraicGeometry.RationalPoint.Degree`, which
 keeps the results here independent of Weil divisor theory. They are the geometric source of the
@@ -360,6 +363,22 @@ theorem appTop_bijective_of_section [IsIntegral X] [UniversallyClosed f]
   let := (isField_of_universallyClosed K f).toField
   have hinj : Function.Injective s.appTop := s.appTop.hom.injective
   exact ⟨Function.LeftInverse.injective hsf, fun a ↦ ⟨s.appTop a, hinj (hsf _)⟩⟩
+
+/-- A point of a scheme over a field `K` with residue degree one is the image of a `K`-rational
+section. -/
+theorem exists_section_of_residueDegree_eq_one {x : X} (h : f.residueDegree x = 1) :
+    ∃ σ : Spec (.of K) ⟶ X, σ ≫ f = 𝟙 (Spec (.of K)) ∧ σ (IsLocalRing.closedPoint K) = x := by
+  have : IsIso (f.residueFieldMap x) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr ((f.residueDegree_eq_one_iff x).mp h)
+  have : IsIso (Spec.map (f.residueFieldMap x)) := inferInstance
+  have hcomp : Spec.map (f.residueFieldMap x) ≫ (Spec (.of K)).fromSpecResidueField (f x) =
+      X.fromSpecResidueField x ≫ f :=
+    f.SpecMap_residueFieldMap_fromSpecResidueField x
+  have : IsIso (X.fromSpecResidueField x ≫ f) := hcomp ▸ inferInstance
+  refine ⟨inv (X.fromSpecResidueField x ≫ f) ≫ X.fromSpecResidueField x, by simp, ?_⟩
+  exact (Scheme.Hom.comp_apply (inv (X.fromSpecResidueField x ≫ f))
+    (X.fromSpecResidueField x) (IsLocalRing.closedPoint K)).trans
+    (X.fromSpecResidueField_apply x _)
 
 end OverField
 

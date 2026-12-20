@@ -264,7 +264,7 @@ theorem tensorMap_sum_right {ι : Type*} (s : Finset ι) (f : M →ₗ[H] M') (g
   Tensor.ext fun _ _ => by simp [tmul_sum]
 
 /-- Tensor products of intertwiners preserve composition. -/
-@[simp] theorem tensorMap_comp (f : M →ₗ[H] M') (f' : M' →ₗ[H] M'')
+theorem tensorMap_comp (f : M →ₗ[H] M') (f' : M' →ₗ[H] M'')
     (g : N →ₗ[H] N') (g' : N' →ₗ[H] N'') :
     tensorMap R H (f'.comp f) (g'.comp g) =
       (tensorMap R H f' g').comp (tensorMap R H f g) :=
@@ -284,6 +284,13 @@ noncomputable def tensorCongr (f : M ≃ₗ[H] M') (g : N ≃ₗ[H] N') :
 /-- Inverting a tensor isomorphism tensors the inverse isomorphisms. -/
 @[simp] theorem tensorCongr_symm (f : M ≃ₗ[H] M') (g : N ≃ₗ[H] N') :
     (tensorCongr R H f g).symm = tensorCongr R H f.symm g.symm := by rfl
+
+/-- Composing tensor maps acts by composing the two component intertwiners. -/
+@[simp] theorem tensorMap_tensorMap_apply (f : M →ₗ[H] M') (f' : M' →ₗ[H] M'')
+    (g : N →ₗ[H] N') (g' : N' →ₗ[H] N'') (x : Tensor R H M N) :
+    tensorMap R H f' g' (tensorMap R H f g x) =
+      tensorMap R H (f'.comp f) (g'.comp g) x := by
+  exact congrArg (fun t => t x) (tensorMap_comp R H f f' g g').symm
 
 /-- Tensor products of module isomorphisms preserve composition. -/
 theorem tensorCongr_trans (f : M ≃ₗ[H] M') (f' : M' ≃ₗ[H] M'')

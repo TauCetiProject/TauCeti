@@ -10,6 +10,11 @@ import TauCeti.Logic.Equiv.Basic
 public import Mathlib.Data.Fintype.CardEmbedding
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Finset.Sort
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Data.Finset.Powerset
+public import Mathlib.Algebra.CharZero.Defs
+public import Mathlib.Algebra.Field.Defs
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Pairwise
@@ -38,7 +43,14 @@ cells. Taking as cells the labels whose point lies in each of a family of pairwi
 counts the injective tuples of labels with their points in prescribed windows.
 
 Summing over the injective `(n + 1)`-tuples, one can sum over the injective `n`-tuples and a last
-entry outside their range.
+entry outside their range. Summing a product `∏ₚ h (e p)` over the injective `k`-tuples `e`
+counts each `k`-element subset `k!` times. Realizing counts `a j` by the labels `Σ j, Fin (a j)`
+turns weighted sums of products of falling factorials of the counts over the assignments of `k`
+indices to cells into sums over injective tuples of labels; with unit weights this is
+Vandermonde's identity for falling factorials, `∑_c ∏ⱼ (a j)^{(nⱼ)} = (∑ⱼ a j)^{(k)}`. Dividing
+the sums over the injective `k`-tuples by `k!` and summing over `k` gives the exponential
+generating function `∏ᵢ (1 + h i)`, and so expands `∏ⱼ (1 + w j) ^ a j` in falling factorials of
+the counts.
 
 Finally, we bound the embeddings with prescribed values on part of the domain. An embedding
 `f : β ↪ V` with `f ∘ e = x` along an embedding `e : α ↪ β` is determined by its values off the
@@ -58,6 +70,15 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
   of cells is the product of falling factorials of the cell sizes at the occurrence counts.
 * `Fintype.prod_embedding_snoc`, `Fintype.sum_embedding_snoc`: a product or sum over the
   injective `(n + 1)`-tuples is one over the injective `n`-tuples and a new last entry.
+* `TauCeti.sum_embedding_prod_eq_factorial_mul_sum_powersetCard`: a sum over injective tuples is
+  `k!` times the sum over `k`-element subsets.
+* `TauCeti.sum_prod_mul_prod_descFactorial_eq_sum_embedding`,
+  `TauCeti.sum_prod_descFactorial_eq_descFactorial_sum`: weighted sums of products of falling
+  factorials over assignments, and Vandermonde's identity for falling factorials.
+* `TauCeti.sum_range_inv_factorial_mul_sum_embedding_prod`,
+  `TauCeti.sum_range_inv_factorial_mul_sum_prod_mul_prod_descFactorial`: the exponential
+  generating function of the sums over injective tuples, and the expansion of
+  `∏ⱼ (1 + w j) ^ a j` in falling factorials of the counts `a j`.
 * `Nat.card_embedding_mem_eq_prod_of_injective`: for distinct disjoint cells, the count is the
   product of the cell sizes.
 * `Nat.card_embedding_mem_le_prod`: the count never exceeds the product of the cell sizes.
@@ -307,6 +328,95 @@ theorem card_filter_embedding_forall_mem_eq_prod_descFactorial {ι S κ : Type*}
       exact disjoint_self.1 hd
     simp only [hCj, filter_eq', mem_univ, ↓reduceIte, prod_singleton, occCount_eq_card_filter,
       comp_apply]
+
+
+/-- **Sums over injective tuples by their images.** Summing `∏ₚ h (e p)` over the injective
+`k`-tuples `e` of `ι` counts each `k`-element subset of `ι` exactly `k!` times. -/
+theorem sum_embedding_prod_eq_factorial_mul_sum_powersetCard {ι R : Type*} [Fintype ι]
+    [CommSemiring R] (h : ι → R) (k : ℕ) :
+    ∑ e : Fin k ↪ ι, ∏ p, h (e p) =
+      k.factorial * ∑ T ∈ powersetCard k (univ : Finset ι), ∏ t ∈ T, h t := by
+  classical
+  have hmaps : ∀ e ∈ (univ : Finset (Fin k ↪ ι)), univ.map e ∈ powersetCard k (univ : Finset ι) :=
+    fun e _ ↦ mem_powersetCard.2 ⟨subset_univ _, by simp⟩
+  rw [← sum_fiberwise_of_maps_to hmaps, mul_sum]
+  refine sum_congr rfl fun T hT ↦ ?_
+  have hfib (e : Fin k ↪ ι) (he : e ∈ ({e | univ.map e = T} : Finset (Fin k ↪ ι))) :
+      ∏ p, h (e p) = ∏ t ∈ T, h t := by
+    rw [← (mem_filter.1 he).2, prod_map]
+  rw [sum_congr rfl hfib, sum_const, nsmul_eq_mul]
+  congr 1
+  have := natCard_embedding_map_univ_eq_factorial (α := Fin k) (t := T)
+    (by simpa using (mem_powersetCard.1 hT).2)
+  rw [Fintype.card_fin, Nat.card_eq_fintype_card, Fintype.card_subtype] at this
+  have hc : #{e : Fin k ↪ ι | univ.map e = T} = k.factorial := by
+    convert this using 2
+  rw [hc]
+
+/-- **Weighted sums of factorial count moments.** Realize counts `a j` by the labels
+`Σ j, Fin (a j)`, the label `⟨j, r⟩` lying in the cell `j`. Summing the products of the falling
+factorials `(a j)^{(nⱼ)}`, where `nⱼ` is the number of indices `p` with `c p = j`, weighted by
+`∏ₚ w (c p)`, over the assignments `c` of `k` indices to cells gives the sum, over the injective
+`k`-tuples of labels, of the products of the weights of their cells. -/
+theorem sum_prod_mul_prod_descFactorial_eq_sum_embedding {κ R : Type*} [Fintype κ] [DecidableEq κ]
+    [CommSemiring R] (a : κ → ℕ) (w : κ → R) (k : ℕ) :
+    ∑ c : Fin k → κ, (∏ p, w (c p)) * ∏ j, ((a j).descFactorial #{p | c p = j} : R) =
+      ∑ e : Fin k ↪ (Σ j, Fin (a j)), ∏ p, w (e p).1 := by
+  classical
+  -- Each product of falling factorials counts the injective tuples of labels in the cells `c p`.
+  have hcard (c : Fin k → κ) : ∏ j, (a j).descFactorial #{p | c p = j} =
+      #{e : Fin k ↪ (Σ j, Fin (a j)) | ∀ p, (e p).1 ∈ ({c p} : Set κ)} := by
+    rw [card_filter_embedding_forall_mem_eq_prod_descFactorial (B := fun j : κ ↦ ({j} : Set κ))
+      (fun i j hij ↦ Set.disjoint_singleton.2 hij) Sigma.fst c]
+    refine prod_congr rfl fun j _ ↦ ?_
+    congr 1
+    simp only [Set.mem_singleton_iff]
+    rw [card_filter, Fintype.sum_sigma, sum_eq_single j (fun b _ hb ↦ by simp [hb]) (by simp)]
+    simp
+  simp_rw [← Nat.cast_prod, hcard, natCast_card_filter, mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun e _ ↦ ?_
+  rw [sum_eq_single (fun p ↦ (e p).1) (fun c _ hc ↦ ?_) (by simp)]
+  · simp
+  · have : ¬∀ p, (e p).1 = c p := fun h ↦ hc (funext fun p ↦ (h p).symm)
+    simp [this]
+
+/-- **Vandermonde's identity for falling factorials.** Summing the products of the falling
+factorials `(a j)^{(nⱼ)}` over the assignments `c` of `k` indices to cells, where `nⱼ` is the
+number of indices with `c p = j`, gives the falling factorial `(∑ⱼ a j)^{(k)}`. -/
+theorem sum_prod_descFactorial_eq_descFactorial_sum {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (a : κ → ℕ) (k : ℕ) :
+    ∑ c : Fin k → κ, ∏ j, (a j).descFactorial #{p | c p = j} = (∑ j, a j).descFactorial k := by
+  have := sum_prod_mul_prod_descFactorial_eq_sum_embedding a (fun _ ↦ (1 : ℕ)) k
+  simp only [prod_const_one, one_mul, Nat.cast_id, sum_const, card_univ, nsmul_eq_mul,
+    mul_one] at this
+  rw [this, Fintype.card_embedding_eq, Fintype.card_sigma, Fintype.card_fin]
+  simp
+
+/-- **The exponential generating function of sums over injective tuples.** Dividing the sum of
+`∏ₚ h (e p)` over the injective `k`-tuples `e` of `ι` by `k!` and summing over `k ≤ card ι`
+gives `∏ᵢ (1 + h i)`. -/
+theorem sum_range_inv_factorial_mul_sum_embedding_prod {ι R : Type*} [Fintype ι] [Semifield R]
+    [CharZero R] (h : ι → R) :
+    ∑ k ∈ range (Fintype.card ι + 1), (k.factorial : R)⁻¹ * ∑ e : Fin k ↪ ι, ∏ p, h (e p) =
+      ∏ i, (1 + h i) := by
+  classical
+  rw [prod_one_add, sum_powerset, card_univ]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [sum_embedding_prod_eq_factorial_mul_sum_powersetCard, ← mul_assoc,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.2 k.factorial_ne_zero), one_mul]
+
+/-- **Expansion of a product of powers in falling factorials.** For counts `a j` and weights
+`w j`, `∏ⱼ (1 + w j) ^ a j = ∑ₖ (1 / k!) ∑_{c : Fin k → κ} (∏ₚ w (c p)) ∏ⱼ (a j)^{(nⱼ)}`, where
+`nⱼ` is the number of indices `p` with `c p = j` and `k` runs up to `∑ⱼ a j`. -/
+theorem sum_range_inv_factorial_mul_sum_prod_mul_prod_descFactorial {κ R : Type*} [Fintype κ]
+    [DecidableEq κ] [Semifield R] [CharZero R] (a : κ → ℕ) (w : κ → R) :
+    ∑ k ∈ range (∑ j, a j + 1), (k.factorial : R)⁻¹ * ∑ c : Fin k → κ,
+      (∏ p, w (c p)) * ∏ j, ((a j).descFactorial #{p | c p = j} : R) = ∏ j, (1 + w j) ^ a j := by
+  have := sum_range_inv_factorial_mul_sum_embedding_prod fun t : (Σ j, Fin (a j)) ↦ w t.1
+  simp only [Fintype.card_sigma, Fintype.card_fin, Fintype.prod_sigma, prod_const, card_univ]
+    at this
+  simp_rw [sum_prod_mul_prod_descFactorial_eq_sum_embedding, this]
 
 end TauCeti
 

@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Isotropic.Basic
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.InnerProductSpace.Complexification
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 
 /-!
 # PIC2 as nonnegative complex sectional curvature

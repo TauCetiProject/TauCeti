@@ -103,6 +103,14 @@ def spectralValuation : Valuation L ℝ≥0 :=
 
 variable {K L}
 
+/-- The norm valuation for the spectral normed field structure is the spectral valuation. -/
+theorem valuation_spectralNorm_normedField :
+    letI : NormedField L := spectralNorm.normedField K L
+    letI : IsUltrametricDist L :=
+      IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm isNonarchimedean_spectralNorm
+    NormedField.valuation (K := L) = spectralValuation K L :=
+  (rfl)
+
 /-- The spectral valuation is the spectral norm. -/
 @[simp]
 theorem coe_spectralValuation (x : L) : (spectralValuation K L x : ℝ) = spectralNorm K L x :=
