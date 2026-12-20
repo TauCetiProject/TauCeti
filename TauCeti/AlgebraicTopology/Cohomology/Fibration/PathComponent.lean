@@ -165,7 +165,7 @@ abbrev serreCohomologySpectralSequencePathComponentFan :
 
 /-- The first pages of the cohomological Serre spectral sequences over the path components of a CW
 base are a product decomposition of the first page over the base. -/
-def isLimitPageOneSerreCohomologySpectralSequencePathComponentFan
+private def isLimitPageOneSerreCohomologySpectralSequencePathComponentFan
     (hp : serreFibrations p) :
     IsLimit ((SpectralSequence.pageFunctor _ _ 1 1 le_rfl).mapCone
       (serreCohomologySpectralSequencePathComponentFan R k M p β)) := by
