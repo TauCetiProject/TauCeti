@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.GeneralLinear
 import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Module.Rat
 import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.LinearAlgebra.DFinsupp
@@ -206,7 +207,7 @@ private theorem map_mem (s : Finset (Σ d : ℕ, R × (Fin d → H))) (g : GL (F
   rw [← hB, ← coeff_action Y θ hθ]
   exact ⟨_, rfl⟩
 
-variable [Algebra ℚ R] [IsScalarTower ℚ R A]
+variable [Algebra ℚ R]
 
 /-- The coefficient of a linear combination of factor-permutation matrices belongs to `S`. -/
 private theorem coeff_mem [Mul H] (hm : ∀ a b, Y (a * b) = Y a * Y b) (S : Subalgebra R A)
@@ -295,7 +296,7 @@ polynomial in the entries of the `Y h` is fixed by all `φ g`, then it is a poly
 `R` in the traces of the products of the matrices `Y h`. No compatibility of the maps
 `φ g` with products of matrices is assumed. -/
 theorem mem_adjoin_trace_of_map_eq {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [Algebra ℚ R] [Algebra ℚ A] [IsScalarTower ℚ R A]
+    [Algebra ℚ R] [Algebra ℚ A]
     (Y : H → Matrix (Fin n) (Fin n) A) (φ : GL (Fin n) ℚ → A →ₐ[R] A)
     (hφ : ∀ g h, (Y h).map (φ g) =
       (g⁻¹).val.map (algebraMap ℚ A) * Y h * g.val.map (algebraMap ℚ A))
@@ -323,7 +324,6 @@ theorem mem_adjoin_trace_of_smul_eq {k A : Type*} [CommRing k] [Algebra ℚ k] [
     (hfix : ∀ g : GL (Fin n) k, g • f = f) :
     f ∈ Algebra.adjoin k {a | ∃ l : List H, a = trace (l.map Y).prod} := by
   let : Algebra ℚ A := Algebra.compHom A (algebraMap ℚ k)
-  have : IsScalarTower ℚ k A := .of_algebraMap_eq fun _ ↦ rfl
   let ψ := GeneralLinearGroup.map (n := Fin n) (algebraMap ℚ k)
   refine mem_adjoin_trace_of_map_eq Y (fun g ↦ MulSemiringAction.toAlgHom k A (ψ g))
     (fun g h ↦ ?_) hf fun g ↦ hfix (ψ g)
