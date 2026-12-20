@@ -31,9 +31,16 @@ keeps `skeletonNeighborhood C n` inside itself at all times, and at the end send
 second pair `Xⁿ⁻¹` lies in the interior of the subspace and can
 be excised.
 
+Removing instead the closed inner halves `map n j '' closedBall 0 2⁻¹` leaves the open
+neighbourhood `TauCeti.skeletonOpenNeighborhood C n` of `Xⁿ⁻¹`, which the same deformation keeps
+inside itself. It serves excision for relative cohomology with values in a local system, which is
+available for open subspaces.
+
 ## Main definitions
 
 * `TauCeti.skeletonNeighborhood C n`: `Xⁿ` minus the inner halves of the open `n`-cells.
+* `TauCeti.skeletonOpenNeighborhood C n`: `Xⁿ` minus the closed inner halves of the open
+  `n`-cells.
 * `TauCeti.skeletonNeighborhoodHomotopy C n`: the homotopy of `Xⁿ` from the identity to
   `TauCeti.skeletonNeighborhoodEndpoint C n`.
 * `TauCeti.skeletonNeighborhoodHomotopyRel C n`: the same deformation read on
@@ -51,6 +58,9 @@ be excised.
   `skeletonNeighborhood C n` inside itself.
 * `TauCeti.skeletonNeighborhoodEndpoint_mem`: its endpoint sends
   `skeletonNeighborhood C n` into `Xⁿ⁻¹`.
+* `TauCeti.isOpen_skeletonOpenNeighborhood`: `skeletonOpenNeighborhood C n` is open in `Xⁿ`.
+* `TauCeti.skeletonNeighborhoodHomotopy_mem_skeletonOpenNeighborhood`: the homotopy keeps
+  `skeletonOpenNeighborhood C n` inside itself.
 
 ## References
 
@@ -341,5 +351,84 @@ lemma coe_skeletonNeighborhoodHomotopyRel_apply {n : ℕ} (t : I)
       skeletonNeighborhoodHomotopy C n
         (t, ⟨x, skeletonNeighborhood_subset_skeletonLT_succ C n x.property⟩) :=
   (rfl)
+
+
+/-! ### The open skeletal neighbourhood -/
+
+variable (C) in
+/-- The `n`-skeleton `Xⁿ = skeletonLT C (n + 1)` of a relative CW complex with the closed inner
+half `map n j '' closedBall 0 2⁻¹` of every open `n`-cell removed: `Xⁿ⁻¹ = skeletonLT C n` together
+with the open outer halves of the open `n`-cells. It is an open neighbourhood of `Xⁿ⁻¹` in `Xⁿ`
+(`TauCeti.isOpen_skeletonOpenNeighborhood`, `TauCeti.skeletonLT_subset_skeletonOpenNeighborhood`)
+which the deformation `TauCeti.skeletonNeighborhoodHomotopy` keeps inside itself
+(`TauCeti.skeletonNeighborhoodHomotopy_mem_skeletonOpenNeighborhood`) and, at its end, sends into
+`Xⁿ⁻¹`. Its openness is what excision for relative cohomology with values in a local system
+needs of the subspace of a pair. -/
+def skeletonOpenNeighborhood (n : ℕ) : Set X :=
+  (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) \ ⋃ j : cell C n, map n j '' closedBall 0 2⁻¹
+
+lemma mem_skeletonOpenNeighborhood {n : ℕ} {x : X} :
+    x ∈ skeletonOpenNeighborhood C n ↔ x ∈ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) ∧
+      ∀ (j : cell C n) (y : Fin n → ℝ), ‖y‖ ≤ 2⁻¹ → map n j y ≠ x := by
+  simp [skeletonOpenNeighborhood]
+
+variable (C) in
+lemma skeletonOpenNeighborhood_subset_skeletonLT_succ (n : ℕ) :
+    skeletonOpenNeighborhood C n ⊆ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) :=
+  sdiff_subset
+
+variable (C) in
+lemma skeletonOpenNeighborhood_subset_skeletonNeighborhood (n : ℕ) :
+    skeletonOpenNeighborhood C n ⊆ skeletonNeighborhood C n :=
+  sdiff_subset_sdiff_right <| iUnion_mono fun _ ↦ image_mono ball_subset_closedBall
+
+lemma skeletonLT_subset_skeletonOpenNeighborhood (n : ℕ) :
+    (skeletonLT C (n : ℕ∞) : Set X) ⊆ skeletonOpenNeighborhood C n := by
+  refine fun x hx ↦ mem_skeletonOpenNeighborhood.2 ⟨skeletonLT_mono (mod_cast n.le_succ) hx, ?_⟩
+  rintro j y hy rfl
+  exact map_notMem_skeletonLT j (hy.trans_lt (by norm_num)) hx
+
+variable (C) in
+/-- **`TauCeti.skeletonOpenNeighborhood C n` is open in `Xⁿ = skeletonLT C (n + 1)`**: its
+complement there is the union of the closed cores of radius `2⁻¹` of the open `n`-cells. -/
+theorem isOpen_skeletonOpenNeighborhood (n : ℕ) :
+    IsOpen (Subtype.val ⁻¹' skeletonOpenNeighborhood C n :
+      Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) := by
+  convert ((isClosed_iUnion_map_closedBall (C := C) n (r := 2⁻¹) (by norm_num)).preimage
+    continuous_subtypeVal).isOpen_compl using 1
+  ext x
+  exact ⟨fun hx ↦ hx.2, fun hx ↦ ⟨x.property, hx⟩⟩
+
+/-- A point of a closed `n`-cell belongs to the open skeletal neighbourhood exactly when it lies
+outside the closed inner half of its cell. -/
+@[simp]
+lemma map_mem_skeletonOpenNeighborhood_iff {n : ℕ} (j : cell C n) {y : Fin n → ℝ}
+    (hy : ‖y‖ ≤ 1) : map n j y ∈ skeletonOpenNeighborhood C n ↔ (2 : ℝ)⁻¹ < ‖y‖ := by
+  rcases hy.lt_or_eq with hy | hy
+  · constructor
+    · intro h
+      exact not_le.1 fun hle ↦ (mem_skeletonOpenNeighborhood.1 h).2 j y hle rfl
+    · intro h
+      refine mem_skeletonOpenNeighborhood.2 ⟨map_mem_skeletonLT_succ j hy.le, ?_⟩
+      intro i z hz heq
+      obtain ⟨_, rfl⟩ := (map_eq_map_iff (hz.trans (by norm_num)) hy).1 heq
+      exact (not_le.2 h) hz
+  · -- A point of the boundary sphere lands in the cell frontier, inside `Xⁿ⁻¹`.
+    refine iff_of_true (skeletonLT_subset_skeletonOpenNeighborhood n ?_) (by rw [hy]; norm_num)
+    exact map_mem_skeletonLT_of_norm_eq_one j hy
+
+/-- The deformation `TauCeti.skeletonNeighborhoodHomotopy` keeps
+`TauCeti.skeletonOpenNeighborhood C n` inside itself at every time. -/
+lemma skeletonNeighborhoodHomotopy_mem_skeletonOpenNeighborhood {n : ℕ} (t : I)
+    (x : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X))
+    (hx : (x : X) ∈ skeletonOpenNeighborhood C n) :
+    (skeletonNeighborhoodHomotopy C n (t, x) : X) ∈ skeletonOpenNeighborhood C n := by
+  obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_succ_iff.1 x.property
+  · rw [skeletonNeighborhoodHomotopy_apply_of_mem t x hx']
+    exact hx
+  rw [← hxy, map_mem_skeletonOpenNeighborhood_iff j hy.le] at hx
+  rw [skeletonNeighborhoodHomotopy_map t j hy.le x hxy.symm,
+    map_mem_skeletonOpenNeighborhood_iff j (norm_radialPush_le_one t hy.le)]
+  exact hx.trans_le (norm_le_norm_radialPush (by norm_num) (by norm_num) t hy.le)
 
 end TauCeti
