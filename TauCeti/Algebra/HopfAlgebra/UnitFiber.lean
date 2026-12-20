@@ -7,12 +7,12 @@ module
 
 public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import TauCeti.Algebra.Coalgebra.Convolution
 
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
-import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # Unit fibers of translated morphisms to an affine group
@@ -27,15 +27,14 @@ On coordinate rings the order is reversed: the algebra map of the translated mor
 inclusion `H → B ⊗ H`, followed by the automorphism `AlgHom.translationAlgEquiv f` of `B ⊗ H`. This
 automorphism is the left translation of the base-changed Hopf algebra `B ⊗ H` by the `B`-point `f`.
 
-For the identity of `G`, the translated morphism is the multiplication `G × G → G`. Its unit fiber
-is the set of the pairs `(g, g⁻¹)`. If `G` is flat over `R`, then the multiplication is flat, and
-its derived fiber over the unit is the ordinary fiber.
+For the identity morphism of `G`, the translated morphism is the multiplication `G × G → G`. Its
+unit fiber is the set of the pairs `(g, g⁻¹)`. If `G` is flat over `R`, then the multiplication is
+flat, and its derived fiber over the unit is the ordinary fiber.
 
 ## Main definitions and results
 
-* `AlgHom.translatedAlgHom`: the algebra map of the translated morphism.
 * `AlgHom.translationAlgEquiv`: the automorphism of `B ⊗ H` that carries the second inclusion to
-  this map.
+  `AlgHom.translatedAlgHom f`, the algebra map of the translated morphism.
 * `AlgHom.flat_translatedAlgHom`: the translated morphism is flat if `X` is flat over `R`.
 * `AlgHom.ker_unitFiberAlgHom`: the equations of the unit fiber.
 * `AlgHom.unitFiberEquiv`: the unit fiber is `X`.
@@ -46,8 +45,8 @@ its derived fiber over the unit is the ordinary fiber.
 * [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
   Proposition VIII.5.13](https://arxiv.org/abs/2102.13459)
 * Formal precursor: `TauCeti.HopfAlgebra.tensorShearMulRight` is the automorphism
-  `(g, h) ↦ (g, g * h)` of `G × G`. `AlgHom.translationAlgEquiv` generalizes it from the identity
-  point of `G` to an arbitrary point `f`.
+  `(g, h) ↦ (g, g * h)` of `G × G`. `AlgHom.translationAlgEquiv` generalizes it from the
+  universal `H`-valued point `AlgHom.id R H` of `G` to an arbitrary point `f`.
 -/
 
 public section
@@ -56,39 +55,6 @@ open scoped TensorProduct
 open Algebra.TensorProduct WithConv
 
 namespace AlgHom
-
-/-! ### The translated morphism -/
-
-section Bialgebra
-
-variable {R H B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
-
-/-- The algebra map `H → B ⊗ H` of the morphism `(x, g) ↦ f(x) * g`. It sends `h` to
-`∑ f(h₁) ⊗ h₂`. -/
-noncomputable def translatedAlgHom [Semiring B] [Algebra R B] (f : H →ₐ[R] B) : H →ₐ[R] B ⊗[R] H :=
-  (Algebra.TensorProduct.map f (AlgHom.id R H)).comp (Bialgebra.comulAlgHom R H)
-
-/-- The value of the algebra map of the translated morphism. -/
-theorem translatedAlgHom_apply [Semiring B] [Algebra R B] (f : H →ₐ[R] B) (h : H) :
-    f.translatedAlgHom h = Algebra.TensorProduct.map f (AlgHom.id R H) (Coalgebra.comul h) := by
-  simp only [translatedAlgHom, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]
-
-/-- For the identity of `G`, the translated morphism is the multiplication of `G`. -/
-@[simp]
-theorem translatedAlgHom_id :
-    (AlgHom.id R H).translatedAlgHom = Bialgebra.comulAlgHom R H := by
-  rw [translatedAlgHom, Algebra.TensorProduct.map_id, AlgHom.id_comp]
-
-end Bialgebra
-
-/-- The translated morphism is the product of `f` and the projection to `G`, as points of `G` with
-values in `B ⊗ H`. -/
-theorem toConv_translatedAlgHom {R H B : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
-    [CommSemiring B] [Algebra R B] (f : H →ₐ[R] B) : toConv f.translatedAlgHom =
-    toConv ((includeLeft : B →ₐ[R] B ⊗[R] H).comp f) *
-      toConv (includeRight : H →ₐ[R] B ⊗[R] H) := by
-  rw [translatedAlgHom, AlgHom.toConv_comp_comulAlgHom, map_comp_includeLeft,
-    map_comp_includeRight, AlgHom.comp_id]
 
 /-! ### The translation automorphism -/
 
@@ -174,7 +140,7 @@ variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing B
 automorphism `translationAlgEquiv f`. -/
 private theorem translatedAlgHom_eq_comp (f : H →ₐ[R] B) : (f.translatedAlgHom : H →+* B ⊗[R] H) =
     (f.translationAlgEquiv : B ⊗[R] H →+* B ⊗[R] H).comp includeRightRingHom :=
-  RingHom.ext fun h ↦ (f.translationAlgEquiv_one_tmul h).symm
+  RingHom.ext fun h ↦ by simp
 
 /-- **Translated morphisms are flat.** If `X` is flat over `R`, then `(x, g) ↦ f(x) * g` is a flat
 morphism `X × G → G`. -/
@@ -208,9 +174,8 @@ theorem ker_unitFiberAlgHom (f : H →ₐ[R] B) : RingHom.ker (f.unitFiberAlgHom
       (f.translationAlgEquiv : B ⊗[R] H →+* B ⊗[R] H) =
       (RingHom.ker (Bialgebra.counitAlgHom R H : H →+* R)).map includeRightRingHom := by
     refine Eq.trans ?_ (TauCeti.Bialgebra.augmentationIdeal_baseChange R B H)
-    rw [RingHom.comap_ker, TauCeti.Bialgebra.AugmentationIdeal,
-      ← unitFiberAlgHom_comp_translationAlgEquiv f]
-    rfl
+    rw [RingHom.comap_ker, ← AlgEquiv.toAlgHom_toRingHom, ← AlgHom.comp_toRingHom,
+      unitFiberAlgHom_comp_translationAlgEquiv]
   rw [translatedAlgHom_eq_comp, ← Ideal.map_map, ← hker]
   exact (Ideal.map_comap_of_surjective _ f.translationAlgEquiv.surjective _).symm
 
