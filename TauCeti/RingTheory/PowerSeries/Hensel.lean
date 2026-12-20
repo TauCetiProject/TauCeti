@@ -90,11 +90,10 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
 * `TauCeti.isSquare_powerSeries_unit_iff_constantCoeff`: over a commutative ring `R` in which `2`
   is a unit, a unit of `R⟦X⟧` is a square if and only if its constant unit is a square.
   The monic simple-root lifting theorem above applies because the derivative `2c` is a unit.
-* `TauCeti.not_isSquare_powerSeries_one_add_X_of_two_eq_zero`: over a nontrivial commutative
-  ring `R` with `(2 : R) = 0`, the unit `1 + X` is not a square. Its degree-one coefficient
-  obstructs a square root, so the hypothesis excluding characteristic two is necessary.
-* `TauCeti.forall_isSquare_powerSeries_units_iff`: over a field `K`, every unit of `K⟦X⟧` is
-  a square if and only if every unit of `K` is a square and `ringChar K ≠ 2`.
+* `TauCeti.isUnit_two_of_isSquare_powerSeries_one_add_X`: over any commutative ring,
+  a square root of `1 + X` forces `2` to be a unit, by its degree-one coefficient.
+* `TauCeti.forall_isSquare_powerSeries_units_iff`: over any commutative ring `R`, every unit
+  of `R⟦X⟧` is a square if and only if every unit of `R` is square and `2` is a unit.
 
 ## References
 
@@ -565,22 +564,22 @@ theorem isSquare_powerSeries_unit_iff_constantCoeff {R : Type*} [CommRing R]
     rw [Units.val_mul]
     simpa only [hv, pow_two] using hg.symm
 
-/-- In characteristic two, the unit 1+X has no square root. -/
-theorem not_isSquare_powerSeries_one_add_X_of_two_eq_zero {R : Type*} [CommRing R]
-    [Nontrivial R] (h2 : (2 : R) = 0) : ¬ IsSquare (1 + X : PowerSeries R) := by
-  rintro ⟨s, hs⟩
-  have h1 : coeff 1 (s * s) = 0 := by
-    rw [← pow_two, coeff_one_pow]
-    simp only [Nat.cast_ofNat, h2, zero_mul]
-  have he := congrArg (coeff 1) hs
-  rw [h1] at he
-  simp at he
+/-- A square root of `1+X` forces two to be a unit in any commutative ring.
+The degree-one coefficient supplies an inverse of two. -/
+theorem isUnit_two_of_isSquare_powerSeries_one_add_X {R : Type*} [CommRing R]
+    (h : IsSquare (1 + X : PowerSeries R)) : IsUnit (2 : R) := by
+  obtain ⟨s, hs⟩ := h
+  have h1 : (2 : R) * coeff 1 s * constantCoeff s = 1 := by
+    have h := congrArg (coeff 1) hs
+    simpa [← pow_two, coeff_one_pow] using h.symm
+  exact IsUnit.of_mul_eq_one (coeff 1 s * constantCoeff s)
+    (by simpa only [mul_assoc] using h1)
 
-/-- Every power-series unit is square exactly when the constant units are square and
-characteristic two is excluded. -/
-theorem forall_isSquare_powerSeries_units_iff {k : Type*} [Field k] :
-    (∀ u : (PowerSeries k)ˣ, IsSquare u) ↔
-      (∀ a : kˣ, IsSquare a) ∧ ringChar k ≠ 2 := by
+/-- Every power-series unit is square exactly when every constant unit is square and
+when two is a unit. This includes commutative rings with zero divisors. -/
+theorem forall_isSquare_powerSeries_units_iff {R : Type*} [CommRing R] :
+    (∀ u : (PowerSeries R)ˣ, IsSquare u) ↔
+      (∀ a : Rˣ, IsSquare a) ∧ IsUnit (2 : R) := by
   constructor
   · intro hall
     constructor
@@ -589,17 +588,14 @@ theorem forall_isSquare_powerSeries_units_iff {k : Type*} [Field k] :
         (Units.map constantCoeff.toMonoidHom)
       rwa [show Units.map constantCoeff.toMonoidHom (Units.map C.toMonoidHom a) = a from
         Units.ext (by simp)] at hsquare
-    · intro hc
-      have h2 : (2 : k) = 0 := by
-        simpa only [hc, Nat.cast_ofNat] using CharP.cast_eq_zero k (ringChar k)
-      have hunit : IsUnit (1 + X : PowerSeries k) :=
+    · have hunit : IsUnit (1 + X : PowerSeries R) :=
         isUnit_iff_constantCoeff.mpr (by simp)
       obtain ⟨u, hu⟩ := hunit
       obtain ⟨v, hv⟩ := hall u
-      apply not_isSquare_powerSeries_one_add_X_of_two_eq_zero h2
-      refine ⟨(v : PowerSeries k), ?_⟩
+      apply isUnit_two_of_isSquare_powerSeries_one_add_X
+      refine ⟨(v : PowerSeries R), ?_⟩
       rw [← hu, hv, Units.val_mul]
-  · rintro ⟨hk, hc⟩ u
-    exact (isSquare_powerSeries_unit_iff_constantCoeff (Ring.two_ne_zero hc).isUnit u).mpr (hk _)
+  · rintro ⟨hR, h2⟩ u
+    exact (isSquare_powerSeries_unit_iff_constantCoeff h2 u).mpr (hR _)
 
 end TauCeti

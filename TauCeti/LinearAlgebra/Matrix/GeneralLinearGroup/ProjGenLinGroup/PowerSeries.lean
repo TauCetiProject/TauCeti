@@ -30,7 +30,15 @@ theorem closure_toPGL_transvection_powerSeries_eq_top_iff (K : Type*) [Field K] 
   rw [closure_toPGL_transvection_eq_top_iff_isSquare (PowerSeries K)
     (SpecialLinearGroup.elementary_eq_top_iff.mpr
       (TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum (Fin 2)))]
-  exact TauCeti.forall_isSquare_powerSeries_units_iff
+  rw [TauCeti.forall_isSquare_powerSeries_units_iff]
+  constructor
+  · rintro ⟨hK, h2⟩
+    refine ⟨hK, ?_⟩
+    intro hc
+    apply h2.ne_zero
+    simpa only [hc, Nat.cast_ofNat] using CharP.cast_eq_zero K (ringChar K)
+  · rintro ⟨hK, hc⟩
+    exact ⟨hK, (Ring.two_ne_zero hc).isUnit⟩
 
 
 end Matrix.ProjGenLinGroup
