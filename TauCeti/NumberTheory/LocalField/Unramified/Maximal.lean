@@ -562,10 +562,7 @@ theorem fixedField_zpowers_maximalUnramifiedFrobenius :
     refine Subtype.ext ?_
     rw [← coe_maximalUnramifiedFrobenius_apply_of_mem hyf]
     exact congrArg Subtype.val hy1
-  have hbot : (⟨y, hyf⟩ : L) ∈ (⊥ : IntermediateField K L) := by
-    rw [← IsGalois.fixedField_top, ← zpowers_frobeniusAlgEquiv (K := K) (L := L)]
-    exact (mem_fixedField_zpowers_iff _ _).2 hσ
-  obtain ⟨c, hc⟩ := mem_bot.1 hbot
+  obtain ⟨c, hc⟩ := (frobeniusAlgEquiv_apply_eq_self_iff K (⟨y, hyf⟩ : L)).mp hσ
   exact mem_bot.2 ⟨c, Subtype.ext (by simpa using congrArg Subtype.val hc)⟩
 
 variable {K Ω} in

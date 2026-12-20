@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Sites.BigZariski
 public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import TauCeti.Topology.Sheaves.Adapted
+import TauCeti.AlgebraicGeometry.Sites.Big.Zariski.Comparison
 
 /-!
 # A big Zariski sheaf is the limit of its values on affine opens
@@ -72,23 +73,12 @@ variable (X)
 schemes over `S`, the presheaf `U ↦ F(U)` on the topological space of `X` is a sheaf. -/
 theorem isSheaf_overOpensFunctor_op_comp (F : Sheaf (zariskiTopology.over S) (Type w)) :
     TopCat.Presheaf.IsSheaf ((overOpensFunctor X).op ⋙ F.obj) := by
-  -- A family of opens `Uᵢ` is a Zariski covering of `⋃ Uᵢ` in `Over S`, and sections on the `Uᵢ`
-  -- that agree on the `Uᵢ ⊓ Uⱼ` are compatible in `Over S`, since a morphism into both `Uᵢ` and
-  -- `Uⱼ` factors through `Uᵢ ⊓ Uⱼ`.
-  rw [TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing_types]
-  intro ι U sf hsf
-  have hmem : Sieve.ofArrows (fun i ↦ (overOpensFunctor X).obj (U i))
-      (fun i ↦ (overOpensFunctor X).map (Opens.leISup U i)) ∈
-        (zariskiTopology.over S) ((overOpensFunctor X).obj (iSup U)) := by
-    rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
-    exact (Scheme.Opens.iSupOpenCover U).mem_grothendieckTopology
-  have hF := (Presieve.isSheafFor_iff_generate _).2
-    ((isSheaf_iff_isSheaf_of_type _ F.obj).1 F.property _ hmem)
-  refine (Presieve.isSheafFor_arrows_iff _ _).1 hF sf fun i j Z a b hab ↦ ?_
-  obtain ⟨k, rfl, rfl⟩ :=
-    exists_overOpensFunctor_inf (Opens.leISup U i).le (Opens.leISup U j).le a b hab
-  simp only [op_comp, Functor.map_comp_apply]
-  exact congrArg (F.obj.map k.op) (hsf i j)
+  let : (overOpensFunctor X).IsContinuous (Opens.grothendieckTopology X.left)
+      (zariskiTopology.over S) := by
+    unfold overOpensFunctor
+    exact Functor.isContinuous_comp _ _ _ (zariskiTopology.over X.left) _
+  exact (((overOpensFunctor X).sheafPushforwardContinuous (Type w)
+    (Opens.grothendieckTopology X.left) (zariskiTopology.over S)).obj F).property
 
 /-- The affine opens of `X`, as schemes over `S`: the inclusion of the affine opens into all opens,
 followed by `overOpensFunctor X`. -/

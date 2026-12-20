@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Toric.Algebraic.Divisor.ClassGroup
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Generation
 
@@ -32,7 +33,8 @@ when `D` is effective), and they need not be closed under addition.
 
 ## Main declarations
 
-* `TauCeti.Toric.Fan.characterDivisor`: the coefficients `u v_ρ` of the divisor of a character.
+* `TauCeti.Toric.Fan.characterDivisor`: the coefficients `u v_ρ` of the divisor of a character,
+  `TauCeti.Toric.characterDivisor` of the primitive ray generators.
 * `TauCeti.Toric.Fan.divisorWeights`: the character weights of an invariant divisor.
 * `TauCeti.Toric.Fan.coneDivisorWeights`: the character weights on a single cone.
 * `TauCeti.Toric.Fan.divisorWeights_add_characterDivisor`: adding the divisor of `χ ^ m`
@@ -67,14 +69,11 @@ variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N �
 /-! ### The divisor of a character -/
 
 /-- The coefficients of the divisor of the character `χ ^ u` along the invariant divisors: the
-coefficient at a ray is the value of `u` on its primitive generator. -/
-noncomputable def characterDivisor : (N →+ ℤ) →+ (Phi.Ray → ℤ) :=
-  AddMonoidHom.pi fun rho ↦ AddMonoidHom.eval rho.primitiveGenerator
-
-@[simp]
-theorem characterDivisor_apply (u : N →+ ℤ) (rho : Phi.Ray) :
-    Phi.characterDivisor u rho = u rho.primitiveGenerator :=
-  (rfl)
+coefficient at a ray is the value of `u` on its primitive generator
+(`TauCeti.Toric.characterDivisor_apply`). This is the character map
+`TauCeti.Toric.characterDivisor` of the family of primitive ray generators. -/
+noncomputable abbrev characterDivisor : (N →+ ℤ) →ₗ[ℤ] (Phi.Ray → ℤ) :=
+  Toric.characterDivisor Ray.primitiveGenerator
 
 /-! ### Global character weights -/
 

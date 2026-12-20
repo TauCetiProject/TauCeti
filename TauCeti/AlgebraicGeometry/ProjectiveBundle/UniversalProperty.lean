@@ -16,6 +16,10 @@ A map into a projective bundle over a specified base morphism is determined by
 its pulled-back tautological quotient. The proof compares the degree-one sections
 on each chart of the relative projective spectrum over an affine open of the base.
 
+For a closed immersion `i : X ⟶ P(E)` over the base,
+`existsUnique_lift_classifyingMap_iff_ker_le` characterizes the invertible quotients
+that come from maps to `X` by vanishing of the defining ideal sheaf under the classifying map.
+
 ## References
 
 * [The Stacks Project, Section 27.21, Projective bundles](https://stacks.math.columbia.edu/tag/01OA)
@@ -223,5 +227,28 @@ theorem existsUnique_classifyingMap (L : InvertibleSheaf T)
     ⟨classifyingMapTwistIso f E L q, quotientOfMap_classifyingMap f E L q⟩, ?_⟩
   intro a h
   exact Subtype.ext ((eq_classifyingMap_iff E a.property L q).mpr h)
+
+/-- For a closed immersion `i : X ⟶ P(E)` over `S`, an invertible quotient `q : f^* E ⟶ L`
+comes from a unique map to `X` over `f` if and only if its classifying map kills the defining
+ideal sheaf of `X`. The isomorphism of quotient lines must respect the quotient maps. -/
+theorem existsUnique_lift_classifyingMap_iff_ker_le {X : Scheme.{u}} {p : X ⟶ S}
+    (i : X ⟶ projectiveBundle S E.obj) [IsClosedImmersion i] (hi : i ≫ projection S E.obj = p)
+    (L : InvertibleSheaf T) (q : ((QuasicoherentSheaf.pullback f).obj E).obj ⟶ L.obj) [Epi q] :
+    (∃! a : {a : T ⟶ X // a ≫ p = f},
+      ∃ e : (quotientLine E (a.val ≫ i)).obj ≅ L.obj,
+        quotientOfMap E (f := f) (a := a.val ≫ i) (by rw [Category.assoc, hi, a.property]) ≫
+          e.hom = (QuasicoherentSheaf.pullbackCompιIso f).inv.app E ≫ q) ↔
+      i.ker ≤ (classifyingMap f E L q).ker := by
+  simp only [← eq_classifyingMap_iff]
+  constructor
+  · rintro ⟨a, ha, -⟩
+    rw [← ha]
+    exact Scheme.Hom.le_ker_comp _ _
+  · intro hk
+    refine ⟨⟨IsClosedImmersion.lift _ _ hk, ?_⟩, IsClosedImmersion.lift_fac _ _ hk, ?_⟩
+    · rw [← hi, IsClosedImmersion.lift_fac_assoc, classifyingMap_projection]
+    · intro a ha
+      apply Subtype.ext
+      rw [← cancel_mono i, ha, IsClosedImmersion.lift_fac]
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

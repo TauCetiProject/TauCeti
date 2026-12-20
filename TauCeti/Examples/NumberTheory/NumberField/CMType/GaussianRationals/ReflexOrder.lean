@@ -71,9 +71,8 @@ theorem ζ_notMem_conductorThreeOrder : ζ ∉ conductorThreeOrder := by
 theorem conductorThreeOrder_le_integralClosure : conductorThreeOrder ≤ integralClosure ℤ K :=
   Algebra.adjoin_le (Set.singleton_subset_iff.2
     ((mem_integralClosure_iff ℤ K).2 (by
-      -- `CyclotomicField` carries its own `ℤ`-algebra structure, equal to the canonical one.
-      convert (isIntegral_natCast 3).mul (isPrimitiveRoot_ζ.isIntegral (by norm_num)) using 2
-      exact Subsingleton.elim _ _)))
+      -- `convert` matches the `ℤ`-algebra structure of `CyclotomicField` with the canonical one.
+      convert (isIntegral_natCast 3).mul (isPrimitiveRoot_ζ.isIntegral (by norm_num)) using 2)))
 
 /-- `ℤ[3i]` is strictly smaller than the ring of integers `ℤ[i]` of `ℚ(i)`. -/
 theorem conductorThreeOrder_lt_integralClosure : conductorThreeOrder < integralClosure ℤ K :=

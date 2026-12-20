@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 
 /-!
-# Nondegeneracy of a reflexive bilinear form on the span of a family
+# Restrictions of bilinear forms
+
+Restricting an alternating form to any submodule preserves alternation.
 
 For a reflexive bilinear form `B` (one with `B x y = 0 → B y x = 0`, for instance a symmetric one)
 and a family `v` of vectors, the restriction of `B` to the span `W` of `v` is nondegenerate
@@ -28,6 +30,13 @@ public section
 namespace LinearMap.BilinForm
 
 variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- The restriction of an alternating bilinear form to a submodule is alternating. -/
+theorem IsAlt.restrict {B : LinearMap.BilinForm R M} (hB : B.IsAlt) (p : Submodule R M) :
+    (B.restrict p).IsAlt :=
+  fun x ↦ by
+    rw [BilinForm.restrict_apply, domRestrict_apply]
+    exact hB x
 
 /-- **A reflexive form on the span of a family**: the restriction of a reflexive bilinear form
 `B` to the `R`-span of `v` is nondegenerate exactly when no nonzero `x` in that span has

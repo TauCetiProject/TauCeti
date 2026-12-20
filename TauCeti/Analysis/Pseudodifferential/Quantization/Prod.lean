@@ -44,6 +44,9 @@ coefficient `a(P₁ z, P₁ ζ)` with `P₁ = fst ∘ e` quantizes in these coor
 `(x, y) = e z` and `v = u ∘ e⁻¹`
 (`TauCeti.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv`), and likewise for
 the second factor (`TauCeti.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv`).
+For a symbol `a` on `ℝⁿ` and `E' = ℝᴺ` these hold without further hypotheses
+(`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv`,
+`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv`).
 
 In product charts these identities identify the amplified operators `P ⊗ 1` and `1 ⊗ Q` with
 quantizations of coefficients on the product, as needed to decompose the external product of two
@@ -286,5 +289,44 @@ theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv
     funext ⟨w, ζ⟩
     simp
   rw [ha]
+
+/-! ### Lifts of a symbol in product coordinates -/
+
+namespace Symbol
+
+variable {N n n' : ℕ} {m : ℝ}
+  (e : CoordinateSpace N ≃ₗᵢ[ℝ] WithLp 2 (CoordinateSpace n × CoordinateSpace n'))
+
+/-- `TauCeti.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv` for a symbol: in the
+coordinates `e`, the uncut lift of `a` along the first coordinate acts on `u` by `Op(a)` on the
+slice of `u` at the second coordinate. -/
+theorem quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv (a : Symbol n V W m)
+    (u : 𝓢(CoordinateSpace N, V)) (z : CoordinateSpace N) :
+    quantizeSchwartzValue (a.coefficient ∘
+        ((fstL 2 ℝ _ _).comp e.toContinuousLinearEquiv.toContinuousLinearMap).prodMap
+          ((fstL 2 ℝ _ _).comp e.toContinuousLinearEquiv.toContinuousLinearMap)) u z =
+      quantizeSchwartzValue a.coefficient (SchwartzMap.withLpSliceLeftCLM ℂ (e z).snd
+        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv u))
+        (e z).fst := by
+  obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice (e z).fst
+  exact TauCeti.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv e
+    (a.continuous_coefficient_slice _).aestronglyMeasurable hC u
+
+/-- `TauCeti.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv` for a symbol: in the
+coordinates `e`, the uncut lift of `b` along the second coordinate acts on `u` by `Op(b)` on the
+slice of `u` at the first coordinate. -/
+theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv (b : Symbol n' V W m)
+    (u : 𝓢(CoordinateSpace N, V)) (z : CoordinateSpace N) :
+    quantizeSchwartzValue (b.coefficient ∘
+        ((sndL 2 ℝ _ _).comp e.toContinuousLinearEquiv.toContinuousLinearMap).prodMap
+          ((sndL 2 ℝ _ _).comp e.toContinuousLinearEquiv.toContinuousLinearMap)) u z =
+      quantizeSchwartzValue b.coefficient (SchwartzMap.withLpSliceRightCLM ℂ (e z).fst
+        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv u))
+        (e z).snd := by
+  obtain ⟨C, -, hC⟩ := b.exists_bound_coefficient_slice (e z).snd
+  exact TauCeti.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv e
+    (b.continuous_coefficient_slice _).aestronglyMeasurable hC u
+
+end Symbol
 
 end TauCeti

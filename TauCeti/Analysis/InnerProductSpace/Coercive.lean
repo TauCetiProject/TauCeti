@@ -63,7 +63,12 @@ symmetric operator `A`: the increment of `F - ⟪·, y + A z⟫` is that of a qu
 dominates its perturbation on a sphere (`LinearMap.lt_on_sphere_of_abs_increment_le`).
 
 The quadratic form of an operator `B` differs from `‖v‖²` by at most `‖B - 1‖ ‖v‖²`
-(`ContinuousLinearMap.abs_inner_apply_sub_norm_sq_le`).
+(`ContinuousLinearMap.abs_inner_apply_sub_norm_sq_le`). For `‖T‖ ≤ 1 / 2` the operator `1 + T`,
+invertible by the Neumann series (`Units.oneSub`), has inverse with quadratic form at least
+`2 / 25 ‖v‖²` (`ContinuousLinearMap.mul_norm_sq_le_inner_inverse_one_add_of_norm_le`). So for
+finitely many bounded fields `Hᵢ` of self-adjoint operators, the inverses `(1 + ∑ cᵢ Hᵢ x)⁻¹` are
+uniformly coercive metrics for all small `c`
+(`TauCeti.eventually_forall_isInvertible_one_add_sum_smul`).
 A real coercive quadratic form also loses at most the size of a perturbation of the operator
 (`sub_norm_mul_norm_sq_le_inner`) and stays nonnegative under a small perturbation and scalar
 shift (`inner_add_smul_id_nonneg_of_norm_sub_le`), which gives the convexity
@@ -485,6 +490,25 @@ theorem mul_norm_sq_le_inner_comp_comp_adjoint [CompleteSpace F] {M N : F →L[�
   rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   nlinarith
 
+/-- **Small perturbations of the identity have coercive inverses.** If `‖T‖ ≤ 1 / 2`, then the
+quadratic form of `(1 + T)⁻¹` is at least `2 / 25 ‖v‖²`. No self-adjointness is needed. -/
+theorem mul_norm_sq_le_inner_inverse_one_add_of_norm_le [CompleteSpace F] {T : F →L[ℝ] F}
+    (hT : ‖T‖ ≤ 1 / 2) (v : F) :
+    2 / 25 * ‖v‖ ^ 2 ≤ ⟪(1 + T).inverse v, v⟫_ℝ := by
+  -- The quadratic form of `1 + T` is at least `(1 - ‖T‖) ‖v‖² ≥ ‖v‖² / 2`, and `‖1 + T‖ ≤ 3 / 2`.
+  have hcoer (v : F) : 1 / 2 * ‖v‖ ^ 2 ≤ RCLike.re ⟪(1 + T) v, v⟫_ℝ := by
+    have h := sub_norm_mul_norm_sq_le_inner (A := 1) (κ := 1) (fun v ↦ by simp) (1 + T) v
+    rw [add_sub_cancel_left] at h
+    simp only [RCLike.re_to_real]
+    nlinarith [sq_nonneg ‖v‖]
+  have h1 : ‖(1 : F →L[ℝ] F)‖ ≤ 1 := norm_id_le
+  have hN : ‖1 + T‖ ≤ 3 / 2 := (norm_add_le _ _).trans (by linarith)
+  have h := (1 + T).mul_norm_sq_le_re_inner_inverse_apply (by norm_num) hcoer v
+  simp only [RCLike.re_to_real] at h
+  refine le_trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg ‖v‖)) h
+  calc (2 / 25 : ℝ) = 1 / 2 / (3 / 2 + 1) ^ 2 := by norm_num
+    _ ≤ 1 / 2 / (‖1 + T‖ + 1) ^ 2 := by gcongr
+
 end Real
 
 end ContinuousLinearMap
@@ -563,3 +587,45 @@ theorem lt_on_sphere_of_abs_increment_le {A : E →ₗ[ℝ] E} {g : E → ℝ} {
 end Real
 
 end LinearMap
+
+namespace TauCeti
+
+open Filter Topology
+
+/-- **Small symmetric perturbations of the identity have uniformly coercive inverses.** Let `Hᵢ`
+be finitely many bounded fields of self-adjoint operators on a real Hilbert space. For every
+parameter `c` near `0` and every point `x`, the operator `1 + ∑ cᵢ Hᵢ x` is invertible, and its
+inverse is self-adjoint with quadratic form at least `2 / 25 ‖v‖²`: the field
+`x ↦ (1 + ∑ cᵢ Hᵢ x)⁻¹` is a uniformly coercive metric. -/
+theorem eventually_forall_isInvertible_one_add_sum_smul {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {ι : Type*} [Fintype ι]
+    {H : ι → E → E →L[ℝ] E} (hH : ∀ i x, IsSelfAdjoint (H i x))
+    (hb : ∀ i, ∃ C, ∀ x, ‖H i x‖ ≤ C) :
+    ∀ᶠ c in 𝓝 (0 : ι → ℝ), ∀ x, (1 + ∑ i, c i • H i x).IsInvertible ∧
+      IsSelfAdjoint (1 + ∑ i, c i • H i x).inverse ∧
+      ∀ v, 2 / 25 * ‖v‖ ^ 2 ≤ ⟪(1 + ∑ i, c i • H i x).inverse v, v⟫_ℝ := by
+  choose C hC using hb
+  -- For small `c`, every perturbation `∑ cᵢ Hᵢ x` has norm at most `1 / 2`.
+  have hc : ∀ᶠ c in 𝓝 (0 : ι → ℝ), ‖c‖ * ∑ i, |C i| < 1 / 2 := by
+    have h : Tendsto (fun c : ι → ℝ ↦ ‖c‖ * ∑ i, |C i|) (𝓝 0) (𝓝 0) :=
+      (continuous_norm.mul continuous_const).tendsto' 0 0 (by simp)
+    exact h.eventually (gt_mem_nhds (by norm_num))
+  filter_upwards [hc] with c hc x
+  rw [Finset.mul_sum] at hc
+  have hT : ‖∑ i, c i • H i x‖ ≤ 1 / 2 := by
+    refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ ?_).trans hc.le)
+    rw [norm_smul]
+    exact mul_le_mul (norm_le_pi_norm c i) ((hC i x).trans (le_abs_self _)) (norm_nonneg _)
+      (norm_nonneg _)
+  have hsa : IsSelfAdjoint (1 + ∑ i, c i • H i x) :=
+    (IsSelfAdjoint.one _).add (isSelfAdjoint_sum _ fun i _ ↦ (IsSelfAdjoint.all _).smul (hH i x))
+  -- `1 + T` is invertible by the Neumann series, and its inverse is self-adjoint and coercive.
+  have hinv : IsUnit (1 - -∑ i, c i • H i x) :=
+    (Units.oneSub _ (by rw [norm_neg]; linarith)).isUnit
+  rw [sub_neg_eq_add] at hinv
+  refine ⟨ContinuousLinearMap.isInvertible_iff_isUnit.2 hinv, ?_,
+    ContinuousLinearMap.mul_norm_sq_le_inner_inverse_one_add_of_norm_le hT⟩
+  rw [← ContinuousLinearMap.ringInverse_eq_inverse]
+  exact hsa.ringInverse
+
+end TauCeti

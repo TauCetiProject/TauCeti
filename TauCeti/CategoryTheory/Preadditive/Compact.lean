@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.CategoryTheory.Shift.Basic
 public import TauCeti.Algebra.Category.Grp.Products
 
+import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Adjunction.Additive
 
 /-!
@@ -19,10 +21,18 @@ types in the morphism universe. The canonical map from the direct sum of the Hom
 Hom group into the coproduct is then an additive equivalence. Compactness is invariant under
 isomorphism and additive equivalences in the same morphism universe, and more generally an
 additive left adjoint whose right adjoint preserves coproducts carries compact objects to compact
-objects. It is closed under finite coproducts and additive shifts.
+objects. It is closed under finite coproducts, retracts and additive shifts.
 
 A small coproduct with infinitely many nonzero summands cannot be compact, since its identity
 has infinitely many nonzero projections.
+
+In an `R`-linear category, power torsion of maps from a compact object passes to coproducts:
+if every map from `G` to each summand is killed by a power of `f`, so is every map from `G` into
+the coproduct. Moreover, let `N` be an object and `s` the shift of the countable coproduct
+`∐ N` of copies of `N`, which sends the copy indexed by `i` to the copy indexed by `i + 1`.
+If `𝟙 - f • s` is an isomorphism, then every map from a compact object to `N` is killed by a power
+of `f`: the inverse sends the copy of a map `φ` in the first summand to the family of the
+`f ^ n • φ`, which has finite support.
 
 ## References
 
@@ -122,42 +132,20 @@ theorem preservesColimit_preadditiveCoyoneda_obj_iff {J : Type v}
     PreservesColimit (Discrete.functor X) (preadditiveCoyoneda.obj (op G)) ↔
       Function.Surjective (sigmaComparisonAddHom G X) := by
   classical
-  let F := preadditiveCoyoneda.obj (op G)
-  let c := Cofan.mk (F.obj (∐ X)) (fun j ↦ F.map (Sigma.ι X j))
-  let hc := AddCommGrpCat.directSumCofanIsColimit (fun j ↦ F.obj (X j))
-  have hdesc : hc.desc c = AddCommGrpCat.ofHom (sigmaComparisonAddHom G X) := by
-    rw [AddCommGrpCat.directSumCofanIsColimit_desc]
-    ext1
-    refine DirectSum.addHom_ext fun j g ↦ ?_
-    simp only [c, F, ConcreteCategory.hom_ofHom, DirectSum.toAddMonoid_of, Cofan.inj,
-      Cofan.mk_ι_app]
-    -- Mathlib has no simp lemma for the action of `preadditiveCoyoneda.obj (op G)` on maps; by
-    -- definition it sends `g` to `g ≫ Sigma.ι X j`, which is the summand formula.
-    exact (sigmaComparisonAddHom_of G X j g).symm
-  constructor
-  · intro h
-    have : PreservesColimit (Discrete.functor X) F := h
-    let e := hc.coconePointUniqueUpToIso (isColimitOfHasCoproductOfPreservesColimit F X)
-    have he : e.hom = hc.desc c :=
-      hc.hom_ext fun j ↦ by
-        -- Both sides are the inclusions of the mapped coproduct cocone, which are those of `c`.
-        rw [IsColimit.comp_coconePointUniqueUpToIso_hom, hc.fac]
-    have hs : Function.Surjective e.hom := fun y ↦ ⟨e.inv y, by simp⟩
-    rw [he, hdesc] at hs
-    -- Definitional: the Hom groups `F.obj (X j)` and `F.obj (∐ X)` unfold to `G ⟶ X j` and
-    -- `G ⟶ ∐ X`, and `AddCommGrpCat.ofHom` is undone by `ConcreteCategory.hom`.
-    exact hs
-  · intro h
-    let e : (AddCommGrpCat.directSumCofan (fun j ↦ F.obj (X j))).pt ≅ c.pt :=
-      (AddEquiv.ofBijective (sigmaComparisonAddHom G X)
-        ⟨sigmaComparisonAddHom_injective G X, h⟩).toAddCommGrpIso
-    -- Definitional: `toAddCommGrpIso` has hom `AddCommGrpCat.ofHom` of the underlying additive
-    -- map of the equivalence, and `AddEquiv.ofBijective` has underlying map the comparison.
-    -- The cofan points are the Hom groups only up to unfolding, so a rewrite does not apply.
-    have he : hc.desc c = e.hom := hdesc
-    have : IsIso (hc.desc c) := he.symm ▸ (inferInstance : IsIso e.hom)
-    exact preservesColimit_of_preserves_colimit_cocone (coproductIsCoproduct X)
-      ((isColimitMapCoconeCofanMkEquiv F X _).symm hc.ofPointIso)
+  have hcomp : (DirectSum.toAddMonoid fun j ↦
+      ((preadditiveCoyoneda.obj (op G)).map (Sigma.ι X j)).hom) = sigmaComparisonAddHom G X :=
+    DirectSum.addHom_ext fun j g ↦ by
+      rw [DirectSum.toAddMonoid_of]
+      -- Mathlib has no simp lemma for the action of `preadditiveCoyoneda.obj (op G)` on maps; by
+      -- definition it sends `g` to `g ≫ Sigma.ι X j`, which is the summand formula. The source
+      -- `⨁ j, (preadditiveCoyoneda.obj (op G)).obj (X j)` of the left side unfolds to the source
+      -- `⨁ j, (G ⟶ X j)` of the comparison, so the two maps have the same type by definition.
+      exact (sigmaComparisonAddHom_of G X j g).symm
+  -- Definitional again: the Hom groups `(preadditiveCoyoneda.obj (op G)).obj (X j)` and
+  -- `(preadditiveCoyoneda.obj (op G)).obj (∐ X)` unfold to `G ⟶ X j` and `G ⟶ ∐ X`, so the
+  -- rewrite by `hcomp` applies to the comparison of the general criterion.
+  rw [AddCommGrpCat.preservesColimit_discreteFunctor_iff_bijective, hcomp]
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨sigmaComparisonAddHom_injective G X, h⟩⟩
 
 /-- An object is compact exactly when every map from it into an existing small coproduct
 is a finite sum of maps through the summands. -/
@@ -211,6 +199,16 @@ theorem IsCompactForCoproducts.sigmaComparisonAddEquiv_symm_apply {G : C}
     (hG.sigmaComparisonAddEquiv X).apply_symm_apply g
   exact (sigmaComparisonAddHom_comp_π G X _ j).symm.trans (congrArg (· ≫ Sigma.π X j) h)
 
+/-- A retract of a compact object is compact. -/
+theorem IsCompactForCoproducts.of_retract {G G' : C} (h : Retract G G')
+    (hG' : IsCompactForCoproducts G') : IsCompactForCoproducts G :=
+  (isCompactForCoproducts_iff_preservesColimitsOfShape G).2 fun J ↦
+    -- `ObjectProperty.preservesColimitsOfShape` holds of a functor exactly when it is
+    -- `PreservesColimitsOfShape`, and `h.op.map preadditiveCoyoneda` is a retract of Hom functors.
+    ObjectProperty.prop_of_retract (P := ObjectProperty.preservesColimitsOfShape (Discrete J))
+      (h.op.map preadditiveCoyoneda)
+      ((isCompactForCoproducts_iff_preservesColimitsOfShape G').1 hG' J)
+
 /-- A zero object is compact for coproducts. -/
 theorem isCompactForCoproducts_of_isZero {G : C} (hG : IsZero G) : IsCompactForCoproducts G := by
   rw [isCompactForCoproducts_iff_surjective]
@@ -255,6 +253,78 @@ theorem not_isCompactForCoproducts_sigma {J : Type v} (X : J → C) [HasCoproduc
   simp only [a, IsCompactForCoproducts.sigmaComparisonAddEquiv_symm_apply,
     Category.id_comp] at hzero
   simpa using congrArg (Sigma.ι X j ≫ ·) hzero
+
+section Torsion
+
+variable {R : Type*} [Semiring R] [Linear R C] {G : C}
+
+/-- If every map from a compact object `G` to each summand of a coproduct is killed by a power of
+`f`, then so is every map from `G` into the coproduct. -/
+theorem IsCompactForCoproducts.exists_pow_smul_eq_zero_sigma (hG : IsCompactForCoproducts G)
+    {J : Type v} {X : J → C} [HasCoproduct X] (f : R)
+    (hX : ∀ j (a : G ⟶ X j), ∃ n : ℕ, f ^ n • a = 0) (a : G ⟶ ∐ X) :
+    ∃ n : ℕ, f ^ n • a = 0 := by
+  classical
+  obtain ⟨b, rfl⟩ := (hG.sigmaComparisonAddEquiv X).surjective a
+  induction b using DirectSum.induction_on with
+  | zero => exact ⟨0, by simp⟩
+  | of j g =>
+    obtain ⟨n, hn⟩ := hX j g
+    exact ⟨n, by rw [hG.sigmaComparisonAddEquiv_of, ← Linear.smul_comp, hn, zero_comp]⟩
+  | add b c hb hc =>
+    obtain ⟨m, hm⟩ := hb
+    obtain ⟨n, hn⟩ := hc
+    refine ⟨m + n, ?_⟩
+    rw [map_add, smul_add, pow_add, mul_smul (f ^ m) (f ^ n) (hG.sigmaComparisonAddEquiv X c), hn,
+      smul_zero, add_zero, pow_mul_comm, mul_smul, hm, smul_zero]
+
+/-- Let `s` be the shift of the countable coproduct of copies of `N`, sending the copy indexed by
+`i` to the copy indexed by `i + 1`. If `𝟙 - f • s` is an isomorphism, then every map from a compact
+object to `N` is killed by a power of `f`. -/
+theorem IsCompactForCoproducts.exists_pow_smul_eq_zero_of_isIso (hG : IsCompactForCoproducts G)
+    {N : C} [HasCoproduct fun _ : ULift.{v} ℕ ↦ N] (f : R)
+    [IsIso (𝟙 (∐ fun _ : ULift.{v} ℕ ↦ N) -
+      f • Sigma.desc fun i : ULift.{v} ℕ ↦ Sigma.ι (fun _ : ULift.{v} ℕ ↦ N) ⟨i.down + 1⟩)]
+    (φ : G ⟶ N) : ∃ n : ℕ, f ^ n • φ = 0 := by
+  classical
+  let X : ULift.{v} ℕ → C := fun _ ↦ N
+  let s : ∐ X ⟶ ∐ X := Sigma.desc fun i ↦ Sigma.ι X ⟨i.down + 1⟩
+  -- `ψ` solves `ψ - f • (ψ ≫ s) = φ ≫ ι₀`, so its coordinates are the maps `f ^ j • φ`.
+  let ψ : G ⟶ ∐ X := φ ≫ Sigma.ι X ⟨0⟩ ≫ inv (𝟙 (∐ X) - f • s)
+  have hψ : ψ = φ ≫ Sigma.ι X ⟨0⟩ + f • (ψ ≫ s) := by
+    have h : ψ ≫ (𝟙 (∐ X) - f • s) = φ ≫ Sigma.ι X ⟨0⟩ := by
+      simp only [ψ, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+    rw [Preadditive.comp_sub, Category.comp_id, Linear.comp_smul] at h
+    rw [← h, sub_add_cancel]
+  have hs₀ : s ≫ Sigma.π X ⟨0⟩ = 0 := Sigma.hom_ext _ _ fun i ↦ by
+    simp [s, Sigma.ι_π_of_ne X (b := ⟨i.down + 1⟩) (c := ⟨0⟩) (by simp)]
+  have hs : ∀ j : ℕ, s ≫ Sigma.π X ⟨j + 1⟩ = Sigma.π X ⟨j⟩ := fun j ↦
+    Sigma.hom_ext _ _ fun i ↦ by
+      by_cases h : i.down = j
+      · obtain ⟨i⟩ := i
+        subst h
+        simp [s, X]
+      · rw [Sigma.ι_comp_desc_assoc, Sigma.ι_π_of_ne X (b := ⟨i.down + 1⟩) (c := ⟨j + 1⟩)
+          (by simpa using h), Sigma.ι_π_of_ne X (b := i) (c := ⟨j⟩)
+          (fun h' ↦ h (congrArg ULift.down h'))]
+  have hcoord : ∀ j : ℕ, ψ ≫ Sigma.π X ⟨j⟩ = f ^ j • φ := by
+    intro j
+    induction j with
+    | zero =>
+      rw [hψ, Preadditive.add_comp, Linear.smul_comp, Category.assoc, Category.assoc, hs₀]
+      simp [X]
+    | succ j ih =>
+      rw [hψ, Preadditive.add_comp, Linear.smul_comp, Category.assoc, Category.assoc, hs, ih,
+        Sigma.ι_π_of_ne X (b := ⟨0⟩) (c := ⟨j + 1⟩) (by simp), comp_zero, zero_add, pow_succ',
+        mul_smul]
+  -- By compactness, only finitely many coordinates of `ψ` are nonzero.
+  obtain ⟨⟨j⟩, hj⟩ :=
+    Infinite.exists_notMem_finset ((hG.sigmaComparisonAddEquiv X).symm ψ).support
+  refine ⟨j, ?_⟩
+  rw [← hcoord, ← hG.sigmaComparisonAddEquiv_symm_apply X]
+  exact DFinsupp.notMem_support_iff.1 hj
+
+end Torsion
 
 end TauCeti
 

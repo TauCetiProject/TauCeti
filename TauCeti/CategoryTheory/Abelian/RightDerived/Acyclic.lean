@@ -148,9 +148,9 @@ def mapInjectiveResolutionOfRightAcyclic (F : C ⥤ D) [F.Additive]
     (I : InjectiveResolution A) (hA : F.rightAcyclic A) : InjectiveResolution (F.obj A) where
   cocomplex := (F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex
   injective n := F.injective_obj_of_injective (I.injective n)
-  ι := (HomologicalComplex.singleMapHomologicalComplex F (.up ℕ) 0).inv.app A ≫
-    (F.mapHomologicalComplex (.up ℕ)).map I.ι
+  ι := F.mapResolutionι I
   quasiIso := ⟨fun n ↦ by
+    rw [Functor.mapResolutionι_def]
     cases n with
     | zero =>
       exact (CochainComplex.quasiIsoAt_zero_singleMap_comp_iff_exact_and_mono F I.ι).2
@@ -178,8 +178,7 @@ theorem mapInjectiveResolutionOfRightAcyclic_ι_f_zero (F : C ⥤ D) [F.Additive
       eqToHom (congrArg (fun K : CochainComplex D ℕ ↦ K.X 0)
         (F.mapInjectiveResolutionOfRightAcyclic_cocomplex I hA)) = F.map (I.ι.f 0) := by
   -- The cocomplex equation is reflexive, so the degree-zero transport is the identity.
-  exact (Category.comp_id _).trans
-    (CochainComplex.singleMapHomologicalComplex_inv_app_comp_map_f_zero F I.ι)
+  exact (Category.comp_id _).trans (F.mapResolutionι_f_zero I)
 
 /-- If `A` is acyclic for `F` and `F ⋙ G`, then `F.obj A` is acyclic for `G` when `F` is
 left exact and preserves injectives. -/
