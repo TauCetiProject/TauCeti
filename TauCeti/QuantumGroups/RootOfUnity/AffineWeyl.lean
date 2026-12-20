@@ -123,8 +123,8 @@ theorem exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing {f :
   obtain ⟨hlin, htr⟩ := (P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mp hf
   have h0 : f 0 ∈ P.flip.coweightLattice := span_le.mpr (by
     rintro _ ⟨i, rfl⟩
-    change (rootLevel d ℓ i : K) • P.root i ∈ P.flip.coweightLattice
-    rw [Nat.cast_smul_eq_nsmul]
+    dsimp only
+    rw [SetLike.mem_coe, Nat.cast_smul_eq_nsmul]
     exact nsmul_mem (P.flip.coroot_mem_coweightLattice i) _) htr
   rw [AffineEquiv.apply_eq_linear_add f x]
   have hlx := P.flip.mem_coweightLattice_of_mem_closure_range_coreflection hlin
