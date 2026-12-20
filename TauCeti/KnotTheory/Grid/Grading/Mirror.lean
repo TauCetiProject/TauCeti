@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Grading.Parity
-public import TauCeti.KnotTheory.Grid.Mirror
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.LinearCombination
@@ -43,7 +42,6 @@ Adding up, `M_O(x.mirror) + M_O(x) = 1 - n` whatever the state and the markings.
   turns the integer Maslov gradings `m` into `1 - n - m`.
 * `TauCeti.GridDiagram.alexanderTwoℤ_mirror`, `TauCeti.GridDiagram.alexander_mirror`: it turns
   the Alexander grading `a` into `1 - n - a`.
-* `TauCeti.GridDiagram.componentCount_mirror`: the reflection preserves the number of components.
 * `TauCeti.OddComponentGridDiagram.bidegree_mirror`: it turns the `(O-Maslov, Alexander)` bidegree
   `(m, a)` into `(1 - n - m, 1 - n - a)`.
 
@@ -112,29 +110,18 @@ private theorem card_lt_mirror_add_card_lt [NeZero n] (x : GridState n) :
     sum_add_distrib, sum_rows_eq_sum_lt x, hleft, hright]
 
 /-- Pairs `c < d` of columns whose rows in a state are in increasing order, once with the
-columns reversed: each pair of distinct columns is counted exactly once. -/
+columns reversed: reversing the columns turns the non-inversions into the inversions, so each
+pair of distinct columns is counted exactly once. -/
 private theorem card_lt_rev_add_card_lt (m m' : GridState n) (hm : ∀ c, m' c = m c.rev) :
     ((#{p : Fin n × Fin n | p.1 < p.2 ∧ m' p.1 < m' p.2} : ℕ) : ℤ) +
         #{p : Fin n × Fin n | p.1 < p.2 ∧ m p.1 < m p.2} =
       #{p : Fin n × Fin n | p.1 < p.2} := by
-  have hrev : ∑ p : Fin n × Fin n, (if p.1 < p.2 ∧ m' p.1 < m' p.2 then (1 : ℤ) else 0) =
-      ∑ p : Fin n × Fin n, if p.1.rev < p.2.rev ∧ m p.1 < m p.2 then 1 else 0 :=
-    (Fintype.sum_equiv (Fin.revPerm.prodCongr Fin.revPerm) _ _ fun p => by
-      simp only [Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd, Fin.revPerm_apply, hm,
-        Fin.rev_rev]).symm
-  have hpoint (p : Fin n × Fin n) :
-      ((if p.1.rev < p.2.rev ∧ m p.1 < m p.2 then 1 else 0 : ℤ) +
-          if p.1 < p.2 ∧ m p.1 < m p.2 then 1 else 0) = if m p.1 < m p.2 then 1 else 0 := by
-    obtain ⟨c, d⟩ := p
-    rcases eq_or_ne c d with rfl | hcd
-    · simp
-    · have hval := Fin.val_ne_of_ne hcd
-      have := c.isLt
-      have := d.isLt
-      simp only [Fin.lt_def, Fin.val_rev]
-      split_ifs <;> omega
-  simp only [natCast_card_filter]
-  rw [hrev, ← sum_add_distrib, sum_congr rfl fun p _ => hpoint p, sum_rows_eq_sum_lt m]
+  have h : #{p : Fin n × Fin n | p.1 < p.2 ∧ m' p.1 < m' p.2} =
+      #{p : Fin n × Fin n | p.1 < p.2 ∧ m p.2 < m p.1} :=
+    card_equiv ((Equiv.prodComm _ _).trans (Fin.revPerm.prodCongr Fin.revPerm)) fun p => by
+      simp [hm, Fin.rev_lt_rev]
+  rw [h, add_comm]
+  exact_mod_cast GridState.card_filter_noninversion_add_card_filter_inversion m
 
 /-- The pairings of a grid state against a marking state taken at the centres of the marking
 squares, once with the columns reflected: each pair of a column `c ≠ 0` and a marking column is
@@ -263,13 +250,17 @@ theorem maslovX_mirror [NeZero n] (x : GridState n) :
 
 /-- The reflection turns twice the Alexander grading `2a` of a grid state into
 `2 (1 - n - a)`. -/
-theorem alexanderTwoℤ_mirror [NeZero n] (x : GridState n) :
+theorem alexanderTwoℤ_mirror (x : GridState n) :
     G.mirror.alexanderTwoℤ x.mirror = -G.alexanderTwoℤ x - 2 * ((n : ℤ) - 1) := by
-  rw [alexanderTwoℤ_def, alexanderTwoℤ_def, maslovOℤ_mirror, maslovXℤ_mirror]
-  ring
+  rcases n with _ | n
+  · rw [alexanderTwoℤ_def, alexanderTwoℤ_def, maslovOℤ_eq_card, maslovOℤ_eq_card,
+      maslovXℤ_eq_card, maslovXℤ_eq_card]
+    simp
+  · rw [alexanderTwoℤ_def, alexanderTwoℤ_def, maslovOℤ_mirror, maslovXℤ_mirror]
+    ring
 
 /-- The reflection turns the Alexander grading `a` of a grid state into `1 - n - a`. -/
-theorem alexander_mirror [NeZero n] (x : GridState n) :
+theorem alexander_mirror (x : GridState n) :
     G.mirror.alexander x.mirror = 1 - n - G.alexander x := by
   have h := G.mirror.two_mul_alexander_eq_intCast x.mirror
   have h' := G.two_mul_alexander_eq_intCast x
@@ -277,39 +268,15 @@ theorem alexander_mirror [NeZero n] (x : GridState n) :
   push_cast at h h'
   linarith
 
-/-- The reflection preserves the number of link components of a grid diagram. -/
-@[simp]
-theorem componentCount_mirror : G.mirror.componentCount = G.componentCount := by
-  rw [mirror_def, componentCount_relabelColumns]
-
-/-- The reflection of a grid diagram presents a knot exactly when the diagram does. -/
-@[simp]
-theorem isKnot_mirror : G.mirror.IsKnot ↔ G.IsKnot := by
-  rw [isKnot_def, isKnot_def, componentCount_mirror]
-
 end GridDiagram
 
 namespace OddComponentGridDiagram
 
 variable {n : ℕ} (G : OddComponentGridDiagram n)
 
-/-- The reflection of a grid diagram with an odd number of components. -/
-abbrev mirror : OddComponentGridDiagram n :=
-  ⟨G.val.mirror, by rw [GridDiagram.componentCount_mirror]; exact G.property⟩
-
-/-- The underlying diagram of the reflection is the reflected underlying diagram. -/
-@[simp]
-theorem val_mirror : G.mirror.val = G.val.mirror :=
-  (rfl)
-
-/-- The reflection is an involution on diagrams with an odd number of components. -/
-@[simp]
-theorem mirror_mirror : G.mirror.mirror = G :=
-  Subtype.ext G.val.mirror_mirror
-
 /-- The reflection turns the integer Alexander grading `a` of a grid state into `1 - n - a`. -/
 @[simp]
-theorem alexanderℤ_mirror [NeZero n] (x : GridState n) :
+theorem alexanderℤ_mirror (x : GridState n) :
     G.mirror.alexanderℤ x.mirror = 1 - n - G.alexanderℤ x := by
   have h := G.mirror.two_mul_alexanderℤ x.mirror
   rw [val_mirror, GridDiagram.alexanderTwoℤ_mirror, ← G.two_mul_alexanderℤ x] at h
