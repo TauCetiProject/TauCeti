@@ -1,0 +1,153 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: jcguu95@gmail.com
+-/
+module
+
+public import TauCeti.NumberTheory.ModularForms.Derivative.SerreIterate
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+public import Mathlib.Analysis.Calculus.FDeriv.Analytic
+
+/-!
+# Ordinary derivative coefficients of actual Serre iterates
+
+The changing-weight Serre iterates of a holomorphic function on the upper half-plane
+are triangular combinations of its ordinary complex derivatives. The coefficients
+are holomorphic and independent of the function. Their diagonal is `(2πi)⁻ʲ`, so they
+supply the regular-point jet change for an actual modular covariant equation.
+-/
+
+public noncomputable section
+open UpperHalfPlane
+open scoped Manifold Topology
+namespace TauCeti
+
+/-- The coefficient of the `m`-th ordinary derivative in the `j`-th Serre iterate. -/
+def serreOrdinaryCoeff (k : ℤ) : ℕ → ℕ → ℍ → ℂ
+  | 0, 0 => 1
+  | 0, _ + 1 => 0
+  | j + 1, 0 =>
+      Derivative.normalizedDerivOfComplex (serreOrdinaryCoeff k j 0) -
+        fun τ ↦ ((k + 2 * j : ℤ) : ℂ) * 12⁻¹ * EisensteinSeries.E2 τ *
+          serreOrdinaryCoeff k j 0 τ
+  | j + 1, m + 1 =>
+      Derivative.normalizedDerivOfComplex (serreOrdinaryCoeff k j (m + 1)) -
+        (fun τ ↦ ((k + 2 * j : ℤ) : ℂ) * 12⁻¹ * EisensteinSeries.E2 τ *
+          serreOrdinaryCoeff k j (m + 1) τ) +
+        fun τ ↦ (2 * Real.pi * Complex.I)⁻¹ * serreOrdinaryCoeff k j m τ
+
+/-- No ordinary derivative above the Serre order occurs. -/
+theorem serreOrdinaryCoeff_eq_zero (k : ℤ) {j m : ℕ} (h : j < m) :
+    serreOrdinaryCoeff k j m = 0 := by
+  induction j generalizing m with
+  | zero => cases m <;> simp_all [serreOrdinaryCoeff]
+  | succ j ih =>
+    cases m with
+    | zero => omega
+    | succ m =>
+      have hm : j < m := by omega
+      have hm' : j < m + 1 := by omega
+      ext τ
+      simp [serreOrdinaryCoeff, ih hm, ih hm', Derivative.normalizedDerivOfComplex]
+
+/-- All ordinary coefficient functions are holomorphic on the upper half-plane. -/
+theorem mdifferentiable_serreOrdinaryCoeff (k : ℤ) (j m : ℕ) :
+    MDiff (serreOrdinaryCoeff k j m) := by
+  induction j generalizing m with
+  | zero => cases m <;> exact mdifferentiable_const
+  | succ j ih =>
+    have hmul (m : ℕ) : MDiff (fun τ : ℍ ↦
+        ((k + 2 * j : ℤ) : ℂ) * 12⁻¹ * EisensteinSeries.E2 τ *
+          serreOrdinaryCoeff k j m τ) :=
+      (mdifferentiable_const.mul E2_mdifferentiable).mul (ih m)
+    cases m with
+    | zero => exact (Derivative.normalizedDerivOfComplex_mdifferentiable (ih 0)).sub (hmul 0)
+    | succ m => exact
+        ((Derivative.normalizedDerivOfComplex_mdifferentiable (ih (m + 1))).sub
+          (hmul (m + 1))).add (mdifferentiable_const.mul (ih m))
+
+/-- The highest ordinary derivative has the nonzero constant normalized coefficient. -/
+theorem serreOrdinaryCoeff_diagonal (k : ℤ) (j : ℕ) :
+    serreOrdinaryCoeff k j j = fun _ ↦ ((2 * Real.pi * Complex.I)⁻¹ : ℂ) ^ j := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [serreOrdinaryCoeff, serreOrdinaryCoeff_eq_zero k (Nat.lt_succ_self j)]
+    ext τ
+    simp [Derivative.normalizedDerivOfComplex, ih, pow_succ, mul_comm]
+
+private theorem serreOrdinaryCoeff_sum_step (k : ℤ) (j : ℕ) (τ : ℍ) (J : ℕ → ℂ) :
+    ∑ m ∈ Finset.range (j + 2), serreOrdinaryCoeff k (j + 1) m τ * J m =
+      (∑ m ∈ Finset.range (j + 1),
+        (Derivative.normalizedDerivOfComplex (serreOrdinaryCoeff k j m) τ -
+          ((k + 2 * j : ℤ) : ℂ) * 12⁻¹ * EisensteinSeries.E2 τ *
+            serreOrdinaryCoeff k j m τ) * J m) +
+      ∑ m ∈ Finset.range (j + 1),
+        (2 * Real.pi * Complex.I)⁻¹ * serreOrdinaryCoeff k j m τ * J (m + 1) := by
+  let A (m : ℕ) :=
+    (Derivative.normalizedDerivOfComplex (serreOrdinaryCoeff k j m) τ -
+      ((k + 2 * j : ℤ) : ℂ) * 12⁻¹ * EisensteinSeries.E2 τ *
+        serreOrdinaryCoeff k j m τ) * J m
+  let B (m : ℕ) :=
+    (2 * Real.pi * Complex.I)⁻¹ * serreOrdinaryCoeff k j m τ * J (m + 1)
+  have hz : A (j + 1) = 0 := by
+    simp [A, serreOrdinaryCoeff_eq_zero k (Nat.lt_succ_self j),
+      Derivative.normalizedDerivOfComplex]
+  have hshift : (∑ m ∈ Finset.range (j + 1), A (m + 1)) + A 0 =
+      ∑ m ∈ Finset.range (j + 1), A m := by
+    rw [← Finset.sum_range_succ', Finset.sum_range_succ, hz, add_zero]
+  calc
+    _ = (∑ m ∈ Finset.range (j + 1), (A (m + 1) + B m)) + A 0 := by
+      rw [Finset.sum_range_succ']
+      congr 1
+      · apply Finset.sum_congr rfl
+        intro m hm
+        simp only [serreOrdinaryCoeff, Pi.add_apply, Pi.sub_apply]
+        dsimp [A, B]
+        ring
+    _ = ((∑ m ∈ Finset.range (j + 1), A (m + 1)) + A 0) +
+        ∑ m ∈ Finset.range (j + 1), B m := by rw [Finset.sum_add_distrib]; ring
+    _ = _ := by rw [hshift]
+
+/-- At every holomorphic germ, the actual Serre iterate is a triangular ordinary jet sum.
+Only analyticity near the given upper-half-plane point is required. -/
+theorem serreIter_eq_sum_ordinary (k : ℤ) (j : ℕ) (f : ℍ → ℂ) (τ : ℍ)
+    (hf : AnalyticAt ℂ (f ∘ ofComplex) (τ : ℂ)) :
+    serreIter k j f τ = ∑ m ∈ Finset.range (j + 1),
+      serreOrdinaryCoeff k j m τ * iteratedDeriv m (f ∘ ofComplex) (τ : ℂ) := by
+  induction j generalizing τ with
+  | zero => simp [serreOrdinaryCoeff, Function.comp_apply]
+  | succ j ih =>
+    let G : ℂ → ℂ := ∑ m ∈ Finset.range (j + 1),
+      (serreOrdinaryCoeff k j m ∘ ofComplex) * iteratedDeriv m (f ∘ ofComplex)
+    have he : serreIter k j f ∘ ofComplex =ᶠ[𝓝 (τ : ℂ)] G := by
+      filter_upwards [hf.eventually_analyticAt,
+        isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with z hz hpos
+      have hi := ih (ofComplex z) (by simpa [ofComplex_apply_of_im_pos hpos] using hz)
+      simpa [G, Function.comp_apply, ofComplex_apply_of_im_pos hpos] using hi
+    have hD (m : ℕ) : DifferentiableAt ℂ
+        (serreOrdinaryCoeff k j m ∘ ofComplex) (τ : ℂ) :=
+      UpperHalfPlane.mdifferentiableAt_iff.mp (mdifferentiable_serreOrdinaryCoeff k j m τ)
+    have hJ (m : ℕ) : DifferentiableAt ℂ
+        (iteratedDeriv m (f ∘ ofComplex)) (τ : ℂ) := by
+      rw [iteratedDeriv_eq_iterate]
+      exact (hf.iterated_deriv m).differentiableAt
+    have hg : HasDerivAt G
+        (∑ m ∈ Finset.range (j + 1),
+          (deriv (serreOrdinaryCoeff k j m ∘ ofComplex) (τ : ℂ) *
+              iteratedDeriv m (f ∘ ofComplex) (τ : ℂ) +
+            serreOrdinaryCoeff k j m τ *
+              deriv (iteratedDeriv m (f ∘ ofComplex)) (τ : ℂ))) (τ : ℂ) := by
+      simpa [G, Function.comp_apply] using
+        HasDerivAt.sum (fun m (_ : m ∈ Finset.range (j + 1)) ↦
+          (hD m).hasDerivAt.mul (hJ m).hasDerivAt)
+    rw [serreIter_succ, Derivative.serreDerivative_apply,
+      Derivative.normalizedDerivOfComplex, he.deriv_eq, hg.deriv, ih τ hf]
+    rw [serreOrdinaryCoeff_sum_step]
+    simp only [Derivative.normalizedDerivOfComplex, ← iteratedDeriv_succ,
+      Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_add_distrib, sub_mul, mul_add]
+    simp_rw [mul_assoc]
+    ring
+
+end TauCeti
