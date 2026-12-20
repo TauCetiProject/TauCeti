@@ -11,11 +11,6 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Completed.Primitive
 /-!
 # Completed Lie algebras and primitive elements of completed enveloping algebras
 
-For a graded Lie algebra `L` with nonnegative support relative to `d : Γ →+ ℤ`, coarsening along
-`n ↦ (d n).toNat` preserves the enveloping degree filtration identically, so the comultiplication
-preserves the total-degree filtration over any commutative ring
-(`degreeFiltration_ideal_le_comap_comul_of_nonneg`).
-
 For `d : PositiveDegrees N` and a positive grading `ℒ`, the Lie inclusion descends to finite cutoffs
 (`truncatedLieToU`) and extends to a Lie homomorphism `completedLieToU` landing in the completed
 primitives of the first completed ideal, whose range consists of the elements with finite-order Lie

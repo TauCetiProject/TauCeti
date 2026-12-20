@@ -11,9 +11,6 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Completed.Lie
 /-!
 # Completed BCH groups and group-like units of completed enveloping algebras
 
-For a positively graded Lie algebra with compatible rational scalars, levelwise exponential and
-logarithm identify `d.completedLie ℒ` with `d.completedBCHGroup ℒ` (`completedBCHExp`).
-
 When `U(L)` is a rational algebra, `truncatedLieToU` integrates via `LieHom.exp_map_bch` to
 `truncatedBCHToUnits`, and passage to completions gives a canonical group isomorphism
 `completedBCHGroupLikeEquiv` identifying `d.completedBCHGroup ℒ` with the subgroup of completed
@@ -155,29 +152,37 @@ theorem completedBCHToGroupLike_unique (f : d.completedBCHGroup ℒ →* G)
   MonoidHom.ext fun g => Subtype.ext <| Units.ext <| (F).completion_ext fun k =>
     (hf k g).trans (projection_completedBCHToGroupLike d ℒ k g).symm
 
+/-- The completed logarithm recovers the Lie element underlying a BCH group element. -/
+theorem completedLog_completedBCHToGroupLike (g : d.completedBCHGroup ℒ) :
+    (F).completedLog ⟨((completedBCHToGroupLike d ℒ g).val : (F).completion),
+      sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup
+        ℒ d.degree hneg hpos (completedBCHToGroupLike d ℒ g)⟩ =
+        completedLieToU d ℒ ((d.completedBCHExp ℒ).symm g) := by
+  simp only [coe_completedBCHToGroupLike, AlgFiltration.completedLog_completedExp]
+
 /-- `completedBCHToGroupLike` is injective without any freeness assumption on `L`. -/
 theorem completedBCHToGroupLike_injective : Function.Injective (completedBCHToGroupLike d ℒ) := by
-  let _ : Algebra ℚ R := algebraRatOfCounit R L
+  let _ : Algebra ℚ R := Bialgebra.algebraRatOfCounit R U
   intro g h hgh
-  apply (d.completedBCHExp ℒ).symm.injective; apply completedLieToU_injective d ℒ
-  have hlog := congrArg (fun u : G => (F).completedLog ⟨u.val,
-    sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup ℒ d.degree hneg hpos u⟩) hgh
-  simpa only [coe_completedBCHToGroupLike, AlgFiltration.completedLog_completedExp] using hlog
+  apply (d.completedBCHExp ℒ).symm.injective
+  apply completedLieToU_injective d ℒ
+  rw [← completedLog_completedBCHToGroupLike, ← completedLog_completedBCHToGroupLike, hgh]
 
 /-- Every completed group-like unit lies in the image of `completedBCHToGroupLike`. -/
 theorem completedBCHToGroupLike_surjective :
     Function.Surjective (completedBCHToGroupLike d ℒ) := by
-  let _ : Algebra ℚ R := algebraRatOfCounit R L
+  let _ : Algebra ℚ R := Bialgebra.algebraRatOfCounit R U
+  let e := (d.completedBCHExp ℒ).symm.trans ((completedPrimitiveEquiv d ℒ).trans
+    ((F).completedExpPrimitiveEquiv R hΔ hε
+      (fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ d.degree hpos)))
   intro u
-  have hsub :=
-    sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup ℒ d.degree hneg hpos u
-  have hprim := ((F).isCompletedPrimitive_completedLog_iff R hΔ hε ⟨u.val, hsub⟩).mpr
-    ((AlgFiltration.mem_completedGroupLikeSubgroup R (F) hΔ hε).mp u.property)
-  obtain ⟨x, hx⟩ := (mem_range_completedLieToU_iff_isCompletedPrimitive d ℒ _).mpr hprim
-  refine ⟨d.completedBCHExp ℒ x, Subtype.ext <| Units.ext ?_⟩
-  rw [coe_completedBCHToGroupLike, Equiv.symm_apply_apply]
-  exact (congrArg (F).completedExp (Subtype.ext hx)).trans
-    ((F).completedExp_completedLog ⟨u.val, hsub⟩)
+  obtain ⟨g, hg⟩ := e.surjective
+    ⟨u.val, (AlgFiltration.mem_completedGroupLikeSubgroup R (F) hΔ hε).mp u.property⟩
+  refine ⟨g, Subtype.ext (Units.ext ?_)⟩
+  have he := congrArg Subtype.val hg
+  simp only [e, Equiv.trans_apply, AlgFiltration.coe_completedExpPrimitiveEquiv] at he
+  rw [coe_completedBCHToGroupLike]
+  exact (congrArg (F).completedExp (Subtype.ext (coe_completedPrimitiveEquiv d ℒ _).symm)).trans he
 
 /-- Canonical group isomorphism identifying `d.completedBCHGroup ℒ` with the subgroup of completed
 group-like units of the degree-completed enveloping algebra. -/
@@ -203,10 +208,7 @@ theorem coe_completedBCHGroupLikeEquiv_completedBCHExp (x : d.completedLie ℒ) 
       (F).completedLog ⟨(u.val : (F).completion),
         sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup
           ℒ d.degree hneg hpos u⟩ := by
-  have he := (completedBCHGroupLikeEquiv d ℒ).apply_symm_apply u
-  have hlog := congrArg (fun v : G => (F).completedLog ⟨v.val,
-    sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup ℒ d.degree hneg hpos v⟩) he
-  simpa only [completedBCHGroupLikeEquiv_apply, coe_completedBCHToGroupLike,
-    AlgFiltration.completedLog_completedExp] using hlog
+  rw [← completedLog_completedBCHToGroupLike, ← completedBCHGroupLikeEquiv_apply,
+    MulEquiv.apply_symm_apply]
 
 end TauCeti.UniversalEnvelopingAlgebra

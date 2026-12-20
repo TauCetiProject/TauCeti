@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Augmentation.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Grading
-public import TauCeti.Algebra.Module.GradedModule.Coarsen
+public import TauCeti.Algebra.Lie.Graded.Coarsen
 public import TauCeti.RingTheory.GradedAlgebra.Degree.Filtration
 
 /-!
@@ -180,28 +180,6 @@ theorem augmentation_pow_le_degreeFiltration (hpos : ∀ n, d n ≤ 0 → ℒ n 
 
 variable (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
 
-/-- Coarsening a nonnegatively supported Lie grading along `n ↦ (d n).toNat` gives an
-`ℕ`-graded Lie algebra. -/
-@[instance_reducible]
-noncomputable def gradedLieAlgebraCoarsen :
-    GradedLieAlgebra (TauCeti.coarsenGrading ℒ fun n => (d n).toNat) where
-  toDecomposition := inferInstance
-  bracket_mem {i j x y} hx hy := by
-    refine TauCeti.coarsenGrading_induction hx (fun a ha x hx => ?_) (by simp)
-      (fun x₁ x₂ h₁ h₂ => by simpa only [add_lie] using add_mem h₁ h₂)
-    refine TauCeti.coarsenGrading_induction hy (fun b hb y hy => ?_) (by simp)
-      (fun y₁ y₂ h₁ h₂ => by simpa only [lie_add] using add_mem h₁ h₂)
-    by_cases ha0 : d a < 0
-    · have hx0 : x = 0 := by simpa only [hneg a ha0, Submodule.mem_bot] using hx
-      simp [hx0]
-    · by_cases hb0 : d b < 0
-      · have hy0 : y = 0 := by simpa only [hneg b hb0, Submodule.mem_bot] using hy
-        simp [hy0]
-      · have hab : (d (a + b)).toNat = i + j := by
-          rw [map_add, Int.toNat_add (not_lt.mp ha0) (not_lt.mp hb0), ha, hb]
-        simpa only [vadd_eq_add, hab] using TauCeti.mem_coarsenGrading_of_mem
-          (fun n => (d n).toNat) (SetLike.GradedBracket.bracket_mem hx hy)
-
 /-- Coarsening a nonnegatively supported Lie grading along `n ↦ (d n).toNat` preserves the
 enveloping degree filtration identically. -/
 theorem degreeFiltration_eq_coarsen :
@@ -219,14 +197,14 @@ theorem degreeFiltration_eq_coarsen :
     | cons a m ih =>
       simp only [List.map_cons, List.prod_cons, List.sum_cons, map_add]
       by_cases ha : d a.1 < 0
-      · have h0 : (a.2 : L) = 0 := by simpa only [hneg a.1 ha, Submodule.mem_bot] using a.2.property
+      · have h0 : (a.2 : L) = 0 := eq_zero_of_mem_of_neg ℒ d hneg ha a.2.property
         simp [h0]
       · exact Fₙ.antitone (by omega) (Fₙ.mul_mem (ι_mem_degreeFiltration ℒₙ _ _
           (TauCeti.mem_coarsenGrading_of_mem (fun i => (d i).toNat) a.2.property) le_rfl) ih)
   have hι : ∀ j (x : L), x ∈ ℒₙ j → ι R x ∈ (degreeFiltration ℒ d hneg).ideal j := fun j x hx =>
     TauCeti.coarsenGrading_induction hx (fun n hn y hy => by
       by_cases h0 : d n < 0
-      · have hy0 : y = 0 := by simpa only [hneg n h0, Submodule.mem_bot] using hy
+      · have hy0 : y = 0 := eq_zero_of_mem_of_neg ℒ d hneg h0 hy
         simp [hy0]
       · exact ι_mem_degreeFiltration ℒ d hneg hy (by omega))
       (by simp) (fun _ _ hy hz => by simpa only [map_add] using Ideal.add_mem _ hy hz)
