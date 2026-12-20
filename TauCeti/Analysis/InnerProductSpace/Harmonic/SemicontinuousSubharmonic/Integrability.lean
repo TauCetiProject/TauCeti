@@ -28,7 +28,9 @@ semicontinuous, never `⊤`, with the sub-mean-value inequality on spheres). The
 Suppose moreover that `u` is finite somewhere on each connected component of `U`; on a
 preconnected `U` this says that `u` is not identically `⊥`. Then:
 
-* `TauCeti.ESubharmonicOn.ae_ne_bot`: the set `{u = ⊥}` is null in `U`.
+* `TauCeti.ESubharmonicOn.ae_ne_bot`: the set `{u = ⊥}` is null in `U`. Without this hypothesis,
+  `TauCeti.ESubharmonicOn.ae_ne_bot_of_exists_ne_bot` says the same of the union of the components
+  where `u` is finite somewhere.
 
 At a single point `x`, only the connected component of `x` in `U` matters: if `u` is finite
 somewhere on it, then
@@ -107,13 +109,35 @@ theorem ESubharmonicOn.locallyIntegrableOn (hu : ESubharmonicOn u U) (hU : IsOpe
     exact ⟨C, self_mem_nhdsWithin, integrableOn_zero.congr_fun
       (fun y hy ↦ by simp [hC y hy]) hCo.measurableSet⟩
 
+/-- **Finiteness almost everywhere, componentwise.** A subharmonic function on an open set `U` is
+finite at almost every point of `U` whose connected component in `U` contains a point where it is
+finite. -/
+theorem ESubharmonicOn.ae_ne_bot_of_exists_ne_bot (hu : ESubharmonicOn u U) (hU : IsOpen U) :
+    ∀ᵐ y ∂(volume : Measure E).restrict U, (∃ z ∈ connectedComponentIn U y, u z ≠ ⊥) → u y ≠ ⊥ := by
+  -- The exceptional set is locally contained in the set where `u = ⊥` on a connected component
+  -- of `U` where `u` is finite somewhere, which is null since `-u` is superharmonic there.
+  set B := {x ∈ U | u x = ⊥ ∧ ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥}
+  have hB : (volume : Measure E) B = 0 := by
+    refine measure_null_of_locally_null B fun x hx ↦ ⟨B ∩ connectedComponentIn U x,
+      inter_mem_nhdsWithin _ (hU.connectedComponentIn.mem_nhds (mem_connectedComponentIn hx.1)),
+      ?_⟩
+    have h := (ae_restrict_iff' hU.connectedComponentIn.measurableSet).1
+      (((hu.mono (connectedComponentIn_subset U x)).isSuperharmonicOn_neg
+        (exists_ne_bot_connectedComponentIn_connectedComponentIn hx.2.2)).ae_ne_top
+          hU.connectedComponentIn)
+    refine measure_mono_null (fun y hy ↦ ?_) (ae_iff.1 h)
+    simpa [EReal.neg_eq_top_iff] using ⟨hy.2, hy.1.2.1⟩
+  filter_upwards [ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 hB),
+    ae_restrict_mem hU.measurableSet] with y hy hyU hfin hbot
+  exact hy ⟨hyU, hbot, hfin⟩
+
 /-- **Finiteness almost everywhere.** A subharmonic function on an open set `U`, finite somewhere
 on each connected component of `U`, is finite at almost every point of `U`. -/
 theorem ESubharmonicOn.ae_ne_bot (hu : ESubharmonicOn u U) (hU : IsOpen U)
     (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) :
     ∀ᵐ y ∂(volume : Measure E).restrict U, u y ≠ ⊥ := by
-  filter_upwards [(hu.isSuperharmonicOn_neg hfin).ae_ne_top hU] with y hy
-  simpa [EReal.neg_eq_top_iff] using hy
+  filter_upwards [hu.ae_ne_bot_of_exists_ne_bot hU, ae_restrict_mem hU.measurableSet] with y hy hyU
+  exact hy (hfin y hyU)
 
 /-- On a ball `B(x, r)` whose closure lies in `U`, the extended-real integral of a subharmonic
 function, finite somewhere on the connected component of `x` in `U`, is the Lebesgue integral of
@@ -171,22 +195,13 @@ theorem ESubharmonicOn.ae_toReal_le_setAverage_toReal (hu : ESubharmonicOn u U) 
       (u x).toReal ≤ ⨍ y in ball x r, (u y).toReal := by
   -- The only possible exceptions are the points where `u = ⊥` on a connected component of `U`
   -- where `u` is finite somewhere, and these form a null set.
-  set B := {x ∈ U | u x = ⊥ ∧ ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥}
-  have hB : (volume : Measure E) B = 0 := by
-    refine measure_null_of_locally_null B fun x hx ↦ ⟨B ∩ connectedComponentIn U x,
-      inter_mem_nhdsWithin _ (hU.connectedComponentIn.mem_nhds (mem_connectedComponentIn hx.1)),
-      ?_⟩
-    have h := (ae_restrict_iff' hU.connectedComponentIn.measurableSet).1
-      ((hu.mono (connectedComponentIn_subset U x)).ae_ne_bot hU.connectedComponentIn
-        (exists_ne_bot_connectedComponentIn_connectedComponentIn hx.2.2))
-    refine measure_mono_null (fun y hy ↦ ?_) (ae_iff.1 h)
-    simpa using ⟨hy.2, hy.1.2.1⟩
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hB] with x hx hxU r hr hxr
+  filter_upwards [(ae_restrict_iff' hU.measurableSet).1 (hu.ae_ne_bot_of_exists_ne_bot hU)]
+    with x hx hxU r hr hxr
   rcases eq_or_ne (u x) ⊥ with hbot | hbot
   · -- Here `u` is `⊥` on the whole connected component of `x`, which contains the ball.
     have hC : ∀ y ∈ connectedComponentIn U x, u y = ⊥ := by
       by_contra! h
-      exact hx ⟨hxU, hbot, h⟩
+      exact hx hxU h hbot
     have hsub : ball x r ⊆ connectedComponentIn U x :=
       (convex_ball x r).isPreconnected.subset_connectedComponentIn (mem_ball_self hr)
         (ball_subset_closedBall.trans hxr)
@@ -213,12 +228,13 @@ theorem ESubharmonicOn.monotoneOn_setAverage_toReal (hu : ESubharmonicOn u U) (h
     ((closedBall_subset_closedBall hs.2).trans hR)
 
 /-- **The ball means tend to the value at the centre.** If `u` is subharmonic on the open set `U`
-and finite somewhere on the connected component of `x ∈ U` in `U`, then the averages of the real
-part of `u` over `B(x, r)` tend to `u x` as `r → 0⁺`, also when `u x = ⊥`. -/
+and finite somewhere on the connected component of `x` in `U` (which forces `x ∈ U`), then the
+averages of the real part of `u` over `B(x, r)` tend to `u x` as `r → 0⁺`, also when `u x = ⊥`. -/
 theorem ESubharmonicOn.tendsto_setAverage_toReal (hu : ESubharmonicOn u U) (hU : IsOpen U)
-    (hx : x ∈ U) (hfin : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) :
+    (hfin : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) :
     Tendsto (fun r ↦ ((⨍ y in ball x r, (u y).toReal : ℝ) : EReal)) (𝓝[>] 0) (𝓝 (u x)) := by
   -- Work on the connected component of `x` in `U`, which is open and contains `x`.
+  have hx : x ∈ U := connectedComponentIn_nonempty_iff.1 (hfin.imp fun _ h ↦ h.1)
   have hC : connectedComponentIn U x ∈ 𝓝 x :=
     hU.connectedComponentIn.mem_nhds (mem_connectedComponentIn hx)
   have hs := (hu.mono (connectedComponentIn_subset U x)).isSuperharmonicOn_neg
