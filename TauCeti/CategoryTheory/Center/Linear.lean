@@ -64,6 +64,16 @@ lemma algebraMap_app [CommSemiring R] [Linear R C] (a : R) (X : C) :
     (algebraMap R (CatCenter C) a).app X = a • 𝟙 X := by
   rw [Algebra.algebraMap_eq_smul_one, app_smul, app_one]
 
+end CategoryTheory.CatCenter
+
+end
+
+public section
+
+namespace CategoryTheory.CatCenter
+
+variable {R : Type w} {C : Type u} [Category.{v} C] [Preadditive C]
+
 /-- The action of the centre of a linear category on an object, as a homomorphism of algebras. -/
 def appAlgHom (R : Type w) [CommSemiring R] [Linear R C] (X : C) : CatCenter C →ₐ[R] End X where
   toFun z := .of (z.app X)
@@ -78,6 +88,6 @@ def appAlgHom (R : Type w) [CommSemiring R] [Linear R C] (X : C) : CatCenter C �
 @[simp]
 theorem appAlgHom_asHom [CommSemiring R] [Linear R C] (X : C) (z : CatCenter C) :
     (appAlgHom R X z).asHom = z.app X :=
-  rfl
+  (rfl)
 
 end CategoryTheory.CatCenter

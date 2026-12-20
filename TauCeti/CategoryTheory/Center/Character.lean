@@ -14,8 +14,8 @@ public import TauCeti.CategoryTheory.Center.Linear
 
 Let `C` be an `R`-linear category, and let `X` be an object with an isomorphism of `R`-algebras
 `End X ≃ₐ[R] R`. Each element of the centre of `C` acts on `X` by a scalar. This gives a
-homomorphism of `R`-algebras from the centre to `R`, the character of `X`. The isomorphism `End X
-≃ₐ[R] R` is unique when it exists, so the character depends only on `X`.
+homomorphism of `R`-algebras from the centre to `R`, the character of `X`. There is at
+most one such isomorphism (`AlgEquiv.subsingleton_right`), so the character depends only on `X`.
 
 If there is a nonzero morphism between two such objects, and the morphisms between them have no
 torsion over `R`, then the objects have the same character. Over a field there is no torsion.
@@ -71,10 +71,6 @@ theorem character_eq_iff {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) (a : 
     ext
     simpa [Algebra.algebraMap_eq_smul_one] using h
   rw [character_apply, h', e.commutes, Algebra.algebraMap_self_apply]
-
-/-- The character does not depend on the isomorphism of the endomorphism algebra with `R`. -/
-theorem character_eq_character {X : C} (e e' : End X ≃ₐ[R] R) : character e = character e' :=
-  AlgHom.ext fun z ↦ (character_eq_iff e z _).2 (app_eq_character_smul e' z)
 
 /-- Two objects with scalar endomorphisms have the same character if there is a morphism `f` between
 them such that `a • f` determines the scalar `a`. -/
