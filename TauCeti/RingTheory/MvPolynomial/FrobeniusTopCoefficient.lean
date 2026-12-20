@@ -37,7 +37,7 @@ general linear group is geometrically reductive in positive characteristic.
 
 * `MvPolynomial.linearSubst_mem_ideal_span_range_X_pow`: a linear substitution maps the
   ideal of `q`-th powers into itself.
-* `MvPolynomial.coeff_pow_sub_one_linearSubst_eq_det_pow_mul`: the determinant formula.
+* `MvPolynomial.coeff_linearSubst_eq_det_pow_mul`: the determinant formula.
 
 ## References
 
@@ -141,7 +141,7 @@ private theorem coeff_linearSubst_map {S : Type*} [CommRing S] (f : R →+* S) (
 /-- **The determinant formula for the top coefficient.** In characteristic `p`, the linear
 substitution with matrix `g` multiplies the coefficient of `∏ i, X_i ^ (p ^ r - 1)` by
 `det g ^ (p ^ r - 1)`, for every polynomial. -/
-theorem coeff_pow_sub_one_linearSubst_eq_det_pow_mul (g : Matrix σ σ R) (P : MvPolynomial σ R) :
+theorem coeff_linearSubst_eq_det_pow_mul (g : Matrix σ σ R) (P : MvPolynomial σ R) :
     (linearSubst g P).coeff (Finsupp.equivFunOnFinite.symm fun _ ↦ p ^ r - 1) =
       g.det ^ (p ^ r - 1) * P.coeff (Finsupp.equivFunOnFinite.symm fun _ ↦ p ^ r - 1) := by
   refine coeff_linearSubst_of_monomial p r ?_ P
