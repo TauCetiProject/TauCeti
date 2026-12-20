@@ -301,15 +301,6 @@ theorem _root_.Matrix.GeneralLinearGroup.coe_columnRowFixingSubgroupEquiv_symm
   rw [reindexGL_symm_blockComplGL]
   ext (i | i) (j | j) <;> simp
 
-/-- The inverse of `columnRowFixingSubgroupEquiv` places `g` in the block of the coordinates
-outside `T` and fills the rest with the identity matrix. -/
-theorem _root_.Matrix.GeneralLinearGroup.coe_columnRowFixingSubgroupEquiv_symm_apply
-    (g : GL (Tᶜ : Set ι) R) (i j : ι) :
-    (((columnRowFixingSubgroupEquiv R T).symm g : GL ι R) : Matrix ι ι R) i j =
-      if hij : i ∉ T ∧ j ∉ T then (g : Matrix (Tᶜ : Set ι) (Tᶜ : Set ι) R) ⟨i, hij.1⟩ ⟨j, hij.2⟩
-      else (1 : Matrix ι ι R) i j := by
-  rw [GeneralLinearGroup.coe_columnRowFixingSubgroupEquiv_symm, coe_blockComplGL_apply]
-
 /-- `columnRowFixingSubgroupEquiv` sends a matrix of `G^(T,T)` to its block of the coordinates
 outside `T`. -/
 @[simp]
@@ -512,6 +503,15 @@ theorem map_inverseTranspose_columnRowFixingSubgroup (P Q : Set ι) :
   ext g
   rw [Subgroup.mem_map_equiv, inverseTranspose_symm,
     ← inverseTranspose_mem_columnRowFixingSubgroup_iff, inverseTranspose_inverseTranspose]
+
+open GeneralLinearGroup in
+/-- `map_inverseTranspose_columnRowFixingSubgroup` with the inverse transpose written as a
+coerced monoid homomorphism, the form in which `simp` meets the image of `G^(P,Q)`. -/
+@[simp]
+theorem map_coe_inverseTranspose_columnRowFixingSubgroup (P Q : Set ι) :
+    (columnRowFixingSubgroup R P Q).map ((inverseTranspose : GL ι R ≃* GL ι R) : GL ι R →* GL ι R) =
+      columnRowFixingSubgroup R Q P :=
+  map_inverseTranspose_columnRowFixingSubgroup R P Q
 
 end CommSemiring
 
