@@ -26,9 +26,11 @@ whose pairing with its coordinate is one.
 
 These tests recover coefficients of finite random sums at the `L¹` endpoint without requiring
 a second moment. The construction works over the real or complex field and for arbitrary
-index sets. `TauCeti.BiorthogonalAt` records the conjugate-exponent integrability and moment
-identities needed for coefficient duality; its characterization of linear independence in `Lᵖ`
-is in `TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic`.
+index sets. The tests constructed here satisfy `TauCeti.BiorthogonalAt` at exponent one. That
+structure, recording the conjugate-exponent integrability and moment identities needed for
+coefficient duality, its Kronecker-delta lemma `TauCeti.BiorthogonalAt.integral_mul_conj`, and
+the characterization of linear independence in `Lᵖ` are all in
+`TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic`.
 
 ## References
 
