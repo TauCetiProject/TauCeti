@@ -111,25 +111,6 @@ private theorem coeff_linearSubst_of_monomial {g : Matrix σ σ R}
       have hle : p ^ r ≤ a i := by omega
       exact monomial_mem_ideal_span_range_X_pow (n := fun _ ↦ p ^ r) hle 1
 
-omit [CharP R p] [Fact p.Prime] in
-/-- The formula for the top monomial and a transvection. The transvection sends `i` to the variable
-`j`, so it raises the weight that is `0` at `i` and `1` at the other variables. -/
-private theorem coeff_linearSubst_transvection {i j : σ} (hij : i ≠ j) (c : R) :
-    (linearSubst (transvection i j c) (monomial (top σ p r) 1)).coeff
-      (top σ p r) = 1 := by
-  rw [coeff_linearSubst_eq_coeff_rescale_of_least_weight _ _
-    (fun a ↦ if a = i then 0 else 1 : σ → ℕ) (fun a b hab h ↦ ?_) _ fun β hβ ↦ ?_]
-  · have h1 : (fun a ↦ transvection i j c a a) = 1 := funext fun a ↦ by
-      have h : ¬ (i = a ∧ j = a) := fun h ↦ hij (h.1.trans h.2.symm)
-      simp [transvection, h]
-    rw [h1, rescale_one, AlgHom.id_apply, coeff_monomial, ite_eq_left rfl]
-  · have h' : i = a ∧ j = b := by
-      by_contra hn
-      simp [transvection, Matrix.one_apply_ne hab, hn] at h
-    rw [← h'.1, ← h'.2, ite_eq_left rfl, ite_eq_right hij.symm]
-    exact one_pos
-  · rw [Finset.mem_singleton.mp (support_monomial_subset hβ)]
-
 /-- The formula over a field, by reduction to diagonal matrices and transvections. -/
 private theorem coeff_linearSubst_field {K : Type*} [Field K] [CharP K p] (g : Matrix σ σ K) :
     ∀ P : MvPolynomial σ K, (linearSubst g P).coeff (top σ p r) =
@@ -145,7 +126,7 @@ private theorem coeff_linearSubst_field {K : Type*} [Field K] [CharP K p] (g : M
       ↓reduceIte, mul_one, det_diagonal]
     exact hD
   · refine coeff_linearSubst_of_monomial p r ?_
-    rw [TransvectionStruct.toMatrix, coeff_linearSubst_transvection p r t.hij,
+    rw [TransvectionStruct.toMatrix, coeff_linearSubst_transvection_monomial t.hij,
       det_transvection_of_ne _ _ t.hij, one_pow]
   · rw [linearSubst_mul_apply, hB, hA, det_mul, mul_pow]
     ring
