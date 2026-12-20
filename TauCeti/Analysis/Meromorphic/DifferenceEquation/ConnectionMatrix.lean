@@ -583,10 +583,15 @@ def shearInfty : BirkhoffEndpointData q A where
     mul_inv_rev, mul_assoc, inv_mul_cancel_left]
 
 /-- Two choices of endpoint data for the same system produce elliptic matrices `D₀, DInf`
-relating their Birkhoff connection matrices by `P' = DInf P D₀⁻¹`. -/
+relating the fundamental solutions by `Y'ⱼ = Yⱼ Dⱼ` and the matrices by `P' = DInf⁻¹ P D₀`. -/
 theorem exists_elliptic_of_two_endpointData [Fact (‖(q : ℂ)‖ < 1)]
     (d' : BirkhoffEndpointData q A) :
-    ∃ D₀ DInf : GL n (𝓔 q), d'.connectionMatrix = DInf * d.connectionMatrix * D₀⁻¹ := by
+    ∃ D₀ DInf : GL n (𝓔 q),
+      d'.fundamentalSolutionZero Fact.out = d.fundamentalSolutionZero Fact.out *
+        GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) D₀ ∧
+      d'.fundamentalSolutionInfty Fact.out = d.fundamentalSolutionInfty Fact.out *
+        GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) DInf ∧
+      d'.connectionMatrix = DInf⁻¹ * d.connectionMatrix * D₀ := by
   obtain ⟨D₀, hD₀⟩ := (mem_range_map_comapQuotientZPowers_iff q
     ((d.fundamentalSolutionZero Fact.out)⁻¹ * d'.fundamentalSolutionZero Fact.out)).2
     ((GeneralLinearGroup.map (n := n)
@@ -599,12 +604,15 @@ theorem exists_elliptic_of_two_endpointData [Fact (‖(q : ℂ)‖ < 1)]
       (rescale q).toRingEquiv.toRingHom).map_inv_mul_eq_self_of_map_eq_mul
       (d.map_rescale_fundamentalSolutionInfty Fact.out)
       (d'.map_rescale_fundamentalSolutionInfty Fact.out))
-  exact ⟨D₀⁻¹, DInf⁻¹, by simpa only [inv_inv] using
-    (connectionMatrix_freedom
-      d.map_comapQuotientZPowers_connectionMatrix.symm
-      d'.map_comapQuotientZPowers_connectionMatrix.symm
-      (by rw [← AlgHom.toRingHom_eq_coe, hD₀, mul_inv_cancel_left])
-      (by rw [← AlgHom.toRingHom_eq_coe, hDInf, mul_inv_cancel_left]))⟩
+  have h₀ : d'.fundamentalSolutionZero Fact.out = d.fundamentalSolutionZero Fact.out *
+      GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) D₀ := by
+    rw [← AlgHom.toRingHom_eq_coe, hD₀, mul_inv_cancel_left]
+  have hInf : d'.fundamentalSolutionInfty Fact.out = d.fundamentalSolutionInfty Fact.out *
+      GeneralLinearGroup.map (comapQuotientZPowers q : (𝓔 q) →+* 𝓜) DInf := by
+    rw [← AlgHom.toRingHom_eq_coe, hDInf, mul_inv_cancel_left]
+  exact ⟨D₀, DInf, h₀, hInf, connectionMatrix_freedom
+    d.map_comapQuotientZPowers_connectionMatrix.symm
+    d'.map_comapQuotientZPowers_connectionMatrix.symm h₀ hInf⟩
 
 end Connection
 
