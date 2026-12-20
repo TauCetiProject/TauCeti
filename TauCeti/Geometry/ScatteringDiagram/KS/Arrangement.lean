@@ -266,38 +266,12 @@ theorem arrangementComplex_walls_zero : (d.arrangementComplex h 0).walls = ∅ :
   obtain ⟨n, hn, _⟩ := d.exists_subset_ker_of_mem_arrangementComplex_walls h hP
   simp at hn
 
-/-- The type of order-zero arrangement walls is empty. -/
-theorem isEmpty_arrangementComplex_walls_zero : IsEmpty (d.arrangementComplex h 0).walls :=
-  ⟨fun P => Finset.notMem_empty P.val (d.arrangementComplex_walls_zero h ▸ P.property)⟩
-
-/-- In a one-dimensional ambient space, every arrangement wall is the origin `{0}`. -/
-theorem eq_singleton_zero_of_mem_arrangementComplex_walls_of_finrank_eq_one
-    (hdim : Module.finrank ℝ V = 1) {k : ℕ} {P : Set V}
-    (hP : P ∈ (d.arrangementComplex h k).walls) : P = {0} :=
-  ((d.mem_arrangementComplex_walls_iff_of_finrank_eq_one h hdim).mp hP).1
-
-/-- In a one-dimensional ambient space, `{0}` is a wall precisely when a nonzero degree survives
-the cutoff. -/
-theorem singleton_zero_mem_arrangementComplex_walls_iff_of_finrank_eq_one
-    (hdim : Module.finrank ℝ V = 1) {k : ℕ} :
-    ({0} : Set V) ∈ (d.arrangementComplex h k).walls ↔ (d.cutoff k \ {0}).Nonempty := by
-  simp [d.mem_arrangementComplex_walls_iff_of_finrank_eq_one h hdim]
-
 /-- In a one-dimensional ambient space, once a nonzero degree survives the cutoff, `{0}` is the
 unique wall. -/
 theorem arrangementComplex_walls_eq_singleton_of_finrank_eq_one
     (hdim : Module.finrank ℝ V = 1) {k : ℕ} (hne : (d.cutoff k \ {0}).Nonempty) :
     (d.arrangementComplex h k).walls = {{0}} := by
   ext P; simp [d.mem_arrangementComplex_walls_iff_of_finrank_eq_one h hdim, hne]
-
-/-- In a one-dimensional ambient space, a cutoff arrangement has at most one wall. -/
-theorem subsingleton_arrangementComplex_walls_of_finrank_eq_one
-    (hdim : Module.finrank ℝ V = 1) (k : ℕ) :
-    Subsingleton (d.arrangementComplex h k).walls :=
-  ⟨fun P Q => Subtype.ext <|
-    (d.eq_singleton_zero_of_mem_arrangementComplex_walls_of_finrank_eq_one h hdim P.property).trans
-      (d.eq_singleton_zero_of_mem_arrangementComplex_walls_of_finrank_eq_one h hdim
-        Q.property).symm⟩
 
 end Walls
 
@@ -317,12 +291,6 @@ theorem arrangementComplex_walls_nonnegIntegers (k : ℕ) :
     refine nonnegIntegers.arrangementComplex_walls_eq_singleton_of_finrank_eq_one h
       (h.finrank_eq_one_intDual) ⟨1, ?_, by decide⟩
     simp only [mem_cutoff, mem_nonnegIntegers_monoid, nonnegIntegers_degree]; omega
-
-/-- For the standard nonnegative integer grading, `{0}` is a wall if and only if `1 ≤ k`. -/
-theorem singleton_zero_mem_arrangementComplex_walls_nonnegIntegers {k : ℕ} :
-    ({0} : Set V) ∈ (nonnegIntegers.arrangementComplex h k).walls ↔ 1 ≤ k := by
-  rw [arrangementComplex_walls_nonnegIntegers h k]
-  rcases k with _ | k <;> simp
 
 end RankOneInt
 

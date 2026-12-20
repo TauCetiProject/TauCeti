@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Grading
-public import TauCeti.Geometry.ScatteringDiagram.KS.Reconstruction.RankOne
-import TauCeti.Geometry.ScatteringDiagram.KS.Transport
+public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup
 
 /-!
-# Noncommuting rank-one reconstructions in the Heisenberg algebra
+# Noncommuting exponentials in the completed Heisenberg group
 
-The central exponential first has a nontrivial label at order two.
+The degree-two projection detects the commutator of the two degree-one generators.
 
 ## References
 
@@ -28,14 +27,9 @@ public section
 
 noncomputable section
 
-open Set SignType
 open TauCeti.CompletedGroup (projection)
 
 namespace TauCeti
-
-/-! ### Nonabelian rank-one check: the graded Heisenberg Lie algebra -/
-
-section Heisenberg
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -66,35 +60,5 @@ theorem expToCompletion_heisenbergX_mul_expToCompletion_heisenbergY_ne [Nontrivi
     LieIdeal.mkQ_eq_zero, degreeIdeal_heisenbergGrading_eq_bot R le_rfl,
     LieSubmodule.mem_bot] at hcomm
   exact heisenbergZ_ne_zero hcomm
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  {i : (ℤ →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i} (s : KSSpace h)
-
-/-- The reconstructed single-wall diagrams of `exp X * exp Y` and `exp Y * exp X` in the completed
-graded Heisenberg group are inequivalent over any nontrivial `ℚ`-algebra. -/
-theorem not_equivalent_reconstruct_heisenberg [Nontrivial R] :
-    ¬ (nonnegIntegers.reconstruct s ℋ (expH (heisenbergX R) * expH (heisenbergY R))).Equivalent
-      (nonnegIntegers.reconstruct s ℋ (expH (heisenbergY R) * expH (heisenbergX R))) := by
-  intro he
-  let g₁ := expH (heisenbergX R) * expH (heisenbergY R)
-  let g₂ := expH (heisenbergY R) * expH (heisenbergX R)
-  have hEq := (nonnegIntegers.isConsistent_reconstruct s ℋ g₁)
-    |>.equivalent_iff_transport_degreePoint_eq (nonnegIntegers.isConsistent_reconstruct s ℋ g₂)
-  exact expToCompletion_heisenbergX_mul_expToCompletion_heisenbergY_ne R <| by
-    simpa only [nonnegIntegers.transport_reconstruct] using hEq.mp he
-
-/-- The central exponential has a nontrivial wall precisely at orders at least two.
-See `PositiveDegrees.reconstruct_nonnegIntegers_walls_and_label` for the wall at order one. -/
-theorem exists_reconstruct_expToCompletion_heisenbergZ_label_ne_one_iff [Nontrivial R] (k : ℕ) :
-    (∃ P : ((nonnegIntegers.reconstruct s ℋ (expH (heisenbergZ R))).complex k).walls,
-        ((nonnegIntegers.reconstruct s ℋ (expH (heisenbergZ R))).level k).label P ≠ 1) ↔
-      2 ≤ k := by
-  rw [nonnegIntegers.exists_reconstruct_label_ne_one_iff_of_finrank_eq_one s ℋ
-    (h.finrank_eq_one_intDual), ne_eq,
-    nonnegIntegers.projection_expToCompletion_eq_one_iff ℋ
-      (heisenbergZ_mem_grading R) heisenbergZ_ne_zero]
-  simp only [nonnegIntegers_degree]; omega
-
-end Heisenberg
 
 end TauCeti
