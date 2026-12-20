@@ -13,13 +13,13 @@ import TauCeti.Data.ZMod.Divisibility
 /-!
 # Reduced integer solutions to linear congruences
 
-A linear congruence with coefficient coprime to its modulus has a solution in the canonical
-interval of representatives. For odd `n`, the congruence `2 * h ≡ 1 (mod n)` has the explicit
-solution `h = (n + 1) / 2`.
+A linear congruence with coefficient coprime to its positive modulus has a solution in the
+canonical interval of representatives. For odd `n`, the congruence `2 * h ≡ 1 (mod n)` has the
+explicit solution `h = (n + 1) / 2`.
 
 ## Main results
 
-* `Int.exists_nonneg_lt_and_dvd_mul_sub`: an integer in `[0, m)` solving
+* `Int.exists_nonneg_lt_and_dvd_mul_sub`: for `0 < m`, an integer in `[0, m)` solving
   `a * r ≡ b (mod m)` when `a` is coprime to `m`.
 * `Int.exists_lt_add_mul_modEq`: with `a` coprime to `0 < n`, every residue class modulo `n`
   contains `c + i * a` for some natural number `i < n`.
@@ -32,7 +32,7 @@ public section
 
 namespace Int
 
-/-- **A reduced integer solution to a linear congruence.** With `a` coprime to `m` there is an
+/-- **A reduced integer solution to a linear congruence.** With `a` coprime to `0 < m` there is an
 `r` in `[0, m)` solving `a * r ≡ b (mod m)`.
 
 This is `ZMod.exists_dvd_sub_val_mul_iff_gcd_dvd` repackaged from a residue class into its canonical

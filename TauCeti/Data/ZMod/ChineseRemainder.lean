@@ -29,14 +29,14 @@ This module gathers Chinese remainder results for `ZMod n` and its unit group `(
   determined by its reductions modulo the prime powers dividing `n`
   (`ZMod.eq_of_forall_cast_eq_of_prime_pow_dvd`,
   `ZMod.units_eq_of_forall_unitsMap_eq_of_prime_pow_dvd`).
-* **Prime-power product isomorphisms**: `ZMod.equivPi_apply` identifies the components of Mathlib's
-  `ZMod.equivPi` as reductions modulo `p ^ v_p(n)`, and `ZMod.unitsEquivPi` lifts this to the unit
-  group `(ℤ/n)ˣ ≃* Π p ∣ n, (ℤ/p ^ v_p(n))ˣ` (`ZMod.unitsEquivPi_apply`,
+* **Prime-power product isomorphisms**: for `n ≠ 0`, `ZMod.equivPi_apply` identifies the components
+  of Mathlib's `ZMod.equivPi` as reductions modulo `p ^ v_p(n)`, and `ZMod.unitsEquivPi` lifts this
+  to the unit group `(ℤ/n)ˣ ≃* Π p ∣ n, (ℤ/p ^ v_p(n))ˣ` (`ZMod.unitsEquivPi_apply`,
   `ZMod.unitsMap_unitsEquivPi_symm`).
 
 ## Main definitions
 
-* `ZMod.unitsEquivPi`: the Chinese remainder isomorphism for units,
+* `ZMod.unitsEquivPi`: for `n ≠ 0`, the Chinese remainder isomorphism for units,
   `(ℤ/n)ˣ ≃* Π p ∣ n, (ℤ/p ^ v_p(n))ˣ`.
 
 ## Main results
@@ -47,8 +47,8 @@ This module gathers Chinese remainder results for `ZMod n` and its unit group `(
   modulo both `a` and `b`.
 * `ZMod.eq_of_castHom_eq_of_castHom_eq`: a residue modulo `lcm a b` is determined by its
   reductions modulo `a` and `b`.
-* `ZMod.equivPi_apply`: the components of Mathlib's Chinese remainder isomorphism `ZMod.equivPi`
-  are the reductions modulo the prime powers exactly dividing `n`.
+* `ZMod.equivPi_apply`: for `n ≠ 0`, the components of Mathlib's Chinese remainder isomorphism
+  `ZMod.equivPi` are the reductions modulo the prime powers exactly dividing `n`.
 * `ZMod.eq_of_forall_cast_eq_of_prime_pow_dvd`: a residue modulo `n` is determined by its
   reductions modulo the prime powers dividing `n`.
 * `ZMod.units_eq_of_forall_unitsMap_eq_of_prime_pow_dvd`: the same for units, through
@@ -178,11 +178,11 @@ images under `ZMod.unitsMap` agree for every prime power `p ^ k` dividing `n` ar
 theorem units_eq_of_forall_unitsMap_eq_of_prime_pow_dvd {n : ℕ} {u v : (ZMod n)ˣ}
     (h : ∀ p k : ℕ, p.Prime → k ≠ 0 → (hpk : p ^ k ∣ n) → unitsMap hpk u = unitsMap hpk v) :
     u = v :=
-  Units.ext <| eq_of_forall_cast_eq_of_prime_pow_dvd fun p k hp hk hpk ↦
-    congr_arg Units.val (h p k hp hk hpk)
+  Units.ext <| eq_of_forall_cast_eq_of_prime_pow_dvd fun p k hp hk hpk ↦ by
+    simpa only [unitsMap_val] using congr_arg Units.val (h p k hp hk hpk)
 
-/-- **The Chinese remainder theorem for units**: `(ℤ/n)ˣ` is the product of the unit groups
-modulo the prime powers exactly dividing `n`. -/
+/-- **The Chinese remainder theorem for units**: for `n ≠ 0`, `(ℤ/n)ˣ` is the product of the unit
+groups modulo the prime powers exactly dividing `n`. -/
 noncomputable def unitsEquivPi {n : ℕ} (hn : n ≠ 0) :
     (ZMod n)ˣ ≃* Π p : n.primeFactors, (ZMod (p ^ n.factorization p))ˣ :=
   (Units.mapEquiv (equivPi n hn).toMulEquiv).trans MulEquiv.piUnits
