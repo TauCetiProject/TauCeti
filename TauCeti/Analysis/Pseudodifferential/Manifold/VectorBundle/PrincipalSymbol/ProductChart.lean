@@ -112,31 +112,6 @@ variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
   [∀ y, Module ℂ (F y)] [∀ y, TopologicalSpace (F y)] [FiberBundle G F] [VectorBundle ℂ G F]
   {m : ℝ}
 
-omit [T2Space M] [T2Space N] [∀ x, Module ℝ (E₀ x)] [VectorBundle ℝ V₀ E₀] [∀ x, Module ℝ (E₁ x)]
-  [VectorBundle ℝ V₁ E₁] in
-/-- Over the base sets, the frames `t₀ ⊠ τ` and `t₁ ⊠ τ` read the operator `r (A ⊗ 1)` of the
-model fibres as `r t₁⁻¹ A t₀ ⊗ 1` on pure tensors. -/
-private theorem externalTensor_symm_smul_mapL_id_continuousLinearMapAt_tmul
-    (t₀ : Trivialization V₀ (π V₀ E₀)) [MemTrivializationAtlas t₀]
-    (t₁ : Trivialization V₁ (π V₁ E₁)) [MemTrivializationAtlas t₁]
-    (τ : Trivialization G (π G F)) [MemTrivializationAtlas τ] {p : M × N}
-    (hx₀ : p.1 ∈ t₀.baseSet) (hx₁ : p.1 ∈ t₁.baseSet) (hy : p.2 ∈ τ.baseSet) (r : ℝ)
-    (A : V₀ →L[ℂ] V₁) (v : E₀ p.1) (w : F p.2) :
-    (t₁.externalTensor ℂ τ).symm p ((r • ProjectiveTensor.mapL A (ContinuousLinearMap.id ℂ G))
-        ((t₀.externalTensor ℂ τ).continuousLinearMapAt ℂ p
-          (v ⊗ₜ[ℂ] w : ExternalTensor ℂ E₀ F p))) =
-      (((r : ℂ) • t₁.symm p.1 (A (t₀.continuousLinearMapAt ℂ p.1 v))) ⊗ₜ[ℂ] w :
-        ExternalTensor ℂ E₁ F p) := by
-  have hp : p ∈ (t₁.externalTensor ℂ τ).baseSet := by
-    rw [Trivialization.baseSet_externalTensor]
-    exact ⟨hx₁, hy⟩
-  rw [smul_apply, ← (t₁.externalTensor ℂ τ).symmL_apply (R := ℂ) hp, ← Complex.coe_smul,
-    map_smul, (t₁.externalTensor ℂ τ).symmL_apply hp,
-    Trivialization.continuousLinearMapAt_externalTensor_tmul ⟨hx₀, hy⟩,
-    ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply,
-    Trivialization.externalTensor_symm_apply_tmul ⟨hx₁, hy⟩, ← τ.symmL_apply (R := ℂ) hy,
-    τ.symmL_continuousLinearMapAt hy, ExternalTensor.smul_tmul']
-
 variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)
     𝓘(ℝ, CoordinateSpace (n + n'))]
@@ -154,7 +129,8 @@ and `e'`,
 `σ_m(Q_ε)(p, ζ) = θ(p.2) θ'(p.2) χ(‖ξₑ‖² / (ε² (‖ξₑ‖² + ‖ηₑ'‖²))) · σ_m(Op_e(a))(p.1, ξ) ⊗ 1`,
 
 where `θ`, `θ'` are read on `N` (`OpenPartialHomeomorph.cutoffPullback`) and `Op_e(a)` is the chart
-quantization of `a` on `M` with cutoffs `φ`, `ψ`. -/
+quantization of `a` on `M` with cutoffs `φ`, `ψ`. Of the cutoffs on `N` only the product
+cutoffs need to be supported over the base sets of the product frames. -/
 theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTensor
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     {e' : OpenPartialHomeomorph N (CoordinateSpace n')}
@@ -165,7 +141,10 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
     (τ : Trivialization G (π G F)) [MemTrivializationAtlas τ]
     {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ : e.symm '' tsupport φ ⊆ t₁.baseSet)
     (hψ : e.symm '' tsupport ψ ⊆ t₀.baseSet) {θ θ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
-    (hθ : e'.symm '' tsupport θ ⊆ τ.baseSet) (hθ' : e'.symm '' tsupport θ' ⊆ τ.baseSet)
+    (hΦ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' φ θ) ⊆
+      (t₁.externalTensor ℂ τ).baseSet)
+    (hΨ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' ψ θ') ⊆
+      (t₀.externalTensor ℂ τ).baseSet)
     (a : ClassicalSymbol n V₀ V₁ m) (χ : ConicCutoff)
     (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ} (hε : ε ≠ 0) (hR : 1 ≤ R)
     (p : M × N) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ) :
@@ -173,8 +152,7 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
     sectionClassicalPrincipalSymbol m ((e.prodEuclidean e').sectionChartQuantization
         (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t₀.externalTensor ℂ τ)
         (t₁.externalTensor ℂ τ) (e.prodEuclideanCutoff e' φ θ) (e.prodEuclideanCutoff e' ψ θ')
-        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hφ hθ)
-        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hψ hθ')
+        hΦ hΨ
         ((a.rTensor G).conicLift ((WithLp.fstL 2 ℝ _ _).comp
           (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
             ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε hR)) p ζ =
@@ -190,54 +168,52 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
           (sectionClassicalPrincipalSymbol m (e.sectionChartQuantization he t₀ t₁ φ ψ hφ hψ a))
           p ζ := by
   have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
-  refine ExternalTensor.linearMap_ext fun v w ↦ ?_
-  rw [LinearMap.smul_apply, sectionLiftFstCotangentSymbol_tmul]
-  by_cases hp : p ∈ (e.prodEuclidean e').source
-  swap
-  · -- Off the product chart source both sides vanish.
-    rw [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem
-      _ _ _ _ _ _ _ _ hp]
-    simp only [OpenPartialHomeomorph.prodEuclidean_source, mem_prod, not_and_or] at hp
-    rcases hp with hx | hy
-    · simp [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem
-        he _ _ _ _ _ _ _ hx]
-    · simp [OpenPartialHomeomorph.cutoffPullback_apply_of_notMem he' _ _ hy]
-  have hx : p.1 ∈ e.source ∧ p.2 ∈ e'.source := by simpa using hp
-  -- Read both principal symbols in the charts; the frequency in the product chart has the
-  -- frequencies of `ξ` and `η` as its blocks.
-  rw [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization _ _ _ _ _ _ _ _
-      hp,
-    OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization he _ _ _ _ _ _ _
-      hx.1,
-    OpenPartialHomeomorph.cutoffPullback_one_apply_of_mem he' _ hx.2,
-    OpenPartialHomeomorph.cutoffPullback_one_apply_of_mem he' _ hx.2,
-    ClassicalSymbol.principal_conicLift, HomogeneousSymbol.coefficient_conicLift,
-    ClassicalSymbol.coefficient_principal_rTensor,
-    EuclideanSpace.norm_sq_eq_add_norm_sq_finAddEquivProd]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, WithLp.fstL_apply,
+  obtain hp | hp := em' (p ∈ (e.prodEuclidean e').source)
+  · rw [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem _
+      _ _ _ _ _ _ _ hp]
+    rcases not_and_or.1 (by simpa using hp) with h | h
+    · refine ExternalTensor.linearMap_ext fun u w ↦ ?_
+      rw [LinearMap.smul_apply, sectionLiftFstCotangentSymbol_tmul,
+        OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem _
+          _ _ _ _ _ _ _ h, LinearMap.zero_apply, LinearMap.zero_apply, ExternalTensor.zero_tmul,
+        smul_zero]
+    · rw [OpenPartialHomeomorph.cutoffPullback_apply_of_notMem _ _ _ h, zero_mul, zero_mul,
+        Complex.ofReal_zero, zero_smul]
+  obtain ⟨hx, hy⟩ : p.1 ∈ e.source ∧ p.2 ∈ e'.source := by simpa using hp
+  -- The frequency `η` of `ζ` in the product chart has the blocks `η₁` and `η₂`.
+  have hF := finAddEquivProd_toDual_symm_comp_inverse_mvfderiv_prodEuclidean
+    (IsManifold.maximalAtlas_subset_of_le (by simp) he)
+    (IsManifold.maximalAtlas_subset_of_le (by simp) he') hp ζ
+  refine ExternalTensor.linearMap_ext fun u w ↦ ?_
+  rw [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization _ _ _ _ _ _ _
+      _ hp, LinearMap.smul_apply, sectionLiftFstCotangentSymbol_tmul,
+    OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization he _ _ _ _ _ _
+      _ hx, e'.cutoffPullback_one_apply_of_mem he' _ hy,
+    e'.cutoffPullback_one_apply_of_mem he' _ hy]
+  simp only [ClassicalSymbol.principal_conicLift, HomogeneousSymbol.coefficient_conicLift,
+    ClassicalSymbol.coefficient_principal_rTensor, OpenPartialHomeomorph.prodEuclideanCutoff_apply,
+    OpenPartialHomeomorph.prodEuclidean_apply, ContinuousLinearEquiv.apply_symm_apply,
+    ContinuousLinearMap.comp_apply, WithLp.fstL_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     EuclideanSpace.fst_finAddLinearIsometryEquivProd,
-    finAddEquivProd_toDual_symm_comp_inverse_mvfderiv_prodEuclidean
-      (IsManifold.maximalAtlas_subset_of_le (by simp) he)
-      (IsManifold.maximalAtlas_subset_of_le (by simp) he') hp ζ,
-    OpenPartialHomeomorph.prodEuclideanCutoff_apply, OpenPartialHomeomorph.prodEuclidean_apply,
-    ContinuousLinearEquiv.apply_symm_apply]
-  by_cases h0 : φ (e p.1) * ψ (e p.1) * (θ (e' p.2) * θ' (e' p.2)) = 0
-  · rw [show φ (e p.1) * θ (e' p.2) * (ψ (e p.1) * θ' (e' p.2)) = 0 by linear_combination h0]
-    rcases mul_eq_zero.1 h0 with h | h <;> simp [h]
-  -- Where the cutoffs do not vanish, `p` lies over the base sets of the frames.
-  have hx₁ : p.1 ∈ t₁.baseSet :=
-    hφ ⟨e p.1, subset_tsupport _ (left_ne_zero_of_mul (left_ne_zero_of_mul h0)), e.left_inv hx.1⟩
-  have hy : p.2 ∈ τ.baseSet :=
-    hθ ⟨e' p.2, subset_tsupport _ (left_ne_zero_of_mul (right_ne_zero_of_mul h0)),
-      e'.left_inv hx.2⟩
-  rw [externalTensor_symm_smul_mapL_id_continuousLinearMapAt_tmul t₀ t₁ τ
-      (hψ ⟨e p.1, subset_tsupport _ (right_ne_zero_of_mul (left_ne_zero_of_mul h0)),
-        e.left_inv hx.1⟩) hx₁ hy,
-    ← ExternalTensor.smul_tmul', ← ExternalTensor.smul_tmul', smul_smul, smul_smul]
-  congr 1
-  push_cast
-  ring
+    EuclideanSpace.norm_sq_eq_add_norm_sq_finAddEquivProd, hF]
+  -- Both sides are multiples of `φ(e x) θ(e' y) ψ(e x) θ'(e' y)`, which vanishes unless `p` lies
+  -- over the base sets of the frames.
+  rw [ExternalTensor.smul_tmul', smul_smul]
+  rcases eq_or_ne (φ (e p.1) * θ (e' p.2) * (ψ (e p.1) * θ' (e' p.2))) 0 with h0 | h0
+  · simp only [mul_eq_zero] at h0
+    rcases h0 with (h | h) | h | h <;> simp [h]
+  -- Otherwise `(e.prodEuclidean e') p` lies in the supports of both product cutoffs.
+  have hΦp := OpenPartialHomeomorph.mem_of_prodEuclideanCutoff_ne_zero hΦ hp
+    (left_ne_zero_of_mul h0)
+  have hΨp := OpenPartialHomeomorph.mem_of_prodEuclideanCutoff_ne_zero hΨ hp
+    (right_ne_zero_of_mul h0)
+  rw [smul_apply, ← Complex.coe_smul, ← Trivialization.symmL_apply (R := ℂ) _ hΦp, map_smul,
+    Trivialization.symmL_apply (R := ℂ) _ hΦp]
+  rw [Trivialization.baseSet_externalTensor] at hΦp hΨp
+  rw [Trivialization.externalTensor_symm_mapL_id_right_continuousLinearMapAt_tmul hΨp hΦp,
+    ← ExternalTensor.smul_tmul', smul_smul]
+  exact congrArg (· • _) (by push_cast; ring)
 
 /-- **Away from the axis, the approximation of a chart term of `P ⊗ 1` has the uncut principal
 symbol.** At a point `p = (x, y)` of the source of the product chart, on the cone
@@ -254,7 +230,10 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
     (τ : Trivialization G (π G F)) [MemTrivializationAtlas τ]
     {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ : e.symm '' tsupport φ ⊆ t₁.baseSet)
     (hψ : e.symm '' tsupport ψ ⊆ t₀.baseSet) {θ θ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
-    (hθ : e'.symm '' tsupport θ ⊆ τ.baseSet) (hθ' : e'.symm '' tsupport θ' ⊆ τ.baseSet)
+    (hΦ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' φ θ) ⊆
+      (t₁.externalTensor ℂ τ).baseSet)
+    (hΨ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' ψ θ') ⊆
+      (t₀.externalTensor ℂ τ).baseSet)
     (a : ClassicalSymbol n V₀ V₁ m) (χ : ConicCutoff)
     (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ} (hε : ε ≠ 0) (hR : 1 ≤ R)
     {p : M × N} (hp : p ∈ (e.prodEuclidean e').source)
@@ -269,8 +248,7 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
     sectionClassicalPrincipalSymbol m ((e.prodEuclidean e').sectionChartQuantization
         (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t₀.externalTensor ℂ τ)
         (t₁.externalTensor ℂ τ) (e.prodEuclideanCutoff e' φ θ) (e.prodEuclideanCutoff e' ψ θ')
-        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hφ hθ)
-        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hψ hθ')
+        hΦ hΨ
         ((a.rTensor G).conicLift ((WithLp.fstL 2 ℝ _ _).comp
           (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
             ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε hR)) p ζ =
@@ -281,7 +259,7 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
   have hξ' := norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero
     (IsManifold.maximalAtlas_subset_of_le (show (1 : ℕ∞ω) ≤ ∞ by simp) he) hp'.1 hξ)
   rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTensor
-    he he' t₀ t₁ τ hφ hψ hθ hθ' a χ f hε hR p ζ,
+    he he' t₀ t₁ τ hφ hψ hΦ hΨ a χ f hε hR p ζ,
     OpenPartialHomeomorph.cutoffPullback_one_apply_of_mem he' _ hp'.2,
     OpenPartialHomeomorph.cutoffPullback_one_apply_of_mem he' _ hp'.2,
     χ.apply_eq_one_of_one_div_two_le, mul_one]
@@ -301,7 +279,10 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
     (τ : Trivialization G (π G F)) [MemTrivializationAtlas τ]
     {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ : e.symm '' tsupport φ ⊆ t₁.baseSet)
     (hψ : e.symm '' tsupport ψ ⊆ t₀.baseSet) {θ θ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
-    (hθ : e'.symm '' tsupport θ ⊆ τ.baseSet) (hθ' : e'.symm '' tsupport θ' ⊆ τ.baseSet)
+    (hΦ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' φ θ) ⊆
+      (t₁.externalTensor ℂ τ).baseSet)
+    (hΨ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' ψ θ') ⊆
+      (t₀.externalTensor ℂ τ).baseSet)
     (a : ClassicalSymbol n V₀ V₁ m) (χ : ConicCutoff)
     (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ} (hε : ε ≠ 0) (hR : 1 ≤ R)
     {p : M × N} {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ}
@@ -315,13 +296,12 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
     sectionClassicalPrincipalSymbol m ((e.prodEuclidean e').sectionChartQuantization
         (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t₀.externalTensor ℂ τ)
         (t₁.externalTensor ℂ τ) (e.prodEuclideanCutoff e' φ θ) (e.prodEuclideanCutoff e' ψ θ')
-        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hφ hθ)
-        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hψ hθ')
+        hΦ hΨ
         ((a.rTensor G).conicLift ((WithLp.fstL 2 ℝ _ _).comp
           (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
             ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε hR)) p ζ = 0 := by
   rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTensor
-    he he' t₀ t₁ τ hφ hψ hθ hθ' a χ f hε hR p ζ, χ.apply_eq_zero_of_le_one_div_four
+    he he' t₀ t₁ τ hφ hψ hΦ hΨ a χ f hε hR p ζ, χ.apply_eq_zero_of_le_one_div_four
       (div_le_of_le_mul₀ (by positivity) (by norm_num) (by linarith)), mul_zero,
     Complex.ofReal_zero, zero_smul]
 
@@ -392,7 +372,9 @@ theorem sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLi
       _ _ _ _ _ _ _ _]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTensor (he i) (he' j)
-    (t₀ i) (t₁ i) (τ j) (hφ i) (hψ i) (hθ j) (hθ' j)]
+    (t₀ i) (t₁ i) (τ j) (hφ i) (hψ i)
+    (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor (hφ i) (hθ j))
+    (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor (hψ i) (hθ' j))]
   refine ExternalTensor.linearMap_ext fun v w ↦ ?_
   rw [LinearMap.smul_apply, LinearMap.smul_apply, sectionLiftFstCotangentSymbol_tmul,
     sectionLiftFstCotangentSymbol_tmul, hs, LinearMap.smul_apply, ← ExternalTensor.smul_tmul',
@@ -426,31 +408,6 @@ variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
   [ContMDiffVectorBundle ∞ G₁ F₁ 𝓘(ℝ, CoordinateSpace n')]
   {m : ℝ}
 
-omit [T2Space M] [T2Space N] [∀ y, Module ℝ (F₀ y)] [VectorBundle ℝ G₀ F₀] [∀ y, Module ℝ (F₁ y)]
-  [VectorBundle ℝ G₁ F₁] in
-/-- Over the base sets, the frames `t ⊠ τ₀` and `t ⊠ τ₁` read the operator `r (1 ⊗ B)` of the
-model fibres as `1 ⊗ r τ₁⁻¹ B τ₀` on pure tensors. -/
-private theorem externalTensor_symm_smul_mapL_id_left_continuousLinearMapAt_tmul
-    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
-    (τ₀ : Trivialization G₀ (π G₀ F₀)) [MemTrivializationAtlas τ₀]
-    (τ₁ : Trivialization G₁ (π G₁ F₁)) [MemTrivializationAtlas τ₁] {p : M × N}
-    (hx : p.1 ∈ t.baseSet) (hy₀ : p.2 ∈ τ₀.baseSet) (hy₁ : p.2 ∈ τ₁.baseSet) (r : ℝ)
-    (B : G₀ →L[ℂ] G₁) (v : E p.1) (w : F₀ p.2) :
-    (t.externalTensor ℂ τ₁).symm p ((r • ProjectiveTensor.mapL (ContinuousLinearMap.id ℂ V) B)
-        ((t.externalTensor ℂ τ₀).continuousLinearMapAt ℂ p
-          (v ⊗ₜ[ℂ] w : ExternalTensor ℂ E F₀ p))) =
-      (v ⊗ₜ[ℂ] ((r : ℂ) • τ₁.symm p.2 (B (τ₀.continuousLinearMapAt ℂ p.2 w))) :
-        ExternalTensor ℂ E F₁ p) := by
-  have hp : p ∈ (t.externalTensor ℂ τ₁).baseSet := by
-    rw [Trivialization.baseSet_externalTensor]
-    exact ⟨hx, hy₁⟩
-  rw [smul_apply, ← (t.externalTensor ℂ τ₁).symmL_apply (R := ℂ) hp, ← Complex.coe_smul,
-    map_smul, (t.externalTensor ℂ τ₁).symmL_apply hp,
-    Trivialization.continuousLinearMapAt_externalTensor_tmul ⟨hx, hy₀⟩,
-    ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply,
-    Trivialization.externalTensor_symm_apply_tmul ⟨hx, hy₁⟩, ← t.symmL_apply (R := ℂ) hx,
-    t.symmL_continuousLinearMapAt hx, ExternalTensor.tmul_smul]
-
 variable [VectorBundle ℝ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)
     𝓘(ℝ, CoordinateSpace (n + n'))]
@@ -468,7 +425,8 @@ and `e'`,
 `σ_m(Q_ε)(p, ζ) = θ(p.1) θ'(p.1) χ(‖ηₑ'‖² / (ε² (‖ξₑ‖² + ‖ηₑ'‖²))) · 1 ⊗ σ_m(Op_e'(b))(p.2, η)`,
 
 where `θ`, `θ'` are read on `M` (`OpenPartialHomeomorph.cutoffPullback`) and `Op_e'(b)` is the
-chart quantization of `b` on `N` with cutoffs `φ`, `ψ`. -/
+chart quantization of `b` on `N` with cutoffs `φ`, `ψ`. Of the cutoffs on `M` only the
+product cutoffs need to be supported over the base sets of the product frames. -/
 theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTensor
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     {e' : OpenPartialHomeomorph N (CoordinateSpace n')}
@@ -479,7 +437,10 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
     (τ₁ : Trivialization G₁ (π G₁ F₁)) [MemTrivializationAtlas τ₁]
     {φ ψ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hφ : e'.symm '' tsupport φ ⊆ τ₁.baseSet)
     (hψ : e'.symm '' tsupport ψ ⊆ τ₀.baseSet) {θ θ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
-    (hθ : e.symm '' tsupport θ ⊆ t.baseSet) (hθ' : e.symm '' tsupport θ' ⊆ t.baseSet)
+    (hΦ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' θ φ) ⊆
+      (t.externalTensor ℂ τ₁).baseSet)
+    (hΨ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' θ' ψ) ⊆
+      (t.externalTensor ℂ τ₀).baseSet)
     (b : ClassicalSymbol n' G₀ G₁ m) (χ : ConicCutoff)
     (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ} (hε : ε ≠ 0) (hR : 1 ≤ R)
     (p : M × N) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ) :
@@ -487,8 +448,7 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
     sectionClassicalPrincipalSymbol m ((e.prodEuclidean e').sectionChartQuantization
         (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t.externalTensor ℂ τ₀)
         (t.externalTensor ℂ τ₁) (e.prodEuclideanCutoff e' θ φ) (e.prodEuclideanCutoff e' θ' ψ)
-        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hθ hφ)
-        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hθ' hψ)
+        hΦ hΨ
         ((b.lTensor V).conicLift ((WithLp.sndL 2 ℝ _ _).comp
           (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
             ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε hR)) p ζ =
@@ -505,54 +465,50 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
           (sectionClassicalPrincipalSymbol m (e'.sectionChartQuantization he' τ₀ τ₁ φ ψ hφ hψ b))
           p ζ := by
   have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
-  refine ExternalTensor.linearMap_ext fun v w ↦ ?_
-  rw [LinearMap.smul_apply, sectionLiftSndCotangentSymbol_tmul]
-  by_cases hp : p ∈ (e.prodEuclidean e').source
-  swap
-  · -- Off the product chart source both sides vanish.
-    rw [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem
-      _ _ _ _ _ _ _ _ hp]
-    simp only [OpenPartialHomeomorph.prodEuclidean_source, mem_prod, not_and_or] at hp
-    rcases hp with hx | hy
-    · simp [OpenPartialHomeomorph.cutoffPullback_apply_of_notMem he _ _ hx]
-    · simp [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem
-        he' _ _ _ _ _ _ _ hy]
-  have hx : p.1 ∈ e.source ∧ p.2 ∈ e'.source := by simpa using hp
-  -- Read both principal symbols in the charts; the frequency in the product chart has the
-  -- frequencies of `ξ` and `η` as its blocks.
-  rw [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization _ _ _ _ _ _ _ _
-      hp,
-    OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization he' _ _ _ _ _ _ _
-      hx.2,
-    OpenPartialHomeomorph.cutoffPullback_one_apply_of_mem he _ hx.1,
-    OpenPartialHomeomorph.cutoffPullback_one_apply_of_mem he _ hx.1,
-    ClassicalSymbol.principal_conicLift, HomogeneousSymbol.coefficient_conicLift,
-    ClassicalSymbol.coefficient_principal_lTensor,
-    EuclideanSpace.norm_sq_eq_add_norm_sq_finAddEquivProd]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, WithLp.sndL_apply,
+  obtain hp | hp := em' (p ∈ (e.prodEuclidean e').source)
+  · rw [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem _
+      _ _ _ _ _ _ _ hp]
+    rcases not_and_or.1 (by simpa using hp) with h | h
+    · rw [OpenPartialHomeomorph.cutoffPullback_apply_of_notMem _ _ _ h, zero_mul, zero_mul,
+        Complex.ofReal_zero, zero_smul]
+    · refine ExternalTensor.linearMap_ext fun u w ↦ ?_
+      rw [LinearMap.smul_apply, sectionLiftSndCotangentSymbol_tmul,
+        OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem _
+          _ _ _ _ _ _ _ h, LinearMap.zero_apply, LinearMap.zero_apply, ExternalTensor.tmul_zero,
+        smul_zero]
+  obtain ⟨hx, hy⟩ : p.1 ∈ e.source ∧ p.2 ∈ e'.source := by simpa using hp
+  -- The frequency `η` of `ζ` in the product chart has the blocks `η₁` and `η₂`.
+  have hF := finAddEquivProd_toDual_symm_comp_inverse_mvfderiv_prodEuclidean
+    (IsManifold.maximalAtlas_subset_of_le (by simp) he)
+    (IsManifold.maximalAtlas_subset_of_le (by simp) he') hp ζ
+  refine ExternalTensor.linearMap_ext fun u w ↦ ?_
+  rw [OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization _ _ _ _ _ _ _
+      _ hp, LinearMap.smul_apply, sectionLiftSndCotangentSymbol_tmul,
+    OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization he' _ _ _ _ _ _
+      _ hy, e.cutoffPullback_one_apply_of_mem he _ hx, e.cutoffPullback_one_apply_of_mem he _ hx]
+  simp only [ClassicalSymbol.principal_conicLift, HomogeneousSymbol.coefficient_conicLift,
+    ClassicalSymbol.coefficient_principal_lTensor, OpenPartialHomeomorph.prodEuclideanCutoff_apply,
+    OpenPartialHomeomorph.prodEuclidean_apply, ContinuousLinearEquiv.apply_symm_apply,
+    ContinuousLinearMap.comp_apply, WithLp.sndL_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     EuclideanSpace.snd_finAddLinearIsometryEquivProd,
-    finAddEquivProd_toDual_symm_comp_inverse_mvfderiv_prodEuclidean
-      (IsManifold.maximalAtlas_subset_of_le (by simp) he)
-      (IsManifold.maximalAtlas_subset_of_le (by simp) he') hp ζ,
-    OpenPartialHomeomorph.prodEuclideanCutoff_apply, OpenPartialHomeomorph.prodEuclidean_apply,
-    ContinuousLinearEquiv.apply_symm_apply]
-  by_cases h0 : φ (e' p.2) * ψ (e' p.2) * (θ (e p.1) * θ' (e p.1)) = 0
-  · rw [show θ (e p.1) * φ (e' p.2) * (θ' (e p.1) * ψ (e' p.2)) = 0 by linear_combination h0]
-    rcases mul_eq_zero.1 h0 with h | h <;> simp [h]
-  -- Where the cutoffs do not vanish, `p` lies over the base sets of the frames.
-  have hx₀ : p.1 ∈ t.baseSet :=
-    hθ ⟨e p.1, subset_tsupport _ (left_ne_zero_of_mul (right_ne_zero_of_mul h0)), e.left_inv hx.1⟩
-  have hy₁ : p.2 ∈ τ₁.baseSet :=
-    hφ ⟨e' p.2, subset_tsupport _ (left_ne_zero_of_mul (left_ne_zero_of_mul h0)),
-      e'.left_inv hx.2⟩
-  rw [externalTensor_symm_smul_mapL_id_left_continuousLinearMapAt_tmul t τ₀ τ₁ hx₀
-      (hψ ⟨e' p.2, subset_tsupport _ (right_ne_zero_of_mul (left_ne_zero_of_mul h0)),
-        e'.left_inv hx.2⟩) hy₁,
-    ExternalTensor.tmul_smul, ExternalTensor.tmul_smul, smul_smul, smul_smul]
-  congr 1
-  push_cast
-  ring
+    EuclideanSpace.norm_sq_eq_add_norm_sq_finAddEquivProd, hF]
+  -- Both sides are multiples of `θ(e x) φ(e' y) θ'(e x) ψ(e' y)`, which vanishes unless `p` lies
+  -- over the base sets of the frames.
+  rw [ExternalTensor.tmul_smul, smul_smul]
+  rcases eq_or_ne (θ (e p.1) * φ (e' p.2) * (θ' (e p.1) * ψ (e' p.2))) 0 with h0 | h0
+  · simp only [mul_eq_zero] at h0
+    rcases h0 with (h | h) | h | h <;> simp [h]
+  -- Otherwise `(e.prodEuclidean e') p` lies in the supports of both product cutoffs.
+  have hΦp := OpenPartialHomeomorph.mem_of_prodEuclideanCutoff_ne_zero hΦ hp
+    (left_ne_zero_of_mul h0)
+  have hΨp := OpenPartialHomeomorph.mem_of_prodEuclideanCutoff_ne_zero hΨ hp
+    (right_ne_zero_of_mul h0)
+  rw [smul_apply, ← Complex.coe_smul, ← Trivialization.symmL_apply (R := ℂ) _ hΦp, map_smul,
+    Trivialization.symmL_apply (R := ℂ) _ hΦp]
+  rw [Trivialization.baseSet_externalTensor] at hΦp hΨp
+  rw [Trivialization.externalTensor_symm_mapL_id_left_continuousLinearMapAt_tmul hΨp hΦp, smul_smul]
+  exact congrArg (· • _) (by push_cast; ring)
 
 /-- **Away from the axis, the approximation of a chart term of `1 ⊗ Q` has the uncut principal
 symbol.** At a point `p = (x, y)` of the source of the product chart, on the cone
@@ -569,7 +525,10 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
     (τ₁ : Trivialization G₁ (π G₁ F₁)) [MemTrivializationAtlas τ₁]
     {φ ψ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hφ : e'.symm '' tsupport φ ⊆ τ₁.baseSet)
     (hψ : e'.symm '' tsupport ψ ⊆ τ₀.baseSet) {θ θ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
-    (hθ : e.symm '' tsupport θ ⊆ t.baseSet) (hθ' : e.symm '' tsupport θ' ⊆ t.baseSet)
+    (hΦ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' θ φ) ⊆
+      (t.externalTensor ℂ τ₁).baseSet)
+    (hΨ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' θ' ψ) ⊆
+      (t.externalTensor ℂ τ₀).baseSet)
     (b : ClassicalSymbol n' G₀ G₁ m) (χ : ConicCutoff)
     (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ} (hε : ε ≠ 0) (hR : 1 ≤ R)
     {p : M × N} (hp : p ∈ (e.prodEuclidean e').source)
@@ -584,8 +543,7 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
     sectionClassicalPrincipalSymbol m ((e.prodEuclidean e').sectionChartQuantization
         (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t.externalTensor ℂ τ₀)
         (t.externalTensor ℂ τ₁) (e.prodEuclideanCutoff e' θ φ) (e.prodEuclideanCutoff e' θ' ψ)
-        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hθ hφ)
-        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hθ' hψ)
+        hΦ hΨ
         ((b.lTensor V).conicLift ((WithLp.sndL 2 ℝ _ _).comp
           (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
             ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε hR)) p ζ =
@@ -596,7 +554,7 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
   have hη' := norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero
     (IsManifold.maximalAtlas_subset_of_le (show (1 : ℕ∞ω) ≤ ∞ by simp) he') hp'.2 hη)
   rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTensor
-    he he' t τ₀ τ₁ hφ hψ hθ hθ' b χ f hε hR p ζ,
+    he he' t τ₀ τ₁ hφ hψ hΦ hΨ b χ f hε hR p ζ,
     OpenPartialHomeomorph.cutoffPullback_one_apply_of_mem he _ hp'.1,
     OpenPartialHomeomorph.cutoffPullback_one_apply_of_mem he _ hp'.1,
     χ.apply_eq_one_of_one_div_two_le, mul_one]
@@ -616,7 +574,10 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
     (τ₁ : Trivialization G₁ (π G₁ F₁)) [MemTrivializationAtlas τ₁]
     {φ ψ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hφ : e'.symm '' tsupport φ ⊆ τ₁.baseSet)
     (hψ : e'.symm '' tsupport ψ ⊆ τ₀.baseSet) {θ θ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
-    (hθ : e.symm '' tsupport θ ⊆ t.baseSet) (hθ' : e.symm '' tsupport θ' ⊆ t.baseSet)
+    (hΦ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' θ φ) ⊆
+      (t.externalTensor ℂ τ₁).baseSet)
+    (hΨ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' θ' ψ) ⊆
+      (t.externalTensor ℂ τ₀).baseSet)
     (b : ClassicalSymbol n' G₀ G₁ m) (χ : ConicCutoff)
     (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ} (hε : ε ≠ 0) (hR : 1 ≤ R)
     {p : M × N} {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n + n')) p →L[ℝ] ℝ}
@@ -630,13 +591,12 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
     sectionClassicalPrincipalSymbol m ((e.prodEuclidean e').sectionChartQuantization
         (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') (t.externalTensor ℂ τ₀)
         (t.externalTensor ℂ τ₁) (e.prodEuclideanCutoff e' θ φ) (e.prodEuclideanCutoff e' θ' ψ)
-        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hθ hφ)
-        (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor hθ' hψ)
+        hΦ hΨ
         ((b.lTensor V).conicLift ((WithLp.sndL 2 ℝ _ _).comp
           (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
             ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε hR)) p ζ = 0 := by
   rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTensor
-    he he' t τ₀ τ₁ hφ hψ hθ hθ' b χ f hε hR p ζ, χ.apply_eq_zero_of_le_one_div_four
+    he he' t τ₀ τ₁ hφ hψ hΦ hΨ b χ f hε hR p ζ, χ.apply_eq_zero_of_le_one_div_four
       (div_le_of_le_mul₀ (by positivity) (by norm_num) (by linarith)), mul_zero,
     Complex.ofReal_zero, zero_smul]
 
@@ -707,7 +667,9 @@ theorem sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLi
       _ _ _ _ _ _ _ _]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTensor (he i) (he' j)
-    (t i) (τ₀ j) (τ₁ j) (hφ j) (hψ j) (hθ i) (hθ' i)]
+    (t i) (τ₀ j) (τ₁ j) (hφ j) (hψ j)
+    (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor (hθ i) (hφ j))
+    (symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor (hθ' i) (hψ j))]
   refine ExternalTensor.linearMap_ext fun v w ↦ ?_
   rw [LinearMap.smul_apply, LinearMap.smul_apply, sectionLiftSndCotangentSymbol_tmul,
     sectionLiftSndCotangentSymbol_tmul, hs, LinearMap.smul_apply, ExternalTensor.tmul_smul,
