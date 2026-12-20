@@ -66,6 +66,22 @@ theorem pullbackComp_conjugate_comp {X : Scheme.{u}} :
     eqToHom_app] at h
   exact h
 
+/-- Pasting two pullback comparisons horizontally and then composing the bottom pullbacks
+agrees with composing the top pullbacks first and applying the pasted comparison. -/
+@[reassoc]
+lemma pullbackCompIsoOfCommSq_horiz_comp_hom_app_comp_pullbackComp_hom_app
+    {A B C D E F : Scheme.{u}} {f : A ⟶ B} {f' : B ⟶ C} {g : A ⟶ D} {h : B ⟶ E}
+    {h' : C ⟶ F} {i : D ⟶ E} {i' : E ⟶ F}
+    (sq₁ : CommSq f g h i) (sq₂ : CommSq f' h h' i') (M : F.Modules) :
+    (pullback f).map ((pullbackCompIsoOfCommSq sq₂).hom.app M) ≫
+      (pullbackCompIsoOfCommSq sq₁).hom.app ((pullback i').obj M) ≫
+      (pullback g).map ((pullbackComp i i').hom.app M) =
+    (pullbackComp f f').hom.app ((pullback h').obj M) ≫
+      (pullbackCompIsoOfCommSq (sq₁.horiz_comp sq₂)).hom.app M := by
+  rw [← cancel_epi ((pullbackComp f f').inv.app _), Iso.inv_hom_id_app_assoc,
+    ← pullbackCompIsoOfCommSq_horiz_comp_hom_app_assoc sq₁ sq₂ M,
+    ← (pullback g).map_comp, Iso.inv_hom_id_app, (pullback g).map_id, Category.comp_id]
+
 /-- Transport of a morphism commutes with pasting two commutative squares of schemes. -/
 theorem pullbackCompIsoOfCommSq_conjugate_paste {X X' : Scheme.{u}} (h : X' ⟶ X) :
     ∀ {U₀ U₁ V₀ V₁ : Scheme.{u}} {u : U₀ ⟶ X} {u' : U₁ ⟶ X} {v : V₀ ⟶ X'} {v' : V₁ ⟶ X'}

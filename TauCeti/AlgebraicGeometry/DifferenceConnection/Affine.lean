@@ -124,18 +124,6 @@ private lemma forgetFiniteProjective_obj_obj
     ((FrobeniusModuleCat.forgetFiniteProjective σ.hom).obj M).obj = M.obj.carrier :=
   rfl
 
-private lemma forgetFiniteProjective_comp_finiteProjectiveEquiv_obj_obj
-    (M : (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory) :
-    ((FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙ (finiteProjectiveEquiv R).functor).obj
-      M).obj = (tilde.functor R).obj M.obj.carrier :=
-  rfl
-
-private lemma forgetFiniteProjective_comp_finiteProjectiveEquiv_map_hom
-    {M N : (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory} (φ : M ⟶ N) :
-    ((FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙ (finiteProjectiveEquiv R).functor).map
-      φ).hom = (tilde.functor R).map φ.hom.hom.f :=
-  rfl
-
 -- Exposed so sheaf projections reduce in the equivalence proofs below.
 /-- The quasi-inverse functor sending a finite projective linearized Frobenius module `(M, L)` over
 `(R, σ)` to the associated sheaf `M~` with connection isomorphism induced by `L⁻¹`. -/
@@ -144,19 +132,16 @@ def frobeniusModuleToAffine :
     (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory ⥤
       RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData) where
   obj M :=
-    let E : FiniteLocallyFreeSheaf (Spec R) :=
-      ⟨(tilde.functor R).obj M.obj.carrier, by
-        rw [← forgetFiniteProjective_comp_finiteProjectiveEquiv_obj_obj σ M]
-        exact ((FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙
-          (finiteProjectiveEquiv R).functor).obj M).property⟩
+    let E := (FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙
+      (finiteProjectiveEquiv R).functor).obj M
     ofGlobalIso E <|
       ObjectProperty.isoMk (Scheme.Modules.isFiniteLocallyFree (Spec R))
         ((tilde.functor R).mapIso M.obj.linearization.symm ≪≫
           (tildeFunctorCompPullbackIso σ).symm.app M.obj.carrier ≪≫
           eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E).symm)
   map {M N} φ :=
-    homMkOfGlobalIso (ObjectProperty.homMk ((FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙
-      (finiteProjectiveEquiv R).functor).map φ).hom) <| by
+    homMkOfGlobalIso ((FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙
+      (finiteProjectiveEquiv R).functor).map φ) <| by
       apply ObjectProperty.hom_ext
       have hlin :
           M.obj.linearization.inv ≫ (ModuleCat.extendScalars σ.hom).map φ.hom.hom.f =
@@ -166,16 +151,19 @@ def frobeniusModuleToAffine :
       have hnat := (tildeFunctorCompPullbackIso σ).inv.naturality φ.hom.hom.f
       dsimp only [Functor.comp_map] at hnat
       rw [globalIso_ofGlobalIso, globalIso_ofGlobalIso]
-      dsimp only
-        [forgetFiniteProjective_comp_finiteProjectiveEquiv_obj_obj σ,
-          ObjectProperty.ι_obj, forgetFiniteProjective_obj_obj σ]
-      simp only [forgetFiniteProjective_comp_finiteProjectiveEquiv_map_hom,
-        ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
-        ObjectProperty.isoMk_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Iso.app_hom,
-        eqToIso.hom, FiniteLocallyFreeSheaf.pullback_map_hom, Category.assoc,
-        eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-      rw [← reassoc_of% hnat, ← Category.assoc, ← Functor.map_comp, hlin, Functor.map_comp,
-        Category.assoc]
+      have h := congrArg (fun f ↦ (tilde.functor R).map M.obj.linearization.inv ≫ f) hnat.symm
+      simp only [← Category.assoc, ← Functor.map_comp, hlin] at h
+      simp only [Functor.map_comp, Category.assoc] at h
+      simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.isoMk_hom,
+        ObjectProperty.homMk_hom, FiniteLocallyFreeSheaf.pullback_map_hom]
+      -- Normalize the two presentations of the tilde module before cancelling transports.
+      dsimp only [Iso.trans, Iso.symm, Functor.mapIso, Iso.app, eqToIso]
+      dsimp only [Functor.comp_obj, Functor.comp_map, finiteProjectiveEquiv,
+        ObjectProperty.lift, ObjectProperty.homMk_hom, ObjectProperty.ι_obj,
+        ObjectProperty.ι_map, FrobeniusModuleCat.forget, forgetFiniteProjective_obj_obj σ]
+      generalize_proofs
+      simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+      exact congrArg (· ≫ eqToHom _) h
   map_id M := hom_ext <| ObjectProperty.hom_ext _ <| (tilde.functor R).map_id M.obj.carrier
   map_comp f g := hom_ext <| ObjectProperty.hom_ext _ <|
     (tilde.functor R).map_comp f.hom.hom.f g.hom.hom.f
@@ -239,7 +227,9 @@ private lemma affineEquivalence_unitIso_comm
     (⟨(tilde.functor R).obj (moduleSpecΓFunctor.obj E.sheaf.obj),
       ((finiteProjectiveEquiv R).functor.obj
         ((finiteProjectiveEquiv R).inverse.obj E.sheaf)).property⟩)
-  -- Use the counit source for both occurrences of the bundle pullback transport.
+  -- The reconstructed sheaf is definitionally the tilde of its global sections. The transports
+  -- from the global isomorphism and the map of the counit use this same sheaf, with the
+  -- counit source written as c so the transports can cancel.
   change (tilde.functor R).map (moduleSpecΓFunctor.map
       (E.globalIso.hom.hom ≫ eqToHom e) ≫ (σ.moduleSpecΓPullbackIso E.sheaf.obj).inv) ≫
       ((tildeFunctorCompPullbackIso σ).inv.app (moduleSpecΓFunctor.obj E.sheaf.obj) ≫
@@ -265,7 +255,8 @@ private lemma affineEquivalence_counitIso_comm
   let e := (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ)
     ⟨(tilde.functor R).obj M.obj.carrier,
       ((frobeniusModuleToAffine σ).obj M).sheaf.property⟩).symm
-  -- Express both transports at the same pullback of the reconstructed tilde sheaf.
+  -- The source of the pullback transport is definitionally the pullback of the
+  -- reconstructed tilde sheaf. Writing both endpoints with that sheaf lets e cancel.
   change (ModuleCat.extendScalars σ.hom).map (tilde.toTildeΓNatIso.hom.app M.obj.carrier) ≫
       (σ.moduleSpecΓPullbackIso ((tilde.functor R).obj M.obj.carrier)).hom ≫
         moduleSpecΓFunctor.map (eqToHom e ≫ (eqToHom e.symm ≫
@@ -471,9 +462,7 @@ private lemma affineToFrobeniusModulePullbackIso_frobenius
           (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E.sheaf).symm)).hom
         ((1 : S) ⊗ₜ[R, f.hom] m)) := by
   let p := FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E.sheaf
-  let e : moduleSpecΓFunctor.obj ((Scheme.Modules.pullback (Spec.map f)).obj E.sheaf.obj) ⟶
-      moduleSpecΓFunctor.obj ((FiniteLocallyFreeSheaf.pullback (Spec.map f)).obj E.sheaf).obj :=
-    (moduleSpecΓFunctor.map (eqToHom p.symm))
+  let e := moduleSpecΓFunctor.map (eqToHom p.symm)
   let u := eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E.sheaf).symm ≫
     E.globalIso.inv.hom
   let y : moduleSpecΓFunctor.obj E.sheaf.obj := ((affineToFrobeniusModule σ).obj E).obj.frobenius m
@@ -490,6 +479,8 @@ private lemma affineToFrobeniusModulePullbackIso_frobenius
   have he_app : (eqToHom p.symm).app ⊤ ((Spec.map f).pullbackSections E.sheaf.obj ⊤ m') =
       e ((Spec.map f).pullbackSections E.sheaf.obj ⊤ m') :=
     (AlgebraicGeometry.moduleSpecΓFunctor_map_apply (eqToHom p.symm) _).symm
+  -- Naturality moves the source transport through pullback of sections, then the global-sections
+  -- functor applies the target connection map.
   have hstep3 :
       ((Scheme.Modules.pullback (Spec.map τ)).map (eqToHom p.symm) ≫ v).app ⊤ s₀ =
         moduleSpecΓFunctor.map v
@@ -507,6 +498,8 @@ private lemma affineToFrobeniusModulePullbackIso_frobenius
     (ModuleCat.comp_apply (f.moduleSpecΓPullbackIso E.sheaf.obj).hom e
       ((1 : S) ⊗ₜ[R, f.hom] z)).trans
       (congrArg e (CommRingCat.Hom.moduleSpecΓPullbackIso_hom_one_tmul f E.sheaf.obj z))
+  -- Convert the source tensor to a pulled-back section, commute the square, then apply the
+  -- pulled-back connection and convert the target section back to tensor coordinates.
   refine (htmul y).trans <|
     (congrArg (fun x ↦ e ((Spec.map f).pullbackSections E.sheaf.obj ⊤ x))
       (affineToFrobeniusModule_obj_frobenius_apply σ E m)).trans <|
