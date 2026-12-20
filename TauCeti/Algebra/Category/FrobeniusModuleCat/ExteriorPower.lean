@@ -212,6 +212,8 @@ noncomputable def exteriorPowerOneIso (σ : R →+* R) :
             _root_.exteriorPower.oneEquiv_ιMulti])
         x)
     (fun f ↦ hom_ext <| by
+      -- The carrier of exteriorPowerObj reduces to the bundled exterior power only
+      -- at default transparency.
       erw [comp_hom_f, comp_hom_f, exteriorPower_map_hom_f,
         isoMkOfFrobenius_hom_hom_f, isoMkOfFrobenius_hom_hom_f]
       exact ModuleCat.exteriorPower.iso₁_hom_naturality f.hom.f)
@@ -295,14 +297,11 @@ noncomputable def extendScalarsExteriorPowerIso (n : ℕ) (M : FrobeniusModuleCa
         have heq := _root_.exteriorPower.semilinearMap_ext h (g.comp (exteriorPowerFrob M n))
           ((exteriorPowerFrob ((extendScalars f h).obj M) n).comp g)
           (fun m ↦ by
-            have h1 (v : Fin n → M.carrier) : g (_root_.exteriorPower.ιMulti R n v) =
-                ModuleCat.exteriorPower.mk (M := (ModuleCat.extendScalars f).obj M.carrier)
-                  (fun i ↦ (1 : S) ⊗ₜ[R, f] v i) :=
-              TauCeti.exteriorPowerBaseChange_ιMulti f n M.carrier v
             refine Eq.trans (congrArg g (exteriorPowerFrob_mk M n m)) ?_
-            refine Eq.trans (h1 (fun i ↦ M.frobenius (m i))) ?_
+            refine Eq.trans (TauCeti.exteriorPowerBaseChange_ιMulti f n M.carrier
+              (fun i ↦ M.frobenius (m i))) ?_
             refine Eq.trans ?_ (congrArg (exteriorPowerFrob ((extendScalars f h).obj M) n)
-              (h1 m)).symm
+              (TauCeti.exteriorPowerBaseChange_ιMulti f n M.carrier m)).symm
             refine Eq.trans ?_ (exteriorPowerFrob_mk ((extendScalars f h).obj M) n _).symm
             exact congrArg (_root_.exteriorPower.ιMulti S n) (funext fun i ↦
               ((extendScalars_frobenius_tmul f h M 1 (m i)).trans

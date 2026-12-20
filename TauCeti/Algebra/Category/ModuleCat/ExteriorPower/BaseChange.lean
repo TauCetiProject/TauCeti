@@ -153,10 +153,6 @@ def extendScalarsProjectiveDeterminantIso (M : ModuleCat.{max u₁ v} R)
     (ModuleCat.extendScalars f).obj (ModuleCat.of R (projectiveDeterminant R M)) ≅
       ModuleCat.of S (projectiveDeterminant S ((ModuleCat.extendScalars f).obj M)) := by
   let _ := f.toAlgebra
-  haveI : Module.Finite S ((ModuleCat.extendScalars f).obj M) :=
-    ModuleCat.finite_extendScalars_obj f M
-  haveI : Module.Projective S ((ModuleCat.extendScalars f).obj M) :=
-    ModuleCat.projective_extendScalars_obj f M
   exact (projectiveDeterminantBaseChangeEquiv R M S).toModuleIso
 
 /-- On a pure tensor, `extendScalarsProjectiveDeterminantIso` acts by
@@ -170,25 +166,6 @@ theorem coe_extendScalarsProjectiveDeterminantIso_hom_tmul (M : ModuleCat.{max u
       ExteriorAlgebra.baseChangeEquiv R M S (s ⊗ₜ[R] (x : ExteriorAlgebra R M)) := by
   let _ := f.toAlgebra
   exact coe_projectiveDeterminantBaseChangeEquiv_tmul S s x
-
-/-- The rank after extension of scalars is pulled back along the map on prime spectra. -/
-theorem _root_.Module.rankAtStalk_extendScalars_obj (M : ModuleCat.{max u₁ v} R)
-    [Module.Finite R M] [Module.Projective R M] (p : PrimeSpectrum S) :
-    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) p =
-      Module.rankAtStalk (R := R) M (PrimeSpectrum.comap f p) := by
-  let := f.toAlgebra
-  exact (congrFun (Module.rankAtStalk_eq_of_equiv
-    (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).toLinearEquiv) p).trans
-      (Module.rankAtStalk_baseChange p)
-
-/-- Extension of scalars preserves equality of local rank functions. -/
-theorem _root_.Module.rankAtStalk_extendScalars_obj_eq (M N : ModuleCat.{max u₁ v} R)
-    [Module.Finite R M] [Module.Projective R M] [Module.Finite R N] [Module.Projective R N]
-    (h : Module.rankAtStalk (R := R) M = Module.rankAtStalk N) :
-    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) =
-      Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj N) := by
-  ext p
-  rw [Module.rankAtStalk_extendScalars_obj, Module.rankAtStalk_extendScalars_obj, h]
 
 /-- `extendScalarsProjectiveDeterminantIso` is natural in morphisms between finite projective
 modules of equal local rank. -/
@@ -220,10 +197,6 @@ theorem extendScalarsProjectiveDeterminantIso_hom_tmul_ofExteriorPower (n : ℕ)
       projectiveDeterminantOfExteriorPower n
         ((extendScalarsExteriorPowerIso.{u₁, u₂, v} f n M).hom (s ⊗ₜ[R, f] x)) := by
   let _ := f.toAlgebra
-  have : Module.Finite S ((ModuleCat.extendScalars f).obj M) :=
-    ModuleCat.finite_extendScalars_obj f M
-  have : Module.Projective S ((ModuleCat.extendScalars f).obj M) :=
-    ModuleCat.projective_extendScalars_obj f M
   apply Subtype.ext
   -- Both sides lie in `ExteriorAlgebra S ((extendScalars f).obj M)`, which equals
   -- `ExteriorAlgebra S (S ⊗[R] M)` only after unfolding `extendScalars`.
@@ -249,10 +222,6 @@ theorem projectiveDeterminantComponent_extendScalarsProjectiveDeterminantIso_hom
       (extendScalarsExteriorPowerIso.{u₁, u₂, v} f n M).hom
         (s ⊗ₜ[R, f] projectiveDeterminantComponent n x) := by
   let _ := f.toAlgebra
-  have : Module.Finite S ((ModuleCat.extendScalars f).obj M) :=
-    ModuleCat.finite_extendScalars_obj f M
-  have : Module.Projective S ((ModuleCat.extendScalars f).obj M) :=
-    ModuleCat.projective_extendScalars_obj f M
   apply Subtype.ext
   -- Both sides lie in `ExteriorAlgebra S ((extendScalars f).obj M)`, which equals
   -- `ExteriorAlgebra S (S ⊗[R] M)` only after unfolding `extendScalars`.

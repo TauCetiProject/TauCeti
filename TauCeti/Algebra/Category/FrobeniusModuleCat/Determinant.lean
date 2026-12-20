@@ -191,6 +191,7 @@ noncomputable def detConstantRankIso {r : ℕ}
     apply ModuleCat.hom_ext
     exact LinearMap.ext fun (x : projectiveDeterminant R M.carrier) ↦
        (projectiveDeterminantOfExteriorPower_component r x).trans
+      -- After removing the rank idempotent, the bundled identity evaluates to x.
       (by rw [rankIdempotent_eq_one_iff.mpr hr, one_smul]; rfl)
   inv_hom_id := hom_ext <| by
     rw [comp_hom_f, projectiveDeterminantOfExteriorPowerHom_hom_f,
@@ -198,6 +199,7 @@ noncomputable def detConstantRankIso {r : ℕ}
     apply ModuleCat.hom_ext
     exact LinearMap.ext fun (x : ⋀[R]^r M.carrier) ↦
        (projectiveDeterminantComponent_ofExteriorPower r x).trans
+      -- The identity of the bundled exterior power is the identity on wedges.
       (by rw [rankIdempotent_eq_one_iff.mpr hr, one_smul]; rfl)
 
 @[simp]
@@ -297,6 +299,7 @@ theorem detMap_hom_f (f : M ⟶ N)
   apply LinearMap.ext
   intro (x : ⋀[R]^n M.carrier)
   apply Subtype.ext
+  -- Identify the bundled maps on carriers with the underlying exterior algebra maps.
   change (f.hom.f.hom.projectiveDeterminantMap h (projectiveDeterminantOfExteriorPower n x) :
     ExteriorAlgebra R N.carrier) =
       (projectiveDeterminantOfExteriorPower n (_root_.exteriorPower.map n f.hom.f.hom x) :
