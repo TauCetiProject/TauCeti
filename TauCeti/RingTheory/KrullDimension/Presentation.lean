@@ -7,16 +7,13 @@ module
 
 public import Mathlib.RingTheory.Extension.Presentation.Basic
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
-public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.RingTheory.KrullDimension.FiniteType
 public import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.Data.Set.Card
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
-import TauCeti.RingTheory.KrullDimension.Fiber
-import TauCeti.RingTheory.KrullDimension.Polynomial
 
 /-!
-# Dimension of finitely presented algebras
+# Dimension of finitely presented algebras over a field
 
 Let `A = k[x₁, …, x_m] ⧸ (f₁, …, f_c)` be a finitely presented algebra over a field `k`. Every
 maximal ideal of `k[x₁, …, x_m]` has height `m`, and by Krull's height theorem cutting by the `c`
@@ -39,21 +36,11 @@ Such an `A` is moreover equidimensional: for every minimal prime `Q`, the quotie
 dimension `m - c`. Choose `g ∉ Q` lying in every other minimal prime. Then every prime of `A[1/g]`
 contains `Q`, so `dim A[1/g] ≤ dim (A ⧸ Q)`, while `A[1/g]` is nonzero and so has dimension `m - c`.
 
-The bound for the height holds over each Noetherian ring `R`: a maximal ideal `q` of an algebra with
-`m` generators and `c` relations satisfies `ht (q ∩ R) + m ≤ ht q + c`. If the fibre over `q ∩ R`
-has dimension at most `m - c`, then `ht q = ht (q ∩ R) + (m - c)`.
-
 ## Main results
 
 * `TauCeti.topologicalKrullDim_le_topologicalKrullDim_inter_zeroLocus_singleton_add_one`: in the
   spectrum of a finitely generated algebra over a field, one equation lowers the dimension of an
   irreducible closed subset that it meets by at most one.
-* `Algebra.Presentation.height_under_ring_of_isMaximal`: the height of the contraction of a maximal
-  ideal to the polynomial ring.
-* `Algebra.Presentation.height_under_add_natCard_le_height_add_natCard_of_isMaximal`: the bound for
-  the height of a maximal ideal over a Noetherian ring.
-* `Algebra.Presentation.height_eq_height_under_add_of_isMaximal`: the height of a maximal ideal if
-  the fibre has the expected dimension.
 * `Algebra.Presentation.dimension_le_height_of_isMaximal`: every maximal ideal of a finitely
   presented algebra over a field has height at least the dimension `m - c` of the presentation.
 * `Algebra.Presentation.ringKrullDim_eq_of_isLocalization_away`: if `dim A ≤ m - c`, every nonzero
@@ -146,67 +133,6 @@ end TauCeti
 
 namespace Algebra.Presentation
 
-section IsNoetherianRing
-
-variable {R A : Type*} [CommRing R] [IsNoetherianRing R] [CommRing A] [Algebra R A]
-  {ι σ : Type*} [Finite ι] [Finite σ] (P : Presentation R A ι σ)
-
-include P
-
-omit [Finite σ] in
-/-- Let `A` be presented over a Noetherian ring `R` by `m` generators. The contraction of a maximal
-ideal `q` of `A` to the polynomial ring has height `ht (q ∩ R) + m`. -/
-theorem height_under_ring_of_isMaximal (q : Ideal A) [q.IsMaximal] :
-    (q.under P.Ring).height = (q.under R).height + Nat.card ι := by
-  have : (q.under P.Ring).IsMaximal :=
-    Ideal.comap_isMaximal_of_surjective _ P.algebraMap_surjective
-  have : (q.under P.Ring).LiesOver (q.under R) := ⟨(Ideal.under_under (B := P.Ring) q).symm⟩
-  exact MvPolynomial.height_eq_height_add_natCard (q.under R) (q.under P.Ring)
-
-/-- Let `A` be presented over a Noetherian ring `R` by `m` generators and `c` relations. Each
-maximal ideal `q` of `A` satisfies `ht (q ∩ R) + m ≤ ht q + c`. -/
-theorem height_under_add_natCard_le_height_add_natCard_of_isMaximal (q : Ideal A) [q.IsMaximal] :
-    (q.under R).height + Nat.card ι ≤ q.height + Nat.card σ := by
-  have hφ := P.algebraMap_surjective
-  let φ := algebraMap P.Ring A
-  let Q := q.under P.Ring
-  have : Q.IsMaximal := Ideal.comap_isMaximal_of_surjective φ hφ
-  -- Cutting by the `c` relations lowers the height by at most `c` (Krull's height theorem).
-  have hQ : Q.height ≤ (Q.map (Ideal.Quotient.mk (RingHom.ker φ))).height + Nat.card σ := by
-    have hle : Set.range P.relation ⊆ Q := by
-      rintro _ ⟨i, rfl⟩
-      simp [Q, Generators.algebraMap_apply]
-    have h := Ideal.height_le_height_add_encard_of_subset _ hle
-    rw [P.span_range_relation_eq_ker] at h
-    refine h.trans (add_le_add le_rfl ?_)
-    rw [← Set.image_univ]
-    exact (Set.encard_image_le _ _).trans (by simp [Set.encard_univ, ENat.card_eq_coe_natCard])
-  -- The image of `Q` in `R[x₁, …, x_m] ⧸ ker φ ≅ A` is `q`.
-  have hq : (Q.map (Ideal.Quotient.mk (RingHom.ker φ))).height = q.height := by
-    let e := RingHom.quotientKerEquivOfSurjective hφ
-    have he : (e : _ →+* A).comp (Ideal.Quotient.mk (RingHom.ker φ)) = φ :=
-      RingHom.ext fun x ↦ RingHom.quotientKerEquivOfSurjective_apply_mk hφ x
-    rw [← e.height_map, Ideal.map_map, he, Ideal.map_comap_of_surjective φ hφ]
-  rwa [hq, P.height_under_ring_of_isMaximal q] at hQ
-
-/-- Let `A` be presented over a Noetherian ring `R` by `n + c` generators and `c` relations. Let `q`
-be a maximal ideal of `A` such that the fibre of `A` over `q ∩ R` has dimension at most `n`. Then
-the height of `q` is the height of `q ∩ R` plus `n`. -/
-theorem height_eq_height_under_add_of_isMaximal {n : ℕ} (hP : Nat.card ι = n + Nat.card σ)
-    (q : Ideal A) [q.IsMaximal] (hfib : ringKrullDim ((q.under R).Fiber A) ≤ n) :
-    q.height = (q.under R).height + n := by
-  have := P.finitePresentation_of_isFinite
-  have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing R A
-  refine le_antisymm ?_ ?_
-  · have h := (Ideal.height_le_height_add_ringKrullDim_fiber (q.under R) q).trans
-      (add_le_add_right hfib _)
-    exact_mod_cast h
-  · have h := P.height_under_add_natCard_le_height_add_natCard_of_isMaximal q
-    rw [hP, Nat.cast_add, ← add_assoc] at h
-    exact (ENat.add_le_add_iff_right (ENat.natCast_ne_top _)).mp h
-
-end IsNoetherianRing
-
 variable {k A : Type*} [Field k] [CommRing A] [Algebra k A]
 variable {ι σ : Type*} [Finite ι] [Finite σ] (P : Presentation k A ι σ)
 
@@ -214,8 +140,29 @@ variable {ι σ : Type*} [Finite ι] [Finite σ] (P : Presentation k A ι σ)
 `c` relations has height at least `m - c`, the dimension of the presentation. -/
 theorem dimension_le_height_of_isMaximal (m : Ideal A) [m.IsMaximal] :
     (P.dimension : ℕ∞) ≤ m.height := by
-  have hM := P.height_under_add_natCard_le_height_add_natCard_of_isMaximal m
-  rw [(m.under k).eq_bot_of_prime, Ideal.height_bot, zero_add] at hM
+  have hφ := P.algebraMap_surjective
+  let φ := algebraMap P.Ring A
+  let M := m.comap φ
+  have : M.IsMaximal := Ideal.comap_isMaximal_of_surjective φ hφ
+  -- The contraction `M` of `m` to `k[x₁, …, x_m]` has height `m`, and cutting by the `c`
+  -- relations lowers the height by at most `c` (Krull's height theorem).
+  have hM : M.height ≤ (M.map (Ideal.Quotient.mk (RingHom.ker φ))).height + Nat.card σ := by
+    have hle : Set.range P.relation ⊆ M := by
+      rintro _ ⟨i, rfl⟩
+      simp [M, φ, Generators.algebraMap_apply]
+    have h := Ideal.height_le_height_add_encard_of_subset _ hle
+    rw [P.span_range_relation_eq_ker] at h
+    refine h.trans (add_le_add le_rfl ?_)
+    rw [← Set.image_univ]
+    exact (Set.encard_image_le _ _).trans (by simp [Set.encard_univ, ENat.card_eq_coe_natCard])
+  -- The image of `M` in `k[x₁, …, x_m] ⧸ ker φ ≅ A` is `m`.
+  have hm : (M.map (Ideal.Quotient.mk (RingHom.ker φ))).height = m.height := by
+    let e := RingHom.quotientKerEquivOfSurjective hφ
+    have he : (e : _ →+* A).comp (Ideal.Quotient.mk (RingHom.ker φ)) = φ := by
+      refine RingHom.ext fun x ↦ ?_
+      exact RingHom.quotientKerEquivOfSurjective_apply_mk hφ x
+    rw [← e.height_map, Ideal.map_map, he, Ideal.map_comap_of_surjective φ hφ]
+  rw [hm, MvPolynomial.height_eq_natCard_of_isMaximal] at hM
   -- Conclude by arithmetic in `ℕ∞`.
   rcases eq_or_ne m.height ⊤ with h | h
   · simp [h]

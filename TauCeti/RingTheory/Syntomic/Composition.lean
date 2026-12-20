@@ -50,7 +50,8 @@ theorem trans [hS : IsStandardSyntomicOfRelativeDimension n R S]
   have hcard : Nat.card (ι' ⊕ ι) = n + m + Nat.card (σ' ⊕ σ) := by
     simp only [Nat.card_sum]
     omega
-  refine (Q.comp P).isStandardSyntomicOfRelativeDimension_of_fiber_le hcard fun p _ _ ↦ ?_
+  refine (Q.comp P).isStandardSyntomicOfRelativeDimension_of_ringKrullDim_fiber_le hcard
+    fun p _ _ ↦ ?_
   -- View the total fibre as a base change of `T` over the intermediate fibre of `S`.
   let F := S ⊗[R] p.ResidueField
   let G := F ⊗[S] T

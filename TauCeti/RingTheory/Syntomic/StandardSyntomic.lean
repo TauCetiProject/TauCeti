@@ -12,6 +12,7 @@ public import TauCeti.Topology.PureDimension
 import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.RingTheory.Flat.Fiber.Dimension
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.Presentation
 import TauCeti.RingTheory.Spectrum.Prime.Point
@@ -56,8 +57,9 @@ a complete intersection, is not standard syntomic of relative dimension zero.
   isomorphism.
 * `TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension.mvPolynomial`: a polynomial algebra in
   finitely many variables is standard syntomic of relative dimension the number of variables.
-* `Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_fiber_le`: for a flat algebra with
-  `n + c` generators and `c` relations, an upper bound `n` for the fibres is sufficient.
+* `Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_fiber_le`: a finite
+  presentation with `n + c` generators and `c` relations, whose nontrivial fibres have dimension at
+  most `n`, gives a standard syntomic algebra. Flatness is a conclusion.
 * `Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_le`: over a field, a
   nonzero algebra of dimension at most `n` presented with at least `n` more generators than
   relations is standard syntomic of relative dimension `n`.
@@ -119,14 +121,21 @@ theorem _root_.Algebra.Presentation.isStandardSyntomicOfRelativeDimension [Modul
     P.reindex (Fintype.equivFin ι).symm (Fintype.equivFin σ).symm, by simpa using hP⟩
   ringKrullDim_fiber := hfib
 
-/-- A finite presentation of a flat algebra with `n + c` generators and `c` relations, all of whose
-nontrivial fibres have Krull dimension at most `n`, exhibits it as standard syntomic of relative
-dimension `n`: by Krull's height theorem the nontrivial fibres have dimension at least `n`. -/
-theorem _root_.Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_fiber_le
-    [Module.Flat R S] {ι σ : Type*} [Finite ι] [Finite σ] (P : _root_.Algebra.Presentation R S ι σ)
+/-- **A complete intersection with fibres of the expected dimension is syntomic.** A finite
+presentation with `n + c` generators and `c` relations, all of whose nontrivial fibres have Krull
+dimension at most `n`, exhibits the algebra as standard syntomic of relative dimension `n`. Flatness
+is a conclusion (`Algebra.Presentation.flat_of_ringKrullDim_fiber_le`), and by Krull's height
+theorem the nontrivial fibres have dimension at least `n`. -/
+theorem _root_.Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_fiber_le
+    {ι σ : Type*} [Finite ι] [Finite σ] (P : _root_.Algebra.Presentation R S ι σ)
     (hP : Nat.card ι = n + Nat.card σ)
     (hfib : ∀ (p : Ideal R) [p.IsPrime] [Nontrivial (p.Fiber S)], ringKrullDim (p.Fiber S) ≤ n) :
     IsStandardSyntomicOfRelativeDimension n R S := by
+  have : Module.Flat R S := P.flat_of_ringKrullDim_fiber_le hP fun p _ ↦ by
+    cases subsingleton_or_nontrivial (p.Fiber S)
+    · rw [ringKrullDim_eq_bot_of_subsingleton]
+      exact bot_le
+    · exact hfib p
   refine P.isStandardSyntomicOfRelativeDimension hP fun p _ _ ↦ le_antisymm (hfib p) ?_
   obtain ⟨m, hm⟩ := Ideal.exists_maximal (p.Fiber S)
   have hdim : (P.baseChange p.ResidueField).dimension = n := by
@@ -152,7 +161,7 @@ theorem _root_.Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_rin
     norm_cast at hheight
     omega
   have : _root_.Algebra.FinitePresentation k B := P.finitePresentation_of_isFinite
-  refine P.isStandardSyntomicOfRelativeDimension_of_fiber_le (by
+  refine P.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_fiber_le (by
     rw [_root_.Algebra.Presentation.dimension] at hPdim
     omega) fun p _ _ ↦ ?_
   rw [ringKrullDim_tensorProduct_field_of_finiteType]

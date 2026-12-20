@@ -146,7 +146,7 @@ theorem exists_notMem_isStandardSyntomicOfRelativeDimension_localization_away [M
   let B := Localization.Away g'
   have : Module.Flat R B := .trans R A' B
   have hB : Algebra.IsStandardSyntomicOfRelativeDimension n R B :=
-    P'.isStandardSyntomicOfRelativeDimension_of_fiber_le hP' fun p₁ _ _ ↦
+    P'.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_fiber_le hP' fun p₁ _ _ ↦
       ringKrullDim_le_of_locally_isStandardSyntomicOfRelativeDimension
         (locally_fiber_of_isLocalization_away g' B p₁
           (locally_fiber_of_isLocalization_away a A' p₁ (h p₁)))

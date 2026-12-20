@@ -13,6 +13,7 @@ import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import TauCeti.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.LocalRing.Quotient
 
@@ -57,6 +58,8 @@ Mathlib's `PrimeSpectrum.preimageOrderIsoFiber` identifies that fibre with `Spec
   prime `P` lying over `p` is at most the Krull dimension of the fibre over `p`.
 * `Ideal.ringKrullDim_localization_quotient_map_le_ringKrullDim_fiber`: for a prime `q` over `p`,
   the closed fibre of `S_q` has Krull dimension at most that of the fibre over `p`.
+* `Ideal.ringKrullDim_fiber_tensorProduct`: the fibre of a base change `R' ⊗[R] S` of an algebra of
+  finite type has the Krull dimension of the fibre of `S` over the prime below.
 * `Ideal.height_le_height_add_ringKrullDim_fiber`: the height of an ideal `P` lying over `p` is
   at most the height of `p` plus the Krull dimension of the fibre over `p`.
 * `Ideal.ringKrullDim_localization_atPrime_quotient_map_eq_zero`: for a quasi-finite algebra and
@@ -153,6 +156,21 @@ theorem ringKrullDim_localization_quotient_map_le_ringKrullDim_fiber (p : Ideal 
     (Fiber.localizationAlgEquivQuotient p Q).toRingEquiv).symm.trans_le ?_
   rw [IsLocalization.AtPrime.ringKrullDim_eq_height Q (Localization.AtPrime Q)]
   exact height_le_ringKrullDim_of_isPrime
+
+open TensorProduct in
+/-- **The dimension of the fibres is invariant under base change.** For an `R`-algebra `S` of finite
+type and a prime `P` of an `R`-algebra `R'`, the fibre of `R' ⊗[R] S` over `P` has the dimension of
+the fibre of `S` over the preimage of `P` in `R`. -/
+theorem ringKrullDim_fiber_tensorProduct [Algebra.FiniteType R S] {R' : Type*} [CommRing R']
+    [Algebra R R'] (P : Ideal R') [P.IsPrime] :
+    ringKrullDim (P.Fiber (R' ⊗[R] S)) = ringKrullDim ((P.under R).Fiber S) := by
+  let p := P.under R
+  let := Localization.AtPrime.algebraOfLiesOver p P
+  let e : P.Fiber (R' ⊗[R] S) ≃ₐ[P.ResidueField] P.ResidueField ⊗[p.ResidueField] (p.Fiber S) :=
+    (Algebra.TensorProduct.cancelBaseChange ..).trans
+      (Algebra.TensorProduct.cancelBaseChange ..).symm
+  exact (RingEquiv.ringKrullDim e.toRingEquiv).trans
+    (TauCeti.ringKrullDim_tensorProduct_field_of_finiteType P.ResidueField (p.Fiber S))
 
 open scoped nonZeroDivisors in
 /-- Let `S` be a Noetherian `R`-algebra and `P` a minimal prime over `p S` lying over `p`. Then the
