@@ -43,8 +43,10 @@ transforms of the old components and one new exceptional component. With their r
 structures, these prime divisors are the exceptional divisor `E` itself and the strict transforms
 of the reduced prime divisors of `X`, cut out by the kernels of the induced maps of blowups.
 
-The exceptional curve is a projective line, so the points of `Bl_p X` have codimension at most
-two when those of `X` do, and the blowup maps generic point to generic point.
+Since the exceptional curve has dimension one, the points of `Bl_p X` have codimension at most two
+when those of `X` do. Separately, for every point `p` other than the generic point of an integral
+scheme `X`, the blowup is an isomorphism over the generic point of `X`, so it maps generic point to
+generic point.
 
 ## Main results
 
@@ -52,7 +54,7 @@ two when those of `X` do, and the blowup maps generic point to generic point.
   point `p` is an isomorphism over every point other than `p`.
 * `IdealSheafData.existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq`: every point other
   than `p` has exactly one point above it; this holds for every closed point `p`. Its residue
-  degree is one (`IdealSheafData.residueDegree_blowupToBase_ker_fromSpecResidueField`).
+  degree is one (`IdealSheafData.residueDegree_blowupToBase_ker_fromSpecResidueField_eq_one`).
 * `IdealSheafData.existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq`:
   exactly one codimension-one point of the blowup lies above `p`, the generic point of the
   exceptional curve.
@@ -99,7 +101,7 @@ theorem mem_isoLocus_blowupToBase_ker_fromSpecResidueField
       (X.fromSpecResidueField p).ker.centre_blowupToBase_subset h
 
 /-- The blowup at a closed point `p` has residue degree one at every point not lying over `p`. -/
-theorem residueDegree_blowupToBase_ker_fromSpecResidueField (hp : IsClosed ({p} : Set X))
+theorem residueDegree_blowupToBase_ker_fromSpecResidueField_eq_one (hp : IsClosed ({p} : Set X))
     {y : (X.fromSpecResidueField p).ker.blowup}
     (hy : (X.fromSpecResidueField p).ker.blowupToBase y ≠ p) :
     (X.fromSpecResidueField p).ker.blowupToBase.residueDegree y = 1 :=
@@ -207,7 +209,10 @@ theorem coheight_blowup_ker_fromSpecResidueField_le_two (hp : IsClosed ({p} : Se
     have hwy := ringKrullDim_stalk_eq_coheight (((X.fromSpecResidueField p).ker.comap
       (X.fromSpecResidueField p).ker.blowupToBase).subschemeι w)
     rw [← hE.isEffectiveCartier.ringKrullDim_stalk_subscheme_add_one w] at hwy
-    exact WithBot.coe_le_coe.mp (hwy ▸ (add_le_add_left hw 1).trans_eq rfl)
+    -- `coheight y = dim 𝒪_{E,w} + 1 ≤ 1 + 1 = 2`, computed in `WithBot ℕ∞`.
+    rw [← WithBot.coe_le_coe, ← hwy, WithBot.coe_ofNat]
+    calc _ ≤ (1 : WithBot ℕ∞) + 1 := by gcongr
+      _ = 2 := one_add_one_eq_two
   · rw [← coheight_blowupToBase_ker_fromSpecResidueField_apply hp hy]
     exact hX _
 

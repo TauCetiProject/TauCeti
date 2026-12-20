@@ -268,22 +268,22 @@ theorem intersectionNumber_subschemeι_comp_blowupToBase_of_apply_eq [IsProper t
     g.finrank_fieldRange_functionFieldMap_eq_residueDegree,
     Scheme.Hom.residueDegree_eq_of_comp_eq hg,
     subschemeι_genericPoint_vanishingIdeal_closure_singleton,
-    residueDegree_blowupToBase_ker_fromSpecResidueField hp (hx' ▸ hne), Nat.cast_one, one_mul]
+    residueDegree_blowupToBase_ker_fromSpecResidueField_eq_one hp (hx' ▸ hne), Nat.cast_one,
+    one_mul]
 
 end Components
 
-section Entries
+section ExceptionalEntry
 
-variable [IsRegular X] [IsRegular (X.fromSpecResidueField p).ker.blowup] [IsProper toBase]
-  (hpc : toBase p = closedPoint R) (hX : ∀ x : X, coheight x ≤ 2)
+variable [IsRegularLocalRing (X.presheaf.stalk p)] [IsRegular (X.fromSpecResidueField p).ker.blowup]
+  (hpc : toBase p = closedPoint R)
 
 open IdealSheafData
 
-omit [IsProper toBase] in
 /-- **The self-intersection of the exceptional component.** In the intersection matrix of the
-blowup `Bl_p X` of a regular model at a closed point `p` of its special fibre with
-two-dimensional local ring, the exceptional curve `E` has `(E · E) = -w`, where
-`w = dim_k H⁰(E, 𝒪_E)` is its weight over the residue field `k`. -/
+blowup `Bl_p X` of a model at a closed point `p` of its special fibre whose local ring is regular of
+dimension two, the exceptional curve `E` has `(E · E) = -w`, where `w = dim_k H⁰(E, 𝒪_E)` is its
+weight over the residue field `k`. Only regularity at `p` is needed. -/
 theorem specialFiberIntersectionMatrix_pointBlowup_none_none :
     ((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase).specialFiberIntersectionMatrix
         (toBase.blowupToBase_comp_apply_genericPoint_ne_closedPoint hη hpc)
@@ -306,6 +306,15 @@ theorem specialFiberIntersectionMatrix_pointBlowup_none_none :
       hdim).intersectionNumber_self _
   exact key _ (vanishingIdeal_closure_pointBlowupSpecialFiberComponentEquiv_none toBase hη hp hdim
     hpc) _ _
+
+end ExceptionalEntry
+
+section Entries
+
+variable [IsRegular X] [IsRegular (X.fromSpecResidueField p).ker.blowup] [IsProper toBase]
+  (hpc : toBase p = closedPoint R) (hX : ∀ x : X, coheight x ≤ 2)
+
+open IdealSheafData
 
 /-- **Strict transforms on the exceptional component.** In the intersection matrix of the blowup
 `Bl_p X` of a regular model at a closed point `p` of its special fibre with two-dimensional local
@@ -337,7 +346,8 @@ theorem specialFiberIntersectionMatrix_pointBlowup_none_some (j) :
           isClosed_closure⟩).stalkOrder p).toNat * (Module.finrank (ResidueField R)
           (Scheme.Modules.Cohomology (InvertibleSheaf.trivial J.subscheme).obj 0) : ℤ) := by
     subst hJ
-    exact LineBundleClass.intersectionNumber_comap_blowupToBase_subschemeι_inv_mk_ker_blowupMap _
+    open LineBundleClass in
+    exact intersectionNumber_comap_blowupToBase_subschemeι_inv_mk_ker_blowupMap_eq_mul_finrank _
       hp hdim hD
   rw [LineBundleClass.mk_toInvertibleSheaf_congr _ hD'
     (vanishingIdeal_closure_pointBlowupSpecialFiberComponentEquiv_some toBase hη hp hdim hpc j)]

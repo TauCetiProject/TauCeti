@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Regular
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Multiplicity
 import Mathlib.Topology.JacobsonSpace
+import TauCeti.AlgebraicGeometry.Blowup.Picard
 import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
@@ -41,7 +42,8 @@ closed point `p`, since `E` lies over `p`
 (`LineBundleClass.intersectionNumber_comap_blowupToBase_subschemeι_pullback_eq_zero`), and
 `E² = -dim_k H⁰(E, 𝒪_E)` because `E` is an exceptional curve of the first kind. Hence
 `(D′ · E) = ord_p(D) dim_k H⁰(E, 𝒪_E)` over every field `k` over which `E` is proper
-(`LineBundleClass.intersectionNumber_comap_blowupToBase_subschemeι_inv_mk_ker_blowupMap`).
+(`intersectionNumber_comap_blowupToBase_subschemeι_inv_mk_ker_blowupMap_eq_mul_finrank`, in
+`LineBundleClass`).
 
 The exceptional-divisor cases follow from two general facts. The exceptional divisor meets the
 lift of any morphism as the inverse image of the center meets its source, because the exceptional
@@ -181,20 +183,10 @@ theorem intersectionNumber_comap_blowupToBase_subschemeι_pullback_eq_zero (a : 
     let I := (X.fromSpecResidueField p).ker
     intersectionNumber k (I.comap I.blowupToBase).subschemeι (pullback I.blowupToBase a) = 0 := by
   intro I
-  have hI : (I.support : Set X) = {p} := Scheme.support_ker_fromSpecResidueField_of_isClosed hp
-  -- `E ⟶ X` factors through the reduced point `V(I) = {p}`.
-  obtain ⟨t, -⟩ : p ∈ Set.range I.subschemeι := by
-    rw [range_subschemeι, hI]
-    exact Set.mem_singleton p
-  have hpt (y : I.subscheme) : I.subschemeι y = p := by
-    rw [← Set.mem_singleton_iff, ← hI, ← range_subschemeι]
-    exact Set.mem_range_self y
-  rw [intersectionNumber_pullback]
-  exact intersectionNumber_eq_zero_of_eq_comp k _
-    (subschemeMap _ I I.blowupToBase (le_map_comap I I.blowupToBase))
-    I.subschemeι (subschemeMap_subschemeι _ _ _ _).symm (t := t)
-    (fun y ↦ specializes_of_eq (I.subschemeι.isClosedEmbedding.injective
-      ((hpt y).trans (hpt t).symm))) a
+  -- `E ⟶ X` factors through the reduced point `V(I) = {p}`, on which every class is trivial.
+  rw [intersectionNumber_def, pullback_comp,
+    pullback_exceptionalSubschemeι_comp_blowupToBase_eq_one I
+      (Scheme.support_ker_fromSpecResidueField_of_isClosed hp), eulerDegree_one]
 
 variable [IsRegularLocalRing (X.presheaf.stalk p)] (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
 include hdim
@@ -205,7 +197,7 @@ local ring is regular of dimension two, and `D′` the strict transform of an ef
 divisor `D`. Over every field `k` over which `E` is proper,
 `(D′ · E) = ord_p(D) · dim_k H⁰(E, 𝒪_E)`: restricting `π^* 𝒪(D) = 𝒪(E)^{ord_p(D)} ⊗ 𝒪(D′)` to `E`
 gives `0 = ord_p(D) (E · E) + (D′ · E)`, and `(E · E) = -dim_k H⁰(E, 𝒪_E)`. -/
-theorem intersectionNumber_comap_blowupToBase_subschemeι_inv_mk_ker_blowupMap
+theorem intersectionNumber_comap_blowupToBase_subschemeι_inv_mk_ker_blowupMap_eq_mul_finrank
     [IsLocallyNoetherian X]
     [IsProper (((X.fromSpecResidueField p).ker.comap
       (X.fromSpecResidueField p).ker.blowupToBase).subscheme ↘ Spec (.of k))]
