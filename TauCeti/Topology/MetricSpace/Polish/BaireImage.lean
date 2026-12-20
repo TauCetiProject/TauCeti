@@ -31,8 +31,6 @@ section Metric
 
 variable {X : Type*} [MetricSpace X] [SeparableSpace X]
 
-variable [Nonempty X]
-
 /-- Recursively split each Fσ node into disjoint small Fσ children. -/
 private noncomputable def fsScheme : List ℕ → {F : Set X // IsGδ Fᶜ}
   | [] => ⟨univ, by simp⟩
@@ -41,7 +39,6 @@ private noncomputable def fsScheme : List ℕ → {F : Set X // IsGδ Fᶜ}
       (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) l.length)
     ⟨Classical.choose h a, (Classical.choose_spec h).1 a⟩
 
-omit [Nonempty X] in
 /-- The recursive scheme retains the complete partition specification at each node. -/
 private theorem fsScheme_spec (l : List ℕ) :
     (∀ a, closure (fsScheme (X := X) (a :: l)).val ⊆ (fsScheme l).val) ∧
@@ -130,13 +127,9 @@ end Metric
 theorem exists_continuous_bijective_of_isClosed_baire (X : Type*) [TopologicalSpace X]
     [PolishSpace X] :
     ∃ C : Set (ℕ → ℕ), IsClosed C ∧ ∃ f : C → X, Continuous f ∧ Bijective f := by
-  cases isEmpty_or_nonempty X with
-  | inl h =>
-    -- The empty subtype of Baire space is discrete, so every map out of it is continuous.
-    exact ⟨∅, isClosed_empty, fun x ↦ isEmptyElim x, continuous_of_discreteTopology,
-      fun x ↦ isEmptyElim x, fun y ↦ isEmptyElim y⟩
-  | inr h =>
-    let := upgradeIsCompletelyMetrizable X
-    exact exists_closed_baire_bijection_metric
+  -- No step of the construction needs a point of `X`, so the empty space needs no separate case:
+  -- there the scheme is empty at every node and the induced map has empty domain.
+  let := upgradeIsCompletelyMetrizable X
+  exact exists_closed_baire_bijection_metric
 
 end TauCeti
