@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 
 /-!
@@ -13,9 +12,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 
 Pulling back a finite locally free sheaf along the identity is naturally isomorphic to the
 original sheaf. Pullback along a composite is naturally isomorphic to successive pullback. The
-pullback of the structure sheaf is the structure sheaf. For the symmetric monoidal structure
-defined in `FiniteLocallyFree.lean`, this file computes the unit and tensor comparisons
-`pullback_ε_hom` and `pullback_μ_hom` and proves monoidality of the inclusion comparison.
+pullback of the structure sheaf is the structure sheaf.
 Comparison around a commutative square gives the data needed for base-change naturality
 of the vector-bundle equivalence.
 
@@ -26,7 +23,7 @@ invertibility throughout.
 
 public section
 
-open CategoryTheory Limits MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+open CategoryTheory Limits MonoidalCategory Functor.OplaxMonoidal
 
 namespace TauCeti
 
@@ -184,32 +181,6 @@ theorem pullbackUnitIso_inv_hom (f : X ⟶ Y) :
       (Scheme.Modules.pullbackObjUnitIso f).inv ≫ eqToHom (pullback_obj_obj f (𝟙_ _)).symm := by
   simp only [pullbackUnitIso, ObjectProperty.isoMk_inv, Iso.trans_inv, eqToIso.inv,
     ObjectProperty.homMk_hom]
-
-section Monoidal
-
-variable (f : X ⟶ Y)
-
-/-- The tensor comparison of pullback of finite locally free sheaves is the module
-comparison `μ`, transported along `pullback_obj_obj`. -/
-@[simp]
-theorem pullback_μ_hom (E F : FiniteLocallyFreeSheaf Y) :
-    (μ (pullback f) E F).hom =
-      (eqToHom (pullback_obj_obj f E) ⊗ₘ eqToHom (pullback_obj_obj f F)) ≫
-        μ (Scheme.Modules.pullback f) E.obj F.obj ≫
-        eqToHom (pullback_obj_obj f (E ⊗ F)).symm := by
-  rw [← Functor.Monoidal.inv_δ, ObjectProperty.hom_inv]
-  simp [pullback_δ_hom]
-
-/-- The unit comparison of pullback of finite locally free sheaves inverts
-`Scheme.Modules.pullbackObjUnitIso`. -/
-@[simp]
-theorem pullback_ε_hom :
-    (ε (pullback f)).hom =
-      (Scheme.Modules.pullbackObjUnitIso f).inv ≫ eqToHom (pullback_obj_obj f (𝟙_ _)).symm := by
-  rw [← Functor.Monoidal.inv_η, ObjectProperty.hom_inv]
-  simp only [pullback_η_hom, IsIso.inv_comp, IsIso.Iso.inv_hom, inv_eqToHom]
-
-end Monoidal
 
 end FiniteLocallyFreeSheaf
 

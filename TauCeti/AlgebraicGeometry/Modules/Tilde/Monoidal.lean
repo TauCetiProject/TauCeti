@@ -40,7 +40,7 @@ at `N = R`, hence everywhere (`TauCeti.ModuleCat.isIso_of_isIso_app_self`).
 
 * `tildeBraided` and `moduleSpecΓFunctorLaxBraided` equip sheafification and global sections
   with braided structures.
-* Mathlib supplies monoidality for the induced right-adjoint structure.
+* `TauCeti.AlgebraicGeometry.isMonoidal_toTildeΓNatIso_hom`: the adjunction unit is monoidal.
 
 ## References
 
@@ -187,27 +187,14 @@ instance moduleSpecΓFunctorLaxBraided : (moduleSpecΓFunctor (R := R)).LaxBraid
   { toLaxMonoidal := (tilde.adjunction (R := R)).rightAdjointLaxMonoidal
     braided := (tilde.adjunction (R := R)).rightAdjointLaxBraided.braided }
 
-/-- The unit of global sections is the adjoint of the associated sheaf unit comparison. -/
-theorem moduleSpecΓFunctor_ε :
-    ε (moduleSpecΓFunctor (R := R)) =
-      (tilde.adjunction (R := R)).unit.app _ ≫ moduleSpecΓFunctor.map (η (tilde.functor R)) := by
-  simp only [Adjunction.rightAdjointLaxMonoidal_ε,
-    Adjunction.homEquiv_unit]
-
-/-- The tensor comparison of global sections is the mate of the sheaf tensor comparison. -/
-theorem moduleSpecΓFunctor_μ (E F : (Spec R).Modules) :
-    μ (moduleSpecΓFunctor (R := R)) E F =
-      (tilde.adjunction (R := R)).unit.app _ ≫ moduleSpecΓFunctor.map
-        (δ (tilde.functor R) _ _ ≫ ((tilde.adjunction (R := R)).counit.app E ⊗ₘ
-          (tilde.adjunction (R := R)).counit.app F)) := by
-  simp only [Adjunction.rightAdjointLaxMonoidal_μ,
-    Adjunction.homEquiv_unit]
+/-- The unit of the tilde adjunction is the canonical map to global sections. -/
+theorem tilde_adjunction_unit :
+    (tilde.adjunction (R := R)).unit = tilde.toTildeΓNatIso.hom := rfl
 
 /-- The canonical identification with sections of the associated sheaf is monoidal. -/
 instance isMonoidal_toTildeΓNatIso_hom :
     NatTrans.IsMonoidal (tilde.toTildeΓNatIso (R := R)).hom := by
-  have h : (tilde.toTildeΓNatIso (R := R)).hom = (tilde.adjunction (R := R)).unit := rfl
-  rw [h]
+  rw [← tilde_adjunction_unit]
   infer_instance
 
 /-- The inverse unit comparison `R~ ⟶ 𝒪_{Spec R}` of `M ↦ M~` is the identification

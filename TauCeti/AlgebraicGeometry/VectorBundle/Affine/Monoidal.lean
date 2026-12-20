@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Monoidal
 import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 import TauCeti.CategoryTheory.Monoidal.Subcategory
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Monoidal
 
@@ -46,7 +47,8 @@ noncomputable section
 
 variable (R : CommRingCat.{u})
 
-/-- The associated-sheaf functor inherits the braiding from its full-subcategory lift. -/
+/-- The restriction of the associated-sheaf functor to finite projective modules is braided,
+with the braiding induced by the full-subcategory lift. -/
 instance finiteProjectiveEquivFunctorBraided : (finiteProjectiveEquiv R).functor.Braided := by
   unfold finiteProjectiveEquiv
   exact ObjectProperty.braidedLift _ ((finiteProjectiveModules R).ι ⋙ tilde.functor R) _
@@ -117,9 +119,9 @@ theorem finiteProjectiveEquiv_inverse_ε_hom :
     Equivalence.toAdjunction_unit,
     ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_unitIso_hom_app_hom,
     finiteProjectiveEquiv_inverse_map_hom, finiteProjectiveEquiv_functor_η_hom]
-  rw [moduleSpecΓFunctor_ε,
-    show (tilde.toTildeΓNatIso (R := R)).hom = (tilde.adjunction (R := R)).unit from rfl]
-  -- The inclusion preserves tensor products and the unit definitionally.
+  rw [Adjunction.IsMonoidal.leftAdjoint_ε (adj := (tilde.adjunction (R := R))),
+    tilde_adjunction_unit]
+  -- The inclusion sends the tensor unit to the ambient tensor unit definitionally.
   rfl
 
 /-- The underlying tensor comparison of global sections on finite locally free sheaves is that of
@@ -134,10 +136,31 @@ theorem finiteProjectiveEquiv_inverse_μ_hom (E F : FiniteLocallyFreeSheaf (Spec
     ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_unitIso_hom_app_hom,
     finiteProjectiveEquiv_inverse_map_hom, ObjectProperty.FullSubcategory.comp_hom,
     finiteProjectiveEquiv_functor_δ_hom]
-  rw [moduleSpecΓFunctor_μ,
-    show (tilde.toTildeΓNatIso (R := R)).hom = (tilde.adjunction (R := R)).unit from rfl]
-  -- The inclusion preserves tensor products and the unit definitionally.
+  rw [Adjunction.IsMonoidal.leftAdjoint_μ (adj := (tilde.adjunction (R := R))),
+    tilde_adjunction_unit]
+  -- The tensor of full-subcategory morphisms is defined by the tensor of their components.
+  erw [show ∀ {A B C D : FiniteLocallyFreeSheaf (Spec R)} (f : A ⟶ B) (g : C ⟶ D),
+      (f ⊗ₘ g).hom = f.hom ⊗ₘ g.hom from fun _ _ => rfl,
+    finiteProjectiveEquiv_counitIso_hom_app_hom, finiteProjectiveEquiv_counitIso_hom_app_hom]
   rfl
+
+/-- Forgetting projectivity after applying the inverse affine equivalence gives the
+global sections functor on finite locally free sheaves. -/
+@[expose] def affineInverseCompιIso :
+    (finiteProjectiveEquiv R).inverse ⋙ (finiteProjectiveModules R).ι ≅
+      (Scheme.Modules.isFiniteLocallyFree (Spec R)).ι ⋙ moduleSpecΓFunctor :=
+  ObjectProperty.liftCompιIso (finiteProjectiveModules R)
+    ((Scheme.Modules.isFiniteLocallyFree (Spec R)).ι ⋙ moduleSpecΓFunctor)
+    (fun E ↦ finiteProjectiveModules_iff.mpr (finite_projective_moduleSpecΓ E))
+
+instance isMonoidal_affineInverseCompιIso_hom :
+    NatTrans.IsMonoidal (affineInverseCompιIso R).hom :=
+  NatTrans.IsMonoidal.of_tensor _ fun E F ↦ by
+    simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
+      ObjectProperty.ι_obj, finiteProjectiveEquiv_inverse_μ_hom,
+      CategoryTheory.Functor.map_id, Category.comp_id]
+    simp [affineInverseCompιIso, finiteProjectiveEquiv, ObjectProperty.liftCompιIso]
+
 
 end
 

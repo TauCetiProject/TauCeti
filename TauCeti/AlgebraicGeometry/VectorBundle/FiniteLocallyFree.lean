@@ -292,7 +292,7 @@ instance : (toFinitelyPresented X).Faithful :=
 
 section Monoidal
 
-open Functor.OplaxMonoidal
+open Functor.OplaxMonoidal Functor.LaxMonoidal
 
 variable {X} {Y : Scheme.{u}} (f : X ⟶ Y)
 
@@ -309,6 +309,35 @@ instance isMonoidal_pullbackCompιIso_hom {X' Y' : Scheme.{u}} (f : X' ⟶ Y') :
     ((Scheme.Modules.isFiniteLocallyFree Y').ι ⋙ Scheme.Modules.pullback f)
     (fun E ↦ Scheme.Modules.isFiniteLocallyFree_pullback f E.property)
 
+/-- The tensor comparison of pullback of finite locally free sheaves is the module
+comparison `μ`, transported along `pullback_obj_obj`. -/
+@[simp]
+theorem pullback_μ_hom (E F : FiniteLocallyFreeSheaf Y) :
+    (μ (pullback f) E F).hom =
+      (eqToHom (pullback_obj_obj f E) ⊗ₘ eqToHom (pullback_obj_obj f F)) ≫
+        μ (Scheme.Modules.pullback f) E.obj F.obj ≫
+        eqToHom (pullback_obj_obj f (E ⊗ F)).symm := by
+  have h := NatTrans.IsMonoidal.tensor (τ := (pullbackCompιIso f).hom) E F
+  rw [← cancel_mono ((pullbackCompιIso f).hom.app (E ⊗ F))]
+  simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
+    ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.comp_id,
+    pullbackCompιIso_hom_app, Category.assoc, eqToHom_trans, eqToHom_refl] at h ⊢
+  exact h
+
+/-- The unit comparison of pullback of finite locally free sheaves inverts
+`Scheme.Modules.pullbackObjUnitIso`. -/
+@[simp]
+theorem pullback_ε_hom :
+    (ε (pullback f)).hom =
+      (Scheme.Modules.pullbackObjUnitIso f).inv ≫ eqToHom (pullback_obj_obj f (𝟙_ _)).symm := by
+  have h := NatTrans.IsMonoidal.unit (τ := (pullbackCompιIso f).hom)
+  rw [← cancel_mono ((pullbackCompιIso f).hom.app (𝟙_ _))]
+  simp only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map,
+    ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id,
+    pullbackCompιIso_hom_app, Category.assoc, eqToHom_trans, eqToHom_refl,
+    Scheme.Modules.pullback_ε] at h ⊢
+  exact h
+
 /-- The inverse tensor comparison of pullback of finite locally free sheaves is the module
 comparison, transported along `pullback_obj_obj`. -/
 @[simp]
@@ -317,10 +346,8 @@ theorem pullback_δ_hom (E F : FiniteLocallyFreeSheaf Y) :
       eqToHom (pullback_obj_obj f (E ⊗ F)) ≫
         δ (Scheme.Modules.pullback f) E.obj F.obj ≫
         (eqToHom (pullback_obj_obj f E).symm ⊗ₘ eqToHom (pullback_obj_obj f F).symm) := by
-  unfold pullback
-  erw [ObjectProperty.lift_δ_hom]
-  erw [eqToHom_refl, eqToHom_refl, eqToHom_refl]
-  simp [Functor.OplaxMonoidal.comp_δ, Scheme.Modules.pullback_δ]
+  rw [← Functor.Monoidal.inv_μ, ObjectProperty.hom_inv]
+  simp [pullback_μ_hom]
 
 /-- The inverse unit comparison of pullback of finite locally free sheaves is
 `Scheme.Modules.pullbackObjUnitIso`. -/
@@ -328,10 +355,8 @@ theorem pullback_δ_hom (E F : FiniteLocallyFreeSheaf Y) :
 theorem pullback_η_hom :
     (η (pullback f)).hom =
       eqToHom (pullback_obj_obj f (𝟙_ _)) ≫ (Scheme.Modules.pullbackObjUnitIso f).hom := by
-  unfold pullback
-  erw [ObjectProperty.lift_η_hom]
-  erw [eqToHom_refl]
-  simp [Functor.OplaxMonoidal.comp_η, Scheme.Modules.pullback_η]
+  rw [← Functor.Monoidal.inv_ε, ObjectProperty.hom_inv]
+  simp [pullback_ε_hom]
 
 end Monoidal
 
