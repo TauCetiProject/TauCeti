@@ -22,7 +22,9 @@ Let `I` be an ideal of an `R`-algebra `P`, and let `L` be a local `P`-algebra wi
 deformation theory. A space `T` of derivations `P → κ` that vanish on `I` is a space of tangent
 vectors of `P ⧸ I`. A linear form `φ` on `I L` defines the small extension `L ⧸ ker φ` of
 `L ⧸ I L`. If a linear map `o` to a space `O` detects the linear forms for which the point lifts to
-the small extension, then `I L` has at most `dim Der_R(P, κ) - dim T + dim O` generators.
+the small extension, and if `I L` is finitely generated, then `I L` has at most
+`dim Der_R(P, κ) - dim T + dim O` generators. (For an ideal that is not finitely generated,
+`Submodule.spanFinrank` is `0` by convention, and the theorem says only `dim T ≤ dim Der + dim O`.)
 
 For a lift, the difference of the two maps `P → L ⧸ ker φ` is a derivation with values in `κ`, and
 it restricts to `φ` on `I`. Hence each form in the kernel of `o` comes from a derivation of `P`.
@@ -118,8 +120,10 @@ theorem exists_derivation_residueField_of_lift {J : Ideal L} (hJ : J ≤ maximal
 proper ideal. Let `T` be a space of derivations `P → κ` that vanish on `I`, and let `o` be a linear
 map from the linear forms on `I L` to a finite-dimensional space `O` of obstructions: if `o φ = 0`,
 then the point `P ⧸ I → L ⧸ I L` lifts to the small extension `L ⧸ ker φ` of `L ⧸ I L`. If
-`Der_R(P, κ)` has finite dimension, then the number of generators of `I L` is at most
-`dim Der_R(P, κ) - dim T + dim O`. -/
+`Der_R(P, κ)` has finite dimension and `I L` is finitely generated, then the minimal number of
+generators of `I L` is at most `dim Der_R(P, κ) - dim T + dim O`. If `I L` is not finitely
+generated, `Submodule.spanFinrank` is `0` by convention and the statement does not bound
+generators. -/
 theorem finrank_add_spanFinrank_map_le (I : Ideal P)
     (hI : I.map (algebraMap P L) ≤ maximalIdeal L)
     [Module.Finite κ (Derivation R P κ)]
