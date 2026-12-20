@@ -91,6 +91,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
   space is discrete.
 * `AddMonoidHom.exists_continuousLinearMap_eq_on_lattice`: an additive homomorphism from a full
   lattice into a real topological vector space extends to a continuous `ℝ`-linear map.
+* `LinearIndependent.finite_inter_span_int`: the `ℤ`-span of a finite linearly independent family
+  in a real normed space meets every bounded set in a finite set.
 -/
 
 public section
@@ -510,3 +512,24 @@ theorem ZLattice.isAddFundamentalDomain_op {ι : Type*} [Finite ι] [MeasurableS
   isAddFundamentalDomain_op_iff.2 (ZLattice.isAddFundamentalDomain b μ)
 
 end
+
+/-- **Discreteness of the integer span of an independent family**: the `ℤ`-span of a finite linearly
+independent family in a real normed space, of any dimension, meets every bounded set in a finite
+set. -/
+theorem LinearIndependent.finite_inter_span_int {E ι : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Finite ι] {b : ι → E} (hb : LinearIndependent ℝ b) {s : Set E}
+    (hs : Bornology.IsBounded s) : (s ∩ Submodule.span ℤ (Set.range b)).Finite := by
+  let V := Submodule.span ℝ (Set.range b)
+  have : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (Set.finite_range b)
+  let B : Module.Basis ι ℝ V := Module.Basis.span hb
+  have hmap : (Submodule.span ℤ (Set.range B)).map (V.subtype.restrictScalars ℤ) =
+      Submodule.span ℤ (Set.range b) := by
+    rw [Submodule.map_span, ← Set.range_comp]
+    exact congrArg _ (congrArg _ (funext fun i ↦
+      congrArg Subtype.val (Module.Basis.span_apply hb i)))
+  refine ((ZSpan.setFinite_inter B (s := (↑) ⁻¹' s)
+    (V.subtypeₗᵢ.isometry.antilipschitzWith.isBounded_preimage hs)).image ((↑) : V → E)).subset ?_
+  rintro x ⟨hxs, hx⟩
+  rw [← hmap] at hx
+  obtain ⟨y, hy, rfl⟩ := hx
+  exact ⟨y, ⟨hxs, hy⟩, rfl⟩
