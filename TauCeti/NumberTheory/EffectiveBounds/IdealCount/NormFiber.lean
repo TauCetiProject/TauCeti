@@ -7,11 +7,15 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
+public import Mathlib.NumberTheory.ArithmeticFunction.Zeta
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
 import Mathlib.Data.Set.Card.Arithmetic
+import Mathlib.Data.Sym.Card
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.RamificationInertia.Inertia
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.ResidueDegrees
 import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
+import TauCeti.NumberTheory.ArithmeticFunction.Zeta
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
@@ -35,11 +39,11 @@ form follows from `ArithmeticFunction.pow_cardFactors_le_rpow_logb`, that is, fr
 
 For `d > 1` the bound `d ^ Ω n` is not `O(n ^ ε)` when `0 < ε < log₂ d`: at `n = 2 ^ k` it is
 `n ^ log₂ d`. A finer count gives
-`dedekindZetaCoeff K n ≤ τ(n) ^ d` for `n ≠ 0`, where `τ(n)` is the number of divisors of `n`. By
-unique factorization an ideal `I` of norm `n` is determined by the multiplicities in `I` of the
-prime ideals over the prime factors `p` of `n`; there are at most `d` primes over each `p`, and
-the multiplicity of a prime over `p` is at most the exponent of `p` in `n`. Hence the count is at
-most `∏_{p ∣ n} (v_p(n) + 1) ^ d = τ(n) ^ d`. With the divisor bound `τ(n) = O(n ^ (ε / d))` this
+`dedekindZetaCoeff K n ≤ (ζ ^ d) n ≤ τ(n) ^ d` for `n ≠ 0`, where `τ(n)` is the number of divisors
+of `n` (Bordellès 2002, Lemma 1.1). Both `dedekindZetaCoeff K` and `ζ ^ d` are multiplicative. At
+`p ^ a`, `I ↦ (P ↦ f(P) · v_P(I))` injects the norm fibre into the weak compositions of `a` indexed
+by the at most `d` primes `P` over `p`, which number at most `(a + d - 1).choose (d - 1)`, that is,
+`(ζ ^ d) (p ^ a)`. With the divisor bound `τ(n) = O(n ^ (ε / d))` this
 is `O(n ^ ε)` with a constant depending only on `d` and `ε`, not on the field, and summing over
 `n ≤ X` (`TauCeti.card_idealsLE_eq_sum_Icc_dedekindZetaCoeff`) bounds the number of ideals of norm
 at most `X` by `O(X ^ (1 + ε))`.
@@ -53,6 +57,10 @@ at most `X` by `O(X ^ (1 + ε))`.
 * `TauCeti.dedekindZetaCoeff_le_rpow_logb_finrank`: for `n ≠ 0`,
   `dedekindZetaCoeff K n ≤ n ^ log₂ d`, with the real exponent `Real.logb 2 d`.
 
+* `TauCeti.dedekindZetaCoeff_le_zeta_pow`, `TauCeti.card_absNormFiber_le_zeta_pow`,
+  `TauCeti.card_idealsLE_le_sum_Ioc_zeta_pow`: the sharp bounds by `(ζ ^ d) m`, from
+  `TauCeti.dedekindZetaCoeff_prime_pow_le_choose` and
+  `TauCeti.dedekindZetaCoeff_eq_prod_primeFactors`.
 * `TauCeti.dedekindZetaCoeff_le_card_divisors_pow`,
   `TauCeti.card_absNormFiber_le_card_divisors_pow`: `dedekindZetaCoeff K n ≤ τ(n) ^ d` for `n ≠ 0`,
   and the same for the norm fibre.
@@ -71,6 +79,9 @@ fibre.
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, Proposition 8.2: the fundamental identity
   `∑ eᵢ fᵢ = d`, which bounds the number of primes above a rational prime by `d`.
+* O. Bordellès, *Explicit upper bounds for the average order of `d_n(m)` and application to class
+  number*, J. Inequal. Pure Appl. Math. 3 (2002), Art. 38, Lemma 1.1: the bound
+  `dedekindZetaCoeff K m ≤ τ_d(m)`.
 -/
 
 public section
@@ -192,65 +203,97 @@ theorem dedekindZetaCoeff_le_rpow_logb_finrank {n : ℕ} (hn : n ≠ 0) :
 
 /-! ### The finer bound by a power of the divisor function -/
 
-open IsDedekindDomain UniqueFactorizationMonoid Finset in
+open IsDedekindDomain UniqueFactorizationMonoid in
+/-- **Binomial prime-power bound for Dedekind zeta coefficients.** In a number field `K` of degree
+`d = [K : ℚ]`, for every rational prime `p` and every `a : ℕ`, the number
+`dedekindZetaCoeff K (p ^ a)` of integral ideals of `𝓞 K` of absolute norm `p ^ a` is at most
+`(a + (d - 1)).choose (d - 1)`. -/
+theorem dedekindZetaCoeff_prime_pow_le_choose {p : ℕ} (hp : p.Prime) (a : ℕ) :
+    dedekindZetaCoeff K (p ^ a) ≤ (a + (finrank ℚ K - 1)).choose (finrank ℚ K - 1) := by
+  classical
+  have : Fact p.Prime := ⟨hp⟩
+  let S := primesOverFinset (span {(p : ℤ)}) (𝓞 K)
+  let U : Set (S → ℕ) := {f | ∑ P, f P = a}
+  -- An ideal of norm `p ^ a` is recorded by its residue-degree-weighted multiplicities.
+  let φ : Ideal (𝓞 K) → S → ℕ := fun I P ↦ P.val.inertiaDeg ℤ * (normalizedFactors I).count P.val
+  have hmaps : ∀ I ∈ {I : Ideal (𝓞 K) | absNorm I = p ^ a}, φ I ∈ U := fun I hI ↦
+    (Finset.sum_coe_sort S _).trans
+      (Ideal.sum_primesOverFinset_inertiaDeg_mul_count_normalizedFactors_eq hp hI)
+  have hinj : Set.InjOn φ {I : Ideal (𝓞 K) | absNorm I = p ^ a} := by
+    intro I hI J hJ hφ
+    rw [Set.mem_ofPred_eq] at hI hJ
+    have hne {L : Ideal (𝓞 K)} (hL : absNorm L = p ^ a) : L ≠ ⊥ :=
+      mt absNorm_eq_zero_iff.2 (hL.trans_ne (pow_ne_zero a hp.ne_zero))
+    refine eq_of_forall_count_normalizedFactors_eq (hne hI) (hne hJ) fun Q hQ ↦ ?_
+    have hQS : Q ∈ S := hQ.elim
+      (Ideal.mem_primesOverFinset_of_mem_normalizedFactors_of_absNorm_dvd_pow hp hI.dvd)
+      (Ideal.mem_primesOverFinset_of_mem_normalizedFactors_of_absNorm_dvd_pow hp hJ.dvd)
+    have := Ideal.isMaximal_of_mem_primesOverFinset hQS
+    exact Nat.eq_of_mul_eq_mul_left (inertiaDeg_pos Q ℤ) (congrFun hφ ⟨Q, hQS⟩)
+  let e : Sym S a ≃ U := Sym.equivNatSumOfFintype S a
+  have hfin : U.Finite := Set.finite_coe_iff.mp (Finite.of_equiv _ e)
+  have hcard : S.card ≤ finrank ℚ K := NumberField.card_primesOverFinset_le_finrank
+  rw [dedekindZetaCoeff_eq_ncard]
+  calc
+    {I : Ideal (𝓞 K) | absNorm I = p ^ a}.ncard
+        ≤ U.ncard := Set.ncard_le_ncard_of_injOn φ hmaps hinj hfin
+    _ = Nat.card U := (Nat.card_coe_set_eq U).symm
+    _ = Nat.card (Sym S a) := Nat.card_congr e.symm
+    _ = (S.card + a - 1).choose a := by
+      rw [Nat.card_eq_fintype_card, Sym.card_sym_eq_choose, Fintype.card_coe]
+    _ ≤ (a + (finrank ℚ K - 1)).choose a := Nat.choose_le_choose a (by omega)
+    _ = (a + (finrank ℚ K - 1)).choose (finrank ℚ K - 1) := Nat.choose_symm_add
+
+/-- **Sharp divisor bound for Dedekind zeta coefficients.** In a number field `K` of degree
+`d = [K : ℚ]`, for every `m ≠ 0` the number `dedekindZetaCoeff K m` of integral ideals of `𝓞 K`
+of absolute norm `m` is at most the `d`-fold divisor function `(ζ ^ d) m`. At `m = 0` this fails
+because `dedekindZetaCoeff K 0 = 1` while `(ζ ^ d) 0 = 0`. -/
+theorem dedekindZetaCoeff_le_zeta_pow {m : ℕ} (hm : m ≠ 0) :
+    dedekindZetaCoeff K m ≤ (zeta ^ finrank ℚ K : ArithmeticFunction ℕ) m := by
+  have hmult : (zeta ^ finrank ℚ K : ArithmeticFunction ℕ).IsMultiplicative :=
+    isMultiplicative_zeta.pow
+  rw [dedekindZetaCoeff_eq_prod_primeFactors, hmult.multiplicative_factorization _ hm,
+    Nat.prod_factorization_eq_prod_primeFactors]
+  refine Finset.prod_le_prod fun p hp ↦ ?_
+  have hprime := Nat.prime_of_mem_primeFactors hp
+  rw [← Nat.sub_add_cancel (Module.finrank_pos (R := ℚ) (M := K)),
+    zeta_pow_succ_apply_prime_pow _ _ hprime]
+  exact dedekindZetaCoeff_prime_pow_le_choose hprime (m.factorization p)
+
+/-- **Sharp divisor bound for the ideal norm fibre.** In a number field `K` of degree
+`d = [K : ℚ]`, the finset `Ideal.absNormFiber (𝓞 K) m` of nonzero ideals of norm `m` has at most
+`(ζ ^ d) m` members for every `m : ℕ`, including `m = 0` where both sides are `0`. -/
+theorem card_absNormFiber_le_zeta_pow (m : ℕ) :
+    (Ideal.absNormFiber (𝓞 K) m).card ≤ (zeta ^ finrank ℚ K : ArithmeticFunction ℕ) m := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp [Ideal.absNormFiber_zero]
+  rw [card_absNormFiber_eq_dedekindZetaCoeff K hm]
+  exact dedekindZetaCoeff_le_zeta_pow hm
+
+variable (K) in
+/-- **Divisor-sum bound for the ideal count.** In a number field `K` of degree `d = [K : ℚ]`, the
+number of nonzero integral ideals of norm at most `x` is at most `∑_{1 ≤ m ≤ x} (ζ ^ d) m`. -/
+theorem card_idealsLE_le_sum_Ioc_zeta_pow (x : ℝ) :
+    (idealsLE K x).card ≤
+      ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (zeta ^ finrank ℚ K : ArithmeticFunction ℕ) m := by
+  rw [card_idealsLE_eq_sum_Icc_dedekindZetaCoeff, ← Finset.Icc_add_one_left_eq_Ioc, zero_add]
+  exact Finset.sum_le_sum fun m hm ↦
+    dedekindZetaCoeff_le_zeta_pow (Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hm).1)
+
 /-- **The number of ideals of a given norm, by the divisor function.** In a number field `K` of
 degree `d = [K : ℚ]`, for `n ≠ 0` the number `dedekindZetaCoeff K n` of integral ideals of `𝓞 K`
 of absolute norm `n` is at most `τ(n) ^ d`, where `τ(n)` is the number of divisors of `n`. This is
 `O(n ^ ε)` for every `ε > 0`, uniformly in the fields of degree `d`; for `d > 1` the bound
 `d ^ Ω n` is not `O(n ^ ε)` when `ε < log₂ d`. -/
 theorem dedekindZetaCoeff_le_card_divisors_pow {n : ℕ} (hn : n ≠ 0) :
-    dedekindZetaCoeff K n ≤ n.divisors.card ^ finrank ℚ K := by
-  -- An ideal of norm `n` is determined by the multiplicities of the primes over the prime
-  -- factors `p` of `n`; there are at most `[K : ℚ]` primes over each `p`, and each multiplicity
-  -- is at most the exponent of `p` in `n`.
-  classical
-  set T := n.primeFactors.pi fun p ↦
-    (primesOverFinset (span {(p : ℤ)}) (𝓞 K)).pi fun _ ↦ range (n.factorization p + 1) with hT
-  let φ : Ideal (𝓞 K) → (p : ℕ) → p ∈ n.primeFactors → (P : Ideal (𝓞 K)) →
-      P ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K) → ℕ :=
-    fun I _ _ P _ ↦ (normalizedFactors I).count P
-  have hmaps : ∀ I ∈ {I : Ideal (𝓞 K) | absNorm I = n}, φ I ∈ (T : Set _) := by
-    intro I hI
-    rw [Set.mem_ofPred_eq] at hI
-    refine mem_coe.2 <| mem_pi.2 fun p hp ↦ mem_pi.2 fun P hP ↦ mem_range.2 <|
-      Nat.lt_succ_of_le ?_
-    rw [← hI]
-    exact (Nat.prime_of_mem_primeFactors hp).count_normalizedFactors_le_factorization hP
-  have hinj : Set.InjOn φ {I | absNorm I = n} := by
-    intro I hI J hJ hφ
-    rw [Set.mem_ofPred_eq] at hI hJ
-    have hI0 : I ≠ ⊥ := fun h ↦ hn (by rw [← hI, h, absNorm_bot])
-    have hJ0 : J ≠ ⊥ := fun h ↦ hn (by rw [← hJ, h, absNorm_bot])
-    refine eq_of_forall_count_normalizedFactors_eq hI0 hJ0 fun Q hQ ↦ ?_
-    obtain ⟨p, hp, hQp⟩ : ∃ p, ∃ _ : p ∈ n.primeFactors,
-        Q ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K) := by
-      rcases hQ with hQ | hQ
-      · exact hI ▸ exists_mem_primesOverFinset_of_mem_normalizedFactors hQ
-      · exact hJ ▸ exists_mem_primesOverFinset_of_mem_normalizedFactors hQ
-    exact congrFun (congrFun (congrFun (congrFun hφ p) hp) Q) hQp
-  rw [dedekindZetaCoeff_eq_ncard]
-  calc {I : Ideal (𝓞 K) | absNorm I = n}.ncard
-      ≤ (T : Set _).ncard := Set.ncard_le_ncard_of_injOn φ hmaps hinj (finite_toSet T)
-    _ = ∏ p ∈ n.primeFactors,
-          (n.factorization p + 1) ^ #(primesOverFinset (span {(p : ℤ)}) (𝓞 K)) := by
-        rw [Set.ncard_coe_finset, hT, card_pi]
-        refine prod_congr rfl fun p _ ↦ ?_
-        rw [card_pi, prod_const, card_range]
-    _ ≤ ∏ p ∈ n.primeFactors, (n.factorization p + 1) ^ finrank ℚ K :=
-        prod_le_prod fun p hp ↦ by
-          have : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors hp⟩
-          exact Nat.pow_le_pow_right (Nat.succ_pos _)
-            NumberField.card_primesOverFinset_le_finrank
-    _ = n.divisors.card ^ finrank ℚ K := by rw [Nat.card_divisors hn, prod_pow]
+    dedekindZetaCoeff K n ≤ n.divisors.card ^ finrank ℚ K :=
+  (dedekindZetaCoeff_le_zeta_pow hn).trans (zeta_pow_apply_le_card_divisors_pow _ n)
 
 /-- **The number of nonzero ideals of a given norm, by the divisor function.** The norm fibre
 `Ideal.absNormFiber (𝓞 K) n` has at most `τ(n) ^ [K : ℚ]` members. The fibre at `0` is empty. -/
 theorem card_absNormFiber_le_card_divisors_pow (n : ℕ) :
-    (Ideal.absNormFiber (𝓞 K) n).card ≤ n.divisors.card ^ finrank ℚ K := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [Ideal.absNormFiber_zero]
-  rw [card_absNormFiber_eq_dedekindZetaCoeff K hn]
-  exact dedekindZetaCoeff_le_card_divisors_pow hn
+    (Ideal.absNormFiber (𝓞 K) n).card ≤ n.divisors.card ^ finrank ℚ K :=
+  (card_absNormFiber_le_zeta_pow n).trans (zeta_pow_apply_le_card_divisors_pow _ n)
 
 universe u
 
