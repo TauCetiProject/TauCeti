@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.HomCongr
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.RingTheory.Isocrystal.Equiv
 
@@ -111,6 +112,8 @@ noncomputable def ofWittToWittIso (D : FiniteIsocrystal.{u} σ) :
     ofWitt σ hσ D ≅ D := by
   letI := toWitt σ hσ D
   letI : Module.Finite K(p, k) D := D.finite
+  -- ModuleCat.of repackages the same carrier and module. The semilinear Frobenius
+  -- is rebuilt from its original fields, so structure eta recovers D definitionally.
   exact Iso.refl D
 
 /-- A morphism of `WittVector.Isocrystal`s is a morphism of the associated finite isocrystals. -/
@@ -132,7 +135,8 @@ noncomputable def toWittHomOfFinite {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ 
   letI := toWitt σ hσ D'
   letI : Module.Finite K(p, k) D := D.finite
   letI : Module.Finite K(p, k) D' := D'.finite
-  exact toWittHom σ hσ (V := D) (V' := D') f
+  exact toWittHom σ hσ ((Iso.homCongr (ofWittToWittIso σ hσ D).symm
+    (ofWittToWittIso σ hσ D').symm) f)
 
 @[simp]
 theorem hom_ofWittHom (f : V →ᶠⁱ[p, k] V') : (ofWittHom σ hσ f).hom = f.toLinearMap := by
@@ -165,7 +169,9 @@ noncomputable def ofWittIso (e : V ≃ᶠⁱ[p, k] V') : ofWitt σ hσ V ≅ ofW
 /-- An isomorphism of the finite isocrystals associated to `WittVector.Isocrystal`s is an
 isomorphism of `WittVector.Isocrystal`s. -/
 noncomputable def toWittEquiv (i : ofWitt σ hσ V ≅ ofWitt σ hσ V') : V ≃ᶠⁱ[p, k] V' where
-  toLinearEquiv := ((forget₂ (FiniteIsocrystal σ) (ModuleCat K(p, k))).mapIso i).toLinearEquiv
+  toLinearEquiv := LinearEquiv.ofLinearMap i.hom.hom i.inv.hom
+    (by rw [← hom_comp, i.inv_hom_id, hom_id])
+    (by rw [← hom_comp, i.hom_inv_id, hom_id])
   frob_equivariant x := (i.hom.hom_frobenius x).symm
 
 @[simp]
@@ -209,7 +215,10 @@ theorem nonempty_equiv_iff_nonempty_iso :
 theorem toLinearMap_toWittHomOfFinite {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D') :
     letI := toWitt σ hσ D
     letI := toWitt σ hσ D'
-    (toWittHomOfFinite σ hσ f).toLinearMap = f.hom := (rfl)
+    (toWittHomOfFinite σ hσ f).toLinearMap = f.hom := by
+  simp [toWittHomOfFinite, ofWittToWittIso]
+  -- The round-trip isomorphisms act by identity linear maps on the original carriers.
+  rfl
 
 @[simp]
 theorem hom_hom_ofWittToWittIso (D : FiniteIsocrystal.{u} σ) :
@@ -232,9 +241,11 @@ theorem toWittHomOfFinite_bijective (D D' : FiniteIsocrystal.{u} σ) :
   let := toWitt σ hσ D'
   let : Module.Finite K(p, k) D := D.finite
   let : Module.Finite K(p, k) D' := D'.finite
-  exact Function.bijective_iff_has_inverse.mpr
-    ⟨ofWittHom σ hσ (V := D) (V' := D'), ofWittHom_toWittHom σ hσ,
-      toWittHom_ofWittHom σ hσ⟩
+  have ht : Function.Bijective (toWittHom σ hσ (V := D) (V' := D')) :=
+    Function.bijective_iff_has_inverse.mpr
+      ⟨ofWittHom σ hσ, ofWittHom_toWittHom σ hσ, toWittHom_ofWittHom σ hσ⟩
+  exact ht.comp (Iso.homCongr (ofWittToWittIso σ hσ D).symm
+    (ofWittToWittIso σ hσ D').symm).bijective
 
 /-- Isomorphisms of finite isocrystals correspond to equivalences of their Witt isocrystals. -/
 noncomputable def isoEquivWittEquiv (D D' : FiniteIsocrystal.{u} σ) :
@@ -245,15 +256,20 @@ noncomputable def isoEquivWittEquiv (D D' : FiniteIsocrystal.{u} σ) :
   letI := toWitt σ hσ D'
   letI : Module.Finite K(p, k) D := D.finite
   letI : Module.Finite K(p, k) D' := D'.finite
-  exact ⟨toWittEquiv σ hσ (V := D) (V' := D'), ofWittIso σ hσ,
-    ofWittIso_toWittEquiv σ hσ, toWittEquiv_ofWittIso σ hσ⟩
+  exact (Iso.isoCongr (ofWittToWittIso σ hσ D).symm (ofWittToWittIso σ hσ D').symm).trans
+    ⟨toWittEquiv σ hσ (V := D) (V' := D'), ofWittIso σ hσ,
+      ofWittIso_toWittEquiv σ hσ, toWittEquiv_ofWittIso σ hσ⟩
 
 
 @[simp]
 theorem isoEquivWittEquiv_apply_hom {D D' : FiniteIsocrystal.{u} σ} (i : D ≅ D') :
     letI := toWitt σ hσ D
     letI := toWitt σ hσ D'
-    (isoEquivWittEquiv σ hσ D D' i).toLinearEquiv.toLinearMap = i.hom.hom := (rfl)
+    (isoEquivWittEquiv σ hσ D D' i).toLinearEquiv.toLinearMap = i.hom.hom := by
+  ext x
+  simp [isoEquivWittEquiv, Iso.isoCongr, ofWittToWittIso]
+  -- The round-trip isomorphisms act by identity linear maps on the original carriers.
+  rfl
 
 @[simp]
 theorem isoEquivWittEquiv_symm_apply_hom {D D' : FiniteIsocrystal.{u} σ} :
