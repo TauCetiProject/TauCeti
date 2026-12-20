@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monad.Adjunction
-import TauCeti.CategoryTheory.Adjunction.RightComparison
+public import Mathlib.CategoryTheory.Adjunction.Mates
 
 /-!
 # Comparing monads along a lift of a right adjoint
@@ -29,54 +29,58 @@ section
 variable {C D E : Type*} [Category.{v₁} C] [Category.{v₂} D] [Category.{v₃} E]
   {L : C ⥤ E} {R : E ⥤ C} {F : C ⥤ D} {U : D ⥤ E} (adj : F ⊣ U ⋙ R) (b : L ⊣ R)
 
-private theorem transitionOfRightComparison_id_app (X : C) :
-    b.transitionOfRightComparison adj (U := U) (𝟙 (U ⋙ R)) X =
-      (b.homEquiv X (U.obj (F.obj X))).symm (adj.unit.app X) := by
-  apply (b.homEquiv X _).injective
-  rw [Equiv.apply_symm_apply, Adjunction.homEquiv_apply, b.unit_map_transitionOfRightComparison,
-    NatTrans.id_app]
-  exact Category.comp_id (adj.unit.app X)
-
-/-- Transposing the unit of a lifted right adjoint gives a morphism of monads. -/
+/-- The mate of the identity on the lifted right adjoint induces a morphism of monads. -/
 def liftedMonadHom : b.toMonad ⟶ adj.toMonad where
-  app X := R.map ((b.homEquiv X (U.obj (F.obj X))).symm (adj.unit.app X))
+  app X := R.map (((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app X)
   naturality X Y f := by
-    have h := b.transitionOfRightComparison_naturality adj (U := U) (𝟙 (U ⋙ R)) f
-    rw [transitionOfRightComparison_id_app, transitionOfRightComparison_id_app] at h
-    exact (R.map_comp _ _).symm.trans ((congrArg R.map h.symm).trans (R.map_comp _ _))
+    have h := ((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).naturality f
+    have hn := congrArg R.map h
+    rw [R.map_comp, R.map_comp] at hn
+    exact hn
   app_η X := by
-    have h := b.unit_map_transitionOfRightComparison adj (U := U) (𝟙 (U ⋙ R)) X
-    rw [transitionOfRightComparison_id_app, NatTrans.id_app] at h
-    exact h.trans (Category.comp_id (adj.unit.app X))
+    exact (unit_mateEquiv_symm (G := 𝟭 C) (H := U) adj b (𝟙 (U ⋙ R)) X).symm.trans
+      (Category.comp_id (adj.unit.app X))
   app_μ X := by
-    let e (Z : C) := (b.homEquiv Z (U.obj (F.obj Z))).symm (adj.unit.app Z)
-    have h : b.counit.app (L.obj X) ≫ e X =
-        (L.map (R.map (e X)) ≫ e (R.obj (U.obj (F.obj X)))) ≫
+    let e := (mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))
+    have hc : e.app (R.obj (U.obj (F.obj X))) ≫ U.map (adj.counit.app (F.obj X)) =
+        b.counit.app (U.obj (F.obj X)) := by
+      simpa [e] using (mateEquiv_counit_symm (G := 𝟭 C) (H := U) adj b
+        (𝟙 (U ⋙ R)) (F.obj X)).symm
+    have h : b.counit.app (L.obj X) ≫ e.app X =
+        (L.map (R.map (e.app X)) ≫ e.app (R.obj (U.obj (F.obj X)))) ≫
           U.map (adj.counit.app (F.obj X)) := by
-      rw [Category.assoc]
-      refine (b.counit.naturality (e X)).symm.trans ?_
-      exact congrArg (L.map (R.map (e X)) ≫ ·)
-        (adj.homEquiv_symm_unit_comp_map_counit b (F.obj X)).symm
-    exact (R.map_comp _ _).symm.trans ((congrArg R.map h).trans
-      ((R.map_comp _ _).trans (congrArg (· ≫ _) (R.map_comp _ _))))
+      rw [Category.assoc, hc]
+      exact (b.counit.naturality (e.app X)).symm
+    have hm := congrArg R.map h
+    rw [R.map_comp, R.map_comp, R.map_comp] at hm
+    exact hm
 
 @[simp]
 theorem liftedMonadHom_app (X : C) :
     (adj.liftedMonadHom b).app X =
-      R.map ((b.homEquiv X (U.obj (F.obj X))).symm (adj.unit.app X)) :=
-  (rfl)
+      R.map ((b.homEquiv X (U.obj (F.obj X))).symm (adj.unit.app X)) := by
+  simp [liftedMonadHom, mateEquiv, Adjunction.homEquiv_counit]
+  rfl
 
 /-- Comparison after lifting agrees with restriction along the induced monad morphism. -/
 def liftedComparisonIso :
     U ⋙ Monad.comparison b ≅
       Monad.comparison adj ⋙ Monad.algebraFunctorOfMonadHom (adj.liftedMonadHom b) :=
   NatIso.ofComponents (fun Y ↦ Monad.Algebra.isoMk (Iso.refl (R.obj (U.obj Y))) (by
-    refine (congrArg (· ≫ _) (Functor.map_id _ _)).trans ((Category.id_comp _).trans ?_)
-    exact (R.map_comp _ _).symm.trans
-      ((congrArg R.map (adj.homEquiv_symm_unit_comp_map_counit b Y)).trans
-      (Category.comp_id _).symm))) fun f ↦ by
+    have h := (mateEquiv_counit_symm (G := 𝟭 C) (H := U) adj b (𝟙 (U ⋙ R)) Y).symm
+    have hc : ((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app _ ≫
+        U.map (adj.counit.app Y) = b.counit.app (U.obj Y) := by simpa using h
+    have hm := congrArg R.map hc
+    rw [R.map_comp] at hm
+    change b.toMonad.toFunctor.map (𝟙 _) ≫ _ = _ ≫ 𝟙 _
+    erw [Functor.map_id, Category.id_comp, Category.comp_id]
+    exact hm))
+    fun f ↦ by
       ext
-      exact (Category.comp_id _).trans (Category.id_comp _).symm
+      change _ ≫ 𝟙 _ = 𝟙 _ ≫ _
+      erw [Category.comp_id, Category.id_comp]
+      -- Both comparison functors act on the underlying morphism by R.map (U.map f).
+      rfl
 
 @[simp]
 theorem liftedComparisonIso_hom_app_f (Y : D) :

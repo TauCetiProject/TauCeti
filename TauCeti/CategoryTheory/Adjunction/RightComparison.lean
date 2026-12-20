@@ -86,24 +86,4 @@ theorem transitionOfRightComparison_id {U : C₁ ⥤ C₁}
   apply (adj₁.homEquiv P _).injective
   rw [Adjunction.homEquiv_apply, Adjunction.homEquiv_apply, unit_map_transitionOfRightComparison, h]
 
-universe v₁ v₂ v₃
-
-section
-
-variable {C D E : Type*} [Category.{v₁} C] [Category.{v₂} D] [Category.{v₃} E]
-  {L : C ⥤ E} {R : E ⥤ C} {F : C ⥤ D} {U : D ⥤ E} (adj : F ⊣ U ⋙ R) (b : L ⊣ R)
-
-/-- The transpose of the unit followed by the lifted counit equals the other counit. -/
-@[reassoc]
-theorem homEquiv_symm_unit_comp_map_counit (Y : D) :
-    (b.homEquiv _ _).symm (adj.unit.app (R.obj (U.obj Y))) ≫ U.map (adj.counit.app Y) =
-      b.counit.app (U.obj Y) := by
-  rw [← b.homEquiv_naturality_right_symm]
-  have h := adj.right_triangle_components Y
-  dsimp only [Functor.comp_obj, Functor.comp_map] at h
-  rw [h]
-  simp [homEquiv_counit]
-
-end
-
 end CategoryTheory.Adjunction

@@ -25,7 +25,7 @@ are inputs. The projection formula can then be used to prove that each component
 
 ## Main results
 
-* `CategoryTheory.Adjunction.freeModMonadHom` constructs the comparison of monads.
+* `CategoryTheory.Adjunction.liftedMonadHom_freeModAdjunction_app` computes the comparison.
 * `CategoryTheory.Adjunction.isEquivalence_of_hasPreservesReflectsGSplitCoequalizers`
   applies Beck's criterion.
 
@@ -51,32 +51,13 @@ variable {C D : Type*} [Category.{v₁} C] [Category.{v₂} D] [MonoidalCategory
   {A : C} [MonObj A] {F : C ⥤ D} {U : D ⥤ Mod C A}
   (adj : F ⊣ U ⋙ Mod.forget (D := C) A)
 
-/-- Extend the adjunction unit freely to obtain a morphism from the free-module monad. -/
-def freeModMonadHom : (TauCeti.freeModAdjunction A).toMonad ⟶ adj.toMonad :=
-  adj.liftedMonadHom (TauCeti.freeModAdjunction A)
-
-/-- The free-module comparison is the lift comparison for the free-module adjunction. -/
-theorem freeModMonadHom_eq_liftedMonadHom :
-    adj.freeModMonadHom = adj.liftedMonadHom (TauCeti.freeModAdjunction A) :=
-  (rfl)
-
 /-- Each component acts on the image of the unit by the given module action. -/
-@[simp]
-theorem freeModMonadHom_app (X : C) :
-    adj.freeModMonadHom.app X = A ◁ adj.unit.app X ≫ (U.obj (F.obj X)).mod.smul := by
-  rw [freeModMonadHom_eq_liftedMonadHom, liftedMonadHom_app,
-    TauCeti.freeModAdjunction_homEquiv]
-  exact (congrArg Mod.Hom.hom
-    (TauCeti.freeModHomEquiv_symm_apply A X (U.obj (F.obj X)) (adj.unit.app X))).trans
-      (TauCeti.freeModDesc_hom _ (U.obj (F.obj X)) (adj.unit.app X))
-
-/-- A monadic right adjoint with invertible free-module comparison identifies `D` with
-the category of modules. -/
-theorem isEquivalence_of_isIso_freeModMonadHom_app
-    [(Monad.comparison adj).IsEquivalence]
-    [∀ X, IsIso (adj.freeModMonadHom.app X)] : U.IsEquivalence := by
-  simp only [freeModMonadHom_eq_liftedMonadHom] at *
-  exact adj.isEquivalence_of_isIso_liftedMonadHom_app (TauCeti.freeModAdjunction A)
+theorem liftedMonadHom_freeModAdjunction_app (X : C) :
+    (adj.liftedMonadHom (TauCeti.freeModAdjunction A)).app X =
+      A ◁ adj.unit.app X ≫ (U.obj (F.obj X)).mod.smul := by
+  erw [liftedMonadHom_app, TauCeti.freeModAdjunction_homEquiv,
+    TauCeti.freeModHomEquiv_symm_apply]
+  exact TauCeti.freeModDesc_hom _ (U.obj (F.obj X)) (adj.unit.app X)
 
 end
 
@@ -91,9 +72,9 @@ theorem isEquivalence_of_hasPreservesReflectsGSplitCoequalizers
     [Monad.HasCoequalizerOfIsSplitPair (U ⋙ Mod.forget (D := C) A)]
     [Monad.PreservesColimitOfIsSplitPair (U ⋙ Mod.forget (D := C) A)]
     [Monad.ReflectsColimitOfIsSplitPair (U ⋙ Mod.forget (D := C) A)]
-    [∀ X, IsIso (adj.freeModMonadHom.app X)] : U.IsEquivalence := by
+    [∀ X, IsIso ((adj.liftedMonadHom (TauCeti.freeModAdjunction A)).app X)] : U.IsEquivalence := by
   let : (Monad.comparison adj).IsEquivalence :=
     (Monad.monadicOfHasPreservesReflectsGSplitCoequalizers adj).eqv
-  exact adj.isEquivalence_of_isIso_freeModMonadHom_app
+  exact adj.isEquivalence_of_isIso_liftedMonadHom_app (TauCeti.freeModAdjunction A)
 
 end CategoryTheory.Adjunction
