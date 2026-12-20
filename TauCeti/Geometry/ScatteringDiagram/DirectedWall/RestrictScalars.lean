@@ -73,6 +73,8 @@ variable (W : DirectedWall (d := d) h H) (W' : DirectedWall (d := d) h (H.restri
 @[simp] theorem restrictScalars_normal : (W.restrictScalars K).normal = W.normal := (rfl)
 @[simp] theorem restrictScalars_ray : (W.restrictScalars K).ray = W.ray := (rfl)
 @[simp] theorem restrictScalars_support : (W.restrictScalars K).support = W.support := (rfl)
+@[simp] theorem restrictScalars_direction : (W.restrictScalars K).direction = W.direction := by
+  simp only [direction_def, restrictScalars_ray]
 @[simp] theorem restrictScalars_label :
     (W.restrictScalars K).label =
       (d.completedBCHRestrictScalarsTransEquiv (R := ℚ) (T := K) ℒ).symm W.label := (rfl)
@@ -80,6 +82,8 @@ variable (W : DirectedWall (d := d) h H) (W' : DirectedWall (d := d) h (H.restri
 @[simp] theorem ofRestrictScalars_normal : W'.ofRestrictScalars.normal = W'.normal := (rfl)
 @[simp] theorem ofRestrictScalars_ray : W'.ofRestrictScalars.ray = W'.ray := (rfl)
 @[simp] theorem ofRestrictScalars_support : W'.ofRestrictScalars.support = W'.support := (rfl)
+@[simp] theorem ofRestrictScalars_direction : W'.ofRestrictScalars.direction = W'.direction := by
+  simp only [direction_def, ofRestrictScalars_ray]
 @[simp] theorem ofRestrictScalars_label :
     W'.ofRestrictScalars.label =
       d.completedBCHRestrictScalarsTransEquiv (R := ℚ) (T := K) ℒ W'.label := (rfl)
@@ -94,12 +98,9 @@ variable (W : DirectedWall (d := d) h H) (W' : DirectedWall (d := d) h (H.restri
 theorem projection_restrictScalars_label_eq_one_iff (k : ℕ) :
     CompletedGroup.projection k (W.restrictScalars K).label = 1 ↔
       CompletedGroup.projection k W.label = 1 := by
-  rw [restrictScalars_label]
-  -- The label uses the rational restriction of the grading, while projection uses
-  -- the underlying group of the bundled BCH tower at level k.
-  erw [PositiveDegrees.projection_completedBCHRestrictScalarsTransEquiv_symm,
-    EmbeddingLike.map_eq_one_iff]
-  exact Iff.rfl
+  rw [restrictScalars_label, PositiveDegrees.projection_completedBCHRestrictScalarsTransEquiv_symm]
+  -- PositiveDegrees.bchTower_obj identifies the level with its underlying BCH group.
+  exact EmbeddingLike.map_eq_one_iff
 
 @[simp] theorem incoming_restrictScalars_iff : (W.restrictScalars K).Incoming ↔ W.Incoming := by
   simp only [incoming_iff, restrictScalars_ray, restrictScalars_support]
@@ -131,6 +132,8 @@ def mapRestrictScalars : DirectedWall (d := d) h H' :=
     (W.mapRestrictScalars f hf).ray = W.ray := by simp [mapRestrictScalars]
 @[simp] theorem mapRestrictScalars_support :
     (W.mapRestrictScalars f hf).support = W.support := by simp [mapRestrictScalars]
+@[simp] theorem mapRestrictScalars_direction :
+    (W.mapRestrictScalars f hf).direction = W.direction := by simp [mapRestrictScalars]
 
 /-- The label is transported by `f.restrictScalars ℚ` through the two scalar-tower comparisons. -/
 @[simp]
