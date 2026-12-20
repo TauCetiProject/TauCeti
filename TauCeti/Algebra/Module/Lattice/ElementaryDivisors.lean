@@ -130,19 +130,27 @@ variable (K) in
 private noncomputable def elementaryDivisorUniformizer {t : R} (ht : Irreducible t) : Kˣ :=
   Units.mk0 (algebraMap R K t) ((map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero)
 
-/-- For a fixed uniformizer, there is exactly one nondecreasing exponent vector relating
-a basis of the first full lattice to a basis of the second. -/
-theorem existsUnique_monotone_basis_zpow_smul {t : R} (ht : Irreducible t) :
-    ∃! a : Fin (finrank K V) → ℤ, Monotone a ∧
+private theorem elementaryDivisorTransition_cartanExponents_eq_iff {t : R} (ht : Irreducible t)
+    (a : Fin (finrank K V) → ℤ) :
+    (elementaryDivisorTransition K L M).cartanExponents R = a ↔ Monotone a ∧
       ∃ (b : Basis _ R L) (c : Basis _ R M),
         ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V) := by
   let b := elementaryDivisorBasis K L
   let c := elementaryDivisorBasis K M
   let g := elementaryDivisorTransition K L M
   let π := elementaryDivisorUniformizer K ht
-  have h := existsUnique_monotone_mem_doubleCoset_diagGL_zpow ht (π := π) rfl g
+  have h := GeneralLinearGroup.cartanExponents_eq_iff ht (π := π) rfl g a
   simpa only [b.mem_doubleCoset_diagGL_iff c (g := g) rfl, Units.smul_def,
     Units.val_zpow_eq_zpow_val, Units.val_mk0, π, elementaryDivisorUniformizer] using h
+
+/-- For a fixed uniformizer, there is exactly one nondecreasing exponent vector relating
+a basis of the first full lattice to a basis of the second. -/
+theorem existsUnique_monotone_basis_zpow_smul {t : R} (ht : Irreducible t) :
+    ∃! a : Fin (finrank K V) → ℤ, Monotone a ∧
+      ∃ (b : Basis _ R L) (c : Basis _ R M),
+        ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V) := by
+  simp only [← elementaryDivisorTransition_cartanExponents_eq_iff L M ht]
+  exact existsUnique_eq'
 
 variable (K) in
 /-- The multiset of integers `aᵢ` for which the second lattice has basis `t ^ aᵢ • bᵢ`,
@@ -160,17 +168,9 @@ theorem exists_basis_latticeElementaryDivisors {t : R} (ht : Irreducible t) :
     ∃ (a : Fin (finrank K V) → ℤ) (b : Basis _ R L) (c : Basis _ R M),
       Monotone a ∧ L.latticeElementaryDivisors K M = Finset.univ.val.map a ∧
         ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V) := by
-  let b := elementaryDivisorBasis K L
-  let c := elementaryDivisorBasis K M
-  let g := elementaryDivisorTransition K L M
-  let π := elementaryDivisorUniformizer K ht
-  have h := GeneralLinearGroup.mem_doubleCoset_diagGL_zpow_cartanExponents ht (π := π) rfl g
-  rw [b.mem_doubleCoset_diagGL_iff c (g := g) rfl] at h
-  obtain ⟨b', c', he⟩ := h
-  refine ⟨g.cartanExponents R, b', c', g.monotone_cartanExponents,
-    latticeElementaryDivisors_eq L M, ?_⟩
-  simpa only [Units.smul_def, Units.val_zpow_eq_zpow_val, Units.val_mk0, π,
-    elementaryDivisorUniformizer] using he
+  obtain ⟨ha, b, c, he⟩ :=
+    (elementaryDivisorTransition_cartanExponents_eq_iff (K := K) L M ht _).mp rfl
+  exact ⟨_, b, c, ha, latticeElementaryDivisors_eq L M, he⟩
 
 /-- Any pair of adapted bases computes the same elementary divisors, in any order. -/
 theorem latticeElementaryDivisors_eq_of_basis {ι : Type*} [Fintype ι] {t : R}
