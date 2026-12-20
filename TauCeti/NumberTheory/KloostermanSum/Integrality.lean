@@ -29,12 +29,11 @@ every nontrivial character has the moments of `ψ_ζ` for `ζ = exp (2 π i / p)
 (`TauCeti.symPowerKloostermanMoment_eq_of_ne_one`), and the trivial character has the moments of
 the integer-valued trivial character.
 
-By the Newton recurrence for its coefficients
-(`TauCeti.succ_mul_coeff_symPowerKloostermanMomentSeries`), the generating series
-`Z_k(p; X) = exp (∑_{m ≥ 1} m_k(p^m) X^m / m)` then has rational coefficients. Integrality of
-those coefficients, and polynomiality of `Z_k(p; X)` for `k ≥ 1`, are not proved here: they
-come from the cohomological interpretation of `Z_k(p; X)` as a reciprocal characteristic
-polynomial of Frobenius.
+The generating series `Z_k(p; X) = exp (∑_{m ≥ 1} m_k(p^m) X^m / m)` is then the image of
+the same substitution into the exponential series over `ℚ`, so it has rational coefficients.
+Integrality of those coefficients, and polynomiality of `Z_k(p; X)` for `k ≥ 1`, are not proved
+here: they come from the cohomological interpretation of `Z_k(p; X)` as a reciprocal
+characteristic polynomial of Frobenius.
 
 ## Main results
 
@@ -44,6 +43,8 @@ polynomial of Frobenius.
   zero, the moments of `ψ_ζ` are integers.
 * `TauCeti.exists_intCast_eq_symPowerKloostermanMoment`: the moments of every complex additive
   character of a finite field are integers.
+* `TauCeti.exists_intCast_eq_symPowerKloostermanMomentAt`: the moments `m_k(p^m)` of the canonical
+  additive characters of the extensions `𝔽_{p^m}` are integers.
 * `TauCeti.exists_map_eq_symPowerKloostermanMomentSeries`: the moment generating series
   `Z_k(p; X)` has rational coefficients.
 
@@ -92,6 +93,16 @@ theorem map_symPowerKloostermanMoment_traceChar (hζ : IsPrimitiveRoot ζ p) (f 
   rw [map_symPowerKloostermanMoment, hfψ, ← Units.val_mk0 hc0,
     symPowerKloostermanMoment_mulShift]
 
+/-- The moments of a trace character are carried by an injective ring homomorphism `f` to the
+moments of the trace character at the image `f ξ = ζ` of the root of unity. -/
+private theorem map_symPowerKloostermanMoment_traceChar_of_injective {R : Type*} [CommRing R]
+    {ξ : R} (hξ : IsPrimitiveRoot ξ p) (hζ : IsPrimitiveRoot ζ p) {f : R →+* K}
+    (hf : Function.Injective f) (hfξ : f ξ = ζ) (k : ℕ) :
+    f (symPowerKloostermanMoment (AddChar.traceChar F hξ) k) =
+      symPowerKloostermanMoment (AddChar.traceChar F hζ) k := by
+  subst hfξ
+  rw [map_symPowerKloostermanMoment, AddChar.compAddChar_traceChar hξ hf]
+
 /-- The moments of a trace character with values in a finite Galois extension of `ℚ` are
 integers. -/
 private theorem exists_intCast_eq_symPowerKloostermanMoment_traceChar_of_isGalois
@@ -107,9 +118,10 @@ private theorem exists_intCast_eq_symPowerKloostermanMoment_traceChar_of_isGaloi
   have hζO : IsPrimitiveRoot (⟨ζ, hζ.isIntegral (Fact.out : p.Prime).pos⟩ : O) p :=
     IsPrimitiveRoot.of_map_of_injective (f := O.val) hζ Subtype.val_injective
   have hint : IsIntegral ℤ (symPowerKloostermanMoment (AddChar.traceChar F hζ) k) := by
-    have h := map_symPowerKloostermanMoment (O.val : O →+* K) (AddChar.traceChar F hζO) k
-    rw [AddChar.compAddChar_traceChar hζO Subtype.val_injective] at h
-    exact h ▸ (symPowerKloostermanMoment (AddChar.traceChar F hζO) k).property
+    rw [← map_symPowerKloostermanMoment_traceChar_of_injective hζO hζ
+      (f := (O.val : O →+* K)) Subtype.val_injective rfl]
+    exact (mem_integralClosure_iff ℤ K).mp
+      (symPowerKloostermanMoment (AddChar.traceChar F hζO) k).property
   -- A rational number that is integral over `ℤ` is an integer.
   rw [← hr, isIntegral_algebraMap_iff, IsIntegrallyClosed.isIntegral_iff] at hint
   obtain ⟨n, rfl⟩ := hint
@@ -130,9 +142,9 @@ theorem exists_intCast_eq_symPowerKloostermanMoment_traceChar [CharZero K]
     IsPrimitiveRoot.of_map_of_injective (f := L.val) hζ Subtype.val_injective
   obtain ⟨n, hn⟩ :=
     exists_intCast_eq_symPowerKloostermanMoment_traceChar_of_isGalois (F := F) hζL k
-  have h := map_symPowerKloostermanMoment (algebraMap L K) (AddChar.traceChar F hζL) k
-  rw [AddChar.compAddChar_traceChar hζL Subtype.val_injective, ← hn, map_intCast] at h
-  exact ⟨n, h⟩
+  refine ⟨n, ?_⟩
+  rw [← map_symPowerKloostermanMoment_traceChar_of_injective hζL hζ
+    (f := (L.val : L →+* K)) Subtype.val_injective rfl, ← hn, map_intCast]
 
 end TraceChar
 
@@ -157,29 +169,24 @@ theorem exists_intCast_eq_symPowerKloostermanMoment (ψ : AddChar F ℂ) (k : �
   rw [symPowerKloostermanMoment_eq_of_ne_one (AddChar.traceChar_ne_one hζ) hψ]
   exact exists_intCast_eq_symPowerKloostermanMoment_traceChar hζ k
 
+/-- **Integrality of the moments over `𝔽_{p^m}`.** The symmetric-power Kloosterman moment
+`m_k(p^m)` of the canonical additive character of `𝔽_{p^m}` is a rational integer. -/
+theorem exists_intCast_eq_symPowerKloostermanMomentAt (p : ℕ) [Fact p.Prime] (k m : ℕ) :
+    ∃ n : ℤ, (n : ℂ) = symPowerKloostermanMomentAt p k m := by
+  rw [symPowerKloostermanMomentAt_def]
+  exact exists_intCast_eq_symPowerKloostermanMoment _ k
+
 /-- The symmetric-power Kloosterman moment generating series `Z_k(p; X)` has rational
 coefficients: it is the image of a series over `ℚ`. -/
 theorem exists_map_eq_symPowerKloostermanMomentSeries (p : ℕ) [Fact p.Prime] (k : ℕ) :
     ∃ Q : ℚ⟦X⟧, map (algebraMap ℚ ℂ) Q = symPowerKloostermanMomentSeries p k := by
-  suffices h : ∀ n, ∃ c : ℚ, (c : ℂ) = coeff n (symPowerKloostermanMomentSeries p k) by
-    choose c hc using h
-    exact ⟨mk c, ext fun n ↦ by simp [hc]⟩
-  choose m hm using fun j ↦
-    exists_intCast_eq_symPowerKloostermanMoment (FiniteField.stdAddChar (GaloisField p j)) k
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  cases n with
-  | zero => exact ⟨1, by simp⟩
-  | succ n =>
-    -- The Newton recurrence expresses `(n + 1) cₙ₊₁` through the moments and lower coefficients.
-    choose c hc using fun j : Fin (n + 1) ↦ ih (n - j) (by omega)
-    refine ⟨(n + 1 : ℚ)⁻¹ * ∑ j : Fin (n + 1), (m (j + 1) : ℚ) * c j, ?_⟩
-    have h := succ_mul_coeff_symPowerKloostermanMomentSeries p k n
-    rw [← Fin.sum_univ_eq_sum_range] at h
-    push_cast
-    rw [inv_mul_eq_iff_eq_mul₀ (Nat.cast_add_one_ne_zero n), h]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [hc j, hm, symPowerKloostermanMomentAt_def]
+  -- Substitute the rational logarithm `∑ m_k(p^j) X^j / j` into `exp` over `ℚ`.
+  choose m hm using exists_intCast_eq_symPowerKloostermanMomentAt p k
+  refine ⟨(exp ℚ).subst (mk fun j ↦ (j : ℚ)⁻¹ * (m j : ℚ)), ?_⟩
+  rw [map_subst_exp _ (HasSubst.of_constantCoeff_zero' (by simp)),
+    symPowerKloostermanMomentSeries_def]
+  congr 1
+  ext j
+  simp [hm, Algebra.smul_def]
 
 end TauCeti
