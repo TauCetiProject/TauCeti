@@ -153,7 +153,8 @@ for every exponent from one through infinity, over either real or complex scalar
 
 /-- If scalar `ℓ¹` on a finite index is finitely representable in a normed space, then at
 every exponent from one through infinity the optimal cube constant of the space is at least
-half the binary logarithm of the number of coordinates, over either real or complex scalars. -/
+half the integer part of the binary logarithm (`Nat.log 2`) of the number of coordinates, over
+either real or complex scalars. -/
 theorem _root_.TauCeti.FinitelyRepresentable.log_div_two_le_beta {𝕜 ι E : Type*} [RCLike 𝕜]
     [Fintype ι] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {p : ℝ≥0∞} (hp : 1 ≤ p)
     (h : FinitelyRepresentable 𝕜 (PiLp 1 (fun _ : ι ↦ 𝕜)) E) :

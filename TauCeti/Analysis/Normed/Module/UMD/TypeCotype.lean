@@ -33,7 +33,7 @@ signs and norms do not see the complex structure.
 
 ## Main results
 
-* `TauCeti.UMD.exists_hasType_of_beta_ne_top`: Rademacher type `s` for some `1 < s ≤ 2`.
+* `TauCeti.UMD.exists_nontrivialType_of_beta_ne_top`: Rademacher type `s` for some `1 < s ≤ 2`.
 * `TauCeti.UMD.exists_hasCotype_of_beta_ne_top`: Rademacher cotype `q` for some `2 ≤ q < ∞`.
 * `TauCeti.UMD.exists_martingaleTypeBound_of_beta_ne_top` and
   `TauCeti.UMD.exists_martingaleCotypeBound_of_beta_ne_top`: the martingale forms.
@@ -59,7 +59,7 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜
 
 /-- A real or complex normed space with a finite UMD cube constant at an exponent from one
 through infinity has Rademacher type `s` for some `1 < s ≤ 2`. Completeness is not needed. -/
-theorem exists_hasType_of_beta_ne_top {p : ℝ≥0∞} (hp : 1 ≤ p) (h : beta 𝕜 E p ≠ ∞) :
+theorem exists_nontrivialType_of_beta_ne_top {p : ℝ≥0∞} (hp : 1 ≤ p) (h : beta 𝕜 E p ≠ ∞) :
     ∃ s : ℝ, 1 < s ∧ s ≤ 2 ∧ ∃ T : ℝ≥0, HasType E (.ofReal s) T := by
   obtain ⟨n, hn, hF⟩ :=
     exists_not_finitelyRepresentable_piLp_one hp (ne_top_of_le_ne_top h beta_real_le)
@@ -78,7 +78,7 @@ theorem exists_hasCotype_of_beta_ne_top [CompleteSpace E] {p : ℝ≥0∞} (hp :
     rw [beta_dual (p := p)]
     exact ne_top_of_le_ne_top h beta_real_le
   obtain ⟨s, hs, hs2, T, hT⟩ :=
-    exists_hasType_of_beta_ne_top (ENNReal.HolderConjugate.one_le p' p) hd
+    exists_nontrivialType_of_beta_ne_top (ENNReal.HolderConjugate.one_le p' p) hd
   have hss : s.HolderConjugate s.conjExponent := .conjExponent hs
   have : (ENNReal.ofReal s).HolderConjugate (.ofReal s.conjExponent) := hss.ennrealOfReal
   have h2 := ENNReal.HolderConjugate.two_le (p := .ofReal s) (q := .ofReal s.conjExponent)
@@ -91,7 +91,8 @@ theorem exists_martingaleTypeBound_of_beta_ne_top [CompleteSpace E] {p : ℝ} (h
     (h : beta 𝕜 E (.ofReal p) ≠ ∞) :
     ∃ s : ℝ, 1 < s ∧ s ≤ 2 ∧
       ∀ r : ℝ, 1 < r → r ≤ 2 → ∃ A : ℝ≥0, MartingaleTypeBound E s r A := by
-  obtain ⟨s, hs, hs2, T, hT⟩ := exists_hasType_of_beta_ne_top (ENNReal.one_le_ofReal.mpr hp) h
+  obtain ⟨s, hs, hs2, T, hT⟩ :=
+    exists_nontrivialType_of_beta_ne_top (ENNReal.one_le_ofReal.mpr hp) h
   refine ⟨s, hs, hs2, fun r hr hr2 ↦ ?_⟩
   obtain ⟨C, hC⟩ := beta_ne_top_iff.mp (beta_ne_top_of_exponent hp hr h)
   exact ⟨C * T, (hC.randomBound (ENNReal.one_le_ofReal.mpr hr.le) ENNReal.ofReal_ne_top
