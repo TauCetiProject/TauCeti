@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line.Piece
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Banach-valued Haar projections on shifted grids of the line
@@ -42,7 +43,7 @@ variable (𝕜 E : Type*) [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
   (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
 local instance : SMulCommClass ℝ 𝕜 E :=
-  ⟨fun r c x ↦ (map_real_smul (smulAddHom 𝕜 E c) (continuous_const_smul c) r x).symm⟩
+  (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
 
 local instance : SMulCommClass 𝕜 ℝ E := SMulCommClass.symm ℝ 𝕜 E
 
@@ -111,11 +112,10 @@ theorem gridHaarProjectionFamily_partialSum_ae_eq {b : ℤ → ℝ} (hb : IsDyad
     (s : Finset (ℤ × ℤ)) (f : Lp E p (volume : Measure ℝ)) :
     (gridHaarProjectionFamily 𝕜 E p hb).partialSum s f =ᵐ[volume]
       fun x ↦ ∑ i ∈ s, gridPiece b i f x := by
-  rw [ProjectionFamily.partialSum_apply]
-  filter_upwards [Lp.coeFn_fun_finsetSum s
-      (fun i ↦ gridHaarProjection 𝕜 E p b i f),
-    ae_all_iff.mpr (fun i ↦ gridHaarProjection_ae_eq (𝕜 := 𝕜) b i f)] with x hx h
-  exact hx.trans (Finset.sum_congr rfl fun i _ ↦ h i)
+  simp only [ProjectionFamily.partialSum_apply, gridHaarProjectionFamily_component]
+  simpa only [Finset.sum_fn] using
+    (Lp.coeFn_finsetSum s (fun i ↦ gridHaarProjection 𝕜 E p b i f)).trans
+      (eventuallyEq_sum fun i _ ↦ gridHaarProjection_ae_eq (𝕜 := 𝕜) b i f)
 
 /-- The cancellative grid Haar ranges span a dense subspace for `1 < p < ∞`. -/
 theorem dense_gridHaarProjectionFamily_finiteSumsOfRanges {b : ℤ → ℝ}

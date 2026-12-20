@@ -149,10 +149,7 @@ theorem haarPiece_haarPiece (a l : ℝ) (f : ℝ → E) :
       setIntegral_const, Real.volume_real_Ico_of_le (by linarith : a + l / 2 ≤ a + l)]
     simp [sub_half]
   have hv : l⁻¹ • ((l / 2) • v - (l / 2) • -v) = v := by
-    rw [smul_neg, sub_neg_eq_add, ← add_smul, smul_smul]
-    convert one_smul ℝ v using 1
-    field_simp
-    norm_num
+    rw [smul_neg, sub_neg_eq_add, ← add_smul, add_halves, inv_smul_smul₀ hl.ne']
   rw [haarPiece_eq_sub_indicator a l (haarPiece a l f), hL, hR, hv]
   exact (haarPiece_eq_sub_indicator a l f).symm
 
