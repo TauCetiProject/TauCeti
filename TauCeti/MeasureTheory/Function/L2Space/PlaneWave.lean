@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Fourier
 

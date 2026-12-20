@@ -205,8 +205,7 @@ theorem spectralMeasure_exp_smul (ν : ℝ) (z : E) :
     rw [autocov_def, ← neg_neg τ, fourierAtom_neg_real, neg_neg]
     simp only [inner_smul_left, inner_smul_right, ofReal_zero, mul_zero, zero_mul,
       Complex.exp_zero, map_one, one_mul, inner_self_eq_norm_sq_to_K, ofReal_pow]
-    rw [mul_comm]
-    congr 2
+    rw [RCLike.ofReal_eq_complex_ofReal, mul_comm]
   rw [spectralMeasure_def, h, bochnerMeasure_const_mul _ (by positivity),
     bochnerMeasure_fourierAtom]
 

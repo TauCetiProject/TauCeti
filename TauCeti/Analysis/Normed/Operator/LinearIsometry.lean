@@ -23,8 +23,9 @@ This lets regularity of an operator-valued map be checked after a closed isometr
 of the codomain, for instance of alternating maps into multilinear maps. We also record
 submodule codomain restriction (`LinearIsometry.codRestrict`) and dense-range surjectivity for
 complete domains (`LinearIsometry.surjective_of_denseRange`, `LinearIsometry.equivOfDenseRange`).
-From a complete domain, the range of a (semilinear) isometry is the closed linear span of the
-image of any family with dense linear span (`LinearIsometry.range_eq_topologicalClosure_span_comp`).
+From a complete domain, the range of a (semilinear) isometry over a surjective scalar
+homomorphism is the closed linear span of the image of any family with dense linear span
+(`LinearIsometry.range_eq_topologicalClosure_span_comp`).
 Precomposition with a linear isometry transfers two-sided norm bounds with the same distortion
 and positive lower scale (`LinearIsometry.exists_continuousLinearMap_of_exists`).
 
@@ -175,8 +176,9 @@ variable {R S ι E F : Type*} [Semiring R] [Semiring S] {σ : R →+* S} [RingHo
   [SeminormedAddCommGroup E] [Module R E] [CompleteSpace E] [ContinuousConstSMul R E]
   [NormedAddCommGroup F] [Module S F] [ContinuousConstSMul S F]
 
-/-- The range of a (semilinear) isometry from a complete seminormed module is the closed linear
-span of the image of any family whose linear span is dense in the source. -/
+/-- The range of a (semilinear) isometry over a surjective scalar homomorphism from a complete
+seminormed module is the closed linear span of the image of any family whose linear span is
+dense in the source. -/
 theorem range_eq_topologicalClosure_span_comp (i : E →ₛₗᵢ[σ] F) {v : ι → E}
     (hv : (Submodule.span R (range v)).topologicalClosure = ⊤) :
     LinearMap.range i.toLinearMap = (Submodule.span S (range (i ∘ v))).topologicalClosure := by
