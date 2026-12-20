@@ -20,8 +20,12 @@ twisted complex with coefficients in `R[G]` itself, concentrated in degree `0`, 
 this is the complex over the group ring `R[π₁]` to which the truncation reduces the DG Morse complex
 with coefficients in the loop chains, and the hypothesis of the fibration theorem there is that it
 is *acyclic away from a minimum* `q`: every cycle `v` whose coefficient at `q` has augmentation
-zero is a boundary. Classically, this says that the complex is a free resolution of the trivial
-module `R`, as the cellular chains of a contractible universal cover are.
+zero is a boundary. This condition alone does not make the complex a resolution. When moreover
+`q` is a cycle and the entries of `m` into `q` have augmentation zero, taking the augmentation
+`ε` of the coefficient at `q` is a chain map onto `R`, vanishing on boundaries and sending the
+generator `q` to `1`, and acyclicity away from `q` then says that it identifies the homology with
+`R`. With `q` of least index, the complex is then a free resolution of the trivial module `R`, as
+the cellular chains of a contractible universal cover are.
 
 Given two such matrices `m₁` on `P₁` over `R[G₁]` and `m₂` on `P₂` over `R[G₂]`, their **tensor
 product** is the matrix on `P₁ × P₂` over `R[G₁ × G₂]`
@@ -34,10 +38,10 @@ squares to zero (`TauCeti.sum_tensorGroupAlgebraMatrix_mul_tensorGroupAlgebraMat
 the matrix of the product of two Morse functions, read in the group ring of the product of the
 fundamental groups.
 
-The main theorem is the Künneth statement for these resolutions: if the twisted complexes of `m₁`
-and `m₂` are acyclic away from `q₁` and `q₂`, where `q₂` is a cycle, as a generator of least index
-is, and the entries of `m₂` into `q₂` have augmentation zero, then the twisted complex of the
-tensor product is acyclic away from `(q₁, q₂)`
+The main theorem is a Künneth statement for acyclicity away from a minimum: if the twisted
+complexes of `m₁` and `m₂` are acyclic away from `q₁` and `q₂`, where `q₂` is a cycle, as a
+generator of least index is, and the entries of `m₂` into `q₂` have augmentation zero, then the
+twisted complex of the tensor product is acyclic away from `(q₁, q₂)`
 (`TauCeti.exists_twistedDifferential_tensorGroupAlgebraMatrix_eq`). The conditions at the minimum
 pass to `(q₁, q₂)` (`TauCeti.tensorGroupAlgebraMatrix_mk_eq_zero`,
 `TauCeti.augmentation_tensorGroupAlgebraMatrix_mk_eq_zero`), so the statement can be iterated over
