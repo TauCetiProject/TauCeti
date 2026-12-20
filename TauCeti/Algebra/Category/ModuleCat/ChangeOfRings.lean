@@ -32,7 +32,7 @@ It also records three facts about Mathlib's extension of scalars `ModuleCat.exte
 
 * Extension of scalars is additive.
 * Extension of scalars carries multiplication by a scalar to multiplication by its image
-  (`ModuleCat.extendScalars_map_smul_id`). This transports the curvature equations of a
+  (`ModuleCat.extendScalars_map_smul`). This transports the curvature equations of a
   matrix factorization when its components are extended along a ring map, so the resulting
   factorization has the image potential.
 * Extension of scalars to a localization `T⁻¹R` is localization: for an `R`-module `M`,
@@ -160,16 +160,23 @@ section SMul
 
 variable {S : Type u} {T : Type v} [CommRing S] [CommRing T] {w : S}
 
-/-- Scalar extension sends multiplication by a scalar to multiplication by its image. -/
-@[simp] theorem extendScalars_map_smul_id (f : S →+* T) (M : ModuleCat.{u} S) :
-    (extendScalars f).map (w • 𝟙 M) = f w • 𝟙 _ := by
+/-- Extending scalars transports scalar multiples of morphisms along the ring map. -/
+@[simp] theorem extendScalars_map_smul {S : Type u} {T : Type v} [CommRing S] [CommRing T]
+    (f : S →+* T) {N P : ModuleCat.{w} S} (r : S) (g : N ⟶ P) :
+    (extendScalars f).map (r • g) = f r • (extendScalars f).map g := by
   let _ : Algebra S T := f.toAlgebra
   apply hom_ext
-  -- Expose the underlying base-changed linear map after forgetting the category wrapper.
-  change (w • (LinearMap.id : M →ₗ[S] M)).baseChange T =
-    (f w) • (LinearMap.id : TensorProduct S T M →ₗ[T] TensorProduct S T M)
-  rw [LinearMap.baseChange_smul, LinearMap.baseChange_id]
+  -- Forget the categorical wrappers to apply the linear base-change formula.
+  change (r • g.hom).baseChange T = f r • g.hom.baseChange T
+  rw [LinearMap.baseChange_smul]
+  -- The algebra induced by f has structure map f, and the two scalar actions agree.
   rfl
+
+/-- Scalar extension sends multiplication by a scalar to multiplication by its image. -/
+@[deprecated extendScalars_map_smul +typeChanged (since := "2026-12-20")]
+theorem extendScalars_map_smul_id (f : S →+* T) (M : ModuleCat.{u} S) :
+    (extendScalars f).map (w • 𝟙 M) = f w • 𝟙 _ := by
+  rw [extendScalars_map_smul, CategoryTheory.Functor.map_id]
 
 end SMul
 
@@ -262,17 +269,6 @@ theorem extendScalarsLocalizationIso_inv_mk (m : M) (t : T) :
 
 end Localization
 
-/-- Extending scalars transports scalar multiples of morphisms along the ring map. -/
-theorem extendScalars_map_smul {S : Type u} {T : Type v} [CommRing S] [CommRing T]
-    (f : S →+* T) {N P : ModuleCat.{w} S} (r : S) (g : N ⟶ P) :
-    (extendScalars f).map (r • g) = f r • (extendScalars f).map g := by
-  let _ : Algebra S T := f.toAlgebra
-  apply hom_ext
-  -- Forget the categorical wrappers to apply the linear base-change formula.
-  change (r • g.hom).baseChange T = f r • g.hom.baseChange T
-  rw [LinearMap.baseChange_smul]
-  rfl
-
 section AlgebraMap
 
 open scoped TensorProduct
@@ -332,33 +328,35 @@ theorem extendScalarsAlgebraMapIso_hom_naturality {M N : ModuleCat.{w} R} (φ : 
   rw [← Iso.inv_comp_eq, ← extendScalarsAlgebraMapIso_inv_naturality_assoc, Iso.inv_hom_id,
     Category.comp_id]
 
-/-- Morphisms between extensions of scalars along a surjective algebra map lift if the
+end AlgebraMap
+
+/-- Morphisms between extensions of scalars along a surjective ring map lift if the
 source is projective. -/
-theorem exists_extendScalars_algebraMap_map_eq (hs : Function.Surjective (algebraMap R S))
+theorem exists_extendScalars_map_eq {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+    (f : R →+* S) (hf : Function.Surjective f)
     {N P : ModuleCat.{w} R} [Module.Projective R N]
-    (g : (extendScalars (algebraMap R S)).obj N ⟶ (extendScalars (algebraMap R S)).obj P) :
-    ∃ g' : N ⟶ P, (extendScalars (algebraMap R S)).map g' = g := by
+    (g : (extendScalars f).obj N ⟶ (extendScalars f).obj P) :
+    ∃ g' : N ⟶ P, (extendScalars f).map g' = g := by
+  let _ : Algebra R S := f.toAlgebra
   let eN := ModuleCat.extendScalarsAlgebraMapIso (S := S) N
   let eP := ModuleCat.extendScalarsAlgebraMapIso (S := S) P
   let bN := TauCeti.BalancedExtension.tensorProductEquiv R S N
   let bP := TauCeti.BalancedExtension.tensorProductEquiv R S P
   let u := eN.inv ≫ g ≫ eP.hom
-  obtain ⟨f, hf⟩ := TauCeti.BalancedExtension.exists_map_eq_of_surjective
-    (f := algebraMap R S) hs
+  obtain ⟨l, hl⟩ := TauCeti.BalancedExtension.exists_map_eq_of_surjective
+    (f := algebraMap R S) (show Function.Surjective (algebraMap R S) from hf)
     (bP.symm.toLinearMap ∘ₗ u.hom ∘ₗ bN.toLinearMap)
-  have he : f.baseChange S = u.hom := by
+  have he : l.baseChange S = u.hom := by
     refine LinearMap.ext fun x ↦ ?_
     obtain ⟨z, rfl⟩ := bN.surjective x
-    rw [← TauCeti.BalancedExtension.tensorProductEquiv_map, hf]
+    rw [← TauCeti.BalancedExtension.tensorProductEquiv_map, hl]
     exact bP.apply_symm_apply _
-  refine ⟨ModuleCat.ofHom f, (cancel_mono eP.hom).mp ?_⟩
+  refine ⟨ModuleCat.ofHom l, (cancel_mono eP.hom).mp ?_⟩
   refine (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality
-    (S := S) (ModuleCat.ofHom f)).trans ?_
+    (S := S) (ModuleCat.ofHom l)).trans ?_
   rw [ModuleCat.hom_ofHom, he, ModuleCat.ofHom_hom]
   simp only [u]
   exact Iso.hom_inv_id_assoc eN (g ≫ eP.hom)
-
-end AlgebraMap
 
 section Finsupp
 

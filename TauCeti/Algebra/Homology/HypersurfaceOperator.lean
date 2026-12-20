@@ -230,26 +230,19 @@ variable [Limits.HasZeroMorphisms D] (F : C ⥤ D) (K : CochainComplex D ℤ) (X
   (hsurj : ∀ i (g : F.obj (X i) ⟶ F.obj (X (i + 1))), ∃ g', F.map g' = g)
   (hker : ∀ i (g : X i ⟶ X (i + 2)), F.map g = 0 → ∃ h, g = f • h)
 
-/-- Choose a lift of the transported differential in degree `i`. -/
-noncomputable def liftedDifferential (i : ℤ) : X i ⟶ X (i + 1) :=
-  (hsurj i ((e i).inv ≫ K.d i (i + 1) ≫ (e (i + 1)).hom)).choose
-
-/-- The chosen lift reduces to the transported differential on consecutive indices. -/
-theorem map_liftedDifferential (i j : ℤ) (h : i + 1 = j) :
-    F.map (CochainComplex.of.d X (liftedDifferential F K X e hsurj) i j) =
-      (e i).inv ≫ K.d i j ≫ (e j).hom := by
-  subst h
-  rw [CochainComplex.of_d]
-  exact (hsurj i _).choose_spec
-
 /-- The lift of a complex `K` with terms `F (X i)`, if the morphisms of degree one lift and each
 morphism of degree two with reduction zero is a multiple of `f`. Its reduction is `K`: see
 `TauCeti.HypersurfaceLift.reduceOfReducedIso`. -/
 @[expose]
 noncomputable def ofReduced : HypersurfaceLift C f :=
-  let d₁ := liftedDifferential F K X e hsurj
+  let d₁ (i : ℤ) := (hsurj i ((e i).inv ≫ K.d i (i + 1) ≫ (e (i + 1)).hom)).choose
   let d := CochainComplex.of.d X d₁
-  have hd := map_liftedDifferential F K X e hsurj
+  have hd (i j : ℤ) (h : i + 1 = j) :
+      F.map (d i j) = (e i).inv ≫ K.d i j ≫ (e j).hom := by
+    subst h
+    dsimp only [d]
+    rw [CochainComplex.of_d]
+    exact (hsurj i _).choose_spec
   have ht (i k : ℤ) : ∃ t : X i ⟶ X k,
       (∀ j, i + 1 = j → j + 1 = k → d i j ≫ d j k = f • t) ∧
         (i + 2 ≠ k → t = 0) := by
@@ -276,7 +269,10 @@ theorem ofReduced_X (i : ℤ) : (ofReduced F K X e hsurj hker).X i = X i :=
 theorem map_ofReduced_d (i j : ℤ) :
     F.map ((ofReduced F K X e hsurj hker).d i j) = (e i).inv ≫ K.d i j ≫ (e j).hom := by
   by_cases hij : i + 1 = j
-  · exact map_liftedDifferential F K X e hsurj i j hij
+  · subst hij
+    dsimp only [ofReduced]
+    rw [CochainComplex.of_d]
+    exact (hsurj i _).choose_spec
   · rw [d_shape _ i j hij, K.shape i j hij, Limits.zero_comp, Limits.comp_zero]
     -- Factor zero through a lift of zero because F need not preserve zero morphisms.
     obtain ⟨g, hg⟩ := hsurj i 0

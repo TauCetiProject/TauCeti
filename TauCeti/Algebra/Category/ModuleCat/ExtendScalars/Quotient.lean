@@ -90,7 +90,7 @@ theorem extendScalars_mk_map_eq_zero_iff {N P : ModuleCat.{v} R} (φ : N ⟶ P) 
 
 variable {J} in
 /-- Extension of scalars along `R → R ⧸ J` kills the multiples of each element of `J`. -/
-@[simp]
+@[simp high]
 theorem extendScalars_mk_map_smul_eq_zero {r : R} (hr : r ∈ J) {N P : ModuleCat.{v} R}
     (g : N ⟶ P) : (ModuleCat.extendScalars (Ideal.Quotient.mk J)).map (r • g) = 0 := by
   rw [ModuleCat.extendScalars_map_smul, Ideal.Quotient.eq_zero_iff_mem.2 hr, zero_smul]
@@ -165,8 +165,7 @@ theorem exists_extendScalars_mk_map_eq {N P : ModuleCat.{v} R} [Module.Projectiv
     (g : (ModuleCat.extendScalars (Ideal.Quotient.mk J)).obj N ⟶
       (ModuleCat.extendScalars (Ideal.Quotient.mk J)).obj P) :
     ∃ g' : N ⟶ P, (ModuleCat.extendScalars (Ideal.Quotient.mk J)).map g' = g := by
-  -- The quotient algebra structure has Ideal.Quotient.mk J as its structure map.
-  exact ModuleCat.exists_extendScalars_algebraMap_map_eq (S := R ⧸ J)
+  exact ModuleCat.exists_extendScalars_map_eq (Ideal.Quotient.mk J)
     Ideal.Quotient.mk_surjective g
 
 /-- A morphism from a projective module that reduces to zero modulo `r` is a multiple of `r`. -/
