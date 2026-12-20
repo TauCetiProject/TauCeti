@@ -93,11 +93,8 @@ private theorem b2_positive_commutator_mem (A : CommAlgCat ℤ) (P : Subgroup
       (by simpa only [b2RootIndex_def] using
         ((add_mem_range_root_B_two_iff ht (Fin.castAdd 4 j) (Fin.castAdd 4 i)).not.2 hz.1))
       (by
-        simp +instances only [simplyConnectedRootDatum_B, rank, numRoots, root_b2Index]
-        intro hzero
-        apply hz.2
-        funext k
-        exact congrFun hzero k)
+        rw [← b2RootIndex_def, ← b2RootIndex_def, root_b2RootIndex, root_b2RootIndex]
+        exact hz.2)
       A u v)
   exact hc.symm ▸ P.one_mem
 
