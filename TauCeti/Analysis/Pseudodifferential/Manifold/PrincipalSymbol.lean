@@ -110,8 +110,9 @@ depends on the cutoffs only through their values at the point.
   chart target, a smooth homogeneous function of degree `k` is bounded by `C ‖η‖ ^ k` in the chart.
 * `TauCeti.continuousOn_chartCotangentSymbol_of_pos`: a smooth homogeneous function of positive
   degree is continuous in every chart up to the zero covector.
-* `TauCeti.exists_pos_forall_le_mul_norm_rpow`, `TauCeti.exists_pos_forall_norm_rpow_le_mul`: over
-  a compact subset `K` of a chart source, a smooth homogeneous weight `q` of degree `k` satisfies
+* `TauCeti.exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow`,
+  `TauCeti.exists_pos_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le_mul`: over a compact
+  subset `K` of a chart source, a smooth homogeneous weight `q` of degree `k` satisfies
   `q(x, ξ) ≤ C ‖ξₑ‖ ^ k` for the chart frequency `ξₑ` dual to `ξ ∘ (de_x)⁻¹`, and, if it is positive
   at nonzero covectors and `k ≠ 0`, also `‖ξₑ‖ ^ k ≤ C q(x, ξ)`. This is how conditions on chart
   frequencies are read as conditions on weights.
@@ -611,7 +612,7 @@ Let `q` be a real smooth positively homogeneous function of degree `k` on the co
 For a chart `e` of the maximal atlas and a compact subset `K` of its source there is `C > 0` such
 that `q(x, ξ) ≤ C ‖ξₑ‖ ^ k` at every `x ∈ K` and every covector `ξ ∈ T*ₓM`, where `ξₑ` is the
 frequency dual to `ξ ∘ (de_x)⁻¹`. -/
-theorem exists_pos_forall_le_mul_norm_rpow {k : ℝ}
+theorem exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow {k : ℝ}
     {q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
     (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M k)
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -651,10 +652,11 @@ bundle, positive at nonzero covectors, such as the squared length `|ξ| ^ 2` of 
 Riemannian metric (`TauCeti.norm_sq_mem_homogeneousCotangentSymbols`). For a chart `e` of the
 maximal atlas and a compact subset `K` of its source there is `C > 0` such that
 `‖ξₑ‖ ^ k ≤ C q(x, ξ)` at every `x ∈ K` and every covector `ξ ∈ T*ₓM`, where `ξₑ` is the
-frequency dual to `ξ ∘ (de_x)⁻¹`. Together with `TauCeti.exists_pos_forall_le_mul_norm_rpow`,
-`q(x, ξ)` and `‖ξₑ‖ ^ k` are comparable over `K`. -/
-theorem exists_pos_forall_norm_rpow_le_mul {k : ℝ} (hk : k ≠ 0)
-    {q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+frequency dual to `ξ ∘ (de_x)⁻¹`. Together with
+`TauCeti.exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow`, `q(x, ξ)` and
+`‖ξₑ‖ ^ k` are comparable over `K`. -/
+theorem exists_pos_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le_mul {k : ℝ}
+    (hk : k ≠ 0) {q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
     (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M k)
     (hqpos : ∀ x ξ, ξ ≠ 0 → 0 < q x ξ) {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {K : Set M}
@@ -669,7 +671,8 @@ theorem exists_pos_forall_norm_rpow_le_mul {k : ℝ} (hk : k ≠ 0)
         homogeneousCotangentSymbols n M (-k) := by
     simpa only [Complex.ofReal_inv] using inv_mem_homogeneousCotangentSymbols hq
       fun x ξ hξ ↦ Complex.ofReal_ne_zero.2 (hqpos x ξ hξ).ne'
-  obtain ⟨C, hC0, hC⟩ := exists_pos_forall_le_mul_norm_rpow hqinv he hK hKe
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow hqinv he hK hKe
   refine ⟨C, hC0, fun x hx ξ ↦ ?_⟩
   set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
     (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)

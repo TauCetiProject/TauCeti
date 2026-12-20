@@ -59,10 +59,11 @@ are compared with cones `q₂(y, η) ≤ q₁(x, ξ)` defined by weights on the 
 the squared lengths of covectors for Riemannian metrics on `M` and `N`, which are the cones of the
 cut-off external product `TauCeti.sectionExternalProductCotangentSymbol`. Over the supports of the
 cutoffs the chart frequencies are comparable with the weights
-(`TauCeti.exists_pos_forall_le_mul_norm_rpow`, `TauCeti.exists_pos_forall_norm_rpow_le_mul`), so
-there is `ε₀ > 0` such that for `0 < |ε| ≤ ε₀` every conic cutoff in the sum over the charts is `1`
-wherever its term contributes on the cone `q₂ ≤ q₁`. There the sum of the approximations of `P ⊗ 1`
-has principal symbol `(∑ⱼ θⱼ θ'ⱼ) · σ_m(∑ᵢ Op_{eᵢ}(aᵢ)) ⊗ 1`, with no conic cutoff left
+(`TauCeti.exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow`,
+`TauCeti.exists_pos_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le_mul`), so there is
+`ε₀ > 0` such that for `0 < |ε| ≤ ε₀` every conic cutoff in the sum over the charts is `1` wherever
+its term contributes on the cone `q₂ ≤ q₁`. There the sum of the approximations of `P ⊗ 1` has
+principal symbol `(∑ⱼ θⱼ θ'ⱼ) · σ_m(∑ᵢ Op_{eᵢ}(aᵢ)) ⊗ 1`, with no conic cutoff left
 (`exists_pos_sectionClassicalPrincipalSymbol_sum_sum_sectionChartQuantization_conicLift_rTensor`),
 and on the cone `q₁ ≤ q₂` that of `1 ⊗ Q` is the uncut lift
 `(∑ᵢ θᵢ θ'ᵢ) · 1 ⊗ σ_m(∑ⱼ Op_{e'ⱼ}(bⱼ))`
@@ -593,9 +594,11 @@ theorem
               (a i))) p ζ := by
   have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
   -- The weights are comparable with the chart frequencies over the supports of the cutoffs.
-  choose C hC0 hC using fun i ↦ exists_pos_forall_le_mul_norm_rpow hq₁ (he i)
+  choose C hC0 hC using fun i ↦
+    exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow hq₁ (he i)
     ((e i).isCompact_symm_image_tsupport (φ i)) ((e i).symm_image_tsupport_subset_source (φ i))
-  choose C' hC'0 hC' using fun j ↦ exists_pos_forall_norm_rpow_le_mul hk.ne' hq₂ hq₂pos (he' j)
+  choose C' hC'0 hC' using fun j ↦
+    exists_pos_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le_mul hk.ne' hq₂ hq₂pos (he' j)
     ((e' j).isCompact_symm_image_tsupport (θ j)) ((e' j).symm_image_tsupport_subset_source (θ j))
   have hD : 0 ≤ (∑ i, C i) * ∑ j, C' j :=
     mul_nonneg (Finset.sum_nonneg fun i _ ↦ (hC0 i).le) (Finset.sum_nonneg fun j _ ↦ (hC'0 j).le)
@@ -1086,9 +1089,11 @@ theorem
               (hψ j) (b j))) p ζ := by
   have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
   -- The weights are comparable with the chart frequencies over the supports of the cutoffs.
-  choose C hC0 hC using fun j ↦ exists_pos_forall_le_mul_norm_rpow hq₂ (he' j)
+  choose C hC0 hC using fun j ↦
+    exists_pos_forall_le_mul_norm_toDual_symm_comp_inverse_mvfderiv_rpow hq₂ (he' j)
     ((e' j).isCompact_symm_image_tsupport (φ j)) ((e' j).symm_image_tsupport_subset_source (φ j))
-  choose C' hC'0 hC' using fun i ↦ exists_pos_forall_norm_rpow_le_mul hk.ne' hq₁ hq₁pos (he i)
+  choose C' hC'0 hC' using fun i ↦
+    exists_pos_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le_mul hk.ne' hq₁ hq₁pos (he i)
     ((e i).isCompact_symm_image_tsupport (θ i)) ((e i).symm_image_tsupport_subset_source (θ i))
   have hD : 0 ≤ (∑ j, C j) * ∑ i, C' i :=
     mul_nonneg (Finset.sum_nonneg fun j _ ↦ (hC0 j).le) (Finset.sum_nonneg fun i _ ↦ (hC'0 i).le)
