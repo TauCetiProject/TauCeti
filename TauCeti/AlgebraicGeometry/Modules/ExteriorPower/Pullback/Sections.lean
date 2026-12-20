@@ -24,7 +24,7 @@ universe u
 namespace AlgebraicGeometry.Scheme.Modules
 
 /-- On exterior generators the comparison pulls back each section by the adjunction unit. -/
-lemma pullbackExteriorPowerComparison_app_pullbackSections_mk {X U : Scheme.{u}}
+@[simp↓] lemma pullbackExteriorPowerComparison_app_pullbackSections_mk {X U : Scheme.{u}}
     (j : U ⟶ X) (M : X.Modules) (W : X.Opens)
     {p : ℕ} (m : Fin p → Γ(M, W)) :
     ((Scheme.Modules.pullbackExteriorPowerComparison j p).app M).app (j ⁻¹ᵁ W)

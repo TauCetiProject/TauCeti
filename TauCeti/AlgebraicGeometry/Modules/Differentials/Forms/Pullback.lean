@@ -462,7 +462,7 @@ theorem differentialFormsToPushforward_app_top (p : ℕ)
   rfl
 
 /-- Restriction along a morphism preserves wedges of exact one-forms. -/
-lemma differentialFormsToPushforward_app_wedge (W : X.Opens) (p : ℕ)
+@[simp↓] lemma differentialFormsToPushforward_app_wedge (W : X.Opens) (p : ℕ)
     (v : Fin p → Γ(X, W)) :
     (differentialFormsToPushforward R j p).app W
       ((eqToHom (differentialForms_def R X p).symm).app W
@@ -491,6 +491,24 @@ lemma differentialFormsToPushforward_app_wedge (W : X.Opens) (p : ℕ)
     (cotangentMap R j) (j ⁻¹ᵁ W) (j.pullbackSections M W ∘ m)).trans ?_
   exact congrArg (fun w ↦ (U.relativeDifferentials R).exteriorPowerSections (j ⁻¹ᵁ W) p
     (ModuleCat.exteriorPower.mk w)) (funext fun k ↦ cotangentMap_app_pullbackSections_d R j W (v k))
+
+/-- Restriction to a smaller open preserves wedges of exact one-forms. -/
+lemma differentialForms_map_wedge_d (X : Scheme.{u}) [X.Over (Spec (.of R))]
+    {V W : X.Opens} (h : V ≤ W) (p : ℕ) (v : Fin p → Γ(X, W)) (w : Fin p → Γ(X, V))
+    (hw : ∀ k, X.presheaf.map (homOfLE h).op (v k) = w k) :
+    (differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE h).op
+      ((eqToHom (differentialForms_def R X p).symm).app W
+        ((X.relativeDifferentials R).exteriorPowerSections W p
+          (ModuleCat.exteriorPower.mk (fun k ↦ (X.universalDerivation R).d (X := op W) (v k))))) =
+      (eqToHom (differentialForms_def R X p).symm).app V
+        ((X.relativeDifferentials R).exteriorPowerSections V p
+          (ModuleCat.exteriorPower.mk (fun k ↦
+            (X.universalDerivation R).d (X := op V) (w k)))) := by
+  refine ((eqToHom (differentialForms_def R X p).symm).naturality_apply (homOfLE h) _).symm.trans ?_
+  refine congrArg ((eqToHom (differentialForms_def R X p).symm).app V)
+    (((X.relativeDifferentials R).exteriorPowerSections_restrict_mk (homOfLE h) p _).trans ?_)
+  congr 1; congr 1; funext k
+  exact ((X.universalDerivation R).d_map (homOfLE h).op (v k)).symm.trans (congrArg _ (hw k))
 
 end Pushforward
 
