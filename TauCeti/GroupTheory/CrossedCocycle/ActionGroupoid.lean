@@ -37,7 +37,8 @@ namespace TauCeti.CrossedCocycle
 variable {Γ Q H : Type*} [Monoid Γ] [Group Q] [Group H]
   {β : Q →* MulAut H} {η : Γ →* Q}
 
-/-- The existing equivalence from crossed cocycles to lifts as an equivariant map. -/
+/-- The equivalence `semidirectHomEquiv` from crossed cocycles to lifts of `η`, as an
+`H`-equivariant map. -/
 def semidirectHomEquivariant :
     CrossedCocycle (β.comp η) →[H] {s : Γ →* H ⋊[β] Q // rightHom.comp s = η} where
   toFun := semidirectHomEquiv

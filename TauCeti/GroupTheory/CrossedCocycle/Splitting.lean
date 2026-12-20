@@ -33,15 +33,14 @@ cocycle with values in the dual group `H^∨`.
 * `TauCeti.CrossedCocycle.toSplitting`: the splitting `γ ↦ (c γ, γ)` of `H ⋊[α] Γ`, with inverse
   `GroupExtension.Splitting.toCrossedCocycle`, and `TauCeti.CrossedCocycle.splittingEquiv`, the
   equivalence they define.
-
 * `TauCeti.CrossedCocycle.instMulActionSemidirectLift`: conjugation on lifts by elements of `H`.
-* `TauCeti.CrossedCocycle.semidirectHomEquiv_symm_smul`: inverse equivariance of lifts.
 
 ## Main results
 
+* `TauCeti.CrossedCocycle.semidirectHomEquiv_smul` and
+  `TauCeti.CrossedCocycle.semidirectHomEquiv_symm_smul`: equivariance in both directions.
 * `TauCeti.CrossedCocycle.semidirectLift_smul_apply`: conjugation evaluated at a group element.
 * `TauCeti.CrossedCocycle.toSemidirectHom_map`: the lift of a transformed cocycle.
-
 * `TauCeti.CrossedCocycle.ext_of_closure_eq_top`: crossed cocycles are determined by their
   values on a generating set.
 * `TauCeti.CrossedCocycle.toSemidirectHom_smul` and `TauCeti.CrossedCocycle.toSplitting_smul`:
