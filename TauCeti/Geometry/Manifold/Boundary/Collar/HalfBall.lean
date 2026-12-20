@@ -96,20 +96,27 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn {Ξ : L → ℝ × F} {w : L} {
 
 /-- **Local collars from a map injective on a compact neighbourhood.** Let `B ⊆ L`, `w` a point of
 `B`, and `Ξ : L → ℝ × F` continuous and injective on a compact neighbourhood `N` of `w`, with
-nonnegative first coordinate on `N` and `Ξ w = 0`, such that a point of `N` lies in `B` exactly when
-the first coordinate of `Ξ` vanishes there. If the points `s` of positive first coordinate near `0`
-are values `Ξ (Λ s) = s`, where `Λ s` tends to `w` as `s` tends to `0`, then `w` has an open
-neighbourhood `U` in `B` with a collar `U × [0, 1) → L`, in the sense of `TauCeti.IsCollar`, whose
-points of positive depth lie outside `B`. This is the condition of M. Brown's local collars
+nonnegative first coordinate on `N`, such that a point of `N` lies in `B` exactly when the first
+coordinate of `Ξ` vanishes there. If the points `s` of positive first coordinate near `0` are values
+`Ξ (Λ s) = s`, where `Λ s` tends to `w` as `s` tends to `0` (so that `Ξ w = 0`), then `w` has an
+open neighbourhood `U` in `B` with a collar `U × [0, 1) → L`, in the sense of `TauCeti.IsCollar`,
+whose points of positive depth lie outside `B`. This is the condition of M. Brown's local collars
 (`TauCeti.IsLocallyCollared`) at `w`. -/
 theorem exists_isCollar_of_injOn {B : Set L} {Ξ : L → ℝ × F} {w : B} {N : Set L}
     (hNw : N ∈ 𝓝 (w : L)) (hNc : IsCompact N) (hcont : ContinuousOn Ξ N) (hinj : InjOn Ξ N)
-    (hnonneg : ∀ ρ ∈ N, 0 ≤ (Ξ ρ).1) (hw0 : Ξ w = 0) (hB : ∀ ρ ∈ N, ρ ∈ B ↔ (Ξ ρ).1 = 0)
+    (hnonneg : ∀ ρ ∈ N, 0 ≤ (Ξ ρ).1) (hB : ∀ ρ ∈ N, ρ ∈ B ↔ (Ξ ρ).1 = 0)
     {Λ : ℝ × F → L} (hΛ : Tendsto Λ (𝓝[{s | 0 < s.1}] 0) (𝓝 w))
     (hΞΛ : ∀ᶠ s in 𝓝[{s | 0 < s.1}] 0, Ξ (Λ s) = s) :
     ∃ U : Set B, IsOpen U ∧ w ∈ U ∧
       ∃ col : U × Ico (0 : ℝ) 1 → L, IsCollar (Subtype.val ∘ ((↑) : U → B)) col ∧
         ∀ q, col q ∈ range (Subtype.val : B → L) → (q.2 : ℝ) = 0 := by
+  -- `Ξ w = 0`: `Ξ (Λ s) = s` tends both to `Ξ w` and to `0`, since the open half-space accumulates
+  -- at `0`.
+  have : (𝓝[{s : ℝ × F | 0 < s.1}] 0).NeBot :=
+    mem_closure_iff_nhdsWithin_neBot.1 (setOf_nonneg_fst_subset_closure (le_refl (0 : ℝ)))
+  have hw0 : Ξ w = 0 :=
+    tendsto_nhds_unique (((hcont w (mem_of_mem_nhds hNw)).continuousAt hNw).tendsto.comp hΛ)
+      ((tendsto_id.mono_left nhdsWithin_le_nhds).congr' (hΞΛ.mono fun _ h ↦ h.symm))
   obtain ⟨O, δ, χ, hO, hwO, hON, -, hχ⟩ :=
     exists_homeomorph_Ico_prod_ball_of_injOn hNw hNc hcont hinj hnonneg hw0 hΛ hΞΛ
   obtain ⟨col, hcol, hpos⟩ := hO.exists_isCollar_of_homeomorph_Ico_prod_ball χ

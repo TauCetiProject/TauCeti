@@ -178,23 +178,21 @@ theorem apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords {p r
   obtain ⟨-, t, ht⟩ := hwy i
   exact ht ▸ Flow.isInvariant_unstableSet_inter_stableSet hX.flow p r t hy
 
-/-- **A trajectory is read off its point on any level.** The records `w i` of a trajectory from
-`p` to `r ≠ p` are the points on their levels of the orbit through the upper level point, on any
-level `d`, of one of them. -/
-theorem apply_eq_levelPoint_upperLevelPoint {p r : M} (hpr : p ≠ r) {c : ι → ℝ} {w : ι → M}
-    (hw : w ∈ hX.morseTrajectoryRecords p r c) (i₀ i : ι) (d : ℝ) :
-    w i = hX.levelPoint (c i) (hX.upperLevelPoint d (w i₀)) := by
-  obtain ⟨y, hy, hyw⟩ := hX.mem_morseTrajectoryRecords.1 hw
+/-- **A trajectory is read off any point of its orbit.** The records `w i` of a trajectory from
+`p` to `r ≠ p` are the points on their levels of the orbit through one of them. -/
+theorem apply_eq_levelPoint_flow {p r : M} (hpr : p ≠ r) {c : ι → ℝ} {w : ι → M}
+    (hw : w ∈ hX.morseTrajectoryRecords p r c) (i₀ i : ι) (t : ℝ) :
+    w i = hX.levelPoint (c i) (hX.flow t (w i₀)) := by
+  obtain ⟨y, -, hyw⟩ := hX.mem_morseTrajectoryRecords.1 hw
   obtain ⟨t₀, ht₀⟩ := (hyw i₀).2
-  obtain ⟨t, ht⟩ := (hyw i).2
-  obtain ⟨s, hs⟩ := hX.exists_upperLevelPoint_eq_flow d (w i₀)
-  have hU := hX.upperLevelPoint_mem_unstableSet_inter_stableSet
-    (ht₀ ▸ hX.flow.isInvariant_unstableSet_inter_stableSet p r t₀ hy) d
-  have hflow : hX.flow (t - (s + t₀)) (hX.upperLevelPoint d (w i₀)) = w i := by
-    rw [hs, ← ht₀, ← Flow.map_add, ← Flow.map_add, ← ht]
+  obtain ⟨t', ht'⟩ := (hyw i).2
+  have hU := hX.apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords hw i₀
+  have hflow : hX.flow (t' - t₀) (w i₀) = w i := by
+    rw [← ht₀, ← Flow.map_add, ← ht']
     congr 1
     ring
-  rw [hX.levelPoint_eq hpr hU (t := t - (s + t₀)) (by rw [hflow, (hyw i).1]), hflow]
+  have hlev : f (hX.flow (t' - t₀) (w i₀)) = c i := by rw [hflow, (hyw i).1]
+  rw [hX.levelPoint_flow hpr hU ⟨_, hlev⟩, hX.levelPoint_eq hpr hU hlev, hflow]
 
 /-- The points of a record of a trajectory from `p` to `r` lie in the stable set of `r`. -/
 theorem apply_mem_stableSet_of_mem_morseTrajectoryRecords {p r : M} {c : ι → ℝ} {w : ι → M}
