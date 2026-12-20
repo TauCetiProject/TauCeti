@@ -37,9 +37,9 @@ assumed. Its case of the real inner product and `R = ℤ` is
 `ZLattice.dual_map_orthogonalProjectionOnto`.
 
 For an `ε`-hermitian form, `B y x = ε σ (B x y)` with `ε = ±1`, membership in the dual may be
-tested with `x` in either argument (`LinearMap.mem_dualSubmodule_iff_flip`). If moreover `σ` is
-an involution and `e` spans `V` over a field `K` with `B e e ≠ 0`, the dual of the line `R e` is
-the line `R (B e e)⁻¹ e` (`LinearMap.dualSubmodule_span_singleton`).
+tested with `x` in either argument (`LinearMap.mem_dualSubmodule_iff_flip`). If moreover `e`
+spans `V` over a field `K` with `B e e ≠ 0`, the dual of the line `R e` is the line
+`R (B e e)⁻¹ e` (`LinearMap.dualSubmodule_span_singleton`).
 
 ## Main definitions
 
@@ -265,38 +265,31 @@ variable {R K V : Type*} [CommRing R] [Field K] [Algebra R K]
   [AddCommGroup V] [Module K V] [Module R V] [IsScalarTower R K V] {σ : K →+* K}
   {B : V →ₛₗ[σ] V →ₗ[K] K} {hσ : ∀ r : R, σ (algebraMap R K r) ∈ (1 : Submodule R K)}
 
-/-- **The dual of a lattice of rank one.** Let `σ` be an involution, `B` an `ε`-hermitian form
-and `e` a vector spanning `V` over `K` with `B e e ≠ 0`. The dual of the `R`-line through `e` is
-the `R`-line through `(B e e)⁻¹ • e`. For `B e e = ϖ ^ a` with `ϖ` a uniformizer, this is the
-line through `ϖ ^ (-a) • e`. -/
-theorem dualSubmodule_span_singleton (hσ₂ : ∀ a, σ (σ a) = a) {ε : ℤˣ}
-    (hB : ∀ v w, B w v = ε • σ (B v w)) {e : V} (he : K ∙ e = ⊤) (hee : B e e ≠ 0) :
+/-- **The dual of a lattice of rank one.** Let `B` be an `ε`-hermitian form and `e` a vector
+spanning `V` over `K` with `B e e ≠ 0`. The dual of the `R`-line through `e` is the `R`-line
+through `(B e e)⁻¹ • e`. For `B e e = ϖ ^ a` with `ϖ` a uniformizer, this is the line through
+`ϖ ^ (-a) • e`. -/
+theorem dualSubmodule_span_singleton {ε : ℤˣ} (hB : ∀ v w, B w v = ε • σ (B v w)) {e : V}
+    (he : K ∙ e = ⊤) (hee : B e e ≠ 0) :
     B.dualSubmodule hσ (R ∙ e) = R ∙ (B e e)⁻¹ • e := by
-  -- Both signs `ε = ±1` give `σ (B e e) = ε • B e e`, and `ε • ε • a = a`.
-  have hεε (a : K) : ε • ε • a = a := by
-    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
-  have hσe : σ (B e e) = ε • B e e := by
-    conv_rhs => rw [hB e e, hεε]
+  -- `B v w ∈ R` implies `B w v = ε • σ (B v w) ∈ R`, since `σ` maps `R` into `R`.
+  have hflip (v w : V) (h : B v w ∈ (1 : Submodule R K)) : B w v ∈ (1 : Submodule R K) := by
+    obtain ⟨r, hr⟩ := Submodule.mem_one.1 h
+    rw [hB, ← hr, Units.smul_def]
+    exact Submodule.smul_of_tower_mem _ _ (hσ r)
   ext x
   rw [mem_dualSubmodule_span_singleton, Submodule.mem_span_singleton]
   constructor
   · intro h
     obtain ⟨c, rfl⟩ := (Submodule.span_singleton_eq_top_iff K e).1 he x
-    rw [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul] at h
-    obtain ⟨t, ht⟩ := Submodule.mem_one.1 h
-    obtain ⟨s, hs⟩ := Submodule.mem_one.1 (hσ t)
-    refine ⟨ε • s, ?_⟩
-    -- `ε • s` maps to `ε • σ (σ c * B e e) = c * B e e`.
-    have hs' : algebraMap R K (ε • s) = c * B e e := by
-      rw [Units.smul_def, map_zsmul, ← Units.smul_def, hs, ht, map_mul, hσ₂, hσe,
-        mul_smul_comm, hεε]
-    rw [← algebraMap_smul K, hs', smul_smul, mul_assoc, mul_inv_cancel₀ hee, mul_one]
+    obtain ⟨r, hr⟩ := Submodule.mem_one.1 (hflip _ _ h)
+    refine ⟨r, ?_⟩
+    rw [map_smul, smul_eq_mul] at hr
+    rw [← algebraMap_smul K, hr, smul_smul, mul_assoc, mul_inv_cancel₀ hee, mul_one]
   · rintro ⟨r, rfl⟩
-    obtain ⟨s, hs⟩ := Submodule.mem_one.1 (hσ r)
-    refine Submodule.mem_one.2 ⟨ε • s, ?_⟩
-    rw [← algebraMap_smul K r, smul_smul, B.map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul,
-      map_mul, map_inv₀, hσe, Units.smul_def, map_zsmul, hs]
-    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp [mul_assoc, inv_mul_cancel₀ hee]
+    refine hflip _ _ (Submodule.mem_one.2 ⟨r, ?_⟩)
+    rw [← algebraMap_smul K r, smul_smul, map_smul, smul_eq_mul, mul_assoc,
+      inv_mul_cancel₀ hee, mul_one]
 
 end RankOne
 

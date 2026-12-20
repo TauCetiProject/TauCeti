@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Lattice
 public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Basic
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.Algebra.Module.Lattice.LengthIndex
 
 /-!
@@ -75,16 +76,11 @@ variable {K V W : Type*} [CommRing K] [StarRing K] [AddCommGroup V] [Module K V]
   [AddCommGroup W] [Module K W] {R : Subring K} {H : V →ₛₗ[starRingEnd K] V →ₗ[K] K}
   {G : W →ₛₗ[starRingEnd K] W →ₗ[K] K}
 
-omit [StarRing K] in
-/-- An element of `K` lies in the `R`-submodule `1` of `K` exactly when it lies in `R`. -/
-private theorem mem_one_iff {a : K} : a ∈ (1 : Submodule R K) ↔ a ∈ R :=
-  Submodule.mem_one.trans ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun h ↦ ⟨⟨a, h⟩, rfl⟩⟩
-
 /-- The involution maps `R` into itself, the hypothesis under which `LinearMap.dualSubmodule`
 is an `R`-submodule. -/
 theorem starRingEnd_algebraMap_mem_one (L : IntegralHermitianLattice R H) (r : R) :
     starRingEnd K (algebraMap R K r) ∈ (1 : Submodule R K) :=
-  mem_one_iff.2 (L.star_mem r.property)
+  Subring.mem_one_submodule_iff.2 (L.star_mem r.property)
 
 /-- The **dual** `L^∨ = {x ∈ V | H x y ∈ R for all y ∈ L}` of an integral Hermitian lattice. -/
 def dual (L : IntegralHermitianLattice R H) : Submodule R V :=
@@ -99,14 +95,14 @@ theorem dual_def (L : IntegralHermitianLattice R H) :
 lie in `R`. -/
 theorem mem_dual_iff (L : IntegralHermitianLattice R H) {x : V} :
     x ∈ L.dual ↔ ∀ y ∈ L.carrier, H x y ∈ R := by
-  simp only [dual_def, LinearMap.mem_dualSubmodule, mem_one_iff]
+  simp only [dual_def, LinearMap.mem_dualSubmodule, Subring.mem_one_submodule_iff]
 
 /-- Membership in the dual may be tested with the vector in the second argument of `H`. -/
 theorem mem_dual_iff_right (L : IntegralHermitianLattice R H) {x : V} :
     x ∈ L.dual ↔ ∀ y ∈ L.carrier, H y x ∈ R := by
   rw [dual_def, LinearMap.mem_dualSubmodule_iff_flip (ε := 1)
     (fun v w ↦ by rw [one_smul, L.isSymm.eq])]
-  simp only [mem_one_iff]
+  simp only [Subring.mem_one_submodule_iff]
 
 /-- An integral lattice lies in its dual. -/
 theorem carrier_le_dual (L : IntegralHermitianLattice R H) : L.carrier ≤ L.dual :=
@@ -117,24 +113,28 @@ theorem carrier_le_dual (L : IntegralHermitianLattice R H) : L.carrier ≤ L.dua
 theorem dual_map (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] W)
     (he : ∀ x y, G (e x) (e y) = H x y) :
     (L.map e he).dual = L.dual.map ((e : V →ₗ[K] W).restrictScalars R) := by
-  rw [dual_def, dual_def, carrier_map, H.dualSubmodule_map _ G
-    (g := ((e.symm : W →ₗ[K] V).restrictScalars R))
-    (fun w v ↦ by simpa using (he (e.symm w) v)) L.carrier]
-  exact Submodule.comap_equiv_eq_map_symm (e.symm.restrictScalars R) _
+  rw [dual_def, dual_def, carrier_map, ← LinearEquiv.restrictScalars_toLinearMap,
+    H.dualSubmodule_map _ G (g := ((e.restrictScalars R).symm : W →ₗ[R] V))
+      (fun w v ↦ by simpa using (he (e.symm w) v)) L.carrier,
+    Submodule.map_equiv_eq_comap_symm]
 
 /-- An integral Hermitian lattice is **self-dual** when it equals its dual. -/
 def IsSelfDual (L : IntegralHermitianLattice R H) : Prop :=
   L.dual = L.carrier
 
+/-- `L` is self-dual exactly when its dual equals its carrier. -/
+theorem isSelfDual_iff (L : IntegralHermitianLattice R H) : L.IsSelfDual ↔ L.dual = L.carrier :=
+  Iff.rfl
+
 /-- Since `L ≤ L^∨` always holds, `L` is self-dual as soon as `L^∨ ≤ L`. -/
 theorem isSelfDual_iff_dual_le (L : IntegralHermitianLattice R H) :
     L.IsSelfDual ↔ L.dual ≤ L.carrier :=
-  ⟨le_of_eq, fun h ↦ le_antisymm h L.carrier_le_dual⟩
+  L.isSelfDual_iff.trans ⟨le_of_eq, fun h ↦ le_antisymm h L.carrier_le_dual⟩
 
 /-- On the zero space every lattice is self-dual. -/
 theorem isSelfDual_of_subsingleton [Subsingleton V] (L : IntegralHermitianLattice R H) :
     L.IsSelfDual :=
-  Subsingleton.elim _ _
+  L.isSelfDual_iff.2 (Subsingleton.elim _ _)
 
 /-- The **discriminant module** `L^∨ / L` of an integral Hermitian lattice. -/
 abbrev DiscriminantModule (L : IntegralHermitianLattice R H) : Type _ :=
@@ -143,8 +143,7 @@ abbrev DiscriminantModule (L : IntegralHermitianLattice R H) : Type _ :=
 /-- A lattice is self-dual exactly when its discriminant module is trivial. -/
 theorem isSelfDual_iff_subsingleton (L : IntegralHermitianLattice R H) :
     L.IsSelfDual ↔ Subsingleton L.DiscriminantModule := by
-  rw [isSelfDual_iff_dual_le, Submodule.Quotient.subsingleton_iff, eq_top_iff]
-  refine ⟨fun h x _ ↦ h x.property, fun h x hx ↦ h (Submodule.mem_top (x := ⟨x, hx⟩))⟩
+  rw [isSelfDual_iff_dual_le, Submodule.Quotient.subsingleton_iff, Submodule.submoduleOf_eq_top]
 
 end CommRing
 
@@ -174,7 +173,7 @@ theorem dual_eq_span_singleton (L : IntegralHermitianLattice R H) {e : V}
     (hL : L.carrier = R ∙ e) (he : K ∙ e = ⊤) (hee : H e e ≠ 0) :
     L.dual = R ∙ (H e e)⁻¹ • e := by
   rw [dual_def, hL]
-  exact LinearMap.dualSubmodule_span_singleton (ε := 1) (fun a ↦ star_star a)
+  exact LinearMap.dualSubmodule_span_singleton (ε := 1)
     (fun v w ↦ by rw [one_smul, L.isSymm.eq]) he hee
 
 /-- **Self-dual lattices of rank one.** If `e` spans `V` and `H e e ≠ 0`, a lattice with carrier
@@ -184,7 +183,7 @@ theorem isSelfDual_iff_inv_mem (L : IntegralHermitianLattice R H) {e : V}
     L.IsSelfDual ↔ (H e e)⁻¹ ∈ R := by
   have he0 : e ≠ 0 := fun h ↦ hee (by simp [h])
   have hemem : e ∈ L.carrier := hL ▸ Submodule.mem_span_singleton_self e
-  rw [IsSelfDual, L.dual_eq_span_singleton hL he hee, hL]
+  rw [isSelfDual_iff, L.dual_eq_span_singleton hL he hee, hL]
   constructor
   · intro h
     -- `(H e e)⁻¹ e ∈ R e` writes `(H e e)⁻¹ e = r e`, so `(H e e)⁻¹ = r ∈ R`.
@@ -239,7 +238,8 @@ theorem exists_maximalIdeal_pow_le_annihilator (L : IntegralHermitianLattice R H
     (Module.Finite.iff_fg.1 (Submodule.IsLattice.finite (A := K) L.dual))
   refine ⟨n, fun r hr ↦ Module.mem_annihilator.2 fun q ↦ ?_⟩
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_submoduleOf,
+    Submodule.coe_smul]
   exact hn (Submodule.smul_mem_smul hr x.property)
 
 end DiscreteValuationRing
