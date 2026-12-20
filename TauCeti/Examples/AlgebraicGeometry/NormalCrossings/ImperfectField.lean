@@ -111,8 +111,8 @@ theorem not_isReduced_baseChange_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a
       hpb.isoPullback.hom = ofIdealSpec J := by
     rw [← comap_comp, hpb.isoPullback_hom_fst, powSubCDivisor, comap_ofIdealSpec,
       Ideal.map_span, Set.image_singleton]
-    -- The polynomial algebra structure acts by mapping coefficients along AdjoinRoot.of.
-    rfl
+    simp only [J, CommRingCat.hom_ofHom, Polynomial.algebraMap_def, Polynomial.coe_mapRingHom,
+      AdjoinRoot.algebraMap_eq, P]
   let v := subschemeMap (ofIdealSpec J) _ hpb.isoPullback.hom (le_map_iff_comap_le.mpr hcomap.le)
   have : IsIso v := ((powSubCDivisor p a).comap _).isIso_subschemeMap_of_comap_eq _ hcomap
     (by rw [Set.range_eq_univ.mpr hpb.isoPullback.hom.surjective]; exact Set.subset_univ _)
@@ -160,8 +160,7 @@ theorem isRelativeStrictNormalCrossings_origin :
     { n := 1, r := 1, le := le_rfl, coord := e.toRingHom
       coord_comp_C := RingHom.ext fun a ↦ e.commutes a
       etale := RingHom.Etale.of_bijective e.bijective
-      ideal_eq := by simp only [Fin.prod_univ_one]; congr 2; ext n; simp [e, MvPolynomial.X,
-        Polynomial.coeff_X] }
+      ideal_eq := by simp only [Fin.prod_univ_one]; congr 2; simp [e] }
 
 /-- `k = 𝔽_p(X)` separates strict normal crossings (`V(Y^p - X)`) from relative ones (`V(Y)`). -/
 theorem isStrictNormalCrossings_and_not_isRelativeNormalCrossings_powSubC_ratFunc
