@@ -7,6 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Opposites
 public import Mathlib.CategoryTheory.Linear.Yoneda
+public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Algebra
+public import Mathlib.Algebra.Algebra.Opposite
 import Mathlib.Algebra.Category.Grp.Limits
 import Mathlib.Algebra.Category.ModuleCat.Limits
 import Mathlib.CategoryTheory.Limits.Yoneda
@@ -56,5 +59,21 @@ instance preservesLimits_linearYoneda_obj (Y : C) :
 instance preservesColimits_linearYoneda_obj_rightOp (Y : C) :
     PreservesColimitsOfSize.{t, t'} ((linearYoneda k C).obj Y).rightOp :=
   preservesColimitsOfSize_rightOp _
+
+end CategoryTheory
+
+open scoped ModuleCat.Algebra
+
+namespace CategoryTheory
+
+/-- The endomorphism-module Hom functor respects the base field action. -/
+instance instLinearPreadditiveCoyonedaObj {C : Type*} [Category* C] [Preadditive C]
+    (k : Type*) [CommSemiring k] [Linear k C] (G : C) : (preadditiveCoyonedaObj G).Linear k where
+  map_smul {X Y} f r := by
+    ext h
+    let h' : G ⟶ X := h
+    -- The base field acts on the bundled Hom module through the endomorphism algebra.
+    change h' ≫ (r • f) = (algebraMap k (End G)ᵐᵒᵖ r).unop.asHom ≫ (h' ≫ f)
+    simp [Algebra.algebraMap_eq_smul_one]
 
 end CategoryTheory
