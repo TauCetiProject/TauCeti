@@ -16,14 +16,14 @@ loop group `LG(R) = G(R⸨t⸩)` and positive loop group `L⁺G(R) = G(R⟦t⟧)
 `R ↦ LG(R) / L⁺G(R)` is `TauCeti.CategoryTheory.cosetPresheaf (positiveLoopToLoop k H)`, and the
 affine Grassmannian is its sheafification.
 
-This file proves that the presheaf quotient is separated: for an injective map `R → S`, the map
-`LG(R) / L⁺G(R) → LG(S) / L⁺G(S)` is injective. Faithfully flat maps are injective, so the
-presheaf quotient embeds in its sheafification for the topologies that they define.
+This file proves that for an injective map `R → S`, the map `LG(R) / L⁺G(R) → LG(S) / L⁺G(S)` is
+injective. This is the input to `TauCeti.CategoryTheory.cosetPresheaf.isSeparated_iff` for the
+topologies whose covers are injective. Separatedness for a topology is not proved here.
 
 ## Main declarations
 
-* `TauCeti.HopfAlgebra.cosetPresheaf_positiveLoopToLoop_map_injective`: the presheaf quotient is
-  separated.
+* `TauCeti.HopfAlgebra.cosetPresheaf_positiveLoopToLoop_map_injective`: an injective map of
+  coefficient algebras induces an injective map on the cosets.
 
 ## References
 
@@ -42,8 +42,8 @@ namespace TauCeti.HopfAlgebra
 
 variable {k : Type u} [CommRing k] {H : Type v} [Semiring H] [_root_.HopfAlgebra k H]
 
-/-- **The presheaf quotient `LG / L⁺G` is separated for injective maps**: an injective map of
-coefficient algebras induces an injective map on the cosets. -/
+/-- **Injectivity on the cosets `LG / L⁺G`**: an injective map of coefficient algebras induces an
+injective map on the cosets. -/
 theorem cosetPresheaf_positiveLoopToLoop_map_injective {R S : CommAlgCat.{w} k} {f : R ⟶ S}
     (hf : Function.Injective f) :
     Function.Injective ((CategoryTheory.cosetPresheaf.{w'} (positiveLoopToLoop k H)).map f) :=
