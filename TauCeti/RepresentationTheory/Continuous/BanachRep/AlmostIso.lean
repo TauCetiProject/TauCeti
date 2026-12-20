@@ -464,27 +464,41 @@ section Prod
 
 variable {T : BanachRep.{w} 𝕜 G} (e : AlmostIso X Y) (d : AlmostIso Z T)
 
+/-- The coordinatewise quotient map on the target of the product. -/
+private noncomputable def prodQuotientπ :
+    BanachRep.prod Y T ⟶ BanachRep.prod
+      (quotient Y _ e.right_invariant e.right.isClosed_of_finiteDimensional)
+      (quotient T _ d.right_invariant d.right.isClosed_of_finiteDimensional) :=
+  prodMap (quotientπ Y _ e.right_invariant e.right.isClosed_of_finiteDimensional)
+    (quotientπ T _ d.right_invariant d.right.isClosed_of_finiteDimensional)
+
+/-- Identifies the quotient by the kernel of the coordinatewise map with its target. -/
+private noncomputable def prodQuotientIso :
+    quotient _ _ (ker_invariant (e.prodQuotientπ d)) (e.prodQuotientπ d).hom.isClosed_ker ≅
+      BanachRep.prod (quotient Y _ e.right_invariant e.right.isClosed_of_finiteDimensional)
+        (quotient T _ d.right_invariant d.right.isClosed_of_finiteDimensional) :=
+  have := isIso_quotientDesc_ker (e.prodQuotientπ d)
+    (prodMap_surjective (quotientπ_surjective _ _ _ _) (quotientπ_surjective _ _ _ _))
+  asIso (quotientDesc _ _ (ker_invariant (e.prodQuotientπ d))
+    (e.prodQuotientπ d).hom.isClosed_ker (e.prodQuotientπ d) fun _ hx => hx)
+
 /-- The product of two almost isomorphisms, obtained by mapping both products onto
 the common target `(Y ⧸ e.right) × (T ⧸ d.right)`. -/
 noncomputable def prod : AlmostIso (BanachRep.prod X Z) (BanachRep.prod Y T) :=
   let l := prodMap e.proj d.proj
-  let r := prodMap (quotientπ Y _ e.right_invariant e.right.isClosed_of_finiteDimensional)
-    (quotientπ T _ d.right_invariant d.right.isClosed_of_finiteDimensional)
   have := isIso_quotientDesc_ker l (prodMap_surjective e.proj_surjective d.proj_surjective)
-  have := isIso_quotientDesc_ker r
-    (prodMap_surjective (quotientπ_surjective _ _ _ _) (quotientπ_surjective _ _ _ _))
   { left := LinearMap.ker l.hom.toLinearMap
-    right := LinearMap.ker r.hom.toLinearMap
+    right := LinearMap.ker (e.prodQuotientπ d).hom.toLinearMap
     finiteDimensional_left := by
       rw [prodMap_hom, ContinuousLinearMap.coe_prodMap]
       infer_instance
     finiteDimensional_right := by
-      rw [prodMap_hom, ContinuousLinearMap.coe_prodMap]
+      rw [prodQuotientπ, prodMap_hom, ContinuousLinearMap.coe_prodMap]
       infer_instance
     left_invariant := ker_invariant l
-    right_invariant := ker_invariant r
+    right_invariant := ker_invariant (e.prodQuotientπ d)
     iso := asIso (quotientDesc _ _ (ker_invariant l) l.hom.isClosed_ker l fun _ hx => hx) ≪≫
-      (asIso (quotientDesc _ _ (ker_invariant r) r.hom.isClosed_ker r fun _ hx => hx)).symm }
+      (e.prodQuotientIso d).symm }
 
 @[simp]
 theorem prod_left : (e.prod d).left = e.left.prod d.left := by
@@ -493,8 +507,15 @@ theorem prod_left : (e.prod d).left = e.left.prod d.left := by
 
 @[simp]
 theorem prod_right : (e.prod d).right = e.right.prod d.right := by
-  simp only [prod, prodMap_hom, ContinuousLinearMap.coe_prodMap, LinearMap.ker_prodMap]
+  simp only [prod, prodQuotientπ, prodMap_hom, ContinuousLinearMap.coe_prodMap,
+    LinearMap.ker_prodMap]
   rw [ker_quotientπ, ker_quotientπ]
+
+private theorem prod_proj_comp_prodQuotientIso_hom :
+    (e.prod d).proj ≫ (e.prodQuotientIso d).hom = prodMap e.proj d.proj := by
+  rw [proj_def]
+  simp only [prod, Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  exact quotientπ_comp_quotientDesc _ _ (ker_invariant _) _ _ (fun _ hx => hx)
 
 /-- A pair represents the image under the product projection precisely when each
 coordinate represents the image under the corresponding projection. -/
@@ -502,24 +523,16 @@ coordinate represents the image under the corresponding projection. -/
 theorem prod_proj_hom_apply_eq_iff (x : X × Z) (y : Y × T) :
     (e.prod d).proj.hom x = Submodule.Quotient.mk y ↔
       e.proj.hom x.1 = Submodule.Quotient.mk y.1 ∧ d.proj.hom x.2 = Submodule.Quotient.mk y.2 := by
-  let r := prodMap (quotientπ Y _ e.right_invariant e.right.isClosed_of_finiteDimensional)
-    (quotientπ T _ d.right_invariant d.right.isClosed_of_finiteDimensional)
-  have := isIso_quotientDesc_ker r
-    (prodMap_surjective (quotientπ_surjective _ _ _ _) (quotientπ_surjective _ _ _ _))
-  let f := quotientDesc _ _ (ker_invariant r) r.hom.isClosed_ker r fun _ hx => hx
-  have h : (e.prod d).proj ≫ f = prodMap e.proj d.proj := by
-    rw [proj_def]
-    simp only [prod, f, r, Iso.trans_hom, Iso.symm_hom, Category.assoc, asIso_inv,
-      IsIso.inv_hom_id, Category.comp_id]
-    exact quotientπ_comp_quotientDesc _ _ (ker_invariant _) _ _ (fun _ hx => hx)
-  have hx : f.hom ((e.prod d).proj.hom x) = (prodMap e.proj d.proj).hom x := congr(($h).hom x)
-  have hy : f.hom (Submodule.Quotient.mk y) = r.hom y := by
-    rw [← quotientπ_hom_apply _ _ (ker_invariant r) r.hom.isClosed_ker]
-    exact quotientDesc_hom_quotientπ_hom _ _ _ _ r (fun _ hy => hy) y
-  refine Iff.trans (bijective_of_isIso f).1.eq_iff.symm ?_
+  have hx := congr($(e.prod_proj_comp_prodQuotientIso_hom d).hom x)
+  have hy : (e.prodQuotientIso d).hom.hom (Submodule.Quotient.mk y) =
+      (e.prodQuotientπ d).hom y := by
+    rw [← quotientπ_hom_apply _ _ (ker_invariant (e.prodQuotientπ d))
+      (e.prodQuotientπ d).hom.isClosed_ker]
+    exact quotientDesc_hom_quotientπ_hom _ _ _ _ (e.prodQuotientπ d) (fun _ hy => hy) y
+  refine Iff.trans (bijective_of_isIso (e.prodQuotientIso d).hom).1.eq_iff.symm ?_
   refine (Iff.of_eq (congrArg₂ Eq hx hy)).trans ?_
-  simp only [r, prodMap_hom, ContinuousLinearMap.coe_prodMap', Prod.map, Prod.mk.injEq]
-  rw [quotientπ_hom_apply, quotientπ_hom_apply]
+  rw [prodQuotientπ, prodMap_hom_apply, prodMap_hom_apply, Prod.mk.injEq,
+    quotientπ_hom_apply, quotientπ_hom_apply]
 
 /-- Heights add under binary products. -/
 @[simp]
