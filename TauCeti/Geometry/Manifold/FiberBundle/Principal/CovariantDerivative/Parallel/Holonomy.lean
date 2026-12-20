@@ -35,8 +35,8 @@ holonomies is the value at `x₀` of a parallel section. So evaluation at `x₀`
 
 This is the Lie algebra counterpart of the identification of the stabilizer of `A` in the gauge
 group with the centralizer of its holonomy
-(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizer`), and it is proved by
-the same construction. The parallel section with value `v` at `x₀` is the horizontal extension
+(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizer`). The parallel section
+with value `v` at `x₀` is the horizontal extension
 (`TauCeti.PrincipalBundle.horizontalExtension`) of the map `k ↦ Ad(k⁻¹) v`, which takes the value
 `Ad(k⁻¹) v` at `z · k` for every parallel transport `z` of `x₀`. This map is invariant under left
 multiplication by the holonomies at `x₀` because they fix `v`, so its horizontal extension is a
