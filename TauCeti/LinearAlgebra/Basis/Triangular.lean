@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.OfTriangular
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Order.Preorder.Finite
 
@@ -182,12 +183,8 @@ theorem det_eq_prod_of_sub_smul_mem_span_image_apply_lt [Preorder α] (b : Basis
     (f : ι → α) {v : ι → M} {c : ι → R}
     (hv : ∀ i, v i - c i • b i ∈ span R (b '' {j | f j < f i})) : b.det v = ∏ i, c i := by
   -- The coordinates of `v i` at the indices `j` with `¬f j < f i` are those of `c i • b i`.
-  have hrepr (i j : ι) (hij : ¬f j < f i) : b.repr (v i) j = c i * Finsupp.single i 1 j := by
-    have h0 : b.repr (v i - c i • b i) j = 0 := by
-      by_contra h
-      exact hij (b.mem_span_image.1 (hv i) (Finsupp.mem_support_iff.2 h))
-    rwa [map_sub, map_smul, sub_apply, smul_apply, repr_self, smul_eq_mul,
-      sub_eq_zero] at h0
+  have hrepr (i j : ι) (hij : ¬f j < f i) : b.repr (v i) j = c i * Finsupp.single i 1 j :=
+    b.repr_apply_of_sub_smul_mem_span_image_apply_lt f hij (hv i)
   -- The matrix of `v` in `b` is block triangular for an injective ranking refining `f`.
   obtain ⟨g, hg_inj, hlt⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt f
   have htri : (b.toMatrix v).BlockTriangular g := by

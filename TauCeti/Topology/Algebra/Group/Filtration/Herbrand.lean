@@ -8,28 +8,35 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+public import TauCeti.GroupTheory.Index.Supremum
 public import TauCeti.Topology.Algebra.Group.Filtration.Equiv
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 # Herbrand functions of a subgroup of a filtered group
 
-Let `F` be a filtration of a group `G` and `H` a subgroup of finite index, for instance an open
-subgroup of a compact group. For `t ∈ ℝ` the subgroup `G(t)·H`, which is `F t ⊔ H` because the
-step is normal, contains `H`, so its index `[G : G(t)·H]` is finite. It increases with `t`, from
-`f_H = [G : G(0)·H]` at `t = 0` to at most `[G : H]`. The **Herbrand function** of `H` is
+Let `F` be a filtration of a group `G` and `H` a subgroup such that every `G(t)·H` has finite
+index. This holds when `H` has finite index, for instance for an open subgroup of a compact group,
+but also for the closed subgroup `G_L` of `G_K` attached to an infinite arithmetically profinite
+extension `L/K` of local fields. The subgroup `G(t)·H` is `F t ⊔ H`, because the step is normal.
+Its index `[G : G(t)·H]` increases with `t`, from `f_H = [G : G(0)·H]` at `t = 0`, and is at most
+`[G : H]` when that is finite. The **Herbrand function** of `H` is
 
 `ψ_H(u) = u` for `u ≤ 0`, and `ψ_H(u) = (1/f_H) ∫_0^u [G : G(t)·H] dt` for `u ≥ 0`.
 
 On the absolute Galois group of a local field `K` with its upper filtration, and `H = G_L` for a
 finite separable extension `L/K`, the index `f_H` is the residue degree of `L/K` and `ψ_H` is
-Serre's function `ψ_{L/K}`, which converts the upper numbering of `G_K` into that of `G_L`. Here
-`ψ_H` is attached to an abstract filtered group, which is what the restriction of a filtration to
-an open subgroup and its compatibility with filtered isomorphisms need.
+Serre's function `ψ_{L/K}`, which converts the upper numbering of `G_K` into that of `G_L`. For
+`L/K` infinite arithmetically profinite, `ψ_{G_L}` is Wintenberger's `ψ_{L/K}`. Here `ψ_H` is
+attached to an abstract filtered group, which is what the restriction of a filtration to an open
+subgroup and its compatibility with filtered isomorphisms need.
 
-The integrand lies between `f_H` and `[G : H]` on `[0, ∞)`, so `ψ_H` has slope between `1` and
-`[G : H] / f_H`: it is strictly increasing and Lipschitz, and since `ψ_H(u) = u` for `u ≤ 0` and
-`ψ_H(u) ≥ u` for `u ≥ 0`, it is an order automorphism of `ℝ`, whose inverse is `φ_H`. On an
+The integrand is at least `f_H` on `[0, ∞)`, so `ψ_H` has slope at least `1`, and since
+`ψ_H(u) = u` for `u ≤ 0` and `ψ_H(u) ≥ u` for `u ≥ 0`, it is a strictly increasing bijection of
+`ℝ`, an order automorphism whose inverse is `φ_H`. On `(-∞, u]` the function `ψ_H` sees `H` only
+through `G(u)·H`: it agrees there with `ψ_{H'}` for every `H ≤ H' ≤ G(u)·H`, for instance with
+`ψ_{G(u)·H}`, of finite index. So `ψ_H` is Lipschitz on `(-∞, u]` with constant
+`[G : G(u)·H] / f_H`, and globally with constant `[G : H] / f_H` when `H` has finite index. On an
 interval where the index `[G : G(t)·H]` is constant, `ψ_H` is affine. The function `ψ_H` depends
 only on the indices `[G : G(t)·H]` for `t ≥ 0`, so a continuous isomorphism that preserves the
 steps of index `t ≥ 0` and carries `H` onto `H'` identifies `ψ_H` with `ψ_{H'}`.
@@ -37,18 +44,25 @@ steps of index `t ≥ 0` and carries `H` onto `H'` identifies `ψ_H` with `ψ_{H
 ## Main definitions
 
 * `TauCeti.GroupFiltration.herbrandPsi`: the Herbrand function `ψ_H` of a subgroup `H`.
-* `TauCeti.GroupFiltration.herbrandPsiOrderIso`: `ψ_H` as an order automorphism of `ℝ` when `H`
-  has finite index; its inverse is `φ_H`.
+* `TauCeti.GroupFiltration.herbrandPsiOrderIso`: `ψ_H` as an order automorphism of `ℝ` when every
+  `G(t)·H` has finite index; its inverse is `φ_H`.
 
 ## Main results
 
+* `TauCeti.GroupFiltration.eqOn_herbrandPsi_of_index_eq`,
+  `TauCeti.GroupFiltration.eqOn_herbrandPsi_of_le_of_le_sup`: `ψ_H` on `(-∞, u]` depends only on
+  the indices `[G : G(t)·H]` for `0 ≤ t ≤ u`, so it is unchanged by enlarging `H` inside `G(u)·H`.
 * `TauCeti.GroupFiltration.sub_le_herbrandPsi_sub`,
-  `TauCeti.GroupFiltration.herbrandPsi_sub_le`: the slope of `ψ_H` lies between `1` and
-  `[G : H] / f_H`.
+  `TauCeti.GroupFiltration.herbrandPsi_sub_le`: the slope of `ψ_H` is at least `1`, and at most
+  `[G : H] / f_H` when `H` has finite index.
 * `TauCeti.GroupFiltration.strictMono_herbrandPsi`,
-  `TauCeti.GroupFiltration.lipschitzWith_herbrandPsi`,
-  `TauCeti.GroupFiltration.surjective_herbrandPsi`: `ψ_H` is a strictly increasing Lipschitz
-  bijection of `ℝ`.
+  `TauCeti.GroupFiltration.continuous_herbrandPsi`,
+  `TauCeti.GroupFiltration.surjective_herbrandPsi`: `ψ_H` is a strictly increasing continuous
+  bijection of `ℝ` when every `G(t)·H` has finite index.
+* `TauCeti.GroupFiltration.lipschitzOnWith_herbrandPsi`,
+  `TauCeti.GroupFiltration.lipschitzWith_herbrandPsi`: `ψ_H` is Lipschitz on `(-∞, u]` with
+  constant `[G : G(u)·H] / f_H`, and Lipschitz with constant `[G : H] / f_H` for `H` of finite
+  index.
 * `TauCeti.GroupFiltration.herbrandPsi_sub_herbrandPsi_of_forall_eq`: `ψ_H` is affine where the
   index `[G : G(t)·H]` is constant.
 * `TauCeti.GroupFiltration.herbrandPsi_eq_id`: `ψ_H` is the identity when `[G : G(t)·H] = f_H`
@@ -62,6 +76,8 @@ steps of index `t ≥ 0` and carries `H` onto `H'` identifies `ψ_H` with `ψ_{H
 ## References
 
 * J.-P. Serre, *Local Fields*, GTM 67, Chapter IV, §3.
+* J.-P. Wintenberger, *Le corps des normes de certaines extensions infinies de corps locaux;
+  applications*, Ann. Sci. ÉNS (4) **16** (1983), 59–89, §1.2.
 * S.-H. Hyeon, *The m-step solvable anabelian geometry of mixed-characteristic local fields*,
   J. London Math. Soc. (2) **112** (2025), e70402, §2.
 -/
@@ -80,8 +96,8 @@ variable (F : GroupFiltration G) (H : Subgroup G)
 
 /-- The **Herbrand function** `ψ_H` of a subgroup `H` for a filtration `F`: `ψ_H(u) = u` for
 `u ≤ 0`, and `ψ_H(u) = (1/f_H) ∫_0^u [G : G(t)·H] dt` for `u ≥ 0`, where `f_H = [G : G(0)·H]`.
-The step being normal, `F t ⊔ H` is the product `G(t)·H`. For `H` of finite index it is an order
-automorphism of `ℝ`, `herbrandPsiOrderIso`. -/
+The step being normal, `F t ⊔ H` is the product `G(t)·H`. When every `G(t)·H` has finite index it
+is an order automorphism of `ℝ`, `herbrandPsiOrderIso`. -/
 noncomputable def herbrandPsi (u : ℝ) : ℝ :=
   if u ≤ 0 then u else (∫ t in (0 : ℝ)..u, ((F t ⊔ H).index : ℝ)) / (F 0 ⊔ H).index
 
@@ -103,6 +119,23 @@ theorem herbrandPsi_of_nonneg {u : ℝ} (hu : 0 ≤ u) :
 theorem herbrandPsi_zero : F.herbrandPsi H 0 = 0 :=
   herbrandPsi_of_nonpos le_rfl
 
+/-- **`ψ_H` on `(-∞, u]` depends only on the indices `[G : G(t)·H]` for `0 ≤ t ≤ u`**: two
+filtrations, on possibly different groups, with subgroups of equal indices
+`[G : G(t)·H] = [G' : G'(t)·H']` for `0 ≤ t ≤ u` have Herbrand functions agreeing on
+`(-∞, u]`. -/
+theorem eqOn_herbrandPsi_of_index_eq {F' : GroupFiltration G'} {H' : Subgroup G'} {u : ℝ}
+    (h : ∀ t, 0 ≤ t → t ≤ u → (F t ⊔ H).index = (F' t ⊔ H').index) :
+    EqOn (F.herbrandPsi H) (F'.herbrandPsi H') (Iic u) := by
+  intro v hv
+  rw [mem_Iic] at hv
+  rcases le_total v 0 with hv0 | hv0
+  · rw [herbrandPsi_of_nonpos hv0, herbrandPsi_of_nonpos hv0]
+  · rw [herbrandPsi_of_nonneg hv0, herbrandPsi_of_nonneg hv0, h 0 le_rfl (hv0.trans hv)]
+    congr 1
+    refine integral_congr fun t ht ↦ ?_
+    rw [uIcc_of_le hv0] at ht
+    simp only [h t ht.1 (ht.2.trans hv)]
+
 /-- **`ψ_H` depends only on the indices `[G : G(t)·H]` for `t ≥ 0`**: two filtrations, on possibly
 different groups, with subgroups of equal indices `[G : G(t)·H] = [G' : G'(t)·H']` for every
 `t ≥ 0` have the same Herbrand function. -/
@@ -110,34 +143,37 @@ theorem herbrandPsi_congr {F' : GroupFiltration G'} {H' : Subgroup G'}
     (h : ∀ t, 0 ≤ t → (F t ⊔ H).index = (F' t ⊔ H').index) :
     F.herbrandPsi H = F'.herbrandPsi H' := by
   ext u
-  rcases le_total u 0 with hu | hu
-  · rw [herbrandPsi_of_nonpos hu, herbrandPsi_of_nonpos hu]
-  · rw [herbrandPsi_of_nonneg hu, herbrandPsi_of_nonneg hu, h 0 le_rfl]
-    congr 1
-    refine integral_congr fun t ht ↦ ?_
-    rw [uIcc_of_le hu] at ht
-    simp only [h t ht.1]
+  exact eqOn_herbrandPsi_of_index_eq (u := u) (fun t ht _ ↦ h t ht) self_mem_Iic
 
-section FiniteIndex
+/-- **`ψ_H` on `(-∞, u]` sees `H` only up to `G(u)`**: if `H ≤ H' ≤ G(u)·H`, then
+`G(t)·H' = G(t)·H` for every `t ≤ u`, so `ψ_{H'} = ψ_H` on `(-∞, u]`. In particular `ψ_H` agrees
+on `(-∞, u]` with `ψ_{G(u)·H}`, and `G(u)·H` can have finite index when `H` does not. -/
+theorem eqOn_herbrandPsi_of_le_of_le_sup {H' : Subgroup G} {u : ℝ} (h₁ : H ≤ H')
+    (h₂ : H' ≤ F u ⊔ H) : EqOn (F.herbrandPsi H') (F.herbrandPsi H) (Iic u) :=
+  eqOn_herbrandPsi_of_index_eq fun t _ htu ↦ by
+    rw [le_antisymm (sup_le le_sup_left (h₂.trans (sup_le_sup_right (F.antitone htu) H)))
+      (sup_le_sup_left h₁ _)]
 
-variable [H.FiniteIndex]
+section FiniteIndexSup
+
+/-! ### Subgroups `H` with every `G(t)·H` of finite index
+
+This covers subgroups of finite index, through `Subgroup.finiteIndex_sup_right`, but also closed
+subgroups of infinite index, such as `G_L` for an infinite extension `L/K` of local fields all of
+whose `G_K(t)·G_L` are open. -/
+
+variable [∀ t, (F t ⊔ H).FiniteIndex]
 
 /-- The index `[G : G(t)·H]` increases with `t`. -/
-theorem monotone_index_sup : Monotone fun t ↦ (F t ⊔ H).index := fun s t hst ↦ by
-  have : (F t ⊔ H).FiniteIndex := Subgroup.finiteIndex_of_le le_sup_right
-  exact Subgroup.index_antitone (sup_le_sup_right (F.antitone hst) H)
+theorem monotone_index_sup : Monotone fun t ↦ (F t ⊔ H).index := fun _ _ hst ↦
+  Subgroup.index_antitone (sup_le_sup_right (F.antitone hst) H)
 
 private theorem intervalIntegrable_index_sup (a b : ℝ) :
     IntervalIntegrable (fun t ↦ ((F t ⊔ H).index : ℝ)) volume a b :=
   (Nat.mono_cast.comp monotone_index_sup).intervalIntegrable
 
 private theorem index_sup_pos (t : ℝ) : (0 : ℝ) < (F t ⊔ H).index := by
-  have : (F t ⊔ H).FiniteIndex := Subgroup.finiteIndex_of_le le_sup_right
   exact_mod_cast Subgroup.index_pos
-
-/-- `[G : H] / f_H ≥ 1`, the maximal slope of the Herbrand function. -/
-private theorem one_le_index_div : 1 ≤ (H.index : ℝ) / (F 0 ⊔ H).index :=
-  (one_le_div (index_sup_pos 0)).2 (by exact_mod_cast Subgroup.index_antitone le_sup_right)
 
 /-- The increment of `ψ_H` over an interval in `[0, ∞)` is `(1/f_H) ∫ [G : G(t)·H] dt`. -/
 theorem herbrandPsi_sub_herbrandPsi {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
@@ -170,17 +206,6 @@ private theorem sub_le_herbrandPsi_sub_of_nonneg {a b : ℝ} (ha : 0 ≤ a) (hab
   rw [herbrandPsi_sub_herbrandPsi ha (ha.trans hab), le_div_iff₀ (index_sup_pos 0)]
   exact hint
 
-private theorem herbrandPsi_sub_le_of_nonneg {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
-    F.herbrandPsi H b - F.herbrandPsi H a ≤ (H.index / (F 0 ⊔ H).index) * (b - a) := by
-  have hint : ∫ t in a..b, ((F t ⊔ H).index : ℝ) ≤ (b - a) * H.index :=
-    calc ∫ t in a..b, ((F t ⊔ H).index : ℝ) ≤ ∫ _ in a..b, (H.index : ℝ) :=
-          integral_mono_on hab (intervalIntegrable_index_sup a b) intervalIntegrable_const
-            fun t _ ↦ by exact_mod_cast Subgroup.index_antitone le_sup_right
-      _ = (b - a) * H.index := by rw [intervalIntegral.integral_const, smul_eq_mul]
-  rw [herbrandPsi_sub_herbrandPsi ha (ha.trans hab), mul_comm, mul_div_assoc',
-    div_le_div_iff_of_pos_right (index_sup_pos 0)]
-  exact hint
-
 /-- **The slope of `ψ_H` is at least `1`.** -/
 theorem sub_le_herbrandPsi_sub {a b : ℝ} (hab : a ≤ b) :
     b - a ≤ F.herbrandPsi H b - F.herbrandPsi H a := by
@@ -192,6 +217,45 @@ theorem sub_le_herbrandPsi_sub {a b : ℝ} (hab : a ≤ b) :
     rw [herbrandPsi_zero, sub_zero, sub_zero] at h
     rw [herbrandPsi_of_nonpos ha]
     linarith
+
+/-- `ψ_H(u) ≥ u` for `u ≥ 0`. -/
+theorem le_herbrandPsi {u : ℝ} (hu : 0 ≤ u) : u ≤ F.herbrandPsi H u := by
+  simpa [herbrandPsi_zero] using sub_le_herbrandPsi_sub (F := F) (H := H) hu
+
+/-- **`ψ_H` is strictly increasing** when every `G(t)·H` has finite index. -/
+theorem strictMono_herbrandPsi : StrictMono (F.herbrandPsi H) := fun a b hab ↦ by
+  linarith [sub_le_herbrandPsi_sub (F := F) (H := H) hab.le]
+
+/-- **`ψ_H` is the identity when the index is constant**: if `[G : G(t)·H] = f_H` for every
+`t ≥ 0`, as for an unramified extension of local fields, then `ψ_H = id`. -/
+theorem herbrandPsi_eq_id (h : ∀ t, 0 ≤ t → (F t ⊔ H).index = (F 0 ⊔ H).index) :
+    F.herbrandPsi H = id := by
+  ext u
+  rcases le_total u 0 with hu | hu
+  · exact herbrandPsi_of_nonpos hu
+  · have := herbrandPsi_sub_herbrandPsi_of_forall_eq le_rfl hu fun t ht _ ↦ h t ht.le
+    rwa [herbrandPsi_zero, sub_zero, sub_zero, div_self (index_sup_pos 0).ne', mul_one] at this
+
+end FiniteIndexSup
+
+section FiniteIndex
+
+variable [H.FiniteIndex]
+
+/-- `[G : H] / f_H ≥ 1`, the maximal slope of the Herbrand function. -/
+private theorem one_le_index_div : 1 ≤ (H.index : ℝ) / (F 0 ⊔ H).index :=
+  (one_le_div (index_sup_pos 0)).2 (by exact_mod_cast Subgroup.index_antitone le_sup_right)
+
+private theorem herbrandPsi_sub_le_of_nonneg {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
+    F.herbrandPsi H b - F.herbrandPsi H a ≤ (H.index / (F 0 ⊔ H).index) * (b - a) := by
+  have hint : ∫ t in a..b, ((F t ⊔ H).index : ℝ) ≤ (b - a) * H.index :=
+    calc ∫ t in a..b, ((F t ⊔ H).index : ℝ) ≤ ∫ _ in a..b, (H.index : ℝ) :=
+          integral_mono_on hab (intervalIntegrable_index_sup a b) intervalIntegrable_const
+            fun t _ ↦ by exact_mod_cast Subgroup.index_antitone le_sup_right
+      _ = (b - a) * H.index := by rw [intervalIntegral.integral_const, smul_eq_mul]
+  rw [herbrandPsi_sub_herbrandPsi ha (ha.trans hab), mul_comm, mul_div_assoc',
+    div_le_div_iff_of_pos_right (index_sup_pos 0)]
+  exact hint
 
 /-- **The slope of `ψ_H` is at most `[G : H] / f_H`.** -/
 theorem herbrandPsi_sub_le {a b : ℝ} (hab : a ≤ b) :
@@ -207,18 +271,10 @@ theorem herbrandPsi_sub_le {a b : ℝ} (hab : a ≤ b) :
     rw [herbrandPsi_of_nonpos ha]
     nlinarith
 
-/-- `ψ_H(u) ≥ u` for `u ≥ 0`. -/
-theorem le_herbrandPsi {u : ℝ} (hu : 0 ≤ u) : u ≤ F.herbrandPsi H u := by
-  simpa [herbrandPsi_zero] using sub_le_herbrandPsi_sub (F := F) (H := H) hu
-
 /-- `ψ_H(u) ≤ ([G : H] / f_H) u` for `u ≥ 0`. -/
 theorem herbrandPsi_le {u : ℝ} (hu : 0 ≤ u) :
     F.herbrandPsi H u ≤ (H.index / (F 0 ⊔ H).index) * u := by
   simpa [herbrandPsi_zero] using herbrandPsi_sub_le (F := F) (H := H) hu
-
-/-- **`ψ_H` is strictly increasing** for `H` of finite index. -/
-theorem strictMono_herbrandPsi : StrictMono (F.herbrandPsi H) := fun a b hab ↦ by
-  linarith [sub_le_herbrandPsi_sub (F := F) (H := H) hab.le]
 
 /-- **`ψ_H` is Lipschitz**, with constant `[G : H] / f_H`, for `H` of finite index. -/
 theorem lipschitzWith_herbrandPsi :
@@ -232,12 +288,34 @@ theorem lipschitzWith_herbrandPsi :
   · rw [abs_of_nonneg (sub_nonneg.2 h)]
     linarith [herbrandPsi_sub_le (F := F) (H := H) h]
 
-/-- `ψ_H` is continuous for `H` of finite index. -/
+end FiniteIndex
+
+/-- **`ψ_H` is Lipschitz on `(-∞, u]`**, with constant `[G : G(u)·H] / f_H`, for `u ≥ 0`, when
+`G(u)·H` has finite index. For `H` of finite index these constants are at most the global
+constant `[G : H] / f_H` of `lipschitzWith_herbrandPsi`. -/
+theorem lipschitzOnWith_herbrandPsi {u : ℝ} [(F u ⊔ H).FiniteIndex] (hu : 0 ≤ u) :
+    LipschitzOnWith ((F u ⊔ H).index / (F 0 ⊔ H).index : ℝ).toNNReal (F.herbrandPsi H)
+      (Iic u) := by
+  have h := eqOn_herbrandPsi_of_le_of_le_sup (F := F) (H := H) (u := u) le_sup_right le_rfl
+  have hf : F 0 ⊔ (F u ⊔ H) = F 0 ⊔ H := by
+    rw [← sup_assoc, sup_eq_left.2 (F.antitone hu)]
+  intro x hx y hy
+  rw [← h hx, ← h hy]
+  simpa only [hf] using lipschitzWith_herbrandPsi (F := F) (H := F u ⊔ H) x y
+
+section FiniteIndexSup
+
+variable [∀ t, (F t ⊔ H).FiniteIndex]
+
+/-- `ψ_H` is continuous when every `G(t)·H` has finite index. -/
 @[fun_prop]
 theorem continuous_herbrandPsi : Continuous (F.herbrandPsi H) :=
-  lipschitzWith_herbrandPsi.continuous
+  continuous_iff_continuousAt.2 fun x ↦
+    (lipschitzOnWith_herbrandPsi (F := F) (H := H) (u := max x 0 + 1)
+      (by positivity)).continuousOn.continuousAt
+      (Iic_mem_nhds (by linarith [le_max_left x 0]))
 
-/-- **`ψ_H` is surjective** for `H` of finite index. -/
+/-- **`ψ_H` is surjective** when every `G(t)·H` has finite index. -/
 theorem surjective_herbrandPsi : Function.Surjective (F.herbrandPsi H) := by
   refine continuous_herbrandPsi.surjective ?_ ?_
   · refine tendsto_atTop_mono' atTop ?_ tendsto_id
@@ -248,8 +326,8 @@ theorem surjective_herbrandPsi : Function.Surjective (F.herbrandPsi H) := by
     exact (herbrandPsi_of_nonpos hu).symm
 
 variable (F H) in
-/-- The Herbrand function `ψ_H` of a subgroup of finite index as an order automorphism of `ℝ`.
-Its inverse is the Herbrand function `φ_H`. -/
+/-- The Herbrand function `ψ_H` as an order automorphism of `ℝ`, when every `G(t)·H` has finite
+index, for instance when `H` has finite index. Its inverse is the Herbrand function `φ_H`. -/
 noncomputable def herbrandPsiOrderIso : ℝ ≃o ℝ :=
   StrictMono.orderIsoOfSurjective (F.herbrandPsi H) strictMono_herbrandPsi surjective_herbrandPsi
 
@@ -275,23 +353,13 @@ theorem herbrandPsiOrderIso_symm_apply_of_nonpos {w : ℝ} (hw : w ≤ 0) :
     (F.herbrandPsiOrderIso H).symm w = w := by
   rw [OrderIso.symm_apply_eq, coe_herbrandPsiOrderIso, herbrandPsi_of_nonpos hw]
 
-/-- **`ψ_H` is the identity when the index is constant**: if `[G : G(t)·H] = f_H` for every
-`t ≥ 0`, as for an unramified extension of local fields, then `ψ_H = id`. -/
-theorem herbrandPsi_eq_id (h : ∀ t, 0 ≤ t → (F t ⊔ H).index = (F 0 ⊔ H).index) :
-    F.herbrandPsi H = id := by
-  ext u
-  rcases le_total u 0 with hu | hu
-  · exact herbrandPsi_of_nonpos hu
-  · have := herbrandPsi_sub_herbrandPsi_of_forall_eq le_rfl hu fun t ht _ ↦ h t ht.le
-    rwa [herbrandPsi_zero, sub_zero, sub_zero, div_self (index_sup_pos 0).ne', mul_one] at this
-
 /-- **`ψ_H` and `φ_H` are the identity when the index is constant**: if `[G : G(t)·H] = f_H` for
 every `t ≥ 0`, then `herbrandPsiOrderIso` is the identity order isomorphism. -/
 theorem herbrandPsiOrderIso_eq_refl (h : ∀ t, 0 ≤ t → (F t ⊔ H).index = (F 0 ⊔ H).index) :
     F.herbrandPsiOrderIso H = OrderIso.refl ℝ :=
   OrderIso.ext (herbrandPsi_eq_id h)
 
-end FiniteIndex
+end FiniteIndexSup
 
 /-- The Herbrand function of the whole group is the identity. -/
 @[simp]
@@ -319,7 +387,8 @@ the step `G(t)` onto `G'(t)` for every `t ≥ 0` and `H` onto `H'`, then `ψ_{H'
 `φ_{H'} = φ_H` as order automorphisms of `ℝ`. -/
 theorem IsFiltered.herbrandPsiOrderIso_eq {F : GroupFiltration G} {F' : GroupFiltration G'}
     {e : G ≃ₜ* G'} (he : IsFiltered F F' (Ici 0) e) {H : Subgroup G} {H' : Subgroup G'}
-    [H.FiniteIndex] [H'.FiniteIndex] (hH : H.map e.toMulEquiv.toMonoidHom = H') :
+    [∀ t, (F t ⊔ H).FiniteIndex] [∀ t, (F' t ⊔ H').FiniteIndex]
+    (hH : H.map e.toMulEquiv.toMonoidHom = H') :
     F'.herbrandPsiOrderIso H' = F.herbrandPsiOrderIso H :=
   OrderIso.ext (he.herbrandPsi_eq hH)
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Ring.Units
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.LocalField.Units.ContinuousHom
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -53,6 +54,8 @@ a character.
   and its restriction to `ℤ_pˣ`.
 * `ContinuousMonoidHom.eq_unramifiedCharacter_mul_comp_padicUnitPart`:
   `δ = μ_{δ(p)} · (δ|_{ℤ_pˣ} ∘ x|x|)`.
+* `ContinuousMonoidHom.eq_padicIntUnitsInclusion_comp_padicUnitPart`: a continuous homomorphism
+  from a compact monoid into `ℚ_pˣ` factors through its unit-part character.
 
 ## References
 
@@ -183,7 +186,22 @@ namespace ContinuousMonoidHom
 
 open TauCeti
 
-variable {p : ℕ} [Fact p.Prime] {G : Type*} [CommGroup G] [TopologicalSpace G] [ContinuousMul G]
+variable {p : ℕ} [Fact p.Prime]
+
+/-- A continuous homomorphism from a compact monoid into the p-adic field units takes values
+in the integral units. It factors through its unit-part character. -/
+theorem eq_padicIntUnitsInclusion_comp_padicUnitPart {M : Type*} [Monoid M] [TopologicalSpace M]
+    [CompactSpace M] (ψ : M →ₜ* ℚ_[p]ˣ) :
+    ψ = (padicIntUnitsInclusion p).comp ((padicUnitPart p).comp ψ) := by
+  refine ContinuousMonoidHom.ext fun g ↦ Units.ext ?_
+  have hv : (normalizedValuation ℚ_[p] (ψ g)).toAdd = 0 :=
+    congrArg Multiplicative.toAdd (ψ.normalizedValuation_apply_eq_one_of_compactSpace g)
+  rw [Padic.toAdd_normalizedValuation_eq_valuation] at hv
+  simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply]
+  rw [coe_eq_zpow_valuation_mul_padicUnitPart (ψ g), hv, zpow_zero, one_mul,
+    coe_padicIntUnitsInclusion_apply]
+
+variable {G : Type*} [CommGroup G] [TopologicalSpace G] [ContinuousMul G]
 
 /-- **Decomposition of a character of `ℚ_pˣ`.** A continuous character `δ` of `ℚ_pˣ` is the
 product of the unramified character of `δ(p)` and its restriction to `ℤ_pˣ` composed with

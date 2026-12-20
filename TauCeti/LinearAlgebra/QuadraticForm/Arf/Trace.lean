@@ -57,6 +57,7 @@ Over `k = ZMod 2` the trace is the identity, and this development specializes to
   symplectic-basis sum is independent of the symplectic basis.
 * `QuadraticMap.traceArf_eq_trace_sum_of_toMatrix_polarBilin_eq_J`: `Q.traceArf` is that trace in
   every symplectic basis.
+* `QuadraticMap.traceGaussSum_smul`: scaling by a nonzero scalar preserves the trace Gauss sum.
 * `QuadraticMap.traceGaussSum_eq_of_finrank_eq`, `QuadraticMap.traceArf_eq_of_traceGaussSum_eq`:
   `Q.traceGaussSum = (-1) ^ Q.traceArf.val * #k ^ m` in dimension `2 * m`, which determines
   `Q.traceArf`.
@@ -311,6 +312,18 @@ theorem traceArf_eq_trace_sum_of_toMatrix_polarBilin_eq_J [Finite k]
   simp only [traceArf, hfd, hnd, and_self, ↓reduceDIte]
   exact Q.trace_sum_mul_eq_of_toMatrix_polarBilin_eq_J
     (Q.exists_basis_toMatrix_polarBilin_eq_J hnd).choose_spec.choose_spec hb
+
+/-- Over a finite field `k` of characteristic two, scaling a quadratic form by a nonzero scalar
+does not change its trace Gauss sum. -/
+@[simp]
+theorem traceGaussSum_smul [Finite k] [Fintype V] {c : k} (hc : c ≠ 0) (Q : QuadraticForm k V) :
+    (c • Q).traceGaussSum = Q.traceGaussSum := by
+  -- Write `c = d ^ 2`; then `(c • Q) v = Q (d • v)`, and `v ↦ d • v` is a bijection of `V`.
+  obtain ⟨d, rfl⟩ := isSquare_of_charTwo' c
+  have hd0 : d ≠ 0 := left_ne_zero_of_mul hc
+  rw [traceGaussSum_def, traceGaussSum_def]
+  refine Fintype.sum_bijective _ (LinearEquiv.smulOfNeZero k V d hd0).bijective _ _ fun v ↦ ?_
+  rw [LinearEquiv.smulOfNeZero_apply, QuadraticMap.map_smul, smul_apply]
 
 /-- **Gauss-sum formula for the absolute-trace Arf invariant.** For a quadratic form `Q` on a
 space `V` of dimension `2 * m` over a finite field `k` of characteristic two, with nondegenerate
