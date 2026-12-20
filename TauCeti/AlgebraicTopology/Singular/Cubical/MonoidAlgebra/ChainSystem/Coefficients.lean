@@ -11,12 +11,12 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Represent
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TwistingChainSystem
 
 /-!
-# Change of coefficients for twisting chain systems
+# Change of coefficients for chain systems
 
 A ring homomorphism `φ : R →+* R'` applies coefficientwise to normalized cubical chains
 (`TauCeti.NormalizedCubicalChain.mapRingHom`). This file shows that it is compatible with the
-operations out of which twisting chain systems are built, and so carries a twisting chain system
-with coefficients in `R` to one with coefficients in `R'`.
+operations out of which twisting, continuation, parametrized and cell chain systems are built, and
+so carries each of these chain systems with coefficients in `R` to one with coefficients in `R'`.
 
 * It is multiplicative for the cross product, `φ (a × b) = φ a × φ b`
   (`TauCeti.NormalizedCubicalChain.mapRingHom_crossProduct`, in
@@ -32,27 +32,48 @@ with coefficients in `R` to one with coefficients in `R'`.
   `TauCeti.AlgebraicTopology.Singular.Cubical.Coefficients`), so the `0`-chains of
   `S.mapRingHom φ` are those of `S` with coefficients changed along `φ`
   (`TauCeti.TwistingChainSystem.zeroEquiv_mapRingHom_chain`).
+* In the same way it carries the continuation sums, parametrized sums and cell sums to those of the
+  changed chains, so a continuation chain system `T` from `S` to `S'` becomes the continuation
+  chain system `T.mapRingHom φ` from `S.mapRingHom φ` to `S'.mapRingHom φ`
+  (`TauCeti.ContinuationChainSystem.mapRingHom`), a parametrized chain system `η` between `T₀` and
+  `T₁` becomes one between `T₀.mapRingHom φ` and `T₁.mapRingHom φ`
+  (`TauCeti.ParametrizedChainSystem.mapRingHom`), and a cell chain system over `S` becomes one over
+  `S.mapRingHom φ` (`TauCeti.CellChainSystem.mapRingHom`). Their chains are the chains of the
+  given systems with coefficients changed along `φ`, so their `0`-chains, the counts of the rigid
+  continuation trajectories and of the rigid trajectories of a family, have their coefficients
+  changed along `φ`, and their augmentations, such as those of the diagonal continuation chains
+  and of the cells of index zero, are the images under `φ` of the original augmentations
+  (`TauCeti.NormalizedCubicalChain.augment_mapRingHom`, in
+  `TauCeti.AlgebraicTopology.Singular.Cubical.Coefficients`). So a unit augmentation stays a
+  unit.
 
 * A chain representing a relative class `μ` goes to a chain representing its image `φ_* μ` under
   change of coefficients in relative cubical homology
   (`TauCeti.IsRepresentingChain.mapRingHom`), so a twisting chain system representing classes
   `μ x y` goes to one representing the classes `φ_* (μ x y)`
-  (`TauCeti.TwistingChainSystem.IsRepresenting.mapRingHom`).
+  (`TauCeti.TwistingChainSystem.IsRepresenting.mapRingHom`), and likewise for continuation,
+  parametrized and cell chain systems
+  (`TauCeti.ContinuationChainSystem.IsRepresenting.mapRingHom`,
+  `TauCeti.ParametrizedChainSystem.IsRepresenting.mapRingHom`,
+  `TauCeti.CellChainSystem.IsRepresenting.mapRingHom`).
 
 With `φ` the map `ℤ →+* R` this turns the twisting chain systems with integral coefficients of
 Morse theory, whose `0`-chains are the signed counts of the rigid trajectories, into chain systems
-over every commutative ring with the same signed counts. Over `𝔽₂` it forgets the signs. Change of
-coefficients carries an integral fundamental class relative to a subspace `B` of a `T₁` space to a
-fundamental class, provided the complement of `B` lies in an open manifold
+over every commutative ring with the same signed counts, and likewise the integral continuation
+and parametrized chain systems, whose `0`-chains are the signed counts giving the coefficients of
+the continuation maps and of the chain homotopies between them. Over `𝔽₂` it forgets the signs.
+Change of coefficients carries an integral fundamental class relative to a subspace `B` of a `T₁`
+space to a fundamental class, provided the complement of `B` lies in an open manifold
 (`TauCeti.IsFundamentalClassRel.cubicalHomologyMapRingHom`). So an integral chain system
-representing fundamental classes of such pairs, as the trajectory spaces relative to their
-boundaries, becomes one over every commutative ring.
+representing fundamental classes of such pairs, as the trajectory spaces and the continuation
+spaces relative to their boundaries, becomes one over every commutative ring.
 
 ## Main definitions
 
 * `TauCeti.cubicalChainSumMapRingHom X φ`: change of coefficients on `⨁ n, C^□_n(X; R)`.
-* `TauCeti.TwistingChainSystem.mapRingHom`: the twisting chain system with coefficients changed
-  along a ring homomorphism.
+* `TauCeti.TwistingChainSystem.mapRingHom`, `TauCeti.ContinuationChainSystem.mapRingHom`,
+  `TauCeti.ParametrizedChainSystem.mapRingHom`, `TauCeti.CellChainSystem.mapRingHom`: the chain
+  systems with coefficients changed along a ring homomorphism.
 
 ## Main results
 
@@ -60,8 +81,15 @@ boundaries, becomes one over every commutative ring.
   `TauCeti.cubicalChainSumMapRingHom_cubicalChainSumPairing`,
   `TauCeti.cubicalChainSumMapRingHom_twistingChainSum`: it commutes with the differential, the
   pairings and the twisting sums.
-* `TauCeti.TwistingChainSystem.IsRepresenting.mapRingHom`: it carries representing chain systems
-  to representing chain systems.
+* `TauCeti.cubicalChainSumMapRingHom_continuationChainSum`,
+  `TauCeti.cubicalChainSumMapRingHom_parametrizedChainSum`,
+  `TauCeti.cubicalChainSumMapRingHom_cellChainSum`: it commutes with the continuation, parametrized
+  and cell sums.
+* `TauCeti.TwistingChainSystem.IsRepresenting.mapRingHom`,
+  `TauCeti.ContinuationChainSystem.IsRepresenting.mapRingHom`,
+  `TauCeti.ParametrizedChainSystem.IsRepresenting.mapRingHom`,
+  `TauCeti.CellChainSystem.IsRepresenting.mapRingHom`: it carries representing chain systems to
+  representing chain systems.
 
 ## References
 
@@ -259,6 +287,166 @@ end TwistingChainSystem
 
 end TwistingChainSystem
 
+/-! ### Continuation chain systems -/
+
+section ContinuationChainSystem
+
+variable {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → Type*}
+  [∀ x y, TopologicalSpace (M x y)] {Q : Type*} [Fintype Q] {indQ : Q → ℤ} {M' : Q → Q → Type*}
+  [∀ x y, TopologicalSpace (M' x y)] {N : P → Q → Type*} [∀ x y, TopologicalSpace (N x y)]
+  {ι : ∀ x y z, C(M x y × M y z, M x z)} {ι' : ∀ x y z, C(M' x y × M' y z, M' x z)}
+  {κ : ∀ x y z, C(M x y × N y z, N x z)} {κ' : ∀ x y z, C(N x y × M' y z, N x z)}
+
+/-- **Change of coefficients of the continuation sum**: the continuation sum of chains with
+coefficients changed along `φ` is the change of coefficients of the continuation sum. -/
+theorem cubicalChainSumMapRingHom_continuationChainSum (φ : R →+* R')
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R)
+    (s' : ∀ x y, normalizedCubicalChainAlgebra (M' x y) R)
+    (ν : ∀ x y, normalizedCubicalChainAlgebra (N x y) R) (x : P) (y : Q) :
+    cubicalChainSumMapRingHom (N x y) φ (continuationChainSum ind indQ κ κ' R s s' ν x y) =
+      continuationChainSum ind indQ κ κ' R' (fun x y ↦ cubicalChainSumMapRingHom (M x y) φ (s x y))
+        (fun x y ↦ cubicalChainSumMapRingHom (M' x y) φ (s' x y))
+        (fun x y ↦ cubicalChainSumMapRingHom (N x y) φ (ν x y)) x y := by
+  simp only [continuationChainSum_def, map_add, map_sum, Units.smul_def, map_zsmul,
+    cubicalChainSumMapRingHom_cubicalChainSumPairing]
+
+namespace ContinuationChainSystem
+
+variable {S : TwistingChainSystem ind ι R} {S' : TwistingChainSystem indQ ι' R}
+
+/-- **Change of coefficients of a continuation chain system** along a ring homomorphism
+`φ : R →+* R'`: the continuation chain system over `R'`, from `S.mapRingHom φ` to
+`S'.mapRingHom φ`, whose chains are the chains of `T` with coefficients changed along `φ`. The
+continuation equation is preserved because change of coefficients commutes with the differential
+and with the pairings. -/
+def mapRingHom (T : ContinuationChainSystem κ κ' S S') (φ : R →+* R') :
+    ContinuationChainSystem κ κ' (S.mapRingHom φ) (S'.mapRingHom φ) where
+  chain x y := cubicalChainSumMapRingHom (N x y) φ (T.chain x y)
+  mem_graded x y := cubicalChainSumMapRingHom_mem φ (T.mem_graded x y)
+  continuation x y := by
+    rw [cubicalChainDifferential_cubicalChainSumMapRingHom, T.continuation,
+      cubicalChainSumMapRingHom_continuationChainSum, funext₂ (S.mapRingHom_chain φ),
+      funext₂ (S'.mapRingHom_chain φ)]
+
+/-- The chains of the change of coefficients of a continuation chain system are the changes of
+coefficients of its chains. -/
+@[simp]
+theorem mapRingHom_chain (T : ContinuationChainSystem κ κ' S S') (φ : R →+* R') (x : P) (y : Q) :
+    (T.mapRingHom φ).chain x y = cubicalChainSumMapRingHom (N x y) φ (T.chain x y) :=
+  (rfl)
+
+end ContinuationChainSystem
+
+end ContinuationChainSystem
+
+/-! ### Parametrized chain systems -/
+
+section ParametrizedChainSystem
+
+variable {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → Type*}
+  [∀ x y, TopologicalSpace (M x y)] {Q : Type*} [Fintype Q] {indQ : Q → ℤ} {M' : Q → Q → Type*}
+  [∀ x y, TopologicalSpace (M' x y)] {N₀ N₁ H : P → Q → Type*}
+  [∀ x y, TopologicalSpace (N₀ x y)] [∀ x y, TopologicalSpace (N₁ x y)]
+  [∀ x y, TopologicalSpace (H x y)] {ι : ∀ x y z, C(M x y × M y z, M x z)}
+  {ι' : ∀ x y z, C(M' x y × M' y z, M' x z)} {κ₀ : ∀ x y z, C(M x y × N₀ y z, N₀ x z)}
+  {κ₀' : ∀ x y z, C(N₀ x y × M' y z, N₀ x z)} {κ₁ : ∀ x y z, C(M x y × N₁ y z, N₁ x z)}
+  {κ₁' : ∀ x y z, C(N₁ x y × M' y z, N₁ x z)} {κH : ∀ x y z, C(M x y × H y z, H x z)}
+  {κH' : ∀ x y z, C(H x y × M' y z, H x z)} {j₀ : ∀ x y, C(N₀ x y, H x y)}
+  {j₁ : ∀ x y, C(N₁ x y, H x y)}
+
+/-- **Change of coefficients of the parametrized sum**: the parametrized sum of chains with
+coefficients changed along `φ` is the change of coefficients of the parametrized sum. -/
+theorem cubicalChainSumMapRingHom_parametrizedChainSum (φ : R →+* R')
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R)
+    (s' : ∀ x y, normalizedCubicalChainAlgebra (M' x y) R)
+    (ν₀ : ∀ x y, normalizedCubicalChainAlgebra (N₀ x y) R)
+    (ν₁ : ∀ x y, normalizedCubicalChainAlgebra (N₁ x y) R)
+    (h : ∀ x y, normalizedCubicalChainAlgebra (H x y) R) (x : P) (y : Q) :
+    cubicalChainSumMapRingHom (H x y) φ
+        (parametrizedChainSum ind indQ κH κH' j₀ j₁ R s s' ν₀ ν₁ h x y) =
+      parametrizedChainSum ind indQ κH κH' j₀ j₁ R'
+        (fun x y ↦ cubicalChainSumMapRingHom (M x y) φ (s x y))
+        (fun x y ↦ cubicalChainSumMapRingHom (M' x y) φ (s' x y))
+        (fun x y ↦ cubicalChainSumMapRingHom (N₀ x y) φ (ν₀ x y))
+        (fun x y ↦ cubicalChainSumMapRingHom (N₁ x y) φ (ν₁ x y))
+        (fun x y ↦ cubicalChainSumMapRingHom (H x y) φ (h x y)) x y := by
+  simp only [parametrizedChainSum_def, map_add, map_sub, map_sum, Units.smul_def, map_zsmul,
+    cubicalChainSumMapRingHom_cubicalChainSumMap, cubicalChainSumMapRingHom_cubicalChainSumPairing]
+
+namespace ParametrizedChainSystem
+
+variable {S : TwistingChainSystem ind ι R} {S' : TwistingChainSystem indQ ι' R}
+  {T₀ : ContinuationChainSystem κ₀ κ₀' S S'} {T₁ : ContinuationChainSystem κ₁ κ₁' S S'}
+
+/-- **Change of coefficients of a parametrized chain system** along a ring homomorphism
+`φ : R →+* R'`: the parametrized chain system over `R'`, between `T₀.mapRingHom φ` and
+`T₁.mapRingHom φ`, whose chains are the chains of `η` with coefficients changed along `φ`. The
+parametrized equation is preserved because change of coefficients commutes with the differential,
+with the push-forwards and with the pairings. -/
+def mapRingHom (η : ParametrizedChainSystem κH κH' j₀ j₁ T₀ T₁) (φ : R →+* R') :
+    ParametrizedChainSystem κH κH' j₀ j₁ (T₀.mapRingHom φ) (T₁.mapRingHom φ) where
+  chain x y := cubicalChainSumMapRingHom (H x y) φ (η.chain x y)
+  mem_graded x y := cubicalChainSumMapRingHom_mem φ (η.mem_graded x y)
+  parametrized x y := by
+    rw [cubicalChainDifferential_cubicalChainSumMapRingHom, η.parametrized,
+      cubicalChainSumMapRingHom_parametrizedChainSum, funext₂ (S.mapRingHom_chain φ),
+      funext₂ (S'.mapRingHom_chain φ), funext₂ (T₀.mapRingHom_chain φ),
+      funext₂ (T₁.mapRingHom_chain φ)]
+
+/-- The chains of the change of coefficients of a parametrized chain system are the changes of
+coefficients of its chains. -/
+@[simp]
+theorem mapRingHom_chain (η : ParametrizedChainSystem κH κH' j₀ j₁ T₀ T₁) (φ : R →+* R') (x : P)
+    (y : Q) : (η.mapRingHom φ).chain x y = cubicalChainSumMapRingHom (H x y) φ (η.chain x y) :=
+  (rfl)
+
+end ParametrizedChainSystem
+
+end ParametrizedChainSystem
+
+/-! ### Cell chain systems -/
+
+section CellChainSystem
+
+variable {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → Type*}
+  [∀ x y, TopologicalSpace (M x y)] {ι : ∀ x y z, C(M x y × M y z, M x z)} {U : P → Type*}
+  [∀ x, TopologicalSpace (U x)] {κ : ∀ x y, C(M x y × U y, U x)}
+
+/-- **Change of coefficients of the cell sum**: the cell sum of chains with coefficients changed
+along `φ` is the change of coefficients of the cell sum. -/
+theorem cubicalChainSumMapRingHom_cellChainSum (φ : R →+* R')
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R)
+    (σ : ∀ x, normalizedCubicalChainAlgebra (U x) R) (x : P) :
+    cubicalChainSumMapRingHom (U x) φ (cellChainSum κ R s σ x) =
+      cellChainSum κ R' (fun x y ↦ cubicalChainSumMapRingHom (M x y) φ (s x y))
+        (fun x ↦ cubicalChainSumMapRingHom (U x) φ (σ x)) x := by
+  simp only [cellChainSum_def, map_sum, cubicalChainSumMapRingHom_cubicalChainSumPairing]
+
+namespace CellChainSystem
+
+variable {S : TwistingChainSystem ind ι R}
+
+/-- **Change of coefficients of a cell chain system** along a ring homomorphism `φ : R →+* R'`:
+the cell chain system over `S.mapRingHom φ` whose chains are the chains of `C` with coefficients
+changed along `φ`. -/
+def mapRingHom (C : CellChainSystem κ S) (φ : R →+* R') : CellChainSystem κ (S.mapRingHom φ) where
+  chain x := cubicalChainSumMapRingHom (U x) φ (C.chain x)
+  mem_graded x := cubicalChainSumMapRingHom_mem φ (C.mem_graded x)
+  differential_chain x := by
+    rw [cubicalChainDifferential_cubicalChainSumMapRingHom, C.differential_chain,
+      cubicalChainSumMapRingHom_cellChainSum, funext₂ (S.mapRingHom_chain φ)]
+
+/-- The chains of the change of coefficients of a cell chain system are the changes of
+coefficients of its chains. -/
+@[simp]
+theorem mapRingHom_chain (C : CellChainSystem κ S) (φ : R →+* R') (x : P) :
+    (C.mapRingHom φ).chain x = cubicalChainSumMapRingHom (U x) φ (C.chain x) :=
+  (rfl)
+
+end CellChainSystem
+
+end CellChainSystem
+
 /-! ### Representing chain systems -/
 
 section Representing
@@ -290,6 +478,59 @@ theorem TwistingChainSystem.IsRepresenting.mapRingHom {P : Type*} [Fintype P] {i
       (fun x y ↦ (TopPair.ofSubset (A x y)).cubicalHomologyMapRingHom φ _ (μ x y)) :=
   (TwistingChainSystem.isRepresenting_iff _ _).2 fun x y hxy ↦
     ((TwistingChainSystem.isRepresenting_iff _ _).1 hS x y hxy).mapRingHom φ
+
+/-- **Change of coefficients of a representing continuation chain system.** If the continuation
+chain system `T` represents the classes `μ x y`, then `T.mapRingHom φ` represents their images
+`φ_* (μ x y)`. -/
+theorem ContinuationChainSystem.IsRepresenting.mapRingHom {P : Type*} [Fintype P] {ind : P → ℤ}
+    {M : P → P → Type*} [∀ x y, TopologicalSpace (M x y)] {Q : Type*} [Fintype Q] {indQ : Q → ℤ}
+    {M' : Q → Q → Type*} [∀ x y, TopologicalSpace (M' x y)] {N : P → Q → TopCat.{u}}
+    {ι : ∀ x y z, C(M x y × M y z, M x z)} {ι' : ∀ x y z, C(M' x y × M' y z, M' x z)}
+    {κ : ∀ x y z, C(M x y × N y z, N x z)} {κ' : ∀ x y z, C(N x y × M' y z, N x z)}
+    {S : TwistingChainSystem ind ι k} {S' : TwistingChainSystem indQ ι' k}
+    {A : ∀ x y, Set (N x y)} {T : ContinuationChainSystem κ κ' S S'}
+    {μ : ∀ x y, ((TopPair.ofSubset (A x y)).cubicalChainComplex k).homology
+      (ind x - indQ y).toNat} (hT : T.IsRepresenting A μ) (φ : k →+* k') :
+    (T.mapRingHom φ).IsRepresenting A
+      (fun x y ↦ (TopPair.ofSubset (A x y)).cubicalHomologyMapRingHom φ _ (μ x y)) :=
+  (ContinuationChainSystem.isRepresenting_iff _ _).2 fun x y hxy ↦
+    ((ContinuationChainSystem.isRepresenting_iff _ _).1 hT x y hxy).mapRingHom φ
+
+/-- **Change of coefficients of a representing parametrized chain system.** If the parametrized
+chain system `η` represents the classes `μ x y`, then `η.mapRingHom φ` represents their images
+`φ_* (μ x y)`. -/
+theorem ParametrizedChainSystem.IsRepresenting.mapRingHom {P : Type*} [Fintype P] {ind : P → ℤ}
+    {M : P → P → Type*} [∀ x y, TopologicalSpace (M x y)] {Q : Type*} [Fintype Q] {indQ : Q → ℤ}
+    {M' : Q → Q → Type*} [∀ x y, TopologicalSpace (M' x y)] {N₀ N₁ : P → Q → Type*}
+    [∀ x y, TopologicalSpace (N₀ x y)] [∀ x y, TopologicalSpace (N₁ x y)]
+    {H : P → Q → TopCat.{u}} {ι : ∀ x y z, C(M x y × M y z, M x z)}
+    {ι' : ∀ x y z, C(M' x y × M' y z, M' x z)} {κ₀ : ∀ x y z, C(M x y × N₀ y z, N₀ x z)}
+    {κ₀' : ∀ x y z, C(N₀ x y × M' y z, N₀ x z)} {κ₁ : ∀ x y z, C(M x y × N₁ y z, N₁ x z)}
+    {κ₁' : ∀ x y z, C(N₁ x y × M' y z, N₁ x z)} {κH : ∀ x y z, C(M x y × H y z, H x z)}
+    {κH' : ∀ x y z, C(H x y × M' y z, H x z)} {j₀ : ∀ x y, C(N₀ x y, H x y)}
+    {j₁ : ∀ x y, C(N₁ x y, H x y)} {S : TwistingChainSystem ind ι k}
+    {S' : TwistingChainSystem indQ ι' k} {T₀ : ContinuationChainSystem κ₀ κ₀' S S'}
+    {T₁ : ContinuationChainSystem κ₁ κ₁' S S'} {A : ∀ x y, Set (H x y)}
+    {η : ParametrizedChainSystem κH κH' j₀ j₁ T₀ T₁}
+    {μ : ∀ x y, ((TopPair.ofSubset (A x y)).cubicalChainComplex k).homology
+      (ind x - indQ y + 1).toNat} (hη : η.IsRepresenting A μ) (φ : k →+* k') :
+    (η.mapRingHom φ).IsRepresenting A
+      (fun x y ↦ (TopPair.ofSubset (A x y)).cubicalHomologyMapRingHom φ _ (μ x y)) :=
+  (ParametrizedChainSystem.isRepresenting_iff _ _).2 fun x y hxy ↦
+    ((ParametrizedChainSystem.isRepresenting_iff _ _).1 hη x y hxy).mapRingHom φ
+
+/-- **Change of coefficients of a representing cell chain system.** If the cell chain system `C`
+represents the classes `ν x`, then `C.mapRingHom φ` represents their images `φ_* (ν x)`. -/
+theorem CellChainSystem.IsRepresenting.mapRingHom {P : Type*} [Fintype P] {ind : P → ℤ}
+    {M : P → P → Type*} [∀ x y, TopologicalSpace (M x y)] {ι : ∀ x y z, C(M x y × M y z, M x z)}
+    {U : P → TopCat.{u}} {κ : ∀ x y, C(M x y × U y, U x)} {S : TwistingChainSystem ind ι k}
+    {B : ∀ x, Set (U x)} {C : CellChainSystem κ S}
+    {ν : ∀ x, ((TopPair.ofSubset (B x)).cubicalChainComplex k).homology (ind x).toNat}
+    (hC : C.IsRepresenting B ν) (φ : k →+* k') :
+    (C.mapRingHom φ).IsRepresenting B
+      (fun x ↦ (TopPair.ofSubset (B x)).cubicalHomologyMapRingHom φ _ (ν x)) :=
+  (CellChainSystem.isRepresenting_iff _ _).2 fun x hx ↦
+    ((CellChainSystem.isRepresenting_iff _ _).1 hC x hx).mapRingHom φ
 
 end Representing
 

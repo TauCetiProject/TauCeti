@@ -79,6 +79,8 @@ disconnected network, even between two vertices of one component.
 * `TauCeti.ElectricalNetwork.dotProduct_inv_groundedLaplacian_mulVec`: **effective resistance
   through any grounding**, `bᵀ (L_z)⁻¹ b = R(x ↔ y)` for `b = δ_x - δ_y` with the coordinate `z`
   deleted, whatever the grounded vertex `z`.
+* `SimpleGraph.laplacian_unitNetwork`: the Laplacian of the unit network of a simple graph `G` is
+  `G.lapMatrix ℝ`.
 
 ## References
 
@@ -528,3 +530,17 @@ theorem dotProduct_inv_groundedLaplacian_mulVec (z x y : V) :
     single_one_dotProduct, single_one_dotProduct]
 
 end TauCeti.ElectricalNetwork
+
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-- The Laplacian of the unit network of `G` is the Laplacian matrix `G.lapMatrix ℝ` of `G`. -/
+@[simp]
+theorem laplacian_unitNetwork : G.unitNetwork.laplacian = G.lapMatrix ℝ := by
+  have h : of G.unitNetwork.cond = G.adjMatrix ℝ := by
+    ext x y
+    simp [adjMatrix_apply]
+  rw [TauCeti.ElectricalNetwork.laplacian_def, h, laplacian_adjMatrix]
+
+end SimpleGraph

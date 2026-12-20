@@ -57,6 +57,13 @@ open IsDedekindDomain.HeightOneSpectrum
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
 
+@[simp]
+theorem IsDiscreteValuationRing.coe_equivValuationSubring (a : R) :
+    (IsDiscreteValuationRing.equivValuationSubring (K := K) a : K) = algebraMap R K a := by
+  rw [IsDiscreteValuationRing.equivValuationSubring, RingEquiv.trans_apply,
+    RingEquiv.coe_subringCongr_apply, RingEquiv.trans_apply,
+    Subring.coe_equivMapOfInjective_apply, Subring.topEquiv_symm_apply_coe]
+
 namespace TauCeti.IsDiscreteValuationRing
 
 /-- An element of a discrete valuation ring has valuation less than one in the fraction field
@@ -168,6 +175,11 @@ theorem irreducible_iff_isUniformizer (v : Valuation K Γ₀) [v.IsRankOneDiscre
 end Valuation
 
 namespace ValuationSubring
+
+/-- A discrete valuation subring is proper because it is not a field. -/
+theorem ne_top_of_isDiscreteValuationRing {K : Type*} [Field K] {V : ValuationSubring K}
+    [IsDiscreteValuationRing V] : V ≠ ⊤ :=
+  fun h ↦ IsDiscreteValuationRing.not_isField V (h ▸ Field.toIsField (⊤ : ValuationSubring K))
 
 /-- **A valuation subring whose restriction is a discrete valuation ring is proper.** If the
 pullback of `A` along a ring homomorphism `f : K →+* Ω` of fields is a discrete valuation ring,
