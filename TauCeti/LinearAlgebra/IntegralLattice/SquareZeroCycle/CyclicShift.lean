@@ -193,22 +193,26 @@ private theorem cyclicShiftPrefix_sumBar (hn : 2 ≤ n) :
         · rw [ite_eq_right hkm, ite_eq_right hkm1, ih' k hk_lo hk_hi]
           split_ifs <;> first | rfl | omega
 
-private theorem cyclicShiftPrefix_fix (hn : 2 ≤ n) (m : ℕ) :
-    (S.cyclicShiftPrefix hn m).carrierEquiv C.nullClass = C.nullClass ∧
-    (S.cyclicShiftPrefix hn m).carrierEquiv S.e = S.e ∧
-    (∀ κ ∈ C.cycleOrthogonal, (S.cyclicShiftPrefix hn m).carrierEquiv κ = κ) ∧
-    (∀ x, (S.cyclicShiftPrefix hn m).carrierEquiv x - x ∈
-      S.spanInfOrthogonal.map S.orthogonal.subtype) := by
+private theorem cyclicShiftPrefix_apply_of_fixed (hn : 2 ≤ n) (m : ℕ) {x : L}
+    (h : ∀ i, (S.compReflection hn i).carrierEquiv x = x) :
+    (S.cyclicShiftPrefix hn m).carrierEquiv x = x := by
+  let H := (MulAction.stabilizer (L ≃ₗ[ℤ] L) x).comap (Isometry.carrierEquivHom L)
+  have hmem : S.cyclicShiftPrefix hn m ∈ H := by
+    unfold cyclicShiftPrefix
+    apply H.list_prod_mem
+    intro f hf
+    obtain ⟨i, _, rfl⟩ := List.mem_map.mp hf
+    simpa [H, MulAction.mem_stabilizer_iff, LinearEquiv.smul_def] using h i
+  simpa [H, MulAction.mem_stabilizer_iff, LinearEquiv.smul_def] using hmem
+
+private theorem cyclicShiftPrefix_sub_mem (hn : 2 ≤ n) (m : ℕ) (x : L) :
+    (S.cyclicShiftPrefix hn m).carrierEquiv x - x ∈
+      S.spanInfOrthogonal.map S.orthogonal.subtype := by
   unfold cyclicShiftPrefix
-  refine ⟨Isometry.carrierEquiv_prod_apply_of_fixed ?_,
-    Isometry.carrierEquiv_prod_apply_of_fixed ?_,
-    fun κ hκ ↦ Isometry.carrierEquiv_prod_apply_of_fixed ?_,
-    Isometry.carrierEquiv_prod_sub_mem ?_⟩ <;>
-    intro f hf <;> obtain ⟨i, _, rfl⟩ := List.mem_map.mp hf
-  · exact S.compReflection_carrierEquiv_nullClass hn i
-  · exact S.compReflection_carrierEquiv_e hn i
-  · exact S.compReflection_carrierEquiv_of_mem_cycleOrthogonal hn i hκ
-  · exact S.compReflection_sub_mem_map_spanInfOrthogonal hn i
+  refine Isometry.carrierEquiv_prod_sub_mem ?_ x
+  intro f hf
+  obtain ⟨i, _, rfl⟩ := List.mem_map.mp hf
+  exact S.compReflection_sub_mem_map_spanInfOrthogonal hn i
 
 /-- The cyclic shift isometry attached to a splitting, permuting projected components and
 fixing `e`, `δ`, and `K = M^⊥`. -/
@@ -227,26 +231,36 @@ theorem cyclicShift_eq_prod_compReflection (hn : 2 ≤ n) :
 @[simp]
 theorem cyclicShift_carrierEquiv_nullClass :
     S.cyclicShift.carrierEquiv C.nullClass = C.nullClass := by
-  by_cases hn : 2 ≤ n <;> simp [cyclicShift, hn, Isometry.one_def, (S.cyclicShiftPrefix_fix _ _).1]
+  by_cases hn : 2 ≤ n
+  · rw [S.cyclicShift_eq_cyclicShiftPrefix hn]
+    exact S.cyclicShiftPrefix_apply_of_fixed hn _ (S.compReflection_carrierEquiv_nullClass hn)
+  · simp [cyclicShift, hn, Isometry.one_def]
 
 /-- The cyclic shift fixes the splitting vector `e`. -/
 @[simp]
 theorem cyclicShift_carrierEquiv_e :
     S.cyclicShift.carrierEquiv S.e = S.e := by
-  by_cases hn : 2 ≤ n <;>
-    simp [cyclicShift, hn, Isometry.one_def, (S.cyclicShiftPrefix_fix _ _).2.1]
+  by_cases hn : 2 ≤ n
+  · rw [S.cyclicShift_eq_cyclicShiftPrefix hn]
+    exact S.cyclicShiftPrefix_apply_of_fixed hn _ (S.compReflection_carrierEquiv_e hn)
+  · simp [cyclicShift, hn, Isometry.one_def]
 
 /-- The cyclic shift fixes `K = M^⊥` pointwise. -/
 theorem cyclicShift_carrierEquiv_of_mem_cycleOrthogonal {κ : L} (hκ : κ ∈ C.cycleOrthogonal) :
     S.cyclicShift.carrierEquiv κ = κ := by
-  by_cases hn : 2 ≤ n <;>
-    simp [cyclicShift, hn, Isometry.one_def, (S.cyclicShiftPrefix_fix _ _).2.2.1 κ hκ]
+  by_cases hn : 2 ≤ n
+  · rw [S.cyclicShift_eq_cyclicShiftPrefix hn]
+    exact S.cyclicShiftPrefix_apply_of_fixed hn _ fun i ↦
+      S.compReflection_carrierEquiv_of_mem_cycleOrthogonal hn i hκ
+  · simp [cyclicShift, hn, Isometry.one_def]
 
 /-- The cyclic shift moves every lattice vector by an element of `M₀ = M ∩ E_e`. -/
 theorem cyclicShift_sub_mem_map_spanInfOrthogonal (x : L) :
     S.cyclicShift.carrierEquiv x - x ∈ S.spanInfOrthogonal.map S.orthogonal.subtype := by
-  by_cases hn : 2 ≤ n <;>
-    simp [cyclicShift, hn, Isometry.one_def, (S.cyclicShiftPrefix_fix _ _).2.2.2 x]
+  by_cases hn : 2 ≤ n
+  · rw [S.cyclicShift_eq_cyclicShiftPrefix hn]
+    exact S.cyclicShiftPrefix_sub_mem hn _ x
+  · simp [cyclicShift, hn, Isometry.one_def]
 
 private theorem cyclicShift_sumBar (hn : 2 ≤ n) {k : ℕ} (hk : k ≤ n) :
     S.cyclicShift.carrierEquiv (S.sumBar k) = S.sumBar (k + 1) - S.sumBar 1 := by
@@ -334,27 +348,32 @@ theorem cyclicShiftHom_ofAdd_one : S.cyclicShiftHom (.ofAdd 1) = S.cyclicShift :
   rw [cyclicShiftHom, TauCeti.zmodMonoidHomEquiv_symm_apply_ofAdd_one]
 
 
+private theorem cyclicShiftHom_apply_of_fixed (k : ZMod n) {x : L}
+    (hx : S.cyclicShift.carrierEquiv x = x) :
+    (S.cyclicShiftHom (.ofAdd k)).carrierEquiv x = x := by
+  rw [cyclicShiftHom_ofAdd]
+  let H := (MulAction.stabilizer (L ≃ₗ[ℤ] L) x).comap (Isometry.carrierEquivHom L)
+  have hmem : S.cyclicShift ∈ H := by
+    simpa [H, MulAction.mem_stabilizer_iff, LinearEquiv.smul_def] using hx
+  simpa [H, MulAction.mem_stabilizer_iff, LinearEquiv.smul_def] using H.pow_mem hmem k.val
+
 /-- Every cyclic shift fixes `δ`. -/
 @[simp]
 theorem cyclicShiftHom_carrierEquiv_nullClass (k : ZMod n) :
     (S.cyclicShiftHom (.ofAdd k)).carrierEquiv C.nullClass = C.nullClass := by
-  rw [cyclicShiftHom_ofAdd]
-  exact Isometry.carrierEquiv_pow_apply_of_fixed S.cyclicShift_carrierEquiv_nullClass _
+  exact S.cyclicShiftHom_apply_of_fixed k S.cyclicShift_carrierEquiv_nullClass
 
 /-- Every cyclic shift fixes `e`. -/
 @[simp]
 theorem cyclicShiftHom_carrierEquiv_e (k : ZMod n) :
     (S.cyclicShiftHom (.ofAdd k)).carrierEquiv S.e = S.e := by
-  rw [cyclicShiftHom_ofAdd]
-  exact Isometry.carrierEquiv_pow_apply_of_fixed S.cyclicShift_carrierEquiv_e _
+  exact S.cyclicShiftHom_apply_of_fixed k S.cyclicShift_carrierEquiv_e
 
 /-- Every cyclic shift fixes `K = M^⊥` pointwise. -/
 theorem cyclicShiftHom_carrierEquiv_of_mem_cycleOrthogonal (k : ZMod n)
     {κ : L} (hκ : κ ∈ C.cycleOrthogonal) :
     (S.cyclicShiftHom (.ofAdd k)).carrierEquiv κ = κ := by
-  rw [cyclicShiftHom_ofAdd]
-  exact Isometry.carrierEquiv_pow_apply_of_fixed
-    (S.cyclicShift_carrierEquiv_of_mem_cycleOrthogonal hκ) _
+  exact S.cyclicShiftHom_apply_of_fixed k (S.cyclicShift_carrierEquiv_of_mem_cycleOrthogonal hκ)
 
 /-- The cyclic shift by `k` sends `Dbar_i` to `Dbar_{i+k}`. -/
 @[simp]

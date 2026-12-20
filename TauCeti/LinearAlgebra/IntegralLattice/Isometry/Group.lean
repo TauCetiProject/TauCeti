@@ -130,15 +130,6 @@ theorem carrierEquiv_mul_sub_mem {P : Submodule ℤ L} {f g : Isometry L L}
   rw [carrierEquiv_mul_apply, ← sub_add_sub_cancel _ (g.carrierEquiv x) x]
   exact P.add_mem (hf _) (hg x)
 
-/-- A product of isometries fixes every common fixed point. -/
-theorem carrierEquiv_prod_apply_of_fixed {l : List (Isometry L L)} {x : L}
-    (h : ∀ f ∈ l, f.carrierEquiv x = x) : l.prod.carrierEquiv x = x := by
-  induction l with
-  | nil => simp [one_def]
-  | cons f l ih =>
-    rw [List.prod_cons, carrierEquiv_mul_apply, ih (fun g hg ↦ h g (List.mem_cons_of_mem _ hg))]
-    exact h f List.mem_cons_self
-
 /-- A product moves each vector into the same coset if each factor does. -/
 theorem carrierEquiv_prod_sub_mem {P : Submodule ℤ L} {l : List (Isometry L L)}
     (h : ∀ f ∈ l, ∀ x, f.carrierEquiv x - x ∈ P) (x : L) :
@@ -192,13 +183,6 @@ def carrierEquivHom (L : IntegralLattice V) : Isometry L L →* (L ≃ₗ[ℤ] L
 
 @[simp]
 theorem carrierEquivHom_apply (e : Isometry L L) : carrierEquivHom L e = e.carrierEquiv := (rfl)
-
-/-- Every natural power of a self-isometry fixes its fixed points. -/
-theorem carrierEquiv_pow_apply_of_fixed {f : Isometry L L} {x : L}
-    (hx : f.carrierEquiv x = x) (m : ℕ) : (f ^ m).carrierEquiv x = x := by
-  rw [← carrierEquivHom_apply, map_pow, pow_apply_eq_iterate, carrierEquivHom_apply,
-    Function.iterate_fixed hx]
-
 
 /-- A self-isometry is determined by its restriction to the carrier. -/
 theorem carrierEquivHom_injective (L : IntegralLattice V) :
