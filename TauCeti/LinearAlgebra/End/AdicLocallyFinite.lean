@@ -507,9 +507,7 @@ theorem isLocallyFinite_bot_iff_finite_span_range_iterate
   refine forall_congr' fun v ↦ ?_
   constructor
   · rintro ⟨P, hP, hfg, hv⟩
-    have : IsNoetherian R P := isNoetherian_of_fg_of_noetherian _ hfg
-    apply Module.Finite.iff_fg.mpr
-    refine FG.of_le_of_isNoetherian (T := P) (Submodule.span_le.mpr ?_)
+    refine Module.Finite.of_fg (hfg.of_le (Submodule.span_le.mpr ?_))
     rintro _ ⟨n, rfl⟩
     exact ((mem_invtSubmodule_iff_mapsTo T).mp hP).iterate n hv
   · intro h

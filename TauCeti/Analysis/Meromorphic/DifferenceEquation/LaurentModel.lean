@@ -57,7 +57,7 @@ open scoped ModuleCat.RestrictedAction
 theorem frobenius_iterate_smul (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
     (k : ℕ) (f : K) (v : M.carrier) :
     M.frobenius^[k] (f • v) = rescale (q ^ k) f • M.frobenius^[k] v := by
-  rw [TauCeti.iterate_map_smulₛₗ, coe_rescale_toRingEquiv,
+  rw [TauCeti.iterate_map_smulₛₗ, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
     map_pow, AlgEquiv.coe_pow]
 
 /-- The `𝕜`-linear orbit operator `v ↦ z^(-a) Φ^r v` on a local `q`-difference module. -/
@@ -118,10 +118,9 @@ theorem orbitOp_frobenius (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K �
       algebraMap 𝕜 K ((q : 𝕜) ^ (-a)) * coordinate (0 : 𝕜) ^ (-a) := by
     simp only [map_zpow₀, rescale_coordinate, mul_zpow]
   have hiter : M.frobenius^[r] (M.frobenius v) = M.frobenius (M.frobenius^[r] v) :=
-    (Function.iterate_succ_apply M.frobenius r v).symm.trans
-      (Function.iterate_succ_apply' M.frobenius r v)
+    Function.Commute.iterate_self M.frobenius r v
   rw [orbitOp_apply M r a (M.frobenius v), orbitOp_apply M r a v, hiter]
-  simp only [M.frobenius.map_smulₛₗ, coe_rescale_toRingEquiv, hrescale]
+  simp only [M.frobenius.map_smulₛₗ, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, hrescale]
   -- Use the original germ-field action when multiplying the scalar factors.
   have hscalar (w : M.carrier) :
       coordinate (0 : 𝕜) ^ (-a) • w =
@@ -140,7 +139,7 @@ theorem orbitOp_frobeniusEquiv_symm (M : FrobeniusModuleCat ((rescale q).toRingE
   rw [FrobeniusModuleCat.frobenius_frobeniusEquiv_symm] at h
   have hinv := M.frobenius_frobeniusEquiv_symm (show M.carrier from orbitOp M r a v)
   rw [M.frobenius.map_smulₛₗ, hinv, h,
-    coe_rescale_toRingEquiv, AlgEquiv.commutes, smul_smul, mul_comm,
+    RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes, smul_smul, mul_comm,
     algebraMap_zpow_cancel, one_smul]
 
 /-- Horizontal maps commute with the intrinsic orbit operator. -/
@@ -258,7 +257,7 @@ theorem frobenius_mem_laurentModelSubmodule
     M.frobenius v ∈ laurentModelSubmodule M r a :=
   mem_laurentModelSubmodule_of_intertwining M M r a r a M.frobenius
     (fun c ↦ by
-      rw [coe_rescale_toRingEquiv, AlgEquiv.commutes])
+      rw [RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes])
     ((q : 𝕜) ^ a) (orbitOp_frobenius M r a) hv
 
 /-- `laurentModelSubmodule M r a` is stable under `Φ⁻¹`. -/

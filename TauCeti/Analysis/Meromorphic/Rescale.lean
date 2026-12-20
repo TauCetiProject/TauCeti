@@ -53,11 +53,6 @@ private def pullbackMulHom : 𝕜ˣ →* (meromorphicGerms 𝕜 0 →ₐ[𝕜] m
 def rescale : 𝕜ˣ →* (meromorphicGerms 𝕜 0 ≃ₐ[𝕜] meromorphicGerms 𝕜 0) :=
   (AlgEquiv.algHomUnitsEquiv 𝕜 _).toMonoidHom.comp pullbackMulHom.toHomUnits
 
-/-- Viewing rescaling as a ring homomorphism gives the same underlying function. -/
-theorem coe_rescale_toRingEquiv (q : 𝕜ˣ) :
-    (⇑((rescale q).toRingEquiv : meromorphicGerms 𝕜 0 →+* meromorphicGerms 𝕜 0)) = rescale q :=
-  (rfl)
-
 /-- Rescaling composes the underlying punctured germ with multiplication by the unit. -/
 @[simp]
 theorem coe_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) :
