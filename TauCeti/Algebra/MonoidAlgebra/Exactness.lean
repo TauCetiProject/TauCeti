@@ -59,7 +59,8 @@ relation module of a generating family (`TauCeti.MonoidAlgebra.relationModule`).
   is `TauCeti.MonoidAlgebra.ker_augmentation_eq_span_one_add_single_of_zmultiples_eq_top`.
 * `TauCeti.MonoidAlgebra.exists_mul_mul_single_sub_one_eq_of_augmentation_eq_zero`: so every
   element of augmentation zero is a left multiple of `a (single g 1 - 1)`, for any unit `a`; and
-  `single g 1 - 1` is central (`MonoidAlgebra.commute_single_sub_one_of_zpowers_eq_top`).
+  `single g 1 - 1` is central (`TauCeti.MonoidAlgebra.commute_single_sub_one`, which only needs
+  `g` to commute with every element).
 * `TauCeti.MonoidAlgebra.single_sub_one_mem_ker_mapDomainRingHom_iff`: over a nontrivial ring,
   a basis difference lies in the kernel of an induced monoid-algebra map exactly when its index
   lies in the kernel of the homomorphism.
@@ -217,6 +218,13 @@ theorem exists_mul_mul_single_sub_one_eq_of_augmentation_eq_zero {g : G}
     Ideal.mem_span_singleton'] at hy
   obtain ⟨h, rfl⟩ := hy
   exact ⟨h * ↑ha.unit⁻¹, by rw [mul_assoc, ← mul_assoc _ a, ha.val_inv_mul, one_mul]⟩
+
+variable {R} in
+/-- If `g` commutes with every element of the monoid, for instance a generator of a cyclic group,
+the basis difference `single g 1 - 1` is central in the monoid algebra. -/
+theorem commute_single_sub_one {M : Type*} [Monoid M] {g : M} (hg : ∀ h, Commute g h)
+    (x : MonoidAlgebra R M) : Commute (single g (1 : R) - 1) x :=
+  (single_commute hg Commute.one_left x).sub_left (Commute.one_left x)
 
 /-- Over a ring of characteristic two, the kernel of the augmentation of the group algebra of a
 cyclic group is generated, as a left ideal, by `1 + single g 1` for a generator `g`. -/
@@ -531,19 +539,6 @@ theorem map_ker_augmentation_eq_ker_mapDomainRingHom {L : Type v} {G : Type w}
 end MonoidAlgebra
 
 end TauCeti
-
-namespace MonoidAlgebra
-
-/-- In the group algebra of a cyclic group, the basis difference `single g 1 - 1` of a generator
-`g` is central. -/
-theorem commute_single_sub_one_of_zpowers_eq_top {R : Type u} [Ring R] {G : Type v} [Group G]
-    {g : G} (hg : Subgroup.zpowers g = ⊤) (x : MonoidAlgebra R G) :
-    Commute (single g (1 : R) - 1) x :=
-  (single_commute (fun h ↦ by
-      obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hg ▸ Subgroup.mem_top h)
-      exact (Commute.refl g).zpow_right k) Commute.one_left x).sub_left (Commute.one_left x)
-
-end MonoidAlgebra
 
 /-! ### The left ideal of elements with vanishing coset function -/
 
