@@ -19,7 +19,7 @@ zero. The product of the others then specializes to the sampling polynomial. The
 the sampling polynomial times its derivative, together with signs at both ends of the line.
 
 `IsUniformlySemialgebraic.exists_optionElim` and `IsUniformlySemialgebraic.exists_sumElim`
-eliminate one variable and a finite block of variables, respectively. The resulting
+eliminate one variable and an arbitrary block of variables, respectively. The resulting
 integer polynomials and the condition on their signs are independent of the field.
 
 ## References
@@ -99,9 +99,8 @@ theorem exists_optionElim {S : RealClosedPred.{u} (Option σ)} (hS : IsUniformly
   · rintro ⟨t, ht⟩
     exact ⟨_, ht, t, fun _ => rfl⟩
 
-/-- Uniform semialgebraicity is preserved by existential quantification over any finite
-block of coordinates. The type of the remaining coordinates need not be finite. -/
-theorem exists_sumElim {κ : Type*} [Finite κ] {S : RealClosedPred.{u} (σ ⊕ κ)}
+/-- The case of `exists_sumElim` of a finite block of coordinates. -/
+private theorem exists_sumElim_of_finite {κ : Type*} [Finite κ] {S : RealClosedPred.{u} (σ ⊕ κ)}
     (hS : IsUniformlySemialgebraic S) :
     IsUniformlySemialgebraic fun R _ _ _ _ (x : σ → R) => ∃ y : κ → R, S R (Sum.elim x y) := by
   -- As in the fixed-field projection theorem for images under composition with Sum.inr,
@@ -127,6 +126,32 @@ theorem exists_sumElim {κ : Type*} [Finite κ] {S : RealClosedPred.{u} (σ ⊕ 
       Prod.exists, exists_comm]
     refine exists_congr fun y => exists_congr fun t => ?_
     exact iff_of_eq (congrArg (S R) (by funext i; rcases i with i | (_ | i) <;> rfl))
+
+/-- Uniform semialgebraicity is preserved by existential quantification over any block of
+coordinates. Neither the block nor the type of the remaining coordinates need be finite. -/
+theorem exists_sumElim {κ : Type*} {S : RealClosedPred.{u} (σ ⊕ κ)}
+    (hS : IsUniformlySemialgebraic S) :
+    IsUniformlySemialgebraic fun R _ _ _ _ (x : σ → R) => ∃ y : κ → R, S R (Sum.elim x y) := by
+  classical
+  -- Only the coordinates in a finite set `s` matter; put the others equal to zero.
+  obtain ⟨t, ht⟩ := hS.exists_finset_congr
+  let s : Set κ := Sum.inr ⁻¹' (t : Set (σ ⊕ κ))
+  have : Finite s := (t.finite_toSet.preimage Sum.inr_injective.injOn).to_subtype
+  let q : σ ⊕ κ → MvPolynomial (σ ⊕ s) ℤ := Sum.elim (fun i => .X (.inl i))
+    fun k => if hk : k ∈ s then .X (.inr ⟨k, hk⟩) else 0
+  have hq {R : Type u} [Field R] (x : σ → R) (z : s → R) : (fun i => aeval (Sum.elim x z) (q i)) =
+      Sum.elim x fun k => if hk : k ∈ s then z ⟨k, hk⟩ else 0 := by
+    funext i
+    rcases i with i | k
+    · simp [q]
+    · by_cases hk : k ∈ s <;> simp [q, hk]
+  refine (hS.comp_aeval q).exists_sumElim_of_finite.congr fun R _ _ _ _ x => ?_
+  simp only [hq]
+  refine ⟨fun ⟨z, hz⟩ => ⟨_, hz⟩, fun ⟨y, hy⟩ => ⟨fun k => y k, (ht R fun i hi => ?_).mp hy⟩⟩
+  rcases i with i | k
+  · rfl
+  · have hk : k ∈ s := hi
+    simp [hk]
 
 end IsUniformlySemialgebraic
 

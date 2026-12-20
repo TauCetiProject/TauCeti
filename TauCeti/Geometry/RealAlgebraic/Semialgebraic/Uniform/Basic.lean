@@ -18,7 +18,8 @@ property in every ordered real closed field of a given universe. The parameters 
 indexed by an infinite type. Only finitely many appear in the test.
 
 `IsUniformlySemialgebraic.combine` and `IsUniformlySemialgebraic.comp_aeval` give Boolean
-operations and substitution. For a polynomial in one more variable, we can split a test
+operations and substitution, and by `IsUniformlySemialgebraic.exists_finset_congr` such a property
+depends on finitely many coordinates. For a polynomial in one more variable, we can split a test
 according to the degree after specialization. This makes the signs at both ends of the
 line accessible even when the formal leading coefficient vanishes.
 
@@ -130,6 +131,20 @@ theorem comp (hS : IsUniformlySemialgebraic S) (g : σ → τ) :
     IsUniformlySemialgebraic fun R _ _ _ _ (x : τ → R) => S R (x ∘ g) := by
   simpa only [MvPolynomial.aeval_X, Function.comp_def] using
     hS.comp_aeval (fun i => MvPolynomial.X (g i))
+
+/-- A uniformly semialgebraic property depends on finitely many coordinates, which are the same for
+all ordered real closed fields. -/
+theorem exists_finset_congr (hS : IsUniformlySemialgebraic S) :
+    ∃ t : Finset σ, ∀ (R : Type u) [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+      [IsRealClosed R] {x y : σ → R}, (∀ i ∈ t, x i = y i) → (S R x ↔ S R y) := by
+  classical
+  obtain ⟨m, p, Φ, h⟩ := hS
+  refine ⟨Finset.univ.biUnion fun i => (p i).vars, fun R _ _ _ _ x y hxy => ?_⟩
+  rw [h, h]
+  refine iff_of_eq (congrArg Φ (funext fun i => congrArg sign ?_))
+  rw [MvPolynomial.aeval_eq_eval₂Hom, MvPolynomial.aeval_eq_eval₂Hom]
+  exact MvPolynomial.eval₂Hom_congr' rfl (fun j hj _ => hxy j <|
+    Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, hj⟩) rfl
 
 /-- Specializing a uniformly semialgebraic family to one field gives a semialgebraic set. -/
 theorem isSemialgebraic (hS : IsUniformlySemialgebraic S) (R : Type u) [Field R] [LinearOrder R]
