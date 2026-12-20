@@ -69,6 +69,8 @@ every place outside `A`, to the product `μ^p` of any left invariant measure `μ
   `∫_O ψ_F(t w) dμ(w)` is `1` if `t ∈ O` and `0` otherwise.
 * `TauCeti.readsAt_restrictAway`: forgetting the places of a finite set `S` reads `Sᶜ`; the away
   character `TauCeti.GlobalNumberFields.shiftedFiniteAdeleAddCharAway` is its `addChar`.
+* `TauCeti.readsAt_restrictAt`: the restriction `𝔸_f → ∏_{v ∈ S} K_v` to a finite set `S` reads
+  `S`, with the integers `∏_{v ∈ S} 𝒪_v` and extension by zero as section.
 
 ## Attribution
 
@@ -86,6 +88,10 @@ in `src/Lib/Weil/MixedModel/Slices.lean`, and `TauCeti.ReadsAt.setIntegral_addCh
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean); here the measure on `F` is any left
 invariant measure giving `O` mass one, and `Φ` is a function on vectors.
+`TauCeti.readsAt_restrictAt` is adapted from `New.Exchange.SplitTameChar.readsAt` in
+`src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean` of the same repository and commit;
+there `S` is the set of ramified places of a split tame character, and the map and its section are
+`New.evalPlaces` and `New.adeleOfLocal`.
 -/
 
 public section
@@ -368,75 +374,10 @@ theorem extendByZero_restrictAway (x : FiniteAdeleRing R K) :
     extendByZero hS (restrictAway K S x) = indicatorOne Sᶜ * x := by
   rw [extendByZero_apply, awayEquiv_symm_zero_restrictAway]
 
-variable (K S) in
-/-- The integers `∏_{v ∈ S} 𝒪_v` of the product of the completions at a set `S` of places. -/
-def piIntegers : Subring (∀ v : S, v.val.adicCompletion K) where
-  carrier := {y | ∀ v, y v ∈ v.val.adicCompletionIntegers K}
-  mul_mem' hy hz v := mul_mem (hy v) (hz v)
-  one_mem' _ := one_mem _
-  add_mem' hy hz v := add_mem (hy v) (hz v)
-  zero_mem' _ := zero_mem _
-  neg_mem' hy v := neg_mem (hy v)
-
-/-- An element of `∏_{v ∈ S} K_v` lies in `∏_{v ∈ S} 𝒪_v` exactly when every component is
-integral. -/
-@[simp]
-theorem mem_piIntegers {y : ∀ v : S, v.val.adicCompletion K} :
-    y ∈ piIntegers K S ↔ ∀ v, y v ∈ v.val.adicCompletionIntegers K :=
-  Iff.rfl
-
-/-- The restriction `𝔸_f → ∏_{v ∈ S} K_v` to the components at a finite set `S`. -/
-noncomputable def restrictAt (hS : S.Finite) :
-    FiniteAdeleRing R K →+* ∀ v : S, v.val.adicCompletion K :=
-  (RingHom.fst _ _).comp (awayEquiv R K hS).toAlgEquiv.toRingHom
-
-/-- The component of the restriction to `S` at `v ∈ S` is the component at `v`. -/
-@[simp]
-theorem restrictAt_apply (x : FiniteAdeleRing R K) (v : S) : restrictAt hS x v = x v :=
-  awayEquiv_apply_fst R K hS x v
-
-/-- The restriction to a finite set of places is continuous. -/
-theorem continuous_restrictAt : Continuous (restrictAt (K := K) hS) :=
-  continuous_fst.comp (awayEquiv R K hS).continuous
-
 /-- Extending by zero the restriction to a finite set `S` multiplies by `e_S`. -/
-@[simp]
-theorem awayEquiv_symm_restrictAt_zero (x : FiniteAdeleRing R K) :
-    (awayEquiv R K hS).symm (restrictAt hS x, 0) = indicatorOne S * x :=
+theorem extendByZeroAt_restrictAt (x : FiniteAdeleRing R K) :
+    extendByZeroAt hS (restrictAt K S x) = indicatorOne S * x :=
   ext K fun v ↦ by by_cases hv : v ∈ S <;> simp [hv]
-
-/-- The finite idele with components `t` at the places of a finite set `S` and `1` elsewhere. -/
-noncomputable def extendByOneUnits (hS : S.Finite) :
-    (∀ v : S, v.val.adicCompletion K)ˣ →* (FiniteAdeleRing R K)ˣ :=
-  Units.map ((awayEquiv R K hS).symm.toAlgEquiv.toRingHom.toMonoidHom.comp (MonoidHom.inl _ _))
-
-/-- The finite idele `extendByOneUnits hS t` is the finite adele with components `(t, 1)` in the
-decomposition `awayEquiv`. -/
-theorem coe_extendByOneUnits (t : (∀ v : S, v.val.adicCompletion K)ˣ) :
-    (extendByOneUnits hS t : FiniteAdeleRing R K) =
-      (awayEquiv R K hS).symm ((t : ∀ v : S, v.val.adicCompletion K), 1) :=
-  (rfl)
-
-/-- The finite idele `extendByOneUnits hS t` has component `t v` at a place `v ∈ S`. -/
-@[simp]
-theorem extendByOneUnits_apply_of_mem (t : (∀ v : S, v.val.adicCompletion K)ˣ)
-    {v : HeightOneSpectrum R} (hv : v ∈ S) :
-    (extendByOneUnits hS t : FiniteAdeleRing R K) v =
-      (t : ∀ v : S, v.val.adicCompletion K) ⟨v, hv⟩ := by
-  rw [coe_extendByOneUnits, awayEquiv_symm_apply_of_mem R K hS _ v hv]
-
-/-- The finite idele `extendByOneUnits hS t` has component `1` at a place `v ∉ S`. -/
-@[simp]
-theorem extendByOneUnits_apply_of_notMem (t : (∀ v : S, v.val.adicCompletion K)ˣ)
-    {v : HeightOneSpectrum R} (hv : v ∉ S) :
-    (extendByOneUnits hS t : FiniteAdeleRing R K) v = 1 := by
-  rw [coe_extendByOneUnits, awayEquiv_symm_apply_of_notMem R K hS _ v hv, Away.one_apply]
-
-/-- Restricting `extendByOneUnits hS t` to `S` recovers `t`. -/
-@[simp]
-theorem restrictAt_extendByOneUnits (t : (∀ v : S, v.val.adicCompletion K)ˣ) :
-    restrictAt hS (extendByOneUnits hS t : FiniteAdeleRing R K) = t :=
-  funext fun v ↦ by rw [restrictAt_apply, extendByOneUnits_apply_of_mem hS t v.property]
 
 end IsDedekindDomain.FiniteAdeleRing
 
@@ -445,20 +386,16 @@ namespace TauCeti
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] {S : Set (HeightOneSpectrum R)} (hS : S.Finite)
 
+include hS in
 /-- The restriction to the completions at a finite set `S` reads `S`, with the integers
 `∏_{v ∈ S} 𝒪_v` and extension by zero as section. -/
-theorem readsAt_restrictAt : ReadsAt (piIntegers K S) S (restrictAt (K := K) hS) where
+theorem readsAt_restrictAt : ReadsAt (piIntegers K S) S (restrictAt K S) where
   mem_iff x := by
     rw [mem_piIntegers, indicatorOne_mul_mem_integralAdeles_iff]
     simp
-  continuous := continuous_restrictAt hS
-  exists_section := ⟨⟨⟨fun y ↦ (awayEquiv R K hS).symm (y, 0), by simp⟩, fun y z ↦ by
-      rw [← map_add, Prod.mk_add_mk, add_zero]⟩,
-    (awayEquiv R K hS).symm.continuous.comp (by fun_prop),
-    fun y ↦ by
-      simp only [ZeroHom.coe_mk, AddMonoidHom.coe_mk]
-      exact congrArg Prod.fst ((awayEquiv R K hS).apply_symm_apply (y, 0)),
-    fun x ↦ awayEquiv_symm_restrictAt_zero hS x⟩
+  continuous := continuous_restrictAt K S
+  exists_section := ⟨extendByZeroAt hS, continuous_extendByZeroAt hS,
+    restrictAt_extendByZeroAt hS, extendByZeroAt_restrictAt hS⟩
 
 include hS in
 /-- Forgetting the places of a finite set `S` reads the places outside `S`, with extension by zero
