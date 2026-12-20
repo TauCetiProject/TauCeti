@@ -16,8 +16,10 @@ Under a topological embedding `f : X → Y` whose range is a `Gδ` set in `Y`—
 open embedding—a subset `s ⊆ X` is a `Gδ` set if and only if its image `f '' s` is a `Gδ` set in
 `Y`.
 
-A set whose complement is `Gδ` is the countable union of closed sets, and disjointifying a sequence
-of sets that are both `Gδ` and have `Gδ` complement keeps every piece's complement `Gδ`.
+A set whose complement is `Gδ` is the countable union of closed sets, and disjointifying a family
+of sets that are both `Gδ` and have `Gδ` complement keeps every piece's complement `Gδ`. The
+disjointification is stated for any index with a locally finite order below each point, the
+generality in which Mathlib defines `disjointed`.
 
 ## Main results
 
@@ -26,7 +28,7 @@ of sets that are both `Gδ` and have `Gδ` complement keeps every piece's comple
 * `Topology.IsOpenEmbedding.isGδ_iff_image_isGδ` and `Topology.IsOpenEmbedding.isGδ_image`:
   specialization to open embeddings, complementing
   `Topology.IsOpenEmbedding.isOpen_iff_image_isOpen`.
-* `TauCeti.isGδ_compl_disjointed`: disjointifying a sequence of sets that are `Gδ` with `Gδ`
+* `TauCeti.isGδ_compl_disjointed`: disjointifying a family of sets that are `Gδ` with `Gδ`
   complement leaves every piece with `Gδ` complement.
 * `TauCeti.exists_isClosed_iUnion_eq_of_isGδ_compl`: a set with `Gδ` complement is a countable
   union of closed sets.
@@ -68,15 +70,17 @@ namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
 
-/-- Disjointifying sets that are both `Gδ` and have `Gδ` complement keeps every complement `Gδ`. -/
-theorem isGδ_compl_disjointed {B : ℕ → Set X} (hB : ∀ i, IsGδ (B i)) (hBc : ∀ i, IsGδ (B i)ᶜ)
-    (i : ℕ) : IsGδ (disjointed B i)ᶜ := by
+/-- Disjointifying sets that are both `Gδ` and have `Gδ` complement keeps every complement `Gδ`.
+Only the finitely many indices below `i` enter the complement, so any `LocallyFiniteOrderBot`
+index works. -/
+theorem isGδ_compl_disjointed {ι : Type*} [Preorder ι] [LocallyFiniteOrderBot ι] {B : ι → Set X}
+    (hB : ∀ i, IsGδ (B i)) (hBc : ∀ i, IsGδ (B i)ᶜ) (i : ι) : IsGδ (disjointed B i)ᶜ := by
   classical
-  have heq : (disjointed B i)ᶜ = (B i)ᶜ ∪ ⋃ j ∈ Finset.range i, B j := by
+  have heq : (disjointed B i)ᶜ = (B i)ᶜ ∪ ⋃ j ∈ Finset.Iio i, B j := by
     ext x
     simp [disjointed_eq_inter_compl]
   rw [heq]
-  exact (hBc i).union (IsGδ.biUnion (Finset.range i).finite_toSet fun j _ ↦ hB j)
+  exact (hBc i).union (IsGδ.biUnion (Finset.Iio i).finite_toSet fun j _ ↦ hB j)
 
 /-- A set whose complement is `Gδ` is a countable union of closed sets. -/
 theorem exists_isClosed_iUnion_eq_of_isGδ_compl {F : Set X} (hF : IsGδ Fᶜ) :

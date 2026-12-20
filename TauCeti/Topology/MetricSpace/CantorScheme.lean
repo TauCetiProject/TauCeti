@@ -13,6 +13,9 @@ public import Mathlib.Topology.MetricSpace.CantorScheme
 A closure-antitone scheme with vanishing diameter on a complete metric space
 has closed induced-map domain. A branch belongs to the domain exactly when each
 of its nodes is nonempty; empty nodes are permitted elsewhere in the scheme.
+As in Mathlib's Cantor-scheme API, the scheme is indexed by an arbitrary type;
+closedness of the domain additionally asks that index to be discrete, which is
+the hypothesis under which `VanishingDiam.map_continuous` is stated.
 
 The proof of `CantorScheme.VanishingDiam.mem_domain_of_nonempty` adapts the proof of Mathlib's
 `CantorScheme.ClosureAntitone.map_of_vanishingDiam` in `Mathlib.Topology.MetricSpace.CantorScheme`,
@@ -26,14 +29,14 @@ open Set Filter Topology PiNat
 
 namespace CantorScheme
 
-variable {X : Type*} [PseudoMetricSpace X] [CompleteSpace X]
-  {A : List ℕ → Set X}
+variable {β X : Type*} [PseudoMetricSpace X] [CompleteSpace X]
+  {A : List β → Set X}
 
 namespace VanishingDiam
 
 /-- A branch through nonempty nodes of a complete shrinking scheme has a limit. -/
 theorem mem_domain_of_nonempty (hdiam : VanishingDiam A) (hanti : ClosureAntitone A)
-    {x : ℕ → ℕ} (hne : ∀ n, (A (res x n)).Nonempty) : x ∈ (inducedMap A).1 := by
+    {x : ℕ → β} (hne : ∀ n, (A (res x n)).Nonempty) : x ∈ (inducedMap A).1 := by
   classical
   choose u hu using hne
   have hmon : Antitone fun n ↦ A (res x n) := antitone_nat_of_succ_le fun n ↦
@@ -53,13 +56,13 @@ theorem mem_domain_of_nonempty (hdiam : VanishingDiam A) (hanti : ClosureAntiton
 
 /-- The domain of a complete shrinking scheme consists of branches with nonempty nodes. -/
 theorem mem_domain_iff_nonempty (hdiam : VanishingDiam A) (hanti : ClosureAntitone A)
-    (x : ℕ → ℕ) : x ∈ (inducedMap A).1 ↔ ∀ n, (A (res x n)).Nonempty := by
+    (x : ℕ → β) : x ∈ (inducedMap A).1 ↔ ∀ n, (A (res x n)).Nonempty := by
   refine ⟨fun hx n ↦ ⟨(inducedMap A).2 ⟨x, hx⟩, map_mem ⟨x, hx⟩ n⟩,
     fun hx ↦ mem_domain_of_nonempty hdiam hanti hx⟩
 
 /-- Allowing empty nodes in a complete shrinking scheme gives a closed domain. -/
-theorem isClosed_domain (hdiam : VanishingDiam A) (hanti : ClosureAntitone A) :
-    IsClosed (inducedMap A).1 := by
+theorem isClosed_domain [TopologicalSpace β] [DiscreteTopology β] (hdiam : VanishingDiam A)
+    (hanti : ClosureAntitone A) : IsClosed (inducedMap A).1 := by
   rw [← isOpen_compl_iff]
   apply isOpen_iff_mem_nhds.2
   intro x hx
@@ -67,7 +70,7 @@ theorem isClosed_domain (hdiam : VanishingDiam A) (hanti : ClosureAntitone A) :
     by_contra h
     push Not at h
     exact hx (mem_domain_of_nonempty hdiam hanti h)
-  apply mem_of_superset ((isOpen_cylinder (fun _ ↦ ℕ) x n).mem_nhds
+  apply mem_of_superset ((isOpen_cylinder (fun _ ↦ β) x n).mem_nhds
     (self_mem_cylinder x n))
   intro y hy hd
   rw [cylinder_eq_res] at hy
