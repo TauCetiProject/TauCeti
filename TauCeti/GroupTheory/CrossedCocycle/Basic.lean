@@ -221,37 +221,14 @@ instance instInv : Inv (CrossedCocycle χ) where
 theorem inv_apply (τ : CrossedCocycle χ) (γ : Γ) : τ⁻¹ γ = (τ γ)⁻¹ :=
   τ.map_apply invMonoidHom _ γ
 
-/-- The crossed cocycles with values in a commutative group are a commutative group for the
-pointwise product. -/
-instance instCommGroup : CommGroup (CrossedCocycle χ) where
-  npow n τ := τ.map (α' := χ) (powMonoidHom n) fun γ a ↦ by simp
-  -- Read the powers from the instance fields, then use the public evaluation rule for `map`.
-  npow_zero τ := ext fun γ ↦ by
-    change (τ.map (α' := χ) (powMonoidHom 0) (fun _ _ ↦ by simp)) γ = (1 : CrossedCocycle χ) γ
-    rw [map_apply, powMonoidHom_apply, pow_zero, one_apply]
-  npow_succ n τ := ext fun γ ↦ by
-    change (τ.map (α' := χ) (powMonoidHom (n + 1)) (fun _ _ ↦ by simp)) γ =
-      (τ.map (α' := χ) (powMonoidHom n) (fun _ _ ↦ by simp) * τ) γ
-    rw [mul_apply, map_apply, map_apply, powMonoidHom_apply, powMonoidHom_apply, pow_succ]
-  zpow n τ := τ.map (α' := χ) (zpowGroupHom n) fun γ a ↦ by simp
-  zpow_zero' τ := ext fun γ ↦ by
-    change (τ.map (α' := χ) (zpowGroupHom 0) (fun _ _ ↦ by simp)) γ = (1 : CrossedCocycle χ) γ
-    rw [map_apply, zpowGroupHom_apply, zpow_zero, one_apply]
-  zpow_succ' n τ := ext fun γ ↦ by
-    change (τ.map (α' := χ) (zpowGroupHom (n.succ : ℤ)) (fun _ _ ↦ by simp)) γ =
-      (τ.map (α' := χ) (zpowGroupHom (n : ℤ)) (fun _ _ ↦ by simp) * τ) γ
-    rw [mul_apply, map_apply, map_apply, zpowGroupHom_apply, zpowGroupHom_apply,
-      DivInvMonoid.zpow_succ']
-  zpow_neg' n τ := ext fun γ ↦ by
-    change (τ.map (α' := χ) (zpowGroupHom (Int.negSucc n)) (fun _ _ ↦ by simp)) γ =
-      ((τ.map (α' := χ) (zpowGroupHom (n.succ : ℤ)) (fun _ _ ↦ by simp))⁻¹) γ
-    rw [inv_apply, map_apply, map_apply, zpowGroupHom_apply, zpowGroupHom_apply,
-      DivInvMonoid.zpow_neg']
-  mul_assoc _ _ _ := ext fun _ ↦ by simp [mul_assoc]
-  one_mul _ := ext fun _ ↦ by simp
-  mul_one _ := ext fun _ ↦ by simp
-  inv_mul_cancel _ := ext fun _ ↦ by simp
-  mul_comm _ _ := ext fun _ ↦ by simp [mul_comm]
+instance instDiv : Div (CrossedCocycle χ) where
+  div τ τ' := τ * τ'⁻¹
+
+instance instPowNat : Pow (CrossedCocycle χ) ℕ where
+  pow τ n := τ.map (α' := χ) (powMonoidHom n) fun γ a ↦ by simp
+
+instance instPowInt : Pow (CrossedCocycle χ) ℤ where
+  pow τ n := τ.map (α' := χ) (zpowGroupHom n) fun γ a ↦ by simp
 
 @[simp]
 theorem pow_apply (τ : CrossedCocycle χ) (n : ℕ) (γ : Γ) : (τ ^ n) γ = τ γ ^ n :=
@@ -263,7 +240,15 @@ theorem zpow_apply (τ : CrossedCocycle χ) (n : ℤ) (γ : Γ) : (τ ^ n) γ = 
 
 @[simp]
 theorem div_apply (τ τ' : CrossedCocycle χ) (γ : Γ) : (τ / τ') γ = τ γ / τ' γ := by
-  simp [div_eq_mul_inv]
+  change (τ * τ'⁻¹) γ = _
+  rw [mul_apply, inv_apply, div_eq_mul_inv]
+
+/-- The crossed cocycles with commutative values form a group under pointwise operations. -/
+instance instCommGroup : CommGroup (CrossedCocycle χ) :=
+  DFunLike.coe_injective.commGroup (fun τ : CrossedCocycle χ ↦ (τ : Γ → A))
+    (funext one_apply) (fun τ σ ↦ funext (mul_apply τ σ)) (fun τ ↦ funext (inv_apply τ))
+    (fun τ σ ↦ funext (div_apply τ σ)) (fun τ n ↦ funext (pow_apply τ n))
+    (fun τ n ↦ funext (zpow_apply τ n))
 
 end CommGroup
 
