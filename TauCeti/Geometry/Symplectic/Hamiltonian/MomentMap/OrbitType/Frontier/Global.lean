@@ -15,7 +15,7 @@ import TauCeti.Topology.Connected.Clopen
 /-!
 # The frontier condition for the orbit-type pieces of a level
 
-Let a Lie group `G` act smoothly and properly on a finite-dimensional Hausdorff manifold `M`,
+Let a Lie group `G` act smoothly and properly on a finite-dimensional manifold `M`,
 preserving a closed nondegenerate two-form `σ`, with coadjoint-equivariant moment map
 `μ : M → 𝔤*`, and let `ν ∈ 𝔤*` be fixed by the coadjoint action, for instance `ν = 0`. The level
 `μ⁻¹(ν)` is decomposed by orbit type: the **orbit-type piece** of a point `x₀` is the set
@@ -50,7 +50,7 @@ closure, with neighbourhood `U` as above. Since `z` lies in the closure of `P(x�
 of `P(x₀)` lies in `U`, and `P(x₁) = P(x₀)`. Every point `x` of `P(y)` in `U` has `G_x` conjugate to
 `G_z`, so it lies in the closure of `P(x₁)`. Hence the points of `P(y)` in the closure of `P(x₀)`
 form a subset of `P(y)` which is closed, and open in `P(y)`; it contains the whole connected
-component of `y` in `P(y)` (`connectedComponentIn_subset_of_mem_nhdsWithin`).
+component of `y` in `P(y)` (`TauCeti.connectedComponentIn_subset_of_mem_nhdsWithin`).
 
 ## Main results
 
@@ -88,7 +88,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
   [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} [IM.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM ∞ M] [T2Space M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM ∞ M]
   [MulAction G M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M]
   {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
@@ -110,6 +110,7 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
           ∃ g : G, stabilizer G y = (stabilizer G x₀).map (MulAut.conj g).toMonoidHom} := by
   -- The stabilizer is closed, hence a Lie group by the closed-subgroup theorem.
   have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   have hcl : IsClosed ((stabilizer G p : Subgroup G) : Set G) := isClosed_stabilizer
     (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := IM) (n := ∞) p).continuous
   let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hcl
@@ -145,14 +146,12 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
       (CotangentBundle.sliceComplementProjection_groupLieAlgebraMap h𝔪 h𝔪' h𝔮 hrange)
       (CotangentBundle.sliceIsotropyProjection_groupLieAlgebraMap h𝔪 h𝔪' h𝔮 hι hrange))
     hσc hσG h (hσ.nondegenerate_bilinFormAt p) rfl hν rfl
-    (fun m ↦ Subtype.ext ((CotangentBundle.sliceComplementProjection_apply_of_mem h𝔪 h𝔪' h𝔮
-      (Lie.modelSubmoduleEquiv 𝔪.toSubmodule m).property).trans
-        (Lie.coe_modelSubmoduleEquiv_apply _ m)))
-    (fun q hq ↦ CotangentBundle.sliceComplementProjection_apply_eq_zero h𝔪 h𝔪' h𝔮
-      (Submodule.mem_sup_right hq))
+    (CotangentBundle.sliceComplementProjection_modelSubmoduleEquiv h𝔪 h𝔪' h𝔮)
+    (fun _ ↦ CotangentBundle.sliceComplementProjection_apply_eq_zero_of_mem h𝔪 h𝔪' h𝔮)
     (CotangentBundle.isCompl_range_groupLieAlgebraMap_range_coprod h𝔪 h𝔪' h𝔮 hrange)
-    (fun m ζ ↦ CotangentBundle.apply_lie_eq_zero_of_mem h𝔪'
-      (Lie.modelSubmoduleEquiv 𝔪.toSubmodule m).property ζ)
+    (fun m ↦ apply_lie_eq_zero_of_mem_lieAnnihilator (ν := μ p)
+      ((LieSubalgebra.mem_toSubmodule _).1
+        (h𝔪' ▸ Submodule.mem_sup_right (Lie.modelSubmoduleEquiv 𝔪.toSubmodule m).property)))
     e he he𝔪 he𝔮 heK
 
 /-- **The frontier condition for the orbit-type pieces of a level.** Let `G` act smoothly and
@@ -172,7 +171,7 @@ theorem connectedComponentIn_subset_closure_setOf_stabilizer_eq_map_conj
         ∃ g : G, stabilizer G z = (stabilizer G y).map (MulAut.conj g).toMonoidHom} y ⊆
       closure {z | μ z = ν ∧
         ∃ g : G, stabilizer G z = (stabilizer G x₀).map (MulAut.conj g).toMonoidHom} := by
-  refine connectedComponentIn_subset_of_mem_nhdsWithin isClosed_closure
+  refine TauCeti.connectedComponentIn_subset_of_mem_nhdsWithin isClosed_closure
     (fun z ⟨⟨hzν, g₁, hg₁⟩, hz⟩ ↦ ?_) hy
   -- The frontier condition near the orbit of `z`.
   obtain ⟨U, hU, hzU, -, hUcl⟩ :=

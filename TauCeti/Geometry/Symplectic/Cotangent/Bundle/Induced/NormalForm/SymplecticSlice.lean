@@ -188,6 +188,20 @@ theorem sliceComplementProjection_apply_eq_zero {ξ : GroupLieAlgebra I G}
     ← map_zero (modelSubmoduleEquiv 𝔪.toSubmodule).symm, coe_modelSubmoduleEquiv_symm_apply,
     ZeroMemClass.coe_zero]
 
+/-- `P` vanishes on `𝔮`. -/
+theorem sliceComplementProjection_apply_eq_zero_of_mem {ξ : GroupLieAlgebra I G}
+    (hξ : ξ ∈ 𝔮.toSubmodule) : sliceComplementProjection h𝔪 h𝔪' h𝔮 ξ = 0 :=
+  sliceComplementProjection_apply_eq_zero h𝔪 h𝔪' h𝔮 (Submodule.mem_sup_right hξ)
+
+/-- `P` is the identity on `𝔪`, read in the model space: `P` sends the vector `m` of
+`modelSubmodule 𝔪` to itself. -/
+theorem sliceComplementProjection_modelSubmoduleEquiv
+    (m : modelSubmodule (I := I) 𝔪.toSubmodule) :
+    sliceComplementProjection h𝔪 h𝔪' h𝔮
+      (modelSubmoduleEquiv 𝔪.toSubmodule m : GroupLieAlgebra I G) = m :=
+  Subtype.ext ((sliceComplementProjection_apply_of_mem h𝔪 h𝔪' h𝔮
+    (modelSubmoduleEquiv 𝔪.toSubmodule m).property).trans (coe_modelSubmoduleEquiv_apply _ m))
+
 /-- **`P` is equivariant** for the adjoint action of the stabilizer of `p`: the summands `𝔪` and
 `𝔤_p ⊕ 𝔮` are invariant. -/
 theorem sliceComplementProjection_adjointContinuousLinearMap (k : stabilizer G p)
@@ -278,15 +292,6 @@ theorem smul_comp_sliceComplementProjection :
   ext ξ
   simp only [ContinuousLinearMap.comp_apply, Lie.strongDualCoadjointAction_smul_apply]
   exact congrArg a (sliceComplementProjection_adjointContinuousLinearMap h𝔪 h𝔪' h𝔮 k⁻¹ ξ).symm
-
-omit h𝔪 h𝔮 in
-/-- `𝔪` lies in the coadjoint stabilizer of `μ(p)`, so `μ(p) ⁅m, ζ⁆ = 0` for `m ∈ 𝔪`. -/
-theorem apply_lie_eq_zero_of_mem {m : GroupLieAlgebra I G} (hm : m ∈ 𝔪.toSubmodule)
-    (ζ : GroupLieAlgebra I G) : μ p ⁅m, ζ⁆ = 0 := by
-  have h0 : ⁅m, μ p⁆ = 0 := (mem_lieAnnihilator ℝ (GroupLieAlgebra I G)).1
-    ((LieSubalgebra.mem_toSubmodule _).1 (h𝔪' ▸ Submodule.mem_sup_right hm))
-  have h := LinearMap.congr_fun h0 ζ
-  rwa [Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero] at h
 
 variable [LieGroup 𝓘(ℝ, F) ∞ (stabilizer G p)]
 
@@ -524,12 +529,12 @@ theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq_symplecticS
         (sliceComplementProjection_groupLieAlgebraMap h𝔪 h𝔪' h𝔮 hrange)
         (sliceIsotropyProjection_groupLieAlgebraMap h𝔪 h𝔪' h𝔮 hι hrange))
       hσc hσG hμ (hσ.nondegenerate_bilinFormAt p) rfl rfl
-      (fun m ↦ Subtype.ext ((sliceComplementProjection_apply_of_mem h𝔪 h𝔪' h𝔮
-        (modelSubmoduleEquiv 𝔪.toSubmodule m).property).trans
-          (coe_modelSubmoduleEquiv_apply _ m)))
-      (fun q hq ↦ sliceComplementProjection_apply_eq_zero h𝔪 h𝔪' h𝔮 (Submodule.mem_sup_right hq))
+      (sliceComplementProjection_modelSubmoduleEquiv h𝔪 h𝔪' h𝔮)
+      (fun _ ↦ sliceComplementProjection_apply_eq_zero_of_mem h𝔪 h𝔪' h𝔮)
       (isCompl_range_groupLieAlgebraMap_range_coprod h𝔪 h𝔪' h𝔮 hrange)
-      (fun m ζ ↦ apply_lie_eq_zero_of_mem h𝔪' (modelSubmoduleEquiv 𝔪.toSubmodule m).property ζ)
+      (fun m ↦ apply_lie_eq_zero_of_mem_lieAnnihilator (ν := μ p)
+        ((LieSubalgebra.mem_toSubmodule _).1
+          (h𝔪' ▸ Submodule.mem_sup_right (modelSubmoduleEquiv 𝔪.toSubmodule m).property)))
       e he he𝔪 he𝔮 heK
   exact ⟨Φ, hp, hΦp, hΦG, hΦσ, hΦμ⟩
 

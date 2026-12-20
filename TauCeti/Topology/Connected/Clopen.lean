@@ -13,7 +13,7 @@ public import Mathlib.Topology.Connected.Clopen
 A preconnected set `s` lies in a closed set `t` that it meets, as soon as `t` contains all points
 of `s` near each point of `s ∩ t` (`IsPreconnected.subset_of_mem_nhdsWithin`): then `s ∩ t` is
 open and closed in `s`. Applied to the connected component of a point in a set `s`
-(`connectedComponentIn_subset_of_mem_nhdsWithin`), this turns a property that propagates to
+(`TauCeti.connectedComponentIn_subset_of_mem_nhdsWithin`), this turns a property that propagates to
 nearby points of `s` into one that holds on the whole component.
 
 This is the form in which the frontier condition of a decomposition is globalized: if the closure
@@ -31,16 +31,17 @@ variable {α : Type*} [TopologicalSpace α] {s t : Set α}
 set `t` contains all nearby points of `s`. -/
 theorem IsPreconnected.subset_of_mem_nhdsWithin (hs : IsPreconnected s) (ht : IsClosed t)
     (h : ∀ x ∈ s ∩ t, t ∈ 𝓝[s] x) (hst : (s ∩ t).Nonempty) : s ⊆ t := by
-  have : PreconnectedSpace s := Subtype.preconnectedSpace hs
-  -- The trace of `t` on `s` is closed, and open since it is a neighbourhood of each of its points.
-  have hclopen : IsClopen ((↑) ⁻¹' t : Set s) := by
-    refine ⟨ht.preimage continuous_subtypeVal, isOpen_iff_mem_nhds.2 fun x hx ↦ ?_⟩
-    rw [mem_nhds_subtype_iff_nhdsWithin, Subtype.image_preimage_coe]
-    exact Filter.inter_mem self_mem_nhdsWithin (h x ⟨x.property, hx⟩)
   obtain ⟨x, hxs, hxt⟩ := hst
-  intro y hy
-  have huniv := hclopen.eq_univ ⟨⟨x, hxs⟩, hxt⟩
-  exact (Set.ext_iff.1 huniv ⟨y, hy⟩).2 trivial
+  -- Membership in `t` propagates along `s`: near a point of `s ∩ t` the set `s` stays in `t`, and
+  -- near a point of `s \ t` it stays outside the closed set `t`.
+  refine fun y hy ↦ hs.induction₂' (fun a b ↦ a ∈ t → b ∈ t) (fun a ha ↦ ?_)
+    (fun _ _ _ _ _ _ h₁ h₂ h ↦ h₂ (h₁ h)) hxs hy hxt
+  by_cases hat : a ∈ t
+  · filter_upwards [h a ⟨ha, hat⟩] with b hb using ⟨fun _ ↦ hb, fun _ ↦ hat⟩
+  · filter_upwards [nhdsWithin_le_nhds (ht.isOpen_compl.mem_nhds hat)] with b hb
+      using ⟨fun h ↦ absurd h hat, fun h ↦ absurd h hb⟩
+
+namespace TauCeti
 
 /-- The connected component of a point `x ∈ t` in a set `s` lies in a closed set `t` if, at each
 point of `s ∩ t`, the set `t` contains all nearby points of `s`. -/
@@ -53,3 +54,5 @@ theorem connectedComponentIn_subset_of_mem_nhdsWithin {x : α} (ht : IsClosed t)
       s x hy.1, hy.2⟩)
   · rw [connectedComponentIn_eq_empty hxs]
     exact empty_subset t
+
+end TauCeti
