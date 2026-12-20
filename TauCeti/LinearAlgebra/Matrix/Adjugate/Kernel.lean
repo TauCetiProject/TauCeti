@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import Mathlib.LinearAlgebra.Determinant
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -26,6 +28,8 @@ nonzero vector in the kernel of `M` (`Matrix.exists_adjugate_col_mem_ker_ne_zero
 * `Matrix.adjugate_ne_zero_of_finrank_ker_eq_one`: if `dim ker M = 1`, then `M.adjugate ≠ 0`.
 * `Matrix.exists_adjugate_col_mem_ker_ne_zero`: if `dim ker M = 1`, some column of `M.adjugate`
   is a nonzero vector in `ker M`.
+* `Matrix.exists_adjugate_eq_smul_vecMulVec`: if `M v = 0` and `wᵀ M = 0` with `v` and `w` nonzero,
+  then `M.adjugate` is a multiple of `v wᵀ`.
 -/
 
 public section
@@ -80,5 +84,50 @@ theorem exists_adjugate_col_mem_ker_ne_zero {M : Matrix n n K}
   refine ⟨k, hk, ?_⟩
   have hmul := congrArg (fun N : Matrix n n K => N.col k) (mul_adjugate M)
   simpa [col_mul_eq_mulVec_col, hdet] using! hmul
+
+/-- The adjugate of a singular matrix has rank at most one: if `v` and `w` are nonzero vectors
+with `M v = 0` and `wᵀ M = 0`, then `adj M` is a multiple of `v wᵀ`. The multiple is zero when the
+kernel of `M` has dimension at least two. -/
+theorem exists_adjugate_eq_smul_vecMulVec {M : Matrix n n K} {v w : n → K} (hv : v ≠ 0)
+    (hMv : M *ᵥ v = 0) (hw : w ≠ 0) (hwM : w ᵥ* M = 0) :
+    ∃ t : K, M.adjugate = t • vecMulVec v w := by
+  by_cases hadj : M.adjugate = 0
+  · exact ⟨0, by simp [hadj]⟩
+  obtain ⟨i, j, hij⟩ : ∃ i j, M.adjugate i j ≠ 0 := by
+    by_contra! h
+    exact hadj (ext h)
+  have hdet : M.det = 0 := exists_mulVec_eq_zero_iff.1 ⟨v, hv, hMv⟩
+  -- A vector in the kernel of `M` is determined by its entry at `i`, because the minor
+  -- `adj M i j` is the determinant of `M` with row `j` replaced by `eᵢ`; similarly on the left.
+  have hker : ∀ x, M *ᵥ x = 0 → x i = 0 → x = 0 := fun x hx hxi ↦ by
+    refine eq_zero_of_mulVec_eq_zero (M := M.updateRow j (Pi.single i 1))
+      (by rwa [← adjugate_apply]) ?_
+    simp [updateRow_mulVec, hx, hxi]
+  have hker' : ∀ x, x ᵥ* M = 0 → x j = 0 → x = 0 := fun x hx hxj ↦ by
+    refine eq_zero_of_vecMul_eq_zero (M := M.updateCol i (Pi.single j 1)) ?_ ?_
+    · rwa [← det_transpose, ← updateRow_transpose, ← adjugate_apply, ← adjugate_transpose,
+        transpose_apply]
+    · simp [vecMul_updateCol, hx, hxj]
+  have hvi : v i ≠ 0 := fun h ↦ hv (hker v hMv h)
+  have hwj : w j ≠ 0 := fun h ↦ hw (hker' w hwM h)
+  have hcol (a b : n) : M.adjugate a b * v i = v a * M.adjugate i b := by
+    have hx : M *ᵥ M.adjugate.col b = 0 := by
+      rw [← col_mul_eq_mulVec_col, mul_adjugate, hdet, zero_smul]; rfl
+    have := congrFun (hker (v i • M.adjugate.col b - M.adjugate i b • v)
+      (by simp [mulVec_sub, mulVec_smul, hx, hMv]) (by simp [mul_comm])) a
+    simp only [Pi.sub_apply, Pi.smul_apply, col_apply, smul_eq_mul, Pi.zero_apply] at this
+    linear_combination this
+  have hrow (b : n) : M.adjugate i b * w j = M.adjugate i j * w b := by
+    have hx : M.adjugate.row i ᵥ* M = 0 := by
+      rw [← row_mul_eq_vecMul_row, adjugate_mul, hdet, zero_smul]; rfl
+    have := congrFun (hker' (w j • M.adjugate.row i - M.adjugate i j • w)
+      (by simp [sub_vecMul, smul_vecMul, hx, hwM]) (by simp [mul_comm])) b
+    simp only [Pi.sub_apply, Pi.smul_apply, row_apply, smul_eq_mul, Pi.zero_apply] at this
+    linear_combination this
+  refine ⟨M.adjugate i j / (v i * w j), ?_⟩
+  ext a b
+  rw [Matrix.smul_apply, vecMulVec_apply, smul_eq_mul, div_mul_eq_mul_div,
+    eq_div_iff (mul_ne_zero hvi hwj)]
+  linear_combination w j * hcol a b + v a * hrow b
 
 end Matrix
