@@ -80,28 +80,32 @@ section Regularity
 variable [IsManifold 𝓘(ℂ) ∞ S]
 
 /-- For a boundaryless target, the normalized coordinate formula computed directly in the fixed
-preferred charts at `x` and `f x`, applied to a smooth ambient section, is smooth on the common
-domain of these charts: the points of the source chart target that the curve maps into the source
-of the target chart. -/
+preferred charts at `x` and `f x`, applied to an ambient section that is smooth on an open set `W`,
+is smooth on the common domain of these charts over `W`: the points of the source chart target that
+lie over `W` and that the curve maps into the source of the target chart. -/
 theorem contDiffOn_normalizedCauchyRiemannLinearization_writtenInExtChartAt [I.Boundaryless]
-    (J : SmoothAlmostComplexStructure I N) {ξ : ∀ y : S, V y}
-    (hξ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
-      (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y))) (x : S) :
+    (J : SmoothAlmostComplexStructure I N) {ξ : ∀ y : S, V y} {W : Set S} (hW : IsOpen W)
+    (hξ : ∀ y ∈ W, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
+      (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y)) y) (x : S) :
     ContDiffOn ℝ ∞ (normalizedCauchyRiemannLinearization j (J.inChart (f x))
       (writtenInExtChartAt 𝓘(ℝ, ℂ) I x f)
         (Manifold.sectionCoord ℝ (F := E) f ξ (f x) ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm))
       ((extChartAt 𝓘(ℝ, ℂ) x).target ∩
-        (f ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) ⁻¹' (extChartAt I (f x)).source) := by
+        (f ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) ⁻¹' (extChartAt I (f x)).source ∩
+          (extChartAt 𝓘(ℝ, ℂ) x).symm ⁻¹' W) := by
   obtain ⟨hU, -, hw, hwMaps⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt f.contMDiff x
   have hU' : IsOpen ((extChartAt 𝓘(ℝ, ℂ) x).target ∩
-      (f ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) ⁻¹' (extChartAt I (f x)).source) := hU
+      (f ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) ⁻¹' (extChartAt I (f x)).source ∩
+        (extChartAt 𝓘(ℝ, ℂ) x).symm ⁻¹' W) :=
+    ((continuousOn_extChartAt_symm x).mono inter_subset_left).isOpen_inter_preimage hU hW
   exact contDiffOn_normalizedCauchyRiemannLinearization (n := ∞) j hU'
-    (isOpen_extChartAt_target (f x)) hwMaps (J.contDiffOn_inChart (f x)) hw
+    (isOpen_extChartAt_target (f x)) (hwMaps.mono inter_subset_left subset_rfl)
+    (J.contDiffOn_inChart (f x)) (hw.mono inter_subset_left)
     fun z hz ↦ by
       refine (Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm_of_contMDiffAt_pullback f
-        hz.1 f.contMDiff.contMDiffAt (hξ _) ?_).contDiffWithinAt
+        hz.1.1 f.contMDiff.contMDiffAt (hξ _ hz.2) ?_).contDiffWithinAt
       rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
-      exact hz.2
+      exact hz.1.2
 
 end Regularity
 
@@ -475,25 +479,12 @@ theorem contMDiffAt_normalizedManifoldCauchyRiemannLinearization
   rw [contMDiffAt_hom_bundle]
   refine ⟨contMDiffAt_id, ?_⟩
   obtain ⟨W, hWξ, hWo, hbW⟩ := _root_.eventually_nhds_iff.1 hξ
-  obtain ⟨hU, hbU, hw, hwMaps⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt f.contMDiff b
+  obtain ⟨hU, hbU, -, -⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt f.contMDiff b
   set φ := extChartAt 𝓘(ℝ, ℂ) b
-  -- On the chart image of `W`, the coordinate formula is smooth.
-  set U := (φ.target ∩ φ.symm ⁻¹' (f ⁻¹' (extChartAt I (f b)).source)) ∩
-    (φ.target ∩ φ.symm ⁻¹' W)
-  have hUo : IsOpen U := hU.inter ((continuousOn_extChartAt_symm b).isOpen_inter_preimage
-    (isOpen_extChartAt_target b) hWo)
-  have hg : ContDiffOn ℝ ∞ (normalizedCauchyRiemannLinearization j (J.inChart (f b))
-      (writtenInExtChartAt 𝓘(ℝ, ℂ) I b f)
-      (Manifold.sectionCoord ℝ (F := E) f ξ (f b) ∘ φ.symm)) U :=
-    contDiffOn_normalizedCauchyRiemannLinearization (n := ∞) j hUo
-      (isOpen_extChartAt_target (f b)) (hwMaps.mono Set.inter_subset_left subset_rfl)
-      (J.contDiffOn_inChart (f b)) (hw.mono Set.inter_subset_left) fun z hz ↦ by
-        refine (Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm_of_contMDiffAt_pullback f
-          hz.1.1 f.contMDiff.contMDiffAt (hWξ _ hz.2.2) ?_).contDiffWithinAt
-        rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
-        exact hz.1.2
-  have hbW' : φ b ∈ φ.target ∩ φ.symm ⁻¹' W :=
-    ⟨mem_extChartAt_target b, by simpa only [Set.mem_preimage, φ, extChartAt_to_inv] using hbW⟩
+  have hg := contDiffOn_normalizedCauchyRiemannLinearization_writtenInExtChartAt f J hWo hWξ b
+  have hUo : IsOpen (φ.target ∩ (f ∘ φ.symm) ⁻¹' (extChartAt I (f b)).source ∩ φ.symm ⁻¹' W) :=
+    ((continuousOn_extChartAt_symm b).mono inter_subset_left).isOpen_inter_preimage hU hWo
+  have hbW' : φ.symm (φ b) ∈ W := by simpa only [φ, extChartAt_to_inv] using hbW
   refine ((hg.contDiffAt (hUo.mem_nhds ⟨hbU, hbW'⟩)).contMDiffAt.comp b
     contMDiffAt_extChartAt).congr_of_eventuallyEq ?_
   filter_upwards [extChartAt_source_mem_nhds (I := 𝓘(ℝ, ℂ)) b,

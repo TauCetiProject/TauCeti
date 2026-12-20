@@ -66,10 +66,10 @@ a linear isomorphism between finite-dimensional spaces is a homeomorphism.
   coordinates in the corresponding frame.
 * `TauCeti.HasLocalContMDiffSubbundleFrames.contMDiff_totalSpace_mkQ`: the quotient map
   `E → E ⧸ V` is `C^n`.
-* `TauCeti.HasLocalContMDiffSubbundleFrames.exists_contMDiffOn_mk_eq`: a `C^n` section of `E ⧸ V`
-  is locally the class of a `C^n` section of `E`.
 * `TauCeti.HasLocalContMDiffSubbundleFrames.exists_contMDiffAt_linearMap_mk_eq`: near every
   point, `E ⧸ V` has a fibrewise linear lift to `E` that is `C^n` as a map of total spaces.
+* `TauCeti.HasLocalContMDiffSubbundleFrames.exists_contMDiffOn_mk_eq`: a `C^n` section of `E ⧸ V`
+  is locally the class of a `C^n` section of `E`.
 * `TauCeti.HasLocalContMDiffSubbundleFrames.exists_contMDiffAt_mk_eq`: near every point of
   `E ⧸ V`, classes have representatives in `E` depending `C^n` on the class.
 * `TauCeti.HasLocalContMDiffSubbundleFrames.contMDiffAt_totalSpace_iff_exists_mk_eq`: a map into
@@ -451,39 +451,6 @@ theorem contMDiff_totalSpace_mkQ :
   rw [trivializationAt_quotientPrebundle_apply hV hκ hqU]
   exact hqL q.snd
 
-/-- **Local lifts of sections.** A `C^n` section of the quotient bundle `E ⧸ V` on an open set
-`W` is, near every point of `W`, the class of a `C^n` section of `E`. -/
-theorem exists_contMDiffOn_mk_eq {W : Set B} (hW : IsOpen W) {s : Π x, E x ⧸ V x}
-    (hs : letI := (hV.quotientPrebundle hκ).totalSpaceTopology
-      letI := (hV.quotientPrebundle hκ).toFiberBundle
-      ContMDiffOn IB (IB.prod 𝓘(𝕜, κ → 𝕜)) n
-        (fun x ↦ TotalSpace.mk' (κ → 𝕜) (E := fun x ↦ E x ⧸ V x) x (s x)) W)
-    {x₀ : B} (hx₀ : x₀ ∈ W) :
-    ∃ U : Set B, IsOpen U ∧ x₀ ∈ U ∧ U ⊆ W ∧ ∃ σ : (Π x, E x), CMDiff[U] n (T% σ) ∧
-      ∀ x ∈ U, Submodule.Quotient.mk (σ x) = s x := by
-  let := (hV.quotientPrebundle hκ).totalSpaceTopology
-  let := (hV.quotientPrebundle hκ).toFiberBundle
-  have := (hV.quotientPrebundle hκ).toVectorBundle
-  have := hV.contMDiffVectorBundle_quotientPrebundle hκ
-  obtain ⟨hU, hx₀U, hY, hYn⟩ := hV.frame_spec hκ x₀
-  set U := hV.frameDomain hκ x₀
-  set Y := hV.frame hκ x₀
-  -- The coordinates of `s` in the frame `Y` are `C^n` on `U ∩ W`.
-  have hc : ContMDiffOn IB 𝓘(𝕜, κ → 𝕜) n
-      (fun x ↦ (trivializationAt (κ → 𝕜) (fun x ↦ E x ⧸ V x) x₀ ⟨x, s x⟩).2) (U ∩ W) :=
-    ((trivializationAt (κ → 𝕜) (fun x ↦ E x ⧸ V x) x₀).contMDiffOn_section_iff (hU.inter hW)
-      fun x hx ↦ (hY.pretrivialization_baseSet hU).ge hx.1).mp (hs.mono inter_subset_right)
-  refine ⟨U ∩ W, hU.inter hW, ⟨hx₀U, hx₀⟩, inter_subset_right,
-    fun x ↦ ∑ j, (trivializationAt (κ → 𝕜) (fun x ↦ E x ⧸ V x) x₀ ⟨x, s x⟩).2 j • Y j x,
-    ?_, fun x hx ↦ ?_⟩
-  · refine ContMDiffOn.sum_section fun j _ ↦ ContMDiffOn.smul_section ?_
-      ((hYn j).mono inter_subset_left)
-    exact fun x hx ↦ (ContinuousLinearMap.proj j : (κ → 𝕜) →L[𝕜] 𝕜).contDiff.comp_contMDiffWithinAt
-      (hc x hx)
-  · dsimp only
-    rw [trivializationAt_quotientPrebundle_apply hV hκ (p := ⟨x, s x⟩) hx.1,
-      ← hY.basis_equivFun_symm hx.1, LinearEquiv.symm_apply_apply]
-
 /-- **Linear local lifts.** Near every point `x₀`, the quotient bundle `E ⧸ V` has a fibrewise
 linear lift to `E`: linear maps `L x : E x ⧸ V x → E x`, right inverse to the quotient map at the
 points of an open neighbourhood `U` of `x₀`, whose map of total spaces `(x, w) ↦ (x, L x w)` is
@@ -541,6 +508,23 @@ theorem exists_contMDiffAt_linearMap_mk_eq (x₀ : B) :
     simp only [LinearMap.sum_apply, LinearMap.smulRight_apply, LinearMap.coe_comp,
       Function.comp_apply, LinearMap.coe_proj, Function.eval, he hq.1]
     exact (hlin _).trans (by simp only [hlin, map_sum, map_smul])
+
+/-- **Local lifts of sections.** A `C^n` section of the quotient bundle `E ⧸ V` on an open set
+`W` is, near every point of `W`, the class of a `C^n` section of `E`. -/
+theorem exists_contMDiffOn_mk_eq {W : Set B} (hW : IsOpen W) {s : Π x, E x ⧸ V x}
+    (hs : letI := (hV.quotientPrebundle hκ).totalSpaceTopology
+      letI := (hV.quotientPrebundle hκ).toFiberBundle
+      ContMDiffOn IB (IB.prod 𝓘(𝕜, κ → 𝕜)) n
+        (fun x ↦ TotalSpace.mk' (κ → 𝕜) (E := fun x ↦ E x ⧸ V x) x (s x)) W)
+    {x₀ : B} (hx₀ : x₀ ∈ W) :
+    ∃ U : Set B, IsOpen U ∧ x₀ ∈ U ∧ U ⊆ W ∧ ∃ σ : (Π x, E x), CMDiff[U] n (T% σ) ∧
+      ∀ x ∈ U, Submodule.Quotient.mk (σ x) = s x := by
+  let := (hV.quotientPrebundle hκ).totalSpaceTopology
+  let := (hV.quotientPrebundle hκ).toFiberBundle
+  obtain ⟨U, hU, hx₀U, L, hL, hLn⟩ := hV.exists_contMDiffAt_linearMap_mk_eq hκ x₀
+  refine ⟨U ∩ W, hU.inter hW, ⟨hx₀U, hx₀⟩, inter_subset_right, fun x ↦ L x (s x),
+    fun x hx ↦ ?_, fun x hx ↦ hL x hx.1 (s x)⟩
+  exact (hLn ⟨x, s x⟩ hx.1).comp_contMDiffWithinAt x ((hs x hx.2).mono inter_subset_right)
 
 /-- **Local lifts of classes.** Near every point `p₀` of the quotient bundle `E ⧸ V`, every class
 `p` is the class of a vector `σ p` of `E` over the same base point, and `p ↦ σ p` is `C^n` at `p₀`
