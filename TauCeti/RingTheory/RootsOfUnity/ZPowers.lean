@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.Algebra.Group.Coprime
+import TauCeti.Algebra.Group.Pow
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Int.Basic
 public import Mathlib.GroupTheory.OrderOfElement
@@ -24,39 +25,30 @@ namespace TauCeti
 
 variable {𝕜 : Type*} [CommMonoid 𝕜]
 
-/-- Raising an integral power commutes with the given natural power. -/
-theorem zpow_pow_eq_of_pow_eq {G : Type*} [Group G] {p q : G} {r : ℕ}
-    (hp : p ^ r = q) (k : ℤ) : (p ^ k) ^ r = q ^ k := by
-  rw [← zpow_natCast, zpow_comm, zpow_natCast, hp]
-
-private theorem isCoprime_natCast_of_natAbs {a : ℤ} {n : ℕ} (h : Nat.Coprime a.natAbs n) :
-    IsCoprime a (n : ℤ) :=
-  Int.isCoprime_iff_nat_coprime.mpr (by simpa using h)
-
 /-- A power relation modulo a cyclic subgroup lifts up to an `r`-th root of unity. -/
-theorem exists_rootsOfUnity_zpow_of_pow_mem_zpowers (r : ℕ+) {q p : 𝕜ˣ}
-    (hp : p ^ (r : ℕ) = q) {a : ℤ} (hcop : Nat.Coprime a.natAbs (r : ℕ))
-    {c₁ c₂ : 𝕜ˣ} (hc : c₂ ^ (r : ℕ) * (c₁ ^ (r : ℕ))⁻¹ ∈ Subgroup.zpowers q) :
-    ∃ (η : rootsOfUnity (r : ℕ) 𝕜) (k : ℤ), c₂ = c₁ * p ^ k * (η : 𝕜ˣ) ^ a := by
+theorem exists_rootsOfUnity_zpow_of_pow_mem_zpowers (r : ℕ) {q p : 𝕜ˣ}
+    (hp : p ^ r = q) {a : ℤ} (hcop : Nat.Coprime a.natAbs r)
+    {c₁ c₂ : 𝕜ˣ} (hc : c₂ ^ r * (c₁ ^ r)⁻¹ ∈ Subgroup.zpowers q) :
+    ∃ (η : rootsOfUnity r 𝕜) (k : ℤ), c₂ = c₁ * p ^ k * (η : 𝕜ˣ) ^ a := by
   obtain ⟨k, hk⟩ := hc
   dsimp only at hk
-  let ζ : rootsOfUnity (r : ℕ) 𝕜 :=
-    ⟨c₂ * c₁⁻¹ * p ^ (-k), (mem_rootsOfUnity (r : ℕ) _).mpr <| by
+  let ζ : rootsOfUnity r 𝕜 :=
+    ⟨c₂ * c₁⁻¹ * p ^ (-k), (mem_rootsOfUnity r _).mpr <| by
       rw [mul_pow, mul_pow, inv_pow, zpow_pow_eq_of_pow_eq hp, zpow_neg, hk]
       simp [mul_assoc, mul_left_comm]⟩
-  have hI := isCoprime_natCast_of_natAbs hcop
+  have hI : IsCoprime a (r : ℤ) := Int.isCoprime_iff_nat_coprime.mpr (by simpa using hcop)
   obtain ⟨v, hv⟩ := hI.exists_zpow_zpow_eq_of_zpow_eq_one (G := 𝕜ˣ)
   refine ⟨ζ ^ v, k, ?_⟩
-  have hηa : ((ζ ^ v : rootsOfUnity (r : ℕ) 𝕜) : 𝕜ˣ) ^ a = (ζ : 𝕜ˣ) := by
+  have hηa : ((ζ ^ v : rootsOfUnity r 𝕜) : 𝕜ˣ) ^ a = (ζ : 𝕜ˣ) := by
     rw [Subgroup.coe_zpow, ← zpow_mul, mul_comm, zpow_mul]
     exact hv _ (by rw [zpow_natCast]; exact ζ.property)
   rw [hηa]; dsimp only [ζ]
   simp [zpow_neg, mul_left_comm, mul_assoc]
 
 /-- For an infinite-order generator the root of unity in the lift is unique. -/
-theorem rootsOfUnity_eq_of_coprime_of_mem_zpowers (r : ℕ+) {q p : 𝕜ˣ} (hp : p ^ (r : ℕ) = q)
-    (hq : ¬ IsOfFinOrder q) {a : ℤ} (hcop : Nat.Coprime a.natAbs (r : ℕ))
-    {c₁ c₂ : 𝕜ˣ} {η₁ η₂ : rootsOfUnity (r : ℕ) 𝕜}
+theorem rootsOfUnity_eq_of_coprime_of_mem_zpowers (r : ℕ) {q p : 𝕜ˣ} (hp : p ^ r = q)
+    (hq : ¬ IsOfFinOrder q) {a : ℤ} (hcop : Nat.Coprime a.natAbs r)
+    {c₁ c₂ : 𝕜ˣ} {η₁ η₂ : rootsOfUnity r 𝕜}
     (h₁ : c₂ * (c₁ * (η₁ : 𝕜ˣ) ^ a)⁻¹ ∈ Subgroup.zpowers p)
     (h₂ : c₂ * (c₁ * (η₂ : 𝕜ˣ) ^ a)⁻¹ ∈ Subgroup.zpowers p) : η₁ = η₂ := by
   obtain ⟨k₁, hk₁⟩ := h₁; obtain ⟨k₂, hk₂⟩ := h₂
@@ -65,7 +57,7 @@ theorem rootsOfUnity_eq_of_coprime_of_mem_zpowers (r : ℕ+) {q p : 𝕜ˣ} (hp 
     rw [zpow_sub, hk₁, hk₂]
     simp only [← div_eq_mul_inv, div_div_div_cancel_left, mul_div_mul_left_eq_div]
   have hpowr : q ^ (k₁ - k₂) = 1 := by
-    have h1 := congrArg (· ^ (r : ℕ)) hrel
+    have h1 := congrArg (· ^ r) hrel
     rw [mul_pow, inv_pow, zpow_pow_eq_of_pow_eq hp,
       (mem_rootsOfUnity _ _).mp (zpow_mem η₁.property a),
       (mem_rootsOfUnity _ _).mp (zpow_mem η₂.property a), inv_one, mul_one] at h1
@@ -73,7 +65,7 @@ theorem rootsOfUnity_eq_of_coprime_of_mem_zpowers (r : ℕ+) {q p : 𝕜ˣ} (hp 
   have hk : k₁ - k₂ = 0 := injective_zpow_iff_not_isOfFinOrder.mpr hq
     (hpowr.trans (zpow_zero q).symm)
   rw [hk, zpow_zero] at hrel
-  have hI := isCoprime_natCast_of_natAbs hcop
+  have hI : IsCoprime a (r : ℤ) := Int.isCoprime_iff_nat_coprime.mpr (by simpa using hcop)
   exact Subtype.ext (hI.eq_of_zpow_eq_zpow (eq_of_mul_inv_eq_one hrel).symm
     (by rw [zpow_natCast, zpow_natCast, (mem_rootsOfUnity _ _).mp η₁.property,
       (mem_rootsOfUnity _ _).mp η₂.property]))

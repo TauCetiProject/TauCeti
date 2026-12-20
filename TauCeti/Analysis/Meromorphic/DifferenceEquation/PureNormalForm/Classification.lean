@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.Algebra.Category.ModuleCat.Simple
 import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 import TauCeti.RingTheory.RootsOfUnity.ZPowers
+import TauCeti.Algebra.Group.Pow
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
@@ -426,7 +427,7 @@ theorem subsingleton_hom_pureNormalForm_of_notMem_zpowers (q : 𝕜ˣ) (r : ℕ+
           (mem_rootsOfUnity _ _).mp (zpow_mem η.property a), mul_one] at this
         exact this⟩).elim (f η) (g η)⟩
 
-private theorem not_isZero_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
+@[simp] theorem not_isZero_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
     (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ) :
     ¬ IsZero (pureNormalForm q r p hp a c) := by
   let G := restrictScalars (algebraMap K (Ramified 𝕜 r))
