@@ -266,20 +266,17 @@ def twoEquiv : CompletedTensorPower 𝕜 H 2 ≃ₗᵢ[𝕜] Completion (H ⊗[�
       (TensorProduct.completionRightIsometry 𝕜 H H).symm)
 
 /-- For complete `H`, the first completed tensor grade is canonically isometric to `H`,
-through the same first-grade completion identification. -/
+using the existing completed right scalar identification. -/
 def oneEquiv [CompleteSpace H] : CompletedTensorPower 𝕜 H 1 ≃ₗᵢ[𝕜] H :=
-  (oneCompletionEquiv 𝕜 H).trans
-    (LinearIsometryEquiv.ofSurjective (LinearIsometry.id : H →ₗᵢ[𝕜] H).fromCompletion
-      ((LinearIsometry.id : H →ₗᵢ[𝕜] H).fromCompletion_surjective_of_denseRange
-        denseRange_id))
+  (succEquiv 𝕜 H 0).trans
+    (((zeroEquiv 𝕜 H).lTensor H).completion.trans (TensorProduct.ridIsometryCompletion 𝕜 H))
 
 /-- The first-grade identification sends an embedded elementary tensor to its single factor. -/
 @[simp]
 theorem oneEquiv_algebraicEmbedding_tprod [CompleteSpace H] (f : Fin 1 → H) :
     oneEquiv 𝕜 H (algebraicEmbedding 𝕜 H 1 (⨂ₜ[𝕜] i, f i)) = f 0 := by
-  simp only [oneEquiv, LinearIsometryEquiv.trans_apply,
-    oneCompletionEquiv_algebraicEmbedding_tprod, LinearIsometryEquiv.coe_ofSurjective,
-    LinearIsometry.fromCompletion_apply_coe, LinearIsometry.id_apply]
+  simp [oneEquiv, succEquiv_algebraicEmbedding_tprod,
+    TensorProduct.ridIsometryCompletion_tmul, zeroEquiv_algebraicEmbedding]
 
 /-- The second-grade identification sends an embedded elementary tensor to its binary tensor. -/
 @[simp]
