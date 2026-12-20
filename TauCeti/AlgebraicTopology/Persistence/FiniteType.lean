@@ -47,6 +47,32 @@ public theorem Set.isFiniteTypeBar_iff {I : Set ℝ} {A : Finset ℝ} :
       (∃ a ∈ A, ∃ b ∈ A, a < b ∧ I = Set.Ico a b) ∨ (∃ a ∈ A, I = Set.Ici a) ∨
         (∃ b ∈ A, I = Set.Iio b) ∨ I = Set.univ := Iff.rfl
 
+namespace Set.IsFiniteTypeBar
+
+variable {I : Set ℝ} {A B : Finset ℝ}
+
+/-- A finite-type bar contains at least one parameter. -/
+public theorem nonempty (h : I.IsFiniteTypeBar A) : I.Nonempty := by
+  rcases h with ⟨a, _, b, _, hab, rfl⟩ | ⟨a, _, rfl⟩ | ⟨b, _, rfl⟩ | rfl
+  · exact nonempty_Ico.mpr hab
+  · exact nonempty_Ici
+  · exact nonempty_Iio
+  · exact univ_nonempty
+
+/-- A finite-type bar is order-connected. -/
+public theorem ordConnected (h : I.IsFiniteTypeBar A) : I.OrdConnected := by
+  rcases h with ⟨a, _, b, _, _, rfl⟩ | ⟨a, _, rfl⟩ | ⟨b, _, rfl⟩ | rfl <;> infer_instance
+
+/-- Enlarging the set of allowed endpoints preserves finite-type bars. -/
+public theorem mono (h : I.IsFiniteTypeBar A) (hAB : A ⊆ B) : I.IsFiniteTypeBar B := by
+  rcases h with ⟨a, ha, b, hb, hab⟩ | ⟨a, ha, he⟩ | ⟨b, hb, he⟩ | he
+  · exact .inl ⟨a, hAB ha, b, hAB hb, hab⟩
+  · exact .inr (.inl ⟨a, hAB ha, he⟩)
+  · exact .inr (.inr (.inl ⟨b, hAB hb, he⟩))
+  · exact .inr (.inr (.inr he))
+
+end Set.IsFiniteTypeBar
+
 namespace TauCeti
 
 variable {R : Type*} [Ring R]
@@ -72,6 +98,23 @@ public theorem PersistenceModule.isFiniteType_iff {V : PersistenceModule R} :
     V.IsFiniteType ↔ IsPFD V ∧ ∃ A, V.IsCriticalSet A := Iff.rfl
 
 namespace PersistenceModule
+
+variable {V W : PersistenceModule R} {A B : Finset ℝ}
+
+/-- Every finite superset of a critical set is also a critical set. -/
+public theorem IsCriticalSet.mono (h : V.IsCriticalSet A) (hAB : A ⊆ B) :
+    V.IsCriticalSet B :=
+  fun s t hst hgap ↦ h s t hst fun a ha ↦ hgap a (hAB ha)
+
+/-- A critical set for a persistence module works for any isomorphic module. -/
+public theorem IsCriticalSet.of_iso (h : V.IsCriticalSet A) (e : V ≅ W) :
+    W.IsCriticalSet A :=
+  fun s t hst hgap ↦ (NatIso.isIso_map_iff e _).mp (h s t hst hgap)
+
+/-- Finite type is preserved by isomorphisms of persistence modules. -/
+public theorem IsFiniteType.of_iso (h : V.IsFiniteType) (e : V ≅ W) : W.IsFiniteType := by
+  obtain ⟨hV, A, hA⟩ := h
+  exact ⟨e.isPFD_congr.mp hV, A, hA.of_iso e⟩
 
 /-- Representatives for the cells cut out by `A`, including one before all cuts. -/
 private structure Grid where
@@ -322,7 +365,7 @@ private theorem complement {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (h
   refine ⟨hU, ?_, ?_⟩
   · intro x y hxy hgap
     have : IsIso (biprod.map (B.map (homOfLE hxy)) (U.map (homOfLE hxy))) := by
-      have hmap := (NatIso.isIso_map_iff e' (homOfLE hxy)).mp (h x y hxy hgap)
+      have hmap := h.of_iso e' x y hxy hgap
       rw [pointwiseBinaryBicone_pt_map] at hmap
       exact hmap
     exact isIso_right_of_isIso_biprod_map (B.map (homOfLE hxy)) _
@@ -347,23 +390,17 @@ private theorem prepend {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (hst 
     ∃ E : IntervalDecomposition 𝕜 W, Finite E.ι ∧ ∀ j, (E.I j).IsFiniteTypeBar G.A := by
   have : HasFiniteBiproducts (PersistenceModule 𝕜) := .of_hasFiniteCoproducts
   let J : Option D.ι → Set ℝ := fun j ↦ j.elim (G.bar s t) D.I
-  have hJ : ∀ j, (J j).OrdConnected := by
+  have hJ : ∀ j, (J j).IsFiniteTypeBar G.A := by
     rintro (_ | j)
-    · exact G.connected s t
-    · exact D.ordConnected j
-  have hne : ∀ j, (J j).Nonempty := by
-    rintro (_ | j)
-    · exact ⟨s, G.left_mem_bar hs hst⟩
-    · exact D.nonempty j
-  let F (j) := intervalModule 𝕜 (J j) (hJ j)
+    · exact G.isFiniteTypeBar_bar hs hst
+    · exact hD j
+  let F (j) := intervalModule 𝕜 (J j) (hJ j).ordConnected
   let d : U ≅ ⨁ fun j ↦ F (some j) :=
     D.iso ≪≫ (biproduct.isoCoproduct (fun j ↦ F (some j))).symm
   let a := e ≪≫ biprod.mapIso (Iso.refl _) d ≪≫ (biproductOptionIso F).symm ≪≫
     biproduct.isoCoproduct F
-  refine ⟨⟨Option D.ι, J, hne, hJ, a⟩, inferInstanceAs (Finite (Option D.ι)), ?_⟩
-  rintro (_ | j)
-  · exact G.isFiniteTypeBar_bar hs hst
-  · exact hD j
+  exact ⟨⟨Option D.ι, J, fun j ↦ (hJ j).nonempty, fun j ↦ (hJ j).ordConnected, a⟩,
+    inferInstanceAs (Finite (Option D.ι)), hJ⟩
 
 /-- Induction on the sum of the fiber dimensions over the grid. -/
 private theorem decompose (W : PersistenceModule 𝕜) (hW : IsPFD W) (h : W.IsCriticalSet G.A) :
