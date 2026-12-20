@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.Data.Matrix.Mul
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
@@ -134,6 +135,34 @@ theorem toBlock_map_mul_sub_mul {ι κ L : Type*} [NonUnitalNonAssocSemiring L] 
   simp only [← Matrix.toBlock_def]
   rw [hA.toBlock_map_mul_of_left_support ρ hρ m n hD,
     hB.toBlock_mul_of_right_support m n hD]
+
+/-- Diagonal block projection commutes with multiplication on both sides by matrices
+supported on the diagonal blocks. -/
+theorem blockDiagonalPart_mul_mul_of_blockDiagonal {ι S α : Type*} [Fintype ι] [Semiring S]
+    [DecidableEq α] {μ : ι → α} {D E : Matrix ι ι S} (A : Matrix ι ι S)
+    (hD : ∀ i j, μ i ≠ μ j → D i j = 0) (hE : ∀ i j, μ i ≠ μ j → E i j = 0) :
+    (D * A * E).blockDiagonalPart μ = D * A.blockDiagonalPart μ * E := by
+  ext i j
+  simp only [blockDiagonalPart_apply, Matrix.mul_apply]
+  split_ifs with h
+  · apply Finset.sum_congr rfl
+    intro k _
+    by_cases hkj : μ k = μ j
+    · congr 1
+      apply Finset.sum_congr rfl
+      intro l _
+      by_cases hil : μ i = μ l
+      · rw [ite_eq_left (hil.symm.trans (h.trans hkj.symm))]
+      · rw [hD i l hil, zero_mul, zero_mul]
+    · rw [hE k j hkj, mul_zero, mul_zero]
+  · symm
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    by_cases hkj : μ k = μ j
+    · refine mul_eq_zero_of_left (Finset.sum_eq_zero fun l _ ↦ ?_) _
+      by_cases hil : μ i = μ l
+      · rw [ite_eq_right (fun hlk ↦ h (hil.trans (hlk.trans hkj))), mul_zero]
+      · rw [hD i l hil, zero_mul]
+    · rw [hE k j hkj, mul_zero]
 
 section Normalize
 

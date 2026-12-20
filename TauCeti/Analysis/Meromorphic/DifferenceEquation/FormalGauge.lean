@@ -19,7 +19,7 @@ intertwines analytic and formal rescaling, and reflects block upper unitriangula
 For an invertible block upper triangular constant matrix `C`, every block upper triangular
 meromorphic system `A` with diagonal blocks
 `scaleRowsBySlope μ C.val` (in particular every Birkhoff–Guenther normal form) admits a unique
-upper block unipotent formal gauge `F̂` over `𝕜⸨X⸩` from the graded model to `A`
+upper block unipotent formal gauge `F̂` over `𝕜⸨X⸩` from the block-diagonal model to `A`
 (`formalGauge`). Any meromorphic block upper unitriangular
 gauge between two such systems expands to the ratio `F̂₂ * F̂₁⁻¹`
 (`map_laurentSeries_eq_formalGauge_mul_inv`), and passing to the Birkhoff–Guenther normal form
@@ -101,7 +101,7 @@ theorem formalGauge_map_rescale_mul
     {A : Matrix ι ι K} (hA_tri : A.BlockTriangular μ)
     (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
     (formalGauge q hC hA_tri hA_diag).map (LaurentSeries.rescale q) *
-        LaurentSeries.scaleRowsBySlope μ C.val =
+        LaurentSeries.scaleRowsBySlope μ (C.val.blockDiagonalPart μ) =
       A.map (laurentSeries (0 : 𝕜)) * formalGauge q hC hA_tri hA_diag :=
   LaurentSeries.formalGauge_map_rescale_mul q hC (hA_tri.map (laurentSeries 0))
     (map_laurentSeries_apply_eq_scaleRowsBySlope hA_diag)
@@ -112,7 +112,8 @@ theorem eq_formalGauge
     {A : Matrix ι ι K} (hA_tri : A.BlockTriangular μ)
     (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j)
     {F : Matrix ι ι 𝕜⸨X⸩} (hF : F.BlockUnitriangular μ)
-    (heq : F.map (LaurentSeries.rescale q) * LaurentSeries.scaleRowsBySlope μ C.val =
+    (heq : F.map (LaurentSeries.rescale q) *
+        LaurentSeries.scaleRowsBySlope μ (C.val.blockDiagonalPart μ) =
       A.map (laurentSeries (0 : 𝕜)) * F) :
     F = formalGauge q hC hA_tri hA_diag :=
   LaurentSeries.eq_formalGauge q hC (hA_tri.map (laurentSeries 0))
@@ -121,10 +122,11 @@ theorem eq_formalGauge
 /-- The graded model needs no gauge transformation. -/
 @[simp] theorem formalGauge_scaleRowsBySlope
     (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C.val.BlockTriangular μ) :
-    formalGauge q hC (blockTriangular_scaleRowsBySlope μ hC) (fun _ _ _ ↦ rfl) = 1 := by
+    formalGauge q hC (blockTriangular_scaleRowsBySlope μ
+      (Matrix.blockTriangular_blockDiagonalPart C.val)) (fun i j h ↦ by simp [h]) = 1 := by
   simp only [formalGauge_def]
   convert LaurentSeries.formalGauge_scaleRowsBySlope q hC using 2
-  exact map_laurentSeries_scaleRowsBySlope μ C.val
+  exact map_laurentSeries_scaleRowsBySlope μ (C.val.blockDiagonalPart μ)
 
 end Gauge
 
@@ -246,7 +248,11 @@ theorem exists_map_laurentSeries_eq_formalGauge_iff_of_isBirkhoffGuenther
   have hF₀ : formalGauge q hC_tri
           hA₀.blockTriangular
           (fun _ _ h ↦ hA₀.apply_of_eq h) = 1 := by
-    exact formalGauge_scaleRowsBySlope q hC_tri
+    apply Eq.symm
+    apply eq_formalGauge q hC_tri _ _ blockUnitriangular_one
+    rw [Matrix.blockDiagonalPart_eq_self ((mem_leviSubgroup μ).mp hC),
+      map_laurentSeries_scaleRowsBySlope, Matrix.map_one _ (map_zero _) (map_one _),
+      Matrix.one_mul, Matrix.mul_one]
   have hiff := exists_map_laurentSeries_eq_formalGauge_mul_inv_iff_of_isBirkhoffGuenther
     q hq hC hA₀ hA
   rwa [hF₀, inv_one, Matrix.mul_one, eq_comm (a := scaleRowsBySlope μ C.val)] at hiff
