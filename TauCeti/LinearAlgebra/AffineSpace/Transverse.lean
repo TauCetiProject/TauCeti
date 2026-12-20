@@ -22,7 +22,8 @@ the edge vectors from the first point are linearly independent modulo the
 subspace's direction. Any two affine subspaces with disjoint directions also
 meet in at most one point, and so do two distinct lines. For a line transverse to a
 level hyperplane, the contact parameter is the height difference divided by the
-normal velocity.
+normal velocity, and an affine subspace meets every level set of a linear form that does not
+vanish on its direction.
 
 ## Main results
 
@@ -36,6 +37,8 @@ normal velocity.
   whose edge vectors are independent modulo the direction of `S` meets `S` at most once.
 * `LinearMap.eq_div_of_apply_add_smul_eq`: the contact parameter of a transverse line with a
   level hyperplane.
+* `AffineSubspace.exists_mem_apply_eq_of_mem_direction`: an affine subspace meets every level set
+  of a linear form that does not vanish on its direction.
 
 In particular, a segment whose direction is outside the affine direction of a wall meets the
 wall in at most one point.
@@ -143,5 +146,16 @@ theorem subsingleton_inter_of_finrank_direction_eq_one {S T : AffineSubspace k P
       (by rw [hU, finrank_span_singleton (vsub_ne_zero.mpr hxy)])).symm
   exact hST (ext_of_direction_eq ((hspan hS hxS hyS).trans (hspan hT hxT hyT).symm)
     ⟨x, hxS, hxT⟩)
+
+/-- An affine subspace of a vector space meets every level set of a linear form `φ` that does
+not vanish on some vector `v` of its direction. -/
+theorem exists_mem_apply_eq_of_mem_direction {ℓ : AffineSubspace k V} {v : V}
+    (hv : v ∈ ℓ.direction) (φ : V →ₗ[k] k) (hφ : φ v ≠ 0) (c : k) : ∃ x ∈ ℓ, φ x = c := by
+  obtain ⟨p, hp⟩ : (ℓ : Set V).Nonempty := by
+    refine (nonempty_iff_ne_bot ℓ).mpr fun hbot ↦ hφ ?_
+    rw [hbot, direction_bot, Submodule.mem_bot] at hv
+    rw [hv, map_zero]
+  refine ⟨((c - φ p) / φ v) • v +ᵥ p, vadd_mem_of_mem_direction (Submodule.smul_mem _ _ hv) hp, ?_⟩
+  simp [vadd_eq_add, div_mul_cancel₀ _ hφ]
 
 end AffineSubspace

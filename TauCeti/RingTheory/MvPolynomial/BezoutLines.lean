@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Transverse
+import TauCeti.RingTheory.MvPolynomial.Evaluation.Span
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
@@ -153,36 +155,7 @@ end HilbertFunction
 
 section Lines
 
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-/-- A line meets every level set of a linear form that does not vanish on its direction. -/
-private theorem exists_mem_apply_eq {ℓ : AffineSubspace K V}
-    (hℓ : finrank K ℓ.direction = 1) {v : V} (hv : v ∈ ℓ.direction)
-    (φ : Dual K V) (hφ : φ v ≠ 0) (h : K) : ∃ x ∈ ℓ, φ x = h := by
-  obtain ⟨p, hp⟩ : (ℓ : Set V).Nonempty := by
-    refine (AffineSubspace.nonempty_iff_ne_bot ℓ).mpr fun hbot ↦ ?_
-    rw [hbot, AffineSubspace.direction_bot, finrank_bot] at hℓ
-    exact zero_ne_one hℓ
-  refine ⟨((h - φ p) / φ v) • v +ᵥ p,
-    AffineSubspace.vadd_mem_of_mem_direction (Submodule.smul_mem _ _ hv) hp, ?_⟩
-  simp [vadd_eq_add, div_mul_cancel₀ _ hφ]
-
-/-- If each point `x` of a finite set `X` has a polynomial in `V` that is nonzero at `x` and zero at
-the other points of `X`, then evaluation at `X` maps `V` onto `K^X`. -/
-private theorem finrank_map_pi_aeval_eq_card {τ : Type*} {V : Submodule K (MvPolynomial τ K)}
-    {X : Finset (τ → K)}
-    (hX : ∀ x ∈ X, ∃ F ∈ V, eval x F ≠ 0 ∧ ∀ y ∈ X, y ≠ x → eval y F = 0) :
-    finrank K (V.map (LinearMap.pi fun x : X ↦ (aeval (x : τ → K)).toLinearMap)) = #X := by
-  classical
-  suffices htop : V.map (LinearMap.pi fun x : X ↦ (aeval (x : τ → K)).toLinearMap) = ⊤ by
-    rw [htop, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
-  rw [eq_top_iff, ← (Pi.basisFun K X).span_eq, Submodule.span_le]
-  rintro _ ⟨x, rfl⟩
-  obtain ⟨F, hF, hFx, hFy⟩ := hX x x.property
-  refine ⟨(eval (x : τ → K) F)⁻¹ • F, Submodule.smul_mem _ _ hF, funext fun y ↦ ?_⟩
-  rcases eq_or_ne y x with rfl | hyx
-  · simp [hFx]
-  · simp [hyx, hFy y y.property (Subtype.coe_ne_coe.mpr hyx)]
+variable {K : Type*} [Field K]
 
 variable {σ : Type*} [Finite σ]
 
@@ -205,7 +178,7 @@ private theorem exists_levels_on_lines [Infinite K]
   choose v hvmem hv0 using hv
   obtain ⟨φ, hφ⟩ := Module.exists_dual_forall_apply_ne_zero (K := K) v hv0
   choose pt hptmem hptval using fun (ℓ : S) h ↦
-    exists_mem_apply_eq (hS ℓ ℓ.property) (hvmem ℓ) φ (hφ ℓ) h
+    AffineSubspace.exists_mem_apply_eq_of_mem_direction (hvmem ℓ) φ (hφ ℓ) h
   have hbad : (⋃ ℓ : S, ⋃ ℓ' : S, ⋃ (_ : ℓ ≠ ℓ'),
       φ '' ((ℓ : Set (σ → K)) ∩ (ℓ' : AffineSubspace K (σ → K)))).Finite :=
     Set.finite_iUnion fun ℓ ↦ Set.finite_iUnion fun ℓ' ↦ Set.finite_iUnion fun hne ↦
@@ -311,13 +284,8 @@ theorem card_lines_subset_inter_le [Infinite K] (P Q : MvPolynomial (Fin 3) K)
     at key
   simp only [TauCeti.finrank_restrictTotalDegree, Fintype.card_fin] at key
   -- Compare: `L (t + D + E) ≤ D E (L + t) + D E (D + E) / 2 + 2 D E`, false for `L > D E`.
-  have hc (j : ℕ) : 6 * (j + 3).choose 3 = (j + 1) * (j + 2) * (j + 3) := by
-    have h₁ := Nat.add_one_mul_choose_eq (j + 2) 2
-    have h₂ := Nat.add_one_mul_choose_eq (j + 1) 1
-    simp only [Nat.choose_one_right] at h₂
-    nlinarith
   have h6 := Nat.mul_le_mul_left 6 key
-  simp only [mul_add, hc] at h6
+  simp only [mul_add, Nat.six_mul_choose_three] at h6
   have hL := Nat.mul_le_mul_right (t + D + E) hlt
   nlinarith
 
