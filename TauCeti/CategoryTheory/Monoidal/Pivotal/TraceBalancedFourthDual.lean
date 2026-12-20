@@ -47,15 +47,6 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
   [Linear k C] [MonoidalLinear k C]
   [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
 
-/-- The inverse normalized comparison on the right dual has the reciprocal trace scalar. -/
-theorem normalizedDoubleDualIso_rightDual_inv_of_trace (X : C) [Simple X]
-    (a : X ≅ (Xᘁ : C)ᘁ) (γ : k) (hγ : doubleDualTrace a.hom = γ • 𝟙 (𝟙_ C)) :
-    (normalizedDoubleDualIso k (Xᘁ : C)).inv = γ⁻¹ • a.homᘁ := by
-  have hγ0 := doubleDualTrace_scalar_ne_zero k X a γ hγ
-  apply (cancel_mono (normalizedDoubleDualIso k (Xᘁ : C)).hom).1
-  rw [Iso.inv_hom_id, normalizedDoubleDualIso_rightDual_hom_of_trace k X a γ hγ]
-  simp [← comp_rightAdjointMate, smul_smul, hγ0]
-
 /-- The normalized comparison followed by the inverse mate of the dual comparison. -/
 noncomputable def traceBalancedFourthDualIso (X : C) [Simple X] :
     X ≅ (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ :=
@@ -320,6 +311,8 @@ theorem doubleDualTrace_whiskerRight_comp_traceBalancedFourthDualNatIso_hom_app 
     exact doubleDualTrace_rightAdjointMate_doubleRightDualFunctor_η (C := C)
   obtain ⟨r, hr⟩ := exists_eq_smul_hom_of_simple k
     (Functor.Monoidal.εIso (doubleRightDualFunctor C)) f
+  -- The hom of the unit isomorphism is the lax-monoidal unit map e;
+  -- the scalar equation hr therefore has this codomain definitionally.
   have hf : f = r • e := hr
   -- The composite functor objects differ definitionally from the iterated duals.
   -- Expand its unit inverse and the double-dual map at that concrete carrier.

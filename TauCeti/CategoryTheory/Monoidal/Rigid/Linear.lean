@@ -44,6 +44,8 @@ instance instAdditiveDoubleRightDualFunctor [Preadditive C] [MonoidalPreadditive
   map_add := by
     intro X Y f g
     simp only [doubleRightDualFunctor_map, rightAdjointMate_add]
+    -- Both remaining mate expressions use the same chosen right duals;
+    -- after mate additivity their equality is definitional.
     rfl
 
 end TauCeti

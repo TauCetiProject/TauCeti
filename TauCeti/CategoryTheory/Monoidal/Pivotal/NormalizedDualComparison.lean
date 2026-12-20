@@ -246,6 +246,15 @@ theorem normalizedDoubleDualIso_rightDual_hom_of_trace (X : C) [Simple X]
       smul_smul, hγ0]
   exact (congrArg Iso.hom hb).symm
 
+/-- The inverse normalized comparison on the right dual has the reciprocal trace scalar. -/
+theorem normalizedDoubleDualIso_rightDual_inv_of_trace (X : C) [Simple X]
+    (a : X ≅ (Xᘁ : C)ᘁ) (γ : k) (hγ : doubleDualTrace a.hom = γ • 𝟙 (𝟙_ C)) :
+    (normalizedDoubleDualIso k (Xᘁ : C)).inv = γ⁻¹ • a.homᘁ := by
+  have hγ0 := doubleDualTrace_scalar_ne_zero k X a γ hγ
+  apply (cancel_mono (normalizedDoubleDualIso k (Xᘁ : C)).hom).1
+  rw [Iso.inv_hom_id, normalizedDoubleDualIso_rightDual_hom_of_trace k X a γ hγ]
+  simp [← comp_rightAdjointMate, smul_smul, hγ0]
+
 /-- The natural normalized comparison has the same explicit formula on a simple right dual. -/
 theorem normalizedDoubleDualNatIso_hom_app_rightDual_of_trace (X : C) [Simple X]
     (a : X ≅ (Xᘁ : C)ᘁ) (γ : k) (hγ : doubleDualTrace a.hom = γ • 𝟙 (𝟙_ C)) :
