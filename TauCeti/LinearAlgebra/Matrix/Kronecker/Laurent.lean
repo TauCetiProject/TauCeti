@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import TauCeti.Data.Finsupp.Laurent
+public import TauCeti.LinearAlgebra.Matrix.Laurent
 
 /-!
 # Kronecker products for finitely supported Laurent families
@@ -75,5 +76,39 @@ theorem add_laurentKronecker {m' n' : Type*} [NonUnitalNonAssocSemiring R]
     (F G : ℤ →₀ Matrix m n R) (H : ℤ →₀ Matrix m' n' R) :
     (F + G).laurentKronecker H = F.laurentKronecker H + G.laurentKronecker H :=
   add_laurentConv _ F G H
+
+/-- Mixed-product property for Laurent Kronecker products and Laurent matrix multiplication. -/
+theorem laurentKronecker_laurentMatrixMul {l m' n' l' : Type*} [CommSemiring R]
+    [Fintype n] [Fintype n']
+    (F₁ : ℤ →₀ Matrix m n R) (G₁ : ℤ →₀ Matrix m' n' R)
+    (F₂ : ℤ →₀ Matrix n l R) (G₂ : ℤ →₀ Matrix n' l' R) :
+    (F₁.laurentKronecker G₁).laurentMatrixMul (F₂.laurentKronecker G₂) =
+      (F₁.laurentMatrixMul F₂).laurentKronecker (G₁.laurentMatrixMul G₂) := by
+  induction F₁ using induction_linear with
+  | zero => simp
+  | add A B hA hB => simp only [add_laurentKronecker, add_laurentMatrixMul, hA, hB]
+  | single i₁ A₁ =>
+    induction G₁ using induction_linear with
+    | zero => simp
+    | add A B hA hB => simp only [laurentKronecker_add, add_laurentMatrixMul, hA, hB]
+    | single j₁ B₁ =>
+      induction F₂ using induction_linear with
+      | zero => simp
+      | add A B hA hB => simp only [add_laurentKronecker, laurentMatrixMul_add, hA, hB]
+      | single i₂ A₂ =>
+        induction G₂ using induction_linear with
+        | zero => simp
+        | add A B hA hB => simp only [laurentKronecker_add, laurentMatrixMul_add, hA, hB]
+        | single j₂ B₂ =>
+          simp only [laurentKronecker_single_single, laurentMatrixMul_single_single,
+            Matrix.mul_kronecker_mul, add_add_add_comm]
+
+/-- The Laurent Kronecker product of the degree-zero identity matrices is the degree-zero identity
+matrix. -/
+theorem laurentKronecker_single_zero_one {m' : Type*} [Semiring R]
+    [DecidableEq m] [DecidableEq m'] :
+    (single (0 : ℤ) (1 : Matrix m m R)).laurentKronecker (single (0 : ℤ) (1 : Matrix m' m' R)) =
+      single 0 1 := by
+  simp
 
 end Finsupp
