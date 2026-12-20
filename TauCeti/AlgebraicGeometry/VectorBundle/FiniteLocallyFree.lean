@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Biprod
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
-import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Finite locally free sheaves on a scheme

@@ -278,7 +278,7 @@ section Monoidal
 open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
 /-- The global-sections comparison for affine pushforward is monoidal. -/
-private theorem isMonoidal_pushforwardCompModuleSpecΓFunctorIso_hom (φ : R ⟶ S) :
+instance isMonoidal_pushforwardCompModuleSpecΓFunctorIso_hom (φ : R ⟶ S) :
     NatTrans.IsMonoidal (pushforwardCompModuleSpecΓFunctorIso φ).hom :=
   NatTrans.IsMonoidal.of_tensor _ fun A B ↦
     ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ by
@@ -309,7 +309,6 @@ instance isMonoidal_tildeFunctorCompPullbackIso_hom (φ : R ⟶ S) :
     NatTrans.IsMonoidal (tildeFunctorCompPullbackIso φ).hom := by
   let adj₁ := (tilde.adjunction (R := R)).comp (pullbackPushforwardAdjunction (Spec.map φ))
   let adj₂ := (ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S))
-  have := isMonoidal_pushforwardCompModuleSpecΓFunctorIso_hom φ
   have hconj := conjugateEquiv_tildeFunctorCompPullbackIso_inv φ
   let e := (tildeFunctorCompPullbackIso φ).symm
   have : NatTrans.IsMonoidal e.hom :=

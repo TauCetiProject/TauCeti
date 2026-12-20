@@ -100,11 +100,18 @@ universe v₁ v₂ u₁ u₂
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D] [BraidedCategory D]
 
-/-- The inverse of a braided equivalence is braided for the induced monoidal structure. -/
+/-- The inverse of a braided equivalence is braided for the induced monoidal structure. The
+monoidal projection is definitionally equal to `E.inverseMonoidal` for typeclass resolution. -/
 @[expose, instance_reducible]
 noncomputable def inverseBraided (E : C ≌ D) [E.functor.Braided] : E.inverse.Braided :=
   letI := E.inverseMonoidal
   { E.inverseMonoidal with
     braided := E.toAdjunction.rightAdjointLaxBraided.braided }
+
+/-- The braided inverse carries the induced monoidal structure of the equivalence. -/
+@[simp]
+theorem inverseBraided_toMonoidal (E : C ≌ D) [E.functor.Braided] :
+    E.inverseBraided.toMonoidal = E.inverseMonoidal :=
+  (rfl)
 
 end CategoryTheory.Equivalence
