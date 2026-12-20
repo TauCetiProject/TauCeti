@@ -28,6 +28,7 @@ and the set of the `n`-th elements of the `n`-th stages is almost contained in e
 ## Main results
 
 * `Set.exists_isCohesive`: every sequence of sets of naturals has a cohesive set.
+* `Set.IsCohesive.mono`: an infinite subset of a cohesive set is cohesive.
 
 ## References
 
@@ -47,6 +48,21 @@ def IsCohesive (G : Set ℕ) (R : ℕ → Set ℕ) : Prop :=
 theorem isCohesive_iff {G : Set ℕ} {R : ℕ → Set ℕ} :
     IsCohesive G R ↔ G.Infinite ∧ ∀ i, (G ∩ R i).Finite ∨ (G \ R i).Finite :=
   Iff.rfl
+
+/-- A cohesive set is infinite. -/
+theorem IsCohesive.infinite {G : Set ℕ} {R : ℕ → Set ℕ} (h : IsCohesive G R) : G.Infinite :=
+  h.1
+
+/-- A cohesive set is almost contained in each `R i` or almost disjoint from it. -/
+theorem IsCohesive.finite_inter_or_finite_diff {G : Set ℕ} {R : ℕ → Set ℕ} (h : IsCohesive G R)
+    (i : ℕ) : (G ∩ R i).Finite ∨ (G \ R i).Finite :=
+  h.2 i
+
+/-- An infinite subset of a cohesive set is cohesive. -/
+theorem IsCohesive.mono {G H : Set ℕ} {R : ℕ → Set ℕ} (h : IsCohesive G R) (hHG : H ⊆ G)
+    (hH : H.Infinite) : IsCohesive H R :=
+  ⟨hH, fun i => (h.2 i).imp (fun hi => hi.subset (inter_subset_inter_left _ hHG))
+    fun hi => hi.subset (sdiff_subset_sdiff_left hHG)⟩
 
 /-- One refinement step towards a cohesive set: the part of `G` inside `T` if it is infinite,
 and the part of `G` outside `T` otherwise. -/
@@ -88,9 +104,7 @@ private theorem cohesiveNest_subset_or (R : ℕ → Set ℕ) (i : ℕ) :
   split_ifs
   exacts [Or.inl inter_subset_right, Or.inr fun _ hx => hx.2]
 
-/-- **Every sequence of sets of naturals has a cohesive set.** Refine `ℕ` successively by the
-sets `R i`, keeping an infinite part at each step, and pick the `n`-th element of the `n`-th
-stage. -/
+/-- **Every sequence of sets of naturals has a cohesive set.** -/
 theorem exists_isCohesive (R : ℕ → Set ℕ) : ∃ G, IsCohesive G R := by
   set N := cohesiveNest R
   have hN := infinite_cohesiveNest R

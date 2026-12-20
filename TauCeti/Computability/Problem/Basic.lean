@@ -235,8 +235,7 @@ theorem AdmitsComputableSolutions.admitsConeAvoidance (hP : P.AdmitsComputableSo
   exact ⟨Y, hY, fun hC =>
     hCA (hC.trans (Set.join_turingReducible (hYX.trans hXA) (TuringReducible.refl _)))⟩
 
-/-- A problem coding the jump does not admit cone avoidance: some computable instance has only
-solutions computing `∅'`, although `∅` does not compute `∅'`. -/
+/-- A problem coding the jump does not admit cone avoidance. -/
 theorem CodesJump.not_admitsConeAvoidance (hP : P.CodesJump) : ¬P.AdmitsConeAvoidance := by
   intro hca
   obtain ⟨X, hX, hXA, hsol⟩ := hP ∅
@@ -244,8 +243,7 @@ theorem CodesJump.not_admitsConeAvoidance (hP : P.CodesJump) : ¬P.AdmitsConeAvo
     hca ∅ (∅ : Set ℕ).jump X (Set.not_jump_turingReducible _) hX hXA
   exact hYC (hsol Y hY)
 
-/-- A problem coding the jump does not admit low solutions: a solution `Y` to a computable
-instance computes `∅'`, so the jump of `Y ⊕ ∅` is not computable from `∅'`. -/
+/-- A problem coding the jump does not admit low solutions. -/
 theorem CodesJump.not_admitsLowSolutions (hP : P.CodesJump) : ¬P.AdmitsLowSolutions := by
   intro hlow
   obtain ⟨X, hX, hXA, hsol⟩ := hP ∅
@@ -272,15 +270,19 @@ theorem instances_id : id.instances = Set.univ :=
 theorem mem_solutions_id : Y ∈ id.solutions X ↔ Y = X := by
   simp [id]
 
+/-- The identity problem is total. -/
 theorem id_isTotal : id.IsTotal :=
   fun X _ => ⟨X, mem_solutions_id.2 rfl⟩
 
+/-- The identity problem admits computable solutions: each instance is its own solution. -/
 theorem id_admitsComputableSolutions : id.AdmitsComputableSolutions :=
   fun X _ => ⟨X, mem_solutions_id.2 rfl, TuringReducible.refl _⟩
 
+/-- The identity problem admits low solutions. -/
 theorem id_admitsLowSolutions : id.AdmitsLowSolutions :=
   id_admitsComputableSolutions.admitsLowSolutions
 
+/-- The identity problem admits cone avoidance. -/
 theorem id_admitsConeAvoidance : id.AdmitsConeAvoidance :=
   id_admitsComputableSolutions.admitsConeAvoidance
 
@@ -299,6 +301,7 @@ theorem instances_tj : tj.instances = Set.univ :=
 theorem mem_solutions_tj : Y ∈ tj.solutions X ↔ Y = X.jump := by
   simp [tj]
 
+/-- The jump problem is total. -/
 theorem tj_isTotal : tj.IsTotal :=
   fun X _ => ⟨X.jump, mem_solutions_tj.2 rfl⟩
 
@@ -309,12 +312,15 @@ theorem tj_codesJump : tj.CodesJump := by
   rw [mem_solutions_tj.1 hY]
   exact Set.turingReducible_join_left
 
+/-- The jump problem does not admit computable solutions. -/
 theorem tj_not_admitsComputableSolutions : ¬tj.AdmitsComputableSolutions :=
   tj_codesJump.not_admitsComputableSolutions
 
+/-- The jump problem does not admit low solutions. -/
 theorem tj_not_admitsLowSolutions : ¬tj.AdmitsLowSolutions :=
   tj_codesJump.not_admitsLowSolutions
 
+/-- The jump problem does not admit cone avoidance. -/
 theorem tj_not_admitsConeAvoidance : ¬tj.AdmitsConeAvoidance :=
   tj_codesJump.not_admitsConeAvoidance
 
