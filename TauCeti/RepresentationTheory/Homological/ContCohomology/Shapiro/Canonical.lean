@@ -158,32 +158,13 @@ theorem shapiroMap_eq_res_comp_coeffMap (n : ℕ) :
         (continuousCohomologyFunctor _ _ n).map
             (ofDiscreteModuleMap (DiscreteCoind.eval G U A).toIntLinearMap fun u f =>
                 DiscreteCoind.eval_smul u f) := by
-  rw [res_def]
-  -- Apply `continuousCohomologyFunctor_map` as a term: the goal is type correct only up to
-  -- unfolding, so neither `rw` nor `simp` finds the coefficient map. The equivariance proof passed
-  -- to `ofDiscreteModuleMap` is stated for `DiscreteCoind.eval` rather than its `toIntLinearMap`,
-  -- and `res_def` gives an identity on `TopRep.res U.subtype _` where `resMap` expects the
-  -- restriction along `ContinuousMonoidHom.subgroupSubtype U`.
-  refine Eq.trans ?_ (congrArg (_ ≫ ·) (continuousCohomologyFunctor_map _ n).symm)
-  -- The composite of the two compatible pairs is the pair of the inclusion and the counit: both
-  -- act on a coinduced function by evaluation at `1`.
-  refine (map_congr rfl (heq_of_eq (ofDiscreteModulePair_eq_of_hom_apply _ _ _ _
-    fun f => ?_)) n).trans
-    (_root_.ContinuousCohomology.resMap_comp (X := ofDiscreteModule ℤ G (DiscreteCoind G U A))
-      (ContinuousMonoidHom.subgroupSubtype U) (ContinuousMonoidHom.id U) (𝟙 _)
-      (ofDiscreteModuleMap (DiscreteCoind.eval G U A).toIntLinearMap
-        fun u f => DiscreteCoind.eval_smul u f) n)
-  -- Not `rfl`: unfolding the composite through `TopRep.resFunctor` exhausts the heartbeat
-  -- budget, and `simp` does not rewrite the composite either, its middle object being
-  -- `TopRep.res U.subtype (ofDiscreteModule ℤ G _)` on one side and `ofDiscreteModule ℤ U _` on
-  -- the other. The two evaluation lemmas need their morphisms spelled out for the same reason.
-  exact (TopRep.comp_apply ((TopRep.resFunctor (ContinuousMonoidHom.id U : U →* U)).map
-    (𝟙 (TopRep.res (ContinuousMonoidHom.subgroupSubtype U : U →* G)
-      (ofDiscreteModule ℤ G (DiscreteCoind G U A)))))
-    (ofDiscreteModuleMap (DiscreteCoind.eval G U A).toIntLinearMap
-      fun u f => DiscreteCoind.eval_smul u f) f).trans
-    (ofDiscreteModuleMap_hom_apply (G := U) (DiscreteCoind.eval G U A).toIntLinearMap
-      (fun u f => DiscreteCoind.eval_smul u f) f)
+  rw [shapiroMap_def, _root_.ContinuousCohomology.resMap_eq_comp,
+    _root_.ContinuousCohomology.resNatTrans_app_eq_resMap, res_def]
+  -- Both counits act on a coinduced function by evaluation at `1`.
+  exact congrArg (_ ≫ (continuousCohomologyFunctor _ _ n).map ·)
+    (ofDiscreteModulePair_eq_of_hom_apply _ _ _ _ fun f =>
+      ofDiscreteModuleMap_hom_apply (G := U) (DiscreteCoind.eval G U A).toIntLinearMap
+        (fun u f => DiscreteCoind.eval_smul u f) f)
 
 /-- **The Shapiro map is natural in the coefficient module**: for a `U`-equivariant homomorphism
 `f : A → B` of discrete `U`-modules, the coefficient map of its coinduction
@@ -199,38 +180,23 @@ theorem shapiroMap_naturality {B : Type u} [AddCommGroup B] [TopologicalSpace B]
             fun g φ => DiscreteCoind.map_smul f.toIntLinearMap hf g φ) ≫ shapiroMap U B n =
       shapiroMap U A n ≫ (continuousCohomologyFunctor _ _ n).map
           (ofDiscreteModuleMap f.toIntLinearMap hf) := by
-  rw [shapiroMap_eq_res_comp_coeffMap, shapiroMap_eq_res_comp_coeffMap]
-  -- Restriction is natural in the coefficients (`coeffMap_comp_res`), so both sides are restriction
-  -- followed by the coefficient map of a composite, and the two composites agree: each acts on a
-  -- coinduced function `φ` by `f (φ 1)`. The composites are reassociated by hand, since their
-  -- middle objects `TopRep.res U.subtype (ofDiscreteModule ℤ G _)` and `ofDiscreteModule ℤ U _`
-  -- agree only up to `res_ofDiscreteModule`, which stops `rw [Category.assoc]` from matching.
-  refine (coeffMap_comp_res_assoc U _ n _).trans
-    (((congrArg (res U _ n ≫ ·) ((continuousCohomologyFunctor _ _ n).map_comp _ _).symm).trans
-      (congrArg (res U _ n ≫ (continuousCohomologyFunctor _ _ n).map ·) ?_)).trans
-      ((congrArg (res U _ n ≫ ·) ((continuousCohomologyFunctor _ _ n).map_comp _ _)).trans
-          (Category.assoc _ _ _).symm))
-  refine TopRep.hom_ext (DFunLike.ext _ _ fun φ => ?_)
+  rw [shapiroMap_def, shapiroMap_def]
+  -- By naturality of compatible-pair maps it suffices that the square of coefficient maps commutes:
+  -- both of its composites send a coinduced function `φ` to `f (φ 1)`.
+  refine (map_comp_coeffMap _ _ _ _ _ (TopRep.hom_ext (DFunLike.ext _ _ fun φ => ?_)) n).symm
   -- Not `rfl`: `DiscreteCoind.eval` and `DiscreteCoind.map` are not exposed, so the two sides are
-  -- not definitionally equal outside their module, and the evaluation lemmas need their morphisms
-  -- spelled out, since `rw`/`simp` cannot match a composite whose middle object is
-  -- `TopRep.res U.subtype (ofDiscreteModule ℤ G _)` on one side and `ofDiscreteModule ℤ U _` on
-  -- the other.
-  exact ((TopRep.comp_apply ((TopRep.resFunctor (U.subtype : U →* G)).map (ofDiscreteModuleMap
-        (DiscreteCoind.map f.toIntLinearMap hf).toAddMonoidHom.toIntLinearMap
-        fun g φ => DiscreteCoind.map_smul f.toIntLinearMap hf g φ))
-      (ofDiscreteModuleMap (DiscreteCoind.eval G U B).toIntLinearMap
-        fun u f => DiscreteCoind.eval_smul u f) φ).trans
-    ((ofDiscreteModuleMap_hom_apply (G := U) (DiscreteCoind.eval G U B).toIntLinearMap
-        (fun u f => DiscreteCoind.eval_smul u f) (DiscreteCoind.map f.toIntLinearMap hf φ)).trans
-      ((DiscreteCoind.eval_apply (DiscreteCoind.map f.toIntLinearMap hf φ)).trans
-        (DiscreteCoind.map_apply f.toIntLinearMap hf φ 1)))).trans
-    ((TopRep.comp_apply (ofDiscreteModuleMap (DiscreteCoind.eval G U A).toIntLinearMap
-        fun u f => DiscreteCoind.eval_smul u f)
+  -- not definitionally equal outside their module. The second composite is spelled out because
+  -- its middle object is not determined by the goal.
+  exact ((TopRep.comp_apply _ _ φ).trans
+      (((ofDiscreteModulePair_hom_apply _ (DiscreteCoind.eval G U B).toIntLinearMap _ _).trans
+        (DiscreteCoind.eval_apply (A := B) _)).trans
+        (DiscreteCoind.map_apply f.toIntLinearMap hf φ 1))).trans
+    ((TopRep.comp_apply (ofDiscreteModulePair _ (DiscreteCoind.eval G U A).toIntLinearMap
+        fun u f => eval_subgroupSubtype_smul G U A u f)
       (ofDiscreteModuleMap f.toIntLinearMap hf : ofDiscreteModule ℤ U A ⟶ ofDiscreteModule ℤ U B)
         φ).trans
-      ((ofDiscreteModuleMap_hom_apply (G := U) f.toIntLinearMap hf _).trans
-        (congrArg f (DiscreteCoind.eval_apply φ)))).symm
+      (congrArg f ((ofDiscreteModulePair_hom_apply _ (DiscreteCoind.eval G U A).toIntLinearMap _
+        φ).trans (DiscreteCoind.eval_apply φ)))).symm
 
 /-! ### Degree zero -/
 

@@ -104,10 +104,7 @@ theorem hasBasis_nhds_zero_coeffMap_ker [CompactSpace G]
       dsimp only [f, HomologicalComplex.shortComplexFunctor,
         HomologicalComplex.shortComplexFunctor']
       exact homogeneousCochainsFunctor_map_limitπ_f_surjective X hX hπ m _
-    have hx' : (ShortComplex.homologyMap f).hom x = 0 := by
-      rw [show ShortComplex.homologyMap f = _ from
-        homologyMap_shortComplexFunctor_map (limit.π X (op m)) n]
-      exact hx
+    have hx' : (ShortComplex.homologyMap f).hom x = 0 := hx
     obtain ⟨z, hz, hz₀⟩ := ShortComplex.exists_cycle_of_homologyMap_eq_zero f hf hx'
     have hmiddle : f.τ₂ = (cochainProjection X m).f n := rfl
     have hmap : (cochainProjection X m).f n (C.iCycles.hom z) = 0 := by

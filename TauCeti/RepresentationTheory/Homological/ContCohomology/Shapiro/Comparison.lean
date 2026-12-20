@@ -88,8 +88,8 @@ theorem resMap_coindEvalOne_eq_coeffMap_inv_comp_shapiroMapTopRep (n : ℕ) :
     _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U)
         (TopRep.coindEvalOne (ContinuousMonoidHom.subgroupSubtype U) A.obj) n =
       (continuousCohomologyFunctor _ _ n).map (coindTopRepIsoCoind U A).inv ≫
-        shapiroMapTopRep U A n := by
-  rw [← coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne, ← Category.assoc,
-    ← Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id, Category.id_comp]
+        shapiroMapTopRep U A n :=
+  (Iso.eq_inv_comp ((continuousCohomologyFunctor _ _ n).mapIso (coindTopRepIsoCoind U A))).2
+    (coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne U A n)
 
 end TauCeti.ContinuousCohomology

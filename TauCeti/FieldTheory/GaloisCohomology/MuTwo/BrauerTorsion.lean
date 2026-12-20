@@ -83,10 +83,9 @@ coefficient identification `TauCeti.kummerCoeffIsoTrivialF2`, followed by the Ku
 theorem h2MuToUnits_def :
     h2MuToUnits K =
       (continuousCohomologyFunctor _ _ 2).map (kummerCoeffIsoTrivialF2 K).inv ≫
-          h2KummerToUnits K 2 := by
-  rw [← kummerCoeffIsoTrivialF2_hom_comp_h2MuToUnits, ← Category.assoc,
-    ← CategoryTheory.Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id,
-    Category.id_comp]
+          h2KummerToUnits K 2 :=
+  (Iso.eq_inv_comp ((continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 2).mapIso
+    (kummerCoeffIsoTrivialF2 K))).2 (kummerCoeffIsoTrivialF2_hom_comp_h2MuToUnits K)
 
 /-- **The map `H²(G_K, 𝔽₂) → H²(G_K, (Kˢ)ˣ)` is injective.** -/
 theorem h2MuToUnits_injective : Function.Injective (h2MuToUnits K).hom :=

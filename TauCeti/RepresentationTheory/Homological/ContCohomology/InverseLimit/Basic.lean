@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Continuous.TopRep.Limits
 public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Basic
-public import Mathlib.Algebra.Homology.HomologicalComplexLimits
+public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 
 /-!
 # Continuous cochains into inverse limits
@@ -94,13 +94,6 @@ instance homogeneousCochainsFunctorCompForget_preservesLimitsOfSize [UnivLE.{w�
           (ComplexShape.up ℕ)) where
   preservesLimitsOfShape {J} _ := by
     let : HasLimitsOfSize.{w₁, w₂} (ModuleCat.{max v w} R) := ModuleCat.hasLimitsOfSize
-    apply HomologicalComplex.preservesLimitsOfShape_of_eval
-    intro n
-    -- Evaluation of a mapped complex is definitionally evaluation followed by the module functor.
-    change PreservesLimitsOfShape J
-      ((ContinuousCohomology.homogeneousCochainsFunctor.{u, v, w} R G ⋙
-          HomologicalComplex.eval _ _ n) ⋙
-        forget₂ (TopModuleCat.{max v w} R) (ModuleCat.{max v w} R))
-    infer_instance
+    exact comp_preservesLimitsOfShape _ _
 
 end TauCeti.ContinuousCohomology

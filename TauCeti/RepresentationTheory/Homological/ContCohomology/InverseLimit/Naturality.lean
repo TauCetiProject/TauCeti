@@ -50,7 +50,6 @@ theorem coeffMap_commSq {A B : TopRep.{v} R G} (g : A ⟶ B) (n : ℕ) :
   have h := ShortComplex.mapHomologyIso_inv_naturality
     ((HomologicalComplex.shortComplexFunctor _ _ n).map
       ((ContinuousCohomology.homogeneousCochainsFunctor R G).map g)) U
-  rw [homologyMap_shortComplexFunctor_map] at h
   exact ⟨h⟩
 
 /-- Forgetting topology before taking cohomology commutes with a change of coefficient

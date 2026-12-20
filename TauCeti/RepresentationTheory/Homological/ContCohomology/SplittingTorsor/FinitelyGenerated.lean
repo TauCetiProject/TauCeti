@@ -130,9 +130,9 @@ theorem coeffMap_inv_discreteSplittingClass [Nonempty S.AddSection] :
     (continuousCohomologyFunctor _ _ 1).map (PointwiseHom.topRepIsoInternalHom G C A).inv
         S.discreteSplittingClass =
       S.splittingClass := by
-  rw [discreteSplittingClass_def, ← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp,
-      Iso.hom_inv_id,
-    CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
+  rw [discreteSplittingClass_def]
+  exact ((continuousCohomologyFunctor _ _ 1).mapIso
+    (PointwiseHom.topRepIsoInternalHom G C A)).hom_inv_id_apply S.splittingClass
 
 /-- The discrete splitting class is the class of the discrete splitting cochain of any additive
 section. -/

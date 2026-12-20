@@ -77,9 +77,7 @@ natural transformation `inflNatTrans`, matching the shape of Mathlib's discrete
 * `TauCeti.ContinuousCohomology.range_map_le_range_infl`: restriction along a homomorphism that
   kills a normal subgroup `N` lands in the classes inflated from the quotient by `N`.
 * `TauCeti.ContinuousCohomology.cochainsResMap_id_eq`: at the identity of `G`, Mathlib's
-  compatible-pair cochain map is the action of `ContinuousCohomology.homogeneousCochainsFunctor`;
-  `TauCeti.ContinuousCohomology.homologyMap_shortComplexFunctor_map`: the coefficient map is the
-  homology map of the induced map of cochain short complexes.
+  compatible-pair cochain map is the action of `ContinuousCohomology.homogeneousCochainsFunctor`.
 * `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_one_apply` and
   `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_two_apply`: evaluation of mapped homogeneous
   cocycles in degrees one and two.
@@ -220,12 +218,6 @@ functor `ContinuousCohomology.homogeneousCochainsFunctor` on it. -/
 theorem cochainsResMap_id_eq {X Y : TopRep R G} (f : X ⟶ Y) :
     cochainsResMap (ContinuousMonoidHom.id G) f = (homogeneousCochainsFunctor R G).map f := by
   simp [cochainsResMap, homogeneousCochainsFunctor_obj]
-
-/-- The coefficient map is the homology map of the induced map of cochain short complexes. -/
-theorem homologyMap_shortComplexFunctor_map {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
-    ShortComplex.homologyMap ((HomologicalComplex.shortComplexFunctor _ _ n).map
-      ((homogeneousCochainsFunctor R G).map f)) = (continuousCohomologyFunctor R G n).map f :=
-  (rfl)
 
 end ResolutionMaps
 

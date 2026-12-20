@@ -462,13 +462,11 @@ theorem map_comp_coeffMap_resConjHom (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a�
   let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj a⁻¹)
   have hc (x : G) : c x = a⁻¹ * x * a := by simp [c]
   let f : TopRep.res (c : G →* G) X ⟶ X := resConjHom X a (φ := MonoidHom.id G) hc
-  have hψ : ψ.comp (ContinuousMonoidHom.id H) = c.comp φ :=
-    ContinuousMonoidHom.ext fun x ↦ (h x).trans (hc _).symm
+  have hψ : ψ = c.comp φ := ContinuousMonoidHom.ext fun x ↦ (h x).trans (hc _).symm
   -- `resMap c f` is the identity, and composing it with the restriction along `φ` gives that
   -- along `c ∘ φ = ψ`, with coefficient map the action of `a`.
-  rw [continuousCohomologyFunctor_map, ← _root_.ContinuousCohomology.resMap_comp ψ
-      (ContinuousMonoidHom.id H) (𝟙 _)
-      (resConjHom X a h) n,
+  rw [← _root_.ContinuousCohomology.resNatTrans_app_eq_resMap,
+    ← _root_.ContinuousCohomology.resMap_eq_comp,
     ← Category.id_comp (_root_.ContinuousCohomology.resMap φ _ n),
     ← map_eq_id_of_inner a c hc f (fun _ ↦ rfl) n,
     ← _root_.ContinuousCohomology.resMap_comp c φ f (𝟙 _) n]
