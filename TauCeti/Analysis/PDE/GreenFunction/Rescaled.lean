@@ -366,9 +366,11 @@ closed ball `‖x - c‖ ≤ R` and a ball `B(z, r)` with closure in `B(c, R)` n
 `∫_{B(z, r)} G_{c,R}(x, y) dy ≤ |B(z, r)| G_{c,R}(x, z)`: the Newtonian kernel lies above its
 averages across its pole, and the harmonic corrector is equal to them. -/
 theorem setIntegral_ball_rescaledBallGreenKernel_le {c x z : EuclideanSpace ℝ (Fin n)}
-    {R r : ℝ} (hx : ‖x - c‖ ≤ R) (hsub : closedBall z r ⊆ ball c R) (hxz : x ≠ z) (hr : 0 < r) :
+    {R r : ℝ} (hx : ‖x - c‖ ≤ R) (hsub : closedBall z r ⊆ ball c R) (hxz : x ≠ z) :
     ∫ y in ball z r, rescaledBallGreenKernel n c R x y ≤
       volume.real (ball z r) * rescaledBallGreenKernel n c R x z := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 hr]
   have hΦ := setAverage_ball_newtonianKernel_sub_le hxz hr
   rw [setAverage_eq, smul_eq_mul, inv_mul_le_iff₀ (measureReal_ball_pos volume z hr),
     newtonianKernel_sub_comm n x z,

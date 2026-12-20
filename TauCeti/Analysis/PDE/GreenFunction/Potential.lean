@@ -194,7 +194,7 @@ theorem setLIntegral_ball_greenFunction_ball_le (hn : n ≠ 2) {x z : EuclideanS
         (ofReal_integral_eq_lintegral_ofReal (integrableOn_ball_rescaledBallGreenKernel hxc hsub)
           (hK.mono fun y hy ↦ hy.2)).symm
     _ ≤ ENNReal.ofReal (volume.real (ball z r) * rescaledBallGreenKernel n c R x z) :=
-        ENNReal.ofReal_le_ofReal (setIntegral_ball_rescaledBallGreenKernel_le hxc hsub hxz hr)
+        ENNReal.ofReal_le_ofReal (setIntegral_ball_rescaledBallGreenKernel_le hxc hsub hxz)
     _ = volume (ball z r) * greenFunction (ball c R) x z := by
         rw [ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal measure_ball_lt_top.ne,
           greenFunction_ball hn hx (hsub (mem_closedBall_self hr.le)) hxz]
