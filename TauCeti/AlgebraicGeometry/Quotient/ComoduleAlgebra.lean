@@ -223,12 +223,9 @@ theorem map_id :
 theorem map_comp (ψ : B →ₐ[R] C)
     (hψ : ∀ b : B, Comodule.coact (R := R) (C := H) (ψ b) =
       Algebra.TensorProduct.map ψ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) b))
-    : map (H := H) (ψ.comp φ) (by
-        let f : Comodule.Hom R H A B :=
-          ⟨φ.toLinearMap, LinearMap.ext fun a ↦ (hφ a).symm⟩
-        let g : Comodule.Hom R H B C :=
-          ⟨ψ.toLinearMap, LinearMap.ext fun b ↦ (hψ b).symm⟩
-        exact fun a ↦ ((g.comp f).map_coact_apply a).symm) =
+    : map (H := H) (ψ.comp φ) (fun a ↦ by
+        rw [AlgHom.comp_apply, hψ, hφ, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp,
+          AlgHom.id_comp]) =
       map ψ hψ ≫ map φ hφ := by
   apply hom_ext
   rw [projection_map, projection_map_assoc, projection_map, ← Category.assoc, ← Spec.map_comp]
