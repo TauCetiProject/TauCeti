@@ -83,6 +83,27 @@ theorem ncoeff_field_vacuum (n : ℤ) :
     (B.field A.vacuum)[[n]] = if n = -1 then 1 else 0 := by
   rw [B.field_vacuum, VertexOperator.ncoeff_idField]
 
+end WeakModule
+
+/-- The adjoint weak module: the formal vertex algebra acts on itself through its fields.
+The module Jacobi identity is the proved Borcherds identity of the vertex algebra. -/
+def adjointWeakModule (A : FormalVertexAxioms R V) [HasUniqueDiv V] : A.WeakModule V where
+  field := A.field
+  field_vacuum := A.field_vacuum
+  jacobi := A.borcherds_finsum
+
+/-- The adjoint module uses the original vertex-algebra fields. -/
+@[simp]
+theorem adjointWeakModule_field (A : FormalVertexAxioms R V) [HasUniqueDiv V] :
+    A.adjointWeakModule.field = A.field := (rfl)
+
+end TauCeti.FormalVertexAxioms
+
+namespace VertexOperator
+
+variable {R V M : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+  [AddCommGroup M] [Module R M]
+
 /-- The state-product side of the Jacobi sum is finitely supported by lower truncation
 of a single native field and linearity of the state–field map. -/
 theorem hasFiniteSupport_jacobi_lhs (Y : VertexOperator R V) (F : V →ₗ[R] VertexOperator R M)
@@ -104,18 +125,4 @@ theorem hasFiniteSupport_jacobi_rhs (F : V → VertexOperator R M)
   intro i hi
   simp [hK i (le_trans (le_max_left _ _) hi), hL i (le_trans (le_max_right _ _) hi)]
 
-end WeakModule
-
-/-- The adjoint weak module: the formal vertex algebra acts on itself through its fields.
-The module Jacobi identity is the proved Borcherds identity of the vertex algebra. -/
-def adjointWeakModule (A : FormalVertexAxioms R V) [HasUniqueDiv V] : A.WeakModule V where
-  field := A.field
-  field_vacuum := A.field_vacuum
-  jacobi := A.borcherds_finsum
-
-/-- The adjoint module uses the original vertex-algebra fields. -/
-@[simp]
-theorem adjointWeakModule_field (A : FormalVertexAxioms R V) [HasUniqueDiv V] :
-    A.adjointWeakModule.field = A.field := (rfl)
-
-end TauCeti.FormalVertexAxioms
+end VertexOperator

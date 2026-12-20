@@ -9,7 +9,6 @@ module
 public import TauCeti.Algebra.Vertex.Module.Hom
 public import TauCeti.Algebra.Vertex.Module.Restrict
 public import TauCeti.Algebra.Vertex.Quotient
-import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Quotients of weak modules
@@ -58,8 +57,8 @@ def quotient (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
         p.mkQ (∑ᶠ i : ℕ, f i) = ∑ᶠ i : ℕ, p.mkQ (f i) :=
       p.mkQ.toAddMonoidHom.map_finsum hf
     have h := congrArg p.mkQ (B.jacobi a b x m n r)
-    rw [map_sum _ (hasFiniteSupport_jacobi_lhs (A.field a) B.field b x m n r),
-      map_sum _ (hasFiniteSupport_jacobi_rhs B.field a b x m n r)] at h
+    rw [map_sum _ ((A.field a).hasFiniteSupport_jacobi_lhs B.field b x m n r),
+      map_sum _ (VertexOperator.hasFiniteSupport_jacobi_rhs B.field a b x m n r)] at h
     simp only [LinearMap.coe_mk, AddHom.coe_mk, Submodule.mkQ_apply,
       VertexOperator.ncoeff_quotient_mk_apply]
     simp only [map_zsmul, map_sub] at h
