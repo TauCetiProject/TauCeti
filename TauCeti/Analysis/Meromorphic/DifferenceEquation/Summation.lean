@@ -245,10 +245,10 @@ private theorem eq_of_thetaConj_gauge_eq {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) 
         X ((q : ℂ) * w) * (leviDiagBlock hC b).val -
           ((c : ℂ) ^ (b - a) • (leviDiagBlock hC a).val) * X w = 0 := by
       ext r s; rw [Matrix.zero_apply]
-      refine eq_zero_of_ne_zero_of_forall_mem_admissibleDomain_eq_zero hq (c := c)
+      refine eqOn_of_eqOn_admissibleDomain hq c.ne_zero (g := fun _ ↦ 0)
         (f := fun u ↦
           (X ((q : ℂ) * u) * (leviDiagBlock hC b).val -
-            ((c : ℂ) ^ (b - a) • (leviDiagBlock hC a).val) * X u) r s) ?_ ?_ w hw
+            ((c : ℂ) ^ (b - a) • (leviDiagBlock hC a).val) * X u) r s) ?_ continuousOn_const ?_ hw
       · exact ((differentiableOn_matrix_mul_apply (N := fun _ ↦ (leviDiagBlock hC b).val)
           (differentiableOn_matrix_apply_const_mul q hX_diff)
           (fun _ _ ↦ differentiableOn_const _) r s).sub

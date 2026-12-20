@@ -345,17 +345,18 @@ theorem admissibleDomain_mem_nhdsNE {q : ℂ} (hq : ‖q‖ < 1) {c : ℂ} (hc :
     with z hz₁ hz₂
   exact ⟨hz₁, hz₂⟩
 
-/-- Vanishing on the admissible domain implies vanishing on the punctured plane. -/
-theorem eq_zero_of_ne_zero_of_forall_mem_admissibleDomain_eq_zero {q : ℂˣ}
-    (hq : ‖(q : ℂ)‖ < 1) {c : ℂˣ}
-    {f : ℂ → ℂ} (hf : ContinuousOn f {0}ᶜ)
-    (h0 : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), f z = 0) : ∀ z ≠ 0, f z = 0 := fun _ hz ↦
-  tendsto_nhds_unique
-    ((hf.continuousAt (isOpen_compl_singleton.mem_nhds hz)).tendsto.mono_left
-      nhdsWithin_le_nhds)
-    (tendsto_const_nhds.congr' <|
-      Filter.mem_of_superset (admissibleDomain_mem_nhdsNE hq (Units.ne_zero c) hz)
-        fun w hw ↦ (h0 w hw).symm)
+/-- Continuous maps to a Hausdorff space agreeing on the admissible domain agree
+on the entire punctured plane. -/
+theorem eqOn_of_eqOn_admissibleDomain {q c : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0)
+    {X : Type*} [TopologicalSpace X] [T2Space X] {f g : ℂ → X}
+    (hf : ContinuousOn f {0}ᶜ) (hg : ContinuousOn g {0}ᶜ)
+    (h : EqOn f g (admissibleDomain q c)) : EqOn f g {0}ᶜ := by
+  intro z hz
+  have hn := isOpen_compl_singleton.mem_nhds hz
+  exact tendsto_nhds_unique
+    ((hf.continuousAt hn).tendsto.mono_left (nhdsWithin_le_nhds (s := {z}ᶜ)))
+    (((hg.continuousAt hn).tendsto.mono_left nhdsWithin_le_nhds).congr'
+      (Filter.mem_of_superset (admissibleDomain_mem_nhdsNE hq hc hz) fun _ hw ↦ (h hw).symm))
 
 end Complex
 
