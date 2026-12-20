@@ -7,10 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
-import TauCeti.Algebra.MonoidAlgebra.CosetBasis
+public import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.Algebra.MonoidAlgebra.Finite
-import TauCeti.GroupTheory.TwistedPower
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.RingTheory.Finite.FiberPoints
 import TauCeti.RingTheory.Ideal.Maps
@@ -208,6 +207,18 @@ theorem basisQuotientFiberIdeal_apply (hp : Function.Injective p) (q : H ⧸ p.r
   exact ((TauCeti.MonoidAlgebra.basisCosets R p hp).quotientMapKer_apply (point u) q).trans
     (congrArg (Ideal.Quotient.mk (fiberIdeal p u))
       (TauCeti.MonoidAlgebra.basisCosets_apply R p hp q))
+
+/-- The coordinates of a quotient class are the coset coordinates evaluated at the point. -/
+@[simp]
+theorem basisQuotientFiberIdeal_repr_mk (hp : Function.Injective p) (x : MonoidAlgebra R H)
+    (q : H ⧸ p.range) :
+    letI : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
+    (basisQuotientFiberIdeal (u := u) hp).repr (Ideal.Quotient.mk (fiberIdeal p u) x) q =
+      point u ((TauCeti.MonoidAlgebra.basisCosets R p hp).repr x q) := by
+  let _ : Algebra (MonoidAlgebra R G) (MonoidAlgebra R H) := (mapDomainRingHom R p).toAlgebra
+  have : IsScalarTower R (MonoidAlgebra R G) (MonoidAlgebra R H) :=
+    .of_algebraMap_eq fun x ↦ ((mapDomainAlgHom R R p).commutes x).symm
+  exact (TauCeti.MonoidAlgebra.basisCosets R p hp).quotientMapKer_repr_mk (point u) x q
 
 /-- The coordinate ring of each fibre of `D(H) → D(G)` is free over the base if the homomorphism on
 characters is injective. -/
