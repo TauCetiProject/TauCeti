@@ -38,7 +38,10 @@ A half-open local model also transports between two ways of recording the points
 compactified space: along maps `ι` and `π` identifying a set `R` near a point `a` with the closure
 of a set `P` near `ι a`, a half-open model of `R` at `a` gives one of the closure of `P` at `ι a`
 (`TauCeti.exists_homeomorph_Ico_closure_of_homeomorph_Ico`), through the lemmas on continuous maps
-on `[0, δ)` of `TauCeti.Topology.Instances.Real.IcoScale`.
+on `[0, δ)` of `TauCeti.Topology.Instances.Real.IcoScale`. Likewise a half-open model of `R` at `a`
+gives one of a set `S` at `π a`, when `π` sends `R` into `S` and a map continuous on `S` inverts it
+near `π a` (`TauCeti.exists_homeomorph_Ico_image_of_homeomorph_Ico`), as when a component of the
+records which the others determine is forgotten.
 
 When a set `P` is open in a larger set `B`, for instance its closure, and is a copy of a
 one-dimensional manifold, `B` is locally homeomorphic to open subsets of `ℝ` at the points of `P`
@@ -425,6 +428,47 @@ theorem exists_homeomorph_Ico_closure_of_homeomorph_Ico {Y Z : Type*} [Topologic
     rw [hsq, hq'.2]
   -- The homeomorphism onto the range is `G` itself, which sends `0` to `ι a = b`.
   exact ⟨hb, range G, hrange, δ', hδ', hG.toHomeomorph, Subtype.ext h0⟩
+
+/-- **Transporting a half-open local model along a projection.** Let `a` be a point of a set `R`
+in a space `Y` with a neighbourhood `N` in `R` homeomorphic to `[0, δ)`, by a homeomorphism sending
+`0` to `a`. Suppose that a map `π : Y → W`, continuous on `R`, sends `R` into a set `S`, that a map
+`ι : W → Y`, continuous on `S`, undoes `π` on `R` and is undone by `π` on `S`, and that `ι` sends
+the points of `S` near `π a` into `R`. Then `π a` has a neighbourhood in `S` homeomorphic to
+`[0, δ)`, by a homeomorphism sending `0` to `π a`. This forgets a component of the records of a
+compactified space which the other components determine. -/
+theorem exists_homeomorph_Ico_image_of_homeomorph_Ico {Y W : Type*} [TopologicalSpace Y]
+    [TopologicalSpace W] {R N : Set Y} {S : Set W} {a : Y} (π : Y → W) (ι : W → Y)
+    (hπ : ContinuousOn π R) (hι : ContinuousOn ι S) (hR : ∀ w ∈ R, π w ∈ S ∧ ι (π w) = w)
+    (hπι : ∀ v ∈ S, π (ι v) = v) (hS : ∀ᶠ v in 𝓝[S] π a, ι v ∈ R) {δ : ℝ} (hδ : 0 < δ)
+    (e : Ico (0 : ℝ) δ ≃ₜ N) (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : Y) = a) (hNR : N ⊆ R)
+    (hN : N ∈ 𝓝[R] a) :
+    ∃ (N' : Set W) (e' : Ico (0 : ℝ) δ ≃ₜ N'), (e' ⟨0, left_mem_Ico.2 hδ⟩ : W) = π a ∧
+      N' ⊆ S ∧ N' ∈ 𝓝[S] (π a) := by
+  have ha : a ∈ R := he ▸ hNR (e _).property
+  have hNS : π '' N ⊆ S := by
+    rintro _ ⟨w, hw, rfl⟩
+    exact (hR w (hNR hw)).1
+  -- On `N`, `π` is a homeomorphism onto its image, with inverse `ι`.
+  have hιN (v : π '' N) : ι v ∈ N := by
+    obtain ⟨w, hw, hwv⟩ := v.property
+    rw [← hwv, (hR w (hNR hw)).2]
+    exact hw
+  let g : N ≃ₜ π '' N :=
+    { toFun w := ⟨π w, mem_image_of_mem π w.property⟩
+      invFun v := ⟨ι v, hιN v⟩
+      left_inv w := Subtype.ext (hR w (hNR w.property)).2
+      right_inv v := Subtype.ext (hπι v (hNS v.property))
+      continuous_toFun := (hπ.comp_continuous continuous_subtypeVal
+        fun w ↦ hNR w.property).subtype_mk fun w ↦ mem_image_of_mem π w.property
+      continuous_invFun := (hι.comp_continuous continuous_subtypeVal
+        fun v ↦ hNS v.property).subtype_mk hιN }
+  refine ⟨π '' N, e.trans g, congrArg π he, hNS, ?_⟩
+  -- A point `v` of `S` near `π a` is `π` of the point `ι v` of `R` near `a`, which lies in `N`.
+  obtain ⟨U, hU, haU, hUN⟩ := mem_nhdsWithin.1 hN
+  have hιU : ι ⁻¹' U ∈ 𝓝[S] (π a) :=
+    (hι _ (hR a ha).1).preimage_mem_nhdsWithin (by rw [(hR a ha).2]; exact hU.mem_nhds haU)
+  filter_upwards [hS, hιU, self_mem_nhdsWithin] with v hvR hvU hvS
+  exact ⟨ι v, hUN ⟨hvU, hvR⟩, hπι v hvS⟩
 
 /-- **A half-open chart from a line in a chart.** Let `q` be a chart around `z` and `φ` a linear
 form with `φ w = 1`. If for `|t| < ε` the line `q z + t • w` stays in the target of `q`, with its

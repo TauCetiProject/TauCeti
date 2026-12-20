@@ -72,6 +72,8 @@ this is a morphism of filtered algebras.
   bialgebras, with `BialgHom.distributionAlgebraMap_id`, `BialgHom.distributionAlgebraMap_comp`,
   `BialgHom.distributionAlgebraMap_mem_distributions` and
   `BialgHom.distributionAlgebraMap_injective`.
+* `AlgHom.toConv_comp_mem_distributions`: precomposition with a morphism of algebras that
+  commutes with the counits, such as the antipode of a Hopf algebra, preserves the order.
 
 ## References
 
@@ -305,6 +307,24 @@ end TauCeti
 
 /-! ### Functoriality -/
 
+namespace AlgHom
+
+open TauCeti.Bialgebra TauCeti
+
+variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Bialgebra R A] [Bialgebra R B]
+
+/-- Precomposition with a morphism of algebras `f : A →ₐ[R] B` that commutes with the counits
+maps the distributions of order at most `n` on `B` to distributions of order at most `n` on `A`.
+Besides morphisms of bialgebras, this applies to the antipode of a commutative Hopf algebra. -/
+theorem toConv_comp_mem_distributions (f : A →ₐ[R] B)
+    (hf : (_root_.Bialgebra.counitAlgHom R B).comp f = _root_.Bialgebra.counitAlgHom R A)
+    {n : ℕ} {μ : ConvolutionDual R B} (hμ : μ ∈ distributions R B n) :
+    toConv (μ.ofConv ∘ₗ f.toLinearMap) ∈ distributions R A n :=
+  mem_distributions_iff.2 fun x hx ↦
+    mem_distributions_iff.1 hμ (f x) (f.apply_mem_augmentationIdeal_pow hf hx)
+
+end AlgHom
+
 namespace BialgHom
 
 open TauCeti.Bialgebra TauCeti
@@ -318,8 +338,7 @@ of distributions along the morphism of monoid schemes given by `f`. -/
 theorem convPrecomp_mem_distributions (f : A →ₐc[R] B) {n : ℕ} {μ : ConvolutionDual R B}
     (hμ : μ ∈ distributions R B n) :
     CoalgHom.convPrecomp f.toCoalgHom μ ∈ distributions R A n :=
-  mem_distributions_iff.2 fun x hx ↦
-    mem_distributions_iff.1 hμ (f x) (f.apply_mem_augmentationIdeal_pow hx)
+  (f : A →ₐ[R] B).toConv_comp_mem_distributions f.counitAlgHom_comp hμ
 
 /-- The push-forward of distributions along the morphism of monoid schemes given by a morphism
 of bialgebras `f : A →ₐc[R] B`: precomposition with `f`, a morphism of algebras from the

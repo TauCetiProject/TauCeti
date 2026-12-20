@@ -38,6 +38,15 @@ power `A^{-σ}`, `σ ≥ 0`, is classical of order `-m σ` on smooth sections
 (`exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_forall_lt_one` in the same
 namespace), since `A^{-σ} = A^{-k} A^{-τ}` with `k = ⌊σ⌋` and `τ = σ - k`.
 
+**Chart quantizations.** Seeley's construction describes the powers as chart quantizations of
+classical symbols: `A^{-σ} = Op_χ(a) - S` with `Op_χ(a)` the chart quantization on the Sobolev
+scale (`TauCeti.sectionChartSobolevQuantization`) of classical symbols `aᵢ` of order `-m σ` and
+`S` gaining every order from `L²`. On smooth sections `Op_χ(a)` is the sum of the chart
+quantizations of the `aᵢ`, a classical pseudodifferential operator, so such a description makes
+`A^{-σ}` classical of order `-m σ` on smooth sections
+(`exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_quantization_sub`
+in the namespace `TauCeti.IsSectionClassicalElliptic`).
+
 **Operators of Laplace type.** Seeley's construction provides such descriptions for the
 complexification of a real differential operator `P` of order at most `2` on a real vector bundle
 `V` whose principal symbol is a negative scalar, such as `1 + ∇*∇`: for `0 < τ < 1`,
@@ -86,6 +95,10 @@ This is the bundle form of the argument of
 * `exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_forall_lt_one` in the same
   namespace: if the powers `A^{-τ}`, `0 < τ < 1`, are classical on smooth sections, so are all
   negative powers.
+* `exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_quantization_sub`
+  in the same namespace: a negative power that is a chart quantization of classical symbols of
+  order `-m σ` modulo remainders gaining every order from `L²` is classical of order `-m σ` on
+  smooth sections.
 * `exists_mem_sectionClassicalPseudodifferentialOperators_negPow_sectionChartSobolevRealization` in
   the namespace `TauCeti`: the negative powers of an operator of Laplace type on a vector bundle
   are classical of order `-2 σ` on smooth sections.
@@ -321,6 +334,82 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_forall_
     · rw [LinearMap.comp_apply, ← hGk, ← hTu, ← mul_apply_eq_comp, ← LinearPMap.negPow_add hpos,
         ← hσk]
 
+
+/-- **Negative powers that are chart quantizations modulo remainders are classical.** On a compact
+manifold of positive dimension, let `P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential
+operator of order `m > 0` whose realization `A` in `L²(E, μ)` with domain `H^m(M; E)` is
+self-adjoint, strictly positive and has compact resolvent. Let `σ ≥ 0`, and let `aᵢ` be classical
+symbols of order `m' = -m σ` with compact spatial support, in finitely many charts `cᵢ` of the
+maximal atlas, with cutoffs `θᵢ`, `ψ₀ᵢ`, trivializations `sᵢ`, `s'ᵢ` of `E` and cutoffs `ρ₀ᵢ`,
+`χ₀ᵢ` as in `TauCeti.sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol`. Suppose
+that for every `s ≥ 0` there is a bounded operator `S : L²(E, μ) → H^{s m}(M; E)` with
+
+`A^{-σ} = Op_χ(a) - S`,
+
+where `Op_χ(a) : H⁰(M; E) → H^{m σ}(M; E)` is the chart quantization of the `aᵢ` on the Sobolev
+scale (`TauCeti.sectionChartSobolevQuantization`), read in `L²(E, μ)`. Then `A^{-σ}` is a classical
+pseudodifferential operator of order `-m σ` on smooth sections: there is a classical `T` of order
+`-m σ` with `A^{-σ} u = T u` for every smooth section `u`, and `T` differs from the sum of the
+chart quantizations `∑ᵢ s'ᵢ⁻¹ ((θᵢ · Op(aᵢ) (ψ₀ᵢ · sᵢ(u ∘ cᵢ⁻¹))) ∘ cᵢ)` by an operator of order
+`-∞`. -/
+theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_quantization_sub
+    [NeZero n] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P) {σ : ℝ≥0} {m' : ℝ} (hm' : m' = -(m * σ))
+    {γ : Type*} [Fintype γ] {c : γ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {θ ψ₀ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)}
+    {s s' : γ → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (s i)]
+    [∀ i, MemTrivializationAtlas (s' i)] {ρ₀ χ₀ : γ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+    (hρ₀ : ∀ i, tsupport (ρ₀ i) ⊆ (s i).baseSet) (hχ₀ : ∀ i, tsupport (χ₀ i) ⊆ (s' i).baseSet)
+    (hθ : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (s' i).baseSet)
+    (hψ₀ : ∀ i, (c i).symm '' tsupport (ψ₀ i) ⊆ (s i).baseSet)
+    (hρ₀ψ₀ : ∀ i, ∀ y ∈ tsupport (ψ₀ i), ρ₀ i ((c i).symm y) = 1)
+    (hχ₀θ : ∀ i, ∀ y ∈ tsupport (θ i), χ₀ i ((c i).symm y) = 1)
+    {a : γ → ClassicalSymbol n V V m'} (ha : ∀ i, (a i).toSymbol.HasCompactSpatialSupport)
+    (H : ∀ r : ℝ≥0, ∃ S : LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b (r * m),
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le).negPow
+          hA h σ =
+        sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+            (by rw [hm']; nlinarith [σ.coe_nonneg] : (0 : ℝ) ≤ 0 - m') ∘L
+          sectionChartSobolevQuantization he ψ t ρ hρ b he ψ t ρ hρ b hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀
+            (fun i ↦ (a i).toSymbol) ha 0 ∘L
+          ((sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).symm :
+            LpSection ℂ V E 2 μ →L[ℂ] _) -
+        sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+          (mul_nonneg r.coe_nonneg hm.le) ∘L S) :
+    ∃ T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      T ∈ sectionClassicalPseudodifferentialOperators (-(m * σ)) ∧
+      T - ∑ i, (c i).sectionChartQuantization (hc i) (s i) (s' i) (θ i) (ψ₀ i) (hθ i) (hψ₀ i)
+        (a i) ∈ sectionSmoothingPseudodifferentialOperators ∧
+      ∀ u, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+          hm.le).negPow hA h σ (ContMDiffSection.toLp 2 μ u) =
+        ContMDiffSection.toLp 2 μ (T u) := by
+  subst hm'
+  -- The sum `Q` of the chart quantizations of the `aᵢ` is classical of order `-m σ`.
+  set Q := ∑ i, (c i).sectionChartQuantization (hc i) (s i) (s' i) (θ i) (ψ₀ i) (hθ i) (hψ₀ i)
+    (a i)
+  have hQ : Q ∈ sectionClassicalPseudodifferentialOperators (-(m * σ)) :=
+    Submodule.sum_mem _ fun i _ ↦
+      (c i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (hc i) (s i)
+        (s' i) (θ i) (ψ₀ i) (hθ i) (hψ₀ i) (a i)
+  -- The remainder `A^{-σ} - Q` gains every order from `L²(E, μ)`.
+  refine exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_sub hm hA h hpos hker
+    hP hPe hQ fun r ↦ ?_
+  obtain ⟨S, hS⟩ := H (r / m.toNNReal)
+  have hr : (r : ℝ) ≤ ((r / m.toNNReal : ℝ≥0) : ℝ) * m := by
+    rw [NNReal.coe_div, Real.coe_toNNReal _ hm.le, div_mul_cancel₀ _ hm.ne']
+  refine ⟨sectionChartSobolevInclusion he ψ t ρ hρ b hr ∘L S, fun u ↦ ?_⟩
+  -- On smooth sections, the chart quantization on the Sobolev scale is `Q`.
+  have hQu := sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol he t hρ b he ψ t ρ
+    hρ b hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ hψ hρψ hθ hψ₀ hρ₀ψ₀ hχ₀θ a ha 0 u
+  have hEq := congrArg (fun F : LpSection ℂ V E 2 μ →L[ℂ] LpSection ℂ V E 2 μ ↦
+    F (ContMDiffSection.toLp 2 μ u)) hS
+  simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp] at hEq
+  simp only [hEq, hQu, sectionChartSobolevToLpSection_toSectionChartSobolevSpace,
+    ContinuousLinearMap.comp_apply, sectionChartSobolevToLpSection_sectionChartSobolevInclusion, Q,
+    LinearMap.sum_apply]
+
 end IsSectionClassicalElliptic
 
 end General
@@ -388,51 +477,6 @@ read through the chart and frame data `e₀`, `φ₀`, `t₀`, `ρ₀` and the c
 local notation "𝒜" => sectionChartSobolevRealization hμ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hφ₀
   hρ₀φ₀ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hφ₀ hρ₀φ₀ (ContMDiffSection.complexifyLinearMap P.val)
   (zero_le_two : (0 : ℝ) ≤ 2)
-
-/-- **Seeley's chart quantization on smooth sections.** Read in `L²(ℂ ⊗ V, μ)`, the chart
-quantization `Op_χ(c) : H⁰(M; ℂ ⊗ V) → H^{-k}(M; ℂ ⊗ V)` of classical matrix symbols `cᵢ` of order
-`k ≤ 0`, applied to a smooth section `u`, is the class of the smooth section
-`∑ᵢ Op(cᵢ) u`, the sum of the chart quantizations
-(`OpenPartialHomeomorph.sectionChartQuantization`) of the `cᵢ`. -/
-private theorem sectionChartSobolevToLpSection_sectionChartSobolevQuantization_symm_toLp
-    {φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
-    (hθt : ∀ i, (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet)
-    (hφt : ∀ i, (e i).symm '' tsupport (φ i) ⊆ ((t i).complexification).baseSet)
-    (hρφ : ∀ i, ∀ y ∈ tsupport (φ i), ρ i ((e i).symm y) = 1)
-    (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1) {k : ℝ} (hk : 0 ≤ 0 - k)
-    (c : γ → ClassicalSymbol n (ι → ℂ) (ι → ℂ) k) :
-    withComplexifiedMetric F V n g in
-    ∀ (hc : ∀ i, ((c i).toSymbol.map Φ).HasCompactSpatialSupport)
-      (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯),
-    sectionChartSobolevToLpSection μ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hμ hφ₀ hρ₀φ₀ hk
-        (sectionChartSobolevQuantization he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification he₀ φ₀ t₀ ρ₀ hρ₀
-          b.complexification he θ φ (fun i ↦ (t i).complexification) ρ
-          (Trivialization.subset_baseSet_complexification t hρ)
-          (fun i ↦ (t i).complexification) ρ
-          (Trivialization.subset_baseSet_complexification t hρ)
-          (fun i ↦ (c i).toSymbol.map Φ) hc 0
-          ((sectionChartSobolevSpaceZeroEquivLpSection μ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hμ
-            hφ₀ hρ₀φ₀).symm (ContMDiffSection.toLp 2 μ u))) =
-      ContMDiffSection.toLp 2 μ ((∑ i, (e i).sectionChartQuantization (he i)
-        (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i)
-        ((c i).map Φ)) u) := by
-  intro hc u
-  refine withComplexifiedMetric F V n g in ?_
-  -- The instances of `ℂ ⊗ V` installed above are those of the lemmas only up to unfolding, hence
-  -- `erw`.
-  erw [sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp]
-  have key := sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol he₀ t₀ hρ₀
-    b.complexification he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification he θ φ
-    (fun i ↦ (t i).complexification) ρ (Trivialization.subset_baseSet_complexification t hρ)
-    (fun i ↦ (t i).complexification) ρ (Trivialization.subset_baseSet_complexification t hρ)
-    hφ₀ hρ₀φ₀ hθt hφt hρφ hρθ (fun i ↦ (c i).map Φ)
-    (fun i ↦ by rw [ClassicalSymbol.toSymbol_map]; exact hc i) 0 u
-  simp only [ClassicalSymbol.toSymbol_map] at key
-  have key2 := congrArg (sectionChartSobolevToLpSection μ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hμ
-    hφ₀ hρ₀φ₀ hk) key
-  rw [sectionChartSobolevToLpSection_toSectionChartSobolevSpace] at key2
-  rw [LinearMap.sum_apply]
-  exact key2
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [Fintype γ] in
@@ -518,29 +562,19 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_sectionCha
     (tsupport_subset_tsupport_of_forall_eq_one (hφψ i).self_of_nhdsSet hy)
   have hφt (i : γ) : (e i).symm '' tsupport (φ i) ⊆ ((t i).complexification).baseSet :=
     image_tsupport_subset_of_forall_eq_one (hφθ i) (hθt i)
-  -- The chart quantization `Q = ∑ᵢ Op(cᵢ)` on smooth sections, of order `-2 τ`.
-  set Q := ∑ i, (e i).sectionChartQuantization (he i) (t i).complexification
-    (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ)
-  have hQ : Q ∈ sectionClassicalPseudodifferentialOperators (-(2 * τ)) := by
-    have := Submodule.sum_mem (sectionClassicalPseudodifferentialOperators (-2 - 2 * τ + 2))
-      fun i (_ : i ∈ Finset.univ) ↦
-        (e i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (he i)
-          (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ)
-    convert this using 2
-    ring
+  -- `A^{-τ}` is the chart quantization of the `cᵢ` modulo remainders gaining every order.
   obtain ⟨T, hT, -, hTu⟩ :=
-    exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_sub two_pos hA h hpos hker
-      hP' hPe hQ fun s ↦ by
-        -- The remainder `S`, read in `H^s(M; ℂ ⊗ V)`.
-        obtain ⟨S, hS⟩ := hS (s / 2)
-        have hs : (s : ℝ) ≤ ((s / 2 : ℝ≥0) : ℝ) * 2 := by push_cast; linarith
-        refine ⟨sectionChartSobolevInclusion he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hs ∘L S,
-          fun u ↦ ?_⟩
-        simp only [hS, sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
-        rw [sectionChartSobolevToLpSection_sectionChartSobolevQuantization_symm_toLp hμ b he₀ hρ₀
-          hφ₀ hρ₀φ₀ he hρ g hθt hφt (fun i ↦ (hρφ i).self_of_nhdsSet) hρθ]
-        -- The metric's instances on `ℂ ⊗ V` match the lemma's only up to unfolding, hence `erw`.
-        erw [sectionChartSobolevToLpSection_sectionChartSobolevInclusion]
+    exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_quantization_sub
+      two_pos hA h hpos hker hP' hPe (by ring) he
+      (Trivialization.subset_baseSet_complexification t hρ)
+      (Trivialization.subset_baseSet_complexification t hρ) hθt hφt
+      (fun i ↦ (hρφ i).self_of_nhdsSet) hρθ (a := fun i ↦ (c i).map Φ)
+      (fun i ↦ by rw [ClassicalSymbol.toSymbol_map]; exact hc i) fun r ↦ by
+        obtain ⟨S, hS⟩ := hS r
+        -- Seeley's description quantizes the symbols `(cᵢ).toSymbol.map Φ`, which are
+        -- `((cᵢ).map Φ).toSymbol` by `ClassicalSymbol.toSymbol_map`; the compact-support proofs
+        -- depend on the symbols, so `convert` isolates the symbols before rewriting.
+        exact ⟨S, by convert hS using 4; simp only [ClassicalSymbol.toSymbol_map]⟩
   exact ⟨T, hT, hTu⟩
 
 /-! ### Principal symbols of the powers -/
