@@ -25,7 +25,7 @@ This file extracts `LadderModule.schurScalar` from the highest coordinate of an 
 The scalar formula `apply_eq_schurScalar_smul` only needs the source degree's condition, and
 `schurScalar_comp` only needs the middle degree’s finite condition.
 
-On simple endomorphism modules, the scalar agrees with
+For endomorphisms of a simple signed ladder module `L_m^ε`, the scalar agrees with
 `TauCeti.endAlgEquivSelfOfIsSimpleModule`.
 
 ## References
@@ -56,7 +56,8 @@ coordinate of the image of `v₀`. -/
 def schurScalar (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) : ℂ :=
   (basis q n δ).repr (f (vec q m ε 0)) 0
 
-/-- A finite nonvanishing condition on the target determines the image of the highest vector. -/
+/-- If `quantumFactorial q n ≠ 0`, then `f v₀ = schurScalar f • v₀` for every
+`UqSl2 q`-linear map `f : L_m^ε → L_n^δ`. -/
 theorem apply_vec_zero_eq_schurScalar_smul
     (hqn : quantumFactorial q n ≠ 0)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) :
