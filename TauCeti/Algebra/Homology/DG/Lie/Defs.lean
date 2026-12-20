@@ -155,7 +155,7 @@ theorem zero (h : IsSignedGradedLieAlgebra ℒ b) : IsSignedDGLieAlgebra ℒ b 0
 
 /-- The differential is a left derivation of the bracket against a cycle. The Leibniz axiom
 constrains only homogeneous elements, so this needs an internal grading to decompose `x`. -/
-theorem map_bracket_eq_bracket_map_of_map_eq_zero [DirectSum.Decomposition ℒ]
+theorem leibniz_of_map_eq_zero [DirectSum.Decomposition ℒ]
     (h : IsSignedDGLieAlgebra ℒ b d) {y : L} (hdy : d y = 0) (x : L) :
     d (b x y) = b (d x) y := by
   induction x using DirectSum.Decomposition.inductionOn ℒ with
@@ -167,7 +167,7 @@ theorem map_bracket_eq_bracket_map_of_map_eq_zero [DirectSum.Decomposition ℒ]
 theorem map_bracket_eq_zero_of_map_eq_zero [DirectSum.Decomposition ℒ]
     (h : IsSignedDGLieAlgebra ℒ b d) {x y : L} (hdx : d x = 0) (hdy : d y = 0) :
     d (b x y) = 0 := by
-  rw [h.map_bracket_eq_bracket_map_of_map_eq_zero hdy x, hdx]
+  rw [h.leibniz_of_map_eq_zero hdy x, hdx]
   simp
 
 /-- Negating the differential preserves the homological DG Lie axioms. -/
