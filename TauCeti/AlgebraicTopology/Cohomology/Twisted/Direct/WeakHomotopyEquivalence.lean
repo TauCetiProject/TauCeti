@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Coefficients
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Functoriality
@@ -20,8 +21,8 @@ A weak homotopy equivalence `f : X → Y` induces isomorphisms
 
 `Hⁿ(Y; L) ≅ Hⁿ(X; f*L)`
 
-on singular cohomology with values in any local system `L` of modules over a commutative ring, in
-every degree (`ContinuousMap.IsWeakHomotopyEquivalence.isIso_cohomologyPullback`). These are the
+on singular cohomology with values in any local system `L` of modules over a ring, in every
+degree (`ContinuousMap.IsWeakHomotopyEquivalence.isIso_cohomologyPullback`). These are the
 cochains that assign to a simplex an element of the fibre of `L` at its initial vertex
 (`TauCeti.LocalCoefficientSystem.cochainComplex`), with values in `L` itself and no hypothesis on
 its fibres. The same holds for relative cohomology of a map of pairs that is a weak homotopy
@@ -31,7 +32,10 @@ homotopy equivalences this is `ContinuousMap.HomotopyEquiv.isIso_cohomologyPullb
 degree zero, where cohomology is the module of flat sections, it is
 `TauCeti.LocalCoefficientSystem.isIso_cohomologyPullback_zero`.
 
-The proof is by dimension shifting from the Hom systems `Hom_R(K, M)`.
+The proof is by dimension shifting from the Hom systems `Hom_R(K, M)`, which are local systems
+of `R`-modules when `R` is commutative. Over an arbitrary ring, the cochains with values in `L`
+are, as abelian groups, the cochains with values in `L` regarded as a local system of abelian
+groups, so it suffices to run the argument over `ℤ`.
 
 * **Hom systems.** Cochains with values in `Hom_R(K, M)` are the cochains `Hom(C_*(X; K), M)` on
   the chains twisted by `K` (`TauCeti.LocalCoefficientSystem.cochainComplexHomSystemIso`),
@@ -77,6 +81,8 @@ open CategoryTheory Limits
 universe u v
 
 namespace TauCeti.LocalCoefficientSystem
+
+section CommRing
 
 variable {R : Type u} [CommRing R]
 
@@ -212,7 +218,107 @@ private lemma isIso_cohomologyPullback_of_forall (hf : f.hom.IsWeakHomotopyEquiv
       exact mono_cohomologyPullback_of_forall hf n h _)
   rwa [homologyMap_cochainComplexPullbackShortComplexHom_τ₁] at this
 
+/-- **Dimension shifting.** Over a commutative ring, pullback along a weak homotopy equivalence is
+an isomorphism on cohomology with values in a local system in every degree. -/
+private lemma isIso_cohomologyPullback_of_commRing (hf : f.hom.IsWeakHomotopyEquivalence) (n : ℕ)
+    (L : LocalCoefficientSystem.{u, v, v} R Y) :
+    IsIso (cohomologyPullback f L n) := by
+  induction n using Nat.strong_induction_on generalizing L with
+  | _ n ih =>
+    exact isIso_cohomologyPullback_of_forall hf n (fun i hi K ↦ ih i (by omega) K) L
+
 end DimensionShifting
+
+end CommRing
+
+section RestrictScalars
+
+open SimplexCategory
+open scoped Simplicial
+
+variable {R : Type u} [Ring R] {X : TopCat.{v}} (L : LocalCoefficientSystem.{u, v, v} R X)
+
+/-- The local system `L` regarded as a local system of abelian groups. -/
+private abbrev restrictScalarsInt : LocalCoefficientSystem.{0, v, v} ℤ X :=
+  L ⋙ ModuleCat.restrictScalars (algebraMap ℤ R)
+
+/-- Forgetting the `R`-module structure of cochain complexes. -/
+private abbrev forgetCochains (R : Type u) [Ring R] :
+    CochainComplex (ModuleCat.{v} R) ℕ ⥤ CochainComplex (ModuleCat.{v} ℤ) ℕ :=
+  (ModuleCat.restrictScalars (algebraMap ℤ R)).mapHomologicalComplex _
+
+/-- The families of simplex coefficients in `L`, as an abelian group, are the families of simplex
+coefficients in `L` regarded as a local system of abelian groups. -/
+private def restrictScalarsCochainsAtIso (n : SimplexCategory) :
+    (ModuleCat.restrictScalars (algebraMap ℤ R)).obj (cochainsAt L n) ≅
+      cochainsAt (restrictScalarsInt L) n :=
+  Iso.refl _
+
+/-- In each degree, the cochains with values in `L`, as an abelian group, are the cochains with
+values in `L` regarded as a local system of abelian groups. -/
+private def forgetCochainsXIso (n : ℕ) :
+    ((forgetCochains R).obj L.cochainComplex).X n ≅ (restrictScalarsInt L).cochainComplex.X n :=
+  (ModuleCat.restrictScalars (algebraMap ℤ R)).mapIso (cochainComplexXIso L n) ≪≫
+    restrictScalarsCochainsAtIso L ⦋n⦌ ≪≫
+      (cochainComplexXIso (restrictScalarsInt L) n).symm
+
+/-- `forgetCochainsXIso` keeps the value of a cochain on every simplex. -/
+private lemma cochainComplexEval_forgetCochainsXIso_hom (n : ℕ)
+    (c : ((forgetCochains R).obj L.cochainComplex).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainComplexEval (restrictScalarsInt L) n σ ((forgetCochainsXIso L n).hom c) =
+      cochainComplexEval L n σ c :=
+  (cochainComplexXIso_inv_eval (restrictScalarsInt L) n _ σ).trans <| by
+    change (ModuleCat.restrictScalars (algebraMap ℤ R)).map (cochainComplexXIso L n).hom c σ = _
+    rw [ModuleCat.restrictScalars.map_apply]
+    exact cochainComplexXIso_hom_apply L n c σ
+
+/-- As a complex of abelian groups, the cochains with values in `L` are the cochains with values in
+`L` regarded as a local system of abelian groups. -/
+private def forgetCochainsIso :
+    (forgetCochains R).obj L.cochainComplex ≅ (restrictScalarsInt L).cochainComplex :=
+  HomologicalComplex.Hom.isoOfComponents (forgetCochainsXIso L) (by
+    rintro n _ rfl
+    ext c : 2
+    refine cochainComplex_ext _ fun σ ↦ ?_
+    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+      cochainComplexEval_forgetCochainsXIso_hom, cochainComplex_d_eval,
+      Functor.mapHomologicalComplex_obj_d]
+    refine Eq.trans ?_ (cochainComplex_d_eval L n c σ).symm
+    simp only [cochainComplexEval_forgetCochainsXIso_hom]
+    -- The two sides differ only in the module structures on the fibres.
+    rfl)
+
+/-- `forgetCochainsIso` keeps the value of a cochain on every simplex. -/
+private lemma cochainComplexEval_forgetCochainsIso_hom_f (n : ℕ)
+    (c : ((forgetCochains R).obj L.cochainComplex).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainComplexEval (restrictScalarsInt L) n σ ((forgetCochainsIso L).hom.f n c) =
+      cochainComplexEval L n σ c :=
+  cochainComplexEval_forgetCochainsXIso_hom L n c σ
+
+/-- Pulling back `L` regarded as a local system of abelian groups is pulling back `L` and then
+regarding it as a local system of abelian groups. -/
+private def pullbackRestrictScalarsIntIso {Y : TopCat.{v}} (f : Y ⟶ X) :
+    (pullback f.hom).obj (restrictScalarsInt L) ≅ restrictScalarsInt ((pullback f.hom).obj L) :=
+  Iso.refl _
+
+/-- Forgetting the `R`-module structure, pullback of cochains with values in `L` is pullback of
+cochains with values in `L` regarded as a local system of abelian groups. -/
+private lemma forgetCochains_map_cochainComplexPullback {Y : TopCat.{v}} (f : Y ⟶ X) :
+    (forgetCochains R).map (cochainComplexPullback f L) =
+      (forgetCochainsIso L).hom ≫ cochainComplexPullback f (restrictScalarsInt L) ≫
+        cochainComplexCoefficientMap (pullbackRestrictScalarsIntIso L f).hom ≫
+          (forgetCochainsIso ((pullback f.hom).obj L)).inv := by
+  rw [← Category.assoc, ← Category.assoc, Iso.eq_comp_inv]
+  ext n c : 3
+  refine cochainComplex_ext _ fun σ ↦ ?_
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    cochainComplexCoefficientMap_eval]
+  rw [cochainComplexEval_forgetCochainsIso_hom_f]
+  exact (cochainComplexPullback_eval f L n c σ).trans
+    ((cochainComplexEval_forgetCochainsIso_hom_f L n c _).symm.trans
+      (cochainComplexPullback_eval f (restrictScalarsInt L) n _ σ).symm)
+
+end RestrictScalars
 
 end TauCeti.LocalCoefficientSystem
 
@@ -220,26 +326,32 @@ namespace ContinuousMap.IsWeakHomotopyEquivalence
 
 open TauCeti TauCeti.LocalCoefficientSystem
 
-variable {R : Type u} [CommRing R] {X Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
+variable {R : Type u} [Ring R] {X Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
   {f : C(X, Y)}
-
-/-- **A weak homotopy equivalence induces isomorphisms on cohomology with values in a local
-system**: for a weak homotopy equivalence `f : X → Y` and a local system `L` on `Y` of modules
-over a commutative ring, the pullback `Hⁿ(Y; L) ⟶ Hⁿ(X; f*L)` is an isomorphism in every
-degree. -/
-theorem isIso_cohomologyPullback (hf : f.IsWeakHomotopyEquivalence)
-    (L : LocalCoefficientSystem.{u, v, v} R (TopCat.of Y)) (n : ℕ) :
-    IsIso (cohomologyPullback (TopCat.ofHom f) L n) := by
-  induction n using Nat.strong_induction_on generalizing L with
-  | _ n ih =>
-    exact isIso_cohomologyPullback_of_forall hf n (fun i hi K ↦ ih i (by omega) K) L
 
 /-- A weak homotopy equivalence induces a quasi-isomorphism of singular cochains with values in a
 local system. -/
 theorem quasiIso_cochainComplexPullback (hf : f.IsWeakHomotopyEquivalence)
     (L : LocalCoefficientSystem.{u, v, v} R (TopCat.of Y)) :
-    QuasiIso (cochainComplexPullback (TopCat.ofHom f) L) :=
-  quasiIso_cochainComplexPullback_of_isIso _ _ (hf.isIso_cohomologyPullback L)
+    QuasiIso (cochainComplexPullback (TopCat.ofHom f) L) := by
+  -- Run the dimension shift over `ℤ`, where Hom systems are local systems again.
+  have := quasiIso_cochainComplexPullback_of_isIso _ _ fun n ↦
+    isIso_cohomologyPullback_of_commRing (f := TopCat.ofHom f) hf n (restrictScalarsInt L)
+  have : QuasiIso ((forgetCochains R).map (cochainComplexPullback (TopCat.ofHom f) L)) := by
+    rw [forgetCochains_map_cochainComplexPullback]
+    infer_instance
+  exact (HomologicalComplex.quasiIso_map_iff_of_preservesHomology _
+    (ModuleCat.restrictScalars (algebraMap ℤ R))).1 this
+
+/-- **A weak homotopy equivalence induces isomorphisms on cohomology with values in a local
+system**: for a weak homotopy equivalence `f : X → Y` and a local system `L` on `Y`, the pullback
+`Hⁿ(Y; L) ⟶ Hⁿ(X; f*L)` is an isomorphism in every degree. -/
+theorem isIso_cohomologyPullback (hf : f.IsWeakHomotopyEquivalence)
+    (L : LocalCoefficientSystem.{u, v, v} R (TopCat.of Y)) (n : ℕ) :
+    IsIso (cohomologyPullback (TopCat.ofHom f) L n) := by
+  have := hf.quasiIso_cochainComplexPullback L
+  rw [cohomologyPullback_eq]
+  exact (quasiIsoAt_iff_isIso_homologyMap _ n).1 inferInstance
 
 end ContinuousMap.IsWeakHomotopyEquivalence
 
@@ -247,12 +359,11 @@ namespace TopPair
 
 open TauCeti TauCeti.LocalCoefficientSystem
 
-variable {R : Type u} [CommRing R] {P Q : TopPair.{v}} (f : P ⟶ Q)
+variable {R : Type u} [Ring R] {P Q : TopPair.{v}} (f : P ⟶ Q)
   (L : LocalCoefficientSystem.{u, v, v} R Q.fst)
 
 /-- **A map of pairs which is a weak homotopy equivalence on the ambient spaces and on the
-subspaces induces a quasi-isomorphism of relative cochains with values in a local system** of
-modules over a commutative ring. -/
+subspaces induces a quasi-isomorphism of relative cochains with values in a local system**. -/
 theorem quasiIso_directCochainComplexMap_of_isWeakHomotopyEquivalence
     (hfst : (Hom.fst f).hom.IsWeakHomotopyEquivalence)
     (hsnd : (Hom.snd f).hom.IsWeakHomotopyEquivalence) :
@@ -263,8 +374,7 @@ theorem quasiIso_directCochainComplexMap_of_isWeakHomotopyEquivalence
 
 /-- **A map of pairs which is a weak homotopy equivalence on the ambient spaces and on the
 subspaces induces isomorphisms on relative cohomology with values in a local system**
-`Hⁿ(Y, B; L) ≅ Hⁿ(X, A; f*L)` in every degree, for a local system of modules over a commutative
-ring. -/
+`Hⁿ(Y, B; L) ≅ Hⁿ(X, A; f*L)` in every degree. -/
 theorem isIso_directCohomologyMap_of_isWeakHomotopyEquivalence
     (hfst : (Hom.fst f).hom.IsWeakHomotopyEquivalence)
     (hsnd : (Hom.snd f).hom.IsWeakHomotopyEquivalence) (n : ℕ) :
