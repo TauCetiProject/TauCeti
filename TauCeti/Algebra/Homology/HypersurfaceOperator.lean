@@ -230,6 +230,15 @@ variable [Limits.HasZeroMorphisms D] (F : C ⥤ D) (K : CochainComplex D ℤ) (X
   (hsurj : ∀ i (g : F.obj (X i) ⟶ F.obj (X (i + 1))), ∃ g', F.map g' = g)
   (hker : ∀ i (g : X i ⟶ X (i + 2)), F.map g = 0 → ∃ h, g = f • h)
 
+/-- The differential chosen by surjectivity reduces to the given differential. -/
+theorem map_chosen_d (i j : ℤ) (h : i + 1 = j) :
+    F.map (CochainComplex.of.d X
+      (fun n ↦ (hsurj n ((e n).inv ≫ K.d n (n + 1) ≫ (e (n + 1)).hom)).choose) i j) =
+      (e i).inv ≫ K.d i j ≫ (e j).hom := by
+  subst h
+  rw [CochainComplex.of_d]
+  exact (hsurj i _).choose_spec
+
 /-- The lift of a complex `K` with terms `F (X i)`, if the morphisms of degree one lift and each
 morphism of degree two with reduction zero is a multiple of `f`. Its reduction is `K`: see
 `TauCeti.HypersurfaceLift.reduceOfReducedIso`. -/
@@ -238,11 +247,8 @@ noncomputable def ofReduced : HypersurfaceLift C f :=
   let d₁ (i : ℤ) := (hsurj i ((e i).inv ≫ K.d i (i + 1) ≫ (e (i + 1)).hom)).choose
   let d := CochainComplex.of.d X d₁
   have hd (i j : ℤ) (h : i + 1 = j) :
-      F.map (d i j) = (e i).inv ≫ K.d i j ≫ (e j).hom := by
-    subst h
-    dsimp only [d]
-    rw [CochainComplex.of_d]
-    exact (hsurj i _).choose_spec
+      F.map (d i j) = (e i).inv ≫ K.d i j ≫ (e j).hom :=
+    map_chosen_d F K X e hsurj i j h
   have ht (i k : ℤ) : ∃ t : X i ⟶ X k,
       (∀ j, i + 1 = j → j + 1 = k → d i j ≫ d j k = f • t) ∧
         (i + 2 ≠ k → t = 0) := by
@@ -269,10 +275,7 @@ theorem ofReduced_X (i : ℤ) : (ofReduced F K X e hsurj hker).X i = X i :=
 theorem map_ofReduced_d (i j : ℤ) :
     F.map ((ofReduced F K X e hsurj hker).d i j) = (e i).inv ≫ K.d i j ≫ (e j).hom := by
   by_cases hij : i + 1 = j
-  · subst hij
-    dsimp only [ofReduced]
-    rw [CochainComplex.of_d]
-    exact (hsurj i _).choose_spec
+  · exact map_chosen_d F K X e hsurj i j hij
   · rw [d_shape _ i j hij, K.shape i j hij, Limits.zero_comp, Limits.comp_zero]
     -- Factor zero through a lift of zero because F need not preserve zero morphisms.
     obtain ⟨g, hg⟩ := hsurj i 0
