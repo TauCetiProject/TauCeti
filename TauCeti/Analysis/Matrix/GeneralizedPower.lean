@@ -116,6 +116,22 @@ theorem lowerPart_injective : Function.Injective (lowerPart (𝕜 := 𝕜) (m :=
   · exact hle i j hij
   · rw [← selfAdjoint.conj_coe_apply A, ← selfAdjoint.conj_coe_apply B, hle j i hij]
 
+/-- The triangular matrix coded by a sum is the sum of the triangular matrices. -/
+theorem lowerPart_add (A B : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    lowerPart (A + B) = lowerPart A + lowerPart B := by
+  ext i j
+  rw [Matrix.add_apply]
+  simp only [lowerPart_apply, Submodule.coe_add, Matrix.add_apply]
+  split_ifs <;> simp
+
+/-- The triangular matrix coded by a real multiple is the multiple of the triangular matrix. -/
+theorem lowerPart_smul (c : ℝ) (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    lowerPart (c • A) = c • lowerPart A := by
+  ext i j
+  rw [Matrix.smul_apply]
+  simp only [lowerPart_apply, Submodule.coe_smul, Matrix.smul_apply]
+  split_ifs <;> simp
+
 /-- The matrices of the form `lowerPart A` are the lower triangular ones with real diagonal. -/
 theorem mem_range_lowerPart_iff {T : Matrix (Fin m) (Fin m) 𝕜} :
     T ∈ Set.range lowerPart ↔ T.IsLowerTriangular ∧ ∀ i, IsSelfAdjoint (T i i) := by
