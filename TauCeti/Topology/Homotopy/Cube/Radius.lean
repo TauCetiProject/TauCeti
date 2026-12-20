@@ -49,8 +49,10 @@ splitting off the first coordinate identifies the closed unit ball with the cube
   with equality exactly on `Cube.boundary N`; off the boundary `1 - r²` is positive
   (`TauCeti.one_sub_cubeRadius_sq_pos`).
 * `TauCeti.cubeScale`: radial rescaling of a cube point, and `TauCeti.cubeRadius_cubeScale`: it
-  scales the radius. Rescaling by `s ≥ 1` maps the points of radius at most `1 / s` bijectively
-  onto the cube (`TauCeti.cubeScale_injOn`, `TauCeti.exists_cubeScale_eq`).
+  scales the radius, so rescaling a boundary point by `s ∈ [0, 1]` gives radius `s`
+  (`TauCeti.cubeRadius_cubeScale_of_mem_boundary`). Rescaling by `s ≥ 1` maps the points of
+  radius at most `1 / s` bijectively onto the cube (`TauCeti.cubeScale_injOn`,
+  `TauCeti.exists_cubeScale_eq`).
 * `TauCeti.openBoxContraction`: the contraction of the open box of `I × I^N` onto the centre of
   its top face, which keeps the open box inside itself (`TauCeti.openBoxContraction_mem_openBox`).
 * `TauCeti.openBoxContractionTo`: the contraction of the open box onto an arbitrary point `(1, c)`
@@ -358,6 +360,13 @@ theorem cubeRadius_cubeScale {s : ℝ} (hs : 0 ≤ s) {z : I^N} (h : s * cubeRad
     intro i
     rw [dist_apply_cubeCenter, le_div_iff₀' hs0, ← key i, ← dist_apply_cubeCenter]
     exact dist_le_pi_dist _ _ i
+
+/-- Rescaling a point of the boundary of the cube radially by `s ∈ [0, 1]` gives a point of
+radius `s`. -/
+theorem cubeRadius_cubeScale_of_mem_boundary {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) {z : I^N}
+    (hz : z ∈ Cube.boundary N) : cubeRadius (cubeScale s z) = s := by
+  have hr := (cubeRadius_eq_one_iff z).2 hz
+  rw [cubeRadius_cubeScale hs₀ (by rw [hr, mul_one]; exact hs₁), hr, mul_one]
 
 /-- Rescaling radially by a positive factor `s` is injective on the points whose rescaled radius
 still fits in the cube. -/

@@ -5,238 +5,182 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.UnitDisc.Basic
 public import TauCeti.Topology.Circle.Degree.Square
-public import TauCeti.Topology.Circle.FreeLoop
-import TauCeti.Topology.Circle.Lift
-import Mathlib.Analysis.Complex.Norm
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # The boundary of the square as a circle
 
 The direction from the centre of the square (`TauCeti.squareCenterDirection`) identifies the
 boundary `∂I²` of the square with the unit circle. Its inverse is the point
-`TauCeti.squareBoundaryPoint ζ` of `∂I²` in the direction `ζ` seen from the centre: the point with
-offset `ζ / (2 max (|Re ζ|, |Im ζ|))` from the centre, which lies on the boundary since its larger
-coordinate offset is `± 1/2` (`TauCeti.squareBoundaryPoint_mem_boundary`). The two maps are
-mutually inverse (`TauCeti.squareCenterDirection_squareBoundaryPoint`,
+`TauCeti.squareBoundaryPoint ζ` of `∂I²` in the direction `ζ` seen from the centre, which lies on
+the boundary (`TauCeti.squareBoundaryPoint_mem_boundary`). The two maps are mutually inverse
+(`TauCeti.squareCenterDirection_squareBoundaryPoint`,
 `TauCeti.squareBoundaryPoint_squareCenterDirection`).
+
+Both this point and the radial disc `TauCeti.squareDisc : 𝔻 → I²` below are read off the
+direction-preserving radial homeomorphism `ContinuousLinearEquiv.unitBallHomeomorph` from the
+closed unit disc of `ℂ` onto the closed unit ball of the sup norm on `Fin 2 → ℝ`, which is the
+square through `TauCeti.cubeHomeomorphClosedBall`. So they are continuous, and the point of
+`∂I²` in the direction `ζ` has offset from the centre a positive multiple of `ζ`.
 
 So a map `Γ` continuous on `∂I²` with values in the circle can be read as the circle map
 `u = Γ ∘ squareBoundaryPoint`, and its degree around the boundary of the square is the degree of
 `u` (`TauCeti.circleDegree_eq_squareBoundaryDegree`). This is what compares degrees around the
 boundary of the square with winding numbers along round circles, such as the zero charges of discs.
-It rests on the composition law of `TauCeti.squareBoundaryDegree`: for a circle map `g`,
-`deg (g ∘ Γ) = deg g · deg Γ` (`TauCeti.squareBoundaryDegree_comp`), since the degree around the
-boundary of the square is the degree of the circle map tracing the boundary loop, and degrees of
-circle maps multiply under composition (`ContinuousMap.circleDegree_comp`).
-
 Since the direction from the centre has degree `1`
-(`TauCeti.squareBoundaryDegree_squareCenterDirection`), the composition law applied to
-`Γ = u ∘ squareCenterDirection` on `∂I²` gives the comparison.
+(`TauCeti.squareBoundaryDegree_squareCenterDirection`), the composition law
+`TauCeti.squareBoundaryDegree_comp` applied to `Γ = u ∘ squareCenterDirection` on `∂I²` gives the
+comparison.
+
+The disc `TauCeti.squareDisc` maps the open unit disc onto the open square radially: it sends
+`ρ ζ`, for `0 < ρ < 1` and `ζ` on the unit circle, to the point at `sup` radius `ρ` from the
+centre (`TauCeti.cubeRadius`) in the direction `ζ`, the rescaling by `ρ` of the point of `∂I²` in
+the direction `ζ` (`TauCeti.squareDisc_apply_of_coe_eq_mul`). So it carries the circle of radius
+`ρ` onto the boundary of the square shrunk by `ρ` about its centre.
 
 ## Main definitions
 
 * `TauCeti.squareBoundaryPoint`: the point of `∂I²` in a given direction from the centre.
+* `TauCeti.squareDisc`: the radial map of the open unit disc onto the open square.
 
 ## Main results
 
 * `TauCeti.squareBoundaryPoint_mem_boundary`, `TauCeti.squareCenterDirection_squareBoundaryPoint`,
   `TauCeti.squareBoundaryPoint_squareCenterDirection`: `squareBoundaryPoint` is a map onto
   `∂I²` inverse to the direction from the centre.
-* `TauCeti.squareBoundaryDegree_comp`: composition with circle maps.
 * `TauCeti.circleDegree_eq_squareBoundaryDegree`: the degree around the boundary of the square is
   the degree of the map read on the circle of directions.
+* `TauCeti.cubeRadius_squareDisc`, `TauCeti.squareDisc_apply_of_coe_eq_mul`: `squareDisc z` has
+  `sup` radius `|z|` from the centre, in the direction of `z`.
 -/
 
 public section
 
 noncomputable section
 
-open Set
-open scoped unitInterval
+open Metric Set
+open scoped unitInterval Complex.UnitDisc
 
 namespace TauCeti
 
+/-! ### The radial map of the closed disc onto the square -/
+
+/-- The real coordinates `(Re z, Im z)` of a complex number, as a point of `Fin 2 → ℝ`. -/
+private abbrev complexCoord : ℂ ≃L[ℝ] (Fin 2 → ℝ) :=
+  Complex.equivRealProdCLM.trans (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm
+
+/-- The offset from the centre of a point of the square is half its image in the closed unit ball
+of the sup norm, read as a complex number. -/
+private theorem squareCenterOffset_eq_smul (y : Fin 2 → I) :
+    squareCenterOffset y =
+      (1 / 2 : ℝ) • complexCoord.symm (cubeHomeomorphClosedBall (Fin 2) y : Fin 2 → ℝ) := by
+  apply Complex.ext <;>
+    simp [Complex.equivRealProdCLM_symm_apply, coe_cubeHomeomorphClosedBall_apply] <;> ring
+
+/-- Rescaling the square by `c ∈ [0, 1]` about its centre rescales its image in the closed unit
+ball of the sup norm by `c`. -/
+private theorem coe_cubeHomeomorphClosedBall_cubeScale {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    (y : Fin 2 → I) :
+    (cubeHomeomorphClosedBall (Fin 2) (cubeScale c y) : Fin 2 → ℝ) =
+      c • (cubeHomeomorphClosedBall (Fin 2) y : Fin 2 → ℝ) := by
+  funext i
+  simp only [coe_cubeHomeomorphClosedBall_apply, cubeScale_apply_coe_of_le_one hc₀ hc₁,
+    Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- The point of the square whose image in the closed unit ball of the sup norm is the radial
+rescaling `ContinuousLinearEquiv.unitBallHomeomorph` of a point `z` of the closed unit disc. -/
+private def squareOfDisc (z : ℂ) (hz : ‖z‖ ≤ 1) : Fin 2 → I :=
+  (cubeHomeomorphClosedBall (Fin 2)).symm
+    ⟨complexCoord.unitBallHomeomorph z, mem_closedBall_zero_iff.2 (by simpa using hz)⟩
+
+private theorem coe_cubeHomeomorphClosedBall_squareOfDisc (z : ℂ) (hz : ‖z‖ ≤ 1) :
+    (cubeHomeomorphClosedBall (Fin 2) (squareOfDisc z hz) : Fin 2 → ℝ) =
+      complexCoord.unitBallHomeomorph z := by
+  rw [squareOfDisc, Homeomorph.apply_symm_apply]
+
+private theorem continuous_squareOfDisc {X : Type*} [TopologicalSpace X] {f : X → ℂ}
+    (hf : Continuous f) (h : ∀ x, ‖f x‖ ≤ 1) : Continuous fun x ↦ squareOfDisc (f x) (h x) :=
+  (cubeHomeomorphClosedBall (Fin 2)).symm.continuous.comp
+    ((complexCoord.unitBallHomeomorph.continuous.comp hf).subtype_mk _)
+
+/-- The offset from the centre of `squareOfDisc z` is a nonnegative multiple of `z`. -/
+private theorem exists_squareCenterOffset_squareOfDisc (z : ℂ) (hz : ‖z‖ ≤ 1) :
+    ∃ k : ℝ, 0 ≤ k ∧ squareCenterOffset (squareOfDisc z hz) = k * z := by
+  refine ⟨1 / 2 * (gauge (complexCoord '' closedBall 0 1) (complexCoord z) /
+    gauge (closedBall 0 1) (complexCoord z)),
+    mul_nonneg (by norm_num) (div_nonneg (gauge_nonneg _) (gauge_nonneg _)), ?_⟩
+  rw [squareCenterOffset_eq_smul, coe_cubeHomeomorphClosedBall_squareOfDisc,
+    ContinuousLinearEquiv.unitBallHomeomorph_apply, gaugeRescale_def, map_smul,
+    ContinuousLinearEquiv.symm_apply_apply, smul_smul, Complex.real_smul]
+
+/-- `squareOfDisc` sends `c z`, for `c ∈ [0, 1]`, to the rescaling by `c` of `squareOfDisc z`. -/
+private theorem squareOfDisc_eq_cubeScale {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {z w : ℂ}
+    (hz : ‖z‖ ≤ 1) (hw : ‖w‖ ≤ 1) (h : w = c * z) :
+    squareOfDisc w hw = cubeScale c (squareOfDisc z hz) := by
+  subst h
+  refine (cubeHomeomorphClosedBall (Fin 2)).injective (Subtype.ext ?_)
+  rw [coe_cubeHomeomorphClosedBall_cubeScale hc₀ hc₁, coe_cubeHomeomorphClosedBall_squareOfDisc,
+    coe_cubeHomeomorphClosedBall_squareOfDisc, ContinuousLinearEquiv.unitBallHomeomorph_apply,
+    ContinuousLinearEquiv.unitBallHomeomorph_apply, ← Complex.real_smul, map_smul,
+    gaugeRescale_smul _ _ hc₀]
+
 /-! ### The point of the boundary in a given direction -/
 
-/-- The point of the square with offset `w` from the centre, clamped into the square; for
-`|Re w|, |Im w| ≤ 1/2` its offset from the centre is `w` (`squareCenterOffset_squareOfOffset`). -/
-private def squareOfOffset (w : ℂ) : Fin 2 → I :=
-  ![projIcc 0 1 zero_le_one (1 / 2 + w.re), projIcc 0 1 zero_le_one (1 / 2 + w.im)]
-
-private theorem continuous_squareOfOffset : Continuous squareOfOffset :=
-  continuous_pi fun i ↦ by
-    fin_cases i
-    · exact (continuous_projIcc (h := zero_le_one)).comp (by fun_prop)
-    · exact (continuous_projIcc (h := zero_le_one)).comp (by fun_prop)
-
-private theorem squareCenterOffset_squareOfOffset {w : ℂ} (hre : |w.re| ≤ 1 / 2)
-    (him : |w.im| ≤ 1 / 2) : squareCenterOffset (squareOfOffset w) = w := by
-  rw [abs_le] at hre him
-  apply Complex.ext
-  · rw [re_squareCenterOffset]
-    simp only [squareOfOffset, Matrix.cons_val_zero, Set.coe_projIcc]
-    rw [min_eq_right (by linarith), max_eq_right (by linarith)]
-    ring
-  · rw [im_squareCenterOffset]
-    simp only [squareOfOffset, Matrix.cons_val_one, Matrix.cons_val_zero, Set.coe_projIcc]
-    rw [min_eq_right (by linarith), max_eq_right (by linarith)]
-    ring
-
-private theorem squareOfOffset_squareCenterOffset (y : Fin 2 → I) :
-    squareOfOffset (squareCenterOffset y) = y := by
-  funext i
-  fin_cases i <;> simp [squareOfOffset, Set.projIcc_of_mem _ (y _).property]
-
-/-- The larger of the absolute values of the coordinates of a point of the circle is positive. -/
-private theorem max_abs_re_abs_im_pos (ζ : Circle) : 0 < max |(ζ : ℂ).re| |(ζ : ℂ).im| := by
-  have h := Complex.norm_le_sqrt_two_mul_max (ζ : ℂ)
-  rw [Circle.norm_coe] at h
-  by_contra hle
-  nlinarith [Real.sqrt_nonneg 2, le_of_not_gt hle]
-
-/-- The offset from the centre of the point of `∂I²` in the direction `ζ`. -/
-private def squareBoundaryOffset (ζ : Circle) : ℂ :=
-  (2 * max |(ζ : ℂ).re| |(ζ : ℂ).im|)⁻¹ • (ζ : ℂ)
-
-private theorem abs_re_squareBoundaryOffset_le (ζ : Circle) :
-    |(squareBoundaryOffset ζ).re| ≤ 1 / 2 := by
-  have hm := max_abs_re_abs_im_pos ζ
-  rw [squareBoundaryOffset, Complex.smul_re, smul_eq_mul, abs_mul, abs_inv,
-    abs_of_pos (by positivity),
-    inv_mul_le_iff₀ (by positivity)]
-  linarith [le_max_left |(ζ : ℂ).re| |(ζ : ℂ).im|]
-
-private theorem abs_im_squareBoundaryOffset_le (ζ : Circle) :
-    |(squareBoundaryOffset ζ).im| ≤ 1 / 2 := by
-  have hm := max_abs_re_abs_im_pos ζ
-  rw [squareBoundaryOffset, Complex.smul_im, smul_eq_mul, abs_mul, abs_inv,
-    abs_of_pos (by positivity),
-    inv_mul_le_iff₀ (by positivity)]
-  linarith [le_max_right |(ζ : ℂ).re| |(ζ : ℂ).im|]
-
-private theorem continuous_squareBoundaryOffset : Continuous squareBoundaryOffset :=
-  Continuous.smul (f := fun ζ : Circle ↦ (2 * max |(ζ : ℂ).re| |(ζ : ℂ).im|)⁻¹)
-    (g := fun ζ : Circle ↦ (ζ : ℂ))
-    ((by fun_prop : Continuous fun ζ : Circle ↦ 2 * max |(ζ : ℂ).re| |(ζ : ℂ).im|).inv₀
-      fun ζ ↦ by have := max_abs_re_abs_im_pos ζ; positivity) (by fun_prop)
-
-/-- The **point of the boundary of the square in the direction `ζ`** from its centre: the point
-whose offset from the centre `(1/2, 1/2)`, read as the complex number
-`(s - 1/2) + (t - 1/2) i`, is `ζ / (2 max (|Re ζ|, |Im ζ|))`. It lies on `∂I²`
-(`TauCeti.squareBoundaryPoint_mem_boundary`) and is inverse to the direction from the centre
-(`TauCeti.squareCenterDirection_squareBoundaryPoint`,
+/-- The **point of the boundary of the square in the direction `ζ`** from its centre: its offset
+from the centre `(1/2, 1/2)`, read as the complex number `(s - 1/2) + (t - 1/2) i`, is a positive
+multiple of `ζ`. It lies on `∂I²` (`TauCeti.squareBoundaryPoint_mem_boundary`) and is inverse to
+the direction from the centre (`TauCeti.squareCenterDirection_squareBoundaryPoint`,
 `TauCeti.squareBoundaryPoint_squareCenterDirection`). -/
 def squareBoundaryPoint : C(Circle, Fin 2 → I) where
-  toFun ζ := squareOfOffset (squareBoundaryOffset ζ)
-  continuous_toFun := continuous_squareOfOffset.comp continuous_squareBoundaryOffset
+  toFun ζ := squareOfDisc ζ (Circle.norm_coe ζ).le
+  continuous_toFun := continuous_squareOfDisc continuous_subtypeVal fun ζ ↦ (Circle.norm_coe ζ).le
 
 private theorem squareBoundaryPoint_apply (ζ : Circle) :
-    squareBoundaryPoint ζ = squareOfOffset (squareBoundaryOffset ζ) :=
+    squareBoundaryPoint ζ = squareOfDisc ζ (Circle.norm_coe ζ).le :=
   rfl
-
-/-- The offset from the centre of the point of the boundary in the direction `ζ` is
-`ζ / (2 max (|Re ζ|, |Im ζ|))`. -/
-theorem squareCenterOffset_squareBoundaryPoint (ζ : Circle) :
-    squareCenterOffset (squareBoundaryPoint ζ) =
-      (2 * max |(ζ : ℂ).re| |(ζ : ℂ).im|)⁻¹ • (ζ : ℂ) :=
-  squareCenterOffset_squareOfOffset (abs_re_squareBoundaryOffset_le ζ)
-    (abs_im_squareBoundaryOffset_le ζ)
 
 /-- The point in the direction `ζ` lies on the boundary of the square. -/
 theorem squareBoundaryPoint_mem_boundary (ζ : Circle) :
     squareBoundaryPoint ζ ∈ Cube.boundary (Fin 2) := by
-  have hm := max_abs_re_abs_im_pos ζ
-  have hoff := squareCenterOffset_squareBoundaryPoint ζ
-  set y := squareBoundaryPoint ζ
-  -- The coordinate of larger absolute value has offset `± 1/2`.
-  have hkey : ∀ i : Fin 2, |((y i : I) : ℝ) - 1 / 2| = 1 / 2 → y ∈ Cube.boundary (Fin 2) := by
-    intro i hi
-    refine ⟨i, ?_⟩
-    rcases abs_eq (by norm_num : (0 : ℝ) ≤ 1 / 2) |>.1 hi with h | h
-    · exact Or.inr (Subtype.ext (by simp only [Set.Icc.coe_one]; linarith))
-    · exact Or.inl (Subtype.ext (by simp only [Set.Icc.coe_zero]; linarith))
-  have hre : (y 0 : ℝ) - 1 / 2 = (2 * max |(ζ : ℂ).re| |(ζ : ℂ).im|)⁻¹ * (ζ : ℂ).re := by
-    simpa using congrArg Complex.re hoff
-  have him : (y 1 : ℝ) - 1 / 2 = (2 * max |(ζ : ℂ).re| |(ζ : ℂ).im|)⁻¹ * (ζ : ℂ).im := by
-    simpa using congrArg Complex.im hoff
-  rcases le_total |(ζ : ℂ).im| |(ζ : ℂ).re| with h | h
-  · refine hkey 0 ?_
-    rw [hre, abs_mul, abs_inv, abs_of_pos (by positivity), max_eq_left h]
-    field_simp [(lt_of_lt_of_le hm (max_eq_left h).le).ne']
-  · refine hkey 1 ?_
-    rw [him, abs_mul, abs_inv, abs_of_pos (by positivity), max_eq_right h]
-    field_simp [(lt_of_lt_of_le hm (max_eq_right h).le).ne']
+  rw [← norm_cubeHomeomorphClosedBall_eq_one_iff]
+  simp [squareBoundaryPoint_apply, coe_cubeHomeomorphClosedBall_squareOfDisc]
 
 /-- The direction from the centre of the point of the boundary in the direction `ζ` is `ζ`. -/
 @[simp]
 theorem squareCenterDirection_squareBoundaryPoint (ζ : Circle) :
     squareCenterDirection (squareBoundaryPoint ζ) = ζ := by
-  have hk : 0 < (2 * max |(ζ : ℂ).re| |(ζ : ℂ).im|)⁻¹ := by
-    have := max_abs_re_abs_im_pos ζ
-    positivity
+  obtain ⟨k, hk, hoff⟩ := exists_squareCenterOffset_squareOfDisc (ζ : ℂ) (by simp)
   have hne : squareCenterOffset (squareBoundaryPoint ζ) ≠ 0 :=
     squareCenterOffset_ne_zero_of_mem (squareBoundaryPoint_mem_boundary ζ)
+  rw [squareBoundaryPoint_apply] at hne ⊢
+  -- The offset `k ζ` is not `0` on the boundary, so `k > 0`.
+  have hk₀ : 0 < k := hk.lt_of_ne fun h ↦ hne (by rw [hoff, ← h, Complex.ofReal_zero, zero_mul])
   ext1
-  rw [coe_squareCenterDirection hne, squareCenterOffset_squareBoundaryPoint, norm_smul,
-    Circle.norm_coe, mul_one, Real.norm_of_nonneg hk.le, Complex.real_smul]
-  have hm : ((max |(ζ : ℂ).re| |(ζ : ℂ).im| : ℝ) : ℂ) ≠ 0 := by
-    exact_mod_cast (max_abs_re_abs_im_pos ζ).ne'
-  push_cast
-  field_simp
+  rw [coe_squareCenterDirection hne, hoff, ← Complex.coe_circleDirection (hoff ▸ hne),
+    Complex.circleDirection_ofReal_mul hk₀, Complex.circleDirection_coe]
 
 /-- A point of the boundary of the square is the point of the boundary in its direction from the
 centre. -/
 theorem squareBoundaryPoint_squareCenterDirection {y : Fin 2 → I}
     (hy : y ∈ Cube.boundary (Fin 2)) : squareBoundaryPoint (squareCenterDirection y) = y := by
-  set c := squareCenterOffset y with hcdef
-  have hc : c ≠ 0 := squareCenterOffset_ne_zero_of_mem hy
-  have hn : 0 < ‖c‖ := norm_pos_iff.2 hc
-  -- On the boundary the larger coordinate offset from the centre is `1/2`.
-  have habs (i : Fin 2) : |((y i : I) : ℝ) - 1 / 2| ≤ 1 / 2 :=
-    abs_le.2 ⟨by linarith [(y i).property.1], by linarith [(y i).property.2]⟩
-  have hmax : max |c.re| |c.im| = 1 / 2 := by
-    rw [hcdef, re_squareCenterOffset, im_squareCenterOffset]
-    refine le_antisymm (max_le (habs 0) (habs 1)) ?_
-    obtain ⟨i, hi⟩ := hy
-    have hi' : |((y i : I) : ℝ) - 1 / 2| = 1 / 2 := by
-      rcases hi with hi | hi <;> norm_num [hi]
-    fin_cases i
-    · exact hi'.symm.le.trans (le_max_left _ _)
-    · exact hi'.symm.le.trans (le_max_right _ _)
-  have hoff : squareBoundaryOffset (squareCenterDirection y) = c := by
-    rw [squareBoundaryOffset, coe_squareCenterDirection hc, Complex.div_ofReal_re,
-      Complex.div_ofReal_im, abs_div, abs_div, abs_norm, max_div_div_right hn.le, hmax,
-      Complex.real_smul, ← hcdef]
-    have hn' : (‖c‖ : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
-    push_cast
-    field_simp
-  rw [squareBoundaryPoint_apply, hoff, hcdef, squareOfOffset_squareCenterOffset]
-
-/-! ### Composition with circle maps -/
-
-variable {Γ : (Fin 2 → I) → Circle}
-
-/-- **Composition with circle maps.** For a continuous map `g` of the circle and a map `Γ`
-continuous on the boundary of the square, the degree of `g ∘ Γ` around the boundary of the square
-is the degree of `g` times that of `Γ`. -/
-theorem squareBoundaryDegree_comp (g : C(Circle, Circle))
-    (hΓ : ContinuousOn Γ (Cube.boundary (Fin 2))) :
-    squareBoundaryDegree (g ∘ Γ) = g.circleDegree * squareBoundaryDegree Γ := by
-  -- Both degrees are degrees of circle maps, and degrees of circle maps multiply.
-  set ℓ := (squareBoundaryLoop.map' (hΓ.mono range_squareBoundaryLoop_subset)).toCircle
-  rw [squareBoundaryDegree_eq_degree (g.continuous.comp_continuousOn hΓ),
-    squareBoundaryDegree_eq_degree hΓ, ← (g.comp ℓ).circleDegree_eq_degree _ fun t ↦ ?_,
-    ContinuousMap.circleDegree_comp, ContinuousMap.circleDegree_toCircle]
-  rw [ContinuousMap.comp_apply, Path.toCircle_unitToCircle]
-  rfl
+  -- `y` is the point of the boundary in the direction of the unit vector `ζ` it comes from.
+  have hζ : ‖complexCoord.unitBallHomeomorph.symm (cubeHomeomorphClosedBall (Fin 2) y)‖ = 1 := by
+    simpa [norm_cubeHomeomorphClosedBall_eq_one_iff] using hy
+  set ζ : Circle := ⟨_, mem_sphere_zero_iff_norm.2 hζ⟩
+  have hy' : squareBoundaryPoint ζ = y := by
+    refine (cubeHomeomorphClosedBall (Fin 2)).injective (Subtype.ext ?_)
+    rw [squareBoundaryPoint_apply, coe_cubeHomeomorphClosedBall_squareOfDisc]
+    exact complexCoord.unitBallHomeomorph.apply_symm_apply _
+  rw [← hy', squareCenterDirection_squareBoundaryPoint]
 
 /-- **Degrees around the boundary of the square are degrees of circle maps.** If `u` is a circle
 map reading `Γ` in the direction from the centre, `u ζ = Γ (squareBoundaryPoint ζ)`, then the
 degree of `Γ` around the boundary of the square is the degree of `u`. (On `∂I²`, `Γ` is then
 `u ∘ squareCenterDirection`, so it is continuous there.) -/
-theorem circleDegree_eq_squareBoundaryDegree {u : C(Circle, Circle)}
+theorem circleDegree_eq_squareBoundaryDegree {Γ : (Fin 2 → I) → Circle} {u : C(Circle, Circle)}
     (hu : ∀ ζ, u ζ = Γ (squareBoundaryPoint ζ)) :
     u.circleDegree = squareBoundaryDegree Γ := by
   have h : squareBoundaryDegree Γ = squareBoundaryDegree (u ∘ squareCenterDirection) :=
@@ -244,5 +188,53 @@ theorem circleDegree_eq_squareBoundaryDegree {u : C(Circle, Circle)}
       rw [Function.comp_apply, hu, squareBoundaryPoint_squareCenterDirection hy]
   rw [h, squareBoundaryDegree_comp u continuousOn_squareCenterDirection,
     squareBoundaryDegree_squareCenterDirection, mul_one]
+
+/-! ### The radial disc -/
+
+/-- The **radial map of the unit disc onto the open square**: `z` goes to the point of the square at
+`sup` radius `|z|` from the centre (`TauCeti.cubeRadius_squareDisc`) in the direction of `z`, the
+point of `∂I²` in the direction `z / |z|` (`TauCeti.squareBoundaryPoint`) rescaled by `|z|` about
+the centre (`TauCeti.squareDisc_apply_of_coe_eq_mul`). It sends the circle of radius `ρ < 1` onto
+the boundary of the square shrunk by `ρ`. -/
+def squareDisc : C(𝔻, Fin 2 → I) where
+  toFun z := squareOfDisc z z.norm_lt_one.le
+  continuous_toFun := continuous_squareOfDisc Complex.UnitDisc.continuous_coe
+    fun z ↦ z.norm_lt_one.le
+
+private theorem squareDisc_apply (z : 𝔻) : squareDisc z = squareOfDisc z z.norm_lt_one.le :=
+  rfl
+
+/-- `TauCeti.squareDisc` sends `z = ρ ζ`, with `ρ > 0` and `ζ` on the unit circle, to the point of
+`∂I²` in the direction `ζ` rescaled by `ρ` about the centre. -/
+theorem squareDisc_apply_of_coe_eq_mul {z : 𝔻} {ρ : ℝ} (hρ : 0 < ρ) {ζ : Circle}
+    (hz : (z : ℂ) = ρ * ζ) : squareDisc z = cubeScale ρ (squareBoundaryPoint ζ) := by
+  have hρ₁ : ρ ≤ 1 := by
+    have h := z.norm_lt_one.le
+    rwa [hz, norm_mul, Circle.norm_coe, mul_one, Complex.norm_real,
+      Real.norm_of_nonneg hρ.le] at h
+  rw [squareDisc_apply, squareBoundaryPoint_apply]
+  exact squareOfDisc_eq_cubeScale hρ.le hρ₁ _ _ hz
+
+/-- `TauCeti.squareDisc z` is the point of `∂I²` in the direction of `z` rescaled by `|z|` about
+the centre. -/
+private theorem squareDisc_eq_cubeScale (z : 𝔻) :
+    squareDisc z = cubeScale ‖(z : ℂ)‖ (squareBoundaryPoint (z : ℂ).circleDirection) :=
+  squareOfDisc_eq_cubeScale (norm_nonneg _) z.norm_lt_one.le (Circle.norm_coe _).le
+    z.norm_lt_one.le (Complex.ofReal_norm_mul_circleDirection _).symm
+
+/-- `TauCeti.squareDisc` sends the centre of the disc to the centre of the square. -/
+@[simp]
+theorem squareDisc_zero : squareDisc 0 = cubeCenter := by
+  rw [squareDisc_eq_cubeScale, Complex.UnitDisc.coe_zero, norm_zero, cubeScale_zero]
+
+/-- `TauCeti.squareDisc z` has `sup` radius `|z|` from the centre of the square. -/
+@[simp]
+theorem cubeRadius_squareDisc (z : 𝔻) : cubeRadius (squareDisc z) = ‖(z : ℂ)‖ := by
+  rw [squareDisc_eq_cubeScale, cubeRadius_cubeScale_of_mem_boundary (norm_nonneg _)
+    z.norm_lt_one.le (squareBoundaryPoint_mem_boundary _)]
+
+/-- `TauCeti.squareDisc` lands in the open square. -/
+theorem squareDisc_notMem_boundary (z : 𝔻) : squareDisc z ∉ Cube.boundary (Fin 2) := fun h ↦
+  z.norm_ne_one (by rw [← cubeRadius_squareDisc, (cubeRadius_eq_one_iff _).2 h])
 
 end TauCeti
