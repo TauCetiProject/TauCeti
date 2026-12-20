@@ -43,7 +43,7 @@ cube that are in no coarser grid. For levels `lⱼ ≥ 1` the increment has dime
 * `TauCeti.card_hierarchicalIndices`: `#I_l = ∏ⱼ 2^{lⱼ} / 2`.
 * `TauCeti.finrank_incrementSpace`: `dim W_l = 2^{|l|₁ − d}` if all `lⱼ ≥ 1`.
 * `TauCeti.incrementSpace_eq_bot`: `W_l = 0` if some `lⱼ = 0`.
-* `TauCeti.finrank_iSup_incrementSpace`: the sum of finitely many increments is direct, so its
+* `TauCeti.finrank_biSup_incrementSpace`: the sum of finitely many increments is direct, so its
   dimension is the sum of their dimensions.
 
 ## References
@@ -189,11 +189,11 @@ theorem incrementSpace_eq_bot {l : Fin d → ℕ} {j : Fin d} (hj : l j = 0) :
   simp [incrementSpace_def, hierarchicalIndices_eq_empty hj]
 
 /-- At the grid point `x_{l,i} = (iⱼ 2^{-lⱼ})ⱼ`, the hat function `φ_{l',i'}` vanishes if some
-level `l'ⱼ` exceeds `lⱼ` with `i'ⱼ` odd: the coordinate `iⱼ 2^{-lⱼ}` is then a grid point of
-level `l'ⱼ` with an even index, different from `i'ⱼ`. -/
+level `l'ⱼ` exceeds `lⱼ` with `i'ⱼ` odd. -/
 theorem tensorHat_natCast_div_two_pow_eq_zero {l l' i i' : Fin d → ℕ} {j : Fin d}
     (hj : l j < l' j) (hi' : Odd (i' j)) :
     tensorHat l' i' (fun j ↦ (i j : ℝ) / 2 ^ l j) = 0 := by
+  -- `iⱼ 2^{-lⱼ}` is a grid point of level `l'ⱼ` with an even index, different from `i'ⱼ`
   obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt hj
   have hval : (2 : ℝ) ^ l' j * ((i j : ℝ) / 2 ^ l j) - i' j =
       ((i j * 2 ^ (k + 1) - i' j : ℤ) : ℝ) := by
@@ -210,13 +210,12 @@ theorem tensorHat_natCast_div_two_pow_eq_zero {l l' i i' : Fin d → ℕ} {j : F
   exact (Int.not_even_iff_odd.2 (by exact_mod_cast hi')) heven
 
 /-- **Independence across levels**: the hierarchical hat functions `φ_{l,i}`, over all levels
-`l` and all `i ∈ I_l`, are linearly independent. Evaluation at the grid point `x_{l,i}` of a
-level with minimal `|l|₁` among the nonzero coefficients isolates the coefficient of
-`φ_{l,i}`. -/
+`l` and all `i ∈ I_l`, are linearly independent. -/
 theorem linearIndependent_tensorHat_sigma :
     LinearIndependent ℝ fun p : {p : (_ : Fin d → ℕ) × (Fin d → ℕ) //
       p.snd ∈ hierarchicalIndices p.fst} ↦ tensorHat p.val.fst p.val.snd := by
   classical
+  -- evaluate at the grid point of a level with minimal `|l|₁` among the nonzero coefficients
   refine linearIndependent_iff'.2 fun s g hg p hp ↦ by_contra fun hgp ↦ ?_
   obtain ⟨q, hq, hmin⟩ := (s.filter fun r ↦ g r ≠ 0).exists_min_image
     (fun r ↦ ∑ j, r.val.fst j) ⟨p, mem_filter.2 ⟨hp, hgp⟩⟩
@@ -246,7 +245,7 @@ theorem linearIndependent_tensorHat_sigma :
 /-- **Dimension of a sum of increments**: for every finite set `L` of levels, the sum of the
 hierarchical increments `W_l`, `l ∈ L`, has the dimension `∑_{l ∈ L} dim W_l`; the sum is
 direct. -/
-theorem finrank_iSup_incrementSpace (L : Finset (Fin d → ℕ)) :
+theorem finrank_biSup_incrementSpace (L : Finset (Fin d → ℕ)) :
     finrank ℝ ↥(⨆ l ∈ L, incrementSpace l) = ∑ l ∈ L, finrank ℝ (incrementSpace l) := by
   classical
   let e : L.sigma hierarchicalIndices → {p : (_ : Fin d → ℕ) × (Fin d → ℕ) //

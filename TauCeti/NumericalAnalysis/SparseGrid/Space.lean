@@ -28,6 +28,8 @@ the sums of the dimensions `2^{|l|₁ − d}` of the increments.
 
 ## Main results
 
+* `TauCeti.sparseGridSpace_le_iff`, `TauCeti.fullGridSpace_le_iff`: each space is contained in a
+  submodule exactly when all its increments are.
 * `TauCeti.finrank_sparseGridSpace_eq_sum`: for `d ≥ 1`,
   `dim V_n^{(1)} = ∑_{i < n} 2^i C(d − 1 + i, d − 1)`.
 * `TauCeti.finrank_sparseGridSpace`: for `d ≥ 1`, this sum and its closed form
@@ -97,23 +99,36 @@ theorem mem_sparseLevels {l : Fin d → ℕ} :
 theorem mem_fullLevels {l : Fin d → ℕ} : l ∈ fullLevels d n ↔ ∀ j, 1 ≤ l j ∧ l j ≤ n := by
   simp [fullLevels_def]
 
+/-- The sparse-grid space is contained in a submodule exactly when every increment of a sparse-grid
+level is. -/
+theorem sparseGridSpace_le_iff {S : Submodule ℝ ((Fin d → ℝ) → ℝ)} :
+    sparseGridSpace d n ≤ S ↔ ∀ l ∈ sparseLevels d n, incrementSpace l ≤ S := by
+  rw [sparseGridSpace_def, iSup₂_le_iff]
+
+/-- The full-grid space is contained in a submodule exactly when every increment of a full-grid
+level is. -/
+theorem fullGridSpace_le_iff {S : Submodule ℝ ((Fin d → ℝ) → ℝ)} :
+    fullGridSpace d n ≤ S ↔ ∀ l ∈ fullLevels d n, incrementSpace l ≤ S := by
+  rw [fullGridSpace_def, iSup₂_le_iff]
+
 /-- The increment of a sparse-grid level is contained in the sparse-grid space. -/
 theorem incrementSpace_le_sparseGridSpace {l : Fin d → ℕ} (hl : l ∈ sparseLevels d n) :
     incrementSpace l ≤ sparseGridSpace d n :=
-  le_iSup₂ (f := fun l (_ : l ∈ sparseLevels d n) ↦ incrementSpace l) l hl
+  sparseGridSpace_le_iff.1 le_rfl l hl
 
 /-- The increment of a full-grid level is contained in the full-grid space. -/
 theorem incrementSpace_le_fullGridSpace {l : Fin d → ℕ} (hl : l ∈ fullLevels d n) :
     incrementSpace l ≤ fullGridSpace d n :=
-  le_iSup₂ (f := fun l (_ : l ∈ fullLevels d n) ↦ incrementSpace l) l hl
+  fullGridSpace_le_iff.1 le_rfl l hl
 
 /-- The number of sparse-grid levels with `|l|₁ = d + i` is the number `C(d − 1 + i, d − 1)` of
-tuples of length `d` summing to `i`, for `d ≥ 1` and `i < n`: subtract `1` from every entry. -/
+tuples of length `d` summing to `i`, for `d ≥ 1` and `i < n`. -/
 private theorem card_filter_sparseLevels (hd : 1 ≤ d) {i : ℕ} (hi : i < n) :
     #{l ∈ sparseLevels d n | ∑ j, l j - d = i} = (d - 1 + i).choose (d - 1) := by
   have hsub {l : Fin d → ℕ} (hl : ∀ j, 1 ≤ l j) : ∑ j, (l j - 1) = ∑ j, l j - d := by
     rw [sum_tsub_distrib _ fun j _ ↦ hl j]
     simp
+  -- subtracting `1` from every entry maps these levels onto the tuples summing to `i`
   have hadd (m : Fin d → ℕ) : ∑ j, (m j + 1) = ∑ j, m j + d := by simp [sum_add_distrib]
   rw [card_nbij' (fun l j ↦ l j - 1) (fun m j ↦ m j + 1) (t := Nat.antidiagonalTuple d i)
     (fun l hl ↦ ?_) (fun m hm ↦ ?_) (fun l hl ↦ ?_) (fun m _ ↦ by simp),
@@ -129,10 +144,10 @@ private theorem card_filter_sparseLevels (hd : 1 ≤ d) {i : ℕ} (hi : i < n) :
     exact funext fun j ↦ Nat.sub_add_cancel (hl.1.1 j)
 
 /-- **Dimension of the sparse-grid space**: for `d ≥ 1`,
-`dim V_n^{(1)} = ∑_{i < n} 2^i C(d − 1 + i, d − 1)`, grouping the levels by `|l|₁ = d + i`. -/
+`dim V_n^{(1)} = ∑_{i < n} 2^i C(d − 1 + i, d − 1)`. -/
 theorem finrank_sparseGridSpace_eq_sum (hd : 1 ≤ d) (n : ℕ) :
     finrank ℝ (sparseGridSpace d n) = ∑ i ∈ range n, 2 ^ i * (d - 1 + i).choose (d - 1) := by
-  rw [sparseGridSpace_def, finrank_iSup_incrementSpace,
+  rw [sparseGridSpace_def, finrank_biSup_incrementSpace,
     sum_congr rfl fun l hl ↦ finrank_incrementSpace l (mem_sparseLevels.1 hl).1]
   have hmaps : ∀ l ∈ sparseLevels d n, ∑ j, l j - d ∈ range n := fun l hl ↦ by
     have h1 : ∑ _j : Fin d, 1 ≤ ∑ j, l j := sum_le_sum fun j _ ↦ (mem_sparseLevels.1 hl).1 j
@@ -140,6 +155,7 @@ theorem finrank_sparseGridSpace_eq_sum (hd : 1 ≤ d) (n : ℕ) :
     have h2 := (mem_sparseLevels.1 hl).2
     rw [mem_range]
     omega
+  -- group the levels by `|l|₁ = d + i`
   rw [← sum_fiberwise_of_maps_to hmaps]
   refine sum_congr rfl fun i hi ↦ ?_
   rw [sum_congr rfl fun l hl ↦ by rw [(mem_filter.1 hl).2], sum_const, smul_eq_mul, mul_comm,
@@ -170,7 +186,7 @@ theorem finrank_fullGridSpace (d n : ℕ) : finrank ℝ (fullGridSpace d n) = (2
       rw [sum_Icc_succ_top (by omega), ih, pow_succ, Nat.mul_div_cancel _ two_pos]
       have := Nat.one_le_two_pow (n := n)
       omega
-  rw [fullGridSpace_def, finrank_iSup_incrementSpace]
+  rw [fullGridSpace_def, finrank_biSup_incrementSpace]
   simp only [finrank_incrementSpace_eq_prod, fullLevels_def]
   rw [← prod_univ_sum (fun _ : Fin d ↦ Icc 1 n) fun _ a ↦ 2 ^ a / 2, hgeom, prod_const,
     card_univ, Fintype.card_fin]
