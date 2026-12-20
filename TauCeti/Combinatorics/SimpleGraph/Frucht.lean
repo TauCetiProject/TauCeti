@@ -686,21 +686,24 @@ lemma eq_of_adj_tri_of_not_isTri {x : Vert Γ m} {i : Fin (6 + 3 * m)} {p r : Tr
   | z1 g' =>
     rw [adj_z1_iff] at hp hr
     rcases hp with hp | hp | hp <;> rcases hr with hr | hr | hr <;>
+      simp only [Vert.tri.injEq, Fin.ext_iff] at hp hr <;>
       first
-      | (simp_all [Fin.ext_iff]; done)
-      | (simp only [Vert.tri.injEq, Fin.ext_iff] at hp hr; omega)
+      | (obtain ⟨-, rfl, -⟩ := hp; obtain ⟨-, rfl, -⟩ := hr; rfl)
+      | omega
   | z2 g' =>
     rw [adj_z2_iff] at hp hr
     rcases hp with hp | hp | hp <;> rcases hr with hr | hr | hr <;>
+      simp only [Vert.tri.injEq, Fin.ext_iff] at hp hr <;>
       first
-      | (simp_all [Fin.ext_iff]; done)
-      | (simp only [Vert.tri.injEq, Fin.ext_iff] at hp hr; omega)
+      | (obtain ⟨-, rfl, -⟩ := hp; obtain ⟨-, rfl, -⟩ := hr; rfl)
+      | omega
   | w k g' =>
     rw [adj_w_iff] at hp hr
     rcases hp with hp | hp | hp <;> rcases hr with hr | hr | hr <;>
+      simp only [Vert.tri.injEq, Fin.ext_iff] at hp hr <;>
       first
-      | (simp_all [Fin.ext_iff]; done)
-      | (simp only [Vert.tri.injEq, Fin.ext_iff] at hp hr; omega)
+      | (obtain ⟨-, rfl, -⟩ := hp; obtain ⟨-, rfl, -⟩ := hr; rfl)
+      | omega
 
 lemma no_common_neighbor_extNbr (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
     ¬ ∃ t, (fruchtGraph s).Adj (.tri i p g) t ∧ (fruchtGraph s).Adj (extNbr s i p g) t := by
