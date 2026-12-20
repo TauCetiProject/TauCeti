@@ -149,29 +149,33 @@ theorem kroneckerPlane_ι : (D.kroneckerPlane D').ι =
     fromCols (fromCols (D'.k ⊗ₖ D.kCoordᵀ) (D'.l ⊗ₖ D.lCoordᵀ)) (D'.ι ⊗ₖ D.ιCoordᵀ) :=
   (rfl)
 
-variable (hB₀ : (B₀ ⊗ₖ A₀⁻¹ᵀ).IsHermitian) (uB₀ : IsUnit (B₀ ⊗ₖ A₀⁻¹ᵀ))
-
 /-- Followed by the splitting that removes the planes, the frame `l` is `k' ⊗ kCoordᵀ`. -/
 theorem kroneckerPlane_ι_mul_removePlanes_l :
-    (D.kroneckerPlane D').ι * (removePlanes (q × p) hB₀ uB₀).l = D'.k ⊗ₖ D.kCoordᵀ := by
+    (D.kroneckerPlane D').ι * (removePlanes (q × p)
+      (D'.kroneckerTarget D.isHermitian_core D.isUnit_core).isHermitian_core
+      (D'.kroneckerTarget D.isHermitian_core D.isUnit_core).isUnit_core).l = D'.k ⊗ₖ D.kCoordᵀ := by
   simp [fromCols_mul_fromRows]
 
 /-- Followed by the splitting that removes the planes, the frame `k` is `l' ⊗ lCoordᵀ`. -/
 theorem kroneckerPlane_ι_mul_removePlanes_k :
-    (D.kroneckerPlane D').ι * (removePlanes (q × p) hB₀ uB₀).k = D'.l ⊗ₖ D.lCoordᵀ := by
+    (D.kroneckerPlane D').ι * (removePlanes (q × p)
+      (D'.kroneckerTarget D.isHermitian_core D.isUnit_core).isHermitian_core
+      (D'.kroneckerTarget D.isHermitian_core D.isUnit_core).isUnit_core).k = D'.l ⊗ₖ D.lCoordᵀ := by
   simp [fromCols_mul_fromRows]
 
 /-- Followed by the splitting that removes the planes, the core embedding is `ι' ⊗ ιCoordᵀ`. -/
 theorem kroneckerPlane_ι_mul_removePlanes_ι :
-    (D.kroneckerPlane D').ι * (removePlanes (q × p) hB₀ uB₀).ι = D'.ι ⊗ₖ D.ιCoordᵀ := by
+    (D.kroneckerPlane D').ι * (removePlanes (q × p)
+      (D'.kroneckerTarget D.isHermitian_core D.isUnit_core).isHermitian_core
+      (D'.kroneckerTarget D.isHermitian_core D.isUnit_core).isUnit_core).ι = D'.ι ⊗ₖ D.ιCoordᵀ := by
   simp [fromCols_mul_fromRows]
 
-variable [DecidableEq m] (hB : B.IsHermitian) (uB : IsUnit B)
+variable [DecidableEq m]
 
 /-- The splitting of the maps out of `A` by `D` followed by the splitting of their targets by
 `D'` has core embedding `ι' ⊗ ιCoordᵀ`. -/
 theorem kroneckerSource_comp_kroneckerTarget_ι :
-    ((D.kroneckerSource hB uB).comp
+    ((D.kroneckerSource D'.isHermitian D'.isUnit).comp
       (D'.kroneckerTarget D.isHermitian_core D.isUnit_core)).ι = D'.ι ⊗ₖ D.ιCoordᵀ := by
   simp [← mul_kronecker_mul]
 
@@ -186,9 +190,11 @@ theorem kroneckerTarget_comp_kroneckerSource_ι :
 /-- The frame `k` of the splitting over the plane followed by the splitting that removes the
 planes is orthogonal to the frame `k` of the splitting by `D` followed by `D'`. -/
 theorem kroneckerSource_comp_kroneckerTarget_k_gram_kroneckerPlane_comp_removePlanes_k_eq_zero :
-    ((D.kroneckerSource hB uB).comp
+    ((D.kroneckerSource D'.isHermitian D'.isUnit).comp
         (D'.kroneckerTarget D.isHermitian_core D.isUnit_core)).kᴴ * (B ⊗ₖ A⁻¹ᵀ) *
-      ((D.kroneckerPlane D').comp (removePlanes (q × p) hB₀ uB₀)).k = 0 := by
+      ((D.kroneckerPlane D').comp (removePlanes (q × p)
+        (D'.kroneckerTarget D.isHermitian_core D.isUnit_core).isHermitian_core
+        (D'.kroneckerTarget D.isHermitian_core D.isUnit_core).isUnit_core)).k = 0 := by
   have h₁ : D.ιCoordᵀ * A₀ᵀ = (D.ιᴴ * A)ᵀ := by
     rw [← transpose_mul, D.conjTranspose_ι_mul]
   simp only [comp_k, kroneckerSource_k, kroneckerSource_ι, kroneckerTarget_k, kroneckerPlane_k,
@@ -197,7 +203,7 @@ theorem kroneckerSource_comp_kroneckerTarget_k_gram_kroneckerPlane_comp_removePl
   simp only [lCoord_def, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul,
     mul_fromCols, conjTranspose_kronecker_mul_kronecker_mul_kronecker D.isHermitian D.isUnit]
   simp [Matrix.mul_assoc, D'.isHermitian.eq, conjTranspose_nonsing_inv,
-    nonsing_inv_mul_cancel_left _ _ ((isUnit_iff_isUnit_det _).mp uB)]
+    nonsing_inv_mul_cancel_left _ _ ((isUnit_iff_isUnit_det _).mp D'.isUnit)]
 
 omit [DecidableEq m] in
 /-- The frame `k` of the splitting over the plane followed by the splitting that removes the
@@ -207,7 +213,9 @@ theorem
     kroneckerTarget_comp_kroneckerSource_k_gram_kroneckerPlane_comp_swap_removePlanes_k_eq_zero :
     ((D'.kroneckerTarget D.isHermitian D.isUnit).comp
         (D.kroneckerSource D'.isHermitian_core D'.isUnit_core)).kᴴ * (B ⊗ₖ A⁻¹ᵀ) *
-      ((D.kroneckerPlane D').comp (removePlanes (q × p) hB₀ uB₀).swap).k = 0 := by
+      ((D.kroneckerPlane D').comp (removePlanes (q × p)
+        (D'.kroneckerTarget D.isHermitian_core D.isUnit_core).isHermitian_core
+        (D'.kroneckerTarget D.isHermitian_core D.isUnit_core).isUnit_core).swap).k = 0 := by
   have h₁ : (D'.ι ⊗ₖ (1 : Matrix n n R)) * (B₀⁻¹ ⊗ₖ D.lCoordᵀ) = (D'.ι * B₀⁻¹) ⊗ₖ D.lCoordᵀ := by
     rw [← mul_kronecker_mul, Matrix.one_mul]
   have h₂ : Aᵀ = ((1 : Matrix n n R) * A)ᵀ := by rw [Matrix.one_mul]

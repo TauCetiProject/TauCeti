@@ -106,7 +106,7 @@ theorem homPlane_ι_mul_removeHyperbolic_l :
     (A.homPlane X hc hε).ι * (removeHyperbolic hc hε (S.hom T) (q × p)).l = X.k ⊗ₖ A.kCoordᵀ := by
   rw [homPlane_ι, removeHyperbolic_l, ← removePlanes_l (q × p)
     (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram)]
-  exact A.kroneckerPlane_ι_mul_removePlanes_l X _ _
+  exact A.kroneckerPlane_ι_mul_removePlanes_l X
 
 /-- The frame `k` of the splitting that removes the planes, carried into `Hom(S′, T′)` by
 `homPlane`, is `l_X ⊗ lCoord_Aᵀ`: the second copy of `q × p` spans the maps `l_X ξ lCoord_A`. -/
@@ -114,7 +114,7 @@ theorem homPlane_ι_mul_removeHyperbolic_k :
     (A.homPlane X hc hε).ι * (removeHyperbolic hc hε (S.hom T) (q × p)).k = X.l ⊗ₖ A.lCoordᵀ := by
   rw [homPlane_ι, removeHyperbolic_k, ← removePlanes_k (q × p)
     (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram)]
-  exact A.kroneckerPlane_ι_mul_removePlanes_k X _ _
+  exact A.kroneckerPlane_ι_mul_removePlanes_k X
 
 /-- The core embedding of the splitting that removes the planes, carried into `Hom(S′, T′)` by
 `homPlane`, is `ι_X ⊗ ιCoord_Aᵀ`: the inclusion of `Hom(S, T)` into `Hom(S′, T′)`. -/
@@ -122,14 +122,14 @@ theorem homPlane_ι_mul_removeHyperbolic_ι :
     (A.homPlane X hc hε).ι * (removeHyperbolic hc hε (S.hom T) (q × p)).ι = X.ι ⊗ₖ A.ιCoordᵀ := by
   rw [homPlane_ι, removeHyperbolic_ι, ← removePlanes_ι (q × p)
     (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram)]
-  exact A.kroneckerPlane_ι_mul_removePlanes_ι X _ _
+  exact A.kroneckerPlane_ι_mul_removePlanes_ι X
 
 /-- The splitting of `Hom(S′, T′)` induced by `A` followed by the splitting of `Hom(S, T′)` induced
 by `X` has core embedding `ι_X ⊗ ιCoord_Aᵀ`. -/
 theorem homSource_comp_homTarget_ι :
     ((A.homSource T').comp (X.homTarget S)).ι = X.ι ⊗ₖ A.ιCoordᵀ := by
   simpa only [comp_ι, homSource_ι, homTarget_ι, kroneckerSource_ι, kroneckerTarget_ι] using
-    A.kroneckerSource_comp_kroneckerTarget_ι X T'.isHermitian_gram T'.isUnit_gram
+    A.kroneckerSource_comp_kroneckerTarget_ι X
 
 /-- The splitting of `Hom(S′, T′)` induced by `X` followed by the splitting of `Hom(S′, T)` induced
 by `A` has core embedding `ι_X ⊗ ιCoord_Aᵀ`. -/
@@ -146,8 +146,6 @@ theorem homSource_comp_homTarget_k_gram_homPlane_comp_removeHyperbolic_k_eq_zero
   simpa only [comp_k, homSource_k, homSource_ι, homTarget_k, kroneckerSource_k, kroneckerSource_ι,
     kroneckerTarget_k, homPlane_k, homPlane_ι, removeHyperbolic_k, removePlanes_k, gram_hom] using
     A.kroneckerSource_comp_kroneckerTarget_k_gram_kroneckerPlane_comp_removePlanes_k_eq_zero X
-      (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram)
-      T'.isHermitian_gram T'.isUnit_gram
 
 /-- The frame `k` of `homPlane` followed by the splitting that removes the planes with its frames
 exchanged is orthogonal to the frame `k` of the splitting induced by `X` followed by the splitting
@@ -159,7 +157,6 @@ theorem homTarget_comp_homSource_k_gram_homPlane_comp_swap_removeHyperbolic_k_eq
     kroneckerTarget_ι, homPlane_k, homPlane_ι, swap_k, removeHyperbolic_l, removePlanes_l,
     gram_hom] using
     kroneckerTarget_comp_kroneckerSource_k_gram_kroneckerPlane_comp_swap_removePlanes_k_eq_zero A X
-      (gram_hom S T ▸ (S.hom T).isHermitian_gram) (gram_hom S T ▸ (S.hom T).isUnit_gram)
 
 end Plane
 
