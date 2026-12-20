@@ -218,7 +218,6 @@ theorem conjMap_eq_conjNormalMap [V.Normal] (g : G)
 
 /-- **Conjugation is natural in the coefficients**: for a `G`-equivariant map `f : M → N`, the
 coefficient maps of `f` commute with `(g)_*`. -/
-@[reassoc]
 theorem conjMap_naturality (N : Type u) [AddCommGroup N] [TopologicalSpace N]
     [DiscreteTopology N] [DistribMulAction G N] (f : M →+[G] N) (g : G)
     (hVU : V = U.map (MulAut.conj g).toMonoidHom) (n : ℕ) :
@@ -239,6 +238,21 @@ theorem conjMap_naturality (N : Type u) [AddCommGroup N] [TopologicalSpace N]
       fun v m => _root_.map_smul f (v : G) m).hom ((conjPair U V M g hVU).hom m)
   rw [conjPair_hom_apply, conjPair_hom_apply]
   exact (_root_.map_smul f g m).symm
+
+/-- Reassociated form of `conjMap_naturality`, stated by hand since `@[reassoc]` would unfold the
+coefficient maps. -/
+theorem conjMap_naturality_assoc (N : Type u) [AddCommGroup N] [TopologicalSpace N]
+    [DiscreteTopology N] [DistribMulAction G N] (f : M →+[G] N) (g : G)
+    (hVU : V = U.map (MulAut.conj g).toMonoidHom) (n : ℕ) {Z} (h : _ ⟶ Z) :
+    conjMap U V M g hVU n ≫
+        (continuousCohomologyFunctor _ _ n).map
+            (ofDiscreteModuleMap (G := V) f.toAddMonoidHom.toIntLinearMap fun v m => _root_.map_smul
+                f (v : G) m) ≫ h =
+      (continuousCohomologyFunctor _ _ n).map
+          (ofDiscreteModuleMap (G := U) f.toAddMonoidHom.toIntLinearMap fun u m => _root_.map_smul f
+              (u : G) m) ≫
+        conjMap U V N g hVU n ≫ h := by
+  rw [← Category.assoc, conjMap_naturality, Category.assoc]
 
 /-- **Conjugation commutes with restriction**: for `V = gUg⁻¹`, subgroups `U' ≤ U` and
 `V' ≤ V` with `V' = gU'g⁻¹`, conjugation followed by restriction from `V` to `V'` is restriction

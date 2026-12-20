@@ -293,7 +293,6 @@ private theorem continuousFiniteQuotientCoeffMap_comparison_square (f : M →+[G
 /-- **Naturality of the finite-quotient comparison in the coefficients**: mapping coefficients at
 a finite level and then comparing with `Hⁿ(G, N)` is the same as first comparing with
 `Hⁿ(G, M)` and then applying the coefficient map induced by `f`. -/
-@[reassoc]
 theorem continuousFiniteQuotientComparisonApp_naturality (f : M →+[G] N)
     (U : OpenNormalSubgroup G) (n : ℕ) :
     continuousFiniteQuotientCoeffApp f U n ≫
@@ -319,11 +318,22 @@ theorem continuousFiniteQuotientComparisonApp_naturality (f : M →+[G] N)
       (fun g m ↦ map_smul f g m))
     (continuousFiniteQuotientCoeffMap_comparison_square f U) n).symm
 
+/-- Reassociated form of `continuousFiniteQuotientComparisonApp_naturality`, stated by hand since
+`@[reassoc]` would unfold the coefficient maps. -/
+theorem continuousFiniteQuotientComparisonApp_naturality_assoc (f : M →+[G] N)
+    (U : OpenNormalSubgroup G) (n : ℕ) {Z} (h : _ ⟶ Z) :
+    continuousFiniteQuotientCoeffApp f U n ≫
+        continuousFiniteQuotientComparisonApp G N U n ≫ h =
+      continuousFiniteQuotientComparisonApp G M U n ≫
+        (continuousCohomologyFunctor _ _ n).map
+            (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap (fun g m ↦ map_smul f g m)) ≫
+          h := by
+  rw [← Category.assoc, continuousFiniteQuotientComparisonApp_naturality, Category.assoc]
+
 /-- **Naturality of the finite-quotient comparison transformation in the coefficients**: the
 system map induced by `f` followed by the comparison to `Hⁿ(G, N)` is the comparison to
 `Hⁿ(G, M)` followed by the constant coefficient map induced by `f`. Equivalently, the canonical
 cocones `continuousFiniteQuotientCocone` are compatible with the system maps. -/
-@[reassoc]
 theorem continuousFiniteQuotientComparison_naturality (f : M →+[G] N) (n : ℕ) :
     continuousFiniteQuotientSystemMap f n ≫ continuousFiniteQuotientComparison G N n =
       continuousFiniteQuotientComparison G M n ≫
@@ -340,6 +350,18 @@ theorem continuousFiniteQuotientComparison_naturality (f : M →+[G] N) (n : ℕ
   rw [NatTrans.comp_app, NatTrans.comp_app, Functor.const_map_app, reassoc_of% hM,
     ← continuousFiniteQuotientComparisonApp_naturality, ← hs, ← hN]
   simp
+
+/-- Reassociated form of `continuousFiniteQuotientComparison_naturality`, stated by hand since
+`@[reassoc]` would unfold the coefficient maps. -/
+theorem continuousFiniteQuotientComparison_naturality_assoc (f : M →+[G] N) (n : ℕ) {Z}
+    (h : _ ⟶ Z) :
+    continuousFiniteQuotientSystemMap f n ≫ continuousFiniteQuotientComparison G N n ≫ h =
+      continuousFiniteQuotientComparison G M n ≫
+        (Functor.const (OpenNormalSubgroup G)ᵒᵖ).map
+          ((continuousCohomologyFunctor _ _ n).map
+              (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap
+                  (fun g m ↦ map_smul f g m))) ≫ h := by
+  rw [← Category.assoc, continuousFiniteQuotientComparison_naturality, Category.assoc]
 
 end Comparison
 

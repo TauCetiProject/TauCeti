@@ -177,12 +177,8 @@ theorem cyclicBockstein_comp_cyclicBockstein (i : ℕ) :
     cyclicBockstein G n i ≫ cyclicBockstein G n (i + 1) = 0 := by
   rw [cyclicBockstein_eq_integralBockstein_comp_coeffMap,
     cyclicBockstein_eq_integralBockstein_comp_coeffMap, integralBockstein_def,
-    integralBockstein_def]
-  -- The generated `coeffMap_proj_comp_delta_assoc` unfolds the functor and no longer matches, so
-  -- the middle composite is isolated with `slice_lhs` after normalising its objects.
-  dsimp only [continuousCohomologyFunctor_obj]
-  slice_lhs 2 3 => rw [DiscreteShortExact.coeffMap_proj_comp_delta]
-  simp
+    integralBockstein_def, Category.assoc, DiscreteShortExact.coeffMap_proj_comp_delta_assoc,
+    Limits.comp_zero]
 
 /-- The cyclic Bockstein squares to zero on classes. -/
 @[simp]

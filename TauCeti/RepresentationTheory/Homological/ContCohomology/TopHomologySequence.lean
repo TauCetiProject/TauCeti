@@ -221,18 +221,34 @@ theorem longExact_exact₃ (n : ℕ) :
     (congrArg ModuleCat.Hom.hom ((Iso.inv_comp_eq _).1 (hS.delta_def n).symm).symm)
 
 /-- The connecting map kills the image of `Hⁿ(G, X₂) → Hⁿ(G, X₃)`. -/
-@[reassoc (attr := simp↓)]
+@[simp↓]
 theorem coeffMap_g_comp_delta (n : ℕ) :
     (forget₂ (TopModuleCat R) (ModuleCat R)).map ((continuousCohomologyFunctor _ _ n).map S.g) ≫
         hS.delta n = 0 :=
   ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (hS.longExact_exact₃ n).apply_apply_eq_zero x
 
+/-- Reassociated form of `coeffMap_g_comp_delta`, stated by hand since `@[reassoc]` would unfold the
+coefficient maps. -/
+@[simp↓]
+theorem coeffMap_g_comp_delta_assoc (n : ℕ) {Z} (h : _ ⟶ Z) :
+    (forget₂ (TopModuleCat R) (ModuleCat R)).map ((continuousCohomologyFunctor _ _ n).map S.g) ≫
+        hS.delta n ≫ h = 0 := by
+  rw [← Category.assoc, coeffMap_g_comp_delta, Limits.zero_comp]
+
 /-- The coefficient map `Hⁿ⁺¹(G, X₁) → Hⁿ⁺¹(G, X₂)` kills the image of the connecting map. -/
-@[reassoc (attr := simp↓)]
+@[simp↓]
 theorem delta_comp_coeffMap_f (n : ℕ) :
     hS.delta n ≫ (forget₂ (TopModuleCat R) (ModuleCat R)).map
         ((continuousCohomologyFunctor _ _ (n + 1)).map S.f) = 0 :=
   ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (hS.longExact_exact₁ n).apply_apply_eq_zero x
+
+/-- Reassociated form of `delta_comp_coeffMap_f`, stated by hand since `@[reassoc]` would unfold the
+coefficient maps. -/
+@[simp↓]
+theorem delta_comp_coeffMap_f_assoc (n : ℕ) {Z} (h : _ ⟶ Z) :
+    hS.delta n ≫ (forget₂ (TopModuleCat R) (ModuleCat R)).map
+        ((continuousCohomologyFunctor _ _ (n + 1)).map S.f) ≫ h = 0 := by
+  rw [← Category.assoc, delta_comp_coeffMap_f, Limits.zero_comp]
 
 /-- **Naturality of the connecting map.** A morphism `φ` from one topologically short exact
 sequence to another carries the connecting map of the first to that of the second:
@@ -245,7 +261,6 @@ Hⁿ(G, X₃) ---δ---> Hⁿ⁺¹(G, X₁)
 Hⁿ(G, X₃') --δ--> Hⁿ⁺¹(G, X₁')
 ```
 -/
-@[reassoc]
 theorem delta_naturality {S' : ShortComplex (TopRep.{v} R G)} (hS' : S'.TopShortExact)
     (φ : S ⟶ S') (n : ℕ) :
     hS.delta n ≫ (forget₂ (TopModuleCat R) (ModuleCat R)).map
@@ -267,5 +282,15 @@ theorem delta_naturality {S' : ShortComplex (TopRep.{v} R G)} (hS' : S'.TopShort
   -- Paste the three squares. `Category.assoc` cannot be rewritten here because the objects of the
   -- two sides agree only after unfolding `continuousCohomology`.
   exact ((CommSq.mk h₃).horiz_comp ((CommSq.mk h).horiz_comp (CommSq.mk h₁))).w
+
+/-- Reassociated form of `delta_naturality`, stated by hand since `@[reassoc]` would unfold the
+coefficient maps. -/
+theorem delta_naturality_assoc {S' : ShortComplex (TopRep.{v} R G)} (hS' : S'.TopShortExact)
+    (φ : S ⟶ S') (n : ℕ) {Z} (h : _ ⟶ Z) :
+    hS.delta n ≫ (forget₂ (TopModuleCat R) (ModuleCat R)).map
+        ((continuousCohomologyFunctor _ _ (n + 1)).map φ.τ₁) ≫ h =
+      (forget₂ (TopModuleCat R) (ModuleCat R)).map ((continuousCohomologyFunctor _ _ n).map φ.τ₃) ≫
+          hS'.delta n ≫ h := by
+  rw [← Category.assoc, delta_naturality hS hS' φ n, Category.assoc]
 
 end CategoryTheory.ShortComplex.TopShortExact

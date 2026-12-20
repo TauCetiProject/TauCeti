@@ -59,7 +59,6 @@ theorem inducedShapiroMap_def (n : ℕ) :
 
 /-- The finite-index induction/coinduction comparison intertwines their canonical continuous
 Shapiro maps in every degree. -/
-@[reassoc]
 theorem coeffMap_algebraicIndCoindIso_comp_algebraicShapiroMap (n : ℕ) :
     (continuousCohomologyFunctor _ _ n).map (algebraicIndCoindIso.{max u v, v, 0} R G U A).hom.hom ≫
         algebraicShapiroMap U A n =
@@ -71,6 +70,14 @@ theorem coeffMap_algebraicIndCoindIso_comp_algebraicShapiroMap (n : ℕ) :
   rw [algebraicShapiroMap_def, inducedShapiroMap_def]
   exact h.symm.trans ((congrArg (_ ≫ ·) ((continuousCohomologyFunctor _ _ n).map_id _)).trans
     (Category.comp_id _))
+
+/-- Reassociated form of `coeffMap_algebraicIndCoindIso_comp_algebraicShapiroMap`, stated by hand
+since `@[reassoc]` would unfold the coefficient maps. -/
+theorem coeffMap_algebraicIndCoindIso_comp_algebraicShapiroMap_assoc (n : ℕ) {Z} (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor _ _ n).map (algebraicIndCoindIso.{max u v, v, 0} R G U A).hom.hom ≫
+        algebraicShapiroMap U A n ≫ h =
+      inducedShapiroMap.{u, v} U A n ≫ h := by
+  rw [← Category.assoc, coeffMap_algebraicIndCoindIso_comp_algebraicShapiroMap.{u, v} U A n]
 
 /-- Induced Shapiro is an isomorphism for an open subgroup of a profinite group. -/
 theorem isIso_inducedShapiroMap [TotallyDisconnectedSpace G] (n : ℕ) :
@@ -101,7 +108,6 @@ theorem inducedShapiroIso_hom [TotallyDisconnectedSpace G] (n : ℕ) :
 
 /-- The topological induction/coinduction comparison carries induced continuous Shapiro to
 the canonical coinduced Shapiro map. -/
-@[reassoc]
 theorem coeffMap_topologicalIndCoindIso_comp_shapiroMapTopRep (n : ℕ) :
     (continuousCohomologyFunctor _ _ n).map
         (topologicalIndCoindIso.{max u v, v, 0} R G U A).hom.hom ≫
@@ -111,9 +117,16 @@ theorem coeffMap_topologicalIndCoindIso_comp_shapiroMapTopRep (n : ℕ) :
   rw [topologicalIndCoindIso_hom_comp_topologicalCoindIsoAlgebraic,
     coeffMap_algebraicIndCoindIso_comp_algebraicShapiroMap.{u, v}]
 
+/-- Reassociated form of `coeffMap_topologicalIndCoindIso_comp_shapiroMapTopRep`, stated by hand
+since `@[reassoc]` would unfold the coefficient maps. -/
+theorem coeffMap_topologicalIndCoindIso_comp_shapiroMapTopRep_assoc (n : ℕ) {Z} (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor _ _ n).map
+        (topologicalIndCoindIso.{max u v, v, 0} R G U A).hom.hom ≫
+        shapiroMapTopRep U.toSubgroup A n ≫ h = inducedShapiroMap.{u, v} U A n ≫ h := by
+  rw [← Category.assoc, coeffMap_topologicalIndCoindIso_comp_shapiroMapTopRep.{u, v} U A n]
+
 /-- The induced Shapiro isomorphism agrees with locally constant Shapiro under the
 induction–coinduction coefficient comparison. -/
-@[reassoc]
 theorem coeffMap_topologicalIndCoindIso_comp_shapiroIso [TotallyDisconnectedSpace G]
     (n : ℕ) :
     (continuousCohomologyFunctor _ _ n).map
@@ -124,11 +137,20 @@ theorem coeffMap_topologicalIndCoindIso_comp_shapiroIso [TotallyDisconnectedSpac
   exact (coeffMap_topologicalIndCoindIso_comp_shapiroMapTopRep.{u, v} U A n).trans
     (inducedShapiroIso_hom.{u, v} U A n).symm
 
+/-- Reassociated form of `coeffMap_topologicalIndCoindIso_comp_shapiroIso`, stated by hand since
+`@[reassoc]` would unfold the coefficient maps. -/
+theorem coeffMap_topologicalIndCoindIso_comp_shapiroIso_assoc [TotallyDisconnectedSpace G]
+    (n : ℕ) {Z} (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor _ _ n).map
+        (topologicalIndCoindIso.{max u v, v, 0} R G U A).hom.hom ≫
+      (shapiroIsoTopRep U.toSubgroup U.isClosed A n).hom ≫ h =
+        (inducedShapiroIso.{u, v} U A n).hom ≫ h := by
+  rw [← Category.assoc, coeffMap_topologicalIndCoindIso_comp_shapiroIso.{u, v} U A n]
+
 variable {A}
   {B : SmoothDiscreteTopRep.{v, max u v, max u v} R U.toSubgroup}
 
 /-- Induced continuous Shapiro is natural in the smooth discrete coefficient representation. -/
-@[reassoc]
 theorem inducedShapiroMap_naturality (f : A ⟶ B) (n : ℕ) :
     (continuousCohomologyFunctor _ _ n).map (algebraicIndMap.{max u v, v, 0} R G U f).hom ≫
         inducedShapiroMap.{u, v} U B n =
@@ -137,5 +159,13 @@ theorem inducedShapiroMap_naturality (f : A ⟶ B) (n : ℕ) :
     (algebraicIndCounit.{max u v, v, 0} R G U A) (algebraicIndCounit.{max u v, v, 0} R G U B)
     (algebraicIndMap.{max u v, v, 0} R G U f).hom f.hom
     (algebraicIndCounit_naturality R G U f) n).symm
+
+/-- Reassociated form of `inducedShapiroMap_naturality`, stated by hand since `@[reassoc]` would
+unfold the coefficient maps. -/
+theorem inducedShapiroMap_naturality_assoc (f : A ⟶ B) (n : ℕ) {Z} (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor _ _ n).map (algebraicIndMap.{max u v, v, 0} R G U f).hom ≫
+        inducedShapiroMap.{u, v} U B n ≫ h =
+      inducedShapiroMap.{u, v} U A n ≫ (continuousCohomologyFunctor _ _ n).map f.hom ≫ h := by
+  rw [← Category.assoc, inducedShapiroMap_naturality, Category.assoc]
 
 end TauCeti.ContinuousCohomology

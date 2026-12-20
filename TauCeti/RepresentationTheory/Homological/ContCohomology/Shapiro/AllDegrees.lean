@@ -154,7 +154,6 @@ map `Hⁿ(G, M) ⟶ Hⁿ(G, Coind_U^G M)` of the unit `m ↦ (g ↦ g • m)`, f
 `Hⁿ(G, Coind_U^G M) ⟶ Hⁿ(U, M)`, is restriction to `U`. Evaluation at `1` retracts the unit, and
 the Shapiro map is restriction followed by evaluation at `1`. This holds for every subgroup `U` of
 every topological group `G`. -/
-@[reassoc]
 theorem coeffMap_unit_comp_shapiroMap (n : ℕ) :
     (continuousCohomologyFunctor _ _ n).map
         (ofDiscreteModuleMap (DiscreteCoind.unit G U M).toAddMonoidHom.toIntLinearMap fun g m =>
@@ -191,6 +190,16 @@ theorem coeffMap_unit_comp_shapiroMap (n : ℕ) :
     (congrArg ((continuousCohomologyFunctor _ _ n).map ·) hcomp))).trans
       ((congrArg (res U _ n ≫ ·) ((continuousCohomologyFunctor _ _ n).map_id _)).trans
           (Category.comp_id _)))
+
+omit [CompactSpace G] in
+/-- Reassociated form of `coeffMap_unit_comp_shapiroMap`, stated by hand since `@[reassoc]` would
+unfold the coefficient maps. -/
+theorem coeffMap_unit_comp_shapiroMap_assoc (n : ℕ) {Z} (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap (DiscreteCoind.unit G U M).toAddMonoidHom.toIntLinearMap fun g m =>
+            _root_.map_smul (DiscreteCoind.unit G U M) g m) ≫ shapiroMap U M n ≫ h =
+      res U (ofDiscreteModule ℤ G M) n ≫ h :=
+  (Category.assoc _ _ _).symm.trans (coeffMap_unit_comp_shapiroMap U M n =≫ h)
 
 end Unit
 

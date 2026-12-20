@@ -343,7 +343,6 @@ variable {R}
 /-- **Naturality of compatible-pair maps in the coefficients**: for compatible pairs `(φ, f)` and
 `(φ, f')` and coefficient morphisms `a`, `b` forming a commutative square
 `res φ a ≫ f' = f ≫ b`, the induced maps commute with the coefficient maps of `a` and `b`. -/
-@[reassoc]
 theorem map_comp_coeffMap {H : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
     {X X' : TopRep R G} {Y Y' : TopRep R H} (φ : H →ₜ* G) (f : TopRep.res (φ : H →* G) X ⟶ Y)
     (f' : TopRep.res (φ : H →* G) X' ⟶ Y') (a : X ⟶ X') (b : Y ⟶ Y')
@@ -355,6 +354,18 @@ theorem map_comp_coeffMap {H : Type v} [Group H] [TopologicalSpace H] [IsTopolog
     ← _root_.ContinuousCohomology.resMap_comp (ContinuousMonoidHom.id G) φ a f' n]
   -- Both composite group homomorphisms are `φ`, and the coefficient square is `h`.
   exact map_congr (ContinuousMonoidHom.ext fun _ ↦ rfl) (heq_of_eq h.symm) n
+
+/-- Reassociated form of `map_comp_coeffMap`, stated by hand since `@[reassoc]` would unfold the
+coefficient maps. -/
+theorem map_comp_coeffMap_assoc {H : Type v} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] {X X' : TopRep R G} {Y Y' : TopRep R H} (φ : H →ₜ* G)
+    (f : TopRep.res (φ : H →* G) X ⟶ Y) (f' : TopRep.res (φ : H →* G) X' ⟶ Y') (a : X ⟶ X')
+    (b : Y ⟶ Y') (h : (TopRep.resFunctor (φ : H →* G)).map a ≫ f' = f ≫ b) (n : ℕ)
+    {Z : TopModuleCat R} (g : _ ⟶ Z) :
+    _root_.ContinuousCohomology.resMap φ f n ≫ (continuousCohomologyFunctor R H n).map b ≫ g =
+      (continuousCohomologyFunctor R G n).map a ≫
+        _root_.ContinuousCohomology.resMap φ f' n ≫ g := by
+  rw [← Category.assoc, map_comp_coeffMap φ f f' a b h n, Category.assoc]
 
 end CoeffMap
 
@@ -379,7 +390,6 @@ theorem res_def (X : TopRep R G) (n : ℕ) :
   (rfl)
 
 /-- Restriction is natural in the coefficients. -/
-@[reassoc]
 theorem coeffMap_comp_res {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
     (continuousCohomologyFunctor R G n).map f ≫ res S Y n =
       res S X n ≫
@@ -387,6 +397,15 @@ theorem coeffMap_comp_res {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
   (map_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype S) (𝟙 _) (𝟙 _) f
     ((TopRep.resFunctor S.subtype).map f) ((Category.comp_id _).trans (Category.id_comp _).symm)
     n).symm
+
+/-- Reassociated form of `coeffMap_comp_res`, stated by hand since `@[reassoc]` would unfold the
+coefficient maps. -/
+theorem coeffMap_comp_res_assoc {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) {Z : TopModuleCat R}
+    (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor R G n).map f ≫ res S Y n ≫ h =
+      res S X n ≫
+        (continuousCohomologyFunctor R S n).map ((TopRep.resFunctor S.subtype).map f) ≫ h := by
+  rw [← Category.assoc, coeffMap_comp_res, Category.assoc]
 
 /-- Restricting to `S` and then to a subgroup `T` of `S` is restriction along the composite
 inclusion. -/
@@ -448,7 +467,6 @@ theorem resLE_def (h : H ≤ S) (X : TopRep R G) (n : ℕ) :
   (rfl)
 
 /-- Restriction along the inclusion `H ↪ S` is natural in the coefficients. -/
-@[reassoc]
 theorem coeffMap_comp_resLE (h : H ≤ S) {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
     (continuousCohomologyFunctor R S n).map ((TopRep.resFunctor (S.subtype : S →* G)).map f) ≫
         resLE h Y n =
@@ -459,6 +477,17 @@ theorem coeffMap_comp_resLE (h : H ≤ S) {X Y : TopRep R G} (f : X ⟶ Y) (n : 
     ((TopRep.resFunctor (S.subtype : S →* G)).map f)
     ((TopRep.resFunctor (H.subtype : H →* G)).map f)
     ((Category.comp_id _).trans (Category.id_comp _).symm) n).symm
+
+/-- Reassociated form of `coeffMap_comp_resLE`, stated by hand since `@[reassoc]` would unfold
+the coefficient maps. -/
+theorem coeffMap_comp_resLE_assoc (h : H ≤ S) {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ)
+    {Z : TopModuleCat R} (g : _ ⟶ Z) :
+    (continuousCohomologyFunctor R S n).map ((TopRep.resFunctor (S.subtype : S →* G)).map f) ≫
+        resLE h Y n ≫ g =
+      resLE h X n ≫
+        (continuousCohomologyFunctor R H n).map
+          ((TopRep.resFunctor (H.subtype : H →* G)).map f) ≫ g := by
+  rw [← Category.assoc, coeffMap_comp_resLE, Category.assoc]
 
 /-- Restricting to `S` and then to a subgroup `H ≤ S` is restriction to `H`. -/
 @[reassoc (attr := simp)]
@@ -521,7 +550,6 @@ theorem infl_def (X : TopRep R G) (n : ℕ) :
   (rfl)
 
 /-- Inflation is natural in the coefficients. -/
-@[reassoc]
 theorem coeffMap_comp_infl {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
     (continuousCohomologyFunctor R (G ⧸ N) n).map (TopRep.quotientToInvariantsMap f N) ≫
         infl N Y n =
@@ -549,6 +577,15 @@ theorem coeffMap_comp_infl {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
       (Subgroup.coe_quotientMkContinuousMonoidHom N)]
   rw [TopRep.quotientToInvariantsMap_comp_quotientToInvariantsι]
   exact (Category.assoc _ _ _).symm
+
+/-- Reassociated form of `coeffMap_comp_infl`, stated by hand since `@[reassoc]` would unfold the
+coefficient maps. -/
+theorem coeffMap_comp_infl_assoc {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) {Z : TopModuleCat R}
+    (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor R (G ⧸ N) n).map (TopRep.quotientToInvariantsMap f N) ≫
+        infl N Y n ≫ h =
+      infl N X n ≫ (continuousCohomologyFunctor R G n).map f ≫ h := by
+  rw [← Category.assoc, coeffMap_comp_infl, Category.assoc]
 
 variable (R) in
 /-- Inflation, as a natural transformation of functors on `TopRep R G`; the continuous counterpart

@@ -65,7 +65,6 @@ short exact sequence of the `N`-invariants `A ^ N → B ^ N → C ^ N` whose map
 restrictions of those of `S`. Then inflation along `G → G ⧸ N`, read through the coefficient
 dictionary `TauCeti.ofDiscreteModuleQuotient`, carries the connecting map of `SN` to that of `S`
 in every degree. -/
-@[reassoc]
 theorem delta_infl (N : Subgroup G) [N.Normal]
     (SN : DiscreteShortExact (G ⧸ N) (FixedPoints.addSubgroup N A)
       (FixedPoints.addSubgroup N B) (FixedPoints.addSubgroup N C))
@@ -83,5 +82,19 @@ theorem delta_infl (N : Subgroup G) [N.Normal]
     (FixedPoints.addSubgroup N B).subtype (FixedPoints.addSubgroup N C).subtype
     N.fixedPoints_subtype_quotientMk_smul N.fixedPoints_subtype_quotientMk_smul
     N.fixedPoints_subtype_quotientMk_smul hincl hproj n
+
+/-- Reassociated form of `delta_infl`, stated by hand since `@[reassoc]` would unfold the
+coefficient maps. -/
+theorem delta_infl_assoc (N : Subgroup G) [N.Normal]
+    (SN : DiscreteShortExact (G ⧸ N) (FixedPoints.addSubgroup N A)
+      (FixedPoints.addSubgroup N B) (FixedPoints.addSubgroup N C))
+    (hincl : ∀ a, (SN.incl a : B) = S.incl a) (hproj : ∀ b, (SN.proj b : C) = S.proj b)
+    (n : ℕ) {Z} (h : _ ⟶ Z) :
+    SN.delta n ≫ (continuousCohomologyFunctor _ _ (n + 1)).map (ofDiscreteModuleQuotient G A N) ≫
+        infl N (ofDiscreteModule ℤ G A) (n + 1) ≫ h =
+      (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleQuotient G C N) ≫ infl N
+          (ofDiscreteModule ℤ G C) n ≫
+        S.delta n ≫ h := by
+  simpa only [Category.assoc] using delta_infl S N SN hincl hproj n =≫ h
 
 end TauCeti.ContCohomology.DiscreteShortExact

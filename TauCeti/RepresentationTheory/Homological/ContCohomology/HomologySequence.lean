@@ -225,19 +225,36 @@ theorem longExact_exact₃ (n : ℕ) :
   rwa [← S.forget₂_map_delta_eq_topShortExact_delta] at h
 
 /-- The connecting map kills the image of `Hⁿ(G, B) → Hⁿ(G, C)`. -/
-@[reassoc (attr := simp↓)]
+@[simp↓]
 theorem coeffMap_proj_comp_delta (n : ℕ) :
     (continuousCohomologyFunctor _ _ n).map
         (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) ≫ S.delta n = 0 :=
   ConcreteCategory.hom_ext _ _ fun x ↦ (S.longExact_exact₃ n).apply_apply_eq_zero x
 
+/-- Reassociated form of `coeffMap_proj_comp_delta`, stated by hand since `@[reassoc]` would unfold
+the coefficient maps. -/
+@[simp↓]
+theorem coeffMap_proj_comp_delta_assoc (n : ℕ) {Z} (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) ≫ S.delta n ≫ h = 0 := by
+  rw [← Category.assoc, coeffMap_proj_comp_delta, Limits.zero_comp]
+
 /-- The coefficient map `Hⁿ⁺¹(G, A) → Hⁿ⁺¹(G, B)` kills the image of the connecting map. -/
-@[reassoc (attr := simp↓)]
+@[simp↓]
 theorem delta_comp_coeffMap_incl (n : ℕ) :
     S.delta n ≫ (continuousCohomologyFunctor _ _ (n + 1)).map
         (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant) =
       0 :=
   ConcreteCategory.hom_ext _ _ fun x ↦ (S.longExact_exact₁ n).apply_apply_eq_zero x
+
+/-- Reassociated form of `delta_comp_coeffMap_incl`, stated by hand since `@[reassoc]` would unfold
+the coefficient maps. -/
+@[simp↓]
+theorem delta_comp_coeffMap_incl_assoc (n : ℕ) {Z} (h : _ ⟶ Z) :
+    S.delta n ≫ (continuousCohomologyFunctor _ _ (n + 1)).map
+        (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant) ≫ h =
+      0 := by
+  rw [← Category.assoc, delta_comp_coeffMap_incl, Limits.zero_comp]
 
 omit [CompactSpace G] in
 /-- If `Hⁿ(G, A)` vanishes, the coefficient map `Hⁿ(G, B) → Hⁿ(G, C)` is injective, by exactness
@@ -400,7 +417,6 @@ Hⁿ(G, C) ---δ---> Hⁿ⁺¹(G, A)
 Hⁿ(G, C') --δ--> Hⁿ⁺¹(G, A')
 ```
 -/
-@[reassoc]
 theorem delta_naturality (T : DiscreteShortExact G A' B' C')
     (fA : A →+[G] A') (fB : B →+[G] B') (fC : C →+[G] C')
     (hincl : ∀ a : A, fB (S.incl a) = T.incl (fA a))
@@ -426,6 +442,20 @@ theorem delta_naturality (T : DiscreteShortExact G A' B' C')
   exact S.delta_map T (ContinuousMonoidHom.id G) fA.toAddMonoidHom fB.toAddMonoidHom
     fC.toAddMonoidHom (fun g a ↦ _root_.map_smul fA g a) (fun g b ↦ _root_.map_smul fB g b)
     (fun g c ↦ _root_.map_smul fC g c) hincl hproj n
+
+/-- Reassociated form of `delta_naturality`, stated by hand since `@[reassoc]` would unfold the
+coefficient maps. -/
+theorem delta_naturality_assoc (T : DiscreteShortExact G A' B' C')
+    (fA : A →+[G] A') (fB : B →+[G] B') (fC : C →+[G] C')
+    (hincl : ∀ a : A, fB (S.incl a) = T.incl (fA a))
+    (hproj : ∀ b : B, fC (S.proj b) = T.proj (fB b)) (n : ℕ) {Z} (h : _ ⟶ Z) :
+    S.delta n ≫
+        (continuousCohomologyFunctor _ _ (n + 1)).map
+            (ofDiscreteModuleMap fA.toAddMonoidHom.toIntLinearMap fun g a ↦ map_smul fA g a) ≫ h =
+      (continuousCohomologyFunctor _ _ n).map
+          (ofDiscreteModuleMap fC.toAddMonoidHom.toIntLinearMap fun g c ↦ map_smul fC g c) ≫
+        T.delta n ≫ h := by
+  rw [← Category.assoc, delta_naturality S T fA fB fC hincl hproj n, Category.assoc]
 
 end Naturality
 

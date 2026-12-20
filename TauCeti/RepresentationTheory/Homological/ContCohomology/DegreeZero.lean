@@ -148,12 +148,18 @@ theorem map_comp_zeroIso_hom (φ : H →ₜ* G) {X : TopRep R G} {Y : TopRep R H
   rw [coe_zeroIso_hom_π X, cochainsMap_f_zero_apply, map_one φ]
 
 /-- Coefficient maps in degree zero are the maps induced on invariants. -/
-@[reassoc]
 theorem coeffMap_comp_zeroIso_hom {X Y : TopRep R G} (f : X ⟶ Y) :
     (continuousCohomologyFunctor _ _ 0).map f ≫ (zeroIso Y).hom =
       (zeroIso X).hom ≫ (TopRep.invariantsFunctor R G).map f := by
   rw [continuousCohomologyFunctor_map]
   exact map_comp_zeroIso_hom (ContinuousMonoidHom.id G) f
+
+/-- Reassociated form of `coeffMap_comp_zeroIso_hom`, stated by hand since `@[reassoc]` would unfold
+the coefficient maps. -/
+theorem coeffMap_comp_zeroIso_hom_assoc {X Y : TopRep R G} (f : X ⟶ Y) {Z} (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor _ _ 0).map f ≫ (zeroIso Y).hom ≫ h =
+      (zeroIso X).hom ≫ (TopRep.invariantsFunctor R G).map f ≫ h := by
+  rw [← Category.assoc, coeffMap_comp_zeroIso_hom, Category.assoc]
 
 variable (R G) in
 /-- **Degree-zero continuous cohomology is the invariants functor.** The functorial form of

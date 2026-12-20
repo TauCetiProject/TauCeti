@@ -69,13 +69,21 @@ noncomputable def h2MuToUnits :
 /-- Transporting a `μ₂`-class to trivial `𝔽₂` coefficients before applying
 `TauCeti.h2MuToUnits` recovers the Kummer-sequence map at `n = 2`. This equation characterizes
 the coefficient transport used in `TauCeti.h2MuToUnits`. -/
-@[simp↓, reassoc (attr := simp↓)]
+@[simp↓]
 theorem kummerCoeffIsoTrivialF2_hom_comp_h2MuToUnits :
     (continuousCohomologyFunctor _ _ 2).map (kummerCoeffIsoTrivialF2 K).hom ≫ h2MuToUnits K =
       h2KummerToUnits K 2 :=
   Iso.hom_inv_id_assoc
     ((continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 2).mapIso
       (kummerCoeffIsoTrivialF2 K)) _
+
+/-- Reassociated form of `kummerCoeffIsoTrivialF2_hom_comp_h2MuToUnits`, stated by hand since
+`@[reassoc]` would unfold the coefficient maps. -/
+@[simp↓]
+theorem kummerCoeffIsoTrivialF2_hom_comp_h2MuToUnits_assoc {Z} (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor _ _ 2).map (kummerCoeffIsoTrivialF2 K).hom ≫ h2MuToUnits K ≫ h =
+      h2KummerToUnits K 2 ≫ h := by
+  rw [← Category.assoc, kummerCoeffIsoTrivialF2_hom_comp_h2MuToUnits]
 
 /-- The defining equation of `TauCeti.h2MuToUnits`: the coefficient map of the inverse of the
 coefficient identification `TauCeti.kummerCoeffIsoTrivialF2`, followed by the Kummer-sequence map

@@ -65,7 +65,6 @@ theorem algebraicShapiroMap_def (n : ℕ) :
 
 /-- Coefficient transport from topological to algebraic coinduction intertwines the canonical
 continuous Shapiro maps in every degree. -/
-@[reassoc]
 theorem coeffMap_topologicalCoindIsoAlgebraic_comp_algebraicShapiroMap (n : ℕ) :
     (continuousCohomologyFunctor _ _ n).map (topologicalCoindIsoAlgebraic R G U A).hom.hom ≫
         algebraicShapiroMap U A n = shapiroMapTopRep U.toSubgroup A n := by
@@ -77,6 +76,14 @@ theorem coeffMap_topologicalCoindIsoAlgebraic_comp_algebraicShapiroMap (n : ℕ)
   rw [algebraicShapiroMap_def, shapiroMapTopRep_def]
   exact h.symm.trans ((congrArg (_ ≫ ·) ((continuousCohomologyFunctor _ _ n).map_id _)).trans
     (Category.comp_id _))
+
+/-- Reassociated form of `coeffMap_topologicalCoindIsoAlgebraic_comp_algebraicShapiroMap`, stated by
+hand since `@[reassoc]` would unfold the coefficient maps. -/
+theorem coeffMap_topologicalCoindIsoAlgebraic_comp_algebraicShapiroMap_assoc (n : ℕ) {Z}
+    (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor _ _ n).map (topologicalCoindIsoAlgebraic R G U A).hom.hom ≫
+        algebraicShapiroMap U A n ≫ h = shapiroMapTopRep U.toSubgroup A n ≫ h := by
+  rw [← Category.assoc, coeffMap_topologicalCoindIsoAlgebraic_comp_algebraicShapiroMap]
 
 /-- The algebraic evaluation Shapiro map is an isomorphism for an open subgroup of a
 profinite group. -/
@@ -117,7 +124,6 @@ end ContinuousCohomology
 
 /-- The topological/algebraic coinduction comparison carries canonical continuous Shapiro's
 isomorphism to the isomorphism defined by algebraic evaluation, in every degree. -/
-@[reassoc]
 theorem topologicalCoindIsoAlgebraic_shapiro [TotallyDisconnectedSpace G] (n : ℕ) :
     (continuousCohomologyFunctor (k := R) G n).map
         ((smoothDiscreteι R G).map (topologicalCoindIsoAlgebraic R G U A).hom) ≫
@@ -130,6 +136,16 @@ theorem topologicalCoindIsoAlgebraic_shapiro [TotallyDisconnectedSpace G] (n : �
       (ContinuousCohomology.shapiroIsoTopRep U.toSubgroup U.isClosed A n).hom
   rw [ContinuousCohomology.algebraicShapiroIso_hom, ContinuousCohomology.shapiroIsoTopRep_hom]
   exact ContinuousCohomology.coeffMap_topologicalCoindIsoAlgebraic_comp_algebraicShapiroMap U A n
+
+/-- Reassociated form of `topologicalCoindIsoAlgebraic_shapiro`, stated by hand since `@[reassoc]`
+would unfold the coefficient maps. -/
+theorem topologicalCoindIsoAlgebraic_shapiro_assoc [TotallyDisconnectedSpace G] (n : ℕ) {Z}
+    (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor (k := R) G n).map
+        ((smoothDiscreteι R G).map (topologicalCoindIsoAlgebraic R G U A).hom) ≫
+      (ContinuousCohomology.algebraicShapiroIso U A n).hom ≫ h =
+        (ContinuousCohomology.shapiroIsoTopRep U.toSubgroup U.isClosed A n).hom ≫ h := by
+  rw [← Category.assoc, topologicalCoindIsoAlgebraic_shapiro]
 
 end Comparison
 

@@ -256,7 +256,6 @@ theorem cohomologyMap_eq_of_ι_eq (c' : ResolutionContraction X J) (h : c.ι = c
 /-- **Naturality of the cohomology map.** For contractions `c` of `J` onto `X` and `c'` of `J'`
 onto `Y`, a coefficient morphism `g : X ⟶ Y` and a chain map `f : J ⟶ J'` lying over it give a
 commutative square: `Hⁿ(Jᴳ) ⟶ Hⁿ(G, X) ⟶ Hⁿ(G, Y)` equals `Hⁿ(Jᴳ) ⟶ Hⁿ(J'ᴳ) ⟶ Hⁿ(G, Y)`. -/
-@[reassoc]
 theorem cohomologyMap_comp_coeffMap {Y : TopRep.{max v w} k G}
     {J' : CochainComplex (TopRep.{max v w} k G) ℕ} (c' : ResolutionContraction Y J') (g : X ⟶ Y)
     (f : J ⟶ J') (hf : c.ι ≫ f.f 0 = g ≫ c'.ι) (n : ℕ) :
@@ -276,6 +275,16 @@ theorem cohomologyMap_comp_coeffMap {Y : TopRep.{max v w} k G}
   -- The coefficient map in degree zero of the resolution is `g` itself, so this is Mathlib's
   -- commutation of coefficient maps with the resolution differentials in degree zero.
   exact (ContinuousCohomology.resolutionMap_comp_d g 0).symm
+
+/-- Reassociated form of `cohomologyMap_comp_coeffMap`, stated by hand since `@[reassoc]` would
+unfold the coefficient maps. -/
+theorem cohomologyMap_comp_coeffMap_assoc {Y : TopRep.{max v w} k G}
+    {J' : CochainComplex (TopRep.{max v w} k G) ℕ} (c' : ResolutionContraction Y J') (g : X ⟶ Y)
+    (f : J ⟶ J') (hf : c.ι ≫ f.f 0 = g ≫ c'.ι) (n : ℕ) {Z} (h : _ ⟶ Z) :
+    c.cohomologyMap n ≫ (continuousCohomologyFunctor _ _ n).map g ≫ h =
+      HomologicalComplex.homologyMap
+        (((invariantsFunctor k G).mapHomologicalComplex _).map f) n ≫ c'.cohomologyMap n ≫ h := by
+  rw [← Category.assoc, cohomologyMap_comp_coeffMap (hf := hf), Category.assoc]
 
 /-- **Naturality of the cohomology map in the complex.** A chain map `f : J ⟶ J'` of complexes
 contracted onto the same `X`, lying over the identity of `X`, commutes with the cohomology

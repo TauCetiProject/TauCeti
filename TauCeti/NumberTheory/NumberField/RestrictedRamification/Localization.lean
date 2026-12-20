@@ -95,7 +95,6 @@ theorem localization_def (X : TopRep k (galoisGroupS K (SeparableClosure K) S)) 
   (rfl)
 
 /-- **The localisation map is natural in the coefficients.** -/
-@[reassoc]
 theorem localization_comp_coeffMap {X Y : TopRep k (galoisGroupS K (SeparableClosure K) S)}
     (f : X ⟶ Y) (n : ℕ) :
     localization S v τ X n ≫ (continuousCohomologyFunctor _ _ n).map
@@ -105,11 +104,21 @@ theorem localization_comp_coeffMap {X Y : TopRep k (galoisGroupS K (SeparableClo
       (continuousCohomologyFunctor _ _ n).map f ≫ localization S v τ Y n :=
   map_comp_coeffMap _ (𝟙 _) (𝟙 _) f _ (by simp) n
 
+/-- Reassociated form of `localization_comp_coeffMap`, stated by hand since `@[reassoc]` would
+unfold the coefficient maps. -/
+theorem localization_comp_coeffMap_assoc {X Y : TopRep k (galoisGroupS K (SeparableClosure K) S)}
+    (f : X ⟶ Y) (n : ℕ) {Z} (h : _ ⟶ Z) :
+    localization S v τ X n ≫ (continuousCohomologyFunctor _ _ n).map
+        ((TopRep.resFunctor
+            (localToGaloisGroupS K S v τ : AbsoluteGaloisGroup (v.adicCompletion K) →* galoisGroupS
+                K (SeparableClosure K) S)).map f) ≫ h =
+      (continuousCohomologyFunctor _ _ n).map f ≫ localization S v τ Y n ≫ h := by
+  rw [← Category.assoc, localization_comp_coeffMap, Category.assoc]
+
 /-- **Changing the embedding.** Replacing `τ` by `τ ∘ g` for `g ∈ G_K` conjugates the
 decomposition map by the image `g_S` of `g` in `G_{K,S}` (`localToGaloisGroupS_comp`); the
 localisation map along `τ ∘ g`, followed by the action of `g_S` on coefficients, is the localisation
 map along `τ`. -/
-@[reassoc]
 theorem localization_comp_coeffMap_resConjHom
     (X : TopRep k (galoisGroupS K (SeparableClosure K) S)) (g : AbsoluteGaloisGroup K) (n : ℕ) :
     localization S v (τ.comp (g : SeparableClosure K →ₐ[K] SeparableClosure K)) X n ≫
@@ -118,6 +127,18 @@ theorem localization_comp_coeffMap_resConjHom
                 (localToGaloisGroupS_comp K S v τ g)) =
       localization S v τ X n :=
   map_comp_coeffMap_resConjHom X _ _ _ _ n
+
+/-- Reassociated form of `localization_comp_coeffMap_resConjHom`, stated by hand since `@[reassoc]`
+would unfold the coefficient maps. -/
+theorem localization_comp_coeffMap_resConjHom_assoc
+    (X : TopRep k (galoisGroupS K (SeparableClosure K) S)) (g : AbsoluteGaloisGroup K) (n : ℕ)
+    {Z} (h : _ ⟶ Z) :
+    localization S v (τ.comp (g : SeparableClosure K →ₐ[K] SeparableClosure K)) X n ≫
+        (continuousCohomologyFunctor _ _ n).map
+            (resConjHom X (restrictionS K (SeparableClosure K) S g)
+                (localToGaloisGroupS_comp K S v τ g)) ≫ h =
+      localization S v τ X n ≫ h := by
+  rw [← Category.assoc, localization_comp_coeffMap_resConjHom]
 
 /-- **The kernel of the localisation map does not depend on the embedding**: a class of
 `Hⁿ(G_{K,S}, X)` localises to zero along `τ'` exactly when it does along `τ`. -/

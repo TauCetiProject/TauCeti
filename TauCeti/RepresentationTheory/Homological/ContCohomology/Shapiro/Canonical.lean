@@ -171,7 +171,6 @@ theorem shapiroMap_eq_res_comp_coeffMap (n : ℕ) :
 `Coind_U^G A → Coind_U^G B` followed by the Shapiro map of `B` is the Shapiro map of `A` followed by
 the coefficient map of `f`. The coinduced homomorphism is the one
 `TauCeti.ContCohomology.DiscreteShortExact.coind` applies to the maps of a short exact sequence. -/
-@[reassoc]
 theorem shapiroMap_naturality {B : Type u} [AddCommGroup B] [TopologicalSpace B]
     [DiscreteTopology B] [DistribMulAction U B] (f : A →+ B)
     (hf : ∀ (u : U) (a : A), f (u • a) = u • f a) (n : ℕ) :
@@ -197,6 +196,18 @@ theorem shapiroMap_naturality {B : Type u} [AddCommGroup B] [TopologicalSpace B]
         φ).trans
       (congrArg f ((ofDiscreteModulePair_hom_apply _ (DiscreteCoind.eval G U A).toIntLinearMap _
         φ).trans (DiscreteCoind.eval_apply φ)))).symm
+
+/-- Reassociated form of `shapiroMap_naturality`, stated by hand since `@[reassoc]` would unfold the
+coefficient maps. -/
+theorem shapiroMap_naturality_assoc {B : Type u} [AddCommGroup B] [TopologicalSpace B]
+    [DiscreteTopology B] [DistribMulAction U B] (f : A →+ B)
+    (hf : ∀ (u : U) (a : A), f (u • a) = u • f a) (n : ℕ) {Z} (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap (DiscreteCoind.map f.toIntLinearMap hf).toAddMonoidHom.toIntLinearMap
+            fun g φ => DiscreteCoind.map_smul f.toIntLinearMap hf g φ) ≫ shapiroMap U B n ≫ h =
+      shapiroMap U A n ≫ (continuousCohomologyFunctor _ _ n).map
+          (ofDiscreteModuleMap f.toIntLinearMap hf) ≫ h := by
+  rw [← Category.assoc, shapiroMap_naturality, Category.assoc]
 
 /-! ### Degree zero -/
 

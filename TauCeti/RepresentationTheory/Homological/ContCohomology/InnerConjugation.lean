@@ -454,7 +454,6 @@ variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [To
 isomorphism `resConjHom`: if `ψ x = a⁻¹ * φ x * a` for every `x`, then the restriction
 `Hⁿ(G, X) → Hⁿ(H, X)` along `ψ`, followed by the action of `a` on coefficients, is the restriction
 along `φ`. This is NSW's conjugation `a_*` (Chapter I, §5) acting trivially on `Hⁿ(G, X)`. -/
-@[reassoc]
 theorem map_comp_coeffMap_resConjHom (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a⁻¹ * φ x * a) (n : ℕ) :
     _root_.ContinuousCohomology.resMap ψ (𝟙 _) n ≫ (continuousCohomologyFunctor _ _ n).map
         (resConjHom X a h) =
@@ -471,6 +470,15 @@ theorem map_comp_coeffMap_resConjHom (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a�
     ← map_eq_id_of_inner a c hc f (fun _ ↦ rfl) n,
     ← _root_.ContinuousCohomology.resMap_comp c φ f (𝟙 _) n]
   exact map_congr_of_hom_apply hψ _ _ (fun _ ↦ rfl) n
+
+/-- Reassociated form of `map_comp_coeffMap_resConjHom`, stated by hand since `@[reassoc]` would
+unfold the coefficient maps. -/
+theorem map_comp_coeffMap_resConjHom_assoc (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a⁻¹ * φ x * a)
+    (n : ℕ) {Z} (g : _ ⟶ Z) :
+    _root_.ContinuousCohomology.resMap ψ (𝟙 _) n ≫ (continuousCohomologyFunctor _ _ n).map
+        (resConjHom X a h) ≫ g =
+      _root_.ContinuousCohomology.resMap φ (𝟙 _) n ≫ g := by
+  rw [← Category.assoc, map_comp_coeffMap_resConjHom]
 
 /-- The restrictions along conjugate homomorphisms have the same kernel on `Hⁿ(G, X)`. -/
 theorem map_hom_apply_eq_zero_iff_of_conj (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a⁻¹ * φ x * a)

@@ -91,7 +91,6 @@ variable [IsTopologicalGroup G]
 /-- **Canonical inflation on the dictionary.** In every degree, the canonical inflation map of
 `ofDiscreteModule ℤ G M`, precomposed with the coefficient map of the dictionary morphism
 `ofDiscreteModuleQuotient`, is the pullback along the compatible pair of explicit inflation. -/
-@[reassoc]
 theorem coeffMap_ofDiscreteModuleQuotient_comp_infl (n : ℕ) :
     -- Universes pinned at `.{0, u, u}`, the levels the statement elaborates to: otherwise the
     -- third level of each constant stays open as `max u ?w`, and the unifier unfolds the
@@ -116,6 +115,20 @@ theorem coeffMap_ofDiscreteModuleQuotient_comp_infl (n : ℕ) :
   -- `resMap_comp` produces the identity composed with the quotient projection.
   -- This is the projection itself by `rfl`.
   exact TauCeti.ContinuousCohomology.map_congr rfl HEq.rfl n
+
+/-- Reassociated form of `coeffMap_ofDiscreteModuleQuotient_comp_infl`, stated by hand since
+`@[reassoc]` would unfold the coefficient maps. -/
+theorem coeffMap_ofDiscreteModuleQuotient_comp_infl_assoc (n : ℕ) {Z} (h : _ ⟶ Z) :
+    -- Universes pinned at `.{0, u, u}`, the levels the statement elaborates to: otherwise the
+    -- third level of each constant stays open as `max u ?w`, and the unifier unfolds the
+    -- cohomology objects to compare the two sides (7.5 s).
+    (continuousCohomologyFunctor.{0, u, u} _ _ n).map (ofDiscreteModuleQuotient G M N) ≫
+        TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) n ≫ h =
+      _root_.ContinuousCohomology.resMap.{0, u, u} (Subgroup.quotientMkContinuousMonoidHom N)
+        (ofDiscreteModulePair (Subgroup.quotientMkContinuousMonoidHom N : G →* G ⧸ N)
+          (FixedPoints.addSubgroup N M).subtype.toIntLinearMap
+          N.fixedPoints_subtype_quotientMk_smul) n ≫ h := by
+  rw [← Category.assoc, coeffMap_ofDiscreteModuleQuotient_comp_infl]
 
 -- The three transport lemmas below state their left-hand sides through `dsimp% only` (#8315):
 -- the carriers of the cohomology objects are indexed unreduced, as projections of the

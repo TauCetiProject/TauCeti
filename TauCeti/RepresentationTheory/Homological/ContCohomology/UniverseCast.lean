@@ -675,19 +675,34 @@ theorem map_comp_universeCast_inv (φ : H →ₜ* G)
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp, map_comp_universeCast_hom]
 
 /-- Coefficient maps commute with `universeCast`. -/
-@[reassoc]
 theorem coeffMap_comp_universeCast_hom {X Y : TopRep.{max v w} R G} (f : X ⟶ Y) (n : ℕ) :
     (continuousCohomologyFunctor.{u, v, max v w} _ _ n).map f ≫ (universeCast.{w} Y n).hom =
       (universeCast.{w} X n).hom ≫ (continuousCohomologyFunctor.{u, v, w} _ _ n).map f := by
   rw [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map]
   exact map_comp_universeCast_hom.{w} (ContinuousMonoidHom.id G) f n
 
+/-- Reassociated form of `coeffMap_comp_universeCast_hom`, stated by hand since `@[reassoc]` would
+unfold the coefficient maps. -/
+theorem coeffMap_comp_universeCast_hom_assoc {X Y : TopRep.{max v w} R G} (f : X ⟶ Y) (n : ℕ)
+    {Z} (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor.{u, v, max v w} _ _ n).map f ≫ (universeCast.{w} Y n).hom ≫ h =
+      (universeCast.{w} X n).hom ≫ (continuousCohomologyFunctor.{u, v, w} _ _ n).map f ≫ h := by
+  rw [← Category.assoc, coeffMap_comp_universeCast_hom, Category.assoc]
+
 /-- Coefficient maps commute with the inverse of `universeCast`. -/
-@[reassoc]
 theorem coeffMap_comp_universeCast_inv {X Y : TopRep.{max v w} R G} (f : X ⟶ Y) (n : ℕ) :
     (continuousCohomologyFunctor.{u, v, w} _ _ n).map f ≫ (universeCast.{w} Y n).inv =
       (universeCast.{w} X n).inv ≫ (continuousCohomologyFunctor.{u, v, max v w} _ _ n).map f := by
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp, coeffMap_comp_universeCast_hom]
+
+/-- Reassociated form of `coeffMap_comp_universeCast_inv`, stated by hand since `@[reassoc]` would
+unfold the coefficient maps. -/
+theorem coeffMap_comp_universeCast_inv_assoc {X Y : TopRep.{max v w} R G} (f : X ⟶ Y) (n : ℕ)
+    {Z} (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor.{u, v, w} _ _ n).map f ≫ (universeCast.{w} Y n).inv ≫ h =
+      (universeCast.{w} X n).inv ≫ (continuousCohomologyFunctor.{u, v, max v w} _ _ n).map f ≫
+        h := by
+  rw [← Category.assoc, coeffMap_comp_universeCast_inv, Category.assoc]
 
 /-- Restriction commutes with `universeCast`. -/
 @[reassoc]

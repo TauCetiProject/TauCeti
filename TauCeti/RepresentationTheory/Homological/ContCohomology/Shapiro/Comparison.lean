@@ -67,7 +67,6 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
 `shapiroMapTopRep` is the coefficient isomorphism `coindTopRepIsoCoind` followed by the Shapiro map
 of continuous coinduction, `ContinuousCohomology.resMap ι (TopRep.coindEvalOne ι A.obj)` for the
 inclusion `ι : U → G`. -/
-@[reassoc]
 theorem coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne (n : ℕ) :
     (continuousCohomologyFunctor _ _ n).map (coindTopRepIsoCoind U A).hom ≫
       _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U)
@@ -81,6 +80,15 @@ theorem coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne (n : ℕ) :
   rw [shapiroMapTopRep_def]
   exact h.symm.trans ((congrArg (_ ≫ ·) ((continuousCohomologyFunctor _ _ n).map_id _)).trans
     (Category.comp_id _))
+
+/-- Reassociated form of `coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne`, stated by hand
+since `@[reassoc]` would unfold the coefficient maps. -/
+theorem coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne_assoc (n : ℕ) {Z} (h : _ ⟶ Z) :
+    (continuousCohomologyFunctor _ _ n).map (coindTopRepIsoCoind U A).hom ≫
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U)
+        (TopRep.coindEvalOne (ContinuousMonoidHom.subgroupSubtype U) A.obj) n ≫ h =
+      shapiroMapTopRep U A n ≫ h := by
+  rw [← Category.assoc, coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne]
 
 /-- The Shapiro map of continuous coinduction is the inverse coefficient isomorphism
 `coindTopRepIsoCoind` followed by the locally constant Shapiro map `shapiroMapTopRep`. -/
