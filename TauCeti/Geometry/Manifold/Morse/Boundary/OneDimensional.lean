@@ -232,6 +232,34 @@ theorem eq_or_eq_of_mem_unstableSet_inter_stableSet (hf : IsMorse 𝓘(ℝ, E) f
   · exact Or.inl (Flow.eq_of_mem_unstableSet (hX.flow_apply_of_mfderiv_eq_zero hc) hcS)
   · exact Or.inr (Flow.eq_of_mem_stableSet (hX.flow_apply_of_mfderiv_eq_zero hc) hcS)
 
+omit [ConnectedSpace M] in
+/-- **The trajectories leaving a maximum with two different ends.** Let `p` be a point of index `1`
+whose trajectory slices are `W(p, q) = w '' {i | b i = q}` for all `q ≠ p`, where `b 0 ≠ b 1` are
+points of index `0`. Then there is exactly one trajectory from `p` to each `b i`, and none from `p`
+to any other point but `p` itself. -/
+private theorem morseTrajectorySlice_eq_singleton_and_eq_empty {p : M}
+    (hpi : manifoldMorseIndex 𝓘(ℝ, E) f p = 1) {w b : Fin 2 → M}
+    (hb : ∀ i, manifoldMorseIndex 𝓘(ℝ, E) f (b i) = 0) (hb01 : b 0 ≠ b 1)
+    (hslice : ∀ q : M, p ≠ q → hX.morseTrajectorySlice p q = w '' {i | b i = q}) :
+    (∀ i, hX.morseTrajectorySlice p (b i) = {w i}) ∧
+      ∀ q : M, q ≠ p → q ≠ b 0 → q ≠ b 1 → hX.morseTrajectorySlice p q = ∅ := by
+  have hbp (i : Fin 2) : p ≠ b i := fun he ↦ by
+    have := hb i
+    rw [← he, hpi] at this
+    exact one_ne_zero this
+  refine ⟨fun i ↦ ?_, fun q hqp hq₀ hq₁ ↦ ?_⟩
+  · rw [hslice _ (hbp i)]
+    fin_cases i
+    · simp [show {j : Fin 2 | b j = b 0} = {0} from
+        Set.ext fun j ↦ by fin_cases j <;> simp [hb01.symm]]
+    · simp [show {j : Fin 2 | b j = b 1} = {1} from
+        Set.ext fun j ↦ by fin_cases j <;> simp [hb01]]
+  rw [hslice q hqp.symm]
+  refine Set.image_eq_empty.2 (Set.eq_empty_of_forall_notMem fun j hj ↦ ?_)
+  fin_cases j
+  · exact hq₀ hj.symm
+  · exact hq₁ hj.symm
+
 /-- **The two trajectories leaving a maximum end at two different minima.** Let `p` be a critical
 point of index `1` on a compact connected manifold of dimension `1`, and suppose that `f` has a
 critical point `c` other than `p` whose index is not `0`. Then there are two distinct critical
@@ -257,26 +285,12 @@ theorem exists_ne_morseTrajectorySlice_eq_singleton_of_finrank_eq_one (hf : IsMo
       with h' | h'
     · exact hcp (Subtype.ext h')
     · exact hci (h' ▸ (hb 0).2)
-  have hbp (i : Fin 2) : (p : M) ≠ b i := fun he ↦ by
-    have := (hb i).2
-    rw [← he, hpi] at this
-    exact one_ne_zero this
-  have hslice_eq (i : Fin 2) : hX.morseTrajectorySlice p (b i) = {w i} := by
-    rw [hslice _ (hbp i)]
-    fin_cases i
-    · simp [show {j : Fin 2 | b j = b 0} = {0} from
-        Set.ext fun j ↦ by fin_cases j <;> simp [hb01.symm]]
-    · simp [show {j : Fin 2 | b j = b 1} = {1} from
-        Set.ext fun j ↦ by fin_cases j <;> simp [hb01]]
-  refine ⟨⟨b 0, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hb 0).1⟩,
+  obtain ⟨hslice_eq, hempty⟩ :=
+    hX.morseTrajectorySlice_eq_singleton_and_eq_empty hpi (fun i ↦ (hb i).2) hb01 hslice
+  exact ⟨⟨b 0, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hb 0).1⟩,
     ⟨b 1, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hb 1).1⟩,
     fun he ↦ hb01 (congrArg Subtype.val he), (hb 0).2, (hb 1).2, ⟨w 0, hslice_eq 0⟩,
-    ⟨w 1, hslice_eq 1⟩, fun q hqp hq₀ hq₁ ↦ ?_⟩
-  rw [hslice q hqp.symm]
-  refine Set.image_eq_empty.2 (Set.eq_empty_of_forall_notMem fun j hj ↦ ?_)
-  fin_cases j
-  · exact hq₀ hj.symm
-  · exact hq₁ hj.symm
+    ⟨w 1, hslice_eq 1⟩, hempty⟩
 
 namespace IsMorseSmale
 
@@ -440,30 +454,14 @@ private theorem exists_signedMorseBoundary_single_eq (hf : IsMorse 𝓘(ℝ, E) 
       (𝔬.augmentationSign q₀ : R) * c₀ + 𝔬.augmentationSign q₁ * c₁ = 0 ∧
       hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p 1) =
         Finsupp.single q₀ c₀ + Finsupp.single q₁ c₁ := by
-  have hpq {c : criticalPoints 𝓘(ℝ, E) f} (hc : manifoldMorseIndex 𝓘(ℝ, E) f c = 0) :
-      (p : M) ≠ c := fun he ↦ by
-    rw [← Subtype.ext he, hpi] at hc
-    exact one_ne_zero hc
   have hb01 : b 0 ≠ b 1 := fun he ↦ hQ (Subtype.ext (hb₀.trans (he.trans hb₁.symm)))
   -- Each end is reached by exactly one trajectory, and no other point by any.
-  have hs₀ : hX.morseTrajectorySlice p q₀ = {w 0} := by
-    rw [hslice _ (hpq hq₀), hb₀]
-    simp [show {j : Fin 2 | b j = b 0} = {0} from
-      Set.ext fun j ↦ by fin_cases j <;> simp [hb01.symm]]
-  have hs₁ : hX.morseTrajectorySlice p q₁ = {w 1} := by
-    rw [hslice _ (hpq hq₁), hb₁]
-    simp [show {j : Fin 2 | b j = b 1} = {1} from
-      Set.ext fun j ↦ by fin_cases j <;> simp [hb01]]
-  have hempty (q : M) (hqp : q ≠ p) (h₀ : q ≠ q₀) (h₁ : q ≠ q₁) :
-      hX.morseTrajectorySlice p q = ∅ := by
-    rw [hslice q (Ne.symm hqp)]
-    refine Set.image_eq_empty.2 (Set.eq_empty_of_forall_notMem fun j hj ↦ ?_)
-    fin_cases j
-    exacts [h₀ (hb₀.trans hj).symm, h₁ (hb₁.trans hj).symm]
+  obtain ⟨hs, hempty⟩ := hX.morseTrajectorySlice_eq_singleton_and_eq_empty hpi
+    (fun i ↦ by fin_cases i; exacts [hb₀ ▸ hq₀, hb₁ ▸ hq₁]) hb01 hslice
   obtain ⟨hc₀, hsum, hzero⟩ := hX.signedMorseBoundaryCoeff_of_morseTrajectorySlice hf hE 𝔬 hpi
-    hQ hq₀ ⟨w 0, hs₀⟩ hempty
+    hQ hq₀ ⟨w 0, hb₀ ▸ hs 0⟩ fun q h h₀ h₁ ↦ hempty q h (hb₀ ▸ h₀) (hb₁ ▸ h₁)
   obtain ⟨hc₁, -, -⟩ := hX.signedMorseBoundaryCoeff_of_morseTrajectorySlice hf hE 𝔬 hpi
-    hQ.symm hq₁ ⟨w 1, hs₁⟩ fun q h h₁ h₀ ↦ hempty q h h₀ h₁
+    hQ.symm hq₁ ⟨w 1, hb₁ ▸ hs 1⟩ fun q h h₁ h₀ ↦ hempty q h (hb₀ ▸ h₀) (hb₁ ▸ h₁)
   refine ⟨hX.signedMorseBoundaryCoeff 𝔬 p q₀, hX.signedMorseBoundaryCoeff 𝔬 p q₁,
     by rcases hc₀ with h | h <;> simp [h], by rcases hc₁ with h | h <;> simp [h], ?_, ?_⟩
   · have := congrArg (Int.cast : ℤ → R) hsum
@@ -511,12 +509,10 @@ private theorem augmentationSign_mul_eq_of_comp_signedMorseBoundary_eq_zero
       exact one_ne_zero hc
     obtain ⟨i, hi⟩ := hX.exists_eq_of_mem_unstableSet_inter_stableSet hf hp hpi hb hwmem hw1 hcp hy
     exact ⟨i, Subtype.ext hi⟩
-  set κ : criticalPoints 𝓘(ℝ, E) f → R :=
-    fun c ↦ (𝔬.augmentationSign c : R) * η (Finsupp.single c 1) with hκ
-  suffices key : κ (B 0) = κ (B 1) by
+  suffices key : (𝔬.augmentationSign (B 0) : R) * η (Finsupp.single (B 0) 1) =
+      (𝔬.augmentationSign (B 1) : R) * η (Finsupp.single (B 1) 1) by
     obtain ⟨i, rfl⟩ := hend hq hy
     obtain ⟨j, rfl⟩ := hend hq' hy'
-    change κ (B i) = κ (B j)
     fin_cases i <;> fin_cases j
     exacts [rfl, key, key.symm, rfl]
   by_cases h01 : B 0 = B 1
@@ -524,14 +520,11 @@ private theorem augmentationSign_mul_eq_of_comp_signedMorseBoundary_eq_zero
   -- The ends differ: the boundary of `p` is `c₀ B₀ + c₁ B₁`, and `η` vanishes on it.
   obtain ⟨c₀, c₁, hc₀, hc₁, hsum, hbd⟩ := hX.exists_signedMorseBoundary_single_eq hf hE 𝔬 R hpi
     h01 (hb 0).2 (hb 1).2 rfl rfl hslice
-  have hlin (r : criticalPoints 𝓘(ℝ, E) f) (s : R) :
-      η (Finsupp.single r s) = s * η (Finsupp.single r 1) := by
-    have h := map_smul η s (Finsupp.single r 1)
-    rwa [Finsupp.smul_single_one, smul_eq_mul] at h
   have hcoc : c₀ * η (Finsupp.single (B 0) 1) + c₁ * η (Finsupp.single (B 1) 1) = 0 := by
     have h := LinearMap.congr_fun hη₀ (Finsupp.single p 1)
-    rwa [LinearMap.comp_apply, hbd, map_add, hlin, hlin (B 1), LinearMap.zero_apply] at h
-  simp only [hκ]
+    rwa [LinearMap.comp_apply, hbd, map_add, ← Finsupp.smul_single_one (B 0) c₀,
+      ← Finsupp.smul_single_one (B 1) c₁, map_smul, map_smul, smul_eq_mul, smul_eq_mul,
+      LinearMap.zero_apply] at h
   linear_combination ((𝔬.augmentationSign (B 0) : R) * c₀) * hcoc -
     (c₁ * η (Finsupp.single (B 1) 1)) * hsum -
     (𝔬.augmentationSign (B 0) : R) * η (Finsupp.single (B 0) 1) * hc₀ +
@@ -665,16 +658,13 @@ theorem eq_smul_signedMorseAugmentation_of_finrank_eq_one (hf : IsMorse 𝓘(ℝ
     hX.forall_of_finrank_eq_one hf hE (fun p q q' hpi hq hq' hy hy' hPq ↦
       (hX.augmentationSign_mul_eq_of_comp_signedMorseBoundary_eq_zero hf hE 𝔬 hη₀ hpi hq' hq hy'
         hy).trans hPq) hq₀ rfl hx
-  have hlin (r : criticalPoints 𝓘(ℝ, E) f) (s : R) :
-      η (Finsupp.single r s) = s * η (Finsupp.single r 1) := by
-    have h := map_smul η s (Finsupp.single r 1)
-    rwa [Finsupp.smul_single_one, smul_eq_mul] at h
   -- So `η(x) = ε(x) ε(q₀) η(q₀)` at every critical point `x` of index `0`, as `ε(x)² = 1`.
-  refine Finsupp.lhom_ext fun x s ↦ ?_
-  rw [hlin, LinearMap.smul_apply, MorseOrientation.signedMorseAugmentation_single, smul_eq_mul]
+  refine Finsupp.lhom_ext' fun x ↦ LinearMap.ext_ring ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.smul_apply,
+    MorseOrientation.signedMorseAugmentation_single, smul_eq_mul, one_mul]
   by_cases hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 0
-  · linear_combination (s * (𝔬.augmentationSign x : R)) * hconst x hx -
-      s * η (Finsupp.single x 1) * 𝔬.augmentationSign_mul_self (R := R) hx
+  · linear_combination (𝔬.augmentationSign x : R) * hconst x hx -
+      η (Finsupp.single x 1) * 𝔬.augmentationSign_mul_self (R := R) hx
   · rw [hη x hx, 𝔬.augmentationSign_of_morseIndex_ne_zero hx]
     simp
 

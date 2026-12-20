@@ -112,39 +112,34 @@ theorem exists_eq_comp_signedMorseBoundary_circleCosTwo (hδ : 0 < δ)
   -- Since `[S¹]` is a cycle, `σ₀ c₀ + σ₁ c₁ = 0`.
   have hcyc : σ 0 * c 0 + σ 1 * c 1 = 0 :=
     fundamentalSign_mul_signedMorseBoundaryCoeff_add_circleCosTwo hδ hX 𝔬 oS hf R
-  have hlin (p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r)) (s : R) :
-      α (Finsupp.single p s) = s * α (Finsupp.single p 1) := by
-    have h := map_smul α s (Finsupp.single p 1)
-    rwa [Finsupp.smul_single_one, smul_eq_mul] at h
   have hα₀' : σ 0 * a 0 + σ 1 * a 1 = 0 := by
-    rwa [hS, map_add, hlin _ (σ 0), hlin _ (σ 1)] at hα₀
+    rwa [hS, map_add, ← Finsupp.smul_single_one _ (σ 0), ← Finsupp.smul_single_one _ (σ 1),
+      map_smul, map_smul, smul_eq_mul, smul_eq_mul] at hα₀
   refine ⟨(a 1 * c 1) • FunLike.evalLinearMap R (_ →₀ R) q₀, fun p hp ↦ ?_,
-    Finsupp.lhom_ext fun x b ↦ ?_⟩
+    Finsupp.lhom_ext' fun x ↦ LinearMap.ext_ring ?_⟩
   · have hpq : p ≠ q₀ := by
       rintro rfl
       exact hp (manifoldMorseIndex_circleCosTwoMinCrit hδ r 0)
     simp [hpq]
   obtain ⟨j, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
-  · rw [hlin]
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply, FunLike.evalLinearMap_apply,
-      signedMorseBoundary_single_apply, smul_eq_mul]
+  · simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.smul_apply,
+      FunLike.evalLinearMap_apply, signedMorseBoundary_single_apply, smul_eq_mul, one_mul]
     -- The values at `p₀` and `p₁`, with `σ₀ a₀ + σ₁ a₁ = 0` and `σ₀ c₀ + σ₁ c₁ = 0`; `change`
     -- folds the values into the local abbreviations `a` and `c`.
     match j with
     | 0 =>
-      change b * a 0 = a 1 * c 1 * (b * c 0)
-      linear_combination b * (σ 0 * hα₀' - a 1 * σ 0 * c 1 * hcyc + a 1 * σ 0 * σ 1 * hc 1 +
-        a 1 * c 0 * c 1 * hσ 0 - a 0 * hσ 0)
+      change a 0 = a 1 * c 1 * c 0
+      linear_combination σ 0 * hα₀' - a 1 * σ 0 * c 1 * hcyc + a 1 * σ 0 * σ 1 * hc 1 +
+        a 1 * c 0 * c 1 * hσ 0 - a 0 * hσ 0
     | 1 =>
-      change b * a 1 = a 1 * c 1 * (b * c 1)
-      linear_combination -(b * a 1 * hc 1)
+      change a 1 = a 1 * c 1 * c 1
+      linear_combination -(a 1 * hc 1)
   · have hx : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMinCrit δ r j) = 0 :=
       manifoldMorseIndex_circleCosTwoMinCrit hδ r j
     have hcoeff : hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMinCrit δ r j) q₀ = 0 :=
       signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by
         rw [hx, manifoldMorseIndex_circleCosTwoMinCrit hδ]; exact zero_ne_one)
-    rw [hlin, hα _ (by rw [hx]; exact zero_ne_one)]
-    simp [hcoeff]
+    simp [hα _ (by rw [hx]; exact zero_ne_one), hcoeff]
 
 
 /-- **Forms of degree zero killing boundaries are multiples of the augmentation on the circle.**
