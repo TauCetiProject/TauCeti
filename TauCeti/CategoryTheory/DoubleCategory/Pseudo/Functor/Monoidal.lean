@@ -30,7 +30,7 @@ tight frames is needed.
 
 public section
 
-universe u₁ u₂ v₁ v₂ w₁ w₂
+universe u₁ u₂ u₃ v₁ v₂ v₃ w₁ w₂ w₃
 
 open CategoryTheory MonoidalCategory
 open TauCeti PseudoDoubleCategoryStruct
@@ -159,6 +159,49 @@ theorem toLaxDoubleFunctor_mapComp (F : LaxMonoidalFunctor C E)
     (F.toLaxDoubleFunctor : LaxDoubleFunctor
       (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)).mapComp m n =
       Functor.LaxMonoidal.μ F.toFunctor m n := (rfl)
+
+/-- The monoidal identity functor induces the identity double functor. -/
+@[simp]
+theorem toLaxDoubleFunctor_id :
+    ((of (𝟭 C)).toLaxDoubleFunctor : LaxDoubleFunctor
+      (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₁} C)) =
+        LaxDoubleFunctor.id (MonoidalDouble.{u₁} C) := by
+  apply LaxDoubleFunctor.hext
+  · apply PrelaxDoubleFunctor.hext
+    · exact Functor.hext (fun _ ↦ Subsingleton.elim _ _)
+        (fun _ _ _ ↦ heq_of_eq (Subsingleton.elim _ _))
+    · intro a b m
+      rfl
+    · intro a b c d m n f g α
+      rfl
+  · intro a
+    rfl
+  · intro a b c m n
+    rfl
+
+variable {K : Type w₃} [Category.{v₃} K] [MonoidalCategory K]
+
+/-- The double construction preserves composition, including the lax comparison cells. -/
+-- Use explicit rewriting: the intermediate tight universe occurs only on the right-hand side.
+theorem toLaxDoubleFunctor_comp (F : LaxMonoidalFunctor C E) (G : LaxMonoidalFunctor E K) :
+    ((of (F.toFunctor ⋙ G.toFunctor)).toLaxDoubleFunctor : LaxDoubleFunctor
+      (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₃} K)) =
+        (F.toLaxDoubleFunctor : LaxDoubleFunctor
+          (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)).comp G.toLaxDoubleFunctor := by
+  apply LaxDoubleFunctor.hext
+  · rfl
+  · intro a
+    apply heq_of_eq
+    rw [LaxDoubleFunctor.comp_mapUnit]
+    -- The intermediate tight object is the unique object of the monoidal double.
+    erw [MonoidalDouble.globular_comp, PrelaxDoubleFunctor.mapGlobular_monoidalDouble]
+    rfl
+  · intro a b c m n
+    apply heq_of_eq
+    rw [LaxDoubleFunctor.comp_mapComp]
+    -- Identify globular composition in the target with composition in K.
+    erw [MonoidalDouble.globular_comp, PrelaxDoubleFunctor.mapGlobular_monoidalDouble]
+    rfl
 
 end CategoryTheory.LaxMonoidalFunctor
 
