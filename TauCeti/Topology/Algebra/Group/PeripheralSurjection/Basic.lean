@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Maps.Basic
-public import TauCeti.GroupTheory.GroupAction.PeripheralSurjection
+public import TauCeti.GroupTheory.GroupAction.PeripheralSurjection.Basic
 
 /-!
 # Continuous surjections nontrivial on a peripheral set
