@@ -163,8 +163,8 @@ private theorem integral_cos_two_mul_mul_cos_half (i : ℕ) :
   have h₂ : sin ((2 * i + 1) * (π / 2)) = (-1) ^ i := by
     rw [← cos_nat_mul_pi, ← sin_add_pi_div_two]
     ring_nf
-  rw [h₁, h₂, show (4 * i ^ 2 - 1 : ℝ) = (2 * i - 1) * (2 * i + 1) by ring, mul_zero, mul_zero,
-    sin_zero, smul_eq_mul, smul_eq_mul]
+  rw [h₁, h₂, show (4 * i ^ 2 - 1 : ℝ) = (2 * i - 1) * (2 * i + 1) by ring]
+  simp only [mul_zero, sin_zero, smul_eq_mul]
   field_simp
   ring
 

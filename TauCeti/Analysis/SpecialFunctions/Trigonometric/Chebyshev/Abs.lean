@@ -22,7 +22,7 @@ polynomials of degree at most `n`. At `n = 0` this bound is negative and holds t
 
 * `TauCeti.chebyshevCoeff_abs_zero`, `TauCeti.chebyshevCoeff_abs_two_mul`,
   `TauCeti.chebyshevCoeff_abs_two_mul_add_one`: the Chebyshev coefficients of `|x|`.
-* `TauCeti.chebyshevProj_abs_zero`: the value `2/(π(2⌊n/2⌋ + 1))` of the Chebyshev projection
+* `TauCeti.chebyshevProj_abs_apply_zero`: the value `2/(π(2⌊n/2⌋ + 1))` of the Chebyshev projection
   of degree `n` of `|x|` at `x = 0`.
 * `TauCeti.le_bestApproxError_abs`: `1/(2π(2n - 1)) ≤ Eₙ(|x|)` on `[-1, 1]`.
 
@@ -62,7 +62,7 @@ theorem chebyshevCoeff_abs_two_mul_add_one (i : ℕ) :
 
 /-- The Chebyshev projections of `|x|` of degrees `2m` and `2m + 1` both take the value
 `2/(π(2m + 1))` at `0`. -/
-private theorem chebyshevProj_abs_zero_aux (m : ℕ) :
+private theorem chebyshevProj_abs_apply_zero_aux (m : ℕ) :
     chebyshevProj (fun y : ℝ ↦ |y|) (2 * m) 0 = 2 / (π * (2 * m + 1)) ∧
       chebyshevProj (fun y : ℝ ↦ |y|) (2 * m + 1) 0 = 2 / (π * (2 * m + 1)) := by
   have hodd (m : ℕ) : chebyshevProj (fun y : ℝ ↦ |y|) (2 * m + 1) 0 =
@@ -77,11 +77,14 @@ private theorem chebyshevProj_abs_zero_aux (m : ℕ) :
     have hterm : (Chebyshev.T ℝ (2 * (m + 1) : ℕ)).eval 0 *
         chebyshevCoeff (fun y : ℝ ↦ |y|) (2 * (m + 1)) =
           -(4 / (π * ((2 * m + 1) * (2 * m + 3)))) := by
-      rw [chebyshevCoeff_abs_two_mul (by omega), Nat.cast_mul, Nat.cast_two,
-        Chebyshev.T_eval_two_mul_zero, Int.cast_negOnePow_natCast, mul_div_assoc', mul_left_comm,
-        ← pow_add, Odd.neg_one_pow ⟨m + 1, by ring⟩]
+      have hsign : (-1 : ℝ) ^ (m + 1) * (-1) ^ (m + 2) = -1 := by
+        rw [← pow_add]
+        exact Odd.neg_one_pow ⟨m + 1, by ring⟩
+      rw [chebyshevCoeff_abs_two_mul (by omega)]
+      simp only [Nat.cast_mul, Nat.cast_two]
+      rw [Chebyshev.T_eval_two_mul_zero, Int.cast_negOnePow_natCast]
       push_cast
-      ring
+      linear_combination 4 / (π * ((2 * m + 1) * (2 * m + 3))) * hsign
     have heven : chebyshevProj (fun y : ℝ ↦ |y|) (2 * (m + 1)) 0 = 2 / (π * (2 * (m + 1) + 1)) := by
       rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, chebyshevProj_succ, ih.2,
         show 2 * m + 1 + 1 = 2 * (m + 1) by ring, smul_eq_mul, hterm]
@@ -91,13 +94,13 @@ private theorem chebyshevProj_abs_zero_aux (m : ℕ) :
 
 /-- The Chebyshev projection of degree `n` of `|x|` takes the value `2/(π(2⌊n/2⌋ + 1))` at
 `x = 0`. -/
-theorem chebyshevProj_abs_zero (n : ℕ) :
+theorem chebyshevProj_abs_apply_zero (n : ℕ) :
     chebyshevProj (fun y : ℝ ↦ |y|) n 0 = 2 / (π * (2 * ((n / 2 : ℕ) : ℝ) + 1)) := by
   obtain ⟨m, rfl | rfl⟩ := n.even_or_odd'
   · rw [show 2 * m / 2 = m by omega]
-    exact (chebyshevProj_abs_zero_aux m).1
+    exact (chebyshevProj_abs_apply_zero_aux m).1
   · rw [show (2 * m + 1) / 2 = m by omega]
-    exact (chebyshevProj_abs_zero_aux m).2
+    exact (chebyshevProj_abs_apply_zero_aux m).2
 
 /-- The error of best uniform approximation of `|x|` on `[-1, 1]` by polynomials of degree at
 most `n` is at least `1/(2π(2n - 1))`. For `n = 0` the left side is negative. -/
@@ -116,7 +119,7 @@ theorem le_bestApproxError_abs (n : ℕ) :
       2 / (π * (2 * (n : ℝ) - 1)) ≤ chebyshevProj (fun y : ℝ ↦ |y|) k 0 := by
     have hk2 : 2 * (k / 2) + 2 ≤ 2 * n := by have := (mem_Ico.mp hkn).2; omega
     have hk2' : 2 * ((k / 2 : ℕ) : ℝ) + 2 ≤ 2 * n := by exact_mod_cast hk2
-    rw [chebyshevProj_abs_zero]
+    rw [chebyshevProj_abs_apply_zero]
     gcongr
     linarith
   have hmean : 2 / (π * (2 * (n : ℝ) - 1)) ≤ valleePoussinMean (fun y : ℝ ↦ |y|) n 0 := by
