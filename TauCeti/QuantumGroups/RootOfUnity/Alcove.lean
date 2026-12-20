@@ -290,17 +290,24 @@ theorem finite_levelAlcove_of_corootKer_eq_bot (h : P.corootKer = ⊥) (ℓ : �
     (LinearMap.ker_eq_bot.mp (by rw [Submodule.ker_mkQ, h])).injOn
 
 /-- **A nonempty alcove is finite exactly in the semisimple case**: if a nonzero weight `z` is
-killed by every coroot, the alcove contains `λ + n z` for every `λ ∈ C_ℓ` and every `n`, so a
-nonempty `C_ℓ` is infinite. -/
-theorem finite_levelAlcove_iff [IsAddTorsionFree M] {ℓ : ℕ} (hne : (b.levelAlcove ℓ).Nonempty) :
+killed by every coroot, the alcove contains `λ + n z` for every `λ ∈ C_ℓ` and every `n`, and these
+are distinct since `M` is dual to `N`, so a nonempty `C_ℓ` is infinite. -/
+theorem finite_levelAlcove_iff {ℓ : ℕ} (hne : (b.levelAlcove ℓ).Nonempty) :
     (b.levelAlcove ℓ).Finite ↔ P.corootKer = ⊥ := by
   refine ⟨fun hfin ↦ ?_, fun h ↦ b.finite_levelAlcove_of_corootKer_eq_bot h ℓ⟩
   by_contra hne'
   obtain ⟨z, hz, hz0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne'
   obtain ⟨x, hx⟩ := hne
+  -- `z` pairs nontrivially with some `y`, which separates the multiples of `z`.
+  obtain ⟨y, hy⟩ : ∃ y, P.toLinearMap z y ≠ 0 := by
+    by_contra! H
+    exact hz0 ((LinearMap.IsPerfPair.bijective_left P.toLinearMap).injective
+      (by ext y; simpa using H y))
   refine Set.infinite_of_injective_forall_mem (f := fun n : ℕ ↦ x + n • z) (fun m n hmn ↦ ?_)
     (fun n ↦ (add_mem_levelAlcove_iff (nsmul_mem hz n)).mpr hx) hfin
-  exact IsAddTorsionFree.nsmul_left_injective hz0 (add_left_cancel hmn)
+  have h := congrArg (fun v ↦ P.toLinearMap v y) (add_left_cancel hmn)
+  simp only [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul] at h
+  exact_mod_cast mul_right_cancel₀ hy h
 
 omit [P.IsIrreducible] in
 /-- **The alcove in semisimple rank one**: when the base has a single simple root `α`, the
