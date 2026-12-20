@@ -7,17 +7,17 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.HatExtension
 public import TauCeti.Analysis.Fourier.Multiplier.Mihlin
-import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Hat
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # Mihlin bounds for tensor hat interpolation
 
 The tensor hat interpolant of an operator-valued lattice symbol satisfies an isotropic
 Mihlin bound whenever its weighted mixed inward differences have Rademacher bounds.
-The total bound increases by at most `2 ^ n` in dimension `n`. This connects discrete
-symbol estimates to the Euclidean multiplier class, retaining the value at zero.
+The Mihlin bound is at most `2 ^ n` times the sum of the lattice bounds in dimension `n`.
+This connects discrete symbol estimates to the Euclidean multiplier class, retaining the
+value at zero.
 
 The interpolant is continuous everywhere. Its mixed derivatives are smooth off the
 integer coordinate hyperplanes; only finitely many of these intersect each Whitney cube.
@@ -76,15 +76,12 @@ private theorem isMihlinFamily_interp {p : ℝ} (hp : 1 ≤ p)
   · exact (contDiffAt_coordinateDeriv_interp a _ (hgrid hξ)).continuousAt.continuousWithinAt
   · have hd := (contDiffAt_coordinateDeriv_interp a (A.sort (· ≤ ·)) (hgrid hξ)).differentiableAt
       (by simp)
-    have hc : HasDerivAt (fun t : ℝ ↦ ξ + t • EuclideanSpace.single i 1)
-        (EuclideanSpace.single i 1) 0 :=
-      by simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (EuclideanSpace.single i 1)).const_add ξ
     have heq : coordinateDeriv (i :: A.sort (· ≤ ·)) (interp 1 a) ξ = D (insert i A) ξ := by
       apply coordinateDeriv_interp_eq_of_toFinset_eq 1 a
         (by simpa using And.intro hi (Finset.sort_nodup A (· ≤ ·)))
         (Finset.sort_nodup (insert i A) (· ≤ ·))
         (by simp) (hgrid hξ)
-    have hline := hd.hasFDerivAt.comp_hasDerivAt_of_eq 0 hc (by simp)
+    have hline := hd.hasFDerivAt.hasLineDerivAt (EuclideanSpace.single i 1)
     rw [← coordinateDeriv_cons, heq] at hline
     exact hline
   · have hglobal := (hderiv (A.sort (· ≤ ·)) (Finset.sort_nodup _ _)).closedBall_smul hp
@@ -94,18 +91,16 @@ private theorem isMihlinFamily_interp {p : ℝ} (hp : 1 ≤ p)
     set η := (2 : ℝ) ^ k • ξ
     have hw : ‖WithLp.ofLp η‖ ^ A.card ≤ ‖η‖ ^ A.card :=
       pow_le_pow_left₀ (norm_nonneg _) (PiLp.norm_ofLp_le η) _
-    by_cases hz : ‖η‖ ^ A.card = 0
-    · have hzero : ‖WithLp.ofLp η‖ ^ A.card = 0 := le_antisymm (hw.trans_eq hz) (by positivity)
-      refine ⟨0, by simp, _, ⟨η, ?_, rfl⟩, ?_⟩
-      · exact not_int_of_mem_mihlinRegularSet_hatMihlinCuts hk
-      · simp [hzero]
-    · refine ⟨((‖WithLp.ofLp η‖ ^ A.card / ‖η‖ ^ A.card : ℝ) : ℂ), ?_, _,
-        ⟨η, not_int_of_mem_mihlinRegularSet_hatMihlinCuts hk, rfl⟩, ?_⟩
-      · rw [Metric.mem_closedBall, dist_zero_right, Complex.norm_real, Real.norm_eq_abs,
-          abs_of_nonneg (by positivity)]
-        exact div_le_one_of_le₀ hw (by positivity)
-      · dsimp only
-        rw [Complex.coe_smul, smul_smul, div_mul_cancel₀ _ hz]
+    have hwc : (↑(‖WithLp.ofLp η‖ ^ A.card) : ℂ) ∈
+        Metric.closedBall 0 (‖η‖ ^ A.card) := by
+      simpa only [Metric.mem_closedBall, dist_zero_right, Complex.norm_real,
+        Real.norm_of_nonneg (pow_nonneg (norm_nonneg (WithLp.ofLp η)) _)] using hw
+    rw [← smul_unitClosedBall_of_nonneg (pow_nonneg (norm_nonneg η) A.card),
+      Set.mem_smul_set] at hwc
+    obtain ⟨c, hc, hceq⟩ := hwc
+    refine ⟨c, hc, _, ⟨η, not_int_of_mem_mihlinRegularSet_hatMihlinCuts hk, rfl⟩, ?_⟩
+    dsimp only
+    rw [smul_comm c, ← smul_assoc, hceq, Complex.coe_smul]
 
 /-- Weighted mixed inward-difference bounds on a lattice symbol give its tensor hat
 interpolant an isotropic Mihlin bound of at most `2 ^ n` times their sum. The lattice
