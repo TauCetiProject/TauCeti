@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Count.Basic
-import TauCeti.Topology.Algebra.Group.Quotient.Covering
+import TauCeti.Topology.Covering.Quotient
 
 /-!
 # Periodic means via orbit cutoffs
@@ -135,20 +135,6 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   (Γ : Subgroup G) [DiscreteTopology Γ] [CompactSpace (G ⧸ Γ)] [Γ.Normal]
   (μ : Measure G) [μ.IsHaarMeasure]
 
-/-- The quotient map `G → G ⧸ Γ` by a discrete subgroup is a local homeomorphism. -/
-@[to_additive]
-private theorem isLocalHomeomorph_mk
-    {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    (Γ : Subgroup G) [DiscreteTopology Γ] :
-    IsLocalHomeomorph (QuotientGroup.mk : G → G ⧸ Γ) := by
-  have hbot_inj : Function.Injective (QuotientGroup.mk : G → G ⧸ (⊥ : Subgroup G)) :=
-    fun x y h ↦ by simpa [QuotientGroup.eq, inv_mul_eq_one] using h
-  have hbot_loc : IsLocalHomeomorph (QuotientGroup.mk : G → G ⧸ (⊥ : Subgroup G)) :=
-    (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap QuotientGroup.continuous_mk hbot_inj
-      (QuotientGroup.isOpenMap_coe (N := ⊥))).isLocalHomeomorph
-  exact (Subgroup.isLocalHomeomorph_quotientMapOfLE (bot_le : (⊥ : Subgroup G) ≤ Γ)
-    (isOpen_discrete _)).comp hbot_loc
-
 omit [CompactSpace (G ⧸ Γ)] in
 /-- Descent of `AEStronglyMeasurable` along `QuotientGroup.mk` for a countable discrete normal
 subgroup, using a Borel section of the local homeomorphism `QuotientGroup.mk` and countable
@@ -163,7 +149,7 @@ private theorem aestronglyMeasurable_of_comp_mk {E : Type*} [NormedAddCommGroup 
   set π : G → G ⧸ Γ := QuotientGroup.mk
   have hπ_meas : Measurable π := QuotientGroup.continuous_mk.measurable
   obtain ⟨s, hs_meas, hs_ri⟩ :=
-    (Γ.isLocalHomeomorph_mk).exists_measurable_rightInverse QuotientGroup.mk_surjective
+    Γ.isLocalHomeomorph_quotientMk.exists_measurable_rightInverse QuotientGroup.mk_surjective
   obtain ⟨h, hh_meas, hh_ae⟩ := hg
   obtain ⟨S, hSN, hS_meas, hS_null⟩ := exists_measurable_superset_of_null (ae_iff.mp hh_ae)
   set S₀ : Set G := ⋂ γ : Γ, (fun x : G ↦ (γ : G) * x) ⁻¹' S
@@ -278,51 +264,6 @@ theorem quotientMean_eq_inv_cutoffMeasure_smul_integral
   · rw [Γ.quotientMean_def, integral_of_not_completeSpace hE, integral_of_not_completeSpace hE,
       smul_zero]
 
-end QuotientMean
-
-end Subgroup
-
-namespace AddSubgroup
-
-private theorem hasAddFundamentalDomain_left_aux
-    {A : Type*} [AddGroup A] [TopologicalSpace A] [IsTopologicalAddGroup A] [LocallyCompactSpace A]
-    [SecondCountableTopology A] [T2Space A] [MeasurableSpace A] [BorelSpace A]
-    (Λ : AddSubgroup A) [DiscreteTopology Λ] (ν : Measure A) :
-    HasAddFundamentalDomain Λ A ν := by
-  let : TopologicalSpace (Multiplicative A) := ‹TopologicalSpace A›
-  let : MeasurableSpace (Multiplicative A) := ‹MeasurableSpace A›
-  have : T2Space (Multiplicative A) := ‹T2Space A›
-  have : LocallyCompactSpace (Multiplicative A) := ‹LocallyCompactSpace A›
-  have : SecondCountableTopology (Multiplicative A) := ‹SecondCountableTopology A›
-  have : IsTopologicalGroup (Multiplicative A) :=
-    { continuous_mul := continuous_add (M := A)
-      continuous_inv := continuous_neg (G := A) }
-  have : OpensMeasurableSpace (Multiplicative A) := inferInstanceAs (OpensMeasurableSpace A)
-  have : DiscreteTopology Λ.toSubgroup := ‹DiscreteTopology Λ›
-  obtain ⟨s, hs⟩ := (Λ.toSubgroup.hasFundamentalDomain_mul_left
-    (ν : Measure (Multiplicative A))).ExistsIsFundamentalDomain
-  exact ⟨s, hs.nullMeasurableSet, hs.ae_covers, hs.aedisjoint⟩
-
-end AddSubgroup
-
-namespace Subgroup
-
-private theorem hasFundamentalDomain_left_aux
-    {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
-    [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
-    (Γ : Subgroup G) [DiscreteTopology Γ] (μ : Measure G) :
-    HasFundamentalDomain Γ G μ :=
-  Γ.hasFundamentalDomain_mul_left μ
-
-attribute [to_additive existing] hasFundamentalDomain_left_aux
-
-section Covolume
-
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
-  [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
-  (Γ : Subgroup G) [DiscreteTopology Γ] [CompactSpace (G ⧸ Γ)] [Γ.Normal]
-  (μ : Measure G) [μ.IsHaarMeasure]
-
 /-- **Periodic mean formula in terms of the covolume.** If `f : G → E` is `μ`-integrable and
 `∑' γ : Γ, f (γ * x) = F x` for every `x : G`, then
 `Γ.quotientMean F = (MeasureTheory.covolume Γ G μ).toReal⁻¹ • ∫ x, f x ∂μ`. -/
@@ -336,10 +277,10 @@ theorem quotientMean_eq_inv_covolume_smul_integral
     Γ.quotientMean F = (MeasureTheory.covolume Γ G μ).toReal⁻¹ • ∫ x, f x ∂μ := by
   have : Countable Γ := Γ.countable_of_discreteTopology
   have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
-  have : HasFundamentalDomain Γ G μ := Γ.hasFundamentalDomain_left_aux μ
+  have : HasFundamentalDomain Γ G μ := Γ.hasFundamentalDomain_mul_left μ
   rw [Γ.quotientMean_eq_inv_cutoffMeasure_smul_integral μ hf hsum, Measure.real_def,
     Subgroup.cutoffMeasure, MeasureTheory.cutoffMeasure_univ_eq_covolume]
 
-end Covolume
+end QuotientMean
 
 end Subgroup
