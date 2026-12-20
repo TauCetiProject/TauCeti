@@ -12,7 +12,6 @@ import Mathlib.RingTheory.TensorProduct.Nontrivial
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.Quotient.Operations
-import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # Tensor products of local algebras over a local ring
@@ -68,13 +67,11 @@ theorem algebraMap_quotient_surjective_of_map_maximalIdeal_le {I : Ideal (A ⊗[
     (hI : (maximalIdeal B).map (algebraMap B (A ⊗[R] B)) ≤ I) :
     Function.Surjective (algebraMap A ((A ⊗[R] B) ⧸ I)) := by
   have h : Function.Surjective (algebraMap R (B ⧸ maximalIdeal B)) := by
-    intro x
-    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨r, hr⟩ := hres.comp (residue_surjective (R := R)) (residue B b)
-    refine ⟨r, ?_⟩
-    rw [Function.comp_apply, ResidueField.algebraMap_residue] at hr
-    rw [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq]
-    exact TauCeti.residue_eq_residue_iff.mp hr
+    have hs := hres.comp (residue_surjective (R := R))
+    simp only [Function.comp_def, ResidueField.algebraMap_residue, residue_def (R := B),
+      Ideal.Quotient.mk_algebraMap] at hs
+    unfold ResidueField at hs
+    exact hs
   let e := tensorQuotientEquiv (R := R) A B A (maximalIdeal B)
   have hA : Function.Surjective (algebraMap A (A ⊗[R] (B ⧸ maximalIdeal B))) := by
     simpa only [Function.Surjective, includeLeft_apply, algebraMap_apply,
@@ -135,12 +132,10 @@ structure maps to the tensor product are local. -/
 theorem algebraMap_residueField_surjective [IsLocalRing (A ⊗[R] B)]
     [IsLocalHom (algebraMap A (A ⊗[R] B))] [IsLocalHom (algebraMap B (A ⊗[R] B))] :
     Function.Surjective (algebraMap (ResidueField A) (ResidueField (A ⊗[R] B))) := by
-  intro x
-  obtain ⟨y, rfl⟩ := residue_surjective x
-  obtain ⟨a, ha⟩ := algebraMap_quotient_surjective_of_map_maximalIdeal_le hres
-    (map_maximalIdeal_le (algebraMap B (A ⊗[R] B))) (Ideal.Quotient.mk _ y)
-  refine ⟨residue A a, ?_⟩
-  rw [ResidueField.algebraMap_residue, TauCeti.residue_eq_residue_iff]
-  rwa [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq] at ha
+  apply Function.Surjective.of_comp (g := residue A)
+  simp only [Function.comp_def, ResidueField.algebraMap_residue,
+    residue_def (R := A ⊗[R] B), Ideal.Quotient.mk_algebraMap]
+  unfold ResidueField
+  exact algebraMap_quotient_surjective_of_map_maximalIdeal_le hres (map_maximalIdeal_le _)
 
 end Algebra.TensorProduct

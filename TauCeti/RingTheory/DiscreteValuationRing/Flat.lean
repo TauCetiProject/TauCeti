@@ -36,20 +36,12 @@ and `TauCeti.IsRegularLocalRing.isDomain`. -/
 theorem of_flat_of_map_maximalIdeal_eq [IsLocalRing S] [IsNoetherianRing S] [IsDomain S]
     [Module.Flat R S] (h : (maximalIdeal R).map (algebraMap R S) = maximalIdeal S) :
     IsDiscreteValuationRing S := by
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  have hS : maximalIdeal S = Ideal.span {algebraMap R S π} := by
-    rw [← h, hπ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton]
-  -- `π` is a nonzerodivisor of `R`, so multiplication by it is injective on the flat module `S`.
-  have hπS : algebraMap R S π ≠ 0 := fun h0 ↦ by
-    have hreg : IsSMulRegular S π :=
-      Module.Flat.isSMulRegular_of_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hπ.ne_zero)
-    exact one_ne_zero (hreg (by simp [Algebra.smul_def, h0] : π • (1 : S) = π • 0))
-  have hfield : ¬IsField S := fun hS' ↦ hπS <| by
-    have : maximalIdeal S = ⊥ := (isField_iff_maximalIdeal_eq.mp hS')
-    rw [hS, Ideal.span_singleton_eq_bot] at this
-    exact this
-  have hprin : (maximalIdeal S).IsPrincipal := ⟨⟨_, hS⟩⟩
-  exact ((IsDiscreteValuationRing.TFAE S hfield).out 1 5).mpr hprin
+  have hfield : ¬IsField S := by
+    rw [isField_iff_maximalIdeal_eq, ← h]
+    exact Ideal.map_ne_bot_of_ne_bot (IsDiscreteValuationRing.not_a_field R)
+  apply ((IsDiscreteValuationRing.TFAE S hfield).out 1 5).mpr
+  rw [← h]
+  exact Submodule.IsPrincipal.map_ringHom _ (IsPrincipalIdealRing.principal _)
 
 /-- **A uniformizer remains a uniformizer in an unramified extension.** If `R → S` is a
 homomorphism of discrete valuation rings under which the maximal ideal of `R` generates the
