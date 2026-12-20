@@ -186,6 +186,7 @@ theorem taylorForm_smul (r : R) (P : MvPolynomial σ R) (s : ℕ) :
   by_cases h : d.degree = s <;> simp [h]
 
 /-- The Taylor form of a fixed order commutes with finite sums of polynomials. -/
+@[simp]
 theorem taylorForm_sum {ι : Type*} (t : Finset ι) (P : ι → MvPolynomial σ R) (s : ℕ) :
     taylorForm (∑ i ∈ t, P i) s = ∑ i ∈ t, taylorForm (P i) s := by
   ext1 d
