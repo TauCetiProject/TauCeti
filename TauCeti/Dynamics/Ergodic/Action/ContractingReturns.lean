@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.ReturnTime.Depth
 public import TauCeti.Dynamics.Ergodic.RestrictedReturns
 public import TauCeti.Topology.Algebra.GroupAction.LocalBox.Basic
+public import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.MeasureTheory.Group.ThickPart
 
@@ -32,57 +33,15 @@ if all small trajectories converge, recurrence forces their limit to be the iden
   and Proposition 9.3, pp. 381–383.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Set Filter MulAction TopologicalSpace
 open scoped Topology
 
-namespace TauCeti
-
-variable {G X : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
-  {T : X → X} {D : G → G} {B : Set X} {x y : X}
-
-/-- At each positive time there is a previous visit whose depth still
-controls the current time. -/
-private theorem exists_last_visit (hx : x ∈ B) (ho : ∃ᶠ n in atTop, T^[n] x ∈ B)
-    {n : ℕ} (hn : 0 < n) :
-    ∃ j < n, T^[j] x ∈ B ∧ n - j < returnDepth T B (T^[j] x) := by
-  classical
-  let P (i : ℕ) := T^[i] x ∈ B
-  let j := Nat.findGreatest P (n - 1)
-  have hj : j < n := by
-    have : j ≤ n - 1 := Nat.findGreatest_le _
-    omega
-  have hmem : T^[j] x ∈ B := Nat.findGreatest_spec (Nat.zero_le _) (show P 0 from hx)
-  refine ⟨j, hj, hmem, ?_⟩
-  obtain ⟨m, hnm, hm⟩ := frequently_atTop.mp ho n
-  have hfin : TauCeti.positiveReturnTime T B (T^[j] x) ≠ ⊤ := by
-    refine TauCeti.positiveReturnTime_ne_top_iff.mpr ⟨m - j, by omega, ?_⟩
-    rw [← Function.iterate_add_apply, Nat.sub_add_cancel (by omega)]
-    exact hm
-  have hlt : ((n - 1 - j : ℕ) : ℕ∞) < positiveReturnTime T B (T^[j] x) := by
-    refine lt_positiveReturnTime_iff.mpr fun i hi hle hret ↦ ?_
-    rw [← Function.iterate_add_apply] at hret
-    exact Nat.findGreatest_is_greatest (P := P) (show j < i + j by omega) (by omega) hret
-  rw [← ENat.natCast_toNat hfin, Nat.cast_lt] at hlt
-  rw [returnDepth_eq_of_mem hmem]
-  omega
-
-/-- Iterating an equivariant map also iterates the map on the acting scalars. -/
-theorem iterate_smul_of_equivariant {V Y : Type*} [SMul V Y] {S : Y → Y} {d : V → V}
-    (h : ∀ (v : V) (y : Y), S (v • y) = d v • S y)
-    (v : V) (y : Y) (n : ℕ) : S^[n] (v • y) = d^[n] v • S^[n] y := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [Function.iterate_succ_apply', ih, h,
-      Function.iterate_succ_apply', Function.iterate_succ_apply']
-
-end TauCeti
-
 open TauCeti in
 /-- Almost every point with discrete stabilizer has an injective orbit map if the
 dynamics contract the acting group. The transformation need only be conservative. -/
-theorem MeasureTheory.Conservative.ae_injective_smul_of_tendsto_iterate
+theorem MeasureTheory.Conservative.ae_smul_left_injective_of_tendsto_iterate
     {G X : Type*} [Group G] [TopologicalSpace G] [T2Space G] [LocallyCompactSpace G]
     [SecondCountableTopology G] [TopologicalSpace X] [T2Space X] [MeasurableSpace X]
     [OpensMeasurableSpace X] [MulAction G X] [ContinuousSMul G X]
@@ -135,61 +94,84 @@ def Tracks (T : X → X) (D : G → G) (B : Set X) (x y : X) : Prop :=
 
 variable {L}
 
+/-- Tracking records the simultaneous visit and the displacement bound at that visit. -/
+theorem tracks_iff : L.Tracks T D B x y ↔
+    ∀ n : ℕ, T^[n] x ∈ B → T^[n] y ∈ B ∧
+      ∀ j < returnDepth T B (T^[n] x), D^[j] (L.lift (T^[n] y) / L.lift (T^[n] x)) ∈ L.U :=
+  Iff.rfl
+
+/-- Separate proofs of simultaneous visits and displacement bounds give tracking. -/
+theorem Tracks.intro (hm : ∀ n : ℕ, T^[n] x ∈ B → T^[n] y ∈ B)
+    (hd : ∀ n : ℕ, T^[n] x ∈ B → ∀ j < returnDepth T B (T^[n] x),
+      D^[j] (L.lift (T^[n] y) / L.lift (T^[n] x)) ∈ L.U) :
+    L.Tracks T D B x y :=
+  tracks_iff.mpr fun n hn ↦ ⟨hm n hn, hd n hn⟩
+
+/-- At a visit of the first point, the second point also visits. -/
+theorem Tracks.mem_of_mem (h : L.Tracks T D B x y) (n : ℕ) (hn : T^[n] x ∈ B) :
+    T^[n] y ∈ B :=
+  (tracks_iff.mp h n hn).1
+
+/-- The displacement at a visit stays in the box up to the return depth. -/
+theorem Tracks.iterate_div_lift_mem_of_lt_returnDepth (h : L.Tracks T D B x y)
+    (n : ℕ) (hn : T^[n] x ∈ B) {j : ℕ} (hj : j < returnDepth T B (T^[n] x)) :
+    D^[j] (L.lift (T^[n] y) / L.lift (T^[n] x)) ∈ L.U :=
+  (tracks_iff.mp h n hn).2 j hj
+
+/-- The initial quotient of lifts gives the displacement at each later time. -/
+theorem Tracks.iterate_div_lift_smul (h : L.Tracks T D B x y) (hB : B ⊆ L.domain)
+    (hx : x ∈ B) (he : ∀ (g : G) (x : X), T (g • x) = D g • T x) (n : ℕ) :
+    D^[n] (L.lift y / L.lift x) • T^[n] x = T^[n] y := by
+  have hy : y ∈ B := h.mem_of_mem 0 hx
+  rw [← iterate_smul_of_equivariant he, L.div_lift_smul (hB hx) (hB hy)]
+
 /-- The same group displacement tracks the two trajectories at all times. -/
-theorem Tracks.small (h : L.Tracks T D B x y) (hB : B ⊆ L.domain) (hx : x ∈ B)
+theorem Tracks.iterate_div_lift_mem (h : L.Tracks T D B x y) (hB : B ⊆ L.domain) (hx : x ∈ B)
     (ho : ∃ᶠ n in atTop, T^[n] x ∈ B)
     (he : ∀ (g : G) (x : X), T (g • x) = D g • T x) :
     ∀ n : ℕ, D^[n] (L.lift y / L.lift x) ∈ L.U := by
-  have hy : y ∈ B := (h 0 hx).1
-  have hratio := L.div_lift_smul (hB hx) (hB hy)
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     by_cases hn : n = 0
     · subst n
-      exact L.div_lift_mem (hB hx) (hB hy)
-    obtain ⟨j, hj, hmem, hlt⟩ := exists_last_visit hx ho (Nat.pos_of_ne_zero hn)
-    obtain ⟨hym, hjk⟩ := h j hmem
-    have hr := L.eq_div_lift (hB hmem) (hB hym) (ih j hj)
-      ((iterate_smul_of_equivariant he _ x j).symm.trans (congrArg T^[j] hratio))
-    have hsm := hjk (n - j) hlt
+      exact L.div_lift_mem (hB hx) (hB (h.mem_of_mem 0 hx))
+    obtain ⟨j, hj, hmem, hlt⟩ := exists_lt_returnDepth_of_frequently hx ho (Nat.pos_of_ne_zero hn)
+    have hr := L.eq_div_lift (hB hmem) (hB (h.mem_of_mem j hmem)) (ih j hj)
+      (h.iterate_div_lift_smul hB hx he j)
+    have hsm := h.iterate_div_lift_mem_of_lt_returnDepth j hmem hlt
     rw [← hr, ← Function.iterate_add_apply, Nat.sub_add_cancel hj.le] at hsm
     exact hsm
 
 /-- If the two points already lie on one contracting leaf, their local
-ratio is the contracting displacement, even on an exceptional orbit. -/
-theorem Tracks.eq_ratio_of_contracting (h : L.Tracks T D B x y)
+quotient of lifts equals the contracting displacement at each recurrent starting point. -/
+theorem Tracks.eq_div_lift_of_tendsto (h : L.Tracks T D B x y)
     (hB : B ⊆ L.domain) (hx : x ∈ B) (ho : ∃ᶠ n in atTop, T^[n] x ∈ B)
     (he : ∀ (g : G) (x : X), T (g • x) = D g • T x) (hi : Function.Injective D)
     {g : G} (hg : g • x = y) (ht : Tendsto (fun n ↦ D^[n] g) atTop (𝓝 1)) :
     g = L.lift y / L.lift x := by
-  have hratio := L.div_lift_smul (hB hx) (hB (h 0 hx).1)
   obtain ⟨n, hn, hgn⟩ := (ho.and_eventually (ht L.U_mem_nhds)).exists
-  have hyn := (h n hn).1
+  have hyn := h.mem_of_mem n hn
   apply hi.iterate n
   exact (L.eq_div_lift (hB hn) (hB hyn) hgn
-    ((iterate_smul_of_equivariant he g x n).symm.trans (congrArg T^[n] hg))).trans
-    (L.eq_div_lift (hB hn) (hB hyn) (h.small hB hx ho he n)
-      ((iterate_smul_of_equivariant he _ x n).symm.trans (congrArg T^[n] hratio))).symm
+    (by rw [← iterate_smul_of_equivariant he, hg])).trans
+    (L.eq_div_lift (hB hn) (hB hyn) (h.iterate_div_lift_mem hB hx ho he n)
+      (h.iterate_div_lift_smul hB hx he n)).symm
 
 variable [MeasurableSpace X] [TopologicalSpace X] [T2Space X] [ContinuousSMul G X]
   {μ : Measure X}
 
-/-- When bounded iterates of the displacement converge, recurrence of
-the support forces the limit to be the identity. -/
+/-- If the iterates of the quotient of lifts converge, recurrence on the
+support forces their limit to be the identity. -/
 theorem Tracks.tendsto_one (h : L.Tracks T D B x y) (hB : B ⊆ L.domain) (hx : x ∈ B)
     (hrx : ReturnsOn μ T B x) (hry : ReturnsOn μ T B y)
     (he : ∀ (g : G) (x : X), T (g • x) = D g • T x)
-    (hconv : ∀ g : G, (∀ n : ℕ, D^[n] g ∈ L.U) →
-      ∃ c, Tendsto (fun n ↦ D^[n] g) atTop (𝓝 c)) :
+    (hconv : ∃ c, Tendsto (fun n ↦ D^[n] (L.lift y / L.lift x)) atTop (𝓝 c)) :
     Tendsto (fun n ↦ D^[n] (L.lift y / L.lift x)) atTop (𝓝 1) := by
-  have hsm := h.small hB hx hrx.often he
-  obtain ⟨c, ht⟩ := hconv _ hsm
+  have hsm := h.iterate_div_lift_mem hB hx hrx.often he
+  obtain ⟨c, ht⟩ := hconv
   have hc : c ∈ L.U := L.isClosed_U.mem_of_tendsto ht (Eventually.of_forall hsm)
-  have hratio := L.div_lift_smul (hB hx) (hB (h 0 hx).1)
-  have hm := hrx.mapsTo_support hry (fun n hn ↦ (h n hn).1)
-    (fun n ↦ (iterate_smul_of_equivariant he (L.lift y / L.lift x) x n).symm.trans
-      (congrArg T^[n] hratio)) ht
+  have hm := hrx.mapsTo_support hry h.mem_of_mem (h.iterate_div_lift_smul hB hx he) ht
   have hs : (μ.restrict B).support ⊆ L.domain := by
     intro z hz
     apply closure_minimal hB L.isCompact_domain.isClosed

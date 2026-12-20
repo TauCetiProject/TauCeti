@@ -64,6 +64,9 @@ equivalence relations of every cardinality this gives:
 * the Scott sentence of a countable equivalence relation holds in an equivalence relation of any
   cardinality exactly when the two have equally many classes of each size.
 
+A single class of finite size is already seen at a finite depth: if `r` has a class of exactly
+`m` elements and `s` has none, the two graphs are not back-and-forth equivalent at depth `m + 1`.
+
 ## Main results
 
 * `Setoid.isExtensionPair_fromRel`: a relation with no more classes than a relation with
@@ -73,6 +76,8 @@ equivalence relations of every cardinality this gives:
 * `Setoid.enatCard_quotient_eq_of_potentialIso` and `Setoid.infinite_of_potentialIso`.
 * `Setoid.realize_scottSentence_fromRel_iff_of_infinite`.
 * `TauCeti.nonempty_relIso_ker_fst_iff`.
+* `Setoid.not_bfEquiv_fromRel_of_encard_eq`: a class of `m` elements that has no counterpart of
+  the same size is seen at depth `m + 1`.
 * `Setoid.potentialIso_fromRel_iff` and `Setoid.nonempty_relIso_iff`: classification by the
   number of classes of each size.
 * `Setoid.realize_scottSentence_fromRel_iff`.
@@ -394,6 +399,68 @@ theorem realize_scottSentence_fromRel_iff_of_infinite [Countable V]
     exact ⟨infinite_of_potentialIso hr hp, enatCard_quotient_eq_of_potentialIso hp⟩
   · exact (infEquivAt_iff.mp ((potentialIso_fromRel hr hs hcard).infEquivAt ℕ) _).mp
       (realize_scottSentence_self V)
+
+/-! ### A class of a given finite size is seen at a finite depth -/
+
+/-- **A class of `m` elements is seen at depth `m + 1`.** If some class of `r` has exactly `m`
+elements and no class of `s` does, the graphs of `r` and `s` are not back-and-forth equivalent at
+depth `m + 1`. -/
+theorem not_bfEquiv_fromRel_of_encard_eq {m : ℕ} {x : V} (hx : {x' | r x x'}.encard = m)
+    (hs : ∀ y : W, {y' | s y y'}.encard ≠ m) :
+    letI := (fromRel r).structure
+    letI := (fromRel s).structure
+    ¬ BFEquiv (L := Language.graph) ((m + 1 : ℕ) : Ordinal.{o}) 0 (Fin.elim0 : Fin 0 → V)
+      (Fin.elim0 : Fin 0 → W) := by
+  let := (fromRel r).structure
+  let := (fromRel s).structure
+  -- In `m` moves the elements of the class are matched with `m` distinct pairwise related elements
+  -- of `W`, whose class then has a further element; that element has no partner in the class of
+  -- `x`.
+  intro h
+  -- Enumerate the class `C` of `x` as `a : Fin m → V`.
+  set C := {x' | r x x'}
+  let := (Set.finite_of_encard_eq_coe hx).fintype
+  let e : C ≃ Fin m := Fintype.equivFinOfCardEq <| by
+    have hC := Set.encard_eq_coe_toFinset_card C
+    rw [hx, Set.toFinset_card] at hC
+    exact_mod_cast hC.symm
+  let a : Fin m → V := fun i => (e.symm i).val
+  have ha (i : Fin m) : r x (a i) := (e.symm i).property
+  have hm : 0 < m := Nat.pos_of_ne_zero fun h0 => by
+    have : C = ∅ := Set.encard_eq_zero.mp (by rw [hx, h0, Nat.cast_zero])
+    exact (Set.eq_empty_iff_forall_notMem.mp this) x (r.refl' x)
+  -- The first player names `a`, the second answers by some `b`.
+  have h' : BFEquiv (L := Language.graph) (1 + (m : Ordinal.{o})) 0 (Fin.elim0 : Fin 0 → V)
+      (Fin.elim0 : Fin 0 → W) := by
+    rwa [← Nat.cast_one, ← Nat.cast_add, add_comm]
+  obtain ⟨b, hb⟩ := BFEquiv.exists_bfEquiv_append m h' a
+  rw [elim0_append, elim0_append] at hb
+  have hab : BFEquiv (L := Language.graph) (1 : Ordinal.{o}) m a b := by
+    convert hb.comp (Fin.cast (Nat.zero_add m).symm) using 1 <;> funext i <;> simp
+  obtain ⟨hab, -, hback⟩ := (BFEquiv.one a b).mp hab
+  obtain ⟨heq, hrel⟩ := (sameAtomicType_fromRel_iff r s a b).mp hab
+  -- The class of `b i₀` strictly contains the range of `b`.
+  let i₀ : Fin m := ⟨0, hm⟩
+  have hbinj : Function.Injective b := fun i j hij =>
+    e.symm.injective (Subtype.ext ((heq i j).mpr hij))
+  obtain ⟨w, hw, hwb⟩ : ∃ w, s (b i₀) w ∧ ∀ j, b j ≠ w := by
+    by_contra! hcon
+    refine hs (b i₀) ?_
+    have : {y' | s (b i₀) y'} = Set.range b := by
+      refine Set.Subset.antisymm (fun w hw => hcon w hw) ?_
+      rintro _ ⟨j, rfl⟩
+      exact (hrel i₀ j).mp (r.trans' (r.symm' (ha i₀)) (ha j))
+    rw [this, ← Set.image_univ, hbinj.encard_image, Set.encard_univ, ENat.card_eq_coe_fintype_card,
+      Fintype.card_fin]
+  -- The further element `w` has no answer in the class of `x`.
+  obtain ⟨v, hv⟩ := hback w
+  obtain ⟨hveq, hvrel⟩ := (sameAtomicType_fromRel_iff r s _ _).mp hv
+  have hvC : r x v := r.trans' (ha i₀) (by
+    simpa only [snoc_castSucc, snoc_last] using (hvrel (castSucc i₀) (last m)).mpr (by
+      simpa only [snoc_castSucc, snoc_last] using hw))
+  have := (hveq (castSucc (e ⟨v, hvC⟩)) (last m)).mp (by simp [a])
+  simp only [snoc_castSucc, snoc_last] at this
+  exact hwb _ this
 
 /-! ### Classification by the number of classes of each size -/
 
