@@ -40,9 +40,8 @@ permanence of the Haagerup property under increasing unions and finite-index ove
 
 ## Main declarations
 
-* `Matrix.PosSemidef.apply_one_nonneg`, `Matrix.PosSemidef.re_apply_one_nonneg`,
-  `Matrix.PosSemidef.ofReal_re_apply_one` and `Matrix.PosSemidef.eq_zero_of_apply_one_eq_zero`:
-  the value at `1`.
+* `Matrix.PosSemidef.re_apply_one_nonneg`, `Matrix.PosSemidef.ofReal_re_apply_one` and
+  `Matrix.PosSemidef.eq_zero_of_apply_one_eq_zero`: the value at `1`.
 * `Matrix.PosSemidef.inv_mul_add` and `Matrix.PosSemidef.inv_mul_smul`: sums and nonnegative
   real multiples.
 * `Matrix.PosSemidef.comp_monoidHom`: restriction along a group homomorphism.
@@ -75,10 +74,6 @@ section ApplyOne
 
 variable {φ : G → 𝕜} (hφ : (of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef)
 include hφ
-
-/-- The value at `1` of a positive-definite function is nonnegative. -/
-theorem apply_one_nonneg : 0 ≤ φ 1 := by
-  simpa using hφ.diag_nonneg (i := 1)
 
 /-- The real part of the value at `1` of a positive-definite function is nonnegative. -/
 theorem re_apply_one_nonneg : 0 ≤ RCLike.re (φ 1) := by
