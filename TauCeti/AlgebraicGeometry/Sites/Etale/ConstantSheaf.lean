@@ -49,12 +49,23 @@ underlying presheaf of sets is that of `etaleLocallyConstantSheaf S` at `M`
 constant étale sheaf with value `M`. It is the coefficient sheaf of étale torsors under a constant
 group, for instance `ℤ/2`-torsors.
 
+For an abelian group `A`, the locally constant functions `U → A` form a sheaf
+`etaleLocallyConstantAbSheaf S A` in `AddCommGrpCat` isomorphic to the constant abelian sheaf
+with value `A`. Applying `Multiplicative.ofAdd` pointwise identifies its underlying group sheaf
+with `etaleLocallyConstantGrpSheaf S (Multiplicative A)`. Thus a classification of torsors under
+this group sheaf computes the first cohomology of the constant abelian sheaf via
+`NonabelianH1.equivSheafH`.
+
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.etaleLocallyConstantSheaf S`: the étale sheaf of locally constant
   functions `U ↦ LocallyConstant U M`, as a functor of `M`.
 * `AlgebraicGeometry.Scheme.etaleLocallyConstantGrpSheaf S M`: for a group `M`, the étale sheaf of
   groups `U ↦ LocallyConstant U M`.
+* `AlgebraicGeometry.Scheme.etaleLocallyConstantAbSheaf S A` assigns to `U` the abelian group
+  of locally constant functions `U → A` under pointwise addition.
+* `AlgebraicGeometry.Scheme.etaleLocallyConstantAbSheafToGrpSheafIso` identifies its underlying
+  group sheaf with the sheaf of locally constant functions into `Multiplicative A`.
 * `AlgebraicGeometry.Scheme.constantSheafAbIsoEtaleLocallyConstantAbSheaf`: the comparison
   of the constant abelian sheaf with `etaleLocallyConstantAbSheaf S A`.
 * `AlgebraicGeometry.Scheme.constantSheafAbIsoEtaleLocallyConstantGrpSheaf`: the comparison
@@ -72,7 +83,7 @@ group, for instance `ℤ/2`-torsors.
   an étale sheaf.
 * `AlgebraicGeometry.Scheme.toSheafify_comp_constantSheafToEtaleLocallyConstantSheaf_hom`: the
   comparison sends the class of `m` to the constant function `m`.
-* The sheaf of locally constant functions with values in `M` is a constant sheaf in the sense of
+* The sheaves of locally constant functions valued in a set `M` or an abelian group `A` satisfy
   `CategoryTheory.Sheaf.IsConstant`.
 
 ## References
@@ -575,7 +586,7 @@ def etaleLocallyConstantAbSheafToGrpSheafIso :
 
 /-- The underlying group comparison applies `ofAdd` pointwise. -/
 @[simp]
-theorem etaleLocallyConstantAbSheafToGrpSheafIso_hom_app (U : S.Etaleᵒᵖ)
+theorem etaleLocallyConstantAbSheafToGrpSheafIso_hom_app_apply (U : S.Etaleᵒᵖ)
     (f : LocallyConstant U.unop.left A) :
     (etaleLocallyConstantAbSheafToGrpSheafIso S A).hom.hom.app U
       (abelianSheafToGrpSheafObjEquiv _ U (.ofAdd f)) = f.map Multiplicative.ofAdd := by
@@ -585,7 +596,7 @@ theorem etaleLocallyConstantAbSheafToGrpSheafIso_hom_app (U : S.Etaleᵒᵖ)
 
 /-- The inverse underlying group comparison applies `toAdd` pointwise. -/
 @[simp]
-theorem etaleLocallyConstantAbSheafToGrpSheafIso_inv_app (U : S.Etaleᵒᵖ)
+theorem etaleLocallyConstantAbSheafToGrpSheafIso_inv_app_apply (U : S.Etaleᵒᵖ)
     (f : LocallyConstant U.unop.left (Multiplicative A)) :
     (etaleLocallyConstantAbSheafToGrpSheafIso S A).inv.hom.app U f =
       abelianSheafToGrpSheafObjEquiv _ U (.ofAdd (f.map Multiplicative.toAdd)) :=
@@ -615,7 +626,7 @@ theorem constantSheafAbIsoEtaleLocallyConstantGrpSheaf_hom_toSheafify
     ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, GrpCat.hom_comp, MonoidHom.coe_comp,
     Function.comp_apply, abelianSheafToGrpSheaf_map_hom_app_abelianSheafToGrpSheafObjEquiv,
     toAdd_ofAdd, constantSheafAbIsoEtaleLocallyConstantAbSheaf_hom_toSheafify,
-    etaleLocallyConstantAbSheafToGrpSheafIso_hom_app]
+    etaleLocallyConstantAbSheafToGrpSheafIso_hom_app_apply]
   refine LocallyConstant.ext fun _ ↦ ?_
   simp only [LocallyConstant.map_apply, Function.comp_apply, LocallyConstant.coe_const,
     Function.const_apply]

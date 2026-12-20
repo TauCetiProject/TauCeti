@@ -11,7 +11,7 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 import Mathlib.Algebra.BigOperators.Pi
 
 /-!
-# Scalar towers and precomposition for locally constant functions
+# Algebra and precomposition for locally constant functions
 
 Mathlib equips `LocallyConstant X Y` with the pointwise actions on `Y`. This file
 records that the pointwise actions inherit scalar towers and commuting actions from `Y`, which
@@ -21,7 +21,11 @@ is what makes `LocallyConstant X N` a target for linear maps out of tensor produ
 constant (`IsLocallyConstant.finsetProd`). On a finite discrete space every locally constant
 function is a combination of characteristic functions of points (`LocallyConstant.sum_smul_charFn`).
 
-It also packages precomposition with a locally constant map `π : X → Y` as a linear map
+`LocallyConstant.multiplicativeEquiv` identifies `Multiplicative (LocallyConstant X A)` with
+`LocallyConstant X (Multiplicative A)` by changing notation pointwise. This lets us view sheaves
+of locally constant functions with additive coefficients as sheaves of groups.
+
+We also package precomposition with a locally constant map `π : X → Y` as a linear map
 `IsLocallyConstant.funLeft` from all functions on `Y` to locally constant functions on `X`, the
 analogue of `LinearMap.funLeft`. The typical choice of `π` is the projection of `X` to a discrete
 quotient: every locally constant function is pulled back from the discrete quotient by its fibres
