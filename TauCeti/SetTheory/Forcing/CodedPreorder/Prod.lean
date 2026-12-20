@@ -53,8 +53,6 @@ over the intermediate model is what mutual genericity of `G` and `H` adds to sep
   definable over `M` is a set of conditions of the product coded in `M`.
 * `TauCeti.Forcing.CodedPreorder.exists_prod_map_prodOrderIso_eq`: every filter of the product
   comes from a pair of filters.
-* `TauCeti.Forcing.CodedPreorder.exists_mem_extension_forall_mem_iff`: the section over `G` of a set
-  of `M` lies in `M[G]`.
 * `TauCeti.Forcing.CodedPreorder.isGeneric_map_prodOrderIso_iff`: the product lemma.
 
 ## References
@@ -225,109 +223,21 @@ theorem val_prodOrderIso_apply (x : P.Cond × Q.Cond) :
     (P.prodOrderIso Q hM x).val = pair x.1.val x.2.val :=
   (rfl)
 
+/-- A condition of the product is coded by the ordered pair of the codes of its coordinates under
+`TauCeti.Forcing.CodedPreorder.prodOrderIso`. -/
+@[simp]
+theorem pair_val_prodOrderIso_symm_apply (k : (P.prod Q hM).Cond) :
+    pair ((P.prodOrderIso Q hM).symm k).1.val ((P.prodOrderIso Q hM).symm k).2.val = k.val := by
+  rw [← val_prodOrderIso_apply, OrderIso.apply_symm_apply]
+
 end Prod
 
-/-! ### Sections of ground sets in the extension -/
+/-! ### The product lemma -/
 
 section Ground
 
 variable (hM : M.IsTransitive) [M ⊨ Theory.zf]
 include hM
-
-/-- Over a transitive model `M` of ZF, a ground name `σ` and a condition `o`, the relation between
-codes of conditions `p` and sets `y` of `M` saying that `p` forces the canonical name of `y` built
-from `o` to belong to `σ` is definable over `M`. -/
-private theorem definable_forcesMem_decodeName_checkCode {P : CodedPreorder M}
-    {σ : PName.{u + 1, u} P.Cond} (hσ : σ ∈ P.groundNames) {o : ZFSet.{u}} (ho : o ∈ M) :
-    (Set.univ : Set M).Definable Language.set {v : Fin 2 → M |
-      ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-        (P.decodeName (checkCode o (v 1))).ForcesMem σ ⟨v 0, hc⟩} := by
-  obtain ⟨y, hy, -, rfl⟩ := mem_groundNames_iff.1 hσ
-  -- Forced membership in the name coded by `y`, with `y` as a parameter.
-  have hF : (Set.univ : Set M).Definable Language.set {w : Fin 2 ⊕ Unit → M |
-      ∃ hc : (w (Sum.inl 0) : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-        (P.decodeName (w (Sum.inr ()))).ForcesMem (P.decodeName y) ⟨_, hc⟩} := by
-    have h₀ : (Set.univ : Set M).Definable Language.set {w : (Fin 2 ⊕ Unit) ⊕ Unit → M |
-        ∃ hc : (w (Sum.inl (Sum.inl 0)) : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-          (P.decodeName (w (Sum.inl (Sum.inr ())))).ForcesMem (P.decodeName (w (Sum.inr ())))
-            ⟨_, hc⟩} := by
-      simpa using (definable_forcesMem (P := P) hM).preimage_comp
-        ![Sum.inl (Sum.inl 0), Sum.inl (Sum.inr ()), Sum.inr ()]
-    exact Set.Definable.ofPred_const (L := Language.set) (p := fun (w : Fin 2 ⊕ Unit → M) (Y : M) ↦
-      ∃ hc : (w (Sum.inl 0) : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-        (P.decodeName (w (Sum.inr ()))).ForcesMem (P.decodeName Y) ⟨_, hc⟩) h₀
-      (Set.mem_univ ⟨y, hy⟩)
-  -- The canonical name of `v 1` is coded by an element `c` of `M`.
-  have hcheck : (Set.univ : Set M).Definable Language.set {w : Fin 2 ⊕ Unit → M |
-      (w (Sum.inr ()) : ZFSet.{u}) = checkCode o (w (Sum.inl 1))} := by
-    simpa using (definable_eq_checkCode hM ho).preimage_comp ![Sum.inl 1, Sum.inr ()]
-  have h : (Set.univ : Set M).Definable Language.set {v : Fin 2 → M | ∃ c : M,
-      (c : ZFSet.{u}) = checkCode o (v 1) ∧ ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-        (P.decodeName c).ForcesMem (P.decodeName y) ⟨v 0, hc⟩} :=
-    Set.Definable.ofPred_exists (L := Language.set) (hcheck.inter hF)
-  convert h using 1
-  ext v
-  simp only [Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨hc, hF⟩
-    exact ⟨⟨_, checkCode_mem hM ho (v 1).prop⟩, rfl, hc, hF⟩
-  · rintro ⟨c, hc, hp, hF⟩
-    rw [hc] at hF
-    exact ⟨hp, hF⟩
-
-/-- **Sections of ground sets lie in the extension.** Let `P` be a preorder coded in a transitive
-model `M` of ZF, `G` a filter of conditions and `X` an element of `M`, a set of ordered pairs. The
-section `{z | ⟨p, z⟩ ∈ X for some p ∈ G}` of `X` over `G` belongs to the extension `M[G]`: it is the
-valuation at `G` of the ground name of the pairs `⟨c, p⟩` with `⟨r, z⟩ ∈ X` and `p ≤ r`, where
-`c` codes the canonical name of `z`. -/
-theorem exists_mem_extension_forall_mem_iff {P : CodedPreorder M} (G : PFilter P.Cond)
-    {X : ZFSet.{u}} (hX : X ∈ M) :
-    ∃ Y ∈ PName.extension P.groundNames (G : Set P.Cond),
-      ∀ z, z ∈ Y ↔ ∃ p ∈ G, pair p.val z ∈ X := by
-  obtain ⟨o, ho⟩ := G.nonempty
-  have hoM := o.val_mem hM
-  -- The second entries of the pairs in `X` lie in `⋃₀ ⋃₀ X`, whose check code is the name to
-  -- separate.
-  have hx : checkCode o.val (⋃₀ ⋃₀ X) ∈ M :=
-    checkCode_mem hM hoM (hM.sUnion_mem (hM.sUnion_mem hX))
-  have hcheck : (Set.univ : Set M).Definable Language.set {w : (Fin 2 ⊕ Unit) ⊕ Unit → M |
-      (w (Sum.inl (Sum.inl 1)) : ZFSet.{u}) = checkCode o.val (w (Sum.inl (Sum.inr ())))} := by
-    simpa using (definable_eq_checkCode hM hoM).preimage_comp
-      ![Sum.inl (Sum.inr ()), Sum.inl (Sum.inl 1)]
-  have hΦ : (Set.univ : Set M).Definable Language.set {v : Fin 2 → M |
-      (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}) ∧ ∃ z r : M,
-        (v 1 : ZFSet.{u}) = checkCode o.val z ∧ pair (v 0 : ZFSet.{u}) r ∈ (P.rel : ZFSet.{u}) ∧
-          pair (r : ZFSet.{u}) z ∈ X} :=
-    (P.definable_mem_carrier 0).inter <| Set.Definable.ofPred_exists (L := Language.set) <|
-      Set.Definable.ofPred_exists (L := Language.set) <| hcheck.inter <|
-      (P.definable_pair_mem_rel hM _ _).inter (hM.definable_pair_mem_const hX _ _)
-  have hcode := sepCode_mem hM hx (Φ := fun π p ↦ ∃ z r, π = checkCode o.val z ∧
-    pair p.val r ∈ (P.rel : ZFSet.{u}) ∧ pair r z ∈ X) (by
-    convert hΦ using 1
-    ext v
-    simp only [Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨hc, z, r, he, hr, hrz⟩
-      have hrzM := hM.mem_trans hrz hX
-      exact ⟨hc, ⟨z, hM.mem_of_pair_mem_right hrzM⟩, ⟨r, hM.mem_of_pair_mem_left hrzM⟩, he, hr,
-        hrz⟩
-    · rintro ⟨hc, z, r, he, hr, hrz⟩
-      exact ⟨hc, z, r, he, hr, hrz⟩)
-  have hname := decodeName_mem_groundNames hcode
-    (isNameCode_sepCode (isNameCode_checkCode o.mem_carrier _))
-  refine ⟨_, PName.mem_extension_iff.2 ⟨_, hname, rfl⟩, fun z ↦ ?_⟩
-  rw [mem_mk_val_decodeName_sepCode]
-  constructor
-  · rintro ⟨π, p, hp, -, ⟨w, r, rfl, hpr, hrw⟩, rfl⟩
-    rw [mk_val_decodeName_checkCode ho]
-    exact ⟨⟨r, (P.mem_carrier_of_pair_mem_rel hpr).2⟩, G.mem_of_le (Cond.le_def.2 hpr) hp, hrw⟩
-  · rintro ⟨p, hp, hpz⟩
-    obtain ⟨s, hs, hsp, hso⟩ := G.directed p hp o ho
-    refine ⟨checkCode o.val z, s, hs, ⟨o, mem_checkCode.2 ⟨z, ?_, rfl⟩, hso⟩,
-      ⟨z, p.val, rfl, Cond.le_def.1 hsp, hpz⟩, (mk_val_decodeName_checkCode ho z).symm⟩
-    exact mem_sUnion_of_mem (mem_pair.2 (.inr rfl)) (mem_sUnion_of_mem (pair_mem_pair _ _) hpz)
-
-/-! ### The product lemma -/
 
 variable {P Q : CodedPreorder M} {G : PFilter P.Cond} {H : PFilter Q.Cond}
 
@@ -362,7 +272,7 @@ theorem isCoded_image_prodOrderIso {R : ZFSet.{u} → ZFSet.{u} → Prop}
 
 /-- A condition of the product lies in the filter generated by the product of two filters exactly
 when its two coordinates lie in these filters. -/
-theorem prodOrderIso_mem_map_prod {x : P.Cond × Q.Cond} :
+theorem prodOrderIso_mem_map_prod_iff {x : P.Cond × Q.Cond} :
     P.prodOrderIso Q hM x ∈ (G.prod H).map (P.prodOrderIso Q hM) ↔ x.1 ∈ G ∧ x.2 ∈ H :=
   (PFilter.apply_mem_map_iff _ fun _ _ ↦ (OrderIso.le_iff_le _).1).trans PFilter.mem_prod
 
@@ -397,7 +307,7 @@ private theorem isGeneric_codedDenseSets_of_isGeneric_map_prodOrderIso
     rw [hS]
     exact hDd.preimage_fst.image (P.prodOrderIso Q hM).monotone
       ((P.prodOrderIso Q hM).surjective.range_eq ▸ .univ)⟩
-  exact ⟨x.1, ((prodOrderIso_mem_map_prod hM).1 hk).1, mem_decode.2 hx⟩
+  exact ⟨x.1, ((prodOrderIso_mem_map_prod_iff hM).1 hk).1, mem_decode.2 hx⟩
 
 /-- If the product of two filters is generic over the ground, its second factor is generic over
 the extension by the first. For a dense set `D = σ[G] ∩ Q` of the extension, consider the set `T`
@@ -430,12 +340,12 @@ private theorem isGeneric_denseSetsCodedIn_of_isGeneric_map_prodOrderIso
     rw [mem_decode, ← ZFSet.mk_mem_iff, mk_val_decodeName_checkCode (G := (G : Set P.Cond)) ho]
   rcases exists_mem_or_exists_mem_forall_not_compatible_of_isGeneric hM hK hT with
     ⟨_, hk, x, hx, rfl⟩ | ⟨k, hk, hkT⟩
-  · rw [prodOrderIso_mem_map_prod] at hk
+  · rw [prodOrderIso_mem_map_prod_iff] at hk
     obtain ⟨_, hx⟩ := hx
     exact ⟨x.2, hk.2, (key x.2).2 ⟨x.1, hk.1, hx⟩⟩
   · -- The pair `k = (p, q)` has a strengthening `(r, q')` in `T`, with `q' ∈ D` below `q`.
     obtain ⟨x, rfl⟩ := (P.prodOrderIso Q hM).surjective k
-    rw [prodOrderIso_mem_map_prod] at hk
+    rw [prodOrderIso_mem_map_prod_iff] at hk
     obtain ⟨q, hqD, hqx⟩ := hD x.2
     obtain ⟨p, hp, hpT⟩ := (key q).1 hqD
     obtain ⟨r, -, hrp, hrx⟩ := G.directed p hp x.1 hk.1

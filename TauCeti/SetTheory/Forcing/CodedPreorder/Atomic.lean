@@ -71,6 +71,8 @@ weakest condition, of `TauCeti.Forcing.PName.forcesMem_toPName_iff` and
 * `TauCeti.Forcing.CodedPreorder.definable_forcesEq`,
   `TauCeti.Forcing.CodedPreorder.definable_forcesMem`: over a transitive model of ZF, atomic
   forcing between names coded in the model is definable over the model.
+* `TauCeti.Forcing.CodedPreorder.definable_forcesMem_decodeName_checkCode`: forced membership of
+  the canonical name of a set of the model in a ground name is definable over the model.
 * `TauCeti.Forcing.CodedPreorder.isCoded_setOf_forcesEq`,
   `TauCeti.Forcing.CodedPreorder.isCoded_setOf_forcesMem`: the sets of conditions forcing an
   atomic formula between two ground names are coded in the ground.
@@ -569,6 +571,47 @@ theorem definable_forcesMem :
         (P.decodeName (v 1)).ForcesEq (P.decodeName τ) ⟨q, h⟩) fun _ _ q _ ↦ ?_
     exact ⟨fun h ↦ ⟨q.mem_carrier, h⟩, fun ⟨_, h⟩ ↦ h⟩
   exact ⟨fun ⟨h, hm⟩ ↦ ⟨h, (hiff h).1 hm⟩, fun ⟨h, hm⟩ ↦ ⟨h, (hiff h).2 hm⟩⟩
+
+/-- Over a transitive model `M` of ZF, a ground name `σ` and a condition `o`, the relation between
+codes of conditions `p` and sets `y` of `M` saying that `p` forces the canonical name of `y` built
+from `o` to belong to `σ` is definable over `M`. -/
+theorem definable_forcesMem_decodeName_checkCode
+    {σ : PName.{u + 1, u} P.Cond} (hσ : σ ∈ P.groundNames) {o : ZFSet.{u}} (ho : o ∈ M) :
+    (Set.univ : Set M).Definable Language.set {v : Fin 2 → M |
+      ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
+        (P.decodeName (checkCode o (v 1))).ForcesMem σ ⟨v 0, hc⟩} := by
+  obtain ⟨y, hy, -, rfl⟩ := mem_groundNames_iff.1 hσ
+  -- Forced membership in the name coded by `y`, with `y` as a parameter.
+  have hF : (Set.univ : Set M).Definable Language.set {w : Fin 2 ⊕ Unit → M |
+      ∃ hc : (w (Sum.inl 0) : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
+        (P.decodeName (w (Sum.inr ()))).ForcesMem (P.decodeName y) ⟨_, hc⟩} := by
+    have h₀ : (Set.univ : Set M).Definable Language.set {w : (Fin 2 ⊕ Unit) ⊕ Unit → M |
+        ∃ hc : (w (Sum.inl (Sum.inl 0)) : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
+          (P.decodeName (w (Sum.inl (Sum.inr ())))).ForcesMem (P.decodeName (w (Sum.inr ())))
+            ⟨_, hc⟩} := by
+      simpa using (definable_forcesMem (P := P) hM).preimage_comp
+        ![Sum.inl (Sum.inl 0), Sum.inl (Sum.inr ()), Sum.inr ()]
+    exact Set.Definable.ofPred_const (L := Language.set) (p := fun (w : Fin 2 ⊕ Unit → M) (Y : M) ↦
+      ∃ hc : (w (Sum.inl 0) : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
+        (P.decodeName (w (Sum.inr ()))).ForcesMem (P.decodeName Y) ⟨_, hc⟩) h₀
+      (Set.mem_univ ⟨y, hy⟩)
+  -- The canonical name of `v 1` is coded by an element `c` of `M`.
+  have hcheck : (Set.univ : Set M).Definable Language.set {w : Fin 2 ⊕ Unit → M |
+      (w (Sum.inr ()) : ZFSet.{u}) = checkCode o (w (Sum.inl 1))} := by
+    simpa using (definable_eq_checkCode hM ho).preimage_comp ![Sum.inl 1, Sum.inr ()]
+  have h : (Set.univ : Set M).Definable Language.set {v : Fin 2 → M | ∃ c : M,
+      (c : ZFSet.{u}) = checkCode o (v 1) ∧ ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
+        (P.decodeName c).ForcesMem (P.decodeName y) ⟨v 0, hc⟩} :=
+    Set.Definable.ofPred_exists (L := Language.set) (hcheck.inter hF)
+  convert h using 1
+  ext v
+  simp only [Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨hc, hF⟩
+    exact ⟨⟨_, checkCode_mem hM ho (v 1).prop⟩, rfl, hc, hF⟩
+  · rintro ⟨c, hc, hp, hF⟩
+    rw [hc] at hF
+    exact ⟨hp, hF⟩
 
 /-- **Forced equality between ground names is coded in the ground.** For two ground names over a
 transitive model `M` of ZF, the set of conditions forcing them equal is coded in `M`. -/

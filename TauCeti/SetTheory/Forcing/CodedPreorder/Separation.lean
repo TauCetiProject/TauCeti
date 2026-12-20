@@ -36,6 +36,9 @@ identifies the valuation with the elements of `σ[G]` satisfying `φ` in `M[G]`
   `TauCeti.Forcing.CodedPreorder.sepCode_mem`,
   `TauCeti.Forcing.CodedPreorder.mem_mk_val_decodeName_sepCode`: its elements, that it is a name
   code, that it belongs to the ground for a definable `Φ`, and its valuations.
+* `TauCeti.Forcing.CodedPreorder.exists_mem_extension_forall_mem_iff`: the section over a filter
+  `G` of a set of `M`, `{z | ⟨p, z⟩ ∈ X for some p ∈ G}`, lies in `M[G]`, as the valuation of a
+  separation name.
 * `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_sepCode_forces`: the valuation equation of the
   separation name at a filter generic over the ground.
 * `TauCeti.Forcing.CodedPreorder.realize_separation_extension`: the generic extension satisfies
@@ -150,6 +153,67 @@ theorem sepCode_mem (hM : M.IsTransitive) [M ⊨ Theory.zf] (hx : x ∈ M)
       p.mem_carrier, hΦ⟩
   · rintro ⟨π, p, q, he, hπ, hpq, hc, hΦ⟩
     exact ⟨π, ⟨p, hc⟩, ⟨q, (P.mem_carrier_of_pair_mem_rel hpq).2⟩, he, hπ, Cond.le_def.2 hpq, hΦ⟩
+
+/-! ### Sections of ground sets in the extension -/
+
+section Section
+
+variable (hM : M.IsTransitive) [M ⊨ Theory.zf]
+include hM
+
+/-- **Sections of ground sets lie in the extension.** Let `P` be a preorder coded in a transitive
+model `M` of ZF, `G` a filter of conditions and `X` an element of `M`, a set of ordered pairs. The
+section `{z | ⟨p, z⟩ ∈ X for some p ∈ G}` of `X` over `G` belongs to the extension `M[G]`: it is the
+valuation at `G` of the ground name of the pairs `⟨c, p⟩` with `⟨r, z⟩ ∈ X` and `p ≤ r`, where
+`c` codes the canonical name of `z`. -/
+theorem exists_mem_extension_forall_mem_iff (G : PFilter P.Cond)
+    {X : ZFSet.{u}} (hX : X ∈ M) :
+    ∃ Y ∈ PName.extension P.groundNames (G : Set P.Cond),
+      ∀ z, z ∈ Y ↔ ∃ p ∈ G, pair p.val z ∈ X := by
+  obtain ⟨o, ho⟩ := G.nonempty
+  have hoM := o.val_mem hM
+  -- The second entries of the pairs in `X` lie in `⋃₀ ⋃₀ X`, whose check code is the name to
+  -- separate.
+  have hx : checkCode o.val (⋃₀ ⋃₀ X) ∈ M :=
+    checkCode_mem hM hoM (hM.sUnion_mem (hM.sUnion_mem hX))
+  have hcheck : (Set.univ : Set M).Definable Language.set {w : (Fin 2 ⊕ Unit) ⊕ Unit → M |
+      (w (Sum.inl (Sum.inl 1)) : ZFSet.{u}) = checkCode o.val (w (Sum.inl (Sum.inr ())))} := by
+    simpa using (definable_eq_checkCode hM hoM).preimage_comp
+      ![Sum.inl (Sum.inr ()), Sum.inl (Sum.inl 1)]
+  have hΦ : (Set.univ : Set M).Definable Language.set {v : Fin 2 → M |
+      (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}) ∧ ∃ z r : M,
+        (v 1 : ZFSet.{u}) = checkCode o.val z ∧ pair (v 0 : ZFSet.{u}) r ∈ (P.rel : ZFSet.{u}) ∧
+          pair (r : ZFSet.{u}) z ∈ X} :=
+    (P.definable_mem_carrier 0).inter <| Set.Definable.ofPred_exists (L := Language.set) <|
+      Set.Definable.ofPred_exists (L := Language.set) <| hcheck.inter <|
+      (P.definable_pair_mem_rel hM _ _).inter (hM.definable_pair_mem_const hX _ _)
+  have hcode := sepCode_mem hM hx (Φ := fun π p ↦ ∃ z r, π = checkCode o.val z ∧
+    pair p.val r ∈ (P.rel : ZFSet.{u}) ∧ pair r z ∈ X) (by
+    convert hΦ using 1
+    ext v
+    simp only [Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨hc, z, r, he, hr, hrz⟩
+      have hrzM := hM.mem_trans hrz hX
+      exact ⟨hc, ⟨z, hM.mem_of_pair_mem_right hrzM⟩, ⟨r, hM.mem_of_pair_mem_left hrzM⟩, he, hr,
+        hrz⟩
+    · rintro ⟨hc, z, r, he, hr, hrz⟩
+      exact ⟨hc, z, r, he, hr, hrz⟩)
+  have hname := decodeName_mem_groundNames hcode
+    (isNameCode_sepCode (isNameCode_checkCode o.mem_carrier _))
+  refine ⟨_, PName.mem_extension_iff.2 ⟨_, hname, rfl⟩, fun z ↦ ?_⟩
+  rw [mem_mk_val_decodeName_sepCode]
+  constructor
+  · rintro ⟨π, p, hp, -, ⟨w, r, rfl, hpr, hrw⟩, rfl⟩
+    rw [mk_val_decodeName_checkCode ho]
+    exact ⟨⟨r, (P.mem_carrier_of_pair_mem_rel hpr).2⟩, G.mem_of_le (Cond.le_def.2 hpr) hp, hrw⟩
+  · rintro ⟨p, hp, hpz⟩
+    obtain ⟨s, hs, hsp, hso⟩ := G.directed p hp o ho
+    refine ⟨checkCode o.val z, s, hs, ⟨o, mem_checkCode.2 ⟨z, ?_, rfl⟩, hso⟩,
+      ⟨z, p.val, rfl, Cond.le_def.1 hsp, hpz⟩, (mk_val_decodeName_checkCode ho z).symm⟩
+    exact mem_sUnion_of_mem (mem_pair.2 (.inr rfl)) (mem_sUnion_of_mem (pair_mem_pair _ _) hpz)
+
+end Section
 
 /-! ### Separation in the generic extension -/
 
