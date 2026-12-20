@@ -258,11 +258,12 @@ variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [
 
 /-- **The Morse–Bott count of a Morse function satisfies the Morse polynomial identity.** For a
 Morse–Bott family exhibiting a Morse function `f` on a compact boundaryless manifold `M` of
-dimension `m`, and a division ring `k`, the Morse–Bott counts `cⱼ` and the Betti numbers `bⱼ` of
-`M` satisfy `∑ cⱼ tʲ = ∑ bⱼ tʲ + (1 + t) Q(t)` for a polynomial `Q` with natural number coefficients
-and degree below `m`. -/
+dimension `m`, and a noetherian ring `k` with rank–nullity (for instance a division ring, or `ℤ`),
+the Morse–Bott counts `cⱼ` and the Betti numbers `bⱼ` of `M` (ranks of singular homology) satisfy
+`∑ cⱼ tʲ = ∑ bⱼ tʲ + (1 + t) Q(t)` for a polynomial `Q` with natural number coefficients and
+degree below `m`. -/
 theorem exists_morseBottCount_eq_bettiNumber_add_coeff_of_isMorse (h : IsMorseBottFamily i f)
-    (hf : IsMorse I f) (k : Type u) [DivisionRing k] :
+    (hf : IsMorse I f) (k : Type u) [Ring k] [IsNoetherianRing k] [HasRankNullity.{u} k] :
     ∃ Q : ℕ[X], Q.degree < finrank ℝ E ∧
       ∀ j, h.morseBottCount k j = (bettiNumber k M j + ((1 + X) * Q).coeff j : ℕ) := by
   simpa only [← h.morseBottCount_eq_criticalCount k hf] using
