@@ -152,7 +152,9 @@ weight, and `b₁₀` and `b₀₀` are the cusp constants of the first and zero
 def modularIndicialPolynomial (k b₁₀ b₀₀ ρ : ℂ) : ℂ :=
   (ρ - k / 12) * (ρ - (k + 2) / 12) + b₁₀ * (ρ - k / 12) + b₀₀
 
-/-- The ordinary indicial expression with actual E2 constants equals the modular product. -/
+/-- The ordinary indicial expression with first coefficient `1 + b₁₀ - (k+1)/6` and zeroth
+coefficient `b₀₀ - k*b₁₀/12 + k*(k+2)/144` (the cusp constants when E₂ has constant term `1`)
+equals `modularIndicialPolynomial k b₁₀ b₀₀ ρ`. -/
 theorem regularSingular_indicial_eq_modular (k b₁₀ b₀₀ ρ : ℂ) :
     ρ * (ρ - 1) + (1 + b₁₀ - (k + 1) / 6) * ρ +
       (b₀₀ - k / 12 * b₁₀ + k * (k + 2) / 144) =
@@ -160,7 +162,7 @@ theorem regularSingular_indicial_eq_modular (k b₁₀ b₀₀ ρ : ℂ) :
   rw [modularIndicialPolynomial]
   ring
 
-/-! ### Convergent Frobenius solutions of the native modular equation -/
+/-! ### Serre equation for cusp germs agreeing with Frobenius series -/
 
 /-- The coefficient of `y'` in the ordinary equation associated to the
 second-order modular equation. -/
@@ -244,8 +246,9 @@ theorem coeff_zero_eq_and_tendsto_cuspFunction_of_hasSum_mul_modularOrdinaryFirs
       HasSum (fun n ↦ fs n * q ^ n) (q * modularOrdinaryFirstCoeff k B₁ q)) :
     fs 0 = 1 + cuspFunction 1 B₁ 0 - (k + 1) / 6 ∧
       Tendsto (cuspFunction 1 B₁) (𝓝[≠] 0) (𝓝 (cuspFunction 1 B₁ 0)) := by
-  have hS := TauCeti.tendsto_tsum_mul_pow_nhdsNE_zero hr fs
-    (fun q hq hqr ↦ (hf q hq hqr).summable)
+  have hS : Tendsto (fun q : ℂ ↦ ∑' n, fs n * q ^ n) (𝓝[≠] 0) (𝓝 (fs 0)) := by
+    simpa [zero_pow_eq] using (TauCeti.continuousAt_tsum_mul_pow_zero hr fs
+      (fun q hq hqr ↦ (hf q hq hqr).summable)).tendsto.mono_left nhdsWithin_le_nhds
   have hE := TauCeti.EisensteinSeries.tendsto_cuspFunction_E2_nhdsNE
   have hball : Metric.ball (0 : ℂ) r ∈ 𝓝[≠] (0 : ℂ) :=
     mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds (0 : ℂ) hr)
@@ -279,8 +282,9 @@ theorem coeff_zero_eq_of_hasSum_sq_mul_modularOrdinaryZeroCoeff
       HasSum (fun n ↦ gs n * q ^ n) (q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q)) :
     gs 0 = cuspFunction 1 B₀ 0 - k / 12 * cuspFunction 1 B₁ 0 +
       k * (k + 2) / 144 := by
-  have hS := TauCeti.tendsto_tsum_mul_pow_nhdsNE_zero hr gs
-    (fun q hq hqr ↦ (hg q hq hqr).summable)
+  have hS : Tendsto (fun q : ℂ ↦ ∑' n, gs n * q ^ n) (𝓝[≠] 0) (𝓝 (gs 0)) := by
+    simpa [zero_pow_eq] using (TauCeti.continuousAt_tsum_mul_pow_zero hr gs
+      (fun q hq hqr ↦ (hg q hq hqr).summable)).tendsto.mono_left nhdsWithin_le_nhds
   have hA := analyticAt_cuspFunction_zero one_pos E2_periodic E2_mdifferentiable
     isBoundedAtImInfty_E2
   have hE := TauCeti.EisensteinSeries.tendsto_cuspFunction_E2_nhdsNE
@@ -341,7 +345,8 @@ private theorem serreOperator_eq_zero_of_ordinary_cusp_germ (k : ℂ) {B₁ B₀
       modularOrdinaryZeroCoeff k B₁ B₀ q * (UpperHalfPlane.cuspFunction 1) F q = 0) :
     secondOrderSerreOperator k B₁ B₀ F
         (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
-  have hF := (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff one_ne_zero hq).mp hcusp
+  have hF := (TauCeti.Periodic.analyticAt_cuspFunction_iff (g := F ∘ UpperHalfPlane.ofComplex)
+    one_ne_zero hq).mp hcusp
   have hy' := hcusp.deriv.differentiableAt
   have he : DifferentiableAt ℂ (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q :=
     UpperHalfPlane.differentiableAt_cuspFunction one_pos E2_periodic E2_mdifferentiable
@@ -365,7 +370,8 @@ theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : �
     secondOrderSerreOperator k B₁ B₀ F
         (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
   exact serreOperator_eq_zero_of_ordinary_cusp_germ k
-    ((TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff one_ne_zero hq).mpr hF) hq hq1 hode
+    ((TauCeti.Periodic.analyticAt_cuspFunction_iff (g := F ∘ UpperHalfPlane.ofComplex)
+      one_ne_zero hq).mpr hF) hq hq1 hode
 
 /-- The slit disc used for the cusp transport is open. -/
 private theorem isOpen_slitDisc (r : ℝ) :

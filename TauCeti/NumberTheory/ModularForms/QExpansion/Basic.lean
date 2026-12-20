@@ -56,8 +56,8 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 
 ## Main declarations
 
-* `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff` and
-  `analyticAt_cuspFunction_iff_eventually_mdifferentiableAt`: local cusp analyticity.
+* `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff_eventually_mdifferentiableAt`:
+  local cusp analyticity.
 * `TauCeti.UpperHalfPlane.hasDerivAt_cuspFunction_of_mem_slitPlane`: the derivative of a raw
   cusp function off the logarithm's branch cut.
 
@@ -563,20 +563,14 @@ namespace UpperHalfPlane
 open Complex Filter Function Real
 open scoped Topology
 
-/-- Off the logarithmic branch cut, a cusp function is analytic exactly when its lift is. -/
-theorem analyticAt_cuspFunction_iff {h : ℝ} (hh : h ≠ 0) {f : ℍ → ℂ} {q : ℂ}
-    (hq : q ∈ slitPlane) :
-    AnalyticAt ℂ (_root_.UpperHalfPlane.cuspFunction h f) q ↔
-      AnalyticAt ℂ (f ∘ ofComplex) (Function.Periodic.invQParam h q) := by
-  exact TauCeti.Periodic.analyticAt_cuspFunction_iff (g := f ∘ ofComplex) hh hq
-
 /-- A positive-width cusp germ detects holomorphy on a neighbourhood in the upper half plane. -/
 theorem analyticAt_cuspFunction_iff_eventually_mdifferentiableAt {h : ℝ} (hh : 0 < h)
     {f : ℍ → ℂ} {q : ℂ} (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
     AnalyticAt ℂ (_root_.UpperHalfPlane.cuspFunction h f) q ↔
       ∀ᶠ τ in 𝓝 (ofComplex (Function.Periodic.invQParam h q)),
         MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) f τ := by
-  rw [analyticAt_cuspFunction_iff hh.ne' hq,
+  change AnalyticAt ℂ (Function.Periodic.cuspFunction h (f ∘ ofComplex)) q ↔ _
+  rw [TauCeti.Periodic.analyticAt_cuspFunction_iff hh.ne' hq,
     Complex.analyticAt_iff_eventually_differentiableAt]
   have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hq1 (slitPlane_ne_zero hq)
   have hfilter : 𝓝 (Function.Periodic.invQParam h q) =
