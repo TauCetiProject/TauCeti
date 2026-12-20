@@ -60,14 +60,13 @@ scheme are. -/
 instance locallyOfFiniteType_twistedInertia {S : Scheme.{u}} (G : Over S) {X : Over S} [MonObj G]
     [ModObj G X] (φ : X ⟶ X) [LocallyOfFiniteType G.hom] [LocallyOfFiniteType X.hom] :
     LocallyOfFiniteType (twistedInertia G φ).hom := by
-  have : LocallyOfFiniteType (twistedInertia.incl G φ).left := by
-    change LocallyOfFiniteType (equalizer.ι γ[G,X] (snd G X ≫ φ)).left
+  have he : LocallyOfFiniteType (equalizer.ι γ[G,X] (snd G X ≫ φ)).left := by
     rw [← Over.forget_map, ← equalizerComparison_comp_π _ _ (Over.forget S)]
     infer_instance
   have : LocallyOfFiniteType (G ⊗ X).hom := by
     rw [Over.tensorObj_hom]
     infer_instance
-  rw [← Over.w (twistedInertia.incl G φ)]
+  rw [← Over.w (twistedInertia.incl G φ), ← twistedInertia.isoEqualizer_hom_ι, Over.comp_left]
   infer_instance
 
 variable {k : Type u} [Field k] (G : Over (Spec (.of k))) {X : Over (Spec (.of k))}
