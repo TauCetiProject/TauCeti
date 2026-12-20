@@ -38,7 +38,8 @@ homomorphisms on invariant functions.
 * `TauCeti.InvariantWordAlgebra.ι_freeGroupLift_comp_eq`: compatibility with word substitution.
 * `TauCeti.InvariantWordAlgebra.ι_comp_eq`: compatibility with reindexing.
 * `TauCeti.InvariantWordAlgebra.lift`: the homomorphism induced by a compatible family.
-* `TauCeti.InvariantWordAlgebra.lift_ι`: its value on generator classes.
+* `TauCeti.InvariantWordAlgebra.lift_ι` and `TauCeti.InvariantWordAlgebra.lift_comp_ι`: its value on
+  generator classes.
 * `TauCeti.InvariantWordAlgebra.hom_ext`: uniqueness of maps given their generator values.
 
 ## References
@@ -88,6 +89,7 @@ def invariants (n : ℕ) :
       fun R g x => congrArg₂ (· * ·) (hf' R g x) (hh' R g x)⟩
   algebraMap_mem' c := ⟨fun a _ => a.hom.commutes c, fun _ _ _ => rfl⟩
 
+variable {N φ hφ} in
 /-- A function on tuples is invariant if it is natural in the algebra and unchanged by simultaneous
 conjugation by points of `N`. -/
 @[simp]
@@ -99,8 +101,10 @@ theorem mem_invariants {n : ℕ}
       ∀ R (g : N.obj R) x, f R (MulAut.conj (SemidirectProduct.inl g) ∘ x) = f R x :=
   Iff.rfl
 
-/-- A tuple in the group together with an invariant function on tuples of that length. -/
-private abbrev Generator (Γ : Type w) := Σ n : ℕ, (Fin n → Γ) × invariants N φ hφ n
+/-- The index type of the generators: a tuple in the group together with an invariant function on
+tuples of that length. It is an implementation detail of `TauCeti.InvariantWordAlgebra`. Its body is
+exposed because the compiler needs it for that definition. -/
+abbrev Generator (Γ : Type w) : Type _ := Σ n : ℕ, (Fin n → Γ) × invariants N φ hφ n
 
 /-- Algebra relations and word substitution relations on the prescribed quotient component. -/
 private inductive Relation (q : Γ →* Q) : MvPolynomial (Generator N φ hφ Γ) k → Prop
@@ -116,20 +120,27 @@ private inductive Relation (q : Γ →* Q) : MvPolynomial (Generator N φ hφ Γ
         f.val R (FreeGroup.lift x ∘ t) = h.val R x) :
       Relation q (X ⟨m, FreeGroup.lift γ ∘ t, f⟩ - X ⟨n, γ, h⟩)
 
+/-- The ideal that the algebra and word substitution relations generate. It is an implementation
+detail of `TauCeti.InvariantWordAlgebra`. -/
+def relIdeal (q : Γ →* Q) : Ideal (MvPolynomial (Generator N φ hφ Γ) k) :=
+  Ideal.span {p | Relation N φ hφ q p}
+
 end InvariantWordAlgebra
 
-/-- The polynomial algebra modulo the algebra and word substitution relations. -/
-def InvariantWordAlgebra (q : Γ →* Q) : Type _ :=
-  MvPolynomial (InvariantWordAlgebra.Generator N φ hφ Γ) k ⧸
-    Ideal.span {p | InvariantWordAlgebra.Relation N φ hφ q p}
+/-- The polynomial algebra modulo the algebra and word substitution relations. The definition and
+its ring and algebra structures are exposed, so that for `k = ℤ` the algebra structure agrees by
+definition with the one of a ring over `ℤ`. Use `ι`, `induction_on` and `lift` in place of the
+presentation. -/
+@[expose] def InvariantWordAlgebra (q : Γ →* Q) : Type _ :=
+  MvPolynomial (InvariantWordAlgebra.Generator N φ hφ Γ) k ⧸ InvariantWordAlgebra.relIdeal N φ hφ q
 
-@[no_expose] instance (q : Γ →* Q) : CommRing (InvariantWordAlgebra N φ hφ q) :=
+instance (q : Γ →* Q) : CommRing (InvariantWordAlgebra N φ hφ q) :=
   inferInstanceAs (CommRing (MvPolynomial (InvariantWordAlgebra.Generator N φ hφ Γ) k ⧸
-    Ideal.span {p | InvariantWordAlgebra.Relation N φ hφ q p}))
+    InvariantWordAlgebra.relIdeal N φ hφ q))
 
-@[no_expose] instance (q : Γ →* Q) : Algebra k (InvariantWordAlgebra N φ hφ q) :=
+instance (q : Γ →* Q) : Algebra k (InvariantWordAlgebra N φ hφ q) :=
   inferInstanceAs (Algebra k (MvPolynomial (InvariantWordAlgebra.Generator N φ hφ Γ) k ⧸
-    Ideal.span {p | InvariantWordAlgebra.Relation N φ hφ q p}))
+    InvariantWordAlgebra.relIdeal N φ hφ q))
 
 namespace InvariantWordAlgebra
 
@@ -137,8 +148,7 @@ variable {m n : ℕ} {q : Γ →* Q}
 
 /-- The class map into the quotient of the polynomial algebra. It is the body of `ι`. -/
 private def ιQuot (q : Γ →* Q) (γ : Fin n → Γ) :
-    invariants N φ hφ n →ₐ[k] MvPolynomial (Generator N φ hφ Γ) k ⧸
-      Ideal.span {p | Relation N φ hφ q p} where
+    invariants N φ hφ n →ₐ[k] MvPolynomial (Generator N φ hφ Γ) k ⧸ relIdeal N φ hφ q where
   toFun f := Ideal.Quotient.mk _ (X ⟨n, γ, f⟩)
   map_mul' f h := by
     rw [← map_mul]
@@ -147,11 +157,11 @@ private def ιQuot (q : Γ →* Q) (γ : Fin n → Γ) :
     rw [← map_add]
     exact Ideal.Quotient.eq.mpr (Ideal.subset_span (Relation.add γ f h))
   map_zero' := by
-    rw [← map_zero (Ideal.Quotient.mk (Ideal.span {p | Relation N φ hφ q p}))]
+    rw [← map_zero (Ideal.Quotient.mk (relIdeal N φ hφ q))]
     exact Ideal.Quotient.eq.mpr <| Ideal.subset_span <| by
       simpa using Relation.scalar (N := N) (φ := φ) (hφ := hφ) (q := q) γ (0 : k)
   map_one' := by
-    rw [← map_one (Ideal.Quotient.mk (Ideal.span {p | Relation N φ hφ q p}))]
+    rw [← map_one (Ideal.Quotient.mk (relIdeal N φ hφ q))]
     exact Ideal.Quotient.eq.mpr <| Ideal.subset_span <| by
       simpa using Relation.scalar (N := N) (φ := φ) (hφ := hφ) (q := q) γ (1 : k)
   commutes' a := by
@@ -159,10 +169,10 @@ private def ιQuot (q : Γ →* Q) (γ : Fin n → Γ) :
     exact Ideal.Quotient.eq.mpr (Ideal.subset_span (Relation.scalar γ a))
 
 /-- The quotient map of the presentation. The lemmas `ι_apply`, `mk_eq_mk`, `mk_surjective` and
-`lift_mk` below are the only places that unfold `InvariantWordAlgebra`, `ι` and `lift`. -/
+`lift_mk` below are the only places that unfold `ι` and `lift`. -/
 private def mk (q : Γ →* Q) :
     MvPolynomial (Generator N φ hφ Γ) k →ₐ[k] InvariantWordAlgebra N φ hφ q :=
-  Ideal.Quotient.mkₐ k (Ideal.span {p | Relation N φ hφ q p})
+  Ideal.Quotient.mkₐ k (relIdeal N φ hφ q)
 
 private theorem mk_surjective (q : Γ →* Q) : Function.Surjective (mk N φ hφ q) :=
   Ideal.Quotient.mk_surjective
@@ -180,6 +190,7 @@ private theorem ι_apply (γ : Fin n → Γ) (f : invariants N φ hφ n) :
     ι N φ hφ q γ f = mk N φ hφ q (X ⟨n, γ, f⟩) :=
   rfl
 
+variable {N φ hφ} in
 /-- Compatible substitution of words preserves generator classes. -/
 theorem ι_freeGroupLift_comp_eq (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
     (f : invariants N φ hφ m) (h : invariants N φ hφ n)
@@ -189,6 +200,7 @@ theorem ι_freeGroupLift_comp_eq (γ : Fin n → Γ) (t : Fin m → FreeGroup (F
   rw [ι_apply, ι_apply]
   exact mk_eq_mk N φ hφ (Relation.word γ t f h pull)
 
+variable {N φ hφ} in
 /-- Compatible reindexing preserves generator classes. The two functions have to agree only on the
 tuples with the prescribed components in `Q`. -/
 theorem ι_comp_eq (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N φ hφ m)
@@ -196,7 +208,7 @@ theorem ι_comp_eq (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N �
     (pull : ∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
       f.val R (x ∘ g) = h.val R x) :
     ι N φ hφ q (γ ∘ g) f = ι N φ hφ q γ h := by
-  simpa [Function.comp_def] using ι_freeGroupLift_comp_eq N φ hφ (q := q) γ (FreeGroup.of ∘ g) f h
+  simpa [Function.comp_def] using ι_freeGroupLift_comp_eq (q := q) γ (FreeGroup.of ∘ g) f h
     (by intro R x hx; simpa [Function.comp_def] using pull R x hx)
 
 variable {N φ hφ} in
@@ -221,6 +233,7 @@ theorem induction_on {motive : InvariantWordAlgebra N φ hφ q → Prop}
     exact mul _ _ hp (ι i.2.1 i.2.2)
 
 /-- The classes `ι γ f` generate the presentation as an algebra. -/
+@[simp]
 theorem adjoin_range_ι (q : Γ →* Q) :
     Algebra.adjoin k (⋃ (n : ℕ) (γ : Fin n → Γ), Set.range (ι N φ hφ q γ)) = ⊤ := by
   refine Algebra.eq_top_iff.mpr fun x ↦ ?_
@@ -237,7 +250,7 @@ private theorem span_relation_le_ker {B : Type*} [CommSemiring B] [Algebra k B]
       (f : invariants N φ hφ m) (h : invariants N φ hφ n),
       (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
         f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h) :
-    Ideal.span {p | Relation N φ hφ q p} ≤
+    relIdeal N φ hφ q ≤
       RingHom.ker (aeval (R := k) fun p : Generator N φ hφ Γ => F p.2.1 p.2.2).toRingHom := by
   refine Ideal.span_le.mpr fun p hp => ?_
   rw [SetLike.mem_coe]
@@ -249,18 +262,20 @@ private theorem span_relation_le_ker {B : Type*} [CommSemiring B] [Algebra k B]
     exact (RingHom.sub_mem_ker_iff_eq _).mpr (by
       simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_X] using compat γ t f h pull)
 
+variable {N φ hφ} in
 /-- A compatible family of algebra homomorphisms induces an algebra homomorphism. -/
-def lift {B : Type*} [CommSemiring B] [Algebra k B]
+def lift (q : Γ →* Q) {B : Type*} [CommSemiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
     (compat : ∀ {m n} (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
       (f : invariants N φ hφ m) (h : invariants N φ hφ n),
       (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
         f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h) :
     InvariantWordAlgebra N φ hφ q →ₐ[k] B :=
-  Ideal.Quotient.liftₐ (Ideal.span {p | Relation N φ hφ q p})
+  Ideal.Quotient.liftₐ (relIdeal N φ hφ q)
     (aeval (R := k) fun p : Generator N φ hφ Γ => F p.2.1 p.2.2)
     fun _ hp => RingHom.mem_ker.mp (span_relation_le_ker N φ hφ F compat hp)
 
+variable {N φ hφ} in
 private theorem lift_mk {B : Type*} [CommSemiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
     (compat : ∀ {m n} (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
@@ -268,10 +283,11 @@ private theorem lift_mk {B : Type*} [CommSemiring B] [Algebra k B]
       (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
         f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h)
     (p : MvPolynomial (Generator N φ hφ Γ) k) :
-    lift N φ hφ (q := q) F compat (mk N φ hφ q p) =
+    lift q F compat (mk N φ hφ q p) =
       aeval (R := k) (fun p : Generator N φ hφ Γ => F p.2.1 p.2.2) p :=
   rfl
 
+variable {N φ hφ} in
 /-- The induced homomorphism takes each generator class to its prescribed value. -/
 @[simp] theorem lift_ι {B : Type*} [CommSemiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
@@ -280,9 +296,21 @@ private theorem lift_mk {B : Type*} [CommSemiring B] [Algebra k B]
       (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
         f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h)
     (γ : Fin n → Γ) (f : invariants N φ hφ n) :
-    lift N φ hφ (q := q) F compat (ι N φ hφ q γ f) = F γ f := by
+    lift q F compat (ι N φ hφ q γ f) = F γ f := by
   rw [ι_apply, lift_mk, aeval_X]
 
+variable {N φ hφ} in
+/-- The induced homomorphism restricts to the prescribed homomorphism at each tuple. -/
+@[simp] theorem lift_comp_ι {B : Type*} [CommSemiring B] [Algebra k B]
+    (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
+    (compat : ∀ {m n} (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
+      (f : invariants N φ hφ m) (h : invariants N φ hφ n),
+      (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
+        f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h)
+    (γ : Fin n → Γ) : (lift q F compat).comp (ι N φ hφ q γ) = F γ :=
+  AlgHom.ext fun f ↦ lift_ι F compat γ f
+
+variable {N φ hφ} in
 /-- Algebra homomorphisms from the presentation agree if they agree on all generator classes. -/
 @[ext] theorem hom_ext {B : Type*} [Semiring B] [Algebra k B]
     {f g : InvariantWordAlgebra N φ hφ q →ₐ[k] B}
