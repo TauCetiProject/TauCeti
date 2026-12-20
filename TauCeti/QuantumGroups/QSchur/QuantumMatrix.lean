@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.Algebra.Algebra.Basic
+import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Group.Action.SemiconjBy
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -50,6 +52,7 @@ the product by associativity.
   is a quantum matrix.
 * `Matrix.IsQuantum.one`: the identity matrix is a quantum matrix.
 * `Matrix.IsQuantum.map`: algebra maps send quantum matrices to quantum matrices.
+* `Matrix.IsQuantum.pow_mul_pow_of_lt`: powers of entries in the same column `q`-commute.
 * `Matrix.isQuantum_unitsMap_iff`: invariance of `IsQuantum` under scalar-tower unit mapping.
 
 ## References
@@ -255,39 +258,43 @@ theorem map {t : Matrix ι ι B} {q : Rˣ} (ht : t.IsQuantum q) (f : B →ₐ[R]
   mul_eq_smul_mul_of_lt _ _ _ hik := by
     simpa only [map_apply, map_mul, map_smul] using congrArg f (ht.mul_eq_smul_mul_of_lt hik)
 
+/-- In a quantum matrix, powers of two entries in the same column `q`-commute:
+`t i j ^ a * t k j ^ b = (q ^ (a * b) : Rˣ) • (t k j ^ b * t i j ^ a)` when `i < k`. -/
+theorem pow_mul_pow_of_lt {t : Matrix ι ι B} {q : Rˣ} (ht : t.IsQuantum q)
+    {i k j : ι} (hik : i < k) (a b : ℕ) :
+    t i j ^ a * t k j ^ b = ((q ^ (a * b) : Rˣ) : R) • (t k j ^ b * t i j ^ a) := by
+  have h1 : t i j * t k j ^ b = (q : R) ^ b • (t k j ^ b * t i j) :=
+    TauCeti.mul_pow_of_mul_eq_smul_mul (ht.mul_eq_smul_mul_of_lt hik) b
+  induction a with
+  | zero => simp
+  | succ a ih =>
+    rw [pow_succ, TauCeti.mul_mul_eq_smul_of_mul_eq_smul_left ih h1, ← pow_succ]
+    congr 1
+    simp only [Units.val_pow_eq_pow_val, ← pow_add]
+    congr 1; ring
+
 end Matrix.IsQuantum
 
 namespace Matrix
 
 /-- Along a scalar tower `R → S → B`, a matrix in `B` is quantum for
 `Units.map (algebraMap R S) q` over `S` if and only if it is quantum for `q` over `R`. -/
+@[simp]
 theorem isQuantum_unitsMap_iff {R S B : Type*} [CommRing R] [CommRing S] [Algebra R S]
     [Ring B] [Algebra R B] [Algebra S B] [IsScalarTower R S B]
     {ι : Type*} [LinearOrder ι] {t : Matrix ι ι B} {q : Rˣ} :
     t.IsQuantum (Units.map (algebraMap R S : R →* S) q) ↔ t.IsQuantum q := by
-  have hq : ((Units.map (algebraMap R S : R →* S) q : Sˣ) : S) = algebraMap R S (q : R) := rfl
-  have hqi : (((Units.map (algebraMap R S : R →* S) q)⁻¹ : Sˣ) : S) =
-      algebraMap R S ((q⁻¹ : Rˣ) : R) := by
-    rw [← map_inv]; rfl
-  refine ⟨fun ht => ?_, fun ht => ?_⟩
-  · exact
-      { commute_of_lt_of_lt := ht.commute_of_lt_of_lt
-        mul_eq_mul_sub_of_lt_of_lt := fun _ _ _ _ hki hlj => by
-          simpa only [hq, hqi, ← map_sub, algebraMap_smul] using
-            ht.mul_eq_mul_sub_of_lt_of_lt hki hlj
-        mul_eq_inv_smul_mul_of_lt := fun _ _ _ hlj => by
-          simpa only [hqi, algebraMap_smul] using ht.mul_eq_inv_smul_mul_of_lt hlj
-        mul_eq_smul_mul_of_lt := fun _ _ _ hik => by
-          simpa only [hq, algebraMap_smul] using ht.mul_eq_smul_mul_of_lt hik }
-  · exact
-      { commute_of_lt_of_lt := ht.commute_of_lt_of_lt
-        mul_eq_mul_sub_of_lt_of_lt := fun _ _ _ _ hki hlj => by
-          simpa only [hq, hqi, ← map_sub, algebraMap_smul] using
-            ht.mul_eq_mul_sub_of_lt_of_lt hki hlj
-        mul_eq_inv_smul_mul_of_lt := fun _ _ _ hlj => by
-          simpa only [hqi, algebraMap_smul] using ht.mul_eq_inv_smul_mul_of_lt hlj
-        mul_eq_smul_mul_of_lt := fun _ _ _ hik => by
-          simpa only [hq, algebraMap_smul] using ht.mul_eq_smul_mul_of_lt hik }
+  constructor <;> intro ht <;> exact
+    { commute_of_lt_of_lt := ht.commute_of_lt_of_lt
+      mul_eq_mul_sub_of_lt_of_lt := fun _ _ _ _ hki hlj => by
+        simpa only [Units.coe_map, Units.coe_map_inv, MonoidHom.coe_ofClass, ← map_sub,
+          algebraMap_smul] using ht.mul_eq_mul_sub_of_lt_of_lt hki hlj
+      mul_eq_inv_smul_mul_of_lt := fun _ _ _ hlj => by
+        simpa only [Units.coe_map_inv, MonoidHom.coe_ofClass, algebraMap_smul] using
+          ht.mul_eq_inv_smul_mul_of_lt hlj
+      mul_eq_smul_mul_of_lt := fun _ _ _ hik => by
+        simpa only [Units.coe_map, MonoidHom.coe_ofClass, algebraMap_smul] using
+          ht.mul_eq_smul_mul_of_lt hik }
 
 end Matrix
 

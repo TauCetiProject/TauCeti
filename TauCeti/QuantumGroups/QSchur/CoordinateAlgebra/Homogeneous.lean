@@ -12,13 +12,14 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
 public import TauCeti.Algebra.DirectSum.Internal
-public import TauCeti.Data.Finsupp.Weight
+public import TauCeti.Data.Matrix.Degree
 public import TauCeti.QuantumGroups.QSchur.CoordinateAlgebra.Basis
 public import TauCeti.QuantumGroups.QSchur.CoordinateAlgebra.Bialgebra
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Finsupp.Defs
 import Mathlib.LinearAlgebra.Pi
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.TensorProduct.Basic
 
@@ -32,9 +33,10 @@ bidegree grading and total-degree grading, and constructs its finite-rank homoge
 `TauCeti.QuantumGroups.QSchur.CoordinateAlgebra.BaseChange`.
 
 To each exponent matrix `M : Matrix ι ι ℕ` we attach its row-and-column sum pair
-`Matrix.bidegree M` and its total degree `Matrix.degree M`. The spans of the normally ordered
-monomials in each bidegree fiber and each total-degree fiber define the submodules
-`bidegreeSubmodule q d` and `homogeneousSubmodule q ι r`.
+`Matrix.bidegree M` and its total degree `Matrix.degree M` (defined in
+`TauCeti.Data.Matrix.Degree`). The spans of the normally ordered monomials in each bidegree fiber
+and each total-degree fiber define the submodules `bidegreeSubmodule q d` and
+`homogeneousSubmodule q ι r`.
 
 To prove that multiplication adds bidegrees without straightening words, we construct a bidegree
 scaling algebra map `O_q(ι) →ₐ[R] MvPolynomial (ι ⊕ ι) R ⊗[R] O_q(ι)` sending
@@ -52,7 +54,6 @@ decomposition into bidegree pieces.
 
 ## Main definitions
 
-* `Matrix.bidegree`, `Matrix.degree`: row/column sums and total degree of an exponent matrix.
 * `TauCeti.QuantizedCoordinateAlgebra.bidegreeSubmodule`,
   `TauCeti.QuantizedCoordinateAlgebra.bidegreeBasis`: the bidegree-`(λ, μ)` submodule `O_q[λ, μ]`
   and its basis of normally ordered monomials.
@@ -84,105 +85,6 @@ decomposition into bidegree pieces.
 public section
 
 open scoped DirectSum TensorProduct
-
-namespace Matrix
-
-variable {ι : Type*} [Fintype ι]
-
-/-- The bidegree `(rowSums, colSums)` of an exponent matrix `M : Matrix ι ι ℕ`. -/
-def bidegree (M : Matrix ι ι ℕ) : (ι → ℕ) × (ι → ℕ) :=
-  (fun i => ∑ j, M i j, fun j => ∑ i, M i j)
-
-/-- The total degree (sum of all entries) of an exponent matrix `M : Matrix ι ι ℕ`. -/
-def degree (M : Matrix ι ι ℕ) : ℕ :=
-  ∑ i, ∑ j, M i j
-
-/-- The `i`-th entry of the first component of `M.bidegree` is the `i`-th row sum of `M`. -/
-@[simp]
-theorem bidegree_fst_apply (M : Matrix ι ι ℕ) (i : ι) : M.bidegree.1 i = ∑ j, M i j := (rfl)
-
-/-- The `j`-th entry of the second component of `M.bidegree` is the `j`-th column sum of `M`. -/
-@[simp]
-theorem bidegree_snd_apply (M : Matrix ι ι ℕ) (j : ι) : M.bidegree.2 j = ∑ i, M i j := (rfl)
-
-/-- Unfolding formula for `Matrix.degree`. -/
-theorem degree_def (M : Matrix ι ι ℕ) : M.degree = ∑ i, ∑ j, M i j := (rfl)
-
-/-- The zero matrix has bidegree `0`. -/
-@[simp]
-theorem bidegree_zero : (0 : Matrix ι ι ℕ).bidegree = 0 := by
-  ext <;> simp
-
-/-- Matrix bidegree is additive. -/
-@[simp]
-theorem bidegree_add (M N : Matrix ι ι ℕ) :
-    (M + N).bidegree = M.bidegree + N.bidegree := by
-  ext <;> simp [Finset.sum_add_distrib]
-
-/-- The bidegree of `Matrix.single i j k` is `(Pi.single i k, Pi.single j k)`. -/
-@[simp]
-theorem bidegree_single [DecidableEq ι] (i j : ι) (k : ℕ) :
-    (Matrix.single i j k).bidegree = (Pi.single i k, Pi.single j k) := by
-  ext a
-  · by_cases ha : i = a <;> simp [Matrix.single_apply, ha, eq_comm]
-  · by_cases ha : j = a <;> simp [Matrix.single_apply, ha, eq_comm]
-
-/-- The zero matrix has total degree `0`. -/
-@[simp]
-theorem degree_zero : (0 : Matrix ι ι ℕ).degree = 0 := by
-  simp [degree_def]
-
-/-- Matrix total degree is additive. -/
-@[simp]
-theorem degree_add (M N : Matrix ι ι ℕ) :
-    (M + N).degree = M.degree + N.degree := by
-  simp [degree_def, Finset.sum_add_distrib]
-
-/-- The total degree of `Matrix.single i j k` is `k`. -/
-@[simp]
-theorem degree_single [DecidableEq ι] (i j : ι) (k : ℕ) :
-    (Matrix.single i j k).degree = k := by
-  simp [degree_def, Matrix.single_apply, ite_and]
-
-/-- The sum of the row sums of `M` equals its total degree. -/
-theorem sum_bidegree_fst (M : Matrix ι ι ℕ) :
-    ∑ i, M.bidegree.1 i = M.degree := (rfl)
-
-/-- The sum of the column sums of `M` equals its total degree. -/
-theorem sum_bidegree_snd (M : Matrix ι ι ℕ) :
-    ∑ j, M.bidegree.2 j = M.degree :=
-  Finset.sum_comm
-
-/-- Exponent matrices of total degree `r` correspond to degree-`r` finitely supported functions on
-`ι × ι`. -/
-noncomputable def degreeEquivFinsupp (r : ℕ) :
-    {M : Matrix ι ι ℕ // M.degree = r} ≃ {d : (ι × ι) →₀ ℕ // d.degree = r} where
-  toFun M := ⟨Finsupp.equivFunOnFinite.symm (Function.uncurry M.val), by
-    rw [Finsupp.degree_eq_sum, Fintype.sum_prod_type]
-    exact M.property⟩
-  invFun d := ⟨Matrix.of fun i j => d.val (i, j), by
-    have hd := d.property
-    rw [Finsupp.degree_eq_sum, Fintype.sum_prod_type] at hd
-    simpa [degree_def] using hd⟩
-  left_inv M := Subtype.ext (Matrix.ext fun _ _ => rfl)
-  right_inv d := Subtype.ext (Finsupp.ext fun ⟨_, _⟩ => rfl)
-
-noncomputable instance [DecidableEq ι] (r : ℕ) :
-    Fintype {M : Matrix ι ι ℕ // M.degree = r} :=
-  Fintype.ofEquiv {d : (ι × ι) →₀ ℕ // d.degree = r} (degreeEquivFinsupp r).symm
-
-instance (r : ℕ) : Finite {M : Matrix ι ι ℕ // M.degree = r} := by
-  classical exact inferInstance
-
-instance (d : (ι → ℕ) × (ι → ℕ)) : Finite {M : Matrix ι ι ℕ // M.bidegree = d} :=
-  Finite.of_injective
-    (fun M : {M : Matrix ι ι ℕ // M.bidegree = d} =>
-      (⟨M.val, by rw [← sum_bidegree_fst, M.property]⟩ :
-        {M : Matrix ι ι ℕ // M.degree = ∑ i, d.1 i}))
-    fun _ _ h => Subtype.ext
-      (congrArg (Subtype.val : {M : Matrix ι ι ℕ // M.degree = ∑ i, d.1 i} → _) h)
-
-end Matrix
 
 namespace TauCeti.QuantizedCoordinateAlgebra
 
@@ -263,6 +165,18 @@ private noncomputable def pairFinsupp {ι : Type*} [Fintype ι] :
   (LinearEquiv.sumArrowLequivProdArrow ι ι ℕ ℕ).symm.trans
     (Finsupp.linearEquivFunOnFinite ℕ ℕ (ι ⊕ ι)).symm
 
+private theorem pairFinsupp_inl {ι : Type*} [Fintype ι] (d : (ι → ℕ) × (ι → ℕ)) (i : ι) :
+    pairFinsupp d (Sum.inl i) = d.1 i := by
+  rcases d with ⟨f, _⟩
+  simp only [pairFinsupp, LinearEquiv.trans_apply, Finsupp.linearEquivFunOnFinite_symm_apply,
+    LinearEquiv.sumArrowLequivProdArrow_symm_apply_inl]
+
+private theorem pairFinsupp_inr {ι : Type*} [Fintype ι] (d : (ι → ℕ) × (ι → ℕ)) (j : ι) :
+    pairFinsupp d (Sum.inr j) = d.2 j := by
+  rcases d with ⟨_, g⟩
+  simp only [pairFinsupp, LinearEquiv.trans_apply, Finsupp.linearEquivFunOnFinite_symm_apply,
+    LinearEquiv.sumArrowLequivProdArrow_symm_apply_inr]
+
 @[to_additive]
 private theorem prod_map_normalOrderList {M : Type*} [CommMonoid M] {ι : Type*} [LinearOrder ι]
     [Fintype ι] (g : ι × ι → M) :
@@ -325,7 +239,7 @@ private theorem bidegreeScale_normalMonomial (M : Matrix ι ι ℕ) :
     funext p
     simp only [map_pow, bidegreeScale, lift_fundamentalMatrix, Matrix.of_apply,
       Algebra.TensorProduct.tmul_pow]
-  simp only [Function.comp_def] at *
+  simp only [Function.comp_def]
   rw [hstep, List.prod_map_tmul]
   congr 1
   rw [prod_map_normalOrderList]
@@ -333,16 +247,17 @@ private theorem bidegreeScale_normalMonomial (M : Matrix ι ι ℕ) :
   have h1 : (∏ j : ι, ∏ i : ι, (MvPolynomial.X (R := R) (Sum.inl i : ι ⊕ ι)) ^ M i j) =
       ∏ i : ι, (MvPolynomial.X (R := R) (Sum.inl i : ι ⊕ ι)) ^ M.bidegree.1 i := by
     rw [Finset.prod_comm]
-    exact Finset.prod_congr rfl fun i _ =>
-      Finset.prod_pow_eq_pow_sum Finset.univ (fun j => M i j) _
+    exact Finset.prod_congr rfl fun i _ => by
+      rw [Matrix.bidegree_fst_apply]
+      exact Finset.prod_pow_eq_pow_sum Finset.univ (fun j => M i j) _
   have h2 : (∏ j : ι, ∏ i : ι, (MvPolynomial.X (R := R) (Sum.inr j : ι ⊕ ι)) ^ M i j) =
       ∏ j : ι, (MvPolynomial.X (R := R) (Sum.inr j : ι ⊕ ι)) ^ M.bidegree.2 j :=
-    Finset.prod_congr rfl fun j _ =>
-      Finset.prod_pow_eq_pow_sum Finset.univ (fun i => M i j) _
+    Finset.prod_congr rfl fun j _ => by
+      rw [Matrix.bidegree_snd_apply]
+      exact Finset.prod_pow_eq_pow_sum Finset.univ (fun i => M i j) _
   rw [h1, h2, MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod_fintype _ _ (by simp),
     Fintype.prod_sum_type]
-  simp only [pairFinsupp, LinearEquiv.trans_apply, Finsupp.linearEquivFunOnFinite_symm_apply]
-  congr 1
+  simp only [pairFinsupp_inl, pairFinsupp_inr]
 
 private theorem bidegreeScale_eq_of_mem {d : (ι → ℕ) × (ι → ℕ)}
     {a : QuantizedCoordinateAlgebra q ι} (ha : a ∈ bidegreeSubmodule q d) :

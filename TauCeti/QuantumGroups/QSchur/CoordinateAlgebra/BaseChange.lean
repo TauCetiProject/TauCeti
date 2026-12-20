@@ -109,10 +109,8 @@ theorem baseChangeEquiv_tmul_normalMonomial (s : S) (M : Matrix ι ι ℕ) :
       s • normalMonomial (Units.map (algebraMap R S : R →* S) q) M := by
   have h1 : baseChangeEquiv q S (1 ⊗ₜ[R] normalMonomial q M) =
       normalMonomial (Units.map (algebraMap R S : R →* S) q) M := by
-    have hcomp : baseChangeEquiv q S (1 ⊗ₜ[R] normalMonomial q M) =
-        baseChangeEquiv q S
-          (Algebra.TensorProduct.includeRight (R := R) (A := S) (normalMonomial q M)) := rfl
-    rw [hcomp, normalMonomial_eq_prod_map, normalMonomial_eq_prod_map,
+    rw [← Algebra.TensorProduct.includeRight_apply (R := R) (A := S),
+      normalMonomial_eq_prod_map, normalMonomial_eq_prod_map,
       map_list_prod (Algebra.TensorProduct.includeRight (R := R) (A := S)),
       map_list_prod (baseChangeEquiv q S), List.map_map, List.map_map]
     simp only [Function.comp_def]
@@ -169,10 +167,7 @@ theorem coe_homogeneousBaseChangeEquiv_tmul (r : ℕ) (s : S)
   simp only [f₁, f₂, homogeneousBaseChangeEquiv, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Module.Basis.equiv_apply, Equiv.refl_apply, Submodule.coe_subtype, coe_homogeneousBasis]
   simp only [Module.Basis.baseChange_apply, LinearMap.baseChange_tmul, Submodule.coe_subtype,
-    coe_homogeneousBasis]
-  -- Coerce `(baseChangeEquiv q S).toLinearMap` to `baseChangeEquiv q S` on the pure tensor.
-  change normalMonomial (Units.map (algebraMap R S : R →* S) q) M.val =
-    baseChangeEquiv q S (1 ⊗ₜ[R] normalMonomial q M.val)
+    coe_homogeneousBasis, AlgEquiv.toLinearEquiv_apply]
   rw [baseChangeEquiv_tmul_normalMonomial, one_smul]
 
 /-- `homogeneousBaseChangeEquiv` sends `1 ⊗ₜ x_M` to `x_M` in the degree-`r` basis. -/

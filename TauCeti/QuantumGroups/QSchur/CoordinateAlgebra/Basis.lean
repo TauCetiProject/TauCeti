@@ -13,6 +13,7 @@ public import TauCeti.QuantumGroups.QSchur.CoordinateAlgebra.Basic
 import Mathlib.LinearAlgebra.Basis.SMul
 import Mathlib.Logic.Equiv.Set
 import Mathlib.RingTheory.AlgebraTower
+import TauCeti.Algebra.Group.Action.SemiconjBy
 import TauCeti.QuantumGroups.QSchur.CoordinateAlgebra.IteratedOre
 
 /-!
@@ -147,29 +148,6 @@ section ColumnReversal
 
 variable {R : Type*} [CommRing R] {ι : Type*} [LinearOrder ι]
 
-private theorem fundamentalMatrix_pow_mul_pow_of_lt (q : Rˣ) {i k j : ι} (hik : i < k) (a b : ℕ) :
-    fundamentalMatrix q i j ^ a * fundamentalMatrix q k j ^ b =
-      ((q ^ (a * b) : Rˣ) : R) • (fundamentalMatrix q k j ^ b * fundamentalMatrix q i j ^ a) := by
-  have hsemi : SemiconjBy (fundamentalMatrix q i j) (fundamentalMatrix q k j)
-      (algebraMap R _ (q : R) * fundamentalMatrix q k j) := by
-    rw [SemiconjBy, mul_assoc, ← Algebra.smul_def]
-    exact (isQuantum_fundamentalMatrix q).mul_eq_smul_mul_of_lt hik
-  have h1 : fundamentalMatrix q i j * fundamentalMatrix q k j ^ b =
-      ((q ^ b : Rˣ) : R) • (fundamentalMatrix q k j ^ b * fundamentalMatrix q i j) := by
-    have hb := (hsemi.pow_right b).eq
-    have hc : Commute (algebraMap R (QuantizedCoordinateAlgebra q ι) (q : R))
-        (fundamentalMatrix q k j) := Algebra.commutes (q : R) (fundamentalMatrix q k j)
-    rw [hc.mul_pow, ← map_pow, ← Algebra.smul_def] at hb
-    simpa [Units.val_pow_eq_pow_val] using hb
-  induction a with
-  | zero => simp
-  | succ a ih =>
-    rw [pow_succ, mul_assoc, h1, mul_smul_comm, ← mul_assoc, ih, smul_mul_assoc, smul_smul,
-      mul_assoc, ← pow_succ]
-    congr 1
-    simp only [Units.val_pow_eq_pow_val, ← pow_add]
-    congr 1; ring
-
 private def listInv (f : ι → ℕ) : List ι → ℕ
   | [] => 0
   | a :: l => listInv f l + f a * (l.map f).sum
@@ -192,9 +170,10 @@ private theorem col_prod_eq_smul_reverse (q : Rˣ) (j : ι) (f : ι → ℕ) :
       | nil => simp
       | cons b t iht =>
         simp only [List.map_cons, List.prod_cons, List.sum_cons, mul_add]
-        rw [← mul_assoc, fundamentalMatrix_pow_mul_pow_of_lt q (hl' b (List.mem_cons_self ..)),
-          smul_mul_assoc, mul_assoc, iht (fun c hc => hl' c (List.mem_cons_of_mem b hc)),
-          mul_smul_comm, smul_smul, ← mul_assoc]
+        rw [TauCeti.mul_mul_eq_smul_of_mul_eq_smul_right
+          ((isQuantum_fundamentalMatrix q).pow_mul_pow_of_lt
+            (hl' b List.mem_cons_self) (f a) (f b))
+          (iht fun c hc => hl' c (List.mem_cons_of_mem b hc))]
         congr 1
         simp only [Units.val_pow_eq_pow_val, ← pow_add]
     simp only [List.map_cons, List.prod_cons, List.reverse_cons, List.map_append,
@@ -337,7 +316,11 @@ private theorem stepIdxEquiv_symm_fst {k : ℕ} (hk' : k < (colLexList ι).lengt
     (u : ↥{u : ι × ι | u ∈ (colLexList ι).take k}) :
     ((stepIdxEquiv hk').symm g).1 u =
       g ⟨u.val, (Set.ext_iff.mp (set_take_succ hk') u.val).mpr (Or.inr u.property)⟩ := by
-  classical simp [stepIdxEquiv, Set.equivOfEq]; rfl
+  classical
+  simp only [stepIdxEquiv, Equiv.symm_symm, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_fst,
+    Equiv.refl_apply, Equiv.sumArrowEquivProdArrow_apply_fst, Equiv.arrowCongr_apply,
+    Function.comp_apply, Equiv.symm_trans_apply, Equiv.Set.insert_symm_apply_inl,
+    Set.equivOfEq_symm_apply]
 
 private theorem stepIdxEquiv_symm_snd {k : ℕ} (hk' : k < (colLexList ι).length)
     (g : ↥{u : ι × ι | u ∈ (colLexList ι).take (k + 1)} → ℕ) :
@@ -345,9 +328,10 @@ private theorem stepIdxEquiv_symm_snd {k : ℕ} (hk' : k < (colLexList ι).lengt
       g ⟨(colLexList ι)[k]'hk',
         (Set.ext_iff.mp (set_take_succ hk') ((colLexList ι)[k]'hk')).mpr (Or.inl rfl)⟩ := by
   classical
-  simp [stepIdxEquiv, Equiv.punitArrowEquiv, Equiv.sumArrowEquivProdArrow, Equiv.arrowCongr,
-    Set.equivOfEq]
-  rfl
+  simp only [stepIdxEquiv, Equiv.symm_symm, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_snd,
+    Equiv.punitArrowEquiv, Equiv.funUnique_apply, Equiv.sumArrowEquivProdArrow_apply_snd,
+    Equiv.arrowCongr_apply, Function.comp_apply, Equiv.refl_apply, Equiv.symm_trans_apply,
+    Equiv.Set.insert_symm_apply_inr, Set.equivOfEq_symm_apply]
 
 private noncomputable def partialColLexBasisSucc (q : Rˣ) {k : ℕ} (hk' : k < (colLexList ι).length)
     (bk : Module.Basis (↥{u : ι × ι | u ∈ (colLexList ι).take k} → ℕ) R
