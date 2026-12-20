@@ -40,7 +40,7 @@ theorem hasDensity_gaussianReal (m : ℝ) (hv : v ≠ 0) :
   rw [gaussianReal_of_var_ne_zero _ hv, gaussianPDF_def]
 
 /-- The location score of a single Gaussian observation. -/
-@[simp] theorem likelihoodScore_gaussianReal (m : ℝ) (v : ℝ≥0) (x : ℝ) :
+@[simp] theorem likelihoodScore_gaussianPDFReal (m : ℝ) (v : ℝ≥0) (x : ℝ) :
     likelihoodScore (fun t ↦ gaussianPDFReal t v) m x = (x - m) / v := by
   rw [likelihoodScore_def, (Probability.hasDerivAt_log_gaussianPDFReal m v x).deriv]
 
@@ -50,7 +50,7 @@ theorem hasDensity_gaussianReal (m : ℝ) (hv : v ≠ 0) :
       (v : ℝ)⁻¹ := by
   have h := variance_fun_id_gaussianReal (μ := m) (v := v)
   rw [variance_eq_integral measurable_id'.aemeasurable, integral_id_gaussianReal] at h
-  simp_rw [fisherInformation_def, likelihoodScore_gaussianReal, div_pow]
+  simp_rw [fisherInformation_def, likelihoodScore_gaussianPDFReal, div_pow]
   rw [integral_div, h]
   simp [sq]
 
