@@ -260,6 +260,39 @@ instance isMonoidal_liftCompιIso_hom : NatTrans.IsMonoidal (P.liftCompιIso F h
 
 end lift
 
+section liftιComp
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  (P : ObjectProperty C) [P.IsMonoidal] (Q : ObjectProperty D) [Q.IsMonoidal]
+  (F : D ⥤ C) [F.Monoidal] (hF : ∀ X : Q.FullSubcategory, P (F.obj X.obj))
+
+/-- The unit of the restriction of `F` to monoidal full subcategories is the unit of `F`. -/
+theorem lift_ι_comp_ε_hom :
+    (Functor.LaxMonoidal.ε (P.lift (Q.ι ⋙ F) hF)).hom = Functor.LaxMonoidal.ε F := by
+  rw [lift_ε_hom, Functor.LaxMonoidal.comp_ε, ι_ε, Functor.map_id, Category.comp_id]
+
+/-- The inverse unit of the restriction of `F` is the inverse unit of `F`. -/
+theorem lift_ι_comp_η_hom :
+    (Functor.OplaxMonoidal.η (P.lift (Q.ι ⋙ F) hF)).hom = Functor.OplaxMonoidal.η F := by
+  rw [lift_η_hom, Functor.OplaxMonoidal.comp_η, ι_η, Functor.map_id]
+  exact Category.id_comp _
+
+/-- The tensor comparison of the restriction of `F` is the tensor comparison of `F`. -/
+theorem lift_ι_comp_μ_hom (X Y : Q.FullSubcategory) :
+    (Functor.LaxMonoidal.μ (P.lift (Q.ι ⋙ F) hF) X Y).hom =
+      Functor.LaxMonoidal.μ F X.obj Y.obj := by
+  rw [lift_μ_hom, Functor.LaxMonoidal.comp_μ, ι_μ, Functor.map_id]
+  exact Category.comp_id _
+
+/-- The inverse tensor comparison of the restriction of `F` is that of `F`. -/
+theorem lift_ι_comp_δ_hom (X Y : Q.FullSubcategory) :
+    (Functor.OplaxMonoidal.δ (P.lift (Q.ι ⋙ F) hF) X Y).hom =
+      Functor.OplaxMonoidal.δ F X.obj Y.obj := by
+  rw [lift_δ_hom, Functor.OplaxMonoidal.comp_δ, ι_δ, Functor.map_id]
+  exact Category.id_comp _
+
+end liftιComp
+
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [MonoidalClosed C]
   (P : ObjectProperty C) [P.IsMonoidal] [P.IsMonoidalClosed]
 

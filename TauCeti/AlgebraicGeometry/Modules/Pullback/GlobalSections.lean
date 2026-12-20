@@ -287,6 +287,8 @@ private theorem isMonoidal_pushforwardCompModuleSpecΓFunctorIso_hom (φ : R ⟶
       let P := pushforward (Spec.map φ)
       let ΓR := moduleSpecΓFunctor (R := R)
       let ΓS := moduleSpecΓFunctor (R := S)
+      -- The composite functors evaluate to `ΓR` on pushforward and restricted `ΓS`.
+      -- Write their maps as module homomorphisms to apply the pure tensor formulas.
       change ((pushforwardCompModuleSpecΓFunctorIso φ).hom.app (A ⊗ B)).hom
         ((ΓR.map (μ P A B)).hom (μ ΓR (P.obj A) (P.obj B) (a ⊗ₜ b))) =
           (μ ΓS A B).hom (μ (ModuleCat.restrictScalars φ.hom) (ΓS.obj A) (ΓS.obj B)
@@ -297,8 +299,7 @@ private theorem isMonoidal_pushforwardCompModuleSpecΓFunctorIso_hom (φ : R ⟶
         pushforwardCompModuleSpecΓFunctorIso_hom_app_apply]
       have h := moduleSpecΓFunctor_μ_tmul (P.obj A) (P.obj B) a b
       have hW := ModuleCat.restrictScalars_μ_tmul φ.hom (ΓS.obj A) (ΓS.obj B) a b
-      change ((μ P A B).val.app (.op ⊤)).hom (μ ΓR (P.obj A) (P.obj B) (a ⊗ₜ b)) = _
-      rw [h, hW]
+      rw [moduleSpecΓFunctor_map_apply, h, hW]
       exact (_root_.SheafOfModules.pushforward_μ_app_tmul
         (Spec.map φ).toRingCatSheafHom A B (.op ⊤) a b).trans
           (moduleSpecΓFunctor_μ_tmul A B a b).symm

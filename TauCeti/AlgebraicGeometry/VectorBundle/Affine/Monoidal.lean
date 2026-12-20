@@ -47,6 +47,11 @@ noncomputable section
 
 variable (R : CommRingCat.{u})
 
+private theorem isFiniteLocallyFree_tilde_of_finiteProjective
+    (M : (finiteProjectiveModules R).FullSubcategory) :
+    Scheme.Modules.isFiniteLocallyFree (Spec R) ((tilde.functor R).obj M.obj) :=
+  (isFiniteLocallyFree_tilde_iff M.obj).mpr (finiteProjectiveModules_iff.mp M.property)
+
 /-- The restriction of the associated-sheaf functor to finite projective modules is braided,
 with the braiding induced by the full-subcategory lift. -/
 instance finiteProjectiveEquivFunctorBraided : (finiteProjectiveEquiv R).functor.Braided :=
@@ -57,58 +62,32 @@ instance finiteProjectiveEquivFunctorBraided : (finiteProjectiveEquiv R).functor
 /-- The underlying unit comparison is that of the associated-sheaf functor. -/
 @[simp]
 theorem finiteProjectiveEquiv_functor_ε_hom :
-    (ε (finiteProjectiveEquiv R).functor).hom = ε (tilde.functor R) := by
-  refine (ObjectProperty.lift_ε_hom (Scheme.Modules.isFiniteLocallyFree (Spec R))
-    ((finiteProjectiveModules R).ι ⋙ tilde.functor R) (fun P ↦
-      (isFiniteLocallyFree_tilde_iff P.obj).mpr
-        (finiteProjectiveModules_iff.mp P.property))).trans ?_
-  simp only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε,
-    CategoryTheory.Functor.map_id]
-  exact Category.comp_id _
+    (ε (finiteProjectiveEquiv R).functor).hom = ε (tilde.functor R) :=
+  ObjectProperty.lift_ι_comp_ε_hom _ _ _ (isFiniteLocallyFree_tilde_of_finiteProjective R)
 
 /-- The underlying tensor comparison is that of the associated-sheaf functor. -/
 @[simp]
 theorem finiteProjectiveEquiv_functor_μ_hom
     (M N : (finiteProjectiveModules R).FullSubcategory) :
-    (μ (finiteProjectiveEquiv R).functor M N).hom = μ (tilde.functor R) M.obj N.obj := by
-  refine (ObjectProperty.lift_μ_hom (Scheme.Modules.isFiniteLocallyFree (Spec R))
-    ((finiteProjectiveModules R).ι ⋙ tilde.functor R) (fun P ↦
-      (isFiniteLocallyFree_tilde_iff P.obj).mpr
-        (finiteProjectiveModules_iff.mp P.property)) M N).trans ?_
-  simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ,
-    CategoryTheory.Functor.map_id]
-  exact Category.comp_id _
+    (μ (finiteProjectiveEquiv R).functor M N).hom = μ (tilde.functor R) M.obj N.obj :=
+  ObjectProperty.lift_ι_comp_μ_hom _ _ _ (isFiniteLocallyFree_tilde_of_finiteProjective R) M N
 
 /-- The underlying oplax unit comparison is that of the associated-sheaf functor. -/
 @[simp]
 theorem finiteProjectiveEquiv_functor_η_hom :
-    (η (finiteProjectiveEquiv R).functor).hom = η (tilde.functor R) := by
-  refine (ObjectProperty.lift_η_hom (Scheme.Modules.isFiniteLocallyFree (Spec R))
-    ((finiteProjectiveModules R).ι ⋙ tilde.functor R) (fun P ↦
-      (isFiniteLocallyFree_tilde_iff P.obj).mpr
-        (finiteProjectiveModules_iff.mp P.property))).trans ?_
-  simp only [Functor.OplaxMonoidal.comp_η, ObjectProperty.ι_η,
-    CategoryTheory.Functor.map_id]
-  exact Category.id_comp _
+    (η (finiteProjectiveEquiv R).functor).hom = η (tilde.functor R) :=
+  ObjectProperty.lift_ι_comp_η_hom _ _ _ (isFiniteLocallyFree_tilde_of_finiteProjective R)
 
 /-- The underlying oplax tensor comparison is that of the associated-sheaf functor. -/
 @[simp]
 theorem finiteProjectiveEquiv_functor_δ_hom
     (M N : (finiteProjectiveModules R).FullSubcategory) :
-    (δ (finiteProjectiveEquiv R).functor M N).hom = δ (tilde.functor R) M.obj N.obj := by
-  refine (ObjectProperty.lift_δ_hom (Scheme.Modules.isFiniteLocallyFree (Spec R))
-    ((finiteProjectiveModules R).ι ⋙ tilde.functor R) (fun P ↦
-      (isFiniteLocallyFree_tilde_iff P.obj).mpr
-        (finiteProjectiveModules_iff.mp P.property)) M N).trans ?_
-  simp only [Functor.OplaxMonoidal.comp_δ, ObjectProperty.ι_δ,
-    CategoryTheory.Functor.map_id]
-  exact Category.id_comp _
+    (δ (finiteProjectiveEquiv R).functor M N).hom = δ (tilde.functor R) M.obj N.obj :=
+  ObjectProperty.lift_ι_comp_δ_hom _ _ _ (isFiniteLocallyFree_tilde_of_finiteProjective R) M N
 
 /-- Global sections on finite locally free sheaves preserves the symmetric braiding. -/
 instance finiteProjectiveEquivInverseBraided : (finiteProjectiveEquiv R).inverse.Braided :=
-  letI := (finiteProjectiveEquiv R).inverseMonoidal
-  { toMonoidal := (finiteProjectiveEquiv R).inverseMonoidal
-    braided := (finiteProjectiveEquiv R).toAdjunction.rightAdjointLaxBraided.braided }
+  (finiteProjectiveEquiv R).inverseBraided
 
 /-- The affine equivalence, with its canonical unit and counit, is monoidal. -/
 instance finiteProjectiveEquiv_isMonoidal : (finiteProjectiveEquiv R).IsMonoidal := by

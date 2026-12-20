@@ -297,6 +297,10 @@ open Functor.OplaxMonoidal Functor.LaxMonoidal
 
 variable {X} {Y : Scheme.{u}} (f : X ⟶ Y)
 
+private theorem isFiniteLocallyFree_pullback_of_finiteLocallyFree (E : FiniteLocallyFreeSheaf Y) :
+    Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback f).obj E.obj) :=
+  Scheme.Modules.isFiniteLocallyFree_pullback f E.property
+
 /-- Pullback of finite locally free sheaves along any scheme morphism is strong symmetric
 monoidal, lifted from `Scheme.Modules.pullbackBraided`. -/
 instance pullbackBraided : (pullback f).Braided :=
@@ -308,7 +312,7 @@ instance isMonoidal_pullbackCompιIso_hom {X' Y' : Scheme.{u}} (f : X' ⟶ Y') :
     NatTrans.IsMonoidal (pullbackCompιIso f).hom :=
   ObjectProperty.isMonoidal_liftCompιIso_hom (Scheme.Modules.isFiniteLocallyFree X')
     ((Scheme.Modules.isFiniteLocallyFree Y').ι ⋙ Scheme.Modules.pullback f)
-    (fun E ↦ Scheme.Modules.isFiniteLocallyFree_pullback f E.property)
+    (isFiniteLocallyFree_pullback_of_finiteLocallyFree f)
 
 /-- The tensor comparison of pullback of finite locally free sheaves is the module
 comparison `μ`, transported along `pullback_obj_obj`. -/
@@ -318,13 +322,13 @@ theorem pullback_μ_hom (E F : FiniteLocallyFreeSheaf Y) :
       (eqToHom (pullback_obj_obj f E) ⊗ₘ eqToHom (pullback_obj_obj f F)) ≫
         μ (Scheme.Modules.pullback f) E.obj F.obj ≫
         eqToHom (pullback_obj_obj f (E ⊗ F)).symm := by
-  refine (ObjectProperty.lift_μ_hom (Scheme.Modules.isFiniteLocallyFree X)
-    ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f)
-    (fun V ↦ Scheme.Modules.isFiniteLocallyFree_pullback f V.property) E F).trans ?_
-  simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, CategoryTheory.Functor.map_id]
+  refine (ObjectProperty.lift_ι_comp_μ_hom _ _ _
+    (isFiniteLocallyFree_pullback_of_finiteLocallyFree f) E F).trans ?_
   unfold pullback
   simp only [ObjectProperty.lift_obj_obj, Functor.comp_obj, ObjectProperty.ι_obj,
     ObjectProperty.tensorObj_obj, eqToHom_refl, Category.comp_id]
+  -- Each remaining cast identifies the underlying sheaf of a lifted pullback with
+  -- the ambient pullback of that sheaf. These objects agree definitionally.
   erw [eqToHom_refl, eqToHom_refl, MonoidalCategory.tensorHom_id,
     MonoidalCategory.id_whiskerRight, Category.id_comp]
 
@@ -334,9 +338,8 @@ theorem pullback_μ_hom (E F : FiniteLocallyFreeSheaf Y) :
 theorem pullback_ε_hom :
     (ε (pullback f)).hom =
       (Scheme.Modules.pullbackObjUnitIso f).inv ≫ eqToHom (pullback_obj_obj f (𝟙_ _)).symm := by
-  refine (ObjectProperty.lift_ε_hom (Scheme.Modules.isFiniteLocallyFree X)
-    ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f)
-    (fun V ↦ Scheme.Modules.isFiniteLocallyFree_pullback f V.property)).trans ?_
+  refine (ObjectProperty.lift_ι_comp_ε_hom _ _ _
+    (isFiniteLocallyFree_pullback_of_finiteLocallyFree f)).trans ?_
   simp [pullback, Scheme.Modules.pullback_ε]
 
 /-- The inverse tensor comparison of pullback of finite locally free sheaves is the module
@@ -347,14 +350,13 @@ theorem pullback_δ_hom (E F : FiniteLocallyFreeSheaf Y) :
       eqToHom (pullback_obj_obj f (E ⊗ F)) ≫
         δ (Scheme.Modules.pullback f) E.obj F.obj ≫
         (eqToHom (pullback_obj_obj f E).symm ⊗ₘ eqToHom (pullback_obj_obj f F).symm) := by
-  refine (ObjectProperty.lift_δ_hom (Scheme.Modules.isFiniteLocallyFree X)
-    ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f)
-    (fun V ↦ Scheme.Modules.isFiniteLocallyFree_pullback f V.property) E F).trans ?_
-  simp only [Functor.OplaxMonoidal.comp_δ, ObjectProperty.ι_δ, CategoryTheory.Functor.map_id]
+  refine (ObjectProperty.lift_ι_comp_δ_hom _ _ _
+    (isFiniteLocallyFree_pullback_of_finiteLocallyFree f) E F).trans ?_
   unfold pullback
   simp only [ObjectProperty.lift_obj_obj, Functor.comp_obj, ObjectProperty.ι_obj,
-    ObjectProperty.tensorObj_obj, Category.id_comp, eqToHom_refl, MonoidalCategory.tensorHom_id,
+    ObjectProperty.tensorObj_obj, eqToHom_refl, MonoidalCategory.tensorHom_id,
     MonoidalCategory.id_whiskerRight, Category.comp_id]
+  -- This cast is the identity after reducing the lifted pullback of the tensor product.
   erw [eqToHom_refl, Category.id_comp]
 
 /-- The inverse unit comparison of pullback of finite locally free sheaves is
@@ -363,11 +365,11 @@ theorem pullback_δ_hom (E F : FiniteLocallyFreeSheaf Y) :
 theorem pullback_η_hom :
     (η (pullback f)).hom =
       eqToHom (pullback_obj_obj f (𝟙_ _)) ≫ (Scheme.Modules.pullbackObjUnitIso f).hom := by
-  refine (ObjectProperty.lift_η_hom (Scheme.Modules.isFiniteLocallyFree X)
-    ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f)
-    (fun V ↦ Scheme.Modules.isFiniteLocallyFree_pullback f V.property)).trans ?_
-  simp only [Functor.OplaxMonoidal.comp_η, ObjectProperty.ι_η, CategoryTheory.Functor.map_id]
-  erw [eqToHom_refl, Category.id_comp, Category.id_comp]
+  refine (ObjectProperty.lift_ι_comp_η_hom _ _ _
+    (isFiniteLocallyFree_pullback_of_finiteLocallyFree f)).trans ?_
+  -- The underlying unit of the full subcategory is the ambient unit, so this cast is
+  -- definitionally an identity on its pullback.
+  erw [eqToHom_refl, Category.id_comp]
   exact Scheme.Modules.pullback_η f
 
 end Monoidal

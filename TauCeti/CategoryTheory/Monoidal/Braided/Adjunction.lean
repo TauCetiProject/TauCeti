@@ -91,3 +91,20 @@ theorem rightAdjointLaxBraided_toLaxMonoidal (adj : F ⊣ G)
   (rfl)
 
 end CategoryTheory.Adjunction
+
+
+namespace CategoryTheory.Equivalence
+
+universe v₁ v₂ u₁ u₂
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCategory C]
+  {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D] [BraidedCategory D]
+
+/-- The inverse of a braided equivalence is braided for the induced monoidal structure. -/
+@[expose, instance_reducible]
+noncomputable def inverseBraided (E : C ≌ D) [E.functor.Braided] : E.inverse.Braided :=
+  letI := E.inverseMonoidal
+  { E.inverseMonoidal with
+    braided := E.toAdjunction.rightAdjointLaxBraided.braided }
+
+end CategoryTheory.Equivalence

@@ -412,14 +412,18 @@ theorem conjugateEquiv_tildeFunctorCompPullbackIso_inv :
     apply NatTrans.ext
     funext A
     rw [conjugateEquiv_apply_app, NatTrans.id_app]
+    -- The transported adjunction has the same left functor and its unit is
+    -- the original unit followed by the comparison of right adjoints.
     change (adj₁.ofNatIsoRight e).unit.app _ ≫ _ = _
     simp only [Adjunction.ofNatIsoRight_unit, NatTrans.comp_app, Functor.whiskerLeft_app,
       Category.assoc]
+    -- Naturality matches the right adjoints after reducing the local aliases for
+    -- the two composite functors in `e`.
     erw [CategoryTheory.Functor.map_id, Category.id_comp, ← e.hom.naturality,
       Adjunction.right_triangle_components_assoc]
   have h₂ : conjugateEquiv adj' adj₂ (tildeFunctorCompPullbackIso φ).inv = 𝟙 _ := by
-    change conjugateEquiv adj' adj₂ (Adjunction.leftAdjointUniq adj' adj₂).inv = 𝟙 _
-    simp [Adjunction.leftAdjointUniq]
+    unfold tildeFunctorCompPullbackIso Adjunction.leftAdjointUniq
+    exact (conjugateEquiv adj' adj₂).apply_symm_apply _
   change conjugateEquiv adj₁ adj₂ _ = e.hom
   rw [← Category.comp_id (tildeFunctorCompPullbackIso φ).inv,
     ← conjugateEquiv_comp adj₁ adj' adj₂, h₁, h₂, Category.comp_id]
