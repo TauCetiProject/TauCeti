@@ -676,17 +676,9 @@ lemma mapHomologicalComplexIso_hom_map {K' L' : CochainComplex C ℤ} (g : K' �
   ext n
   simp only [HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f]
   rw [ext_to_iff _ n (n + 1) rfl]
-  simp only [mapHomologicalComplexIso, Hom.isoOfComponents_hom_f,
-    mapHomologicalComplexXIso_eq _ F n (n + 1) rfl,
-    mapHomologicalComplexXIso'_hom]
   constructor <;>
-    simp only [Category.assoc, Preadditive.add_comp, Preadditive.comp_add,
-      inl_v_fst_v_assoc, inr_f_fst_v_assoc, inl_v_snd_v_assoc, inr_f_snd_v_assoc,
-      inl_v_fst_v, inr_f_fst_v, inl_v_snd_v, inr_f_snd_v,
-      Functor.mapHomologicalComplex_map_f, Functor.mapHomologicalComplex_obj_X,
-      zero_comp, comp_zero, add_zero, zero_add, Category.comp_id,
-      map_f_fst_v, map_f_snd_v, ← Functor.map_comp_assoc]
-  all_goals exact F.map_comp _ _
+    simp [mapHomologicalComplexIso, mapHomologicalComplexXIso_eq _ F n (n + 1) rfl,
+      ← Functor.map_comp]
 
 end MapHomologicalComplex
 
@@ -750,7 +742,7 @@ lemma mappingConeFunctorCompMapHomologicalComplexIso_hom_app
     (τ.mappingConeFunctorCompMapHomologicalComplexIso H).hom.app X =
       (mapHomologicalComplexIso (τ.app X) H).hom := by
   rw [mappingConeFunctorCompMapHomologicalComplexIso]
-  rfl
+  exact NatIso.ofComponents_hom_app _ _ _
 
 /-- The inverse comparison at an object is the inverse canonical mapping cone comparison. -/
 @[simp]
@@ -760,7 +752,7 @@ lemma mappingConeFunctorCompMapHomologicalComplexIso_inv_app
     (τ.mappingConeFunctorCompMapHomologicalComplexIso H).inv.app X =
       (mapHomologicalComplexIso (τ.app X) H).inv := by
   rw [mappingConeFunctorCompMapHomologicalComplexIso]
-  rfl
+  exact NatIso.ofComponents_inv_app _ _ _
 
 variable [HasShift D ℤ] [F.CommShift ℤ] [G.CommShift ℤ] [NatTrans.CommShift τ ℤ]
 
