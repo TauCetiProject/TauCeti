@@ -366,13 +366,10 @@ omit [DecidableEq μ] in
 theorem isHermitian (F : HyperbolicBasis T ι m) : T.IsHermitian := by
   classical
   let G₀ : Matrix (SplitIndex m ι) (SplitIndex m ι) A := splitGram m (1 : Matrix ι ι A)
-  have hG₀ : G₀ * G₀ = 1 := by
-    ext (i | i | i) (j | j | j) <;>
-      simp [G₀, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
   have hG : (splitGram 1 G₀).IsHermitian :=
     isHermitian_hyperbolicGram (isHermitian_hyperbolicGram isHermitian_one)
   have hsq : splitGram 1 G₀ * splitGram 1 G₀ = 1 := by
-    rw [splitGram_mul_splitGram, hG₀, fromBlocks_one, fromBlocks_one]
+    simp [G₀, splitGram_mul_splitGram, fromBlocks_one]
   set B := F.basisMatrix
   have h1 : Bᴴ * (T * (B * splitGram 1 G₀)) = 1 := by
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, F.gram_eq, hsq]
@@ -415,16 +412,17 @@ theorem floorPairIncl_inr_inr (a : Fin ϱ) (c : Fin 1) :
 /-- `a.floorPairIncl` is injective: the indices of `V_{a+1}` have floor above `a`, so they are
 neither `e_a` nor `e*_a`. -/
 theorem floorPairIncl_injective (a : Fin ϱ) : Injective (a.floorPairIncl (μ := μ)) := by
-  rintro (x | ⟨i, hi⟩ | x) (y | ⟨j, hj⟩ | y) h
-  · exact congrArg _ (Subsingleton.elim x y)
-  · subst h; simp at hj
-  · simp [floorPairIncl] at h
-  · subst h; simp at hi
-  · simpa [floorPairIncl] using h
-  · subst h; simp at hi
-  · simp [floorPairIncl] at h
-  · subst h; simp at hj
-  · exact congrArg _ (congrArg _ (Subsingleton.elim x y))
+  refine Sum.elim_injective.mpr ⟨injective_of_subsingleton _,
+    Sum.elim_injective.mpr ⟨Subtype.val_injective, injective_of_subsingleton _, ?_⟩, ?_⟩
+  · -- an index of `V_{a+1}` is not `e*_a`
+    rintro ⟨i, hi⟩ _ rfl
+    simp at hi
+  · -- `e_a` is neither an index of `V_{a+1}` nor `e*_a`
+    rintro _ (⟨i, hi⟩ | _) h
+    · simp only [Sum.elim_inl] at h
+      subst h
+      simp at hi
+    · simp at h
 
 /-- The indices in the range of `a.floorPairIncl` are those of the basis vectors of `V_a`. -/
 theorem mem_range_floorPairIncl (a : Fin ϱ) (i : SplitIndex ϱ μ) :
