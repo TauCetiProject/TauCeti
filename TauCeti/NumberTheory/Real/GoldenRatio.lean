@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.NumberTheory.Real.GoldenRatio
 
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -50,6 +51,12 @@ and `q` that are not both zero, which holds because the product is the nonzero i
   zero, `1 ≤ |q * φ - p| * (|q * φ - p| + |q| * √5)`.
 * `TauCeti.le_goldenRatio_mul_of_sq_sub_sqrt_five_mul_add_sq_nonpos`: for `0 ≤ x`, the
   inequality `y ^ 2 - √5 * x * y + x ^ 2 ≤ 0` gives `y ≤ φ * x`.
+* `TauCeti.two_mul_cos_pi_div_five_eq_goldenRatio`: `2 * Real.cos (Real.pi / 5) = φ`.
+* `TauCeti.two_mul_cos_four_pi_div_five_eq_neg_goldenRatio`,
+  `TauCeti.two_mul_cos_two_pi_div_five_eq_neg_goldenConj`: `2 * Real.cos (4 * π / 5) = -φ` and
+  `2 * Real.cos (2 * π / 5) = -ψ`.
+* `TauCeti.ofReal_goldenRatio`, `TauCeti.ofReal_goldenConj`: the complex images of `φ` and `ψ`
+  are `(1 + √5) / 2` and `(1 - √5) / 2`.
 -/
 
 public section
@@ -192,5 +199,36 @@ theorem le_goldenRatio_mul_of_sq_sub_sqrt_five_mul_add_sq_nonpos {x y : ℝ} (hx
   have h₁ : 0 < y - φ * x := sub_pos.2 (not_le.1 hc)
   have h₂ : 0 < y - (φ - 1) * x := by nlinarith
   nlinarith [mul_pos h₁ h₂]
+
+/-- `2 * cos (π / 5)` equals the golden ratio `φ`. -/
+theorem two_mul_cos_pi_div_five_eq_goldenRatio :
+    2 * Real.cos (Real.pi / 5) = Real.goldenRatio := by
+  rw [Real.goldenRatio]
+  norm_num [Real.cos_pi_div_five]
+  ring
+
+/-- `2 * cos (4π / 5)` equals `-φ`. -/
+theorem two_mul_cos_four_pi_div_five_eq_neg_goldenRatio :
+    2 * Real.cos (4 * Real.pi / 5) = -Real.goldenRatio := by
+  rw [show 4 * Real.pi / 5 = Real.pi - Real.pi / 5 by ring, Real.cos_pi_sub, mul_neg,
+    two_mul_cos_pi_div_five_eq_goldenRatio]
+
+/-- `2 * cos (2π / 5)` equals `-ψ`, for the conjugate `ψ` of the golden ratio. -/
+theorem two_mul_cos_two_pi_div_five_eq_neg_goldenConj :
+    2 * Real.cos (2 * Real.pi / 5) = -Real.goldenConj := by
+  rw [mul_div_assoc, Real.cos_two_mul, Real.cos_pi_div_five, Real.goldenConj]
+  linear_combination (1 / 4 : ℝ) * Real.sq_sqrt (show (0 : ℝ) ≤ 5 by norm_num)
+
+/-- The complex image of the golden ratio is `(1 + √5) / 2`. -/
+theorem ofReal_goldenRatio : (Real.goldenRatio : ℂ) = (1 + (√5 : ℂ)) / 2 := by
+  rw [Real.goldenRatio]
+  push_cast
+  ring
+
+/-- The complex image of the conjugate of the golden ratio is `(1 - √5) / 2`. -/
+theorem ofReal_goldenConj : (Real.goldenConj : ℂ) = (1 - (√5 : ℂ)) / 2 := by
+  rw [Real.goldenConj]
+  push_cast
+  ring
 
 end TauCeti
