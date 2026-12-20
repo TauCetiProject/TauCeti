@@ -8,7 +8,11 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.Instances.NNReal.Lemmas
+public import Mathlib.CategoryTheory.Limits.Types.End
 public import TauCeti.AlgebraicTopology.BranchComplex.Basic
+import Mathlib.CategoryTheory.Profunctor.Comp
+public import TauCeti.AlgebraicTopology.BranchComplex.Examples
+import TauCeti.Logic.Function.Extend
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Sort
 import Mathlib.Tactic.FinCases
@@ -29,12 +33,12 @@ Specializing `M` yields:
 * the **cone complex** `B.ConeComplex := B.Cone ℝ≥0`, carrying the coinduced quotient topology
   and continuous `ℝ≥0`-scaling;
 * the **integral points** `B.IntegralPoints := B.Cone ℕ`, embedding injectively into
-  `B.ConeComplex` via `B.integralPointsToCone`.
+  `B.ConeComplex` via `B.integralPointsToConeComplex`.
 
 Every point of `B.Cone M` admits a representative `(c, w)` with all weights nonzero, unique up to
 reindexing by an equivalence of `Fin m` and `Fin n` (hence up to `Equiv.Perm (Fin n)` and, for a
 fixed cell `c`, up to `B.stabilizer c`). In particular, `B.Cone M` is empty precisely when
-`B.cell 0` is empty, and `B.integralPointsToCone` is injective.
+`B.cell 0` is empty, and `B.integralPointsToConeComplex` is injective.
 
 The final section verifies three concrete examples: an empty divisor (unique cone point), a smooth
 connected divisor (`ConeComplex ≃ₜ ℝ≥0`, `IntegralPoints ≃ ℕ`), and a folded edge where
@@ -49,27 +53,123 @@ connected divisor (`ConeComplex ≃ₜ ℝ≥0`, `IntegralPoints ≃ ℕ`), and 
   ℳ_g*, J. Amer. Math. Soc. 34 (2021), 565–594, §3.2.
 -/
 
-public section
+public noncomputable section
 
 open CategoryTheory Opposite Topology
 open scoped NNReal
 
 namespace TauCeti.BranchComplex
 
-universe u v w
+private def coendBifunctor (B : BranchComplex.{u}) (W : FinInj ⥤ Type v) :
+    FinInjᵒᵖ ⥤ FinInj ⥤ Type (max u v) :=
+  Profunctor.compDiagram ((Functor.const (Discrete Unit)).obj B)
+    (W ⋙ Functor.const (Discrete Unit)ᵒᵖ) ⟨()⟩ ⟨()⟩
 
-/-- The generating relation for the weighted cone `B.Cone M`: a point supported on a face
-`B.restrict f c` is identified with the same weights extended by zero on `c`. -/
-inductive Cone.Rel (B : BranchComplex.{u}) (M : Type v) [Zero M] :
-    (Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) →
-      (Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) → Prop
-  | face {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : Fin m → M) :
-      Rel B M ⟨m, B.restrict f c, w⟩ ⟨n, c, Function.extend f w 0⟩
+/-- The coend `∫^n B.cell n × W.obj ⟨n⟩` of a branch complex `B` with coefficients in a covariant
+functor `W : FinInj ⥤ Type v`. -/
+def Coend (B : BranchComplex.{u}) (W : FinInj ⥤ Type v) : Type (max u v) :=
+  CategoryTheory.Limits.Types.coend (B.coendBifunctor W)
+
+namespace Coend
+
+variable (B : BranchComplex.{u}) (W : FinInj ⥤ Type v)
+
+/-- The canonical map from `B.cell n × W.obj ⟨n⟩` into `Coend B W`. -/
+def ι (n : ℕ) (c : B.cell n) (w : W.obj ⟨n⟩) : Coend B W :=
+  CategoryTheory.Limits.Types.coend.ι (B.coendBifunctor W) ⟨n⟩ (c, w)
+
+/-- Identifying a restricted cell and its coefficient along an injection `Fin m ↪ Fin n`. -/
+@[simp]
+theorem ι_map {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : W.obj ⟨m⟩) :
+    ι B W m (B.restrict f c) w = ι B W n c (W.map (FinInj.homMk f) w) := by
+  have h := CategoryTheory.Limits.Types.coend.condition (F := B.coendBifunctor W)
+    (j := ⟨m⟩) (j' := ⟨n⟩) (FinInj.homMk f)
+  exact types_congr_hom h (c, w)
+
+/-- Every element of `Coend B W` is in the image of some `ι B W n c w`. -/
+theorem ι_jointly_surjective (p : Coend B W) : ∃ n c w, ι B W n c w = p := by
+  induction p using Quot.ind with
+  | mk x => exact ⟨x.1.len, x.2.1, x.2.2, rfl⟩
+
+/-- Universal property of `Coend B W` on sets. -/
+def lift {Z : Sort*} (g : ∀ n, B.cell n → W.obj ⟨n⟩ → Z)
+    (hg : ∀ ⦃m n : ℕ⦄ (f : Fin m ↪ Fin n) (c : B.cell n) (w : W.obj ⟨m⟩),
+      g m (B.restrict f c) w = g n c (W.map (FinInj.homMk f) w)) :
+    Coend B W → Z :=
+  Quot.lift (fun x ↦ g x.1.len x.2.1 x.2.2) fun _ _ h ↦ by
+    cases h with
+    | @mk a b f x =>
+      have h := hg (FinInj.toEmbedding f) x.1 x.2
+      rw [restrict, FinInj.homMk_toEmbedding] at h
+      exact h
+
+/-- Evaluating `Coend.lift` on a generator `ι B W n c w`. -/
+@[simp]
+theorem lift_ι {Z : Sort*} (g : ∀ n, B.cell n → W.obj ⟨n⟩ → Z)
+    (hg : ∀ ⦃m n : ℕ⦄ (f : Fin m ↪ Fin n) (c : B.cell n) (w : W.obj ⟨m⟩),
+      g m (B.restrict f c) w = g n c (W.map (FinInj.homMk f) w))
+    (n : ℕ) (c : B.cell n) (w : W.obj ⟨n⟩) :
+    lift B W g hg (ι B W n c w) = g n c w := by
+  rfl
+
+/-- Extensionality for functions out of `Coend B W`. -/
+theorem hom_ext {Z : Sort*} {f g : Coend B W → Z}
+    (h : ∀ n (c : B.cell n) (w : W.obj ⟨n⟩), f (ι B W n c w) = g (ι B W n c w)) :
+    f = g := by
+  funext p
+  obtain ⟨n, c, w, rfl⟩ := ι_jointly_surjective B W p
+  exact h n c w
+
+variable {B W}
+
+/-- Pushforward of `Coend` along a morphism of branch complexes. -/
+def map {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₁}} (φ : B₁ ⟶ B₂) :
+    Coend B₁ W → Coend B₂ W :=
+  lift B₁ W (fun n c w ↦ ι B₂ W n (φ.app (op ⟨n⟩) c) w) fun _ _ f c w ↦ by simp
+
+/-- `Coend.map` acts on generators by pushing forward the cell. -/
+@[simp]
+theorem map_ι {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₁}} (φ : B₁ ⟶ B₂)
+    (n : ℕ) (c : B₁.cell n) (w : W.obj ⟨n⟩) :
+    map φ (ι B₁ W n c w) = ι B₂ W n (φ.app (op ⟨n⟩) c) w := by
+  rfl
+
+end Coend
+
+/-- The covariant functor `Fin n ↦ (Fin n → M)` extending weight vectors by `0` along
+injections. -/
+noncomputable abbrev weightFunctor (M : Type v) [Zero M] : FinInj ⥤ Type v where
+  obj m := Fin m.len → M
+  map f := TypeCat.ofHom fun w ↦ Function.extend (FinInj.toEmbedding f) w 0
+  map_id X := by
+    have h : ⇑(FinInj.toEmbedding (𝟙 X)) = id := funext (FinInj.id_apply X)
+    apply TypeCat.homEquiv.injective
+    change (fun w : Fin X.len → M ↦ Function.extend (FinInj.toEmbedding (𝟙 X)) w 0) = id
+    rw [h]
+    exact funext fun w ↦ Function.extend_id w 0
+  map_comp {X Y Z} f g := by
+    have h : ⇑(FinInj.toEmbedding (f ≫ g)) =
+        FinInj.toEmbedding g ∘ FinInj.toEmbedding f := funext (FinInj.comp_apply f g)
+    refine TypeCat.homEquiv.injective (funext fun w ↦ ?_)
+    change Function.extend (FinInj.toEmbedding (f ≫ g)) w 0 = _
+    rw [h]
+    exact Function.Injective.extend_comp (FinInj.toEmbedding f).injective
+      (FinInj.toEmbedding g).injective w (0 : Fin Z.len → M)
+
+/-- The weight functor extends a weight vector by zero along an injection. -/
+@[simp↓]
+theorem weightFunctor_map_apply {M : Type v} [Zero M] {m n : ℕ} (f : Fin m ↪ Fin n)
+    (w : Fin m → M) :
+    (weightFunctor M).map (FinInj.homMk f) w = Function.extend f w 0 := by
+  change Function.extend (FinInj.toEmbedding (FinInj.homMk f)) w 0 = _
+  rw [FinInj.toEmbedding_homMk]
+
+universe u v w
 
 /-- The weighted cone over a branch complex `B` with weights in a pointed type `M`, defined as
 the quotient (coend) over finite sets and injections of `Σ n, B.cell n × (Fin n → M)`. -/
 def Cone (B : BranchComplex.{u}) (M : Type v) [Zero M] : Type (max u v) :=
-  Quot (Cone.Rel B M)
+  Coend B (weightFunctor M)
 
 namespace Cone
 
@@ -79,12 +179,15 @@ variable {B : BranchComplex.{u}} {M : Type v} [Zero M]
 
 /-- The class in `B.Cone M` represented by a cell `c` and weight vector `w`. -/
 def mk {n : ℕ} (c : B.cell n) (w : Fin n → M) : B.Cone M :=
-  Quot.mk _ ⟨n, c, w⟩
+  Coend.ι B (weightFunctor M) n c w
 
 /-- Identifying a face weight vector with its extension by zero on the ambient cell. -/
 theorem mk_restrict {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : Fin m → M) :
     mk (B.restrict f c) w = mk c (Function.extend f w 0) :=
-  Quot.sound (.face f c w)
+  by
+    have h := Coend.ι_map B (weightFunctor M) f c w
+    rw [weightFunctor_map_apply] at h
+    exact h
 
 /-- Reindexing a cell and its weight vector by an equivalence leaves the cone point unchanged. -/
 theorem mk_equiv {m n : ℕ} (e : Fin m ≃ Fin n) (c : B.cell n) (w : Fin n → M) :
@@ -112,15 +215,17 @@ theorem mk_zero_weights {n : ℕ} (c : B.cell n) :
 @[elab_as_elim, induction_eliminator, cases_eliminator]
 protected theorem induction {P : B.Cone M → Prop}
     (h : ∀ {n : ℕ} (c : B.cell n) (w : Fin n → M), P (mk c w)) (x : B.Cone M) : P x :=
-  Quot.ind (fun p ↦ h p.2.1 p.2.2) x
+  by
+    obtain ⟨n, c, w, rfl⟩ := Coend.ι_jointly_surjective B (weightFunctor M) x
+    exact h c w
 
 /-- Universal property of `B.Cone M`. -/
 def lift {Z : Sort*} (g : ∀ {n : ℕ}, B.cell n → (Fin n → M) → Z)
     (hg : ∀ {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : Fin m → M),
       g (B.restrict f c) w = g c (Function.extend f w 0)) : B.Cone M → Z :=
-  Quot.lift (fun p ↦ g p.2.1 p.2.2) fun _ _ hr ↦ by
-    cases hr with
-    | face f c w => exact hg f c w
+  Coend.lift B (weightFunctor M) (fun _ c w ↦ g c w) fun _ _ f c w ↦ by
+    rw [weightFunctor_map_apply]
+    exact hg f c w
 
 /-- Evaluating `Cone.lift` on a representative `mk c w`. -/
 @[simp]
@@ -159,15 +264,8 @@ private theorem mem_supp_iff {M : Type v} [Zero M] {n : ℕ} {w : Fin n → M} {
 private theorem supp_extend {M : Type v} [Zero M] {m n : ℕ} (f : Fin m ↪ Fin n) (w : Fin m → M) :
     supp (Function.extend f w 0) = (supp w).map f := by
   ext j
-  simp only [mem_supp_iff, Finset.mem_map]
-  constructor
-  · intro hj
-    by_cases h : ∃ i, f i = j
-    · obtain ⟨i, rfl⟩ := h
-      exact ⟨i, by simpa [f.injective.extend_apply] using hj, rfl⟩
-    · simp [Function.extend_apply' _ _ _ h] at hj
-  · rintro ⟨i, hi, rfl⟩
-    simpa [f.injective.extend_apply] using hi
+  simpa only [mem_supp_iff, Finset.mem_map, Set.mem_image, Function.mem_support] using
+    Set.ext_iff.mp (Function.support_extend_zero (g := w) f.injective) j
 
 private noncomputable def reduce {B : BranchComplex.{u}} {M : Type v} [Zero M]
     (p : Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) :
@@ -216,45 +314,43 @@ private theorem permEquiv_equivalence (B : BranchComplex.{u}) (M : Type v) :
   trans := fun ⟨e₁, hc₁, hw₁⟩ ⟨e₂, hc₂, hw₂⟩ ↦ ⟨e₁.trans e₂, by
     rw [hc₁, hc₂, ← B.restrict_comp, Equiv.trans_toEmbedding], fun i ↦ (hw₁ i).trans (hw₂ (e₁ i))⟩
 
-private theorem permEquiv_reduce_of_rel {B : BranchComplex.{u}} {M : Type v} [Zero M]
-    {p q : Σ (n : ℕ) (_ : B.cell n), (Fin n → M)} (h : Rel B M p q) :
-    PermEquiv (reduce p) (reduce q) := by
-  cases h with
-  | face f c w =>
-    let s₁ := supp w
-    let s₂ := supp (Function.extend f w 0)
-    have hs : s₂ = s₁.map f := supp_extend f w
-    let fEquiv : s₁ ≃ s₂ :=
-      Equiv.ofBijective
-        (fun x : s₁ ↦ (⟨f x.val, by rw [hs]; exact Finset.mem_map_of_mem f x.property⟩ : s₂))
-        ⟨fun x y h ↦ Subtype.ext (f.injective (congrArg Subtype.val h)),
-          fun y ↦ by
-            have hy : y.val ∈ s₁.map f := hs ▸ y.property
-            obtain ⟨x, hx, hfx⟩ := Finset.mem_map.mp hy
-            exact ⟨⟨x, hx⟩, Subtype.ext hfx⟩⟩
-    let e : Fin s₁.card ≃ Fin s₂.card :=
-      (s₁.orderIsoOfFin rfl).toEquiv.trans (fEquiv.trans (s₂.orderIsoOfFin rfl).symm.toEquiv)
-    have he_val (i : Fin s₁.card) :
-        (s₂.orderEmbOfFin rfl).toEmbedding (e i) = f ((s₁.orderEmbOfFin rfl).toEmbedding i) :=
-      congrArg Subtype.val ((s₂.orderIsoOfFin rfl).apply_symm_apply
-        (fEquiv (s₁.orderIsoOfFin rfl i)))
-    have he_emb : e.toEmbedding.trans (s₂.orderEmbOfFin rfl).toEmbedding =
-        (s₁.orderEmbOfFin rfl).toEmbedding.trans f :=
-      Function.Embedding.ext he_val
-    dsimp only [PermEquiv, reduce]
-    refine ⟨e, ?_, fun i ↦ ?_⟩
-    · rw [← B.restrict_comp, ← B.restrict_comp, he_emb]
-    · dsimp only [Function.comp_apply]
-      rw [he_val, f.injective.extend_apply]
+private theorem permEquiv_reduce_of_face {B : BranchComplex.{u}} {M : Type v} [Zero M]
+    {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : Fin m → M) :
+    PermEquiv (reduce ⟨m, B.restrict f c, w⟩) (reduce ⟨n, c, Function.extend f w 0⟩) := by
+  let s₁ := supp w
+  let s₂ := supp (Function.extend f w 0)
+  have hs : s₂ = s₁.map f := supp_extend f w
+  let fEquiv : s₁ ≃ s₂ :=
+    Equiv.ofBijective
+      (fun x : s₁ ↦ (⟨f x.val, by rw [hs]; exact Finset.mem_map_of_mem f x.property⟩ : s₂))
+      ⟨fun x y h ↦ Subtype.ext (f.injective (congrArg Subtype.val h)),
+        fun y ↦ by
+          have hy : y.val ∈ s₁.map f := hs ▸ y.property
+          obtain ⟨x, hx, hfx⟩ := Finset.mem_map.mp hy
+          exact ⟨⟨x, hx⟩, Subtype.ext hfx⟩⟩
+  let e : Fin s₁.card ≃ Fin s₂.card :=
+    (s₁.orderIsoOfFin rfl).toEquiv.trans (fEquiv.trans (s₂.orderIsoOfFin rfl).symm.toEquiv)
+  have he_val (i : Fin s₁.card) :
+      (s₂.orderEmbOfFin rfl).toEmbedding (e i) = f ((s₁.orderEmbOfFin rfl).toEmbedding i) :=
+    congrArg Subtype.val ((s₂.orderIsoOfFin rfl).apply_symm_apply
+      (fEquiv (s₁.orderIsoOfFin rfl i)))
+  have he_emb : e.toEmbedding.trans (s₂.orderEmbOfFin rfl).toEmbedding =
+      (s₁.orderEmbOfFin rfl).toEmbedding.trans f :=
+    Function.Embedding.ext he_val
+  dsimp only [PermEquiv, reduce]
+  refine ⟨e, ?_, fun i ↦ ?_⟩
+  · rw [← B.restrict_comp, ← B.restrict_comp, he_emb]
+  · dsimp only [Function.comp_apply]
+    rw [he_val, f.injective.extend_apply]
 
 private theorem permEquiv_reduce_of_eq {B : BranchComplex.{u}} {M : Type v} [Zero M]
     {p q : Σ (n : ℕ) (_ : B.cell n), (Fin n → M)} (h : mk p.2.1 p.2.2 = mk q.2.1 q.2.2) :
     PermEquiv (reduce p) (reduce q) := by
   let S : Setoid _ := ⟨PermEquiv, permEquiv_equivalence B M⟩
   let hmap : B.Cone M → Quotient S :=
-    Quot.lift (fun x ↦ Quotient.mk S (reduce x))
-      (fun _ _ hr ↦ Quotient.sound (permEquiv_reduce_of_rel hr))
-  exact Quotient.exact (by simpa [hmap, mk] using congrArg hmap h)
+    lift (fun c w ↦ Quotient.mk S (reduce ⟨_, c, w⟩))
+      fun f c w ↦ Quotient.sound (permEquiv_reduce_of_face f c w)
+  exact Quotient.exact (congrArg hmap h)
 
 private theorem permEquiv_self_reduce {B : BranchComplex.{u}} {M : Type v} [Zero M]
     {p : Σ (n : ℕ) (_ : B.cell n), (Fin n → M)} (hp : ∀ i, p.2.2 i ≠ 0) :
@@ -360,8 +456,7 @@ section Functoriality
 /-- A morphism of branch complexes induces a map on weighted cones. -/
 def map {B₁ B₂ : BranchComplex.{u}} {M : Type v} [Zero M] (φ : B₁ ⟶ B₂) :
     B₁.Cone M → B₂.Cone M :=
-  lift (fun c w ↦ mk (φ.app (op ⟨_⟩) c) w) fun f c w ↦ by
-    rw [naturality_restrict, mk_restrict]
+  Coend.map φ
 
 @[simp]
 theorem map_mk {B₁ B₂ : BranchComplex.{u}} {M : Type v} [Zero M] (φ : B₁ ⟶ B₂)
@@ -391,11 +486,7 @@ def mapWeight {B : BranchComplex.{u}} {M₁ : Type v} {M₂ : Type w} [Zero M₁
   lift (fun c w ↦ mk c (g ∘ w)) fun f c w ↦ by
     rw [mk_restrict]
     congr 1
-    funext j
-    by_cases h : ∃ i, f i = j
-    · obtain ⟨i, rfl⟩ := h
-      simp [f.injective.extend_apply]
-    · simp [Function.extend_apply' _ _ _ h, hg]
+    exact (Function.comp_extend_zero g hg f w).symm
 
 @[simp]
 theorem mapWeight_mk {B : BranchComplex.{u}} {M₁ : Type v} {M₂ : Type w} [Zero M₁] [Zero M₂]
@@ -414,6 +505,13 @@ theorem mapWeight_comp {B : BranchComplex.{u}} {M₁ : Type v} {M₂ : Type w} {
     mapWeight (B := B) (g₂ ∘ g₁) (by simp [hg₁, hg₂]) =
       mapWeight g₂ hg₂ ∘ mapWeight g₁ hg₁ :=
   Cone.funext fun _ _ ↦ rfl
+
+@[simp]
+theorem mapWeight_mapWeight {B : BranchComplex.{u}} {M₁ : Type v} {M₂ : Type w} {M₃ : Type*}
+    [Zero M₁] [Zero M₂] [Zero M₃] (g₁ : M₁ → M₂) (hg₁ : g₁ 0 = 0)
+    (g₂ : M₂ → M₃) (hg₂ : g₂ 0 = 0) (x : B.Cone M₁) :
+    mapWeight g₂ hg₂ (mapWeight g₁ hg₁ x) = mapWeight (g₂ ∘ g₁) (by simp [hg₁, hg₂]) x :=
+  congrFun (mapWeight_comp g₁ hg₁ g₂ hg₂).symm x
 
 theorem mapWeight_map {B₁ B₂ : BranchComplex.{u}} {M₁ : Type v} {M₂ : Type w}
     [Zero M₁] [Zero M₂] (φ : B₁ ⟶ B₂) (g : M₁ → M₂) (hg : g 0 = 0) (x : B₁.Cone M₁) :
@@ -442,14 +540,7 @@ variable {B : BranchComplex.{u}} {R : Type*} {M : Type v} [Zero M] [SMulZeroClas
 
 /-- Scale every weight vector in `B.Cone M` by `r : R`. -/
 instance instSMul : SMul R (B.Cone M) where
-  smul r := lift (fun c w ↦ mk c (r • w)) fun f c w ↦ by
-    rw [mk_restrict]
-    congr 1
-    funext j
-    by_cases h : ∃ i, f i = j
-    · obtain ⟨i, rfl⟩ := h
-      simp [f.injective.extend_apply]
-    · simp [Function.extend_apply' _ _ _ h]
+  smul r := mapWeight (r • ·) (smul_zero r)
 
 @[simp]
 theorem smul_mk (r : R) {n : ℕ} (c : B.cell n) (w : Fin n → M) :
@@ -533,6 +624,11 @@ variable {B : BranchComplex.{u}} {M : Type v} [Zero M] [TopologicalSpace M]
 /-- The quotient projection presenting `B.Cone M`. -/
 def proj : (Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) → B.Cone M :=
   fun p ↦ mk p.2.1 p.2.2
+
+omit [TopologicalSpace M] in
+@[simp]
+theorem proj_apply (p : Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) :
+    proj p = mk p.2.1 p.2.2 := (rfl)
 
 /-- The coinduced quotient topology on `B.Cone M`. -/
 instance instTopologicalSpace : TopologicalSpace (B.Cone M) :=
@@ -618,101 +714,51 @@ abbrev ConeComplex (B : BranchComplex.{u}) : Type u := B.Cone ℝ≥0
 abbrev IntegralPoints (B : BranchComplex.{u}) : Type u := B.Cone ℕ
 
 /-- The canonical inclusion `Σ(B)(ℤ) ↪ Σ(B)` of integral points into the cone complex. -/
-noncomputable def integralPointsToCone (B : BranchComplex.{u}) :
+noncomputable def integralPointsToConeComplex (B : BranchComplex.{u}) :
     B.IntegralPoints → B.ConeComplex :=
   Cone.mapWeight Nat.cast Nat.cast_zero
 
 @[simp]
-theorem integralPointsToCone_mk (B : BranchComplex.{u}) {n : ℕ} (c : B.cell n) (w : Fin n → ℕ) :
-    B.integralPointsToCone (Cone.mk c w) = Cone.mk c (Nat.cast ∘ w) :=
+theorem integralPointsToConeComplex_mk (B : BranchComplex.{u}) {n : ℕ} (c : B.cell n)
+    (w : Fin n → ℕ) :
+    B.integralPointsToConeComplex (Cone.mk c w) = Cone.mk c (Nat.cast ∘ w) :=
   (rfl)
 
-theorem integralPointsToCone_injective (B : BranchComplex.{u}) :
-    Function.Injective B.integralPointsToCone :=
+/-- The inclusion of integral points is injective. -/
+theorem integralPointsToConeComplex_injective (B : BranchComplex.{u}) :
+    Function.Injective B.integralPointsToConeComplex :=
   Cone.mapWeight_injective Nat.cast_zero Nat.cast_injective
 
-theorem integralPointsToCone_map {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂)
+/-- The inclusion commutes with maps of branch complexes. -/
+theorem integralPointsToConeComplex_map {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂)
     (x : B₁.IntegralPoints) :
-    B₂.integralPointsToCone (Cone.map φ x) = Cone.map φ (B₁.integralPointsToCone x) :=
+    B₂.integralPointsToConeComplex (Cone.map φ x) = Cone.map φ (B₁.integralPointsToConeComplex x) :=
   Cone.mapWeight_map φ Nat.cast Nat.cast_zero x
 
-theorem integralPointsToCone_smul (B : BranchComplex.{u}) (k : ℕ) (x : B.IntegralPoints) :
-    B.integralPointsToCone (k • x) = (k : ℝ≥0) • B.integralPointsToCone x := by
+/-- The inclusion respects natural-number scaling. -/
+theorem integralPointsToConeComplex_smul (B : BranchComplex.{u}) (k : ℕ) (x : B.IntegralPoints) :
+    B.integralPointsToConeComplex (k • x) = (k : ℝ≥0) • B.integralPointsToConeComplex x := by
   induction x using Cone.induction with
   | h c w =>
-    simp only [Cone.smul_mk, integralPointsToCone_mk]
+    simp only [Cone.smul_mk, integralPointsToConeComplex_mk]
     congr 1
     exact funext fun i ↦ Nat.cast_mul k (w i)
 
-/-- Every point of `B.ConeComplex` has a representative with strictly positive real weights. -/
-theorem ConeComplex.exists_pos {B : BranchComplex.{u}} (x : B.ConeComplex) :
-    ∃ (n : ℕ) (c : B.cell n) (w : Fin n → ℝ≥0), (∀ i, 0 < w i) ∧ x = Cone.mk c w := by
+/-- Each point has a representative with strictly positive weights. -/
+theorem Cone.exists_pos {B : BranchComplex.{u}} {M : Type v} [PartialOrder M] [Zero M]
+    [IsBotZeroClass M] (x : B.Cone M) :
+    ∃ (n : ℕ) (c : B.cell n) (w : Fin n → M), (∀ i, 0 < w i) ∧ x = Cone.mk c w := by
   obtain ⟨n, c, w, hw, rfl⟩ := Cone.exists_ne_zero x
   exact ⟨n, c, w, fun i ↦ pos_iff_ne_zero.mpr (hw i), rfl⟩
 
-/-- Every point of `B.IntegralPoints` has a representative with strictly positive natural weights. -/
-theorem IntegralPoints.exists_pos {B : BranchComplex.{u}} (x : B.IntegralPoints) :
-    ∃ (n : ℕ) (c : B.cell n) (w : Fin n → ℕ), (∀ i, 0 < w i) ∧ x = Cone.mk c w := by
-  obtain ⟨n, c, w, hw, rfl⟩ := Cone.exists_ne_zero x
-  exact ⟨n, c, w, fun i ↦ Nat.pos_of_ne_zero (hw i), rfl⟩
-
 section Examples
 
-/-- The branch complex with a single cell in every rank `n ≤ k` and no cells above rank `k`.
-All restriction maps between surviving ranks are the unique map to a singleton. -/
-def truncatedUnit (k : ℕ) : BranchComplex.{u} where
-  obj n := ULift.{u} (PLift (n.unop.len ≤ k))
-  map f := TypeCat.ofHom fun x ↦ ⟨⟨(by
-    simpa using Fintype.card_le_of_injective _ (FinInj.toEmbedding f.unop).injective :
-      _ ≤ _).trans x.down.down⟩⟩
-  map_id _ := rfl
-  map_comp _ _ := rfl
-
-/-- In every rank `n ≤ k`, `truncatedUnit k` has a cell. -/
-theorem nonempty_truncatedUnit_cell (k n : ℕ) (hn : n ≤ k) :
-    Nonempty ((truncatedUnit.{u} k).cell n) :=
-  ⟨⟨⟨hn⟩⟩⟩
-
-/-- The unique rank-`n` cell of `truncatedUnit k` when `n ≤ k`. -/
-noncomputable def truncatedUnitCell (k n : ℕ) (hn : n ≤ k) : (truncatedUnit.{u} k).cell n :=
-  Classical.choice (nonempty_truncatedUnit_cell k n hn)
-
-/-- Above rank `k`, `truncatedUnit k` has no cells. -/
-theorem isEmpty_truncatedUnit_cell (k n : ℕ) (hn : k < n) :
-    IsEmpty ((truncatedUnit.{u} k).cell n) :=
-  ⟨fun x ↦ not_le_of_gt hn x.down.down⟩
-
-/-- In every rank `n`, `truncatedUnit k` has at most one cell. -/
-instance subsingleton_truncatedUnit_cell (k n : ℕ) :
-    Subsingleton ((truncatedUnit.{u} k).cell n) :=
-  ⟨fun a b ↦ by cases a; cases b; congr; exact Subsingleton.elim _ _⟩
-
-/-- The branch complex of an empty divisor on a connected variety: one rank-zero cell and no
-cells of positive rank. -/
-abbrev emptyDivisor : BranchComplex.{u} := truncatedUnit 0
-
-/-- The cone complex of an empty divisor is a single point. -/
-theorem nonempty_unique_coneComplex_emptyDivisor :
-    Nonempty (Unique emptyDivisor.{u}.ConeComplex) :=
-  haveI : Subsingleton emptyDivisor.{u}.ConeComplex :=
+/-- Every weighted cone of the empty-divisor model consists of one point. -/
+theorem nonempty_unique_cone_emptyDivisor (M : Type v) [Zero M] :
+    Nonempty (Unique (emptyDivisor.{u}.Cone M)) :=
+  haveI : Subsingleton (emptyDivisor.{u}.Cone M) :=
     Cone.subsingleton_of_isEmpty_succ fun n ↦ isEmpty_truncatedUnit_cell 0 (n + 1) (Nat.succ_pos n)
   ⟨⟨⟨Cone.mk (truncatedUnitCell 0 0 le_rfl) Fin.elim0⟩, fun _ ↦ Subsingleton.elim _ _⟩⟩
-
-/-- The integral points of an empty divisor consist of a single vertex. -/
-theorem nonempty_unique_integralPoints_emptyDivisor :
-    Nonempty (Unique emptyDivisor.{u}.IntegralPoints) :=
-  haveI : Subsingleton emptyDivisor.{u}.IntegralPoints :=
-    Cone.subsingleton_of_isEmpty_succ fun n ↦ isEmpty_truncatedUnit_cell 0 (n + 1) (Nat.succ_pos n)
-  ⟨⟨⟨Cone.mk (truncatedUnitCell 0 0 le_rfl) Fin.elim0⟩, fun _ ↦ Subsingleton.elim _ _⟩⟩
-
-theorem coneDim_emptyDivisor : emptyDivisor.{u}.coneDim = 0 :=
-  coneDim_eq_zero_iff.mpr
-    ⟨⟨truncatedUnitCell 0 0 le_rfl⟩, fun n ↦ isEmpty_truncatedUnit_cell 0 (n + 1) (Nat.succ_pos n)⟩
-
-/-- The branch complex of a smooth connected divisor: one rank-zero cell, one rank-one cell, and
-no higher-rank cells. -/
-abbrev smoothConnectedDivisor : BranchComplex.{u} := truncatedUnit 1
-
 private theorem smoothConnectedDivisor_eq_mk_one {M : Type v} [AddCommMonoid M]
     (x : smoothConnectedDivisor.{u}.Cone M) :
     x = Cone.mk (truncatedUnitCell 1 1 le_rfl) (fun _ ↦ x.totalWeight) := by
@@ -737,35 +783,21 @@ private theorem smoothConnectedDivisor_eq_mk_one {M : Type v} [AddCommMonoid M]
       simp
     | k + 2 => exact ((isEmpty_truncatedUnit_cell 1 (k + 2) (by omega)).false c).elim
 
-/-- The cone complex of a smooth connected divisor is homeomorphic to `ℝ≥0`. -/
-noncomputable def coneComplexHomeomorphNNRealSmoothConnectedDivisor :
-    smoothConnectedDivisor.{u}.ConeComplex ≃ₜ ℝ≥0 where
+/-- Total weight identifies the cone of the smooth connected divisor model with its weights. -/
+noncomputable def smoothConnectedDivisorConeEquiv (M : Type v) [AddCommMonoid M] :
+    smoothConnectedDivisor.{u}.Cone M ≃ M where
   toFun := Cone.totalWeight
   invFun r := Cone.mk (truncatedUnitCell 1 1 le_rfl) (fun _ ↦ r)
   left_inv x := (smoothConnectedDivisor_eq_mk_one x).symm
   right_inv r := by simp
+
+/-- The total weight equivalence is a homeomorphism for continuous addition. -/
+noncomputable def smoothConnectedDivisorConeHomeomorph (M : Type v) [AddCommMonoid M]
+    [TopologicalSpace M] [ContinuousAdd M] : smoothConnectedDivisor.{u}.Cone M ≃ₜ M where
+  toEquiv := smoothConnectedDivisorConeEquiv M
   continuous_toFun := Cone.continuous_totalWeight
   continuous_invFun :=
     (Cone.continuous_mk (truncatedUnitCell 1 1 le_rfl)).comp (continuous_pi fun _ ↦ continuous_id)
-
-/-- The integral points of a smooth connected divisor are in bijection with `ℕ`. -/
-noncomputable def integralPointsEquivNatSmoothConnectedDivisor :
-    smoothConnectedDivisor.{u}.IntegralPoints ≃ ℕ where
-  toFun := Cone.totalWeight
-  invFun k := Cone.mk (truncatedUnitCell 1 1 le_rfl) (fun _ ↦ k)
-  left_inv x := (smoothConnectedDivisor_eq_mk_one x).symm
-  right_inv k := by simp
-
-/-- A branch complex with a single cell in ranks `0, 1, 2` and none above, modelling a double
-curve along which `S_2` exchanges the two branches so the quadrant is folded along the diagonal. -/
-abbrev foldedEdge : BranchComplex.{u} := truncatedUnit 2
-
-theorem stabilizer_foldedEdge_two :
-    foldedEdge.{u}.stabilizer (truncatedUnitCell 2 2 le_rfl) = ⊤ := by
-  ext σ
-  simp only [mem_stabilizer_iff, Subgroup.mem_top, iff_true]
-  exact Subsingleton.elim _ _
-
 theorem mk_foldedEdge_swap {M : Type v} [Zero M] (w : Fin 2 → M) :
     Cone.mk (truncatedUnitCell.{u} 2 2 le_rfl) (w ∘ Equiv.swap 0 1) =
       Cone.mk (truncatedUnitCell.{u} 2 2 le_rfl) w := by
