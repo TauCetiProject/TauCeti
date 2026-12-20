@@ -231,3 +231,26 @@ theorem ContinuousOn.continuousLinearEquiv_skewProd (e : E₁ ≃L[𝕜] F₁) (
   ext <;> simp
 
 end Continuity
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E N E' N' : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup N] [NormedSpace 𝕜 N]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup N'] [NormedSpace 𝕜 N']
+
+/-- The normal blocks of left-inverse product maps are left inverses when the
+left inverse sends tangent vectors into tangent vectors. -/
+theorem snd_block_leftInverse {A : (E × N) →L[𝕜] (E' × N')}
+    {B : (E' × N') →L[𝕜] (E × N)}
+    (hBA : B.comp A = ContinuousLinearMap.id 𝕜 (E × N))
+    (hBT : ∀ v : E', (B (v, 0)).2 = 0) :
+    Function.LeftInverse (fun v : N' ↦ (B (0, v)).2) (fun v : N ↦ (A (0, v)).2) := by
+  intro v
+  have h : (B (A (0, v))).2 = v := by
+    simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] using
+      congrArg Prod.snd (DFunLike.congr_fun hBA (0, v))
+  have hs : A (0, v) = ((A (0, v)).1, 0) + (0, (A (0, v)).2) := by simp
+  rw [hs, map_add, Prod.snd_add, hBT, zero_add] at h
+  exact h
+
+end ContinuousLinearMap
