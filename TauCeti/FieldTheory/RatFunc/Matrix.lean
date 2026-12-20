@@ -69,9 +69,7 @@ theorem map_eval_add_of_mem_matrix_regularSubring {m n : Type*} {t : K}
       M.map (_root_.RatFunc.eval (RingHom.id K) t) +
         N.map (_root_.RatFunc.eval (RingHom.id K) t) := by
   ext i j
-  have h := map_add (regularEval t) ⟨M i j, hM i j⟩ ⟨N i j, hN i j⟩
-  rw [regularEval_apply, regularEval_apply, regularEval_apply, Subring.coe_add] at h
-  simpa only [Matrix.map_apply, Matrix.add_apply] using h
+  exact RatFunc.eval_add_of_mem_regularSubring (hM i j) (hN i j)
 
 /-- Entrywise evaluation is subtractive on matrices regular at `t`. -/
 theorem map_eval_sub_of_mem_matrix_regularSubring {m n : Type*} {t : K}
@@ -81,9 +79,7 @@ theorem map_eval_sub_of_mem_matrix_regularSubring {m n : Type*} {t : K}
       M.map (_root_.RatFunc.eval (RingHom.id K) t) -
         N.map (_root_.RatFunc.eval (RingHom.id K) t) := by
   ext i j
-  have h := map_sub (regularEval t) ⟨M i j, hM i j⟩ ⟨N i j, hN i j⟩
-  rw [regularEval_apply, regularEval_apply, regularEval_apply, AddSubgroupClass.coe_sub] at h
-  simpa only [Matrix.map_apply, Matrix.sub_apply] using h
+  exact RatFunc.eval_sub_of_mem_regularSubring (hM i j) (hN i j)
 
 /-- Entrywise evaluation is multiplicative on matrices regular at `t`. -/
 theorem map_eval_mul_of_mem_matrix_regularSubring {m k n : Type*} [Fintype k] {t : K}
@@ -100,12 +96,10 @@ theorem map_eval_mul_of_mem_matrix_regularSubring {m k n : Type*} [Fintype k] {t
   have hN₀' : N₀.map (regularSubring t).subtype = N := by
     rw [Subring.coe_subtype]
     exact hN₀
-  have heval : (_root_.RatFunc.eval (RingHom.id K) t) ∘
-      (regularSubring t).subtype = ⇑(regularEval t) :=
-    funext fun f ↦ (regularEval_apply t f).symm
   rw [← hM₀', ← hN₀', ← Matrix.map_mul (f := (regularSubring t).subtype)]
-  simp only [Matrix.map_map, heval]
-  exact Matrix.map_mul (f := regularEval t)
+  simp only [Matrix.map_map]
+  rw [RatFunc.eval_comp_subtype_regularSubring]
+  exact Matrix.map_mul (f := regularEval t) (L := M₀) (M := N₀)
 
 /-- A finite matrix over `RatFunc K` fails to be regular at only finitely many points. -/
 theorem finite_setOf_notMem_matrix_regularSubring {m n : Type*} [Finite m] [Finite n]
@@ -134,6 +128,13 @@ theorem mem_singularSupport {n : Type*} [Fintype n] [DecidableEq n]
       ¬ A.val ∈ (regularSubring t : Set _).matrix ∨
         ¬ (A⁻¹ : GL n (RatFunc K)).val ∈ (regularSubring t : Set _).matrix :=
   (Iff.rfl)
+
+/-- An invertible rational matrix and its inverse have the same singular support. -/
+@[simp]
+theorem singularSupport_inv {n : Type*} [Fintype n] [DecidableEq n] (A : GL n (RatFunc K)) :
+    singularSupport A⁻¹ = singularSupport A := by
+  ext t
+  simp [or_comm]
 
 /-- A point lies outside `singularSupport A` iff both `A` and `A⁻¹` are regular there. -/
 theorem notMem_singularSupport_iff {n : Type*} [Fintype n] [DecidableEq n]
@@ -164,7 +165,8 @@ theorem notMem_singularSupport_iff_isUnit_map_eval {n : Type*} [Fintype n] [Deci
   · rintro ⟨hA, hu⟩
     let A₀ : Matrix n n (regularSubring t) := fun i j ↦ ⟨A.val i j, hA i j⟩
     have hmap : A₀.map (regularEval t) = A.val.map (_root_.RatFunc.eval (RingHom.id K) t) := by
-      ext i j; rw [Matrix.map_apply, Matrix.map_apply, regularEval_apply]
+      rw [← RatFunc.eval_comp_subtype_regularSubring, ← Matrix.map_map]
+      rfl
     let := IsLocalHom.of_surjective (regularEval t) (regularEval_surjective t)
     rw [← hmap] at hu
     obtain ⟨U, hU⟩ := (Matrix.isUnit_map_iff (regularEval t) A₀).mp hu

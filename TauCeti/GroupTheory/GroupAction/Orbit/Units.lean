@@ -31,6 +31,12 @@ theorem injective_pow_mul_of_not_isOfFinOrder {M : Type*} [Monoid M] {q z₀ : M
 
 variable {K : Type*}
 
+/-- Avoidance along the full orbit of a unit implies avoidance along its forward orbit. -/
+theorem forall_pow_mul_notMem_of_forall_zpow_mul_notMem [Monoid K] {q z₀ : Kˣ} {S : Set K}
+    (h : ∀ k : ℤ, ((q ^ k * z₀ : Kˣ) : K) ∉ S) :
+    ∀ k : ℕ, (q : K) ^ k * (z₀ : K) ∉ S := fun k ↦ by
+  simpa only [zpow_natCast, Units.val_mul, Units.val_pow_eq_pow_val] using h (k : ℤ)
+
 /-- When `Kˣ ⧸ Subgroup.zpowers q` is infinite, every finite set `S ⊆ K` is disjoint from some
 full `q^ℤ`-orbit in `Kˣ`. -/
 theorem exists_forall_zpow_mul_notMem_of_finite [CommMonoid K] (q : Kˣ)
@@ -63,7 +69,7 @@ theorem exists_forall_zpow_mul_notMem_of_countable [GroupWithZero K] (q : Kˣ) [
   have hz₀ : z ≠ 0 := fun h ↦ hz (Or.inl h)
   refine ⟨Units.mk0 z hz₀, fun k hk ↦ hz (Or.inr (Set.mem_iUnion.mpr ⟨k, ?_⟩))⟩
   refine ⟨((q ^ k * Units.mk0 z hz₀ : Kˣ) : K), hk, ?_⟩
-  dsimp only
-  rw [← Units.val_mul, ← mul_assoc, ← zpow_add, neg_add_cancel, zpow_zero, one_mul, Units.val_mk0]
+  change ((q ^ (-k) * (q ^ k * Units.mk0 z hz₀) : Kˣ) : K) = z
+  simp only [zpow_neg, _root_.inv_mul_cancel_left, Units.val_mk0]
 
 end Units

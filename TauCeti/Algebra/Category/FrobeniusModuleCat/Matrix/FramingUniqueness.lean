@@ -268,6 +268,18 @@ theorem injOn_eval_horizontalIsos {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q) (A B :
   exact Units.ext (eq_of_horizontal_eval_eq_of_forall_notMem_singularSupport hq
     (mem_horizontalIsos.mp h₁) (mem_horizontalIsos.mp h₂) horbit hval)
 
+/-- If the quotient by powers of `q` is infinite, an infinite-order `q` admits a framing point
+whose full orbit avoids both singular supports and whose evaluation distinguishes horizontal
+isomorphisms. -/
+theorem exists_injOn_eval_horizontalIsos {q : Kˣ} [Infinite (Kˣ ⧸ Subgroup.zpowers q)]
+    (hq : ¬ IsOfFinOrder q) (A B : GL n (RatFunc K)) :
+    ∃ z₀ : Kˣ, (∀ k : ℤ, ((q ^ k * z₀ : Kˣ) : K) ∉ singularSupport A ∪ singularSupport B) ∧
+      Set.InjOn (fun G : GL n (RatFunc K) ↦ G.val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K)))
+        (horizontalIsos (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom A B) := by
+  obtain ⟨z₀, horbit⟩ := exists_forall_zpow_mul_notMem_union_singularSupport q A B
+  exact ⟨z₀, horbit,
+    injOn_eval_horizontalIsos hq A B (Units.forall_pow_mul_notMem_of_forall_zpow_mul_notMem horbit)⟩
+
 /-- Evaluation at a framing point `z₀` whose forward orbit avoids the poles of `A` and `A⁻¹` is
 injective on all horizontal automorphisms of `A` when `q` has infinite order. -/
 theorem injOn_eval_horizontalAut {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q) (A : GL n (RatFunc K))
@@ -306,7 +318,7 @@ theorem IsTimeTransport.eq_of_eval_eq [Monoid G] [MulAction G τ] {q : Kˣ} (hq 
 /-- For infinite-order `q` and a surjection `π : FreeGroup ι →* G`, equality on generators
 suffices. For each generator and parameter the two transports must agree at a framing point
 whose forward orbit avoids the singular supports of the source and target. -/
-theorem IsTimeTransport.eq_of_eval_eq_generators [Group G] [MulAction G τ] {ι : Type*} {q : Kˣ}
+theorem IsTimeTransport.eq_of_eval_eq_of_surjective [Group G] [MulAction G τ] {ι : Type*} {q : Kˣ}
     (hq : ¬ IsOfFinOrder q)
     (π : FreeGroup ι →* G) (hπ : Function.Surjective π)
     {A : τ → GL (Fin r) (RatFunc K)}

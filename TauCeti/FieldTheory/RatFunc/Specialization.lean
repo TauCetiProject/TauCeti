@@ -201,6 +201,25 @@ theorem regularEval_apply (t : K) (f : regularSubring t) :
     regularEval t f = RatFunc.eval (RingHom.id K) t f :=
   (rfl)
 
+/-- Restricting total evaluation to the regular subring gives its evaluation homomorphism. -/
+theorem _root_.RatFunc.eval_comp_subtype_regularSubring (t : K) :
+    RatFunc.eval (RingHom.id K) t ∘ (regularSubring t).subtype = ⇑(regularEval t) :=
+  funext fun f ↦ (regularEval_apply t f).symm
+
+/-- Total evaluation is additive on functions regular at the evaluation point. -/
+theorem _root_.RatFunc.eval_add_of_mem_regularSubring {t : K} {f g : RatFunc K}
+    (hf : f ∈ regularSubring t) (hg : g ∈ regularSubring t) :
+    RatFunc.eval (RingHom.id K) t (f + g) =
+      RatFunc.eval (RingHom.id K) t f + RatFunc.eval (RingHom.id K) t g :=
+  map_add (regularEval t) ⟨f, hf⟩ ⟨g, hg⟩
+
+/-- Total evaluation commutes with subtraction on functions regular at the evaluation point. -/
+theorem _root_.RatFunc.eval_sub_of_mem_regularSubring {t : K} {f g : RatFunc K}
+    (hf : f ∈ regularSubring t) (hg : g ∈ regularSubring t) :
+    RatFunc.eval (RingHom.id K) t (f - g) =
+      RatFunc.eval (RingHom.id K) t f - RatFunc.eval (RingHom.id K) t g :=
+  map_sub (regularEval t) ⟨f, hf⟩ ⟨g, hg⟩
+
 /-- On a polynomial, evaluation on the regular subring is polynomial evaluation. -/
 theorem regularEval_algebraMap (t : K) (q : K[X]) :
     regularEval t ⟨algebraMap K[X] (RatFunc K) q, algebraMap_mem_regularSubring t q⟩ =
@@ -575,8 +594,6 @@ theorem eq_of_infinite_eval_eq {f g : RatFunc K} {S : Set K}
   rintro t ⟨ht, ht'⟩
   have hf : f ∈ regularSubring t := not_not.mp fun h ↦ ht' (Or.inl h)
   have hg : g ∈ regularSubring t := not_not.mp fun h ↦ ht' (Or.inr h)
-  have hsub := map_sub (regularEval t) ⟨f, hf⟩ ⟨g, hg⟩
-  simp only [regularEval_apply, AddSubgroupClass.coe_sub] at hsub
-  rw [hsub, heval t ht, sub_self]
+  rw [eval_sub_of_mem_regularSubring hf hg, heval t ht, sub_self]
 
 end RatFunc
