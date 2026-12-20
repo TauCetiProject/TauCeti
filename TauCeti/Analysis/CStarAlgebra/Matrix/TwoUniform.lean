@@ -95,7 +95,9 @@ private theorem twoUniformlySmooth_of_twoUniformlyConvex {p q : ℝ≥0} (hpq : 
       c * matrixLpGauge p b ^ 2 + c⁻¹ * matrixLpGauge q y ^ 2 := by
     nlinarith [mul_nonneg (inv_pos.mpr hc).le
       (sq_nonneg (c * matrixLpGauge p b - matrixLpGauge q y))]
-  nlinarith
+  -- `S = 2 re tr (a x) + 2 re tr (b y) ≤ 2 ‖a‖ₚ ‖x‖_q + 2 ‖b‖ₚ ‖y‖_q
+  --   ≤ ‖a‖ₚ ^ 2 + c ‖b‖ₚ ^ 2 + ‖x‖_q ^ 2 + c⁻¹ ‖y‖_q ^ 2 ≤ S / 2 + ‖x‖_q ^ 2 + c⁻¹ ‖y‖_q ^ 2`.
+  linarith
 
 /-- Two-uniform smoothness of `‖·‖_q` with constant `c` gives two-uniform convexity of the dual
 gauge `‖·‖ₚ` with constant `c⁻¹`. -/
@@ -131,7 +133,10 @@ private theorem twoUniformlyConvex_of_twoUniformlySmooth {p q : ℝ≥0} (hpq : 
   have hcc : c * c⁻¹ = 1 := mul_inv_cancel₀ hc.ne'
   have hsq : c * (c⁻¹ * matrixLpGauge p v) ^ 2 = c⁻¹ * matrixLpGauge p v ^ 2 := by
     rw [mul_pow, ← mul_assoc, sq c⁻¹, ← mul_assoc, hcc, one_mul]
-  nlinarith
+  -- `2 ‖u‖ₚ ^ 2 + 2 c⁻¹ ‖v‖ₚ ^ 2 = re tr ((u + v) (x + c⁻¹ y)) + re tr ((u - v) (x - c⁻¹ y))
+  --   ≤ (‖u + v‖ₚ ^ 2 + ‖u - v‖ₚ ^ 2 + ‖x + c⁻¹ y‖_q ^ 2 + ‖x - c⁻¹ y‖_q ^ 2) / 2`, and smoothness
+  -- bounds the last two terms by `‖u‖ₚ ^ 2 + c⁻¹ ‖v‖ₚ ^ 2`.
+  linarith
 
 /-- **Duality of two-uniform convexity and smoothness for the Schatten gauges.** For conjugate
 exponents `p` and `q` and `0 < c`, `‖u‖ₚ ^ 2 + c ‖v‖ₚ ^ 2 ≤ (‖u + v‖ₚ ^ 2 + ‖u - v‖ₚ ^ 2) / 2` for
