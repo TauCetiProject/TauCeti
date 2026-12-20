@@ -14,26 +14,18 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.EulerMaclaurin
 /-!
 # Approximation of the Riemann zeta function at a half-integer cutoff
 
-Letting the upper cutoff `b = M + N + 1 / 2` tend to `∞` in the finite half-integer estimate
-`TauCeti.norm_dirichletSum_sub_cutoffApprox_le`, against the Euler–Maclaurin continuation
-`TauCeti.riemannZeta_eq_sum_add_integral_sawtooth_natCast_add_half`, bounds
-`ζ(s) - (∑_{1 ≤ n ≤ N} n^(-s) + a^(1 - s) / (s - 1) + dirichletCutoffCorrection s a)` by
-`a^(-σ - 1) * dirichletCutoffErrorConstant σ (Im s / (2πa))` for `σ = Re s > 0`, `s ≠ 1` and a
-half-integer `a = N + 1 / 2 > |Im s| / (2π)`. Continuity at fixed `Im s` covers `σ = 0`.
-
-## Main results
-
-* `TauCeti.norm_riemannZeta_sub_halfIntegerApprox_le`: the approximation for `0 ≤ s.re`.
+Letting the upper endpoint in the finite Dirichlet estimate tend to infinity gives
+`TauCeti.riemannZeta_eq_partialSum_halfInteger` for `s ≠ 1` with `0 ≤ Re s`, by continuity
+at fixed imaginary part on the boundary. The correction vanishes on the real axis
+(`TauCeti.norm_riemannZeta_sub_partialSum_halfInteger_of_real`).
 
 ## References
 
 * Alex Kontorovich, Terence Tao and contributors, *Prime Number Theorem and More*,
-  [`proposition_dadaro`][PNT-half-integer] (with its `b → ∞` and `Re s = 0` helpers in
-  [`IEANTN/ZetaAppendix.lean`][PNT-half-integer-steps]). The limit argument and continuity
-  extension are adapted to Tau Ceti's own Euler–Maclaurin and finite-cutoff lemmas.
+  [`proposition_dadaro` and its limit lemmas][PNT-half-integer]. We adapt the argument
+  to Tau Ceti's Euler–Maclaurin formula and finite cutoff estimate.
 
-[PNT-half-integer]: https://github.com/AxiomMath/PrimeNumberTheoremAnd/blob/d71f7b41560c1487cc6b9fbbe6914b55fd8aac13/PrimeNumberTheoremAnd/IEANTN/ZetaAppendix.lean#L5770-L5790
-[PNT-half-integer-steps]: https://github.com/AxiomMath/PrimeNumberTheoremAnd/blob/d71f7b41560c1487cc6b9fbbe6914b55fd8aac13/PrimeNumberTheoremAnd/IEANTN/ZetaAppendix.lean#L5130-L5769
+[PNT-half-integer]: https://github.com/AxiomMath/PrimeNumberTheoremAnd/blob/d71f7b41560c1487cc6b9fbbe6914b55fd8aac13/PrimeNumberTheoremAnd/IEANTN/ZetaAppendix.lean#L5130-L5790
 -/
 
 public section
@@ -109,42 +101,35 @@ private theorem tendsto_norm_riemannZeta_sub_halfIntegerApprox {α : Type*} {l :
     (him : ∀ x, (f x).im = s.im) :
     Tendsto (fun x ↦ ‖riemannZeta (f x) - halfIntegerApprox (f x) N‖) l
       (𝓝 ‖riemannZeta s - halfIntegerApprox s N‖) := by
-  simp only [halfIntegerApprox.eq_1]
+  simp only [halfIntegerApprox.eq_1, dirichletCutoffCorrection_eq_neg_mul_cpow, him]
   set a : ℝ := (N : ℝ) + 1 / 2
   have ha0 : (a : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by positivity)
-  have hpow {w : ℂ} (hw : w ≠ 0) (g : α → ℂ) (hg : Tendsto g l (𝓝 (-s))) :
-      Tendsto (fun x ↦ w ^ g x) l (𝓝 (w ^ (-s))) :=
-    (continuousAt_const_cpow hw).tendsto.comp hg
   have hζ := (differentiableAt_riemannZeta hs₁).continuousAt.tendsto.comp hf
-  have hsum : Tendsto (fun x ↦ ∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-f x)) l
-      (𝓝 (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s))) :=
-    tendsto_finsetSum _ fun n hn ↦
-      hpow (Nat.cast_ne_zero.mpr (by linarith [(Finset.mem_Icc.mp hn).1])) _ hf.neg
-  have hpole : Tendsto (fun x ↦ (a : ℂ) ^ (1 - f x) / (f x - 1)) l
-      (𝓝 ((a : ℂ) ^ (1 - s) / (s - 1))) :=
-    ((continuousAt_const_cpow ha0).tendsto.comp (tendsto_const_nhds.sub hf)).div
+  refine Tendsto.norm (hζ.sub (Tendsto.add (Tendsto.add ?_ ?_) ?_))
+  · refine tendsto_finsetSum _ fun n hn ↦ ?_
+    have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by linarith [(Finset.mem_Icc.mp hn).1])
+    exact (continuousAt_const_cpow hn0).tendsto.comp hf.neg
+  · exact ((continuousAt_const_cpow ha0).tendsto.comp (tendsto_const_nhds.sub hf)).div
       (hf.sub tendsto_const_nhds) (sub_ne_zero.mpr hs₁)
-  -- at fixed `Im`, the correction is a constant multiple of `a ^ (-s)`
-  have hcorr : Tendsto (fun x ↦ dirichletCutoffCorrection (f x) a) l
-      (𝓝 (dirichletCutoffCorrection s a)) := by
-    rw [dirichletCutoffCorrection_eq_neg_mul_cpow]
-    exact ((hpow ha0 _ hf.neg).const_mul _).congr fun x ↦ by
-      rw [dirichletCutoffCorrection_eq_neg_mul_cpow, him x]
-  exact (hζ.sub ((hsum.add hpole).add hcorr)).norm
+  · exact ((continuousAt_const_cpow ha0).tendsto.comp hf.neg).const_mul _
 
-/-- **Approximation of `ζ` at a half-integer cutoff** (in terms of
-`TauCeti.dirichletCutoffCorrection` and `TauCeti.dirichletCutoffErrorConstant`). For `s` with
-`0 ≤ s.re`, `s ≠ 1`, and a half-integer `a = N + 1 / 2 > |s.im| / (2π)`:
-`‖ζ(s) - (∑_{1 ≤ n ≤ N} n^(-s) + a^(1 - s) / (s - 1) + dirichletCutoffCorrection s a)‖ ≤`
-`a^(-s.re - 1) * dirichletCutoffErrorConstant s.re (s.im / (2π) / a)`. -/
-theorem norm_riemannZeta_sub_halfIntegerApprox_le {s : ℂ} (hσ : 0 ≤ s.re) (hs₁ : s ≠ 1) (N : ℕ)
+/-- At `a = N + 1 / 2`, the zeta partial sum has a pole term, a cosecant correction at
+`ϑ = Im s / (2πa)`, and an error bounded by `C / a ^ (Re s + 1)`. The formula for `C`,
+including the value at `ϑ = 0`, is `TauCeti.dirichletCutoffErrorConstant_def`. -/
+theorem riemannZeta_eq_partialSum_halfInteger {s : ℂ} (hσ : 0 ≤ s.re) (hs₁ : s ≠ 1) (N : ℕ)
     (ha : |s.im| / (2 * Real.pi) < (N : ℝ) + 1 / 2) :
-    ‖riemannZeta s - (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) +
-        ((N + 1 / 2 : ℝ) : ℂ) ^ (1 - s) / (s - 1) + dirichletCutoffCorrection s (N + 1 / 2))‖ ≤
-      (N + 1 / 2 : ℝ) ^ (-s.re - 1) *
-        dirichletCutoffErrorConstant s.re (s.im / (2 * Real.pi) / (N + 1 / 2)) := by
-  -- fold the explicit sum back into `halfIntegerApprox` by its equation, as the helpers state it
-  rw [← halfIntegerApprox.eq_1]
+    ∃ E : ℂ, riemannZeta s = ∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) +
+        ((N + 1 / 2 : ℝ) : ℂ) ^ (1 - s) / (s - 1) -
+        I / 2 * ((1 / Real.sin (Real.pi * (s.im / (2 * Real.pi * (N + 1 / 2)))) -
+          1 / (Real.pi * (s.im / (2 * Real.pi * (N + 1 / 2)))) : ℝ) : ℂ) *
+          ((N + 1 / 2 : ℝ) : ℂ) ^ (-s) + E ∧
+      ‖E‖ ≤ dirichletCutoffErrorConstant s.re (s.im / (2 * Real.pi * (N + 1 / 2))) /
+        (N + 1 / 2 : ℝ) ^ (s.re + 1) := by
+  refine ⟨riemannZeta s - halfIntegerApprox s N, ?_, ?_⟩
+  · rw [halfIntegerApprox.eq_1, dirichletCutoffCorrection_eq_neg_mul_cpow, neg_mul,
+      ← sub_eq_add_neg, add_sub_cancel]
+  rw [← div_div s.im, ← inv_mul_eq_div _ (dirichletCutoffErrorConstant _ _),
+    ← Real.rpow_neg (by positivity), neg_add']
   set a : ℝ := (N : ℝ) + 1 / 2
   -- apply the case `0 < Re s` at `s + δ` and let `δ → 0⁺`; this also covers `Re s = 0`
   have hf : Tendsto (fun δ : ℝ ↦ s + δ) (𝓝[>] 0) (𝓝 s) :=
@@ -162,5 +147,19 @@ theorem norm_riemannZeta_sub_halfIntegerApprox_le {s : ℂ} (hσ : 0 ≤ s.re) (
   have h := norm_riemannZeta_sub_halfIntegerApprox_le_of_re_pos (N := N)
     (by rw [add_re, ofReal_re]; linarith) hne (by rwa [add_im, ofReal_im, add_zero])
   rwa [add_im, ofReal_im, add_zero] at h
+
+/-- On the real axis the correction vanishes and the error constant is `σ / 6`. -/
+theorem norm_riemannZeta_sub_partialSum_halfInteger_of_real {σ : ℝ} (hσ : 0 ≤ σ) (hσ₁ : σ ≠ 1)
+    (N : ℕ) :
+    ‖riemannZeta (σ : ℂ) - (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-(σ : ℂ)) +
+        ((N + 1 / 2 : ℝ) : ℂ) ^ (1 - (σ : ℂ)) / ((σ : ℂ) - 1))‖ ≤
+      σ / 6 / (N + 1 / 2 : ℝ) ^ (σ + 1) := by
+  obtain ⟨E, hE, hbound⟩ := riemannZeta_eq_partialSum_halfInteger (s := (σ : ℂ))
+    (by rwa [ofReal_re]) (by exact_mod_cast hσ₁) N
+    (by simp only [ofReal_im, abs_zero, zero_div]; positivity)
+  simp only [ofReal_im, zero_div, mul_zero, Real.sin_zero, div_zero, sub_self, ofReal_zero,
+    zero_mul, sub_zero] at hE
+  rw [hE, add_sub_cancel_left]
+  rwa [ofReal_re, ofReal_im, zero_div, dirichletCutoffErrorConstant_zero] at hbound
 
 end TauCeti
