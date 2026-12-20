@@ -157,8 +157,8 @@ theorem descend_frobeniusSubOne_injective (hi : Function.Injective M.frobeniusSu
     Function.Injective (D.descend h).frobeniusSubOne := by
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   intro v hv
-  have hv0 : M.frobeniusSubOne v.val = 0 :=
-    LinearMap.mem_ker.mp (D.kerDescendEquiv h ⟨v, hv⟩).val.property
+  have hv0 := LinearMap.mem_ker.mp (D.kerDescendEquiv h ⟨v, hv⟩).val.property
+  rw [kerDescendEquiv_apply_val_val] at hv0
   exact Subtype.ext (hi (hv0.trans (map_zero M.frobeniusSubOne).symm))
 
 section Average

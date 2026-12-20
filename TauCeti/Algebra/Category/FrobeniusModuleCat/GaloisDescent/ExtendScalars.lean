@@ -97,6 +97,22 @@ theorem ofExtendScalars_representation_tmul (hτ : ∀ (g : G) (a : L), g • τ
       (g • a) ⊗ₜ[K,algebraMap K L] m := by
   exact ModuleCat.extendScalarsRep_tmul G M.carrier g a m
 
+/-- A scalar-extended horizontal map commutes with the canonical coefficient actions. -/
+theorem ofExtendScalars_isEquivariant (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a))
+    {N : FrobeniusModuleCat (σ : K →+* K)} (f : M ⟶ N) :
+    (ofExtendScalars G h M hτ).IsEquivariant (ofExtendScalars G h N hτ)
+      ((extendScalars (algebraMap K L) h).map f) := by
+  rw [isEquivariant_iff]
+  intro g v
+  induction v using TensorProduct.inductionOn with
+  | add x y hx hy =>
+    erw [map_add, map_add, hx, hy, map_add, map_add]
+    rfl
+  | tmul a m =>
+    -- Unfold the restricted carrier to identify its pure tensors.
+    erw [extendScalars_map_hom_f_tmul, ofExtendScalars_representation_tmul,
+      ofExtendScalars_representation_tmul, extendScalars_map_hom_f_tmul]
+
 end CommRing
 
 end GaloisDescentData
@@ -183,6 +199,23 @@ theorem descendOfExtendScalarsIso_hom_val (m : M.carrier) :
     Subtype.ext (descendOfExtendScalarsIso_hom_val G h M hτ m).symm
   rw [he]
   exact ((forget _).mapIso e).hom_inv_id_apply m
+
+/-- The canonical identification with the descent of scalar extension is natural. -/
+@[reassoc]
+theorem descendOfExtendScalarsIso_hom_naturality
+    {N : FrobeniusModuleCat (σ : K →+* K)} (f : M ⟶ N) :
+    f ≫ (descendOfExtendScalarsIso G h N hτ).hom =
+      (descendOfExtendScalarsIso G h M hτ).hom ≫
+        (ofExtendScalars G h M hτ).descendMap h (ofExtendScalars G h N hτ)
+          ((extendScalars (algebraMap K L) h).map f)
+          (ofExtendScalars_isEquivariant G h M hτ f) := by
+  apply hom_ext
+  apply ModuleCat.hom_ext
+  ext v
+  apply Subtype.ext
+  rw [comp_hom_f, comp_hom_f, ModuleCat.comp_apply, ModuleCat.comp_apply,
+    descendMap_val, descendOfExtendScalarsIso_hom_val, descendOfExtendScalarsIso_hom_val]
+  exact (extendScalars_map_hom_f_tmul (algebraMap K L) h f 1 v).symm
 
 end Field
 

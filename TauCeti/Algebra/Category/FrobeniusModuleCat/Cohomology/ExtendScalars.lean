@@ -75,6 +75,8 @@ def extendScalarsFixedRingEquiv :
       ((extendScalars (e : R →+* S) h).obj M).carrier where
   toAddEquiv := (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).toAddEquiv
   map_smul' r m := by
+    -- The additive equivalence forgets the ambient scalar rings. Unfold both fixed-ring
+    -- actions to apply semilinearity over R and S before restricting the scalars.
     change ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier (r.val • m) =
       ((e : R →+* S).eqLocusIdEquivOfRangeSubset e.injective h.symm
         (fun y _ ↦ e.surjective y) r).val •
@@ -84,6 +86,11 @@ def extendScalarsFixedRingEquiv :
 @[simp] theorem extendScalarsFixedRingEquiv_apply (m : M.carrier) :
     extendScalarsFixedRingEquiv e h M m =
       ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier m := (rfl)
+
+@[simp] theorem extendScalarsFixedRingEquiv_symm_apply
+    (v : ((extendScalars (e : R →+* S) h).obj M).carrier) :
+    (extendScalarsFixedRingEquiv e h M).symm v =
+      (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).symm v := (rfl)
 
 /-- `extendScalarsSemilinearEquivOfRingEquiv` intertwines `frobeniusSubOne`. -/
 theorem extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne (m : M.carrier) :
@@ -110,6 +117,15 @@ def kerEquivOfRingEquiv :
       ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier x.val := by
   rw [kerEquivOfRingEquiv, LinearEquiv.ofSubmodules_apply, extendScalarsFixedRingEquiv_apply]
 
+@[simp] theorem kerEquivOfRingEquiv_symm_apply
+    (x : LinearMap.ker ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne) :
+    ((kerEquivOfRingEquiv e h M).symm x).val =
+      (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).symm x.val := by
+  apply (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).injective
+  rw [← kerEquivOfRingEquiv_apply, LinearEquiv.apply_symm_apply]
+  exact ((ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).apply_symm_apply
+    x.val).symm
+
 /-- Transport the quotient by the image of Frobenius minus the identity. -/
 def cokerEquivOfRingEquiv :
     (M.carrier ⧸ LinearMap.range M.frobeniusSubOne) ≃ₛₗ[(
@@ -128,6 +144,17 @@ def cokerEquivOfRingEquiv :
   rw [cokerEquivOfRingEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
     LinearEquiv.coe_toLinearMap, extendScalarsFixedRingEquiv_apply]
   rfl
+
+@[simp] theorem cokerEquivOfRingEquiv_symm_mk
+    (x : ((extendScalars (e : R →+* S) h).obj M).carrier) :
+    (cokerEquivOfRingEquiv e h M).symm (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk
+        ((ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).symm x) := by
+  apply (cokerEquivOfRingEquiv e h M).injective
+  rw [LinearEquiv.apply_symm_apply, cokerEquivOfRingEquiv_mk]
+  exact congrArg (Submodule.Quotient.mk (p := LinearMap.range
+    ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne))
+    ((ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).apply_symm_apply x).symm
 
 /-- The semilinear identification intertwines the two difference operators. -/
 theorem extendScalarsSemilinearEquivOfRingEquiv_comp_frobeniusSubOne :
