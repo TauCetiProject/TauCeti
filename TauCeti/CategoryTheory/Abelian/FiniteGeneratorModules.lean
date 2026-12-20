@@ -44,7 +44,9 @@ theorem finite_preadditiveCoyonedaObj_obj (X : C) :
   let _ := (projective_iff_preservesEpimorphisms_preadditiveCoyonedaObj G).mp inferInstance
   have : Module.Finite (End G)ᵐᵒᵖ
       ((preadditiveCoyonedaObj G).obj (⨁ fun _ : Fin n ↦ G)) :=
-    Module.Finite.equiv (preadditiveCoyonedaObjBiproductIso G n).toLinearEquiv.symm
+    (finiteProjectiveModules_iff.mp
+      (finiteProjectiveModules_preadditiveCoyonedaObj_obj
+        (additiveClosure_biproduct (M := G) n))).1
   exact Module.Finite.of_surjective ((preadditiveCoyonedaObj G).map p).hom
     ((ModuleCat.epi_iff_surjective _).mp inferInstance)
 
@@ -100,13 +102,8 @@ theorem isFG_le_essImage_preadditiveCoyonedaObj [IsNoetherianRing (End G)ᵐᵒ�
   have hfree (n : ℕ) : (preadditiveCoyonedaObj G).essImage
       (ModuleCat.of (End G)ᵐᵒᵖ (Fin n → (End G)ᵐᵒᵖ)) :=
     ⟨⨁ fun _ : Fin n ↦ G, ⟨preadditiveCoyonedaObjBiproductIso G n⟩⟩
-  have hker : LinearMap.range g = LinearMap.ker f := (LinearMap.exact_iff.mp hg).symm
-  let e : cokernel (ModuleCat.ofHom g) ≅ N :=
-    ModuleCat.cokernelIsoRangeQuotient (ModuleCat.ofHom g) ≪≫
-      (Submodule.quotEquivOfEq _ _ hker ≪≫ₗ
-        LinearMap.quotKerEquivOfSurjective f hf).toModuleIso
-  apply (preadditiveCoyonedaObj G).essImage.prop_of_iso e
-  apply (preadditiveCoyonedaObj G).essImage.prop_colimit (parallelPair (ModuleCat.ofHom g) 0)
+  apply (preadditiveCoyonedaObj G).essImage.prop_of_isColimit
+    (ModuleCat.isColimitCokernelCofork (ModuleCat.ofHom g) (ModuleCat.ofHom f) hg hf)
   rintro (_ | _) <;> exact hfree _
 
 /-- The finite-generator Hom functor is an equivalence over a Noetherian endomorphism ring. -/
@@ -115,10 +112,10 @@ noncomputable def finiteGeneratorModuleEquivalence [IsNoetherianRing (End G)ᵐ�
   let h := fullyFaithfulFiniteGeneratorModuleFunctor G hgen
   let _ := h.full
   let _ := h.faithful
-  let _ : (finiteGeneratorModuleFunctor G hgen).EssSurj :=
-    { mem_essImage := fun N ↦ by
-        obtain ⟨X, ⟨e⟩⟩ := isFG_le_essImage_preadditiveCoyonedaObj G hgen N.obj N.property
-        exact ⟨X, ⟨(ModuleCat.isFG (End G)ᵐᵒᵖ).isoMk e⟩⟩ }
+  let _ : (finiteGeneratorModuleFunctor G hgen).EssSurj := by
+    unfold finiteGeneratorModuleFunctor
+    exact (ObjectProperty.essSurj_lift_iff _ _ _).mpr
+      (isFG_le_essImage_preadditiveCoyonedaObj G hgen)
   let _ : (finiteGeneratorModuleFunctor G hgen).IsEquivalence := { }
   exact (finiteGeneratorModuleFunctor G hgen).asEquivalence
 

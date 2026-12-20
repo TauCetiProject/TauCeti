@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Abelian.FiniteGeneratorModules
 public import TauCeti.CategoryTheory.Linear.Finite.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Finite
 public import Mathlib.Algebra.Algebra.Opposite
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import TauCeti.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Linear.Yoneda
 
 /-!
@@ -19,7 +19,7 @@ The intrinsic finite linear category conditions give a projective finite generat
 Its opposite endomorphism algebra is finite-dimensional, and the Hom comparison is
 an equivalence with finitely generated modules over that algebra.
 
-References: EGNO, Definitions 1.8.5–1.8.6 and their equivalence argument in §1.8.
+References: EGNO, Definitions 1.8.5–1.8.6 and their equivalence argument in §1.8, printed pp.9–10.
 -/
 
 public section
@@ -44,14 +44,11 @@ variable (G : C) [Projective G]
 
 /-- The finite-generator Hom functor respects the base field action. -/
 instance instLinearFiniteGeneratorModuleFunctor :
-    (finiteGeneratorModuleFunctor G hgen).Linear k where
-  map_smul f r := by
-    let ι := (ModuleCat.isFG (End G)ᵐᵒᵖ).ι
-    have : (finiteGeneratorModuleFunctor G hgen ⋙ ι).Linear k :=
-      Functor.linear_of_iso k (finiteGeneratorModuleFunctorCompιIso G hgen).symm
-    apply ι.map_injective
-    simpa only [Functor.comp_map, ι.map_smul] using
-      (finiteGeneratorModuleFunctor G hgen ⋙ ι).map_smul r f
+    (finiteGeneratorModuleFunctor G hgen).Linear k := by
+  let ι := (ModuleCat.isFG (End G)ᵐᵒᵖ).ι
+  have : (finiteGeneratorModuleFunctor G hgen ⋙ ι).Linear k :=
+    Functor.linear_of_iso k (finiteGeneratorModuleFunctorCompιIso G hgen).symm
+  exact Functor.linear_of_comp_faithful k (finiteGeneratorModuleFunctor G hgen) ι
 
 /-- The forward module equivalence is linear over the base field. -/
 instance instLinearFiniteGeneratorModuleEquivalenceFunctor [IsNoetherianRing (End G)ᵐᵒᵖ] :
@@ -59,9 +56,6 @@ instance instLinearFiniteGeneratorModuleEquivalenceFunctor [IsNoetherianRing (En
   rw [finiteGeneratorModuleEquivalence_functor]
   infer_instance
 
-/-- The inverse module equivalence is linear by full faithfulness of its forward functor. -/
-instance instLinearFiniteGeneratorModuleEquivalenceInverse [IsNoetherianRing (End G)ᵐᵒᵖ] :
-    (finiteGeneratorModuleEquivalence G hgen).inverse.Linear k := inferInstance
 
 end Linear
 

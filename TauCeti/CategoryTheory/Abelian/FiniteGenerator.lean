@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.Projective.Basic
 public import Mathlib.CategoryTheory.Generator.Preadditive
 public import TauCeti.CategoryTheory.Functor.FullOfEpi
 public import TauCeti.CategoryTheory.Functor.MapBijective
-public import TauCeti.CategoryTheory.Preadditive.Yoneda
+public import TauCeti.CategoryTheory.Preadditive.Projectivization.Basic
 
 /-!
 # The fully faithful Hom functor of a finite projective generator
@@ -47,8 +47,7 @@ noncomputable def fullyFaithfulPreadditiveCoyonedaObjOfFiniteGenerator (G : C) [
         obtain ⟨n, p, hp⟩ := hgen X
         let _ := hp
         exact (preadditiveCoyonedaObj G).map_surjective_of_epi p
-          ((preadditiveCoyonedaObj G).map_bijective_biproduct (fun _ : Fin n ↦ G)
-            (fun _ ↦ preadditiveCoyonedaObj_map_bijective_self G Y)).2 }
+          (preadditiveCoyonedaObj_map_bijective (additiveClosure_biproduct (M := G) n) Y).2 }
   exact .ofFullyFaithful _
 
 end TauCeti
