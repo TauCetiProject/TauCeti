@@ -281,7 +281,8 @@ theorem map_cyclicClass (hgg' : AlgEquiv.restrictNormalHom L g' = g) (a : Kˣ) :
     (ψ := unitsBaseChangeHom K L K M) (MonoidHom.ext fun σ ↦ by
       rw [MonoidHom.comp_apply, AlgEquiv.restrictScalarsHom_apply, hs]) hu 2]
   have h := map_cyclicClass_baseChange hg hg' 1 (by rw [hs, pow_one]; exact hgg') a
-  have ha : Units.map (algebraMap K K : K →* K) a = a := DFunLike.congr_fun (Units.map_id K) a
+  have ha : Units.map (algebraMap K K : K →* K) a = a :=
+    Units.ext (Algebra.algebraMap_self_apply _)
   rwa [ha, one_mul, Module.finrank_div_finrank_cancel_left_of_nontrivial K L M] at h
 
 end Inflation
