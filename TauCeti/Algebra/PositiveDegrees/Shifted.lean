@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Filtration
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.DirectSum.Supported.Shifted
 public import TauCeti.Algebra.PositiveDegrees.Completion
 public import TauCeti.Algebra.PositiveDegrees.Grading
@@ -94,9 +95,8 @@ theorem shiftedFiltration_le_comap_shiftedSupportInclusion (q : Γ) (hpq : p - q
         (shiftedSupportInclusion ℳ d.monoid p q hpq) := by
   have htail : TauCeti.DirectSum.degreeTail ℳ (fun u => d.degree (u - p)) k ≤
       TauCeti.DirectSum.degreeTail ℳ (fun u => d.degree (u - q)) k := by
-    rw [TauCeti.DirectSum.degreeTail_def]
-    refine iSup_le fun u => iSup_le fun hu => ?_
-    apply TauCeti.DirectSum.le_degreeTail
+    apply TauCeti.DirectSum.degreeTail_mono_degree
+    intro u
     have he : d.degree (u - q) = d.degree (u - p) + d.degree (p - q) := by
       rw [← map_add]
       congr 1

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors, Codex
 -/
 module
 
-public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.DirectSum.Supported
 

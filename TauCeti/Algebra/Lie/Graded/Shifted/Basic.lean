@@ -185,7 +185,8 @@ instance shiftedLieFiltration_isFiltrationRaising :
       omega
 
 /-- The order-`k` quotient map induced by support inclusion intertwines the finite-order
-Lie representations on shifted coefficient modules. -/
+Lie representations on shifted coefficient modules. The Lie submodule and its underlying
+submodule have the same carrier by definition, so `mapQ` uses the ordinary linear inclusion. -/
 theorem mapQ_shiftedSupportLieInclusion_quotientLieAction [LieModule R L M]
     (q : Γ) (hpq : p - q ∈ d.monoid) (k : ℕ) (x : L)
     (y : d.shiftedLieSubmodule ℒ ℳ p ⧸ d.shiftedLieFiltration ℒ ℳ p (k + 1)) :
