@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
+import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
 
@@ -36,6 +37,8 @@ on the diagonal `K_Ai(x, x) = Ai′(x)² - x Ai(x)²`, and this is positive. Sin
 * `TauCeti.abs_airyKernel_le`, `TauCeti.exists_abs_airyKernel_le`: exponential bounds on
   `[s, ∞) × [s, ∞)`.
 * `TauCeti.continuous_airyKernel`: the kernel is jointly continuous.
+* `TauCeti.integrableOn_airyKernel_self_Ioi`: the diagonal is integrable on every half-line
+  `(s, ∞)`, so the Airy kernel has finite trace there.
 
 ## References
 
@@ -235,5 +238,16 @@ theorem continuous_airyKernel : Continuous (Function.uncurry airyKernel) := by
   refine ht.trans ?_
   gcongr
   exacts [hp.1, hp.2]
+
+/-- **The Airy kernel has finite trace on every half-line**: its diagonal `K_Ai(x, x)` is
+integrable on `(s, ∞)`. -/
+theorem integrableOn_airyKernel_self_Ioi (s : ℝ) :
+    IntegrableOn (fun x ↦ airyKernel x x) (Ioi s) := by
+  obtain ⟨C, hC⟩ := exists_abs_airyKernel_le s
+  refine Integrable.mono' ((exp_neg_integrableOn_Ioi s two_pos).const_mul C)
+    (continuous_airyKernel.comp (continuous_id.prodMk continuous_id)).aestronglyMeasurable
+    ((ae_restrict_mem measurableSet_Ioi).mono fun x hx ↦ ?_)
+  rw [Real.norm_eq_abs, show -2 * x = -x - x by ring]
+  exact hC x x (le_of_lt hx) (le_of_lt hx)
 
 end TauCeti
