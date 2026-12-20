@@ -11,7 +11,11 @@ public import TauCeti.Analysis.Meromorphic.RegularSingular.Constant.Reduction
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MkOfDetNeZero
-
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Reversal
+import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
+import TauCeti.RingTheory.LaurentSeries.RatFunc
+import TauCeti.Analysis.Normed.Field.ZPowers
 /-!
 # Birkhoff connection matrices for regular singular q-difference systems
 
@@ -39,7 +43,7 @@ transpose, and the rank-one constant classification with the non-equivalent pair
 public noncomputable section
 
 open Matrix (GeneralLinearGroup)
-open scoped LaurentSeries
+open scoped LaurentSeries RatFunc
 
 namespace TauCeti.RiemannSurface.MeromorphicFunction
 
@@ -63,11 +67,11 @@ private theorem map_algEquiv_const_eq {R S n : Type*} [CommRing R] [CommRing S] 
       GeneralLinearGroup.map (algebraMap R S) C :=
   map_map_comp_gl _ _ _ (RingHom.ext fun r ↦ σ.commutes r) C
 
-private theorem restrictRatFuncPlane_X_ne_zero : restrictRatFuncPlane RatFunc.X ≠ 0 := fun h ↦ by
-  have := congrArg (fun f : 𝓜₀ ↦ f (1 : ℂ)) h; simp at this
+private theorem restrictRatFuncPlane_X_ne_zero : restrictRatFuncPlane RatFunc.X ≠ 0 :=
+  (map_ne_zero _).mpr RatFunc.X_ne_zero
 
 private theorem restrictRatFuncComplZero_X_ne_zero : restrictRatFuncComplZero RatFunc.X ≠ 0 :=
-  fun h ↦ by have := congrArg (fun f : 𝓜i ↦ f (OnePoint.unitsToComplZero 1)) h; simp at this
+  (map_ne_zero _).mpr RatFunc.X_ne_zero
 
 private theorem scalar_inv_X_eq {R n : Type*} [Field R] [Algebra ℂ R] [Fintype n] [DecidableEq n]
     {σ : R →+* R} {q : ℂˣ} {c : R} (hc : c ≠ 0) (hq : σ c = algebraMap ℂ R (q : ℂ) * c)
@@ -75,22 +79,14 @@ private theorem scalar_inv_X_eq {R n : Type*} [Field R] [Algebra ℂ R] [Fintype
     GeneralLinearGroup.scalar n (Units.map (σ : R →* R) (Units.mk0 c hc)⁻¹) *
         (GeneralLinearGroup.scalar n (Units.map (algebraMap ℂ R : ℂ →* R) q) * C) =
       C * GeneralLinearGroup.scalar n (Units.mk0 c hc)⁻¹ := by
-  have hs : GeneralLinearGroup.scalar n (Units.map (σ : R →* R) (Units.mk0 c hc)⁻¹) *
-      GeneralLinearGroup.scalar n (Units.map (algebraMap ℂ R : ℂ →* R) q) =
-      GeneralLinearGroup.scalar n (Units.mk0 c hc)⁻¹ :=
-    Units.ext (Matrix.ext fun i j ↦ by
-      simp only [Units.val_mul, GeneralLinearGroup.coe_scalar, Matrix.scalar_apply,
-        Matrix.mul_apply, Matrix.diagonal_apply, mul_ite, mul_zero, Finset.sum_ite_eq',
-        Finset.mem_univ, ↓reduceIte]
-      split_ifs with hij
-      · subst hij
-        simp only [Units.coe_map, Units.val_inv_eq_inv_val, Units.val_mk0]
-        change σ c⁻¹ * algebraMap ℂ R (q : ℂ) = c⁻¹
-        rw [map_inv₀, hq]
-        field_simp [hc, (map_ne_zero (algebraMap ℂ R)).mpr q.ne_zero]
-      · simp)
-  rw [← mul_assoc, hs]
-  exact Units.ext (Matrix.scalar_commute _ (fun _ ↦ Commute.all _ _) _)
+  have hs : Units.map (σ : R →* R) (Units.mk0 c hc)⁻¹ *
+      Units.map (algebraMap ℂ R : ℂ →* R) q = (Units.mk0 c hc)⁻¹ := by
+    apply Units.ext
+    change σ c⁻¹ * algebraMap ℂ R (q : ℂ) = c⁻¹
+    rw [map_inv₀, hq]
+    field_simp [hc, (map_ne_zero (algebraMap ℂ R)).mpr q.ne_zero]
+  rw [← mul_assoc, ← map_mul, hs]
+  exact GeneralLinearGroup.scalar_commute _ _
 
 private theorem restrict_map_gl {R S T n : Type*} [CommRing R] [CommRing S] [CommRing T]
     [Algebra ℂ R] [Algebra ℂ S] [Algebra ℂ T] [Fintype n] [DecidableEq n]
@@ -182,41 +178,33 @@ Exposed so that `(localizeAtZero q A).size` reduces to `n`. -/
 Exposed so that `(localizeAtInftyReversed q A).size` reduces to `n`. -/
 @[expose] def localizeAtInftyReversed (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFunc ℂ)) :
     MatrixDifferenceSystem (meromorphicGerms.rescale q).toRingEquiv.toRingHom :=
-  ⟨n, (GeneralLinearGroup.map ((meromorphicGerms.rescale q).toAlgHom.comp
-    meromorphicGerms.ofRatFuncAtInfty).toRingHom A)⁻¹⟩
+  ⟨n, MatrixDifferenceSystem.reverseMatrix (meromorphicGerms.rescale q).toRingEquiv.symm
+          (GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A)⟩
 
 private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) (RatFunc ℂ)}
     {GInf : GL (Fin n) (meromorphicGerms ℂ 0)} {DInf : GL (Fin n) ℂ}
     (hGInf : GeneralLinearGroup.map (meromorphicGerms.rescale q).toRingEquiv.toRingHom GInf *
-        (GeneralLinearGroup.map ((meromorphicGerms.rescale q).toAlgHom.comp
-          meromorphicGerms.ofRatFuncAtInfty).toRingHom A)⁻¹ * GInf⁻¹ =
+        MatrixDifferenceSystem.reverseMatrix (meromorphicGerms.rescale q).toRingEquiv.symm
+          (GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A) * GInf⁻¹ =
         GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) DInf) :
     (GInf⁻¹ : GL (Fin n) (meromorphicGerms ℂ 0)).val.map (meromorphicGerms.rescale q⁻¹) *
         (DInf⁻¹ : GL (Fin n) ℂ).val.map (algebraMap ℂ (meromorphicGerms ℂ 0)) =
       A.val.map meromorphicGerms.ofRatFuncAtInfty * (GInf⁻¹).val := by
   have h1 := GeneralLinearGroup.map_inv_mul_eq_mul_inv (mul_inv_eq_iff_eq_mul.mp hGInf)
-  have h2 := congrArg (fun X ↦ GeneralLinearGroup.map ((meromorphicGerms.rescale q).toAlgHom.comp
-      meromorphicGerms.ofRatFuncAtInfty).toRingHom A * X) h1
-  simp only [mul_inv_cancel_left] at h2
-  have h3 := congrArg (GeneralLinearGroup.map (meromorphicGerms.rescale q⁻¹).toRingEquiv.toRingHom)
-    h2
-  have hA : GeneralLinearGroup.map (meromorphicGerms.rescale q⁻¹).toRingEquiv.toRingHom
-      (GeneralLinearGroup.map ((meromorphicGerms.rescale q).toAlgHom.comp
-        meromorphicGerms.ofRatFuncAtInfty).toRingHom A) =
-      GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A :=
-    Units.ext (Matrix.ext fun i j ↦ by simp)
-  have hG : GeneralLinearGroup.map (meromorphicGerms.rescale q⁻¹).toRingEquiv.toRingHom
-      (GeneralLinearGroup.map (meromorphicGerms.rescale q).toRingEquiv.toRingHom GInf⁻¹) =
-      GInf⁻¹ := Units.ext (Matrix.ext fun i j ↦ by
-    have : ((meromorphicGerms.rescale q).symm ∘ (meromorphicGerms.rescale q)) = id :=
-      funext (meromorphicGerms.rescale q).symm_apply_apply
-    simp [this])
-  rw [map_mul, map_mul, hA, hG, map_algEquiv_const_eq (meromorphicGerms.rescale q⁻¹)] at h3
-  have h4 := congrArg (· * GeneralLinearGroup.map (algebraMap ℂ _) DInf⁻¹) h3
-  simp only [mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one] at h4
-  have h5 := congrArg Units.val h4.symm
-  simp only [Units.val_mul, GeneralLinearGroup.val_map_apply] at h5
-  exact h5
+  let σ := (meromorphicGerms.rescale q).toRingEquiv
+  let D := GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) DInf
+  let M := GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A
+  have hd : MatrixDifferenceSystem.reverseMatrix σ D = D⁻¹ := by
+    rw [MatrixDifferenceSystem.reverseMatrix_eq]
+    exact congrArg Inv.inv (map_algEquiv_const_eq (meromorphicGerms.rescale q).symm DInf)
+  have he := (MatrixDifferenceSystem.map_symm_mul_reverseMatrix_eq_mul_iff σ D
+    (MatrixDifferenceSystem.reverseMatrix σ.symm M) GInf⁻¹.val).mpr (congrArg Units.val h1)
+  rw [hd, MatrixDifferenceSystem.reverseMatrix_symm_reverseMatrix] at he
+  unfold D at he
+  rw [← map_inv] at he
+  have hs : (meromorphicGerms.rescale q).symm = meromorphicGerms.rescale q⁻¹ := by rw [map_inv]; rfl
+  rw [← hs]
+  exact he
 
 private theorem gauge_eq_ofConstant_matrix {q : ℂˣ} {n : ℕ}
     {B G : GL (Fin n) (meromorphicGerms ℂ 0)} {C : GL (Fin n) ℂ}
@@ -230,10 +218,6 @@ private theorem gauge_eq_ofConstant_matrix {q : ℂˣ} {n : ℕ}
   simp only [MatrixDifferenceSystem.gauge_matrix, MatrixDifferenceSystem.ofConstant_matrix] at hm
   exact eq_of_heq (Sigma.mk.inj hm).2
 
-private theorem map_comp_algebraMap_matrix {R S n : Type*} [CommRing R] [CommRing S]
-    [Algebra ℂ R] [Algebra ℂ S] (f : R →ₐ[ℂ] S) (C : Matrix n n ℂ) :
-    (C.map (algebraMap ℂ R)).map f = C.map (algebraMap ℂ S) := by
-  rw [Matrix.map_map]; congr 1; exact funext f.commutes
 
 private theorem extendEndpointZero {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : ℕ}
     {A : GL (Fin n) (RatFunc ℂ)} {C₀ : GL (Fin n) ℂ} {G₀ : GL (Fin n) (meromorphicGerms ℂ 0)}
@@ -247,7 +231,7 @@ private theorem extendEndpointZero {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : �
   have hH₀ : (G₀⁻¹ : GL (Fin n) (meromorphicGerms ℂ 0)).val.map (meromorphicGerms.rescale q) *
       (C₀.val.map (algebraMap ℂ (RatFunc ℂ))).map (meromorphicGerms.ofRatFunc 0) =
       A.val.map (meromorphicGerms.ofRatFunc 0) * (G₀⁻¹).val := by
-    rw [map_comp_algebraMap_matrix]
+    rw [Matrix.map_map_algebraMap]
     have h := congrArg Units.val (GeneralLinearGroup.map_inv_mul_eq_mul_inv
       (mul_inv_eq_iff_eq_mul.mp hG₀))
     simp only [Units.val_mul, GeneralLinearGroup.val_map_apply] at h
@@ -255,22 +239,22 @@ private theorem extendEndpointZero {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : �
   have hH₀' : (G₀⁻¹).val.map (meromorphicGerms.rescale q) *
       (C₀.val.map (algebraMap ℂ 𝓜₀)).map germAtZero =
       (A.val.map restrictRatFuncPlane).map germAtZero * (G₀⁻¹).val := by
-    simpa only [map_comp_algebraMap_matrix] using
+    simpa only [Matrix.map_map_algebraMap] using
       map_rescale_mul_map_restrictRatFuncPlane_map_germAtZero_eq hH₀
   have hAp := (Matrix.isUnit_det_map_iff restrictRatFuncPlane A.val).2
-    ((Matrix.isUnit_iff_isUnit_det _).mp A.isUnit)
+    (Matrix.isUnits_det_units A)
   refine ⟨GeneralLinearGroup.mkOfDetNeZero
     (extendHorizontalFromZero hq (C₀.val.map (algebraMap ℂ 𝓜₀))
       (A.val.map restrictRatFuncPlane) hAp (G₀⁻¹).val hH₀') (by
       rw [← isUnit_iff_ne_zero, isUnit_det_extendHorizontalFromZero_iff]
-      exact (Matrix.isUnit_iff_isUnit_det _).mp G₀⁻¹.isUnit),
+      exact Matrix.isUnits_det_units G₀⁻¹),
     Units.ext (map_rescalePlane_extendHorizontalFromZero_mul hq _ _ hAp _ hH₀')⟩
 
 private theorem extendEndpointInfty {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : ℕ}
     {A : GL (Fin n) (RatFunc ℂ)} {DInf : GL (Fin n) ℂ} {GInf : GL (Fin n) (meromorphicGerms ℂ 0)}
     (hGInf : GeneralLinearGroup.map (meromorphicGerms.rescale q).toRingEquiv.toRingHom GInf *
-        (GeneralLinearGroup.map ((meromorphicGerms.rescale q).toAlgHom.comp
-          meromorphicGerms.ofRatFuncAtInfty).toRingHom A)⁻¹ * GInf⁻¹ =
+        MatrixDifferenceSystem.reverseMatrix (meromorphicGerms.rescale q).toRingEquiv.symm
+          (GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A) * GInf⁻¹ =
       GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) DInf) :
     ∃ FInf : GL (Fin n) 𝓜i,
       GeneralLinearGroup.map (rescaleComplZero q).toRingEquiv.toRingHom FInf *
@@ -280,20 +264,20 @@ private theorem extendEndpointInfty {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : 
         (meromorphicGerms.rescale q⁻¹) *
       (DInf⁻¹.val.map (algebraMap ℂ (RatFunc ℂ))).map meromorphicGerms.ofRatFuncAtInfty =
       A.val.map meromorphicGerms.ofRatFuncAtInfty * (GInf⁻¹).val := by
-    rw [map_comp_algebraMap_matrix]
+    rw [Matrix.map_map_algebraMap]
     exact local_gauge_infty_to_germ hGInf
   have hHInf' : (GInf⁻¹).val.map (meromorphicGerms.rescale q⁻¹) *
       (DInf⁻¹.val.map (algebraMap ℂ 𝓜i)).map germAtInfty =
       (A.val.map restrictRatFuncComplZero).map germAtInfty * (GInf⁻¹).val := by
-    simpa only [map_comp_algebraMap_matrix] using
+    simpa only [Matrix.map_map_algebraMap] using
       map_rescale_mul_map_restrictRatFuncComplZero_map_germAtInfty_eq hHInf0
   have hCu := (Matrix.isUnit_det_map_iff (algebraMap ℂ 𝓜i) DInf⁻¹.val).2
-    ((Matrix.isUnit_iff_isUnit_det _).mp DInf⁻¹.isUnit)
+    (Matrix.isUnits_det_units DInf⁻¹)
   refine ⟨GeneralLinearGroup.mkOfDetNeZero
     (extendHorizontalFromInfty hq (DInf⁻¹.val.map (algebraMap ℂ 𝓜i)) hCu
       (A.val.map restrictRatFuncComplZero) (GInf⁻¹).val hHInf') (by
       rw [← isUnit_iff_ne_zero, isUnit_det_extendHorizontalFromInfty_iff]
-      exact (Matrix.isUnit_iff_isUnit_det _).mp GInf⁻¹.isUnit),
+      exact Matrix.isUnits_det_units GInf⁻¹),
     Units.ext (map_rescaleComplZero_extendHorizontalFromInfty_mul hq _ hCu _ _ hHInf')⟩
 
 /-- Every rational `q`-difference system regular singular at both `0` and `∞` admits
@@ -311,11 +295,13 @@ theorem exists_birkhoffEndpointData_of_isRegularSingular {q : ℂˣ} (hq : ‖(q
       ⟨n, GeneralLinearGroup.map (meromorphicGerms.ofRatFunc (0 : ℂ)).toRingHom A⟩ h0
   obtain ⟨GInf, DInf, hGInf, hspecInf⟩ :=
     MatrixDifferenceSystem.exists_gauge_ofConstant_of_isRegularSingular hq
-      ⟨n, (GeneralLinearGroup.map ((meromorphicGerms.rescale q).toAlgHom.comp
-        meromorphicGerms.ofRatFuncAtInfty).toRingHom A)⁻¹⟩ hInf
+      (localizeAtInftyReversed q A) hInf
   obtain ⟨F₀, hF₀⟩ := extendEndpointZero hq (gauge_eq_ofConstant_matrix hG₀)
   obtain ⟨FInf, hFInf⟩ := extendEndpointInfty hq (gauge_eq_ofConstant_matrix hGInf)
-  exact ⟨⟨C₀, F₀, hF₀, DInf⁻¹, FInf, hFInf⟩, hspec₀, by simpa only [inv_inv] using hspecInf⟩
+  refine ⟨⟨C₀, F₀, hF₀, DInf⁻¹, FInf, hFInf⟩, hspec₀, ?_⟩
+  change ∀ a ∈ spectrum ℂ (DInf⁻¹)⁻¹.val, ‖a‖ ∈ Set.Ioc ‖(q : ℂ)‖ 1
+  rw [inv_inv]
+  exact hspecInf
 
 /-! ### Section 2: Gluing matrix, fundamental solutions, and Birkhoff connection matrix -/
 
@@ -358,14 +344,8 @@ theorem gluingMatrix_def : d.gluingMatrix = d.FInfUnits⁻¹ * d.F₀Units := (r
     GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) d.gluingMatrix *
         GeneralLinearGroup.map (algebraMap ℂ 𝓜) d.C₀ =
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) d.CInf * d.gluingMatrix := by
-  have h0 : GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) d.F₀Units *
-      GeneralLinearGroup.map (algebraMap ℂ 𝓜) d.C₀ =
-      GeneralLinearGroup.map restrictRatFunc.toRingHom A * d.F₀Units := d.map_rescale_F₀Units
-  have hi : GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) d.FInfUnits *
-      GeneralLinearGroup.map (algebraMap ℂ 𝓜) d.CInf =
-      GeneralLinearGroup.map restrictRatFunc.toRingHom A * d.FInfUnits := d.map_rescale_FInfUnits
-  rw [gluingMatrix_def, map_mul, mul_assoc, h0, ← mul_assoc,
-    GeneralLinearGroup.map_inv_mul_eq_mul_inv hi, mul_assoc]
+  exact GeneralLinearGroup.map_mul_mul_eq_mul_mul d.map_rescale_F₀Units
+    (GeneralLinearGroup.map_inv_mul_eq_mul_inv d.map_rescale_FInfUnits)
 
 @[simp] theorem gluingMatrix_ofConstant (q : ℂˣ) (C : GL n ℂ) :
     (ofConstant q C).gluingMatrix = 1 := by
@@ -792,24 +772,15 @@ theorem exists_rationalGauge_ofConstant_scalar_iff (q c c' : ℂˣ) :
         algebraMap ℂ (RatFunc ℂ) ((c' * c⁻¹ : ℂˣ) : ℂ) * g.val := by
       rw [Units.val_mul, Units.val_inv_eq_inv_val, map_mul, map_inv₀]
       field_simp [hc0]; linear_combination hg
-    let ι : RatFunc ℂ →ₐ[ℂ] ℂ⸨X⸩ :=
-      (meromorphicGerms.laurentSeries (0 : ℂ)).comp (meromorphicGerms.ofRatFunc (0 : ℂ))
-    have hls := congrArg ι hgr
-    have hne : ι g.val ≠ 0 := (map_ne_zero _).mpr g.ne_zero
-    obtain ⟨m, hm⟩ : ∃ m : ℤ, (ι g.val).coeff m ≠ 0 := by
-      by_contra hall; push Not at hall; exact hne (HahnSeries.ext (funext hall))
-    have hcm := congrArg (fun f : ℂ⸨X⸩ ↦ f.coeff m) hls
-    have hlhs : (ι (TauCeti.RatFunc.rescale q g.val)).coeff m =
-        (q : ℂ) ^ m * (ι g.val).coeff m := by
-      simp only [ι, AlgHom.comp_apply, ← meromorphicGerms.rescale_ofRatFunc,
-        meromorphicGerms.laurentSeries_rescale, LaurentSeries.coeff_rescale,
-        Units.val_zpow_eq_zpow_val]
-    have hrhs : (ι (algebraMap ℂ (RatFunc ℂ) ((c' * c⁻¹ : ℂˣ) : ℂ) * g.val)).coeff m =
-        ((c' * c⁻¹ : ℂˣ) : ℂ) * (ι g.val).coeff m := by
-      rw [map_mul, AlgHom.commutes, LaurentSeries.algebraMap_apply, HahnSeries.C_apply,
-        HahnSeries.single_zero_mul_eq_smul, HahnSeries.coeff_smul, smul_eq_mul]
-    rw [hlhs, hrhs] at hcm
-    exact ⟨m, Units.ext (by rw [Units.val_zpow_eq_zpow_val]; exact mul_right_cancel₀ hm hcm)⟩
+    let ι := algebraMap (RatFunc ℂ) ℂ⸨X⸩
+    have hls := congrArg (algebraMap (RatFunc ℂ) ℂ⸨X⸩) hgr
+    rw [← LaurentSeries.rescale_algebraMap_ratFunc, map_mul,
+      ← IsScalarTower.algebraMap_apply] at hls
+    have hcm := congrArg HahnSeries.leadingCoeff hls
+    rw [LaurentSeries.leadingCoeff_rescale, HahnSeries.leadingCoeff_mul,
+      LaurentSeries.algebraMap_apply, HahnSeries.C_apply, HahnSeries.leadingCoeff_of_single] at hcm
+    exact ⟨(ι g.val).order, Units.ext (mul_right_cancel₀
+      (HahnSeries.leadingCoeff_ne_zero.mpr ((map_ne_zero ι).mpr g.ne_zero)) hcm)⟩
   · rintro ⟨m, hm⟩
     refine ⟨Units.mk0 ((RatFunc.X : RatFunc ℂ) ^ m) (zpow_ne_zero m RatFunc.X_ne_zero), ?_⟩
     have hm' : (q : ℂ) ^ m = (c' : ℂ) * (c : ℂ)⁻¹ := by
@@ -836,31 +807,15 @@ theorem not_exists_rationalGauge_one_three_half :
   have : Fact (‖(q : ℂ)‖ < 1) := ⟨by norm_num [q]⟩
   refine ⟨by rw [BirkhoffEndpointData.connectionMatrix_ofConstant,
       BirkhoffEndpointData.connectionMatrix_ofConstant], fun ⟨B, hB⟩ ↦ ?_⟩
-  have h1 : B.val 0 0 ≠ 0 := by simpa [Matrix.det_fin_one] using B.det_ne_zero
-  have hB00 := congrArg (fun M : GL (Fin 1) (RatFunc ℂ) ↦ M.val 0 0) hB
-  simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, GeneralLinearGroup.coe_scalar,
-    Matrix.scalar_apply, Matrix.mul_apply, Matrix.map_apply, Matrix.diagonal_apply,
-    Matrix.one_apply_eq, Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, ↓reduceIte,
-    map_one, Units.val_one, Units.val_mk0, RingEquiv.coe_toRingHom,
-    AlgEquiv.coe_toRingEquiv] at hB00
-  obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp
-    ((exists_rationalGauge_ofConstant_scalar_iff q 1 (Units.mk0 (3 : ℂ) (by norm_num))).mp
-      ⟨Units.mk0 (B.val 0 0) h1, by simpa only [Units.val_mk0, Units.val_one, map_one] using hB00⟩)
-  have hm' : (2 : ℝ) ^ (-m) = 3 := by
-    have hc := congrArg (fun x : ℂˣ ↦ ‖(x : ℂ)‖) hm
-    simp only [q, Units.val_zpow_eq_zpow_val, Units.val_mk0, inv_one, mul_one,
-      norm_zpow, Complex.norm_ofNat, one_div, inv_zpow, ← zpow_neg] at hc
-    simpa using hc
-  rcases le_or_gt (-m) 0 with hle | hgt
-  · linarith [zpow_le_one_of_nonpos₀ (a := (2 : ℝ)) (by norm_num) hle]
-  · obtain ⟨k, hk⟩ : ∃ k : ℕ, -m = (k : ℤ) := ⟨(-m).toNat, (Int.toNat_of_nonneg hgt.le).symm⟩
-    rw [hk, zpow_natCast] at hm'
-    have hnat : (2 : ℕ) ^ k = 3 := by exact_mod_cast hm'
-    have : k ≤ 1 := by
-      by_contra h2
-      have h4 : 4 ≤ (2 : ℕ) ^ k :=
-        le_trans (by norm_num) (Nat.pow_le_pow_right (n := 2) (by norm_num) (show 2 ≤ k by omega))
-      omega
-    interval_cases k <;> norm_num at hnat
+  have hd := congrArg GeneralLinearGroup.det hB
+  simp only [map_mul, GeneralLinearGroup.map_det, GeneralLinearGroup.det_scalar_of_unique] at hd
+  let c := Units.mk0 (3 : ℂ) (by norm_num)
+  have hc : c * 1⁻¹ ∈ Subgroup.zpowers q :=
+    (exists_rationalGauge_ofConstant_scalar_iff q 1 c).mp
+      ⟨B.det, congrArg Units.val hd⟩
+  have hm := (Subgroup.zpowers q).mul_mem hc ((Subgroup.zpowers q).pow_mem
+    (Subgroup.mem_zpowers q) 2)
+  exact TauCeti.notMem_zpowers_of_norm_lt_of_norm_lt_one
+    (by norm_num [c, q, norm_mul, norm_pow]) (by norm_num [c, q, norm_mul, norm_pow]) hm
 
 end TauCeti.RiemannSurface.MeromorphicFunction
