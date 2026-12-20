@@ -75,7 +75,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `dgMorseComplexUmkehrHom_eq_shiftedConjugate`: the Umkehr map is the shifted conjugate
-  (`TauCeti.shiftedConjugate`) of the cochain pullback by the Poincaré dualities.
+  (`CategoryTheory.Iso.shiftedConjugate`) of the cochain pullback by the Poincaré dualities.
 * `twistedCochainComplexXEquiv_dgMorseComplexUmkehrHom_f_apply`: the Umkehr map on the underlying
   families.
 * `dgMorseComplexUmkehrHom_naturality`: the Umkehr map is natural in the coefficients.
@@ -189,17 +189,17 @@ theorem dgMorseComplexUmkehrHom_def (𝓕 : DGLocalSystem Y y₀ R) :
             Module.finrank ℝ E⟧' :=
   (rfl)
 
-/-- The Umkehr map is the shifted conjugate (`TauCeti.shiftedConjugate`) of the cochain pullback
-along `φ` by the chain-level Poincaré dualities of `M'` and `M`. -/
+/-- The Umkehr map is the shifted conjugate (`CategoryTheory.Iso.shiftedConjugate`) of the cochain
+pullback along `φ` by the chain-level Poincaré dualities of `M'` and `M`. -/
 theorem dgMorseComplexUmkehrHom_eq_shiftedConjugate (𝓕 : DGLocalSystem Y y₀ R) :
     hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
         𝓕 =
-      shiftedConjugate (hX₁.dgMorsePoincareDualityIso hf₁ hdense₁ hθ hc₁ S₁ 𝓕)
+      Iso.shiftedConjugate (hX₁.dgMorsePoincareDualityIso hf₁ hdense₁ hθ hc₁ S₁ 𝓕)
         (hX₀.dgMorsePoincareDualityIso hf₀ hdense₀ hθ₀ hc₀ S₀
           ((DGLocalSystem.pullback R g hg).obj 𝓕))
         (hX₀.dgMorseCochainPullbackHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
           Tm T 𝓕) := by
-  rw [dgMorseComplexUmkehrHom_def, shiftedConjugate_def]
+  rw [dgMorseComplexUmkehrHom_def, Iso.shiftedConjugate_def]
 
 /-- **The Umkehr map on the underlying families.** In degree `k`, the Umkehr map sends a family `a`
 on the critical points of `-f₁` to the family on the critical points of `-f₀`, in degree
