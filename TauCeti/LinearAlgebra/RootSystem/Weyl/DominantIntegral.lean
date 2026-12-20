@@ -296,6 +296,7 @@ theorem exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral
     LinearMap.neg_apply] at hn
   rw [dotAction_add_weylVector, hs, hv', hn, Nat.cast_succ]
 
+omit [P.flip.IsReduced] in
 /-- **The coroot of a Bruhat step on a dot translate.** Let `λ` be dominant integral, and let
 `u → v = s_β u` be a step of the Bruhat order with `β` a positive root. Then the coroot of `β` takes
 a natural value on `u ⬝ λ + ρ`. -/
@@ -304,6 +305,7 @@ theorem exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep
     (h : (weylCoxeterSystem P b).BruhatStep u v) {β : ι} (hβ : b.IsPos β)
     (hv : v = _root_.RootPairing.weylGroup.ofIdx P β * u) :
     ∃ n : ℕ, P.coroot' β (dotAction P b u lam + weylVector P b) = (n : R) := by
+  have := P.flip_isReduced
   -- Reflecting back, `u = s_β v`, so `β` is an inversion of `v⁻¹`.
   have hu : u = _root_.RootPairing.weylGroup.ofIdx P β * v := by
     rw [hv, ← mul_assoc, _root_.RootPairing.weylGroup.ofIdx_mul_self, one_mul]
