@@ -222,7 +222,8 @@ variable (ℓ : ℕ) [Fact ℓ.Prime]
 
 /-- **The inclusion of the `ℓ`-adic factor.** `zHat.ofPadicInt ℓ t` is the profinite integer with
 `ℓ`-adic component `t` and all other components `0`: the additive section
-`ℤ_[ℓ] → Additive zHat` of `zHat.component ℓ` (`zHat.component_ofPadicInt`) given by the product
+`ℤ_[ℓ] → Additive zHat` of `zHat.component ℓ` (`zHat.component_ofPadicInt`), with vanishing
+components at the other primes (`zHat.component_ofPadicInt_of_ne`), given by the product
 decomposition. It is continuous (`zHat.continuous_ofPadicInt`). -/
 noncomputable def ofPadicInt : ℤ_[ℓ] →+ Additive zHat.{u} :=
   ringEquivPiPadicInt.symm.toAddMonoidHom.comp
@@ -232,6 +233,13 @@ noncomputable def ofPadicInt : ℤ_[ℓ] →+ Additive zHat.{u} :=
 @[simp]
 theorem component_ofPadicInt (t : ℤ_[ℓ]) : component ℓ (ofPadicInt.{u} ℓ t) = t :=
   (component_ringEquivPiPadicInt_symm _ ⟨ℓ, Fact.out⟩).trans (Pi.single_eq_same _ _)
+
+/-- The components of `zHat.ofPadicInt ℓ t` at the other primes vanish. -/
+@[simp]
+theorem component_ofPadicInt_of_ne {ℓ' : ℕ} [Fact ℓ'.Prime] (h : ℓ' ≠ ℓ) (t : ℤ_[ℓ]) :
+    component ℓ' (ofPadicInt.{u} ℓ t) = 0 :=
+  (component_ringEquivPiPadicInt_symm _ ⟨ℓ', Fact.out⟩).trans
+    (Pi.single_eq_of_ne (ι := Nat.Primes) (fun h' ↦ h (Subtype.mk_eq_mk.mp h')) _)
 
 /-- The inclusion of the `ℓ`-adic factor is continuous. -/
 theorem continuous_ofPadicInt : Continuous (ofPadicInt.{u} ℓ) :=
@@ -264,8 +272,8 @@ theorem component_idem_self : component ℓ (idem.{u} ℓ) = 1 :=
 @[simp]
 theorem component_idem_of_ne {ℓ' : ℕ} [Fact ℓ'.Prime] (h : ℓ' ≠ ℓ) :
     component ℓ' (idem.{u} ℓ) = 0 := by
-  refine (component_ringEquivPiPadicInt_symm _ ⟨ℓ', Fact.out⟩).trans ?_
-  exact Pi.single_eq_of_ne (ι := Nat.Primes) (fun h' ↦ h (Subtype.mk_eq_mk.mp h')) _
+  rw [← ofPadicInt_one]
+  exact component_ofPadicInt_of_ne ℓ h 1
 
 /-- **The components of `ω_ℓ`**: `1` at `ℓ` and `0` at every other prime. -/
 theorem component_idem (ℓ' : ℕ) [Fact ℓ'.Prime] :
