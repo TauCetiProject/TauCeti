@@ -21,7 +21,7 @@ far `D` is from being invariant, respectively anti-invariant, under transport.
 
 For a Hermitian field, both energies are read off the connection matrix
 `H = Matrix.blockDiagonal D + A` (`TauCeti.connectionMatrix`): its self-commutator and the
-skew-Hermitian part of its square have squared Frobenius norms
+Hermitian defect `H ^ 2 - Hᴴ ^ 2` of its square have squared Frobenius norms
 
   `‖H * Hᴴ - Hᴴ * H‖ ^ 2 = 8 E₋`,  `‖H ^ 2 - Hᴴ ^ 2‖ ^ 2 = 8 E₊`.
 
@@ -43,8 +43,9 @@ invariant under transport, and `H ^ 2` is Hermitian exactly when `D` is anti-inv
   `SimpleGraph.IsLinkFamily.oppositeEnergy_eq_sum_edgeFinset`: each energy is a sum of one term
   per edge, computed in either orientation.
 * `TauCeti.connectionMatrix_mul_conjTranspose_sub_conjTranspose_mul`,
-  `TauCeti.connectionMatrix_sq_sub_conjTranspose_sq`: the self-commutator and the skew-Hermitian
-  part of the square of the connection matrix are `2 (A Δ - Δ A)` and `2 (Δ A + A Δ)`.
+  `TauCeti.connectionMatrix_sq_sub_conjTranspose_sq`: the self-commutator and the Hermitian
+  defect `H ^ 2 - Hᴴ ^ 2` of the square of the connection matrix are `2 (A Δ - Δ A)` and
+  `2 (Δ A + A Δ)`.
 * `SimpleGraph.IsLinkFamily.frobenius_norm_sq_mul_conjTranspose_sub_conjTranspose_mul`:
   `‖H * Hᴴ - Hᴴ * H‖ ^ 2 = 8 E₋`.
 * `SimpleGraph.IsLinkFamily.frobenius_norm_sq_sq_sub_conjTranspose_sq`:
@@ -69,12 +70,13 @@ open scoped Matrix Matrix.Norms.Frobenius
 
 namespace TauCeti
 
-variable {V n α : Type*} [Fintype V] [DecidableEq V] [Fintype n] [Ring α] [StarAddMonoid α]
+variable {V n α : Type*} [Fintype V] [DecidableEq V] [Fintype n]
 
 /-- **The self-commutator of a connection matrix.** For a Hermitian field `D` and skew-Hermitian
 links `A`, the self-commutator of the connection matrix `H = Δ + A` is `2 (A Δ - Δ A)`: its block
 over `(i, j)` is `2 (A i j * D j - D i * A i j)`. -/
-theorem connectionMatrix_mul_conjTranspose_sub_conjTranspose_mul {D : V → Matrix n n α}
+theorem connectionMatrix_mul_conjTranspose_sub_conjTranspose_mul [NonUnitalNonAssocRing α]
+    [StarAddMonoid α] {D : V → Matrix n n α}
     {A : Matrix V V (Matrix n n α)} (hD : ∀ i, (D i).IsHermitian) (hA : Aᴴ = -A) :
     connectionMatrix D A * (connectionMatrix D A)ᴴ -
         (connectionMatrix D A)ᴴ * connectionMatrix D A =
@@ -83,12 +85,14 @@ theorem connectionMatrix_mul_conjTranspose_sub_conjTranspose_mul {D : V → Matr
   rw [conjTranspose_connectionMatrix, hD', hA, connectionMatrix_mul, connectionMatrix_mul,
     ← connectionMatrix_sub, sub_self]
   congr 1
-  noncomm_ring
+  simp only [mul_neg, neg_mul, two_nsmul]
+  abel
 
-/-- **The skew-Hermitian part of the square of a connection matrix.** For a Hermitian field `D`
+/-- **The Hermitian defect of the square of a connection matrix.** For a Hermitian field `D`
 and skew-Hermitian links `A`, `H ^ 2 - Hᴴ ^ 2 = 2 (Δ A + A Δ)` for the connection matrix
 `H = Δ + A`: its block over `(i, j)` is `2 (D i * A i j + A i j * D j)`. -/
-theorem connectionMatrix_sq_sub_conjTranspose_sq [DecidableEq n] {D : V → Matrix n n α}
+theorem connectionMatrix_sq_sub_conjTranspose_sq [Ring α] [StarAddMonoid α] [DecidableEq n]
+    {D : V → Matrix n n α}
     {A : Matrix V V (Matrix n n α)} (hD : ∀ i, (D i).IsHermitian) (hA : Aᴴ = -A) :
     connectionMatrix D A ^ 2 - (connectionMatrix D A)ᴴ ^ 2 =
       connectionMatrix 0 (2 • (diagonal D * A + A * diagonal D)) := by
@@ -104,8 +108,10 @@ namespace SimpleGraph
 
 open TauCeti
 
-variable {V n 𝕜 : Type*} [Fintype V] [Fintype n] [RCLike 𝕜] (G : SimpleGraph V)
-  [DecidableRel G.Adj]
+section Energy
+
+variable {V n 𝕜 : Type*} [Fintype V] [Fintype n] [NonUnitalSeminormedRing 𝕜] [Star 𝕜]
+  (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- The *connection energy* `E₋` of a field `D` of vertex matrices for the links `A`: half the
 sum, over the ordered pairs of adjacent vertices, of `‖D i - A i j * D j * (A i j)ᴴ‖ ^ 2`. For a
@@ -120,6 +126,18 @@ family of links this is one term per edge
 (`SimpleGraph.IsLinkFamily.oppositeEnergy_eq_sum_edgeFinset`). -/
 def oppositeEnergy (A : Matrix V V (Matrix n n 𝕜)) (D : V → Matrix n n 𝕜) : ℝ :=
   (∑ i, ∑ j, if G.Adj i j then ‖D i + A i j * D j * (A i j)ᴴ‖ ^ 2 else 0) / 2
+
+/-- The connection energy is half the sum of `‖D i - A i j * D j * (A i j)ᴴ‖ ^ 2` over the ordered
+pairs of adjacent vertices. -/
+theorem connectionEnergy_def (A : Matrix V V (Matrix n n 𝕜)) (D : V → Matrix n n 𝕜) :
+    G.connectionEnergy A D =
+      (∑ i, ∑ j, if G.Adj i j then ‖D i - A i j * D j * (A i j)ᴴ‖ ^ 2 else 0) / 2 := (rfl)
+
+/-- The opposite energy is half the sum of `‖D i + A i j * D j * (A i j)ᴴ‖ ^ 2` over the ordered
+pairs of adjacent vertices. -/
+theorem oppositeEnergy_def (A : Matrix V V (Matrix n n 𝕜)) (D : V → Matrix n n 𝕜) :
+    G.oppositeEnergy A D =
+      (∑ i, ∑ j, if G.Adj i j then ‖D i + A i j * D j * (A i j)ᴴ‖ ^ 2 else 0) / 2 := (rfl)
 
 /-- Twice the connection energy is the sum of `‖D i - A i j * D j * (A i j)ᴴ‖ ^ 2` over the ordered
 pairs of adjacent vertices. -/
@@ -145,25 +163,14 @@ theorem oppositeEnergy_nonneg (A : Matrix V V (Matrix n n 𝕜)) (D : V → Matr
     0 ≤ G.oppositeEnergy A D :=
   div_nonneg (sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ by split_ifs <;> positivity) zero_le_two
 
-variable {G}
+end Energy
+
+variable {V n 𝕜 : Type*} [Fintype V] [Fintype n] [RCLike 𝕜] {G : SimpleGraph V}
+  [DecidableRel G.Adj]
 
 namespace IsLinkFamily
 
 variable [DecidableEq n] {A : Matrix V V (Matrix n n 𝕜)}
-
-/-- Half of a double sum over the ordered adjacent pairs is a sum over the edges, if the summand
-`g` is symmetric on adjacent pairs and `f` takes on each edge the value of `g` at one of its two
-orientations. -/
-private theorem sum_ite_adj_div_two_eq_sum_edgeFinset {g : V → V → ℝ} {f : Sym2 V → ℝ}
-    (hg : ∀ ⦃i j⦄, G.Adj i j → g i j = g j i)
-    (hf : ∀ ⦃i j⦄, G.Adj i j → f s(i, j) = g i j ∨ f s(i, j) = g j i) :
-    (∑ i, ∑ j, if G.Adj i j then g i j else 0) / 2 = ∑ e ∈ G.edgeFinset, f e := by
-  rw [G.sum_sum_ite_adj_eq_sum_edgeFinset, sum_div]
-  refine sum_congr rfl fun e he ↦ ?_
-  induction e using Sym2.ind with | _ i j =>
-  have h : G.Adj i j := mem_edgeFinset.1 he
-  simp only [Sym2.lift_mk]
-  rcases hf h with hf | hf <;> rw [hf, ← hg h, add_self_div_two]
 
 /-- **The connection energy as a sum over edges.** The connection energy is the sum over the
 edges `s(i, j)` of `‖D i - A i j * D j * (A i j)ᴴ‖ ^ 2`, computed in either orientation `i → j`
@@ -174,7 +181,7 @@ theorem connectionEnergy_eq_sum_edgeFinset (hA : G.IsLinkFamily A) (D : V → Ma
     (hf : ∀ ⦃i j⦄, G.Adj i j → f s(i, j) = ‖D i - A i j * D j * (A i j)ᴴ‖ ^ 2 ∨
       f s(i, j) = ‖D j - A j i * D i * (A j i)ᴴ‖ ^ 2) :
     G.connectionEnergy A D = ∑ e ∈ G.edgeFinset, f e :=
-  sum_ite_adj_div_two_eq_sum_edgeFinset (fun _ _ h ↦ by rw [hA.norm_sub_conj_swap h]) hf
+  sum_sum_ite_adj_div_two_eq_sum_edgeFinset (fun _ _ h ↦ by rw [hA.norm_sub_conj_swap h]) hf
 
 /-- **The opposite energy as a sum over edges.** The opposite energy is the sum over the edges
 `s(i, j)` of `‖D i + A i j * D j * (A i j)ᴴ‖ ^ 2`, computed in either orientation `i → j` or
@@ -185,7 +192,7 @@ theorem oppositeEnergy_eq_sum_edgeFinset (hA : G.IsLinkFamily A) (D : V → Matr
     (hf : ∀ ⦃i j⦄, G.Adj i j → f s(i, j) = ‖D i + A i j * D j * (A i j)ᴴ‖ ^ 2 ∨
       f s(i, j) = ‖D j + A j i * D i * (A j i)ᴴ‖ ^ 2) :
     G.oppositeEnergy A D = ∑ e ∈ G.edgeFinset, f e :=
-  sum_ite_adj_div_two_eq_sum_edgeFinset (fun _ _ h ↦ by rw [hA.norm_add_conj_swap h]) hf
+  sum_sum_ite_adj_div_two_eq_sum_edgeFinset (fun _ _ h ↦ by rw [hA.norm_add_conj_swap h]) hf
 
 /-- The squared Frobenius norm of the flattening of `2 • B` is eight times half the sum of
 `‖B i j‖ ^ 2`, when `B` vanishes off the edges and its edge blocks have norm `g i j`. -/
@@ -198,9 +205,7 @@ private theorem frobenius_norm_sq_connectionMatrix_two_smul [DecidableEq V]
   have hterm (i j : V) :
       ‖(diagonal (0 : V → Matrix n n 𝕜) + 2 • B) i j‖ ^ 2 =
         4 * if G.Adj i j then g i j ^ 2 else 0 := by
-    rw [Matrix.add_apply, diagonal_apply, Pi.zero_apply, ite_self, zero_add, Matrix.smul_apply,
-      two_nsmul, ← two_smul 𝕜 (B i j), norm_smul,
-      RCLike.norm_two, mul_pow]
+    rw [diagonal_zero', zero_add, Matrix.smul_apply, RCLike.norm_nsmul 𝕜, nsmul_eq_mul, mul_pow]
     split_ifs with h
     · rw [hg h]
       norm_num
@@ -224,7 +229,7 @@ theorem frobenius_norm_sq_mul_conjTranspose_sub_conjTranspose_mul (hA : G.IsLink
       Matrix.mul_zero, sub_zero]
   · rw [Matrix.sub_apply, mul_diagonal, diagonal_mul, hA.norm_mul_sub_mul h]
 
-/-- **The skew-Hermitian part of the square measures the opposite energy.** For a family of links
+/-- **The Hermitian defect of the square measures the opposite energy.** For a family of links
 `A` and a Hermitian field `D`, the connection matrix `H = Δ + A` satisfies
 `‖H ^ 2 - Hᴴ ^ 2‖ ^ 2 = 8 E₊`. -/
 theorem frobenius_norm_sq_sq_sub_conjTranspose_sq (hA : G.IsLinkFamily A)

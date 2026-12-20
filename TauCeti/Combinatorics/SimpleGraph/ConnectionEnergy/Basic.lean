@@ -26,7 +26,7 @@ The link on an edge `i ~ j` transports a matrix `X` at `j` to `A i j * X * (A i 
 Hermitian matrices this is a real-linear isometry for the Frobenius norm, inverse to the transport
 along the reversed edge. The blockwise formulas for the connection matrix and the edge identities
 for the links are what computes the self-commutator of the connection matrix and the
-skew-Hermitian part of its square in terms of the transports
+Hermitian defect of its square in terms of the transports
 (`TauCeti.Combinatorics.SimpleGraph.ConnectionEnergy.Defect`).
 
 ## Main definitions
@@ -82,6 +82,7 @@ def connectionMatrix [AddZeroClass α] (D : V → Matrix n n α) (A : Matrix V V
 
 /-- The entries of the connection matrix: the entry of `D i` on the diagonal fibres, plus the
 entry of the block `A i j`. -/
+@[simp]
 theorem connectionMatrix_apply [AddZeroClass α] (D : V → Matrix n n α)
     (A : Matrix V V (Matrix n n α)) (a b : n) (i j : V) :
     connectionMatrix D A (a, i) (b, j) = (if i = j then D i a b else 0) + A i j a b := by
