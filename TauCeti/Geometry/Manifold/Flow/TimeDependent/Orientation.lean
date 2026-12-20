@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.Orientation.Family
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 
 /-!
@@ -85,18 +86,10 @@ theorem det_fderiv_timeDependentFlowOf_pos {F : Type*} [NormedAddCommGroup F] [N
   set Φ := timeDependentFlowDiffeomorph hcomplete le_rfl hX s t
   have hc : ⇑Φ = timeDependentFlowOf X s t :=
     funext (timeDependentFlowDiffeomorph_apply hcomplete le_rfl hX s t)
-  obtain ⟨e, he⟩ := Φ.isInvertible_mfderiv one_ne_zero (x := x)
-  rw [mfderiv_eq_fderiv] at he
-  -- The tangent spaces of `F` are `F` itself, so `e` is an automorphism of `F`.
   have hne : (fderiv ℝ (timeDependentFlowOf X s t) x).det ≠ 0 := by
-    have he' : fderiv ℝ Φ x = ((NormedSpace.fromTangentSpace x).symm.trans
-        (e.trans (NormedSpace.fromTangentSpace (Φ x))) : F →L[ℝ] F) := by
-      ext v
-      simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply]
-      rw [← ContinuousLinearEquiv.coe_coe e, he]
-      rfl
-    rw [← hc, he', ContinuousLinearMap.det]
-    exact (LinearEquiv.isUnit_det' _).ne_zero
+    have h := Φ.isInvertible_mfderiv one_ne_zero (x := x)
+    rw [mfderiv_eq_fderiv, hc] at h
+    exact ContinuousLinearMap.IsInvertible.det_ne_zero h
   refine hne.symm.lt_of_le (not_lt.1 fun hneg ↦ ?_)
   -- A negative determinant would reverse the constant orientation of `F`, which the flow preserves.
   let o : Manifold.Orientation 𝓘(ℝ, F) F (Fin (Module.finrank ℝ F)) :=

@@ -264,6 +264,7 @@ theorem continuous_configurationFlow :
 
 /-- **The flow moving the input discs is `C¹`** in the point, for fixed times. -/
 theorem contDiff_configurationFlow (s t : ℝ) : ContDiff ℝ 1 (configurationFlow c a s t) := by
+  rw [funext (configurationFlow_def c a s t)]
   have h := (contMDiff_timeDependentFlowOf
     (isCompleteVectorField_timeDependentSuspensionField_configurationField hc ha ha₀ hR) le_rfl
     (contMDiff_configurationField hc ha ha₀)).comp
@@ -273,8 +274,9 @@ theorem contDiff_configurationFlow (s t : ℝ) : ContDiff ℝ 1 (configurationFl
 /-- **The flow moving the input discs preserves orientation**: its Jacobian determinant is positive
 at every point, between any two times. -/
 theorem det_fderiv_configurationFlow_pos (s t : ℝ) (w : ℂ) :
-    0 < (fderiv ℝ (configurationFlow c a s t) w).det :=
-  det_fderiv_timeDependentFlowOf_pos
+    0 < (fderiv ℝ (configurationFlow c a s t) w).det := by
+  rw [funext (configurationFlow_def c a s t)]
+  exact det_fderiv_timeDependentFlowOf_pos
     (isCompleteVectorField_timeDependentSuspensionField_configurationField hc ha ha₀ hR)
     (contMDiff_configurationField hc ha ha₀) s t w
 
