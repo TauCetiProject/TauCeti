@@ -8,12 +8,13 @@ module
 public import TauCeti.GroupTheory.CrossedCocycle.Twist
 
 /-!
-# Multiplication of a crossed cocycle by a one-parameter subgroup
+# Multiplication of a crossed cocycle by the image of another cocycle
 
 Let `c` be a crossed cocycle for an action `α` of `Γ` on `H`. Let `Γ` act on a group `A`
 by `χ`, let `u : A → H` be a homomorphism with `c γ * α γ (u a) * (c γ)⁻¹ = u (χ γ a)`, and let `τ`
 be a crossed cocycle for `χ`. Then `γ ↦ u (τ γ) * c γ` is a crossed cocycle for `α`. If `A` is
-commutative, it has the same property, and the operation with `τ⁻¹` is the inverse operation.
+commutative, `u` remains equivariant for the action twisted by `c.mulMap u hu τ`. The operation
+with `τ⁻¹` then inverts the operation with `τ`.
 
 In the theory of Langlands parameters, `Γ` is the Weil group, `A` is the additive group of the
 coefficients, `χ` is the character `w ↦ q ^ (-deg w)`, `u a = exp (a N)` for the monodromy `N`, and
@@ -48,7 +49,7 @@ namespace TauCeti.CrossedCocycle
 
 variable {Γ H : Type*} [Monoid Γ] [Group H] {α : Γ →* MulAut H}
 
-/-! ### Multiplication by the values of a one-parameter subgroup -/
+/-! ### Multiplication by the image of a crossed cocycle -/
 
 section MulMap
 
@@ -56,7 +57,7 @@ variable {A : Type*} [Group A] {χ : Γ →* MulAut A}
 
 /-- The crossed cocycle `γ ↦ u (τ γ) * c γ`, for a crossed cocycle `τ` with values in a group `A`
 and a homomorphism `u : A → H` that is equivariant for the action twisted by `c`. It is the inverse
-of division by `c`, applied to `u ∘ τ`. -/
+of division by `c` from `TauCeti.GroupTheory.CrossedCocycle.Twist`, applied to `u ∘ τ`. -/
 def mulMap (c : CrossedCocycle α) (u : A →* H) (hu : ∀ γ a, u (χ γ a) = c.twistAction γ (u a))
     (τ : CrossedCocycle χ) : CrossedCocycle α :=
   c.divEquiv.symm (τ.map u hu)

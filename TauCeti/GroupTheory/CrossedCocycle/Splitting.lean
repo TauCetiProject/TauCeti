@@ -307,7 +307,7 @@ theorem ofKer_apply (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
 theorem ofKer_apply_of_mem (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
     (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n))
     (n : p.ker) : ofKer hs t ht n = t n := by
-  have hn : p n = 1 := n.property
+  have hn : p n = 1 := p.mem_ker.mp n.property
   simp [ofKer_apply, hn]
 
 @[simp]
@@ -315,6 +315,7 @@ theorem ofKer_apply_section (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
     (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n))
     (g : G) : ofKer hs t ht (s g) = 1 := by
   have hg : p (s g) = g := DFunLike.congr_fun hs g
+  rw [ofKer_apply]
   refine (congrArg t (Subtype.ext ?_)).trans (_root_.map_one t)
   simp [hg]
 
@@ -327,6 +328,7 @@ theorem eq_ofKer (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
   ext γ
   have h := τ.apply_mul (γ * (s (p γ))⁻¹) (s (p γ))
   rw [inv_mul_cancel_right, hτs, _root_.map_one, mul_one] at h
+  rw [ofKer_apply]
   exact h.trans (hτ ⟨_, p.mul_inv_section_mem_ker (DFunLike.congr_fun hs) γ⟩)
 
 end OfKer
