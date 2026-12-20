@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.Plane
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Neck
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Levels
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -52,8 +52,9 @@ lengths `4 < Lₖ → ∞`, with Floer energy at most `E₀`. Along one subseque
   (`exists_pos_forall_exists_strictMono_forall_levels_and_tendsto_capping_longNeck`). Beyond the
   height `2` these ends carry the cylindrical datum `Hb r (t) dt` for every neck length
   (`TauCeti.Floer.plumbedPerturbation_eq_smul_endAngularForm_of_ne`), so the chains are the chains
-  of levels along the free ends of the capping family
-  (`exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_capping`).
+  of levels along both free ends of the receiving pair of pants of the plumbing with inserted
+  Hamiltonians `Pi.single ∞ H_q`
+  (`exists_pos_forall_exists_strictMono_forall_forall_levels_positiveEndChart_plumbedPerturbation`).
 
 The chain theorem says that its first and last orbits are the end orbits of every limit of the
 solutions on the receiving pair of pants and, read through the plumbing maps, on the inserted piece,
@@ -372,11 +373,13 @@ The two ends `r ≠ q` of the capped cylinder are ends of the receiving pair of 
 capping datum is the cylindrical datum `Hb r (t) dt` beyond the height `2`, for every neck length
 (`TauCeti.Floer.plumbedPerturbation_eq_smul_endAngularForm_of_ne`). When the solutions converge
 along these ends to fixed orbits and their structures are the end structures far out on them, the
-ends break into chains of Floer cylinders
-(`exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_capping`, in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`). These chains persist along further subsequences, so they
-are extracted first, and the broken configuration at the long-neck end along a further
-subsequence; each chain then starts at the end orbit of the limit on the pair of pants
+ends break into chains of Floer cylinders: these are the chains of levels along both free ends of
+the receiving pair of pants of the plumbing with inserted Hamiltonians `Pi.single ∞ (Hb q)`
+(`exists_pos_forall_exists_strictMono_forall_forall_levels_positiveEndChart_plumbedPerturbation`,
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), read in the positive end charts, and they
+need the solutions only on the plumbed spheres `Σ_L`. These chains persist along further
+subsequences, so they are extracted first, and the broken configuration at the long-neck end along
+a further subsequence; each chain then starts at the end orbit of the limit on the pair of pants
 (`tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq`). -/
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
@@ -445,7 +448,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_tendsto_capping_lo
       ‖mvfderiv I e x (ω.hamiltonianVectorField
         (fun y ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ B) :
     ∃ δ > (0 : ℝ), ∃ δP > (0 : ℝ), ∃ δ' > (0 : ℝ), ∃ ℓ > (0 : ℝ), ∃ κ > (0 : ℝ),
-      ∃ δr ℓr κr : Puncture → ℝ, (∀ r, r ≠ q → 0 < δr r ∧ 0 < ℓr r ∧ 0 < κr r) ∧
+      ∃ δr ℓr κr : {r : Puncture // r ≠ q} → ℝ, (∀ r, 0 < δr r ∧ 0 < ℓr r ∧ 0 < κr r) ∧
       ∀ ⦃T₀ : ℝ⦄ ⦃L : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃x : Puncture → ℝ → M⦄
       ⦃Jk : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)⦄ ⦃E₀ : ℝ≥0⦄,
       (∀ k, 4 < L k) → Tendsto L atTop atTop → (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)
@@ -462,9 +465,8 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_tendsto_capping_lo
       (∀ k s t, 2 ≤ s → s ≤ L k - 2 →
         Jk k (positiveEndChart q (s, t)) = (Jq q t).almostComplexStructureAt) →
       (∀ k w, ‖equivRealProdCLM.symm w‖ ≤ 2 * Real.exp (2 * π * ((L k - 2) / 2)) →
-        Jk k (realChart (q.plumbingMap (L k)) w) =
-          (h₀.negativePlaneAlmostComplex (Jq q) (hJq q)
-            (equivRealProdCLM.symm w)).almostComplexStructureAt) →
+        Jk k (realChart (q.plumbingMap (L k)) w) = (h₀.negativePlaneAlmostComplex (Jq q) (hJq q)
+          (equivRealProdCLM.symm w)).almostComplexStructureAt) →
       (∀ k, ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
           (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q (L k)
             (equivRealProdCLM.symm z) x 1)
@@ -491,8 +493,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_tendsto_capping_lo
           (AlmostComplexStructure.product ℝ) (J y (v y)) (ω.perturbedMFDeriv
             (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
-            v y).toLinearMap) ∧
-        IntegrableOn (ω.floerEnergyDensity
+            v y).toLinearMap) ∧ IntegrableOn (ω.floerEnergyDensity
           (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) v)
           (thricePuncturedSphereReal \ ↑Z) ∧
@@ -502,20 +503,21 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_tendsto_capping_lo
         (∀ r, y r ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hb r t)) 1 ∧
           TendstoUniformly (fun s t ↦ e (v (endChart r (r.endSign * s, t)))) (e ∘ y r) atTop ∧
             ∀ t, Tendsto (fun s ↦ v (endChart r (r.endSign * s, t))) atTop (𝓝 (y r t))) ∧
-        (∀ r, r ≠ q → ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+        (∀ r (hr : r ≠ q), ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
           (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
           (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T₀ 2 + 1 < σ i n) ∧
-          (∀ i n, ENNReal.ofReal (δr r) ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓr r) ×ˢ Icc 0 1,
+          (∀ i n, ENNReal.ofReal (δr ⟨r, hr⟩) ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓr ⟨r, hr⟩) ×ˢ Icc 0 1,
             ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w ↦ positiveEndHamiltonian Hb r w.2) (u (φ n) ∘ positiveEndChart r) z)) ∧
           (∃ D : ℝ, ∀ n s, max T₀ 2 + 1 + D ≤ s → (∀ i, D < |s - σ i n|) →
-            ∫⁻ z in Ioo s (s + ℓr r) ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
-              (fun w ↦ positiveEndHamiltonian Hb r w.2) (u (φ n) ∘ positiveEndChart r) z) <
-              ENNReal.ofReal (δr r)) ∧
+            ∫⁻ z in Ioo s (s + ℓr ⟨r, hr⟩) ×ˢ Icc 0 1,
+              ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+                (fun w ↦ positiveEndHamiltonian Hb r w.2) (u (φ n) ∘ positiveEndChart r) z) <
+              ENNReal.ofReal (δr ⟨r, hr⟩)) ∧
           ∃ (γ : Fin (m + 1) → ℝ → M) (Zr : Fin m → Finset (ℝ × ℝ)) (wr : Fin m → ℝ × ℝ → M),
             γ (Fin.last m) = x r ∧ (∀ j, γ j ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 1) ∧
-            (∀ i, (Zr i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Zr i).card * κr r ≤ E₀ ∧
+            (∀ i, (Zr i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Zr i).card * κr ⟨r, hr⟩ ≤ E₀ ∧
               ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (wr i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zr i} ∧
               (∀ s t, wr i (s, t + 1) = wr i (s, t)) ∧ TendstoLocallyUniformlyOn
                 (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart r (z + (σ i n, 0)))) (e ∘ wr i)
@@ -524,8 +526,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_tendsto_capping_lo
                 IsComplexLinearMap (AlmostComplexStructure.product ℝ)
                   ((Jq r (r.endSign * y.2)).almostComplexStructureAt (wr i y))
                   (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian Hb r w.2)
-                    (wr i) y).toLinearMap) ∧
-              IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
+                    (wr i) y).toLinearMap) ∧ IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian Hb r w.2) (wr i)) (univ ×ˢ Ico 0 1) ∧
               ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian Hb r w.2) (wr i) y ≤ E₀ ∧
@@ -547,8 +548,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_tendsto_capping_lo
           (e ∘ w) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'} ∧
         (∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'},
           Tendsto (fun n ↦ u (φ n) (realChart (q.plumbingMap (L (φ n))) (endChart inf z))) atTop
-            (𝓝 (w z))) ∧
-        (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'},
+            (𝓝 (w z))) ∧ (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'},
           IsComplexLinearMap (AlmostComplexStructure.product ℝ)
             ((h₀.negativePlaneAlmostComplex (Jq q) (hJq q)
               (inf.cylindricalEndLift (equivRealProdCLM.symm y))).almostComplexStructureAt (w y))
@@ -595,30 +595,34 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_tendsto_capping_lo
   obtain ⟨δ, hδ, δP, hδP, δ', hδ', ℓ, hℓ, κ, hκ, hLN⟩ :=
     exists_pos_forall_exists_strictMono_levels_and_tendsto_capping_longNeck hω h₀ hq hHb hHbs hnd
       hJ hJt hJq hJqp (fun r ↦ (hJqs r).of_le (by norm_num)) (hJqs q) hJend he he_inj hde hJc hB
-  -- The end structures `J_r(t)` are `C³` in the charts of `M`, tamed by `ω` and of period one.
-  obtain ⟨δr, ℓr, κr, hδr, hℓr, hκr, hends⟩ :=
-    hω.exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_capping hq
-      (fun r _ ↦ hHb r) (fun r _ ↦ hHbs r) (fun r _ ↦
-        contDiffOn_almostComplexInChartAt_almostComplexStructureAt fun _ _ _ ↦ (hJqs r).contMDiffAt)
-      (fun r _ t ↦ hω.tames_iff.1 (hJq r t)) (fun r _ ↦ (hJqp r).comp _) he he_inj hde hnd'
-  refine ⟨δ, hδ, δP, hδP, δ', hδ', ℓ, hℓ, κ, hκ, δr, ℓr, κr, fun r _ ↦ ⟨hδr r, hℓr r, hκr r⟩,
+  -- The free ends `r ≠ q` are the free ends of the receiving pair of pants of the plumbing with
+  -- `Ha = Pi.single ∞ (Hb q)`, with the end structures `t ↦ J_r(±t)` of the positive end chart.
+  obtain ⟨δr, ℓr, κr, hpos, hends⟩ :=
+    hω.exists_pos_forall_exists_strictMono_forall_forall_levels_positiveEndChart_plumbedPerturbation
+      (Ha := Pi.single inf (Hb q)) (Jb := fun r t ↦ (Jq r (endSign r * t)).almostComplexStructureAt)
+      hq (hHb ·) (hHbs ·) (fun r α ↦ contDiffOn_almostComplexInChartAt_comp (f := (endSign r * ·))
+        (contDiffOn_almostComplexInChartAt_almostComplexStructureAt
+          (fun _ _ _ ↦ (hJqs r).contMDiffAt) α)
+        (contDiff_const.mul contDiff_id) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
+      (fun r t ↦ hω.tames_iff.1 (hJq r _)) (fun r ↦ periodic_comp_endSign_mul ((hJqp r).comp _))
+      he he_inj hde fun r ↦ hnd' r r.property
+  refine ⟨δ, hδ, δP, hδP, δ', hδ', ℓ, hℓ, κ, hκ, δr, ℓr, κr, hpos,
     fun T₀ L u x Jk E₀ hL4 hL hu hfl hJΩ hJneck hJpl hE hJk hx ↦ ?_⟩
   -- First the chains along the free ends, along `φ₁`, then the broken configuration at the
-  -- long-neck end along a further subsequence `φ₂`. The chains need the solutions only on `S`.
-  obtain ⟨φ₁, hφ₁, hch⟩ := hends (fun k ↦ by linarith [hL4 k]) (fun r hr k s t x hs ↦ by
-      simpa [positiveEndChart_mk] using congrFun (hJk k r hr s (r.endSign * t) hs) x)
-    (fun k ↦ (hu k).mono fun _ ↦ .inr) (fun k z hz ↦ hfl k z (.inr hz)) E₀.coe_nonneg
-    (fun k ↦ (setLIntegral_le_lintegral _ _).trans (by simpa using hE k))
-    (fun r hr ↦ (hx r hr).1) fun r hr k ↦ (hx r hr).2 k
+  -- long-neck end along a further subsequence `φ₂`. The chains need the solutions only on `Σ_L`.
+  obtain ⟨φ₁, hφ₁, hch⟩ := hends (T₀ := T₀) (x := fun r ↦ x r) (fun k ↦ by linarith [hL4 k])
+    (fun r k s t y hs ↦ congrFun (hJk k r r.property s t hs) y)
+    (fun k ↦ (hu k).mono fun _ hz ↦ .inr hz.1) (fun k z hz ↦ hfl k z (.inr hz.1)) E₀.coe_nonneg
+    (fun k ↦ by simpa using hE k) (fun r ↦ (hx r r.property).1) fun r k ↦ (hx r r.property).2 k
   obtain ⟨φ₂, hφ₂, Z, v, y, hZ, hcard, hconc, hv, hloc, hpt, hvfl, hvint, hvE, hend, hrest⟩ :=
     hLN (fun k ↦ hL4 (φ₁ k)) (hL.comp hφ₁.tendsto_atTop) (fun k ↦ hu (φ₁ k)) (fun k ↦ hfl (φ₁ k))
       (fun k ↦ hJΩ (φ₁ k)) (fun k ↦ hJneck (φ₁ k)) (fun k ↦ hJpl (φ₁ k)) fun k ↦ hE (φ₁ k)
   refine ⟨φ₁ ∘ φ₂, hφ₁.comp hφ₂, Z, v, y, hZ, hcard, hconc, hv, hloc, hpt, hvfl, hvint, hvE, hend,
     fun r hr ↦ ?_, hrest⟩
   -- The chain along `r` starts at the end orbit of `v`, a limit of the solutions on `S \ Z`.
-  obtain ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Zr, wr, hγm, hγ, hlev, hbase⟩ := hch hφ₂ r hr
+  obtain ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Zr, wr, hγm, hγ, hlev, hbase⟩ := hch ⟨r, hr⟩ hφ₂
   exact ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Zr, wr, hγm, hγ, hlev,
     tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq he.continuous r hpt (hend r).1
-      (hend r).2.1 (hend r).2.2 fun g hg x hx hgx ↦ hbase strictMono_id hg hx hgx⟩
+      (hend r).2.1 (hend r).2.2 fun g ↦ hbase strictMono_id (g := g ∘ positiveEndChart r)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
