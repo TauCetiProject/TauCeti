@@ -16,7 +16,7 @@ Give each monomial its polynomial weight plus the shift of its colour sequence.
 These integer sublevels give an increasing, exhaustive filtration, with zero steps below
 the shift. For filtered parameters every adjacent polynomial crossing has filtered degree
 `-dᵢ aᵢⱼ`, including the equal-colour crossing, whose degree is negative. Dots have
-filtered degree `2dᵢ`.
+filtered degree `2dᵢ`. The family filtration bounds all colour summands by the same integer.
 
 This is the filtered polynomial module used when comparing a quiver Hecke algebra with
 its homogeneous degeneration. The statements hold over any commutative ring.
@@ -140,6 +140,30 @@ theorem X_mul_mem_polynomialFiltration (c : σ → I) (a : σ) {d : ℤ}
     exact polynomialFiltration_mono A c he
       (polynomialGrade_le_polynomialFiltration A c _ (X_mul_mem_polynomialGrade A c a hf))
   exact hle hf
+
+/-- Polynomial families bounded by the same shifted degree in every colour summand. -/
+def polynomialFamilyFiltration (d : ℤ) :
+    Submodule k ((σ → I) → MvPolynomial σ k) :=
+  Submodule.pi Set.univ fun c ↦ polynomialFiltration A c d
+
+/-- The family filtration is the product of the shifted summand filtrations. -/
+theorem polynomialFamilyFiltration_def (d : ℤ) :
+    polynomialFamilyFiltration (σ := σ) (k := k) A d =
+      Submodule.pi Set.univ (fun c ↦ polynomialFiltration A c d) := (rfl)
+
+/-- A polynomial family is filtered precisely when every summand is filtered. -/
+@[simp]
+theorem mem_polynomialFamilyFiltration {d : ℤ}
+    {f : (σ → I) → MvPolynomial σ k} :
+    f ∈ polynomialFamilyFiltration A d ↔ ∀ c, f c ∈ polynomialFiltration A c d := by
+  simp [polynomialFamilyFiltration, Submodule.mem_pi]
+
+/-- The filtration of polynomial families is increasing. -/
+theorem polynomialFamilyFiltration_mono :
+    Monotone (polynomialFamilyFiltration (σ := σ) (k := k) A) := by
+  intro d e h f hf
+  exact (mem_polynomialFamilyFiltration A).mpr fun c ↦
+    polynomialFiltration_mono A c h ((mem_polynomialFamilyFiltration A).mp hf c)
 
 end Polynomial
 
