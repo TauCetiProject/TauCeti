@@ -39,6 +39,8 @@ linearisation involves the partial derivatives `σ_{k-1;i}` of `σ_k`.
 * `TauCeti.sum_pderiv_esymm_succ`: `∑_i ∂e_{k+1}/∂X_i = (n - k) e_k` in `n` variables.
 * `TauCeti.sum_mul_eval_update_zero_esymm`: Euler's identity
   `∑_i μ_i σ_{k;i}(μ) = (k + 1) σ_{k+1}(μ)`.
+* `MvPolynomial.IsSymmetric.rename_pderiv`: for symmetric `f`, renaming `∂f/∂X_i` by a
+  permutation `τ` gives `∂f/∂X_{τ i}`.
 
 ## References
 
@@ -102,3 +104,15 @@ theorem sum_mul_eval_update_zero_esymm (μ : σ → R) (k : ℕ) :
   simpa [nsmul_eq_mul] using h
 
 end TauCeti
+
+namespace MvPolynomial.IsSymmetric
+
+variable {σ R : Type*} [CommSemiring R]
+
+/-- **Partial derivatives of a symmetric polynomial are permuted with the variables**: renaming
+`∂f/∂X_i` by a permutation `τ` gives `∂f/∂X_{τ i}`. -/
+theorem rename_pderiv {f : MvPolynomial σ R} (hf : f.IsSymmetric) (τ : Equiv.Perm σ) (i : σ) :
+    rename τ (pderiv i f) = pderiv (τ i) f := by
+  rw [← pderiv_rename τ.injective, hf τ]
+
+end MvPolynomial.IsSymmetric

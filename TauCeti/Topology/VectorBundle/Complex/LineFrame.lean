@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Topology.Circle.Degree.BoundaryExtension
 public import TauCeti.Topology.VectorBundle.Complex.TorusClutching
+import TauCeti.Topology.UnitInterval.Basic
+import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Frames of complex line bundles from vanishing clutching numbers
@@ -39,6 +42,15 @@ complex line over the torus is trivial exactly when its first Chern number vanis
 the normal line of an embedded square-zero torus in an almost complex four-manifold is framed, so
 that its normal Cauchy–Riemann operator can be written on the trivial line over the torus.
 
+**Lines over a torus.** If `X` itself is a torus glued from the square by `u`, that is, `u` is a
+quotient map identifying exactly the points whose coordinates differ by integers (for instance
+`Module.Basis.cubeToQuotient` for a lattice torus `E ⧸ Λ`), such a frame descends to `X`: a complex
+line over the torus `X` with torus clutching number `0` has a continuous nowhere vanishing section
+(`TauCeti.exists_continuous_forall_ne_zero_of_torusClutchingNumber_eq_zero`). Conversely, a
+continuous nowhere vanishing section over any `X` frames the line along every map of the square, so
+the torus clutching number vanishes along every map of the torus
+(`TauCeti.torusClutchingNumber_eq_zero_of_continuous_ne_zero`).
+
 ## Main results
 
 * `TauCeti.exists_continuous_frame_eqOn_of_relativeClutchingNumber_eq_zero`: a boundary frame of a
@@ -48,6 +60,13 @@ that its normal Cauchy–Riemann operator can be written on the trivial line ove
   the torus with torus clutching number `0` has a continuous frame over the square taking the same
   values on opposite edges.
 * `TauCeti.torusClutchingNumber_eq_zero_iff_of_finrank_eq_one`: the resulting characterization.
+* `TauCeti.exists_continuous_forall_ne_zero_of_torusClutchingNumber_eq_zero`: a line bundle over a
+  torus glued from the square, with torus clutching number `0`, has a continuous nowhere vanishing
+  section.
+* `TauCeti.torusClutchingNumber_eq_zero_of_continuous_ne_zero`: a line bundle with a continuous
+  nowhere vanishing section has torus clutching number `0` along every map of the square.
+* `TauCeti.torusClutchingNumber_eq_zero_iff_exists_continuous_forall_ne_zero`: the resulting
+  characterization over a torus glued from the square.
 
 ## References
 
@@ -192,5 +211,97 @@ theorem torusClutchingNumber_eq_zero_iff_of_finrank_eq_one (hF : finrank ℂ F =
             TotalSpace.mk' F (u ![s, 0]) (Ψ ![s, 0] v) :=
   ⟨exists_continuous_frame_of_torusClutchingNumber_eq_zero hF hR hT,
     fun ⟨_, hΨc, hΨR, hΨT⟩ ↦ torusClutchingNumber_eq_zero_of_frame hΨc hΨR hΨT⟩
+
+/-- **Lines over a torus with clutching number zero have a nowhere vanishing section.** Let `E` be
+a complex line bundle over `X`, `dim_ℂ F = 1`, and let `u` be a quotient map from the square onto
+`X` that identifies exactly the points whose coordinates differ by integers, so that `X` is the
+torus glued from the square along opposite edges. If the torus clutching number of `E` along `u` is
+`0`, then `E` has a continuous nowhere vanishing section over `X`. -/
+theorem exists_continuous_forall_ne_zero_of_torusClutchingNumber_eq_zero (hF : finrank ℂ F = 1)
+    {u : C(Fin 2 → I, X)} (hu : Topology.IsQuotientMap u)
+    (hfib : ∀ y y', u y = u y' ↔ ∀ i, ∃ n : ℤ, (y' i : ℝ) - y i = n)
+    (h₀ : torusClutchingNumber F E u = 0) :
+    ∃ s : Π x, E x, (Continuous fun x ↦ TotalSpace.mk' F x (s x)) ∧ ∀ x, s x ≠ 0 := by
+  have hR (t : I) : u ![1, t] = u ![0, t] := (hfib _ _).2 fun i ↦ by
+    fin_cases i
+    · exact ⟨-1, by simp⟩
+    · exact ⟨0, by simp⟩
+  have hT (s : I) : u ![s, 1] = u ![s, 0] := (hfib _ _).2 fun i ↦ by
+    fin_cases i
+    · exact ⟨0, by simp⟩
+    · exact ⟨-1, by simp⟩
+  obtain ⟨Ψ, hΨc, hΨR, hΨT⟩ := exists_continuous_frame_of_torusClutchingNumber_eq_zero hF hR hT h₀
+  have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ hF
+  obtain ⟨v, hv⟩ := exists_ne (0 : F)
+  -- The frame applied to `v`, as a continuous map of the square to the total space.
+  set g : (Fin 2 → I) → TotalSpace F E := fun y ↦ TotalSpace.mk' F (u y) (Ψ y v)
+  have hg : Continuous g := hΨc.comp (continuous_id.prodMk continuous_const)
+  -- It is constant on the fibres of `u`, which glue only opposite edges.
+  have hgR (s s' t : I) (hs : ∃ n : ℤ, (s' : ℝ) - s = n) : g ![s, t] = g ![s', t] := by
+    obtain ⟨n, hn⟩ := hs
+    rcases unitInterval.eq_or_of_sub_eq_intCast hn with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · rfl
+    · exact (hΨR t v).symm
+    · exact hΨR t v
+  have hgT (s t t' : I) (ht : ∃ n : ℤ, (t' : ℝ) - t = n) : g ![s, t] = g ![s, t'] := by
+    obtain ⟨n, hn⟩ := ht
+    rcases unitInterval.eq_or_of_sub_eq_intCast hn with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · rfl
+    · exact (hΨT s v).symm
+    · exact hΨT s v
+  have hgu (y y' : Fin 2 → I) (h : u y = u y') : g y = g y' := by
+    have hy := (hfib y y').1 h
+    have hη (z : Fin 2 → I) : z = ![z 0, z 1] := by ext i; fin_cases i <;> rfl
+    rw [hη y, hη y', hgR _ _ _ (hy 0), hgT _ _ _ (hy 1)]
+  -- So it descends to a continuous section over `X`, read at a chosen preimage of each point.
+  have hsurj := hu.surjective
+  have hGu : (fun x ↦ g (Function.surjInv hsurj x)) ∘ u = g :=
+    funext fun y ↦ hgu _ _ (Function.surjInv_eq hsurj (u y))
+  have hcast {a a' : X} (h : a = a') (w : E a) (hw : cast (congrArg E h) w = 0) : w = 0 := by
+    subst h
+    exact hw
+  refine ⟨fun x ↦ cast (congrArg E (Function.surjInv_eq hsurj x)) (Ψ (Function.surjInv hsurj x) v),
+    ?_, fun x hx ↦ hv ((Ψ _).map_eq_zero_iff.1 (hcast (Function.surjInv_eq hsurj x) _ hx))⟩
+  have hs : (fun x ↦ TotalSpace.mk' F x
+      (cast (congrArg E (Function.surjInv_eq hsurj x)) (Ψ (Function.surjInv hsurj x) v))) =
+      fun x ↦ g (Function.surjInv hsurj x) :=
+    funext fun x ↦ TotalSpace.mk_cast (Function.surjInv_eq hsurj x) _
+  rw [hs, hu.continuous_iff, hGu]
+  exact hg
+
+/-- **A nowhere vanishing section forces clutching number zero.** If a complex line bundle `E`,
+`dim_ℂ F = 1`, has a continuous nowhere vanishing section over `X`, then its torus clutching number
+along every map `u` of the square is `0`. -/
+theorem torusClutchingNumber_eq_zero_of_continuous_ne_zero (hF : finrank ℂ F = 1)
+    (u : C(Fin 2 → I, X)) {s : Π x, E x} (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x))
+    (hs₀ : ∀ x, s x ≠ 0) : torusClutchingNumber F E u = 0 := by
+  by_cases hper : (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]
+  swap
+  · exact torusClutchingNumber_eq_zero_of_not_periodic hper
+  obtain ⟨hR, hT⟩ := hper
+  -- The frame `w ↦ φ w • s (u y)` of the pulled-back line, for an isomorphism `φ : F ≃ ℂ`.
+  let φ : F ≃L[ℂ] ℂ := ContinuousLinearEquiv.ofFinrankEq (by rw [hF, Module.finrank_self])
+  let Ψ : ∀ y, F ≃L[ℂ] E (u y) := fun y ↦ φ.trans (VectorBundle.lineCoord hF (hs₀ (u y))).symm
+  have hΨ (y : Fin 2 → I) (w : F) :
+      TotalSpace.mk' F (u y) (Ψ y w) = TotalSpace.mk' F (u y) (φ w • s (u y)) := by
+    simp [Ψ, VectorBundle.lineCoord_symm_apply]
+  refine torusClutchingNumber_eq_zero_of_frame (Ψ := Ψ) ?_ (fun t w ↦ ?_) fun s' w ↦ ?_
+  · simp only [hΨ]
+    exact (φ.continuous.comp continuous_snd).smul_totalSpace
+      (hs.comp ((map_continuous u).comp continuous_fst))
+  · rw [hΨ, hΨ, hR t]
+  · rw [hΨ, hΨ, hT s']
+
+/-- **Torus clutching numbers of lines over a torus.** Let `E` be a complex line bundle over `X`,
+`dim_ℂ F = 1`, and `u` a quotient map from the square onto `X` that identifies exactly the points
+whose coordinates differ by integers. The torus clutching number of `E` along `u` is `0` exactly
+when `E` has a continuous nowhere vanishing section over `X`. -/
+theorem torusClutchingNumber_eq_zero_iff_exists_continuous_forall_ne_zero (hF : finrank ℂ F = 1)
+    {u : C(Fin 2 → I, X)} (hu : Topology.IsQuotientMap u)
+    (hfib : ∀ y y', u y = u y' ↔ ∀ i, ∃ n : ℤ, (y' i : ℝ) - y i = n) :
+    torusClutchingNumber F E u = 0 ↔
+      ∃ s : Π x, E x, (Continuous fun x ↦ TotalSpace.mk' F x (s x)) ∧ ∀ x, s x ≠ 0 :=
+  ⟨exists_continuous_forall_ne_zero_of_torusClutchingNumber_eq_zero hF hu hfib,
+    fun ⟨_, hs, hs₀⟩ ↦ torusClutchingNumber_eq_zero_of_continuous_ne_zero hF u hs hs₀⟩
 
 end TauCeti

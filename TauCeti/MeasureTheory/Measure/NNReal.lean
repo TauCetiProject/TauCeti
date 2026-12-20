@@ -13,6 +13,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 `TauCeti.nnvolume` is the pullback of real Lebesgue measure to `ℝ≥0`. Its pushforward
 under the inclusion into `ℝ` is Lebesgue measure restricted to `[0,∞)`. It is locally
 finite and atomless; in particular, counting `(0,t]` or `[0,t]` gives the same length.
+Pushing any measure finite on compact subsets of the half-line to `ℝ` gives finite mass to
+every closed initial interval (`MeasureTheory.Measure.map_coe_nnreal_Iic_ne_top`).
 
 This explicit reference measure is useful for intensities of temporal random measures,
 without installing a global `MeasureSpace ℝ≥0` instance. More generally, pulling any measure on
@@ -32,6 +34,16 @@ open MeasureTheory Set
 open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
+
+/-- Pushing a measure finite on compact subsets of the half-line to `ℝ` gives finite
+mass to every closed initial interval. -/
+theorem map_coe_nnreal_Iic_ne_top (μ : Measure ℝ≥0) [IsFiniteMeasureOnCompacts μ] (r : ℝ) :
+    μ.map ((↑) : ℝ≥0 → ℝ) (Iic r) ≠ ∞ := by
+  rw [map_apply measurable_coe_nnreal_real measurableSet_Iic]
+  refine ne_top_of_le_ne_top (isCompact_Icc (a := 0) (b := r.toNNReal)).measure_ne_top
+    (measure_mono ?_)
+  intro p hp
+  exact ⟨bot_le, by exact_mod_cast hp.trans (Real.le_coe_toNNReal r)⟩
 
 /-- Pulling a measure on `ℝ` restricted to `(a, b]` back to `ℝ≥0` is the restriction of its
 pullback to `(a, b]`. -/

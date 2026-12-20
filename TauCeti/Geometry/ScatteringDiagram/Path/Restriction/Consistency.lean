@@ -43,22 +43,10 @@ theorem IsConsistent.restrict [FiniteDimensional ℝ V] (h : IsConsistent ν lab
   rw [isConsistent_iff_wallPathProduct_eq_one_at (fun j => hpoly (f j)) (fun j => hdim (f j))
     ((restrictPrefunctor W f).obj b)]
   intro p
-  cases p with
-  | nil => simp
-  | cons q last =>
-    cases q with
-    | nil => simp
-    | cons q e =>
-      obtain ⟨ε, hε, hstable⟩ := ((q.cons e).cons last
-        ).exists_pos_wallPathProduct_eq_of_forall₂_dist_lt (ν ∘ f) hν (label ∘ f)
-          (fun j j' he => hcomm (f j) (f j') he)
-      obtain ⟨l, hclose, hp⟩ := exists_admissible_loops_forall₂_dist_lt
-        (b := (restrictPrefunctor W f).obj b)
-        (fun _ : Unit => W) (fun _ => hpoly) (fun _ => hdim) (fun _ => b.notMem) q e last hε
-      obtain ⟨r, hr⟩ := hp ()
-      have heq := (vertices_restrictPrefunctor W f r).trans hr
-      rw [← heq] at hclose
-      rw [← hstable _ hclose, r.wallPathProduct_restrict ν label hcomm f hf hlabel]
-      exact h.wallPathProduct_eq_one r
+  refine p.wallPathProduct_eq_one_of_mapPath
+    (ν ∘ f) hν _ _ hpoly hdim (restrictPrefunctor W f) b rfl (fun q => ?_) (fun q => ?_)
+  · rw [vertices_restrictPrefunctor]
+  · rw [q.wallPathProduct_restrict ν label hcomm f hf hlabel]
+    exact h.wallPathProduct_eq_one q
 
 end TauCeti.WallComplement
