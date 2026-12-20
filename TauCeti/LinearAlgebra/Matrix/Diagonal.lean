@@ -106,7 +106,7 @@ theorem diagonal_neg_zpow_mul_diagonal_zpow (f : m → K) (μ : m → ℤ) (h : 
   exact zpow_neg_mul_zpow_self _ (h i)
 
 /-- Solve an intertwining identity by right multiplication by the inverse diagonal. -/
-theorem eq_diagonal_mul_mul_diagonal_neg_of_intertwine {μ : m → ℤ}
+theorem eq_diagonal_zpow_mul_mul_diagonal_neg_zpow {μ : m → ℤ}
     {f : m → K} (hf : ∀ i, f i ≠ 0) {H F : Matrix m m K}
     (h : diagonal (fun i ↦ f i ^ μ i) * H = F * diagonal (fun i ↦ f i ^ μ i)) :
     F = diagonal (fun i ↦ f i ^ μ i) * H * diagonal (fun i ↦ f i ^ (-μ i)) := by

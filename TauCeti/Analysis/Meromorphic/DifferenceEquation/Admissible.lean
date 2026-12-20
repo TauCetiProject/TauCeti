@@ -319,6 +319,17 @@ theorem admissibleDomain_mem_nhdsNE {q : ℂ} (hq : ‖q‖ < 1) {c : ℂ} (hc :
     with z hz₁ hz₂
   exact ⟨hz₁, hz₂⟩
 
+/-- Vanishing on the admissible domain implies vanishing on the punctured plane. -/
+theorem eqOn_compl_zero_of_eqOn_admissibleDomain {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {c : ℂˣ}
+    {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f {0}ᶜ)
+    (h0 : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), f z = 0) : ∀ z ≠ 0, f z = 0 := fun z hz ↦
+  tendsto_nhds_unique
+    ((hf.analyticOnNhd isOpen_compl_singleton z hz).continuousAt.tendsto.mono_left
+      nhdsWithin_le_nhds)
+    (tendsto_const_nhds.congr' <|
+      Filter.mem_of_superset (admissibleDomain_mem_nhdsNE hq (Units.ne_zero c) hz)
+        fun w hw ↦ (h0 w hw).symm)
+
 end Complex
 
 end AdmissibleDomain

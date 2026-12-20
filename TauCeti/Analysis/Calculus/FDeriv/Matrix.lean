@@ -460,3 +460,19 @@ theorem DifferentiableAt.matrix_mul {𝕜 R E : Type*} [NontriviallyNormedField 
   refine (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)).mpr fun i ↦
     (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)).mpr fun j ↦ ?_
   exact hasFDerivAt_iff_isLittleOTVS.mp (hcomp i j).hasFDerivAt
+
+/-- Each entry of a matrix product is differentiable on the common domain. -/
+theorem DifferentiableOn.matrix_mul_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {s : Set 𝕜} {I J K : Type*} [Fintype J]
+    {M : 𝕜 → Matrix I J 𝕜} {N : 𝕜 → Matrix J K 𝕜}
+    (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) s)
+    (hN : ∀ j k, DifferentiableOn 𝕜 (fun z ↦ N z j k) s) (i : I) (k : K) :
+    DifferentiableOn 𝕜 (fun z ↦ (M z * N z) i k) s :=
+  DifferentiableOn.fun_sum fun j _ ↦ (hM i j).mul (hN j k)
+
+/-- Precomposing matrix entries with nonzero scaling preserves differentiability off zero. -/
+theorem DifferentiableOn.matrix_rescale_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {I J : Type*} {M : 𝕜 → Matrix I J 𝕜}
+    (q : 𝕜ˣ) (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) {0}ᶜ) (i : I) (j : J) :
+    DifferentiableOn 𝕜 (fun z ↦ M ((q : 𝕜) * z) i j) {0}ᶜ :=
+  (hM i j).comp (differentiableOn_id.const_mul _) (fun _ hz ↦ mul_ne_zero (Units.ne_zero q) hz)
