@@ -11,6 +11,7 @@ public import Mathlib.Basic.Real.Basic
 public import TauCeti.Combinatorics.Enumerative.Eulerian
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Group.Finset.Interval
+import Mathlib.Order.SuccPred.Int
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -379,9 +380,9 @@ theorem sum_Ioo_mul_eulerianDifferenceLaw_eq_add_two_mul (n : ℕ) {f : ℤ → 
   rcases n with _ | m
   · simp [eulerianDifferenceLaw_def]
   have hI : Ioo (-((m + 1 : ℕ) : ℤ)) (m + 1 : ℕ) = Icc (-(m : ℤ)) m := by
-    ext x
-    simp only [mem_Ioo, mem_Icc]
-    omega
+    rw [← Icc_add_one_sub_one_eq_Ioo]
+    push_cast
+    congr 1 <;> omega
   rw [hI, sum_Icc_of_even_eq_range (fun j => by rw [hf j, eulerianDifferenceLaw_neg]) m,
     sum_range_eq_add_Ico _ (Nat.succ_pos m), two_nsmul]
   push_cast

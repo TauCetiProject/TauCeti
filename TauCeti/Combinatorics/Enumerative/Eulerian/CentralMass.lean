@@ -9,8 +9,8 @@ public import TauCeti.Combinatorics.Enumerative.Eulerian.DifferenceLaw
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Field.GeomSum
+import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
@@ -129,14 +129,13 @@ private theorem sum_Ico_eulerianDifferenceLaw_le {n : ℕ} (h0 : 1 / 2 < euleria
     have := sum_Ioo_mul_eulerianDifferenceLaw_eq_add_two_mul n (f := fun _ => 1) fun _ => rfl
     simp only [one_mul] at this
     linarith
-  have hpow : (0 : ℝ) ≤ (3 : ℝ)⁻¹ ^ n := by positivity
   by_cases H : ∀ j ∈ Ico k n, eulerianDifferenceLaw n j ≤ (3 : ℝ)⁻¹ ^ j / 2
-  · rcases le_or_gt k n with hkn | hkn
-    · have := sum_le_sum H
-      rw [hgeom hkn] at this
-      linarith
-    · rw [Ico_eq_empty (by omega), sum_empty]
-      positivity
+  · refine (sum_le_sum H).trans ?_
+    rw [← sum_div]
+    have := geom_sum_Ico_le_of_lt_one (x := (3 : ℝ)⁻¹) (m := k) (n := n) (by norm_num)
+      (by norm_num)
+    have h3 : (3 : ℝ)⁻¹ ^ k / (1 - 3⁻¹) = 3 / 2 * (3 : ℝ)⁻¹ ^ k := by ring
+    linarith
   · -- Some `β_j` with `k ≤ j < n` exceeds its reference mass, hence so does every `β_i` with
     -- `1 ≤ i < k`, and the tail from `k` is the first tail minus these.
     push Not at H
@@ -152,16 +151,6 @@ private theorem sum_Ico_eulerianDifferenceLaw_le {n : ℕ} (h0 : 1 / 2 < euleria
     have hsplit := sum_Ico_consecutive (fun j : ℕ => eulerianDifferenceLaw n j) hk
       (show k ≤ n by omega)
     linarith
-
-/-- The partial sums of `∑_i (2i + 1) 3⁻ⁱ`: `∑_{i < m} (2i + 1) 3⁻ⁱ + 3 (m + 1) 3⁻ᵐ = 3`. -/
-private theorem sum_range_two_mul_add_one_mul_inv_three_pow (m : ℕ) :
-    ∑ i ∈ range m, (2 * (i : ℝ) + 1) * (3 : ℝ)⁻¹ ^ i + 3 * (m + 1) * (3 : ℝ)⁻¹ ^ m = 3 := by
-  induction m with
-  | zero => norm_num
-  | succ m ih =>
-    rw [sum_range_succ]
-    push_cast
-    linear_combination ih
 
 /-- For `n ≥ 8` the central mass of the difference law is at most `1 / 2`. -/
 private theorem eulerianDifferenceLaw_zero_le_one_div_two_of_le {n : ℕ} (hn : 8 ≤ n) :
@@ -190,7 +179,13 @@ private theorem eulerianDifferenceLaw_zero_le_one_div_two_of_le {n : ℕ} (hn : 
       ∑ i ∈ range n, (2 * (i : ℝ) + 1) * (3 / 4 * (3 : ℝ)⁻¹ ^ (i + 1)) :=
     sum_le_sum fun i _ => mul_le_mul_of_nonneg_left
       (sum_Ico_eulerianDifferenceLaw_le h0 (by omega)) (by positivity)
-  have hgeom := sum_range_two_mul_add_one_mul_inv_three_pow n
+  -- Telescoping with `f i = 3 (i + 1) 3⁻ⁱ`, since `(2i + 1) 3⁻ⁱ = f i - f (i + 1)`.
+  have hgeom : ∑ i ∈ range n, (2 * (i : ℝ) + 1) * (3 : ℝ)⁻¹ ^ i =
+      3 - 3 * (n + 1) * (3 : ℝ)⁻¹ ^ n := by
+    calc _ = ∑ i ∈ range n, ((fun i : ℕ => 3 * ((i : ℝ) + 1) * (3 : ℝ)⁻¹ ^ i) i -
+          (fun i : ℕ => 3 * ((i : ℝ) + 1) * (3 : ℝ)⁻¹ ^ i) (i + 1)) :=
+          sum_congr rfl fun i _ => by push_cast; ring
+      _ = _ := by rw [sum_range_sub']; simp
   have hrw : ∑ i ∈ range n, (2 * (i : ℝ) + 1) * (3 / 4 * (3 : ℝ)⁻¹ ^ (i + 1)) =
       1 / 4 * ∑ i ∈ range n, (2 * (i : ℝ) + 1) * (3 : ℝ)⁻¹ ^ i := by
     rw [mul_sum]
