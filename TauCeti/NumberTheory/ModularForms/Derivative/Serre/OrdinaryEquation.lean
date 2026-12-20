@@ -169,32 +169,28 @@ def covariantJetEquiv (k : ℤ) (s : ℕ) (τ : ℍ) : (Fin s → ℂ) ≃ₗ[�
   rw [covariantJetEquiv, Matrix.toLinearEquiv_apply, Matrix.toLin_eq_toLin',
     Matrix.toLin'_apply', Matrix.mulVecLin_apply]
 
-private theorem analyticAt_comp_ofComplex_of_mem {U : TopologicalSpace.Opens ℂ}
-    (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (y : ℂ → ℂ) (hy : AnalyticOnNhd ℂ y U)
-    {z : ℂ} (hz : z ∈ U) :
+private theorem analyticAt_comp_ofComplex_of_im_pos (y : ℂ → ℂ) {z : ℂ}
+    (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
     AnalyticAt ℂ ((fun τ : ℍ ↦ y τ) ∘ ofComplex) (ofComplex z : ℂ) ∧
       ((fun τ : ℍ ↦ y τ) ∘ ofComplex) =ᶠ[𝓝 z] y := by
-  have he : ((fun τ : ℍ ↦ y τ) ∘ ofComplex) =ᶠ[𝓝 z] y := by
-    filter_upwards [U.isOpen.mem_nhds hz] with w hw
-    simp only [Function.comp_apply, ofComplex_apply_of_im_pos (hU hw)]
-  have hf : AnalyticAt ℂ ((fun τ : ℍ ↦ y τ) ∘ ofComplex) z :=
-    (hy z hz).congr he.symm
-  exact ⟨by simpa only [ofComplex_apply_of_im_pos (hU hz)] using hf, he⟩
+  have he : ((fun τ : ℍ ↦ y τ) ∘ ofComplex) =ᶠ[𝓝 z] y :=
+    (eventuallyEq_coe_comp_ofComplex hz).fun_comp y
+  have hf : AnalyticAt ℂ ((fun τ : ℍ ↦ y τ) ∘ ofComplex) z := hy.congr he.symm
+  exact ⟨by simpa only [ofComplex_apply_of_im_pos hz] using hf, he⟩
 
-/-- On an open subset of the upper half-plane, the ordinary expansion applies to a locally
-analytic complex representative restricted to the upper half-plane. -/
-theorem serreIter_monic_sum_ofComplex_eq_sum {U : TopologicalSpace.Opens ℂ}
-    (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ)
-    (y : ℂ → ℂ) (hy : AnalyticOnNhd ℂ y U) {z : ℂ} (hz : z ∈ U) :
+/-- At a point with positive imaginary part, the ordinary expansion applies to an analytic
+complex germ restricted to the upper half-plane. -/
+theorem serreIter_monic_sum_ofComplex_eq_sum (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ)
+    (y : ℂ → ℂ) {z : ℂ} (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
     (serreIter k s (fun τ ↦ y τ) + ∑ j, b j * serreIter k j (fun τ ↦ y τ))
       (ofComplex z) =
       ∑ m : Fin (s + 1), covariantOrdinaryCoeff k s b m (ofComplex z) *
         iteratedDeriv m y z := by
-  obtain ⟨hf, he⟩ := analyticAt_comp_ofComplex_of_mem hU y hy hz
+  obtain ⟨hf, he⟩ := analyticAt_comp_ofComplex_of_im_pos y hz hy
   have h := serreIter_monic_sum_eq_sum_ordinary k s b (fun τ ↦ y τ) (ofComplex z) hf
   rw [Fin.sum_univ_eq_sum_range (fun m ↦
     covariantOrdinaryCoeff k s b m (ofComplex z) * iteratedDeriv m y z) (s + 1)]
-  simpa only [ofComplex_apply_of_im_pos (hU hz), he.iteratedDeriv_eq] using h
+  simpa only [ofComplex_apply_of_im_pos hz, he.iteratedDeriv_eq] using h
 
 /-- `y` solves the normalized ordinary equation iff it is analytic on `U` and the monic
 covariant equation `serreIter k s y + ∑ j, b j * serreIter k j y = 0` holds
@@ -208,7 +204,7 @@ theorem isSolution_covariantOrdinaryEquation_iff {U : TopologicalSpace.Opens ℂ
       (ofComplex z) = 0 := by
   rw [covariantOrdinaryEquation, LinearEquation.isSolution_ofLeadingNeZero_iff]
   refine and_congr_right fun hy ↦ forall₂_congr fun z hz ↦ ?_
-  rw [serreIter_monic_sum_ofComplex_eq_sum hU k s b y hy hz]
+  rw [serreIter_monic_sum_ofComplex_eq_sum k s b y (hU hz) (hy z hz)]
   rfl
 
 /-- The triangular coordinate equivalence gives exactly the covariant initial jets. -/
@@ -223,15 +219,14 @@ theorem covariantJetEquiv_apply_ordinaryJet (k : ℤ) (s : ℕ) (f : ℍ → ℂ
     serreOrdinaryCoeff k j m τ * iteratedDeriv m (f ∘ ofComplex) (τ : ℂ)) s]
   exact (serreIter_eq_sum_range_ordinary k j s f τ j.isLt hf).symm
 
-/-- For a locally analytic complex representative, the coordinate equivalence records the
-covariant jets at the same point of `U`. -/
-theorem covariantJetEquiv_apply_ofComplex {U : TopologicalSpace.Opens ℂ}
-    (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℤ) (s : ℕ) (y : ℂ → ℂ)
-    (hy : AnalyticOnNhd ℂ y U) {z : ℂ} (hz : z ∈ U) :
+/-- For an analytic complex germ at a point with positive imaginary part, the coordinate
+ equivalence records the covariant jets at that point. -/
+theorem covariantJetEquiv_apply_ofComplex (k : ℤ) (s : ℕ) (y : ℂ → ℂ)
+    {z : ℂ} (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
     covariantJetEquiv k s (ofComplex z) (fun m ↦ iteratedDeriv m y z) =
       fun (j : Fin s) ↦ serreIter k j (fun τ ↦ y τ) (ofComplex z) := by
-  obtain ⟨hf, he⟩ := analyticAt_comp_ofComplex_of_mem hU y hy hz
-  simpa only [ofComplex_apply_of_im_pos (hU hz), he.iteratedDeriv_eq] using
+  obtain ⟨hf, he⟩ := analyticAt_comp_ofComplex_of_im_pos y hz hy
+  simpa only [ofComplex_apply_of_im_pos hz, he.iteratedDeriv_eq] using
     covariantJetEquiv_apply_ordinaryJet k s (fun τ ↦ y τ) (ofComplex z) hf
 
 end TauCeti
