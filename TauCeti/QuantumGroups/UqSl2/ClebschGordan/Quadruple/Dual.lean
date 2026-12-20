@@ -82,7 +82,7 @@ def ladderQuadRightDualEquiv (hq : IsGenericQuantumParameter q) :
   simp [ladderQuadRightDualEquiv]
 
 /-- The actual two-step associator and its reversed-factor path preserve contraction. -/
-theorem dualEquiv_ladderQuadRightDualEquiv_twoStep (hq : IsGenericQuantumParameter q)
+theorem dualEquiv_ladderQuadRightDualEquiv_assoc (hq : IsGenericQuantumParameter q)
     (x : Tensor ℂ (UqSl2 q)
       (Tensor ℂ (UqSl2 q)
         (Tensor ℂ (UqSl2 q) (LadderModule q r θ) (LadderModule q p ζ))
@@ -123,76 +123,44 @@ theorem dualEquiv_ladderQuadRightDualEquiv_twoStep (hq : IsGenericQuantumParamet
             | hadd v' v'' hv' hv'' => simp_all
             | htmul x y => simp [mul_assoc]
 
-/-- The full left-coordinate rigid pairing uses reversed right coordinates. -/
-def clebschGordanQuadLeftDualEquiv (hq : IsGenericQuantumParameter q) :
-    ClebschGordanQuadRight q r p n m θ ζ δ ε ≃ₗ[UqSl2 q]
-      Dual ℂ (UqSl2 q) (ClebschGordanQuadLeft q m n p r ε δ ζ θ) :=
-  (clebschGordanQuadRightEquiv hq).trans
-    ((ladderQuadLeftDualEquiv hq).trans
-      (dualCongr ℂ (UqSl2 q) (clebschGordanQuadLeftEquiv hq)))
-
-/-- The full right-coordinate rigid pairing uses reversed left coordinates. -/
-def clebschGordanQuadRightDualEquiv (hq : IsGenericQuantumParameter q) :
-    ClebschGordanQuadLeft q r p n m θ ζ δ ε ≃ₗ[UqSl2 q]
-      Dual ℂ (UqSl2 q) (ClebschGordanQuadRight q m n p r ε δ ζ θ) :=
-  (clebschGordanQuadLeftEquiv hq).trans
-    ((ladderQuadRightDualEquiv hq).trans
-      (dualCongr ℂ (UqSl2 q) (clebschGordanQuadRightEquiv hq)))
-
-/-- Full left coordinates contract through their normalized fourfold decomposition. -/
-@[simp] theorem dualEquiv_clebschGordanQuadLeftDualEquiv (hq : IsGenericQuantumParameter q)
-    (x : ClebschGordanQuadRight q r p n m θ ζ δ ε)
-    (y : ClebschGordanQuadLeft q m n p r ε δ ζ θ) :
-    dualEquiv ℂ (UqSl2 q) _ (clebschGordanQuadLeftDualEquiv hq x) y =
-      dualEquiv ℂ (UqSl2 q) _
-        (ladderQuadLeftDualEquiv hq (clebschGordanQuadRightEquiv hq x))
-        (clebschGordanQuadLeftEquiv hq y) := by
-  simp [clebschGordanQuadLeftDualEquiv]
-
-/-- Full right coordinates contract through their normalized fourfold decomposition. -/
-@[simp] theorem dualEquiv_clebschGordanQuadRightDualEquiv (hq : IsGenericQuantumParameter q)
-    (x : ClebschGordanQuadLeft q r p n m θ ζ δ ε)
-    (y : ClebschGordanQuadRight q m n p r ε δ ζ θ) :
-    dualEquiv ℂ (UqSl2 q) _ (clebschGordanQuadRightDualEquiv hq x) y =
-      dualEquiv ℂ (UqSl2 q) _
-        (ladderQuadRightDualEquiv hq (clebschGordanQuadLeftEquiv hq x))
-        (clebschGordanQuadRightEquiv hq y) := by
-  simp [clebschGordanQuadRightDualEquiv]
-
 /-- Full recoupling transposes to reversed recoupling in the normalized Hopf dual pairings. -/
 theorem dualTranspose_clebschGordanQuadRecouplingEquiv (hq : IsGenericQuantumParameter q) :
     (dualTranspose ℂ (UqSl2 q)
       (clebschGordanQuadRecouplingEquiv (m := m) (n := n) (p := p) (r := r)
         (ε := ε) (δ := δ) (ζ := ζ) (θ := θ) hq).toLinearMap).comp
-      (clebschGordanQuadRightDualEquiv hq).toLinearMap =
-    (clebschGordanQuadLeftDualEquiv hq).toLinearMap.comp
+      (((clebschGordanQuadLeftEquiv hq).trans
+        ((ladderQuadRightDualEquiv hq).trans
+          (dualCongr ℂ (UqSl2 q) (clebschGordanQuadRightEquiv hq))))).toLinearMap =
+    (((clebschGordanQuadRightEquiv hq).trans
+        ((ladderQuadLeftDualEquiv hq).trans
+          (dualCongr ℂ (UqSl2 q) (clebschGordanQuadLeftEquiv hq))))).toLinearMap.comp
       (clebschGordanQuadRecouplingEquiv hq).toLinearMap := by
   apply LinearMap.ext
   intro x
   apply (dualEquiv ℂ (UqSl2 q) _).injective
   ext y
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    dualEquiv_dualTranspose_apply, dualEquiv_clebschGordanQuadRightDualEquiv,
-    dualEquiv_clebschGordanQuadLeftDualEquiv, clebschGordanQuadRightEquiv_recoupling]
-  exact dualEquiv_ladderQuadRightDualEquiv_twoStep hq _ _
+    dualEquiv_dualTranspose_apply, LinearEquiv.trans_apply,
+    dualEquiv_dualCongr_apply, clebschGordanQuadRightEquiv_recoupling]
+  exact dualEquiv_ladderQuadRightDualEquiv_assoc hq _ _
 
 /-- Full recoupling preserves native rigid evaluation with reversed dual channel coordinates. -/
 theorem dualEval_clebschGordanQuadRecouplingEquiv (hq : IsGenericQuantumParameter q)
     (x : ClebschGordanQuadLeft q r p n m θ ζ δ ε)
     (y : ClebschGordanQuadLeft q m n p r ε δ ζ θ) :
     dualEval ℂ (UqSl2 q) (ClebschGordanQuadRight q m n p r ε δ ζ θ)
-      (tmul ℂ (UqSl2 q) (clebschGordanQuadRightDualEquiv hq x)
+      (tmul ℂ (UqSl2 q) (((clebschGordanQuadLeftEquiv hq).trans
+        ((ladderQuadRightDualEquiv hq).trans
+          (dualCongr ℂ (UqSl2 q) (clebschGordanQuadRightEquiv hq)))) x)
         (clebschGordanQuadRecouplingEquiv hq y)) =
     dualEval ℂ (UqSl2 q) (ClebschGordanQuadLeft q m n p r ε δ ζ θ)
       (tmul ℂ (UqSl2 q)
-        (clebschGordanQuadLeftDualEquiv hq (clebschGordanQuadRecouplingEquiv hq x)) y) := by
-  apply (trivialEquiv ℂ (UqSl2 q)).injective
-  simp only [dualEval_tmul, LinearEquiv.apply_symm_apply]
-  have h := LinearMap.congr_fun (dualTranspose_clebschGordanQuadRecouplingEquiv
-    (m := m) (n := n) (p := p) (r := r) (ε := ε) (δ := δ) (ζ := ζ) (θ := θ) hq) x
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    dualEquiv_dualTranspose_apply] using
-      congrArg (fun φ => dualEquiv ℂ (UqSl2 q) _ φ y) h
+        (((clebschGordanQuadRightEquiv hq).trans
+        ((ladderQuadLeftDualEquiv hq).trans
+          (dualCongr ℂ (UqSl2 q) (clebschGordanQuadLeftEquiv hq))))
+          (clebschGordanQuadRecouplingEquiv hq x)) y) :=
+  dualEval_tmul_of_dualTranspose_comp ℂ (UqSl2 q) _ _ _ _ _
+    (dualTranspose_clebschGordanQuadRecouplingEquiv hq) x y
 
 /-- Native coevaluation is preserved with forward and backward reversed recoupling. -/
 theorem tensorMap_clebschGordanQuadRecouplingEquiv_comp_dualCoeval
@@ -202,31 +170,16 @@ theorem tensorMap_clebschGordanQuadRecouplingEquiv_comp_dualCoeval
         (ε := ε) (δ := δ) (ζ := ζ) (θ := θ) hq).toLinearMap
       (clebschGordanQuadRecouplingEquiv hq).symm.toLinearMap).comp
       ((tensorMap ℂ (UqSl2 q) LinearMap.id
-        (clebschGordanQuadLeftDualEquiv hq).symm.toLinearMap).comp
+        (((clebschGordanQuadRightEquiv hq).trans
+        ((ladderQuadLeftDualEquiv hq).trans
+          (dualCongr ℂ (UqSl2 q) (clebschGordanQuadLeftEquiv hq))))).symm.toLinearMap).comp
           (dualCoeval ℂ (UqSl2 q) (ClebschGordanQuadLeft q m n p r ε δ ζ θ))) =
     (tensorMap ℂ (UqSl2 q) LinearMap.id
-      (clebschGordanQuadRightDualEquiv hq).symm.toLinearMap).comp
-        (dualCoeval ℂ (UqSl2 q) (ClebschGordanQuadRight q m n p r ε δ ζ θ)) := by
-  let e := clebschGordanQuadRecouplingEquiv (m := m) (n := n) (p := p) (r := r)
-    (ε := ε) (δ := δ) (ζ := ζ) (θ := θ) hq
-  let s := clebschGordanQuadRecouplingEquiv (m := r) (n := p) (p := n) (r := m)
-    (ε := θ) (δ := ζ) (ζ := δ) (θ := ε) hq
-  have hd : s.symm.toLinearMap.comp (clebschGordanQuadLeftDualEquiv hq).symm.toLinearMap =
-      (clebschGordanQuadRightDualEquiv hq).symm.toLinearMap.comp
-        (dualTranspose ℂ (UqSl2 q) e.symm.toLinearMap) := by
-    apply LinearMap.ext
-    intro φ
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-    apply (clebschGordanQuadRightDualEquiv hq).injective
-    apply (dualCongr ℂ (UqSl2 q) e).injective
-    have h := LinearMap.congr_fun (dualTranspose_clebschGordanQuadRecouplingEquiv
-      (m := m) (n := n) (p := p) (r := r) (ε := ε) (δ := δ) (ζ := ζ) (θ := θ) hq)
-      (s.symm ((clebschGordanQuadLeftDualEquiv hq).symm φ))
-    simpa [e, s, ← toLinearMap_dualCongr, ← dualCongr_symm] using h
-  rw [← LinearMap.comp_assoc, ← tensorMap_comp, LinearMap.comp_id, hd]
-  simpa only [← LinearMap.comp_assoc, ← tensorMap_comp, LinearMap.id_comp] using congrArg
-    (fun f => (tensorMap ℂ (UqSl2 q) LinearMap.id
-      (clebschGordanQuadRightDualEquiv hq).symm.toLinearMap).comp f)
-      (tensorMap_comp_dualCoeval ℂ (UqSl2 q) _ e)
+      (((clebschGordanQuadLeftEquiv hq).trans
+        ((ladderQuadRightDualEquiv hq).trans
+          (dualCongr ℂ (UqSl2 q) (clebschGordanQuadRightEquiv hq))))).symm.toLinearMap).comp
+        (dualCoeval ℂ (UqSl2 q) (ClebschGordanQuadRight q m n p r ε δ ζ θ)) :=
+  tensorMap_comp_dualCoeval_of_dualTranspose_comp ℂ (UqSl2 q) _ _ _ _ _
+    (dualTranspose_clebschGordanQuadRecouplingEquiv hq)
 
 end TauCeti.UqSl2
