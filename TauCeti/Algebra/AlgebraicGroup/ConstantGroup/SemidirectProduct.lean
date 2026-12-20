@@ -87,7 +87,7 @@ private theorem comp_pointAct {B : Type u} [CommRing B] [Algebra R B] (φ : A �
     φ.comp (pointAct ρ g n) = pointAct ρ (φ.comp g) (φ.comp n) := by
   rw [pointAct, pointAct, ← AlgHom.comp_assoc]
   congr 1
-  ext <;> simp
+  exact Algebra.TensorProduct.comp_productMap g n φ
 
 /-- A constant point acts by composition with an automorphism. -/
 private theorem pointAct_eval (ρ : Γ →* Aut H) (γ : Γ) (n : H →ₐ[R] A) :
@@ -116,9 +116,7 @@ private theorem pointAct_mul (ρ : Γ →* Aut H) (g g' : WithConv (coordinateRi
   refine algHom_ext_of_pieces g.ofConv fun B _ _ φ a ha ↦ ?_
   refine algHom_ext_of_pieces (φ.comp g'.ofConv) fun C _ _ ψ b hb ↦ ?_
   have ha' : (ψ.comp φ).comp g.ofConv = (Algebra.ofId R C).comp (eval R Γ a) := by
-    rw [AlgHom.comp_assoc, ha, ← AlgHom.comp_assoc]
-    congr 1
-    ext
+    rw [AlgHom.comp_assoc, ha, ← AlgHom.comp_assoc, Algebra.comp_ofId]
   have hb' : (ψ.comp φ).comp g'.ofConv = (Algebra.ofId R C).comp (eval R Γ b) := by
     rw [AlgHom.comp_assoc, hb]
   have hmul : (ψ.comp φ).comp (g * g').ofConv = (Algebra.ofId R C).comp (eval R Γ (a * b)) := by
