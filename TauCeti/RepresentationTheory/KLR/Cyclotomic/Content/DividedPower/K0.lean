@@ -88,8 +88,8 @@ theorem gradedInductionK0_eq_mapDomainRingHom_laurentQuantumFactorial_smul :
   have hT (n : ℤ) :
       AddMonoidAlgebra.mapDomainRingHom ℤ (AddMonoidHom.mulRight (A.symmetrizer i : ℤ))
         (T n) = T (n * (A.symmetrizer i : ℤ)) := by
-    simp only [T, AddMonoidAlgebra.mapDomainRingHom_apply,
-      AddMonoidAlgebra.mapDomain_single, AddMonoidHom.mulRight_apply]
+    exact LaurentPolynomial.mapDomainAlgHom_mulRight_T
+      (R := ℤ) (A := ℤ) (A.symmetrizer i : ℤ) n
   simp only [map_sum, invert_T, invert_laurentQuantumFactorial, hT] at h
   rw [← h]
   exact Finset.sum_congr rfl fun a _ ↦ congrArg T (by ring)
