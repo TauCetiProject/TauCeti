@@ -12,10 +12,8 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.Data.Set.Card
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import Mathlib.Logic.Equiv.Sigma
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -44,10 +42,6 @@ Weighting the points instead, by a function `f : X → M` constant on the orbits
 count gives `∑ g, ∑ x ∈ X^g, f x = |G| • ∑_{orbits} f x`, since by orbit–stabilizer the
 stabilizers of the points of one orbit have orders summing to `|G|`.
 
-There is also a version for an equivariant map `p : X → X`: the pairs `(x, g)` with `g • x = p x`
-are in bijection with the pairs of an orbit that `p` maps to itself and an element of `G`. For the
-identity map this is Burnside's lemma.
-
 ## Main statements
 
 * `TauCeti.fixedBy_prod`: the fixed points of `g` on `X × Y` are the product of its fixed points
@@ -63,7 +57,6 @@ identity map this is Burnside's lemma.
 * `TauCeti.sum_sum_fixedBy_eq_natCard_nsmul_sum_quotient`: Burnside's lemma with weights on the
   points, `∑ g, ∑ x ∈ X^g, f x = |G| • ∑_{orbits} f x` for `f` constant on the orbits.
 * `Subgroup.sum_card_fixedBy_quotient_nsmul`: the twisted Burnside lemma on a coset space `G ⧸ H`.
-* `MulActionHom.transporterPairsEquiv`: Burnside's lemma for an equivariant map, as a bijection.
 
 ## Implementation notes
 
@@ -240,69 +233,3 @@ theorem sum_card_fixedBy_quotient_nsmul (H : Subgroup G) {f : G → M}
       (fun h ↦ f h) (fun h ↦ f h) fun _ ↦ rfl
 
 end Subgroup
-
-namespace MulAction
-
-/-- The bijection of Burnside's lemma sends a pair of an element `g` and a point `x` that `g` fixes
-to a pair whose first component is the orbit of `x`. -/
-@[simp]
-theorem sigmaFixedByEquivOrbitsProdGroup_fst {G X : Type*} [Group G] [MulAction G X]
-    (z : Σ g : G, fixedBy X g) :
-    (sigmaFixedByEquivOrbitsProdGroup G X z).1 = Quotient.mk (orbitRel G X) z.2.val :=
-  -- Mathlib's construction sorts the pairs by the orbit of `x` with `selfEquivSigmaOrbits`. Its
-  -- other steps do not change this orbit, so both sides are equal by definition.
-  (rfl)
-
-end MulAction
-
-namespace MulActionHom
-
-variable {G X : Type*} [Group G] [MulAction G X] {σ : G → G}
-
-/-- The pairs `(x, g)` with `g • x = p x` are in bijection with the pairs of an element `g` and a
-point that `g` fixes and that `p` moves inside its orbit. The bijection does not change `x`. -/
-private noncomputable def transporterPairsEquivSigmaFixedBy (p : X →ₑ[σ] X) :
-    {z : X × G // z.2 • z.1 = p z.1} ≃ Σ g : G, fixedBy p.movedInOrbit g :=
-  calc
-    {z : X × G // z.2 • z.1 = p z.1}
-      ≃ Σ x : p.movedInOrbit, {g : G // g • (x : X) = p x} :=
-        (Equiv.subtypeProdEquivSigmaSubtype fun x g ↦ g • x = p x).trans
-          (Equiv.sigmaSubtypeEquivOfSubset (fun x ↦ {g : G // g • x = p x}) (· ∈ p.movedInOrbit)
-            fun _ g ↦ mem_movedInOrbit_iff.mpr ⟨g.val, g.property⟩).symm
-    _ ≃ Σ x : p.movedInOrbit, stabilizer G x :=
-        Equiv.sigmaCongrRight fun x ↦
-          (stabilizerEquivTransporter (mem_movedInOrbit_iff.mp x.property).choose_spec).symm.trans
-            (MulEquiv.subgroupCongr (SubMulAction.stabilizer_of_subMul x).symm).toEquiv
-    _ ≃ Σ g : G, fixedBy p.movedInOrbit g :=
-        -- Both sides are the pairs `(x, g)` with `g • x = x`, sorted by `x` and by `g`.
-        (Equiv.subtypeProdEquivSigmaSubtype fun (x : p.movedInOrbit) (g : G) ↦ g • x = x).symm.trans
-          (((Equiv.prodComm _ _).subtypeEquiv fun _ ↦ Iff.rfl).trans
-            (Equiv.subtypeProdEquivSigmaSubtype fun (g : G) (x : p.movedInOrbit) ↦ g • x = x))
-
-private theorem coe_transporterPairsEquivSigmaFixedBy_snd (p : X →ₑ[σ] X)
-    (z : {z : X × G // z.2 • z.1 = p z.1}) :
-    ((p.transporterPairsEquivSigmaFixedBy z).2.val : X) = z.val.1 :=
-  (rfl)
-
-/-- **Burnside's lemma for an equivariant map.** Let `p` be an equivariant map from a `G`-set `X` to
-itself. The pairs `(x, g)` with `g • x = p x` are in bijection with the pairs of an orbit that `p`
-maps to itself and an element of `G`. For the identity map this is Burnside's lemma. Only the first
-component is canonical: it is the orbit of `x`. -/
-noncomputable def transporterPairsEquiv (p : X →ₑ[σ] X) :
-    {z : X × G // z.2 • z.1 = p z.1} ≃
-      {ω : orbitRel.Quotient G X // p.orbitRelQuotientMap ω = ω} × G :=
-  p.transporterPairsEquivSigmaFixedBy.trans <|
-    (sigmaFixedByEquivOrbitsProdGroup G p.movedInOrbit).trans <|
-      p.orbitsMovedInOrbitEquiv.prodCongr (Equiv.refl G)
-
-/-- The first component of `transporterPairsEquiv` at `(x, g)` is the orbit of `x`. -/
-@[simp]
-theorem coe_transporterPairsEquiv_fst (p : X →ₑ[σ] X) (z : {z : X × G // z.2 • z.1 = p z.1}) :
-    ((p.transporterPairsEquiv z).1 : orbitRel.Quotient G X) =
-      Quotient.mk (orbitRel G X) z.val.1 := by
-  rw [transporterPairsEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.prodCongr_apply,
-    Prod.map_fst]
-  rw [sigmaFixedByEquivOrbitsProdGroup_fst, coe_orbitsMovedInOrbitEquiv_mk,
-    coe_transporterPairsEquivSigmaFixedBy_snd]
-
-end MulActionHom

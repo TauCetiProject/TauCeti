@@ -5,58 +5,42 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Conj
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
-public import TauCeti.GroupTheory.GroupAction.ConjAct
-public import TauCeti.GroupTheory.GroupAction.Hom
+public import Mathlib.GroupTheory.GroupAction.ConjAct
+public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
-# The power map and the conjugation action
+# Conjugators from an element to its power
 
-The map `x ↦ x ^ n` of a monoid is the power `MulActionHom.id M ^ n` (`MulActionHom.coe_pow`). It is
-equivariant for each action by endomorphisms of the monoid. For a
-group, this holds for conjugation. The orbits of the conjugation action
-are the conjugacy classes, and the map that `x ↦ x ^ n` induces on them is the power `C ↦ C ^ n` of
-conjugacy classes.
-
-## Main declarations
-
-* `ConjAct.orbitsEquivConjClasses_orbitRelQuotientMap_id_pow`: the induced map on conjugacy
-  classes is the power map.
-* `ConjAct.fixedOrbitsEquivConjClasses`: the orbits that the power map fixes are the conjugacy
-  classes `C` with `C ^ n = C`.
+Given one conjugator, the centralizer parametrizes all the others.
 -/
 
 public section
 
 namespace ConjAct
 
-variable (G : Type*) [Group G] (n : ℕ)
+variable {H : Type*} [Group H] {x y : H} {q : ℕ}
 
-/-- The map that `x ↦ x ^ n` induces on conjugacy classes is `C ↦ C ^ n`. -/
-@[simp]
-theorem orbitsEquivConjClasses_orbitRelQuotientMap_id_pow
-    (ω : MulAction.orbitRel.Quotient (ConjAct G) G) :
-    orbitsEquivConjClasses G ((MulActionHom.id (ConjAct G) (X := G) ^ n).orbitRelQuotientMap ω) =
-      orbitsEquivConjClasses G ω ^ n := by
-  induction ω using Quotient.inductionOn with
-  | h x => simp [ConjClasses.mk_pow]
-
-/-- The orbits of the conjugation action that the `n`-th power map fixes are the conjugacy classes
-`C` with `C ^ n = C`. -/
-def fixedOrbitsEquivConjClasses :
-    {ω : MulAction.orbitRel.Quotient (ConjAct G) G //
-        (MulActionHom.id (ConjAct G) (X := G) ^ n).orbitRelQuotientMap ω = ω} ≃
-      {C : ConjClasses G // C ^ n = C} :=
-  (orbitsEquivConjClasses G).subtypeEquiv fun ω ↦ by
-    rw [← (orbitsEquivConjClasses G).apply_eq_iff_eq,
-      orbitsEquivConjClasses_orbitRelQuotientMap_id_pow]
+/-- An element conjugating `x` to `x ^ q` identifies the stabilizer of `x` under conjugation
+with the set of all such elements. -/
+def stabilizerEquivConjugatorsPow (h : y * x * y⁻¹ = x ^ q) :
+    MulAction.stabilizer (ConjAct H) x ≃ {z : H // z * x * z⁻¹ = x ^ q} :=
+  (MulAction.stabilizerEquivTransporter
+    (show toConjAct y • x = x ^ q by rw [toConjAct_smul, h])).trans
+    (toConjAct.toEquiv.subtypeEquiv fun z ↦ by simp [toConjAct_smul]).symm
 
 @[simp]
-theorem coe_fixedOrbitsEquivConjClasses_apply
-    (ω : {ω : MulAction.orbitRel.Quotient (ConjAct G) G //
-      (MulActionHom.id (ConjAct G) (X := G) ^ n).orbitRelQuotientMap ω = ω}) :
-    (fixedOrbitsEquivConjClasses G n ω : ConjClasses G) = orbitsEquivConjClasses G ω :=
-  (rfl)
+theorem coe_stabilizerEquivConjugatorsPow (h : y * x * y⁻¹ = x ^ q)
+    (u : MulAction.stabilizer (ConjAct H) x) :
+    (stabilizerEquivConjugatorsPow h u : H) = y * ofConjAct u.val :=
+  congrArg ofConjAct (MulAction.coe_stabilizerEquivTransporter
+    (show toConjAct y • x = x ^ q by rw [toConjAct_smul, h]) u)
+
+@[simp]
+theorem coe_stabilizerEquivConjugatorsPow_symm (h : y * x * y⁻¹ = x ^ q)
+    (z : {z : H // z * x * z⁻¹ = x ^ q}) :
+    ((stabilizerEquivConjugatorsPow h).symm z).val = toConjAct (y⁻¹ * z.val) :=
+  MulAction.coe_stabilizerEquivTransporter_symm
+    (show toConjAct y • x = x ^ q by rw [toConjAct_smul, h])
+    ⟨toConjAct z.val, by rw [toConjAct_smul, z.property]⟩
 
 end ConjAct

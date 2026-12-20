@@ -58,7 +58,6 @@ extended by its inverse on the orbit of `b` when the orbits differ, and by the i
 * `MulActionHom.range`: the range of an equivariant map, as an invariant subset.
 * `MulActionHom.ofEqEquiv`: equivariant maps along equal maps of scalars, as an equivalence.
 * `MulActionHom.conjSMul`: translation by `g`, equivariant along conjugation by `g`.
-* `MulActionHom.coe_pow`: the powers of an equivariant map into a monoid are the pointwise powers.
 * `TauCeti.MulAction.stabilizer_preimage_of_subset_range`: the stabilizer of the preimage of a set
   of values is the stabilizer of the set.
 * `TauCeti.MulAction.stabilizer_eq_of_injective`, `TauCeti.MulAction.stabilizer_eq_of_injOn`,
@@ -173,19 +172,6 @@ theorem conjSMul_apply (g : G) (x : X) : conjSMul g x = g • x :=
   (rfl)
 
 end Conj
-
-end MulActionHom
-
-namespace MulActionHom
-
-variable {M N X Y : Type*} [SMul M X] [Monoid N] [Monoid Y] [MulDistribMulAction N Y] {σ : M → N}
-
-/-- The powers of an equivariant map into a monoid are the pointwise powers. -/
-@[simp, norm_cast]
-theorem coe_pow (f : X →ₑ[σ] Y) (n : ℕ) : ⇑(f ^ n) = ⇑f ^ n := by
-  induction n with
-  | zero => rw [pow_zero, pow_zero, coe_one]
-  | succ n h => rw [pow_succ, pow_succ, coe_mul, h]
 
 end MulActionHom
 

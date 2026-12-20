@@ -21,9 +21,6 @@ additive counterparts) induce maps between orbit spaces `MulAction.orbitRel.Quot
   induces a map of orbit spaces, functorially. An injection induces an injection when the
   acting-group map is surjective; its image consists of the orbits meeting the image upstairs.
   Descent is natural along it (`MulActionHom.orbitRelQuotientLift_comp_orbitRelQuotientMap`).
-* `MulActionHom.movedInOrbit`: for an equivariant self-map `p`, the invariant subset of the points
-  that `p` moves inside their orbit. Its orbits are the orbits that `p` maps to themselves
-  (`MulActionHom.orbitsMovedInOrbitEquiv`).
 * `SubMulAction.orbitRelQuotientMap` and `SubAddAction.orbitRelQuotientMap`: for an `H`-invariant
   subset `S` of `X`, the map `S / H → X / G` sending an `H`-orbit to its `G`-orbit; it is injective
   when `S` is a slice for `H`, that is when every element of `G` carrying a point of `S` into `S`
@@ -134,70 +131,6 @@ theorem orbitRelQuotientLift_comp_orbitRelQuotientMap {Z : Type*} (φ : X →ₑ
   ext q
   induction q using Quotient.inductionOn with
   | h x => simp
-
-section SelfMap
-
-variable {G X : Type*} [Group G] [MulAction G X] {σ : G → G}
-
-/-- The orbit of `x` is fixed by the map that `φ` induces on orbits exactly when `φ x` lies in
-the orbit of `x`. -/
-@[to_additive /-- The orbit of `x` is fixed by the map that `φ` induces on orbits exactly when `φ x`
-lies in the orbit of `x`. -/]
-theorem mk_mem_fixedPoints_orbitRelQuotientMap_iff (φ : X →ₑ[σ] X) {x : X} :
-    Quotient.mk (MulAction.orbitRel G X) x ∈ Function.fixedPoints φ.orbitRelQuotientMap ↔
-      φ x ∈ MulAction.orbit G x := by
-  rw [Function.mem_fixedPoints_iff, orbitRelQuotientMap_mk, Quotient.eq, MulAction.orbitRel_apply]
-
-/-- The invariant subset of the points that an equivariant self-map moves inside their orbit. -/
-@[to_additive /-- The invariant subset of the points that an equivariant self-map moves inside their
-orbit. -/]
-def movedInOrbit (p : X →ₑ[σ] X) : SubMulAction G X where
-  carrier := {x | ∃ g : G, g • x = p x}
-  smul_mem' h x := by
-    rintro ⟨g, hg⟩
-    exact ⟨σ h * g * h⁻¹, by rw [map_smulₛₗ, ← hg]; simp [mul_smul]⟩
-
-@[to_additive (attr := simp)]
-theorem mem_movedInOrbit_iff {p : X →ₑ[σ] X} {x : X} :
-    x ∈ p.movedInOrbit ↔ ∃ g : G, g • x = p x :=
-  Iff.rfl
-
-/-- A point lies in `movedInOrbit` exactly when the induced map fixes its orbit. -/
-@[to_additive /-- A point lies in `movedInOrbit` exactly when the induced map fixes its orbit. -/]
-theorem mem_movedInOrbit_iff_orbitRelQuotientMap_mk_eq {p : X →ₑ[σ] X} {x : X} :
-    x ∈ p.movedInOrbit ↔ p.orbitRelQuotientMap (Quotient.mk (MulAction.orbitRel G X) x) =
-      Quotient.mk (MulAction.orbitRel G X) x :=
-  -- Membership in the orbit and in the set of fixed points unfold to the two sides.
-  (p.mk_mem_fixedPoints_orbitRelQuotientMap_iff (x := x)).symm
-
-/-- The orbits of the points that `p` moves inside their orbit are the orbits that `p` maps to
-themselves. -/
-@[to_additive /-- The orbits of the points that `p` moves inside their orbit are the orbits that `p`
-maps to themselves. -/]
-def orbitsMovedInOrbitEquiv (p : X →ₑ[σ] X) :
-    MulAction.orbitRel.Quotient G p.movedInOrbit ≃
-      {ω : MulAction.orbitRel.Quotient G X // p.orbitRelQuotientMap ω = ω} :=
-  (Equiv.subtypeQuotientEquivQuotientSubtype (s₁ := MulAction.orbitRel G X)
-    (s₂ := MulAction.orbitRel G p.movedInOrbit) (· ∈ p.movedInOrbit)
-    (fun ω ↦ p.orbitRelQuotientMap ω = ω) (fun _ ↦ mem_movedInOrbit_iff_orbitRelQuotientMap_mk_eq)
-    fun _ _ ↦ SubMulAction.mem_orbit_subMul_iff).symm
-
-@[to_additive (attr := simp)]
-theorem coe_orbitsMovedInOrbitEquiv_mk (p : X →ₑ[σ] X) (x : p.movedInOrbit) :
-    (p.orbitsMovedInOrbitEquiv (Quotient.mk (MulAction.orbitRel G p.movedInOrbit) x) :
-      MulAction.orbitRel.Quotient G X) = Quotient.mk (MulAction.orbitRel G X) x :=
-  (rfl)
-
-@[to_additive (attr := simp)]
-theorem orbitsMovedInOrbitEquiv_symm_mk (p : X →ₑ[σ] X) (x : X)
-    (hx : p.orbitRelQuotientMap (Quotient.mk (MulAction.orbitRel G X) x) =
-      Quotient.mk (MulAction.orbitRel G X) x) :
-    p.orbitsMovedInOrbitEquiv.symm ⟨Quotient.mk (MulAction.orbitRel G X) x, hx⟩ =
-      Quotient.mk (MulAction.orbitRel G p.movedInOrbit)
-        ⟨x, mem_movedInOrbit_iff_orbitRelQuotientMap_mk_eq.mpr hx⟩ :=
-  (rfl)
-
-end SelfMap
 
 end MulActionHom
 

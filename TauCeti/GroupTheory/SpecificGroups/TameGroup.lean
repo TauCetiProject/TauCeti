@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.GraphOfGroups.Cyclic
 public import TauCeti.GroupTheory.GroupAction.ConjAct.Power
-import TauCeti.GroupTheory.GroupAction.Burnside
 
 /-!
 # Homomorphisms from the tame group
@@ -18,10 +17,7 @@ and the one relation `Fr * τ * Fr⁻¹ = τ ^ q`. A homomorphism to a group `H`
 under the centralizer of `x`, if there is one (`MulAction.stabilizerEquivTransporter` for
 conjugation).
 
-This file proves that the homomorphisms are in bijection with the pairs of a conjugacy class `C` of
-`H` with `C ^ q = C` and an element of `H`. The proof is Burnside's lemma for an equivariant map
-(`MulActionHom.transporterPairsEquiv`), applied to the conjugation action of `H` on itself and the
-`q`-th power map.
+The fibre of evaluation at `τ` over `x` consists of the conjugators from `x` to `x ^ q`.
 
 ## Main declarations
 
@@ -29,7 +25,9 @@ This file proves that the homomorphisms are in bijection with the pairs of a con
   `TauCeti.TameGroup.Fr` and the tame relation.
 * `TauCeti.TameGroup.lift`: the homomorphism with given values at the generators.
 * `TauCeti.TameGroup.homEquiv`: homomorphisms are pairs with the tame relation.
-* `TauCeti.TameGroup.homEquivConjClasses`: the bijection with classes and elements.
+* `TauCeti.TameGroup.frobeniusEquiv`: evaluation at `Fr` on a fixed inertia fibre.
+* `TauCeti.TameGroup.stabilizerEquivFibre`: a choice of conjugator identifies this fibre with
+  the centralizer.
 
 ## References
 
@@ -128,36 +126,49 @@ theorem homEquiv_symm_apply_Fr (p : {p : H × H // p.2 * p.1 * p.2⁻¹ = p.1 ^ 
     (homEquiv q H).symm p (Fr q) = p.val.2 :=
   lift_Fr p.property
 
-variable (H) (q) in
-/-- Homomorphisms from the tame group as the pairs to which `MulActionHom.transporterPairsEquiv`
-applies: the value at `Fr` acts by conjugation. -/
-private def homEquivTransporterPairs :
-    (TameGroup q →* H) ≃
-      {z : H × ConjAct H // z.2 • z.1 = (MulActionHom.id (ConjAct H) (X := H) ^ q) z.1} :=
-  (homEquiv q H).trans <|
-    ((Equiv.refl H).prodCongr ConjAct.toConjAct.toEquiv).subtypeEquiv fun p ↦ by
-      simp [ConjAct.toConjAct_smul]
+/-- On the fibre over `x` of evaluation at `τ`, evaluation at `Fr` gives the conjugators from
+`x` to `x ^ q`. -/
+def frobeniusEquiv (q : ℕ) (x : H) :
+    {f : TameGroup q →* H // f (τ q) = x} ≃ {y : H // y * x * y⁻¹ = x ^ q} where
+  toFun f := ⟨f.val (Fr q), by
+    have h := congrArg f.val (Fr_mul_τ_mul_Fr_inv q)
+    simpa only [map_mul, map_inv, map_pow, f.property] using h⟩
+  invFun y := ⟨lift y.property, lift_τ y.property⟩
+  left_inv f := by
+    apply Subtype.ext
+    apply hom_ext
+    · rw [lift_τ, f.property]
+    · rw [lift_Fr]
+  right_inv y := Subtype.ext (lift_Fr y.property)
 
-private theorem homEquivTransporterPairs_fst (f : TameGroup q →* H) :
-    (homEquivTransporterPairs q H f).val.1 = f (τ q) :=
+@[simp]
+theorem frobeniusEquiv_apply {x : H} (f : {f : TameGroup q →* H // f (τ q) = x}) :
+    (frobeniusEquiv q x f : H) = f.val (Fr q) :=
   (rfl)
 
-variable (H) (q) in
-/-- **Homomorphisms from the tame group by the class of inertia.** They are in bijection with the
-pairs of a conjugacy class that is equal to its `q`-th power and an element of `H`. The class is the
-one of the value at `τ`. The element depends on choices: for a fixed value `x` at `τ`, the values at
-`Fr` form a torsor under the centralizer of `x`. -/
-noncomputable def homEquivConjClasses :
-    (TameGroup q →* H) ≃ {C : ConjClasses H // C ^ q = C} × H :=
-  (homEquivTransporterPairs q H).trans
-    ((MulActionHom.id (ConjAct H) (X := H) ^ q).transporterPairsEquiv.trans
-    ((ConjAct.fixedOrbitsEquivConjClasses H q).prodCongr ConjAct.ofConjAct.toEquiv))
-
-/-- The conjugacy class of a homomorphism `f` from the tame group is the class of `f τ`. -/
 @[simp]
-theorem coe_homEquivConjClasses_fst (f : TameGroup q →* H) :
-    ((homEquivConjClasses q H f).1 : ConjClasses H) = ConjClasses.mk (f (τ q)) := by
-  simp [homEquivConjClasses, homEquivTransporterPairs_fst]
+theorem frobeniusEquiv_symm_apply_Fr {x : H} (y : {y : H // y * x * y⁻¹ = x ^ q}) :
+    ((frobeniusEquiv q x).symm y).val (Fr q) = y.val :=
+  lift_Fr y.property
+
+/-- Given one possible image `y` of Frobenius, the fibre over `x` of evaluation at tame inertia
+is parametrized by the centralizer of `x`. -/
+def stabilizerEquivFibre {x y : H} (h : y * x * y⁻¹ = x ^ q) :
+    MulAction.stabilizer (ConjAct H) x ≃ {f : TameGroup q →* H // f (τ q) = x} :=
+  (ConjAct.stabilizerEquivConjugatorsPow h).trans (frobeniusEquiv q x).symm
+
+@[simp]
+theorem stabilizerEquivFibre_apply_Fr {x y : H} (h : y * x * y⁻¹ = x ^ q)
+    (u : MulAction.stabilizer (ConjAct H) x) :
+    (stabilizerEquivFibre h u).val (Fr q) = y * ConjAct.ofConjAct u.val :=
+  (frobeniusEquiv_symm_apply_Fr (ConjAct.stabilizerEquivConjugatorsPow h u)).trans
+    (ConjAct.coe_stabilizerEquivConjugatorsPow h u)
+
+@[simp]
+theorem stabilizerEquivFibre_symm_apply {x y : H} (h : y * x * y⁻¹ = x ^ q)
+    (f : {f : TameGroup q →* H // f (τ q) = x}) :
+    ((stabilizerEquivFibre h).symm f).val = ConjAct.toConjAct (y⁻¹ * f.val (Fr q)) :=
+  ConjAct.coe_stabilizerEquivConjugatorsPow_symm h (frobeniusEquiv q x f)
 
 end TameGroup
 
