@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Cone
-import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # `M ⊠ P` on homomorphisms of the type `DA` bimodule
