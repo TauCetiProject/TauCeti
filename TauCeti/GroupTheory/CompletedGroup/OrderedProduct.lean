@@ -66,14 +66,6 @@ theorem map {x : ι → completedGroup F} (hx : HasFiniteSupport x)
   intro h
   exact hi (by simp [h])
 
-/-- Compatible isomorphisms preserve finite support at each cutoff. -/
-theorem congr {x : ι → completedGroup F} (hx : HasFiniteSupport x)
-    (e : ∀ k, F.obj (op k) ≃* G.obj (op k))
-    (he : IsCompatible F G OrderHom.id fun k => (e k).toMonoidHom) :
-    HasFiniteSupport (fun i => CompletedGroup.congr e he (x i)) := by
-  simp only [CompletedGroup.congr_apply]
-  exact hx.map OrderHom.id _ he
-
 end HasFiniteSupport
 
 variable [LinearOrder ι] [LinearOrder κ]
@@ -241,14 +233,5 @@ theorem map_orderedProd (ρ : ℕ →o ℕ) (g : ∀ k, F.obj (op (ρ k)) →* G
     apply (hf (ρ k)).mem_toFinset.mpr
     intro he
     exact hi (by simp [he])
-
-/-- Ordered products commute with a compatible isomorphism of towers. -/
-@[simp]
-theorem congr_orderedProd (e : ∀ k, F.obj (op k) ≃* G.obj (op k))
-    (he : IsCompatible F G OrderHom.id fun k => (e k).toMonoidHom)
-    (x : ι → completedGroup F) (hx : HasFiniteSupport x) :
-    congr e he (orderedProd x hx) = orderedProd (fun i => congr e he (x i)) (hx.congr e he) := by
-  simp only [congr_apply]
-  exact map_orderedProd OrderHom.id _ he x hx
 
 end TauCeti.CompletedGroup
