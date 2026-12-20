@@ -498,8 +498,20 @@ theorem blowupLatticeCarrierEquiv_apply (u : RayCycle ω n ι) [Fintype ι] [Mod
         (u.classGroupLattice hN) (-IntegralLattice.unitLattice κ)).symm
         (u.classGroupLatticeCarrierEquiv hN p.1,
           IntegralLattice.unitLatticeCarrierEquiv κ p.2) := by
-  -- The product equivalence lands in the carrier of the defining orthogonal sum.
-  erw [blowupLatticeCarrierEquiv, LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply]
+  rfl
+
+/-- In orthogonal sum coordinates the blow-up pairing is the sum of the two pairings. -/
+theorem integralForm_blowupLattice_sum (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
+    (hN : Module.finrank ℤ N = 2) (κ : Type*) [Fintype κ]
+    (p q : (u.classGroupLattice hN) × ↥(-IntegralLattice.unitLattice κ)) :
+    (u.blowupLattice hN κ).integralForm
+        ((IntegralLattice.orthogonalSumCarrierEquiv
+          (u.classGroupLattice hN) (-IntegralLattice.unitLattice κ)).symm p)
+        ((IntegralLattice.orthogonalSumCarrierEquiv
+          (u.classGroupLattice hN) (-IntegralLattice.unitLattice κ)).symm q) =
+      (u.classGroupLattice hN).integralForm p.1 q.1 +
+        (-IntegralLattice.unitLattice κ).integralForm p.2 q.2 :=
+  IntegralLattice.integralForm_orthogonalSumCarrierEquiv_symm _ _ p q
 
 /-- Under `blowupLatticeCarrierEquiv`, the integral form of `blowupLattice` is
 `blowupIntersectionForm`. -/
@@ -511,8 +523,7 @@ theorem integralForm_blowupLatticeCarrierEquiv (u : RayCycle ω n ι) [Fintype �
         (u.blowupLatticeCarrierEquiv hN κ p) (u.blowupLatticeCarrierEquiv hN κ q) =
       u.blowupIntersectionForm hN κ p q := by
   rw [blowupLatticeCarrierEquiv_apply, blowupLatticeCarrierEquiv_apply]
-  -- The carrier of the blow-up is definitionally the carrier of the orthogonal sum.
-  erw [IntegralLattice.integralForm_orthogonalSumCarrierEquiv_symm]
+  rw [integralForm_blowupLattice_sum]
   simp only [u.integralForm_classGroupLatticeCarrierEquiv hN,
     IntegralLattice.integralForm_neg_apply,
     IntegralLattice.integralForm_unitLatticeCarrierEquiv, blowupIntersectionForm_apply,
@@ -591,8 +602,17 @@ theorem boundaryOrthogonalLatticeCarrierEquiv_apply (u : RayCycle ω n ι) [Fint
         ((u.boundaryOrthogonal hN j).equivMapOfInjective
           (u.blowupLatticeCarrierEquiv hN κ).toLinearMap
           (u.blowupLatticeCarrierEquiv hN κ).injective p) := by
-  -- The image submodule here is boundaryOrthogonalSubmodule by definition.
-  erw [boundaryOrthogonalLatticeCarrierEquiv, LinearEquiv.trans_apply]
+  rfl
+
+/-- In restriction coordinates the boundary pairing is the ambient blow-up pairing. -/
+theorem integralForm_boundaryOrthogonalLattice_restrict (u : RayCycle ω n ι) [Fintype ι]
+    [DecidableEq ι] [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) {κ : Type*} [Fintype κ]
+    (j : κ → ι) (p q : u.boundaryOrthogonalSubmodule hN j) :
+    (u.boundaryOrthogonalLattice hN j).integralForm
+        ((u.blowupLattice hN κ).restrictCarrierEquiv (u.boundaryOrthogonalSubmodule hN j) p)
+        ((u.blowupLattice hN κ).restrictCarrierEquiv (u.boundaryOrthogonalSubmodule hN j) q) =
+      (u.blowupLattice hN κ).integralForm p q :=
+  IntegralLattice.integralForm_restrictCarrierEquiv _ _ p q
 
 /-- Under `boundaryOrthogonalLatticeCarrierEquiv`, the integral form of `boundaryOrthogonalLattice`
 is the restriction of `blowupIntersectionForm`. -/
@@ -604,9 +624,8 @@ theorem integralForm_boundaryOrthogonalLatticeCarrierEquiv (u : RayCycle ω n ι
         (u.boundaryOrthogonalLatticeCarrierEquiv hN j p)
         (u.boundaryOrthogonalLatticeCarrierEquiv hN j q) =
       u.blowupIntersectionForm hN κ p.val q.val := by
-  -- The boundary lattice is the restriction to the transported orthogonal complement.
-  erw [boundaryOrthogonalLatticeCarrierEquiv_apply, boundaryOrthogonalLatticeCarrierEquiv_apply,
-    IntegralLattice.integralForm_restrictCarrierEquiv]
+  rw [boundaryOrthogonalLatticeCarrierEquiv_apply, boundaryOrthogonalLatticeCarrierEquiv_apply]
+  refine (u.integralForm_boundaryOrthogonalLattice_restrict hN j _ _).trans ?_
   simp only [Submodule.coe_equivMapOfInjective_apply, LinearEquiv.coe_toLinearMap,
     integralForm_blowupLatticeCarrierEquiv]
 
