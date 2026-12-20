@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Basic
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level
 public import TauCeti.Analysis.Normed.Field.NormalizedTrace.Galois
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
@@ -38,18 +37,6 @@ local notation "F" => cyclotomicTower p ℚ_[p] (PadicAlgCl p)
 
 local notation "Ω" => PadicAlgCl p
 local notation "K" => padicCyclotomicField p Ω
-
-/-- The subspace of `Y` killed by the normalized trace to the given finite level. -/
-noncomputable def normalizedTraceToLevelKerWithin (n : ℕ) (Y : Submodule ℚ_[p] Ω) :
-    Submodule ℚ_[p] Ω :=
-  Y ⊓ ((normalizedTrace (K n) Ω).restrictScalars ℚ_[p]).ker
-
-/-- Membership in the restricted kernel consists of subspace membership and trace zero. -/
-@[simp]
-theorem mem_normalizedTraceToLevelKerWithin_iff (n : ℕ) (Y : Submodule ℚ_[p] Ω) {x : Ω} :
-    x ∈ normalizedTraceToLevelKerWithin p n Y ↔
-      x ∈ Y ∧ normalizedTrace (K n) Ω x = 0 := by
-  simp [normalizedTraceToLevelKerWithin]
 
 /-- The subspace of the full algebraic cyclotomic tower killed by the normalized trace
 to the given finite level. -/
@@ -89,11 +76,6 @@ theorem normalizedTraceToLevel_apply_of_mem (n : ℕ) (x : F) (hx : (x : Ω) ∈
     normalizedTraceToLevel p n x = ⟨x, hx⟩ := by
   rw [normalizedTraceToLevel_apply]
   exact Subtype.ext (Algebra.normalizedTrace_eq_self_of_mem hx)
-
-/-- The bounded trace kernel is the trace-zero part of the cyclotomic tower. -/
-theorem mem_ker_normalizedTraceToLevel_iff (n : ℕ) {x : F} :
-    x ∈ (normalizedTraceToLevel p n).ker ↔ normalizedTrace (K n) Ω (x : Ω) = 0 := by
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, normalizedTraceToLevel_apply]
 
 /-- The normalized trace to level `n` on the completed cyclotomic tower. -/
 @[expose] noncomputable def normalizedTraceCompletionToLevel (n : ℕ) :

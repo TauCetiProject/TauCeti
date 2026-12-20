@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Operator.Completion
 public import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Completion
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.LevelCompletion
-public import TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Galois
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Field.NormalizedTrace.KernelSurjectivity
 import TauCeti.FieldTheory.Trace
@@ -85,9 +84,14 @@ theorem exists_sub_eq_of_mem_cyclotomicTower_of_normalizedTrace_eq_zero (n : ℕ
     {x : Ω} (hx : x ∈ cyclotomicTower p ℚ_[p] Ω)
     (h0 : normalizedTrace (K n) Ω x = 0) :
     ∃ y ∈ cyclotomicTower p ℚ_[p] Ω, normalizedTrace (K n) Ω y = 0 ∧ σ y - y = x := by
-  obtain ⟨m, hm⟩ := (mem_cyclotomicTower_iff_exists_mem p Ω).mp hx
-  obtain ⟨y, hy, hy0, he⟩ := exists_sub_eq_of_mem_of_normalizedTrace_eq_zero p n m hσ hm h0
-  exact ⟨y, (mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨m, hy⟩, hy0, he⟩
+  refine (K n).exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finiteDimensional_cover F σ
+    (fun a ↦ apply_eq_self_of_mem p Ω (hσ.apply_compatibleCyclotomicRoot_eq_self p) a.property)
+    K (fun m _ hz ↦ (mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨m, hz⟩)
+    (fun _ hz ↦ (mem_cyclotomicTower_iff_exists_mem p Ω).mp hz)
+    (fun m _ hz ↦ apply_mem p Ω m σ hz) ?_ hx h0
+  intro z hz htrace hzero
+  have hbound := norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero p n hσ hz htrace
+  simpa [hzero] using hbound
 
 private theorem exists_normalizedTraceToLevelKerSub (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hσ : IsSuccessiveGenerator p n σ) :
