@@ -11,6 +11,7 @@ public import Mathlib.Topology.LocallyClosed
 import Mathlib.GroupTheory.GroupAction.Blocks
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Quotient
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Closed orbits and subgroups of finite index
@@ -53,28 +54,12 @@ theorem isClosed_orbit_of_isClosed_orbit_subgroup [K.FiniteIndex] (x : X)
   rw [orbit_eq_iUnion_out_smul_orbit_subgroup K x]
   exact isClosed_iUnion_of_finite fun q ↦ h.smul q.out
 
-/-- A locally closed orbit of a group is closed if the closure of the orbit through each point of
-its closure contains the starting point. -/
-private theorem isClosed_orbit_of_forall_mem_closure {x : X} (hx : IsLocallyClosed (orbit G x))
-    (h : ∀ y ∈ _root_.closure (orbit G x), x ∈ _root_.closure (orbit G y)) :
-    IsClosed (orbit G x) := by
-  have hB : IsClosed (_root_.closure (orbit G x) \ orbit G x) := by
-    simpa only [coborder, isOpen_compl_iff] using hx.isOpen_coborder
-  refine isClosed_of_closure_subset fun y hy ↦ by_contra fun hyx ↦ ?_
-  -- The orbit of `y` lies in the closed set `closure (G • x) \ G • x`, and so does `x`.
-  have hsub : orbit G y ⊆ _root_.closure (orbit G x) \ orbit G x := by
-    rintro _ ⟨g, rfl⟩
-    refine ⟨smul_closure_orbit_subset g x (Set.smul_mem_smul_set hy), fun hg ↦ hyx ?_⟩
-    simpa only [inv_smul_smul] using mem_orbit_of_mem_orbit g⁻¹ hg
-  exact (_root_.closure_minimal hsub hB (h y hy)).2 (mem_orbit_self x)
-
 /-- For a normal subgroup `N` of finite index and two points `z`, `y` of one `G`-orbit, if `y` lies
 in the closure of `N • z`, then `z` lies in the closure of `N • y`. -/
 private theorem mem_closure_orbit_comm_of_normal (N : Subgroup G) [N.Normal] [N.FiniteIndex]
     {y z : X} (hyz : y ∈ orbit G z) (hy : y ∈ _root_.closure (orbit N z)) :
     z ∈ _root_.closure (orbit N y) := by
   obtain ⟨g, rfl⟩ := hyz
-  have : ContinuousConstSMul N X := ⟨fun n ↦ continuous_const_smul (n : G)⟩
   -- The closure `C` of `N • z` satisfies `g • C ⊆ C`, since `g • C` is the closure of `N • g • z`.
   have hC : _root_.closure (orbit N (g • z)) = g • _root_.closure (orbit N z) := by
     rw [← smul_orbit_eq_orbit_smul, closure_smul]
@@ -104,8 +89,7 @@ private theorem mem_closure_orbit_comm_of_normal (N : Subgroup G) [N.Normal] [N.
 orbit `G • x` is closed, then `K • x` is closed. -/
 theorem isClosed_orbit_subgroup_of_isLocallyClosed_of_isClosed_orbit [K.FiniteIndex] (x : X)
     (hK : IsLocallyClosed (orbit K x)) (hG : IsClosed (orbit G x)) : IsClosed (orbit K x) := by
-  have : ContinuousConstSMul K X := ⟨fun k ↦ continuous_const_smul (k : G)⟩
-  refine isClosed_orbit_of_forall_mem_closure hK fun y hy ↦ ?_
+  refine TauCeti.isClosed_orbit_of_isLocallyClosed_of_forall_mem_closure hK fun y hy ↦ ?_
   have hyG : y ∈ orbit G x := _root_.closure_minimal (orbit_subgroup_subset K x) hG hy
   -- The orbit `K • x` is the finite union of the translates `k • (N • x) = N • (k • x)`, where `N`
   -- is the normal core of `K`.
