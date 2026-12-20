@@ -443,13 +443,23 @@ def differentialFormsToPushforwardPresheaf (p : ℕ) :
     exact ((Scheme.Modules.sectionsBasePresheafFunctor R).map
       (differentialFormsToPushforward R j p)).app W ≫
       ModuleCat.ofHom (Y := Γ(differentialForms R (U ↘ Spec (.of R)) p, j ⁻¹ᵁ W.unop))
-        { toFun := id
-          map_add' := fun _ _ ↦ rfl
-          map_smul' := Scheme.Modules.pushforward_baseRingToStructurePresheaf_smul R j
-            (differentialForms R (U ↘ Spec (.of R)) p) W.unop }
+        (Scheme.Modules.pushforwardSectionsBaseLinearEquiv R j
+          (differentialForms R (U ↘ Spec (.of R)) p) W.unop).toLinearMap
   naturality W V i := by
     ext x
-    exact (differentialFormsToPushforward R j p).naturality_apply i.unop x
+    refine (Scheme.Modules.pushforwardSectionsBaseLinearEquiv_apply R j
+      (differentialForms R (U ↘ Spec (.of R)) p) V.unop _).trans ?_
+    refine ((differentialFormsToPushforward R j p).naturality_apply i.unop x).trans ?_
+    exact congrArg ((differentialForms R (U ↘ Spec (.of R)) p).presheaf.map
+      ((Opens.map j.base).op.map i)) (Scheme.Modules.pushforwardSectionsBaseLinearEquiv_apply
+        R j (differentialForms R (U ↘ Spec (.of R)) p) W.unop _).symm
+
+@[simp↓] theorem differentialFormsToPushforwardPresheaf_app_apply (p : ℕ) (W : X.Opensᵒᵖ)
+    (x : Γ(differentialForms R (X ↘ Spec (.of R)) p, W.unop)) :
+    ((differentialFormsToPushforwardPresheaf R j p).app W).hom x =
+      (differentialFormsToPushforward R j p).app W.unop x :=
+  Scheme.Modules.pushforwardSectionsBaseLinearEquiv_apply R j
+    (differentialForms R (U ↘ Spec (.of R)) p) W.unop _
 
 /-- The presheaf pullback of forms commutes with the de Rham differential. -/
 @[reassoc]
@@ -458,6 +468,9 @@ theorem differentialFormsToPushforwardPresheaf_comp_differentialFormsD (p : ℕ)
         Functor.whiskerLeft (Opens.map j.base).op (differentialFormsD R U p) =
       differentialFormsD R X p ≫ differentialFormsToPushforwardPresheaf R j (p + 1) := by
   ext W x
+  simp only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply]
+  erw [differentialFormsToPushforwardPresheaf_app_apply R j p W x,
+    differentialFormsToPushforwardPresheaf_app_apply R j (p + 1) W]
   exact differentialFormsDApp_toPushforward R j p W.unop x
 
 /-- Pullback of differential forms as a morphism to the pushed-forward de Rham complex. -/
