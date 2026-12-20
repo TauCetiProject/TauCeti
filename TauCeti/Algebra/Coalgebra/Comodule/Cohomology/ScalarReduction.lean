@@ -25,7 +25,9 @@ in the next degree if it is also `r`-power torsion, for example if it vanishes a
 `r`.
 
 When `H` is the coordinate algebra of a reductive group over `ℤ_ℓ` and `r = ℓ`, these statements
-pass from the rational cohomology over the residue field to the rational cohomology over `ℤ_ℓ`.
+apply to the cohomology `Hⁿ(H, M / ℓM)`, which is computed over `ℤ_ℓ`. Their application to the
+cohomology over the residue field `𝔽_ℓ` also needs the identification of `Hⁿ(H, M / ℓM)` with the
+cohomology of `M / ℓM` as a comodule over `H / ℓH`. This file does not prove this identification.
 
 ## Main results
 
