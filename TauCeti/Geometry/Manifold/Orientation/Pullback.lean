@@ -390,8 +390,7 @@ theorem eventually_isOrientationReversingAt {f : M → M'} {a : M} (hf : ContMDi
 
 /-- **Orientation preservation extends to the closure.** A map `f` that is `C¹` with invertible
 derivative at a point `a` of the closure of `s` preserves the orientations `o` and `o'` at `a` once
-it preserves them at every point of `s`: otherwise it would reverse them near `a`, in particular at
-a point of `s`. -/
+it preserves them at every point of `s`. -/
 theorem isOrientationPreservingAt_of_mem_closure {f : M → M'} {s : Set M} {a : M}
     (ha : a ∈ closure s) (hf : ContMDiffAt I I' 1 f a) (hd : (mfderiv I I' f a).IsInvertible)
     {o : Orientation I M ι} {o' : Orientation I' M' ι}

@@ -46,9 +46,7 @@ product preserves them.
 
 * `TauCeti.BoundaryPushout.isOrientationPreservingAt_orientation_inl`,
   `TauCeti.BoundaryPushout.isOrientationPreservingAt_orientation_inr`: the inclusions of `M` and
-  `N` preserve orientations from `o₁` and `o₂` at every point, boundary points included: they do
-  so at the dense interior points and their derivatives are invertible
-  (`TauCeti.Manifold.Orientation.isOrientationPreservingAt_of_mem_closure`).
+  `N` preserve orientations from `o₁` and `o₂` at every point, boundary points included.
 * `TauCeti.BoundaryPushout.isOrientationPreservingAt_orientation_seamCollar`: the seam collar
   preserves orientations from the seam orientation.
 * `TauCeti.BoundaryPushout.eq_orientation_iff`: the glued orientation is the only one for which the
@@ -446,8 +444,8 @@ private theorem isOrientationPreservingAt_orientation_inl_of_mem_interior {x : M
 
 omit [IsManifold (𝓡∂ (n + 1)) 1 M] [IsManifold (𝓡∂ (n + 1)) 1 N] in
 include hk in
-/-- The derivative of the inclusion of `M` into `M ∪_e N` is invertible at every point: it is
-injective, as the inclusion is a smooth embedding, and the dimensions agree. -/
+/-- The derivative of the inclusion of `M` into `M ∪_e N` is invertible at every
+point. -/
 private theorem isInvertible_mfderiv_inl (x : M) :
     letI := chartedSpace c d e
     (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1))
@@ -459,8 +457,7 @@ private theorem isInvertible_mfderiv_inl (x : M) :
         (ENat.one_le_iff_ne_zero_withTop.mp hk) x
 
 /-- The inclusion of `M` into `M ∪_e N` preserves orientations from `o₁` to the glued
-orientation, at every point: it does so at the interior points, which are dense, and its
-derivative is invertible everywhere. -/
+orientation, at every point. -/
 theorem isOrientationPreservingAt_orientation_inl (x : M) :
     letI := chartedSpace c d e
     haveI := (isManifold c d e).of_le hk
@@ -494,8 +491,8 @@ private theorem isOrientationPreservingAt_orientation_inr_of_mem_interior {y : N
 
 omit [IsManifold (𝓡∂ (n + 1)) 1 M] [IsManifold (𝓡∂ (n + 1)) 1 N] in
 include hk in
-/-- The derivative of the inclusion of `N` into `M ∪_e N` is invertible at every point: it is
-injective, as the inclusion is a smooth embedding, and the dimensions agree. -/
+/-- The derivative of the inclusion of `N` into `M ∪_e N` is invertible at every
+point. -/
 private theorem isInvertible_mfderiv_inr (y : N) :
     letI := chartedSpace c d e
     (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1))
@@ -507,8 +504,7 @@ private theorem isInvertible_mfderiv_inr (y : N) :
         (ENat.one_le_iff_ne_zero_withTop.mp hk) y
 
 /-- The inclusion of `N` into `M ∪_e N` preserves orientations from `o₂` to the glued
-orientation, at every point: it does so at the interior points, which are dense, and its
-derivative is invertible everywhere. -/
+orientation, at every point. -/
 theorem isOrientationPreservingAt_orientation_inr (y : N) :
     letI := chartedSpace c d e
     haveI := (isManifold c d e).of_le hk
