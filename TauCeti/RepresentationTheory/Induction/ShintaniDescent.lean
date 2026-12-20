@@ -12,7 +12,7 @@ import TauCeti.RepresentationTheory.Induction.TwistedRoot
 /-!
 # Shintani descent commutes with induction
 
-Let a finite group `Q` act on a finite group `N` through `φ : Q →* MulAut N`, let `σ : Q`, and let
+Let a group `Q` act on a finite group `N` through `φ : Q →* MulAut N`, let `σ : Q`, and let
 `ρ` be a twisted root function for `σ` (`MonoidHom.IsTwistedRoot`), so that the roots
 `inl (ρ γ) * inr σ` of the points `γ` fixed by `φ σ` parametrize the coset of `σ` in `N ⋊[φ] Q` up
 to conjugation by `N`. A function on `N ⋊[φ] Q` descends to a function on the fixed points `N^σ`
@@ -20,10 +20,11 @@ when its value at every `g` over `σ` is the value at `γ` with `g ^ orderOf σ 
 (`MonoidHom.DescendsOnCoset`).
 
 Let `B` be a subgroup of `N` stable under the action of `Q` that contains the root `ρ γ` of each of
-its fixed points `γ`, and let `P = B ⋊ Q`, the subgroup of the elements `g` with `g.left ∈ B`. This
-file proves that descent commutes with induction: if a class function `Ψ` on `P` descends over the
-coset of `σ` to `X` on the fixed points `B^σ = B ∩ N^σ`, then the class function induced from `Ψ`
-on `N ⋊[φ] Q` descends to the class function induced from `X` on `N^σ`.
+its fixed points `γ`, and let `P = B ⋊ Q` be the finite-index subgroup of `N ⋊[φ] Q` consisting of
+the elements `g` with `g.left ∈ B`. This file proves that descent commutes with induction: if a
+class function `Ψ` on `P` descends over the coset of `σ` to `X` on the fixed points
+`B^σ = B ∩ N^σ`, then the class function induced from `Ψ` on `N ⋊[φ] Q` descends to the class
+function induced from `X` on `N^σ`.
 
 In Shintani descent `N = GL_n(k')`, `Q = Gal(k'/k)` for finite fields `k ⊆ k'`, `N^σ = GL_n(k₀)`
 for the fixed field `k₀` of `σ`, and `B` is a group of block upper triangular matrices, whose
@@ -64,14 +65,14 @@ variable {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} {σ : Q}
   {B : Subgroup N} {P : Subgroup (N ⋊[φ] Q)} {Ψ : P → k}
   {X : B.subgroupOf (TauCeti.fixedSubgroup (φ σ).toMonoidHom) → k}
 
-/-- **Shintani descent commutes with induction.** Let `N` and `Q` be finite, `ρ` a twisted root
-function for `σ`, `B` a subgroup of `N` that contains `ρ γ` for every fixed point `γ ∈ B`, and `P`
-a subgroup of `N ⋊[φ] Q` whose elements are the `g` with `g.left ∈ B` (so `P = B ⋊ Q`). Let `Ψ` be
-a class function on `P` that descends over the coset of `σ` to `X` on `B ∩ N^σ`: `Ψ g = X γ`
-whenever `g` lies over `σ` and `g ^ orderOf σ = inl γ`. Then the class function induced from `Ψ`
-on `N ⋊[φ] Q` descends over the coset of `σ` to the class function induced from `X` on `N^σ`.
--/
-theorem descendsOnCoset_indClassFun [Finite N] [Finite Q]
+/-- **Shintani descent commutes with induction.** Let `N` be finite, `ρ` a twisted root function
+for `σ`, `B` a subgroup of `N` that contains `ρ γ` for every fixed point `γ ∈ B`, and `P` a
+finite-index subgroup of `N ⋊[φ] Q` whose elements are the `g` with `g.left ∈ B` (so `P = B ⋊ Q`).
+Let `Ψ` be a class function on `P` that descends over the coset of `σ` to `X` on `B ∩ N^σ`:
+`Ψ g = X γ` whenever `g` lies over `σ` and `g ^ orderOf σ = inl γ`. Then the class function induced
+from `Ψ` on `N ⋊[φ] Q` descends over the coset of `σ` to the class function induced from `X` on
+`N^σ`. -/
+theorem descendsOnCoset_indClassFun [Finite N] [P.FiniteIndex]
     (h : φ.IsTwistedRoot σ ρ)
     (hρ : ∀ γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom, (γ : N) ∈ B → ρ γ ∈ B)
     (hP : ∀ g, g ∈ P ↔ g.left ∈ B) (hΨ : ∀ y c : P, Ψ (c * y * c⁻¹) = Ψ y)
