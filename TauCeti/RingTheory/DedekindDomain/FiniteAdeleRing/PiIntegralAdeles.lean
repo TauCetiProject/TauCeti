@@ -81,7 +81,6 @@ theorem mem_comap_piIntegralAdeles {m : Type*} [Fintype ι]
     mem_piIntegralAdeles]
 
 /-- Multiplying by a unit of `Ô` keeps `Ôⁱ`: `u x ∈ Ôⁱ` exactly when `x ∈ Ôⁱ`. -/
-@[simp]
 theorem _root_.Units.smul_mem_piIntegralAdeles_iff (u : (integralAdeles R K)ˣ)
     (x : ι → FiniteAdeleRing R K) :
     u • x ∈ piIntegralAdeles R K ι ↔ x ∈ piIntegralAdeles R K ι := by
