@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Sub
 import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Configuration
+import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
@@ -103,6 +104,12 @@ instance [SFinite μ] (n : ℕ) : SFinite (factorialMeasure μ n) := by
     rw [factorialMeasure_succ]
     exact sfinite_of_absolutelyContinuous (absolutelyContinuous_of_le sub_le)
 
+/-- Factorial powers of a finite measure are finite. -/
+instance [IsFiniteMeasure μ] (n : ℕ) : IsFiniteMeasure (factorialMeasure μ n) := by
+  induction n with
+  | zero => rw [factorialMeasure_zero]; infer_instance
+  | succ n ih => rw [factorialMeasure_succ]; infer_instance
+
 /-- The first factorial power is `μ` itself, carried to the one-entry tuples. -/
 @[simp]
 theorem factorialMeasure_one [SFinite μ] : factorialMeasure μ 1 = μ.map fun x _ ↦ x := by
@@ -176,6 +183,32 @@ theorem factorialMeasure_sum_dirac {ι : Type*} [Fintype ι] (x : ι → X) (n :
       Finset.sum_add_distrib, Measure.add_sub_cancel,
       Fintype.sum_embedding_snoc n fun τ ↦ dirac (x ∘ τ)]
     simp only [y, Fin.comp_snoc]
+
+/-- For a finite counting measure, the extensions repeating an entry of a factorial tuple
+are dominated by all extensions. Thus the subtraction in the factorial recursion removes
+exactly these occurrences. -/
+theorem IsIntegerValued.sum_map_factorialMeasure_le {μ : Measure X}
+    [MeasurableSpace.CountablyGenerated X]
+    [IsFiniteMeasure μ] (hμ : μ.IsIntegerValued) (n : ℕ) :
+    (∑ j : Fin n, (μ.factorialMeasure n).map
+      (fun x ↦ Fin.snoc (α := fun _ ↦ X) x (x j))) ≤
+      ((μ.factorialMeasure n).prod μ).map
+        (fun p ↦ Fin.snoc (α := fun _ ↦ X) p.1 p.2) := by
+  classical
+  obtain ⟨k, x, rfl⟩ := hμ.exists_eq_sum_fin_dirac
+  simp_rw [factorialMeasure_sum_dirac]
+  simp_rw [map_finset_sum' (measurable_finSnoc_apply_self _).aemeasurable,
+    map_dirac' (measurable_finSnoc_apply_self _)]
+  rw [Finset.sum_comm]
+  conv_rhs =>
+    rw [← sum_fintype, ← sum_fintype, prod_sum,
+      map_sum (measurable_finSnoc _).aemeasurable, sum_fintype, Fintype.sum_prod_type]
+  simp_rw [dirac_prod_dirac, map_dirac' (measurable_finSnoc _)]
+  refine Finset.sum_le_sum fun σ _ ↦ ?_
+  simp only [Function.comp_apply]
+  rw [← Finset.sum_map Finset.univ σ
+    (fun i ↦ dirac (Fin.snoc (α := fun _ ↦ X) (x ∘ σ) (x i)))]
+  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ ↦ Measure.zero_le _
 
 /-- The `n`th factorial power of `∑ᵢ δ_{xᵢ}` gives a measurable set `s` of tuples the number of
 injective tuples `σ` of indices with `x ∘ σ ∈ s`. -/

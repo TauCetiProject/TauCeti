@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.FactorialMeasure
+public import TauCeti.MeasureTheory.Measure.FactorialMeasure.Measurable
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 import TauCeti.MeasureTheory.Measure.PointMeasure.Tuple
 
@@ -20,6 +20,10 @@ the factorial count moment `∏ⱼ ξ(Bⱼ)^{(nⱼ)}` (`TauCeti.PointMeasure.fac
 injective tuple of the `ξ(Bⱼ)` points there. This identity is what turns the factorial moment
 measures `B ↦ 𝔼 N⁽ⁿ⁾(B)` of a point process into the factorial moments of its counts.
 
+On a sigma-compact Hausdorff space with a countably generated sigma-algebra and measurable
+open sets, factorial powers are measurable functions of the point measure. In particular,
+this applies to locally compact Polish spaces with their Borel sigma-algebras.
+
 The proof restricts `ξ` to the union `W` of the windows, which is a finite integer-valued measure
 and hence, on a standard Borel space, a finite sum of point masses; the factorial powers commute
 with the restriction to `Wⁿ`, and the injective tuples into disjoint windows are counted cell by
@@ -30,6 +34,8 @@ cell.
 * `TauCeti.PointMeasure.factorialMeasure_pi_eq_factorialCountMoment`: on products of disjoint
   measurable windows of finite mass, the factorial power of a point measure is the factorial
   count moment.
+* `TauCeti.PointMeasure.measurable_factorialMeasure`: measurability of factorial powers on the
+  point-measure carrier.
 
 ## References
 
@@ -47,6 +53,16 @@ open scoped ENNReal
 namespace TauCeti.PointMeasure
 
 variable {S : Type*} [TopologicalSpace S] [MeasurableSpace S]
+
+/-- Factorial powers are measurable functions of a point measure on a sigma-compact Hausdorff
+space with measurable open sets and a countably generated sigma-algebra. -/
+@[fun_prop]
+theorem measurable_factorialMeasure [T2Space S] [SigmaCompactSpace S]
+    [OpensMeasurableSpace S] [MeasurableSpace.CountablyGenerated S] (n : ℕ) :
+    Measurable fun ξ : PointMeasure S ↦ (ξ : Measure S).factorialMeasure n :=
+  measurable_toMeasure.factorialMeasure_of_cover (fun ξ ↦ ξ.isIntegerValued)
+    (compactCovering S) (fun k ↦ (isCompact_compactCovering S k).measurableSet)
+    (iUnion_compactCovering S) (fun _ k ↦ (isCompact_compactCovering S k).measure_ne_top) n
 
 /-- **Factorial powers on disjoint windows.** On the product `B_{c 0} × ⋯ × B_{c (n - 1)}` of
 pairwise disjoint measurable windows of finite mass, the `n`th factorial power of an s-finite point

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
 import TauCeti.SetTheory.Cardinal.Finite
+import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 
 /-!
 # Atomic decomposition of integer-valued measures
@@ -30,7 +31,9 @@ for some `κ : ℕ∞` (`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_ite
 They can also be indexed by the naturals below the total mass
 (`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_dirac_lt_floor`), so that a finite one is
 the sum `∑ᵢ δ_{xᵢ}` over a finite tuple `x : Fin k → X`
-(`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_fin_dirac`).
+(`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_fin_dirac`). The finite representation
+requires only a countably generated measurable space: Boolean coordinates reduce it to the
+standard Borel case, and its atoms lift to representatives in the original space.
 An integer-valued measure has finitely many atoms in a set of finite mass
 (`MeasureTheory.Measure.IsIntegerValued.finite_inter_positiveSingletons`). On a standard Borel
 space a σ-finite one has finite mass in every set with finitely many atoms
@@ -174,18 +177,42 @@ theorem IsIntegerValued.exists_eq_sum_dirac_lt_floor [StandardBorelSpace X] [Sig
     ((ENat.card_subtype_natCast_lt _).trans hcard)
   exact ⟨f ∘ e, hsum.trans (Measure.sum_comp_equiv e _).symm⟩
 
-/-- A finite integer-valued measure on a standard Borel space is the sum of the Dirac measures at
-the entries of a finite tuple, one entry for each unit of mass. -/
-theorem IsIntegerValued.exists_eq_sum_fin_dirac [StandardBorelSpace X] [IsFiniteMeasure μ]
+/-- A finite integer-valued measure on a countably generated measurable space is the sum of the
+Dirac measures at the entries of a finite tuple, one entry for each unit of mass. Points need not
+be measurably distinguishable. -/
+theorem IsIntegerValued.exists_eq_sum_fin_dirac [MeasurableSpace.CountablyGenerated X]
+    [IsFiniteMeasure μ]
     (hμ : μ.IsIntegerValued) : ∃ (k : ℕ) (x : Fin k → X), μ = ∑ i, dirac (x i) := by
-  obtain ⟨x, hx⟩ := hμ.exists_eq_sum_dirac_lt_floor
-  obtain ⟨k, hk⟩ := hμ.exists_eq_natCast MeasurableSet.univ (measure_lt_top μ univ)
-  let e : Fin k ≃ {n : ℕ // (n : ℕ∞) < ENat.floor (μ univ)} :=
+  classical
+  -- The Boolean coordinates encode every measurable set, even without separating points.
+  obtain ⟨f, hf, hm⟩ := Set.Countable.exists_measurable_comap_eq_generateFrom
+    (MeasurableSpace.countable_countableGeneratingSet (α := X))
+      (fun _ hs ↦ MeasurableSpace.measurableSet_countableGeneratingSet hs)
+  rw [MeasurableSpace.generateFrom_countableGeneratingSet] at hm
+  let ν := μ.map f
+  obtain ⟨y, hy⟩ := (hμ.map (f := f)).exists_eq_sum_dirac_lt_floor
+  obtain ⟨k, hk⟩ := (hμ.map (f := f)).exists_eq_natCast MeasurableSet.univ
+    (measure_lt_top ν univ)
+  let e : Fin k ≃ {n : ℕ // (n : ℕ∞) < ENat.floor (ν univ)} :=
     Fin.equivSubtype.trans (Equiv.subtypeEquivRight fun n ↦ by
       rw [hk, ← ENat.toENNReal_coe, ENat.floor_natCast, Nat.cast_lt])
-  refine ⟨k, x ∘ e, ?_⟩
-  rw [← sum_fintype]
-  exact hx.trans (Measure.sum_comp_equiv e _).symm
+  let z := y ∘ e
+  have hz : μ.map f = ∑ i, dirac (z i) := by
+    rw [← sum_fintype]
+    exact hy.trans (Measure.sum_comp_equiv e _).symm
+  -- Positive-mass atoms of the image lie in the range, so lift each occurrence.
+  have hrange (i : Fin k) : ∃ x, f x = z i := by
+    have hpos : μ.map f {z i} ≠ 0 := by
+      have hle : dirac (z i) ≤ μ.map f := hz ▸ Finset.single_le_sum
+        (fun j _ ↦ Measure.zero_le (dirac (z j))) (Finset.mem_univ i)
+      exact ne_zero_of_lt ((by simp : (0 : ℝ≥0∞) < dirac (z i) {z i}).trans_le (hle _))
+    rw [map_apply hf (measurableSet_singleton _)] at hpos
+    exact nonempty_of_measure_ne_zero hpos
+  choose x hx using hrange
+  refine ⟨k, x, Measure.ext fun A hA ↦ ?_⟩
+  obtain ⟨B, hB, rfl⟩ := hm ▸ hA
+  rw [← map_apply hf hB, hz]
+  simp [dirac_apply' _ hB, dirac_apply' _ (hf hB), indicator_apply, hx]
 
 /-- A σ-finite integer-valued measure on a standard Borel space is a sum of a sequence
 of Dirac occurrences. Missing indices contribute zero and repeated locations retain
