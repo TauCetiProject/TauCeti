@@ -139,29 +139,16 @@ theorem freeHomEquiv_symm_apply (f : {f : A ⊗[R] V →ₗ[A] N // IsHopfModule
 theorem freeHomEquiv_comp (g : Comodule.Hom R H W N) (h : Comodule.Hom R H V W) :
     (freeHomEquiv A (g.comp h) : A ⊗[R] V →ₗ[A] N) =
       (freeHomEquiv A g : A ⊗[R] W →ₗ[A] N) ∘ₗ h.toLinearMap.baseChange A :=
-  TensorProduct.AlgebraTensorModule.curry_injective <|
-    LinearMap.ext_ring <| LinearMap.ext fun v ↦ by simp
+  LinearMap.liftBaseChange_comp A g.toLinearMap h.toLinearMap
 
 /-- The universal property is natural in the relative Hopf module. -/
 theorem comp_freeHomEquiv [IsRelativeHopfModule R H A P] (φ : N →ₗ[A] P) (ψ : Comodule.Hom R H N P)
     (h : ∀ n, ψ n = φ n) (g : Comodule.Hom R H V N) :
     φ ∘ₗ (freeHomEquiv A g : A ⊗[R] V →ₗ[A] N) = freeHomEquiv A (ψ.comp g) :=
-  TensorProduct.AlgebraTensorModule.curry_injective <|
-    LinearMap.ext_ring <| LinearMap.ext fun v ↦ by simp [h]
+  (LinearMap.comp_liftBaseChange A g.toLinearMap φ).trans
+    (congrArg (LinearMap.liftBaseChange A) (LinearMap.ext fun v ↦ (h (g v)).symm))
 
 end Lift
-
-/-- The image of the `A`-linear extension of `g` is the `A`-submodule that the image of `g`
-generates. -/
-theorem range_liftBaseChange (g : V →ₗ[R] N) :
-    LinearMap.range (g.liftBaseChange A) = Submodule.span A (Set.range g) := by
-  refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
-  · rintro _ ⟨x, rfl⟩
-    induction x with
-    | add x y hx hy => exact map_add (g.liftBaseChange A) x y ▸ add_mem hx hy
-    | tmul a v => exact Submodule.smul_mem _ a (Submodule.subset_span ⟨v, rfl⟩)
-  · rintro _ ⟨v, rfl⟩
-    exact ⟨1 ⊗ₜ v, by simp⟩
 
 /-- **Finite representations generate.** Let `H` be projective over `R`. A relative Hopf module `N`
 that is finitely generated over `A` has a subcomodule `V` that is finitely generated over `R` such
@@ -174,7 +161,7 @@ theorem exists_finite_subcomodule_surjective_freeHomEquiv [Module.Projective R H
   obtain ⟨V, hV, hsV⟩ := Subcomodule.exists_finite_subcomodule_of_setFinite (R := R) (C := H)
     s.finite_toSet
   refine ⟨V, hV, LinearMap.range_eq_top.mp (top_le_iff.mp ?_)⟩
-  rw [coe_freeHomEquiv_apply, range_liftBaseChange, ← hs]
+  rw [coe_freeHomEquiv_apply, LinearMap.range_liftBaseChange, ← hs]
   exact Submodule.span_mono fun n hn ↦ ⟨⟨n, hsV hn⟩, by simp⟩
 
 end TauCeti.IsRelativeHopfModule
