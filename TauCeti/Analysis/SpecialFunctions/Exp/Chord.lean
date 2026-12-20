@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # The chord of the real exponential
@@ -22,9 +26,12 @@ By convexity, the real exponential lies below its chord over an interval.
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
 * `Real.chord_exp_mul_le_one`: for `0 ≤ a * b`, the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is
   at most `1`.
+* `Real.expChordIntercept`, `Real.expChordSlope`, `Real.measurable_expChordIntercept`,
+  `Real.measurable_expChordSlope`: the intercept and slope of the piecewise affine chord of
+  `t ↦ exp (d t)` over `[c₁, c₂]`, and their Borel measurability.
 * `Real.exp_mul_le_add_mul_and_add_mul_le_exp_mul`, `Real.exists_chord_exp_mul`: for all real `c₁`,
-  `c₂` an explicit piecewise affine function lies above `t ↦ exp (d t)` on `[c₁, c₂]` and below
-  it outside `(c₁, c₂)`.
+  `c₂`, the piecewise affine chord `t ↦ expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t`
+  lies above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
 * `Real.exists_chord_mul_exp_add_mul_exp`: for `a < b < c` and `c₁ ≤ c₂` a positive combination of
   `exp (a t)` and `exp (c t)` lies below `exp (b t)` on `[c₁, c₂]` and above it outside `(c₁, c₂)`.
 
@@ -108,25 +115,52 @@ theorem chord_exp_mul_le_one {a b : ℝ} (hab : 0 ≤ a * b) (t : ℝ) :
     convert h using 2
     ring
 
+/-- The intercept `k₀` of the piecewise affine chord `t ↦ k₀ + k₁ t` of `t ↦ exp (d * t)` over
+`[c₁, c₂]`: the secant intercept through `(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))` for
+`c₁ < c₂`, the tangent intercept at `c₁` for `c₁ = c₂`, and `0` for `c₂ < c₁`. -/
+noncomputable def expChordIntercept (d c₁ c₂ : ℝ) : ℝ :=
+  if c₂ < c₁ then 0 else if c₁ < c₂ then
+    (c₂ * exp (d * c₁) - c₁ * exp (d * c₂)) / (c₂ - c₁)
+  else exp (d * c₁) - d * exp (d * c₁) * c₁
+
+/-- The slope `k₁` of the piecewise affine chord `t ↦ k₀ + k₁ t` of `t ↦ exp (d * t)` over
+`[c₁, c₂]`: the secant slope through `(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))` for `c₁ < c₂`,
+the tangent slope at `c₁` for `c₁ = c₂`, and `0` for `c₂ < c₁`. -/
+noncomputable def expChordSlope (d c₁ c₂ : ℝ) : ℝ :=
+  if c₂ < c₁ then 0 else if c₁ < c₂ then
+    (exp (d * c₂) - exp (d * c₁)) / (c₂ - c₁)
+  else d * exp (d * c₁)
+
+/-- `Real.expChordIntercept` is Borel measurable in its three arguments. -/
+@[fun_prop]
+theorem measurable_expChordIntercept {α : Type*} [MeasurableSpace α] {d c₁ c₂ : α → ℝ}
+    (hd : Measurable d) (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) :
+    Measurable fun x ↦ expChordIntercept (d x) (c₁ x) (c₂ x) :=
+  Measurable.ite (measurableSet_lt hc₂ hc₁) measurable_const
+    (Measurable.ite (measurableSet_lt hc₁ hc₂) (by fun_prop) (by fun_prop))
+
+/-- `Real.expChordSlope` is Borel measurable in its three arguments. -/
+@[fun_prop]
+theorem measurable_expChordSlope {α : Type*} [MeasurableSpace α] {d c₁ c₂ : α → ℝ}
+    (hd : Measurable d) (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) :
+    Measurable fun x ↦ expChordSlope (d x) (c₁ x) (c₂ x) :=
+  Measurable.ite (measurableSet_lt hc₂ hc₁) measurable_const
+    (Measurable.ite (measurableSet_lt hc₁ hc₂) (by fun_prop) (by fun_prop))
+
 /-- **Explicit chord of an exponential.** For real `d`, `c₁`, `c₂`, the piecewise affine function
-`t ↦ k₀ + k₁ t` — the secant through `(c₁, exp (d c₁))` and `(c₂, exp (d c₂))` for `c₁ < c₂`, the
-tangent line at `c₁` for `c₁ = c₂`, and `0` for `c₂ < c₁` — lies above `t ↦ exp (d t)` on
-`[c₁, c₂]` and below it outside `(c₁, c₂)`. -/
+`t ↦ expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t` — the secant through
+`(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))` for `c₁ < c₂`, the tangent line at `c₁` for
+`c₁ = c₂`, and `0` for `c₂ < c₁` — lies above `t ↦ exp (d * t)` on `[c₁, c₂]` and below it
+outside `(c₁, c₂)`. -/
 theorem exp_mul_le_add_mul_and_add_mul_le_exp_mul (d c₁ c₂ t : ℝ) :
-    let k₀ := if c₂ < c₁ then 0 else if c₁ < c₂ then
-      (c₂ * exp (d * c₁) - c₁ * exp (d * c₂)) / (c₂ - c₁)
-      else exp (d * c₁) - d * exp (d * c₁) * c₁
-    let k₁ := if c₂ < c₁ then 0 else if c₁ < c₂ then
-      (exp (d * c₂) - exp (d * c₁)) / (c₂ - c₁)
-      else d * exp (d * c₁)
-    (c₁ ≤ t → t ≤ c₂ → exp (d * t) ≤ k₀ + k₁ * t) ∧
-      (t ≤ c₁ ∨ c₂ ≤ t → k₀ + k₁ * t ≤ exp (d * t)) := by
-  intro k₀ k₁
+    (c₁ ≤ t → t ≤ c₂ → exp (d * t) ≤ expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t) ∧
+      (t ≤ c₁ ∨ c₂ ≤ t →
+        expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t ≤ exp (d * t)) := by
   rcases lt_or_ge c₂ c₁ with hc | hc
-  · simp only [k₀, k₁, hc, ↓reduceIte, zero_mul, add_zero]
+  · simp only [expChordIntercept, expChordSlope, hc, ↓reduceIte, zero_mul, add_zero]
     exact ⟨fun h₁ h₂ ↦ absurd (h₁.trans h₂) hc.not_ge, fun _ ↦ (exp_pos _).le⟩
   rcases hc.lt_or_eq with hc | rfl
-  · simp only [k₀, k₁, hc.not_gt, hc, ↓reduceIte]
+  · simp only [expChordIntercept, expChordSlope, hc.not_gt, hc, ↓reduceIte]
     set G : ℝ → ℝ := fun s ↦ exp (d * s)
     have hconv : ConvexOn ℝ Set.univ G := convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ d)
     -- The three-point form of convexity, with non-strict inequalities.
@@ -147,7 +181,7 @@ theorem exp_mul_le_add_mul_and_add_mul_le_exp_mul (d c₁ c₂ t : ℝ) :
     rcases h with h | h
     · nlinarith [h3 h hc.le (h.trans_lt hc)]
     · nlinarith [h3 hc.le h (hc.trans_le h)]
-  · simp only [k₀, k₁, lt_irrefl, ↓reduceIte]
+  · simp only [expChordIntercept, expChordSlope, lt_irrefl, ↓reduceIte]
     refine ⟨fun h₁ h₂ ↦ ?_, fun _ ↦ ?_⟩
     · obtain rfl := le_antisymm h₂ h₁
       linarith

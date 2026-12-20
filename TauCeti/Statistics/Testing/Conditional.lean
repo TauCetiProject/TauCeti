@@ -59,6 +59,9 @@ conditional constraints, using the explicit piecewise affine chord of `t ↦ e^{
   on the hyperplane.
 * `TauCeti.testPower_eq_and_integral_mul_eq_of_hasTestLevel_of_le_testPower`: a two-sided
   unbiased test has power `α` and first moment `∫ T ψ = α ∫ T` on the hyperplane.
+* `TauCeti.condExp_comap_ae_eq_const_of_forall_integral_eq`: Neyman structure on a hyperplane
+  slice — constant mean on the hyperplane `η = η₀` gives constant conditional expectation given `S`
+  at `p₀`.
 * `TauCeti.condExp_comap_ae_eq_const_of_hasTestLevel_of_le_testPower`: a one-sided unbiased test
   has conditional size `α` given `S` at `p₀`.
 * `TauCeti.condExp_comap_ae_eq_const_and_mul_of_hasTestLevel_of_le_testPower`: a two-sided
@@ -167,26 +170,19 @@ theorem integral_le_integral_exponentialFamilyMeasure_of_condExp_ae_eq {ν : Mea
   exact integral_le_integral_tilted_of_integral_exp_mul_sub_nonneg hw hφ hψ
     (MeasureTheory.integral_mul_nonneg_of_condExp_eq_zero hm hh hcond' hG hu hle)
 
-omit [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [BorelSpace F] in
-/-- For measurable cutoffs `c₁, c₂ : F → ℝ` and a two-tail function `φ`, there are measurable
-functions `k₀, k₁ : F → ℝ` such that `(k₀(S) + k₁(S) T)(φ - ψ) ≤ e^{δ T}(φ - ψ)` for every
-statistical test `ψ`. -/
-private lemma exists_measurable_two_tail_chord {T φ ψ : X → ℝ} {S : X → F} {c₁ c₂ : F → ℝ}
-    (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) (δ : ℝ) (hψ : IsStatisticalTest ψ)
+omit [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F] in
+/-- Pointwise chord comparison for a two-tail function `φ` with cutoffs `c₁, c₂ : F → ℝ` against
+any statistical test `ψ`: the piecewise affine chord `Real.expChordIntercept δ (c₁ (S x)) (c₂ (S x))
++ Real.expChordSlope δ (c₁ (S x)) (c₂ (S x)) * T x` lies above `exp (δ * T x)` where `φ = 0` and
+below it where `φ = 1`, so multiplying by `φ x - ψ x` gives the same inequality everywhere. -/
+private lemma expChord_mul_sub_le {T φ ψ : X → ℝ} {S : X → F} {c₁ c₂ : F → ℝ}
+    (δ : ℝ) (hψ : IsStatisticalTest ψ)
     (htail : ∀ x, (T x < c₁ (S x) ∨ c₂ (S x) < T x → φ x = 1) ∧
-      (c₁ (S x) < T x ∧ T x < c₂ (S x) → φ x = 0)) :
-    ∃ k₀ k₁ : F → ℝ, Measurable k₀ ∧ Measurable k₁ ∧
-      ∀ x, (k₀ (S x) + k₁ (S x) * T x) * (φ x - ψ x) ≤ exp (δ * T x) * (φ x - ψ x) := by
-  let k₀ : F → ℝ := fun s ↦ if c₂ s < c₁ s then 0 else if c₁ s < c₂ s then
-    (c₂ s * exp (δ * c₁ s) - c₁ s * exp (δ * c₂ s)) / (c₂ s - c₁ s)
-    else exp (δ * c₁ s) - δ * exp (δ * c₁ s) * c₁ s
-  let k₁ : F → ℝ := fun s ↦ if c₂ s < c₁ s then 0 else if c₁ s < c₂ s then
-    (exp (δ * c₂ s) - exp (δ * c₁ s)) / (c₂ s - c₁ s) else δ * exp (δ * c₁ s)
-  refine ⟨k₀, k₁,
-    Measurable.ite (measurableSet_lt hc₂ hc₁) measurable_const
-      (Measurable.ite (measurableSet_lt hc₁ hc₂) (by fun_prop) (by fun_prop)),
-    Measurable.ite (measurableSet_lt hc₂ hc₁) measurable_const
-      (Measurable.ite (measurableSet_lt hc₁ hc₂) (by fun_prop) (by fun_prop)), fun x ↦ ?_⟩
+      (c₁ (S x) < T x ∧ T x < c₂ (S x) → φ x = 0)) (x : X) :
+    (Real.expChordIntercept δ (c₁ (S x)) (c₂ (S x)) +
+      Real.expChordSlope δ (c₁ (S x)) (c₂ (S x)) * T x) * (φ x - ψ x) ≤
+      exp (δ * T x) * (φ x - ψ x) := by
   have hch := Real.exp_mul_le_add_mul_and_add_mul_le_exp_mul δ (c₁ (S x)) (c₂ (S x)) (T x)
   by_cases hout : T x < c₁ (S x) ∨ c₂ (S x) < T x
   · rw [(htail x).1 hout]
@@ -194,10 +190,11 @@ private lemma exists_measurable_two_tail_chord {T φ ψ : X → ℝ} {S : X → 
       (sub_nonneg.2 (hψ.le_one x))
   by_cases hin : c₁ (S x) < T x ∧ T x < c₂ (S x)
   · rw [(htail x).2 hin]
-    have h1 : exp (δ * T x) ≤ k₀ (S x) + k₁ (S x) * T x := hch.1 hin.1.le hin.2.le
+    have h1 := hch.1 hin.1.le hin.2.le
     nlinarith [hψ.nonneg x]
   · push Not at hout hin
-    have heq : k₀ (S x) + k₁ (S x) * T x = exp (δ * T x) :=
+    have heq : Real.expChordIntercept δ (c₁ (S x)) (c₂ (S x)) +
+        Real.expChordSlope δ (c₁ (S x)) (c₂ (S x)) * T x = exp (δ * T x) :=
       le_antisymm (hch.2 (by rcases hout.1.eq_or_lt with h | h; exacts [.inl h.ge, .inr (hin h)]))
         (hch.1 hout.1 hout.2)
     rw [heq]
@@ -239,29 +236,29 @@ theorem integral_le_integral_exponentialFamilyMeasure_of_two_tail_condExp_ae_eq 
     rw [exponentialFamilyMeasure_eq_tilted hp₀ p, funext hwx]
   have hw : Integrable (fun x ↦ exp (w x)) μ := by
     simpa only [hwx] using integrable_exp_inner_sub_exponentialFamilyMeasure hp₀ hp
-  obtain ⟨k₀, k₁, hk₀, hk₁, hchord⟩ := exists_measurable_two_tail_chord hc₁ hc₂ δ hψ htail
   have hTφ : Integrable (fun x ↦ T x * φ x) μ := by
     simpa only [mul_comm] using hφ.integrable_mul hTi
   have hTψ : Integrable (fun x ↦ T x * ψ x) μ := by
     simpa only [mul_comm] using hψ.integrable_mul hTi
+  let k₀ : F → ℝ := fun s ↦ Real.expChordIntercept δ (c₁ s) (c₂ s)
+  let k₁ : F → ℝ := fun s ↦ Real.expChordSlope δ (c₁ s) (c₂ s)
   let G : Fin 2 → X → ℝ := ![fun x ↦ exp ⟪ξ, S x⟫ * k₀ (S x), fun x ↦ exp ⟪ξ, S x⟫ * k₁ (S x)]
   let h : Fin 2 → X → ℝ := ![φ - ψ, (fun x ↦ T x * φ x) - fun x ↦ T x * ψ x]
   have hG (i : Fin 2) : AEStronglyMeasurable[MeasurableSpace.comap S inferInstance] (G i) μ := by
-    have mk {k : F → ℝ} (hk : Measurable k) :
-        AEStronglyMeasurable[MeasurableSpace.comap S inferInstance]
-          (fun x ↦ exp ⟪ξ, S x⟫ * k (S x)) μ :=
-      ((by fun_prop : Measurable fun s : F ↦ exp ⟪ξ, s⟫ * k s).comp
+    fin_cases i
+    · exact ((by fun_prop : Measurable fun s : F ↦ exp ⟪ξ, s⟫ * k₀ s).comp
         (comap_measurable S)).aestronglyMeasurable
-    fin_cases i; exacts [mk hk₀, mk hk₁]
+    · exact ((by fun_prop : Measurable fun s : F ↦ exp ⟪ξ, s⟫ * k₁ s).comp
+        (comap_measurable S)).aestronglyMeasurable
   have hh (i : Fin 2) : Integrable (h i) μ := by
     fin_cases i; exacts [(hφ.integrable μ).sub (hψ.integrable μ), hTφ.sub hTψ]
   have hcond' (i : Fin 2) : μ[h i | MeasurableSpace.comap S inferInstance] =ᵐ[μ] 0 := by
     have mk {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrable g μ)
         (heq : μ[f | MeasurableSpace.comap S inferInstance] =ᵐ[μ]
           μ[g | MeasurableSpace.comap S inferInstance]) :
-        μ[f - g | MeasurableSpace.comap S inferInstance] =ᵐ[μ] 0 := by
-      filter_upwards [condExp_sub hf hg (MeasurableSpace.comap S inferInstance), heq] with x h₁ h₂
-      simp [h₁, h₂]
+        μ[f - g | MeasurableSpace.comap S inferInstance] =ᵐ[μ] 0 :=
+      ((condExp_sub hf hg (MeasurableSpace.comap S inferInstance)).and heq).mono
+        fun _ ⟨h₁, h₂⟩ ↦ by simp [h₁, h₂]
     fin_cases i; exacts [mk (hφ.integrable μ) (hψ.integrable μ) hcond, mk hTφ hTψ hmom]
   have hle : ∀ᵐ x ∂μ, ∑ i : Fin 2, G i x * h i x ≤ exp (w x) * (φ - ψ) x :=
     ae_of_all _ fun x ↦ by
@@ -271,7 +268,7 @@ theorem integral_le_integral_exponentialFamilyMeasure_of_two_tail_condExp_ae_eq 
           exp ⟪ξ, S x⟫ * k₁ (S x) * (T x * φ x - T x * ψ x) =
           exp ⟪ξ, S x⟫ * ((k₀ (S x) + k₁ (S x) * T x) * (φ x - ψ x)) := by ring
       rw [hfac, mul_comm (exp (δ * T x)), mul_assoc]
-      exact mul_le_mul_of_nonneg_left (hchord x) (exp_pos _).le
+      exact mul_le_mul_of_nonneg_left (expChord_mul_sub_le δ hψ htail x) (exp_pos _).le
   rw [hPp]
   exact integral_le_integral_tilted_of_integral_exp_mul_sub_nonneg hw hφ hψ
     (MeasureTheory.integral_nonneg_of_sum_mul_le_of_condExp_eq_zero hS.comap_le hh hcond' hG
@@ -320,6 +317,37 @@ theorem testPower_eq_of_hasTestLevel_of_le_testPower {ν : Measure X} {T : X →
   exact (hφ.isSimilarTest_closure_inter_closure hu fun q _ ↦ hcont q).testPower_eq
     ⟨subset_closure hp.le, hmem⟩
 
+omit [FiniteDimensional ℝ F] in
+/-- **Neyman structure on a hyperplane slice.** In the family of `(T, S)` over an open set `U` of
+natural parameters, let `p₀ ∈ U`. If an observable `f` is integrable with constant mean `α` at
+every parameter of `U` with the same first coordinate as `p₀`, then its conditional expectation
+given `S` under the law at `p₀` is `α` almost surely. -/
+theorem condExp_comap_ae_eq_const_of_forall_integral_eq [SecondCountableTopology F]
+    [CompleteSpace F] {ν : Measure X} {T : X → ℝ} {S : X → F} (hS : Measurable S)
+    {U : Set (WithLp 2 (ℝ × F))} (hU : IsOpen U)
+    (hUN : U ⊆ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))
+    {p₀ : U} {f : X → ℝ} {α : ℝ}
+    (hf : ∀ p : U, (WithLp.ofLp p.val).1 = (WithLp.ofLp p₀.val).1 →
+      Integrable f (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val) ∧
+      ∫ x, f x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val = α) :
+    (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀.val)[f |
+        MeasurableSpace.comap S inferInstance] =ᵐ[exponentialFamilyMeasure ν
+          (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀.val] fun _ ↦ α := by
+  rcases eq_or_ne ν 0 with rfl | hν
+  · simp [exponentialFamilyMeasure_def, Filter.EventuallyEq]
+  have : NeZero ν := ⟨hν⟩
+  have := isProbabilityMeasure_exponentialFamilyMeasure (hUN p₀.property)
+  refine condExp_comap_ae_eq_const_of_eventually_integral_eq hS ?_
+  -- The parameters `p₀ + (0, ξ)` with `ξ` near `0` stay in `U`, on the hyperplane.
+  have hev : ∀ᶠ ξ in 𝓝 (0 : F), p₀.val + WithLp.toLp 2 (0, ξ) ∈ U := by
+    have hc : Continuous fun ξ : F ↦ p₀.val + WithLp.toLp 2 ((0 : ℝ), ξ) := by fun_prop
+    exact (hc.tendsto' 0 p₀.val (by simp)).eventually (hU.mem_nhds p₀.property)
+  filter_upwards [hev] with ξ hξ
+  have hξN := (mem_naturalParameterSpace_exponentialFamilyMeasure_iff
+    (hUN p₀.property)).2 (hUN hξ)
+  rw [exponentialFamilyMeasure_exponentialFamilyMeasure_eq_add_toLp (hUN p₀.property)]
+  exact ⟨hξN, hf ⟨_, hξ⟩ (by simp)⟩
+
 /-- **Neyman structure of unbiased tests.** In the family of `(T, S)` over an open set `U` of
 natural parameters, let `p₀ ∈ U` lie on the hyperplane `η = η₀`. A test of level `α` for
 `η ≤ η₀` with power at least `α` where `η > η₀` has conditional size `α` given `S` under the law
@@ -334,33 +362,13 @@ theorem condExp_comap_ae_eq_const_of_hasTestLevel_of_le_testPower {ν : Measure 
       exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val) ψ p) :
     (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀.val)[ψ |
         MeasurableSpace.comap S inferInstance] =ᵐ[exponentialFamilyMeasure ν
-          (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀.val] fun _ ↦ α := by
-  have := isProbabilityMeasure_exponentialFamilyMeasure (hUN p₀.property)
-  refine condExp_comap_ae_eq_const_of_eventually_integral_eq hS ?_
-  -- The parameters `p₀ + (0, ξ)` with `ξ` near `0` stay in `U`, on the hyperplane.
-  have hev : ∀ᶠ ξ in 𝓝 (0 : F), p₀.val + WithLp.toLp 2 (0, ξ) ∈ U := by
-    have hc : Continuous fun ξ : F ↦ p₀.val + WithLp.toLp 2 ((0 : ℝ), ξ) := by fun_prop
-    exact (hc.tendsto' 0 p₀.val (by simp)).eventually (hU.mem_nhds p₀.property)
-  filter_upwards [hev] with ξ hξ
-  have hξN := (mem_naturalParameterSpace_exponentialFamilyMeasure_iff
-    (hUN p₀.property)).2 (hUN hξ)
-  have := isProbabilityMeasure_exponentialFamilyMeasure hξN
-  refine ⟨hξN, hψ.isStatisticalTest.integrable _, ?_⟩
-  rw [exponentialFamilyMeasure_exponentialFamilyMeasure_eq_add_toLp (hUN p₀.property),
-    ← testPower_def (fun p : U ↦ exponentialFamilyMeasure ν
-      (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val) ψ ⟨_, hξ⟩]
-  exact testPower_eq_of_hasTestLevel_of_le_testPower hU hUN hψ hψu (by simpa using hp₀)
-
-omit [MeasurableSpace F] [BorelSpace F] in
-/-- At an interior natural parameter of `(T, S)`, the first statistic `T` is integrable under the
-family law. -/
-private lemma integrable_fst_exponentialFamilyMeasure {ν : Measure X} {T : X → ℝ} {S : X → F}
-    {p : WithLp 2 (ℝ × F)}
-    (hp : p ∈ interior (naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))) :
-    Integrable T (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p) := by
-  have h := ((memLp_exponentialFamilyMeasure hp 1).continuousLinearMap_comp
-    (innerSL ℝ (WithLp.toLp 2 ((1 : ℝ), (0 : F))))).integrable le_rfl
-  simpa [WithLp.prod_inner_apply] using h
+          (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀.val] fun _ ↦ α :=
+  condExp_comap_ae_eq_const_of_forall_integral_eq hS hU hUN fun p hp ↦ by
+    have := isProbabilityMeasure_exponentialFamilyMeasure (hUN p.property)
+    refine ⟨hψ.isStatisticalTest.integrable _, ?_⟩
+    rw [← testPower_def (fun q : U ↦ exponentialFamilyMeasure ν
+      (fun x ↦ WithLp.toLp 2 (T x, S x)) q.val) ψ p]
+    exact testPower_eq_of_hasTestLevel_of_le_testPower hU hUN hψ hψu (hp.trans hp₀)
 
 omit [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] in
 /-- In the family of `(T, S)` over an open set `U` of natural parameters, a test of level `α` for
@@ -422,37 +430,27 @@ theorem condExp_comap_ae_eq_const_and_mul_of_hasTestLevel_of_le_testPower {ν : 
       μ[fun x ↦ T x * ψ x | MeasurableSpace.comap S inferInstance] =ᵐ[μ]
         fun x ↦ α * μ[T | MeasurableSpace.comap S inferInstance] x := by
   intro μ
-  have := isProbabilityMeasure_exponentialFamilyMeasure (hUN p₀.property)
-  have hev : ∀ᶠ ξ in 𝓝 (0 : F), p₀.val + WithLp.toLp 2 (0, ξ) ∈ U := by
-    have hc : Continuous fun ξ : F ↦ p₀.val + WithLp.toLp 2 ((0 : ℝ), ξ) := by fun_prop
-    exact (hc.tendsto' 0 p₀.val (by simp)).eventually (hU.mem_nhds p₀.property)
-  refine ⟨condExp_comap_ae_eq_const_of_eventually_integral_eq hS ?_, ?_⟩
-  · filter_upwards [hev] with ξ hξ
-    have hξN := (mem_naturalParameterSpace_exponentialFamilyMeasure_iff
-      (hUN p₀.property)).2 (hUN hξ)
-    have := isProbabilityMeasure_exponentialFamilyMeasure hξN
-    refine ⟨hξN, hψ.isStatisticalTest.integrable _, ?_⟩
-    rw [exponentialFamilyMeasure_exponentialFamilyMeasure_eq_add_toLp (hUN p₀.property),
-      ← testPower_def (fun p : U ↦ exponentialFamilyMeasure ν
-        (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val) ψ ⟨_, hξ⟩]
+  refine ⟨condExp_comap_ae_eq_const_of_forall_integral_eq hS hU hUN fun p hp ↦ ?_, ?_⟩
+  · have := isProbabilityMeasure_exponentialFamilyMeasure (hUN p.property)
+    refine ⟨hψ.isStatisticalTest.integrable _, ?_⟩
+    rw [← testPower_def (fun q : U ↦ exponentialFamilyMeasure ν
+      (fun x ↦ WithLp.toLp 2 (T x, S x)) q.val) ψ p]
     exact (testPower_eq_and_integral_mul_eq_of_hasTestLevel_of_le_testPower hU hUN hψ hψu
-      (p := ⟨_, hξ⟩) (by simpa using hp₀)).1
+      (hp.trans hp₀)).1
   · have hzero : μ[(fun x ↦ T x * ψ x) - α • T | MeasurableSpace.comap S inferInstance] =ᵐ[μ]
-        fun _ ↦ 0 := by
-      refine condExp_comap_ae_eq_const_of_eventually_integral_eq hS ?_
-      filter_upwards [hev] with ξ hξ
-      have hξN := (mem_naturalParameterSpace_exponentialFamilyMeasure_iff
-        (hUN p₀.property)).2 (hUN hξ)
-      have hPq := exponentialFamilyMeasure_exponentialFamilyMeasure_eq_add_toLp (hUN p₀.property) ξ
-      have hTi : Integrable T (exponentialFamilyMeasure μ S ξ) :=
-        hPq ▸ integrable_fst_exponentialFamilyMeasure (interior_maximal hUN hU hξ)
-      have hTψ : Integrable (fun x ↦ T x * ψ x) (exponentialFamilyMeasure μ S ξ) := by
-        simpa only [mul_comm] using hψ.isStatisticalTest.integrable_mul hTi
-      have h2 := (testPower_eq_and_integral_mul_eq_of_hasTestLevel_of_le_testPower hU hUN hψ hψu
-        (p := ⟨_, hξ⟩) (by simpa using hp₀)).2
-      refine ⟨hξN, hTψ.sub (hTi.smul α), ?_⟩
-      simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-      rw [integral_sub hTψ (hTi.const_mul α), integral_const_mul, hPq, h2, sub_self]
+        fun _ ↦ 0 :=
+      condExp_comap_ae_eq_const_of_forall_integral_eq hS hU hUN fun p hp ↦ by
+        have hTi : Integrable T (exponentialFamilyMeasure ν
+            (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val) :=
+          integrable_fst_exponentialFamilyMeasure (interior_maximal hUN hU p.property)
+        have hTψ : Integrable (fun x ↦ T x * ψ x) (exponentialFamilyMeasure ν
+            (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val) := by
+          simpa only [mul_comm] using hψ.isStatisticalTest.integrable_mul hTi
+        have h2 := (testPower_eq_and_integral_mul_eq_of_hasTestLevel_of_le_testPower hU hUN hψ hψu
+          (hp.trans hp₀)).2
+        refine ⟨hTψ.sub (hTi.smul α), ?_⟩
+        simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+        rw [integral_sub hTψ (hTi.const_mul α), integral_const_mul, h2, sub_self]
     have hTi0 : Integrable T μ :=
       integrable_fst_exponentialFamilyMeasure (interior_maximal hUN hU p₀.property)
     have hTψ0 : Integrable (fun x ↦ T x * ψ x) μ := by
