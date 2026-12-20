@@ -215,15 +215,9 @@ theorem primrec₂_iff : Primrec₂ FormulaCode.iff :=
 theorem primrec_ex : Primrec FormulaCode.ex :=
   primrec_not.comp (primrec_all.comp primrec_not)
 
-end TauCeti.FormulaCode
-
-namespace FirstOrder.Language.BoundedFormula
-
-open TauCeti
-
 universe u v w
 
-variable {L : Language.{u, v}} {α : Type w} {n : ℕ}
+variable {L : FirstOrder.Language.{u, v}} {α : Type w}
 variable [Encodable α] [Encodable (Σ i, L.Functions i)] [Encodable (Σ i, L.Relations i)]
 
 /-- The code of a term letter. -/
@@ -245,6 +239,17 @@ theorem encode_inr_inl_letter (R : Σ n, L.Relations n) :
       4 * encode R + 1 := by
   simp only [encode_inr, encode_inl]
   omega
+
+end TauCeti.FormulaCode
+
+namespace FirstOrder.Language.BoundedFormula
+
+open TauCeti
+
+universe u v w
+
+variable {L : Language.{u, v}} {α : Type w} {n : ℕ}
+variable [Encodable α] [Encodable (Σ i, L.Functions i)] [Encodable (Σ i, L.Relations i)]
 
 /-- The code of a bounded formula with `n` bound variables: the natural-number code of the pair
 of `n` and Mathlib's list encoding of the formula. -/
