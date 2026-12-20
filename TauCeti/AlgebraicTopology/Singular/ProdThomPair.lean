@@ -277,27 +277,27 @@ def prodThomPairSndCompFiberMapHomotopy (b : B) :
     (B := {p : TopCat.of (B × F) | p.2 ≠ 0})
     (B' := {p : TopCat.of (B × F) | p.2 ≠ 0})
     (H.prodMap (ContinuousMap.Homotopy.refl (ContinuousMap.id F))) (fun _ _ hx ↦ hx)
-  convert G using 1
-  · exact TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (by ext <;> rfl)
-  · exact (prodThomPairMap_id F).symm
+  have h₀ : prodThomPairSnd B F ≫ prodThomPairFiberMap F b =
+      TopPair.ofSubsetMap
+        (TopCat.ofHom ((ContinuousMap.const B b).prodMap (ContinuousMap.id F)))
+        (fun _ hx ↦ hx) :=
+    TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (by ext <;> rfl)
+  have h₁ := (prodThomPairMap_id (B := B) F).symm
+  exact
+    { fst := G.fst.cast (congrArg (fun f ↦ (TopPair.Hom.fst f).hom) h₀.symm)
+        (congrArg (fun f ↦ (TopPair.Hom.fst f).hom) h₁.symm)
+      snd := G.snd.cast (congrArg (fun f ↦ (TopPair.Hom.snd f).hom) h₀.symm)
+        (congrArg (fun f ↦ (TopPair.Hom.snd f).hom) h₁.symm)
+      w := G.w }
 
 /-- The normal coordinate stays fixed throughout the product Thom pair homotopy. -/
 @[simp]
 theorem prodThomPairSndCompFiberMapHomotopy_fst_apply_snd (b : B)
     (t : unitInterval) (p : B × F) :
     ((prodThomPairSndCompFiberMapHomotopy F b).fst (t, p)).2 = p.2 := by
-  have transport {f g f' g' : prodThomPair B F ⟶ prodThomPair B F}
-      (h₀ : f = f') (h₁ : g = g') (H : TopPair.Homotopy f' g') :
-      ((Eq.mpr (show TopPair.Homotopy f g = TopPair.Homotopy f' g' by rw [h₀, h₁]) H).fst
-        (t, p)).2 = (H.fst (t, p)).2 := by
-    subst f'
-    subst g'
-    rfl
-  unfold prodThomPairSndCompFiberMapHomotopy
-  dsimp only
-  erw [transport (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _
-    (by ext <;> rfl)) (prodThomPairMap_id F).symm]
+  simp only [prodThomPairSndCompFiberMapHomotopy, ContinuousMap.Homotopy.cast_apply]
   erw [TopPair.ofSubsetHomotopy_fst_apply]
+  -- prodMap is built from prodMk and compContinuousMap; its second component is refl.
   rfl
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
