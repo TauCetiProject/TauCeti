@@ -80,39 +80,4 @@ theorem ofFiniteIndex_characterMap_injective (T : PositiveDegreeMap d e) (t : Λ
 
 end Pairing
 
-section IdentityProjection
-
-variable {R N N' : Type*} [CommSemiring R] [Module ℚ R]
-  [AddCommGroup N] [AddCommGroup N'] {d : PositiveDegrees N} {e : PositiveDegrees N'}
-
-/-- For identity spatial projections, an injective positive degree map with finite-index image
-is a tropical pairing with its rational inverse dual. -/
-def ofFiniteIndexDegreeMap (T : PositiveDegreeMap d e) (hT : Function.Injective T)
-    [T.toAddMonoidHom.range.FiniteIndex] (U : Submodule R (N →+ R)) :
-    TropicalPairing d e (AddMonoidHom.id N) (AddMonoidHom.id N') U :=
-  ofFiniteIndex T T.toAddMonoidHom hT (fun _ _ ↦ rfl) U
-
-/-- The degree map of `ofFiniteIndexDegreeMap` is the given positive degree map. -/
-@[simp]
-theorem ofFiniteIndexDegreeMap_degreeMap (T : PositiveDegreeMap d e) (hT : Function.Injective T)
-    [T.toAddMonoidHom.range.FiniteIndex] (U : Submodule R (N →+ R)) :
-    (ofFiniteIndexDegreeMap T hT U).degreeMap = T := (rfl)
-
-/-- The character map of `ofFiniteIndexDegreeMap` is the rational inverse dual of the degree
-map. -/
-@[simp]
-theorem ofFiniteIndexDegreeMap_characterMap (T : PositiveDegreeMap d e) (hT : Function.Injective T)
-    [T.toAddMonoidHom.range.FiniteIndex] (U : Submodule R (N →+ R)) (m : U) :
-    (ofFiniteIndexDegreeMap T hT U).characterMap m =
-      T.toAddMonoidHom.rationalDualEquiv (S := R) hT m.val := (rfl)
-
-/-- The character map of `ofFiniteIndexDegreeMap` is injective. -/
-theorem ofFiniteIndexDegreeMap_characterMap_injective (T : PositiveDegreeMap d e)
-    (hT : Function.Injective T) [T.toAddMonoidHom.range.FiniteIndex]
-    (U : Submodule R (N →+ R)) :
-    Function.Injective (ofFiniteIndexDegreeMap T hT U).characterMap :=
-  ofFiniteIndex_characterMap_injective T T.toAddMonoidHom hT (fun _ _ ↦ rfl) U
-
-end IdentityProjection
-
 end TauCeti.TropicalPairing

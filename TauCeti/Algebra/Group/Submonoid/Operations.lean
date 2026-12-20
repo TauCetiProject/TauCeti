@@ -57,11 +57,18 @@ namespace MulEquiv
 variable {Γ Γ' Λ Λ' : Type*} [MulOneClass Γ] [MulOneClass Γ']
   {P : Submonoid Γ} {Q : Submonoid Γ'}
 
-/-- The inverse equivalence maps the image submonoid back to the source. -/
+/-- An equivalence identifies two submonoids exactly when its inverse identifies them
+in reverse order. -/
 @[to_additive]
-theorem map_symm_of_map_eq (T : Γ ≃* Γ') (hP : P.map T = Q) : Q.map T.symm = P := by
-  rw [← Submonoid.comap_equiv_eq_map_symm, ← hP,
-    Submonoid.comap_map_eq_of_injective T.injective]
+theorem _root_.Submonoid.map_symm_eq_iff_map_eq {T : Γ ≃* Γ'} :
+    Q.map T.symm = P ↔ P.map T = Q := by
+  constructor
+  · intro h
+    rw [← h, ← T.symm_symm, ← Submonoid.comap_equiv_eq_map_symm]
+    exact Submonoid.comap_map_eq_of_injective T.symm.injective _
+  · intro h
+    rw [← Submonoid.comap_equiv_eq_map_symm, ← h,
+      Submonoid.comap_map_eq_of_injective T.injective]
 
 /-- An intertwining identity on a submonoid reverses on its image. -/
 @[to_additive]
