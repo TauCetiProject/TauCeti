@@ -180,6 +180,22 @@ theorem quadrantSq_halfPlaneSqrt {q : ℝ × ℝ} (hq : 0 ≤ q.1) : quadrantSq 
   rw [quadrantSq_apply, halfPlaneSqrt_apply]
   exact Prod.ext h.1 h.2
 
+/-- Complex squaring vanishes only at the origin. -/
+@[simp]
+theorem quadrantSq_eq_zero_iff {p : ℝ × ℝ} : quadrantSq p = 0 ↔ p = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h, quadrantSq_apply]⟩
+  rw [quadrantSq_apply, Prod.ext_iff] at h
+  have ha : 2 * p.1 * p.2 = 0 := h.1
+  have hb : p.1 ^ 2 - p.2 ^ 2 = 0 := h.2
+  rcases mul_eq_zero.1 ha with h' | h'
+  · have ha₀ : p.1 = 0 := by simpa using h'
+    refine Prod.ext ha₀ (pow_eq_zero_iff two_ne_zero |>.1 ?_)
+    rw [ha₀] at hb
+    linarith
+  · refine Prod.ext (pow_eq_zero_iff two_ne_zero |>.1 ?_) h'
+    rw [h'] at hb
+    linarith
+
 /-- `TauCeti.halfPlaneSqrt` is a left inverse of complex squaring on the quadrant. -/
 @[simp]
 theorem halfPlaneSqrt_quadrantSq {p : ℝ × ℝ} (h₁ : 0 ≤ p.1) (h₂ : 0 ≤ p.2) :

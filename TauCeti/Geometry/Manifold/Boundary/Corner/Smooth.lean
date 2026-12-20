@@ -83,22 +83,6 @@ theorem hasFDerivAt_quadrantSq_zero : HasFDerivAt quadrantSq (0 : ℝ × ℝ →
     funext quadrantSq_apply]
   exact (h₁.prodMk h₂).congr_fderiv (by ext <;> simp)
 
-/-- Complex squaring vanishes only at the origin. -/
-@[simp]
-theorem quadrantSq_eq_zero_iff {p : ℝ × ℝ} : quadrantSq p = 0 ↔ p = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h, quadrantSq_apply]⟩
-  rw [quadrantSq_apply, Prod.ext_iff] at h
-  have ha : 2 * p.1 * p.2 = 0 := h.1
-  have hb : p.1 ^ 2 - p.2 ^ 2 = 0 := h.2
-  rcases mul_eq_zero.1 ha with h' | h'
-  · have ha₀ : p.1 = 0 := by simpa using h'
-    refine Prod.ext ha₀ (pow_eq_zero_iff two_ne_zero |>.1 ?_)
-    rw [ha₀] at hb
-    linarith
-  · refine Prod.ext (pow_eq_zero_iff two_ne_zero |>.1 ?_) h'
-    rw [h'] at hb
-    linarith
-
 /-- Where `r + w > 0`, `TauCeti.halfPlaneSqrt` agrees on the half-plane with
 `(u, w) ↦ (A, u / (2 A))` for `A = √((r + w) / 2)`, which is smooth there. -/
 private theorem contDiffWithinAt_halfPlaneSqrt_of_pos {n : WithTop ℕ∞} {q : ℝ × ℝ}
