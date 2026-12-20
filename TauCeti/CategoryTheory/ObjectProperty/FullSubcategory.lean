@@ -44,7 +44,7 @@ The objects in the range of the inclusion are exactly those satisfying the prope
 * `CategoryTheory.ObjectProperty.hasBinaryBiproducts_fullSubcategory`,
   `CategoryTheory.ObjectProperty.hasFiniteBiproducts_fullSubcategory`: a full subcategory closed
   under binary (resp. finite) products of a preadditive category with binary (resp. finite)
-  products has binary (resp. finite) biproducts.
+  biproducts has binary (resp. finite) biproducts.
 
 ## Successive restrictions
 
@@ -245,16 +245,21 @@ open Limits
 
 variable [Preadditive C]
 
-/-- A full subcategory of a preadditive category with binary products, closed under binary
+-- Assume `HasBinaryBiproducts C` / `HasFiniteBiproducts C` rather than `HasBinaryProducts C` /
+-- `HasFiniteProducts C`: in a preadditive category the two are equivalent, and querying
+-- `Has*Products` on `ModuleCat.{?v, u} R` before `?v` is known collapses `?v := u` through
+-- Mathlib's universe-monomorphic `ModuleCat.hasLimits'`.
+
+/-- A full subcategory of a preadditive category with binary biproducts, closed under binary
 products, has binary biproducts. -/
-instance hasBinaryBiproducts_fullSubcategory [HasBinaryProducts C]
+instance hasBinaryBiproducts_fullSubcategory [HasBinaryBiproducts C]
     [P.IsClosedUnderBinaryProducts] :
     HasBinaryBiproducts P.FullSubcategory :=
   .of_hasBinaryProducts
 
-/-- A full subcategory of a preadditive category with finite products, closed under finite
+/-- A full subcategory of a preadditive category with finite biproducts, closed under finite
 products, has finite biproducts. -/
-instance hasFiniteBiproducts_fullSubcategory [HasFiniteProducts C]
+instance hasFiniteBiproducts_fullSubcategory [HasFiniteBiproducts C]
     [P.IsClosedUnderFiniteProducts] :
     HasFiniteBiproducts P.FullSubcategory :=
   .of_hasFiniteProducts
