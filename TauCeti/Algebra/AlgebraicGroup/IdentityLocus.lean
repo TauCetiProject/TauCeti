@@ -35,8 +35,9 @@ has order `p`, and the ideal of its locus in `k[x] / (x - 1) ^ p` is not idempot
 locus of the universal point of `μ_p` is not open: it is a proper nonempty closed subset of the
 spectrum of `ℤ_p[x] / (x ^ p - 1)`, which is connected.
 
-For a finite group `P` of invertible order, the same holds for the locus where a homomorphism from
-`P` to the points is trivial. In the moduli of Langlands parameters, `P` is a finite quotient of the
+The same holds for the common identity locus of finitely many torsion points of invertible orders.
+For a group `P` of invertible order, this gives the locus where a homomorphism from `P` to the
+points is trivial. In the moduli of Langlands parameters, `P` is a finite quotient of the
 wild inertia group, whose order is a power of the residue characteristic, and this locus is the
 piece of the parameters that are trivial on `P`.
 
@@ -49,10 +50,12 @@ piece of the parameters that are trivial on `P`.
 * `TauCeti.Bialgebra.map_identityIdeal`: the ideal is compatible with base change.
 * `TauCeti.Bialgebra.isIdempotentElem_identityIdeal`: the ideal of a torsion point whose order is
   invertible is idempotent.
-* `TauCeti.Bialgebra.exists_isIdempotentElem_iSup_identityIdeal_eq_span`: the trivial locus of a
-  finite group of points of invertible order, on a monoid of finite type, is cut out by one
-  idempotent.
+* `TauCeti.Bialgebra.exists_isIdempotentElem_iSup_identityIdeal_eq_span`: the common
+  identity locus of finitely many torsion points of invertible orders, on a monoid of finite type,
+  is cut out by one idempotent.
 * `TauCeti.Bialgebra.isClopen_zeroLocus_iSup_identityIdeal`: this locus is open and closed.
+* `TauCeti.Bialgebra.isClopen_zeroLocus_iSup_identityIdeal_monoidHom`: the trivial locus of a
+  homomorphism from a group of invertible order is open and closed.
 * `TauCeti.Bialgebra.eq_one_of_pow_eq_one_of_mapValue_eq_one`: over a connected base, a torsion
   point of invertible order, on a monoid of finite type, that is the identity at one place is the
   identity.
@@ -143,20 +146,22 @@ theorem isIdempotentElem_identityIdeal {g : WithConv (H →ₐ[k] A)} {n : ℕ}
     (TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero hsq hu h1)
   exact fun h ↦ hd h ▸ h0 h
 
-/-- The ideal of the locus where a homomorphism from a group `P` to the points of `H` is trivial is
-idempotent when `P` is finite and its order is invertible. -/
-theorem isIdempotentElem_iSup_identityIdeal {P : Type*} [Group P] (hP : IsUnit (Nat.card P : A))
-    (f : P →* WithConv (H →ₐ[k] A)) : IsIdempotentElem (⨆ γ, identityIdeal (f γ)) := by
-  refine le_antisymm Ideal.mul_le_right (iSup_le fun γ ↦ ?_)
-  have hf : f γ ^ Nat.card P = 1 := by rw [← map_pow, pow_card_eq_one', map_one]
-  rw [← (isIdempotentElem_identityIdeal hP hf).eq]
-  exact Ideal.mul_mono (le_iSup (fun γ ↦ identityIdeal (f γ)) γ)
-    (le_iSup (fun γ ↦ identityIdeal (f γ)) γ)
+/-- The ideal of the common locus where the points `g i` of a family are the identity is idempotent,
+if each `g i` is a torsion point of an order that is invertible in `A`. The orders can be different,
+and the family can be infinite. -/
+theorem isIdempotentElem_iSup_identityIdeal {ι : Sort*} {g : ι → WithConv (H →ₐ[k] A)}
+    (hg : ∀ i, ∃ n : ℕ, IsUnit (n : A) ∧ g i ^ n = 1) :
+    IsIdempotentElem (⨆ i, identityIdeal (g i)) := by
+  refine le_antisymm Ideal.mul_le_right (iSup_le fun i ↦ ?_)
+  obtain ⟨n, hn, hi⟩ := hg i
+  rw [← (isIdempotentElem_identityIdeal hn hi).eq]
+  exact Ideal.mul_mono (le_iSup (fun i ↦ identityIdeal (g i)) i)
+    (le_iSup (fun i ↦ identityIdeal (g i)) i)
 
 variable [Algebra.FiniteType k H]
 
 /-- The identity ideal of a point of an affine monoid of finite type is finitely generated. -/
-theorem identityIdeal_fg (g : WithConv (H →ₐ[k] A)) : (identityIdeal g).FG := by
+theorem fg_identityIdeal (g : WithConv (H →ₐ[k] A)) : (identityIdeal g).FG := by
   simpa [identityIdeal] using
     g.ofConv.fg_span_range_sub ((Algebra.ofId k A).comp (Bialgebra.counitAlgHom k H))
 
@@ -165,7 +170,7 @@ theorem identityIdeal_fg (g : WithConv (H →ₐ[k] A)) : (identityIdeal g).FG :
 theorem exists_isIdempotentElem_identityIdeal_eq_span {g : WithConv (H →ₐ[k] A)} {n : ℕ}
     (hn : IsUnit (n : A)) (hg : g ^ n = 1) :
     ∃ e : A, IsIdempotentElem e ∧ identityIdeal g = Ideal.span {e} :=
-  (Ideal.isIdempotentElem_iff_of_fg _ (identityIdeal_fg g)).mp
+  (Ideal.isIdempotentElem_iff_of_fg _ (fg_identityIdeal g)).mp
     (isIdempotentElem_identityIdeal hn hg)
 
 /-- **The condition `g = 1` on a torsion point is open and closed**, when the order of the point is
@@ -173,26 +178,36 @@ invertible in `A` and the affine monoid is of finite type. -/
 theorem isClopen_zeroLocus_identityIdeal {g : WithConv (H →ₐ[k] A)} {n : ℕ}
     (hn : IsUnit (n : A)) (hg : g ^ n = 1) :
     IsClopen (PrimeSpectrum.zeroLocus (identityIdeal g : Set A)) :=
-  PrimeSpectrum.isClopen_zeroLocus_of_isIdempotentElem (identityIdeal_fg g)
+  PrimeSpectrum.isClopen_zeroLocus_of_isIdempotentElem (fg_identityIdeal g)
     (isIdempotentElem_identityIdeal hn hg)
 
-/-- **The trivial locus of a finite group of points is cut out by one idempotent.** Let `P` be a
-finite group whose order is invertible in `A`, and let the affine monoid `Spec H` be of finite type
-over `k`. The locus where a homomorphism from `P` to the points of `H` in `A` is trivial is given by
-an ideal that one idempotent generates. -/
-theorem exists_isIdempotentElem_iSup_identityIdeal_eq_span {P : Type*} [Group P] [Finite P]
-    (hP : IsUnit (Nat.card P : A)) (f : P →* WithConv (H →ₐ[k] A)) :
-    ∃ e : A, IsIdempotentElem e ∧ ⨆ γ, identityIdeal (f γ) = Ideal.span {e} :=
-  (Ideal.isIdempotentElem_iff_of_fg _ (Submodule.fg_iSup _ fun γ ↦ identityIdeal_fg (f γ))).mp
-    (isIdempotentElem_iSup_identityIdeal hP f)
+/-- **The common identity locus of finitely many torsion points is cut out by one idempotent**, if
+their orders are invertible in `A` and the affine monoid `Spec H` is of finite type over `k`. -/
+theorem exists_isIdempotentElem_iSup_identityIdeal_eq_span {ι : Sort*} [Finite ι]
+    {g : ι → WithConv (H →ₐ[k] A)} (hg : ∀ i, ∃ n : ℕ, IsUnit (n : A) ∧ g i ^ n = 1) :
+    ∃ e : A, IsIdempotentElem e ∧ ⨆ i, identityIdeal (g i) = Ideal.span {e} :=
+  (Ideal.isIdempotentElem_iff_of_fg _ (Submodule.fg_iSup _ fun i ↦ fg_identityIdeal (g i))).mp
+    (isIdempotentElem_iSup_identityIdeal hg)
 
-/-- The trivial locus of a finite group of points is open and closed, when the order of the group is
-invertible in `A` and the affine monoid is of finite type. -/
-theorem isClopen_zeroLocus_iSup_identityIdeal {P : Type*} [Group P] [Finite P]
-    (hP : IsUnit (Nat.card P : A)) (f : P →* WithConv (H →ₐ[k] A)) :
-    IsClopen (PrimeSpectrum.zeroLocus ((⨆ γ, identityIdeal (f γ) : Ideal A) : Set A)) :=
+/-- The common identity locus of finitely many torsion points is open and closed, if their orders
+are invertible in `A` and the affine monoid is of finite type. -/
+theorem isClopen_zeroLocus_iSup_identityIdeal {ι : Sort*} [Finite ι]
+    {g : ι → WithConv (H →ₐ[k] A)} (hg : ∀ i, ∃ n : ℕ, IsUnit (n : A) ∧ g i ^ n = 1) :
+    IsClopen (PrimeSpectrum.zeroLocus ((⨆ i, identityIdeal (g i) : Ideal A) : Set A)) :=
   PrimeSpectrum.isClopen_zeroLocus_of_isIdempotentElem
-    (Submodule.fg_iSup _ fun γ ↦ identityIdeal_fg (f γ)) (isIdempotentElem_iSup_identityIdeal hP f)
+    (Submodule.fg_iSup _ fun i ↦ fg_identityIdeal (g i)) (isIdempotentElem_iSup_identityIdeal hg)
+
+/-- **The trivial locus of a homomorphism from a group `P` to the points is open and closed**, if
+the order of `P` is invertible in `A` and the affine monoid is of finite type. -/
+theorem isClopen_zeroLocus_iSup_identityIdeal_monoidHom {P : Type*} [Group P]
+    (hP : IsUnit (Nat.card P : A)) (f : P →* WithConv (H →ₐ[k] A)) :
+    IsClopen (PrimeSpectrum.zeroLocus ((⨆ γ, identityIdeal (f γ) : Ideal A) : Set A)) := by
+  rcases subsingleton_or_nontrivial A with _ | _
+  · rw [Set.eq_empty_of_isEmpty (PrimeSpectrum.zeroLocus _)]
+    exact isClopen_empty
+  have : Finite P := Nat.finite_of_card_ne_zero fun h ↦ hP.ne_zero (by simp [h])
+  exact isClopen_zeroLocus_iSup_identityIdeal fun γ ↦
+    ⟨Nat.card P, hP, by rw [← map_pow, pow_card_eq_one', map_one]⟩
 
 /-- **Rigidity of torsion points.** Let the affine monoid `Spec H` be of finite type over `k`, and
 let `Spec A` be connected. Let `g` be a point with `g ^ n = 1` for an `n` that is invertible in `A`.
@@ -204,6 +219,6 @@ theorem eq_one_of_pow_eq_one_of_mapValue_eq_one [PreconnectedSpace (PrimeSpectru
   have hne : identityIdeal g ≠ ⊤ := fun h ↦
     RingHom.ker_ne_top (φ : A →+* B) (top_le_iff.mp (h ▸ identityIdeal_le_ker_iff.mpr hφ))
   exact identityIdeal_eq_bot_iff.mp (Ideal.eq_bot_of_isIdempotentElem_of_ne_top
-    (identityIdeal_fg g) (isIdempotentElem_identityIdeal hn hg) hne)
+    (fg_identityIdeal g) (isIdempotentElem_identityIdeal hn hg) hne)
 
 end TauCeti.Bialgebra
