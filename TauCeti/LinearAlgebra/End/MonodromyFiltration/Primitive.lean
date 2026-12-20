@@ -473,6 +473,18 @@ theorem gradedPiecePowMap_bijective (hF : N.IsMonodromyFiltration c F) (r : ℕ)
   exact ⟨le_rfl, le_rfl⟩
 
 open TauCeti in
+/-- For a monodromy filtration centred at `c`, the map `gr_a → gr_b`, `b = a - 2 k`, induced by
+`N ^ k` is injective as soon as `c + k ≤ a`. This is the graded-piece form of
+`Module.End.IsMonodromyFiltration.inf_comap_pow_of_le`. -/
+theorem gradedPiecePowMap_injective (hF : N.IsMonodromyFiltration c F) {k : ℕ} {a b : ℤ}
+    (hab : a - 2 * k = b) (h : c + k ≤ a) :
+    Function.Injective (N.gradedPiecePowMap hF.map_le k hab) := by
+  subst hab
+  unfold gradedPiecePowMap
+  rw [GradedPiece.mapOfLE_injective_iff]
+  exact (hF.inf_comap_pow_of_le h).le
+
+open TauCeti in
 /-- The map `gr_a (ker N) → gr_a` induced by the inclusion of the filtration `ker N ⊓ F` into
 `F` has image the primitive part `P_a`. -/
 private theorem range_gradedPiece_mapOfLE_id_eq_primitivePart
