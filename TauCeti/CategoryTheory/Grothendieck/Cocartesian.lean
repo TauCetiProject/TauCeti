@@ -37,12 +37,6 @@ universe v u w z
 
 variable {C : Type u} [Category.{v} C] {F : C ⥤ Cat.{w, z}}
 
-/-- The base of an arrow lifting a given morphism is that morphism. -/
-lemma base_eq_of_isHomLift {X Y : Grothendieck F}
-    {f : (forget F).obj X ⟶ (forget F).obj Y} {φ : X ⟶ Y}
-    (_ : (forget F).IsHomLift f φ) : φ.base = f :=
-  (IsHomLift.eq_of_isHomLift (forget F) f φ).symm
-
 private lemma cast_cycle {D : Type*} [Category* D] {a b c d : D}
     (h : a = b) (k : b = c) (e : c = a) (f : a ⟶ d) :
     eqToHom h ≫ eqToHom k ≫ eqToHom e ≫ f = f := by
@@ -79,8 +73,10 @@ instance isIso_toFiber (F : C ⥤ Cat.{w, z}) (c : C) : (toFiber F c).IsIso wher
   full := by
     constructor
     intro x y g
+    -- The projection sends each Grothendieck morphism to its base by definition.
     have hg : (Fiber.fiberInclusion.map g).base = 𝟙 c :=
-      base_eq_of_isHomLift (φ := Fiber.fiberInclusion.map g) g.property
+      (@IsHomLift.eq_of_isHomLift _ _ _ _ (forget F) _ _ _ (Fiber.fiberInclusion.map g)
+        g.property).symm
     obtain ⟨f, hf⟩ := (exists_ι_map_iff (F := F) (c := c) (x := x) (y := y) _).2 hg
     exact ⟨f, Fiber.hom_ext hf⟩
   bijective_obj := by
@@ -118,7 +114,9 @@ instance isStronglyCocartesian_toTransport (X : Grothendieck F) {c : C} (f : X.b
     (forget F).IsStronglyCocartesian f (X.toTransport f) where
   toIsHomLift := IsHomLift.map (forget F) (X.toTransport f)
   universal_property' {Z} g h hh := by
-    have he : f ≫ g = h.base := (base_eq_of_isHomLift hh).symm
+    -- For both lifts, the projection maps a morphism to its base by definition.
+    have he : f ≫ g = h.base :=
+      @IsHomLift.eq_of_isHomLift _ _ _ _ (forget F) _ _ _ h hh
     let e : (F.map g).toFunctor.obj (X.transport f).fiber =
         (F.map h.base).toFunctor.obj X.fiber := by
       -- The transported object has fiber (F.map f).obj X.fiber.
@@ -132,7 +130,8 @@ instance isStronglyCocartesian_toTransport (X : Grothendieck F) {c : C} (f : X.b
       -- `(F.map f).toFunctor.obj X.fiber` in the composite. They agree by reduction.
       exact cast_cycle _ _ e h.fiber
     · rintro k ⟨hk, hcomp⟩
-      have hk' : g = k.base := (base_eq_of_isHomLift hk).symm
+      have hk' : g = k.base :=
+        @IsHomLift.eq_of_isHomLift _ _ _ _ (forget F) _ _ _ k hk
       refine Grothendieck.ext _ _ hk'.symm ?_
       have hc := Grothendieck.congr hcomp.symm
       rw [toTransport_comp_fiber] at hc
