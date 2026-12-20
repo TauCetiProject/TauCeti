@@ -121,7 +121,8 @@ theorem isFrobeniusSemisimple_iff_isSemisimple_r [CharZero E] [FiniteDimensional
       exact Module.End.isSemisimple_of_pow_eq_one (Nat.cast_ne_zero.2 hn) hpow
     · exact h Φ (toAdd_eq_zero.not.2 h0)
   · have h0 : (deg Φ).toAdd ≠ 0 := fun h0 ↦ hw (by simp [hΦ (toAdd_eq_zero.1 h0)])
-    -- `w ^ deg Φ` and `Φ ^ deg w` have the same degree, hence a common nonzero power.
+    -- `w ^ deg Φ` and `Φ ^ deg w` have the same degree, hence their images under `r` have a
+    -- common nonzero power.
     obtain ⟨n, hn, hpow⟩ := D.exists_pow_r_eq_pow_r_of_deg_eq hI
       (w := w ^ (deg Φ).toAdd) (w' := Φ ^ (deg w).toAdd)
       (Multiplicative.toAdd.injective (by simp [mul_comm]))
