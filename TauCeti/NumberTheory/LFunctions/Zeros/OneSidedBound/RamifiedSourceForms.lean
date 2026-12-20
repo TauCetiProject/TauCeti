@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SourceForms
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.SourceFixedSpace
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RowLevel.Scalar
 
 /-!
 # The ramified source forms of an admissible datum
@@ -122,6 +123,19 @@ theorem integralScalar_scalingGenerator_pow_mem_sourceLevel_iff (w : D.levelPrim
       D.N - 1 ∣ n :=
   (D.scalingGenerator_spec w).choose_spec.2 n
 
+/-- The return period of the chosen scalar is independent of the rank and the marked row:
+the scalar has to satisfy the same two principal congruences at every row level. -/
+theorem integralScalar_scalingGenerator_pow_mem_rowUnitaryLevel_iff
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) (w : D.levelPrimePlaces) (n : ℕ) :
+    (integralScalar E ι (D.scalingGenerator w)) ^ n ∈
+      rowUnitaryLevel E (Ideal.span {D.auxiliaryLevelFactor}) (Ideal.span {D.πN}) i ↔
+      D.N - 1 ∣ n := by
+  let : Nonempty ι := ⟨i⟩
+  let : Nonempty (Fin n₀) := ⟨D.sourceRow⟩
+  rw [← D.integralScalar_scalingGenerator_pow_mem_sourceLevel_iff w n, D.sourceLevel_def]
+  simp only [← map_pow, integralScalar_mem_rowUnitaryLevel_iff,
+    integralScalar_mem_principalUnitaryLevel_iff]
+
 /-- The scalar matrix of the chosen scaling at `w`, as an element of the centralizer of the
 source level. -/
 def sourceScaling (w : D.levelPrimePlaces) :
@@ -161,6 +175,15 @@ theorem scalingAction_pow_eq_one (w : D.levelPrimePlaces) :
   have h := (X₀).algebraicModularFormsOfLevelCentralizerAction_pow_eq_smul D.sourceWeightRep 1
     (D.sourceScaling w) hz
   rwa [MonoidHom.one_apply, one_smul] at h
+
+/-- The chosen scaling translations commute on source forms. -/
+theorem commute_scalingAction (v w : D.levelPrimePlaces) :
+    Commute (D.scalingAction v) (D.scalingAction w) := by
+  have h : Commute (D.sourceScaling v) (D.sourceScaling w) := by
+    rw [← Submonoid.commute_coe_coe, coe_sourceScaling]
+    exact commute_integralScalar _ _
+  rw [scalingAction_def, scalingAction_def]
+  exact h.map _
 
 /-- The period theorem of a scaling, stated at a level equal to the source level, holds at the
 source level. -/

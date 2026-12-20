@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Transvection.Basic
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.Algebra.Algebra
@@ -93,6 +94,8 @@ finitely many vectors.
   `TauCeti.ContinuousRep.range_toContRepresentation`: a continuous representation is determined
   by its operators, and the Mathlib continuous representations arising this way are those with
   jointly continuous action.
+* `TauCeti.ContinuousRep.continuous_toContRepresentation`: on a finite-dimensional normed space,
+  the operators depend continuously on the group element in the operator norm.
 * `TauCeti.ContinuousRep.finite_range`: a continuous representation on a finite carrier has
   finite image.
 * `TauCeti.ContinuousRep.isClosed_ker`: a continuous representation of a group on a Hausdorff
@@ -428,6 +431,21 @@ theorem toContRepresentation_trivial :
   (rfl)
 
 end ContRepresentation
+
+section FiniteDimensional
+
+variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup V]
+  [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+
+/-- **Operator-norm continuity in finite dimensions.** On a finite-dimensional normed space, the
+operators of a jointly continuous representation depend continuously on the group element in the
+operator norm: there the norm topology is that of pointwise convergence (`continuous_clm_apply`),
+and the orbits are continuous. -/
+theorem continuous_toContRepresentation (ρ : ContinuousRep Γ 𝕜 V) :
+    Continuous ρ.toContRepresentation :=
+  continuous_clm_apply.2 ρ.continuous_orbit
+
+end FiniteDimensional
 
 section Matrix
 

@@ -92,6 +92,8 @@ diagram of a lens space are counted in `TauCeti.LowDimTopology.Heegaard.LensSpac
   `TauCeti.HeegaardRegionSystem.minusDifferential_filter`,
   `TauCeti.HeegaardRegionSystem.infinityDifferential_filter`: the differentials commute with the
   projections onto the summands.
+* `TauCeti.HeegaardRegionSystem.epsilonProjection_comp_hatDifferential`: the same for the hat
+  differential, as an identity of linear maps.
 
 ## References
 
@@ -493,6 +495,13 @@ theorem hatDifferential_filter [DecidableEq H.EpsilonClass] (c : H.EpsilonClass)
       (H.hatDifferential χ v).filter fun y => H.epsilonClass y = c :=
   Finsupp.filter_of_apply_eq_sum hatDifferential_apply
     (fun _ _ h => by rw [epsilonClass_eq_of_hatCoefficient_ne_zero h]) v
+
+/-- The projection of `CF̂` onto the summand of an `ε`-class commutes with the hat
+differential. -/
+theorem epsilonProjection_comp_hatDifferential [DecidableEq H.EpsilonClass] (c : H.EpsilonClass) :
+    H.epsilonProjection (ZMod 2) (ZMod 2) c ∘ₗ H.hatDifferential χ =
+      H.hatDifferential χ ∘ₗ H.epsilonProjection (ZMod 2) (ZMod 2) c :=
+  LinearMap.ext fun v => by simp [hatDifferential_filter]
 
 variable [Fintype Basepoint]
 
