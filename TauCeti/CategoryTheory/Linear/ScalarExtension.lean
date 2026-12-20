@@ -381,8 +381,8 @@ def natTransExt (α : incl k E C ⋙ G ⟶ incl k E C ⋙ G') : G ⟶ G' where
   naturality X Y t := by exact naturality_mk α (X := X.obj) (Y := Y.obj) t _ _ rfl rfl
 
 @[simp]
-theorem natTransExt_app (α : incl k E C ⋙ G ⟶ incl k E C ⋙ G') (X : C) :
-    (natTransExt α).app (mk X) = α.app X :=
+theorem natTransExt_app (α : incl k E C ⋙ G ⟶ incl k E C ⋙ G')
+    (X : LinearScalarExtension k E C) : (natTransExt α).app X = α.app X.obj :=
   (rfl)
 
 omit [Preadditive D] [Linear E D] [G.Additive] [G.Linear E] [G'.Additive] [G'.Linear E] in
@@ -395,7 +395,7 @@ theorem natTrans_ext {β β' : G ⟶ G'}
 @[simp]
 theorem whiskerLeft_natTransExt (α : incl k E C ⋙ G ⟶ incl k E C ⋙ G') :
     Functor.whiskerLeft (incl k E C) (natTransExt α) = α :=
-  NatTrans.ext (funext fun X ↦ natTransExt_app α X)
+  NatTrans.ext (funext fun X ↦ natTransExt_app α (mk X))
 
 @[simp]
 theorem natTransExt_whiskerLeft (β : G ⟶ G') :
