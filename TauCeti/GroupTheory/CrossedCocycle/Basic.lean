@@ -44,6 +44,8 @@ Related files:
 * `TauCeti.CrossedCocycle.GaugeClass`: gauge orbits of crossed cocycles.
 * `TauCeti.CrossedCocycle.comap`: restriction along a monoid homomorphism.
 * `TauCeti.CrossedCocycle.map`: change of coefficients along an equivariant homomorphism.
+* `TauCeti.CrossedCocycle.instCommGroup`: the pointwise commutative group structure, for values in a
+  commutative group.
 * `TauCeti.CrossedCocycle.equivMonoidHom`: for the trivial action, crossed cocycles are
   homomorphisms.
 * `TauCeti.CrossedCocycle.ofMonoidHom`: a homomorphism with values fixed by the action, as a
@@ -194,6 +196,45 @@ theorem map_smul (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (h 
   ext fun _ ↦ by simp [hf]
 
 end Map
+
+/-! ### The commutative group of crossed cocycles with commutative values -/
+
+section CommGroup
+
+variable {A : Type*} [CommGroup A] {χ : Γ →* MulAut A}
+
+/-- The pointwise product of crossed cocycles with values in a commutative group. -/
+instance instMul : Mul (CrossedCocycle χ) where
+  mul τ τ' :=
+    { toFun γ := τ γ * τ' γ
+      map_mul' γ δ := by rw [apply_mul, apply_mul, _root_.map_mul, mul_mul_mul_comm] }
+
+@[simp]
+theorem mul_apply (τ τ' : CrossedCocycle χ) (γ : Γ) : (τ * τ') γ = τ γ * τ' γ :=
+  (rfl)
+
+/-- The inverse of a crossed cocycle with values in a commutative group. -/
+instance instInv : Inv (CrossedCocycle χ) where
+  inv τ := τ.map invMonoidHom fun γ a ↦ by simp
+
+@[simp]
+theorem inv_apply (τ : CrossedCocycle χ) (γ : Γ) : τ⁻¹ γ = (τ γ)⁻¹ :=
+  τ.map_apply invMonoidHom _ γ
+
+/-- The crossed cocycles with values in a commutative group are a commutative group for the
+pointwise product. -/
+instance instCommGroup : CommGroup (CrossedCocycle χ) where
+  mul_assoc _ _ _ := ext fun _ ↦ by simp [mul_assoc]
+  one_mul _ := ext fun _ ↦ by simp
+  mul_one _ := ext fun _ ↦ by simp
+  inv_mul_cancel _ := ext fun _ ↦ by simp
+  mul_comm _ _ := ext fun _ ↦ by simp [mul_comm]
+
+@[simp]
+theorem div_apply (τ τ' : CrossedCocycle χ) (γ : Γ) : (τ / τ') γ = τ γ / τ' γ := by
+  simp [div_eq_mul_inv]
+
+end CommGroup
 
 /-! ### Restriction -/
 

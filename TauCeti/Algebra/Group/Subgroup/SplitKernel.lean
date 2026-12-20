@@ -14,11 +14,21 @@ public import Mathlib.GroupTheory.NoncommCoprod
 A group homomorphism with a homomorphic section whose image centralizes the kernel identifies
 its domain with the direct product of the kernel and the codomain. The second projection is
 the given homomorphism, and the chosen section supplies the second factor of the inverse.
+
+For any section, division of an element by the lift of its image gives an element of the kernel
+(`MonoidHom.mul_inv_section_mem_ker`).
 -/
 
 public section
 
 namespace MonoidHom
+
+/-- Division of an element by the lift of its image gives an element of the kernel. The section `s`
+is not assumed to be a homomorphism. -/
+theorem mul_inv_section_mem_ker {G H : Type*} [Group G] [Group H] (f : G →* H) {s : H → G}
+    (hs : Function.RightInverse s f) (g : G) : g * (s (f g))⁻¹ ∈ f.ker := by
+  rw [← div_eq_mul_inv, f.div_mem_ker_iff]
+  exact (hs (f g)).symm
 
 variable {G H : Type*} [Group G] [Group H] (f : G →* H) (s : H →* G)
   (hs : Function.RightInverse s f) (hc : ∀ (x : f.ker) y, Commute (s y) (x : G))
@@ -30,7 +40,7 @@ def mulEquivKerProdOfRightInverse : G ≃* f.ker × H :=
     MonoidHom.noncommCoprod_apply _ _ _ x
   MulEquiv.symm
     { toFun := lift
-      invFun := fun g ↦ (⟨g * (s (f g))⁻¹, by simp [MonoidHom.mem_ker, hs (f g)]⟩, f g)
+      invFun := fun g ↦ (⟨g * (s (f g))⁻¹, f.mul_inv_section_mem_ker hs g⟩, f g)
       left_inv := by
         rintro ⟨x, y⟩
         apply Prod.ext (Subtype.ext ?_) <;>
