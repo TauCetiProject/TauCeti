@@ -181,22 +181,11 @@ theorem ConnectedComponent.mem_of_mem_image_val_supp_of_adj {V : Type*} {G : Sim
     (hx : x ∈ Subtype.val '' c.supp) (hy : y ∉ Subtype.val '' c.supp) (hxy : G.Adj x y) :
     y ∈ U := by
   by_contra hyU
-  obtain ⟨⟨x', hx'H⟩, hx'c, rfl⟩ := hx
-  have hx'U : x' ∉ U := by
-    simpa only [Subgraph.deleteVerts_verts, Subgraph.verts_top, Set.mem_sdiff, Set.mem_univ,
-      true_and] using hx'H
-  have hyH : y ∈ ((⊤ : G.Subgraph).deleteVerts U).verts := by
-    simp only [Subgraph.deleteVerts_verts, Subgraph.verts_top, Set.mem_sdiff, Set.mem_univ,
-      true_and]
-    exact hyU
-  have hadj : ((⊤ : G.Subgraph).deleteVerts U).coe.Adj ⟨x', hx'H⟩ ⟨y, hyH⟩ := by
-    rw [Subgraph.coe_adj, Subgraph.deleteVerts_adj]
-    exact ⟨by simp, hx'U, by simp, hyU, Subgraph.top_adj.2 hxy⟩
-  have hyc : ⟨y, hyH⟩ ∈ c.supp := by
-    rw [ConnectedComponent.mem_supp_iff, ← ConnectedComponent.eq.2 hadj.reachable,
-      ← ConnectedComponent.mem_supp_iff]
-    exact hx'c
-  exact hy ⟨⟨y, hyH⟩, hyc, rfl⟩
+  have hxU : x ∉ U := by
+    obtain ⟨⟨_, hx'H⟩, _, rfl⟩ := hx
+    simpa using hx'H
+  exact hy (ConnectedComponent.mem_coe_supp_of_adj hx (by simpa using hyU)
+    (by simpa [hxU, hyU] using hxy))
 
 /-- The vertices of a component `c` of a graph on a subset `s` of a finite vertex type, as a finset
 of vertices of `V`: the image in `V` of the support of `c`. -/

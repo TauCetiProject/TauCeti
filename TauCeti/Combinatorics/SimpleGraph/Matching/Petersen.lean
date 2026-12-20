@@ -54,6 +54,8 @@ theorem numOddComponents_le_ncard_of_isRegularOfDegree_three (h3 : G.IsRegularOf
   cases nonempty_fintype V
   have hodd (v : V) : Odd (G.degree v) := by rw [h3.degree_eq]; decide
   obtain ⟨O, hOcard, hOdisj, hOS⟩ := G.exists_finset_oddComponents U
+  -- The `convert`s below identify the `LocallyFinite` instance coming from
+  -- `cases nonempty_fintype V` with the ambient one (`Fintype` is a subsingleton).
   have hlow : 3 * #O ≤ ∑ S ∈ O, #(G.edgeBoundary S) := by
     calc 3 * #O = ∑ _ ∈ O, 3 := by rw [sum_const, smul_eq_mul, mul_comm]
       _ ≤ ∑ S ∈ O, #(G.edgeBoundary S) := sum_le_sum fun S hS ↦

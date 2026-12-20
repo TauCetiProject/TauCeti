@@ -23,11 +23,11 @@ special case of a theorem of Plesník.
 
 ## Main results
 
-* `SimpleGraph.exists_isPerfectMatching_deleteEdges_of_maxDegree_le_card_edgeBoundary`:
-  under the same hypotheses, deleting fewer than `Δ(G)` edges leaves a perfect matching.
-* `SimpleGraph.exists_isPerfectMatching_adj_of_maxDegree_le_card_edgeBoundary`: in a finite graph
-  of even order in which every nonempty proper vertex set has at least `Δ(G)` boundary pairs,
-  every edge lies in a perfect matching.
+* `SimpleGraph.exists_isPerfectMatching_deleteEdges_of_maxDegree_le_card_edgeBoundary`: in a
+  finite graph of even order in which every nonempty proper vertex set has at least `Δ(G)`
+  boundary pairs, deleting fewer than `Δ(G)` edges leaves a perfect matching.
+* `SimpleGraph.exists_isPerfectMatching_adj_of_maxDegree_le_card_edgeBoundary`: under the same
+  hypotheses, every edge lies in a perfect matching.
 
 ## References
 
