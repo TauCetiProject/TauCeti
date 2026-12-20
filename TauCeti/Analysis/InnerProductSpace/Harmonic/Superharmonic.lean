@@ -29,6 +29,8 @@ point rules out entire components of poles.
   superharmonic functions equal almost everywhere are equal.
 * `IsSuperharmonicOn.inf` and `IsSuperharmonicOn.iSup_of_directed` give stability under
   minima and increasing limits, with the component condition imposed on the limit.
+* `IsSuperharmonicOn.comp_add_smul`: for Haar measure on a finite-dimensional real normed
+  space, superharmonicity is invariant under the homotheties `y ↦ c + t • y`, `t ≠ 0`.
 * `IsSuperharmonicOn.lscRegularization_iInf` gives the superharmonic lower envelope of a
   nonempty family locally uniformly bounded below. This is the operation used in balayage,
   where the raw infimum may fail to be lower semicontinuous.
@@ -268,6 +270,40 @@ theorem _root_.IsOpen.not_isSuperharmonicOn_indicator_top [IsLocallyFiniteMeasur
   exact EReal.zero_ne_top h
 
 end Metric
+
+section Homothety
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Set E} {s : E → EReal}
+
+/-- **Superharmonicity is invariant under homotheties.** For an additive Haar measure and `t ≠ 0`,
+if `s` is superharmonic on `Ω`, then `y ↦ s (c + t • y)` is superharmonic on the preimage of `Ω`
+under `y ↦ c + t • y`. -/
+theorem IsSuperharmonicOn.comp_add_smul (hs : IsSuperharmonicOn s Ω μ) (c : E) {t : ℝ}
+    (ht : t ≠ 0) :
+    IsSuperharmonicOn (fun y ↦ s (c + t • y)) ((fun y ↦ c + t • y) ⁻¹' Ω) μ where
+  lowerSemicontinuousOn := hs.lowerSemicontinuousOn.comp (by fun_prop) (mapsTo_preimage _ _)
+  ne_bot _ hx := hs.ne_bot _ hx
+  ballMean_le x r hr hsub := by
+    rw [ballMean_comp_add_smul s c ht x r]
+    refine hs.ballMean_le (mul_pos (norm_pos_iff.2 ht) hr) fun z hz ↦ ?_
+    have hz' : c + t • (t⁻¹ • (z - c)) = z := by rw [smul_inv_smul₀ ht, add_sub_cancel]
+    rw [← hz']
+    exact hsub (by
+      rwa [← preimage_add_smul_closedBall_add_smul_norm c x (norm_pos_iff.2 ht), mem_preimage, hz'])
+  exists_ne_top x hx := by
+    obtain ⟨z, hz, hzt⟩ := hs.exists_ne_top _ hx
+    -- The inverse homothety maps the component of `c + t • x` in `Ω` into that of `x`.
+    have himage : (fun z ↦ t⁻¹ • (z - c)) '' Ω = (fun y ↦ c + t • y) ⁻¹' Ω :=
+      congrFun (image_eq_preimage_of_inverse (f := fun z ↦ t⁻¹ • (z - c))
+        (g := fun y ↦ c + t • y) (fun z ↦ by simp [smul_inv_smul₀ ht])
+        (fun y ↦ by simp [inv_smul_smul₀ ht])) Ω
+    have hmaps := (show ContinuousOn (fun z ↦ t⁻¹ • (z - c)) Ω by fun_prop)
+      |>.mapsTo_connectedComponentIn hx hz
+    rw [himage, add_sub_cancel_left, inv_smul_smul₀ ht] at hmaps
+    exact ⟨_, hmaps, by simpa [smul_inv_smul₀ ht] using hzt⟩
+
+end Homothety
 
 section Integrability
 

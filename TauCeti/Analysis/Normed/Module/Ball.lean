@@ -30,7 +30,9 @@ scalars and their action. Balls and closed balls require `0 < ‖c‖`; spheres 
 `‖c‖ ≠ 0`. Over a normed division ring these conditions are equivalent to `c ≠ 0`, via
 `norm_pos_iff` and `norm_ne_zero_iff` respectively. For a distributive action, scaling by `c`
 pulls `Metric.ball (c • x) (‖c‖ * r)` back to `Metric.ball x r`
-(`TauCeti.preimage_smul_ball_smul_norm`).
+(`TauCeti.preimage_smul_ball_smul_norm`), and the homothety `y ↦ c + t • y` pulls
+`Metric.closedBall (c + t • x) (‖t‖ * r)` back to `Metric.closedBall x r`
+(`TauCeti.preimage_add_smul_closedBall_add_smul_norm`).
 
 For `r ≠ 0`, the blow-up map `y ↦ x + r • y` pulls `closedBall x (|r| * ρ)` back to
 `closedBall 0 ρ` (`TauCeti.preimage_add_smul_closedBall`); for `r > 0` it pulls `closedBall x ρ`
@@ -160,6 +162,17 @@ theorem preimage_smul_ball_smul_norm (x : E) {c : 𝕜} (hc : 0 < ‖c‖) (r : 
   ext y
   simp only [Set.mem_preimage, Metric.mem_ball, dist_eq_norm, ← smul_sub, norm_smul]
   exact mul_lt_mul_iff_right₀ hc
+
+/-- The homothety `y ↦ c + t • y` pulls the closed ball `Metric.closedBall (c + t • x) (‖t‖ * r)`
+back to `Metric.closedBall x r`, for a scale `t` of positive norm. -/
+@[simp]
+theorem preimage_add_smul_closedBall_add_smul_norm (c x : E) {t : 𝕜} (ht : 0 < ‖t‖) (r : ℝ) :
+    ((fun y : E ↦ c + t • y) ⁻¹' Metric.closedBall (c + t • x) (‖t‖ * r)) =
+      Metric.closedBall x r := by
+  ext y
+  rw [Set.mem_preimage, Metric.mem_closedBall, Metric.mem_closedBall, dist_add_left, dist_eq_norm,
+    dist_eq_norm, ← smul_sub, norm_smul]
+  exact mul_le_mul_iff_right₀ ht
 
 end PreimageSMul
 
