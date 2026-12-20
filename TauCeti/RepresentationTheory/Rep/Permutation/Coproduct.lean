@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.CategoryTheory.Monoidal.Limits.Preserves
 public import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 
 /-!
-# Permutation representations of disjoint unions
+# Permutation representations of disjoint unions and tensor products
 
 The permutation representation `k[X]` takes disjoint unions to coproducts. The union can have any
 index type, and the acting object can be a monoid. For a group, `X` is the disjoint union of its
 orbits, so `k[X]` is the coproduct of the representations `k[G • x i]` for every family `x` of
-representatives of the orbits.
+representatives of the orbits. Tensoring with a representation `M` preserves this coproduct,
+so `k[X] ⊗ M` is the coproduct of the representations `k[G • x i] ⊗ M`.
 
 `TauCeti.ofMulActionSumEquiv` is the case of two pieces, as an equivalence with a product.
 
@@ -25,6 +27,7 @@ representatives of the orbits.
   the disjoint union of the `Y i` to `X`, then `k[X]` is the coproduct of the `k[Y i]`.
 * `TauCeti.isColimitOrbitCofan`: `k[X]` is the coproduct of the permutation representations of the
   orbits of a family of representatives.
+* `Rep.isColimitOrbitTensorCofan`: the orbit coproduct after tensoring with `M`.
 -/
 
 public section
@@ -82,5 +85,23 @@ def isColimitOrbitCofan [Group G] [MulAction G X] {x : ι → X}
         ofMulAction k G (orbit G (x i)) ⟶ ofMulAction k G X)) :=
   isColimitOfMulActionCofan k (fun i ↦ MulAction.orbitInclusion G (x i)) <| by
     simpa only [MulAction.orbitInclusion_apply] using (MulAction.bijective_sigma_orbit_iff G).2 hx
+
+section Tensor
+
+open CategoryTheory Limits MonoidalCategory
+
+variable {k X : Type u} {G : Type v} {ι : Type w'} [CommRing k] [Group G] [MulAction G X]
+  {x : ι → X}
+
+/-- The tensor of a permutation representation with a representation is the coproduct of the
+tensors over the orbits. -/
+def _root_.Rep.isColimitOrbitTensorCofan (M : Rep.{u} k G)
+    (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X)) :
+    IsColimit (Cofan.mk (Rep.ofMulAction k G X ⊗ M) fun i ↦
+      (((MulAction.orbitInclusion G (x i)).toRepRes (φ := MonoidHom.id G) :
+        Rep.ofMulAction k G (orbit G (x i)) ⟶ Rep.ofMulAction k G X) ▷ M)) :=
+  isColimitCofanMkObjOfIsColimit (tensorRight M) _ _ (isColimitOrbitCofan k hx)
+
+end Tensor
 
 end TauCeti
