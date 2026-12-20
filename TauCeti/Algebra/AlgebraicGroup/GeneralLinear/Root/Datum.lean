@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.RootSpace
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
 # Coordinate roots for the diagonal torus in the general linear group
@@ -36,6 +37,12 @@ X*(T) = ULift (Fin n) →₀ ℤ,    X_*(T) = ULift (Fin n) → ℤ.
 * `TauCeti.GeneralLinear.diagonalRootDatum_pairing_apply`: the closed Cartan-integer formula.
 * `TauCeti.GeneralLinear.diagonalRootDatum_coroot'_apply`: the coroot of `e_i - e_j` evaluates a
   character on the difference of its `i`-th and `j`-th coordinates.
+* `TauCeti.GeneralLinear.diagonalRootDatum_root'_apply`: the root `e_i - e_j` evaluates a
+  cocharacter on the difference of its `i`-th and `j`-th coordinates.
+* `TauCeti.GeneralLinear.mem_corootKer_flip_diagonalRootDatum_iff`: the cocharacters killed by
+  every root are the constant ones, the cocharacters of the centre.
+* `TauCeti.GeneralLinear.diagonalRootDatum_toLinearMap_apply_one`: the pairing of a character with
+  `(1, …, 1)` is the sum of its coordinates, its central character.
 * `TauCeti.GeneralLinear.diagonalRootDatum_reflection_apply` and
   `diagonalRootDatum_coreflection_apply`: reflections transpose arbitrary character and
   cocharacter coordinates.
@@ -185,6 +192,34 @@ theorem diagonalRootDatum_coroot'_apply {n : ℕ} (p : DiagonalRootIndex.{u} n)
     (diagonalRootDatum n : RootDatum _ (ULift.{u} (Fin n) →₀ ℤ) _).coroot' p x =
       x p.val.1 - x p.val.2 := by
   rw [diagonalRootDatum, SplitTorus.coordinateRootDatum_coroot'_apply]
+
+/-- The root `e_i - e_j` indexed by `p = (i, j)` evaluates a cocharacter `y` to the difference
+`y i - y j` of two of its coordinates. -/
+@[simp]
+theorem diagonalRootDatum_root'_apply {n : ℕ} (p : DiagonalRootIndex.{u} n)
+    (y : ULift.{u} (Fin n) → ℤ) :
+    (diagonalRootDatum n : RootDatum _ (ULift.{u} (Fin n) →₀ ℤ) _).root' p y =
+      y p.val.1 - y p.val.2 := by
+  rw [diagonalRootDatum, SplitTorus.coordinateRootDatum_root'_apply]
+
+/-- **The cocharacters of `GL_n` killed by every root are the constant ones**, the cocharacters of
+the centre. -/
+theorem mem_corootKer_flip_diagonalRootDatum_iff {n : ℕ} {y : ULift.{u} (Fin n) → ℤ} :
+    y ∈ (diagonalRootDatum n : RootDatum _ (ULift.{u} (Fin n) →₀ ℤ) _).flip.corootKer ↔
+      ∀ i j, y i = y j := by
+  simp only [RootPairing.mem_corootKer, RootPairing.coroot', RootPairing.flip_toLinearMap,
+    LinearMap.flip_flip, RootPairing.flip_coroot]
+  refine ⟨fun h i j ↦ ?_, fun h p ↦ ?_⟩
+  · rcases eq_or_ne i j with rfl | hij
+    · rfl
+    · exact sub_eq_zero.mp ((diagonalRootDatum_root'_apply ⟨(i, j), hij⟩ y).symm.trans (h _))
+  · rw [← RootPairing.root', diagonalRootDatum_root'_apply, h p.val.1 p.val.2, sub_self]
+
+/-- **The central character of a weight of `GL_n` is the sum of its coordinates**: the pairing of
+`x` with the cocharacter `(1, …, 1)`. -/
+theorem diagonalRootDatum_toLinearMap_apply_one {n : ℕ} (x : ULift.{u} (Fin n) →₀ ℤ) :
+    (diagonalRootDatum n : RootDatum _ (ULift.{u} (Fin n) →₀ ℤ) _).toLinearMap x 1 = ∑ i, x i := by
+  simp [SplitTorus.dotPairing_apply, Finsupp.sum_fintype]
 
 /-- The index of the root obtained by applying the reflection in the root indexed by `p` to the
 root indexed by `q`: both entries of `q` are transposed by `Equiv.swap p.1.1 p.1.2`. -/

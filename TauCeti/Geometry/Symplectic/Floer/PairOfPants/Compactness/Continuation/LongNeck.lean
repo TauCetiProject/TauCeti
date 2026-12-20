@@ -153,7 +153,7 @@ open Floer
 
 variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace X] {I : ModelWithCorners ℝ E X} [TopologicalSpace M] [ChartedSpace X M]
-  [IsManifold I ⊤ M] {G H : Puncture → ℝ → M → ℝ} {L : Puncture → ℝ}
+  [IsManifold I (⊤ : ℕ∞) M] {G H : Puncture → ℝ → M → ℝ} {L : Puncture → ℝ}
 
 omit [FiniteDimensional ℝ E] in
 /-- **The Floer equation on the necks of the continuation family.** Let

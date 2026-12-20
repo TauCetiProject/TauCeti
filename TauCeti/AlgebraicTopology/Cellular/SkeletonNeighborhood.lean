@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.Chains
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Equivalence
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Equivalence
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Neighborhood
@@ -20,7 +21,8 @@ For a relative CW complex, the skeletal pair `(Xⁿ, Xⁿ⁻¹)` — in Tau Ceti
 `TauCeti.skeletonNeighborhoodEndpoint` of the radial deformation
 `TauCeti.skeletonNeighborhoodHomotopy` is a homotopy inverse of this inclusion of pairs, the
 deformation itself supplying both homotopies, so the inclusion induces isomorphisms on
-relative singular homology in every degree.  In particular the cellular chain group
+relative singular homology in every degree, with constant or local coefficients, and on relative
+cohomology with values in a local system.  In particular the cellular chain group
 `Hₙ(Xⁿ, Xⁿ⁻¹)` is the relative homology of `(Xⁿ, TauCeti.skeletonNeighborhood C n)`.
 
 The point of the replacement is excision: unlike `Xⁿ⁻¹`, the subspace
@@ -34,6 +36,8 @@ new pair, leaving the open `n`-cells relative to their outer halves.
   `(Xⁿ, Xⁿ⁻¹) ⟶ (Xⁿ, TauCeti.skeletonNeighborhood C n)` induces isomorphisms on relative singular
   homology.
 * `TauCeti.isIso_twistedHomologyMap_skeletonPairToNeighborhood`: the same with local coefficients.
+* `TauCeti.isIso_directCohomologyMap_skeletonPairToNeighborhood`: the inclusion induces
+  isomorphisms on relative cohomology with values in a local system.
 * `TauCeti.skeletonNeighborhoodToPair`, `TauCeti.skeletonPairToNeighborhoodHomotopy`, and
   `TauCeti.skeletonNeighborhoodToPairHomotopy`: the inverse map and the two pair homotopies.
 * `TauCeti.cellularChainGroupIsoNeighborhood`: the resulting isomorphism from the cellular chain
@@ -135,6 +139,15 @@ theorem isIso_twistedHomologyMap_skeletonPairToNeighborhood {R : Type u} [Ring R
   LocalCoefficientSystem.isIso_relativeTwistedHomologyMap_of_homotopyInverse L _
     (skeletonNeighborhoodToPair C n) ⟨skeletonPairToNeighborhoodHomotopy C n⟩
     ⟨skeletonNeighborhoodToPairHomotopy C n⟩ k
+
+/-- **The inclusion `(Xⁿ, Xⁿ⁻¹) ⟶ (Xⁿ, TauCeti.skeletonNeighborhood C n)` induces isomorphisms
+on relative cohomology with values in a local system**, for every local coefficient system `L` on
+`Xⁿ` and in every degree. -/
+theorem isIso_directCohomologyMap_skeletonPairToNeighborhood {R : Type u} [Ring R] (n k : ℕ)
+    (L : LocalCoefficientSystem.{u, w, max w v} R (skeletonNeighborhoodPair C n).fst) :
+    IsIso (TopPair.directCohomologyMap (skeletonPairToNeighborhood C n) L k) :=
+  TopPair.isIso_directCohomologyMap_of_homotopyInverse _ L (skeletonNeighborhoodToPair C n)
+    ⟨skeletonPairToNeighborhoodHomotopy C n⟩ ⟨skeletonNeighborhoodToPairHomotopy C n⟩ k
 
 section
 

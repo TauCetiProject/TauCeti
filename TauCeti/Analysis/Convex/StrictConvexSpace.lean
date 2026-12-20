@@ -11,7 +11,7 @@ import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
-# Convexity of powers of the norm
+# Convexity of powers of the norm, and the strict triangle inequality for series
 
 In every real seminormed space, the `q`-th power of the norm is a convex function for every exponent
 `1 ≤ q`, as the composition of the convex norm with the convex nondecreasing function `t ↦ t ^ q`
@@ -26,6 +26,9 @@ ray.
 This is the pointwise input for strict convexity of the spaces `Lᵖ(μ; E)` with `1 < p < ∞`
 (`MeasureTheory.Lp.strictConvexSpace`).
 
+In a strictly convex real normed space the triangle inequality for a series with summable norms is
+strict as soon as two of its terms do not lie on a common ray.
+
 ## Main statements
 
 * `TauCeti.convexOn_norm_rpow` — `x ↦ ‖x‖ ^ q` is convex on a real seminormed space, for `1 ≤ q`.
@@ -35,6 +38,8 @@ This is the pointwise input for strict convexity of the spaces `Lᵖ(μ; E)` wit
   normed space, for `1 < q`.
 * `TauCeti.strictConvexOn_mul_norm_sq_add` — `x ↦ (a / 2) ‖x‖² + c` is strictly convex on every
   convex set in a strictly convex real normed space, for `0 < a`.
+* `TauCeti.norm_tsum_lt_tsum_norm_of_not_sameRay` — `‖∑' i, f i‖ < ∑' i, ‖f i‖` in a strictly
+  convex real normed space when the norms are summable and two terms are not on a common ray.
 -/
 
 public section
@@ -102,5 +107,25 @@ theorem strictConvexOn_mul_norm_sq_add {s : Set E} (hs : Convex ℝ s) {a : ℝ}
   have key := mul_lt_mul_of_pos_left (h.2 hx hy hxy ht₁ ht₂ ht) (half_pos ha)
   simp only [Real.rpow_two, smul_eq_mul] at key ⊢
   linarith
+
+/-- **Strict triangle inequality for series.** In a strictly convex real normed space, if the
+norms of a family `f` are summable and two of its terms `f i`, `f j` do not lie on a common ray,
+then the norm of the sum is strictly smaller than the sum of the norms. -/
+theorem norm_tsum_lt_tsum_norm_of_not_sameRay {ι : Type*} {f : ι → E}
+    (hf : Summable fun i ↦ ‖f i‖) {i j : ι} (hij : ¬SameRay ℝ (f i) (f j)) :
+    ‖∑' k, f k‖ < ∑' k, ‖f k‖ := by
+  by_cases hs : Summable f
+  · classical
+    have hne : i ≠ j := by
+      rintro rfl
+      exact hij (SameRay.refl _)
+    -- Split off the two terms `f i` and `f j`; the strict inequality comes from them.
+    rw [← hs.sum_add_tsum_compl (s := {i, j}), ← hf.sum_add_tsum_compl (s := {i, j}),
+      Finset.sum_pair hne, Finset.sum_pair hne]
+    exact (norm_add_le _ _).trans_lt (add_lt_add_of_lt_of_le (norm_add_lt_of_not_sameRay hij)
+      (norm_tsum_le_tsum_norm (hf.subtype _)))
+  · rw [tsum_eq_zero_of_not_summable hs, norm_zero]
+    exact hf.tsum_pos (fun _ ↦ norm_nonneg _) i
+      (norm_pos_iff.2 fun h ↦ hij (h ▸ SameRay.zero_left _))
 
 end TauCeti

@@ -13,6 +13,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Algebra.BigOperators.Ring.Finset
@@ -35,7 +36,9 @@ to the form of the image matrix at the image vectors. Over a commutative semirin
 the trace of the rank-one matrix `vecMulVec w v` times `A`, so for vectors `vᵢ` in isotropic
 position, `∑ᵢ vᵢ vᵢᵀ = I`, the forms `vᵢ ⬝ᵥ X *ᵥ vᵢ` of a square matrix `X` sum to its trace.
 
-The dot product of a vector with the characteristic vector of a finset is its sum over the finset.
+The dot product of a vector with the characteristic vector of a finset is its sum over the finset,
+and the dot product of the multiplicity vector of a multiset with a vector is its sum over the
+multiset.
 
 Relabelling the row and column indices of a rectangular matrix `M` along equivalences `e₁`, `e₂`
 preserves the pairing `(u, v) ↦ u ⬝ᵥ M *ᵥ v`, the bilinear pairing of `Pᵀ * N * Q` at `(x, y)`
@@ -94,6 +97,8 @@ the same affine change of the bilinear form of `A`.
   characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
 * `Matrix.indicator_one_dotProduct_indicator_one`: the dot product of two characteristic vectors
   is the cardinality of the intersection of their finsets.
+* `Matrix.single_sub_single_dotProduct`: the dot product of `e_a - e_b` and `e_c - e_d` is
+  `[a = c] - [a = d] - [b = c] + [b = d]`.
 * `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
   product of the dot products on `m` and `n`.
 * `Matrix.vecMul_eq_neg_mulVec_of_transpose_eq_neg`,
@@ -128,6 +133,10 @@ the same affine change of the bilinear form of `A`.
   pairs to zero with `y`, so does its pairing with the part of `y` of every weight.
 * `Finset.exists_forall_dotProduct_ne_zero`: over an infinite domain, some vector has nonzero dot
   product with each of finitely many nonzero vectors.
+* `Multiset.natCast_count_dotProduct`: the multiplicity vector `a ↦ count a s` of a multiset `s`
+  pairs with `v` to the sum of `v` over `s`.
+* `Multiset.natCast_count_div_dotProduct`: over a division semiring, the vector `a ↦ count a s / k`
+  pairs with `v` to the sum of `v` over `s`, divided by `k`.
 -/
 
 public section
@@ -147,6 +156,14 @@ theorem map_dotProduct_mulVec (f : R →+* S) (A : Matrix m n R) (v : m → R) (
 end RingHom
 
 namespace Matrix
+
+/-- A constant matrix sends a vector to the constant vector with value the matrix entry
+times the sum of the vector's entries. -/
+theorem of_const_mulVec {m n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R]
+    (c : R) (u : n → R) :
+    (Matrix.of fun _ _ ↦ c : Matrix m n R) *ᵥ u = fun _ ↦ c * ∑ i, u i := by
+  ext
+  simp [mulVec, dotProduct, Finset.mul_sum]
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 
@@ -235,6 +252,14 @@ theorem indicator_one_dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] 
       #(s ∩ t) := by
   rw [indicator_one_dotProduct]
   simp [Set.indicator_apply]
+
+/-- The dot product of `e_a - e_b` and `e_c - e_d` is `[a = c] - [a = d] - [b = c] + [b = d]`. -/
+theorem single_sub_single_dotProduct {R : Type*} [NonAssocRing R] [DecidableEq m] (a b c d : m) :
+    (Pi.single a 1 - Pi.single b 1 : m → R) ⬝ᵥ (Pi.single c 1 - Pi.single d 1) =
+      (if a = c then 1 else 0) - (if a = d then 1 else 0) - (if b = c then 1 else 0) +
+        (if b = d then 1 else 0) := by
+  simp only [sub_dotProduct, dotProduct_sub, single_dotProduct, Pi.single_apply, one_mul]
+  abel
 
 /-- The dot product of two product vectors on `m × n` factors as the product of the dot products
 on `m` and `n`. -/
@@ -489,10 +514,7 @@ theorem sum_mul_sub_eq_sub_dotProduct {ι R : Type*} [Fintype ι] [NonAssocRing 
 theorem smul_add_const_mulVec {ι κ R : Type*} [Fintype κ] [Semiring R] {q : κ → R}
     (hq : ∑ j, q j = 1) (A : Matrix ι κ R) (c d : R) :
     (c • A + Matrix.of fun _ _ ↦ d) *ᵥ q = c • (A *ᵥ q) + fun _ ↦ d := by
-  have hconst : (Matrix.of fun _ _ ↦ d : Matrix ι κ R) *ᵥ q = fun _ ↦ d := by
-    ext i
-    simp [Matrix.mulVec, hq]
-  rw [Matrix.add_mulVec, Matrix.smul_mulVec, hconst]
+  rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.of_const_mulVec, hq, mul_one]
 
 /-- Affine changes of a matrix commute with averaging its columns against weights `p` of total
 weight `1`. -/
@@ -591,3 +613,23 @@ theorem exists_forall_dotProduct_ne_zero {ι R : Type*} [Fintype ι] [CommRing R
   exact ⟨fun i => M ^ (e i : ℕ), fun v hv => by rw [← hP]; exact hM v hv⟩
 
 end Finset
+
+namespace Multiset
+
+/-- The multiplicity vector `a ↦ count a s` of a multiset `s` pairs with `v` to the sum of `v`
+over `s`. -/
+theorem natCast_count_dotProduct {ι R : Type*} [Fintype ι] [DecidableEq ι] [NonAssocSemiring R]
+    (s : Multiset ι) (v : ι → R) : (fun a ↦ (s.count a : R)) ⬝ᵥ v = (s.map v).sum := by
+  simpa only [dotProduct, nsmul_eq_mul, finsum_eq_sum_of_fintype] using
+    s.finsum_count_nsmul_eq_sum_map v
+
+/-- Over a division semiring, the vector `a ↦ count a s / k` pairs with `v` to the sum of `v` over
+the multiset `s`, divided by `k`. -/
+theorem natCast_count_div_dotProduct {ι R : Type*} [Fintype ι] [DecidableEq ι] [DivisionSemiring R]
+    (s : Multiset ι) (k : ℕ) (v : ι → R) :
+    (fun a ↦ (s.count a : R) / k) ⬝ᵥ v = (s.map v).sum / k := by
+  rw [← natCast_count_dotProduct, dotProduct, dotProduct, div_eq_mul_inv, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [div_eq_mul_inv, mul_assoc, mul_assoc, ((Nat.cast_commute k (v a)).inv_left₀).eq]
+
+end Multiset

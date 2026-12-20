@@ -32,7 +32,8 @@ stated for a finite monoid.
   finite-type Hopf algebra.
 * `TauCeti.ConstantGroup.functionAlgEquiv`: its canonical equivalence with `G → R`.
 * `TauCeti.ConstantGroup.eval`: evaluation at a group element as an algebra homomorphism.
-* `TauCeti.ConstantGroup.delta`: the indicator function of a group element.
+* `TauCeti.ConstantGroup.delta`: the indicator function of a group element, an idempotent
+  (`TauCeti.ConstantGroup.isIdempotentElem_delta`).
 * `TauCeti.ConstantGroup.comul_delta`, `TauCeti.ConstantGroup.ofConv_delta_one`: the coalgebra
   structure on indicator functions, with the counit in its simp-normal form.
 * `TauCeti.ConstantGroup.toPoints`: the monoid homomorphism from `G` to its algebra points.
@@ -74,7 +75,7 @@ theorem functionLinearEquiv_apply (f : coordinateRing R G) (g : G) :
 private theorem functionLinearEquiv_map_one :
     functionLinearEquiv R G (1 : coordinateRing R G) = 1 := by
   ext g
-  simp [functionLinearEquiv_apply, LinearMap.convOne_apply]
+  simp [functionLinearEquiv_apply]
 
 private theorem functionLinearEquiv_map_mul (f h : coordinateRing R G) :
     functionLinearEquiv R G (f * h) = functionLinearEquiv R G f * functionLinearEquiv R G h := by
@@ -126,6 +127,12 @@ theorem functionAlgEquiv_delta [DecidableEq G] (g : G) :
     functionAlgEquiv R G (delta R G g) = Pi.single g 1 := by
   ext h
   simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]
+
+/-- The indicator function of `g` is idempotent. -/
+theorem isIdempotentElem_delta (g : G) : IsIdempotentElem (delta R G g) := by
+  classical
+  refine isIdempotentElem_iff.mpr ((functionAlgEquiv R G).injective ?_)
+  rw [map_mul, functionAlgEquiv_delta, ← Pi.single_mul, mul_one]
 
 omit [Finite G] in
 /-- The indicator function of `g` takes the value `1` at `g` and `0` elsewhere. This is the

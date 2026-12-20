@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.CategoryTheory.Functor.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Free
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Unit
-import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 
 /-!
@@ -50,7 +51,7 @@ image, a submodule containing one that is everything over an open is everything 
 restriction to the slice site over an open preserves epimorphisms.
 
 The adjunction is Mathlib's `SheafOfModules.PullbackConstruction.adjunction`; the underlying
-presheaf right adjoint is `PresheafOfModules.instIsRightAdjointPushforward`.
+presheaf right adjoint is supplied by `TauCeti.SheafOfModules.isRightAdjoint_pushforward_hom`.
 Restriction is the pushforward along the isomorphism of structure sheaves
 `AlgebraicGeometry.Scheme.Modules.restrictRingCatSheafHom`, given on sections by the inverses of
 `Scheme.Hom.appIso`.
@@ -93,6 +94,31 @@ end RingCatSheafHom
 
 end AlgebraicGeometry.Scheme.Modules
 
+namespace AlgebraicGeometry.Scheme.Modules
+
+open Opposite
+
+variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+
+/-- The section isomorphism for an open inclusion respects the base-ring actions. -/
+theorem restrictAppIso_hom_smul_baseRing (M : X.Modules) (V : X.Opens)
+    (A : V.toScheme.Opens) (r : R) (x : Γ(M.restrict V.ι, A)) :
+    letI : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+    (M.restrictAppIso V.ι A).hom
+      ((V.toScheme.baseRingToStructurePresheaf R).app (op A) r • x) =
+      (X.baseRingToStructurePresheaf R).app (op (V.ι ''ᵁ A)) r •
+        (M.restrictAppIso V.ι A).hom x := by
+  let : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+  -- Unfold the restricted section module to match the action by its section ring.
+  erw [M.smul_restrictAppIso_hom_apply V.ι A]
+  refine congrArg (fun a : Γ(X, V.ι ''ᵁ A) ↦ a • (M.restrictAppIso V.ι A).hom x) ?_
+  -- View the transport of the scalar as evaluation of a composite of ring maps.
+  change (((V.toScheme.baseRingToStructurePresheaf R).app (op A) ≫ (V.ι.appIso A).inv) r) = _
+  rw [Scheme.baseRingToStructurePresheaf_ι_appLE, ← V.ι.appIso_hom' A, Category.assoc,
+    Iso.hom_inv_id, Category.comp_id]
+
+end AlgebraicGeometry.Scheme.Modules
+
 namespace TauCeti
 
 /-- Restriction of module sheaves along an open immersion is a right adjoint, so it preserves
@@ -100,12 +126,8 @@ limits. Its left adjoint is the sheafified presheaf pullback along the open-imag
 noncomputable instance _root_.AlgebraicGeometry.Scheme.Modules.restrictFunctorIsRightAdjoint
     {X Y : AlgebraicGeometry.Scheme.{u}} (f : X ⟶ Y)
     [AlgebraicGeometry.IsOpenImmersion f] :
-    (AlgebraicGeometry.Scheme.Modules.restrictFunctor f).IsRightAdjoint := by
-  -- The sheaf-pushforward projection hides its site functor from instance search.
-  -- Instantiate the existing presheaf right adjoint with that functor explicitly.
-  have := PresheafOfModules.instIsRightAdjointPushforward (F := f.opensFunctor)
-    (AlgebraicGeometry.Scheme.Modules.restrictRingCatSheafHom f).hom
-  exact inferInstanceAs
+    (AlgebraicGeometry.Scheme.Modules.restrictFunctor f).IsRightAdjoint :=
+  inferInstanceAs
     (SheafOfModules.pushforward
       (AlgebraicGeometry.Scheme.Modules.restrictRingCatSheafHom f)).IsRightAdjoint
 
@@ -122,6 +144,16 @@ end TauCeti
 namespace AlgebraicGeometry.Scheme.Modules
 
 open CategoryTheory Limits
+
+/-- The forward restriction isomorphism leaves the underlying section unchanged. -/
+lemma restrictAppIso_hom_apply {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
+    (M : Y.Modules) (U : X.Opens) (s : Γ(M.restrict f, U)) :
+    (M.restrictAppIso f U).hom s = s := rfl
+
+/-- The inverse restriction isomorphism leaves the underlying section unchanged. -/
+lemma restrictAppIso_inv_apply {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
+    (M : Y.Modules) (U : X.Opens) (s : Γ(M, f ''ᵁ U)) :
+    (M.restrictAppIso f U).inv s = s := rfl
 
 /-- On sections, restriction of the structure sheaf is identified with the structure sheaf
 by the ring isomorphism of an open immersion. -/
@@ -357,6 +389,17 @@ theorem isZero_iff_of_iSup_eq_top {X : Scheme.{u}} {ι : Type*} (U : ι → X.Op
       ← iSup_inf_eq, hU, top_inf_eq, le_rfl]
   · rw [map_zero]
     exact ((isZero_restrict_iff M (U i)).mp (h i) _ ((U i).ι_image_le _)).elim _ _
+
+/-- Equal pullbacks remain equal after restriction to an open in a commuting square. -/
+theorem restrictFunctor_map_eq_of_pullback_map_eq {V W U X : Scheme.{u}}
+    {j : U ⟶ X} {b : W ⟶ X} {a : V ⟶ U} {k : V ⟶ W} [IsOpenImmersion b]
+    (sq : k ≫ b = a ≫ j) {M N : X.Modules} {φ₁ φ₂ : M ⟶ N}
+    (h : (pullback j).map φ₁ = (pullback j).map φ₂) :
+    (pullback k).map ((restrictFunctor b).map φ₁) =
+      (pullback k).map ((restrictFunctor b).map φ₂) := by
+  have e := Functor.isoWhiskerRight (restrictFunctorIsoPullback b) (pullback k) ≪≫
+    pullbackComp k b ≪≫ pullbackCongr sq ≪≫ (pullbackComp a j).symm
+  exact (Functor.map_eq_map_iff_of_iso e).mpr (congrArg (pullback a).map h)
 
 /-- Two morphisms of sheaves of modules on a scheme agree when their restrictions to the members
 of an open cover agree. -/

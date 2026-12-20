@@ -49,15 +49,6 @@ local notation "U" => Closeds.compl (support I)
 local notation "j" => Scheme.Opens.ι (π ⁻¹ᵁ U)
 local notation "iU" => Scheme.Opens.ι U
 
-/-- The class of the line bundle of the exceptional divisor on the blowup of an ideal. -/
-def blowupExceptionalClass : LineBundleClass I.blowup :=
-  (LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf)⁻¹
-
-/-- The class of the exceptional divisor is the inverse of the class of its ideal. -/
-theorem blowupExceptionalClass_def :
-    I.blowupExceptionalClass =
-      (LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf)⁻¹ := (rfl)
-
 /-- When the centre is supported at one point, a line bundle from the base restricts
 trivially to the scheme-theoretic exceptional fibre. -/
 theorem pullback_exceptionalSubschemeι_comp_blowupToBase_eq_one (hI : (I.support : Set X) = {p})

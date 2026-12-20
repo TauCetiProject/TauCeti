@@ -45,7 +45,9 @@ topological monoid carry the `IsOneApply` and `IsMulApply` instances, so Mathlib
 evaluation API (`FunLike.evalMonoidHom`, `prod_apply`) computes them pointwise. Inverses and integer
 powers of continuous homomorphisms into a commutative topological group are computed pointwise too,
 and the multiplicative isomorphism underlying a continuous multiplicative isomorphism has the same
-underlying function. A topologically embedded continuous group homomorphism is also packaged as a
+underlying function. Precomposing the trivial continuous homomorphism with any continuous
+homomorphism gives the trivial homomorphism (`ContinuousMonoidHom.one_comp`). A topologically
+embedded continuous group homomorphism is also packaged as a
 continuous multiplicative equivalence with its range, with forward and inverse computation rules.
 The file also records the agreement of finite order before and after forgetting continuity, and the
 open kernel of a finite-order continuous character into the units of a `T1` commutative integral
@@ -194,6 +196,15 @@ theorem _root_.ContinuousMonoidHom.coe_mk {A B : Type*} [Monoid A] [TopologicalS
     [TopologicalSpace B] (f : A →* B) (hf : Continuous f) : ⇑(⟨f, hf⟩ : A →ₜ* B) = f :=
   rfl
 
+/-- Precomposing the trivial continuous homomorphism with any continuous homomorphism gives the
+trivial continuous homomorphism. -/
+@[to_additive (attr := simp) /-- Precomposing the zero continuous additive homomorphism with any
+continuous additive homomorphism gives the zero continuous additive homomorphism. -/]
+theorem _root_.ContinuousMonoidHom.one_comp {A B C : Type*} [Monoid A] [Monoid B] [Monoid C]
+    [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C] (f : A →ₜ* B) :
+    (1 : B →ₜ* C).comp f = 1 :=
+  ContinuousMonoidHom.toMonoidHom_injective (MonoidHom.one_comp f.toMonoidHom)
+
 /-- The projection of a product `∀ i, A i` of topological monoids onto its `i`-th factor, as a
 continuous homomorphism. This is the analogue for products of `ContinuousMonoidHom.fst` and
 `ContinuousMonoidHom.snd`. -/
@@ -271,8 +282,8 @@ theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [Topologi
 -- The three definitions below are exposed: downstream, `TopRep.res` objects taken along them have
 -- to be definitionally the ones taken along the bare `Subgroup.subtype`, `Subgroup.inclusion` and
 -- `QuotientGroup.mk'`. For `subgroupInclusion h` with `h : H ≤ S` this is what lets the identity
--- of `TopRep.res H.subtype X` serve as the coefficient map of `ContinuousCohomology.map` along the
--- inclusion `H ↪ S` (the restriction `TauCeti.ContinuousCohomology.resLE`).
+-- of `TopRep.res H.subtype X` serve as the coefficient map of `ContinuousCohomology.resMap` along
+-- the inclusion `H ↪ S` (the restriction `TauCeti.ContinuousCohomology.resLE`).
 /-- The inclusion of a subgroup, carrying the subspace topology, as a continuous homomorphism. -/
 @[expose, to_additive _root_.TauCeti.ContinuousAddMonoidHom.addSubgroupSubtype
   /-- The inclusion of an additive subgroup, carrying the subspace topology, as a continuous
