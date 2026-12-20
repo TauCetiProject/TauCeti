@@ -31,6 +31,9 @@ explicitly. This follows the convention already used for `Comodule.trivial` and
 
 ## Main definitions
 
+* `TauCeti.Comodule.corestrictCofreeHom` compares a restricted cofree comodule with a
+  cofree comodule over the target coalgebra.
+* `TauCeti.Comodule.corestrictCofreeHom_bijective` gives a criterion for bijectivity.
 * `TauCeti.Comodule.cofree`: the cofree right `C`-comodule structure on `M ⊗[R] C`.
 * `TauCeti.Comodule.cofreeCounit`: the counit projection `M ⊗[R] C → M`, `m ⊗ c ↦ ε(c) m`.
 * `TauCeti.Comodule.Hom.cofreeMap`: the functoriality of the cofree comodule in `M`, sending an
@@ -565,8 +568,9 @@ theorem corestrictCofreeHom_apply (t : V ⊗[R] C) :
     | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
     | tmul x y => simp
 
-/-- If `(g ⊗ f) ∘ Δ : C → W ⊗ D` is bijective, then the restriction to `D` of a cofree
-`C`-comodule is cofree. -/
+/-- If `(g ⊗ f) ∘ Δ : C → W ⊗ D` is bijective, then `corestrictCofreeHom` is bijective.
+It identifies the restriction to `D` of the cofree `C`-comodule on `V` with the cofree
+`D`-comodule on `V ⊗ W`. -/
 theorem corestrictCofreeHom_bijective
     (h : Function.Bijective (TensorProduct.map g (f : C →ₗ[R] D) ∘ₗ Coalgebra.comul)) :
     Function.Bijective (corestrictCofreeHom V f g) := by

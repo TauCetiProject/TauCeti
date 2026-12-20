@@ -16,6 +16,10 @@ public import TauCeti.Algebra.Category.ModuleCat.Injective.Semisimple
 A bijective `(g ⊗ f) ∘ Δ` identifies the restriction of a cofree comodule with a cofree
 comodule. This gives a retract description for restricted injectives and, over a semisimple
 ring, preservation of injectivity.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed., I.4.12 and I.5.13.
 -/
 
 public section
@@ -34,15 +38,6 @@ variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
 variable {D : Type w} [AddCommMonoid D] [Module k D] [Coalgebra k D]
 variable {W : Type z} [AddCommMonoid W] [Module k W] {f : C →ₗc[k] D} {g : C →ₗ[k] W}
 
-/-- The coaction of an injective comodule splits over any commutative semiring. -/
-noncomputable def retractCofree (V : ComoduleCat.{u, v, max v y} k C) [Injective V] :
-    Retract V (cofree k C V) := by
-  let η : V ⟶ cofree k C V :=
-    ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V)
-  have : Mono η := ConcreteCategory.mono_of_injective η
-    (Comodule.coact_injective (R := k) (C := C) (M := V))
-  exact ⟨η, Injective.factorThru (𝟙 V) η, Injective.comp_factorThru _ _⟩
-
 /-- The restriction of an injective is a retract of the target cofree comodule. -/
 noncomputable def corestrictRetractCofree
     (h : Function.Bijective (TensorProduct.map g (f : C →ₗ[k] D) ∘ₗ Coalgebra.comul))
@@ -56,6 +51,21 @@ noncomputable def corestrictRetractCofree
   have : IsIso φ := (ConcreteCategory.isIso_iff_bijective φ).mpr
     (Comodule.corestrictCofreeHom_bijective V f g h)
   exact (r.map F).trans (Retract.ofIso (asIso φ))
+
+@[simp]
+theorem corestrictRetractCofree_i
+    (h : Function.Bijective (TensorProduct.map g (f : C →ₗ[k] D) ∘ₗ Coalgebra.comul))
+    (V : ComoduleCat.{u, v, max v w y z} k C) [Injective V] :
+    letI := Comodule.Corestrict (M := V ⊗[k] C) f
+    let F := corestrict.{u, v, w, max v w y z} f
+    let η : V ⟶ cofree k C V :=
+      ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V)
+    let φ : F.obj (cofree k C V) ⟶ cofree k D (V ⊗[k] W) :=
+      ofHom (R := k) (C := D) (Comodule.corestrictCofreeHom V f g)
+    (corestrictRetractCofree.{u, v, w, y, z} h V).i = F.map η ≫ φ := by
+  dsimp only
+  rw [← retractCofree_i.{u, v, max w y z} V]
+  rfl
 
 end
 

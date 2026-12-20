@@ -7,19 +7,22 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Cofree
+public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Injective
 import Mathlib.Algebra.Group.Ext
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Injective
 /-!
 # Hochschild acyclicity of cofree and injective comodules
 
 Cofree comodules have no positive-degree Hochschild cohomology, by the counit contracting
 homotopy. An injective comodule is a retract of its cofree comodule, hence is acyclic too.
+The theorem `isZero_cohomology_succ_corestrict_of_bijective` proves that restriction of
+an injective along `f` is acyclic when `(g ⊗ f) ∘ Δ` is bijective.
 No flatness is required for these vanishing results.
 
 ## References
 
-* J. C. Jantzen, *Representations of Algebraic Groups*, Part I, §§4.7, 4.14–4.16.
+* J. C. Jantzen, *Representations of Algebraic Groups*, Part I, §§4.7, 4.12, 4.14–4.16, 5.13.
 -/
 
 public section
@@ -43,7 +46,8 @@ theorem isZero_cohomology_succ_cofree (N : Type (max v w)) [AddCommGroup N] [Mod
   convert isZero_homology_hochschildComplex_cofree R H N n using 3
   exact AddCommGroup.ext rfl
 
-private theorem isZero_cohomology_succ_retract_cofree
+/-- A retract of a cofree comodule has no positive-degree Hochschild cohomology. -/
+theorem isZero_cohomology_succ_retract_cofree
     (X : ComoduleCat.{u, v, max v w} R H) (N : Type (max v w)) [AddCommGroup N] [Module R N]
     (r : Retract X (ComoduleCat.cofree R H N)) (n : ℕ) :
     IsZero (cohomology R H X (n + 1)) := by
@@ -62,8 +66,7 @@ universe y z
 open scoped TensorProduct
 
 /-- Let `(g ⊗ f) ∘ Δ : C → W ⊗ D` be bijective. An injective `C`-comodule has no Hochschild
-cohomology over `D` in positive degree. Thus the invariants of `D` can be derived with injective
-resolutions over `C`. -/
+cohomology over `D` in positive degree. -/
 theorem isZero_cohomology_succ_corestrict_of_bijective {k : Type u} [CommRing k] {C : Type v}
     [AddCommMonoid C] [Module k C] [Coalgebra k C] {D : Type w} [Semiring D] [Bialgebra k D]
     {W : Type z} [AddCommMonoid W] [Module k W] {f : C →ₗc[k] D} {g : C →ₗ[k] W}

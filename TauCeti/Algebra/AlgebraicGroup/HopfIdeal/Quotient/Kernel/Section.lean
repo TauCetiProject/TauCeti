@@ -38,6 +38,8 @@ image of `N(A)`.
 
 ## Main declarations
 
+* `TauCeti.CommHopfAlgCat.IsShortExact.bijective_map_comp_antipode_comul`: the coordinate
+  map of the second trivialization `(q, n) ↦ s(q)⁻¹ n` is bijective.
 * `TauCeti.CommHopfAlgCat.sectionProductAlgHom`: the coordinate map of `(n, g) ↦ n · s(g)`.
 * `TauCeti.CommHopfAlgCat.toConv_productMap_comp_sectionProductAlgHom`: its effect on points.
 * `TauCeti.CommHopfAlgCat.IsShortExact.sectionProductPointsEquiv`: the bijection
