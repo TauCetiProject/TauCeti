@@ -60,7 +60,6 @@ lemma globalIso_ofGlobalIso (E : FiniteLocallyFreeSheaf X)
   rw [mk_iso]
   exact (topComplPullbackFullyFaithful X).isoEquiv.symm_apply_apply A
 
-@[simp]
 lemma iso_eq_mapIso_globalIso (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
     E.iso = (FiniteLocallyFreeSheaf.pullback
       (Scheme.Opens.ι (⊤ : X.IdealSheafData).support.compl)).mapIso E.globalIso :=
@@ -240,10 +239,29 @@ def pullbackTopComp {X₁ X₂ X₃ : Scheme.{u}} {σ₁ : X₁ ⟶ X₁} {σ₂
     fun f ↦ comp_isoMk_hom _ _ _ _ _ _
       ((FiniteLocallyFreeSheaf.pullbackComp h₁ h₂).hom.naturality f.hom.hom)
 
+/-- Pulling a pole-free connection back along the identity agrees with the identity functor. -/
+def pullbackTopId (σ : X ⟶ X) (hk : 𝟙 X ≫ σ = σ ≫ 𝟙 X) :
+    pullbackTop (𝟙 X) hk ≅ 𝟭 _ :=
+  pullbackId σ ⊤ hk
+
+@[simp]
+lemma pullbackTopId_hom_app_hom_hom (σ : X ⟶ X) (hk : 𝟙 X ≫ σ = σ ≫ 𝟙 X)
+    (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
+    ((pullbackTopId σ hk).hom.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackId X).hom.app E.sheaf :=
+  (pullbackId_hom_app_hom_hom σ ⊤ hk E).trans (Category.id_comp _)
+
+@[simp]
+lemma pullbackTopId_inv_app_hom_hom (σ : X ⟶ X) (hk : 𝟙 X ≫ σ = σ ≫ 𝟙 X)
+    (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
+    ((pullbackTopId σ hk).inv.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackId X).inv.app E.sheaf :=
+  (pullbackId_inv_app_hom_hom σ ⊤ hk E).trans (Category.comp_id _)
+
 private def pullbackTopOfEqId {k : X ⟶ X} (hk : k ≫ σ = σ ≫ k) (h : k = 𝟙 X) :
     pullbackTop k hk ≅ 𝟭 _ := by
   subst k
-  exact pullbackId σ ⊤ hk
+  exact pullbackTopId σ hk
 
 /-- The composite pullback along a section and its retraction is the identity. -/
 def pullbackTopCompIsoId {Y : Scheme.{u}} {τ : Y ⟶ Y} {f : X ⟶ Y} {g : Y ⟶ X}
@@ -280,8 +298,7 @@ private lemma pullbackTopOfEqId_hom_app {k : X ⟶ X} (hk : k ≫ σ = σ ≫ k)
   subst k
   rw [eqToHom_refl, NatTrans.id_app, Category.id_comp]
   dsimp only [pullbackTopOfEqId]
-  exact (pullbackId_hom_app_hom_hom σ ⊤ hk E).trans
-    (Category.id_comp ((FiniteLocallyFreeSheaf.pullbackId X).hom.app E.sheaf))
+  exact pullbackTopId_hom_app_hom_hom σ hk E
 
 private lemma pullbackTopOfEqId_inv_app {k : X ⟶ X} (hk : k ≫ σ = σ ≫ k) (h : k = 𝟙 X)
     (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
@@ -291,8 +308,7 @@ private lemma pullbackTopOfEqId_inv_app {k : X ⟶ X} (hk : k ≫ σ = σ ≫ k)
   subst k
   rw [eqToHom_refl, NatTrans.id_app, Category.comp_id]
   dsimp only [pullbackTopOfEqId]
-  exact (pullbackId_inv_app_hom_hom σ ⊤ hk E).trans
-    (Category.comp_id ((FiniteLocallyFreeSheaf.pullbackId X).inv.app E.sheaf))
+  exact pullbackTopId_inv_app_hom_hom σ hk E
 
 @[simp]
 lemma pullbackTopCompIsoId_hom_app_hom_hom {Y : Scheme.{u}} {τ : Y ⟶ Y} {f : X ⟶ Y} {g : Y ⟶ X}

@@ -228,13 +228,18 @@ private lemma affineEquivalence_unitIso_comm
     affineEquivalenceUnitSymmSheafIso,
     Iso.trans_inv, Functor.mapIso_inv, Iso.symm_inv, eqToIso.inv, ObjectProperty.ι_map,
     Category.assoc]
+  -- The finite-projectivity certificate for the reconstructed carrier still uses the inverse
+  -- equivalence object. The projections and the mate identity use its global-sections module.
+  -- These are definitionally equal after unfolding the affine equivalence and pullback endpoints.
   erw [ObjectProperty.FullSubcategory.comp_hom, FiniteLocallyFreeSheaf.pullback_map_hom,
     finiteProjectiveEquiv_counitIso_hom_app_hom, eqToIso.hom]
   erw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   erw [← reassoc_of% hm, ← Functor.map_comp_assoc, Category.assoc, Iso.inv_hom_id,
     Category.comp_id, (tilde.adjunction (R := R)).counit_naturality_assoc]
-  simp
-  rfl
+  have hc : (tilde.adjunction (R := R)).counit.app E.sheaf.obj = E.sheaf.obj.fromTildeΓ :=
+    (rfl)
+  simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id, Functor.mapIso_symm,
+    ObjectProperty.ι_obj, Iso.trans_symm, hc]
 
 /-- Compatibility of `tilde.toTildeΓNatIso` with Frobenius module linearizations. -/
 private lemma affineEquivalence_counitIso_comm
@@ -256,6 +261,9 @@ private lemma affineEquivalence_counitIso_comm
   simp only [ObjectProperty.homMk_hom, ObjectProperty.isoMk_inv, Iso.trans_inv,
     Iso.symm_inv, Functor.mapIso_inv, Iso.app_inv, eqToIso.hom, Category.assoc]
   rw [← moduleSpecΓFunctor.map_comp]
+  -- The transports identify the underlying bundle pullback with the module pullback.
+  -- The finite-projectivity certificate still uses the object of the forgetful functor,
+  -- so match the transports at full transparency and supply their endpoint equality.
   erw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Iso.inv_hom_id_app_assoc]
   · exact ((tilde.toTildeΓNatIso (R := R)).hom.naturality M.obj.linearization.hom).symm
   · exact FiniteLocallyFreeSheaf.pullback_obj_obj _ _
@@ -400,6 +408,8 @@ private lemma pullbackTop_globalIso_inv_comm
         ((pullbackTop (Spec.map f) (affineBaseChange_spec_map_comm f σ τ h)).obj
           E).globalIso.inv.hom := by
   rw [pullbackTop_obj_globalIso]
+  -- The pullback sheaves index both ends of the equality transports in the inverse.
+  -- Normalize both ends together before eliminating those transports.
   dsimp only [pullbackTop, Functor.comp_obj, enlarge, pullback]
   simp only [Iso.trans_inv, Functor.mapIso_inv, Iso.app_inv,
     ObjectProperty.FullSubcategory.comp_hom, FiniteLocallyFreeSheaf.pullback_map_hom,
