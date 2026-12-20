@@ -173,7 +173,7 @@ theorem dualProdWeightedPairing_apply (w : E) :
 /-- The kernel of `E → R^*` is `Mbar^sat`. -/
 theorem ker_negPairingOnOrthogonal :
     LinearMap.ker C.negPairingOnOrthogonal = C.isotropicQuotientSaturation := by
-  rw [C.isotropicQuotientSaturation_eq_orthogonal_orthogonal]
+  rw [C.isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal]
   ext w
   simp only [LinearMap.mem_ker, LinearMap.ext_iff, negPairingOnOrthogonal_apply,
     LinearMap.zero_apply, neg_eq_zero, LinearMap.BilinForm.mem_orthogonal_iff]
@@ -193,25 +193,30 @@ theorem exists_mem_isotropicQuotientCycle_sub_mem_orthogonal {w : E}
   exact ⟨u, huM, (C.mem_isotropicQuotientOrthogonal_iff _).mpr fun j ↦ by
     rw [map_sub, hu j, sub_self]⟩
 
-/-- The kernel of `w ↦ (-(w · -)|_R, c(w))` is `Mbar`. -/
-theorem ker_dualProdWeightedPairing :
-    LinearMap.ker C.dualProdWeightedPairing = C.isotropicQuotientCycle := by
+/-- The weighted pairing cuts out the projected cycle inside its saturation. -/
+theorem isotropicQuotientSaturation_inf_ker_weightedPairing :
+    C.isotropicQuotientSaturation ⊓ LinearMap.ker C.weightedPairing =
+      C.isotropicQuotientCycle := by
   apply le_antisymm
   · intro w hw
-    rw [dualProdWeightedPairing, LinearMap.ker_prod, Submodule.mem_inf,
-      C.ker_negPairingOnOrthogonal, LinearMap.mem_ker] at hw
+    rw [Submodule.mem_inf, LinearMap.mem_ker] at hw
     obtain ⟨u, huM, hsubR⟩ := C.exists_mem_isotropicQuotientCycle_sub_mem_orthogonal hw.2
     have hsubSat : w - u ∈ (E).integralForm.orthogonal C.isotropicQuotientOrthogonal := by
-      rw [← C.isotropicQuotientSaturation_eq_orthogonal_orthogonal]
+      rw [← C.isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal]
       exact C.isotropicQuotientSaturation.sub_mem hw.1
         (C.isotropicQuotientCycle_le_isotropicQuotientSaturation huM)
     exact sub_eq_zero.mp ((Submodule.disjoint_def.mp
       ((E).disjoint_orthogonal_of_restrict_isNondegenerate C.isotropicQuotientOrthogonal))
       (w - u) hsubR hsubSat) ▸ huM
-  · rw [dualProdWeightedPairing, LinearMap.ker_prod]
-    exact le_inf (C.isotropicQuotientCycle_le_isotropicQuotientSaturation.trans_eq
-        C.ker_negPairingOnOrthogonal.symm)
+  · exact le_inf C.isotropicQuotientCycle_le_isotropicQuotientSaturation
       C.isotropicQuotientCycle_le_ker_weightedPairing
+
+/-- The kernel of `w ↦ (-(w · -)|_R, c(w))` is `Mbar`. -/
+theorem ker_dualProdWeightedPairing :
+    LinearMap.ker C.dualProdWeightedPairing = C.isotropicQuotientCycle := by
+  rw [dualProdWeightedPairing, LinearMap.ker_prod, C.ker_negPairingOnOrthogonal,
+    C.isotropicQuotientSaturation_inf_ker_weightedPairing]
+
 
 /-- When `L` is unimodular, `E → R^*` is surjective. -/
 theorem negPairingOnOrthogonal_surjective (hL : L.IsUnimodular) :
@@ -235,13 +240,12 @@ theorem natCard_map_isotropicQuotientSaturation_weightedPairing [L.IsNondegenera
     ext ⟨w, hw⟩
     simp only [LinearMap.mem_ker, f, LinearMap.comp_apply, Submodule.coe_subtype,
       Submodule.mem_submoduleOf]
-    refine ⟨fun hcw ↦ ?_, fun hwM ↦ C.isotropicQuotientCycle_le_ker_weightedPairing hwM⟩
-    rw [← C.ker_dualProdWeightedPairing, dualProdWeightedPairing, LinearMap.ker_prod,
-      Submodule.mem_inf, C.ker_negPairingOnOrthogonal, LinearMap.mem_ker]
-    exact ⟨hw, hcw⟩
+    rw [← C.isotropicQuotientSaturation_inf_ker_weightedPairing, Submodule.mem_inf,
+      LinearMap.mem_ker, and_iff_right hw]
   have hrange : LinearMap.range f = C.isotropicQuotientSaturation.map C.weightedPairing := by
     simp only [f, LinearMap.range_comp, Submodule.range_subtype]
-  rw [← hrange, ← C.natCard_quotient_isotropicQuotientSaturation, ← hker]
+  rw [← hrange, ← C.natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSaturation,
+    ← hker]
   exact (Nat.card_congr f.quotKerEquivRange.toEquiv).symm
 
 /-- When `L` is nondegenerate, the image of `Mbar^sat` under `weightedPairing`
@@ -254,12 +258,16 @@ theorem map_isotropicQuotientSaturation_weightedPairing_toAddSubgroup_eq_zmultip
     (C.isotropicQuotientSaturation.map C.weightedPairing).toAddSubgroup
     C.natCard_map_isotropicQuotientSaturation_weightedPairing
 
+/-- The first moment of the character induced by a cycle element is its weighted pairing. -/
 theorem dualWeightedPairing_restrict (u : C.isotropicQuotientCycle) :
     C.dualWeightedPairing ((E).integralForm.restrict C.isotropicQuotientCycle u) =
       C.weightedPairing u.val := by
   unfold weightedPairing
   rw [LinearMap.comp_apply]
-  rfl
+  apply congrArg C.dualWeightedPairing
+  ext v
+  rw [LinearMap.BilinForm.restrict_apply, LinearMap.compl₂_apply, Submodule.coe_subtype,
+    LinearMap.domRestrict_apply]
 
 /-- The first moment vanishes exactly on the image of the restricted pairing. -/
 theorem ker_dualWeightedPairing_eq_range :
@@ -289,9 +297,11 @@ theorem ker_dualWeightedPairing_eq_range :
 theorem weightedPairing_eq_comp_dualMap :
     C.weightedPairing = C.dualWeightedPairing.comp
       ((Submodule.inclusion C.isotropicQuotientCycle_le_isotropicQuotientSaturation).dualMap.comp
-        ((E).integralForm.compl₂ C.isotropicQuotientSaturation.subtype)) :=
-  -- The dual inclusion precomposes a character with the inclusion of the cycle.
-  LinearMap.ext fun _ ↦ rfl
+        ((E).integralForm.compl₂ C.isotropicQuotientSaturation.subtype)) := by
+  -- Explicit rewrites through dualMap and compl₂ exhaust the elaborator heartbeat budget.
+  -- The dual map precomposes with inclusion, whose composite with the saturation subtype
+  -- is definitionally the cycle subtype. Thus both characters evaluate on the same vector.
+  exact LinearMap.ext fun x ↦ congrArg C.dualWeightedPairing (LinearMap.ext fun _ ↦ rfl)
 
 /-- When `L` is unimodular, the image of `E` under `weightedPairing` has cardinality `n / s`. -/
 theorem natCard_range_weightedPairing (hL : L.IsUnimodular) :
@@ -303,8 +313,11 @@ theorem natCard_range_weightedPairing (hL : L.IsUnimodular) :
     (fun s ↦ (C.mem_isotropicQuotientSaturation_iff s).mp)
     C.dualWeightedPairing C.ker_dualWeightedPairing_eq_range
     (hE.integralForm_compl₂_surjective C.isotropicQuotientSaturation
-      (by rw [C.isotropicQuotientSaturation_eq_orthogonal_orthogonal]; infer_instance))
-  rw [C.weightedPairing_eq_comp_dualMap, hcard, C.natCard_quotient_isotropicQuotientSaturation]
+      (by
+        rw [C.isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal]
+        infer_instance))
+  rw [C.weightedPairing_eq_comp_dualMap, hcard,
+    C.natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSaturation]
   obtain ⟨k, hk⟩ := C.saturationIndex_sq_dvd
   have hdisc : ((E).restrict C.isotropicQuotientSaturation).discriminant = k :=
     Nat.eq_of_mul_eq_mul_right (pow_pos C.saturationIndex_pos 2)

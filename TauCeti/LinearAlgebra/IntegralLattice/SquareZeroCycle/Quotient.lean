@@ -17,8 +17,8 @@ For a cycle with span `M` and null class `δ`, project the cycle into the radica
 `E` of `δ^⊥`. The image of `M^⊥` is the orthogonal complement of the projected cycle in `E`.
 Both restrictions are nondegenerate. For a nondegenerate ambient lattice, the saturation
 index of the projection equals the original saturation index of the cycle.
-The restriction isometries identify the cycle quotient and its saturation with the
-corresponding projected lattices. Their discriminants are `n` and `n / s²`, respectively,
+The projected cycle has discriminant `n`. For a nondegenerate ambient lattice, the saturated
+cycle quotient is isometric to the projected saturation and has discriminant `n / s²`,
 where `s` is the saturation index.
 
 ## References
@@ -248,7 +248,7 @@ theorem isotropicQuotientCycle_le_isotropicQuotientSaturation :
   fun _ ↦ Submodule.mem_saturation_of_mem
 
 /-- Inside `E`, `Mbar^sat` equals `R^⊥ = Mbar^⊥⊥`. -/
-theorem isotropicQuotientSaturation_eq_orthogonal_orthogonal :
+theorem isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal :
     C.isotropicQuotientSaturation =
       (E).integralForm.orthogonal C.isotropicQuotientOrthogonal := by
   rw [isotropicQuotientSaturation_def, C.isotropicQuotientOrthogonal_eq_orthogonal,
@@ -280,7 +280,7 @@ theorem isotropicQuotientSaturation_eq_map [L.IsNondegenerate] :
 /-- `Mbar^sat` is nondegenerate inside `E`. -/
 instance instIsNondegenerateRestrictIsotropicQuotientSaturation :
     ((E).restrict C.isotropicQuotientSaturation).IsNondegenerate := by
-  rw [C.isotropicQuotientSaturation_eq_orthogonal_orthogonal]
+  rw [C.isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal]
   exact ((E).isNondegenerate_restrict_orthogonal_iff C.isotropicQuotientOrthogonal).mpr
     C.instIsNondegenerateRestrictIsotropicQuotientOrthogonal
 
@@ -334,7 +334,8 @@ theorem discriminant_restrict_isotropicQuotientSaturation_mul_saturationIndex_sq
   exact C.discriminant_saturatedCycleQuotientLattice_mul_saturationIndex_sq
 
 /-- The index `[Mbar^sat : Mbar]` equals the saturation index `s`. -/
-theorem natCard_quotient_isotropicQuotientSaturation [L.IsNondegenerate] :
+theorem natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSaturation
+    [L.IsNondegenerate] :
     Nat.card (C.isotropicQuotientSaturation ⧸
       C.isotropicQuotientCycle.submoduleOf C.isotropicQuotientSaturation) = C.saturationIndex :=
   (Submodule.natCard_quotient_submoduleOf C.isotropicQuotientCycle

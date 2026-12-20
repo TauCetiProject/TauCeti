@@ -46,9 +46,10 @@ of `M`.
 * `TauCeti.IntegralLattice.natCard_range_comp_dualMap`: for such a homomorphism the
   restricted image has order `disc(S) · [S : M]`.
 
-* `TauCeti.IntegralLattice.natCard_dual_quotient_range_integralForm_restrict`: the index
-  of the restricted pairing
-  in the dual of a nondegenerate sublattice equals its discriminant.
+* `TauCeti.IntegralLattice.natCard_dual_quotient_range_integralForm`: the index of the
+  pairing in the dual is the discriminant of the lattice.
+* `TauCeti.IntegralLattice.natCard_dual_quotient_range_integralForm_restrict`: the same
+  identity holds for any sublattice, with index zero exactly for degenerate restrictions.
 
 * `TauCeti.IntegralLattice.dualCarrierBasis_toMatrix_carrierInDualBasis`: the associated
   change-of-basis matrix is the Gram matrix.

@@ -33,6 +33,8 @@ of an injective integral algebra that is still injective, the usual reduction to
 
 ## Main results
 
+* `Prime.dvd_of_algebraMap_dvd_algebraMap_pow`: if a prime element `p` of a ring divides a power of
+  `d` in an integral extension, then `p` divides `d` in the ring.
 * `Ideal.exists_comap_eq_of_isIntegral`: a prime of `S` containing the kernel of `g` is the
   contraction along `g` of a prime of `T`.
 * `Ideal.primesOver_eq_singleton_under_of_primesOver_eq_singleton`: a prime alone above `p` in
@@ -221,3 +223,17 @@ theorem AlgHom.injective_of_isIntegral {R₀ R S : Type*} [CommRing R₀] [CommR
   have : Nontrivial R₀ := RingHom.domain_nontrivial (algebraMap R₀ R)
   exact (RingHom.injective_iff_ker_eq_bot (φ : R →+* S)).mpr <|
     (RingHom.ker_eq_comap_bot (φ : R →+* S)).trans (Ideal.eq_bot_of_liesOver_bot R₀ _)
+
+/-- If a prime element `p` of `B` divides a power of `d` in an integral extension `A` of `B`, then
+`p` divides `d` in `B`. -/
+theorem Prime.dvd_of_algebraMap_dvd_algebraMap_pow {B A : Type*} [CommRing B] [CommRing A]
+    [Algebra B A] [Algebra.IsIntegral B A] [FaithfulSMul B A] {p d : B} (hp : Prime p) {n : ℕ}
+    (h : algebraMap B A p ∣ algebraMap B A d ^ n) : p ∣ d := by
+  -- A prime ideal of `A` above the prime ideal `(p)` of `B` contains `d`.
+  have hP : (Ideal.span {p}).IsPrime := (Ideal.span_singleton_prime hp.ne_zero).2 hp
+  obtain ⟨⟨Q, hQ, hQp⟩⟩ := Ideal.nonempty_primesOver (S := A) (Ideal.span {p})
+  have hpQ : p ∈ Q.under B := by
+    rw [← hQp.over]
+    exact Ideal.mem_span_singleton_self p
+  rw [← Ideal.mem_span_singleton, hQp.over]
+  exact hQ.mem_of_pow_mem n (Q.mem_of_dvd h hpQ)

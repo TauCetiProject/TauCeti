@@ -36,9 +36,12 @@ open scoped ENNReal BigOperators
 
 namespace MeasureTheory.Measure
 
-variable {𝕜 E : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {𝕜 : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
   {ι : Type*} [Fintype ι] {ν : Measure 𝕜} {s t : ℝ≥0∞}
+
+section
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- The extended Lˢ norm of a finite sum with independent coefficients of law `ν`. -/
 def lawNorm (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι → E) : ℝ≥0∞ :=
@@ -48,6 +51,10 @@ def lawNorm (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι → E) : ℝ≥0∞ :=
 theorem lawNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι → E) :
     lawNorm ν s x = eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) s
       (Measure.pi fun _ : ι ↦ ν) := (rfl)
+
+end
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- The zero tuple has random norm zero at every exponent. -/
 @[simp]

@@ -333,10 +333,6 @@ theorem coe_typeProjection (p q : ℕ) (φ : SmoothForm I M F k) :
   rw [typeProjection, ContMDiffSection.aeval_alternatingDerivation_apply,
     ContinuousLinearMap.typeProjection_eq_aeval]
 
-private theorem square_neg_apply (x : M) (v : TangentSpace I x) :
-    J.toEndomorphism x (J.toEndomorphism x v) = -v :=
-  J.apply_apply x v
-
 /-- Every complex-valued smooth form is the sum of its components of each type. -/
 theorem sum_typeProjection (φ : SmoothForm I M F k) :
     ∑ pq ∈ Finset.antidiagonal k, J.typeProjection pq.1 pq.2 φ = φ := by
@@ -349,7 +345,7 @@ theorem isOfType_typeProjection (hpq : p + q = k) (φ : SmoothForm I M F k) :
     (J.typeProjection p q φ).IsOfType J p q :=
   SmoothForm.isOfType_iff_forall.2 ⟨hpq, fun x ↦ by
     simpa only [coe_typeProjection] using
-      ContinuousLinearMap.isOfType_typeProjection (J.square_neg_apply x) hpq (φ.val x)⟩
+      ContinuousLinearMap.isOfType_typeProjection (J.apply_apply x) hpq (φ.val x)⟩
 
 /-- Two additive maps out of the smooth `k`-forms agree if they agree on the forms of each type
 `(p,q)`, `p + q = k`. -/
@@ -376,7 +372,7 @@ theorem map_eq_zero_of_forall_isOfType {G 𝓕 : Type*} [AddCommMonoid G]
 theorem typeProjection_eq_zero (hpq : p + q ≠ k) :
     (J.typeProjection p q : Module.End ℂ (SmoothForm I M F k)) = 0 := by
   ext φ x : 3
-  simp [ContinuousLinearMap.typeProjection_eq_zero (J.square_neg_apply x) hpq]
+  simp [ContinuousLinearMap.typeProjection_eq_zero (J.apply_apply x) hpq]
 
 /-- The type projections of smooth forms are complementary idempotents. -/
 @[simp]
@@ -385,7 +381,7 @@ theorem typeProjection_typeProjection (φ : SmoothForm I M F k) :
       if (p', q') = (p, q) then J.typeProjection p q φ else 0 := by
   refine Subtype.ext <| funext fun x ↦ ?_
   split_ifs with h <;>
-  simp [ContinuousLinearMap.typeProjection_typeProjection (J.square_neg_apply x), h]
+  simp [ContinuousLinearMap.typeProjection_typeProjection (J.apply_apply x), h]
 
 end SmoothAlmostComplexStructure
 

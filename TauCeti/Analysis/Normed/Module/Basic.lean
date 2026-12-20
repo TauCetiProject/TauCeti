@@ -55,6 +55,8 @@ normed spaces:
 * `TauCeti.norm_smul_sq_div_add_norm_smul_sq`: the ratio `‖u‖² / (‖u‖² + ‖v‖²)` is unchanged when
   `u` and `v` are scaled by the same nonzero scalar.
 * `TauCeti.norm_sq_add_norm_sq_ne_zero`: a nonzero pair `p` has `‖p.1‖² + ‖p.2‖² ≠ 0`.
+* `TauCeti.ne_zero_and_one_half_le_norm_fst_sq_div_or`: at a nonzero pair `p`, one of the
+  components is nonzero and its squared norm is at least half of `‖p.1‖² + ‖p.2‖²`.
 * `TauCeti.norm_smul_add_smul_sq_le`: the Cauchy–Schwarz bound
   `‖a • v + b • w‖² ≤ (a² + b²) (‖v‖² + ‖w‖²)` for real scalars.
 * `TauCeti.norm_one_sub_smul_add_smul_le`: closed balls are convex, so `‖(1 - s) • x + s • y‖ ≤ C`
@@ -298,6 +300,24 @@ theorem norm_sq_add_norm_sq_ne_zero {E F : Type*} [NormedAddCommGroup E] [Normed
   rcases not_and_or.1 (mt Prod.ext_iff.2 hp) with h | h
   · exact (add_pos_of_pos_of_nonneg (pow_pos (norm_pos_iff.2 h) 2) (sq_nonneg _)).ne'
   · exact (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos (norm_pos_iff.2 h) 2)).ne'
+
+/-- At a nonzero pair `p` one of the components is nonzero and carries at least half of the
+squared norm `‖p.1‖² + ‖p.2‖²`: either `p.1 ≠ 0` and `1 / 2 ≤ ‖p.1‖² / (‖p.1‖² + ‖p.2‖²)`, or
+`p.2 ≠ 0` and `1 / 2 ≤ ‖p.2‖² / (‖p.1‖² + ‖p.2‖²)`. -/
+theorem ne_zero_and_one_half_le_norm_fst_sq_div_or {E F : Type*} [NormedAddCommGroup E]
+    [NormedAddCommGroup F] {p : E × F} (hp : p ≠ 0) :
+    (p.1 ≠ 0 ∧ 1 / 2 ≤ ‖p.1‖ ^ 2 / (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2)) ∨
+      (p.2 ≠ 0 ∧ 1 / 2 ≤ ‖p.2‖ ^ 2 / (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2)) := by
+  have hpos : 0 < ‖p.1‖ ^ 2 + ‖p.2‖ ^ 2 :=
+    (add_nonneg (sq_nonneg _) (sq_nonneg _)).lt_of_ne (norm_sq_add_norm_sq_ne_zero hp).symm
+  rw [le_div_iff₀ hpos, le_div_iff₀ hpos]
+  rcases le_total (‖p.2‖ ^ 2) (‖p.1‖ ^ 2) with h | h
+  · refine .inl ⟨fun h₁ ↦ ?_, by linarith⟩
+    rw [h₁, norm_zero] at h hpos
+    linarith
+  · refine .inr ⟨fun h₂ ↦ ?_, by linarith⟩
+    rw [h₂, norm_zero] at h hpos
+    linarith
 
 /-- **Cauchy–Schwarz for a combination of two vectors.** For real scalars `a`, `b`,
 `‖a • v + b • w‖² ≤ (a² + b²) (‖v‖² + ‖w‖²)`. -/

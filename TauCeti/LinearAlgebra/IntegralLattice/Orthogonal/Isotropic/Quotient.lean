@@ -116,11 +116,14 @@ noncomputable def restrictIsotropicQuotientMap {S : Submodule ℤ L} (hSP : S �
     (x : S) : (L.restrictIsotropicQuotientMap hSP hT x : E) =
       L.isotropicQuotientMap δ (Submodule.inclusion hSP x) := (rfl)
 
+/-- The restricted projection is onto the projected sublattice. -/
 theorem restrictIsotropicQuotientMap_surjective {S : Submodule ℤ L} (hSP : S ≤ P)
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ)) :
     Function.Surjective (L.restrictIsotropicQuotientMap hSP hT) := fun ⟨_, hw⟩ ↦ by
   rw [hT] at hw; obtain ⟨⟨x, _⟩, hxS, rfl⟩ := hw; exact ⟨⟨x, hxS⟩, Subtype.ext rfl⟩
 
+/-- If the radical of `S` is its intersection with the isotropic line, projection to the
+isotropic quotient has the same kernel as passage to the radical quotient. -/
 theorem ker_restrictIsotropicQuotientMap
     {S : Submodule ℤ L} (hSP : S ≤ P)
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ))
@@ -163,6 +166,7 @@ noncomputable def radicalQuotientIsometryIsotropicQuotientRestrict
       exact (L.integralForm_restrictRadicalQuotientMap P _ _).trans
         (L.integralForm_restrictRadicalQuotientMap S x y).symm
 
+/-- On classes of elements of `S`, the isometry is induced by the isotropic projection. -/
 @[simp] theorem radicalQuotientIsometryIsotropicQuotientRestrict_apply
     {S : Submodule ℤ L} (hSP : S ≤ P)
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ))

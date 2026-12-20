@@ -119,8 +119,9 @@ theorem eventually_forall_norm_comp_positiveEndChart_sub_add_norm_sub_le (r : Pu
     ∀ᶠ k in l, ∀ ζ ∈ Icc T₀ T ×ˢ Icc (0 : ℝ) 1,
       ‖(w k ∘ positiveEndChart r) ζ - (u ∘ positiveEndChart r) ζ‖ +
         ‖fderiv ℝ (w k ∘ positiveEndChart r) ζ - fderiv ℝ (u ∘ positiveEndChart r) ζ‖ ≤ ε :=
-  eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le isOpen_thricePuncturedSphereReal hw
-    hu (contDiff_positiveEndChart r 1) hwu hdwu (isCompact_Icc.prod isCompact_Icc)
+  eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le isOpen_thricePuncturedSphereReal
+    (fun k ↦ (hw k).differentiableOn one_ne_zero) (hu.differentiableOn one_ne_zero)
+    (contDiff_positiveEndChart r 1) hwu hdwu (isCompact_Icc.prod isCompact_Icc)
     (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal (hT₀.trans_le hζ.1.1)) hε
 
 end Normed

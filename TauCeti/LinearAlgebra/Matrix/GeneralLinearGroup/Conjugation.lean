@@ -35,6 +35,8 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
   determinant is invariant under conjugation by `GL n R`.
 * `Matrix.GeneralLinearGroup.forall_conj_eq_iff_exists_scalar_mul_eq`: two elements of `GL n R`
   induce the same conjugation of `GL n R` exactly when they differ by a unit scalar.
+* `Matrix.GeneralLinearGroup.conj_sub_mulVec_mulVec` expresses the action of
+  `g * B * g⁻¹ - B` on `g *ᵥ v` as the action of `g * B - B * g` on `v`.
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec_of_eq_mul_mul_inv`: if `A = g * B * g⁻¹` then
   `g⁻¹ *ᵥ (A *ᵥ v) = B *ᵥ (g⁻¹ *ᵥ v)`.
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec`, `Matrix.GeneralLinearGroup.mulVec_inv_mulVec`:
@@ -53,6 +55,8 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
 * `Matrix.GeneralLinearGroup.scalar_injective`: for nonempty `n`, the scalar embedding
   `Rˣ → GL n R` is injective.
 * `Matrix.GeneralLinearGroup.scalar_neg`: the scalar embedding commutes with negation.
+* `Matrix.GeneralLinearGroup.isConj_iff_exists_linearEquiv_conj_sub_one`: invertible matrices `u`
+  and `v` are conjugate exactly when the linear maps of `u - 1` and `v - 1` are conjugate.
 * `Matrix.mem_orbit_conjAct_iff_exists_linearEquiv_conj`: matrices are conjugate under `GL n R`
   exactly when their linear maps are conjugate by a linear automorphism of `n → R`.
 
@@ -82,6 +86,15 @@ theorem scalar_injective [Semiring R] [Nonempty n] :
 @[simp]
 theorem scalar_neg [Ring R] (u : Rˣ) : scalar n (-u) = -scalar n u :=
   Units.ext <| by simp [coe_scalar]
+
+/-- The difference between a conjugate and the original matrix acts on a transformed vector
+by the commutator of the two matrices on the original vector. -/
+theorem conj_sub_mulVec_mulVec [Ring R]
+    (g : GL n R) (y : Matrix n n R) (w : n → R) :
+    (g.val * y * (↑(g⁻¹) : Matrix n n R) - y) *ᵥ (g.val *ᵥ w) =
+      g.val *ᵥ y *ᵥ w - y *ᵥ g.val *ᵥ w := by
+  rw [Matrix.sub_mulVec]
+  simp only [Matrix.mulVec_mulVec, Units.inv_mul_cancel_right]
 
 /-- Conjugating a matrix by `g` and applying it to a vector is the same as applying the original
 matrix to the vector moved by `g⁻¹`: if `A = g * B * g⁻¹` then
@@ -229,5 +242,23 @@ theorem mem_orbit_conjAct_iff_exists_linearEquiv_conj {A B : Matrix n n R} :
     simp [ψ, -map_inv, -LinearEquiv.coe_inv]
   simp only [MulAction.mem_orbit_iff, ConjAct.toConjAct.surjective.exists, ConjAct.units_smul_def,
     ConjAct.ofConjAct_toConjAct, ψ.surjective.exists, key, toLin'.injective.eq_iff]
+
+namespace GeneralLinearGroup
+
+variable {S : Type*} [CommRing S]
+
+/-- **Conjugacy of invertible matrices is conjugacy of linear maps.** Two invertible matrices `u`
+and `v` are conjugate exactly when a linear automorphism `e` of `n → S` conjugates the linear map of
+`u - 1` to the linear map of `v - 1`. -/
+theorem isConj_iff_exists_linearEquiv_conj_sub_one {u v : GL n S} :
+    IsConj u v ↔ ∃ e : (n → S) ≃ₗ[S] n → S,
+      e.conj (Matrix.toLin' (u.val - 1)) = Matrix.toLin' (v.val - 1) := by
+  rw [← mem_orbit_conjAct_iff_exists_linearEquiv_conj, MulAction.mem_orbit_iff, isConj_iff,
+    ConjAct.toConjAct.surjective.exists]
+  refine exists_congr fun c ↦ ?_
+  rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, mul_sub, sub_mul, mul_one, Units.mul_inv,
+    sub_left_inj, Units.ext_iff, Units.val_mul, Units.val_mul]
+
+end GeneralLinearGroup
 
 end Matrix

@@ -18,7 +18,9 @@ The sine of `x * π / l` is positive for real `0 < x < l` (in particular `sin (�
 real `x > 2`; for `x > 6` it exceeds `cos (π / 6) = √3 / 2`
 (`TauCeti.sqrt_three_div_two_lt_cos_pi_div`).
 The sine of `π * x` is nonzero for nonzero `x ∈ (-1, 1)`, a criterion used to detect nonflat
-Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
+Schwarz–Christoffel turns, and for every `x` that is not an integer
+(`TauCeti.sin_pi_mul_ne_zero_of_forall_ne_intCast`).
+The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
 `1/2` on `[-π/3, π/3]` (`TauCeti.two_inv_le_cos_of_abs_le`). The sine is nonpositive
 on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a sin² θ` is
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
@@ -31,6 +33,8 @@ angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`)
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 Every open interval of length greater than `π` contains a zero of cosine
 (`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`).
+A combination `a cos t + b sin t` is bounded by `|a| + |b|`
+(`Real.abs_mul_cos_add_mul_sin_le`).
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
 (`TauCeti.exists_abs_sub_int_lt_of_cos_lt`). For `1 ≤ x ≤ N - 1`, in particular for the discrete
 frequencies `x = 1, …, N - 1`, the sine of `π x / (2N)` lies between `sin (π / (2N))` and
@@ -125,6 +129,13 @@ theorem abs_neg_sin_mul_add_cos_mul_le (t x y : ℝ) :
       · exact abs_sin_le_one t
       · exact abs_cos_le_one t
     _ = |x| + |y| := by ring
+
+/-- A combination `a cos t + b sin t` is bounded by `|a| + |b|`. This is the rotated form of
+`TauCeti.abs_neg_sin_mul_add_cos_mul_le`. -/
+theorem _root_.Real.abs_mul_cos_add_mul_sin_le (a b t : ℝ) : |a * cos t + b * sin t| ≤ |a| + |b| :=
+  calc |a * cos t + b * sin t| = |-sin t * -b + cos t * a| := by congr 1; ring
+    _ ≤ |-b| + |a| := abs_neg_sin_mul_add_cos_mul_le t (-b) a
+    _ = |a| + |b| := by rw [abs_neg, add_comm]
 
 /-- The Taylor polynomial of degree `6` approximates the cosine within `|x| ^ 8 / 35840` for
 `|x| ≤ 1`. -/
@@ -262,6 +273,11 @@ theorem sin_pi_mul_ne_zero_of_mem_Ioo_of_ne_zero {x : ℝ}
     sin (π * x) ≠ 0 := by
   rw [Ne, sin_eq_zero_iff_of_lt_of_lt (by nlinarith [hx.1, pi_pos]) (by nlinarith [hx.2, pi_pos])]
   exact mul_ne_zero pi_ne_zero hx0
+
+/-- If `x` is not an integer, then `sin (π * x)` is nonzero. -/
+theorem sin_pi_mul_ne_zero_of_forall_ne_intCast {x : ℝ} (hx : ∀ m : ℤ, x ≠ m) :
+    sin (π * x) ≠ 0 :=
+  sin_ne_zero_iff.2 fun m hm ↦ hx m (mul_left_cancel₀ pi_ne_zero (hm.symm.trans (mul_comm _ _)))
 
 /-- For `0 < x < 1`, the sine of `π * x` is positive. -/
 theorem sin_pi_mul_pos_of_pos_of_lt_one {x : ℝ} (h₀ : 0 < x) (h₁ : x < 1) : 0 < sin (π * x) :=
