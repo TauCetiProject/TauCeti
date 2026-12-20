@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineSpace.CoordinateHyperplane
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
-public import TauCeti.AlgebraicGeometry.IdealSheaf.SmoothRelativeCodimension
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Smooth.RelativeCodimension
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Basic
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
@@ -608,10 +608,7 @@ theorem isRelativeNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite
   have : ∀ i, Etale (g i) := fun
     | none => (inferInstance : Etale W.ι) | some i => ‹∀ i, Etale (u i)› i
   refine isRelativeNormalCrossings_of_finite_family_of_etale_of_union_range_eq_univ g ?_ ?_
-  · apply Set.eq_univ_of_univ_subset
-    rw [Set.iUnion_option, show Set.range (g none) = (D.support : Set X)ᶜ from W.range_ι,
-      ← Set.compl_union_self (D.support : Set X)]
-    exact Set.union_subset_union_right (D.support : Set X)ᶜ hcov
+  · exact iUnion_range_option_eq_univ (D := D) g W.range_ι hcov
   · rintro (_ | i)
     · -- At none the family g reduces to the inclusion of W.
       change (D.comap W.ι).IsRelativeNormalCrossings (W.ι ≫ f)
@@ -650,12 +647,9 @@ theorem isRelativeNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData} 
       Etale u ∧ (x : X) ∈ Set.range u ∧ (D.comap u).IsRelativeNormalCrossings (u ≫ f)) :
     D.IsRelativeNormalCrossings f := by
   choose U u huE hxu huNC using hD
-  obtain ⟨s, hs⟩ := hcomp.elim_finite_subcover (fun x ↦ Set.range (u x))
-    (fun x ↦ (u x).isOpenMap.isOpen_range) fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxu ⟨x, hx⟩⟩
-  refine isRelativeNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ u i.val)
-    (fun x hx ↦ by
-      obtain ⟨y, hy, hyx⟩ := Set.mem_iUnion₂.mp (hs hx)
-      exact Set.mem_iUnion.mpr ⟨⟨y, hy⟩, hyx⟩) fun i ↦ huNC i.val
+  obtain ⟨s, hs⟩ := exists_finset_cover_support hcomp u hxu
+  exact isRelativeNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ u i.val) hs
+    fun i ↦ huNC i.val
 
 end Cover
 

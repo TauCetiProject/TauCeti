@@ -13,6 +13,7 @@ import Mathlib.RingTheory.FiniteType
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Kaehler.Conormal
 import TauCeti.RingTheory.Kaehler.FormallyEtale
+import TauCeti.RingTheory.Kaehler.Localization
 import TauCeti.RingTheory.Localization.Ideal
 
 /-!

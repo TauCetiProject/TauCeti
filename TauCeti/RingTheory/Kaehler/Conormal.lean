@@ -12,7 +12,6 @@ import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import TauCeti.LinearAlgebra.Basis.SpanExtend
 import Mathlib.RingTheory.Etale.Kaehler
-import Mathlib.RingTheory.Localization.Integer
 
 /-!
 # The conormal sequence of a formally smooth quotient
@@ -152,14 +151,7 @@ theorem linearIndependent_tmul_D_of_formallySmooth_quotient {k A ι : Type*} [Co
     J.mapCotangent (maximalIdeal A) (AlgHom.id A A) hJ
   let ψ : S ⊗[A] Ω[A⁄k] →ₗ[A] CotangentSpace A := m ∘ₗ e.toLinearMap ∘ₗ l
   let Ψ : κ ⊗[A] Ω[A⁄k] →ₗ[κ] CotangentSpace A :=
-    AlgebraTensorModule.lift <|
-      { toFun := fun c ↦
-          { toFun := fun ω ↦ c • ψ ((1 : S) ⊗ₜ[A] ω)
-            map_add' := fun ω₁ ω₂ ↦ by rw [tmul_add, map_add, smul_add]
-            map_smul' := fun a ω ↦ by
-              rw [tmul_smul, map_smul, RingHom.id_apply, smul_comm] }
-        map_add' := fun c₁ c₂ ↦ LinearMap.ext fun ω ↦ add_smul c₁ c₂ _
-        map_smul' := fun c₁ c₂ ↦ LinearMap.ext fun ω ↦ mul_smul c₁ c₂ _ }
+    (ψ ∘ₗ TensorProduct.mk A S _ 1).liftBaseChange κ
   have hcomp : Ψ ∘ (fun i ↦ (1 : κ) ⊗ₜ[A] D k A (t i)) =
       fun i ↦ (maximalIdeal A).toCotangent ⟨t i, hJ (t i).property⟩ := by
     ext i
@@ -169,8 +161,8 @@ theorem linearIndependent_tmul_D_of_formallySmooth_quotient {k A ι : Type*} [Co
       have := congr($hl ((RingHom.ker (algebraMap A S)).toCotangent ⟨t i, htker⟩))
       simpa only [LinearMap.comp_apply, LinearMap.id_apply,
         kerCotangentToTensor_toCotangent] using this
-    simp only [Function.comp_apply, Ψ, AlgebraTensorModule.lift_tmul, LinearMap.coe_mk,
-      AddHom.coe_mk, one_smul, ψ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h1, e, m,
+    simp only [Function.comp_apply, Ψ, LinearMap.liftBaseChange_tmul, one_smul,
+      ψ, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap, h1, e, m,
       Ideal.Cotangent.equivOfEq_toCotangent]
     exact Ideal.mapCotangent_toCotangent J (maximalIdeal A) (AlgHom.id A A) hJ (t i)
   exact LinearIndependent.of_comp Ψ (hcomp ▸ ht)
@@ -268,47 +260,6 @@ theorem exists_castLE_eq_and_basis_tmul_D_of_linearIndependent {A L : Type*} [Co
     (linearIndependent_equiv' finSumFinEquiv hcomp).mp hli', ?_⟩
   refine (congrArg (span κ) ?_).trans hsp'
   exact (finSumFinEquiv.surjective.range_comp _).symm.trans (congrArg Set.range hcomp)
-
-section Lift
-
-variable {K A L : Type*} [CommRing K] [CommRing A] [CommRing L] [Algebra A L]
-  [Algebra K L] [IsLocalRing L]
-
-/-- In the cotangent fibre, differentiating a multiple of an element of the maximal
-ideal only retains the term differentiating that element. -/
-theorem tmul_D_mul_of_mem_maximalIdeal (K : Type*) [CommRing K] [Algebra K L]
-    (s : L) (f : maximalIdeal L) :
-    (1 : ResidueField L) ⊗ₜ[L] D K L ((f : L) * s) =
-      residue L s • ((1 : ResidueField L) ⊗ₜ[L] D K L (f : L)) := by
-  have hf := (residue_eq_zero_iff (f : L)).mpr f.property
-  rw [Derivation.leibniz, TensorProduct.tmul_add, TensorProduct.tmul_smul,
-    TensorProduct.tmul_smul, ← IsScalarTower.algebraMap_smul (ResidueField L),
-    ← IsScalarTower.algebraMap_smul (ResidueField L), ResidueField.algebraMap_eq,
-    hf, map_zero, zero_smul, zero_add]
-  rw [← IsScalarTower.algebraMap_smul (ResidueField L) s, ResidueField.algebraMap_eq]
-
-/-- Clear denominators in a finite family in `maximalIdeal L` whose differentials `1 ⊗ d fᵢ`
-are `κ`-linearly independent in `κ ⊗[L] Ω[L⁄K]`, preserving independence and the product up to a
-unit. -/
-theorem exists_lift_linearIndependent_tmul_D (q : Ideal A) [q.IsPrime]
-    [IsLocalization.AtPrime L q] {r : ℕ} (f : Fin r → maximalIdeal L)
-    (hli : LinearIndependent (ResidueField L)
-      fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (f i : L)) :
-    ∃ b : Fin r → A,
-      LinearIndependent (ResidueField L)
-        (fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (algebraMap A L (b i))) ∧
-      ∃ u : L, IsUnit u ∧ algebraMap A L (∏ i, b i) = (∏ i, (f i : L)) * u := by
-  choose s b hb using fun i ↦ IsLocalization.exists_integer_multiple' q.primeCompl (f i : L)
-  have hus (i : Fin r) : IsUnit (algebraMap A L (s i)) := IsLocalization.map_units L (s i)
-  refine ⟨b, ?_, ∏ i, algebraMap A L (s i), IsUnit.prod_univ_iff.mpr hus, ?_⟩
-  · let w (i : Fin r) : (ResidueField L)ˣ := (hus i).unit.map (residue L)
-    convert hli.units_smul w using 1
-    ext i
-    rw [hb i, tmul_D_mul_of_mem_maximalIdeal K _ (f i)]
-    simp [w, Units.smul_def]
-  · rw [map_prod, Finset.prod_congr rfl fun i _ ↦ hb i, Finset.prod_mul_distrib]
-
-end Lift
 
 end KaehlerDifferential
 

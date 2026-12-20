@@ -144,33 +144,59 @@ theorem isStrictNormalCrossings :
   exact isStrictNormalCrossings_iff.mpr
     ⟨c.sncData, c.divisor_sncData.symm, fun _ _ ↦ inferInstance, c.isTransverse_sncData⟩
 
-private theorem etale_coord_properties {K : Type u} [Field K] {R : CommRingCat.{u}}
-    {σ : K →+* R} {I : Ideal R} (c : AlgebraicChart K σ I) :
-    let e := MvPolynomial.renameEquiv K (Equiv.ulift.{u, 0} (α := Fin c.n))
-    let φ := c.coord.comp e.toRingHom
-    let ψ : Spec R ⟶ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) :=
-      Spec.map (CommRingCat.ofHom φ) ≫ (AffineSpace.SpecIso (ULift.{u} (Fin c.n)) (.of K)).inv
-    Etale ψ ∧ ψ ≫ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) ↘ Spec (.of K) =
-      Spec.map (CommRingCat.ofHom σ) ∧
-      ∀ i, ψ.appTop (AffineSpace.coord (Spec (.of K)) i) =
-        (Scheme.ΓSpecIso R).inv (φ (.X i)) := by
-  intro e φ ψ
+section Relative
+
+variable {K : Type u} [Field K] {R : CommRingCat.{u}} {σ : K →+* R} {I : Ideal R}
+  (c : AlgebraicChart K σ I)
+
+private noncomputable def liftedCoord : MvPolynomial (ULift.{u} (Fin c.n)) K →+* R :=
+  c.coord.comp (MvPolynomial.renameEquiv K (Equiv.ulift.{u, 0} (α := Fin c.n))).toRingHom
+
+@[simp] private theorem liftedCoord_C (a : K) :
+    c.liftedCoord (MvPolynomial.C a) = σ a := by
+  simp [liftedCoord, c.coord_C]
+
+@[simp] private theorem liftedCoord_X (i : ULift.{u} (Fin c.n)) :
+    c.liftedCoord (.X i) = c.coord (.X i.down) := by
+  simp [liftedCoord]
+
+private noncomputable def coordMap : Spec R ⟶ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) :=
+  Spec.map (CommRingCat.ofHom c.liftedCoord) ≫
+    (AffineSpace.SpecIso (ULift.{u} (Fin c.n)) (.of K)).inv
+
+private theorem coordMap_eq :
+    c.coordMap = Spec.map (CommRingCat.ofHom c.coord) ≫
+      Spec.map (CommRingCat.ofHom
+        (MvPolynomial.renameEquiv K (Equiv.ulift.{u, 0} (α := Fin c.n))).toRingHom) ≫
+      (AffineSpace.SpecIso (ULift.{u} (Fin c.n)) (.of K)).inv := by
+  rw [coordMap, liftedCoord, CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]
+
+private theorem etale_coordMap : Etale c.coordMap := by
+  let e := MvPolynomial.renameEquiv K (Equiv.ulift.{u, 0} (α := Fin c.n))
   have : IsIso (Spec.map (CommRingCat.ofHom e.toRingHom)) :=
     (Scheme.Spec.mapIso e.toRingEquiv.toCommRingCatIso.op).isIso_hom
   have : Etale (Spec.map (CommRingCat.ofHom c.coord)) :=
     (HasRingHomProperty.Spec_iff (P := @Etale)).mpr c.etale
-  refine ⟨?_, ?_, fun i ↦ ?_⟩
-  · rw [show ψ = Spec.map (CommRingCat.ofHom c.coord) ≫ Spec.map (CommRingCat.ofHom e.toRingHom) ≫
-      (AffineSpace.SpecIso (ULift.{u} (Fin c.n)) (.of K)).inv from by
-        change Spec.map (CommRingCat.ofHom φ) ≫ _ = _; rw [← Category.assoc, ← Spec.map_comp]; rfl]
-    infer_instance
-  · rw [Category.assoc, AffineSpace.SpecIso_inv_over, ← Spec.map_comp]; congr 1; ext a
-    change c.coord (e (MvPolynomial.C a)) = σ a
-    rw [MvPolynomial.renameEquiv_apply, MvPolynomial.rename_C, c.coord_C]
-  · change ((AffineSpace.SpecIso (ULift.{u} (Fin c.n)) (.of K)).inv.appTop ≫
-      (Spec.map (CommRingCat.ofHom φ)).appTop) _ = _
-    rw [CommRingCat.comp_apply, AffineSpace.SpecIso_inv_appTop_coord,
-      ← CommRingCat.comp_apply, ← Scheme.ΓSpecIso_inv_naturality, CommRingCat.comp_apply]; rfl
+  rw [coordMap_eq]
+  infer_instance
+
+private theorem coordMap_over :
+    c.coordMap ≫ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) ↘ Spec (.of K) =
+      Spec.map (CommRingCat.ofHom σ) := by
+  rw [coordMap, Category.assoc, AffineSpace.SpecIso_inv_over, ← Spec.map_comp,
+    ← CommRingCat.ofHom_comp]
+  congr 2
+  exact RingHom.ext c.liftedCoord_C
+
+@[simp] private theorem coordMap_appTop_coord (i : ULift.{u} (Fin c.n)) :
+    c.coordMap.appTop (AffineSpace.coord (Spec (.of K)) i) =
+      (Scheme.ΓSpecIso R).inv (c.coord (.X i.down)) := by
+  rw [coordMap, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
+    AffineSpace.SpecIso_inv_appTop_coord, ← CommRingCat.comp_apply,
+    ← Scheme.ΓSpecIso_inv_naturality, CommRingCat.comp_apply, ← liftedCoord_X]
+  simp
+
+end Relative
 
 /-- **The boundary of an algebraic normal crossings chart is a relative strict normal crossings
 divisor** over `Spec K`: it is the étale pullback of the product of the first `r` coordinate
@@ -179,26 +205,24 @@ theorem isRelativeStrictNormalCrossings {K : Type u} [Field K] {R : CommRingCat.
     {σ : K →+* R} {I : Ideal R} (c : AlgebraicChart K σ I) :
     (ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom)).IsRelativeStrictNormalCrossings
       (Spec.map (CommRingCat.ofHom σ)) := by
-  let e := MvPolynomial.renameEquiv K (Equiv.ulift.{u, 0} (α := Fin c.n))
-  let φ := c.coord.comp e.toRingHom
-  let ψ : Spec R ⟶ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) :=
-    Spec.map (CommRingCat.ofHom φ) ≫ (AffineSpace.SpecIso (ULift.{u} (Fin c.n)) (.of K)).inv
-  obtain ⟨hψ, hψ_over, hcoord⟩ := etale_coord_properties c
+  have := c.etale_coordMap
   let idx : Fin c.r ↪ ULift.{u} (Fin c.n) :=
     ⟨fun i ↦ .up (Fin.castLE c.le i),
       fun _ _ h ↦ Fin.castLE_injective c.le (congrArg ULift.down h)⟩
+  have hidx (i : Fin c.r) : (idx i).down = Fin.castLE c.le i := rfl
   have hbase := (AffineSpace.isRelativeStrictNormalCrossings_prod_coordHyperplane
-    (Spec (.of K)) (Finset.univ.map idx)).comap ψ
-  rw [hψ_over] at hbase
-  have hdiv : (∏ i ∈ Finset.univ.map idx, AffineSpace.coordHyperplane (Spec (.of K)) i).comap ψ =
+    (Spec (.of K)) (Finset.univ.map idx)).comap c.coordMap
+  rw [c.coordMap_over] at hbase
+  have hdiv :
+      (∏ i ∈ Finset.univ.map idx, AffineSpace.coordHyperplane (Spec (.of K)) i).comap c.coordMap =
       ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom) := by
     simp only [AffineSpace.coordHyperplane_def, comap_ofIdealTop, Ideal.map_span,
       Set.image_singleton, ← ofIdealTop_prod, Ideal.prod_span_singleton]
-    rw [show ψ.appTop.hom (∏ i ∈ Finset.univ.map idx, AffineSpace.coord (Spec (.of K)) i) =
+    rw [show c.coordMap.appTop.hom (∏ i ∈ Finset.univ.map idx, AffineSpace.coord (Spec (.of K)) i) =
       (Scheme.ΓSpecIso R).inv c.generator by
         rw [map_prod, Finset.prod_map, c.generator_eq_prod, map_prod]
         exact Finset.prod_congr rfl fun i _ ↦ by
-          rw [hcoord]; simp [idx, boundaryCoord_def]; rfl]
+          simp [hidx, boundaryCoord_def]]
     conv_rhs => rw [c.ideal_eq_span_generator, Ideal.map_span, Set.image_singleton]
   exact hdiv ▸ hbase
 

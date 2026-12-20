@@ -13,7 +13,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 /-!
 # Formal smoothness of stalk quotients for smooth closed subschemes
 
-For a smooth closed subscheme over a field, the quotient
+For a smooth closed subscheme over an affine base, the quotient
 of each ambient stalk by the defining ideal is formally smooth.
 -/
 
@@ -25,7 +25,23 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
-variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+variable {k : Type u} [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+
+/-- The quotient identification respects the scalar action from the base scheme. -/
+theorem stalkQuotientStalkIdealEquiv_algebraMap (I : X.IdealSheafData)
+    [I.subscheme.Over (Spec (.of k))] [I.subschemeι.IsOver (Spec (.of k))]
+    (y : I.subscheme) (a : k) :
+    I.stalkQuotientStalkIdealEquiv y
+      (algebraMap k (X.presheaf.stalk (I.subschemeι y) ⧸ I.stalkIdeal (I.subschemeι y)) a) =
+      algebraMap k (I.subscheme.presheaf.stalk y) a := by
+  rw [IsScalarTower.algebraMap_apply k (X.presheaf.stalk (I.subschemeι y)),
+    Ideal.Quotient.algebraMap_eq, I.stalkQuotientStalkIdealEquiv_mk,
+    Scheme.algebraMap_stalk_eq_baseRingToStalk, Scheme.algebraMap_stalk_eq_baseRingToStalk,
+    Scheme.baseRingToStalk_apply, Scheme.baseRingToStalk_apply]
+  exact (ConcreteCategory.congr_hom (I.subschemeι.germ_stalkMap ⊤ y trivial)
+    (Scheme.Modules.baseRingToGlobalSections k X a)).trans
+    (congrArg (I.subscheme.presheaf.germ ⊤ y trivial)
+      (Scheme.Hom.appTop_baseRingToGlobalSections (R := k) I.subschemeι a))
 
 /-- The stalk quotient defining a smooth closed subscheme is formally smooth. -/
 theorem formallySmooth_stalkQuotient_of_smooth_subscheme
@@ -37,18 +53,8 @@ theorem formallySmooth_stalkQuotient_of_smooth_subscheme
   have : Smooth (I.subscheme ↘ Spec (.of k)) := ‹Smooth (I.subschemeι ≫ X ↘ Spec (.of k))›
   obtain ⟨y, rfl⟩ : x ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
   have := formallySmooth_stalk_of_smooth (k := k) y
-  have hcomm (a : k) : I.stalkQuotientStalkIdealEquiv y
-      (algebraMap k (X.presheaf.stalk (I.subschemeι y) ⧸ I.stalkIdeal (I.subschemeι y)) a) =
-      algebraMap k (I.subscheme.presheaf.stalk y) a := by
-    rw [IsScalarTower.algebraMap_apply k (X.presheaf.stalk (I.subschemeι y)),
-      Ideal.Quotient.algebraMap_eq, I.stalkQuotientStalkIdealEquiv_mk,
-      Scheme.algebraMap_stalk_eq_baseRingToStalk, Scheme.algebraMap_stalk_eq_baseRingToStalk,
-      Scheme.baseRingToStalk_apply, Scheme.baseRingToStalk_apply]
-    let : I.subschemeι.IsOver (Spec (.of k)) := ⟨rfl⟩
-    exact (ConcreteCategory.congr_hom (I.subschemeι.germ_stalkMap ⊤ y trivial)
-      (Scheme.Modules.baseRingToGlobalSections k X a)).trans
-      (congrArg (I.subscheme.presheaf.germ ⊤ y trivial)
-        (Scheme.Hom.appTop_baseRingToGlobalSections (R := k) I.subschemeι a))
-  exact .of_equiv (AlgEquiv.ofCommutes (I.stalkQuotientStalkIdealEquiv y) hcomm).symm
+  let : I.subschemeι.IsOver (Spec (.of k)) := ⟨rfl⟩
+  exact .of_equiv (AlgEquiv.ofCommutes (I.stalkQuotientStalkIdealEquiv y)
+    (I.stalkQuotientStalkIdealEquiv_algebraMap y)).symm
 
 end AlgebraicGeometry.Scheme.IdealSheafData

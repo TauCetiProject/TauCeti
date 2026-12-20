@@ -22,6 +22,7 @@ standard smoothness is stable under localization away from an element brings the
 ring map up to all of `Y`. For `Y = Spec R`, `W` can moreover be chosen inside any given open of
 `X`, and the sections over `W` then form a standard smooth `R`-algebra.
 
+Stalks of schemes smooth over `Spec R` are formally smooth over `R`.
 A smooth morphism has, around every point, standard smooth charts of some relative dimension,
 so it is smooth of some relative dimension on an open neighbourhood of every point. Smoothness of
 fixed relative dimension is local on the source and on the target.

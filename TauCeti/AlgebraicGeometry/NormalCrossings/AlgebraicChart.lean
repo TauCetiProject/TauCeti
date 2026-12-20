@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
-import TauCeti.AlgebraicGeometry.IdealSheaf.Smooth
+import TauCeti.AlgebraicGeometry.IdealSheaf.Smooth.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation

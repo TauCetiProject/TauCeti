@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.LocalProperties.Submodule
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.RingTheory.Localization.Integer
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.Localization.Module
 
@@ -188,3 +190,47 @@ end Basis
 end KaehlerDifferential
 
 end TauCeti
+
+namespace KaehlerDifferential
+
+open IsLocalRing TensorProduct
+
+section Lift
+
+variable {K A L : Type*} [CommRing K] [CommRing A] [CommRing L] [Algebra A L]
+  [Algebra K L] [IsLocalRing L]
+
+/-- In the cotangent fibre, differentiating a multiple of an element of the maximal
+ideal only retains the term differentiating that element. -/
+theorem tmul_D_mul_of_mem_maximalIdeal (K : Type*) [CommRing K] [Algebra K L]
+    (s : L) (f : maximalIdeal L) :
+    (1 : ResidueField L) ⊗ₜ[L] D K L ((f : L) * s) =
+      residue L s • ((1 : ResidueField L) ⊗ₜ[L] D K L (f : L)) := by
+  have hf := (residue_eq_zero_iff (f : L)).mpr f.property
+  simp [Derivation.leibniz, tmul_add, ← IsScalarTower.algebraMap_smul (ResidueField L),
+    ResidueField.algebraMap_eq, hf]
+
+/-- Clear denominators in a finite family in `maximalIdeal L` whose differentials `1 ⊗ d fᵢ`
+are `κ`-linearly independent in `κ ⊗[L] Ω[L⁄K]`, preserving independence and the product up to a
+unit. -/
+theorem exists_lift_linearIndependent_tmul_D (q : Ideal A) [q.IsPrime]
+    [IsLocalization.AtPrime L q] {ι : Type*} [Fintype ι] (f : ι → maximalIdeal L)
+    (hli : LinearIndependent (ResidueField L)
+      fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (f i : L)) :
+    ∃ b : ι → A,
+      LinearIndependent (ResidueField L)
+        (fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (algebraMap A L (b i))) ∧
+      ∃ u : L, IsUnit u ∧ algebraMap A L (∏ i, b i) = (∏ i, (f i : L)) * u := by
+  choose s b hb using fun i ↦ IsLocalization.exists_integer_multiple' q.primeCompl (f i : L)
+  have hus (i : ι) : IsUnit (algebraMap A L (s i)) := IsLocalization.map_units L (s i)
+  refine ⟨b, ?_, ∏ i, algebraMap A L (s i), IsUnit.prod_univ_iff.mpr hus, ?_⟩
+  · let w (i : ι) : (ResidueField L)ˣ := (hus i).unit.map (residue L)
+    convert hli.units_smul w using 1
+    ext i
+    rw [hb i, tmul_D_mul_of_mem_maximalIdeal K _ (f i)]
+    simp [w, Units.smul_def]
+  · rw [map_prod, Finset.prod_congr rfl fun i _ ↦ hb i, Finset.prod_mul_distrib]
+
+end Lift
+
+end KaehlerDifferential
