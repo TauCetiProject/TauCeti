@@ -120,7 +120,7 @@ omit [CharZero K] [LieAlgebra.IsKilling K L] [LieModule.IsTriangularizable K H L
 open scoped Classical in
 /-- The root spaces indexed by the weights that are *not* roots contribute `dim H` in total: there
 is at most one such weight, the zero one, and its root space is `H`. -/
-private theorem sum_finrank_rootSpace_compl_root :
+theorem _root_.LieSubalgebra.sum_finrank_rootSpace_compl_root :
     ∑ α ∈ H.rootᶜ, finrank K (rootSpace H (α : H → K)) = finrank K H := by
   have hmem : ∀ α : Weight K H L, α ∈ H.rootᶜ ↔ (α : H → K) = 0 := fun α ↦ by simp
   by_cases h0 : rootSpace H (0 : H → K) = ⊥
@@ -152,7 +152,7 @@ theorem finrank_eq_finrank_cartan_add_card_root :
   simp only [LieSubmodule.finrank_toSubmodule]
   rw [← Finset.sum_compl_add_sum H.root fun α : Weight K H L ↦
       finrank K (rootSpace H (α : H → K)),
-    sum_finrank_rootSpace_compl_root H, sum_finrank_rootSpace_root H]
+    H.sum_finrank_rootSpace_compl_root, sum_finrank_rootSpace_root H]
 
 /-- The index set consisting of every root and every simple root has cardinality equal to the
 dimension of the Lie algebra. -/
