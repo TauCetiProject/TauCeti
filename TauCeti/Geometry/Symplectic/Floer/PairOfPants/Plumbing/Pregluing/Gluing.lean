@@ -31,7 +31,7 @@ the domain and its weight depend on `R`: the fourth puncture `ψ(1)` moves towar
 grows. The iteration therefore runs along a family of domains
 (`TauCeti.SymplecticForm.`
 `exists_eventually_exists_norm_le_ae_floerConformal_add_of_forall_hasBoundedGeometry`), whose
-inputs, uniform in `R`, are all available:
+inputs, uniform in `R`, are the following; the first three are proved, the last is a hypothesis:
 
 * **the Sobolev embeddings** `W^{1,p}_0 → C⁰_b` of the plumbed spheres have norms bounded
   independently of `R`, since the weights of spheres with moving input ends have bounded geometry

@@ -130,7 +130,8 @@ of the data at `R` has a right inverse of norm at most `C₁`. Then for every la
 `ξ ∈ W^{1,p}_0(U_R)` of norm at most `C' e^{-κ R}` such that `w_R + ξ` solves the Floer equation of
 the data at `R` in jet form, read in the orthonormal frame of the metric, almost everywhere on
 `U_R`. The map pre-glued from two pairs of pants on the plumbed sphere, whose fourth puncture moves
-with the neck length, is such a family. -/
+with the neck length, supplies the embedding bound, the bounded `t`-derivative and the small defect
+of such a family. -/
 theorem exists_eventually_exists_norm_le_ae_floerConformal_add_of_forall_hasBoundedGeometry
     (ω : SymplecticForm V) {U : ℝ → Set (ℝ × ℝ)} {ρ : ℝ → ℝ × ℝ → ℝ}
     (hρ : ∀ R, HasBoundedGeometry (U R) (ρ R)) (hU : ∀ᶠ R in atTop, (U R)ᶜ.Finite)
