@@ -126,6 +126,11 @@ theorem compl_support_mul_le_left {X : Scheme} (I J : X.IdealSheafData) :
     (I * J).support.compl ≤ I.support.compl :=
   (compl_support_mul I J).le.trans inf_le_left
 
+/-- The nonvanishing locus of a product lies in that of the right factor. -/
+theorem compl_support_mul_le_right {X : Scheme} (I J : X.IdealSheafData) :
+    (I * J).support.compl ≤ J.support.compl :=
+  (compl_support_mul I J).le.trans inf_le_right
+
 end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace TauCeti

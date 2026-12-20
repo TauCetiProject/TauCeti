@@ -33,6 +33,9 @@ divisor `D + σ^* D + ⋯ + (σ^{n - 1})^* D` for the `n`-fold iterate of a shif
 def iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) : X.IdealSheafData :=
   ∏ k ∈ Finset.range n, I.comap ((End.of σ) ^ k).asHom
 
+theorem iterIdeal_def (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
+    I.iterIdeal σ n = ∏ k ∈ Finset.range n, I.comap ((End.of σ) ^ k).asHom := (rfl)
+
 @[simp]
 theorem iterIdeal_zero (I : X.IdealSheafData) (σ : X ⟶ X) : iterIdeal I σ 0 = ⊤ := by
   simp [iterIdeal]
@@ -40,9 +43,6 @@ theorem iterIdeal_zero (I : X.IdealSheafData) (σ : X ⟶ X) : iterIdeal I σ 0 
 @[simp]
 theorem iterIdeal_one (I : X.IdealSheafData) (σ : X ⟶ X) : iterIdeal I σ 1 = I := by
   simp [iterIdeal]
-
-theorem iterIdeal_two (I : X.IdealSheafData) (σ : X ⟶ X) : iterIdeal I σ 2 = I * I.comap σ := by
-  simp [iterIdeal, Finset.prod_range_succ]
 
 theorem iterIdeal_succ (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
     iterIdeal I σ (n + 1) = iterIdeal I σ n * I.comap ((End.of σ) ^ n).asHom := by
@@ -100,7 +100,7 @@ theorem isEffectiveCartier_iterIdeal_iff (I : X.IdealSheafData) (σ : X ⟶ X) (
       ∀ k < n, (I.comap ((End.of σ) ^ k).asHom).IsEffectiveCartier := by
   simp only [iterIdeal, TauCeti.isEffectiveCartier_prod_iff, Finset.mem_range]
 
-/-- Pullback along a flat shift preserves the effective Cartier condition at every step. -/
+/-- If `I` is effective Cartier and `σ` is flat, each `I.iterIdeal σ n` is effective Cartier. -/
 theorem isEffectiveCartier_iterIdeal_of_flat {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
     (σ : X ⟶ X) [Flat σ] (n : ℕ) : (I.iterIdeal σ n).IsEffectiveCartier :=
   (I.isEffectiveCartier_iterIdeal_iff σ n).mpr fun k _ ↦ hI.comap ((End.of σ) ^ k).asHom

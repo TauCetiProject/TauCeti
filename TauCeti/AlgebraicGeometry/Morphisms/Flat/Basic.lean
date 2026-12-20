@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Endomorphism
+public import TauCeti.CategoryTheory.Endomorphism
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import TauCeti.RingTheory.Flat.Localization
@@ -172,13 +172,7 @@ theorem Flat.of_comp_surjective {X' : Scheme.{u}} (g : X' ⟶ X) (f : X ⟶ Y) [
     exact g.flat_stalkMap_of_comp f x' (Flat.stalkMap g x') (Flat.stalkMap (g ≫ f) x')
 
 instance Flat.pow_asHom {X : Scheme} (σ : X ⟶ X) [Flat σ] (n : ℕ) :
-    Flat ((End.of σ) ^ n).asHom := by
-  induction n with
-  | zero =>
-    rw [pow_zero, End.one_asHom]
-    infer_instance
-  | succ n ih =>
-    rw [pow_succ, End.mul_asHom]
-    exact Flat.comp σ ((End.of σ) ^ n).asHom
+    Flat ((End.of σ) ^ n).asHom :=
+  MorphismProperty.pow_asHom_mem @Flat (σ := σ) inferInstance n
 
 end AlgebraicGeometry

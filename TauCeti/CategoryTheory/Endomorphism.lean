@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Prod
 public import Mathlib.CategoryTheory.Endomorphism
+public import Mathlib.CategoryTheory.MorphismProperty.Composition
 public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
@@ -31,6 +33,10 @@ An object with more than one endomorphism is nonzero (`TauCeti.not_isZero_of_non
 conversely a nonzero object in a category with zero morphisms has more than one endomorphism
 (`TauCeti.nontrivial_end_of_not_isZero`). A zero object has a single endomorphism
 (`CategoryTheory.Limits.IsZero.subsingleton_end`).
+
+An action of `G × G × G` on an object `Y` contracts along two maps `X ⟶ Y ⟶ X` that absorb the
+diagonal pairs: the triple `(a, b, c)` acts on `X` as `a * b⁻¹ * c`
+(`TauCeti.comp_asHom_comp_eq_asHom_mul_inv_mul_of_diagonal`).
 -/
 
 public section
@@ -152,6 +158,24 @@ theorem nontrivial_end_of_not_isZero {C : Type*} [Category* C] [HasZeroMorphisms
   have : Nontrivial (X ⟶ X) := nontrivial_of_ne (𝟙 X) 0 (mt (IsZero.iff_id_eq_zero X).mpr hX)
   End.homEquiv.nontrivial
 
+/-- **Contraction of three legs.** Let `σ` be an action of `G × G × G` on `Y` and `ρ` an action of
+`G` on `X`. Let `i : X ⟶ Y` satisfy `i ≫ σ (b, b, c) = ρ c ≫ i`, so the diagonal pair `(b, b)` acts
+trivially on `i`. Let `p : Y ⟶ X` satisfy `σ (a, 1, 1) ≫ p = p ≫ ρ a`. If `i ≫ p` is the identity,
+then `(a, b, c)` contracts to `a * b⁻¹ * c`. For example, `i` inserts a coevaluation and `p`
+contracts with an evaluation. -/
+theorem comp_asHom_comp_eq_asHom_mul_inv_mul_of_diagonal {C : Type*} [Category* C]
+    {G : Type*} [Group G] {X Y : C} {ρ : G →* End X}
+    {σ : G × G × G →* End Y} {i : X ⟶ Y} {p : Y ⟶ X}
+    (hi : ∀ b c, i ≫ (σ (b, b, c)).asHom = (ρ c).asHom ≫ i)
+    (hp : ∀ a, (σ (a, 1, 1)).asHom ≫ p = p ≫ (ρ a).asHom) (h : i ≫ p = 𝟙 X) (a b c : G) :
+    i ≫ (σ (a, b, c)).asHom ≫ p = (ρ (a * b⁻¹ * c)).asHom := by
+  have hσ : (σ (a, b, c)).asHom = (σ (b, b, c)).asHom ≫ (σ (a * b⁻¹, 1, 1)).asHom := by
+    rw [← End.mul_asHom, ← map_mul]
+    simp
+  have hρ : (ρ (a * b⁻¹ * c)).asHom = (ρ c).asHom ≫ (ρ (a * b⁻¹)).asHom := by
+    rw [map_mul, End.mul_asHom]
+  simp only [hσ, hρ, Category.assoc, hp, reassoc_of% (hi b c), reassoc_of% h]
+
 end TauCeti
 
 namespace CategoryTheory.End
@@ -175,3 +199,11 @@ lemma pow_asHom_comm_of_comp_eq {σ : X ⟶ X} {σ' : X' ⟶ X'} {h : X' ⟶ X}
       ← Category.assoc]
 
 end CategoryTheory.End
+
+/-- Multiplicative morphism properties are stable under powers of endomorphisms. -/
+lemma CategoryTheory.MorphismProperty.pow_asHom_mem {C : Type*} [Category* C] {X : C}
+    (P : MorphismProperty C) [P.IsMultiplicative] {σ : X ⟶ X} (h : P σ) (n : ℕ) :
+    P ((End.of σ) ^ n).asHom := by
+  induction n with
+  | zero => rw [End.pow_zero_asHom]; exact P.id_mem X
+  | succ n ih => rw [End.pow_succ_asHom]; exact P.comp_mem _ _ h ih

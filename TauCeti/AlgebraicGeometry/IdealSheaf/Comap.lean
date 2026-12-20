@@ -177,6 +177,13 @@ theorem comap_eq_top_iff (I : Y.IdealSheafData) (f : X ⟶ Y) :
     ← TopologicalSpace.Opens.coe_eq_univ]
   simp [TopologicalSpace.Closeds.compl]
 
+/-- Inverse image preserves inclusions between the open complements of supports. -/
+theorem compl_support_comap_mono {I J : Y.IdealSheafData}
+    (hle : I.support.compl ≤ J.support.compl) (f : X ⟶ Y) :
+    (I.comap f).support.compl ≤ (J.comap f).support.compl := by
+  rw [compl_support_comap, compl_support_comap]
+  exact f.preimage_mono hle
+
 /-- Pulling back along an isomorphism of schemes is injective on ideal sheaves. -/
 theorem comap_injective_of_isIso (f : X ⟶ Y) [IsIso f] :
     Function.Injective (·.comap f : Y.IdealSheafData → X.IdealSheafData) := by
@@ -208,6 +215,6 @@ of the second factor. -/
 theorem compl_support_mul_comap_le_preimage_right {X Y : Scheme} {σ₁ : X ⟶ Y}
     (I₁ : X.IdealSheafData) (I₂ : Y.IdealSheafData) :
     (I₁ * I₂.comap σ₁).support.compl ≤ σ₁ ⁻¹ᵁ I₂.support.compl :=
-  (compl_support_mul I₁ (I₂.comap σ₁)).le.trans (inf_le_right.trans (compl_support_comap I₂ σ₁).le)
+  (compl_support_mul_le_right I₁ (I₂.comap σ₁)).trans (compl_support_comap I₂ σ₁).le
 
 end AlgebraicGeometry.Scheme.IdealSheafData
