@@ -32,6 +32,11 @@ changes by at most half, and at most `1 + |w|` (`TauCeti.Floer.inv_sqrt_movingEn
 the ball `1 + |w|²` changes by at most the factor `8`. Consequently the Sobolev space
 `TauCeti.ConformalSobolev.W1p` of the sphere with moving input ends embeds continuously into the
 bounded continuous functions for `2 < p < ∞` (`TauCeti.ConformalSobolev.fst_ae_eq_continuousValue`).
+The constants `1 / 4` and `8` do not depend on the centers
+(`TauCeti.Floer.forall_ne_and_movingEndsWeight_le_and_le_of_mem_ball`), so neither does the bound
+on the norm of the embedding
+(`TauCeti.Floer.exists_forall_norm_continuousValue_movingEndsWeight_le`), which the Newton
+iteration uses along families of spheres whose input ends move.
 
 The sphere with moving input ends is the plane minus finitely many points
 (`TauCeti.finite_compl_setOf_forall_equivRealProdCLM_symm_ne`), so the Newton iteration of a
@@ -62,44 +67,73 @@ namespace TauCeti.Floer
 
 variable {ι : Type*} [Fintype ι]
 
+/-- **The balls of bounded geometry of a sphere with moving input ends**: the ball of radius
+`1 / (4 √(ρ z))` about a point `z` of the plane minus the centers `c i` lies off the centers, and on
+it the weight `ρ(w) = ∑ i |w - c i|⁻² + (1 + |w|²)⁻¹` stays within the factor `8` of `ρ z`. The
+constants `1 / 4` and `8` do not depend on the centers. -/
+theorem forall_ne_and_movingEndsWeight_le_and_le_of_mem_ball (c : ι → ℂ) {z y : ℝ × ℝ}
+    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
+    (hy : y ∈ ball z (1 / 4 / √(movingEndsWeight c z))) :
+    (∀ i, Complex.equivRealProdCLM.symm y ≠ c i) ∧
+      movingEndsWeight c y ≤ 8 * movingEndsWeight c z ∧
+      movingEndsWeight c z ≤ 8 * movingEndsWeight c y := by
+  rw [movingEndsWeight_apply c y, movingEndsWeight_apply c z]
+  set w := Complex.equivRealProdCLM.symm z
+  set w' := Complex.equivRealProdCLM.symm y
+  set r := (√(movingEndsWeight c z))⁻¹
+  -- The complex distance between the two points is at most `r / 2`.
+  have hd : ‖w' - w‖ ≤ r / 2 :=
+    (norm_equivRealProdCLM_symm_sub_lt_two_mul_of_mem_ball hy).le.trans_eq (by ring)
+  -- Each term `|w - c i|⁻²` changes by at most the factor `4`.
+  have hdi (i : ι) : ‖(w' - c i) - (w - c i)‖ ≤ ‖w - c i‖ / 2 := by
+    rw [sub_sub_sub_cancel_right]
+    linarith [inv_sqrt_movingEndsWeight_le_norm_sub (c := c) i (hz i)]
+  have hS₁ : ∑ i, (‖w' - c i‖ ^ 2)⁻¹ ≤ 4 * ∑ i, (‖w - c i‖ ^ 2)⁻¹ := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_le_sum fun i _ ↦
+      inv_norm_sq_le_four_mul_inv_norm_sq_of_norm_sub_le_half (hdi i)
+  have hS₂ : 4⁻¹ * ∑ i, (‖w - c i‖ ^ 2)⁻¹ ≤ ∑ i, (‖w' - c i‖ ^ 2)⁻¹ := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_le_sum fun i _ ↦
+      inv_four_mul_inv_norm_sq_le_inv_norm_sq_of_norm_sub_le_half (hdi i)
+  -- The term `(1 + |w|²)⁻¹` changes by at most the factor `8`.
+  have hr : r ≤ 1 + ‖w‖ := inv_sqrt_movingEndsWeight_le c z
+  have hdT : ‖w' - w‖ ≤ (1 + ‖w‖) / 2 := by linarith
+  have hT₁ := inv_one_add_norm_sq_le_eight_mul_inv_one_add_norm_sq_of_norm_sub_le hdT
+  have hT₂ := inv_eight_mul_inv_one_add_norm_sq_le_inv_one_add_norm_sq_of_norm_sub_le hdT
+  refine ⟨fun i ↦ ?_, by linarith, by linarith⟩
+  have hp := (half_pos (norm_pos_iff.2 (sub_ne_zero.2 (hz i)))).trans_le
+    (half_norm_le_norm_of_norm_sub_le_half (hdi i))
+  exact sub_ne_zero.1 (norm_pos_iff.1 hp)
+
 /-- **The cylindrical weight of a sphere with moving input ends has bounded geometry**: the ball
 of radius `1 / (4 √(ρ z))` about a point `z` of the plane minus the centers `c i` lies off the
 centers, and on it the weight `ρ(w) = ∑ i |w - c i|⁻² + (1 + |w|²)⁻¹` stays within the factor `8` of
-`ρ z`. -/
+`ρ z` (`TauCeti.Floer.forall_ne_and_movingEndsWeight_le_and_le_of_mem_ball`). -/
 theorem hasBoundedGeometry_movingEndsWeight (c : ι → ℂ) :
     ConformalSobolev.HasBoundedGeometry {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
       (movingEndsWeight c) where
   isWeight := isWeight_movingEndsWeight c
-  exists_ball := by
-    refine ⟨1 / 4, by norm_num, 8, fun z hz y hy ↦ ?_⟩
-    rw [movingEndsWeight_apply c y, movingEndsWeight_apply c z]
-    set w := Complex.equivRealProdCLM.symm z
-    set w' := Complex.equivRealProdCLM.symm y
-    set r := (√(movingEndsWeight c z))⁻¹
-    -- The complex distance between the two points is at most `r / 2`.
-    have hd : ‖w' - w‖ ≤ r / 2 :=
-      (norm_equivRealProdCLM_symm_sub_lt_two_mul_of_mem_ball hy).le.trans_eq (by ring)
-    -- Each term `|w - c i|⁻²` changes by at most the factor `4`.
-    have hdi (i : ι) : ‖(w' - c i) - (w - c i)‖ ≤ ‖w - c i‖ / 2 := by
-      rw [sub_sub_sub_cancel_right]
-      linarith [inv_sqrt_movingEndsWeight_le_norm_sub (c := c) i (hz i)]
-    have hS₁ : ∑ i, (‖w' - c i‖ ^ 2)⁻¹ ≤ 4 * ∑ i, (‖w - c i‖ ^ 2)⁻¹ := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_le_sum fun i _ ↦
-        inv_norm_sq_le_four_mul_inv_norm_sq_of_norm_sub_le_half (hdi i)
-    have hS₂ : 4⁻¹ * ∑ i, (‖w - c i‖ ^ 2)⁻¹ ≤ ∑ i, (‖w' - c i‖ ^ 2)⁻¹ := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_le_sum fun i _ ↦
-        inv_four_mul_inv_norm_sq_le_inv_norm_sq_of_norm_sub_le_half (hdi i)
-    -- The term `(1 + |w|²)⁻¹` changes by at most the factor `8`.
-    have hr : r ≤ 1 + ‖w‖ := inv_sqrt_movingEndsWeight_le c z
-    have hdT : ‖w' - w‖ ≤ (1 + ‖w‖) / 2 := by linarith
-    have hT₁ := inv_one_add_norm_sq_le_eight_mul_inv_one_add_norm_sq_of_norm_sub_le hdT
-    have hT₂ := inv_eight_mul_inv_one_add_norm_sq_le_inv_one_add_norm_sq_of_norm_sub_le hdT
-    refine ⟨fun i ↦ ?_, by linarith, by linarith⟩
-    have hp := (half_pos (norm_pos_iff.2 (sub_ne_zero.2 (hz i)))).trans_le
-      (half_norm_le_norm_of_norm_sub_le_half (hdi i))
-    exact sub_ne_zero.1 (norm_pos_iff.1 hp)
+  exists_ball := ⟨1 / 4, by norm_num, 8, fun _ hz _ hy ↦
+    forall_ne_and_movingEndsWeight_le_and_le_of_mem_ball c hz hy⟩
+
+/-- **The Sobolev embedding of a sphere with moving input ends is bounded independently of the
+centers.** For `2 < p < ∞` there is a bound `E` on the norm of the Sobolev embedding
+`W^{1,p}_0 → C⁰_b` (`TauCeti.ConformalSobolev.continuousValue`) of the plane minus the centers
+`c i` with the cylindrical weight `TauCeti.Floer.movingEndsWeight c`, the same for all centers: the
+weights have bounded geometry with the common constants `1 / 4` and `8`. So the Newton iteration
+applies uniformly along a family of spheres whose input ends move, such as the plumbed spheres of
+growing neck length. -/
+theorem exists_forall_norm_continuousValue_movingEndsWeight_le {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : 2 < p) (hpt : p ≠ ∞) :
+    ∃ E : ℝ, ∀ c : ι → ℂ,
+      ‖ConformalSobolev.continuousValue (V := V) p (hasBoundedGeometry_movingEndsWeight c)‖ ≤
+        E := by
+  obtain ⟨E, hE⟩ := ConformalSobolev.exists_forall_norm_continuousValue_le (V := V) hp hpt
+    (c := 1 / 4) (by norm_num) 8
+  exact ⟨E, fun c ↦ hE _ fun _ hz _ hy ↦
+    forall_ne_and_movingEndsWeight_le_and_le_of_mem_ball c hz hy⟩
 
 /-- **Maps with `Lᵖ` orthonormal jets lie in `W^{1,p}_0` of a sphere with moving input ends.** For
 `1 ≤ p < ∞` and centers `c i`, if a map `ξ` is `C²` on the plane minus the centers and its
