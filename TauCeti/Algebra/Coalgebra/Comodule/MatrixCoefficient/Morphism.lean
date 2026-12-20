@@ -91,7 +91,7 @@ theorem matrixCoefficientHom_apply (φ : Module.Dual R M) (m : M) :
   (rfl)
 
 /-- The counit on the range of a matrix coefficient morphism pulls back to its functional. -/
-theorem counit_comp_subtype_comp_codRestrict_matrixCoefficientHom {V : Type*}
+theorem _root_.LinearMap.counit_comp_subtype_comp_codRestrict_matrixCoefficientHom {V : Type*}
     [AddCommMonoid V] [Module R V] [Comodule R C V] [Module.Flat R C] (φ : Module.Dual R V) :
     Coalgebra.counit (R := R) (A := C) ∘ₗ
         (Hom.range (matrixCoefficientHom (C := C) φ)).subtype.toLinearMap ∘ₗ
