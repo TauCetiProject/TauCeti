@@ -107,7 +107,8 @@ right by `aeval B p`. -/
 theorem evalRight_smul (p : R[X]) (A : Matrix n n R[X]) (B : Matrix n n R) :
     (p • A).evalRight B = A.evalRight B * aeval B p := by
   have h : p • A = A * (p • 1) := by rw [Matrix.mul_smul, Matrix.mul_one]
-  rw [h, evalRight, map_mul, matPolyEquiv_smul_one, evalRight, ← eval_map_algebraMap]
+  rw [h, evalRight, map_mul, matPolyEquiv_smul_one, evalRight, ← eval_map_algebraMap,
+    ← Polynomial.eval₂_id]
   apply Polynomial.eval₂_mul_noncomm (RingHom.id _) B
   intro k
   rw [RingHom.id_apply, coeff_map]

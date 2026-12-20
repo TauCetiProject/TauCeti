@@ -76,7 +76,12 @@ theorem charmatrixProd_units_conj {d : ℕ} (G : (Matrix n n R)ˣ) (X : Fin d �
       (G : Matrix n n R).map C * charmatrixProd X * (↑G⁻¹ : Matrix n n R).map C := by
   let g := ConjAct.toConjAct (Matrix.GeneralLinearGroup.map C G)
   rw [show (G : Matrix n n R).map C * charmatrixProd X * (↑G⁻¹ : Matrix n n R).map C =
-      g • charmatrixProd X by rw [ConjAct.units_smul_def]; rfl]
+      g • charmatrixProd X by
+    have hmap (U : (Matrix n n R)ˣ) :
+        (Matrix.GeneralLinearGroup.map C U).val = (U : Matrix n n R).map C := by
+      ext i j
+      rw [Matrix.GeneralLinearGroup.map_apply, Matrix.map_apply]
+    simp only [g, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← map_inv, hmap]]
   unfold charmatrixProd
   rw [List.smul_prod', List.map_ofFn]
   congr 2
