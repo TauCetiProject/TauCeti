@@ -38,22 +38,13 @@ include ej hij in
 theorem existsUnique_properCostandardMap :
     ∃! g : properCostandard ι i ⟶ properCostandard ι j,
       g ≫ properCostandardToCostandard hj = properCostandardToCostandard hi ≫ f := by
-  obtain ⟨a, ha⟩ := exists_costandard_socle_map hi ej f
-  let g := properCostandardToCostandard hi ≫ f ≫ costandardι E j
-  have hg : properCostandardSocle ι i ≫ g = a ≫ ι j := by
-    rw [← ha, ← properCostandardSocle_toCostandard hi, Category.assoc]
-  let u := Injective.factorThru (f ≫ costandardι E j) (costandardι E i)
-  have hu : costandardι E i ≫ u = f ≫ costandardι E j := Injective.comp_factorThru _ _
-  have he : properCostandardι ι i ≫ u = g := by
-    rw [← properCostandardToCostandard_ι hi, Category.assoc, hu]
-  have huι : ι i ≫ u = a ≫ ι j := by
-    rw [← properCostandardSocle_ι ι i, Category.assoc, he, hg]
-  let b := properCostandardLift ι j g (fun _ hk _ hv ↦ by
-    rw [← he]
-    exact properCostandardι_comp_comp_eq_zero hij huι hk hv)
+  obtain ⟨_, u, hu, huι⟩ := exists_costandard_ambient_extension hi ej f
+  let b := properCostandardLift ι j (properCostandardι ι i ≫ u)
+    (fun _ hk _ hv ↦ properCostandardι_comp_comp_eq_zero hij huι hk hv)
   have hb : b ≫ properCostandardToCostandard hj = properCostandardToCostandard hi ≫ f := by
     apply (cancel_mono (costandardι E j)).mp
     rw [Category.assoc, properCostandardToCostandard_ι, Category.assoc]
+    rw [← hu, ← Category.assoc, properCostandardToCostandard_ι]
     exact properCostandardLift_ι _ _ _ _
   exact ⟨b, hb, fun _ he ↦ (cancel_mono _).mp (he.trans hb.symm)⟩
 

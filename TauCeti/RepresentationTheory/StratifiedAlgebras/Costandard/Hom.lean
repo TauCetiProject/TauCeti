@@ -81,21 +81,29 @@ theorem exists_costandard_socle_map (f : costandard E i ⟶ costandard E j) :
 variable [Injective (E j)] (f : costandard E i ⟶ costandard E j)
 
 include h ej in
+/-- A map of costandards extends to an ambient map carrying the marked simple
+into the marked simple of the target. -/
+theorem exists_costandard_ambient_extension :
+    ∃ (a : L i ⟶ L j) (g : E i ⟶ E j),
+      costandardι E i ≫ g = f ≫ costandardι E j ∧ ι i ≫ g = a ≫ ι j := by
+  obtain ⟨a, ha⟩ := exists_costandard_socle_map h ej f
+  let g := Injective.factorThru (f ≫ costandardι E j) (costandardι E i)
+  have hg : costandardι E i ≫ g = f ≫ costandardι E j := Injective.comp_factorThru _ _
+  refine ⟨a, g, hg, ?_⟩
+  rw [← costandardLift_ι E i (ι i) h, Category.assoc, hg, ha]
+
+include h ej in
 /-- For a weakly lower target, a map nonzero on the simple socle is invertible. -/
 theorem isIso_of_costandardLift_comp_ne_zero [Injective (E i)]
     (ei : IsEssentialMono (ι i)) (hji : j ≤ i)
     (hf : costandardLift E i (ι i) h ≫ f ≠ 0) : IsIso f := by
-  obtain ⟨a, ha⟩ := exists_costandard_socle_map h ej f
+  obtain ⟨a, g, hg, he⟩ := exists_costandard_ambient_extension h ej f
   have hn : a ≠ 0 := by
     rintro rfl
     apply hf
     apply Limits.zero_of_comp_mono (costandardι E j)
-    rw [Category.assoc, ha, Limits.zero_comp]
+    rw [Category.assoc, ← hg, ← Category.assoc, costandardLift_ι, he, Limits.zero_comp]
   have := isIso_of_hom_simple hn
-  let g := Injective.factorThru (f ≫ costandardι E j) (costandardι E i)
-  have hg : costandardι E i ≫ g = f ≫ costandardι E j := Injective.comp_factorThru _ _
-  have he : ι i ≫ g = a ≫ ι j := by
-    rw [← costandardLift_ι E i (ι i) h, Category.assoc, hg, ha]
   have := ei.isIso_of_comp_eq ((isEssentialMono_of_isIso a).comp ej) he
   let b := costandardLift E i (costandardι E j ≫ inv g) (fun _ hk ↦
     costandardι_comp_comp_eq_zero hji hk (inv g))
