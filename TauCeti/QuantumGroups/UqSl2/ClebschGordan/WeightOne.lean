@@ -12,8 +12,9 @@ import Mathlib.Tactic
 /-! # Signed weight-one coordinates of the generic Clebsch–Gordan equivalence
 
 The four basis images and four inverse coordinates below use the existing
-`clebschGordanEquiv` at a generic parameter. The degree-two channel has highest
-vector v₀ ⊗ v₀, and the degree-zero channel has normalized highest vector
+`clebschGordanInclusion` and `clebschGordanEquiv.symm` at a generic parameter.
+The degree-two channel has highest vector v₀ ⊗ v₀.
+The degree-zero channel has normalized highest vector
 v₀ ⊗ v₁ − δ q (v₁ ⊗ v₀), whose leading coefficient is 1.
 The formulas compute the images of the channel basis and the inverse
 coordinates in the degree-two and degree-zero channels.
@@ -28,16 +29,16 @@ coordinates in the degree-two and degree-zero channels.
 public noncomputable section
 namespace TauCeti.UqSl2
 
+-- Match the inclusion before simplification changes its dependent channel domain.
 section GenericImages
 
 open Module BialgebraModule LadderModule
 variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
 
 /-- The highest vector of the degree-two channel is the tensor of highest vectors. -/
-@[simp] theorem clebschGordanInclusion_one_one_basis_zero_zero
+@[simp↓] theorem clebschGordanInclusion_one_one_basis_zero_zero
     (hq : IsGenericQuantumParameter q) :
-    (DFunLike.coe (F := LadderModule q 2 (ε * δ) →ₗ[UqSl2 q] _)
-      (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0))
+    (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0)
       (basis q 2 (ε * δ) 0) =
         tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 0) := by
   have hzero : clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0
@@ -47,10 +48,9 @@ variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
     using hzero.trans (clebschGordanVector_zero (q := q) 1 ε 1 δ)
 
 /-- The degree-zero channel uses the normalized highest vector with leading coefficient 1. -/
-@[simp] theorem clebschGordanInclusion_one_one_basis_one_zero
+@[simp↓] theorem clebschGordanInclusion_one_one_basis_one_zero
     (hq : IsGenericQuantumParameter q) :
-    (DFunLike.coe (F := LadderModule q 0 (ε * δ) →ₗ[UqSl2 q] _)
-      (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 1))
+    (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 1)
       (basis q 0 (ε * δ) 0) =
         tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) -
           ((δ : ℂ) * q) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) := by
@@ -69,9 +69,8 @@ open Module BialgebraModule LadderModule
 variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
 
 /-- The middle vector of the highest-weight-two channel has its prescribed inverse-q term. -/
-@[simp] theorem clebschGordanInclusion_one_one_basis_zero_one (hq : IsGenericQuantumParameter q) :
-    (DFunLike.coe (F := LadderModule q 2 (ε * δ) →ₗ[UqSl2 q] _)
-      (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0))
+@[simp↓] theorem clebschGordanInclusion_one_one_basis_zero_one (hq : IsGenericQuantumParameter q) :
+    (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0)
       (basis q 2 (ε * δ) 1) =
         tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) +
           ((δ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) := by
@@ -83,9 +82,8 @@ variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
     quantumInteger_one hq.sub_inv_ne_zero, add_comm] using h
 
 /-- The bottom vector of the highest-weight-two channel retains the second sign. -/
-@[simp] theorem clebschGordanInclusion_one_one_basis_zero_two (hq : IsGenericQuantumParameter q) :
-    (DFunLike.coe (F := LadderModule q 2 (ε * δ) →ₗ[UqSl2 q] _)
-      (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0))
+@[simp↓] theorem clebschGordanInclusion_one_one_basis_zero_two (hq : IsGenericQuantumParameter q) :
+    (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0)
       (basis q 2 (ε * δ) 2) =
         (δ : ℂ) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 1) := by
   have h := congrArg (fun x => f q • x)

@@ -117,6 +117,12 @@ theorem vec_coe (i : Fin (m + 1)) : vec q m ε i = basis q m ε i := by
   · congr
   · omega
 
+/-- An integer-indexed ladder vector agrees with a basis vector having the same index. -/
+theorem vec_eq_basis_of_cast (m : ℕ) (ε : ℤˣ)
+    (j : ℤ) (i : Fin (m + 1)) (hi : (i : ℤ) = j) :
+    vec q m ε j = basis q m ε i := by
+  rw [← hi, vec_coe]
+
 /-- The ladder vectors vanish exactly outside the range `0 ≤ j ≤ m`. -/
 @[simp]
 theorem vec_eq_zero_iff {j : ℤ} : vec q m ε j = 0 ↔ j < 0 ∨ (m : ℤ) < j := by

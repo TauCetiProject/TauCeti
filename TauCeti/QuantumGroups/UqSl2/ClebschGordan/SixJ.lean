@@ -476,11 +476,6 @@ private theorem rightVecZero_coords [Fact (q ≠ 0)]
   simp only [tmul_add, tmul_smul, map_add, map_smul, tripleRightCoord_tmul, smul_eq_mul]
   norm_num
 
-private theorem vec_eq_basis_of_cast (m : ℕ) (ε : ℤˣ)
-    (j : ℤ) (i : Fin (m + 1)) (hi : (i : ℤ) = j) :
-    vec q m ε j = basis q m ε i := by
-  rw [← hi, vec_coe]
-
 private theorem rightVecTwo_coords [Fact (q ≠ 0)]
     (hq : IsGenericQuantumParameter q) (ε δ ζ : ℤˣ) :
     tripleRightCoord ε δ ζ 0 0 1 (rightVecTwo hq ε δ ζ) = 1 ∧
