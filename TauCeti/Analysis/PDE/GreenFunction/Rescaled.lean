@@ -397,16 +397,13 @@ theorem setIntegral_ball_rescaledBallGreenKernel_le {c x z : EuclideanSpace ℝ 
 /-- **The Green kernel of an interval is continuous.** In dimension one the Green kernel
 `TauCeti.rescaledBallGreenKernel 1 c R` is jointly continuous, also on the diagonal: its
 Newtonian part is `-|x - y| / 2`, and its corrector is the square root of a square. -/
+@[fun_prop]
 theorem continuous_rescaledBallGreenKernel_one (c : EuclideanSpace ℝ (Fin 1)) (R : ℝ) :
     Continuous (Function.uncurry (rescaledBallGreenKernel 1 c R)) := by
   unfold Function.uncurry
   simp_rw [rescaledBallGreenKernel_def, newtonianKernel_one, rescaledBallGreenCorrector_def,
     ballGreenCorrector_def]
-  exact Continuous.sub (by fun_prop) (continuous_const.mul (continuous_const.mul
-    ((by fun_prop : Continuous fun p : EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1) ↦
-      ‖R⁻¹ • (p.1 - c)‖ ^ 2 * ‖R⁻¹ • (p.2 - c)‖ ^ 2 -
-        2 * ⟪R⁻¹ • (p.1 - c), R⁻¹ • (p.2 - c)⟫_ℝ + 1).rpow_const
-      fun _ ↦ .inr (by norm_num))))
+  fun_prop (disch := norm_num)
 
 /-- The Green kernel of `B(c, R)` is jointly measurable. -/
 @[fun_prop]

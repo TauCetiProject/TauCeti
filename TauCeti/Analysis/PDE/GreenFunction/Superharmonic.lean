@@ -68,7 +68,7 @@ lower semicontinuous there. In the plane the Green kernel of a disc is the logar
 In dimension one the real Green kernel `G_{c,R} = TauCeti.rescaledBallGreenKernel 1 c R` itself is
 jointly continuous, also on the diagonal (`TauCeti.continuous_rescaledBallGreenKernel_one`), and
 has the super-mean-value property in its first variable at every point, the pole included. So the
-real Green potential `x ↦ ∫_B G_{c,R}(x, y) dν(y)` of a measure `ν` finite on `B` is a continuous
+real Green potential `x ↦ ∫_B G_{c,R}(x, y) dν(y)` of a measure `ν` finite on `B` is a
 superharmonic function on `B` (`TauCeti.isSuperharmonicOn_setIntegral_rescaledBallGreenKernel_one`),
 by dominated convergence and Fubini's theorem.
 
@@ -350,10 +350,10 @@ private theorem setAverage_ball_rescaledBallGreenKernel_one_le (hr : 0 < r)
       (integrableOn_ball_rescaledBallGreenCorrector hxr hy),
     ((harmonicOnNhd_rescaledBallGreenCorrector_left hy).mono hxr).setAverage_ball_eq hr]
   refine sub_le_sub_right ?_ _
-  rw [sub_self, newtonianKernel_one, norm_zero, neg_zero, zero_div, setAverage_eq, smul_eq_mul]
+  simp only [sub_self, newtonianKernel_one, norm_zero, neg_zero, zero_div, setAverage_eq,
+    smul_eq_mul]
   refine mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 measureReal_nonneg)
     (setIntegral_nonpos measurableSet_ball fun z _ ↦ ?_)
-  rw [newtonianKernel_one]
   linarith [norm_nonneg (x - z)]
 
 /-- In dimension one, a Green potential satisfies the super-mean-value inequality on balls, by
@@ -394,7 +394,7 @@ private theorem setAverage_ball_setIntegral_rescaledBallGreenKernel_one_le
 finite on the ball `B = B(c, R)`, the Green potential `x ↦ ∫_B G_{c,R}(x, y) dν(y)` of the Green
 kernel `G_{c,R} = TauCeti.rescaledBallGreenKernel 1 c R` is superharmonic on `B`. Unlike in higher
 dimensions the kernel is continuous and bounded, also on the diagonal, so the potential is a
-continuous real function. -/
+real function. -/
 theorem isSuperharmonicOn_setIntegral_rescaledBallGreenKernel_one
     {ν : Measure (EuclideanSpace ℝ (Fin 1))} (hν : ν (ball c R) ≠ ∞) :
     IsSuperharmonicOn

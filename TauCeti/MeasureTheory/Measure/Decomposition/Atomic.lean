@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
@@ -61,6 +62,9 @@ finite atoms and an atomless remainder.
   of a σ-finite measure has no atoms.
 * `MeasureTheory.Measure.exists_countable_isAtom_noAtoms_restrict_compl`: an s-finite measure has a
   countable family of pairwise disjoint atoms off whose union it has no atoms.
+* `MeasureTheory.ae_setIntegral_nonneg_of_nonneg_of_ne`: a kernel nonnegative off the diagonal has
+  nonnegative integrals against a finite measure `ν` at almost every point for a measure without
+  point masses, the exceptions being the countably many atoms of `ν`.
 
 ## References
 
@@ -469,6 +473,26 @@ theorem localConfig_dirac [MeasurableSingletonClass X] (a : X) (Δ : Set X)
     exact ha hb
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory
+
+/-- Off the diagonal let a kernel `K` be nonnegative on `s`, and let `ν` be a measure finite on
+`s`. Then for `μ`-almost every `x ∈ s`, where `μ` gives no mass to points, the integral
+`∫_s K(x, y) dν(y)` is nonnegative: the exceptions are the atoms of `ν`, a countable set. -/
+theorem ae_setIntegral_nonneg_of_nonneg_of_ne {X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] {μ ν : Measure X} [NullSingletonClass μ] {s : Set X}
+    (hs : MeasurableSet s) (hν : ν s ≠ ∞) {K : X → X → ℝ}
+    (hK : ∀ x ∈ s, ∀ y ∈ s, y ≠ x → 0 ≤ K x y) :
+    ∀ᵐ x ∂μ, x ∈ s → 0 ≤ ∫ y in s, K x y ∂ν := by
+  have : IsFiniteMeasure (ν.restrict s) := isFiniteMeasure_restrict.2 hν
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1
+    ((Measure.countable_positiveSingletons (ν.restrict s)).measure_zero μ)] with x hx hxs
+  have hx0 : ν.restrict s {x} = 0 := by simpa using hx
+  refine integral_nonneg_of_ae ?_
+  filter_upwards [ae_restrict_mem hs, measure_eq_zero_iff_ae_notMem.1 hx0] with y hy hyx
+  exact hK x hxs y hy fun h ↦ hyx (h ▸ rfl)
+
+end MeasureTheory
 
 namespace TauCeti
 

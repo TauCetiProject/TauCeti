@@ -55,22 +55,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- Off the diagonal let a kernel `K` be nonnegative on `s`, and let `ν` be a measure finite on
-`s`. Then for `μ`-almost every `x ∈ s`, where `μ` gives no mass to points, the integral
-`∫_s K(x, y) dν(y)` is nonnegative: the exceptions are the atoms of `ν`, a countable set. -/
-private theorem ae_setIntegral_nonneg {X : Type*} [MeasurableSpace X]
-    [MeasurableSingletonClass X] {μ ν : Measure X} [NullSingletonClass μ] {s : Set X}
-    (hs : MeasurableSet s) (hν : ν s ≠ ∞) {K : X → X → ℝ}
-    (hK : ∀ x ∈ s, ∀ y ∈ s, y ≠ x → 0 ≤ K x y) :
-    ∀ᵐ x ∂μ, x ∈ s → 0 ≤ ∫ y in s, K x y ∂ν := by
-  have : IsFiniteMeasure (ν.restrict s) := isFiniteMeasure_restrict.2 hν
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1
-    ((Measure.countable_positiveSingletons (ν.restrict s)).measure_zero μ)] with x hx hxs
-  have hx0 : ν.restrict s {x} = 0 := by simpa using hx
-  refine integral_nonneg_of_ae ?_
-  filter_upwards [ae_restrict_mem hs, measure_eq_zero_iff_ae_notMem.1 hx0] with y hy hyx
-  exact hK x hxs y hy fun h ↦ hyx (h ▸ rfl)
-
 variable {n : ℕ} {u : EuclideanSpace ℝ (Fin n) → EReal} {f : EuclideanSpace ℝ (Fin n) → ℝ}
   {c : EuclideanSpace ℝ (Fin n)} {R : ℝ} {ν : Measure (EuclideanSpace ℝ (Fin n))}
 
@@ -93,9 +77,9 @@ theorem ESubharmonicOn.eqOn_sub_setLIntegral_greenFunction_ball_of_ae_eq (hn : 3
   have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   have hpot := (ae_restrict_iff' measurableSet_ball).1
     (ae_setLIntegral_greenFunction_ball_eq_ofReal_setIntegral (by omega) (by omega) hν)
-  have hnn := ae_setIntegral_nonneg (μ := volume) measurableSet_ball hν fun x hx y hy hyx ↦
-    (rescaledBallGreenKernel_pos (by omega) (mem_ball_iff_norm.1 hx) (mem_ball_iff_norm.1 hy)
-      hyx).le
+  have hnn := ae_setIntegral_nonneg_of_nonneg_of_ne (μ := volume) measurableSet_ball hν
+    fun x hx y hy hyx ↦ (rescaledBallGreenKernel_pos (by omega) (mem_ball_iff_norm.1 hx)
+      (mem_ball_iff_norm.1 hy) hyx).le
   filter_upwards [hae, hpot, hnn] with x hx hxp hxn hxB
   rw [hx hxB, hxp hxB, EReal.coe_ennreal_ofReal, max_eq_left (hxn hxB), EReal.coe_sub]
 
@@ -125,8 +109,8 @@ theorem ESubharmonicOn.eqOn_sub_setLIntegral_greenFunction_ball_two_of_ae_eq
   have hnorm {z : EuclideanSpace ℝ (Fin 2)} (hz : z ∈ ball c R) : ‖e z - e c‖ < R := by
     rw [← map_sub, e.norm_map, ← mem_ball_iff_norm]
     exact hz
-  have hnn := ae_setIntegral_nonneg (μ := volume) measurableSet_ball hν fun x hx y hy hyx ↦
-    (planarGreenKernelDisk_pos (pos_of_mem_ball hx) (hnorm hx) (hnorm hy)
+  have hnn := ae_setIntegral_nonneg_of_nonneg_of_ne (μ := volume) measurableSet_ball hν
+    fun x hx y hy hyx ↦ (planarGreenKernelDisk_pos (pos_of_mem_ball hx) (hnorm hx) (hnorm hy)
       (e.injective.ne hyx)).le
   filter_upwards [hae, hpot, hnn] with x hx hxp hxn hxB
   rw [hx hxB, hxp hxB, EReal.coe_ennreal_ofReal, max_eq_left (hxn hxB), EReal.coe_sub]
