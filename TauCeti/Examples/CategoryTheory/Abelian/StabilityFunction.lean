@@ -198,18 +198,17 @@ private theorem shortExact_a2Sequence : (a2Sequence k).ShortExact :=
 private instance : Mono (simpleTgtToProjSrc k) :=
   shortExact_a2Sequence.mono_f
 
-/-- An object of `A2Rep k` whose representation is simple is simple. -/
-private theorem simple_of_simple_obj {M : A2Rep k} (h : Simple M.obj) : Simple M :=
-  have : Simple ((ObjectProperty.ι _).obj M) := by
-    rw [ObjectProperty.ι_obj]
-    exact h
-  Functor.simple_of_simple_obj (ObjectProperty.ι _) M
-
 instance : Simple (simpleSrc k) :=
-  simple_of_simple_obj (by rw [simpleSrc_obj]; infer_instance)
+  have : Simple ((ObjectProperty.ι _).obj (simpleSrc k)) := by
+    rw [ObjectProperty.ι_obj, simpleSrc_obj]
+    infer_instance
+  Functor.simple_of_simple_obj (ObjectProperty.ι _) _
 
 instance : Simple (simpleTgt k) :=
-  simple_of_simple_obj (by rw [simpleTgt_obj]; infer_instance)
+  have : Simple ((ObjectProperty.ι _).obj (simpleTgt k)) := by
+    rw [ObjectProperty.ι_obj, simpleTgt_obj]
+    infer_instance
+  Functor.simple_of_simple_obj (ObjectProperty.ι _) _
 
 /-- `S₁` has dimension vector `(1, 0)`. -/
 theorem dimVector_simpleSrc : dimVector (simpleSrc k).obj = Pi.single src 1 := by
@@ -312,21 +311,6 @@ theorem a2Charge_centralCharge_projSrc :
   rw [a2Charge_centralCharge_of, dimVector_projSrc, dimVector_projSrc]
   simp
 
-/-- `S₁` has phase `arg z₁ / π`. -/
-theorem phase_a2Charge_simpleSrc :
-    (a2Charge k z₁ z₂ h₁ h₂).phase (simpleSrc k) = z₁.arg / Real.pi := by
-  simp
-
-/-- `S₂` has phase `arg z₂ / π`. -/
-theorem phase_a2Charge_simpleTgt :
-    (a2Charge k z₁ z₂ h₁ h₂).phase (simpleTgt k) = z₂.arg / Real.pi := by
-  simp
-
-/-- `P₁` has phase `arg (z₁ + z₂) / π`. -/
-theorem phase_a2Charge_projSrc :
-    (a2Charge k z₁ z₂ h₁ h₂).phase (projSrc k) = (z₁ + z₂).arg / Real.pi := by
-  simp
-
 variable (k) in
 /-- The stability function with `Z(S₁) = -1 + i` and `Z(S₂) = 1 + i`. -/
 def stableCharge : StabilityFunction.{u} (A2Rep k) :=
@@ -350,8 +334,8 @@ theorem phase_stableCharge :
     (stableCharge k).phase (simpleTgt k) = 1 / 4 ∧
       (stableCharge k).phase (projSrc k) = 1 / 2 ∧
       (stableCharge k).phase (simpleSrc k) = 3 / 4 := by
-  rw [stableCharge_def, phase_a2Charge_simpleTgt, phase_a2Charge_projSrc,
-    phase_a2Charge_simpleSrc]
+  simp only [stableCharge_def, StabilityFunction.phase_apply, a2Charge_centralCharge_simpleTgt,
+    a2Charge_centralCharge_projSrc, a2Charge_centralCharge_simpleSrc]
   refine ⟨?_, ?_, ?_⟩ <;> rw [Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (by simp)] <;>
     norm_num [Real.arctan_one] <;> field_simp <;> ring
 
@@ -361,8 +345,9 @@ theorem phase_exchangedCharge :
       (exchangedCharge k).phase (projSrc k) = 1 / 2 ∧
       (exchangedCharge k).phase (simpleTgt k) = 3 / 4 := by
   obtain ⟨h₂, hP, h₁⟩ := phase_stableCharge (k := k)
-  simp only [stableCharge_def, exchangedCharge_def, phase_a2Charge_simpleSrc,
-    phase_a2Charge_simpleTgt, phase_a2Charge_projSrc] at h₂ hP h₁ ⊢
+  simp only [stableCharge_def, exchangedCharge_def, StabilityFunction.phase_apply,
+    a2Charge_centralCharge_simpleSrc, a2Charge_centralCharge_simpleTgt,
+    a2Charge_centralCharge_projSrc] at h₂ hP h₁ ⊢
   exact ⟨h₂, by rwa [add_comm], h₁⟩
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `P₁` is semistable.** -/
@@ -407,12 +392,12 @@ private def factorOneIso :
     cokernel (Subobject.ofLE (chainProjSrc k 1) (chainProjSrc k 2)
       (monotone_chainProjSrc one_le_two)) ≅ simpleSrc k :=
   Subobject.cokernelOfLEIsoOfEq (by simp [chainProjSrc]) (by simp [chainProjSrc]) _ le_top ≪≫
-    (cokernelCompIsIso (⊤ : Subobject _).arrow _).symm ≪≫
-    cokernelIsoOfEq ((Subobject.ofLE_arrow _).trans
-      (Subobject.underlyingIso_hom_comp_eq_mk (simpleTgtToProjSrc k)).symm) ≪≫
-    cokernelEpiComp (simpleTgtToProjSrc k) _ ≪≫
-    (cokernelIsCokernel _).coconePointUniqueUpToIso
-      (have := (shortExact_a2Sequence (k := k)).epi_g; shortExact_a2Sequence.exact.gIsCokernel)
+    cokernel.mapIso _ (simpleTgtToProjSrc k) (Subobject.underlyingIso (simpleTgtToProjSrc k))
+      (asIso (⊤ : Subobject _).arrow)
+      -- the square; `(asIso (⊤ : Subobject _).arrow).hom` is `(⊤ : Subobject _).arrow` by `rfl`
+      ((Subobject.ofLE_arrow _).trans
+        (Subobject.underlyingIso_hom_comp_eq_mk (simpleTgtToProjSrc k)).symm) ≪≫
+    (cokernelIsCokernel _).coconePointUniqueUpToIso shortExact_a2Sequence.gIsCokernel
 
 variable (k) in
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: the Harder–Narasimhan filtration `0 ⊂ S₂ ⊂ P₁`.** -/
