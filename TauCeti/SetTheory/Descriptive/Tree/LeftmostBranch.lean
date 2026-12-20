@@ -100,11 +100,8 @@ and `subAt T (σ ++ [true])` is infinite. -/
 theorem infinite_subAt_concat_of_infinite {T : tree Bool} {σ : List Bool}
     (hσ : (subAt T σ : Set (List Bool)).Infinite) :
     (subAt T (σ ++ [false]) : Set (List Bool)).Infinite ∨
-      (subAt T (σ ++ [true]) : Set (List Bool)).Infinite := by
-  obtain ⟨b, hb⟩ := (isFinitelyBranching_of_finite T).exists_infinite_subAt_concat hσ
-  cases b
-  · exact Or.inl hb
-  · exact Or.inr hb
+      (subAt T (σ ++ [true]) : Set (List Bool)).Infinite :=
+  Bool.exists_bool.1 ((isFinitelyBranching_of_finite T).exists_infinite_subAt_concat hσ)
 
 /-- For an infinite binary tree `T`, every prefix `leftmostPrefix T n` has an infinite residual
 subtree. -/

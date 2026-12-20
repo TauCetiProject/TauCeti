@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Computability.Join
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Basic
-import Mathlib.Data.Finset.Order
+import Mathlib.Data.Fintype.Order
 import TauCeti.Computability.RE
 
 /-!
@@ -164,14 +164,12 @@ theorem directedOn : DirectedOn (fun X Y : Set ℕ => TuringReducible X.oracle Y
 theorem exists_upperBound_finset {ι : Type*} (s : Finset ι) {A : ι → Set ℕ}
     (hA : ∀ i ∈ s, A i ∈ S) :
     ∃ U ∈ S, ∀ i ∈ s, TuringReducible (A i).oracle U.oracle := by
-  classical
   let _ : IsTrans (Set ℕ) (fun X Y : Set ℕ => TuringReducible X.oracle Y.oracle) :=
     ⟨fun _ _ _ h₁ h₂ => h₁.trans h₂⟩
   have : Nonempty S := hS.nonempty.coe_sort
-  let t : Finset S := s.attach.image fun i => ⟨A i.val, hA i.val i.property⟩
-  obtain ⟨U, hU⟩ := hS.directedOn.directed_val.finset_le t
-  exact ⟨U.val, U.property, fun i hi =>
-    hU ⟨A i, hA i hi⟩ (Finset.mem_image.2 ⟨⟨i, hi⟩, Finset.mem_attach _ _, rfl⟩)⟩
+  obtain ⟨U, hU⟩ :=
+    hS.directedOn.directed_val.finite_le fun i : ↥s => ⟨A i.val, hA i.val i.property⟩
+  exact ⟨U.val, U.property, fun i hi => hU ⟨i, hi⟩⟩
 
 end IsTuringIdeal
 

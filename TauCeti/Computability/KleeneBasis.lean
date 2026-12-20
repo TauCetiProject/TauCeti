@@ -73,13 +73,11 @@ private theorem infinite_subAt_iff_forall_exists_getD (T : tree Bool) (σ : List
     simp
   constructor
   · intro hinf n
-    have hnot : ¬(subAt T σ : Set (List Bool)) ⊆ {τ | τ.length < n} :=
-      fun hsub => hinf ((List.finite_length_lt Bool n).subset hsub)
-    obtain ⟨τ, hτ, hlen⟩ := Set.not_subset.1 hnot
+    obtain ⟨τ, hτ, hlen⟩ := hinf.exists_notMem_finite (List.finite_length_lt Bool n)
     have htake : τ.take n ∈ subAt T σ :=
       mem_of_prefix (τ.take_prefix n) hτ
     have hlen_take : (τ.take n).length = n :=
-      List.length_take_of_le (Nat.le_of_not_lt (by simpa using hlen))
+      List.length_take_of_le (Nat.le_of_not_lt hlen)
     obtain ⟨k, hk, hget⟩ := List.mem_iff_getElem.1 (hsec.2 hlen_take)
     refine ⟨k, hk, σ ++ τ.take n, (mem_subAt T σ _).1 htake, ?_⟩
     rw [List.getD_eq_getElem _ _ hk, hget]
