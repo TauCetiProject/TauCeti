@@ -26,6 +26,7 @@ In particular the fixed vectors of the diagonal coaction form a subalgebra of `A
 
 * `TauCeti.Comodule.tensorCombine_mul`: the map `(a ⊗ c) ⊗ (b ⊗ d) ↦ (a ⊗ b) ⊗ cd` is
   multiplicative.
+* `TauCeti.Comodule.tensorCoact_one_tmul`: the diagonal coaction of `1 ⊗ v`.
 * `TauCeti.Comodule.isRightComoduleAlgebra_tensor`: the diagonal coaction on a tensor product of
   comodule algebras is unital and multiplicative.
 * `TauCeti.ComoduleAlgebra.tensor`: the tensor product of two comodule algebras.
@@ -79,6 +80,17 @@ theorem isRightComoduleAlgebra_tensor : IsRightComoduleAlgebra (tensor R H A B) 
         rw [Algebra.TensorProduct.tmul_mul_tmul, tensorCoact_tmul, tensorCoact_tmul,
           tensorCoact_tmul, ComoduleAlgebra.coact_mul, ComoduleAlgebra.coact_mul,
           ← Algebra.TensorProduct.tmul_mul_tmul, tensorCombine_mul]
+
+/-- The coaction of `1 ⊗ v` is the image of the coaction of `v` under `v' ↦ 1 ⊗ v'`. -/
+theorem tensorCoact_one_tmul {R H A V : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+    [Semiring A] [Algebra R A] [ComoduleAlgebra R H A] [AddCommMonoid V] [Module R V]
+    [Comodule R H V] (v : V) :
+    tensorCoact (R := R) (C := H) ((1 : A) ⊗ₜ[R] v) =
+      (TensorProduct.mk R A V 1).rTensor H (coact (R := R) (C := H) v) := by
+  rw [tensorCoact_tmul, ComoduleAlgebra.coact_one, Algebra.TensorProduct.one_def]
+  induction coact (R := R) (C := H) v with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+  | tmul v h => simp
 
 end Comodule
 
