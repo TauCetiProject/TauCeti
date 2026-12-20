@@ -18,17 +18,18 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 /-!
 # Integrability of random matrix powers and exponentials
 
-The trace of the `k`-th power of a square matrix is a finite sum, over the closed walks of length
-`k`, of the products of the `k` entries read along the walk (`Matrix.trace_pow_eq_sum_prod`). For
-`k ≠ 0`, Hölder's inequality therefore puts the trace of `A ^ k` in `Lᵖ` for any measure when
-every entry of the random matrix `A` lies in `L^(p * k)`. For `k = 0` the trace is the constant
-`card ι`, and the theorem assumes a finite measure in that case. Neither independence nor
-centering is needed.
+The trace of a product of `k` square matrices is a finite sum, over the closed walks of length
+`k`, of the products of the `k` entries read along the walk (`Matrix.trace_list_ofFn_prod`). For
+`k ≠ 0`, Hölder's inequality therefore puts the trace of a product of `k` random matrices, and in
+particular of `A ^ k`, in `Lᵖ` for any measure when every entry lies in `L^(p * k)`. For `k = 0`
+the trace is the constant `card ι`, and the theorems assume a finite measure in that case. Neither
+independence nor centering is needed.
 
 ## Main results
 
-* `TauCeti.memLp_trace_pow`: with entries in `L^(p * k)`, `(A ^ k).trace` lies in `Lᵖ`; the
-  measure is assumed finite when `k = 0`.
+* `TauCeti.memLp_trace_list_ofFn_prod` and `TauCeti.memLp_trace_pow`: with entries in
+  `L^(p * k)`, the trace of a product of `k` random matrices, and `(A ^ k).trace`, lie in `Lᵖ`;
+  the measure is assumed finite when `k = 0`.
 * `MeasureTheory.AEStronglyMeasurable.integrable_exp_smul_of_spectrum_le`: integrability of
   `exp (θ X)` for a random Hermitian matrix with eigenvalues bounded above and `0 ≤ θ`,
   under a finite measure.
@@ -44,21 +45,32 @@ namespace TauCeti
 variable {Ω ι 𝕜 : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Fintype ι] [DecidableEq ι]
   [NormedCommRing 𝕜]
 
+/-- The trace of a product of `k` random square matrices lies in `Lᵖ` for every `p : ℝ≥0∞`
+whenever all of their entries lie in `L^(p * k)`. The measure is assumed finite when `k = 0`,
+where the product is the identity matrix and the trace is constant. Neither independence nor
+centering is required. -/
+theorem memLp_trace_list_ofFn_prod {k : ℕ} {A : Fin k → Ω → Matrix ι ι 𝕜} {p : ℝ≥0∞}
+    (hP : k = 0 → IsFiniteMeasure P) (hA : ∀ t i j, MemLp (fun ω ↦ A t ω i j) (p * k) P) :
+    MemLp (fun ω ↦ (List.ofFn fun t ↦ A t ω).prod.trace) p P := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · have := hP rfl
+    simp [memLp_const]
+  · have : NeZero k := ⟨hk⟩
+    simp_rw [trace_list_ofFn_prod]
+    refine memLp_finsetSum Finset.univ fun w _ ↦
+      memLp_fun_prod_of_memLp_mul_card ⟨⟨0, Nat.pos_of_ne_zero hk⟩, Finset.mem_univ _⟩
+        fun t _ ↦ ?_
+    rw [Finset.card_univ, Fintype.card_fin]
+    exact hA _ _ _
+
 /-- The trace of the `k`th power of a random square matrix lies in `Lᵖ` for every `p : ℝ≥0∞`
 whenever all of its entries lie in `L^(p * k)`. The measure is assumed finite when `k = 0`, where
 the trace is constant. Neither independence nor centering is required. -/
 theorem memLp_trace_pow {A : Ω → Matrix ι ι 𝕜} {p : ℝ≥0∞} {k : ℕ}
     (hP : k = 0 → IsFiniteMeasure P) (hA : ∀ i j, MemLp (fun ω ↦ A ω i j) (p * k) P) :
     MemLp (fun ω ↦ (A ω ^ k).trace) p P := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · have := hP rfl
-    simp [memLp_const]
-  · simp_rw [trace_pow_eq_sum_prod _ hk]
-    refine memLp_finsetSum Finset.univ fun w _ ↦
-      memLp_fun_prod_of_memLp_mul_card ⟨⟨0, Nat.pos_of_ne_zero hk⟩, Finset.mem_univ _⟩
-        fun t _ ↦ ?_
-    rw [Finset.card_univ, Fintype.card_fin]
-    exact hA _ _
+  simpa only [List.ofFn_const, List.prod_replicate] using
+    memLp_trace_list_ofFn_prod (A := fun _ : Fin k ↦ A) hP fun _ ↦ hA
 
 end TauCeti
 
