@@ -58,6 +58,8 @@ depend on the quasi-basis.
 * `Subalgebra.apply_mul_traceExpectation`: self-adjointness for a tracial functional.
 * `Subalgebra.traceExpectation_traceExpectation_of_le`: the tower property.
 * `Subalgebra.traceExpectation_map`: transport along trace-preserving algebra isomorphisms.
+* `Subalgebra.nondegenerate_comap_val_iff`: for `C ≤ D`, nondegeneracy of the trace pairing on `C`
+  is the same inside `D`, for the restriction of `τ` to `D`.
 * `Subalgebra.traceExpectation_comap_val`: for `C ≤ D`, the expectation onto `C` computed inside `D`
   is the restriction of the expectation onto `C`.
 * `Subalgebra.sum_traceExpectation_mul_mul_eq`,
@@ -317,6 +319,18 @@ theorem traceExpectation_map (e : A ≃ₐ[K] A') {τ' : A' →ₗ[K] K} (he : �
   · rw [traceExpectation_of_not hC, traceExpectation_of_not (by rwa [hfd, hnd]),
       LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
 
+/-- For subalgebras `C ≤ D`, the trace pairing of the restriction of `τ` to `D` is nondegenerate
+on `C`, viewed as a subalgebra of `D`, exactly when the trace pairing of `τ` is nondegenerate on
+`C`. -/
+theorem nondegenerate_comap_val_iff (hCD : C ≤ D) :
+    (∀ x ∈ C.comap D.val, (∀ y ∈ C.comap D.val, (τ ∘ₗ D.val.toLinearMap) (x * y) = 0) →
+      x = 0) ↔ ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0 := by
+  simp only [Subtype.forall, mem_comap, Subalgebra.coe_val, LinearMap.comp_apply,
+    AlgHom.toLinearMap_apply, MulMemClass.mk_mul_mk, Subtype.ext_iff,
+    ZeroMemClass.coe_zero]
+  exact ⟨fun h x hx hxy ↦ h x (hCD hx) hx fun y _ hy ↦ hxy y hy,
+    fun h x _ hx hxy ↦ h x hx fun y hy ↦ hxy y (hCD hy) hy⟩
+
 /-- For subalgebras `C ≤ D`, the expectation onto `C` computed inside `D`, for the restriction of
 `τ` to `D`, is the restriction to `D` of the expectation onto `C`. -/
 theorem traceExpectation_comap_val (hCD : C ≤ D) (x : D) :
@@ -326,17 +340,15 @@ theorem traceExpectation_comap_val (hCD : C ≤ D) (x : D) :
     Submodule.comapSubtypeEquivOfLe (p := toSubmodule C) (q := toSubmodule D) hCD
   have hfd : FiniteDimensional K (C.comap D.val) ↔ FiniteDimensional K C :=
     ⟨fun _ ↦ e.finiteDimensional, fun _ ↦ e.symm.finiteDimensional⟩
-  have hnd : (∀ x ∈ C.comap D.val, (∀ y ∈ C.comap D.val, (τ ∘ₗ D.val.toLinearMap) (x * y) = 0) →
-      x = 0) ↔ ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0 :=
-    ⟨fun h x hx hxy ↦ congrArg Subtype.val (h ⟨x, hCD hx⟩ hx fun y hy ↦ hxy y hy),
-      fun h x hx hxy ↦ Subtype.ext (h x hx fun y hy ↦ hxy ⟨y, hCD hy⟩ hy)⟩
+  have hnd := nondegenerate_comap_val_iff (τ := τ) hCD
   by_cases hC : FiniteDimensional K C ∧ ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0
   · obtain ⟨_, hC⟩ := hC
     have : FiniteDimensional K (C.comap D.val) := hfd.mpr inferInstance
     have hmem : (⟨C.traceExpectation τ x, hCD (traceExpectation_mem _)⟩ : D) ∈ C.comap D.val :=
       traceExpectation_mem (x : A)
-    rw [(traceExpectation_eq_iff (hnd.mpr hC) hmem).mpr fun y hy ↦
-      apply_traceExpectation_mul hC (x : A) hy]
+    rw [(traceExpectation_eq_iff (hnd.mpr hC) hmem).mpr fun y hy ↦ by
+      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
+        MulMemClass.coe_mul] using apply_traceExpectation_mul hC (x : A) (y := y) hy]
   · rw [traceExpectation_of_not hC, traceExpectation_of_not (by rwa [hfd, hnd]),
       LinearMap.zero_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero]
 

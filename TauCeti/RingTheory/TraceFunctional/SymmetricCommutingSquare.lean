@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.TraceFunctional.CommutingSquare
 public import TauCeti.RingTheory.TraceFunctional.MarkovTrace
-import Mathlib.RingTheory.Finiteness.Subalgebra
 
 /-!
 # Symmetric commuting squares and their Markov parameters
@@ -95,7 +94,8 @@ theorem IsCommutingSquare.sum_mul_traceExpectation_mul_eq (hAB : A₀ ≤ B₀)
 variable [FiniteDimensional K A₁] [IsSemisimpleRing A₀] (hτ : ∀ a b, τ (a * b) = τ (b * a))
   (hA : ∀ x, (∀ y, τ (x * y) = 0) → x = 0)
 
-include h₀ hB hA in
+omit [FiniteDimensional K A₁] in
+include h₀ hB in
 /-- A symmetric commuting square with `A₀` semisimple has a quasi-basis `uᵢ, vᵢ ∈ B₀` of
 `A₀ ⊆ B₀` that is also a quasi-basis of `A₁ ⊆ A`. -/
 private theorem IsCommutingSquare.exists_sum_mul_traceExpectation_mul_eq (hAB : A₀ ≤ B₀)
@@ -103,11 +103,7 @@ private theorem IsCommutingSquare.exists_sum_mul_traceExpectation_mul_eq (hAB : 
     ∃ (n : ℕ) (u v : Fin n → A), (∀ i, u i ∈ B₀) ∧ (∀ i, v i ∈ B₀) ∧
       (∀ b ∈ B₀, ∑ i, u i * A₀.traceExpectation τ (v i * b) = b) ∧
       ∀ z, ∑ i, u i * A₁.traceExpectation τ (v i * z) = z := by
-  -- `A` is spanned by the products of the finite-dimensional `B₀` and `A₁`.
-  have : FiniteDimensional K A := Module.finite_def.mpr <| hspan ▸ Submodule.FG.mul
-    (Module.Finite.iff_fg.mp (inferInstanceAs (Module.Finite K B₀)))
-    (Module.Finite.iff_fg.mp (inferInstanceAs (Module.Finite K A₁)))
-  obtain ⟨n, u, v, hu, hv, huv⟩ := exists_sum_mul_traceExpectation_mul_eq_of_le h₀ hA hB hAB
+  obtain ⟨n, u, v, hu, hv, huv⟩ := exists_sum_mul_traceExpectation_mul_eq_of_le h₀ hB hAB
   exact ⟨n, u, v, hu, hv, huv, h.sum_mul_traceExpectation_mul_eq h₀ hB hAB hspan hv huv⟩
 
 include h₀ h₁ hB hτ hA in
@@ -115,7 +111,7 @@ include h₀ h₁ hB hτ hA in
 private theorem IsCommutingSquare.toSubmodule_mul_toSubmodule_eq_top (hAB : A₀ ≤ B₀)
     (h : IsCommutingSquare A₀ A₁ B₀ τ) (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤) :
     toSubmodule A₁ * toSubmodule B₀ = ⊤ := by
-  obtain ⟨n, u, v, -, hv, -, huv⟩ := h.exists_sum_mul_traceExpectation_mul_eq h₀ hB hA hAB hspan
+  obtain ⟨n, u, v, -, hv, -, huv⟩ := h.exists_sum_mul_traceExpectation_mul_eq h₀ hB hAB hspan
   -- Every `z` is `∑ᵢ E_{A₁} (z uᵢ) vᵢ`, with `E_{A₁} (z uᵢ) ∈ A₁` and `vᵢ ∈ B₀`.
   refine eq_top_iff.mpr fun z _ ↦ ?_
   rw [← sum_traceExpectation_mul_mul_eq h₁ hτ hA huv z]
@@ -141,12 +137,16 @@ with parameter `c` for `A₁ ⊆ A`. -/
 theorem IsCommutingSquare.isMarkovTrace_vertical_iff (hAB : A₀ ≤ B₀)
     (h : IsCommutingSquare A₀ A₁ B₀ τ) (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤) {c : K} :
     (A₀.comap B₀.val).IsMarkovTrace (τ ∘ₗ B₀.val.toLinearMap) c ↔ A₁.IsMarkovTrace τ c := by
-  obtain ⟨n, u, v, hu, hv, huv, huv'⟩ := h.exists_sum_mul_traceExpectation_mul_eq h₀ hB hA hAB hspan
+  obtain ⟨n, u, v, hu, hv, huv, huv'⟩ := h.exists_sum_mul_traceExpectation_mul_eq h₀ hB hAB hspan
   rw [isMarkovTrace_iff_smul_sum_mul_eq_one h₁ hτ hA huv']
   -- The same quasi-basis, read inside `B₀`.
   rw [isMarkovTrace_iff_smul_sum_mul_eq_one (u := fun i ↦ ⟨u i, hu i⟩) (v := fun i ↦ ⟨v i, hv i⟩)
-    (fun x hx hxy ↦ Subtype.ext (h₀ x hx fun y hy ↦ hxy ⟨y, hAB hy⟩ hy)) (fun a b ↦ hτ a b)
-    (fun x hxy ↦ Subtype.ext (hB x x.property fun y hy ↦ hxy ⟨y, hy⟩))
+    ((nondegenerate_comap_val_iff hAB).mpr h₀) (fun a b ↦ by
+      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
+        MulMemClass.coe_mul] using hτ a b)
+    (fun x hxy ↦ Subtype.ext <| hB x x.property fun y hy ↦ by
+      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
+        MulMemClass.coe_mul] using hxy ⟨y, hy⟩)
     (fun z ↦ Subtype.ext ?_), Subtype.ext_iff]
   · simp
   · simpa [traceExpectation_comap_val hAB] using huv z z.property

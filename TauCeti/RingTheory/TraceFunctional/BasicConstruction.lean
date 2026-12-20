@@ -392,23 +392,6 @@ theorem exists_sum_mul_traceExpectation_mul_eq :
       MulMemClass.coe_mul]
   exact ⟨n, b, v, fun z ↦ by simp only [hv, hbφ]⟩
 
-/-- A relative quasi-basis: if moreover `A ≤ C` for a subalgebra `C` on which the trace pairing of
-`τ` is nondegenerate, there are finitely many `uᵢ, vᵢ ∈ C` with `c = ∑ᵢ uᵢ E_A (vᵢ c)` for every
-`c ∈ C`. -/
-theorem exists_sum_mul_traceExpectation_mul_eq_of_le {C : Subalgebra K B}
-    (hC : ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0) (hAC : A ≤ C) :
-    ∃ (n : ℕ) (u v : Fin n → B), (∀ i, u i ∈ C) ∧ (∀ i, v i ∈ C) ∧
-      ∀ c ∈ C, ∑ i, u i * A.traceExpectation τ (v i * c) = c := by
-  -- Project a quasi-basis of `E_A` on `B` to `C`: `E_C (uᵢ E_A (vᵢ c)) = E_C uᵢ E_A (E_C vᵢ c)`.
-  obtain ⟨n, u, v, huv⟩ := exists_sum_mul_traceExpectation_mul_eq hA hB
-  refine ⟨n, fun i ↦ C.traceExpectation τ (u i), fun i ↦ C.traceExpectation τ (v i),
-    fun _ ↦ traceExpectation_mem _, fun _ ↦ traceExpectation_mem _, fun c hc ↦ ?_⟩
-  conv_rhs => rw [← traceExpectation_of_mem hC hc, ← huv c, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← traceExpectation_mul_of_mem_right (v i) hc,
-    traceExpectation_traceExpectation_of_le hA hC hAC,
-    traceExpectation_mul_of_mem_right (u i) (hAC (traceExpectation_mem _))]
-
 /-- For a semisimple subalgebra `A` of a finite-dimensional algebra `B`, with the trace pairing of
 `τ` nondegenerate on `A` and on `B`, the basic construction is exactly the algebra of right
 `A`-linear endomorphisms of `B`, the finite-dimensional form of `⟨M, e_N⟩ = J N′ J`. -/
@@ -425,5 +408,29 @@ theorem mem_basicConstruction_iff {z : Module.End K B} :
     traceExpectation_mem_basicConstruction) (lmul_mem_basicConstruction _)
 
 end Semisimple
+
+/-- A relative quasi-basis: for a semisimple subalgebra `A` contained in a finite-dimensional
+subalgebra `C`, with the trace pairing of `τ` nondegenerate on `A` and on `C`, there are finitely
+many `uᵢ, vᵢ ∈ C` with `c = ∑ᵢ uᵢ E_A (vᵢ c)` for every `c ∈ C`. -/
+theorem exists_sum_mul_traceExpectation_mul_eq_of_le [IsSemisimpleRing A]
+    (hA : ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0) {C : Subalgebra K B} [FiniteDimensional K C]
+    (hC : ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0) (hAC : A ≤ C) :
+    ∃ (n : ℕ) (u v : Fin n → B), (∀ i, u i ∈ C) ∧ (∀ i, v i ∈ C) ∧
+      ∀ c ∈ C, ∑ i, u i * A.traceExpectation τ (v i * c) = c := by
+  -- Take a quasi-basis of `A` inside `C`, for the restriction of `τ` to `C`.
+  have : IsSemisimpleRing (A.comap C.val) :=
+    RingHom.isSemisimpleRing_of_surjective
+      ((inclusion hAC).codRestrict (A.comap C.val) fun a ↦ a.property).toRingHom
+      fun a ↦ ⟨⟨a, a.property⟩, rfl⟩
+  have hC' : ∀ x : C, (∀ y : C, (τ ∘ₗ C.val.toLinearMap) (x * y) = 0) → x = 0 :=
+    fun x hxy ↦ Subtype.ext <| hC x x.property fun y hy ↦ by
+      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
+        MulMemClass.coe_mul] using hxy ⟨y, hy⟩
+  obtain ⟨n, u, v, huv⟩ :=
+    exists_sum_mul_traceExpectation_mul_eq ((nondegenerate_comap_val_iff hAC).mpr hA) hC'
+  refine ⟨n, fun i ↦ u i, fun i ↦ v i, fun i ↦ (u i).property, fun i ↦ (v i).property,
+    fun c hc ↦ ?_⟩
+  simpa only [Subtype.ext_iff, AddSubmonoidClass.coe_finsetSum, MulMemClass.coe_mul,
+    traceExpectation_comap_val hAC] using huv ⟨c, hc⟩
 
 end Subalgebra
