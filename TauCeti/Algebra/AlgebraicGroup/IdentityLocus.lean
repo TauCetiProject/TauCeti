@@ -216,8 +216,9 @@ theorem isClopen_zeroLocus_identityIdeal {g : WithConv (H →ₐ[k] A)} {n : ℕ
     (isIdempotentElem_identityIdeal hn hg)
 
 /-- **The trivial locus of a finite group of points is cut out by one idempotent.** Let `P` be a
-finite group whose order is invertible in `A`. The locus where a homomorphism from `P` to the points
-of `H` in `A` is trivial is given by an ideal that one idempotent generates. -/
+finite group whose order is invertible in `A`, and let the affine monoid `Spec H` be of finite type
+over `k`. The locus where a homomorphism from `P` to the points of `H` in `A` is trivial is given by
+an ideal that one idempotent generates. -/
 theorem exists_isIdempotentElem_iSup_identityIdeal_eq_span {P : Type*} [Group P] [Finite P]
     (hP : IsUnit (Nat.card P : A)) (f : P →* WithConv (H →ₐ[k] A)) :
     ∃ e : A, IsIdempotentElem e ∧ ⨆ γ, identityIdeal (f γ) = Ideal.span {e} :=
@@ -225,16 +226,16 @@ theorem exists_isIdempotentElem_iSup_identityIdeal_eq_span {P : Type*} [Group P]
     (isIdempotentElem_iSup_identityIdeal hP f)
 
 /-- The trivial locus of a finite group of points is open and closed, when the order of the group is
-invertible in `A`. -/
+invertible in `A` and the affine monoid is of finite type. -/
 theorem isClopen_zeroLocus_iSup_identityIdeal {P : Type*} [Group P] [Finite P]
     (hP : IsUnit (Nat.card P : A)) (f : P →* WithConv (H →ₐ[k] A)) :
     IsClopen (PrimeSpectrum.zeroLocus ((⨆ γ, identityIdeal (f γ) : Ideal A) : Set A)) :=
   PrimeSpectrum.isClopen_zeroLocus_of_isIdempotentElem
     (Submodule.fg_iSup _ fun γ ↦ identityIdeal_fg (f γ)) (isIdempotentElem_iSup_identityIdeal hP f)
 
-/-- **Rigidity of torsion points.** Let `Spec A` be connected and let `g` be a point with
-`g ^ n = 1` for an `n` that is invertible in `A`. If `g` becomes the identity in one nonzero algebra
-over `A`, then `g` is the identity. -/
+/-- **Rigidity of torsion points.** Let the affine monoid `Spec H` be of finite type over `k`, and
+let `Spec A` be connected. Let `g` be a point with `g ^ n = 1` for an `n` that is invertible in `A`.
+If `g` becomes the identity in one nonzero algebra over `A`, then `g` is the identity. -/
 theorem eq_one_of_pow_eq_one_of_mapValue_eq_one [PreconnectedSpace (PrimeSpectrum A)]
     {g : WithConv (H →ₐ[k] A)} {n : ℕ} (hn : IsUnit (n : A)) (hg : g ^ n = 1) {B : Type*}
     [CommRing B] [Algebra k B] [Nontrivial B] {φ : A →ₐ[k] B} (hφ : AlgHom.mapValue φ g = 1) :
