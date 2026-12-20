@@ -793,7 +793,7 @@ theorem IsIntegralLattice.realCharacter_fst
     h.realCharacter (AddMonoidHom.fst ℤ ℤ) = LinearMap.fst ℝ ℝ ℝ := by
   have hc := isIntegralLattice_castAddHom.realCharacter_comp_fst
     isIntegralLattice_castAddHom (AddMonoidHom.id ℤ)
-  rw [realCharacter_castAddHom_id] at hc
+  rw [realCharacter_castAddHom_id, AddMonoidHom.id_comp, LinearMap.id_comp] at hc
   exact hc
 
 /-- The second coordinate character on the standard plane is the second projection. -/
@@ -803,7 +803,7 @@ theorem IsIntegralLattice.realCharacter_snd
     h.realCharacter (AddMonoidHom.snd ℤ ℤ) = LinearMap.snd ℝ ℝ ℝ := by
   have hc := isIntegralLattice_castAddHom.realCharacter_comp_snd
     isIntegralLattice_castAddHom (AddMonoidHom.id ℤ)
-  rw [realCharacter_castAddHom_id] at hc
+  rw [realCharacter_castAddHom_id, AddMonoidHom.id_comp, LinearMap.id_comp] at hc
   exact hc
 
 end TauCeti.Toric
