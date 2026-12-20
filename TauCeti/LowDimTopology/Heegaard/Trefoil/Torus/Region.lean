@@ -312,6 +312,18 @@ private theorem mk_mem_trefoilBand_zero_of_lt {u y : ℝ} (hu : u ∈ Ioo (-3 / 
   rw [← min_add_add_left, add_zero]
   exact lt_min h₃ h₂
 
+/-- A point `([u], [y])` with `1/4 < u < 7/4` lies in `R` through its lift `(u - 1, y)` when `y`
+lies above `0` and `H u - 1`, and below `1` and `H u`. -/
+private theorem ofProd_mem_trefoilTorusRegion_zero_of_sub_one {u y : ℝ}
+    (hu : u - 1 ∈ Ioo (-3 / 4 : ℝ) (3 / 4)) (h₀ : 0 < y)
+    (h₁ : u + circleTimesSphereHeight (-1 / 4) u - 1 < y) (h₂ : y < 1)
+    (h₃ : y < u + circleTimesSphereHeight (-1 / 4) u) :
+    ofProd (u, y) ∈ trefoilTorusRegion 0 := by
+  have hsub := sub_one_add_circleTimesSphereHeight_neg_quarter u
+  refine ⟨(u - 1, y), mk_mem_trefoilBand_zero_of_lt hu h₀ (by rwa [hsub]) h₂
+    (by rw [hsub]; linarith), ?_⟩
+  rw [← ofProd_mk_add_one_left, sub_add_cancel]
+
 /-! ### The regions partition the complement of `α ∪ β` -/
 
 /-- The bands of the regions are open. -/
@@ -398,10 +410,6 @@ private theorem exists_ofProd_mem_trefoilTorusRegion {u y : ℝ} (hu : u ∈ Ico
     simpa using add_circleTimesSphereHeight_neg_quarter_trefoilCrossing 0
   have hz₂ : (3 / 4 : ℝ) + circleTimesSphereHeight (-1 / 4) ((3 / 4 : ℝ) : UnitAddCircle) = 1 := by
     simpa using add_circleTimesSphereHeight_neg_quarter_trefoilCrossing 1
-  -- The lift `(u - 1, y)` represents the same point.
-  have hsub := sub_one_add_circleTimesSphereHeight_neg_quarter u
-  have hlift : ofProd (u - 1, y) = ofProd (u, y) := by
-    rw [← ofProd_mk_add_one_left, sub_add_cancel]
   rcases hu.1.eq_or_lt with rfl | h₁
   · -- Over `x₂`: the disc `R`.
     exact ⟨0, _, mk_mem_trefoilBand_zero_of_lt (by norm_num) hy₀ (by simpa using hy₀) hy
@@ -425,14 +433,14 @@ private theorem exists_ofProd_mem_trefoilTorusRegion {u y : ℝ} (hu : u ∈ Ico
       add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_quarter_threeQuarters ⟨h₂, h₃⟩
     rcases (hne 0).lt_or_gt with hlt | hgt
     · rw [Int.cast_zero, add_zero] at hlt
-      refine ⟨0, _, mk_mem_trefoilBand_zero_of_lt ⟨by linarith, by linarith⟩ hy₀ ?_ hy ?_,
-        hlift⟩ <;> rw [hsub] <;> linarith [hH.1, hH.2]
+      exact ⟨0, ofProd_mem_trefoilTorusRegion_zero_of_sub_one ⟨by linarith, by linarith⟩ hy₀
+        (by linarith [hH.2]) hy hlt⟩
     · rw [Int.cast_zero, add_zero] at hgt
       exact ⟨0, _, mk_mem_trefoilBand_zero_of_lt ⟨by linarith, h₃⟩ hy₀ hgt hy
         (by linarith [hH.1, hy]), rfl⟩
   · -- Over `x₁`: the disc `R`, through the lift `(-1/4, y)`.
-    refine ⟨0, _, mk_mem_trefoilBand_zero_of_lt (by norm_num) hy₀ ?_ hy ?_, hlift⟩ <;>
-      rw [hsub, hz₂] <;> linarith [hy]
+    exact ⟨0, ofProd_mem_trefoilTorusRegion_zero_of_sub_one (by norm_num) hy₀
+      (by rw [hz₂]; linarith) hy (by rw [hz₂]; exact hy)⟩
   · -- Over the rainbow above `α`: `B_w` below the lift `H u - 1` of `β`, `R` above it.
     have hH := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_threeQuarters_one
       ⟨h₃, hu.2⟩
@@ -441,8 +449,8 @@ private theorem exists_ofProd_mem_trefoilTorusRegion {u y : ℝ} (hu : u ∈ Ico
       exact ⟨1, (u, y + 1), mk_mem_trefoilBand_one.2 ⟨⟨h₃, hu.2⟩, by linarith, by linarith⟩,
         ofProd_mk_add_one_right u y⟩
     · push_cast at hgt
-      refine ⟨0, _, mk_mem_trefoilBand_zero_of_lt ⟨by linarith, by linarith [hu.2]⟩ hy₀ ?_ hy
-        ?_, hlift⟩ <;> rw [hsub] <;> linarith [hH.1, hy]
+      exact ⟨0, ofProd_mem_trefoilTorusRegion_zero_of_sub_one ⟨by linarith, by linarith [hu.2]⟩
+        hy₀ (by linarith) hy (by linarith [hH.1])⟩
 
 /-- **The regions cover the complement of `α ∪ β`.** The union of the three regions is the
 complement of the union of the straight circle `α` of direction `(1, 0)` and the curve `β`. -/
@@ -630,12 +638,9 @@ theorem eventually_mem_trefoilTorusRegion_alphaLeft (a : Fin 3) {s : ℝ}
     simp only [trefoilArcLength_zero, trefoilCrossing_zero] at hs ⊢
     have hu : 1 / 4 + s ∈ Ioo (1 / 4 : ℝ) (3 / 4) := ⟨by linarith [hs.1], by linarith [hs.2]⟩
     have hH := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_quarter_threeQuarters hu
-    have hsub := sub_one_add_circleTimesSphereHeight_neg_quarter (1 / 4 + s)
     filter_upwards [Ioo_mem_nhdsGT hH.1] with δ hδ
-    refine ⟨(1 / 4 + s - 1, δ), mk_mem_trefoilBand_zero_of_lt
-      ⟨by linarith [hs.1], by linarith [hs.2]⟩ hδ.1 ?_ (by linarith [hδ.2, hH.2]) ?_,
-      by rw [← ofProd_mk_add_one_left, sub_add_cancel]⟩ <;>
-      rw [hsub] <;> linarith [hδ.1, hδ.2, hH.2]
+    exact ofProd_mem_trefoilTorusRegion_zero_of_sub_one ⟨by linarith [hs.1], by linarith [hs.2]⟩
+      hδ.1 (by linarith [hδ.1, hH.2]) (by linarith [hδ.2, hH.2]) hδ.2
   · -- Under the rainbow above `α`: the bigon `B_w`, through the lift `(3/4 + s, δ + 1)`.
     simp only [trefoilArcLength_one, trefoilCrossing_one] at hs ⊢
     have hu : 3 / 4 + s ∈ Ioo (3 / 4 : ℝ) 1 := ⟨by linarith [hs.1], by linarith [hs.2]⟩
@@ -674,16 +679,11 @@ theorem eventually_mem_trefoilTorusRegion_alphaRight (a : Fin 3) {s : ℝ}
     simp only [trefoilArcLength_one, trefoilCrossing_one] at hs ⊢
     have hu : 3 / 4 + s ∈ Ioo (3 / 4 : ℝ) 1 := ⟨by linarith [hs.1], by linarith [hs.2]⟩
     have hH := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_threeQuarters_one hu
-    have hsub := sub_one_add_circleTimesSphereHeight_neg_quarter (3 / 4 + s)
     filter_upwards [Ioo_mem_nhdsLT (show (-1 / 2 : ℝ) < 0 by norm_num)] with δ hδ
-    refine ⟨(3 / 4 + s - 1, δ + 1), mk_mem_trefoilBand_zero_of_lt
-      ⟨by linarith [hs.1], by linarith [hs.2]⟩ (by linarith [hδ.1]) ?_ (by linarith [hδ.2]) ?_,
-      ?_⟩
-    · rw [hsub]
-      linarith [hδ.1, hH.2]
-    · rw [hsub]
-      linarith [hδ.2, hH.1]
-    · rw [← ofProd_mk_add_one_left, sub_add_cancel, ofProd_mk_add_one_right]
+    rw [← ofProd_mk_add_one_right]
+    exact ofProd_mem_trefoilTorusRegion_zero_of_sub_one ⟨by linarith [hs.1], by linarith [hs.2]⟩
+      (by linarith [hδ.1]) (by linarith [hδ.1, hH.2]) (by linarith [hδ.2])
+      (by linarith [hδ.2, hH.1])
   · -- Under `α`, inside the rainbow below it: the bigon `B_z`.
     simp only [trefoilArcLength_two, trefoilCrossing_two, zero_add] at hs ⊢
     have hH := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_zero_quarter hs
@@ -713,16 +713,13 @@ theorem eventually_mem_trefoilTorusRegion_betaLeft (a : Fin 3) {s : ℝ}
     simp only [trefoilArcLength_one, trefoilCrossing_one] at hs ⊢
     have hu : 3 / 4 + s ∈ Ioo (3 / 4 : ℝ) 1 := ⟨by linarith [hs.1], by linarith [hs.2]⟩
     have hH := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_threeQuarters_one hu
-    have hsub := sub_one_add_circleTimesSphereHeight_neg_quarter (3 / 4 + s)
     filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / 2 by norm_num)] with δ hδ
-    refine ⟨(3 / 4 + s - 1, 3 / 4 + s + circleTimesSphereHeight (-1 / 4) (3 / 4 + s : ℝ) + δ - 1),
-      mk_mem_trefoilBand_zero_of_lt ⟨by linarith [hs.1], by linarith [hs.2]⟩
-        (by linarith [hδ.1, hH.1]) ?_ (by linarith [hδ.2, hH.2]) ?_, ?_⟩
-    · rw [hsub]
-      linarith [hδ.1]
-    · rw [hsub]
-      linarith [hδ.2, hH.2]
-    · rw [← ofProd_mk_add_one_left, sub_add_cancel, ← ofProd_mk_add_one_right, sub_add_cancel]
+    have h := ofProd_mem_trefoilTorusRegion_zero_of_sub_one (u := 3 / 4 + s)
+      (y := 3 / 4 + s + circleTimesSphereHeight (-1 / 4) (3 / 4 + s : ℝ) + δ - 1)
+      ⟨by linarith [hs.1], by linarith [hs.2]⟩ (by linarith [hδ.1, hH.1]) (by linarith [hδ.1])
+      (by linarith [hδ.2, hH.2]) (by linarith [hδ.2])
+    rw [← ofProd_mk_add_one_right, sub_add_cancel] at h
+    exact h
   · -- Inside the rainbow below `α`: the bigon `B_z`.
     simp only [trefoilArcLength_two, trefoilCrossing_two, zero_add] at hs ⊢
     have hH := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_zero_quarter hs
@@ -745,13 +742,10 @@ theorem eventually_mem_trefoilTorusRegion_betaRight (a : Fin 3) {s : ℝ}
     simp only [trefoilArcLength_zero, trefoilCrossing_zero] at hs ⊢
     have hu : 1 / 4 + s ∈ Ioo (1 / 4 : ℝ) (3 / 4) := ⟨by linarith [hs.1], by linarith [hs.2]⟩
     have hH := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_quarter_threeQuarters hu
-    have hsub := sub_one_add_circleTimesSphereHeight_neg_quarter (1 / 4 + s)
     filter_upwards [Ioo_mem_nhdsLT (neg_neg_of_pos hH.1)] with δ hδ
-    refine ⟨(1 / 4 + s - 1, 1 / 4 + s + circleTimesSphereHeight (-1 / 4) (1 / 4 + s : ℝ) + δ),
-      mk_mem_trefoilBand_zero_of_lt ⟨by linarith [hs.1], by linarith [hs.2]⟩
-        (by linarith [hδ.1]) ?_ (by linarith [hδ.2, hH.2]) ?_,
-      by rw [← ofProd_mk_add_one_left, sub_add_cancel]⟩ <;>
-      rw [hsub] <;> linarith [hδ.1, hδ.2, hH.2]
+    exact ofProd_mem_trefoilTorusRegion_zero_of_sub_one ⟨by linarith [hs.1], by linarith [hs.2]⟩
+      (by linarith [hδ.1]) (by linarith [hδ.1, hH.2]) (by linarith [hδ.2, hH.2])
+      (by linarith [hδ.2])
   · -- Inside the rainbow above `α`: the bigon `B_w`.
     simp only [trefoilArcLength_one, trefoilCrossing_one] at hs ⊢
     have hu : 3 / 4 + s ∈ Ioo (3 / 4 : ℝ) 1 := ⟨by linarith [hs.1], by linarith [hs.2]⟩

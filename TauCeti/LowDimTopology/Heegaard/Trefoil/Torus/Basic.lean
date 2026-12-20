@@ -54,8 +54,11 @@ along `α` or along `β` by the length `ℓ_a` of the arc starting there (`1/2`,
 (`TauCeti.trefoilTorusPoint_add_alphaNext`, `TauCeti.trefoilBetaMap_betaNext`), and the arcs in
 between contain no other intersection point (`TauCeti.trefoilTorusPoint_add_notMem`,
 `TauCeti.trefoilBetaMap_add_notMem`). The comparison of the complementary regions with the region
-labels, the placement of the basepoints `w ∈ B_w` and `z ∈ B_z`, and the identification of the
-knot are not treated here.
+labels, and with it the placement of the basepoints `w ∈ B_w` and `z ∈ B_z`, is in
+`TauCeti.LowDimTopology.Heegaard.Trefoil.Torus.Region` (`TauCeti.trefoilTorusRegionEquiv`, the
+lemmas `TauCeti.HeegaardRegionSystem.eventually_mem_trefoilTorusRegion_alphaLeft` and its
+companions, and `TauCeti.trefoilTorusRegionEquiv_symm_mk` for basepoints). The identification of
+the knot is not treated here.
 
 ## References
 
@@ -198,7 +201,8 @@ theorem add_circleTimesSphereHeight_neg_quarter_trefoilCrossing (a : Fin 3) :
   | 2 => simp
 
 /-- For `-3/4 < t < 3/4` the lifted height of `β` lies in `(-1, 1)`: over this interval `β` runs
-from the intersection point `x₀` translated by `(-1, -1)` to `x₁` without meeting the lines
+from the intersection point `x₀` translated by `(-1, -1)` to `x₁` translated by `(0, 1)` without
+meeting the lines
 `y = -1` and `y = 1`. -/
 theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_threeQuarters_threeQuarters
     {t : ℝ} (ht : t ∈ Ioo (-3 / 4 : ℝ) (3 / 4)) :
