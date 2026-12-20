@@ -59,7 +59,7 @@ real Sobolev spaces of the two bundles.
   Through a complement of the range of `δ₀` on smooth sections, such as the closed functions and
   closed self-dual forms representing `H⁰ ⊕ H⁺`, that line is in turn
   `det (ker δ₀) ⊗ (det (H⁰ ⊕ H⁺))^*` (`LinearMap.detLineEquivOfIsCompl`), the harmonic model on
-  which the canonical orientation is compared with a homology orientation.
+  which the canonical orientation is intended to be compared with a homology orientation.
 
 * **The Sobolev scale.** The path `δ_t` is affine in `t`, and so are its realizations
   (`TauCeti.SeibergWitten.deformationHomotopyRealSobolev_add_smul_sub`): every operator of the
