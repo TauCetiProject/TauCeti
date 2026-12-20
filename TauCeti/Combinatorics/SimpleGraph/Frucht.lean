@@ -9,10 +9,10 @@ public import Mathlib.Algebra.Order.Group.End
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 
-import Mathlib.Combinatorics.SimpleGraph.Clique
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Set.Card
 import Mathlib.Tactic.DeriveFintype
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 /-!
 # Frucht's theorem
@@ -604,16 +604,8 @@ lemma not_exists_isNClique_three_of_tri_neighbors {v : Vert Γ m}
     (he2 : ¬ (extNbr s i₂ p₂ g₂).isTri)
     (he3 : ¬ (extNbr s i₃ p₃ g₃).isTri) :
     ¬ ∃ t, (fruchtGraph s).IsNClique 3 t ∧ v ∈ t := by
-  classical
-  rintro ⟨t, ht, hv⟩
-  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := is3Clique_iff.1 ht
-  have ⟨u, w, hvu, hvw, huw⟩ :
-      ∃ u w, (fruchtGraph s).Adj v u ∧ (fruchtGraph s).Adj v w ∧ (fruchtGraph s).Adj u w := by
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hv
-    rcases hv with rfl | rfl | rfl
-    · exact ⟨b, c, hab, hac, hbc⟩
-    · exact ⟨a, c, hab.symm, hbc, hac⟩
-    · exact ⟨a, b, hac.symm, hbc.symm, hab⟩
+  intro h
+  obtain ⟨u, w, hvu, hvw, huw⟩ := exists_isNClique_three_mem_iff.1 h
   have hne : u ≠ w := (fruchtGraph s).ne_of_adj huw
   rcases hnbr u hvu with rfl | rfl | rfl <;> rcases hnbr w hvw with rfl | rfl | rfl
   all_goals try exact (hne rfl).elim
@@ -651,12 +643,10 @@ lemma exists_isNClique_three_iff_isTri (v : Vert Γ m) :
         (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff])
         (by rw [hw5]; simp) (by rw [hw6]; simp) (by rw [hw7]; simp) htri).elim
   · intro hv
-    classical
     cases v with
     | tri i p g =>
-      refine ⟨{.tri i p g, .tri i p.next g, .tri i p.prev g}, ?_, by simp⟩
-      rw [is3Clique_triple_iff]
-      exact ⟨Or.inl ⟨i, p, p.next, g, rfl, rfl, p.next_ne.symm⟩,
+      exact exists_isNClique_three_mem_iff.2 ⟨.tri i p.next g, .tri i p.prev g,
+        Or.inl ⟨i, p, p.next, g, rfl, rfl, p.next_ne.symm⟩,
         Or.inl ⟨i, p, p.prev, g, rfl, rfl, p.prev_ne.symm⟩,
         Or.inl ⟨i, p.next, p.prev, g, rfl, rfl, p.next_ne_prev⟩⟩
     | z1 _ => simp at hv
@@ -760,12 +750,7 @@ variable {s} (φ : fruchtGraph s ≃g fruchtGraph s)
 
 lemma map_isTri (v : Vert Γ m) : (φ v).isTri ↔ v.isTri := by
   rw [← exists_isNClique_three_iff_isTri s, ← exists_isNClique_three_iff_isTri s]
-  refine ⟨fun ⟨t, ht, hv⟩ => ⟨t.map φ.symm.toEquiv.toEmbedding,
-      (ht.map (f := φ.symm.toEquiv.toEmbedding)).mono φ.symm.toHom.map_le,
-      Finset.mem_map.2 ⟨φ v, hv, φ.symm_apply_apply v⟩⟩,
-    fun ⟨t, ht, hv⟩ => ⟨t.map φ.toEquiv.toEmbedding,
-      (ht.map (f := φ.toEquiv.toEmbedding)).mono φ.toHom.map_le,
-      Finset.mem_map.2 ⟨v, hv, rfl⟩⟩⟩
+  exact φ.exists_isNClique_mem_iff
 
 lemma map_tri_exists (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
     ∃ j q h, φ (.tri i p g) = .tri j q h := by
