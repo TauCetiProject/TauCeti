@@ -11,25 +11,29 @@ public import TauCeti.RingTheory.PiTensorProduct.Map
 /-!
 # Limits of tuples along a cocharacter and orbit closures
 
-Let `G` be an affine group over an infinite field `k`, with coordinate Hopf algebra `H`, and let
-`x = (x i)` be a finite family of points of `G(k)`. Let `λ` be a cocharacter of `G` such that each
-`x i` lies in the dynamic parabolic `P(λ)`. Then the family of the limits
-`lim_{t → 0} λ(t) * x i * λ(t)⁻¹` lies in the closure of the orbit of `x` under simultaneous
-conjugation by `G(k)`.
+Let `k` be an integral domain with infinitely many units, for example an infinite field. Let `G` be
+an affine group over `k`, with coordinate Hopf algebra `H`, and let `x = (x i)` be a finite family
+of points of `G(k)`. Let `λ` be a cocharacter of `G` such that each `x i` lies in the dynamic
+parabolic `P(λ)`. Then the family of the limits `lim_{t → 0} λ(t) * x i * λ(t)⁻¹` lies in the
+closure of the set of the conjugates `λ(u) * x * λ(u)⁻¹` for units `u`. So it lies in the closure of
+the orbit of `x` under simultaneous conjugation by each subgroup of `G(k)` that contains the points
+`λ(u)`, for example `G(k)` itself or the points of the identity component.
 
 The regular functions on the power `G ^ ι` are the elements of the tensor power of `H`. The value of
 such a function at `x` is its image under `PiTensorProduct.productMap fun i ↦ (x i).ofConv`. The
-statement about the closure says that a regular function which vanishes on the orbit of `x`
-vanishes at the limit. So a regular function which is constant on the orbit, for example an
-invariant function, has the same value at `x` and at the limit. If the orbit of `x` is closed,
-then the limit is conjugate to `x`.
+statement about the closure says that a regular function which vanishes at the conjugates by `λ(u)`
+vanishes at the limit. So a regular function which is constant on these conjugates, for example an
+invariant function, has the same value at `x` and at the limit. If the orbit of `x` under a subgroup
+as above is closed, then the limit is conjugate to `x` by an element of this subgroup.
 
 ## Main results
 
-* `TauCeti.Cocharacter.productMap_limit_eq_zero`: the limit lies in the closure of the orbit.
-* `TauCeti.Cocharacter.productMap_limit_eq`: a function which is constant on the orbit does not
-  separate `x` from the limit.
-* `TauCeti.Cocharacter.exists_limit_eq_conj`: if the orbit is closed, then the limit lies in it.
+* `TauCeti.Cocharacter.productMap_limit_eq_zero`: the limit lies in the closure of the set of
+  conjugates by `λ(u)`.
+* `TauCeti.Cocharacter.productMap_limit_eq`: a function which is constant on these conjugates does
+  not separate `x` from the limit.
+* `TauCeti.Cocharacter.exists_limit_eq_conj`: if the orbit under a subgroup that contains each
+  `λ(u)` is closed, then the limit lies in it.
 
 ## References
 
@@ -48,80 +52,73 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable {k H ι : Type*} [Field k] [CommRing H] [HopfAlgebra k H] [Fintype ι]
+variable {k H ι : Type*} [CommRing k] [Ring H] [HopfAlgebra k H] [Fintype ι]
 
 namespace Cocharacter
 
 variable {l : H →ₐc[k] LaurentPolynomial k} {x : ι → WithConv (H →ₐ[k] k)}
   (hx : ∀ i, x i ∈ parabolic k l)
 
+private theorem restrictScalars_self {A B : Type*} [Semiring A] [Algebra k A] [Semiring B]
+    [Algebra k B] (f : A →ₐ[k] B) : f.restrictScalars k = f :=
+  AlgHom.ext fun a ↦ AlgHom.restrictScalars_apply k f a
+
 private theorem eval_productMap_extend (f : ⨂[k] _ : ι, H) (u : kˣ) :
     (PiTensorProduct.productMap (fun i ↦ (extend k l ⟨x i, hx i⟩).ofConv) f).eval (u : k) =
       PiTensorProduct.productMap
         (fun i ↦ (pointsHom k l u * x i * (pointsHom k l u)⁻¹).ofConv) f := by
-  have h (i : ι) : AlgHom.mapValue (Polynomial.aeval (u : k)) (extend k l ⟨x i, hx i⟩) =
+  have h (i : ι) : toConv ((Polynomial.aeval (u : k)).comp (extend k l ⟨x i, hx i⟩).ofConv) =
       pointsHom k l u * x i * (pointsHom k l u)⁻¹ := by
-    let e : LaurentPolynomial k →ₐ[k] k := laurentEval (R := k) u
-    have he : e.comp Polynomial.toLaurentAlg = Polynomial.aeval (u : k) :=
-      laurentEval_comp_toLaurentAlg u
-    have hu : Units.map e.toMonoidHom (LaurentPolynomial.genericUnit k) = u :=
-      (LaurentPolynomial.map_genericUnit k e).trans (laurentEvalEquiv_symm_laurentEval u)
-    have hc : e.comp (IsScalarTower.toAlgHom k k (LaurentPolynomial k)) = AlgHom.id k k :=
-      Subsingleton.elim _ _
-    have h1 : AlgHom.mapValue e (conjugate k l (x i)) =
-        pointsHom k l u * x i * (pointsHom k l u)⁻¹ := by
-      rw [mapValue_conjugate, hu, hc]
-      simp
-    rw [← h1, ← ofPolyPoint_extend ⟨x i, hx i⟩, ← he, AlgHom.mapValue_comp, MonoidHom.comp_apply,
-      ofPolyPoint_apply, AlgHom.mapValue_apply Polynomial.toLaurentAlg]
-    rfl
+    simpa only [restrictScalars_self] using toConv_aeval_unit_comp_extend ⟨x i, hx i⟩ u
   rw [← Polynomial.coe_aeval_eq_eval, ← AlgHom.comp_apply, PiTensorProduct.comp_productMap]
-  simp only [← h, AlgHom.mapValue_apply, ofConv_toConv]
+  simp only [← h, ofConv_toConv]
 
-variable [Infinite k]
+variable [IsDomain k] [Infinite kˣ]
 
-/-- **The limit lies in the closure of the orbit.** A regular function on `G ^ ι` which vanishes on
-the orbit of `x` under simultaneous conjugation vanishes at the limit of `x` along `λ`. -/
+/-- **The limit lies in the closure of the conjugates along `λ`.** A regular function on `G ^ ι`
+which vanishes at `λ(u) * x * λ(u)⁻¹` for each unit `u` vanishes at the limit of `x` along `λ`. In
+particular this holds if the function vanishes on the orbit of `x` under simultaneous conjugation by
+a subgroup that contains each `λ(u)`. -/
 theorem productMap_limit_eq_zero (f : ⨂[k] _ : ι, H)
-    (hf : ∀ g : WithConv (H →ₐ[k] k),
-      PiTensorProduct.productMap (fun i ↦ (g * x i * g⁻¹).ofConv) f = 0) :
+    (hf : ∀ u : kˣ, PiTensorProduct.productMap
+      (fun i ↦ (pointsHom k l u * x i * (pointsHom k l u)⁻¹).ofConv) f = 0) :
     PiTensorProduct.productMap (fun i ↦ (limit k l ⟨x i, hx i⟩).ofConv) f = 0 := by
   have h0 : PiTensorProduct.productMap (fun i ↦ (extend k l ⟨x i, hx i⟩).ofConv) f = 0 := by
-    refine Polynomial.eq_zero_of_infinite_isRoot _ (Set.Infinite.mono (fun a ha ↦ ?_)
-      (Set.finite_singleton (0 : k)).infinite_compl)
-    have h1 := eval_productMap_extend hx f (Units.mk0 a ha)
-    rw [hf] at h1
-    exact h1
+    refine Polynomial.eq_zero_of_infinite_isRoot _
+      ((Set.infinite_range_of_injective (Units.val_injective (α := k))).mono ?_)
+    rintro _ ⟨u, rfl⟩
+    exact (eval_productMap_extend hx f u).trans (hf u)
   have h2 (i : ι) : (limit k l ⟨x i, hx i⟩).ofConv =
       (Polynomial.aeval (0 : k)).comp (extend k l ⟨x i, hx i⟩).ofConv := by
-    rw [limit_apply, evalZeroPoint_apply]
-    rfl
+    rw [limit_apply, evalZeroPoint_apply, ofConv_toConv, restrictScalars_self]
   simp only [h2]
   rw [← PiTensorProduct.comp_productMap, AlgHom.comp_apply, h0, map_zero]
 
-/-- A regular function on `G ^ ι` which is constant on the orbit of `x` under simultaneous
-conjugation has the same value at `x` and at the limit of `x` along `λ`. -/
+/-- A regular function on `G ^ ι` which has the same value at `x` and at `λ(u) * x * λ(u)⁻¹` for
+each unit `u` has the same value at `x` and at the limit of `x` along `λ`. -/
 theorem productMap_limit_eq (f : ⨂[k] _ : ι, H)
-    (hf : ∀ g : WithConv (H →ₐ[k] k),
-      PiTensorProduct.productMap (fun i ↦ (g * x i * g⁻¹).ofConv) f =
+    (hf : ∀ u : kˣ, PiTensorProduct.productMap
+      (fun i ↦ (pointsHom k l u * x i * (pointsHom k l u)⁻¹).ofConv) f =
         PiTensorProduct.productMap (fun i ↦ (x i).ofConv) f) :
     PiTensorProduct.productMap (fun i ↦ (limit k l ⟨x i, hx i⟩).ofConv) f =
       PiTensorProduct.productMap (fun i ↦ (x i).ofConv) f := by
   have h := productMap_limit_eq_zero hx
-      (f - algebraMap k _ (PiTensorProduct.productMap (fun i ↦ (x i).ofConv) f)) fun g ↦ by
-    rw [map_sub, hf g, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply, sub_self]
+      (f - algebraMap k _ (PiTensorProduct.productMap (fun i ↦ (x i).ofConv) f)) fun u ↦ by
+    rw [map_sub, hf u, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply, sub_self]
   rwa [map_sub, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply, sub_eq_zero] at h
 
-/-- If the orbit of `x` under simultaneous conjugation is closed, then the limit of `x` along `λ` is
-conjugate to `x`. Closed means that the orbit is the set of zeros of a set `S` of regular functions
+/-- Let `K` be a subgroup of `G(k)` that contains each `λ(u)`. If the orbit of `x` under
+simultaneous conjugation by `K` is closed, then the limit of `x` along `λ` is conjugate to `x` by an
+element of `K`. Closed means that the orbit is the set of zeros of a set `S` of regular functions
 on `G ^ ι`. -/
-theorem exists_limit_eq_conj (S : Set (⨂[k] _ : ι, H))
+theorem exists_limit_eq_conj {K : Subgroup (WithConv (H →ₐ[k] k))}
+    (hK : ∀ u : kˣ, pointsHom k l u ∈ K) (S : Set (⨂[k] _ : ι, H))
     (hS : ∀ y : ι → WithConv (H →ₐ[k] k),
       (∀ f ∈ S, PiTensorProduct.productMap (fun i ↦ (y i).ofConv) f = 0) ↔
-        ∃ g : WithConv (H →ₐ[k] k), ∀ i, y i = g * x i * g⁻¹) :
-    ∃ g : WithConv (H →ₐ[k] k), ∀ i, limit k l ⟨x i, hx i⟩ = g * x i * g⁻¹ :=
-  (hS _).mp fun f hf ↦ productMap_limit_eq_zero hx f fun g ↦
-    (hS _).mpr ⟨g, fun _ ↦ rfl⟩ f hf
+        ∃ g ∈ K, ∀ i, y i = g * x i * g⁻¹) :
+    ∃ g ∈ K, ∀ i, limit k l ⟨x i, hx i⟩ = g * x i * g⁻¹ :=
+  (hS _).mp fun f hf ↦ productMap_limit_eq_zero hx f fun u ↦
+    (hS _).mpr ⟨pointsHom k l u, hK u, fun _ ↦ rfl⟩ f hf
 
 end Cocharacter
 
