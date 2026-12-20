@@ -68,22 +68,15 @@ theorem IsFiniteRepType.of_quiverEmbedding (h : IsFiniteRepType.{u, v, w, max v'
   exact (ObjectProperty.toSkeleton_eq_toSkeleton_iff_nonempty_iso P (hM a) (hM b)).mpr
     ((φ.nonempty_extendByZeroRep_iso_iff _ _).mp hiso)
 
-variable {V : Type v} {q : Quiver.{w} V} {q' : Quiver.{w'} V}
-  (e : ∀ a b : V, q.Hom a b ≃ q'.Hom a b)
-
-/-- The embedding induced by the arrow equivalences `e`, fixing every vertex. -/
-private def quiverEmbeddingOfHomEquiv : @QuiverEmbedding V q V q' :=
-  @QuiverEmbedding.mk V q V q' (@Prefunctor.mk V q V q' id fun {a b} ↦ e a b)
-    Function.injective_id fun {a b} ↦ (e a b).injective
-
-include e in
 /-- Two quivers on the same vertices have finite representation type together if their arrow
 types are equivalent for every ordered pair. The arrow types may live in different universes.
-Both sides use the same universe for the vertex spaces. -/
-theorem isFiniteRepType_iff_of_homEquiv :
+Both sides use the same universe for the vertex spaces, at least as large as the universe
+of the vertices. -/
+theorem isFiniteRepType_iff_of_homEquiv {V : Type v} {q : Quiver.{w} V} {q' : Quiver.{w'} V}
+    (e : ∀ a b : V, q.Hom a b ≃ q'.Hom a b) :
     @IsFiniteRepType.{u, v, w, max v t} k V _ q ↔ @IsFiniteRepType.{u, v, w', max v t} k V _ q' :=
   ⟨fun h ↦ @IsFiniteRepType.of_quiverEmbedding _ _ _ q' _ q h
-      (quiverEmbeddingOfHomEquiv fun a b ↦ (e a b).symm),
-    fun h ↦ @IsFiniteRepType.of_quiverEmbedding _ _ _ q _ q' h (quiverEmbeddingOfHomEquiv e)⟩
+      (QuiverEmbedding.ofHomEquiv fun a b ↦ (e a b).symm),
+    fun h ↦ @IsFiniteRepType.of_quiverEmbedding _ _ _ q _ q' h (QuiverEmbedding.ofHomEquiv e)⟩
 
 end TauCeti

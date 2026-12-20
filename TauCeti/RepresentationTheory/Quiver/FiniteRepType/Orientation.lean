@@ -207,12 +207,15 @@ the arrows of `Q` along the copy.
 
 The copy need not be induced, and `Q` may have several arrows, in either direction, over an edge of
 the copy: choosing one of them over each edge orients the forest as a subquiver of `Q`, and that
-orientation has finite representation type together with `W`. -/
+orientation has finite representation type together with `W` in the common universe
+`max v' x`. Restricting along the identity embedding then gives the conclusion for vertex
+spaces in `x`, even when the vertices of `W` live in a larger universe `v'`. -/
 theorem IsFiniteRepType.of_copy_underlyingGraph {Q : Type v} [Quiver.{w} Q] {W : Type v'}
     [Finite W] [p : Quiver.{w'} W] (h : IsFiniteRepType.{u, v, w, max v' x} k Q)
     (hsub : ∀ a b : W, Subsingleton ((a ⟶ b) ⊕ (b ⟶ a)))
     (hG : (underlyingGraph W).IsAcyclic) (f : (underlyingGraph W).Copy (underlyingGraph Q)) :
-    IsFiniteRepType.{u, v', w', max v' x} k W := by
+    IsFiniteRepType.{u, v', w', x} k W := by
+  refine IsFiniteRepType.of_quiverEmbedding (Q := W) ?_ (.ofHomEquiv fun _ _ ↦ Equiv.refl _)
   obtain ⟨n, ⟨σ⟩⟩ := Finite.exists_equiv_fin W
   -- Both quivers join `a` and `b` by an arrow exactly when they are adjacent in the forest.
   have hiff (a b : W) : Nonempty ((a ⟶ b) ⊕ (b ⟶ a)) ↔
