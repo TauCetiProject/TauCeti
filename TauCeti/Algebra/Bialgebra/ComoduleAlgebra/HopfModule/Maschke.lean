@@ -143,11 +143,13 @@ theorem coact_hopfAverage (hφ : φ.IsLeftInvariantIntegral) (f : N →ₗ[A] P)
   let F := Hom.cofreeLift (C := H) (f.restrictScalars R)
   rw [LinearMap.hopfAverage_apply, coact_integralRetraction hφ,
     LinearMap.hopfAverage_restrictScalars]
-  -- The cofree coaction is cofreeCoact, and F applies the tensor extension of f to the
-  -- coaction. Thus the underlying linear map of the average is integralRetraction composed
-  -- with F.toLinearMap. These three identifications hold by definition.
-  refine (congrArg ((integralRetraction P φ).rTensor H) (F.map_coact_apply n).symm).trans ?_
-  exact (LinearMap.rTensor_comp_apply H (integralRetraction P φ) F.toLinearMap (coact n)).symm
+  have hF := F.map_coact_apply n
+  dsimp only [F] at hF
+  rw [Hom.cofreeLift_apply, Comodule.cofree_coact, ← Comodule.cofreeCoact_def,
+    Hom.cofreeLift_toLinearMap] at hF
+  refine (congrArg ((integralRetraction P φ).rTensor H) hF.symm).trans ?_
+  exact (LinearMap.rTensor_comp_apply H (integralRetraction P φ)
+    ((f.restrictScalars R).rTensor H ∘ₗ coact (R := R) (C := H) (M := N)) (coact n)).symm
 
 /-- Averaging does not change an equivariant map when `φ 1 = 1`. -/
 theorem hopfAverage_eq_self (h1 : φ 1 = 1) {f : N →ₗ[A] P}
