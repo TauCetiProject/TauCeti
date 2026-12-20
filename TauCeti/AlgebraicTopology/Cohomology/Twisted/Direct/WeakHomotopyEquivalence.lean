@@ -35,7 +35,8 @@ degree zero, where cohomology is the module of flat sections, it is
 The proof is by dimension shifting from the Hom systems `Hom_R(K, M)`, which are local systems
 of `R`-modules when `R` is commutative. Over an arbitrary ring, the cochains with values in `L`
 are, as abelian groups, the cochains with values in `L` regarded as a local system of abelian
-groups, so it suffices to run the argument over `ℤ`.
+groups (`TauCeti.LocalCoefficientSystem.forgetCochainsIso`), so it suffices to run the argument
+over `ℤ`.
 
 * **Hom systems.** Cochains with values in `Hom_R(K, M)` are the cochains `Hom(C_*(X; K), M)` on
   the chains twisted by `K` (`TauCeti.LocalCoefficientSystem.cochainComplexHomSystemIso`),
@@ -230,95 +231,6 @@ private lemma isIso_cohomologyPullback_of_commRing (hf : f.hom.IsWeakHomotopyEqu
 end DimensionShifting
 
 end CommRing
-
-section RestrictScalars
-
-open SimplexCategory
-open scoped Simplicial
-
-variable {R : Type u} [Ring R] {X : TopCat.{v}} (L : LocalCoefficientSystem.{u, v, v} R X)
-
-/-- The local system `L` regarded as a local system of abelian groups. -/
-private abbrev restrictScalarsInt : LocalCoefficientSystem.{0, v, v} ℤ X :=
-  L ⋙ ModuleCat.restrictScalars (algebraMap ℤ R)
-
-/-- Forgetting the `R`-module structure of cochain complexes. -/
-private abbrev forgetCochains (R : Type u) [Ring R] :
-    CochainComplex (ModuleCat.{v} R) ℕ ⥤ CochainComplex (ModuleCat.{v} ℤ) ℕ :=
-  (ModuleCat.restrictScalars (algebraMap ℤ R)).mapHomologicalComplex _
-
-/-- The families of simplex coefficients in `L`, as an abelian group, are the families of simplex
-coefficients in `L` regarded as a local system of abelian groups. -/
-private def restrictScalarsCochainsAtIso (n : SimplexCategory) :
-    (ModuleCat.restrictScalars (algebraMap ℤ R)).obj (cochainsAt L n) ≅
-      cochainsAt (restrictScalarsInt L) n :=
-  Iso.refl _
-
-/-- In each degree, the cochains with values in `L`, as an abelian group, are the cochains with
-values in `L` regarded as a local system of abelian groups. -/
-private def forgetCochainsXIso (n : ℕ) :
-    ((forgetCochains R).obj L.cochainComplex).X n ≅ (restrictScalarsInt L).cochainComplex.X n :=
-  (ModuleCat.restrictScalars (algebraMap ℤ R)).mapIso (cochainComplexXIso L n) ≪≫
-    restrictScalarsCochainsAtIso L ⦋n⦌ ≪≫
-      (cochainComplexXIso (restrictScalarsInt L) n).symm
-
-/-- `forgetCochainsXIso` keeps the value of a cochain on every simplex. -/
-private lemma cochainComplexEval_forgetCochainsXIso_hom (n : ℕ)
-    (c : ((forgetCochains R).obj L.cochainComplex).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
-    cochainComplexEval (restrictScalarsInt L) n σ ((forgetCochainsXIso L n).hom c) =
-      cochainComplexEval L n σ c :=
-  (cochainComplexXIso_inv_eval (restrictScalarsInt L) n _ σ).trans <| by
-    change (ModuleCat.restrictScalars (algebraMap ℤ R)).map (cochainComplexXIso L n).hom c σ = _
-    rw [ModuleCat.restrictScalars.map_apply]
-    exact cochainComplexXIso_hom_apply L n c σ
-
-/-- As a complex of abelian groups, the cochains with values in `L` are the cochains with values in
-`L` regarded as a local system of abelian groups. -/
-private def forgetCochainsIso :
-    (forgetCochains R).obj L.cochainComplex ≅ (restrictScalarsInt L).cochainComplex :=
-  HomologicalComplex.Hom.isoOfComponents (forgetCochainsXIso L) (by
-    rintro n _ rfl
-    ext c : 2
-    refine cochainComplex_ext _ fun σ ↦ ?_
-    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-      cochainComplexEval_forgetCochainsXIso_hom, cochainComplex_d_eval,
-      Functor.mapHomologicalComplex_obj_d]
-    refine Eq.trans ?_ (cochainComplex_d_eval L n c σ).symm
-    simp only [cochainComplexEval_forgetCochainsXIso_hom]
-    -- The two sides differ only in the module structures on the fibres.
-    rfl)
-
-/-- `forgetCochainsIso` keeps the value of a cochain on every simplex. -/
-private lemma cochainComplexEval_forgetCochainsIso_hom_f (n : ℕ)
-    (c : ((forgetCochains R).obj L.cochainComplex).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
-    cochainComplexEval (restrictScalarsInt L) n σ ((forgetCochainsIso L).hom.f n c) =
-      cochainComplexEval L n σ c :=
-  cochainComplexEval_forgetCochainsXIso_hom L n c σ
-
-/-- Pulling back `L` regarded as a local system of abelian groups is pulling back `L` and then
-regarding it as a local system of abelian groups. -/
-private def pullbackRestrictScalarsIntIso {Y : TopCat.{v}} (f : Y ⟶ X) :
-    (pullback f.hom).obj (restrictScalarsInt L) ≅ restrictScalarsInt ((pullback f.hom).obj L) :=
-  Iso.refl _
-
-/-- Forgetting the `R`-module structure, pullback of cochains with values in `L` is pullback of
-cochains with values in `L` regarded as a local system of abelian groups. -/
-private lemma forgetCochains_map_cochainComplexPullback {Y : TopCat.{v}} (f : Y ⟶ X) :
-    (forgetCochains R).map (cochainComplexPullback f L) =
-      (forgetCochainsIso L).hom ≫ cochainComplexPullback f (restrictScalarsInt L) ≫
-        cochainComplexCoefficientMap (pullbackRestrictScalarsIntIso L f).hom ≫
-          (forgetCochainsIso ((pullback f.hom).obj L)).inv := by
-  rw [← Category.assoc, ← Category.assoc, Iso.eq_comp_inv]
-  ext n c : 3
-  refine cochainComplex_ext _ fun σ ↦ ?_
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-    cochainComplexCoefficientMap_eval]
-  rw [cochainComplexEval_forgetCochainsIso_hom_f]
-  exact (cochainComplexPullback_eval f L n c σ).trans
-    ((cochainComplexEval_forgetCochainsIso_hom_f L n c _).symm.trans
-      (cochainComplexPullback_eval f (restrictScalarsInt L) n _ σ).symm)
-
-end RestrictScalars
 
 end TauCeti.LocalCoefficientSystem
 
