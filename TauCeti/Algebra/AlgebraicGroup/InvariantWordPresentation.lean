@@ -230,7 +230,9 @@ theorem induction_on {motive : InvariantWordAlgebra N φ hφ q → Prop}
     exact add _ _ hp hp'
   | mul_X p i hp =>
     rw [map_mul]
-    exact mul _ _ hp (ι i.2.1 i.2.2)
+    have hi := ι i.2.1 i.2.2
+    rw [ι_apply] at hi
+    exact mul _ _ hp hi
 
 /-- The classes `ι γ f` generate the presentation as an algebra. -/
 @[simp]
