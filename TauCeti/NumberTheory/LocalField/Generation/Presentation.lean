@@ -81,10 +81,7 @@ theorem exists_surjective_presentation_of_card_le (p : ℕ) [Fact p.Prime]
   let r : AbsoluteGaloisGroup K →ₜ* (L ≃ₐ[K] L) :=
     (quotientGaloisSubgroupEquiv K L j).toContinuousMonoidHom.comp
       (QuotientTopGroup.mk (galoisSubgroup K L j).toSubgroup)
-  have hr (σ) : r σ = j.restrictNormalHom σ := by
-    simp only [r, ContinuousMonoidHom.coe_comp, Function.comp_apply,
-      ContinuousMulEquiv.coe_toContinuousMonoidHom]
-    exact quotientGaloisSubgroupEquiv_mk K L j σ
+  have hr (σ) : r σ = j.restrictNormalHom σ := by simp [r]
   have hrsurj : Function.Surjective r := fun σ ↦ by
     obtain ⟨τ, hτ⟩ := j.restrictNormalHom_surjective σ
     exact ⟨τ, (hr τ).trans hτ⟩

@@ -110,7 +110,7 @@ theorem exists_apply_ne_one_of_nonarchimedean {G : Type*} [CommGroup G] [Topolog
   have hxN : (x : G ⧸ N.toSubgroup) ≠ 1 :=
     fun h ↦ hN ((QuotientGroup.eq_one_iff x).1 h) rfl
   obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_discrete hxN
-  exact ⟨map q χ, by simpa only [map_apply, q, QuotientTopGroup.mk_apply] using hχ⟩
+  exact ⟨map q χ, by simpa [q] using hχ⟩
 
 /-- Bidual evaluation on a weakly locally compact Hausdorff nonarchimedean abelian group
 is injective. -/
@@ -150,9 +150,7 @@ private theorem exists_eval_eq_on_finset (φ : PontryaginDual (PontryaginDual K)
     exact ContinuousMonoidHom.quotientLift_comp_quotientMk χ N.toSubgroup hker
   have heval : eval (x : K ⧸ N.toSubgroup) ψ = φ (map q ψ) :=
     DFunLike.congr_fun hy ψ
-  rw [← hψ, eval_apply, map_apply, QuotientTopGroup.mk_apply]
-  rw [eval_apply] at heval
-  exact heval
+  simpa only [eval_apply, ← hψ, map_apply, q, QuotientTopGroup.mk_apply] using heval
 
 /-- Every character of the dual of a compact nonarchimedean abelian group is evaluation at
 a point. -/
@@ -241,8 +239,8 @@ theorem _root_.IsMulTorsion.pontryaginDualEval_surjective_of_discrete
       simp [hd]
     simpa using DFunLike.congr_fun (map_eval_injective_of_compactSpace h) x
   have hxq := (injective_iff_map_eq_one eval).1 eval_injective_of_discrete (q x) hx
-  rw [QuotientTopGroup.mk_apply, QuotientGroup.eq_one_iff, MonoidHom.mem_range] at hxq
-  exact hxq
+  have hxS : x ∈ S := by simpa [q] using hxq
+  exact hxS
 
 section Discrete
 
@@ -333,8 +331,7 @@ theorem isRootableBy_iff_of_discrete {D : Type*}
     let q := QuotientTopGroup.mk N
     have : DiscreteTopology (D ⧸ N) := QuotientGroup.discreteTopology (isOpen_discrete _)
     have hxN : x ∉ N := hx
-    have hq : q x ≠ 1 := by
-      simpa only [q, QuotientTopGroup.mk_apply, Ne, QuotientGroup.eq_one_iff] using hxN
+    have hq : q x ≠ 1 := by simpa [q] using hxN
     obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_discrete hq
     have hpow : map q χ ^ n = 1 := by
       apply PontryaginDual.ext

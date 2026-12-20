@@ -138,8 +138,7 @@ theorem lift_mk (f : G →ₜ* A) (x : G) : lift f (x : TopologicalAbelianizatio
 theorem lift_symm_apply (F : TopologicalAbelianization G →ₜ* A) :
     lift.symm F =
       F.comp (QuotientTopGroup.mk (commutator G).topologicalClosure) :=
-  lift.symm_apply_eq.2 <| hom_ext fun x ↦ by
-    rw [lift_mk, ContinuousMonoidHom.comp_toFun, QuotientTopGroup.mk_apply]
+  lift.symm_apply_eq.2 <| hom_ext fun x ↦ by simp
 
 /-- The lift of `f` composed with the projection is `f`. -/
 @[simp]

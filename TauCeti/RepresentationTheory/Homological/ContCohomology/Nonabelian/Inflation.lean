@@ -87,8 +87,9 @@ variable (N : Subgroup G) [N.Normal]
 /-- The projection `G → G ⧸ N` and the inclusion `Aᴺ ↪ A` form a compatible pair. -/
 theorem subgroupSubtype_quotientMk_smul (g : G) (a : FixedPoints.subgroup N A) :
     ContinuousMonoidHom.subgroupSubtype _ (QuotientTopGroup.mk N g • a) =
-      g • ContinuousMonoidHom.subgroupSubtype _ a :=
-  coe_quotient_smul_fixedPoints_subgroup g a
+      g • ContinuousMonoidHom.subgroupSubtype _ a := by
+  simpa only [QuotientTopGroup.mk_apply, ContinuousMonoidHom.subgroupSubtype_apply] using
+    coe_quotient_smul_fixedPoints_subgroup g a
 
 /-- **Inflation** `H¹(G ⧸ N, Aᴺ) → H¹(G, A)`: the map induced by the projection `G → G ⧸ N` and the
 inclusion of the fixed points `Aᴺ ↪ A`. -/
@@ -155,9 +156,7 @@ theorem coe_descend_apply (hf : ∀ n ∈ N, f n = 1) (g : G) :
 theorem map_descend (hf : ∀ n ∈ N, f n = 1) :
     (f.descend N hf).map (QuotientTopGroup.mk N)
       (ContinuousMonoidHom.subgroupSubtype _) (subgroupSubtype_quotientMk_smul N) = f :=
-  ext fun g ↦ by
-    rw [map_apply, ContinuousMonoidHom.subgroupSubtype_apply]
-    exact f.coe_descend_apply N hf g
+  ext fun g ↦ by simp
 
 variable {N} in
 /-- Two cocycles of `G ⧸ N` with values in `Aᴺ` are equal when their values, as elements of `A`,
@@ -295,8 +294,7 @@ theorem map_transition (h : M ≤ N)
     c.map (QuotientTopGroup.mk N) (ContinuousMonoidHom.subgroupSubtype _)
       (subgroupSubtype_quotientMk_smul N) := by
   ext g
-  simp only [map_apply, ContinuousMonoidHom.subgroupSubtype_apply]
-  exact coe_transition_apply h c g
+  simp
 
 /-- Refinement to the same subgroup fixes each cocycle. -/
 @[simp]

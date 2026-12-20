@@ -141,7 +141,7 @@ private theorem legPair_resolutionMap_transition {U V : OpenNormalSubgroup G} (h
     have hg : continuousFiniteQuotientMap G hVU
         (QuotientTopGroup.mk V.toSubgroup g) =
           QuotientTopGroup.mk U.toSubgroup g := by
-      exact continuousFiniteQuotientMap_mk G hVU g
+      simpa only [QuotientTopGroup.mk_apply] using continuousFiniteQuotientMap_mk G hVU g
     rw [hg]
     exact legPair_resolutionMap_transition hVU i _
 
@@ -185,7 +185,7 @@ private theorem exists_openNormalSubgroup_resolutionMap_quotientMk_eq :
     have hlift (q : G ⧸ V.toSubgroup) := hU ⟨F' q.out, q.out, rfl⟩ V fun v hv ↦ (hV v hv).2 _
     refine ⟨⟨fun q ↦ (hlift q).choose, continuous_of_discreteTopology⟩,
       ContinuousMap.ext fun g ↦ ?_⟩
-    rw [resolutionMap_succ_apply]
+    rw [resolutionMap_succ_apply, QuotientTopGroup.mk_apply]
     refine ((hlift (g : G ⧸ V.toSubgroup)).choose_spec).trans ?_
     -- the representative of the coset of `g` is `g * v` with `v ∈ V`, and `F' (g * v) = F' g`
     obtain ⟨v, hv⟩ := QuotientGroup.mk_out_eq_mul V.toSubgroup g

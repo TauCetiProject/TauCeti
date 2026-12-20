@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Algebra.GroupAction.TypeTags
@@ -34,7 +33,9 @@ Values of a continuous homomorphism from a compact monoid to a discrete left-can
 have finite order, so such a homomorphism into a torsion-free target is trivial.
 A homomorphism, multiplicative or additive, from a group with continuous left translations and open
 kernel is continuous for every topology on the target; for a multiplicative homomorphism into a
-discrete target, continuity is equivalent to openness of the kernel. The projections of a product of
+discrete target, continuity is equivalent to openness of the kernel. In particular a continuous
+homomorphism into a discrete monoid is trivial on an open subgroup
+(`ContinuousMonoidHom.exists_openSubgroup_map_eq_one`). The projections of a product of
 topological monoids onto its factors are packaged as `ContinuousMonoidHom.proj`, next to Mathlib's
 `ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Continuous homomorphisms into a commutative
 topological monoid carry the `IsOneApply` and `IsMulApply` instances, so Mathlib's generic `FunLike`
@@ -436,8 +437,9 @@ theorem fixedPoints_subtype_quotientMk_smul (N : Subgroup G) [N.Normal]
     {M : Type*} [AddGroup M] [DistribMulAction G M] (g : G)
     (m : FixedPoints.addSubgroup N M) :
     (FixedPoints.addSubgroup N M).subtype (QuotientTopGroup.mk N g • m) =
-      g • (FixedPoints.addSubgroup N M).subtype m :=
-  N.fixedPoints_subtype_mk'_smul g m
+      g • (FixedPoints.addSubgroup N M).subtype m := by
+  simpa only [QuotientTopGroup.mk_apply, QuotientGroup.mk'_apply] using
+    N.fixedPoints_subtype_mk'_smul g m
 
 end Subgroup
 
@@ -470,7 +472,7 @@ theorem quotientLift_comp_quotientMk {H : Type*} [Monoid H] [TopologicalSpace H]
     (f : G →ₜ* H) (N : Subgroup G) [N.Normal] (hf : N ≤ f.ker) :
     (quotientLift f N hf).comp (QuotientTopGroup.mk N) = f := by
   ext x
-  exact quotientLift_mk f N hf x
+  simp
 
 /-- A continuous homomorphism on the quotient is determined by its values on representatives. -/
 theorem quotientLift_unique {H : Type*} [Monoid H] [TopologicalSpace H]
@@ -511,6 +513,11 @@ theorem le_ker_comp_quotientMk {H : Type*} [Monoid H] [TopologicalSpace H]
   rw [toMonoidHom_comp, QuotientTopGroup.coe_mk, ← MonoidHom.comap_ker]
   exact QuotientGroup.le_comap_mk' N _
 
+/-- A continuous homomorphism into a discrete monoid is trivial on an open subgroup. -/
+theorem exists_openSubgroup_map_eq_one {H : Type*} [Monoid H] [TopologicalSpace H]
+    [DiscreteTopology H] (φ : G →ₜ* H) : ∃ U : OpenSubgroup G, ∀ g ∈ U, φ g = 1 :=
+  ⟨⟨φ.toMonoidHom.ker, (isOpen_discrete {1}).preimage φ.continuous_toFun⟩, fun _ hg ↦ hg⟩
+
 end ContinuousMonoidHom
 
 namespace Subgroup
@@ -527,8 +534,7 @@ def quotientContinuousMonoidHomEquiv {H : Type*} [Monoid H] [TopologicalSpace H]
   toFun g := ⟨g.comp (QuotientTopGroup.mk N), le_ker_comp_quotientMk g⟩
   invFun f := quotientLift f.val N f.property
   left_inv g := (quotientLift_unique (g.comp (QuotientTopGroup.mk N)) N
-    (le_ker_comp_quotientMk g) g (fun x ↦ by
-      simp only [ContinuousMonoidHom.comp_toFun, QuotientTopGroup.mk_apply])).symm
+    (le_ker_comp_quotientMk g) g (fun x ↦ by simp)).symm
   right_inv f := by
     apply Subtype.ext
     exact quotientLift_comp_quotientMk f.val N f.property

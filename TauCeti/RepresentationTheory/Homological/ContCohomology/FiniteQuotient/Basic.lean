@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoria
 public import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Limits
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.RepresentationTheory.Invariants
-public import Mathlib.Topology.Algebra.Group.Quotient
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The finite-quotient system of a group cohomology tower
@@ -144,7 +144,7 @@ theorem continuousFiniteQuotientMap_comp_quotientMk (hVU : V ≤ U) :
     (continuousFiniteQuotientMap G hVU).comp (QuotientTopGroup.mk V.toSubgroup) =
       QuotientTopGroup.mk U.toSubgroup := by
   ext g
-  exact continuousFiniteQuotientMap_mk G hVU g
+  simp
 
 end ContCohomology
 

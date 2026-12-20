@@ -294,8 +294,9 @@ theorem forall_exists_zmodFourReduction_eq_iff_of_topologicalAbelianization
   obtain ⟨π, hπ_apply⟩ : ∃ π : G →ₜ* A, ∀ g, π g = e (g : TopologicalAbelianization G) :=
     ⟨e.toContinuousMonoidHom.comp
       (QuotientTopGroup.mk (commutator G).topologicalClosure), fun g ↦ by
-        rw [ContinuousMonoidHom.comp_toFun, QuotientTopGroup.mk_apply]
-        rfl⟩
+        -- The abelianization coercion is the quotient by the closed commutator subgroup.
+        rw [ContinuousMonoidHom.comp_toFun, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+          QuotientTopGroup.mk_apply]⟩
   have hsurj : Function.Surjective π := fun a ↦ by
     obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (e.symm a)
     exact ⟨g, by rw [hπ_apply, hg, ContinuousMulEquiv.apply_symm_apply]⟩

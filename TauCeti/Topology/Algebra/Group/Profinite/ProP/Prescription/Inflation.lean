@@ -159,7 +159,7 @@ theorem explicitInfl1ZModTwist_eq_explicitMap1 :
   -- `erw`: the continuity arguments of `cocyclesMap1_apply` are stated for the coerced additive
   -- homomorphisms, which `rw` and `simp` cannot match against the bundled ones here.
   erw [cocyclesMap1_apply, cocyclesMap1_apply, cocyclesMap1_apply]
-  simp only [ContinuousMonoidHom.coe_id, id_eq]
+  simp only [ContinuousMonoidHom.coe_id, id_eq, QuotientTopGroup.mk_apply]
   exact (ZModTwist.compEquiv_apply (QuotientTopGroup.mk N) χ i
     ((c : G ⧸ N → ZModTwist χ i) g)).symm
 
@@ -185,7 +185,7 @@ theorem explicitCoeff1_reduce_comp_explicitInfl1ZModTwist {j : ℕ} (hij : j ≤
   -- homomorphisms, which `rw` and `simp` cannot match against the bundled equivariant ones here.
   erw [cocyclesMap1_apply, cocyclesMap1_apply, cocyclesMap1_apply, cocyclesMap1_apply,
     cocyclesMap1_apply, cocyclesMap1_apply]
-  simp only [ContinuousMonoidHom.coe_id, id_eq]
+  simp only [ContinuousMonoidHom.coe_id, id_eq, QuotientTopGroup.mk_apply]
   exact (ZModTwist.val_reduce (χ.comp (QuotientTopGroup.mk N)) hij
     ⟨((c : G ⧸ N → ZModTwist χ i) g).val⟩).trans
       (ZModTwist.val_reduce χ hij ((c : G ⧸ N → ZModTwist χ i) g)).symm
