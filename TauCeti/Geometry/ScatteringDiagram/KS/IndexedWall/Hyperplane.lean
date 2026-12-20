@@ -39,33 +39,6 @@ noncomputable section
 
 namespace TauCeti
 
-namespace KSSpace
-
-variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
-  {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i} (s : KSSpace h)
-
-section Rational
-
-variable [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
-
-/-- The kernel of any degree normal is a rational polyhedron. -/
-theorem isRationalNormalPolyhedron_ker_normal (n : N) :
-    IsRationalNormalPolyhedron h (LinearMap.ker (s.normal n) : Set V) := by
-  let := h.finiteDimensional
-  let ℓ : V →L[ℝ] ℝ := ⟨s.normal n, (s.normal n).continuous_of_finiteDimensional⟩
-  have hℓ : Toric.IsRationalFunctional h ℓ.toLinearMap := by
-    have heq : ℓ.toLinearMap = h.realCharacter (AddMonoidHom.eval n) :=
-      s.normal_eq_realCharacter n
-    rw [heq]
-    exact Toric.IsRationalFunctional.realCharacter h (AddMonoidHom.eval n).toIntLinearMap
-  have he : (LinearMap.ker (s.normal n) : Set V) = {x | ℓ x = 0} := by ext; simp [ℓ]
-  rw [he]
-  exact isRationalNormalPolyhedron_setOf_eq_const ℓ hℓ 0
-
-end Rational
-
-end KSSpace
-
 namespace IndexedWall
 
 variable {N V L : Type*} [AddCommGroup N] [DecidableEq N]
