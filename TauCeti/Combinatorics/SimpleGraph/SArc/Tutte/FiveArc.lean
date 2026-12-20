@@ -48,7 +48,8 @@ private theorem relIndex_eq_of_card_eq_mul {Γ : Type*} [Group Γ] {H K : Subgro
     Nat.card_congr (Subgroup.subgroupOfEquivOfLe hHK)
   have hmul := Subgroup.card_mul_index (H.subgroupOf K)
   rw [hH', hcard] at hmul
-  exact Nat.eq_of_mul_eq_mul_left (Nat.card_pos (α := H)) (by rw [Subgroup.relIndex, hmul, mul_comm])
+  exact Nat.eq_of_mul_eq_mul_left (Nat.card_pos (α := H))
+    (by rw [Subgroup.relIndex, hmul, mul_comm])
 
 private theorem eq_of_adj_of_isRegularOfDegree_three [G.LocallyFinite]
     (h3 : G.IsRegularOfDegree 3) {v x y z w : V}

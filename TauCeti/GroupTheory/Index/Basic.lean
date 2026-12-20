@@ -676,8 +676,10 @@ theorem eq_of_lt_of_relIndex_eq_prime {G : Type*} [Group G] {H M K : Subgroup G}
   rcases hp.eq_one_or_self_of_dvd (H.relIndex M) ⟨M.relIndex K, hmul.symm⟩ with h1 | hp'
   · exact absurd (relIndex_eq_one.1 h1) hHM.not_ge
   · have hMK1 : M.relIndex K = 1 :=
-      Nat.eq_of_mul_eq_mul_left hp.pos (by rw [mul_one]; calc p * M.relIndex K = H.relIndex M * M.relIndex K := by rw [hp']
-        _ = p := hmul)
+      Nat.eq_of_mul_eq_mul_left hp.pos <| by
+        rw [mul_one]
+        calc p * M.relIndex K = H.relIndex M * M.relIndex K := by rw [hp']
+          _ = p := hmul
     exact le_antisymm hMK (relIndex_eq_one.1 hMK1)
 
 end Subgroup
