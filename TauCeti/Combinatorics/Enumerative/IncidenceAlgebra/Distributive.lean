@@ -51,8 +51,8 @@ private theorem mu_eq_neg_one_pow_of_forall {L 𝕜 : Type*} [DistribLattice L]
     (h : ∀ u ∈ Icc s t, (∀ a, s ⋖ a → a ≤ t → a ≤ u) → u = t) :
     mu 𝕜 s t = (-1) ^ #{a ∈ Icc s t | s ⋖ a} := by
   have hA (a : L) : a ∈ {a ∈ Icc s t | s ⋖ a} ↔ s ⋖ a ∧ a ≤ t := by
-    rw [mem_filter, mem_Icc, and_comm, and_congr_right_iff]
-    exact fun hsa => and_iff_right hsa.le
+    simp only [mem_filter, mem_Icc]
+    exact ⟨fun ⟨⟨_, hat⟩, hsa⟩ => ⟨hsa, hat⟩, fun ⟨hsa, hat⟩ => ⟨⟨hsa.le, hat⟩, hsa⟩⟩
   rw [← (IccOrderIsoIccOfCovBy (fun a ha => (hA a).1 ha) hst fun u hu hall =>
       h u (mem_Icc.2 hu) fun a hsa hat => hall a ((hA a).2 ⟨hsa, hat⟩)).mu_eq_mu_of_Icc,
     Finset.mu_eq_neg_one_pow_card_sdiff (empty_subset _), sdiff_empty]
