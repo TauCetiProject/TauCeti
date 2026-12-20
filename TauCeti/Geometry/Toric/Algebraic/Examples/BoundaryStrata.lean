@@ -27,11 +27,6 @@ universe u
 
 section Examples
 
-/-- The toric boundary of the rank-zero torus `pointFan` is empty (`⊤`). -/
-@[simp] theorem boundaryIdealSheaf_pointFan (R : Type) [CommRing R] :
-    pointFan.boundaryIdealSheaf R = ⊤ :=
-  by simp [Fan.boundaryIdealSheaf_def]
-
 /-- For the rank-zero torus, `branchTuple (Fin 0)` is nonempty over any nontrivial ring. -/
 theorem nonempty_branchTuple_zero_pointFan (R : Type) [CommRing R] [Nontrivial R] :
     Nonempty ((pointFan.boundarySNCData R).branchTuple (Fin 0)) :=

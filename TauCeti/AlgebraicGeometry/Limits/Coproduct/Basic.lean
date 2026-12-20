@@ -57,15 +57,6 @@ theorem sigmaι_jointly_surjective (x : ↑(∐ X)) : ∃ i y, Sigma.ι X i y = 
   -- definition (`sigmaOpenCover_X`, `sigmaOpenCover_f`), so the statement of `Cover.exists_eq`
   -- is this one up to unfolding `Cover.copy`.
   (sigmaOpenCover X).exists_eq x
-/-- The images of coproduct inclusions cover every scheme isomorphic to the coproduct. -/
-theorem sigmaι_comp_iso_jointly_surjective {α : Type*} [Small.{u} α] {X : α → Scheme.{u}}
-    {Y : Scheme.{u}} (e : (∐ X) ≅ Y) (x : Y) :
-    ∃ (a : α) (y : X a), Sigma.ι X a y = e.inv x ∧ (Sigma.ι X a ≫ e.hom) y = x := by
-  obtain ⟨a, y, hy⟩ := sigmaι_jointly_surjective X (e.inv x)
-  refine ⟨a, y, hy, ?_⟩
-  rw [Scheme.Hom.comp_apply, hy, ← Scheme.Hom.comp_apply, Iso.inv_hom_id]
-  simp only [Scheme.Hom.id_base, TopCat.hom_id, ContinuousMap.id_apply]
-
 
 variable {X} in
 /-- The image of a point of the summand `X i` lies in the summand `X j` exactly when `j = i`: the

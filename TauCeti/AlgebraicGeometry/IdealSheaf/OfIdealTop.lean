@@ -316,7 +316,7 @@ lemma isReduced_ofIdealSpec_subscheme {A : CommRingCat.{u}} (I : Ideal A) (hI : 
   have := (Ideal.isRadical_iff_quotient_reduced I).mp hI
   exact isReduced_of_isOpenImmersion (ofIdealSpecSubschemeIso I).hom
 
-lemma isIntegral_ofIdealSpec_subscheme {A : CommRingCat.{u}} (I : Ideal A) [I.IsPrime] :
+instance isIntegral_ofIdealSpec_subscheme {A : CommRingCat.{u}} (I : Ideal A) [I.IsPrime] :
     IsIntegral (IdealSheafData.ofIdealSpec I).subscheme :=
   IsIntegral.of_isIso (ofIdealSpecSubschemeIso I).inv
 

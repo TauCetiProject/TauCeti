@@ -397,11 +397,6 @@ section Simplicial
 
 variable (Φ : Fan i)
 
-lemma iSup_mem_map_univ {Φ : Fan i} {J : Type} [Fintype J] (c : J ↪ Φ.Ray) :
-    (⨆ ρ ∈ Finset.univ.map c, ρ.toCone.val) = ⨆ j : J, (c j).toCone.val := by
-  simp only [Finset.mem_map, Finset.mem_univ, true_and, iSup_exists]
-  rw [iSup_comm]; simp only [iSup_iSup_eq_right]
-
 /-- If `τ` is a cone whose rays are exactly `J`, then `τ` is their supremum. -/
 theorem iSup_ray_toCone_eq_of_cone_rays_eq {J : Finset Φ.Ray} {τ : Φ.cones}
     (hτJ : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ ↔ ρ ∈ J) : (⨆ ρ ∈ J, ρ.toCone.val) = τ.val := by

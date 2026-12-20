@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.RegularChart
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Point
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -260,28 +261,36 @@ theorem Fan.boundarySNCData_ι :
     (Φ.boundarySNCData R).ι = ULift.{u} (Fin (Nat.card Φ.Ray)) :=
   (rfl)
 
-/-- The `j`-th component of `Fan.boundarySNCData` is the ray ideal sheaf of `Φ.rayCardEquiv j`. -/
+/-- The components of the boundary SNC datum are indexed by the rays of the fan. -/
+noncomputable def Fan.boundarySNCIndexEquiv :
+    (Φ.boundarySNCData R).ι ≃ Φ.Ray :=
+  (Equiv.cast (Φ.boundarySNCData_ι R)).trans Φ.rayCardEquiv
+
+@[simp] theorem Fan.boundarySNCIndexEquiv_apply (j : (Φ.boundarySNCData R).ι) :
+    Φ.boundarySNCIndexEquiv R j = Φ.rayCardEquiv (cast (Φ.boundarySNCData_ι R) j) := by
+  simp only [Fan.boundarySNCIndexEquiv, Equiv.trans_apply, Equiv.cast_apply]
+
+/-- The `j`-th component of the boundary SNC datum is the ideal sheaf of its corresponding ray. -/
 @[simp]
 theorem Fan.boundarySNCData_comp (j : (Φ.boundarySNCData R).ι) :
-    (Φ.boundarySNCData R).comp j = Φ.rayIdealSheaf R (Φ.rayCardEquiv j) :=
+    (Φ.boundarySNCData R).comp j = Φ.rayIdealSheaf R (Φ.boundarySNCIndexEquiv R j) :=
   (rfl)
 
 /-- The SNC strata of `Fan.boundarySNCData` agree with `Fan.boundaryStratum` under
-`Φ.rayCardEquiv`. -/
+`Fan.boundarySNCIndexEquiv`. -/
 theorem Fan.boundarySNCData_stratum (K : Finset (Φ.boundarySNCData R).ι) :
     (Φ.boundarySNCData R).stratum K =
-      Φ.boundaryStratum R (K.map Φ.rayCardEquiv.toEmbedding) := by
+      Φ.boundaryStratum R (K.map (Φ.boundarySNCIndexEquiv R).toEmbedding) := by
   rw [Scheme.SNCData.stratum_def, Fan.boundaryStratum_def, ← Finset.sup_eq_iSup,
     ← Finset.sup_eq_iSup]
   refine (Finset.sup_congr rfl fun j _ ↦ Φ.boundarySNCData_comp R j).trans ?_
-  exact (Finset.sup_map K (Φ.rayCardEquiv.toEmbedding : (Φ.boundarySNCData R).ι ↪ Φ.Ray)
-    (Φ.rayIdealSheaf R)).symm
+  exact (Finset.sup_map K (Φ.boundarySNCIndexEquiv R).toEmbedding (Φ.rayIdealSheaf R)).symm
 
 /-- The divisor of `Fan.boundarySNCData` is the product of all global ray ideal sheaves. -/
 theorem Fan.boundarySNCData_divisor [Fintype Φ.Ray] :
     (Φ.boundarySNCData R).divisor = ∏ ρ : Φ.Ray, Φ.rayIdealSheaf R ρ := by
   rw [Scheme.SNCData.divisor_def]
-  exact Fintype.prod_equiv Φ.rayCardEquiv
+  exact Fintype.prod_equiv (Φ.boundarySNCIndexEquiv R)
     (fun j ↦ (Φ.boundarySNCData R).comp j) (fun ρ ↦ Φ.rayIdealSheaf R ρ)
     fun j ↦ Φ.boundarySNCData_comp R j
 
@@ -422,6 +431,11 @@ theorem Fan.comap_finiteFanSchemeMap_boundaryIdealSheaf (S : Type u) [CommRing S
   exact Φ.idealSheaf_ext_of_comap_affineChartι S hchart
 
 end StrataDivisor
+
+/-- The toric boundary of the rank-zero torus `pointFan` is empty (`⊤`). -/
+@[simp] theorem boundaryIdealSheaf_pointFan (R : Type) [CommRing R] :
+    pointFan.boundaryIdealSheaf R = ⊤ :=
+  by simp [Fan.boundaryIdealSheaf_def]
 
 section RegularMain
 
