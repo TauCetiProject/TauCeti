@@ -371,13 +371,8 @@ theorem finite_preimage_singleton_subschemeι_comp_blowupToBase (hp : IsClosed (
     let E := (X.fromSpecResidueField x).ker.comap (X.fromSpecResidueField x).ker.blowupToBase
     have hE := isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint x hp hdim
     have := hE.isIntegral_subscheme
-    have : IsLocallyNoetherian (X.fromSpecResidueField x).ker.blowup :=
-      LocallyOfFiniteType.isLocallyNoetherian (X.fromSpecResidueField x).ker.blowupToBase
     -- `E ≅ ℙ¹` is a Noetherian curve.
-    obtain ⟨κ, _, e, -⟩ := hE.exists_iso
-    have : CompactSpace E.subscheme := e.hom.homeomorph.compactSpace
-    have : IsLocallyNoetherian E.subscheme := LocallyOfFiniteType.isLocallyNoetherian E.subschemeι
-    have : IsNoetherian E.subscheme := ⟨⟩
+    have := hE.isNoetherian_subscheme
     -- The points of `E` in `C′` form a closed subset missing the generic point of `E`.
     let T : Set E.subscheme :=
       E.subschemeι ⁻¹' closure {(y : (X.fromSpecResidueField x).ker.blowup)}
@@ -387,12 +382,12 @@ theorem finite_preimage_singleton_subschemeι_comp_blowupToBase (hp : IsClosed (
       (eq_subschemeι_genericPoint_of_blowupToBase_ker_fromSpecResidueField_eq hp hdim _
         (blowupToBase_pointBlowupCodimensionOnePointEquiv_symm_none hp hdim)).symm
     have hT : T.Finite :=
-      (isClosed_closure.preimage E.subschemeι.continuous).finite_of_subset_closedPoints
-      fun z hz ↦ TauCeti.AlgebraicGeometry.Scheme.isClosed_singleton_of_ne_genericPoint
-        hE.topologicalKrullDim_subscheme.le fun h ↦ hy <| by
+      TauCeti.AlgebraicGeometry.Scheme.finite_of_isClosed_of_genericPoint_notMem
+        hE.topologicalKrullDim_subscheme.le (isClosed_closure.preimage E.subschemeι.continuous)
+        fun hz ↦ hy <| by
           rw [CodimensionOnePoint.eq_of_specializes (y := y)
             (x := (X.pointBlowupCodimensionOnePointEquiv hp hdim).symm none)
-            (by rw [← hgen, ← h]; exact specializes_iff_mem_closure.mpr hz),
+            (by rw [← hgen]; exact specializes_iff_mem_closure.mpr hz),
             blowupToBase_pointBlowupCodimensionOnePointEquiv_symm_none]
     refine Set.Finite.of_finite_image ((hT.image E.subschemeι).subset ?_)
       I.subschemeι.isClosedEmbedding.injective.injOn
