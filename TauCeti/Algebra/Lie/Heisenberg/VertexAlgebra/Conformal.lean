@@ -2,8 +2,8 @@
 Copyright (c) 2026 jcguu95. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: jcguu95
-Author: jcguu95@gmail.com; aided by Muse Spark and Codex.
 -/
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
 module
 
 public import TauCeti.Algebra.Vertex.Conformal.Graded
