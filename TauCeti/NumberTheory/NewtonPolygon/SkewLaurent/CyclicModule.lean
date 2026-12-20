@@ -16,10 +16,10 @@ import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.NearbyFace
 # Newton slopes of cyclic difference modules
 
 A difference module with a cyclic vector is a cyclic left module `D ⧸ D P` over the skew Laurent
-operator ring `D = K[Φ, Φ⁻¹; σ]`. This file shows that the Newton slope multiplicities of `P`
+operator ring `D = L[Φ, Φ⁻¹; σ]`. This file shows that the Newton slope multiplicities of `P`
 depend only on the module and not on the chosen presentation: if `D ⧸ D P` and `D ⧸ D Q` are
 isomorphic left `D`-modules, then `P` and `Q` have the same multiplicity at every geometric
-slope. Here `K` is a division ring with a sequentially complete valuation preserved by the action
+slope. Here `L` is a division ring with a sequentially complete valuation preserved by the action
 of `ℤ`, as for formal Laurent series with the `q`-rescaling. The slopes of a difference module
 can therefore be read off from any cyclic presentation.
 

@@ -52,8 +52,8 @@ multiplications by some `u` and `u'` descend to mutually inverse maps between th
   `A ⧸ A f → A ⧸ A (f * g) → A ⧸ A g` is exact.
 * `Submodule.quotSpanSingletonEquivOfMulEq_mk`: `quotSpanSingletonEquivOfMulEq` sends
   the class of `x` to the class of `x * q`.
-* `Submodule.nonempty_quotSpanSingleton_linearEquiv_iff`: every isomorphism of cyclic modules
-  arises in this way.
+* `Submodule.nonempty_quotSpanSingleton_linearEquiv_iff`: `A ⧸ A p` and `A ⧸ A q` are isomorphic
+  exactly when `u` and `u'` as in `quotSpanSingletonEquivOfMulMem` exist.
 * `LinearEquiv.eq_zero_of_quotient_span_singleton_zero_equiv`: in a Dedekind-finite ring,
   `A ⧸ A 0 ≃ A ⧸ A q` forces `q = 0`.
 -/
@@ -209,8 +209,8 @@ theorem quotSpanSingletonEquivOfMulMem_symm_mk {p q u u' : A} (hu : p * u ∈ sp
 
 /-- **Isomorphic cyclic modules.** The cyclic modules `A ⧸ A p` and `A ⧸ A q` are isomorphic
 exactly when there are `u` and `u'` with `p * u ∈ A q`, `q * u' ∈ A p`, `u * u' - 1 ∈ A p`
-and `u' * u - 1 ∈ A q`. An isomorphism sends the class of `1` to the class of `u`, and its
-inverse sends the class of `1` to the class of `u'`. -/
+and `u' * u - 1 ∈ A q`. Given an isomorphism `e`, representatives of the images of the class
+of `1` under `e` and under its inverse serve as `u` and `u'`. -/
 theorem nonempty_quotSpanSingleton_linearEquiv_iff {p q : A} :
     Nonempty ((A ⧸ span A {p}) ≃ₗ[A] (A ⧸ span A {q})) ↔
       ∃ u u' : A, p * u ∈ span A {q} ∧ q * u' ∈ span A {p} ∧

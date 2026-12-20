@@ -824,7 +824,7 @@ theorem newtonSlopeMultiplicity_mul (hP : P ≠ 0) (hQ : Q ≠ 0) :
 inverse of its constant coefficient keeps it without negative terms and with face `{0}`, and
 makes its constant coefficient one. This is the normalization used before splitting off the
 contact term with `exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton`. The scalar
-sits at exponent `1`, so the coefficient action plays no role. -/
+sits at `Φ⁰` (exponent `0`), where the coefficient action is trivial. -/
 theorem coeff_and_newtonFace_single_inv_mul {γ : ℝ}
     (hs : ∀ i : ℤ, i < 0 → P.coeff (ofAdd i) = 0) (hface : P.newtonFace v γ = {0}) :
     (∀ i : ℤ, i < 0 → (single 1 (P.coeff 1)⁻¹ * P).coeff (ofAdd i) = 0) ∧
