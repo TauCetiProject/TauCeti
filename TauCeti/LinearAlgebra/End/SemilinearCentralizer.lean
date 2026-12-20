@@ -226,8 +226,7 @@ theorem finiteDimensional_semilinearCentralizer [FiniteDimensional E V]
     (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range)
     (hφ : Submodule.span E (Set.range φ) = ⊤) :
     FiniteDimensional F (semilinearCentralizer F σ hσ φ) :=
-  Module.rank_lt_aleph0_iff.1 <|
-    (rank_semilinearCentralizer_le hfix hφ).trans_lt Cardinal.natCast_lt_aleph0
+  Module.finite_of_rank_le_nat (rank_semilinearCentralizer_le hfix hφ)
 
 end Dimension
 

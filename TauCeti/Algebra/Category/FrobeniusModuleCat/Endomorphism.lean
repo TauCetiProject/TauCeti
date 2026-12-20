@@ -224,8 +224,7 @@ theorem finiteDimensional_of_ringEquiv_end
     {B : Type*} [Ring B] [Algebra F B] (e : B ≃+* End M)
     (he : ∀ a : F, (e (algebraMap F B a)).asHom.hom.f = algebraMap F K a • 𝟙 M.carrier) :
     FiniteDimensional F B :=
-  Module.rank_lt_aleph0_iff.1
-    ((rank_le_of_ringEquiv_end hσ hfix M e he).trans_lt Cardinal.natCast_lt_aleph0)
+  Module.finite_of_rank_le_nat (rank_le_of_ringEquiv_end hσ hfix M e he)
 
 /-- Dimension bound `dim_F B ≤ (dim_K M)²` for any `F`-algebra realizing `End M` compatibly with
 `F`. Assume `M` is finite-dimensional over `K` and the image of `F` equals the fixed field
