@@ -37,59 +37,24 @@ namespace TauCeti.CrossedCocycle
 variable {Γ Q H : Type*} [Monoid Γ] [Group Q] [Group H]
   {β : Q →* MulAut H} {η : Γ →* Q}
 
+/-- The existing equivalence from crossed cocycles to lifts as an equivariant map. -/
+def semidirectHomEquivariant :
+    CrossedCocycle (β.comp η) →[H] {s : Γ →* H ⋊[β] Q // rightHom.comp s = η} where
+  toFun := semidirectHomEquiv
+  map_smul' := semidirectHomEquiv_smul
+
+/-- The equivariant map has the same value as the underlying equivalence. -/
+@[simp]
+theorem semidirectHomEquivariant_apply (c : CrossedCocycle (β.comp η)) :
+    semidirectHomEquivariant c = semidirectHomEquiv c := (rfl)
+
 /-- Crossed cocycles with gauge arrows and lifts with conjugation arrows form equivalent
 action groupoids. -/
-def semidirectHomActionEquivalence :
+abbrev semidirectHomActionEquivalence :
     ActionCategory H (CrossedCocycle (β.comp η)) ≌
       ActionCategory H {s : Γ →* H ⋊[β] Q // rightHom.comp s = η} :=
   mapEquivalence semidirectHomEquivariant semidirectHomEquiv.symm
     (fun c ↦ by rw [semidirectHomEquivariant_apply, Equiv.symm_apply_apply])
     (fun s ↦ by rw [semidirectHomEquivariant_apply, Equiv.apply_symm_apply])
-
-/-- The equivalence sends objects to lifts, keeping their gauge labels. -/
-@[simp]
-theorem semidirectHomActionEquivalence_functor :
-    (semidirectHomActionEquivalence (β := β) (η := η)).functor =
-      ActionCategory.map (MonoidHom.id H) semidirectHomEquivariant := by
-  unfold semidirectHomActionEquivalence
-  exact ActionCategory.mapEquivalence_functor _ _ _ _
-
-/-- The inverse functor takes the first coordinate and also keeps arrow labels. -/
-@[simp]
-theorem semidirectHomActionEquivalence_inverse :
-    (semidirectHomActionEquivalence (β := β) (η := η)).inverse =
-      ActionCategory.map (MonoidHom.id H) semidirectHomEquivariantInv := by
-  unfold semidirectHomActionEquivalence
-  rw [ActionCategory.mapEquivalence_inverse]
-  apply congrArg (ActionCategory.map (MonoidHom.id H))
-  exact MulActionHom.ext fun s ↦ (semidirectHomEquivariantInv_apply s).symm
-
-@[simp]
-theorem semidirectHomActionEquivalence_unit_app_hom
-    (a : ActionCategory H (CrossedCocycle (β.comp η))) :
-    ((semidirectHomActionEquivalence (β := β) (η := η)).unit.app a).hom = (1 : H) := by
-  unfold semidirectHomActionEquivalence
-  exact ActionCategory.mapEquivalence_unit_app_hom _ _ _ _ a
-
-@[simp]
-theorem semidirectHomActionEquivalence_unitInv_app_hom
-    (a : ActionCategory H (CrossedCocycle (β.comp η))) :
-    ((semidirectHomActionEquivalence (β := β) (η := η)).unitInv.app a).hom = (1 : H) := by
-  unfold semidirectHomActionEquivalence
-  exact ActionCategory.mapEquivalence_unitInv_app_hom _ _ _ _ a
-
-@[simp]
-theorem semidirectHomActionEquivalence_counit_app_hom
-    (a : ActionCategory H ({s : Γ →* H ⋊[β] Q // rightHom.comp s = η})) :
-    ((semidirectHomActionEquivalence (β := β) (η := η)).counit.app a).hom = (1 : H) := by
-  unfold semidirectHomActionEquivalence
-  exact ActionCategory.mapEquivalence_counit_app_hom _ _ _ _ a
-
-@[simp]
-theorem semidirectHomActionEquivalence_counitInv_app_hom
-    (a : ActionCategory H ({s : Γ →* H ⋊[β] Q // rightHom.comp s = η})) :
-    ((semidirectHomActionEquivalence (β := β) (η := η)).counitInv.app a).hom = (1 : H) := by
-  unfold semidirectHomActionEquivalence
-  exact ActionCategory.mapEquivalence_counitInv_app_hom _ _ _ _ a
 
 end TauCeti.CrossedCocycle
