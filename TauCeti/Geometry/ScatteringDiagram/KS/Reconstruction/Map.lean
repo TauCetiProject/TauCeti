@@ -82,7 +82,7 @@ def mapClass {k : ℕ} (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) :
     Quotient (consistentSetoid s d ℒ k) → Quotient (consistentSetoid s d ℳ k) :=
   Quotient.map (fun D => ⟨⟨D.val.fst, D.val.snd.map f⟩, KSComplex.IsConsistent.map D.property f⟩)
     fun _ _ he =>
-      consistentSetoid_apply.mpr (KSComplex.Equivalent.map (consistentSetoid_apply.mp he) f)
+      consistentSetoid_apply.mpr (KSComplex.equivalent_map (consistentSetoid_apply.mp he) f)
 
 /-- On a represented class, `mapClass` maps the representative complex. -/
 @[simp]

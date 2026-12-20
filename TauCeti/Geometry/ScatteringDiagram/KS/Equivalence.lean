@@ -36,7 +36,7 @@ variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   {C E : FinitePolyhedralComplex h} {k l : ℕ}
 
 /-- Projecting labels preserves equivalence of finite complexes. -/
-theorem Equivalent.truncate {D : KSComplex s d ℒ C l} {D' : KSComplex s d ℒ E l}
+theorem equivalent_truncate {D : KSComplex s d ℒ C l} {D' : KSComplex s d ℒ E l}
     (he : D.toFiniteWallDiagram.Equivalent D'.toFiniteWallDiagram) (hkl : k ≤ l) :
     (D.truncate hkl).toFiniteWallDiagram.Equivalent (D'.truncate hkl).toFiniteWallDiagram := by
   rw [truncate_eq_mapLabels, truncate_eq_mapLabels, toFiniteWallDiagram_mapLabels,

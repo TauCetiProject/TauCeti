@@ -184,7 +184,7 @@ theorem IsConsistent.transport_map {D : KSComplex s d ℒ C k}
     pathProduct_map]
 
 /-- Coefficient change preserves equivalence of finite KS complexes. -/
-theorem Equivalent.map {D : KSComplex s d ℒ C k} {D' : KSComplex s d ℒ E k}
+theorem equivalent_map {D : KSComplex s d ℒ C k} {D' : KSComplex s d ℒ E k}
     (he : D.toFiniteWallDiagram.Equivalent D'.toFiniteWallDiagram)
     (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) :
     (D.map f).toFiniteWallDiagram.Equivalent (D'.map f).toFiniteWallDiagram := by
@@ -286,7 +286,7 @@ unrelated sequences of polyhedral complexes. -/
 theorem Equivalent.mapDiagram {D E : CompletedDiagram s d ℒ} (he : D.Equivalent E)
     (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) :
     (D.mapDiagram f).Equivalent (E.mapDiagram f) :=
-  (equivalent_iff _).mpr fun k => KSComplex.Equivalent.map ((equivalent_iff _).mp he k) f
+  (equivalent_iff _).mpr fun k => KSComplex.equivalent_map ((equivalent_iff _).mp he k) f
 
 end CompletedDiagram
 
