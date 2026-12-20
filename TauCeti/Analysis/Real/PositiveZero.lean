@@ -1,0 +1,204 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Set.Card
+public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Order.Interval.Set.Nat
+import TauCeti.Order.Northcott.Enumeration
+
+/-!
+# The enumeration of the positive zeros of a real function
+
+For `f : ℝ → ℝ`, `Real.positiveZero f m` is the `m`th positive zero of `f`, counted from `m = 1`:
+the `x > 0` with `f x = 0` such that exactly `m - 1` zeros of `f` lie in `(0, x)`. Special
+functions whose positive zeros are listed in increasing order, such as the zeros `j_{ν,m}` of
+the Bessel function `J_ν`, are instances.
+
+The definition chooses such an `x` and carries no information when there is none. This file shows
+that the choice is the expected one. If a strictly increasing sequence `e` lists all positive zeros
+of `f`, then `positiveZero f (n + 1) = e n`. Such a sequence exists when `f` has infinitely many
+positive zeros, of which finitely many lie below each bound, and then `positiveZero f` lists the
+positive zeros of `f` in strictly increasing order, each exactly once, and tends to infinity.
+
+## Main declarations
+
+* `Real.positiveZero`: the `m`th positive zero of a function, with `Real.positiveZero_def`,
+  `Real.positiveZero_zero` and `Real.positiveZero_congr`.
+* `Real.positiveZero_add_one_eq`: a strictly increasing list of all positive zeros is
+  `n ↦ positiveZero f (n + 1)`.
+* `Real.positiveZero_eq_of_ncard_eq`, `Real.exists_eq_positiveZero`: uniqueness of the `m`th
+  positive zero, and every positive zero has an index, when finitely many lie below each bound.
+* `Real.exists_strictMono_range_eq_setOf_pos_and_eq_zero`: the list exists when the positive zeros
+  are infinitely many and finitely many lie below each bound.
+* `Real.strictMono_positiveZero_add_one`, `Real.range_positiveZero_add_one`,
+  `Real.tendsto_positiveZero_atTop`: under the same hypotheses, `positiveZero f` is this list.
+* `Real.positiveZero_mem`, `Real.ncard_setOf_lt_positiveZero`,
+  `Real.positiveZero_lt_positiveZero_add_one`: the same facts for a single index.
+-/
+
+public section
+
+noncomputable section
+
+open Filter Set
+
+namespace Real
+
+variable {f g : ℝ → ℝ}
+
+/-- The `m`th positive zero of `f`, counting from `m = 1`: the `x > 0` with `f x = 0` such that
+exactly `m - 1` zeros of `f` lie in `(0, x)`. Where there is no such `x` the value is arbitrary. -/
+def positiveZero (f : ℝ → ℝ) (m : ℕ) : ℝ :=
+  Classical.epsilon fun x => 0 < x ∧ f x = 0 ∧ {y | 0 < y ∧ y < x ∧ f y = 0}.ncard = m - 1
+
+/-- Unfolds `Real.positiveZero` to the choice defining it. -/
+theorem positiveZero_def (f : ℝ → ℝ) (m : ℕ) :
+    positiveZero f m = Classical.epsilon fun x =>
+      0 < x ∧ f x = 0 ∧ {y | 0 < y ∧ y < x ∧ f y = 0}.ncard = m - 1 :=
+  (rfl)
+
+/-- The index `0` repeats the first positive zero, since `0 - 1 = 0` in `ℕ`. -/
+@[simp]
+theorem positiveZero_zero (f : ℝ → ℝ) : positiveZero f 0 = positiveZero f 1 := by
+  simp [positiveZero_def]
+
+/-- `positiveZero f` depends only on the set of positive zeros of `f`. -/
+theorem positiveZero_congr (h : ∀ x, 0 < x → (f x = 0 ↔ g x = 0)) :
+    positiveZero f = positiveZero g := by
+  have h' (x y : ℝ) : 0 < y ∧ y < x ∧ f y = 0 ↔ 0 < y ∧ y < x ∧ g y = 0 :=
+    and_congr_right fun hy => and_congr_right fun _ => h y hy
+  funext m
+  simp only [positiveZero_def, h']
+  congr 1
+  funext x
+  exact propext (and_congr_right fun hx => and_congr_left fun _ => h x hx)
+
+/-- If a strictly increasing sequence `e` lists all positive zeros of `f`, then exactly `n` of
+them lie below `e n`. -/
+theorem ncard_setOf_pos_and_lt_and_eq_zero {e : ℕ → ℝ} (he : StrictMono e)
+    (hr : range e = {x | 0 < x ∧ f x = 0}) (n : ℕ) :
+    {y | 0 < y ∧ y < e n ∧ f y = 0}.ncard = n := by
+  have hset : {y | 0 < y ∧ y < e n ∧ f y = 0} = e '' Iio n := by
+    ext y
+    constructor
+    · rintro ⟨hy, hyn, hy₀⟩
+      obtain ⟨k, rfl⟩ : y ∈ range e := hr ▸ ⟨hy, hy₀⟩
+      exact ⟨k, he.lt_iff_lt.1 hyn, rfl⟩
+    · rintro ⟨k, hk, rfl⟩
+      have hk' : e k ∈ {x | 0 < x ∧ f x = 0} := hr ▸ mem_range_self k
+      exact ⟨hk'.1, he hk, hk'.2⟩
+  rw [hset, ncard_image_of_injective _ he.injective, ncard_Iio_nat]
+
+/-- A strictly increasing sequence `e` that lists all positive zeros of `f` is the enumeration by
+`positiveZero f`: the zero number `n + 1` is `e n`. -/
+theorem positiveZero_add_one_eq {e : ℕ → ℝ} (he : StrictMono e)
+    (hr : range e = {x | 0 < x ∧ f x = 0}) (n : ℕ) : positiveZero f (n + 1) = e n := by
+  have hn : e n ∈ {x | 0 < x ∧ f x = 0} := hr ▸ mem_range_self n
+  have hcard := ncard_setOf_pos_and_lt_and_eq_zero he hr
+  obtain ⟨h₁, h₂, h₃⟩ := Classical.epsilon_spec
+    (p := fun x => 0 < x ∧ f x = 0 ∧ {y | 0 < y ∧ y < x ∧ f y = 0}.ncard = n + 1 - 1)
+    ⟨e n, hn.1, hn.2, hcard n⟩
+  rw [← positiveZero_def] at h₁ h₂ h₃
+  obtain ⟨k, hk⟩ : positiveZero f (n + 1) ∈ range e := hr ▸ ⟨h₁, h₂⟩
+  rw [← hk, hcard, Nat.add_sub_cancel] at h₃
+  rw [← hk, h₃]
+
+section Enumeration
+
+variable (hfin : ∀ R, {x | 0 < x ∧ x ≤ R ∧ f x = 0}.Finite)
+
+include hfin
+
+/-- If finitely many positive zeros of `f` lie below each bound, then the positive zero `x` with
+exactly `m - 1` zeros of `f` in `(0, x)` is unique, and it is `positiveZero f m`. -/
+theorem positiveZero_eq_of_ncard_eq {m : ℕ} {x : ℝ} (hx : 0 < x) (hfx : f x = 0)
+    (hm : {y | 0 < y ∧ y < x ∧ f y = 0}.ncard = m - 1) : positiveZero f m = x := by
+  -- Of two positive zeros, the larger one has more zeros below it.
+  have hlt {s t : ℝ} (hs : 0 < s) (hfs : f s = 0) (hst : s < t) :
+      {y | 0 < y ∧ y < s ∧ f y = 0}.ncard < {y | 0 < y ∧ y < t ∧ f y = 0}.ncard :=
+    ncard_lt_ncard ⟨fun y hy => ⟨hy.1, hy.2.1.trans hst, hy.2.2⟩,
+      fun h => lt_irrefl s (h ⟨hs, hst, hfs⟩).2.1⟩
+      ((hfin t).subset fun y hy => ⟨hy.1, hy.2.1.le, hy.2.2⟩)
+  obtain ⟨h₁, h₂, h₃⟩ := Classical.epsilon_spec
+    (p := fun x => 0 < x ∧ f x = 0 ∧ {y | 0 < y ∧ y < x ∧ f y = 0}.ncard = m - 1) ⟨x, hx, hfx, hm⟩
+  rw [← positiveZero_def] at h₁ h₂ h₃
+  rcases lt_trichotomy (positiveZero f m) x with h | h | h
+  · exact absurd (hlt h₁ h₂ h) (by omega)
+  · exact h
+  · exact absurd (hlt hx hfx h) (by omega)
+
+/-- If finitely many positive zeros of `f` lie below each bound, then every positive zero of `f` is
+`positiveZero f m` for some `m ≥ 1`. -/
+theorem exists_eq_positiveZero {x : ℝ} (hx : 0 < x) (hfx : f x = 0) :
+    ∃ m, 1 ≤ m ∧ x = positiveZero f m :=
+  ⟨_, Nat.le_add_left 1 _,
+    (positiveZero_eq_of_ncard_eq hfin hx hfx (Nat.add_sub_cancel ..).symm).symm⟩
+
+variable (hinf : {x | 0 < x ∧ f x = 0}.Infinite)
+
+include hinf
+
+/-- If `f` has infinitely many positive zeros, finitely many of them below each bound, then a
+strictly increasing sequence lists them all. -/
+theorem exists_strictMono_range_eq_setOf_pos_and_eq_zero :
+    ∃ e : ℕ → ℝ, StrictMono e ∧ range e = {x | 0 < x ∧ f x = 0} := by
+  have := hinf.to_subtype
+  obtain ⟨e, he⟩ := TauCeti.exists_equiv_monotone_comp_of_finite_setOf_le
+    (fun x : {x | 0 < x ∧ f x = 0} => (x : ℝ)) fun R =>
+      ((hfin R).preimage Subtype.val_injective.injOn).subset fun x hx =>
+        ⟨x.property.1, hx, x.property.2⟩
+  refine ⟨_, he.strictMono_of_injective (Subtype.val_injective.comp e.injective), ?_⟩
+  rw [e.surjective.range_comp, Subtype.range_coe]
+
+/-- The positive zeros of `f` are listed in strictly increasing order. -/
+theorem strictMono_positiveZero_add_one : StrictMono fun n => positiveZero f (n + 1) := by
+  obtain ⟨e, he, hr⟩ := exists_strictMono_range_eq_setOf_pos_and_eq_zero hfin hinf
+  simpa only [positiveZero_add_one_eq he hr] using he
+
+/-- Every positive zero of `f` is listed, and nothing else is. -/
+theorem range_positiveZero_add_one :
+    (range fun n => positiveZero f (n + 1)) = {x | 0 < x ∧ f x = 0} := by
+  obtain ⟨e, he, hr⟩ := exists_strictMono_range_eq_setOf_pos_and_eq_zero hfin hinf
+  simpa only [positiveZero_add_one_eq he hr] using hr
+
+/-- The `m`th positive zero of `f` tends to infinity with `m`. -/
+theorem tendsto_positiveZero_atTop : Tendsto (positiveZero f) atTop atTop := by
+  have hmono := strictMono_positiveZero_add_one hfin hinf
+  have hmem (n : ℕ) : positiveZero f (n + 1) ∈ {x | 0 < x ∧ f x = 0} :=
+    range_positiveZero_add_one hfin hinf ▸ mem_range_self n
+  refine (tendsto_add_atTop_iff_nat 1).1 (tendsto_atTop_atTop_of_monotone hmono.monotone ?_)
+  intro R
+  by_contra! h
+  exact infinite_range_of_injective hmono.injective ((hfin R).subset
+    (range_subset_iff.2 fun n => ⟨(hmem n).1, (h n).le, (hmem n).2⟩))
+
+/-- For every index `m`, `positiveZero f m` is positive and a zero of `f`. -/
+theorem positiveZero_mem (m : ℕ) : positiveZero f m ∈ {x | 0 < x ∧ f x = 0} := by
+  rw [← range_positiveZero_add_one hfin hinf]
+  cases m with
+  | zero => exact ⟨0, (positiveZero_zero f).symm⟩
+  | succ n => exact mem_range_self n
+
+/-- Exactly `m - 1` positive zeros of `f` lie below `positiveZero f m`. -/
+theorem ncard_setOf_lt_positiveZero (m : ℕ) :
+    {y | 0 < y ∧ y < positiveZero f m ∧ f y = 0}.ncard = m - 1 := by
+  have h := ncard_setOf_pos_and_lt_and_eq_zero (strictMono_positiveZero_add_one hfin hinf)
+    (range_positiveZero_add_one hfin hinf)
+  cases m with
+  | zero => simpa using h 0
+  | succ n => exact h n
+
+/-- Consecutive positive zeros are in increasing order. -/
+theorem positiveZero_lt_positiveZero_add_one {m : ℕ} (hm : 1 ≤ m) :
+    positiveZero f m < positiveZero f (m + 1) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hm
+  exact strictMono_positiveZero_add_one hfin hinf n.lt_succ_self
+
+end Enumeration
+
+end Real
