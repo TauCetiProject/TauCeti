@@ -274,11 +274,10 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_eq_with
   set W := {p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) | (L p.1, p.2) ∈ U}
   have hK : Continuous fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (L p.1, p.2) := by fun_prop
   have hW : IsOpen W := hU.preimage hK
-  have hf : AEMeasurable (fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦
-      ENNReal.ofReal |σ.fiberVolumeDensity r s (L p.1, p.2)|) (volume.restrict W) :=
-    (ENNReal.measurable_ofReal.comp continuous_abs.measurable).comp_aemeasurable
-      (((σ.continuousOn_fiberVolumeDensity hU (hs.of_le (by simp))).comp hK.continuousOn
-        fun _ hp ↦ hp).aemeasurable hW.measurableSet)
+  have hf : AEMeasurable (W.indicator fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦
+      ENNReal.ofReal |σ.fiberVolumeDensity r s (L p.1, p.2)|) := by
+    simpa using σ.aemeasurable_indicator_fiberVolumeDensity B hU (hs.of_le (by simp))
+      MeasurableSet.univ
   -- The first marginal of the weighted measure integrates the weight over the slices of `W`.
   have hfst : ((volume.restrict W).withDensity fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦
         ENNReal.ofReal |σ.fiberVolumeDensity r s (L p.1, p.2)|).map Prod.fst =
@@ -286,14 +285,11 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_eq_with
         ENNReal.ofReal |σ.fiberVolumeDensity r s (L a, b)| := by
     have hF := Measure.fst_withDensity_prod (μ := (volume : Measure (Fin n → ℝ)))
       (ν := (volume : Measure (Fin (2 * r) → ℝ)))
-      (by rw [← Measure.volume_eq_prod]; exact (aemeasurable_indicator_iff hW.measurableSet).2 hf)
+      (by rw [← Measure.volume_eq_prod]; exact hf)
     rw [Measure.fst, ← Measure.volume_eq_prod, withDensity_indicator hW.measurableSet] at hF
     rw [hF]
     refine congrArg _ (funext fun a ↦ ?_)
-    have hWa : MeasurableSet {b | (L a, b) ∈ U} :=
-      (hW.preimage (by fun_prop : Continuous fun b : Fin (2 * r) → ℝ ↦ (a, b))).measurableSet
-    rw [← lintegral_indicator hWa]
-    exact lintegral_congr fun b ↦ (Set.indicator_comp_right (Prod.mk a) (x := b)).symm
+    simpa using σ.lintegral_indicator_fiberVolumeDensity B hU hs.continuousOn MeasurableSet.univ a
   -- The image along `(a, b) ↦ L a` factors through the first projection.
   rw [show (fun p : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ ∑ j, p.1 j • B j) = L ∘ Prod.fst from rfl,
     ← Measure.map_map hL.measurable measurable_fst, hfst]

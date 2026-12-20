@@ -104,23 +104,6 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 namespace SmoothTwoForm.HamiltonianTorusData
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
-/-- Integrating the restricted fibre volume density over the slice parameters `b` at the action
-coordinates `a` gives the fibre volume over the parameters with section value in `Y`. -/
-private theorem lintegral_indicator_fiberVolumeDensity [MeasurableSpace M] [BorelSpace M]
-    (B : Basis (Fin n) ℝ (StrongDual ℝ E)) (hU : IsOpen U)
-    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U) {Y : Set M}
-    (hY : MeasurableSet Y) (a : Fin n → ℝ) :
-    ∫⁻ b, {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
-      (∑ j, q.1 j • B j, q.2) ∈ U ∧ s (∑ j, q.1 j • B j, q.2) ∈ Y}.indicator (fun q ↦
-        ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, q.1 j • B j, q.2)|) (a, b) =
-      ∫⁻ b in {b | (∑ j, a j • B j, b) ∈ U ∧ s (∑ j, a j • B j, b) ∈ Y},
-        ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, a j • B j, b)| := by
-  rw [← lintegral_indicator (s := {b | (∑ j, a j • B j, b) ∈ U ∧ s (∑ j, a j • B j, b) ∈ Y})
-    (measurable_prodMk_left (hs.continuousOn.measurableSet_setOf_mem_and_mem hU hY
-      (g := fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, q.1 j • B j, q.2)) (by fun_prop)))]
-  exact lintegral_congr fun b ↦ (indicator_comp_right (Prod.mk a) (x := b)).symm
-
 /-- **The Liouville measure of an invariant piece of a saturation over a set of values.** For a
 family of sections `s` as in
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_inter_eq_lintegral`, an invariant
@@ -170,7 +153,7 @@ private theorem liouvilleMeasure_inter_inter_preimage_eq [T2Space M] [Measurable
   rw [hset, ← setLIntegral_indicator hS, Measure.volume_eq_prod, ← Measure.prod_restrict,
     Measure.restrict_univ, lintegral_prod _ ((σ.aemeasurable_indicator_fiberVolumeDensity B hU
       (hs.of_le (by simp)) hY).mono_measure (Measure.prod_mono Measure.restrict_le_self le_rfl))]
-  exact lintegral_congr (lintegral_indicator_fiberVolumeDensity B hU hs hY)
+  exact lintegral_congr (σ.lintegral_indicator_fiberVolumeDensity B hU hs.continuousOn hY)
 
 omit [FiniteDimensional ℝ E] [TopologicalSpace H] [I.Boundaryless] [TopologicalSpace G]
   [ChartedSpace H G] [LieGroup I ∞ G] [T2Space G] [FiniteDimensional ℝ E']
@@ -321,7 +304,8 @@ private theorem map_liouvilleMeasure_restrict_preimage_eq_of_tsum [T2Space M]
         rw [ENNReal.tsum_mul_left, ← lintegral_tsum fun i ↦
           ((σ.aemeasurable_indicator_fiberVolumeDensity B (hU i) ((hs i).of_le (by simp))
             (hY i)).lintegral_prod_right'.congr (Filter.Eventually.of_forall
-              (lintegral_indicator_fiberVolumeDensity B (hU i) (hs i) (hY i)))).restrict]
+              (σ.lintegral_indicator_fiberVolumeDensity B (hU i) (hs i).continuousOn
+                (hY i)))).restrict]
         exact congrArg _ (lintegral_congr fun a ↦ hv (L a))
     _ = ENNReal.ofReal (2 * Real.pi) ^ n * ∫⁻ c in A ∩ C, v c ∂B.addHaar := by
         rw [inter_comm, ← setLIntegral_indicator hC, ← hLvol, hL.restrict_map, hL.lintegral_map]
