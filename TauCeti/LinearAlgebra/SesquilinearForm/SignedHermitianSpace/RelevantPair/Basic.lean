@@ -444,7 +444,9 @@ noncomputable def standard (r : ℕ) (a : K) (ha : σ a = a) (hu : IsUnit a) :
     have h := (relevantComplementMap_comp K (LinearMap.inr K W _) _ _ _).trans
       (congrArg _ (relevantComplementMap_single K r))
     rw [LinearMap.comp_id] at h
-    exact h.symm ▸ LinearMap.sup_range_inl_inr
+    have h' := Submodule.fst_sup_snd K W (((Fin r → K) × (Fin r → K)) × (Fin 1 → K))
+    rw [← LinearMap.range_inl, ← LinearMap.range_inr] at h'
+    exact h.symm ▸ h'
 
 variable (HW) in
 /-- The hyperbolic vectors `xⱼ` of the standard frame are the vectors `((eⱼ, 0), 0)` of
