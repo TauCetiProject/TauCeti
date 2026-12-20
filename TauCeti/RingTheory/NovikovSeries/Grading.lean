@@ -79,6 +79,8 @@ theory on a spherically monotone symplectic manifold, graded by twice the first 
   the coefficient module, a nonzero homogeneous monomial has exactly one degree.
 * `TauCeti.NovikovSeries.map_mem_gradeByCoeff`: a pushforward of Novikov series whose coefficient
   map and exponent map respect the degrees preserves the degree.
+* `TauCeti.NovikovSeries.image_support_subset_of_mem_gradeByCoeff`: homogeneous generators of
+  the coefficient pieces bound the possible exponent degrees of a homogeneous series.
 
 ## References
 
@@ -390,9 +392,10 @@ theorem single_zsmul_mem_gradeBy_two_smul (c : H →+ ℤ) (k : ℤ) (h : H) (r 
   simp only [map_zsmul, AddMonoidHom.smul_apply, smul_eq_mul]
   ring
 
-/-- Over a nontrivial ring, if the period is nonzero and the additive degree `δ` takes infinitely
-many values, some Novikov series has nonzero coefficients in infinitely many degrees. -/
-theorem exists_infinite_image_support [Nontrivial R] [AddMonoid ι] (hN : N ≠ 0) {δ : H →+ ι}
+/-- With nontrivial coefficients, if the period is nonzero and the additive degree `δ` takes
+infinitely many values, some Novikov series meets infinitely many degrees. -/
+theorem exists_infinite_image_support {R : Type*} [Zero R] [Nontrivial R]
+    [AddMonoid ι] (hN : N ≠ 0) {δ : H →+ ι}
     (hδ : (range δ).Infinite) : ∃ a : NovikovSeries R H N, (δ '' a.support).Infinite := by
   -- Choose exponents `u n` whose degrees are pairwise distinct and whose periods grow by at least
   -- one at each step.
@@ -416,9 +419,10 @@ theorem exists_infinite_image_support [Nontrivial R] [AddMonoid ι] (hN : N ≠ 
       have := (hu (n + 1)).2 (u n) (mem_image_of_mem u (Nat.lt_succ_self n))
       push_cast
       linarith
-  -- The series with coefficient `1` at every `u n` meets every degree `δ (u n)`.
+  obtain ⟨x, hx⟩ := exists_ne (0 : R)
+  -- The series with coefficient `x` at every `u n` meets every degree `δ (u n)`.
   let a : NovikovSeries R H N :=
-    { coeff := (range u).indicator 1
+    { coeff := (range u).indicator (fun _ => x)
       finite_lt C := by
         refine ((Finset.range ⌈C - N (u 0)⌉₊).finite_toSet.image u).subset ?_
         rintro h ⟨hh, hhC⟩
@@ -428,14 +432,14 @@ theorem exists_infinite_image_support [Nontrivial R] [AddMonoid ι] (hN : N ≠ 
   refine ⟨a, ?_⟩
   have hsupp : a.support = range u := by
     ext h
-    simp [a, mem_support]
+    simp [a, mem_support, hx]
   rw [hsupp, ← range_comp]
   exact infinite_range_of_injective hinj
 
-/-- Over a nontrivial ring, every Novikov series meets only finitely many degrees of an additive
-degree `δ` exactly when the period vanishes, so that every series is finitely supported, or `δ`
-takes only finitely many values. -/
-theorem forall_finite_image_support_iff_eq_zero_or_finite_range [Nontrivial R] [AddMonoid ι]
+/-- With nontrivial coefficients, every Novikov series meets only finitely many degrees of
+an additive degree `δ` exactly when the period vanishes or `δ` takes only finitely many values. -/
+theorem forall_finite_image_support_iff_eq_zero_or_finite_range {R : Type*} [Zero R] [Nontrivial R]
+    [AddMonoid ι]
     (δ : H →+ ι) :
     (∀ a : NovikovSeries R H N, (δ '' a.support).Finite) ↔ N = 0 ∨ (range δ).Finite := by
   refine ⟨fun h => ?_, fun h a => ?_⟩
@@ -443,9 +447,9 @@ theorem forall_finite_image_support_iff_eq_zero_or_finite_range [Nontrivial R] [
     obtain ⟨a, ha⟩ := exists_infinite_image_support (R := R) hc.1 hc.2
     exact ha (h a)
   · rcases h with hN | hδ
-    · obtain ⟨x, rfl⟩ := (ofFinsupp_surjective_iff (R := R)).2 hN a
-      rw [support_ofFinsupp]
-      exact x.support.finite_toSet.image _
+    · have hfin : a.support.Finite := finite_support_iff_bddAbove_image.mpr
+        ⟨0, by rintro _ ⟨c, _, rfl⟩; simp [hN]⟩
+      exact hfin.image _
     · exact hδ.subset (image_subset_range _ _)
 
 /-- Over a nontrivial ring, the Novikov series are the internal direct sum of their homogeneous
@@ -516,7 +520,8 @@ variable [Nontrivial R] [AddGroup H] {N : H →+ ℝ} [AddCancelMonoid ι] (δ :
 
 /-- For an additive degree with values in a torsion-free cancellative monoid, every Novikov series
 meets only finitely many degrees exactly when the period or the degree vanishes. -/
-theorem forall_finite_image_support_iff [IsAddTorsionFree ι] :
+theorem forall_finite_image_support_iff {R : Type*} [Zero R] [Nontrivial R]
+    [IsAddTorsionFree ι] :
     (∀ a : NovikovSeries R H N, (δ '' a.support).Finite) ↔ N = 0 ∨ δ = 0 := by
   rw [forall_finite_image_support_iff_eq_zero_or_finite_range]
   refine or_congr_right ⟨fun hδ => AddMonoidHom.ext fun C => ?_, fun hδ => ?_⟩
@@ -659,6 +664,23 @@ theorem map_mem_gradeByCoeff {H' W : Type*} [AddZeroClass H'] {N' : H' →+ ℝ}
     fun h hh => ?_
   rw [← mem_singleton_iff.1 hh, hδ]
   exact hρ _ _ (hv h)
+
+variable (deg : ι → Γ) {𝒱 : Γ → Submodule R V} {δ : H → Γ} in
+/-- The exponent degrees in a homogeneous series of degree `k` are among the differences
+`-deg i + k` when each coefficient piece is contained in the span of the corresponding
+vectors `x i`. The family need not be finite or independent. -/
+theorem image_support_subset_of_mem_gradeByCoeff (x : ι → V)
+    (hspan : ∀ j, 𝒱 j ≤ Submodule.span R (x '' {i | deg i = j})) {k : Γ} {v : NovikovSeries V H N}
+    (hv : v ∈ gradeByCoeff N 𝒱 δ k) :
+    δ '' v.support ⊆ range (fun i => -deg i + k) := by
+  rintro _ ⟨A, hA, rfl⟩
+  by_contra hn
+  have he : {i | deg i = k - δ A} = ∅ := by
+    refine eq_empty_of_forall_notMem fun i hi => hn ⟨i, ?_⟩
+    exact neg_add_eq_iff_eq_add.mpr (eq_sub_iff_add_eq.mp hi).symm
+  have hm := hspan _ (mem_gradeByCoeff.mp hv A)
+  rw [he, image_empty, Submodule.span_empty, Submodule.mem_bot] at hm
+  exact mem_support.mp hA hm
 
 end GradeByCoeff
 
