@@ -26,6 +26,8 @@ which elaborating the quotient directly fails instance search, such as the cyclo
 ## Main definitions
 
 * `Submodule.Subquotient p q`: the quotient of `p` by its elements that lie in `q`.
+* `Submodule.Subquotient.instAddCommGroup`: the quotient group structure, stated for the
+  subquotient itself.
 
 ## Main results
 
@@ -46,6 +48,14 @@ abbrev Subquotient (p q : Submodule R M) : Type _ :=
   p ⧸ comap p.subtype q
 
 namespace Subquotient
+
+/-- A subquotient is an additive commutative group, by the quotient group structure. Stating the
+instance for `p.Subquotient q` itself lets instance search find it for a family of subquotients,
+such as the direct sum `⨁ a, TauCeti.GradedPiece F a` of the graded pieces of a filtration: there
+the search for `Submodule.Quotient.addCommGroup` fails to unify the quotient of the bound family,
+and with it the ring structure on the endomorphisms of the direct sum. -/
+instance instAddCommGroup (p q : Submodule R M) : AddCommGroup (p.Subquotient q) :=
+  inferInstance
 
 variable {p q : Submodule R M}
 

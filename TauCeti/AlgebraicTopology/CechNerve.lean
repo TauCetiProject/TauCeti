@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicTopology.CechNerve
 public import Mathlib.AlgebraicTopology.ExtraDegeneracy
 public import Mathlib.AlgebraicTopology.SimplicialObject.Homotopy
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Homotopies between maps of Čech nerves, and maps into a Čech nerve

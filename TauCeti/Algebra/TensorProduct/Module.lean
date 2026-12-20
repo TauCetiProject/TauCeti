@@ -141,6 +141,12 @@ theorem moduleSMulCommClass :
   simp only [smul_moduleLeft, smul_moduleRight, ← mul_smul, tmul_mul_tmul,
     mul_one, one_mul]
 
+variable {M} in
+/-- The actions of `a ⊗ 1` and `1 ⊗ b` commute. -/
+theorem tmul_one_smul_one_tmul_smul_comm (a : A) (b : B) (m : M) :
+    (a ⊗ₜ[k] (1 : B)) • ((1 : A) ⊗ₜ[k] b) • m = ((1 : A) ⊗ₜ[k] b) • (a ⊗ₜ[k] (1 : B)) • m := by
+  simp only [← mul_smul, tmul_mul_tmul, mul_one, one_mul]
+
 section ScalarTower
 
 variable [Module k M] [IsScalarTower k (A ⊗[k] B) M]

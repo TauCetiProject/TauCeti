@@ -57,7 +57,7 @@ sections `Op_χ(c)` is the sum `Q` of the chart quantizations
 (`OpenPartialHomeomorph.sectionChartQuantization`) of the `cᵢ`
 (`TauCeti.sectionChartSobolevToLpSection_sectionChartSobolevQuantization_smooth`), a classical
 operator of order `-2 σ`, and its principal symbol is `(-r(x, ξ)) ^ (-σ) • id`
-(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization`).
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul`).
 
 ## Main results
 
@@ -216,8 +216,8 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_rpow_neg_and_negPow_eq_sub
     exact sum_sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators b he g hθt
       hφt c
   · rw [horder]
-    exact sectionClassicalPrincipalSymbol_sum_sectionChartQuantization b he ht g hφ hφψ hθψ hθt hφt
-      hb' hk' hpq heq hprin x hξ hr
+    exact sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul b he ht g hφ
+      hφψ hθψ hθt hφt hb' hk' hpq heq hprin x hξ hr
   · -- Seeley's remainder `L² → H^{2 (s / 2)}`, composed with the inclusion into `H^s`. On a smooth
     -- section `u`, read in `H⁰`, the chart quantization `Op_χ(c)` is the class of `Q u`.
     obtain ⟨S, hS⟩ := hS (s / 2)

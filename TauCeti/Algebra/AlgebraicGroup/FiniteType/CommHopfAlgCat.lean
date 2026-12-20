@@ -235,6 +235,15 @@ lemma pointsFunctor_map_app_apply_apply {H K : (FiniteTypeCommHopfAlgCat.{u, v} 
   rw [pointsFunctor_map]
   exact CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply (R := R) φ.unop.hom A f h
 
+/-- Precomposition with the underlying bialgebra map gives the action of the finite-type
+points functor on a morphism. -/
+theorem mapDomain_eq_pointsFunctor_map {H K : FiniteTypeCommHopfAlgCat.{u, v} R} (f : H ⟶ K)
+    (A : CommAlgCat.{w} R) (p : HopfAlgebra.points (R := R) (H := K) A) :
+    BialgHom.mapDomain (toBialgHom f) p = ((pointsFunctor.map f.op).app A) p := by
+  rw [pointsFunctor_map, Quiver.Hom.unop_op]
+  exact (BialgHom.mapDomain_apply (A := A) (toBialgHom f) p).trans
+    (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply f.hom A p).symm
+
 /-- Viewing an automorphism `e : Aut H` in `FiniteTypeCommHopfAlgCat R` as an `R`-algebra
 equivalence `H.obj ≃ₐ[R] H.obj` is a group homomorphism. -/
 noncomputable def autToAlgEquiv (H : FiniteTypeCommHopfAlgCat.{u, v} R) :

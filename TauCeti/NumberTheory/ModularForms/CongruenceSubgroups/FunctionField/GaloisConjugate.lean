@@ -663,8 +663,7 @@ theorem isAlgebraic_qExpansion_slash_coeff (f : ModularForm Γ k)
   mem_algebraicClosure_iff.mp (f.qExpansion_slash_coeff_mem hΓ
     (algebraicClosure ℚ ℂ).toSubfield
     (mem_algebraicClosure_iff.mpr
-      (((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (NeZero.pos N)).tower_top
-        (A := ℚ)).isAlgebraic)
+      ((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (A := ℚ) (NeZero.pos N)).isAlgebraic)
     (fun n ↦ mem_algebraicClosure_iff.mpr (hf n)) γ n)
 
 end CoefficientField
