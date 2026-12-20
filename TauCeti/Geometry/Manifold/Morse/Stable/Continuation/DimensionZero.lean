@@ -14,9 +14,11 @@ import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.DimensionZero
 Let `M` be a compact manifold modelled on a zero-dimensional space `E`, a finite set of points, such
 as the point `ℝ⁰`, and let `f₁` be a Morse function on a compact boundaryless manifold `M'`, with a
 Morse–Smale pseudo-gradient `X₁` adapted to it. Every function `f₀` on `M` is a Morse function all
-of whose critical points have index `0`, and every vector field `X₀` on `M` is a Morse–Smale
-pseudo-gradient adapted to it, with stable and unstable manifolds the points themselves
-(`TauCeti.Geometry.Manifold.Morse.PseudoGradient.DimensionZero`). A map `φ : M → M'` then picks
+of whose critical points have index `0`, and every vector field `X₀` on `M` is a pseudo-gradient
+adapted to it, with stable and unstable manifolds the points themselves
+(`TauCeti.Geometry.Manifold.Morse.PseudoGradient.DimensionZero`), and Morse–Smale
+(`TauCeti.IsAdaptedPseudoGradient.isMorseSmale_of_subsingleton`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.DimensionZero`). A map `φ : M → M'` then picks
 finitely many points of `M'`, possibly with repetitions. When `φ` is injective it is the inclusion
 of these points, and for a single point `b` it is the inclusion `i : {b} → M'` whose shriek map
 `i_!` detects the classes living over the fundamental class of `M'`
