@@ -16,13 +16,13 @@ import TauCeti.CategoryTheory.Functor.Basic
 Let `X` be a scheme with endomorphisms `σ₁, σ₂ : X ⟶ X` and ideal sheaves `I₁, I₂` defining
 closed subschemes of poles. Composing a connection `A₁ : E|_{U₁} ≅ (σ₁^* E)|_{U₁}` with the
 pullback of `A₂ : E|_{U₂} ≅ (σ₂^* E)|_{U₂}` along `σ₁` yields a connection for the composite
-shift `σ₁ ≫ σ₂` on the complement of `V(I₁ * I₂.comap σ₁)`, which corresponds to the divisor
-`D₁ + σ₁^* D₂`.
+shift `σ₁ ≫ σ₂` on the complement of `V(I₁ * I₂.comap σ₁)`. If both factors define effective
+Cartier divisors, this product defines the divisor sum `D₁ + σ₁^* D₂`.
 
 The constructions use the following definitions.
 * `iterIdeal I σ n`, the finite product `∏ k ∈ Finset.range n, I.comap ((End.of σ) ^ k).asHom`
-  representing `D + σ^* D + ⋯ + (σ^{n-1})^* D`, with its support, monotonicity, pullback,
-  effective-Cartier, and invariant-open properties;
+  whose vanishing locus is removed for the iterate. When each factor defines an effective
+  Cartier divisor, this product defines the sum `D + σ^* D + ⋯ + (σ^{n-1})^* D`.
 * `idIso` and `ofId`, the canonical identity connection on `(X, 𝟙 X, I)` attached to any finite
   locally free sheaf;
 * `compIso`, composing two shift isomorphisms over `I₁ * I₂.comap σ₁`, and the

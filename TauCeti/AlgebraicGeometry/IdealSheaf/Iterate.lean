@@ -11,9 +11,9 @@ public import TauCeti.CategoryTheory.Endomorphism
 /-!
 # Products of successive pullbacks of an ideal sheaf
 
-For an endomorphism `σ`, `I.iterIdeal σ n` cuts out the sum of the first `n` pullbacks
-of the divisor of `I`. On an invariant open complement this product has the original
-open complement whenever `n` is positive.
+For an endomorphism `σ`, `I.iterIdeal σ n` is the product of the first `n` pullbacks of `I`.
+When each factor defines an effective Cartier divisor, the product defines their sum.
+For positive `n`, an invariant open complement of `I` is also the complement of the product.
 -/
 
 public noncomputable section
@@ -27,8 +27,9 @@ universe u
 
 variable {X X' : Scheme.{u}}
 
-/-- The ideal sheaf `∏ k ∈ Finset.range n, I.comap ((End.of σ) ^ k).asHom` defining the pole
-divisor `D + σ^* D + ⋯ + (σ^{n - 1})^* D` for the `n`-fold iterate of a shift `σ`. -/
+/-- The product of the ideals obtained by pulling back `I` along the first `n` powers of `σ`.
+If each factor defines an effective Cartier divisor, this product defines the sum
+`D + σ^* D + ⋯ + (σ^{n - 1})^* D`, where `D` is defined by `I`. -/
 def iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) : X.IdealSheafData :=
   ∏ k ∈ Finset.range n, I.comap ((End.of σ) ^ k).asHom
 
