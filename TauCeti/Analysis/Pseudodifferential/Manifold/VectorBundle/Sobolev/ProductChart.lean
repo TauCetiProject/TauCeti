@@ -152,8 +152,10 @@ variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ 
   {hρ₁ : ∀ k, tsupport (ρ₁ k) ⊆ (T₁ k).baseSet}
   {b₁ : Module.Basis ι₁ ℂ (ProjectiveTensor ℂ V₁ G₁)}
 
-/-- Let `T : H^r(M × N; E₀ ⊠ F₀) → H^{r - m}(M × N; E₁ ⊠ F₁)` be a continuous linear map sending
-every pure tensor `s ⊠ u` to `A s ⊠ B u`, and `Q` a classical operator of order `m` with
+/-- On compact `M` and `N`, read sections of `E₀ ⊠ F₀` and of `E₁ ⊠ F₁` with any chart and frame
+data of `M × N`, those of `E₀ ⊠ F₀` with cutoffs adding up to `1` and frame cutoffs equal to `1`
+over them. Let `T : H^r(M × N; E₀ ⊠ F₀) → H^{r - m}(M × N; E₁ ⊠ F₁)` be a continuous linear map
+sending every pure tensor `s ⊠ u` to `A s ⊠ B u`, and `Q` a classical operator of order `m` with
 `‖σ' - Q σ‖_{H^{r - m}(M × N)} ≤ K ‖σ‖_{H^r(M × N)}` for every finite sum `σ = ∑ₗ sₗ ⊠ uₗ` of
 pure tensors and `σ' = ∑ₗ A sₗ ⊠ B uₗ`. Then `‖T - Q‖ ≤ K` for the extension of `Q` to these
 Sobolev spaces, since such sums are dense. -/
