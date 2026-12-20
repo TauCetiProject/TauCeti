@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Limits
+import Mathlib.Data.Set.UnionLift
+import Mathlib.Topology.Algebra.Group.Units
+import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Analysis.Normed.Field.ZPowers
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Stokes.Transition
@@ -240,10 +244,13 @@ theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix
       stokesPresheaf_map_apply q μ B ((W i).infLERight (W j)).op (S j)] at e
     exact (val_restrict inf_le_left (S i) hz).symm.trans <|
       (congrArg (fun T ↦ T.val z) e).trans (val_restrict inf_le_right (S j) hz)
-  let F (z : ℂ) := if h : ∃ i, z ∈ stokesDomain (W i) then (S h.choose).val z else 1
+  let D := fun i ↦ stokesDomain (W i)
+  let G := Set.iUnionLift D (fun i z ↦ (S i).val z) agree (⋃ i, D i) (Set.Subset.refl _)
+  let F := Function.extend Subtype.val G (fun _ ↦ 1)
   have he (i : κ) (z : ℂ) (hz : z ∈ stokesDomain (W i)) : F z = (S i).val z := by
-    have h : ∃ i, z ∈ stokesDomain (W i) := ⟨i, hz⟩
-    exact (dite_eq_left h).trans (agree _ i z h.choose_spec hz)
+    let x : ⋃ i, D i := ⟨z, Set.mem_iUnion.mpr ⟨i, hz⟩⟩
+    exact (Subtype.val_injective.extend_apply G (fun _ ↦ 1) x).trans
+      (Set.iUnionLift_of_mem x (i := i) hz)
   have ht (z : ℂ) (hz : z ∈ stokesDomain (iSup W)) : (F z).BlockUnitriangular μ := by
     obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
     rw [he i z hi]; exact (S i).triangular z hi
@@ -278,14 +285,8 @@ def stokesSheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) :
 def stokesOpen (hq : ‖(q : ℂ)‖ < 1) (c : ℂˣ) : Opens (ℂˣ ⧸ Subgroup.zpowers q) where
   carrier := {x | x ≠ QuotientGroup.mk (-c)}
   is_open' := by
-    apply (QuotientGroup.isQuotientMap_mk _).isOpen_preimage.mp
-    have he : (QuotientGroup.mk : ℂˣ → ℂˣ ⧸ Subgroup.zpowers q) ⁻¹'
-        {x | x ≠ QuotientGroup.mk (-c)} =
-        Units.val ⁻¹' admissibleDomain (q : ℂ) (c : ℂ) := by
-      ext z
-      exact (val_mem_admissibleDomain_iff_mk_ne_mk_neg hq).symm
-    rw [he]
-    exact (isOpen_admissibleDomain hq c.ne_zero).preimage Units.continuous_val
+    let : Fact (‖(q : ℂ)‖ < 1) := ⟨hq⟩
+    exact isOpen_ne
 
 @[simp] theorem mem_stokesOpen (hq : ‖(q : ℂ)‖ < 1) (c : ℂˣ)
     {x : ℂˣ ⧸ Subgroup.zpowers q} : x ∈ stokesOpen hq c ↔ x ≠ QuotientGroup.mk (-c) :=

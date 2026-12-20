@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Indicator
+public import TauCeti.Data.Set.Function
 
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PoleBound
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
