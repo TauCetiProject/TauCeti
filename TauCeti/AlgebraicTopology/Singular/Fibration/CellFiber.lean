@@ -546,7 +546,7 @@ variable (p) in
 /-- The total space of the pullback of `p` along the characteristic map of a cell `j` of a
 subcomplex `S` of `C` is that of its pullback along the characteristic map of the same cell of
 `C`. -/
-def cellDiskPullbackSubcomplexHomeomorph (S : Subcomplex C) (k : ℕ)
+private def cellDiskPullbackSubcomplexHomeomorph (S : Subcomplex C) (k : ℕ)
     (j : cell (S : Set B) k) :
     (cellDiskPullbackPair p (S : Set B) k j).fst ≃ₜ (cellDiskPullbackPair p C k j.val).fst :=
   (Homeomorph.refl _).subtype fun x ↦ by
