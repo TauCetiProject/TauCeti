@@ -37,6 +37,8 @@ homomorphisms on invariant functions.
 * `TauCeti.InvariantWordAlgebra.ι`: the algebra homomorphism at a tuple.
 * `TauCeti.InvariantWordAlgebra.ι_freeGroupLift_comp_eq`: compatibility with word substitution.
 * `TauCeti.InvariantWordAlgebra.ι_comp_eq`: compatibility with reindexing.
+* `TauCeti.InvariantWordAlgebra.reindex` and `TauCeti.InvariantWordAlgebra.ι_reindex`: the pullback
+  of an invariant function along a reindexing, and its class.
 * `TauCeti.InvariantWordAlgebra.lift`: the homomorphism induced by a compatible family.
 * `TauCeti.InvariantWordAlgebra.lift_ι` and `TauCeti.InvariantWordAlgebra.lift_comp_ι`: its value on
   generator classes.
@@ -54,29 +56,29 @@ public section
 
 open CategoryTheory MvPolynomial
 
-universe u w
+universe u v w a b
 
 namespace TauCeti
 
 noncomputable section
 
-variable {k : Type u} [CommRing k] {Γ : Type w} [Group Γ] {Q : Type u} [Group Q]
-variable (N : CommAlgCat.{u} k ⥤ GrpCat.{u})
+variable {k : Type u} [CommRing k] {Γ : Type w} [Group Γ] {Q : Type v} [Group Q]
+variable (N : CommAlgCat.{a} k ⥤ GrpCat.{b})
 variable (φ : ∀ R, Q →* MulAut (N.obj R))
-variable (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (a : R ⟶ T) (q : Q) (n : N.obj R),
+variable (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (a : R ⟶ T) (q : Q) (n : N.obj R),
   N.map a (φ R q n) = φ T q (N.map a n))
 
 namespace InvariantWordAlgebra
 
 /-- The functor of points of the semidirect product of `N` by the constant group `Q`. -/
-abbrev points : CommAlgCat.{u} k ⥤ GrpCat.{u} :=
+abbrev points : CommAlgCat.{a} k ⥤ GrpCat.{max b v} :=
   GrpCat.semidirectProductFunctor N
-    ((Functor.const (CommAlgCat.{u} k)).obj (GrpCat.of Q)) φ fun _ _ a q n ↦ hφ a q n
+    ((Functor.const (CommAlgCat.{a} k)).obj (GrpCat.of Q)) φ fun _ _ a q n ↦ hφ a q n
 
 /-- Natural functions on tuples invariant under simultaneous conjugation by points of `N`. -/
 def invariants (n : ℕ) :
-    Subalgebra k (∀ R : CommAlgCat.{u} k, (Fin n → (points N φ hφ).obj R) → R) where
-  carrier := {f | (∀ {R S : CommAlgCat.{u} k} (a : R ⟶ S) x,
+    Subalgebra k (∀ R : CommAlgCat.{a} k, (Fin n → (points N φ hφ).obj R) → R) where
+  carrier := {f | (∀ {R S : CommAlgCat.{a} k} (a : R ⟶ S) x,
     a.hom (f R x) = f S ((points N φ hφ).map a ∘ x)) ∧
     ∀ R (g : N.obj R) x, f R (MulAut.conj (SemidirectProduct.inl g) ∘ x) = f R x}
   add_mem' := by
@@ -94,9 +96,9 @@ variable {N φ hφ} in
 conjugation by points of `N`. -/
 @[simp]
 theorem mem_invariants {n : ℕ}
-    {f : ∀ R : CommAlgCat.{u} k, (Fin n → (points N φ hφ).obj R) → R} :
+    {f : ∀ R : CommAlgCat.{a} k, (Fin n → (points N φ hφ).obj R) → R} :
     f ∈ invariants N φ hφ n ↔
-      (∀ {R S : CommAlgCat.{u} k} (a : R ⟶ S) x,
+      (∀ {R S : CommAlgCat.{a} k} (a : R ⟶ S) x,
         a.hom (f R x) = f S ((points N φ hφ).map a ∘ x)) ∧
       ∀ R (g : N.obj R) x, f R (MulAut.conj (SemidirectProduct.inl g) ∘ x) = f R x :=
   Iff.rfl
@@ -202,11 +204,18 @@ theorem ι_comp_eq (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N �
     (by intro R x hx; simpa [Function.comp_def] using pull R x hx)
 
 /-- The pullback of an invariant function along a reindexing of the coordinates. -/
-private def reindex (g : Fin m → Fin n) (f : invariants N φ hφ m) : invariants N φ hφ n :=
+def reindex (g : Fin m → Fin n) (f : invariants N φ hφ m) : invariants N φ hφ n :=
   ⟨fun R x ↦ f.val R (x ∘ g), fun a x ↦ f.property.1 a (x ∘ g),
     fun R y x ↦ f.property.2 R y (x ∘ g)⟩
 
-private theorem ι_reindex (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N φ hφ m) :
+@[simp]
+theorem reindex_apply (g : Fin m → Fin n) (f : invariants N φ hφ m) (R : CommAlgCat.{a} k)
+    (x : Fin n → (points N φ hφ).obj R) : (reindex N φ hφ g f).val R x = f.val R (x ∘ g) :=
+  (rfl)
+
+/-- The class of the pullback of `f` along `g` at `γ` is the class of `f` at `γ ∘ g`. -/
+@[simp]
+theorem ι_reindex (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N φ hφ m) :
     ι N φ hφ q γ (reindex N φ hφ g f) = ι N φ hφ q (γ ∘ g) f :=
   (ι_comp_eq γ g f _ fun _ _ _ ↦ rfl).symm
 
@@ -339,9 +348,7 @@ variable {N φ hφ} in
   have hm : f.comp (mk N φ hφ q) = g.comp (mk N φ hφ q) :=
     MvPolynomial.algHom_ext fun p => by
       simpa only [ι_apply, AlgHom.comp_apply] using h p.2.1 p.2.2
-  refine AlgHom.ext fun x => ?_
-  obtain ⟨p, rfl⟩ := mk_surjective N φ hφ q x
-  exact AlgHom.congr_fun hm p
+  exact (AlgHom.cancel_right (mk_surjective N φ hφ q)).mp hm
 
 end InvariantWordAlgebra
 end
