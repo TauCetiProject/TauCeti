@@ -48,8 +48,7 @@ private theorem linearCombination_monomialClasses {P : D} {n : ℕ} (c : Fin n �
       (Submodule.Quotient.mk (single (ofAdd (i.val : ℤ)) 1) : D ⧸ Ideal.span {P})) c =
       Submodule.Quotient.mk (∑ i : Fin n, single (ofAdd (i.val : ℤ)) (c i)) := by
   rw [Fintype.linearCombination_apply]
-  change _ = (Ideal.span {P}).mkQ _
-  rw [_root_.map_sum]
+  rw [← Submodule.mkQ_apply, _root_.map_sum]
   simp only [Submodule.mkQ_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Submodule.Quotient.mk_smul]

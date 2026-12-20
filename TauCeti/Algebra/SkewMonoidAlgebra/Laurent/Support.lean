@@ -357,16 +357,14 @@ theorem coeff_sum_single_window {n : ℕ} (c : Fin n → R) (i : ℤ) :
       · rw [coeffAddEquiv_apply, coeff_single_apply, ite_eq_left (by dsimp [k]; simp [h.1])]
       · intro j _ hj
         rw [coeffAddEquiv_apply, coeff_single_apply, ite_eq_right fun e ↦ hj (Fin.ext (by
-          have := congrArg toAdd e
-          simp only [toAdd_ofAdd] at this
+          have := ofAdd.injective e
           dsimp [k]
           omega))]
       · simp
   · apply Finset.sum_eq_zero
     intro j _
     rw [coeffAddEquiv_apply, coeff_single_apply, ite_eq_right fun e ↦ by
-      have := congrArg toAdd e
-      simp only [toAdd_ofAdd] at this
+      have := ofAdd.injective e
       omega]
 
 /-- A Laurent operator supported in `[0, n)` is the sum of its monomials in that range. -/
@@ -438,10 +436,11 @@ theorem coeff_mul_extremes_of_window {P Q : SkewMonoidAlgebra R (Multiplicative 
       Q.coeff (ofAdd Q.laurentInfDegree) * ofAdd Q.laurentInfDegree • P.coeff (ofAdd l) ∧
     (Q * P).coeff (ofAdd (Q.laurentSupDegree + u)) =
       Q.coeff (ofAdd Q.laurentSupDegree) * ofAdd Q.laurentSupDegree • P.coeff (ofAdd u) := by
-  constructor <;> apply coeff_mul_ofAdd_add_of_unique <;> intro k hk m hm hsum <;>
-    have := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hk <;>
-    have hm' : l ≤ m ∧ m ≤ u := Classical.byContradiction fun h ↦ hm (hP m (by omega))
-  all_goals omega
+  exact ⟨coeff_mul_add_of_lower_bounds
+    (fun _ hi ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl hi))
+    (fun _ hi ↦ hP _ (.inl hi)), coeff_mul_add_of_upper_bounds
+    (fun _ hi ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inr hi))
+    (fun _ hi ↦ hP _ (.inr hi))⟩
 
 end Semiring
 
@@ -463,6 +462,37 @@ theorem laurentSupDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
     (P * Q).laurentSupDegree = P.laurentSupDegree + Q.laurentSupDegree :=
   TauCeti.GradedAlgebra.maxDeg_mul (laurentGrade R) hP hQ
 
+/-- Products preserve monic support windows with a nonzero constant coefficient. -/
+theorem isMonicWin_mul {P Q : D} {m n : ℕ}
+    (hPm : P.coeff (ofAdd (m : ℤ)) = 1) (hP0 : P.coeff 1 ≠ 0)
+    (hPs : ∀ i : ℤ, i < 0 ∨ (m : ℤ) < i → P.coeff (ofAdd i) = 0)
+    (hQn : Q.coeff (ofAdd (n : ℤ)) = 1) (hQ0 : Q.coeff 1 ≠ 0)
+    (hQs : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → Q.coeff (ofAdd i) = 0) :
+    (P * Q).coeff (ofAdd ((m + n : ℕ) : ℤ)) = 1 ∧ (P * Q).coeff 1 ≠ 0 ∧
+      ∀ i : ℤ, i < 0 ∨ ((m + n : ℕ) : ℤ) < i → (P * Q).coeff (ofAdd i) = 0 := by
+  refine ⟨?_, ?_, fun i hi ↦ coeff_mul_eq_zero_outside hPs hQs (by omega)⟩
+  · rw [Nat.cast_add, coeff_mul_add_of_upper_bounds (fun _ hi ↦ hPs _ (.inr hi))
+      (fun _ hi ↦ hQs _ (.inr hi)),
+      hPm, hQn, smul_one, mul_one]
+  · rw [← ofAdd_zero, ← add_zero (0 : ℤ), coeff_mul_add_of_lower_bounds (fun _ hi ↦ hPs _ (.inl hi))
+      (fun _ hi ↦ hQs _ (.inl hi)), ofAdd_zero, one_smul]; exact mul_ne_zero hP0 hQ0
+
+/-- A lower support bound of a nonzero product bounds the sum of the least exponents. -/
+theorem le_laurentInfDegree_add_of_mul_eq {A B P : D} {m : ℤ} (hAB : A * B = P)
+    (ha : A ≠ 0) (hb : B ≠ 0) (hp : ∀ i < m, P.coeff (ofAdd i) = 0) :
+    m ≤ A.laurentInfDegree + B.laurentInfDegree := by
+  have hn := coeff_laurentInfDegree_ne_zero (mul_ne_zero ha hb)
+  rw [laurentInfDegree_mul ha hb, hAB] at hn
+  exact le_of_not_gt fun h ↦ hn (hp _ h)
+
+/-- An upper support bound of a nonzero product bounds the sum of the greatest exponents. -/
+theorem laurentSupDegree_add_le_of_mul_eq {A B P : D} {m : ℤ} (hAB : A * B = P)
+    (ha : A ≠ 0) (hb : B ≠ 0) (hp : ∀ i, m < i → P.coeff (ofAdd i) = 0) :
+    A.laurentSupDegree + B.laurentSupDegree ≤ m := by
+  have hn := coeff_laurentSupDegree_ne_zero (mul_ne_zero ha hb)
+  rw [laurentSupDegree_mul ha hb, hAB] at hn
+  exact le_of_not_gt fun h ↦ hn (hp _ h)
+
 /-- An exact lower bound on the left factor turns a lower bound on the product
 into a lower bound on the right factor. -/
 theorem coeff_eq_zero_of_mul_eq_of_left_lowest_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
@@ -474,9 +504,8 @@ theorem coeff_eq_zero_of_mul_eq_of_left_lowest_ne_zero {A B P : D} {d m : ℤ} (
   have he : A.laurentInfDegree = d :=
     (laurentInfDegree_eq_iff ha).mpr ⟨hA0, hAlo⟩
   have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
-  have hp := coeff_laurentInfDegree_ne_zero (mul_ne_zero ha hb)
-  rw [laurentInfDegree_mul ha hb, he, hAB] at hp
-  exact hp (hPlo _ (by omega))
+  have := le_laurentInfDegree_add_of_mul_eq hAB ha hb hPlo
+  omega
 
 /-- An exact lower bound on the right factor turns a lower bound on the product
 into a lower bound on the left factor. -/
@@ -489,12 +518,11 @@ theorem coeff_eq_zero_of_mul_eq_of_right_lowest_ne_zero {A B P : D} {d m : ℤ} 
   have he : B.laurentInfDegree = d :=
     (laurentInfDegree_eq_iff ha).mpr ⟨hB0, hBlo⟩
   have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
-  have hp := coeff_laurentInfDegree_ne_zero (mul_ne_zero hb ha)
-  rw [laurentInfDegree_mul hb ha, he, hAB] at hp
-  exact hp (hPlo _ (by omega))
+  have := le_laurentInfDegree_add_of_mul_eq hAB hb ha hPlo
+  omega
 
-/-- An exact upper bound on the right factor turns a upper bound on the product
-into a upper bound on the left factor. -/
+/-- An exact upper bound on the right factor turns an upper bound on the product
+into an upper bound on the left factor. -/
 theorem coeff_eq_zero_of_mul_eq_of_right_leading_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
     (hBhi : ∀ i, d < i → B.coeff (ofAdd i) = 0) (hBd : B.coeff (ofAdd d) ≠ 0)
     (hPhi : ∀ i, m + d < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
@@ -505,12 +533,11 @@ theorem coeff_eq_zero_of_mul_eq_of_right_leading_ne_zero {A B P : D} {d m : ℤ}
   have he : B.laurentSupDegree = d :=
     (laurentSupDegree_eq_iff ha).mpr ⟨hBd, hBhi⟩
   have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
-  have hp := coeff_laurentSupDegree_ne_zero (mul_ne_zero hb ha)
-  rw [laurentSupDegree_mul hb ha, he, hAB] at hp
-  exact hp (hPhi _ (by omega))
+  have := laurentSupDegree_add_le_of_mul_eq hAB hb ha hPhi
+  omega
 
-/-- An exact upper bound on the left factor turns a upper bound on the product
-into a upper bound on the right factor. -/
+/-- An exact upper bound on the left factor turns an upper bound on the product
+into an upper bound on the right factor. -/
 theorem coeff_eq_zero_of_mul_eq_of_left_leading_ne_zero {A B P : D} {d m : ℤ} (hAB : A * B = P)
     (hAhi : ∀ i, d < i → A.coeff (ofAdd i) = 0) (hAd : A.coeff (ofAdd d) ≠ 0)
     (hPhi : ∀ i, d + m < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
@@ -521,9 +548,8 @@ theorem coeff_eq_zero_of_mul_eq_of_left_leading_ne_zero {A B P : D} {d m : ℤ} 
   have he : A.laurentSupDegree = d :=
     (laurentSupDegree_eq_iff ha).mpr ⟨hAd, hAhi⟩
   have hi' := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0
-  have hp := coeff_laurentSupDegree_ne_zero (mul_ne_zero ha hb)
-  rw [laurentSupDegree_mul ha hb, he, hAB] at hp
-  exact hp (hPhi _ (by omega))
+  have := laurentSupDegree_add_le_of_mul_eq hAB ha hb hPhi
+  omega
 
 /-- Support width is additive under multiplication of nonzero skew Laurent operators. -/
 theorem degWidth_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) (hQ : Q ≠ 0) :
