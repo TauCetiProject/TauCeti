@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
 
 /-!
 # Gauge covariance of the holonomy of flat connections
@@ -215,21 +216,20 @@ theorem holonomy_gaugeMap
         ((proj_gaugeMap _ x₀).trans hx₀) =
       holonomy hp x₀ hx₀ := by
   ext γ
-  induction hγ : FundamentalGroup.toPath γ using Path.Homotopic.Quotient.ind with | mk γ' => ?_
-  obtain rfl : γ = FundamentalGroup.fromPath (.mk γ') := by rw [← hγ]
-  have hγ₀ : γ'.toContinuousMap 0 = proj (⟨x₀⟩ : WithHorizontalLeafTopology A) :=
-    (γ'.source.trans hx₀.symm).trans (proj_mk x₀).symm
-  set Γ := hp.isCoveringMap.liftPath γ'.toContinuousMap ⟨x₀⟩ hγ₀
-  have hΓ : proj ∘ Γ = γ' := hp.isCoveringMap.liftPath_lifts _ _ hγ₀
-  have hΓ₀ : Γ 0 = ⟨x₀⟩ := hp.isCoveringMap.liftPath_zero _ _ hγ₀
-  have h₁ := (holonomy_eq_iff hp hx₀ hΓ hΓ₀).1 rfl
-  refine (holonomy_eq_iff hp' ((proj_gaugeMap _ x₀).trans hx₀)
-    (Γ := (gaugeHomeomorph A u).toContinuousMap.comp Γ)
-    (funext fun t ↦ ?_) ?_).2 ?_
-  · simpa using congrFun hΓ t
-  · simp [hΓ₀]
-  · rw [ContinuousMap.comp_apply, h₁, ← smul_mk]
-    exact (gaugeHomeomorph_smul u _ _).trans (by rw [gaugeHomeomorph_mk, smul_mk])
+  rw [holonomy_eq_iff_coe_monodromyPerm_eq, IsCoveringMap.coe_monodromyPerm]
+  have h := IsCoveringMap.fiberMap_monodromy hp.isCoveringMap hp'.isCoveringMap
+    (gaugeHomeomorph A u).toContinuousMap (funext (proj_gaugeHomeomorph u)) γ.asHom
+    ⟨⟨x₀⟩, (proj_mk x₀).trans hx₀⟩
+  have he : Function.fiberMap (gaugeHomeomorph A u).toContinuousMap
+      (funext (proj_gaugeHomeomorph u)) b ⟨⟨x₀⟩, (proj_mk x₀).trans hx₀⟩ =
+        ⟨⟨gaugeMap (u : ManifoldTotalSpace G P → G) x₀⟩,
+          (proj_mk _).trans ((proj_gaugeMap _ x₀).trans hx₀)⟩ :=
+    Subtype.ext (Function.fiberMap_apply_coe _ _ _ _)
+  have h₁ := coe_monodromyPerm_eq_op_holonomy_smul hp x₀ hx₀ γ
+  rw [IsCoveringMap.coe_monodromyPerm] at h₁
+  rw [he, Subtype.ext_iff, Function.fiberMap_apply_coe, h₁] at h
+  rw [← h, ← smul_mk]
+  exact (gaugeHomeomorph_smul u _ _).trans (by rw [gaugeHomeomorph_mk, smul_mk])
 
 /-- **Gauge covariance of the holonomy representation.** For a gauge function `u`, the holonomy
 representation of the gauge transform `u • A` based at `x₀` is the conjugate of that of `A` by
