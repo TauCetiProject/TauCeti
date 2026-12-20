@@ -189,6 +189,13 @@ theorem sum_compositeTransversal {G M : Type*} [Group G] [AddCommMonoid M]
 
 end
 
+/-- If `H ≤ K` with `H` finite and `Nat.card K = d * Nat.card H`, then `H.relIndex K = d`. -/
+theorem relIndex_eq_of_card_eq_mul {G : Type*} [Group G] {H K : Subgroup G} [Finite H]
+    {d : ℕ} (hHK : H ≤ K) (hcard : Nat.card K = d * Nat.card H) : H.relIndex K = d := by
+  have h := H.relIndex_mul_card K
+  rw [inf_eq_left.2 hHK, hcard] at h
+  exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h
+
 end Subgroup
 
 namespace MonoidHom

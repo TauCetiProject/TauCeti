@@ -429,15 +429,6 @@ theorem IsSArc.rev {s : ℕ} {a : Fin (s + 1) → V} (ha : G.IsSArc s a) :
   · intro heq
     exact ha.ne (i := j.rev) (j := i.rev) (by simp [Fin.rev]; omega) heq.symm
 
-/-- The number of `0`-arcs equals the number of vertices. -/
-theorem card_sArcs_zero : Nat.card (G.sArcs 0) = Nat.card V := by
-  let e : G.sArcs 0 ≃ V :=
-    { toFun := fun a => a.val 0
-      invFun := fun v => ⟨fun _ => v, mem_sArcs.2 (isSArc_zero _)⟩
-      left_inv := fun a => by ext i; fin_cases i; rfl
-      right_inv := fun _ => rfl }
-  exact Nat.card_congr e
-
 /-- The pointwise stabilizer of an `s`-arc. -/
 def sArcStabilizer (G : SimpleGraph V) {s : ℕ} (a : G.sArcs s) : Subgroup (G ≃g G) :=
   MulAction.stabilizer (G ≃g G) a
