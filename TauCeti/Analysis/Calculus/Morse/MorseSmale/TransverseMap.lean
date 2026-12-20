@@ -40,11 +40,16 @@ the Morse–Sard threshold for the equation `g n ∈ W^s(q)`. The same holds for
 nondegenerate critical point `p`, of codimension `dim E - ind p`, at every `n` whose time-`T` point
 lies where the unstable set has not moved; typically `T` is then negative.
 
-This is the local, Euclidean form of the transversality to beginning and endpoint maps that
-Morse–Bott cascades need: there `g` is the map sending a trajectory of the Morse–Bott function to
-its beginning or end point on a critical manifold, and the unstable and stable sets are those of an
-auxiliary Morse function on that manifold. The transversality of the unstable set of a second
-critical point `p` to the stable set of `q`
+This is a local, Euclidean step toward the transversality to beginning and endpoint maps that
+Morse–Bott cascades need (Banyaga–Hurtubise, Lemma 12): there `g` is the map sending a trajectory
+of the Morse–Bott function to its beginning or end point on a critical manifold, and the unstable
+and stable sets are those of an auxiliary Morse function on that manifold. It is conditional: it
+assumes the parameter-spanning hypothesis, and it gives transversality only at the `n` whose
+time-`T` point lies in the open set `O` where the stable or unstable set has not moved (in the slab
+forms, below the level `c₁` or above the level `c₂`). The transfer to the auxiliary function on a
+compact critical manifold through charts, and the simultaneous transversality for countably many
+endpoint maps and their fiber products, are not covered here. The transversality of the unstable
+set of a second critical point `p` to the stable set of `q`
 (`TauCeti.ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_perturb_eq_top`) is
 the case where `g` parametrizes the unstable set of `p` through a chart.
 
@@ -82,7 +87,8 @@ transversality of `g` at `n`.
 * A. Banyaga and D. E. Hurtubise, *Cascades and perturbed Morse–Bott functions*, Algebr. Geom.
   Topol. **13** (2013), [arXiv:1110.4609](https://arxiv.org/abs/1110.4609), Definitions 10 and 11
   and Lemma 12 (the transversality of the stable and unstable manifolds of the auxiliary Morse
-  functions to the beginning and endpoint maps, which this file proves locally).
+  functions to the beginning and endpoint maps, toward which this file proves a local, conditional
+  Euclidean step).
 * M. W. Hirsch, *Differential Topology*, Graduate Texts in Mathematics 33, Springer, 1976,
   Chapter 3, Theorem 2.7.
 -/
