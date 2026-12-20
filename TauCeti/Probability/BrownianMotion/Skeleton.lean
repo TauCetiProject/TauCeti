@@ -97,9 +97,10 @@ theorem isGaussianProcess_of_hasLaw_brownianRealProjectiveFamily : IsGaussianPro
 end Laws
 
 /-- Every set of nonnegative real times supports a probability law with the Brownian
-finite-dimensional Gaussian laws and all positive even-moment Kolmogorov bounds. Finite time
-sets are indexed directly by their original labels. In particular, this applies to nonnegative
-rational times. The choice `n = 2` gives exponents 4 and 2 and constant 3. -/
+finite-dimensional Gaussian laws and all positive even-moment Kolmogorov bounds. The
+finite-dimensional marginals are indexed by finite sets `I ⊆ S` of the original times. In
+particular, this applies to nonnegative rational times. The choice `n = 2` gives exponents 4
+and 2 and constant 3. -/
 theorem exists_measurePreserving_brownianRealProjectiveFamily_isKolmogorovProcess
     (S : Set ℝ≥0) :
     ∃ P : Measure (S → ℝ), IsProbabilityMeasure P ∧
