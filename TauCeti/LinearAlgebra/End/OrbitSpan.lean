@@ -47,12 +47,11 @@ theorem finite_span_range_iterate_iff_exists_aeval_eq_zero {V : Type*} [AddCommM
   · intro hv
     let W := Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v₀)
     change Module.Finite 𝕜 W at hv
-    let TW : Module.End 𝕜 W := T.restrict (mapsTo_span_range_iterate T v₀)
+    set TW : Module.End 𝕜 W := T.restrict (mapsTo_span_range_iterate T v₀) with hTW
     have hmem : v₀ ∈ W := Submodule.subset_span ⟨0, rfl⟩
     refine ⟨TW.charpoly, (LinearMap.charpoly_monic TW).ne_zero, ?_⟩
     have hpow (k : ℕ) : ((TW ^ k) ⟨v₀, hmem⟩ : V) = (T ^ k) v₀ := by
-      rw [show TW = T.restrict (mapsTo_span_range_iterate T v₀) from rfl, Module.End.pow_restrict]
-      rfl
+      rw [hTW, Module.End.pow_restrict, LinearMap.restrict_apply]
     have haeval (p : 𝕜[X]) : (Polynomial.aeval TW p ⟨v₀, hmem⟩ : V) = Polynomial.aeval T p v₀ := by
       induction p using Polynomial.induction_on' with
       | add p q hp hq => simp [hp, hq]

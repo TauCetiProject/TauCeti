@@ -74,6 +74,10 @@ theorem rescale_ofRatFunc (q : 𝕜ˣ) (f : RatFunc 𝕜) :
 def ofLaurentPolynomial (a : 𝕜) : 𝕜[T;T⁻¹] →ₐ[𝕜] meromorphicGerms 𝕜 a :=
   (ofRatFunc a).comp (laurentToRatFunc 𝕜)
 
+theorem ofRatFunc_laurentToRatFunc (a : 𝕜) (p : 𝕜[T;T⁻¹]) :
+    ofRatFunc a (laurentToRatFunc 𝕜 p) = ofLaurentPolynomial a p := by
+  simp [ofLaurentPolynomial]
+
 /-- `ofLaurentPolynomial a` sends the Laurent monomial `T n` to `(z - a) ^ n`. -/
 @[simp]
 theorem ofLaurentPolynomial_T (a : 𝕜) (n : ℤ) :
@@ -84,17 +88,16 @@ theorem ofLaurentPolynomial_T (a : 𝕜) (n : ℤ) :
 @[simp]
 theorem laurentSeries_ofLaurentPolynomial (a : 𝕜) (p : 𝕜[T;T⁻¹]) :
     laurentSeries a (ofLaurentPolynomial a p) = LaurentPolynomial.toLaurentSeries p := by
-  induction p using LaurentPolynomial.induction_on' with
-  | add p q hp hq => simp [hp, hq]
-  | C_mul_T n c =>
-    simp [LaurentPolynomial.toLaurentSeries_T, LaurentPolynomial.toLaurentSeries_C,
-      LaurentSeries.algebraMap_apply, HahnSeries.C_apply, HahnSeries.single_mul_single]
+  rw [← ofRatFunc_laurentToRatFunc, laurentSeries_ofRatFunc,
+    laurentToRatFunc_eq 𝕜 RatFunc.X_ne_zero,
+    LaurentPolynomial.algebraMap_ratFunc_laurentEval]
+  ext
+  simp
 
 /-- The embedding of Laurent polynomials into meromorphic germs is injective. -/
 theorem ofLaurentPolynomial_injective (a : 𝕜) :
-    Function.Injective (ofLaurentPolynomial a) := fun p q h ↦
-  LaurentPolynomial.toLaurentSeries_injective (by
-    rw [← laurentSeries_ofLaurentPolynomial a, h, laurentSeries_ofLaurentPolynomial a])
+    Function.Injective (ofLaurentPolynomial a) :=
+  (ofRatFunc a).toRingHom.injective.comp (TauCeti.laurentToRatFunc_injective 𝕜)
 
 /-- A meromorphic germ comes from a Laurent polynomial exactly when its Laurent series has finite
 support. -/

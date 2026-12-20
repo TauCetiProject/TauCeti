@@ -14,7 +14,6 @@ public section
 
 /-- An additive map respecting scalars from the base ring induces a linear map
 between the restrictions of scalars. -/
-@[expose]
 def RestrictScalars.linearMap {𝕜 K : Type*} [CommSemiring 𝕜] [Semiring K] [Algebra 𝕜 K]
     {V W : Type*} [AddCommMonoid V] [Module K V]
     [AddCommMonoid W] [Module K W] {F : Type*} [FunLike F V W] [AddMonoidHomClass F V W]
@@ -35,3 +34,14 @@ def RestrictScalars.linearMap {𝕜 K : Type*} [CommSemiring 𝕜] [Semiring K] 
     RestrictScalars.addEquiv 𝕜 K W (RestrictScalars.linearMap f hf w) =
       f (RestrictScalars.addEquiv 𝕜 K V w) :=
   AddEquiv.apply_symm_apply _ _
+
+theorem RestrictScalars.linearMap_apply
+    {𝕜 K : Type*} [CommSemiring 𝕜] [Semiring K] [Algebra 𝕜 K]
+    {V W : Type*} [AddCommMonoid V] [Module K V]
+    [AddCommMonoid W] [Module K W] {F : Type*} [FunLike F V W] [AddMonoidHomClass F V W]
+    (f : F) (hf : ∀ (c : 𝕜) x, f (algebraMap 𝕜 K c • x) = algebraMap 𝕜 K c • f x)
+    (w : RestrictScalars 𝕜 K V) :
+    RestrictScalars.linearMap (𝕜 := 𝕜) f hf w =
+      (RestrictScalars.addEquiv 𝕜 K W).symm (f (RestrictScalars.addEquiv 𝕜 K V w)) := by
+  apply (RestrictScalars.addEquiv 𝕜 K W).injective
+  rw [RestrictScalars.addEquiv_linearMap, AddEquiv.apply_symm_apply]

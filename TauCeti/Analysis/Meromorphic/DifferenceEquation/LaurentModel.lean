@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Algebra.RestrictScalars
 public import TauCeti.Analysis.Meromorphic.RatFunc
-public import TauCeti.LinearAlgebra.OrbitSpan
+public import TauCeti.LinearAlgebra.End.OrbitSpan
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -135,7 +135,7 @@ theorem map_orbitOp {M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+*
   rw [orbitOp_apply, orbitOp_apply, AddEquiv.apply_symm_apply, map_smul, hiter.iterate_right r _]
 
 /-- The orbit operator commutes with Laurent monomials up to the rescaling factor. -/
-theorem orbitOp_lsmul_C_mul_zpow
+private theorem orbitOp_lsmul_C_mul_zpow
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a m : ℤ)
     (c : 𝕜) (w : RestrictScalars 𝕜 K M.carrier) :
     let g := RestrictScalars.lsmul 𝕜 K M.carrier (algebraMap 𝕜 K c * coordinate (0 : 𝕜) ^ m)
@@ -215,11 +215,17 @@ theorem frobenius_mem_finiteOrbitSubmodule
   let e := RestrictScalars.addEquiv 𝕜 K M.carrier
   let g := RestrictScalars.linearMap (𝕜 := 𝕜) M.frobenius fun c w ↦ by
     rw [map_smulₛₗ, rescale_toRingEquiv_algebraMap]
-  exact Module.End.finite_span_range_iterate_of_map_apply_eq_smul
-      (T := orbitOp M r a) g (c := (q : 𝕜) ^ a)
+  rw [mem_finiteOrbitSubmodule_iff M]
+  have h := Module.End.finite_span_range_iterate_of_map_apply_eq_smul
+      (T := orbitOp M r a) (U := orbitOp M r a)
+      (v := (RestrictScalars.addEquiv 𝕜 K M.carrier).symm v) g (c := (q : 𝕜) ^ a)
     (fun w ↦ e.injective <| by
       rw [RestrictScalars.addEquiv_map_smul]
+      simp only [g, e, RestrictScalars.linearMap_apply, AddEquiv.apply_symm_apply]
       exact orbitOp_frobenius M r a w) hv
+  unfold g at h
+  rw [RestrictScalars.linearMap_apply, AddEquiv.apply_symm_apply] at h
+  exact h
 
 /-- `finiteOrbitSubmodule M r a` is stable under `Φ⁻¹`. -/
 theorem frobeniusEquiv_symm_mem_finiteOrbitSubmodule
@@ -231,11 +237,17 @@ theorem frobeniusEquiv_symm_mem_finiteOrbitSubmodule
       M.frobenius_bijective.injective <| by
     rw [FrobeniusModuleCat.frobenius_frobeniusEquiv_symm, M.frobenius.map_smulₛₗ,
       FrobeniusModuleCat.frobenius_frobeniusEquiv_symm, rescale_toRingEquiv_algebraMap]
-  exact Module.End.finite_span_range_iterate_of_map_apply_eq_smul
-      (T := orbitOp M r a) g (c := (q : 𝕜) ^ (-a))
+  rw [mem_finiteOrbitSubmodule_iff M]
+  have h := Module.End.finite_span_range_iterate_of_map_apply_eq_smul
+      (T := orbitOp M r a) (U := orbitOp M r a)
+      (v := (RestrictScalars.addEquiv 𝕜 K M.carrier).symm v) g (c := (q : 𝕜) ^ (-a))
     (fun w ↦ e.injective <| by
       rw [RestrictScalars.addEquiv_map_smul]
+      simp only [g, e, RestrictScalars.linearMap_apply, AddEquiv.apply_symm_apply]
       exact orbitOp_frobeniusEquiv_symm M r a w) hv
+  unfold g at h
+  rw [RestrictScalars.linearMap_apply, AddEquiv.apply_symm_apply] at h
+  exact h
 
 /-- Horizontal maps preserve `finiteOrbitSubmodule`. -/
 theorem map_mem_finiteOrbitSubmodule
@@ -244,11 +256,16 @@ theorem map_mem_finiteOrbitSubmodule
     φ.hom.f v ∈ finiteOrbitSubmodule N r a := by
   let eN := RestrictScalars.addEquiv 𝕜 K N.carrier
   let g := RestrictScalars.linearMap (𝕜 := 𝕜) φ.hom.f.hom fun _ _ ↦ map_smul _ _ _
-  exact Module.End.finite_span_range_iterate_of_map_apply_eq_smul
-      (T := orbitOp M r a) g (c := 1) (fun w ↦ eN.injective <| by
+  rw [mem_finiteOrbitSubmodule_iff N]
+  have h := Module.End.finite_span_range_iterate_of_map_apply_eq_smul
+      (T := orbitOp M r a) (U := orbitOp N r a)
+      (v := (RestrictScalars.addEquiv 𝕜 K M.carrier).symm v) g (c := 1) (fun w ↦ eN.injective <| by
     rw [one_smul]
-    simp only [g, RestrictScalars.linearMap, LinearMap.coe_mk, AddHom.coe_mk]
+    simp only [g, eN, RestrictScalars.linearMap_apply, AddEquiv.apply_symm_apply]
     exact (map_orbitOp φ r a w).symm) hv
+  unfold g at h
+  rw [RestrictScalars.linearMap_apply, AddEquiv.apply_symm_apply] at h
+  exact h
 
 /-- The `𝕜[T;T⁻¹]`-difference module obtained by restricting `Φ` to `finiteOrbitSubmodule`. -/
 -- Exposed so the carrier is definitionally `ModuleCat.of 𝕜[T;T⁻¹] (finiteOrbitSubmodule M r a)`.
