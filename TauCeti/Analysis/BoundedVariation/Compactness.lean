@@ -74,7 +74,8 @@ also invariant under positive scalar rescaling of the measure `μ`.
 * `TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_le`: a sequence locally
   bounded in `L¹` and in variation on `Ω` has a subsequence converging in `L¹_loc(Ω)`.
 * `TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_top_le`: the same on
-  the whole space for a sequence bounded in `L¹(K)` for every compact `K` and of bounded variation.
+  the whole space for a sequence bounded in `L¹(K)` for every compact `K` and with variations on the
+  whole space bounded uniformly by a finite `V`.
 * `TauCeti.exists_subseq_tendsto_measure_symmDiff_inter_of_perimeter_le`: compactness for sets of
   locally finite perimeter.
 * `TauCeti.BV.isCompactOperator_toL1CLM_smul_measure` and
