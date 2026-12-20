@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Coinduced.Permutation
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro
-public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
