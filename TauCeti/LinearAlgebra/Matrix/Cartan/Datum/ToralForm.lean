@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Group.AddChar.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 
+import TauCeti.LinearAlgebra.Dual.LinearIndependent
+
 /-!
 # Toral forms and the toral bicharacter of a Cartan datum
 
@@ -38,9 +40,23 @@ the bicharacter `β(y, z) = t^B(y, z)` (`AddChar.zpowBichar`). It is symmetric, 
 * `TauCeti.CartanDatum.ToralForm.bichar_degreeTorus_left`: the same on `κ(ν) = Σ νᵢ dᵢhᵢ`.
 * `TauCeti.CartanDatum.ToralForm.forall_bichar_eq_one_iff`: the radical of the bicharacter is the
   radical of `B`.
+* `TauCeti.CartanDatum.instNonemptyToralForm`: every datum with finitely many simple roots has a
+  toral form.
 
-The existence of a toral form for a datum whose coweight lattice is free of finite rank is not
-part of this file.
+## Existence
+
+For finite `ι` a toral form exists, with no condition on `X` and `Y` beyond the perfect pairing:
+they need not be free or of finite rank. Since the `dᵢhᵢ` are linearly independent and `X`
+separates the points of `Y`, there are `xᵢ ∈ X` and `a ≠ 0` with `⟨xᵢ, dⱼhⱼ⟩ = a δᵢⱼ`
+(`LinearMap.exists_forall_apply_eq_ite_of_linearIndependent`). With `ψᵢ = ⟨xᵢ, ·⟩`, `a⁻¹ψ` is a
+rational coordinate system on the span of the `dᵢhᵢ`, and Kac's formula for the form vanishing on
+the complement `⋂ ker ψᵢ`, cleared of denominators, is
+`B(y, z) = a Σᵢ (ψᵢ(y)⟨αᵢ, z⟩ + ψᵢ(z)⟨αᵢ, y⟩) - Σᵢⱼ ψᵢ(y) ψⱼ(z) ⟨αᵢ, dⱼhⱼ⟩` with scale `a²`; it is
+symmetric because `⟨αᵢ, dⱼhⱼ⟩ = dⱼaⱼᵢ = dᵢaᵢⱼ = ⟨αⱼ, dᵢhᵢ⟩`.
+
+Finiteness of `ι` cannot be dropped: for `ι = ℕ`, `Y = ℤ^ℕ`, `X = ℤ^(ℕ)` with the standard pairing
+(perfect by Specker's theorem), `αᵢ = 2eᵢ`, `hᵢ = eᵢ` and `dᵢ` the `i`-th prime, a toral form has
+`dᵢ B(eᵢ, eᵢ) = 2N`, so every prime would divide `2N`.
 
 ## References
 
@@ -137,6 +153,44 @@ theorem forall_bichar_eq_one_iff {t : Mˣ} (ht : ¬IsOfFinOrder t) (y : Y) :
   simp [AddMonoidHom.ext_iff, LinearMap.ext_iff]
 
 end ToralForm
+
+/-! ### Existence -/
+
+/-- **Existence of toral forms.** A Cartan datum with finitely many simple roots has a toral form;
+the lattices `X` and `Y` need not be free or of finite rank. -/
+instance instNonemptyToralForm [Finite ι] : Nonempty D.ToralForm := by
+  classical
+  cases nonempty_fintype ι
+  obtain ⟨a, ha, x, hx⟩ := D.pairing.exists_forall_apply_eq_ite_of_linearIndependent
+    (LinearMap.IsPerfPair.bijective_right D.pairing).injective D.linearIndependent_simpleTorus
+  let prod (f g : Y →ₗ[ℤ] ℤ) : LinearMap.BilinForm ℤ Y := (LinearMap.mul ℤ ℤ).compl₁₂ f g
+  let ψ (i : ι) : Y →ₗ[ℤ] ℤ := D.pairing (x i)
+  let r (i : ι) : Y →ₗ[ℤ] ℤ := D.pairing (D.root i)
+  let B : LinearMap.BilinForm ℤ Y := a • ∑ i, (prod (ψ i) (r i) + prod (r i) (ψ i)) -
+    ∑ i, ∑ j, D.pairing (D.root i) (D.simpleTorus j) • prod (ψ i) (ψ j)
+  have hB (y z : Y) : B y z = a * ∑ i, (ψ i y * r i z + r i y * ψ i z) -
+      ∑ i, ∑ j, D.pairing (D.root i) (D.simpleTorus j) * (ψ i y * ψ j z) := by
+    simp [B, prod, LinearMap.sum_apply]
+  refine ⟨⟨B, a.natAbs ^ 2, pow_pos (Int.natAbs_pos.2 ha) 2, ?_, fun k z => ?_⟩⟩
+  · refine ⟨fun y z => ?_⟩
+    simp only [hB]
+    congr 1
+    · congr 1
+      exact Finset.sum_congr rfl fun i _ => by ring
+    · rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+      rw [D.pairing_root_simpleTorus_comm]
+      ring
+  · have hψ (i : ι) : ψ i (D.simpleTorus k) = if i = k then a else 0 := hx i k
+    simp only [hB, hψ, Finset.sum_add_distrib, ite_mul, zero_mul, mul_ite, mul_zero,
+      Finset.sum_ite_eq', Finset.mem_univ, ite_true, Nat.cast_pow, Int.natCast_natAbs, sq_abs]
+    simp only [r]
+    simp_rw [D.pairing_root_simpleTorus_comm _ k]
+    rw [Finset.sum_comm]
+    simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    rw [mul_add, Finset.mul_sum, add_sub_assoc, ← Finset.sum_sub_distrib]
+    simp only [mul_left_comm a, sub_self, Finset.sum_const_zero, add_zero]
+    ring
 
 end CartanDatum
 
