@@ -447,10 +447,13 @@ open Topology
 
 open scoped TauCeti.PointTopology TauCeti.SchemePointTopology
 
-/-- The lifted algebra structure, used locally to avoid a conflict with the algebra of a type
-over itself. This is Mathlib's `ULift.algebra'`. -/
-local instance liftedQuotientAlgebra (I : Ideal 𝒫) : Algebra (ULift.{u} ℂ) (ULift.{u} (𝒫 ⧸ I)) :=
-  ULift.algebra' ℂ _
+attribute [local instance] ULift.algebra'
+
+-- Mathlib's lifted algebra map applies the original scalar map to the lowered element.
+private theorem algebraMap_ulift_eq (I : Ideal 𝒫) :
+    algebraMap (ULift.{u} ℂ) (ULift.{u} (𝒫 ⧸ I)) =
+      (algebraMap ℂ (𝒫 ⧸ I)).ulift :=
+  RingHom.ext fun _ ↦ rfl
 
 private def evalAtPointAlgHom (I : Ideal 𝒫) (x : (toComplexAnalyticSpace.{u} I).obj.left) :
     ULift.{u} (𝒫 ⧸ I) →ₐ[ULift.{u} ℂ] ULift.{u} ℂ where
@@ -459,8 +462,7 @@ private def evalAtPointAlgHom (I : Ideal 𝒫) (x : (toComplexAnalyticSpace.{u} 
     apply ULift.down_injective
     -- The lifted algebra map sends a scalar to its constant polynomial class.
     change evalAtPoint I x (ULift.up (Ideal.Quotient.mk I (MvPolynomial.C r.down))) = _
-    rw [evalAtPoint_up_mk, MvPolynomial.eval_C]
-    rfl
+    rw [evalAtPoint_up_mk, MvPolynomial.eval_C, Algebra.algebraMap_self, RingHom.id_apply]
 
 private theorem evalAtPointAlgHom_apply_mk (I : Ideal 𝒫)
     (x : (toComplexAnalyticSpace.{u} I).obj.left) (p : 𝒫) :
@@ -487,7 +489,8 @@ private theorem evalAtPointAlgHom_specMap (I : Ideal 𝒫)
       (toComplexAnalyticSpacePointEquiv I x).val := by
   apply AlgebraicGeometry.ext_of_apply_closedPoint_eq
     (Spec.map (CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift))
-  · exact Spec.map_algHom_comp_map_algebraMap_self (evalAtPointAlgHom I x)
+  · rw [← algebraMap_ulift_eq I]
+    exact Spec.map_algHom_comp_map_algebraMap_self (evalAtPointAlgHom I x)
   · exact (toComplexAnalyticSpacePointEquiv I x).property
   · rw [toComplexAnalyticSpacePointEquiv_apply_closedPoint]
     apply PrimeSpectrum.ext
@@ -539,13 +542,22 @@ private theorem evalAtPointMap_isEmbedding (I : Ideal 𝒫) :
   exact IsEmbedding.subtypeVal.comp (IsEmbedding.subtypeVal.comp
     (Homeomorph.ulift.isEmbedding.comp (toComplexAnalyticSpaceHomeomorph I).isEmbedding))
 
+private theorem pointTopologyPoint_property (I : Ideal 𝒫)
+    (y : SchemePointTopology.Points (R := ULift.{u} ℂ)
+      (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (𝒫 ⧸ I)))) :
+    y.val ≫ Spec.map (CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift) = 𝟙 _ := by
+  have hy := y.property
+  -- The structure morphisms of affine schemes are Spec of their scalar algebra maps.
+  change y.val ≫ Spec.map (CommRingCat.ofHom
+    (algebraMap (ULift.{u} ℂ) (ULift.{u} (𝒫 ⧸ I)))) =
+      Spec.map (CommRingCat.ofHom (algebraMap (ULift.{u} ℂ) (ULift.{u} ℂ))) at hy
+  rw [algebraMap_ulift_eq I, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id] at hy
+  exact hy
+
 private theorem evalAtPointMap_surjective (I : Ideal 𝒫) :
     Function.Surjective (evalAtPointMap.{u} I) := by
   intro y
-  have hy : y.val ≫ Spec.map (CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift) = 𝟙 _ := by
-    rw [← show algebraMap (ULift.{u} ℂ) (ULift.{u} (𝒫 ⧸ I)) =
-      (algebraMap ℂ (𝒫 ⧸ I)).ulift from RingHom.ext fun r ↦ rfl]
-    simpa [SchemePointTopology.Points, Spec.algebraMap, Algebra.algebraMap_self] using y.property
+  have hy := pointTopologyPoint_property I y
   obtain ⟨x, hx⟩ := (toComplexAnalyticSpacePointEquiv I).surjective ⟨y.val, hy⟩
   refine ⟨x, Subtype.ext ?_⟩
   rw [evalAtPointMap_val, hx]
@@ -568,6 +580,29 @@ theorem toComplexAnalyticSpacePointHomeomorph_apply_val (I : Ideal 𝒫)
   unfold toComplexAnalyticSpacePointHomeomorph
   rw [IsEmbedding.toHomeomorphOfSurjective_apply]
   exact evalAtPointMap_val I x
+
+/-- The inverse homeomorphism recovers the underlying closed point of the affine scheme. -/
+@[simp]
+theorem toSpecQuotient_base_toComplexAnalyticSpacePointHomeomorph_symm (I : Ideal 𝒫)
+    (y : SchemePointTopology.Points (R := ULift.{u} ℂ)
+      (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (𝒫 ⧸ I)))) :
+    (toSpecQuotient I).left.base ((toComplexAnalyticSpacePointHomeomorph I).symm y) =
+      y.val (IsLocalRing.closedPoint (ULift.{u} ℂ)) := by
+  rw [← toComplexAnalyticSpacePointEquiv_apply_closedPoint]
+  rw [← toComplexAnalyticSpacePointHomeomorph_apply_val, Homeomorph.apply_symm_apply]
+
+/-- The algebra homomorphism corresponding to an analytic point evaluates polynomial classes
+at its coordinates. -/
+@[simp]
+theorem toComplexAnalyticSpacePointHomeomorph_apply_mk (I : Ideal 𝒫)
+    (x : (toComplexAnalyticSpace.{u} I).obj.left) (p : 𝒫) :
+    (Spec.homEquivAlgHom (toComplexAnalyticSpacePointHomeomorph I x)
+      (ULift.up (Ideal.Quotient.mk I p))).down =
+      MvPolynomial.eval (toComplexAnalyticSpaceHomeomorph I x).down.val.val p := by
+  unfold toComplexAnalyticSpacePointHomeomorph
+  rw [IsEmbedding.toHomeomorphOfSurjective_apply, evalAtPointMap, Function.comp_apply,
+    SchemePointTopology.affineHomeomorph_apply, Equiv.apply_symm_apply]
+  exact evalAtPointAlgHom_apply_mk I x p
 
 end PointTopology
 
