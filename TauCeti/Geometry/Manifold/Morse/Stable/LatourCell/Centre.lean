@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
 public import TauCeti.Geometry.Manifold.Morse.Gluing.EntranceGraph
-import TauCeti.Data.Set.InvFunOn
+import TauCeti.Data.Set.Function
 import TauCeti.Topology.Order.OrderClosed
 import TauCeti.Topology.Separation.InvFunOn
 
