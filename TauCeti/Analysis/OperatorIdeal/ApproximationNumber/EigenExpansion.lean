@@ -9,6 +9,9 @@ public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 import TauCeti.Analysis.InnerProductSpace.Completion
 import TauCeti.Analysis.Normed.Operator.Completion
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
+import TauCeti.Topology.Algebra.InfiniteSum.Constructions
+import TauCeti.Topology.Order.DecreasingRearrangement
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Eigen-expansions of compact positive operators
@@ -76,15 +79,21 @@ structure IsEigenExpansion (T : E →L[𝕜] E) (lam : ℕ → ℝ) (φ : ℕ �
   /-- The expansion converges to `T x`. -/
   hasSum : ∀ x, HasSum (fun j ↦ (lam j : 𝕜) • ⟪φ j, x⟫_𝕜 • φ j) (T x)
 
-/-- Over the real numbers the expansion may be written with the inner products `⟪x, φ j⟫`. -/
+/-- Over the real numbers the expansion is `T x = ∑ⱼ λⱼ ⟪x, φⱼ⟫ φⱼ`. -/
+theorem IsEigenExpansion.hasSum_real {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    {T : H →L[ℝ] H} {lam : ℕ → ℝ} {φ : ℕ → H} (he : IsEigenExpansion T lam φ) (x : H) :
+    HasSum (fun j ↦ lam j • ⟪x, φ j⟫_ℝ • φ j) (T x) := by
+  simpa only [real_inner_comm x, RCLike.ofReal_real_eq_id, id_eq] using he.hasSum x
+
+/-- Over the real numbers an eigen-expansion may be given with the inner products `⟪x, φ j⟫`. -/
 theorem isEigenExpansion_real_iff {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     {T : H →L[ℝ] H} {lam : ℕ → ℝ} {φ : ℕ → H} :
     IsEigenExpansion T lam φ ↔ Antitone lam ∧ (∀ j, 0 ≤ lam j) ∧ Tendsto lam atTop (𝓝 0) ∧
       (Orthonormal ℝ fun j : {j // 0 < lam j} ↦ φ j) ∧
       ∀ x, HasSum (fun j ↦ lam j • ⟪x, φ j⟫_ℝ • φ j) (T x) := by
-  simp only [real_inner_comm (φ _)]
-  exact ⟨fun h ↦ ⟨h.antitone, h.nonneg, h.tendsto, h.orthonormal, h.hasSum⟩,
-    fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  refine ⟨fun h ↦ ⟨h.antitone, h.nonneg, h.tendsto, h.orthonormal, h.hasSum_real⟩,
+    fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, fun x ↦ ?_⟩⟩
+  simpa only [real_inner_comm (φ _), RCLike.ofReal_real_eq_id, id_eq] using h5 x
 
 /-- The zero operator has the eigenvalues `0`, with any vectors. -/
 theorem isEigenExpansion_zero (φ : ℕ → E) : IsEigenExpansion (0 : E →L[𝕜] E) 0 φ where
@@ -293,31 +302,38 @@ private theorem exists_isEigenExpansion_of_completeSpace [CompleteSpace E] (hpos
     have h3 : (‖nu i‖ : 𝕜) = nu i := RCLike.norm_of_nonneg' (h2 ▸ hpos.inner_nonneg_right (b i))
     simp only [r, h1, norm_smul, b.orthonormal.1 i, mul_one, h3]
   have hr0 : Tendsto r cofinite (𝓝 0) := b.orthonormal.tendsto_norm_apply_cofinite hT
-  obtain ⟨e, he⟩ := TauCeti.exists_equiv_eq_decreasingRearrangement hr0
-  -- List the basis vectors with positive eigenvalue along `e`, padded by `0`.
-  refine ⟨_, fun n ↦ if h : 0 < TauCeti.decreasingRearrangement r n then b (e ⟨n, h⟩) else 0,
-    TauCeti.antitone_decreasingRearrangement, TauCeti.decreasingRearrangement_nonneg,
-    TauCeti.tendsto_decreasingRearrangement hr0, ?_, fun x ↦ ?_⟩
-  · convert b.orthonormal.comp (fun n ↦ (e n : s)) (Subtype.val_injective.comp e.injective)
-      using 1
+  -- List the basis vectors with positive eigenvalue in decreasing order, padded by `0`.
+  let P : Set s := {i | 0 < r i}
+  obtain ⟨c, hc, hanti⟩ := TauCeti.exists_antitone_enumeration (fun i : P ↦ r i)
+    (fun i ↦ i.property) fun _ ↦
+      (hr0.comp Subtype.val_injective.tendsto_cofinite).finite_setOf_le
+  let lam : ℕ → ℝ := Sum.elim (fun i : P ↦ r i) (fun _ ↦ 0) ∘ c
+  let φ : ℕ → E := Sum.elim (fun i : P ↦ b i) (fun _ ↦ 0) ∘ c
+  have hleft (n : {n // 0 < lam n}) : ∃ i, c n = Sum.inl i := by
+    cases h : c n with
+    | inl i => exact ⟨i, rfl⟩
+    | inr i => simpa [lam, h] using n.property
+  choose g hg using hleft
+  have hnonneg (n : ℕ) : 0 ≤ lam n := by cases h : c n <;> simp [lam, r, h]
+  refine ⟨lam, φ, hanti, hnonneg, ?_, ?_, fun x ↦ ?_⟩
+  · -- Above a positive level there are finitely many `r i`, hence finitely many terms of `lam`.
+    rw [← Nat.cofinite_eq_atTop]
+    refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun n ↦ ha.trans_le (hnonneg n), fun a ha ↦ ?_⟩
+    refine eventually_cofinite.2 (((((hr0.finite_setOf_le ha).preimage
+      Subtype.val_injective.injOn).image Sum.inl).preimage c.injective.injOn).subset fun n hn ↦ ?_)
+    have hn' : a ≤ lam n := not_lt.1 hn
+    exact ⟨g ⟨n, ha.trans_le hn'⟩, by simpa [lam, hg ⟨n, ha.trans_le hn'⟩] using hn',
+      (hg ⟨n, ha.trans_le hn'⟩).symm⟩
+  · convert b.orthonormal.comp (fun n ↦ (g n : s)) (Subtype.val_injective.comp fun m n h ↦
+      Subtype.ext (c.injective ((hg m).trans ((congrArg Sum.inl h).trans (hg n).symm)))) using 1
     ext1 n
-    simp [n.property]
-  · have h1 : HasSum (fun i ↦ (r i : 𝕜) • ⟪b i, x⟫_𝕜 • b i) (T x) := by
+    simp [φ, hg n]
+  · have hsum : HasSum (fun i ↦ (r i : 𝕜) • ⟪b i, x⟫_𝕜 • b i) (T x) := by
       simpa only [b.repr_apply_apply] using T.hasSum_smul_repr_of_apply_eq_smul b _ hb x
-    have hsub1 : Function.support (fun i ↦ (r i : 𝕜) • ⟪b i, x⟫_𝕜 • b i) ⊆ {i | 0 < r i} :=
-      fun i hi ↦ (norm_nonneg _).lt_of_ne fun h ↦ hi (by simp [r, ← h])
-    have h2 := (e.hasSum_iff (f := fun i : {i // 0 < r i} ↦ (r i : 𝕜) • ⟪b i, x⟫_𝕜 • b i)).2
-      ((hasSum_subtype_iff_of_support_subset hsub1).2 h1)
-    rw [← hasSum_subtype_iff_of_support_subset
-      (s := {n | 0 < TauCeti.decreasingRearrangement r n}) fun n hn ↦ ?_]
-    · convert h2 using 1
-      ext1 n
-      have hn : 0 < TauCeti.decreasingRearrangement r n := n.property
-      simp [hn, he]
-    · by_contra h
-      have h0 : TauCeti.decreasingRearrangement r n = 0 :=
-        (not_lt.1 h).antisymm (TauCeti.decreasingRearrangement_nonneg n)
-      exact hn (by simp [h0])
+    refine (TauCeti.hasSum_sumElim_zero_comp_subtype c.injective hc (fun i hi ↦ ?_) hsum).congr_fun
+      fun n ↦ ?_
+    · simp [((norm_nonneg _).eq_of_not_lt hi).symm, r]
+    · cases h : c n <;> simp [lam, φ, h]
 
 /-- **Existence of eigen-expansions.** A compact positive operator has an eigen-expansion whose
 eigenvalues are its approximation numbers. The space need not be complete. -/

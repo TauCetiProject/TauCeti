@@ -20,9 +20,6 @@ order, with multiplicities. It is padded by zeros when only finitely many values
 including for an empty index type. The characterization by finite superlevel sets avoids
 choosing an enumeration of the original index type.
 
-The positive entries of a family tending to zero along the cofinite filter correspond one-to-one
-to the positive terms of its rearrangement (`TauCeti.exists_equiv_eq_decreasingRearrangement`).
-
 For a family tending to zero along the cofinite filter, its rearrangement tends to zero
 and bounds every finite product, and every finite sum, by the product or sum of the same number
 of initial terms. This supplies ordered bounds for determinants with arbitrarily indexed rows, and
@@ -193,31 +190,6 @@ theorem setOf_lt_decreasingRearrangement {a : ℝ}
     obtain ⟨s, hsub, hs⟩ := exists_subset_card_eq (Nat.succ_le_of_lt hn)
     exact ⟨s, hs, fun i hi ↦ hfin.mem_toFinset.mp (hsub hi)⟩
 
-/-- If only finitely many entries exceed the nonnegative level `a`, then for every level `c` the
-family and its rearrangement have equally many entries in `(a, c]`. -/
-theorem ncard_setOf_lt_sdiff_setOf_lt_decreasingRearrangement {a c : ℝ} (ha : 0 ≤ a)
-    (hfin : {i | a < r i}.Finite) :
-    ({n | a < decreasingRearrangement r n} \ {n | c < decreasingRearrangement r n}).ncard =
-      ({i | a < r i} \ {i | c < r i}).ncard := by
-  rcases lt_or_ge c a with hca | hac
-  · rw [Set.sdiff_eq_empty.2 fun n hn ↦ hca.trans hn, Set.sdiff_eq_empty.2 fun i hi ↦ hca.trans hi,
-      Set.ncard_empty, Set.ncard_empty]
-  have hfin' : {i | c < r i}.Finite := hfin.subset fun i hi ↦ hac.trans_lt hi
-  have hsub : {n | c < decreasingRearrangement r n} ⊆ {n | a < decreasingRearrangement r n} :=
-    fun n hn ↦ hac.trans_lt hn
-  have hsub' : {i | c < r i} ⊆ {i | a < r i} := fun i hi ↦ hac.trans_lt hi
-  -- At a nonnegative level with finitely many entries above it, both superlevel sets have the
-  -- same number of elements.
-  have hcard {t : ℝ} (ht : 0 ≤ t) (htfin : {i | t < r i}.Finite) :
-      {n | t < decreasingRearrangement r n}.ncard = {i | t < r i}.ncard := by
-    rw [setOf_lt_decreasingRearrangement ht htfin, Set.ncard_eq_toFinset_card _ htfin]
-    simp [Set.ncard_eq_toFinset_card']
-  have hfinR : {n | a < decreasingRearrangement r n}.Finite := by
-    rw [setOf_lt_decreasingRearrangement ha hfin]
-    exact Set.finite_Iio _
-  rw [Set.ncard_sdiff' hsub hfinR, Set.ncard_sdiff hsub' hfin', hcard ha hfin,
-    hcard (ha.trans hac) hfin']
-
 /-- Discarding entries that are not positive does not change the rearrangement: restricting `r`
 to a set of indices containing every positive entry has the same rearrangement. -/
 theorem decreasingRearrangement_comp_subtypeVal {S : Set ι}
@@ -298,64 +270,6 @@ theorem tendsto_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) :
   filter_upwards [eventually_ge_atTop hfin.toFinset.card] with n hn
   exact (decreasingRearrangement_le_of_card_le (half_pos hε).le hn
     (fun i hi ↦ le_of_lt (lt_of_not_ge (by simpa using hi)))).trans_lt (half_lt_self hε)
-
-/-- The rearrangement of a family tending to zero takes every positive value with the same
-multiplicity as the family. -/
-theorem ncard_setOf_decreasingRearrangement_eq (hr : Tendsto r cofinite (𝓝 0)) {c : ℝ}
-    (hc : 0 < c) : {n | decreasingRearrangement r n = c}.ncard = {i | r i = c}.ncard := by
-  have hfin {a : ℝ} (ha : 0 < a) : {i | a < r i}.Finite :=
-    (hr.finite_setOf_le ha).subset fun _ hi ↦ le_of_lt hi
-  -- A threshold `a < c` without entries of the family in between.
-  obtain ⟨a, ha, hac, hgap⟩ : ∃ a, 0 < a ∧ a < c ∧ ∀ i, a < r i → c ≤ r i := by
-    have h1 : ∀ᶠ a in 𝓝[<] c, ∀ i ∈ {i | c / 2 < r i}, a < r i → c ≤ r i := by
-      refine ((hfin (half_pos hc)).eventually_all).2 fun i _ ↦ ?_
-      rcases lt_or_ge (r i) c with h | h
-      · filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds h)] with a ha h'
-        exact absurd h' (not_lt.2 (le_of_lt ha))
-      · exact Eventually.of_forall fun _ _ ↦ h
-    obtain ⟨a, h1, h2, h3⟩ := (h1.and (Ioo_mem_nhdsLT (half_lt_self hc))).exists
-    exact ⟨a, (half_pos hc).trans h2, h3, fun i hi ↦ h1 i (lt_trans h2 hi) hi⟩
-  have hseq : {n | decreasingRearrangement r n = c} =
-      {n | a < decreasingRearrangement r n} \ {n | c < decreasingRearrangement r n} := by
-    ext n
-    refine ⟨fun h ↦ ⟨hac.trans_eq (Eq.symm h), fun h' ↦ (ne_of_gt h') h⟩, fun ⟨h, h'⟩ ↦ ?_⟩
-    obtain ⟨i, hi⟩ := exists_eq_decreasingRearrangement hr (ha.trans h)
-    exact (not_lt.1 h').antisymm (hi ▸ hgap i (hi ▸ h))
-  have hfam : {i | r i = c} = {i | a < r i} \ {i | c < r i} := by
-    ext i
-    exact ⟨fun h ↦ ⟨hac.trans_eq (Eq.symm h), fun h' ↦ (ne_of_gt h') h⟩,
-      fun ⟨h, h'⟩ ↦ (not_lt.1 h').antisymm (hgap i h)⟩
-  rw [hseq, hfam, ncard_setOf_lt_sdiff_setOf_lt_decreasingRearrangement ha.le (hfin ha)]
-
-/-- **Enumeration in decreasing order.** The positive entries of a family tending to zero
-correspond one-to-one to the positive terms of its rearrangement, with equal values. Thus the
-rearrangement lists the positive entries in descending order, with multiplicity. -/
-theorem exists_equiv_eq_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) :
-    ∃ e : {n // 0 < decreasingRearrangement r n} ≃ {i // 0 < r i},
-      ∀ n, r (e n) = decreasingRearrangement r n := by
-  have hfib (c : ℝ) : Nonempty ({n : {n // 0 < decreasingRearrangement r n} //
-      decreasingRearrangement r n = c} ≃ {i : {i // 0 < r i} // r i = c}) := by
-    rcases le_or_gt c 0 with hc | hc
-    · have h1 : IsEmpty {n : {n // 0 < decreasingRearrangement r n} //
-          decreasingRearrangement r n = c} :=
-        ⟨fun n ↦ (n.val.property.trans_eq n.property).not_ge hc⟩
-      have h2 : IsEmpty {i : {i // 0 < r i} // r i = c} :=
-        ⟨fun i ↦ (i.val.property.trans_eq i.property).not_ge hc⟩
-      exact ⟨Equiv.equivOfIsEmpty _ _⟩
-    · have h := ncard_setOf_decreasingRearrangement_eq hr hc
-      have h1 : {i | r i = c}.Finite :=
-        (hr.finite_setOf_le hc).subset fun i hi ↦ ge_of_eq hi
-      have ht := tendsto_decreasingRearrangement hr
-      rw [← Nat.cofinite_eq_atTop] at ht
-      have h2 : {n | decreasingRearrangement r n = c}.Finite :=
-        (ht.finite_setOf_le hc).subset fun n hn ↦ ge_of_eq hn
-      have := h1.to_subtype
-      have := h2.to_subtype
-      obtain ⟨e⟩ := Finite.card_eq.1 h
-      exact ⟨(Equiv.subtypeSubtypeEquivSubtype fun h ↦ hc.trans_eq (Eq.symm h)).trans
-        (e.trans (Equiv.subtypeSubtypeEquivSubtype fun h ↦ hc.trans_eq (Eq.symm h)).symm)⟩
-  let e (c : ℝ) := (hfib c).some
-  exact ⟨Equiv.ofFiberEquiv e, fun n ↦ Equiv.ofFiberEquiv_map e n⟩
 
 /-- The entries of a finite set, listed in nonincreasing order, are bounded termwise by the
 rearrangement. -/
