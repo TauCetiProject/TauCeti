@@ -27,6 +27,8 @@ alone.
 
 ## Main results
 
+* `IsCyclic.sum_comp_orderOf`, and its additive counterpart: the sum of `f (orderOf τ)` over the
+  group is `∑ φ d • f d` over the divisors `d` of the group order.
 * `IsCyclic.card_filter_orderOf_eq_sum_totient`, and its additive counterpart: the count of
   elements whose order satisfies `p` is `∑ φ d` over the divisors `d` of the group order with
   `p d`.
@@ -70,6 +72,20 @@ open scoped Function -- for the `on` notation in `Pairwise (Nat.Coprime on a)`
 
 variable {α : Type*} [Group α] [Fintype α] [IsCyclic α]
 
+/-- **A sum over a finite cyclic group of a function of the order, grouped by order.** Each divisor
+`d` of the group order contributes its `φ d` elements of order exactly `d`. -/
+@[to_additive
+/-- **A sum over a finite additive cyclic group of a function of the order, grouped by order.** Each
+divisor `d` of the group order contributes its `φ d` elements of `addOrderOf` exactly `d`. -/]
+theorem IsCyclic.sum_comp_orderOf {M : Type*} [AddCommMonoid M] (f : ℕ → M) :
+    ∑ τ : α, f (orderOf τ) = ∑ d ∈ (Fintype.card α).divisors, φ d • f d := by
+  classical
+  rw [← sum_fiberwise_of_maps_to fun τ _ ↦
+    Nat.mem_divisors.2 ⟨orderOf_dvd_card (x := τ), Fintype.card_ne_zero⟩]
+  refine sum_congr rfl fun d hd ↦ ?_
+  rw [sum_congr rfl fun τ hτ ↦ by rw [(mem_filter.1 hτ).2], sum_const,
+    IsCyclic.card_orderOf_eq_totient (Nat.dvd_of_mem_divisors hd)]
+
 /-- **The elements of a cyclic group whose order satisfies `p`, counted by order.**
 Each divisor `d` of the group order contributes its `φ d` elements of order exactly `d`, and the
 condition `p (orderOf τ)` keeps precisely the divisors satisfying `p`. -/
@@ -81,21 +97,8 @@ exactly `d`, and the condition `p (addOrderOf τ)` keeps precisely the divisors 
 theorem IsCyclic.card_filter_orderOf_eq_sum_totient (p : ℕ → Prop) [DecidablePred p] :
     #{τ : α | p (orderOf τ)} =
       ∑ d ∈ {d ∈ (Fintype.card α).divisors | p d}, φ d := by
-  classical
-  calc #{τ : α | p (orderOf τ)}
-      -- Every element's order divides the group order, so selecting by `p` and selecting by
-      -- membership in the `p`-divisors keep the same elements.
-      = #{τ ∈ (Finset.univ : Finset α) | orderOf τ ∈ {d ∈ (Fintype.card α).divisors | p d}} := by
-        refine congrArg Finset.card (filter_congr fun τ _ ↦ ?_)
-        simp only [mem_filter, Nat.mem_divisors]
-        exact ⟨fun h ↦ ⟨⟨orderOf_dvd_card, Fintype.card_ne_zero⟩, h⟩, fun h ↦ h.2⟩
-    _ = ∑ d ∈ {d ∈ (Fintype.card α).divisors | p d},
-          #{τ ∈ (Finset.univ : Finset α) | orderOf τ = d} :=
-        (Finset.sum_card_fiberwise_eq_card_filter _ _ _).symm
-    _ = ∑ d ∈ {d ∈ (Fintype.card α).divisors | p d}, φ d := by
-        refine sum_congr rfl fun d hd ↦ ?_
-        rw [mem_filter, Nat.mem_divisors] at hd
-        exact IsCyclic.card_orderOf_eq_totient hd.1.1
+  rw [card_filter, sum_comp_orderOf fun d ↦ if p d then 1 else 0, sum_filter]
+  simp only [smul_eq_mul, mul_ite, mul_one, mul_zero]
 
 /-- **The elements of a cyclic group whose order is a multiple of `f`, counted by order.**
 The divisibility case of `IsCyclic.card_filter_orderOf_eq_sum_totient`. -/
