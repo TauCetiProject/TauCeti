@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.Lattice.FZToLattice
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.Ring
+import all TauCeti.Examples.Algebra.Cluster.LatticeSeed
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
@@ -45,38 +46,17 @@ private theorem fin2AltForm_skew (c : ℚ) (x y : Fin 2 → ℤ) :
   simp [Fin.sum_univ_two, zsmul_eq_mul]
   ring
 
-private theorem fin2UnitDetForm_den_eq_one (x y : Fin 2 → ℤ) :
-    (Matrix.toLinearMap₂' ℤ !![(0 : ℚ), 1; -1, 0] x y).den = 1 := by
-  have heq : Matrix.toLinearMap₂' ℤ !![(0 : ℚ), 1; -1, 0] x y =
-      ((x 0 * y 1 - x 1 * y 0 : ℤ) : ℚ) := by
-    rw [Matrix.toLinearMap₂'_apply]
-    simp [Fin.sum_univ_two, zsmul_eq_mul]
-    ring
-  rw [heq, Rat.den_intCast]
-
-private def fin2UnitDetDatum : SkewLatticeDatum (Fin 2 → ℤ) where
-  unfrozen := ⊤
-  unfrozen_saturated := by simp [Submodule.isClosed_saturation_iff]
-  dualSublattice := ⊤
-  dualSublattice_finiteIndex := by
-    rw [Submodule.top_toAddSubgroup]
-    infer_instance
-  form := Matrix.toLinearMap₂' ℤ !![(0 : ℚ), 1; -1, 0]
-  form_skew := fin2AltForm_skew 1
-  form_unfrozen_dualSublattice_den_eq_one {x y} _ _ := fin2UnitDetForm_den_eq_one x y
-  form_unfrozen_inf_dualSublattice_den_eq_one x {y} _ := fin2UnitDetForm_den_eq_one x y
-
 -- Signed mutation check on `Fin 2 → ℤ` with the determinant form and unit weights: positive
 -- mutation at `0` fixes `e₁`, and a second positive mutation at `0` sends `e₁` to `e₁ - e₀`.
 example :
-    let B : fin2UnitDetDatum.AdaptedBasis (Fin 2) :=
+    let B : determinantDatum.AdaptedBasis (Fin 2) :=
       { basis := Pi.basisFun ℤ (Fin 2)
         unfrozenIndex := Set.univ
         span_unfrozen := by rw [Set.image_univ, (Pi.basisFun ℤ (Fin 2)).span_eq]; rfl
         weight := fun _ ↦ 1
         weight_pos _ := zero_lt_one
         span_dualSublattice := by
-          rw [show fin2UnitDetDatum.dualSublattice = ⊤ from rfl]
+          rw [show determinantDatum.dualSublattice = ⊤ from rfl]
           simpa only [one_smul] using (Pi.basisFun ℤ (Fin 2)).span_eq }
     (B.mutate 0 (Set.mem_univ 0) 1).basis 1 = Pi.basisFun ℤ (Fin 2) 1 ∧
       ((B.mutate 0 (Set.mem_univ 0) 1).mutate 0 (by simp [B]) 1).basis 1 =
@@ -84,10 +64,8 @@ example :
   intro B
   have h10 : B.exchangeEntryInt 1 0 (Or.inr (Set.mem_univ 0)) = -1 := by
     apply Int.cast_injective (α := ℚ)
-    simp only [SkewLatticeDatum.AdaptedBasis.intCast_exchangeEntryInt,
-      SkewLatticeDatum.AdaptedBasis.exchangeEntry_def, B, fin2UnitDetDatum, Pi.basisFun_apply,
-      Matrix.toLinearMap₂'_single']
-    norm_num
+    simp [SkewLatticeDatum.AdaptedBasis.intCast_exchangeEntryInt,
+      SkewLatticeDatum.AdaptedBasis.exchangeEntry_def, B, determinantDatum, determinantForm]
   refine ⟨?_, ?_⟩
   · rw [B.mutate_basis_of_ne 0 (Set.mem_univ 0) 1 (by decide : (1 : Fin 2) ≠ 0), h10]
     simp [B]

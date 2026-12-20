@@ -94,10 +94,6 @@ private theorem gcd_natAbs_symmetrizer_dvd_symmetrizerLcm [Fintype K] [Nonempty 
   obtain ⟨k⟩ := ‹Nonempty K›
   exact (Finset.gcd_dvd (Finset.mem_univ k)).trans (M.natAbs_symmetrizer_dvd_symmetrizerLcm k)
 
-private theorem range_choose_eq {I K : Type*} {row : K ↪ I} (k : K)
-    (h : row k ∈ Set.range row) : h.choose = k :=
-  row.injective h.choose_spec
-
 private theorem mem_range_iff_of_reindex {I I' K K' : Type*} {row : K ↪ I} {row' : K' ↪ I'}
     (eI : I ≃ I') (eK : K ≃ K') (h : ∀ k, eI (row k) = row' (eK k)) (i : I) :
     eI i ∈ Set.range row' ↔ i ∈ Set.range row := by
@@ -115,14 +111,17 @@ private theorem symm_mem_range_iff_of_reindex {I I' K K' : Type*} {row : K ↪ I
 /-- The weights `d_k = L / s_k` on mutable indices and `d_j = 1` on frozen indices. -/
 def fzToLatticeWeight (M : ExchangeMatrix row) (i : I) : ℕ :=
   open scoped Classical in
-  if h : i ∈ Set.range row then M.symmetrizerLcm / (M.symmetrizer h.choose).natAbs else 1
+  if h : i ∈ Set.range row then
+    M.symmetrizerLcm /
+      (M.symmetrizer ((_root_.Equiv.ofInjective row row.injective).symm ⟨i, h⟩)).natAbs
+  else 1
 
 @[simp]
 theorem fzToLatticeWeight_row (M : ExchangeMatrix row) (k : K) :
     M.fzToLatticeWeight (row k) = M.symmetrizerLcm / (M.symmetrizer k).natAbs := by
   classical
   have h : row k ∈ Set.range row := ⟨k, rfl⟩
-  rw [fzToLatticeWeight, dite_eq_left h, range_choose_eq]
+  rw [fzToLatticeWeight, dite_eq_left h, _root_.Equiv.ofInjective_symm_apply]
 
 @[simp]
 theorem fzToLatticeWeight_of_notMem_range (M : ExchangeMatrix row) {i : I}
@@ -161,22 +160,25 @@ theorem gcd_fzToLatticeWeight_row [Fintype K] [Nonempty K] (M : ExchangeMatrix r
 
 private def fzToLatticeFormEntry (M : ExchangeMatrix row) (i j : I) : ℚ :=
   open scoped Classical in
-  if hi : i ∈ Set.range row then (M.matrix j hi.choose : ℚ) / (M.fzToLatticeWeight j : ℚ)
-  else if hj : j ∈ Set.range row then -(M.matrix i hj.choose : ℚ)
+  if hi : i ∈ Set.range row then
+    (M.matrix j ((_root_.Equiv.ofInjective row row.injective).symm ⟨i, hi⟩) : ℚ) /
+      (M.fzToLatticeWeight j : ℚ)
+  else if hj : j ∈ Set.range row then
+    -(M.matrix i ((_root_.Equiv.ofInjective row row.injective).symm ⟨j, hj⟩) : ℚ)
   else 0
 
 private theorem fzToLatticeFormEntry_row_left (M : ExchangeMatrix row) (k : K) (i : I) :
     M.fzToLatticeFormEntry (row k) i = (M.matrix i k : ℚ) / (M.fzToLatticeWeight i : ℚ) := by
   classical
   have h : row k ∈ Set.range row := ⟨k, rfl⟩
-  rw [fzToLatticeFormEntry, dite_eq_left h, range_choose_eq]
+  rw [fzToLatticeFormEntry, dite_eq_left h, _root_.Equiv.ofInjective_symm_apply]
 
 private theorem fzToLatticeFormEntry_of_notMem_range_left_row_right (M : ExchangeMatrix row)
     {i : I} (hi : i ∉ Set.range row) (k : K) :
     M.fzToLatticeFormEntry i (row k) = -(M.matrix i k : ℚ) := by
   classical
   have hk : row k ∈ Set.range row := ⟨k, rfl⟩
-  rw [fzToLatticeFormEntry, dite_eq_right hi, dite_eq_left hk, range_choose_eq]
+  rw [fzToLatticeFormEntry, dite_eq_right hi, dite_eq_left hk, _root_.Equiv.ofInjective_symm_apply]
 
 private theorem fzToLatticeWeight_mul_symmetrizer (M : ExchangeMatrix row) (k : K) :
     (M.fzToLatticeWeight (row k) : ℤ) * M.symmetrizer k = (M.symmetrizerLcm : ℤ) := by
