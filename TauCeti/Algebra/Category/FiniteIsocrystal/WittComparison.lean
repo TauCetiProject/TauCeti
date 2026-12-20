@@ -1,0 +1,156 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.WittVector.Isocrystal
+public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
+
+/-!
+# Finite isocrystals and Mathlib's `WittVector.Isocrystal`
+
+Let `k` be a perfect integral domain of characteristic `p` and `K(p, k)` the fraction ring of
+its Witt vectors. Let `σ` be an automorphism of `K(p, k)` over a coefficient ring `E` whose
+underlying ring homomorphism is the Witt vector Frobenius `φ(p, k)`. A finite-dimensional
+`WittVector.Isocrystal` is a finite isocrystal over `(K(p, k), σ)`, and the morphisms and the
+isomorphisms of the two notions agree.
+
+## Main definitions
+
+* `TauCeti.FiniteIsocrystal.ofWitt`: a finite-dimensional `WittVector.Isocrystal` as a finite
+  isocrystal over `(K(p, k), σ)`.
+* `TauCeti.FiniteIsocrystal.ofWittHom`, `TauCeti.FiniteIsocrystal.toWittHom`: the two
+  directions between `WittVector.IsocrystalHom` and morphisms of finite isocrystals.
+* `TauCeti.FiniteIsocrystal.ofWittIso`, `TauCeti.FiniteIsocrystal.toWittEquiv`: the two
+  directions between `WittVector.IsocrystalEquiv` and isomorphisms of finite isocrystals.
+
+## Main results
+
+* `TauCeti.FiniteIsocrystal.ofWittHom_bijective`: `ofWittHom` is a bijection, so the
+  comparison is fully faithful.
+* `TauCeti.FiniteIsocrystal.nonempty_equiv_iff_nonempty_iso`: two Witt isocrystals are
+  isomorphic as `WittVector.Isocrystal`s iff they are isomorphic as finite isocrystals.
+
+## References
+
+* L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
+  Astérisque 406 (2018), §8.2.3, Definition 8.2.5.
+-/
+
+public section
+
+open CategoryTheory
+open scoped Isocrystal
+
+universe u
+
+namespace TauCeti.FiniteIsocrystal
+
+variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [IsDomain k] [CharP k p]
+  [PerfectRing k p] {E : Type*} [CommRing E] [Algebra E K(p, k)]
+  (σ : K(p, k) ≃ₐ[E] K(p, k)) (hσ : (σ : K(p, k) →+* K(p, k)) = φ(p, k))
+  {V V' : Type u} [AddCommGroup V] [WittVector.Isocrystal p k V] [Module.Finite K(p, k) V]
+  [AddCommGroup V'] [WittVector.Isocrystal p k V'] [Module.Finite K(p, k) V']
+
+variable (V) in
+/-- A finite-dimensional `WittVector.Isocrystal` is a finite isocrystal over `(K(p, k), σ)` when
+`σ` has underlying ring homomorphism `φ(p, k)`. -/
+noncomputable abbrev ofWitt : FiniteIsocrystal.{u} σ :=
+  of σ V
+    { toFun := WittVector.Isocrystal.frobenius p k (V := V)
+      map_add' := map_add (WittVector.Isocrystal.frobenius p k (V := V))
+      map_smul' := fun c x => by
+        rw [RingHom.congr_fun hσ c]
+        exact map_smulₛₗ (WittVector.Isocrystal.frobenius p k (V := V)) c x }
+    (WittVector.Isocrystal.frobenius p k (V := V)).bijective
+
+/-- The Frobenius of `ofWitt σ hσ V` is the Frobenius `Φ(p, k)` of `V`. -/
+@[simp]
+theorem ofWitt_frobenius (x : V) :
+    (ofWitt σ hσ V).frobenius x = Φ(p, k) x := (rfl)
+
+/-- A morphism of `WittVector.Isocrystal`s is a morphism of the associated finite isocrystals. -/
+noncomputable def ofWittHom (f : V →ᶠⁱ[p, k] V') : ofWitt σ hσ V ⟶ ofWitt σ hσ V' :=
+  ofHom f.toLinearMap fun x => (f.frob_equivariant x).symm
+
+/-- A morphism of the finite isocrystals associated to `WittVector.Isocrystal`s is a morphism of
+`WittVector.Isocrystal`s. -/
+def toWittHom (g : ofWitt σ hσ V ⟶ ofWitt σ hσ V') : V →ᶠⁱ[p, k] V' where
+  toLinearMap := g.hom
+  frob_equivariant x := (g.hom_frobenius x).symm
+
+@[simp]
+theorem hom_ofWittHom (f : V →ᶠⁱ[p, k] V') : (ofWittHom σ hσ f).hom = f.toLinearMap := by
+  simp [ofWittHom]
+
+@[simp]
+theorem toLinearMap_toWittHom (g : ofWitt σ hσ V ⟶ ofWitt σ hσ V') :
+    (toWittHom σ hσ g).toLinearMap = g.hom := (rfl)
+
+@[simp]
+theorem toWittHom_ofWittHom (f : V →ᶠⁱ[p, k] V') :
+    toWittHom σ hσ (ofWittHom σ hσ f) = f := (rfl)
+
+@[simp]
+theorem ofWittHom_toWittHom (g : ofWitt σ hσ V ⟶ ofWitt σ hσ V') :
+    ofWittHom σ hσ (toWittHom σ hσ g) = g := (rfl)
+
+/-- The comparison from `WittVector.IsocrystalHom` to morphisms of finite isocrystals is a
+bijection. -/
+theorem ofWittHom_bijective :
+    Function.Bijective (ofWittHom σ hσ (V := V) (V' := V')) :=
+  Function.bijective_iff_has_inverse.mpr
+    ⟨toWittHom σ hσ, toWittHom_ofWittHom σ hσ, ofWittHom_toWittHom σ hσ⟩
+
+/-- An isomorphism of `WittVector.Isocrystal`s is an isomorphism of the associated finite
+isocrystals. -/
+noncomputable def ofWittIso (e : V ≃ᶠⁱ[p, k] V') : ofWitt σ hσ V ≅ ofWitt σ hσ V' :=
+  isoMk e.toLinearEquiv fun x => (e.frob_equivariant x).symm
+
+/-- An isomorphism of the finite isocrystals associated to `WittVector.Isocrystal`s is an
+isomorphism of `WittVector.Isocrystal`s. -/
+noncomputable def toWittEquiv (i : ofWitt σ hσ V ≅ ofWitt σ hσ V') : V ≃ᶠⁱ[p, k] V' where
+  toLinearEquiv := LinearEquiv.ofBijective i.hom.hom
+    ((FiniteIsocrystal.isIso_iff_bijective i.hom).mp i.isIso_hom)
+  frob_equivariant x := by
+    simp only [LinearEquiv.ofBijective_apply]
+    exact (i.hom.hom_frobenius x).symm
+
+@[simp]
+theorem hom_hom_ofWittIso (e : V ≃ᶠⁱ[p, k] V') :
+    (ofWittIso σ hσ e).hom.hom = e.toLinearEquiv.toLinearMap := by
+  simp [ofWittIso]
+
+@[simp]
+theorem inv_hom_ofWittIso (e : V ≃ᶠⁱ[p, k] V') :
+    (ofWittIso σ hσ e).inv.hom = e.toLinearEquiv.symm.toLinearMap := by
+  simp [ofWittIso]
+
+@[simp]
+theorem toLinearEquiv_toWittEquiv_apply (i : ofWitt σ hσ V ≅ ofWitt σ hσ V') (x : V) :
+    (toWittEquiv σ hσ i).toLinearEquiv x = i.hom.hom x := by
+  simp [toWittEquiv]
+
+@[simp]
+theorem toWittEquiv_ofWittIso (e : V ≃ᶠⁱ[p, k] V') :
+    toWittEquiv σ hσ (ofWittIso σ hσ e) = e := by
+  obtain ⟨e, he⟩ := e
+  simp only [toWittEquiv]
+  congr 1
+  ext x
+  simp [ofWittIso]
+
+@[simp]
+theorem ofWittIso_toWittEquiv (i : ofWitt σ hσ V ≅ ofWitt σ hσ V') :
+    ofWittIso σ hσ (toWittEquiv σ hσ i) = i :=
+  Iso.ext (hom_ext (LinearMap.ext fun x => by simp [ofWittIso]))
+
+/-- Two finite-dimensional `WittVector.Isocrystal`s are isomorphic as `WittVector.Isocrystal`s
+iff the associated finite isocrystals are isomorphic. -/
+theorem nonempty_equiv_iff_nonempty_iso :
+    Nonempty (V ≃ᶠⁱ[p, k] V') ↔ Nonempty (ofWitt σ hσ V ≅ ofWitt σ hσ V') :=
+  ⟨fun ⟨e⟩ => ⟨ofWittIso σ hσ e⟩, fun ⟨i⟩ => ⟨toWittEquiv σ hσ i⟩⟩
+
+end TauCeti.FiniteIsocrystal
