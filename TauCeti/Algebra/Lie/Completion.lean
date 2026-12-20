@@ -145,8 +145,9 @@ private theorem completionProjection_apply (k : ℕ) (x : completion I hI) :
 /-- A representative of the underlying module projection also represents the Lie projection. -/
 theorem completionProjection_eq_mk_of_limπ_eq (k : ℕ) {x : completion I hI} {a : L}
     (h : (ModuleTower.quotients Js hs).limπ k x = ModuleTower.quotientsπ Js hs k a) :
-    completionProjection I hI k x = LieSubmodule.Quotient.mk a :=
-  (congrArg (quotientEquiv I hI k) h).trans (quotientEquiv_π I hI k a)
+    completionProjection I hI k x = LieSubmodule.Quotient.mk a := by
+  rw [completionProjection_apply, projectionLinear, LinearMap.comp_apply, h]
+  exact quotientEquiv_π I hI k a
 
 /-- Completed Lie elements are determined by their quotient projections. -/
 @[ext]
