@@ -19,9 +19,10 @@ finite set `ι`. The groups `G(s)` and `G(-s)` have the same elements
 multiplier of `g⁻` is the conjugate of that of `g`, twisted by the splitting character at the
 determinant: `conj Δ(g⁻) = υ(det g) Δ(g)`.
 
-At an infinite place `w`, the Fock multiplier of `g⁻` is the conjugate determinant of the block
-`g₊₊` of sign `+1`, which is `det g_w · conj (det g₋₋)` by Jacobi's identity
-(`TauCeti.Fock.det_negBlock_neg`, `TauCeti.Fock.det_posBlock`). At the finite places the multiplier
+At an infinite place `w`, the Fock multiplier of `g⁻` is `conj (det g₊₊)`, the conjugate
+determinant of the block `g₊₊` of sign `+1`, and Jacobi's identity gives
+`det g₊₊ = det g_w · conj (det g₋₋)` (`TauCeti.Fock.det_negBlock_neg`,
+`TauCeti.Fock.det_posBlock`). At the finite places the multiplier
 is kept and `conj Δ_f(g) = υ_f(det g) Δ_f(g)`
 (`TauCeti.WeilData.finitePart_upsilon_det_mul_finMultiplier`). The infinite factors `det g_w` have
 modulus one, so their product with `υ_f(det g)` is `υ(det g)`.
