@@ -18,9 +18,16 @@ unitary characters the ratios can be read on the inverse characters. Neither for
 point `1` when `n ≥ 1`.
 
 The normalization is that of `New.Data.CriticalPair.isTameFor_mul_and_lValueProd_eq` in
-[lsernau/grh-lean, New/Determinant/Chain/Moduli.lean][short-proof].
+[lsernau/grh-lean, New/Determinant/Chain/Moduli.lean][short-proof]. The single-step factor
+`lSharp`, the step recursion `lValueProd_succ`, and the integer-indexed extension `lValueProdInt`
+follow `New.Exchange.lSharp`, `New.Exchange.lValueProd_succ`, `New.Exchange.lValueProdInt`,
+`New.Exchange.lValueProdInt_pos`, `New.Exchange.lValueProdInt_succ`, and
+`New.Exchange.lValueProdInt_neg` in
+[lsernau/grh-lean, Lib/SiegelWeil/Tower/FiniteTateIntegral.lean][tate-proof]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Chain/Moduli.lean
+[tate-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean
 -/
 
 public noncomputable section
@@ -104,5 +111,123 @@ theorem lValueProd_union_eq_mul_prod_div_inverse (χ : Grossencharacter K 𝔪)
   simpa only [← Complex.ofReal_natCast, χ.norm_lFunctionC_inverse_of_idealShift_eq_zero hχ,
     ψ.norm_lFunctionC_inverse_of_idealShift_eq_zero hψ] using
     χ.lValueProd_union_eq_mul_prod_div ψ S T n hnz
+
+/-- The single-step factor `‖L(x, χ)‖ · ∏_{v ∈ S} N(v) ^ (x - 1/2)` associated with a real
+argument `x` and a finite set of primes `S`. At `x = n + 1`, its square multiplies
+`lValueProd S n` to give `lValueProd S (n + 1)`. -/
+def lSharp (χ : Grossencharacter K 𝔪) (S : Finset (HeightOneSpectrum (𝓞 K))) (x : ℝ) : ℝ :=
+  ‖χ.lFunctionC (x : ℂ)‖ * ∏ v ∈ S, (v.asIdeal.absNorm : ℝ) ^ (x - 1 / 2)
+
+/-- The defining formula of `lSharp`. -/
+theorem lSharp_def (χ : Grossencharacter K 𝔪) (S : Finset (HeightOneSpectrum (𝓞 K))) (x : ℝ) :
+    χ.lSharp S x = ‖χ.lFunctionC (x : ℂ)‖ * ∏ v ∈ S, (v.asIdeal.absNorm : ℝ) ^ (x - 1 / 2) :=
+  (rfl)
+
+/-- The single-step factor `lSharp` is nonnegative. -/
+theorem lSharp_nonneg (χ : Grossencharacter K 𝔪) (S : Finset (HeightOneSpectrum (𝓞 K))) (x : ℝ) :
+    0 ≤ χ.lSharp S x :=
+  mul_nonneg (norm_nonneg _) (prod_nonneg fun _ _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _)
+
+/-- The single-step factor `lSharp` is positive precisely when `χ.lFunctionC x ≠ 0`. -/
+theorem lSharp_pos_iff (χ : Grossencharacter K 𝔪) (S : Finset (HeightOneSpectrum (𝓞 K))) (x : ℝ) :
+    0 < χ.lSharp S x ↔ χ.lFunctionC (x : ℂ) ≠ 0 := by
+  have hS : 0 < ∏ v ∈ S, (v.asIdeal.absNorm : ℝ) ^ (x - 1 / 2) :=
+    prod_pos fun v _ ↦ Real.rpow_pos_of_pos (by exact_mod_cast v.one_lt_absNorm.pos) _
+  rw [lSharp_def, mul_pos_iff_of_pos_right hS, norm_pos_iff]
+
+/-- Inverting a unitary character preserves `lSharp`. -/
+@[simp] theorem lSharp_inverse (χ : Grossencharacter K 𝔪)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) (x : ℝ) (hχ : χ.idealShift = 0) :
+    χ.inverse.lSharp S x = χ.lSharp S x := by
+  rw [lSharp_def, lSharp_def, χ.norm_lFunctionC_inverse_of_idealShift_eq_zero hχ x]
+
+/-- Step recursion for the normalized L-value product:
+`lValueProd S (n + 1) = lSharp S (n + 1) ^ 2 * lValueProd S n`. -/
+theorem lValueProd_succ (χ : Grossencharacter K 𝔪) (S : Finset (HeightOneSpectrum (𝓞 K)))
+    (n : ℕ) :
+    χ.lValueProd S (n + 1) = χ.lSharp S (n + 1) ^ 2 * χ.lValueProd S n := by
+  let Q : ℝ := ∏ v ∈ S, (v.asIdeal.absNorm : ℝ)
+  have hQ_nonneg : 0 ≤ Q := prod_nonneg fun _ _ ↦ Nat.cast_nonneg _
+  have hQ_rpow :
+      (∏ v ∈ S, (v.asIdeal.absNorm : ℝ) ^ (((n : ℝ) + 1) - 1 / 2)) =
+        Q ^ (((n : ℝ) + 1) - 1 / 2) :=
+    Real.finsetProd_rpow S _ (fun _ _ ↦ Nat.cast_nonneg _) _
+  have hQ_sq : (Q ^ (((n : ℝ) + 1) - 1 / 2)) ^ 2 = Q ^ (2 * n + 1) := by
+    rw [← Real.rpow_mul_natCast hQ_nonneg, ← Real.rpow_natCast]
+    congr 1
+    push_cast
+    ring
+  rw [lValueProd_def, lValueProd_def, lSharp_def, hQ_rpow, mul_pow, hQ_sq,
+    Finset.prod_Icc_succ_top (Nat.succ_pos n)]
+  have h_pow : Q ^ ((n + 1) ^ 2) = Q ^ (2 * n + 1) * Q ^ (n ^ 2) := by
+    rw [← pow_add]
+    congr 1
+    ring
+  simp only [Q] at h_pow ⊢
+  rw [h_pow]
+  push_cast
+  ring
+
+/-- The integer-indexed extension of `lValueProd`, defined by
+`lValueProdInt S e = lValueProd S e.toNat / lValueProd S (-e).toNat`, so that
+`lValueProdInt S (-e) = (lValueProdInt S e)⁻¹`. -/
+def lValueProdInt (χ : Grossencharacter K 𝔪) (S : Finset (HeightOneSpectrum (𝓞 K))) (e : ℤ) :
+    ℝ :=
+  χ.lValueProd S e.toNat / χ.lValueProd S (-e).toNat
+
+/-- The defining formula of `lValueProdInt`. -/
+theorem lValueProdInt_def (χ : Grossencharacter K 𝔪) (S : Finset (HeightOneSpectrum (𝓞 K)))
+    (e : ℤ) :
+    χ.lValueProdInt S e = χ.lValueProd S e.toNat / χ.lValueProd S (-e).toNat :=
+  (rfl)
+
+/-- The integer-indexed normalized product at `0` is `1`. -/
+@[simp] theorem lValueProdInt_zero (χ : Grossencharacter K 𝔪)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) :
+    χ.lValueProdInt S 0 = 1 := by
+  simp [lValueProdInt_def]
+
+/-- At a nonnegative integer `n`, `lValueProdInt S n` agrees with `lValueProd S n`. -/
+@[simp] theorem lValueProdInt_natCast (χ : Grossencharacter K 𝔪)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) (n : ℕ) :
+    χ.lValueProdInt S n = χ.lValueProd S n := by
+  simp [lValueProdInt_def]
+
+/-- Negating the integer index inverts `lValueProdInt`. -/
+@[simp] theorem lValueProdInt_neg (χ : Grossencharacter K 𝔪)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) (e : ℤ) :
+    χ.lValueProdInt S (-e) = (χ.lValueProdInt S e)⁻¹ := by
+  rw [lValueProdInt_def, lValueProdInt_def, neg_neg, inv_div]
+
+/-- Inverting a unitary character preserves `lValueProdInt`. -/
+@[simp] theorem lValueProdInt_inverse (χ : Grossencharacter K 𝔪)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) (e : ℤ) (hχ : χ.idealShift = 0) :
+    χ.inverse.lValueProdInt S e = χ.lValueProdInt S e := by
+  simp [lValueProdInt_def, hχ]
+
+/-- The integer-indexed normalized product is positive precisely when none of the L-values at
+`1, …, |e|` vanishes. -/
+theorem lValueProdInt_pos_iff (χ : Grossencharacter K 𝔪)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) (e : ℤ) :
+    0 < χ.lValueProdInt S e ↔ ∀ j ∈ Icc 1 e.natAbs, χ.lFunctionC (j : ℂ) ≠ 0 := by
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg e <;> simp [lValueProd_pos_iff]
+
+/-- Upward recursion for `lValueProdInt` on nonnegative integers. -/
+theorem lValueProdInt_succ (χ : Grossencharacter K 𝔪) (S : Finset (HeightOneSpectrum (𝓞 K)))
+    (n : ℕ) :
+    χ.lValueProdInt S (n + 1) = χ.lSharp S (n + 1) ^ 2 * χ.lValueProdInt S n := by
+  rw [← Nat.cast_add_one, lValueProdInt_natCast, lValueProdInt_natCast, lValueProd_succ]
+
+/-- Downward recursion for `lValueProdInt` on nonpositive integers: when `L(n + 1, χ) ≠ 0`,
+`lValueProdInt S (-n) = lSharp S (n + 1) ^ 2 * lValueProdInt S (-(n + 1))`. -/
+theorem lValueProdInt_neg_natCast_eq_mul (χ : Grossencharacter K 𝔪)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) (n : ℕ)
+    (hnz : χ.lFunctionC ((n + 1 : ℕ) : ℂ) ≠ 0) :
+    χ.lValueProdInt S (-n) = χ.lSharp S (n + 1) ^ 2 * χ.lValueProdInt S (-(n + 1 : ℕ)) := by
+  have hpos : 0 < χ.lSharp S (n + 1) ^ 2 := by
+    have h := (χ.lSharp_pos_iff S (n + 1)).2 (by push_cast at hnz ⊢; exact hnz)
+    exact pow_pos h 2
+  rw [lValueProdInt_neg, lValueProdInt_neg, Nat.cast_add_one, lValueProdInt_succ, mul_inv,
+    mul_inv_cancel_left₀ hpos.ne']
 
 end TauCeti.LFunctions.Grossencharacter
