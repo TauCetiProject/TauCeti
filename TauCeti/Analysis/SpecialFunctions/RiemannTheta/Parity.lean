@@ -33,13 +33,14 @@ exactly `2^{g−1}(2^g + 1)` of the functions `θ[a/2, b/2](·|Ω)` are even.
   for integer vectors `a, b`.
 * `TauCeti.riemannThetaChar_neg`: the same for `a, b ∈ {0, 1}^g`, with the sign
   `(−1)^{∑ aᵢbᵢ}`.
-* `TauCeti.riemannThetaChar_zero_eq_zero_of_odd`: the odd theta constants vanish.
+* `TauCeti.riemannThetaChar_zero_eq_zero_of_odd`: the odd theta constants `θ[a/2, b/2](0|Ω)`,
+  for integer vectors `a, b` with `a·b` odd, vanish.
 * `TauCeti.card_even_halfCharacteristics`, `TauCeti.card_odd_halfCharacteristics`: the numbers of
   even and odd characteristics.
 * `TauCeti.exists_riemannThetaChar_ne_zero`: a theta function with characteristic does not vanish
   identically when the quadratic form of `Im Ω` is positive.
-* `TauCeti.riemannThetaChar_neg_eq_iff_even`: for such `Ω`, `θ[a/2, b/2](·|Ω)` is even exactly when
-  `a·b` is even.
+* `TauCeti.riemannThetaChar_neg_eq_iff_even`: for such `Ω` and integer vectors `a, b`,
+  `θ[a/2, b/2](·|Ω)` is even exactly when `a·b` is even.
 * `TauCeti.card_even_riemannThetaChar`: for `g ≥ 1` exactly `2^{g−1}(2^g + 1)` of the functions
   `θ[a/2, b/2](·|Ω)`, `a, b ∈ {0, 1}^g`, are even.
 
@@ -81,8 +82,8 @@ theorem riemannThetaChar_neg_neg (a b : ι → ℝ) (z : ι → ℂ) (Ω : Matri
   simp only [Equiv.neg_apply, riemannThetaCharTerm_def, hu, hw, mulVec_neg, neg_dotProduct,
     dotProduct_neg, neg_neg]
 
-/-- Shifting the characteristic by integer vectors `m, m′` multiplies the theta function by a
-root of unity in the first entry only:
+/-- Shifting the characteristic by integer vectors `m, m′` multiplies the theta function by
+`e^{2πi a·m′}`; the shift `m` of the first entry contributes no factor:
 `θ[a + m, b + m′](z|Ω) = e^{2πi a·m′} θ[a, b](z|Ω)`, for every matrix `Ω`. -/
 theorem riemannThetaChar_add_int (a b : ι → ℝ) (m m' : ι → ℤ) (z : ι → ℂ) (Ω : Matrix ι ι ℂ) :
     riemannThetaChar (fun i ↦ a i + m i) (fun i ↦ b i + m' i) z Ω =
@@ -146,18 +147,16 @@ theorem riemannThetaChar_neg (a b : ι → Fin 2) (z : ι → ℂ) (Ω : Matrix 
       (-1) ^ (∑ i, (a i : ℕ) * (b i : ℕ)) *
         riemannThetaChar (fun i ↦ (a i : ℝ) / 2) (fun i ↦ (b i : ℝ) / 2) z Ω := by
   have h := riemannThetaChar_neg_int_div_two (fun i ↦ (a i : ℤ)) (fun i ↦ (b i : ℤ)) z Ω
-  have hab : ((fun i ↦ ((a i : ℕ) : ℤ)) ⬝ᵥ fun i ↦ ((b i : ℕ) : ℤ)) =
-      ((∑ i, (a i : ℕ) * (b i : ℕ) : ℕ) : ℤ) := by
-    simp only [dotProduct, Nat.cast_sum, Nat.cast_mul]
-  simpa only [hab, zpow_natCast, Int.cast_natCast] using h
+  simpa only [dotProduct, ← Nat.cast_mul, ← Nat.cast_sum, zpow_natCast, Int.cast_natCast] using h
 
-/-- The **odd theta constants vanish**: for `a, b ∈ {0, 1}^g` with `a·b` odd,
-`θ[a/2, b/2](0|Ω) = 0`, for every matrix `Ω` (Freitag, Ch. VII, Lemma 7.1). -/
-theorem riemannThetaChar_zero_eq_zero_of_odd {a b : ι → Fin 2}
-    (hab : Odd (∑ i, (a i : ℕ) * (b i : ℕ))) (Ω : Matrix ι ι ℂ) :
+/-- The **odd theta constants vanish**: for integer vectors `a, b` with `a·b` odd,
+`θ[a/2, b/2](0|Ω) = 0`, for every matrix `Ω` (Freitag, Ch. VII, Lemma 7.1, which takes
+`aᵢ, bᵢ ∈ {0, 1}`). -/
+theorem riemannThetaChar_zero_eq_zero_of_odd {a b : ι → ℤ} (hab : Odd (a ⬝ᵥ b))
+    (Ω : Matrix ι ι ℂ) :
     riemannThetaChar (fun i ↦ (a i : ℝ) / 2) (fun i ↦ (b i : ℝ) / 2) 0 Ω = 0 := by
-  have h := riemannThetaChar_neg a b 0 Ω
-  rw [neg_zero, hab.neg_one_pow, neg_one_mul] at h
+  have h := riemannThetaChar_neg_int_div_two a b 0 Ω
+  rw [neg_zero, hab.neg_one_zpow, neg_one_mul] at h
   exact CharZero.eq_neg_self_iff.mp h
 
 /-! ### Counting even and odd characteristics -/
@@ -251,12 +250,12 @@ private theorem riemannThetaCharTerm_ofReal (a b : ι → ℝ) (Ω : Matrix ι �
   ring
 
 /-- A theta function with characteristic **does not vanish identically** when the quadratic form
-of `Im Ω` is positive on nonzero real vectors, in particular on the Siegel upper half space:
-on real `z` it is `e^{2πi a·z}` times an absolutely convergent Fourier series on the unit torus
-whose coefficients are the nonzero terms `θ[a, b]` has at `z = 0`. -/
+of `Im Ω` is positive on nonzero real vectors, in particular on the Siegel upper half space. -/
 theorem exists_riemannThetaChar_ne_zero (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
     (hΩ : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x)) :
     ∃ z, riemannThetaChar a b z Ω ≠ 0 := by
+  -- On real `z`, `θ[a, b]` is `e^{2πi a·z}` times an absolutely convergent Fourier series on the
+  -- unit torus, whose coefficients are the nonzero terms of `θ[a, b]` at `z = 0`.
   by_contra! h
   have hzero (y : UnitAddTorus ι) :
       ∑' n, riemannThetaCharTerm a b 0 Ω n • UnitAddTorus.mFourier n y = 0 := by
@@ -269,29 +268,26 @@ theorem exists_riemannThetaChar_ne_zero (a b : ι → ℝ) {Ω : Matrix ι ι �
     exact hx
   have h0 := UnitAddTorus.mFourierCoeff_tsum_smul_mFourier
     (summable_norm_riemannThetaCharTerm a b 0 hΩ) 0
-  rw [funext hzero] at h0
-  have hc : riemannThetaCharTerm a b 0 Ω 0 = 0 := by
-    rw [← h0]
-    simp [UnitAddTorus.mFourierCoeff]
-  rw [riemannThetaCharTerm_def] at hc
-  exact exp_ne_zero _ hc
+  rw [funext hzero, ← Pi.zero_def, UnitAddTorus.mFourierCoeff_zero, riemannThetaCharTerm_def] at h0
+  exact exp_ne_zero _ h0.symm
 
 /-! ### Even theta functions -/
 
 /-- When the quadratic form of `Im Ω` is positive on nonzero real vectors, in particular on the
-Siegel upper half space, the theta function `θ[a/2, b/2](·|Ω)` with `a, b ∈ {0, 1}^g` is even
-exactly when `a·b` is even; for odd `a·b` it is odd and not identically zero. -/
-theorem riemannThetaChar_neg_eq_iff_even (a b : ι → Fin 2) {Ω : Matrix ι ι ℂ}
+Siegel upper half space, the theta function `θ[a/2, b/2](·|Ω)` with integer vectors `a, b` is even
+exactly when `a·b` is even. -/
+theorem riemannThetaChar_neg_eq_iff_even (a b : ι → ℤ) {Ω : Matrix ι ι ℂ}
     (hΩ : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x)) :
     (∀ z, riemannThetaChar (fun i ↦ (a i : ℝ) / 2) (fun i ↦ (b i : ℝ) / 2) (-z) Ω =
       riemannThetaChar (fun i ↦ (a i : ℝ) / 2) (fun i ↦ (b i : ℝ) / 2) z Ω) ↔
-        Even (∑ i, (a i : ℕ) * (b i : ℕ)) := by
-  refine ⟨fun h ↦ ?_, fun hab z ↦ by rw [riemannThetaChar_neg, hab.neg_one_pow, one_mul]⟩
+        Even (a ⬝ᵥ b) := by
+  refine ⟨fun h ↦ ?_, fun hab z ↦ by
+    rw [riemannThetaChar_neg_int_div_two, hab.neg_one_zpow, one_mul]⟩
   by_contra hab
   obtain ⟨z, hz⟩ := exists_riemannThetaChar_ne_zero (fun i ↦ (a i : ℝ) / 2)
     (fun i ↦ (b i : ℝ) / 2) hΩ
   have hz' := h z
-  rw [riemannThetaChar_neg, (Nat.not_even_iff_odd.1 hab).neg_one_pow, neg_one_mul,
+  rw [riemannThetaChar_neg_int_div_two, (Int.not_even_iff_odd.1 hab).neg_one_zpow, neg_one_mul,
     eq_comm, CharZero.eq_neg_self_iff] at hz'
   exact hz hz'
 
@@ -305,7 +301,9 @@ theorem card_even_riemannThetaChar [Nonempty ι] {Ω : Matrix ι ι ℂ}
           riemannThetaChar (fun i ↦ (ab.1 i : ℝ) / 2) (fun i ↦ (ab.2 i : ℝ) / 2) z Ω} =
       2 ^ (Fintype.card ι - 1) * (2 ^ Fintype.card ι + 1) := by
   rw [← card_even_halfCharacteristics ι]
-  exact Nat.card_congr (Equiv.subtypeEquivRight fun ab ↦
-    riemannThetaChar_neg_eq_iff_even ab.1 ab.2 hΩ)
+  refine Nat.card_congr (Equiv.subtypeEquivRight fun ab ↦ ?_)
+  simpa only [dotProduct, ← Nat.cast_mul, ← Nat.cast_sum, Int.even_natCast,
+    Int.cast_natCast] using
+    riemannThetaChar_neg_eq_iff_even (fun i ↦ (ab.1 i : ℤ)) (fun i ↦ (ab.2 i : ℤ)) hΩ
 
 end TauCeti
