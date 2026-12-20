@@ -10,7 +10,6 @@ public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Map
 -- A polygonal path is indexed by the supports. The wall fields compute here so that
 -- restriction along the surviving indices has exactly the mapped support family.
 import all TauCeti.Geometry.ScatteringDiagram.DirectedWall.Map
-import TauCeti.Analysis.Normed.Affine.Generic
 import TauCeti.Geometry.ScatteringDiagram.Path.Restriction.Consistency
 
 /-!
