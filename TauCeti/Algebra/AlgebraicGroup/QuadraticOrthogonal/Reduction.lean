@@ -132,6 +132,14 @@ theorem reducedPointsHom_reducedPointsMulEquiv_symm_apply [IsReduced A]
     reducedPointsHom k n q A ((reducedPointsMulEquiv k n q A).symm g) = g := by
   rw [← reducedPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
 
+/-- Over a reduced algebra, lifting the matrix of a point of `O(q)_red` recovers the point. -/
+@[simp↓]
+theorem reducedPointsMulEquiv_symm_reducedPointsHom [IsReduced A]
+    (p : HopfAlgebra.points (R := k) (H := reducedCoordinateHopfAlgebra k n q)
+      (CommAlgCat.of k A)) :
+    (reducedPointsMulEquiv k n q A).symm (reducedPointsHom k n q A p) = p := by
+  rw [← reducedPointsMulEquiv_apply, MulEquiv.symm_apply_apply]
+
 /-! ### Change of basis -/
 
 section Congruence
