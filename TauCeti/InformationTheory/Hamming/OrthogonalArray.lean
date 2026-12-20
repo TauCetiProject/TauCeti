@@ -61,27 +61,9 @@ theorem sum_eq_mul_sum_of_mem_juntaSpan_iff {R : Type*} [Semiring R]
         simpa only [Pi.smul_apply, smul_eq_mul, ← mul_sum, mul_assoc] using hg (r * a)
     simpa only [one_mul] using hmul 1
 
-/-- If every pattern on a fixed coordinate set occurs equally often, its count times
-the number of words equals the size of the sample times the size of a cylinder. -/
-theorem _root_.Finset.card_filter_mul_card_fun_of_uniform (S : Finset ι) (Y : Finset (ι → α))
-    (h : ∀ u v : ι → α, #{y ∈ Y | ∀ i ∈ S, y i = u i} = #{y ∈ Y | ∀ i ∈ S, y i = v i})
-    (u : ι → α) :
-    #{y ∈ Y | ∀ i ∈ S, y i = u i} * Fintype.card (ι → α) =
-      #Y * Fintype.card α ^ (Fintype.card ι - #S) := by
-  have hc (y : ι → α) :
-      #{v : ι → α | ∀ i ∈ S, y i = v i} = Fintype.card α ^ (Fintype.card ι - #S) := by
-    simpa only [eq_comm] using S.card_filter_forall_mem_eq_pow y
-  calc
-    _ = ∑ v : ι → α, #{y ∈ Y | ∀ i ∈ S, y i = v i} := by
-      rw [sum_const_nat (fun v _ ↦ h v u), card_univ, Nat.mul_comm]
-    _ = ∑ y ∈ Y, #{v : ι → α | ∀ i ∈ S, y i = v i} := by
-      simp only [card_eq_sum_ones, sum_filter]
-      exact sum_comm
-    _ = _ := sum_const_nat fun y _ ↦ hc y
-
 /-- For strength at most the word length, uniform pattern counts are equivalent to
 the scaled sum identity on the junta space. This includes the empty sample. -/
-theorem sum_eq_density_mul_sum_of_mem_juntaSpan_iff {R : Type*} [Field R] [CharZero R]
+theorem sum_eq_density_mul_sum_of_mem_juntaSpan_iff {R : Type*} [Semifield R] [CharZero R]
     {t : ℕ} (ht : t ≤ Fintype.card ι) (Y : Finset (ι → α)) :
     (∀ f ∈ juntaSpan R (ι := ι) (α := α) t,
       ∑ x ∈ Y, f x = (#Y : R) / Fintype.card (ι → α) * ∑ x, f x) ↔
