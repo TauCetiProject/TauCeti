@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Count
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Hodge
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
 # Witten's small complex and the strong Morse inequalities
@@ -203,20 +204,8 @@ private theorem finrank_pointSpectralSubspace_eq_add (hkl : k + l = m)
       finrank ℝ (wittenSpectralCocycles o f t hkl Ω) +
         finrank ℝ ((Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl) Ω).map
           (wittenExtDerivₗ f t k)) := by
-  set S := Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl) Ω
-  -- Typeclass search for the additive group of a submodule of smooth forms is slow.
-  let : AddCommGroup S := Submodule.addCommGroup S
-  have h := LinearMap.finrank_range_add_finrank_ker (K := ℝ)
-    ((wittenExtDerivₗ f t k).domRestrict S)
-  have hker : LinearMap.ker ((wittenExtDerivₗ f t k).domRestrict S) =
-      (wittenSpectralCocycles o f t hkl Ω).comap S.subtype := by
-    ext x
-    rw [LinearMap.ker_domRestrict, Submodule.mem_comap, Submodule.mem_comap,
-      mem_wittenSpectralCocycles, LinearMap.mem_ker]
-    exact ⟨fun h ↦ ⟨x.property, h⟩, And.right⟩
-  rw [LinearMap.range_domRestrict, hker, (Submodule.comapSubtypeEquivOfLe
-    (wittenSpectralCocycles_le_pointSpectralSubspace o f t hkl)).finrank_eq] at h
-  omega
+  rw [add_comm]
+  exact ((wittenExtDerivₗ f t k).finrank_map_add_finrank_inf_ker _).symm
 
 variable [BoundarylessManifold I M] [T2Space M] [CompactSpace M]
 
@@ -278,16 +267,22 @@ theorem exists_mem_pointSpectralSubspace_wittenExtDerivₗ_eq_of_notMem (hkl : k
     add_zero]
   exact ⟨β, hβ, rfl⟩
 
-/-- **Cocycles of the spectral subcomplex.** On a closed manifold, let `0 ∈ Ω`. A `d_t`-closed
-`(k + 1)`-form `α` that is a sum of eigenforms of `Δ_t` with eigenvalues in `Ω` is `h + d_t β` for
-a Witten-harmonic form `h` and a `k`-form `β` that is a sum of such eigenforms. -/
+/-- **Cocycles of the spectral subcomplex.** On a closed manifold, a `d_t`-closed `(k + 1)`-form
+`α` that is a sum of eigenforms of `Δ_t` with eigenvalues in `Ω` is `h + d_t β` for a
+Witten-harmonic form `h` and a `k`-form `β` that is a sum of such eigenforms. If `0 ∉ Ω`, then
+`h = 0` will do. -/
 theorem exists_mem_wittenHarmonicForms_add_wittenExtDerivₗ_eq (hkl : k + 1 + l = m)
-    (hkl' : k + (l + 1) = m) (hΩ : 0 ∈ Ω) {α : SmoothForm I M ℝ (k + 1)}
+    (hkl' : k + (l + 1) = m) {α : SmoothForm I M ℝ (k + 1)}
     (hα : α ∈ Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl) Ω)
     (hdα : wittenExtDerivₗ f t (k + 1) α = 0) :
     ∃ h ∈ wittenHarmonicForms o f t hkl,
       ∃ β ∈ Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl') Ω,
         h + wittenExtDerivₗ f t k β = α := by
+  by_cases hΩ : 0 ∉ Ω
+  · obtain ⟨β, hβ, rfl⟩ :=
+      exists_mem_pointSpectralSubspace_wittenExtDerivₗ_eq_of_notMem o f t hkl hkl' hΩ hα hdα
+    exact ⟨0, zero_mem _, β, hβ, zero_add _⟩
+  rw [not_not] at hΩ
   -- Split off the eigenvalue `0`, whose eigenforms are the Witten-harmonic forms.
   rw [← insert_sdiff_self_of_mem hΩ, insert_eq, Module.End.pointSpectralSubspace_union,
     Module.End.pointSpectralSubspace_singleton] at hα
@@ -299,11 +294,11 @@ theorem exists_mem_wittenHarmonicForms_add_wittenExtDerivₗ_eq (hkl : k + 1 + l
     exists_mem_pointSpectralSubspace_wittenExtDerivₗ_eq_of_notMem o f t hkl hkl' (by simp) hα' hdα
   exact ⟨h, hh', β, Module.End.pointSpectralSubspace_mono sdiff_subset hβ, rfl⟩
 
-/-- **The kernel of the map to de Rham cohomology.** On a closed manifold, let `0 ∈ Ω`. A cocycle
-`α` of degree `k + 1` of the spectral subcomplex selected by `Ω` has `e^{t f} α` exact exactly when
-`α = d_t β` for a `k`-form `β` of the spectral subcomplex. -/
+/-- **The kernel of the map to de Rham cohomology.** On a closed manifold, a cocycle `α` of degree
+`k + 1` of the spectral subcomplex selected by `Ω` has `e^{t f} α` exact exactly when `α = d_t β`
+for a `k`-form `β` of the spectral subcomplex. -/
 theorem wittenSpectralCocycles.toDeRhamCohomology_eq_zero_iff (hkl : k + 1 + l = m)
-    (hkl' : k + (l + 1) = m) (hΩ : 0 ∈ Ω) (α : wittenSpectralCocycles o f t hkl Ω) :
+    (hkl' : k + (l + 1) = m) (α : wittenSpectralCocycles o f t hkl Ω) :
     wittenSpectralCocycles.toDeRhamCohomology o f t hkl Ω α = 0 ↔
       ∃ β ∈ Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl') Ω,
         wittenExtDerivₗ f t k β = α := by
@@ -311,7 +306,7 @@ theorem wittenSpectralCocycles.toDeRhamCohomology_eq_zero_iff (hkl : k + 1 + l =
   refine ⟨fun hex ↦ ?_, fun ⟨β, _, hβ⟩ ↦
     (exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms f t _).1 ⟨β, hβ⟩⟩
   obtain ⟨h, hh, β, hβ, hα⟩ :=
-    exists_mem_wittenHarmonicForms_add_wittenExtDerivₗ_eq o f t hkl hkl' hΩ
+    exists_mem_wittenHarmonicForms_add_wittenExtDerivₗ_eq o f t hkl hkl'
       ((mem_wittenSpectralCocycles o f t hkl α.val).1 α.property).1
       ((mem_wittenSpectralCocycles o f t hkl α.val).1 α.property).2
   refine ⟨β, hβ, ?_⟩
@@ -426,7 +421,7 @@ theorem finrank_pointSpectralSubspace_wittenLaplacian_succ_eq_add (hkl : k + 1 +
       B.comap (wittenSpectralCocycles o f t hkl Ω).subtype := by
     ext α
     rw [LinearMap.mem_ker,
-      wittenSpectralCocycles.toDeRhamCohomology_eq_zero_iff o f t hkl hkl' hΩ,
+      wittenSpectralCocycles.toDeRhamCohomology_eq_zero_iff o f t hkl hkl',
       Submodule.mem_comap, Submodule.subtype_apply, Submodule.mem_map]
   rw [finrank_pointSpectralSubspace_eq_add o f t hkl,
     finrank_wittenSpectralCocycles_eq_add o f t hkl hΩ, hker,

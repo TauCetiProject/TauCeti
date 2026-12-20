@@ -211,9 +211,7 @@ theorem sum_range_neg_one_pow_mul_finrank_deRhamCohomology_le [NeZero n]
     omega
   -- At the top degree `q_n = 0`, since there are no forms of degree `n + 1`.
   have hd : wittenExtDerivₗ f t (finrank ℝ (CoordinateSpace n)) = 0 :=
-    LinearMap.ext fun _ ↦ Subtype.ext <| funext fun _ ↦
-      ContinuousAlternatingMap.eq_zero_of_finrank_lt _
-        (by rw [Fintype.card_fin]; exact Nat.lt_succ_self _)
+    LinearMap.ext fun _ ↦ SmoothForm.eq_zero_of_finrank_lt (Nat.lt_succ_self _) _
   have htop := key _ le_rfl
   rw [hd, Submodule.map_zero, finrank_bot, Nat.cast_zero, add_zero] at htop
   -- Above the dimension `bᵢ = cᵢ = 0`, so the two alternating sums agree.
