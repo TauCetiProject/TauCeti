@@ -31,10 +31,10 @@ cohomology of `N` by induction to `G`.
 
 * `TauCeti.ComoduleAlgebra.exactAt_hochschildComplex_succ_baseChange_iff`: exactness in positive
   degrees descends along faithfully flat extensions of the coinvariant algebra.
-* `TauCeti.ComoduleAlgebra.exactAt_hochschildComplex_succ_of_bijective_galoisMap`: the vanishing
-  of the positive part of the Hochschild complex.
-* `TauCeti.ComoduleAlgebra.isZero_cohomology_succ_of_bijective_galoisMap`: the same statement for
-  the cohomology.
+* `TauCeti.ComoduleAlgebra.exactAt_hochschildComplex_succ_of_bijective_galoisMap`: the Hochschild
+  complex of `A` is exact in positive degrees.
+* `TauCeti.ComoduleAlgebra.isZero_cohomology_succ_of_bijective_galoisMap`: the positive
+  cohomology vanishes.
 
 ## References
 
@@ -104,6 +104,7 @@ private theorem smul_cochains (hB : ∀ b : B, algebraMap B A b ∈ coinvariants
   induction n with
   | zero =>
     rw [cochainsMap_zero_apply, mulLeftHom_apply]
+    -- In degree zero the recursive module structure reduces to the one on `A`.
     exact Algebra.smul_def (A := A) b c
   | succ n ih =>
     induction c using cochains_succ_induction with
@@ -181,48 +182,46 @@ private theorem cochainsEquiv_differential (hB : ∀ b : B, algebraMap B A b ∈
     exact (LinearMap.congr_fun
       (hochschildDifferential_comp_cochainsMap (baseChangeMkHom hB a) n) c).symm
 
-/-- Faithfully flat extension of the coinvariant algebra preserves and reflects exactness
-of the Hochschild complex in every positive degree. -/
-theorem exactAt_hochschildComplex_succ_baseChange_iff (B' : Type (max v w)) [CommRing B']
-    [Algebra R B'] [Algebra B B'] [IsScalarTower R B B'] [Module.FaithfullyFlat B B']
+private theorem exactAt_iff_exact_differential
+    (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (n : ℕ) :
+    (hochschildComplex.{u, v, max v w} R H A).ExactAt (n + 1) ↔
+      Function.Exact (differential hB n) (differential hB (n + 1)) := by
+  constructor
+  · intro h c
+    refine ⟨(exactAt_hochschildComplex_succ_iff R H A n).mp h c, ?_⟩
+    rintro ⟨b, rfl⟩
+    exact LinearMap.congr_fun
+      (hochschildDifferential_comp_hochschildDifferential R H A n) b
+  · intro h
+    exact (exactAt_hochschildComplex_succ_iff R H A n).mpr fun z hz ↦ (h z).mp hz
+
+private theorem exactAt_baseChange_iff_exact_lTensor (B' : Type (max v w)) [CommRing B']
+    [Algebra R B'] [Algebra B B'] [IsScalarTower R B B']
     (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (n : ℕ) :
     letI := baseChange B' hB
     (hochschildComplex.{u, v, max v w} R H (B' ⊗[B] A)).ExactAt (n + 1) ↔
-      (hochschildComplex.{u, v, max v w} R H A).ExactAt (n + 1) := by
+      Function.Exact ((differential hB n).lTensor B') ((differential hB (n + 1)).lTensor B') := by
   let := baseChange B' hB
   constructor
-  · intro h
-    have hexact : Function.Exact (differential hB n) (differential hB (n + 1)) := by
-      refine (Module.FaithfullyFlat.lTensor_exact_iff_exact B B' (differential hB n)
-        (differential hB (n + 1))).mp ?_
-      intro t
-      constructor
-      · intro ht
-        have hz : hochschildDifferential R H (B' ⊗[B] A) (n + 1) (cochainsEquiv (n + 1) t) = 0 :=
-          (cochainsEquiv_differential hB (n + 1) t).symm.trans
-            ((congrArg _ ht).trans (map_zero _))
-        obtain ⟨w, hw⟩ := (exactAt_hochschildComplex_succ_iff R H (B' ⊗[B] A) n).mp
-          h _ hz
-        refine ⟨(cochainsEquiv n).symm w, (cochainsEquiv (n + 1)).injective ?_⟩
-        refine (cochainsEquiv_differential hB n _).trans ?_
-        rw [LinearEquiv.apply_symm_apply, hw]
-      · rintro ⟨w, rfl⟩
-        apply (cochainsEquiv (n + 2)).injective
-        refine (cochainsEquiv_differential hB (n + 1) _).trans ?_
-        rw [cochainsEquiv_differential hB n w]
-        exact (LinearMap.congr_fun
-          (hochschildDifferential_comp_hochschildDifferential R H (B' ⊗[B] A) n) _).trans
-            (map_zero _).symm
-    exact (exactAt_hochschildComplex_succ_iff R H A n).mpr fun z hz ↦ (hexact z).mp hz
-  · intro h
-    have hexact : Function.Exact (differential hB n) (differential hB (n + 1)) := by
-      intro c
-      refine ⟨(exactAt_hochschildComplex_succ_iff R H A n).mp h c, ?_⟩
-      rintro ⟨b, rfl⟩
-      exact LinearMap.congr_fun
-        (hochschildDifferential_comp_hochschildDifferential R H A n) b
-    have ht := (Module.FaithfullyFlat.lTensor_exact_iff_exact B B' (differential hB n)
-      (differential hB (n + 1))).mpr hexact
+  · intro h t
+    constructor
+    · intro ht
+      have hz : hochschildDifferential R H (B' ⊗[B] A) (n + 1) (cochainsEquiv (n + 1) t) = 0 :=
+        (cochainsEquiv_differential hB (n + 1) t).symm.trans
+          ((congrArg _ ht).trans (map_zero _))
+      obtain ⟨w, hw⟩ := (exactAt_hochschildComplex_succ_iff R H (B' ⊗[B] A) n).mp
+        h _ hz
+      refine ⟨(cochainsEquiv n).symm w, (cochainsEquiv (n + 1)).injective ?_⟩
+      refine (cochainsEquiv_differential hB n _).trans ?_
+      rw [LinearEquiv.apply_symm_apply, hw]
+    · rintro ⟨w, rfl⟩
+      apply (cochainsEquiv (n + 2)).injective
+      refine (cochainsEquiv_differential hB (n + 1) _).trans ?_
+      rw [cochainsEquiv_differential hB n w]
+      exact (LinearMap.congr_fun
+        (hochschildDifferential_comp_hochschildDifferential R H (B' ⊗[B] A) n) _).trans
+          (map_zero _).symm
+  · intro ht
     apply (exactAt_hochschildComplex_succ_iff R H (B' ⊗[B] A) n).mpr
     intro z hz
     obtain ⟨c, rfl⟩ := (cochainsEquiv (B := B) (B' := B') (n + 1)).surjective z
@@ -232,6 +231,19 @@ theorem exactAt_hochschildComplex_succ_baseChange_iff (B' : Type (max v w)) [Com
       exact (cochainsEquiv_differential hB (n + 1) c).trans (hz.trans (map_zero _).symm)
     obtain ⟨b, rfl⟩ := (ht c).mp hc
     exact ⟨cochainsEquiv n b, (cochainsEquiv_differential hB n b).symm⟩
+
+/-- Faithfully flat extension of the coinvariant algebra preserves and reflects exactness
+of the Hochschild complex in every positive degree. -/
+theorem exactAt_hochschildComplex_succ_baseChange_iff (B' : Type (max v w)) [CommRing B']
+    [Algebra R B'] [Algebra B B'] [IsScalarTower R B B'] [Module.FaithfullyFlat B B']
+    (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (n : ℕ) :
+    letI := baseChange B' hB
+    (hochschildComplex.{u, v, max v w} R H (B' ⊗[B] A)).ExactAt (n + 1) ↔
+      (hochschildComplex.{u, v, max v w} R H A).ExactAt (n + 1) := by
+  let := baseChange B' hB
+  exact (exactAt_baseChange_iff_exact_lTensor B' hB n).trans
+    ((Module.FaithfullyFlat.lTensor_exact_iff_exact B B' (differential hB n)
+      (differential hB (n + 1))).trans (exactAt_iff_exact_differential hB n).symm)
 
 end BaseChange
 
