@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
+public import TauCeti.AlgebraicGeometry.Quotient.Affine
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
@@ -109,6 +110,8 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
   morphism, the preimages of affine opens in the target form a basis for the source.
 * `AlgebraicGeometry.Scheme.toSpecΓ_apply_asIdeal_eq_smul`: for this action, the prime ideal of
   `Γ(X, ⊤)` at the point `σ g x` is the translate by `g` of the prime ideal at `x`.
+* `AlgebraicGeometry.Scheme.toSpecΓ_equivariant`: the canonical morphism `X ⟶ Spec Γ(X, ⊤)` is
+  `G`-equivariant for `σ` and the induced action on `Spec Γ(X, ⊤)`.
 * `AlgebraicGeometry.Scheme.Hom.span_range_appTop_sub_eq_top_iff`: for an endomorphism `f` of an
   affine scheme, the elements `f^*(a) - a` generate the unit ideal if and only if every point of
   `X` fixed by `f` has values in an empty scheme.
@@ -693,6 +696,23 @@ theorem Scheme.toSpecΓ_apply_asIdeal_eq_smul {X : Scheme.{u}} {G : Type*} [Grou
   ext a
   have hc := PrimeSpectrum.comap_asIdeal (σ g).asIso.hom.appTop.hom (X.toSpecΓ x)
   rw [h, Spec.map_apply, hc, Ideal.mem_comap, Ideal.mem_pointwise_smul_iff_inv_smul_mem,
+    Scheme.globalSectionsMulSemiringAction_smul_def, inv_inv]
+
+/-- For a group acting on a scheme `X`, the canonical morphism `X ⟶ Spec Γ(X, ⊤)` is
+`G`-equivariant for `σ` and the induced action `TauCeti.AffineInvariantQuotient.specAction` on
+`Spec Γ(X, ⊤)`. -/
+@[reassoc]
+theorem Scheme.toSpecΓ_equivariant {X : Scheme.{u}} {G : Type*} [Group G]
+    (σ : G →* Aut X) (g : G) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    (σ g).asIso.hom ≫ X.toSpecΓ =
+      X.toSpecΓ ≫ (TauCeti.AffineInvariantQuotient.specAction Γ(X, ⊤) G g).asIso.hom := by
+  let _ := Scheme.globalSectionsMulSemiringAction σ
+  rw [Scheme.toSpecΓ_naturality, TauCeti.AffineInvariantQuotient.specAction_asIso_hom,
+    TauCeti.AffineInvariantQuotient.specComap_def]
+  congr 2
+  ext a
+  simp only [CommRingCat.hom_ofHom, MulSemiringAction.toRingHom_apply,
     Scheme.globalSectionsMulSemiringAction_smul_def, inv_inv]
 
 /-- For arbitrary commutative rings, a spectral map is an isomorphism over `D(r)` exactly
