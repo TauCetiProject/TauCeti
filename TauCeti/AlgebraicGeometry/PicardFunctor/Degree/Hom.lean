@@ -10,6 +10,7 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 public import Mathlib.AlgebraicGeometry.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.ShortExact
 import Mathlib.CategoryTheory.Sites.Abelian
+import Mathlib.Topology.ContinuousMap.LocallyConstant
 import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
@@ -25,8 +26,6 @@ For geometrically connected fibres, degree gives a short exact sequence of fppf 
 exists over the curve by the diagonal construction, even in the absence of a section
 over the base.
 
-* `existsUnique_relativePicardFppfSheaf_degree` characterizes the locally constant function
-  using `relativePicardFppfSheafDegree` and its local constancy.
 * `relativePicardFppfSheafDegreeHom` is the homomorphism on sections.
 * `relativePicardFppfSheafDegree_shortExact` identifies its sheaf kernel and cokernel
   using `range_relativePicardDegreeZeroFppfSheafι` and the classes over the curve from
@@ -47,60 +46,7 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {X S : Scheme.{u}} (f : X ⟶ S)
 
-/-- A function is the degree of a Picard section exactly when it agrees with fibre degree
-on every line bundle representing a restriction of the section. The field of a test
-point need not be algebraically closed. -/
-theorem relativePicardFppfSheafDegree_eq_iff [QuasiCompact f] [QuasiSeparated f]
-    {T : Over S} (σ : (relativePicardFppfSheaf f).obj.obj (op T)) (d : T.left → ℤ) :
-    relativePicardFppfSheafDegree f σ = d ↔
-      ∀ (U : Over S) (g : U ⟶ T) (a : LineBundleClass (pullback U.hom f)),
-        (relativePicardToFppfSheaf f).app (op U) (relativePicardAddPresheafMk f (op U) a) =
-          (relativePicardFppfSheaf f).obj.map g.op σ →
-        ∀ (K : Type u) [Field K] (ξ : Spec (.of K) ⟶ U.left) (p : Spec (.of K)),
-          relativePicardFiberDegree f (T := op U) ξ (QuotientGroup.mk a) = d (g.left (ξ p)) := by
-  constructor
-  · rintro rfl U g a ha K _ ξ p
-    rw [Subsingleton.elim p default, ← relativePicardFppfSheafDegree_toFppfSheaf f ξ a,
-      ha, relativePicardFppfSheafDegree_map, Quiver.Hom.unop_op]
-  · intro h
-    funext t
-    -- A geometric point above t already admits an actual representative.
-    let ξ := T.left.fromSpecAlgebraicClosure t
-    let g : Over.mk (ξ ≫ T.hom) ⟶ T := Over.homMk ξ
-    obtain ⟨a, ha⟩ := exists_relativePicardToFppfSheaf_app_eq_of_isAlgClosed f (ξ ≫ T.hom)
-      ((relativePicardFppfSheaf f).obj.map g.op σ)
-    rw [← T.left.fromSpecAlgebraicClosure_apply t default,
-      relativePicardFppfSheafDegree_apply_geometricPoint f ξ,
-      relativePicardFppfSheafFiberDegree_eq_of_restrict_eq f ξ σ a ha]
-    exact h _ g a ha _ (𝟙 _) default
-
 variable [IsLocallyNoetherian S] [IsProper f] [SmoothOfRelativeDimension 1 f]
-
-/-- A section of the relative Picard sheaf on any test scheme has a unique locally constant
-degree, computed from actual line bundles after restriction. -/
-theorem existsUnique_relativePicardFppfSheaf_degree (T : Over S)
-    (σ : (relativePicardFppfSheaf f).obj.obj (op T)) :
-    ∃! d : LocallyConstant T.left ℤ, ∀ (U : Over S) (g : U ⟶ T)
-      (a : LineBundleClass (pullback U.hom f)),
-      (relativePicardToFppfSheaf f).app (op U) (relativePicardAddPresheafMk f (op U) a) =
-        (relativePicardFppfSheaf f).obj.map g.op σ →
-      ∀ (K : Type u) [Field K] (ξ : Spec (.of K) ⟶ U.left) (p : Spec (.of K)),
-        relativePicardFiberDegree f (T := op U) ξ (QuotientGroup.mk a) = d (g.left (ξ p)) := by
-  simp_rw [← relativePicardFppfSheafDegree_eq_iff]
-  exact ⟨⟨_, isLocallyConstant_relativePicardFppfSheafDegree f σ⟩, rfl,
-    fun _ h ↦ DFunLike.coe_injective h.symm⟩
-
-/-- Over a locally Noetherian base, the fibre degrees of a relative Picard presheaf class
-are locally constant even when the test scheme is not locally Noetherian. -/
-theorem exists_locallyConstant_relativePicardFiberDegree (T : Over S)
-    (c : (relativePicardPresheaf f).obj (op T)) :
-    ∃ d : LocallyConstant T.left ℤ, ∀ (K : Type u) [Field K] (ξ : Spec (.of K) ⟶ T.left)
-      (p : Spec (.of K)), relativePicardFiberDegree f (T := op T) ξ c = d (ξ p) := by
-  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
-  obtain ⟨d, hd, -⟩ := existsUnique_relativePicardFppfSheaf_degree f T
-    ((relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T) a))
-  exact ⟨d, fun K _ ξ p ↦ by simpa using hd T (𝟙 T) a (by simp) K ξ p⟩
-
 variable [GeometricallyConnected f]
 
 /-- The degree homomorphism on sections, with values in locally constant integers. -/
@@ -155,14 +101,9 @@ def relativePicardFppfSheafDegreeMap :
         (isSheaf_fpqcTopology_continuousMapPresheafAb _)⟩ S where
   hom :=
     { app T := AddCommGrpCat.ofHom
-        { toFun := fun σ ↦
-            ((relativePicardFppfSheafDegreeHom f T.unop σ).map ULift.up).toContinuousMap
-          map_zero' := by
-            ext t
-            simp
-          map_add' σ τ := by
-            ext t
-            simp }
+        (LocallyConstant.toContinuousMapAddMonoidHom.comp
+          ((LocallyConstant.mapAddMonoidHom AddEquiv.ulift.symm.toAddMonoidHom).comp
+            (relativePicardFppfSheafDegreeHom f T.unop)))
       naturality T U g := by
         ext σ
         apply ContinuousMap.ext
@@ -184,11 +125,9 @@ theorem relativePicardFppfSheafDegreeMap_hom_app_eq_zero_iff {T : (Over S)ᵒᵖ
     (relativePicardFppfSheafDegreeMap f).hom.app T σ = 0 ↔
       ∃ τ, (relativePicardDegreeZeroFppfSheafι f).hom.app T τ = σ := by
   rw [← relativePicardFppfSheafDegreeHom_eq_zero_iff f (T := T.unop)]
-  refine (DFunLike.ext_iff (F := C(T.unop.left, ULift.{u + 1} ℤ))).trans ?_
-  rw [DFunLike.ext_iff]
-  refine forall_congr' fun t ↦ ?_
-  rw [relativePicardFppfSheafDegreeMap_hom_app_apply]
-  exact ⟨congrArg ULift.down, fun h ↦ ULift.ext h⟩
+  let E : LocallyConstant T.unop.left ℤ ≃ C(T.unop.left, ULift.{u + 1} ℤ) :=
+    (LocallyConstant.congrRight Equiv.ulift.symm).trans (LocallyConstant.equivContinuousMap _ _)
+  exact E.injective.eq_iff (a := relativePicardFppfSheafDegreeHom f T.unop σ) (b := 0)
 
 /-- The inclusion of the degree-zero sheaf is killed by the degree morphism. -/
 @[reassoc (attr := simp)]
@@ -204,10 +143,9 @@ instance : Sheaf.IsLocallySurjective (relativePicardFppfSheafDegreeMap f) where
     let p := pullback.fst T.hom f
     let q := pullback.snd T.hom f
     -- On the curve over T, separate the clopen loci where the desired degree is constant.
-    let D : C(T.left, ULift.{u + 1} ℤ) := d
-    let e : LocallyConstant ↥(pullback T.hom f) ℤ :=
-      ⟨fun x ↦ (D (p x)).down, (IsLocallyConstant.iff_continuous _).2
-        (continuous_uliftDown.comp (D.continuous.comp p.continuous))⟩
+    let E : LocallyConstant T.left ℤ ≃ C(T.left, ULift.{u + 1} ℤ) :=
+      (LocallyConstant.congrRight Equiv.ulift.symm).trans (LocallyConstant.equivContinuousMap _ _)
+    let e := LocallyConstant.comap p.base.hom (E.symm d)
     let V (n : ℤ) : (pullback T.hom f).Opens := (e.fiberClopens n).toOpens
     let j (n : ℤ) := (V n).ι ≫ p
     have hj : Presieve.ofArrows (fun n ↦ (V n : Scheme)) j ∈ Scheme.fppfPrecoverage T.left := by
