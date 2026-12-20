@@ -39,30 +39,29 @@ theorem mem_rationalFrameStabilizer_toCols₂_iff
       ∃ u : unitaryGroupOf V.gram,
         ((V.sum W).rationalEmbedding γ)⁻¹ * h * (V.sum W).rationalEmbedding γ =
           adelicUnitaryGroup.sumHom E s t (V.rationalEmbedding u, 1) := by
-  let e := (V.sum W).rationalEmbedding
   have key (δ : unitaryGroupOf (V.sum W).gram) :=
     V.toCols₂_eq_iff_exists_rationalEmbedding_inv_mul_eq_sumHom W γ (δ * γ)
   simp only [Subgroup.coe_mul, Units.val_mul, toCols₂_mul, map_mul, ← mul_assoc] at key
-  rw [mem_rationalFrameStabilizer_iff]
+  simp only [mem_rationalFrameStabilizer_iff, MulAction.subgroup_smul_def,
+    GeneralLinearGroup.smul_def]
   constructor
   · rintro ⟨δ, hδ, rfl⟩
     exact (key δ).mp hδ.symm
   · rintro ⟨u, hu⟩
-    let v : unitaryGroupOf (V.sum W).gram :=
-      ⟨fromBlocksGL ((u : GL ι E), (1 : GL κ E)), by
-        rw [gram_sum]
-        exact fromBlocksGL_mem_unitaryGroupOf_iff.mpr ⟨u.property, Subgroup.one_mem _⟩⟩
-    have hv : e v = adelicUnitaryGroup.sumHom E s t (V.rationalEmbedding u, 1) := by
-      rw [← map_one W.rationalEmbedding]
-      exact V.rationalEmbedding_sum W (γ := u) (γ' := 1) rfl
-    have he : e (γ * v * γ⁻¹) = h := by
+    have huV : V.rationalEmbedding u ∈ V.rationalPoints := by
+      rw [rationalPoints_def, MonoidHom.mem_range]
+      exact ⟨u, rfl⟩
+    have hmem : adelicUnitaryGroup.sumHom E s t (V.rationalEmbedding u, 1) ∈
+        (V.sum W).rationalPoints :=
+      V.map_sumHom_prod_rationalPoints_le W
+        ⟨(V.rationalEmbedding u, 1), ⟨huV, W.rationalPoints.one_mem⟩, rfl⟩
+    rw [rationalPoints_def, MonoidHom.mem_range] at hmem
+    obtain ⟨v, hv⟩ := hmem
+    have he : (V.sum W).rationalEmbedding (γ * v * γ⁻¹) = h := by
       rw [map_mul, map_mul, map_inv, hv, ← hu]
-      change e γ * ((e γ)⁻¹ * h * e γ) * (e γ)⁻¹ = h
       group
     refine ⟨_, ?_, he⟩
-    apply Eq.symm
-    apply (key _).mpr
-    exact ⟨u, by rw [show (V.sum W).rationalEmbedding _ = h from he, hu]⟩
+    exact ((key _).mpr ⟨u, by rw [he, hu]⟩).symm
 
 /-- Every frame with Gram matrix that of the second summand admits a single rational
 unitary completion identifying its whole stabilizer with the first block. -/
@@ -86,7 +85,8 @@ theorem exists_conj_rationalFrameStabilizer_of_gram_eq
     exact hX.trans hY.symm
   obtain ⟨γ, rfl⟩ := mem_orbit_iff.mp horb
   have h1 : (1 : Matrix (ι ⊕ κ) (ι ⊕ κ) E).toCols₂ = Y := by
-    rw [show Y = fromRows 0 1 from rfl, toCols₂_eq_fromRows_iff]
+    unfold Y
+    rw [toCols₂_eq_fromRows_iff]
     simp
   refine ⟨γ, ?_⟩
   rw [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def, ← h1,
