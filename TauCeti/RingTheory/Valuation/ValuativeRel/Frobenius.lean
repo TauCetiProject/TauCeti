@@ -59,7 +59,7 @@ field `𝓀[L]`. When `𝒪[K]` is a discrete valuation ring and the value-group
   fixed ring and fixed field of a `#𝓀[K]`-Frobenius automorphism are the images of `𝒪[K]` and `K`.
 * `ValuativeExtension.exists_transcendental_of_valuation_sub_pow_lt_one`: existence of
   elements of `L` transcendental over `K`.
-* `ValuativeExtension.exists_apply_eq_mul_of_sub_mul_mem_maximalIdeal`: lift any prescribed
+* `ValuativeExtension.exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal`: lift any prescribed
   solution modulo the maximal ideal to a solution of `σ(y) = u y` with `u ∈ 𝒪[L]`.
 * `ValuativeExtension.exists_apply_eq_mul_of_sub_one_mem_maximalIdeal`: solvability of
   `σ(y) = u y` for principal units `u ∈ 1 + 𝓂[K]`.
@@ -365,9 +365,12 @@ theorem exists_transcendental_of_valuation_sub_pow_lt_one
     _ = π ^ (m + 1) * ((σ₀ ^ m) w - w) := by
         rw [hw, map_mul, map_pow, (σ₀ ^ m).commutes ϖ, mul_sub]
 
-/-- Lift a solution of the Frobenius eigenvector equation modulo the maximal ideal to
-an exact solution with the same residue. The multiplier can lie in the extension ring. -/
-theorem exists_apply_eq_mul_of_sub_mul_mem_maximalIdeal
+/-- **Lifting a Frobenius eigenvector with prescribed residue.** Suppose `𝒪[K]` is a discrete
+valuation ring, the value-group map is surjective, `𝒪[L]` is `𝓂[L]`-adically precomplete and
+`𝓀[L]` is algebraically closed. Let `σ : L ≃ₐ[K] L` satisfy `v_L(σ z − z^q) < 1` on `𝒪[L]`
+for some `q > 1`. If `x, u ∈ 𝒪[L]` satisfy `x^q ≡ u x (mod 𝓂[L])`, then there is a
+`y ∈ 𝒪[L]` with `y ≡ x (mod 𝓂[L])` and `σ y = u y`. -/
+theorem exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal
     [IsDiscreteValuationRing 𝒪[K]] [IsPrecomplete 𝓂[L] 𝒪[L]] [IsAlgClosed 𝓀[L]]
     (hsurj : Function.Surjective (mapValueGroupWithZero K L)) (σ : L ≃ₐ[K] L) {q : ℕ}
     (hq : 1 < q) (hcongr : ∀ z : L, z ∈ 𝒪[L] → valuation L (σ z - z ^ q) < 1)
@@ -438,7 +441,7 @@ theorem exists_apply_eq_mul_of_sub_one_mem_maximalIdeal
   have hinit : (1 : 𝒪[L]) ^ q - u' * 1 ∈ 𝓂[L] := by
     simpa using (𝓂[L]).neg_mem hu'_mem
   obtain ⟨y, hy, he⟩ :=
-    exists_apply_eq_mul_of_sub_mul_mem_maximalIdeal hsurj σ hq hcongr hinit
+    exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal hsurj σ hq hcongr hinit
   refine ⟨(y : L), ?_, ?_⟩
   · intro h
     rw [show y = 0 from Subtype.ext h, zero_sub] at hy
