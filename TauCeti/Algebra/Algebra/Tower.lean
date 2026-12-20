@@ -38,6 +38,7 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   `S`-algebra homomorphism restricted along the identity.
 * `AlgHom.restrictScalars_comp`: `(f.comp g).restrictScalars R = (f.restrictScalars R).comp
   (g.restrictScalars R)`.
+* `AlgHom.restrictScalars_self`: restricting scalars to the same base ring changes nothing.
 * `TauCeti.IsScalarTower.toAlgHom_self`: the structure map from an algebra to itself is the
   identity as a homomorphism over the base.
 * `IsScalarTower.of_algebraMap_rightInverse`: a tower `R → S → M` gives a tower `S → R → M` when
@@ -125,6 +126,12 @@ algebra homomorphisms. -/
 theorem AlgHom.restrictScalars_comp (f : B →ₐ[S] C) (g : A →ₐ[S] B) :
     (f.comp g).restrictScalars R = (f.restrictScalars R).comp (g.restrictScalars R) :=
   rfl
+
+/-- Restricting the scalars of an `R`-algebra homomorphism to `R` itself does not change it. -/
+@[simp]
+theorem AlgHom.restrictScalars_self {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) : f.restrictScalars R = f :=
+  AlgHom.ext fun a ↦ AlgHom.restrictScalars_apply R f a
 
 /-- A tower `R → S → M` gives a tower `S → R → M` when `algebraMap S R` is a right inverse of
 `algebraMap R S`. Here `M` is any type with an action of `S` and a scalar multiplication by `R`,
