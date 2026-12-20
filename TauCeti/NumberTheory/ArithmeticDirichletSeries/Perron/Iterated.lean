@@ -71,7 +71,8 @@ theorem iteratedPerronSum_eq_sum_indicator [CompleteSpace E] (a : ℕ → E) (j 
     rw [iteratedPerronSum_succ,
       intervalIntegral.integral_congr fun s hs ↦ ih (by
         apply le_trans _ hN
-        simpa only [Nat.floor_mono.map_max, Nat.floor_zero, zero_max] using Nat.floor_le_floor hs.2),
+        simpa only [Nat.floor_mono.map_max, Nat.floor_zero, zero_max] using
+          Nat.floor_le_floor hs.2),
       intervalIntegral.integral_finsetSum fun n _ ↦
         IntervalIntegrable.indicator (Continuous.intervalIntegrable (by fun_prop) 0 t)
           measurableSet_Ici.nullMeasurableSet]
