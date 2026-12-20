@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Finite
-public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import Mathlib.Combinatorics.SimpleGraph.Walk.Operations
 
 /-!
 # Exterior vertex boundary of a finite vertex set
@@ -20,7 +19,8 @@ intersections, and complement boundary properties.
 ## Main definitions and results
 
 * `SimpleGraph.vertexBoundary`: the vertices outside `S` adjacent to at least one vertex of `S`.
-* `SimpleGraph.mem_vertexBoundary`, `SimpleGraph.vertexBoundary_empty`,
+* `SimpleGraph.vertexBoundary_def`, `SimpleGraph.mem_vertexBoundary`,
+  `SimpleGraph.vertexBoundary_empty`,
   `SimpleGraph.vertexBoundary_singleton`, `SimpleGraph.vertexBoundary_mono`,
   `SimpleGraph.disjoint_vertexBoundary`, `SimpleGraph.not_adj_of_notMem_union_vertexBoundary`:
   basic characterization and non-adjacency across the boundary.
@@ -45,6 +45,10 @@ variable {V : Type*} [DecidableEq V] (G : SimpleGraph V) [G.LocallyFinite]
 least one vertex of `S`. -/
 def vertexBoundary (S : Finset V) : Finset V :=
   (S.biUnion fun v ↦ G.neighborFinset v) \ S
+
+theorem vertexBoundary_def (S : Finset V) :
+    G.vertexBoundary S = (S.biUnion fun v ↦ G.neighborFinset v) \ S :=
+  (rfl)
 
 variable {G} in
 @[simp]

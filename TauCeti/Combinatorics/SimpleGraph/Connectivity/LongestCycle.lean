@@ -24,9 +24,10 @@ two longest cycles in a `3`-vertex-connected finite graph share at least three v
 * `SimpleGraph.IsVertexConnected.not_disjoint_of_longest_cycles`: any two longest cycles in a
   `2`-vertex-connected
   finite graph share at least one vertex.
-* `SimpleGraph.isCutVertex_of_longest_cycles_inter_singleton`: if two longest cycles meet in a
-  single vertex `x`, then `x` is a cut vertex.
-* `SimpleGraph.isSeparator_of_longest_cycles_inter_two`: if two longest cycles meet in exactly
+* `SimpleGraph.Walk.IsCycle.isCutVertex_of_longest_cycles_inter_singleton`: if two longest cycles
+  meet in a single vertex `x`, then `x` is a cut vertex.
+* `SimpleGraph.Walk.IsCycle.isSeparator_of_longest_cycles_inter_two`: if two longest cycles meet
+  in exactly
   two vertices `u` and `v`, then `{u, v}` separates every other vertex of the first cycle from
   every other vertex of the second.
 * `SimpleGraph.IsVertexConnected.three_le_card_inter_of_longest_cycles`: any two longest cycles
@@ -148,7 +149,7 @@ theorem IsVertexConnected.not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVe
   omega
 
 /-- If two longest cycles meet in a single vertex `x`, then `x` is a cut vertex. -/
-theorem isCutVertex_of_longest_cycles_inter_singleton {a b x : V}
+theorem Walk.IsCycle.isCutVertex_of_longest_cycles_inter_singleton {a b x : V}
     {c : G.Walk a a} {d : G.Walk b b} (hc : c.IsCycle) (hd : d.IsCycle)
     (hmax : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ c.length)
     (hmax' : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ d.length)
@@ -204,21 +205,15 @@ theorem isCutVertex_of_longest_cycles_inter_singleton {a b x : V}
       (fun w hwd hwc ↦ hinter' w (hCc w hwc) (hDd w hwd))
       (fun w hwd hwp ↦ hpd w hwp (hDd w hwd))
       (fun w hwc hwp ↦ hpc w hwp (hCc w hwc))
-  have hcycU := hcyc (hc'.isPath_takeUntil hy)
-    ((Walk.isPath_reverse_iff _).2 (hd'.isPath_dropUntil hz hzx.symm))
-    (fun _ hw ↦ Walk.support_takeUntil_subset_support c' hy hw)
-    (fun _ hw ↦ Walk.support_dropUntil_subset_support d' hz
-      (by rwa [Walk.support_reverse, List.mem_reverse] at hw))
-  have hcycW := hcyc ((Walk.isPath_reverse_iff _).2 (hc'.isPath_dropUntil hy hyx.symm))
-    (hd'.isPath_takeUntil hz)
-    (fun _ hw ↦ Walk.support_dropUntil_subset_support c' hy
-      (by rwa [Walk.support_reverse, List.mem_reverse] at hw))
-    (fun _ hw ↦ Walk.support_takeUntil_subset_support d' hz hw)
+  obtain ⟨C₁, C₂, hC₁, hC₂, hClen, hC₁c, hC₂c, -, -⟩ :=
+    hc'.exists_two_paths c'.start_mem_support hy hyx.symm
+  obtain ⟨D₁, D₂, hD₁, hD₂, hDlen, hD₁d, hD₂d, -, -⟩ :=
+    hd'.exists_two_paths d'.start_mem_support hz hzx.symm
+  have hcycU := hcyc hC₁ hD₂ hC₁c hD₂d
+  have hcycW := hcyc hC₂ hD₁ hC₂c hD₁d
   have hleU := hmax_c _ _ hcycU
   have hleW := hmax_d _ _ hcycW
   simp only [Walk.length_append, Walk.length_reverse] at hleU hleW
-  have hcs := Walk.length_takeUntil_add_length_dropUntil c' hy
-  have hds := Walk.length_takeUntil_add_length_dropUntil d' hz
   omega
 
 /-! ### Longest cycles meeting in two vertices -/
@@ -234,8 +229,10 @@ private theorem isCycle_of_bridge_arcs {u v x y : V}
     (hP₁R₁ : ∀ w ∈ P₁.support, w ∈ R₁.support → w = u ∨ w = v)
     (hSR₁ : ∀ w ∈ S.support, w ∈ R₁.support → w = u ∨ w = v)
     (hpclean : ∀ w ∈ p.support, w ∈ P₁.support ∨ w ∈ S.support ∨ w ∈ R₁.support → w = x ∨ w = y)
-    (hP₁len : 1 ≤ P₁.length) (hSlen : 1 ≤ S.length) (hR₁len : 1 ≤ R₁.length) :
+    (hP₁len : 1 ≤ P₁.length) (hR₁len : 1 ≤ R₁.length) :
     (((P₁.append S.reverse).append R₁).append p.reverse).IsCycle := by
+  have hSlen : 1 ≤ S.length :=
+    Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne fun h ↦ huP₁ (h ▸ P₁.end_mem_support))
   have hA : (P₁.append S.reverse).IsPath :=
     hP₁.append_of_inter ((Walk.isPath_reverse_iff _).2 hS) fun w hw1 hw2 ↦ by
       rw [Walk.support_reverse, List.mem_reverse] at hw2
@@ -271,7 +268,6 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
     (hRS : R.InternallyDisjoint S)
     (hpclean : ∀ w ∈ p.support,
       w ∈ P.support ∨ w ∈ Q.support ∨ w ∈ R.support ∨ w ∈ S.support → w = x ∨ w = y)
-    (hQlen : 1 ≤ Q.length) (hSlen : 1 ≤ S.length)
     {L : ℕ} (hL : P.length + Q.length = L) (hL' : R.length + S.length = L)
     (hmax : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ L) : False := by
   classical
@@ -298,7 +294,7 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
         · exact .inl (Walk.support_dropUntil_subset_support P hxP h)
         · exact .inr (.inr (.inr h))
         · exact .inr (.inr (.inl (Walk.support_takeUntil_subset_support R hyR h)))))
-      (Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hxv)) hSlen
+      (Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hxv))
       (Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyu.symm))
   -- Second cycle: `P[u..x]⁻¹ ++ Q ++ R[y..v]⁻¹ ++ p⁻¹`.
   have hcyc2 : (((((P.takeUntil x hxP).reverse).append Q).append
@@ -338,7 +334,6 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
       (by
         rw [Walk.length_reverse]
         exact Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hxu.symm))
-      (by rwa [Walk.length_reverse])
       (by
         rw [Walk.length_reverse]
         exact Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyv))
@@ -353,7 +348,7 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
 /-- **Two longest cycles meeting in exactly two vertices.** If two longest cycles meet exactly in
 two vertices `u` and `v`, then `{u, v}` separates every other vertex of the first cycle from
 every other vertex of the second. -/
-theorem isSeparator_of_longest_cycles_inter_two
+theorem Walk.IsCycle.isSeparator_of_longest_cycles_inter_two
     {a b u v x y : V} {c : G.Walk a a} {d : G.Walk b b} (hc : c.IsCycle) (hd : d.IsCycle)
     (hmax : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ c.length)
     (hmax' : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ d.length)
@@ -378,10 +373,6 @@ theorem isSeparator_of_longest_cycles_inter_two
   have hQS := hcross hQc hSd
   have hcd := hmax _ _ hd
   have hdc := hmax' _ _ hc
-  have hPlen : 1 ≤ P.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne huv)
-  have hQlen : 1 ≤ Q.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne huv)
-  have hRlen : 1 ≤ R.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne huv)
-  have hSlen : 1 ≤ S.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne huv)
   have hL : P.length + Q.length = c.length := hPQlen
   have hL' : R.length + S.length = c.length := by omega
   let A : Set V := {w | w ∈ P.interior ∨ w ∈ Q.interior}
@@ -407,13 +398,13 @@ theorem isSeparator_of_longest_cycles_inter_two
     · exact hnot.2 (Or.inr (Walk.mem_interior.2 ⟨h, hwu, hwv⟩))
   rcases hxA with hx' | hx' <;> rcases hyB with hy' | hy'
   · exact false_of_bridge_other_cycle hP hQ hR hS hp hx' hy' hPQ hPR hPS hQR hRS hpclean
-      hQlen hSlen hL hL' hmax
+      hL hL' hmax
   · exact false_of_bridge_other_cycle hP hQ hS hR hp hx' hy' hPQ hPS hPR hQS hRS.symm
-      (fun w hw h ↦ hpclean w hw (by tauto)) hQlen hRlen hL (by omega) hmax
+      (fun w hw h ↦ hpclean w hw (by tauto)) hL (by omega) hmax
   · exact false_of_bridge_other_cycle hQ hP hR hS hp hx' hy' hPQ.symm hQR hQS hPR hRS
-      (fun w hw h ↦ hpclean w hw (by tauto)) hPlen hSlen (by omega) hL' hmax
+      (fun w hw h ↦ hpclean w hw (by tauto)) (by omega) hL' hmax
   · exact false_of_bridge_other_cycle hQ hP hS hR hp hx' hy' hPQ.symm hQS hQR hPS hRS.symm
-      (fun w hw h ↦ hpclean w hw (by tauto)) hPlen hRlen (by omega) (by omega) hmax
+      (fun w hw h ↦ hpclean w hw (by tauto)) (by omega) (by omega) hmax
 
 /-- **Godsil–Royle, Chapter 3, Exercise 19.** Any two longest cycles in a `3`-vertex-connected
 finite graph share at least three vertices. -/
@@ -438,7 +429,7 @@ theorem IsVertexConnected.three_le_card_inter_of_longest_cycles [Finite V] [Deci
     have hxc : x ∈ c.support := List.mem_toFinset.1 (mem_inter.1 hxI).1
     have hxd : x ∈ d.support := List.mem_toFinset.1 (mem_inter.1 hxI).2
     refine (isVertexConnected_two_iff.1 h2conn).2.2 x
-      (isCutVertex_of_longest_cycles_inter_singleton hc hd hmax hmax' ⟨hxc, hxd⟩ fun z hzc hzd ↦ ?_)
+      (hc.isCutVertex_of_longest_cycles_inter_singleton hd hmax hmax' ⟨hxc, hxd⟩ fun z hzc hzd ↦ ?_)
     have hzI : z ∈ I := mem_inter.2 ⟨List.mem_toFinset.2 hzc, List.mem_toFinset.2 hzd⟩
     rw [hx, mem_singleton] at hzI
     exact hzI
@@ -452,7 +443,7 @@ theorem IsVertexConnected.three_le_card_inter_of_longest_cycles [Finite V] [Deci
       (t := d.support.toFinset)
       (by rw [hd.card_support_toFinset]; have := hd.three_le_length; omega)
     rw [hI, mem_insert, mem_singleton, not_or] at haI hbI
-    have hsep := isSeparator_of_longest_cycles_inter_two hc hd hmax hmax'
+    have hsep := hc.isSeparator_of_longest_cycles_inter_two hd hmax hmax'
       ⟨List.mem_toFinset.1 (mem_inter.1 hxI).1, List.mem_toFinset.1 (mem_inter.1 hxI).2⟩
       ⟨List.mem_toFinset.1 (mem_inter.1 hyI).1, List.mem_toFinset.1 (mem_inter.1 hyI).2⟩
       hxy

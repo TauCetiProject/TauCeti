@@ -95,34 +95,6 @@ theorem IsVertexTransitive.two_le_degree (hvt : G.IsVertexTransitive) (hG : G.Co
 
 section ThreeConnected
 
-private lemma two_le_card_vertexBoundary [Fintype V] [DecidableEq V] [G.LocallyFinite]
-    (hvt : G.IsVertexTransitive) (hG : G.Connected) {S : Finset V} (hS : S.Nonempty)
-    (hS' : (S ∪ G.vertexBoundary S)ᶜ.Nonempty) : 2 ≤ #(G.vertexBoundary S) := by
-  by_contra hlt
-  push Not at hlt
-  obtain ⟨a, ha⟩ := hS
-  obtain ⟨b, hb⟩ := hS'
-  have hbS : b ∉ S := fun h ↦ mem_compl.1 hb (mem_union_left _ h)
-  have hbB : b ∉ G.vertexBoundary S := fun h ↦ mem_compl.1 hb (mem_union_right _ h)
-  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (Nat.lt_succ_iff.1 hlt) with h0 | h1
-  · obtain ⟨p⟩ := hG a b
-    obtain ⟨w, -, hw⟩ := p.exists_mem_vertexBoundary ha hbS
-    rw [Finset.card_eq_zero.1 h0] at hw
-    exact notMem_empty w hw
-  · obtain ⟨c, hc⟩ := Finset.card_eq_one.1 h1
-    have hac : a ≠ c := fun h ↦ by
-      have hcB : c ∈ G.vertexBoundary S := by rw [hc]; exact mem_singleton_self c
-      exact (mem_vertexBoundary.1 (h ▸ hcB)).1 ha
-    have hbc : b ≠ c := fun h ↦ by
-      have hcB : c ∈ G.vertexBoundary S := by rw [hc]; exact mem_singleton_self c
-      exact hbB (h ▸ hcB)
-    refine hvt.not_isCutVertex c ?_
-    rw [isCutVertex_iff_exists_forall_walk_mem_support]
-    refine ⟨a, b, hac, hbc, hG.preconnected a b, fun p ↦ ?_⟩
-    obtain ⟨w, hw, hwb⟩ := p.exists_mem_vertexBoundary ha hbS
-    rw [hc, mem_singleton] at hwb
-    exact hwb ▸ hw
-
 /-- A *fragment* of `G` (Godsil–Royle, Section 3.4) is a nonempty set `S` whose exterior vertex
 boundary has at most two vertices and does not exhaust the rest of the graph, so that removing
 `G.vertexBoundary S` separates `S` from some vertex. An *atom* is a fragment of minimum size. -/
@@ -182,8 +154,8 @@ and `Y, T_Y, Y'` with separators of size at most two containing the boundaries o
 `Y, Y'` respectively, if the corner `X ∩ Y` is nonempty with boundary of size at least three,
 then the opposite corner `X' ∩ Y'` is empty and its opposite union
 `(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` has at most one vertex. -/
-private lemma opposite_corner_eq_empty [Finite V] [DecidableEq V] [G.LocallyFinite]
-    (hvt : G.IsVertexTransitive) (hG : G.Connected) {X T_X X' Y T_Y Y' : Finset V}
+private lemma opposite_corner_eq_empty [DecidableEq V] [G.LocallyFinite]
+    (h2 : G.IsVertexConnected 2) {X T_X X' Y T_Y Y' : Finset V}
     (hTXcov : T_X ⊆ Y ∪ T_Y ∪ Y') (hTYcov : T_Y ⊆ X ∪ T_X ∪ X')
     (hX : Disjoint X X') (hY : Disjoint Y Y')
     (hBX : G.vertexBoundary X ⊆ T_X) (hBX' : G.vertexBoundary X' ⊆ T_X)
@@ -192,7 +164,6 @@ private lemma opposite_corner_eq_empty [Finite V] [DecidableEq V] [G.LocallyFini
     (hTX : #T_X ≤ 2) (hTY : #T_Y ≤ 2) (hXYne : (X ∩ Y).Nonempty)
     (hXY : 3 ≤ #(G.vertexBoundary (X ∩ Y))) :
     X' ∩ Y' = ∅ ∧ #((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) ≤ 1 := by
-  have : Fintype V := Fintype.ofFinite V
   -- Grid count: the two opposite unions together have `#T_X + #T_Y ≤ 4` vertices, and the first
   -- contains the boundary of `X ∩ Y`, so the opposite union has at most one vertex.
   have hgrid := Finset.card_union_inter_add_card_union_inter_of_partition hTXcov hTYcov hX hY
@@ -211,24 +182,51 @@ private lemma opposite_corner_eq_empty [Finite V] [DecidableEq V] [G.LocallyFini
     omega
   refine ⟨?_, hc2⟩
   -- Opposite corner: a nonempty `X' ∩ Y'` is separated from `X ∩ Y` by its boundary, which
-  -- then has at least two vertices by vertex-transitivity, contradicting `hc2`.
+  -- then has at least two vertices by `2`-vertex-connectivity, contradicting `hc2`.
   by_contra hne
   have hne' : (X' ∩ Y').Nonempty := Finset.ne_empty_iff_nonempty.1 hne
-  have hcompl : ((X' ∩ Y') ∪ G.vertexBoundary (X' ∩ Y'))ᶜ.Nonempty := by
-    obtain ⟨z, hz⟩ := hXYne
-    refine ⟨z, mem_compl.2 fun h ↦ ?_⟩
-    rcases mem_union.1 h with h1 | h2
+  obtain ⟨z, hz⟩ := hXYne
+  have hz_not : z ∉ (X' ∩ Y') ∪ G.vertexBoundary (X' ∩ Y') := fun h ↦ by
+    rcases mem_union.1 h with h1 | h2'
     · exact Finset.disjoint_left.1 hX (mem_inter.1 hz).1 (mem_inter.1 h1).1
-    · obtain ⟨-, a, ha, haz⟩ := mem_vertexBoundary.1 h2
+    · obtain ⟨-, a, ha, haz⟩ := mem_vertexBoundary.1 h2'
       exact hXX' z (mem_inter.1 hz).1 a (mem_inter.1 ha).1 haz.symm
-  have h2 := two_le_card_vertexBoundary hvt hG hne' hcompl
+  have hbdry2 : 2 ≤ #(G.vertexBoundary (X' ∩ Y')) := h2.le_card_vertexBoundary hne' hz_not
   have hle := (card_le_card hsub2).trans hc2
   omega
 
+private lemma three_le_card_vertexBoundary_of_subset [Fintype V] [DecidableEq V] [G.LocallyFinite]
+    {A B S : Finset V} (hmin : ∀ T, IsFragment G T → #A ≤ #T) (hB : IsFragment G B)
+    (hSB : S ⊆ B) (hSne : S.Nonempty) (hSlt : #S < #A) :
+    3 ≤ #(G.vertexBoundary S) := by
+  have hS_compl : (S ∪ G.vertexBoundary S)ᶜ.Nonempty := by
+    obtain ⟨z, hz⟩ := hB.2.2
+    refine ⟨z, mem_compl.2 fun h ↦ ?_⟩
+    rcases mem_union.1 h with h1 | h2
+    · exact mem_compl.1 hz (mem_union_left _ (hSB h1))
+    · obtain ⟨-, a, ha, haz⟩ := mem_vertexBoundary.1 h2
+      exact G.not_adj_of_notMem_union_vertexBoundary (hSB ha) (mem_compl.1 hz) haz
+  by_contra hlt
+  have := hmin S ⟨hSne, by omega, hS_compl⟩
+  omega
+
+private lemma card_le_card_sdiff_add_card_inter [Fintype V] [DecidableEq V]
+    {A A' B T_B : Finset V} (hA_d : Disjoint A' A) (hA'B' : A' ∩ (B ∪ T_B)ᶜ = ∅) :
+    #A' ≤ #B - #(A ∩ B) + #(A' ∩ T_B) := by
+  have hsub : A' ⊆ B ∪ T_B :=
+    disjoint_compl_right_iff.1 (Finset.disjoint_iff_inter_eq_empty.2 hA'B')
+  have hsdiff : A' \ T_B ⊆ B \ A :=
+    Finset.subset_sdiff.2 ⟨sdiff_le_iff'.2 (union_comm B T_B ▸ hsub),
+      hA_d.mono_left sdiff_subset⟩
+  have h1 := card_sdiff_add_card_inter A' T_B
+  have h2 : #(B \ A) = #B - #(A ∩ B) := by rw [card_sdiff, inter_comm]
+  have h3 := card_le_card hsdiff
+  omega
+
 /-- **Distinct atoms are disjoint** (Godsil–Royle, Section 3.4): two distinct atoms of a
-connected vertex-transitive graph do not meet. -/
+`2`-vertex-connected graph do not meet. -/
 private lemma disjoint_of_isAtom [Fintype V] [DecidableEq V] [G.LocallyFinite]
-    (hvt : G.IsVertexTransitive) (hG : G.Connected) {A B : Finset V} (hA : IsFragment G A)
+    (h2 : G.IsVertexConnected 2) {A B : Finset V} (hA : IsFragment G A)
     (hmin : ∀ S, IsFragment G S → #A ≤ #S) (hB : IsFragment G B) (hBcard : #B = #A)
     (hBA : B ≠ A) : Disjoint A B := by
   rw [Finset.disjoint_iff_inter_eq_empty]
@@ -247,22 +245,11 @@ private lemma disjoint_of_isAtom [Fintype V] [DecidableEq V] [G.LocallyFinite]
     refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨inter_subset_left, fun h ↦ ?_⟩)
     have hsub : A ⊆ B := h ▸ inter_subset_right
     exact hBA (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
-  have hAB_compl : ((A ∩ B) ∪ G.vertexBoundary (A ∩ B))ᶜ.Nonempty := by
-    obtain ⟨z, hz⟩ := hA.2.2
-    refine ⟨z, mem_compl.2 fun h ↦ ?_⟩
-    rcases mem_union.1 h with h1 | h2
-    · exact mem_compl.1 hz (mem_union_left _ (mem_inter.1 h1).1)
-    · obtain ⟨-, a, ha, haz⟩ := mem_vertexBoundary.1 h2
-      exact G.not_adj_of_notMem_union_vertexBoundary (mem_inter.1 ha).1 (mem_compl.1 hz) haz
-  -- Minimality: `A ∩ B` is smaller than the atom `A`, so it is not a fragment, and its boundary
-  -- has at least three vertices.
-  have hAB_bdry : 3 ≤ #(G.vertexBoundary (A ∩ B)) := by
-    by_contra hlt
-    have hfrag : IsFragment G (A ∩ B) := ⟨hABne, by omega, hAB_compl⟩
-    have := hmin _ hfrag
-    omega
+  -- Minimality: `A ∩ B` is smaller than the atom `A`, so its boundary has at least three vertices.
+  have hAB_bdry : 3 ≤ #(G.vertexBoundary (A ∩ B)) :=
+    three_le_card_vertexBoundary_of_subset hmin hB inter_subset_right hABne hAB_lt
   -- Opposite corner: `A' ∩ B'` is empty and the opposite union has at most one vertex.
-  obtain ⟨hA'B'_empty, hc2⟩ := opposite_corner_eq_empty hvt hG
+  obtain ⟨hA'B'_empty, hc2⟩ := opposite_corner_eq_empty h2
     (hBcov ▸ subset_univ T_A) (hAcov ▸ subset_univ T_B) hA_d2 hB_d2
     Subset.rfl (G.vertexBoundary_compl_union_subset A)
     Subset.rfl (G.vertexBoundary_compl_union_subset B)
@@ -272,28 +259,11 @@ private lemma disjoint_of_isAtom [Fintype V] [DecidableEq V] [G.LocallyFinite]
   -- `A ∩ B` to be empty.
   have hA'min : #A ≤ #A' := hmin A' (isFragment_compl hA)
   have hB'min : #A ≤ #B' := hmin B' (isFragment_compl hB)
-  have hA'sub : A' ⊆ (B \ (A ∩ B)) ∪ (A' ∩ T_B) := by
-    intro w hw
-    by_cases hwU : w ∈ B ∪ T_B
-    · rcases mem_union.1 hwU with hwB | hwTB
-      · exact mem_union_left _
-          (mem_sdiff.2 ⟨hwB, fun h ↦ Finset.disjoint_left.1 hA_d2 (mem_inter.1 h).1 hw⟩)
-      · exact mem_union_right _ (mem_inter.2 ⟨hw, hwTB⟩)
-    · exact (notMem_empty w (hA'B'_empty ▸ mem_inter.2 ⟨hw, mem_compl.2 hwU⟩)).elim
-  have hB'sub : B' ⊆ (A \ (A ∩ B)) ∪ (T_A ∩ B') := by
-    intro w hw
-    by_cases hwU : w ∈ A ∪ T_A
-    · rcases mem_union.1 hwU with hwA | hwTA
-      · exact mem_union_left _
-          (mem_sdiff.2 ⟨hwA, fun h ↦ Finset.disjoint_left.1 hB_d2 (mem_inter.1 h).2 hw⟩)
-      · exact mem_union_right _ (mem_inter.2 ⟨hwTA, hw⟩)
-    · exact (notMem_empty w (hA'B'_empty ▸ mem_inter.2 ⟨mem_compl.2 hwU, hw⟩)).elim
-  have hcardA' : #A' ≤ #B - #(A ∩ B) + #(A' ∩ T_B) := by
-    refine (card_le_card hA'sub).trans ((card_union_le _ _).trans ?_)
-    rw [card_sdiff_of_subset inter_subset_right]
+  have hcardA' : #A' ≤ #B - #(A ∩ B) + #(A' ∩ T_B) :=
+    card_le_card_sdiff_add_card_inter hA_d2.symm hA'B'_empty
   have hcardB' : #B' ≤ #A - #(A ∩ B) + #(T_A ∩ B') := by
-    refine (card_le_card hB'sub).trans ((card_union_le _ _).trans ?_)
-    rw [card_sdiff_of_subset inter_subset_left]
+    rw [inter_comm A B, inter_comm T_A B']
+    exact card_le_card_sdiff_add_card_inter hB_d2.symm (inter_comm A' B' ▸ hA'B'_empty)
   have hsum_le : #(T_A ∩ B') + #(A' ∩ T_B) ≤ 1 := by
     have hdisj : Disjoint (T_A ∩ B') (A' ∩ T_B) :=
       hA_d3.mono inter_subset_left inter_subset_left
@@ -310,7 +280,7 @@ private lemma disjoint_of_isAtom [Fintype V] [DecidableEq V] [G.LocallyFinite]
 `B` meets the boundary of an atom `A` with `2 ≤ #A`, then `B` misses the far side
 `(A ∪ G.vertexBoundary A)ᶜ`. -/
 private lemma compl_inter_atom_eq_empty [Fintype V] [DecidableEq V] [G.LocallyFinite]
-    (hvt : G.IsVertexTransitive) (hG : G.Connected) {A B : Finset V} (hA : IsFragment G A)
+    (h2 : G.IsVertexConnected 2) {A B : Finset V} (hA : IsFragment G A)
     (hmin : ∀ S, IsFragment G S → #A ≤ #S) (hA2 : 2 ≤ #A) (hB : IsFragment G B)
     (hBcard : #B = #A) (hAB_disj : Disjoint A B) {u₀ : V} (hu₀ : u₀ ∈ G.vertexBoundary A)
     (hu₀B : u₀ ∈ B) : (A ∪ G.vertexBoundary A)ᶜ ∩ B = ∅ := by
@@ -329,45 +299,36 @@ private lemma compl_inter_atom_eq_empty [Fintype V] [DecidableEq V] [G.LocallyFi
     refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨inter_subset_right, fun h ↦ ?_⟩)
     have : u₀ ∈ A' ∩ B := h.symm ▸ hu₀B
     exact mem_compl.1 (mem_inter.1 this).1 (mem_union_right _ hu₀)
-  have hA'B_compl : ((A' ∩ B) ∪ G.vertexBoundary (A' ∩ B))ᶜ.Nonempty := by
-    obtain ⟨z, hz⟩ := hB.2.2
-    refine ⟨z, mem_compl.2 fun h ↦ ?_⟩
-    rcases mem_union.1 h with h1 | h2
-    · exact mem_compl.1 hz (mem_union_left _ (mem_inter.1 h1).2)
-    · obtain ⟨-, a, ha, haz⟩ := mem_vertexBoundary.1 h2
-      exact G.not_adj_of_notMem_union_vertexBoundary (mem_inter.1 ha).2 (mem_compl.1 hz) haz
   -- Minimality: `A' ∩ B` is smaller than the atom `B`, so its boundary has at least three
   -- vertices.
-  have hA'B_bdry : 3 ≤ #(G.vertexBoundary (A' ∩ B)) := by
-    by_contra hlt
-    have := hmin _ ⟨hA'Bne, by omega, hA'B_compl⟩
-    omega
+  have hA'B_bdry : 3 ≤ #(G.vertexBoundary (A' ∩ B)) :=
+    three_le_card_vertexBoundary_of_subset hmin hB inter_subset_right hA'Bne hA'B_lt
   -- Opposite corner, applied with the roles of `A` and `A'` swapped.
-  obtain ⟨hAB'_empty, hc2⟩ := opposite_corner_eq_empty hvt hG
+  obtain ⟨hAB'_empty, hc2⟩ := opposite_corner_eq_empty h2
     (hBcov ▸ subset_univ T_A) (hA'cov ▸ subset_univ T_B) hA_d2.symm hB_d2
     (G.vertexBoundary_compl_union_subset A) Subset.rfl
     Subset.rfl (G.vertexBoundary_compl_union_subset B)
     (fun _ ha _ hb h ↦ G.not_adj_of_notMem_union_vertexBoundary hb (mem_compl.1 ha) h.symm)
     hA.2.1 hB.2.1 hA'Bne hA'B_bdry
   -- Final count: `A ⊆ T_B` meets the opposite union, so `#A ≤ 1`.
-  have hA_sub_TB : A ⊆ A ∩ T_B := fun w hw ↦ by
-    by_cases hwU : w ∈ B ∪ T_B
-    · rcases mem_union.1 hwU with hwB | hwTB
-      · exact (Finset.disjoint_left.1 hAB_disj hw hwB).elim
-      · exact mem_inter.2 ⟨hw, hwTB⟩
-    · exact (notMem_empty w (hAB'_empty ▸ mem_inter.2 ⟨hw, mem_compl.2 hwU⟩)).elim
+  have hA_sub_TB : A ⊆ T_B := hAB_disj.left_le_of_le_sup_left <|
+    disjoint_compl_right_iff.1 (Finset.disjoint_iff_inter_eq_empty.2 hAB'_empty)
   have hle : #A ≤ 1 :=
-    (card_le_card hA_sub_TB).trans ((card_le_card subset_union_right).trans hc2)
+    (card_le_card (subset_inter Subset.rfl hA_sub_TB)).trans
+      ((card_le_card subset_union_right).trans hc2)
   omega
 
 /-- **No atom of size two equals a boundary** (Godsil–Royle, Section 3.4): if an atom `A` of
 size two is mapped by an automorphism onto its own boundary, then `A ∪ φ '' A` is a
 `3`-regular component on four vertices, contradicting connectedness. -/
 private lemma false_of_atom_eq_vertexBoundary [Fintype V] [DecidableEq V] [G.LocallyFinite]
-    (hvt : G.IsVertexTransitive) (hG : G.Connected) (hdeg : ∀ v, 3 ≤ G.degree v)
+    (hG : G.Connected) (hdeg : ∀ v, 3 ≤ G.degree v)
     {A : Finset V} (hA : IsFragment G A) (hAeq2 : #A = 2) (φ : G ≃g G)
-    (hAB_disj : Disjoint A (A.image φ)) (hB_eq_TA : A.image φ = G.vertexBoundary A) : False := by
+    (hB_eq_TA : A.image φ = G.vertexBoundary A) : False := by
   set B : Finset V := A.image φ
+  have hAB_disj : Disjoint A B := by
+    rw [hB_eq_TA]
+    exact G.disjoint_vertexBoundary A
   obtain ⟨a₁, a₂, ha12, hAeq⟩ := Finset.card_eq_two.1 hAeq2
   have hBeq : B = {φ a₁, φ a₂} := by simp [B, hAeq]
   have hcardAB : #(A ∪ B) = 4 := by
@@ -395,9 +356,7 @@ private lemma false_of_atom_eq_vertexBoundary [Fintype V] [DecidableEq V] [G.Loc
     rw [← mem_neighborFinset, h]
     exact mem_erase.2 ⟨ha12.symm, mem_union_left _ ha₂A⟩
   have hb12_adj : G.Adj (φ a₁) (φ a₂) := φ.map_adj_iff.2 ha12_adj
-  obtain ⟨d, hreg⟩ := hvt.exists_isRegularOfDegree
-  have hd3 : d = 3 := (hreg a₁).symm.trans (hnbr_A a₁ ha₁A).2
-  -- By regularity the same holds for `B`, so `A ∪ B` is closed under adjacency.
+  -- By automorphism invariance the same holds for `B`, so `A ∪ B` is closed under adjacency.
   have hnbr_B : ∀ w ∈ B, G.neighborFinset w ⊆ A ∪ B := by
     intro w hw
     have hsub : (A ∪ B).erase w ⊆ G.neighborFinset w := by
@@ -421,7 +380,8 @@ private lemma false_of_atom_eq_vertexBoundary [Fintype V] [DecidableEq V] [G.Loc
     have hcard_er : #((A ∪ B).erase w) = 3 := by
       rw [card_erase_of_mem (mem_union_right _ hw), hcardAB]
     have hdw : #(G.neighborFinset w) = 3 := by
-      rw [card_neighborFinset_eq_degree, hreg w, hd3]
+      obtain ⟨a, haA, rfl⟩ := mem_image.1 hw
+      rw [card_neighborFinset_eq_degree, φ.degree_eq, (hnbr_A a haA).2]
     rw [← Finset.eq_of_subset_of_card_le hsub (by omega)]
     exact erase_subset w (A ∪ B)
   -- Contradiction with connectedness: a walk from `A` to a vertex outside `A ∪ B` must leave it.
@@ -462,8 +422,16 @@ private lemma not_isSeparator_pair [Finite V] [G.LocallyFinite]
     rw [← card_neighborFinset_eq_degree, ← G.vertexBoundary_singleton a] at h1
     have h2 := hA.2.1
     omega
+  obtain ⟨v₀⟩ := hG.nonempty
+  have hV3 : 3 ≤ ENat.card V := by
+    have hlt : G.degree v₀ < Fintype.card V := by convert G.degree_lt_card_verts v₀
+    have := hdeg v₀
+    rw [ENat.card_eq_coe_fintype_card]
+    exact_mod_cast (by omega : 3 ≤ Fintype.card V)
+  have h2 : G.IsVertexConnected 2 := hvt.isVertexConnected_two hG hV3
   set T_A := G.vertexBoundary A
-  have hTA_pos : 2 ≤ #T_A := two_le_card_vertexBoundary hvt hG hA.1 hA.2.2
+  obtain ⟨z₀, hz₀⟩ := hA.2.2
+  have hTA_pos : 2 ≤ #T_A := h2.le_card_vertexBoundary hA.1 (mem_compl.1 hz₀)
   obtain ⟨u₀, hu₀⟩ : T_A.Nonempty := Finset.card_pos.1 (by omega)
   obtain ⟨a₀, ha₀⟩ := hA.1
   obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.1 hvt a₀ u₀
@@ -472,20 +440,17 @@ private lemma not_isSeparator_pair [Finite V] [G.LocallyFinite]
   have hBcard : #B = #A := card_image_of_injective A φ.injective
   have hu₀B : u₀ ∈ B := mem_image.2 ⟨a₀, ha₀, hφ⟩
   have hBA : B ≠ A := fun h ↦ (mem_vertexBoundary.1 hu₀).1 (h ▸ hu₀B)
-  have hAB_disj : Disjoint A B := disjoint_of_isAtom hvt hG hA hmin hB hBcard hBA
-  have hA'B_empty := compl_inter_atom_eq_empty hvt hG hA hmin hA2 hB hBcard hAB_disj hu₀ hu₀B
-  have hB_sub_TA : B ⊆ T_A := fun w hw ↦ by
-    by_cases hwU : w ∈ A ∪ T_A
-    · rcases mem_union.1 hwU with hwA | hwTA
-      · exact (Finset.disjoint_left.1 hAB_disj hwA hw).elim
-      · exact hwTA
-    · exact (notMem_empty w (hA'B_empty ▸ mem_inter.2 ⟨mem_compl.2 hwU, hw⟩)).elim
+  have hAB_disj : Disjoint A B := disjoint_of_isAtom h2 hA hmin hB hBcard hBA
+  have hA'B_empty := compl_inter_atom_eq_empty h2 hA hmin hA2 hB hBcard hAB_disj hu₀ hu₀B
+  have hB_sub_TA : B ⊆ T_A := hAB_disj.symm.left_le_of_le_sup_left <|
+    disjoint_compl_right_iff.1
+      (Finset.disjoint_iff_inter_eq_empty.2 (inter_comm _ B ▸ hA'B_empty))
   have hAeq2 : #A = 2 := by
     have := (card_le_card hB_sub_TA).trans hA.2.1
     omega
   have hTA2 : #T_A ≤ 2 := hA.2.1
   have hB_eq_TA : B = T_A := Finset.eq_of_subset_of_card_le hB_sub_TA (by omega)
-  exact false_of_atom_eq_vertexBoundary hvt hG hdeg hA hAeq2 φ hAB_disj hB_eq_TA
+  exact false_of_atom_eq_vertexBoundary hG hdeg hA hAeq2 φ hB_eq_TA
 
 /-- A connected finite vertex-transitive graph of degree at least three is `3`-vertex-connected.
 
