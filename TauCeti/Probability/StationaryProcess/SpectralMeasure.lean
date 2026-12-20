@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Bochner.BochnerTheorem
 public import TauCeti.Analysis.PositiveDefinite.Inner
 public import TauCeti.MeasureTheory.Function.L2Space.PlaneWave
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Bochner.Operations
 import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
@@ -187,11 +188,11 @@ theorem IsInnerStationary.spectralMeasure_univ (hX : IsInnerStationary ℂ X)
 theorem isInnerStationary_exp_smul (ν : ℝ) (z : E) :
     IsInnerStationary ℂ fun t : ℝ => Complex.exp (2 * π * ν * t * I) • z := by
   refine isInnerStationary_iff.2 fun s t => ?_
-  simp only [inner_smul_left, inner_smul_right, ← Complex.exp_conj, map_mul, conj_ofReal,
-    conj_I, map_ofNat, ofReal_zero, mul_zero, zero_mul, Complex.exp_zero, map_one, mul_one,
-    ofReal_sub, ← mul_assoc, ← Complex.exp_add]
-  congr 2
-  ring
+  have h := exp_mul_conj_exp_inner (2 * π * ν) t s
+  simp only [RCLike.inner_apply', conj_trivial, ofReal_mul, ofReal_sub, ofReal_ofNat] at h
+  simp only [inner_smul_left, inner_smul_right, ofReal_zero, mul_zero, zero_mul,
+    Complex.exp_zero, map_one, one_mul, ofReal_sub, ← h]
+  ring_nf
 
 /-- The spectral measure of the tone `t ↦ exp (2πiνt) • z` is the point mass `‖z‖² δ_ν` at its
 frequency `ν`. -/

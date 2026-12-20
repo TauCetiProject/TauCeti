@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Topology.Algebra.SeparationQuotient.Basic
+import TauCeti.Topology.Closure
 
 /-!
 # Linear independence, postcomposition, and separation-quotient lifts of linear isometries
@@ -182,19 +183,12 @@ dense in the source. -/
 theorem range_eq_topologicalClosure_span_comp (i : E →ₛₗᵢ[σ] F) {v : ι → E}
     (hv : (Submodule.span R (range v)).topologicalClosure = ⊤) :
     LinearMap.range i.toLinearMap = (Submodule.span S (range (i ∘ v))).topologicalClosure := by
-  have hclosed : IsClosedMap i := fun s hs ↦
-    ((isComplete_image_iff i).2 hs.isComplete).isClosed
-  have hdense : closure (Submodule.span R (range v) : Set E) = univ := by
-    simpa [Submodule.topologicalClosure_coe] using congrArg SetLike.coe hv
-  have hspan :
-      Submodule.span S (range (i ∘ v)) = (Submodule.span R (range v)).map i.toLinearMap := by
-    simp [Submodule.map_span, range_comp]
   refine SetLike.coe_injective ?_
-  calc (LinearMap.range i.toLinearMap : Set F) = i '' closure (Submodule.span R (range v)) := by
-        rw [hdense, image_univ, LinearMap.coe_range, coe_toLinearMap]
-    _ = closure (i '' Submodule.span R (range v)) :=
-        (hclosed.closure_image_eq_of_continuous i.continuous _).symm
-    _ = _ := by simp [hspan, Submodule.topologicalClosure_coe]
+  rw [Submodule.topologicalClosure_coe, range_comp, ← coe_toLinearMap, ← Submodule.map_span,
+    Submodule.map_coe, coe_toLinearMap,
+    i.continuous.closure_image_of_dense (Submodule.dense_iff_topologicalClosure_eq_top.mpr hv),
+    i.isometry.isUniformInducing.isComplete_range.isClosed.closure_eq, LinearMap.coe_range,
+    coe_toLinearMap]
 end DenseSpan
 
 end LinearIsometry
