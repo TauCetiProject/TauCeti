@@ -43,8 +43,10 @@ filtered colimit of rings, where base change is functorial only up to isomorphis
   `TauCeti.CategoryTheory.FilteredTwoColimit.ιCompIso_comp_hom_app`: the isomorphisms `ιCompIso` are
   compatible with the coherence isomorphisms of `F`.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.faithful_ι`,
-  `TauCeti.CategoryTheory.FilteredTwoColimit.full_ι`: the functor from a stage is faithful (full) if
-  the transition functors out of that stage are.
+  `TauCeti.CategoryTheory.FilteredTwoColimit.full_ι`,
+  `TauCeti.CategoryTheory.FilteredTwoColimit.essSurj_ι`,
+  `TauCeti.CategoryTheory.FilteredTwoColimit.isEquivalence_ι`: criteria for the stage functor.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.equivConst`: the colimit of a constant diagram.
 
 ## References
 
@@ -473,6 +475,45 @@ noncomputable def ιCompIso (a : i ⟶ j) : (F.map a.toLoc).toFunctor ⋙ ι F j
       rw [ι_map_eq_homMk f a, ι_map_eq_homMk _ (𝟙 j), homMk_comp_homMk, homMk_comp_homMk]
       exact congrArg (homMk (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, Y⟩) (𝟙 j) a)
         (F.compIso_inv_naturality a (𝟙 j) a (Category.comp_id a) f))
+
+/-- If the transition functors out of `j` are essentially surjective, so is the stage functor. -/
+theorem essSurj_ι (j : J)
+    (h : ∀ ⦃k : J⦄ (a : j ⟶ k), (F.map a.toLoc).toFunctor.EssSurj) :
+    (ι F j).EssSurj := ⟨fun X ↦ by
+  obtain ⟨k, a, b, -⟩ := IsFilteredOrEmpty.cocone_objs X.stage j
+  obtain ⟨Y, ⟨e⟩⟩ := (h b).mem_essImage ((F.map a.toLoc).toFunctor.obj X.obj)
+  exact ⟨Y, ⟨((ιCompIso b).app Y).symm ≪≫ (ι F k).mapIso e ≪≫ (ιCompIso a).app X.obj⟩⟩⟩
+
+/-- The stage functor is an equivalence if all outgoing transition functors are equivalences. -/
+theorem isEquivalence_ι (j : J)
+    (h : ∀ ⦃k : J⦄ (a : j ⟶ k), (F.map a.toLoc).toFunctor.IsEquivalence) :
+    (ι F j).IsEquivalence where
+  faithful := faithful_ι fun _ a ↦ (h a).faithful
+  full := full_ι fun _ a ↦ (h a).full
+  essSurj := essSurj_ι j fun _ a ↦ (h a).essSurj
+
+/-- The 2-colimit of the constant diagram with value `C` is equivalent to `C`. -/
+@[expose]
+noncomputable def equivConst (J : Type u) [Category.{v} J] [IsFiltered J] (C : Cat.{v', u'}) :
+    FilteredTwoColimit ((Functor.const J).obj C).toPseudofunctor' ≌ C :=
+  have := isEquivalence_ι (F := ((Functor.const J).obj C).toPseudofunctor')
+    (IsFiltered.nonempty (C := J)).some fun _ _ ↦
+      -- The constant pseudofunctor sends each arrow to the identity functor on `C`.
+      inferInstanceAs (𝟭 C).IsEquivalence
+  (ι ((Functor.const J).obj C).toPseudofunctor'
+    (IsFiltered.nonempty (C := J)).some).asEquivalence.symm
+
+/-- Every stage inclusion of the constant diagram realizes the inverse equivalence. -/
+@[expose, simps! hom_app inv_app]
+noncomputable def ιIsoEquivConstInverse {I : Type u} [Category.{v} I] [IsFiltered I]
+    (j : I) (C : Cat.{v', u'}) :
+    ι ((Functor.const I).obj C).toPseudofunctor' j ≅ (equivConst I C).inverse := by
+  let j₀ := (IsFiltered.nonempty (C := I)).some
+  let a := IsFiltered.leftToMax j j₀
+  let b := IsFiltered.rightToMax j j₀
+  -- In the constant diagram, both transitions to the common stage are identity functors.
+  exact (ιCompIso (F := ((Functor.const I).obj C).toPseudofunctor') a).symm ≪≫
+    ιCompIso (F := ((Functor.const I).obj C).toPseudofunctor') b
 
 /-- The component of `ιCompIso a` at `X`, given at the stage `j`. -/
 theorem ιCompIso_hom_app (a : i ⟶ j) (X : F.obj (.mk i)) :
