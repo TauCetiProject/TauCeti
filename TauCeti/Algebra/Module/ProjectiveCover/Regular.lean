@@ -5,17 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
-public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
+import TauCeti.Algebra.Module.Trace.Generation
 
 /-!
-# Testing a filtration on the left regular module
+# Testing a property on the left regular module
 
 For a complete family of labelled projective covers, each cover source is a summand
 of the regular module. In the other direction, every finitely generated projective
-is a summand of a finite biproduct of cover sources. Thus for flags closed under
-retracts, testing the regular module amounts to testing the individual cover sources.
+is a summand of a finite biproduct of cover sources. For properties closed under
+retracts and finite coproducts, testing the regular module therefore amounts to testing
+the individual cover sources.
 The regular module need not have finite length.
 -/
 
@@ -35,27 +38,20 @@ variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
 module. Repetitions are allowed, and the empty family suffices for zero. -/
 theorem exists_epi_biproduct (M : ModuleCat.{v} R) [Module.Finite R M] :
     ∃ (n : ℕ) (j : Fin n → I) (p : (⨁ fun k ↦ D.P (j k)) ⟶ M), Epi p := by
-  classical
-  let J := Σ i, D.P i →ₗ[R] M
-  let F : J → Submodule R M := fun a ↦ LinearMap.range a.2
-  have ht : ⊤ ≤ ⨆ a, F a := by
+  have ht : Module.traceFamily R (fun i ↦ ↥(D.P i)) M = ⊤ := by
     by_contra h
-    obtain ⟨i, g, hg⟩ := D.exists_range_not_le _ (fun he ↦ h he.ge)
-    exact hg (le_iSup F ⟨i, g⟩)
-  have hc : IsCompactElement (⊤ : Submodule R M) :=
-    (Submodule.fg_iff_compact _).mp Module.Finite.fg_top
-  obtain ⟨s, hs⟩ := hc.exists_finset_of_le_iSup F ht
-  let e := Fintype.equivFin s
-  let j := fun k ↦ (e.symm k).val.1
-  let p : ∀ k, D.P (j k) ⟶ M := fun k ↦ ModuleCat.ofHom (e.symm k).val.2
-  refine ⟨_, j, biproduct.desc p, (ModuleCat.epi_iff_surjective _).mpr ?_⟩
+    obtain ⟨i, g, hg⟩ := D.exists_range_not_le _ h
+    exact hg (Module.range_le_traceFamily R (fun j ↦ ↥(D.P j)) M i g)
+  obtain ⟨n, j, f, hf⟩ :=
+    (Module.traceFamily_eq_top_iff_exists_fin R M (fun i ↦ ↥(D.P i))).mp ht
+  let p : ∀ k, D.P (j k) ⟶ M := fun k ↦ ModuleCat.ofHom (f k)
+  refine ⟨n, j, biproduct.desc p, (ModuleCat.epi_iff_surjective _).mpr ?_⟩
   apply LinearMap.range_eq_top.mp
-  refine top_le_iff.mp (hs.trans (iSup₂_le fun a ha ↦ ?_))
-  have h := LinearMap.range_comp_le_range (biproduct.ι (fun k ↦ D.P (j k)) (e ⟨a, ha⟩)).hom
+  refine top_le_iff.mp (hf.ge.trans (iSup_le fun k ↦ ?_))
+  have h := LinearMap.range_comp_le_range (biproduct.ι (fun k ↦ D.P (j k)) k).hom
     (biproduct.desc p).hom
   rw [← ModuleCat.hom_comp, biproduct.ι_desc] at h
-  change F (e.symm (e ⟨a, ha⟩)).val ≤ _ at h
-  rwa [e.symm_apply_apply] at h
+  simpa only [p, ModuleCat.hom_ofHom] using h
 
 /-- A property closed under retracts and finite coproducts holds for all finitely generated
 projectives as soon as it holds for the labelled covers. -/
@@ -78,12 +74,12 @@ theorem nonempty_retract_regular (i : I) : Nonempty (Retract (D.P i) (ModuleCat.
   obtain ⟨p, -, hp⟩ := (D.cover i).isEssentialEpi.exists_comp_eq_and_isSplitEpi hf
   exact ⟨⟨section_ p, p, IsSplitEpi.id p⟩⟩
 
-/-- For any exact structure whose filtered objects are closed under retracts, the regular
-module admits a flag exactly when every labelled cover source does. -/
-theorem hasFiniteFlag_regular_iff (E : ExactStructure (ModuleCat.{u} R))
-    (P : ObjectProperty (ModuleCat.{u} R)) [(E.hasFiniteFlag P).IsStableUnderRetracts] :
-    E.hasFiniteFlag P (ModuleCat.of R R) ↔ ∀ i, E.hasFiniteFlag P (D.P i) :=
-  ⟨fun h i ↦ (E.hasFiniteFlag P).prop_of_retract (D.nonempty_retract_regular i).some h,
+/-- A property closed under retracts and finite coproducts holds on the regular module
+exactly when it holds on each labelled projective cover source. -/
+theorem prop_regular_iff (Q : ObjectProperty (ModuleCat.{u} R))
+    [Q.IsStableUnderRetracts] [Q.IsClosedUnderFiniteCoproducts] :
+    Q (ModuleCat.of R R) ↔ ∀ i, Q (D.P i) :=
+  ⟨fun h i ↦ Q.prop_of_retract (D.nonempty_retract_regular i).some h,
     fun h ↦ D.prop_of_finite_projective _ h _⟩
 
 end TauCeti.LabelledCovers

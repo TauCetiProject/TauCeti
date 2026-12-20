@@ -66,8 +66,7 @@ theorem hasFiniteFlag_iff_exists_iso_biproduct_of_split
     exact E.hasFiniteFlag_of_iso_biproduct P e hY
 
 /-- If idempotents split, flags by factors with local endomorphism rings are closed
-under retracts whenever each step splits. Every local summand of a retract is then
-isomorphic to a factor of the original flag. -/
+under retracts whenever each step splits. -/
 theorem isStableUnderRetracts_hasFiniteFlag_of_rigid [IsIdempotentComplete C]
     (hlocal : ∀ X, P X → IsLocalRing (End X))
     (hsplit : ∀ {S : ShortComplex C}, E.Conflation S → P S.X₃ →

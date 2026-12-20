@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.Basic
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Cover
 import TauCeti.CategoryTheory.Abelian.Projective.SimpleHead
 
@@ -73,6 +74,14 @@ theorem standardHeadEndHom_eq_zero_iff (f : End (standardQuotient D.P i)) :
   rw [standardHeadEndHom,
     (isEssentialEpi_standardHead D i hi).simpleHeadEndHom_eq_zero_iff_comp_eq_zero,
     isUnit_iff_isIso, isIso_iff_comp_standardHead_ne_zero D i hi, not_ne_iff]
+
+include hi in
+/-- At each reflexive label the standard module has a local endomorphism ring. -/
+theorem isLocalRing_end_standardQuotient : IsLocalRing (End (standardQuotient D.P i)) := by
+  have := (standardHeadEndHom D i hi).domain_nontrivial
+  refine IsLocalRing.of_nonunits_add fun f g hf hg ↦ ?_
+  have h := standardHeadEndHom_eq_zero_iff D i hi
+  exact (h _).mp (by rw [map_add, (h f).mpr hf, (h g).mpr hg, add_zero])
 
 section Multiplicity
 

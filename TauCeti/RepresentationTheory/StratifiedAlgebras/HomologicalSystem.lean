@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ordered
+public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Abelian
 public import TauCeti.Algebra.Category.ModuleCat.Indecomposable
-public import TauCeti.Algebra.Homology.Ext.Realization
 
 /-!
 # Homological systems and their filtered objects
@@ -54,15 +53,6 @@ theorem IsHomologicalSystem.comp {Θ : I → C} (h : IsHomologicalSystem.{u, v, 
   hom_eq_zero i j hij := h.hom_eq_zero _ _ (by simpa using hij)
   ext_eq_zero i j hij := h.ext_eq_zero _ _ (by simpa using hij)
 
-/-- If the first-extension group vanishes, every conflation of the canonical
-abelian exact structure with these end terms splits. -/
-theorem ExactStructure.splitting_of_ext_eq_zero {S : ShortComplex C}
-    (h : (ExactStructure.abelian C).Conflation S)
-    (he : ∀ x : Ext.{t} S.X₃ S.X₁ 1, x = 0) : Nonempty S.Splitting := by
-  have hS := (ExactStructure.abelian_conflation _).mp h
-  obtain ⟨s, hs⟩ := hS.extClass_eq_zero_iff_exists_section.mp (he hS.extClass)
-  exact ⟨ShortComplex.Splitting.ofExactOfSection _ hS.exact s hs hS.mono_f⟩
-
 namespace IsHomologicalSystem
 
 variable {Θ : I → C} (h : IsHomologicalSystem.{u, v, w, t} Θ) {s : Set I}
@@ -107,24 +97,13 @@ theorem existsUnique_hom_of_isUpperSet (hs : IsUpperSet s) {S T : ShortComplex C
 
 end IsHomologicalSystem
 
-/-- First-extension vanishing gives the splitting hypothesis of the ordered flag
-theorem. The labels need not represent distinct isomorphism classes. -/
-theorem isStableUnderRetracts_hasFiniteFlag_of_ext (Θ : I → C)
-    (hl : ∀ i, IsLocalRing (End (Θ i)))
-    (ho : ∀ i j, ¬ i ≤ j → ∀ f : Θ i ⟶ Θ j, f = 0)
-    (he : ∀ i j, ¬ i < j → ∀ x : Ext.{t} (Θ i) (Θ j) 1, x = 0) :
-    ((ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj Θ)).IsStableUnderRetracts := by
-  refine (ExactStructure.abelian C).isStableUnderRetracts_hasFiniteFlag_of_ordered Θ hl ho ?_
-  intro i j hij M a b w h
-  exact ExactStructure.splitting_of_ext_eq_zero h (he i j hij)
-
 /-- Direct summands of modules filtered by a homological system of finite-length
 modules admit flags by the same family. -/
 theorem IsHomologicalSystem.isStableUnderRetracts_hasFiniteFlag {R : Type u} [Ring R]
     [HasExt.{t} (ModuleCat.{v} R)] {Θ : I → ModuleCat.{v} R}
     (h : IsHomologicalSystem.{_, _, _, t} Θ) (hfin : ∀ i, IsFiniteLength R (Θ i)) :
     ((ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj Θ)).IsStableUnderRetracts :=
-  isStableUnderRetracts_hasFiniteFlag_of_ext Θ
+  ExactStructure.isStableUnderRetracts_hasFiniteFlag_of_ext Θ
     (fun i ↦ (indecomposable_iff_isLocalRing_end _ (hfin i)).mp (h.indecomposable i))
     h.hom_eq_zero h.ext_eq_zero
 

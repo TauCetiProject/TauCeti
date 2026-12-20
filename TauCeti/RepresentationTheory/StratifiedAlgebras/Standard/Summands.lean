@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.ProjectiveCover.RegularFlag
+public import TauCeti.Algebra.Module.ProjectiveCover.Regular
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.HomologicalSystem
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.End
 
@@ -27,15 +27,6 @@ open CategoryTheory CategoryTheory.Abelian
 universe u v w t
 
 variable {R : Type u} [Ring R] {I : Type w}
-
-/-- Standard endomorphisms form a local ring. The nonunits are precisely the kernel
-of the action on the simple head. -/
-theorem isLocalRing_end_standardQuotient [LE I] (D : LabelledCovers.{u, v} R I)
-    (i : I) (hi : i ≤ i) : IsLocalRing (End (standardQuotient D.P i)) := by
-  have := (standardHeadEndHom D i hi).domain_nontrivial
-  refine IsLocalRing.of_nonunits_add fun f g hf hg ↦ ?_
-  have h := standardHeadEndHom_eq_zero_iff D i hi
-  exact (h _).mp (by rw [map_add, (h f).mpr hf, (h g).mpr hg, add_zero])
 
 section
 
@@ -60,7 +51,7 @@ theorem isStableUnderRetracts_hasFiniteFlag_standardQuotient
       x = 0) :
     ((ExactStructure.abelian _).hasFiniteFlag
       (ObjectProperty.ofObj (standardQuotient D.P))).IsStableUnderRetracts :=
-  isStableUnderRetracts_hasFiniteFlag_of_ext _
+  ExactStructure.isStableUnderRetracts_hasFiniteFlag_of_ext _
     (fun i ↦ isLocalRing_end_standardQuotient D i le_rfl)
     ((isHomologicalSystem_standardQuotient_iff D).mpr he).hom_eq_zero he
 
@@ -79,6 +70,7 @@ theorem hasFiniteFlag_standardQuotient_regular_iff (D : LabelledCovers.{u, u} R 
       ∀ i, (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj (standardQuotient D.P))
         (D.P i) := by
   have := isStableUnderRetracts_hasFiniteFlag_standardQuotient D he
-  exact D.hasFiniteFlag_regular_iff _ _
+  exact D.prop_regular_iff ((ExactStructure.abelian _).hasFiniteFlag
+    (ObjectProperty.ofObj (standardQuotient D.P)))
 
 end TauCeti.StratifiedAlgebras

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ShortComplex.LayerRetract
+public import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 public import TauCeti.CategoryTheory.Exact.BaseChange
 import TauCeti.CategoryTheory.Preadditive.Pushout
 

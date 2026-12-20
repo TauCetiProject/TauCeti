@@ -43,7 +43,7 @@ theorem hasFiniteFlag.splitting (hX : E.hasFiniteFlag Q X)
     have hq : q ≫ s = 𝟙 B := pair.g_desc _ _
     have : Epi q := pair.epi_g
     refine ⟨pair.splittingOfSection s ?_⟩
-    change s ≫ q = 𝟙 Z
+    dsimp only
     rw [← cancel_epi q, ← assoc, hq, id_comp, comp_id]
   · intro S hS ih h₃ B j q v hv
     obtain ⟨D, c, a, b, hc, hb, h₁, h₂, -, eq⟩ := E.exists_conflation_comp hS hv
@@ -54,8 +54,9 @@ theorem hasFiniteFlag.splitting (hX : E.hasFiniteFlag Q X)
     rw [baseChange_def] at hp
     obtain ⟨t⟩ := ih hp
     refine ⟨(E.isKernelCokernelPair _ hv).splittingOfSection (t.s ≫ pullback.fst c s.s) ?_⟩
-    change (t.s ≫ pullback.fst c s.s) ≫ q = 𝟙 Z
-    have ht : t.s ≫ pullback.snd c s.s = 𝟙 Z := t.s_g
+    dsimp only
+    have ht := t.s_g
+    dsimp only at ht
     rw [← eq, assoc, ← assoc (pullback.fst ..), sq.w, assoc, ← assoc, ht, id_comp]
     exact s.s_g
 

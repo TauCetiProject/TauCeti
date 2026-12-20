@@ -145,6 +145,14 @@ lemma hasFiniteFlag_eq_self (E : ExactStructure C) (P : ObjectProperty C) [P.Con
     (hP : E.IsExtensionClosed P) : E.hasFiniteFlag P = P :=
   le_antisymm (hasFiniteFlag_le hP le_rfl) (E.le_hasFiniteFlag P)
 
+/-- Allowing isomorphic copies of factors does not change the filtered objects. -/
+@[simp]
+lemma hasFiniteFlag_isoClosure (E : ExactStructure C) (P : ObjectProperty C) :
+    E.hasFiniteFlag P.isoClosure = E.hasFiniteFlag P :=
+  le_antisymm (hasFiniteFlag_le (E.isExtensionClosed_hasFiniteFlag P)
+    ((P.isoClosure_le_iff _).mpr (E.le_hasFiniteFlag P)))
+    (E.hasFiniteFlag_monotone P.le_isoClosure)
+
 /-- Idempotence of `hasFiniteFlag`. For refinement of a given flag with specified flags
 on its factors, see `FiniteFlag.refinement`. -/
 @[simp]

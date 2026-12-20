@@ -36,13 +36,6 @@ open CategoryTheory CategoryTheory.Limits
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   (E : ExactStructure C)
 
-/-- Allowing isomorphic copies of factors does not change the filtered objects. -/
-theorem hasFiniteFlag_isoClosure (P : ObjectProperty C) :
-    E.hasFiniteFlag P.isoClosure = E.hasFiniteFlag P :=
-  le_antisymm (hasFiniteFlag_le (E.isExtensionClosed_hasFiniteFlag P)
-    ((P.isoClosure_le_iff _).mpr (E.le_hasFiniteFlag P)))
-    (E.hasFiniteFlag_monotone P.le_isoClosure)
-
 variable [IsIdempotentComplete C]
 
 /-- A union of two families inherits summand closure of flags when maps and first
@@ -96,8 +89,8 @@ private theorem stable_factorsIn (s : Finset I) :
       have := ih u (Finset.filter_ssubset.mpr ⟨k, hk.1, not_not.mpr hk⟩)
       have eq : factorsIn Θ s = factorsIn Θ t ⊔ factorsIn Θ u := by
         ext X
-        change (∃ i ∈ s, Θ i = X) ↔ (∃ i ∈ t, Θ i = X) ∨ ∃ i ∈ u, Θ i = X
-        simp only [t, u, Finset.mem_filter, ← exists_or]
+        rw [ObjectProperty.prop_sup_iff]
+        simp only [factorsIn, t, u, Finset.mem_filter, ← exists_or]
         exact exists_congr fun i ↦ by tauto
       rw [eq]
       refine E.isStableUnderRetracts_hasFiniteFlag_sup _ _ ?_ ?_
