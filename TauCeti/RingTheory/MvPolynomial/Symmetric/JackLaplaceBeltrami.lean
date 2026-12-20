@@ -13,6 +13,7 @@ import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.RingTheory.MvPolynomial.Demazure.Grading
 import TauCeti.RingTheory.MvPolynomial.HasseDeriv.WeightedHomogeneous
+import TauCeti.RingTheory.MvPolynomial.Symmetric.PDeriv
 
 /-!
 # The Laplace–Beltrami operator of the Jack polynomials
@@ -22,8 +23,8 @@ For a parameter `α` and finitely many variables `xᵢ`, Stanley's operator
 `D(α) = (α / 2) ∑ᵢ xᵢ² ∂ᵢ² + ∑_{i ≠ j} xᵢ² / (xᵢ - xⱼ) ∂ᵢ`
 
 has the Jack polynomials `J_λ^(α)` as its eigenfunctions on symmetric polynomials. Its second
-term has apparent poles on the diagonals, and only on symmetric polynomials do they cancel. This
-file realises `D(α)` as an `R`-linear endomorphism of `MvPolynomial σ R` over any commutative
+term has apparent poles on the diagonals; on symmetric polynomials they are guaranteed to cancel.
+This file realises `D(α)` as an `R`-linear endomorphism of `MvPolynomial σ R` over any commutative
 ring, with no division by `2` or by `xᵢ - xⱼ`:
 
 * `(1 / 2) ∂ᵢ²` is the second Hasse derivative `∂ᵢ^(2)`, which sends `xᵢ^m` to
@@ -35,8 +36,9 @@ ring, with no division by `2` or by `xᵢ - xⱼ`:
   `TauCeti.demazure` of `xᵢ² ∂ᵢ f`. The operator sums these over the pairs `i < j` of a linear
   order on the variables.
 
-On a polynomial that is not symmetric the value depends on the chosen order and is not the
-rational expression above; only the restriction to symmetric polynomials is intrinsic.
+On a polynomial that is not symmetric the value may depend on the chosen order and need not be
+the rational expression above, which may then have poles; the restriction to symmetric
+polynomials is intrinsic.
 
 ## Main definitions
 
@@ -49,7 +51,9 @@ rational expression above; only the restriction to symmetric polynomials is intr
 * `TauCeti.Jack.laplaceBeltrami_isHomogeneous`: `D(α)` preserves homogeneity and the degree.
 * `TauCeti.Jack.algebraMap_laplaceBeltrami`: on a symmetric polynomial, in a division ring in
   which the variables have pairwise distinct images, `D(α) f` is Stanley's rational expression
-  `α ∑ᵢ xᵢ² ∂ᵢ^(2) f + ∑_{i ≠ j} xᵢ² ∂ᵢ f / (xᵢ - xⱼ)`.
+  `α ∑ᵢ xᵢ² ∂ᵢ^(2) f + ∑_{i ≠ j} xᵢ² ∂ᵢ f / (xᵢ - xⱼ)`. Its statement and its proof, which
+  clears each denominator with `TauCeti.X_sub_X_mul_demazure`, follow
+  `TauCeti.algebraMap_dunkl` for the Dunkl operators.
 
 ## References
 
@@ -81,10 +85,8 @@ theorem laplaceBeltrami_apply (α : R) (f : MvPolynomial σ R) :
     laplaceBeltrami α f = α • ∑ i, X i ^ 2 * hasseDeriv (Finsupp.single i 2) f +
       ∑ i, ∑ j ∈ Ioi i, if h : i = j then 0 else demazure R h (X i ^ 2 * pderiv i f) := by
   simp only [laplaceBeltrami, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sum_apply,
-    LinearMap.comp_apply, LinearMap.mulLeft_apply, Derivation.coeFn_coe]
-  congr 1
-  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
-  split_ifs <;> simp
+    LinearMap.comp_apply, LinearMap.mulLeft_apply, Derivation.coeFn_coe, DFunLike.dite_apply,
+    LinearMap.zero_apply]
 
 /-- The Laplace–Beltrami operator kills constants. -/
 @[simp]
@@ -102,8 +104,7 @@ omit [Fintype σ] [LocallyFiniteOrderTop σ] in
 private theorem rename_swap_X_sq_mul_pderiv {f : MvPolynomial σ R} (hf : f.IsSymmetric)
     (i j : σ) :
     rename (Equiv.swap i j) (X i ^ 2 * pderiv i f) = X j ^ 2 * pderiv j f := by
-  rw [map_mul, map_pow, rename_X, Equiv.swap_apply_left, ← pderiv_rename (Equiv.injective _),
-    hf, Equiv.swap_apply_left]
+  rw [map_mul, map_pow, rename_X, hf.rename_pderiv, Equiv.swap_apply_left]
 
 /-- **Symmetry is preserved**: the Laplace–Beltrami operator sends symmetric polynomials to
 symmetric polynomials. -/
@@ -127,7 +128,7 @@ theorem laplaceBeltrami_isSymmetric (α : R) {f : MvPolynomial σ R} (hf : f.IsS
     · simp [T, h]
     simp only [T]
     rw [dite_eq_right h, dite_eq_right (τ.injective.ne h), rename_demazure h τ.injective,
-      map_mul, map_pow, rename_X, ← pderiv_rename τ.injective, hf τ]
+      map_mul, map_pow, rename_X, hf.rename_pderiv]
   have hpair : ∑ i, ∑ j ∈ Ioi i, rename τ (T i j) = ∑ i, ∑ j ∈ Ioi i, T i j := by
     simp only [hren]
     exact sum_sum_Ioi_comp_perm T τ hsymm
