@@ -19,7 +19,8 @@ is locally nilpotent: powers greater than the length difference vanish on each i
 the length difference as cutoff. Both convolution laws hold in the same incidence algebra,
 even for infinite Coxeter groups. Removing either endpoint gives the two triangular
 recursions for its entries. This is the unsigned incidence inverse; the inverse KL family
-is obtained by multiplying its entries by `(-1)` to the length difference.
+is obtained by multiplying its entries by `(-1)` to the length difference. The constant
+coefficient of the unsigned inverse is this sign, by the Eulerian identity.
 
 ## References
 
@@ -187,5 +188,26 @@ theorem pIncidenceInverse_eq_neg_sum_erase_right {u v : W} (huv : cs.BruhatLE u 
   rw [Finset.sum_erase_eq_sub (cs.right_mem_interval_toFinset huv),
     cs.sum_pIncidenceInverse_mul_pPolynomial]
   simp [hne]
+
+/-- The constant coefficient of the unsigned KL inverse is the Eulerian Möbius sign. -/
+theorem pIncidenceInverse_coeff_zero {u v : W} (huv : cs.BruhatLE u v) :
+    (cs.pIncidenceInverse u v).coeff 0 = (-1 : ℤ) ^ (cs.length v - cs.length u) := by
+  induction hd : cs.length v using Nat.strong_induction_on generalizing v with
+  | ind n ih =>
+    by_cases hne : u = v
+    · subst v
+      simp [← hd]
+    · rw [cs.pIncidenceInverse_eq_neg_sum_erase_right huv hne, coeff_neg, finsetSum_coeff]
+      have ht : ∀ x ∈ (cs.interval_finite u v).toFinset.erase v,
+          (cs.pIncidenceInverse u x * cs.pPolynomial x v).coeff 0 =
+            (-1 : ℤ) ^ (cs.length x - cs.length u) := by
+        intro x hx
+        obtain ⟨hxv, hux'⟩ := Finset.mem_erase.mp hx
+        have hux := (Set.Finite.mem_toFinset _).mp hux'
+        rw [mul_coeff_zero, cs.pPolynomial_coeff_zero hux.2, mul_one]
+        exact ih _ (by have := hux.2.length_lt_of_ne hxv; omega) hux.1 rfl
+      rw [Finset.sum_congr rfl ht, Finset.sum_erase_eq_sub
+        (cs.right_mem_interval_toFinset huv), cs.sum_neg_one_pow_length_sub_eq_zero hne]
+      simp [hd]
 
 end CoxeterSystem
