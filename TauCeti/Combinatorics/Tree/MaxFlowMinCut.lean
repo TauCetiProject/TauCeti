@@ -103,8 +103,8 @@ theorem IsFlow.child (hθ : T.IsFlow θ) (j : ℕ) : (T.child j).IsFlow fun u �
     have hk := (isVertex_cons.1 hu).2.1
     rw [rootDegree_child] at hk
     exact isVertex_of_val_ne_zero (by omega)
-  have hju : T.IsVertex (j :: k :: u) :=
-    isVertex_cons.2 ⟨(isVertex_cons.1 hj).1, (isVertex_cons.1 hj).2.1, hu⟩
+  obtain ⟨hj1, hj2⟩ := isVertex_singleton.1 hj
+  have hju : T.IsVertex (j :: k :: u) := isVertex_cons.2 ⟨hj1, hj2, hu⟩
   rw [hθ.apply_eq_sum hju (List.cons_ne_nil _ _), val_child_apply]
   simp
 
@@ -114,34 +114,7 @@ theorem IsFlow.strength_child (hθ : T.IsFlow θ) {j : ℕ} (hj : T.IsVertex [j]
   rw [strength_eq, rootDegree_child, hθ.apply_eq_sum hj (List.cons_ne_nil _ _)]
   simp
 
-/-! ### Sums over generations -/
-
-/-- A sum over the generation `n + 1` of `T` is the sum over the children `[j]` of the root of the
-sums over the generation `n` of their subtrees. -/
-theorem tsum_setOf_isVertex_length_succ (f : List ℕ → ℝ≥0∞) (n : ℕ) :
-    ∑' x : {x | T.IsVertex x ∧ x.length = n + 1}, f x =
-      ∑ j ∈ Finset.Icc 1 T.rootDegree,
-        ∑' u : {u | (T.child j).IsVertex u ∧ u.length = n}, f (j :: u) := by
-  -- the sum over all words, of a function vanishing at the root, splits by the first letter
-  have hinj : Function.Injective fun p : ℕ × List ℕ ↦ p.1 :: p.2 := fun p q h ↦ by
-    simpa [Prod.ext_iff] using h
-  rw [tsum_subtype, ← hinj.tsum_eq fun x hx ↦ ?_,
-    tsum_prod (f := fun j u ↦ {x | T.IsVertex x ∧ x.length = n + 1}.indicator f (j :: u)),
-    tsum_eq_sum (s := Finset.Icc 1 T.rootDegree)]
-  · refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [Finset.mem_Icc] at hj
-    refine Eq.trans (tsum_congr fun u ↦ ?_) (tsum_subtype _ (fun u ↦ f (j :: u))).symm
-    simp only [Set.indicator, Set.mem_ofPred_eq, isVertex_cons, hj.1, hj.2, true_and,
-      List.length_cons, Nat.add_right_cancel_iff]
-  · intro j hj
-    rw [Finset.mem_Icc] at hj
-    refine tsum_eq_zero_iff.2 fun u ↦ Set.indicator_of_notMem ?_ _
-    simp only [Set.mem_ofPred_eq, isVertex_cons]
-    rintro ⟨⟨h1, h2, -⟩, -⟩
-    exact hj ⟨h1, h2⟩
-  · rcases x with _ | ⟨j, u⟩
-    · exact absurd (Set.indicator_of_notMem (by simp) _) hx
-    · exact ⟨(j, u), rfl⟩
+/-! ### Generations -/
 
 /-- **Flows conserve their strength through every generation.** For `n ≥ 1`, the total flow
 through the vertices of depth `n` is the strength. -/
@@ -160,8 +133,7 @@ theorem IsFlow.tsum_setOf_isVertex_length_eq_strength (hθ : T.IsFlow θ) {n : �
       ENNReal.ofNNReal_finsetSum]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     rw [ih (hθ.child j), hθ.strength_child]
-    rw [Finset.mem_Icc] at hj
-    exact isVertex_cons.2 ⟨hj.1, hj.2, isVertex_nil⟩
+    exact isVertex_singleton.2 (Finset.mem_Icc.1 hj)
 
 /-! ### Weak duality -/
 
@@ -183,22 +155,13 @@ private theorem strength_le_tsum_of_level (N : ℕ) :
     -- the parts of `C` below the children of the root have total capacity at most that of `C`
     have hsplit : ∑ j ∈ Finset.Icc 1 T.rootDegree, ∑' u : (j :: ·) ⁻¹' C, (c (j :: u) : ℝ≥0∞) ≤
         ∑' x : C, (c x : ℝ≥0∞) := by
-      have hinj : Function.Injective fun p : ℕ × List ℕ ↦ p.1 :: p.2 := fun p q h ↦ by
-        simpa [Prod.ext_iff] using h
-      set f : List ℕ → ℝ≥0∞ := fun x ↦ c x
-      calc ∑ j ∈ Finset.Icc 1 T.rootDegree, ∑' u : (j :: ·) ⁻¹' C, f (j :: u)
-          = ∑ j ∈ Finset.Icc 1 T.rootDegree, ∑' u, C.indicator f (j :: u) :=
-            Finset.sum_congr rfl fun j _ ↦ (tsum_subtype _ (fun u ↦ f (j :: u))).trans
-              (tsum_congr fun u ↦ Set.indicator_comp_right (g := f) (x := u) (j :: ·))
-        _ ≤ ∑' (j : ℕ) (u : List ℕ), C.indicator f (j :: u) := sum_le_tsum _
-        _ = ∑' p : ℕ × List ℕ, C.indicator f (p.1 :: p.2) :=
-            (tsum_prod (f := fun j u ↦ C.indicator f (j :: u))).symm
-        _ ≤ ∑' x, C.indicator f x := tsum_comp_le_tsum_of_injective hinj _
-        _ = ∑' x : C, f x := (tsum_subtype C f).symm
+      rw [← tsum_biUnion_image_cons (fun x ↦ (c x : ℝ≥0∞))]
+      exact tsum_mono_subtype (fun x ↦ (c x : ℝ≥0∞))
+        (Set.iUnion₂_subset fun j _ ↦ Set.image_preimage_subset _ C)
     rw [strength_eq, ENNReal.ofNNReal_finsetSum]
     refine (Finset.sum_le_sum fun j hj ↦ ?_).trans hsplit
     rw [Finset.mem_Icc] at hj
-    have hjv : T.IsVertex [j] := isVertex_cons.2 ⟨hj.1, hj.2, isVertex_nil⟩
+    have hjv : T.IsVertex [j] := isVertex_singleton.2 hj
     by_cases hjC : [j] ∈ C
     · -- the cutset contains the child `[j]` itself
       exact (ENNReal.coe_le_coe.2 (hc [j] hjv (List.cons_ne_nil _ _))).trans
@@ -320,7 +283,7 @@ private theorem iInf_le_sum_minCutAt (c : List ℕ → ℝ≥0) (m : ℕ) :
     ⨅ (C : Set (List ℕ)) (_ : T.IsCutset C), ∑' x : C, (c x : ℝ≥0∞) ≤
       ∑ j ∈ Finset.Icc 1 T.rootDegree, (T.minCutAt c m [j] : ℝ≥0∞) := by
   have hch : ∀ j ∈ Finset.Icc 1 T.rootDegree, T.IsVertex [j] := fun j hj ↦
-    isVertex_cons.2 ⟨(Finset.mem_Icc.1 hj).1, (Finset.mem_Icc.1 hj).2, isVertex_nil⟩
+    isVertex_singleton.2 (Finset.mem_Icc.1 hj)
   choose! S hS using fun j hj ↦ T.exists_separating c m [j] (hch j hj)
   refine (iInf₂_le (⋃ j ∈ Finset.Icc 1 T.rootDegree, S j) (isCutset_iff.2 ⟨?_, ?_⟩)).trans
     ((tsum_biUnion_le (fun s ↦ (c s : ℝ≥0∞)) _ S).trans
@@ -335,8 +298,7 @@ private theorem iInf_le_sum_minCutAt (c : List ℕ → ℝ≥0) (m : ℕ) :
     obtain ⟨j, hj⟩ := hr.exists_apply_succ 0
     rw [hr.apply_zero, List.nil_append] at hj
     have hjv : T.IsVertex [j] := hj ▸ hr.isVertex 1
-    have hjm : j ∈ Finset.Icc 1 T.rootDegree :=
-      Finset.mem_Icc.2 ⟨(isVertex_cons.1 hjv).1, (isVertex_cons.1 hjv).2.1⟩
+    have hjm : j ∈ Finset.Icc 1 T.rootDegree := Finset.mem_Icc.2 (isVertex_singleton.1 hjv)
     obtain ⟨s, hs, hsr⟩ := (hS j hjm).2.1 (r (m + 1)) (hr.isVertex _)
       (hj ▸ hr.prefix_apply (by omega)) (by simp [hr.length_apply, add_comm])
     have hlen : s.length ≤ m + 1 := by simpa [hr.length_apply] using hsr.length_le

@@ -120,9 +120,7 @@ theorem exists_isRay_forall_mem {U : Set (List ℕ)} (hU : ∀ x ∈ U, T.IsVert
     intro i
     obtain ⟨y, hy, hyi⟩ : ∃ y ∈ U, i ≤ y.length := by
       by_contra! h
-      refine hinf (((Finset.range i).finite_toSet.biUnion fun m _ ↦ hlev m).subset fun y hy ↦ ?_)
-      simp only [Finset.coe_range, Set.mem_Iio, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
-      exact ⟨y.length, h y hy, hy, rfl⟩
+      exact hinf ((T.finite_setOf_isVertex_length_le i).subset fun y hy ↦ ⟨hU y hy, (h y hy).le⟩)
     exact ⟨⟨y.take i, hpre (List.take_prefix i y) hy, by simp [hyi]⟩⟩
   obtain ⟨f, hf⟩ := exists_seq_forall_proj_of_forall_finite (α := α)
     (fun {i _} hij b ↦ ⟨b.val.take i, hpre (List.take_prefix i _) b.property.1,
@@ -231,10 +229,7 @@ theorem IsCutset.exists_finite_subset (hC : T.IsCutset C) :
   obtain ⟨N, hN⟩ := hC.exists_level
   refine ⟨{x | x ∈ C ∧ x.length ≤ N}, fun x hx ↦ hx.1, ?_, isCutset_iff.2
     ⟨fun x hx ↦ (isCutset_iff.1 hC).1 x hx.1, fun r hr ↦ ?_⟩⟩
-  · refine ((Finset.range (N + 1)).finite_toSet.biUnion
-      fun m _ ↦ T.finite_setOf_isVertex_length m).subset fun x hx ↦ ?_
-    simp only [Finset.coe_range, Set.mem_Iio, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
-    exact ⟨x.length, by have := hx.2; omega, hC.isVertex hx.1, rfl⟩
+  · exact (T.finite_setOf_isVertex_length_le N).subset fun x hx ↦ ⟨hC.isVertex hx.1, hx.2⟩
   · obtain ⟨k, -, hkN, hk⟩ := hN (r N) (hr.isVertex N) (hr.length_apply N)
     rw [hr.take_apply hkN] at hk
     exact ⟨k, hk, by rwa [hr.length_apply]⟩
