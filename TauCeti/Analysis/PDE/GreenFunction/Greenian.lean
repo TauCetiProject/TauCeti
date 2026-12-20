@@ -49,7 +49,9 @@ corrector `TauCeti.rescaledBallGreenCorrector n c R x` of the ball's Green kerne
 `h - (corrector) ≤ (kernel)`, which tends to `0` at the sphere, so `h ≤ (corrector)` by the
 comparison principle. Hence the Green function of the ball is
 `TauCeti.rescaledBallGreenKernel n c R` off the diagonal (`TauCeti.greenFunction_ball`), and that
-of the unit ball is `TauCeti.ballGreenKernel n` (`TauCeti.greenFunction_unitBall`).
+of the unit ball is `TauCeti.ballGreenKernel n` (`TauCeti.greenFunction_unitBall`). On the whole
+ball, diagonal included, it is `Φ(x - y)` minus the corrector (`TauCeti.greenFunction_ball_eq`), so
+it is `⊤` on the diagonal (`TauCeti.greenFunction_ball_self`).
 
 ## Main definitions
 
@@ -71,6 +73,8 @@ of the unit ball is `TauCeti.ballGreenKernel n` (`TauCeti.greenFunction_unitBall
   kernel.
 * `TauCeti.greenFunction_ball`, `TauCeti.greenFunction_unitBall`: for `n ≠ 2` the Green function
   of a ball is the ball's Green kernel off the diagonal.
+* `TauCeti.greenFunction_ball_eq`, `TauCeti.greenFunction_ball_self`: for `n ≠ 0, 2` the Green
+  function of a ball is `Φ(x - y)` minus the corrector on the whole ball, and `⊤` on its diagonal.
 
 ## References
 
@@ -318,6 +322,23 @@ theorem greenFunction_ball (hn : n ≠ 2) {c x y : EuclideanSpace ℝ (Fin n)} {
   rw [greenFunction_def, greatestHarmonicMinorant_ball hn hn0 hx hy,
     fundamentalSolution_of_ne_zero hn (sub_ne_zero.2 hxy), ← EReal.coe_sub,
     EReal.real_coe_toENNReal, rescaledBallGreenKernel_def, newtonianKernel_sub_comm]
+
+/-- **The Green function of a ball through the corrector.** Outside dimensions zero and two, at
+points `x, y` of the ball `B(c, R)`, diagonal included, the Green function is
+`Φ(x - y) - φ(x, y)` with `Φ` the extended-real fundamental solution and `φ` the corrector
+`rescaledBallGreenCorrector n c R`. -/
+theorem greenFunction_ball_eq (hn : n ≠ 2) (hn0 : n ≠ 0) {c x y : EuclideanSpace ℝ (Fin n)}
+    {R : ℝ} (hx : x ∈ ball c R) (hy : y ∈ ball c R) :
+    greenFunction (ball c R) x y =
+      (fundamentalSolution n (x - y) - rescaledBallGreenCorrector n c R x y).toENNReal := by
+  rw [greenFunction_def, greatestHarmonicMinorant_ball hn hn0 hx hy]
+
+/-- Outside dimensions zero and two, the Green function of a ball is `⊤` on the diagonal of the
+ball. -/
+theorem greenFunction_ball_self (hn : n ≠ 2) (hn0 : n ≠ 0) {c x : EuclideanSpace ℝ (Fin n)}
+    {R : ℝ} (hx : x ∈ ball c R) : greenFunction (ball c R) x x = ⊤ := by
+  rw [greenFunction_ball_eq hn hn0 hx hx, sub_self, fundamentalSolution_zero, EReal.top_sub_coe,
+    EReal.toENNReal_top]
 
 /-- **The Green function of the unit ball**: outside dimension two, `G_{B(0,1)}(x, y)` is the Green
 kernel `ballGreenKernel n x y` of the unit ball, for distinct `x` and `y` in the ball. -/
