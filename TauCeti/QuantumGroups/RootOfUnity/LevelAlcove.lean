@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Alcove
 public import TauCeti.QuantumGroups.RootOfUnity.Alcove
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
 import TauCeti.LinearAlgebra.RootSystem.Chamber
-import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
 # The level-`ℓ` alcove as the fundamental alcove of the level-`ℓ` pairing
@@ -126,8 +125,12 @@ theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_coprime (hm : ¬b.lacingNum
       x + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
   rw [mem_levelAlcove_iff_of_not_dvd hm,
     P.mem_fundamentalAlcove_levelPairing_iff_of_coprime hd ℓ b h]
-  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, coroot'_add_weylVector_pos hx, hθ⟩,
+  refine ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, (mem_openDominantChamber P b _).mp ?_, hθ⟩,
     fun ⟨hx, _, hθ⟩ ↦ ⟨hx, hθ⟩⟩
+  refine add_weylVector_mem_openDominantChamber P b ((mem_dominantChamber P b x).mpr fun i hi ↦ ?_)
+  obtain ⟨n, hn⟩ := hx i hi
+  rw [hn]
+  positivity
 
 /-- **`C_ℓ` is `{λ ∈ X⁺ : λ + ρ ∈ fundamentalAlcove P_ℓ}` when the lacing number divides `ℓ`**:
 if every `d_β` divides `ℓ`, `d_β β^∨` is the image of `β` under a linear map and `d_θ` is the
@@ -141,7 +144,11 @@ theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd (hm : b.lacingNumber �
   have hθ' : (d b.highestRoot : K) = (b.lacingNumber : K) := by exact_mod_cast hθ
   rw [mem_levelAlcove_iff_of_dvd hm, P.mem_fundamentalAlcove_levelPairing_iff_of_dvd hd ℓ b h hψ,
     hθ']
-  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, coroot'_add_weylVector_pos hx, hθ⟩,
+  refine ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, (mem_openDominantChamber P b _).mp ?_, hθ⟩,
     fun ⟨hx, _, hθ⟩ ↦ ⟨hx, hθ⟩⟩
+  refine add_weylVector_mem_openDominantChamber P b ((mem_dominantChamber P b x).mpr fun i hi ↦ ?_)
+  obtain ⟨n, hn⟩ := hx i hi
+  rw [hn]
+  positivity
 
 end RootPairing.Base
