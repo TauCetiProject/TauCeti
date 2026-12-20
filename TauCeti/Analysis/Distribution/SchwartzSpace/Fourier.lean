@@ -135,6 +135,8 @@ at every finite exponent at least one, providing test inputs for sharp frequency
 * `SchwartzMap.fourier_cutoffExponential`: its Fourier transform.
 * `SchwartzMap.tendsto_integral_mul_cutoffExponential`: as `ε → 0`, it tends to the exponential
   `φ(0) exp(i ⟪y, ξ⟫)` as a tempered distribution, tested against integrable functions.
+* `MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier`: Parseval's pairing
+  `∫ g a = ∫ 𝓕⁻ g · 𝓕 a` of an integrable function `g` with a Schwartz function `a`.
 
 ## References
 
@@ -821,3 +823,15 @@ theorem fourier_dilate_apply {E F : Type*} [NormedAddCommGroup E] [InnerProductS
   rw [fourier_coe, f.coe_dilate, TauCeti.fourier_comp_smul, ← fourier_coe]
 
 end SchwartzMap
+
+/-- **Parseval's pairing against a Schwartz function.** For an integrable `g` and a Schwartz
+function `a`, `∫ g a = ∫ 𝓕⁻ g · 𝓕 a`. -/
+theorem MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {g : E → ℂ} (hg : Integrable g) (a : 𝓢(E, ℂ)) :
+    ∫ x, g x * a x = ∫ ξ, 𝓕⁻ g ξ * 𝓕 (a : E → ℂ) ξ := by
+  -- Self-duality of `𝓕⁻` for integrable functions, paired with `𝓕 a`, whose inverse is `a`.
+  have h := hg.integral_bilin_fourierInv_eq (𝓕 a).integrable (.mul ℂ ℂ)
+  simp only [ContinuousLinearMap.mul_apply', ← SchwartzMap.fourierInv_coe,
+    FourierTransform.fourierInv_fourier_eq] at h
+  exact h.symm
