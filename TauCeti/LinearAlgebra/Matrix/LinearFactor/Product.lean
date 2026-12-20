@@ -96,6 +96,7 @@ theorem charmatrixProd_fromBlocks {d : ℕ} {m : Type*} [Fintype m] [DecidableEq
     Matrix.map_zero _ C_0, neg_zero] using h.symm
 
 /-- The ordered product of diagonal linear factors is diagonal with entrywise products. -/
+@[simp]
 theorem charmatrixProd_diagonal {d : ℕ} (a : Fin d → n → R) :
     charmatrixProd (fun i ↦ diagonal (a i)) =
       diagonal fun k ↦ ∏ i : Fin d, (X - C (a i k)) := by

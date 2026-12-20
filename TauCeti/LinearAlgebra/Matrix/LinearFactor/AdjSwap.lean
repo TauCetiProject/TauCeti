@@ -219,18 +219,32 @@ theorem adjFactorSwapPresentation_denom (d : ℕ) (n R : Type*) [CommRing R] [Fi
       let Y := coordMatrix (Fin d) n n R (strandSucc i)
       sylvesterDet Y X * (sylvesterAdj Y X).det := (rfl)
 
-theorem adjFactorSwapPresentation_num (d : ℕ) (n R : Type*) [CommRing R] [Fintype n]
-    [DecidableEq n] (i : Fin (d - 1)) (p : Fin d × n × n) :
-    (adjFactorSwapPresentation d n R i).num p =
-      let X := coordMatrix (Fin d) n n R (strand i)
-      let Y := coordMatrix (Fin d) n n R (strandSucc i)
-      let Δ := sylvesterDet Y X
-      let corr := (Δ * Δ) • (sylvesterAdj Y X).adjugate
-      let denom := (adjFactorSwapPresentation d n R i).denom
-      Function.update
-        (Function.update (fun k ↦ denom • coordMatrix (Fin d) n n R k)
-          (strandSucc i) (denom • Y - corr))
-        (strand i) (denom • X + corr) p.1 p.2.1 p.2.2 := (rfl)
+section Entries
+
+variable {d : ℕ} {n R : Type*} [CommRing R] [Fintype n] [DecidableEq n] (i : Fin (d - 1))
+
+local notation "X₀" => coordMatrix (Fin d) n n R (strand i)
+local notation "Y₀" => coordMatrix (Fin d) n n R (strandSucc i)
+local notation "Δ₀" => sylvesterDet Y₀ X₀
+local notation "A₀" => sylvesterAdj Y₀ X₀
+
+theorem adjFactorSwapPresentation_num_strand (a b : n) :
+    (adjFactorSwapPresentation d n R i).num (strand i, a, b) =
+      ((adjFactorSwapPresentation d n R i).denom • X₀ + (Δ₀ * Δ₀) • (A₀).adjugate) a b := by
+  simp [adjFactorSwapPresentation]
+
+theorem adjFactorSwapPresentation_num_strandSucc (a b : n) :
+    (adjFactorSwapPresentation d n R i).num (strandSucc i, a, b) =
+      ((adjFactorSwapPresentation d n R i).denom • Y₀ - (Δ₀ * Δ₀) • (A₀).adjugate) a b := by
+  simp [adjFactorSwapPresentation, (strand_ne_strandSucc i).symm]
+
+theorem adjFactorSwapPresentation_num_of_ne
+    {k : Fin d} (h₁ : k ≠ strand i) (h₂ : k ≠ strandSucc i) (a b : n) :
+    (adjFactorSwapPresentation d n R i).num (k, a, b) =
+      ((adjFactorSwapPresentation d n R i).denom • coordMatrix (Fin d) n n R k) a b := by
+  simp [adjFactorSwapPresentation, h₁, h₂]
+
+end Entries
 
 variable {K n : Type*} [CommRing K] [Fintype n] [DecidableEq n] {d : ℕ}
 
@@ -258,7 +272,7 @@ theorem eval_adjFactorSwapPresentation_denom (i : Fin (d - 1)) (X : Fin d → Ma
       (adjFactorSwapPresentation d n K i).denom =
       sylvesterDet (X (strandSucc i)) (X (strand i)) *
         (sylvesterAdj (X (strandSucc i)) (X (strand i))).det := by
-  simp only [adjFactorSwapPresentation, map_mul, RingHom.map_sylvesterDet,
+  simp only [adjFactorSwapPresentation_denom, map_mul, RingHom.map_sylvesterDet,
     map_eval_coordMatrix, eval_det_sylvesterAdj_coordMatrix]
 
 private theorem eval_adjFactorSwapPresentation_adjugate (i : Fin (d - 1)) (X : Fin d → Matrix n n K)
@@ -320,18 +334,17 @@ theorem eval_adjFactorSwapPresentation (i : Fin (d - 1)) {X : Fin d → Matrix n
     eval_adjFactorSwapPresentation_denom i X]
   rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
   · subst h₁
-    simp [adjFactorSwapPresentation, map_eval_coordMatrix, eval_det_sylvesterAdj_coordMatrix,
-      eval_adjFactorSwapPresentation_adjugate,
-        eval_adjFactorSwapPresentation_corr i h,
+    rw [adjFactorSwapPresentation_num_strand]
+    simp [eval_adjFactorSwapPresentation_denom, map_eval_coordMatrix,
+      eval_adjFactorSwapPresentation_adjugate, eval_adjFactorSwapPresentation_corr i h,
       ← mul_add, mul_div_cancel_left₀ _ hden_ne, adjFactorSwap_strand, factorSwap_fst]
   · subst h₂
-    simp [adjFactorSwapPresentation, (strand_ne_strandSucc i).symm, map_eval_coordMatrix,
-      eval_det_sylvesterAdj_coordMatrix,
-        eval_adjFactorSwapPresentation_adjugate,
-      eval_adjFactorSwapPresentation_corr i h, ← mul_sub, mul_div_cancel_left₀ _ hden_ne,
-      adjFactorSwap_strandSucc, factorSwap_snd]
-  · simp [adjFactorSwapPresentation, h₁, h₂, map_eval_coordMatrix,
-      eval_det_sylvesterAdj_coordMatrix, matrixTupleCoords_apply, mul_div_cancel_left₀ _ hden_ne,
-      adjFactorSwap_of_ne i X h₁ h₂]
+    rw [adjFactorSwapPresentation_num_strandSucc]
+    simp [eval_adjFactorSwapPresentation_denom, map_eval_coordMatrix,
+      eval_adjFactorSwapPresentation_adjugate, eval_adjFactorSwapPresentation_corr i h,
+      ← mul_sub, mul_div_cancel_left₀ _ hden_ne, adjFactorSwap_strandSucc, factorSwap_snd]
+  · rw [adjFactorSwapPresentation_num_of_ne i h₁ h₂]
+    simp [eval_adjFactorSwapPresentation_denom, matrixTupleCoords_apply,
+      mul_div_cancel_left₀ _ hden_ne, adjFactorSwap_of_ne i X h₁ h₂]
 
 end Fin
