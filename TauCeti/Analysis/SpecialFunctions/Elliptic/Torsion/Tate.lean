@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupWithZero.Divisibility
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Marking
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.TateUniformization
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.WeilPairing
@@ -12,6 +13,7 @@ import TauCeti.Algebra.Group.Coprime
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.WeilPairing
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
 # The full torsion frame of the complex Tate curve
@@ -34,6 +36,9 @@ frame of the `N`-torsion of the complex Tate curve for every positive `N`.
 * `UpperHalfPlane.isPrimitiveRoot_weilPairing_complexTateTorsionFrame` shows that this value
   is primitive when the determinant is coprime to `N`, so it defines a multiplicative marking
   by `IsPrimitiveRoot.weilPairingMarking`.
+* `UpperHalfPlane.weilPairing_complexTateTorsionFrame_pow` shows that for `N = m * k`,
+  raising the pairing at level `N` to the `k`th power gives the pairing of the same rows
+  at level `m`.
 * `UpperHalfPlane.weilPairing_complexTateTorsionFrame_of_det_eq_one` identifies the pairing
   with `ζ_N` in `μ_N` for a classical change of frame of determinant one.
 * `UpperHalfPlane.weilPairingMarking_complexTateTorsionFrame_apply_of_det_eq_one` shows that
@@ -174,6 +179,25 @@ theorem weilPairing_complexTateTorsionFrame_intCast (a b c d : ℤ) :
   push_cast
   apply congrArg cexp
   ring
+
+variable {N} in
+/-- Let `N = m * k` be positive. In `ℂˣ`, the Weil pairing of two integer rows in the
+level-`m` Tate frame is the `k`th power of their pairing in the level-`N` frame. -/
+theorem weilPairing_complexTateTorsionFrame_pow {m k : ℕ} (hk : m * k = N) (a b c d : ℤ) :
+    letI := isElliptic_complexTateCurve q.ne_zero (hq ▸ τ.norm_exp_two_pi_I_lt_one)
+    letI : NeZero m := .of_dvd (Dvd.intro k hk)
+    ((weilPairing (complexTateCurve q) N (NeZero.ne _)
+      (τ.complexTateTorsionFrame hq N ![a, b])
+      (τ.complexTateTorsionFrame hq N ![c, d])).toMul : ℂˣ) ^ k =
+    ((weilPairing (complexTateCurve q) m (NeZero.ne _)
+      (τ.complexTateTorsionFrame hq m ![a, b])
+      (τ.complexTateTorsionFrame hq m ![c, d])).toMul : ℂˣ) := by
+  apply Units.ext
+  simp only [Units.val_pow_eq_pow_val, weilPairing_complexTateTorsionFrame_intCast]
+  have hd : m ∣ N := Dvd.intro k hk
+  rw [Nat.eq_div_of_mul_eq_right (NeZero.of_dvd hd).out hk]
+  simpa only [map_pow, zpowGroupHom_apply] using
+    congrArg (zpowGroupHom (a * d - b * c)) (exp_two_pi_I_div_pow_div (NeZero.ne N) hd)
 
 variable (a b c d : ℤ)
 
