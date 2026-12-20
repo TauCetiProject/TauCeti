@@ -26,10 +26,10 @@ By Brown's collaring theorem it suffices to collar the compact boundary near eac
 and by the shortening of half-trajectories only the points `a ⋆ t` that run along a broken
 trajectory `a` from `x` to a critical point `z`, broken at least once, and stop at `z` need a local
 collar (`IsMorseSmale.isCollared_morseLatourCellBoundary_of_isLocallyCollaredAt`). In index `2`
-such an `a` breaks once, at a critical point `z'` of index `1`, so `a ⋆ t` is a corner
-`a₁ ⋆ (a₂ ⋆ t)`, for a trajectory `a₁` from `x` to `z'` and a trajectory `a₂` from `z'` to the
-critical point `z` of index `0`, with its local collar
-(`exists_isCollar_morseLatourCellComp_morseLatourCellComp_of_manifoldMorseIndex_eq_two` in
+such an `a` breaks exactly once, at a critical point of index `1`, and ends at the critical point
+`z` of index `0`, so `a ⋆ t` is a corner: the once-broken trajectory `a` into a sink followed by
+the stay there, with its local collar
+(`isLocallyCollaredAt_morseLatourCellComp_of_mem_morseBrokenTrajectorySpaceFaceInterior` in
 `IsMorseSmale`).
 
 The boundaries of the Latour cells of index `1` are collared already
@@ -89,19 +89,22 @@ theorem isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_two [Countab
     {x : criticalPoints 𝓘(ℝ, E) f} (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 2) :
     IsCollared (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x) := by
   refine h.isCollared_morseLatourCellBoundary_of_isLocallyCollaredAt hf hc hdense fun z a ha ↦ ?_
-  -- The broken trajectory `a` breaks first at a critical point `z'`, and `a ⋆ t` is the corner
-  -- `a₁ ⋆ (a₂ ⋆ t)`.
-  obtain ⟨z', a₁, a₂, -, rfl⟩ :=
+  -- The broken trajectory `a` breaks first at a critical point `z'`, as `a₁ ⋆ a₂`.
+  obtain ⟨z', a₁, a₂, ha₁, rfl⟩ :=
     hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc ha
-  rw [show (⟨_, hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩ :
-      hX.morseLatourCellBoundary c x) =
-      ⟨hX.morseLatourCellComp hc x z' (a₁, hX.morseLatourCellComp hc z' z
-        (a₂, hX.morseLatourCellBase c z)),
-        hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z') _⟩ from
-    Subtype.ext (hX.morseLatourCellComp_assoc hc x z' z a₁ a₂ _)]
-  exact isLocallyCollaredAt_iff.2
-    (h.exists_isCollar_morseLatourCellComp_morseLatourCellComp_of_manifoldMorseIndex_eq_two
-      hf hc hdense hx a₁ a₂ _)
+  have h₁ := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a₁.property
+  have h₂ := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a₂.property
+  -- In index `2`, `a₂` runs from index `1` to index `0` and is unbroken.
+  have ha₂ : a₂ ∉ hX.morseBrokenTrajectorySpaceBoundary c z' z := fun ha₂ ↦ by
+    obtain ⟨z'', b₁, b₂, -, -⟩ :=
+      hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc ha₂
+    have := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b₁.property
+    have := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b₂.property
+    omega
+  -- So `a` breaks exactly once and ends at the sink `z`.
+  exact h.isLocallyCollaredAt_morseLatourCellComp_of_mem_morseBrokenTrajectorySpaceFaceInterior hf
+    hc hdense (by omega) (a := ⟨_, ha⟩)
+    ((hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).2 ⟨z', a₁, a₂, ha₁, ha₂, rfl⟩) _
 
 end Collar
 

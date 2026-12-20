@@ -37,7 +37,9 @@ Theorem 9.25; this declaration is its topological abstraction.  The API adapts t
 
 The file also defines M. Brown's local notion, `TauCeti.IsLocallyCollared`: every point has an
 open neighbourhood on which the map is collared, by a collar meeting the image of the map only in
-its zero slice (`TauCeti.IsLocallyCollaredAt`, the condition at one point).  Brown's theorem that
+its zero slice (`TauCeti.IsLocallyCollaredAt`, the condition at one point). A local collar of a
+subset can be read through an open embedding of the ambient space
+(`TauCeti.IsLocallyCollaredAt.subtypeVal_of_preimage`).  Brown's theorem that
 local collars assemble into a global one is in `TauCeti.Geometry.Manifold.Boundary.Collar.Brown`.
 -/
 
@@ -58,6 +60,13 @@ structure IsCollar (f : N → M) (c : N × Ico (0 : ℝ) 1 → M) : Prop where
 
 /-- A map admits a global collar. -/
 def IsCollared (f : N → M) : Prop := ∃ c, IsCollar f c
+
+/-- The end point `0` of `[0, 1)` is collared in `[0, 1)`, by the projection
+`{0} × [0, 1) → [0, 1)`. -/
+theorem isCollared_subtypeVal_singleton_zero :
+    IsCollared (Subtype.val : ({⟨0, by norm_num⟩} : Set (Ico (0 : ℝ) 1)) → Ico (0 : ℝ) 1) :=
+  ⟨Homeomorph.uniqueProd _ _, (Homeomorph.uniqueProd _ _).isOpenEmbedding,
+    fun z ↦ (mem_singleton_iff.1 z.property).symm⟩
 
 /-- The identity map on the product is the canonical collar of its zero slice. -/
 theorem isCollar_prodMkLeft :
@@ -372,6 +381,40 @@ theorem IsLocallyCollaredAt.isOpenEmbedding_comp {g : M → P} {x : N}
   -- `g` is injective, so `g (c p) = g (f y)` forces `c p = f y`.
   exact ⟨U, hU, hxU, g ∘ c, hc.isOpenEmbedding_comp hg,
     fun p ⟨y, hy⟩ => hc0 p ⟨y, hg.injective hy⟩⟩
+
+/-- **A local collar of a subset read through an open embedding.** Let `g : P → M` be an open
+embedding, `A ⊆ M`, and `D = g⁻¹(A)`. If the inclusion of `D` into `P` is locally collared at `p`,
+then the inclusion of `A` into `M` is locally collared at `q = g p`: the image under `g` of a local
+collar of `D` is a local collar of `A`, whose points of positive depth avoid `A` since they lie
+in the image of `g`. The preimage and the image point are given through the equations `hD` and
+`hq`, so that the lemma applies to whatever form of `D` and `q` the caller has at hand. -/
+theorem IsLocallyCollaredAt.subtypeVal_of_preimage {g : P → M} {A : Set M} {D : Set P}
+    (hD : g ⁻¹' A = D) {p : D} {q : A} (hq : g p = q)
+    (h : IsLocallyCollaredAt (Subtype.val : D → P) p) (hg : IsOpenEmbedding g) :
+    IsLocallyCollaredAt (Subtype.val : A → M) q := by
+  subst hD
+  obtain ⟨p, hp⟩ := p
+  obtain ⟨q, hqA⟩ := q
+  dsimp only at hq
+  subst hq
+  obtain ⟨U, hU, hpU, c, hc, hc0⟩ := h
+  have he := A.restrictPreimage_isOpenEmbedding hg
+  -- The neighbourhood `U` of `p` in `g⁻¹(A)`, carried into `A`.
+  let φ := he.isEmbedding.homeomorphImage U
+  -- `homeomorphImage` is `IsEmbedding.toHomeomorph` of the restriction of `g` followed by
+  -- `Homeomorph.setCongr`, and both leave the underlying points unchanged, so this holds by
+  -- definition.
+  have hφ (u : U) : ((φ u : A) : M) = g u := (rfl)
+  have hincl : g ∘ ((Subtype.val ∘ ((↑) : U → g ⁻¹' A)) ∘ φ.symm) =
+      Subtype.val ∘ ((↑) : A.restrictPreimage g '' U → A) := funext fun u ↦ by
+    simp only [Function.comp_apply, ← hφ, Homeomorph.apply_symm_apply]
+  refine ⟨_, he.isOpenMap U hU, ⟨⟨p, hp⟩, hpU, rfl⟩, g ∘ c ∘ Prod.map φ.symm id,
+    hincl ▸ (hc.comp_homeomorph φ.symm).isOpenEmbedding_comp hg, fun q ⟨a, ha⟩ ↦ ?_⟩
+  -- A point of the collar in `A` comes from a point of the old collar in `g⁻¹(A)`.
+  refine hc0 (Prod.map φ.symm id q) ⟨⟨_, ?_⟩, rfl⟩
+  simp only [Function.comp_apply] at ha
+  rw [mem_preimage, ← ha]
+  exact a.property
 
 namespace IsLocallyCollared
 
