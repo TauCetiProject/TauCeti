@@ -11,6 +11,7 @@ import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
+import TauCeti.Algebra.DirectSum.FiniteSupport
 import TauCeti.CategoryTheory.Idempotents.Split
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.LinearAlgebra.LinearMap.Factorization
@@ -362,7 +363,8 @@ private theorem prepend {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (hst 
   exact ⟨⟨Option D.ι, J, fun j ↦ (hJ j).nonempty, fun j ↦ (hJ j).ordConnected, a⟩,
     inferInstanceAs (Finite (Option D.ι)), hJ⟩
 
-/-- Induction on the sum of the fiber dimensions over the grid. -/
+/-- A pointwise finite-dimensional persistence module with critical set `G.A` admits a
+finite interval decomposition with all finite endpoints in `G.A`. -/
 private theorem decompose (W : PersistenceModule 𝕜) (hW : IsPFD W) (h : W.IsCriticalSet G.A) :
     ∃ D : IntervalDecomposition 𝕜 W, Finite D.ι ∧ ∀ j, (D.I j).IsFiniteTypeBar G.A := by
   have : HasFiniteBiproducts (PersistenceModule 𝕜) := .of_hasFiniteCoproducts
@@ -409,22 +411,12 @@ public theorem IntervalDecomposition.finite_of_isFiniteType {R : Type} [Ring R] 
   obtain ⟨hV, A, hA⟩ := PersistenceModule.isFiniteType_iff.mp h
   obtain ⟨G, rfl⟩ := PersistenceModule.Grid.exists_grid A
   let F (i : D.ι) := intervalModule R (D.I i) (D.ordConnected i)
-  -- At each sample, the supports of finitely many generators cover the nonzero summands.
   have fin (x : ℝ) : {i | ¬ IsZero ((F i).obj x)}.Finite := by
     let M (i : D.ι) := (F i).obj x
     let e := D.iso.app x ≪≫ sigmaObjIso F x ≪≫ ModuleCat.coprodIsoDirectSum M
-    obtain ⟨s, hs⟩ := Module.finite_def.mp ((isPFD_iff.mp hV x).equiv e.toLinearEquiv)
-    refine (s.finite_toSet.biUnion fun y _ ↦ DFinsupp.finite_support y).subset ?_
-    intro i hi
-    by_contra hn
-    have hz : DirectSum.component R D.ι (fun j ↦ M j) i = 0 := by
-      apply LinearMap.ext_on hs
-      intro y hy
-      exact of_not_not fun hne ↦ hn (Set.mem_biUnion hy hne)
-    have : Subsingleton (M i) := by
-      refine subsingleton_of_forall_eq 0 fun z ↦ ?_
-      rw [← DirectSum.component.lof_self (M := fun j ↦ ↥(M j)) R i z, hz, LinearMap.zero_apply]
-    exact hi (ModuleCat.isZero_of_subsingleton (M i))
+    simpa only [ModuleCat.isZero_iff_subsingleton, not_subsingleton_iff_nontrivial] using
+      DirectSum.finite_setOf_nontrivial_of_finite (fun i ↦ ↥(M i))
+        ((isPFD_iff.mp hV x).equiv e.toLinearEquiv)
   -- Each interval is a nonzero retract, hence has a nonzero sample.
   refine Finite.of_finite_univ ((G.points.finite_toSet.biUnion fun x _ ↦ fin x).subset ?_)
   intro i _
