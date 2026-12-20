@@ -35,9 +35,10 @@ fixed-support coefficient map `Bundle.Trivialization.chartTestCoeff`
 chart recovers `ψ • s` when `tsupport ψ ⊆ c.source`
 (`Bundle.Trivialization.chartTestSection_chartLocalization`).
 
-For chart cutoffs (`TauCeti.ChartCutoffs`) every section supported in a compact set `K` is the sum
+For chart cutoffs (`TauCeti.ChartCutoffs`) every section agrees on a compact set `K` with the sum
 of these pieces over the cutoffs meeting `K`
-(`TauCeti.ChartCutoffs.sum_chartTestSection_chartLocalization`).
+(`TauCeti.ChartCutoffs.sum_chartTestSection_chartLocalization_apply_of_mem`), and is that sum
+when it is supported in `K` (`TauCeti.ChartCutoffs.sum_chartTestSection_chartLocalization`).
 
 ## Main declarations
 
@@ -50,6 +51,9 @@ of these pieces over the cutoffs meeting `K`
   fixed-support chart coefficients for the frame topology.
 * `Bundle.Trivialization.chartTestSection_chartLocalization`: extending the localization through
   the chart recovers `ψ • s`.
+* `TauCeti.ChartCutoffs.sum_chartTestSection_chartLocalization_apply_of_mem`: on a compact set, a
+  section agrees with the sum of the chart extensions of its localizations along the chart
+  cutoffs meeting it.
 * `TauCeti.ChartCutoffs.sum_chartTestSection_chartLocalization`: a section supported in a compact
   set is the sum of the chart extensions of its localizations along chart cutoffs.
 * `TauCeti.exists_chart_source_subset_baseSet`: on a boundaryless manifold, every point lies in a
@@ -262,6 +266,23 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiberBundle F V] [VectorBundle ℝ F V]
   {n : ℕ∞} [ContMDiffVectorBundle n F V I] {ι : Type*}
 
+/-- **Decomposition along chart cutoffs on a compact set.** At every point of a compact set `K`, a
+section `s` agrees with the sum, over the cutoffs `ρᵢ` meeting `K`, of the chart extensions of its
+chart localizations along `ρᵢ`, read in trivializations `tᵢ` of the atlas over the chart sources. -/
+theorem sum_chartTestSection_chartLocalization_apply_of_mem (A : ChartCutoffs I M n ι)
+    (t : ι → Trivialization F (π F V)) [∀ i, MemTrivializationAtlas (t i)]
+    (ht : ∀ i, (A.chart i).source ⊆ (t i).baseSet) {K : Set M} (hK : IsCompact K)
+    (s : Cₛ^n⟮I; F, V⟯) {y : M} (hy : y ∈ K) :
+    (∑ i ∈ A.meeting K hK, ((t i).chartTestSection (A.chart i) (A.contMDiffOn_chart i) (ht i)
+      (TestFunction.ofSupportedIn (A.chartSupport_subset_target i)
+        ((t i).chartLocalization (A.chart i) (A.contMDiffOn_chart_symm i) (ht i) (A.cutoff i)
+          (A.chartSupport i) (A.chartSupport_subset_target i) (A.mapsTo_chartSupport i)
+            s))).val) y = s y := by
+  simp only [Bundle.Trivialization.chartTestSection_chartLocalization _ _ _ _ _ _ _ _
+    (A.contMDiffOn_chart _) (A.tsupport_subset _), ← Finset.sum_smul]
+  rw [ContMDiffSection.smul_apply, ContMDiffMap.coe_sum]
+  simp [A.sum_meeting_eq_one hK hy]
+
 /-- **Decomposition along chart cutoffs.** A section `s` supported in a compact set `K` is the
 sum, over the cutoffs `ρᵢ` meeting `K`, of the chart extensions of its chart localizations along
 `ρᵢ`, read in trivializations `tᵢ` of the atlas over the chart sources. -/
@@ -274,14 +295,13 @@ theorem sum_chartTestSection_chartLocalization (A : ChartCutoffs I M n ι)
         ((t i).chartLocalization (A.chart i) (A.contMDiffOn_chart_symm i) (ht i) (A.cutoff i)
           (A.chartSupport i) (A.chartSupport_subset_target i) (A.mapsTo_chartSupport i)
             s))).val = s := by
+  ext y
+  by_cases hy : y ∈ K
+  · exact A.sum_chartTestSection_chartLocalization_apply_of_mem t ht hK s hy
+  -- Off `K`, every term is `ρᵢ • s` and `s` vanishes.
   simp only [Bundle.Trivialization.chartTestSection_chartLocalization _ _ _ _ _ _ _ _
     (A.contMDiffOn_chart _) (A.tsupport_subset _), ← Finset.sum_smul]
-  ext y
-  rw [ContMDiffSection.smul_apply]
-  by_cases hy : y ∈ K
-  · rw [ContMDiffMap.coe_sum]
-    simp [A.sum_meeting_eq_one hK hy]
-  · rw [s.eq_zero_of_notMem_tsupport fun h ↦ hy (hs h), smul_zero]
+  rw [ContMDiffSection.smul_apply, s.eq_zero_of_notMem_tsupport fun h ↦ hy (hs h), smul_zero]
 
 end TauCeti.ChartCutoffs
 

@@ -167,8 +167,9 @@ compact group `G` and a smooth discrete representation `X`, in every degree `n` 
 maps of the inclusions exhibit `Hⁿ(G, X)` as the colimit of the `Hⁿ(G, W)` over the finitely
 generated subrepresentations `W` of `X`. -/
 noncomputable def isColimitContinuousCohomologyFGSubrepresentationCocone (n : ℕ) :
-    IsColimit ((smoothDiscreteι R G ⋙ continuousCohomologyFunctor R G n).mapCocone
-      (fgSubrepresentationCocone X)) :=
+    IsColimit ((smoothDiscreteι R G ⋙
+      ContinuousCohomology.continuousCohomologyFunctor R G n).mapCocone
+        (fgSubrepresentationCocone X)) :=
   isColimitMapCoconeOfIsColimitForget (isColimitForgetFGSubrepresentationCocone X) n
 
 /-- **Every class comes from a finitely generated subrepresentation.** For a compact group `G`

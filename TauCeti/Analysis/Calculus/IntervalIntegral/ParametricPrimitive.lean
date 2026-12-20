@@ -70,6 +70,19 @@ namespace intervalIntegral
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup H]
   [NormedSpace ℝ H]
 
+/-- Averaging a parametric integrand along the segment from zero to the time variable preserves
+its regularity on an open product when the time set is convex and contains zero. -/
+theorem _root_.ContDiffOn.parametric_intervalIntegral_comp_mul_right
+    {n : ℕ∞} {s : Set H} {t : Set ℝ}
+    {f : H × ℝ → E} (hf : ContDiffOn ℝ n f (s ×ˢ t)) (hs : IsOpen s) (ht : IsOpen t)
+    (hconv : Convex ℝ t) (h0 : 0 ∈ t) :
+    ContDiffOn ℝ n (fun p : H × ℝ ↦ ∫ r in (0 : ℝ)..1, f (p.1, r * p.2)) (s ×ˢ t) := by
+  apply ContDiffOn.parametric_intervalIntegral (hs.prod ht)
+  refine hf.comp
+    (by fun_prop : ContDiff ℝ n (fun q : (H × ℝ) × ℝ ↦ (q.1.1, q.2 * q.1.2))).contDiffOn ?_
+  intro q hq
+  exact ⟨hq.1.1, hconv.smul_mem_of_zero_mem h0 hq.1.2 (uIcc_of_le (α := ℝ) zero_le_one ▸ hq.2)⟩
+
 /-- **Smoothness of a parametric primitive up to the boundary.** If `f` is `C^n` on `s × t`, where
 `s` is convex with unique derivatives, `t` is convex and `a ∈ t`, then the primitive
 `(x, y) ↦ ∫ r in a..y, f (x, r)` is `C^n` on `s × t`. Neither set need be open. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import TauCeti.Geometry.Toric.Algebraic.Surface.RayCycle
+public import TauCeti.Geometry.Toric.Algebraic.Surface.BoundaryOrthogonal
 
 import Mathlib.Tactic.FinCases
 import TauCeti.Data.ZMod.FinEquiv
@@ -20,7 +20,8 @@ This file constructs the ray cycle `TauCeti.Toric.RayCycle.projectivePlane` of `
 primitive ray generators `u_0 = (1, 0)`, `u_1 = (0, 1)`, `u_2 = (-1, -1)` indexed by `ZMod 3`,
 and checks its wall coefficients, boundary intersection degrees, counterclockwise and clockwise
 area identities, and an example showing that the area sum can depend on the cut when
-`∑ s_j u_j ≠ 0`.
+`∑ s_j u_j ≠ 0`. Blowing up one point on each side sends `(1, 1, 1) ∈ ker V` to the class
+`h - E₁ - E₂ - E₃` of square `-2` and ordered-form value `2`.
 -/
 
 public section
@@ -99,5 +100,57 @@ theorem projectivePlane_counterclockwiseAreaSum_single_add_single :
     simp +decide [AlternatingMap.counterclockwiseAreaSum_def, ← Finset.filter_lt_eq_Ioi,
       Finset.sum_filter, Fin.sum_univ_three, Matrix.detRowAlternating_fin_two, Pi.single_apply,
       vadd_eq_add]
+
+/-- Blowing up one smooth point on each side of the triangle of `ℙ²`, ordered clockwise as
+`(2, 1, 0)`, sends `x = (1, 1, 1) ∈ ker V` to the class `h - E₁ - E₂ - E₃`, where
+`h = rayDivisorClass 0`, of square `-2` and ordered-form value `2`. -/
+theorem projectivePlane_three_centers_check :
+    let j : Fin 3 → ZMod 3 := ![2, 1, 0]
+    let x : Fin 3 → ℤ := ![1, 1, 1]
+    Monotone ((TauCeti.zmodTorsorClockwiseEquiv (2 : ZMod 3)).symm ∘ j) ∧
+      ∃ hx : x ∈ LinearMap.ker (Fintype.linearCombination ℤ (projectivePlane ∘ j)),
+        ((projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j).symm ⟨x, hx⟩).val =
+            (projectivePlane.rayDivisorClass 0, ![-1, -1, -1]) ∧
+          projectivePlane.blowupIntersectionForm (Module.finrank_fin_fun ℤ) (Fin 3)
+            ((projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j).symm ⟨x, hx⟩).val
+            ((projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j).symm ⟨x, hx⟩).val = -2 ∧
+          LinearMap.BilinForm.orderedForm
+            (Matrix.detRowAlternating : (Fin 2 → ℤ) [⋀^Fin 2]→ₗ[ℤ] ℤ).toMultilinearMap.toBilinMap
+            (projectivePlane ∘ j) x x = 2 := by
+  intro j x
+  have hmono : Monotone ((TauCeti.zmodTorsorClockwiseEquiv (2 : ZMod 3)).symm ∘ j) := by
+    have heq : ((TauCeti.zmodTorsorClockwiseEquiv (2 : ZMod 3)).symm ∘ j) = id := by
+      funext a
+      apply (TauCeti.zmodTorsorClockwiseEquiv (2 : ZMod 3)).injective
+      rw [Function.comp_apply, Equiv.apply_symm_apply, id_eq,
+        TauCeti.zmodTorsorClockwiseEquiv_apply]
+      fin_cases a <;> decide
+    rw [heq]
+    exact monotone_id
+  have hx : x ∈ LinearMap.ker (Fintype.linearCombination ℤ (projectivePlane ∘ j)) := by
+    rw [LinearMap.mem_ker, Fintype.linearCombination_apply, Fin.sum_univ_three]
+    ext t
+    fin_cases t <;> simp [j, x]
+  set p := (projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j).symm ⟨x, hx⟩
+  have hinv : p.val = (projectivePlane.rayDivisorClass 0, ![-1, -1, -1]) := by
+    refine (projectivePlane.toricCoordEquiv_symm_eq_iff (Module.finrank_fin_fun ℤ) j
+      ⟨x, hx⟩ _ _).mpr ⟨?_, fun c ↦ ?_⟩
+    · ext i
+      fin_cases i <;> simp [x]
+    · rw [projectivePlane_classDegree_rayDivisorClass]
+      obtain ⟨c, rfl⟩ := (ZMod.finEquiv 3).surjective c
+      fin_cases c <;> simp +decide [Finset.sum_filter, Fin.sum_univ_three, j, x]
+  have hsq : projectivePlane.blowupIntersectionForm (Module.finrank_fin_fun ℤ) (Fin 3)
+      p.val p.val = -2 := by
+    rw [hinv, blowupIntersectionForm_apply, classIntersectionForm_rayDivisorClass_self,
+      projectivePlane_wallCoeff]
+    simp [Fin.sum_univ_three]
+  refine ⟨hmono, hx, hinv, hsq, ?_⟩
+  have hpx : (projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j p : Fin 3 → ℤ) = x :=
+    congrArg Subtype.val
+      ((projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j).apply_symm_apply ⟨x, hx⟩)
+  rw [← hpx,
+    projectivePlane.orderedForm_toricCoordEquiv_self (Module.finrank_fin_fun ℤ) j 2 hmono p, hsq]
+  norm_num
 
 end TauCeti.Toric.RayCycle

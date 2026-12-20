@@ -55,7 +55,8 @@ the end data `H₁` and `J_{(1, t)}`, is
 The negative end is also treated with the nondegeneracy of the orbits of `H₀` replaced by that of
 the reflected Hamiltonian `-H₀(-t)`, the form of the hypothesis taken along the negative end by
 `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Breaking`
-(`…_tendstoUniformly_atBot_of_floer_off_translates_neg_continuationHomotopy`). The
+(`…_tendstoUniformly_atBot_of_floer_off_translates_neg_continuationHomotopy`, and with the positive
+end `…_tendstoUniformly_of_floer_off_translates_neg_continuationHomotopy`). The
 reflected limit `w ↦ v(-w)` is, on `s ≥ 0`, a Floer half-cylinder of `-H₀(-t)` and `J(0, -t)`
 off the reflected bubbling points (`TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection`), so its
 loops converge to an orbit of `-H₀(-t)` as `s → ∞`.
@@ -254,5 +255,55 @@ exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_neg_
     fun t ↦ ?_⟩
   · simpa only [comp_apply, Prod.neg_mk, neg_neg] using hs (-t)
   · simpa only [comp_def, Prod.neg_mk, neg_neg] using (hpt (-t)).comp tendsto_neg_atBot_atTop
+
+/-- **The limit of continuation cylinders converges to an orbit at each end, under the reflected
+nondegeneracy hypothesis at its negative end.** The form of
+`exists_mem_periodicSolutions_tendstoUniformly_of_floer_off_translates_continuationHomotopy` taken
+along the ends of breaking continuation cylinders: the one-periodic orbits of the reflected
+Hamiltonian `-H₀(-t)` and of `H₁` are nondegenerate, and the loops of `v` converge to a one-periodic
+orbit of `H₀` as `s → -∞` and to a one-periodic orbit of `H₁` as `s → ∞`. -/
+theorem
+    exists_mem_periodicSolutions_tendstoUniformly_of_floer_off_translates_neg_continuationHomotopy
+    (hω : ω.IsNondegenerate) {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H₁)) (hH₀per : Periodic H₀ 1)
+    (hH₁per : Periodic H₁ 1) {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ₀s : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J (0, z.2))
+      (univ ×ˢ (extChartAt I α).target))
+    (hJ₁s : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J (1, z.2))
+      (univ ×ˢ (extChartAt I α).target))
+    (hJ₀t : ∀ t x, (hω.symplecticFormAt x).Tames (J (0, t) x))
+    (hJ₁t : ∀ t x, (hω.symplecticFormAt x).Tames (J (1, t) x))
+    (hJ₀per : Periodic (fun t ↦ J (0, t)) 1) (hJ₁per : Periodic (fun t ↦ J (1, t)) 1)
+    (hJ₀ : ∀ s t, s ≤ 0 → J (s, t) = J (0, t))
+    (hJ₁ : ∀ s t, 1 ≤ s → J (s, t) = J (1, t)) (he : ContMDiff I 𝓘(ℝ, F) 1 e)
+    (he_inj : Injective e) (hde : ∀ p, Injective (mvfderiv I e p))
+    (hnd₀ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H₀ (-t) y)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H₀ (-t) y)) 0 1) (x 0))
+    (hnd₁ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 0 1)
+        (x 0))
+    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z})
+    (hvper : ∀ s t, v (s, t + 1) = v (s, t))
+    (hvfl : ∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v y))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) v y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) v)
+      (univ ×ˢ Ico 0 1)) :
+    (∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1,
+      TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atBot ∧
+        ∀ t, Tendsto (fun s ↦ v (s, t)) atBot (𝓝 (x t))) ∧
+      ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
+        TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atTop ∧
+          ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (x t)) := by
+  refine ⟨?_,
+    exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_continuationHomotopy
+      hω hH₁ hH₁per hJ₁s hJ₁t hJ₁per hJ₁ he he_inj hde hnd₁ hv hvper hvfl hint⟩
+  -- The name of the negative-end theorem fills a whole line, so it starts at the first column.
+  exact
+exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_neg_continuationHomotopy
+    hω hH₀ hH₀per hH₁per hJ₀s hJ₀t hJ₀per hJ₀ he he_inj hde hnd₀ hv hvper hvfl hint
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

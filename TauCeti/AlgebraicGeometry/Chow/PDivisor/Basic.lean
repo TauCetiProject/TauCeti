@@ -200,7 +200,7 @@ theorem cartierSupport_eq_closure [IsLocallyNoetherian M]
     M.cartierSupport V x = closure {p | p ∉ V ∧ M.ord x p ≠ 0} := by
   set ν := (M.fromSpecStalk (genericPoint M)).fromNormalization
   refine cartierSupport_eq_closure_of_forall_ord_ne_zero_iff fun q _ ↦ ?_
-  simp only [TauCeti.AlgebraicGeometry.Scheme.ord_functionFieldMap]
+  simp only [Scheme.Hom.ord_functionFieldMap_of_isIso_stalkMap]
   constructor
   · intro hq0
     obtain ⟨w, rfl⟩ := ν.surjective q
