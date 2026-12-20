@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.HausdorffYoung
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
@@ -55,7 +56,10 @@ A Fourier bound for a nonzero `X` restricts to scalar functions `φ ⊗ x`, `‖
 Fourier bound for the scalar field (`TauCeti.FourierBound.complex`). By the failure of the
 Hausdorff–Young inequality for `p > 2`, a nonzero space can therefore have a Fourier bound at the
 conjugate exponents `(p, p')` only for `p ≤ 2` (`TauCeti.FourierBound.le_two`), which is why
-Fourier type is only considered for `1 ≤ p ≤ 2`. Hence a nonzero space with no Fourier bound at
+Fourier type is only considered for `1 ≤ p ≤ 2`. Nor has a nonzero space a Fourier bound with
+`p = ∞` on a nonzero `V`, whatever `q` (`TauCeti.FourierBound.ne_top`): the Gaussians
+`exp (-b ‖x‖²)` with `0 < Re b` are bounded by `1`, while their Fourier transforms are unbounded
+in `L^q`. Hence a nonzero space with no Fourier bound at
 finite conjugate exponents has a Fourier bound at `(p, p')` exactly when `p = 1`
 (`TauCeti.exists_fourierBound_iff_eq_top_of_forall_not_fourierBound`).
 
@@ -335,6 +339,96 @@ theorem FourierBound.le_two [CompleteSpace X] [Nontrivial X] [Nontrivial V] (hpq
   · rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne', not_lt,
       top_le_iff] at hφp
     simp [hφp]
+
+section Gaussian
+
+open SchwartzMap
+
+/-- The Fourier transforms of the Gaussians `exp (-b ‖x‖²)` with `0 < Re b` are unbounded in
+`L^∞`: at `b = 1 / r` the value at `0` is `(π r) ^ (n / 2)`. -/
+private theorem exists_lt_eLpNorm_fourier_gaussian_top [Nontrivial V] (A : ℝ≥0) :
+    ∃ (b : ℂ) (hb : 0 < b.re), (A : ℝ≥0∞) < eLpNorm (𝓕 ⇑(gaussian hb : 𝓢(V, ℂ))) ∞ volume := by
+  set n : ℝ := (Module.finrank ℝ V : ℝ)
+  have hn : 0 < n := by simpa [n] using Module.finrank_pos (R := ℝ) (M := V)
+  have hlim : Tendsto (fun r : ℝ ↦ (Real.pi * r) ^ (n / 2)) atTop atTop :=
+    (tendsto_rpow_atTop (half_pos hn)).comp (tendsto_id.const_mul_atTop Real.pi_pos)
+  obtain ⟨r, hr, hr0⟩ := ((hlim.eventually_gt_atTop (A : ℝ)).and (eventually_gt_atTop 0)).exists
+  have hb : 0 < ((r⁻¹ : ℝ) : ℂ).re := by simpa using hr0
+  refine ⟨_, hb, lt_of_not_ge fun hle ↦ ?_⟩
+  -- The transform is continuous, so its value at `0` is bounded by its essential supremum.
+  have hc : Continuous (𝓕 ⇑(gaussian hb : 𝓢(V, ℂ))) := (integrable _).continuous_fourier
+  rw [eLpNorm_exponent_top hc.aestronglyMeasurable] at hle
+  have hae : ∀ᵐ x ∂(volume : Measure V), ‖𝓕 ⇑(gaussian hb : 𝓢(V, ℂ)) x‖ₑ ≤ A :=
+    ae_le_eLpNormEssSup.mono fun x hx ↦ hx.trans hle
+  have h0 : ‖𝓕 ⇑(gaussian hb : 𝓢(V, ℂ)) 0‖ₑ ≤ A :=
+    (isClosed_le hc.eNorm continuous_const).closure_subset_iff.2 subset_rfl
+      (Measure.dense_of_ae hae 0)
+  have hpow : ((Real.pi : ℂ) / ((r⁻¹ : ℝ) : ℂ)) ^ ((Module.finrank ℝ V : ℂ) / 2) =
+      (((Real.pi * r) ^ (n / 2) : ℝ) : ℂ) := by
+    rw [Complex.ofReal_cpow (by positivity), Complex.ofReal_inv, div_inv_eq_mul]
+    push_cast
+    rfl
+  rw [coe_gaussian, fourier_gaussian_innerProductSpace hb, hpow, norm_zero] at h0
+  simp only [Complex.ofReal_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+    mul_zero, zero_div, Complex.exp_zero, mul_one] at h0
+  rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+    ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top, ENNReal.coe_toReal] at h0
+  exact h0.not_gt hr
+
+omit [Fact (1 ≤ q)] in
+/-- The Fourier transforms of the Gaussians `exp (-b ‖x‖²)` with `0 < Re b` are unbounded in
+`L^q`, `0 < q < ∞`: for `b = 1 / r + i` and `r → ∞` the `L^q` norm grows like `r ^ (n / (2 q))`. -/
+private theorem exists_lt_eLpNorm_fourier_gaussian [Nontrivial V] (hq0 : q ≠ 0) (hq : q ≠ ∞)
+    (A : ℝ≥0) :
+    ∃ (b : ℂ) (hb : 0 < b.re), (A : ℝ≥0∞) < eLpNorm (𝓕 ⇑(gaussian hb : 𝓢(V, ℂ))) q volume := by
+  set n : ℝ := (Module.finrank ℝ V : ℝ)
+  have hn : 0 < n := by simpa [n] using Module.finrank_pos (R := ℝ) (M := V)
+  have hq' : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
+  have h₁ : Tendsto (fun r : ℝ ↦ Real.pi ^ (n / 2) /
+      (Real.pi * r⁻¹ * q.toReal) ^ (n / (2 * q.toReal))) atTop atTop := by
+    have hc : 0 < Real.pi ^ (n / 2) / (Real.pi * q.toReal) ^ (n / (2 * q.toReal)) := by
+      positivity
+    refine ((tendsto_rpow_atTop (by positivity : 0 < n / (2 * q.toReal))).const_mul_atTop
+      hc).congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with r hr
+    rw [show Real.pi * r⁻¹ * q.toReal = Real.pi * q.toReal * r⁻¹ by ring,
+      Real.mul_rpow (x := Real.pi * q.toReal) (by positivity) (by positivity),
+      Real.inv_rpow hr.le]
+    field_simp
+  -- The modulus `‖1 / r + i‖` tends to `1`.
+  have h₂ : Tendsto (fun r : ℝ ↦ ‖((r⁻¹ : ℝ) : ℂ) + Complex.I‖) atTop (𝓝 1) := by
+    simpa using ((Complex.continuous_ofReal.tendsto 0).comp tendsto_inv_atTop_zero
+      |>.add_const Complex.I).norm
+  obtain ⟨r, hr, hr0⟩ := (((h₁.atTop_mul_pos one_pos (by
+    simpa using h₂.rpow_const (p := n / q.toReal - n / 2) (.inl one_ne_zero))).eventually_gt_atTop
+      (A : ℝ)).and (eventually_gt_atTop 0)).exists
+  have hb : 0 < (((r⁻¹ : ℝ) : ℂ) + Complex.I).re := by simpa using hr0
+  refine ⟨_, hb, ?_⟩
+  rw [eLpNorm_fourier_gaussian hb hq0 hq, ENNReal.lt_ofReal_iff_toReal_lt ENNReal.coe_ne_top]
+  simpa [n] using hr
+
+/-- **No Fourier bound at `p = ∞`.** On a nontrivial space `V`, a nonzero complex Banach space has
+no Fourier bound with source exponent `p = ∞`, whatever the target exponent `q`. -/
+theorem FourierBound.ne_top [CompleteSpace X] [Nontrivial X] [Nontrivial V]
+    (h : FourierBound X V p q A) : p ≠ ∞ := by
+  rintro rfl
+  -- The Gaussians are bounded by `1`, so their Fourier transforms are bounded by `A` in `L^q`.
+  have hle {b : ℂ} (hb : 0 < b.re) : eLpNorm (𝓕 ⇑(gaussian hb : 𝓢(V, ℂ))) q volume ≤ A := by
+    refine (h.eLpNorm_fourier_complex_le (integrable _)
+      ((gaussian hb : 𝓢(V, ℂ)).memLp ∞ ENNReal.top_ne_zero volume)).trans
+      (mul_le_of_le_one_right' ?_)
+    rw [← ENNReal.ofReal_one,
+      eLpNorm_exponent_top (gaussian hb : 𝓢(V, ℂ)).continuous.aestronglyMeasurable]
+    refine eLpNormEssSup_le_of_ae_bound (.of_forall fun x ↦ ?_)
+    rw [norm_gaussian_apply, Real.exp_le_one_iff]
+    nlinarith [sq_nonneg ‖x‖]
+  obtain ⟨b, hb, hA⟩ := if hq : q = ∞ then
+      hq ▸ exists_lt_eLpNorm_fourier_gaussian_top (V := V) A
+    else
+      exists_lt_eLpNorm_fourier_gaussian (V := V) (zero_lt_one.trans_le Fact.out).ne' hq A
+  exact (hle hb).not_gt hA
+
+end Gaussian
 
 /-- **Fourier type `1` only.** Let `p, q` be conjugate exponents and `V` a nonzero space. If a
 nonzero complex Banach space `X` has no Fourier bound at `(p, q)` whenever `p, q < ∞`, then it has a
