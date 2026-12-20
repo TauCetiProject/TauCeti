@@ -344,10 +344,14 @@ theorem norm_le_mul_norm_apply_sub_of_mem_succ (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]
 normalized trace to `ℚ_p(ρ m)`. -/
 theorem norm_sub_normalizedTrace_le_of_mem_succ (m : ℕ) {x : Ω} (hx : x ∈ K (m + 1)) :
     ‖x - normalizedTrace (K m) Ω x‖ ≤ (p : ℝ) ^ ((p : ℝ) ^ (m + 1))⁻¹ * ‖x‖ :=
-  (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le
-    (le_mul_of_one_le_left (norm_nonneg _) (Real.one_le_rpow
-      (by exact_mod_cast (Fact.out : p.Prime).one_lt.le) (by positivity)))
-    (norm_normalizedTrace_le_of_mem_succ p m hx))
+  calc
+    ‖x - normalizedTrace (K m) Ω x‖ ≤ max ‖x‖ ‖normalizedTrace (K m) Ω x‖ := by
+      simpa only [sub_eq_add_neg, norm_neg, AddSubgroupClass.coe_norm] using
+        (IsUltrametricDist.norm_add_le_max x (-normalizedTrace (K m) Ω x))
+    _ ≤ (p : ℝ) ^ ((p : ℝ) ^ (m + 1))⁻¹ * ‖x‖ := max_le
+      (le_mul_of_one_le_left (norm_nonneg _) (Real.one_le_rpow
+        (by exact_mod_cast (Fact.out : p.Prime).one_lt.le) (by positivity)))
+      (norm_normalizedTrace_le_of_mem_succ p m hx)
 
 /-- **Tate's bounded inverse of `γ - 1` on the trace kernel.** Let `σ` be a `ℚ_p`-automorphism of
 `Ω` such that, for every `k`, the power `σ ^ p ^ k` fixes `ρ (n + k)` but not `ρ (n + k + 1)`, so
