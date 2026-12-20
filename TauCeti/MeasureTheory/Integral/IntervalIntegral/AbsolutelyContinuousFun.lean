@@ -55,8 +55,9 @@ fundamental-theorem results to curves.
   which is absolutely continuous on every compact subinterval of `(0, ∞)` is differentiable at
   almost every `x > 0`.
 * `TauCeti.integral_Ioi_eq_zero_of_integrableOn_inv_smul`: if `g` is absolutely continuous on every
-  compact subinterval of `(0, ∞)` and `x⁻¹ g x` is integrable on `(0, ∞)`, the integral of its
-  derivative over `(0, ∞)` is `0`: the limits of `g` at `0⁺` and at `∞` exist and vanish.
+  compact subinterval of `(0, ∞)`, with derivative `g' x` at almost every `x > 0`, and `x⁻¹ • g x`
+  is integrable on `(0, ∞)`, then `∫ x in Ioi 0, g' x = 0` (by convention if `g'` is not
+  integrable on `(0, ∞)`).
 * `AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt`:
   integration by parts with supplied almost-everywhere derivatives.
 * `AbsolutelyContinuousOnInterval.integral_div_eq_log_sub_log`: the fundamental theorem for the

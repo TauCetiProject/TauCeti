@@ -22,8 +22,8 @@ For a function `f` which is absolutely continuous on every compact subinterval o
 which the Mellin transforms of `f` and of `x f'(x)` converge absolutely at `s`,
 `𝓜(x f')(s) = -s 𝓜f(s)`. No condition on `f` at `0` or at `∞` is needed: the function
 `g(x) = x ^ s f(x)` has the integrable derivative `g'(x) = x ^ (s - 1) (s f(x) + x f'(x))`, hence a
-limit at `0` and at `∞`, and both limits vanish because `g(x) / x` is integrable
-(`TauCeti.integral_Ioi_eq_zero_of_integrableOn_inv_smul`).
+limit at `0` and at `∞`, and both limits vanish because `g(x) / x` is integrable. So the integral of
+`g'` over `(0, ∞)` is `0` (`TauCeti.integral_Ioi_eq_zero_of_integrableOn_inv_smul`).
 
 Iteration gives the transform of the derivative of order `n`, and Fubini's theorem gives the
 transform of the primitive `∫₀ˣ f` for `Re s < 0`. The case of `C¹` functions with compact support
