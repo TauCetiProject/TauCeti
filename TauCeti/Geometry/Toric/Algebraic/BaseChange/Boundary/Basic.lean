@@ -53,6 +53,13 @@ section RaySheaf
 variable {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} (Φ : Fan i) (R : Type u) [CommRing R]
 
+/-- Ideal sheaves on the toric scheme agree if they agree on all affine cone charts. -/
+theorem Fan.idealSheaf_ext_of_comap_affineChartι {I J : (Φ.finiteFanScheme R).IdealSheafData}
+    (h : ∀ σ, I.comap (Φ.affineChartι R σ) = J.comap (Φ.affineChartι R σ)) : I = J := by
+  refine Scheme.IdealSheafData.ext_of_comap_openCover (Φ.affineChartOpenCover R) fun σ ↦ ?_
+  rw [Φ.affineChartOpenCover_f R σ]
+  exact h σ
+
 private noncomputable def rayChartIdealOnCone (ρ : Φ.Ray) (σ : Φ.cones) :
     Ideal (affineChartRing R Φ.lattice σ.val) :=
   letI := Classical.dec (ρ.toCone ≤ σ)
@@ -412,10 +419,7 @@ theorem Fan.comap_finiteFanSchemeMap_boundaryIdealSheaf (S : Type u) [CommRing S
       Φ.comap_affineChartι_boundaryIdealSheaf R σ, Φ.comap_affineChartι_boundaryIdealSheaf S σ,
       comap_chartIdealSheafData_algebraMap Φ R S σ, AddMonoidAlgebra.algebraMap_def,
       map_mapRingHom_iInf_rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (algebraMap R S)]
-  refine Scheme.IdealSheafData.ext_of_comap_openCover (Φ.affineChartOpenCover S)
-    fun (σ : Φ.cones) ↦ ?_
-  rw [Φ.affineChartOpenCover_f S σ]
-  exact hchart σ
+  exact Φ.idealSheaf_ext_of_comap_affineChartι S hchart
 
 end StrataDivisor
 
@@ -465,10 +469,7 @@ theorem Fan.IsRegular.boundaryIdealSheaf_eq_prod (hΦ : Φ.IsRegular) (R : Type 
         simpa [Fan.rayEquiv_apply] using
           Φ.comap_affineChartι_rayIdealSheaf_of_le R ρ.val σ ρ.property
     rw [hsub, Ideal.map_finset_prod, Scheme.IdealSheafData.ofIdealTop_prod]
-  refine Scheme.IdealSheafData.ext_of_comap_openCover (Φ.affineChartOpenCover R)
-    fun (σ : Φ.cones) ↦ ?_
-  rw [Φ.affineChartOpenCover_f R σ]
-  exact hchart σ
+  exact Φ.idealSheaf_ext_of_comap_affineChartι R hchart
 
 /-- On a regular fan, the toric boundary ideal sheaf equals the divisor of `Fan.boundarySNCData`. -/
 theorem Fan.IsRegular.boundaryIdealSheaf_eq_boundarySNCData_divisor (hΦ : Φ.IsRegular)

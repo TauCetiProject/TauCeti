@@ -26,6 +26,8 @@ from its coordinate loop classes by `Path.Homotopic.prod`, respectively `Path.Ho
 ## Main declarations
 
 * `FundamentalGroup.prodMulEquiv`: `π₁(X × Y, (x, y)) ≃* π₁(X, x) × π₁(Y, y)`.
+* `FundamentalGroup.prodMulEquiv_fromPath_cast_map_prodMap`: the coordinates of the class of the
+  image of a path class under a product map `θ₁ × θ₂`.
 * `FundamentalGroup.piMulEquiv`: `π₁(Π i, X i, x) ≃* Π i, π₁(X i, x i)`.
 * `TauCeti.instSimplyConnectedSpaceProd`: a product of two simply connected spaces is simply
   connected, and `IsSimplyConnected.prod` is its form for subsets.
@@ -68,6 +70,34 @@ theorem prodMulEquiv_symm_apply (x : X) (y : Y)
     (γ : FundamentalGroup X x × FundamentalGroup Y y) :
     (prodMulEquiv x y).symm γ = .of (prod γ.1.asHom γ.2.asHom) :=
   (rfl)
+
+section Image
+
+variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N] (θ₁ : C(M, X)) (θ₂ : C(N, Y))
+  {x : X} {y : Y}
+
+/-- **The coordinates of the class of an image in a product.** Let `P` be a path class in `M × N`
+whose end points are sent to `(x, y)` by `θ₁ × θ₂`. The coordinates in `π₁(X, x) × π₁(Y, y)` of
+the class of its image are the classes of the images of its coordinate path classes under `θ₁` and
+`θ₂`. -/
+theorem prodMulEquiv_fromPath_cast_map_prodMap {a a' : M} {b b' : N}
+    (P : Path.Homotopic.Quotient (a, b) (a', b')) (h : θ₁.prodMap θ₂ (a, b) = (x, y))
+    (h' : θ₁.prodMap θ₂ (a', b') = (x, y)) :
+    prodMulEquiv x y (fromPath ((P.map (θ₁.prodMap θ₂)).cast h.symm h'.symm)) =
+      (fromPath (((P.map .fst).map θ₁).cast (congrArg Prod.fst h).symm
+          (congrArg Prod.fst h').symm),
+        fromPath (((P.map .snd).map θ₂).cast (congrArg Prod.snd h).symm
+          (congrArg Prod.snd h').symm)) := by
+  induction P using Path.Homotopic.Quotient.ind
+  rw [prodMulEquiv_apply]
+  -- For a path `γ`, both sides of each coordinate are the class of the same path `θ₁ ∘ fst ∘ γ`,
+  -- respectively `θ₂ ∘ snd ∘ γ`, as `Path.map` and `Path.Homotopic.Quotient.cast` act on the
+  -- underlying function. Closing by definitional unfolding is the intended route: rewriting
+  -- `fst ∘ (θ₁ × θ₂)` to `θ₁ ∘ fst` inside `Path.Homotopic.Quotient.map` would change the end
+  -- points in the type of the class, which `rw` cannot do.
+  exact Prod.ext rfl rfl
+
+end Image
 
 variable {ι : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)]
 

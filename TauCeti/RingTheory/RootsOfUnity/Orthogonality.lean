@@ -9,6 +9,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Orthogonality of the characters of `ℤ ⧸ m`
@@ -32,6 +33,8 @@ have enough roots of unity, and the powers `ω^i` are then the characters of `A`
 * `IsPrimitiveRoot.sum_map_units_zpow_mul_eq`: integral-exponent orthogonality after mapping the
   unit to another semiring.
 * `IsPrimitiveRoot.sum_zpow_pow_eq`: the same for an integral exponent `e`, in a semifield.
+* `IsPrimitiveRoot.sum_nthRootsFinset_inv_pow_mul_pow_eq`: orthogonality of the power characters
+  on the `n`-th roots of unity in a field.
 * `IsPrimitiveRoot.sum_prod_pow_pow_eq`: the version in several variables, summing
   `∏ᵢ (ζ ^ eᵢ) ^ jᵢ` over `j : ι → Fin m`.
 * `IsPrimitiveRoot.sum_prod_pow_mul_inv_pow_eq`: in a semifield, for multi-indices `α, β` with
@@ -113,6 +116,24 @@ theorem sum_zpow_pow_eq {K : Type*} [Semifield K] {ζ : K} {m : ℕ}
   have hu : IsPrimitiveRoot (↑(Units.mk0 ζ (hζ.ne_zero hm.ne')) : K) m := by
     simpa only [Units.val_mk0] using hζ
   simpa only [Units.val_zpow_eq_zpow_val, Units.val_mk0] using hu.sum_units_zpow_pow_eq e
+
+open Finset Polynomial in
+/-- For `r, k < n`, the sum of `η⁻¹ ^ r * η ^ k` over the `n`-th roots of unity in a field
+containing a primitive `n`-th root is `n` if `k = r` and zero otherwise. -/
+theorem sum_nthRootsFinset_inv_pow_mul_pow_eq {F : Type*} [Field F] {ζ : F} {n r k : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hr : r < n) (hk : k < n) :
+    ∑ η ∈ nthRootsFinset n (1 : F), η⁻¹ ^ r * η ^ k = if k = r then (n : F) else 0 := by
+  have reindex := congrArg Multiplicative.toAdd (hζ.prod_nthRootsFinset_eq_prod_range
+    fun η ↦ Multiplicative.ofAdd (η⁻¹ ^ r * η ^ k))
+  simp only [toAdd_prod, toAdd_ofAdd] at reindex
+  have hdvd : (n : ℤ) ∣ (k : ℤ) - r ↔ k = r :=
+    ⟨fun h ↦ (Nat.modEq_iff_dvd.2 h).symm.eq_of_lt_of_lt hk hr, fun h ↦ by simp [h]⟩
+  have hsum := hζ.sum_zpow_pow_eq ((k : ℤ) - r)
+  simp only [hdvd] at hsum
+  rw [reindex, ← hsum, Fin.sum_univ_eq_sum_range]
+  refine sum_congr rfl fun j _ ↦ ?_
+  simp only [zpow_sub₀ (hζ.ne_zero (Nat.zero_lt_of_lt hr).ne'), zpow_natCast, mul_pow,
+    div_eq_inv_mul, inv_pow, pow_right_comm ζ j]
 
 /-- **Orthogonality of characters in several variables.** In a commutative semiring in which
 nonzero factors cancel, the sum of `∏ᵢ (ζ ^ eᵢ) ^ jᵢ` over `j ∈ {0, …, m - 1} ^ ι`, for a primitive

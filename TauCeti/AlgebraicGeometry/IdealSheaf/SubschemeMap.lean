@@ -134,21 +134,6 @@ theorem isPullback_comap_subschemeι (I : Y.IdealSheafData) (f : X ⟶ Y) :
       I.subschemeι :=
   .of_iso_pullback ⟨(subschemeMap_subschemeι _ _ _ _).symm⟩ (I.comapIso f) (by simp) (by simp)
 
-/-- Each chart of the cover induced on a closed subscheme is the closed subscheme
-of the original chart cut out by the pulled-back ideal. -/
-noncomputable def openCoverSubschemeIso (D : X.IdealSheafData) (𝒰 : X.OpenCover) (j : 𝒰.I₀) :
-    (𝒰.pullback₁ D.subschemeι).X j ≅ (D.comap (𝒰.f j)).subscheme :=
-  (D.isPullback_comap_subschemeι (𝒰.f j)).flip.isoPullback.symm
-
-@[reassoc]
-lemma openCoverSubschemeIso_hom_subschemeι (D : X.IdealSheafData) (𝒰 : X.OpenCover) (j : 𝒰.I₀) :
-    (D.openCoverSubschemeIso 𝒰 j).hom ≫ (D.comap (𝒰.f j)).subschemeι ≫ 𝒰.f j =
-      (𝒰.pullback₁ D.subschemeι).f j ≫ D.subschemeι := by
-  -- Pullback covers retain the original index type and use pullback.fst on each chart.
-  rw [openCoverSubschemeIso, Iso.symm_hom]
-  erw [← Category.assoc, IsPullback.isoPullback_inv_snd]
-  exact pullback.condition.symm
-
 /-- Restricting the pullback square of a pullback ideal sheaf to opens `W ≤ f ⁻¹ᵁ U` gives
 the corresponding pullback square of open parts of its closed subschemes. -/
 theorem isPullback_resLE_subschemeMap (I : Y.IdealSheafData) (f : X ⟶ Y)

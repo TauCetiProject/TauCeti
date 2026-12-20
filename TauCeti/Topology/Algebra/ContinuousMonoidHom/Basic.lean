@@ -282,8 +282,8 @@ theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [Topologi
 -- The three definitions below are exposed: downstream, `TopRep.res` objects taken along them have
 -- to be definitionally the ones taken along the bare `Subgroup.subtype`, `Subgroup.inclusion` and
 -- `QuotientGroup.mk'`. For `subgroupInclusion h` with `h : H ≤ S` this is what lets the identity
--- of `TopRep.res H.subtype X` serve as the coefficient map of `ContinuousCohomology.map` along the
--- inclusion `H ↪ S` (the restriction `TauCeti.ContinuousCohomology.resLE`).
+-- of `TopRep.res H.subtype X` serve as the coefficient map of `ContinuousCohomology.resMap` along
+-- the inclusion `H ↪ S` (the restriction `TauCeti.ContinuousCohomology.resLE`).
 /-- The inclusion of a subgroup, carrying the subspace topology, as a continuous homomorphism. -/
 @[expose, to_additive _root_.TauCeti.ContinuousAddMonoidHom.addSubgroupSubtype
   /-- The inclusion of an additive subgroup, carrying the subspace topology, as a continuous
@@ -425,8 +425,9 @@ namespace Subgroup
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- The projection onto the quotient by a normal subgroup, carrying the quotient topology, as a
-continuous homomorphism. -/
-def quotientMkContinuousMonoidHom (N : Subgroup G) [N.Normal] : G →ₜ* G ⧸ N where
+continuous homomorphism. The definition is exposed, so that the restriction of a representation
+along it is definitionally the restriction along `QuotientGroup.mk' N`. -/
+@[expose] def quotientMkContinuousMonoidHom (N : Subgroup G) [N.Normal] : G →ₜ* G ⧸ N where
   __ := QuotientGroup.mk' N
   continuous_toFun := continuous_quot_mk
 

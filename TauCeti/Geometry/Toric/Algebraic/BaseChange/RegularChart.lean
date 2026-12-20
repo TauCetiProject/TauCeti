@@ -435,14 +435,14 @@ instance etale_regularChartToAffineSpace {σ : PointedCone ℝ V}
     (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
     (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) :
     Etale (regularChartToAffineSpace hi R hσ hb e) := by
-  have : Etale (Spec.map (CommRingCat.ofHom (regularChartCoord R hi hσ hb e).toRingHom)) :=
+  have hmap : Etale (Spec.map (CommRingCat.ofHom (regularChartCoord R hi hσ hb e).toRingHom)) :=
     (HasRingHomProperty.Spec_iff (P := @Etale)).mpr (etale_regularChartCoord R hi hσ hb e)
   have he : Etale (AffineSpace.specMvPolynomialIsoAffineSpaceULift R (Fin (r + l))).hom.left :=
     inferInstance
-  have comp {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) [Etale f] [Etale g] :
-      Etale (f ≫ g) := inferInstance
-  exact comp (Spec.map (CommRingCat.ofHom (regularChartCoord R hi hσ hb e).toRingHom))
-    (AffineSpace.specMvPolynomialIsoAffineSpaceULift R (Fin (r + l))).hom.left
+  rw [regularChartToAffineSpace]
+  exact inferInstanceAs (Etale (Spec.map
+    (CommRingCat.ofHom (regularChartCoord R hi hσ hb e).toRingHom) ≫
+    (AffineSpace.specMvPolynomialIsoAffineSpaceULift R (Fin (r + l))).hom.left))
 
 @[reassoc (attr := simp)]
 lemma regularChartToAffineSpace_over {σ : PointedCone ℝ V}

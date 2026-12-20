@@ -126,6 +126,8 @@ theorem nonempty_branchTuple_two_projectiveSpace [Nontrivial R] (b : Module.Basi
     apply iSup_congr
     intro j
     dsimp only [c]
+    -- The coercion from the bundled embedding to its underlying function is not reducible
+    -- at the transparency used by rw.
     erw [hray_eq, projectiveSpaceCone_def, Set.image_singleton, projectiveSpaceGenerator_some]
     rw [Set.image_singleton]
   exact hsup ▸ (Fan.mem_projectiveSpace_cones b hi).mpr
