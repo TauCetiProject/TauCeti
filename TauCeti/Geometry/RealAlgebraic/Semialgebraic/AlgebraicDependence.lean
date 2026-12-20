@@ -14,9 +14,10 @@ public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet
 /-!
 # Polynomial relations on semialgebraic sets and relative interior
 
-A real semialgebraic set with empty interior is contained in the zero set of a single nonzero
-polynomial. No boundedness, closedness or regularity assumption is needed. This is the algebraic
-step that turns semialgebraic graphs into algebraic relations.
+Over a nontrivial linearly ordered topological ring with no zero divisors and the order
+topology, a semialgebraic set with empty interior satisfies a nonzero polynomial equation.
+A nonempty semialgebraic coordinate image contains a relative neighborhood of one of its
+points in the common zero locus of its vanishing ideal.
 
 In a finite sign presentation, choose a point where the set of indices with
 nonzero values is maximal. No point in the common zero locus of the vanishing

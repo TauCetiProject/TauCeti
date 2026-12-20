@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InternalComul
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Basic
 import TauCeti.Data.Finsupp.Antidiagonal
+import TauCeti.Algebra.BigOperators.Multiset.PowSum
 
 /-!
 # The substitution of a product of alphabets `f ↦ f[X·φ]`
@@ -171,10 +172,9 @@ theorem mulAlphabet_eval_single_of (t : A) {n : ℕ} (f : stableSymmetricSubmodu
   have hh (n : ℕ) : mulAlphabet (toConv (eval A ![t])) (DirectSum.of _ n (stableHsymm A n)) =
       t ^ n • DirectSum.of _ n (stableHsymm A n) := by
     have hμ (μ : n.Partition) : eval A ![t] (DirectSum.of _ n (stableHsymmPart A μ)) = t ^ n := by
-      have hpow (s : Multiset ℕ) : (s.map (t ^ ·)).prod = t ^ s.sum := by
-        induction s using Multiset.induction_on <;> simp_all [pow_add]
       rw [of_stableHsymmPart, map_multiset_prod, Multiset.map_map]
-      simp only [Function.comp_def, eval_single_of_stableHsymm, hpow, μ.parts_sum]
+      simp only [Function.comp_def, eval_single_of_stableHsymm,
+        Multiset.prod_map_pow_eq_pow_sum μ.parts fun r => r, Multiset.map_id', μ.parts_sum]
     rw [mulAlphabet_of_stableHsymm_eq_sum_stableMsymm, stableHsymm_eq_sum_stableMsymm, map_sum,
       smul_sum]
     exact sum_congr rfl fun μ _ => by rw [ofConv_toConv, hμ]

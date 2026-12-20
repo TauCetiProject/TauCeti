@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.BumpFunction.Radial
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Radial
+import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Integrability
 
 /-!
 # Radial mollifications of subharmonic functions
@@ -36,11 +37,12 @@ bounds the mollifications from above near `x`, and as the supports of the mollif
 mollifications `ρ n ⋆ v` by smooth kernels, lying above `u` and converging to it at every point
 of `U` (`TauCeti.ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal`).
 
-The hypotheses on `u` beyond subharmonicity, local integrability of `v` (which makes the
-convolutions exist) and `u ≠ -∞` almost everywhere, hold for every subharmonic function on a
-connected open set that is not identically `-∞` (Demailly, Theorem 4.17). The second cannot be
-dropped from the convergence: the constant `-∞` is subharmonic, its real part is `0`, and so are
-all its mollifications.
+The real part `v` is locally integrable on `U`
+(`TauCeti.ESubharmonicOn.locallyIntegrableOn`), which makes the convolutions exist. The
+remaining hypothesis, `u ≠ -∞` almost everywhere, holds for every subharmonic function on a
+connected open set that is not identically `-∞` (Demailly, Theorem 4.17;
+`TauCeti.ESubharmonicOn.ae_ne_bot`). It cannot be dropped from the convergence: the constant `-∞`
+is subharmonic, its real part is `0`, and so are all its mollifications.
 
 These facts let identities proved for the mollifications `ρ n ⋆ v`, which are smooth where they
 only see `v` inside `U`, pass to the limit; for instance Green's representation formula on a ball,
@@ -148,19 +150,20 @@ theorem ESubharmonicOn.tendsto_convolution_lsmul_toReal (hu : ESubharmonicOn u U
 
 /-- **Regularisation of a subharmonic function by smooth radial mollifiers.** Let `u` be
 subharmonic on an open set `U` in the sense of functions with values in `[-∞, ∞)`, with
-`u ≠ -∞` almost everywhere on `U` and real part `v = fun y ↦ (u y).toReal` locally integrable on
-`U`. There are smooth nonnegative radial kernels `ρ n` of integral `1` supported in
-`ball 0 (1 / (n + 1))` such that `u x ≤ (ρ n ⋆ v) x` whenever `closedBall x (1 / (n + 1)) ⊆ U`,
-and `(ρ n ⋆ v) x` tends to `u x` from above in `EReal` at every `x ∈ U`. -/
+`u ≠ -∞` almost everywhere on `U`, and let `v = fun y ↦ (u y).toReal` be its real part, which is
+locally integrable on `U` (`TauCeti.ESubharmonicOn.locallyIntegrableOn`). There are smooth
+nonnegative radial kernels `ρ n` of integral `1` supported in `ball 0 (1 / (n + 1))` such that
+`u x ≤ (ρ n ⋆ v) x` whenever `closedBall x (1 / (n + 1)) ⊆ U`, and `(ρ n ⋆ v) x` tends to `u x`
+from above in `EReal` at every `x ∈ U`. -/
 theorem ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal
-    (hu : ESubharmonicOn u U) (hU : IsOpen U) (hbot : ∀ᵐ y, y ∈ U → u y ≠ ⊥)
-    (hloc : LocallyIntegrableOn (fun y ↦ (u y).toReal) U) :
+    (hu : ESubharmonicOn u U) (hU : IsOpen U) (hbot : ∀ᵐ y, y ∈ U → u y ≠ ⊥) :
     ∃ ρ : ℕ → E → ℝ, (∀ n, ContDiff ℝ ∞ (ρ n) ∧ (ρ n).IsRadial ∧
         (∀ y, 0 ≤ ρ n y) ∧ ∫ y, ρ n y = 1 ∧ Function.support (ρ n) = ball 0 (1 / (n + 1))) ∧
       (∀ (n : ℕ) x, closedBall x (1 / (n + 1)) ⊆ U →
         u x ≤ ((ρ n ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) ∧
       ∀ x ∈ U, Tendsto (fun n ↦ ((ρ n ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) atTop
         (𝓝[≥] (u x)) := by
+  have hloc := hu.locallyIntegrableOn hU
   choose ρ hρc hρr hρ0 hρ1 hρs hρk using fun n : ℕ ↦
     (volume : Measure E).exists_contDiff_radial_mollifier (R := 1 / (n + 1)) Nat.one_div_pos_of_nat
   -- The kernel `ρ n` is continuous with compact support, and `v` is integrable on every closed

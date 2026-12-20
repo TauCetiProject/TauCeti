@@ -34,6 +34,9 @@ stated for a finite monoid.
 * `TauCeti.ConstantGroup.eval`: evaluation at a group element as an algebra homomorphism.
 * `TauCeti.ConstantGroup.delta`: the indicator function of a group element, an idempotent
   (`TauCeti.ConstantGroup.isIdempotentElem_delta`).
+* `TauCeti.ConstantGroup.eq_sum_smul_delta`: the expansion in indicator functions.
+* `TauCeti.ConstantGroup.completeOrthogonalIdempotents_map_delta`: the values of a ring
+  homomorphism at the indicator functions.
 * `TauCeti.ConstantGroup.comul_delta`, `TauCeti.ConstantGroup.ofConv_delta_one`: the coalgebra
   structure on indicator functions, with the counit in its simp-normal form.
 * `TauCeti.ConstantGroup.toPoints`: the monoid homomorphism from `G` to its algebra points.
@@ -141,6 +144,25 @@ simp-normal form of its values. -/
 theorem ofConv_delta_single [DecidableEq G] (g h : G) :
     (delta R G g).ofConv (MonoidAlgebra.single h 1) = if h = g then 1 else 0 := by
   simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, eq_comm]
+
+/-- A function on `G` is the sum of its values times the indicator functions. -/
+theorem eq_sum_smul_delta [Fintype G] (x : coordinateRing R G) :
+    x = ∑ g, functionAlgEquiv R G x g • delta R G g := by
+  classical
+  apply (functionAlgEquiv R G).injective
+  simpa only [map_sum, map_smul, functionAlgEquiv_delta] using
+    pi_eq_sum_univ' (functionAlgEquiv R G x)
+
+/-- The values of a ring homomorphism at the indicator functions are complete orthogonal
+idempotents. -/
+theorem completeOrthogonalIdempotents_map_delta [Fintype G] {S : Type*} [Semiring S]
+    (f : coordinateRing R G →+* S) :
+    CompleteOrthogonalIdempotents fun g ↦ f (delta R G g) := by
+  classical
+  convert (CompleteOrthogonalIdempotents.single fun _ : G ↦ R).map
+    (f.comp (functionAlgEquiv R G).symm.toRingEquiv.toRingHom) using 1
+  ext g
+  simp [← functionAlgEquiv_delta]
 
 section Monoid
 
