@@ -135,10 +135,7 @@ private theorem enters_or_enters_reverse (σ : OrientedCell h 0) (τ : σ.bounda
   obtain ⟨l, hl⟩ := hF τ.val.nonempty
   have hd := σ.finrank_vectorSpan_add_of_codim_add (d := 1) τ.val
   obtain ⟨v, _, hvl⟩ := l.exists_apply_ne_zero_of_eq_toExposed hl τ.val.nonempty
-    (fun hs => by
-      have he := hs.antisymm hF.subset
-      rw [he] at hd
-      omega)
+    (σ.carrier_not_subset_of_finrank_vectorSpan_lt (by omega))
   have hlne : l.toLinearMap ≠ 0 := fun hzero => hvl (by
     simpa only [ContinuousLinearMap.coe_coe, LinearMap.zero_apply] using
       DFunLike.congr_fun hzero v)

@@ -50,7 +50,7 @@ namespace TauCeti.OrientedCell
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i} {k : ℕ}
 
-private theorem carrier_not_subset_of_finrank_vectorSpan_lt (σ : OrientedCell h k) {F : Set V}
+theorem carrier_not_subset_of_finrank_vectorSpan_lt (σ : OrientedCell h k) {F : Set V}
     (hd : finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ σ.carrier)) :
     ¬ σ.carrier ⊆ F := by
   have := h.finiteDimensional
@@ -379,7 +379,7 @@ theorem eq_of_mem_intrinsicInterior_boundaryFacets (σ : OrientedCell h k)
     exact he ▸ hτ.inter_of_subset hυ.subset
   refine Subtype.ext (σ.carrier_injOn_boundaryFacets τ.property υ.property ?_)
   exact ht.eq_of_finrank_vectorSpan_eq τ.val.nonempty
-    (by have := τ.val.finrank_vectorSpan_add; have := υ.val.finrank_vectorSpan_add; omega)
+    (υ.val.finrank_vectorSpan_add_of_codim_add (d := 0) τ.val)
 
 /-- Transversality to a cell implies transversality to every boundary facet. -/
 theorem notMem_direction_of_mem_boundaryFacets (σ : OrientedCell h k)
