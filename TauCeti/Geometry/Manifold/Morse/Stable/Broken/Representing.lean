@@ -139,7 +139,7 @@ fundamental classes exist over every commutative ring
 In index difference one the trajectory space is the finite discrete set of rigid trajectories
 (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`), and a `0`-chain whose class generates
 the local homology at a trajectory has a unit coefficient there
-(`TopPair.isUnit_zeroEquiv_apply_of_span_singularHomologyMap_eq_top`). So a chain representing
+(`TopPair.span_singularHomologyMap_eq_top_iff_isUnit_zeroEquiv_apply`). So a chain representing
 the fundamental class gives every rigid trajectory a unit coefficient
 (`IsMorseSmale.isUnit_zeroEquiv_apply_of_isFundamentalClassRel`), the coefficient `1` when `1` is
 the only unit (`IsMorseSmale.zeroEquiv_chain_apply_eq_one_of_isRepresenting`): the `0`-chains of a

@@ -124,8 +124,8 @@ private theorem zeroEquiv_apply_eq_of_isCubicalRepresentative_cubicalFundamental
       ((s w : ℤ) • ofCube (TopCat.of X) ℤ (SingularCube.point (ι w))) (ι w) = s w := by
     simp
   -- Two representatives of the same class have the same coefficient at `ι w`.
-  exact (TopPair.zeroEquiv_apply_eq_of_isCubicalRepresentative ha'
-    (heq ▸ hν.zsmul (s w : ℤ))).trans hpt
+  exact (TopPair.zeroEquiv_apply_eq_of_isCubicalRepresentative
+    (by simp) ha' (heq ▸ hν.zsmul (s w : ℤ))).trans hpt
 
 /-- **The fundamental chains of a signed zero-dimensional space.** Let `ι : N → X` be an open
 embedding of a space modelled on a zero-dimensional real normed space `F` into a compact Hausdorff
