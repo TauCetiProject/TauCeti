@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.OrbitSeparation
-import TauCeti.RepresentationTheory.Basic
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Homogeneous invariants vanish at scaled eigenvectors
@@ -70,7 +70,8 @@ theorem lift_eval_eq_zero_of_pow_fixed [IsDomain K] {p : SymmetricAlgebra K (Mod
     (hv : ρ g v = a • v) {d : ℕ} (hd : 0 < d)
     (hp : p ∈ homogeneousSubmodule K (Module.Dual K V) d) (ha : ¬ IsOfFinOrder a) :
     SymmetricAlgebra.lift (Module.Dual.eval K V v) p = 0 := by
-  refine ρ.lift_eval_eq_zero_of_apply_eq_smul hg (ρ.apply_pow_eq_pow_smul hv n) hp
+  refine ρ.lift_eval_eq_zero_of_apply_eq_smul hg
+    (by rw [map_pow]; exact Module.End.pow_apply_of_eq_smul hv n) hp
     (mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.2 fun h ↦ ha ?_))
   exact isOfFinOrder_iff_pow_eq_one.2 ⟨n * d, Nat.mul_pos hn hd, by rw [pow_mul, h]⟩
 
