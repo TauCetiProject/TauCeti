@@ -479,20 +479,19 @@ theorem Convex.exists_pos_weights_of_isUpperSet {ι : Type*} [Fintype ι] {U : S
   set M := ∑ i, m i
   set η := (u - φ p) / (|∑ i, p i - M| + 1)
   have hη : 0 < η := div_pos (sub_pos.2 hφp) (by positivity)
+  have hexp (v : ι → ℝ) : ∑ i, (l i + η) * v i = φ v + η * ∑ i, v i := by
+    rw [hφ, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
   refine ⟨fun i ↦ l i + η, fun i ↦ add_pos_of_nonneg_of_pos (hl i) hη, u + η * M, ?_,
     fun v hv ↦ ?_⟩
-  · have h₁ : ∑ i, (l i + η) * p i = φ p + η * ∑ i, p i := by
-      rw [hφ, Finset.mul_sum, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun i _ ↦ by ring
+  · have h₁ := hexp p
     have h₂ : η * (∑ i, p i - M) < u - φ p := by
       calc η * (∑ i, p i - M) ≤ η * |∑ i, p i - M| :=
             mul_le_mul_of_nonneg_left (le_abs_self _) hη.le
         _ < η * (|∑ i, p i - M| + 1) := by gcongr; exact lt_add_one _
         _ = u - φ p := div_mul_cancel₀ _ (by positivity)
     linarith
-  · have h₁ : ∑ i, (l i + η) * v i = φ v + η * ∑ i, v i := by
-      rw [hφ, Finset.mul_sum, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun i _ ↦ by ring
+  · have h₁ := hexp v
     have h₂ : η * M ≤ η * ∑ i, v i :=
       mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hm hv i) hη.le
     linarith [hφU v hv]

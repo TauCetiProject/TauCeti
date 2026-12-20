@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Field
-public import Mathlib.Analysis.Convex.Combination
-public import Mathlib.Data.EReal.BigOperators
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
+public import TauCeti.Analysis.Convex.EReal
 -- Proof-only: separation of a point from a closed convex upper set by positive weights.
 import TauCeti.Analysis.Convex.Separation
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # A minimax theorem for concave–convex functions with values in `(-∞, ∞]`
@@ -36,8 +35,6 @@ theorems of Maurey and Rubio de Francia.
 * `TauCeti.Kneser.exists_iSup₂_eq_iSup₂_iInf₂`: a point of `K` at which the supremum over `D`
   equals the supremum over `D` of the infima over `K`.
 * `TauCeti.Kneser.iInf₂_iSup₂_eq_iSup₂_iInf₂`: the minimax equality.
-* `TauCeti.sum_coe_mul_le_map_sum_smul`: Jensen's inequality for an `EReal`-valued function
-  that is concave along segments of a convex set, for positive weights.
 
 ## Proof
 
@@ -64,51 +61,6 @@ open Set Finset
 namespace TauCeti
 
 variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommMonoid W] [Module ℝ W]
-
-/-- **Jensen's inequality** for an `EReal`-valued function `g` that is concave along the segments
-of a convex set `D`: for positive weights `p i` summing to one and points `x i ∈ D`, the weighted
-sum of the values is at most the value at the weighted sum of the points. -/
-theorem sum_coe_mul_le_map_sum_smul {D : Set V} (hD : Convex ℝ D) {g : V → EReal}
-    (hg : ∀ x ∈ D, ∀ z ∈ D, ∀ a b : ℝ, 0 < a → 0 < b → a + b = 1 →
-      a * g x + b * g z ≤ g (a • x + b • z))
-    {ι : Type*} (s : Finset ι) {p : ι → ℝ} {x : ι → V} (hp : ∀ i ∈ s, 0 < p i)
-    (hs : ∑ i ∈ s, p i = 1) (hx : ∀ i ∈ s, x i ∈ D) :
-    ∑ i ∈ s, (p i : EReal) * g (x i) ≤ g (∑ i ∈ s, p i • x i) := by
-  classical
-  induction s using Finset.induction_on generalizing p with
-  | empty => simp at hs
-  | insert j s hj ih =>
-    rw [Finset.sum_insert hj] at hs
-    rw [Finset.sum_insert hj, Finset.sum_insert hj]
-    rcases s.eq_empty_or_nonempty with rfl | hne
-    · simp only [Finset.sum_empty, add_zero] at hs ⊢
-      simp [hs]
-    have hps (i : ι) (hi : i ∈ s) : 0 < p i := hp i (Finset.mem_insert_of_mem hi)
-    have hxs (i : ι) (hi : i ∈ s) : x i ∈ D := hx i (Finset.mem_insert_of_mem hi)
-    set t := ∑ i ∈ s, p i
-    have ht : 0 < t := Finset.sum_pos hps hne
-    have hq : ∑ i ∈ s, p i / t = 1 := by rw [← Finset.sum_div, div_self ht.ne']
-    have hq₀ (i : ι) (hi : i ∈ s) : 0 < p i / t := div_pos (hps i hi) ht
-    have hx' : ∑ i ∈ s, (p i / t) • x i ∈ D :=
-      hD.sum_mem (fun i hi ↦ (hq₀ i hi).le) hq hxs
-    have hsmul : ∑ i ∈ s, p i • x i = t • ∑ i ∈ s, (p i / t) • x i := by
-      rw [Finset.smul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [smul_smul, mul_div_cancel₀ _ ht.ne']
-    have hmul : ∑ i ∈ s, (p i : EReal) * g (x i) =
-        (t : EReal) * ∑ i ∈ s, ((p i / t : ℝ) : EReal) * g (x i) := by
-      rw [EReal.mul_sum_of_nonneg_of_ne_top (EReal.coe_nonneg.2 ht.le) (EReal.coe_ne_top t)]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← mul_assoc, ← EReal.coe_mul, mul_div_cancel₀ _ ht.ne']
-    calc (p j : EReal) * g (x j) + ∑ i ∈ s, (p i : EReal) * g (x i)
-        ≤ (p j : EReal) * g (x j) + (t : EReal) * g (∑ i ∈ s, (p i / t) • x i) := by
-          rw [hmul]
-          gcongr
-          exact ih hq₀ hq hxs
-      _ ≤ g (p j • x j + t • ∑ i ∈ s, (p i / t) • x i) :=
-          hg _ (hx j (Finset.mem_insert_self j s)) _ hx' _ _
-            (hp j (Finset.mem_insert_self j s)) ht (by linarith)
-      _ = g (p j • x j + ∑ i ∈ s, p i • x i) := by rw [hsmul]
 
 namespace Kneser
 
@@ -202,11 +154,8 @@ private theorem exists_forall_le_of_finite {ι : Type*} [Finite ι] (hk : K.None
     rintro v v' hvv' ⟨y, hyK, h⟩
     exact ⟨y, hyK, fun i ↦ (h i).trans (EReal.coe_le_coe_iff.2 (hvv' i))⟩
   -- Lower bounds on `U` from the minima of the lower semicontinuous functions on `K`.
-  have hmin (i : ι) : ∃ m : ℝ, ∀ y ∈ K, (m : EReal) ≤ f (x i) y := by
-    obtain ⟨y₀, hy₀, h₀⟩ := (hl _ (hxD i)).exists_isMinOn hk hc
-    obtain ⟨m, -, hm⟩ :=
-      EReal.lt_iff_exists_real_btwn.1 (bot_lt_iff_ne_bot.2 (hb _ (hxD i) y₀ hy₀))
-    exact ⟨m, fun y hyK ↦ hm.le.trans (h₀ hyK)⟩
+  have hmin (i : ι) : ∃ m : ℝ, ∀ y ∈ K, (m : EReal) ≤ f (x i) y :=
+    (hl _ (hxD i)).exists_forall_coe_le hc (hb _ (hxD i))
   choose m hm using hmin
   have hmU : m ∈ lowerBounds U := by
     rintro v ⟨y, hyK, h⟩ i
@@ -256,9 +205,9 @@ theorem exists_iSup₂_eq_iSup₂_iInf₂ (hk : K.Nonempty) (hdc : Convex ℝ D)
   rcases D.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
   · exact ⟨y₀, hy₀, by simp⟩
   have hαbot : α ≠ ⊥ := by
-    obtain ⟨z₀, hz₀, hmin⟩ := (hl x₀ hx₀).exists_isMinOn ⟨y₀, hy₀⟩ hc
-    refine ne_bot_of_le_ne_bot (hb x₀ hx₀ z₀ hz₀)
-      ((le_iInf₂ (f := fun z (_ : z ∈ K) ↦ f x₀ z) fun z hz ↦ hmin hz).trans ?_)
+    obtain ⟨m, hm⟩ := (hl x₀ hx₀).exists_forall_coe_le hc (hb x₀ hx₀)
+    refine ne_bot_of_le_ne_bot (EReal.coe_ne_bot m)
+      ((le_iInf₂ (f := fun z (_ : z ∈ K) ↦ f x₀ z) hm).trans ?_)
     exact le_iSup₂ (f := fun x _ ↦ ⨅ z ∈ K, f x z) x₀ hx₀
   obtain ⟨r, hr⟩ : ∃ r : ℝ, (r : EReal) = α := ⟨α.toReal, EReal.coe_toReal hα hαbot⟩
   rw [← hr]
