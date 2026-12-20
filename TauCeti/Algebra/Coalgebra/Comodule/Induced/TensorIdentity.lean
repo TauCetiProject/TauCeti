@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.HopfAlgebra.Basic
+public import Mathlib.RingTheory.HopfAlgebra.Convolution
 
 /-!
 # The tensor identity for induced comodules
@@ -125,22 +126,14 @@ private theorem bijective_twist (g : C →ₐ[R] Module.End R X) :
     ⟨twist M (g.toLinearMap ∘ₗ HopfAlgebra.antipode R), fun t ↦ ?_, fun t ↦ ?_⟩
   · rw [twist_twist]
     refine (congrArg (twist M · t) (LinearMap.ext fun c ↦ ?_)).trans (h1 t)
-    have h := congrArg g (HopfAlgebra.mul_antipode_rTensor_comul_apply (R := R) c)
-    rw [AlgHom.commutes] at h
-    refine Eq.trans ?_ h
-    simp only [LinearMap.comp_apply]
-    induction Coalgebra.comul (R := R) c with
-    | add a b ha hb => simp only [map_add, ha, hb]
-    | tmul a b => simp
+    have h := congrArg g.convPostcomp (LinearMap.antipode_mul_id (R := R) (C := C))
+    rw [map_mul, map_one, LinearMap.convMul_def, LinearMap.convOne_def] at h
+    exact DFunLike.congr_fun (congrArg WithConv.ofConv h) c
   · rw [twist_twist]
     refine (congrArg (twist M · t) (LinearMap.ext fun c ↦ ?_)).trans (h1 t)
-    have h := congrArg g (HopfAlgebra.mul_antipode_lTensor_comul_apply (R := R) c)
-    rw [AlgHom.commutes] at h
-    refine Eq.trans ?_ h
-    simp only [LinearMap.comp_apply]
-    induction Coalgebra.comul (R := R) c with
-    | add a b ha hb => simp only [map_add, ha, hb]
-    | tmul a b => simp
+    have h := congrArg g.convPostcomp (LinearMap.id_mul_antipode (R := R) (C := C))
+    rw [map_mul, map_one, LinearMap.convMul_def, LinearMap.convOne_def] at h
+    exact DFunLike.congr_fun (congrArg WithConv.ofConv h) c
 
 end Twist
 
@@ -169,6 +162,17 @@ private theorem shear_tmul (φ : C →ₐ[R] E) (m : M) (v : V) (e : E) :
   | tmul m c =>
     rw [actRight_tmul]
     rfl
+
+private theorem shear_tmul_combine (φ : C →ₐ[R] E) (m : M) (y : V ⊗[R] E) :
+    shear M V φ (m ⊗ₜ[R] y) = tensorCombine
+      (TensorProduct.map LinearMap.id φ.toLinearMap (coact (R := R) (C := C) m) ⊗ₜ[R] y) := by
+  induction y with
+  | add y y' h h' => simp only [TensorProduct.tmul_add, map_add, h, h']
+  | tmul v e =>
+    rw [shear_tmul]
+    induction coact (R := R) (C := C) m with
+    | add s s' h h' => simp only [TensorProduct.add_tmul, map_add, h, h']
+    | tmul m c => simp
 
 end Shear
 
@@ -202,13 +206,13 @@ private theorem lTensor_comulLeft_shear (x : M ⊗[R] (V ⊗[R] C)) :
   induction x with
   | add x x' h h' => simp only [map_add, h, h']
   | tmul m y =>
-    induction y with
-    | add y y' h h' => simp only [map_add, TensorProduct.tmul_add, h, h']
-    | tmul v c =>
-      rw [LinearMap.lTensor_tmul, LinearMap.lTensor_tmul, shear_tmul, shear_tmul]
-      induction coact (R := R) (C := C) m with
-      | add s s' hs hs' => simp only [map_add, hs, hs']
-      | tmul m c' => simp
+    rw [LinearMap.lTensor_tmul, shear_tmul_combine, shear_tmul_combine]
+    have h := LinearMap.congr_fun
+      (lTensor_comp_tensorCombine (M := M) (N := V) (comulLeft f))
+      (coact (R := R) (C := C) m ⊗ₜ[R] y)
+    simpa only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.lTensor_tmul,
+      AlgHom.toLinearMap_id, ← LinearMap.lTensor_def, LinearMap.lTensor_id,
+      LinearMap.id_apply] using h
 
 omit [Module.Flat R C] [Comodule R D V] in
 private theorem sum_assoc_tensorCombine {m : M} {S : Finset (M × C)}
@@ -217,33 +221,30 @@ private theorem sum_assoc_tensorCombine {m : M} {S : Finset (M × C)}
       (tensorCombine (TensorProduct.map LinearMap.id f.toCoalgHom.toLinearMap
         (coact (R := R) (C := C) p.1) ⊗ₜ[R] y) ⊗ₜ[R] (p.2 * c)) =
       shear M V (comulLeft f) (m ⊗ₜ[R] TensorProduct.assoc R V D C (y ⊗ₜ[R] c)) := by
-  have hco := coassoc_apply (R := R) (C := C) m
-  rw [hS] at hco
-  simp only [map_sum, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul] at hco
   induction y with
   | add y y' h h' =>
     simp only [TensorProduct.tmul_add, TensorProduct.add_tmul, map_add,
       Finset.sum_add_distrib, h, h']
   | tmul v d =>
-    let G : M ⊗[R] (C ⊗[R] C) →ₗ[R] (M ⊗[R] V) ⊗[R] (D ⊗[R] C) :=
-      TensorProduct.map ((TensorProduct.mk R M V).flip v)
-        (TensorProduct.map (LinearMap.mulRight R d ∘ₗ f.toCoalgHom.toLinearMap)
-          (LinearMap.mulRight R c))
-    have hG := congrArg G hco
-    rw [map_sum, map_sum] at hG
+    have h := lTensor_map_comp_comul_rTensor_coact (C := C)
+      ((TensorProduct.mk R M V).flip v) (LinearMap.mulRight R d ∘ₗ f.toCoalgHom.toLinearMap)
+      (LinearMap.mulRight R c) m
+    rw [hS] at h
+    simp only [map_sum, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
+      LinearMap.comp_apply, LinearMap.mulRight_apply] at h
     rw [TensorProduct.assoc_tmul, shear_tmul, hS, map_sum]
     refine (Finset.sum_congr rfl fun p _ ↦ ?_).trans
-      (hG.trans (Finset.sum_congr rfl fun p _ ↦ ?_))
-    · induction coact (R := R) (C := C) p.1 with
-      | add s s' hs hs' => simp only [map_add, TensorProduct.add_tmul, hs, hs']
-      | tmul m c' => simp [G]
-    · rw [TensorProduct.map_tmul, TensorProduct.map_tmul]
-      refine congrArg _ ?_
-      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, comulLeft,
-        AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]
-      induction Coalgebra.comul (R := R) p.2 with
-      | add s s' hs hs' => simp only [map_add, hs, hs']
-      | tmul a b => simp
+      (h.symm.trans (Finset.sum_congr rfl fun p _ ↦ ?_))
+    · exact congrArg (fun z ↦ TensorProduct.assoc R (M ⊗[R] V) D C (z ⊗ₜ[R] (p.2 * c)))
+        ((shear_tmul_combine (f : C →ₐ[R] D) p.1 (v ⊗ₜ[R] d)).symm.trans
+          (shear_tmul (f : C →ₐ[R] D) p.1 v d))
+    · rw [TensorProduct.map_tmul, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+        comulLeft, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, LinearMap.mulRight_tmul]
+      have he := LinearMap.congr_fun
+        (TensorProduct.map_comp (LinearMap.mulRight R d) (LinearMap.mulRight R c)
+          f.toCoalgHom.toLinearMap (LinearMap.id : C →ₗ[R] C)) (Coalgebra.comul p.2)
+      rw [LinearMap.comp_id] at he
+      exact congrArg (fun z ↦ (TensorProduct.mk R M V).flip v p.1 ⊗ₜ[R] z) he
 
 omit [Module.Flat R C] in
 private theorem coactLeft_shear (x : M ⊗[R] (V ⊗[R] C)) :
@@ -284,53 +285,33 @@ private theorem shear_mem_induced_iff (x : M ⊗[R] (V ⊗[R] C)) :
     (bijective_shear (comulLeft f)).injective.eq_iff, LinearMap.lTensor_sub, LinearMap.sub_apply,
     sub_eq_zero]
 
-/-- The inclusion of the induced comodule, as a linear map. -/
-private def inclInduced (V : Type y) [AddCommGroup V] [Module R V] [Comodule R D V] :
-    induced f.toCoalgHom V →ₗ[R] V ⊗[R] C :=
-  SMulMemClass.subtype (induced f.toCoalgHom V)
-
-private theorem inclInduced_apply (t : induced f.toCoalgHom V) : inclInduced f V t = t :=
-  rfl
-
-private theorem injective_inclInduced : Function.Injective (inclInduced f V) :=
-  Subtype.val_injective
-
-private theorem exact_subtype_induced : Function.Exact (inclInduced f V)
+private theorem exact_subtype_induced :
+    Function.Exact (SMulMemClass.subtype (induced f.toCoalgHom V))
     (coactLeft V - (comulLeft f).toLinearMap.lTensor V : V ⊗[R] C →ₗ[R] V ⊗[R] (D ⊗[R] C)) := by
   intro t
   rw [LinearMap.sub_apply, sub_eq_zero, ← mem_induced_iff_coactLeft f V]
   exact ⟨fun h ↦ ⟨⟨t, h⟩, rfl⟩, by rintro ⟨y, rfl⟩; exact y.property⟩
 
-omit [Module.Flat R C] [Comodule R D V] in
-private theorem shear_id_tmul (m : M) (y : V ⊗[R] C) :
-    shear M V (AlgHom.id R C) (m ⊗ₜ[R] y) =
-      tensorCombine (coact (R := R) (C := C) m ⊗ₜ[R] y) := by
-  induction y with
-  | add y y' h h' => simp only [TensorProduct.tmul_add, map_add, h, h']
-  | tmul v c =>
-    rw [shear_tmul]
-    induction coact (R := R) (C := C) m with
-    | add s s' h h' => simp only [TensorProduct.add_tmul, map_add, h, h']
-    | tmul m c' => simp
-
 private theorem cofreeLift_eq_shear (x : M ⊗[R] induced f.toCoalgHom V) :
     letI : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
     Hom.cofreeLift (C := C)
-        ((cofreeCounit R C V ∘ₗ inclInduced f V).lTensor M) x =
-      shear M V (AlgHom.id R C) ((inclInduced f V).lTensor M x) := by
+        ((cofreeCounit R C V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V)).lTensor M) x =
+      shear M V (AlgHom.id R C) ((SMulMemClass.subtype (induced f.toCoalgHom V)).lTensor M x) := by
   let : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
   induction x with
   | add x x' h h' => simp only [map_add, h, h']
   | tmul m t =>
     rw [Hom.cofreeLift_apply, tensor_coact, tensorCoact_tmul, LinearMap.lTensor_tmul,
-      shear_id_tmul]
+      shear_tmul_combine]
+    simp only [AlgHom.toLinearMap_id, TensorProduct.map_id, LinearMap.id_apply]
     have h := LinearMap.congr_fun (tensorCombine_natural (C := C) (LinearMap.id : M →ₗ[R] M)
-      (cofreeCounit R C V ∘ₗ inclInduced f V))
+      (cofreeCounit R C V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V)))
         (coact (R := R) (C := C) m ⊗ₜ[R] coact (R := R) (C := C) t)
     refine h.trans ?_
     rw [LinearMap.comp_apply, TensorProduct.map_tmul, TensorProduct.map_id, LinearMap.id_apply]
     let := Corestrict (M := induced f.toCoalgHom V) f.toCoalgHom
-    have he : (inducedEval f.toCoalgHom).toLinearMap = cofreeCounit R C V ∘ₗ inclInduced f V :=
+    have he : (inducedEval f.toCoalgHom).toLinearMap =
+        cofreeCounit R C V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V) :=
       LinearMap.ext fun t ↦ inducedEval_apply f.toCoalgHom t
     have ht := rTensor_inducedEval_coact f.toCoalgHom t
     rw [he] at ht
@@ -351,7 +332,7 @@ def tensorInducedHom :
   letI : Comodule R D (M ⊗[R] V) := tensor R D M V
   letI : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
   (Hom.cofreeLift (C := C)
-    ((cofreeCounit R C V ∘ₗ inclInduced f V).lTensor M)).codRestrict
+    ((cofreeCounit R C V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V)).lTensor M)).codRestrict
       (induced f.toCoalgHom (M ⊗[R] V)) (by
         intro x
         rw [cofreeLift_eq_shear, shear_mem_induced_iff, ← LinearMap.comp_apply,
@@ -362,7 +343,7 @@ variable {M V}
 
 private theorem coe_tensorInducedHom (x : M ⊗[R] induced f.toCoalgHom V) :
     (tensorInducedHom f M V x : (M ⊗[R] V) ⊗[R] C) =
-      shear M V (AlgHom.id R C) ((inclInduced f V).lTensor M x) :=
+      shear M V (AlgHom.id R C) ((SMulMemClass.subtype (induced f.toCoalgHom V)).lTensor M x) :=
   letI : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
   (Hom.codRestrict_apply _ _ _ x).trans (cofreeLift_eq_shear f x)
 
@@ -371,7 +352,8 @@ private theorem coe_tensorInducedHom (x : M ⊗[R] induced f.toCoalgHom V) :
 theorem coe_tensorInducedHom_tmul (m : M) (t : induced f.toCoalgHom V) :
     (tensorInducedHom f M V (m ⊗ₜ[R] t) : (M ⊗[R] V) ⊗[R] C) =
       tensorCombine (coact (R := R) (C := C) m ⊗ₜ[R] (t : V ⊗[R] C)) := by
-  rw [coe_tensorInducedHom, LinearMap.lTensor_tmul, shear_id_tmul, inclInduced_apply]
+  rw [coe_tensorInducedHom, LinearMap.lTensor_tmul, shear_tmul_combine, SMulMemClass.subtype_apply]
+  simp only [AlgHom.toLinearMap_id, TensorProduct.map_id, LinearMap.id_apply]
 
 /-- **The tensor identity.** If `M` is flat over the base ring, the comparison map
 `M ⊗ Ind_f V → Ind_f (M ⊗ V)` is bijective. -/
@@ -380,7 +362,8 @@ theorem bijective_tensorInducedHom [Module.Flat R M] :
   refine ⟨fun x y h ↦ ?_, fun t ↦ ?_⟩
   · have h' := congrArg (Subtype.val) h
     rw [coe_tensorInducedHom, coe_tensorInducedHom] at h'
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ (injective_inclInduced f)
+    exact Module.Flat.lTensor_preserves_injective_linearMap _
+      (SMulMemClass.subtype_injective (induced f.toCoalgHom V))
       ((bijective_shear _).injective h')
   · obtain ⟨x, hx⟩ := (bijective_shear (M := M) (V := V) (AlgHom.id R C)).surjective t.val
     have h := (shear_mem_induced_iff f x).mp (hx ▸ t.property)
