@@ -11,16 +11,16 @@ public import TauCeti.Probability.Moments.SecondOrder
 # The residual variance of a linear model
 
 Let `Y = μ + ε` with `ε` white noise of variance `σ²` in a finite-dimensional real inner product
-space `F` of dimension `n`, and let the mean `μ` lie in a subspace `L` of dimension `p`. The
-residual sum of squares `‖Y - P_L Y‖²` has mean `σ² (n - p)`, the fitted value `P_L Y` has mean
-squared error `σ² p`, and, when `n > p`, the residual sum of squares divided by `n - p` is an
-unbiased estimator of `σ²`. These follow from
+space `F` of dimension `n`, and let `L` be a subspace of dimension `p`. The residual sum of squares
+`‖Y - P_L Y‖²` has mean `‖μ - P_L μ‖² + σ² (n - p)`, which is `σ² (n - p)` when the mean `μ` lies
+in `L`. For `μ ∈ L`, the fitted value `P_L Y` has mean squared error `σ² p`, and, when `n > p`,
+the residual sum of squares divided by `n - p` is an unbiased estimator of `σ²`. These follow from
 `TauCeti.IsCenteredWithCovariance.integral_norm_starProjection_add_sq`.
 
 ## Main results
 
 * `TauCeti.IsCenteredWithCovariance.integral_norm_sub_starProjection_sq`: the residual sum of
-  squares has mean `σ² (n - p)`.
+  squares has mean `‖μ - P_L μ‖² + σ² (n - p)`.
 * `TauCeti.IsCenteredWithCovariance.integral_norm_starProjection_sub_sq`: the fitted value has
   mean squared error `σ² p`.
 * `TauCeti.IsCenteredWithCovariance.integral_norm_sub_starProjection_sq_div`: the unbiased
@@ -41,17 +41,15 @@ namespace TauCeti.IsCenteredWithCovariance
 variable {Ω F : Type*} [MeasurableSpace Ω] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [FiniteDimensional ℝ F] {P : Measure Ω} [IsProbabilityMeasure P] {ε : Ω → F} {σ : ℝ}
 
-/-- **The residual sum of squares.** For white noise `ε` of variance `σ²` and a mean `μ` in a
-subspace `L`, the residual sum of squares `‖Y - P_L Y‖²` of `Y = μ + ε` has mean `σ² (n - p)`,
-where `n = dim F` and `p = dim L`. -/
+/-- **The residual sum of squares.** For white noise `ε` of variance `σ²`, a subspace `L` and a
+mean `μ`, the residual sum of squares `‖Y - P_L Y‖²` of `Y = μ + ε` has mean
+`‖μ - P_L μ‖² + σ² (n - p)`, where `n = dim F` and `p = dim L`. -/
 theorem integral_norm_sub_starProjection_sq
-    (h : IsCenteredWithCovariance ε (σ ^ 2 • LinearMap.id) P) {L : Submodule ℝ F} {μ : F}
-    (hμ : μ ∈ L) :
+    (h : IsCenteredWithCovariance ε (σ ^ 2 • LinearMap.id) P) (L : Submodule ℝ F) (μ : F) :
     ∫ ω, ‖μ + ε ω - L.starProjection (μ + ε ω)‖ ^ 2 ∂P =
-      σ ^ 2 * (finrank ℝ F - finrank ℝ L) := by
+      ‖μ - L.starProjection μ‖ ^ 2 + σ ^ 2 * (finrank ℝ F - finrank ℝ L) := by
   have h' := h.integral_norm_starProjection_add_sq Lᗮ μ
-  simp only [Submodule.starProjection_orthogonal_val, Submodule.starProjection_eq_self_iff.2 hμ,
-    sub_self, norm_zero] at h'
+  simp only [Submodule.starProjection_orthogonal_val] at h'
   rw [h', ← L.finrank_add_finrank_orthogonal]
   push_cast
   ring
@@ -76,7 +74,7 @@ theorem integral_norm_sub_starProjection_sq_div
     (hμ : μ ∈ L) (hL : finrank ℝ L < finrank ℝ F) :
     ∫ ω, ‖μ + ε ω - L.starProjection (μ + ε ω)‖ ^ 2 / (finrank ℝ F - finrank ℝ L) ∂P = σ ^ 2 := by
   have hpos : (0 : ℝ) < finrank ℝ F - finrank ℝ L := sub_pos.2 (by exact_mod_cast hL)
-  rw [integral_div, h.integral_norm_sub_starProjection_sq hμ, mul_div_assoc,
-    div_self hpos.ne', mul_one]
+  rw [integral_div, h.integral_norm_sub_starProjection_sq L μ, L.starProjection_eq_self_iff.2 hμ,
+    sub_self, norm_zero, zero_pow two_ne_zero, zero_add, mul_div_assoc, div_self hpos.ne', mul_one]
 
 end TauCeti.IsCenteredWithCovariance

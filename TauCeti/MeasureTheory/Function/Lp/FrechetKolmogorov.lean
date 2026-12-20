@@ -79,8 +79,6 @@ is uniformly at most `η` there, and `μ K ^ (1/p) η` is made small by the choi
   functions vanishing off a fixed bounded set, with `Lᵖ` bounds on the functions and their
   derivatives, whose translation increments are controlled by
   `ContDiff.eLpNorm_comp_add_sub_le_mul_eLpNorm_fderiv`.
-* `TauCeti.totallyBounded_ballAverage_of_lintegral_le`: at a fixed scale, the ball averages of a
-  family bounded in `L¹` and vanishing off a fixed bounded set are totally bounded in `L¹`.
 
 ## References
 
@@ -96,7 +94,7 @@ noncomputable section
 namespace TauCeti
 
 open Filter MeasureTheory Metric Set Topology
-open scoped ENNReal symmDiff
+open scoped ENNReal
 
 section LpApproximation
 
@@ -393,59 +391,6 @@ theorem isCompact_closure_of_comp_add_sub_of_isBounded_of_ae_eq_zero_compl (hp' 
     IsCompact (closure S) :=
   ((totallyBounded_of_comp_add_sub_of_isBounded_of_ae_eq_zero_compl hp' hs hsupp hM hbdd
     htrans).closure).isCompact_of_isClosed isClosed_closure
-
-omit [Fact (1 ≤ p)] in
-/-- **Ball averages at a fixed scale of an `L¹`-bounded family supported in a fixed bounded set
-are totally bounded in `L¹`.** The ball averages at scale `r` of a family of integrable functions
-vanishing almost everywhere off a fixed bounded set, with `L¹` norms at most `M`, form a totally
-bounded subset of `L¹`. -/
-theorem totallyBounded_ballAverage_of_lintegral_le {S : Set (E → F)} {s : Set E}
-    (hs : Bornology.IsBounded s) (hint : ∀ u ∈ S, Integrable u mu)
-    (hsupp : ∀ u ∈ S, ∀ᵐ x ∂mu, x ∉ s → u x = 0) {M : ℝ≥0∞} (hM : M ≠ ∞)
-    (hbdd : ∀ u ∈ S, ∫⁻ x, ‖u x‖ₑ ∂mu ≤ M) (r : ℝ) :
-    TotallyBounded {g : Lp F 1 mu | ∃ u ∈ S, g =ᵐ[mu] ballAverage mu r u} := by
-  rcases le_or_gt r 0 with hr | hr
-  · -- At a nonpositive scale every ball average vanishes.
-    refine (finite_singleton (0 : Lp F 1 mu)).totallyBounded.subset fun g ⟨u, _, hg⟩ => ?_
-    rw [ballAverage_eq_zero_of_nonpos hr] at hg
-    exact Lp.eq_zero_iff_ae_eq_zero.2 hg
-  have hV : (mu (ball (0 : E) r))⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (measure_ball_pos mu 0 hr).ne'
-  refine totallyBounded_of_comp_add_sub_of_isBounded_of_ae_eq_zero_compl ENNReal.one_ne_top
-    (hs.thickening (δ := r)) (fun g ⟨u, hu, hg⟩ => ?_) hM (fun g ⟨u, hu, hg⟩ => ?_) fun ε hε => ?_
-  · -- A ball average vanishes at the points whose ball misses `s`.
-    filter_upwards [hg] with x hx hxs
-    rw [hx, ballAverage_congr_fun (g := 0) ?_, ballAverage_zero]
-    filter_upwards [hsupp u hu] with y hy hyx
-    exact hy fun hys => hxs (mem_thickening_iff.2 ⟨y, hys, by rwa [mem_ball, dist_comm] at hyx⟩)
-  · rw [eLpNorm_congr_ae hg]
-    calc eLpNorm (ballAverage mu r u) 1 mu ≤ eLpNorm u 1 mu :=
-          eLpNorm_ballAverage_le le_rfl ENNReal.one_ne_top (hint u hu).aestronglyMeasurable
-      _ = ∫⁻ x, ‖u x‖ₑ ∂mu := eLpNorm_one_eq_lintegral_eNorm (hint u hu).aestronglyMeasurable
-      _ ≤ M := hbdd u hu
-  · -- The translation increments of the ball averages are controlled uniformly by
-    -- `TauCeti.lintegral_enorm_ballAverage_comp_add_sub_le`, through the relative volume of the
-    -- symmetric difference of a ball and its translate, which tends to `0`.
-    have hsd : Filter.Tendsto (fun h : E => mu (ball (-h) r ∆ ball 0 r)) (𝓝 0) (𝓝 0) := by
-      simpa only [Metric.preimage_add_right_ball, zero_sub] using
-        tendsto_measure_preimage_add_right_symmDiff (mu := mu) (s := ball 0 r) measurableSet_ball
-          measure_ball_lt_top.ne
-    have hlim : Filter.Tendsto (fun h : E => (mu (ball (0 : E) r))⁻¹ *
-        mu (ball (-h) r ∆ ball 0 r) * M) (𝓝 0) (𝓝 0) := by
-      simpa using ENNReal.Tendsto.mul_const (ENNReal.Tendsto.const_mul hsd (Or.inr hV)) (Or.inr hM)
-    obtain ⟨δ, hδ, hδε⟩ := Metric.eventually_nhds_iff.1 ((tendsto_order.1 hlim).2 ε hε)
-    refine ⟨δ, hδ, fun g ⟨u, hu, hg⟩ h hh => ?_⟩
-    have hcomp : (fun x => g (x + h) - g x) =ᵐ[mu]
-        fun x => ballAverage mu r u (x + h) - ballAverage mu r u x :=
-      ((measurePreserving_add_right mu h).quasiMeasurePreserving.ae_eq_comp hg).sub hg
-    have hmeas : AEStronglyMeasurable
-        (fun x => ballAverage mu r u (x + h) - ballAverage mu r u x) mu :=
-      (((Lp.aestronglyMeasurable g).comp_measurePreserving
-        (measurePreserving_add_right mu h)).sub (Lp.aestronglyMeasurable g)).congr hcomp
-    rw [eLpNorm_congr_ae hcomp, eLpNorm_one_eq_lintegral_eNorm hmeas]
-    refine (lintegral_enorm_ballAverage_comp_add_sub_le (hint u hu) h).trans
-      (le_trans ?_ (hδε (by simpa [dist_eq_norm] using hh)).le)
-    gcongr
-    exact hbdd u hu
 
 /-- **The Fréchet--Kolmogorov criterion for `C¹` functions.** A family of `Lᵖ` functions, each
 almost everywhere equal to a `C¹` function vanishing off a fixed bounded set `s`, with the `Lᵖ`

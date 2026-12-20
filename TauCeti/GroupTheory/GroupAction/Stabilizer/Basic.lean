@@ -24,7 +24,9 @@ import TauCeti.GroupTheory.QuotientGroup.Basic
 A homomorphism of acting groups compatible at a point restricts to a homomorphism of its
 stabilizers. This restriction has the original kernel inside the source stabilizer, and is
 surjective when the original homomorphism is. A subgroup inclusion restricts to an injective
-map on point stabilizers, so the smaller stabilizer order divides the larger one.
+map on point stabilizers, so the smaller stabilizer order divides the larger one. When a point
+has a finite stabilizer, orbit–stabilizer makes the group, and each of its subgroups, finite
+exactly when the orbit of that point is finite.
 
 A count defined through a point stabiliser is useful only alongside the rules for moving it.
 Three such rules are recorded here, all consequences of Mathlib machinery rather than new
@@ -51,6 +53,9 @@ subgroup quotiented out.
 Over a single point the stabiliser also counts the group elements carrying a base point into a
 subset of its orbit: each target point is reached by exactly one coset of the stabiliser.
 
+The stabilizer of a point for the action of a subgroup `H` is, inside the ambient group, the
+intersection of `H` with the ambient stabilizer (`Subgroup.map_subtype_stabilizer`).
+
 A set is stabilized by a group element exactly when the element and its inverse both map the set
 into itself; this is how stabilizers of sets are compared with monoids of maps preserving a set.
 
@@ -69,6 +74,9 @@ normality of it is equivalent to freeness of the action of the image.
 
 ## Main results
 
+* `TauCeti.finite_iff_finite_orbit_of_finite_stabilizer` and
+  `Subgroup.finite_iff_finite_orbit_of_finite_stabilizer`: when a point has a finite stabilizer,
+  the group, or any subgroup of it, is finite exactly when the orbit of that point is finite.
 * `MonoidHom.stabilizerMap`: restriction of a compatible homomorphism to point stabilizers,
   with `MonoidHom.stabilizerMap_surjective` and `MonoidHom.ker_stabilizerMap` describing its
   surjectivity and kernel.
@@ -142,6 +150,18 @@ normality of it is equivalent to freeness of the action of the image.
 
 public section
 
+namespace TauCeti
+
+/-- **Orbit–stabilizer for finiteness**: a group acting with a finite point stabilizer is finite
+exactly when the orbit of that point is finite. -/
+theorem finite_iff_finite_orbit_of_finite_stabilizer {G X : Type*} [Group G] [MulAction G X]
+    (x : X) [Finite (MulAction.stabilizer G x)] : Finite G ↔ (MulAction.orbit G x).Finite := by
+  refine ⟨fun _ ↦ Finite.finite_mulAction_orbit x, fun h ↦ ?_⟩
+  have := h.to_subtype
+  exact Finite.of_equiv _ (MulAction.orbitProdStabilizerEquivGroup G x)
+
+end TauCeti
+
 namespace Subgroup
 
 variable {G X : Type*} [Group G] [MulAction G X]
@@ -179,6 +199,15 @@ theorem finite_stabilizer_of_le {G X : Type*} [Group G] [MulAction G X]
     apply Subtype.ext
     exact congrArg (fun y : stabilizer Γ x => (y.val : Γ).val) hab)
 
+/-- If a point has a finite stabilizer in `G`, then a subgroup of `G` is finite exactly when the
+orbit of that point under the subgroup is finite. -/
+theorem finite_iff_finite_orbit_of_finite_stabilizer {G X : Type*} [Group G] [MulAction G X]
+    (H : Subgroup G) {x : X} [Finite (stabilizer G x)] : Finite H ↔ (orbit H x).Finite := by
+  have : Finite (stabilizer H x) := by
+    rw [← stabilizer_subgroupOf, ← comap_subtype]
+    exact Finite.of_injective _ (H.subtype.subgroupComap_injective _ H.subtype_injective)
+  exact TauCeti.finite_iff_finite_orbit_of_finite_stabilizer x
+
 /-- A subgroup that contains the stabilizer of a point and moves that point to every point of its
 orbit is the whole group. -/
 @[to_additive /-- An additive subgroup that contains the stabilizer of a point and moves that
@@ -190,6 +219,15 @@ theorem eq_top_of_stabilizer_le {G X : Type*} [Group G] [MulAction G X] {H : Sub
   have hfix : k⁻¹ * g ∈ stabilizer G x := by
     rw [mem_stabilizer_iff, mul_smul, ← hkg, inv_smul_smul]
   simpa using H.mul_mem hk (hH hfix)
+
+/-- The stabilizer of a point for the action of a subgroup `H`, viewed as a subgroup of the
+ambient group, is the intersection of `H` with the stabilizer of the point. -/
+@[to_additive (attr := simp) /-- The stabilizer of a point for the action of an additive subgroup
+`H`, viewed as a subgroup of the ambient group, is the intersection of `H` with the stabilizer of
+the point. -/]
+theorem map_subtype_stabilizer (H : Subgroup G) (x : X) :
+    (stabilizer H x).map H.subtype = H ⊓ stabilizer G x := by
+  rw [← stabilizer_subgroupOf, subgroupOf_map_subtype, inf_comm]
 
 end Subgroup
 

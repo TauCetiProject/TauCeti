@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Eigenspace.Unipotent
+public import TauCeti.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 
 import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
@@ -35,6 +37,8 @@ inside `GL(2, R)`.
   `SL(2, R)`, via `Matrix.SpecialLinearGroup.toGLKerEquiv`.
 * `TauCeti.GLSymplectic.det_one_sub_eq_two_sub_trace`: a symplectic `2 × 2` matrix `A`, indexed by
   `ι ⊕ ι` for a one-element type `ι`, satisfies `det (1 - A) = 2 - trace A`.
+* `TauCeti.GLSymplecticFin.finrank_fixedSubmodule_eq_one_of_isUnipotent`: a nonidentity
+  unipotent symplectic matrix over a field fixes exactly one line.
 -/
 
 public section
@@ -163,3 +167,36 @@ theorem GLSymplectic.det_one_sub_eq_two_sub_trace {ι : Type*} [Fintype ι] [Dec
       (GLSymplectic.mem_iff_mem_symplecticGroup.1 A.property)]), trace_reindex_self]
 
 end TauCeti
+
+namespace TauCeti.GLSymplecticFin
+
+open Function Module Subgroup Matrix.GeneralLinearGroup
+
+variable {K : Type*} [Field K]
+
+/-- A nonidentity unipotent in a symplectic plane fixes exactly one line. -/
+theorem finrank_fixedSubmodule_eq_one_of_isUnipotent {g : GLSymplecticFin 1 K}
+    (hu : (toLin g.val).IsUnipotent) (hg : g ≠ 1) :
+    finrank K (toLin g.val : End K (Fin (1 + 1) → K)).fixedSubmodule = 1 := by
+  let T : End K (Fin (1 + 1) → K) := toLin g.val
+  have htop : T.fixedSubmodule ≠ ⊤ := by
+    intro ht
+    apply hg
+    apply Subtype.ext
+    apply toLin.injective
+    rw [Subgroup.coe_one, map_one]
+    exact Units.ext (LinearMap.fixedSubmodule_eq_top_iff.mp ht)
+  have hlt := Submodule.finrank_lt_finrank_of_lt (lt_top_iff_ne_top.mpr htop)
+  rw [finrank_top, finrank_pi, Fintype.card_fin] at hlt
+  refine le_antisymm (Nat.le_of_lt_succ hlt) (Submodule.one_le_finrank_iff.mpr ?_)
+  rw [LinearMap.GeneralLinearGroup.isUnipotent_def] at hu
+  obtain ⟨n, hn⟩ := hu
+  have hgen : T.HasGenEigenvalue 1 n := by
+    rw [End.hasGenEigenvalue_iff, End.genEigenspace_nat, one_smul]
+    dsimp only [T]
+    rw [hn, LinearMap.ker_zero]
+    exact top_ne_bot
+  have he := End.hasEigenvalue_iff.mp (End.hasEigenvalue_of_hasGenEigenvalue hgen)
+  rwa [Module.End.eigenspace_one_eq_fixedSubmodule] at he
+
+end TauCeti.GLSymplecticFin

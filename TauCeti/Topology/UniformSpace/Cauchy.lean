@@ -16,8 +16,8 @@ sequential criterion for relative compactness in which the limits of the subsequ
 in `s`; compare `IsSeqCompact.totallyBounded`, which asks for subsequences converging in `s`.
 
 A set that lies, for every entourage `d`, within `d` of some totally bounded set is totally
-bounded (`TauCeti.totallyBounded_of_forall_exists_totallyBounded`). This is how total boundedness
-passes from smoothed approximations of a family of functions to the family itself.
+bounded (`TauCeti.totallyBounded_of_forall_exists_totallyBounded`): total boundedness passes from
+arbitrarily close approximations to the approximated set.
 -/
 
 public section

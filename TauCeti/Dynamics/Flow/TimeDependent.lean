@@ -237,6 +237,13 @@ theorem eq_timeDependentFlow (v : ℝ → E → E) {K : ℝ≥0}
     y t = timeDependentFlow v hv s t (y s) :=
   congrFun (ODE.eq_nonautonomousSolution v _ _ hy s) t
 
+/-- A point at which the field vanishes at all times is fixed by the time-dependent flow. -/
+theorem timeDependentFlow_eq_self_of_forall_eq_zero (v : ℝ → E → E) {K : ℝ≥0}
+    (hv : LipschitzWith K (timeDependentSuspension v)) {x : E} (hx : ∀ t, v t x = 0)
+    (s t : ℝ) : timeDependentFlow v hv s t x = x :=
+  (eq_timeDependentFlow v hv (y := fun _ ↦ x)
+    (fun t ↦ by simpa only [hx t] using hasDerivAt_const t x) s t).symm
+
 /-- If a time-dependent field is invariant under the translation by `c`, its flow commutes with
 that translation. -/
 theorem timeDependentFlow_add_const (v : ℝ → E → E) {K : ℝ≥0}
