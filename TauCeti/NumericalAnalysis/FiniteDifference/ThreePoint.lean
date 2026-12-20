@@ -48,6 +48,7 @@ the uniform boundedness of the `ℓ²` operator norms of the powers of the step 
   when `|ν| ≤ 1`.
 * `TauCeti.centered_exists_forall_norm_pow_le_iff`: the centred explicit scheme is stable exactly
   when `ν = 0`.
+* `TauCeti.transport_exists_forall_norm_pow_le_iff`: the three transport results together.
 
 ## References
 
@@ -270,5 +271,22 @@ theorem centered_exists_forall_norm_pow_le_iff (ν : ℝ) :
     nlinarith [sq_nonneg ν]
   · rintro rfl θ
     simp
+
+/-- **Stability of the three transport schemes.** For the transport equation `u_t + a u_x = 0`
+with Courant number `ν`, the upwind scheme is stable on periodic grids exactly when `0 ≤ ν ≤ 1`,
+the Lax–Wendroff scheme exactly when `|ν| ≤ 1`, and the centred explicit scheme exactly when
+`ν = 0`. -/
+theorem transport_exists_forall_norm_pow_le_iff (ν : ℝ) :
+    ((∃ K : ℝ, ∀ (N : ℕ) [NeZero N] (n : ℕ),
+      ‖toEuclideanCLM (n := ZMod N) (𝕜 := ℂ) (stencilMatrix (upwindStencil ν) N ^ n)‖ ≤ K) ↔
+      0 ≤ ν ∧ ν ≤ 1) ∧
+    ((∃ K : ℝ, ∀ (N : ℕ) [NeZero N] (n : ℕ),
+      ‖toEuclideanCLM (n := ZMod N) (𝕜 := ℂ) (stencilMatrix (laxWendroffStencil ν) N ^ n)‖ ≤ K) ↔
+      |ν| ≤ 1) ∧
+    ((∃ K : ℝ, ∀ (N : ℕ) [NeZero N] (n : ℕ),
+      ‖toEuclideanCLM (n := ZMod N) (𝕜 := ℂ) (stencilMatrix (centeredStencil ν) N ^ n)‖ ≤ K) ↔
+      ν = 0) :=
+  ⟨upwind_exists_forall_norm_pow_le_iff ν, laxWendroff_exists_forall_norm_pow_le_iff ν,
+    centered_exists_forall_norm_pow_le_iff ν⟩
 
 end TauCeti
