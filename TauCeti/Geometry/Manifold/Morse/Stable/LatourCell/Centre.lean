@@ -21,13 +21,13 @@ critical values and are dense between them. Representing cell chain systems of t
 `∂Ū(x)` of each Latour cell (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary`) to be
 collared in `Ū(x)`, and by Brown's collaring theorem (`TauCeti.IsLocallyCollared.isCollared`) it
 suffices to collar it near each of its points. This file treats the points that run along an
-unbroken trajectory `a` from `x` to a critical point `z` and stop at `z`, in every index difference
-`ind x = ind z + m + 1`: the concatenations `w = a ⋆ t` with the trivial half-trajectory `t` at `z`
-(`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`). Near `w` the boundary consists of the
-concatenations `a' ⋆ b` of unbroken trajectories `a'` from `x` to `z` near `a` and unbroken
-half-trajectories `b` leaving `z` and ending on the unstable manifold of `z` near `z`, and the main
-theorem (`exists_isCollar_morseLatourCellComp_morseLatourCellBase` in `IsMorseSmale`) collars it
-there.
+unbroken trajectory `a` from `x` to a critical point `z ≠ x` and stop at `z`, in every index
+difference `ind x = ind z + m + 1`: the concatenations `w = a ⋆ t` with the trivial
+half-trajectory `t` at `z` (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`). Near `w` the
+boundary consists of the concatenations `a' ⋆ b` of unbroken trajectories `a'` from `x` to `z`
+near `a` and unbroken half-trajectories `b` leaving `z` and ending on the unstable manifold of `z`
+near `z`, and the main theorem (`exists_isCollar_morseLatourCellComp_morseLatourCellBase` in
+`IsMorseSmale`) collars it there.
 
 The collar is read off a Morse box at `z`, in the split coordinates `(u, v)` of a Morse chart in
 which `X` is linear, `u` contracting and `v` expanding. The orbits of `W^u(x)` near `a` enter the
@@ -298,7 +298,7 @@ on `d` of the orbit of the record of `ρ` on `c j`. On the points `ρ` off `B` w
 it is the point on `d` of the orbit of the end, for a boundary point `ρ = a' ⋆ b` off `B` it lies
 in the stable set of `z`, and an unbroken trajectory `a'` from `x` to `z` is read off
 `P (a' ⋆ b)`. -/
-private theorem upperLevelPoint_record {x z : criticalPoints 𝓘(ℝ, E) f} (hxz : (x : M) ≠ z)
+private theorem upperLevelPoint_record {x z : criticalPoints 𝓘(ℝ, E) f}
     {B : Set (hX.morseLatourCell c x)}
     (hBρ : ∀ ρ ∈ hX.morseLatourCellBoundary c x, ρ ∉ B →
       ∃ a' ∉ hX.morseBrokenTrajectorySpaceBoundary c x z,
@@ -364,13 +364,13 @@ private theorem upperLevelPoint_record {x z : criticalPoints 𝓘(ℝ, E) f} (hx
     obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow d
       ((hX.morseLatourCellComp hc x z (a', b) : M × (c ⁻¹' Iio (f x) → M)).2 j₀)
     rw [ht, hcomp]
-    exact hX.apply_eq_levelPoint_flow hxz (notMem_morseBrokenTrajectorySpaceBoundary.1 ha') _ i t
+    exact hX.apply_eq_levelPoint_flow (notMem_morseBrokenTrajectorySpaceBoundary.1 ha') _ i t
 
 include hc in
 /-- **The boundary of a Latour cell is collared near `a ⋆ t`, given a reading in a Morse box.**
 Let `φ` be a Morse chart at `z` in which `X` is linear, `y₁ = φ_{T₁}(p₁)` the point of the
 trajectory `a` on the entrance face `‖u‖ = ε` of its box, and `g` a family of graphs of the
-entrance face through `y₁`, Lipschitz on a closed ball on which `(g s, s.2)` determines `s`. Let
+entrance face through `y₁`, continuous on a closed ball on which `(g s, s.2)` determines `s`. Let
 `O₁` be an open neighbourhood of `w = a ⋆ t` on which `P` is continuous: on `O₁` the ends lie in
 a small cube around `z`, and `P ρ` is a point on the level of `y₁` near the entrance face whose
 orbit enters the box on the graphs. For unbroken `ρ` it is the point of the orbit of the end on
@@ -391,9 +391,9 @@ private theorem exists_isCollar_of_reading {x z : criticalPoints 𝓘(ℝ, E) f}
       (w ∈ hX.flow.stableSet z ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0) ∧
         (w ∈ hX.flow.unstableSet z ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0))
     {ε : ℝ} (hε : 0 < ε) (hε₂ : ∀ z, ‖z‖ ≤ 2 * ε → φ.coord.symm z ∈ φ.toChart.target) {T₁ : ℝ}
-    (hy₁φ : hX.flow T₁ p₁ ∈ φ.toChart.source) {δ : ℝ} (hδ : 0 < δ) {K : NNReal}
+    (hy₁φ : hX.flow T₁ p₁ ∈ φ.toChart.source) {δ : ℝ} (hδ : 0 < δ)
     {g : EuclideanSpace ℝ (Fin m) × ({i // ¬φ.weight i = 1} → ℝ) → ({i // φ.weight i = 1} → ℝ)}
-    (hg : LipschitzOnWith K g (Metric.closedBall 0 δ))
+    (hg : ContinuousOn g (Metric.closedBall 0 δ))
     (hg₀ : φ.splitCoord (φ.coord (φ.toChart (hX.flow T₁ p₁))) = WithLp.toLp 2 (g 0, 0))
     (hgpts : ∀ s ∈ Metric.closedBall 0 δ, ‖g s‖ = ε ∧
       φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g s, s.2)))) ∈
@@ -449,7 +449,7 @@ private theorem exists_isCollar_of_reading {x z : criticalPoints 𝓘(ℝ, E) f}
     exact hginj s hs s' hs' h'.1 h'.2
   have hGrc : ContinuousOn Gr (Metric.closedBall 0 δ) :=
     (WithLp.prod_continuous_toLp 2 _ _).comp_continuousOn
-      (hg.continuousOn.prodMk continuous_snd.continuousOn)
+      (hg.prodMk continuous_snd.continuousOn)
   have hRc : ContinuousOn (invFunOn Gr (Metric.closedBall 0 δ)) (Gr '' Metric.closedBall 0 δ) :=
     ContinuousOn.continuousOn_invFunOn_image_of_isCompact hGrc (isCompact_closedBall 0 δ)
       subset_rfl hGrinj (by simp)
@@ -523,7 +523,7 @@ private theorem exists_isCollar_of_reading {x z : criticalPoints 𝓘(ℝ, E) f}
     (fun ρ hρ ↦ ⟨hPs ρ hρ, hPf ρ hρ, (hPR ρ hρ).2⟩) hPa hbd hint
   -- Points of `W^u(x)` with the prescribed reading, converging to `w`.
   obtain ⟨e, heu, hez, heT, hes⟩ := hX.exists_tendsto_toChart_symm_graph_prod φ hφ hε hε₁ hδ
-    (hg.continuousOn.continuousWithinAt (Metric.mem_closedBall_self hδ.le)) hgpts hy₁φ hg₀
+    (hg.continuousWithinAt (Metric.mem_closedBall_self hδ.le)) hgpts hy₁φ hg₀
   have hΛ := hX.tendsto_morseUnstableRecords_morseLatourCellComp_base hc a hp₁ hap heu hez heT
   set Λ : ℝ × (EuclideanSpace ℝ (Fin m) × ({i // ¬φ.weight i = 1} → ℝ)) →
       hX.morseLatourCell c x := fun s ↦ hX.morseLatourCellOfMemUnstableSet c (heu s) with hΛdef
@@ -558,18 +558,17 @@ private theorem exists_isCollar_of_reading {x z : criticalPoints 𝓘(ℝ, E) f}
 
 include hc in
 /-- **The boundary of a Latour cell is locally collared at the half-trajectories stopping at a
-critical point.** Let `ind x = ind z + m + 1`, let `a` be an unbroken trajectory from `x` to `z`,
-and let `w = a ⋆ t` be the point of `∂Ū(x)` that runs along `a` and stops at `z`, for the trivial
-half-trajectory `t` at `z`. If the levels `c i` are dense between the critical values, the
-inclusion of the boundary is collared near `w`: there is an open neighbourhood `U` of `w` in
-`∂Ū(x)` with a collar, an open embedding `U × [0, 1) → Ū(x)` which is the inclusion at depth `0`
-and meets the boundary only at depth `0`. This is the local collar of Brown's collaring theorem
-(`TauCeti.IsLocallyCollared`) at these points. -/
+critical point.** Let `a` be an unbroken trajectory from `x` to a critical point `z ≠ x`, in any
+index difference `ind x = ind z + m + 1`, and let `w = a ⋆ t` be the point of `∂Ū(x)` that runs
+along `a` and stops at `z`, for the trivial half-trajectory `t` at `z`. If the levels `c i` are
+dense between the critical values, the inclusion of the boundary is collared near `w`: there is an
+open neighbourhood `U` of `w` in `∂Ū(x)` with a collar, an open embedding `U × [0, 1) → Ū(x)`
+which is the inclusion at depth `0` and meets the boundary only at depth `0`. This is the local
+collar of Brown's collaring theorem (`TauCeti.IsLocallyCollared`) at these points. -/
 theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Countable ι]
     (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    {x z : criticalPoints 𝓘(ℝ, E) f} {m : ℕ}
-    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + m + 1)
+    {x z : criticalPoints 𝓘(ℝ, E) f} (hxz : (x : M) ≠ z)
     (a : hX.morseBrokenTrajectorySpace c x z)
     (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z) :
     ∃ U : Set (hX.morseLatourCellBoundary c x), IsOpen U ∧
@@ -580,11 +579,15 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Co
           ∀ r, ψ r ∈ range (Subtype.val : hX.morseLatourCellBoundary c x → _) →
             (r.2 : ℝ) = 0 := by
   set w := hX.morseLatourCellComp hc x z (a, hX.morseLatourCellBase c z) with hwdef
-  have hxz' : (x : M) ≠ z := fun h' ↦ by rw [h'] at hxz; omega
   have := h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) x
   -- The trajectory `a`, through a point `p₁`.
   obtain ⟨p₁, hp₁, hap⟩ :=
     hX.mem_morseTrajectoryRecords.1 (notMem_morseBrokenTrajectorySpaceBoundary.1 ha)
+  -- The index drops along `a`, by some `m + 1`.
+  obtain ⟨m, hind⟩ : ∃ m : ℕ,
+      manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + m + 1 :=
+    have := h.manifoldMorseIndex_lt hf hxz ⟨p₁, hp₁⟩
+    ⟨manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f z - 1, by omega⟩
   -- A Morse box at `z`, whose entrance face the trajectory crosses at `y₁`.
   obtain ⟨φ, ρb, hφ, hρb, hT, hloc⟩ :=
     hX.exists_morseChart_box hf (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property)
@@ -594,16 +597,16 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Co
     exact ⟨hε, by linarith⟩
   obtain ⟨ε, ⟨T₁, hy₁φ, hy₁s, hy₁f⟩, hε, hερ⟩ :=
     ((hX.eventually_exists_flow_mem_entranceFace φ hφ hρb (fun w hw hwρ ↦ (hloc w hw hwρ).1)
-      hxz' hp₁).and hsmall).exists
+      hxz hp₁).and hsmall).exists
   have hε₂ : ∀ z, ‖z‖ ≤ 2 * ε → φ.coord.symm z ∈ φ.toChart.target := fun z hz ↦ hT z (by linarith)
   have hy₁ := hX.flow.isInvariant_unstableSet_inter_stableSet x z T₁ hp₁
-  have hfy₁ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxz' hy₁
+  have hfy₁ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxz hy₁
   obtain ⟨hnear₁, -⟩ := hX.eventually_of_morseBox_entranceFace φ hε hερ
     (fun w hw hwρ ↦ (hloc w hw hwρ).1) hy₁φ hy₁s hy₁f
   -- The trace of `W^u(x)` on the entrance face, a family of graphs over the expanding factor
   -- with a parameter `s ∈ ℝ^m` for the trajectories from `x` to `z` near `a`.
   obtain ⟨δ, hδ, K, g, hg, hg₀, hgpts, hginj, hgraph⟩ :=
-    h.exists_entranceFace_graph_prod hf hxz φ hφ hε hε₂ hy₁ hy₁φ hy₁s hy₁f hnear₁
+    h.exists_entranceFace_graph_prod hf hind φ hφ hε hε₂ hy₁ hy₁φ hy₁s hy₁f hnear₁
   -- A radius `r` of a cube around `z` in which the ends are read.
   obtain ⟨r, hr0, hrε, hr⟩ : ∃ r : ℝ, 0 < r ∧ r < ε ∧ Module.finrank ℝ E * r ^ 2 < ε ^ 2 := by
     have h₂ : ∀ᶠ r in 𝓝 (0 : ℝ), r < ε ∧ Module.finrank ℝ E * r ^ 2 < ε ^ 2 :=
@@ -654,7 +657,7 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Co
   set P : hX.morseLatourCell c x → M := fun ρ ↦
     hX.upperLevelPoint (f (hX.flow T₁ p₁)) ((ρ : M × (c ⁻¹' Iio (f x) → M)).2 j₀) with hPdef
   obtain ⟨hPc, hPuf, hPint, hPbd, hPa⟩ :=
-    upperLevelPoint_record hc hxz' hBρ hj' hj.2.le hfy₁.2 hPdef
+    upperLevelPoint_record hc hBρ hj' hj.2.le hfy₁.2 hPdef
   have hPw : P w = hX.flow T₁ p₁ := by
     -- The record of `w` on `c j` is that of `a`.
     have hw₀ :
@@ -694,8 +697,8 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Co
   simp only [V, mem_ofPred_eq, forall₂_and] at hO₁V
   obtain ⟨hPs, hP0, hP2, hPr, hPst, hPg⟩ := hO₁V
   -- The reading by the end and the entry point of `P` is a half-ball chart at `w`.
-  exact exists_isCollar_of_reading hc hxz' a hp₁ hap φ hφ hloc hε hε₂ hy₁φ hδ hg hg₀ hgpts
-    hginj hrε hr (by linarith) hO₁
+  exact exists_isCollar_of_reading hc hxz a hp₁ hap φ hφ hloc hε hε₂ hy₁φ hδ hg.continuousOn hg₀
+    hgpts hginj hrε hr (by linarith) hO₁
     (hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _) hwO₁
     (hPc.mono fun ρ hρ ↦ hO₁W₀ ρ hρ) hPa hsrc hfst hsnd (fun ρ hρ ↦ (hO₁W₀ ρ hρ).2.trans hj.2)
     hPs hP0 hP2 hPr (fun ρ hρ ↦ (hPuf ρ (hO₁W₀ ρ hρ)).2)

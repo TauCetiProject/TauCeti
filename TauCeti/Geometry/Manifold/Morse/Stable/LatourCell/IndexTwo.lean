@@ -129,8 +129,8 @@ theorem isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_two [Countab
       refine Prod.ext hbz (funext fun i ↦ ?_)
       rw [hX.apply_eq_upperLevelPoint_of_notMem_morseLatourCellBoundary hbB i, hbz]
       exact hX.upperLevelPoint_of_le i.property.le
-    exact h.exists_isCollar_morseLatourCellComp_morseLatourCellBase hc hf hdense (m := 0)
-      (by omega) a ha
+    exact h.exists_isCollar_morseLatourCellComp_morseLatourCellBase hc hf hdense
+      (fun hxz ↦ by rw [hxz] at hzx; omega) a ha
   · -- `w` lies in the interior of the face at `z`, away from `z`.
     exact
       exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_two_of_manifoldMorseIndex_eq_one
