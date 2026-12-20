@@ -20,6 +20,28 @@ public section
 open MeasureTheory Set
 open scoped Topology ENNReal Pointwise
 
+/-- For an open map `f`, pairs `(g, f u)` with `u ∈ U` and `g * u ∈ W` form
+an open set when `U` and `W` are open. -/
+theorem IsOpenMap.isOpen_exists_mem_mul_mem {G X : Type*} [Mul G]
+    [TopologicalSpace G] [ContinuousMul G] [TopologicalSpace X] {f : G → X}
+    (ho : IsOpenMap f) {U W : Set G} (hU : IsOpen U) (hW : IsOpen W) :
+    IsOpen {p : G × X | ∃ u ∈ U, f u = p.2 ∧ p.1 * u ∈ W} := by
+  let S := {p : G × X | ∃ u ∈ U, f u = p.2 ∧ p.1 * u ∈ W}
+  have he : S = Prod.map id f ''
+      {p : G × G | p.2 ∈ U ∧ p.1 * p.2 ∈ W} := by
+    ext ⟨g, y⟩
+    constructor
+    · rintro ⟨u, hu, rfl, hgu⟩
+      exact ⟨(g, u), ⟨hu, hgu⟩, rfl⟩
+    · rintro ⟨⟨g', u⟩, ⟨hu, hgu⟩, he⟩
+      simp only [Prod.map_apply, id_eq, Prod.mk.injEq] at he
+      obtain ⟨rfl, rfl⟩ := he
+      exact ⟨u, hu, rfl, hgu⟩
+  suffices IsOpen S from this
+  rw [he]
+  exact IsOpenMap.id.prodMap ho _ ((hU.preimage continuous_snd).inter
+    (hW.preimage (continuous_fst.mul continuous_snd)))
+
 namespace MeasureTheory
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -38,20 +60,7 @@ theorem lintegral_measure_image_inter_preimage_mul_left (f : G → X)
     (ho : IsOpenMap f) (hU : IsOpen U) (hW : IsOpen W) (hi : InjOn f U) :
     (∫⁻ g, μ (f '' (U ∩ (g * ·) ⁻¹' W)) ∂m) = m W * μ (f '' U) := by
   let S := {p : G × X | ∃ u ∈ U, f u = p.2 ∧ p.1 * u ∈ W}
-  have hS : IsOpen S := by
-    have he : S = Prod.map id f ''
-        {p : G × G | p.2 ∈ U ∧ p.1 * p.2 ∈ W} := by
-      ext ⟨g, y⟩
-      constructor
-      · rintro ⟨u, hu, rfl, hgu⟩
-        exact ⟨(g, u), ⟨hu, hgu⟩, rfl⟩
-      · rintro ⟨⟨g', u⟩, ⟨hu, hgu⟩, he⟩
-        simp only [Prod.map_apply, id_eq, Prod.mk.injEq] at he
-        obtain ⟨rfl, rfl⟩ := he
-        exact ⟨u, hu, rfl, hgu⟩
-    rw [he]
-    exact IsOpenMap.id.prodMap ho _ ((hU.preimage continuous_snd).inter
-      (hW.preimage (continuous_fst.mul continuous_snd)))
+  have hS : IsOpen S := ho.isOpen_exists_mem_mul_mem hU hW
   have hsec (g : G) : Prod.mk g ⁻¹' S =
       f '' (U ∩ (g * ·) ⁻¹' W) := by
     ext y

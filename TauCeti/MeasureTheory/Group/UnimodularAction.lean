@@ -20,6 +20,11 @@ We compare two injective orbit charts by integration. Right translation of a
 chart by a stabilizer element leaves its image unchanged. Thus the modular
 character equals one on the stabilizer. Recurrence gives the same equality
 on the entire group.
+
+## References
+
+* N. A. Shah, *Unipotent flows on homogeneous spaces*, Ph.D. thesis,
+  Tata Institute of Fundamental Research, 1994, Theorem 1.12, pp. 8–9.
 -/
 
 public section
@@ -44,19 +49,7 @@ private theorem lintegral_chart_section (x : X) (hU : IsOpen U) (hW : IsOpen W)
       m.inv U * μ ((fun g : G ↦ g • x) '' W) := by
   let S := {p : G × X | ∃ u ∈ U, u • x = p.2 ∧ p.1 * u ∈ W}
   have ho : IsOpenMap (fun h : G ↦ h • x) := isOpenMap_smul_of_sigmaCompact x
-  have hS : IsOpen S := by
-    have he : S = Prod.map id (fun h : G ↦ h • x) ''
-        {p : G × G | p.2 ∈ U ∧ p.1 * p.2 ∈ W} := by
-      ext ⟨g, y⟩
-      constructor
-      · rintro ⟨u, hu, rfl, hgu⟩
-        exact ⟨(g, u), ⟨hu, hgu⟩, rfl⟩
-      · rintro ⟨⟨g', u⟩, ⟨hu, hgu⟩, he⟩
-        obtain ⟨rfl, rfl⟩ := Prod.mk.inj (show (g', u • x) = (g, y) from he)
-        exact ⟨u, hu, rfl, hgu⟩
-    rw [he]
-    exact IsOpenMap.id.prodMap ho _ ((hU.preimage continuous_snd).inter
-      (hW.preimage (continuous_fst.mul continuous_snd)))
+  have hS : IsOpen S := ho.isOpen_exists_mem_mul_mem hU hW
   change (∫⁻ y, m ((fun g ↦ (g, y)) ⁻¹' S) ∂μ) = _
   rw [← Measure.prod_apply_symm hS.measurableSet, Measure.prod_apply hS.measurableSet,
     ← lintegral_measure_image_inter_preimage_mul_left m.inv μ _ ho hW hU hi]
@@ -72,12 +65,6 @@ private theorem lintegral_chart_section (x : X) (hU : IsOpen U) (hW : IsOpen W)
     exact ⟨g * u, ⟨hgu, by simpa⟩, mul_smul ..⟩
   · rintro ⟨w, ⟨hw, hgw⟩, rfl⟩
     exact ⟨_, ⟨g⁻¹ * w, hgw, rfl, by simpa⟩, by simp [mul_smul]⟩
-
-private theorem preimage_mul_right_modular (g : G) (hU : IsOpen U) :
-    m ((· * g) ⁻¹' U) = Measure.modularCharacter g * m U := by
-  rw [← Measure.map_apply (measurable_mul_const g) hU.measurableSet,
-    Measure.map_right_mul_eq_modularCharacterFun_smul, smul_apply]
-  rfl
 
 /-- Right translation of the parameter set of a chart multiplies its
 volume by the modular character, provided both charts are injective. -/
@@ -102,7 +89,9 @@ theorem measure_chart_right_translate {x : X} (g : G) (hU : IsOpen U)
     have hp : (· * u) ⁻¹' ((· * g) ⁻¹' U) = (· * (u * g)) ⁻¹' U := by
       ext a
       simp [mul_assoc]
-    rw [he, he, hp, preimage_mul_right_modular m _ hU, preimage_mul_right_modular m _ hU,
+    rw [he, he, hp,
+      Measure.measure_preimage_mul_right_eq_modularCharacter_mul_of_regular m _ U,
+      Measure.measure_preimage_mul_right_eq_modularCharacter_mul_of_regular m _ U,
       map_mul, ENNReal.coe_mul, mul_comm (Measure.modularCharacter u : ℝ≥0∞), mul_assoc]
   have he (W : Set G) : {a : G | ∃ b ∈ U, b • x = y ∧ a * b ∈ W} = ∅ := by
     apply eq_empty_of_forall_notMem
@@ -126,14 +115,14 @@ theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
   let U := interior K
   have hU : IsOpen U := isOpen_interior
   have hu : U ⊆ V := interior_subset.trans (hkv.trans interior_subset)
-  have hi : InjOn (fun a : G ↦ a • x) U := by
-    intro a ha b hb hab
-    have hb' : b⁻¹ ∈ V := by rw [← hv']; exact inv_mem_inv.mpr (hu hb)
-    have hba : b⁻¹ * a ∈ O ∩ (MulAction.stabilizer G x : Set G) :=
-      ⟨hsub (mul_mem_mul hb' (hu ha)), show (b⁻¹ * a) • x = x by
-        rw [mul_smul, show a • x = b • x from hab, inv_smul_smul]⟩
-    rw [he, mem_singleton_iff, inv_mul_eq_one] at hba
-    exact hba.symm
+  have hx : x ∉ thinPart X O := by
+    refine mem_compl_thinPart_iff.mpr ?_
+    intro a ha hax
+    have h : a ∈ O ∩ (MulAction.stabilizer G x : Set G) := ⟨ha, hax⟩
+    rwa [he, mem_singleton_iff] at h
+  have hi : InjOn (fun a : G ↦ a • x) U :=
+    injOn_smul_of_notMem_thinPart
+      ((mul_subset_mul (by rw [← hv']; exact inv_subset_inv.mpr hu) hu).trans hsub) hx
   have hj : InjOn (fun a : G ↦ a • x) ((· * g) ⁻¹' U) := by
     intro a ha b hb hab
     exact mul_right_cancel (hi ha hb (by simpa only [mul_smul, hg] using hab))
