@@ -51,32 +51,21 @@ theorem bijective_smul_sub_of_quotient (g : G) (f : M →+[G] N)
     simpa only [hDfun] using hker
   have hE : Function.Bijective E := by
     simpa only [hEfun] using hN
-  let Dker : K →+ K := (D.domRestrict K).codRestrict K fun x ↦ by
-    simpa only [AddMonoidHom.domRestrict_apply, SetLike.mem_coe] using hD.mapsTo x.property
-  have hDker : Function.Bijective Dker := by
-    have he : (⇑Dker : K → K) = hD.mapsTo.restrict D (K : Set M) (K : Set M) := by
-      funext x
-      apply Subtype.ext
-      simp only [Dker, AddMonoidHom.codRestrict_apply, AddMonoidHom.domRestrict_apply,
-        Set.MapsTo.val_restrict_apply]
-    rw [he]
-    exact hD.bijective
+  let Dker : K →+ K := AddMonoidHom.restrict (M' := K.toAddSubmonoid)
+    (N' := K.toAddSubmonoid) (f := D) hD.mapsTo
+  have hDker : Function.Bijective Dker := hD.bijective
   have hleft : Function.Exact (0 : Unit →+ K) K.subtype := by
-    intro x
-    simp [Set.mem_range, eq_comm]
-  have hmiddle : Function.Exact K.subtype F := by
-    intro x
-    exact ⟨fun hx ↦ ⟨⟨x, AddMonoidHom.mem_ker.mpr hx⟩, rfl⟩,
-      fun ⟨y, hy⟩ ↦ hy ▸ AddMonoidHom.mem_ker.mp y.property⟩
+    rw [AddMonoidHom.exact_iff]
+    simp
+  have hmiddle : Function.Exact K.subtype F :=
+    AddMonoidHom.exact_iff.mpr (AddSubgroup.range_subtype K).symm
   have hright : Function.Exact F (0 : N →+ Unit) := by
-    intro n
-    simp only [AddMonoidHom.zero_apply, Set.mem_range, true_iff]
-    exact hf n
+    rw [AddMonoidHom.exact_iff, AddMonoidHom.ker_zero, F.range_eq_top_of_surjective hf]
   -- Apply the additive five lemma to the two copies of the kernel-quotient exact sequence.
   rw [← hDfun]
   exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
     0 K.subtype F 0 0 K.subtype F 0 (AddMonoidHom.id Unit) Dker D E (AddMonoidHom.id Unit)
-    (by ext; simp) (by ext; simp [Dker]) hcomm (by ext)
+    (by ext; simp) (by ext; simp [Dker, AddMonoidHom.restrict]) hcomm (by ext)
     hleft hmiddle hright hleft hmiddle hright Function.surjective_id hDker hE
     Function.injective_id
 
