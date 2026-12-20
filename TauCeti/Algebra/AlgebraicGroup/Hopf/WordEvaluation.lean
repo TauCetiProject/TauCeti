@@ -156,7 +156,9 @@ theorem wordEvalAlgHom_of_eq_id :
       AlgHom.id_comp]
 
 /-- Composition of word maps is the word map of the substituted words: the words `v k` in the
-free group on `J` are rewritten by substituting `w j` for each letter `j`. -/
+free group on `J` are rewritten by substituting `w j` for each letter `j`. The decidable equality
+of `J` is necessary to form `wordEvalAlgHom R B v`, because the words `v k` have their letters
+in `J`. -/
 theorem wordEvalAlgHom_comp_wordEvalAlgHom [Fintype K] (v : K → FreeGroup J)
     (w : J → FreeGroup I) :
     (wordEvalAlgHom R B w).comp (wordEvalAlgHom R B v) =
