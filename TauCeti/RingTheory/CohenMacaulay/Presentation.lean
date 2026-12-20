@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.CohenMacaulay.Quotient
 public import TauCeti.RingTheory.CohenMacaulay.Localization
+public import TauCeti.RingTheory.CohenMacaulay.Ring
 public import TauCeti.RingTheory.KrullDimension.Presentation
-import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
+import TauCeti.RingTheory.CohenMacaulay.Flat
 import Mathlib.RingTheory.RegularLocalRing.Polynomial
 import Mathlib.RingTheory.Localization.Algebra
 import Mathlib.RingTheory.Localization.LocalizationLocalization
@@ -22,9 +22,9 @@ localize its polynomial presentation: the ambient regular local ring has dimensi
 of variables, and the quotient has dimension the number of variables minus the number of
 relations. The equations therefore form a regular sequence. Localization gives the assertion
 at arbitrary primes. The step from the heights to the Cohen–Macaulay property holds for each
-presentation with a regular polynomial ring
-(`Algebra.Presentation.isCohenMacaulay_localization_of_height_add_natCard_eq`). Over a regular ring
-it applies to the maximal ideals if the fibres have the expected dimension
+presentation with a Cohen–Macaulay polynomial ring
+(`Algebra.Presentation.isCohenMacaulay_localization_of_height_add_natCard_eq`). Over a
+Cohen–Macaulay ring it applies to the maximal ideals if the fibres have the expected dimension
 (`Algebra.Presentation.isCohenMacaulay_localization_of_ringKrullDim_fiber_le`).
 
 ## References
@@ -40,11 +40,12 @@ open IsLocalRing
 namespace Algebra.Presentation
 
 /-- Let `A` have a presentation `P` with `c` relations over a ring `R` such that the polynomial ring
-of `P` is regular. Let `q` be a prime of `A`, and `Q` its contraction to the polynomial ring. If
-`ht q + c = ht Q`, then the local ring `A_q` is Cohen–Macaulay. -/
+of `P` is Cohen–Macaulay. Let `q` be a prime of `A`, and `Q` its contraction to the polynomial ring.
+If `ht q + c = ht Q`, then the local ring `A_q` is Cohen–Macaulay. -/
 theorem isCohenMacaulay_localization_of_height_add_natCard_eq {R A ι σ : Type*} [CommRing R]
-    [CommRing A] [Algebra R A] [Finite σ] (P : Presentation R A ι σ) [IsRegularRing P.Ring]
-    (q : Ideal A) [q.IsPrime] (h : q.height + Nat.card σ = (q.under P.Ring).height) :
+    [CommRing A] [Algebra R A] [Finite σ] (P : Presentation R A ι σ)
+    [TauCeti.Ring.IsCohenMacaulay P.Ring] (q : Ideal A) [q.IsPrime]
+    (h : q.height + Nat.card σ = (q.under P.Ring).height) :
     Module.IsCohenMacaulay (Localization.AtPrime q) (Localization.AtPrime q) := by
   classical
   let : Fintype σ := Fintype.ofFinite σ
@@ -72,20 +73,23 @@ theorem isCohenMacaulay_localization_of_height_add_natCard_eq {R A ι σ : Type*
     ext x
     simp [rs]
   apply Module.IsCohenMacaulay.of_surjective_of_ringKrullDim_add_length_eq
-    TauCeti.IsRegularLocalRing.isCohenMacaulay hsurj rs hker
+    (TauCeti.Ring.IsCohenMacaulay.isCohenMacaulay_localization Q) hsurj rs hker
   rw [IsLocalization.AtPrime.ringKrullDim_eq_height q B,
     IsLocalization.AtPrime.ringKrullDim_eq_height Q S, ← h]
   simp [rs, Nat.card_eq_fintype_card]
 
-/-- Let `A` be presented over a regular ring `R` by `n + c` generators and `c` relations. Let `q` be
-a maximal ideal of `A` such that the fibre of `A` over `q ∩ R` has dimension at most `n`. Then the
-local ring `A_q` is Cohen–Macaulay. -/
+/-- Let `A` be presented over a Cohen–Macaulay ring `R` by `n + c` generators and `c` relations. Let
+`q` be a maximal ideal of `A` such that the fibre of `A` over `q ∩ R` has dimension at most `n`.
+Then the local ring `A_q` is Cohen–Macaulay. -/
 theorem isCohenMacaulay_localization_of_ringKrullDim_fiber_le {n : ℕ} {R A ι σ : Type*} [CommRing R]
-    [CommRing A] [Algebra R A] [Finite ι] [Finite σ] (P : Presentation R A ι σ) [IsRegularRing R]
-    (hP : Nat.card ι = n + Nat.card σ) (q : Ideal A) [q.IsMaximal]
+    [CommRing A] [Algebra R A] [Finite ι] [Finite σ] (P : Presentation R A ι σ)
+    [TauCeti.Ring.IsCohenMacaulay R] (hP : Nat.card ι = n + Nat.card σ) (q : Ideal A) [q.IsMaximal]
     (hfib : ringKrullDim ((q.under R).Fiber A) ≤ n) :
     Module.IsCohenMacaulay (Localization.AtPrime q) (Localization.AtPrime q) := by
-  have : IsRegularRing P.Ring := inferInstanceAs (IsRegularRing (MvPolynomial ι R))
+  have hR := (TauCeti.Ring.isCohenMacaulay_iff_forall_localization (R := R)).mp inferInstance
+  have : TauCeti.Ring.IsCohenMacaulay P.Ring :=
+    TauCeti.Ring.isCohenMacaulay_iff_forall_localization.mpr
+      (MvPolynomial.isCohenMacaulay_localization_atPrime hR)
   refine P.isCohenMacaulay_localization_of_height_add_natCard_eq q ?_
   rw [P.height_eq_height_under_add_of_isMaximal hP q hfib, P.height_under_ring_of_isMaximal q, hP,
     Nat.cast_add, add_assoc]

@@ -23,6 +23,9 @@ local ring used for hypersurface singularities over a local base.
 ## References
 
 * H. Matsumura, *Commutative Algebra*, §13, Theorem 19: the height formula for flat algebras.
+* Mathlib, `Mathlib.RingTheory.KrullDimension.Polynomial`: `Polynomial.height_eq_height_add_one` and
+  its helper `Polynomial.height_eq_height_add_one_of_isMaximal` for a maximal ideal of the base are
+  the case of one variable. The statements and the two steps of the proof here follow them.
 -/
 
 public section
