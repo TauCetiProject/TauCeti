@@ -529,7 +529,7 @@ private theorem exists_tendsto_reading_eq {x z : criticalPoints 𝓘(ℝ, E) f}
       (WithLp.toLp 2 (g (s.2.1, s.1 • s.2.2), s.1 • s.2.2)) = (s.2.1, s.1 • s.2.2) :=
     hginj.leftInvOn_invFunOn hsK
   rw [hS _ hsO (hX.morseLatourCellOfMemUnstableSet_notMem_morseLatourCellBoundary c (heu s)), hend,
-    hΦ, splitQuadraticFlow_splitEntryTime_toLp_smul hσ hgε hε, hinv, WithLp.toLp_fst,
+    hΦ, ← splitPassage_symm_apply, splitPassage_symm_toLp_smul _ hgε hε hσ, hinv, WithLp.toLp_fst,
     WithLp.toLp_snd, norm_smul, Real.norm_of_nonneg (le_of_lt hσ), hgε,
     mul_div_cancel_right₀ _ hε.ne']
 
