@@ -456,20 +456,27 @@ noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
 
 private theorem trans_eqToIso_hom_fiberMap
     {A B C : ContMDiffFiniteRankBundleCore 𝓘(ℂ) ω (ℂˣ ⧸ Subgroup.zpowers q)}
-    (e : A ≅ B) (h : B = C) (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
+    (e : A ≅ B) (h : B = C) (x : ℂˣ ⧸ Subgroup.zpowers q) {hr : A.toCore.rank = B.toCore.rank}
+    (he : e.hom.toHom.fiberMap x =
+      (FiniteRankBundleCore.rankCongr ℂ hr).toContinuousLinearMap) (v) (i) :
     (e ≪≫ eqToIso h).hom.toHom.fiberMap x v i =
-      e.hom.toHom.fiberMap x v (Fin.cast (congrArg (fun D ↦ D.toCore.rank) h.symm) i) := by
+      v (Fin.cast ((hr.trans (congrArg (fun D ↦ D.toCore.rank) h)).symm) i) := by
   simp only [Iso.trans_hom, eqToIso.hom, ContMDiffFiniteRankBundleCore.comp_toHom,
     ContMDiffFiniteRankBundleCore.eqToHom_toHom, FiniteRankBundleCore.fiberMap_comp,
-    ContinuousLinearMap.comp_apply, FiniteRankBundleCore.fiberMap_eqToHom_apply]
+    ContinuousLinearMap.comp_apply, FiniteRankBundleCore.fiberMap_eqToHom_apply, he,
+    ContinuousLinearEquiv.coe_coe, FiniteRankBundleCore.rankCongr_apply, Fin.cast_cast]
 
 private theorem trans_eqToIso_inv_fiberMap
     {A B C : ContMDiffFiniteRankBundleCore 𝓘(ℂ) ω (ℂˣ ⧸ Subgroup.zpowers q)}
-    (e : A ≅ B) (h : B = C) (x : ℂˣ ⧸ Subgroup.zpowers q) (v) :
-    (e ≪≫ eqToIso h).inv.toHom.fiberMap x v =
-      e.inv.toHom.fiberMap x ((eqToHom h.symm).toHom.fiberMap x v) := by
+    (e : A ≅ B) (h : B = C) (x : ℂˣ ⧸ Subgroup.zpowers q) {hr : B.toCore.rank = A.toCore.rank}
+    (he : e.inv.toHom.fiberMap x =
+      (FiniteRankBundleCore.rankCongr ℂ hr).toContinuousLinearMap) (v) (i) :
+    (e ≪≫ eqToIso h).inv.toHom.fiberMap x v i =
+      v (Fin.cast (hr.symm.trans (congrArg (fun D ↦ D.toCore.rank) h)) i) := by
   simp only [Iso.trans_inv, eqToIso.inv, ContMDiffFiniteRankBundleCore.comp_toHom,
-    FiniteRankBundleCore.fiberMap_comp, ContinuousLinearMap.comp_apply]
+    ContMDiffFiniteRankBundleCore.eqToHom_toHom, FiniteRankBundleCore.fiberMap_comp,
+    ContinuousLinearMap.comp_apply, FiniteRankBundleCore.fiberMap_eqToHom_apply, he,
+    ContinuousLinearEquiv.coe_coe, FiniteRankBundleCore.rankCongr_apply, Fin.cast_cast]
 
 /-- The forward fibre map of the tensor comparison transports the coordinate index. -/
 @[simp] theorem qBundleTensorIso_hom_fiberMap_apply (hq : ¬ IsOfFinOrder q) {r s : ℕ}
@@ -479,13 +486,11 @@ private theorem trans_eqToIso_inv_fiberMap
     (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
     (qBundleTensorIso q hq B C hB hC).hom.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  unfold qBundleTensorIso
-  simp only [qBundle_def] at v i ⊢
-  -- Matching the comparison source identifies the ranks of the underlying bundle cores.
-  erw [trans_eqToIso_hom_fiberMap q]
-  simp only [IsQuotientCoveringMap.automorphyContMDiffCoreTensorIso_hom_fiberMap,
-    ContinuousLinearEquiv.coe_coe, FiniteRankBundleCore.rankCongr_apply,
-    Fin.cast_cast]
+  exact trans_eqToIso_hom_fiberMap q _ _ x
+    ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreTensorIso_hom_fiberMap
+      (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
+      (AutomorphyFactor.ofZPowers hq B) (AutomorphyFactor.ofZPowers hq C)
+      (contMDiff_ofZPowers hq B hB) (contMDiff_ofZPowers hq C hC) x) v i
 
 /-- The inverse fibre map of the tensor comparison transports the coordinate index. -/
 @[simp] theorem qBundleTensorIso_inv_fiberMap_apply (hq : ¬ IsOfFinOrder q) {r s : ℕ}
@@ -495,14 +500,11 @@ private theorem trans_eqToIso_inv_fiberMap
     (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
     (qBundleTensorIso q hq B C hB hC).inv.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  unfold qBundleTensorIso
-  simp only [qBundle_def] at v i ⊢
-  -- Matching the comparison source identifies the ranks of the underlying bundle cores.
-  erw [trans_eqToIso_inv_fiberMap q]
-  simp only [IsQuotientCoveringMap.automorphyContMDiffCoreTensorIso_inv_fiberMap,
-    ContinuousLinearEquiv.coe_coe, FiniteRankBundleCore.rankCongr_apply,
-    ContMDiffFiniteRankBundleCore.eqToHom_toHom, FiniteRankBundleCore.fiberMap_eqToHom_apply,
-    Fin.cast_cast]
+  exact trans_eqToIso_inv_fiberMap q _ _ x
+    ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreTensorIso_inv_fiberMap
+      (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
+      (AutomorphyFactor.ofZPowers hq B) (AutomorphyFactor.ofZPowers hq C)
+      (contMDiff_ofZPowers hq B hB) (contMDiff_ofZPowers hq C hC) x) v i
 
 /-- The forward fibre map of the dual comparison transports the coordinate index. -/
 @[simp] theorem qBundleDualIso_hom_fiberMap_apply (hq : ¬ IsOfFinOrder q) {r : ℕ}
@@ -511,13 +513,10 @@ private theorem trans_eqToIso_inv_fiberMap
     (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
     (qBundleDualIso q hq B hB).hom.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  unfold qBundleDualIso
-  simp only [qBundle_def] at v i ⊢
-  -- Matching the comparison source identifies the ranks of the underlying bundle cores.
-  erw [trans_eqToIso_hom_fiberMap q]
-  simp only [IsQuotientCoveringMap.automorphyContMDiffCoreDualIso_hom_fiberMap,
-    ContinuousLinearEquiv.coe_coe, FiniteRankBundleCore.rankCongr_apply,
-    Fin.cast_cast]
+  exact trans_eqToIso_hom_fiberMap q _ _ x
+    ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreDualIso_hom_fiberMap
+      (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
+      (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers hq B hB) x) v i
 
 /-- The inverse fibre map of the dual comparison transports the coordinate index. -/
 @[simp] theorem qBundleDualIso_inv_fiberMap_apply (hq : ¬ IsOfFinOrder q) {r : ℕ}
@@ -526,14 +525,10 @@ private theorem trans_eqToIso_inv_fiberMap
     (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
     (qBundleDualIso q hq B hB).inv.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  unfold qBundleDualIso
-  simp only [qBundle_def] at v i ⊢
-  -- Matching the comparison source identifies the ranks of the underlying bundle cores.
-  erw [trans_eqToIso_inv_fiberMap q]
-  simp only [IsQuotientCoveringMap.automorphyContMDiffCoreDualIso_inv_fiberMap,
-    ContinuousLinearEquiv.coe_coe, FiniteRankBundleCore.rankCongr_apply,
-    ContMDiffFiniteRankBundleCore.eqToHom_toHom, FiniteRankBundleCore.fiberMap_eqToHom_apply,
-    Fin.cast_cast]
+  exact trans_eqToIso_inv_fiberMap q _ _ x
+    ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreDualIso_inv_fiberMap
+      (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
+      (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers hq B hB) x) v i
 
 /-- The forward fibre map of the determinant comparison transports the coordinate index. -/
 @[simp] theorem qBundleDetIso_hom_fiberMap_apply (hq : ¬ IsOfFinOrder q) {r : ℕ}
@@ -542,14 +537,10 @@ private theorem trans_eqToIso_inv_fiberMap
     (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
     (qBundleDetIso q hq B hB).hom.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  unfold qBundleDetIso
-  simp only [qBundle_def] at v i ⊢
-  -- Matching the comparison source identifies the ranks of the underlying bundle cores.
-  erw [trans_eqToIso_hom_fiberMap q]
-  -- The determinant core is bundled with its smoothness instance in the source.
-  erw [IsQuotientCoveringMap.automorphyContMDiffCoreDetIso_hom_fiberMap]
-  simp only [ContinuousLinearEquiv.coe_coe, FiniteRankBundleCore.rankCongr_apply,
-    Fin.cast_cast]
+  exact trans_eqToIso_hom_fiberMap q _ _ x
+    ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreDetIso_hom_fiberMap
+      (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
+      (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers hq B hB) x) v i
 
 /-- The inverse fibre map of the determinant comparison transports the coordinate index. -/
 @[simp] theorem qBundleDetIso_inv_fiberMap_apply (hq : ¬ IsOfFinOrder q) {r : ℕ}
@@ -558,15 +549,10 @@ private theorem trans_eqToIso_inv_fiberMap
     (x : ℂˣ ⧸ Subgroup.zpowers q) (v) (i) :
     (qBundleDetIso q hq B hB).inv.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  unfold qBundleDetIso
-  simp only [qBundle_def] at v i ⊢
-  -- Matching the comparison source identifies the ranks of the underlying bundle cores.
-  erw [trans_eqToIso_inv_fiberMap q]
-  -- The determinant core is bundled with its smoothness instance in the source.
-  erw [IsQuotientCoveringMap.automorphyContMDiffCoreDetIso_inv_fiberMap]
-  simp only [ContinuousLinearEquiv.coe_coe, FiniteRankBundleCore.rankCongr_apply,
-    ContMDiffFiniteRankBundleCore.eqToHom_toHom, FiniteRankBundleCore.fiberMap_eqToHom_apply,
-    Fin.cast_cast]
+  exact trans_eqToIso_inv_fiberMap q _ _ x
+    ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreDetIso_inv_fiberMap
+      (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
+      (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers hq B hB) x) v i
 
 /-- The forward fibre map of the generator reversal comparison transports the coordinate index. -/
 @[simp] theorem qBundleInvIso_hom_fiberMap_apply (hq : ¬ IsOfFinOrder q)
@@ -575,10 +561,10 @@ private theorem trans_eqToIso_inv_fiberMap
     (x : ℂˣ ⧸ Subgroup.zpowers q⁻¹) (v) (i) :
     (qBundleInvIso q hq B hB).hom.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  unfold qBundleInvIso qBundle
-  unfold qBundle at v i
-  simp only [eqToIso.hom, ContMDiffFiniteRankBundleCore.eqToHom_toHom,
-    FiniteRankBundleCore.fiberMap_eqToHom_apply]
+  unfold qBundleInvIso
+  simp only [qBundle_def] at v i ⊢
+  simp only [eqToIso.hom, ContMDiffFiniteRankBundleCore.eqToHom_toHom]
+  exact FiniteRankBundleCore.fiberMap_eqToHom_apply _ x v i
 
 /-- The inverse fibre map of the generator reversal comparison transports the coordinate index. -/
 @[simp] theorem qBundleInvIso_inv_fiberMap_apply (hq : ¬ IsOfFinOrder q)
@@ -587,9 +573,9 @@ private theorem trans_eqToIso_inv_fiberMap
     (x : ℂˣ ⧸ Subgroup.zpowers q⁻¹) (v) (i) :
     (qBundleInvIso q hq B hB).inv.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  unfold qBundleInvIso qBundle
-  unfold qBundle at v i
-  simp only [eqToIso.inv, ContMDiffFiniteRankBundleCore.eqToHom_toHom,
-    FiniteRankBundleCore.fiberMap_eqToHom_apply]
+  unfold qBundleInvIso
+  simp only [qBundle_def] at v i ⊢
+  simp only [eqToIso.inv, ContMDiffFiniteRankBundleCore.eqToHom_toHom]
+  exact FiniteRankBundleCore.fiberMap_eqToHom_apply _ x v i
 
 end TauCeti.RiemannSurface.EllipticQuotient
