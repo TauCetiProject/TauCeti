@@ -79,6 +79,13 @@ theorem isWeight_def (p q : Measure α) (x : α) : isWeight p q x = (p.rnDeriv q
 theorem isWeight_nonneg (p q : Measure α) (x : α) : 0 ≤ isWeight p q x :=
   ENNReal.toReal_nonneg
 
+/-- If the proposal `q` is absolutely continuous with respect to the σ-finite target `p`, the
+importance weight is positive almost everywhere for `q`. -/
+theorem ae_isWeight_pos [SigmaFinite p] [SigmaFinite q] (hqp : q ≪ p) :
+    ∀ᵐ x ∂q, 0 < isWeight p q x := by
+  filter_upwards [Measure.rnDeriv_pos' hqp, Measure.rnDeriv_lt_top p q] with x h0 htop
+  exact ENNReal.toReal_pos h0.ne' htop.ne
+
 /-- If the σ-finite proposal `q` dominates `a • p` for a positive real coefficient `a`,
 the importance weight is at most `a⁻¹` almost everywhere for `q`. -/
 theorem isWeight_le_inv_of_smul_le [SigmaFinite q] {a : ℝ} (ha : 0 < a)
@@ -131,6 +138,12 @@ theorem isEstimator_zero (p q : Measure α) (f : α → ℝ) (X : ℕ → Ω →
     isEstimator p q f X 0 = 0 := by
   ext ω
   simp [isEstimator_def]
+
+/-- The importance sampling estimate of the constant `1` is the average of the weights. -/
+@[simp]
+theorem isEstimator_one (p q : Measure α) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
+    isEstimator p q (fun _ ↦ 1) X n ω = (n : ℝ)⁻¹ * ∑ i ∈ range n, isWeight p q (X i ω) := by
+  simp only [isEstimator_def, one_mul]
 
 /-- The importance sampling estimate is additive in the integrand. -/
 theorem isEstimator_add (p q : Measure α) (f g : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
