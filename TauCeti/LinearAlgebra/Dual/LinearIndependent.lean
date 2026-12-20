@@ -31,8 +31,8 @@ For a pairing `p : M × N → R` and a linearly independent family `v` in `N`, t
 
 ## Main results
 
-* `Submodule.isTorsion_quotient_of_forall_dual_eq_zero`: for a finite module `P` over a domain, if
-  every functional killing a submodule `L` is zero, then `P ⧸ L` is torsion.
+* `Submodule.isTorsion_quotient_of_forall_dual_eq_zero`: over a domain, if `P ⧸ L` is finite and
+  every functional on `P` killing `L` is zero, then `P ⧸ L` is torsion.
 * `LinearIndependent.exists_forall_apply_eq_ite`: a family `x` in `M` and `a ≠ 0` with
   `fⱼ(xᵢ) = a δᵢⱼ`.
 -/
@@ -44,9 +44,9 @@ variable {R M P ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R
 
 namespace Submodule
 
-/-- For a finite module `P` over a domain, if every functional vanishing on `L` is zero, then
-`P ⧸ L` is torsion. -/
-theorem isTorsion_quotient_of_forall_dual_eq_zero [Module.Finite R P] {L : Submodule R P}
+/-- For a submodule `L` of a module `P` over a domain with `P ⧸ L` finite, if every functional
+vanishing on `L` is zero, then `P ⧸ L` is torsion. -/
+theorem isTorsion_quotient_of_forall_dual_eq_zero {L : Submodule R P} [Module.Finite R (P ⧸ L)]
     (h : ∀ φ : Module.Dual R P, (∀ x ∈ L, φ x = 0) → φ = 0) : Module.IsTorsion R (P ⧸ L) := by
   intro q
   by_contra hq
