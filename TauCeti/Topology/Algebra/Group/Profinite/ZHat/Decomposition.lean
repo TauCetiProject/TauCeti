@@ -224,21 +224,29 @@ variable (ℓ : ℕ) [Fact ℓ.Prime]
 `ℓ`-adic component `t` and all other components `0`: the additive section
 `ℤ_[ℓ] → Additive zHat` of `zHat.component ℓ` (`zHat.component_ofPadicInt`), with vanishing
 components at the other primes (`zHat.component_ofPadicInt_of_ne`), given by the product
-decomposition. It is continuous (`zHat.continuous_ofPadicInt`). -/
+decomposition (`zHat.ofPadicInt_apply`). It is continuous (`zHat.continuous_ofPadicInt`). -/
 noncomputable def ofPadicInt : ℤ_[ℓ] →+ Additive zHat.{u} :=
   ringEquivPiPadicInt.symm.toAddMonoidHom.comp
     (AddMonoidHom.single (fun ℓ' : Nat.Primes ↦ ℤ_[ℓ']) ⟨ℓ, Fact.out⟩)
 
+/-- Under the product decomposition, `zHat.ofPadicInt ℓ t` is the family with `t` at `ℓ` and `0`
+elsewhere. -/
+theorem ofPadicInt_apply (t : ℤ_[ℓ]) :
+    ofPadicInt.{u} ℓ t = ringEquivPiPadicInt.symm (Pi.single ⟨ℓ, Fact.out⟩ t) :=
+  (rfl)
+
 /-- The `ℓ`-adic component of `zHat.ofPadicInt ℓ t` is `t`. -/
 @[simp]
-theorem component_ofPadicInt (t : ℤ_[ℓ]) : component ℓ (ofPadicInt.{u} ℓ t) = t :=
-  (component_ringEquivPiPadicInt_symm _ ⟨ℓ, Fact.out⟩).trans (Pi.single_eq_same _ _)
+theorem component_ofPadicInt (t : ℤ_[ℓ]) : component ℓ (ofPadicInt.{u} ℓ t) = t := by
+  rw [ofPadicInt_apply]
+  exact (component_ringEquivPiPadicInt_symm _ ⟨ℓ, Fact.out⟩).trans (Pi.single_eq_same _ _)
 
 /-- The components of `zHat.ofPadicInt ℓ t` at the other primes vanish. -/
 @[simp]
 theorem component_ofPadicInt_of_ne {ℓ' : ℕ} [Fact ℓ'.Prime] (h : ℓ' ≠ ℓ) (t : ℤ_[ℓ]) :
-    component ℓ' (ofPadicInt.{u} ℓ t) = 0 :=
-  (component_ringEquivPiPadicInt_symm _ ⟨ℓ', Fact.out⟩).trans
+    component ℓ' (ofPadicInt.{u} ℓ t) = 0 := by
+  rw [ofPadicInt_apply]
+  exact (component_ringEquivPiPadicInt_symm _ ⟨ℓ', Fact.out⟩).trans
     (Pi.single_eq_of_ne (ι := Nat.Primes) (fun h' ↦ h (Subtype.mk_eq_mk.mp h')) _)
 
 /-- The inclusion of the `ℓ`-adic factor is continuous. -/
@@ -260,8 +268,7 @@ theorem ringEquivPiPadicInt_idem :
 /-- `ω_ℓ` is the image of `1` under the inclusion of the `ℓ`-adic factor. -/
 @[simp]
 theorem ofPadicInt_one : ofPadicInt.{u} ℓ 1 = idem ℓ := by
-  rw [ofPadicInt, idem]
-  rfl
+  rw [ofPadicInt_apply, idem]
 
 /-- The `ℓ`-adic component of `ω_ℓ` is `1`. -/
 @[simp]

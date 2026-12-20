@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
-public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
+public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Basic
 
 /-!
 # Continuous surjections of abelian profinite groups onto `ℤ_p ^ X` split
@@ -67,14 +67,9 @@ theorem exists_continuousMonoidHom_comp_eq_id_pi_padicInt (f : A →ₜ* Multipl
   choose a ha using fun x : X ↦ hf (ofAdd (Pi.single x 1))
   have hlift (x : X) (z : zHat.{0}) :
       f (zHat.lift (a x) z) = ofAdd (zHat.component p (ofMul z) • Pi.single x 1) := by
-    let g : Multiplicative ℤ_[p] →ₜ* Multiplicative (X → ℤ_[p]) :=
-      ⟨AddMonoidHom.toMultiplicative
-          (LinearMap.toSpanSingleton ℤ_[p] (X → ℤ_[p]) (Pi.single x 1)).toAddMonoidHom,
-        continuous_ofAdd.comp ((continuous_toAdd).smul continuous_const)⟩
-    have hg (t : Multiplicative ℤ_[p]) : g t = ofAdd (t.toAdd • Pi.single x 1) := rfl
-    have h1 : ofAdd (Pi.single x 1) = g (ofAdd 1) := by rw [hg, toAdd_ofAdd, one_smul]
-    rw [zHat.map_lift, ha, h1, ← zHat.map_lift, zHat.lift_ofAdd_one_padicInt_apply, hg,
-      toAdd_ofAdd]
+    rw [zHat.map_lift, ha, ← toMul_ofMul z, ← zpowHat_def,
+      zpowHat_eq_padicPow_component (isProP_multiplicative_pi_padicInt p X),
+      IsProP.padicPow_ofAdd_pi, toMul_ofMul]
   -- The section `t ↦ ∏ₓ (a x) ^ ι(tₓ)`, for the inclusion `ι = zHat.ofPadicInt p` of the
   -- `p`-adic factor.
   let s : Multiplicative (X → ℤ_[p]) →ₜ* A :=
