@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.AffineModel.Extension
 -- Proof-only: the scalar tower `k → 𝒪_P → 𝒪_{P'}` of valuation rings.
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
+import TauCeti.RingTheory.RamificationInertia.Unramified
 
 /-!
 # The different exponent of a place
@@ -199,38 +200,23 @@ theorem isSeparable_quotient_centerIntegralClosure_iff :
         (integralClosure ((P'.restrict k F).integers) F' ⧸
           (centerIntegralClosure k F P').asIdeal) ↔
       Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField := by
-  have hS := algebraMap_mem_integers_of_mem_integralClosure k F P'
-  -- `𝒪'_P` is Dedekind even when `F' / F` is inseparable.
-  have : IsDedekindDomain (integralClosure (P'.restrict k F).integers F') :=
-    TauCeti.integralClosure.isDedekindDomain _ F F'
-  have : (centerIntegralClosure k F P').asIdeal.IsMaximal :=
-    (centerIntegralClosure k F P').isPrime.isMaximal (centerIntegralClosure k F P').ne_bot
-  let _ : Field ((P'.restrict k F).integers ⧸
-      IsLocalRing.maximalIdeal (P'.restrict k F).integers) := Ideal.Quotient.field _
-  let _ : Field (integralClosure (P'.restrict k F).integers F' ⧸
-      (centerIntegralClosure k F P').asIdeal) := Ideal.Quotient.field _
-  -- The residue ring of `𝒪_P` is by definition the residue field of `P`.
-  let e₀ : ((P'.restrict k F).integers ⧸ IsLocalRing.maximalIdeal (P'.restrict k F).integers) ≃+*
-      (P'.restrict k F).ResidueField := RingEquiv.refl _
-  let e : (integralClosure (P'.restrict k F).integers F' ⧸
-      (centerIntegralClosure k F P').asIdeal) ≃+* P'.ResidueField :=
-    (Ideal.quotEquivOfEq (by rw [centerIntegralClosure_def])).trans
-      (P'.quotientRingEquivResidueField hS)
-  have he : (algebraMap (P'.restrict k F).ResidueField P'.ResidueField).comp e₀.toRingHom =
-      e.toRingHom.comp (algebraMap ((P'.restrict k F).integers ⧸
-        IsLocalRing.maximalIdeal (P'.restrict k F).integers) _) := by
-    refine Ideal.Quotient.ringHom_ext (RingHom.ext fun r ↦ ?_)
-    simp only [RingHom.comp_apply, Ideal.Quotient.algebraMap_mk_of_liesOver,
-      e, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.trans_apply,
-      Ideal.quotEquivOfEq_mk, quotientRingEquivResidueField_mk, residueRingHom_apply]
-    -- `e₀` is the identity and `Ideal.Quotient.mk` of the maximal ideal is the residue map, but
-    -- only after unfolding `IsLocalRing.ResidueField` to the quotient: `e₀` expects an argument
-    -- of the quotient type, so rewriting with `IsLocalRing.residue_def` under it gives an
-    -- ill-typed motive. `change` restates the left side at the residue-field type instead.
-    change algebraMap _ _ (IsLocalRing.residue _ r) = _
-    rw [IsLocalRing.ResidueField.algebraMap_residue]
-    exact congrArg _ (Subtype.ext (by simp [IsScalarTower.algebraMap_apply _ F F']))
-  exact Algebra.IsSeparable.iff_of_equiv_equiv e₀ e he
+  let O := (P'.restrict k F).integers
+  let q := (centerIntegralClosure k F P').asIdeal
+  -- `𝒪'_P` is Dedekind even when `F' / F` is inseparable, so the centre is maximal.
+  have : IsDedekindDomain (integralClosure O F') := TauCeti.integralClosure.isDedekindDomain _ F F'
+  let _ := algebraIntegralClosureIntegers k F P'
+  have := isScalarTower_integralClosure_integers k F P'
+  have : IsScalarTower O (integralClosure O F') P'.integers :=
+    IsScalarTower.to₁₂₃ O (integralClosure O F') P'.integers F'
+  have : IsLocalization.AtPrime P'.integers (centerIntegralClosure k F P').asIdeal := by
+    rw [centerIntegralClosure_def]
+    exact P'.isLocalization_integers_center (algebraMap_mem_integers_of_mem_integralClosure k F P')
+  -- `𝒪_{P'}` is the localization of `𝒪'_P` at its centre, compatibly with `𝒪_P`.
+  let e : Localization.AtPrime q ≃ₐ[O] P'.integers :=
+    (IsLocalization.algEquiv q.primeCompl (Localization.AtPrime q) P'.integers).restrictScalars O
+  have := Localization.AtPrime.isLocalHom_algebraMap_of_liesOver (R := O) q
+  rw [Ideal.isSeparable_quotient_iff_residueField]
+  exact AlgEquiv.Algebra.isSeparable_iff (IsLocalRing.ResidueField.mapAlgEquiv' e)
 
 variable [Algebra.IsSeparable F F']
 

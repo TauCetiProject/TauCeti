@@ -26,6 +26,7 @@ import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Invertible
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
+import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.RingTheory.Kaehler.BaseChange
 import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
@@ -663,7 +664,7 @@ private theorem exists_finite_stalkKaehlerDifferential_and_ramificationIdeal
     have := Scheme.Modules.finite_sections_of_isAffineOpen (cokernel (cotangentMap R f)) U hU
     Module.Finite.equiv (cotangentCokernelSectionsEquiv R f ⟨V, hV⟩ ⟨U, hU⟩ hUV).symm
   have : Module.Finite (X.presheaf.stalk x) Ω[X.presheaf.stalk x⁄A] :=
-    .equiv (KaehlerDifferential.isBaseChange_of_formallyEtale A B (X.presheaf.stalk x)).equiv
+    (KaehlerDifferential.isBaseChange_of_formallyEtale A B (X.presheaf.stalk x)).finite
   have : Module.Finite (X.presheaf.stalk x) Ω[X.presheaf.stalk x⁄Y.presheaf.stalk y] :=
     .equiv (KaehlerDifferential.equivOfFormallyUnramifiedBase A (Y.presheaf.stalk y) _)
   refine ⟨inferInstance, ?_⟩

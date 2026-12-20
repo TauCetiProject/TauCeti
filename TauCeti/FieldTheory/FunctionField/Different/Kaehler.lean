@@ -79,7 +79,6 @@ theorem fittingIdeal_kaehlerDifferential_integers_eq_maximalIdeal_pow (P' : Plac
     rw [centerIntegralClosure_def]
     exact P'.isLocalization_integers_center
       (algebraMap_mem_integers_of_mem_integralClosure k F P')
-  have : q.asIdeal.IsMaximal := q.isPrime.isMaximal q.ne_bot
   have : Algebra.IsSeparable (O ⧸ maximalIdeal O) (B ⧸ q.asIdeal) :=
     (isSeparable_quotient_centerIntegralClosure_iff k F P').mpr ‹_›
   have : Algebra.FormallyEtale B P'.integers := .of_isLocalization q.asIdeal.primeCompl
