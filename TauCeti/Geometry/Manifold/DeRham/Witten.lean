@@ -64,6 +64,7 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.wittenCohomologyIso`: the cohomology of `d_t` is de Rham cohomology.
 * `TauCeti.exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms`: `α` is `d_t`-exact
   exactly when `e^{t f} α` is exact.
+* `TauCeti.expSMulEquiv_mem_closedForms_iff`: `e^{t f} α` is closed exactly when `d_t α = 0`.
 * `TauCeti.wittenExtDerivₗ_apply_eq_zero_iff_exists_eq_smul`: on a preconnected manifold,
   `d_t g = 0` exactly when `g` is a constant multiple of `e^{-t f}`.
 * `TauCeti.tsupport_expSMulEquiv`, `TauCeti.tsupport_wittenExtDerivₗ_subset`: multiplication by
@@ -199,6 +200,13 @@ theorem exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms (f : C^∞�
   · rintro ⟨h, hh⟩
     refine ⟨expSMulEquiv k f (-t) h, (expSMulEquiv (k + 1) f t).injective ?_⟩
     rw [expSMulEquiv_wittenExtDerivₗ, ← expSMulEquiv_symm, LinearEquiv.apply_symm_apply, hh]
+
+/-- **Witten-closed forms are the `e^{-t f}`-multiples of closed forms**: `e^{t f} α` is closed
+exactly when `d_t α = 0`. -/
+theorem expSMulEquiv_mem_closedForms_iff (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (α : SmoothForm I M ℝ k) :
+    expSMulEquiv k f t α ∈ closedForms I M k ↔ wittenExtDerivₗ f t k α = 0 := by
+  rw [mem_closedForms_iff_mextDerivₗ_eq_zero, ← expSMulEquiv_wittenExtDerivₗ,
+    LinearEquiv.map_eq_zero_iff]
 
 /-- **The Witten differential is the local operator `d_t φ = dφ + t df ∧ φ`.** The degree
 `0 + 1 + k` of `df ∧ φ` is identified with `k + 1` by `Fin.cast`. -/
