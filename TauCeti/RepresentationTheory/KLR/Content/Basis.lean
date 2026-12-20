@@ -42,24 +42,38 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
   (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w)
 
-include hω hprod in
-/-- Normal forms of a fixed content are independent in the corresponding central corner. -/
-theorem linearIndependent_contentNormalForm :
+/-- Normal forms of a fixed content are independent in the corresponding central corner,
+with reduced expressions allowed to depend on the source sequence. -/
+theorem linearIndependent_contentNormalForm
+    (ω : {i : Fin n → I // content i = ν} →
+      Equiv.Perm (Fin n) → List (Fin (n - 1)))
+    (hω : ∀ i w, (permCoxeterSystem n).IsReduced (ω i w))
+    (hprod : ∀ i w, (permCoxeterSystem n).wordProd (ω i w) = w) :
     LinearIndependent k (fun x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) ×
       {i : Fin n → I // content i = ν} =>
-        contentNormalForm (P := P) ν (ω x.1) x.2.1 x.2.2) := by
+        contentNormalForm (P := P) ν (ω x.2.2 x.1) x.2.1 x.2.2) := by
   let idx : (Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × {i : Fin n → I // content i = ν}) →
       (Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) :=
-    fun x => (x.1, x.2.1, x.2.2.val)
-  have hinj : Function.Injective idx := by
-    intro x z h
-    simp only [idx, Prod.mk.injEq] at h
-    exact Prod.ext h.1 (Prod.ext h.2.1 (Subtype.ext h.2.2))
+    Prod.map id (Prod.map id Subtype.val)
+  have hinj : Function.Injective idx :=
+    Function.injective_id.prodMap (Function.injective_id.prodMap Subtype.val_injective)
+  let ω' (i : Fin n → I) (w : Equiv.Perm (Fin n)) :=
+    if hi : content i = ν then ω ⟨i, hi⟩ w else (permCoxeterSystem n).reducedWord w
+  have hω' i w : (permCoxeterSystem n).IsReduced (ω' i w) := by
+    dsimp [ω']; split
+    · exact hω _ _
+    · exact (permCoxeterSystem n).isReduced_reducedWord w
+  have hprod' i w : (permCoxeterSystem n).wordProd (ω' i w) = w := by
+    dsimp [ω']; split
+    · exact hprod _ _
+    · exact (permCoxeterSystem n).wordProd_reducedWord w
   apply LinearIndependent.of_comp (isIdempotentElem_contentIdempotent
     (P := P) (n := n) ν).cornerValLinearMap
-  simpa only [Function.comp_def, IsIdempotentElem.cornerValLinearMap_apply,
-    val_contentNormalForm, idx] using
-    (linearIndependent_psi_mul_monomial_mul_e P n ω hω hprod).comp idx hinj
+  have h := (linearIndependent_psi_mul_monomial_mul_e P n ω' hω' hprod').comp idx hinj
+  convert h using 1
+  funext x
+  simp only [Function.comp_def, IsIdempotentElem.cornerValLinearMap_apply,
+    val_contentNormalForm, idx, Prod.map, id_eq, ω', x.2.2.property, dite_eq_left]
 
 /-- The quiver Hecke basis restricted to a prescribed content is a basis of its central
 corner, for any choice of reduced expressions. -/
@@ -67,7 +81,8 @@ def contentBasisOfReducedWords :
     Module.Basis (Equiv.Perm (Fin n) × (Fin n →₀ ℕ) ×
       {i : Fin n → I // content i = ν}) k
       (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner :=
-  Module.Basis.mk (linearIndependent_contentNormalForm P n ν ω hω hprod)
+  Module.Basis.mk (linearIndependent_contentNormalForm P n ν (fun _ => ω)
+    (fun _ => hω) (fun _ => hprod))
     (span_range_contentNormalForm_eq_top (P := P) ν ω hω hprod).ge
 
 /-- A content-corner basis vector is the corresponding normal form. -/
@@ -94,28 +109,6 @@ open QuiverHeckeAlgebra
 variable {I k : Type*} [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (ν : I →₀ ℕ)
 
-/-- Fixed-content sequences are equivalently sequences in their finite support with the
-restricted multiplicities. Keep the original strand type to avoid casts in normal forms. -/
-private def supportSeqEquiv :
-    Seq ν ≃ {i : Fin ν.degree → ν.support // content i = ν.subtypeDomain (· ∈ ν.support)} where
-  toFun i := ⟨fun r => ⟨i r, i.apply_mem_support r⟩, by
-    ext c
-    simpa only [content_apply, Finsupp.subtypeDomain_apply, Subtype.ext_iff] using
-      i.card_filter_apply_eq c.val⟩
-  invFun j := Seq.ofContent (Subtype.val ∘ j.val) (by
-    have h := content_comp (Subtype.val : ν.support → I) j.val
-    rw [j.property] at h
-    exact h.trans (ν.mapDomain_subtypeDomain_of_support_subset _ (fun _ h => h)))
-  left_inv i := by
-    apply Seq.ext
-    intro r
-    simp only [Seq.coe_ofContent, Function.comp_apply]
-  right_inv j := by
-    apply Subtype.ext
-    funext r
-    apply Subtype.ext
-    simp only [Seq.coe_ofContent, Function.comp_apply]
-
 /-- **The basis theorem for arbitrary colours.** The basis of `R(ν)` is indexed by a
 permutation, a dot exponent vector and a colour sequence of content `ν`. The chosen reduced
 expressions are unrestricted beyond reducedness and their permutation products. -/
@@ -127,7 +120,7 @@ def basisOfReducedWords
       (ContentQuiverHeckeAlgebra P ν) :=
   (contentBasisOfReducedWords (P.restrict (Function.Embedding.subtype (· ∈ ν.support)))
     ν.degree (ν.subtypeDomain (· ∈ ν.support)) ω hω hprod).reindex
-      (Equiv.prodCongr (Equiv.refl _) (Equiv.prodCongr (Equiv.refl _) (supportSeqEquiv ν).symm))
+      (Equiv.prodCongr (Equiv.refl _) (Equiv.prodCongr (Equiv.refl _) (Seq.supportSeqEquiv ν).symm))
 
 /-- In the finite-support presentation, a basis vector is the crossing word followed by
 its dot monomial and the idempotent of its support-valued source sequence. -/
@@ -141,7 +134,7 @@ theorem val_basisOfReducedWords_apply
       ((ω x.1).map psi).prod * orderedProdEval y
         (MvPolynomial.monomial x.2.1 (1 : k)) *
           e (fun r => (⟨x.2.2 r, x.2.2.apply_mem_support r⟩ : ν.support)) := by
-  simp [basisOfReducedWords, supportSeqEquiv]
+  simp [basisOfReducedWords]
 
 end ContentQuiverHeckeAlgebra
 

@@ -81,42 +81,37 @@ theorem polynomialRepresentation_psi_prod_mul_orderedProdEval_mul_e
 variable {F hF}
 
 private theorem linearIndependent_polynomialRepresentation_normalForm [ordI : LinearOrder I]
-    (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
-    (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
-    (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w) :
+    (ω : (Fin n → I) → Equiv.Perm (Fin n) → List (Fin (n - 1)))
+    (hω : ∀ i w, (permCoxeterSystem n).IsReduced (ω i w))
+    (hprod : ∀ i w, (permCoxeterSystem n).wordProd (ω i w) = w) :
     LinearIndependent k (fun x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) =>
       polynomialRepresentation P n P.crossingFactor (fun i j _ =>
         P.crossingFactor_mul_rename_swap i j)
-        (((ω x.1).map psi).prod * orderedProdEval y (monomial x.2.1 (1 : k)) * e x.2.2)) := by
+        (((ω x.2.2 x.1).map psi).prod * orderedProdEval y (monomial x.2.1 (1 : k)) * e x.2.2)) := by
   let idx : (Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) →
       (Σ _ : Fin n → I, Σ _ : Equiv.Perm (Fin n), Fin n →₀ ℕ) :=
     fun x => ⟨x.2.2, x.1, x.2.1⟩
-  have hinj : Function.Injective idx := by
-    intro x z h
-    cases x
-    cases z
-    have := (by simpa only [idx, Sigma.mk.inj_iff, heq_eq_eq] using h)
-    grind
-  have h := (P.linearIndependent_polynomialCrossingWordTerm (fun _ => ω)
-    (fun _ => hω) (fun _ => hprod)).comp idx hinj
+  have hinj : Function.Injective idx :=
+    Function.LeftInverse.injective (g := fun y => (y.2.1, y.2.2, y.1)) (fun _ => rfl)
+  have h := (P.linearIndependent_polynomialCrossingWordTerm ω hω hprod).comp idx hinj
   -- The operator theorem uses the equality decision induced by the colour order.
   rw [Subsingleton.elim ordI.toDecidableEq decI] at h
   convert h using 1
   funext x
   simpa only [Function.comp_apply, idx] using
     polynomialRepresentation_psi_prod_mul_orderedProdEval_mul_e P n P.crossingFactor
-      (fun i j _ => P.crossingFactor_mul_rename_swap i j) (ω x.1) x.2.2
+      (fun i j _ => P.crossingFactor_mul_rename_swap i j) (ω x.2.2 x.1) x.2.2
       (monomial x.2.1 (1 : k))
 
 /-- **The independence half of the quiver Hecke basis theorem.** For every choice of reduced
-expressions, the crossing-dot-idempotent normal forms are independent over the coefficient
-ring. No domain or homogeneity assumption is needed. -/
+expressions depending on the source sequence, the crossing-dot-idempotent normal forms are
+independent over the coefficient ring. No domain or homogeneity assumption is needed. -/
 theorem linearIndependent_psi_mul_monomial_mul_e
-    (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
-    (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
-    (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w) :
+    (ω : (Fin n → I) → Equiv.Perm (Fin n) → List (Fin (n - 1)))
+    (hω : ∀ i w, (permCoxeterSystem n).IsReduced (ω i w))
+    (hprod : ∀ i w, (permCoxeterSystem n).wordProd (ω i w) = w) :
     LinearIndependent k (fun x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) =>
-      ((ω x.1).map (psi (P := P))).prod *
+      ((ω x.2.2 x.1).map (psi (P := P))).prod *
         orderedProdEval y (monomial x.2.1 (1 : k)) * e x.2.2) := by
   let : LinearOrder I := IsWellOrder.linearOrder WellOrderingRel
   exact LinearIndependent.of_comp
@@ -131,7 +126,8 @@ def basisOfReducedWords (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
     (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w) :
     Module.Basis (Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) k
       (QuiverHeckeAlgebra P n) :=
-  Module.Basis.mk (linearIndependent_psi_mul_monomial_mul_e P n ω hω hprod)
+  Module.Basis.mk (linearIndependent_psi_mul_monomial_mul_e P n (fun _ => ω)
+    (fun _ => hω) (fun _ => hprod))
     (span_psi_mul_monomial_mul_e_eq_top (P := P) ω hω hprod).ge
 
 /-- A basis vector is its prescribed reduced crossing word, dot monomial and source
@@ -160,7 +156,9 @@ theorem polynomialRepresentation_crossingFactor_injective [LinearOrder I] :
       (fun i j _ => P.crossingFactor_mul_rename_swap i j)).toLinearMap)
     (span_psi_mul_monomial_mul_e_eq_top (permCoxeterSystem n).reducedWord
       (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord)
-    (linearIndependent_polynomialRepresentation_normalForm P n _
-      (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord)
+    (linearIndependent_polynomialRepresentation_normalForm P n
+      (fun _ => (permCoxeterSystem n).reducedWord)
+      (fun _ => (permCoxeterSystem n).isReduced_reducedWord)
+      (fun _ => (permCoxeterSystem n).wordProd_reducedWord))
 
 end TauCeti.KLR.QuiverHeckeAlgebra
