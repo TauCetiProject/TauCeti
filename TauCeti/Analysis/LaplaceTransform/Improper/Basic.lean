@@ -41,6 +41,9 @@ convention, and they would converge.
 
 * `TauCeti.hasLaplace_iff_hasImproperLaplace_and_integrableOn`: the absolutely convergent transform
   is the improper transform together with absolute convergence.
+* `TauCeti.HasImproperLaplace.improperLaplace_eq`,
+  `TauCeti.improperLaplace_of_not_improperLaplaceConvergent`: the value of `improperLaplace` where
+  the integral converges, and `0` where it diverges.
 * `TauCeti.HasImproperLaplace.exists_hasLaplace_primitive`: the representation of the improper
   transform at `s` through the absolutely convergent transform of `φ` at `s - s₀`.
 * `TauCeti.ImproperLaplaceConvergent.of_re_lt`: convergence at `s₀` gives convergence at every `s`
@@ -105,6 +108,8 @@ structure HasImproperLaplace [CompleteSpace E] (f : ℝ → E) (s : ℂ) (F : E)
   /-- The truncated Laplace integrals tend to the value of the improper transform. -/
   tendsto : Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t) atTop (𝓝 F)
 
+attribute [grind →] HasImproperLaplace.locallyIntegrableOn HasImproperLaplace.tendsto
+
 /-- The improper Laplace integral of `f` converges at `s`. -/
 def ImproperLaplaceConvergent [CompleteSpace E] (f : ℝ → E) (s : ℂ) : Prop :=
   ∃ F : E, HasImproperLaplace f s F
@@ -128,6 +133,7 @@ theorem hasImproperLaplace_iff :
   ⟨fun h ↦ ⟨h.locallyIntegrableOn, h.tendsto⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- The value of a convergent improper Laplace integral is unique. -/
+@[grind →]
 theorem HasImproperLaplace.unique (hF : HasImproperLaplace f s F)
     (hG : HasImproperLaplace f s G) : F = G :=
   tendsto_nhds_unique hF.tendsto hG.tendsto
@@ -138,6 +144,7 @@ theorem improperLaplaceConvergent_iff :
   Iff.rfl
 
 /-- An improper Laplace integral with a value converges. -/
+@[grind →]
 theorem HasImproperLaplace.improperLaplaceConvergent (h : HasImproperLaplace f s F) :
     ImproperLaplaceConvergent f s :=
   ⟨F, h⟩
@@ -151,12 +158,20 @@ theorem improperLaplace_def (f : ℝ → E) (s : ℂ) :
   rfl
 
 /-- The value of `improperLaplace` at a point of convergence. -/
+@[grind →]
 theorem HasImproperLaplace.improperLaplace_eq (h : HasImproperLaplace f s F) :
     improperLaplace f s = F := by
   rw [improperLaplace_def, ite_eq_left ⟨F, h⟩]
   exact h.tendsto.limUnder_eq
 
+/-- Where the improper Laplace integral diverges, `improperLaplace` is `0`. -/
+@[simp]
+theorem improperLaplace_of_not_improperLaplaceConvergent (h : ¬ ImproperLaplaceConvergent f s) :
+    improperLaplace f s = 0 := by
+  rw [improperLaplace_def, ite_eq_right h]
+
 /-- Where the improper Laplace integral converges, `improperLaplace` is its value. -/
+@[grind →]
 theorem ImproperLaplaceConvergent.hasImproperLaplace (h : ImproperLaplaceConvergent f s) :
     HasImproperLaplace f s (improperLaplace f s) := by
   obtain ⟨F, hF⟩ := h
@@ -186,18 +201,24 @@ theorem HasImproperLaplace.add (hf : HasImproperLaplace f s F) (hg : HasImproper
     (intervalIntegrable_cexp_neg_mul_smul_of_locallyIntegrableOn hf.locallyIntegrableOn s hT)
     (intervalIntegrable_cexp_neg_mul_smul_of_locallyIntegrableOn hg.locallyIntegrableOn s hT)).symm
 
-/-- Homogeneity of the improper Laplace transform. -/
-theorem HasImproperLaplace.const_smul (hf : HasImproperLaplace f s F) (c : ℂ) :
+/-- Homogeneity of the improper Laplace transform, for scalars in any normed ring `R` acting
+boundedly on `E` and commuting with the action of `ℂ`. -/
+theorem HasImproperLaplace.const_smul {R : Type*} [NormedRing R] [Module R E] [IsBoundedSMul R E]
+    [SMulCommClass ℂ R E] (hf : HasImproperLaplace f s F) (c : R) :
     HasImproperLaplace (c • f) s (c • F) := by
-  refine ⟨hf.locallyIntegrableOn.continuousOn_smul isClosed_Ici.isLocallyClosed
-    continuousOn_const, ?_⟩
-  simpa only [Pi.smul_apply, smul_comm _ c, intervalIntegral.integral_smul] using
-    hf.tendsto.const_smul c
+  have : SMulCommClass ℝ R E := ⟨fun r c x ↦
+    (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r x).symm⟩
+  refine ⟨fun x hx ↦ (hf.locallyIntegrableOn x hx).smul c, (hf.tendsto.const_smul c).congr' ?_⟩
+  filter_upwards [eventually_ge_atTop 0] with T hT
+  have hint := (intervalIntegrable_iff_integrableOn_Ioc_of_le hT).mp
+    (intervalIntegrable_cexp_neg_mul_smul_of_locallyIntegrableOn hf.locallyIntegrableOn s hT)
+  simp only [intervalIntegral.integral_of_le hT, Pi.smul_apply, smul_comm _ c]
+  exact (hint.integral_smul c).symm
 
 /-- The improper Laplace transform of `-f`. -/
 theorem HasImproperLaplace.neg (hf : HasImproperLaplace f s F) :
     HasImproperLaplace (-f) s (-F) := by
-  simpa only [neg_one_smul] using hf.const_smul (-1)
+  simpa only [neg_one_smul] using hf.const_smul (-1 : ℂ)
 
 /-- The improper Laplace transform of a difference. -/
 theorem HasImproperLaplace.sub (hf : HasImproperLaplace f s F) (hg : HasImproperLaplace g s G) :
@@ -207,6 +228,7 @@ theorem HasImproperLaplace.sub (hf : HasImproperLaplace f s F) (hg : HasImproper
 /-! ### Comparison with the absolutely convergent transform -/
 
 /-- An absolutely convergent Laplace transform is an improper one, with the same value. -/
+@[grind ←]
 theorem HasLaplace.hasImproperLaplace (h : HasLaplace f s F) : HasImproperLaplace f s F := by
   refine ⟨?_, h.integral_eq ▸ intervalIntegral_tendsto_integral_Ioi 0 h.integrable tendsto_id⟩
   refine (((integrableOn_Ici_iff_integrableOn_Ioi).mpr h.integrable).locallyIntegrableOn
@@ -273,8 +295,8 @@ theorem HasImproperLaplace.exists_hasLaplace_primitive (h : HasImproperLaplace f
   rw [hφ0, sub_zero] at hparts
   rw [← hparts]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  rw [smul_smul, ← Complex.exp_add]
-  ring_nf
+  have hexp_add : -(s - s₀) * t + -s₀ * t = -s * t := by ring
+  simp only [smul_smul, ← Complex.exp_add, hexp_add]
 
 /-- **Convergence persists to the right**: if the improper Laplace integral of `f` converges at
 `s₀`, it converges at every `s` with `Re s > Re s₀`. -/

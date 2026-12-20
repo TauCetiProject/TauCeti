@@ -164,7 +164,7 @@ theorem ImproperLaplaceConvergent.integrableOn_of_nonneg {f : ℝ → ℝ}
     IntegrableOn (fun t : ℝ ↦ cexp (-(x : ℂ) * t) • (f t : ℂ)) (Ioi 0) := by
   obtain ⟨F, hF⟩ := improperLaplaceConvergent_iff.mp h
   have hreal (t : ℝ) : cexp (-(x : ℂ) * t) • (f t : ℂ) = ((Real.exp (-x * t) * f t : ℝ) : ℂ) := by
-    rw [smul_eq_mul, ofReal_mul, ofReal_exp, ofReal_mul, ofReal_neg]
+    simp
   refine integrableOn_Ioi_of_intervalIntegral_norm_tendsto ‖F‖ 0 (fun T ↦ ?_) tendsto_id
     (hF.tendsto.norm.congr' ?_)
   · rcases le_total T 0 with hT | hT
