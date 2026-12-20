@@ -143,7 +143,6 @@ theorem exists_notMem_isStandardSyntomicOfRelativeDimension_localization_away [M
   obtain ⟨g', hg'q, ι', σ', _, _, P', hP'⟩ :=
     Algebra.Presentation.exists_presentation_localizationAway_of_fiber P hP q'
   let B := Localization.Away g'
-  have : Module.Flat R B := .trans R A' B
   have hB : Algebra.IsStandardSyntomicOfRelativeDimension n R B :=
     P'.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_fiber_le hP' fun p₁ _ _ ↦
       ringKrullDim_le_of_locally_isStandardSyntomicOfRelativeDimension

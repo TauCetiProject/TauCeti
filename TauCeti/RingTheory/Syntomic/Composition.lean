@@ -42,9 +42,6 @@ variable {n m : ℕ} {R : Type u} {S : Type v} {T : Type w}
 theorem trans [hS : IsStandardSyntomicOfRelativeDimension n R S]
     [hT : IsStandardSyntomicOfRelativeDimension m S T] :
     IsStandardSyntomicOfRelativeDimension (n + m) R T := by
-  have := hS.flat
-  have := hT.flat
-  have : Module.Flat R T := .trans R S T
   obtain ⟨ι, σ, _, _, P, hP⟩ := hS.exists_presentation
   obtain ⟨ι', σ', _, _, Q, hQ⟩ := hT.exists_presentation
   have hcard : Nat.card (ι' ⊕ ι) = n + m + Nat.card (σ' ⊕ σ) := by

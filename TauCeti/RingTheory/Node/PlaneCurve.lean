@@ -13,7 +13,6 @@ import TauCeti.RingTheory.Extension.Presentation.Basic
 import TauCeti.RingTheory.Smooth.Jacobian
 import Mathlib.RingTheory.Etale.Kaehler
 import Mathlib.RingTheory.Kaehler.Polynomial
-import Mathlib.RingTheory.Localization.Algebra
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 
 /-!

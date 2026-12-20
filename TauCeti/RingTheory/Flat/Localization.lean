@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.RingHom.Flat
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.Tensor
-import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Localization.Module.TensorProduct
 
@@ -178,19 +177,13 @@ theorem localization_atPrime_tensorProduct {R' : Type*} [CommSemiring R'] [Algeb
     Module.Flat R' (Localization.AtPrime q) := by
   let q₀ := q.comap (Algebra.TensorProduct.includeRight : S →ₐ[R] R' ⊗[R] S).toRingHom
   let L := Localization.AtPrime q₀
-  let f : R' ⊗[R] S →ₐ[R'] R' ⊗[R] L :=
-    Algebra.TensorProduct.map (.id R' R') (IsScalarTower.toAlgHom R S L)
-  let : Algebra (R' ⊗[R] S) (R' ⊗[R] L) := f.toRingHom.toAlgebra
-  have : IsScalarTower R' (R' ⊗[R] S) (R' ⊗[R] L) := .of_algebraMap_eq' f.comp_algebraMap.symm
-  have hloc : IsLocalization (q₀.primeCompl.map
-      (Algebra.TensorProduct.includeRight (R := R) (A := R'))) (R' ⊗[R] L) :=
-    IsLocalization.tensorProduct_tensorProduct_right R R' q₀.primeCompl L <| by
-      ext x
-      simp [RingHom.algebraMap_toAlgebra, f]
-  have hle : q₀.primeCompl.map (Algebra.TensorProduct.includeRight (R := R) (A := R')) ≤
-      q.primeCompl := by
+  let M := q₀.primeCompl.map (Algebra.TensorProduct.includeRight (R := R) (A := R'))
+  have : Module.Flat R' (Localization M) := .of_linearEquiv
+    (IsLocalization.tensorProductEquivOfMapIncludeRight R R' q₀.primeCompl L
+      (Localization M)).symm.toLinearEquiv
+  have hle : M ≤ q.primeCompl := by
     rintro _ ⟨x, hx, rfl⟩
     exact hx
-  exact of_isLocalization_of_le hle (R' ⊗[R] L) (Localization.AtPrime q)
+  exact of_isLocalization_of_le hle (Localization M) (Localization.AtPrime q)
 
 end Module.Flat
