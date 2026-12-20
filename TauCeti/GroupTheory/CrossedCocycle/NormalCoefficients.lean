@@ -130,19 +130,17 @@ def continuousLiftEquiv (hφ : Continuous φ) :
       ((MulAut.conjNormal : E →* MulAut K).comp φ)
       (Subgroup.continuous_conjNormal_comp K φ hφ) ≃
       {ψ : Γ →* E //
-        (QuotientGroup.mk' K).comp ψ = (QuotientGroup.mk' K).comp φ ∧ Continuous ψ} where
-  toFun c := ⟨(liftEquiv K φ c.val).val, (liftEquiv K φ c.val).property,
-    (continuous_liftEquiv_iff K φ hφ c.val).mpr
-      ((CrossedCocycle.mem_continuousSubMulAction _).mp c.property)⟩
-  invFun ψ := ⟨(liftEquiv K φ).symm ⟨ψ.val, ψ.property.1⟩,
-    (CrossedCocycle.mem_continuousSubMulAction _).mpr <|
-      (continuous_liftEquiv_iff K φ hφ _).mp (by
-        simpa only [Equiv.apply_symm_apply] using ψ.property.2)⟩
-  left_inv c := Subtype.ext ((liftEquiv K φ).symm_apply_apply c.val)
-  right_inv ψ := by
-    have h := (liftEquiv K φ).apply_symm_apply ⟨ψ.val, ψ.property.1⟩
-    have hh := congrArg Subtype.val h
-    exact Subtype.ext hh
+        (QuotientGroup.mk' K).comp ψ = (QuotientGroup.mk' K).comp φ ∧ Continuous ψ} :=
+  ((liftEquiv K φ).subtypeEquiv
+    (p := fun c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut K).comp φ) ↦
+      c ∈ CrossedCocycle.continuousSubMulAction
+        ((MulAut.conjNormal : E →* MulAut K).comp φ)
+        (Subgroup.continuous_conjNormal_comp K φ hφ))
+    (q := fun ψ : {ψ : Γ →* E //
+      (QuotientGroup.mk' K).comp ψ = (QuotientGroup.mk' K).comp φ} ↦ Continuous ψ.val)
+    (fun c ↦ (CrossedCocycle.mem_continuousSubMulAction _).trans
+      (continuous_liftEquiv_iff K φ hφ c).symm)).trans
+      (Equiv.subtypeSubtypeEquivSubtypeInter _ (fun ψ : Γ →* E ↦ Continuous ψ))
 
 /-- Evaluate the continuous lift on an element of the source. -/
 @[simp]
@@ -188,8 +186,8 @@ variable [TopologicalSpace Γ] [TopologicalSpace E] [IsTopologicalGroup E]
 variable (φ : Γ →* E) (α : E →* Q) (π : Γ →* Q)
 
 
-/-- Choosing a continuous lift identifies continuous lifts of `π` with kernel-valued
-crossed cocycles. Neither `π` nor the chosen lift has to be surjective. -/
+/-- Choosing a continuous lift identifies continuous lifts of `π` with continuous
+kernel-valued crossed cocycles. Neither `π` nor the chosen lift has to be surjective. -/
 def continuousLiftEquiv (hφ : Continuous φ) (hπ : α.comp φ = π) :
     CrossedCocycle.continuousSubMulAction
       ((MulAut.conjNormal : E →* MulAut α.ker).comp φ)

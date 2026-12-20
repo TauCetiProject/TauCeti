@@ -79,9 +79,8 @@ theorem continuous_conjNormal_comp {E X : Type*} [Group E] [TopologicalSpace E]
     (f : X → E) (hf : Continuous f) (k : K) :
     Continuous fun x ↦ (MulAut.conjNormal : E →* MulAut K) (f x) k := by
   apply continuous_induced_rng.2
-  refine ((hf.mul (continuous_const (y := (k : E)))).mul hf.inv).congr ?_
-  intro x
-  simp only [Function.comp_apply, MulAut.conjNormal_apply, Pi.mul_apply, Pi.inv_apply]
+  simpa only [Function.comp_def, MulAut.conjNormal_apply] using
+    (IsTopologicalGroup.continuous_conj' (k : E)).comp hf
 
 variable [SeparatelyContinuousMul G]
 
