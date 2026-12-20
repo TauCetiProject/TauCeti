@@ -96,7 +96,8 @@ theorem exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit [FiniteDimension
       (aeval (b.familyCoordinates y)).mapMatrix P = 0 := by
     ext i j
     refine hx (P i j) ?_
-    rintro _ ⟨e, rfl⟩
+    intro z hz
+    obtain ⟨e, rfl⟩ := (ρ.mem_conjugationOrbit b).mp hz
     exact congrFun₂ (hP e) i j
   have key' (P Q : Matrix ι ι (MvPolynomial (G × ι × ι) k))
       (hPQ : ∀ e, (aeval (b.familyCoordinates (c e))).mapMatrix P =
@@ -129,7 +130,8 @@ theorem exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit [FiniteDimension
       exact (Polynomial.coeff_map _ _).symm.trans
         (congrArg (fun q : Polynomial k ↦ q.coeff m) (Matrix.charpoly_map _ _).symm)
     have h := hx ((genericMatrix k ι g).charpoly.coeff m - C ((ρ g).charpoly.coeff m)) (by
-      rintro _ ⟨e, rfl⟩
+      intro z hz
+      obtain ⟨e, rfl⟩ := (ρ.mem_conjugationOrbit b).mp hz
       rw [map_sub, hchar, aeval_C, sub_eq_zero]
       exact congrArg (fun q : Polynomial k ↦ q.coeff m) (LinearEquiv.charpoly_conj e (ρ g)))
     rw [map_sub, hchar, aeval_C, sub_eq_zero] at h
@@ -162,7 +164,7 @@ theorem familyCoordinates_sub_mul_add_mul_mem_zeroLocus_vanishingIdeal_conjugati
     module
   have hconj (g : G) : e.conjAlgEquiv k (ρ g) = ρ g - p * ρ g + ρ g * p + t • D g := by
     rw [he, hdg, mul_assoc, hd _ _ (mul_inv_cancel₀ ht), mul_one]
-  refine ⟨e, funext fun ⟨g, i, j⟩ ↦ ?_⟩
+  refine (ρ.mem_conjugationOrbit b).mpr ⟨e, funext fun ⟨g, i, j⟩ ↦ ?_⟩
   simp only [Module.Basis.familyCoordinates_apply, hconj, map_add, map_smul, Pi.add_apply,
     Pi.smul_apply, Matrix.add_apply, Matrix.smul_apply]
 
@@ -188,10 +190,10 @@ theorem isSemisimpleRepresentation_of_zeroLocus_vanishingIdeal_eq [Infinite k]
     ⟨Submodule.projection_apply_mem hW, fun _ ↦ Submodule.projection_apply_of_mem_left hW⟩
   have hpρ (g : G) : p * ρ g * p = ρ g * p :=
     (mul_assoc _ _ _).trans (hp.mem_invtSubmodule_iff.mp (hU g))
-  obtain ⟨e, he⟩ : _ ∈ ρ.conjugationOrbit b :=
-    hρ ▸
-      ρ.familyCoordinates_sub_mul_add_mul_mem_zeroLocus_vanishingIdeal_conjugationOrbit b
-        hp.isIdempotentElem.eq hpρ
+  have hmem := ρ.familyCoordinates_sub_mul_add_mul_mem_zeroLocus_vanishingIdeal_conjugationOrbit b
+    hp.isIdempotentElem.eq hpρ
+  rw [hρ] at hmem
+  obtain ⟨e, he⟩ := (ρ.mem_conjugationOrbit b).mp hmem
   have he (g : G) (v : V) : e (ρ g v) = ρ g (e v) - p (ρ g (e v)) + ρ g (p (e v)) := by
     simpa using
       LinearMap.congr_fun (congrFun (b.familyCoordinates.injective he) g) (e v)

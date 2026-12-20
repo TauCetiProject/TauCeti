@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.RingTheory.SimpleModule.Basic
-import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Projection.ProdEquiv
 
 /-!
