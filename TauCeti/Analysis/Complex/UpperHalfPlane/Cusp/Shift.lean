@@ -45,6 +45,25 @@ noncomputable section
 def atImInftyInStrip (h : ℝ) : Filter ℂ :=
   comap im atTop ⊓ 𝓟 (verticalClosedStrip 0 h)
 
+theorem atImInftyInStrip_def (h : ℝ) :
+    atImInftyInStrip h = comap im atTop ⊓ 𝓟 (verticalClosedStrip 0 h) :=
+  (rfl)
+
+/-- A set belongs to `atImInftyInStrip h` exactly when it contains every point of the closed
+strip `0 ≤ Re τ ≤ h` above some height. -/
+theorem mem_atImInftyInStrip_iff {h : ℝ} {s : Set ℂ} :
+    s ∈ atImInftyInStrip h ↔ ∃ A : ℝ, ∀ τ ∈ verticalClosedStrip 0 h, A ≤ τ.im → τ ∈ s := by
+  simp only [atImInftyInStrip_def, mem_inf_principal, (atTop_basis.comap im).mem_iff, true_and,
+    subset_def, mem_preimage, mem_Ici]
+  exact exists_congr fun A ↦ forall_congr' fun τ ↦ forall_comm
+
+/-- A map tends to `atImInftyInStrip h` exactly when its imaginary part tends to infinity and it
+eventually takes values in the closed strip `0 ≤ Re τ ≤ h`. -/
+theorem tendsto_atImInftyInStrip_iff {α : Type*} {l : Filter α} {f : α → ℂ} {h : ℝ} :
+    Tendsto f l (atImInftyInStrip h) ↔
+      Tendsto (fun x ↦ (f x).im) l atTop ∧ ∀ᶠ x in l, f x ∈ verticalClosedStrip 0 h := by
+  rw [atImInftyInStrip_def, tendsto_inf, tendsto_comap_iff, tendsto_principal, comp_def]
+
 /-- Eventually along `atImInftyInStrip h`, the imaginary part is at least any given `y`. -/
 theorem eventually_le_im_atImInftyInStrip (h y : ℝ) :
     ∀ᶠ τ in atImInftyInStrip h, y ≤ τ.im :=
@@ -58,11 +77,8 @@ theorem eventually_mem_verticalClosedStrip_atImInftyInStrip (h : ℝ) :
 /-- The upward imaginary axis tends to infinity inside the closed strip. -/
 theorem tendsto_I_mul_atTop_atImInftyInStrip {h : ℝ} (hh : 0 ≤ h) :
     Tendsto (fun y : ℝ ↦ I * y) atTop (atImInftyInStrip h) := by
-  refine tendsto_inf.2 ⟨tendsto_comap_iff.2 ?_, tendsto_principal.2 (.of_forall fun y ↦ ?_)⟩
-  · convert tendsto_id using 1
-    ext y
-    simp
-  · simp [verticalClosedStrip, hh]
+  refine tendsto_atImInftyInStrip_iff.2
+    ⟨tendsto_id.congr fun y ↦ by simp, .of_forall fun y ↦ by simp [verticalClosedStrip, hh]⟩
 
 /-- The filter `atImInftyInStrip h` is nontrivial for `0 ≤ h`. -/
 theorem neBot_atImInftyInStrip {h : ℝ} (hh : 0 ≤ h) : (atImInftyInStrip h).NeBot :=
@@ -135,12 +151,12 @@ theorem boundedAtFilter_qParam_mul_iff {h : ℝ} (hh : 0 < h) (s : ℂ) :
 
 /-- The pullback of a germ `g` by the width-`h` cusp coordinate, multiplied by the complex
 shift `Periodic.qParam h (r * τ) = exp (2 * π * I * r * τ / h)`. -/
-@[expose] def complexShiftCuspPullback (h : ℝ) (r : ℂ) (g : ℂ → ℂ) (τ : ℂ) : ℂ :=
+def complexShiftCuspPullback (h : ℝ) (r : ℂ) (g : ℂ → ℂ) (τ : ℂ) : ℂ :=
   Periodic.qParam h (r * τ) * g (Periodic.qParam h τ)
 
 @[simp] theorem complexShiftCuspPullback_apply (h : ℝ) (r : ℂ) (g : ℂ → ℂ) (τ : ℂ) :
     complexShiftCuspPullback h r g τ = Periodic.qParam h (r * τ) * g (Periodic.qParam h τ) :=
-  rfl
+  (rfl)
 
 /-- A germ of infinite meromorphic order pulls back to an eventually zero function. -/
 theorem complexShiftCuspPullback_eventuallyEq_zero {g : ℂ → ℂ}
@@ -170,9 +186,10 @@ private theorem exists_eventuallyEq_complexShiftCuspPullback {g : ℂ → ℂ}
   refine ⟨u, hu0, hu.meromorphicTrailingCoeffAt_of_ne_zero_of_eq_nhdsNE hu0 hgu,
     hu.continuousAt.tendsto.comp (hq.mono_right nhdsWithin_le_nhds), ?_⟩
   filter_upwards [hq.eventually hgu] with τ hτ
-  rw [complexShiftCuspPullback_apply, hτ, sub_zero, smul_eq_mul, ← mul_assoc, Periodic.qParam,
-    Periodic.qParam, Periodic.qParam, ← Complex.exp_intCast_mul, ← Complex.exp_add]
-  ring_nf
+  rw [complexShiftCuspPullback_apply, hτ, sub_zero, smul_eq_mul]
+  simp only [Periodic.qParam, ← Complex.exp_intCast_mul, ← mul_assoc, ← Complex.exp_add]
+  congr 2
+  ring
 
 /-- **Boundedness criterion.** A germ of finite order `n₀` has bounded shifted pullback inside
 the strip exactly when `0 ≤ Re (n₀ + r)`. -/
@@ -239,7 +256,9 @@ private theorem qParam_mul_I_mul_ofReal {h : ℝ} (hh : h ≠ 0) {s : ℂ} (hsre
       Complex.exp (-(2 * π * I * ((s.im / |s.im| * x : ℝ) : ℂ))) := by
   have hreal : ∀ y : ℝ, s * (I * (y : ℂ)) = ((-(s.im * y) : ℝ) : ℂ) := fun y ↦
     Complex.ext (by simp [hsre]) (by simp [hsre])
-  rw [hreal, Periodic.qParam, div_eq_iff (ofReal_ne_zero.2 hh) |>.mpr]
+  rw [hreal, Periodic.qParam]
+  congr 1
+  field_simp
   push_cast
   ring
 
@@ -299,14 +318,14 @@ theorem exists_tendsto_complexShiftCuspPullback_iff {g : ℂ → ℂ} (hg : Mero
   exact hu0 (h0.symm.trans (CharZero.eq_neg_self_iff.1 h1))
 
 /-- The coordinatewise shifted pullback `complexShiftCuspPullback h (r i) (g i)`. -/
-@[expose] def complexShiftCuspVector {ι : Type*} (h : ℝ) (r : ι → ℂ) (g : ι → ℂ → ℂ) (τ : ℂ) :
+def complexShiftCuspVector {ι : Type*} (h : ℝ) (r : ι → ℂ) (g : ι → ℂ → ℂ) (τ : ℂ) :
     ι → ℂ :=
   fun i ↦ complexShiftCuspPullback h (r i) (g i) τ
 
 @[simp] theorem complexShiftCuspVector_apply {ι : Type*} (h : ℝ) (r : ι → ℂ) (g : ι → ℂ → ℂ)
     (τ : ℂ) (i : ι) :
     complexShiftCuspVector h r g τ i = complexShiftCuspPullback h (r i) (g i) τ :=
-  rfl
+  (rfl)
 
 /-- Reduces a coordinatewise order condition at a germ of finite order `n` to the condition at
 `n`. -/
