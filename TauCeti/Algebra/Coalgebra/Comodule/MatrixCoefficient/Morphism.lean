@@ -91,8 +91,9 @@ theorem matrixCoefficientHom_apply (φ : Module.Dual R M) (m : M) :
   (rfl)
 
 /-- The counit recovers the functional from its matrix coefficient morphism. -/
-theorem counit_comp_matrixCoefficientHom {V : Type*} [AddCommMonoid V] [Module R V]
-    [Comodule R C V] (φ : Module.Dual R V) :
+@[simp↓]
+theorem _root_.Module.Dual.counit_comp_matrixCoefficientHom {V : Type*} [AddCommMonoid V]
+    [Module R V] [Comodule R C V] (φ : Module.Dual R V) :
     Coalgebra.counit (R := R) (A := C) ∘ₗ (matrixCoefficientHom (C := C) φ).toLinearMap = φ := by
   ext m
   rw [LinearMap.comp_apply, Hom.coe_toLinearMap, matrixCoefficientHom_apply,
@@ -174,7 +175,7 @@ theorem counit_baseChange_matrixCoefficientHom (φ : Module.Dual R M)
           (matrixCoefficientHom (C := C) φ).toLinearMap).baseChange A) z) := by
       simp only [LinearMap.baseChange_comp, LinearMap.coe_comp, Function.comp_apply]
     _ = (TensorProduct.AlgebraTensorModule.rid R A A)
-        (LinearMap.baseChange A φ z) := by rw [counit_comp_matrixCoefficientHom]
+        (LinearMap.baseChange A φ z) := by rw [Module.Dual.counit_comp_matrixCoefficientHom]
     _ = φ.baseChange A z := by
       simp only [Module.Dual.baseChange, LinearMap.compRight_apply,
         LinearMap.baseChangeHom_apply, LinearMap.coe_comp, Function.comp_apply,

@@ -104,11 +104,12 @@ theorem pairing_eq_pairing_range [Module.Flat R C]
         ⟨_, counit_comp_subtype_mem_semiInvariantFunctionals φ.property⟩ := by
   refine Eq.symm ((Φ.naturality hV _ _ m _).trans (congrArg _ (Subtype.ext ?_)))
   simp only [LinearMap.comp_assoc]
-  rw [← Hom.comp_toLinearMap, Hom.subtype_comp_codRestrict, counit_comp_matrixCoefficientHom]
+  rw [← Hom.comp_toLinearMap, Hom.subtype_comp_codRestrict,
+      Module.Dual.counit_comp_matrixCoefficientHom]
 
-/-- A semi-invariant functional of a finite comodule gives a finite range in the universe of the
-source. Every pairing reached through that functional is computed on this common range. -/
-theorem exists_pairing_eq_pairing_shrink_range [Module.Flat R C]
+/-- Compute the pairings on a common finite target in the source universe. The map `q` to this
+target is constant on the fibres of the matrix coefficient of `χ`. -/
+theorem exists_pairing_eq_pairing_of_comp_eq [Module.Flat R C]
     {P : FGComoduleCat.{u, v, w} R C → Prop} (Φ : f.SemiInvariantPairing g h M P)
     (hC : ∀ (U : FGComoduleCat.{u, v, w} R C) (i : Hom R C U C), Function.Injective i → P U)
     (T : FGComoduleCat.{u, v, w} R C) (χ : f.semiInvariantFunctionals h T) :
@@ -139,7 +140,8 @@ theorem exists_pairing_eq_pairing_shrink_range [Module.Flat R C]
   have hε : ε.val ∘ₗ q.toLinearMap = χ.val := by
     simp only [ε, q, Hom.comp_toLinearMap, transportInvHom_toLinearMap, transportToHom_toLinearMap,
       LinearMap.comp_assoc, LinearEquiv.symm_comp_assoc]
-    rw [← Hom.comp_toLinearMap, Hom.subtype_comp_codRestrict, counit_comp_matrixCoefficientHom]
+    rw [← Hom.comp_toLinearMap, Hom.subtype_comp_codRestrict,
+      Module.Dual.counit_comp_matrixCoefficientHom]
   refine ⟨U, hU, q, ε, ?_, ?_⟩
   · intro x y hxy
     have heq : r x = r y := Subtype.ext (by rw [hr, hr, hxy])
@@ -174,7 +176,7 @@ theorem pairing_eq_of_matrixCoefficient_eq [Module.Flat R C]
     -- linear maps LinearMap.fst and LinearMap.snd by definition.
     exact add_mem (Hom.comp_mem_semiInvariantFunctionals (prodFst : Hom R C VW V) φ.property)
       (Hom.comp_mem_semiInvariantFunctionals (prodSnd : Hom R C VW W) ψ.property)
-  obtain ⟨U, hU, q, ε, hq, hp⟩ := Φ.exists_pairing_eq_pairing_shrink_range hC VW ⟨χ, hχ⟩
+  obtain ⟨U, hU, q, ε, hq, hp⟩ := Φ.exists_pairing_eq_pairing_of_comp_eq hC VW ⟨χ, hχ⟩
   have hqij : (q.comp i) m = (q.comp j) n := by
     apply hq
     simp only [Hom.coe_toLinearMap]

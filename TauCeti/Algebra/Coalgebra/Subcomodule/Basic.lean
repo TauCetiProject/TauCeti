@@ -452,7 +452,7 @@ theorem range_toSubmodule (f : Hom R C M N) :
 as an `R`-module. -/
 instance range_finite (f : Hom R C M N) [Module.Finite R M] :
     Module.Finite R (Hom.range (R := R) (C := C) f) := by
-  change Module.Finite R (Hom.range (R := R) (C := C) f).toSubmodule
+  apply (Module.Finite.equiv_iff (Hom.range f).toSubmoduleEquiv).mpr
   rw [Hom.range_toSubmodule]
   infer_instance
 
