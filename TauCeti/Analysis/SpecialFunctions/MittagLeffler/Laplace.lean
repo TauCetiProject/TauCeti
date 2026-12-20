@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.MittagLeffler.Basic
+import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Gamma.ModulusProduct
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
@@ -78,17 +79,7 @@ private theorem hasLaplace_mittagLefflerTerm {α : ℝ} (hα : 0 ≤ α) {β : �
     simp only [add_re, mul_re, ofReal_re, natCast_re, ofReal_im, natCast_im, mul_zero, sub_zero]
     positivity
   have hΓ : Gamma (α * k + β) ≠ 0 := Gamma_ne_zero_of_re_pos hw
-  have hfun (t : ℝ) : cexp (-s * t) • (t : ℂ) ^ (α * k + β - 1) =
-      (t : ℂ) ^ (α * k + β - 1) * cexp (-(s * t)) := by
-    rw [smul_eq_mul, mul_comm, neg_mul]
-  have h : HasLaplace (fun t : ℝ ↦ (t : ℂ) ^ (α * k + β - 1)) s
-      (Gamma (α * k + β) * s ^ (-(α * k + β))) := by
-    refine HasLaplace.intro ?_ ?_
-    · simp only [hfun]
-      exact integrableOn_cpow_mul_exp_neg_mul_Ioi hw hs
-    · simp only [hfun]
-      exact integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hw hs
-  convert h.const_smul (c ^ k / Gamma (α * k + β)) using 1
+  convert (hasLaplace_cpow_sub_one hw hs).const_smul (c ^ k / Gamma (α * k + β)) using 1
   rw [smul_eq_mul]
   field_simp
 
@@ -101,43 +92,23 @@ private theorem integral_norm_cexp_smul_mittagLefflerTerm {α : ℝ} (hα : 0 �
         ‖cexp (-s * t) • (c ^ k / Gamma (α * k + β) * (t : ℂ) ^ (α * k + β - 1))‖ =
       ‖c ^ k / Gamma (α * k + β)‖ *
         ((1 / s.re) ^ (α * k + β.re) * Real.Gamma (α * k + β.re)) := by
-  have hw : 0 < α * k + β.re := by positivity
-  rw [← Real.integral_rpow_mul_exp_neg_mul_Ioi hw hs, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-  have hre : (α * k + β - 1 : ℂ).re = α * k + β.re - 1 := by simp
-  rw [norm_smul, norm_mul, norm_cpow_eq_rpow_re_of_pos ht, hre, Complex.norm_exp]
-  simp only [neg_mul, neg_re, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
+  have hre : (α * k + β : ℂ).re = α * k + β.re := by simp
+  have hw : 0 < (α * k + β : ℂ).re := hre ▸ by positivity
+  rw [← hre, ← integral_norm_cpow_mul_exp_neg_mul_Ioi hw hs, ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun t ↦ ?_)
+  simp only [norm_smul, norm_mul, neg_mul]
   ring
 
-/-- The integrals of the moduli of the Laplace integrands of the terms are summable when
-`α ≥ 0`, `Re β > 0`, `Re s > 0` and `|λ| (Re s)^(-α) < 1`: they are dominated by
-`Γ(Re β)/|Γ(β)| (Re s)^(-Re β) (|λ| (Re s)^(-α))^k`. -/
-private theorem summable_integral_norm_cexp_smul_mittagLefflerTerm {α : ℝ} (hα : 0 ≤ α) {β : ℂ}
-    (hβ : 0 < β.re) (c : ℂ) {s : ℂ} (hs : 0 < s.re) (hr : ‖c‖ * (1 / s.re) ^ α < 1) :
-    Summable fun k : ℕ ↦ ∫ t in Ioi (0 : ℝ),
-      ‖cexp (-s * t) • (c ^ k / Gamma (α * k + β) * (t : ℂ) ^ (α * k + β - 1))‖ := by
-  refine Summable.of_nonneg_of_le (fun k ↦ integral_nonneg fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
-    ((summable_geometric_of_lt_one (by positivity) hr).mul_left
-      (Real.Gamma β.re / ‖Gamma β‖ * (1 / s.re) ^ β.re))
-  have hpow : (1 / s.re) ^ (α * k + β.re) = ((1 / s.re) ^ α) ^ k * (1 / s.re) ^ β.re := by
-    rw [Real.rpow_add (by positivity), Real.rpow_mul_natCast (by positivity)]
-  have hratio := Gamma_add_re_div_norm_Gamma_add_le hβ (by positivity : 0 ≤ α * k)
-  push_cast at hratio
-  rw [integral_norm_cexp_smul_mittagLefflerTerm hα hβ c hs k, hpow, norm_div, norm_pow, mul_pow]
-  calc ‖c‖ ^ k / ‖Gamma (α * k + β)‖ *
-        (((1 / s.re) ^ α) ^ k * (1 / s.re) ^ β.re * Real.Gamma (α * k + β.re))
-      = Real.Gamma (α * k + β.re) / ‖Gamma (α * k + β)‖ *
-        ((1 / s.re) ^ β.re * (‖c‖ ^ k * ((1 / s.re) ^ α) ^ k)) := by ring
-    _ ≤ Real.Gamma β.re / ‖Gamma β‖ *
-        ((1 / s.re) ^ β.re * (‖c‖ ^ k * ((1 / s.re) ^ α) ^ k)) := by gcongr
-    _ = _ := by ring
-
-/-- The Laplace transforms of the terms form a geometric series: for `s ≠ 0` and
-`|λ| < |s^α|`, `∑ₖ λ^k s^(-(αk+β)) = s^(α-β) / (s^α - λ)`. -/
-private theorem hasSum_mul_cpow_neg {α : ℝ} {β c s : ℂ} (hs : s ≠ 0)
-    (hsα : ‖c‖ < ‖s ^ (α : ℂ)‖) :
+/-- The Laplace transforms of the terms form a geometric series: for `|λ| < |s^α|`,
+`∑ₖ λ^k s^(-(αk+β)) = s^(α-β) / (s^α - λ)`. -/
+private theorem hasSum_mul_cpow_neg {α : ℝ} {β c s : ℂ} (hsα : ‖c‖ < ‖s ^ (α : ℂ)‖) :
     HasSum (fun k : ℕ ↦ c ^ k * s ^ (-(α * k + β))) (s ^ ((α : ℂ) - β) / (s ^ (α : ℂ) - c)) := by
   have hsα0 : s ^ (α : ℂ) ≠ 0 := norm_pos_iff.1 ((norm_nonneg c).trans_lt hsα)
+  obtain rfl | hs := eq_or_ne s 0
+  · -- `0^α ≠ 0` only for `α = 0`, and then the terms are `λ^k 0^(-β)`
+    obtain rfl : α = 0 := by simpa using (cpow_ne_zero_iff.1 hsα0).resolve_left (by simp)
+    have hc : ‖c‖ < 1 := by simpa using hsα
+    simpa [div_eq_inv_mul] using (hasSum_geometric_of_norm_lt_one hc).mul_right ((0 : ℂ) ^ (-β))
   have hsαc : s ^ (α : ℂ) - c ≠ 0 := fun h ↦ (sub_eq_zero.1 h ▸ hsα).false
   have hq : ‖c * s ^ (-(α : ℂ))‖ < 1 := by
     rw [cpow_neg, norm_mul, norm_inv, ← div_eq_mul_inv, div_lt_one (by positivity)]
@@ -169,7 +140,19 @@ theorem hasLaplace_rpow_mul_mittagLeffler {α : ℝ} (hα : 0 < α) {β : ℂ} (
     rw [norm_cpow_real]
     exact hcα.trans_le (Real.rpow_le_rpow hσ.le (re_le_norm s) hα.le)
   have hL (k : ℕ) := hasLaplace_mittagLefflerTerm hα.le hβ c hσ k
-  have hsum := summable_integral_norm_cexp_smul_mittagLefflerTerm hα.le hβ c hσ hr
+  -- the integrals of the moduli are dominated by a geometric series of ratio `|λ| (Re s)^(-α)`
+  have hsum : Summable fun k : ℕ ↦ ∫ t in Ioi (0 : ℝ),
+      ‖cexp (-s * t) • (c ^ k / Gamma (α * k + β) * (t : ℂ) ^ (α * k + β - 1))‖ := by
+    refine Summable.of_nonneg_of_le (fun k ↦ integral_nonneg fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
+      ((summable_geometric_of_lt_one (by positivity) hr).mul_left
+        (Real.Gamma β.re / ‖Gamma β‖ * (1 / s.re) ^ β.re))
+    have hpow : (1 / s.re) ^ (α * k + β.re) = ((1 / s.re) ^ α) ^ k * (1 / s.re) ^ β.re := by
+      rw [Real.rpow_add (by positivity), Real.rpow_mul_natCast (by positivity)]
+    have hratio := Gamma_add_re_div_norm_Gamma_add_le hβ (by positivity : 0 ≤ α * k)
+    push_cast at hratio
+    rw [integral_norm_cexp_smul_mittagLefflerTerm hα.le hβ c hσ k, hpow, norm_div, norm_pow]
+    convert mul_le_mul_of_nonneg_right hratio
+      (by positivity : 0 ≤ (1 / s.re) ^ β.re * (‖c‖ * (1 / s.re) ^ α) ^ k) using 1 <;> ring
   -- pointwise, the Laplace integrands of the terms sum to that of `t^(β-1) E_{α,β}(λ t^α)`
   have hseries : ∀ᵐ t : ℝ ∂volume.restrict (Ioi 0), HasSum
       (fun k : ℕ ↦ cexp (-s * t) • (c ^ k / Gamma (α * k + β) * (t : ℂ) ^ (α * k + β - 1)))
@@ -182,6 +165,6 @@ theorem hasLaplace_rpow_mul_mittagLeffler {α : ℝ} (hα : 0 < α) {β : ℂ} (
     (fun k ↦ (hL k).integrable) hsum hseries) ?_
   rw [← integral_congr_ae (hseries.mono fun _ h ↦ h.tsum_eq)]
   refine (hasSum_integral_of_summable_integral_norm (fun k ↦ (hL k).integrable) hsum).unique ?_
-  exact (hasSum_mul_cpow_neg (fun h ↦ by simp [h] at hσ) hsα).congr_fun fun k ↦ (hL k).integral_eq
+  exact (hasSum_mul_cpow_neg hsα).congr_fun fun k ↦ (hL k).integral_eq
 
 end TauCeti
