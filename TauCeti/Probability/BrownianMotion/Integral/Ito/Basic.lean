@@ -13,7 +13,6 @@ public import TauCeti.Probability.Process.TimeMeasure
 public import TauCeti.Probability.StochasticIntegral.Elementary
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Bound
 import TauCeti.Probability.Finance.SimpleStrategy.Refinement
@@ -132,25 +131,13 @@ private theorem tendsto_measure_le_lintegral_sub (hH : IsStronglyPredictable ℱ
     (ε : ℝ≥0∞) (hε : 0 < ε) :
     Tendsto (fun k ↦ P {ω | ε ≤ ∫⁻ s, ‖K k s ω - L k s ω‖ₑ ^ 2 ∂timeMeasure t})
       atTop (𝓝 0) := by
-  set η := ε / 4
-  have hη : 0 < η := ENNReal.div_pos hε.ne' (by norm_num)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa only [add_zero] using (hKH η hη).add (hLH η hη)) (fun _ ↦ bot_le) fun k ↦ ?_
-  refine (measure_mono fun ω hω ↦ ?_).trans (measure_union_le _ _)
-  simp only [mem_ofPred_eq, mem_union] at hω ⊢
-  by_contra hcon
-  simp only [not_or, not_le] at hcon
-  have hmeas : Measurable fun s ↦ ‖K k s ω - H s ω‖ₑ ^ 2 :=
-    ((((hK k).sub hH).mono ℱ.predictable_le_prod).measurable.eNorm.pow_const 2).comp
-      (measurable_id.prodMk measurable_const)
-  have hlt := ENNReal.add_lt_add hcon.1 hcon.2
-  refine (hω.trans (lintegral_enorm_sub_sq_le_two_mul hmeas.aemeasurable)).not_gt ?_
-  calc
-    _ < 2 * (η + η) := by
-      rw [two_mul, two_mul]
-      exact ENNReal.add_lt_add hlt hlt
-    _ = 4 * (ε / 4) := by ring
-    _ ≤ ε := ENNReal.mul_div_le
+  have hm : ∀ᶠ k in atTop, ∀ ω, AEMeasurable (fun s ↦ ‖K k s ω - H s ω‖ₑ ^ 2) (timeMeasure t) :=
+    .of_forall fun k ω ↦ (IsStronglyPredictable.measurable_enorm_sq_path
+      (H := fun s ω ↦ K k s ω - H s ω) ((hK k).sub hH)).aemeasurable
+  simpa only [sub_add_sub_cancel] using
+    tendsto_measure_lintegral_enorm_add_sq (f := fun k s ω ↦ K k s ω - H s ω)
+      (g := fun k s ω ↦ H s ω - L k s ω) hm hKH
+      (fun η hη ↦ by simpa only [eNorm_sub_rev] using hLH η hη) hε
 
 /-- **Convergence to the Itô integral.** Against a pre-Brownian motion relative to the
 filtration, if simple holdings with heights known at the left endpoints of their intervals
