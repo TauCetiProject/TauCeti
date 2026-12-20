@@ -11,6 +11,8 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 public import TauCeti.CategoryTheory.Sites.PseudofunctorSheafOver
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+
 /-!
 # Torsors on slice sites and the pseudofunctor of torsors
 
@@ -216,7 +218,6 @@ lemma overMapPullbackCompSymm_assoc {U₀ U₁ U₂ U₃ : C} (a : U₁ ⟶ U₀
       (Quiver.Hom.op_toLoc_comp_op_toLoc hab)
       (Quiver.Hom.op_toLoc_comp_op_toLoc hbc)
       (Quiver.Hom.op_toLoc_comp_op_toLoc habc)
-      (Quiver.Hom.op_toLoc_comp_op_toLoc habc')
       P.sheaf)
 
 /-- The unit law of the composition isomorphisms of the restriction of torsors for a composite
@@ -228,7 +229,7 @@ lemma overMapPullbackCompSymm_comp_id (a : V ⟶ U) (P : Torsor (G.over U)) :
     simp only [comp_hom, overMapPullback_map_hom, overMapPullbackCompSymm_hom_app_hom,
       overMapPullbackId_hom_app_hom, id_hom]
     have := (J.pseudofunctorOver (Type w)).mapComp'_hom_app_comp_map_mapId'_hom_app
-      (𝟙 (⟨op U⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc (by simp) P.sheaf
+      (𝟙 (⟨op U⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc P.sheaf
     rw [Pseudofunctor.mapId'_eq_mapId] at this
     exact this)
 
@@ -241,7 +242,7 @@ lemma overMapPullbackCompSymm_id_comp (a : V ⟶ U) (P : Torsor (G.over U)) :
     simp only [comp_hom, overMapPullbackCompSymm_hom_app_hom,
       overMapPullbackId_hom_app_hom, id_hom]
     have := (J.pseudofunctorOver (Type w)).mapComp'_hom_app_comp_mapId'_hom_app
-      (𝟙 (⟨op V⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc (by simp) P.sheaf
+      (𝟙 (⟨op V⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc P.sheaf
     rw [Pseudofunctor.mapId'_eq_mapId] at this
     exact this)
 

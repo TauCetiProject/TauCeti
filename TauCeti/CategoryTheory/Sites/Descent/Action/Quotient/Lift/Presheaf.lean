@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Lift.Basic
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+
 /-!
 # The presheaf of lifts along the projection to a quotient
 
@@ -178,7 +180,7 @@ theorem map_pullback_id (u : V ⟶ T) (hu : u.op.toLoc ≫ (𝟙 V).op.toLoc = u
   rw [pullback_id]
   refine (map_map _ _ _).trans ((map_congr ?_ l).trans (map_refl l))
   have h := (actionQuotient G X J).mapComp'_hom_app_comp_mapId'_hom_app
-    (𝟙 (LocallyDiscrete.mk (op V))) rfl u.op.toLoc hu a
+    (𝟙 (LocallyDiscrete.mk (op V))) rfl u.op.toLoc a
   rw [Pseudofunctor.mapId'_eq_mapId] at h
   exact Iso.ext ((Iso.inv_comp_eq_id _).2 ((Iso.hom_comp_eq_id _).1 h).symm)
 
@@ -197,7 +199,7 @@ theorem map_pullback_comp {V₀ V₁ V₂ : C} (u₀ : V₀ ⟶ T) (u₁ : V₁ 
   rw [pullback_comp, pullback_map, map_map, map_map]
   refine map_congr ?_ _
   have h := (actionQuotient G X J).mapComp'_hom_app_comp_map_mapComp'_hom_app u₀.op.toLoc
-    p.op.toLoc q.op.toLoc u₁.op.toLoc (q ≫ p).op.toLoc u₂.op.toLoc hp rfl hq hqp a
+    p.op.toLoc q.op.toLoc u₁.op.toLoc (q ≫ p).op.toLoc u₂.op.toLoc hp rfl hq a
   rw [Functor.mapIso_symm, ← Iso.trans_symm, ← Iso.trans_symm]
   exact congrArg Iso.symm (Iso.ext h.symm)
 

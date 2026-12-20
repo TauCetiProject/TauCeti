@@ -171,8 +171,7 @@ lemma pullComp_hom_comp_map_pullComp_hom {X₀ X₁ X₂ X₃ : Over S} (f : X�
     (pullComp F f gh fgh hfgh' x).hom ≫ (pull F f).map (pullComp F g h gh hgh x).hom =
       (pullComp F fg h fgh hfgh x).hom ≫ (pullComp F f g fg hfg _).hom :=
   F.compIso_hom_comp_map_compIso_hom h.op g.op f.op gh.op fg.op fgh.op
-    (by rw [← op_comp, hgh]) (by rw [← op_comp, hfg]) (by rw [← op_comp, hfgh'])
-    (by rw [← op_comp, hfgh]) x
+    (by rw [← op_comp, hgh]) (by rw [← op_comp, hfg]) (by rw [← op_comp, hfgh']) x
 
 variable (F) in
 /-- Associativity of `pullComp`, rebracketing towards `f ≫ g`. -/
@@ -241,8 +240,7 @@ lemma map_pullComp_inv_comp_pullComp_inv {X₀ X₁ X₂ X₃ : Over S} (f : X�
     (pull F f).map (pullComp F g h gh hgh x).inv ≫ (pullComp F f gh fgh hfgh' x).inv =
       (pullComp F f g fg hfg _).inv ≫ (pullComp F fg h fgh hfgh x).inv :=
   F.map_compIso_inv_comp_compIso_inv h.op g.op f.op gh.op fg.op fgh.op
-    (by rw [← op_comp, hgh]) (by rw [← op_comp, hfg]) (by rw [← op_comp, hfgh'])
-    (by rw [← op_comp, hfgh]) x
+    (by rw [← op_comp, hgh]) (by rw [← op_comp, hfg]) (by rw [← op_comp, hfgh']) x
 
 @[simp]
 lemma pullComp_vert_rfl_left {T : C} {a : T ⟶ S} {Y : Over S} (φ : Over.mk a ⟶ Y)
