@@ -23,7 +23,7 @@ for any module structure on `V`.
 
 ## Main results
 
-* `Bornology.IsBounded.subset_zero_of_one_lt_norm_of_smul_subset`: a bounded set `S` with
+* `Bornology.IsBounded.subset_zero_of_one_lt_norm_of_smul_set_subset`: a bounded set `S` with
   `q • S ⊆ S` and `1 < ‖q‖` is contained in `{0}`.
 * `Bornology.IsBounded.subset_zero_of_smul_set_eq`: a bounded set `S` with `p • S = S` and
   `‖p‖ ≠ 1` is contained in `{0}`.
@@ -48,7 +48,7 @@ variable {𝕜 V : Type*} [NormedField 𝕜] [NormedAddCommGroup V] [NormedSpace
 
 /-- A bounded set `S` with `q • S ⊆ S` for a scalar `q` of norm greater than one is contained in
 `{0}`. -/
-theorem subset_zero_of_one_lt_norm_of_smul_subset (hS : IsBounded S) {q : 𝕜} (hq : 1 < ‖q‖)
+theorem subset_zero_of_one_lt_norm_of_smul_set_subset (hS : IsBounded S) {q : 𝕜} (hq : 1 < ‖q‖)
     (h : q • S ⊆ S) : S ⊆ {0} := by
   obtain ⟨C, hC⟩ := hS.exists_norm_le
   intro x hx
@@ -74,9 +74,9 @@ theorem subset_zero_of_smul_set_eq (hS : IsBounded S) {p : 𝕜} (hp : ‖p‖ �
     · have hq : 1 < ‖p⁻¹‖ := by
         rw [norm_inv]
         exact (one_lt_inv₀ (norm_pos_iff.2 hp0)).2 hlt
-      exact hS.subset_zero_of_one_lt_norm_of_smul_subset hq
+      exact hS.subset_zero_of_one_lt_norm_of_smul_set_subset hq
         ((Set.subset_smul_set_iff₀ hp0).1 h.symm.subset)
-    · exact hS.subset_zero_of_one_lt_norm_of_smul_subset hgt h.subset
+    · exact hS.subset_zero_of_one_lt_norm_of_smul_set_subset hgt h.subset
 
 end Bornology.IsBounded
 
