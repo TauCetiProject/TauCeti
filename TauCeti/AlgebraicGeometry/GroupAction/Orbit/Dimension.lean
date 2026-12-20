@@ -18,9 +18,11 @@ projection has the dimension of the scheme-theoretic stabilizer. The product wit
 is the kernel pair of the orbit projection, so the fiber comparison also applies at nonrational
 points and to nonreduced group schemes.
 
-The fiber of the orbit morphism over a rational point has at most the dimension of the stabilizer
-(`topologicalKrullDim_orbitFiber_le`). These statements on the ambient scheme need no compactness
-(`topologicalKrullDim_fiber_orbitMap`).
+Each fiber of the orbit morphism into the ambient scheme is empty or has the dimension of the
+stabilizer (`topologicalKrullDim_fiber_orbitMap`, `topologicalKrullDim_fiber_orbitMap_le`). So the
+scheme-theoretic orbit fiber over a section has at most this dimension
+(`topologicalKrullDim_orbitFiber_le`). These statements need no compactness, and they hold over each
+base scheme with at most one point, also if it is not reduced.
 
 The dimension of the geometric orbit closure plus the dimension of the stabilizer is therefore
 the dimension of the group. The comparison holds after every extension of the ground field,
@@ -41,9 +43,10 @@ namespace TauCeti.SchemeAction
 
 universe u
 
-variable {k : Type u} [Field k]
-  (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [GrpObj G] [ModObj G X]
-  [LocallyOfFiniteType G.hom] (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+section Subsingleton
+
+variable {S : Scheme.{u}} [Subsingleton S] (G : Over S) {X : Over S} [GrpObj G] [ModObj G X]
+  [LocallyOfFiniteType G.hom] (x : 𝟙_ (Over S) ⟶ X)
 
 /-- The fiber of the orbit morphism `g ↦ g • x` through a point `g` has the dimension of the
 stabilizer of `x`. -/
@@ -66,25 +69,41 @@ theorem topologicalKrullDim_fiber_orbitMap_of_mem {y : X.left} (hy : y ∈ orbit
   obtain ⟨g, rfl⟩ := (mem_orbit G x y).mp hy
   exact topologicalKrullDim_fiber_orbitMap G x g
 
-/-- The orbit fiber over a rational point has at most the dimension of the stabilizer. -/
-theorem topologicalKrullDim_orbitFiber_le (y : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
+/-- Each fiber of the orbit morphism `g ↦ g • x` has at most the dimension of the stabilizer of
+`x`. -/
+theorem topologicalKrullDim_fiber_orbitMap_le (y : X.left) :
+    topologicalKrullDim ((orbitMap G x).left.fiber y) ≤
+      topologicalKrullDim (stabilizer G x).left := by
+  by_cases hy : y ∈ orbit G x
+  · obtain ⟨g, rfl⟩ := (mem_orbit G x y).mp hy
+    exact (topologicalKrullDim_fiber_orbitMap G x g).le
+  · have : IsEmpty ((orbitMap G x).left.fiber y) :=
+      ((orbitMap G x).left.fiberHomeo y).toEquiv.isEmpty_congr.mpr
+        ⟨fun g ↦ hy ((mem_orbit G x y).mpr ⟨g.val, g.property⟩)⟩
+    exact (topologicalKrullDim_eq_bot_iff.mpr this).trans_le bot_le
+
+/-- The orbit fiber over a section has at most the dimension of the stabilizer. -/
+theorem topologicalKrullDim_orbitFiber_le (y : 𝟙_ (Over S) ⟶ X) :
     topologicalKrullDim (orbitFiber G x y).left ≤ topologicalKrullDim (stabilizer G x).left := by
   rcases isEmpty_or_nonempty (orbitFiber G x y).left with h | ⟨⟨f⟩⟩
-  · rw [topologicalKrullDim_eq_bot_iff.mpr h]
-    exact bot_le
+  · exact (topologicalKrullDim_eq_bot_iff.mpr h).trans_le bot_le
   have h : IsPullback (orbitFiber.incl G x y).left (toUnit (orbitFiber G x y)).left
       (orbitMap G x).left y.left := by
     simpa only [Over.forget_obj, Over.forget_map] using
       (orbitFiber.isPullback G x y).map (Over.forget _)
   let p := (toUnit (orbitFiber G x y)).left f
-  -- The unit object is `Spec k` by definition.
-  have : Subsingleton (𝟙_ (Over (Spec (.of k)))).left :=
-    inferInstanceAs (Subsingleton (Spec (.of k)))
-  have hy : (orbitMap G x).left ((orbitFiber.incl G x y).left f) = y.left p :=
-    congrArg (fun a ↦ a.base f) h.w
-  rw [← topologicalKrullDim_fiber_orbitMap G x ((orbitFiber.incl G x y).left f), hy,
-    ← TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback h p]
-  exact (TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_subsingleton _ p).ge
+  -- The unit object is `S` by definition.
+  have : Subsingleton (𝟙_ (Over S)).left := inferInstanceAs (Subsingleton S)
+  rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_subsingleton
+    (toUnit (orbitFiber G x y)).left p,
+    TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback h p]
+  exact topologicalKrullDim_fiber_orbitMap_le G x _
+
+end Subsingleton
+
+variable {k : Type u} [Field k]
+  (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [GrpObj G] [ModObj G X]
+  [LocallyOfFiniteType G.hom] (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
 
 variable [CompactSpace G.left] [LocallyOfFiniteType X.hom] [CompactSpace X.left]
 

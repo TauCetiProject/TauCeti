@@ -11,22 +11,26 @@ import Mathlib.Tactic.Group
 /-!
 # The twisted inertia of an action
 
-Let a group object `G` act on an object `X`, and let `φ : X ⟶ X` be an equivariant morphism. The
+Let a group object `G` act on an object `X`, and let `φ : X ⟶ X` be an endomorphism. The
 **twisted inertia** is the object of pairs `(g, x)` with `g • x = φ x`. For the identity of `X` it
 is the inertia, the object of pairs of an element and a point that it fixes. For the conjugation
 action of `G` on itself and the power map `φ x = x ^ q` it is the object of pairs `(g, x)` with
 `g * x * g⁻¹ = x ^ q`, that is, of homomorphisms to `G` from the group with generators `F` and `τ`
 and the relation `F * τ * F⁻¹ = τ ^ q`.
 
-Let `x` be a global point of `X`, and let `T` be the fiber of its orbit morphism over `φ x`, the
-object of elements `u` with `u • x = φ x`. The pullback of the projection `(g, y) ↦ y` along the
-orbit morphism `h ↦ h • x` is the product `G ⊗ T`, with the map `(h, u) ↦ (h * u * h⁻¹, h • x)`.
+Let `x` be a global point of `X`. The pullback of the projection `(g, y) ↦ y` along the orbit
+morphism `h ↦ h • x` is the object of pairs `(u, h)` with `u • x = φ (h • x)`, by the map
+`(u, h) ↦ (u * h⁻¹, h • x)`. If `φ` is equivariant, then it is also a product: let `T` be the fiber
+of the orbit morphism over `φ x`, the object of elements `u` with `u • x = φ x`. Then the pullback
+is `G ⊗ T`, with the map `(h, u) ↦ (h * u * h⁻¹, h • x)`.
 
 ## Main declarations
 
 * `TauCeti.twistedInertia`: the twisted inertia of an endomorphism.
 * `TauCeti.twistedInertia.lift`: its points are the pairs `(g, x)` with `g • x = φ x`.
 * `TauCeti.twistedInertia.isoEqualizer`: the twisted inertia as an equalizer.
+* `TauCeti.twistedInertia.isPullback_ofOrbitPair`: the twisted inertia after pullback along the
+  orbit morphism, for an arbitrary endomorphism.
 * `TauCeti.twistedInertia.isPullback_orbitMap`: for an equivariant endomorphism, the twisted inertia
   becomes a product after pullback along the orbit morphism.
 
@@ -144,6 +148,54 @@ end twistedInertia
 end Monoid
 
 namespace twistedInertia
+
+section OrbitPair
+
+variable [GrpObj G] [ModObj G X] (φ : X ⟶ X) [HasEqualizer γ[G,X] (snd G X ≫ φ)] (x : 𝟙_ C ⟶ X)
+  [HasPullback (orbitMap G x) (orbitMap G x ≫ φ)]
+
+/-- The map `(u, h) ↦ (u * h⁻¹, h • x)` to the twisted inertia from the object of pairs `(u, h)`
+with `u • x = φ (h • x)`. -/
+noncomputable def ofOrbitPair :
+    pullback (orbitMap G x) (orbitMap G x ≫ φ) ⟶ twistedInertia G φ :=
+  lift G φ (pullback.fst _ _ * (pullback.snd _ _)⁻¹) (pullback.snd _ _ ≫ orbitMap G x) (by
+    rw [Category.assoc, ← pullback.condition, comp_orbitMap, comp_orbitMap,
+      ← SemigroupAction.mul_smul, inv_mul_cancel_right])
+
+@[reassoc (attr := simp)]
+theorem ofOrbitPair_toGroup :
+    ofOrbitPair G φ x ≫ toGroup G φ = pullback.fst _ _ * (pullback.snd _ _)⁻¹ :=
+  lift_toGroup _ _ _ _ _
+
+@[reassoc (attr := simp)]
+theorem ofOrbitPair_toSpace :
+    ofOrbitPair G φ x ≫ toSpace G φ = pullback.snd _ _ ≫ orbitMap G x :=
+  lift_toSpace _ _ _ _ _
+
+/-- **The twisted inertia over an orbit.** For an arbitrary endomorphism `φ`, the pullback of the
+projection `(g, y) ↦ y` along the orbit morphism `h ↦ h • x` is the object of pairs `(u, h)` with
+`u • x = φ (h • x)`. The comparison sends `(g, h)` to `(g * h, h)`. -/
+theorem isPullback_ofOrbitPair :
+    IsPullback (ofOrbitPair G φ x) (pullback.snd (orbitMap G x) (orbitMap G x ≫ φ)) (toSpace G φ)
+      (orbitMap G x) := by
+  have key {T : C} (a : T ⟶ twistedInertia G φ) (b : T ⟶ G)
+      (h : a ≫ toSpace G φ = b ≫ orbitMap G x) :
+      (a ≫ toGroup G φ * b) ≫ orbitMap G x = b ≫ orbitMap G x ≫ φ := by
+    rw [comp_orbitMap, SemigroupAction.mul_smul, ← comp_orbitMap, ← h, comp_toGroup_smul, h,
+      Category.assoc]
+  refine ⟨⟨ofOrbitPair_toSpace G φ x⟩, ⟨PullbackCone.IsLimit.mk _
+    (fun s ↦ pullback.lift _ _ (key s.fst s.snd s.condition))
+    (fun s ↦ ?_) (fun s ↦ pullback.lift_snd _ _ _) fun s m h₁ h₂ ↦ ?_⟩⟩
+  · refine hom_ext G φ ?_ ?_
+    · simp only [Category.assoc, ofOrbitPair_toGroup, comp_mul, GrpObj.comp_inv,
+        pullback.lift_fst, pullback.lift_snd, mul_inv_cancel_right]
+    · rw [Category.assoc, ofOrbitPair_toSpace, pullback.lift_snd_assoc, s.condition]
+  · refine pullback.hom_ext ?_ (by rw [h₂, pullback.lift_snd])
+    rw [pullback.lift_fst, ← h₁, ← h₂]
+    simp only [Category.assoc, ofOrbitPair_toGroup, comp_mul, GrpObj.comp_inv,
+      inv_mul_cancel_right]
+
+end OrbitPair
 
 variable [GrpObj G] [ModObj G X] (φ : X ⟶ X) [IsModHom G φ]
   [HasEqualizer γ[G,X] (snd G X ≫ φ)] (x : 𝟙_ C ⟶ X) [HasPullback (orbitMap G x) (x ≫ φ)]

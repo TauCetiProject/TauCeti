@@ -64,13 +64,15 @@ over the field `κ(z)`, so the inequality bounds its dimension by `e + d`.
   `TauCeti.AlgebraicGeometry.RelativeDimensionLE.isZariskiLocalAtTarget`: locality.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback`: for `f` locally of finite
   type, the fibres of a base change of `f` have the dimensions of the corresponding fibres of `f`.
-* `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_field` and
-  `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_pullback_fst_of_field`: the fibres of a
-  scheme over a field, and of a projection of a product over a field.
+* `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_subsingleton` and
+  `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_pullback_fst_of_subsingleton`: the fibres of
+  a scheme over a base with at most one point, for example over a field, and of a projection of a
+  product over such a base.
 * `TauCeti.AlgebraicGeometry.RelativeDimensionLE.of_isPullback`: stability under base change of
   morphisms locally of finite type.
-* `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_field`: over a field, the condition bounds
-  the Krull dimension of the source, hence the coheight of every point
+* `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_field`: over a base with at most one point,
+  for example over a field, the condition bounds the Krull dimension of the source. Over a field it
+  hence bounds the coheight of every point
   (`TauCeti.AlgebraicGeometry.coheight_le_of_relativeDimensionLE_of_field`).
 * `TauCeti.AlgebraicGeometry.relativeDimensionLE_SpecMap_iff`: for `Spec S ⟶ Spec R`, the
   condition bounds the Krull dimensions of the fibre rings `κ(p) ⊗[R] S`.
@@ -414,13 +416,15 @@ theorem topologicalKrullDim_fiber_pullback_fst_of_subsingleton {S : Scheme.{u}} 
   (topologicalKrullDim_fiber_of_isPullback (IsPullback.of_hasPullback f g).flip x).trans
     (topologicalKrullDim_fiber_of_subsingleton g (f x))
 
-/-- A scheme over a base with one point, for example a field, has relative dimension at most `d`
-over it if and only if its Krull dimension is at most `d`. -/
-theorem relativeDimensionLE_iff_of_field {S : Scheme.{u}} [Subsingleton S] [Nonempty S]
-    (f : X ⟶ S) : RelativeDimensionLE d f ↔ topologicalKrullDim X ≤ d := by
-  obtain ⟨y⟩ := ‹Nonempty S›
-  exact ⟨fun h ↦ topologicalKrullDim_fiber_of_subsingleton f y ▸ h.topologicalKrullDim_fiber_le y,
+/-- A scheme over a base with at most one point, for example a field, has relative dimension at most
+`d` over it if and only if its Krull dimension is at most `d`. -/
+theorem relativeDimensionLE_iff_of_field {S : Scheme.{u}} [Subsingleton S] (f : X ⟶ S) :
+    RelativeDimensionLE d f ↔ topologicalKrullDim X ≤ d := by
+  refine ⟨fun h ↦ ?_,
     fun h ↦ ⟨fun y ↦ (topologicalKrullDim_fiber_of_subsingleton f y).trans_le h⟩⟩
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨x⟩⟩
+  · exact (topologicalKrullDim_eq_bot_iff.mpr hX).trans_le bot_le
+  · exact topologicalKrullDim_fiber_of_subsingleton f (f x) ▸ h.topologicalKrullDim_fiber_le (f x)
 
 /-- Every point of a scheme of relative dimension at most `d` over a field has coheight at most
 `d`. -/
