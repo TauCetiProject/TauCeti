@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Hierarchy.NormalForm.Substitution
 import Mathlib.Computability.Primrec.List
 import Mathlib.Data.List.GetD
+import TauCeti.Data.List.OfFn
 import TauCeti.Data.PFun.Basic
 
 /-!
@@ -436,21 +437,10 @@ private theorem holds_of_evalList_bound {Z : Set ℕ} {nf nf' : NormalFormCode}
   have hk : 0 < nf.arity := Nat.pos_of_ne_zero ha
   let x' : Fin nf.arity → ℕ := x ∘ Fin.cast har.symm
   have hcast : List.ofFn x = List.ofFn x' := List.ofFn_congr har x
-  have hcons : List.ofFn x' = x' ⟨0, hk⟩ :: (List.ofFn x').tail := by
-    cases h : List.ofFn x' with
-    | nil => have hlen := congrArg List.length h; simp at hlen; omega
-    | cons a tl =>
-      have ha' : a = x' ⟨0, hk⟩ := by
-        have := congrArg (fun l => l[0]?) h
-        simpa [List.getElem?_ofFn, hk] using this.symm
-      simp [ha']
   have hupd (y : ℕ) : List.ofFn (Function.update x' ⟨0, hk⟩ y) = y :: (List.ofFn x').tail := by
-    refine List.ext_getElem (by simp; omega) fun i hi₁ _ => ?_
-    cases i with
-    | zero => simp
-    | succ i =>
-      have _hlt : i + 1 < nf.arity := by simpa using hi₁
-      simp [List.getElem_tail, Fin.ext_iff]
+    simpa [List.drop_one] using List.ofFn_update x' ⟨0, hk⟩ y
+  have hcons : List.ofFn x' = x' ⟨0, hk⟩ :: (List.ofFn x').tail := by
+    simpa [Function.update_eq_self] using hupd (x' ⟨0, hk⟩)
   have hx' : x ∘ Fin.cast har.symm = x' := rfl
   rw [holds_iff, hcast, hcons, heval _ _ (by simp [← hcons])]
   simp only [holds_iff, hx', hupd]
@@ -645,26 +635,17 @@ theorem holds_existsLt {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
 
 /-! ### Variable-bound non-strict bounded quantifiers -/
 
-private def succHead (l : List ℕ) : List ℕ :=
-  match l with
-  | [] => []
-  | b :: xs => (b + 1) :: xs
-
-private theorem primrec_succHead : Primrec succHead :=
-  (Primrec.list_casesOn Primrec.id (Primrec.const [])
-    (Primrec.list_cons.comp (Primrec.succ.comp (Primrec.fst.comp Primrec.snd))
-      (Primrec.snd.comp Primrec.snd)).to₂).of_eq fun l => by
-    cases l <;> rfl
-
 private noncomputable def succHeadCode : Code :=
   (Code.exists_code_of_computable
-    (Primrec.encode.comp (primrec_succHead.comp (Primrec.ofNat (List ℕ)))).to_comp).choose
+    (Primrec.encode.comp ((Primrec.list_modifyHead Primrec.succ).comp
+      (Primrec.ofNat (List ℕ)))).to_comp).choose
 
 private theorem eval_succHeadCode (O : ℕ →. ℕ) (l : List ℕ) :
-    Code.eval O succHeadCode (encode l) = Part.some (encode (succHead l)) := by
+    Code.eval O succHeadCode (encode l) = Part.some (encode (l.modifyHead Nat.succ)) := by
   simpa [succHeadCode] using
     (Code.exists_code_of_computable
-      (Primrec.encode.comp (primrec_succHead.comp (Primrec.ofNat (List ℕ)))).to_comp).choose_spec
+      (Primrec.encode.comp ((Primrec.list_modifyHead Primrec.succ).comp
+        (Primrec.ofNat (List ℕ)))).to_comp).choose_spec
       O (encode l)
 
 /-- Effective non-strict bounded universal quantification `∀ y ≤ b`: keeps the quantifier prefix
@@ -703,7 +684,7 @@ theorem primrec_existsLe : Primrec existsLe :=
 
 private theorem succHead_preimage_spec (Z : Set ℕ) (k : ℕ) (xs : List ℕ) (hxs : xs.length = k) :
     ∃ ys : List ℕ, ys.length = k ∧ encode ys ∈ Code.eval Z.oracle succHeadCode (encode xs) :=
-  ⟨succHead xs, by cases xs <;> simp_all [succHead],
+  ⟨xs.modifyHead Nat.succ, by simp [hxs],
     by rw [eval_succHeadCode]; exact Part.mem_some _⟩
 
 private theorem eval_succHeadCode_cons (O : ℕ →. ℕ) (b : ℕ) (xs : List ℕ) :
@@ -754,26 +735,19 @@ theorem holds_existsLe {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
 
 /-! ### Bounded quantifiers with a computable bounding program -/
 
-private noncomputable def consBase : Code :=
-  (Code.exists_code_of_computable₂ (Primrec.list_cons (α := ℕ)).to_comp).choose
-
-private theorem eval_consBase (O : ℕ →. ℕ) (v : ℕ) (xs : List ℕ) :
-    Code.eval O consBase (Nat.pair v (encode xs)) = Part.some (encode (v :: xs)) := by
-  simpa [consBase] using
-    (Code.exists_code_of_computable₂ (Primrec.list_cons (α := ℕ)).to_comp).choose_spec O v xs
-
-private noncomputable def consBoundCode (b : Code) : Code :=
-  Code.comp consBase (Code.pair b (Code.pair .left .right))
+private def consBoundCode (b : Code) : Code :=
+  Code.comp .succ (Code.pair b (Code.pair .left .right))
 
 private theorem primrec_consBoundCode : Primrec consBoundCode :=
-  Code.primrec₂_comp.comp (Primrec.const consBase)
+  Code.primrec₂_comp.comp (Primrec.const Code.succ)
     (Code.primrec₂_pair.comp Primrec.id (Primrec.const (Code.pair .left .right)))
 
 private theorem eval_consBoundCode {O : ℕ →. ℕ} {b : Code} {xs : List ℕ} {v : ℕ}
     (hv : v ∈ Code.eval O b (encode xs)) :
     encode (v :: xs) ∈ Code.eval O (consBoundCode b) (encode xs) := by
   rw [consBoundCode, Code.eval_comp, Code.eval_pair_of_left_eq_some (Part.eq_some_iff.2 hv),
-    Code.eval_pair_left_right, Part.map_some, PFun.some_bind, eval_consBase]
+    Code.eval_pair_left_right, Part.map_some, PFun.some_bind, Code.eval_succ,
+    Encodable.encode_list_cons]
   exact Part.mem_some _
 
 private theorem eval_succ_comp {O : ℕ →. ℕ} {b : Code} {n v : ℕ}
