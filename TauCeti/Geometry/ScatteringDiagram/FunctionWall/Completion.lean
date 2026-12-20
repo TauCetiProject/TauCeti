@@ -58,6 +58,19 @@ def WallFunctionCompatible : Prop :=
   ∀ {k l : ℕ} (h : k ≤ l),
     Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) (f l).val.val = (f k).val.val
 
+theorem wallFunctionCompatible_def :
+    WallFunctionCompatible F 𝒜 f ↔ ∀ {k l : ℕ} (h : k ≤ l),
+      Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) (f l).val.val =
+        (f k).val.val := Iff.rfl
+
+/-- Compatibility in terms of the algebra maps used in the coefficient completion. -/
+theorem WallFunctionCompatible.factor_algebraMap (hf : WallFunctionCompatible F 𝒜 f)
+    {k l : ℕ} (h : k ≤ l) :
+    Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1))
+        (algebraMap (𝒜 l 0) _ (f l : 𝒜 l 0)) = algebraMap (𝒜 k 0) _ (f k : 𝒜 k 0) :=
+  -- The degree-zero algebra map is the inclusion of the underlying submodule.
+  (wallFunctionCompatible_def F 𝒜 f).mp hf h
+
 /-- The constant identity family is compatible. -/
 theorem WallFunctionCompatible.one : WallFunctionCompatible F 𝒜 (fun _ => 1) := by
   intro k l h
@@ -71,7 +84,8 @@ private theorem map_wallUnit {k l : ℕ} (h : k ≤ l) :
         (F.antitone (Nat.add_le_add_right h 1))).toMonoidHom
       (Units.map (algebraMap (𝒜 l 0) _).toMonoidHom (f l)) =
         Units.map (algebraMap (𝒜 k 0) _).toMonoidHom (f k) :=
-  Units.ext (hf h)
+  -- Units.map acts by the given homomorphism on values.
+  Units.ext (hf.factor_algebraMap F 𝒜 f h)
 
 include hf in
 /-- The inverses of compatible wall units are compatible under every transition. -/
@@ -87,9 +101,10 @@ private theorem completion_mul_eq_one_of_projection {x y : F.completion}
 /-- Assemble compatible weight-zero wall functions into a unit of the completion. -/
 def completedWallFunction : F.completionˣ where
   val := ⟨fun k => algebraMap (𝒜 k.unop 0) _ (f k.unop : 𝒜 k.unop 0),
-    (F.mem_completion_iff _).mpr hf⟩
+    (F.mem_completion_iff _).mpr (hf.factor_algebraMap F 𝒜 f)⟩
   inv := ⟨fun k => algebraMap (𝒜 k.unop 0) _ ((f k.unop)⁻¹ : (𝒜 k.unop 0)ˣ),
-    (F.mem_completion_iff _).mpr (WallFunctionCompatible.inv F 𝒜 f hf)⟩
+    (F.mem_completion_iff _).mpr
+      (WallFunctionCompatible.factor_algebraMap F 𝒜 _ (WallFunctionCompatible.inv F 𝒜 f hf))⟩
   val_inv := completion_mul_eq_one_of_projection F fun k => by
     rw [F.projection_apply, F.projection_apply]
     exact map_mul_eq_one (algebraMap (𝒜 k 0) (A ⧸ F.ideal (k + 1))) (Units.mul_inv (f k))
@@ -197,16 +212,23 @@ private def wallTransition {k l : ℕ} (h : k ≤ l) : 𝒜 l →+*ᵍ 𝒜 k :=
   { Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) with
     map_mem := h𝒜 h }
 
+private def wallGroupMap {k l : ℕ} (h : k ≤ l) : (𝒜 l 0)ˣ →* (𝒜 k 0)ˣ :=
+  Units.map (wallTransition F 𝒜 h𝒜 h).gradedZeroRingHom.toMonoidHom
+
+private theorem wallGroupMap_val {k l : ℕ} (h : k ≤ l) (u : (𝒜 l 0)ˣ) :
+    (wallGroupMap F 𝒜 h𝒜 h u).val.val =
+      Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) u.val.val := (rfl)
+
 private def wallGroupDiagram : ℕᵒᵖ ⥤ GrpCat where
   obj k := GrpCat.of ((𝒜 k.unop 0)ˣ)
-  map h := GrpCat.ofHom
-    (Units.map (wallTransition F 𝒜 h𝒜 (leOfHom h.unop)).gradedZeroRingHom.toMonoidHom)
+  map h := GrpCat.ofHom (wallGroupMap F 𝒜 h𝒜 (leOfHom h.unop))
   map_id k := by
     apply GrpCat.hom_ext
     apply MonoidHom.ext
     intro u
     apply Units.ext
     apply Subtype.ext
+    rw [GrpCat.hom_ofHom, wallGroupMap_val]
     exact DFunLike.congr_fun Ideal.Quotient.factor_eq (u.val : A ⧸ F.ideal (k.unop + 1))
   map_comp h h' := by
     apply GrpCat.hom_ext
@@ -214,12 +236,15 @@ private def wallGroupDiagram : ℕᵒᵖ ⥤ GrpCat where
     intro u
     apply Units.ext
     apply Subtype.ext
+    simp only [GrpCat.hom_comp, GrpCat.hom_ofHom, MonoidHom.comp_apply, wallGroupMap_val]
     exact (Ideal.Quotient.factor_comp_apply
       (F.antitone (Nat.add_le_add_right (leOfHom h.unop) 1))
       (F.antitone (Nat.add_le_add_right (leOfHom h'.unop) 1)) _).symm
 
 private def wallLabel : completedGroup (wallGroupDiagram F 𝒜 h𝒜) :=
-  ⟨f, (TauCeti.mem_completedGroup_iff _ _).mpr fun _ _ h => Units.ext (Subtype.ext (hf h))⟩
+  ⟨f, (TauCeti.mem_completedGroup_iff _ _).mpr fun _ _ h =>
+    Units.ext (Subtype.ext ((wallGroupMap_val F 𝒜 h𝒜 h _).trans
+      ((wallFunctionCompatible_def F 𝒜 f).mp hf h)))⟩
 
 private theorem wallLabel_one :
     wallLabel F 𝒜 h𝒜 (fun _ => 1) (WallFunctionCompatible.one F 𝒜) = 1 := Subtype.ext rfl
