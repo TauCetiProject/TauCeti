@@ -121,7 +121,10 @@ theorem singularCochainSheafComplex_d (i j : ℕ) :
       eqToHom (X.singularCochainSheafComplex_X R k M i) ≫
         (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
           ((X.singularCochainPresheafComplex R k M).d i j) ≫
-        eqToHom (X.singularCochainSheafComplex_X R k M j).symm := (rfl)
+        eqToHom (X.singularCochainSheafComplex_X R k M j).symm := by
+  change (presheafToSheaf _ _).map _ =
+    (𝟙 _) ≫ (presheafToSheaf _ _).map _ ≫ (𝟙 _)
+  erw [Category.id_comp, Category.comp_id]
 
 /-- The canonical map sending a cochain to the section of the sheaf represented by its germs. -/
 def singularCochainSheafificationUnit :
@@ -140,7 +143,10 @@ theorem singularCochainSheafificationUnit_f (n : ℕ) :
           rw [Functor.mapHomologicalComplex_obj_X, singularCochainSheafComplex_X]
           rfl) := by
   rw [singularCochainSheafificationUnit, Adjunction.mapHomologicalComplex_unit_app_f]
-  rfl
+  rw [sheafificationAdjunction_unit_app]
+  change toSheafify _ ((X.singularCochainPresheafComplex R k M).X n) =
+    toSheafify _ ((X.singularCochainPresheafComplex R k M).X n) ≫ 𝟙 _
+  erw [Category.comp_id]
 
 end Sheafification
 
@@ -154,13 +160,9 @@ theorem singularCochainPresheafComplex_X_map_surjective {U V : Opens X} (i : U �
   have hs : IsSplitMono ((SSet.chainComplexMap (TopCat.toSSet.map f) R).f n) :=
     inferInstanceAs (IsSplitMono
       ((SSet.chainComplexMap (SSetPair.of (TopCat.toSSet.map f)).hom R).f n))
-  obtain ⟨⟨r, hr⟩⟩ := hs.exists_splitMono
-  intro g
-  refine ⟨(X.singularCochainPresheafSectionEquiv R k M V n).symm
-    (r ≫ (X.singularCochainPresheafSectionEquiv R k M U n) g), ?_⟩
-  apply (X.singularCochainPresheafSectionEquiv R k M U n).injective
-  rw [singularCochainPresheafComplex_X_map_apply, LinearEquiv.apply_symm_apply,
-    ← Category.assoc, hr, Category.id_comp]
+  exact (ModuleCat.epi_iff_surjective
+    (((linearYoneda k C).obj M).map ((SSet.chainComplexMap (TopCat.toSSet.map f) R).f n).op)).mp
+    inferInstance
 
 /-- Each presheaf of singular cochains is flasque. -/
 instance singularCochainPresheafComplex_X_isFlasque (n : ℕ) :
