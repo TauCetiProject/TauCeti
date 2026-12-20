@@ -38,11 +38,13 @@ triple pointed at `w` alone, whose minus triangle map weights `n_w`.
 * The **minus knot triangle coefficient** `T.knotMinusTriangleCoefficient χ w z x y v` is the sum of
   `U ^ n_w(D)`, `U = X`, over the nonnegative triangle domains `D` with corners `x`, `y`, `v`,
   Maslov index zero and `n_z(D) = 0`; its coefficient of `U ^ k` counts those with `n_w(D) = k`
-  (`coeff_knotMinusTriangleCoefficient`), and its constant coefficient is the hat triangle
-  coefficient of the triple pointed at `w` and `z` (`coeff_zero_knotMinusTriangleCoefficient`).
-  The **minus knot triangle map** `T.knotMinusTriangleMap χ w z` is the bilinear map with these
-  coefficients, and setting `U = 0` turns it into the hat triangle map of the triple pointed at
-  `w` and `z` (`mapRange_constantCoeff_knotMinusTriangleMap`).
+  (`coeff_knotMinusTriangleCoefficient`), and, when finitely many triangle domains are counted,
+  its constant coefficient is the hat triangle coefficient of the triple pointed at `w` and `z`
+  (`coeff_zero_knotMinusTriangleCoefficient`). The **minus knot triangle map**
+  `T.knotMinusTriangleMap χ w z` is the bilinear map with these coefficients, and when finitely
+  many triangle domains are counted for all corners, setting `U = 0` turns it into the hat
+  triangle map of the triple pointed at `w` and `z`
+  (`mapRange_constantCoeff_knotMinusTriangleMap`).
 * **Alexander functions.** `A₁`, `A₂`, `A₃` on the generators of the three diagrams are Alexander
   functions of the knot (`TauCeti.HeegaardTripleRegionSystem.IsKnotAlexanderFunction`) when every
   triangle domain `D` with corners `x`, `y`, `v` has `A₁(x) + A₂(y) - A₃(v) = n_z(D) - n_w(D)`.
@@ -192,9 +194,9 @@ theorem exists_mem_minusTriangleDomains_of_coeff_knotMinusTriangleCoefficient_ne
   · rw [knotMinusTriangleCoefficient_eq_zero_of_infinite hfin] at h
     exact absurd (coeff_zero k) h
 
-/-- The constant coefficient of the minus knot triangle coefficient is the hat triangle coefficient
-of the triple pointed at `w` and `z` alone: the counted domains with `n_w(D) = n_z(D) = 0` are
-those counted by its hat triangle map. -/
+/-- When finitely many triangle domains are counted, the constant coefficient of the minus knot
+triangle coefficient is the hat triangle coefficient of the triple pointed at `w` and `z` alone:
+the counted domains with `n_w(D) = n_z(D) = 0` are those counted by its hat triangle map. -/
 theorem coeff_zero_knotMinusTriangleCoefficient (hfin : (T.minusTriangleDomains χ x y v).Finite) :
     (T.knotMinusTriangleCoefficient χ w z x y v).coeff 0 =
       (T.withBasepoints ![T.basepoint w, T.basepoint z]).hatTriangleCoefficient χ x y v := by
