@@ -289,6 +289,26 @@ theorem map_mem_coinvariants {B : Type x} [Semiring B] [Algebra R B] [ComoduleAl
   rw [mem_coinvariants] at ha ⊢
   rw [hφ, ha, Algebra.TensorProduct.map_tmul, map_one]
 
+/-- The composite of two algebra maps intertwining the coactions also intertwines them. -/
+public theorem coact_comp {R : Type*} [CommSemiring R] {H : Type*} [Semiring H] [Bialgebra R H]
+    {A B C : Type*} [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
+    [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
+    [Semiring C] [Algebra R C] [ComoduleAlgebra R H C]
+    (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
+    (ψ : B →ₐ[R] C)
+    (hψ : ∀ b : B, Comodule.coact (R := R) (C := H) (ψ b) =
+      Algebra.TensorProduct.map ψ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) b)) :
+    ∀ a : A, Comodule.coact (R := R) (C := H) ((ψ.comp φ) a) =
+      Algebra.TensorProduct.map (ψ.comp φ) (AlgHom.id R H)
+        (Comodule.coact (R := R) (C := H) a) := by
+  intro a
+  rw [AlgHom.comp_apply, hψ, hφ]
+  have e := Algebra.TensorProduct.map_comp ψ φ (AlgHom.id R H) (AlgHom.id R H)
+  rw [AlgHom.id_comp] at e
+  rw [e, AlgHom.comp_apply]
+
 /-- The restriction to the coinvariants of an algebra map that intertwines the coactions. -/
 noncomputable def coinvariantsMap {B : Type x} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
     (φ : A →ₐ[R] B)

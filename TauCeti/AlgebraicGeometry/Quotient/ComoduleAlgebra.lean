@@ -204,7 +204,7 @@ theorem projection_map :
   rw [map_def, projection_def, projection_def, ← Spec.map_comp, ← Spec.map_comp]
   congr 1
   ext a
-  exact coe_coinvariantsMap φ hφ a
+  simp
 
 /-- The identity on coordinates gives the identity on the quotient. -/
 @[simp]
@@ -219,12 +219,8 @@ theorem map_id :
 theorem map_comp (ψ : B →ₐ[R] C)
     (hψ : ∀ b : B, Comodule.coact (R := R) (C := H) (ψ b) =
       Algebra.TensorProduct.map ψ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) b))
-    : map (H := H) (ψ.comp φ) (by
-        intro a
-        rw [AlgHom.comp_apply, hψ, hφ]
-        have e := Algebra.TensorProduct.map_comp ψ φ (AlgHom.id R H) (AlgHom.id R H)
-        rw [AlgHom.id_comp] at e
-        rw [e, AlgHom.comp_apply]) = map ψ hψ ≫ map φ hφ := by
+    : map (H := H) (ψ.comp φ) (ComoduleAlgebra.coact_comp φ hφ ψ hψ) =
+      map ψ hψ ≫ map φ hφ := by
   apply hom_ext
   rw [projection_map, projection_map_assoc, projection_map, ← Category.assoc, ← Spec.map_comp]
   simp only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, CommRingCat.ofHom_comp]
