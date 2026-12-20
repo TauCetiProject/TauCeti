@@ -16,19 +16,25 @@ The Cayley–Dickson doubling `A → CD(A)` produces a Gram matrix with block st
 `H = fromBlocks D X (-X) D`. This file proves that such matrices have a factored
 characteristic polynomial: `χ(H) = χ(D + iX) · χ(D − iX)`.
 
-This is the **abstract spectral engine** behind the eigenvalue inheritance at every
-Cayley–Dickson level: at level `n + 1`, the eigenvalues of the doubled norm form
-are precisely the eigenvalues of `D + iX` together with those of `D − iX`, each
-contributing a conjugate pair.
+This is a **purely algebraic** factorization of the characteristic polynomial.
+When `D` and `X` are real (i.e. `Dᴴ = D` and `Xᴴ = −X`), the two factors
+`D + iX` and `D − iX` are conjugate transposes and their eigenvalues pair
+as complex conjugates; for general complex blocks no such pairing holds.
 
-We also define the **concrete CD cocycle tower** (the sign table ε_k at each level)
-and prove two inductive results about it:
+We also define the **concrete CD sign tower** (the normalized sign table ε_k at
+each level) and prove two inductive results about it:
 
-* The **sign counting formula**: `negCount(cdTower k) = C(2^k, 2)` —
-  every unordered pair of basis elements contributes exactly one negative sign.
-* The **cocycle cancellation lemma**: the column and row sums of the CD cocycle
-  vanish for all non-identity indices at every tower level. This is the key
-  ingredient for the universal Dirac kernel theorem: `D · (1,…,1) = 0`.
+* The **sign counting formula**: `2 · negCount(cdTower k) = dim · (dim − 1)`,
+  i.e. the total number of −1 entries in the `2^k × 2^k` sign table equals
+  `C(2^k, 2)`. This count includes both diagonal entries `ε(i, i) = −1` for
+  imaginary units and off-diagonal entries.
+* The **column/row cancellation lemma**: the column and row sums of the sign
+  table vanish for all non-identity indices at every tower level.
+
+Note: `IsNormalizedSignTable` captures the sign normalization properties of the
+CD multiplication table (first row and column all +1, all entries ±1). It does
+**not** encode a cocycle identity `ε(a,b)·ε(ab,c) = ε(a,bc)·ε(b,c)`; the CD
+twist is not a group 2-cocycle in the cohomological sense.
 
 ## Main results
 
@@ -42,15 +48,20 @@ and prove two inductive results about it:
 * `TauCeti.CayleyDickson.Spectral.hermitianBlock`: if `D` is Hermitian and `X` is
   skew-Hermitian, then `D + iX` is Hermitian.
 
-### Concrete cocycle tower
+### Concrete CD sign tower
 
-* `TauCeti.CayleyDickson.CDTower.cdDouble`: the CD doubling rule for cocycle tables.
+* `TauCeti.CayleyDickson.CDTower.cdDouble`: the CD doubling rule for sign tables.
 * `TauCeti.CayleyDickson.CDTower.cdTower`: the iterated tower from the trivial base.
-* `TauCeti.CayleyDickson.CDTower.cdDouble_cocycle`: doubling preserves the cocycle property.
-* `TauCeti.CayleyDickson.CDTower.negCount_cdDouble_formula`: `neg(cdDouble ε) = 2·neg(ε) + n²`.
-* `TauCeti.CayleyDickson.CDTower.negCount_cdTower`: `2 · neg(cdTower k) = dim · (dim − 1)`.
-* `TauCeti.CayleyDickson.CDTower.cocycle_cancel_col`: column sums vanish for non-unit columns.
-* `TauCeti.CayleyDickson.CDTower.cocycle_cancel_row`: row sums vanish for non-unit rows.
+* `TauCeti.CayleyDickson.CDTower.cdDouble_normalizedSignTable`: doubling preserves
+  the normalized sign table structure.
+* `TauCeti.CayleyDickson.CDTower.negCount_cdDouble_formula`:
+  `neg(cdDouble ε) = 2·neg(ε) + n²`.
+* `TauCeti.CayleyDickson.CDTower.negCount_cdTower`:
+  `2 · neg(cdTower k) = dim · (dim − 1)`.
+* `TauCeti.CayleyDickson.CDTower.col_sum_eq_zero`:
+  column sums vanish for non-identity columns.
+* `TauCeti.CayleyDickson.CDTower.row_sum_eq_zero`:
+  row sums vanish for non-identity rows.
 
 ## References
 
@@ -165,9 +176,9 @@ private lemma QConjH (D X : Matrix n n ℂ) :
 /-- **CD Spectral Splitting Theorem**: The characteristic polynomial of a CD-structured
 block matrix `[[D, X], [-X, D]]` factors as `χ(D+iX) · χ(D-iX)`.
 
-This is the abstract engine behind the spectral inheritance at every Cayley–Dickson
-level: at level `n+1`, the norm form `H_{n+1} = [[D, X], [-X, D]]` has
-`χ(H) = χ(D+iX) · χ(D-iX)`. -/
+This is a purely algebraic factorization valid for any complex matrices `D` and `X`.
+When applied to real blocks (Hermitian `D`, skew-Hermitian `X`), the factors
+`D ± iX` are conjugate transposes and their eigenvalues pair as conjugates. -/
 theorem cdSpectralSplitting (D X : Matrix n n ℂ) :
     (fromBlocks D X (-X) D).charpoly =
     (D + I • X).charpoly * (D - I • X).charpoly := by
@@ -186,7 +197,7 @@ theorem traceIdentity (D X : Matrix n n ℂ) :
 
 /-- If `D` is Hermitian and `X` is skew-Hermitian, then `D + iX` is Hermitian:
 `(D + iX)ᴴ = D + iX`. -/
-theorem hermitianBlock {n : Type*} [Finite n]
+theorem hermitianBlock {n : Type*}
     (D X : Matrix n n ℂ) (hD : Dᴴ = D) (hX : Xᴴ = -X) :
     (D + I • X)ᴴ = D + I • X := by
   simp only [conjTranspose_add, conjTranspose_smul, hD, hX,
@@ -194,14 +205,14 @@ theorem hermitianBlock {n : Type*} [Finite n]
 
 end TauCeti.CayleyDickson.Spectral
 
-/-! ## Part II: Concrete CD cocycle tower -/
+/-! ## Part II: Concrete CD sign tower -/
 
 namespace TauCeti.CayleyDickson.CDTower
 
 /-! ### Core definitions -/
 
-/-- The CD doubling rule for cocycle tables: given a cocycle `ε` on `Fin n`,
-produce the doubled cocycle on `Fin (n + n)` via the 4-block rule:
+/-- The CD doubling rule for sign tables: given a sign table `ε` on `Fin n`,
+produce the doubled sign table on `Fin (n + n)` via the 4-block rule:
 - UL: `ε(i, j)` (identity)
 - UR: `ε(j − n, i)` (right multiplication)
 - LL: `conjSign(j) · ε(i − n, j)` (conjugation)
@@ -230,14 +241,16 @@ def cdTowerDim : ℕ → ℕ
   | zero => rfl
   | succ k ih => simp [cdTowerDim, ih, pow_succ]; ring
 
-/-- The CD tower: iterated doubling from the trivial `1×1` cocycle.
+/-- The CD tower: iterated doubling from the trivial `1×1` sign table.
 Level 0 is `Fin 1` (ℝ), level 1 is `Fin 2` (ℂ), etc. -/
 def cdTower : (k : ℕ) → (Fin (cdTowerDim k) → Fin (cdTowerDim k) → ℤ)
   | 0 => fun _ _ => 1
   | k + 1 => cdDouble (cdTower k)
 
-/-- A CD cocycle: sign table with unit row/column and ±1 entries. -/
-structure IsCDCocycle {n : ℕ} (eps : Fin n → Fin n → ℤ) : Prop where
+/-- A normalized sign table for the CD product: first row all +1 (identity acts
+trivially on the right), first column all +1 (identity acts trivially on the left),
+and all entries are ±1. This does not encode a group 2-cocycle identity. -/
+structure IsNormalizedSignTable {n : ℕ} (eps : Fin n → Fin n → ℤ) : Prop where
   row0 : ∀ i j : Fin n, i.val = 0 → eps i j = 1
   col0 : ∀ i j : Fin n, j.val = 0 → eps i j = 1
   pm1  : ∀ i j : Fin n, eps i j = 1 ∨ eps i j = -1
@@ -266,7 +279,7 @@ structure IsCDCocycle {n : ℕ} (eps : Fin n → Fin n → ℤ) : Prop where
   unfold cdDouble; simp only [Fin.val_natAdd]
   rw [dite_eq_right (by omega : ¬(n + ↑i < n)), dite_eq_right (by omega : ¬(n + ↑j < n))]; simp
 
-/-! ### Cocycle preservation -/
+/-! ### Sign table preservation -/
 
 private lemma pm_mul_pm {a b : ℤ} (ha : a = 1 ∨ a = -1) (hb : b = 1 ∨ b = -1) :
     a * b = 1 ∨ a * b = -1 := by
@@ -279,10 +292,10 @@ private lemma ite_pm (p : Prop) [Decidable p] :
     (if p then (1 : ℤ) else -1) = 1 ∨ (if p then (1 : ℤ) else -1) = -1 := by
   by_cases h : p <;> simp [h]
 
-/-- `cdDouble` preserves the CD cocycle structure: row-0 all +1, col-0 all +1,
-all entries ±1. This is the core of the inductive tower construction. -/
-theorem cdDouble_cocycle {n : ℕ} {eps : Fin n → Fin n → ℤ}
-    (h : IsCDCocycle eps) : IsCDCocycle (cdDouble eps) where
+/-- `cdDouble` preserves the normalized sign table structure: row-0 all +1, col-0
+all +1, all entries ±1. This is the core of the inductive tower construction. -/
+theorem cdDouble_normalizedSignTable {n : ℕ} {eps : Fin n → Fin n → ℤ}
+    (h : IsNormalizedSignTable eps) : IsNormalizedSignTable (cdDouble eps) where
   row0 := by
     intro i j hi; unfold cdDouble
     by_cases h1 : i.val < n
@@ -315,16 +328,17 @@ theorem cdDouble_cocycle {n : ℕ} {eps : Fin n → Fin n → ℤ}
       · rw [dite_eq_left h2]; exact pm_mul_pm (ite_pm _) (h.pm1 _ _)
       · rw [dite_eq_right h2]; exact neg_pm (pm_mul_pm (ite_pm _) (h.pm1 _ _))
 
-private lemma trivial_cocycle : IsCDCocycle (fun (_ _ : Fin 1) => (1 : ℤ)) where
+private lemma trivial_normalizedSignTable :
+    IsNormalizedSignTable (fun (_ _ : Fin 1) => (1 : ℤ)) where
   row0 := fun _ _ _ => rfl
   col0 := fun _ _ _ => rfl
   pm1  := fun _ _ => Or.inl rfl
 
-/-- Every level of the CD tower is a valid CD cocycle. -/
-theorem cdTower_cocycle (k : ℕ) : IsCDCocycle (cdTower k) := by
+/-- Every level of the CD tower is a valid normalized sign table. -/
+theorem cdTower_normalizedSignTable (k : ℕ) : IsNormalizedSignTable (cdTower k) := by
   induction k with
-  | zero => exact trivial_cocycle
-  | succ k ih => exact cdDouble_cocycle ih
+  | zero => exact trivial_normalizedSignTable
+  | succ k ih => exact cdDouble_normalizedSignTable ih
 
 /-! ### Sign counting -/
 
@@ -387,10 +401,10 @@ private lemma n_mul_ind (n : ℕ) :
   · have hn0 : n = 0 := by omega
     subst hn0; simp
 
-/-- **Sign counting recurrence (∀n)**: for any CD cocycle `ε` on `Fin n`,
+/-- **Sign counting recurrence (∀n)**: for any normalized sign table `ε` on `Fin n`,
 `negCount(cdDouble ε) = 2 · negCount(ε) + n²`. -/
 theorem negCount_cdDouble_formula {n : ℕ} {eps : Fin n → Fin n → ℤ}
-    (h : IsCDCocycle eps) :
+    (h : IsNormalizedSignTable eps) :
     negCount (cdDouble eps) = 2 * negCount eps + n * n := by
   suffices hsuff : (negCount (cdDouble eps) : ℤ) = ↑(2 * negCount eps + n * n) by
     exact_mod_cast hsuff
@@ -419,7 +433,9 @@ theorem negCount_cdDouble_formula {n : ℕ} {eps : Fin n → Fin n → ℤ}
   linarith
 
 /-- **Master counting formula (∀k)**: `2 · negCount(cdTower k) = dim · (dim − 1)`,
-equivalently `negCount(cdTower k) = C(2^k, 2)`. -/
+i.e. the total number of −1 entries in the sign table equals `C(2^k, 2)`.
+This includes diagonal entries `ε(i, i) = −1` for `i ≥ 1` as well as
+off-diagonal negative entries. -/
 theorem negCount_cdTower (k : ℕ) :
     2 * (negCount (cdTower k) : ℤ) =
     (cdTowerDim k : ℤ) * ((cdTowerDim k : ℤ) - 1) := by
@@ -427,10 +443,10 @@ theorem negCount_cdTower (k : ℕ) :
   | zero => simp [cdTower, cdTowerDim, negCount, rowNegCount]
   | succ k ih =>
     simp only [cdTower, cdTowerDim]
-    rw [negCount_cdDouble_formula (cdTower_cocycle k)]
+    rw [negCount_cdDouble_formula (cdTower_normalizedSignTable k)]
     push_cast; nlinarith
 
-/-! ### Cocycle cancellation -/
+/-! ### Column and row cancellation -/
 
 private lemma cdTowerDim_pos (k : ℕ) : 0 < cdTowerDim k := by
   rw [cdTowerDim_eq]; positivity
@@ -502,7 +518,7 @@ private theorem cancel_row_new (k : ℕ)
       cdDouble (cdTower k) (Fin.natAdd (cdTowerDim k) i') j = 0 := by
   rw [Fin.sum_univ_add]
   simp_rw [cdDouble_LL, cdDouble_LR, Finset.sum_neg_distrib]
-  have hc := cdTower_cocycle k
+  have hc := cdTower_normalizedSignTable k
   have hn := cdTowerDim_pos k
   rw [conjSign_sum (fun b => cdTower k i' b) hn,
       conjSign_sum (fun b => cdTower k b i') hn]
@@ -518,9 +534,9 @@ private theorem cancel_row_new (k : ℕ)
     linarith
   · linarith [ihrow i' hi0, ihcol i' hi0]
 
-/-- Combined cocycle cancellation: both column and row sums vanish for all
+/-- Combined column and row cancellation: both column and row sums vanish for all
 non-identity indices, proved by simultaneous induction on the tower level. -/
-private theorem cocycle_cancel_combined (k : ℕ) :
+private theorem cancel_combined (k : ℕ) :
     (∀ j : Fin (cdTowerDim k), j.val ≠ 0 →
       ∑ i : Fin (cdTowerDim k), cdTower k i j = 0) ∧
     (∀ i : Fin (cdTowerDim k), i.val ≠ 0 →
@@ -555,20 +571,17 @@ private theorem cocycle_cancel_combined (k : ℕ) :
           Fin.ext (by simp [Fin.natAdd]; omega)
         rw [hieq]; exact cancel_row_new k ihcol ihrow ⟨i.val - N, hi'⟩
 
-/-- **Cocycle Cancellation (column form)**: column sums vanish for non-identity columns
-at every level of the CD tower. -/
-theorem cocycle_cancel_col (k : ℕ) (j : Fin (cdTowerDim k)) (hj : j.val ≠ 0) :
+/-- **Column sum cancellation**: column sums of the CD sign table vanish for
+non-identity columns at every level of the CD tower. -/
+theorem col_sum_eq_zero (k : ℕ) (j : Fin (cdTowerDim k)) (hj : j.val ≠ 0) :
     ∑ i : Fin (cdTowerDim k), cdTower k i j = 0 :=
-  (cocycle_cancel_combined k).1 j hj
+  (cancel_combined k).1 j hj
 
-/-- **Cocycle Cancellation (row form)**: row sums vanish for non-identity rows
-at every level of the CD tower.
-
-This is the key ingredient for the Universal Dirac Theorem: the democratic Dirac
-operator `D = Σ L_{eᵢ}|_{Im}` satisfies `D · (1,…,1) = 0`, so `(1,…,1)` is in
-the kernel. At level 4, the spectral dimension `ζ_D(0) = N − 2 = 14 = dim(G₂)`. -/
-theorem cocycle_cancel_row (k : ℕ) (i : Fin (cdTowerDim k)) (hi : i.val ≠ 0) :
+/-- **Row sum cancellation**: row sums of the CD sign table vanish for non-identity
+rows at every level of the CD tower. Equivalently, for `i ≥ 1`,
+`∑ⱼ ε(i, j) = 0`. -/
+theorem row_sum_eq_zero (k : ℕ) (i : Fin (cdTowerDim k)) (hi : i.val ≠ 0) :
     ∑ j : Fin (cdTowerDim k), cdTower k i j = 0 :=
-  (cocycle_cancel_combined k).2 i hi
+  (cancel_combined k).2 i hi
 
 end TauCeti.CayleyDickson.CDTower
