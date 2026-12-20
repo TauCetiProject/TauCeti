@@ -182,7 +182,7 @@ lemma coe_compactNhdsOfSubsetInterior {K : Compacts α} (L : Compacts α)
   (rfl)
 
 /-- A compact neighbourhood of a compact set is a compact neighbourhood of every smaller one. -/
-lemma compactNhds_anti : Antitone (compactNhds (α := α)) :=
+lemma compactNhds_anti : Antitone (compactNhds (X := α)) :=
   fun _ _ h _ hL x ↦ hL ⟨x, h x.property⟩
 
 /-- In a weakly locally compact space, every compact set has a compact neighbourhood. -/
@@ -225,7 +225,7 @@ variable (α) in
 lemma coeOrderHom_apply (K : Compacts α) : coeOrderHom α K = (K : Set α) :=
   (rfl)
 
-lemma toCloseds_mono [T2Space α] : Monotone (Compacts.toCloseds (α := α)) :=
+lemma toCloseds_mono [T2Space α] : Monotone (Compacts.toCloseds (X := α)) :=
   fun _ _ h ↦ h
 
 @[simp]
@@ -306,7 +306,7 @@ namespace TopologicalSpace.NonemptyCompacts
 variable {X : Type*} [TopologicalSpace X] [T2Space X]
 
 /-- The range of the inclusion into closed sets consists of the nonempty compact sets. -/
-@[simp] theorem range_toCloseds : range (toCloseds (α := X)) =
+@[simp] theorem range_toCloseds : range (toCloseds (X := X)) =
     {F : Closeds X | IsCompact (F : Set X) ∧ (F : Set X).Nonempty} := by
   ext F
   constructor

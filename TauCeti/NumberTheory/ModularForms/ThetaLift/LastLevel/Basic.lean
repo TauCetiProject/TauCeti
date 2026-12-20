@@ -142,7 +142,7 @@ def columnFixingLevelChar {A : Type*} [CommMonoid A]
     (g : columnFixingLevel C Q P b) :
     columnFixingLevelChar s χ g = ∏ w : Q, ∏ a : s, χ w a (GeneralLinearGroup.det
       (BlockTriangularGroup.diagBlock b a.val (columnFixingLevelResidue w g))) := by
-  simp only [columnFixingLevelChar, MonoidHom.finsetProd_apply, MonoidHom.comp_apply,
+  simp only [columnFixingLevelChar, prod_apply, MonoidHom.comp_apply,
     BlockTriangularGroup.detProdCharOn_apply]
 
 /-- A point of the level that is principal at every twist prime has character value one. -/
