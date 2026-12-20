@@ -39,14 +39,14 @@ which equals `B(b i, b j)` by symmetry.
 
 For any sublattice, the index of its pairing in the dual is its discriminant.
 For a torsion quotient `S / M` with surjective pairing `E' → S^*`,
-we compute the cardinality of the image of `E'` under a homomorphism on `M^*`
-whose kernel is the pairing image
-of `M`.
+we compute `Nat.card` of the image of `E'` under a homomorphism on `M^*` whose kernel is
+the pairing image of `M`. A degenerate restriction to `S` gives an infinite image, so this
+number is zero.
 
 ## Main results
 
 * `TauCeti.IntegralLattice.natCard_range_comp_dualMap`: for such a homomorphism the
-  restricted image has order `disc(S) · [S : M]`.
+  restricted image satisfies `Nat.card (range _) = disc(S) · [S : M]`.
 
 * `TauCeti.IntegralLattice.natCard_dual_quotient_range_integralForm`: the index of the
   pairing in the dual is the discriminant of the lattice.
@@ -271,8 +271,9 @@ theorem natCard_dual_quotient_range_integralForm_restrict {W : Type*} [AddCommGr
     natCard_dual_quotient_range_integralForm]
 
 /-- For a homomorphism `dw : M^* → G` with kernel the pairing image of `M`, the image of `E'`
-has order `disc(S) · [S : M]` when `S / M` is torsion and the pairing
-`E' → S^*` is surjective. -/
+satisfies `Nat.card (range _) = disc(S) · [S : M]` when `S / M` is torsion and the pairing
+`E' → S^*` is surjective. If the restriction to `S` is degenerate, its discriminant is zero
+and the image is infinite, with `Nat.card` zero. -/
 theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
     {W : Type*} [AddCommGroup W] [Module ℚ W]
     (E' : IntegralLattice W) {M S : Submodule ℤ E'}

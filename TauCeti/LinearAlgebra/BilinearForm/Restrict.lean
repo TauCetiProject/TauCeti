@@ -82,7 +82,7 @@ section Restriction
   simp only [LinearMap.dualMap_apply, LinearMap.BilinForm.restrict_apply,
     LinearMap.domRestrict_apply, Submodule.coe_inclusion]
 
-variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
+variable {R A : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A]
   (B : LinearMap.BilinForm R A) {M S : Submodule R A}
 
 /-- If restriction of duals from `S` to `M` is injective, the preimage of the pairing image
