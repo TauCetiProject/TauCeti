@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.FiniteGeneratorModules
+public import TauCeti.CategoryTheory.Abelian.FiniteGenerator.Modules
 public import TauCeti.CategoryTheory.Linear.Finite.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Finite
 public import Mathlib.Algebra.Algebra.Opposite

@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.FiniteGenerator
+public import TauCeti.CategoryTheory.Abelian.FiniteGenerator.Basic
 public import TauCeti.CategoryTheory.Preadditive.Projectivization.Basic
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
