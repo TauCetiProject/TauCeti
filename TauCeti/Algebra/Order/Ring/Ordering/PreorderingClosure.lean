@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Ring.Ordering.Defs
 public import Mathlib.Algebra.Ring.SumsOfSquares
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import TauCeti.Algebra.Order.Ring.Ordering.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Ring
@@ -35,6 +36,8 @@ preordering in Mathlib's sense (`Subsemiring.IsPreordering`) exactly when it doe
   sums of squares.
 * `TauCeti.isPreordering_preorderingClosure_iff`: `T(g)` is a preordering exactly when
   `-1 ∉ T(g)`.
+* `TauCeti.preorderingClosure_option_elim`: when `T(g)` is a preordering, adjoining one generator
+  `a` to the family gives the cone `T(g) + a T(g)`, that is `Subsemiring.IsPreordering.adjoin`.
 * `TauCeti.map_preorderingClosure_le`, `TauCeti.map_preorderingClosure`: a ring homomorphism
   `f` maps `T(g)` into `T(f ∘ g)`, and onto it when `f` is surjective.
 
@@ -187,5 +190,19 @@ end CommSemiring
 theorem isPreordering_preorderingClosure_iff {A ι : Type*} [CommRing A] (g : ι → A) :
     (preorderingClosure g).IsPreordering ↔ -1 ∉ preorderingClosure g :=
   ⟨fun h ↦ h.neg_one_notMem, fun h ↦ ⟨fun hx ↦ mem_preorderingClosure_of_isSquare g hx, h⟩⟩
+
+/-- **Adjoining one generator.** When `T(g)` is a preordering, adding `a` to the family `g` gives
+the cone `T(g) + a T(g)`, the extension of `T(g)` by `a`. -/
+theorem preorderingClosure_option_elim {A ι : Type*} [CommRing A] {g : ι → A}
+    (hP : (preorderingClosure g).IsPreordering) (a : A) :
+    preorderingClosure (fun o : Option ι ↦ o.elim a g) = hP.adjoin a := by
+  refine le_antisymm (preorderingClosure_le_iff.2 ⟨fun x hx ↦
+    hP.le_adjoin a (mem_preorderingClosure_of_isSquare g hx), ?_⟩) ((hP.adjoin_le_iff a).2
+      ⟨preorderingClosure_le_iff.2 ⟨fun x hx ↦ mem_preorderingClosure_of_isSquare _ hx,
+        fun i ↦ apply_mem_preorderingClosure (fun o : Option ι ↦ o.elim a g) (some i)⟩,
+        apply_mem_preorderingClosure (fun o : Option ι ↦ o.elim a g) none⟩)
+  rintro (_ | i)
+  · exact hP.self_mem_adjoin a
+  · exact hP.le_adjoin a (apply_mem_preorderingClosure g i)
 
 end TauCeti

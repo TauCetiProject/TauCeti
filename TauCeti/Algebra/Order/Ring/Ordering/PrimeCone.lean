@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Order.Ring.Ordering.PreorderingClosure
 public import Mathlib.FieldTheory.IsRealClosed.Basic
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Localization.FractionRing
@@ -35,12 +36,16 @@ Both rest on a construction for a subsemiring `T` containing the squares: if no 
 ideal maximal for this property is a prime ideal `𝔭 ⊇ I` disjoint from `M`
 (`TauCeti.exists_isPrime_of_add_sq_add_ne_zero`), and every fraction field of `A ⧸ 𝔭` carries
 an ordering in which the image of `T` is nonnegative
-(`TauCeti.exists_linearOrder_fractionRing_quotient`).
+(`TauCeti.exists_linearOrder_fractionRing_quotient`). Passing to the real closure gives a ring
+homomorphism from `A` to an ordered real closed field with kernel `𝔭`, nonnegative on `T`
+(`TauCeti.exists_ringHom_isRealClosed_ker_eq`).
 
 ## Main results
 
 * `TauCeti.exists_isPrime_of_add_sq_add_ne_zero`: the prime ideal avoiding the identities.
 * `TauCeti.exists_linearOrder_fractionRing_quotient`: the ordering of the residue field.
+* `TauCeti.exists_ringHom_isRealClosed_ker_eq`: the homomorphism to an ordered real closed field
+  with kernel the given prime ideal.
 * `Subsemiring.isOrdering_iff_exists_ringHom`: prime cones are the pullbacks of nonnegative
   cones of ordered real closed fields.
 * `TauCeti.exists_add_sq_add_eq_zero_iff`: the formal Positivstellensatz.
@@ -169,6 +174,27 @@ theorem exists_linearOrder_fractionRing_quotient {T : Subsemiring A}
   obtain ⟨o, ho, hnn⟩ := hP.exists_linearOrder
   exact ⟨o, ho, fun t ht => hnn _ ⟨t, ht, 1, by simp, by simp [π]⟩⟩
 
+/-- **Homomorphisms to real closed fields with a given kernel.** Let `T` be a subsemiring of `A`
+containing every square and `𝔭` a prime ideal such that `u² + t ∉ 𝔭` for all `t ∈ T` and
+`u ∉ 𝔭`. Then there are an ordered real closed field `F`, in the universe of `A`, and a ring
+homomorphism `φ : A →+* F` with kernel `𝔭` that is nonnegative on `T`. The pullback
+`{a | 0 ≤ φ a}` is then an ordering containing `T` with support `𝔭`. -/
+theorem exists_ringHom_isRealClosed_ker_eq {A : Type u} [CommRing A] {T : Subsemiring A}
+    (hT : ∀ x : A, IsSquare x → x ∈ T) (𝔭 : Ideal A) [𝔭.IsPrime]
+    (h𝔭 : ∀ t ∈ T, ∀ u ∉ 𝔭, u ^ 2 + t ∉ 𝔭) :
+    ∃ (F : Type u) (_ : Field F) (_ : LinearOrder F) (_ : IsStrictOrderedRing F)
+      (_ : IsRealClosed F) (φ : A →+* F), (∀ t ∈ T, 0 ≤ φ t) ∧ RingHom.ker φ = 𝔭 := by
+  obtain ⟨o, ho, hnn⟩ := exists_linearOrder_fractionRing_quotient hT 𝔭 h𝔭 (FractionRing (A ⧸ 𝔭))
+  let _ := o
+  have := ho
+  obtain ⟨F, _, _, _, hF, ι, hι, -⟩ := RealClosure.exists_realClosure (FractionRing (A ⧸ 𝔭))
+  refine ⟨F, _, _, ‹_›, hF, ι.comp ((algebraMap _ _).comp (Ideal.Quotient.mk 𝔭)), fun t ht ↦ ?_,
+    ?_⟩
+  · rw [RingHom.comp_apply, RingHom.comp_apply, ← map_zero ι, hι.le_iff_le]
+    exact hnn t ht
+  · ext a
+    simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
+
 end TauCeti
 
 namespace Subsemiring
@@ -187,22 +213,15 @@ theorem isOrdering_iff_exists_ringHom {A : Type u} [CommRing A] (P : Subsemiring
       refine hu (h𝔭.mem_of_pow_mem 2 (mem_support.2 ⟨hP.isPreordering.pow_two_mem u, ?_⟩))
       rw [show -u ^ 2 = -(u ^ 2 + t) + t by ring]
       exact P.add_mem (mem_support.1 hut).2 ht
-    obtain ⟨o, ho, hnn⟩ := TauCeti.exists_linearOrder_fractionRing_quotient
-      (fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx) 𝔭 hrel (FractionRing (A ⧸ 𝔭))
-    let _ := o
-    have := ho
-    obtain ⟨R, _, _, _, hR, ι, hι, -⟩ :=
-      TauCeti.RealClosure.exists_realClosure (FractionRing (A ⧸ 𝔭))
-    refine ⟨R, _, _, ‹_›, hR, ι.comp ((algebraMap _ _).comp (Ideal.Quotient.mk 𝔭)), fun a ↦ ?_⟩
-    rw [RingHom.comp_apply, RingHom.comp_apply, ← map_zero ι, hι.le_iff_le]
-    refine ⟨hnn a, fun ha ↦ by_contra fun haP ↦ ?_⟩
-    have hneg := hnn _ ((isSpanning_def.1 hP.isSpanning a).resolve_left haP)
-    rw [map_neg, map_neg, neg_nonneg] at hneg
-    have h0 := le_antisymm hneg ha
-    rw [IsFractionRing.to_map_eq_zero_iff, Ideal.Quotient.eq_zero_iff_mem] at h0
+    obtain ⟨F, _, _, _, hF, φ, hφ, hker⟩ := TauCeti.exists_ringHom_isRealClosed_ker_eq
+      (fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx) 𝔭 hrel
+    refine ⟨F, _, _, ‹_›, hF, φ, fun a ↦ ⟨hφ a, fun ha ↦ by_contra fun haP ↦ ?_⟩⟩
+    have hneg := hφ _ ((isSpanning_def.1 hP.isSpanning a).resolve_left haP)
+    rw [map_neg, neg_nonneg] at hneg
+    have h0 : a ∈ 𝔭 := hker ▸ RingHom.mem_ker.2 (le_antisymm hneg ha)
     exact haP (mem_support.1 h0).1
   · rintro ⟨F, _, _, _, _, φ, hφ⟩
-    have hP : P = (nonneg F).comap φ := ext fun a ↦ (hφ a).trans mem_nonneg.symm
+    have hP : P = (nonneg F).comap φ := ext fun a ↦ by rw [mem_comap, mem_nonneg, hφ]
     rw [hP]
     exact (isOrdering_nonneg F).comap φ
 
@@ -237,17 +256,11 @@ theorem exists_add_sq_add_eq_zero_iff (f : ι → A) (g : κ → A) (h : ν → 
     by_contra! hrel
     obtain ⟨𝔭, h𝔭, hI, hM, hT⟩ := exists_isPrime_of_add_sq_add_ne_zero
       (fun _ hx ↦ mem_preorderingClosure_of_isSquare f hx) _ _ hrel
-    obtain ⟨o, ho, hnn⟩ := exists_linearOrder_fractionRing_quotient
-      (fun _ hx ↦ mem_preorderingClosure_of_isSquare f hx) 𝔭 hT (FractionRing (A ⧸ 𝔭))
-    let _ := o
-    have := ho
-    set φ := (algebraMap (A ⧸ 𝔭) (FractionRing (A ⧸ 𝔭))).comp (Ideal.Quotient.mk 𝔭)
-    have hsupp (a : A) : a ∈ ((Subsemiring.nonneg _).comap φ).support ↔ a ∈ 𝔭 := by
-      rw [Subsemiring.mem_support_comap_nonneg, RingHom.comp_apply,
-        IsFractionRing.to_map_eq_zero_iff, Ideal.Quotient.eq_zero_iff_mem]
-    exact hn ⟨_, (Subsemiring.isOrdering_nonneg _).comap φ, fun j ↦ hnn _
+    obtain ⟨F, _, _, _, -, φ, hφ, rfl⟩ := exists_ringHom_isRealClosed_ker_eq
+      (fun _ hx ↦ mem_preorderingClosure_of_isSquare f hx) 𝔭 hT
+    exact hn ⟨_, (Subsemiring.isOrdering_nonneg F).comap φ, fun j ↦ hφ _
       (apply_mem_preorderingClosure f j), fun k hk ↦ Set.disjoint_left.1 hM
-      (Submonoid.subset_closure ⟨k, rfl⟩) ((hsupp _).1 hk), fun l ↦ (hsupp _).2
-      (hI (Ideal.subset_span ⟨l, rfl⟩))⟩
+      (Submonoid.subset_closure ⟨k, rfl⟩) (by simpa using hk),
+      fun l ↦ by simpa using hI (Ideal.subset_span ⟨l, rfl⟩)⟩
 
 end TauCeti

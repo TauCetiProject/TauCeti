@@ -341,7 +341,9 @@ variable (F) in
 /-- The ordering given by the nonnegative cone of a linear order making `F` an ordered ring. -/
 def ofLinearOrder [LinearOrder F] [IsOrderedRing F] : OrderingSpace F where
   cone := Subsemiring.nonneg F
-  isOrdering := Subsemiring.isOrdering_nonneg F
+  isOrdering :=
+    have := IsOrderedRing.toIsStrictOrderedRing F
+    Subsemiring.isOrdering_nonneg F
 
 @[simp] theorem mem_ofLinearOrder_cone [LinearOrder F] [IsOrderedRing F] {a : F} :
     a ∈ (ofLinearOrder F).cone ↔ 0 ≤ a := Subsemiring.mem_nonneg
