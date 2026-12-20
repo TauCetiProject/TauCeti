@@ -33,7 +33,8 @@ turns the ellipticity constants `λ ≤ Λ ≤ ratio · λ` into `1 ≤ Λ / λ 
 (`Matrix.vmoModulus_toEuclideanCLM_inv_smul_le`). So each estimate below is its counterpart at
 the constants `(1, ratio)` applied to the rescaled equation. In the normalized statements the VMO
 threshold reads `η_a(16 r₀) ≤ λ δ`, the lower-order bounds read `r₀ ‖b‖ ≤ B λ` and
-`r₀² |c| ≤ G λ`, and the datum enters as `‖f‖ / λ`. For the shifted equation the threshold reads
+`r₀² |c| ≤ G λ` on the whole space and `‖b‖ ≤ β λ` and `|c| ≤ γ λ` on a ball, and the datum
+enters as `‖f‖ / λ`. For the shifted equation the threshold reads
 `μ ≥ K λ r₀⁻²` and the estimate is `μ ‖u‖ + √(λ μ) ‖∇u‖ + λ ‖D²u‖ ≤ C ‖f‖`.
 
 ## Main declarations
@@ -42,6 +43,9 @@ In the `TauCeti.PDE` namespace:
 
 * `exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le_of_le_mul`: the interior estimate
   `(R - r)² ‖D²u‖_{Lᵖ(B_r)} ≤ C (R² ‖f‖_{Lᵖ(B_R)} / λ + ‖u‖_{Lᵖ(B_R)})`;
+* `exists_mul_lpNorm_iteratedGradient_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul`:
+  the interior estimate with lower-order terms,
+  `(R - r)² ‖D²u‖_{Lᵖ(B_r)} ≤ C (R² ‖f‖_{Lᵖ(B_R)} / λ + (1 + β R + γ R²)² ‖u‖_{Lᵖ(B_R)})`;
 * `exists_lpNorm_iteratedGradient_ball_le_of_memVMO_of_le_mul`: its form below a radius `r₀`
   attached to a field of vanishing mean oscillation;
 * `exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le_of_le_mul` and
@@ -142,9 +146,84 @@ private theorem ae_mul_abs_inv_mul_le {c : X → ℝ} {lam r G : ℝ} (hlam : 0 
     (h : ∀ᵐ x ∂μ, r * |c x| ≤ G * lam) : ∀ᵐ x ∂μ, r * |lam⁻¹ * c x| ≤ G :=
   ae_mul_norm_inv_smul_le (b := c) hlam h
 
+/-- A drift bound `‖b‖ ≤ B λ` on `s` becomes `‖λ⁻¹ • b‖ ≤ B` on `s` once `b` is divided by
+`λ > 0`. -/
+private theorem ae_norm_inv_smul_le_of_mem {b : X → E} {s : Set X} {lam B : ℝ} (hlam : 0 < lam)
+    (h : ∀ᵐ x ∂μ, x ∈ s → ‖b x‖ ≤ B * lam) : ∀ᵐ x ∂μ, x ∈ s → ‖(lam⁻¹ • b) x‖ ≤ B :=
+  h.mono fun _ hx hxs => (norm_inv_smul_le_iff hlam).2 ((hx hxs).trans_eq (mul_comm _ _))
+
+/-- A potential bound `|c| ≤ G λ` on `s` becomes `|λ⁻¹ c| ≤ G` on `s` once `c` is divided by
+`λ > 0`. -/
+private theorem ae_abs_inv_mul_le_of_mem {c : X → ℝ} {s : Set X} {lam G : ℝ} (hlam : 0 < lam)
+    (h : ∀ᵐ x ∂μ, x ∈ s → |c x| ≤ G * lam) : ∀ᵐ x ∂μ, x ∈ s → |lam⁻¹ * c x| ≤ G :=
+  ae_norm_inv_smul_le_of_mem (b := c) hlam h
+
 end LowerOrder
 
 section Interior
+
+/-- **The interior Calderón–Zygmund estimate with lower-order terms for coefficients of vanishing
+mean oscillation, normalized by the ellipticity constant.** Let `1 < p < ∞` and `ratio ∈ ℝ`. There
+are constants `C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property.
+Let `0 < λ ≤ Λ ≤ ratio · λ`, let `a` be a coefficient matrix on `ℝ^{n+1}`, neither symmetric nor
+continuous in general, whose operators `a(x)` are locally integrable, uniformly elliptic with the
+constants `λ, Λ` on `B(x₀, 2 R)`, and of VMO modulus `η_a(16 R) ≤ λ δ`, and let `b` and `c` be
+measurable lower-order coefficients with `‖b(x)‖ ≤ β λ` and `|c(x)| ≤ γ λ` for almost every
+`x ∈ B_R = B(x₀, R)`. Let `r < R` with `B_R ⊆ Ω`. Then every `u ∈ W^{2,p}(Ω)` with
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f` almost everywhere on `B_R` satisfies
+
+`(R - r)² ‖D²u‖_{Lᵖ(B_r)} ≤ C (R² ‖f‖_{Lᵖ(B_R)} / λ + (1 + β R + γ R²)² ‖u‖_{Lᵖ(B_R)})`.
+
+In the `TauCeti.PDE` namespace this is
+`exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le`
+with constants uniform in `λ`: the coefficients enter only through `Λ / λ`, the normalized VMO
+modulus `η_a / λ` and the dimensionless bounds `β R` for `R ‖b‖_∞ / λ` and `γ R²` for
+`R² ‖c‖_∞ / λ`. -/
+theorem
+  exists_mul_lpNorm_iteratedGradient_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {lam Lam : ℝ}
+        {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+        {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {x₀ : EuclideanSpace ℝ (Fin (n + 1))}
+        {R β γ : ℝ},
+        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam → Lam ≤ ratio * lam →
+        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * R) ≤
+          ENNReal.ofReal (lam * δ) →
+        AEStronglyMeasurable b (volume.restrict (ball x₀ R)) →
+        (∀ᵐ x, x ∈ ball x₀ R → ‖b x‖ ≤ β * lam) →
+        AEStronglyMeasurable c (volume.restrict (ball x₀ R)) →
+        (∀ᵐ x, x ∈ ball x₀ R → |c x| ≤ γ * lam) →
+      ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}, ball x₀ R ⊆ Omega →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2)
+        (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ),
+        (∀ᵐ x ∂(volume.restrict (ball x₀ R)),
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ +
+            ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ +
+            c x * Wkp.value 2 u x = f x) →
+      ∀ {r : ℝ}, r < R →
+        (R - r) ^ 2 * lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball x₀ r)) ≤
+          C * (R ^ 2 * (lpNorm f p (volume.restrict (ball x₀ R)) / lam) +
+            (1 + β * R + γ * R ^ 2) ^ 2 *
+              lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R))) :=
+  exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le
+      (n := n) hp hp_top 1 ratio |>.elim fun C ⟨δ, hδ, H⟩ =>
+    ⟨C, δ, hδ, fun {lam Lam a b c x₀ R β γ} hloc hell hratio hη hb hbβ hc hcγ {Omega} hR u f heq
+        {r} hrR => by
+      have hlam : 0 < lam := hell.pos
+      -- Divide `a`, `b`, `c` and `f` by `λ` and apply the estimate at the constants `(1, ratio)`.
+      have h := H (a := lam⁻¹ • a) (b := lam⁻¹ • b) (c := fun x => lam⁻¹ * c x)
+        (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹) (hell.inv_smul_of_le_mul hratio)
+        (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) (hb.const_smul _)
+        (ae_norm_inv_smul_le_of_mem hlam hbβ) (hc.const_mul _) (ae_abs_inv_mul_le_of_mem hlam hcγ)
+        hR u (lam⁻¹ • f) (heq.mono fun x hx => by
+          rw [sum_inv_smul_mul_eq, Pi.smul_apply, Pi.smul_apply, real_inner_smul_left, ← hx,
+            smul_eq_mul]
+          ring) hrR
+      rwa [lpNorm_const_smul_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div] at h⟩
 
 /-- **The interior Calderón–Zygmund estimate for coefficients of vanishing mean oscillation,
 normalized by the ellipticity constant.** Let `1 < p < ∞` and `ratio ∈ ℝ`. There are constants
@@ -178,16 +257,13 @@ theorem exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le_of_le_mul (h
       ∀ {r : ℝ}, r < R →
         (R - r) ^ 2 * lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball x₀ r)) ≤
           C * (R ^ 2 * (lpNorm f p (volume.restrict (ball x₀ R)) / lam) +
-            lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R))) := by
-  obtain ⟨C, δ, hδ, H⟩ :=
-    exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le (n := n) hp hp_top 1 ratio
-  refine ⟨C, δ, hδ, fun {lam Lam a x₀ R} hloc hell hratio hη {Omega} hR u f heq {r} hrR => ?_⟩
-  have hlam : 0 < lam := hell.pos
-  have h := H (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
-    (hell.inv_smul_of_le_mul hratio) (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) hR u
-    (lam⁻¹ • f) (heq.mono fun x hx => by
-      rw [sum_inv_smul_mul_eq, hx, Pi.smul_apply, smul_eq_mul]) hrR
-  rwa [lpNorm_const_smul_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div] at h
+            lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R))) :=
+  exists_mul_lpNorm_iteratedGradient_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul
+      (n := n) hp hp_top ratio |>.elim fun C ⟨δ, hδ, hmain⟩ =>
+    ⟨C, δ, hδ, fun {lam Lam a x₀ R} hloc hell hratio hη {Omega} hR u f heq {r} hrR => by
+      simpa using hmain (b := 0) (c := 0) (β := 0) (γ := 0) hloc hell hratio hη
+        aestronglyMeasurable_const (ae_of_all _ fun _ _ => by simp) aestronglyMeasurable_const
+        (ae_of_all _ fun _ _ => by simp) hR u f (heq.mono fun x hx => by simpa using hx) hrR⟩
 
 /-- **The interior Calderón–Zygmund estimate for coefficients of vanishing mean oscillation, below
 a radius `r₀`, normalized by the ellipticity constant.** Let `1 < p < ∞` and `ratio ∈ ℝ`. There is
