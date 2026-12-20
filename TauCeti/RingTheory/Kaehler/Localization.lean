@@ -35,9 +35,9 @@ of it: if `Ω[A⁄R]` is finite projective and the classes of `D xᵢ` form a ba
 `Ω[A⁄R] ⧸ J • Ω[A⁄R]` over `A ⧸ J`, then the `D xᵢ` form a basis of `Ω[A[1/g]⁄R]` for some
 `g ≡ 1 (mod J)`. This is Nakayama's lemma for the map `Aⁿ → Ω[A⁄R]` they define.
 
-For a local ring `L` obtained by localizing `A`, clearing denominators lifts a finite family in
+For a local ring `L` obtained by localizing `A`, clearing denominators lifts a family in
 its maximal ideal to `A` while preserving linear independence of its differentials in the
-cotangent fibre over the residue field and the product up to a unit of `L`.
+cotangent fibre over the residue field and each equation up to a unit of `L`.
 
 ## Main results
 * `TauCeti.KaehlerDifferential.exists_lift_linearIndependent_tmul_D`: lift a family with independent
@@ -212,26 +212,25 @@ theorem tmul_D_mul_of_mem_maximalIdeal
   simp [Derivation.leibniz, tmul_add, ← IsScalarTower.algebraMap_smul (ResidueField L),
     ResidueField.algebraMap_eq, hf]
 
-/-- Clear denominators in a finite family in `maximalIdeal L` whose differentials `1 ⊗ d fᵢ`
-are `κ`-linearly independent in `κ ⊗[L] Ω[L⁄K]`, preserving independence and the product up to a
+/-- Clear denominators in a family in `maximalIdeal L` whose differentials `1 ⊗ d fᵢ`
+are `κ`-linearly independent in `κ ⊗[L] Ω[L⁄K]`, preserving independence and each equation up to a
 unit. -/
 theorem exists_lift_linearIndependent_tmul_D (M : Submonoid A)
-    [IsLocalization M L] {ι : Type*} [Fintype ι] (f : ι → maximalIdeal L)
+    [IsLocalization M L] {ι : Type*} (f : ι → maximalIdeal L)
     (hli : LinearIndependent (ResidueField L)
       fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (f i : L)) :
     ∃ b : ι → A,
       LinearIndependent (ResidueField L)
         (fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (algebraMap A L (b i))) ∧
-      ∃ u : L, IsUnit u ∧ algebraMap A L (∏ i, b i) = (∏ i, (f i : L)) * u := by
+      ∃ u : ι → Lˣ, ∀ i, algebraMap A L (b i) = (f i : L) * (u i : L) := by
   choose s b hb using fun i ↦ IsLocalization.exists_integer_multiple' M (f i : L)
   have hus (i : ι) : IsUnit (algebraMap A L (s i)) := IsLocalization.map_units L (s i)
-  refine ⟨b, ?_, ∏ i, algebraMap A L (s i), IsUnit.prod_univ_iff.mpr hus, ?_⟩
-  · let w (i : ι) : (ResidueField L)ˣ := (hus i).unit.map (residue L)
-    convert hli.units_smul w using 1
-    ext i
-    rw [hb i, tmul_D_mul_of_mem_maximalIdeal K _ (f i)]
-    simp [w, Units.smul_def]
-  · rw [map_prod, Finset.prod_congr rfl fun i _ ↦ hb i, Finset.prod_mul_distrib]
+  refine ⟨b, ?_, fun i ↦ (hus i).unit, hb⟩
+  let w (i : ι) : (ResidueField L)ˣ := (hus i).unit.map (residue L)
+  convert hli.units_smul w using 1
+  ext i
+  rw [hb i, tmul_D_mul_of_mem_maximalIdeal K _ (f i)]
+  simp [w, Units.smul_def]
 
 end Lift
 

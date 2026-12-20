@@ -81,7 +81,7 @@ theorem exists_algebraicChart_of_linearIndependent_tmul_D [Algebra.FiniteType K 
   have : Algebra.EssFiniteType A L := .of_isLocalization L q.primeCompl
   have : Algebra.EssFiniteType K L := .comp K A L
   -- Lift the local equations to A and complete their differentials to a basis.
-  obtain ⟨b, hbli, u, hu, hbu⟩ :=
+  obtain ⟨b, hbli, u, hbu⟩ :=
     TauCeti.KaehlerDifferential.exists_lift_linearIndependent_tmul_D q.primeCompl f hli
   obtain ⟨n, hrn, a, ha, hali, haspan⟩ :=
     exists_castLE_eq_and_basis_tmul_D_of_linearIndependent (R := K) q.primeCompl b hbli
@@ -90,7 +90,8 @@ theorem exists_algebraicChart_of_linearIndependent_tmul_D [Algebra.FiniteType K 
   -- Spread the equation for the product from the stalk to a basic open.
   set g := ∏ i, b i
   have hIg : I.map (algebraMap A L) = Ideal.span {algebraMap A L g} := by
-    rw [hI, hbu, Ideal.span_singleton_mul_right_unit hu]
+    rw [hI, map_prod, Finset.prod_congr rfl fun i _ ↦ hbu i, Finset.prod_mul_distrib,
+      Ideal.span_singleton_mul_right_unit (IsUnit.prod_univ_iff.mpr fun i ↦ (u i).isUnit)]
   obtain ⟨s₀, hs₀, hs₀g⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff q.primeCompl
     (S := L) (I := I) (x := g)).mp (hIg ▸ Ideal.mem_span_singleton_self _)
   have hs₀L : IsUnit (algebraMap A L s₀) :=

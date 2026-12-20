@@ -89,8 +89,9 @@ agrees with it on regular schemes locally of finite type over a perfect field.
 ## References
 
 * [Stacks Project, Definition 41.21.4 (0CBN)](https://stacks.math.columbia.edu/tag/0CBN)
-  defines absolute normal crossings étale locally. Here the relative condition uses that
-  same locality, with smooth strata of prescribed relative dimensions over the base.
+  defines absolute normal crossings using pointwise étale witnesses. Our relative condition
+  asks for a single surjective étale morphism with smooth strata of prescribed relative
+  dimensions. Quasi-compact support suffices to assemble pointwise witnesses into one.
 * [Stacks Project, Definition 41.21.1 (0BI9)](https://stacks.math.columbia.edu/tag/0BI9)
   for the absolute notion.
 * [Stacks Project, Lemma 10.163.10 (07NF)](https://stacks.math.columbia.edu/tag/07NF)
@@ -606,7 +607,7 @@ theorem isRelativeNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite
     exact ⟨V, g, hg, hs, by rw [comap_comp, Category.assoc]; exact h⟩
 
 /-- A divisor on a smooth `S`-scheme is relative normal crossings iff its inverse image along each
-member of a finite étale family covering its support is relative normal crossings. -/
+member of a finite family of étale morphisms covering its support is relative normal crossings. -/
 theorem isRelativeNormalCrossings_iff_of_finite_family_of_etale {ι : Type*} [Finite ι]
     {U : ι → Scheme.{u}} {f : X ⟶ S} [Smooth f] (u : ∀ i, U i ⟶ X) [∀ i, Etale (u i)]
     {D : X.IdealSheafData} (hcov : (D.support : Set X) ⊆ ⋃ i, Set.range (u i)) :

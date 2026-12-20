@@ -11,7 +11,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.Data.Set.Lattice
 
 /-!
-# Finite étale covers of subsets
+# Finite families of étale morphisms covering subsets
 
 Extract a finite subcover of a compact set and extend refinements over a closed
 subset to a surjective étale morphism by adjoining the open complement.
@@ -28,8 +28,8 @@ namespace AlgebraicGeometry.Scheme
 variable {X : Scheme.{u}}
 
 /-- Suppose `P` is stable under finite coproducts and holds on the complement of a closed set.
-If a finite étale family covering the set admits surjective étale refinements satisfying `P`,
-then some surjective étale morphism to the whole scheme satisfies `P`. -/
+If a finite family of étale morphisms covers the set and admits surjective étale refinements
+satisfying `P`, then some surjective étale morphism to the whole scheme satisfies `P`. -/
 theorem exists_surjective_etale_of_finite_family {ι : Type v} [Finite ι] {U : ι → Scheme.{u}}
     (Z : TopologicalSpace.Closeds X) (P : ∀ {Y : Scheme.{u}}, (Y ⟶ X) → Prop)
     (htop : P (Scheme.Opens.ι (X := X) Z.compl))

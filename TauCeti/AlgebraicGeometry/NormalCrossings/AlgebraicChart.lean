@@ -53,8 +53,9 @@ of an algebraic normal crossings chart
 ## References
 
 * [Stacks Project, Definition 41.21.4 (0CBN)](https://stacks.math.columbia.edu/tag/0CBN)
-  defines absolute normal crossings étale locally. Here the relative condition uses that
-  same locality, with smooth strata of prescribed relative dimensions over the base.
+  defines absolute normal crossings using pointwise étale witnesses. Our relative condition
+  asks for a single surjective étale morphism with smooth strata of prescribed relative
+  dimensions. Quasi-compact support suffices to assemble pointwise witnesses into one.
 * [The Stacks Project, Definition 41.21.1 (0BI9)](https://stacks.math.columbia.edu/tag/0BI9) and
   [Lemma 41.21.2 (0BIA)](https://stacks.math.columbia.edu/tag/0BIA): strict normal crossings
   divisors through regular parameters.

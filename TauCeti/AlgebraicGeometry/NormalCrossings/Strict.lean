@@ -618,7 +618,7 @@ noncomputable abbrev sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.
     (C : ∀ i, (X i).SNCData) (p : Σ i, (C i).ι) :
     (sigmaSNCData X C).comp p = ((C p.1).comp p.2).map (Sigma.ι X p.1) := (rfl)
 
-theorem comap_comp_sigmaSNCData_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+@[simp↓] theorem comap_comp_sigmaSNCData_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) {i j : ι} (hij : j ≠ i) (q : (C j).ι) :
     ((sigmaSNCData X C).comp ⟨j, q⟩).comap (Sigma.ι X i) = ⊤ := by
   rw [← support_eq_bot_iff, support_comap, ← TopologicalSpace.Closeds.coe_eq_empty,
