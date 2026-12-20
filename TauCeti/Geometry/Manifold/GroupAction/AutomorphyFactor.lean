@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 public import TauCeti.Algebra.Group.AutomorphyFactor.ZPowers
 public import TauCeti.Algebra.Group.AutomorphyFactor.Operator
-public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Geometry.Manifold.ContMDiff.Kronecker
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
@@ -31,6 +31,17 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {EE : Type*} [NormedAddCommGroup EE] [NormedSpace 𝕜 EE] {HE : Type*} [TopologicalSpace HE]
   {IE : ModelWithCorners 𝕜 EE HE} {E G : Type*} [TopologicalSpace E] [ChartedSpace HE E]
 
+/-- The product obtained by changing frame along a smooth base map is smooth. -/
+theorem contMDiff_changeFrame_comp {n : ℕ∞ω} {ι : Type*} [Fintype ι]
+    {f : E → E} (hf : ContMDiff IE IE n f)
+    {B u : E → ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ}
+    (hB : ContMDiff IE 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun y ↦ (B y).val)
+    (hu : ContMDiff IE 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun y ↦ (u y).val) :
+    ContMDiff IE 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n
+      (fun y ↦ (u (f y) * B y * (u y)⁻¹).val) := by
+  simpa only [Units.val_mul, ContinuousLinearMap.mul_def, Function.comp_apply] using
+    ((hu.comp hf).clm_comp hB).clm_comp hu.units_inv_pi
+
 section Monoid
 
 variable [Monoid G] [MulAction G E] {n : ℕ∞ω}
@@ -44,8 +55,9 @@ theorem contMDiff_changeFrame [ContMDiffConstSMul IE n G E]
     (hu : ContMDiff IE 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun y ↦ (u y).val) :
     ∀ g, ContMDiff IE 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n
       fun y ↦ (J.changeFrame u g y).val := fun g ↦
-  (((hu.comp (contMDiff_const_smul g)).clm_comp (hJ g)).clm_comp hu.units_inv_pi).congr
-    fun y ↦ by simp [AutomorphyFactor.changeFrame_apply, ContinuousLinearMap.mul_def]
+  by
+    simpa only [changeFrame_apply] using
+      contMDiff_changeFrame_comp (contMDiff_const_smul g) (hJ g) hu
 
 /-- Taking tensor products preserves componentwise `C^n` regularity. -/
 theorem contMDiff_tensor {r s : ℕ}
@@ -66,13 +78,20 @@ theorem contMDiff_dual [CompleteSpace 𝕜] {r : ℕ}
     fun _ ↦ by simp only [Function.comp_apply, ContinuousLinearMap.piTransposeL_apply, dual_val]
 
 /-- Taking determinants preserves componentwise `C^n` regularity. -/
-theorem contMDiff_det [CompleteSpace 𝕜] {r : ℕ}
+theorem contMDiff_det {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val) :
     ∀ g, ContMDiff IE 𝓘(𝕜, (Fin 1 → 𝕜) →L[𝕜] Fin 1 → 𝕜) n fun y ↦ (J.det g y).val :=
   fun g ↦ by
     simp only [det_val]
-    exact (ContinuousLinearMap.contDiff_det.contMDiff.comp (hJ g)).smul
+    have hdet : ContDiff 𝕜 n (fun f : (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜 ↦
+        LinearMap.det f.toLinearMap) := by
+      simp only [← LinearMap.det_toMatrix']
+      refine ContDiff.matrix_det fun i j ↦ ?_
+      let ev : ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) →L[𝕜] Fin r → 𝕜 :=
+        ContinuousLinearMap.apply 𝕜 (Fin r → 𝕜) (Pi.single j 1)
+      exact (contDiff_apply 𝕜 (fun _ : Fin r ↦ 𝕜) i).comp ev.contDiff
+    exact (hdet.contMDiff.comp (hJ g)).smul
       (contMDiff_const (c := ContinuousLinearMap.id 𝕜 (Fin 1 → 𝕜)))
 
 

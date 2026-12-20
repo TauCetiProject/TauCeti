@@ -136,6 +136,12 @@ abbrev forgetToCore : ContMDiffFiniteRankBundleCore I n B ⥤ FiniteRankBundleCo
 @[simp] theorem forgetToCore_map {A D : ContMDiffFiniteRankBundleCore I n B} (f : A ⟶ D) :
     (forgetToCore I n B).map f = f.toHom := (rfl)
 
+/-- Forgetting regularity sends an equality morphism to the underlying equality morphism. -/
+@[simp] theorem eqToHom_toHom {A D : ContMDiffFiniteRankBundleCore I n B} (h : A = D) :
+    (eqToHom h).toHom = eqToHom (congrArg toCore h) := by
+  subst h
+  simp
+
 instance : (forgetToCore I n B).Faithful where
   map_injective h := hom_ext h
 

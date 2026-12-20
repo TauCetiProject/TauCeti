@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.LocalAtTarget
 public import Mathlib.Topology.LocallyFinite
@@ -36,6 +37,12 @@ public section
 open Topology
 
 namespace Subgroup
+
+/-- Inverting the generator preserves discreteness of the cyclic subgroup. -/
+instance instDiscreteTopologyZPowersInv {G : Type*} [Group G] [TopologicalSpace G]
+    (q : G) [DiscreteTopology (zpowers q)] : DiscreteTopology (zpowers q⁻¹) := by
+  rw [zpowers_inv]
+  infer_instance
 
 section Trace
 

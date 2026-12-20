@@ -99,7 +99,7 @@ noncomputable def automorphyContMDiffCoreDualIso [CompleteSpace 𝕜] {r : ℕ}
 
 /-- The determinant line of a `C^n` automorphy bundle is canonically isomorphic to the automorphy
 bundle of the determinant factor. -/
-noncomputable def automorphyContMDiffCoreDetIso [CompleteSpace 𝕜] {r : ℕ}
+noncomputable def automorphyContMDiffCoreDetIso {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val) :
     (⟨(hp.automorphyContMDiffCore IB n J hp_diff hJ).toCore.det, inferInstance⟩ :
@@ -114,6 +114,104 @@ noncomputable def automorphyContMDiffCoreDetIso [CompleteSpace 𝕜] {r : ℕ}
       ext k
       simp [FiniteRankBundleCore.coordChange_det, toCore_automorphyContMDiffCore,
         AutomorphyFactor.det_val, FiniteRankBundleCore.rankCongr_apply]
+
+/-- The forward fibre map of the tensor comparison transports the coordinate index. -/
+@[simp] theorem automorphyContMDiffCoreTensorIso_hom_fiberMap {r s : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (K : AutomorphyFactor G E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ)
+    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val)
+    (hK : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin s → 𝕜) →L[𝕜] Fin s → 𝕜) n fun y ↦ (K g y).val)
+    (x : X) :
+    (hp.automorphyContMDiffCoreTensorIso hp_diff J K hJ hK).hom.toHom.fiberMap x =
+      ContinuousLinearEquiv.toContinuousLinearMap
+        (FiniteRankBundleCore.rankCongr 𝕜 (by simp [toCore_automorphyContMDiffCore])) := by
+  ext v i
+  simp only [automorphyContMDiffCoreTensorIso, Iso.trans_hom, eqToIso.hom,
+    ContMDiffFiniteRankBundleCore.comp_toHom, ContMDiffFiniteRankBundleCore.eqToHom_toHom,
+    FiniteRankBundleCore.fiberMap_comp, ContinuousLinearMap.comp_apply,
+    FiniteRankBundleCore.fiberMap_eqToHom_apply, Fin.cast_cast,
+    ContMDiffFiniteRankBundleCore.constIso_hom_toHom,
+    FiniteRankBundleCore.fiberMap_constIso_hom, ContinuousLinearEquiv.coe_coe,
+    FiniteRankBundleCore.rankCongr_apply]
+
+/-- The inverse fibre map of the tensor comparison transports the coordinate index. -/
+@[simp] theorem automorphyContMDiffCoreTensorIso_inv_fiberMap {r s : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (K : AutomorphyFactor G E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ)
+    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val)
+    (hK : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin s → 𝕜) →L[𝕜] Fin s → 𝕜) n fun y ↦ (K g y).val)
+    (x : X) :
+    (hp.automorphyContMDiffCoreTensorIso hp_diff J K hJ hK).inv.toHom.fiberMap x =
+      ContinuousLinearEquiv.toContinuousLinearMap
+        (FiniteRankBundleCore.rankCongr 𝕜 (by simp [toCore_automorphyContMDiffCore])) := by
+  ext v i
+  simp only [automorphyContMDiffCoreTensorIso, Iso.trans_inv, eqToIso.inv,
+    ContMDiffFiniteRankBundleCore.comp_toHom, ContMDiffFiniteRankBundleCore.eqToHom_toHom,
+    FiniteRankBundleCore.fiberMap_comp, ContinuousLinearMap.comp_apply,
+    FiniteRankBundleCore.fiberMap_eqToHom_apply, Fin.cast_cast,
+    ContMDiffFiniteRankBundleCore.constIso_inv_toHom,
+    FiniteRankBundleCore.fiberMap_constIso_inv, ContinuousLinearEquiv.coe_coe,
+    FiniteRankBundleCore.rankCongr_symm, FiniteRankBundleCore.rankCongr_apply]
+
+/-- The forward fibre map of the dual comparison transports the coordinate index. -/
+@[simp] theorem automorphyContMDiffCoreDualIso_hom_fiberMap [CompleteSpace 𝕜] {r : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val)
+    (x : X) :
+    (hp.automorphyContMDiffCoreDualIso hp_diff J hJ).hom.toHom.fiberMap x =
+      ContinuousLinearEquiv.toContinuousLinearMap
+        (FiniteRankBundleCore.rankCongr 𝕜 (by simp [toCore_automorphyContMDiffCore])) := by
+  ext v i
+  simp only [automorphyContMDiffCoreDualIso, Iso.trans_hom, eqToIso.hom,
+    ContMDiffFiniteRankBundleCore.comp_toHom, ContMDiffFiniteRankBundleCore.eqToHom_toHom,
+    FiniteRankBundleCore.fiberMap_comp, ContinuousLinearMap.comp_apply,
+    FiniteRankBundleCore.fiberMap_eqToHom_apply, Fin.cast_cast,
+    ContMDiffFiniteRankBundleCore.constIso_hom_toHom,
+    FiniteRankBundleCore.fiberMap_constIso_hom, ContinuousLinearEquiv.coe_coe,
+    FiniteRankBundleCore.rankCongr_apply]
+
+/-- The inverse fibre map of the dual comparison transports the coordinate index. -/
+@[simp] theorem automorphyContMDiffCoreDualIso_inv_fiberMap [CompleteSpace 𝕜] {r : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val)
+    (x : X) :
+    (hp.automorphyContMDiffCoreDualIso hp_diff J hJ).inv.toHom.fiberMap x =
+      ContinuousLinearEquiv.toContinuousLinearMap
+        (FiniteRankBundleCore.rankCongr 𝕜 (by simp [toCore_automorphyContMDiffCore])) := by
+  ext v i
+  simp only [automorphyContMDiffCoreDualIso, Iso.trans_inv, eqToIso.inv,
+    ContMDiffFiniteRankBundleCore.comp_toHom, ContMDiffFiniteRankBundleCore.eqToHom_toHom,
+    FiniteRankBundleCore.fiberMap_comp, ContinuousLinearMap.comp_apply,
+    FiniteRankBundleCore.fiberMap_eqToHom_apply, Fin.cast_cast,
+    ContMDiffFiniteRankBundleCore.constIso_inv_toHom,
+    FiniteRankBundleCore.fiberMap_constIso_inv, ContinuousLinearEquiv.coe_coe,
+    FiniteRankBundleCore.rankCongr_symm, FiniteRankBundleCore.rankCongr_apply]
+
+/-- The forward fibre map of the determinant comparison transports the coordinate index. -/
+@[simp] theorem automorphyContMDiffCoreDetIso_hom_fiberMap {r : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val)
+    (x : X) :
+    (hp.automorphyContMDiffCoreDetIso hp_diff J hJ).hom.toHom.fiberMap x =
+      ContinuousLinearEquiv.toContinuousLinearMap
+        (FiniteRankBundleCore.rankCongr 𝕜 (by simp [toCore_automorphyContMDiffCore])) := by
+  ext v i
+  simp only [automorphyContMDiffCoreDetIso, ContMDiffFiniteRankBundleCore.constIso_hom_toHom,
+    FiniteRankBundleCore.fiberMap_constIso_hom, ContinuousLinearEquiv.coe_coe,
+    FiniteRankBundleCore.rankCongr_apply]
+
+/-- The inverse fibre map of the determinant comparison transports the coordinate index. -/
+@[simp] theorem automorphyContMDiffCoreDetIso_inv_fiberMap {r : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val)
+    (x : X) :
+    (hp.automorphyContMDiffCoreDetIso hp_diff J hJ).inv.toHom.fiberMap x =
+      ContinuousLinearEquiv.toContinuousLinearMap
+        (FiniteRankBundleCore.rankCongr 𝕜 (by simp [toCore_automorphyContMDiffCore])) := by
+  ext v i
+  simp only [automorphyContMDiffCoreDetIso, ContMDiffFiniteRankBundleCore.constIso_inv_toHom,
+    FiniteRankBundleCore.fiberMap_constIso_inv, ContinuousLinearEquiv.coe_coe,
+    FiniteRankBundleCore.rankCongr_symm, FiniteRankBundleCore.rankCongr_apply]
 
 end Operations
 

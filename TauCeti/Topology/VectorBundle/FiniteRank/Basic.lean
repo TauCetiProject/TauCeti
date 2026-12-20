@@ -93,6 +93,13 @@ theorem rankCongr_apply (𝕜 : Type*) [NontriviallyNormedField 𝕜] {m n : ℕ
     rankCongr 𝕜 h v i = v (Fin.cast h.symm i) := by
   simp [rankCongr, ContinuousLinearEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
 
+/-- The inverse rank transport is the transport along the symmetric equality. -/
+@[simp] theorem rankCongr_symm (𝕜 : Type*) [NontriviallyNormedField 𝕜] {m n : ℕ} (h : m = n) :
+    (rankCongr 𝕜 h).symm = rankCongr 𝕜 h.symm := by
+  subst h
+  ext v i
+  rfl
+
 /-- Rank transport intertwines heterogeneously equal endomorphisms. -/
 theorem rankCongr_comp_eq_comp_rankCongr_of_heq
     {𝕜 : Type*} [NontriviallyNormedField 𝕜] {m n : ℕ}
