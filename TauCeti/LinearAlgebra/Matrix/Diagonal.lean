@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
 # Diagonal matrices: products with matrix units, and commutation
@@ -96,7 +97,7 @@ theorem diagonal_zpow_mul_diagonal_neg_zpow (f : m → K) (μ : m → ℤ) (h : 
     diagonal (fun i ↦ f i ^ μ i) * diagonal (fun i ↦ f i ^ (-μ i)) = 1 := by
   rw [Matrix.diagonal_mul_diagonal]
   convert Matrix.diagonal_one with i
-  rw [← zpow_add₀ (h i), add_neg_cancel, zpow_zero]
+  exact TauCeti.zpow_mul_zpow_neg₀ (h i) (μ i)
 
 /-- The same cancellation with the negative powers on the left. -/
 theorem diagonal_neg_zpow_mul_diagonal_zpow (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :

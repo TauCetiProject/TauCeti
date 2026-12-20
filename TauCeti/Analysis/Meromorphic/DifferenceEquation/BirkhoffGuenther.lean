@@ -12,6 +12,7 @@ import TauCeti.Data.Int.Bounds
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 import TauCeti.LinearAlgebra.Matrix.Vec
@@ -377,20 +378,6 @@ end BlockSplitting
 private theorem slope_gap_step {d : ℤ} {n : ℕ} (h : d ≤ ((n + 1 : ℕ) : ℤ)) :
     d ≤ n ∨ d = (n : ℤ) + 1 := by omega
 
-private theorem slope_gap_induction {ι : Type*} (μ : ι → ℤ) (P : ι → ι → Prop)
-    (base : ∀ i j, μ j - μ i ≤ (↑(0 : ℕ) : ℤ) → P i j)
-    (step : ∀ n : ℕ, (∀ i j, μ j - μ i ≤ n → P i j) →
-      ∀ i j, μ j - μ i = (n + 1 : ℤ) → P i j) :
-    ∀ n : ℕ, ∀ i j, μ j - μ i ≤ n → P i j := by
-  intro n
-  induction n with
-  | zero => exact base
-  | succ n ih =>
-    intro i j hij
-    rcases slope_gap_step hij with h | h
-    · exact ih i j h
-    · exact step n ih i j h
-
 section NormalForm
 
 variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι]
@@ -460,12 +447,8 @@ private theorem toBlock_gauge_difference (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL 
       blockDiffOp q m n (leviDiagBlock hC m).val (leviDiagBlock hC n).val
         (X.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n)) -
           Y.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) := by
-  have hsub (M N : Matrix ι ι K) :
-      (M - N).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
-        M.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) -
-          N.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) :=
-    Matrix.ext fun _ _ ↦ by simp
-  rw [hsub, hsub, toBlock_map_rescale_mul_of_left_support q hA m n hX,
+  rw [Matrix.toBlock_sub, Matrix.toBlock_sub,
+    toBlock_map_rescale_mul_of_left_support q hA m n hX,
     hB.toBlock_mul_of_right_support m n hX, hG.blockTriangular.toBlock_mul_of_left_support m n hY,
     toSquareBlock_scaleRowsBySlope hC n hA_diag, toSquareBlock_scaleRowsBySlope hC m hB_diag,
     hG.toSquareBlock_eq_one, Matrix.mul_one, blockDiffOp_apply]
@@ -705,7 +688,7 @@ theorem existsUnique_birkhoffGuenther [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : �
     ∃! p : Matrix ι ι K × Matrix ι ι K,
       p.1.BlockUnitriangular μ ∧ IsBirkhoffGuenther μ C.val p.2 ∧
         p.1.map (rescale q) * A = p.2 * p.1 := by
-  obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
+  obtain ⟨N, hN⟩ := exists_forall_sub_le μ
   obtain ⟨G, U, hG_uni, hU_tri, hU_bg, h_eq⟩ :=
     exists_birkhoffGuenther_upto q hq hC hA_tri hA_diag N
   obtain ⟨hAU_tri, hAU_diag⟩ := blockTriangular_scaleRowsBySlope_add hC hU_tri
@@ -787,7 +770,7 @@ theorem eq_one_and_eq_of_isBirkhoffGuenther (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ 
     (hA₁ : IsBirkhoffGuenther μ C.val A₁) (hA₂ : IsBirkhoffGuenther μ C.val A₂)
     (hG : G.BlockUnitriangular μ) (heq : G.map (rescale q) * A₁ = A₂ * G) :
     G = 1 ∧ A₁ = A₂ := by
-  obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
+  obtain ⟨N, hN⟩ := exists_forall_sub_le μ
   have heq₁ : (1 : Matrix ι ι K).map (rescale q) * A₁ = A₁ * 1 := by
     simp [Matrix.map_one _ (map_zero _) (map_one _)]
   have he := eq_of_birkhoffGuenther_upto q hq hC hA₁.blockTriangular
@@ -818,7 +801,7 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
   obtain ⟨hA₂_tri, hblocks⟩ := target_triangular_and_diagonal_of_gauge q hA₁_tri hG₁ heq₁
   have hA₂_diag (i j : ι) (h : μ i = μ j) : A₂ i j = scaleRowsBySlope μ C.val i j :=
     (congrFun (congrFun (hblocks (μ i)) ⟨i, rfl⟩) ⟨j, h.symm⟩).trans (hA₁_diag i j h)
-  obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
+  obtain ⟨N, hN⟩ := exists_forall_sub_le μ
   suffices h : ∀ n : ℕ, ∀ i j, μ j - μ i ≤ n → G₁ i j = G₂ i j from
     Matrix.ext fun i j ↦ h N i j (hN i j)
   refine slope_gap_induction μ (fun i j ↦ G₁ i j = G₂ i j) ?_ ?_

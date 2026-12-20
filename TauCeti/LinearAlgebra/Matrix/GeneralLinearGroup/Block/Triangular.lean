@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 public import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.Data.Set.BoolIndicator
 
 /-!
@@ -230,6 +231,13 @@ def leviSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) :=
 
 @[simp] theorem mem_leviSubgroup {g : GL n R} :
     g ∈ leviSubgroup τ R ↔ ∀ i j : n, τ i ≠ τ j → (g : Matrix n n R) i j = 0 := .rfl
+
+/-- A diagonal matrix constant on each block commutes with the Levi subgroup. -/
+theorem commute_diagonal_of_mem_leviSubgroup {μ : n → α} {C : GL n R}
+    (hC : C ∈ leviSubgroup μ R) (f : α → R) :
+    diagonal (fun i ↦ f (μ i)) * C.val = C.val * diagonal (fun i ↦ f (μ i)) :=
+  (commute_diagonal_of_apply_eq_zero (t := fun i ↦ f (μ i)) fun i j hij ↦
+    (mem_leviSubgroup μ).mp hC i j fun h ↦ hij (congrArg f h)).eq
 
 variable {τ} in
 /-- The Levi subgroup is closed under transposition. -/

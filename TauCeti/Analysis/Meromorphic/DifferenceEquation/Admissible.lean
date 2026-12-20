@@ -288,6 +288,14 @@ end NormedField
 
 section Complex
 
+/-- Rescaling the theta argument separates the character and coordinate powers. -/
+theorem multTheta_shift_zpow {q : ℂˣ} {c : ℂˣ} {z : ℂ} (hz0 : z ≠ 0) (k : ℤ) :
+    multTheta (q : ℂ) ((q : ℂ) * z / c) ^ (-k) =
+      (c : ℂ) ^ (-k) * z ^ k * multTheta (q : ℂ) (z / c) ^ (-k) := by
+  rw [mul_div_assoc, multTheta_mul_left (Units.ne_zero q) (div_ne_zero hz0 (Units.ne_zero c)),
+    inv_div]
+  simp only [div_eq_mul_inv, mul_zpow, _root_.inv_zpow, _root_.zpow_neg, mul_inv, inv_inv]
+
 /-- For `‖q‖ < 1` and `c ≠ 0` over `ℂ`, `admissibleDomain q c` is open. -/
 theorem isOpen_admissibleDomain {q c : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0) :
     IsOpen (admissibleDomain q c) := by
