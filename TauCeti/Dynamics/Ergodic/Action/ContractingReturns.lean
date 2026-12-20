@@ -23,8 +23,9 @@ Two points start in the same box. At each visit of the first point, the
 second point also visits. Assume the local ratio remains small through
 the next visit. Uniqueness of the small displacement then extends this
 control along the whole future trajectory. For the construction of a subordinate
-partition, this identifies the displacement on a contracting leaf. Conversely,
-if all small trajectories converge, recurrence forces their limit to be the identity.
+partition, this identifies the displacement on a contracting leaf. If the iterates
+of a tracked quotient of lifts converge and both points recur on the support
+of `μ.restrict B`, the limit is the identity.
 
 ## References
 
@@ -87,7 +88,9 @@ namespace LocalBox
 
 variable (L : LocalBox G X)
 
-/-- Each visit gives a small displacement through the next return. -/
+/-- Whenever `T^[n] x ∈ B`, also `T^[n] y ∈ B`. Each iterate under D of
+the quotient of the two lifts at that visit belongs to `L.U` for every index
+below the return depth of `T^[n] x`. -/
 def Tracks (T : X → X) (D : G → G) (B : Set X) (x y : X) : Prop :=
   ∀ n : ℕ, T^[n] x ∈ B → T^[n] y ∈ B ∧
     ∀ j < returnDepth T B (T^[n] x), D^[j] (L.lift (T^[n] y) / L.lift (T^[n] x)) ∈ L.U
