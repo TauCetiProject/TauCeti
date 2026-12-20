@@ -45,7 +45,7 @@ the smash product.
   under which algebra maps out of the double are pairs of algebra maps out of `A` and `B`
   satisfying the exchange rule.
 * `SkewHopfPairing.isCompatible_iff_cross` and `Double.cross_rule`: the exchange rule is
-  equivalent to the cross rule, through the convolution inverse `(a, b) ↦ φ(a, S b)`.
+  equivalent to the cross rule, through the convolution inverse `SkewHopfPairing.convPairingInv`.
 
 ## References
 
@@ -67,76 +67,7 @@ variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring
 
 open LeftModuleAlgebra
 
-/-! ### Four-fold coassociativity -/
-
-/-- The four-fold coassociativity used for the exchange rule:
-`Σ b₁ ⊗ b₂ ⊗ b₃ ⊗ b₄`, computed by splitting both legs of `Δ b`, or by splitting the right half
-of the left leg. -/
-private theorem sum_four {b : B} {ι : Type*} (r : Repr R b ι) {κ : ι → Type*}
-    (s : ∀ i, Repr R (r.left i) (κ i)) {ν : ι → Type*} (u : ∀ i, Repr R (r.right i) (ν i))
-    {ρ : ∀ i, κ i → Type*} (v : ∀ i j, Repr R ((s i).right j) (ρ i j)) :
-    ∑ i ∈ r.index, ∑ j ∈ (s i).index, ∑ k ∈ (u i).index,
-        (s i).left j ⊗ₜ[R] ((s i).right j ⊗ₜ[R] ((u i).left k ⊗ₜ[R] (u i).right k)) =
-      ∑ i ∈ r.index, ∑ j ∈ (s i).index, ∑ m ∈ (v i j).index,
-        (s i).left j ⊗ₜ[R] ((v i j).left m ⊗ₜ[R] ((v i j).right m ⊗ₜ[R] r.right i)) := by
-  let w := fun i j ↦ ℛ R ((s i).left j)
-  let P₁ : B ⊗[R] (B ⊗[R] B) →ₗ[R] B ⊗[R] (B ⊗[R] (B ⊗[R] B)) :=
-    (TensorProduct.assoc R B B (B ⊗[R] B)).toLinearMap ∘ₗ comul.rTensor (B ⊗[R] B)
-  have h₁ := congrArg P₁ (Coalgebra.sum_tmul_tmul_eq r s u)
-  simp only [P₁, map_sum, LinearMap.comp_apply, LinearMap.rTensor_tmul, ← (s _).eq,
-    ← (w _ _).eq, TensorProduct.sum_tmul, LinearEquiv.coe_toLinearMap,
-    TensorProduct.assoc_tmul] at h₁
-  have h₂ : ∀ i ∈ r.index, ∑ j ∈ (s i).index, ∑ n ∈ (w i j).index,
-      (w i j).left n ⊗ₜ[R] ((w i j).right n ⊗ₜ[R] ((s i).right j ⊗ₜ[R] r.right i)) =
-      ∑ j ∈ (s i).index, ∑ m ∈ (v i j).index,
-        (s i).left j ⊗ₜ[R] ((v i j).left m ⊗ₜ[R] ((v i j).right m ⊗ₜ[R] r.right i)) := by
-    intro i _
-    have h := congrArg (((TensorProduct.mk R B B).flip (r.right i)).lTensor B |>.lTensor B)
-      (Coalgebra.sum_tmul_tmul_eq (s i) (w i) (v i))
-    simpa only [map_sum, LinearMap.lTensor_tmul, LinearMap.flip_apply,
-      TensorProduct.mk_apply] using h
-  rw [← Finset.sum_congr rfl h₂, h₁]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm
-
-/-- `Δ (Σ b₁ ⊗ b₂) = Σ (b₁ ⊗ b₄) ⊗ (b₂ ⊗ b₃)` in `B ⊗ Bᶜᵒᵖ`, regrouped as
-`Σ (b₁ ⊗ b₃) ⊗ Δ(b₂)`. -/
-private theorem comul_comulAlgHom {b : B} {ι : Type*} (r : Repr R b ι) {κ : ι → Type*}
-    (s : ∀ i, Repr R (r.left i) (κ i)) :
-    comul (R := R) (Coop.comulAlgHom R B b) = ∑ i ∈ r.index, ∑ j ∈ (s i).index,
-      ((s i).left j ⊗ₜ[R] Coop.mk (r.right i)) ⊗ₜ[R] Coop.comulAlgHom R B ((s i).right j) := by
-  let u := fun i ↦ ℛ R (r.right i)
-  let v := fun i j ↦ ℛ R ((s i).right j)
-  -- `N (p ⊗ q ⊗ x ⊗ y) = (p ⊗ y) ⊗ (q ⊗ x)`
-  let N : B ⊗[R] (B ⊗[R] (B ⊗[R] B)) →ₗ[R] (B ⊗[R] Coop B) ⊗[R] (B ⊗[R] Coop B) :=
-    TensorProduct.map ((Coop.linearEquiv R B).symm.toLinearMap.lTensor B)
-        ((Coop.linearEquiv R B).symm.toLinearMap.lTensor B) ∘ₗ
-      (TensorProduct.tensorTensorTensorComm R B B B B).toLinearMap ∘ₗ
-      (TensorProduct.assoc R B B (B ⊗[R] B)).symm.toLinearMap ∘ₗ
-      ((TensorProduct.comm R B B).toLinearMap.lTensor B).lTensor B
-  have h := congrArg N (sum_four r s u v)
-  simp only [N, map_sum, LinearMap.comp_apply, LinearMap.lTensor_tmul,
-    LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul, TensorProduct.assoc_symm_tmul,
-    TensorProduct.tensorTensorTensorComm_tmul, TensorProduct.map_tmul,
-    Coop.linearEquiv_symm_apply] at h
-  rw [Coop.comulAlgHom_apply r, map_sum]
-  simp only [Coop.comulAlgHom_apply (v _ _), TensorProduct.tmul_sum]
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← ((s i).tmul (u i).coop).eq]
-  simp only [Repr.tmul_index, Repr.tmul_left, Repr.tmul_right, Repr.coop_index, Repr.coop_left,
-    Repr.coop_right, Finset.sum_product]
-
 /-! ### The double inside the smash product -/
-
-/-- The representation `Δ(Σ b₁ ⊗ b₂) = Σ (b₁ ⊗ b₃) ⊗ Δ(b₂)` of the coproduct of `Δ b` in
-`B ⊗ Bᶜᵒᵖ`. -/
-private noncomputable def comulAlgHomRepr {b : B} {ι : Type*} (r : Repr R b ι) {κ : ι → Type*}
-    (s : ∀ i, Repr R (r.left i) (κ i)) :
-    Repr R (Coop.comulAlgHom R B b) ((i : ι) × κ i) where
-  index := r.index.sigma fun i ↦ (s i).index
-  left p := (s p.1).left p.2 ⊗ₜ[R] Coop.mk (r.right p.1)
-  right p := Coop.comulAlgHom R B ((s p.1).right p.2)
-  eq := by rw [comul_comulAlgHom r s, Finset.sum_sigma]
 
 /-- The exchange rule in the smash product:
 `(1 # Δ b)(a # 1) = Σ ((b₁ ⊗ b₃) · a # 1)(1 # Δ b₂)`. -/
@@ -146,8 +77,9 @@ private theorem includeH_comulAlgHom_mul_includeA {b : B} {ι : Type*} (r : Repr
       ∑ i ∈ r.index, ∑ j ∈ (s i).index,
         SmashProduct.includeA (φ.contractBoth.action ((s i).left j ⊗ₜ[R] Coop.mk (r.right i)) a) *
           SmashProduct.includeH (Coop.comulAlgHom R B ((s i).right j)) := by
-  rw [SmashProduct.includeH_mul_includeA (comulAlgHomRepr r s)]
-  exact Finset.sum_sigma r.index (fun i ↦ (s i).index) _
+  rw [SmashProduct.includeH_mul_includeA (μ := φ.contractBoth) (Coop.comulAlgHomRepr r s),
+    Coop.comulAlgHomRepr_index, Finset.sum_sigma]
+  simp only [Coop.comulAlgHomRepr_left, Coop.comulAlgHomRepr_right]
 
 /-- The map `a ⊗ b ↦ a # Δ b` into the smash product. -/
 private noncomputable def toSmash : A ⊗[R] B →ₗ[R] SmashProduct φ.contractBoth :=
@@ -241,18 +173,9 @@ private theorem val_linearEquivTensor_symm (x : A ⊗[R] B) :
     (((linearEquivTensor φ).symm x : Double φ) : φ.doubleSubalgebra).val = φ.toSmash x :=
   rfl
 
-private theorem val_mul (x y : Double φ) :
-    ((x * y : Double φ) : φ.doubleSubalgebra).val =
-      (x : φ.doubleSubalgebra).val * (y : φ.doubleSubalgebra).val :=
-  rfl
-
 /-- The element `a ⊗ b` of the double. -/
 noncomputable def pure (a : A) (b : B) : Double φ :=
   (linearEquivTensor φ).symm (a ⊗ₜ[R] b)
-
-private theorem val_pure (a : A) (b : B) :
-    ((pure a b : Double φ) : φ.doubleSubalgebra).val = φ.toSmash (a ⊗ₜ[R] b) :=
-  val_linearEquivTensor_symm _
 
 @[simp]
 theorem linearEquivTensor_pure (a : A) (b : B) :
@@ -264,6 +187,31 @@ theorem linearEquivTensor_symm_tmul (a : A) (b : B) :
     (linearEquivTensor φ).symm (a ⊗ₜ[R] b) = pure a b :=
   (rfl)
 
+@[simp]
+theorem pure_add (a : A) (b b' : B) : pure (φ := φ) a (b + b') = pure a b + pure a b' := by
+  simp only [← linearEquivTensor_symm_tmul, TensorProduct.tmul_add, map_add]
+
+@[simp]
+theorem add_pure (a a' : A) (b : B) : pure (φ := φ) (a + a') b = pure a b + pure a' b := by
+  simp only [← linearEquivTensor_symm_tmul, TensorProduct.add_tmul, map_add]
+
+@[simp]
+theorem pure_zero (a : A) : pure (φ := φ) a (0 : B) = 0 := by
+  rw [← linearEquivTensor_symm_tmul, TensorProduct.tmul_zero, map_zero]
+
+@[simp]
+theorem zero_pure (b : B) : pure (φ := φ) (0 : A) b = 0 := by
+  rw [← linearEquivTensor_symm_tmul, TensorProduct.zero_tmul, map_zero]
+
+@[simp]
+theorem pure_smul (c : R) (a : A) (b : B) : pure (φ := φ) a (c • b) = c • pure a b := by
+  rw [← linearEquivTensor_symm_tmul, TensorProduct.tmul_smul, map_smul, linearEquivTensor_symm_tmul]
+
+@[simp]
+theorem smul_pure (c : R) (a : A) (b : B) : pure (φ := φ) (c • a) b = c • pure a b := by
+  rw [← linearEquivTensor_symm_tmul, ← TensorProduct.smul_tmul', map_smul,
+    linearEquivTensor_symm_tmul]
+
 /-- The algebra map `a ↦ a ⊗ 1`. -/
 noncomputable def includeA : A →ₐ[R] Double φ :=
   (SmashProduct.includeA (μ := φ.contractBoth)).codRestrict φ.doubleSubalgebra fun a ↦
@@ -274,15 +222,6 @@ noncomputable def includeB : B →ₐ[R] Double φ :=
   ((SmashProduct.includeH (μ := φ.contractBoth)).comp (Coop.comulAlgHom R B)).codRestrict
     φ.doubleSubalgebra fun b ↦ ⟨1 ⊗ₜ[R] b, by rw [toSmash_tmul, map_one, one_mul]; rfl⟩
 
-private theorem val_includeA (a : A) :
-    ((includeA a : Double φ) : φ.doubleSubalgebra).val = SmashProduct.includeA a :=
-  AlgHom.coe_codRestrict _ _ _ a
-
-private theorem val_includeB (b : B) :
-    ((includeB b : Double φ) : φ.doubleSubalgebra).val =
-      SmashProduct.includeH (Coop.comulAlgHom R B b) :=
-  AlgHom.coe_codRestrict _ _ _ b
-
 /-- The inclusion of the double in the smash product `A # (B ⊗ Bᶜᵒᵖ)` for
 `SkewHopfPairing.contractBoth`, `a ⊗ b ↦ a # Δ b`. -/
 noncomputable def toSmashProduct : Double φ →ₐ[R] SmashProduct φ.contractBoth :=
@@ -291,27 +230,29 @@ noncomputable def toSmashProduct : Double φ →ₐ[R] SmashProduct φ.contractB
 theorem toSmashProduct_injective : Function.Injective (toSmashProduct (φ := φ)) :=
   Subtype.val_injective
 
-/-- The double is the span of the elements `a # Δ b` in the smash product. -/
+/-- The embedding in the smash product sends `a ⊗ b` to `a # Δ b`. -/
+@[simp]
 theorem toSmashProduct_pure (a : A) (b : B) :
     toSmashProduct (pure (φ := φ) a b) =
       SmashProduct.includeA a * SmashProduct.includeH (Coop.comulAlgHom R B b) := by
   rw [← toSmash_tmul]
-  exact val_pure a b
+  exact val_linearEquivTensor_symm _
 
 @[simp]
 theorem toSmashProduct_includeA (a : A) :
     toSmashProduct (includeA (φ := φ) a) = SmashProduct.includeA a :=
-  val_includeA a
+  (rfl)
 
 @[simp]
 theorem toSmashProduct_includeB (b : B) :
     toSmashProduct (includeB (φ := φ) b) = SmashProduct.includeH (Coop.comulAlgHom R B b) :=
-  val_includeB b
+  (rfl)
 
 @[simp]
 theorem includeA_mul_includeB (a : A) (b : B) :
     includeA (φ := φ) a * includeB b = pure a b :=
-  Subtype.ext <| by rw [val_mul, val_includeA, val_includeB, val_pure, toSmash_tmul]
+  toSmashProduct_injective <| by
+    rw [map_mul, toSmashProduct_includeA, toSmashProduct_includeB, toSmashProduct_pure]
 
 theorem includeA_eq_pure (a : A) : includeA (φ := φ) a = pure a 1 := by
   rw [← includeA_mul_includeB, map_one, mul_one]
@@ -474,17 +415,6 @@ theorem IsCompatible.mul_eq_sum_right {f : A →ₐ[R] C} {g : B →ₐ[R] C}
   rw [hc a b, compatRHS_eq r s]
 
 
-variable (φ C) in
-/-- `a ⊗ b ↦ φ(a, b)` in the convolution algebra of linear maps `A ⊗ B → C`. -/
-private noncomputable def convPair : WithConv (A ⊗[R] B →ₗ[R] C) :=
-  toConv (Algebra.linearMap R C ∘ₗ TensorProduct.lift φ.toLinearMap)
-
-variable (φ C) in
-/-- `a ⊗ b ↦ φ(a, S b)` in the convolution algebra of linear maps `A ⊗ B → C`. -/
-private noncomputable def convPairAntipode : WithConv (A ⊗[R] B →ₗ[R] C) :=
-  toConv (Algebra.linearMap R C ∘ₗ
-    TensorProduct.lift (φ.toLinearMap.compl₂ (HopfAlgebra.antipode R)))
-
 /-- `a ⊗ b ↦ f(a) g(b)`. -/
 private noncomputable def convAB (f : A →ₐ[R] C) (g : B →ₐ[R] C) :
     WithConv (A ⊗[R] B →ₗ[R] C) :=
@@ -495,44 +425,21 @@ private noncomputable def convBA (f : A →ₐ[R] C) (g : B →ₐ[R] C) :
     WithConv (A ⊗[R] B →ₗ[R] C) :=
   toConv (TensorProduct.lift ((LinearMap.mul R C).flip.compl₁₂ f.toLinearMap g.toLinearMap))
 
-private theorem convPairAntipode_mul_convPair : convPairAntipode φ C * convPair φ C = 1 := by
-  refine WithConv.ext (TensorProduct.ext' fun a b ↦ ?_)
-  rw [((ℛ R a).tmul (ℛ R b)).convMul_apply]
-  simp only [convPairAntipode, convPair, Repr.tmul_index, Repr.tmul_left, Repr.tmul_right,
-    Finset.sum_product, ofConv_toConv, LinearMap.comp_apply, TensorProduct.lift.tmul,
-    LinearMap.compl₂_apply, toLinearMap_apply, Algebra.linearMap_apply, ← map_mul, ← map_sum]
-  rw [φ.sum_apply_antipode_mul_apply]
-  simp [LinearMap.convOne_apply, mul_comm]
-
-private theorem convPair_mul_convPairAntipode : convPair φ C * convPairAntipode φ C = 1 := by
-  refine WithConv.ext (TensorProduct.ext' fun a b ↦ ?_)
-  rw [((ℛ R a).tmul (ℛ R b)).convMul_apply]
-  simp only [convPairAntipode, convPair, Repr.tmul_index, Repr.tmul_left, Repr.tmul_right,
-    Finset.sum_product, ofConv_toConv, LinearMap.comp_apply, TensorProduct.lift.tmul,
-    LinearMap.compl₂_apply, toLinearMap_apply, Algebra.linearMap_apply, ← map_mul, ← map_sum]
-  rw [φ.sum_apply_mul_apply_antipode]
-  simp [LinearMap.convOne_apply, mul_comm]
-
-private theorem mul_algebraMap_mul_algebraMap (x y : C) (c d : R) :
-    x * algebraMap R C c * y * algebraMap R C d = x * algebraMap R C (c * d) * y := by
-  simp only [map_mul, mul_assoc, Algebra.commutes d y]
-
 private theorem conv_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) (b : B) :
-    (convPairAntipode φ C * (convAB f g * convPair φ C)) (a ⊗ₜ[R] b) =
+    (φ.convPairingInv C * (convAB f g * φ.convPairing C)) (a ⊗ₜ[R] b) =
       ∑ j ∈ (ℛ R b).index, ∑ l ∈ (ℛ R ((ℛ R b).right j)).index,
         f (φ.contractBoth.action ((ℛ R b).left j ⊗ₜ[R]
           Coop.mk ((ℛ R ((ℛ R b).right j)).right l)) a) *
             g ((ℛ R ((ℛ R b).right j)).left l) := by
-  have h : ∀ x y, (convAB f g * convPair φ C) (x ⊗ₜ[R] y) =
+  have h : ∀ x y, (convAB f g * φ.convPairing C) (x ⊗ₜ[R] y) =
       ∑ k ∈ (ℛ R x).index, ∑ l ∈ (ℛ R y).index,
         f ((ℛ R x).left k) * g ((ℛ R y).left l) *
           algebraMap R C (φ ((ℛ R x).right k) ((ℛ R y).right l)) := fun x y ↦ by
     rw [((ℛ R x).tmul (ℛ R y)).convMul_apply]
-    simp [convAB, convPair, Finset.sum_product]
+    simp [convAB, Finset.sum_product]
   rw [((ℛ R a).tmul (ℛ R b)).convMul_apply]
   simp only [Repr.tmul_index, Repr.tmul_left, Repr.tmul_right, Finset.sum_product, h]
-  simp only [convPairAntipode, ofConv_toConv, LinearMap.comp_apply, TensorProduct.lift.tmul,
-    LinearMap.compl₂_apply, toLinearMap_apply, Algebra.linearMap_apply,
+  simp only [convPairingInv_apply_tmul,
     φ.contractBoth_action_tmul_mk (ℛ R a) (fun _ ↦ ℛ R _), map_sum, map_smul, Finset.sum_mul,
     Finset.mul_sum]
   simp only [Algebra.smul_def, ← mul_assoc, Algebra.commutes _ (f _)]
@@ -540,37 +447,37 @@ private theorem conv_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) 
     Finset.sum_comm).trans ?_
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm.trans ?_
   exact Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun i _ ↦
-    Finset.sum_congr rfl fun k _ ↦ mul_algebraMap_mul_algebraMap _ _ _ _
+    Finset.sum_congr rfl fun k _ ↦ by
+      rw [map_mul]; simp only [mul_assoc]; rw [← Algebra.commutes _ (g _)]
 
 private theorem convBA_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) (b : B) :
     convBA f g (a ⊗ₜ[R] b) = g b * f a := by
   simp [convBA]
 
 private theorem isCompatible_iff_conv {f : A →ₐ[R] C} {g : B →ₐ[R] C} :
-    φ.IsCompatible f g ↔ convBA f g = convPairAntipode φ C * (convAB f g * convPair φ C) := by
+    φ.IsCompatible f g ↔ convBA f g = φ.convPairingInv C * (convAB f g * φ.convPairing C) := by
   refine ⟨fun hc ↦ WithConv.ext (TensorProduct.ext' fun a b ↦ ?_), fun h a b ↦ ?_⟩
   · rw [convBA_apply_tmul, conv_apply_tmul, ← hc.mul_eq_sum_right]
   · rw [compatRHS_eq (ℛ R b) (fun _ ↦ ℛ R _), ← convBA_apply_tmul, ← conv_apply_tmul,
       h]
 
 /-- `Σ φ(a₁, b₁) g(b₂) f(a₂)`, in any representations of `Δ a` and `Δ b`. -/
-private theorem convPair_mul_convBA_apply (f : A →ₐ[R] C) (g : B →ₐ[R] C) {a : A} {b : B}
+private theorem convPairing_mul_convBA_apply (f : A →ₐ[R] C) (g : B →ₐ[R] C) {a : A} {b : B}
     {ι κ : Type*} (ra : Repr R a ι) (rb : Repr R b κ) :
-    (convPair φ C * convBA f g) (a ⊗ₜ[R] b) = ∑ i ∈ ra.index, ∑ j ∈ rb.index,
+    (φ.convPairing C * convBA f g) (a ⊗ₜ[R] b) = ∑ i ∈ ra.index, ∑ j ∈ rb.index,
       φ (ra.left i) (rb.left j) • (g (rb.right j) * f (ra.right i)) := by
   rw [(ra.tmul rb).convMul_apply]
-  simp [convPair, convBA, Finset.sum_product, Algebra.smul_def]
+  simp [convBA, Finset.sum_product, Algebra.smul_def]
 
 /-- `Σ f(a₁) g(b₁) φ(a₂, b₂)`, in any representations of `Δ a` and `Δ b`. -/
-private theorem convAB_mul_convPair_apply (f : A →ₐ[R] C) (g : B →ₐ[R] C) {a : A} {b : B}
+private theorem convAB_mul_convPairing_apply (f : A →ₐ[R] C) (g : B →ₐ[R] C) {a : A} {b : B}
     {ι κ : Type*} (ra : Repr R a ι) (rb : Repr R b κ) :
-    (convAB f g * convPair φ C) (a ⊗ₜ[R] b) = ∑ i ∈ ra.index, ∑ j ∈ rb.index,
+    (convAB f g * φ.convPairing C) (a ⊗ₜ[R] b) = ∑ i ∈ ra.index, ∑ j ∈ rb.index,
       φ (ra.right i) (rb.right j) • (f (ra.left i) * g (rb.left j)) := by
   rw [(ra.tmul rb).convMul_apply]
-  simp only [convAB, convPair, Repr.tmul_index, Repr.tmul_left, Repr.tmul_right,
-    Finset.sum_product, ofConv_toConv, LinearMap.comp_apply, TensorProduct.lift.tmul,
-    LinearMap.compl₁₂_apply, LinearMap.mul_apply', AlgHom.toLinearMap_apply, toLinearMap_apply,
-    Algebra.linearMap_apply]
+  simp only [convAB, convPairing_apply_tmul, Repr.tmul_index, Repr.tmul_left, Repr.tmul_right,
+    Finset.sum_product, ofConv_toConv, TensorProduct.lift.tmul, LinearMap.compl₁₂_apply,
+    LinearMap.mul_apply', AlgHom.toLinearMap_apply]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
     rw [Algebra.smul_def, Algebra.commutes]
 
@@ -582,17 +489,16 @@ theorem isCompatible_iff_cross {f : A →ₐ[R] C} {g : B →ₐ[R] C} :
         φ ((ℛ R a).left i) ((ℛ R b).left j) • (g ((ℛ R b).right j) * f ((ℛ R a).right i)) =
       ∑ i ∈ (ℛ R a).index, ∑ j ∈ (ℛ R b).index,
         φ ((ℛ R a).right i) ((ℛ R b).right j) • (f ((ℛ R a).left i) * g ((ℛ R b).left j)) := by
-  have hconv : convBA f g = convPairAntipode φ C * (convAB f g * convPair φ C) ↔
-      convPair φ C * convBA f g = convAB f g * convPair φ C := by
+  have hconv : convBA f g = φ.convPairingInv C * (convAB f g * φ.convPairing C) ↔
+      φ.convPairing C * convBA f g = convAB f g * φ.convPairing C := by
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · rw [h, ← mul_assoc, convPair_mul_convPairAntipode, one_mul]
-    · rw [← one_mul (convBA f g), ← convPairAntipode_mul_convPair, mul_assoc, h]
+    · rw [h, ← mul_assoc, convPairing_mul_convPairingInv, one_mul]
+    · rw [← one_mul (convBA f g), ← convPairingInv_mul_convPairing, mul_assoc, h]
   rw [isCompatible_iff_conv, hconv]
   refine ⟨fun h a b ↦ ?_, fun h ↦ WithConv.ext (TensorProduct.ext' fun a b ↦ ?_)⟩
-  · rw [← convPair_mul_convBA_apply, ← convAB_mul_convPair_apply, h]
-  · change (convPair φ C * convBA f g) (a ⊗ₜ[R] b) = (convAB f g * convPair φ C) (a ⊗ₜ[R] b)
-    rw [convPair_mul_convBA_apply _ _ (ℛ R a) (ℛ R b),
-      convAB_mul_convPair_apply _ _ (ℛ R a) (ℛ R b), h]
+  · rw [← convPairing_mul_convBA_apply, ← convAB_mul_convPairing_apply, h]
+  · exact (convPairing_mul_convBA_apply _ _ (ℛ R a) (ℛ R b)).trans
+      ((h a b).trans (convAB_mul_convPairing_apply _ _ (ℛ R a) (ℛ R b)).symm)
 
 /-- The cross rule `Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` for a compatible pair, in
 any representations of `Δ a` and `Δ b`. -/
@@ -601,9 +507,9 @@ theorem IsCompatible.cross {f : A →ₐ[R] C} {g : B →ₐ[R] C} (hc : φ.IsCo
     ∑ i ∈ ra.index, ∑ j ∈ rb.index, φ (ra.left i) (rb.left j) • (g (rb.right j) * f (ra.right i)) =
       ∑ i ∈ ra.index, ∑ j ∈ rb.index,
         φ (ra.right i) (rb.right j) • (f (ra.left i) * g (rb.left j)) := by
-  rw [← convPair_mul_convBA_apply, ← convAB_mul_convPair_apply,
-    convPair_mul_convBA_apply _ _ (ℛ R a) (ℛ R b), convAB_mul_convPair_apply _ _ (ℛ R a) (ℛ R b),
-    isCompatible_iff_cross.mp hc]
+  rw [← convPairing_mul_convBA_apply, ← convAB_mul_convPairing_apply,
+    convPairing_mul_convBA_apply _ _ (ℛ R a) (ℛ R b),
+    convAB_mul_convPairing_apply _ _ (ℛ R a) (ℛ R b), isCompatible_iff_cross.mp hc]
 
 end CrossRule
 
@@ -708,6 +614,16 @@ noncomputable def liftEquiv :
   left_inv p :=
     Subtype.ext (Prod.ext (lift_comp_includeA p.property) (lift_comp_includeB p.property))
   right_inv := lift_comp_includeA_includeB
+
+@[simp]
+theorem liftEquiv_apply (p : {p : (A →ₐ[R] C) × (B →ₐ[R] C) // φ.IsCompatible p.1 p.2}) :
+    liftEquiv p = lift p.val.1 p.val.2 p.property :=
+  (rfl)
+
+@[simp]
+theorem liftEquiv_symm_apply_coe (F : Double φ →ₐ[R] C) :
+    ((liftEquiv (φ := φ)).symm F).val = (F.comp includeA, F.comp includeB) :=
+  (rfl)
 
 end Double
 

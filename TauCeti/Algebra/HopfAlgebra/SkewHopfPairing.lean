@@ -27,6 +27,8 @@ and it is not required here.
 
 When `B` is a Hopf algebra, `(a, b) ↦ φ(a, S b)` is a two-sided convolution inverse of `φ`
 (`SkewHopfPairing.sum_apply_mul_apply_antipode`, `SkewHopfPairing.sum_apply_antipode_mul_apply`).
+In the convolution algebra of linear maps `A ⊗ B → C` into any `R`-algebra `C`, this says that
+`SkewHopfPairing.convPairing` is invertible with inverse `SkewHopfPairing.convPairingInv`.
 
 The pairing makes `A` a module algebra in two ways, by contracting one leg of the coproduct of
 `A` against `B`:
@@ -47,6 +49,8 @@ action through which the double of `A` and `B` embeds in a smash product.
 * `TauCeti.SkewHopfPairing R A B`: skew-Hopf pairings of `A` and `B`.
 * `TauCeti.SkewHopfPairing.toConvAlgHom`: the algebra map `b ↦ φ(·, b)` from `B` into the
   convolution algebra of the linear dual of `A`.
+* `TauCeti.SkewHopfPairing.convPairing` and `TauCeti.SkewHopfPairing.convPairingInv`: `φ` and
+  its convolution inverse `(a, b) ↦ φ(a, S b)` as linear maps `A ⊗ B → C`.
 * `TauCeti.SkewHopfPairing.contractRight`, `TauCeti.SkewHopfPairing.contractLeft` and
   `TauCeti.SkewHopfPairing.contractBoth`: the module algebra structures on `A` described above.
 
@@ -267,6 +271,57 @@ theorem sum_apply_antipode_mul_apply {a : A} {b : B} {ι κ : Type*} (ra : Repr 
   rw [Finset.sum_comm]
   simp_rw [← φ.apply_mul_right ra, ← map_sum, HopfAlgebra.sum_antipode_mul_eq_smul rb]
   simp [mul_comm]
+
+section Conv
+
+variable (C : Type*) [Semiring C] [Algebra R C]
+
+/-- The pairing as the element `a ⊗ b ↦ φ(a, b)` of the convolution algebra of linear maps
+`A ⊗ B → C`. -/
+noncomputable def convPairing : WithConv (A ⊗[R] B →ₗ[R] C) :=
+  WithConv.toConv (Algebra.linearMap R C ∘ₗ TensorProduct.lift φ.toLinearMap)
+
+/-- The convolution inverse `a ⊗ b ↦ φ(a, S b)` of `SkewHopfPairing.convPairing`. -/
+noncomputable def convPairingInv : WithConv (A ⊗[R] B →ₗ[R] C) :=
+  WithConv.toConv (Algebra.linearMap R C ∘ₗ
+    TensorProduct.lift (φ.toLinearMap.compl₂ (HopfAlgebra.antipode R)))
+
+@[simp]
+theorem convPairing_apply_tmul (a : A) (b : B) :
+    φ.convPairing C (a ⊗ₜ[R] b) = algebraMap R C (φ a b) := by
+  simp [convPairing]
+
+@[simp]
+theorem convPairingInv_apply_tmul (a : A) (b : B) :
+    φ.convPairingInv C (a ⊗ₜ[R] b) = algebraMap R C (φ a (HopfAlgebra.antipode R b)) := by
+  simp [convPairingInv]
+
+/-- The convolution product of the forms `a ⊗ b ↦ P(a, b)` and `a ⊗ b ↦ Q(a, b)`, evaluated in
+representations of `Δ a` and `Δ b`. -/
+private theorem toConv_mul_toConv_apply_tmul (P Q : A →ₗ[R] B →ₗ[R] R) {a : A} {b : B}
+    {ι κ : Type*} (ra : Repr R a ι) (rb : Repr R b κ) :
+    (WithConv.toConv (Algebra.linearMap R C ∘ₗ TensorProduct.lift P) *
+        WithConv.toConv (Algebra.linearMap R C ∘ₗ TensorProduct.lift Q)) (a ⊗ₜ[R] b) =
+      algebraMap R C (∑ i ∈ ra.index, ∑ j ∈ rb.index,
+        P (ra.left i) (rb.left j) * Q (ra.right i) (rb.right j)) := by
+  rw [(ra.tmul rb).convMul_apply]
+  simp [Finset.sum_product, map_sum]
+
+/-- `(a, b) ↦ φ(a, S b)` is a left convolution inverse of `φ`. -/
+theorem convPairingInv_mul_convPairing : φ.convPairingInv C * φ.convPairing C = 1 :=
+  WithConv.ext <| TensorProduct.ext' fun a b ↦ by
+    rw [convPairingInv, convPairing, toConv_mul_toConv_apply_tmul C _ _ (ℛ R a) (ℛ R b)]
+    simp only [LinearMap.compl₂_apply, toLinearMap_apply, φ.sum_apply_antipode_mul_apply]
+    simp [LinearMap.convOne_apply, mul_comm]
+
+/-- `(a, b) ↦ φ(a, S b)` is a right convolution inverse of `φ`. -/
+theorem convPairing_mul_convPairingInv : φ.convPairing C * φ.convPairingInv C = 1 :=
+  WithConv.ext <| TensorProduct.ext' fun a b ↦ by
+    rw [convPairingInv, convPairing, toConv_mul_toConv_apply_tmul C _ _ (ℛ R a) (ℛ R b)]
+    simp only [LinearMap.compl₂_apply, toLinearMap_apply, φ.sum_apply_mul_apply_antipode]
+    simp [LinearMap.convOne_apply, mul_comm]
+
+end Conv
 
 
 /-! ### Contracting the left leg against the antipode -/
