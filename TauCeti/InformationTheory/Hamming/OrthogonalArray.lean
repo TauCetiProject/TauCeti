@@ -63,7 +63,7 @@ theorem sum_eq_mul_sum_of_mem_juntaSpan_iff {R : Type*} [Semiring R]
 
 /-- For strength at most the word length, uniform pattern counts are equivalent to
 the scaled sum identity on the junta space. This includes the empty sample. -/
-theorem sum_eq_density_mul_sum_of_mem_juntaSpan_iff {R : Type*} [Semifield R] [CharZero R]
+theorem sum_eq_card_div_card_mul_sum_of_mem_juntaSpan_iff {R : Type*} [Semifield R] [CharZero R]
     {t : ℕ} (ht : t ≤ Fintype.card ι) (Y : Finset (ι → α)) :
     (∀ f ∈ juntaSpan R (ι := ι) (α := α) t,
       ∑ x ∈ Y, f x = (#Y : R) / Fintype.card (ι → α) * ∑ x, f x) ↔
