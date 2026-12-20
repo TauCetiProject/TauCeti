@@ -259,6 +259,10 @@ def vertexBoundary (G : SimpleGraph V) [DecidableEq V] [G.LocallyFinite] (S : Fi
     Finset V :=
   S.biUnion (fun x ↦ G.neighborFinset x) \ S
 
+/-- Unfolding lemma for `SimpleGraph.vertexBoundary`. -/
+theorem vertexBoundary_def (G : SimpleGraph V) [DecidableEq V] [G.LocallyFinite] (S : Finset V) :
+    G.vertexBoundary S = S.biUnion (fun x ↦ G.neighborFinset x) \ S := (rfl)
+
 @[simp]
 theorem mem_vertexBoundary [DecidableEq V] {G : SimpleGraph V} [G.LocallyFinite]
     {S : Finset V} {y : V} :
