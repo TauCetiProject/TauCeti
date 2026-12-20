@@ -141,9 +141,7 @@ theorem intervalIntegrable_inv_sqrt_mul_log_sq {a b : ℝ} (ha : 1 < a) (hb : 1 
 `y / (t log² t) = (y / √t) (√t log² t)⁻¹`. -/
 theorem div_mul_log_sq_eq_div_sqrt_mul_inv {t : ℝ} (y : ℝ) (ht : 0 ≤ t) :
     y / (t * Real.log t ^ 2) = y / √t * (√t * Real.log t ^ 2)⁻¹ := by
-  have hinv : t⁻¹ = (√t)⁻¹ * (√t)⁻¹ := by rw [← mul_inv, Real.mul_self_sqrt ht]
-  simp only [div_eq_mul_inv, mul_inv, hinv]
-  ring
+  rw [← div_eq_mul_inv, div_div, ← mul_assoc, Real.mul_self_sqrt ht]
 
 /-! ### The logarithmic integral -/
 
