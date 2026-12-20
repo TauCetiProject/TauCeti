@@ -212,7 +212,7 @@ lemma isoCompPullbackComp_reverse_inv (E : RelativeDifferenceConnection σ.hom I
         (isoCompPullbackComp E).symm).symm)
   exact (congrArg Iso.inv heq).trans (pullbackTransportIso_inv ..)
 
-private lemma flatHomOn_reverse (E : RelativeDifferenceConnection σ.hom I)
+lemma flatHomOn_reverse (E : RelativeDifferenceConnection σ.hom I)
     {S : FiniteLocallyFreeSheaf X} (hS : E.sheaf = S) :
     flatHomOn (E := (reverse σ I).obj E) ((reverse_obj_sheaf σ I E).trans hS) =
       pullbackTransport (complSupportComapIso σ I).hom
@@ -222,7 +222,7 @@ private lemma flatHomOn_reverse (E : RelativeDifferenceConnection σ.hom I)
   simp only [flatHomOn, flatInvOn, eqToHom_refl, Category.id_comp, Category.comp_id]
   exact isoCompPullbackComp_reverse_hom σ I E
 
-private lemma flatInvOn_reverse (E : RelativeDifferenceConnection σ.hom I)
+lemma flatInvOn_reverse (E : RelativeDifferenceConnection σ.hom I)
     {S : FiniteLocallyFreeSheaf X} (hS : E.sheaf = S) :
     flatInvOn (E := (reverse σ I).obj E) ((reverse_obj_sheaf σ I E).trans hS) =
       pullbackTransport (complSupportComapIso σ I).hom (complSupportComapIso_hom_comp_ι σ I)
@@ -241,8 +241,7 @@ variable {X : Scheme.{u}}
 private lemma reverseEnlarge_comp_forget (σ : X ≅ X) {I' I : X.IdealSheafData}
     (h : I'.support.compl ≤ I.support.compl) :
     (enlarge σ.hom h ⋙ reverse σ I') ⋙ forget σ.inv (I'.comap σ.inv) =
-    (reverse σ I ⋙ enlarge σ.inv (by
-      rw [I'.compl_support_comap σ.inv, I.compl_support_comap σ.inv]; exact fun _ hx ↦ h hx)) ⋙
+    (reverse σ I ⋙ enlarge σ.inv (Scheme.IdealSheafData.compl_support_comap_mono h σ.inv)) ⋙
       forget σ.inv (I'.comap σ.inv) := by
   rw [Functor.assoc, reverse_comp_forget, enlarge_comp_forget,
     Functor.assoc, enlarge_comp_forget, reverse_comp_forget]
@@ -251,8 +250,7 @@ private lemma reverseEnlarge_comp_forget (σ : X ≅ X) {I' I : X.IdealSheafData
 def reverseEnlargeIso (σ : X ≅ X) {I' I : X.IdealSheafData}
     (h : I'.support.compl ≤ I.support.compl) :
     enlarge σ.hom h ⋙ reverse σ I' ≅
-      reverse σ I ⋙ enlarge σ.inv (by
-        rw [I'.compl_support_comap σ.inv, I.compl_support_comap σ.inv]; exact fun _ hx ↦ h hx) :=
+      reverse σ I ⋙ enlarge σ.inv (Scheme.IdealSheafData.compl_support_comap_mono h σ.inv) :=
   natIsoOfFlatHomOn (reverseEnlarge_comp_forget σ h)
     (fun E ↦ (reverse_obj_sheaf ..).trans (enlarge_obj_sheaf σ.hom h E))
     (fun E ↦ (enlarge_obj_sheaf σ.inv _ _).trans (reverse_obj_sheaf σ I E))
@@ -262,8 +260,8 @@ def reverseEnlargeIso (σ : X ≅ X) {I' I : X.IdealSheafData}
         flatHomOn_enlarge (σ := σ.inv) _ _ (reverse_obj_sheaf σ I E), flatHomOn_reverse σ I E rfl,
         pullbackTransport_comp_map, pullbackTransport_comp_map]
       have hmor : (complSupportComapIso σ I').hom ≫ X.homOfLE h =
-          X.homOfLE (by rw [I'.compl_support_comap σ.inv, I.compl_support_comap σ.inv]
-                        exact fun _ hx ↦ h hx) ≫ (complSupportComapIso σ I).hom :=
+          X.homOfLE (Scheme.IdealSheafData.compl_support_comap_mono h σ.inv) ≫
+            (complSupportComapIso σ I).hom :=
         (cancel_mono (Scheme.Opens.ι I.support.compl)).mp <| by
           simp only [Category.assoc, Scheme.homOfLE_ι, complSupportComapIso_hom_comp_ι,
             Scheme.homOfLE_ι_assoc]

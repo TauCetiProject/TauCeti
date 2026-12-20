@@ -7,13 +7,13 @@ module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative
 public import TauCeti.AlgebraicGeometry.VectorBundle.Transport
-import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Transport of relative difference connections
 
 Present a connection over the complement of the allowed poles by a single composite
-pullback. This presentation is compatible with enlargement and detects natural isomorphisms.
+pullback. This presentation is compatible with enlargement and gives a natural
+isomorphism when the functors agree after forgetting the connections and the flat maps coincide.
 -/
 
 public section
@@ -149,37 +149,37 @@ private lemma comm_eqToHom_of_flatHomOn {E F : RelativeDifferenceConnection σ I
   rw [Category.assoc, hnat, ← Category.assoc, ← isoCompPullbackComp_hom]
   simpa [flatHomOn, isoCompPullbackComp_hom, eqToHom_map, Category.assoc] using h'
 
-/-- Equal flat morphisms on identified sheaves give a natural isomorphism. -/
+/-- Equal flat morphisms on identified sheaves give a natural isomorphism of functors
+whose composites with the forgetful functor agree on objects and morphisms. -/
 def natIsoOfFlatHomOn {C : Type*} [Category* C]
     {F G : C ⥤ RelativeDifferenceConnection σ I}
     (hFG : F ⋙ forget σ I = G ⋙ forget σ I) {S : C → FiniteLocallyFreeSheaf X}
     (hF : ∀ E, (F.obj E).sheaf = S E) (hG : ∀ E, (G.obj E).sheaf = S E)
     (hflat : ∀ E, flatHomOn (hF E) = flatHomOn (hG E)) : F ≅ G :=
   NatIso.ofComponents (fun E ↦
-    ObjectProperty.isoMk _ (Inserter.mkIso (eqToIso ((hF E).trans (hG E).symm))
-      (by simpa only [iso_hom, Functor.comp_map, eqToIso.hom] using
-        (comm_eqToHom_of_flatHomOn (hF E) (hG E) (hflat E)).symm)))
-    (fun {E₁ E₂} f ↦ hom_ext (by
+    isoMk (eqToIso ((hF E).trans (hG E).symm))
+      (comm_eqToHom_of_flatHomOn (hF E) (hG E) (hflat E)))
+    (fun {E₁ E₂} f ↦ comp_isoMk_hom _ _ _ _ _ _ (by
       have hnat := (eqToIso hFG).hom.naturality f
       simp only [Functor.comp_obj, Functor.comp_map, forget_map, eqToIso.hom,
         eqToHom_app] at hnat
       exact hnat))
 
-lemma natIsoOfFlatHomOn_hom_app_hom {C : Type*} [Category* C]
+@[simp] lemma natIsoOfFlatHomOn_hom_app_hom {C : Type*} [Category* C]
     {F G : C ⥤ RelativeDifferenceConnection σ I}
     (hFG : F ⋙ forget σ I = G ⋙ forget σ I) {S : C → FiniteLocallyFreeSheaf X}
     (hF : ∀ E, (F.obj E).sheaf = S E) (hG : ∀ E, (G.obj E).sheaf = S E) (hflat) (E : C) :
     ((natIsoOfFlatHomOn hFG hF hG hflat).hom.app E).hom.hom =
       eqToHom ((hF E).trans (hG E).symm) := by
-  rfl
+  exact isoMk_hom_hom_hom _ _
 
-lemma natIsoOfFlatHomOn_inv_app_hom {C : Type*} [Category* C]
+@[simp] lemma natIsoOfFlatHomOn_inv_app_hom {C : Type*} [Category* C]
     {F G : C ⥤ RelativeDifferenceConnection σ I}
     (hFG : F ⋙ forget σ I = G ⋙ forget σ I) {S : C → FiniteLocallyFreeSheaf X}
     (hF : ∀ E, (F.obj E).sheaf = S E) (hG : ∀ E, (G.obj E).sheaf = S E) (hflat) (E : C) :
     ((natIsoOfFlatHomOn hFG hF hG hflat).inv.app E).hom.hom =
       eqToHom ((hG E).trans (hF E).symm) := by
-  rfl
+  exact isoMk_inv_hom_hom _ _
 
 end FlatIso
 
