@@ -73,7 +73,7 @@ theorem rescale_ofRatFunc (q : 𝕜ˣ) (f : RatFunc 𝕜) :
 def ofLaurentPolynomial (a : 𝕜) : 𝕜[T;T⁻¹] →ₐ[𝕜] meromorphicGerms 𝕜 a :=
   (ofRatFunc a).comp (laurentToRatFunc 𝕜)
 
-theorem ofRatFunc_laurentToRatFunc (a : 𝕜) (p : 𝕜[T;T⁻¹]) :
+@[simp] theorem ofRatFunc_laurentToRatFunc (a : 𝕜) (p : 𝕜[T;T⁻¹]) :
     ofRatFunc a (laurentToRatFunc 𝕜 p) = ofLaurentPolynomial a p := by
   simp [ofLaurentPolynomial]
 
