@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Clifford
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Translate
 
@@ -37,6 +39,9 @@ piece `D_A⁺ : Γ(W⁺) → Γ(W⁻)` is the Dirac operator of the Seiberg–Wi
 
 The chiral pieces have the first-order calculus of the Dirac operator of a Clifford module:
 
+* **smoothness**: `D_A ψ` is smooth for a smooth section `ψ`
+  (`TauCeti.SpinCStructure.contMDiff_halfSpinorDiracOperator`), since the `Spinᶜ` connection and
+  Clifford multiplication are smooth;
 * **the Leibniz rule** `D_A (f ψ) = f D_A ψ + c(grad f) ψ` for real functions `f`
   (`TauCeti.SpinCStructure.halfSpinorDiracOperator_smul`);
 * **the change of the determinant connection.** For a real one-form `θ`, translating the circle
@@ -77,6 +82,7 @@ The chiral pieces have the first-order calculus of the Dirac operator of a Cliff
 * `TauCeti.SpinCStructure.spinorDiracOperator_apply`: the block form of `D_A`.
 * `TauCeti.SpinCStructure.spinorDiracOperator_eq_sum`,
   `TauCeti.SpinCStructure.halfSpinorDiracOperator_eq_sum`: the frame formulas.
+* `TauCeti.SpinCStructure.contMDiff_halfSpinorDiracOperator`: `D_A` preserves smooth sections.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_smul`: the Leibniz rule.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_add_mpullback_proj_mapCoeff`:
   `D_(A + i θ) = D_A + (i / 2) c(θ♯)`.
@@ -180,6 +186,28 @@ theorem halfSpinorDiracOperator_eq_sum (hε : ε' = -ε)
             hcov) A') ψ x (e i)) := by
   simp only [halfSpinorDiracOperator_def, CovariantDerivative.diracOperator_eq_sum _ _ ψ x e,
     cliffordMulL_apply_apply]
+
+/-- **The chiral Dirac operator preserves smooth sections.** For a smooth section `ψ` of `W^ε`,
+the section `D_A^ε ψ` of `W^{ε'}`, `ε' = -ε`, is smooth: the `Spinᶜ` connection of a connection form
+`A'` is a smooth covariant derivative, and Clifford multiplication is a smooth bundle map
+(`TauCeti.SpinCStructure.contMDiff_cliffordMulL`). -/
+theorem contMDiff_halfSpinorDiracOperator (hε : ε' = -ε)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    (hA' : IsConnectionForm A') {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y}
+    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y))) :
+    ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε')) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε') y
+        (s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ y)) := by
+  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
+    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
+  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
+    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε')
+  have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
+    (F := o.HalfSpinModel hQ b ρ hρ ε) (s.isConnectionForm_connectionForm hs _ A'
+      (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA') ⊤
+  rw [funext (halfSpinorDiracOperator_def s hs A' cov hε hcov ψ)]
+  exact CovariantDerivative.contMDiff_diracOperator _ (s.contMDiff_cliffordMulL hs hε) hψ
 
 /-- **The Leibniz rule for the chiral Dirac operator.** For a real function `f` and a section `ψ`
 of `W^ε`, both differentiable at `x`, `D_A (f ψ) = f D_A ψ + c(grad f) ψ` at `x`. -/
