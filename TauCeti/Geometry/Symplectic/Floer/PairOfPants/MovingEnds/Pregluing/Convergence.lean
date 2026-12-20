@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence
 import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing.W1p
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.W1p
 
 /-!

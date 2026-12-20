@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.Sobolev.Conformal.Exhaustion
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
@@ -55,7 +57,10 @@ with orthonormal jet in `Lᵖ(ρ ds dt)`, `1 ≤ p < ∞`, has the class of that
 Such `Lᵖ` norms are estimated piece by piece: for nonzero scales `a i` of the input ends and
 `T ≥ 0`, the `Lᵖ(ρ ds dt)` norm of a function is at most the sum of its norms on the compact
 truncation `Σ_T` and beyond the height `T` on each end
-(`TauCeti.Floer.eLpNorm_le_indicator_puncturedSphereTruncation_add_sum`).
+(`TauCeti.Floer.eLpNorm_le_indicator_puncturedSphereTruncation_add_sum`). Far out on an end,
+beyond a height `T ≥ 2`, the `Lᵖ(ρ ds dt)` norm of an orthonormal jet is bounded by the `Lᵖ` norm
+on the strip of the jet read in the end chart
+(`TauCeti.Floer.exists_forall_eLpNorm_indicator_orthonormalJet_le_movingEndChart`).
 
 ## References
 
@@ -196,5 +201,50 @@ theorem eLpNorm_le_indicator_puncturedSphereTruncation_add_sum {c a : ι → ℂ
   simp only [hD]
   simpa only [hμ, Fintype.sum_option, Option.elim_none, Option.elim_some] using
     eLpNorm_restrict_le_sum_of_subset_iUnion (μ := μ) F Fact.out hcover
+
+section EndChart
+
+open Real StripSobolev
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **`Lᵖ` norms on an end, from the strip.** If the discs `|w - c i| < |a i| / 2` of the input
+ends, of nonzero scales, are pairwise disjoint and lie in the disc `|w| ≤ 2 exp (2π)`, then for
+every end `e` there is `M` such that, far out on `e`, beyond any height `T ≥ 2`, the
+`Lᵖ(U, ρ ds dt)` norm of the orthonormal jet of a map `f`, differentiable at the points of the end
+beyond the height `T` and with a.e. strongly measurable orthonormal jet, is at most `M` times the
+`Lᵖ` norm on the strip of the jet of `f` read in the end chart beyond the same height, for
+`1 ≤ p < ∞`. -/
+theorem exists_forall_eLpNorm_indicator_orthonormalJet_le_movingEndChart {c a : ι → ℂ}
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (e : Option ι) (hp : p ≠ ∞) :
+    ∃ M : ℝ, ∀ T : ℝ, 2 ≤ T → ∀ f : ℝ × ℝ → V,
+      AEStronglyMeasurable (ConformalSobolev.orthonormalJet (movingEndsWeight c) f)
+        (ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)) →
+      (∀ ζ : ℝ × ℝ, T < ζ.1 → DifferentiableAt ℝ f (movingEndChart c a e ζ)) →
+      eLpNorm ({z | T < movingEndCoord c a e z}.indicator
+          (ConformalSobolev.orthonormalJet (movingEndsWeight c) f)) p
+          (ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)) ≤
+        ENNReal.ofReal M *
+          eLpNorm ({ζ : ℝ × ℝ | T < ζ.1}.indicator (jet (f ∘ movingEndChart c a e))) p
+            stripMeasure := by
+  obtain ⟨C, hC⟩ := exists_forall_movingEndBandChart_scale_mul_sqrt_le ha hsep hout e
+  set Φ := movingEndBandChart c a e fun i _ ↦ ha i
+  have hchart : Φ.chart = movingEndChart c a e := movingEndBandChart_chart e _
+  refine ⟨max C 1 * (max C 1 + 2), fun T hT f hfm hf ↦ ?_⟩
+  rw [← hchart] at hf ⊢
+  -- The chart reads the part of the end beyond the height `T` as the part `s > T` of the strip,
+  -- where the conformal factor `r √ρ` lies between `1` and `max C 1`.
+  refine Φ.eLpNorm_indicator_orthonormalJet_le (isWeight_movingEndsWeight c) hp
+    (measurableSet_lt measurable_const (measurable_movingEndCoord c a e)) (fun ζ ↦ ?_)
+    (fun ζ hζ ↦ ⟨?_, ?_⟩) hfm hf
+  · rw [Set.mem_ofPred_eq, hchart, movingEndCoord_movingEndChart fun i _ ↦ ha i]
+  · rw [hchart]
+    exact one_le_movingEndBandChart_scale_mul_sqrt e _ (by linarith)
+  · rw [hchart]
+    exact (hC ζ (by linarith)).trans (le_max_left _ _)
+
+end EndChart
 
 end TauCeti.Floer

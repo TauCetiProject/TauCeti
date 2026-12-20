@@ -73,9 +73,6 @@ the end `none`).
   the output end have right inverses on `W^{1,p}` bounded independently of the neck length.
 * `TauCeti.Floer.exists_forall_ge_exists_rightInverse_jetOperator_movingEndGluing_w1p`: the same
   at every end `e` of a sphere with moving input ends, through its band chart.
-* `TauCeti.Floer.exists_forall_eLpNorm_indicator_orthonormalJet_le_movingEndChart`: far out on an
-  end, the `Lᵖ(ρ ds dt)` norm of an orthonormal jet is bounded by the `Lᵖ` norm on the strip of
-  the jet read in the end chart.
 
 ## References
 
@@ -446,42 +443,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_movingEndGluing_w1p (ha
     (fun _ hζ ↦ areaTransferCoeff_movingEndFarCutoff_of_four_le _ _ hζ) hM hN
     (by rwa [hc]) hNG hQ₁ hQ₂ B
   simpa only [hc, hb] using h
-
-/-- **`Lᵖ` norms on an end, from the strip.** If the discs `|w - c i| < |a i| / 2` of the input
-ends, of nonzero scales, are pairwise disjoint and lie in the disc `|w| ≤ 2 exp (2π)`, then for
-every end `e` there is `M` such that, far out on `e`, beyond any height `T ≥ 2`, the
-`Lᵖ(U, ρ ds dt)` norm of the orthonormal jet of a map `f`, differentiable at the points of the end
-beyond the height `T` and with a.e. strongly measurable orthonormal jet, is at most `M` times the
-`Lᵖ` norm on the strip of the jet of `f` read in the end chart beyond the same height, for
-`1 ≤ p < ∞`. -/
-theorem exists_forall_eLpNorm_indicator_orthonormalJet_le_movingEndChart (ha : ∀ i, a i ≠ 0)
-    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (e : Option ι) (hp : p ≠ ∞) :
-    ∃ M : ℝ, ∀ T : ℝ, 2 ≤ T → ∀ f : ℝ × ℝ → V,
-      AEStronglyMeasurable (ConformalSobolev.orthonormalJet (movingEndsWeight c) f)
-        (ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)) →
-      (∀ ζ : ℝ × ℝ, T < ζ.1 → DifferentiableAt ℝ f (movingEndChart c a e ζ)) →
-      eLpNorm ({z | T < movingEndCoord c a e z}.indicator
-          (ConformalSobolev.orthonormalJet (movingEndsWeight c) f)) p
-          (ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)) ≤
-        ENNReal.ofReal M *
-          eLpNorm ({ζ : ℝ × ℝ | T < ζ.1}.indicator (jet (f ∘ movingEndChart c a e))) p
-            stripMeasure := by
-  obtain ⟨C, hC⟩ := exists_forall_movingEndBandChart_scale_mul_sqrt_le ha hsep hout e
-  set Φ := movingEndBandChart c a e fun i _ ↦ ha i
-  have hchart : Φ.chart = movingEndChart c a e := movingEndBandChart_chart e _
-  refine ⟨max C 1 * (max C 1 + 2), fun T hT f hfm hf ↦ ?_⟩
-  rw [← hchart] at hf ⊢
-  -- The chart reads the part of the end beyond the height `T` as the part `s > T` of the strip,
-  -- where the conformal factor `r √ρ` lies between `1` and `max C 1`.
-  refine Φ.eLpNorm_indicator_orthonormalJet_le (isWeight_movingEndsWeight c) hp
-    (measurableSet_lt measurable_const (measurable_movingEndCoord c a e)) (fun ζ ↦ ?_)
-    (fun ζ hζ ↦ ⟨?_, ?_⟩) hfm hf
-  · rw [Set.mem_ofPred_eq, hchart, movingEndCoord_movingEndChart fun i _ ↦ ha i]
-  · rw [hchart]
-    exact one_le_movingEndBandChart_scale_mul_sqrt e _ (by linarith)
-  · rw [hchart]
-    exact (hC ζ (by linarith)).trans (le_max_left _ _)
 
 end EveryEnd
 
