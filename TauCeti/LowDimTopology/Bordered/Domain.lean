@@ -822,6 +822,12 @@ theorem provinciallyAdmissible_of_provincialPeriodicDomains_eq_bot
   rw [provinciallyAdmissible_iff, h]
   exact fun P hP _ ↦ hP
 
+variable {H} in
+/-- A diagram with a nonzero periodic domain with no negative coefficient is not admissible. -/
+theorem not_admissible_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (h0 : 0 ≤ P) (hne : P ≠ 0) : ¬H.Admissible :=
+  fun h ↦ hne (H.admissible_iff.mp h P hP h0)
+
 /-- An admissible diagram is provincially admissible. -/
 theorem Admissible.provinciallyAdmissible (h : H.Admissible) : H.ProvinciallyAdmissible :=
   fun P hP => h P (H.provincialPeriodicDomains_le_periodicDomains hP)

@@ -189,9 +189,8 @@ theorem periodicDomains_glueDualSolidTorus : glueDualSolidTorus.periodicDomains 
   exact (HeegaardRegionSystem.mem_periodicDomains_iff.1 hP).1 ()
 
 /-- The glued diagram is weakly admissible. -/
-theorem weaklyAdmissible_glueDualSolidTorus : glueDualSolidTorus.WeaklyAdmissible := by
-  rw [HeegaardRegionSystem.weaklyAdmissible_iff, periodicDomains_glueDualSolidTorus]
-  exact fun P hP _ ↦ hP
+theorem weaklyAdmissible_glueDualSolidTorus : glueDualSolidTorus.WeaklyAdmissible :=
+  HeegaardRegionSystem.weaklyAdmissible_of_periodicDomains_eq_bot periodicDomains_glueDualSolidTorus
 
 /-- **The hat differential of the glued diagram vanishes**, for every choice of Euler
 characteristics of the regions: the diagram is weakly admissible with a single generator, so no

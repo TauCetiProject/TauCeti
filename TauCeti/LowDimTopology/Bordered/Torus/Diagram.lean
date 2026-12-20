@@ -311,12 +311,10 @@ theorem provinciallyAdmissible_solidTorus : solidTorus.ProvinciallyAdmissible :=
 
 /-- **The solid-torus diagram is not admissible**: the region `1` is a nonzero periodic domain
 with no negative coefficient. -/
-theorem not_admissible_solidTorus : ¬solidTorus.Admissible := by
-  rw [admissible_iff]
-  intro h
-  have := congrFun (h (Pi.single 1 1) (mem_periodicDomains_solidTorus_iff.2 (by simp))
-    (Pi.single_nonneg.2 zero_le_one)) 1
-  simp at this
+theorem not_admissible_solidTorus : ¬solidTorus.Admissible :=
+  not_admissible_of_mem_periodicDomains (P := Pi.single 1 1)
+    (mem_periodicDomains_solidTorus_iff.2 (by simp)) (Pi.single_nonneg.2 zero_le_one)
+    (Pi.single_ne_zero_iff.2 one_ne_zero)
 
 /-! ### The embedded index of the right hexagon -/
 
@@ -612,12 +610,10 @@ theorem provinciallyAdmissible_dualSolidTorus : dualSolidTorus.ProvinciallyAdmis
 
 /-- **The dual solid-torus diagram is not admissible**: the region `1` is a nonzero periodic domain
 with no negative coefficient. -/
-theorem not_admissible_dualSolidTorus : ¬dualSolidTorus.Admissible := by
-  rw [admissible_iff]
-  intro h
-  have := congrFun (h (Pi.single 1 1) (mem_periodicDomains_dualSolidTorus_iff.2 (by simp))
-    (Pi.single_nonneg.2 zero_le_one)) 1
-  simp at this
+theorem not_admissible_dualSolidTorus : ¬dualSolidTorus.Admissible :=
+  not_admissible_of_mem_periodicDomains (P := Pi.single 1 1)
+    (mem_periodicDomains_dualSolidTorus_iff.2 (by simp)) (Pi.single_nonneg.2 zero_le_one)
+    (Pi.single_ne_zero_iff.2 one_ne_zero)
 
 /-- **The bordered Heegaard diagram of the mirror solid torus**: the mirror image of
 `TauCeti.BorderedHeegaardRegionSystem.solidTorus`, with the arcs of
@@ -756,12 +752,10 @@ theorem provinciallyAdmissible_mirrorSolidTorus : mirrorSolidTorus.ProvinciallyA
 
 /-- **The mirror solid-torus diagram is not admissible**: the region `1` is a nonzero periodic
 domain with no negative coefficient. -/
-theorem not_admissible_mirrorSolidTorus : ¬mirrorSolidTorus.Admissible := by
-  rw [admissible_iff]
-  intro h
-  have := congrFun (h (Pi.single 1 1) (mem_periodicDomains_mirrorSolidTorus_iff.2 (by simp))
-    (Pi.single_nonneg.2 zero_le_one)) 1
-  simp at this
+theorem not_admissible_mirrorSolidTorus : ¬mirrorSolidTorus.Admissible :=
+  not_admissible_of_mem_periodicDomains (P := Pi.single 1 1)
+    (mem_periodicDomains_mirrorSolidTorus_iff.2 (by simp)) (Pi.single_nonneg.2 zero_le_one)
+    (Pi.single_ne_zero_iff.2 one_ne_zero)
 
 end BorderedHeegaardRegionSystem
 
