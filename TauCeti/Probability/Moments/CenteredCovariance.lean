@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.CovarianceBilin
 public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Function.RankOne
@@ -53,7 +54,8 @@ All but `TauCeti.isPositive_centeredCovariance` are for a separable `H`.
   with infinite second moment has centered covariance `0`.
 * `TauCeti.centeredCovariance_trace`: for an almost everywhere measurable `X`, `C` is compact and
   `∑ᵢ ⟪C bᵢ, bᵢ⟫ = E ‖X - m‖²` for every Hilbert basis `b`.
-* `TauCeti.hasSum_inner_centeredCovariance`: the second statement on its own.
+* `TauCeti.isCompactOperator_centeredCovariance`: compactness without a measurability assumption.
+* `TauCeti.hasSum_inner_centeredCovariance`: the diagonal sum on its own.
 * `TauCeti.nuclearENorm_centeredCovariance`: the trace norm of `C` is `E ‖X - m‖²`.
 * `TauCeti.ae_mem_closure_range_centeredCovariance`: `X - m` lies almost surely in the closure of
   the range of `C`.
@@ -234,6 +236,28 @@ theorem nuclearENorm_centeredCovariance {X : Ω → H} (hX : AEMeasurable X μ) 
   simp_rw [hC.nuclearENorm_eq_tsum_inner b, RCLike.re_to_real]
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun i ↦ hC.inner_nonneg_left _) hsum.summable, hsum.tsum_eq]
 
+/-- The centered covariance operator is compact, even without a measurability or moment
+assumption on `X`. -/
+theorem isCompactOperator_centeredCovariance (X : Ω → H) :
+    IsCompactOperator (centeredCovariance μ X) := by
+  by_cases hX : AEMeasurable X μ
+  · apply ContinuousLinearMap.isCompactOperator_of_nuclearENorm_ne_top
+    rw [nuclearENorm_centeredCovariance μ hX]
+    exact ENNReal.ofReal_ne_top
+  -- For a nonmeasurable map the pushforward is a point mass by convention.
+  have hμ : μ ≠ 0 := by
+    rintro rfl
+    exact hX aemeasurable_zero_measure
+  have hm : ¬ AEMeasurable (fun ω ↦ X ω - ∫ ω', X ω' ∂μ) μ :=
+    fun h ↦ hX (by simpa using h.add_const (∫ ω', X ω' ∂μ))
+  rw [centeredCovariance_def, Measure.map_of_not_aemeasurable_of_ne_zero hm hμ]
+  have hdirac (x : H) : covarianceOperator (Measure.dirac x) = InnerProductSpace.rankOne ℝ x x := by
+    ext y
+    rw [covarianceOperator_apply (memLp_dirac (by simp)), integral_dirac,
+      InnerProductSpace.rankOne_apply, real_inner_comm]
+  rw [hdirac]
+  exact InnerProductSpace.isCompactOperator_rankOne _ _
+
 /-- **Trace of the covariance operator.** The centered covariance operator of an almost
 everywhere measurable random element is compact, and its diagonal sums to `E ‖X - m‖²` in every
 Hilbert basis. When the second moment of `X` is infinite, both are `0` by convention. -/
@@ -241,11 +265,8 @@ theorem centeredCovariance_trace (X : Ω → H) (hX : AEMeasurable X μ) {ι : T
     (b : HilbertBasis ι ℝ H) :
     IsCompactOperator (centeredCovariance μ X) ∧
       HasSum (fun i ↦ ⟪centeredCovariance μ X (b i), b i⟫)
-        (∫ ω, ‖X ω - ∫ ω', X ω' ∂μ‖ ^ 2 ∂μ) := by
-  refine ⟨ContinuousLinearMap.isCompactOperator_of_nuclearENorm_ne_top ?_,
-    hasSum_inner_centeredCovariance μ hX b⟩
-  rw [nuclearENorm_centeredCovariance μ hX]
-  exact ENNReal.ofReal_ne_top
+        (∫ ω, ‖X ω - ∫ ω', X ω' ∂μ‖ ^ 2 ∂μ) :=
+  ⟨isCompactOperator_centeredCovariance μ X, hasSum_inner_centeredCovariance μ hX b⟩
 
 /-- **Support of a random element.** `X - E X` lies almost surely in the closure of the range of
 the centered covariance operator. -/
