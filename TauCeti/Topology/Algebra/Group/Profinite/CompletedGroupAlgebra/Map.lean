@@ -282,31 +282,21 @@ Hausdorff, the map induced by a continuous surjection `f : Γ →* Δ` between t
 algebras is surjective. For `R = ℤ_[p]` and profinite `Γ` all the hypotheses on `R` and `Γ` are
 instances. -/
 theorem map_surjective [T2Space R] [CompactSpace R] (hs : Function.Surjective f) :
-    Function.Surjective (map R f hf) := fun y ↦ by
-  -- `C V` is the set of elements whose image agrees with `y` at the level `V`. These sets are
-  -- closed, nonempty (the level `V` is reached from the level `f⁻¹(V)`) and decrease along the
-  -- levels, so compactness of `R[[Γ]]` gives an element in all of them, which maps to `y`.
-  let C : OpenNormalSubgroup Δ → Set (completedGroupAlgebra R Γ) :=
-    fun V ↦ {x | proj R Δ V (map R f hf x) = proj R Δ V y}
-  have hclosed : ∀ V, IsClosed (C V) := fun V ↦ by
-    have : C V = ⋂ g, {x | (proj R Δ V (map R f hf x)).coeff g = (proj R Δ V y).coeff g} := by
+    Function.Surjective (map R f hf) := by
+  refine surjective_of_isClosed_of_exists_proj_eq (fun y V ↦ ?_) (fun y V ↦ ?_)
+  · have : {x | proj R Δ V (map R f hf x) = proj R Δ V y} =
+        ⋂ g, {x | (proj R Δ V (map R f hf x)).coeff g = (proj R Δ V y).coeff g} := by
       ext x
-      simp only [C, Set.mem_iInter, Set.mem_ofPred_eq, ← MonoidAlgebra.coeff_inj, Finsupp.ext_iff]
+      simp only [Set.mem_iInter, Set.mem_ofPred_eq, ← MonoidAlgebra.coeff_inj, Finsupp.ext_iff]
     rw [this]
     exact isClosed_iInter fun g ↦
       isClosed_eq ((continuous_coeff_proj R Δ V g).comp (continuous_map R f hf)) continuous_const
-  have hne : ∀ V, (C V).Nonempty := fun V ↦ by
+  · -- The level `V` is reached from the level `f⁻¹(V)`.
     obtain ⟨z, hz⟩ := MonoidAlgebra.mapDomain_surjective
       (QuotientGroup.map_surjective_of_surjective (V.comap f hf).toSubgroup V.toSubgroup f
         (QuotientGroup.mk_surjective.comp hs) (V.toSubgroup_comap f hf).le) (proj R Δ V y)
     obtain ⟨x, rfl⟩ := proj_surjective R Γ (V.comap f hf) z
-    exact ⟨x, by rw [Set.mem_ofPred_eq, proj_map, hz]⟩
-  have hmono : ∀ ⦃V W : OpenNormalSubgroup Δ⦄, V ≤ W → C V ⊆ C W := fun V W hVW x hx ↦ by
-    rw [Set.mem_ofPred_eq] at hx ⊢
-    rw [← mapDomain_mapOfLE_proj hVW, hx, mapDomain_mapOfLE_proj]
-  obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed C
-    (directed_of_isDirected_ge fun _ _ hVW ↦ hmono hVW) hne (fun V ↦ (hclosed V).isCompact) hclosed
-  exact ⟨x, ext fun V ↦ Set.mem_iInter.mp hx V⟩
+    exact ⟨x, by rw [proj_map, hz]⟩
 
 end TopologicalSpace
 

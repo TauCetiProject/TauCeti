@@ -71,6 +71,8 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
 
 * `TauCeti.completedGroupAlgebra.ext`, `TauCeti.completedGroupAlgebra.proj_surjective`: the
   inverse-limit description.
+* `TauCeti.completedGroupAlgebra.surjective_of_isClosed_of_exists_proj_eq`: a map from a compact
+  space into `R[[Γ]]` that hits every element at every level through closed sets is surjective.
 * `TauCeti.completedGroupAlgebra.proj_lift`, `TauCeti.completedGroupAlgebra.algHom_ext`: the
   universal property, an algebra homomorphism into `R[[Γ]]` is determined by its compositions
   with the projections and `lift` has the prescribed ones.
@@ -193,6 +195,25 @@ level are equal. -/
 @[ext]
 theorem ext {x y : completedGroupAlgebra R Γ} (h : ∀ U, proj R Γ U x = proj R Γ U y) : x = y :=
   Subtype.ext (funext h)
+
+/-- **Surjectivity by compactness.** A map `F` from a compact space into `R[[Γ]]` is surjective
+when, for every target `y` and every level `V`, the points whose image agrees with `y` at the
+level `V` form a nonempty closed set. -/
+theorem surjective_of_isClosed_of_exists_proj_eq {X : Type*} [TopologicalSpace X]
+    [CompactSpace X] {F : X → completedGroupAlgebra R Γ}
+    (hclosed : ∀ y (V : OpenNormalSubgroup Γ), IsClosed {x | proj R Γ V (F x) = proj R Γ V y})
+    (hne : ∀ y (V : OpenNormalSubgroup Γ), ∃ x, proj R Γ V (F x) = proj R Γ V y) :
+    Function.Surjective F := fun y ↦ by
+  -- The sets decrease along the levels, so compactness gives a point in all of them.
+  have hmono : ∀ ⦃V W : OpenNormalSubgroup Γ⦄, V ≤ W →
+      {x | proj R Γ V (F x) = proj R Γ V y} ⊆ {x | proj R Γ W (F x) = proj R Γ W y} :=
+    fun V W hVW x hx ↦ by
+      rw [Set.mem_ofPred_eq] at hx ⊢
+      rw [← mapDomain_mapOfLE_proj hVW, hx, mapDomain_mapOfLE_proj]
+  obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed _
+    (directed_of_isDirected_ge fun _ _ hVW ↦ hmono hVW) (hne y)
+    (fun V ↦ (hclosed y V).isCompact) (hclosed y)
+  exact ⟨x, ext fun V ↦ Set.mem_iInter.mp hx V⟩
 
 variable (R Γ)
 
