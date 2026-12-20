@@ -10,11 +10,16 @@ public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.Algebra.Homology.ModuleCat.FiniteFreeResolution
 
 /-!
-# Pseudo-coherence of bounded above affine complexes with finite cohomology
+# Pseudo-coherence of bounded above affine complexes
 
-On a Noetherian affine scheme, a complex of quasi-coherent sheaves whose complex of
-global sections has bounded above and finitely generated cohomology represents a
-pseudo-coherent derived object.
+Two sufficient criteria for an object of `D(𝒪_{Spec R})` to be pseudo-coherent:
+
+* `CochainComplex.isPseudoCoherentComplex_Q_obj_of_finite_homology`: for `R` Noetherian, a complex
+  of quasi-coherent sheaves whose complex of global sections has bounded above and finitely
+  generated cohomology represents a pseudo-coherent derived object.
+* `CochainComplex.isPseudoCoherentComplex_Q_obj_tilde_of_finite_projective`: for any commutative
+  ring `R`, the sheafification `P~` of a bounded above complex `P` of finitely generated projective
+  `R`-modules represents a pseudo-coherent derived object.
 
 ## References
 
@@ -62,5 +67,25 @@ theorem isPseudoCoherentComplex_Q_obj_of_finite_homology
   let ι := Module.Free.ChooseBasisIndex R (L.X i)
   let basis := Module.Free.chooseBasis R (L.X i)
   exact ⟨ι, inferInstance, ⟨(tilde.functor R).mapIso basis.repr.toModuleIso ≪≫ tildeFinsupp ι⟩⟩
+
+/-- On `Spec R`, a bounded above complex `P` of finitely generated projective `R`-modules
+represents, through `M ↦ M~`, a pseudo-coherent object of `D(𝒪_{Spec R})` (compare Stacks,
+Lemma 36.10.2, Tag 08E7). The terms of `P~` need only be locally free of finite rank, not free. -/
+theorem isPseudoCoherentComplex_Q_obj_tilde_of_finite_projective {R : CommRingCat.{u}}
+    [HasDerivedCategory.{w} (Spec R).Modules] (P : CochainComplex (ModuleCat.{u} R) ℤ) (b : ℤ)
+    [P.IsStrictlyLE b] (hP : ∀ i, Module.Finite R (P.X i) ∧ Module.Projective R (P.X i)) :
+    IsPseudoCoherentComplex (Q.obj (((tilde.functor R).mapHomologicalComplex (.up ℤ)).obj P)) := by
+  obtain ⟨L, ⟨e⟩, hL, hterms⟩ := P.exists_homotopyEquiv_finite_free b hP
+  let T := (tilde.functor R).mapHomologicalComplex (.up ℤ)
+  have : QuasiIso (T.map e.hom) := HomologicalComplex.quasiIso_map_of_preservesHomology e.hom _
+  let L' : CochainComplex (Spec R).Modules ℤ := T.obj L
+  have : L'.IsStrictlyLE b := HomologicalComplex.map_isStrictlySupported L
+    (tilde.functor R) (ComplexShape.embeddingUpIntLE b)
+  refine (L'.isPseudoCoherentComplex_Q_obj_of_finite_free b fun i ↦ ?_).of_iso
+    (asIso (Q.map (T.map e.hom))).symm
+  obtain ⟨hf, hm⟩ := hterms i
+  exact ⟨Module.Free.ChooseBasisIndex R (L.X i), inferInstance,
+    ⟨(tilde.functor R).mapIso (Module.Free.chooseBasis R (L.X i)).repr.toModuleIso ≪≫
+      tildeFinsupp _⟩⟩
 
 end CochainComplex
