@@ -882,13 +882,12 @@ theorem nonempty_homotopy_comp_shiftFunctorAdd'_inv_app (d₀ d₁ d₂ : ℤ)
     have hnat₂ := (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) (d₁ - d₀) (d₂ - d₁)
       (d₂ - d₀) (sub_add_sub_cancel' _ _ _)).inv.naturality D₀'.inv
     simp only [Functor.comp_map] at hnat₁ hnat₂
-    simp only [Functor.map_comp, Category.assoc]
-    rw [← Functor.map_comp_assoc (CategoryTheory.shiftFunctor (CochainComplex V ℤ) (d₂ - d₁))
-        D₁.inv D₁.hom,
-      Iso.inv_hom_id, CategoryTheory.Functor.map_id, Category.id_comp, ← reassoc_of% hnat₁, hnat₂,
-      reassoc_of% (CategoryTheory.shiftFunctorAdd'_assoc_hom_app d₀ (d₁ - d₀) (d₂ - d₁) d₁
-        (d₂ - d₀) d₂ (add_sub_cancel _ _) (sub_add_sub_cancel' _ _ _) (by abel) C₀'),
-      Iso.hom_inv_id_app_assoc]
+    -- Cancel `D₁`, then move `f₂` and `D₀'⁻¹` past the identifications by naturality.
+    simp only [Functor.map_comp, Category.assoc, Iso.inv_hom_id_map_assoc, ← reassoc_of% hnat₁,
+      hnat₂]
+    -- What is left is the associativity coherence of `shiftFunctorAdd'` for
+    -- `d₀ + (d₁ - d₀) + (d₂ - d₁) = d₂`.
+    simp [CategoryTheory.shiftFunctorAdd'_assoc_hom_app_assoc]
   exact ⟨(Homotopy.ofEq eL).trans ((((hf.shift d₂).compRight _).compLeft _).trans
     (Homotopy.ofEq eR.symm))⟩
 

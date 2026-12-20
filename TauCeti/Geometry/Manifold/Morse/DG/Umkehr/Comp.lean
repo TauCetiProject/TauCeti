@@ -447,22 +447,18 @@ private noncomputable def morseDirectCochainParametrizedCocycleComp
         hθ₂ (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'')
       (morseDirectCochainCocycleComp h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ
         hθ₂ hθφ hθψ g hg g' hg' H H' Tm₀ Tm₁ T T') :=
-  let η' := (η.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y₂ z₀) R)).map
-    (loopChainOpReversal Y₂ z₀ R)
-  { h := η'.h
-    mem_graded := η'.mem_graded
-    parametrized := fun z x ↦ by
-      have h' := η'.parametrized z x
-      rw [congrFun₂ (morseDirectCocycleComp_transpose_map_ν h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂
-        hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ g hg g' hg' H H' Tm₀ Tm₁ T T') z x] at h'
-      -- The entries of both cocycles are read through the transposed Barraud–Cornea cocycles; the
-      -- cochain cocycles occur in the types of the continuation cocycles, which `rw` cannot
-      -- rewrite, so the entries are rewritten by `simp only`.
-      simp only [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, TwistingCocycle.map_m,
-        TwistingCocycle.transpose_m, map_neg, map_zsmul_unit, loopChainOpReversal_op] at h'
-      simp only [map_loopChainMap_barraudCorneaCochainCocycle, barraudCorneaCochainCocycle_m,
-        morseDirectCochainCocycle_ν]
-      exact h' }
+  ((η.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y₂ z₀) R)).map
+    (loopChainOpReversal Y₂ z₀ R)).congr
+    (by rw [barraudCorneaCochainCocycle_def])
+    (funext₂ fun y x ↦ by
+      simp only [TwistingCocycle.map_m, TwistingCocycle.transpose_m, map_neg, map_zsmul_unit,
+        loopChainOpReversal_op, map_loopChainMap_barraudCorneaCochainCocycle,
+        barraudCorneaCochainCocycle_m])
+    (funext₂ fun z x ↦ by
+      rw [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, map_zsmul_unit,
+        loopChainOpReversal_op, morseDirectCochainCocycle_ν])
+    (morseDirectCocycleComp_transpose_map_ν h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂ hdense₀ hdense₁
+      hdense₂ hθ₀ hθ hθ₂ hθφ hθψ g hg g' hg' H H' Tm₀ Tm₁ T T')
 
 open ContinuationCocycle in
 include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in

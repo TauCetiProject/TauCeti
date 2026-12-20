@@ -308,19 +308,6 @@ theorem transpose_zero : (0 : ContinuationCocycle mP mQ).transpose = 0 := by
   refine ext fun y x ↦ ?_
   simp [op_zero]
 
-/-- The transpose of the Kronecker continuation cocycle of `m` is the Kronecker continuation
-cocycle of the transpose of `m`. -/
-@[simp]
-theorem transpose_refl [DecidableEq P] (hd : d 1 = 0) (m : TwistingCocycle G.piece d P ind) :
-    (refl hd m).transpose =
-      refl (by rw [← op_one G, differential_op, hd, op_zero]) m.transpose := by
-  refine ext fun y x ↦ ?_
-  rw [transpose_ν, refl_ν, refl_ν, Matrix.one_apply, Matrix.one_apply]
-  by_cases hxy : x = y
-  · subst hxy
-    simp [op_one]
-  · simp [hxy, Ne.symm hxy, op_zero]
-
 /-- The transpose of a continuation cocycle whose matrix is the identity, such as a Kronecker
 continuation cocycle `TauCeti.ContinuationCocycle.refl`, has the identity matrix. -/
 theorem transpose_ν_eq_one [DecidableEq P] {m : TwistingCocycle G.piece d P ind}
@@ -332,6 +319,14 @@ theorem transpose_ν_eq_one [DecidableEq P] {m : TwistingCocycle G.piece d P ind
   · subst hxy
     simp [op_one]
   · simp [hxy, Ne.symm hxy, op_zero]
+
+/-- The transpose of the Kronecker continuation cocycle of `m` is the Kronecker continuation
+cocycle of the transpose of `m`. -/
+@[simp]
+theorem transpose_refl [DecidableEq P] (hd : d 1 = 0) (m : TwistingCocycle G.piece d P ind) :
+    (refl hd m).transpose =
+      refl (by rw [← op_one G, differential_op, hd, op_zero]) m.transpose :=
+  ext fun y x ↦ by rw [transpose_ν_eq_one (refl_ν hd m), refl_ν]
 
 /-- **Transposition reverses composition**: the transpose of the composite of `ν₁ : mP → mQ` and
 `ν₂ : mQ → mS` is the composite of `ν₂ᵀ : mSᵀ → mQᵀ` and `ν₁ᵀ : mQᵀ → mPᵀ`. -/
