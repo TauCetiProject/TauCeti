@@ -36,9 +36,9 @@ group is isomorphic to `Γ` via left multiplication.
 
 ## Main results
 
-* `SimpleGraph.exists_cubic_aut_mulEquiv`: every finite group is the automorphism group of a
+* `TauCeti.exists_cubic_aut_mulEquiv`: every finite group is the automorphism group of a
   finite cubic graph in the same universe.
-* `SimpleGraph.exists_aut_mulEquiv`: every finite group is the automorphism group of a finite
+* `TauCeti.exists_aut_mulEquiv`: every finite group is the automorphism group of a finite
   simple graph in the same universe.
 
 ## References
@@ -51,6 +51,14 @@ group is isomorphic to `Γ` via left multiplication.
 -/
 
 universe u
+
+namespace SimpleGraph
+
+/-- A vertex lies in a triangle of `X`. -/
+def InTriangle {V : Type*} (X : SimpleGraph V) (v : V) : Prop :=
+  ∃ u w, X.Adj v u ∧ X.Adj v w ∧ X.Adj u w
+
+end SimpleGraph
 
 namespace TauCeti
 
@@ -584,10 +592,6 @@ lemma mulLeftHom_injective : Function.Injective (mulLeftHom s) := by
   have h := congrArg (fun φ => φ (.z1 1)) heq
   simpa using h
 
-/-- A vertex lies in a triangle of `X`. -/
-def InTriangle {V : Type*} (X : SimpleGraph V) (v : V) : Prop :=
-  ∃ u w, X.Adj v u ∧ X.Adj v w ∧ X.Adj u w
-
 lemma not_adj_of_extNbr_nonTri {i j : Fin (6 + 3 * m)} {p q : TriPos} {g h : Γ}
     (hij : i ≠ j) (he : ¬ (extNbr s i p g).isTri) :
     ¬ (fruchtGraph s).Adj (.tri i p g) (.tri j q h) := by
@@ -606,7 +610,7 @@ lemma not_inTriangle_of_tri_neighbors {v : Vert Γ m}
     (he1 : ¬ (extNbr s i₁ p₁ g₁).isTri)
     (he2 : ¬ (extNbr s i₂ p₂ g₂).isTri)
     (he3 : ¬ (extNbr s i₃ p₃ g₃).isTri) :
-    ¬ InTriangle (fruchtGraph s) v := by
+    ¬ (fruchtGraph s).InTriangle v := by
   rintro ⟨u, w, hvu, hvw, huw⟩
   have hne : u ≠ w := (fruchtGraph s).ne_of_adj huw
   rcases hnbr u hvu with rfl | rfl | rfl <;> rcases hnbr w hvw with rfl | rfl | rfl
@@ -619,7 +623,7 @@ lemma not_inTriangle_of_tri_neighbors {v : Vert Γ m}
   · exact not_adj_of_extNbr_nonTri s h23.symm he3 huw
 
 lemma inTriangle_iff_isTri (v : Vert Γ m) :
-    InTriangle (fruchtGraph s) v ↔ v.isTri := by
+    (fruchtGraph s).InTriangle v ↔ v.isTri := by
   constructor
   · intro htri
     cases v with
@@ -739,7 +743,7 @@ section Aut
 variable {s} (φ : fruchtGraph s ≃g fruchtGraph s)
 
 lemma map_inTriangle (v : Vert Γ m) :
-    InTriangle (fruchtGraph s) (φ v) ↔ InTriangle (fruchtGraph s) v := by
+    (fruchtGraph s).InTriangle (φ v) ↔ (fruchtGraph s).InTriangle v := by
   constructor
   · rintro ⟨u, w, h1, h2, h3⟩
     exact ⟨φ.symm u, φ.symm w, by simpa using φ.symm.map_rel_iff.2 h1,
@@ -1094,9 +1098,9 @@ end TauCeti
 
 public section
 
-namespace SimpleGraph
+namespace TauCeti
 
-open TauCeti
+open SimpleGraph
 
 /-- **Frucht's theorem (cubic version).** Every finite group is the automorphism group of a finite
 cubic graph in the same universe. -/
@@ -1119,6 +1123,6 @@ theorem exists_aut_mulEquiv (Γ' : Type u) [Group Γ'] [Finite Γ'] :
   obtain ⟨V, hV, X, _, _, hIso⟩ := exists_cubic_aut_mulEquiv Γ'
   exact ⟨V, hV, X, hIso⟩
 
-end SimpleGraph
+end TauCeti
 
 end
