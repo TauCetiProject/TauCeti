@@ -39,14 +39,14 @@ The construction uses `tildeFunctorCompPullbackIso`, the tilde/global-sections a
 and the extension/restriction-of-scalars adjunction. The characteristic equation identifies
 it with the map adjoint to pulling back global sections.
 
+Both the affine base-change comparison `moduleSpecΓPullback φ` and the sheafification
+comparison `tildeFunctorCompPullbackIso φ` respect monoidal structures.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.2(e).
 * The Stacks Project, [Tag 01I9](https://stacks.math.columbia.edu/tag/01I9)
   (pullback of quasicoherent sheaves on affine schemes).
-
-Both the affine base-change comparison `moduleSpecΓPullback φ` and the sheafification
-comparison `tildeFunctorCompPullbackIso φ` respect monoidal structures.
 -/
 
 public section
@@ -82,6 +82,8 @@ def moduleSpecΓPullback :
         (Functor.leftUnitor (pullback (Spec.map φ))).hom)
       (moduleSpecΓFunctor (R := S))
 
+/-- Express affine base change as a composite of whiskered natural transformations
+to check compatibility with the monoidal structures. -/
 theorem moduleSpecΓPullback_def :
     moduleSpecΓPullback φ =
       whiskerLeft (moduleSpecΓFunctor (R := R))

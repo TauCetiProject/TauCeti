@@ -30,30 +30,6 @@ public section
 open CategoryTheory MonoidalCategory
 open Functor.LaxMonoidal Functor.OplaxMonoidal
 
-namespace AlgebraicGeometry.Scheme.Modules
-
-universe u
-
-instance isMonoidal_pullbackCongr_hom {X Y : Scheme.{u}} {f g : X ⟶ Y} (p : f = g) :
-    NatTrans.IsMonoidal (pullbackCongr p).hom := by
-  subst g
-  rw [pullbackCongr_refl]
-  exact inferInstanceAs (NatTrans.IsMonoidal (𝟙 _))
-
-instance isMonoidal_pullbackCompIsoOfCommSq_hom
-    {W X' Y' Z' : Scheme.{u}} {t : X' ⟶ Y'} {l : X' ⟶ W} {r : Y' ⟶ Z'} {b : W ⟶ Z'}
-    (sq : CommSq t l r b) :
-    NatTrans.IsMonoidal (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom := by
-  have h : (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom =
-      (Scheme.Modules.pullbackComp t r).hom ≫
-        (Scheme.Modules.pullbackCongr sq.w).hom ≫
-        (Scheme.Modules.pullbackComp l b).inv :=
-    NatTrans.ext (funext fun M ↦ Scheme.Modules.pullbackCompIsoOfCommSq_hom_app sq M)
-  rw [h]
-  infer_instance
-
-end AlgebraicGeometry.Scheme.Modules
-
 namespace TauCeti.AlgebraicGeometry.QuasicoherentSheaf
 
 open _root_.AlgebraicGeometry

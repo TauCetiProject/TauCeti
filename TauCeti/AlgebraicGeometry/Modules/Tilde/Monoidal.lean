@@ -38,12 +38,13 @@ at `N = R`, hence everywhere (`TauCeti.ModuleCat.isIso_of_isIso_app_self`).
 * `TauCeti.AlgebraicGeometry.tilde_μ_app_top_toOpen`: on global sections, the tensor comparison
   sends the product of the sections `m` and `n` to the section `m ⊗ₜ n`.
 
+* `tildeBraided` and `moduleSpecΓFunctorLaxBraided` equip sheafification and global sections
+  with braided structures.
+* `isMonoidal_tildeAdjunction` shows their adjunction is monoidal.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.2 (b)
-
-`tildeBraided` and `moduleSpecΓFunctorLaxBraided` equip sheafification and sections with
-braided structures. Their adjunction is monoidal by `isMonoidal_tildeAdjunction`.
 -/
 
 public section

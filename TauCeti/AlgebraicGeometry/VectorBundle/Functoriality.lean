@@ -253,17 +253,8 @@ theorem pullback_μ_hom (E F : FiniteLocallyFreeSheaf Y) :
       (eqToHom (pullback_obj_obj f E) ⊗ₘ eqToHom (pullback_obj_obj f F)) ≫
         μ (Scheme.Modules.pullback f) E.obj F.obj ≫
         eqToHom (pullback_obj_obj f (E ⊗ F)).symm := by
-  have h : (μ (pullback f) E F).hom ≫ (δ (pullback f) E F).hom = 𝟙 _ :=
-    congrArg (fun m ↦ m.hom) (Functor.Monoidal.μ_δ (pullback f) E F)
-  apply (cancel_mono (δ (pullback f) E F).hom).1
-  refine h.trans ?_
-  rw [pullback_δ_hom]
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
-    Functor.Monoidal.μ_δ_assoc]
-  rw [tensorHom_comp_tensorHom]
-  simp only [eqToHom_trans, eqToHom_refl]
-  -- `𝟙 (M ⊗ N) = 𝟙 M ⊗ₘ 𝟙 N`.
-  exact (id_tensorHom_id _ _).symm
+  rw [← Functor.Monoidal.inv_δ, ObjectProperty.hom_inv]
+  simp [pullback_δ_hom]
 
 /-- The unit comparison of pullback of finite locally free sheaves inverts
 `Scheme.Modules.pullbackObjUnitIso`. -/
@@ -271,12 +262,8 @@ theorem pullback_μ_hom (E F : FiniteLocallyFreeSheaf Y) :
 theorem pullback_ε_hom :
     (ε (pullback f)).hom =
       (Scheme.Modules.pullbackObjUnitIso f).inv ≫ eqToHom (pullback_obj_obj f (𝟙_ _)).symm := by
-  have h : (ε (pullback f)).hom ≫ (η (pullback f)).hom = 𝟙 _ :=
-    congrArg (fun m ↦ m.hom) (Functor.Monoidal.ε_η (pullback f))
-  apply (cancel_mono (η (pullback f)).hom).1
-  refine h.trans ?_
-  rw [pullback_η_hom]
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Iso.inv_hom_id]
+  rw [← Functor.Monoidal.inv_η, ObjectProperty.hom_inv]
+  simp only [pullback_η_hom, IsIso.inv_comp, IsIso.Iso.inv_hom, inv_eqToHom]
 
 instance isMonoidal_pullbackCompιIso_hom {X' Y' : Scheme.{u}} (f : X' ⟶ Y') :
     NatTrans.IsMonoidal (pullbackCompιIso f).hom where

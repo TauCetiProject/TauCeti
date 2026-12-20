@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Monoidal.Composition
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Monoidal
@@ -255,6 +254,8 @@ def genericFiberBraided (X : Scheme.{u}) [IsIntegral X] : (genericFiber X).Braid
 
 attribute [instance] genericFiberBraided
 
+/-- The unit comparison on the generic fiber combines the global sections comparison
+with the image of the pullback comparison. -/
 @[simp]
 theorem genericFiber_ε_hom (Z : Scheme.{u}) [IsIntegral Z] :
     (Functor.LaxMonoidal.ε (genericFiber Z)).hom =
@@ -271,6 +272,8 @@ theorem genericFiber_ε_hom (Z : Scheme.{u}) [IsIntegral Z] :
     pullback_ε_hom]
   rfl
 
+/-- The tensor comparison on the generic fiber combines the global sections comparison
+with the image of the pullback comparison. -/
 @[simp]
 theorem genericFiber_μ_hom (Z : Scheme.{u}) [IsIntegral Z]
     (E F : FiniteLocallyFreeSheaf Z) :
@@ -292,6 +295,42 @@ theorem genericFiber_μ_hom (Z : Scheme.{u}) [IsIntegral Z]
         (Functor.LaxMonoidal.μ (pullback (Z.fromSpecStalk (genericPoint Z))) E F)).hom = _
   rw [finiteProjectiveEquiv_inverse_μ_hom, finiteProjectiveEquiv_inverse_map_hom,
     pullback_μ_hom]
+  rfl
+
+open Functor.OplaxMonoidal in
+/-- The inverse unit comparison first uses pullback and then global sections. -/
+@[simp]
+theorem genericFiber_η_hom (Z : Scheme.{u}) [IsIntegral Z] :
+    (η (genericFiber Z)).hom =
+      moduleSpecΓFunctor.map
+        (eqToHom (pullback_obj_obj (Z.fromSpecStalk (genericPoint Z))
+          (MonoidalCategoryStruct.tensorUnit _)) ≫
+          (Scheme.Modules.pullbackObjUnitIso (Z.fromSpecStalk (genericPoint Z))).hom) ≫
+        (η (finiteProjectiveEquiv Z.functionField).inverse).hom := by
+  change ((finiteProjectiveEquiv Z.functionField).inverse.map
+      (η (pullback (Z.fromSpecStalk (genericPoint Z))))).hom ≫
+    (η (finiteProjectiveEquiv Z.functionField).inverse).hom = _
+  rw [finiteProjectiveEquiv_inverse_map_hom, pullback_η_hom]
+  rfl
+
+open Functor.OplaxMonoidal MonoidalCategory in
+/-- The inverse tensor comparison first uses pullback and then global sections. -/
+@[simp]
+theorem genericFiber_δ_hom (Z : Scheme.{u}) [IsIntegral Z]
+    (E F : FiniteLocallyFreeSheaf Z) :
+    (δ (genericFiber Z) E F).hom =
+      moduleSpecΓFunctor.map
+        (eqToHom (pullback_obj_obj (Z.fromSpecStalk (genericPoint Z)) (E ⊗ F)) ≫
+          δ (Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z))) E.obj F.obj ≫
+          (eqToHom (pullback_obj_obj (Z.fromSpecStalk (genericPoint Z)) E).symm ⊗ₘ
+            eqToHom (pullback_obj_obj (Z.fromSpecStalk (genericPoint Z)) F).symm)) ≫
+        (δ (finiteProjectiveEquiv Z.functionField).inverse
+          ((pullback (Z.fromSpecStalk (genericPoint Z))).obj E)
+          ((pullback (Z.fromSpecStalk (genericPoint Z))).obj F)).hom := by
+  change ((finiteProjectiveEquiv Z.functionField).inverse.map
+      (δ (pullback (Z.fromSpecStalk (genericPoint Z))) E F)).hom ≫
+    (δ (finiteProjectiveEquiv Z.functionField).inverse _ _).hom = _
+  rw [finiteProjectiveEquiv_inverse_map_hom, pullback_δ_hom]
   rfl
 
 open scoped MonoidalCategory in

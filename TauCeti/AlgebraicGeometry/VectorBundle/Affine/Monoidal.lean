@@ -21,12 +21,12 @@ We use `TauCeti.AlgebraicGeometry.tildeMonoidal` and Mathlib's
 `CategoryTheory.Equivalence.inverseMonoidal`, so the tensor operations on both full
 subcategories remain those of modules and sheaves, respectively.
 
+Both directions preserve the symmetric braiding, by `finiteProjectiveEquivFunctorBraided`
+and `finiteProjectiveEquivInverseBraided`.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.2 (b).
-
-Both directions preserve the symmetric braiding, by `finiteProjectiveEquivFunctorBraided`
-and `finiteProjectiveEquivInverseBraided`.
 -/
 
 public section
@@ -144,6 +144,20 @@ theorem finiteProjectiveEquiv_inverse_μ_hom (E F : FiniteLocallyFreeSheaf (Spec
     finiteProjectiveEquiv_inverse_map_hom, ObjectProperty.FullSubcategory.comp_hom,
     finiteProjectiveEquiv_functor_δ_hom]
   rfl
+
+/-- The inverse unit comparison of global sections on finite locally free sheaves. -/
+@[simp]
+theorem finiteProjectiveEquiv_inverse_η_hom :
+    (η (finiteProjectiveEquiv R).inverse).hom =
+      inv (ε (finiteProjectiveEquiv R).inverse).hom := by
+  rw [← Functor.Monoidal.inv_ε, ObjectProperty.hom_inv]
+
+/-- The inverse tensor comparison of global sections on finite locally free sheaves. -/
+@[simp]
+theorem finiteProjectiveEquiv_inverse_δ_hom (E F : FiniteLocallyFreeSheaf (Spec R)) :
+    (δ (finiteProjectiveEquiv R).inverse E F).hom =
+      inv (μ (finiteProjectiveEquiv R).inverse E F).hom := by
+  rw [← Functor.Monoidal.inv_μ, ObjectProperty.hom_inv]
 
 end
 
