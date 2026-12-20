@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Purity
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
 
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.NumberTheory.Padics.Cardinality
 import TauCeti.NumberTheory.Padics.UnitsCharacter
 
@@ -174,8 +175,7 @@ theorem isPureOutside_padicCharacter_iff_of_coe_eq_ratCast {u : ℤ_[ℓ]ˣ} {r 
   refine and_congr_right fun _ ↦ ?_
   have hq0 : (0 : ℝ) ≤ q := Nat.cast_nonneg q
   have hsq : ((q : ℝ) ^ ((w : ℝ) / 2)) ^ 2 = (q : ℝ) ^ w := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hq0, Nat.cast_ofNat, div_mul_cancel₀ _ two_ne_zero,
-      Real.rpow_intCast]
+    rw [Real.rpow_div_two_sq hq0, Real.rpow_intCast]
   rw [← pow_left_inj₀ (abs_nonneg _) (Real.rpow_nonneg hq0 _) two_ne_zero, sq_abs, hsq]
 
 /-- If `u` is the rational number `r` and `q > 1`, the line of `padicCharacter u` is `ι`-pure of

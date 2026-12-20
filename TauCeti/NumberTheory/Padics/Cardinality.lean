@@ -81,9 +81,7 @@ theorem exists_units_transcendental : ∃ u : ℤ_[p]ˣ, Transcendental ℚ ((u 
   obtain ⟨x, hx, hx1⟩ := ((Algebraic.countable ℚ ℚ_[p]).dense_compl ℚ_[p]).exists_mem_open
     (U := Metric.ball 1 1) Metric.isOpen_ball (Metric.nonempty_ball.mpr one_pos)
   have hlt : ‖x - 1‖ < ‖(1 : ℚ_[p])‖ := by simpa [dist_eq_norm] using hx1
-  have hnorm := Padic.add_eq_max_of_ne hlt.ne
-  rw [sub_add_cancel, max_eq_right hlt.le, norm_one] at hnorm
-  exact ⟨PadicInt.mkUnits hnorm, hx⟩
+  exact ⟨PadicInt.mkUnits (by simpa using Padic.norm_eq_of_norm_sub_lt_right hlt), hx⟩
 
 /-- Let `E` be an algebraically closed algebraic extension of `ℚ_[p]`, for instance an algebraic
 closure of `ℚ_[p]`. Every field embedding `σ : K →+* ℂ` of a countable field `K ⊆ E`, for
