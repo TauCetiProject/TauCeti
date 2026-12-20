@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Contractible
 public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.Singular.Contractible
 public import TauCeti.AlgebraicTopology.Singular.DiskSphere
-public import TauCeti.AlgebraicTopology.Singular.ReducedRelative
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Model
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Icc
 public import TauCeti.Geometry.Manifold.Morse.Triad.Basic
+public import TauCeti.Topology.UnitInterval.Contractible
 
 /-!
 # Checks: the homology of the interval cobordism
@@ -22,14 +22,14 @@ The interval `X = [0, 1]` is a cobordism from `X₀ = {0}` to `X₁ = {1}`, cut 
 * **No critical points, no relative homology.** The function `f(t) = t` is a triad function for
   `([0, 1]; {0}, {1})` (`TauCeti.isTriadFunction_Icc`) without critical points
   (`TauCeti.criticalPoints_subtypeVal_Icc`), so its relative Morse complex modulo the incoming end
-  `X₀` is zero. So is the relative singular homology `H_*([0, 1], {0})` in every degree
-  (`isZero_singularHomology_incomingPair`), whereas the absolute group `H₀([0, 1])` is the
-  coefficient object, through the augmentation, and is not zero. Comparing the Morse complex of
-  `f` with absolute homology would give the wrong answer.
+  `X₀` is zero. So is the relative singular homology `H_*([0, 1], {0})` in every degree, as a
+  case of `TauCeti.isZero_localHomology_of_contractibleSpace`, whereas the absolute group
+  `H₀([0, 1])` is the coefficient object, through the augmentation, and is not zero. Comparing
+  the Morse complex of `f` with absolute homology would give the wrong answer.
 * **The complementary relative target of duality.** For the interval, `H⁰(X)` is the coefficient
-  ring (`TauCeti.singularCohomologyZeroEvalEquiv`) and so is `H₁(X, ∂X)`
-  (`singularHomologyOneBoundaryPairIso`), while `H₁(X) = 0`. Poincaré–Lefschetz duality pairs
-  `H⁰(X)` with the relative group `H₁(X, ∂X)`, not with the absolute group `H₁(X)`.
+  ring (`TauCeti.singularCohomologyZeroEvalEquiv`) and so is `H₁(X, ∂X)`, transported from the
+  cube along `boundaryPairIsoCubeBoundaryPair`, while `H₁(X) = 0`. Poincaré–Lefschetz duality
+  pairs `H⁰(X)` with the relative group `H₁(X, ∂X)`, not with the absolute group `H₁(X)`.
 
 The check that the flow of `-∂ₜ` stopped at its exit from `[0, 1]` ends at `0` is in
 `TauCeti.Examples.Dynamics.Flow.ExitTime`.
@@ -44,14 +44,11 @@ open scoped unitInterval Manifold
 
 namespace TauCeti.Examples.IntervalCobordism
 
-/-- The interval is contractible. -/
-local instance : ContractibleSpace I := (convex_Icc (0 : ℝ) 1).contractibleSpace ⟨0, by simp⟩
-
 /-! ### The function `f(t) = t` -/
 
 section Function
 
-/-- The interval `[0, 1]` is a manifold with boundary modelled on the half-line `𝓡∂ 1`. -/
+/-- The fact `0 < 1`, needed for the charted-space and manifold instances on `Icc 0 1`. -/
 local instance : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
 
 /-- The function `f(t) = t` on `[0, 1]` has no critical point. -/
@@ -79,23 +76,16 @@ abbrev incomingPair : TopPair.{0} :=
 abbrev boundaryPair : TopPair.{0} :=
   TopPair.ofSubset ({0, 1} : Set (TopCat.of I))
 
-/-- **The relative homology `H_*([0, 1], {0})` vanishes in every degree**, as does the relative
-Morse complex of `f(t) = t`, which has no critical points. -/
-theorem isZero_singularHomology_incomingPair (n : ℕ) :
-    IsZero (incomingPair.singularHomology R n) := by
-  cases n with
-  | zero =>
-    -- Instance search does not see through the spaces of `TopPair.ofSubset`.
-    have : PathConnectedSpace incomingPair.fst := inferInstanceAs (PathConnectedSpace I)
-    have : Nonempty incomingPair.snd := ⟨⟨0, rfl⟩⟩
-    exact TopPair.isZero_singularHomology_zero incomingPair R
-  | succ n =>
-    exact (isZero_singularHomologyFunctor_of_contractibleSpace R (TopCat.of I)
-      n.succ_ne_zero).of_iso (singularHomologyIsoOfSubsetSingleton R n 0).symm
+/-- The relative homology `H_*([0, 1], {0})` vanishes in every degree: it is the local homology of
+the contractible interval along `{0}ᶜ`, whose complement `{0}` is contractible. -/
+example (n : ℕ) : IsZero (incomingPair.singularHomology R n) := by
+  have := isZero_localHomology_of_contractibleSpace R (K := ({0}ᶜ : Set I))
+    (by rw [compl_compl]; infer_instance) n
+  rwa [localHomology, compl_compl] at this
 
 /-- The absolute homology `H₀([0, 1])` is the coefficient object, through the augmentation, so for
-nonzero coefficients it does not vanish, unlike the relative homology `H₀([0, 1], {0})`
-(`isZero_singularHomology_incomingPair`). -/
+nonzero coefficients it does not vanish, unlike the relative homology `H₀([0, 1], {0})` of
+`incomingPair` checked above. -/
 example (hR : ¬IsZero R) : ¬IsZero (((singularHomologyFunctor C 0).obj R).obj (TopCat.of I)) :=
   fun h ↦ hR (h.of_iso (asIso ((TopCat.of I).singularHomology₀ε R)).symm)
 
@@ -107,13 +97,15 @@ example : IsZero (((singularHomologyFunctor C 1).obj R).obj (TopCat.of I)) :=
 homeomorphism `t ↦ (fun _ ↦ t)`. -/
 def boundaryPairIsoCubeBoundaryPair : boundaryPair ≅ cubeBoundaryPair.{0} 1 :=
   TopPair.ofSubsetIso ((Homeomorph.funUnique (Fin 1) I).symm.trans Homeomorph.ulift.symm)
-    fun t ↦ by simp [Cube.boundary, Homeomorph.ulift, uniqueElim]
+    -- `Homeomorph.ulift` has no `simp` lemma for its inverse; unfolding it exposes the `ULift.up`
+    -- of the constant function `uniqueElim t`, which `simp` reduces to `t` by `uniqueElim_const`.
+    fun t ↦ by simp [Cube.boundary, Homeomorph.ulift]
 
-/-- **The relative homology `H₁([0, 1], {0, 1})` is the coefficient object**, transported from the
+/-- The relative homology `H₁([0, 1], {0, 1})` is the coefficient object, transported from the
 cube `(I¹, ∂I¹)` (`TauCeti.singularHomologyCubeBoundaryPairIso`). -/
-def singularHomologyOneBoundaryPairIso : boundaryPair.singularHomology R 1 ≅ R :=
-  TopPair.singularHomologyMapIso R boundaryPairIsoCubeBoundaryPair 1 ≪≫
-    singularHomologyCubeBoundaryPairIso R 1
+example : Nonempty (boundaryPair.singularHomology R 1 ≅ R) :=
+  ⟨TopPair.singularHomologyMapIso R boundaryPairIsoCubeBoundaryPair 1 ≪≫
+    singularHomologyCubeBoundaryPairIso R 1⟩
 
 end Homology
 
