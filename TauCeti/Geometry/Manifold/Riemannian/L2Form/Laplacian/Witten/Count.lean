@@ -228,7 +228,8 @@ function with finitely many critical points on a compact, oriented, Hausdorff Ri
 `M` of positive dimension `n`, modelled on `ℝⁿ`. Suppose that the metric is Euclidean near the
 critical points: each critical point `x` has a Morse chart `φₓ` (`TauCeti.MorseChart`), in which
 `f = f x + ∑ᵢ wᵢ yᵢ² / 2` with `wᵢ = ±1`, whose Euclidean chart
-(`TauCeti.MorseBottChart.euclideanChart`) is a local Riemannian isometry, and the images of these
+(`TauCeti.MorseBottChart.euclideanChart`) in the coordinates
+`TauCeti.MorseBottChart.euclideanCoord` is a local Riemannian isometry, and the images of these
 charts are pairwise disjoint. Let `N` be the number of critical points of `f` of Morse index `k`
 (`TauCeti.manifoldMorseIndex`). Then for every `ε > 0` and all large `t`, the Witten Laplacian
 `Δ_t` on `L²Ωᵏ(M)` has exactly `N` eigenvalues at most `ε`, counted with multiplicity, and no
@@ -242,8 +243,9 @@ theorem eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_
     (φ : ∀ x : criticalPoints 𝓘(ℝ, CoordinateSpace n) f, MorseChart (CoordinateSpace n) f x)
     (hφ : ∀ x, IsLocalRiemannianIsometry
       𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ (CoordinateSpace n)))) 𝓘(ℝ, CoordinateSpace n)
-      (φ x).euclideanChart)
-    (hdisj : Pairwise fun x y ↦ Disjoint (range (φ x).euclideanChart) (range (φ y).euclideanChart))
+      ((φ x).euclideanChart (φ x).euclideanCoord))
+    (hdisj : Pairwise fun x y ↦ Disjoint (range ((φ x).euclideanChart (φ x).euclideanCoord))
+      (range ((φ y).euclideanChart (φ y).euclideanCoord)))
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ t in atTop,
       finrank ℝ ((wittenLaplacian o f t hkl).pointSpectralSubspace (Iic ε)) =

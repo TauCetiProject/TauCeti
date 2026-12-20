@@ -42,7 +42,8 @@ charts to preserve orientation. This file removes that requirement and the suppl
   `ε ≤ λ ≤ t c`
   (`TauCeti.eventually_exists_finrank_eq_and_forall_rank_le_wittenLaplacian`).
 * **The count for Morse charts.** When the Euclidean charts of Morse charts
-  (`TauCeti.MorseBottChart.euclideanChart`) at the critical points are local Riemannian isometries
+  (`TauCeti.MorseBottChart.euclideanChart`) in their coordinates
+  (`TauCeti.MorseBottChart.euclideanCoord`) at the critical points are local Riemannian isometries
   with disjoint images, their weights are `±1` and their numbers of negative weights are the Morse
   indices, so `N` is the number of critical points of `f` of Morse index `k`
   (`TauCeti.eventually_exists_finrank_eq_ncard_and_forall_rank_le_ncard_wittenLaplacian`).
@@ -168,6 +169,27 @@ theorem eventually_exists_finrank_eq_and_forall_rank_le_wittenLaplacian
 
 end IsometricChart
 
+section MorseIndex
+
+variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace M]
+  [ChartedSpace E M]
+
+/-- Counting the critical points of Morse index `k` through any function `g` that agrees with the
+Morse index: the number of critical points `x` with `g x = k` is the number of critical points of
+index `k`. -/
+private theorem card_filter_eq_ncard_manifoldMorseIndex_eq {f : M → ℝ}
+    [Fintype (criticalPoints 𝓘(ℝ, E) f)] {g : criticalPoints 𝓘(ℝ, E) f → ℕ}
+    (hg : ∀ x, g x = manifoldMorseIndex 𝓘(ℝ, E) f x) (k : ℕ) :
+    (Finset.univ.filter fun x ↦ g x = k).card =
+      {x ∈ criticalPoints 𝓘(ℝ, E) f | manifoldMorseIndex 𝓘(ℝ, E) f x = k}.ncard := by
+  simp_rw [hg]
+  rw [← Set.ncard_coe_finset, ← Set.ncard_image_of_injective _ Subtype.val_injective]
+  congr 1
+  ext x
+  simp [and_comm]
+
+end MorseIndex
+
 section MorseChart
 
 variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -180,7 +202,8 @@ Let `f` be a smooth function with finitely many critical points on a compact, or
 Riemannian manifold `M` of positive dimension, modelled on `E`. Suppose that the metric is
 Euclidean near the critical points: each critical point `x` has a Morse chart `φₓ`
 (`TauCeti.MorseChart`), in which `f = f x + ∑ᵢ wᵢ yᵢ² / 2` with `wᵢ = ±1`, whose Euclidean chart
-(`TauCeti.MorseBottChart.euclideanChart`) is a local Riemannian isometry, and the images of these
+(`TauCeti.MorseBottChart.euclideanChart`) in the coordinates
+`TauCeti.MorseBottChart.euclideanCoord` is a local Riemannian isometry, and the images of these
 charts are pairwise disjoint. Let `N` be the number of critical points of `f` of Morse index `k`
 (`TauCeti.manifoldMorseIndex`). Then for every `ε > 0` and all large `t`:
 
@@ -202,8 +225,9 @@ theorem eventually_exists_finrank_eq_ncard_and_forall_rank_le_ncard_wittenLaplac
     (hfin : (criticalPoints 𝓘(ℝ, E) f).Finite)
     (φ : ∀ x : criticalPoints 𝓘(ℝ, E) f, MorseChart E f x)
     (hφ : ∀ x, IsLocalRiemannianIsometry 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) 𝓘(ℝ, E)
-      (φ x).euclideanChart)
-    (hdisj : Pairwise fun x y ↦ Disjoint (range (φ x).euclideanChart) (range (φ y).euclideanChart))
+      ((φ x).euclideanChart (φ x).euclideanCoord))
+    (hdisj : Pairwise fun x y ↦ Disjoint (range ((φ x).euclideanChart (φ x).euclideanCoord))
+      (range ((φ y).euclideanChart (φ y).euclideanCoord)))
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ t in atTop,
       (∃ W : Submodule ℝ (SmoothForm 𝓘(ℝ, E) M ℝ k),
@@ -233,15 +257,11 @@ theorem eventually_exists_finrank_eq_ncard_and_forall_rank_le_ncard_wittenLaplac
     have hidx (x : criticalPoints 𝓘(ℝ, E) f) :
         (Finset.univ.filter fun i ↦ (φ x).weight i < 0).card = manifoldMorseIndex 𝓘(ℝ, E) f x := by
       rw [← (φ x).ncard_weight_neg, ← Set.toFinset_ofPred, Set.ncard_eq_toFinset_card']
-    simp_rw [hidx]
-    rw [← Set.ncard_coe_finset, ← Set.ncard_image_of_injective _ Subtype.val_injective]
-    congr 1
-    ext x
-    simp [and_comm]
+    exact card_filter_eq_ncard_manifoldMorseIndex_eq hidx k
   have h := eventually_exists_finrank_eq_and_forall_rank_le_wittenLaplacian
-    o f hkl hφ (fun x ↦ (φ x).isOpenEmbedding_euclideanChart)
+    o f hkl hφ (fun x ↦ (φ x).isOpenEmbedding_euclideanChart _)
     (fun _ ↦ EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ) (a := fun x ↦ (φ x).weight)
-    (x₀ := fun _ ↦ 0) (f₀ := fun x ↦ f x) (fun x ↦ (φ x).zero_mem_euclideanChartDomain)
+    (x₀ := fun _ ↦ 0) (f₀ := fun x ↦ f x) (fun x ↦ (φ x).zero_mem_euclideanChartDomain _)
     (fun x y ↦ by
       rw [sub_zero, (φ x).eq_quadratic_euclideanChart y]
       refine congrArg (fun z ↦ f x + diagonalQuadratic (φ x).weight z) (funext fun i ↦ ?_)
@@ -249,7 +269,7 @@ theorem eventually_exists_finrank_eq_ncard_and_forall_rank_le_ncard_wittenLaplac
         EuclideanSpace.basisFun_repr]) one_pos
     (fun x i ↦ by rcases (φ x).weight_eq_neg_one_or_eq_one i with h | h <;> simp [h]) hdisj
     (fun x hx ↦ ⟨⟨x, mem_criticalPoints.2 (Manifold.mgradient_eq_zero_iff.1 hx)⟩,
-      (φ _).euclideanChart_zero⟩) hε
+      (φ _).euclideanChart_zero _⟩) hε
   filter_upwards [h] with t ht
   simpa only [hN, mul_one] using ht
 
@@ -316,27 +336,23 @@ theorem eventually_exists_finrank_eq_ncard_and_forall_rank_le_ncard_wittenLaplac
           Finset.univ.filter fun i : Fin (finrank ℝ E) ↦ i.val < manifoldMorseIndex 𝓘(ℝ, E) f x :=
         Finset.filter_congr fun i _ ↦ by simp only [a]; split_ifs with h <;> norm_num [h]
       rw [ha, Fin.card_filter_val_lt, min_eq_right manifoldMorseIndex_le_finrank]
-    simp_rw [hidx]
-    rw [← Set.ncard_coe_finset, ← Set.ncard_image_of_injective _ Subtype.val_injective]
-    congr 1
-    ext x
-    simp [and_comm]
+    exact card_filter_eq_ncard_manifoldMorseIndex_eq hidx k
   have h := eventually_exists_finrank_eq_and_forall_rank_le_wittenLaplacian
-    o f hkl (fun x ↦ (hφ x).isLocalRiemannianIsometry_normalizedEuclideanChart)
-    (fun x ↦ (φ x).isOpenEmbedding_normalizedEuclideanChart)
+    o f hkl (fun x ↦ (φ x).isLocalRiemannianIsometry_euclideanChart_normalizedCoord_iff.2 (hφ x))
+    (fun x ↦ (φ x).isOpenEmbedding_euclideanChart _)
     (fun _ ↦ EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ) (a := a)
-    (x₀ := fun _ ↦ 0) (f₀ := fun x ↦ f x) (fun x ↦ (φ x).zero_mem_normalizedChartDomain)
+    (x₀ := fun _ ↦ 0) (f₀ := fun x ↦ f x) (fun x ↦ (φ x).zero_mem_euclideanChartDomain _)
     (fun x v ↦ by
-      rw [sub_zero, (φ x).eq_quadratic_normalizedEuclideanChart v, diagonalQuadratic_apply]
+      rw [sub_zero, (φ x).eq_quadratic_euclideanChart_normalizedCoord v, diagonalQuadratic_apply]
       refine congrArg (f x + ·) (Finset.sum_congr rfl fun i _ ↦ ?_)
       simp only [a, Basis.equivFunL_apply, OrthonormalBasis.coe_toBasis_repr_apply,
         EuclideanSpace.basisFun_repr]
       split_ifs <;> ring) two_pos
     (fun x i ↦ by simp only [a]; split_ifs <;> norm_num)
     (fun x y hxy ↦ by
-      simpa only [MorseChart.range_normalizedEuclideanChart] using hdisj hxy)
+      simpa only [MorseBottChart.range_euclideanChart] using hdisj hxy)
     (fun x hx ↦ ⟨⟨x, mem_criticalPoints.2 (Manifold.mgradient_eq_zero_iff.1 hx)⟩,
-      (φ _).normalizedEuclideanChart_zero⟩) hε
+      (φ _).euclideanChart_zero _⟩) hε
   filter_upwards [h] with t ht
   simpa only [hN, mul_comm t 2] using ht
 
