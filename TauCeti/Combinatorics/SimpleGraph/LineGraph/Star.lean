@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Data.Sym.Sym2
 
 /-!
@@ -39,22 +40,6 @@ def incidenceSetEdges (G : SimpleGraph V) (v : V) : Set G.edgeSet := {e | v ∈ 
 theorem mem_incidenceSetEdges {v : V} {e : G.edgeSet} :
     e ∈ G.incidenceSetEdges v ↔ v ∈ (e : Sym2 V) := Iff.rfl
 
-/-- Membership in `incidenceSetEdges` matches membership of the underlying `Sym2` in
-`SimpleGraph.incidenceSet`. -/
-theorem mem_incidenceSetEdges_iff_mem_incidenceSet {v : V} {e : G.edgeSet} :
-    e ∈ G.incidenceSetEdges v ↔ (e : Sym2 V) ∈ G.incidenceSet v := by
-  simp [incidenceSet, e.property]
-
-/-- The image of `incidenceSetEdges G v` under `Subtype.val` is `G.incidenceSet v`. -/
-theorem val_image_incidenceSetEdges (v : V) :
-    Subtype.val '' G.incidenceSetEdges v = G.incidenceSet v := by
-  ext s
-  constructor
-  · rintro ⟨e, he, rfl⟩
-    exact mem_incidenceSetEdges_iff_mem_incidenceSet.1 he
-  · intro hs
-    exact ⟨⟨s, hs.1⟩, hs.2, rfl⟩
-
 /-- Two distinct edges incident to a common vertex are adjacent in the line graph. -/
 theorem lineGraph_adj_of_mem_incidenceSetEdges {v : V} {e f : G.edgeSet}
     (he : e ∈ G.incidenceSetEdges v) (hf : f ∈ G.incidenceSetEdges v) (hne : e ≠ f) :
@@ -76,7 +61,7 @@ theorem other_ne_other_of_ne {v : V} {e f : G.edgeSet} (he : v ∈ (e : Sym2 V))
 
 /-- An edge `f` not containing `v` that is line-adjacent to an edge `g` containing `v` must
 contain the other endpoint of `g`. -/
-theorem other_mem_of_adj_of_not_mem {v : V} {f g : G.edgeSet} (hvf : v ∉ (f : Sym2 V))
+theorem other_mem_of_notMem_of_lineGraph_adj {v : V} {f g : G.edgeSet} (hvf : v ∉ (f : Sym2 V))
     (hadj : G.lineGraph.Adj f g) (hg : v ∈ (g : Sym2 V)) :
     Sym2.Mem.other hg ∈ (f : Sym2 V) := by
   obtain ⟨-, x, hxf, hxg⟩ := lineGraph_adj_iff_exists.1 hadj
@@ -142,7 +127,7 @@ private theorem mem_incidenceSetEdges_of_adj_three {v : V} {e₀ e₁ e₂ : G.e
   have key : ∀ {e : G.edgeSet} (he : e ∈ G.incidenceSetEdges v),
       f = e ∨ G.lineGraph.Adj f e → Sym2.Mem.other (mem_incidenceSetEdges.1 he) ∈ (f : Sym2 V) :=
     fun he hfe => hfe.elim (fun h => absurd (h ▸ he) hvf)
-      (fun hadj => other_mem_of_adj_of_not_mem hvf' hadj (mem_incidenceSetEdges.1 he))
+      (fun hadj => other_mem_of_notMem_of_lineGraph_adj hvf' hadj (mem_incidenceSetEdges.1 he))
   have k₀ := key he₀ hf₀
   have k₁ := key he₁ hf₁
   have k₂ := key he₂ hf₂
@@ -181,13 +166,9 @@ theorem exists_common_of_pairwise_adj_four {e₀ e₁ e₂ e₃ : G.edgeSet}
 
 /-- In a preconnected graph with an edge, every vertex is incident to an edge. -/
 theorem Preconnected.incidenceSetEdges_nonempty (hG : G.Preconnected) (hE : G.edgeSet.Nonempty)
-    (v : V) : (G.incidenceSetEdges v).Nonempty := by
-  obtain ⟨e, he⟩ := hE
-  induction e using Sym2.inductionOn with
-  | mk x y =>
-  have : Nontrivial V := nontrivial_of_ne x y (G.ne_of_adj he)
-  obtain ⟨u, hu⟩ := hG.exists_adj_of_nontrivial v
-  exact ⟨⟨s(v, u), hu⟩, Sym2.mem_mk_left v u⟩
+    (v : V) : (G.incidenceSetEdges v).Nonempty :=
+  hG.mem_of_forall_edge_endpoints_mem hE (S := {x | (G.incidenceSetEdges x).Nonempty})
+    (fun e _ hx => ⟨e, hx⟩) v
 
 /-- A set of edges that contains `incidenceSetEdges G v` and is closed under adjacency in the line
 graph contains every edge incident to a vertex reachable from `v`. -/
@@ -227,6 +208,19 @@ theorem eq_of_incidenceSetEdges_subset_of_nontrivial {a b : V}
     (Sym2.mem_and_mem_iff hab).1 ⟨mem_incidenceSetEdges.1 hg, mem_incidenceSetEdges.1 (hsub hg)⟩
   exact hef (Subtype.ext ((key e he).trans (key f hf).symm))
 
+/-- In a preconnected graph, if every edge incident to either endpoint of an edge `e = s(a, b)`
+equals `e`, then `e` is the only edge of the graph. -/
+theorem Preconnected.forall_eq_of_incidenceSetEdges_endpoints (hG : G.Preconnected)
+    {a b : V} {e : G.edgeSet} (he : (e : Sym2 V) = s(a, b))
+    (ha : ∀ f ∈ G.incidenceSetEdges a, f = e) (hb : ∀ f ∈ G.incidenceSetEdges b, f = e)
+    (f : G.edgeSet) : f = e :=
+  hG.forall_of_closed (v := a) ha (fun d d' hd hadj => by
+    subst hd
+    obtain ⟨-, x, hxd', hxe⟩ := lineGraph_adj_iff_exists.1 hadj
+    rw [he, Sym2.mem_iff] at hxe
+    exact hxe.elim (fun h => ha d' (h ▸ mem_incidenceSetEdges.2 hxd'))
+      (fun h => hb d' (h ▸ mem_incidenceSetEdges.2 hxd'))) f
+
 /-- In a preconnected graph with two distinct edges, equal incidence-edge sets have equal
 centres. -/
 theorem Preconnected.eq_of_incidenceSetEdges_eq (hG : G.Preconnected)
@@ -238,23 +232,11 @@ theorem Preconnected.eq_of_incidenceSetEdges_eq (hG : G.Preconnected)
   have hgb : g ∈ G.incidenceSetEdges b := hstar ▸ hg
   have hg_eq : (g : Sym2 V) = s(a, b) :=
     (Sym2.mem_and_mem_iff hab).1 ⟨mem_incidenceSetEdges.1 hg, mem_incidenceSetEdges.1 hgb⟩
-  have hall : ∀ d : G.edgeSet, d = g := by
-    apply hG.forall_of_closed (v := a) (P := fun d => d = g)
-    · intro d hd
-      have hdb : d ∈ G.incidenceSetEdges b := hstar ▸ hd
-      exact Subtype.ext (((Sym2.mem_and_mem_iff hab).1
-        ⟨mem_incidenceSetEdges.1 hd, mem_incidenceSetEdges.1 hdb⟩).trans hg_eq.symm)
-    · intro d d' hd hadj
-      subst hd
-      obtain ⟨-, x, hxd', hxg⟩ := lineGraph_adj_iff_exists.1 hadj
-      rw [hg_eq, Sym2.mem_iff] at hxg
-      have hda : d' ∈ G.incidenceSetEdges a := by
-        rcases hxg with rfl | rfl
-        · exact mem_incidenceSetEdges.2 hxd'
-        · exact hstar.symm ▸ mem_incidenceSetEdges.2 hxd'
-      have hdb : d' ∈ G.incidenceSetEdges b := hstar ▸ hda
-      exact Subtype.ext (((Sym2.mem_and_mem_iff hab).1
-        ⟨mem_incidenceSetEdges.1 hda, mem_incidenceSetEdges.1 hdb⟩).trans hg_eq.symm)
+  have key : ∀ d ∈ G.incidenceSetEdges a, d = g := fun d hd =>
+    Subtype.ext (((Sym2.mem_and_mem_iff hab).1
+      ⟨mem_incidenceSetEdges.1 hd, mem_incidenceSetEdges.1 (hstar ▸ hd)⟩).trans hg_eq.symm)
+  have hall : ∀ d : G.edgeSet, d = g :=
+    hG.forall_eq_of_incidenceSetEdges_endpoints hg_eq key (fun d hd => key d (hstar.symm ▸ hd))
   exact hef ((hall e₀).trans (hall f₀).symm)
 
 section Iso
@@ -277,17 +259,11 @@ of a triangle on distinct vertices are pairwise distinct. -/
 theorem ne_of_eq_triangle_sides {f₀ f₁ f₂ : H.edgeSet} {a b c : W}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (h₀ : (f₀ : Sym2 W) = s(a, b))
     (h₁ : (f₁ : Sym2 W) = s(a, c)) (h₂ : (f₂ : Sym2 W) = s(b, c)) :
-    f₀ ≠ f₁ ∧ f₀ ≠ f₂ ∧ f₁ ≠ f₂ := by
-  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
-  · have h' : s(a, b) = s(a, c) := h₀.symm.trans ((congrArg Subtype.val h).trans h₁)
-    rw [Sym2.eq_iff] at h'
-    exact h'.elim (fun ⟨_, h⟩ => hbc h) (fun ⟨h, _⟩ => hac h)
-  · have h' : s(a, b) = s(b, c) := h₀.symm.trans ((congrArg Subtype.val h).trans h₂)
-    rw [Sym2.eq_iff] at h'
-    exact h'.elim (fun ⟨h, _⟩ => hab h) (fun ⟨h, _⟩ => hac h)
-  · have h' : s(a, c) = s(b, c) := h₁.symm.trans ((congrArg Subtype.val h).trans h₂)
-    rw [Sym2.eq_iff] at h'
-    exact h'.elim (fun ⟨h, _⟩ => hab h) (fun ⟨h, _⟩ => hac h)
+    f₀ ≠ f₁ ∧ f₀ ≠ f₂ ∧ f₁ ≠ f₂ :=
+  ⟨fun h => hbc (Sym2.congr_right.1 (h₀.symm.trans ((congrArg Subtype.val h).trans h₁))),
+    fun h => hac (Sym2.congr_right.1
+      (Sym2.eq_swap.symm.trans (h₀.symm.trans ((congrArg Subtype.val h).trans h₂)))),
+    fun h => hab (Sym2.congr_left.1 (h₁.symm.trans ((congrArg Subtype.val h).trans h₂)))⟩
 
 /-- Preimages of the three sides of a triangle under a line-graph isomorphism are pairwise
 distinct. -/
@@ -454,8 +430,8 @@ private theorem eq_mk_other_of_adj_two {v : V} {f e e' : G.edgeSet} (hf : f ∉ 
     (f : Sym2 V) = s(Sym2.Mem.other (mem_incidenceSetEdges.1 he),
       Sym2.Mem.other (mem_incidenceSetEdges.1 he')) := by
   have hvf : v ∉ (f : Sym2 V) := mt mem_incidenceSetEdges.2 hf
-  have k := other_mem_of_adj_of_not_mem hvf hfe (mem_incidenceSetEdges.1 he)
-  have k' := other_mem_of_adj_of_not_mem hvf hfe' (mem_incidenceSetEdges.1 he')
+  have k := other_mem_of_notMem_of_lineGraph_adj hvf hfe (mem_incidenceSetEdges.1 he)
+  have k' := other_mem_of_notMem_of_lineGraph_adj hvf hfe' (mem_incidenceSetEdges.1 he')
   have hne' : Sym2.Mem.other (mem_incidenceSetEdges.1 he) ≠
       Sym2.Mem.other (mem_incidenceSetEdges.1 he') :=
     other_ne_other_of_ne (mem_incidenceSetEdges.1 he) (mem_incidenceSetEdges.1 he') hne

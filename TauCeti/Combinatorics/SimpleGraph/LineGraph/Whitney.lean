@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.LineGraph.Star
@@ -40,63 +41,27 @@ section Iso
 
 variable {W : Type*} {H : SimpleGraph W}
 
-/-- An equivalence between two types, each covered by four pairwise distinct named elements. -/
-private noncomputable def equivOfFour {X Y : Type*} (x₀ x₁ x₂ x₃ : X) (y₀ y₁ y₂ y₃ : Y)
-    (hx : ∀ x, x = x₀ ∨ x = x₁ ∨ x = x₂ ∨ x = x₃) (hy : ∀ y, y = y₀ ∨ y = y₁ ∨ y = y₂ ∨ y = y₃)
-    (hx₀₁ : x₀ ≠ x₁) (hx₀₂ : x₀ ≠ x₂) (hx₀₃ : x₀ ≠ x₃) (hx₁₂ : x₁ ≠ x₂) (hx₁₃ : x₁ ≠ x₃)
-    (hx₂₃ : x₂ ≠ x₃)
-    (hy₀₁ : y₀ ≠ y₁) (hy₀₂ : y₀ ≠ y₂) (hy₀₃ : y₀ ≠ y₃) (hy₁₂ : y₁ ≠ y₂) (hy₁₃ : y₁ ≠ y₃)
-    (hy₂₃ : y₂ ≠ y₃) : X ≃ Y := by
-  classical
-  let ψ : X → Y := fun x => if x = x₀ then y₀ else if x = x₁ then y₁ else if x = x₂ then y₂ else y₃
-  let χ : Y → X := fun y => if y = y₀ then x₀ else if y = y₁ then x₁ else if y = y₂ then x₂ else x₃
-  have hψ₀ : ψ x₀ = y₀ := by simp [ψ]
-  have hψ₁ : ψ x₁ = y₁ := by simp [ψ, hx₀₁.symm]
-  have hψ₂ : ψ x₂ = y₂ := by simp [ψ, hx₀₂.symm, hx₁₂.symm]
-  have hψ₃ : ψ x₃ = y₃ := by simp [ψ, hx₀₃.symm, hx₁₃.symm, hx₂₃.symm]
-  have hχ₀ : χ y₀ = x₀ := by simp [χ]
-  have hχ₁ : χ y₁ = x₁ := by simp [χ, hy₀₁.symm]
-  have hχ₂ : χ y₂ = x₂ := by simp [χ, hy₀₂.symm, hy₁₂.symm]
-  have hχ₃ : χ y₃ = x₃ := by simp [χ, hy₀₃.symm, hy₁₃.symm, hy₂₃.symm]
-  refine ⟨ψ, χ, fun x => ?_, fun y => ?_⟩
-  · rcases hx x with rfl | rfl | rfl | rfl <;> simp [hψ₀, hψ₁, hψ₂, hψ₃, hχ₀, hχ₁, hχ₂, hχ₃]
-  · rcases hy y with rfl | rfl | rfl | rfl <;> simp [hψ₀, hψ₁, hψ₂, hψ₃, hχ₀, hχ₁, hχ₂, hχ₃]
+/-- An equivalence `X ≃ Y` matching two bijective `Fin n`-enumerations `f` and `g`, sending
+`f i` to `g i` for every `i`. -/
+private noncomputable def equivOfFin {n : ℕ} {X Y : Type*} (f : Fin n → X) (g : Fin n → Y)
+    (hf : Function.Bijective f) (hg : Function.Bijective g) : X ≃ Y :=
+  (Equiv.ofBijective f hf).symm.trans (Equiv.ofBijective g hg)
 
-private theorem equivOfFour_apply_zero {X Y : Type*} (x₀ x₁ x₂ x₃ : X) (y₀ y₁ y₂ y₃ : Y)
-    (hx : ∀ x, x = x₀ ∨ x = x₁ ∨ x = x₂ ∨ x = x₃) (hy : ∀ y, y = y₀ ∨ y = y₁ ∨ y = y₂ ∨ y = y₃)
-    (hx₀₁ : x₀ ≠ x₁) (hx₀₂ : x₀ ≠ x₂) (hx₀₃ : x₀ ≠ x₃) (hx₁₂ : x₁ ≠ x₂) (hx₁₃ : x₁ ≠ x₃)
-    (hx₂₃ : x₂ ≠ x₃) (hy₀₁ : y₀ ≠ y₁) (hy₀₂ : y₀ ≠ y₂) (hy₀₃ : y₀ ≠ y₃) (hy₁₂ : y₁ ≠ y₂)
-    (hy₁₃ : y₁ ≠ y₃) (hy₂₃ : y₂ ≠ y₃) :
-    equivOfFour x₀ x₁ x₂ x₃ y₀ y₁ y₂ y₃ hx hy hx₀₁ hx₀₂ hx₀₃ hx₁₂ hx₁₃ hx₂₃
-      hy₀₁ hy₀₂ hy₀₃ hy₁₂ hy₁₃ hy₂₃ x₀ = y₀ := by
-  classical simp [equivOfFour]
+private theorem equivOfFin_apply {n : ℕ} {X Y : Type*} (f : Fin n → X) (g : Fin n → Y)
+    (hf : Function.Bijective f) (hg : Function.Bijective g) (i : Fin n) :
+    equivOfFin f g hf hg (f i) = g i := by
+  simp [equivOfFin]
 
-private theorem equivOfFour_apply_one {X Y : Type*} (x₀ x₁ x₂ x₃ : X) (y₀ y₁ y₂ y₃ : Y)
-    (hx : ∀ x, x = x₀ ∨ x = x₁ ∨ x = x₂ ∨ x = x₃) (hy : ∀ y, y = y₀ ∨ y = y₁ ∨ y = y₂ ∨ y = y₃)
-    (hx₀₁ : x₀ ≠ x₁) (hx₀₂ : x₀ ≠ x₂) (hx₀₃ : x₀ ≠ x₃) (hx₁₂ : x₁ ≠ x₂) (hx₁₃ : x₁ ≠ x₃)
-    (hx₂₃ : x₂ ≠ x₃) (hy₀₁ : y₀ ≠ y₁) (hy₀₂ : y₀ ≠ y₂) (hy₀₃ : y₀ ≠ y₃) (hy₁₂ : y₁ ≠ y₂)
-    (hy₁₃ : y₁ ≠ y₃) (hy₂₃ : y₂ ≠ y₃) :
-    equivOfFour x₀ x₁ x₂ x₃ y₀ y₁ y₂ y₃ hx hy hx₀₁ hx₀₂ hx₀₃ hx₁₂ hx₁₃ hx₂₃
-      hy₀₁ hy₀₂ hy₀₃ hy₁₂ hy₁₃ hy₂₃ x₁ = y₁ := by
-  classical simp [equivOfFour, hx₀₁.symm]
-
-private theorem equivOfFour_apply_two {X Y : Type*} (x₀ x₁ x₂ x₃ : X) (y₀ y₁ y₂ y₃ : Y)
-    (hx : ∀ x, x = x₀ ∨ x = x₁ ∨ x = x₂ ∨ x = x₃) (hy : ∀ y, y = y₀ ∨ y = y₁ ∨ y = y₂ ∨ y = y₃)
-    (hx₀₁ : x₀ ≠ x₁) (hx₀₂ : x₀ ≠ x₂) (hx₀₃ : x₀ ≠ x₃) (hx₁₂ : x₁ ≠ x₂) (hx₁₃ : x₁ ≠ x₃)
-    (hx₂₃ : x₂ ≠ x₃) (hy₀₁ : y₀ ≠ y₁) (hy₀₂ : y₀ ≠ y₂) (hy₀₃ : y₀ ≠ y₃) (hy₁₂ : y₁ ≠ y₂)
-    (hy₁₃ : y₁ ≠ y₃) (hy₂₃ : y₂ ≠ y₃) :
-    equivOfFour x₀ x₁ x₂ x₃ y₀ y₁ y₂ y₃ hx hy hx₀₁ hx₀₂ hx₀₃ hx₁₂ hx₁₃ hx₂₃
-      hy₀₁ hy₀₂ hy₀₃ hy₁₂ hy₁₃ hy₂₃ x₂ = y₂ := by
-  classical simp [equivOfFour, hx₀₂.symm, hx₁₂.symm]
-
-private theorem equivOfFour_apply_three {X Y : Type*} (x₀ x₁ x₂ x₃ : X) (y₀ y₁ y₂ y₃ : Y)
-    (hx : ∀ x, x = x₀ ∨ x = x₁ ∨ x = x₂ ∨ x = x₃) (hy : ∀ y, y = y₀ ∨ y = y₁ ∨ y = y₂ ∨ y = y₃)
-    (hx₀₁ : x₀ ≠ x₁) (hx₀₂ : x₀ ≠ x₂) (hx₀₃ : x₀ ≠ x₃) (hx₁₂ : x₁ ≠ x₂) (hx₁₃ : x₁ ≠ x₃)
-    (hx₂₃ : x₂ ≠ x₃) (hy₀₁ : y₀ ≠ y₁) (hy₀₂ : y₀ ≠ y₂) (hy₀₃ : y₀ ≠ y₃) (hy₁₂ : y₁ ≠ y₂)
-    (hy₁₃ : y₁ ≠ y₃) (hy₂₃ : y₂ ≠ y₃) :
-    equivOfFour x₀ x₁ x₂ x₃ y₀ y₁ y₂ y₃ hx hy hx₀₁ hx₀₂ hx₀₃ hx₁₂ hx₁₃ hx₂₃
-      hy₀₁ hy₀₂ hy₀₃ hy₁₂ hy₁₃ hy₂₃ x₃ = y₃ := by
-  classical simp [equivOfFour, hx₀₃.symm, hx₁₃.symm, hx₂₃.symm]
+/-- Build a graph isomorphism `G ≃g H` from bijective `Fin n`-enumerations `f` of `V` and `g` of
+`W` that preserve adjacency. -/
+private noncomputable def isoOfFin {n : ℕ} (f : Fin n → V) (g : Fin n → W)
+    (hf : Function.Bijective f) (hg : Function.Bijective g)
+    (hadj : ∀ i j : Fin n, H.Adj (g i) (g j) ↔ G.Adj (f i) (f j)) : G ≃g H where
+  toEquiv := equivOfFin f g hf hg
+  map_rel_iff' {x y} := by
+    obtain ⟨i, rfl⟩ := hf.2 x
+    obtain ⟨j, rfl⟩ := hf.2 y
+    simpa [equivOfFin_apply] using hadj i j
 
 /-- Adjacency in a graph whose only edges are three spokes `s(v, A₀)`, `s(v, A₁)`, `s(v, A₂)`. -/
 private theorem adj_iff_of_three_star {v A₀ A₁ A₂ : V} {e₀ e₁ e₂ : G.edgeSet}
@@ -165,20 +130,27 @@ private theorem nonempty_iso_completeBipartite_of_three_star (hG : G.Connected) 
         · rw [hA₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
         · rw [hA₁, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inl)
         · rw [hA₂, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inr)
-  have hK : ∀ z : Fin 1 ⊕ Fin 3,
-      z = Sum.inl 0 ∨ z = Sum.inr 0 ∨ z = Sum.inr 1 ∨ z = Sum.inr 2 := fun z => by
-    rcases z with k | k <;> fin_cases k <;> simp
-  let ψ := equivOfFour v A₀ A₁ A₂ (Sum.inl 0) (Sum.inr 0) (Sum.inr 1) (Sum.inr 2) hverts hK
-    hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide)
-  have h0 : ψ v = Sum.inl 0 := equivOfFour_apply_zero ..
-  have h1 : ψ A₀ = Sum.inr 0 := equivOfFour_apply_one ..
-  have h2 : ψ A₁ = Sum.inr 1 := equivOfFour_apply_two ..
-  have h3 : ψ A₂ = Sum.inr 2 := equivOfFour_apply_three ..
-  refine ⟨⟨ψ, fun {x y} => ?_⟩⟩
+  have hf : Function.Bijective ![v, A₀, A₁, A₂] :=
+    ⟨fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [Ne.symm],
+     fun x => by
+       rcases hverts x with rfl | rfl | rfl | rfl
+       · exact ⟨0, rfl⟩
+       · exact ⟨1, rfl⟩
+       · exact ⟨2, rfl⟩
+       · exact ⟨3, rfl⟩⟩
+  have hg : Function.Bijective (![Sum.inl 0, Sum.inr 0, Sum.inr 1, Sum.inr 2] :
+      Fin 4 → Fin 1 ⊕ Fin 3) :=
+    ⟨by decide, fun z => by
+      rcases z with k | k <;> fin_cases k
+      · exact ⟨0, rfl⟩
+      · exact ⟨1, rfl⟩
+      · exact ⟨2, rfl⟩
+      · exact ⟨3, rfl⟩⟩
+  refine ⟨isoOfFin ![v, A₀, A₁, A₂] ![Sum.inl 0, Sum.inr 0, Sum.inr 1, Sum.inr 2] hf hg
+    fun i j => ?_⟩
   rw [adj_iff_of_three_star hA₀ hA₁ hA₂ hcover]
-  rcases hverts x with rfl | rfl | rfl | rfl <;> rcases hverts y with rfl | rfl | rfl | rfl <;>
-    simp [h0, h1, h2, h3, hvA₀, hvA₁, hvA₂, hvA₀.symm, hvA₁.symm, hvA₂.symm,
+  fin_cases i <;> fin_cases j <;>
+    simp [hvA₀, hvA₁, hvA₂, hvA₀.symm, hvA₁.symm, hvA₂.symm,
       hA₀₁, hA₀₂, hA₁₂, hA₀₁.symm, hA₀₂.symm, hA₁₂.symm]
 
 /-- A connected graph whose edges are exactly the three sides of a triangle is `K₃`. -/
@@ -187,7 +159,6 @@ private theorem nonempty_iso_top_of_triangle (hH : H.Connected) {a b c : W} (hab
     (h₁ : (f₁ : Sym2 W) = s(a, c)) (h₂ : (f₂ : Sym2 W) = s(b, c))
     (hcover : ∀ f : H.edgeSet, f = f₀ ∨ f = f₁ ∨ f = f₂) :
     Nonempty (H ≃g (⊤ : SimpleGraph (Fin 3))) := by
-  classical
   have hverts : ∀ x : W, x = a ∨ x = b ∨ x = c :=
     hH.preconnected.mem_of_forall_edge_endpoints_mem ⟨f₀, f₀.property⟩
       (S := {x | x = a ∨ x = b ∨ x = c}) fun f x hx => by
@@ -208,17 +179,15 @@ private theorem nonempty_iso_top_of_triangle (hH : H.Connected) {a b c : W} (hab
     · rw [Sym2.eq_swap, ← h₁]; exact f₁.property
     · rw [Sym2.eq_swap, ← h₂]; exact f₂.property
     · exact absurd rfl hne
-  let ψ : W → Fin 3 := fun x => if x = a then 0 else if x = b then 1 else 2
-  let χ : Fin 3 → W := fun i => if i = 0 then a else if i = 1 then b else c
-  have hψa : ψ a = 0 := by simp [ψ]
-  have hψb : ψ b = 1 := by simp [ψ, hab.symm]
-  have hψc : ψ c = 2 := by simp [ψ, hac.symm, hbc.symm]
-  have hχψ : ∀ x, χ (ψ x) = x := fun x => by
-    rcases hverts x with rfl | rfl | rfl <;> simp [χ, hψa, hψb, hψc]
-  have hψχ : ∀ i : Fin 3, ψ (χ i) = i := fun i => by
-    fin_cases i <;> simp [χ, hψa, hψb, hψc]
-  let e : W ≃ Fin 3 := ⟨ψ, χ, hχψ, hψχ⟩
-  refine ⟨⟨e, fun {x y} => by simp [top_adj, hadj]⟩⟩
+  have hf : Function.Bijective ![a, b, c] :=
+    ⟨fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [Ne.symm],
+     fun x => by
+       rcases hverts x with rfl | rfl | rfl
+       · exact ⟨0, rfl⟩
+       · exact ⟨1, rfl⟩
+       · exact ⟨2, rfl⟩⟩
+  exact ⟨isoOfFin ![a, b, c] id hf Function.bijective_id fun i j => by
+    simp [top_adj, hadj, hf.1.eq_iff]⟩
 
 /-- An edge adjacent to the sides `s(a, b)` and `s(a, c)` of the triangle `a, b, c`, but not to
 the side `s(b, c)` and different from the sides, is a pendant edge at `a`. -/
@@ -263,15 +232,10 @@ private theorem exists_image_pendant (φ : G.lineGraph ≃g H.lineGraph) {e₀ e
 the line graph. -/
 private theorem lineGraph_adj_of_chord_pair {p q r : V} {f g : G.edgeSet}
     (hf : (f : Sym2 V) = s(p, q)) (hg : (g : Sym2 V) = s(p, r)) (hqr : q ≠ r) :
-    G.lineGraph.Adj f g := by
-  refine lineGraph_adj_iff_exists.2 ⟨?_, p, by rw [hf]; exact Sym2.mem_mk_left _ _,
-    by rw [hg]; exact Sym2.mem_mk_left _ _⟩
-  intro h
-  have h' : s(p, q) = s(p, r) := by rw [← hf, ← hg, h]
-  rw [Sym2.eq_iff] at h'
-  rcases h' with ⟨-, h'⟩ | ⟨h', h''⟩
-  · exact hqr h'
-  · exact hqr (h''.trans h')
+    G.lineGraph.Adj f g :=
+  lineGraph_adj_iff_exists.2
+    ⟨fun h => hqr (Sym2.congr_right.1 (hf.symm.trans ((congrArg Subtype.val h).trans hg))),
+      p, by rw [hf]; exact Sym2.mem_mk_left _ _, by rw [hg]; exact Sym2.mem_mk_left _ _⟩
 
 /-- A chord `s(P, Q)` with endpoints distinct from `v` is adjacent in the line graph to the
 spoke `s(v, R)` exactly when `R` is one of its endpoints. -/
@@ -514,6 +478,63 @@ private theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph
         (lineGraph_adj_of_chord_pair (hf.trans Sym2.eq_swap) (hd.trans Sym2.eq_swap) hA₀₁)
       rwa [pendant_eq_of_adj hbc hub huc htb (φ f) (φ d) hu ht hadj] at hu
 
+/-- Build `G ≃g H` in the 4-vertex chord configuration when the first chord `P01` is present. -/
+private theorem nonempty_iso_of_chord_case_of_first {v A₀ A₁ A₂ : V} {a b c t : W}
+    (hvA₀ : v ≠ A₀) (hvA₁ : v ≠ A₁) (hvA₂ : v ≠ A₂)
+    (hA₀₁ : A₀ ≠ A₁) (hA₀₂ : A₀ ≠ A₂) (hA₁₂ : A₁ ≠ A₂)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (hta : t ≠ a) (htb : t ≠ b) (htc : t ≠ c)
+    (hverts : ∀ x : V, x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂)
+    (hvertsH : ∀ x : W, x = a ∨ x = b ∨ x = c ∨ x = t) (P01 P02 P12 : Prop)
+    (hGedge : ∀ p q : V, s(p, q) ∈ G.edgeSet ↔
+      (s(p, q) = s(v, A₀) ∨ s(p, q) = s(v, A₁) ∨ s(p, q) = s(v, A₂) ∨
+        (P01 ∧ s(p, q) = s(A₀, A₁)) ∨ (P02 ∧ s(p, q) = s(A₀, A₂)) ∨ (P12 ∧ s(p, q) = s(A₁, A₂))))
+    (hHedge : ∀ p q : W, s(p, q) ∈ H.edgeSet ↔
+      (s(p, q) = s(a, b) ∨ s(p, q) = s(a, c) ∨ s(p, q) = s(b, c) ∨
+        (P01 ∧ s(p, q) = s(a, t)) ∨ (P02 ∧ s(p, q) = s(b, t)) ∨ (P12 ∧ s(p, q) = s(c, t))))
+    (hP01 : P01) : Nonempty (G ≃g H) := by
+  let f : Fin 4 → V := ![v, A₀, A₁, A₂]
+  let g : Fin 4 → W := ![a, b, c, t]
+  have hf : Function.Bijective f :=
+    ⟨fun i j h => by
+       fin_cases i <;> fin_cases j <;>
+         first | rfl | exact absurd h (by simp [f, hvA₀, hvA₁, hvA₂, hA₀₁, hA₀₂, hA₁₂,
+           hvA₀.symm, hvA₁.symm, hvA₂.symm, hA₀₁.symm, hA₀₂.symm, hA₁₂.symm]),
+     fun x => by
+       rcases hverts x with rfl | rfl | rfl | rfl
+       · exact ⟨0, rfl⟩
+       · exact ⟨1, rfl⟩
+       · exact ⟨2, rfl⟩
+       · exact ⟨3, rfl⟩⟩
+  have hg : Function.Bijective g :=
+    ⟨fun i j h => by
+       fin_cases i <;> fin_cases j <;>
+         first | rfl | exact absurd h (by simp [g, hab, hac, hbc, hta, htb, htc,
+           hab.symm, hac.symm, hbc.symm, hta.symm, htb.symm, htc.symm]),
+     fun x => by
+       rcases hvertsH x with rfl | rfl | rfl | rfl
+       · exact ⟨0, rfl⟩
+       · exact ⟨1, rfl⟩
+       · exact ⟨2, rfl⟩
+       · exact ⟨3, rfl⟩⟩
+  have hfsym : ∀ i j k l : Fin 4, s(f i, f j) = s(f k, f l) ↔ s(i, j) = s(k, l) := fun i j k l => by
+    simp only [← Sym2.map_mk]
+    exact (Sym2.map.injective hf.1).eq_iff
+  have hgsym : ∀ i j k l : Fin 4, s(g i, g j) = s(g k, g l) ↔ s(i, j) = s(k, l) := fun i j k l => by
+    simp only [← Sym2.map_mk]
+    exact (Sym2.map.injective hg.1).eq_iff
+  have hf0 : v = f 0 := rfl
+  have hf1 : A₀ = f 1 := rfl
+  have hf2 : A₁ = f 2 := rfl
+  have hf3 : A₂ = f 3 := rfl
+  have hg0 : a = g 0 := rfl
+  have hg1 : b = g 1 := rfl
+  have hg2 : c = g 2 := rfl
+  have hg3 : t = g 3 := rfl
+  refine ⟨isoOfFin f g hf hg fun i j => ?_⟩
+  rw [← mem_edgeSet, hHedge, ← mem_edgeSet, hGedge, hg0, hg1, hg2, hg3, hf0, hf1, hf2, hf3]
+  simp only [hgsym, hfsym, hP01, true_and]
+  tauto
+
 /-- Given edge characterizations for the 4-vertex chord configuration in `G` and `H`, build the
 isomorphism `G ≃g H` for whichever chord `P01`, `P02`, or `P12` is present. -/
 private theorem nonempty_iso_of_chord_case_aux {v A₀ A₁ A₂ : V} {a b c t : W}
@@ -529,52 +550,29 @@ private theorem nonempty_iso_of_chord_case_aux {v A₀ A₁ A₂ : V} {a b c t :
       (s(p, q) = s(a, b) ∨ s(p, q) = s(a, c) ∨ s(p, q) = s(b, c) ∨
         (P01 ∧ s(p, q) = s(a, t)) ∨ (P02 ∧ s(p, q) = s(b, t)) ∨ (P12 ∧ s(p, q) = s(c, t))))
     (hP_or : P01 ∨ P02 ∨ P12) : Nonempty (G ≃g H) := by
-  have hsym : ∀ (ψ : V ≃ W) (p q r u : V), s(ψ p, ψ q) = s(ψ r, ψ u) ↔ s(p, q) = s(r, u) := by
-    intro ψ p q r u
-    simp only [← Sym2.map_mk]
-    exact (Sym2.map.injective ψ.injective).eq_iff
   rcases hP_or with hP01 | hP02 | hP12
-  · let ψ := equivOfFour v A₀ A₁ A₂ a b c t hverts hvertsH
-      hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm
-    have h0 : ψ v = a := equivOfFour_apply_zero ..
-    have h1 : ψ A₀ = b := equivOfFour_apply_one ..
-    have h2 : ψ A₁ = c := equivOfFour_apply_two ..
-    have h3 : ψ A₂ = t := equivOfFour_apply_three ..
-    refine ⟨⟨ψ, fun {x y} => ?_⟩⟩
-    rw [← mem_edgeSet, hHedge, ← mem_edgeSet, hGedge, ← h0, ← h1, ← h2, ← h3]
-    simp only [hsym ψ, hP01, true_and]
-    constructor <;> rintro (h | h | h | h | h | h) <;> simp [h]
-  · have hvertsH' : ∀ x : W, x = b ∨ x = a ∨ x = t ∨ x = c := fun x => by
-      rcases hvertsH x with rfl | rfl | rfl | rfl <;> simp
-    let ψ := equivOfFour v A₀ A₁ A₂ b a t c hverts hvertsH'
-      hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc
-    have h0 : ψ v = b := equivOfFour_apply_zero ..
-    have h1 : ψ A₀ = a := equivOfFour_apply_one ..
-    have h2 : ψ A₁ = t := equivOfFour_apply_two ..
-    have h3 : ψ A₂ = c := equivOfFour_apply_three ..
-    have hsab : s(a, b) = s(ψ v, ψ A₀) := by rw [h0, h1, Sym2.eq_swap]
-    have hsct : s(c, t) = s(ψ A₁, ψ A₂) := by rw [h2, h3, Sym2.eq_swap]
-    refine ⟨⟨ψ, fun {x y} => ?_⟩⟩
-    rw [← mem_edgeSet, hHedge, ← mem_edgeSet, hGedge, hsab, hsct, ← h0, ← h1, ← h2, ← h3]
-    simp only [hsym ψ, hP02, true_and]
-    constructor <;> rintro (h | h | h | h | h | h) <;> simp [h]
-  · have hvertsH' : ∀ x : W, x = c ∨ x = t ∨ x = a ∨ x = b := fun x => by
-      rcases hvertsH x with rfl | rfl | rfl | rfl <;> simp
-    let ψ := equivOfFour v A₀ A₁ A₂ c t a b hverts hvertsH'
-      hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm hta htb hab
-    have h0 : ψ v = c := equivOfFour_apply_zero ..
-    have h1 : ψ A₀ = t := equivOfFour_apply_one ..
-    have h2 : ψ A₁ = a := equivOfFour_apply_two ..
-    have h3 : ψ A₂ = b := equivOfFour_apply_three ..
-    have hsac : s(a, c) = s(ψ v, ψ A₁) := by rw [h0, h2, Sym2.eq_swap]
-    have hsbc : s(b, c) = s(ψ v, ψ A₂) := by rw [h0, h3, Sym2.eq_swap]
-    have hsat : s(a, t) = s(ψ A₀, ψ A₁) := by rw [h1, h2, Sym2.eq_swap]
-    have hsbt : s(b, t) = s(ψ A₀, ψ A₂) := by rw [h1, h3, Sym2.eq_swap]
-    refine ⟨⟨ψ, fun {x y} => ?_⟩⟩
-    rw [← mem_edgeSet, hHedge, ← mem_edgeSet, hGedge, hsac, hsbc, hsat, hsbt,
-      ← h0, ← h1, ← h2, ← h3]
-    simp only [hsym ψ, hP12, true_and]
-    constructor <;> rintro (h | h | h | h | h | h) <;> simp [h]
+  · exact nonempty_iso_of_chord_case_of_first hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂
+      hab hac hbc hta htb htc hverts hvertsH P01 P02 P12 hGedge hHedge hP01
+  · exact nonempty_iso_of_chord_case_of_first hvA₀ hvA₂ hvA₁ hA₀₂ hA₀₁ hA₁₂.symm
+      hab.symm hbc hac htb hta htc
+      (fun x => by rcases hverts x with rfl | rfl | rfl | rfl <;> simp)
+      (fun x => by rcases hvertsH x with rfl | rfl | rfl | rfl <;> simp)
+      P02 P01 P12
+      (fun p q => (hGedge p q).trans (by rw [Sym2.eq_swap (a := A₂) (b := A₁)]; tauto))
+      (fun p q => (hHedge p q).trans (by rw [Sym2.eq_swap (a := b) (b := a)]; tauto))
+      hP02
+  · exact nonempty_iso_of_chord_case_of_first hvA₂ hvA₁ hvA₀ hA₁₂.symm hA₀₂.symm hA₀₁.symm
+      hbc.symm hac.symm hab.symm htc htb hta
+      (fun x => by rcases hverts x with rfl | rfl | rfl | rfl <;> simp)
+      (fun x => by rcases hvertsH x with rfl | rfl | rfl | rfl <;> simp)
+      P12 P02 P01
+      (fun p q => (hGedge p q).trans (by
+        rw [Sym2.eq_swap (a := A₂) (b := A₁), Sym2.eq_swap (a := A₂) (b := A₀),
+          Sym2.eq_swap (a := A₁) (b := A₀)]; tauto))
+      (fun p q => (hHedge p q).trans (by
+        rw [Sym2.eq_swap (a := c) (b := b), Sym2.eq_swap (a := c) (b := a),
+          Sym2.eq_swap (a := b) (b := a)]; tauto))
+      hP12
 
 /-- In the chord configuration, if at least one chord between `A₀, A₁, A₂` is present, then `G`
 and `H` are isomorphic. -/
@@ -729,13 +727,8 @@ private theorem exists_image_incidenceSetEdges_eq_of_not_nontrivial (hG : G.Conn
       fun f hf => (Set.not_nontrivial_iff.1 hnu) hf heu
     obtain ⟨d, hd⟩ : ∃ d : G.edgeSet, d ≠ e :=
       if ha : e₀ = e then ⟨f₀, fun h => hef₀ (ha.trans h.symm)⟩ else ⟨e₀, ha⟩
-    have hall : ∀ f : G.edgeSet, f = e := hG.preconnected.forall_of_closed (v := v) hsingle
-      (fun a b ha hadj => by
-        subst ha
-        obtain ⟨-, x, hxb, hxe⟩ := lineGraph_adj_iff_exists.1 hadj
-        rw [hu, Sym2.mem_iff] at hxe
-        exact hxe.elim (fun h => hsingle b (h ▸ mem_incidenceSetEdges.2 hxb))
-          (fun h => hsingle_u b (h ▸ mem_incidenceSetEdges.2 hxb)))
+    have hall : ∀ f : G.edgeSet, f = e :=
+      hG.preconnected.forall_eq_of_incidenceSetEdges_endpoints hu hsingle hsingle_u
     exact hd (hall d)
   obtain ⟨wu, hwu⟩ := exists_image_incidenceSetEdges_eq_of_nontrivial φ hφ hφs hstar_u
   have he_wu : φ e ∈ H.incidenceSetEdges wu := hwu ▸ ⟨e, heu, rfl⟩
@@ -840,7 +833,6 @@ private theorem verts_and_adj_of_single_edge (hG : G.Connected) (e0 : G.edgeSet)
 private theorem nonempty_iso_of_forall_edgeSet_eq (hG : G.Connected) (hH : H.Connected)
     (φ : G.lineGraph ≃g H.lineGraph) (e0 : G.edgeSet)
     (hcover : ∀ e : G.edgeSet, e = e0) : Nonempty (G ≃g H) := by
-  classical
   obtain ⟨a, b, he0, hab⟩ : ∃ a b : V, (e0 : Sym2 V) = s(a, b) ∧ a ≠ b := by
     obtain ⟨v, hv⟩ := e0
     induction v using Sym2.inductionOn with
@@ -854,18 +846,15 @@ private theorem nonempty_iso_of_forall_edgeSet_eq (hG : G.Connected) (hH : H.Con
     simpa using congrArg φ h
   obtain ⟨hvertsG, hadjG⟩ := verts_and_adj_of_single_edge hG e0 hcover he0
   obtain ⟨hvertsH, hadjH⟩ := verts_and_adj_of_single_edge hH (φ e0) hcoverH hf0
-  let ψ : V → W := fun x => if x = a then p else q
-  let χ : W → V := fun x => if x = p then a else b
-  have hψa : ψ a = p := by simp [ψ]
-  have hψb : ψ b = q := by simp [ψ, hab.symm]
-  have hχp : χ p = a := by simp [χ]
-  have hχq : χ q = b := by simp [χ, hpq.symm]
-  let e : V ≃ W := ⟨ψ, χ, fun x => by rcases hvertsG x with rfl | rfl <;> simp [hψa, hψb, hχp, hχq],
-    fun x => by rcases hvertsH x with rfl | rfl <;> simp [hψa, hψb, hχp, hχq]⟩
-  refine ⟨⟨e, fun {x y} => ?_⟩⟩
+  have hf : Function.Bijective ![a, b] :=
+    ⟨fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [Ne.symm],
+     fun x => (hvertsG x).elim (fun h => ⟨0, h.symm⟩) (fun h => ⟨1, h.symm⟩)⟩
+  have hg : Function.Bijective ![p, q] :=
+    ⟨fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [Ne.symm],
+     fun x => (hvertsH x).elim (fun h => ⟨0, h.symm⟩) (fun h => ⟨1, h.symm⟩)⟩
+  refine ⟨isoOfFin ![a, b] ![p, q] hf hg fun i j => ?_⟩
   rw [hadjH, hadjG]
-  rcases hvertsG x with rfl | rfl <;> rcases hvertsG y with rfl | rfl <;>
-    simp [e, hψa, hψb, hab, hab.symm, hpq, hpq.symm]
+  fin_cases i <;> fin_cases j <;> simp [hab, hab.symm, hpq, hpq.symm]
 
 /-- **Whitney's isomorphism theorem.** Connected simple graphs (finite or infinite) with isomorphic
 line graphs are isomorphic, except for the pair `K₃` and `K_{1,3}`.
