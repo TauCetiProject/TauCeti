@@ -63,8 +63,9 @@ theorem finite_quotient_range_div_zpowGroupHom [Group.FG G] (hF : ∀ x, F^[m] x
   rw [← map_zpow, ← div_eq_one, ← map_div]
   exact (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
 
-/-- The tame torus equation has a solution in a divisible character target, if `F ^ m = 1`
-and `q ^ m ≠ 1`. -/
+/-- Suppose `G` is a torsion-free commutative group, `A` is a divisible commutative group,
+`F^[m] = id` and `q ^ m ≠ 1`. For every homomorphism `u : G →* A`, there is a homomorphism
+`t : G →* A` such that `t (F x) = t x ^ q * u x` for every `x`. -/
 theorem exists_map_eq_zpow_mul_of_isRootableBy {G : Type*} [CommGroup G] [IsMulTorsionFree G]
     {F : G →* G} {m : ℕ} {q : ℤ} {A : Type*} [CommGroup A] [IsRootableBy A ℕ]
     (hF : ∀ x, F^[m] x = x) (hq : q ^ m ≠ 1) (u : G →* A) :

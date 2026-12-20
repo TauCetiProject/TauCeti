@@ -106,14 +106,13 @@ variable (p) in
 theorem fiberIdeal_one :
     fiberIdeal p (1 : G →* Rˣ) =
       RingHom.ker (mapDomainRingHom R (QuotientGroup.mk' p.range)) := by
-  rw [fiberIdeal_eq_span, TauCeti.MonoidAlgebra.ker_mapDomainRingHom_eq_span]
-  congr 1
-  apply Set.Subset.antisymm
-  · rintro _ ⟨g, rfl⟩
-    exact ⟨⟨p g, (QuotientGroup.eq_one_iff _).mpr ⟨g, rfl⟩⟩, by simp; rfl⟩
-  · rintro _ ⟨k, rfl⟩
-    obtain ⟨g, hg⟩ := (QuotientGroup.eq_one_iff _).mp k.property
-    exact ⟨g, by simp [hg]; rfl⟩
+  have h : (point (1 : G →* Rˣ) : MonoidAlgebra R G →ₐ[R] R).toRingHom =
+      augmentation R G := by
+    apply MonoidAlgebra.ringHom_ext <;> intro x <;>
+      simp [MonoidAlgebra.augmentation_single]
+  rw [fiberIdeal_def, h]
+  exact MonoidAlgebra.map_ker_augmentation_eq_ker_mapDomainRingHom R p _
+    (congrArg Subgroup.toSubmonoid (QuotientGroup.ker_mk' p.range).symm)
 
 /-- A homomorphism of algebras vanishes on the ideal of the fibre over `u` exactly when the
 corresponding point is a solution of the equation `t ∘ p = u`. -/
@@ -124,8 +123,8 @@ theorem fiberIdeal_le_ker_iff {S : Type*} [Semiring S] [Algebra R S]
   refine fiberIdeal_le_iff.trans (forall_congr' fun g ↦ ?_)
   rw [RingHom.sub_mem_ker_iff_eq, AlgHom.coe_toRingHom, AlgHom.commutes]
 
-/-- In the coordinate ring of the fibre over `u`, the image of `x` in `R[G]` is the value of `x` at
- the point `u`. -/
+/-- In the coordinate ring of the fibre over `u`, the class of the image in `R[H]` of
+`x : R[G]` is the scalar `point u x`. -/
 @[simp]
 theorem mk_mapDomain_fiberIdeal (x : MonoidAlgebra R G) :
     Ideal.Quotient.mk (fiberIdeal p u) (mapDomain p x) =

@@ -38,6 +38,10 @@ are the classes of the coordinates of `x`, so the coefficient matrix of a reduct
 entrywise reduction of the coefficient matrix of `φ`. At the maximal ideal of a local ring this
 basis is Mathlib's `IsLocalRing.basisQuotient`.
 
+If `B` is an algebra over `A` with a basis over `A`, and `σ : A →ₐ[R] R` is a point, the quotient
+of `B` by the extension of `ker σ` is free over `R` on the classes of the basis vectors
+(`Module.Basis.quotientMapKer`).
+
 The coordinate map `A → ι → R` is not a ring homomorphism, so none of this computes the
 determinant of an `A`-valued matrix coordinatewise.
 
@@ -47,6 +51,8 @@ determinant of an `A`-valued matrix coordinatewise.
   be noncommutative, as a linear equivalence over the original scalar ring.
 * `Module.Basis.quotient`: the basis of `A ⧸ J A` over `R ⧸ J` given by the classes of a basis of
   `A` over `R`.
+* `Module.Basis.quotientMapKer`: the basis over `R` induced by a basis of `B` over `A`
+  after quotienting by the extension of the kernel of an `R`-algebra point `σ : A →ₐ[R] R`.
 
 ## Main results
 
