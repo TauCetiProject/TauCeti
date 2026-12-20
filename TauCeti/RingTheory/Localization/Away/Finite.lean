@@ -9,9 +9,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Localization.Away.AdjoinRoot
 public import Mathlib.RingTheory.Localization.Away.Basic
 
-import Mathlib.Algebra.Polynomial.Div
-import Mathlib.Algebra.Polynomial.Reverse
-import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 
 /-!
 # When a localization away from an element is a finite module
@@ -29,8 +27,9 @@ for example `ℤ[1/2]` is not a finite `ℤ`-module.
 
 ## References
 
-* C. Xue, *Finiteness of cohomology groups of stacks of shtukas as modules over Hecke algebras,
-  and applications*, Épijournal de Géométrie Algébrique 4 (2020), Section 8.2.
+* C. Xue, *Cohomology with integral coefficients of stacks of shtukas*, arXiv:2001.05805v2,
+  Section 8.2 (quotients `A / m ^ n` of a finitely generated `O_E`-algebra `A`; the quotient
+  `O_E[t] / (λ t - 1)` is the case `r = λ` of the statements below).
 -/
 
 public section
@@ -44,26 +43,15 @@ variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 /-- **A localization away from a non-zero-divisor is finite only for a unit.** If `r` is a
 non-zero-divisor of `R`, then a localization `S` of `R` away from `r` is a finite `R`-module
 if and only if `r` is a unit of `R`. The direction `IsUnit r → Module.Finite R S` does not use
-that `r` is a non-zero-divisor, and for `r = 0` the other direction fails. -/
+that `r` is a non-zero-divisor, and for `r = 0` in a nontrivial ring the
+other direction fails. -/
 theorem moduleFinite_iff_isUnit (r : R) (hr : r ∈ nonZeroDivisors R) [IsLocalization.Away r S] :
     Module.Finite R S ↔ IsUnit r := by
-  refine ⟨fun hfin => ?_, fun hu => ?_⟩
-  · -- `1 / r` is integral over `R`; reverse its monic equation to get `1 + r * c = 0`
-    obtain ⟨p, hpm, hp⟩ := IsIntegral.of_finite R (invSelf r : S)
-    have hx : algebraMap R S r * invSelf r = 1 := mul_invSelf r
-    let : Invertible (invSelf r : S) := ⟨algebraMap R S r, hx, by rw [mul_comm]; exact hx⟩
-    have hinv : ⅟(invSelf r : S) = algebraMap R S r :=
-      invOf_eq_right_inv (by rw [mul_comm]; exact hx)
-    have h0 := (eval₂_reverse_eq_zero_iff (algebraMap R S) (invSelf r : S) p).2 hp
-    rw [hinv, eval₂_at_apply] at h0
-    have hle : Submonoid.powers r ≤ nonZeroDivisors R := Submonoid.powers_le.2 hr
-    have h1 : p.reverse.eval r = 0 :=
-      IsLocalization.injective S hle (h0.trans (map_zero (algebraMap R S)).symm)
-    have h2 : r ∣ p.reverse.eval r - p.reverse.eval 0 := by
-      simpa only [sub_zero] using sub_dvd_eval_sub r 0 p.reverse
-    rw [h1, ← coeff_zero_eq_eval_zero, coeff_zero_reverse, hpm.leadingCoeff, zero_sub] at h2
-    exact isUnit_of_dvd_one (dvd_neg.1 h2)
-  · exact Module.Finite.equiv (IsLocalization.atUnit R S r hu).toLinearEquiv
+  refine ⟨fun _ ↦ ?_, fun hu ↦ Module.Finite.equiv (IsLocalization.atUnit R S r hu).toLinearEquiv⟩
+  -- The injective integral map `R → S` reflects units, and `r` is a unit in `S`.
+  have := (algebraMap_isIntegral_iff.2 (inferInstance : Algebra.IsIntegral R S)).isLocalHom
+    (IsLocalization.injective S (Submonoid.powers_le.2 hr))
+  exact isUnit_of_map_unit (algebraMap R S) r (algebraMap_isUnit r)
 
 end IsLocalization.Away
 
