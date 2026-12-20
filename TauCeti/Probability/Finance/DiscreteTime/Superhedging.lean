@@ -62,6 +62,28 @@ theorem mem_superhedgingPrices_iff :
       ∃ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H ∧
         f ≤ᵐ[P] fun ω ↦ a + gains X H T ω := Iff.rfl
 
+/-- Under the zero measure every capital superhedges. -/
+@[simp] theorem superhedgingPrices_zero_measure :
+    superhedgingPrices (0 : Measure Ω) ℱ X T f = Set.univ := by
+  ext a
+  simp only [mem_superhedgingPrices_iff, Set.mem_univ, iff_true]
+  exact ⟨0, fun _ ↦ stronglyMeasurable_const, by simp⟩
+
+/-- At horizon zero the superhedging prices are the almost sure upper bounds of the claim. -/
+@[simp] theorem superhedgingPrices_zero :
+    superhedgingPrices P ℱ X 0 f = {a | f ≤ᵐ[P] fun _ ↦ a} := by
+  ext a
+  constructor
+  · rintro ⟨H, _, hf⟩
+    simpa using hf
+  · intro hf
+    exact ⟨0, fun _ ↦ stronglyMeasurable_const, by simpa using hf⟩
+
+/-- More information permits every superhedge available with a coarser filtration. -/
+theorem superhedgingPrices_mono_filtration {𝒢 : Filtration ℕ mΩ} (hle : 𝒢 ≤ ℱ) :
+    superhedgingPrices P 𝒢 X T f ⊆ superhedgingPrices P ℱ X T f :=
+  fun _ ⟨H, hH, hf⟩ ↦ ⟨H, fun t ↦ (hH t).mono (hle t), hf⟩
+
 /-- More capital still superhedges. -/
 theorem mem_superhedgingPrices_of_le (ha : a ∈ superhedgingPrices P ℱ X T f) (hab : a ≤ b) :
     b ∈ superhedgingPrices P ℱ X T f := by
@@ -112,6 +134,32 @@ theorem mem_americanSuperhedgingPrices_iff {Z : ℕ → Ω → ℝ} :
     a ∈ americanSuperhedgingPrices P ℱ X T Z ↔
       ∃ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H ∧
         ∀ t ≤ T, Z t ≤ᵐ[P] fun ω ↦ a + gains X H t ω := Iff.rfl
+
+/-- Under the zero measure every capital superhedges an American claim. -/
+@[simp] theorem americanSuperhedgingPrices_zero_measure {Z : ℕ → Ω → ℝ} :
+    americanSuperhedgingPrices (0 : Measure Ω) ℱ X T Z = Set.univ := by
+  ext a
+  simp only [mem_americanSuperhedgingPrices_iff, Set.mem_univ, iff_true]
+  exact ⟨0, fun _ ↦ stronglyMeasurable_const, fun _ _ ↦ by simp⟩
+
+/-- At horizon zero the American superhedging prices are the almost sure upper bounds of the
+initial payoff. -/
+@[simp] theorem americanSuperhedgingPrices_zero {Z : ℕ → Ω → ℝ} :
+    americanSuperhedgingPrices P ℱ X 0 Z = {a | Z 0 ≤ᵐ[P] fun _ ↦ a} := by
+  ext a
+  constructor
+  · rintro ⟨H, _, hZ⟩
+    simpa using hZ 0 le_rfl
+  · intro hZ
+    refine ⟨0, fun _ ↦ stronglyMeasurable_const, fun t ht ↦ ?_⟩
+    obtain rfl : t = 0 := Nat.eq_zero_of_le_zero ht
+    simpa using hZ
+
+/-- More information permits every American superhedge available with a coarser filtration. -/
+theorem americanSuperhedgingPrices_mono_filtration {Z : ℕ → Ω → ℝ}
+    {𝒢 : Filtration ℕ mΩ} (hle : 𝒢 ≤ ℱ) :
+    americanSuperhedgingPrices P 𝒢 X T Z ⊆ americanSuperhedgingPrices P ℱ X T Z :=
+  fun _ ⟨H, hH, hZ⟩ ↦ ⟨H, fun t ↦ (hH t).mono (hle t), hZ⟩
 
 /-- More capital still superhedges an American claim. -/
 theorem mem_americanSuperhedgingPrices_of_le {Z : ℕ → Ω → ℝ}
