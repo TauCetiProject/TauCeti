@@ -8,9 +8,9 @@ module
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.AlgebraicGeometry.Group.Affine
+import Mathlib.RingTheory.FiniteStability
 import TauCeti.AlgebraicGeometry.Fibers.TotalDimension
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
-import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.Topology.Sober
 
 /-!
