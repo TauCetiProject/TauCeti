@@ -79,8 +79,10 @@ theorem scalarPowers_map_eq_iff {X Y : C} (f g : X ⟶ Y) :
       simpa only [Linear.comp_smul, Category.comp_id] using he⟩
 
 /-- Scalar localization kills exactly the objects whose identity is scalar torsion. -/
-theorem isZero_scalarPowers_obj_iff [HasZeroMorphisms D] [L.PreservesZeroMorphisms] (X : C) :
+theorem isZero_scalarPowers_obj_iff (X : C) :
     IsZero (L.obj X) ↔ ∃ n : ℕ, r ^ n • 𝟙 X = 0 := by
+  let := Localization.preadditive L (scalarPowers C r)
+  have := Localization.functor_additive L (scalarPowers C r)
   rw [IsZero.iff_id_eq_zero, ← L.map_id, ← L.map_zero]
   simpa only [smul_zero] using scalarPowers_map_eq_iff r L (𝟙 X) 0
 
