@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Bounded
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.Complex.Trigonometric
 
 /-!
 # Close maps in coarse geometry
@@ -32,7 +32,14 @@ def CloseWith (C : ℝ) (f g : S → Y) : Prop := ∀ x, dist (f x) (g x) ≤ C
 /-- Maps at uniformly bounded distance are close in the coarse sense. -/
 def CoarselyClose (f g : S → Y) : Prop := ∃ C, CloseWith C f g
 
+/-- A closeness bound holds exactly when it holds at every point. -/
+theorem closeWith_iff : CloseWith C f g ↔ ∀ x, dist (f x) (g x) ≤ C := Iff.rfl
+
+/-- Coarse closeness amounts to a single bound valid throughout the source. -/
+theorem coarselyClose_iff : CoarselyClose f g ↔ ∃ C, CloseWith C f g := Iff.rfl
+
 /-- Every map is zero-close to itself. -/
+@[simp]
 theorem CloseWith.refl (f : S → Y) : CloseWith 0 f f := fun x => (dist_self (f x)).le
 
 /-- Swapping the maps preserves the bound. -/
@@ -63,6 +70,7 @@ theorem coarselyClose_equivalence : Equivalence (CoarselyClose (S := S) (Y := Y)
     exact ⟨C + D, hfg.trans hgh⟩
 
 /-- Closeness to a given constant map characterizes bounded image. -/
+@[simp]
 theorem coarselyClose_const_iff (y : Y) :
     CoarselyClose f (fun _ => y) ↔ Bornology.IsBounded (Set.range f) := by
   simp only [CoarselyClose, CloseWith, isBounded_iff_subset_closedBall y,
