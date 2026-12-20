@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 
 /-!
-# Extension-closed properties of objects are closed under finite products
+# Extension-closed properties of objects in a pretriangulated category
 
 Let `P` be a property of objects of a pretriangulated category `C` which is closed under
 extensions: whenever `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧` is distinguished and `P X₁`, `P X₃` hold, so does
@@ -17,10 +17,14 @@ distinguished triangle `X ⟶ X ⨯ Y ⟶ Y ⟶ X⟦1⟧`, such a property is cl
 and under finite products once it also contains a zero object.
 
 Mathlib records these facts for triangulated subcategories (`ObjectProperty.IsTriangulated`);
-here no stability under shifts is assumed. This applies, for instance, to the aisles and coaisles
-of a `t`-structure and to its heart. The proofs are Mathlib's instances for
+for finite products no stability under shifts is assumed here. This applies, for instance, to the
+aisles and coaisles of a `t`-structure and to its heart. The proofs are Mathlib's instances for
 `ObjectProperty.IsTriangulated` in `Mathlib.CategoryTheory.Triangulated.Subcategory`, with the
 hypothesis weakened to `IsTriangulatedClosed₂`.
+
+If `P` is also closed under the shift by `-1`, then the inverse rotation of triangles gives the
+property for the first vertex of a distinguished triangle from the other two
+(`ObjectProperty.IsTriangulatedClosed₁`). This applies to the coaisles of a `t`-structure.
 
 ## Main results
 
