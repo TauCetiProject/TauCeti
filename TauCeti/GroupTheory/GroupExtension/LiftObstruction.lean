@@ -37,8 +37,8 @@ lifts then differ by a unique homomorphism `G →* M`
 * `GroupExtension.liftObstruction_eq_cohomologyClass_factorSet`: the class may be read off any
   normalized section of the pullback.
 * `GroupExtension.liftObstruction_eq_zero_iff`: **the class vanishes exactly when `q` lifts.**
-* `GroupExtension.existsUnique_monoidHom_of_lifts`: two lifts differ by a unique homomorphism to
-  the kernel.
+* `GroupExtension.existsUnique_monoidHom_of_lifts`: for a central extension, two lifts differ by
+  a unique homomorphism to the kernel.
 * `GroupExtension.liftObstruction_comp`: **naturality of the class under pullback.**
 -/
 

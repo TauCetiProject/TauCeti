@@ -25,7 +25,7 @@ from an abstract group such that each `φ γ` lifts to `G(R)`. Then `φ` makes `
 Its obstruction class in `H²(Γ, K)` vanishes exactly when `φ` lifts to a homomorphism into `G(R)`.
 
 The class is `GroupExtension.liftObstruction` for the extension of `G(R) ⧸ K` by `K`. The kernel `K`
-is not central in general, so the action of `Γ` on `K` is not trivial.
+need not be central, and the action of `Γ` on `K` need not be trivial.
 
 ## Main definitions
 
