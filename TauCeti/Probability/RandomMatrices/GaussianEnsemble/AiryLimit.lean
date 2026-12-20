@@ -14,6 +14,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Edge
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Kernel
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # The soft-edge limit of the Hermite kernel
@@ -67,6 +69,18 @@ private theorem two_rpow_neg_quarter_mul_self :
   rw [← Real.rpow_add two_pos, Real.sqrt_eq_rpow, ← Real.rpow_neg zero_le_two]
   norm_num
 
+/-- `√(2n) = √2 r³` for `r⁶ = n`. -/
+private theorem sqrt_two_mul_eq_of_pow_six {n : ℕ} {r : ℝ} (hr : 0 ≤ r) (h6 : r ^ 6 = n) :
+    √(2 * (n : ℝ)) = √2 * r ^ 3 := by
+  rw [Real.sqrt_mul zero_le_two, ← h6, show r ^ 6 = (r ^ 3) ^ 2 by ring,
+    Real.sqrt_sq (by positivity)]
+
+/-- `√(n/2) = r³/√2` for `r⁶ = n`. -/
+private theorem sqrt_div_two_eq_of_pow_six {n : ℕ} {r : ℝ} (hr : 0 ≤ r) (h6 : r ^ 6 = n) :
+    √((n : ℝ) / 2) = r ^ 3 / √2 := by
+  rw [Real.sqrt_div' _ zero_le_two, ← h6, show r ^ 6 = (r ^ 3) ^ 2 by ring,
+    Real.sqrt_sq (by positivity)]
+
 /-- At the edge points `2 + σ r⁻⁴` (with `r⁶ = n`), the Hermite kernel is `√(n/2) ∑ ψₖ ψₖ` at the
 points `√(2n) + σ / (√2 r)` of the variable of `TauCeti.hermiteFunction`. -/
 private theorem hermiteKernel_edge_eq_sum {n : ℕ} {r : ℝ} (hr : 0 < r) (h6 : r ^ 6 = n)
@@ -74,16 +88,10 @@ private theorem hermiteKernel_edge_eq_sum {n : ℕ} {r : ℝ} (hr : 0 < r) (h6 :
     hermiteKernel n (2 + σ * (r ^ 4)⁻¹) (2 + σ' * (r ^ 4)⁻¹) =
       √((n : ℝ) / 2) * ∑ k ∈ Finset.range n, hermiteFunction k (√(2 * n) + σ / (√2 * r)) *
         hermiteFunction k (√(2 * n) + σ' / (√2 * r)) := by
-  have hsq : √((n : ℝ) / 2) = r ^ 3 / √2 := by
-    rw [Real.sqrt_div' _ zero_le_two, ← h6, show r ^ 6 = (r ^ 3) ^ 2 by ring,
-      Real.sqrt_sq (by positivity)]
-  have h2n : √(2 * (n : ℝ)) = √2 * r ^ 3 := by
-    rw [Real.sqrt_mul zero_le_two, ← h6, show r ^ 6 = (r ^ 3) ^ 2 by ring,
-      Real.sqrt_sq (by positivity)]
   have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   have hs0 : √2 ≠ 0 := Real.sqrt_ne_zero'.2 two_pos
   have hu (t : ℝ) : √((n : ℝ) / 2) * (2 + t * (r ^ 4)⁻¹) = √(2 * n) + t / (√2 * r) := by
-    rw [hsq, h2n]
+    rw [sqrt_div_two_eq_of_pow_six hr.le h6, sqrt_two_mul_eq_of_pow_six hr.le h6]
     field_simp
     linear_combination (-(r ^ 4)) * hs
   rw [hermiteKernel_eq_sum, Finset.mul_sum]
@@ -96,15 +104,12 @@ private theorem edge_const_eq {n : ℕ} {r : ℝ} (hr : 0 < r) (h6 : r ^ 6 = n) 
     (r ^ 4)⁻¹ * (√((n : ℝ) / 2) * (1 / (√2 * r) * (√((n : ℝ) / 2) * (A * B + C * D)))) =
       2⁻¹ * (2 ^ (-(1 / 4 : ℝ)) * √r * A * (2 ^ (-(1 / 4 : ℝ)) * √r * B) +
         2 ^ (-(1 / 4 : ℝ)) * √r * C * (2 ^ (-(1 / 4 : ℝ)) * √r * D)) := by
-  have hsq : √((n : ℝ) / 2) = r ^ 3 / √2 := by
-    rw [Real.sqrt_div' _ zero_le_two, ← h6, show r ^ 6 = (r ^ 3) ^ 2 by ring,
-      Real.sqrt_sq (by positivity)]
   have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   have hs0 : √2 ≠ 0 := Real.sqrt_ne_zero'.2 two_pos
   have hr2 : √r * √r = r := Real.mul_self_sqrt hr.le
   have h2' : (2 : ℝ) ^ (-(1 / 4 : ℝ)) * 2 ^ (-(1 / 4 : ℝ)) * √2 = 1 := by
     rw [two_rpow_neg_quarter_mul_self, inv_mul_cancel₀ hs0]
-  rw [hsq]
+  rw [sqrt_div_two_eq_of_pow_six hr.le h6]
   generalize (2 : ℝ) ^ (-(1 / 4 : ℝ)) = a at h2'
   generalize √r = q at hr2
   field_simp
@@ -122,8 +127,7 @@ private theorem edge_kernel_eq {n : ℕ} (hn : n ≠ 0) (σ σ' : ℝ) :
   have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
   have hr : 0 < (n : ℝ) ^ ((1 : ℝ) / 6) := Real.rpow_pos_of_pos hn0 _
   have h6 : ((n : ℝ) ^ ((1 : ℝ) / 6)) ^ 6 = n := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hn0.le]
-    norm_num
+    simpa [one_div] using Real.rpow_inv_natCast_pow hn0.le (by norm_num : (6 : ℕ) ≠ 0)
   have h23 : (n : ℝ) ^ (-(2 / 3 : ℝ)) = (((n : ℝ) ^ ((1 : ℝ) / 6)) ^ 4)⁻¹ := by
     rw [Real.rpow_neg hn0.le, ← Real.rpow_natCast, ← Real.rpow_mul hn0.le]
     norm_num
@@ -140,11 +144,9 @@ private theorem edge_kernel_eq {n : ℕ} (hn : n ≠ 0) (σ σ' : ℝ) :
     hermiteFunction n (√(2 * n) + σ / (√2 * r) + z) *
       hermiteFunction (n - 1) (√(2 * n) + σ' / (√2 * r) + z)) with hG
   have hc : (0 : ℝ) < 1 / (√2 * r) := by positivity
-  have hsub := integral_comp_mul_left_Ioi G 0 hc
-  rw [mul_zero, smul_eq_mul] at hsub
   have hsub' : ∫ z in Ioi (0 : ℝ), G z =
       1 / (√2 * r) * ∫ ζ in Ioi (0 : ℝ), G (1 / (√2 * r) * ζ) := by
-    rw [hsub, ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
+    simpa only [mul_zero, smul_eq_mul] using (integral_comp_mul_left_Ioi' G 0 hc).symm
   rw [hsub', ← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
     ← integral_const_mul]
   congr 1
@@ -206,13 +208,10 @@ private theorem tendsto_edgeShift (σ₀ : ℝ) :
     have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
     have hr : 0 < (m : ℝ) ^ ((1 : ℝ) / 6) := Real.rpow_pos_of_pos hm0 _
     have h6 : ((m : ℝ) ^ ((1 : ℝ) / 6)) ^ 6 = m := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul hm0.le]
-      norm_num
+      simpa [one_div] using Real.rpow_inv_natCast_pow hm0.le (by norm_num : (6 : ℕ) ≠ 0)
     generalize (m : ℝ) ^ ((1 : ℝ) / 6) = r at hr h6 ⊢
     have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
-    have h2m : √(2 * (m : ℝ)) = √2 * r ^ 3 := by
-      rw [Real.sqrt_mul zero_le_two, ← h6, show r ^ 6 = (r ^ 3) ^ 2 by ring,
-        Real.sqrt_sq (by positivity)]
+    have h2m := sqrt_two_mul_eq_of_pow_six hr.le h6
     have hup : √(2 * (m + 1 : ℝ)) ≤ √2 * r ^ 3 + 1 / (√2 * r ^ 3) := by
       rw [Real.sqrt_le_iff]
       refine ⟨by positivity, ?_⟩
@@ -233,10 +232,8 @@ private theorem tendsto_edgeShift (σ₀ : ℝ) :
 
 /-- `edgeFn n n t → Ai t`. -/
 private theorem tendsto_edgeFn_self (t : ℝ) :
-    Tendsto (fun n : ℕ => edgeFn n n t) atTop (𝓝 (Real.airyAi t)) := by
-  refine ((tendsto_hermiteFunction_edge t).comp
-    ((tendsto_id (x := (atTop : Filter ℕ))).prodMk tendsto_const_nhds)).congr fun n => ?_
-  simp only [Function.comp_apply, id_eq, edgeFn]
+    Tendsto (fun n : ℕ => edgeFn n n t) atTop (𝓝 (Real.airyAi t)) :=
+  tendstoLocallyUniformly_hermiteFunction_edge.tendsto_at t
 
 /-- `edgeFn (n - 1) n t → Ai t`: the index `n - 1` at the centre `√(2n)`. -/
 private theorem tendsto_edgeFn_pred (t : ℝ) :

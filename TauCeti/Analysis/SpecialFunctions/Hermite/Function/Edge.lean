@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -17,20 +16,17 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Stirling
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.Analysis.SpecialFunctions.Airy.RealIntegral
-import TauCeti.Analysis.SpecialFunctions.Hermite.FourierIntegral
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.MemLp
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Fourier.Integral
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # The Hermite functions at the turning point
 
 The Hermite function `ψₙ` (`TauCeti.hermiteFunction`) solves `ψ'' = (x² - 2n - 1) ψ`, which
-oscillates for `x² < 2n + 1` and decays beyond. Near the turning point `x = √(2n)`, on the scale
-`n^{-1/6}`, it is an Airy function (Plancherel–Rotach asymptotics at the soft edge): with
-`x = √(2n) + σ / (√2 n^{1/6})`,
+oscillates for `x² < 2n + 1` and decays beyond: its turning point is `x = √(2n + 1)`. Near the
+asymptotically equivalent centre `√(2n)`, on the scale `n^{-1/6}`, it is an Airy function
+(Plancherel–Rotach asymptotics at the soft edge): with `x = √(2n) + σ / (√2 n^{1/6})`,
 
 `2^{-1/4} n^{1/12} ψₙ(x) → Ai(σ)` as `n → ∞`, locally uniformly in `σ`,
 
@@ -43,26 +39,23 @@ half-lines.
 ## Method
 
 Writing `X = √2 x`, the Hermite function is a Gaussian Fourier integral of `(b + i s)ⁿ` along any
-horizontal line (`TauCeti.hermiteFunction_div_sqrt_two_eq_integral`, from
-`TauCeti.integral_add_pow_mul_cexp_neg_sq_div_two_sub_I_mul`). At the edge `X = 2√n + σ n^{-1/6}`
-the phase `n log(b + i s) - s² / 2 - i X s` has a double saddle at `b = √n`; we take
-`b = X / 2 + 2 n^{1/6}`, slightly past it, and substitute `s = n^{1/6} τ`. Then the integrand
-converges to `exp(-i τ³/3 - 2τ² + i (4 - σ) τ)` and is dominated by a Gaussian in `τ`, Stirling's
-formula gives the limit of the prefactor, and dominated convergence produces the Airy integral
-along the line `Im t = 2` (`TauCeti.integral_cexp_I_mul_cube_div_three_add_mul_add_mul_I`).
-Because `b - X/2` does not depend on `σ`, the prefactor decays like `exp(-σ)` for every `σ`, and
-the integrand stays dominated by `exp(-τ²/2)`; this gives the uniform bound.
+horizontal line, indexed by a real `b` (`TauCeti.hermiteFunction_div_sqrt_two_eq_integral`), with
+phase `n log(b + i s) - s² / 2 + i (b - X) s`. When `X = 2√n` this phase has a double saddle at
+`s = 0` on the line `b = √n`. At the edge `X = 2√n + σ n^{-1/6}` we take `b = X / 2 + 2 n^{1/6}`,
+slightly past it, and substitute `s = n^{1/6} τ`. Then the integrand converges to
+`exp(-i τ³/3 - 2τ² + i (4 - σ) τ)` and is dominated by a Gaussian in `τ`, Stirling's formula gives
+the limit of the prefactor, and dominated convergence produces the Airy integral along the line
+`Im t = 2` (`TauCeti.integral_cexp_I_mul_cube_div_three_add_mul_add_mul_I`).
+
+For the uniform bound fix `s`. Because `b - X/2` does not depend on `σ`, for `σ ≥ s` and `n` large
+enough depending on `s`, the prefactor is at most `C(s) exp(-σ)` and the integrand is dominated by
+`exp(-τ²/2)`.
 
 ## Main results
 
-* `TauCeti.hermiteFunction_div_sqrt_two_eq_integral`: the shifted Fourier representation;
 * `TauCeti.tendsto_hermiteFunction_edge`: joint convergence as `n → ∞` and `σ → σ₀`;
 * `TauCeti.tendstoLocallyUniformly_hermiteFunction_edge`: locally uniform convergence to `Ai`;
-* `TauCeti.exists_abs_hermiteFunction_edge_le`: the uniform exponential bound on half-lines;
-* `TauCeti.hasDerivAt_sum_hermiteFunction_add_mul` and
-  `TauCeti.sum_hermiteFunction_mul_eq_integral_Ioi`: the Hermite kernel `∑_{k<n} ψₖ(x) ψₖ(y)` as
-  the integral `∫₀^∞ √(n/2) (ψₙ₋₁ ψₙ + ψₙ ψₙ₋₁)` along the diagonal, the form in which the kernel
-  passes to the soft-edge limit.
+* `TauCeti.exists_abs_hermiteFunction_edge_le`: the uniform exponential bound on half-lines.
 
 ## References
 
@@ -79,55 +72,6 @@ open Complex Filter MeasureTheory Polynomial Set
 open scoped Nat Real Topology
 
 namespace TauCeti
-
-/-! ### The shifted Fourier representation -/
-
-/-- **The Hermite function as a shifted Gaussian Fourier integral.** For real `X` and every real
-`b`, `ψₙ(X/√2) = exp(X²/4 + b²/2 - X b) / (√(2π) √(n! √π))
-∫ (b + i s)ⁿ exp(-s²/2 + i (b - X) s) ds`. Choosing `b` near the saddle point of the integrand
-is the starting point of saddle-point asymptotics. -/
-theorem hermiteFunction_div_sqrt_two_eq_integral (n : ℕ) (X b : ℝ) :
-    (hermiteFunction n (X / √2) : ℂ) =
-      (Real.exp (X ^ 2 / 4 + b ^ 2 / 2 - X * b) / (√(2 * π) * √(n ! * √π)) : ℝ) *
-        ∫ s : ℝ, ((b : ℂ) + s * I) ^ n * cexp (-(s : ℂ) ^ 2 / 2 + (b - X) * s * I) := by
-  have hpt (s : ℝ) : ((s : ℂ) + -(b * I)) ^ n *
-      cexp (-((s : ℂ) + -(b * I)) ^ 2 / 2 - I * X * ((s : ℂ) + -(b * I))) =
-      (-I) ^ n * cexp (b ^ 2 / 2 - X * b) *
-        (((b : ℂ) + s * I) ^ n * cexp (-(s : ℂ) ^ 2 / 2 + (b - X) * s * I)) := by
-    have h1 : (s : ℂ) + -(b * I) = -I * (b + s * I) := by linear_combination (s : ℂ) * I_sq
-    have h2 : -((s : ℂ) + -(b * I)) ^ 2 / 2 - I * X * ((s : ℂ) + -(b * I)) =
-        (b ^ 2 / 2 - X * b) + (-(s : ℂ) ^ 2 / 2 + (b - X) * s * I) := by
-      linear_combination ((X : ℂ) * b - b ^ 2 / 2) * I_sq
-    rw [h2, h1, mul_pow, Complex.exp_add]
-    ring
-  have h := integral_add_pow_mul_cexp_neg_sq_div_two_sub_I_mul n (-(b * I)) X
-  simp_rw [hpt, integral_const_mul] at h
-  have he : cexp (b ^ 2 / 2 - X * b) * cexp (-(b ^ 2 / 2 - X * b)) = 1 := by
-    rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
-  have hint : ∫ s : ℝ, ((b : ℂ) + s * I) ^ n * cexp (-(s : ℂ) ^ 2 / 2 + (b - X) * s * I) =
-      (√(2 * π) : ℝ) * aeval (X : ℂ) (hermite n) * cexp (-(X : ℂ) ^ 2 / 2) *
-        cexp (-(b ^ 2 / 2 - X * b)) := by
-    apply mul_left_cancel₀ (mul_ne_zero (pow_ne_zero n (neg_ne_zero.2 I_ne_zero))
-      (Complex.exp_ne_zero (b ^ 2 / 2 - X * b)))
-    linear_combination h - ((√(2 * π) : ℝ) * (-I) ^ n * aeval (X : ℂ) (hermite n) *
-      cexp (-(X : ℂ) ^ 2 / 2)) * he
-  have hX : X / √2 * √2 = X := div_mul_cancel₀ X (Real.sqrt_ne_zero'.2 two_pos)
-  have hX2 : (X / √2) ^ 2 / 2 = X ^ 2 / 4 := by
-    rw [div_pow, Real.sq_sqrt zero_le_two]
-    ring
-  have hcast : aeval (X : ℂ) (hermite n) = ((aeval X (hermite n) : ℝ) : ℂ) :=
-    Polynomial.aeval_algebraMap_apply ℂ X (hermite n)
-  have hpi : (√(2 * π) : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.sqrt_pos.2 (by positivity)).ne'
-  have key : cexp (X ^ 2 / 4 + b ^ 2 / 2 - X * b) * (cexp (-(X : ℂ) ^ 2 / 2) *
-      cexp (-(b ^ 2 / 2 - X * b))) = cexp (-(X ^ 2 / 4)) := by
-    rw [← Complex.exp_add, ← Complex.exp_add]
-    congr 1
-    ring
-  rw [hint, hermiteFunction_def, hX, hX2, hcast]
-  push_cast
-  rw [← key]
-  field_simp
 
 /-! ### Edge coordinates
 
@@ -152,6 +96,35 @@ private theorem edgeB_eq {r : ℝ} (hr : 0 < r) (σ : ℝ) : edgeB r σ = r ^ 3 
   simp only [edgeB, edgeX, edgeD, edgeM]
   field_simp
   ring
+
+/-- The parameter `b` of the line of integration is positive when `D > 0`. -/
+private theorem edgeB_pos {r : ℝ} (hr : 0 < r) {σ : ℝ} (hD : 0 < edgeD r⁻¹ σ) :
+    0 < edgeB r σ := by
+  rw [edgeB_eq hr]
+  positivity
+
+/-- `m = r² (D - 1)`. -/
+private theorem edgeM_eq {r : ℝ} (hr : 0 < r) (σ : ℝ) :
+    edgeM r⁻¹ σ = r ^ 2 * (edgeD r⁻¹ σ - 1) := by
+  rw [edgeD]
+  field_simp
+  ring
+
+/-- On the half-line `σ ≥ s`, for `ε² |s| ≤ 1`: `m ≥ 1`, hence `D > 0`. -/
+private theorem one_le_edgeM_and_edgeD_pos {ε s σ : ℝ} (hσ : s ≤ σ) (hs : ε ^ 2 * |s| ≤ 1) :
+    1 ≤ edgeM ε σ ∧ 0 < edgeD ε σ := by
+  have hm : 1 ≤ edgeM ε σ := by
+    have : -|s| ≤ σ := (neg_abs_le s).trans hσ
+    simp only [edgeM]
+    nlinarith [sq_nonneg ε]
+  refine ⟨hm, ?_⟩
+  simp only [edgeD]
+  positivity
+
+/-- `D₀ = 1 + 2 ε² ≥ 1` at `σ = 0`. -/
+private theorem one_le_edgeD_zero (ε : ℝ) : 1 ≤ edgeD ε 0 := by
+  simp only [edgeD, edgeM]
+  nlinarith [sq_nonneg ε]
 
 /-- The prefactor of the rescaled representation. -/
 private def edgePref (n : ℕ) (r σ : ℝ) : ℝ :=
@@ -207,13 +180,28 @@ private def edgeLogPref (n : ℕ) (r σ : ℝ) : ℝ :=
   n * Real.log (edgeD r⁻¹ σ) + (edgeX r σ ^ 2 / 4 + edgeB r σ ^ 2 / 2 - edgeX r σ * edgeB r σ) +
     n / 2
 
+/-- `√(2 r⁶) = √2 r³`: the square root of `2n` for `r⁶ = n`. -/
+private theorem sqrt_two_mul_pow_six {r : ℝ} (hr : 0 ≤ r) : √(2 * r ^ 6) = √2 * r ^ 3 := by
+  rw [Real.sqrt_mul zero_le_two, show r ^ 6 = (r ^ 3) ^ 2 by ring, Real.sqrt_sq (by positivity)]
+
+/-- `n ≠ 0` when `n = r⁶` with `r > 0`. -/
+private theorem ne_zero_of_pow_six {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n) : n ≠ 0 := by
+  rintro rfl
+  exact (pow_pos hr 6).ne' (by exact_mod_cast hrn)
+
+/-- Stirling's sequence is positive at `n = r⁶`, `r > 0`. -/
+private theorem stirlingSeq_pos_of_pow_six {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n) :
+    0 < Stirling.stirlingSeq n :=
+  (Real.sqrt_pos.2 Real.pi_pos).trans_le
+    (Stirling.sqrt_pi_le_stirlingSeq (ne_zero_of_pow_six hr hrn))
+
 /-- The square of the prefactor in terms of `Λ` and Stirling's sequence. -/
-private theorem edgePref_sq {n : ℕ} (hn : n ≠ 0) {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n) (σ : ℝ)
+private theorem edgePref_sq {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n) (σ : ℝ)
     (hD : 0 < edgeD r⁻¹ σ) :
     edgePref n r σ ^ 2 =
       Real.exp (2 * edgeLogPref n r σ) / (4 * π * √π * Stirling.stirlingSeq n) := by
-  have hs : 0 < Stirling.stirlingSeq n := lt_of_lt_of_le (Real.sqrt_pos.2 Real.pi_pos)
-    (Stirling.sqrt_pi_le_stirlingSeq hn)
+  have hn := ne_zero_of_pow_six hr hrn
+  have hs := stirlingSeq_pos_of_pow_six hr hrn
   have hfact : (n ! : ℝ) = Stirling.stirlingSeq n * (√(2 * n) * (n / Real.exp 1) ^ n) := by
     rw [Stirling.stirlingSeq, div_mul_cancel₀]
     positivity
@@ -222,8 +210,8 @@ private theorem edgePref_sq {n : ℕ} (hn : n ≠ 0) {r : ℝ} (hr : 0 < r) (hrn
       ← Real.rpow_neg zero_le_two]
     norm_num
   have hsqrt2n : √(2 * (n : ℝ)) = √2 * r ^ 3 := by
-    rw [Real.sqrt_mul zero_le_two, ← hrn, show r ^ 6 = (r ^ 3) ^ 2 by ring,
-      Real.sqrt_sq (by positivity)]
+    rw [← hrn]
+    exact sqrt_two_mul_pow_six hr.le
   have hpow : ((n : ℝ) / Real.exp 1) ^ n = r ^ (6 * n) * (Real.exp n)⁻¹ := by
     rw [div_pow, pow_mul, hrn, div_eq_mul_inv, ← Real.exp_natCast_mul, mul_one]
   set E := edgeX r σ ^ 2 / 4 + edgeB r σ ^ 2 / 2 - edgeX r σ * edgeB r σ
@@ -247,6 +235,19 @@ private theorem edgePref_sq {n : ℕ} (hn : n ≠ 0) {r : ℝ} (hr : 0 < r) (hrn
   rw [Real.sq_sqrt zero_le_two]
   norm_num
 
+/-- The prefactor is `exp Λ` over Stirling's normalization. -/
+private theorem edgePref_eq {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n) (σ : ℝ)
+    (hD : 0 < edgeD r⁻¹ σ) :
+    edgePref n r σ = Real.exp (edgeLogPref n r σ) / √(4 * π * √π * Stirling.stirlingSeq n) := by
+  have hb := edgeB_pos hr hD
+  have h0 : 0 ≤ edgePref n r σ := by
+    rw [edgePref]
+    positivity
+  have hs := stirlingSeq_pos_of_pow_six hr hrn
+  rw [← Real.sqrt_sq h0, edgePref_sq hr hrn σ hD, Real.sqrt_div' _ (by positivity),
+    show 2 * edgeLogPref n r σ = edgeLogPref n r σ + edgeLogPref n r σ by ring, Real.exp_add,
+    Real.sqrt_mul_self (Real.exp_pos _).le]
+
 /-- `ε = n^{-1/6} → 0`. -/
 private theorem tendsto_edgeEps :
     Tendsto (fun n : ℕ => ((n : ℝ) ^ ((1 : ℝ) / 6))⁻¹) atTop (𝓝 0) :=
@@ -259,7 +260,12 @@ private theorem edgeR_pos {n : ℕ} (hn : n ≠ 0) : 0 < (n : ℝ) ^ ((1 : ℝ) 
 
 /-- `r⁶ = n` for `r = n^{1/6}`. -/
 private theorem edgeR_pow_six (n : ℕ) : ((n : ℝ) ^ ((1 : ℝ) / 6)) ^ 6 = n := by
-  rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg n)]
+  simpa [one_div] using Real.rpow_inv_natCast_pow (Nat.cast_nonneg n) (by norm_num : (6 : ℕ) ≠ 0)
+
+/-- `n^{1/12} = √r` for `r = n^{1/6}`. -/
+private theorem rpow_one_div_twelve_eq_sqrt (n : ℕ) :
+    (n : ℝ) ^ ((1 : ℝ) / 12) = √((n : ℝ) ^ ((1 : ℝ) / 6)) := by
+  rw [Real.sqrt_eq_rpow, ← Real.rpow_mul (Nat.cast_nonneg _)]
   norm_num
 
 /-- `m → 2` as `n → ∞` and `σ → σ₀`. -/
@@ -276,8 +282,9 @@ private theorem tendsto_edgeD (σ₀ : ℝ) :
   have := ((hε.pow 2).mul (tendsto_edgeM σ₀)).const_add 1
   simpa [edgeD, Function.comp_def] using this
 
-/-- `Λ` in the variables `ε = r⁻¹` and `σ`: up to an error of size `ε² m⁴ / (1 - ε² |m|)` it is
-`m³/3 - σ m + σ² ε²/4`. -/
+/-- `Λ` in the variables `ε = r⁻¹` and `σ`: it is `m³/3 - σ m + σ² ε²/4` plus `r⁶` times the
+remainder of the cubic Taylor polynomial of `log(1 + ε² m)`. When `ε² |m| < 1` that remainder is at
+most `ε⁸ m⁴ / (1 - ε² |m|)`, so the error is at most `ε² m⁴ / (1 - ε² |m|)`. -/
 private theorem edgeLogPref_eq {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n) (σ : ℝ) :
     edgeLogPref n r σ = r ^ 6 * (Real.log (1 + r⁻¹ ^ 2 * edgeM r⁻¹ σ) - r⁻¹ ^ 2 * edgeM r⁻¹ σ +
         (r⁻¹ ^ 2 * edgeM r⁻¹ σ) ^ 2 / 2 - (r⁻¹ ^ 2 * edgeM r⁻¹ σ) ^ 3 / 3) +
@@ -294,9 +301,7 @@ private theorem tendsto_edgeLogPref (σ₀ : ℝ) :
   set ε : ℕ × ℝ → ℝ := fun p => ((p.1 : ℝ) ^ ((1 : ℝ) / 6))⁻¹
   have hε : Tendsto ε (atTop ×ˢ 𝓝 σ₀) (𝓝 0) := tendsto_edgeEps.comp tendsto_fst
   have hσ : Tendsto (fun p : ℕ × ℝ => p.2) (atTop ×ˢ 𝓝 σ₀) (𝓝 σ₀) := tendsto_snd
-  have hm : Tendsto (fun p => edgeM (ε p) p.2) (atTop ×ˢ 𝓝 σ₀) (𝓝 2) := by
-    have := ((hσ.mul (hε.pow 2)).div_const 2).const_add 2
-    simpa [edgeM] using this
+  have hm : Tendsto (fun p => edgeM (ε p) p.2) (atTop ×ˢ 𝓝 σ₀) (𝓝 2) := tendsto_edgeM σ₀
   have hδ : Tendsto (fun p => ε p ^ 2 * edgeM (ε p) p.2) (atTop ×ˢ 𝓝 σ₀) (𝓝 0) := by
     simpa using (hε.pow 2).mul hm
   -- the cubic Taylor error of the logarithm, multiplied by `r⁶ = ε⁻⁶`
@@ -344,58 +349,39 @@ private theorem tendsto_edgePref (σ₀ : ℝ) :
       (𝓝 (Real.exp (8 / 3 - 2 * σ₀) / (2 * π))) := by
   have hs : Tendsto (fun p : ℕ × ℝ => Stirling.stirlingSeq p.1) (atTop ×ˢ 𝓝 σ₀) (𝓝 √π) :=
     Stirling.tendsto_stirlingSeq_sqrt_pi.comp tendsto_fst
-  have hsq := (((Real.continuous_exp.tendsto _).comp ((tendsto_edgeLogPref σ₀).const_mul 2)).div
-    (hs.const_mul (4 * π * √π)) (by positivity)).sqrt
-  have hval : √(Real.exp (2 * (8 / 3 - 2 * σ₀)) / (4 * π * √π * √π)) =
-      Real.exp (8 / 3 - 2 * σ₀) / (2 * π) := by
-    have h4 : 4 * π * √π * √π = (2 * π) ^ 2 := by
-      rw [mul_assoc, Real.mul_self_sqrt Real.pi_pos.le]
-      ring
-    have he : Real.exp (2 * (8 / 3 - 2 * σ₀)) = Real.exp (8 / 3 - 2 * σ₀) ^ 2 := by
-      rw [← Real.exp_natCast_mul]
-      norm_num
-    rw [h4, he, ← div_pow, Real.sqrt_sq (by positivity)]
-  rw [Function.comp_def, hval] at hsq
-  refine hsq.congr' ?_
+  have hval : √(4 * π * √π * √π) = 2 * π := by
+    rw [mul_assoc, Real.mul_self_sqrt Real.pi_pos.le, show 4 * π * π = (2 * π) ^ 2 by ring,
+      Real.sqrt_sq (by positivity)]
+  have h := ((Real.continuous_exp.tendsto _).comp (tendsto_edgeLogPref σ₀)).div
+    (hs.const_mul (4 * π * √π)).sqrt (by rw [hval]; positivity)
+  rw [hval] at h
+  refine h.congr' ?_
   filter_upwards [(eventually_ge_atTop 1).prod_inl (𝓝 σ₀),
     (tendsto_edgeD σ₀).eventually (lt_mem_nhds (by norm_num : (0 : ℝ) < 1))] with p hp hDp
   have hn : p.1 ≠ 0 := by omega
-  have hr := edgeR_pos hn
-  rw [Pi.div_apply, ← edgePref_sq hn hr (edgeR_pow_six p.1) p.2 hDp, Real.sqrt_sq]
-  have hb : 0 < edgeB ((p.1 : ℝ) ^ ((1 : ℝ) / 6)) p.2 := by
-    rw [edgeB_eq hr]
-    positivity
-  rw [edgePref]
-  positivity
+  exact (edgePref_eq (edgeR_pos hn) (edgeR_pow_six p.1) p.2 hDp).symm
 
 /-! ### The limit of the integrand -/
 
-/-- The real part of the exponent of the rescaled integrand, in the variables of the limit. -/
+/-- The real part of the exponent of the rescaled integrand after truncating the logarithm at cubic
+order, in the variables of the limit. -/
 private theorem edge_re_eq {r : ℝ} (hr : 0 < r) (σ τ : ℝ) (hD : 0 < edgeD r⁻¹ σ) :
     r ^ 6 * (r * τ / edgeB r σ) ^ 2 / 2 - (r * τ) ^ 2 / 2 =
       -(τ ^ 2 / 2 * ((edgeD r⁻¹ σ + 1) * edgeM r⁻¹ σ / edgeD r⁻¹ σ ^ 2)) := by
-  have hm : edgeM r⁻¹ σ = r ^ 2 * (edgeD r⁻¹ σ - 1) := by
-    rw [edgeD]
-    field_simp
-    ring
   have hD0 := hD.ne'
-  rw [edgeB_eq hr, hm]
+  rw [edgeB_eq hr, edgeM_eq hr]
   generalize edgeD r⁻¹ σ = D at hD0 ⊢
   field_simp
   ring
 
-/-- The imaginary part of the exponent of the rescaled integrand, in the variables of the
-limit. -/
+/-- The imaginary part of the exponent of the rescaled integrand after truncating the logarithm at
+cubic order, in the variables of the limit. -/
 private theorem edge_im_eq {r : ℝ} (hr : 0 < r) (σ τ : ℝ) (hD : 0 < edgeD r⁻¹ σ) :
     r ^ 6 * (r * τ / edgeB r σ) - r ^ 6 * (r * τ / edgeB r σ) ^ 3 / 3 +
         (edgeB r σ - edgeX r σ) * (r * τ) =
       τ * (edgeM r⁻¹ σ ^ 2 / edgeD r⁻¹ σ - σ) - τ ^ 3 / (3 * edgeD r⁻¹ σ ^ 3) := by
-  have hm : edgeM r⁻¹ σ = r ^ 2 * (edgeD r⁻¹ σ - 1) := by
-    rw [edgeD]
-    field_simp
-    ring
   have hD0 := hD.ne'
-  rw [edgeB_eq hr, hm, edgeX]
+  rw [edgeB_eq hr, edgeM_eq hr, edgeX]
   generalize edgeD r⁻¹ σ = D at hD0 ⊢
   field_simp
   ring
@@ -561,10 +547,7 @@ private theorem edge_airy (σ : ℝ) :
     push_cast
     linear_combination (2 * t ^ 2 + 4 * t * I + 8 / 3 * (I ^ 2 - 1) + 2 * σ) * I_sq
   simp_rw [hpt, integral_const_mul] at h
-  have hneg : ∫ t : ℝ, edgeLimit σ (-t) = ∫ τ : ℝ, edgeLimit σ τ := by
-    have := Measure.integral_comp_mul_left (fun τ => edgeLimit σ τ) (-1)
-    simpa using this
-  rw [hneg] at h
+  rw [integral_neg_eq_self (edgeLimit σ) volume] at h
   have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   rw [show ((Real.exp (8 / 3 - 2 * σ) / (2 * π) : ℝ) : ℂ) = (Real.exp (8 / 3 - 2 * σ) : ℂ) / (2 * π)
     by push_cast; ring, div_mul_eq_mul_div, h]
@@ -579,11 +562,9 @@ private theorem edgeX_div_sqrt_two {n : ℕ} (hn : n ≠ 0) (σ : ℝ) :
   have h6 := edgeR_pow_six n
   generalize (n : ℝ) ^ ((1 : ℝ) / 6) = r at hr h6 ⊢
   rw [← h6, edgeX]
-  have h2 : √(2 * r ^ 6) = √2 * r ^ 3 := by
-    rw [Real.sqrt_mul zero_le_two, show r ^ 6 = (r ^ 3) ^ 2 by ring, Real.sqrt_sq (by positivity)]
   have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   have hs0 : √2 ≠ 0 := Real.sqrt_ne_zero'.2 two_pos
-  rw [h2]
+  rw [sqrt_two_mul_pow_six hr.le]
   field_simp
   linear_combination (-r ^ 4) * hs
 
@@ -603,52 +584,28 @@ theorem tendsto_hermiteFunction_edge (σ₀ : ℝ) :
     (tendsto_edgeD σ₀).eventually (lt_mem_nhds (by norm_num : (0 : ℝ) < 1))] with p hp hDp
   have hn : p.1 ≠ 0 := by omega
   have hr := edgeR_pos hn
-  have hb : 0 < edgeB ((p.1 : ℝ) ^ ((1 : ℝ) / 6)) p.2 := by
-    rw [edgeB_eq hr]
-    positivity
-  have h12 : (p.1 : ℝ) ^ ((1 : ℝ) / 12) = √((p.1 : ℝ) ^ ((1 : ℝ) / 6)) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul (Nat.cast_nonneg _)]
-    norm_num
   simp only [Function.comp_apply]
-  rw [← edge_rep p.1 hr p.2 hb, Complex.ofReal_re, edgeX_div_sqrt_two hn, h12]
+  rw [← edge_rep p.1 hr p.2 (edgeB_pos hr hDp), Complex.ofReal_re, edgeX_div_sqrt_two hn,
+    rpow_one_div_twelve_eq_sqrt]
 
 /-- **Locally uniform soft-edge limit of the Hermite functions**:
 `2^{-1/4} n^{1/12} ψₙ(√(2n) + σ / (√2 n^{1/6})) → Ai(σ)` locally uniformly in `σ`. -/
 theorem tendstoLocallyUniformly_hermiteFunction_edge :
     TendstoLocallyUniformly (fun (n : ℕ) (σ : ℝ) => 2 ^ (-(1 / 4 : ℝ)) * (n : ℝ) ^ ((1 : ℝ) / 12) *
       hermiteFunction n (√(2 * n) + σ / (√2 * (n : ℝ) ^ ((1 : ℝ) / 6)))) Real.airyAi atTop := by
-  rw [tendstoLocallyUniformly_iff_forall_tendsto]
-  intro σ₀
-  have h1 := (Real.differentiable_airyAi.continuous.tendsto σ₀).comp
-    (tendsto_snd (f := (atTop : Filter ℕ)) (g := 𝓝 σ₀))
-  exact (h1.prodMk_nhds (tendsto_hermiteFunction_edge σ₀)).mono_right (nhds_le_uniformity _)
+  rw [← tendstoLocallyUniformlyOn_univ,
+    isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
+      Real.differentiable_airyAi.continuous.continuousOn]
+  exact fun σ₀ _ => tendsto_hermiteFunction_edge σ₀
 
 /-! ### The uniform exponential bound -/
-
-/-- The prefactor is `exp Λ` over Stirling's normalization. -/
-private theorem edgePref_eq {n : ℕ} (hn : n ≠ 0) {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n) (σ : ℝ)
-    (hD : 0 < edgeD r⁻¹ σ) :
-    edgePref n r σ = Real.exp (edgeLogPref n r σ) / √(4 * π * √π * Stirling.stirlingSeq n) := by
-  have hb : 0 < edgeB r σ := by
-    rw [edgeB_eq hr]
-    positivity
-  have h0 : 0 ≤ edgePref n r σ := by
-    rw [edgePref]
-    positivity
-  have hs : 0 < Stirling.stirlingSeq n := lt_of_lt_of_le (Real.sqrt_pos.2 Real.pi_pos)
-    (Stirling.sqrt_pi_le_stirlingSeq hn)
-  rw [← Real.sqrt_sq h0, edgePref_sq hn hr hrn σ hD, Real.sqrt_div' _ (by positivity),
-    show 2 * edgeLogPref n r σ = edgeLogPref n r σ + edgeLogPref n r σ by ring, Real.exp_add,
-    Real.sqrt_mul_self (Real.exp_pos _).le]
 
 /-- **Comparison of `Λ` along the edge variable**: since the line of integration moves with `X`,
 `Λ(σ) ≤ Λ(0) - σ - σ / D₀ - σ² ε² / 8` with `D₀ = 1 + 2 ε²`. -/
 private theorem edgeLogPref_le {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n) (σ : ℝ)
     (hD : 0 < edgeD r⁻¹ σ) :
     edgeLogPref n r σ ≤ edgeLogPref n r 0 - σ - σ / edgeD r⁻¹ 0 - σ ^ 2 * r⁻¹ ^ 2 / 8 := by
-  have hD0 : 0 < edgeD r⁻¹ 0 := by
-    simp only [edgeD, edgeM]
-    positivity
+  have hD0 : 0 < edgeD r⁻¹ 0 := zero_lt_one.trans_le (one_le_edgeD_zero _)
   have hlog : Real.log (edgeD r⁻¹ σ) - Real.log (edgeD r⁻¹ 0) ≤
       edgeD r⁻¹ σ / edgeD r⁻¹ 0 - 1 := by
     rw [← Real.log_div hD.ne' hD0.ne']
@@ -672,13 +629,7 @@ private theorem edgeLogPref_le {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n
 private theorem norm_edgeG_le_of_le {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n) {s σ : ℝ}
     (hσ : s ≤ σ) (hε : r⁻¹ ^ 2 ≤ 1 / 2) (hs : r⁻¹ ^ 2 * |s| ≤ 1) (τ : ℝ) :
     ‖edgeG n r σ τ‖ ≤ Real.exp (-(1 / 2) * τ ^ 2) := by
-  have hm : 1 ≤ edgeM r⁻¹ σ := by
-    have : -|s| ≤ σ := (neg_abs_le s).trans hσ
-    simp only [edgeM]
-    nlinarith [sq_nonneg r⁻¹]
-  have hD : 0 < edgeD r⁻¹ σ := by
-    simp only [edgeD]
-    positivity
+  obtain ⟨hm, hD⟩ := one_le_edgeM_and_edgeD_pos hσ hs
   refine (norm_edgeG_le hr hrn σ τ hD).trans ?_
   have hc : 1 ≤ (edgeD r⁻¹ σ + 1) * edgeM r⁻¹ σ / edgeD r⁻¹ σ ^ 2 := by
     rw [le_div_iff₀ (by positivity), one_mul]
@@ -688,29 +639,19 @@ private theorem norm_edgeG_le_of_le {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 
   gcongr
   nlinarith [mul_le_mul_of_nonneg_left hc (sq_nonneg τ)]
 
-/-- The bound at a single `n`: on `σ ≥ s`, for `ε² < 1/2` and `|s| ε² < 1`, the rescaled Hermite
+/-- The bound at a single `n`: on `σ ≥ s`, for `ε² ≤ 1/2` and `ε² |s| ≤ 1`, the rescaled Hermite
 function is at most `pref(n, 0) e^{|s|} √(2π) e^{-σ}`. -/
-private theorem abs_edge_le {n : ℕ} (hn : n ≠ 0) {r : ℝ} (hr : 0 < r) (h6 : r ^ 6 = n) {s σ : ℝ}
-    (hσ : s ≤ σ) (hε : r⁻¹ ^ 2 < 1 / 2) (hεs : |s| * r⁻¹ ^ 2 < 1) :
+private theorem abs_edge_le {n : ℕ} {r : ℝ} (hr : 0 < r) (h6 : r ^ 6 = n) {s σ : ℝ}
+    (hσ : s ≤ σ) (hε : r⁻¹ ^ 2 ≤ 1 / 2) (hs : r⁻¹ ^ 2 * |s| ≤ 1) :
     |2 ^ (-(1 / 4 : ℝ)) * √r * hermiteFunction n (edgeX r σ / √2)| ≤
       edgePref n r 0 * Real.exp |s| * √(2 * π) * Real.exp (-σ) := by
-  have hm : 1 ≤ edgeM r⁻¹ σ := by
-    have : -|s| ≤ σ := (neg_abs_le s).trans hσ
-    simp only [edgeM]
-    nlinarith [sq_nonneg r⁻¹]
-  have hD : 0 < edgeD r⁻¹ σ := by
-    simp only [edgeD]
-    positivity
-  have hD0 : 0 < edgeD r⁻¹ 0 := by
-    simp only [edgeD, edgeM]
-    positivity
-  have hb : 0 < edgeB r σ := by
-    rw [edgeB_eq hr]
-    positivity
+  have hD := (one_le_edgeM_and_edgeD_pos hσ hs).2
+  have hb := edgeB_pos hr hD
+  have hD1 := one_le_edgeD_zero r⁻¹
+  have hD0 : 0 < edgeD r⁻¹ 0 := zero_lt_one.trans_le hD1
   have hint : ‖∫ τ : ℝ, edgeG n r σ τ‖ ≤ √(2 * π) := by
     refine (norm_integral_le_of_norm_le (integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 2))
-      (ae_of_all _ fun τ => norm_edgeG_le_of_le hr h6 hσ hε.le
-        (by rw [mul_comm]; exact hεs.le) τ)).trans_eq ?_
+      (ae_of_all _ fun τ => norm_edgeG_le_of_le hr h6 hσ hε hs τ)).trans_eq ?_
     rw [integral_gaussian]
     congr 1
     ring
@@ -720,16 +661,13 @@ private theorem abs_edge_le {n : ℕ} (hn : n ≠ 0) {r : ℝ} (hr : 0 < r) (h6 
     have h2 : -σ / edgeD r⁻¹ 0 ≤ |s| := by
       rcases le_or_gt 0 σ with h | h
       · exact (div_nonpos_of_nonpos_of_nonneg (by linarith) hD0.le).trans (abs_nonneg s)
-      · have hD1 : 1 ≤ edgeD r⁻¹ 0 := by
-          simp only [edgeD, edgeM]
-          nlinarith [sq_nonneg r⁻¹]
-        calc -σ / edgeD r⁻¹ 0 ≤ -σ := div_le_self (by linarith) hD1
+      · calc -σ / edgeD r⁻¹ 0 ≤ -σ := div_le_self (by linarith) hD1
           _ ≤ |s| := by linarith [neg_abs_le s]
     have h3 : 0 ≤ σ ^ 2 * r⁻¹ ^ 2 / 8 := by positivity
     rw [neg_div] at h2
     linarith
   have hpref_le : edgePref n r σ ≤ edgePref n r 0 * Real.exp |s| * Real.exp (-σ) := by
-    rw [edgePref_eq hn hr h6 σ hD, edgePref_eq hn hr h6 0 hD0, div_mul_eq_mul_div,
+    rw [edgePref_eq hr h6 σ hD, edgePref_eq hr h6 0 hD0, div_mul_eq_mul_div,
       div_mul_eq_mul_div, mul_assoc, ← Real.exp_add, ← Real.exp_add]
     gcongr
     linarith
@@ -740,7 +678,7 @@ private theorem abs_edge_le {n : ℕ} (hn : n ≠ 0) {r : ℝ} (hr : 0 < r) (h6 
     Real.norm_of_nonneg hpos]
   calc edgePref n r σ * ‖∫ τ : ℝ, edgeG n r σ τ‖
       ≤ (edgePref n r 0 * Real.exp |s| * Real.exp (-σ)) * √(2 * π) :=
-        mul_le_mul hpref_le hint (norm_nonneg _) (by rw [edgePref_eq hn hr h6 0 hD0]; positivity)
+        mul_le_mul hpref_le hint (norm_nonneg _) (by rw [edgePref_eq hr h6 0 hD0]; positivity)
     _ = _ := by ring
 
 /-- **Uniform exponential bound at the soft edge**: for every `s` there are `C` and `N` with
@@ -755,86 +693,14 @@ theorem exists_abs_hermiteFunction_edge_le (s : ℝ) :
   obtain ⟨N, hN⟩ := eventually_atTop.mp (((eventually_ge_atTop 1).and
     (hpref.eventually (gt_mem_nhds (lt_add_one _)))).and
     ((hε2.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) ^ 2 < 1 / 2))).and
-    ((hε2.const_mul |s|).eventually (gt_mem_nhds (by norm_num : |s| * (0 : ℝ) ^ 2 < 1)))))
+    ((hε2.mul_const |s|).eventually (gt_mem_nhds (by norm_num : (0 : ℝ) ^ 2 * |s| < 1)))))
   refine ⟨(Real.exp (8 / 3 - 2 * 0) / (2 * π) + 1) * Real.exp |s| * √(2 * π), N,
     fun n hn σ hσ => ?_⟩
   obtain ⟨⟨hn1, hP⟩, hε, hεs⟩ := hN n hn
   simp only [Function.comp_apply, id] at hP
   have hn0 : n ≠ 0 := by omega
-  have h12 : (n : ℝ) ^ ((1 : ℝ) / 12) = √((n : ℝ) ^ ((1 : ℝ) / 6)) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul (Nat.cast_nonneg _)]
-    norm_num
-  rw [← edgeX_div_sqrt_two hn0, h12]
-  refine (abs_edge_le hn0 (edgeR_pos hn0) (edgeR_pow_six n) hσ hε hεs).trans ?_
+  rw [← edgeX_div_sqrt_two hn0, rpow_one_div_twelve_eq_sqrt]
+  refine (abs_edge_le (edgeR_pos hn0) (edgeR_pow_six n) hσ hε.le hεs.le).trans ?_
   gcongr
-
-/-! ### The kernel along the diagonal -/
-
-/-- **Derivative of the Hermite kernel along the diagonal.** The derivative of
-`z ↦ ∑_{k<n} ψₖ(x + z) ψₖ(y + z)` telescopes by the ladder relation
-`TauCeti.hasDerivAt_hermiteFunction` to
-`-√(n/2) (ψₙ₋₁(x + z) ψₙ(y + z) + ψₙ(x + z) ψₙ₋₁(y + z))`. -/
-theorem hasDerivAt_sum_hermiteFunction_add_mul (n : ℕ) (x y z : ℝ) :
-    HasDerivAt
-      (fun z => ∑ k ∈ Finset.range n, hermiteFunction k (x + z) * hermiteFunction k (y + z))
-      (-(√((n : ℝ) / 2) * (hermiteFunction (n - 1) (x + z) * hermiteFunction n (y + z) +
-        hermiteFunction n (x + z) * hermiteFunction (n - 1) (y + z)))) z := by
-  have hd (k : ℕ) := ((hasDerivAt_hermiteFunction k (x + z)).comp_const_add x z).mul
-    ((hasDerivAt_hermiteFunction k (y + z)).comp_const_add y z)
-  refine (HasDerivAt.fun_sum fun k _ => hd k).congr_deriv ?_
-  set T : ℕ → ℝ := fun k => √((k : ℝ) / 2) * (hermiteFunction (k - 1) (x + z) *
-    hermiteFunction k (y + z) + hermiteFunction k (x + z) * hermiteFunction (k - 1) (y + z))
-  have hT (k : ℕ) : (√((k : ℝ) / 2) * hermiteFunction (k - 1) (x + z) -
-      √(((k : ℝ) + 1) / 2) * hermiteFunction (k + 1) (x + z)) * hermiteFunction k (y + z) +
-      hermiteFunction k (x + z) * (√((k : ℝ) / 2) * hermiteFunction (k - 1) (y + z) -
-      √(((k : ℝ) + 1) / 2) * hermiteFunction (k + 1) (y + z)) = T k - T (k + 1) := by
-    simp only [T, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
-    ring
-  rw [Finset.sum_congr rfl fun k _ => hT k, Finset.sum_range_sub']
-  simp [T]
-
-/-- A product of translated Hermite functions is integrable. -/
-private theorem integrable_hermiteFunction_add_mul (a b : ℕ) (x y : ℝ) :
-    Integrable fun z => hermiteFunction a (x + z) * hermiteFunction b (y + z) := by
-  refine (((memLp_two_hermiteFunction a).integrable_sq.comp_add_left x).add
-    ((memLp_two_hermiteFunction b).integrable_sq.comp_add_left y)).mono'
-    (Continuous.aestronglyMeasurable (((continuous_hermiteFunction a).comp
-      (continuous_const.add continuous_id)).mul ((continuous_hermiteFunction b).comp
-      (continuous_const.add continuous_id)))) (ae_of_all _ fun z => ?_)
-  rw [Real.norm_eq_abs, abs_mul, Pi.add_apply]
-  nlinarith [sq_nonneg (|hermiteFunction a (x + z)| - |hermiteFunction b (y + z)|),
-    sq_abs (hermiteFunction a (x + z)), sq_abs (hermiteFunction b (y + z)),
-    abs_nonneg (hermiteFunction a (x + z)), abs_nonneg (hermiteFunction b (y + z))]
-
-/-- **The Hermite kernel as an integral along the diagonal**:
-`∑_{k<n} ψₖ(x) ψₖ(y) = ∫₀^∞ √(n/2) (ψₙ₋₁(x + z) ψₙ(y + z) + ψₙ(x + z) ψₙ₋₁(y + z)) dz`.
-It integrates `TauCeti.hasDerivAt_sum_hermiteFunction_add_mul`, the Hermite functions vanishing
-at infinity. At the soft edge it writes the rescaled kernel through the functions of
-`TauCeti.tendsto_hermiteFunction_edge`. -/
-theorem sum_hermiteFunction_mul_eq_integral_Ioi (n : ℕ) (x y : ℝ) :
-    ∑ k ∈ Finset.range n, hermiteFunction k x * hermiteFunction k y =
-      ∫ z in Ioi (0 : ℝ), √((n : ℝ) / 2) * (hermiteFunction (n - 1) (x + z) *
-        hermiteFunction n (y + z) +
-          hermiteFunction n (x + z) * hermiteFunction (n - 1) (y + z)) := by
-  have hdecay (k : ℕ) (x : ℝ) : Tendsto (fun z => hermiteFunction k (x + z)) atTop (𝓝 0) := by
-    have h := (hermiteSchwartzMap k).tendsto_cocompact.mono_left atTop_le_cocompact
-    rw [coe_hermiteSchwartzMap] at h
-    exact h.comp (tendsto_atTop_add_const_left _ x tendsto_id)
-  have hlim : Tendsto (fun z => ∑ k ∈ Finset.range n,
-      hermiteFunction k (x + z) * hermiteFunction k (y + z)) atTop (𝓝 0) := by
-    simpa using tendsto_finsetSum (Finset.range n) fun k _ => (hdecay k x).mul (hdecay k y)
-  have hint : IntegrableOn (fun z => -(√((n : ℝ) / 2) * (hermiteFunction (n - 1) (x + z) *
-      hermiteFunction n (y + z) + hermiteFunction n (x + z) * hermiteFunction (n - 1) (y + z))))
-      (Ioi 0) :=
-    (((integrable_hermiteFunction_add_mul _ _ x y).add
-      (integrable_hermiteFunction_add_mul _ _ x y)).const_mul _).neg.integrableOn
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto (f := fun z => ∑ k ∈ Finset.range n,
-      hermiteFunction k (x + z) * hermiteFunction k (y + z))
-    (Continuous.continuousWithinAt (continuous_finsetSum _ fun k _ =>
-      ((continuous_hermiteFunction k).comp (continuous_const.add continuous_id)).mul
-        ((continuous_hermiteFunction k).comp (continuous_const.add continuous_id))))
-    (fun z _ => hasDerivAt_sum_hermiteFunction_add_mul n x y z) hint hlim
-  rw [integral_neg, zero_sub, neg_inj] at h
-  simpa only [add_zero] using h.symm
 
 end TauCeti

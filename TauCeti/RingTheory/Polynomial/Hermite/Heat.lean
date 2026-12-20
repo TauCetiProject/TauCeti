@@ -295,9 +295,8 @@ theorem aeval_hermite_add (n : ℕ) (a b : R) :
     aeval (a + b) (hermite n) =
       ∑ m ∈ range (n + 1), (n.choose m : R) * aeval a (hermite (n - m)) * b ^ m := by
   have h := eval_hermiteHeat_add_add n (1 : R) 0 a b
-  simp only [add_zero, hermiteHeat_one_right, hermiteHeat_zero_right, eval_pow, eval_X,
-    eval_map] at h
-  exact h
+  simpa only [add_zero, hermiteHeat_one_right, hermiteHeat_zero_right, eval_pow, eval_X,
+    ← algebraMap_int_eq, eval_map_algebraMap] using h
 
 end Addition
 

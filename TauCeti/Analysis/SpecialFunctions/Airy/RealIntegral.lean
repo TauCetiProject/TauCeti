@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.LaplaceTransform.Decay
 import TauCeti.Analysis.SpecialFunctions.Airy.RayIntegral
 import TauCeti.MeasureTheory.Integral.Exp.PowerDecay
 
@@ -454,24 +455,28 @@ private theorem norm_integral_vertical_le {κ : ℝ} (hκ : 0 < κ) (x a : ℝ) 
   nlinarith [neg_abs_le x, abs_nonneg x, mul_le_mul_of_nonneg_left hy.2 (abs_nonneg x),
     mul_le_mul_of_nonneg_left (neg_abs_le x) hy0]
 
-/-- The bound of `TauCeti.norm_integral_vertical_le` tends to `0` as `R → ∞`. -/
+/-- The bound of `TauCeti.norm_integral_vertical_le` tends to `0` as `R → ∞`: the finite-interval
+Laplace decay `TauCeti.tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact` at the constant
+integrand `C` and the real rate `R²`. -/
 private theorem tendsto_integral_exp_neg_sq_mul {κ : ℝ} (hκ : 0 < κ) (C : ℝ) :
     Tendsto (fun R : ℝ => ∫ y in (0 : ℝ)..κ, C * Real.exp (-(R ^ 2 * y))) atTop (𝓝 0) := by
-  have h := intervalIntegral.tendsto_integral_filter_of_dominated_convergence (μ := volume)
-    (l := atTop) (a := 0) (b := κ) (F := fun (R : ℝ) (y : ℝ) => C * Real.exp (-(R ^ 2 * y)))
-    (f := fun _ => 0) (fun _ => |C|)
-    (Eventually.of_forall fun _ => Continuous.aestronglyMeasurable (by fun_prop))
-    (Eventually.of_forall fun R => ae_of_all _ fun y hy => by
-      rw [Real.norm_eq_abs, abs_mul, Real.abs_exp]
-      have hy0 : 0 ≤ y := (uIoc_of_le hκ.le ▸ hy).1.le
-      exact mul_le_of_le_one_right (abs_nonneg C)
-        (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))))
-    intervalIntegrable_const
-    (ae_of_all _ fun y hy => by
-      have hy0 : 0 < y := (uIoc_of_le hκ.le ▸ hy).1
-      simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-        ((tendsto_pow_atTop two_ne_zero).atTop_mul_const hy0)).const_mul C)
-  simpa using h
+  have hR : Tendsto (fun R : ℝ => ((R ^ 2 : ℝ) : ℂ)) atTop (cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.re}) :=
+    tendsto_inf.2 ⟨tendsto_cocompact_of_tendsto_dist_comp_atTop 0 (by simp),
+      tendsto_principal.2 (Eventually.of_forall fun R => by
+        rw [mem_ofPred_eq, Complex.ofReal_re]; positivity)⟩
+  have h := (Complex.continuous_re.tendsto _).comp
+    ((tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact hκ.le
+      (integrableOn_const (C := (C : ℂ)) (by simp))).comp hR)
+  rw [Complex.zero_re] at h
+  refine h.congr fun R => ?_
+  have hpt : (fun s : ℝ => cexp (-((R ^ 2 : ℝ) : ℂ) * s) • (C : ℂ)) =
+      fun s => ((C * Real.exp (-(R ^ 2 * s)) : ℝ) : ℂ) := by
+    funext s
+    rw [smul_eq_mul, mul_comm, Complex.ofReal_mul, Complex.ofReal_exp, neg_mul]
+    push_cast
+    rfl
+  simp only [Function.comp_apply]
+  rw [hpt, intervalIntegral.integral_ofReal, Complex.ofReal_re]
 
 /-- **The Airy integral along a horizontal line.** For real `x` and `κ > 0`,
 `∫_ℝ exp(i((t + iκ)³/3 + x (t + iκ))) dt = 2π Ai(x)`, an absolutely convergent integral

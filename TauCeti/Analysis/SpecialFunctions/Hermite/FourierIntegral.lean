@@ -31,10 +31,11 @@ Gaussian `exp (-s²/2 + js)` with an arbitrary complex linear term `j`, whose ex
 `-s²/2 + re(j) s` (`TauCeti.re_neg_sq_div_two_add_mul`).
 
 The representation also holds on every horizontal line `s ↦ s + c`, `c ∈ ℂ`, of the
-integration variable (`TauCeti.integral_add_pow_mul_cexp_neg_sq_div_two_sub_I_mul`): moving the
-line of integration is how saddle-point arguments for the Hermite polynomials begin. The proof
-expands `(s + c)ⁿ` binomially and recombines the resulting Hermite polynomials at `y - i c` by
-the Appell identity `TauCeti.aeval_hermite_add`.
+integration variable (`TauCeti.integral_add_pow_mul_cexp_neg_sq_div_two_sub_I_mul`), where the
+integrand stays integrable (`TauCeti.integrable_add_pow_mul_cexp_neg_sq_div_two_sub_I_mul`):
+moving the line of integration is how saddle-point arguments for the Hermite polynomials begin.
+Both proofs expand `(s + c)ⁿ` binomially; the representation then recombines the resulting Hermite
+polynomials at `y - i c` by the Appell identity `TauCeti.aeval_hermite_add`.
 
 ## References
 
@@ -176,6 +177,33 @@ theorem integral_pow_mul_cexp_neg_sq_div_two_sub_I_mul (n : ℕ) (y : ℂ) :
       ring_nf
       simp [I_sq]
 
+/-- The shifted Gaussian moment expands binomially into unshifted Gaussian moments at the
+frequency `y - i c`. -/
+private theorem add_pow_mul_cexp_neg_sq_div_two_sub_I_mul_eq_sum (n : ℕ) (c y : ℂ) (s : ℝ) :
+    ((s : ℂ) + c) ^ n * Complex.exp (-((s : ℂ) + c) ^ 2 / 2 - I * y * ((s : ℂ) + c)) =
+      ∑ m ∈ Finset.range (n + 1), (n.choose m : ℂ) * c ^ m * Complex.exp (-c ^ 2 / 2 - I * y * c) *
+        ((s : ℂ) ^ (n - m) * Complex.exp (-(s : ℂ) ^ 2 / 2 - I * (y - I * c) * s)) := by
+  have hexp : -((s : ℂ) + c) ^ 2 / 2 - I * y * ((s : ℂ) + c) =
+      (-(s : ℂ) ^ 2 / 2 - I * (y - I * c) * s) + (-c ^ 2 / 2 - I * y * c) := by
+    linear_combination (-(c * s)) * I_sq
+  rw [hexp, Complex.exp_add, add_comm (s : ℂ) c, add_pow, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  ring
+
+/-- The summands of `add_pow_mul_cexp_neg_sq_div_two_sub_I_mul_eq_sum` are integrable. -/
+private theorem integrable_choose_mul_pow_mul_cexp (n m : ℕ) (c y : ℂ) :
+    Integrable (fun s : ℝ => (n.choose m : ℂ) * c ^ m * Complex.exp (-c ^ 2 / 2 - I * y * c) *
+      ((s : ℂ) ^ (n - m) * Complex.exp (-(s : ℂ) ^ 2 / 2 - I * (y - I * c) * s))) :=
+  (integrable_pow_mul_cexp_neg_sq_div_two_sub_I_mul (n - m) (y - I * c)).const_mul _
+
+/-- The shifted Gaussian moment `s ↦ (s + c)ⁿ exp(-(s + c)²/2 - i y (s + c))` is integrable for
+every complex shift `c` and complex frequency `y`. -/
+theorem integrable_add_pow_mul_cexp_neg_sq_div_two_sub_I_mul (n : ℕ) (c y : ℂ) :
+    Integrable fun s : ℝ => ((s : ℂ) + c) ^ n *
+      Complex.exp (-((s : ℂ) + c) ^ 2 / 2 - Complex.I * y * ((s : ℂ) + c)) := by
+  simp_rw [add_pow_mul_cexp_neg_sq_div_two_sub_I_mul_eq_sum]
+  exact integrable_finsetSum _ fun m _ => integrable_choose_mul_pow_mul_cexp n m c y
+
 /-- **Fourier representation of the Hermite polynomials on a shifted line.** For every complex
 shift `c` and complex frequency `y`, moving the line of integration of
 `TauCeti.integral_pow_mul_cexp_neg_sq_div_two_sub_I_mul` from `ℝ` to `ℝ + c` does not change
@@ -185,22 +213,8 @@ theorem integral_add_pow_mul_cexp_neg_sq_div_two_sub_I_mul (n : ℕ) (c y : ℂ)
       Complex.exp (-((s : ℂ) + c) ^ 2 / 2 - Complex.I * y * ((s : ℂ) + c))) =
     (Real.sqrt (2 * Real.pi) : ℂ) * (-Complex.I) ^ n *
       Polynomial.aeval y (Polynomial.hermite n) * Complex.exp (-y ^ 2 / 2) := by
-  have hpt (s : ℝ) : ((s : ℂ) + c) ^ n *
-      Complex.exp (-((s : ℂ) + c) ^ 2 / 2 - I * y * ((s : ℂ) + c)) =
-      ∑ m ∈ Finset.range (n + 1), (n.choose m : ℂ) * c ^ m * Complex.exp (-c ^ 2 / 2 - I * y * c) *
-        ((s : ℂ) ^ (n - m) * Complex.exp (-(s : ℂ) ^ 2 / 2 - I * (y - I * c) * s)) := by
-    have hexp : -((s : ℂ) + c) ^ 2 / 2 - I * y * ((s : ℂ) + c) =
-        (-(s : ℂ) ^ 2 / 2 - I * (y - I * c) * s) + (-c ^ 2 / 2 - I * y * c) := by
-      linear_combination (-(c * s)) * I_sq
-    rw [hexp, Complex.exp_add, add_comm (s : ℂ) c, add_pow, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    ring
-  have hint (m : ℕ) : Integrable (fun s : ℝ => (n.choose m : ℂ) * c ^ m *
-      Complex.exp (-c ^ 2 / 2 - I * y * c) *
-      ((s : ℂ) ^ (n - m) * Complex.exp (-(s : ℂ) ^ 2 / 2 - I * (y - I * c) * s))) :=
-    (integrable_pow_mul_cexp_neg_sq_div_two_sub_I_mul (n - m) (y - I * c)).const_mul _
-  simp_rw [hpt]
-  rw [integral_finsetSum _ fun m _ => hint m]
+  simp_rw [add_pow_mul_cexp_neg_sq_div_two_sub_I_mul_eq_sum]
+  rw [integral_finsetSum _ fun m _ => integrable_choose_mul_pow_mul_cexp n m c y]
   simp_rw [integral_const_mul, integral_pow_mul_cexp_neg_sq_div_two_sub_I_mul]
   have he : Complex.exp (-c ^ 2 / 2 - I * y * c) * Complex.exp (-(y - I * c) ^ 2 / 2) =
       Complex.exp (-y ^ 2 / 2) := by
