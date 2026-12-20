@@ -9,10 +9,11 @@ public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.Algebra.Group.ForwardDiff
-import TauCeti.Algebra.Order.Interval.Set.Group
+import TauCeti.Algebra.Order.Interval.Set.Monoid
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
@@ -121,7 +122,8 @@ theorem eLpNorm_fwdDiff_restrict_Icc_rpow_min_le (g : ℝ → F) {h : ℝ} (hh :
   rw [hsplit, two_mul]
   refine (eLpNorm_add_rpow_min_le _ _).trans (add_le_add ?_ ?_)
   · gcongr
-    exact eLpNorm_comp_add_right_restrict_le_of_mapsTo g (mapsTo_add_const_Icc hh (by linarith))
+    exact (measurePreserving_add_right volume h).eLpNorm_comp_restrict_le_of_mapsTo
+      measurableSet_Icc (mapsTo_add_const_Icc hh (by linarith)) g p
   · rw [eLpNorm_neg]
     gcongr
     linarith
@@ -351,8 +353,8 @@ theorem intervalModulus_mul_rpow_min_le (r : ℕ) {m : ℕ} (hm : m ≠ 0) (t : 
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hs
     have hs' : ((∑ j, (i j : ℕ) : ℕ) : ℝ) + r ≤ r * m := by exact_mod_cast hs
     gcongr
-    refine (eLpNorm_comp_add_right_restrict_le_of_mapsTo _
-      (mapsTo_add_const_Icc (nsmul_nonneg hh.1.le _) ?_)).trans
+    refine ((measurePreserving_add_right volume _).eLpNorm_comp_restrict_le_of_mapsTo
+      measurableSet_Icc (mapsTo_add_const_Icc (nsmul_nonneg hh.1.le _) ?_) _ p).trans
         (eLpNorm_fwdDiff_iter_le_intervalModulus hh)
     rw [nsmul_eq_mul, hmh, nsmul_eq_mul]
     nlinarith [hh.1]

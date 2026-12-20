@@ -18,7 +18,6 @@ import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.FDeriv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
@@ -94,8 +93,6 @@ for a `C¹` function, and needs no integrability of the function itself.
   `x`.
 * `MeasureTheory.eLpNorm_comp_add_right`, `MeasureTheory.eLpNorm_comp_sub_right`: translation
   invariance of the `Lᵖ` seminorm.
-* `MeasureTheory.eLpNorm_comp_add_right_restrict_le_of_mapsTo`: on restricted domains, translation
-  by `h` does not increase the `Lᵖ` seminorm from `s` to any `t ⊇ s + h`.
 * `MeasureTheory.Measure.eLpNorm_translateLp`: translation of an `Lᵖ` class preserves its
   `Lᵠ` seminorm for every exponent `q`.
 * `MeasureTheory.eLpNorm_comp_add_sub_le_two_mul`: a translation increment is at most twice the
@@ -556,18 +553,6 @@ theorem eLpNorm_comp_sub_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [
     {p : ℝ≥0∞} (f : E → ε) (h : E) :
     eLpNorm (fun x ↦ f (x - h)) p mu = eLpNorm f p mu := by
   simpa only [sub_eq_add_neg] using eLpNorm_comp_add_right f (-h)
-
-/-- Translation on a restricted domain does not increase the `Lᵖ` seminorm, for a right-invariant
-measure: if `s + h ⊆ t`, then the `Lᵖ` seminorm of `f (· + h)` on `s` is at most that of `f` on `t`,
-for every function `f` and every exponent `p`. -/
-theorem eLpNorm_comp_add_right_restrict_le_of_mapsTo {E ε : Type*} [AddGroup E]
-    [MeasurableSpace E] [MeasurableAdd E] {mu : Measure E} [mu.IsAddRightInvariant]
-    [TopologicalSpace ε] [ContinuousENorm ε] {p : ℝ≥0∞} (f : E → ε) {s t : Set E} {h : E}
-    (hst : Set.MapsTo (· + h) s t) :
-    eLpNorm (fun x ↦ f (x + h)) p (mu.restrict s) ≤ eLpNorm f p (mu.restrict t) :=
-  (eLpNorm_mono_measure _ (Measure.restrict_mono_set mu hst.subset_preimage)).trans_eq
-    ((measurePreserving_add_right mu h).eLpNorm_comp_restrict_preimage
-      (measurableEmbedding_addRight h) f p t)
 
 /-- Translation of an `Lᵖ` class preserves its `Lᵠ` seminorm for every exponent `q`:
 `‖f (· + h)‖_q = ‖f‖_q`. -/
