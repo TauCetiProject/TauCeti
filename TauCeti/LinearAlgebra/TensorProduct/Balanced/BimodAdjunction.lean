@@ -226,32 +226,25 @@ open ModCat ModCat.Bimod
 `A`-linear maps `M → X`, by evaluation at the unique object. -/
 private def sliceLeftHomAddEquiv (c : SingleObj Bᵐᵒᵖ) (X : ModuleCat.{v} A) :
     ((singleObjOf A B M).sliceLeft c ⟶ (moduleCatEquivModCat A).functor.obj X) ≃+
-      (M →ₗ[A] X) where
-  toFun φ :=
-    { toFun m := φ.hom.app (op (SingleObj.star _)) m
-      map_add' := map_add _
-      map_smul' a m := by
-        let f : op (SingleObj.star Aᵐᵒᵖ) ⟶ op (SingleObj.star Aᵐᵒᵖ) :=
-          Quiver.Hom.op (MulOpposite.op a)
-        -- `a` acts on both sides through the morphism `f`, and `φ` is natural in `f`.
-        exact (congrArg (φ.hom.app _) (singleObjOf_sliceLeft_obj_map_apply A B M c f m).symm).trans
-          ((ConcreteCategory.congr_hom (φ.hom.naturality f) m).trans
-            (ConcreteCategory.congr_hom (moduleCatEquivModCat_functor_obj_obj_map A X f) _)) }
-  invFun f := (singleObjOfSliceLeftIso A B M c).hom ≫
-    (moduleCatEquivModCat A).functor.map (ModuleCat.ofHom f)
-  left_inv φ := by
-    ext d m
-    -- The unique object `d` is `op (SingleObj.star _)` by definition.
-    exact congrArg (φ.hom.app d) (singleObjOfSliceLeftIso_hom_hom_app_apply A B M c d m)
-  right_inv f := LinearMap.ext fun m ↦
-    congrArg f (singleObjOfSliceLeftIso_hom_hom_app_apply A B M c _ m)
-  map_add' _ _ := rfl
+      (M →ₗ[A] X) :=
+  AddEquiv.mk' (((singleObjOfSliceLeftIso A B M c).homCongr (Iso.refl _)).trans
+    ((moduleCatEquivModCat A).fullyFaithfulFunctor.homEquiv.symm.trans ModuleCat.homEquiv))
+    -- Morphisms are added pointwise on both sides, and the bijection evaluates at an object.
+    fun _ _ ↦ rfl
 
 private theorem sliceLeftHomAddEquiv_symm_apply_hom_app_apply (c : SingleObj Bᵐᵒᵖ)
     (X : ModuleCat.{v} A)
     (f : M →ₗ[A] X) (d : (SingleObj Aᵐᵒᵖ)ᵒᵖ) (m : ((singleObjOf A B M).sliceLeft c).obj.obj d) :
     ((sliceLeftHomAddEquiv A B M c X).symm f).hom.app d m = f m :=
   congrArg f (singleObjOfSliceLeftIso_hom_hom_app_apply A B M c d m)
+
+/-- `sliceLeftHomAddEquiv` evaluates a map of modules at any object, as there is only one. -/
+private theorem sliceLeftHomAddEquiv_apply_apply (c : SingleObj Bᵐᵒᵖ) (X : ModuleCat.{v} A)
+    (φ : (singleObjOf A B M).sliceLeft c ⟶ (moduleCatEquivModCat A).functor.obj X)
+    (d : (SingleObj Aᵐᵒᵖ)ᵒᵖ) (m : M) :
+    sliceLeftHomAddEquiv A B M c X φ m = φ.hom.app d m :=
+  (sliceLeftHomAddEquiv_symm_apply_hom_app_apply A B M c X _ d m).symm.trans
+    (congrArg (fun ψ ↦ ψ.hom.app d m) ((sliceLeftHomAddEquiv A B M c X).symm_apply_apply φ))
 
 variable [Small.{v} A]
 
@@ -292,6 +285,7 @@ private def homCovLeftObjIso (X : ModuleCat.{v} A) :
       refine (OppositeDual.homModule_smul_apply B A M X _ f m).trans ?_
       refine Eq.symm ((congrArg (fun φ ↦ (sliceLeftHomAddEquiv A B M c'.unop X φ) m)
         (homCovLeftObjObjEquiv_obj_map _ _ g _)).trans ?_)
+      refine (sliceLeftHomAddEquiv_apply_apply A B M _ X _ (op (SingleObj.star _)) m).trans ?_
       exact (homCovLeftObjObjEquiv_homValueAddEquiv_symm_hom_app_apply A B M c X f _ _).trans
         (congrArg f (singleObjOf_sliceRight_obj_map_apply A B M _ g.op m)))
 
@@ -310,6 +304,7 @@ def bimodHomRightIsoHomCovLeft : bimodHomRight A B M ⋙ (moduleCatEquivModCat B
       ((homValueAddEquiv A B M c Y).apply_symm_apply _)).trans ?_
     refine Eq.symm ((congrArg (fun φ ↦ (sliceLeftHomAddEquiv A B M c.unop Y φ) m)
       (homCovLeftObjObjEquiv_map_app _ _ c _)).trans ?_)
+    refine (sliceLeftHomAddEquiv_apply_apply A B M _ Y _ (op (SingleObj.star _)) m).trans ?_
     exact congrArg h.hom (homCovLeftObjObjEquiv_homValueAddEquiv_symm_hom_app_apply A B M c X f _ m)
 
 /-- `bimodHomRightIsoHomCovLeft` sends `f ∈ Hom_A(M, X)` to the map of slices given by `f` at each
@@ -334,37 +329,27 @@ from `TauCeti.ModCat.Bimod.tensorLeftHomAdjunction` for the bimodule `singleObjO
 one-object categories. -/
 private def smallAdjunction :
     bimodLeftFunctor A B M ⊣ bimodHomRight A B M :=
-  (((moduleCatEquivModCat B).toAdjunction.comp
-    (ModCat.Bimod.tensorLeftHomAdjunction (ModCat.Bimod.singleObjOf A B M))).comp
-    (moduleCatEquivModCat A).symm.toAdjunction).ofNatIsoLeft
-    (Iso.compInverseIso (tensorLeftIsoBimodLeftFunctor A B M)) |>.ofNatIsoRight
-    (Iso.compInverseIso (bimodHomRightIsoHomCovLeft A B M).symm)
+  (ModCat.Bimod.tensorLeftHomAdjunction (ModCat.Bimod.singleObjOf A B M)).restrictFullyFaithful
+    (moduleCatEquivModCat B).fullyFaithfulFunctor (moduleCatEquivModCat A).fullyFaithfulFunctor
+    (tensorLeftIsoBimodLeftFunctor A B M) (bimodHomRightIsoHomCovLeft A B M).symm
 
 /-- The unit of `smallAdjunction` sends `n` to `m ↦ m ⊗ n`. -/
 private theorem smallAdjunction_unit_app_hom_apply_apply (N : ModuleCat.{v} B) (n : N) (m : M) :
     ModuleCat.Hom.hom (A := N) (B := (bimodHomRight A B M).obj ((bimodLeftFunctor A B M).obj N))
       ((smallAdjunction A B M).unit.app N) n m = tmul ℤ B (M := M) (N := N) m n := by
-  -- Reduce to the unit of `tensorLeftHomAdjunction`, followed by the two comparison isomorphisms.
-  simp only [Functor.id_obj, Functor.comp_obj, smallAdjunction, Adjunction.ofNatIsoRight_unit,
-    Equivalence.symm_inverse, Adjunction.ofNatIsoLeft_unit, Equivalence.symm_functor,
-    Category.assoc, NatTrans.comp_app, Adjunction.comp_unit_app, Equivalence.toAdjunction_unit,
-    Equivalence.symm_unit, Functor.comp_map, Functor.whiskerRight_app, Iso.compInverseIso_hom_app,
-    Functor.map_comp, Equivalence.fun_inv_map, Equivalence.counitInv_functor_comp,
-    Category.comp_id, Functor.whiskerLeft_app, Iso.symm_hom, cancelIso, ModuleCat.hom_comp,
-    LinearMap.coe_comp, Function.comp_apply, moduleCatEquivModCat_inverse_map_hom_apply,
-    moduleCatEquivModCat_functor_obj_obj_obj]
   let star : (SingleObj Bᵐᵒᵖ)ᵒᵖ := op (SingleObj.star _)
   let P := ModCat.Bimod.singleObjOf A B M
   let τ := (tensorLeftIsoBimodLeftFunctor A B M).hom.app N
-  let η := (ModCat.Bimod.tensorLeftHomAdjunction P).unit.app
-    ((moduleCatEquivModCat B).functor.obj N)
-  -- The goal is now the composite of the preadditive unit `η`, the map `(homCovLeft P).map τ` and
-  -- the comparison of `Hom(P, -)` with `Hom_A(M, -)` at the unique object. That comparison is
-  -- `homValueAddEquiv` by definition; `change` states the goal with it.
-  change homValueAddEquiv A B M star ((bimodLeftFunctor A B M).obj N)
-    (((ModCat.Bimod.homCovLeft P).map τ).hom.app star (η.hom.app star n)) m = _
+  -- At the unique object, the image of the unit under `moduleCatEquivModCat B` is the preadditive
+  -- unit, followed by `(homCovLeft P).map τ` and by the comparison of `Hom(P, -)` with
+  -- `Hom_A(M, -)`, which is `homValueAddEquiv` by definition.
+  have h := Adjunction.map_restrictFullyFaithful_unit_app (ModCat.Bimod.tensorLeftHomAdjunction P)
+    (moduleCatEquivModCat B).fullyFaithfulFunctor (moduleCatEquivModCat A).fullyFaithfulFunctor
+    (tensorLeftIsoBimodLeftFunctor A B M) (bimodHomRightIsoHomCovLeft A B M).symm N
+  refine (congrArg (fun f ↦ (f.hom.app star n : M →ₗ[A] _) m) h).trans ?_
   refine (congrArg (fun ψ ↦ sliceLeftHomAddEquiv A B M star.unop _ ψ m)
     (ModCat.Bimod.homCovLeftObjObjEquiv_map_app P τ star _)).trans ?_
+  refine (sliceLeftHomAddEquiv_apply_apply A B M _ _ _ (op (SingleObj.star _)) m).trans ?_
   refine (congrArg (tensorValueIso A B M (SingleObj.star _) N).hom
     (ModCat.Bimod.tensorLeftHomAdjunction_unit_app_apply _ star n
       (op (SingleObj.star _)) m)).trans ?_
