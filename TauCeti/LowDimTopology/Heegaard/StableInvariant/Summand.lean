@@ -400,8 +400,7 @@ theorem map_hatHomologyAddBasepointEquiv_hatHomologySummand (c : H.EpsilonClass)
         (H.hatHomologyAddBasepointEquiv hr₀ hd).toLinearMap :=
     LinearMap.ext (H.hatHomologyAddBasepointEquiv_hatHomologyProjection hr₀ hd c)
   rw [hatHomologySummand_def, LinearMap.map_range_eq_range_of_comp_eq _
-    (LinearEquiv.surjective _) h.symm, LinearMap.rTensor_range]
-  rfl
+    (LinearEquiv.surjective _) h.symm, LinearMap.rTensor_range, hatHomologySummand_def]
 
 /-- **Adding a basepoint tensors each summand of the hat homology with `W`.** For a basepoint added
 in a region containing a basepoint, the summand of the class corresponding to `c` in the hat
@@ -431,8 +430,8 @@ theorem rTensor_subtype_hatHomologySummandAddBasepointEquiv (c : H.EpsilonClass)
       H.hatHomologyAddBasepointEquiv hr₀ hd a := by
   rw [hatHomologySummandAddBasepointEquiv, LinearEquiv.trans_apply,
     ← LinearEquiv.ofInjective_apply (h := Module.Flat.rTensor_preserves_injective_linearMap _
-      (H.hatHomologySummand hd c).injective_subtype), LinearEquiv.apply_symm_apply]
-  rfl
+      (H.hatHomologySummand hd c).injective_subtype), LinearEquiv.apply_symm_apply,
+    LinearEquiv.ofSubmodules_apply]
 
 /-- **Adding a basepoint doubles the dimension of each summand** of the hat homology. -/
 theorem finrank_hatHomologySummand_addBasepoint (c : H.EpsilonClass) :
