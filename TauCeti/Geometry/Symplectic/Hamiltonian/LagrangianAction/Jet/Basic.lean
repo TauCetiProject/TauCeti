@@ -85,9 +85,7 @@ theorem JetAt.hasDerivAt_momentum_of_coordinates (j : JetAt ℝ E 2 t)
   exact hp.hasFDerivAt.comp_hasDerivAt t hz
 
 /-- For a jointly `C²` Lagrangian, the momentum derivative along a twice differentiable
-curve is determined by any jet matching its derivatives through order two.
-The velocity derivative is the slice derivative of `ContDiffAt.fderiv_slice` with
-time and position as parameters. -/
+curve is determined by any jet matching its derivatives through order two. -/
 theorem JetAt.hasDerivAt_momentum_of_contDiffAt (j : JetAt ℝ E 2 t)
     (hL : ContDiffAt ℝ 2 (Function.uncurry L) (t, q t, deriv q t))
     (hq : DifferentiableAt ℝ q t) (hv : DifferentiableAt ℝ (deriv q) t)
