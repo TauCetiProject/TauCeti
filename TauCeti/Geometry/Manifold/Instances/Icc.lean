@@ -667,14 +667,10 @@ theorem _root_.ContinuousLinearMap.apply_eq_apply_add_smul_apply_one_Icc {E H : 
     L u = L (u.1, (0 : EuclideanSpace ℝ (Fin 1))) +
       mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) p.2 u.2 •
         L ((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)) := by
-  let v₀ : TangentSpace (J.prod (𝓡∂ 1)) p := (u.1, (0 : EuclideanSpace ℝ (Fin 1)))
-  let e : TangentSpace (J.prod (𝓡∂ 1)) p := ((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2))
-  set c := mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) p.2 u.2
-  -- The tangent space of the product is the product `E × ℝ¹`, with componentwise operations.
-  have hu : u = v₀ + c • e := Prod.ext (show u.1 = u.1 + c • (0 : E) by rw [smul_zero, add_zero])
-    ((eq_mvfderiv_subtypeVal_smul_one_Icc p.2 u.2).trans (zero_add _).symm)
-  calc L u = L (v₀ + c • e) := congrArg L hu
-    _ = L v₀ + c • L e := by rw [map_add, map_smul]
+  -- Read the product tangent space as the product of the two model fibers.
+  let D : E × TangentSpace (𝓡∂ 1) p.2 →L[ℝ] G := L
+  refine (D.comp_inl_add_comp_inr u).symm.trans (congrArg (_ + ·) ?_)
+  exact (congrArg _ (eq_mvfderiv_subtypeVal_smul_one_Icc p.2 u.2)).trans (map_smul _ _ _)
 
 /-- The preferred chart of `[a, b]` at `α` sends the unit tangent vector `1` at any point `x` to
 the sign of the chart times the unit vector: `+1` for the translation chart and `-1` for the

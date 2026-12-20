@@ -36,12 +36,14 @@ the velocity as `∂ₛ φ_{β s} x = β' s • X_{β s} (φ_{β s} x)`
 at interior times (`TauCeti.Diffeotopy.curveVelocity_projIcc_eq_velocity`).
 
 On spatial tangent vectors the motion acts by the differential of the time slice,
-`dΦ_(x, t) (v, 0) = dφ_t v` (`TauCeti.Diffeotopy.mfderiv_cylinderMap_inl`). Differentiating
-`φ_t ∘ φ_t⁻¹ = id` in time then expresses the velocity of the inverse diffeotopy through the
-velocity field: the time derivative of `φ_t⁻¹ x` is carried by `dφ_t` to `-X_t x`
-(`TauCeti.Diffeotopy.mfderiv_timeSlice_mfderiv_cylinderMap_symm`), that is
+`dΦ_(x, t) (v, 0) = dφ_t v` (`TauCeti.Diffeotopy.mfderiv_cylinderMap_inl`). Splitting the
+cylinder differential into its spatial and time parts gives the product velocity identity
+(`TauCeti.Diffeotopy.velocity_trans`). Applied to `ψ_t ∘ (ψ_t⁻¹ ∘ φ_t) = φ_t`, this identity
+gives the velocity of the corrected motion `ψ_t⁻¹ ∘ φ_t`. Taking `φ_t` to be the identity
+gives the velocity of the inverse diffeotopy
+(`TauCeti.Diffeotopy.mfderiv_timeSlice_mfderiv_cylinderMap_symm`). In particular,
 
-`∂ₜ (φ_t⁻¹ x) = -(dφ_t)⁻¹ (X_t x)`.
+`∂ₜ (ψ_t⁻¹ x) = -(dψ_t)⁻¹ (X_ψ(t, x))`.
 
 ## Main definitions
 
@@ -197,57 +199,9 @@ theorem velocity_eq_zero_of_forall_apply_eq {x : M} (h : ∀ s, Φ (s, x) = x)
 theorem velocity_refl (t : I) : (refl J n M).velocity t = 0 :=
   funext fun x ↦ (refl J n M).velocity_eq_zero_of_forall_apply_eq (fun s ↦ refl_apply (s, x)) t
 
-/-- **The velocity of the inverse diffeotopy.** Differentiating `φ_t (φ_t⁻¹ x) = x` in time, the
-differential of `φ_t` carries the time derivative `∂ₜ (φ_t⁻¹ x)` of the inverse diffeotopy to
-minus the velocity field `X_t x`. -/
-theorem mfderiv_timeSlice_mfderiv_cylinderMap_symm (hn : 1 ≤ n) (t : I) (x : M) :
-    mfderiv J J (Φ.timeSlice t) (Φ.symm (t, x))
-        (mfderiv (J.prod (𝓡∂ 1)) J Φ.symm.cylinderMap (x, t)
-          ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))) =
-      -Φ.velocity t x := by
-  rw [velocity_def, ← Φ.symm.cylinderMap_apply (x, t)]
-  -- Split the derivative of the identity motion into its spatial and time contributions.
-  set V : E := mfderiv (J.prod (𝓡∂ 1)) J Φ.symm.cylinderMap (x, t)
-    ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))
-  have hd := Φ.mfderiv_cylinderMap_mfderiv_cylinderMap_symm hn (x, t)
-    ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))
-  have hΦ := ContinuousLinearMap.apply_eq_apply_add_smul_apply_one_Icc
-    (mfderiv (J.prod (𝓡∂ 1)) J Φ.cylinderMap (Φ.symm.cylinderMap (x, t), t))
-    (V, (1 : TangentSpace (𝓡∂ 1) t))
-  simp only [mvfderiv_subtypeVal_Icc_one, one_smul] at hΦ
-  have hinl := Φ.mfderiv_cylinderMap_inl hn (Φ.symm.cylinderMap (x, t), t) V
-  exact eq_neg_of_add_eq_zero_left ((congrArg (· + _) hinl).symm.trans (hΦ.symm.trans hd))
-
-/-- **A positive-order diffeotopy of a `C¹` manifold fixes any point where its velocity
-vanishes at every time.** The inverse trajectory through that point has zero derivative, so it is
-constant on the whole interval. This gives the converse of
-`TauCeti.Diffeotopy.velocity_eq_zero_of_forall_apply_eq` at positive order. -/
-theorem apply_eq_self_of_velocity_eq_zero [IsManifold J 1 M] (hn : 1 ≤ n)
-    {x : M} (hX : ∀ t, Φ.velocity t x = 0) (t : I) : Φ (t, x) = x := by
-  have hn₀ : n ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
-  have hΦ (s : I) := Φ.symm.contMDiff_cylinderMap.mdifferentiableAt (x := (x, s)) hn₀
-  rw [← Function.uncurry_curry Φ.symm.cylinderMap] at hΦ
-  have hd : MDifferentiable (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) :=
-    fun s ↦ (hΦ s).curry_right
-  have hz (s : I) : mfderiv (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) s 1 = 0 := by
-    -- The differential of the time slice sends the inverse velocity to `-X_s x`.
-    have h := Φ.mfderiv_timeSlice_mfderiv_cylinderMap_symm hn s x
-    rw [hX, neg_zero] at h
-    have hv := ((Φ.timeSlice s).isInvertible_mfderiv hn₀ (x := Φ.symm (s, x))).injective
-      (h.trans (map_zero _).symm)
-    rw [← Function.uncurry_curry Φ.symm.cylinderMap] at hv
-    exact ((hΦ s).mfderiv_uncurry_apply_zero_mk 1).symm.trans hv
-  have hzero (s : I) : mfderiv (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) s = 0 := by
-    -- Use the intrinsic unit tangent, whose chart coordinate changes sign at the right endpoint.
-    refine ContinuousLinearMap.ext fun w ↦ ?_
-    rw [eq_mvfderiv_subtypeVal_smul_one_Icc s w]
-    simp [hz, -Function.curry_apply]
-  have h := hd.apply_eq_of_mfderiv_eq_zero hzero t 0
-  simpa only [Function.curry_apply, cylinderMap_apply, apply_zero, symm_apply_eq_self_iff] using h
-
-/-- **The product velocity identity.** The velocity field of the pointwise composite
-`t ↦ ψ_t ∘ φ_t` of two diffeotopies (`TauCeti.Diffeotopy.trans`) is `X_ψ + (ψ_t)_* X_φ`: at the
-point `ψ_t z`, it is the sum of `X_ψ (ψ_t z)` and of the image under `dψ_t` of `X_φ z`. -/
+/-- **The product velocity identity.** For two positive-order diffeotopies, the velocity field
+of the pointwise composite `t ↦ ψ_t ∘ φ_t` (`TauCeti.Diffeotopy.trans`) is `X_ψ + (ψ_t)_* X_φ`.
+At `ψ_t z`, this is the sum of `X_ψ (ψ_t z)` and the image of `X_φ z` under `dψ_t`. -/
 theorem velocity_trans (hn : 1 ≤ n) (Ψ : Diffeotopy J n M) (t : I) (z : M) :
     (Φ.trans Ψ).velocity t (Ψ.timeSlice t z) =
       Ψ.velocity t (Ψ.timeSlice t z) + mfderiv J J (Ψ.timeSlice t) z (Φ.velocity t z) := by
@@ -281,32 +235,56 @@ theorem velocity_trans (hn : 1 ≤ n) (Ψ : Diffeotopy J n M) (t : I) (z : M) :
   -- `mfderiv_comp_apply` and `mfderiv_cylinderMap_prodMk_snd` leave unreduced.
   exact hl.trans (hc'.trans (hΨ.trans (congrArg₂ (· + ·) hvel.symm hinl)))
 
-/-- **The velocity field of a corrected isotopy.** The differential `dψ_t` carries the velocity
-field of the pointwise composite `t ↦ ψ_t⁻¹ ∘ φ_t` to the difference `X_φ - X_ψ` of the velocity
-fields: `dψ_t (X_(ψ⁻¹ φ) x) = X_φ (ψ_t x) - X_ψ (ψ_t x)`. -/
+/-- **The velocity field of a corrected isotopy.** For positive-order diffeotopies the
+differential `dψ_t` carries the velocity field of the composite `t ↦ ψ_t⁻¹ ∘ φ_t` to the
+difference `X_φ - X_ψ` of the velocity fields. In formulas,
+`dψ_t (X_(ψ⁻¹ φ) x) = X_φ (ψ_t x) - X_ψ (ψ_t x)`. -/
 theorem mfderiv_timeSlice_velocity_trans_symm (hn : 1 ≤ n) (Ψ : Diffeotopy J n M) (t : I)
     (x : M) : mfderiv J J (Ψ.timeSlice t) x ((Φ.trans Ψ.symm).velocity t x) =
       Φ.velocity t (Ψ.timeSlice t x) - Ψ.velocity t (Ψ.timeSlice t x) := by
-  obtain ⟨w, rfl⟩ : ∃ w, Ψ.symm (t, w) = x := ⟨Ψ (t, x), Ψ.symm_apply_mk_apply t x⟩
-  -- By the product velocity identity, the field at `ψ_t⁻¹ w` is `X_(ψ⁻¹) + (ψ_t⁻¹)_* X_φ`.
-  have hvt := Φ.velocity_trans hn Ψ.symm t w
-  rw [timeSlice_apply] at hvt
-  -- `dψ_t` sends `X_(ψ⁻¹)` to `-X_ψ w` and undoes `d(ψ_t⁻¹)`.
-  have ha := Ψ.mfderiv_timeSlice_mfderiv_cylinderMap_symm hn t w
-  rw [← Ψ.symm.velocity_apply] at ha
-  have hb : mfderiv J J (Ψ.timeSlice t) (Ψ.symm (t, w))
-      (mfderiv J J (Ψ.symm.timeSlice t) w (Φ.velocity t w)) = Φ.velocity t w :=
-    (congrArg (mfderiv J J (Ψ.timeSlice t) (Ψ.symm (t, w)))
-      (Ψ.symm.mfderiv_cylinderMap_inl hn (w, t) (Φ.velocity t w)).symm).trans
-      (Ψ.mfderiv_timeSlice_mfderiv_cylinderMap_symm_inl hn t w (Φ.velocity t w))
-  have hpush : mfderiv J J (Ψ.timeSlice t) (Ψ.symm (t, w))
-      ((Φ.trans Ψ.symm).velocity t (Ψ.symm (t, w))) = (Φ.velocity t w - Ψ.velocity t w : E) := by
-    rw [hvt, map_add]
-    exact (congrArg₂ (· + ·) ha hb).trans (neg_add_eq_sub _ _)
-  have hy : Ψ.timeSlice t (Ψ.symm (t, w)) = w := by
-    rw [timeSlice_apply]
-    exact Ψ.apply_mk_symm_apply t w
-  exact hpush.trans (congrArg (fun y : M ↦ (Φ.velocity t y - Ψ.velocity t y : E)) hy.symm)
+  -- Composing the corrected motion with ψ recovers φ.
+  have h := (Φ.trans Ψ.symm).velocity_trans hn Ψ t x
+  rw [trans_assoc, symm_trans_self, trans_refl] at h
+  exact eq_sub_of_add_eq' h.symm
+
+/-- **The velocity of the inverse diffeotopy.** For a positive-order diffeotopy, the
+differential of `φ_t` carries the time derivative `∂ₜ (φ_t⁻¹ x)` to `-X_t x`. -/
+theorem mfderiv_timeSlice_mfderiv_cylinderMap_symm (hn : 1 ≤ n) (t : I) (x : M) :
+    mfderiv J J (Φ.timeSlice t) (Φ.symm (t, x))
+        (mfderiv (J.prod (𝓡∂ 1)) J Φ.symm.cylinderMap (x, t)
+          ((0 : E), (1 : TangentSpace (𝓡∂ 1) t))) =
+      -Φ.velocity t x := by
+  have h := (refl J n M).mfderiv_timeSlice_velocity_trans_symm hn Φ t (Φ.symm (t, x))
+  rw [refl_trans, timeSlice_apply, apply_mk_symm_apply, velocity_refl, Pi.zero_apply,
+    zero_sub, Φ.symm.velocity_apply] at h
+  exact h
+
+/-- **A positive-order diffeotopy of a `C¹` manifold fixes any point where its velocity
+vanishes at every time.** The inverse trajectory through that point has zero derivative, so it is
+constant on the whole interval. This gives the converse of
+`TauCeti.Diffeotopy.velocity_eq_zero_of_forall_apply_eq` at positive order. -/
+theorem apply_eq_self_of_velocity_eq_zero [IsManifold J 1 M] (hn : 1 ≤ n)
+    {x : M} (hX : ∀ t, Φ.velocity t x = 0) (t : I) : Φ (t, x) = x := by
+  have hn₀ : n ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
+  have hΦ (s : I) := Φ.symm.contMDiff_cylinderMap.mdifferentiableAt (x := (x, s)) hn₀
+  rw [← Function.uncurry_curry Φ.symm.cylinderMap] at hΦ
+  have hd : MDifferentiable (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) :=
+    fun s ↦ (hΦ s).curry_right
+  have hz (s : I) : mfderiv (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) s 1 = 0 := by
+    -- The differential of the time slice sends the inverse velocity to `-X_s x`.
+    have h := Φ.mfderiv_timeSlice_mfderiv_cylinderMap_symm hn s x
+    rw [hX, neg_zero] at h
+    have hv := ((Φ.timeSlice s).isInvertible_mfderiv hn₀ (x := Φ.symm (s, x))).injective
+      (h.trans (map_zero _).symm)
+    rw [← Function.uncurry_curry Φ.symm.cylinderMap] at hv
+    exact ((hΦ s).mfderiv_uncurry_apply_zero_mk 1).symm.trans hv
+  have hzero (s : I) : mfderiv (𝓡∂ 1) J (Function.curry Φ.symm.cylinderMap x) s = 0 := by
+    -- Use the intrinsic unit tangent, whose chart coordinate changes sign at the right endpoint.
+    refine ContinuousLinearMap.ext fun w ↦ ?_
+    rw [eq_mvfderiv_subtypeVal_smul_one_Icc s w]
+    simp [hz, -Function.curry_apply]
+  have h := hd.apply_eq_of_mfderiv_eq_zero hzero t 0
+  simpa only [Function.curry_apply, cylinderMap_apply, apply_zero, symm_apply_eq_self_iff] using h
 
 end Diffeotopy
 
