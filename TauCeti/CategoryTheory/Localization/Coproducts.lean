@@ -31,8 +31,6 @@ for a t-structure.
 * `CategoryTheory.MorphismProperty.sigmaMap_mem`: a coproduct of morphisms of `W` belongs to `W`.
 * `CategoryTheory.Localization.isIso_map_sigmaMap`: the functor `L` inverts a coproduct of morphisms
   of `W`, also without a calculus of fractions.
-* `CategoryTheory.Localization.nonempty_isColimit_map_sigma`: the functor `L` sends a coproduct to a
-  coproduct.
 * `CategoryTheory.Localization.preservesCoproductsOfShape_of_hasRightCalculusOfFractions`: the
   functor `L` preserves the coproducts with index type `J`.
 * `CategoryTheory.Localization.hasCoproductsOfShape_of_hasRightCalculusOfFractions`: the category
@@ -52,15 +50,16 @@ open CategoryTheory Limits
 namespace CategoryTheory.Localization
 
 variable {C D : Type*} [Category* C] [Category* D] (L : C ⥤ D) (W : MorphismProperty C)
-  [L.IsLocalization W] {J : Type*} [W.IsStableUnderCoproductsOfShape J]
+  {J : Type*} [W.IsStableUnderCoproductsOfShape J]
 
-/-- A coproduct of morphisms of `W` becomes an isomorphism in the localization. -/
-theorem isIso_map_sigmaMap {X Y : J → C} [HasCoproduct X] [HasCoproduct Y]
+/-- A functor inverting `W` also inverts coproducts of morphisms of `W`. -/
+theorem isIso_map_sigmaMap (hL : W.IsInvertedBy L) {X Y : J → C}
+    [HasCoproduct X] [HasCoproduct Y]
     {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) :
     IsIso (L.map (Limits.Sigma.map f)) :=
-  Localization.inverts L W _ (W.sigmaMap_mem hf)
+  hL _ (W.sigmaMap_mem hf)
 
-variable [HasCoproductsOfShape J C] [W.HasRightCalculusOfFractions]
+variable [L.IsLocalization W] [HasCoproductsOfShape J C] [W.HasRightCalculusOfFractions]
 
 include W in
 /-- Morphisms from the image of a coproduct to the image of an object are equal if they agree on the
@@ -94,8 +93,8 @@ private theorem map_sigma_hom_ext {X : J → C} {Y : C} {φ ψ : L.obj (∐ X) �
   have h₂ : Limits.Sigma.map b ≫ Sigma.desc a ≫ z.f.unop =
       Limits.Sigma.map b ≫ Sigma.desc a ≫ z.f'.unop :=
     Sigma.hom_ext _ _ fun j ↦ by simpa using hab j
-  have := isIso_map_sigmaMap L W hr
-  have := isIso_map_sigmaMap L W hb
+  have := isIso_map_sigmaMap L W (Localization.inverts L W) hr
+  have := isIso_map_sigmaMap L W (Localization.inverts L W) hb
   have : IsIso (L.map s) := Localization.inverts L W s hs
   have : IsIso (L.map (Sigma.desc a) ≫ L.map s) := by rwa [← L.map_comp, h₁]
   have : IsIso (L.map (Sigma.desc a)) := IsIso.of_isIso_comp_right _ (L.map s)
@@ -108,7 +107,7 @@ include W in
 private theorem exists_map_ι_comp_eq {X : J → C} {Y : C} (φ : ∀ j, L.obj (X j) ⟶ L.obj Y) :
     ∃ ψ : L.obj (∐ X) ⟶ L.obj Y, ∀ j, L.map (Sigma.ι X j) ≫ ψ = φ j := by
   choose z hz using fun j ↦ Localization.exists_rightFraction L W (φ j)
-  have := isIso_map_sigmaMap L W fun j ↦ (z j).hs
+  have := isIso_map_sigmaMap L W (Localization.inverts L W) fun j ↦ (z j).hs
   refine ⟨inv (L.map (Limits.Sigma.map fun j ↦ (z j).s)) ≫ L.map (Sigma.desc fun j ↦ (z j).f),
     fun j ↦ ?_⟩
   have e : L.map (z j).s ≫ L.map (Sigma.ι X j) =
@@ -119,7 +118,7 @@ private theorem exists_map_ι_comp_eq {X : J → C} {Y : C} (φ : ∀ j, L.obj (
 
 include W in
 /-- **The localization functor sends a coproduct to a coproduct.** -/
-theorem nonempty_isColimit_map_sigma (X : J → C) :
+private theorem nonempty_isColimit_map_sigma (X : J → C) :
     Nonempty (IsColimit (Cofan.mk (L.obj (∐ X)) fun j ↦ L.map (Sigma.ι X j))) := by
   have := Localization.essSurj L W
   have hY (Y : D) (φ : ∀ j, L.obj (X j) ⟶ Y) :
