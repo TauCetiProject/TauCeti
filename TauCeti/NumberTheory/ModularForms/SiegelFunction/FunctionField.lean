@@ -14,6 +14,7 @@ import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Product
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.Order
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -792,10 +793,9 @@ private theorem exp_mul_exp_siegelPhase [NeZero N] :
     rw [← Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
       Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [siegelPhase]; ring
-  rw [← Complex.exp_pi_mul_I, ← Complex.exp_intCast_mul, ← Complex.exp_intCast_mul,
-    ← Complex.exp_add, ← Complex.exp_add, mul_div_assoc, mul_div_assoc, ← mul_add, ← add_div,
-    ← Int.cast_add, hsum, Int.cast_mul, Int.cast_sub, Int.cast_mul, Int.cast_mul, Int.cast_natCast]
+  simp only [← Complex.exp_pi_mul_I, ← Complex.exp_intCast_mul, ← Complex.exp_add]
   congr 1
+  rw [← add_div, ← mul_add, ← Int.cast_add, hsum]
   push_cast
   field_simp
   ring
@@ -830,23 +830,13 @@ theorem smul_siegelMeromorphicFunction_mem_modularFunctionField [NeZero N] :
 
 /-! ### The diagonal cyclotomic action on Siegel modular units -/
 
-/-- `ζ_{2N} = exp (πi / N)` is a primitive `2N`-th root of unity. -/
-private theorem isPrimitiveRoot_exp_pi_mul_I_div [NeZero N] :
-    IsPrimitiveRoot (cexp (π * I / N)) (2 * N) := by
-  convert Complex.isPrimitiveRoot_exp (2 * N) (NeZero.ne _) using 2
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  push_cast
-  field_simp
-
 /-- If a field embedding `σ` of `ℂ` sends `ζ_{2N} = exp (πi / N)` to `ζ_{2N}^d`, then `d` is prime
-to `2N`, since `σ` sends the primitive root `ζ_{2N}` to a primitive root. -/
+to `2N`: this is `IsPrimitiveRoot.isCoprime_of_map_eq_zpow` for the primitive `2N`-th root
+`ζ_{2N}`. -/
 private theorem isCoprime_two_mul_of_map_exp [NeZero N] {σ : ℂ →+* ℂ} {d : ℤ}
     (hσ : σ (cexp (π * I / N)) = cexp (π * I / N) ^ d) : IsCoprime d (2 * N) := by
-  have hζ := isPrimitiveRoot_exp_pi_mul_I_div (N := N)
-  have hζd : IsPrimitiveRoot (cexp (π * I / N) ^ d) (2 * N) :=
-    hσ ▸ hζ.map_of_injective σ.injective
-  rw [hζ.zpow_iff_gcd_eq_one (Nat.pos_of_ne_zero (NeZero.ne _))] at hζd
-  exact Int.isCoprime_iff_gcd_eq_one.mpr (by exact_mod_cast hζd)
+  exact_mod_cast (isPrimitiveRoot_exp_pi_mul_I_div (NeZero.ne N)).isCoprime_of_map_eq_zpow
+    σ.injective (by positivity [NeZero.pos N]) hσ
 
 /-- **The diagonal action on the phase.** If `σ` sends `ζ_{2N} = exp (πi / N)` to `ζ_{2N}^d`, it
 sends the phase `exp (πi K / N²)` of `(aᵢ, mᵢ)` to the phase of `((aᵢ₁, d aᵢ₂), mᵢ)`. Both are
@@ -862,24 +852,26 @@ private theorem map_exp_siegelPhase [NeZero N] {σ : ℂ →+* ℂ} {d : ℤ}
     exact Finset.sum_congr rfl fun i _ ↦ by simp only [Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_fin_one]; ring
   -- `d` is odd, since it is prime to `2N`.
-  obtain ⟨k, hk⟩ : Odd d := Int.not_even_iff_odd.mp fun he ↦ by
-    obtain ⟨u, v, huv⟩ :=
-      (isCoprime_two_mul_of_map_exp hσ).of_isCoprime_of_dvd_right (dvd_mul_right 2 (N : ℤ))
-    have h2 : (2 : ℤ) ∣ 1 :=
-      huv ▸ dvd_add (dvd_mul_of_dvd_right (even_iff_two_dvd.mp he) u) (dvd_mul_left 2 v)
-    norm_num at h2
-  have hexp (i : ι) : d * (m i * (N * (a i 0 / N + 1) - a i 1 * (1 + 2 * (a i 0 / N)))) =
+  obtain ⟨k, hk⟩ : Odd d := Int.isCoprime_two_right.mp
+    ((isCoprime_two_mul_of_map_exp hσ).of_isCoprime_of_dvd_right (dvd_mul_right 2 (N : ℤ)))
+  -- The two exponents of `ζ_{2N}` differ by a multiple of `2N`.
+  have hi (i : ι) : d * (m i * (N * (a i 0 / N + 1) - a i 1 * (1 + 2 * (a i 0 / N)))) =
       m i * (N * (![a i 0, d * a i 1] 0 / N + 1) -
         ![a i 0, d * a i 1] 1 * (1 + 2 * (![a i 0, d * a i 1] 0 / N))) +
-      2 * N * (k * (m i * (a i 0 / N + 1))) := by
+      2 * N * k * (m i * (a i 0 / N + 1)) := by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, hk]
     ring
+  have hexp : d * (∑ i ∈ s, m i * (N * (a i 0 / N + 1) - a i 1 * (1 + 2 * (a i 0 / N))) + q) =
+      ∑ i ∈ s, m i * (N * (![a i 0, d * a i 1] 0 / N + 1) -
+        ![a i 0, d * a i 1] 1 * (1 + 2 * (![a i 0, d * a i 1] 0 / N))) + d * q +
+      2 * N * (k * ∑ i ∈ s, m i * (a i 0 / N + 1)) := by
+    rw [mul_add, Finset.mul_sum _ _ d, Finset.sum_congr rfl fun i _ ↦ hi i,
+      Finset.sum_add_distrib, ← Finset.mul_sum]
+    ring
   have hζ : cexp (π * I / N) ^ (2 * N : ℤ) = 1 := by
-    exact_mod_cast isPrimitiveRoot_exp_pi_mul_I_div.pow_eq_one
-  rw [exp_siegelPhase_eq_zpow hq, exp_siegelPhase_eq_zpow hq', map_zpow₀, hσ, ← zpow_mul,
-    mul_add, Finset.mul_sum, Finset.sum_congr rfl fun i _ ↦ hexp i, Finset.sum_add_distrib,
-    ← Finset.mul_sum, add_right_comm, zpow_add₀ (Complex.exp_ne_zero _), zpow_mul, hζ, one_zpow,
-    mul_one]
+    exact_mod_cast (isPrimitiveRoot_exp_pi_mul_I_div (NeZero.ne N)).pow_eq_one
+  rw [exp_siegelPhase_eq_zpow hq, exp_siegelPhase_eq_zpow hq', map_zpow₀, hσ, ← zpow_mul, hexp,
+    zpow_add₀ (Complex.exp_ne_zero _), zpow_mul, hζ, one_zpow, mul_one]
 
 /-- A complex field embedding sending `ζ_N` to `ζ_N^d` sends the expansion of the two products of
 `g_{a/N}` to that of `g_{(a₁, d a₂)/N}`. -/
@@ -958,12 +950,9 @@ theorem coe_modularFunctionFieldDiagAction_siegelMeromorphicFunction [NeZero N]
   -- `e` is prime to `2N`, so some automorphism of `ℂ` sends `ζ_{2N}` to `ζ_{2N}^e`.
   have heN : IsCoprime e N :=
     isCoprime_comm.mp ((ZMod.isUnit_intCast_iff_isCoprime e N).mp (he ▸ d.isUnit))
-  have he2 : IsCoprime e 2 := by
-    obtain ⟨k, rfl⟩ := he'
-    exact ⟨1, -k, by ring⟩
   have he2N : IsCoprime e ((2 * N : ℕ) : ℤ) := by
     push_cast
-    exact he2.mul_right heN
+    exact (Int.isCoprime_two_right.mpr he').mul_right heN
   obtain ⟨σ, hσ⟩ := (ZMod.unitOfIsCoprime e he2N).exists_ringEquiv_apply_stdAddChar_one
   rw [ZMod.coe_unitOfIsCoprime, ← Int.cast_one, ZMod.stdAddChar_coe, ZMod.stdAddChar_coe] at hσ
   have hσ' : σ (cexp (π * I / N)) = cexp (π * I / N) ^ e := by
