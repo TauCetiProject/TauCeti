@@ -67,7 +67,7 @@ theorem mem_superhedgingPrices_iff :
     superhedgingPrices (0 : Measure Ω) ℱ X T f = Set.univ := by
   ext a
   simp only [mem_superhedgingPrices_iff, Set.mem_univ, iff_true]
-  exact ⟨0, fun _ ↦ stronglyMeasurable_const, by simp⟩
+  exact ⟨0, fun _ ↦ stronglyMeasurable_const, by simp [Filter.EventuallyLE]⟩
 
 /-- At horizon zero the superhedging prices are the almost sure upper bounds of the claim. -/
 @[simp] theorem superhedgingPrices_zero :
@@ -140,7 +140,7 @@ theorem mem_americanSuperhedgingPrices_iff {Z : ℕ → Ω → ℝ} :
     americanSuperhedgingPrices (0 : Measure Ω) ℱ X T Z = Set.univ := by
   ext a
   simp only [mem_americanSuperhedgingPrices_iff, Set.mem_univ, iff_true]
-  exact ⟨0, fun _ ↦ stronglyMeasurable_const, fun _ _ ↦ by simp⟩
+  exact ⟨0, fun _ ↦ stronglyMeasurable_const, fun _ _ ↦ by simp [Filter.EventuallyLE]⟩
 
 /-- At horizon zero the American superhedging prices are the almost sure upper bounds of the
 initial payoff. -/
