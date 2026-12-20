@@ -33,11 +33,13 @@ finite sums of pure tensors from the norms of `H¹` and `L²` of the factors.
 
 Smooth sections are dense in `H^s(M × N; V ⊠ W)`, so it suffices to approximate the class of one
 smooth section `w`. Take chart and frame data of `V` and `W` whose chart cutoffs `ψᵢ` and `φⱼ` add
-up to `1` on `M` and on `N`, and the product data of `V ⊠ W` built from them
-(`Bundle.Trivialization.cutoffPushforwardSchwartz_cutoffFrameCoeff_externalTensor_apply`). For
-these data `w` is the sum of its pieces `((χ fₐ) ∘ c) σₐ`, where `c` runs through the product
-charts, `χ = 1` on the support of the product cutoff, `fₐ` is a frame coefficient of `w` read in
-`c` and `σₐ` is a cut-off frame section of the product frame. The reading of the pieces in the
+up to `1` on `M` and on `N`, and the product data of `V ⊠ W` built from them, whose product
+cutoffs again add up to `1`
+(`OpenPartialHomeomorph.sum_cutoffPullback_prodEuclideanCutoff_one_apply`,
+`ContMDiffMap.prodEuclideanMul_prodEuclidean_symm_eq_one`). For these data `w` is the sum of its
+pieces `((χ fₐ) ∘ c) σₐ`, where `c` runs through the product charts, `χ = 1` on the support of the
+product cutoff, `fₐ` is a frame coefficient of `w` read in `c` and `σₐ` is a cut-off frame section
+of the product frame. The reading of the pieces in the
 given data is continuous in the Schwartz function `fₐ` (`TauCeti.sectionChartSobolevPullback`),
 and tensor products `g ⊗ h` of Schwartz functions span a dense subspace of the Schwartz space of
 `ℝⁿ⁺ᵐ = ℝⁿ × ℝᵐ` (`SchwartzMap.dense_span_prodSMul`). For `fₐ = g ⊗ h` and a product cutoff `χ` the
