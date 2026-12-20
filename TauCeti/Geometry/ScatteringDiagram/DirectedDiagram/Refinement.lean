@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Perturbation
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Refinement
-import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
 import TauCeti.Geometry.ScatteringDiagram.Path.WallCover
 
 /-!
