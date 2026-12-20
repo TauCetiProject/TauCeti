@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.GeneralLinear
 import Mathlib.Algebra.Algebra.Hom.Rat
@@ -16,6 +18,7 @@ import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.LinearAlgebra.Finsupp.Span
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.Group.Hom.Conj
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
@@ -36,6 +39,16 @@ algebra of functions on a set on which the invertible rational matrices act.
   matrix family over a commutative algebra generate the invariant polynomials in its entries.
 * `TauCeti.mem_of_forall_trace_mem_of_mem_adjoin_of_comp_eq`: the case of the algebra of functions
   on a set.
+* `Matrix.mem_adjoin_trace_of_map_eq`: the statement for invariance under rational matrices.
+* `Matrix.mem_adjoin_trace_of_smul_eq`: the statement for an action of `GL n k`.
+* `Matrix.mem_adjoin_trace_monoidHom_of_smul_eq`: the invariants of a representation of a monoid
+  are polynomials in the values of its character.
+* `Matrix.mem_adjoin_trace_freeGroup_of_smul_eq`: the invariants of a tuple of invertible matrices
+  and their inverses are polynomials in the traces of words.
+
+The last four theorems are about any matrices `Y h`, which need not form a multiplicative family.
+Their products are such a family, indexed by the free monoid. So each invariant polynomial in the
+entries of the `Y h` is a polynomial in the traces of their products.
 
 ## Implementation notes
 
@@ -49,14 +62,14 @@ factor-permutation matrices. Each cycle of a permutation contributes one trace o
 
 ## References
 
-* C. Procesi, *The invariant theory of n×n matrices*, Adv. Math. 19 (1976).
+* C. Procesi, *The invariant theory of `n × n` matrices*, Advances in Mathematics 19 (1976).
+* V. Lafforgue, *Chtoucas pour les groupes réductifs et paramétrisation de Langlands globale*,
+  J. Amer. Math. Soc. 31 (2018), 719–891, Remark 11.8.
 -/
 
 public section
 
 open Equiv Module
-
-open scoped Nat
 
 noncomputable section
 
@@ -89,6 +102,7 @@ private theorem trace_transpose_mul_conjugateTensor (g : GL (Fin n) ℚ) (X Y : 
   simp only [transpose_mul, transpose_kroneckerPower, transpose_transpose, Matrix.mul_assoc]
   rw [trace_mul_comm ((g⁻¹).val.kroneckerPower (Fin d)), Matrix.mul_assoc, Matrix.mul_assoc]
 
+open scoped Nat in
 /-- Suppose that conjugation preserves a subspace `U` of rational coefficient matrices, and that
 conjugation fixes `A` modulo `U`. Then `A` is congruent modulo `U` to a linear combination of
 factor-permutation matrices that conjugation fixes. -/
@@ -132,20 +146,20 @@ private theorem coeffFamily_apply (Y : H → Matrix (Fin n) (Fin n) A) (c : R) (
   rfl
 
 variable (Y : H → Matrix (Fin n) (Fin n) A) (θ : GL (Fin n) ℚ → A →ₐ[R] A)
-    (hθ : ∀ g h, (θ g).mapMatrix (Y h) = (algebraMap ℚ A).mapMatrix (g⁻¹).val * Y h *
-      (algebraMap ℚ A).mapMatrix g.val)
+    (hθ : ∀ g h, (Y h).map (θ g) =
+      (g⁻¹).val.map (algebraMap ℚ A) * Y h * g.val.map (algebraMap ℚ A))
 
 include hθ in
 /-- Conjugation of the coefficient matrix corresponds to the endomorphism `θ g`. -/
 private theorem coeff_action (c : R) (w : Fin d → H) (g : GL (Fin n) ℚ) (B : M) :
     coeffFamily Y c w (conjugateTensor g B) = θ g (coeffFamily Y c w B) := by
-  have hB : ((algebraMap ℚ A).mapMatrix B).map (θ g) = (algebraMap ℚ A).mapMatrix B :=
-    map_map_algebraMap (θ g).toRingHom.toRatAlgHom B
-  have hY (h : H) : (Y h).map (θ g) = (algebraMap ℚ A).mapMatrix (g⁻¹).val * Y h *
-      (algebraMap ℚ A).mapMatrix g.val := hθ g h
+  have hB : ((algebraMap ℚ A).mapMatrix B).map (θ g) = (algebraMap ℚ A).mapMatrix B := by
+    ext i j
+    exact RingHom.congr_fun (RingHom.ext_rat ((θ g : A →+* A).comp (algebraMap ℚ A))
+      (algebraMap ℚ A)) (B i j)
   rw [coeffFamily_apply, coeffFamily_apply, map_smul, AddMonoidHom.map_trace (θ g), Matrix.map_mul,
     map_kroneckerPi, hB]
-  simp only [conjugateTensor, hY, RingHom.mapMatrix_apply, Matrix.map_mul, map_kroneckerPower,
+  simp only [conjugateTensor, hθ, RingHom.mapMatrix_apply, Matrix.map_mul, map_kroneckerPower,
     kroneckerPi_mul]
   simp only [kroneckerPower_eq_kroneckerPi]
   congr 1
@@ -155,10 +169,13 @@ private theorem coeff_action (c : R) (w : Fin d → H) (g : GL (Fin n) ℚ) (B :
 /-- Every polynomial in the entries of `Y` is a finite sum of scaled tensor coefficients
 `coeffFamily Y c w B`. -/
 private theorem entries_mem (f : A)
-    (hf : f ∈ Algebra.adjoin R (Set.range fun t : H × Fin n × Fin n ↦ Y t.1 t.2.1 t.2.2)) :
+    (hf : f ∈ Algebra.adjoin R {a | ∃ h i j, a = Y h i j}) :
     f ∈ ⨆ b : Σ d : ℕ, R × (Fin d → H), (coeffFamily Y b.2.1 b.2.2).range := by
   let S := ⨆ b : Σ d : ℕ, R × (Fin d → H), (coeffFamily Y b.2.1 b.2.2).range
   let E := Set.range fun t : H × Fin n × Fin n ↦ Y t.1 t.2.1 t.2.2
+  have hE : {a | ∃ h i j, a = Y h i j} = E :=
+    Set.ext fun a ↦ by simp [E, Prod.exists, eq_comm]
+  rw [hE] at hf
   have prod (v : A) (hv : v ∈ Submonoid.closure E) :
       ∃ (d : ℕ) (w : Fin d → H) (i j : Fin d → Fin n), v = ∏ l, Y (w l) (i l) (j l) := by
     rw [← FreeMonoid.mrange_lift] at hv
@@ -236,10 +253,10 @@ they need not satisfy the laws of an action. -/
 theorem mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq [Mul H]
     (Y : H → Matrix (Fin n) (Fin n) A) (hm : ∀ a b, Y (a * b) = Y a * Y b)
     (θ : GL (Fin n) ℚ → A →ₐ[R] A)
-    (hθ : ∀ g h, (θ g).mapMatrix (Y h) = (algebraMap ℚ A).mapMatrix (g⁻¹).val * Y h *
-      (algebraMap ℚ A).mapMatrix g.val)
+    (hθ : ∀ g h, (Y h).map (θ g) =
+      (g⁻¹).val.map (algebraMap ℚ A) * Y h * g.val.map (algebraMap ℚ A))
     (S : Subalgebra R A) (ht : ∀ a, (Y a).trace ∈ S)
-    (f : A) (hf : f ∈ Algebra.adjoin R (Set.range fun t : H × Fin n × Fin n ↦ Y t.1 t.2.1 t.2.2))
+    (f : A) (hf : f ∈ Algebra.adjoin R {a | ∃ h i j, a = Y h i j})
     (hfix : ∀ g, θ g f = f) : f ∈ S := by
   classical
   obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.mp (entries_mem Y f hf)
@@ -278,19 +295,19 @@ theorem mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq [Mul H]
 end Algebra
 
 /-- **The first fundamental theorem for functions.**
-Let `k` be a field of characteristic zero, and let `S` be a subalgebra of the functions `X → k`
+Let `k` be a commutative `ℚ`-algebra, and let `S` be a subalgebra of the functions `X → k`
 that contains the trace of each member of the multiplicative matrix family `Y`. Then `S` contains
 each polynomial in the entries of `Y` that is invariant under the maps `act g` for the invertible
 rational matrices `g`. The maps `act g` must implement conjugation on `Y` as `hy` states; they need
 not satisfy the laws of an action. -/
-theorem mem_of_forall_trace_mem_of_mem_adjoin_of_comp_eq {k X H : Type*} [Field k] [CharZero k]
+theorem mem_of_forall_trace_mem_of_mem_adjoin_of_comp_eq {k X H : Type*} [CommRing k] [Algebra ℚ k]
     [Mul H] (Y : H → X → Matrix (Fin n) (Fin n) k)
     (hm : ∀ a b x, Y (a * b) x = Y a x * Y b x) (act : GL (Fin n) ℚ → X → X)
-    (hy : ∀ g w x, Y w (act g x) = (algebraMap ℚ k).mapMatrix (g⁻¹).val *
-      Y w x * (algebraMap ℚ k).mapMatrix g.val)
-    (S : Subalgebra k (X → k)) (ht : ∀ a, (fun x => (Y a x).trace) ∈ S)
-    (f : X → k) (hf : f ∈ Algebra.adjoin k (Set.range fun t : H × Fin n × Fin n =>
-      fun x => Y t.1 x t.2.1 t.2.2)) (hfix : ∀ g, f ∘ act g = f) : f ∈ S := by
+    (hy : ∀ g w x, Y w (act g x) =
+      (g⁻¹).val.map (algebraMap ℚ k) * Y w x * g.val.map (algebraMap ℚ k))
+    (S : Subalgebra k (X → k)) (ht : ∀ a, (fun x ↦ (Y a x).trace) ∈ S)
+    (f : X → k) (hf : f ∈ Algebra.adjoin k {a | ∃ h i j, a = fun x ↦ Y h x i j})
+    (hfix : ∀ g, f ∘ act g = f) : f ∈ S := by
   refine mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun h ↦ piRingEquiv.symm (Y h))
     (fun a b ↦ ?_) (fun g ↦ AlgHom.funLeft k (fun _ ↦ k) (act g)) (fun g h ↦ ?_) S (fun a ↦ ?_)
     f hf fun g ↦ funext fun x ↦ (AlgHom.funLeft_apply _ _ _).trans (congrFun (hfix g) x)
@@ -303,5 +320,118 @@ theorem mem_of_forall_trace_mem_of_mem_adjoin_of_comp_eq {k X H : Type*} [Field 
     simp [trace, Finset.sum_apply]
 
 end TauCeti
+
+namespace Matrix
+
+variable {n : ℕ} {H : Type*}
+
+/-- The matrix of `GeneralLinearGroup.map f g` is the image of the matrix `g` under `f`. -/
+private theorem val_map_eq_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (g : GL (Fin n) R) : (GeneralLinearGroup.map f g).val = g.val.map f := by
+  ext i j
+  rw [GeneralLinearGroup.map_apply, map_apply]
+
+/-- Let `σ` be a ring endomorphism that conjugates the matrices `ρ (of i)` by `c`. If homomorphisms
+from `F` are determined by their values on the elements `of i`, then `σ` conjugates each `ρ x`. -/
+private theorem map_eq_conj_of_forall_of {A F I : Type*} [CommRing A] [Monoid F] (of : I → F)
+    (hof : ∀ f f' : F →* Matrix (Fin n) (Fin n) A, (∀ i, f (of i) = f' (of i)) → f = f')
+    (ρ : F →* Matrix (Fin n) (Fin n) A) (σ : A →+* A) (c : GL (Fin n) A)
+    (h : ∀ i, (ρ (of i)).map σ = (c⁻¹).val * ρ (of i) * c.val) (x : F) :
+    (ρ x).map σ = (c⁻¹).val * ρ x * c.val := by
+  have e : (σ.mapMatrix (m := Fin n)).toMonoidHom.comp ρ = ρ.conj c⁻¹ := hof _ _ fun i ↦
+    (h i).trans (ρ.conj_inv_apply c (of i)).symm
+  exact (DFunLike.congr_fun e x).trans (ρ.conj_inv_apply c x)
+
+/-- **The first fundamental theorem for matrix invariants.** Let `Y h` be matrices
+over a commutative `R`-algebra `A`, where `R` is a commutative `ℚ`-algebra. For each invertible
+rational matrix `g` let `φ g` be an endomorphism of `A` that conjugates all `Y h` by `g`. If a
+polynomial in the entries of the `Y h` is fixed by all `φ g`, then it is a polynomial over
+`R` in the traces of the products of the matrices `Y h`. No compatibility of the maps
+`φ g` with products of matrices is assumed. -/
+theorem mem_adjoin_trace_of_map_eq {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [Algebra ℚ R] [Algebra ℚ A] [IsScalarTower ℚ R A]
+    (Y : H → Matrix (Fin n) (Fin n) A) (φ : GL (Fin n) ℚ → A →ₐ[R] A)
+    (hφ : ∀ g h, (Y h).map (φ g) =
+      (g⁻¹).val.map (algebraMap ℚ A) * Y h * g.val.map (algebraMap ℚ A))
+    {f : A} (hf : f ∈ Algebra.adjoin R {a | ∃ h i j, a = Y h i j}) (hfix : ∀ g, φ g f = f) :
+    f ∈ Algebra.adjoin R {a | ∃ l : List H, a = trace (l.map Y).prod} := by
+  -- The products of the `Y h` are a multiplicative family, indexed by the free monoid.
+  refine TauCeti.mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq (FreeMonoid.lift Y)
+    (map_mul _) φ (fun g w ↦ ?_) _ (fun w ↦ ?_) f (Algebra.adjoin_mono ?_ hf) hfix
+  · rw [← val_map_eq_map, ← val_map_eq_map, map_inv]
+    refine map_eq_conj_of_forall_of FreeMonoid.of (fun _ _ h ↦ FreeMonoid.hom_eq h)
+      (FreeMonoid.lift Y) (φ g) _ (fun h ↦ ?_) w
+    rw [FreeMonoid.lift_eval_of, ← map_inv, val_map_eq_map, val_map_eq_map]
+    exact hφ g h
+  · exact Algebra.subset_adjoin ⟨w.toList, congrArg trace (FreeMonoid.lift_apply Y w)⟩
+  · rintro _ ⟨h, i, j, rfl⟩
+    exact ⟨.of h, i, j, by rw [FreeMonoid.lift_eval_of]⟩
+
+/-- **The first fundamental theorem for matrix invariants** over a commutative `ℚ`-algebra `k`:
+the case of an action of `GL n k` by algebra automorphisms that conjugates the matrices `Y h`. -/
+theorem mem_adjoin_trace_of_smul_eq {k A : Type*} [CommRing k] [Algebra ℚ k] [CommRing A]
+    [Algebra k A] [MulSemiringAction (GL (Fin n) k) A] [SMulCommClass (GL (Fin n) k) k A]
+    (Y : H → Matrix (Fin n) (Fin n) A)
+    (hY : ∀ (g : GL (Fin n) k) h, (Y h).map (g • ·) =
+      (g⁻¹).val.map (algebraMap k A) * Y h * g.val.map (algebraMap k A))
+    {f : A} (hf : f ∈ Algebra.adjoin k {a | ∃ h i j, a = Y h i j})
+    (hfix : ∀ g : GL (Fin n) k, g • f = f) :
+    f ∈ Algebra.adjoin k {a | ∃ l : List H, a = trace (l.map Y).prod} := by
+  let : Algebra ℚ A := Algebra.compHom A (algebraMap ℚ k)
+  have : IsScalarTower ℚ k A := .of_algebraMap_eq fun _ ↦ rfl
+  let ψ := GeneralLinearGroup.map (n := Fin n) (algebraMap ℚ k)
+  refine mem_adjoin_trace_of_map_eq Y (fun g ↦ MulSemiringAction.toAlgHom k A (ψ g))
+    (fun g h ↦ ?_) hf fun g ↦ hfix (ψ g)
+  have e (g : GL (Fin n) ℚ) : (ψ g).val.map (algebraMap k A) = g.val.map (algebraMap ℚ A) := by
+    rw [val_map_eq_map]
+    ext i j
+    exact (IsScalarTower.algebraMap_apply ℚ k A _).symm
+  rw [← e, ← e, map_inv]
+  exact hY (ψ g) h
+
+/-- **Invariants of a representation are polynomials in its character.** Let `ρ` be a homomorphism
+from a monoid to the matrices over a `k`-algebra `A`, and let `GL n k` act on `A` such
+that it conjugates all `ρ γ`. Then each invariant polynomial in the entries of the `ρ γ` is a
+polynomial in the traces of the `ρ γ`. -/
+theorem mem_adjoin_trace_monoidHom_of_smul_eq {k A Γ : Type*} [CommRing k] [Algebra ℚ k]
+    [CommRing A] [Algebra k A] [MulSemiringAction (GL (Fin n) k) A]
+    [SMulCommClass (GL (Fin n) k) k A] [Monoid Γ] (ρ : Γ →* Matrix (Fin n) (Fin n) A)
+    (hρ : ∀ (g : GL (Fin n) k) γ, (ρ γ).map (g • ·) =
+      (g⁻¹).val.map (algebraMap k A) * ρ γ * g.val.map (algebraMap k A))
+    {f : A} (hf : f ∈ Algebra.adjoin k {a | ∃ γ i j, a = ρ γ i j})
+    (hfix : ∀ g : GL (Fin n) k, g • f = f) :
+    f ∈ Algebra.adjoin k (Set.range fun γ ↦ trace (ρ γ)) := by
+  refine Algebra.adjoin_mono ?_ (mem_adjoin_trace_of_smul_eq ρ hρ hf hfix)
+  rintro _ ⟨l, rfl⟩
+  refine ⟨l.prod, congrArg trace ?_⟩
+  simpa [Function.comp_def] using map_list_prod ρ l
+
+/-- **The first fundamental theorem for tuples of invertible matrices** over a commutative
+`ℚ`-algebra `k`. If `GL n k` acts on `A` and conjugates the invertible matrices `X i`, then each
+invariant polynomial in the entries of the `X i` and of their inverses is a polynomial in the traces
+of the words in the `X i` and their inverses. -/
+theorem mem_adjoin_trace_freeGroup_of_smul_eq {k A I : Type*} [CommRing k] [Algebra ℚ k]
+    [CommRing A] [Algebra k A] [MulSemiringAction (GL (Fin n) k) A]
+    [SMulCommClass (GL (Fin n) k) k A] (X : I → GL (Fin n) A)
+    (hX : ∀ (g : GL (Fin n) k) i, (X i).val.map (g • ·) =
+      (g⁻¹).val.map (algebraMap k A) * (X i).val * g.val.map (algebraMap k A))
+    {f : A} (hf : f ∈ Algebra.adjoin k
+      ({a | ∃ l i j, a = (X l).val i j} ∪ {a | ∃ l i j, a = (X l)⁻¹.val i j}))
+    (hfix : ∀ g : GL (Fin n) k, g • f = f) :
+    f ∈ Algebra.adjoin k (Set.range fun w : FreeGroup I ↦ trace (FreeGroup.lift X w).val) := by
+  refine mem_adjoin_trace_monoidHom_of_smul_eq ((Units.coeHom _).comp (FreeGroup.lift X))
+    (fun g w ↦ ?_) (Algebra.adjoin_mono ?_ hf) hfix
+  · rw [← val_map_eq_map, ← val_map_eq_map, map_inv]
+    refine map_eq_conj_of_forall_of FreeGroup.of FreeGroup.ext_hom _
+      (MulSemiringAction.toRingHom (GL (Fin n) k) A g) _ (fun i ↦ ?_) w
+    rw [MonoidHom.comp_apply, FreeGroup.lift_apply_of, Units.coeHom_apply, ← map_inv,
+      val_map_eq_map, val_map_eq_map]
+    exact hX g i
+  · rintro _ (⟨l, i, j, rfl⟩ | ⟨l, i, j, rfl⟩)
+    · exact ⟨FreeGroup.of l, i, j, by simp⟩
+    · exact ⟨(FreeGroup.of l)⁻¹, i, j, by
+        rw [MonoidHom.comp_apply, map_inv, FreeGroup.lift_apply_of, Units.coeHom_apply]⟩
+
+end Matrix
 
 end
