@@ -536,6 +536,13 @@ noncomputable def dualLineator : TwoSquare (actionLeft D' X) G G (actionLeft D X
   mateEquiv (actionLeftAdjunction (M := D') X Y) (actionLeftAdjunction (M := D) X Y)
     (lineator G Y)
 
+/-- Express the dual lineator as the mate of the lineator for the paired object. -/
+lemma dualLineator_eq_mateEquiv :
+    dualLineator G X Y =
+      mateEquiv (actionLeftAdjunction (M := D') X Y) (actionLeftAdjunction (M := D) X Y)
+        (lineator G Y) :=
+  (rfl)
+
 /-- The component of `dualLineator G X Y` at `e` is characterized by its image under `Y ⊴ₗ -`
 followed by the evaluation at `G.obj e`. -/
 lemma dualLineator_comp_actionPairingCounit (e : D') :
@@ -547,6 +554,7 @@ lemma dualLineator_comp_actionPairingCounit (e : D') :
   exact h
 
 /-- The lineator `μₗ G X e` has the component of `dualLineator G X Y` at `e` as a left inverse. -/
+@[reassoc, simp]
 lemma μₗ_comp_dualLineator_app (e : D') :
     μₗ G X e ≫ (dualLineator G X Y).app e = 𝟙 _ := by
   have key (r : G.obj (X ⊙ₗ e) ⟶ X ⊙ₗ G.obj e)
@@ -593,11 +601,10 @@ theorem isIso_linearityMate_iff [G.LaxLeftLinear C] (X Y : C) [ExactPairing X Y]
       rw [linearityMate_eq_mateEquiv_symm_app]
       exact Iff.rfl
   have h₂ : IsIso ((mateEquiv adj adj).symm (lineator G Y)) ↔ IsIso (dualLineator G X Y) := by
+    rw [dualLineator_eq_mateEquiv, key]
     refine ⟨fun h => ?_, fun h => ?_⟩
-    · rw [show dualLineator G X Y = _ from key]
-      infer_instance
-    · rw [show dualLineator G X Y = _ from key] at h
-      exact conjugateEquiv_of_iso (adj.comp p') (p.comp adj) _
+    · infer_instance
+    · exact conjugateEquiv_of_iso (adj.comp p') (p.comp adj) _
   have h₃ : IsIso (dualLineator G X Y) ↔ ∀ e : D', IsIso (μₗ G X e) := by
     have aux (e : D') (r : G.obj (X ⊙ₗ e) ⟶ X ⊙ₗ G.obj e) (hr : μₗ G X e ≫ r = 𝟙 _) :
         IsIso r ↔ IsIso (μₗ G X e) :=
