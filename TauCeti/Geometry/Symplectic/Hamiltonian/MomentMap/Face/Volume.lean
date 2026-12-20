@@ -377,10 +377,10 @@ theorem liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure_facetPolyhed
   let x₀' : StrongDual ℝ E := LinearMap.toContinuousLinearMap (μ x₀)
   have hνμ' (x : Z) : x₀' + (ν' x).comp g = LinearMap.toContinuousLinearMap (μ x) :=
     ContinuousLinearMap.ext fun v ↦ by
-      -- `hνμ` at `v`; the goal is the identity of values below, read through
-      -- `LinearMap.toContinuousLinearMap`.
       have hv : ν x (g v) = μ x v - μ x₀ v := LinearMap.congr_fun (hνμ x) v
-      exact (by rw [hv]; ring : μ x₀ v + ν x (g v) = μ x v)
+      -- `μ x` is a linear map on `E` only via the synonym `GroupLieAlgebra I G`, opaque to `simp`.
+      change μ x₀ v + ν x (g v) = μ x v
+      rw [hv]; ring
   -- Every point of `Z` lies on the facets in `s`.
   have hμs (x : Z) {j : ι} (hj : j ∈ s) : μ x (periodLatticeMap I G (u j)) = c j :=
     (Toric.mem_facetFace.1 x.property).2 j hj
