@@ -110,11 +110,17 @@ theorem cubeRootJ_smul (γ : SL(2, ℤ)) (τ : ℍ) :
   rw [cubeRootJ, cubeRootJ, coe_cubeRootJCharacter, show 8 = 2 * 4 from rfl]
   exact h
 
+private theorem slash_zero_eq_of_smul {G : ℍ → ℂ}
+    (hG : ∀ (γ : SL(2, ℤ)) (τ : ℍ), G (γ • τ) = (cubeRootJCharacter γ : ℂ) * G τ)
+    (γ : SL(2, ℤ)) : G ∣[(0 : ℤ)] γ = (cubeRootJCharacter γ : ℂ) • G := by
+  rw [SL_slash_zero]
+  ext τ
+  rw [hG, Pi.smul_apply, smul_eq_mul]
+
 /-- The transformation law as a weight-zero slash identity. -/
 theorem cubeRootJ_slash_zero (γ : SL(2, ℤ)) :
-    cubeRootJ ∣[(0 : ℤ)] γ = (cubeRootJCharacter γ : ℂ) • cubeRootJ := by
-  ext τ
-  rw [SL_slash_apply, neg_zero, zpow_zero, mul_one, cubeRootJ_smul, Pi.smul_apply, smul_eq_mul]
+    cubeRootJ ∣[(0 : ℤ)] γ = (cubeRootJCharacter γ : ℂ) • cubeRootJ :=
+  slash_zero_eq_of_smul cubeRootJ_smul γ
 
 /-- Every value of the character has cube one. -/
 @[simp]
@@ -335,28 +341,14 @@ private theorem evalAt_pow_of_summable_norm' {f : ℂ⟦X⟧} {b : ℂ}
       rw [pow_succ, evalAt_mul_of_summable_norm (summable_norm_coeff_pow_smul_pow' hf k) hf,
         evalAt_pow_of_summable_norm' hf k, pow_succ]
 
-private theorem summable_norm_qExpansion_E₄_smul_pow {q : ℂ} (hq : ‖q‖ < 1) :
-    Summable fun n : ℕ ↦ ‖coeff n (qExpansion 1 E₄) • q ^ n‖ := by
-  rw [← map_cubeRootJEisensteinSeries, ← summable_nat_add_iff 1]
-  have hs := ((TauCeti.summable_divisorSumSeries (K := ℂ) 3 hq).norm.mul_left
-    ‖(240 : ℂ)‖).comp_injective Nat.succ_injective
-  refine hs.congr fun n ↦ ?_
-  simp [coeff_map, coeff_cubeRootJEisensteinSeries, mul_assoc]
-
-private theorem summable_norm_partCountGenFun_smul_pow {q : ℂ} (hq : ‖q‖ < 1) :
-    Summable fun n : ℕ ↦ ‖coeff n (Nat.Partition.partCountGenFun (1 : ℂ)) • q ^ n‖ := by
-  have h := (TauCeti.hasSum_partitionGenFun_ofReal (x := ‖q‖) (by rwa [abs_norm])).summable
-  refine h.congr fun n ↦ ?_
-  simp [Nat.Partition.coeff_partCountGenFun]
-
 /-- At `q = exp (2 π i τ)`, the natural coefficients of the integral series sum to
 `E₄(τ) P(q)⁸`, where `P` is the partition generating function. -/
 theorem hasSum_cubeRootJCoeff (τ : ℍ) :
     HasSum (fun n : ℕ ↦ (cubeRootJCoeff n : ℂ) * qParam 1 τ ^ n)
       (E₄ τ * TauCeti.partitionGenFun (qParam 1 τ) ^ 8) := by
   have hq : ‖qParam 1 (τ : ℂ)‖ < 1 := by simpa using norm_qParam_lt_one 1 τ
-  have he := summable_norm_qExpansion_E₄_smul_pow hq
-  have hp := summable_norm_partCountGenFun_smul_pow hq
+  have he := summable_norm_coeff_qExpansion_E₄_smul_pow hq
+  have hp := TauCeti.summable_norm_coeff_partCountGenFun_smul_pow hq
   have hE : (qExpansion 1 E₄).evalAt (qParam 1 τ) = E₄ τ := by
     have h₁ := hasSum_evalAt_of_summable_norm he
     have h₂ := hasSum_qExpansion E₄ one_pos one_mem_strictPeriods_SL τ
@@ -400,7 +392,7 @@ theorem cubeRootJ_eq_mul_partitionGenFun (τ : ℍ) :
   ring
 
 /-- The natural coefficients sum to `q₃ · (E₄ / η⁸)` at `q = exp (2 π i τ)`. -/
-theorem hasSum_cubeRootJCoeff_mul_qParam_three (τ : ℍ) :
+theorem hasSum_cubeRootJCoeff_qParam_one (τ : ℍ) :
     HasSum (fun n : ℕ ↦ (cubeRootJCoeff n : ℂ) * qParam 1 τ ^ n)
       (qParam 3 τ * cubeRootJ τ) := by
   rw [cubeRootJ_eq_mul_partitionGenFun, ← mul_assoc, mul_inv_cancel₀ (qParam_ne_zero _), one_mul]
@@ -411,7 +403,7 @@ theorem hasSum_cubeRootJCoeff_mul_qParam_three (τ : ℍ) :
 theorem hasSum_cubeRootJCoeff_qParam_three (τ : ℍ) :
     HasSum (fun n : ℕ ↦ (cubeRootJCoeff n : ℂ) * qParam 3 τ ^ (-1 + 3 * (n : ℤ)))
       (cubeRootJ τ) := by
-  have h := (hasSum_cubeRootJCoeff_mul_qParam_three τ).mul_left (qParam 3 τ)⁻¹
+  have h := (hasSum_cubeRootJCoeff_qParam_one τ).mul_left (qParam 3 τ)⁻¹
   rw [← mul_assoc, inv_mul_cancel₀ (qParam_ne_zero _), one_mul] at h
   refine h.congr_fun fun n ↦ ?_
   rw [← TauCeti.Periodic.qParam_nat_mul_pow (m := 3) (h := 1) (by norm_num), Nat.cast_ofNat,
@@ -459,7 +451,7 @@ private theorem coeff_qExpansion_qParam_three_mul_cubeRootJ (n : ℕ) :
   · rw [cubeRootJQ3Series_coeff_eq_zero_of_not_dvd, Nat.cast_zero, zero_smul]
     rintro ⟨d, hd⟩
     exact hm ⟨d.toNat, show 3 * d.toNat = m by omega⟩
-  · refine (hasSum_cubeRootJCoeff_mul_qParam_three τ).congr_fun fun n ↦ ?_
+  · refine (hasSum_cubeRootJCoeff_qParam_one τ).congr_fun fun n ↦ ?_
     rw [Function.comp_apply, Nat.cast_mul, Nat.cast_ofNat, sub_eq_neg_add, cubeRootJQ3Series_coeff,
       smul_eq_mul, ← TauCeti.Periodic.qParam_nat_mul_pow (m := 3) (h := 1) (by norm_num),
       Nat.cast_ofNat, mul_one, pow_mul]
@@ -487,22 +479,6 @@ theorem isWeakForm_cubeRootJ_mul_discriminant :
 
 /-! ### Initial coefficients -/
 
-private theorem card_partition_two : Fintype.card (Nat.Partition 2) = 2 := by
-  have h := Nat.Partition.mul_card_eq_sum_sigma 2
-  rw [Finset.sum_Icc_succ_top (by norm_num), Finset.Icc_self, Finset.sum_singleton] at h
-  simp [Fintype.card_unique, ArithmeticFunction.sigma_one_apply,
-    Nat.Prime.sum_divisors Nat.prime_two] at h
-  omega
-
-private theorem card_partition_three : Fintype.card (Nat.Partition 3) = 3 := by
-  have h := Nat.Partition.mul_card_eq_sum_sigma 3
-  rw [Finset.sum_Icc_succ_top (by norm_num), Finset.sum_Icc_succ_top (by norm_num),
-    Finset.Icc_self, Finset.sum_singleton] at h
-  simp [Fintype.card_unique, ArithmeticFunction.sigma_one_apply,
-    Nat.Prime.sum_divisors Nat.prime_two, Nat.Prime.sum_divisors Nat.prime_three,
-    card_partition_two] at h
-  omega
-
 @[simp] theorem cubeRootJCoeff_zero : cubeRootJCoeff 0 = 1 := by
   norm_num [cubeRootJCoeff, cubeRootJIntegralSeries, cubeRootJEisensteinSeries, pow_succ,
     PowerSeries.coeff_mul, Finset.Nat.antidiagonal_succ, Nat.Partition.coeff_partCountGenFun,
@@ -516,14 +492,14 @@ private theorem card_partition_three : Fintype.card (Nat.Partition 3) = 3 := by
 @[simp] theorem cubeRootJCoeff_two : cubeRootJCoeff 2 = 4124 := by
   norm_num [cubeRootJCoeff, cubeRootJIntegralSeries, cubeRootJEisensteinSeries, pow_succ,
     PowerSeries.coeff_mul, Finset.Nat.antidiagonal_succ, Nat.Partition.coeff_partCountGenFun,
-    TauCeti.coeff_divisorSumSeries, Fintype.card_unique, card_partition_two,
+    TauCeti.coeff_divisorSumSeries, Fintype.card_unique, Nat.Partition.card_two,
     ArithmeticFunction.sigma_apply, Nat.prime_two.divisors]
 
 @[simp] theorem cubeRootJCoeff_three : cubeRootJCoeff 3 = 34752 := by
   norm_num [cubeRootJCoeff, cubeRootJIntegralSeries, cubeRootJEisensteinSeries, pow_succ,
     PowerSeries.coeff_mul, Finset.Nat.antidiagonal_succ, Nat.Partition.coeff_partCountGenFun,
-    TauCeti.coeff_divisorSumSeries, Fintype.card_unique, card_partition_two,
-    card_partition_three, ArithmeticFunction.sigma_apply, Nat.prime_two.divisors,
+    TauCeti.coeff_divisorSumSeries, Fintype.card_unique, Nat.Partition.card_two,
+    Nat.Partition.card_three, ArithmeticFunction.sigma_apply, Nat.prime_two.divisors,
     Nat.prime_three.divisors]
 
 /-- The leading coefficient in the cubic coordinate `q₃` is one. -/
@@ -543,12 +519,6 @@ private theorem card_partition_three : Fintype.card (Nat.Partition 3) = 3 := by
   simpa using cubeRootJQ3Series_coeff 3
 
 /-! ### Uniqueness -/
-
-private theorem slash_zero_eq_of_smul {G : ℍ → ℂ}
-    (hG : ∀ (γ : SL(2, ℤ)) (τ : ℍ), G (γ • τ) = (cubeRootJCharacter γ : ℂ) * G τ)
-    (γ : SL(2, ℤ)) : G ∣[(0 : ℤ)] γ = (cubeRootJCharacter γ : ℂ) • G := by
-  ext τ
-  rw [SL_slash_apply, neg_zero, zpow_zero, mul_one, hG, Pi.smul_apply, smul_eq_mul]
 
 /-- A holomorphic function with the same `SL(2, ℤ)` character as `E₄ / η⁸`, whose difference from
 `E₄ / η⁸` is bounded at `i∞`, is equal to `E₄ / η⁸`. -/

@@ -44,6 +44,8 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
 * `TauCeti.ModularForm.qExpansion_E₄_eq`, `TauCeti.ModularForm.qExpansion_E₆_eq`: the
   `q`-expansions `E₄ = 1 + 240 ∑ σ₃(n) qⁿ` and `E₆ = 1 - 504 ∑ σ₅(n) qⁿ`, as images of integral
   power series.
+* `TauCeti.ModularForm.summable_norm_coeff_qExpansion_E₄_smul_pow`: the `q`-expansion of `E₄`
+  is absolutely summable on the open unit disc.
 * `TauCeti.ModularForm.E_apply_eq_divisorSumAt`, `TauCeti.ModularForm.E₄_apply_eq_divisorSumAt`,
   `TauCeti.ModularForm.E₆_apply_eq_divisorSumAt`: the values `E_k(z) = 1 - (2k / B_k) s_{k-1}(q)`,
   `E₄(z) = 1 + 240 s₃(q)` and `E₆(z) = 1 - 504 s₅(q)` at `q = e^(2π i z)`.
@@ -165,6 +167,17 @@ theorem E₄_qExpansion_coeff_three : (qExpansion 1 E₄).coeff 3 = 6720 := by
 theorem E₄_qExpansion_coeff_of_ne_zero {m : ℕ} (hm : m ≠ 0) :
     (qExpansion 1 E₄).coeff m = 240 * σ 3 m := by
   norm_num [E_qExpansion_coeff _ ⟨2, rfl⟩, hm, bernoulli_four]
+
+/-- For `‖q‖ < 1` the `q`-expansion of `E₄` is absolutely summable at `q`. -/
+theorem summable_norm_coeff_qExpansion_E₄_smul_pow {q : ℂ} (hq : ‖q‖ < 1) :
+    Summable fun n : ℕ ↦ ‖(qExpansion 1 E₄).coeff n • q ^ n‖ := by
+  rw [← summable_nat_add_iff 1]
+  have hs := ((TauCeti.summable_divisorSumSeries (K := ℂ) 3 hq).norm.mul_left
+    ‖(240 : ℂ)‖).comp_injective Nat.succ_injective
+  refine hs.congr fun n ↦ ?_
+  rw [Function.comp_apply, E₄_qExpansion_coeff_of_ne_zero n.succ_ne_zero, smul_eq_mul, norm_mul,
+    norm_mul, norm_mul]
+  simp [mul_assoc]
 
 /-- **The `q`-expansion of `E₄` has integer coefficients.** -/
 theorem exists_E₄_qExpansion_coeff_eq_intCast (n : ℕ) :
