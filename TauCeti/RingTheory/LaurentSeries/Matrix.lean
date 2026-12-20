@@ -11,7 +11,8 @@ public import TauCeti.RingTheory.LaurentSeries.Rescale
 /-!
 # Constant matrices over Laurent series
 
-Entrywise rescaling fixes the image of a matrix over the coefficient field.
+Entrywise rescaling fixes constant matrices over a commutative semiring.
+The scalar inclusion through power series agrees with the Hahn series constant map.
 -/
 
 public section
@@ -19,17 +20,17 @@ public section
 open scoped LaurentSeries
 open TauCeti.LaurentSeries
 
-variable {ι κ K : Type*} [Field K]
+variable {ι κ K : Type*} [CommSemiring K]
 
-/-- Mapping a constant matrix into Laurent series is entrywise constant inclusion. -/
-theorem Matrix.map_algebraMap_eq_map_C (M : Matrix ι κ K) :
-    M.map (algebraMap K K⸨X⸩) = M.map HahnSeries.C :=
-  Matrix.ext fun i j ↦ _root_.LaurentSeries.algebraMap_apply K (M i j)
+/-- The Laurent series algebra map factors through power series and agrees with the constant
+Hahn series map. This equality reconciles the two algebra structures. -/
+theorem TauCeti.LaurentSeries.algebraMap_eq_C : algebraMap K K⸨X⸩ = HahnSeries.C := by
+  ext x : 1
+  simp [HahnSeries.algebraMap_apply']
 
 /-- Rescaling fixes constant matrices. -/
 @[simp↓] theorem Matrix.map_rescale_map_algebraMap (q : Kˣ) (M : Matrix ι κ K) :
     (M.map (algebraMap K K⸨X⸩)).map (rescale q) = M.map (algebraMap K K⸨X⸩) :=
   Matrix.ext fun i j ↦ by
-    -- The Hahn series scalar action differs definitionally from the algebra action.
-    simp only [Matrix.map_apply, _root_.LaurentSeries.algebraMap_apply, HahnSeries.C_apply,
-      rescale_single, zpow_zero, Units.val_one, one_mul]
+    simp only [Matrix.map_apply, algebraMap_eq_C, HahnSeries.C_apply, rescale_single, zpow_zero,
+      Units.val_one, one_mul]

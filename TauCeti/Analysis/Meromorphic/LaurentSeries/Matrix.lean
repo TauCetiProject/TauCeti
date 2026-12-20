@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Basic
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
+public import TauCeti.LinearAlgebra.Matrix.LDU
 import Mathlib.LinearAlgebra.Finsupp.LSum
 import TauCeti.RingTheory.LaurentSeries.Basic
 
@@ -79,6 +80,19 @@ open Matrix (meromorphicLaurentCoeff meromorphicLaurentCoeff_apply
   meromorphicLaurentCoeff_injective meromorphicLaurentCoeff_sum)
 
 namespace TauCeti.meromorphicGerms
+
+/-- A matrix of meromorphic germs is block upper unitriangular if and only if its entrywise
+Laurent expansion at zero is. -/
+@[simp]
+theorem blockUnitriangular_map_laurentSeries_iff {𝕜 ι : Type*} [NontriviallyNormedField 𝕜]
+    [DecidableEq ι] {μ : ι → ℤ}
+    {M : Matrix ι ι (meromorphicGerms 𝕜 0)} :
+    (M.map (laurentSeries 0)).BlockUnitriangular μ ↔ M.BlockUnitriangular μ := by
+  have hinj : Function.Injective (laurentSeries (0 : 𝕜)) := laurentSeries_injective
+  simp only [Matrix.blockUnitriangular_iff, Matrix.BlockTriangular, Matrix.map_apply,
+    ← Matrix.map_one (laurentSeries (0 : 𝕜)) (map_zero _) (map_one _),
+    map_eq_zero_iff (laurentSeries (0 : 𝕜)) hinj, hinj.eq_iff]
+
 
 variable {K m n : Type*} [NontriviallyNormedField K]
 

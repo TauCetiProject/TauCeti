@@ -160,10 +160,9 @@ theorem IsBirkhoffGuenther.conj_levi [Fintype ι] [DecidableEq ι] {μ : ι → 
     IsBirkhoffGuenther μ (D.val * C * D⁻¹.val)
       (D.val.map (algebraMap 𝕜 K) * A * D⁻¹.val.map (algebraMap 𝕜 K)) := by
   have hD_bt : (D.val.map (algebraMap 𝕜 K)).BlockTriangular μ :=
-    (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hD)).map _
+    (blockTriangular_of_mem_leviSubgroup hD).map _
   have hDi_bt : (D⁻¹.val.map (algebraMap 𝕜 K)).BlockTriangular μ :=
-    (mem_blockTriangularGroup_iff.mp
-      (leviSubgroup_le_blockTriangularGroup ((leviSubgroup μ 𝕜).inv_mem hD))).map _
+    (blockTriangular_of_mem_leviSubgroup ((leviSubgroup μ 𝕜).inv_mem hD)).map _
   have hD_off : ∀ i j, μ i ≠ μ j → D.val i j = 0 := (mem_leviSubgroup μ).mp hD
   have hDi_off : ∀ i j, μ i ≠ μ j → D⁻¹.val i j = 0 :=
     (mem_leviSubgroup μ).mp ((leviSubgroup μ 𝕜).inv_mem hD)
@@ -402,17 +401,13 @@ variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] [Decidabl
 
 local notation "K" => meromorphicGerms 𝕜 0
 
-private theorem blockTriangular_scaleRowsBySlope_of_mem_leviSubgroup {μ : ι → ℤ} {C : GL ι 𝕜}
-    (hC : C ∈ leviSubgroup μ 𝕜) : (scaleRowsBySlope μ C.val).BlockTriangular μ :=
-  blockTriangular_scaleRowsBySlope μ
-    (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC))
-
 private theorem blockTriangular_scaleRowsBySlope_add {μ : ι → ℤ} {C : GL ι 𝕜}
     (hC : C ∈ leviSubgroup μ 𝕜) {U : Matrix ι ι K} (hU : U.StrictBlockTriangular μ) :
     (scaleRowsBySlope μ C.val + U).BlockTriangular μ ∧
       ∀ i j, μ i = μ j →
         (scaleRowsBySlope μ C.val + U) i j = scaleRowsBySlope μ C.val i j :=
-  ⟨(blockTriangular_scaleRowsBySlope_of_mem_leviSubgroup hC).add hU.blockTriangular,
+  ⟨(blockTriangular_scaleRowsBySlope μ (blockTriangular_of_mem_leviSubgroup hC)).add
+      hU.blockTriangular,
     fun _ _ h ↦ by rw [Matrix.add_apply, hU h.ge, add_zero]⟩
 
 omit [DecidableEq ι] in
@@ -612,7 +607,8 @@ private theorem exists_birkhoffGuenther_upto [CompleteSpace 𝕜] (q : 𝕜ˣ) (
       fun _ _ _ _ _ ↦ by simp, fun i j hij ↦ ?_⟩
     rw [Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul, add_zero, Matrix.mul_one]
     rcases hij.lt_or_eq with hlt | heq
-    · rw [hA_tri (by omega), (blockTriangular_scaleRowsBySlope_of_mem_leviSubgroup hC) (by omega)]
+    · rw [hA_tri (by omega),
+      (blockTriangular_scaleRowsBySlope μ (blockTriangular_of_mem_leviSubgroup hC)) (by omega)]
     · exact hA_diag i j (by omega)
   | succ N ih =>
     obtain ⟨G, U, hG_uni, hU_tri, hU_bg, h_eq⟩ := ih

@@ -306,6 +306,36 @@ theorem blockTriangular_of_mem_leviSubgroup [LinearOrder α] {g : GL n R}
   mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hg)
 
 variable {τ} in
+/-- Conjugating by a block triangular unit preserves block triangularity. -/
+theorem blockTriangular_conj [LinearOrder α] {d : GL n R} (hd : d ∈ blockTriangularGroup R τ)
+    {A : Matrix n n R} (hA : A.BlockTriangular τ) :
+    (d.val * A * d⁻¹.val).BlockTriangular τ :=
+  ((mem_blockTriangularGroup_iff.mp hd).mul hA).mul
+    (mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R τ).inv_mem hd))
+
+variable {τ} in
+/-- A Levi change of basis after a coefficient map preserves block triangularity. -/
+theorem blockTriangular_conj_of_mem_leviSubgroup {S : Type*} [CommRing S] [LinearOrder α]
+    (f : R →+* S) {d : GL n R} (hd : d ∈ leviSubgroup τ R)
+    {A : Matrix n n S} (hA : A.BlockTriangular τ) :
+    (d.val.map f * A * d⁻¹.val.map f).BlockTriangular τ := by
+  have h : d.map f ∈ blockTriangularGroup S τ :=
+    mem_blockTriangularGroup_iff.mpr ((blockTriangular_of_mem_leviSubgroup hd).map _)
+  simpa only [← map_inv, Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply]
+    using blockTriangular_conj h hA
+
+variable {τ} in
+/-- A Levi change of basis after a coefficient map preserves block unitriangularity. -/
+theorem blockUnitriangular_conj_of_mem_leviSubgroup {S : Type*} [CommRing S] [LinearOrder α]
+    (f : R →+* S) {d : GL n R} (hd : d ∈ leviSubgroup τ R)
+    {A : Matrix n n S} (hA : A.BlockUnitriangular τ) :
+    (d.val.map f * A * d⁻¹.val.map f).BlockUnitriangular τ := by
+  have h : d.map f ∈ blockTriangularGroup S τ :=
+    mem_blockTriangularGroup_iff.mpr ((blockTriangular_of_mem_leviSubgroup hd).map _)
+  simpa only [← map_inv, Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply]
+    using blockUnitriangular_conj h hA
+
+variable {τ} in
 /-- Taking the block diagonal part fixes a Levi element. -/
 theorem blockDiagonalPart_eq_self_of_mem_leviSubgroup [DecidableEq α] {g : GL n R}
     (hg : g ∈ leviSubgroup τ R) : g.val.blockDiagonalPart τ = g.val := by
