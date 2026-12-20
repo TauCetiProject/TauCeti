@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Topology.MetricSpace.PiNat
+import TauCeti.MeasureTheory.Constructions.PiNat
 import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Nat
 import TauCeti.Probability.Kernel.IonescuTulcea.Maps
 
@@ -92,8 +93,7 @@ theorem rayAddress_zero (r : ℕ → ℕ) : rayAddress r 0 = [] := by
 
 theorem rayAddress_succ (r : ℕ → ℕ) (n : ℕ) :
     rayAddress r (n + 1) = rayAddress r n ++ [r n + 1] := by
-  rw [rayAddress, List.ofFn_succ', List.concat_eq_append]
-  rfl
+  simp only [rayAddress, List.ofFn_succ', List.concat_eq_append, Fin.val_castSucc, Fin.val_last]
 
 /-- The earlier addresses along a ray are the prefixes of the later ones. -/
 theorem take_rayAddress (r : ℕ → ℕ) (h : m ≤ n) : (rayAddress r n).take m = rayAddress r m := by
@@ -105,7 +105,7 @@ theorem rayAddress_eq_rayAddress_iff : rayAddress r n = rayAddress s n ↔ ∀ i
 
 /-! ### Cylinders of rays -/
 
-/-- The rays through the address `u`. This is empty when `u` contains the letter zero. -/
+/-- The rays through the address `u`. This is empty exactly when `u` contains the letter zero. -/
 def rayCylinder (u : List ℕ) : Set (ℕ → ℕ) :=
   {r | rayAddress r u.length = u}
 
@@ -123,12 +123,27 @@ theorem rayCylinder_nil : rayCylinder [] = univ := by
   ext r
   simp [mem_rayCylinder]
 
+@[simp]
+theorem mem_rayCylinder_rayAddress (r : ℕ → ℕ) (n : ℕ) : r ∈ rayCylinder (rayAddress r n) := by
+  rw [mem_rayCylinder, length_rayAddress]
+
 theorem rayCylinder_eq_empty_of_zero_mem (h : 0 ∈ u) : rayCylinder u = ∅ := by
   refine eq_empty_of_forall_notMem fun r hr ↦ ?_
   rw [mem_rayCylinder] at hr
   rw [← hr, rayAddress, List.mem_ofFn'] at h
   obtain ⟨i, hi⟩ := h
   exact Nat.succ_ne_zero _ hi
+
+/-- The cylinder of `u` is empty exactly when `u` contains the letter zero. -/
+theorem rayCylinder_eq_empty_iff : rayCylinder u = ∅ ↔ 0 ∈ u := by
+  refine ⟨fun h ↦ by_contra fun h0 ↦ ?_, rayCylinder_eq_empty_of_zero_mem⟩
+  -- Otherwise the ray reading the letters of `u`, decreased by one, lies in the cylinder.
+  refine (eq_empty_iff_forall_notMem.1 h) (fun i ↦ if hi : i < u.length then u[i] - 1 else 0) ?_
+  rw [mem_rayCylinder_iff_getElem]
+  intro i hi
+  have : u[i] ≠ 0 := fun h ↦ h0 (h ▸ List.getElem_mem hi)
+  simp only [dite_eq_left hi]
+  omega
 
 /-- Mathlib's cylinder `PiNat.cylinder r n` of the sequences agreeing with `r` below `n` is the
 cylinder of the address of generation `n` along `r`. -/
@@ -182,6 +197,8 @@ theorem measurableSet_rayCylinder (u : List ℕ) : MeasurableSet (rayCylinder u)
   exact MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun _ ↦
     ((measurable_pi_apply i).add_const 1) (measurableSet_singleton _)
 
+/-- The ray cylinders are closed under nonempty intersection: two cylinders that meet are nested,
+so their intersection is the cylinder of the longer address. -/
 theorem isPiSystem_rayCylinder : IsPiSystem (range rayCylinder) := by
   rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩ ⟨r, hu, hv⟩
   rcases le_total u.length v.length with h | h
@@ -196,26 +213,13 @@ theorem measurableSpace_pi_eq_generateFrom_rayCylinder :
       MeasurableSpace.generateFrom (range rayCylinder) := by
   refine le_antisymm (MeasurableSpace.comap_id.symm.trans_le (Measurable.comap_le ?_))
     (MeasurableSpace.generateFrom_le ?_)
-  · let : MeasurableSpace (ℕ → ℕ) := MeasurableSpace.generateFrom (range rayCylinder)
-    refine measurable_pi_iff.mpr fun k ↦ measurable_to_countable' fun m ↦ ?_
-    -- The rays with slot `m` at `k` are those through some address of length `k + 1` ending in
-    -- the letter `m + 1`.
-    have : (fun r : ℕ → ℕ ↦ r k) ⁻¹' {m} = ⋃ w : Fin k → ℕ,
-        rayCylinder (rayAddress (fun i ↦ if h : i < k then w ⟨i, h⟩ else m) (k + 1)) := by
-      ext r
-      simp only [mem_preimage, mem_singleton_iff, mem_iUnion, rayCylinder_rayAddress,
-        PiNat.mem_cylinder_iff]
-      constructor
-      · rintro rfl
-        refine ⟨fun i ↦ r i, fun i hi ↦ ?_⟩
-        rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
-        · simp [hi]
-        · simp
-      · rintro ⟨w, hw⟩
-        simpa using hw k k.lt_succ_self
-    simp only [id_eq]
-    rw [this]
-    exact MeasurableSet.iUnion fun w ↦ MeasurableSpace.measurableSet_generateFrom ⟨_, rfl⟩
+  · -- Every Baire-space cylinder is a ray cylinder.
+    exact @PiNat.measurable_of_measurableSet_inter_preimage_cylinder _
+      (MeasurableSpace.generateFrom (range rayCylinder)) univ id 0
+      (fun w n ↦ by
+        rw [univ_inter, preimage_id, ← rayCylinder_rayAddress]
+        exact MeasurableSpace.measurableSet_generateFrom ⟨_, rfl⟩)
+      (fun _ h ↦ absurd (mem_univ _) h)
   · rintro _ ⟨u, rfl⟩
     exact measurableSet_rayCylinder u
 
@@ -311,21 +315,6 @@ private theorem prefixAddress_succ (n : ℕ) (w : Finset.Iic (n + 1) → ℕ) :
   -- `frestrictLe₂` only restricts the domain, so the first `n + 1` letters agree.
   rfl
 
-/-- Gluing a prefix through time `n` and a last slot, then splitting again, gives them back. -/
-private theorem IicProdSucc_split (n : ℕ) (v : Finset.Iic n → ℕ) (j : ℕ) :
-    Preorder.frestrictLe₂ (π := fun _ ↦ ℕ) n.le_succ
-        (MeasurableEquiv.IicProdSucc (X := fun _ ↦ ℕ) n (v, j)) = v ∧
-      MeasurableEquiv.IicProdSucc (X := fun _ ↦ ℕ) n (v, j)
-        ⟨n + 1, Finset.mem_Iic.2 le_rfl⟩ = j := by
-  have := (MeasurableEquiv.IicProdSucc (X := fun _ ↦ ℕ) n).symm_apply_apply (v, j)
-  rw [MeasurableEquiv.coe_IicProdSucc_symm] at this
-  exact Prod.ext_iff.mp this
-
-private theorem tsum_prefix_succ (n : ℕ) (F : (Finset.Iic (n + 1) → ℕ) → ℝ≥0∞) :
-    ∑' w, F w = ∑' v, ∑' j, F (MeasurableEquiv.IicProdSucc (X := fun _ ↦ ℕ) n (v, j)) := by
-  rw [← (MeasurableEquiv.IicProdSucc (X := fun _ ↦ ℕ) n).toEquiv.tsum_eq F]
-  exact tsum_prod (f := fun v j ↦ F (MeasurableEquiv.IicProdSucc (X := fun _ ↦ ℕ) n (v, j)))
-
 /-- The unnormalized law of the prefix through time `n`: each prefix carries the mass of its
 address. -/
 private def prefixMass (f : List ℕ → ℝ≥0∞) (n : ℕ) : Measure (Finset.Iic n → ℕ) :=
@@ -345,17 +334,17 @@ private theorem map_prefixMass_succ (hf : IsRayFlow f) (n : ℕ) :
       prefixMass f n := by
   ext S hS
   rw [Measure.map_apply (Preorder.measurable_frestrictLe₂ (X := fun _ ↦ ℕ) _) hS, prefixMass_apply,
-    prefixMass_apply, tsum_prefix_succ]
+    prefixMass_apply, MeasurableEquiv.tsum_IicProdSucc (X := fun _ ↦ ℕ)]
   refine tsum_congr fun v ↦ ?_
-  have hsplit (j : ℕ) := IicProdSucc_split n v j
   by_cases hv : v ∈ S
   · rw [indicator_of_mem hv, hf.apply_eq_tsum (prefixAddress n v)]
     refine tsum_congr fun j ↦ ?_
-    rw [indicator_of_mem (by rw [mem_preimage, (hsplit j).left]; exact hv), prefixAddress_succ,
-      (hsplit j).left, (hsplit j).right]
+    rw [indicator_of_mem (by rwa [mem_preimage, MeasurableEquiv.frestrictLe₂_IicProdSucc]),
+      prefixAddress_succ, MeasurableEquiv.frestrictLe₂_IicProdSucc,
+      MeasurableEquiv.IicProdSucc_apply_last]
   · rw [indicator_of_notMem hv]
     exact tsum_eq_zero_iff.2 fun j ↦
-      indicator_of_notMem (by rw [mem_preimage, (hsplit j).left]; exact hv) _
+      indicator_of_notMem (by rwa [mem_preimage, MeasurableEquiv.frestrictLe₂_IicProdSucc]) _
 
 /-- The total mass of the prefixes through time `n` is the mass of the root. -/
 private theorem prefixMass_univ (hf : IsRayFlow f) (n : ℕ) : prefixMass f n univ = f [] := by

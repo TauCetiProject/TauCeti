@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.IonescuTulcea.Maps
+public import Mathlib.Topology.Algebra.InfiniteSum.Order
 
 /-!
 # Splitting off the last coordinate of a prefix
@@ -39,6 +40,27 @@ theorem coe_IicProdSucc (n : ℕ) :
 theorem coe_IicProdSucc_symm (n : ℕ) :
     ⇑(IicProdSucc (X := X) n).symm =
       fun x ↦ (frestrictLe₂ n.le_succ x, x ⟨n + 1, mem_Iic.2 le_rfl⟩) := (rfl)
+
+/-- The prefix through time `n` of a glued prefix is the prefix it was glued from. -/
+@[simp]
+theorem frestrictLe₂_IicProdSucc (n : ℕ) (p : ((i : Iic n) → X i) × X (n + 1)) :
+    frestrictLe₂ n.le_succ (IicProdSucc n p) = p.1 :=
+  congrArg Prod.fst ((IicProdSucc n).symm_apply_apply p)
+
+/-- The last coordinate of a glued prefix is the coordinate it was glued from. -/
+@[simp]
+theorem IicProdSucc_apply_last (n : ℕ) (p : ((i : Iic n) → X i) × X (n + 1)) :
+    IicProdSucc n p ⟨n + 1, mem_Iic.2 le_rfl⟩ = p.2 :=
+  congrArg Prod.snd ((IicProdSucc n).symm_apply_apply p)
+
+/-- A sum over prefixes through time `n + 1`, valued in a complete lattice such as `ℝ≥0∞`, is an
+iterated sum over the prefixes through time `n` and the last coordinate. -/
+theorem tsum_IicProdSucc {α : Type*} [AddCommMonoid α] [CompleteLattice α]
+    [CanonicallyOrderedAdd α] [TopologicalSpace α] [SupConvergenceClass α] [ContinuousAdd α]
+    [T3Space α] (n : ℕ) (F : ((i : Iic (n + 1)) → X i) → α) :
+    ∑' x, F x = ∑' v, ∑' j, F (IicProdSucc n (v, j)) := by
+  rw [← (IicProdSucc (X := X) n).toEquiv.tsum_eq F]
+  exact tsum_prod' (f := fun p ↦ F (IicProdSucc n p))
 
 /-- Splitting the prefix through time `n + 1` of a trajectory gives its prefix through time `n`
 and its coordinate at time `n + 1`. -/
