@@ -122,15 +122,8 @@ abbrev homMk {E F : RelativeDifferenceConnection σ I} (f : E.sheaf ⟶ F.sheaf)
 sheaves intertwining the connection isomorphisms away from the pole divisor. -/
 def isoMk {E F : RelativeDifferenceConnection σ I} (e : E.sheaf ≅ F.sheaf)
     (h : E.iso.hom ≫ (pullback (Scheme.Opens.ι I.support.compl)).map ((pullback σ).map e.hom) =
-      (pullback (Scheme.Opens.ι I.support.compl)).map e.hom ≫ F.iso.hom) : E ≅ F where
-  hom := homMk e.hom h
-  inv := homMk e.inv <| by
-    have h' := congrArg (fun k ↦ (pullback (Scheme.Opens.ι I.support.compl)).map e.inv ≫ k ≫
-      (pullback (Scheme.Opens.ι I.support.compl)).map ((pullback σ).map e.inv)) h
-    simpa [← CategoryTheory.Functor.map_comp_assoc, ← CategoryTheory.Functor.map_comp] using
-      h'.symm
-  hom_inv_id := hom_ext e.hom_inv_id
-  inv_hom_id := hom_ext e.inv_hom_id
+      (pullback (Scheme.Opens.ι I.support.compl)).map e.hom ≫ F.iso.hom) : E ≅ F :=
+  ObjectProperty.isoMk _ (Inserter.mkIso e h.symm)
 
 @[simp] lemma isoMk_hom_hom_hom {E F : RelativeDifferenceConnection σ I} (e : E.sheaf ≅ F.sheaf)
     (h) : (isoMk e h).hom.hom.hom = e.hom := (rfl)
