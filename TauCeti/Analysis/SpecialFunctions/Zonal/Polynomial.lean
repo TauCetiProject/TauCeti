@@ -254,6 +254,23 @@ theorem derivative_zonalPolynomial (n l : ℕ) :
   rw [hC]
   ring
 
+/-- **Change of variables.** The substitution `s = (1 - t)/2` turns Gauss's equation with the
+parameters `(-l, l + n - 2; (n - 1)/2)` of `ω_{n,l}` into the differential equation
+`(1 - t²) P'' - (n - 1) t P' + l(l + n - 2) P = 0`: for `P(t) = R((1 - t)/2)` the operator of the
+latter applied to `P` is the Gauss operator applied to `R`, composed with the substitution. -/
+private theorem zonalODE_comp_eq (n l : ℕ) (R : ℝ[X]) :
+    (1 - X ^ 2) * derivative (derivative (R.comp (C (1 / 2) * (1 - X)))) -
+        C ((n : ℝ) - 1) * X * derivative (R.comp (C (1 / 2) * (1 - X))) +
+      C ((l : ℝ) * ((l : ℝ) + n - 2)) * R.comp (C (1 / 2) * (1 - X)) =
+    (X * (1 - X) * derivative (derivative R) +
+        (C (((n : ℝ) - 1) / 2) - C (-(l : ℝ) + ((l : ℝ) + n - 2) + 1) * X) * derivative R -
+      C (-(l : ℝ) * ((l : ℝ) + n - 2)) * R).comp (C (1 / 2) * (1 - X)) := by
+  refine Polynomial.funext fun t ↦ ?_
+  simp only [derivative_comp, derivative_mul, derivative_C, derivative_sub, derivative_one,
+    derivative_X, derivative_neg, zero_mul, zero_add, zero_sub, neg_zero, mul_zero, eval_mul,
+    eval_sub, eval_add, eval_comp, eval_C, eval_X, eval_one, eval_pow, eval_neg]
+  ring
+
 /-- **Differential equation.** For `n ≠ 1`,
 `(1 - t²) ω'' - (n - 1) t ω' + l(l + n - 2) ω = 0`: Gauss's hypergeometric equation in the
 variable `s = (1 - t)/2`. For `n = 1` the lower parameter `(n - 1)/2` vanishes and the equation
@@ -262,15 +279,8 @@ theorem zonalPolynomial_ode {n : ℕ} (hn : n ≠ 1) (l : ℕ) :
     (1 - X ^ 2) * derivative (derivative (zonalPolynomial n l)) -
         C ((n : ℝ) - 1) * X * derivative (zonalPolynomial n l) +
       C ((l : ℝ) * ((l : ℝ) + n - 2)) * zonalPolynomial n l = 0 := by
-  have hG := gaussEquation_ordinaryHypergeometricPolynomial l (b := (l : ℝ) + n - 2)
-    (natCast_ne_neg_lowerParameter_of_ne_one hn)
-  rw [zonalPolynomial_eq_comp]
-  refine Polynomial.funext fun t ↦ ?_
-  have h := congrArg (eval (1 / 2 * (1 - t))) hG
-  simp only [derivative_comp, derivative_mul, derivative_C, derivative_sub, derivative_one,
-    derivative_X, derivative_neg, zero_mul, zero_add, zero_sub, neg_zero, mul_zero, eval_mul,
-    eval_sub, eval_add, eval_comp, eval_C, eval_X, eval_one, eval_pow, eval_neg, eval_zero] at h ⊢
-  linear_combination h
+  rw [zonalPolynomial_eq_comp, zonalODE_comp_eq, gaussEquation_ordinaryHypergeometricPolynomial l
+    (natCast_ne_neg_lowerParameter_of_ne_one hn), zero_comp]
 
 /-- **Uniqueness for the differential equation.** For `n ≠ 1`, every polynomial solution `P` of
 `(1 - t²) P'' - (n - 1) t P' + l(l + n - 2) P = 0` is `P(1) ω_{n,l}`: in the variable
@@ -280,26 +290,7 @@ theorem eq_C_mul_zonalPolynomial_of_ode {n : ℕ} (hn : n ≠ 1) {l : ℕ} {P : 
     (hP : (1 - X ^ 2) * derivative (derivative P) - C ((n : ℝ) - 1) * X * derivative P +
       C ((l : ℝ) * ((l : ℝ) + n - 2)) * P = 0) :
     P = C (P.eval 1) * zonalPolynomial n l := by
-  -- `R(s) = P(1 - 2s)` solves Gauss's equation with the parameters of `ω_{n,l}`
   set R := P.comp (1 - C 2 * X) with hRdef
-  have hR : X * (1 - X) * derivative (derivative R) +
-      (C (((n : ℝ) - 1) / 2) - C (-(l : ℝ) + ((l : ℝ) + n - 2) + 1) * X) * derivative R -
-        C (-(l : ℝ) * ((l : ℝ) + n - 2)) * R = 0 := by
-    refine Polynomial.funext fun s ↦ ?_
-    have h := congrArg (eval (1 - 2 * s)) hP
-    simp only [hRdef, derivative_comp, derivative_mul, derivative_C, derivative_sub,
-      derivative_one, derivative_X, derivative_neg, zero_mul, zero_sub, zero_add, mul_one,
-      eval_mul, eval_sub, eval_add, eval_comp, eval_C, eval_X, eval_one, eval_pow, eval_neg,
-      eval_zero, neg_mul, mul_neg, sub_neg_eq_add] at h ⊢
-    linear_combination h
-  have hRF : R = C (R.coeff 0) *
-      ordinaryHypergeometricPolynomial l ((l : ℝ) + n - 2) (((n : ℝ) - 1) / 2) := by
-    ext k
-    rw [coeff_C_mul, coeff_ordinaryHypergeometricPolynomial,
-      coeff_eq_coeff_zero_mul_of_gaussEquation (natCast_ne_neg_lowerParameter_of_ne_one hn) hR k]
-  have hR0 : R.coeff 0 = P.eval 1 := by
-    rw [coeff_zero_eq_eval_zero, hRdef, eval_comp]
-    simp
   -- `t ↦ 1 - 2t` and `t ↦ (1 - t)/2` are inverse
   have hPR : P = R.comp (C (1 / 2) * (1 - X)) := by
     have h : (1 - C 2 * X : ℝ[X]).comp (C (1 / 2) * (1 - X)) = X := by
@@ -309,6 +300,24 @@ theorem eq_C_mul_zonalPolynomial_of_ode {n : ℕ} (hn : n ≠ 1) {l : ℕ} {P : 
       simp only [sub_comp, one_comp, mul_comp, C_comp, X_comp]
       linear_combination (X - 1) * h2
     rw [hRdef, comp_assoc, h, comp_X]
+  -- so `R(s) = P(1 - 2s)` solves Gauss's equation with the parameters of `ω_{n,l}`
+  have hR : X * (1 - X) * derivative (derivative R) +
+      (C (((n : ℝ) - 1) / 2) - C (-(l : ℝ) + ((l : ℝ) + n - 2) + 1) * X) * derivative R -
+        C (-(l : ℝ) * ((l : ℝ) + n - 2)) * R = 0 := by
+    rw [hPR, zonalODE_comp_eq] at hP
+    refine Polynomial.funext fun s ↦ ?_
+    have hs : eval (1 - 2 * s) (C (1 / 2) * (1 - X) : ℝ[X]) = s := by
+      simp only [eval_mul, eval_C, eval_sub, eval_one, eval_X]
+      ring
+    simpa only [eval_comp, hs, eval_zero] using congrArg (eval (1 - 2 * s)) hP
+  have hRF : R = C (R.coeff 0) *
+      ordinaryHypergeometricPolynomial l ((l : ℝ) + n - 2) (((n : ℝ) - 1) / 2) := by
+    ext k
+    rw [coeff_C_mul, coeff_ordinaryHypergeometricPolynomial,
+      coeff_eq_coeff_zero_mul_of_gaussEquation (natCast_ne_neg_lowerParameter_of_ne_one hn) hR k]
+  have hR0 : R.coeff 0 = P.eval 1 := by
+    rw [coeff_zero_eq_eval_zero, hRdef, eval_comp]
+    simp
   conv_lhs => rw [hPR, hRF, mul_comp, C_comp, ← zonalPolynomial_eq_comp, hR0]
 
 /-! ### The hypergeometric form and the special dimensions -/
