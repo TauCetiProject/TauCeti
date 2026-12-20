@@ -15,6 +15,7 @@ public import TauCeti.MeasureTheory.Measure.Count.Topology
 public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.MeasureTheory.Group.Action
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Orbit cutoffs of proper actions and of discrete subgroups
@@ -36,7 +37,8 @@ of the action of `Γ`, the integral over `Γ \ G` of an invariant function is it
 mass `MeasureTheory.covolume Γ G μ` (`MeasureTheory.cutoffMeasure_univ_eq_covolume`). If the
 covolume is finite, `μ` is also right invariant
 (`Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure`), and the covolume is finite when
-some compact set meets every orbit (`Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact`); then
+some compact set meets every orbit (`Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact`) or when
+the quotient `G ⧸ Γ` is compact (`Subgroup.isFiniteMeasure_cutoffMeasure_of_compactSpace`); then
 continuous left `Γ`-invariant functions are integrable over `Γ \ G`
 (`Subgroup.integrable_cutoffMeasure_of_isCompact`), and closed subgroups containing `Γ`
 are unimodular (`Subgroup.isMulRightInvariant_of_le_of_isCompact`).
@@ -321,6 +323,19 @@ theorem isFiniteMeasure_cutoffMeasure_of_isCompact {C : Set G} (hC : IsCompact C
     _ = σ.prod count E := (prod_apply (hC.measurableSet.preimage (by fun_prop))).symm
     _ ≤ μ C := measurePreserving_cutoffMeasure.measure_preimage_le C
     _ < ∞ := hC.measure_lt_top
+
+/-- **A discrete subgroup with compact quotient has finite cutoff measure.** -/
+@[to_additive _root_.MeasureTheory.AddSubgroup.isFiniteMeasure_cutoffMeasure_of_compactSpace /--
+**A discrete additive subgroup with compact quotient has finite cutoff measure.** -/]
+theorem isFiniteMeasure_cutoffMeasure_of_compactSpace [CompactSpace (G ⧸ Γ)] :
+    IsFiniteMeasure (Γ.cutoffMeasure μ) := by
+  obtain ⟨K, hK, hKΓ⟩ :=
+    (QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ (Γ := Γ)).mp inferInstance
+  refine Γ.isFiniteMeasure_cutoffMeasure_of_isCompact hK.inv (eq_univ_of_forall fun x ↦ ?_)
+  obtain ⟨k, hk, γ, hγ, hkx⟩ := hKΓ.ge (mem_univ x⁻¹)
+  refine ⟨γ⁻¹, Γ.inv_mem hγ, k⁻¹, Set.inv_mem_inv.mpr hk, ?_⟩
+  dsimp only at hkx ⊢
+  rw [← mul_inv_rev, hkx, inv_inv]
 
 /-- **Continuous invariant functions are integrable over a cocompact quotient**: if `Γ C = G` for a
 compact set `C`, every continuous left `Γ`-invariant function `f` is integrable over `Γ \ G`. -/
