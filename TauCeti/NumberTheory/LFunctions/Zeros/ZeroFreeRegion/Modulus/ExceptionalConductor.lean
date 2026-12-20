@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.Modulus.Refin
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.ExceptionFree
-import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.LandauPage
 
 /-!
 # Exceptional conductors and their repulsion
@@ -36,9 +35,8 @@ conductors `N₁ < N₂` at width `c ≤ c₀ / 3` satisfy `N₁ ^ 2 < N₂`.
   predicate and its introduction/characterization API.
 * `TauCeti.exists_pos_not_isExceptionalConductor`: unconditional emptiness of exceptional
   conductors below the Landau–Siegel exclusion constant.
-* `TauCeti.sq_lt_of_isExceptionalConductor_of_two_real_zero` and
-  `TauCeti.exists_pos_sq_lt_of_isExceptionalConductor`: Landau–Page repulsion `N₁ ^ 2 < N₂` of
-  exceptional conductors.
+* `TauCeti.sq_lt_of_isExceptionalConductor_of_two_real_zero`: for a given Landau–Page
+  constant `c₀`, exceptional conductors at width `c ≤ c₀ / 3` satisfy `N₁ ^ 2 < N₂` if `N₁ < N₂`.
 
 ## References
 
@@ -157,16 +155,5 @@ theorem sq_lt_of_isExceptionalConductor_of_two_real_zero {c₀ c : ℝ} {N₁ N�
     hβ₂.cutoff_lt_of_le_cube hc (by nlinarith) hcube₂
   simp only [p₁, p₂, PNat.mk_coe] at hmin
   exact not_lt_of_ge (lt_min hcut₁ hcut₂).le hmin
-
-/-- **Repulsion of exceptional conductors.** There is an absolute constant `c_star > 0` such that
-at every width `c ≤ c_star`, any two `c`-exceptional conductors `N₁ < N₂` satisfy
-`N₁ ^ 2 < N₂`. -/
-theorem exists_pos_sq_lt_of_isExceptionalConductor :
-    ∃ c_star : ℝ, 0 < c_star ∧ ∀ {c : ℝ}, c ≤ c_star →
-      ∀ {N₁ N₂ : ℕ}, IsExceptionalConductor c N₁ → IsExceptionalConductor c N₂ →
-        N₁ < N₂ → N₁ ^ 2 < N₂ := by
-  obtain ⟨c₀, hc₀, htwo⟩ := exists_min_lt_one_sub_div_log_of_real_zeros
-  exact ⟨c₀ / 3, by positivity, fun {_} hc {_ _} h₁ h₂ hN ↦
-    sq_lt_of_isExceptionalConductor_of_two_real_zero htwo hc h₁ h₂ hN⟩
 
 end TauCeti
