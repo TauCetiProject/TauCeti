@@ -58,7 +58,7 @@ theorem coe_torusPeriod (τ : ℍ) (i : Fin 2) : (τ.torusPeriod i : ℂ) = ![1,
 
 /-- The period change carries each ordered lattice basis vector to the matching vector. -/
 theorem periodChange_torusPeriod (τ σ : ℍ) (i : Fin 2) :
-    τ.periodChange σ (τ.torusPeriod i : ℂ) = (σ.torusPeriod i : ℂ) := by
+    τ.periodPair.periodChange σ.periodPair (τ.torusPeriod i : ℂ) = (σ.torusPeriod i : ℂ) := by
   fin_cases i <;> simp
 
 /-- The first homology class of the period loop at index `i`, with `1` at index zero and

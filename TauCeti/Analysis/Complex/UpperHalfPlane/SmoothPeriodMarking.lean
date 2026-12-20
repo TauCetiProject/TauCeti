@@ -48,29 +48,34 @@ namespace UpperHalfPlane
 private abbrev torusMk (τ : ℍ) : ℂ → τ.ComplexTorus :=
   Quotient.mk (AddAction.orbitRel τ.periodPair.lattice ℂ)
 
-/-- The real smooth marking of the normalized torus induced by `periodChange`. -/
+/-- The real smooth marking of the normalized torus induced by `PeriodPair.periodChange`. -/
 def periodMarking (τ σ : ℍ) : τ.ComplexTorus ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ σ.ComplexTorus :=
   τ.periodPair.lattice.orbitRelQuotientDiffeomorph σ.periodPair.lattice
-    ((τ.periodChange σ).toLinearEquiv.restrictScalars ℤ) (map_lattice_periodChange τ σ)
+    ((τ.periodPair.periodChange σ.periodPair).toLinearEquiv.restrictScalars ℤ)
+    (τ.periodPair.map_lattice_periodChange σ.periodPair)
     (by
-      change ContDiff ℝ ∞ (fun z ↦ ((τ.periodChange σ).toLinearEquiv.restrictScalars ℤ) z)
+      change ContDiff ℝ ∞
+        (fun z ↦ ((τ.periodPair.periodChange σ.periodPair).toLinearEquiv.restrictScalars ℤ) z)
       simpa only [LinearEquiv.restrictScalars_apply, ContinuousLinearEquiv.coe_toLinearEquiv] using
-        (τ.periodChange σ).contDiff)
+        (τ.periodPair.periodChange σ.periodPair).contDiff)
     (by
-      change ContDiff ℝ ∞ (fun z ↦ ((τ.periodChange σ).toLinearEquiv.restrictScalars ℤ).symm z)
+      change ContDiff ℝ ∞
+        (fun z ↦ ((τ.periodPair.periodChange σ.periodPair).toLinearEquiv.restrictScalars ℤ).symm z)
       simpa only [LinearEquiv.restrictScalars_symm_apply,
         ContinuousLinearEquiv.coe_symm_toLinearEquiv]
-        using (τ.periodChange σ).symm.contDiff)
+        using (τ.periodPair.periodChange σ.periodPair).symm.contDiff)
 
 /-- The marking commutes with the quotient projections and the corresponding period change. -/
 @[simp]
 theorem periodMarking_mk (τ σ : ℍ) (z : ℂ) :
     τ.periodMarking σ (Quotient.mk (AddAction.orbitRel τ.periodPair.lattice ℂ) z) =
-      Quotient.mk (AddAction.orbitRel σ.periodPair.lattice ℂ) (τ.periodChange σ z) := by
+      Quotient.mk (AddAction.orbitRel σ.periodPair.lattice ℂ)
+        (τ.periodPair.periodChange σ.periodPair z) := by
   rw [periodMarking, Submodule.coe_orbitRelQuotientDiffeomorph]
   simpa only [LinearEquiv.restrictScalars_apply, ContinuousLinearEquiv.coe_toLinearEquiv] using
     τ.periodPair.lattice.orbitRelQuotientCongr_mk σ.periodPair.lattice
-      ((τ.periodChange σ).toLinearEquiv.restrictScalars ℤ) (map_lattice_periodChange τ σ) z
+      ((τ.periodPair.periodChange σ.periodPair).toLinearEquiv.restrictScalars ℤ)
+      (τ.periodPair.map_lattice_periodChange σ.periodPair) z
 
 /-- Changing periods from a torus to itself gives the identity. -/
 @[simp]
@@ -86,7 +91,7 @@ theorem periodMarking_trans (τ σ ρ : ℍ) :
   ext x
   obtain ⟨z, rfl⟩ := Quotient.mk_surjective x
   rw [Diffeomorph.coe_trans, Function.comp_apply, periodMarking_mk, periodMarking_mk,
-    periodMarking_mk, periodChange_comp_apply]
+    periodMarking_mk, τ.periodPair.periodChange_comp_apply σ.periodPair ρ.periodPair z]
 
 /-- Applying successive period markings gives the direct period marking at each point. -/
 @[simp]
@@ -107,7 +112,7 @@ theorem isOrientationPreservingAt_periodMarking (τ σ : ℍ) (x : τ.ComplexTor
     (complexManifoldOrientation ℂ τ.ComplexTorus).IsOrientationPreservingAt
       (complexManifoldOrientation ℂ σ.ComplexTorus) (τ.periodMarking σ) x := by
   obtain ⟨z, rfl⟩ := Quotient.mk_surjective x
-  let L := τ.periodChange σ
+  let L := τ.periodPair.periodChange σ.periodPair
   have hdet : 0 < LinearMap.det L.toLinearEquiv.toLinearMap := by
     rw [det_periodChange]
     exact div_pos σ.im_pos τ.im_pos
