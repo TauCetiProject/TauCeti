@@ -38,14 +38,13 @@ and longer times moves its end back to `z` along the orbit of the end of `b`, so
 `a ⋆ t`, the half-trajectory that follows `a` and stops at `z`
 (`TauCeti.IsAdaptedPseudoGradient.tendsto_morseLatourCellShorten_morseLatourCellComp`). A local
 collar of `∂Ū(x)` at `a ⋆ t`, in the sense of Brown's collaring theorem
-(`TauCeti.IsLocallyCollared`), has an open domain, which contains some shortening of `a ⋆ b`, and
-shortening carries it back to a local collar at `a ⋆ b`
-(`IsMorseSmale.exists_isCollar_morseLatourCellComp_of_exists_isCollar_morseLatourCellComp_morseLatourCellBase`).
-Where
+(`TauCeti.IsLocallyCollaredAt`), has an open domain, which contains some shortening of `a ⋆ b`,
+and shortening carries it back to a local collar at `a ⋆ b`
+(`IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp_of_isLocallyCollaredAt`). Where
 `ind x = ind z + 1` the local collar at `a ⋆ t` exists
 (`IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase`), so `∂Ū(x)` is locally
 collared at every point of the interior of the face at `z`, in every index
-(`IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_add_one`).
+(`IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_add_one`).
 
 ## Main definitions
 
@@ -64,10 +63,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `tendsto_morseLatourCellShorten_morseLatourCellComp`: the shortenings of a point of a face
   converge to the half-trajectory stopping at the critical point of the face.
 * The reduction theorem
-  `IsMorseSmale.exists_isCollar_morseLatourCellComp_of_exists_isCollar_morseLatourCellComp_morseLatourCellBase`:
-  a local collar at the half-trajectory stopping at the critical point of a face gives local collars
-  on the interior of the face.
-* `IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_add_one`: the
+  `IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp_of_isLocallyCollaredAt`: a local collar
+  at the half-trajectory stopping at the critical point of a face gives local collars on the
+  interior of the face.
+* `IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_add_one`: the
   boundary of a Latour cell is locally collared on the interior of each face of a critical point of
   index one less.
 
@@ -343,32 +342,23 @@ namespace IsMorseSmale
 /-- **Local collars on a face from the local collar at its critical point.** Let `a` be a broken
 trajectory from `x` to a critical point `z`, and `b` an unbroken half-trajectory leaving `z`. If
 the boundary `∂Ū(x)` of the Latour cell of `x` has a local collar, in the sense of Brown's
-collaring theorem (`TauCeti.IsLocallyCollared`), at the half-trajectory `a ⋆ t` that follows `a`
+collaring theorem (`TauCeti.IsLocallyCollaredAt`), at the half-trajectory `a ⋆ t` that follows `a`
 and stops at `z`, then it has one at `a ⋆ b`: an open neighbourhood `U` of `a ⋆ b` in `∂Ū(x)`
 with a collar, an open embedding `U × [0, 1) → Ū(x)` which is the inclusion at depth `0` and meets
 the boundary only at depth `0`. For a Morse function, a Morse–Smale pseudo-gradient and countably
 many levels avoiding the critical values and dense between `f z` and `f x`. -/
-theorem
-    exists_isCollar_morseLatourCellComp_of_exists_isCollar_morseLatourCellComp_morseLatourCellBase
-    [Countable ι] (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+theorem isLocallyCollaredAt_morseLatourCellComp_of_isLocallyCollaredAt [Countable ι]
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) {x z : criticalPoints 𝓘(ℝ, E) f}
     (hdense : Ioo (f z) (f x) ⊆ closure (range c)) (a : hX.morseBrokenTrajectorySpace c x z)
     {b : hX.morseLatourCell c z} (hb : b ∉ hX.morseLatourCellBoundary c z)
-    (H : ∃ U : Set (hX.morseLatourCellBoundary c x), IsOpen U ∧
+    (H : IsLocallyCollaredAt (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x)
       ⟨hX.morseLatourCellComp hc x z (a, hX.morseLatourCellBase c z),
-        hX.morseLatourCellComp_mem_morseLatourCellBoundary hc hdense _⟩ ∈ U ∧
-      ∃ ψ : U × Ico (0 : ℝ) 1 → hX.morseLatourCell c x,
-        IsCollar (Subtype.val ∘ ((↑) : U → hX.morseLatourCellBoundary c x)) ψ ∧
-          ∀ r, ψ r ∈ range (Subtype.val : hX.morseLatourCellBoundary c x → _) →
-            (r.2 : ℝ) = 0) :
-    ∃ U : Set (hX.morseLatourCellBoundary c x), IsOpen U ∧
+        hX.morseLatourCellComp_mem_morseLatourCellBoundary hc hdense _⟩) :
+    IsLocallyCollaredAt (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x)
       ⟨hX.morseLatourCellComp hc x z (a, b),
-        hX.morseLatourCellComp_mem_morseLatourCellBoundary hc hdense _⟩ ∈ U ∧
-      ∃ ψ : U × Ico (0 : ℝ) 1 → hX.morseLatourCell c x,
-        IsCollar (Subtype.val ∘ ((↑) : U → hX.morseLatourCellBoundary c x)) ψ ∧
-          ∀ r, ψ r ∈ range (Subtype.val : hX.morseLatourCellBoundary c x → _) →
-            (r.2 : ℝ) = 0 := by
-  obtain ⟨U, hU, hmem, hcol⟩ := H
+        hX.morseLatourCellComp_mem_morseLatourCellBoundary hc hdense _⟩ := by
+  obtain ⟨U, hU, hmem, hcol⟩ := isLocallyCollaredAt_iff.1 H
   set w := hX.morseLatourCellComp hc x z (a, b)
   have hw : w ∈ hX.morseLatourCellBoundary c x :=
     hX.morseLatourCellComp_mem_morseLatourCellBoundary hc hdense _
@@ -384,8 +374,9 @@ theorem
   let e : hX.morseLatourCellBoundary c x ≃ₜ hX.morseLatourCellBoundary c x :=
     Θ.subtype fun _ ↦ morseLatourCellShorten_mem_morseLatourCellBoundary_iff.symm
   have hΘe : (Θ.symm ∘ Subtype.val) ∘ e = Subtype.val := funext fun y ↦ Θ.symm_apply_apply y.val
-  exact hΘe ▸ exists_isCollar_comp_isOpenEmbedding (x := ⟨w, hw⟩) e.isOpenEmbedding
-    (exists_isCollar_isOpenEmbedding_comp Θ.symm.isOpenEmbedding ⟨U, hU, ht, hcol⟩)
+  exact hΘe ▸ IsLocallyCollaredAt.comp_isOpenEmbedding (x := ⟨w, hw⟩)
+    ((isLocallyCollaredAt_iff.2 ⟨U, hU, ht, hcol⟩).isOpenEmbedding_comp Θ.symm.isOpenEmbedding)
+    e.isOpenEmbedding
 
 end IsMorseSmale
 
@@ -394,12 +385,12 @@ a trajectory from `x` to a critical point `z` with `ind x = ind z + 1`, and `b` 
 half-trajectory leaving `z`. Under the Morse–Smale condition, if no level `c i` is a critical value
 and the levels are dense between the critical values, then the boundary `∂Ū(x)` of the Latour cell
 of `x` has a local collar at `a ⋆ b`, in the sense of Brown's collaring theorem
-(`TauCeti.IsLocallyCollared`): an open neighbourhood `U` of `a ⋆ b` in `∂Ū(x)` with a collar, an
+(`TauCeti.IsLocallyCollaredAt`): an open neighbourhood `U` of `a ⋆ b` in `∂Ū(x)` with a collar, an
 open embedding `U × [0, 1) → Ū(x)` which is the inclusion at depth `0` and meets the boundary only
 at depth `0`. This holds for the trivial half-trajectory `b` at `z`
 (`IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase`), and so for every `b`
-(`IsMorseSmale.exists_isCollar_morseLatourCellComp_of_exists_isCollar_morseLatourCellComp_morseLatourCellBase`). -/
-theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_add_one
+(`IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp_of_isLocallyCollaredAt`). -/
+theorem IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_add_one
     [Countable ι] (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
@@ -407,16 +398,12 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_e
     (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + 1)
     (a : hX.morseBrokenTrajectorySpace c x z) {b : hX.morseLatourCell c z}
     (hb : b ∉ hX.morseLatourCellBoundary c z) :
-    ∃ U : Set (hX.morseLatourCellBoundary c x), IsOpen U ∧
+    IsLocallyCollaredAt (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x)
       ⟨hX.morseLatourCellComp hc x z (a, b),
-        hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩ ∈ U ∧
-      ∃ ψ : U × Ico (0 : ℝ) 1 → hX.morseLatourCell c x,
-        IsCollar (Subtype.val ∘ ((↑) : U → hX.morseLatourCellBoundary c x)) ψ ∧
-          ∀ r, ψ r ∈ range (Subtype.val : hX.morseLatourCellBoundary c x → _) →
-            (r.2 : ℝ) = 0 :=
-  h.exists_isCollar_morseLatourCellComp_of_exists_isCollar_morseLatourCellComp_morseLatourCellBase
-    hf hc (hdense x z) a hb
-    (h.exists_isCollar_morseLatourCellComp_morseLatourCellBase hc hf hdense hxz a)
+        hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩ :=
+  h.isLocallyCollaredAt_morseLatourCellComp_of_isLocallyCollaredAt hf hc (hdense x z) a hb
+    (isLocallyCollaredAt_iff.2
+      (h.exists_isCollar_morseLatourCellComp_morseLatourCellBase hc hf hdense hxz a))
 
 end Cell
 

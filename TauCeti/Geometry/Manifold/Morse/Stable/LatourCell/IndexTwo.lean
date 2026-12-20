@@ -32,7 +32,7 @@ The index of `z` is `0` or `1`, and there are three kinds of point, each with it
 * If `z` has index `0`, then `w` follows `a` and stops at `z`
   (`IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_zero`).
 * If `z` has index `1` and `b` is unbroken, then `w` lies in the interior of the face at `z`
-  (`IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_add_one`).
+  (`IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_add_one`).
 * If `z` has index `1` and `b` is broken, then `b` breaks at a critical point `r` of index `0`
   and stops there, and `w` is a corner
   (`exists_isCollar_morseLatourCellComp_morseLatourCellComp_of_manifoldMorseIndex_eq_two` in
@@ -118,8 +118,9 @@ theorem isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_two [Countab
     exact h.exists_isCollar_morseLatourCellComp_morseLatourCellComp_of_manifoldMorseIndex_eq_two
       hf hc hdense hx a b' u
   · -- `w` lies in the interior of the face at `z`.
-    exact h.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_add_one hf hc hdense
-      (by omega) a hbB
+    exact isLocallyCollaredAt_iff.1
+      (h.isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_add_one hf hc hdense
+        (by omega) a hbB)
 
 end Collar
 

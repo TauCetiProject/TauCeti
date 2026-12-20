@@ -37,8 +37,8 @@ Theorem 9.25; this declaration is its topological abstraction.  The API adapts t
 
 The file also defines M. Brown's local notion, `TauCeti.IsLocallyCollared`: every point has an
 open neighbourhood on which the map is collared, by a collar meeting the image of the map only in
-its zero slice.  Brown's theorem that local collars assemble into a global one is in
-`TauCeti.Geometry.Manifold.Boundary.Collar.Brown`.
+its zero slice (`TauCeti.IsLocallyCollaredAt`, the condition at one point).  Brown's theorem that
+local collars assemble into a global one is in `TauCeti.Geometry.Manifold.Boundary.Collar.Brown`.
 -/
 
 public section
@@ -277,14 +277,29 @@ theorem of_homeomorph {A : Set P} {B : Set M} (Ψ : P ≃ₜ M) (hAB : ∀ x, x 
 
 end IsCollared
 
+/-- A map `f : N → M` is **locally collared at** a point `x` of `N` if `x` has an open
+neighbourhood `U` such that the restriction of `f` to `U` admits a collar `c : U × [0, 1) → M` whose
+points of positive depth avoid the image of `f`. This is the condition at one point in M. Brown's
+definition of a locally collared map, `TauCeti.IsLocallyCollared`. -/
+def IsLocallyCollaredAt (f : N → M) (x : N) : Prop :=
+  ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
+    IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0
+
+/-- A map is locally collared at `x` exactly when `x` has an open neighbourhood `U` on which the
+restriction of the map has a collar whose only points in the image of the map are those of depth
+zero. -/
+theorem isLocallyCollaredAt_iff {x : N} : IsLocallyCollaredAt f x ↔
+    ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
+      IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0 :=
+  Iff.rfl
+
 /-- A map `f : N → M` is **locally collared** if every point of `N` has an open neighbourhood `U`
 such that the restriction of `f` to `U` admits a collar `c : U × [0, 1) → M` whose points of
 positive depth avoid the image of `f`, so that the collar takes values in `(M \ f(N)) ∪ f(U)`.
 This is M. Brown's definition of a locally collared subset: `f(U)` is collared in
 `(M \ f(N)) ∪ f(U)`. -/
 def IsLocallyCollared (f : N → M) : Prop :=
-  ∀ x, ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
-    IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0
+  ∀ x, IsLocallyCollaredAt f x
 
 /-- A map is locally collared exactly when every point has an open neighbourhood `U` on which the
 restriction of the map has a collar whose only points in the image of the map are those of depth
@@ -338,14 +353,10 @@ theorem IsLocallyCollared.continuous (h : IsLocallyCollared f) : Continuous f :=
   exact (continuousOn_iff_continuous_domRestrict.2 hc.continuous).continuousAt (hU.mem_nhds hxU)
 
 /-- **A local collar at one point survives precomposition with an open embedding.** Let
-`e : P → N` be an open embedding. If `f` has a local collar near `e x` in the sense of
-`TauCeti.IsLocallyCollared`, an open neighbourhood of `e x` on which `f` has a collar meeting the
-image of `f` only at depth `0`, then `f ∘ e` has one near `x`. -/
-theorem exists_isCollar_comp_isOpenEmbedding {e : P → N} (he : IsOpenEmbedding e) {x : P}
-    (h : ∃ U : Set N, IsOpen U ∧ e x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
-      IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0) :
-    ∃ U : Set P, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
-      IsCollar ((f ∘ e) ∘ ((↑) : U → P)) c ∧ ∀ p, c p ∈ range (f ∘ e) → (p.2 : ℝ) = 0 := by
+`e : P → N` be an open embedding. If `f` is locally collared at `e x`, then `f ∘ e` is locally
+collared at `x`. -/
+theorem IsLocallyCollaredAt.comp_isOpenEmbedding {e : P → N} {x : P}
+    (h : IsLocallyCollaredAt f (e x)) (he : IsOpenEmbedding e) : IsLocallyCollaredAt (f ∘ e) x := by
   obtain ⟨U, hU, hxU, c, hc, hc0⟩ := h
   -- The image of `f ∘ e` lies in the image of `f`, so the old local collar condition applies.
   exact ⟨e ⁻¹' U, hU.preimage he.continuous, hxU, _,
@@ -353,15 +364,10 @@ theorem exists_isCollar_comp_isOpenEmbedding {e : P → N} (he : IsOpenEmbedding
     fun p ⟨y, hy⟩ => hc0 _ ⟨e y, hy⟩⟩
 
 /-- **A local collar at one point is carried along by an open embedding of the ambient space.**
-Let `g : M → P` be an open embedding. If `f` has a local collar near `x` in the sense of
-`TauCeti.IsLocallyCollared`, an open neighbourhood of `x` on which `f` has a collar meeting the
-image of `f` only at depth `0`, then `g ∘ f` has one near `x`, the image of that collar under
-`g`. -/
-theorem exists_isCollar_isOpenEmbedding_comp {g : M → P} (hg : IsOpenEmbedding g) {x : N}
-    (h : ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
-      IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0) :
-    ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → P,
-      IsCollar ((g ∘ f) ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range (g ∘ f) → (p.2 : ℝ) = 0 := by
+Let `g : M → P` be an open embedding. If `f` is locally collared at `x`, then so is `g ∘ f`, by the
+image of the local collar under `g`. -/
+theorem IsLocallyCollaredAt.isOpenEmbedding_comp {g : M → P} {x : N}
+    (h : IsLocallyCollaredAt f x) (hg : IsOpenEmbedding g) : IsLocallyCollaredAt (g ∘ f) x := by
   obtain ⟨U, hU, hxU, c, hc, hc0⟩ := h
   -- `g` is injective, so `g (c p) = g (f y)` forces `c p = f y`.
   exact ⟨U, hU, hxU, g ∘ c, hc.isOpenEmbedding_comp hg,
@@ -372,7 +378,7 @@ namespace IsLocallyCollared
 /-- Precomposing a locally collared map with an open embedding keeps it locally collared. -/
 theorem comp_isOpenEmbedding (h : IsLocallyCollared f) {e : P → N} (he : IsOpenEmbedding e) :
     IsLocallyCollared (f ∘ e) :=
-  fun x => exists_isCollar_comp_isOpenEmbedding he (h (e x))
+  fun x => (h (e x)).comp_isOpenEmbedding he
 
 /-- Local collaring is inherited by the restriction to an open subset of the domain. -/
 theorem restrict (h : IsLocallyCollared f) {U : Set N} (hU : IsOpen U) :
@@ -387,7 +393,7 @@ theorem comp_homeomorph (h : IsLocallyCollared f) (e : P ≃ₜ N) :
 /-- Local collars are carried along by open embeddings of the ambient space. -/
 theorem isOpenEmbedding_comp {g : M → P} (h : IsLocallyCollared f) (hg : IsOpenEmbedding g) :
     IsLocallyCollared (g ∘ f) :=
-  fun x => exists_isCollar_isOpenEmbedding_comp hg (h x)
+  fun x => (h x).isOpenEmbedding_comp hg
 
 end IsLocallyCollared
 
