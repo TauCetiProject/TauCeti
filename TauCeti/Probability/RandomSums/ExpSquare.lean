@@ -80,7 +80,7 @@ theorem eLpNorm_sum_smul_gaussianReal_le_sqrt_mul [NormedAddCommGroup E] [Normed
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] {ν : Measure ℝ} {a : ι → Ω → ℝ}
 
 /-- The hypotheses of the exponential square bound for a sum with independent sign or standard
-Gaussian coefficients: the random sum is a.e. strongly measurable, has second moment
+Gaussian coefficients: the random sum is a.e. strongly measurable, has finite `L²` norm
 `ν.lawNorm 2 x < ∞`, and its moments satisfy `‖S‖_{2k} ≤ √(2k - 1) ‖S‖₂` for `k ≥ 1`. -/
 private theorem hypercontractive_sum_smul
     (hν : ν = rademacherMeasure ∨ ν = gaussianReal 0 1) (hi : iIndepFun a μ)
@@ -120,7 +120,8 @@ theorem integrable_exp_mul_norm_sq_sum_smul
     Integrable (fun ω ↦ exp (δ * ‖∑ i, a i ω • x i‖ ^ 2)) μ := by
   have : IsProbabilityMeasure μ := hi.isProbabilityMeasure
   obtain ⟨hS, h2, hfin, hmom⟩ := hypercontractive_sum_smul hν hi ha x
-  exact TauCeti.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt hS (h2 ▸ hfin) hmom (h2 ▸ hsmall)
+  exact hS.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt prob_le_one (h2 ▸ hfin) hmom
+    (h2 ▸ hsmall)
 
 /-- **Exponential square bound for Rademacher and Gaussian sums.** If the coefficients `aᵢ` are
 independent with common law `ν`, either the real Rademacher law or the real standard Gaussian
@@ -134,7 +135,7 @@ theorem integral_exp_mul_norm_sq_sum_smul_le
       (1 - 2 * exp 1 * δ * (ν.lawNorm 2 x).toReal ^ 2)⁻¹ := by
   have : IsProbabilityMeasure μ := hi.isProbabilityMeasure
   obtain ⟨hS, h2, hfin, hmom⟩ := hypercontractive_sum_smul hν hi ha x
-  have h := TauCeti.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt hS (h2 ▸ hfin) hmom hδ
+  have h := hS.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt prob_le_one (h2 ▸ hfin) hmom hδ
     (h2 ▸ hsmall)
   rwa [h2] at h
 
