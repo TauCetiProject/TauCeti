@@ -13,11 +13,11 @@ import TauCeti.Probability.Martingale.Difference.Product
 /-!
 # Decoupling independent increments with coefficients using both pasts
 
-Let two finite adapted sequences on independent finite measure spaces have the same
-increment laws. Each increment is centered and independent of its preceding conditioning
-level. Applying a predictable operator field, allowed to depend on both pasts, to either
-copy gives sums whose Lᵖ seminorms compare in both directions with the real-sign UMD
-constant of the output space. The input space needs no UMD property.
+Let two finite almost-everywhere adapted sequences on independent finite measure spaces
+have the same increment laws. Each increment is centered and independent of its preceding
+conditioning level. Applying a predictable operator field, allowed to depend on both pasts,
+to either copy gives sums whose Lᵖ seminorms compare in both directions with the real-sign
+UMD constant of the output space. The input space needs no UMD property.
 
 Fixed-vector evaluations of the operator field must be strongly measurable at the joint
 past and essentially bounded in the strong-operator sense. Exceptional sets in these
@@ -53,8 +53,8 @@ differ. The constant is retained in both directions. -/
 theorem CubeBound.eLpNorm_sum_clm_apply_prod_le_of_indep
     (hC : CubeBound ℝ Y p C) (hp : 1 ≤ p) (hptop : p ≠ ∞)
     (d : Fin n → Ω → E) (e : Fin n → Ω' → E)
-    (hd : ∀ i, StronglyMeasurable[F (i.val + 1)] (d i))
-    (he : ∀ i, StronglyMeasurable[G (i.val + 1)] (e i))
+    (hd : ∀ i, AEStronglyMeasurable[F (i.val + 1)] (d i) μ)
+    (he : ∀ i, AEStronglyMeasurable[G (i.val + 1)] (e i) ν)
     (hL : ∀ i, MemLp (d i) p μ)
     (hzero : ∀ i, ∫ ω, d i ω ∂μ = 0)
     (hind : ∀ i, Indep (MeasurableSpace.comap (d i) inferInstance) (F i.val) μ)

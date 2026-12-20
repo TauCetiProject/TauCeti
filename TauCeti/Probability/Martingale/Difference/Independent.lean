@@ -11,9 +11,10 @@ public import Mathlib.Probability.Independence.Integration
 /-!
 # Centered independent increments are martingale differences
 
-An adapted finite sequence of centered Lᵖ variables, each independent of its preceding
-conditioning level, is an Lᵖ martingale difference sequence. The measure is finite and
-the exponent is at least one, including infinity. The Banach fibre need not be separable.
+An almost-everywhere adapted finite sequence of centered Lᵖ variables, each independent
+of its preceding conditioning level, is an Lᵖ martingale difference sequence. The measure
+is finite and the exponent is at least one, including infinity. The Banach fibre need not
+be separable.
 
 ## References
 
@@ -32,17 +33,17 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeas
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [MeasurableSpace E] [BorelSpace E] {F : Filtration ℕ m} {p : ℝ≥0∞} {n : ℕ}
 
-/-- Adapted centered Lᵖ increments independent of the preceding level form an Lᵖ
-martingale difference sequence. Independence is required only from the chosen past. -/
+/-- Almost-everywhere adapted centered Lᵖ increments independent of the preceding level
+form an Lᵖ martingale difference sequence. Independence is required only from the chosen past. -/
 theorem lpDifferences_of_indep (hp : 1 ≤ p) (d : Fin n → Ω → E)
-    (hd : ∀ i, StronglyMeasurable[F (i.val + 1)] (d i))
+    (hd : ∀ i, AEStronglyMeasurable[F (i.val + 1)] (d i) μ)
     (hL : ∀ i, MemLp (d i) p μ) (hzero : ∀ i, ∫ ω, d i ω ∂μ = 0)
     (hind : ∀ i, Indep (MeasurableSpace.comap (d i) inferInstance) (F i.val) μ) :
     LpDifferences μ F p d := by
   rw [lpDifferences_iff]
   intro i
   have hint := (hL i).integrable hp
-  refine ⟨(hd i).aestronglyMeasurable, hL i, fun s hs _ ↦ ⟨hint.integrableOn, ?_⟩⟩
+  refine ⟨hd i, hL i, fun s hs _ ↦ ⟨hint.integrableOn, ?_⟩⟩
   simpa only [id_eq, hzero i, smul_zero] using
     (hind i).symm.setIntegral_eq_smul (F.le i) (hL i).aemeasurable hs
       (hL i).aestronglyMeasurable.aestronglyMeasurable_id_map

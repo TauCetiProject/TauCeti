@@ -58,7 +58,7 @@ theorem LpDifferences.prod_fst {d : Fin n → Ω → E} (hd : LpDifferences μ F
     rw [hlevel]
     obtain ⟨f, hf, heq⟩ := (hd i).1
     exact ⟨fun z ↦ f z.1,
-      (hf.comp_measurable (comap_measurable Prod.fst)).mono le_sup_left,
+      hf.comp_fst (mβ := G (i.val + 1)),
       quasiMeasurePreserving_fst.ae_eq_comp heq⟩
   refine ⟨had, (hd i).2.1.comp_fst ν, fun s hs _ ↦ ?_⟩
   have hs' : MeasurableSet s := (F.comap measurable_fst ⊔ G.comap measurable_snd).le i s hs
