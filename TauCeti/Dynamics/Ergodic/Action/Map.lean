@@ -107,9 +107,9 @@ theorem smulInvariantMeasure_map_iff_of_surjective (he : MeasurableEmbedding e)
     (hφ : Function.Surjective φ) (h : ∀ m x, e (m • x) = φ m • e x) :
     SMulInvariantMeasure N Y (ν.map e) ↔ SMulInvariantMeasure M X ν := by
   let : SMul M Y := ⟨fun m y ↦ φ m • y⟩
+  have hsmul (m : M) (y : Y) : m • y = φ m • y := rfl
   rw [← he.smulInvariantMeasure_map_iff (G := M) h]
-  simp only [smulInvariantMeasure_iff, hφ.forall]
-  rfl
+  simp only [smulInvariantMeasure_iff, hφ.forall, hsmul]
 
 /-- An equivariant measurable embedding preserves and reflects ergodicity
 when the map between the acting types is surjective. -/
@@ -117,9 +117,9 @@ theorem ergodicSMul_map_iff_of_surjective (he : MeasurableEmbedding e)
     (hφ : Function.Surjective φ) (h : ∀ m x, e (m • x) = φ m • e x) :
     ErgodicSMul N Y (ν.map e) ↔ ErgodicSMul M X ν := by
   let : SMul M Y := ⟨fun m y ↦ φ m • y⟩
+  have hsmul (m : M) (y : Y) : m • y = φ m • y := rfl
   rw [← he.ergodicSMul_map_iff (G := M) h]
-  simp only [ergodicSMul_iff, smulInvariantMeasure_iff, hφ.forall]
-  rfl
+  simp only [ergodicSMul_iff, smulInvariantMeasure_iff, hφ.forall, hsmul]
 
 end Surjective
 

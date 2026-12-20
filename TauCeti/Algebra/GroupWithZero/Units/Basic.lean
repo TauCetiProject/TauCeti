@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Units.Hom
 public import Mathlib.Algebra.GroupWithZero.Hom
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Data.Nat.Cast.Basic
+public import Mathlib.Data.Set.Countable
 public import Mathlib.Data.Set.Finite.Basic
 -- `Nat.card` occurs in the statement about a group with zero with two elements below.
 public import Mathlib.SetTheory.Cardinal.Finite
@@ -181,5 +182,13 @@ namespace Units
 theorem range_val_eq_compl_zero {G₀ : Type*} [GroupWithZero G₀] :
     Set.range (Units.val : G₀ˣ → G₀) = {0}ᶜ :=
   Set.ext fun x ↦ ⟨by rintro ⟨u, rfl⟩; exact u.ne_zero, fun hx ↦ ⟨Units.mk0 x hx, rfl⟩⟩
+
+/-- Removing zero from an uncountable group with zero leaves uncountably many units. -/
+instance instUncountable {G₀ : Type*} [GroupWithZero G₀] [Uncountable G₀] : Uncountable G₀ˣ := by
+  constructor
+  intro h
+  have hc := (Set.countable_range (Units.val : G₀ˣ → G₀)).insert 0
+  rw [range_val_eq_compl_zero] at hc
+  exact Set.not_countable_univ (α := G₀) (hc.mono fun x _ ↦ eq_or_ne x 0)
 
 end Units
