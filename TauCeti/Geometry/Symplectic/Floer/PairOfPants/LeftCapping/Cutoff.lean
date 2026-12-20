@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.W1p
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Calculus.FDeriv.UniformConvergence
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Cutting maps on the capped surface off at the capped point
@@ -36,13 +34,9 @@ orthonormal jets.
 * `TauCeti.Floer.norm_cappedCutoff_smul_comp_positiveEndChart_sub_le`: a map converging
   exponentially along the input end at `1` or the output end, cut off at the capped point,
   converges exponentially along that end and to the constant loop `0` along the end at `0`.
-* `TauCeti.Floer.tendstoLocallyUniformlyOn_cappedCutoff_smul`: cutting off preserves locally
-  uniform convergence in `C¹` on the pair of pants.
 * `TauCeti.Floer.eLpNorm_indicator_compl_cappedDisc_orthonormalJet_le`: off the disc, the
   `Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` norm of the orthonormal jet of a map is at most the `Lᵖ(S, ρ ds dt)` norm
   of that of any map agreeing with it near every point off the disc.
-* `TauCeti.Floer.eLpNorm_le_indicator_cappedDisc_add_indicator_compl`: the `Lᵖ` norm on the capped
-  surface splits into the parts on the disc and off it.
 -/
 
 public section
@@ -170,34 +164,6 @@ theorem norm_cappedCutoff_smul_comp_positiveEndChart_sub_le {L : Puncture → �
       (show (0 : ℝ) < (s, t).1 by simp only; linarith)] with ζ' hζ'
     exact half_le_norm_positiveEndChart hq hζ'
 
-/-- Cutting off at the capped point preserves locally uniform convergence in `C¹` on the pair of
-pants. -/
-theorem tendstoLocallyUniformlyOn_cappedCutoff_smul {ι : Type*} {l : Filter ι}
-    {u : ℝ × ℝ → V} {w : ι → ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (hw : ∀ k, ContDiffOn ℝ 1 (w k) thricePuncturedSphereReal)
-    (hwu : TendstoLocallyUniformlyOn w u l thricePuncturedSphereReal)
-    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l
-      thricePuncturedSphereReal) :
-    TendstoLocallyUniformlyOn (fun k z ↦ cappedCutoff z • w k z) (fun z ↦ cappedCutoff z • u z) l
-        thricePuncturedSphereReal ∧
-      TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ fun z ↦ cappedCutoff z • w k z)
-        (fderiv ℝ fun z ↦ cappedCutoff z • u z) l thricePuncturedSphereReal := by
-  have hS := isOpen_thricePuncturedSphereReal
-  have hχ : ContDiff ℝ 1 cappedCutoff := contDiff_cappedCutoff
-  have hd {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f thricePuncturedSphereReal) {z : ℝ × ℝ}
-      (hz : z ∈ thricePuncturedSphereReal) : DifferentiableAt ℝ f z :=
-    (hf.contDiffAt (hS.mem_nhds hz)).differentiableAt one_ne_zero
-  refine ⟨(tendstoLocallyUniformly_const cappedCutoff).tendstoLocallyUniformlyOn.smul₀ hwu
-    hχ.continuous.continuousOn hu.continuousOn, ?_⟩
-  rw [tendstoLocallyUniformlyOn_iff_forall_isCompact hS] at hwu hdwu ⊢
-  intro K hKS hK
-  obtain ⟨B₀, hB₀⟩ := hK.exists_bound_of_continuousOn hχ.continuous.continuousOn
-  obtain ⟨B₁, hB₁⟩ :=
-    hK.exists_bound_of_continuousOn (hχ.continuous_fderiv one_ne_zero).continuousOn
-  exact (hwu K hKS hK).fderiv_smul (hdwu K hKS hK) (fun z _ ↦ hχ.differentiable one_ne_zero z)
-    (fun z hz ↦ hd hu (hKS hz)) (.of_forall fun k z hz ↦ hd (hw k) (hKS hz)) (B := max B₀ B₁)
-    fun z hz ↦ ⟨(hB₀ z hz).trans (le_max_left _ _), (hB₁ z hz).trans (le_max_right _ _)⟩
-
 /-! ### The disc around the capped point -/
 
 /-- The closed disc `‖w‖ ≤ 1/2` around the capped point `0` of the capped surface, off which the
@@ -258,25 +224,5 @@ theorem eLpNorm_indicator_compl_cappedDisc_orthonormalJet_le {f f' : ℝ × ℝ 
       fun z hz ↦ cappedCylindricalWeight_eq_cylindricalWeight (hDc hz.1).le
   rw [indicator_congr hjet, eLpNorm_indicator_eq_eLpNorm_restrict hEm.nullMeasurableSet, hμ]
   exact eLpNorm_mono_measure _ Measure.restrict_le_self
-
-/-- The `Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` norm of a function is at most the sum of its norms on the disc
-`‖w‖ ≤ 1/2` around the capped point and on the rest of the capped surface. -/
-theorem eLpNorm_le_indicator_cappedDisc_add_indicator_compl {E : Type*} [NormedAddCommGroup E]
-    (F : ℝ × ℝ → E) {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    eLpNorm F p (areaMeasure cappedDomain cappedCylindricalWeight) ≤
-      eLpNorm (cappedDisc.indicator F) p (areaMeasure cappedDomain cappedCylindricalWeight) +
-        eLpNorm ((cappedDiscᶜ ∩ cappedDomain).indicator F) p
-          (areaMeasure cappedDomain cappedCylindricalWeight) := by
-  have hae : F =ᵐ[areaMeasure cappedDomain cappedCylindricalWeight]
-      cappedDisc.indicator F + (cappedDiscᶜ ∩ cappedDomain).indicator F := by
-    filter_upwards [ConformalSobolev.ae_areaMeasure_mem isOpen_cappedDomain.measurableSet]
-      with z hz
-    by_cases hzD : z ∈ cappedDisc
-    · rw [Pi.add_apply, indicator_of_mem hzD,
-        indicator_of_notMem fun h : z ∈ cappedDiscᶜ ∩ cappedDomain ↦ h.1 hzD, add_zero]
-    · rw [Pi.add_apply, indicator_of_notMem hzD,
-        indicator_of_mem (⟨hzD, hz⟩ : z ∈ cappedDiscᶜ ∩ cappedDomain), zero_add]
-  rw [eLpNorm_congr_ae hae]
-  exact eLpNorm_add_le Fact.out
 
 end TauCeti.Floer

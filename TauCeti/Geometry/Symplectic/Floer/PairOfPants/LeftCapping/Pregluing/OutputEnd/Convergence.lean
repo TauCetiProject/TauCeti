@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Convergence
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Cutoff
+import TauCeti.Analysis.Calculus.FDeriv.UniformConvergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
 
 /-!
@@ -138,8 +140,10 @@ private theorem tendsto_eLpNorm_orthonormalJet_cappedCutoff_smul_sub_preglueAffi
     mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
   have hT₁ := le_max_left T₁ 2
   have hT₂ := le_max_right T₁ 2
-  obtain ⟨hwu', hdwu'⟩ := tendstoLocallyUniformlyOn_cappedCutoff_smul (hu.mono hS)
-    (fun k ↦ (hw k).mono hS) (hwu.mono hS) (hdwu.mono hS)
+  obtain ⟨hwu', hdwu'⟩ := (hwu.mono hS).smul_of_contDiffOn (hdwu.mono hS)
+    isOpen_thricePuncturedSphereReal contDiff_cappedCutoff.contDiffOn
+    ((hu.mono hS).differentiableOn one_ne_zero)
+    (.of_forall fun k ↦ ((hw k).mono hS).differentiableOn one_ne_zero)
   obtain ⟨T, hT⟩ := eventually_atTop.1 huy
   have hr (r : Puncture) (hr : r ≠ inf) : r = zero ∨ r = one := by cases r <;> simp_all
   -- Beyond the height `0` the recentred output end lies off the disc `‖w‖ < 1/2`.
@@ -278,7 +282,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd
           (cappedCutoff_smul_eventuallyEq u (mem_compl_cappedDisc.1 hz.1)))
   have htend : Tendsto (fun k ↦ eLpNorm (F k) p μ) l (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ ↦ bot_le)
-      fun k ↦ eLpNorm_le_indicator_cappedDisc_add_indicator_compl (F k)
+      fun k ↦ eLpNorm_le_indicator_add_indicator_compl_inter Fact.out (F k) cappedDisc
+        (ConformalSobolev.ae_areaMeasure_mem isOpen_cappedDomain.measurableSet)
     simpa using hdisc.add hend
   refine ⟨?_, htend⟩
   filter_upwards [htend.eventually (gt_mem_nhds zero_lt_one)] with k hk
