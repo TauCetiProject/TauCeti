@@ -19,7 +19,8 @@ The resulting representative has that coordinate equal to `1`, and its other coo
 are the corresponding left ratios `(x i)⁻¹ * x j`, that is the ratios `x j / x i` over a field
 (`Projectivization.exists_rep_apply_eq_one_of_ne_zero`). These ratios do not depend on the
 representative (`TauCeti.projectivization_inv_rep_mul_rep_mk`, and
-`Projectivization.rep_div_rep_mk` over a field). This gives affine coordinates without a
+`Projectivization.rep_div_rep_mk` over a field), nor do the ratios of two linear forms over a field
+(`Projectivization.map_rep_div_map_rep_mk`). This gives affine coordinates without a
 finiteness assumption on the index type.
 
 Two nonzero vectors give the same point exactly when the first lies on the line spanned by the
@@ -286,6 +287,15 @@ the value `0` when `v i` vanishes. Over a division ring only the left ratio is i
 theorem rep_div_rep_mk (v : ι → K) (hv : v ≠ 0) (i j : ι) :
     (mk K v hv).rep j / (mk K v hv).rep i = v j / v i := by
   simp only [div_eq_inv_mul, TauCeti.projectivization_inv_rep_mul_rep_mk]
+
+/-- The ratio `φ v / γ v` of two linear forms at a point `[v]`, computed on the chosen
+representative, does not depend on the representative: both forms scale by the same factor. -/
+@[simp]
+theorem map_rep_div_map_rep_mk {V : Type*} [AddCommGroup V] [Module K V] (φ γ : V →ₗ[K] K)
+    {v : V} (hv : v ≠ 0) : φ (mk K v hv).rep / γ (mk K v hv).rep = φ v / γ v := by
+  obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep K v hv
+  rw [← ha, Units.smul_def, map_smul, map_smul, smul_eq_mul, smul_eq_mul,
+    mul_div_mul_left _ _ a.ne_zero]
 
 /-- Two nonzero coordinate vectors over a field span the same line if and only if all their
 `2 × 2` homogeneous minors vanish. -/

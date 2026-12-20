@@ -190,14 +190,20 @@ theorem Equiv.Perm.viaEmbedding_smul {G X Y : Type*} [Group G] [MulAction G X] [
 
 namespace TauCeti
 
+/-- Iterating an equivariant map also iterates the map on the acting scalars. -/
+theorem iterate_smul_of_equivariant {V Y : Type*} [SMul V Y] {S : Y → Y} {d : V → V}
+    (h : ∀ (v : V) (y : Y), S (v • y) = d v • S y)
+    (v : V) (y : Y) (n : ℕ) : S^[n] (v • y) = d^[n] v • S^[n] y := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [Function.iterate_succ_apply', ih, h,
+      Function.iterate_succ_apply', Function.iterate_succ_apply']
+
 /-- Iterating a map compatible with a twisted scalar action iterates the scalar twist as well. -/
 theorem iterate_map_smulₛₗ {R F M : Type*} {σ : R → R} [SMul R M] [FunLike F M M]
     [MulActionSemiHomClass F σ M M] (f : F) (n : ℕ) (r : R) (x : M) :
-    f^[n] (r • x) = σ^[n] r • f^[n] x := by
-  have h : Function.Semiconj (fun z : R × M => z.1 • z.2) (Prod.map σ f) f :=
-    fun z => (map_smulₛₗ f z.1 z.2).symm
-  simpa only [Prod.map_iterate, Prod.map_fst, Prod.map_snd] using
-    ((h.iterate_right n) (r, x)).symm
+    f^[n] (r • x) = σ^[n] r • f^[n] x :=
+  iterate_smul_of_equivariant (map_smulₛₗ f) r x n
 
 /-- The iterates of an equivariant map preserve scalar multiplication. -/
 theorem iterate_map_smul {R F M : Type*} [SMul R M] [FunLike F M M]

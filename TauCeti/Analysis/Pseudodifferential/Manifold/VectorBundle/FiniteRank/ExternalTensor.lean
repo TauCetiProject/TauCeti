@@ -53,6 +53,27 @@ classical pseudodifferential operators on the product. This is the bundle form o
 `TauCeti.Manifold.SobolevH1.exists_rTensorCompletion_comp_projection_eq_integralOperatorL2`
 for functions.
 
+**Truncations on `H ⊗̂ H₂`.** For elliptic `P` and `Q`, the product `D = D_P ⊗ 1 + Γ ⊗ D_Q` acts
+on `H ⊗̂ H₂` with `H = L²(E₀) ⊕ L²(E₁)` and `H₂ = L²(E₂₀) ⊕ L²(E₂₁)`
+(`HilbertBasis.gradedTensorSum`), diagonally in a product `b ⊗ c` of eigenbases of `D_P` and `D_Q`
+whose vectors are pairs of classes of smooth sections. Its spectral truncation `Π_C`, the
+projection onto the vectors `bᵢ ⊗ cⱼ` with `λᵢ² + μⱼ² ≤ C`, approximates bounded operators such as
+`S ⊗ 1` and `Γ ⊗ S'` from the graph space of `D`
+(`HilbertBasis.norm_comp_graphFst_sub_comp_projection_comp_graphFst_le`), and keeps finitely many
+vectors (`HilbertBasis.finite_setOf_sq_add_sq_le`). This file reads a truncation `T Π_s` by a
+finite set `s` on `H ⊗̂ H₂` between external tensor products, through bounded operators
+`J : L²(E) → H` and `J₂ : L²(E₂) → H₂` on the source, such as the inclusions of the summands, and
+shows that it has order `-∞` on `M × N` whenever `J† bᵢ`, `J₂† cⱼ` and `T (bᵢ ⊗ cⱼ)` are classes of
+smooth sections for `(i, j) ∈ s`
+(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_mapLCompletion`).
+For `T = L ⊗ L₂`, which covers the entries of `(S ⊗ 1) Π_s` and `(Γ ⊗ S') Π_s`, it suffices that
+`L bᵢ` and `L₂ cⱼ` are classes of smooth sections
+(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_mapLCompletion_projection`).
+The results on `L²(E ⊠ E₂)` above are the case `H = L²(E)`, `H₂ = L²(E₂)` and `J = J₂ = 1`, since
+`B = b ⊠ b'` is the transport of `b ⊗ b'` along `U` (`HilbertBasis.externalTensor_eq_mapₗᵢ`), so
+that `Π_s` on `L²(E ⊠ E₂)` is the conjugate by `U` of `Π_s` on `L²(E) ⊗̂ L²(E₂)`
+(`HilbertBasis.projection_mapₗᵢ_apply`).
+
 ## The argument
 
 The operator `T Π_s` sends `f` to `∑_{(i, j) ∈ s} ⟪B (i, j), f⟫ T B (i, j)`, where `B (i, j)` is
@@ -63,12 +84,16 @@ assumption. For the amplifications `S ⊗ 1` and `1 ⊗ S'` the latter is again 
 `(x, y) ↦ wᵢ x ⊗ vⱼ y`, respectively `(x, y) ↦ uᵢ x ⊗ w'ⱼ y`. A finite sum of rank-one operators
 `f ↦ ⟪[σ], f⟫ [τ]` built from smooth sections is an operator of order `-∞`
 (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul`), so
-`T Π_s` is one
-(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset`),
-provided the measure has a smooth density in every chart, which holds for `μ ⊗ ν` since it has a
-smooth positive density (`TauCeti.HasSmoothPositiveDensity.prod`), and the Hermitian metric of the
-source bundle is smooth, which holds for the tensor product metric of `E ⊠ E₂`
+`T Π_s` is one, provided the measure has a smooth density in every chart, which holds for `μ ⊗ ν`
+since it has a smooth positive density (`TauCeti.HasSmoothPositiveDensity.prod`), and the Hermitian
+metric of the source bundle is smooth, which holds for the tensor product metric of `E ⊠ E₂`
 (`IsContMDiffRiemannianBundle.externalTensor_rclikeToReal_prodEuclideanChartedSpace`).
+On `H ⊗̂ H₂` the coordinate of `(J ⊗ J₂) f` along `bᵢ ⊗ cⱼ` is the coordinate of `f` along
+`J† bᵢ ⊗ J₂† cⱼ` (`TensorProduct.adjoint_mapLCompletion`), which `U` carries to the pointwise tensor
+of the smooth sections `J† bᵢ` and `J₂† cⱼ`. The rank-one argument is the truncation `T Π_s A` by a
+Hilbert basis of any Hilbert space read through a bounded `A`
+(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset`),
+applied with `A = (J ⊗ J₂) U⁻¹`, and the results on `L²(E ⊠ E₂)` follow with `J = J₂ = 1`.
 
 ## Main results
 
@@ -78,6 +103,11 @@ source bundle is smooth, which holds for the tensor product metric of `E ⊠ E�
 * `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_rTensorCompletion`,
   `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_lTensorCompletion`:
   the truncated amplifications `(S ⊗ 1) Π_s` and `(1 ⊗ S') Π_s` have order `-∞` on `M × N`.
+* The truncation `T Π_s (J ⊗ J₂)` on a completed tensor product `H ⊗̂ H₂`, read on
+  `L²(E ⊠ E₂)`, has order `-∞`:
+  `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_mapLCompletion`.
+* The truncation `(L ⊗ L₂) Π_s (J ⊗ J₂)`, read from `L²(E ⊠ E₂)` to `L²(F ⊠ F₂)`, has order `-∞`:
+  `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_mapLCompletion_projection`.
 
 ## References
 
@@ -124,6 +154,169 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpa
   [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ N] [CompactSpace N]
   [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N] {ν : Measure N}
   [IsFiniteMeasure ν] [ContinuousFiberNorm V₂ E₂] [ContinuousFiberNorm W₂ F₂]
+
+/-! ### Truncations on completed tensor products of two Hilbert spaces -/
+
+section CompletedTensorProduct
+
+open UniformSpace (Completion)
+open TensorProduct (mapLCompletion)
+
+attribute [local instance] prodEuclideanChartedSpace
+
+variable {H H₂ : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  [NormedAddCommGroup H₂] [InnerProductSpace ℂ H₂] [CompleteSpace H₂]
+  {ι κ : Type*} {b : HilbertBasis ι ℂ H} {c : HilbertBasis κ ℂ H₂}
+
+/-- **Entries of truncations on `H ⊗̂ H₂` have order `-∞` on `M × N`.** Let `μ` and `ν` have smooth
+positive densities, let the Hermitian metrics of `E` and `E₂` be smooth, and let `b` and `c` be
+Hilbert bases of Hilbert spaces `H` and `H₂`, with product basis `B = b ⊗ c` of `H ⊗̂ H₂`. Read
+`L²(E ⊠ E₂, μ ⊗ ν)` in `H ⊗̂ H₂` through the unitary `U` of
+`TauCeti.LpSection.completedTensorProdEquiv` and bounded operators `J : L²(E, μ) → H` and
+`J₂ : L²(E₂, ν) → H₂`. For a finite set `s` of pairs of indices such that `J† bᵢ = [uᵢ]` and
+`J₂† cⱼ = [vⱼ]` are classes of smooth sections for every `(i, j) ∈ s`, and a linear map
+`T : H ⊗̂ H₂ → L²(F', μ ⊗ ν)` into the `L²` sections of any smooth complex bundle `F'` over `M × N`
+sending each such `B (i, j)` to the class of a smooth section `wᵢⱼ`, the operator
+`T ∘ Π_s ∘ (J ⊗ J₂) ∘ U⁻¹`, where `Π_s = B.projection s`, is given on smooth sections of `E ⊠ E₂`,
+over `M × N` charted by `TauCeti.prodEuclideanChartedSpace`, by an operator `Q` of order `-∞`.
+
+For `H = L²(E₀) ⊕ L²(E₁)` and `J` the inclusion of a summand, `J†` is the projection onto it, so
+this covers the entries of operators on `(L²(E₀) ⊕ L²(E₁)) ⊗̂ (L²(E₂₀) ⊕ L²(E₂₁))` between the
+four external tensor products. -/
+theorem
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_mapLCompletion
+    {W' : Type*} [NormedAddCommGroup W'] [NormedSpace ℂ W'] {F' : M × N → Type*}
+    [TopologicalSpace (TotalSpace W' F')] [∀ p, NormedAddCommGroup (F' p)]
+    [∀ p, NormedSpace ℂ (F' p)] [FiberBundle W' F'] [VectorBundle ℝ W' F'] [VectorBundle ℂ W' F']
+    [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace (n + n₂))] [ContinuousFiberNorm W' F']
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hν : HasSmoothPositiveDensity (CoordinateSpace n₂) ν)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hE₂ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (E₂ y)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ V₂ E₂)
+    {s : Set (ι × κ)} (hs : s.Finite) (J : LpSection ℂ V E 2 μ →L[ℂ] H)
+    (J₂ : LpSection ℂ V₂ E₂ 2 ν →L[ℂ] H₂)
+    {u : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {v : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯}
+    (hu : ∀ p ∈ s, ContMDiffSection.toLp 2 μ (u p.1) = J.adjoint (b p.1))
+    (hv : ∀ p ∈ s, ContMDiffSection.toLp 2 ν (v p.2) = J₂.adjoint (c p.2))
+    (T : Completion (H ⊗[ℂ] H₂) →ₗ[ℂ] LpSection ℂ W' F' 2 (μ.prod ν))
+    {w : ι × κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); W', F'⟯}
+    (hT : ∀ p ∈ s, T (b.tensorProduct c p) = ContMDiffSection.toLp 2 (μ.prod ν) (w p)) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ NormedSpace.toModule
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
+        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V V₂, ExternalTensor ℂ E E₂⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); W', F'⟯,
+      Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ σ,
+        ContMDiffSection.toLp 2 (μ.prod ν) (Q σ) =
+          T ((b.tensorProduct c).projection s (mapLCompletion J J₂
+            (LpSection.completedTensorProdEquiv.symm (ContMDiffSection.toLp 2 (μ.prod ν) σ)))) := by
+  let : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ NormedSpace.toModule
+  have : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
+      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  -- Take `A = (J ⊗ J₂) U⁻¹`, whose adjoint `U (J† ⊗ J₂†)` sends `bᵢ ⊗ cⱼ` to `[uᵢ ⊠ vⱼ]`.
+  rw [← hs.coe_toFinset]
+  exact exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset
+    (fun _ he ↦ (hμ.prod hν).exists_contDiffOn_integral_eq he)
+    (IsContMDiffRiemannianBundle.externalTensor_rclikeToReal_prodEuclideanChartedSpace hE hE₂)
+    (b.tensorProduct c) hs.toFinset
+    (mapLCompletion J J₂ ∘L ((LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V) (V := E)
+      (G := V₂) (W := E₂) (μ := μ) (ν := ν)).symm.toContinuousLinearEquiv : _ →L[ℂ] _))
+    (u := fun p ↦ ((u p.1).externalTensorComplex (v p.2)).prodEuclideanChartedSpace)
+    (fun p hp ↦ by
+      rw [Set.Finite.mem_toFinset] at hp
+      simp only [ContinuousLinearMap.adjoint_comp, LinearIsometryEquiv.adjoint_eq_symm,
+        TensorProduct.adjoint_mapLCompletion, ContinuousLinearMap.comp_apply,
+        HilbertBasis.tensorProduct_apply', TensorProduct.mapLCompletion_tmul, ← hu p hp, ← hv p hp]
+      rw [ContMDiffSection.toLp_eq_prodTmul (u p.1) (v p.2) _ fun _ ↦ by simp]
+      simp)
+    T fun p hp ↦ hT p (hs.mem_toFinset.1 hp)
+
+/-- **Truncated tensor products of operators have order `-∞` on `M × N`.** Let `μ` and `ν` have
+smooth positive densities, let the Hermitian metrics of `E` and `E₂` be smooth, and let `b` and `c`
+be Hilbert bases of Hilbert spaces `H` and `H₂`, with product basis `B = b ⊗ c` of `H ⊗̂ H₂`. Let
+`J : L²(E, μ) → H`, `J₂ : L²(E₂, ν) → H₂`, `L : H → L²(F, μ)` and `L₂ : H₂ → L²(F₂, ν)` be bounded
+operators, and `s` a finite set of pairs of indices such that `J† bᵢ = [uᵢ]`, `J₂† cⱼ = [vⱼ]`,
+`L bᵢ = [wᵢ]` and `L₂ cⱼ = [w'ⱼ]` are classes of smooth sections for every `(i, j) ∈ s`. Then the
+operator `U (L ⊗ L₂) Π_s (J ⊗ J₂) U⁻¹`, where `Π_s = B.projection s` and `U` is the unitary of
+`TauCeti.LpSection.completedTensorProdEquiv` on both sides, is given on smooth sections of `E ⊠ E₂`,
+over `M × N` charted by `TauCeti.prodEuclideanChartedSpace`, by an operator `Q` of order `-∞` from
+`E ⊠ E₂` to `F ⊠ F₂`.
+
+With `L = π ∘ S` and `L₂ = π₂` for a bounded operator `S` on `H` and coordinate projections `π`,
+`π₂`, or with `L = π ∘ Γ` and `L₂ = π₂ ∘ S'`, these are the entries of the truncated amplifications
+`(S ⊗ 1) Π_s` and `(Γ ⊗ S') Π_s` between the external tensor products of the summands. The
+spectral truncation `Π_C` of the graded tensor sum is the case `s = {(i, j) | λᵢ² + μⱼ² ≤ C}`,
+finite when `D_P` and `D_Q` have compact resolvent (`HilbertBasis.finite_setOf_sq_add_sq_le`). -/
+theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_mapLCompletion_projection
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hν : HasSmoothPositiveDensity (CoordinateSpace n₂) ν)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hE₂ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (E₂ y)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ V₂ E₂)
+    {s : Set (ι × κ)} (hs : s.Finite) (J : LpSection ℂ V E 2 μ →L[ℂ] H)
+    (J₂ : LpSection ℂ V₂ E₂ 2 ν →L[ℂ] H₂) (L : H →L[ℂ] LpSection ℂ W F 2 μ)
+    (L₂ : H₂ →L[ℂ] LpSection ℂ W₂ F₂ 2 ν)
+    {u : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {v : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯}
+    {w : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {w' : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯}
+    (hu : ∀ p ∈ s, ContMDiffSection.toLp 2 μ (u p.1) = J.adjoint (b p.1))
+    (hv : ∀ p ∈ s, ContMDiffSection.toLp 2 ν (v p.2) = J₂.adjoint (c p.2))
+    (hw : ∀ p ∈ s, L (b p.1) = ContMDiffSection.toLp 2 μ (w p.1))
+    (hw' : ∀ p ∈ s, L₂ (c p.2) = ContMDiffSection.toLp 2 ν (w' p.2)) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ NormedSpace.toModule
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ F F₂ p) := fun _ ↦ NormedSpace.toModule
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
+        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂)
+        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V V₂, ExternalTensor ℂ E E₂⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ W W₂, ExternalTensor ℂ F F₂⟯,
+      Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ σ,
+        ContMDiffSection.toLp 2 (μ.prod ν) (Q σ) =
+          LpSection.completedTensorProdEquiv (mapLCompletion L L₂
+            ((b.tensorProduct c).projection s (mapLCompletion J J₂
+              (LpSection.completedTensorProdEquiv.symm
+                (ContMDiffSection.toLp 2 (μ.prod ν) σ))))) := by
+  let : ∀ p, Module ℝ (ExternalTensor ℂ F F₂ p) := fun _ ↦ NormedSpace.toModule
+  have : VectorBundle ℝ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂)
+      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  -- `L ⊗ L₂` sends `bᵢ ⊗ cⱼ` to the class of the smooth section `wᵢ ⊠ w'ⱼ`.
+  exact
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_mapLCompletion
+      hμ hν hE hE₂ hs J J₂ hu hv
+      (((LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := W) (V := F) (G := W₂) (W := F₂)
+          (μ := μ) (ν := ν)).toContinuousLinearEquiv : _ →L[ℂ] _) ∘L
+        mapLCompletion L L₂).toLinearMap
+      (w := fun p ↦ ((w p.1).externalTensorComplex (w' p.2)).prodEuclideanChartedSpace)
+      fun p hp ↦ by
+        simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+          ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+          HilbertBasis.tensorProduct_apply', TensorProduct.mapLCompletion_tmul,
+          LpSection.completedTensorProdEquiv_coe_tmul]
+        rw [hw p hp, hw' p hp,
+          ContMDiffSection.toLp_eq_prodTmul (w p.1) (w' p.2) _ fun _ ↦ by simp]
+
+end CompletedTensorProduct
+
+/-! ### Truncations in the product basis of `L²(E ⊠ E₂)` -/
 
 section General
 
@@ -177,16 +370,21 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_proj
   have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
       𝓘(ℝ, CoordinateSpace (n + n₂)) :=
     ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  -- `B (i, j)` is the class of the smooth section `uᵢ ⊠ vⱼ`.
-  exact exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset
-    (fun _ he ↦ (hμ.prod hν).exists_contDiffOn_integral_eq he)
-    (IsContMDiffRiemannianBundle.externalTensor_rclikeToReal_prodEuclideanChartedSpace hE hE₂)
-    (b.externalTensor b') s
-    (u := fun p ↦ ((u p.1).externalTensorComplex (v p.2)).prodEuclideanChartedSpace)
-    (fun p hp ↦ by
-      rw [ContMDiffSection.toLp_eq_prodTmul (u p.1) (v p.2) _ fun _ ↦ by simp,
-        HilbertBasis.externalTensor_apply, hu p hp, hv p hp])
-    T (fun p hp ↦ by rw [HilbertBasis.externalTensor_apply, hT p hp])
+  -- `B = b ⊠ b'` is the transport of `b ⊗ b'` along `U`; take `J = J₂ = 1`.
+  obtain ⟨Q, hQ, hQσ⟩ :=
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_mapLCompletion
+      hμ hν hE hE₂ s.finite_toSet (.id ℂ _) (.id ℂ _) (b := b) (c := b')
+      (fun p hp ↦ by rw [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply, hu p hp])
+      (fun p hp ↦ by rw [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply, hv p hp])
+      (T ∘ₗ LpSection.completedTensorProdEquiv.toLinearEquiv.toLinearMap) (w := w)
+      (fun p hp ↦ by
+        rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          LinearIsometryEquiv.coe_toLinearEquiv, ← hT p hp, HilbertBasis.tensorProduct_apply',
+          LpSection.completedTensorProdEquiv_coe_tmul])
+  refine ⟨Q, hQ, fun σ ↦ ?_⟩
+  rw [hQσ, TensorProduct.mapLCompletion_id, ContinuousLinearMap.id_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
+    HilbertBasis.externalTensor_eq_mapₗᵢ, HilbertBasis.projection_mapₗᵢ_apply]
 
 end General
 
@@ -243,20 +441,18 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_rTensorCo
   have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W V₂) (ExternalTensor ℂ F E₂)
       𝓘(ℝ, CoordinateSpace (n + n₂)) :=
     ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  -- `S ⊗ 1` sends `B (i, j)` to the class of the smooth section `wᵢ ⊠ vⱼ`.
-  exact exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_prod
-    hμ hν hE hE₂ s hu hv
-    (((LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := W) (V := F) (G := V₂)
-        (W := E₂) (μ := μ) (ν := ν)).toContinuousLinearEquiv : _ →L[ℂ] _) ∘L
-      S.rTensorCompletion (LpSection ℂ V₂ E₂ 2 ν) ∘L
-        ((LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V) (V := E) (G := V₂) (W := E₂)
-          (μ := μ) (ν := ν)).symm.toContinuousLinearEquiv : _ →L[ℂ] _)).toLinearMap
-    (w := fun p ↦ ((w p.1).externalTensorComplex (v p.2)).prodEuclideanChartedSpace) fun p hp ↦ by
-      simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-        ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-        LpSection.completedTensorProdEquiv_symm_prodTmul,
-        ContinuousLinearMap.rTensorCompletion_tmul, LpSection.completedTensorProdEquiv_coe_tmul]
-      rw [hw p hp, ContMDiffSection.toLp_eq_prodTmul (w p.1) (v p.2) _ fun _ ↦ by simp, hv p hp]
+  -- Take `J = J₂ = L₂ = 1` and `L = S`; `B = b ⊠ b'` is the transport of `b ⊗ b'` along `U`.
+  obtain ⟨Q, hQ, hQσ⟩ :=
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_mapLCompletion_projection
+      hμ hν hE hE₂ s.finite_toSet (.id ℂ _) (.id ℂ _) S (.id ℂ _) (b := b) (c := b')
+      (fun p hp ↦ by rw [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply, hu p hp])
+      (fun p hp ↦ by rw [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply, hv p hp])
+      hw fun p hp ↦ (hv p hp).symm
+  refine ⟨Q, hQ, fun σ ↦ ?_⟩
+  rw [hQσ, TensorProduct.mapLCompletion_id, ContinuousLinearMap.id_apply,
+    ContinuousLinearMap.rTensorCompletion_eq_mapLCompletion,
+    HilbertBasis.externalTensor_eq_mapₗᵢ, HilbertBasis.projection_mapₗᵢ_apply,
+    LinearIsometryEquiv.symm_apply_apply]
 
 /-- **The truncated amplification `(1 ⊗ S') Π_s` has order `-∞` on `M × N`.** Let `μ` and `ν` have
 smooth positive densities, let the Hermitian metrics of `E` and `E₂` be smooth, and let `b` and
@@ -310,19 +506,18 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_lTensorCo
   have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V W₂) (ExternalTensor ℂ E F₂)
       𝓘(ℝ, CoordinateSpace (n + n₂)) :=
     ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  -- `1 ⊗ S'` sends `B (i, j)` to the class of the smooth section `uᵢ ⊠ w'ⱼ`.
-  exact exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_prod
-    hμ hν hE hE₂ s hu hv
-    (((LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V) (V := E) (G := W₂)
-        (W := F₂) (μ := μ) (ν := ν)).toContinuousLinearEquiv : _ →L[ℂ] _) ∘L
-      S'.lTensorCompletion (LpSection ℂ V E 2 μ) ∘L
-        ((LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V) (V := E) (G := V₂) (W := E₂)
-          (μ := μ) (ν := ν)).symm.toContinuousLinearEquiv : _ →L[ℂ] _)).toLinearMap
-    (w := fun p ↦ ((u p.1).externalTensorComplex (w' p.2)).prodEuclideanChartedSpace) fun p hp ↦ by
-      simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-        ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-        LpSection.completedTensorProdEquiv_symm_prodTmul,
-        ContinuousLinearMap.lTensorCompletion_tmul, LpSection.completedTensorProdEquiv_coe_tmul]
-      rw [hw' p hp, ContMDiffSection.toLp_eq_prodTmul (u p.1) (w' p.2) _ fun _ ↦ by simp, hu p hp]
+  -- Take `J = J₂ = L = 1` and `L₂ = S'`; `B = b ⊠ b'` is the transport of `b ⊗ b'` along `U`.
+  obtain ⟨Q, hQ, hQσ⟩ :=
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_mapLCompletion_projection
+      hμ hν hE hE₂ s.finite_toSet (.id ℂ _) (.id ℂ _) (.id ℂ _) S' (b := b) (c := b')
+      (fun p hp ↦ by rw [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply, hu p hp])
+      (fun p hp ↦ by rw [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply, hv p hp])
+      (fun p hp ↦ (hu p hp).symm) hw'
+  refine ⟨Q, hQ, fun σ ↦ ?_⟩
+  rw [hQσ, TensorProduct.mapLCompletion_id, ContinuousLinearMap.id_apply,
+    ContinuousLinearMap.lTensorCompletion_eq_mapLCompletion,
+    HilbertBasis.externalTensor_eq_mapₗᵢ, HilbertBasis.projection_mapₗᵢ_apply,
+    LinearIsometryEquiv.symm_apply_apply]
+
 
 end TauCeti

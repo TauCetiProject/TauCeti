@@ -377,8 +377,9 @@ theorem coreVec_eq_of_ι_eq {D' : IsotropicSplitting V.gram V₀.gram q} (hι : 
     D'.coreVec = D.coreVec := by
   ext w <;> simp [coreVec_apply, hι]
 
-/-- If `k' = k C` for a matrix `C` over `E`, then `x⁻¹ k' b = x⁻¹ k (C b)`. -/
-theorem kVec_eq_kVec_adelicMulVec {D' : IsotropicSplitting V.gram V₀.gram q} {C : Matrix p q E}
+/-- If `k' = k C` for a matrix `C` over `E`, then `x⁻¹ k' b = x⁻¹ k (C b)`, for a splitting `D'`
+of `V` over any core. -/
+theorem kVec_eq_kVec_adelicMulVec {D' : IsotropicSplitting V.gram V₁.gram q} {C : Matrix p q E}
     (hk : D'.k = D.k * C) (b : (q → InfiniteAdeleRing E) × (q → 𝔸ᶠ[E])) :
     D'.kVec b = D.kVec (Prod.adelicMulVec (C.map (algebraMap E _), C.map (algebraMap E _)) b) := by
   refine Prod.ext ?_ ?_ <;>
