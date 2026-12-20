@@ -28,7 +28,6 @@ is `G ⊗ T`, with the map `(h, u) ↦ (h * u * h⁻¹, h • x)`.
 
 * `TauCeti.twistedInertia`: the twisted inertia of an endomorphism.
 * `TauCeti.twistedInertia.lift`: its points are the pairs `(g, x)` with `g • x = φ x`.
-* `TauCeti.twistedInertia.isoEqualizer`: the twisted inertia as an equalizer.
 * `TauCeti.twistedInertia.isPullback_ofOrbitPair`: the twisted inertia after pullback along the
   orbit morphism, for an arbitrary endomorphism.
 * `TauCeti.twistedInertia.isPullback_orbitMap`: for an equivariant endomorphism, the twisted inertia
@@ -56,13 +55,13 @@ variable [MonObj G] [ModObj G X] (φ : X ⟶ X) [HasEqualizer γ[G,X] (snd G X �
 
 /-- The **twisted inertia** of an endomorphism `φ` of an object with an action of `G`: the object of
 pairs `(g, x)` with `g • x = φ x`. -/
-noncomputable def twistedInertia : C :=
+@[expose] noncomputable def twistedInertia : C :=
   equalizer γ[G,X] (snd G X ≫ φ)
 
 namespace twistedInertia
 
 /-- The inclusion of the twisted inertia into the product. -/
-noncomputable def incl : twistedInertia G φ ⟶ G ⊗ X :=
+@[expose] noncomputable def incl : twistedInertia G φ ⟶ G ⊗ X :=
   equalizer.ι γ[G,X] (snd G X ≫ φ)
 
 /-- The projection of the twisted inertia to the group, `(g, x) ↦ g`. -/
@@ -128,20 +127,6 @@ theorem lift_toSpace {T : C} (g : T ⟶ G) (x : T ⟶ X) (h : g • x = x ≫ φ
 theorem comp_toGroup_smul {T : C} (a : T ⟶ twistedInertia G φ) :
     (a ≫ toGroup G φ) • (a ≫ toSpace G φ) = (a ≫ toSpace G φ) ≫ φ := by
   rw [← comp_smul, toGroup_smul_toSpace, Category.assoc]
-
-/-- The twisted inertia is the equalizer of the action map and `(g, x) ↦ φ x`. -/
-noncomputable def isoEqualizer : twistedInertia G φ ≅ equalizer γ[G,X] (snd G X ≫ φ) :=
-  Iso.refl _
-
-@[reassoc (attr := simp)]
-theorem isoEqualizer_hom_ι :
-    (isoEqualizer G φ).hom ≫ equalizer.ι γ[G,X] (snd G X ≫ φ) = incl G φ :=
-  Category.id_comp _
-
-@[reassoc (attr := simp)]
-theorem isoEqualizer_inv_incl :
-    (isoEqualizer G φ).inv ≫ incl G φ = equalizer.ι γ[G,X] (snd G X ≫ φ) :=
-  Category.id_comp _
 
 end twistedInertia
 
