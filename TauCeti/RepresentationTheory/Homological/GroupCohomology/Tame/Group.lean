@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.GroupTheory.GraphOfGroups.Cyclic
+import TauCeti.Algebra.Group.Subgroup.Closure
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Finrank
@@ -30,8 +31,9 @@ is in the kernel.
 
 This file proves that the kernel of the second differential is the module of one-cocycles, and that
 the kernel of the first one is the module of invariants. The ranks of the three terms have the
-alternating sum zero, so over a field the dimension of `H¹` is the sum of the dimensions of `H⁰` and
-of the cokernel of the second differential. The file does not identify this cokernel with `H²`.
+alternating sum zero. So for a finite-dimensional representation over a field, the dimension of `H¹`
+is the sum of the dimensions of `H⁰` and of the cokernel of the second differential. The file does
+not identify this cokernel with `H²`.
 
 ## Conventions
 
@@ -65,7 +67,7 @@ open groupCohomology GraphOfGroups Module
 
 section Complex
 
-variable {k M : Type*} [Ring k] [AddCommGroup M] [Module k M]
+variable {k M : Type*} [Semiring k] [AddCommGroup M] [Module k M]
 
 /-- The first differential `m ↦ (τ m - m, F m - m)` of the tame complex. -/
 def d₀ (F τ : End k M) : M →ₗ[k] M × M :=
@@ -121,18 +123,20 @@ theorem of_true_mul_of_false :
   rw [zpow_one, zpow_natCast, mul_inv_eq_iff_eq_mul] at h
   simpa using congrArg e h
 
-/-- The elements `τ` and `F` generate a group with the tame presentation. -/
-theorem closure_range_comp_of : Subgroup.closure (Set.range (e ∘ PresentedGroup.of)) = ⊤ := by
-  rw [Set.range_comp, ← MulEquiv.coe_toMonoidHom, ← MonoidHom.map_closure,
-    PresentedGroup.closure_range_of]
-  exact Subgroup.map_top_of_surjective _ e.surjective
+/-- An isomorphism from a presented group sends the generators to a generating set. -/
+theorem _root_.MulEquiv.closure_range_comp_presentedGroup_of {X G : Type*} [Group G]
+    {rels : Set (FreeGroup X)} (e : PresentedGroup rels ≃* G) :
+    Subgroup.closure (Set.range (e ∘ PresentedGroup.of)) = ⊤ := by
+  rw [Set.range_comp]
+  exact e.toMonoidHom.closure_image_eq_top_of_surjective e.surjective
+    (PresentedGroup.closure_range_of _)
 
 /-- A one-cocycle of a group with the tame presentation is determined by its values at the two
 generators. -/
 theorem cocycles₁_ext_of_tame {A : Rep.{w} k Γ} {c c' : cocycles₁ A}
     (hτ : c (e (.of false)) = c' (e (.of false))) (hF : c (e (.of true)) = c' (e (.of true))) :
     c = c' := by
-  refine cocycles₁_ext_of_closure_eq_top (closure_range_comp_of e) ?_
+  refine cocycles₁_ext_of_closure_eq_top e.closure_range_comp_presentedGroup_of ?_
   rintro _ ⟨_ | _, rfl⟩
   exacts [hτ, hF]
 
@@ -142,7 +146,7 @@ private theorem apply_eq_d₁ {G V : Type*} [Group G] [AddCommGroup V] [Module k
     {ρ : Representation k G V} {f : G → V} (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) {r F τ : G}
     (hr : r * (τ ^ q * F) = F * τ) (hρ : ρ r = 1) : f r = d₁ q (ρ F) (ρ τ) (f τ, f F) := by
   have h := congrArg f hr
-  simp only [hf, apply_pow_of_apply_mul ρ hf, hρ, map_pow, one_apply_eq_self] at h
+  simp only [hf, ρ.apply_pow_of_apply_mul hf, hρ, map_pow, one_apply_eq_self] at h
   simp only [eq_sub_iff_add_eq'.mpr h, d₁_apply]
   abel
 
@@ -166,7 +170,7 @@ theorem exists_cocycles₁_of_mem_ker_d₁ {a b : A}
       .of true * .of false := by
     rw [← FreeGroup.lift_of_apply (baumslagSolitarRelator (q : ℤ) 1), lift_baumslagSolitarRelator]
     simp [mul_assoc]
-  obtain ⟨c, hc⟩ := Representation.exists_cocycles₁_apply_of_eq e A (fun x ↦ cond x b a)
+  obtain ⟨c, hc⟩ := e.exists_cocycles₁_apply_of_eq A (fun x ↦ cond x b a)
     fun r hr ↦ by
       rw [Set.mem_singleton_iff.mp hr,
         apply_eq_d₁ (Representation.freeCocycle_mul _ _) hrel (by simp [PresentedGroup.one_of_mem])]
@@ -215,13 +219,15 @@ theorem cocyclesEquiv_symm_apply_of_true
 theorem ker_d₀ :
     LinearMap.ker (d₀ (A.ρ (e (.of true))) (A.ρ (e (.of false)))) = A.ρ.invariants := by
   ext m
-  rw [Representation.mem_invariants_iff_of_closure_eq_top A.ρ (closure_range_comp_of e)]
+  rw [Representation.mem_invariants_iff_of_closure_eq_top A.ρ
+    e.closure_range_comp_presentedGroup_of]
   simp [sub_eq_zero]
 
 end Cocycles
 
-/-- **The dimension of `H¹` of the tame group.** Over a field, it is the sum of the dimension of the
-invariants and of the dimension of the cokernel of the second differential of the tame complex. -/
+/-- **The dimension of `H¹` of the tame group.** For a finite-dimensional representation over a
+field, it is the sum of the dimension of the invariants and of the dimension of the cokernel of the
+second differential of the tame complex. -/
 theorem finrank_H1 {k Γ : Type u} [Field k] [Group Γ] {q : ℕ}
     (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* Γ) (A : Rep.{u} k Γ)
     [FiniteDimensional k A] :

@@ -318,9 +318,10 @@ theorem cocycles₁_map_mul (f : cocycles₁ A) (g h : G) : f (g * h) = A.ρ g (
 
 /-- If `f` satisfies the cocycle identity for `ρ`, then
 `f (g ^ n) = (1 + ρ g + ⋯ + ρ g ^ (n - 1)) (f g)`. -/
-theorem apply_pow_of_apply_mul {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
-    (ρ : Representation k G V) {f : G → V} (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) (g : G)
-    (n : ℕ) : f (g ^ n) = (∑ i ∈ Finset.range n, ρ g ^ i) (f g) := by
+theorem _root_.Representation.apply_pow_of_apply_mul {k G V : Type*} [Semiring k] [Monoid G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) {f : G → V}
+    (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) (g : G) (n : ℕ) :
+    f (g ^ n) = (∑ i ∈ Finset.range n, ρ g ^ i) (f g) := by
   induction n with
   | zero => simpa using hf 1 1
   | succ n ih =>
@@ -329,7 +330,7 @@ theorem apply_pow_of_apply_mul {k G V : Type*} [CommRing k] [Group G] [AddCommGr
 /-- The value of a one-cocycle at a power: `f (g ^ n) = (1 + g + ⋯ + g ^ (n - 1)) (f g)`. -/
 theorem cocycles₁_map_pow (f : cocycles₁ A) (g : G) (n : ℕ) :
     f (g ^ n) = (∑ i ∈ Finset.range n, A.ρ g ^ i) (f g) :=
-  apply_pow_of_apply_mul A.ρ (cocycles₁_map_mul f) g n
+  A.ρ.apply_pow_of_apply_mul (cocycles₁_map_mul f) g n
 
 /-- Conjugating the argument of a one-cocycle by `k` and then acting by `k` adds
 `ρ m (f k) - f k` to the value at `m`: `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`. -/

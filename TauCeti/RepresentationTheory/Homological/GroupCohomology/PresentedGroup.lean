@@ -37,7 +37,7 @@ with the common kernel of the Fox maps of the relators (`Representation.presente
 a tuple `v` satisfying these relator conditions defines, through `PresentedGroup.toGroup`, a
 homomorphism from `G` to the affine automorphisms of `V`, whose translation part is the cocycle.
 The construction works for generators in any universe and for each group that is isomorphic to the
-presented group (`Representation.exists_cocycles₁_apply_of_eq`).
+presented group (`MulEquiv.exists_cocycles₁_apply_of_eq`).
 This is the standard computation of `Z¹` from a presentation, used for surface groups in
 `TauCeti.RepresentationTheory.Homological.GroupCohomology.SurfaceGroup`. With finitely many
 generators `G` is finitely generated (`PresentedGroup.fg`), so `Z¹(G, V)` is a finite module when
@@ -198,14 +198,14 @@ section Presented
 presented group to `Γ`, with generators in any universe, and let `v` be a family of vectors. If the
 free cocycle with the values `v` is zero at each relator, then `Γ` has a one-cocycle with the value
 `v x` at the image of each generator `x`. -/
-theorem exists_cocycles₁_apply_of_eq {X : Type*} {rels : Set (FreeGroup X)} {Γ : Type u} [Group Γ]
-    (e : PresentedGroup rels ≃* Γ) (A : Rep.{w} k Γ) (v : X → A)
+theorem _root_.MulEquiv.exists_cocycles₁_apply_of_eq {X : Type*} {rels : Set (FreeGroup X)}
+    {Γ : Type u} [Group Γ] (e : PresentedGroup rels ≃* Γ) (A : Rep.{w} k Γ) (v : X → A)
     (hv : ∀ r ∈ rels,
       freeCocycle (A.ρ.comp (e.toMonoidHom.comp (PresentedGroup.mk rels))) v r = 0) :
     ∃ c : cocycles₁ A, ∀ x, c (e (PresentedGroup.of x)) = v x := by
   set σ := A.ρ.comp (e.toMonoidHom.comp (PresentedGroup.mk rels))
   have hlift : FreeGroup.lift (fun x ↦ freeAffineHom σ v (FreeGroup.of x)) = freeAffineHom σ v :=
-    FreeGroup.ext_hom _ _ fun x ↦ FreeGroup.lift_apply_of
+    FreeGroup.lift.apply_symm_apply (freeAffineHom σ v)
   -- The relators act trivially: their linear part is `A.ρ 1` and their translation part vanishes.
   have hrels (r) (hr : r ∈ rels) :
       FreeGroup.lift (fun x ↦ freeAffineHom σ v (FreeGroup.of x)) r = 1 := by
@@ -215,9 +215,8 @@ theorem exists_cocycles₁_apply_of_eq {X : Type*} {rels : Set (FreeGroup X)} {�
     simp [σ, PresentedGroup.one_of_mem hr]
   set φ := PresentedGroup.toGroup hrels
   have hφ (w : FreeGroup X) : φ (PresentedGroup.mk rels w) 0 = freeCocycle σ v w := by
-    rw [freeCocycle, ← MonoidHom.comp_apply, ← hlift]
-    exact DFunLike.congr_fun (DFunLike.congr_fun
-      (FreeGroup.ext_hom _ _ fun x ↦ PresentedGroup.toGroup.of hrels) w) 0
+    rw [show φ = PresentedGroup.toGroup hrels from rfl, PresentedGroup.toGroup_mk, hlift,
+      freeCocycle]
   refine ⟨⟨fun g ↦ φ (e.symm g) 0, (mem_cocycles₁_iff _).2 fun g h ↦ ?_⟩, fun x ↦ ?_⟩
   · obtain ⟨g, rfl⟩ := e.surjective g
     obtain ⟨h, rfl⟩ := e.surjective h
@@ -289,7 +288,7 @@ theorem range_cocyclesEvalOf : LinearMap.range (cocyclesEvalOf ρ) =
   · rintro ⟨f, rfl⟩ r hr
     exact foxMap_cocyclesEvalOf_eq_zero_of_mem ρ f hr
   · intro hv
-    obtain ⟨c, hc⟩ := exists_cocycles₁_apply_of_eq (.refl _) (Rep.of ρ) v fun r hr ↦
+    obtain ⟨c, hc⟩ := (MulEquiv.refl _).exists_cocycles₁_apply_of_eq (Rep.of ρ) v fun r hr ↦
       (foxMap_apply _ r v).symm.trans (hv r hr)
     exact ⟨c, funext hc⟩
 
