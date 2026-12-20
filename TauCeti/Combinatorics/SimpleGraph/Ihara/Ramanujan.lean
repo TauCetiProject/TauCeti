@@ -14,13 +14,11 @@ import TauCeti.NumberTheory.WeilNumber.Basic
 /-!
 # The Riemann hypothesis for the Ihara zeta function
 
-The Ihara zeta function `det (1 - u B)⁻¹` of a graph with Hashimoto matrix `B` satisfies the
-Riemann hypothesis for `q` (`SimpleGraph.SatisfiesRiemannHypothesis`) when every `s` with
-`0 < Re s < 1` and `det (1 - q ^ (-s) B) = 0` has `Re s = 1 / 2`; for `q ≥ 2`, `u = q ^ (-s)`
-turns this into a condition on zeros in the annulus `q⁻¹ < ‖u‖ < 1`. For a `(q + 1)`-regular
-graph, these zeros are inverse roots of `X² - λ_v X + q` for the adjacency eigenvalues `λ_v`. This
-gives **Ihara's theorem** `SimpleGraph.isRamanujan_iff_satisfiesRiemannHypothesis`: for `q ≠ 1`, a
-`(q + 1)`-regular graph is Ramanujan iff its Ihara zeta function satisfies the Riemann hypothesis.
+For `q ≥ 2`, setting `u = q ^ (-s)` takes the critical strip `0 < Re s < 1` to the annulus
+`q⁻¹ < ‖u‖ < 1`. Poles of `det (1 - u B)⁻¹` there correspond to inverse roots of
+`X² - λ_v X + q` for adjacency eigenvalues `λ_v`. **Ihara's theorem**
+`SimpleGraph.isRamanujan_iff_satisfiesRiemannHypothesis` says that for `q ≠ 1`, a
+`(q + 1)`-regular graph is Ramanujan iff every such pole in the strip has `Re s = 1 / 2`.
 
 ## References
 
@@ -83,7 +81,7 @@ theorem isRamanujan_iff_forall_norm_eq_inv_sqrt {q : ℕ} (hG : G.IsRegularOfDeg
   · -- `q = 0`: `|λ_v| = 1`, `det (1 - u B) = 1`; `q = 1`: empty annulus, `|λ_v| ≤ 2 = 2 √1`
     interval_cases q
     · exact iff_of_true (isRamanujan_zero_of_isRegularOfDegree_one hG) fun u _ _ h ↦ absurd h
-        ((det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree_one hG u).trans_ne one_ne_zero)
+        ((det_one_sub_smul_hashimotoMatrix_eq_one_of_isRegularOfDegree_one hG u).trans_ne one_ne_zero)
     · refine iff_of_true ((G.isRamanujan_def 1).2 fun v _ ↦ ?_) fun u hlo hhi _ ↦
         absurd (hlo.trans hhi) (by norm_num)
       simpa [one_add_one_eq_two] using abs_eigenvalues_le_of_isRegularOfDegree hG v
@@ -133,7 +131,7 @@ theorem isRamanujan_iff_satisfiesRiemannHypothesis {q : ℕ} (hq : q ≠ 1)
   rcases eq_or_ne q 0 with rfl | hq0
   · -- every `|λ_v| = 1`, and `det (1 - u B) = 1` never vanishes (unfolding the definition)
     exact iff_of_true (isRamanujan_zero_of_isRegularOfDegree_one hG) fun s _ _ h ↦ absurd h
-      ((det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree_one hG _).trans_ne one_ne_zero)
+      ((det_one_sub_smul_hashimotoMatrix_eq_one_of_isRegularOfDegree_one hG _).trans_ne one_ne_zero)
   exact (isRamanujan_iff_forall_norm_eq_inv_sqrt hG).trans
     (satisfiesRiemannHypothesis_iff_forall_norm_eq_inv_sqrt (by omega)).symm
 

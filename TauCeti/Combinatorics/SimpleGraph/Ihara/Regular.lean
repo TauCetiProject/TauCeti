@@ -134,7 +134,7 @@ theorem det_one_sub_smul_hashimotoMatrix_eq_prod_of_isRegularOfDegree {R : Type*
 
 /-- For a `1`-regular graph, `det (1 - u B) = 1` for every `u` in a commutative ring: `B = 0`,
 since no dart has a non-backtracking successor. -/
-theorem det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree_one {R : Type*} [CommRing R]
+theorem det_one_sub_smul_hashimotoMatrix_eq_one_of_isRegularOfDegree_one {R : Type*} [CommRing R]
     (hG : G.IsRegularOfDegree 1) (u : R) : (1 - u • G.hashimotoMatrix R).det = 1 := by
   -- a non-backtracking successor of a dart `a` needs a second neighbour of `a.snd`
   have hB : G.hashimotoMatrix R = 0 := Matrix.ext fun a b ↦ by

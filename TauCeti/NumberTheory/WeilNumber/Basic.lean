@@ -76,8 +76,10 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   and `q` to `α ^ r` and `q ^ r`.
 * `TauCeti.norm_eq_sqrt_of_sq_sub_mul_add_eq_zero`: a complex root of `X² - t X + q` with `t`
   real and `t² ≤ 4 q` has absolute value `√q`.
-* `TauCeti.norm_eq_one_or_eq_of_sq_sub_mul_add_eq_zero`,
-  `TauCeti.exists_sq_sub_mul_add_eq_zero_of_two_mul_sqrt_lt`: the cases `|t| = q + 1`, `|t| > 2 √q`.
+* `TauCeti.norm_eq_one_or_eq_of_sq_sub_mul_add_eq_zero`: for `0 ≤ q` and `|t| = q + 1`, every
+  complex root of `X² - t X + q` has modulus `1` or `q`.
+* `TauCeti.exists_sq_sub_mul_add_eq_zero_of_two_mul_sqrt_lt`: for `1 < q` and
+  `2 √q < |t| < q + 1`, the same quadratic has a real root `z` with `√q < |z| < q`.
 * `TauCeti.norm_eq_sqrt_of_im_add_div_eq_zero`: for `0 ≤ q` and `z ≠ 0`, if `z + q / z` is a real
   number in `[-2 √q, 2 √q]`, then `‖z‖ = √q`.
 * `TauCeti.im_eq_zero_and_abs_re_le_of_forall_norm_eq_sqrt`: conversely, if every complex root of
