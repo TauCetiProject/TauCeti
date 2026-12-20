@@ -368,16 +368,16 @@ private theorem symmJacobi_pow_eq_of_eq_lt {n : ℕ} {a a' : Fin (n + 1) → ℝ
       rw [symmJacobi_pow_succ_apply, symmJacobi_pow_succ_apply]
       have h1 : a i * (symmJacobi a b ^ m) i 0 = a' i * (symmJacobi a' b' ^ m) i 0 := by
         by_cases hmi : m < i.val
-        · rw [symmJacobi_pow_apply_zero_of_lt a b m hmi,
-          symmJacobi_pow_apply_zero_of_lt a' b' m hmi, mul_zero, mul_zero]
+        · rw [symmJacobi_pow_apply_eq_zero_of_lt a b m hmi,
+          symmJacobi_pow_apply_eq_zero_of_lt a' b' m hmi, mul_zero, mul_zero]
         · rw [ha i (by omega),
             ih i (fun j hj => ha j (by omega)) (fun j hj => hb j (by omega))]
       have hstep (j : Fin (n + 1)) (l : Fin n) (hj : j.val ≤ i.val + 1)
           (hl : m < j.val ∨ 2 * l.val + 1 < (m + 1) + i.val) :
           b l * (symmJacobi a b ^ m) j 0 = b' l * (symmJacobi a' b' ^ m) j 0 := by
         rcases hl with hsmall | hcoord
-        · rw [symmJacobi_pow_apply_zero_of_lt a b m hsmall,
-            symmJacobi_pow_apply_zero_of_lt a' b' m hsmall, mul_zero, mul_zero]
+        · rw [symmJacobi_pow_apply_eq_zero_of_lt a b m hsmall,
+            symmJacobi_pow_apply_eq_zero_of_lt a' b' m hsmall, mul_zero, mul_zero]
         · rw [hb l hcoord,
             ih j (fun x hx => ha x (by omega)) (fun x hx => hb x (by omega))]
       have h2 : (if h : i.val < n then
@@ -465,8 +465,8 @@ private theorem symmJacobi_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ} {
             b ⟨i.val, h⟩ * (symmJacobi a b ^ i.val) ⟨i.val + 1, by omega⟩ 0 else 0) = 0 := by
           by_cases h : i.val < n
           · rw [dite_eq_left h, dite_eq_left h,
-              symmJacobi_pow_apply_zero_of_lt a' b' i.val (i := ⟨i.val + 1, by omega⟩) (by simp),
-              symmJacobi_pow_apply_zero_of_lt a b i.val (i := ⟨i.val + 1, by omega⟩) (by simp),
+              symmJacobi_pow_apply_eq_zero_of_lt a' b' i.val (i := ⟨i.val + 1, by omega⟩) (by simp),
+              symmJacobi_pow_apply_eq_zero_of_lt a b i.val (i := ⟨i.val + 1, by omega⟩) (by simp),
               mul_zero, mul_zero]
             exact ⟨rfl, rfl⟩
           · rw [dite_eq_right h, dite_eq_right h]; exact ⟨rfl, rfl⟩

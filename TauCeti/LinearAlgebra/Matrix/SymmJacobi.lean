@@ -107,13 +107,13 @@ theorem symmJacobi_apply_succ_castSucc (a : Fin (n + 1) → R) (b : Fin n → R)
 
 /-- Entries strictly below the subdiagonal vanish. -/
 @[simp]
-theorem symmJacobi_apply_of_add_one_lt_left (a : Fin (n + 1) → R) (b : Fin n → R)
+theorem symmJacobi_apply_eq_zero_of_add_one_lt_left (a : Fin (n + 1) → R) (b : Fin n → R)
     {i j : Fin (n + 1)} (h : j.val + 1 < i.val) : symmJacobi a b i j = 0 := by
   exact jacobiMatrix_apply_eq_zero _ _ _ (Or.inr h)
 
 /-- Entries strictly above the superdiagonal vanish. -/
 @[simp]
-theorem symmJacobi_apply_of_add_one_lt_right (a : Fin (n + 1) → R) (b : Fin n → R)
+theorem symmJacobi_apply_eq_zero_of_add_one_lt_right (a : Fin (n + 1) → R) (b : Fin n → R)
     {i j : Fin (n + 1)} (h : i.val + 1 < j.val) : symmJacobi a b i j = 0 := by
   exact jacobiMatrix_apply_eq_zero _ _ _ (Or.inl h)
 
@@ -161,7 +161,7 @@ section Krylov
 variable {R : Type*} {n : ℕ}
 
 /-- The `m`-th Krylov vector `(J ^ m) · 0` vanishes below row `m`. -/
-theorem symmJacobi_pow_apply_zero_of_lt [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
+theorem symmJacobi_pow_apply_eq_zero_of_lt [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
     ∀ (m : ℕ) {i : Fin (n + 1)}, m < i.val → (symmJacobi a b ^ m) i 0 = 0
   | 0, i, hi => by
       have hne : i ≠ 0 := fun h => by subst h; simp at hi
@@ -170,8 +170,8 @@ theorem symmJacobi_pow_apply_zero_of_lt [Semiring R] (a : Fin (n + 1) → R) (b 
       rw [pow_succ', Matrix.mul_apply]
       refine Finset.sum_eq_zero fun j _ => ?_
       by_cases hjm : m < j.val
-      · rw [symmJacobi_pow_apply_zero_of_lt a b m hjm, mul_zero]
-      · rw [symmJacobi_apply_of_add_one_lt_left a b (by omega), zero_mul]
+      · rw [symmJacobi_pow_apply_eq_zero_of_lt a b m hjm, mul_zero]
+      · rw [symmJacobi_apply_eq_zero_of_add_one_lt_left a b (by omega), zero_mul]
 
 /-- The leading entry `(J ^ i) i 0` of the `i`-th Krylov vector is `∏_{j < i} b j`. -/
 theorem symmJacobi_pow_apply_zero_self [CommSemiring R] (a : Fin (n + 1) → R) (b : Fin n → R)
@@ -194,8 +194,8 @@ theorem symmJacobi_pow_apply_zero_self [CommSemiring R] (a : Fin (n + 1) → R) 
         rw [hfilt, Finset.prod_insert hk_not]
       · intro j _ hjk
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hjk) with hlt | hgt
-        · rw [symmJacobi_apply_of_add_one_lt_left a b (by simp at hlt ⊢; omega), zero_mul]
-        · rw [symmJacobi_pow_apply_zero_of_lt a b k.val (by simpa using hgt), mul_zero]
+        · rw [symmJacobi_apply_eq_zero_of_add_one_lt_left a b (by simp at hlt ⊢; omega), zero_mul]
+        · rw [symmJacobi_pow_apply_eq_zero_of_lt a b k.val (by simpa using hgt), mul_zero]
       · intro h; exact absurd (Finset.mem_univ _) h
 
 /-- The Krylov matrix of `symmJacobi a b` with entry `(i, m)` equal to `(J ^ m) i 0`. -/
@@ -213,7 +213,7 @@ theorem jacobiKrylovMatrix_apply [Semiring R] (a : Fin (n + 1) → R) (b : Fin n
 /-- The Krylov matrix is upper triangular. -/
 theorem isUpperTriangular_jacobiKrylovMatrix [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
     (jacobiKrylovMatrix a b).IsUpperTriangular := fun _ _ h =>
-  symmJacobi_pow_apply_zero_of_lt a b _ h
+  symmJacobi_pow_apply_eq_zero_of_lt a b _ h
 
 /-- The determinant of the Krylov matrix is `∏ j : Fin n, b j ^ (n - j.val)`. -/
 theorem det_jacobiKrylovMatrix [CommRing R] (a : Fin (n + 1) → R) (b : Fin n → R) :
@@ -310,7 +310,7 @@ variable {n : ℕ}
 
 /-- A finite symmetric Jacobi matrix is a sequence-indexed Jacobi matrix with the same
 nonzero subdiagonal. -/
-theorem exists_symmJacobi_eq_jacobiMatrix {K : Type*} [CommRing K]
+theorem exists_symmJacobi_eq_jacobiMatrix {K : Type*} [Zero K]
     {a : Fin (n + 1) → K} {b : Fin n → K} (hb : ∀ k, b k ≠ 0) :
     ∃ a' b' : ℕ → K, (∀ k < n, b' k ≠ 0) ∧
       symmJacobi a b = jacobiMatrix b' a' (fun k ↦ b' (k - 1)) (n + 1) := by

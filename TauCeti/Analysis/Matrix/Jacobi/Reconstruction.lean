@@ -210,10 +210,10 @@ private theorem gramSchmidt_tridiagonal {lam q : Fin (n + 1) → ℝ} (i j : Fin
         have hi' : i = k.succ := Fin.ext (by simp [k, h2])
         rw [hi', hj', symmJacobi_apply_succ_castSucc]
       · rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-        · rw [symmJacobi_apply_of_add_one_lt_right _ _ (by omega)]
+        · rw [symmJacobi_apply_eq_zero_of_add_one_lt_right _ _ (by omega)]
           rw [hT_inner_symm i j]
           exact gramSchmidt_inner_diagMul_eq_zero_of_gap i j (by omega)
-        · rw [symmJacobi_apply_of_add_one_lt_left _ _ (by omega)]
+        · rw [symmJacobi_apply_eq_zero_of_add_one_lt_left _ _ (by omega)]
           exact gramSchmidt_inner_diagMul_eq_zero_of_gap j i (by omega)
 
 /-- The matrix of Gram-Schmidt vectors has orthonormal columns. -/
