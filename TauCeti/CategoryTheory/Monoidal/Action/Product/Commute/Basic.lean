@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
-public import TauCeti.CategoryTheory.Monoidal.Braided.ProdExchange
+public import TauCeti.CategoryTheory.Monoidal.Braided.Prod.Exchange
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Coherence
 /-! # Commuting endofunctors from a product monoidal action

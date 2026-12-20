@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
-public import TauCeti.CategoryTheory.Monoidal.Braided.Prod
+public import TauCeti.CategoryTheory.Monoidal.Braided.Prod.Basic
 public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 /-!
 # Exchange of separated actors in a monoidal product
