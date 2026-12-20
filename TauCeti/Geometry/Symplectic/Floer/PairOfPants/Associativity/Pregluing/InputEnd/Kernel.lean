@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.InputEnd.Kernel
-import TauCeti.Algebra.Ring.Periodic
 
 /-!
 # The index and the kernel along the associativity family pre-glued at an input end
@@ -21,11 +20,13 @@ spheres with three input ends at the moving punctures `c_i = associativityCenter
 the family, at a fixed parameter `τ`, contains configurations of a member `u` with a Floer cylinder
 `v` broken off at an orbit `x` of the input end `i`. Gluing them starts from the map
 `w_R = preglueAffineEnd c_i a_i 0 x u v R` pre-glued at that input end
-(`TauCeti.Floer.preglueAffineEnd`), and the glued solutions near `w_R` form a manifold whose
-dimension and tangent space are the index and the kernel of the realization
-`D_{w_R} : W^{1,2}_0 → L²` of the linearized Floer operator of `K_τ` along `w_R`, on the sphere
-minus the centers for the weight `TauCeti.Floer.movingEndsWeight`. This file computes both from
-the pieces, in the namespace `TauCeti.SymplecticForm`:
+(`TauCeti.Floer.preglueAffineEnd`). The linear input of the regular nonlinear gluing is the
+realization `D_{w_R} : W^{1,2}_0 → L²` of the linearized Floer operator of `K_τ` along the
+pre-glued map `w_R`, on the sphere minus the centers for the weight
+`TauCeti.Floer.movingEndsWeight`: under the hypotheses of that gluing, the index and the kernel of
+`D_{w_R}` are the expected dimension and tangent space of the glued solutions near `w_R`, which
+are not constructed here. This file computes the index and the kernel of `D_{w_R}` from the
+pieces, in the namespace `TauCeti.SymplecticForm`:
 
 * **The index is additive**: if `D_u` and `D_v` are Fredholm, then so is `D_{w_R}` for every large
   `R`, and `ind D_{w_R} = ind D_u + ind D_v`, by
@@ -198,14 +199,12 @@ theorem
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
   -- Beyond the height `max R₁ 2` of the input end `i` the family reads as `H_i(t) dt`, with the
-  -- structures `J_i(t)`, which have period one, as the chart does.
-  have hJip : Periodic Ji 1 := periodic_of_forall_comp_eq
-    (fun t ↦ movingEndChart_add_one _ _ _ R₁ t) fun t ↦ hJiq (R₁, t) le_rfl
+  -- structures `J_i(t)`.
   exact eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAffineEnd_of_movingEnds
     ω ha hsep hout i (T₀ := max R₁ 2) (by positivity)
     (fun _ y hw ↦ associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm (by linarith) τ
       (hH i) ((le_max_right R₁ 2).trans hw) y)
-    (hH i) (hHs i) hJi hJip (fun z hz ↦ hJ z hz) (fun ζ hζ ↦ hJiq ζ ((le_max_left _ _).trans hζ))
+    (hH i) (hHs i) hJi (fun z hz ↦ hJ z hz) (fun ζ hζ ↦ hJiq ζ ((le_max_left _ _).trans hζ))
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz y 1)
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
@@ -348,14 +347,12 @@ theorem eventually_finiteDimensional_and_finrank_ker_preglueAffineEnd_of_associa
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
   -- Beyond the height `max R₁ 2` of the input end `i` the family reads as `H_i(t) dt`, with the
-  -- structures `J_i(t)`, which have period one, as the chart does.
-  have hJip : Periodic Ji 1 := periodic_of_forall_comp_eq
-    (fun t ↦ movingEndChart_add_one _ _ _ R₁ t) fun t ↦ hJiq (R₁, t) le_rfl
+  -- structures `J_i(t)`.
   exact eventually_finiteDimensional_and_finrank_ker_preglueAffineEnd_of_movingEnds
     ω ha hsep hout i (T₀ := max R₁ 2) (by positivity)
     (fun _ y hw ↦ associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm (by linarith) τ
       (hH i) ((le_max_right R₁ 2).trans hw) y)
-    (hH i) (hHs i) hJi hJip (fun z hz ↦ hJ z hz) (fun ζ hζ ↦ hJiq ζ ((le_max_left _ _).trans hζ))
+    (hH i) (hHs i) hJi (fun z hz ↦ hJ z hz) (fun ζ hζ ↦ hJiq ζ ((le_max_left _ _).trans hζ))
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz y 1)
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
@@ -519,14 +516,12 @@ theorem
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
   -- Beyond the height `max R₁ 2` of the input end `i` the family reads as `H_i(t) dt`, with the
-  -- structures `J_i(t)`, which have period one, as the chart does.
-  have hJip : Periodic Ji 1 := periodic_of_forall_comp_eq
-    (fun t ↦ movingEndChart_add_one _ _ _ R₁ t) fun t ↦ hJiq (R₁, t) le_rfl
+  -- structures `J_i(t)`.
   exact eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd_of_movingEnds
     ω ha hsep hout i (T₀ := max R₁ 2) (by positivity)
     (fun _ y hw ↦ associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm (by linarith) τ
       (hH i) ((le_max_right R₁ 2).trans hw) y)
-    (hH i) (hHs i) hJi hJip (fun z hz ↦ hJ z hz) (fun ζ hζ ↦ hJiq ζ ((le_max_left _ _).trans hζ))
+    (hH i) (hHs i) hJi (fun z hz ↦ hJ z hz) (fun ζ hζ ↦ hJiq ζ ((le_max_left _ _).trans hζ))
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz y 1)
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
@@ -703,14 +698,12 @@ theorem exists_forall_eventually_ker_preglueAffineEnd_eq_span_singleton_of_assoc
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
   -- Beyond the height `max R₁ 2` of the input end `i` the family reads as `H_i(t) dt`, with the
-  -- structures `J_i(t)`, which have period one, as the chart does.
-  have hJip : Periodic Ji 1 := periodic_of_forall_comp_eq
-    (fun t ↦ movingEndChart_add_one _ _ _ R₁ t) fun t ↦ hJiq (R₁, t) le_rfl
+  -- structures `J_i(t)`.
   exact exists_forall_eventually_ker_preglueAffineEnd_eq_span_singleton_of_movingEnds
     ω ha hsep hout i (T₀ := max R₁ 2) (by positivity)
     (fun _ y hw ↦ associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm (by linarith) τ
       (hH i) ((le_max_right R₁ 2).trans hw) y)
-    (hH i) (hHs i) hJi hJip (fun z hz ↦ hJ z hz) (fun ζ hζ ↦ hJiq ζ ((le_max_left _ _).trans hζ))
+    (hH i) (hHs i) hJi (fun z hz ↦ hJ z hz) (fun ζ hζ ↦ hJiq ζ ((le_max_left _ _).trans hζ))
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz y 1)
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's

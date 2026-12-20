@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing.Index
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.InputEnd
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
@@ -116,7 +117,7 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
         H (zero.endCoord w).im y • zero.endAngularForm w)
     (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H)) {Ji : ℝ → V → AlmostComplexStructure V}
     (hJi : ContDiff ℝ 1 fun p : ℝ × V ↦ (Ji p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJip : Periodic Ji 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}, ∀ y, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
     (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (movingEndChart c a (some i) ζ) = Ji ζ.2)
@@ -177,6 +178,9 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
           (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u).index +
           (ω.floerSobolevOperator 2 (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
             (fun _ _ ↦ 0) (fun p ↦ H p.2) v).index := by
+  -- The structures `J_i(t)` have period one, as the chart of the input end does.
+  have hJip : Periodic Ji 1 := periodic_of_forall_comp_eq
+    (fun t ↦ movingEndChart_add_one _ _ _ T₀ t) fun t ↦ hJeq (T₀, t) le_rfl
   obtain ⟨hNm, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_movingEnds ω ha
       hsep i hT₀ hKH hH hHs hJi hJip hJ hJeq hKs hKt hx hxp hu hF hv hvp hvF hvB hκ hux hdux hvx
@@ -222,7 +226,7 @@ theorem eventually_finiteDimensional_and_finrank_ker_preglueAffineEnd_of_movingE
         H (zero.endCoord w).im y • zero.endAngularForm w)
     (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H)) {Ji : ℝ → V → AlmostComplexStructure V}
     (hJi : ContDiff ℝ 1 fun p : ℝ × V ↦ (Ji p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJip : Periodic Ji 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}, ∀ y, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
     (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (movingEndChart c a (some i) ζ) = Ji ζ.2)
@@ -299,6 +303,9 @@ theorem eventually_finiteDimensional_and_finrank_ker_preglueAffineEnd_of_movingE
             Module.finrank ℝ (ω.floerSobolevOperator 2
               (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
               (fun p ↦ H p.2) v).ker := by
+  -- The structures `J_i(t)` have period one, as the chart of the input end does.
+  have hJip : Periodic Ji 1 := periodic_of_forall_comp_eq
+    (fun t ↦ movingEndChart_add_one _ _ _ T₀ t) fun t ↦ hJeq (T₀, t) le_rfl
   -- A right inverse makes each piece onto, hence Fredholm of index the dimension of its kernel.
   have hsu := surjective_of_comp_eq_id hQu
   have hsv := surjective_of_comp_eq_id hQv
@@ -309,7 +316,7 @@ exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueAffin
       hdux hvx hdvx hM hQu hQv
   have hFind :=
     eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAffineEnd_of_movingEnds
-      ω ha hsep hout i hT₀ hKH hH hHs hJi hJip hJ hJeq hKs hKt hx hxp hu hF hv hvp hvF hvB hκ hux
+      ω ha hsep hout i hT₀ hKH hH hHs hJi hJ hJeq hKs hKt hx hxp hu hF hv hvp hvF hvB hκ hux
       hdux hvx hdvx hM (IsFredholm.of_surjective hsu) (IsFredholm.of_surjective hsv)
   filter_upwards [hFind, hQ] with R ⟨hFw, hind⟩ ⟨Q, hQR, _⟩
   -- The index of the onto operator along `w_R` is the dimension of its kernel.
@@ -340,7 +347,7 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
         H (zero.endCoord w).im y • zero.endAngularForm w)
     (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H)) {Ji : ℝ → V → AlmostComplexStructure V}
     (hJi : ContDiff ℝ 1 fun p : ℝ × V ↦ (Ji p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJip : Periodic Ji 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}, ∀ y, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
     (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (movingEndChart c a (some i) ζ) = Ji ζ.2)
@@ -426,6 +433,9 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
             (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit)
               (movingEndFarTransfer ha hsep hout (some i)) R
               (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
+  -- The structures `J_i(t)` have period one, as the chart of the input end does.
+  have hJip : Periodic Ji 1 := periodic_of_forall_comp_eq
+    (fun t ↦ movingEndChart_add_one _ _ _ T₀ t) fun t ↦ hJeq (T₀, t) le_rfl
   obtain ⟨hNm, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_movingEnds ω ha
       hsep i hT₀ hKH hH hHs hJi hJip hJ hJeq hKs hKt hx hxp hu hF hv hvp hvF hvB hκ hux hdux hvx
@@ -486,7 +496,7 @@ theorem exists_forall_eventually_ker_preglueAffineEnd_eq_span_singleton_of_movin
         H (zero.endCoord w).im y • zero.endAngularForm w)
     (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H)) {Ji : ℝ → V → AlmostComplexStructure V}
     (hJi : ContDiff ℝ 1 fun p : ℝ × V ↦ (Ji p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJip : Periodic Ji 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}, ∀ y, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
     (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (movingEndChart c a (some i) ζ) = Ji ζ.2)
@@ -599,7 +609,7 @@ theorem exists_forall_eventually_ker_preglueAffineEnd_eq_span_singleton_of_movin
     FiniteDimensional.of_finrank_pos (by rw [hdim]; exact Nat.one_pos)
   filter_upwards [
     eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd_of_movingEnds
-    ω ha hsep hout i hT₀ hKH hH hHs hJi hJip hJ hJeq hKs hKt hx hxp hu hF hv1 hvp hvF hvB hκ hux
+    ω ha hsep hout i hT₀ hKH hH hHs hJi hJ hJeq hKs hKt hx hxp hu hF hv1 hvp hvF hvB hκ hux
     hdux hvx hdvx hM hQu hQv C₁] with R hR Q hQ hQn
   -- Every element of the kernel is glued from `(0, a ξ)`, since `D_u` has zero kernel.
   exact ConformalBandChart.ker_eq_span_singleton_of_surjective_projKerOfRightInverse_endPreglue
