@@ -318,18 +318,6 @@ theorem specMvPolynomialIsoAffineSpaceULift_inv_left :
     overSpecIsoOfAlgEquiv_inv_left, Over.mk_left, Category.assoc]
   exact congrArg ((AffineSpace.SpecIso (ULift.{u} ι) (.of R)).hom ≫ ·) (Category.id_comp _)
 
-instance : IsIso (specMvPolynomialIsoAffineSpaceULift R ι).hom.left :=
-  (Over.forget _).map_isIso (specMvPolynomialIsoAffineSpaceULift R ι).hom
-
-/-- The comparison with polynomial spectrum commutes with the projections to the base. -/
--- The reassociated rule is already simplified by the base rule and Over.mk_left.
-@[reassoc, simp]
-theorem specMvPolynomialIsoAffineSpaceULift_hom_left_over :
-    (specMvPolynomialIsoAffineSpaceULift R ι).hom.left ≫
-      𝔸(ULift.{u} ι; Spec (.of R)) ↘ Spec (.of R) =
-      Spec.algebraMap R (MvPolynomial ι R) :=
-  Over.w (specMvPolynomialIsoAffineSpaceULift R ι).hom
-
 /-- A lifted coordinate pulls back to its corresponding polynomial variable. -/
 @[simp↓]
 theorem specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord (i : ι) :

@@ -44,10 +44,10 @@ instance : Etale (Spec.map (CommRingCat.ofHom c.coord)) :=
   (HasRingHomProperty.Spec_iff (P := @Etale.{u})).mpr c.etale
 
 /-- The chart components are the inverse images of the polynomial coordinate branches. -/
-theorem comap_polynomialSNCData :
-    (AffineSpace.polynomialSNCData K c.le).comap (Spec.map (CommRingCat.ofHom c.coord)) =
+theorem comap_modelSNCData :
+    (AffineSpace.modelSNCData K c.n c.r c.le).comap (Spec.map (CommRingCat.ofHom c.coord)) =
       c.sncData := by
-  unfold AffineSpace.polynomialSNCData SNCData.comap sncData
+  unfold AffineSpace.modelSNCData SNCData.comap sncData
   congr 1
   funext i
   rw [comap_ofIdealSpec, Ideal.map_span, Set.image_singleton, c.boundaryCoord_def]
@@ -56,9 +56,9 @@ theorem comap_polynomialSNCData :
 /-- **The coordinate hyperplanes of a chart are relatively transverse over the ground field.** -/
 theorem isRelativeTransverse_sncData :
     c.sncData.IsRelativeTransverse (Spec.map (CommRingCat.ofHom σ)) := by
-  have h := (AffineSpace.isRelativeTransverse_polynomialSNCData K c.le).comap
+  have h := (AffineSpace.isRelativeTransverse_modelSNCData K c.n c.r c.le).comap
     (Spec.map (CommRingCat.ofHom c.coord))
-  rw [c.comap_polynomialSNCData, ← Spec.map_comp, ← CommRingCat.ofHom_comp, c.coord_comp_C] at h
+  rw [c.comap_modelSNCData, ← Spec.map_comp, ← CommRingCat.ofHom_comp, c.coord_comp_C] at h
   exact h
 
 end AlgebraicChart
