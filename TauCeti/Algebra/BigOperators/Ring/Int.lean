@@ -77,9 +77,8 @@ is `1` minus the number of indices at which it is `-1`. -/
 theorem finsum_units_eq_ncard_sub_ncard {ι : Type*} [Finite ι] (s : ι → ℤˣ) :
     ∑ᶠ i, (s i : ℤ) = ({i | s i = 1}.ncard : ℤ) - {i | s i = -1}.ncard := by
   have := Fintype.ofFinite ι
-  have hcard (p : ι → Prop) [DecidablePred p] : {i | p i}.ncard = (Finset.univ.filter p).card := by
-    rw [← Finset.coe_filter_univ, Set.ncard_coe_finset]
-  simp [finsum_eq_sum_of_fintype, Finset.sum_units_eq_card_filter_sub_card_filter, hcard]
+  simp only [finsum_eq_sum_of_fintype, Finset.sum_units_eq_card_filter_sub_card_filter,
+    Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
 
 /-- The natural-number truncation of a finite sum of nonnegative integers is the sum of the
 truncations. -/
