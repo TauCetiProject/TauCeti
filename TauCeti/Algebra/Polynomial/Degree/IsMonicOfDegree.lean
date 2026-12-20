@@ -14,8 +14,9 @@ import Mathlib.Algebra.Polynomial.Monic
 # Monic polynomials of given degree
 
 A ring homomorphism into a nontrivial semiring sends a monic polynomial of degree `n` to a
-monic polynomial of degree `n`. Over a nontrivial ring, `X ^ n - a` is monic of degree `n` for
-every `n ≠ 0`. Two monic polynomials of degree `n` differ by a polynomial of degree less than
+monic polynomial of degree `n`. If `p ∘ q` is monic of degree `m * n` and `q` is monic of degree
+`n ≠ 0`, then `p` is monic of degree `m`. Over a nontrivial ring, `X ^ n - a` is monic of degree
+`n` if `n ≠ 0`. Two monic polynomials of degree `n` differ by a polynomial of degree less than
 `n`, and so does the remainder of any polynomial on division by a monic polynomial of degree `n`.
 Multiplying a monic polynomial by `(X - r) ^ n` raises its degree by `n`.
 -/
@@ -30,6 +31,24 @@ variable {R S : Type*} [Semiring R] [Semiring S] [Nontrivial S]
 theorem IsMonicOfDegree.map {p : R[X]} {n : ℕ} (hp : p.IsMonicOfDegree n) (f : R →+* S) :
     (p.map f).IsMonicOfDegree n :=
   ⟨(hp.monic.natDegree_map f).trans hp.natDegree_eq, hp.monic.map f⟩
+
+/-- If `p ∘ q` is monic of degree `m * n` and `q` is monic of degree `n ≠ 0`, then `p` is monic
+of degree `m`: the converse of `Polynomial.IsMonicOfDegree.comp`. -/
+theorem IsMonicOfDegree.of_comp {p q : R[X]} {m n : ℕ} (hn : n ≠ 0)
+    (hpq : (p.comp q).IsMonicOfDegree (m * n)) (hq : q.IsMonicOfDegree n) :
+    p.IsMonicOfDegree m := by
+  rcases subsingleton_or_nontrivial R with h | h
+  · simpa [hn] using hpq
+  have hp : p ≠ 0 := by
+    rintro rfl
+    exact hpq.ne_zero zero_comp
+  have hdeg : (p.comp q).natDegree = p.natDegree * n := by
+    rw [← hq.natDegree_eq]
+    exact natDegree_comp_eq_of_mul_ne_zero (by simpa [hq.leadingCoeff_eq] using hp)
+  refine ⟨Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hn) (hdeg.symm.trans hpq.natDegree_eq), ?_⟩
+  have hlc := hpq.leadingCoeff_eq
+  rwa [leadingCoeff, hdeg, ← hq.natDegree_eq, coeff_comp_degree_mul_degree
+    (hq.natDegree_eq.trans_ne hn), hq.leadingCoeff_eq, one_pow, mul_one] at hlc
 
 /-- `X ^ n - a` is monic of degree `n` over a nontrivial ring, for every `n ≠ 0`. -/
 theorem isMonicOfDegree_X_pow_sub_C {R : Type*} [Ring R] [Nontrivial R] {n : ℕ} (hn : n ≠ 0)
