@@ -85,7 +85,8 @@ theorem JetAt.eulerCovector_mk
     rw [← iteratedDeriv_eq_iteratedFDeriv, iteratedDeriv_one]
   have h₂ : iteratedFDeriv ℝ 2 q t (fun _ ↦ 1) = deriv (deriv q) t := by
     rw [← iteratedDeriv_eq_iteratedFDeriv, iteratedDeriv_succ, iteratedDeriv_one]
-  erw [h₁, h₂]
+  simp only [Fin.val_one, Fin.val_two]
+  rw [h₁, h₂]
   exact congrArg (fun u ↦ fderiv ℝ (fun y ↦ L t (y, deriv q t)) (q t) - u) hchain.symm
 
 end TauCeti
