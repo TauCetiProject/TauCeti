@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcategory
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.ModuleCat.ExteriorPower.BaseChange
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ExteriorPower
+
 public import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 
 /-!
@@ -179,6 +179,9 @@ noncomputable def exteriorPowerZeroIso (σ : R →+* R) :
           x)
         (tensorUnit_frobenius_apply (σ := σ) _).symm)
     (fun f ↦ hom_ext <| by
+      -- The carrier of exteriorPowerObj reduces to the bundled exterior power only
+      -- at default transparency. The constant functor acts by the identity.
+      dsimp only [Functor.const_obj_map]
       erw [comp_hom_f, comp_hom_f, exteriorPower_map_hom_f,
         isoMkOfFrobenius_hom_hom_f, isoMkOfFrobenius_hom_hom_f]
       erw [id_hom_f, Category.comp_id]
@@ -250,9 +253,9 @@ theorem isFiniteProjective_exteriorPower (M : FrobeniusModuleCat σ)
     inferInstanceAs (Module.Projective R (⋀[R]^n M.carrier))⟩
 
 instance instModuleProjectiveExteriorPower (M : FrobeniusModuleCat σ)
-    [Module.Finite R M.carrier] [Module.Projective R M.carrier] (n : ℕ) :
+    [Module.Projective R M.carrier] (n : ℕ) :
     Module.Projective R ((exteriorPower σ n).obj M).carrier :=
-  (isFiniteProjective_iff.mp (isFiniteProjective_exteriorPower M n)).2
+  inferInstanceAs (Module.Projective R (⋀[R]^n M.carrier))
 
 /-- The `n`-th exterior power functor on finite projective linearized Frobenius modules. -/
 noncomputable def exteriorPowerFiniteProjective (σ : R →+* R) (n : ℕ) :
@@ -286,29 +289,16 @@ noncomputable def extendScalarsExteriorPowerIso (n : ℕ) (M : FrobeniusModuleCa
       (M := exteriorPowerObj σ M n)
       (N := exteriorPowerObj σ' ((extendScalars f h).obj M) n)
       (TauCeti.extendScalarsExteriorPowerIso f n M.carrier).hom fun y ↦ by
-        let g : ⋀[R]^n M.carrier →ₛₗ[f] ⋀[S]^n ((extendScalars f h).obj M).carrier :=
-          { toFun := fun z ↦
-              (TauCeti.extendScalarsExteriorPowerIso f n M.carrier).hom ((1 : S) ⊗ₜ[R, f] z)
-            map_add' := fun a b ↦ by
-              let := f.toAlgebra
-              exact (congrArg (TauCeti.extendScalarsExteriorPowerIso f n M.carrier).hom
-                (TensorProduct.tmul_add (1 : S) a b)).trans (map_add _ _ _)
-            map_smul' := fun r a ↦
-              (congrArg (TauCeti.extendScalarsExteriorPowerIso f n M.carrier).hom
-                ((ModuleCat.ExtendScalars.one_tmul_smul f (M.carrier.exteriorPower n) r a).trans
-                  (ModuleCat.ExtendScalars.smul_one_tmul f
-                    (M := M.carrier.exteriorPower n) (f r) a).symm)).trans
-                (map_smul _ (f r) _) }
+        let g := TauCeti.exteriorPowerBaseChange f n M.carrier
         have : RingHomCompTriple σ f (f.comp σ) := ⟨rfl⟩
         have : RingHomCompTriple f σ' (σ'.comp f) := ⟨rfl⟩
-        exact _root_.exteriorPower.semilinearMap_ext h (g.comp (exteriorPowerFrob M n))
+        have heq := _root_.exteriorPower.semilinearMap_ext h (g.comp (exteriorPowerFrob M n))
           ((exteriorPowerFrob ((extendScalars f h).obj M) n).comp g)
           (fun m ↦ by
             have h1 (v : Fin n → M.carrier) : g (_root_.exteriorPower.ιMulti R n v) =
                 ModuleCat.exteriorPower.mk (M := (ModuleCat.extendScalars f).obj M.carrier)
                   (fun i ↦ (1 : S) ⊗ₜ[R, f] v i) :=
-              (TauCeti.extendScalarsExteriorPowerIso_hom_tmul_mk f n M.carrier 1 v).trans
-                (one_smul S _)
+              TauCeti.exteriorPowerBaseChange_ιMulti f n M.carrier v
             refine Eq.trans (congrArg g (exteriorPowerFrob_mk M n m)) ?_
             refine Eq.trans (h1 (fun i ↦ M.frobenius (m i))) ?_
             refine Eq.trans ?_ (congrArg (exteriorPowerFrob ((extendScalars f h).obj M) n)
@@ -317,7 +307,11 @@ noncomputable def extendScalarsExteriorPowerIso (n : ℕ) (M : FrobeniusModuleCa
             exact congrArg (_root_.exteriorPower.ιMulti S n) (funext fun i ↦
               ((extendScalars_frobenius_tmul f h M 1 (m i)).trans
                 (congrArg (· ⊗ₜ[R, f] M.frobenius (m i)) (map_one σ'))).symm))
-          y)
+          y
+        exact (TauCeti.exteriorPowerBaseChange_apply f n M.carrier
+          (exteriorPowerFrob M n y)).symm.trans <| heq.trans <|
+            congrArg (exteriorPowerFrob ((extendScalars f h).obj M) n)
+              (TauCeti.exteriorPowerBaseChange_apply f n M.carrier y))
 
 @[simp]
 theorem extendScalarsExteriorPowerIso_hom_hom_f (n : ℕ) (M : FrobeniusModuleCat σ) :

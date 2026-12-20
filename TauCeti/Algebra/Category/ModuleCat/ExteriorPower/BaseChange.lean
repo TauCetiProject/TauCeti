@@ -64,6 +64,28 @@ theorem extendScalarsExteriorPowerIso_hom_tmul_mk (n : ℕ) (M : ModuleCat.{max 
     (s ⊗ₜ[R] _root_.exteriorPower.ιMulti R n m) = _
   exact _root_.exteriorPower.baseChangeEquiv_tmul_ιMulti s m
 
+/-- The canonical semilinear map from an exterior power to its scalar extension. -/
+def exteriorPowerBaseChange (n : ℕ) (M : ModuleCat.{max u₁ u₂ v} R) :
+    M.exteriorPower n →ₛₗ[f] ((ModuleCat.extendScalars f).obj M).exteriorPower n :=
+  ModuleCat.extendScalarsHomEquivSemilinearMap.{u₁, u₂, max u₁ v} f _ _
+    (extendScalarsExteriorPowerIso.{u₁, u₂, max u₂ v} f n M).hom
+
+/-- Evaluation of the semilinear comparison on an exterior vector. -/
+theorem exteriorPowerBaseChange_apply (n : ℕ) (M : ModuleCat.{max u₁ u₂ v} R)
+    (x : M.exteriorPower n) :
+    exteriorPowerBaseChange.{u₁, u₂, v} f n M x =
+      (extendScalarsExteriorPowerIso.{u₁, u₂, max u₂ v} f n M).hom ((1 : S) ⊗ₜ[R,f] x) :=
+  ModuleCat.extendScalarsHomEquivSemilinearMap_apply f _ x
+
+/-- Scalar extension sends each factor of a decomposable wedge to its pure tensor. -/
+@[simp] theorem exteriorPowerBaseChange_ιMulti (n : ℕ) (M : ModuleCat.{max u₁ u₂ v} R)
+    (m : Fin n → M) :
+    exteriorPowerBaseChange.{u₁, u₂, v} f n M (ModuleCat.exteriorPower.mk m) =
+      ModuleCat.exteriorPower.mk (M := (ModuleCat.extendScalars f).obj M)
+        (fun i ↦ (1 : S) ⊗ₜ[R,f] m i) := by
+  rw [exteriorPowerBaseChange, ModuleCat.extendScalarsHomEquivSemilinearMap_apply,
+    extendScalarsExteriorPowerIso_hom_tmul_mk, one_smul]
+
 /-- The inverse comparison on a wedge of pure tensors. -/
 @[simp]
 theorem extendScalarsExteriorPowerIso_inv_mk_tmul (n : ℕ) (M : ModuleCat.{max u₁ v} R)
@@ -149,6 +171,25 @@ theorem coe_extendScalarsProjectiveDeterminantIso_hom_tmul (M : ModuleCat.{max u
   let _ := f.toAlgebra
   exact coe_projectiveDeterminantBaseChangeEquiv_tmul S s x
 
+/-- The rank after extension of scalars is pulled back along the map on prime spectra. -/
+theorem _root_.Module.rankAtStalk_extendScalars_obj (M : ModuleCat.{max u₁ v} R)
+    [Module.Finite R M] [Module.Projective R M] (p : PrimeSpectrum S) :
+    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) p =
+      Module.rankAtStalk (R := R) M (PrimeSpectrum.comap f p) := by
+  let := f.toAlgebra
+  exact (congrFun (Module.rankAtStalk_eq_of_equiv
+    (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).toLinearEquiv) p).trans
+      (Module.rankAtStalk_baseChange p)
+
+/-- Extension of scalars preserves equality of local rank functions. -/
+theorem _root_.Module.rankAtStalk_extendScalars_obj_eq (M N : ModuleCat.{max u₁ v} R)
+    [Module.Finite R M] [Module.Projective R M] [Module.Finite R N] [Module.Projective R N]
+    (h : Module.rankAtStalk (R := R) M = Module.rankAtStalk N) :
+    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) =
+      Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj N) := by
+  ext p
+  rw [Module.rankAtStalk_extendScalars_obj, Module.rankAtStalk_extendScalars_obj, h]
+
 /-- `extendScalarsProjectiveDeterminantIso` is natural in morphisms between finite projective
 modules of equal local rank. -/
 @[reassoc]
@@ -160,17 +201,8 @@ theorem extendScalarsProjectiveDeterminantIso_hom_naturality
     (ModuleCat.extendScalars f).map (ModuleCat.ofHom (g.hom.projectiveDeterminantMap h)) ≫
         (extendScalarsProjectiveDeterminantIso.{u₁, u₂, v} f N).hom =
       (extendScalarsProjectiveDeterminantIso.{u₁, u₂, v} f M).hom ≫
-        ModuleCat.ofHom (((ModuleCat.extendScalars f).map g).hom.projectiveDeterminantMap (by
-          ext p
-          have hM : Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) p =
-              Module.rankAtStalk (R := S) (S ⊗[R] M) p :=
-            congrFun (Module.rankAtStalk_eq_of_equiv
-              (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).toLinearEquiv) p
-          have hN : Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj N) p =
-              Module.rankAtStalk (R := S) (S ⊗[R] N) p :=
-            congrFun (Module.rankAtStalk_eq_of_equiv
-              (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) N).toLinearEquiv) p
-          rw [hM, hN, Module.rankAtStalk_baseChange, Module.rankAtStalk_baseChange, h])) := by
+        ModuleCat.ofHom (((ModuleCat.extendScalars f).map g).hom.projectiveDeterminantMap
+          (Module.rankAtStalk_extendScalars_obj_eq f M N h)) := by
   let _ := f.toAlgebra
   refine ModuleCat.ExtendScalars.hom_ext fun x ↦ ?_
   have h1 := LinearMap.projectiveDeterminantMap_baseChange S g.hom h (1 ⊗ₜ[R] x)

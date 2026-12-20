@@ -60,8 +60,6 @@ varying local rank. Exposed so that its carrier reduces to `projectiveDeterminan
   carrier := ModuleCat.of R (projectiveDeterminant R M.carrier)
   linearization := by
     letI := σ.toAlgebra
-    haveI := ModuleCat.finite_extendScalars_obj σ M.carrier
-    haveI := ModuleCat.projective_extendScalars_obj σ M.carrier
     exact TauCeti.extendScalarsProjectiveDeterminantIso σ M.carrier ≪≫
       M.linearization.toLinearEquiv.projectiveDeterminantCongr.toModuleIso
 
@@ -77,8 +75,6 @@ theorem det_linearization_hom :
     M.det.linearization.hom =
       (TauCeti.extendScalarsProjectiveDeterminantIso σ M.carrier).hom ≫
         (by
-          haveI := ModuleCat.finite_extendScalars_obj σ M.carrier
-          haveI := ModuleCat.projective_extendScalars_obj σ M.carrier
           exact M.linearization.toLinearEquiv.projectiveDeterminantCongr.toModuleIso.hom) :=
   (rfl)
 
@@ -96,20 +92,18 @@ instance instInvertibleDetCarrier : Module.Invertible R M.det.carrier := by
 private theorem det_linearization_hom_apply (t) :
     M.det.linearization.hom t =
       (by
-        have := ModuleCat.finite_extendScalars_obj σ M.carrier
-        have := ModuleCat.projective_extendScalars_obj σ M.carrier
         exact M.linearization.toLinearEquiv.projectiveDeterminantCongr
           ((TauCeti.extendScalarsProjectiveDeterminantIso σ M.carrier).hom t)) := by
   simp only [det_linearization_hom, LinearEquiv.toModuleIso_hom]
-  rfl
+  exact ModuleCat.comp_apply _ _ t
 
 omit [Module.Finite R M.carrier] [Module.Projective R M.carrier] in
 private theorem exteriorPower_linearization_hom_apply (n : ℕ) (t) :
     ((exteriorPower σ n).obj M).linearization.hom t =
       ModuleCat.exteriorPower.map M.linearization.hom n
         ((TauCeti.extendScalarsExteriorPowerIso σ n M.carrier).hom t) := by
-  -- Composition in ModuleCat evaluates to composition of the underlying linear maps.
-  rw [exteriorPower_linearization_hom]; rfl
+  rw [exteriorPower_linearization_hom]
+  exact ModuleCat.comp_apply _ _ t
 
 omit [Module.Finite R M.carrier] [Module.Projective R M.carrier] in
 private theorem exteriorPower_frobenius_coe (n : ℕ) (x : ⋀[R]^n M.carrier) :
@@ -121,14 +115,12 @@ private theorem exteriorPower_frobenius_coe (n : ℕ) (x : ⋀[R]^n M.carrier) :
     (congrArg Subtype.val ((M.exteriorPower_linearization_hom_apply n _).symm.trans
       (frobenius_apply ((exteriorPower σ n).obj M) x).symm))
 
-/-- The Frobenius of `M.det` commutes with the inclusion `projectiveDeterminantOfExteriorPower n`
-from `⋀ⁿ M`. -/
+/-- Frobenius commutes with projection to the rank-`n` summand of `⋀ⁿ M` followed by
+inclusion into the determinant. -/
 @[simp]
 theorem det_frobenius_ofExteriorPower (n : ℕ) (x : ⋀[R]^n M.carrier) :
     M.det.frobenius (projectiveDeterminantOfExteriorPower n x) =
       projectiveDeterminantOfExteriorPower n (((exteriorPower σ n).obj M).frobenius x) := by
-  have := ModuleCat.finite_extendScalars_obj σ M.carrier
-  have := ModuleCat.projective_extendScalars_obj σ M.carrier
   have h1 :=
     TauCeti.extendScalarsProjectiveDeterminantIso_hom_tmul_ofExteriorPower σ n M.carrier 1 x
   refine (frobenius_apply M.det _).trans ((M.det_linearization_hom_apply _).trans ?_)
@@ -150,8 +142,6 @@ theorem projectiveDeterminantComponent_det_frobenius (n : ℕ)
     (x : projectiveDeterminant R M.carrier) :
     projectiveDeterminantComponent n (M.det.frobenius x) =
       ((exteriorPower σ n).obj M).frobenius (projectiveDeterminantComponent n x) := by
-  have := ModuleCat.finite_extendScalars_obj σ M.carrier
-  have := ModuleCat.projective_extendScalars_obj σ M.carrier
   have h1 := TauCeti.projectiveDeterminantComponent_extendScalarsProjectiveDeterminantIso_hom
     σ n M.carrier 1 x
   refine (congrArg (projectiveDeterminantComponent n)
@@ -284,6 +274,45 @@ theorem detMap_hom_f (f : M ⟶ N)
     (detMap f h).hom.f = ModuleCat.ofHom (f.hom.f.hom.projectiveDeterminantMap h) :=
   homMk_hom_f _ _
 
+/-- The determinant map commutes with projection onto each rank component. -/
+@[reassoc] theorem detMap_comp_projectiveDeterminantComponentHom (f : M ⟶ N)
+    (h : Module.rankAtStalk (R := R) M.carrier = Module.rankAtStalk N.carrier) (n : ℕ) :
+    detMap f h ≫ N.projectiveDeterminantComponentHom n =
+      M.projectiveDeterminantComponentHom n ≫ (exteriorPower σ n).map f := by
+  apply hom_ext
+  rw [comp_hom_f, comp_hom_f, detMap_hom_f, projectiveDeterminantComponentHom_hom_f,
+    projectiveDeterminantComponentHom_hom_f, exteriorPower_map_hom_f]
+  exact ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    LinearMap.projectiveDeterminantComponent_projectiveDeterminantMap f.hom.f.hom h n x
+
+/-- The determinant map commutes with the maps from exterior powers. -/
+@[reassoc] theorem projectiveDeterminantOfExteriorPowerHom_comp_detMap (f : M ⟶ N)
+    (h : Module.rankAtStalk (R := R) M.carrier = Module.rankAtStalk N.carrier) (n : ℕ) :
+    M.projectiveDeterminantOfExteriorPowerHom n ≫ detMap f h =
+      (exteriorPower σ n).map f ≫ N.projectiveDeterminantOfExteriorPowerHom n := by
+  apply hom_ext
+  rw [comp_hom_f, comp_hom_f, detMap_hom_f, projectiveDeterminantOfExteriorPowerHom_hom_f,
+    projectiveDeterminantOfExteriorPowerHom_hom_f, exteriorPower_map_hom_f]
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro (x : ⋀[R]^n M.carrier)
+  apply Subtype.ext
+  change (f.hom.f.hom.projectiveDeterminantMap h (projectiveDeterminantOfExteriorPower n x) :
+    ExteriorAlgebra R N.carrier) =
+      (projectiveDeterminantOfExteriorPower n (_root_.exteriorPower.map n f.hom.f.hom x) :
+        ExteriorAlgebra R N.carrier)
+  rw [LinearMap.coe_projectiveDeterminantMap_apply, coe_projectiveDeterminantOfExteriorPower,
+    coe_projectiveDeterminantOfExteriorPower, map_smul, _root_.exteriorPower.coe_map,
+    rankIdempotent_eq_of_rankAtStalk_eq h]
+
+/-- At constant rank the determinant comparison is natural in morphisms. -/
+@[reassoc] theorem detConstantRankIso_hom_naturality (f : M ⟶ N) {r : ℕ}
+    (hM : ∀ p, Module.rankAtStalk (R := R) M.carrier p = r)
+    (hN : ∀ p, Module.rankAtStalk (R := R) N.carrier p = r) :
+    detMap f (funext fun p ↦ (hM p).trans (hN p).symm) ≫ (N.detConstantRankIso hN).hom =
+      (M.detConstantRankIso hM).hom ≫ (exteriorPower σ r).map f :=
+  detMap_comp_projectiveDeterminantComponentHom f _ r
+
 @[simp]
 theorem detMap_id (M : FrobeniusModuleCat σ) [Module.Finite R M.carrier]
     [Module.Projective R M.carrier] : detMap (𝟙 M) rfl = 𝟙 M.det :=
@@ -329,8 +358,7 @@ noncomputable def detTensorUnitIso (σ : R →+* R) :
     (𝟙_ (FrobeniusModuleCat σ)).det ≅ 𝟙_ (FrobeniusModuleCat σ) :=
   detConstantRankIso (𝟙_ (FrobeniusModuleCat σ)) (r := 1)
     (fun p ↦ by
-      have : Nontrivial R := ⟨⟨0, 1, fun h ↦
-        p.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ (h ▸ p.asIdeal.zero_mem) isUnit_one)⟩⟩
+      have := p.nontrivial
       exact congrFun (Module.rankAtStalk_self (R := R)) p) ≪≫
     (exteriorPowerOneIso σ).app (𝟙_ (FrobeniusModuleCat σ))
 
@@ -339,8 +367,7 @@ noncomputable def detTensorUnitIso (σ : R →+* R) :
       (ModuleCat.exteriorPower.iso₁ (𝟙_ (FrobeniusModuleCat σ)).carrier).hom := by
   simp only [detTensorUnitIso, Iso.trans_hom, comp_hom_f, Iso.app_hom,
     exteriorPowerOneIso_hom_app_hom_f]
-  erw [detConstantRankIso_hom_hom_f]
-  rfl
+  exact congrArg (· ≫ _) (detConstantRankIso_hom_hom_f _ _)
 
 @[simp] theorem detTensorUnitIso_inv_hom_f (σ : R →+* R) :
     (detTensorUnitIso σ).inv.hom.f =
@@ -348,8 +375,7 @@ noncomputable def detTensorUnitIso (σ : R →+* R) :
         ModuleCat.ofHom (projectiveDeterminantOfExteriorPower 1) := by
   simp only [detTensorUnitIso, Iso.trans_inv, comp_hom_f, Iso.app_inv,
     exteriorPowerOneIso_inv_app_hom_f]
-  erw [detConstantRankIso_inv_hom_f]
-  rfl
+  exact congrArg (_ ≫ ·) (detConstantRankIso_inv_hom_f _ _)
 
 private theorem projectiveDeterminantComponent_extendScalars_frobenius
     {S : Type u} [CommRing S] {σ' : S →+* S} (f : R →+* S) (h : f.comp σ = σ'.comp f)
@@ -418,6 +444,8 @@ noncomputable def detDualIso (M : FrobeniusModuleCat σ)
     Eq.trans ?_ (congrArg σ (projectiveDeterminantDualEquiv_apply φ x)).symm
   rw [map_sum]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
+  -- The carrier of M.dual.det reduces to the determinant of the dual module
+  -- only after unfolding the bundled dual, beyond the transparency used by rw.
   erw [projectiveDeterminantComponent_det_frobenius M.dual n φ,
     projectiveDeterminantComponent_det_frobenius M n x]
   have hf := map_frobenius (exteriorPowerDualIso M n).hom (projectiveDeterminantComponent n φ)
