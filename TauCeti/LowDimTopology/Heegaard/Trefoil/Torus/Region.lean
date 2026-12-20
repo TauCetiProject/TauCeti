@@ -35,8 +35,9 @@ open band between two graphs over an interval of `ℝ`:
 
 * `R₀`, the disc `R` with eight corners: the band `max (H x) 0 < y < 1 + min (H x) 0` over
   `-3/4 < x < 3/4`. Its fibre over `x` runs from the higher of the lifts `y = 0` of `α` and
-  `y = H x` of `β` to the lower of their translates by `(0, 1)`; as `x → ±3/4` it shrinks to the
-  corner at `x₁` and its translate by `(-1, -1)`;
+  `y = H x` of `β` to the lower of their translates by `(0, 1)`; it shrinks to the point `(3/4, 1)`,
+  a lift of the corner `x₁`, as `x → 3/4`, and to the point `(-3/4, 0)`, a lift of the corner `x₀`,
+  as `x → -3/4`;
 * `R₁`, the bigon `B_w`: the band `1 < y < H x` over `3/4 < x < 1`, between `α` translated by
   `(0, 1)` and the rainbow of `β` above it;
 * `R₂`, the bigon `B_z`: the band `H x < y < 0` over `0 < x < 1/4`, between the rainbow of `β`
@@ -72,9 +73,8 @@ of `β` from `x_a` to `x_{a + 1}`
 (`TauCeti.HeegaardRegionSystem.eventually_mem_trefoilTorusRegion_betaLeft`,
 `TauCeti.HeegaardRegionSystem.eventually_mem_trefoilTorusRegion_betaRight`). The arcs are
 parametrized as in `TauCeti.trefoilTorusPoint_add_notMem` and `TauCeti.trefoilBetaMap_add_notMem`.
-A point of the torus off `α ∪ β` lies in exactly one region `R_r`, and `r` is then the basepoint
-region of the region system `trefoil b`; the doubly pointed diagram `trefoil ![1, 2]` places `w` in
-`B_w` and `z` in `B_z`.
+A basepoint placed at a point of `R_r` corresponds to the basepoint label `b t = r` of `trefoil b`,
+so `trefoil ![1, 2]` corresponds to `w` placed in `B_w` and `z` in `B_z`.
 
 ## Main definitions
 
@@ -116,86 +116,7 @@ namespace TauCeti
 
 open UnitAddTorus
 
-/-! ### The lifted height of `β` -/
-
-/-- The lifted height `H x = x - sin (2π x) / 4` of `β` is continuous. -/
-private theorem continuous_add_circleTimesSphereHeight_neg_quarter :
-    Continuous fun x : ℝ ↦ x + circleTimesSphereHeight (-1 / 4) x :=
-  continuous_id.add ((circleTimesSphereHeight (-1 / 4)).continuous.comp continuous_quotient_mk')
-
-/-- The lifted height of `β` increases by one over a period: `H (x + 1) = H x + 1`. -/
-private theorem add_one_add_circleTimesSphereHeight_neg_quarter (x : ℝ) :
-    x + 1 + circleTimesSphereHeight (-1 / 4) ((x + 1 : ℝ) : UnitAddCircle) =
-      x + circleTimesSphereHeight (-1 / 4) x + 1 := by
-  rw [AddCircle.coe_add_period]
-  ring
-
-/-- `H (x - 1) = H x - 1`. -/
-private theorem sub_one_add_circleTimesSphereHeight_neg_quarter (x : ℝ) :
-    x - 1 + circleTimesSphereHeight (-1 / 4) ((x - 1 : ℝ) : UnitAddCircle) =
-      x + circleTimesSphereHeight (-1 / 4) x - 1 := by
-  have h := add_one_add_circleTimesSphereHeight_neg_quarter (x - 1)
-  rw [sub_add_cancel] at h
-  linarith
-
-/-- The lifted height of `β` is `0`, `0` and `1` at the parameters `0`, `1/4` and `3/4` of the
-intersection points `x₂`, `x₀` and `x₁`. -/
-private theorem add_circleTimesSphereHeight_neg_quarter_values :
-    (0 : ℝ) + circleTimesSphereHeight (-1 / 4) ((0 : ℝ) : UnitAddCircle) = 0 ∧
-      (1 / 4 : ℝ) + circleTimesSphereHeight (-1 / 4) ((1 / 4 : ℝ) : UnitAddCircle) = 0 ∧
-      (3 / 4 : ℝ) + circleTimesSphereHeight (-1 / 4) ((3 / 4 : ℝ) : UnitAddCircle) = 1 :=
-  ⟨by simp,
-    by simpa using add_circleTimesSphereHeight_neg_quarter_trefoilCrossing 0,
-    by simpa using add_circleTimesSphereHeight_neg_quarter_trefoilCrossing 1⟩
-
-/-- Over `(-3/4, -1/4)` the lifted height of `β` lies in `(-1, 0)`: this is the vertical arc
-translated by `(-1, -1)`. -/
-private theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg {x : ℝ}
-    (hx : x ∈ Ioo (-3 / 4 : ℝ) (-1 / 4)) :
-    x + circleTimesSphereHeight (-1 / 4) x ∈ Ioo (-1 : ℝ) 0 := by
-  have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_quarter_threeQuarters
-    (t := x + 1) ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  rw [add_one_add_circleTimesSphereHeight_neg_quarter] at h
-  exact ⟨by linarith [h.1], by linarith [h.2]⟩
-
-/-- Over `(-1/4, 0)` the lifted height of `β` lies in `(0, 1/4)`: this is the rainbow above `α`
-translated by `(-1, -1)`. -/
-private theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_quarter {x : ℝ}
-    (hx : x ∈ Ioo (-1 / 4 : ℝ) 0) :
-    x + circleTimesSphereHeight (-1 / 4) x ∈ Ioo (0 : ℝ) (1 / 4) := by
-  have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_threeQuarters_one
-    (t := x + 1) ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  rw [add_one_add_circleTimesSphereHeight_neg_quarter] at h
-  exact ⟨by linarith [h.1], by linarith [h.2]⟩
-
-/-- Over `(-3/4, 3/4)` the lifted height of `β` lies in `(-1, 1)`, so the band of the region `R`
-has fibres of positive length there. -/
-private theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo {x : ℝ}
-    (hx : x ∈ Ioo (-3 / 4 : ℝ) (3 / 4)) :
-    x + circleTimesSphereHeight (-1 / 4) x ∈ Ioo (-1 : ℝ) 1 := by
-  -- Walk through the arcs of `β` over `(-3/4, -1/4)`, `(-1/4, 0)`, `(0, 1/4)` and `(1/4, 3/4)`
-  -- and the points between them, where the height is `0`.
-  obtain ⟨hz₀, hz₁, hz₂⟩ := add_circleTimesSphereHeight_neg_quarter_values
-  rcases lt_trichotomy x (-1 / 4) with h₁ | h₁ | h₁
-  · have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg ⟨hx.1, h₁⟩
-    exact ⟨h.1, by linarith [h.2]⟩
-  · have h := sub_one_add_circleTimesSphereHeight_neg_quarter (3 / 4)
-    rw [hz₂, show (3 / 4 - 1 : ℝ) = x by linarith] at h
-    rw [h]
-    norm_num
-  rcases lt_trichotomy x 0 with h₂ | rfl | h₂
-  · have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_quarter ⟨h₁, h₂⟩
-    exact ⟨by linarith [h.1], by linarith [h.2]⟩
-  · rw [hz₀]
-    norm_num
-  rcases lt_trichotomy x (1 / 4) with h₃ | rfl | h₃
-  · have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_zero_quarter ⟨h₂, h₃⟩
-    exact ⟨by linarith [h.1], by linarith [h.2]⟩
-  · rw [hz₁]
-    norm_num
-  · have h :=
-      add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_quarter_threeQuarters ⟨h₃, hx.2⟩
-    exact ⟨by linarith [h.1], h.2⟩
+/-! ### The fibres of the band of `R` -/
 
 /-- Over `(-3/4, 3/4)` the fibre `max (H x) 0 < y < 1 + min (H x) 0` of the band of `R` is a
 nonempty interval. -/
@@ -203,7 +124,8 @@ private theorem max_lt_one_add_min_of_mem_Ioo {x : ℝ} (hx : x ∈ Ioo (-3 / 4 
     max (x + circleTimesSphereHeight (-1 / 4) x) 0 <
       1 + min (x + circleTimesSphereHeight (-1 / 4) x) 0 := by
   rw [← sub_lt_iff_lt_add, max_sub_min_eq_abs', sub_zero]
-  exact abs_lt.2 (add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo hx)
+  exact abs_lt.2
+    (add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_threeQuarters_threeQuarters hx)
 
 /-! ### The regions -/
 
@@ -214,6 +136,24 @@ private def trefoilBand : Fin 3 → Set (ℝ × ℝ) :=
       (fun x ↦ 1 + min (x + circleTimesSphereHeight (-1 / 4) x) 0) (Ioo (-3 / 4) (3 / 4)),
     regionBetween (fun _ ↦ 1) (fun x ↦ x + circleTimesSphereHeight (-1 / 4) x) (Ioo (3 / 4) 1),
     regionBetween (fun x ↦ x + circleTimesSphereHeight (-1 / 4) x) (fun _ ↦ 0) (Ioo 0 (1 / 4))]
+
+/-- The band of `R₀`. -/
+private theorem trefoilBand_zero : trefoilBand 0 =
+    regionBetween (fun x : ℝ ↦ max (x + circleTimesSphereHeight (-1 / 4) x) 0)
+      (fun x ↦ 1 + min (x + circleTimesSphereHeight (-1 / 4) x) 0) (Ioo (-3 / 4) (3 / 4)) :=
+  rfl
+
+/-- The band of `R₁`. -/
+private theorem trefoilBand_one : trefoilBand 1 =
+    regionBetween (fun _ ↦ 1) (fun x : ℝ ↦ x + circleTimesSphereHeight (-1 / 4) x)
+      (Ioo (3 / 4) 1) :=
+  rfl
+
+/-- The band of `R₂`. -/
+private theorem trefoilBand_two : trefoilBand 2 =
+    regionBetween (fun x : ℝ ↦ x + circleTimesSphereHeight (-1 / 4) x) (fun _ ↦ 0)
+      (Ioo 0 (1 / 4)) :=
+  rfl
 
 /-- **The regions of the genus-one diagram of the trefoil on the torus.** With
 `H x = x - sin (2π x) / 4` the lifted height of `β`, these are the images in the torus
@@ -278,21 +218,15 @@ theorem mem_trefoilTorusRegion_two_iff {x : UnitAddTorus (Fin 2)} :
 
 /-! ### Lifts to the plane -/
 
-/-- The point `([u], [y])` lies on `β` exactly when `[y] = [H u]`. -/
-private theorem ofProd_mem_range_trefoilBetaMap_iff {p : ℝ × ℝ} :
-    ofProd p ∈ range trefoilBetaMap ↔
-      (p.2 : UnitAddCircle) =
-        ((p.1 + circleTimesSphereHeight (-1 / 4) p.1 : ℝ) : UnitAddCircle) := by
-  refine ⟨fun ⟨θ, hθ⟩ ↦ ?_, fun h ↦ ⟨p.1, ?_⟩⟩
-  · have h₀ : θ = p.1 := by simpa using congrFun hθ 0
-    subst h₀
-    have h₁ := congrFun hθ 1
-    rw [trefoilBetaMap_apply_one, ofProd_apply_one] at h₁
-    rw [← h₁, AddCircle.coe_add]
-  · ext i
-    fin_cases i
-    · simp
-    · simp [h]
+/-- The point `([u], [y])` lies off `α ∪ β` exactly when `[y] ≠ 0` and `[y] ≠ [H u]`. -/
+private theorem ofProd_mem_compl_iff {p : ℝ × ℝ} :
+    ofProd p ∈ (range (straightCircleHom UnitAddCircle ![1, 0]) ∪ range trefoilBetaMap)ᶜ ↔
+      (p.2 : UnitAddCircle) ≠ 0 ∧
+        (p.2 : UnitAddCircle) ≠
+          ((p.1 + circleTimesSphereHeight (-1 / 4) p.1 : ℝ) : UnitAddCircle) := by
+  simp only [mem_compl_iff, mem_union, ← AddMonoidHom.coe_range, SetLike.mem_coe,
+    mem_straightCircle_one_zero_iff, mem_range_trefoilBetaMap_iff, ofProd_apply_zero,
+    ofProd_apply_one, AddCircle.coe_add, not_or]
 
 /-- **The two constraints on a lift.** A lift `(u, y)` of a point of the region `R_k` has `y` in the
 unit interval above `0`, `1`, `-1` for `k = 0, 1, 2`, and `y - H u` in the unit interval above `0`,
@@ -302,24 +236,24 @@ private theorem trefoilBand_bounds {k : Fin 3} {p : ℝ × ℝ} (hp : p ∈ tref
       p.2 - (p.1 + circleTimesSphereHeight (-1 / 4) p.1) - ((![0, -1, 0] : Fin 3 → ℤ) k : ℝ) ∈
         Ioo (0 : ℝ) 1 := by
   obtain ⟨u, y⟩ := p
-  fin_cases k
+  -- In each case, name the lifted height `H u` so that `norm_num` only evaluates the entries of
+  -- the two integer vectors.
+  obtain rfl | rfl | rfl : k = 0 ∨ k = 1 ∨ k = 2 := by fin_cases k <;> simp
   · obtain ⟨-, hp₀, hp₁⟩ := mk_mem_trefoilBand_zero.1 hp
-    have h₁ := le_max_left (u + circleTimesSphereHeight (-1 / 4) u) 0
-    have h₂ := le_max_right (u + circleTimesSphereHeight (-1 / 4) u) 0
-    have h₃ := min_le_left (u + circleTimesSphereHeight (-1 / 4) u) 0
-    have h₄ := min_le_right (u + circleTimesSphereHeight (-1 / 4) u) 0
-    simp only [Fin.zero_eta, Matrix.cons_val_zero, Int.cast_zero, sub_zero]
-    exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+    generalize u + circleTimesSphereHeight (-1 / 4) u = H at hp₀ hp₁ ⊢
+    have h₁ := le_max_left H 0
+    have h₂ := le_max_right H 0
+    have h₃ := min_le_left H 0
+    have h₄ := min_le_right H 0
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> norm_num <;> linarith
   · obtain ⟨hu, hp₀, hp₁⟩ := mk_mem_trefoilBand_one.1 hp
     have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_threeQuarters_one hu
-    simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero, Int.cast_one,
-      Int.cast_neg, sub_neg_eq_add]
-    exact ⟨⟨by linarith, by linarith [h.2]⟩, ⟨by linarith [h.2], by linarith⟩⟩
+    generalize u + circleTimesSphereHeight (-1 / 4) u = H at h hp₁ ⊢
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> norm_num <;> linarith [h.1, h.2]
   · obtain ⟨hu, hp₀, hp₁⟩ := mk_mem_trefoilBand_two.1 hp
     have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_zero_quarter hu
-    simp only [Fin.reduceFinMk, Matrix.cons_val, Int.cast_neg, Int.cast_one, sub_neg_eq_add,
-      Int.cast_zero, sub_zero]
-    exact ⟨⟨by linarith [h.1], by linarith⟩, ⟨by linarith, by linarith [h.1]⟩⟩
+    generalize u + circleTimesSphereHeight (-1 / 4) u = H at h hp₀ ⊢
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> norm_num <;> linarith [h.1, h.2]
 
 /-- **Two lifts of one point.** If `p` lifts a point of `R_j` and `q` lifts the same point of
 `R_k`, then `q - p` is the integer vector `(e k - e j, f k - f j)` with `e = (0, 2, -1)` and
@@ -363,7 +297,11 @@ private theorem trefoilBand_lift_eq {j k : Fin 3} {p q : ℝ × ℝ} (hp : p ∈
 `(0, 1/4)` for `k = 0, 1, 2`. -/
 private theorem trefoilBand_fst_mem {k : Fin 3} {p : ℝ × ℝ} (hp : p ∈ trefoilBand k) :
     p.1 ∈ Ioo ((![-3 / 4, 3 / 4, 0] : Fin 3 → ℝ) k) ((![3 / 4, 1, 1 / 4] : Fin 3 → ℝ) k) := by
-  fin_cases k <;> exact hp.1
+  obtain ⟨u, y⟩ := p
+  obtain rfl | rfl | rfl : k = 0 ∨ k = 1 ∨ k = 2 := by fin_cases k <;> simp
+  · simpa using (mk_mem_trefoilBand_zero.1 hp).1
+  · simpa using (mk_mem_trefoilBand_one.1 hp).1
+  · simpa using (mk_mem_trefoilBand_two.1 hp).1
 
 /-- A point `(u, y)` with `-3/4 < u < 3/4` lies in the band of `R` when `y` lies above `0` and
 `H u`, and below `1` and `1 + H u`. -/
@@ -378,12 +316,15 @@ private theorem mk_mem_trefoilBand_zero_of_lt {u y : ℝ} (hu : u ∈ Ioo (-3 / 
 
 /-- The bands of the regions are open. -/
 private theorem isOpen_trefoilBand (k : Fin 3) : IsOpen (trefoilBand k) := by
-  have hH := continuous_add_circleTimesSphereHeight_neg_quarter
-  fin_cases k
-  · exact isOpen_regionBetween isOpen_Ioo (hH.max continuous_const).continuousOn
+  have hH := continuous_id.add (continuous_circleTimesSphereHeight_coe (-1 / 4))
+  obtain rfl | rfl | rfl : k = 0 ∨ k = 1 ∨ k = 2 := by fin_cases k <;> simp
+  · rw [trefoilBand_zero]
+    exact isOpen_regionBetween isOpen_Ioo (hH.max continuous_const).continuousOn
       (continuous_const.add (hH.min continuous_const)).continuousOn
-  · exact isOpen_regionBetween isOpen_Ioo continuousOn_const hH.continuousOn
-  · exact isOpen_regionBetween isOpen_Ioo hH.continuousOn continuousOn_const
+  · rw [trefoilBand_one]
+    exact isOpen_regionBetween isOpen_Ioo continuousOn_const hH.continuousOn
+  · rw [trefoilBand_two]
+    exact isOpen_regionBetween isOpen_Ioo hH.continuousOn continuousOn_const
 
 /-- Each region `R₀`, `R₁`, `R₂` is open in the torus. -/
 theorem isOpen_trefoilTorusRegion (k : Fin 3) : IsOpen (trefoilTorusRegion k) :=
@@ -394,18 +335,21 @@ theorem isOpen_trefoilTorusRegion (k : Fin 3) : IsOpen (trefoilTorusRegion k) :=
 theorem isConnected_trefoilTorusRegion (k : Fin 3) : IsConnected (trefoilTorusRegion k) := by
   -- Each region is the image of a band between two strictly ordered continuous graphs over an
   -- interval.
-  have hH := continuous_add_circleTimesSphereHeight_neg_quarter
+  have hH := continuous_id.add (continuous_circleTimesSphereHeight_coe (-1 / 4))
   refine IsConnected.image ?_ _ continuous_ofProd.continuousOn
-  fin_cases k
-  · exact isConnected_regionBetween (isConnected_Ioo (by norm_num))
+  obtain rfl | rfl | rfl : k = 0 ∨ k = 1 ∨ k = 2 := by fin_cases k <;> simp
+  · rw [trefoilBand_zero]
+    exact isConnected_regionBetween (isConnected_Ioo (by norm_num))
       (φ' := fun x : ℝ ↦ 1 + min (x + circleTimesSphereHeight (-1 / 4) x) 0)
       (hH.max continuous_const).continuousOn
       (continuous_const.add (hH.min continuous_const)).continuousOn
       fun _ ↦ max_lt_one_add_min_of_mem_Ioo
-  · exact isConnected_regionBetween (isConnected_Ioo (by norm_num)) continuousOn_const
+  · rw [trefoilBand_one]
+    exact isConnected_regionBetween (isConnected_Ioo (by norm_num)) continuousOn_const
       hH.continuousOn fun x hx ↦
         (add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_threeQuarters_one hx).1
-  · exact isConnected_regionBetween (isConnected_Ioo (by norm_num)) hH.continuousOn
+  · rw [trefoilBand_two]
+    exact isConnected_regionBetween (isConnected_Ioo (by norm_num)) hH.continuousOn
       continuousOn_const fun x hx ↦
         (add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_zero_quarter hx).2
 
@@ -431,8 +375,7 @@ private theorem trefoilTorusRegion_subset_compl (k : Fin 3) :
     trefoilTorusRegion k ⊆
       (range (straightCircleHom UnitAddCircle ![1, 0]) ∪ range trefoilBetaMap)ᶜ := by
   rintro _ ⟨⟨u, y⟩, hp, rfl⟩
-  simp only [mem_compl_iff, mem_union, ← AddMonoidHom.coe_range, SetLike.mem_coe,
-    mem_straightCircle_one_zero_iff, ofProd_apply_one, ofProd_mem_range_trefoilBetaMap_iff, not_or]
+  rw [ofProd_mem_compl_iff]
   obtain ⟨⟨h₀, h₁⟩, ⟨h₂, h₃⟩⟩ := trefoilBand_bounds hp
   dsimp only at h₀ h₁ h₂ h₃
   set m := (![0, 1, -1] : Fin 3 → ℤ) k
@@ -451,15 +394,18 @@ private theorem exists_ofProd_mem_trefoilTorusRegion {u y : ℝ} (hu : u ∈ Ico
     (hy₀ : 0 < y) (hy : y < 1)
     (hne : ∀ n : ℤ, y ≠ u + circleTimesSphereHeight (-1 / 4) u + n) :
     ∃ k, ofProd (u, y) ∈ trefoilTorusRegion k := by
-  obtain ⟨hz₀, hz₁, hz₂⟩ := add_circleTimesSphereHeight_neg_quarter_values
-  have hsub := sub_one_add_circleTimesSphereHeight_neg_quarter u
+  have hz₁ : (1 / 4 : ℝ) + circleTimesSphereHeight (-1 / 4) ((1 / 4 : ℝ) : UnitAddCircle) = 0 := by
+    simpa using add_circleTimesSphereHeight_neg_quarter_trefoilCrossing 0
+  have hz₂ : (3 / 4 : ℝ) + circleTimesSphereHeight (-1 / 4) ((3 / 4 : ℝ) : UnitAddCircle) = 1 := by
+    simpa using add_circleTimesSphereHeight_neg_quarter_trefoilCrossing 1
   -- The lift `(u - 1, y)` represents the same point.
+  have hsub := sub_one_add_circleTimesSphereHeight_neg_quarter u
   have hlift : ofProd (u - 1, y) = ofProd (u, y) := by
     rw [← ofProd_mk_add_one_left, sub_add_cancel]
   rcases hu.1.eq_or_lt with rfl | h₁
   · -- Over `x₂`: the disc `R`.
-    exact ⟨0, _, mk_mem_trefoilBand_zero_of_lt (by norm_num) hy₀ (by rw [hz₀]; exact hy₀) hy
-      (by rw [hz₀]; linarith [hy]), rfl⟩
+    exact ⟨0, _, mk_mem_trefoilBand_zero_of_lt (by norm_num) hy₀ (by simpa using hy₀) hy
+      (by simpa using hy), rfl⟩
   rcases lt_trichotomy u (1 / 4) with h₂ | rfl | h₂
   · -- Over the rainbow below `α`: `R` below the lift `H u + 1` of `β`, `B_z` above it.
     have hH := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_zero_quarter ⟨h₁, h₂⟩
@@ -468,15 +414,13 @@ private theorem exists_ofProd_mem_trefoilTorusRegion {u y : ℝ} (hu : u ∈ Ico
       exact ⟨0, _, mk_mem_trefoilBand_zero_of_lt ⟨by linarith, by linarith⟩ hy₀
         (by linarith [hH.2]) hy (by linarith), rfl⟩
     · push_cast at hgt
-      refine ⟨2, (u, y - 1), mk_mem_trefoilBand_two.2 ⟨⟨h₁, h₂⟩, by linarith, by linarith [hy]⟩,
-        ?_⟩
-      rw [← ofProd_mk_add_one_right, sub_add_cancel]
+      exact ⟨2, (u, y - 1), mk_mem_trefoilBand_two.2 ⟨⟨h₁, h₂⟩, by linarith, by linarith [hy]⟩,
+        by rw [← ofProd_mk_add_one_right, sub_add_cancel]⟩
   · -- Over `x₀`: the disc `R`.
     exact ⟨0, _, mk_mem_trefoilBand_zero_of_lt (by norm_num) hy₀ (by rw [hz₁]; exact hy₀) hy
       (by rw [hz₁]; linarith [hy]), rfl⟩
   rcases lt_trichotomy u (3 / 4) with h₃ | rfl | h₃
-  · -- Over the vertical arc: `R` on both sides of `β`, through `(u, y)` above it and through
-    -- `(u - 1, y)` below it.
+  · -- Over the vertical arc: `R` on both sides of `β`, via `(u, y)` above and `(u - 1, y)` below.
     have hH :=
       add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_quarter_threeQuarters ⟨h₂, h₃⟩
     rcases (hne 0).lt_or_gt with hlt | hgt
@@ -510,10 +454,7 @@ theorem iUnion_trefoilTorusRegion :
   -- from the heights `H u + n` of the lifts of `β` over `u`.
   obtain ⟨⟨u, y⟩, ⟨hu, hy⟩, rfl⟩ := surjOn_ofProd_Ico_prod_Ico (mem_univ x)
   dsimp only at hu hy
-  simp only [mem_compl_iff, mem_union, ← AddMonoidHom.coe_range, SetLike.mem_coe,
-    mem_straightCircle_one_zero_iff, ofProd_apply_one, ofProd_mem_range_trefoilBetaMap_iff,
-    not_or] at hx
-  obtain ⟨hα, hβ⟩ := hx
+  obtain ⟨hα, hβ⟩ := ofProd_mem_compl_iff.1 hx
   have hy₀ : 0 < y := hy.1.lt_of_ne fun h ↦ hα (by rw [← h, AddCircle.coe_zero])
   exact mem_iUnion.2 (exists_ofProd_mem_trefoilTorusRegion hu hy₀ hy.2 fun n h ↦
     hβ (by rw [h, AddCircle.coe_add_intCast]))
@@ -572,24 +513,6 @@ private def trefoilBandHomeomorph (k : Fin 3) : trefoilBand k ≃ₜ trefoilToru
   isOpenMap_ofProd.homeomorphImage continuous_ofProd.continuousOn (isOpen_trefoilBand k)
     (injOn_ofProd_trefoilBand k)
 
-/-- The band of `R₀`. -/
-private theorem trefoilBand_zero : trefoilBand 0 =
-    regionBetween (fun x : ℝ ↦ max (x + circleTimesSphereHeight (-1 / 4) x) 0)
-      (fun x ↦ 1 + min (x + circleTimesSphereHeight (-1 / 4) x) 0) (Ioo (-3 / 4) (3 / 4)) :=
-  rfl
-
-/-- The band of `R₁`. -/
-private theorem trefoilBand_one : trefoilBand 1 =
-    regionBetween (fun _ ↦ 1) (fun x : ℝ ↦ x + circleTimesSphereHeight (-1 / 4) x)
-      (Ioo (3 / 4) 1) :=
-  rfl
-
-/-- The band of `R₂`. -/
-private theorem trefoilBand_two : trefoilBand 2 =
-    regionBetween (fun x : ℝ ↦ x + circleTimesSphereHeight (-1 / 4) x) (fun _ ↦ 0)
-      (Ioo 0 (1 / 4)) :=
-  rfl
-
 /-- The homeomorphism `trefoilBandHomeomorph k` is `(u, y) ↦ ([u], [y])`. -/
 private theorem coe_trefoilBandHomeomorph_apply (k : Fin 3) (p : trefoilBand k) :
     (trefoilBandHomeomorph k p : UnitAddTorus (Fin 2)) = ofProd p :=
@@ -601,7 +524,7 @@ in the fibre `max (H u) 0 < y < 1 + min (H u) 0`, with `H` the lifted height of 
 (`TauCeti.coe_trefoilTorusRegionZeroHomeomorph_symm_apply`). -/
 def trefoilTorusRegionZeroHomeomorph :
     trefoilTorusRegion 0 ≃ₜ Ioo (-3 / 4 : ℝ) (3 / 4) ×ˢ Ioo (0 : ℝ) 1 :=
-  have hH := continuous_add_circleTimesSphereHeight_neg_quarter
+  have hH := continuous_id.add (continuous_circleTimesSphereHeight_coe (-1 / 4))
   (trefoilBandHomeomorph 0).symm.trans <| (Homeomorph.setCongr trefoilBand_zero).trans <|
     regionBetweenHomeomorph
     (φ := fun x : ℝ ↦ max (x + circleTimesSphereHeight (-1 / 4) x) 0)
@@ -633,7 +556,7 @@ def trefoilTorusRegionOneHomeomorph : trefoilTorusRegion 1 ≃ₜ Ioo (3 / 4 : �
   (trefoilBandHomeomorph 1).symm.trans <| (Homeomorph.setCongr trefoilBand_one).trans <|
     regionBetweenHomeomorph (φ := fun _ ↦ 1)
     (φ' := fun x : ℝ ↦ x + circleTimesSphereHeight (-1 / 4) x) continuousOn_const
-    continuous_add_circleTimesSphereHeight_neg_quarter.continuousOn fun _ hx ↦
+    (continuous_id.add (continuous_circleTimesSphereHeight_coe (-1 / 4))).continuousOn fun _ hx ↦
       (add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_threeQuarters_one hx).1
 
 /-- The inverse of the homeomorphism of `R₁` with `(3/4, 1) × (0, 1)` sends `(u, t)` to
@@ -655,7 +578,8 @@ def trefoilTorusRegionTwoHomeomorph :
   (trefoilBandHomeomorph 2).symm.trans <| (Homeomorph.setCongr trefoilBand_two).trans <|
     regionBetweenHomeomorph
     (φ := fun x : ℝ ↦ x + circleTimesSphereHeight (-1 / 4) x) (φ' := fun _ ↦ 0)
-    continuous_add_circleTimesSphereHeight_neg_quarter.continuousOn continuousOn_const
+    (continuous_id.add (continuous_circleTimesSphereHeight_coe (-1 / 4))).continuousOn
+    continuousOn_const
     fun _ hx ↦ (add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_zero_quarter hx).2
 
 /-- The inverse of the homeomorphism of `R₂` with `(0, 1/4) × (0, 1)` sends `(u, t)` to

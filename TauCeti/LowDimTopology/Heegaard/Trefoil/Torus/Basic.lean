@@ -124,6 +124,41 @@ theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_threeQuarters
   rw [circleTimesSphereHeight_coe_one_sub] at h'
   exact ⟨by linarith [h'.2], by linarith [h'.1]⟩
 
+/-- The lifted height of `β` increases by one over a period: `h (t + 1) = h t + 1`. -/
+theorem add_one_add_circleTimesSphereHeight_neg_quarter (t : ℝ) :
+    t + 1 + circleTimesSphereHeight (-1 / 4) ((t + 1 : ℝ) : UnitAddCircle) =
+      t + circleTimesSphereHeight (-1 / 4) t + 1 := by
+  rw [AddCircle.coe_add_period]
+  ring
+
+/-- The lifted height of `β` decreases by one over a period backwards: `h (t - 1) = h t - 1`. -/
+theorem sub_one_add_circleTimesSphereHeight_neg_quarter (t : ℝ) :
+    t - 1 + circleTimesSphereHeight (-1 / 4) ((t - 1 : ℝ) : UnitAddCircle) =
+      t + circleTimesSphereHeight (-1 / 4) t - 1 := by
+  have h := add_one_add_circleTimesSphereHeight_neg_quarter (t - 1)
+  rw [sub_add_cancel] at h
+  linarith
+
+/-- **The vertical arc, translated by `(-1, -1)`.** For `-3/4 < t < -1/4` the lifted height of `β`
+lies in `(-1, 0)`. -/
+theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_threeQuarters_neg_quarter
+    {t : ℝ} (ht : t ∈ Ioo (-3 / 4 : ℝ) (-1 / 4)) :
+    t + circleTimesSphereHeight (-1 / 4) t ∈ Ioo (-1 : ℝ) 0 := by
+  have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_quarter_threeQuarters
+    (t := t + 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  rw [add_one_add_circleTimesSphereHeight_neg_quarter] at h
+  exact ⟨by linarith [h.1], by linarith [h.2]⟩
+
+/-- **The rainbow above `α`, translated by `(-1, -1)`.** For `-1/4 < t < 0` the lifted height of
+`β` lies in `(0, 1/4)`. -/
+theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_quarter_zero {t : ℝ}
+    (ht : t ∈ Ioo (-1 / 4 : ℝ) 0) :
+    t + circleTimesSphereHeight (-1 / 4) t ∈ Ioo (0 : ℝ) (1 / 4) := by
+  have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_threeQuarters_one
+    (t := t + 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  rw [add_one_add_circleTimesSphereHeight_neg_quarter] at h
+  exact ⟨by linarith [h.1], by linarith [h.2]⟩
+
 /-! ### The three intersection points -/
 
 /-- The parameters `1/4`, `3/4` and `0` of the intersection points `x₀`, `x₁` and `x₂` of the
@@ -161,6 +196,37 @@ theorem add_circleTimesSphereHeight_neg_quarter_trefoilCrossing (a : Fin 3) :
       sin_add_pi, sin_pi_div_two]
     norm_num
   | 2 => simp
+
+/-- For `-3/4 < t < 3/4` the lifted height of `β` lies in `(-1, 1)`: over this interval `β` runs
+from the intersection point `x₀` translated by `(-1, -1)` to `x₁` without meeting the lines
+`y = -1` and `y = 1`. -/
+theorem add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_threeQuarters_threeQuarters
+    {t : ℝ} (ht : t ∈ Ioo (-3 / 4 : ℝ) (3 / 4)) :
+    t + circleTimesSphereHeight (-1 / 4) t ∈ Ioo (-1 : ℝ) 1 := by
+  -- Walk through the arcs of `β` over `(-3/4, -1/4)`, `(-1/4, 0)`, `(0, 1/4)` and `(1/4, 3/4)`
+  -- and the parameters between them, where the height is `0`.
+  rcases lt_trichotomy t (-1 / 4) with h₁ | h₁ | h₁
+  · have h :=
+      add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_threeQuarters_neg_quarter
+        ⟨ht.1, h₁⟩
+    exact ⟨h.1, by linarith [h.2]⟩
+  · have h := sub_one_add_circleTimesSphereHeight_neg_quarter (trefoilCrossing 1)
+    rw [add_circleTimesSphereHeight_neg_quarter_trefoilCrossing, trefoilCrossing_one,
+      show (3 / 4 - 1 : ℝ) = t by linarith] at h
+    rw [h]
+    norm_num
+  rcases lt_trichotomy t 0 with h₂ | rfl | h₂
+  · have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_neg_quarter_zero ⟨h₁, h₂⟩
+    exact ⟨by linarith [h.1], by linarith [h.2]⟩
+  · norm_num
+  rcases lt_trichotomy t (1 / 4) with h₃ | rfl | h₃
+  · have h := add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_zero_quarter ⟨h₂, h₃⟩
+    exact ⟨by linarith [h.1], by linarith [h.2]⟩
+  · rw [← trefoilCrossing_zero, add_circleTimesSphereHeight_neg_quarter_trefoilCrossing]
+    norm_num
+  · have h :=
+      add_circleTimesSphereHeight_neg_quarter_mem_Ioo_of_mem_Ioo_quarter_threeQuarters ⟨h₃, ht.2⟩
+    exact ⟨by linarith [h.1], h.2⟩
 
 /-- A parameter `s ∈ [0, 1)` represents the same point of the circle as the parameter of `x_a`
 exactly when it equals it. -/
@@ -250,6 +316,20 @@ theorem trefoilBetaMap_apply_zero (θ : UnitAddCircle) : trefoilBetaMap θ 0 = �
 theorem trefoilBetaMap_apply_one (θ : UnitAddCircle) :
     trefoilBetaMap θ 1 = θ + (circleTimesSphereHeight (-1 / 4) θ : UnitAddCircle) :=
   (rfl)
+
+/-- **The equation of `β`.** A point `x` of the torus lies on `β` exactly when its second coordinate
+is its first coordinate `θ = x 0` moved up by the height `-sin (2π θ) / 4`, that is, the point of
+`β` over `θ`. -/
+theorem mem_range_trefoilBetaMap_iff {x : UnitAddTorus (Fin 2)} :
+    x ∈ range trefoilBetaMap ↔
+      x 1 = x 0 + (circleTimesSphereHeight (-1 / 4) (x 0) : UnitAddCircle) := by
+  refine ⟨?_, fun h ↦ ⟨x 0, ?_⟩⟩
+  · rintro ⟨θ, rfl⟩
+    rw [trefoilBetaMap_apply_zero, trefoilBetaMap_apply_one]
+  · ext i
+    fin_cases i
+    · exact trefoilBetaMap_apply_zero _
+    · exact (trefoilBetaMap_apply_one _).trans h.symm
 
 /-- The map `β` is injective: its first coordinate is the identity of the circle. -/
 theorem trefoilBetaMap_injective : Function.Injective trefoilBetaMap :=
