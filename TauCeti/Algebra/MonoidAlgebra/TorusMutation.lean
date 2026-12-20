@@ -119,7 +119,7 @@ omit [IsScalarTower R R[L] S] in
 /-- For a weight vanishing on the exchange exponent `v`, the twisted evaluation fixes the exchange
 binomial `1 + z^v`. -/
 @[simp]
-theorem torusMutationEval_factor (w : L →+ ℤ) (u : Sˣ) (v : L) (hv : w v = 0) :
+theorem torusMutationEval_torusExchangeFactor (w : L →+ ℤ) (u : Sˣ) (v : L) (hv : w v = 0) :
     torusMutationEval (R := R) w u (torusExchangeFactor R v) =
       algebraMap R[L] S (torusExchangeFactor R v) := by
   simp [torusExchangeFactor_def, torusMutationEval_single, hv]
@@ -132,7 +132,7 @@ variable {v : L}
 private noncomputable def torusMutationHom (w : L →+ ℤ) (hv : w v = 0) : S →ₐ[R] T :=
   IsLocalization.Away.liftAlgHom (torusExchangeFactor R v)
     (f := torusMutationEval w (torusExchangeUnit (R := R) v)) (by
-      rw [torusMutationEval_factor _ _ _ hv]
+      rw [torusMutationEval_torusExchangeFactor _ _ _ hv]
       exact IsLocalization.Away.algebraMap_isUnit _)
 
 omit [IsScalarTower R R[L] T] in
@@ -157,7 +157,7 @@ private theorem torusMutationHom_unit (w : L →+ ℤ) (hv : w v = 0) :
       (↑(torusExchangeUnit (R := R) (S := S) v) : S) =
       (↑(torusExchangeUnit (R := R) (S := T) v) : T) := by
     rw [val_torusExchangeUnit, val_torusExchangeUnit, torusMutationHom_algebraMap,
-      torusMutationEval_factor _ _ _ hv]
+      torusMutationEval_torusExchangeFactor _ _ _ hv]
   exact Units.ext h
 
 omit [IsScalarTower R R[L] T] in
