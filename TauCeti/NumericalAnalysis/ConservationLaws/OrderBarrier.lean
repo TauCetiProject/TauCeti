@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.NumericalAnalysis.ConservationLaws.ConservativeScheme
+public import TauCeti.NumericalAnalysis.ConservationLaws.LinearScheme
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -32,8 +33,9 @@ linearization of the scheme is then a translation by an integer number of cells.
 
 **Godunov's barrier.** A semi-discretization `w_j' = (a / h) ∑ₖ γₖ w_{j+k}` of advection with
 `a γₖ ≥ 0` for `k ≠ 0` and `∑ₖ k γₖ = -1` has `|∑ₖ k² γₖ| ≥ 1`, so it is at most first-order
-accurate. A nonnegative stencil with the first three moments of a translation by `ν` cells is that
-translation: `ν` is an integer and the stencil is a unit mass at `ν`.
+accurate. A nonnegative stencil with moments `1`, `ν` and `ν ^ 2` is a unit mass at an integer
+`k` with `k = ν`. This applies in particular to linear schemes preserving monotonicity for data of
+finite total variation with values in a set containing at least two points.
 
 ## Main definitions
 
@@ -50,6 +52,8 @@ translation: `ν` is an integer and the stencil is a unit mass at `ν`.
 * `TauCeti.one_le_abs_sum_sq_mul`: Godunov's barrier for positive semi-discretizations.
 * `TauCeti.exists_int_eq_of_positive_stencil_secondMoment`: Godunov's barrier for nonnegative
   stencils.
+* `TauCeti.exists_int_linearScheme_apply_eq_of_isMonotonicityPreservingOn`: Godunov's theorem
+  for linear schemes, using `TauCeti.exists_int_eq_of_positive_stencil_secondMoment`.
 
 ## References
 
@@ -348,6 +352,24 @@ theorem exists_int_eq_of_positive_stencil_secondMoment (s : Finset ℤ) (c : ℤ
     Int.cast_injective.injOn).1 (by rw [h1']; linarith)
   obtain ⟨hck, hsum⟩ := Finset.eq_one_and_sum_mul_eq_of_sum_eq_one s h0 hk hother fun j ↦ (j : R)
   exact ⟨k, hk, hsum.symm.trans h1', hck, hother⟩
+
+/-- **Godunov's theorem.** Suppose a linear scheme preserves monotonicity for data of finite
+total variation with values in a set containing at least two points. If the moments of orders
+`0`, `1` and `2` are `1`, `ν` and `ν ^ 2`, then `ν` equals an integer `k` and the scheme translates
+the grid by `k` cells. -/
+theorem exists_int_linearScheme_apply_eq_of_isMonotonicityPreservingOn {c : ℤ →₀ ℝ} {I : Set ℝ}
+    (hI : I.Nontrivial) (h : IsMonotonicityPreservingOn (linearScheme c) I) {ν : ℝ}
+    (h0 : (c.sum fun _ a ↦ a) = 1) (h1 : (c.sum fun k a ↦ (k : ℝ) * a) = ν)
+    (h2 : (c.sum fun k a ↦ (k : ℝ) ^ 2 * a) = ν ^ 2) :
+    ∃ k : ℤ, (k : ℝ) = ν ∧ ∀ v j, linearScheme c v j = v (j + k) := by
+  simp only [Finsupp.sum] at h0 h1 h2
+  obtain ⟨k, _, hkν, hck, hne⟩ := exists_int_eq_of_positive_stencil_secondMoment c.support c ν
+    (fun k _ ↦ nonneg_of_isMonotonicityPreservingOn_linearScheme c hI h k) h0 h1 h2
+  have hc : c = Finsupp.single k 1 := by
+    refine Finsupp.eq_single_iff.mpr ⟨fun i hi ↦ Finset.mem_singleton.mpr ?_, hck⟩
+    exact of_not_not fun hik ↦ Finsupp.mem_support_iff.mp hi (hne i hi hik)
+  refine ⟨k, hkν, fun v j ↦ ?_⟩
+  rw [hc, linearScheme_single, one_mul]
 
 end Godunov
 
