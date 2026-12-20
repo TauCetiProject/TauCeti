@@ -193,16 +193,14 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_rTens
   · simp only [mul_eq_zero] at h0
     rcases h0 with (h | h) | h | h <;> simp [h]
   -- Otherwise `(e.prodEuclidean e') p` lies in the supports of both product cutoffs.
-  have hΦp : p ∈ t₁.baseSet ×ˢ τ.baseSet := by
-    simpa [hx, hy] using
-      hΦ ⟨e.prodEuclidean e' p, subset_tsupport _ (by simpa using left_ne_zero_of_mul h0), rfl⟩
-  have hΨp : p ∈ t₀.baseSet ×ˢ τ.baseSet := by
-    simpa [hx, hy] using
-      hΨ ⟨e.prodEuclidean e' p, subset_tsupport _ (by simpa using right_ne_zero_of_mul h0), rfl⟩
-  have hΦp' : p ∈ (t₁.externalTensor ℂ τ).baseSet := by rwa [Trivialization.baseSet_externalTensor]
-  rw [smul_apply, ← Complex.coe_smul, ← Trivialization.symmL_apply (R := ℂ) _ hΦp', map_smul,
-    Trivialization.symmL_apply (R := ℂ) _ hΦp',
-    Trivialization.externalTensor_symm_mapL_id_right_continuousLinearMapAt_tmul hΨp hΦp,
+  have hΦp := OpenPartialHomeomorph.mem_of_prodEuclideanCutoff_ne_zero hΦ hp
+    (left_ne_zero_of_mul h0)
+  have hΨp := OpenPartialHomeomorph.mem_of_prodEuclideanCutoff_ne_zero hΨ hp
+    (right_ne_zero_of_mul h0)
+  rw [smul_apply, ← Complex.coe_smul, ← Trivialization.symmL_apply (R := ℂ) _ hΦp, map_smul,
+    Trivialization.symmL_apply (R := ℂ) _ hΦp]
+  rw [Trivialization.baseSet_externalTensor] at hΦp hΨp
+  rw [Trivialization.externalTensor_symm_mapL_id_right_continuousLinearMapAt_tmul hΨp hΦp,
     ← ExternalTensor.smul_tmul', smul_smul]
   exact congrArg (· • _) (by push_cast; ring)
 
@@ -323,16 +321,14 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTens
   · simp only [mul_eq_zero] at h0
     rcases h0 with (h | h) | h | h <;> simp [h]
   -- Otherwise `(e.prodEuclidean e') p` lies in the supports of both product cutoffs.
-  have hΦp : p ∈ t.baseSet ×ˢ τ₁.baseSet := by
-    simpa [hx, hy] using
-      hΦ ⟨e.prodEuclidean e' p, subset_tsupport _ (by simpa using left_ne_zero_of_mul h0), rfl⟩
-  have hΨp : p ∈ t.baseSet ×ˢ τ₀.baseSet := by
-    simpa [hx, hy] using
-      hΨ ⟨e.prodEuclidean e' p, subset_tsupport _ (by simpa using right_ne_zero_of_mul h0), rfl⟩
-  have hΦp' : p ∈ (t.externalTensor ℂ τ₁).baseSet := by rwa [Trivialization.baseSet_externalTensor]
-  rw [smul_apply, ← Complex.coe_smul, ← Trivialization.symmL_apply (R := ℂ) _ hΦp', map_smul,
-    Trivialization.symmL_apply (R := ℂ) _ hΦp',
-    Trivialization.externalTensor_symm_mapL_id_left_continuousLinearMapAt_tmul hΨp hΦp, smul_smul]
+  have hΦp := OpenPartialHomeomorph.mem_of_prodEuclideanCutoff_ne_zero hΦ hp
+    (left_ne_zero_of_mul h0)
+  have hΨp := OpenPartialHomeomorph.mem_of_prodEuclideanCutoff_ne_zero hΨ hp
+    (right_ne_zero_of_mul h0)
+  rw [smul_apply, ← Complex.coe_smul, ← Trivialization.symmL_apply (R := ℂ) _ hΦp, map_smul,
+    Trivialization.symmL_apply (R := ℂ) _ hΦp]
+  rw [Trivialization.baseSet_externalTensor] at hΦp hΨp
+  rw [Trivialization.externalTensor_symm_mapL_id_left_continuousLinearMapAt_tmul hΨp hΦp, smul_smul]
   exact congrArg (· • _) (by push_cast; ring)
 
 end Snd
