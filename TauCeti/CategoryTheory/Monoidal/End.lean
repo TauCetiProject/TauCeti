@@ -26,9 +26,12 @@ universe v u
 variable {M : Type u} [Category.{v} M]
 attribute [local instance] endofunctorMonoidalCategory
 
+namespace Iso
+
 /-- An identity on the right in the monoidal opposite is left whiskering. -/
 theorem endofunctor_mop_tensor_id_left {F G : M ⥤ M} (I : F ≅ G) (K : M ⥤ M) :
-    tensorIso I.mop (Iso.refl (mop K)) = (Functor.isoWhiskerLeft K I).mop := by
+    MonoidalCategory.tensorIso I.mop (Iso.refl (MonoidalOpposite.mop K)) =
+      (Functor.isoWhiskerLeft K I).mop := by
   apply Iso.ext
   -- The opposite tensor reverses the two factors; use the horizontal identity law.
   change (𝟙 K ◫ I.hom).mop = (Functor.whiskerLeft K I.hom).mop
@@ -36,14 +39,21 @@ theorem endofunctor_mop_tensor_id_left {F G : M ⥤ M} (I : F ≅ G) (K : M ⥤ 
 
 /-- An identity on the left in the monoidal opposite is right whiskering. -/
 theorem endofunctor_mop_tensor_id_right {F G : M ⥤ M} (I : F ≅ G) (K : M ⥤ M) :
-    tensorIso (Iso.refl (mop K)) I.mop = (Functor.isoWhiskerRight I K).mop := by
+    MonoidalCategory.tensorIso (Iso.refl (MonoidalOpposite.mop K)) I.mop =
+      (Functor.isoWhiskerRight I K).mop := by
   apply Iso.ext
   -- The opposite tensor reverses the two factors; use the horizontal identity law.
   change (I.hom ◫ 𝟙 K).mop = (Functor.whiskerRight I.hom K).mop
   exact congrArg Quiver.Hom.mop (Functor.hcomp_id I.hom K)
 
+end Iso
+
+namespace Functor
+
 /-- The endofunctor monoidal associator is the ordinary functor associator. -/
 theorem endofunctor_associator (F G K : M ⥤ M) :
     α_ F G K = Functor.associator F G K := rfl
+
+end Functor
 
 end CategoryTheory

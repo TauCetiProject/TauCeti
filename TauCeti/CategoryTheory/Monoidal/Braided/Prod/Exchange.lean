@@ -16,11 +16,13 @@ product sections. Its tensorator conjugate under any monoidal functor satisfies 
 corresponding hexagons, independently of actions or rigid categories.
 -/
 public section
-namespace CategoryTheory.Prod
+namespace CategoryTheory
 open CategoryTheory MonoidalCategory
 universe v₁ v₂ u₁ u₂
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
+
+namespace Prod
 
 /-- Product actor exchange is natural in both actors, with the native tensor order. -/
 def productActorExchangeNatIso :
@@ -138,6 +140,13 @@ theorem productActorExchange_tensorD (c : C) (d d' : D) :
       Functor.Monoidal.μIso, tensorIso, Iso.prod,
       leftUnitorNatIso, rightUnitorNatIso] <;>
     monoidal
+
+end Prod
+
+namespace Functor
+
+open CategoryTheory.Prod
+
 /-- Tensorator conjugation transports actor exchange along any monoidal functor. -/
 def mappedActorExchange {E : Type*} [Category E] [MonoidalCategory E]
     (F : C × D ⥤ E) [F.Monoidal] (c : C) (d : D) :
@@ -199,7 +208,7 @@ private theorem mappedActorExchange_tensor_pastings
           (Iso.refl (F.obj (𝟙_ C, d))))
       (productActorExchange_tensorC c c' d)
     have hHom := congrArg Iso.hom h
-    have hCancel := inv_hom_whiskerRight_assoc
+    have hCancel := MonoidalCategory.inv_hom_whiskerRight_assoc
       (F.mapIso (Functor.Monoidal.μIso (Prod.sectL C (𝟙_ D)) c c').symm) (F.obj (𝟙_ C, d))
       (Functor.OplaxMonoidal.δ F (c, 𝟙_ D) (c', 𝟙_ D) ▷ F.obj (𝟙_ C, d))
     simp only [Functor.mapIso_hom, Functor.mapIso_inv, Iso.symm_hom, Iso.symm_inv,
@@ -212,7 +221,7 @@ private theorem mappedActorExchange_tensor_pastings
           (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D ⋙ F) d d').symm)
       (productActorExchange_tensorD c d d')
     have hHom := congrArg Iso.hom h
-    have hCancel := whiskerLeft_inv_hom_assoc
+    have hCancel := MonoidalCategory.whiskerLeft_inv_hom_assoc
       (F.obj (c, 𝟙_ D)) (F.mapIso (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D) d d').symm)
       (F.obj (c, 𝟙_ D) ◁ Functor.OplaxMonoidal.δ F (𝟙_ C, d) (𝟙_ C, d'))
     simp only [Functor.mapIso_hom, Functor.mapIso_inv, Iso.symm_hom, Iso.symm_inv,
@@ -222,7 +231,7 @@ private theorem mappedActorExchange_tensor_pastings
       Functor.LaxMonoidal.comp_μ, Prod.sectL_obj, Prod.sectR_obj,
       Iso.trans_hom, Iso.symm_hom,
       Functor.mapIso_hom, Functor.mapIso_inv, Functor.Monoidal.μIso_hom,
-      Functor.Monoidal.μIso_inv, tensorIso_hom, Iso.refl_hom, Functor.map_comp,
+      Functor.Monoidal.μIso_inv, MonoidalCategory.tensorIso_hom, Iso.refl_hom, Functor.map_comp,
       Functor.map_id, Functor.Monoidal.map_tensor, Functor.Monoidal.map_associator,
       Functor.Monoidal.map_associator_inv, Functor.Monoidal.map_whiskerLeft,
       Functor.Monoidal.map_whiskerRight, Category.assoc,
@@ -232,8 +241,9 @@ private theorem mappedActorExchange_tensor_pastings
       Functor.Monoidal.whiskerRight_μ_δ, Functor.Monoidal.whiskerRight_δ_μ,
       Functor.Monoidal.whiskerLeft_μ_δ_assoc, Functor.Monoidal.whiskerLeft_δ_μ_assoc,
       Functor.Monoidal.whiskerRight_μ_δ_assoc, Functor.Monoidal.whiskerRight_δ_μ_assoc,
-      tensorHom_def, comp_whiskerRight, whiskerLeft_comp, id_whiskerRight,
-      whiskerLeft_id, hCancel,
+      MonoidalCategory.tensorHom_def, MonoidalCategory.comp_whiskerRight,
+      MonoidalCategory.whiskerLeft_comp, MonoidalCategory.id_whiskerRight,
+      MonoidalCategory.whiskerLeft_id, hCancel,
       Category.id_comp, Category.comp_id] using hHom
 
 /-- The mapped C-hexagon, with every associator and section tensorator retained. -/
@@ -268,4 +278,6 @@ theorem productActorExchange_mapped_tensorD
       α_ (F.obj (c, 𝟙_ D)) (F.obj (𝟙_ C, d)) (F.obj (𝟙_ C, d')) := by
   exact (mappedActorExchange_tensor_pastings F c c d d').2
 
-end CategoryTheory.Prod
+end Functor
+
+end CategoryTheory

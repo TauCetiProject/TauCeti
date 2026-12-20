@@ -7,7 +7,6 @@ module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
 public import TauCeti.CategoryTheory.Monoidal.Action.Product.Commute.Basic
 public import TauCeti.CategoryTheory.Monoidal.End
-public import Mathlib.CategoryTheory.Monoidal.Action.End
 /-!
 # Tensor coherence of commuting product actions
 
@@ -86,7 +85,7 @@ theorem productCActionTensor_naturality {c c₁ c' c₁' : C} {m m₁ : M}
   change (_ : (c ⊗ c', 𝟙_ D) ⊙ₗ m ⟶
     (c₁, 𝟙_ D) ⊙ₗ ((c₁', 𝟙_ D) ⊙ₗ m₁)) = _
   repeat' erw [Category.assoc]
-  have h := restrictedActionTensor_naturality (M := M) (Prod.sectL C (𝟙_ D)) f f' τ
+  have h := Functor.restrictedActionTensor_naturality (M := M) (Prod.sectL C (𝟙_ D)) f f' τ
   simp only [Prod.sectL_obj, Prod.sectL_map] at h
   exact h
 
@@ -102,12 +101,12 @@ theorem productDActionTensor_naturality {d d₁ d' d₁' : D} {m m₁ : M}
   change (_ : (𝟙_ C, d ⊗ d') ⊙ₗ m ⟶
     (𝟙_ C, d₁) ⊙ₗ ((𝟙_ C, d₁') ⊙ₗ m₁)) = _
   repeat' erw [Category.assoc]
-  have h := restrictedActionTensor_naturality (M := M) (Prod.sectR (𝟙_ C) D) g g' τ
+  have h := Functor.restrictedActionTensor_naturality (M := M) (Prod.sectR (𝟙_ C) D) g g' τ
   simp only [Prod.sectR_obj, Prod.sectR_map] at h
   exact h
 
 private theorem mappedActorExchange_action (c : C) (d : D) :
-    mappedActorExchange (curriedActionMop (C × D) M) c d =
+    Functor.mappedActorExchange (curriedActionMop (C × D) M) c d =
       (productActionCommute M c d).mop := by
   apply Iso.ext
   apply Quiver.Hom.unmop_inj
@@ -116,7 +115,7 @@ private theorem mappedActorExchange_action (c : C) (d : D) :
   -- Both constructors map the actor exchange through the curried action component.
   change _ = (productActionCommute M c d).hom.app m
   rw [productActionCommute_hom_app]
-  simp only [mappedActorExchange_hom, unmop_comp, NatTrans.comp_app,
+  simp only [Functor.mappedActorExchange_hom, unmop_comp, NatTrans.comp_app,
     curriedActionMop_map_unmop_app]
   rfl
 
@@ -155,19 +154,19 @@ private theorem productActionCommute_tensor_pastings (c c' : C) (d d' : D) :
       Functor.isoWhiskerLeft (actionLeft M (𝟙_ C, d')) (productActionCommute M c d) ≪≫
       (Functor.associator (actionLeft M (𝟙_ C, d')) (actionLeft M (𝟙_ C, d))
         (actionLeft M (c, 𝟙_ D))).symm) := by
-  have hC := productActorExchange_mapped_tensorC (curriedActionMop (C × D) M) c c' d
-  have hD := productActorExchange_mapped_tensorD (curriedActionMop (C × D) M) c d d'
+  have hC := Functor.productActorExchange_mapped_tensorC (curriedActionMop (C × D) M) c c' d
+  have hD := Functor.productActorExchange_mapped_tensorD (curriedActionMop (C × D) M) c d d'
   simp only [mappedActorExchange_action, sectionCActionTensor_mop,
     sectionDActionTensor_mop] at hC hD
   simp only [curriedActionMop, Functor.comp_obj, mopFunctor,
-    endofunctor_mop_tensor_id_left, endofunctor_mop_tensor_id_right] at hC hD
+    Iso.endofunctor_mop_tensor_id_left, Iso.endofunctor_mop_tensor_id_right] at hC hD
   have components (m : M) := And.intro
     (congrArg (fun I => I.hom.unmop.app m) hC)
     (congrArg (fun I => I.hom.unmop.app m) hD)
   -- Interpret the two opposite pastings in M before proving equality of natural maps.
   simp only [Iso.trans_hom, Iso.symm_hom, Iso.mop, Functor.mapIso_hom, mopFunctor,
     unmop_comp, Quiver.Hom.unmop_mop, unmop_hom_associator,
-    unmop_inv_associator, endofunctor_associator, NatTrans.comp_app, unmop_tensorObj,
+    unmop_inv_associator, Functor.endofunctor_associator, NatTrans.comp_app, unmop_tensorObj,
     MonoidalOpposite.unmop_mop, endofunctorMonoidalCategory_tensorObj_obj,
     Prod.sectL_obj, Prod.sectR_obj] at components
   constructor <;> apply Iso.ext <;> apply NatTrans.ext <;> funext m
