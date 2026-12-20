@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Regular
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.Probability.Process.EmpiricalMeasure
 import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
-import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Regular
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Polynomial
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
@@ -53,8 +53,10 @@ For a `k`-regular graph and `i, j ≤ D`, `deg p_i = i`, `⟨p_i, p_j⟩ = δ_(i
   graph.
 * `SimpleGraph.sum_predistancePolynomial_eq_of_pairing`: a polynomial `L` of degree at most `D`
   with `⟨L, r_i⟩ = r_i(k)` for all `i ≤ D` equals `p_0 + ⋯ + p_D`.
-* `SimpleGraph.sum_aeval_predistancePolynomial`: **the Hoffman polynomial**,
-  `∑_(i ≤ D) p_i(A) = J` for a connected regular graph.
+* `SimpleGraph.sum_predistancePolynomial_eq_hoffmanPolynomial`: **the Hoffman polynomial**,
+  `∑_(i ≤ D) p_i = SimpleGraph.hoffmanPolynomial G k` for a connected `k`-regular graph.
+* `SimpleGraph.sum_aeval_predistancePolynomial`: `∑_(i ≤ D) p_i(A) = J` for a connected
+  `k`-regular graph.
 
 ## References
 
@@ -103,9 +105,8 @@ theorem pairing_adjSpectralMeasure_eq_sum_adjSpectrum (p q : ℝ[X]) :
     pairing G.adjSpectralMeasure p q =
       (G.adjSpectrum.map fun θ ↦ p.eval θ * q.eval θ).sum / Fintype.card V := by
   rw [pairing_def, adjSpectralMeasure,
-    integral_empiricalFiniteMeasure_of_measurableSingletonClass, smul_eq_mul, inv_mul_eq_div,
-    Fintype.card_fin, adjSpectrum_def, Multiset.map_map]
-  rfl
+    integral_empiricalFiniteMeasure_of_measurableSingletonClass]
+  simp [adjSpectrum_def, Finset.sum_eq_multiset_sum, inv_mul_eq_div, Function.comp_def]
 
 /-- **The spectral pairing via trace**: `⟨p, q⟩ = tr ((p q)(A)) / n`. -/
 theorem pairing_adjSpectralMeasure_eq_trace_aeval_mul (p q : ℝ[X]) :
@@ -195,36 +196,36 @@ theorem natDegree_predistancePolynomial_le (k : ℝ) (i : ℕ) :
   rw [predistancePolynomial_def]
   exact (natDegree_C_mul_le _ _).trans (natDegree_monic G.adjSpectralMeasure i).le
 
+private theorem pairing_monic_self_pos_adjSpectralMeasure {i : ℕ}
+    (hi : i < #G.adjSpectrum.toFinset) :
+    0 < pairing G.adjSpectralMeasure (monic G.adjSpectralMeasure i)
+      (monic G.adjSpectralMeasure i) :=
+  pairing_monic_self_pos G.integrable_pow_adjSpectralMeasure
+    (by rw [encard_support_adjSpectralMeasure]; exact_mod_cast hi)
+
+private theorem eval_monic_adjSpectralMeasure_ne_zero {k : ℝ}
+    (hk : ∀ θ ∈ G.adjSpectrum, θ ≤ k) {i : ℕ} (hi : i < #G.adjSpectrum.toFinset) :
+    (monic G.adjSpectralMeasure i).eval k ≠ 0 :=
+  eval_monic_ne_zero_of_ae_le G.integrable_pow_adjSpectralMeasure
+    (by rw [encard_support_adjSpectralMeasure]; exact_mod_cast hi)
+    (Or.inl (G.ae_le_adjSpectralMeasure hk))
+
 /-- When every adjacency eigenvalue is at most `k`, `p_i` has exact degree `i` for `i` less
 than the number of distinct eigenvalues. -/
 theorem natDegree_predistancePolynomial {k : ℝ} (hk : ∀ θ ∈ G.adjSpectrum, θ ≤ k) {i : ℕ}
     (hi : i < #G.adjSpectrum.toFinset) : (G.predistancePolynomial k i).natDegree = i := by
-  have hi' : (i : ℕ∞) < G.adjSpectralMeasure.support.encard := by
-    rw [encard_support_adjSpectralMeasure]
-    exact_mod_cast hi
-  have hne : (monic G.adjSpectralMeasure i).eval k ≠ 0 :=
-    eval_monic_ne_zero_of_ae_le G.integrable_pow_adjSpectralMeasure hi'
-      (Or.inl (G.ae_le_adjSpectralMeasure hk))
-  have hpos : 0 < pairing G.adjSpectralMeasure (monic G.adjSpectralMeasure i)
-      (monic G.adjSpectralMeasure i) :=
-    pairing_monic_self_pos G.integrable_pow_adjSpectralMeasure hi'
-  rw [predistancePolynomial_def, natDegree_C_mul (div_ne_zero hne hpos.ne'), natDegree_monic]
+  rw [predistancePolynomial_def, natDegree_C_mul (div_ne_zero
+    (G.eval_monic_adjSpectralMeasure_ne_zero hk hi)
+    (G.pairing_monic_self_pos_adjSpectralMeasure hi).ne'), natDegree_monic]
 
 /-- When every adjacency eigenvalue is at most `k`, `p_i(k) > 0` for `i` less than the number
 of distinct eigenvalues. -/
 theorem eval_predistancePolynomial_pos {k : ℝ} (hk : ∀ θ ∈ G.adjSpectrum, θ ≤ k) {i : ℕ}
     (hi : i < #G.adjSpectrum.toFinset) : 0 < (G.predistancePolynomial k i).eval k := by
-  have hi' : (i : ℕ∞) < G.adjSpectralMeasure.support.encard := by
-    rw [encard_support_adjSpectralMeasure]
-    exact_mod_cast hi
-  have hne : (monic G.adjSpectralMeasure i).eval k ≠ 0 :=
-    eval_monic_ne_zero_of_ae_le G.integrable_pow_adjSpectralMeasure hi'
-      (Or.inl (G.ae_le_adjSpectralMeasure hk))
-  have hpos : 0 < pairing G.adjSpectralMeasure (monic G.adjSpectralMeasure i)
-      (monic G.adjSpectralMeasure i) :=
-    pairing_monic_self_pos G.integrable_pow_adjSpectralMeasure hi'
   rw [eval_predistancePolynomial]
-  exact div_pos ((sq_nonneg _).lt_of_ne (pow_ne_zero 2 hne).symm) hpos
+  exact div_pos
+    ((sq_nonneg _).lt_of_ne (pow_ne_zero 2 (G.eval_monic_adjSpectralMeasure_ne_zero hk hi)).symm)
+    (G.pairing_monic_self_pos_adjSpectralMeasure hi)
 
 /-- **The predistance polynomials.** For a `k`-regular graph with `D + 1` distinct adjacency
 eigenvalues and `i, j ≤ D`: `deg p_i = i`, `⟨p_i, p_j⟩ = δ_(ij) p_i(k)` and `p_i(k) > 0`. -/
@@ -265,12 +266,9 @@ theorem sum_predistancePolynomial_eq_of_pairing {k : ℝ} {L : ℝ[X]}
   rw [pairing_sub_right G.integrable_pow_adjSpectralMeasure,
     pairing_sum_right G.integrable_pow_adjSpectralMeasure, pairing_comm G.adjSpectralMeasure _ L,
     hL d hd, sub_eq_zero]
-  have hd' : (d : ℕ∞) < G.adjSpectralMeasure.support.encard := by
-    rw [encard_support_adjSpectralMeasure]
-    exact_mod_cast hd
   have hN : pairing G.adjSpectralMeasure (monic G.adjSpectralMeasure d)
       (monic G.adjSpectralMeasure d) ≠ 0 :=
-    (pairing_monic_self_pos G.integrable_pow_adjSpectralMeasure hd').ne'
+    (G.pairing_monic_self_pos_adjSpectralMeasure hd).ne'
   rw [Finset.sum_eq_single_of_mem d (Finset.mem_range.2 hd) fun i _ hid ↦ by
     rw [predistancePolynomial_def, pairing_C_mul_right,
       (isOrthogonal_monic G.integrable_pow_adjSpectralMeasure).pairing_eq_zero d i hid.symm,
@@ -278,11 +276,12 @@ theorem sum_predistancePolynomial_eq_of_pairing {k : ℝ} {L : ℝ[X]}
   simp [predistancePolynomial_def, pairing_C_mul_right, hN]
 
 /-- **The Hoffman polynomial.** For a connected `k`-regular graph with `D + 1` distinct
-adjacency eigenvalues, `p_0(A) + ⋯ + p_D(A) = J`, the all-ones matrix. -/
-theorem sum_aeval_predistancePolynomial {k : ℕ} (hc : G.Connected)
+adjacency eigenvalues, the predistance polynomials sum to the Hoffman polynomial:
+`p_0 + ⋯ + p_D = G.hoffmanPolynomial k`. -/
+theorem sum_predistancePolynomial_eq_hoffmanPolynomial {k : ℕ} (hc : G.Connected)
     (hk : G.IsRegularOfDegree k) :
-    ∑ i ∈ range #G.adjSpectrum.toFinset, aeval (G.adjMatrix ℝ) (G.predistancePolynomial k i) =
-      Matrix.of fun _ _ ↦ 1 := by
+    ∑ i ∈ range #G.adjSpectrum.toFinset, G.predistancePolynomial k i =
+      G.hoffmanPolynomial k := by
   have : Nonempty V := hc.nonempty
   set S := G.adjSpectrum.toFinset
   have hcount := hk.count_adjSpectrum_eq_one hc
@@ -297,7 +296,15 @@ theorem sum_aeval_predistancePolynomial {k : ℕ} (hc : G.Connected)
   have hdeg : L.natDegree < #S := by
     rw [G.natDegree_hoffmanPolynomial, Finset.card_erase_of_mem hkS]
     exact Nat.sub_lt (Finset.card_pos.2 ⟨_, hkS⟩) one_pos
-  rw [← map_sum, G.sum_predistancePolynomial_eq_of_pairing hdeg fun i _ ↦ hLq _]
+  exact G.sum_predistancePolynomial_eq_of_pairing hdeg fun i _ ↦ hLq _
+
+/-- For a connected `k`-regular graph with `D + 1` distinct adjacency eigenvalues,
+`p_0(A) + ⋯ + p_D(A) = J`, the all-ones matrix. -/
+theorem sum_aeval_predistancePolynomial {k : ℕ} (hc : G.Connected)
+    (hk : G.IsRegularOfDegree k) :
+    ∑ i ∈ range #G.adjSpectrum.toFinset, aeval (G.adjMatrix ℝ) (G.predistancePolynomial k i) =
+      Matrix.of fun _ _ ↦ 1 := by
+  rw [← map_sum, G.sum_predistancePolynomial_eq_hoffmanPolynomial hc hk]
   exact (hc.ones_eq_aeval_hoffmanPolynomial hk).symm
 
 end SimpleGraph

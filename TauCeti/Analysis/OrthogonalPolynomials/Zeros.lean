@@ -41,6 +41,8 @@ have degree less than `n`, and `monic μ n` has at least `n` such zeros.
   `monic μ n` alternates in sign at its zeros, `(-1)^{n-1-j} p_n'(x_j) > 0`.
 * `IsOrthogonalityMeasure.zeros_mem_Ioo`: if `μ` is concentrated on `[a, b]`, every zero lies in
   `(a, b)`.
+* `eval_monic_ne_zero_of_ae_le`: if `μ` has finite moments, its support has strictly more than
+  `n` points, and `μ` is concentrated on one side of `y`, then `(monic μ n).eval y ≠ 0`.
 * `IsOrthogonal.eval_ne_zero_of_ae_le`: if `μ` is concentrated on one side of `y`, no member of
   an orthogonal system vanishes at `y`.
 * `zeros_one`: the zero of `monic μ 1` is the mean `∫ x dμ / μ(ℝ)`.
