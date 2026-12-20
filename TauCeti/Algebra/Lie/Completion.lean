@@ -139,6 +139,9 @@ noncomputable def completionProjection (k : ℕ) : completion I hI →ₗ⁅R⁆
   __ := projectionLinear I hI k
   map_lie' := projectionLinear_bracket I hI k _ _
 
+private theorem completionProjection_apply (k : ℕ) (x : completion I hI) :
+    completionProjection I hI k x = projectionLinear I hI k x := (rfl)
+
 /-- A representative of the underlying module projection also represents the Lie projection. -/
 theorem completionProjection_eq_mk_of_limπ_eq (k : ℕ) {x : completion I hI} {a : L}
     (h : (ModuleTower.quotients Js hs).limπ k x = ModuleTower.quotientsπ Js hs k a) :
@@ -203,7 +206,8 @@ noncomputable def completionLift (f : ∀ k, M →ₗ⁅R⁆ L ⧸ I k)
 theorem completionProjection_lift (f : ∀ k, M →ₗ⁅R⁆ L ⧸ I k) (hf)
     (k : ℕ) (x : M) :
     completionProjection I hI k (completionLift I hI f hf x) = f k x := by
-  -- Lie homomorphisms store a linear map; expose that projection before computing the limit lift.
+  rw [completionProjection_apply]
+  -- Expose the linear map of completionLift to compute the coordinates of the limit lift.
   change projectionLinear I hI k
     ((ModuleTower.quotients _ _).limLift
       (fun k => (quotientEquiv I hI k).symm.toLinearMap.comp (f k).toLinearMap) _ x) = _
@@ -221,7 +225,7 @@ noncomputable def completionMk (y : ∀ k, L ⧸ I k)
 @[simp]
 theorem completionProjection_completionMk (y : ∀ k, L ⧸ I k) (hy) (k : ℕ) :
     completionProjection I hI k (completionMk I hI y hy) = y k := by
-  change projectionLinear I hI k (completionMk I hI y hy) = _
+  rw [completionProjection_apply]
   simp [projectionLinear, ModuleTower.limπ_apply, completionMk]
 
 /-- Reassembling the projections of a completed element recovers it. -/
