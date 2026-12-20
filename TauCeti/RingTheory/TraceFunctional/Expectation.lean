@@ -58,6 +58,8 @@ depend on the quasi-basis.
 * `Subalgebra.apply_mul_traceExpectation`: self-adjointness for a tracial functional.
 * `Subalgebra.traceExpectation_traceExpectation_of_le`: the tower property.
 * `Subalgebra.traceExpectation_map`: transport along trace-preserving algebra isomorphisms.
+* `Subalgebra.traceExpectation_comap_val`: for `C ≤ D`, the expectation onto `C` computed inside `D`
+  is the restriction of the expectation onto `C`.
 * `Subalgebra.sum_traceExpectation_mul_mul_eq`,
   `Subalgebra.sum_mul_eq_sum_mul_of_sum_mul_traceExpectation_mul_eq`: for a tracial `τ`
   nondegenerate on `C` and on `A`, a quasi-basis `uᵢ, vᵢ` of `E_C` (with `z = ∑ᵢ uᵢ E_C (vᵢ z)`)
@@ -314,6 +316,29 @@ theorem traceExpectation_map (e : A ≃ₐ[K] A') {τ' : A' →ₗ[K] K} (he : �
     simp [← map_mul, he, apply_traceExpectation_mul hC a hy]
   · rw [traceExpectation_of_not hC, traceExpectation_of_not (by rwa [hfd, hnd]),
       LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
+
+/-- For subalgebras `C ≤ D`, the expectation onto `C` computed inside `D`, for the restriction of
+`τ` to `D`, is the restriction to `D` of the expectation onto `C`. -/
+theorem traceExpectation_comap_val (hCD : C ≤ D) (x : D) :
+    ((C.comap D.val).traceExpectation (τ ∘ₗ D.val.toLinearMap) x : A) =
+      C.traceExpectation τ x := by
+  let e : C.comap D.val ≃ₗ[K] C :=
+    Submodule.comapSubtypeEquivOfLe (p := toSubmodule C) (q := toSubmodule D) hCD
+  have hfd : FiniteDimensional K (C.comap D.val) ↔ FiniteDimensional K C :=
+    ⟨fun _ ↦ e.finiteDimensional, fun _ ↦ e.symm.finiteDimensional⟩
+  have hnd : (∀ x ∈ C.comap D.val, (∀ y ∈ C.comap D.val, (τ ∘ₗ D.val.toLinearMap) (x * y) = 0) →
+      x = 0) ↔ ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0 :=
+    ⟨fun h x hx hxy ↦ congrArg Subtype.val (h ⟨x, hCD hx⟩ hx fun y hy ↦ hxy y hy),
+      fun h x hx hxy ↦ Subtype.ext (h x hx fun y hy ↦ hxy ⟨y, hCD hy⟩ hy)⟩
+  by_cases hC : FiniteDimensional K C ∧ ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0
+  · obtain ⟨_, hC⟩ := hC
+    have : FiniteDimensional K (C.comap D.val) := hfd.mpr inferInstance
+    have hmem : (⟨C.traceExpectation τ x, hCD (traceExpectation_mem _)⟩ : D) ∈ C.comap D.val :=
+      traceExpectation_mem (x : A)
+    rw [(traceExpectation_eq_iff (hnd.mpr hC) hmem).mpr fun y hy ↦
+      apply_traceExpectation_mul hC (x : A) hy]
+  · rw [traceExpectation_of_not hC, traceExpectation_of_not (by rwa [hfd, hnd]),
+      LinearMap.zero_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero]
 
 /-! ### Quasi-bases -/
 

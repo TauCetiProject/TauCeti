@@ -60,6 +60,8 @@ finite-dimensional form of `⟨M, e_N⟩ = J N′ J`.
   `uᵢ, vᵢ` of `E_A`, every `z ∈ ⟨B, e_A⟩` is `∑ᵢ L (z uᵢ) e_A (L vᵢ)`.
 * `Subalgebra.apply_mul_of_mem_basicConstruction`: elements of `⟨B, e_A⟩` are right `A`-linear.
 * `Subalgebra.exists_sum_mul_traceExpectation_mul_eq`: existence of a finite quasi-basis.
+* `Subalgebra.exists_sum_mul_traceExpectation_mul_eq_of_le`: for `A ≤ C`, a quasi-basis of `E_A` on
+  `C` inside `C`.
 * `Subalgebra.mem_basicConstruction_iff`: for semisimple `A`, `⟨B, e_A⟩` is the algebra of right
   `A`-linear endomorphisms of `B`.
 
@@ -389,6 +391,23 @@ theorem exists_sum_mul_traceExpectation_mul_eq :
     rw [mul_assoc, this, hφ i z ⟨y, hy⟩, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
       MulMemClass.coe_mul]
   exact ⟨n, b, v, fun z ↦ by simp only [hv, hbφ]⟩
+
+/-- A relative quasi-basis: if moreover `A ≤ C` for a subalgebra `C` on which the trace pairing of
+`τ` is nondegenerate, there are finitely many `uᵢ, vᵢ ∈ C` with `c = ∑ᵢ uᵢ E_A (vᵢ c)` for every
+`c ∈ C`. -/
+theorem exists_sum_mul_traceExpectation_mul_eq_of_le {C : Subalgebra K B}
+    (hC : ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0) (hAC : A ≤ C) :
+    ∃ (n : ℕ) (u v : Fin n → B), (∀ i, u i ∈ C) ∧ (∀ i, v i ∈ C) ∧
+      ∀ c ∈ C, ∑ i, u i * A.traceExpectation τ (v i * c) = c := by
+  -- Project a quasi-basis of `E_A` on `B` to `C`: `E_C (uᵢ E_A (vᵢ c)) = E_C uᵢ E_A (E_C vᵢ c)`.
+  obtain ⟨n, u, v, huv⟩ := exists_sum_mul_traceExpectation_mul_eq hA hB
+  refine ⟨n, fun i ↦ C.traceExpectation τ (u i), fun i ↦ C.traceExpectation τ (v i),
+    fun _ ↦ traceExpectation_mem _, fun _ ↦ traceExpectation_mem _, fun c hc ↦ ?_⟩
+  conv_rhs => rw [← traceExpectation_of_mem hC hc, ← huv c, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← traceExpectation_mul_of_mem_right (v i) hc,
+    traceExpectation_traceExpectation_of_le hA hC hAC,
+    traceExpectation_mul_of_mem_right (u i) (hAC (traceExpectation_mem _))]
 
 /-- For a semisimple subalgebra `A` of a finite-dimensional algebra `B`, with the trace pairing of
 `τ` nondegenerate on `A` and on `B`, the basic construction is exactly the algebra of right

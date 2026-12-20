@@ -96,6 +96,13 @@ variable [FiniteDimensional K A₀] [FiniteDimensional K A₁] [FiniteDimensiona
   (h₁ : ∀ x ∈ A₁, (∀ y ∈ A₁, τ (x * y) = 0) → x = 0)
   (hB : ∀ x ∈ B₀, (∀ y ∈ B₀, τ (x * y) = 0) → x = 0)
 
+omit [FiniteDimensional K A₁] [FiniteDimensional K B₀] in
+include h₀ in
+/-- The corner `A₀` of a commuting square lies in `A₁`. -/
+theorem IsCommutingSquare.le (h : IsCommutingSquare A₀ A₁ B₀ τ) : A₀ ≤ A₁ := fun a ha ↦ by
+  rw [← traceExpectation_of_mem h₀ ha, ← h.traceExpectation_traceExpectation]
+  exact traceExpectation_mem _
+
 omit [FiniteDimensional K A₁] in
 include h₀ hB in
 /-- A square with `A₀ ≤ B₀` commutes exactly when the expectations onto `A₁` and onto `A₀`
