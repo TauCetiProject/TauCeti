@@ -26,7 +26,9 @@ Both this bound and its `L¹` counterpart for integrable symbols come from the g
 `‖T_m f‖_∞ ≤ ‖ψ • 𝓕 f‖₁` whenever `m = ψ` almost everywhere and `ψ • 𝓕 f` is integrable
 (`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_top_le_of_integrable`). It rests on the identity
 of `T_m f` with the inverse Fourier integral of `ψ • 𝓕 f`
-(`MeasureTheory.Lp.coeFn_fourierMultiplierCLM_of_integrable`).
+(`MeasureTheory.Lp.coeFn_fourierMultiplierCLM_of_integrable`). For the symbol `1` it says that an
+`L²` function with an integrable Fourier transform is essentially bounded
+(`MeasureTheory.Lp.memLp_top_of_integrable_fourier`).
 -/
 
 public section
@@ -74,6 +76,16 @@ theorem eLpNorm_fourierMultiplierCLM_top_le_of_integrable {m : Lp ℂ ∞ (volum
         rw [eLpNorm_congr_ae hTg, eLpNorm_comp_measurePreserving
           hg.continuous_fourier.aestronglyMeasurable (Measure.measurePreserving_neg volume)]
     _ ≤ eLpNorm g 1 volume := TauCeti.eLpNorm_fourier_top_le g
+
+/-- An `L²` function with an integrable Fourier transform is essentially bounded. -/
+theorem memLp_top_of_integrable_fourier {f : Lp F 2 (volume : Measure E)}
+    (hf : Integrable (𝓕 f : Lp F 2 (volume : Measure E)) volume) : MemLp f ∞ volume := by
+  have h1 := (memLp_top_const (1 : ℂ) (μ := (volume : Measure E))).coeFn_toLp
+  have h := eLpNorm_fourierMultiplierCLM_top_le_of_integrable (f := f) h1 (by simpa using hf)
+  rw [fourierMultiplierCLM_of_ae_eq_const h1] at h
+  simp only [one_smul, ContinuousLinearMap.id_apply] at h
+  exact (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+    (h.trans_lt (memLp_one_iff_integrable.2 hf).eLpNorm_lt_top)
 
 /-- **The `L² → L^∞` bound for a square-integrable symbol.** If the bounded symbol `m` agrees
 almost everywhere with a square-integrable `ψ`, then `‖T_m f‖_∞ ≤ ‖ψ‖₂ ‖f‖₂` for every `f ∈ L²`. -/
