@@ -48,18 +48,14 @@ public section
 open scoped TensorProduct DualNumber
 open TrivSqZeroExt TensorProduct
 
-namespace Module.End
+namespace TauCeti
 
-variable {R B M N : Type*} [CommSemiring R]
-variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-
-section CommSemiring
-
-variable [CommSemiring B] [Algebra R B]
+variable {R B M : Type*} [CommSemiring R] [CommSemiring B] [Algebra R B]
+variable [AddCommMonoid M] [Module R M]
 
 /-- `ε` times the image of `z` under the inclusion `B ⊗[R] M → B[ε] ⊗[R] M` along `b ↦ b` is the
 image of `z` along `b ↦ b ε`. -/
-theorem eps_smul_rTensor_inl (z : B ⊗[R] M) :
+theorem eps_smul_rTensor_inlAlgHom (z : B ⊗[R] M) :
     (ε : B[ε]) • LinearMap.rTensor M (inlAlgHom R B B).toLinearMap z =
       LinearMap.rTensor M ((inrHom B B).restrictScalars R) z := by
   induction z using TensorProduct.inductionOn with
@@ -71,7 +67,7 @@ theorem eps_smul_rTensor_inl (z : B ⊗[R] M) :
 
 /-- An element of `B[ε] ⊗[R] M` is the sum of its constant part and `ε` times its
 `ε`-coefficient. -/
-theorem rTensor_inl_fst_add_eps_smul_rTensor_inl_snd (y : B[ε] ⊗[R] M) :
+theorem rTensor_inlAlgHom_fstHom_add_eps_smul_rTensor_inlAlgHom_sndHom (y : B[ε] ⊗[R] M) :
     LinearMap.rTensor M (inlAlgHom R B B).toLinearMap
         (LinearMap.rTensor M (fstHom R B B).toLinearMap y) +
       (ε : B[ε]) • LinearMap.rTensor M (inlAlgHom R B B).toLinearMap
@@ -79,12 +75,12 @@ theorem rTensor_inl_fst_add_eps_smul_rTensor_inl_snd (y : B[ε] ⊗[R] M) :
   have h : (inlAlgHom R B B).toLinearMap ∘ₗ (fstHom R B B).toLinearMap +
       (inrHom B B).restrictScalars R ∘ₗ (sndHom B B).restrictScalars R = LinearMap.id :=
     LinearMap.ext inl_fst_add_inr_snd_eq
-  rw [eps_smul_rTensor_inl, ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply,
+  rw [eps_smul_rTensor_inlAlgHom, ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply,
     ← LinearMap.add_apply, ← LinearMap.rTensor_add, h, LinearMap.rTensor_id, LinearMap.id_apply]
 
 /-- The `ε`-coefficient of the image of `B ⊗[R] M` in `B[ε] ⊗[R] M` vanishes. -/
 @[simp]
-theorem rTensor_snd_rTensor_inl (z : B ⊗[R] M) :
+theorem rTensor_sndHom_rTensor_inlAlgHom (z : B ⊗[R] M) :
     LinearMap.rTensor M ((sndHom B B).restrictScalars R)
         (LinearMap.rTensor M (inlAlgHom R B B).toLinearMap z) = 0 := by
   rw [← LinearMap.rTensor_comp_apply]
@@ -94,18 +90,36 @@ theorem rTensor_snd_rTensor_inl (z : B ⊗[R] M) :
 
 /-- The `ε`-coefficient of `ε` times the image of `z` is `z`. -/
 @[simp]
-theorem rTensor_snd_eps_smul_rTensor_inl (z : B ⊗[R] M) :
+theorem rTensor_sndHom_eps_smul_rTensor_inlAlgHom (z : B ⊗[R] M) :
     LinearMap.rTensor M ((sndHom B B).restrictScalars R)
         ((ε : B[ε]) • LinearMap.rTensor M (inlAlgHom R B B).toLinearMap z) = z := by
-  rw [eps_smul_rTensor_inl, ← LinearMap.rTensor_comp_apply]
+  rw [eps_smul_rTensor_inlAlgHom, ← LinearMap.rTensor_comp_apply]
   convert LinearMap.congr_fun (LinearMap.rTensor_id M B) z
   ext x
   simp
+
+end TauCeti
+
+namespace Module.End
+
+open TauCeti
+
+variable {R B M N : Type*} [CommSemiring R]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+section CommSemiring
+
+variable [CommSemiring B] [Algebra R B]
 
 /-- The endomorphism `1 + ε E` of `B[ε] ⊗[R] M` attached to an endomorphism `E` of
 `B ⊗[R] M`, with `E` extended to `B[ε] ⊗[R] M` along the inclusion `B → B[ε]`. -/
 noncomputable def firstOrder (E : Module.End B (B ⊗[R] M)) : Module.End B[ε] (B[ε] ⊗[R] M) :=
   1 + (ε : B[ε]) • mapValue (inlAlgHom R B B) E
+
+/-- The definition of `firstOrder E` as `1 + ε E`. -/
+theorem firstOrder_def (E : Module.End B (B ⊗[R] M)) :
+    firstOrder E = 1 + (ε : B[ε]) • mapValue (inlAlgHom R B B) E :=
+  (rfl)
 
 /-- The value of `1 + ε E` on `1 ⊗ m`. -/
 theorem firstOrder_one_tmul (E : Module.End B (B ⊗[R] M)) (m : M) :
@@ -134,7 +148,8 @@ theorem firstOrderCoeff_one_tmul (X : Module.End B[ε] (B[ε] ⊗[R] M)) (m : M)
 theorem firstOrderCoeff_firstOrder (E : Module.End B (B ⊗[R] M)) :
     firstOrderCoeff (firstOrder E) = E :=
   LinearMap.ext_one_tmul fun m ↦ by
-    rw [firstOrderCoeff_one_tmul, firstOrder_one_tmul, map_add, rTensor_snd_eps_smul_rTensor_inl]
+    rw [firstOrderCoeff_one_tmul, firstOrder_one_tmul, map_add,
+      rTensor_sndHom_eps_smul_rTensor_inlAlgHom]
     simp
 
 /-- `E ↦ 1 + ε E` is injective. -/
@@ -151,8 +166,7 @@ theorem firstOrder_inj {E F : Module.End B (B ⊗[R] M)} : firstOrder E = firstO
 @[simp]
 theorem mapValue_fstHom_firstOrder (E : Module.End B (B ⊗[R] M)) :
     mapValue (fstHom R B B) (firstOrder E) = 1 := by
-  rw [firstOrder, mapValue_add, mapValue_one, Algebra.smul_def, mapValue_mul, mapValue_algebraMap,
-    fstHom_apply, DualNumber.fst_eps, map_zero, zero_mul, add_zero]
+  simp [firstOrder_def, Algebra.smul_def]
 
 /-- An endomorphism of `B[ε] ⊗[R] M` reducing to the identity modulo `ε` is `1 + ε E` for its
 `ε`-coefficient `E`. -/
@@ -162,7 +176,7 @@ theorem firstOrder_firstOrderCoeff {X : Module.End B[ε] (B[ε] ⊗[R] M)}
   have hfst : LinearMap.rTensor M (fstHom R B B).toLinearMap (X (1 ⊗ₜ m)) = 1 ⊗ₜ m := by
     rw [← mapValue_rTensor_apply, hX]
     simp
-  conv_rhs => rw [← rTensor_inl_fst_add_eps_smul_rTensor_inl_snd (X (1 ⊗ₜ m))]
+  conv_rhs => rw [← rTensor_inlAlgHom_fstHom_add_eps_smul_rTensor_inlAlgHom_sndHom (X (1 ⊗ₜ m))]
   rw [firstOrder_one_tmul, firstOrderCoeff_one_tmul, hfst, LinearMap.rTensor_tmul,
     AlgHom.toLinearMap_apply, map_one]
 
