@@ -38,6 +38,9 @@ basis compatibility.
 -/
 
 public section
+
+-- Compute native unit inverse composites before opaque comparison components normalize.
+attribute [simp↓] CategoryTheory.Functor.Monoidal.ε_η CategoryTheory.Functor.Monoidal.η_ε
 noncomputable section
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open scoped MonoidalCategory
