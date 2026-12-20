@@ -36,6 +36,8 @@ particular `u_λ ≠ 0`.
 
 ## Main definitions
 
+* `TauCeti.QuantizedEnvelopingAlgebra.vermaRelations`: the generators `K_y - q^⟨λ, y⟩`, `Eᵢ` of
+  the left ideal defining the Verma module.
 * `TauCeti.QuantizedEnvelopingAlgebra.integrableRelations`: the generators of the left ideal.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable`: the module `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector`: its highest vector `u_λ`.
@@ -55,6 +57,8 @@ particular `u_λ ≠ 0`.
   for generic `q`, the weights of `V(λ)` lie in `λ - Q⁺`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_irreducibleIntegrable_self`: for generic `q`,
   `V(λ)_λ = K u_λ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_mem_span_vermaRelations_iff`: for `q ≠ 0` the
+  negative half embeds into the Verma module.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_smul_highestVector_eq_zero_iff`: the kernel of
   `f → V(λ)`, `x ↦ x⁻ u_λ`, is `Σᵢ f θᵢ^(⟨λ, hᵢ⟩ + 1)`, for `λ` dominant and `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector_ne_zero`: `u_λ ≠ 0` for `λ` dominant and
@@ -128,9 +132,29 @@ end HighestWeight
 /-! ### The Verma relations -/
 
 /-- The generators `K_y - q^⟨λ, y⟩` and `Eᵢ` of the left ideal defining the Verma module. -/
-private def borelRelations (lam : X) : Set (QuantizedEnvelopingAlgebra D q) :=
+def vermaRelations (lam : X) : Set (QuantizedEnvelopingAlgebra D q) :=
   Set.range (fun y : Y => k D q y - algebraMap K (QuantizedEnvelopingAlgebra D q)
     (q ^ D.pairing lam y)) ∪ Set.range (e D q)
+
+theorem vermaRelations_def (lam : X) :
+    vermaRelations D q lam =
+      Set.range (fun y : Y => k D q y - algebraMap K (QuantizedEnvelopingAlgebra D q)
+        (q ^ D.pairing lam y)) ∪ Set.range (e D q) := (rfl)
+
+variable {D q} in
+theorem mem_vermaRelations_iff {lam : X} {u : QuantizedEnvelopingAlgebra D q} :
+    u ∈ vermaRelations D q lam ↔
+      (∃ y, k D q y - algebraMap K (QuantizedEnvelopingAlgebra D q) (q ^ D.pairing lam y) = u) ∨
+        ∃ i, e D q i = u :=
+  Iff.rfl
+
+theorem k_sub_mem_vermaRelations (lam : X) (y : Y) :
+    k D q y - algebraMap K (QuantizedEnvelopingAlgebra D q) (q ^ D.pairing lam y) ∈
+      vermaRelations D q lam :=
+  Or.inl ⟨y, rfl⟩
+
+theorem e_mem_vermaRelations (lam : X) (i : ι) : e D q i ∈ vermaRelations D q lam :=
+  Or.inr ⟨i, rfl⟩
 
 section BorelQuotient
 
@@ -139,7 +163,7 @@ variable {D q} {lam : X}
 
 /-- If the left ideal `I` contains the Verma relations, the class of `1` in `U ⧸ I` has
 weight `λ`. -/
-private theorem mk_one_mem_weightSpace (hI : borelRelations D q lam ⊆ I) :
+theorem mk_one_mem_weightSpace (hI : vermaRelations D q lam ⊆ I) :
     (Submodule.Quotient.mk 1 : _ ⧸ I) ∈ weightSpace D q (_ ⧸ I) lam :=
   mem_weightSpace.mpr fun y => by
     rw [← sub_eq_zero, ← algebraMap_smul (QuantizedEnvelopingAlgebra D q) (q ^ D.pairing lam y),
@@ -148,7 +172,7 @@ private theorem mk_one_mem_weightSpace (hI : borelRelations D q lam ⊆ I) :
 
 /-- If the left ideal `I` contains the Verma relations, every `Eᵢ` kills the class of `1` in
 `U ⧸ I`. -/
-private theorem e_smul_mk_one (hI : borelRelations D q lam ⊆ I) (i : ι) :
+theorem e_smul_mk_one (hI : vermaRelations D q lam ⊆ I) (i : ι) :
     e D q i • (Submodule.Quotient.mk 1 : _ ⧸ I) = 0 := by
   rw [← Submodule.Quotient.mk_eq_smul_mk_one, Submodule.Quotient.mk_eq_zero]
   exact hI (Or.inr ⟨i, rfl⟩)
@@ -211,8 +235,9 @@ theorem mk_one_eq_highestVector (lam : X) :
 
 variable {D q} {lam : X}
 
-private theorem borelRelations_subset_span :
-    borelRelations D q lam ⊆ Submodule.span (QuantizedEnvelopingAlgebra D q)
+/-- The Verma relations lie in the left ideal of `V(λ)`. -/
+theorem vermaRelations_subset_span_integrableRelations :
+    vermaRelations D q lam ⊆ Submodule.span (QuantizedEnvelopingAlgebra D q)
       (integrableRelations D q lam) :=
   fun _ h => Submodule.subset_span (Or.inl h)
 
@@ -230,7 +255,7 @@ theorem smul_highestVector_eq_zero_iff (u : QuantizedEnvelopingAlgebra D q) :
 /-- `u_λ` has weight `λ`. -/
 theorem highestVector_mem_weightSpace :
     highestVector D q lam ∈ weightSpace D q (IrreducibleIntegrable D q lam) lam :=
-  mk_one_mem_weightSpace borelRelations_subset_span
+  mk_one_mem_weightSpace vermaRelations_subset_span_integrableRelations
 
 /-- `K_y u_λ = q^⟨λ, y⟩ u_λ`. -/
 @[simp] theorem k_smul_highestVector (y : Y) :
@@ -239,7 +264,7 @@ theorem highestVector_mem_weightSpace :
 
 /-- `Eᵢ u_λ = 0`. -/
 @[simp] theorem e_smul_highestVector (i : ι) : e D q i • highestVector D q lam = 0 :=
-  e_smul_mk_one borelRelations_subset_span i
+  e_smul_mk_one vermaRelations_subset_span_integrableRelations i
 
 /-- `Fᵢ^(max(⟨λ, hᵢ⟩, 0) + 1) u_λ = 0`. -/
 @[simp] theorem f_pow_toNat_succ_smul_highestVector_eq_zero (i : ι) :
@@ -441,7 +466,7 @@ private theorem highestProj_mul_e (hq : q ≠ 0) (i : ι) (a : QuantizedEnvelopi
 
 /-- `highestProj` kills every left multiple of an element of the Verma ideal. -/
 private theorem highestProj_mul_eq_zero (hq : q ≠ 0) {l : QuantizedEnvelopingAlgebra D q}
-    (hl : l ∈ Submodule.span (QuantizedEnvelopingAlgebra D q) (borelRelations D q lam))
+    (hl : l ∈ Submodule.span (QuantizedEnvelopingAlgebra D q) (vermaRelations D q lam))
     (a : QuantizedEnvelopingAlgebra D q) : highestProj D q hq lam (a * l) = 0 := by
   induction hl using Submodule.span_induction generalizing a with
   | mem g hg =>
@@ -453,14 +478,25 @@ private theorem highestProj_mul_eq_zero (hq : q ≠ 0) {l : QuantizedEnvelopingA
   | add l l' _ _ h h' => rw [mul_add, map_add, h, h', add_zero]
   | smul b l _ h => rw [smul_eq_mul, ← mul_assoc, h]
 
+/-- For `q ≠ 0`, the negative half embeds into the Verma module `U ⧸ U (K_y - q^⟨λ, y⟩, Eᵢ)`:
+`x⁻` lies in the left ideal of the Verma relations only for `x = 0`. Together with
+`exists_negativeHalf_smul_eq`, the Verma module is free of rank one over the negative half. -/
+theorem negativeHalf_mem_span_vermaRelations_iff (hq : q ≠ 0) (x : H) :
+    negativeHalf D q x ∈
+        Submodule.span (QuantizedEnvelopingAlgebra D q) (vermaRelations D q lam) ↔
+      x = 0 := by
+  refine ⟨fun h => ?_, fun h => by rw [h, map_zero]; exact zero_mem _⟩
+  have h0 := highestProj_mul_eq_zero (lam := lam) hq h 1
+  rwa [one_mul, highestProj_negativeHalf] at h0
+
 /-- In the Verma quotient, `z⁺ Fᵢ^(⟨λ, hᵢ⟩+1) ≡ ε(z) Fᵢ^(⟨λ, hᵢ⟩+1)`, since `Fᵢ^(⟨λ, hᵢ⟩+1)` is a
 singular vector. -/
 private theorem positiveHalf_mul_f_pow_sub_mem {i : ι} {n : ℕ}
     (hn : D.coweight lam i = n) (z : H) :
     positiveHalf D q z * f D q i ^ (n + 1) - halfAugmentation _ _ z • f D q i ^ (n + 1) ∈
-      Submodule.span (QuantizedEnvelopingAlgebra D q) (borelRelations D q lam) := by
-  have hI : borelRelations D q lam ⊆
-      Submodule.span (QuantizedEnvelopingAlgebra D q) (borelRelations D q lam) :=
+      Submodule.span (QuantizedEnvelopingAlgebra D q) (vermaRelations D q lam) := by
+  have hI : vermaRelations D q lam ⊆
+      Submodule.span (QuantizedEnvelopingAlgebra D q) (vermaRelations D q lam) :=
     Submodule.subset_span
   rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub,
     Submodule.Quotient.mk_eq_smul_mk_one _ (positiveHalf D q z * f D q i ^ (n + 1)),
