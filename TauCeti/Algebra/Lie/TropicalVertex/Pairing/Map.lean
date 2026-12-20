@@ -139,4 +139,46 @@ theorem gradedLieHom_restrictedSingle [DecidableEq Γ] (n : Γ)
       single e ρ' (P.degreeMap n) (P.mapCharacter n m) :=
   P.mapLinear_restrictedSingle n m
 
+variable {V : Submodule R (Λ' →+ R)} (p : TropicalPairing d e ρ ρ' U)
+
+/-- A pairing takes values in any character subalgebra containing its character image. -/
+theorem gradedLieHom_mem_characterSubalgebra [DecidableEq Γ]
+    (h : ∀ m, p.characterMap m ∈ V) (x : characterSubalgebra d ρ U) :
+    p.gradedLieHom x ∈ characterSubalgebra e ρ' V := by
+  induction x using characterSubalgebra_induction_on with
+  | zero => simpa only [map_zero] using (characterSubalgebra e ρ' V).zero_mem
+  | add x y hx hy =>
+    simpa only [map_add] using (characterSubalgebra e ρ' V).add_mem hx hy
+  | single n m =>
+    rw [gradedLieHom_restrictedSingle, single_mem_characterSubalgebra_iff, coe_mapCharacter]
+    exact h _
+
+/-- The pairing-induced graded Lie map with its codomain restricted to an intermediate character
+subalgebra. -/
+def codRestrictGradedLieHom [DecidableEq Γ] (h : ∀ m, p.characterMap m ∈ V) :
+    GradedLieHom p.degreeMap (restrictedGrading d ρ U) (restrictedGrading e ρ' V) where
+  toLieHom :=
+    { toLinearMap := p.gradedLieHom.toLieHom.toLinearMap.codRestrict
+        (characterSubalgebra e ρ' V).toSubmodule (p.gradedLieHom_mem_characterSubalgebra h)
+      map_lie' := fun {x y} ↦ Subtype.ext (p.gradedLieHom.map_lie x y) }
+  map_mem hx := (mem_restrictedGrading e ρ' V).mpr (p.gradedLieHom.map_mem hx)
+
+/-- Forgetting the intermediate character restriction recovers the original graded Lie map. -/
+@[simp]
+theorem coe_codRestrictGradedLieHom [DecidableEq Γ] (h : ∀ m, p.characterMap m ∈ V)
+    (x : characterSubalgebra d ρ U) :
+    (p.codRestrictGradedLieHom h x).val = p.gradedLieHom x := (rfl)
+
+/-- On a restricted single field, the restricted graded Lie map transports the degree and
+character. -/
+@[simp]
+theorem codRestrictGradedLieHom_restrictedSingle [DecidableEq Γ] (h : ∀ m, p.characterMap m ∈ V)
+    (n : Γ) (m : restrictedCharacters d ρ U n) :
+    p.codRestrictGradedLieHom h (restrictedSingle d ρ U n m) =
+      restrictedSingle e ρ' V (p.degreeMap n)
+        ⟨p.mapCharacter n m, (mem_restrictedCharacters e ρ' V).mpr
+          (by rw [coe_mapCharacter]; exact h _)⟩ :=
+  Subtype.ext (by
+    rw [coe_codRestrictGradedLieHom, gradedLieHom_restrictedSingle, coe_restrictedSingle])
+
 end TauCeti.TropicalPairing

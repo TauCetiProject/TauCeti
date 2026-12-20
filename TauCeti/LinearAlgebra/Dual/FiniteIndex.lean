@@ -52,12 +52,14 @@ theorem dualRestrict_injective_of_finiteIndex {N : Type*} [AddCommGroup N]
   simpa only [dualRestrict_apply, map_nsmul] using heq
 
 /-- The additive range of a submodule inclusion is its additive subgroup. -/
-@[simp] theorem range_subtype_toAddMonoidHom {A : Type*} [AddCommGroup A] (p : Submodule ℤ A) :
+@[simp] theorem range_subtype_toAddMonoidHom {R A : Type*} [Ring R] [AddCommGroup A]
+    [Module R A] (p : Submodule R A) :
     p.subtype.toAddMonoidHom.range = p.toAddSubgroup :=
   AddSubgroup.range_subtype p.toAddSubgroup
 
 /-- A finite-index submodule inclusion has finite-index additive range. -/
-instance {A : Type*} [AddCommGroup A] (p : Submodule ℤ A) [p.toAddSubgroup.FiniteIndex] :
+instance {R A : Type*} [Ring R] [AddCommGroup A]
+    [Module R A] (p : Submodule R A) [p.toAddSubgroup.FiniteIndex] :
     p.subtype.toAddMonoidHom.range.FiniteIndex := by
   rw [range_subtype_toAddMonoidHom]
   infer_instance

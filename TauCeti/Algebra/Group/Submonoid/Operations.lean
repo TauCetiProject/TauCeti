@@ -52,23 +52,25 @@ theorem coe_symm_apply_of_coe_apply {G H σ τ : Type*} [Mul G] [Mul H] [SetLike
 
 end MulEquiv
 
-namespace AddEquiv
+namespace MulEquiv
 
-variable {Γ Γ' Λ Λ' : Type*} [AddCommMonoid Γ] [AddCommMonoid Γ']
-  [AddCommMonoid Λ] [AddCommMonoid Λ'] {P : AddSubmonoid Γ} {Q : AddSubmonoid Γ'}
+variable {Γ Γ' Λ Λ' : Type*} [MulOneClass Γ] [MulOneClass Γ']
+  {P : Submonoid Γ} {Q : Submonoid Γ'}
 
 /-- The inverse equivalence maps the image submonoid back to the source. -/
-theorem map_symm_of_map_eq (T : Γ ≃+ Γ') (hP : P.map T = Q) : Q.map T.symm = P := by
-  rw [← AddSubmonoid.comap_equiv_eq_map_symm, ← hP,
-    AddSubmonoid.comap_map_eq_of_injective T.injective]
+@[to_additive]
+theorem map_symm_of_map_eq (T : Γ ≃* Γ') (hP : P.map T = Q) : Q.map T.symm = P := by
+  rw [← Submonoid.comap_equiv_eq_map_symm, ← hP,
+    Submonoid.comap_map_eq_of_injective T.injective]
 
 /-- An intertwining identity on a submonoid reverses on its image. -/
-theorem apply_symm_eq_symm_apply_of_map_eq (T : Γ ≃+ Γ') (S : Λ ≃+ Λ')
-    {ρ : Γ →+ Λ} {ρ' : Γ' →+ Λ'} (hP : P.map T = Q)
+@[to_additive]
+theorem apply_symm_eq_symm_apply_of_map_eq (T : Γ ≃* Γ') (S : Λ ≃ Λ')
+    {ρ : Γ → Λ} {ρ' : Γ' → Λ'} (hP : P.map T = Q)
     (hρ : ∀ n ∈ P, ρ' (T n) = S (ρ n)) :
     ∀ n' ∈ Q, ρ (T.symm n') = S.symm (ρ' n') := by
   rw [← hP]
   rintro _ ⟨n, hn, rfl⟩
   rw [T.symm_apply_apply, hρ n hn, S.symm_apply_apply]
 
-end AddEquiv
+end MulEquiv
