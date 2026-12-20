@@ -658,90 +658,17 @@ lemma endOfPoint_convOne :
     ← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, endOfPoint_one_tmul,
     pointCochain, evalBaseChange_one_coact]
 
-omit [Comodule R H V] in
-/-- The coact-free shuffle underlying `endOfPoint_convMul`: with the two coaction
-columns already peeled off, the two ways of multiplying the pushed coefficients agree,
-by commutativity of the value algebra. -/
-private lemma shuffle (g h : WithConv (H →ₐ[R] A)) :
-    (TensorProduct.lift ((Algebra.lsmul R R (A ⊗[R] V)).toLinearMap)).comp
-        ((TensorProduct.comm R (A ⊗[R] V) A).toLinearMap.comp
-          ((TensorProduct.map (TensorProduct.comm R V A).toLinearMap LinearMap.id).comp
-            ((TensorProduct.map (LinearMap.lTensor V (g.ofConv).toLinearMap)
-                LinearMap.id).comp
-              (LinearMap.lTensor (V ⊗[R] H) (h.ofConv).toLinearMap)))) =
-      (TensorProduct.comm R V A).toLinearMap.comp
-        ((LinearMap.lTensor V (LinearMap.mul' R A)).comp
-          ((LinearMap.lTensor V
-              (TensorProduct.map (g.ofConv).toLinearMap (h.ofConv).toLinearMap)).comp
-            (TensorProduct.assoc R V H H).toLinearMap)) := by
-  refine TensorProduct.ext (TensorProduct.ext' fun w x => LinearMap.ext fun y => ?_)
-  simp [Algebra.lsmul_coe, TensorProduct.smul_tmul', smul_eq_mul, mul_comm]
-
-/-- Restricting the endomorphism of a point along the flip is scalar collapse against
-the one-column form of the action: the pure-tensor characterization of `endOfPoint`,
-as a composite. -/
-private lemma endOfPoint_comp_comm (g : WithConv (H →ₐ[R] A)) :
-    (endOfPoint V g.ofConv).restrictScalars R ∘ₗ (TensorProduct.comm R V A).toLinearMap =
-      (TensorProduct.lift ((Algebra.lsmul R R (A ⊗[R] V)).toLinearMap)).comp
-        ((TensorProduct.comm R (A ⊗[R] V) A).toLinearMap.comp
-          (TensorProduct.map
-            ((TensorProduct.comm R V A).toLinearMap.comp
-              ((LinearMap.lTensor V (g.ofConv).toLinearMap).comp
-                (coact (R := R) (C := H))))
-            LinearMap.id)) := by
-  refine TensorProduct.ext' fun w c => ?_
-  simp [endOfPoint_tmul, Algebra.lsmul_coe]
-
 variable (V) in
 /-- Convolution products act as composites: the coassociativity law of the comodule. -/
 @[simp]
 lemma endOfPoint_convMul (g h : WithConv (H →ₐ[R] A)) :
     endOfPoint V ((g * h).ofConv) = endOfPoint V g.ofConv ∘ₗ endOfPoint V h.ofConv := by
-  have hmul : ((g * h).ofConv).toLinearMap =
-      LinearMap.mul' R A ∘ₗ
-        TensorProduct.map (g.ofConv).toLinearMap (h.ofConv).toLinearMap ∘ₗ comul := by
-    have hb := AlgHom.toLinearMap_convMul g h
-    rw [LinearMap.convMul_def] at hb
-    exact toConv_injective hb
   apply LinearMap.restrictScalars_injective R
   refine TensorProduct.ext' fun a v => ?_
-  -- the endomorphism of the point `g`, evaluated on the flip of the `h`-column
-  have c1 := DFunLike.congr_fun (endOfPoint_comp_comm (V := V) g)
-    (LinearMap.lTensor V (h.ofConv).toLinearMap (coact (R := R) (C := H) v))
-  -- peel the coaction column off the `g`-leg: a composite of Mathlib's tensor-map
-  -- composition lemmas
-  have c2 := DFunLike.congr_fun (show
-      TensorProduct.map
-          ((TensorProduct.comm R V A).toLinearMap.comp
-            ((LinearMap.lTensor V (g.ofConv).toLinearMap).comp (coact (R := R) (C := H))))
-          LinearMap.id ∘ₗ
-        LinearMap.lTensor V (h.ofConv).toLinearMap =
-      (TensorProduct.map (TensorProduct.comm R V A).toLinearMap LinearMap.id).comp
-          ((TensorProduct.map (LinearMap.lTensor V (g.ofConv).toLinearMap)
-              LinearMap.id).comp
-            (LinearMap.lTensor (V ⊗[R] H) (h.ofConv).toLinearMap)) ∘ₗ
-        (coact (R := R) (C := H) (M := V)).rTensor H from by
-    -- Assembled from the tensor-map composition lemmas (`map_comp`, `lTensor_def`,
-    -- `rTensor_def`); stated inline as a `show` because it is single-use, and the goal
-    -- is not otherwise reachable by rewriting: the composite must be produced before
-    -- it can be evaluated at the opaque coaction value below.
-    simp only [LinearMap.lTensor_def, LinearMap.rTensor_def, ← TensorProduct.map_comp,
-      LinearMap.comp_id, LinearMap.id_comp, LinearMap.comp_assoc])
-    (coact (R := R) (C := H) v)
-  -- the coact-free shuffle at the doubled coaction
-  have c3 := DFunLike.congr_fun (shuffle (V := V) g h)
-    ((coact (R := R) (C := H) (M := V)).rTensor H (coact (R := R) (C := H) v))
-  -- coassociativity, valuewise
-  have c4 := DFunLike.congr_fun (coassoc (R := R) (C := H) (M := V)) v
-  -- fold the convolution product back together, valuewise at the coaction
-  have c5 := DFunLike.congr_fun
-    (congrArg (LinearMap.lTensor V) hmul) (coact (R := R) (C := H) v)
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_toLinearMap] at c1 c2 c3 c4 c5
-  rw [LinearMap.lTensor_comp, LinearMap.lTensor_comp] at c5
-  simp only [LinearMap.coe_comp, Function.comp_apply] at c5
-  simp only [LinearMap.restrictScalars_apply, LinearMap.coe_comp, Function.comp_apply,
-    endOfPoint_tmul, map_smul, c1, c2, c3, c4, c5]
+  rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, LinearMap.comp_apply,
+    ← mul_one a, ← smul_eq_mul a, ← TensorProduct.smul_tmul', map_smul, map_smul, map_smul,
+    endOfPoint_one_tmul, endOfPoint_one_tmul, endOfPoint_pointCochain, coassoc_apply,
+    pointCochain_convMul]
 
 variable (V) in
 /-- If two points whose convolution product is one both preserve a submodule, the first

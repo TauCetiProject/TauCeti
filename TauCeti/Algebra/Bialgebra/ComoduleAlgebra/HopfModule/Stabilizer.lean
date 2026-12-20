@@ -27,7 +27,8 @@ A morphism `ψ : S → T` of `A`-algebras changes the ring of a point. Its arrow
 
 ## Main results
 
-* `TauCeti.IsRelativeHopfModule.fiberMap_tmul_of_coact_eq`: every arrow fixes the coinvariants.
+* `TauCeti.IsRelativeHopfModule.fiberMap_tmul_of_mem_fixedSubcomodule`: every arrow fixes the
+  coinvariants.
 * `TauCeti.IsRelativeHopfModule.fiberRepresentation_eq_one_of_span_fiber_eq_top`: if the
   coinvariants generate the fibre, then the stabilizer acts trivially on it.
 * `TauCeti.IsRelativeHopfModule.fiberRepresentation_eq_one_of_span_eq_top`: if the coinvariants
@@ -67,10 +68,11 @@ theorem fiberMap_ofAlgHom_tmul (ψ : S →ₐ[A] T) (s : S) (n : N) :
 
 omit [IsScalarTower R A S] in
 /-- Every arrow fixes the coinvariants: `s ⊗ n ↦ φ (s) ⊗ n` if `coact n = n ⊗ 1`. -/
-theorem fiberMap_tmul_of_coact_eq (x : PointHom R H A S T) (s : S) {n : N}
-    (hn : coact (R := R) (C := H) n = n ⊗ₜ 1) : fiberMap N x (s ⊗ₜ n) = x.toAlgHom s ⊗ₜ n := by
-  rw [fiberMap_tmul, hn, evalBaseChange_tmul, AlgHom.toLinearMap_apply, map_one,
-    TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+theorem fiberMap_tmul_of_mem_fixedSubcomodule (x : PointHom R H A S T) (s : S) {n : N}
+    (hn : n ∈ Comodule.fixedSubcomodule R H N) :
+    fiberMap N x (s ⊗ₜ n) = x.toAlgHom s ⊗ₜ n := by
+  rw [fiberMap_tmul, Comodule.mem_fixedSubcomodule.1 hn, evalBaseChange_tmul,
+    AlgHom.toLinearMap_apply, map_one, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 variable (R H A T N) in
 /-- **The action of the stabilizer on the fibre.** The stabilizer of a point `A → T` acts
@@ -106,17 +108,18 @@ theorem fiberRepresentation_tmul (g : stabilizer R H A T) (t : T) (n : N) :
 point acts trivially on the fibre. -/
 theorem fiberRepresentation_eq_one_of_span_fiber_eq_top
     (h : Submodule.span T
-      (TensorProduct.mk A T N 1 '' {n | coact (R := R) (C := H) n = n ⊗ₜ 1}) = ⊤)
+      (TensorProduct.mk A T N 1 '' (Comodule.fixedSubcomodule R H N : Set N)) = ⊤)
     (g : stabilizer R H A T) : fiberRepresentation R H A T N g = 1 := by
   refine LinearMap.ext_on h ?_
   rintro _ ⟨n, hn, rfl⟩
-  rw [TensorProduct.mk_apply, fiberRepresentation_apply, fiberMap_tmul_of_coact_eq _ _ hn,
+  rw [TensorProduct.mk_apply, fiberRepresentation_apply,
+    fiberMap_tmul_of_mem_fixedSubcomodule _ _ hn,
     PointHom.ofStabilizer_toAlgHom, AlgHom.id_apply, one_apply_eq_self]
 
 /-- **Modules that descend have trivial stabilizer actions.** If the coinvariants of `N` generate
 `N` over `A`, then the stabilizer of every point acts trivially on the fibre. -/
 theorem fiberRepresentation_eq_one_of_span_eq_top
-    (h : Submodule.span A {n : N | coact (R := R) (C := H) n = n ⊗ₜ 1} = ⊤)
+    (h : Submodule.span A (Comodule.fixedSubcomodule R H N : Set N) = ⊤)
     (g : stabilizer R H A T) : fiberRepresentation R H A T N g = 1 :=
   fiberRepresentation_eq_one_of_span_fiber_eq_top
     (by rw [← Submodule.baseChange_span, h, Submodule.baseChange_top]) g
