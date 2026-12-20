@@ -306,12 +306,6 @@ theorem leviSubgroup_le_blockTriangularGroup [LinearOrder α] :
   fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦ (mem_leviSubgroup τ).mp hg _ _ hji.ne'
 
 variable {τ} in
-/-- Each Levi element is block upper triangular. -/
-theorem blockTriangular_of_mem_leviSubgroup [LinearOrder α] {g : GL n R}
-    (hg : g ∈ leviSubgroup τ R) : g.val.BlockTriangular τ :=
-  mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hg)
-
-variable {τ} in
 /-- A block-diagonal element of `blockTriangularGroup R b` for the labelling `τ` lies in
 `blockTriangularGroup R b'` for every ranking `b'` whose strict inequalities between indices with
 the same label are strict inequalities of `b`. -/

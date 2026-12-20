@@ -184,28 +184,21 @@ theorem formalGauge_birkhoffGuentherForm [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq :
     {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A : Matrix ι ι K}
     (hA_tri : A.BlockTriangular μ)
     (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
-    formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
+    formalGauge q (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC))
         (isBirkhoffGuenther_birkhoffGuentherForm q hq hC hA_tri hA_diag).blockTriangular
         (fun _ _ h ↦
           (isBirkhoffGuenther_birkhoffGuentherForm q hq hC hA_tri hA_diag).apply_of_eq h) =
       (birkhoffGuentherGauge q hq hC hA_tri hA_diag).map (laurentSeries 0) *
-        formalGauge q (blockTriangular_of_mem_leviSubgroup hC) hA_tri hA_diag := by
-  have hC_tri := blockTriangular_of_mem_leviSubgroup hC
+        formalGauge q (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC))
+          hA_tri hA_diag := by
+  have hC_tri := mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC)
   have hBG := isBirkhoffGuenther_birkhoffGuentherForm q hq hC hA_tri hA_diag
-  have hmap_eq :
-      ((birkhoffGuentherGauge q hq hC hA_tri hA_diag).map (laurentSeries 0)).map
-          (LaurentSeries.rescale q) * A.map (laurentSeries 0) =
-        (birkhoffGuentherForm q hq hC hA_tri hA_diag).map (laurentSeries 0) *
-          (birkhoffGuentherGauge q hq hC hA_tri hA_diag).map (laurentSeries 0) := by
-    rw [← map_laurentSeries_map_rescale, ← Matrix.map_mul,
-      birkhoffGuentherGauge_map_rescale_mul q hq hC hA_tri hA_diag, Matrix.map_mul]
-  unfold formalGauge
-  exact LaurentSeries.formalGauge_eq_mul_of_gauge q hC_tri
-    (hA_tri.map (laurentSeries 0)) (map_laurentSeries_apply_of_eq hA_diag)
-    (hBG.blockTriangular.map (laurentSeries 0))
-    (map_laurentSeries_apply_of_eq fun _ _ h ↦ hBG.apply_of_eq h)
-    ((blockUnitriangular_birkhoffGuentherGauge q hq hC hA_tri hA_diag).map (laurentSeries 0))
-    hmap_eq
+  rw [map_laurentSeries_eq_formalGauge_mul_inv q hC_tri hA_tri hA_diag
+    hBG.blockTriangular (fun _ _ h ↦ hBG.apply_of_eq h)
+    (blockUnitriangular_birkhoffGuentherGauge q hq hC hA_tri hA_diag)
+    (birkhoffGuentherGauge_map_rescale_mul q hq hC hA_tri hA_diag),
+    Matrix.nonsing_inv_mul_cancel_right _ _
+      (blockUnitriangular_formalGauge q hC_tri hA_tri hA_diag).isUnit_det]
 
 /-- For two Birkhoff–Guenther normal forms with the same Levi graded part `C ∈ leviSubgroup μ 𝕜`
 and contracting dilation `‖(q : 𝕜)‖ < 1`, the formal gauge ratio `F̂₂ * F̂₁⁻¹` is the Laurent
@@ -216,14 +209,14 @@ theorem exists_map_laurentSeries_eq_formalGauge_mul_inv_iff_of_isBirkhoffGuenthe
     (hA₁ : IsBirkhoffGuenther μ C.val A₁) (hA₂ : IsBirkhoffGuenther μ C.val A₂) :
     (∃ G : Matrix ι ι K,
       G.map (laurentSeries 0) =
-        formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
+        formalGauge q (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC))
           hA₂.blockTriangular
           (fun _ _ h ↦ hA₂.apply_of_eq h) *
-          (formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
+          (formalGauge q (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC))
             hA₁.blockTriangular
             (fun _ _ h ↦ hA₁.apply_of_eq h))⁻¹) ↔
       A₁ = A₂ := by
-  have hC_tri := blockTriangular_of_mem_leviSubgroup hC
+  have hC_tri := mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC)
   constructor
   · rintro ⟨G, hG⟩
     have hG_uni : G.BlockUnitriangular μ := by
@@ -255,11 +248,11 @@ theorem exists_map_laurentSeries_eq_formalGauge_iff_of_isBirkhoffGuenther
     (hA : IsBirkhoffGuenther μ C.val A) :
     (∃ G : Matrix ι ι K,
       G.map (laurentSeries 0) =
-        formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
+        formalGauge q (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC))
           hA.blockTriangular
           (fun _ _ h ↦ hA.apply_of_eq h)) ↔
       A = scaleRowsBySlope μ C.val := by
-  have hC_tri := blockTriangular_of_mem_leviSubgroup hC
+  have hC_tri := mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC)
   have hC_upper : ∀ i j, μ i < μ j → C.val i j = 0 :=
     fun i j hij ↦ (mem_leviSubgroup μ).mp hC i j hij.ne
   have hA₀ := isBirkhoffGuenther_scaleRowsBySlope μ hC_tri hC_upper
@@ -280,7 +273,7 @@ theorem exists_map_laurentSeries_eq_formalGauge_birkhoffGuentherMatrix_iff
     (u : BirkhoffGuentherParam μ 𝕜) :
     (∃ G : Matrix ι ι K,
       G.map (laurentSeries 0) =
-        formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
+        formalGauge q (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC))
           (isBirkhoffGuenther_birkhoffGuentherMatrix μ C.val u).blockTriangular
           (fun _ _ h ↦ (isBirkhoffGuenther_birkhoffGuentherMatrix μ C.val u).apply_of_eq h)) ↔
       u = 0 := by

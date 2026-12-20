@@ -13,6 +13,7 @@ import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 
@@ -585,9 +586,6 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
     blockUnitriangular_map_conj (algebraMap K K⸨X⸩)
           (leviSubgroup_le_blockTriangularGroup hD)
       (blockUnitriangular_formalGauge q hC hA_tri hA_diag)
-  have hDiD : Di' * D' = 1 := by
-    dsimp only [D', Di']
-    exact Matrix.map_mul_map_eq_one _ _ D.inv_mul
   have heq : (D' * F * Di').map (rescale q) * scaleRowsBySlope μ (D * C * D⁻¹).val =
       (D' * A * Di') * (D' * F * Di') := by
     -- Package rescale as a K-algebra map to fix both constant conjugating factors.
@@ -600,15 +598,13 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
         ψ D.val F D⁻¹.val
     rw [Units.val_mul, Units.val_mul, ← conj_scaleRowsBySlope_of_mem_leviSubgroup C.val hD,
       hmap]
-    calc
-      D' * F.map (rescale q) * Di' * (D' * scaleRowsBySlope μ C.val * Di')
-          = D' * (F.map (rescale q) * (Di' * D') * scaleRowsBySlope μ C.val) * Di' := by
-              simp [Matrix.mul_assoc]
-      _ = D' * (A * F) * Di' := by
-              rw [hDiD, Matrix.mul_one, formalGauge_map_rescale_mul q hC hA_tri hA_diag]
-      _ = (D' * A * Di') * (D' * F * Di') := by
-              simp only [Matrix.mul_assoc]
-              rw [← Matrix.mul_assoc Di' D' (F * Di'), hDiD, Matrix.one_mul]
+    have h := congrArg (Matrix.GeneralLinearGroup.innerAut
+      (Matrix.GeneralLinearGroup.map (algebraMap K K⸨X⸩) D))
+      (formalGauge_map_rescale_mul q hC hA_tri hA_diag)
+    rw [map_mul, map_mul, Matrix.GeneralLinearGroup.innerAut_apply,
+      Matrix.GeneralLinearGroup.innerAut_apply, Matrix.GeneralLinearGroup.innerAut_apply,
+      Matrix.GeneralLinearGroup.innerAut_apply, ← map_inv] at h
+    exact h
   exact (eq_formalGauge q _ _ _ hDFD_uni heq).symm
 
 end FormalGauge
