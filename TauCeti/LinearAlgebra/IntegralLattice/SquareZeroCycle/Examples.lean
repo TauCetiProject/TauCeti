@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.IntegralLattice.Examples
-public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
-public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
+
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.CyclicShift
 import TauCeti.Data.ZMod.Two
 
@@ -82,7 +80,14 @@ noncomputable def doubleHyperbolicPlaneCycleSplitting :
     simp +decide [doubleHyperbolicPlaneCycle_comp_zero, doubleHyperbolicPlaneCycle_comp_one,
       integralForm_orthogonalSum]
 
-/-- The splitting coefficient of component `0` in `doubleHyperbolicPlaneCycle` is `0`. -/
+
+/-- The example uses the second basis vector in the first hyperbolic plane. -/
+@[simp] theorem doubleHyperbolicPlaneCycleSplitting_e :
+    doubleHyperbolicPlaneCycleSplitting.e =
+      orthogonalSumInl hyperbolicPlane hyperbolicPlane (hyperbolicPlaneBasis 1) := by
+  unfold doubleHyperbolicPlaneCycleSplitting
+  rfl
+
 @[simp]
 theorem doubleHyperbolicPlaneCycleSplitting_compCoeff_zero :
     doubleHyperbolicPlaneCycleSplitting.compCoeff 0 = 0 := by

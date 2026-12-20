@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
-public import TauCeti.Algebra.Module.Primitive.Basic
+
 public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.EvenSublattice
-public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Group
+
 public import TauCeti.LinearAlgebra.IntegralLattice.Norm
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Basic
@@ -242,29 +241,26 @@ theorem eichlerTransvection_sub_mem_span_of_mem_orthogonal (hu : L.integralNorm 
   rw [eichlerTransvection_carrierEquiv_of_mem_orthogonal hu w hx, sub_sub_cancel_left]
   exact Submodule.mem_span_singleton.mpr ⟨-L.integralForm x w, neg_smul _ _⟩
 
-private theorem eq_eichlerTransvection_of_mem_orthogonal_pair
+private theorem eq_eichlerTransvection_of_mem_orthogonal
     (hu : L.integralNorm u = 0) {e : L} (hue : L.integralForm u e = 1)
     {g : Isometry L L} (w : L.evenOrthogonal u) {a : ℤ}
     (hge : g.carrierEquiv e = e + (w : L) + a • u)
     (hg_orth : ∀ x ∈ L.integralForm.orthogonal (ℤ ∙ u), g.carrierEquiv x - x ∈ ℤ ∙ u)
-    {x : L} (hx : x ∈ L.integralForm.orthogonal (Submodule.span ℤ {u, e})) :
+    {x : L} (hx : x ∈ L.integralForm.orthogonal (ℤ ∙ u)) :
     g.carrierEquiv x = (eichlerTransvection hu w).carrierEquiv x := by
   have hu0 : L.integralForm u u = 0 := by rwa [← integralNorm_apply]
   have hw₀u : L.integralForm u (w : L) = 0 := (mem_evenOrthogonal_iff.mp w.property).1
-  have hx_u : x ∈ L.integralForm.orthogonal (ℤ ∙ u) :=
-    L.orthogonal_span_pair_le_orthogonal_span_singleton_left u e hx
-  have ⟨hx_u0, hx_e0⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp hx
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hg_orth x hx_u)
+  have hx_u0 := LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp hx
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hg_orth x hx)
   have hgx : g.carrierEquiv x = x + c • u := eq_add_of_sub_eq' hc.symm
   have hc_eq : c = -L.integralForm x w := by
     have hpair := g.carrierEquiv_map_integralForm x e
     rw [hgx, hge] at hpair
-    have hxe : L.integralForm x e = 0 := (L.isSymm_integralForm.eq x e).trans hx_e0
     have hxu : L.integralForm x u = 0 := (L.isSymm_integralForm.eq x u).trans hx_u0
     simp only [map_add, LinearMap.add_apply, map_zsmul, LinearMap.smul_apply, smul_eq_mul,
-      hxe, hxu, hue, hw₀u, hu0] at hpair
+      hxu, hue, hw₀u, hu0] at hpair
     linarith
-  rw [hgx, hc_eq, eichlerTransvection_carrierEquiv_of_mem_orthogonal hu w hx_u, neg_smul,
+  rw [hgx, hc_eq, eichlerTransvection_carrierEquiv_of_mem_orthogonal hu w hx, neg_smul,
     sub_eq_add_neg]
 
 private theorem exists_eichlerTransvection_eq_of_eq_self_of_sub_mem_span
@@ -311,7 +307,8 @@ private theorem exists_eichlerTransvection_eq_of_eq_self_of_sub_mem_span
       · rw [eichlerTransvection_carrierEquiv_apply, heu, hw₀_norm,
           show -(2 * a) / 2 = -a by omega, hge]
         simp [hw₀e, w]
-    · exact eq_eichlerTransvection_of_mem_orthogonal_pair hu hue w hge hg_orth hx
+    · exact eq_eichlerTransvection_of_mem_orthogonal hu hue w hge hg_orth
+        (L.orthogonal_span_pair_le_orthogonal_span_singleton_left u e hx)
 
 /-- Given a dual partner `e ∈ L` with `B(u, e) = 1` for an isotropic vector `u`, an isometry `g` of
 `L` is an Eichler transvection `E_{u,w}` if and only if it fixes `u` and acts trivially on
