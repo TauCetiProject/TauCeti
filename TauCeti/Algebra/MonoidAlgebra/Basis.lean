@@ -23,6 +23,8 @@ It is all that is needed for the generic basis API -- `Module.Basis.coe_sumCoord
 
 * `MonoidAlgebra.basis_repr`: the coordinates of `k[X]` in the standard basis are the
   coefficients.
+* `MonoidAlgebra.basis_constr_single`: the linear extension of `f` has the value `f x` at
+  `single x 1`.
 * `Module.Dual.coeff_basis_toDualEquiv_symm_apply`: the coefficients under the
   standard-basis dual equivalence are evaluations on basis vectors.
 * `MonoidAlgebra.span_single_one_eq_span_single_one_iff`: distinct basis vectors `single i 1`
@@ -36,6 +38,13 @@ public section
 theorem MonoidAlgebra.basis_repr {k : Type*} [Semiring k] {X : Type*} (v : MonoidAlgebra k X) :
     (MonoidAlgebra.basis X k).repr v = v.coeff :=
   rfl
+
+/-- The linear extension of a function `f` on `X` to `k[X]` has the value `f x` at `single x 1`. -/
+@[simp]
+theorem MonoidAlgebra.basis_constr_single {k S X M : Type*} [Semiring k] [Semiring S]
+    [AddCommMonoid M] [Module k M] [Module S M] [SMulCommClass k S M] (f : X → M) (x : X) :
+    (MonoidAlgebra.basis X k).constr S f (MonoidAlgebra.single x 1) = f x := by
+  rw [← MonoidAlgebra.basis_apply, Module.Basis.constr_basis]
 
 /-- The coefficients of the vector corresponding to a functional under the standard-basis
 identification `k[X] ≃ Hom_k(k[X], k)` are the values of the functional on the basis. -/

@@ -101,9 +101,9 @@ theorem IsPseudocharacter.monoidAlgebraBasis_constr_comp {B : Type*} [CommRing B
     (h : IsPseudocharacter ((basis Γ A).constr A τ) d) (f : A →+* B) :
     IsPseudocharacter ((basis Γ B).constr B (f ∘ τ)) d := by
   rw [LinearMap.isPseudocharacter_monoidAlgebra_iff] at h ⊢
-  simp only [← basis_apply, Module.Basis.constr_basis] at h ⊢
+  simp only [basis_constr_single] at h ⊢
   refine ⟨fun x y ↦ congrArg f (h.1 x y), (congrArg f h.2.1).trans (map_natCast f d), fun γ ↦ ?_⟩
-  exact (f.map_cycleSum τ γ).symm.trans (by rw [h.2.2 γ, map_zero])
+  exact (map_cycleSum f τ γ).symm.trans (by rw [h.2.2 γ, map_zero])
 
 end MonoidAlgebra
 
