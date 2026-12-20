@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
-import TauCeti.Geometry.Manifold.Boundary.Collar.Quadrant
+import TauCeti.Geometry.Manifold.Boundary.Collar.Corner
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Chart
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide.Basic
 import TauCeti.Order.Interval.Set.Basic
@@ -25,8 +26,9 @@ trajectory `a` from `x` to `r` followed by the stay at `r` is the point `a ⋆ u
 `∂Ū(x)` of the Latour cell of `x` (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellComp`). When `a`
 itself breaks, `a ⋆ u` is a corner of `∂Ū(x)`. This file shows that `∂Ū(x)` is locally collared at
 `a ⋆ u`, in the sense of M. Brown's collaring theorem (`TauCeti.IsLocallyCollaredAt`), as soon as
-the boundary `∂L(x, r)` of the trajectory space is locally collared at `a`, in every index
-(`IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero`).
+the boundary `∂L(x, r)` of the trajectory space is locally collared at `a`, in every index (in the
+namespace `IsMorseSmale`,
+`isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero_of_isLocallyCollaredAt`).
 
 Near `a ⋆ u`, the Latour cell is the product of the trajectory space `L(x, r)` with an interval.
 
@@ -58,9 +60,9 @@ collar of their boundaries (`TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.I
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
-* `isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero`: the boundary of a
-  Latour cell is locally collared at a broken trajectory into a sink followed by the stay there,
-  if the boundary of the trajectory space is locally collared at that trajectory.
+* `isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero_of_isLocallyCollaredAt`:
+  the boundary of a Latour cell is locally collared at a broken trajectory into a sink followed by
+  the stay there, if the boundary of the trajectory space is locally collared at that trajectory.
 * `isLocallyCollaredAt_morseLatourCellComp_of_mem_morseBrokenTrajectorySpaceFaceInterior`: the
   boundary of a Latour cell is locally collared at a once-broken trajectory into a sink followed by
   the stay there.
@@ -293,62 +295,6 @@ private theorem exists_morseStopRecord_eq_of_lt {x z r : criticalPoints 𝓘(ℝ
 
 
 include hf hc in
-/-- **Stopping a composite below its break.** A broken trajectory `ρ₁ ⋆ ρ₂` from `x` through `z`
-to `r`, stopped at a level `τ ≤ f z`, is `ρ₁` followed by `ρ₂` stopped at `τ`. -/
-private theorem morseStopRecord_morseBrokenTrajectorySpaceComp {x z r : criticalPoints 𝓘(ℝ, E) f}
-    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    (ρ₁ : hX.morseBrokenTrajectorySpace c x z) (ρ₂ : hX.morseBrokenTrajectorySpace c z r)
-    {τ : ℝ} (hτ : τ ≤ f z) :
-    hX.morseStopRecord c x r (hX.morseBrokenTrajectorySpaceComp hc x z r (ρ₁, ρ₂)) τ =
-      ((hX.morseStopRecord c z r ρ₂ τ).1, concatUnstableRecords c (fun i ↦ hc i z) ρ₁.val
-        (hX.morseStopRecord c z r ρ₂ τ).2) := by
-  have hρ₁ := (mem_morseBrokenTrajectorySpace.1 ρ₁.property).2
-  refine Prod.ext ?_ (funext fun i ↦ ?_)
-  · simp only [morseStopRecord_fst]
-    exact hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense x r) (hdense z r) hf
-      (ρ₁, ρ₂) hτ
-  dsimp only
-  rcases (hc i z).lt_or_gt with hi | hi
-  · -- Below the level of `z`, the stopped records are those of `ρ₂`.
-    rw [concatUnstableRecords_of_gt _ _ _ hi, morseStopRecord_snd_apply, morseStopRecord_snd_apply]
-    exact hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense x r) (hdense z r) hf
-      (ρ₁, ρ₂) (max_le hτ hi.le)
-  · -- Above the level of `z`, they are the records of `ρ₁`.
-    rw [concatUnstableRecords_of_lt _ _ _ hi, morseStopRecord_snd_apply,
-      max_eq_right (hτ.trans hi.le),
-      hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_le hc (hdense x r) (hdense x z) hf
-        (ρ₁, ρ₂) hi.le]
-    exact hX.morseLevelPoint_apply_level hf
-      (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x z)) hρ₁ ⟨i, hi, i.property⟩
-
-namespace IsMorseSmale
-
-variable (h : hX.IsMorseSmale)
-
-include h hf hc in
-/-- **A broken trajectory breaks last at a critical point.** A broken trajectory of `∂L(x, r)` is
-the concatenation, at some critical point `z`, of a broken trajectory from `x` to `z` and an
-unbroken trajectory from `z` to `r`. -/
-private theorem exists_last_morseBrokenTrajectorySpaceComp_eq {x r : criticalPoints 𝓘(ℝ, E) f}
-    {ρ : hX.morseBrokenTrajectorySpace c x r}
-    (hρ : ρ ∈ hX.morseBrokenTrajectorySpaceBoundary c x r) :
-    ∃ (z : criticalPoints 𝓘(ℝ, E) f) (ρ₁ : hX.morseBrokenTrajectorySpace c x z)
-      (b : hX.morseBrokenTrajectorySpace c z r), b ∉ hX.morseBrokenTrajectorySpaceBoundary c z r ∧
-        hX.morseBrokenTrajectorySpaceComp hc x z r (ρ₁, b) = ρ := by
-  obtain ⟨n, hn⟩ : ∃ n, manifoldMorseIndex 𝓘(ℝ, E) f x = n := ⟨_, rfl⟩
-  induction n using Nat.strong_induction_on generalizing x with
-  | _ n ih =>
-  -- Split off the first break, at `z`, and find the last break of the rest.
-  obtain ⟨z, a, ρ', -, rfl⟩ :=
-    hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc hρ
-  by_cases hρ' : ρ' ∈ hX.morseBrokenTrajectorySpaceBoundary c z r
-  · obtain ⟨z', ρ₁, b, hb, rfl⟩ := ih _
-      (hn ▸ h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property) hρ' rfl
-    exact ⟨z', hX.morseBrokenTrajectorySpaceComp hc x z z' (a, ρ₁), b, hb,
-      hX.morseBrokenTrajectorySpaceComp_assoc hc x z z' r a ρ₁ b⟩
-  · exact ⟨z, a, ρ', hρ', rfl⟩
-
-include h hf hc in
 /-- **Below the critical values between its ends, a broken trajectory runs along its last piece.**
 If every critical value strictly between `f r` and `f x` lies above `τ`, the point on the level
 `τ` of a broken trajectory from `x` to `r` lies on a trajectory into `r` from a critical point
@@ -361,27 +307,19 @@ private theorem exists_morseLevelPoint_mem
     ∃ q : M, τ < f q ∧ q ≠ r ∧
       hX.morseLevelPoint x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c) ρ τ ∈
         hX.flow.unstableSet q ∩ hX.flow.stableSet r := by
-  have hd (p q : criticalPoints 𝓘(ℝ, E) f) :=
-    subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense p q)
-  have hr := mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property
-  by_cases hρ : ρ ∈ hX.morseBrokenTrajectorySpaceBoundary c x r
-  · obtain ⟨z, ρ₁, b, hb, rfl⟩ := h.exists_last_morseBrokenTrajectorySpaceComp_eq hf hc hρ
-    have hτz := hgap z ⟨value_lt_of_mem_morseBrokenTrajectorySpace b.property,
-      value_lt_of_mem_morseBrokenTrajectorySpace ρ₁.property⟩
-    refine ⟨z, hτz, (mem_morseBrokenTrajectorySpace.1 b.property).1, ?_⟩
-    rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense x r) (hdense z r) hf
-      (ρ₁, b) hτz.le]
-    exact hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf (hd z r)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hr
-      (mem_morseBrokenTrajectorySpace.1 b.property).1
-      (notMem_morseBrokenTrajectorySpaceBoundary.1 hb) ⟨hτ.1, hτz⟩
-  · exact ⟨x, hτ.2, (mem_morseBrokenTrajectorySpace.1 ρ.property).1,
-      hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf (hd x r)
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) hr
-        (mem_morseBrokenTrajectorySpace.1 ρ.property).1
-        (notMem_morseBrokenTrajectorySpaceBoundary.1 hρ) hτ⟩
+  -- A break of `ρ` lies above `τ`, so `τ` is not its value, and the point on the level `τ` lies
+  -- on a trajectory into `r` from `x` or a break.
+  have hbreak (q : criticalPoints 𝓘(ℝ, E) f)
+      (hq : ρ ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q r)) : τ < f q := by
+    obtain ⟨⟨a, b⟩, -⟩ := hq
+    exact hgap q ⟨value_lt_of_mem_morseBrokenTrajectorySpace b.property,
+      value_lt_of_mem_morseBrokenTrajectorySpace a.property⟩
+  obtain ⟨q, q', -, hq', hτq, hm⟩ := hX.exists_morseLevelPoint_mem_unstableSet_inter_stableSet hc
+    hdense hf ρ hτ fun q hq hρ ↦ (hbreak q hρ).ne' hq
+  obtain rfl : q' = r := hq'.resolve_right fun hρ ↦ (hbreak q' hρ).not_gt hτq.1
+  exact ⟨q, hτq.2, fun hqr ↦ (hτq.1.trans hτq.2).ne' (congrArg f hqr), hm⟩
 
-include h hf hc in
+include hf hc in
 /-- **A stopped broken trajectory is a point of the Latour cell, broken exactly when the trajectory
 is broken or stops at its end.** If every critical value strictly between `f r` and `f x` lies
 above `τ ∈ [f r, f x)`, then `ρ` stopped at `τ` lies in `Ū(x)`, and it is an unbroken
@@ -404,7 +342,9 @@ private theorem morseStopRecord_mem_morseLatourCell
   by_cases hρ : ρ ∈ hX.morseBrokenTrajectorySpaceBoundary c x r
   · -- Broken, it breaks last at some `z` above `τ`, and it is its first part followed by the last
     -- part stopped at `τ`.
-    obtain ⟨z, ρ₁, b, hb, rfl⟩ := h.exists_last_morseBrokenTrajectorySpaceComp_eq hf hc hρ
+    obtain ⟨z, ρ₁, b, hb, rfl⟩ :=
+      hX.exists_last_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc
+        hf hρ
     have hτz := hgap z ⟨value_lt_of_mem_morseBrokenTrajectorySpace b.property,
       value_lt_of_mem_morseBrokenTrajectorySpace ρ₁.property⟩
     have hbu := hX.morseStopRecord_mem_morseUnstableRecords hf (hdense z r)
@@ -431,7 +371,7 @@ private theorem morseStopRecord_mem_morseLatourCell
       (hX.morseUnstableRecords_subset_morseBrokenUnstableRecords (fun i ↦ i.property) hu),
       iff_of_true hu ⟨hρ, hτr.ne'⟩⟩
 
-include h hf hc in
+include hf hc in
 /-- **Stopping is injective below the critical values between the ends.** If every critical value
 strictly between `f r` and `f x` lies above `τ₀ < f x`, two broken trajectories from `x` to `r`
 stopped at levels in `[f r, τ₀]` give the same record only if they are equal and stop at the same
@@ -461,12 +401,16 @@ private theorem eq_and_eq_of_morseStopRecord_eq
     rwa [hlev ρ i, hlev ρ' i] at hi'
   · -- Below the stop, both run along a trajectory into `r` through the common end.
     have hτr : f r < τ := i.property.1.trans hi
-    obtain ⟨q, hτq, hqr, hm⟩ := h.exists_morseLevelPoint_mem hf hc hdense ρ
+    obtain ⟨q, hτq, hqr, hm⟩ := exists_morseLevelPoint_mem hf hc hdense ρ
       ⟨hτr, hτ.2.trans_lt hτ₀⟩ fun y hy ↦ hτ.2.trans_lt (hgap y hy)
     have hi' := hX.morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hρR hρR'
       ⟨hτr.le, (hτ.2.trans hτ₀.le)⟩ (by simpa only [morseStopRecord_fst] using congrArg Prod.fst he)
       hqr hm (b := c i) ⟨i.property.1, hi.trans hτq⟩
     rwa [hlev ρ i, hlev ρ' i] at hi'
+
+namespace IsMorseSmale
+
+variable (h : hX.IsMorseSmale)
 
 include h hf hc in
 /-- **Near the bottom of a Latour cell, every point running into a sink is a stopped broken
@@ -539,7 +483,7 @@ private theorem range_morseStopRecord
       ← hX.morseLevelPoint_apply_level hf
         (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x r)) hρR ⟨j, hj⟩]
     -- The point of `ρ` on `c j` lies on its last piece, which runs into `r`.
-    exact ⟨hs, (h.exists_morseLevelPoint_mem hf hc hdense ρ hj hgap).choose_spec.2.2.2⟩
+    exact ⟨hs, (exists_morseLevelPoint_mem hf hc hdense ρ hj hgap).choose_spec.2.2.2⟩
   · obtain ⟨ρ, hle, he⟩ :=
       h.exists_morseStopRecord_eq_of_apply_mem_stableSet hf hc hdense hr hj hgap hv₁ hvS
     have hs : (f (v : M × (c ⁻¹' Iio (f x) → M)).1 - f r) / (c j - f r) ∈ Ico (0 : ℝ) 1 :=
@@ -566,7 +510,7 @@ private theorem exists_isOpenEmbedding_morseStopRecord [Countable ι]
   have hτ (s : Icc (0 : ℝ) 1) : f r + s * (c j - f r) ∈ Icc (f r) (c j) :=
     ⟨by nlinarith [s.property.1], by nlinarith [s.property.2]⟩
   have hstop (q : hX.morseBrokenTrajectorySpace c x r × Icc (0 : ℝ) 1) :=
-    (h.morseStopRecord_mem_morseLatourCell hf hc hdense q.1 ⟨(hτ q.2).1, (hτ q.2).2.trans_lt hj.2⟩
+    (morseStopRecord_mem_morseLatourCell hf hc hdense q.1 ⟨(hτ q.2).1, (hτ q.2).2.trans_lt hj.2⟩
       fun y hy ↦ (hτ q.2).2.trans_lt (hgap y hy)).1
   -- Stopping at the levels of `[f r, c j]` is a closed embedding of a compact space.
   let Φ : hX.morseBrokenTrajectorySpace c x r × Icc (0 : ℝ) 1 → hX.morseLatourCell c x :=
@@ -576,7 +520,7 @@ private theorem exists_isOpenEmbedding_morseStopRecord [Countable ι]
       ((continuous_subtypeVal.comp continuous_fst).prodMk (by fun_prop))
       fun q ↦ ⟨(mem_morseBrokenTrajectorySpace.1 q.1.property).2, mem_univ _⟩).subtype_mk _
   have hΦi : Injective Φ := fun q q' hq ↦ by
-    obtain ⟨h₁, h₂⟩ := h.eq_and_eq_of_morseStopRecord_eq hf hc hdense hj.2 hgap (hτ q.2)
+    obtain ⟨h₁, h₂⟩ := eq_and_eq_of_morseStopRecord_eq hf hc hdense hj.2 hgap (hτ q.2)
       (hτ q'.2) (congrArg Subtype.val hq)
     exact Prod.ext h₁ (Subtype.ext (mul_right_cancel₀ hrj.ne' (add_left_cancel h₂)))
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc x r
@@ -606,8 +550,8 @@ and stops at `r`: it has an open neighbourhood `U` in `∂Ū(x)` with a collar, 
 `U × [0, 1) → Ū(x)` which is the inclusion at depth `0` and meets the boundary only at depth `0`.
 Near the corner, stopping the broken trajectories into `r` at the levels just above `f r`
 identifies `Ū(x)` with the product of `L(x, r)` and an interval. -/
-theorem isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero [Countable ι]
-    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+theorem isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero_of_isLocallyCollaredAt
+    [Countable ι] (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
     {x r : criticalPoints 𝓘(ℝ, E) f} (hr : manifoldMorseIndex 𝓘(ℝ, E) f r = 0)
     {a : hX.morseBrokenTrajectorySpace c x r} (ha : a ∈ hX.morseBrokenTrajectorySpaceBoundary c x r)
     (H : IsLocallyCollaredAt (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c x r →
@@ -633,30 +577,20 @@ theorem isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero [C
       exact ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
     simp only [mem_preimage, mem_morseLatourCellBoundary, mem_union, mem_prod, mem_univ, and_true,
       true_and, mem_singleton_iff]
-    rw [hΨ_apply, (h.morseStopRecord_mem_morseLatourCell hf hc hdense ρ
+    rw [hΨ_apply, (morseStopRecord_mem_morseLatourCell hf hc hdense ρ
       ⟨by nlinarith [s.property.1], by nlinarith [s.property.2, j.property.2]⟩
       fun y hy ↦ by nlinarith [s.property.2, hgap' y hy]).2, ← hs0]
     tauto
   -- There it is locally collared at `(a, 0)`, the boundary of `∂L(x, r)` being collared at `a`.
-  have hcorner : ∀ D : Set (hX.morseBrokenTrajectorySpace c x r × Ico (0 : ℝ) 1),
-      hX.morseBrokenTrajectorySpaceBoundary c x r ×ˢ univ ∪
-        univ ×ˢ {(⟨0, by norm_num⟩ : Ico (0 : ℝ) 1)} = D →
-      ∀ hp : (a, (⟨0, by norm_num⟩ : Ico (0 : ℝ) 1)) ∈ D,
-        IsLocallyCollaredAt (Subtype.val : D → _) ⟨_, hp⟩ := by
-    rintro D rfl _
-    exact H.subtypeVal_prod_univ_union_univ_prod (b := ⟨_, rfl⟩)
-      (isLocallyCollaredAt_iff.2 (isLocallyCollared_iff.1
-        isCollared_subtypeVal_singleton_zero.isLocallyCollared _))
-  have hcol := (hcorner _ hpre (by
-    rw [← hpre]
-    exact Or.inl ⟨ha, mem_univ _⟩)).subtypeVal_of_preimage hΨ
+  have hcol := H.subtypeVal_prod_univ_union_univ_prod (b := ⟨_, rfl⟩)
+    (isLocallyCollaredAt_iff.2 (isLocallyCollared_iff.1
+      isCollared_subtypeVal_singleton_zero.isLocallyCollared _))
   -- The chart sends `(a, 0)` to the corner `a ⋆ u`.
   have hw : Ψ (a, ⟨0, by norm_num⟩) = hX.morseLatourCellComp hc x r (a, u) := by
     refine Subtype.ext ((hΨ_apply _).trans ((congrArg (hX.morseStopRecord c x r a) ?_).trans
       (coe_morseLatourCellComp_eq_morseStopRecord hf hc hr (hdense x r) a u).symm))
     simp
-  convert hcol using 2
-  exact hw.symm
+  exact hcol.subtypeVal_of_preimage hpre.symm hw hΨ
 
 include h hf hc in
 /-- **The boundary of a Latour cell is locally collared at a once-broken trajectory into a sink.**
@@ -673,7 +607,8 @@ theorem isLocallyCollaredAt_morseLatourCellComp_of_mem_morseBrokenTrajectorySpac
     IsLocallyCollaredAt (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x)
       ⟨hX.morseLatourCellComp hc x r (a, u),
         hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x r) _⟩ :=
-  h.isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero hf hc hdense hr a.property
+  h.isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero_of_isLocallyCollaredAt hf
+    hc hdense hr a.property
     (isLocallyCollaredAt_iff.2
       (h.exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior hf hc hdense ha)) u
 

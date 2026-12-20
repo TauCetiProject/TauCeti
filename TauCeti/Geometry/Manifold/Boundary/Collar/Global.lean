@@ -383,17 +383,27 @@ theorem IsLocallyCollaredAt.isOpenEmbedding_comp {g : M → P} {x : N}
     fun p ⟨y, hy⟩ => hc0 p ⟨y, hg.injective hy⟩⟩
 
 /-- **A local collar of a subset read through an open embedding.** Let `g : P → M` be an open
-embedding and `A ⊆ M`. If the inclusion of the preimage `g⁻¹(A)` into `P` is locally collared at
-`p`, then the inclusion of `A` into `M` is locally collared at `g p`: the image under `g` of a local
-collar of `g⁻¹(A)` is a local collar of `A`, whose points of positive depth avoid `A` since they lie
-in the image of `g`. -/
-theorem IsLocallyCollaredAt.subtypeVal_of_preimage {g : P → M} {A : Set M} {p : P}
-    {hp : g p ∈ A} (h : IsLocallyCollaredAt (Subtype.val : g ⁻¹' A → P) ⟨p, hp⟩)
-    (hg : IsOpenEmbedding g) : IsLocallyCollaredAt (Subtype.val : A → M) ⟨g p, hp⟩ := by
+embedding, `A ⊆ M`, and `D = g⁻¹(A)`. If the inclusion of `D` into `P` is locally collared at `p`,
+then the inclusion of `A` into `M` is locally collared at `q = g p`: the image under `g` of a local
+collar of `D` is a local collar of `A`, whose points of positive depth avoid `A` since they lie
+in the image of `g`. The preimage and the image point are given through the equations `hD` and
+`hq`, so that the lemma applies to whatever form of `D` and `q` the caller has at hand. -/
+theorem IsLocallyCollaredAt.subtypeVal_of_preimage {g : P → M} {A : Set M} {D : Set P}
+    (hD : g ⁻¹' A = D) {p : D} {q : A} (hq : g p = q)
+    (h : IsLocallyCollaredAt (Subtype.val : D → P) p) (hg : IsOpenEmbedding g) :
+    IsLocallyCollaredAt (Subtype.val : A → M) q := by
+  subst hD
+  obtain ⟨p, hp⟩ := p
+  obtain ⟨q, hqA⟩ := q
+  dsimp only at hq
+  subst hq
   obtain ⟨U, hU, hpU, c, hc, hc0⟩ := h
   have he := A.restrictPreimage_isOpenEmbedding hg
   -- The neighbourhood `U` of `p` in `g⁻¹(A)`, carried into `A`.
   let φ := he.isEmbedding.homeomorphImage U
+  -- `homeomorphImage` is `IsEmbedding.toHomeomorph` of the restriction of `g` followed by
+  -- `Homeomorph.setCongr`, and both leave the underlying points unchanged, so this holds by
+  -- definition.
   have hφ (u : U) : ((φ u : A) : M) = g u := (rfl)
   have hincl : g ∘ ((Subtype.val ∘ ((↑) : U → g ⁻¹' A)) ∘ φ.symm) =
       Subtype.val ∘ ((↑) : A.restrictPreimage g '' U → A) := funext fun u ↦ by
