@@ -30,6 +30,8 @@ measure-uniqueness theorem — the uniqueness half of Bochner's theorem — cons
 
 * `TauCeti.integral_fourierAtom_eq_charFun_neg_two_pi_smul`: the Fourier-convention integral is
   `charFun μ ((-2π) • a)`.
+* `TauCeti.re_integral_fourierAtom_eq_re_charFun_map`: its real part is the real part of the
+  characteristic function of the image of `μ` under scaling by `2π`.
 * `TauCeti.fourier_eq_integral_fourierAtom_mul`: the Fourier transform `𝓕 F` is the
   integral of `F` against the Fourier atom.
 * `MeasureTheory.Measure.integral_fourierAtom_conv`: the Fourier-convention transform turns
@@ -40,6 +42,8 @@ measure-uniqueness theorem — the uniqueness half of Bochner's theorem — cons
   `charFun ν ((-2π) • (a - b))`.
 * `TauCeti.Measure.ext_of_forall_integral_fourierAtom_eq`: a finite measure is determined by its
   Fourier-convention transform — the uniqueness half of Bochner's theorem.
+* `MeasureTheory.Measure.map_neg_eq_self_of_forall_integral_fourierAtom_neg`: a finite measure
+  with even Fourier-convention transform is symmetric.
 
 ## References
 
@@ -80,6 +84,13 @@ theorem integral_fourierAtom_eq_charFun_neg_two_pi_smul (a : V) :
     ∫ q, fourierAtom a q ∂μ = MeasureTheory.charFun μ ((-2 * Real.pi) • a) := by
   simpa only [fourierAtom_apply, neg_mul] using
     integral_exp_neg_two_pi_inner_eq_charFun_neg_two_pi_smul (μ := μ) a
+
+/-- The real part of the Fourier-convention integral of a measure is the real part of the
+characteristic function of the image of the measure under scaling by `2π`. -/
+theorem re_integral_fourierAtom_eq_re_charFun_map [BorelSpace V] (a : V) :
+    (∫ q, fourierAtom a q ∂μ).re = (charFun (μ.map ((2 * Real.pi) • ·)) a).re := by
+  rw [integral_fourierAtom_eq_charFun_neg_two_pi_smul, neg_mul, neg_smul, charFun_neg, conj_re,
+    charFun_map_smul]
 
 /-- The scaling constant `-2π` of the Fourier convention is nonzero. -/
 theorem neg_two_pi_ne_zero : (-2 * Real.pi) ≠ 0 :=
@@ -179,6 +190,16 @@ theorem Measure.ext_of_forall_integral_fourierAtom_eq {μ ν : Measure W}
   rwa [integral_fourierAtom_eq_charFun_neg_two_pi_smul,
     integral_fourierAtom_eq_charFun_neg_two_pi_smul, smul_smul,
     mul_inv_cancel₀ neg_two_pi_ne_zero, one_smul] at h'
+
+/-- A finite Borel measure whose Fourier-convention transform is even is symmetric about `0`. -/
+theorem _root_.MeasureTheory.Measure.map_neg_eq_self_of_forall_integral_fourierAtom_neg
+    {μ : Measure W} [IsFiniteMeasure μ]
+    (h : ∀ v, ∫ q, fourierAtom (-v) q ∂μ = ∫ q, fourierAtom v q ∂μ) : μ.map Neg.neg = μ := by
+  refine Measure.ext_of_forall_integral_fourierAtom_eq fun v => ?_
+  rw [integral_map measurable_neg.aemeasurable (continuous_fourierAtom v).aestronglyMeasurable,
+    ← h v]
+  refine integral_congr_ae (.of_forall fun q => ?_)
+  simp only [fourierAtom_eq_fourierChar, inner_neg_left, inner_neg_right]
 
 end Uniqueness
 

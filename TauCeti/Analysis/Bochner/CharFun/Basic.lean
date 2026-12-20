@@ -278,10 +278,9 @@ theorem _root_.MeasureTheory.Measure.eq_of_map_add_const_eq (μ : Measure ℝ) [
   rw [hk0, Int.cast_zero, zero_mul] at hk'
   exact hbb (sub_eq_zero.1 ((mul_eq_zero.1 hk').resolve_right ht0.ne'))
 
-
 section Energy
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [SecondCountableTopology E]
 
 /-- The kernel `(x, y) ↦ charFun Λ (x - y)` of a finite measure `Λ` is integrable against every

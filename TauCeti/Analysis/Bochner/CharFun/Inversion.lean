@@ -32,9 +32,11 @@ function, such as the stable laws.
 
 Read backwards, inversion produces probability measures with prescribed characteristic functions:
 a smooth, compactly supported, even real function `ψ` with `ψ 0 = 0` is the Fourier transform of a
-real integrable function `g` of integral `0`, and the probability measures with densities
-proportional to `|g| + g` and `|g|` have characteristic functions differing by a positive multiple
-of `ψ`.
+real integrable function `g` of integral `0`. If `ψ ≠ 0`, then `Z = ∫ |g| > 0`, and the probability
+measures `P` and `Q` with densities `(|g| + g) / Z` and `|g| / Z` satisfy
+`φ_P(2πq) - φ_Q(2πq) = ψ(q) / Z` for their characteristic functions. If `ψ = 0`, then `g = 0` and
+there are no such densities; the identity holds with `P = Q`, for any probability measure `P` and
+any `Z > 0`.
 
 On a finite-dimensional real inner-product space `V` the density is stated in Mathlib's
 `2π` Fourier convention: it is the real part of the inverse Fourier transform of
@@ -132,9 +134,10 @@ section Difference
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MeasurableSpace V]
   [BorelSpace V]
 
-/-- **Even smooth bumps vanishing at `0` are differences of characteristic functions.** For a
-smooth, compactly supported, even real function `ψ` on a real inner-product space with `ψ 0 = 0`,
-there are probability measures `P`, `Q` and a constant `Z > 0` such that
+/-- **Even smooth bumps vanishing at `0` are, up to a positive factor, differences of
+characteristic functions.** For a smooth, compactly supported, even real function `ψ` on a real
+inner-product space with `ψ 0 = 0`, there are probability measures `P`, `Q` and a constant `Z > 0`
+such that
 `charFun P ((2π) • q) - charFun Q ((2π) • q) = ψ q / Z` for every `q`.
 
 The construction follows Sriperumbudur–Gretton–Fukumizu–Schölkopf–Lanckriet,

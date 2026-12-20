@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Analysis.PositiveDefinite.FourierAtom
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
-import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Bochner.CharFun.Inversion
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
@@ -22,18 +21,18 @@ is integrable (`Matrix.PosSemidef.IsCharacteristic`); equivalently, the maximum 
 separates those probability measures. By `Matrix.PosSemidef.kernelMeanEmbedding_inj`, jointly
 continuous universal kernels on compact metrizable spaces are characteristic.
 
-On a real inner product space `E`, consider a translation-invariant kernel with a finite spectral
-measure `Λ` in the `2π` Fourier convention,
-`k x y = ∫ q, exp (-2πi ⟪x - y, q⟫) dΛ(q)`.
-For finite measures `μ` and `ν` its feature map is integrable, and the squared maximum mean
-discrepancy is the `Λ`-average of the squared distance of the characteristic functions,
-`MMD(μ, ν)² = ∫ ‖φ_μ(2πq) - φ_ν(2πq)‖² dΛ(q)`. Hence a spectral measure charging every nonempty
-open set gives a characteristic kernel, by continuity and uniqueness of characteristic functions.
-Conversely, on a nontrivial finite-dimensional space, a spectral measure missing a nonempty open
-set `U` also misses `-U`, because a real kernel has a symmetric spectral measure; an even smooth
-bump supported in `U ∪ -U` and vanishing at `0` is then, up to a positive factor, the difference
-of the characteristic functions at `2πq` of two distinct probability measures with zero MMD. So
-such a kernel is characteristic exactly when its spectral measure has full support.
+On a second-countable real inner product space `E` with its Borel `σ`-algebra, consider a
+translation-invariant kernel with a finite spectral measure `Λ` in the `2π` Fourier convention,
+`k x y = ∫ q, exp (-2πi ⟪x - y, q⟫) dΛ(q)`. For finite measures `μ` and `ν` its feature map is
+integrable, and the squared maximum mean discrepancy is the `Λ`-integral of the squared distance of
+the characteristic functions, `MMD(μ, ν)² = ∫ ‖φ_μ(2πq) - φ_ν(2πq)‖² dΛ(q)`. If `E` is moreover
+complete, a spectral measure charging every nonempty open set therefore gives a characteristic
+kernel, by continuity and uniqueness of characteristic functions. Conversely, on a nontrivial
+finite-dimensional space, a spectral measure missing a nonempty open set `U` also misses `-U`,
+because a real kernel has a symmetric spectral measure; an even smooth bump supported in `U ∪ -U`
+and vanishing at `0` is then, up to a positive factor, the difference of the characteristic
+functions at `2πq` of two distinct probability measures with zero MMD. So such a kernel is
+characteristic exactly when its spectral measure has full support.
 
 ## Main definitions
 
@@ -44,10 +43,11 @@ such a kernel is characteristic exactly when its spectral measure has full suppo
 
 * `Matrix.PosSemidef.isCharacteristic_iff_mmd_eq_zero`: the characteristic property in terms of
   the maximum mean discrepancy.
-* `Matrix.PosSemidef.mmd_sq_eq_integral_charFun`: the squared MMD of a translation-invariant kernel
-  as the spectral integral of the squared distance of characteristic functions.
-* `Matrix.PosSemidef.isCharacteristic_of_isOpenPosMeasure`: full support of the spectral measure
-  makes the kernel characteristic.
+* `Matrix.PosSemidef.mmd_sq_eq_integral_charFun`: on a second-countable real inner product space,
+  the squared MMD of a translation-invariant kernel, between finite measures, is the integral
+  against the finite spectral measure of the squared distance of characteristic functions.
+* `Matrix.PosSemidef.isCharacteristic_of_isOpenPosMeasure`: on a complete second-countable real
+  inner product space, full support of the finite spectral measure makes the kernel characteristic.
 * `Matrix.PosSemidef.isCharacteristic_iff_isOpenPosMeasure`: on a nontrivial finite-dimensional
   space the kernel is characteristic exactly when the spectral measure has full support.
 
@@ -101,20 +101,12 @@ end Basic
 
 section TranslationInvariant
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] {k : E → E → ℝ}
 
-/-- A real kernel with Fourier-convention spectral measure `Λ` is the real part of the
-characteristic function of the image of `Λ` under scaling by `2π`. -/
-private theorem apply_eq_re_charFun_map {Λ : Measure E}
-    (hΛ : ∀ x y, (k x y : ℂ) = ∫ q, TauCeti.fourierAtom (x - y) q ∂Λ) (x y : E) :
-    k x y = (charFun (Λ.map ((2 * π) • ·)) (x - y)).re := by
-  have h := congrArg re (hΛ x y)
-  rwa [ofReal_re, TauCeti.integral_fourierAtom_eq_charFun_neg_two_pi_smul, neg_mul, neg_smul,
-    charFun_neg, conj_re, ← charFun_map_smul] at h
-
-/-- **The squared MMD of a translation-invariant kernel.** Let `k x y = ∫ exp (-2πi ⟪x - y, q⟫) dΛ`
-for a finite measure `Λ`. Then the feature map of `k` is integrable for all finite measures `μ`
+/-- **The squared MMD of a translation-invariant kernel.** On a second-countable real inner product
+space with its Borel `σ`-algebra, let `k x y = ∫ exp (-2πi ⟪x - y, q⟫) dΛ(q)` for a finite
+measure `Λ`. Then the feature map of `k` is integrable for all finite measures `μ`
 and `ν`, and `MMD(μ, ν)² = ∫ ‖φ_μ(2πq) - φ_ν(2πq)‖² dΛ(q)`, where `φ_μ` and `φ_ν` are the
 characteristic functions. -/
 theorem mmd_sq_eq_integral_charFun [SecondCountableTopology E] (hk : Matrix.PosSemidef k)
@@ -124,8 +116,9 @@ theorem mmd_sq_eq_integral_charFun [SecondCountableTopology E] (hk : Matrix.PosS
     Integrable hk.kolmogorovFeature μ ∧ Integrable hk.kolmogorovFeature ν ∧
       hk.mmd μ ν ^ 2 =
         ∫ q, ‖charFun μ ((2 * π) • q) - charFun ν ((2 * π) • q)‖ ^ 2 ∂Λ := by
-  have hk' := apply_eq_re_charFun_map hΛ
   set Λ' := Λ.map ((2 * π) • ·)
+  have hk' (x y : E) : k x y = (charFun Λ' (x - y)).re := by
+    rw [← TauCeti.re_integral_fourierAtom_eq_re_charFun_map, ← hΛ, ofReal_re]
   have hkc : Continuous (uncurry k) := by
     rw [show uncurry k = fun z : E × E ↦ (charFun Λ' (z.1 - z.2)).re from funext fun z ↦ hk' _ _]
     exact continuous_re.comp (TauCeti.continuous_charFun_of_opensMeasurableSpace.comp
@@ -150,6 +143,13 @@ theorem mmd_sq_eq_integral_charFun [SecondCountableTopology E] (hk : Matrix.PosS
     TauCeti.integral_norm_charFun_sub_sq_eq]
   ring
 
+end TranslationInvariant
+
+section Criterion
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] {k : E → E → ℝ}
+
 /-- **Full spectral support gives a characteristic kernel.** If the finite spectral measure `Λ` of
 a translation-invariant kernel on a complete second-countable real inner product space charges
 every nonempty open set, then the kernel is characteristic. -/
@@ -171,20 +171,6 @@ theorem isCharacteristic_of_isOpenPosMeasure [CompleteSpace E] [SecondCountableT
   have ht := congrFun heq ((2 * π)⁻¹ • t)
   rwa [smul_smul, mul_inv_cancel₀ Real.two_pi_pos.ne', one_smul] at ht
 
-/-- The spectral measure of a real translation-invariant positive-definite kernel is symmetric. -/
-private theorem map_neg_eq_of_integral_fourierAtom [CompleteSpace E] [SecondCountableTopology E]
-    (hk : Matrix.PosSemidef k) {Λ : Measure E} [IsFiniteMeasure Λ]
-    (hΛ : ∀ x y, (k x y : ℂ) = ∫ q, TauCeti.fourierAtom (x - y) q ∂Λ) : Λ.map Neg.neg = Λ := by
-  refine TauCeti.Measure.ext_of_forall_integral_fourierAtom_eq fun v ↦ ?_
-  rw [integral_map measurable_neg.aemeasurable
-    (TauCeti.continuous_fourierAtom v).aestronglyMeasurable]
-  have hv (q : E) : TauCeti.fourierAtom v (-q) = TauCeti.fourierAtom (0 - v) q := by
-    simp only [TauCeti.fourierAtom_eq_fourierChar, zero_sub, inner_neg_left, inner_neg_right]
-  simp_rw [hv]
-  rw [← hΛ]
-  conv_rhs => rw [← sub_zero v, ← hΛ]
-  rw [← hk.isHermitian.apply 0 v, star_trivial]
-
 /-- **Characteristic translation-invariant kernels.** On a nontrivial finite-dimensional real inner
 product space, a translation-invariant kernel with finite spectral measure `Λ` in the `2π` Fourier
 convention is characteristic exactly when `Λ` charges every nonempty open set. -/
@@ -200,7 +186,13 @@ theorem isCharacteristic_iff_isOpenPosMeasure [FiniteDimensional ℝ E] [Nontriv
     TauCeti.exists_isProbabilityMeasure_charFun_sub_eq hψ hψc heven h0
   have hnegU : Λ (Neg.neg ⁻¹' U) = 0 := by
     rw [← Measure.map_apply measurable_neg hU.measurableSet,
-      map_neg_eq_of_integral_fourierAtom hk hΛ, hU0]
+      Measure.map_neg_eq_self_of_forall_integral_fourierAtom_neg fun v ↦ ?_, hU0]
+    -- the transform is `v ↦ k v 0`, and `k` is symmetric
+    have h₁ := hΛ v 0
+    have h₂ := hΛ 0 v
+    rw [sub_zero] at h₁
+    rw [zero_sub] at h₂
+    rw [← h₁, ← h₂, ← hk.isHermitian.apply 0 v, star_trivial]
   have hψ0 : ∀ᵐ q ∂Λ, ψ q = 0 := by
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 hU0,
       measure_eq_zero_iff_ae_notMem.1 hnegU] with q hq hnq using hψU q hq hnq
@@ -215,6 +207,6 @@ theorem isCharacteristic_iff_isOpenPosMeasure [FiniteDimensional ℝ E] [Nontriv
   rw [hPQ', sub_self, eq_comm, div_eq_zero_iff, ofReal_eq_zero] at this
   exact this.resolve_right (by exact_mod_cast hZ.ne')
 
-end TranslationInvariant
+end Criterion
 
 end Matrix.PosSemidef

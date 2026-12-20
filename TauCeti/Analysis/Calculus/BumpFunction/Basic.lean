@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Basic.Complex.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Normed.Group.Bounded
@@ -149,7 +148,6 @@ theorem _root_.ContDiff.exists_contDiff_bdd_deriv_eventuallyEq {G : Type*} [Norm
     filter_upwards [isOpen_ball.mem_nhds ht'] with s hs
     rw [ψ.one_of_mem_closedBall (ball_subset_closedBall hs), one_smul]
   · simp only [ψ.one_of_mem_closedBall (mem_closedBall_self ψ.rIn_pos.le), one_smul]
-
 
 /-- **Even bump functions in an open set.** In a nontrivial finite-dimensional real normed space,
 every nonempty open set `U` carries a smooth, compactly supported, even real function `ψ` that
