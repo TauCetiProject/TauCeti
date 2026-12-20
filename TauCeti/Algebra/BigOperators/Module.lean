@@ -33,6 +33,8 @@ sums — expresses `∑ i ∈ Icc 1 (m + 2), f i • g i` in terms of the second
 * `TauCeti.sum_mul_map_sub_smul_sub_sum_smul`: in the sum
   `∑ j, (p_j f(x_j - c)) • (x_j - μ)` with `μ = ∑ l, p_l • x_l` and `f` linear, the centre `c`
   can be replaced by `μ`.
+* `TauCeti.eq_of_smul_eq_of_sum_eq_one`: if `∑ i, e i = 1`, an element of a module is determined by
+  its multiples by the `e i`.
 -/
 
 public section
@@ -114,5 +116,15 @@ theorem sum_mul_map_sub_smul_sub_sum_smul [CommSemiring R] [Module R M] {p : ι 
     rw [smul_smul, ← add_smul, ← mul_comm (p j), ← mul_add, ← map_add, sub_add_sub_cancel]
   simp only [h, Finset.sum_add_distrib, ← Finset.smul_sum, sum_smul_sub_sum_smul hp, smul_zero,
     add_zero]
+
+/-- If `∑ i, e i = 1`, two elements of a module are equal when every `e i` gives the same multiple
+of them. -/
+theorem eq_of_smul_eq_of_sum_eq_one {ι A M : Type*} [Fintype ι] [Semiring A] [AddCommMonoid M]
+    [Module A M] {e : ι → A} (he : ∑ i, e i = 1) {v w : M} (h : ∀ i, e i • v = e i • w) :
+    v = w :=
+  calc v = (∑ i, e i) • v := by rw [he, one_smul]
+    _ = ∑ i, e i • v := Finset.sum_smul
+    _ = ∑ i, e i • w := Finset.sum_congr rfl fun i _ ↦ h i
+    _ = w := by rw [← Finset.sum_smul, he, one_smul]
 
 end TauCeti

@@ -27,8 +27,7 @@ unital algebra homomorphism
 `ι → R` arises in this way from its values on the standard basis vectors, so such maps are the same
 as complete orthogonal families of idempotents
 (`TauCeti.algHomPiEquivCompleteOrthogonalIdempotents`). For example, a point of a finite constant
-group scheme over an algebra `A` is such a family of `A`.
-For an operator with a finite spectral
+group scheme over an algebra `A` is such a family of `A`. For an operator with a finite spectral
 decomposition `T = ∑ i, c i • e i` this is the functional calculus on its finitely many spectral
 values, and it computes polynomials in `T` coefficientwise. Grouping the members of the family
 along the fibres of a map, or multiplying two commuting families pairwise, again gives complete
@@ -55,8 +54,6 @@ orthogonal families; the latter puts two commuting decompositions over a common 
 * `TauCeti.algHomPiEquivCompleteOrthogonalIdempotents`: the equivalence between algebra maps
   `(ι → R) →ₐ[R] A` and complete orthogonal families of idempotents of `A`, with its simp lemmas
   and naturality in `A`.
-* `TauCeti.eq_of_smul_eq_of_sum_eq_one`: if `∑ i, e i = 1`, a module element is determined by its
-  multiples by the `e i`.
 * `CompleteOrthogonalIdempotents.aeval_sum_smul`: `p (∑ i, c i • e i) = ∑ i, p (c i) • e i`.
 * `CompleteOrthogonalIdempotents.isUnit_sum_smul`: `∑ i, c i • e i` is a unit when `c i` is a
   unit whenever `e i ≠ 0`.
@@ -224,15 +221,6 @@ theorem linearCombinationAlgHom_apply (hP : CompleteOrthogonalIdempotents P) (f 
     hP.linearCombinationAlgHom f = ∑ i, f i • P i :=
   (rfl)
 
-/-- If `∑ i, e i = 1`, two elements of an `A`-module are equal when every `e i` gives the same
-multiple of them. -/
-theorem _root_.TauCeti.eq_of_smul_eq_of_sum_eq_one {M : Type*} [AddCommMonoid M] [Module A M]
-    {e : ι → A} (he : ∑ i, e i = 1) {v w : M} (h : ∀ i, e i • v = e i • w) : v = w :=
-  calc v = (∑ i, e i) • v := by rw [he, one_smul]
-    _ = ∑ i, e i • v := Finset.sum_smul
-    _ = ∑ i, e i • w := Finset.sum_congr rfl fun i _ => h i
-    _ = w := by rw [← Finset.sum_smul, he, one_smul]
-
 variable (R ι A) [DecidableEq ι] in
 /-- Algebra maps `(ι → R) →ₐ[R] A` out of a finite product of copies of `R` correspond to complete
 orthogonal families of idempotents of `A`. The family of `f` is `fun i => f (Pi.single i 1)`, and
@@ -257,7 +245,7 @@ noncomputable def _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents :
 /-- The idempotent of `algHomPiEquivCompleteOrthogonalIdempotents` at `i` is the image of
 `Pi.single i 1`. -/
 @[simp]
-theorem _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents_apply_coe [DecidableEq ι]
+theorem _root_.AlgHom.algHomPiEquivCompleteOrthogonalIdempotents_apply_coe [DecidableEq ι]
     (f : (ι → R) →ₐ[R] A) (i : ι) :
     (TauCeti.algHomPiEquivCompleteOrthogonalIdempotents R ι A f).val i = f (Pi.single i 1) :=
   (rfl)
@@ -272,7 +260,7 @@ theorem _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents_symm_apply [De
 
 /-- Naturality of `algHomPiEquivCompleteOrthogonalIdempotents`: composing with an algebra map
 `g : A →ₐ[R] B` applies `g` to each idempotent. -/
-theorem _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents_comp_coe [DecidableEq ι]
+theorem _root_.AlgHom.algHomPiEquivCompleteOrthogonalIdempotents_comp_coe [DecidableEq ι]
     {B : Type*} [Semiring B] [Algebra R B] (g : A →ₐ[R] B) (f : (ι → R) →ₐ[R] A) :
     (TauCeti.algHomPiEquivCompleteOrthogonalIdempotents R ι B (g.comp f)).val =
       g ∘ (TauCeti.algHomPiEquivCompleteOrthogonalIdempotents R ι A f).val :=
