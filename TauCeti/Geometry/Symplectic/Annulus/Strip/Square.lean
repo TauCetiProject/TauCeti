@@ -394,37 +394,14 @@ private theorem contDiffOn_invFunOn_unitSquare (hn : 1 ≤ n) {h : ℝ × ℝ �
       p.1 < δ ∨ 1 - δ < p.1 ∨ p.2 < δ ∨ 1 - δ < p.2 → h p = p) :
     ContDiffOn ℝ n (invFunOn h (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1))
       (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := by
-  set S : Set (ℝ × ℝ) := Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
-  set g := invFunOn h S
-  have hgS : MapsTo g S S := hbij.surjOn.mapsTo_invFunOn
-  have hhg (q : ℝ × ℝ) (hq : q ∈ S) : h (g q) = q := hbij.surjOn.rightInvOn_invFunOn hq
-  have hg_eq (q p : ℝ × ℝ) (hp : p ∈ S) (hpq : h p = q) : g q = p :=
-    hpq ▸ hbij.injOn.leftInvOn_invFunOn hp
-  intro q hq
-  by_cases hpU : g q ∈ sqCollar δ
-  · -- Near the boundary of the square, `h` and hence its inverse are the identity.
-    have hqp : g q = q := by rw [← hfix _ (hgS hq) hpU, hhg q hq]
-    have hev : g =ᶠ[𝓝[S] q] id := by
-      filter_upwards [self_mem_nhdsWithin,
-        nhdsWithin_le_nhds ((isOpen_sqCollar δ).mem_nhds (hqp ▸ hpU))]
-        with w hwS hwU
-      exact hg_eq w w hwS (hfix w hwS hwU)
-    exact contDiffWithinAt_id.congr_of_eventuallyEq hev hqp
-  · -- Elsewhere the preimage lies in the open square, and the inverse function theorem applies.
-    simp only [sqCollar, mem_ofPred_eq, not_or, not_lt] at hpU
-    have hpI : g q ∈ Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 :=
-      ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
-    have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
-    have hUS : Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 ⊆ S :=
-      prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self
-    have hUo : IsOpen (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) := isOpen_Ioo.prod isOpen_Ioo
-    have himg := hh.contDiffOn.isOpen_image_of_isInvertible hn0 hUo hinv
-    have hqimg : q ∈ h '' (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) := ⟨g q, hpI, hhg q hq⟩
-    have hev : g =ᶠ[𝓝 q] invFunOn h (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) := by
-      filter_upwards [himg.mem_nhds hqimg] with w ⟨p, hp, hpw⟩
-      rw [hg_eq w p (hUS hp) hpw, ← hpw, (hbij.injOn.mono hUS).leftInvOn_invFunOn hp]
-    exact (((hh.contDiffOn.contDiffOn_invFunOn hn0 hUo (hbij.injOn.mono hUS) hinv).contDiffAt
-      (himg.mem_nhds hqimg)).congr_of_eventuallyEq hev).contDiffWithinAt
+  refine hh.contDiffOn.contDiffOn_invFunOn_of_bijOn (zero_lt_one.trans_le hn).ne'
+    (isOpen_Ioo.prod isOpen_Ioo) (prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self)
+    (isOpen_sqCollar δ) (fun p _ ↦ ?_) hbij hinv fun p hp ↦ hfix p hp.1 hp.2
+  -- A point of the square outside the collar lies in the open square.
+  by_cases hpU : p ∈ sqCollar δ
+  · exact Or.inr hpU
+  simp only [sqCollar, mem_ofPred_eq, not_or, not_lt] at hpU
+  exact Or.inl ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
 
 /-- **Restriction of a map of the plane to a diffeomorphism of the unit square.** Let `h` be a
 `C^n` map of the plane, `1 ≤ n`, mapping the unit square `[0, 1] × [0, 1]` bijectively onto
