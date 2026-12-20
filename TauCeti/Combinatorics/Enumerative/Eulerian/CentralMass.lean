@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Field.GeomSum
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # The central mass of the Eulerian difference law
@@ -112,8 +113,8 @@ private theorem eulerianDifferenceLaw_le_of_le {n : ℕ} (h0 : 1 / 2 < eulerianD
 
 /-- If `β_0 > 1 / 2`, every tail `∑_{k ≤ j < n} β_j` with `k ≥ 1` is at most the reference tail
 `∑_{j ≥ k} 3⁻ʲ / 2 = 3 · 3⁻ᵏ / 4`. -/
-private theorem sum_Ico_eulerianDifferenceLaw_le {n : ℕ} (hn : 0 < n)
-    (h0 : 1 / 2 < eulerianDifferenceLaw n 0) {k : ℕ} (hk : 1 ≤ k) :
+private theorem sum_Ico_eulerianDifferenceLaw_le {n : ℕ} (h0 : 1 / 2 < eulerianDifferenceLaw n 0)
+    {k : ℕ} (hk : 1 ≤ k) :
     ∑ j ∈ Ico k n, eulerianDifferenceLaw n j ≤ 3 / 4 * (3 : ℝ)⁻¹ ^ k := by
   -- The reference tails: `∑_{a ≤ j < b} 3⁻ʲ / 2 = 3 · 3⁻ᵃ / 4 - 3 · 3⁻ᵇ / 4`.
   have hgeom {a b : ℕ} (hab : a ≤ b) :
@@ -122,6 +123,8 @@ private theorem sum_Ico_eulerianDifferenceLaw_le {n : ℕ} (hn : 0 < n)
     ring
   -- The first tail is `(1 - β_0) / 2 < 1 / 4`.
   have hT1 : ∑ j ∈ Ico 1 n, eulerianDifferenceLaw n j < 1 / 4 := by
+    have hn : 0 < n := by
+      simpa using eulerianDifferenceLaw_pos_iff.1 ((one_half_pos (α := ℝ)).trans h0)
     have hmass := sum_Ioo_eulerianDifferenceLaw hn
     have := sum_Ioo_mul_eulerianDifferenceLaw_eq_add_two_mul n (f := fun _ => 1) fun _ => rfl
     simp only [one_mul] at this
@@ -177,16 +180,16 @@ private theorem eulerianDifferenceLaw_zero_le_one_div_two_of_le {n : ℕ} (hn : 
   have htail : ∑ j ∈ range n, (j : ℝ) ^ 2 * eulerianDifferenceLaw n j =
       ∑ i ∈ range n, (2 * (i : ℝ) + 1) * ∑ j ∈ Ico (i + 1) n, eulerianDifferenceLaw n j := by
     have hodd (j : ℕ) : ∑ i ∈ range j, (2 * (i : ℝ) + 1) = (j : ℝ) ^ 2 := by
-      induction j with
-      | zero => simp
-      | succ j ih => rw [sum_range_succ, ih]; push_cast; ring
+      have h := sum_range_add_two_mul 0 j
+      simp only [zero_add] at h
+      exact_mod_cast h.trans (sq j).symm
     simp_rw [mul_sum, ← hodd, sum_mul]
     simp only [range_eq_Ico]
     exact (sum_Ico_Ico_comm' 0 n fun i j => (2 * (i : ℝ) + 1) * eulerianDifferenceLaw n j).symm
   have hbound : ∑ i ∈ range n, (2 * (i : ℝ) + 1) * ∑ j ∈ Ico (i + 1) n, eulerianDifferenceLaw n j ≤
       ∑ i ∈ range n, (2 * (i : ℝ) + 1) * (3 / 4 * (3 : ℝ)⁻¹ ^ (i + 1)) :=
     sum_le_sum fun i _ => mul_le_mul_of_nonneg_left
-      (sum_Ico_eulerianDifferenceLaw_le (by omega) h0 (by omega)) (by positivity)
+      (sum_Ico_eulerianDifferenceLaw_le h0 (by omega)) (by positivity)
   have hgeom := sum_range_two_mul_add_one_mul_inv_three_pow n
   have hrw : ∑ i ∈ range n, (2 * (i : ℝ) + 1) * (3 / 4 * (3 : ℝ)⁻¹ ^ (i + 1)) =
       1 / 4 * ∑ i ∈ range n, (2 * (i : ℝ) + 1) * (3 : ℝ)⁻¹ ^ i := by

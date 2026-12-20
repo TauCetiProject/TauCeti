@@ -10,6 +10,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Combinatorics.Enumerative.Eulerian
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -35,10 +36,10 @@ normalized profile to compare adjoint Hodge numbers with the dimension of a peri
 This file proves that `β` is a finitely supported probability law on `ℤ`, symmetric about `0`,
 that it is the self-convolution of `α` read at `n - 1 + j` (by the symmetry of the Eulerian rows),
 and that for `n ≥ 2` it has mean `0` and second moment `(n + 1) / 6`, twice the variance of the
-descent number. Up to the factor `n!²`, the masses of `β` are the coefficients of `Gₙ²`, the square
-of the Eulerian polynomial `Gₙ = TauCeti.eulerianPolynomial n`; since `Gₙ` has only real negative
-roots, `Gₙ²` is a normal polynomial, and so `β` is log-concave. The second moment and
-log-concavity together bound the central mass `β_0`.
+descent number. For `n ≥ 1`, up to the factor `n!²`, the masses of `β` are the coefficients of
+`Gₙ²`, the square of the Eulerian polynomial `Gₙ = TauCeti.eulerianPolynomial n`; since `Gₙ` has
+only real negative roots, `Gₙ²` is a normal polynomial, and so `β` is log-concave. The second
+moment and log-concavity together bound the central mass `β_0`.
 
 ## Main definitions
 
@@ -48,6 +49,7 @@ log-concavity together bound the central mass `β_0`.
 ## Main results
 
 * `TauCeti.sum_range_eulerianDescentLaw` — for `n ≥ 1`, `∑_{q < n} α_q = 1`.
+* `TauCeti.eulerianDescentLaw_natCast` — for `n ≥ 1`, `α_q = A(n, q) / n!` at every natural `q`.
 * `TauCeti.eulerianDescentLaw_sub_one_sub` — row symmetry `α_(n - 1 - k) = α_k`.
 * `TauCeti.eulerianDifferenceLaw_eq_sum_filter` — `β_j` is the sum of `α_q α_r` over the pairs
   `q, r < n` with `q - r = j`.
@@ -61,7 +63,7 @@ log-concavity together bound the central mass `β_0`.
 * `TauCeti.sum_Ioo_mul_eulerianDifferenceLaw` — the expectation of `f` under `β` is the
   expectation of `f (q - r)` under the product law `α ⊗ α`.
 * `TauCeti.sum_Ioo_eulerianDifferenceLaw` — for `n ≥ 1`, `∑_{|j| < n} β_j = 1`.
-* `TauCeti.eulerianDifferenceLaw_zero` — the central mass `β_0 = ∑_q α_q²`.
+* `TauCeti.eulerianDifferenceLaw_zero` — the central mass `β_0 = ∑_q (A(n, q) / n!)²`.
 * `TauCeti.factorial_mul_sq_mul_eulerianDifferenceLaw` — `N² β_j` is the multiplicity of the
   weight `j` in `End(V)` for the multiplicities `d A(n, q)`, where `N = n! d`.
 * `TauCeti.sum_Ioo_intCast_mul_eulerianDifferenceLaw_eq_zero` — `β` has mean `0`.
@@ -116,6 +118,15 @@ theorem eulerianDescentLaw_eq_zero_of_neg {n : ℕ} {k : ℤ} (hk : k < 0) :
 theorem eulerianDescentLaw_eq_zero_of_le {n : ℕ} {k : ℤ} (hk : n ≤ k) :
     eulerianDescentLaw n k = 0 := by
   rw [eulerianDescentLaw_def, ite_eq_right fun h => (h.2.trans_le hk).false]
+
+/-- For `n ≥ 1` the descent law at a natural number `q` is `A(n, q) / n!`; both sides vanish for
+`q ≥ n`. -/
+theorem eulerianDescentLaw_natCast {n : ℕ} (hn : 0 < n) (q : ℕ) :
+    eulerianDescentLaw n q = eulerianNumber n q / n.factorial := by
+  rcases lt_or_ge q n with hq | hq
+  · exact eulerianDescentLaw_natCast_of_lt hq
+  · rw [eulerianDescentLaw_eq_zero_of_le (by exact_mod_cast hq), eulerianNumber_eq_zero_of_le hn hq,
+      Nat.cast_zero, zero_div]
 
 /-- The descent law is nonnegative. -/
 theorem eulerianDescentLaw_nonneg (n : ℕ) (k : ℤ) : 0 ≤ eulerianDescentLaw n k := by
@@ -196,8 +207,9 @@ theorem eulerianDifferenceLaw_eq_sum_filter (n : ℕ) (j : ℤ) :
   rw [eulerianDifferenceLaw_def]
   exact sum_congr rfl fun q _ => (sum_filter_sub_eq_mul_eulerianDescentLaw n q j _).symm
 
-/-- The central mass of the difference law is the collision probability of the descent law:
-`β_0 = ∑_{q < n} (A(n, q) / n!)²`. -/
+/-- The central mass of the difference law is the sum of the squared masses of the descent law,
+`β_0 = ∑_{q < n} (A(n, q) / n!)²`; for `n ≥ 1` this is the collision probability of the descent
+number. -/
 theorem eulerianDifferenceLaw_zero (n : ℕ) :
     eulerianDifferenceLaw n 0 = ∑ q ∈ range n, ((eulerianNumber n q : ℝ) / n.factorial) ^ 2 := by
   rw [eulerianDifferenceLaw_def]
@@ -364,41 +376,18 @@ theorem sum_Ioo_mul_eulerianDifferenceLaw_eq_add_two_mul (n : ℕ) {f : ℤ → 
     (hf : f.Even) :
     ∑ j ∈ Ioo (-(n : ℤ)) n, f j * eulerianDifferenceLaw n j =
       f 0 * eulerianDifferenceLaw n 0 + 2 * ∑ j ∈ Ico 1 n, f j * eulerianDifferenceLaw n j := by
-  -- Peel off the pair `±(m + 1)` from `Ioo (-(m + 2)) (m + 2)` for an even `g`.
-  have key (g : ℤ → ℝ) (hg : g.Even) (m : ℕ) :
-      ∑ j ∈ Ioo (-((m + 1 : ℕ) : ℤ)) (m + 1 : ℕ), g j = g 0 + 2 * ∑ j ∈ Ico 1 (m + 1), g j := by
-    induction m with
-    | zero =>
-      have h1 : Ioo (-1 : ℤ) 1 = {0} := by
-        ext x
-        simp only [mem_Ioo, mem_singleton]
-        omega
-      simp [h1]
-    | succ m ih =>
-      have hI : Ioo (-((m + 1 + 1 : ℕ) : ℤ)) (m + 1 + 1 : ℕ) =
-          insert ((m + 1 : ℕ) : ℤ) (insert (-((m + 1 : ℕ) : ℤ))
-            (Ioo (-((m + 1 : ℕ) : ℤ)) (m + 1 : ℕ))) := by
-        ext x
-        simp only [mem_Ioo, mem_insert]
-        omega
-      rw [hI, sum_insert (by simp only [mem_insert, mem_Ioo]; omega),
-        sum_insert (by simp only [mem_Ioo]; omega), ih,
-        sum_Ico_succ_top (show 1 ≤ m + 1 by omega), hg]
-      ring
   rcases n with _ | m
   · simp [eulerianDifferenceLaw_def]
-  · exact key _ (fun j => by rw [hf j, eulerianDifferenceLaw_neg]) m
+  have hI : Ioo (-((m + 1 : ℕ) : ℤ)) (m + 1 : ℕ) = Icc (-(m : ℤ)) m := by
+    ext x
+    simp only [mem_Ioo, mem_Icc]
+    omega
+  rw [hI, sum_Icc_of_even_eq_range (fun j => by rw [hf j, eulerianDifferenceLaw_neg]) m,
+    sum_range_eq_add_Ico _ (Nat.succ_pos m), two_nsmul]
+  push_cast
+  ring
 
 /-! ### Log-concavity -/
-
-/-- For `n ≥ 1` the descent law at a natural number `q` is `A(n, q) / n!`; both sides vanish for
-`q ≥ n`. -/
-private theorem eulerianDescentLaw_natCast {n : ℕ} (hn : 0 < n) (q : ℕ) :
-    eulerianDescentLaw n q = eulerianNumber n q / n.factorial := by
-  rcases lt_or_ge q n with hq | hq
-  · exact eulerianDescentLaw_natCast_of_lt hq
-  · rw [eulerianDescentLaw_eq_zero_of_le (by exact_mod_cast hq), eulerianNumber_eq_zero_of_le hn hq,
-      Nat.cast_zero, zero_div]
 
 /-- The difference law is read off the square of the Eulerian polynomial `Gₙ = ∑_q A(n, q) X^q`:
 for `n ≥ 1`, the coefficient of `X^k` in `Gₙ²` is `n!² β_(k + 1 - n)`. -/
@@ -414,27 +403,19 @@ theorem coeff_eulerianPolynomial_sq {n : ℕ} (hn : 0 < n) (k : ℕ) :
     eulerianDifferenceLaw_eq_sum_mul_sub_one_add_sub, mul_sum]
   push_cast
   simp only [coeff_eulerianPolynomial, Int.cast_natCast]
-  calc ∑ i ∈ range (k + 1), (eulerianNumber n i : ℝ) * eulerianNumber n (k - i)
-      = ∑ q ∈ range (n + k + 1), (n.factorial : ℝ) ^ 2 *
-          (eulerianDescentLaw n q * eulerianDescentLaw n ((k : ℤ) - q)) := by
-        rw [← sum_subset (range_subset_range.2 (show k + 1 ≤ n + k + 1 by omega))]
-        · refine sum_congr rfl fun q hq => ?_
-          have hqk : ((k : ℤ) - q) = ((k - q : ℕ) : ℤ) := by
-            rw [mem_range] at hq
-            omega
-          rw [hqk, ← hα, ← hα]
-          ring
-        · intro q _ hq
-          rw [mem_range, not_lt] at hq
-          rw [eulerianDescentLaw_eq_zero_of_neg (k := (k : ℤ) - q) (by omega), mul_zero, mul_zero]
-    _ = ∑ q ∈ range n, (n.factorial : ℝ) ^ 2 *
-          (eulerianDescentLaw n q * eulerianDescentLaw n ((n : ℤ) - 1 + (k + 1 - n) - q)) := by
-        rw [← sum_subset (range_subset_range.2 (show n ≤ n + k + 1 by omega))]
-        · exact sum_congr rfl fun q _ => by ring_nf
-        · intro q _ hq
-          rw [mem_range, not_lt] at hq
-          rw [eulerianDescentLaw_eq_zero_of_le (k := (q : ℤ)) (by exact_mod_cast hq), zero_mul,
-            mul_zero]
+  -- Both sides are sums of `n!² α_q α_(k - q)`: the terms with `q > k` on the right vanish since
+  -- `α_(k - q) = 0`, and those with `q ≥ n` on the left since `A(n, q) = 0`.
+  refine sum_congr_of_eq_on_inter (fun q _ hqn => ?_) (fun q _ hqk => ?_) fun q hq _ => ?_
+  · rw [mem_range, not_lt] at hqn
+    rw [eulerianNumber_eq_zero_of_le hn hqn, Nat.cast_zero, zero_mul]
+  · rw [mem_range, not_lt] at hqk
+    rw [eulerianDescentLaw_eq_zero_of_neg (k := (n : ℤ) - 1 + (k + 1 - n) - q) (by omega), mul_zero,
+      mul_zero]
+  · have hqk : (n : ℤ) - 1 + ((k : ℤ) + 1 - n) - q = ((k - q : ℕ) : ℤ) := by
+      rw [mem_range] at hq
+      omega
+    rw [hqk, ← hα, ← hα]
+    ring
 
 /-- **Log-concavity of the difference law**, in the form `β_i β_(j + 1) ≤ β_(i + 1) β_j` for
 `i ≤ j`: the ratios `β_(j + 1) / β_j` decrease on the support. It follows from the normality of
