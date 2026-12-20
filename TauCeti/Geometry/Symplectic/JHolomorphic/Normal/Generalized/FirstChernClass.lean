@@ -329,13 +329,12 @@ variable {S : Type} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(�
   [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N] [T2Space N] [SigmaCompactSpace N]
   {J : SmoothAlmostComplexStructure I N} {u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯}
   (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+  (G₁ : Type) [NormedAddCommGroup G₁] [NormedSpace ℂ G₁] [FiniteDimensional ℂ G₁]
+  [Fact (finrank ℝ (Fin 2 → ℝ) = 2 * finrank ℂ G₁)]
   (G : Type) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ G)]
   (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
   [Fact (finrank ℝ E = 2 * finrank ℂ G')]
-
-/-- The generalized tangent bundle is a complex line bundle, read with model fibre `ℂ`. -/
-local instance : Fact (finrank ℝ (Fin 2 → ℝ) = 2 * finrank ℂ ℂ) := ⟨by simp⟩
 
 /-- **The first Chern class of `T_u ⊕ N_u`.** For a nonconstant smooth pseudoholomorphic curve
 `u : S → N` on a connected Riemann surface, into a Hausdorff σ-compact almost complex manifold,
@@ -348,7 +347,7 @@ theorem firstChernClass_prod_generalizedNormal_eq_singularCohomologyMap :
     letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
     letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
     letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-    firstChernClass (ℂ × G) ((generalizedTangentComplexStructure hJu hne).Fiber ×ᵇ
+    firstChernClass (G₁ × G) ((generalizedTangentComplexStructure hJu hne).Fiber ×ᵇ
         (generalizedNormalComplexStructure hJu hne).Fiber) =
       TopCat.singularCohomologyMap (TopCat.ofHom ⟨u, u.contMDiff.continuous⟩) 2
         (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber) := by
@@ -368,7 +367,7 @@ theorem firstChernClass_prod_generalizedNormal_eq_singularCohomologyMap :
       (generalizedTangentProdNormalEquiv hJu hne)
       (fun x a ν ↦ (generalizedTangentProdNormalEquiv_apply_commute hJu hne x (hg (u x))
         a ν).trans (by rw [toContMDiff_toContinuousComplexStructure_apply]))
-      ℂ G G' (continuous_generalizedTangentProdNormalEquiv hJu hne))
+      G₁ G G' (continuous_generalizedTangentProdNormalEquiv hJu hne))
 
 /-- **Tangent and normal first Chern classes of a pseudoholomorphic curve with critical points.**
 For a nonconstant smooth pseudoholomorphic curve `u : S → N` on a connected Riemann surface, into a
@@ -381,7 +380,7 @@ theorem firstChernClass_add_firstChernClass_generalizedNormal_eq_singularCohomol
     letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
     letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
     letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-    firstChernClass ℂ (generalizedTangentComplexStructure hJu hne).Fiber +
+    firstChernClass G₁ (generalizedTangentComplexStructure hJu hne).Fiber +
         firstChernClass G (generalizedNormalComplexStructure hJu hne).Fiber =
       TopCat.singularCohomologyMap (TopCat.ofHom ⟨u, u.contMDiff.continuous⟩) 2
         (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber) := by
@@ -391,7 +390,7 @@ theorem firstChernClass_add_firstChernClass_generalizedNormal_eq_singularCohomol
   let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   let := (generalizedNormalPrebundle hJu hne).toFiberBundle
   let := (generalizedNormalPrebundle hJu hne).toVectorBundle
-  rw [← firstChernClass_prod_generalizedNormal_eq_singularCohomologyMap hJu hne G G',
+  rw [← firstChernClass_prod_generalizedNormal_eq_singularCohomologyMap hJu hne G₁ G G',
     firstChernClass_prod_eq_add]
 
 variable [T2Space S] [CompactSpace S]
@@ -421,8 +420,10 @@ evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_ad
   let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   let := (generalizedNormalPrebundle hJu hne).toFiberBundle
   let := (generalizedNormalPrebundle hJu hne).toVectorBundle
+  -- `T_u` is a complex line bundle, read here with model fibre `ℂ`.
+  have : Fact (finrank ℝ (Fin 2 → ℝ) = 2 * finrank ℂ ℂ) := ⟨by simp⟩
   rw [← HomologicalOrientation.evalFundamentalClass_id_singularCohomologyMap,
-    ← firstChernClass_add_firstChernClass_generalizedNormal_eq_singularCohomologyMap hJu hne G G',
+    ← firstChernClass_add_firstChernClass_generalizedNormal_eq_singularCohomologyMap hJu hne ℂ G G',
     map_add, ULift.add_down,
     evalFundamentalClass_firstChernClass_generalizedTangentComplexStructure hJu hne ℂ]
 
