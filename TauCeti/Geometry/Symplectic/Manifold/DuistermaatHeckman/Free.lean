@@ -8,8 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section.Family
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Density
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Basis
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.MeasureTheory.Measure.Haar.OfBasis
+import TauCeti.MeasureTheory.MeasurableSpace.Invariants
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -52,7 +53,8 @@ landing in free orbits and meeting every orbit at most once, have open saturatio
 `S_i = {g • s_i p | p ∈ U_i}` covering `μ⁻¹(C)`
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_countable_contMDiffOn_section_prod_iUnion_eq`).
 Enumerating them, the invariant pieces `D_i = S_i ∖ ⋃_{j < i} S_j` are disjoint and still cover
-`μ⁻¹(C)`. On each piece the Liouville measure is computed in the angle coordinates of `s_i`
+`μ⁻¹(C)` (`TauCeti.exists_pairwise_disjoint_smul_mem_iUnion_eq`). On each piece the Liouville
+measure is computed in the angle coordinates of `s_i`
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_inter_eq_lintegral`): over a set `A`
 of values it is `(2π)ⁿ` times the integral over `c ∈ A` of the fibre volume of `s_i` over the slice
 parameters `b` with `s_i (c, b) ∈ D_i`. This fibre volume is the reduced volume of the image of
@@ -102,39 +104,6 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 namespace SmoothTwoForm.HamiltonianTorusData
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] in
-/-- The slice parameters `b` of a family of sections `s` over `U` at the value `c` whose section
-value lies in `Y` form a measurable set. -/
-private theorem measurableSet_setOf_mem_and_mem [MeasurableSpace M] [BorelSpace M]
-    {F : Type*} [TopologicalSpace F] [MeasurableSpace F] [OpensMeasurableSpace F] {K : F → _}
-    (hK : Continuous K) (hU : IsOpen U)
-    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U) {Y : Set M}
-    (hY : MeasurableSet Y) : MeasurableSet {q | K q ∈ U ∧ s (K q) ∈ Y} := by
-  convert (hs.continuousOn.comp hK.continuousOn fun _ hq ↦ hq).measurableSet_preimage_inter
-    (hU.preimage hK).measurableSet hY using 1
-  exact Set.ext fun q ↦ and_comm
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
-/-- The absolute fibre volume density of a family of sections, restricted to the coordinates
-`(a, b)` whose section value lies in a measurable set `Y`, is a.e.-measurable. -/
-private theorem aemeasurable_indicator_fiberVolumeDensity [MeasurableSpace M] [BorelSpace M]
-    (B : Basis (Fin n) ℝ (StrongDual ℝ E)) (hU : IsOpen U)
-    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U) {Y : Set M}
-    (hY : MeasurableSet Y) :
-    AEMeasurable ({q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
-      (∑ j, q.1 j • B j, q.2) ∈ U ∧ s (∑ j, q.1 j • B j, q.2) ∈ Y}.indicator fun q ↦
-        ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, q.1 j • B j, q.2)|) := by
-  have hK : Continuous fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, q.1 j • B j, q.2) := by
-    fun_prop
-  set S := {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
-    (∑ j, q.1 j • B j, q.2) ∈ U ∧ s (∑ j, q.1 j • B j, q.2) ∈ Y}
-  have hS : MeasurableSet S := measurableSet_setOf_mem_and_mem hK hU hs hY
-  exact (aemeasurable_indicator_iff hS).2 <|
-    (ENNReal.measurable_ofReal.comp continuous_abs.measurable).comp_aemeasurable
-      ((((σ.continuousOn_fiberVolumeDensity hU (hs.of_le (by simp))).comp
-        (s := {q | (∑ j, q.1 j • B j, q.2) ∈ U}) hK.continuousOn fun _ hq ↦ hq).mono
-        fun q (hq : q ∈ S) ↦ hq.1).aemeasurable hS)
-
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
 /-- Integrating the restricted fibre volume density over the slice parameters `b` at the action
 coordinates `a` gives the fibre volume over the parameters with section value in `Y`. -/
@@ -148,9 +117,8 @@ private theorem lintegral_indicator_fiberVolumeDensity [MeasurableSpace M] [Bore
       ∫⁻ b in {b | (∑ j, a j • B j, b) ∈ U ∧ s (∑ j, a j • B j, b) ∈ Y},
         ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, a j • B j, b)| := by
   rw [← lintegral_indicator (s := {b | (∑ j, a j • B j, b) ∈ U ∧ s (∑ j, a j • B j, b) ∈ Y})
-    (measurable_prodMk_left (measurableSet_setOf_mem_and_mem
-      (K := fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, q.1 j • B j, q.2)) (by fun_prop) hU
-      hs hY))]
+    (measurable_prodMk_left (hs.continuousOn.measurableSet_setOf_mem_and_mem hU hY
+      (g := fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, q.1 j • B j, q.2)) (by fun_prop)))]
   exact lintegral_congr fun b ↦ (indicator_comp_right (Prod.mk a) (x := b)).symm
 
 /-- **The Liouville measure of an invariant piece of a saturation over a set of values.** For a
@@ -189,7 +157,7 @@ private theorem liouvilleMeasure_inter_inter_preimage_eq [T2Space M] [Measurable
   congr 1
   set S := {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
     (∑ j, q.1 j • B j, q.2) ∈ U ∧ s (∑ j, q.1 j • B j, q.2) ∈ Y}
-  have hS : MeasurableSet S := measurableSet_setOf_mem_and_mem hK hU hs hY
+  have hS : MeasurableSet S := hs.continuousOn.measurableSet_setOf_mem_and_mem hU hY hK
   -- On `U`, the section lies over `A` exactly when its value coordinate does.
   have hset : {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) | (∑ j, q.1 j • B j, q.2) ∈ U ∧
       s (∑ j, q.1 j • B j, q.2) ∈ Y ∩ (fun x ↦
@@ -200,8 +168,8 @@ private theorem liouvilleMeasure_inter_inter_preimage_eq [T2Space M] [Measurable
     exact ⟨fun hq ↦ ⟨⟨hq.1, hq.2.1⟩, by simpa [hμs _ hq.1] using hq.2.2⟩,
       fun hq ↦ ⟨hq.1.1, hq.1.2, by simpa [hμs _ hq.1.1] using hq.2⟩⟩
   rw [hset, ← setLIntegral_indicator hS, Measure.volume_eq_prod, ← Measure.prod_restrict,
-    Measure.restrict_univ, lintegral_prod _ ((aemeasurable_indicator_fiberVolumeDensity B hU hs
-      hY).mono_measure (Measure.prod_mono Measure.restrict_le_self le_rfl))]
+    Measure.restrict_univ, lintegral_prod _ ((σ.aemeasurable_indicator_fiberVolumeDensity B hU
+      (hs.of_le (by simp)) hY).mono_measure (Measure.prod_mono Measure.restrict_le_self le_rfl))]
   exact lintegral_congr (lintegral_indicator_fiberVolumeDensity B hU hs hY)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace G] [ChartedSpace H G]
@@ -234,7 +202,7 @@ private theorem setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_image_comp
   have hk : Continuous fun b : Fin (2 * r) → ℝ ↦ (c, b) := by fun_prop
   have hV : IsOpen V := hU.preimage hk
   have hW : MeasurableSet {b | (c, b) ∈ U ∧ s (c, b) ∈ Y} :=
-    measurableSet_setOf_mem_and_mem hk hU hs hY
+    hs.continuousOn.measurableSet_setOf_mem_and_mem hU hY hk
   have hWV : {b | (c, b) ∈ U ∧ s (c, b) ∈ Y} ⊆ V := fun _ hb ↦ hb.1
   -- Near each slice parameter, `t` is the smooth slice of `s`.
   have heq (b : Fin (2 * r) → ℝ) (hb : b ∈ V) :
@@ -345,39 +313,6 @@ private theorem tsum_setLIntegral_fiberVolumeDensity_eq_indicator [MeasurableSpa
     rw [ht j b' hb'.1, ht i b hb.1] at hg
     exact hsep hij.symm _ hb'.1 _ hb.1 hb'.2 hb.2 g hg
 
-omit [FiniteDimensional ℝ E] [TopologicalSpace H] [I.Boundaryless] [TopologicalSpace G]
-  [ChartedSpace H G] [LieGroup I ∞ G] [T2Space G] [FiniteDimensional ℝ E']
-  [TopologicalSpace M] [ChartedSpace E' M] [IsManifold 𝓘(ℝ, E') ∞ M]
-  [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
-/-- **Disjoint invariant pieces of countably many invariant sets.** For countably many
-measurable `G`-invariant sets `S i`, there are measurable `G`-invariant sets `Y i` such that no
-two points of `S i ∩ Y i` and `S j ∩ Y j` with `i ≠ j` lie in one orbit and every point of some
-`S i` lies in some `S i ∩ Y i`: enumerate the sets and let `Y i` be the complement of the earlier
-ones. -/
-private theorem exists_measurableSet_smul_mem_pieces [MeasurableSpace M] {ι : Type*}
-    [Countable ι] {S : ι → Set M} (hS : ∀ i, MeasurableSet (S i))
-    (hSG : ∀ i (g : G) z, z ∈ S i → g • z ∈ S i) :
-    ∃ Y : ι → Set M, (∀ i, MeasurableSet (Y i)) ∧ (∀ i (g : G) z, z ∈ Y i → g • z ∈ Y i) ∧
-      (∀ i j, i ≠ j → ∀ z ∈ S i, z ∈ Y i → ∀ w ∈ S j, w ∈ Y j → ∀ g : G, g • z ≠ w) ∧
-      ∀ i, ∀ z ∈ S i, ∃ j, z ∈ S j ∧ z ∈ Y j := by
-  classical
-  obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
-  refine ⟨fun i ↦ {z | ∀ j, e j < e i → z ∉ S j}, fun i ↦ ?_,
-    fun i g z hz j hj hgz ↦ hz j hj (by simpa using hSG j g⁻¹ _ hgz), ?_, ?_⟩
-  · convert (MeasurableSet.iUnion fun j ↦ MeasurableSet.iUnion fun _ : e j < e i ↦
-      hS j).compl using 1
-    ext z
-    simp
-  · rintro i j hij z hz hzY w hw hwY g rfl
-    rcases lt_or_gt_of_ne (he.ne hij) with hlt | hlt
-    · exact hwY i hlt (hSG i g z hz)
-    · exact hzY j hlt (by simpa using hSG j g⁻¹ _ hw)
-  · -- The set of least index containing `z`.
-    intro i z hz
-    have hex : ∃ k, ∃ j, e j = k ∧ z ∈ S j := ⟨_, i, rfl, hz⟩
-    obtain ⟨j, hj, hzj⟩ := Nat.find_spec hex
-    exact ⟨j, hzj, fun j' hj' hzj' ↦ Nat.find_min hex (hj ▸ hj') ⟨j', rfl, hzj'⟩⟩
-
 /-- **The Duistermaat–Heckman measure assembled from disjoint pieces of saturations.** Let
 countably many families of sections `s i` as in
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_inter_eq_lintegral` carry
@@ -420,7 +355,7 @@ private theorem map_liouvilleMeasure_restrict_preimage_eq_of_tsum [T2Space M]
   set L : (Fin n → ℝ) → StrongDual ℝ E := fun a ↦ ∑ j, a j • B j
   have hLB : L = B.equivFunL.symm := funext fun a ↦ (B.equivFun_symm_apply a).symm
   have hL : MeasurableEmbedding L := hLB ▸ B.equivFunL.symm.toHomeomorph.measurableEmbedding
-  have hLvol : volume.map L = B.addHaar := B.map_volume_sum_smul
+  have hLvol : volume.map L = B.addHaar := hLB ▸ B.measurePreserving_equivFunL_symm.map_eq
   ext A hA
   rw [Measure.map_apply hm hA, Measure.restrict_apply (hm hA), smul_apply,
     withDensity_apply _ hA, Measure.restrict_restrict hA, smul_eq_mul, inter_comm, ← hunion,
@@ -439,7 +374,7 @@ private theorem map_liouvilleMeasure_restrict_preimage_eq_of_tsum [T2Space M]
           (hfree i) (hinj i) hexp hRB hper hlat hN (hY i) (hYG i) hA
     _ = ENNReal.ofReal (2 * Real.pi) ^ n * ∫⁻ a in L ⁻¹' A, C.indicator v (L a) := by
         rw [ENNReal.tsum_mul_left, ← lintegral_tsum fun i ↦
-          ((aemeasurable_indicator_fiberVolumeDensity B (hU i) (hs i)
+          ((σ.aemeasurable_indicator_fiberVolumeDensity B (hU i) ((hs i).of_le (by simp))
             (hY i)).lintegral_prod_right'.congr (Filter.Eventually.of_forall
               (lintegral_indicator_fiberVolumeDensity B (hU i) (hs i) (hY i)))).restrict]
         exact congrArg _ (lintegral_congr fun a ↦ hv (L a))
@@ -497,46 +432,42 @@ theorem map_liouvilleMeasure_restrict_preimage_eq_withDensity [ProperSMul G M]
     rw [Fact.out (p := finrank ℝ E' = 2 * N), ← hN, ← ContinuousLinearMap.dual_finrank_eq,
       finrank_eq_card_basis B, Fintype.card_fin]
   -- Countably many families of sections whose saturations `S i` cover `μ⁻¹(C)`, and disjoint
-  -- invariant pieces `S i ∩ Y i` of these saturations.
+  -- invariant pieces `Y i ⊆ S i` of these saturations with the same union.
   obtain ⟨T, hT, U, s, hUs, hcover⟩ := h.exists_countable_contMDiffOn_section_prod_iUnion_eq hσ
     hdim hC
   have : Countable T := hT.to_subtype
+  choose hUo hUC hs hμs hsfree hinj hSo using fun i : T ↦ hUs i i.property
   set S : T → Set M := fun i ↦ {z | ∃ g : G, ∃ p ∈ U i, g • s i p = z}
   have hSG (i : T) (g : G) (z : M) (hz : z ∈ S i) : g • z ∈ S i := by
     obtain ⟨g', p, hp, rfl⟩ := hz
     exact ⟨g * g', p, hp, mul_smul _ _ _⟩
   have hSC (i : T) (z : M) (hz : z ∈ S i) : m z ∈ C := by
     obtain ⟨g, p, hp, rfl⟩ := hz
-    rw [hmG, show m (s i p) = p.1 from (hUs i i.property).2.2.2.1 p hp]
-    exact ((hUs i i.property).2.1 hp).1
-  obtain ⟨Y, hYm, hYG, hsep, hcov⟩ := exists_measurableSet_smul_mem_pieces (S := S)
-    (fun i ↦ (hUs i i.property).2.2.2.2.2.2.measurableSet) hSG
-  have hcov' (x : M) (hx : m x ∈ C) : ∃ i : T, x ∈ S i ∧ x ∈ Y i := by
+    rw [hmG, show m (s i p) = p.1 from hμs i p hp]
+    exact (hUC i hp).1
+  obtain ⟨Y, hYS, hYm, hYG, hYd, hYU⟩ :=
+    exists_pairwise_disjoint_smul_mem_iUnion_eq (fun i ↦ (hSo i).measurableSet) hSG
+  have hcov (x : M) (hx : m x ∈ C) : ∃ i : T, x ∈ Y i := by
     obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hcover.symm ▸ ⟨hfree x hx, hx⟩ :
       x ∈ ⋃ y ∈ T, {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z})
-    exact hcov ⟨y, hy⟩ x hxy
+    exact mem_iUnion.1 (hYU ▸ mem_iUnion.2 ⟨⟨y, hy⟩, hxy⟩)
   refine map_liouvilleMeasure_restrict_preimage_eq_of_tsum h B hexp hRB hper hlat hN
-    hC.measurableSet (U := fun i : T ↦ U i) (s := fun i ↦ s i) (fun i ↦ (hUs i i.property).1)
-    (fun i ↦ (hUs i i.property).2.2.1) (fun i ↦ (hUs i i.property).2.2.2.1)
-    (fun i ↦ (hUs i i.property).2.2.2.2.1) (fun i ↦ (hUs i i.property).2.2.2.2.2.1) hYm hYG
-    (fun i ↦ (hUs i i.property).2.2.2.2.2.2.measurableSet)
-    (fun i j hij ↦ disjoint_left.2 fun z hz hz' ↦ hsep i j hij z hz.1 hz.2 z hz'.1 hz'.2 1
-      (one_smul _ _))
+    hC.measurableSet (U := fun i : T ↦ U i) (s := fun i ↦ s i) hUo hs hμs hsfree hinj hYm hYG
+    (fun i ↦ (hSo i).measurableSet)
+    (fun i j hij ↦ (hYd hij).mono inter_subset_right inter_subset_right)
     (Set.ext fun x ↦ ⟨fun hx ↦ let ⟨i, hxi⟩ := mem_iUnion.1 hx; hSC i x hxi.1,
-      fun hx ↦ mem_iUnion.2 (hcov' x hx)⟩) ?_
+      fun hx ↦ let ⟨i, hxi⟩ := hcov x hx; mem_iUnion.2 ⟨i, hYS i hxi, hxi⟩⟩) ?_
   -- The fibre volumes of the pieces add up to the reduced volume.
   refine tsum_setLIntegral_fiberVolumeDensity_eq_indicator (m := m) (ι := T)
-    (U := fun i ↦ U i) (s := fun i ↦ s i) hπ hπs hτ
-    (fun i ↦ (hUs i i.property).1) (fun i ↦ (hUs i i.property).2.1)
-    (fun i ↦ (hUs i i.property).2.2.1) (fun i ↦ (hUs i i.property).2.2.2.1)
-    (fun i ↦ (hUs i i.property).2.2.2.2.2.1) hYm
-    (fun i j hij p hp p' hp' hpY hp'Y g ↦
-      hsep i j hij _ ⟨1, p, hp, one_smul _ _⟩ hpY _ ⟨1, p', hp', one_smul _ _⟩ hp'Y g)
+    (U := fun i ↦ U i) (s := fun i ↦ s i) hπ hπs hτ hUo hUC hs hμs hinj hYm
+    (fun i j hij p _ p' _ hpY hp'Y g hg ↦
+      disjoint_left.1 (hYd hij) (hYG i g _ hpY) (by rwa [hg]))
     fun x hx ↦ ?_
-  obtain ⟨i, ⟨g, p, hp, rfl⟩, hxY⟩ := hcov' x hx
+  obtain ⟨i, hxY⟩ := hcov x hx
+  obtain ⟨g, p, hp, rfl⟩ := hYS i hxY
   have hp1 : p.1 = m (g • s i p) := by
     rw [hmG]
-    exact ((hUs i i.property).2.2.2.1 p hp).symm
+    exact (hμs i p hp).symm
   refine ⟨i, p.2, by rwa [← hp1], ?_, g, by rw [← hp1]⟩
   simpa [← hp1] using hYG i g⁻¹ _ hxY
 

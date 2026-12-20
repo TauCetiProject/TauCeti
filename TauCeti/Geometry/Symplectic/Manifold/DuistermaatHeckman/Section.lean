@@ -87,6 +87,8 @@ reduced volume.
 * `TauCeti.mfderiv_sectionAngleMap_angle`, `TauCeti.mfderiv_sectionAngleMap_section`: the
   differential of the angle map.
 * `TauCeti.SmoothTwoForm.continuousOn_fiberVolumeDensity`: the fibre volume density is continuous.
+* `TauCeti.SmoothTwoForm.aemeasurable_indicator_fiberVolumeDensity`: its absolute value, restricted
+  to the coordinates whose value lies in a measurable set, is a.e.-measurable.
 * `TauCeti.injOn_sectionAngleMap`: the angle map is injective on the open box of angles.
 * `TauCeti.setOf_smul_subset_image_sectionAngleMap`: the angle map covers the saturation of the
   section.
@@ -290,6 +292,29 @@ theorem continuousOn_fiberVolumeDensity (σ : SmoothTwoForm 𝓘(ℝ, E') M)
   (((σ.volumeForm r).isSmoothForm.of_le (by simp)).continuousOn_mpullback_apply hU hs
     fun l ↦ (0, Pi.single l 1)).congr fun p _ ↦
     (mpullback_apply s (σ.volumeForm r).val p fun l ↦ (0, Pi.single l 1)).symm
+
+omit [FiniteDimensional ℝ E'] in
+/-- The absolute fibre volume density of a map `s` that is `C¹` on an open set `U`, read in the
+coordinates `(a, b) ↦ (∑ⱼ aⱼ Dⱼ, b)` and restricted to the coordinates whose value under `s` lies
+in a measurable set `Y`, is a.e.-measurable. -/
+theorem aemeasurable_indicator_fiberVolumeDensity [MeasurableSpace M] [BorelSpace M]
+    (σ : SmoothTwoForm 𝓘(ℝ, E') M) (D : Fin n → F) {s : F × (Fin (2 * r) → ℝ) → M}
+    {U : Set (F × (Fin (2 * r) → ℝ))} (hU : IsOpen U)
+    (hs : ContMDiffOn 𝓘(ℝ, F × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') 1 s U) {Y : Set M}
+    (hY : MeasurableSet Y) :
+    AEMeasurable ({q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
+      (∑ j, q.1 j • D j, q.2) ∈ U ∧ s (∑ j, q.1 j • D j, q.2) ∈ Y}.indicator fun q ↦
+        ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, q.1 j • D j, q.2)|) := by
+  have hK : Continuous fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, q.1 j • D j, q.2) := by
+    fun_prop
+  set S := {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
+    (∑ j, q.1 j • D j, q.2) ∈ U ∧ s (∑ j, q.1 j • D j, q.2) ∈ Y}
+  have hS : MeasurableSet S := hs.continuousOn.measurableSet_setOf_mem_and_mem hU hY hK
+  exact (aemeasurable_indicator_iff hS).2 <|
+    (ENNReal.measurable_ofReal.comp continuous_abs.measurable).comp_aemeasurable
+      ((((σ.continuousOn_fiberVolumeDensity hU hs).comp
+        (s := {q | (∑ j, q.1 j • D j, q.2) ∈ U}) hK.continuousOn fun _ hq ↦ hq).mono
+        fun q (hq : q ∈ S) ↦ hq.1).aemeasurable hS)
 
 end SmoothTwoForm
 
@@ -812,20 +837,13 @@ theorem SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_inter_eq_lintegral
   set K : (Fin n → ℝ) × (Fin (2 * r) → ℝ) → StrongDual ℝ E × (Fin (2 * r) → ℝ) :=
     fun q ↦ (∑ j, q.1 j • B j, q.2)
   have hK : Continuous K := by fun_prop
-  set V := {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) | K q ∈ U}
   set VA := {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) | K q ∈ U ∧ s (K q) ∈ A}
   set f : (Fin n → ℝ) × (Fin (2 * r) → ℝ) → ENNReal :=
     fun q ↦ ENNReal.ofReal |σ.fiberVolumeDensity r s (K q)|
-  have hVo : IsOpen V := hU.preimage hK
-  have hsK : ContinuousOn (s ∘ K) V := hs.continuousOn.comp hK.continuousOn fun _ hq ↦ hq
   -- The parameters whose section value lies in `A` form a measurable set.
-  have hVA : MeasurableSet VA := by
-    convert hsK.measurableSet_preimage_inter hVo.measurableSet hA using 1
-    exact Set.ext fun q ↦ and_comm
-  have hf : AEMeasurable f (volume.restrict VA) :=
-    (ENNReal.measurable_ofReal.comp continuous_abs.measurable).comp_aemeasurable
-      ((((σ.continuousOn_fiberVolumeDensity hU (hs.of_le (by simp))).comp (s := V)
-        hK.continuousOn fun _ hq ↦ hq).mono fun q (hq : q ∈ VA) ↦ hq.1).aemeasurable hVA)
+  have hVA : MeasurableSet VA := hs.continuousOn.measurableSet_setOf_mem_and_mem hU hA hK
+  have hf : AEMeasurable f (volume.restrict VA) := (aemeasurable_indicator_iff hVA).1
+    (σ.aemeasurable_indicator_fiberVolumeDensity B hU (hs.of_le (by simp)) hA)
   set W := {w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
     w.1 ∈ box ∧ (∑ j, w.2.1 j • B j, w.2.2) ∈ U}
   have hWo : IsOpen W := ((isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).preimage

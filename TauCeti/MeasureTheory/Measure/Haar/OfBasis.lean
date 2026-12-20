@@ -27,8 +27,6 @@ carries the normalized Haar measure of the first to that of the second.
 ## Main results
 
 * `Module.Basis.addHaar_basisFun` — the additive Haar measure of `Pi.basisFun ℝ ι` is `volume`.
-* `Module.Basis.map_volume_sum_smul` — the coordinates `a ↦ ∑ᵢ aᵢ bᵢ` of a basis carry `volume`
-  to its additive Haar measure.
 * `Module.Basis.addHaar_singleton`, `Module.Basis.addHaar_finTwoProd` — the additive Haar measures
   of the standard bases of `ℝ` and `ℝ × ℝ` are `volume`.
 * `Complex.addHaar_basisOneI` — the additive Haar measure of the basis `(1, i)` of `ℂ` is
@@ -74,20 +72,6 @@ measure, because the basis parallelepiped is the unit cube. -/
 theorem addHaar_basisFun (ι : Type*) [Fintype ι] :
     (Pi.basisFun ℝ ι).addHaar = (volume : Measure (ι → ℝ)) := by
   rw [addHaar_def, parallelepiped_basisFun, addHaarMeasure_eq_volume_pi]
-
-/-- The coordinates `a ↦ ∑ᵢ aᵢ bᵢ` of a basis `b` of a real normed space carry Lebesgue measure on
-`ι → ℝ` to the additive Haar measure of `b`. -/
-theorem map_volume_sum_smul {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] (b : Basis ι ℝ E) :
-    (volume : Measure (ι → ℝ)).map (fun a ↦ ∑ i, a i • b i) = b.addHaar := by
-  classical
-  have hb : (Pi.basisFun ℝ ι).map b.equivFunL.symm.toLinearEquiv = b :=
-    Basis.eq_of_apply_eq fun i ↦ by
-      rw [Basis.map_apply, Pi.basisFun_apply]
-      exact _root_.Basis.equivFun_symm_single b i
-  have hL : (fun a : ι → ℝ ↦ ∑ i, a i • b i) = b.equivFunL.symm :=
-    funext fun a ↦ (b.equivFun_symm_apply a).symm
-  rw [hL, ← addHaar_basisFun, map_addHaar, hb]
 
 /-- The additive Haar measure attached to the standard basis of `ℝ`, indexed by any type with
 exactly one element, is Lebesgue measure.
