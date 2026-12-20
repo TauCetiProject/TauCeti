@@ -54,7 +54,7 @@ the metric of the chart, and that of the disc estimate the squared `W^{1,2}` nor
 smaller disc; `‖dφ (D_u ξ)‖` is the norm of `D_u ξ` in that metric. Both estimates are read
 through the chart: on its source the covariant linearization at a solution is carried by `dφ` to
 the linearization of the coordinate Floer operator
-(`IsNondegenerate.floerLinearization_comp_of_partialDiffeomorph_of_contDiffAt_uncurry`, in the
+(`IsNondegenerate.floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq`, in the
 namespace `TauCeti.SmoothTwoForm`), to which the vector-space estimates apply. In particular the
 constants `C` do not depend on the torsion-free connection, as the linearization at a solution does
 not. These are the local estimates on the compact part of the domain in the semi-Fredholm estimate
@@ -129,10 +129,12 @@ theorem exists_forall_setIntegral_norm_fderiv_sq_le_mul_setIntegral_mvfderiv_flo
   -- On `K` the coordinate linearization of `Ξ` is the reading of `D_u ξ` in the chart.
   congr 1
   refine setIntegral_congr_fun hK.measurableSet fun z hz ↦ ?_
-  rw [hω.floerLinearization_comp_of_partialDiffeomorph_of_contDiffAt_uncurry cov htor φ hform
+  have hsl : ContDiffAt ℝ 2 (fun y : V ↦ (z, y)) (φ (u z)) := contDiffAt_const.prodMk contDiffAt_id
+  rw [hω.floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq cov htor φ hform
     (J' := fun w y ↦ (J' w y).toLinearMap.toContinuousLinearMap) (hu z hz) (huφ z hz)
     hΞ.contDiffAt (hξ z hz) (hJJ' z hz) (hKs z hz) (hKt z hz) (hJ z hz)
-    ((hJ' z hz).differentiableAt one_ne_zero) (hKs' z hz) (hKt' z hz) (hF z hz)]
+    (((hJ' z hz).differentiableAt one_ne_zero).comp _ (hsl.differentiableAt two_ne_zero))
+    ((hKs' z hz).comp _ hsl) ((hKt' z hz).comp _ hsl) (hF z hz)]
 
 /-- **The estimate of the linearized Floer operator on a disc of a manifold domain.** Let `φ` be a
 smooth partial diffeomorphism from `M` onto an open subset of `V` pulling `ω₀` back to `ω` on its
@@ -189,9 +191,13 @@ theorem exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_add_of_l
       rw [ω₀.floerLinearization_of_notMem_tsupport J'' Ks' Kt' _ fun h ↦ hz (hΞU h),
         norm_zero, zero_pow two_ne_zero]]
     refine setIntegral_congr_fun hU fun z hz ↦ ?_
-    rw [hω.floerLinearization_comp_of_partialDiffeomorph_of_contDiffAt_uncurry cov htor φ hform
+    have hsl : ContDiffAt ℝ 2 (fun y : V ↦ (z, y)) (φ (u z)) :=
+      contDiffAt_const.prodMk contDiffAt_id
+    rw [hω.floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq cov htor φ hform
       (J' := J'') (hu z hz) (huφ z hz) hΞ.contDiffAt (hξ z hz) (hJJ' z hz) (hKs z hz) (hKt z hz)
-      (hJ z hz) ((hJ' z hz).differentiableAt one_ne_zero) (hKs' z hz) (hKt' z hz) (hF z hz)]
+      (hJ z hz)
+      (((hJ' z hz).differentiableAt one_ne_zero).comp _ (hsl.differentiableAt two_ne_zero))
+      ((hKs' z hz).comp _ hsl) ((hKt' z hz).comp _ hsl) (hF z hz)]
   rw [hD]
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
