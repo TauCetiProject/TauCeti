@@ -50,6 +50,8 @@ of classes with values in `ULift ℤ` can be computed in the cohomology ring wit
 * `TopCat.uliftIntegralCohomologyEquiv_singularCup`,
   `TopCat.uliftIntegralCohomologyEquiv_homologyπ_constSingularCocycle`: reading in unit
   coefficients is multiplicative and preserves the unit.
+* `TopCat.uliftIntegralCohomologyEquiv_naturality`: reading in unit coefficients commutes with the
+  maps induced by continuous maps.
 -/
 
 public section
@@ -194,5 +196,17 @@ theorem uliftIntegralCohomologyEquiv_singularCup (p q n : ℕ) (h : p + q = n)
   rw [uliftIntegralCohomologyEquiv_apply, uliftIntegralCohomologyEquiv_apply,
     uliftIntegralCohomologyEquiv_apply, singularCohomologyValueMap_integralCoeffIso_hom_singularCup,
     integralCohomologyEquiv_integralCup]
+
+/-- **Naturality of reading in unit coefficients.** `TopCat.uliftIntegralCohomologyEquiv` commutes
+with the maps induced by continuous maps. -/
+theorem uliftIntegralCohomologyEquiv_naturality {Y : TopCat.{0}} (f : X ⟶ Y) (n : ℕ)
+    (a : Y.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n) :
+    X.uliftIntegralCohomologyEquiv n (TopCat.singularCohomologyMap f n a) =
+      -- the pullback with unit coefficients, taken with the `ℤ`-linear structure
+      -- `ModuleCat.instLinear` of the codomain
+      @TopCat.singularCohomologyMap _ _ _ _ (𝟙_ (ModuleCat.{0} ℤ)) ℤ _ ModuleCat.instLinear
+        (𝟙_ (ModuleCat.{0} ℤ)) X Y f n (Y.uliftIntegralCohomologyEquiv n a) := by
+  rw [uliftIntegralCohomologyEquiv_apply, uliftIntegralCohomologyEquiv_apply,
+    singularCohomologyValueMap_singularCohomologyMap_apply, integralCohomologyEquiv_naturality]
 
 end TopCat

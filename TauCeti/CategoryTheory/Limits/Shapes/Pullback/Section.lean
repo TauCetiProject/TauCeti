@@ -36,6 +36,8 @@ When `s = a ≫ σ` for a section `σ` of `π`, `pullbackSection π a s hs` is t
   `pullback.mapSnd` preserves identities and composition.
 * `CategoryTheory.Limits.pullback.isKernelPair_mapSnd`: base change of the second factor along
   a kernel pair of `p : T ⟶ S` is a kernel pair of `pullback.fst π p : Y ×_S T ⟶ Y`.
+* `CategoryTheory.IsKernelPair.of_isPullback`: the kernel pair of a base change is the base change
+  of the kernel pair, for arbitrary pullback squares.
 * `CategoryTheory.Limits.pullbackSection_comp_mapSnd`: `pullbackSection` is natural across
   `pullback.mapSnd`.
 
@@ -106,6 +108,19 @@ theorem pullback.isKernelPair_mapSnd (π : Y ⟶ S) {p : T ⟶ S} {a₁ a₂ : T
     IsKernelPair (pullback.fst π p) (pullback.mapSnd π p _ a₁ rfl)
       (pullback.mapSnd π p _ a₂ h.w.symm) :=
   h.pullback π
+
+/-- **The kernel pair of a base change is the base change of the kernel pair.** Let `p' : X' ⟶ Y'`
+be the base change of `p : X ⟶ Y` along `v : Y' ⟶ Y`, with projection `u : X' ⟶ X`, and let `(a, b)`
+be a kernel pair of `p`. Let `a' b' : R' ⟶ X'` lie over `a` and `b` along `ρ : R' ⟶ R` and be
+equalized by `p'`. If `R'` is the pullback of `a` and `u`, then `(a', b')` is a kernel pair of `p'`.
+Mathlib's `IsKernelPair.pullback` is the case of the chosen pullbacks. -/
+theorem _root_.CategoryTheory.IsKernelPair.of_isPullback {X Y X' Y' R R' : C} {p : X ⟶ Y}
+    {p' : X' ⟶ Y'} {u : X' ⟶ X} {v : Y' ⟶ Y} {a b : R ⟶ X} {a' b' : R' ⟶ X'} {ρ : R' ⟶ R}
+    (hk : IsKernelPair p a b) (hp : IsPullback u p' p v) (ha : IsPullback ρ a' a u)
+    (hb : b' ≫ u = ρ ≫ b) (w : a' ≫ p' = b' ≫ p') : IsKernelPair p' a' b' := by
+  refine (IsPullback.of_right ?_ w.symm hp).flip
+  rw [hb, ← hp.w]
+  exact ha.paste_horiz hk.flip
 
 /-- The section of `pullback.snd π a` induced by a lift `s` of `a` through `π`: its first
 projection is `s` and its second projection is the identity of `T`. -/

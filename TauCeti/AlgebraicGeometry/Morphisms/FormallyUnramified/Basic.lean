@@ -78,7 +78,7 @@ universe u
 
 namespace TauCeti
 
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry
 
 /-- Formally unramified morphisms of schemes respect isomorphisms. -/
 instance formallyUnramified_respectsIso :
