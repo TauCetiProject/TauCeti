@@ -11,13 +11,15 @@ public import Mathlib.CategoryTheory.Triangulated.Generators
 # Triangulated envelopes and exact functors
 
 For a class `P` of objects of a pretriangulated category, `P.triangEnvelope` is the triangulated
-envelope of `P`: the smallest class that contains `P` and is closed under shifts, cones and
-retracts. If `P` is not empty and the category is triangulated, the envelope is the thick
-subcategory that `P` generates. The envelope of the empty class is empty. So it is not a thick
-subcategory, because a thick subcategory contains the zero objects.
+envelope of `P`: the retracts of the objects that finitely many extensions build from shifts of
+objects of `P`. If the category is triangulated, the envelope is closed under cones. If moreover `P`
+is not empty, the envelope is the thick subcategory that `P` generates. The envelope of the empty
+class is empty. So it is not a thick subcategory, because a thick subcategory contains the zero
+objects.
 
-This file proves that an exact functor respects triangulated envelopes. It also proves that the
-images of the objects of a generating class have the same envelope as the image of the functor.
+This file proves that an exact functor respects triangulated envelopes. It also proves, for a
+triangulated target category, that the images of the objects of a generating class have the same
+envelope as the image of the functor.
 
 ## Main results
 
@@ -26,9 +28,9 @@ images of the objects of a generating class have the same envelope as the image 
   envelope of the empty class is empty, so a classical generator is not empty.
 * `CategoryTheory.Functor.triangEnvelope_le_inverseImage`: an exact functor carries the triangulated
   envelope of `P` into a thick subcategory `Q` if it carries `P` into `Q`.
-* `CategoryTheory.Functor.triangEnvelope_essImage_eq_map`: if `P` is a classical generator of `C`,
-  then the images of the objects of `P` have the same triangulated envelope as the image of the
-  functor.
+* `CategoryTheory.Functor.triangEnvelope_essImage_eq_map`: if the target category is triangulated
+  and `P` is a classical generator of `C`, then the images of the objects of `P` have the same
+  triangulated envelope as the image of the functor.
 -/
 
 public section
