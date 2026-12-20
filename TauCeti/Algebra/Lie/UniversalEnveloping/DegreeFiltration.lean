@@ -21,6 +21,11 @@ the degree filtration contains the powers of the augmentation ideal when the Lie
 algebra is supported in strictly positive degrees. When the canonical map `L → U(L)` is
 injective, the Lie elements it sends into filtration order `k` are those of degree at least `k`.
 
+For an integer-valued degree map `d` with nonnegative support, the degree filtration equals
+the filtration of the natural-number grading coarsened along `n ↦ (d n).toNat`
+(`degreeFiltration_eq_degreeFiltration_coarsenGrading`). The natural-degree comultiplication
+bounds and truncated Friedrichs criterion therefore transfer to this filtration.
+
 ## Attribution
 
 Adapted from `Mei/Algebra/Lie/UniversalEnveloping/DegreeFiltration.lean` in
@@ -30,9 +35,6 @@ Adapted from `Mei/Algebra/Lie/UniversalEnveloping/DegreeFiltration.lean` in
 `Mei/Algebra/Lie/UniversalEnveloping/GradedEmbedding.lean` in the same repository, commit
 `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0). Original copyright and author credit
 are retained.
-
-The comparison with the coarsened grading is a Tau Ceti addition to the filtration
-results above. It identifies the two filtrations by comparing their homogeneous pieces.
 -/
 
 public section

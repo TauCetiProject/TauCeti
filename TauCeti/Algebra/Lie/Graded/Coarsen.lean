@@ -11,12 +11,10 @@ public import TauCeti.Algebra.Module.GradedModule.Coarsen
 /-!
 # Coarsening integer degrees of a Lie grading
 
-If all negative components vanish, truncating the integer degree to a natural number
-preserves the graded bracket.
-
-The reduction to natural degrees is specific to Tau Ceti. It was introduced here to apply
-the natural-degree results to the completed enveloping algebra. This file was split from
-the Tau Ceti adaptation of Mei’s `DegreeFiltration.lean` and keeps its author credits.
+For a Lie grading with integer-valued degrees and no nonzero components in negative degrees,
+coarsening the degree map to natural numbers preserves the graded bracket. This allows the
+natural-degree comultiplication bounds and truncated Friedrichs criterion for the enveloping
+degree filtration to apply to integer-valued degree maps.
 -/
 
 public section
