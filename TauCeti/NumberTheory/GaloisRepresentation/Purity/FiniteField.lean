@@ -184,14 +184,8 @@ theorem isIotaPureOutside_padicCharacter_of_coe_eq_ratCast (ι : ℚ_[ℓ] →+*
     {r : ℚ} (hu : ((u : ℤ_[ℓ]) : ℚ_[ℓ]) = r) (hq : 1 < q) :
     (ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsIotaPureOutside ι
       (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ (2 * logb q |(r : ℝ)|) := by
-  have hq' : (1 : ℝ) < q := by exact_mod_cast hq
-  have hr : (r : ℝ) ≠ 0 := by
-    have : ((u : ℤ_[ℓ]) : ℚ_[ℓ]) ≠ 0 := by simp
-    rw [hu] at this
-    exact_mod_cast this
-  rw [isIotaPureOutside_padicCharacter_iff, hu, map_ratCast, Complex.norm_ratCast,
-    mul_div_cancel_left₀ _ two_ne_zero, Real.rpow_logb (zero_lt_one.trans hq') hq'.ne'
-      (abs_pos.mpr hr)]
+  have h := isIotaPureOutside_padicCharacter_iotaWeight.{v} ι u hq
+  rwa [hu, iotaWeight_ratCast] at h
 
 /-- For odd `ℓ` and odd `q`, the line of `padicCharacter 2` is pure of no integer weight, although
 its Frobenius eigenvalue is algebraic: a weight `w` would give `4 = q ^ w`. -/

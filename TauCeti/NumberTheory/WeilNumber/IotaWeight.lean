@@ -225,6 +225,11 @@ theorem isIotaPure_comp_iff (τ : F →+* E) {α : F} :
 
 /-! ### Rational powers of `q` and roots of unity -/
 
+/-- A rational number `r` has `ι`-weight `2 log_q |r|` relative to `q`, for every `ι`. -/
+theorem iotaWeight_ratCast (q : ℝ) (r : ℚ) : iotaWeight ι q (r : E) = 2 * logb q |(r : ℝ)| := by
+  have := ι.charZero
+  rw [iotaWeight_def, map_ratCast, Complex.norm_ratCast]
+
 /-- A positive rational number `q ≠ 1` has `ι`-weight `2` relative to itself. -/
 theorem iotaWeight_ratCast_self {q : ℚ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) :
     iotaWeight ι q (q : E) = 2 := by
