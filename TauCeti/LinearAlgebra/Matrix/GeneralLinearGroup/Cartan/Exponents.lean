@@ -212,12 +212,13 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
       doubleCoset (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j.rev)) H H := by
     rw [← hrev, ← map_permutationGL (algebraMap R K), ← map_inv]
     exact mul_mul_mem_doubleCoset hP (mem_doubleCoset_self H H _) ⟨P⁻¹, rfl⟩
-  have hvec : g⁻¹.cartanExponents R = fun j ↦ -a j.rev := by
-    refine (cartanExponents_eq_iff hϖ hπ _ _).mpr
-      ⟨fun _ _ hj ↦ neg_le_neg (monotone_cartanExponents g (Fin.rev_le_rev.mpr hj)), ?_⟩
-    change g⁻¹ ∈ doubleCoset _ H H
+  have htarget : g⁻¹ ∈
+      doubleCoset (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j.rev)) H H := by
     rw [← doubleCoset_eq_of_mem hdiag, ← hdinv]
     exact hmem
+  have hvec : g⁻¹.cartanExponents R = fun j ↦ -a j.rev :=
+    (cartanExponents_eq_iff hϖ hπ _ _).mpr
+      ⟨fun _ _ hj ↦ neg_le_neg (monotone_cartanExponents g (Fin.rev_le_rev.mpr hj)), htarget⟩
   exact congrFun hvec i
 
 /-- The determinant of `g` is a unit of `R` times `π^(∑ i, g.cartanExponents R i)`. -/

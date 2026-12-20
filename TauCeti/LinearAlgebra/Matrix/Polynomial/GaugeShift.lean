@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.RatFunc.Mobius
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.RatFunc
+public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift.EvalZero
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -18,9 +19,10 @@ the normalized gauge `R(z) = I - z⁻¹ B` (`Matrix.rightFactorGauge` pointwise,
 `R(q X) A(X) R(X)⁻¹ = (X I - q⁻¹ B) M(X)` over `K(X)` for `q ∈ Kˣ`.
 Pointwise, for `z ≠ 0`, we have `R(q z) A(z) = (z I - q⁻¹ B) M(z) R(z)` without cancellation.
 
-At zero, `Matrix.eval_zero_charmatrix_smul_mul_mul` gives the identity before cancellation.
-For invertible `B`, `Matrix.eval_zero_charmatrix_smul_mul` gives the shifted value
-`q⁻¹ B A(0) B⁻¹`.
+The companion module `Polynomial/GaugeShift/EvalZero.lean` handles evaluation at zero.
+There, `Matrix.eval_zero_charmatrix_smul_mul_mul` gives the identity before cancellation,
+and `Matrix.eval_zero_charmatrix_smul_mul` gives the shifted value `q⁻¹ B A(0) B⁻¹`
+for invertible `B`.
 
 ## References
 

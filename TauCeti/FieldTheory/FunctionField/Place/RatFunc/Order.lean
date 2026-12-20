@@ -173,6 +173,13 @@ theorem ord_adicOfIrreducible_X_of_not_associated {q : k[X]} (hq : Irreducible q
   classical
   rw [ord_adicOfIrreducible_X, ite_eq_right h]
 
+/-- The function `1/X` is regular at every finite place other than `X = 0`. -/
+theorem inv_X_mem_integers_adicOfIrreducible_of_not_associated {q : k[X]} (hq : Irreducible q)
+    (h : ¬ Associated q X) :
+    (RatFunc.X⁻¹ : RatFunc k) ∈ (adicOfIrreducible hq).integers := by
+  rw [mem_integers_iff_ord_nonneg, ord_inv, ord_adicOfIrreducible_X_of_not_associated hq h]
+  simp
+
 /-- `X - a` has order one at its own finite place. -/
 @[simp]
 theorem ord_adicOfIrreducible_X_sub_C_self (a : k) :
@@ -216,10 +223,8 @@ theorem one_sub_X_div_C_zpow_mem_filtration_adicOfIrreducible (u : kˣ) (n : ℤ
 
 /-- For `u ≠ 0`, the function `1/X` is regular at the place `X = u`. -/
 theorem inv_X_mem_integers_adicOfIrreducible_X_sub_C {u : k} (hu : u ≠ 0) :
-    (RatFunc.X⁻¹ : RatFunc k) ∈ (adicOfIrreducible (irreducible_X_sub_C u)).integers := by
-  rw [mem_integers_iff_ord_nonneg, ord_inv,
-    ord_adicOfIrreducible_X_of_not_associated _ (not_associated_X_sub_C_X hu)]
-  simp
+    (RatFunc.X⁻¹ : RatFunc k) ∈ (adicOfIrreducible (irreducible_X_sub_C u)).integers :=
+  inv_X_mem_integers_adicOfIrreducible_of_not_associated _ (not_associated_X_sub_C_X hu)
 
 /-- `X - a` has order zero at every finite place other than its own. -/
 @[simp]

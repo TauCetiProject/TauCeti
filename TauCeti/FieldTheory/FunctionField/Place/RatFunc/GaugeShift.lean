@@ -94,9 +94,7 @@ theorem rightFactorGaugeRatFunc_mem_integers_adicOfIrreducible (B : Matrix n n K
     {p : K[X]} (hp : Irreducible p) (hX : ¬ Associated p X) (i j : n) :
     rightFactorGaugeRatFunc B i j ∈ (Place.adicOfIrreducible hp).integers :=
   rightFactorGaugeRatFunc_mem_integers_of_inv_X_mem (Place.adicOfIrreducible hp)
-    ((Place.adicOfIrreducible hp).mem_integers_iff_ord_nonneg.mpr (by
-      rw [(Place.adicOfIrreducible hp).ord_inv,
-        Place.ord_adicOfIrreducible_X_of_not_associated hp hX, neg_zero])) B i j
+    (Place.inv_X_mem_integers_adicOfIrreducible_of_not_associated hp hX) B i j
 
 end DegreeAndEndpoints
 
