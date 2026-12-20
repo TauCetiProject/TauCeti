@@ -6,6 +6,7 @@ Authors: Tau Ceti Contributors
 module
 
 public import TauCeti.Algebra.MonoidAlgebra.Smooth
+public import TauCeti.AlgebraicGeometry.AffineSpace.CoordinateHyperplane
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.Basic
@@ -409,5 +410,77 @@ theorem ideal_span_regularAlgebraicChart_boundaryCoord [Fintype (ToricRay σ)] (
   simp
 
 end AlgebraicChart
+
+section AffineSpace
+
+open AlgebraicGeometry CategoryTheory Scheme
+
+variable {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+  {i : N →+ V} (hi : IsIntegralLattice i) (R : Type u) [CommRing R]
+
+/-- Lift the regular coordinates to the universe of the base scheme. -/
+noncomputable def regularChartCoordULift {σ : PointedCone ℝ V}
+    (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) :
+    MvPolynomial (ULift.{u} (Fin (r + l))) R →ₐ[R] affineChartRing R hi σ :=
+  (regularChartCoord R hi hσ hb e).comp (MvPolynomial.renameEquiv R Equiv.ulift).toAlgHom
+
+/-- The étale coordinate map from a regular toric chart to affine space. -/
+noncomputable def regularChartToAffineSpace {σ : PointedCone ℝ V}
+    (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) :
+    affineChart R hi σ ⟶ 𝔸(ULift.{u} (Fin (r + l)); Spec (.of R)) :=
+  Spec.map (CommRingCat.ofHom (regularChartCoordULift hi R hσ hb e).toRingHom) ≫
+    (AffineSpace.SpecIso (ULift.{u} (Fin (r + l))) (.of R)).inv
+
+lemma etale_regularChartToAffineSpace {σ : PointedCone ℝ V}
+    (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) :
+    Etale (regularChartToAffineSpace hi R hσ hb e) := by
+  have h1 : RingHom.Etale (MvPolynomial.renameEquiv R Equiv.ulift :
+      MvPolynomial (ULift.{u} (Fin (r + l))) R ≃ₐ[R] _).toAlgHom.toRingHom :=
+    RingHom.Etale.of_bijective (MvPolynomial.renameEquiv R Equiv.ulift).bijective
+  have het := RingHom.Etale.stableUnderComposition _ _ h1 (etale_regularChartCoord R hi hσ hb e)
+  have : Etale (Spec.map (CommRingCat.ofHom (regularChartCoordULift hi R hσ hb e).toRingHom)) :=
+    (HasRingHomProperty.Spec_iff (P := @Etale)).mpr het
+  rw [regularChartToAffineSpace]; infer_instance
+
+lemma regularChartToAffineSpace_over {σ : PointedCone ℝ V}
+    (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) :
+    regularChartToAffineSpace hi R hσ hb e ≫
+        (𝔸(ULift.{u} (Fin (r + l)); Spec (.of R)) ↘ Spec (.of R)) =
+      Spec.algebraMap R (affineChartRing R hi σ) := by
+  rw [regularChartToAffineSpace, Category.assoc, AffineSpace.SpecIso_inv_over, ← Spec.map_comp]
+  exact congrArg Spec.map (CommRingCat.hom_ext <| RingHom.ext
+    (regularChartCoordULift hi R hσ hb e).commutes)
+
+lemma comap_regularChartToAffineSpace_coordHyperplane {σ : PointedCone ℝ V}
+    (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) (j : Fin r) :
+    (AffineSpace.coordHyperplane (Spec (.of R))
+        (ULift.up (Fin.castLE (Nat.le_add_right r l) j))).comap
+        (regularChartToAffineSpace hi R hσ hb e) =
+      IdealSheafData.ofIdealSpec (R := .of (affineChartRing R hi σ))
+        (rayChartIdeal hi hσ R (e j)) := by
+  rw [AffineSpace.coordHyperplane_def, regularChartToAffineSpace, IdealSheafData.comap_comp,
+    IdealSheafData.comap_ofIdealTop, Ideal.map_span, Set.image_singleton,
+    AffineSpace.SpecIso_inv_appTop_coord]
+  have hspec : IdealSheafData.ofIdealTop (Ideal.span
+      {(ΓSpecIso (.of (MvPolynomial (ULift.{u} (Fin (r + l))) R))).inv
+        (MvPolynomial.X (ULift.up (Fin.castLE (Nat.le_add_right r l) j)))}) =
+      IdealSheafData.ofIdealSpec (R := .of (MvPolynomial (ULift.{u} (Fin (r + l))) R))
+        (Ideal.span {MvPolynomial.X (ULift.up (Fin.castLE (Nat.le_add_right r l) j))}) := by
+    rw [IdealSheafData.ofIdealSpec, Ideal.map_span, Set.image_singleton]
+  rw [hspec, IdealSheafData.comap_ofIdealSpec, Ideal.map_span, Set.image_singleton,
+    CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, regularChartCoordULift,
+    AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X,
+    Equiv.ulift_apply, regularChartCoord_X_castLE]
+  have hmap := map_regularChartRingEquiv_rayChartIdeal R hi hσ hb (e j)
+  rw [RingEquiv.toRingHom_eq_coe] at hmap; congr 1
+  rw [← (rayChartIdeal hi hσ R (e j)).map_of_equiv (regularChartRingEquiv R hi hσ hb).toRingEquiv,
+    hmap, Ideal.map_span, Set.image_singleton]; simp
+
+end AffineSpace
 
 end TauCeti.Toric

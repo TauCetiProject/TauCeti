@@ -383,6 +383,50 @@ theorem range_subfanRayEmbedding :
 
 end Subfan
 
+section Simplicial
+
+variable (Φ : Fan i)
+
+/-- A fan is simplicial when all its cones are simplicial. -/
+def IsSimplicial : Prop := ∀ σ : Φ.cones, σ.val.IsSimplicial
+
+theorem isSimplicial_iff {Φ : Fan i} : Φ.IsSimplicial ↔ ∀ σ : Φ.cones, σ.val.IsSimplicial :=
+  Iff.rfl
+
+theorem IsRegular.isSimplicial {Φ : Fan i} (hΦ : Φ.IsRegular) : Φ.IsSimplicial :=
+  fun σ ↦ (Fan.isRegular_iff.mp hΦ σ.val σ.property).isSimplicial Φ.lattice
+
+/-- If `τ` is a cone whose rays are exactly `J`, then `τ` is their supremum. -/
+theorem iSup_ray_toCone_eq_of_cone_rays_eq {J : Finset Φ.Ray} {τ : Φ.cones}
+    (hτJ : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ ↔ ρ ∈ J) : (⨆ ρ ∈ J, ρ.toCone.val) = τ.val := by
+  refine le_antisymm (iSup₂_le fun ρ hρ ↦ Subtype.coe_le_coe.mpr ((hτJ ρ).mpr hρ)) ?_
+  have h := Φ.isToricCone τ.property; rw [← ToricRay.iSup_toPointedCone h.fg h.salient]
+  exact iSup_le fun ν ↦ (Fan.Ray.toCone_ofToricRay Φ τ ν).symm.trans_le <|
+    le_biSup (fun ρ : Φ.Ray ↦ ρ.toCone.val) ((hτJ _).mp (Fan.Ray.toCone_ofToricRay_le Φ τ ν))
+
+/-- On a simplicial fan, a finite set `J` of rays lies in a common cone iff `J` is the exact ray set
+of some cone `τ` of `Φ`. -/
+theorem IsSimplicial.exists_cone_forall_le_iff_exists_cone_rays_eq {Φ : Fan i} (hΦ : Φ.IsSimplicial)
+    (J : Finset Φ.Ray) : (∃ σ : Φ.cones, ∀ ρ ∈ J, ρ.toCone ≤ σ) ↔
+      ∃ τ : Φ.cones, ∀ ρ : Φ.Ray, ρ.toCone ≤ τ ↔ ρ ∈ J := ⟨fun ⟨σ, hσ⟩ ↦ by
+    obtain ⟨τ, _, hτ⟩ :=
+      Φ.exists_cone_rays_eq (hΦ σ) hσ
+    exact ⟨τ, hτ⟩, fun ⟨τ, hτ⟩ ↦ ⟨τ, fun ρ hρ ↦ (hτ ρ).mpr hρ⟩⟩
+
+/-- On a simplicial fan, a finite ray set lies in a common cone iff they span a cone of `Φ`. -/
+theorem IsSimplicial.exists_cone_forall_le_iff_iSup_mem_cones {Φ : Fan i} (hΦ : Φ.IsSimplicial)
+    (J : Finset Φ.Ray) : (∃ σ : Φ.cones, ∀ ρ ∈ J, ρ.toCone ≤ σ) ↔
+      (⨆ ρ ∈ J, ρ.toCone.val) ∈ Φ.cones := by
+  constructor
+  · rw [hΦ.exists_cone_forall_le_iff_exists_cone_rays_eq]
+    rintro ⟨τ, hτ⟩
+    exact (Φ.iSup_ray_toCone_eq_of_cone_rays_eq hτ).symm ▸ τ.property
+  · intro h
+    let τ : Φ.cones := ⟨_, h⟩
+    exact ⟨τ, fun ρ hρ ↦ Subtype.mk_le_mk.mpr (le_biSup (fun r : Φ.Ray ↦ r.toCone.val) hρ)⟩
+
+end Simplicial
+
 end TauCeti.Toric.Fan
 
 namespace TauCeti.Toric.FanEquiv

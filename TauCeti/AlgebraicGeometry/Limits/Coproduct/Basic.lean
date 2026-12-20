@@ -157,6 +157,25 @@ namespace AlgebraicGeometry
 
 open scoped Function
 
+/-- Omitting empty summands does not change a coproduct of schemes. -/
+noncomputable def sigmaSubtypeIsoOfIsEmpty {α : Type*} [Small.{u} α]
+    (X : α → Scheme.{u}) (p : α → Prop) (he : ∀ a, ¬ p a → IsEmpty (X a)) :
+    (∐ fun a : {a : α // p a} ↦ X a.val) ≅ ∐ X := by classical exact {
+    hom := Sigma.desc fun a ↦ Sigma.ι X a.val
+    inv := Sigma.desc fun a ↦
+      if h : p a then Sigma.ι (fun b : {b : α // p b} ↦ X b.val) ⟨a, h⟩
+      else (isInitial_iff_isEmpty.mpr (he a h)).some.to _
+    hom_inv_id := Sigma.hom_ext _ _ fun ⟨a, ha⟩ ↦ by simp [ha]
+    inv_hom_id := Sigma.hom_ext _ _ fun a ↦ by
+      by_cases h : p a; · simp [h]
+      · exact (isInitial_iff_isEmpty.mpr (he a h)).some.hom_ext _ _ }
+
+@[reassoc (attr := simp)]
+lemma ι_sigmaSubtypeIsoOfIsEmpty_hom {α : Type*} [Small.{u} α]
+    (X : α → Scheme.{u}) (p : α → Prop) (he : ∀ a, ¬ p a → IsEmpty (X a)) (a : Subtype p) :
+    Sigma.ι (fun b : Subtype p ↦ X b.val) a ≫ (sigmaSubtypeIsoOfIsEmpty X p he).hom =
+      Sigma.ι X a.val := by simp [sigmaSubtypeIsoOfIsEmpty]
+
 /-- If the images of a family of closed immersions in a common target are pairwise disjoint
 and locally finite, the induced map from the coproduct is a closed immersion. No reducedness
 assumption is needed. -/
