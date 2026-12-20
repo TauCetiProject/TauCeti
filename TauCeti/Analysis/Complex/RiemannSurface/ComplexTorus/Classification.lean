@@ -10,15 +10,18 @@ public import TauCeti.Geometry.Manifold.Algebra.Quotient.Dilation
 import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus
 
 /-!
-# Biholomorphism classes of normalized complex tori
+# Biholomorphism classes of complex tori
 
 A biholomorphism of one-dimensional complex tori induces a homothety of their lattices by
 the affine lift theorem. Conversely, multiplication by a unit giving such a homothety
 descends to a biholomorphism. For the normalized lattices `ℤ + τ ℤ` and `ℤ + σ ℤ`,
 this is equivalent to `τ` and `σ` lying in the same modular orbit.
 
-## Main result
+## Main results
 
+* `Submodule.nonempty_orbitRelQuotientDiffeomorph_iff_exists_smul_eq`: quotients of `ℂ` by
+  discrete submodules, with a full source lattice, admit a `C^n` diffeomorphism over `ℂ` for
+  nonzero `n` exactly when the submodules are homothetic.
 * `UpperHalfPlane.nonempty_biholomorph_iff_exists_smul_eq`: unmarked normalized complex tori
   are biholomorphic exactly when their parameters are in the same `SL(2, ℤ)` orbit.
 
@@ -34,6 +37,19 @@ public section
 
 open scoped ContDiff Manifold MatrixGroups Pointwise UpperHalfPlane
 
+/-- With `L` a full lattice and `L'` a discrete submodule, the quotients `ℂ / L` and
+`ℂ / L'` admit a `C^n` diffeomorphism over `ℂ` for nonzero `n` exactly when a complex unit
+carries `L` onto `L'`. -/
+theorem Submodule.nonempty_orbitRelQuotientDiffeomorph_iff_exists_smul_eq
+    (L L' : Submodule ℤ ℂ) [DiscreteTopology L] [DiscreteTopology L'] [IsZLattice ℝ L]
+    {n : ℕ∞ω} (hn : n ≠ 0) :
+    Nonempty (AddAction.orbitRel.Quotient L ℂ ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯
+      AddAction.orbitRel.Quotient L' ℂ) ↔ ∃ u : ℂˣ, u • L = L' := by
+  refine ⟨?_, fun ⟨u, hu⟩ ↦ ⟨L.orbitRelQuotientDilation L' u hu⟩⟩
+  rintro ⟨f⟩
+  obtain ⟨u, hu, -⟩ := f.contMDiff.exists_units_smul_eq_of_injective hn f.injective
+  exact ⟨u, hu⟩
+
 /-- The normalized tori `ℂ / (ℤ + τ ℤ)` and `ℂ / (ℤ + σ ℤ)` are biholomorphic exactly
 when `σ` is in the `SL(2, ℤ)` orbit of `τ`. -/
 theorem UpperHalfPlane.nonempty_biholomorph_iff_exists_smul_eq {τ σ : ℍ} :
@@ -41,9 +57,7 @@ theorem UpperHalfPlane.nonempty_biholomorph_iff_exists_smul_eq {τ σ : ℍ} :
       AddAction.orbitRel.Quotient σ.periodPair.lattice ℂ) ↔ ∃ γ : SL(2, ℤ), γ • τ = σ := by
   rw [← UpperHalfPlane.homothetic_periodPair_iff, PeriodPair.homothetic_def]
   simp only [PeriodPair.lattice_smul]
-  -- Multiplication by the unit gives the pointwise action on the lattice.
+  -- The image under multiplication by a unit is the pointwise action on the lattice.
   change Nonempty _ ↔ ∃ u : ℂˣ, σ.periodPair.lattice = u • τ.periodPair.lattice
-  refine ⟨?_, fun ⟨u, hu⟩ ↦ ⟨Submodule.orbitRelQuotientDilation u hu.symm⟩⟩
-  rintro ⟨f⟩
-  obtain ⟨u, hu, -⟩ := f.contMDiff.exists_units_smul_eq_of_injective (by simp) f.injective
-  exact ⟨u, hu.symm⟩
+  exact (τ.periodPair.lattice.nonempty_orbitRelQuotientDiffeomorph_iff_exists_smul_eq
+    σ.periodPair.lattice (by simp)).trans (exists_congr fun _ ↦ eq_comm)

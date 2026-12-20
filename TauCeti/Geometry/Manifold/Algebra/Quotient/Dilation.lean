@@ -31,7 +31,7 @@ namespace Submodule
 
 variable {𝕜 R E : Type*} [NontriviallyNormedField 𝕜] [Ring R] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [Module R E] [SMulCommClass 𝕜 R E] [LocallyCompactSpace E]
-  {L L' : Submodule R E}
+  (L L' : Submodule R E)
   [DiscreteTopology L] [DiscreteTopology L'] {n : ℕ∞ω}
 
 /-- A unit `u` carrying one discrete submodule onto another induces the `C^n` diffeomorphism
@@ -45,7 +45,7 @@ def orbitRelQuotientDilation (u : 𝕜ˣ) (h : u • L = L') :
 /-- The dilation sends the class of `x` to the class of `u • x`. -/
 @[simp]
 theorem orbitRelQuotientDilation_mk (u : 𝕜ˣ) (h : u • L = L') (x : E) :
-    orbitRelQuotientDilation (n := n) u h (_root_.Quotient.mk (AddAction.orbitRel L E) x) =
+    L.orbitRelQuotientDilation L' (n := n) u h (_root_.Quotient.mk (AddAction.orbitRel L E) x) =
       _root_.Quotient.mk (AddAction.orbitRel L' E) (u • x) := by
   let e := DistribMulAction.toLinearEquiv R E u
   exact (congrFun (L.coe_orbitRelQuotientDiffeomorph L' e h
@@ -55,11 +55,11 @@ theorem orbitRelQuotientDilation_mk (u : 𝕜ˣ) (h : u • L = L') (x : E) :
 /-- The inverse dilation sends the class of `x` to the class of `u⁻¹ • x`. -/
 @[simp]
 theorem orbitRelQuotientDilation_symm_mk (u : 𝕜ˣ) (h : u • L = L') (x : E) :
-    (orbitRelQuotientDilation (n := n) u h).symm
+    (L.orbitRelQuotientDilation L' (n := n) u h).symm
         (_root_.Quotient.mk (AddAction.orbitRel L' E) x) =
       _root_.Quotient.mk (AddAction.orbitRel L E) (u⁻¹ • x) := by
-  apply (orbitRelQuotientDilation (n := n) u h).toEquiv.symm_apply_eq.mpr
+  apply (L.orbitRelQuotientDilation L' (n := n) u h).toEquiv.symm_apply_eq.mpr
   simpa only [Diffeomorph.coe_toEquiv, smul_inv_smul] using
-    (orbitRelQuotientDilation_mk (n := n) u h (u⁻¹ • x)).symm
+    (L.orbitRelQuotientDilation_mk L' (n := n) u h (u⁻¹ • x)).symm
 
 end Submodule
