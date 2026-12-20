@@ -11,11 +11,11 @@ public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 /-!
 # Finite nonsmooth loci on generically smooth curves
 
-On a Noetherian integral scheme of dimension at most one over a field, formal smoothness of the
-function field makes the nonsmooth locus a proper closed subset, hence a finite set of closed
-points. Automorphisms over the field preserve this set. In particular every nonsmooth point
-has a finite orbit, including on regular curves over imperfect fields whose nonsmooth locus
-need not be empty.
+On a Noetherian integral scheme of dimension at most one over a base ring (typically a field),
+formal smoothness of the function field makes the nonsmooth locus a proper closed subset, hence
+a finite set of closed points. Automorphisms over the base preserve this set. In particular
+every nonsmooth point has a finite orbit, including on regular curves over imperfect fields
+whose nonsmooth locus need not be empty.
 
 ## References
 
@@ -31,7 +31,7 @@ namespace TauCeti.AlgebraicGeometry.Scheme
 
 universe u
 
-variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+variable {k : Type u} [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [IsIntegral X] [TopologicalSpace.NoetherianSpace X]
   [LocallyOfFinitePresentation (X ↘ Spec (.of k))]
   [Algebra.FormallySmooth k X.functionField]
@@ -46,7 +46,7 @@ theorem finite_compl_smoothLocus_of_formallySmooth_functionField
     (not_not.mpr genericPoint_mem_smoothLocus_of_formallySmooth_functionField)
 
 /-- On a generically smooth Noetherian integral curve, the images of a nonsmooth point under
-all automorphisms over the base field form a finite set. -/
+all automorphisms over the base form a finite set. -/
 theorem finite_setOf_exists_iso_of_notMem_smoothLocus
     (hdim : topologicalKrullDim X ≤ 1) {x : X}
     (hx : x ∉ (X ↘ Spec (.of k)).smoothLocus) :

@@ -14,8 +14,9 @@ public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 For a scheme locally of finite presentation over an affine base, a point is smooth precisely
 when its local ring is formally smooth over the base ring. This compares the stalk-map
 definition of the smooth locus with the canonical base algebra on the source stalk, using
-localization at the image point. Over a field, the generic-point criterion tests formal
-smoothness of the function field, allowing separable generation to detect generic smoothness.
+localization at the image point. For an integral scheme, the generic-point criterion tests
+formal smoothness of the function field; over a field, this lets separable generation detect
+generic smoothness.
 -/
 
 public section
@@ -53,14 +54,11 @@ theorem mem_smoothLocus_iff_formallySmooth_stalk (x : X) :
   exact (Algebra.FormallySmooth.iff_restrictScalars (R := R)
     (A := Localization.AtPrime p.asIdeal) (B := X.presheaf.stalk x)).symm
 
-variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [LocallyOfFinitePresentation (X ↘ Spec (.of k))]
-
-/-- An integral scheme is generically smooth over its base field if its function field is
-formally smooth over that field. -/
+/-- An integral scheme is generically smooth over its base ring if its function field is
+formally smooth over that ring. -/
 theorem genericPoint_mem_smoothLocus_of_formallySmooth_functionField [IsIntegral X]
-    [Algebra.FormallySmooth k X.functionField] :
-    genericPoint X ∈ (X ↘ Spec (.of k)).smoothLocus := by
+    [Algebra.FormallySmooth R X.functionField] :
+    genericPoint X ∈ (X ↘ Spec (.of R)).smoothLocus := by
   rw [mem_smoothLocus_iff_formallySmooth_stalk]
   rw [stalkBaseAlgebra_genericPoint]
   infer_instance
