@@ -17,7 +17,7 @@ composing coarse inverses.
 
 ## References
 
-* C. Druţu and M. Kapovich, *Geometric Group Theory*, §2.1 and Exercise 8.11(4).
+* C. Drutu and M. Kapovich, *Geometric Group Theory*, §2.1 and Exercise 8.11(4).
 -/
 
 public section
