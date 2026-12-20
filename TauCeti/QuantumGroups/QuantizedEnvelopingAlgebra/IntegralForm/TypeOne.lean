@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DirectSum.Module
-public import TauCeti.LinearAlgebra.Submodule.Independent
-public import TauCeti.LinearAlgebra.Submodule.Prod.Basic
+public import TauCeti.Algebra.Module.GradedModule.Prod
+public import TauCeti.Algebra.Module.GradedModule.Quotient
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
 /-!
@@ -17,11 +16,11 @@ Let `U_k = k ⊗_A U_A` be the specialized integral form (`IntegralFormBaseChang
 `k` with an `A = ℤ[v, v⁻¹]`-algebra structure sending `v` to `q = laurentParameter k ∈ kˣ`. The
 parameter `q` is arbitrary: it may be a root of unity of any order, and `k` may have any
 characteristic. The `k`-structure on a `U_k`-module is required to be the restriction of the
-`U_k`-structure (`IsScalarTower k U_k M`, a parameter of `SatisfiesWeightLaws` and
-`IsTypeOneGrading`).
+`U_k`-structure (`IsScalarTower k U_k M`, a parameter of `SatisfiesWeightLaws`).
 
-A *type-1 grading* of a `U_k`-module `M` (`IsTypeOneGrading`) is an internal direct sum
-decomposition `M = ⊕_(μ ∈ X) M_μ` into `k`-subspaces satisfying the weight laws: for `m ∈ M_μ`,
+A `U_k`-module `M` with an internal grading `G : InternalGrading k M X` by `k`-subspaces
+`M_μ = G.piece μ` is *type-1* when the pieces satisfy the weight laws
+(`SatisfiesWeightLaws D M G.piece`): for `m ∈ M_μ`,
 * `K_y m = q^⟨μ, y⟩ m` for every `y ∈ Y`;
 * `[K_y; c choose n] m = [⟨μ, y⟩ + c choose n]_q m` for every `y ∈ Y` and `c ∈ ℤ`, the signed
   Gaussian binomial `signedLaurentQuantumBinomial` specialized at `q`;
@@ -29,29 +28,26 @@ decomposition `M = ⊕_(μ ∈ X) M_μ` into `k`-subspaces satisfying the weight
 * `Eᵢ^(r) M_μ ⊆ M_(μ + rαᵢ)` and `Fᵢ^(r) M_μ ⊆ M_(μ - rαᵢ)`.
 These are the images in `U_k` of the generators of `U_A`, so the laws pin down the action of the
 torus of `U_k` on each `M_μ` and the weight shifts of its divided powers. The grading is part of
-the data; a `k`-linear map is *graded* when it sends `M_μ` into `N_μ` for every `μ`, and a
-subspace `N` is *homogeneous* when it is the sum `⨆ μ, N ⊓ M_μ` of its intersections with the
-graded pieces.
+the data. Graded maps are the degree-zero `LinearMap.IsHomogeneous` maps, and their kernels and
+images are homogeneous (`LinearMap.IsHomogeneous.isHomogeneous_ker`,
+`LinearMap.IsHomogeneous.isHomogeneous_range`).
 
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws`: the weight laws for a family of
   subspaces.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneGrading`: an internal direct sum decomposition
-  satisfying the weight laws.
 
 ## Main results
 
-* `IsTypeOneGrading.submodule`, `IsTypeOneGrading.quotient`, `IsTypeOneGrading.prod`: homogeneous
-  `U_k`-submodules and quotients by homogeneous `U_k`-submodules of type-1 modules, and products
-  of two type-1 modules, are type-1, with the induced gradings.
-* `IsTypeOneGrading.ker_le_iSup_inf`, `IsTypeOneGrading.range_le_iSup_inf`: the kernel and the
-  image of a graded map of type-1 modules are homogeneous.
+* `SatisfiesWeightLaws.submodule`, `SatisfiesWeightLaws.quotient`, `SatisfiesWeightLaws.prod`:
+  homogeneous `U_k`-submodules and quotients by homogeneous `U_k`-submodules of type-1 modules,
+  and products of two type-1 modules, are type-1, for the gradings `InternalGrading.submodule`,
+  `InternalGrading.quotient` and `InternalGrading.prod`.
 
 ## References
 
 * G. Lusztig, *Quantum groups at roots of 1*, Geom. Dedicata 35 (1990), 89--113.
-* G. Lusztig, *Introduction to quantum groups*, Birkhäuser (1993), Chapter 3 and 31.1.3.
+* G. Lusztig, *Introduction to quantum groups*, Birkhäuser (1993), Chapters 3 and 31.
 -/
 
 public section
@@ -126,97 +122,42 @@ theorem SatisfiesWeightLaws.comap {w : X → Submodule k M} (h : SatisfiesWeight
   dividedE_smul_mem hm i r := by simpa using h.dividedE_smul_mem hm i r
   dividedF_smul_mem hm i r := by simpa using h.dividedF_smul_mem hm i r
 
-/-- The weight laws pass to products. -/
-theorem SatisfiesWeightLaws.prod {w : X → Submodule k M} {w' : X → Submodule k M'}
-    (h : SatisfiesWeightLaws D M w) (h' : SatisfiesWeightLaws D M' w') :
-    SatisfiesWeightLaws D (M × M') fun μ => (w μ).prod (w' μ) where
-  k_smul hm y := Prod.ext (h.k_smul hm.1 y) (h'.k_smul hm.2 y)
-  toralBinomial_smul hm y c n :=
-    Prod.ext (h.toralBinomial_smul hm.1 y c n) (h'.toralBinomial_smul hm.2 y c n)
-  simpleToralBinomial_smul hm i n :=
-    Prod.ext (h.simpleToralBinomial_smul hm.1 i n) (h'.simpleToralBinomial_smul hm.2 i n)
-  dividedE_smul_mem hm i r := ⟨h.dividedE_smul_mem hm.1 i r, h'.dividedE_smul_mem hm.2 i r⟩
-  dividedF_smul_mem hm i r := ⟨h.dividedF_smul_mem hm.1 i r, h'.dividedF_smul_mem hm.2 i r⟩
-
 variable [DecidableEq X]
 
-variable (D M) in
-/-- A type-1 grading of a `U_k`-module: an internal direct sum decomposition `M = ⊕ M_μ` into
-`k`-subspaces satisfying the weight laws. -/
-structure IsTypeOneGrading (w : X → Submodule k M) : Prop extends SatisfiesWeightLaws D M w where
-  isInternal : DirectSum.IsInternal w
+/-- The weight laws pass to products: if `M` and `M'` are type-1 for the gradings `G` and `H`,
+then `M × M'` is type-1 for the product grading `G.prod H`. -/
+theorem SatisfiesWeightLaws.prod {G : InternalGrading k M X} {H : InternalGrading k M' X}
+    (h : SatisfiesWeightLaws D M G.piece) (h' : SatisfiesWeightLaws D M' H.piece) :
+    SatisfiesWeightLaws D (M × M') (G.prod H).piece := by
+  rw [funext (InternalGrading.prod_piece G H)]
+  exact
+    { k_smul := fun hm y => Prod.ext (h.k_smul hm.1 y) (h'.k_smul hm.2 y)
+      toralBinomial_smul := fun hm y c n =>
+        Prod.ext (h.toralBinomial_smul hm.1 y c n) (h'.toralBinomial_smul hm.2 y c n)
+      simpleToralBinomial_smul := fun hm i n =>
+        Prod.ext (h.simpleToralBinomial_smul hm.1 i n) (h'.simpleToralBinomial_smul hm.2 i n)
+      dividedE_smul_mem := fun hm i r =>
+        ⟨h.dividedE_smul_mem hm.1 i r, h'.dividedE_smul_mem hm.2 i r⟩
+      dividedF_smul_mem := fun hm i r =>
+        ⟨h.dividedF_smul_mem hm.1 i r, h'.dividedF_smul_mem hm.2 i r⟩ }
 
-namespace IsTypeOneGrading
+/-- A homogeneous `U_k`-submodule `N` of a type-1 module is type-1, for the grading
+`G.submodule N hN` by the `N ∩ M_μ`. -/
+theorem SatisfiesWeightLaws.submodule {G : InternalGrading k M X}
+    (h : SatisfiesWeightLaws D M G.piece) (N : Submodule (IntegralFormBaseChange D k) M)
+    (hN : DirectSum.SetLike.IsHomogeneous G.piece N) :
+    SatisfiesWeightLaws D N (G.submodule N hN).piece := by
+  rw [funext (InternalGrading.submodule_piece G N hN)]
+  exact h.comap (M' := N) N.subtype N.injective_subtype
 
-variable {w : X → Submodule k M}
-
-theorem iSupIndep (h : IsTypeOneGrading D M w) : iSupIndep w :=
-  h.isInternal.submodule_iSupIndep
-
-theorem iSup_eq_top (h : IsTypeOneGrading D M w) : ⨆ μ, w μ = ⊤ :=
-  h.isInternal.submodule_iSup_eq_top
-
-/-- A `U_k`-submodule `N` of a type-1 module whose underlying subspace is homogeneous is a type-1
-module, graded by the `N ∩ M_μ`. -/
-theorem submodule (h : IsTypeOneGrading D M w)
-    (N : Submodule (IntegralFormBaseChange D k) M)
-    (hN : N.restrictScalars k ≤ ⨆ μ, N.restrictScalars k ⊓ w μ) :
-    IsTypeOneGrading D N fun μ => (w μ).comap (N.subtype.restrictScalars k) where
-  toSatisfiesWeightLaws := h.toSatisfiesWeightLaws.comap (M' := N) N.subtype N.injective_subtype
-  isInternal := by
-    -- `N.subtype.restrictScalars k` is `(N.restrictScalars k).subtype` on the same carrier `↥N`,
-    -- definitionally, so the traces on `N.restrictScalars k` are the traces on `N`.
-    refine (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
-      ⟨h.iSupIndep.comap_subtype (S := N.restrictScalars k), eq_top_iff.mpr fun x _ => ?_⟩
-    obtain ⟨y, hy, hyx⟩ : (x : M) ∈ (⨆ μ, (w μ).comap (N.subtype.restrictScalars k)).map
-        (N.subtype.restrictScalars k) := by
-      rw [Submodule.map_iSup]
-      simpa only [LinearMap.coe_restrictScalars, Submodule.map_comap_eq,
-        LinearMap.range_restrictScalars, Submodule.range_subtype, inf_comm] using hN x.property
-    rwa [Subtype.ext hyx] at hy
-
-/-- The quotient of a type-1 module by a `U_k`-submodule whose underlying subspace is homogeneous
-is a type-1 module, graded by the images of the `M_μ`. -/
-theorem quotient (h : IsTypeOneGrading D M w)
-    (N : Submodule (IntegralFormBaseChange D k) M)
-    (hN : N.restrictScalars k ≤ ⨆ μ, N.restrictScalars k ⊓ w μ) :
-    IsTypeOneGrading D (M ⧸ N) fun μ => (w μ).map (N.mkQ.restrictScalars k) where
-  toSatisfiesWeightLaws := h.toSatisfiesWeightLaws.map N.mkQ
-  isInternal := (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
-    ⟨h.iSupIndep.map_of_ker_inf_iSup_le _ (inf_le_left.trans (by
-        rwa [LinearMap.ker_restrictScalars, Submodule.ker_mkQ])), by
-      rw [← Submodule.map_iSup, h.iSup_eq_top, Submodule.map_top]
-      exact LinearMap.range_eq_top.mpr N.mkQ_surjective⟩
-
-/-- The product of two type-1 modules is a type-1 module, graded by the products `M_μ × M'_μ`. -/
-theorem prod (h : IsTypeOneGrading D M w) {w' : X → Submodule k M'}
-    (h' : IsTypeOneGrading D M' w') :
-    IsTypeOneGrading D (M × M') fun μ => (w μ).prod (w' μ) where
-  toSatisfiesWeightLaws := h.toSatisfiesWeightLaws.prod h'.toSatisfiesWeightLaws
-  isInternal := (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
-    ⟨h.iSupIndep.prod h'.iSupIndep, by
-      rw [iSup_prod_submodule, h.iSup_eq_top, h'.iSup_eq_top, Submodule.prod_top]⟩
-
-/-- The kernel of a graded map of type-1 modules is homogeneous. -/
-theorem ker_le_iSup_inf (h : IsTypeOneGrading D M w) {w' : X → Submodule k M'}
-    (h' : IsTypeOneGrading D M' w') (g : M →ₗ[IntegralFormBaseChange D k] M')
-    (hg : ∀ μ, ∀ m ∈ w μ, g m ∈ w' μ) :
-    (LinearMap.ker g).restrictScalars k ≤ ⨆ μ, (LinearMap.ker g).restrictScalars k ⊓ w μ := by
-  rw [← LinearMap.ker_restrictScalars]
-  exact (LinearMap.ker_eq_iSup_inf_of_map_le (g.restrictScalars k) h.iSup_eq_top h'.iSupIndep
-    fun μ => Submodule.map_le_iff_le_comap.mpr fun m hm => hg μ m hm).le
-
-/-- The image of a graded map of type-1 modules is homogeneous. -/
-theorem range_le_iSup_inf (h : IsTypeOneGrading D M w) {w' : X → Submodule k M'}
-    (g : M →ₗ[IntegralFormBaseChange D k] M') (hg : ∀ μ, ∀ m ∈ w μ, g m ∈ w' μ) :
-    (LinearMap.range g).restrictScalars k ≤
-      ⨆ μ, (LinearMap.range g).restrictScalars k ⊓ w' μ := by
-  rintro _ ⟨m, rfl⟩
-  refine Submodule.iSup_induction w (motive := fun m => g m ∈ _) (h.iSup_eq_top ▸ Submodule.mem_top)
-    (fun μ m hm => Submodule.mem_iSup_of_mem μ ⟨⟨m, rfl⟩, hg μ m hm⟩) (by simp)
-    (fun x y hx hy => by simpa using add_mem hx hy)
-
-end IsTypeOneGrading
+/-- The quotient of a type-1 module by a homogeneous `U_k`-submodule `N` is type-1, for the
+grading `G.quotient N hN` by the images of the `M_μ`. -/
+theorem SatisfiesWeightLaws.quotient {G : InternalGrading k M X}
+    (h : SatisfiesWeightLaws D M G.piece) (N : Submodule (IntegralFormBaseChange D k) M)
+    (hN : DirectSum.SetLike.IsHomogeneous G.piece N) :
+    SatisfiesWeightLaws D (M ⧸ N) (G.quotient N hN).piece := by
+  rw [funext (InternalGrading.quotient_piece G N hN)]
+  exact h.map N.mkQ
 
 end QuantizedEnvelopingAlgebra
 
