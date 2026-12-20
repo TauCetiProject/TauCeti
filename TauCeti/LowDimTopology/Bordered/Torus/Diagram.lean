@@ -488,7 +488,8 @@ left side, running from the point `1` to the point `3`, and the `β`-circle, the
 intervals of the boundary beside them are those of `solidTorus`. Its arcs continue those of
 `solidTorus` across the boundary
 (`TauCeti.BorderedHeegaardRegionSystem.isOppositeBoundary_dualSolidTorus_solidTorus`), and the
-meridians of the two solid tori, bounded by their `β`-circles, meet once in the glued surface. -/
+meridians of the two solid tori, bounded by their `β`-circles, meet once on the common boundary
+torus. -/
 def dualSolidTorus : BorderedHeegaardRegionSystem 1 4 (Fin 2) Empty Unit (Fin 2) where
   alpha _ := .inl 1
   beta _ := 0

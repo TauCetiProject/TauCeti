@@ -65,9 +65,10 @@ is a nonnegative periodic domain
 counterpart is the bounded model of `δ¹ x = ρ₁₂ ⊗ x` needed for the pairing of rank two in
 `TauCeti.LowDimTopology.Bordered.Torus.Pairing`.
 
-The same boundary data thus give closed diagrams with different hat homology, depending on how the
-second solid torus is attached. That the incidence data come from actual surfaces of genus two, and
-that the diagrams present the three-sphere and `S¹ × S²`, is geometric and not part of this file.
+The same boundary data thus give closed diagrams with different hat homology, depending on the
+meridian (`β`-circle) of the first solid-torus piece, that is, on its boundary parametrization. That
+the incidence data come from actual surfaces of genus two, and that the diagrams present the
+three-sphere and `S¹ × S²`, is geometric and not part of this file.
 
 ## Main definitions
 
@@ -94,8 +95,8 @@ that the diagrams present the three-sphere and `S¹ × S²`, is geometric and no
 
 * R. Lipshitz, P. Ozsváth and D. Thurston, *Bordered Heegaard Floer homology*, Mem. Amer. Math.
   Soc. **254** (2018), no. 1216, [arXiv:0810.0687](https://arxiv.org/abs/0810.0687), Section 4.1
-  (gluing bordered Heegaard diagrams and the admissibility of the glued diagram), Chapter 9 (the
-  pairing theorem) and Chapter 11 (solid tori).
+  (gluing bordered Heegaard diagrams), Lemma 4.33 (admissibility of the glued diagram), Chapter 9
+  (the pairing theorem) and Chapter 11 (solid tori).
 -/
 
 public section
