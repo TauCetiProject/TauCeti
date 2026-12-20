@@ -254,16 +254,7 @@ private theorem hasLaurentSeries_rescale_mulRight {m n : Type*} [Fintype m] [Fin
     (hX : HasLaurentSeriesOnAnnulus X a 0 0 ⊤) :
     HasLaurentSeriesOnAnnulus (fun z i j ↦ (Matrix.of (X ((q : ℂ) * z)) * B) i j)
       (fun k ↦ (q : ℂ) ^ k • B.mulRightCLM m (a k)) 0 0 ⊤ := by
-  refine hasLaurentSeriesOnAnnulus_of_hasSum fun z hz ↦ ?_
-  have hz0 : z ≠ 0 := by simpa using hz
-  have hqz : (q : ℂ) * z ∈ eball (0 : ℂ) ⊤ \ closedBall 0 0 := by
-    simp [Units.ne_zero q, hz0]
-  have hR := (hX.hasSum hqz).map (B.mulRightCLM m) (B.mulRightCLM m).continuous
-  have heq : B.mulRightCLM m (X ((q : ℂ) * z)) =
-      fun i j ↦ (Matrix.of (X ((q : ℂ) * z)) * B) i j := by
-    ext i j; simp
-  rw [← heq]
-  exact hR.congr_fun fun k ↦ by simp [mul_zpow, smul_smul, mul_comm ((q : ℂ) ^ k)]
+  simpa [blockCoeffCLM] using hasLaurentSeries_rescale_mul_sub_mul q 0 B X a hX
 
 private theorem hasLaurentSeries_pow_smul_mulLeft {m n : Type*} [Fintype m] [Fintype n]
     (A : Matrix m m ℂ) (d : ℕ) (X : ℂ → (m → n → ℂ)) (a : ℤ → (m → n → ℂ))
@@ -292,9 +283,7 @@ private theorem eq_zero_of_zpow_mul_rec {E : Type*} [NormedAddCommGroup E] [Norm
     | zero => simp
     | succ N ih =>
       have hqp : ‖(q : ℂ)‖ ^ (k + N * d + d) ≤ 1 := by
-        rw [show k + (N : ℤ) * d + d = ((k + N * d + d).toNat : ℤ) from
-          (Int.toNat_of_nonneg (by positivity)).symm, zpow_natCast]
-        exact pow_le_one₀ (norm_nonneg _) hq
+        exact zpow_le_one₀ (norm_pos_iff.mpr (Units.ne_zero q)) hq (by positivity)
       calc ‖a k‖ ≤ ‖T‖ ^ N * ‖a (k + N * d)‖ := ih
         _ = ‖T‖ ^ N * (‖(q : ℂ)‖ ^ (k + N * d + d) * ‖T (a (k + N * d + d))‖) := by
           rw [hrec (k + N * d), norm_smul, norm_zpow]
