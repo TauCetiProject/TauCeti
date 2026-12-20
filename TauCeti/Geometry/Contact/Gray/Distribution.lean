@@ -70,7 +70,9 @@ carried along a smooth reparametrization of time
 * `TauCeti.isContactDistributionFamily_restrict`: a time-dependent hyperplane field which is near
   every point of an open set `W` the kernel of a smooth family of contact forms on `M` restricts to
   a smooth family of contact structures on `W`; the restricted forms are its local defining
-  families (`TauCeti.isLocalContactFormFamily_restrict`).
+  families (`TauCeti.isLocalContactFormFamily_restrict`). On an open set of `M` itself, where the
+  forms are contact with kernels `ξ_t`, their restrictions are local defining families of `ξ`
+  (`TauCeti.isLocalContactFormFamily_mpullback_prodMap_subtypeVal`).
 * `TauCeti.IsContactDistributionFamily.contMDiff_distributionGrayVectorField`: the Gray vector
   field is smooth.
 * `TauCeti.IsLocalContactFormFamily.contMDiffAt_distributionGrayVectorField`,
@@ -238,6 +240,28 @@ theorem isLocalContactFormFamily_restrict {W : Opens M} {U : Opens W}
     Submodule.comap_mfderiv_subtype_val, Submodule.comap_mfderiv_subtype_val]
   -- The tangent spaces of `U`, `W` and `M` are the same, so this is the identity of `ξ t' z`.
   exact (Submodule.comap_mfderiv_subtype_val (U := U) (x := z) (ξ t' z)).symm
+
+/-- **Local defining families from forms on `M` contact on an open set.** Let `α` be a smooth
+family of one-forms on `M` whose slices are, at all times, contact at the points of an open set
+`U`, with kernels the hyperplanes `ξ_t` there. Then the restriction of `α` to `U` is a local
+defining family of `ξ` on `U`, near every time. -/
+theorem isLocalContactFormFamily_mpullback_prodMap_subtypeVal {U : Opens M}
+    {α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1}
+    (hα : ∀ t, ∀ y ∈ U,
+      IsContactFormAt (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val
+          y ∧
+        (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution
+          y = ξ t y)
+    (t₀ : ℝ) :
+    IsLocalContactFormFamily ξ U
+      (SmoothForm.mpullback (Prod.map id (Subtype.val : U → M))
+        (contMDiff_id.prodMap contMDiff_subtypeVal) α) t₀ := by
+  refine isLocalContactFormFamily_iff.2 (Eventually.of_forall fun t ↦ ?_)
+  rw [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal]
+  refine ⟨SmoothForm.isContactForm_iff_forall_isContactFormAt.2 fun z ↦
+    (SmoothForm.isContactFormAt_mpullback_subtype_val_iff _ z).2 (hα t z z.property).1,
+    fun z ↦ ?_⟩
+  rw [SmoothForm.kerDistribution_mpullback, (hα t z z.property).2]
 
 /-- **Restricting a time-dependent hyperplane field to an open set.** If near every point of an
 open set `W` the hyperplanes `ξ_t` are, at all times, the kernels of the slices of a smooth family
