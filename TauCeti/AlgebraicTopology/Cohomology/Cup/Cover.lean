@@ -51,8 +51,9 @@ points.
 * `TopCat.singularCohomology_list_prod_eq_zero_of_biUnion_eq_univ`: classes vanishing on the
   members of a finite open cover have zero product.
 * `TopCat.mul_eq_zero_of_singularCohomologyAlgHom_eq_zero`,
-  `TopCat.exists_singularCohomologyAlgHom_eq_mul`: a class vanishing off an open subset kills the
-  kernel and the cokernel of the restriction to it.
+  `TopCat.exists_singularCohomologyAlgHom_eq_mul`: for an open embedding `j : Y ⟶ X`, a class
+  vanishing on an open set `W` with `range j ∪ W = X` kills the kernel and the cokernel of the
+  restriction `j^*`.
 
 ## References
 
@@ -168,12 +169,12 @@ theorem singularCohomology_list_prod_eq_zero_of_biUnion_eq_univ {ι : Type*} {U 
     (singularCohomologyAlgHom_subtypeVal_list_prod_eq_zero hU hx hcover.ge)
   rwa [singularCohomologyAlgHom_id, AlgHom.id_apply] at h
 
-/-! ### Classes vanishing on the complement of an open subset -/
+/-! ### Classes vanishing on an open neighbourhood of the complement of an open subset -/
 
-/-- **A class vanishing on the rest of the space kills classes vanishing on an open subset.** Let
-`j : Y ⟶ X` be an open embedding and `W` an open set with `range j ∪ W = X`. If `e` vanishes on `W`
-and `x` has zero pullback `j^* x`, then `e * x = 0`. So `e` annihilates the kernel of the
-restriction `j^* : H*(X; k) → H*(Y; k)`. -/
+/-- **A class vanishing on an open neighbourhood of the complement of an open subset kills classes
+vanishing on that subset.** Let `j : Y ⟶ X` be an open embedding and `W` an open set with
+`range j ∪ W = X`. If `e` vanishes on `W` and `x` has zero pullback `j^* x`, then `e * x = 0`. So
+`e` annihilates the kernel of the restriction `j^* : H*(X; k) → H*(Y; k)`. -/
 theorem mul_eq_zero_of_singularCohomologyAlgHom_eq_zero (j : Y ⟶ X) (hj : IsOpenEmbedding j)
     {W : Set X} (hW : IsOpen W) (hcover : range j ∪ W = univ)
     {e x : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)}
@@ -189,11 +190,11 @@ theorem mul_eq_zero_of_singularCohomologyAlgHom_eq_zero (j : Y ⟶ X) (hj : IsOp
   exact singularCohomology_mul_eq_zero_of_union_eq_univ hW hj.isOpen_range
     (by rw [union_comm, hcover]) (hdeg he) (hdeg hx)
 
-/-- **Classes of an open subset extend after multiplication by a class vanishing on the rest.** Let
-`j : Y ⟶ X` be an open embedding and `W` an open set with `range j ∪ W = X`. If `e` vanishes on `W`,
-then for every class `z` of `Y` the product `j^* e * z` is the pullback `j^* y` of a class `y` of
-`X`. So multiplication by `j^* e` carries `H*(Y; k)` into the image of the restriction
-`j^* : H*(X; k) → H*(Y; k)`. -/
+/-- **Classes of an open subset extend after multiplication by a class vanishing on an open
+neighbourhood of its complement.** Let `j : Y ⟶ X` be an open embedding and `W` an open set with
+`range j ∪ W = X`. If `e` vanishes on `W`, then for every class `z` of `Y` the product `j^* e * z`
+is the pullback `j^* y` of a class `y` of `X`. So multiplication by `j^* e` carries `H*(Y; k)`
+into the image of the restriction `j^* : H*(X; k) → H*(Y; k)`. -/
 theorem exists_singularCohomologyAlgHom_eq_mul (j : Y ⟶ X) (hj : IsOpenEmbedding j)
     {W : Set X} (hW : IsOpen W) (hcover : range j ∪ W = univ)
     {e : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)}
