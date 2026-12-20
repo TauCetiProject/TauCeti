@@ -128,12 +128,9 @@ the system satisfied by `G Y`. The body is exposed so that its size is definitio
 
 /-- The entries of the gauge transform come from the twisted change of basis. -/
 theorem gauge_matrix_val (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) :
-    (A.gauge G).matrix.val = G.val.map σ * A.matrix.val * G⁻¹.val := by
-  rw [gauge_matrix]
-  erw [Units.val_mul, Units.val_mul, Units.coe_map, RingHom.coe_toMonoidHom,
-    RingHom.mapMatrix_apply]
-  -- Only the matrix size remains transported along gauge_size.
-  rfl
+    (A.gauge G).matrix.val = G.val.map σ * A.matrix.val * G⁻¹.val :=
+  -- Gauging preserves the size by definition, so no matrix transport remains.
+  (rfl)
 
 /-- An invertible matrix `G` is an isomorphism from a system to its gauge transform by `G`. -/
 def gaugeIso (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) : A ≅ A.gauge G :=

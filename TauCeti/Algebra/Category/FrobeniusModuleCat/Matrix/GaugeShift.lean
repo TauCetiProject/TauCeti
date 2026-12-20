@@ -40,9 +40,9 @@ theorem matrix_gauge_rightFactorGaugeGL {m : ℕ} (q : Kˣ) (M : Matrix (Fin m) 
       (rightFactorGaugeGL B)).matrix.val : Matrix (Fin m) (Fin m) (RatFunc K)) =
       (charmatrix ((q : K)⁻¹ • B) * M).map (algebraMap K[X] (RatFunc K)) := by
   have hinv : (((rightFactorGaugeGL B)⁻¹ : GL (Fin m) (RatFunc K)) :
-      Matrix (Fin m) (Fin m) (RatFunc K)) = (rightFactorGaugeRat B)⁻¹ :=
+      Matrix (Fin m) (Fin m) (RatFunc K)) = (rightFactorGaugeRatFunc B)⁻¹ :=
     by rw [Matrix.coe_units_inv, coe_rightFactorGaugeGL]
   rw [gauge_matrix_val, coe_rightFactorGaugeGL, hinv, hA]
-  exact map_rescale_rightFactorGaugeRat_mul_mul_inv q M B
+  exact map_rescale_rightFactorGaugeRatFunc_mul_mul_inv q M B
 
 end TauCeti.MatrixDifferenceSystem

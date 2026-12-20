@@ -129,17 +129,27 @@ theorem cartanExponents_eq_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ =
     fun ⟨ha, hga⟩ ↦ eq_of_monotone_of_mem_doubleCoset_diagGL_zpow hϖ hπ
       (monotone_cartanExponents g) ha (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g) hga⟩
 
+/-- A Cartan factorization using the canonical ordered exponents of `g`. -/
+theorem exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (g : GL (Fin n) K) :
+    ∃ x y : GL (Fin n) R, g = map (algebraMap R K) x *
+      GeneralLinearGroup.diagonal (fun i ↦ π ^ g.cartanExponents R i) * map (algebraMap R K) y := by
+  obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp
+    (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
+  exact ⟨x, y, hg⟩
+
 private theorem cartanExponents_mul_map_left_right (u v : GL (Fin n) R) (g : GL (Fin n) K) :
     (map (algebraMap R K) u * g * map (algebraMap R K) v).cartanExponents R =
       g.cartanExponents R := by
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   set a := g.cartanExponents R with ha_def
-  obtain ⟨x, hx, y, hy, hg⟩ := mem_doubleCoset.mp
-    (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
+  obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map hϖ hπ g
   rw [← ha_def] at hg
   refine (cartanExponents_eq_iff hϖ hπ _ _).mpr ⟨monotone_cartanExponents g,
-    mem_doubleCoset.mpr ⟨map (algebraMap R K) u * x, mul_mem ⟨u, rfl⟩ hx,
-      y * map (algebraMap R K) v, mul_mem hy ⟨v, rfl⟩, by rw [hg]; simp only [mul_assoc]⟩⟩
+    mem_doubleCoset.mpr ⟨map (algebraMap R K) u * map (algebraMap R K) x,
+      mul_mem ⟨u, rfl⟩ ⟨x, rfl⟩,
+      map (algebraMap R K) y * map (algebraMap R K) v, mul_mem ⟨y, rfl⟩ ⟨v, rfl⟩, by
+        rw [hg]; simp only [mul_assoc]⟩⟩
 
 /-- Left multiplication by an element of `GLₙ(R)` preserves the Cartan exponents. -/
 @[simp] theorem cartanExponents_mul_map_left (u : GL (Fin n) R) (g : GL (Fin n) K) :
@@ -169,12 +179,11 @@ theorem cartanExponents_scalar_zpow_mul (hϖ : Irreducible ϖ) (hπ : algebraMap
   have hvec : (scalar (Fin n) (π ^ m) * g).cartanExponents R =
       fun j ↦ g.cartanExponents R j + m := by
     set a := g.cartanExponents R with ha_def
-    obtain ⟨x, hx, y, hy, hg⟩ := mem_doubleCoset.mp
-      (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
+    obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map hϖ hπ g
     rw [← ha_def] at hg
     refine (cartanExponents_eq_iff hϖ hπ _ _).mpr
       ⟨fun _ _ hj ↦ Int.add_le_add_right (monotone_cartanExponents g hj) m,
-        mem_doubleCoset.mpr ⟨x, hx, y, hy, ?_⟩⟩
+        mem_doubleCoset.mpr ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, ?_⟩⟩
     rw [hg, diagGL_zpow_add_const a m, ← mul_assoc, ← mul_assoc, scalar_commute]
     simp only [mul_assoc]
   exact congrFun hvec i
@@ -204,8 +213,7 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
       ∀ i j, (g : Matrix (Fin n) (Fin n) K) i j ∈ Set.range (algebraMap R K) := by
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   set a := g.cartanExponents R with ha_def
-  obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp
-    (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
+  obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map hϖ hπ g
   rw [← ha_def] at hg
   refine ⟨fun hnn i j ↦ ?_, fun hent i ↦ nonneg_of_diagonal_zpow_of_mem_range hent hϖ hπ hg i⟩
   let D : Matrix (Fin n) (Fin n) R := Matrix.diagonal fun k ↦ ϖ ^ (a k).toNat
@@ -224,8 +232,7 @@ theorem cartanExponents_inv (g : GL (Fin n) K) (i : Fin n) :
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   set a := g.cartanExponents R with ha_def
   have hvec : g⁻¹.cartanExponents R = fun j ↦ -a (Fin.rev j) := by
-    obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp
-      (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
+    obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map hϖ hπ g
     rw [← ha_def] at hg
     have hdinv : (GeneralLinearGroup.diagonal fun j ↦ π ^ a j)⁻¹ =
         GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j) := by
@@ -253,8 +260,7 @@ theorem exists_unit_det_eq_mul_zpow_sum_cartanExponents (hϖ : Irreducible ϖ)
     ∃ u : Rˣ, (g : Matrix (Fin n) (Fin n) K).det =
       algebraMap R K u * (π : K) ^ (∑ i, g.cartanExponents R i) := by
   set a := g.cartanExponents R with ha_def
-  obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp
-    (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
+  obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map hϖ hπ g
   rw [← ha_def] at hg
   refine ⟨det x * det y, ?_⟩
   have hprod := Finset.prod_zpow_eq_zpow_sum_of_isUnit Finset.univ π.isUnit a
