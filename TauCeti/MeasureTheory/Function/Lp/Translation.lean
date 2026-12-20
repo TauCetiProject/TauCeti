@@ -76,8 +76,9 @@ for a `C¹` function, and needs no integrability of the function itself.
   the average increment.
 * `MeasureTheory.MemLp.comp_add_right_restrict_of_mapsTo`: translation preserves `Lᵖ` on a smaller
   domain whose translate stays in the original domain.
-* `Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo`: the same for almost everywhere
-  equality.
+* `MeasureTheory.AEStronglyMeasurable.comp_add_right_restrict_of_mapsTo`,
+  `Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo`: the same for almost everywhere strong
+  measurability and almost everywhere equality.
 * `MeasureTheory.tendsto_measure_preimage_add_right_symmDiff_nhds_zero`: a set of finite measure
   moves continuously in measure under translation.
 * `MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub`: translation increments of the
@@ -343,6 +344,16 @@ theorem comp_add_right_restrict_of_mapsTo [TopologicalSpace F] [ContinuousENorm 
     {Omega V : Set E} {h : E} {f : E → F}
     (hf : MemLp f p (mu.restrict Omega)) (hVO : MapsTo (· + h) V Omega) :
     MemLp (fun x => f (x + h)) p (mu.restrict V) :=
+  (hf.comp_measurePreserving ((measurePreserving_add_right mu h).restrict_preimage_emb
+    (measurableEmbedding_addRight h) Omega)).mono_measure
+    (Measure.restrict_mono_set mu hVO.subset_preimage)
+
+/-- Almost everywhere strong measurability survives translation on any set whose translate lies
+in the original domain. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.comp_add_right_restrict_of_mapsTo
+    [TopologicalSpace F] {Omega V : Set E} {h : E} {f : E → F}
+    (hf : AEStronglyMeasurable f (mu.restrict Omega)) (hVO : MapsTo (· + h) V Omega) :
+    AEStronglyMeasurable (fun x => f (x + h)) (mu.restrict V) :=
   (hf.comp_measurePreserving ((measurePreserving_add_right mu h).restrict_preimage_emb
     (measurableEmbedding_addRight h) Omega)).mono_measure
     (Measure.restrict_mono_set mu hVO.subset_preimage)
