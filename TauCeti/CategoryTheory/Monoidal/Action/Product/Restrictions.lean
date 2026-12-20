@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 /- AI assistance: aided by Muse Spark and Codex -/
-public import TauCeti.CategoryTheory.Monoidal.Action.ProductCommuteCoherence
+public import TauCeti.CategoryTheory.Monoidal.Action.Product.Commute.Coherence
 public import TauCeti.CategoryTheory.Monoidal.Opposite
 public import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 /-! # Native restrictions of a product monoidal action
