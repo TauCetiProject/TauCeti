@@ -12,6 +12,9 @@ public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 /-!
 # Enough injectives for comodules over a flat coalgebra
 
+Over a commutative semiring, `TauCeti.ComoduleCat.retractCofree` exhibits an injective
+comodule as a retract of its cofree comodule without a flatness assumption.
+
 Over a commutative ring, the category of comodules over a flat coalgebra has enough
 injectives. The exact faithful forgetful functor has the cofree functor as right adjoint.
 Consequently a cofree comodule on an injective module is injective, and an injective
@@ -28,13 +31,37 @@ open CategoryTheory
 
 namespace TauCeti.ComoduleCat
 
-universe u v w
+universe u v w y
+
+section CofreeRetract
+
+variable {k : Type u} [CommSemiring k]
+variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
+
+attribute [local instance] TauCeti.Comodule.cofree
+
+/-- The coaction of an injective comodule splits over any commutative semiring. -/
+noncomputable def retractCofree (V : ComoduleCat.{u, v, max v y} k C) [Injective V] :
+    Retract V (cofree k C V) := by
+  let η : V ⟶ cofree k C V :=
+    ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V)
+  have : Mono η := ConcreteCategory.mono_of_injective η
+    (Comodule.coact_injective (R := k) (C := C) (M := V))
+  exact ⟨η, Injective.factorThru (𝟙 V) η, Injective.comp_factorThru _ _⟩
+
+@[simp]
+theorem retractCofree_i (V : ComoduleCat.{u, v, max v y} k C) [Injective V] :
+    (retractCofree.{u, v, y} V).i =
+      ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V) := (rfl)
+
+end CofreeRetract
+
 
 variable (R : Type u) (C : Type v) [CommRing R]
   [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
 
 /-- A cofree comodule on an injective module is injective when the coalgebra is flat. -/
-instance (M : ModuleCat.{max v w} R) [Injective M] :
+instance injective_cofree (M : ModuleCat.{max v w} R) [Injective M] :
     Injective (cofree R C M) :=
   Injective.injective_of_adjoint (cofreeAdjunction R C) M
 
