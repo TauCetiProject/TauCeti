@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.ODE.PeriodicAveraging.Limit
-import TauCeti.Analysis.SpecialFunctions.Integrals.CosinePower
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.ExpCos
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 import TauCeti.MeasureTheory.Measure.Prod
@@ -55,62 +55,6 @@ open MeasureTheory ProbabilityTheory Filter Topology Set TauCeti.Probability
 open scoped ENNReal NNReal Real
 
 namespace TauCeti
-
-/-! ### Time averages of `exp (-c (1 - cos (t x)))` -/
-
-/-- For a probability measure `ρ` with no atom at `0`, the averages over `t ∈ [0, T]` of
-`∫ exp (-c (1 - cos (t x))) dρ(x)` tend to the period average of `exp (-c (1 - cos u))`. -/
-private theorem tendsto_average_integral_exp_neg_mul_one_sub_cos (ρ : Measure ℝ)
-    [IsProbabilityMeasure ρ] (hρ : ρ {0} = 0) (c : ℝ) :
-    Tendsto (fun T : ℝ ↦ T⁻¹ * ∫ t in (0 : ℝ)..T, ∫ x, Real.exp (-(c * (1 - Real.cos (t * x)))) ∂ρ)
-      atTop (𝓝 ((2 * π)⁻¹ * ∫ u in (0 : ℝ)..2 * π, Real.exp (-(c * (1 - Real.cos u))))) := by
-  have hbound (t x : ℝ) : ‖Real.exp (-(c * (1 - Real.cos (t * x))))‖ ≤
-      Real.exp (|c| * 2) := by
-    rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_exp]
-    refine (neg_le_abs _).trans ((abs_mul _ _).trans_le ?_)
-    gcongr
-    exact abs_le.2
-      ⟨by linarith [Real.cos_le_one (t * x)], by linarith [Real.neg_one_le_cos (t * x)]⟩
-  -- By Fubini the average is the integral against `ρ` of the averages at fixed `x`.
-  have hswap (T : ℝ) :
-      T⁻¹ * ∫ t in (0 : ℝ)..T, ∫ x, Real.exp (-(c * (1 - Real.cos (t * x)))) ∂ρ =
-        ∫ x, T⁻¹ • (∫ t in (0 : ℝ)..T, Real.exp (-(c * (1 - Real.cos (t * x))))) ∂ρ := by
-    have : IsFiniteMeasure (volume.restrict (uIoc 0 T)) := by rw [uIoc]; infer_instance
-    have hcont : Continuous fun p : ℝ × ℝ ↦ Real.exp (-(c * (1 - Real.cos (p.1 * p.2)))) := by
-      fun_prop
-    rw [integral_smul, smul_eq_mul, intervalIntegral_integral_swap]
-    exact Integrable.of_bound hcont.aestronglyMeasurable _ (ae_of_all _ fun p ↦ hbound p.1 p.2)
-  simp_rw [hswap]
-  have hconst (m : ℝ) : ∫ _, m ∂ρ = m := by simp
-  rw [← hconst ((2 * π)⁻¹ * _)]
-  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ Real.exp (|c| * 2)) ?_ ?_
-    (integrable_const _) ?_
-  · exact Eventually.of_forall fun T ↦
-      (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (f := fun x t ↦ Real.exp (-(c * (1 - Real.cos (t * x))))) (by fun_prop) 0
-        T).aestronglyMeasurable.const_smul T⁻¹
-  · filter_upwards [eventually_gt_atTop 0] with T hT
-    refine ae_of_all _ fun x ↦ ?_
-    rw [norm_smul, norm_inv, Real.norm_of_nonneg hT.le, inv_mul_le_iff₀' hT]
-    simpa [abs_of_pos hT] using
-      intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := T) fun t _ ↦ hbound t x
-  · filter_upwards [compl_mem_ae_iff.2 hρ] with x hx
-    -- At fixed `x ≠ 0` the integrand has period `2 π / x`; rescale the period to `2 π`.
-    have hper : Function.Periodic (fun t ↦ Real.exp (-(c * (1 - Real.cos (t * x)))))
-        (2 * π / x) := fun t ↦ by
-      simp only [add_mul, div_mul_cancel₀ _ hx, Real.cos_add_two_pi]
-    have hx₀ : x ≠ 0 := mem_compl_singleton_iff.1 hx
-    have hlim : (2 * π / x)⁻¹ •
-          ∫ t in (0 : ℝ)..2 * π / x, Real.exp (-(c * (1 - Real.cos (t * x)))) =
-        (2 * π)⁻¹ * ∫ u in (0 : ℝ)..2 * π, Real.exp (-(c * (1 - Real.cos u))) := by
-      rw [intervalIntegral.integral_comp_mul_right (fun u ↦ Real.exp (-(c * (1 - Real.cos u)))) hx₀,
-        zero_mul, div_mul_cancel₀ _ hx₀, smul_eq_mul, smul_eq_mul]
-      field_simp
-    rw [← hlim]
-    have h := (hper.tendstoUniformly_intervalAverage
-      (div_ne_zero Real.two_pi_pos.ne' hx₀)).tendsto_at 0
-    simpa only [zero_add, interval_average_eq, sub_zero, PeriodicAveraging.mean_eq_smul_integral]
-      using h
 
 namespace HasLevyTriplet
 
@@ -234,9 +178,12 @@ theorem measure_singleton_eq_zero_of_levyMeasure_univ_eq_top (h : HasLevyTriplet
   have := cond_isProbabilityMeasure_of_finite hA₀ hA
   have hzero : cond T.levyMeasure (A n) {0} = 0 :=
     cond_absolutelyContinuous T.measure_zero
-  refine le_of_tendsto_of_tendsto (tendsto_average_norm_charFun_sq μ)
-    (tendsto_average_integral_exp_neg_mul_one_sub_cos _ hzero
-      (2 * T.levyMeasure.real (A n))) ?_
+  have hp : Function.Periodic (fun u ↦
+      Real.exp (-(2 * T.levyMeasure.real (A n) * (1 - Real.cos u)))) (2 * π) :=
+    fun u ↦ by simp only [Real.cos_add_two_pi]
+  have havg := hp.tendsto_mean_integral_mul Real.two_pi_pos.ne' (by fun_prop) hzero
+  simp only [PeriodicAveraging.mean_eq_smul_integral, smul_eq_mul] at havg
+  refine le_of_tendsto_of_tendsto (tendsto_average_norm_charFun_sq μ) havg ?_
   filter_upwards [eventually_gt_atTop 0] with R hR
   refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hR.le)
   refine intervalIntegral.integral_mono_on hR.le (Continuous.intervalIntegrable (by fun_prop) _ _)
