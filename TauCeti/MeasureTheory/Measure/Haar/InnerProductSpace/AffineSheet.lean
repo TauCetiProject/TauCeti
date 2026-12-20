@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 A measure invariant under translations along a plane has Haar horizontal marginal
 on each compact normal strip. If the normal projection of a point lies in the
-interior of the strip, and every positive-radius ball about that point has mass
+interior of the strip, and arbitrarily small positive-radius balls about that point have mass
 at least the volume of a ball of the same radius in the plane, the marginal
 dominates the volume of the plane. Two separated strips would force global growth
 at least twice that of the plane. The argument applies to any locally finite measure with horizontal
@@ -76,19 +76,21 @@ theorem exists_map_restrict_preimage_orthogonalProjectionOnto_eq_smul_volume (S 
   exact ⟨ν.addHaarScalarFactor volume, ν.isAddLeftInvariant_eq_smul volume⟩
 
 /-- If the normal projection of `x` lies in the interior of a compact normal strip, and
-`μ (ball x ε)` is at least the plane volume of a radius-`ε` ball for every `ε > 0`, then the
-horizontal marginal on that strip dominates the volume of the plane. -/
+`μ (ball x ε)` is at least the plane volume of a radius-`ε` ball for arbitrarily small
+`ε > 0`, then the horizontal marginal on that strip dominates the volume of the plane. -/
 theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass (S : Submodule ℝ V)
     (μ : Measure V) [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {D : Set Sᗮ} (hD : IsCompact D)
     {x : V} (hx : Sᗮ.orthogonalProjectionOnto x ∈ interior D)
-    (hlower : ∀ ε > 0, (volume : Measure S) (ball (0 : S) ε) ≤ μ (ball x ε)) :
+    (hlower : ∃ᶠ ε in 𝓝[>] 0, (volume : Measure S) (ball (0 : S) ε) ≤ μ (ball x ε)) :
     (volume : Measure S) ≤ (μ.restrict (Sᗮ.orthogonalProjectionOnto ⁻¹' D)).map
       S.orthogonalProjectionOnto := by
   let p := S.orthogonalProjectionOnto
   let q := Sᗮ.orthogonalProjectionOnto
   obtain ⟨c, hc⟩ := exists_map_restrict_preimage_orthogonalProjectionOnto_eq_smul_volume S μ hμ hD
-  obtain ⟨ε, hε, hεD⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx)
+  obtain ⟨δ, hδ, hδD⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx)
+  obtain ⟨ε, hlower, hε, hεδ⟩ := (hlower.and_eventually (Ioo_mem_nhdsGT hδ)).exists
+  have hεD : ball (q x) ε ⊆ D := (ball_subset_ball hεδ.le).trans hδD
   have hproj (T : Submodule ℝ V) (z : V) :
       dist (T.orthogonalProjectionOnto z) (T.orthogonalProjectionOnto x) ≤ dist z x := by
     simpa only [NNReal.coe_one, one_mul] using
@@ -100,7 +102,7 @@ theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass (S
   have hv : (volume : Measure S) (ball (p x) ε) ≤ c * volume (ball (p x) ε) := by
     calc
       _ = volume (ball (0 : S) ε) := Measure.addHaar_ball_center volume _ _
-      _ ≤ μ (ball x ε) := hlower ε hε
+      _ ≤ μ (ball x ε) := hlower
       _ ≤ μ (p ⁻¹' ball (p x) ε ∩ q ⁻¹' D) := measure_mono hsub
       _ = c * volume (ball (p x) ε) := by
         rw [← Measure.restrict_apply (p.continuous.measurable measurableSet_ball),
@@ -153,16 +155,16 @@ private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) (μ : M
         (S.preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball hEB)
     _ ≤ _ := hupper _ (add_pos_of_pos_of_nonneg hR hB)
 
-/-- If an invariant measure has mass at least the plane ball volume at every positive radius
-about each of two points, their normal projections coincide whenever the mass of every
-positive-radius ball about the origin is bounded by a fixed coefficient below two times the
-plane ball volume. -/
+/-- If an invariant measure has mass at least the plane ball volume at arbitrarily small
+positive radii about each of two points, their normal projections coincide whenever the mass
+of every positive-radius ball about the origin is bounded by a fixed coefficient below two
+times the plane ball volume. -/
 theorem orthogonalProjectionOnto_eq_of_ball_mass_of_growth_lt_two (S : Submodule ℝ V)
     (μ : Measure V) [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {m : ℝ} (hm₀ : 0 ≤ m) (hm : m < 2)
     (hupper : ∀ R > 0, μ (ball (0 : V) R) ≤ ENNReal.ofReal m * volume (ball (0 : S) R))
-    {x y : V} (hx : ∀ ε > 0, volume (ball (0 : S) ε) ≤ μ (ball x ε))
-    (hy : ∀ ε > 0, volume (ball (0 : S) ε) ≤ μ (ball y ε)) :
+    {x y : V} (hx : ∃ᶠ ε in 𝓝[>] 0, volume (ball (0 : S) ε) ≤ μ (ball x ε))
+    (hy : ∃ᶠ ε in 𝓝[>] 0, volume (ball (0 : S) ε) ≤ μ (ball y ε)) :
     Sᗮ.orthogonalProjectionOnto x = Sᗮ.orthogonalProjectionOnto y := by
   by_contra hxy
   -- Separate the two normal projections by disjoint compact balls.
@@ -183,11 +185,13 @@ theorem orthogonalProjectionOnto_eq_of_ball_mass_of_growth_lt_two (S : Submodule
   have hfit (z : Sᗮ) (hz : ‖z‖ ≤ max ‖q x‖ ‖q y‖) : closedBall z ε ⊆ closedBall 0 B :=
     closedBall_subset_closedBall' (by
       simpa only [B, dist_zero_right, add_comm] using add_le_add_right hz ε)
-  -- The all-radius lower bounds supply one copy of horizontal volume in each strip.
+  -- The small-radius lower bounds supply one copy of horizontal volume in each strip.
   have hxD : q x ∈ interior D := ball_subset_interior_closedBall (mem_ball_self hε)
   have hyE : q y ∈ interior E := ball_subset_interior_closedBall (mem_ball_self hε)
-  have hlowD := S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass μ hμ hD hxD hx
-  have hlowE := S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass μ hμ hE hyE hy
+  have hlowD :=
+    S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass μ hμ hD hxD hx
+  have hlowE :=
+    S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass μ hμ hE hyE hy
   exact not_disjoint_of_ball_growth_lt_two S μ hE.measurableSet hdis hB
     (hfit (q x) (le_max_left ..)) (hfit (q y) (le_max_right ..)) hlowD hlowE hm₀ hm hupper
 
