@@ -756,8 +756,10 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnds_le (ω : S
   -- Each term `λ⁻¹ 1_N Φ_q` has `L²` norm at most `2 c_q e^{-κ R}`.
   have hG (q : Puncture) := memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator q (hΦ q).1 (hΦ q).2
     EventuallyEq.rfl
-  exact memLp_and_toReal_eLpNorm_le_of_ae_eq_sum hae fun q ↦
-    ⟨(hG q).1, (hG q).2.trans_eq (by ring)⟩
+  refine (memLp_and_toReal_eLpNorm_le_of_ae_eq_sum hae (fun q _ ↦ (hG q).1)
+    fun q _ ↦ (hG q).2).imp_right fun h ↦ h.trans_eq ?_
+  rw [Finset.sum_mul]
+  exact Finset.sum_congr rfl fun q _ ↦ by ring
 
 /-- **The capped pre-gluing error in `Lᵖ` of the cylindrical metric.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnds_le`, for every
@@ -842,8 +844,10 @@ theorem exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueE
           (endBandCoord q z) := by
     filter_upwards [hae'] with z hz
     rw [hz, Finset.sum_apply, Finset.sum_apply, Finset.smul_sum]
-  exact memLp_and_toReal_eLpNorm_le_of_ae_eq_sum hsum fun q ↦
-    ⟨(hG q).1, (hG q).2.trans_eq (by ring)⟩
+  refine (memLp_and_toReal_eLpNorm_le_of_ae_eq_sum hsum (fun q _ ↦ (hG q).1)
+    fun q _ ↦ (hG q).2).imp_right fun h ↦ h.trans_eq ?_
+  rw [Finset.sum_mul]
+  exact Finset.sum_congr rfl fun q _ ↦ by ring
 
 end SymplecticForm
 

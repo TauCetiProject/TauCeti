@@ -96,15 +96,14 @@ theorem eLpNorm_sum_norm_le {β : Type*} (s : Finset β) {f : β → α → E}
   exact (eLpNorm_sum_le Fact.out).trans_eq
     (Finset.sum_congr rfl fun i hi ↦ eLpNorm_norm (f i) (hf i hi))
 
-/-- If `f` is almost everywhere a finite sum `∑ i, g i` of functions in `Lᵖ`, `1 ≤ p`, with
-`‖g i‖_p ≤ b i * e`, then `f` is in `Lᵖ` with `‖f‖_p ≤ (∑ i, b i) * e`. -/
-theorem memLp_and_toReal_eLpNorm_le_of_ae_eq_sum {β : Type*} [Fintype β] {f : α → E}
-    {g : β → α → E} (hfg : f =ᵐ[μ] ∑ i, g i) {b : β → ℝ} {e : ℝ}
-    (hg : ∀ i, MemLp (g i) p μ ∧ (eLpNorm (g i) p μ).toReal ≤ b i * e) :
-    MemLp f p μ ∧ (eLpNorm f p μ).toReal ≤ (∑ i, b i) * e := by
-  refine ⟨(memLp_finsetSum' _ fun i _ ↦ (hg i).1).ae_eq hfg.symm, ?_⟩
-  rw [eLpNorm_congr_ae hfg, Finset.sum_mul]
-  exact (lpNorm_sum_le (fun i _ ↦ (hg i).1) Fact.out).trans
-    (Finset.sum_le_sum fun i _ ↦ (hg i).2)
+/-- If `f` is almost everywhere a finite sum `∑ i ∈ s, g i` of functions in `Lᵖ`, `1 ≤ p`, with
+`‖g i‖_p ≤ b i`, then `f` is in `Lᵖ` with `‖f‖_p ≤ ∑ i ∈ s, b i`. -/
+theorem memLp_and_toReal_eLpNorm_le_of_ae_eq_sum {β : Type*} {s : Finset β} {f : α → E}
+    {g : β → α → E} (hfg : f =ᵐ[μ] ∑ i ∈ s, g i) (hg : ∀ i ∈ s, MemLp (g i) p μ) {b : β → ℝ}
+    (hb : ∀ i ∈ s, (eLpNorm (g i) p μ).toReal ≤ b i) :
+    MemLp f p μ ∧ (eLpNorm f p μ).toReal ≤ ∑ i ∈ s, b i := by
+  refine ⟨(memLp_finsetSum' s hg).ae_eq hfg.symm, ?_⟩
+  rw [eLpNorm_congr_ae hfg]
+  exact (lpNorm_sum_le hg Fact.out).trans (Finset.sum_le_sum hb)
 
 end TauCeti
