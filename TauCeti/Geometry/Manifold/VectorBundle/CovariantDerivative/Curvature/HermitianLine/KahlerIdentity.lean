@@ -14,7 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.AlternatingForm
 import TauCeti.Geometry.Manifold.DeRham.Harmonic
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
-import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
+import TauCeti.Geometry.Manifold.Riemannian.CoulombGauge
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Symplectic.Complex.HilbertSchmidt
 
@@ -31,7 +31,8 @@ with real curvature form `f`, so that `R(a, b) = f(a, b) J` and `i F_∇ = -f`
 
 (`CovariantDerivative.IsHermitianLine.`
 `mextDeriv_apply_eq_two_mul_inner_add_lineCurvatureForm_mul`), by metric compatibility, `∇J = 0`
-and the definition of the curvature. Where `|α| = 1` the first term vanishes and this is `f = dθ`
+and the definition of the curvature. On an open set where `|α| = 1`, `∇α` is a multiple of `J α`,
+so the first term vanishes and `f = dθ` there
 (`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_mextDeriv`).
 
 Now let `M` carry a Riemannian metric and an orthogonal almost complex structure `j`, with Kähler
@@ -242,9 +243,8 @@ theorem integral_innerCovariantDerivative_add_integral_eq_two_mul_integral [Comp
   have hint {g : M → ℝ} (hg : Continuous g) : Integrable g (riemannianVolume I M) :=
     hg.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   -- `∫ d*a = 0`.
-  have h0 : ∫ x, δ.val x 0 ∂riemannianVolume I M = 0 := by
-    rw [← integralTopForm_smul_riemannianVolumeForm o hδ (HasCompactSupport.of_compactSpace _)]
-    exact SmoothForm.integralTopForm_codifferential_smul_riemannianVolumeForm_eq_zero o _ (by simp)
+  have h0 : ∫ x, δ.val x 0 ∂riemannianVolume I M = 0 :=
+    SmoothForm.integral_codifferential_eq_zero o _ (by simp)
   rw [hD, integral_div,
     integral_add (f := fun x ↦ A x + C x) ((hint hA).add (hint hC)) (hint hδ),
     integral_add (hint hA) (hint hC), h0]
