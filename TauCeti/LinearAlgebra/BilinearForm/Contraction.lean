@@ -74,7 +74,7 @@ section
 variable {R H I J W : Type*} [Field R] [AddCommGroup H] [Module R H]
 
 /-- A finite identity contraction evaluates any symmetric bilinear map as twice its finite sum. -/
-theorem sum_symmetric_bilinear_of_contraction [AddCommGroup W] [Module R W]
+theorem sum_apply_dualBasis_eq_two_smul_sum_of_contraction [AddCommGroup W] [Module R W]
     [Fintype J] [DecidableEq J]
     (B : LinearMap.BilinForm R H) (hn : B.Nondegenerate) (basis : Basis J R H)
     (f : H →ₗ[R] H →ₗ[R] W) (hf : ∀ x y, f x y = f y x)

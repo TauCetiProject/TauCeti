@@ -358,6 +358,16 @@ theorem signedWeightPiece_eq_bot_of_neg
   exact LinearMap.ker_eq_bot_of_injective
     (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)).injective
 
+/-- Signed creation-weight grading is independent of the chosen basis of the current module. -/
+theorem signedWeightPiece_eq_signedWeightPiece {κ : Type*}
+    (b : Module.Basis ι R H) (b' : Module.Basis κ R H) (d : ℤ) :
+    signedWeightPiece b d = signedWeightPiece b' d := by
+  by_cases hd : d < 0
+  · rw [signedWeightPiece_eq_bot_of_neg b hd, signedWeightPiece_eq_bot_of_neg b' hd]
+  · lift d to ℕ using le_of_not_gt hd
+    rw [signedWeightPiece_natCast, signedWeightPiece_natCast]
+    exact weightPiece_eq_weightPiece b b' d
+
 /-- The annihilation mode at index j lowers signed creation weight by j + 1. -/
 theorem annihilation_mem_signedWeightPiece
     (b : Module.Basis ι R H) (B : LinearMap.BilinForm R H)
@@ -441,7 +451,7 @@ theorem equivMvPolynomial_degreeDerivation (b : Module.Basis I R H)
   simpa only [Derivation.conjAlgEquiv_apply, AlgEquiv.symm_apply_apply] using h
 
 /-- The native Euler operator acts by the actual weight on every existing Fock weight piece. -/
-theorem degreeDerivation_of_mem_weightPiece (b : Module.Basis I R H) {d : ℕ}
+theorem degreeDerivation_apply_of_mem_weightPiece (b : Module.Basis I R H) {d : ℕ}
     {p : HeisenbergFockSpace R H} (hp : p ∈ weightPiece b d) : degreeDerivation p = d • p := by
   apply (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)).injective
   rw [equivMvPolynomial_degreeDerivation, map_nsmul]

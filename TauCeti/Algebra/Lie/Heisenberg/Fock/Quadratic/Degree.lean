@@ -64,7 +64,7 @@ theorem ncoeff_one_formalVertexAxioms_field_finiteQuadraticState_apply_of_mem_we
       (finiteQuadraticState s c a b))[[1]]) p = d • p := by
   rw [ncoeff_one_formalVertexAxioms_field_finiteQuadraticState B hB s c a b hc,
     Derivation.coeFn_coe]
-  exact degreeDerivation_of_mem_weightPiece basis hp
+  exact degreeDerivation_apply_of_mem_weightPiece basis hp
 
 /-- The true quadratic mode has the required action on every signed Fock weight piece. -/
 theorem ncoeff_one_formalVertexAxioms_field_finiteQuadraticState_apply_of_mem_signedWeightPiece

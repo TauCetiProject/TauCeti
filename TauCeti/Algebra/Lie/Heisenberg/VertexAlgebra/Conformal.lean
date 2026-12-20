@@ -21,8 +21,10 @@ degree action for the existing reconstructed Fock vertex algebra. The resulting
 CFT-type object retains all state fields and the actual signed creation-weight
 pieces. For a finite-dimensional generator module with symmetric nondegenerate
 form, the half basis/dual-basis contraction yields the intrinsic Gram state and
-central charge equal to the generator rank. Changing the basis gives the same
-normalized vertex operator algebra.
+central charge equal to the generator rank. The constructors choose no caller
+basis. The grading projections `finiteContractionCFT_grading` and
+`cftTypeVertexAxioms_grading` identify their grading with `signedWeightPiece basis`
+for every comparison basis.
 
 The rank-one complex normalization is compared with Kac, arXiv:1512.00821v2,
 Example 4.3 and Proposition 4.6, page 27, and Frenkel,
@@ -123,11 +125,7 @@ theorem finiteContractionCFT_grading (basis : Module.Basis I R H)
   let := moduleFinite_of_contraction B s c a b hc
   unfold finiteContractionCFT
   rw [ofGraded_grading]
-  by_cases hd : d < 0
-  · rw [signedWeightPiece_eq_bot_of_neg _ hd, signedWeightPiece_eq_bot_of_neg _ hd]
-  · lift d to ℕ using le_of_not_gt hd
-    rw [signedWeightPiece_natCast, signedWeightPiece_natCast]
-    exact weightPiece_eq_weightPiece _ _ d
+  exact signedWeightPiece_eq_signedWeightPiece _ _ d
 
 end TauCeti.HeisenbergFockSpace
 

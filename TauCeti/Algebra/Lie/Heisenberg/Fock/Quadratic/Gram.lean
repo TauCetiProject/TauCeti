@@ -15,8 +15,9 @@ public import TauCeti.LinearAlgebra.BilinearForm.Contraction
 
 For a symmetric form over a field with two nonzero, a finite identity contraction
 identifies its weighted quadratic Fock state with the existing basis-independent
-Gram state. The contraction supplies finite generation and nondegeneracy; the
-proof reuses the existing quadratic-state sum over a basis and its dual basis.
+Gram state. The caller supplies `[Module.Finite R H]`, while the contraction
+supplies nondegeneracy. The proof reuses the existing quadratic-state sum over
+a basis and its dual basis.
 No orthogonal basis or scalar Gram matrix is required.
 -/
 
@@ -45,7 +46,7 @@ theorem finiteQuadraticState_eq_quadraticState [Module.Finite R H]
   have hf : ∀ x y, f x y = f y x := by
     intro x y
     exact mul_comm (g x) (g y)
-  have ht := sum_symmetric_bilinear_of_contraction B hn basis f hf s c a b hc
+  have ht := sum_apply_dualBasis_eq_two_smul_sum_of_contraction B hn basis f hf s c a b hc
   simp only [f, g, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
     LinearMap.comp_apply, Finsupp.lsingle_apply] at ht
   rw [← finiteQuadraticState_def] at ht
