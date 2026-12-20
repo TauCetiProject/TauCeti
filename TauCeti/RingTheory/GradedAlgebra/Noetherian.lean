@@ -85,8 +85,7 @@ theorem coe_mem_ideal_span_image_iff (i : ι) (hi : IsAddRightRegular i)
       have h := congrArg (GradedRing.proj 𝒜 i) hc
       simpa only [map_sum, hproj, GradedRing.proj_apply,
         decompose_of_mem_same 𝒜 ((mem_gradeSubmodule 𝒜).mp x.property),
-        Submodule.coe_sum, Submodule.coe_smul, Algebra.smul_def,
-        SetLike.GradeZero.algebraMap_apply, Algebra.algebraMap_self_apply] using h
+        Submodule.coe_sum, coe_smul_gradeSubmodule, smul_eq_mul] using h
     rw [← hsum]
     exact P.sum_mem fun j _ ↦ P.smul_mem _ (hs j.property)
   · intro hx
@@ -133,7 +132,9 @@ instance isNoetherianRing_gradeZero [WellFoundedGT (HomogeneousIdeal 𝒜)] :
   let f : (𝒜 0) →ₗ[𝒜 0] gradeSubmodule 𝒜 0 :=
     { toFun := fun x ↦ ⟨x, (mem_gradeSubmodule 𝒜).mpr x.property⟩
       map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
+      map_smul' := fun a x ↦ Subtype.ext <| by
+        simp only [RingHom.id_apply, coe_smul_gradeSubmodule, smul_eq_mul,
+          SetLike.GradeZero.coe_mul] }
   refine isNoetherian_of_injective f ?_
   intro x y h
   exact Subtype.ext (congrArg (fun z : gradeSubmodule 𝒜 0 ↦ (z : A)) h)

@@ -350,6 +350,11 @@ theorem mem_gradeSubmodule {i : ι} {x : A} :
 theorem coe_gradeSubmodule (i : ι) : (gradeSubmodule 𝒜 i : Set A) = 𝒜 i :=
   (rfl)
 
+/-- The degree-zero scalar action on a piece is multiplication in the ambient semiring. -/
+theorem coe_smul_gradeSubmodule {i : ι} (a : 𝒜 0) (x : gradeSubmodule 𝒜 i) :
+    ((a • x : gradeSubmodule 𝒜 i) : A) = a * x := by
+  rw [Submodule.coe_smul, Algebra.smul_def, SetLike.GradeZero.algebraMap_apply]
+
 end GradeSubmodule
 
 end TauCeti.GradedAlgebra
