@@ -37,9 +37,12 @@ is required to be complete; on a complete carrier these are Hilbert operators. -
 structure VacuumCARRepresentation (𝕜 H E : Type*) [RCLike 𝕜]
     [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] where
+  /-- The distinguished unit vacuum vector on the actual operator carrier. -/
   vacuum : E
   norm_vacuum : ‖vacuum‖ = 1
+  /-- The bounded creator associated with each one-particle vector. -/
   creation : H → (E →L[𝕜] E)
+  /-- The bounded annihilator associated with each one-particle vector. -/
   annihilation : H → (E →L[𝕜] E)
   inner_creation_annihilation : ∀ f x y,
     ⟪creation f x, y⟫_𝕜 = ⟪x, annihilation f y⟫_𝕜
