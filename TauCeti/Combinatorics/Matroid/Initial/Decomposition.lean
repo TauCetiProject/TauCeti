@@ -88,14 +88,6 @@ theorem flagMinor_isBase_iff_isBasis' (F : 𝓕) {I J : Set α}
     isBasis_restrict_iff'.2 ⟨hI.isBasis_inter_ground, sUnion_subset fun _ h ↦ h.2.le⟩
   rw [flagMinor_def, h.contract_isBase_iff, isBase_restrict_iff']
 
-/-- A base of a layer is precisely a set disjoint from the predecessor that completes
-a fixed basis of the predecessor to a basis of `F`. -/
-theorem flagMinor_isBase_iff (F : 𝓕) (hF : F.val ⊆ M.E) {I J : Set α}
-    (hI : M.IsBasis I (⋃₀ (↑𝓕 ∩ Iio F.val))) :
-    (M.flagMinor 𝓕 F).IsBase J ↔
-      M.IsBasis (J ∪ I) F.val ∧ Disjoint J (⋃₀ (↑𝓕 ∩ Iio F.val)) := by
-  rw [flagMinor_isBase_iff_isBasis' F hI.isBasis', isBasis'_iff_isBasis hF]
-
 /-- If `B` meets the predecessor in a maximal independent set, it does so in `F` exactly
 when its intersection with the new layer is a base of the minor. -/
 theorem flagMinor_isBase_inter_ground_iff_isBasis' (F : 𝓕)
@@ -105,13 +97,6 @@ theorem flagMinor_isBase_inter_ground_iff_isBasis' (F : 𝓕)
   rw [flagMinor_isBase_iff_isBasis' F hB, flagMinor_ground,
     and_iff_left (disjoint_sdiff_left.mono_left inter_subset_right),
     ← inter_union_distrib_left, sdiff_union_of_subset hsub]
-
-/-- Once `B` meets the predecessor of `F` in a basis, the part of `B` on the new layer is a
-base of the minor precisely when `B` meets `F` in a basis. -/
-theorem flagMinor_isBase_inter_ground_iff (F : 𝓕) (hF : F.val ⊆ M.E)
-    (hB : M.IsBasis (B ∩ ⋃₀ (↑𝓕 ∩ Iio F.val)) (⋃₀ (↑𝓕 ∩ Iio F.val))) :
-    (M.flagMinor 𝓕 F).IsBase (B ∩ (M.flagMinor 𝓕 F).E) ↔ M.IsBasis (B ∩ F.val) F.val := by
-  rw [flagMinor_isBase_inter_ground_iff_isBasis' F hB.isBasis', isBasis'_iff_isBasis hF]
 
 /-- A set meets every member of a finite chain in a maximal independent subset
 exactly when it meets every layer in a base of its minor. -/
