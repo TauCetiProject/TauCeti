@@ -288,19 +288,6 @@ private def wreathTransitiveSum (n : ℕ) : ℝ≥0∞ :=
   ∑' ρ : {ρ : WreathGaloisSet K m n // ρ.base.IsTransitive},
     1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ ρ.val.conductor
 
-variable (K m) in
-/-- The wreath mass is the normalized `wreathSum`. -/
-private theorem wreathMass_eq_mul_wreathSum (n : ℕ) :
-    wreathMass K m n = ((m.factorial : ℝ≥0∞) ^ n * n.factorial)⁻¹ * wreathSum K m n := by
-  rw [wreathMass_def, wreathSum]
-
-variable (K m) in
-/-- The transitive wreath mass is the normalized `wreathTransitiveSum`. -/
-private theorem wreathTransitiveMass_eq_mul_wreathTransitiveSum (n : ℕ) :
-    wreathTransitiveMass K m n =
-      ((m.factorial : ℝ≥0∞) ^ n * n.factorial)⁻¹ * wreathTransitiveSum K m n := by
-  rw [wreathTransitiveMass_def, wreathTransitiveSum]
-
 /-- The wreath Galois sets in which `i₀` has base orbit `s` contribute the product of the
 transitive sum of size `#s` and the full sum of size `n - #s`. -/
 private theorem tsum_orbit_eq {i₀ : Fin n} {s : Finset (Fin n)} (hi₀ : i₀ ∈ s) :
@@ -377,7 +364,7 @@ theorem wreathMass_recursion (n : ℕ) :
           rw [Finset.sum_powerset_apply_card
               (fun k ↦ (k : ℝ≥0∞) * (wreathTransitiveSum K m k * wreathSum K m (n - k))),
             Finset.card_univ, Fintype.card_fin]
-  rw [wreathMass_eq_mul_wreathSum, ← mul_assoc, mul_comm (n : ℝ≥0∞), mul_assoc, hcount,
+  rw [wreathMass_def, ← wreathSum, ← mul_assoc, mul_comm (n : ℝ≥0∞), mul_assoc, hcount,
     Finset.mul_sum]
   refine (Finset.sum_subset (fun k hk ↦ ?_) fun k hk hk' ↦ ?_).symm.trans
     (Finset.sum_congr rfl fun k hk ↦ ?_)
@@ -388,7 +375,7 @@ theorem wreathMass_recursion (n : ℕ) :
       rw [Finset.mem_range] at hk
       omega
     simp
-  · rw [wreathTransitiveMass_eq_mul_wreathTransitiveSum, wreathMass_eq_mul_wreathSum,
+  · rw [wreathTransitiveMass_def, ← wreathTransitiveSum, wreathMass_def, ← wreathSum,
       nsmul_eq_mul, ← mul_assoc, ← mul_assoc,
       ENNReal.inv_pow_mul_factorial_mul_choose _ (Finset.mem_Icc.1 hk).2]
     ring

@@ -411,28 +411,6 @@ theorem fst_val_apply_mem_iff_of_orbit_eq {ρ : WreathGaloisSet K m n} {i₀ : F
   rw [fst_val_apply]
   exact GaloisSet.val_apply_mem_iff_of_orbit_eq hs σ x.1
 
-/-- Along the bijection `Fin k ⊕ Fin l ≃ Fin n` induced by `e₁ : Fin k ≃ s` and `e₂`, a disjoint
-union of labelled Galois sets has orbit `s` at a label `i₀ ∈ s` exactly when its left summand is
-transitive. -/
-private theorem isTransitive_iff_orbit_sum_sumCompl_eq {i₀ : Fin n} {s : Set (Fin n)}
-    [DecidablePred (· ∈ s)] (hi₀ : i₀ ∈ s) (e₁ : Fin k ≃ s) (e₂ : Fin l ≃ {j : Fin n // j ∉ s})
-    (τ₁ : GaloisSet K k) (τ₂ : GaloisSet K l) :
-    τ₁.IsTransitive ↔
-      (letI := (GaloisSet.sum τ₁ τ₂
-        ((Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl (· ∈ s)))).mulAction
-      MulAction.orbit Gal(SeparableClosure K/K) i₀ = s) := by
-  set e := (Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl (· ∈ s))
-  let := τ₁.mulAction
-  obtain ⟨a₀, ha₀⟩ : ∃ a₀, e (.inl a₀) = i₀ := ⟨e₁.symm ⟨i₀, hi₀⟩, by simp [e]⟩
-  have hrange : (fun a ↦ e (.inl a)) '' Set.univ = s := by
-    ext j
-    refine ⟨?_, fun hj ↦ ⟨e₁.symm ⟨j, hj⟩, Set.mem_univ _, by simp [e]⟩⟩
-    rintro ⟨a, -, rfl⟩
-    simp [e]
-  rw [← ha₀, GaloisSet.orbit_sum_inl, τ₁.isTransitive_def,
-    MulAction.isPretransitive_iff_orbit_eq_univ a₀, ← hrange]
-  exact (Set.image_eq_image (e.injective.comp Sum.inl_injective)).symm
-
 /-- Decompose the wreath Galois sets in which a base label `i₀` has base orbit `s` into a wreath
 Galois set with transitive base over `Fin k` (labelling `s` via `e₁`) and a wreath Galois set over
 `Fin l` (labelling the complement via `e₂`). -/
@@ -445,7 +423,7 @@ def orbitSumEquiv {i₀ : Fin n} {s : Set (Fin n)} [DecidablePred (· ∈ s)]
   (Equiv.prodSubtypeFstEquivSubtypeProd.symm.trans
     ((sumComplEquiv e₁ e₂).subtypeEquiv fun q ↦ by
       rw [coe_sumComplEquiv_apply, base_sum]
-      exact isTransitive_iff_orbit_sum_sumCompl_eq hi₀ e₁ e₂ _ _)).trans
+      exact GaloisSet.isTransitive_iff_orbit_sum_sumCompl_eq hi₀ e₁ e₂ _ _)).trans
     (Equiv.subtypeSubtypeEquivSubtype fun {_} horb ↦ fst_val_apply_mem_iff_of_orbit_eq horb)
 
 /-- The forward direction of `orbitSumEquiv` is `WreathGaloisSet.sum` along the induced bijection
