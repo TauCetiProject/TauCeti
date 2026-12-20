@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.LinearAlgebra.BilinearForm.Isometry.SymplecticGeneration
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Symplectic.Generation
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis.Card
 import TauCeti.LinearAlgebra.SymplecticGroup
 

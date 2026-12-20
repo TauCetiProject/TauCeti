@@ -42,6 +42,9 @@ factor by factor:
 * the cut-off frame coefficient of `σ` for the product data is the product of the cut-off frame
   coefficients of `s` and `u`
   (`Bundle.Trivialization.cutoffFrameCoeff_externalTensor_apply_of_eq_tmul`);
+* dually, the cut-off frame section of the product data at a pure tensor `v ⊗ w` of model vectors
+  is the tensor product of the cut-off frame sections of the factors at `v` and `w`
+  (`Bundle.Trivialization.cutoffFrameSection_externalTensor_apply`);
 * consequently the chart reading `θ · ((ρ ⊠ χ) ℓ((t ⊠ t') σ) ∘ c⁻¹)` of `σ` in the product
   chart `c` with the product cutoff `θ` is the tensor product of the chart readings of `s` and
   `u`, composed with the identification `EuclideanSpace.finAddEquivProd` of `ℝⁿ⁺ᵐ` with `ℝⁿ × ℝᵐ`
@@ -143,6 +146,33 @@ theorem cutoffFrameCoeff_externalTensor_apply_of_eq_tmul (hρ : tsupport ρ ⊆ 
     rcases not_and_or.1 (mem_prod.not.1 hp) with h | h
     · simp [image_eq_zero_of_notMem_tsupport fun h' ↦ h (hρ h')]
     · simp [image_eq_zero_of_notMem_tsupport fun h' ↦ h (hχ h')]
+
+/-- **Cut-off frame sections of a product frame.** At a pure tensor `v ⊗ w` of model vectors, the
+cut-off frame section `(ρ ⊠ χ) (t ⊠ t')⁻¹ (v ⊗ w)` of the product frame is the tensor product
+`(x, y) ↦ ρ x t⁻¹ v ⊗ χ y t'⁻¹ w` of the cut-off frame sections of the factors. -/
+theorem cutoffFrameSection_externalTensor_apply (hρ : tsupport ρ ⊆ t.baseSet)
+    (hχ : tsupport χ ⊆ t'.baseSet) (v : F) (w : G) (p : M × N) :
+    (t.externalTensor ℂ t').cutoffFrameSection (ρ.prodEuclideanMul χ)
+        (tsupport_prodEuclideanMul_subset_baseSet_externalTensor hρ hχ)
+        (ProjectiveTensor.mk (v ⊗ₜ[ℂ] w)) p =
+      (t.cutoffFrameSection ρ hρ v p.1 ⊗ₜ[ℂ] t'.cutoffFrameSection χ hχ w p.2 :
+        ExternalTensor ℂ V W p) := by
+  by_cases hp : p ∈ t.baseSet ×ˢ t'.baseSet
+  · have hp' : p ∈ (t.externalTensor ℂ t').baseSet := by rwa [baseSet_externalTensor]
+    have hvw : ((ρ p.1 * χ p.2 : ℝ) : ℂ) • ProjectiveTensor.mk (v ⊗ₜ[ℂ] w) =
+        ProjectiveTensor.mk (((ρ p.1 : ℂ) • v) ⊗ₜ[ℂ] ((χ p.2 : ℂ) • w)) := by
+      rw [TensorProduct.smul_tmul_smul, ProjectiveTensor.mk_smul, Complex.ofReal_mul]
+    rw [cutoffFrameSection_apply_eq_symmL _ _ _ _ hp',
+      t.cutoffFrameSection_apply_eq_symmL _ _ _ hp.1,
+      t'.cutoffFrameSection_apply_eq_symmL _ _ _ hp.2, ContMDiffMap.prodEuclideanMul_apply, hvw,
+      symmL_apply (R := ℂ) _ hp', externalTensor_symm_apply_tmul hp,
+      symmL_apply (R := ℂ) _ hp.1, symmL_apply (R := ℂ) _ hp.2]
+  · -- Off the product of the base sets one of the cutoffs vanishes, and both sides are `0`.
+    rcases not_and_or.1 (mem_prod.not.1 hp) with h | h
+    · have h0 : ρ p.1 = 0 := image_eq_zero_of_notMem_tsupport fun h' ↦ h (hρ h')
+      simp [h0, ExternalTensor.zero_tmul]
+    · have h0 : χ p.2 = 0 := image_eq_zero_of_notMem_tsupport fun h' ↦ h (hχ h')
+      simp [h0, ExternalTensor.tmul_zero]
 
 variable [T2Space M] [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [IsManifold 𝓘(ℝ, CoordinateSpace m) ∞ N]
