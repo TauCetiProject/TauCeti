@@ -178,6 +178,13 @@ theorem coeff_plethysm {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerSeries
         (trunc _ (d + 1) f) : PowerSeries B) :=
   coeff_plethysmAux hΛ g f d
 
+/-- **`f[g]` has no term of degree `0`** when `f` has none. -/
+theorem coeff_zero_plethysm {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerSeries B) = 0)
+    {f : CompletedSymmetricFunction R}
+    (hf : coeff 0 (f : PowerSeries (SymmetricFunction R)) = 0) :
+    coeff 0 (plethysm hΛ g hg f : PowerSeries B) = 0 := by
+  simp [coeff_plethysm, trunc_apply, hf]
+
 /-- **The jets of `f[g]`**: if the symmetric function `x` has the same terms as `f` in the degrees
 less than `N`, then `x[g]` has the same terms as `f[g]` in these degrees. -/
 theorem jet_plethysm {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerSeries B) = 0) {N : ℕ}
