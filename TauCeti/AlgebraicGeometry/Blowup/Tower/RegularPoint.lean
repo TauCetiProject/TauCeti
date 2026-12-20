@@ -12,10 +12,8 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.Blowup.Modification
 import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 import TauCeti.AlgebraicGeometry.Blowup.Regular
-import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
-import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 
@@ -216,7 +214,7 @@ theorem isRegularLocalRing_stalk_and_ringKrullDim_eq_two [IsLocallyNoetherian X]
     intro z _ hreg hdim
     rw [toBase_nil] at hreg hdim
     exact ⟨hreg, hdim⟩
-  | @snoc n Y T _ p hp hregp hdimp ih =>
+  | @snoc n Y T _ p _ hregp hdimp ih =>
     intro z hz hreg hdim
     rw [toBase_snoc, Scheme.Hom.comp_apply] at hreg hdim
     have := T.isLocallyNoetherian
@@ -224,20 +222,9 @@ theorem isRegularLocalRing_stalk_and_ringKrullDim_eq_two [IsLocallyNoetherian X]
     have hz₀ : IsClosed {P.blowupToBase z} := by
       simpa only [Set.image_singleton] using P.blowupToBase.isClosedMap _ hz
     obtain ⟨hreg₀, hdim₀⟩ := ih _ hz₀ hreg hdim
-    by_cases hzp : P.blowupToBase z = p
-    · exact ⟨Scheme.IdealSheafData.isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton
-        hdimp hzp,
-        Scheme.IdealSheafData.ringKrullDim_stalk_blowup_vanishingIdeal_eq_two_of_isClosed hdimp hz
-          hzp⟩
-    -- Away from the blown-up point the blowup is an isomorphism.
-    have hz' : P.blowupToBase z ∉ P.support := by
-      rwa [← SetLike.mem_coe, Scheme.IdealSheafData.coe_support_vanishingIdeal,
-        TopologicalSpace.Closeds.coe_mk, hp.closure_eq, Set.mem_singleton_iff]
-    have hiso : P.blowupToBase z ∈ P.blowupToBase.isoLocus :=
-      (P.blowupToBase.le_isoLocus_iff (U := P.support.compl)).mpr inferInstance hz'
-    have := P.blowupToBase.isIso_stalkMap_of_mem_isoLocus hiso
-    let e := (asIso (P.blowupToBase.stalkMap z)).commRingCatIsoToRingEquiv
-    exact ⟨.of_ringEquiv e, (ringKrullDim_eq_of_ringEquiv e).symm.trans hdim₀⟩
+    exact
+      Scheme.IdealSheafData.isRegularLocalRing_stalk_blowup_vanishingIdeal_and_ringKrullDim_eq_two
+        hdimp hz hreg₀ hdim₀
 
 /-- **A regular point tower of an integral scheme is integral.** -/
 theorem isIntegral [IsIntegral X] {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) :
