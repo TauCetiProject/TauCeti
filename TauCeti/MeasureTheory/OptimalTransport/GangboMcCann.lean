@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Analysis.Calculus.Gradient
-public import TauCeti.Analysis.Convex.Conjugate
+public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.CyclicalMonotonicity
 public import TauCeti.MeasureTheory.OptimalTransport.CTransform.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Monge

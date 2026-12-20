@@ -14,9 +14,9 @@ import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 Mathlib's `Complex.isPrimitiveRoot_exp` says that `exp(2πi / m)` is a primitive `m`-th root of
 unity. This file records the orthogonality sum `∑_{b < q} exp(2πi bn / q) = q · 1_{q ∣ n}`,
 the `e`-th power `exp(2πi * (e / d))`, compatibility along divisibility
-(`exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m` with `m ≠ 0`), injectivity on natural
-numbers strictly less than `h`, and the form `exp(2πi * (a / N))`, `a < N`, of every `N`-th root of
-unity.
+(`exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m` with `m ≠ 0`), the primitive `2n`-th root
+of unity `exp(πi / n)`, injectivity on natural numbers strictly less than `h`, and the form
+`exp(2πi * (a / N))`, `a < N`, of every `N`-th root of unity.
 
 ## Main results
 
@@ -25,6 +25,8 @@ unity.
 * `TauCeti.exp_two_pi_I_div_pow`: `exp(2πi / d) ^ e = exp(2πi * (e / d))`.
 * `TauCeti.exp_two_pi_I_div_pow_div`: `exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m`,
   `m ≠ 0`.
+* `TauCeti.isPrimitiveRoot_exp_pi_mul_I_div`: `exp(πi / n)` is a primitive `2n`-th root of
+  unity.
 * `TauCeti.exists_lt_and_exp_two_pi_I_mul_div_eq`: every complex `N`-th root of unity, `N ≠ 0`, is
   `exp(2πi * (a / N))` for some `a < N`.
 * `TauCeti.injOn_exp_two_pi_I_div`: `e ↦ exp(2πi * (e / h))` is injective on `Set.Iio h`.
@@ -54,6 +56,15 @@ theorem exp_two_pi_I_div_pow_div {m n : ℕ} (hm : m ≠ 0) (h : n ∣ m) :
   have hk : k ≠ 0 := right_ne_zero_of_mul hm
   rw [exp_two_pi_I_div_pow, Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hn)]
   congr 1
+  push_cast
+  field_simp
+
+/-- `exp(πi / n)` is a primitive `2n`-th root of unity for `n ≠ 0`: it is
+`Complex.isPrimitiveRoot_exp` at `2n`. -/
+theorem isPrimitiveRoot_exp_pi_mul_I_div {n : ℕ} (hn : n ≠ 0) :
+    IsPrimitiveRoot (exp (π * I / n)) (2 * n) := by
+  convert Complex.isPrimitiveRoot_exp (2 * n) (by positivity) using 2
+  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
   push_cast
   field_simp
 

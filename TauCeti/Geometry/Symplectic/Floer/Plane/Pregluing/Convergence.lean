@@ -168,7 +168,8 @@ private theorem tendsto_eLpNorm_indicator_jet_comp_realChart {ι : Type*} {l : F
   -- On the windows of the end, `w_k ∘ φ → u ∘ φ` in `C¹` by the convergence on the plane.
   have hWU (T : ℝ) (ε : ℝ) (hε : 0 < ε) :=
     eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le isOpen_univ
-      (fun k ↦ (hw k).contDiffOn) hu.contDiffOn hφ (tendstoLocallyUniformlyOn_univ.2 hwu)
+      (fun k ↦ ((hw k).differentiable one_ne_zero).differentiableOn)
+      (hu.differentiable one_ne_zero).differentiableOn hφ (tendstoLocallyUniformlyOn_univ.2 hwu)
       (tendstoLocallyUniformlyOn_univ.2 hdwu)
       ((isCompact_Icc (a := (1 : ℝ)) (b := T)).prod (isCompact_Icc (a := (0 : ℝ)) (b := 1)))
       (mapsTo_univ _ _) hε

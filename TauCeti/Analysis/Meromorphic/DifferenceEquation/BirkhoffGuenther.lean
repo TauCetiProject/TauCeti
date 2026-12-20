@@ -8,10 +8,12 @@ module
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.NegativeSlope
 public import TauCeti.Analysis.Meromorphic.LaurentSeries.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
-import Mathlib.Data.Fintype.Order
+import TauCeti.Data.Int.Bounds
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 import TauCeti.LinearAlgebra.Matrix.Vec
@@ -31,6 +33,10 @@ meromorphic gauge to a unique Birkhoff–Guenther normal form (`existsUnique_bir
 The Birkhoff–Guenther matrices with fixed graded part `C` are in canonical bijection (via
 `birkhoffGuentherEquiv`) with `BirkhoffGuentherParam μ 𝕜`, a `𝕜`-vector space of dimension
 `∑_{m < n} r_m r_n (n - m)`, where `r_m` is the number of indices `i : ι` with `μ i = m`.
+
+`scaleRowsBySlopeEval` gives the pointwise graded model. The normal form
+`birkhoffGuentherEval` is holomorphic off zero and meromorphic at zero, where its germ
+is `meromorphicGerms.birkhoffGuentherMatrix`.
 
 ## References
 
@@ -372,29 +378,61 @@ theorem blockBirkhoffGuentherSplitting_symm_apply [CompleteSpace 𝕜] (q : 𝕜
         (blockDiffOp q m n A.val B.val X - blockLaurentPolyToGerm m n u) = (X, u) := by
   rw [← blockBirkhoffGuentherSplitting_apply q hq hmn A B (X, u), LinearEquiv.symm_apply_apply]
 
+/-- **Cokernel of the block difference operator.** Over a complete nontrivially normed field with
+`‖(q : 𝕜)‖ < 1`, for `m < n` and invertible constant diagonal blocks, the interval Laurent
+polynomials `∑_{-n ≤ ℓ < -m} u_ℓ z^ℓ` represent the cokernel of `blockDiffOp q m n A.val B.val`
+exactly once. -/
+def blockLaurentPolyEquivQuotientRange [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {m n : ℤ} (hmn : m < n) (A : GL α 𝕜) (B : GL β 𝕜) :
+    (Fin (n - m).toNat → Matrix α β 𝕜) ≃ₗ[𝕜]
+      Matrix α β K ⧸ LinearMap.range (blockDiffOp q m n A.val B.val) :=
+  have hbij : Bijective ((blockDiffOp q m n A.val B.val).coprod (blockLaurentPolyToGerm m n)) := by
+    have h : ⇑((blockDiffOp q m n A.val B.val).coprod (blockLaurentPolyToGerm m n)) =
+        blockBirkhoffGuentherSplitting q hq hmn A B ∘ Prod.map id Neg.neg := by
+      funext p
+      simp [sub_eq_add_neg]
+    rw [h]
+    exact (blockBirkhoffGuentherSplitting q hq hmn A B).bijective.comp
+      (bijective_id.prodMap neg_involutive.bijective)
+  let h := LinearMap.bijective_coprod_iff.mp hbij
+  (LinearEquiv.ofInjective (blockLaurentPolyToGerm m n) h.2.1).trans
+    (Submodule.quotientEquivOfIsCompl _ _ h.2.2).symm
+
+/-- The cokernel equivalence is induced by the inclusion of interval Laurent polynomials. -/
+@[simp]
+theorem blockLaurentPolyEquivQuotientRange_apply [CompleteSpace 𝕜] (q : 𝕜ˣ)
+    (hq : ‖(q : 𝕜)‖ < 1) {m n : ℤ} (hmn : m < n) (A : GL α 𝕜) (B : GL β 𝕜)
+    (u : Fin (n - m).toNat → Matrix α β 𝕜) :
+    blockLaurentPolyEquivQuotientRange q hq hmn A B u =
+      Submodule.Quotient.mk (blockLaurentPolyToGerm m n u) := by
+  simp [blockLaurentPolyEquivQuotientRange]
+
+/-- The Laurent polynomial coordinates of the class of `Y` are minus the Laurent polynomial
+component of the Birkhoff–Guenther splitting of `Y`. -/
+@[simp]
+theorem blockLaurentPolyEquivQuotientRange_symm_mk [CompleteSpace 𝕜] (q : 𝕜ˣ)
+    (hq : ‖(q : 𝕜)‖ < 1) {m n : ℤ} (hmn : m < n) (A : GL α 𝕜) (B : GL β 𝕜) (Y : Matrix α β K) :
+    (blockLaurentPolyEquivQuotientRange q hq hmn A B).symm (Submodule.Quotient.mk Y) =
+      -((blockBirkhoffGuentherSplitting q hq hmn A B).symm Y).2 := by
+  set p := (blockBirkhoffGuentherSplitting q hq hmn A B).symm Y
+  have hY : Y = blockDiffOp q m n A.val B.val p.1 - blockLaurentPolyToGerm m n p.2 := by
+    rw [← blockBirkhoffGuentherSplitting_apply q hq hmn A B, LinearEquiv.apply_symm_apply]
+  rw [LinearEquiv.symm_apply_eq, blockLaurentPolyEquivQuotientRange_apply, Submodule.Quotient.eq,
+    map_neg, hY]
+  exact ⟨p.1, by abel⟩
+
+/-- The cokernel of the block difference operator has dimension `(n - m) * |α| * |β|`. -/
+theorem finrank_quotient_range_blockDiffOp [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {m n : ℤ} (hmn : m < n) (A : GL α 𝕜) (B : GL β 𝕜) :
+    Module.finrank 𝕜 (Matrix α β K ⧸ LinearMap.range (blockDiffOp q m n A.val B.val)) =
+      (n - m).toNat * (Fintype.card α * Fintype.card β) := by
+  rw [← (blockLaurentPolyEquivQuotientRange q hq hmn A B).finrank_eq, Module.finrank_pi_fintype]
+  simp [Module.finrank_matrix]
+
 end BlockSplitting
 
 private theorem slope_gap_step {d : ℤ} {n : ℕ} (h : d ≤ ((n + 1 : ℕ) : ℤ)) :
     d ≤ n ∨ d = (n : ℤ) + 1 := by omega
-
-private theorem slope_gap_induction {ι : Type*} (μ : ι → ℤ) (P : ι → ι → Prop)
-    (base : ∀ i j, μ j - μ i ≤ (↑(0 : ℕ) : ℤ) → P i j)
-    (step : ∀ n : ℕ, (∀ i j, μ j - μ i ≤ n → P i j) →
-      ∀ i j, μ j - μ i = (n + 1 : ℤ) → P i j) :
-    ∀ n : ℕ, ∀ i j, μ j - μ i ≤ n → P i j := by
-  intro n
-  induction n with
-  | zero => exact base
-  | succ n ih =>
-    intro i j hij
-    rcases slope_gap_step hij with h | h
-    · exact ih i j h
-    · exact step n ih i j h
-
-private theorem exists_slope_gap_bound {ι : Type*} [Finite ι] (μ : ι → ℤ) :
-    ∃ N : ℕ, ∀ i j, μ j - μ i ≤ N := by
-  obtain ⟨N, hbound⟩ := Finite.exists_le fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat
-  exact ⟨N, fun i j ↦ (Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hbound (i, j)))⟩
 
 section NormalForm
 
@@ -405,7 +443,7 @@ local notation "K" => meromorphicGerms 𝕜 0
 private theorem blockTriangular_scaleRowsBySlope_of_mem_leviSubgroup {μ : ι → ℤ} {C : GL ι 𝕜}
     (hC : C ∈ leviSubgroup μ 𝕜) : (scaleRowsBySlope μ C.val).BlockTriangular μ :=
   blockTriangular_scaleRowsBySlope μ
-    (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC))
+    (blockTriangular_val_of_mem_leviSubgroup hC)
 
 private theorem blockTriangular_scaleRowsBySlope_add {μ : ι → ℤ} {C : GL ι 𝕜}
     (hC : C ∈ leviSubgroup μ 𝕜) {U : Matrix ι ι K} (hU : U.StrictBlockTriangular μ) :
@@ -465,12 +503,9 @@ private theorem toBlock_gauge_difference (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL 
       blockDiffOp q m n (leviDiagBlock hC m).val (leviDiagBlock hC n).val
         (X.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n)) -
           Y.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) := by
-  have hsub (M N : Matrix ι ι K) :
-      (M - N).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
-        M.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) -
-          N.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) :=
-    Matrix.ext fun _ _ ↦ by simp
-  rw [hsub, hsub, toBlock_map_rescale_mul_of_left_support q hA m n hX,
+  simp only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply]
+  simp only [← Matrix.toBlock_def]
+  rw [toBlock_map_rescale_mul_of_left_support q hA m n hX,
     hB.toBlock_mul_of_right_support m n hX, hG.blockTriangular.toBlock_mul_of_left_support m n hY,
     toSquareBlock_scaleRowsBySlope hC n hA_diag, toSquareBlock_scaleRowsBySlope hC m hB_diag,
     hG.toSquareBlock_eq_one, Matrix.mul_one, blockDiffOp_apply]
@@ -687,7 +722,7 @@ private theorem eq_of_birkhoffGuenther_upto (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ 
     (hG₂ : G₂.BlockUnitriangular μ) (hA₂ : IsBirkhoffGuenther μ C.val A₂)
     (heq₂ : G₂.map (rescale q) * A = A₂ * G₂) (N : ℕ) :
     ∀ i j, μ j - μ i ≤ N → G₁ i j = G₂ i j ∧ A₁ i j = A₂ i j := by
-  refine slope_gap_induction μ (fun i j ↦ G₁ i j = G₂ i j ∧ A₁ i j = A₂ i j) ?_ ?_ N
+  refine sub_le_induction μ (fun i j ↦ G₁ i j = G₂ i j ∧ A₁ i j = A₂ i j) ?_ ?_ N
   · intro i j hij
     refine ⟨?_, ?_⟩
     · rw [(blockUnitriangular_iff_forall_le.mp hG₁) i j (by omega),
@@ -710,7 +745,7 @@ theorem existsUnique_birkhoffGuenther [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : �
     ∃! p : Matrix ι ι K × Matrix ι ι K,
       p.1.BlockUnitriangular μ ∧ IsBirkhoffGuenther μ C.val p.2 ∧
         p.1.map (rescale q) * A = p.2 * p.1 := by
-  obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
+  obtain ⟨N, hN⟩ := exists_forall_sub_le μ
   obtain ⟨G, U, hG_uni, hU_tri, hU_bg, h_eq⟩ :=
     exists_birkhoffGuenther_upto q hq hC hA_tri hA_diag N
   obtain ⟨hAU_tri, hAU_diag⟩ := blockTriangular_scaleRowsBySlope_add hC hU_tri
@@ -792,7 +827,7 @@ theorem eq_one_and_eq_of_isBirkhoffGuenther (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ 
     (hA₁ : IsBirkhoffGuenther μ C.val A₁) (hA₂ : IsBirkhoffGuenther μ C.val A₂)
     (hG : G.BlockUnitriangular μ) (heq : G.map (rescale q) * A₁ = A₂ * G) :
     G = 1 ∧ A₁ = A₂ := by
-  obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
+  obtain ⟨N, hN⟩ := exists_forall_sub_le μ
   have heq₁ : (1 : Matrix ι ι K).map (rescale q) * A₁ = A₁ * 1 := by
     simp [Matrix.map_one _ (map_zero _) (map_one _)]
   have he := eq_of_birkhoffGuenther_upto q hq hC hA₁.blockTriangular
@@ -823,10 +858,10 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
   obtain ⟨hA₂_tri, hblocks⟩ := target_triangular_and_diagonal_of_gauge q hA₁_tri hG₁ heq₁
   have hA₂_diag (i j : ι) (h : μ i = μ j) : A₂ i j = scaleRowsBySlope μ C.val i j :=
     (congrFun (congrFun (hblocks (μ i)) ⟨i, rfl⟩) ⟨j, h.symm⟩).trans (hA₁_diag i j h)
-  obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
+  obtain ⟨N, hN⟩ := exists_forall_sub_le μ
   suffices h : ∀ n : ℕ, ∀ i j, μ j - μ i ≤ n → G₁ i j = G₂ i j from
     Matrix.ext fun i j ↦ h N i j (hN i j)
-  refine slope_gap_induction μ (fun i j ↦ G₁ i j = G₂ i j) ?_ ?_
+  refine sub_le_induction μ (fun i j ↦ G₁ i j = G₂ i j) ?_ ?_
   · intro i j h
     rw [(blockUnitriangular_iff_forall_le.mp hG₁) i j (by omega),
       (blockUnitriangular_iff_forall_le.mp hG₂) i j (by omega)]
@@ -996,3 +1031,153 @@ theorem finrank_birkhoffGuentherParam_eq_sum_weighted_slope_gaps [Fintype ι] (�
 end Finrank
 
 end TauCeti.meromorphicGerms
+
+open Filter Set Topology
+
+namespace TauCeti
+
+/-! ### Pointwise graded models and Birkhoff–Guenther evaluation -/
+
+section PointwiseModels
+
+variable {K m : Type*} [Field K]
+
+/-- The pointwise row-scaled graded model matrix with `(i, j)` entry `C i j * z^(-μ i)`. -/
+def scaleRowsBySlopeEval (μ : m → ℤ) (C : Matrix m m K) (z : K) : Matrix m m K :=
+  Matrix.of fun i j ↦ C i j * z ^ (-μ i)
+
+/-- Entrywise formula for `scaleRowsBySlopeEval`. -/
+@[simp] theorem scaleRowsBySlopeEval_apply (μ : m → ℤ) (C : Matrix m m K) (z : K) (i j : m) :
+    scaleRowsBySlopeEval μ C z i j = C i j * z ^ (-μ i) := (rfl)
+
+/-- Slope scaling is left multiplication by the diagonal of negative slope powers. -/
+theorem scaleRowsBySlopeEval_eq_diagonal_mul [Fintype m] [DecidableEq m]
+    (μ : m → ℤ) (C : Matrix m m K) (z : K) :
+    scaleRowsBySlopeEval μ C z = diagonal (fun i ↦ z ^ (-μ i)) * C := by
+  ext i j
+  simp [mul_comm]
+
+/-- If `C` is block upper triangular for `μ`, then so is `scaleRowsBySlopeEval μ C z`. -/
+theorem blockTriangular_scaleRowsBySlopeEval (μ : m → ℤ) {C : Matrix m m K}
+    (hC : C.BlockTriangular μ) (z : K) : (scaleRowsBySlopeEval μ C z).BlockTriangular μ :=
+  fun i j hij ↦ by simp [hC hij]
+
+/-- Pointwise evaluation of a Birkhoff–Guenther matrix with graded part `(μ, C)` and coordinates
+`u : meromorphicGerms.BirkhoffGuentherParam μ K`. -/
+def birkhoffGuentherEval (μ : m → ℤ) (C : Matrix m m K)
+    (u : meromorphicGerms.BirkhoffGuentherParam μ K) (z : K) : Matrix m m K :=
+  Matrix.of fun i j ↦
+    if μ i < μ j then ∑ r : Fin (μ j - μ i).toNat, u i j r * z ^ ((r : ℤ) - μ j)
+    else if μ i = μ j then C i j * z ^ (-μ i) else 0
+
+/-- Entry of `birkhoffGuentherEval` strictly above the slope diagonal. -/
+@[simp] theorem birkhoffGuentherEval_apply_of_lt (μ : m → ℤ) (C : Matrix m m K)
+    (u : meromorphicGerms.BirkhoffGuentherParam μ K) (z : K) {i j : m} (h : μ i < μ j) :
+    birkhoffGuentherEval μ C u z i j =
+      ∑ r : Fin (μ j - μ i).toNat, u i j r * z ^ ((r : ℤ) - μ j) := by
+  simp [birkhoffGuentherEval, h]
+
+/-- Entry of `birkhoffGuentherEval` on the slope diagonal. -/
+@[simp] theorem birkhoffGuentherEval_apply_of_eq (μ : m → ℤ) (C : Matrix m m K)
+    (u : meromorphicGerms.BirkhoffGuentherParam μ K) (z : K) {i j : m} (h : μ i = μ j) :
+    birkhoffGuentherEval μ C u z i j = C i j * z ^ (-μ i) := by
+  simp [birkhoffGuentherEval, h]
+
+/-- Entry of `birkhoffGuentherEval` strictly below the slope diagonal. -/
+@[simp] theorem birkhoffGuentherEval_apply_of_gt (μ : m → ℤ) (C : Matrix m m K)
+    (u : meromorphicGerms.BirkhoffGuentherParam μ K) (z : K) {i j : m} (h : μ j < μ i) :
+    birkhoffGuentherEval μ C u z i j = 0 := by
+  simp [birkhoffGuentherEval, h.not_gt, h.ne.symm]
+
+/-- Zero Birkhoff–Guenther coordinates evaluate to the row-scaled block-diagonal model. -/
+@[simp] theorem birkhoffGuentherEval_zero (μ : m → ℤ) (C : Matrix m m K) (z : K) :
+    birkhoffGuentherEval μ C 0 z = scaleRowsBySlopeEval μ (C.blockDiagonalPart μ) z := by
+  ext i j
+  rcases lt_trichotomy (μ i) (μ j) with h | h | h
+  · simp [h, Matrix.blockDiagonalPart_apply, h.ne]
+  · simp [h]
+  · simp [h, Matrix.blockDiagonalPart_apply, h.ne.symm]
+
+/-- Every Birkhoff–Guenther evaluation is block upper triangular for `μ`. -/
+theorem blockTriangular_birkhoffGuentherEval (μ : m → ℤ) (C : Matrix m m K)
+    (u : meromorphicGerms.BirkhoffGuentherParam μ K) (z : K) :
+    (birkhoffGuentherEval μ C u z).BlockTriangular μ :=
+  fun _ _ h ↦ birkhoffGuentherEval_apply_of_gt μ C u z h
+
+/-- Every entry of `birkhoffGuentherEval` is meromorphic at `0`. -/
+theorem meromorphicAt_birkhoffGuentherEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (μ : m → ℤ) (C : Matrix m m 𝕜) (u : meromorphicGerms.BirkhoffGuentherParam μ 𝕜) (i j : m) :
+    MeromorphicAt (fun z ↦ birkhoffGuentherEval μ C u z i j) 0 := by
+  rcases lt_trichotomy (μ i) (μ j) with h | h | h
+  · simp_rw [birkhoffGuentherEval_apply_of_lt _ _ _ _ h]
+    exact MeromorphicAt.fun_sum fun r _ ↦
+      (MeromorphicAt.const (u i j r) 0).mul ((MeromorphicAt.id 0).zpow ((r : ℤ) - μ j))
+  · simp_rw [birkhoffGuentherEval_apply_of_eq _ _ _ _ h]
+    exact (MeromorphicAt.const (C i j) 0).mul ((MeromorphicAt.id 0).zpow (-μ i))
+  · simp_rw [birkhoffGuentherEval_apply_of_gt _ _ _ _ h]
+    exact MeromorphicAt.const 0 0
+
+/-- The entries of the graded model are meromorphic at zero. -/
+theorem meromorphicAt_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (μ : m → ℤ) (C : Matrix m m 𝕜) (i j : m) :
+    MeromorphicAt (fun z ↦ scaleRowsBySlopeEval μ C z i j) 0 :=
+  (MeromorphicAt.const (C i j) 0).mul ((MeromorphicAt.id 0).zpow (-μ i))
+
+/-- The pointwise graded model represents the slope-scaled germ. -/
+@[simp↓] theorem meromorphicGerms_mk_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (μ : m → ℤ) (C : Matrix m m 𝕜) (i j : m) :
+    meromorphicGerms.mk (fun z ↦ scaleRowsBySlopeEval μ C z i j)
+        (meromorphicAt_scaleRowsBySlopeEval μ C i j) =
+      meromorphicGerms.scaleRowsBySlope μ C i j := by
+  apply Subtype.ext
+  rw [meromorphicGerms.coe_mk, meromorphicGerms.scaleRowsBySlope_apply]
+  simpa only [sub_zero, scaleRowsBySlopeEval_apply] using
+    (meromorphicGerms.coe_smul_coordinate_zpow (a := 0) (C i j) (-μ i)).symm
+
+/-- Graded model entries are differentiable off zero. -/
+theorem differentiableOn_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (μ : m → ℤ) (C : Matrix m m 𝕜) (i j : m) :
+    DifferentiableOn 𝕜 (fun z ↦ scaleRowsBySlopeEval μ C z i j) {0}ᶜ := by
+  simp_rw [scaleRowsBySlopeEval_apply]
+  exact (differentiableOn_zpow _ {0}ᶜ (.inl (by simp))).const_mul (C i j)
+
+/-- The germ at `0` of `birkhoffGuentherEval` equals `meromorphicGerms.birkhoffGuentherMatrix`. -/
+@[simp] theorem meromorphicGerms_mk_birkhoffGuentherEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (μ : m → ℤ) (C : Matrix m m 𝕜) (u : meromorphicGerms.BirkhoffGuentherParam μ 𝕜) (i j : m) :
+    meromorphicGerms.mk (fun z ↦ birkhoffGuentherEval μ C u z i j)
+        (meromorphicAt_birkhoffGuentherEval μ C u i j) =
+      meromorphicGerms.birkhoffGuentherMatrix μ C u i j := by
+  rcases lt_trichotomy (μ i) (μ j) with h | h | h
+  · rw [meromorphicGerms.birkhoffGuentherMatrix_apply_of_lt _ _ _ h]
+    apply Subtype.ext; rw [meromorphicGerms.coe_mk]
+    rw [meromorphicGerms.coe_sum_smul_coordinate_zpow (u i j) (fun r ↦ (r : ℤ) - μ j) Finset.univ]
+    simp only [sub_zero]
+    exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦
+      birkhoffGuentherEval_apply_of_lt μ C u z h)
+  · rw [meromorphicGerms.birkhoffGuentherMatrix_apply_of_eq _ _ _ h,
+      meromorphicGerms.scaleRowsBySlope_apply]
+    apply Subtype.ext; rw [meromorphicGerms.coe_mk, meromorphicGerms.coe_smul_coordinate_zpow]
+    simp only [sub_zero]
+    exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦
+      birkhoffGuentherEval_apply_of_eq μ C u z h)
+  · rw [meromorphicGerms.birkhoffGuentherMatrix_apply_of_gt _ _ _ h]
+    apply Subtype.ext; rw [meromorphicGerms.coe_mk, ZeroMemClass.coe_zero, ← Filter.Germ.coe_zero]
+    exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦
+      birkhoffGuentherEval_apply_of_gt μ C u z h)
+
+/-- Every entry of `birkhoffGuentherEval` is differentiable away from zero. -/
+theorem differentiableOn_birkhoffGuentherEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (μ : m → ℤ) (C : Matrix m m 𝕜)
+    (u : meromorphicGerms.BirkhoffGuentherParam μ 𝕜) (i j : m) :
+    DifferentiableOn 𝕜 (fun z ↦ birkhoffGuentherEval μ C u z i j) {0}ᶜ := by
+  rcases lt_trichotomy (μ i) (μ j) with h | h | h
+  · simp_rw [birkhoffGuentherEval_apply_of_lt _ _ _ _ h]
+    exact DifferentiableOn.fun_sum fun _ _ ↦
+      (differentiableOn_zpow _ {0}ᶜ (.inl (by simp))).const_mul _
+  · simp_rw [birkhoffGuentherEval_apply_of_eq _ _ _ _ h]
+    exact (differentiableOn_zpow _ {0}ᶜ (.inl (by simp))).const_mul _
+  · simp_rw [birkhoffGuentherEval_apply_of_gt _ _ _ _ h]; exact differentiableOn_const 0
+
+end PointwiseModels
+
+end TauCeti

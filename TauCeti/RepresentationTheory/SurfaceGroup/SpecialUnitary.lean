@@ -518,6 +518,19 @@ theorem coe_centerTwist_smul_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
       ((ε j).1.val * (x.val j).1, (ε j).2.val * (x.val j).2) :=
   (rfl)
 
+/-- The central-twist action on `relationSet r ζ g` is free: a twist fixing one tuple is trivial,
+since its entries are recovered from `z * A = A` by cancelling `A`. -/
+instance instIsCancelSMulCenterTwistRelationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
+    IsCancelSMul
+      (Fin g → Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ) ×
+        Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ))
+      (relationSet r ζ g) where
+  left_cancel' _ _ _ := smul_left_cancel _
+  right_cancel' ε ε' x h := funext fun j ↦ by
+    have h' := congrFun (congrArg Subtype.val h) j
+    simp only [coe_centerTwist_smul_relationSet, Prod.mk.injEq] at h'
+    exact Prod.ext (Subtype.ext (mul_right_cancel h'.1)) (Subtype.ext (mul_right_cancel h'.2))
+
 /-- Central twists commute with simultaneous `SU(r)`-conjugation on `relationSet r ζ g`. -/
 instance instSMulCommClassCenterTwistConjAct (r : ℕ) (ζ : ℂ) (g : ℕ) :
     SMulCommClass

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.Tactic.Linarith
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -158,6 +159,29 @@ theorem IntervalIntegrable.conj {K : Type*} [RCLike K] {f : ℝ → K}
   simpa only [RCLike.conjCLE_apply] using h
 
 namespace TauCeti
+
+/-- For an observable bounded by `M`, a shift by `s` changes the average
+over a time interval of length `T` by at most `2 * (M * |s|) / T`. -/
+theorem dist_intervalAverage_add_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {q : ℝ → E}
+    (hi : ∀ a b, IntervalIntegrable q volume a b)
+    {M : ℝ} (hb : ∀ t, ‖q t‖ ≤ M) {T : ℝ} (hT : 0 < T) (s : ℝ) :
+    dist (⨍ t in (0 : ℝ)..T, q (t + s)) (⨍ t in (0 : ℝ)..T, q t) ≤ 2 * (M * |s|) / T := by
+  have he : (∫ t in s..T + s, q t) - (∫ t in (0 : ℝ)..T, q t) =
+      (∫ t in T..T + s, q t) - ∫ t in (0 : ℝ)..s, q t := by
+    have h := (intervalIntegral.integral_add_adjacent_intervals (hi 0 s) (hi s (T + s))).trans
+      (intervalIntegral.integral_add_adjacent_intervals (hi 0 T) (hi T (T + s))).symm
+    rw [sub_eq_sub_iff_add_eq_add]
+    simpa only [add_comm] using h
+  have bound (a : ℝ) : ‖∫ t in a..a + s, q t‖ ≤ M * |s| := by
+    simpa only [add_sub_cancel_left] using
+      (intervalIntegral.norm_integral_le_of_norm_le_const (a := a) (b := a + s)
+        (f := q) fun _ _ ↦ hb _)
+  rw [dist_eq_norm, interval_average_eq, interval_average_eq, ← smul_sub, norm_smul]
+  simp only [sub_zero, Real.norm_eq_abs, abs_inv, abs_of_pos hT, ← div_eq_inv_mul]
+  rw [intervalIntegral.integral_comp_add_right q s, zero_add, he, two_mul]
+  exact div_le_div_of_nonneg_right ((norm_sub_le _ _).trans
+    (add_le_add (bound T) (by simpa using bound 0))) hT.le
 
 namespace intervalIntegral
 

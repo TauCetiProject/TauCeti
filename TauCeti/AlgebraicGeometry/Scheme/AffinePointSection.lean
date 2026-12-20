@@ -13,7 +13,7 @@ public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
-import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
+import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
 import TauCeti.RingTheory.TensorProduct.PolynomialUnits
 
 /-!
@@ -76,7 +76,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.appLE_baseChangeSection_baseRingToSt
   have hb : s.appLE _ U hw
         (((Limits.pullback f Specₐ[k,B]).baseRingToStructurePresheaf B).app (op (π ⁻¹ᵁ U)) b) =
       (X.baseRingToStructurePresheaf k).app (op U) (algebraMap B k b) :=
-    ConcreteCategory.congr_hom (baseRingToStructurePresheaf_app_comp_appLE_of_isPullback hs hw) b
+    ConcreteCategory.congr_hom (baseRingToStructurePresheaf_app_comp_appLE hs.w hw) b
   rw [RingHom.algebraMap_toAlgebra] at hb
   exact hb
 
