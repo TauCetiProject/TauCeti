@@ -66,15 +66,25 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {U : C
   [IsIso φ] [∀ X : C, Small.{v} (X ⟶ U)]
   [HasWeakSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
+-- The underlying presheaf of `((Over.forget U).sheafPushforwardContinuous …).obj R` is
+-- definitionally `(Over.forget U).op ⋙ R.obj`; restate `φ.hom` with that codomain so the
+-- presheaf extension-by-zero instances match.
+omit [IsIso φ] [∀ X : C, Small.{v} (X ⟶ U)] [HasWeakSheafify J AddCommGrpCat.{v}]
+  [J.WEqualsLocallyBijective AddCommGrpCat.{v}] in
+private abbrev overPresheafHom : S.obj ⟶ (Over.forget U).op ⋙ R.obj := φ.hom
+
+omit [∀ X : C, Small.{v} (X ⟶ U)] [HasWeakSheafify J AddCommGrpCat.{v}]
+  [J.WEqualsLocallyBijective AddCommGrpCat.{v}] in
+private instance isIso_overPresheafHom : IsIso (overPresheafHom φ) :=
+  inferInstanceAs (IsIso φ.hom)
+
 /-- Restriction of module sheaves to `Over U` along an isomorphism of sheaves of rings is a right
 adjoint in every module universe `v` for which each hom-type `X ⟶ U` is `v`-small. Its left
 adjoint is extension by zero. -/
 instance isRightAdjoint_pushforward_over :
     (SheafOfModules.pushforward.{v} φ).IsRightAdjoint :=
-  let φ₀ : S.obj ⟶ (Over.forget U).op ⋙ R.obj := φ.hom
-  have : IsIso φ₀ := inferInstanceAs (IsIso φ.hom)
   have : (PresheafOfModules.pushforward.{v} φ.hom).IsRightAdjoint :=
-    PresheafOfModules.isRightAdjoint_pushforward_over φ₀
+    PresheafOfModules.isRightAdjoint_pushforward_over (overPresheafHom φ)
   (SheafOfModules.PullbackConstruction.adjunction φ).isRightAdjoint
 
 /-- Extension by zero from `Over U` along an isomorphism of sheaves of rings preserves finite
@@ -82,12 +92,10 @@ limits and is therefore exact. -/
 instance preservesFiniteLimits_pullback_over :
     PreservesFiniteLimits (SheafOfModules.pullback.{v} φ) :=
   have := hasSheafify_of_hasWeakSheafify J AddCommGrpCat.{v}
-  let φ₀ : S.obj ⟶ (Over.forget U).op ⋙ R.obj := φ.hom
-  have : IsIso φ₀ := inferInstanceAs (IsIso φ.hom)
   have : (PresheafOfModules.pushforward.{v} φ.hom).IsRightAdjoint :=
-    PresheafOfModules.isRightAdjoint_pushforward_over φ₀
+    PresheafOfModules.isRightAdjoint_pushforward_over (overPresheafHom φ)
   have : PreservesFiniteLimits (PresheafOfModules.pullback.{v} φ.hom) :=
-    PresheafOfModules.preservesFiniteLimits_pullback_over φ₀
+    PresheafOfModules.preservesFiniteLimits_pullback_over (overPresheafHom φ)
   preservesFiniteLimits_of_natIso (SheafOfModules.pullbackIso φ).symm
 
 /-- Restricting an injective sheaf of modules to `Over U` along an isomorphism of sheaves of rings

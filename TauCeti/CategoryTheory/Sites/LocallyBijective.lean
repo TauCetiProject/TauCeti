@@ -12,8 +12,8 @@ public import Mathlib.CategoryTheory.Sites.LocallyBijective
 
 import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
-import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import Mathlib.CategoryTheory.Monad.Limits
 import Mathlib.CategoryTheory.Sites.Limits
 
 /-!
@@ -215,17 +215,59 @@ section HasSheafify
 
 open Limits
 
+section LegHelpers
+
+omit [J.WEqualsLocallyBijective A] in
+private lemma toSheafify_app_proj_eq_of_comp {P Q : Cᵒᵖ ⥤ A} {F : Sheaf J A}
+    {ψ : Q ⟶ F.obj} {π : Q ⟶ P} {l : F ⟶ (presheafToSheaf J A).obj P}
+    (hcomp : ψ ≫ l.hom = π ≫ toSheafify J P) {U : Cᵒᵖ} {x y : ToType (Q.obj U)}
+    (hxy : ψ.app U x = ψ.app U y) :
+    (toSheafify J P).app U (π.app U x) = (toSheafify J P).app U (π.app U y) := by
+  have hx := ConcreteCategory.congr_hom (NatTrans.congr_app hcomp U) x
+  have hy := ConcreteCategory.congr_hom (NatTrans.congr_app hcomp U) y
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hx hy
+  exact hx.symm.trans ((congrArg (l.hom.app U) hxy).trans hy)
+
+omit [HasWeakSheafify J A] [J.WEqualsLocallyBijective A] in
+private lemma app_map_eq_of_map_app_eq {P Q : Cᵒᵖ ⥤ A} (π : Q ⟶ P) {U : Cᵒᵖ} {V : C}
+    (h : V ⟶ U.unop) {x y : ToType (Q.obj U)}
+    (hV : P.map h.op (π.app U x) = P.map h.op (π.app U y)) :
+    π.app (op V) (Q.map h.op x) = π.app (op V) (Q.map h.op y) := by
+  have hx := ConcreteCategory.congr_hom (π.naturality h.op) x
+  have hy := ConcreteCategory.congr_hom (π.naturality h.op) y
+  simp only [ConcreteCategory.comp_apply] at hx hy
+  exact hx.trans (hV.trans hy.symm)
+
+omit [J.WEqualsLocallyBijective A] in
+private lemma sheafPullback_leg_app_eq {P Q : Cᵒᵖ ⥤ A} {F : Sheaf J A}
+    {ψ : Q ⟶ F.obj} {π : Q ⟶ P} {l : F ⟶ (presheafToSheaf J A).obj P}
+    (hcomp : ψ ≫ l.hom = π ≫ toSheafify J P) {U V W : C} (h : V ⟶ U) (k : W ⟶ V)
+    {s : ToType (F.obj.obj (op U))} {p₀ : ToType (P.obj (op V))} {p : ToType (Q.obj (op W))}
+    (hp₀ : (toSheafify J P).app (op V) p₀ = (sheafify J P).map h.op (l.hom.app (op U) s))
+    (hp : π.app (op W) p = P.map k.op p₀) :
+    l.hom.app (op W) (ψ.app (op W) p) = l.hom.app (op W) (F.obj.map (k ≫ h).op s) := by
+  have h1 := ConcreteCategory.congr_hom (NatTrans.congr_app hcomp (op W)) p
+  have h2 := ConcreteCategory.congr_hom ((toSheafify J P).naturality k.op) p₀
+  have h3 := ConcreteCategory.congr_hom (l.hom.naturality (k ≫ h).op) s
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, op_comp, Functor.map_comp]
+    at h1 h2 h3 ⊢
+  exact h1.trans ((congrArg ((toSheafify J P).app (op W)) hp).trans
+    (h2.trans ((congrArg ((sheafify J P).map k.op) hp₀).trans h3.symm)))
+
 omit [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA]
   [J.WEqualsLocallyBijective A] in
-private lemma preservesTerminal_presheafToSheaf (A : Type*) [Category* A]
-    [HasTerminal A] [HasWeakSheafify J A] :
-    PreservesLimit (Functor.empty.{0} (Cᵒᵖ ⥤ A)) (presheafToSheaf J A) := by
-  have ht : IsTerminal ((sheafToPresheaf J A).obj (⊤_ (Sheaf J A))) :=
-    IsTerminal.isTerminalObj (sheafToPresheaf J A) _ terminalIsTerminal
-  have e : (presheafToSheaf J A).obj (⊤_ (Cᵒᵖ ⥤ A)) ≅ ⊤_ (Sheaf J A) :=
-    (presheafToSheaf J A).mapIso (terminalIsTerminal.conePointUniqueUpToIso ht) ≪≫
-      (asIso (sheafificationAdjunction J A).counit).app _
-  exact preservesTerminal_of_iso (presheafToSheaf J A) e
+private lemma homMk_sheafifyLift_comp_eq {P Q : Cᵒᵖ ⥤ A} {F : Sheaf J A}
+    {ψ : Q ⟶ F.obj} {π : Q ⟶ P} {l : F ⟶ (presheafToSheaf J A).obj P}
+    (hcomp : ψ ≫ l.hom = π ≫ toSheafify J P) :
+    (ObjectProperty.homMk (sheafifyLift J ψ F.property) : (presheafToSheaf J A).obj Q ⟶ F) ≫ l =
+      (presheafToSheaf J A).map π := by
+  apply ((sheafificationAdjunction J A).homEquiv Q ((presheafToSheaf J A).obj P)).injective
+  rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, Functor.map_comp,
+    sheafificationAdjunction_unit_app, ObjectProperty.ι_map, ObjectProperty.homMk_hom,
+    toSheafify_sheafifyLift_assoc, ObjectProperty.ι_map, hcomp, toSheafify_naturality,
+    ObjectProperty.ι_map]
+
+end LegHelpers
 
 section Pullbacks
 
@@ -314,36 +356,15 @@ private noncomputable def isLimit_forget_eval_pullback {P₁ P₂ Q : Cᵒᵖ �
 private lemma isLocallyInjective_pullbackToSheafPullback {P₁ P₂ Q : Cᵒᵖ ⥤ A}
     (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) :
     Presheaf.IsLocallyInjective J (pullbackToSheafPullback J f g) := ⟨fun {U} x y hxy ↦ by
-  let a := presheafToSheaf J A
-  have h₁ : (toSheafify J P₁).app U ((pullback.fst f g).app U x) =
-      (toSheafify J P₁).app U ((pullback.fst f g).app U y) := by
-    have hx := ConcreteCategory.congr_hom
-      (NatTrans.congr_app (pullbackToSheafPullback_comp_fst J f g) U) x
-    have hy := ConcreteCategory.congr_hom
-      (NatTrans.congr_app (pullbackToSheafPullback_comp_fst J f g) U) y
-    simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hx hy
-    exact hx.symm.trans ((congrArg ((pullback.fst (a.map f) (a.map g)).hom.app U) hxy).trans hy)
-  have h₂ : (toSheafify J P₂).app U ((pullback.snd f g).app U x) =
-      (toSheafify J P₂).app U ((pullback.snd f g).app U y) := by
-    have hx := ConcreteCategory.congr_hom
-      (NatTrans.congr_app (pullbackToSheafPullback_comp_snd J f g) U) x
-    have hy := ConcreteCategory.congr_hom
-      (NatTrans.congr_app (pullbackToSheafPullback_comp_snd J f g) U) y
-    simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hx hy
-    exact hx.symm.trans ((congrArg ((pullback.snd (a.map f) (a.map g)).hom.app U) hxy).trans hy)
+  have h₁ := toSheafify_app_proj_eq_of_comp J (pullbackToSheafPullback_comp_fst J f g) hxy
+  have h₂ := toSheafify_app_proj_eq_of_comp J (pullbackToSheafPullback_comp_snd J f g) hxy
   refine J.superset_covering ?_ (J.intersection_covering
     (Presheaf.equalizerSieve_mem J (toSheafify J P₁) _ _ h₁)
     (Presheaf.equalizerSieve_mem J (toSheafify J P₂) _ _ h₂))
   rintro V h ⟨hV₁, hV₂⟩
-  refine PullbackCone.IsLimit.type_ext (isLimit_forget_eval_pullback f g V) ?_ ?_
-  · have hx := ConcreteCategory.congr_hom ((pullback.fst f g).naturality h.op) x
-    have hy := ConcreteCategory.congr_hom ((pullback.fst f g).naturality h.op) y
-    simp only [ConcreteCategory.comp_apply] at hx hy
-    exact hx.trans (hV₁.trans hy.symm)
-  · have hx := ConcreteCategory.congr_hom ((pullback.snd f g).naturality h.op) x
-    have hy := ConcreteCategory.congr_hom ((pullback.snd f g).naturality h.op) y
-    simp only [ConcreteCategory.comp_apply] at hx hy
-    exact hx.trans (hV₂.trans hy.symm)⟩
+  exact PullbackCone.IsLimit.type_ext (isLimit_forget_eval_pullback f g V)
+    (app_map_eq_of_map_app_eq (pullback.fst f g) h hV₁)
+    (app_map_eq_of_map_app_eq (pullback.snd f g) h hV₂)⟩
 
 private noncomputable def isLimit_forget_eval_sheafPullback {P₁ P₂ Q : Cᵒᵖ ⥤ A}
     (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) (W : C) :
@@ -381,25 +402,9 @@ private lemma isLocallySurjective_pullbackToSheafPullback {P₁ P₂ Q : Cᵒᵖ
     ⟨⟨P₁.map k.op p₁, P₂.map k.op p₂⟩, hfg⟩
   have hp₂' := PullbackCone.IsLimit.equivPullbackObj_symm_apply_snd hc
     ⟨⟨P₁.map k.op p₁, P₂.map k.op p₂⟩, hfg⟩
-  refine ⟨p, PullbackCone.IsLimit.type_ext (isLimit_forget_eval_sheafPullback J f g W) ?_ ?_⟩
-  · have h1 := ConcreteCategory.congr_hom
-      (NatTrans.congr_app (pullbackToSheafPullback_comp_fst J f g) (op W)) p
-    have h2 := ConcreteCategory.congr_hom ((toSheafify J P₁).naturality k.op) p₁
-    have h3 := ConcreteCategory.congr_hom
-      ((pullback.fst (a.map f) (a.map g)).hom.naturality (k ≫ h).op) s
-    simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, op_comp, Functor.map_comp]
-      at h1 h2 h3 ⊢
-    exact h1.trans ((congrArg ((toSheafify J P₁).app (op W)) hp₁').trans
-      (h2.trans ((congrArg ((a.obj P₁).obj.map k.op) hp₁).trans h3.symm)))
-  · have h1 := ConcreteCategory.congr_hom
-      (NatTrans.congr_app (pullbackToSheafPullback_comp_snd J f g) (op W)) p
-    have h2 := ConcreteCategory.congr_hom ((toSheafify J P₂).naturality k.op) p₂
-    have h3 := ConcreteCategory.congr_hom
-      ((pullback.snd (a.map f) (a.map g)).hom.naturality (k ≫ h).op) s
-    simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, op_comp, Functor.map_comp]
-      at h1 h2 h3 ⊢
-    exact h1.trans ((congrArg ((toSheafify J P₂).app (op W)) hp₂').trans
-      (h2.trans ((congrArg ((a.obj P₂).obj.map k.op) hp₂).trans h3.symm)))⟩
+  exact ⟨p, PullbackCone.IsLimit.type_ext (isLimit_forget_eval_sheafPullback J f g W)
+    (sheafPullback_leg_app_eq J (pullbackToSheafPullback_comp_fst J f g) h k hp₁ hp₁')
+    (sheafPullback_leg_app_eq J (pullbackToSheafPullback_comp_snd J f g) h k hp₂ hp₂')⟩⟩
 
 include FA CA in
 private lemma preservesPullback_presheafToSheaf {P₁ P₂ Q : Cᵒᵖ ⥤ A} (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) :
@@ -416,13 +421,9 @@ private lemma preservesPullback_presheafToSheaf {P₁ P₂ Q : Cᵒᵖ ⥤ A} (f
       pullbackComparison a f g := by
     apply pullback.hom_ext
     · rw [pullbackComparison_comp_fst]
-      apply ((sheafificationAdjunction J A).homEquiv _ _).injective
-      rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
-      simpa [a] using pullbackToSheafPullback_comp_fst J f g
+      exact homMk_sheafifyLift_comp_eq J (pullbackToSheafPullback_comp_fst J f g)
     · rw [pullbackComparison_comp_snd]
-      apply ((sheafificationAdjunction J A).homEquiv _ _).injective
-      rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
-      simpa [a] using pullbackToSheafPullback_comp_snd J f g
+      exact homMk_sheafifyLift_comp_eq J (pullbackToSheafPullback_comp_snd J f g)
   rw [heq] at hiso
   exact PreservesPullback.of_iso_comparison a
 
@@ -432,7 +433,7 @@ end Pullbacks
 If `A` has terminal objects and pullbacks preserved by `forget A`, then any weak sheafification
 functor for `A` whose inverted morphisms are the locally bijective ones preserves finite limits,
 yielding `HasSheafify J A`. -/
-theorem hasSheafify_of_hasWeakSheafify (A : Type*) [Category* A]
+theorem hasSheafify_of_hasWeakSheafify.{u', v'} (A : Type u') [Category.{v'} A]
     {FA : A → A → Type*} {CA : A → Type*} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)]
     [ConcreteCategory A FA] [HasTerminal A] [HasPullbacks A]
     [PreservesLimitsOfShape WalkingCospan (forget A)]
@@ -440,10 +441,12 @@ theorem hasSheafify_of_hasWeakSheafify (A : Type*) [Category* A]
     HasSheafify J A where
   isRightAdjoint := inferInstance
   isLeftExact := by
-    have : PreservesLimit (Functor.empty.{0} (Cᵒᵖ ⥤ A)) (presheafToSheaf J A) :=
-      preservesTerminal_presheafToSheaf J A
+    have : PreservesLimitsOfShape (Discrete.{max u v'} PEmpty) (presheafToSheaf J A) :=
+      leftAdjoint_preservesTerminal_of_reflective (sheafToPresheaf J A)
     have : PreservesLimitsOfShape (Discrete PEmpty.{1}) (presheafToSheaf J A) :=
-      preservesLimitsOfShape_pempty_of_preservesTerminal _
+      preservesLimitsOfShape_of_equiv
+        (Discrete.equivalence (Equiv.equivOfIsEmpty PEmpty.{max u v' + 1} PEmpty.{1}))
+        (presheafToSheaf J A)
     have : PreservesLimitsOfShape WalkingCospan (presheafToSheaf J A) :=
       ⟨fun {K} ↦
         have := preservesPullback_presheafToSheaf J (K.map WalkingCospan.Hom.inl)
