@@ -178,21 +178,6 @@ theorem pullbackCompIsoOfCommSq_id_inv_app {X Y : Scheme.{u}} (σ : X ⟶ Y)
     Iso.inv_hom_id_app_assoc, eqToHom_trans, eqToHom_refl]
 
 @[reassoc]
-lemma pullbackCompIsoOfCommSq_id_hom_app_comp_pullbackId {X : Scheme.{u}}
-    (σ : X ⟶ X) (M : X.Modules) :
-    (pullbackCompIsoOfCommSq
-      (CommSq.mk (by simp : 𝟙 X ≫ σ = σ ≫ 𝟙 X))).hom.app M ≫
-      (pullback σ).map ((pullbackId X).hom.app M) =
-    (pullbackId X).hom.app ((pullback σ).obj M) := by
-  rw [pullbackCompIsoOfCommSq_hom_app]
-  apply (cancel_epi ((pullbackComp (𝟙 X) σ).inv.app M)).mp
-  have h1 := pseudofunctor_right_unitality_app σ M
-  have h2 := pullbackComp_id_hom σ M
-  simp only [pullbackCongr, eqToIso.hom, Category.assoc,
-    Iso.inv_hom_id_app_assoc, h1, ← h2]
-  simp
-
-@[reassoc]
 lemma pullbackCompIsoOfCommSq_hom_app_comp_pullbackComp
     {A B C D E F : Scheme.{u}} {f : A ⟶ B} {f' : B ⟶ C} {g : A ⟶ D} {h : B ⟶ E}
     {h' : C ⟶ F} {i : D ⟶ E} {i' : E ⟶ F}

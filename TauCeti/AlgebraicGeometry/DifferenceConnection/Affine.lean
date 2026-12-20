@@ -259,7 +259,7 @@ def affineUnitIso :
         congrArg (tilde.functor R).map (FrobeniusModuleCat.homMk_hom_f _ _)
       simp only [Functor.comp_map, Functor.id_map, Iso.symm_hom,
         ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom]
-      rw [isoMkOfGlobalIso_inv_hom_hom, isoMkOfGlobalIso_inv_hom_hom, hmap]
+      rw [isoMk_inv_hom_hom, isoMk_inv_hom_hom, hmap]
       exact congrArg (fun k ↦ k.hom) hn
 
 /-- The counit on finite projective modules, induced by the global sections of a tilde sheaf. -/
@@ -306,7 +306,7 @@ def affineEquivalence :
       ObjectProperty.homMk_hom, FrobeniusModuleCat.homMk_hom_f, Iso.symm_hom,
       ObjectProperty.FullSubcategory.id_hom, FrobeniusModuleCat.id_hom_f]
     refine (congrArg (fun k ↦ _ ≫ k) (FrobeniusModuleCat.isoMk_inv_hom_f _ _)).trans ?_
-    erw [isoMkOfGlobalIso_inv_hom_hom]
+    erw [isoMk_inv_hom_hom]
     exact congrArg (fun k ↦ k.hom)
       ((finiteProjectiveEquiv R).symm.functor_unitIso_comp E.sheaf)
 
@@ -324,7 +324,7 @@ lemma affineEquivalence_unitIso_inv_app_hom_hom_hom
     ((affineEquivalence σ).unitIso.inv.app E).hom.hom.hom =
         (tilde.adjunction (R := R)).counit.app E.sheaf.obj := by
   simp only [affineEquivalence, affineUnitIso, NatIso.ofComponents_inv_app, Iso.symm_inv,
-    isoMkOfGlobalIso_hom_hom_hom]
+    isoMk_hom_hom_hom]
   exact affineEquivalenceUnitSymmSheafIso_hom_hom σ E
 
 @[simp]
@@ -333,7 +333,7 @@ lemma affineEquivalence_unitIso_hom_app_hom_hom_hom
     ((affineEquivalence σ).unitIso.hom.app E).hom.hom.hom =
       ((finiteProjectiveEquiv R).counitIso.inv.app E.sheaf).hom := by
   simp only [affineEquivalence, affineUnitIso, NatIso.ofComponents_hom_app, Iso.symm_hom,
-    isoMkOfGlobalIso_inv_hom_hom]
+    isoMk_inv_hom_hom]
   exact affineEquivalenceUnitSymmSheafIso_inv_hom σ E
 
 @[simp]
