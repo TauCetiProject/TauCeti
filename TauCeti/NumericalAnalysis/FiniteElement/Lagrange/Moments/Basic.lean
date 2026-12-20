@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
-public import TauCeti.NumericalAnalysis.FiniteElement.Cell
+public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 public import TauCeti.MeasureTheory.Function.L2Space.FiniteDimensionalMoments
 public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
-import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.Convex.Combination
-public import Mathlib.Geometry.Euclidean.Volume.Measure
+import TauCeti.Geometry.Euclidean.Volume.Simplex
 
 /-!
 # Polynomial evaluation by moments on simplices
@@ -32,21 +29,35 @@ and zero-dimensional simplices.
 
 public section
 
-open MeasureTheory Set TauCeti
+open MeasureTheory Module Set TauCeti
 open scoped ENNReal NNReal
+
+namespace EuclideanSpace
+
+/-- A moment functional reproduces evaluation at `a` exactly when its weight does.
+Each polynomial must have an input representing it, and the representative `v u`
+must agree almost everywhere with that polynomial under the moment measure. -/
+theorem integral_moment_eq_eval_iff {ι U : Type*} {k : ℕ}
+    {μ : Measure (EuclideanSpace ℝ ι)} {v : U → EuclideanSpace ℝ ι → ℝ}
+    {R : U → polynomialsDegLE ι k → Prop} {T : U → ℝ}
+    (a : EuclideanSpace ℝ ι) (g : EuclideanSpace ℝ ι → ℝ)
+    (hT : ∀ u, T u = ∫ x, g x * v u x ∂μ)
+    (hrep : ∀ u q, R u q → v u =ᵐ[μ] q)
+    (hexists : ∀ q, ∃ u, R u q) :
+    (∀ q : polynomialsDegLE ι k, (∫ x, g x * q.val x ∂μ) = q.val a) ↔
+      ∀ q u, R u q → T u = q.val a := by
+  have hmoment (u : U) (q : polynomialsDegLE ι k) (hu : R u q) :
+      T u = ∫ x, g x * q.val x ∂μ :=
+    (hT u).trans (integral_congr_ae (hrep u q hu).mul_left)
+  refine ⟨fun h q u hu ↦ (hmoment u q hu).trans (h q), fun h q ↦ ?_⟩
+  obtain ⟨u, hu⟩ := hexists q
+  exact (hmoment u q hu).symm.trans (h q u hu)
+
+end EuclideanSpace
 
 namespace Affine.Simplex
 
 variable {ι : Type*} [Fintype ι] {n : ℕ}
-
-/-- A polynomial of bounded total degree lies in every Lᵖ on a closed simplex for Hausdorff
-measure in the dimension of the simplex. -/
-theorem memLp_hausdorffMeasure_of_mem_polynomialsDegLE
-    (K : Simplex ℝ (EuclideanSpace ℝ ι) n) {k : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
-    (hf : f ∈ polynomialsDegLE ι k) (p : ℝ≥0∞) :
-    MemLp f p (μH[(n : ℝ)].restrict K.closedInterior) :=
-  K.memLp_hausdorffMeasure_of_continuousOn_closedInterior
-    (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn p
 
 /-- For any point of a closed simplex, evaluation of polynomials of total degree at most k
 is represented by integration against a polynomial of total degree at most k, using
@@ -108,11 +119,11 @@ theorem exists_polynomial_integral_mul_eq_eval_smul_hausdorffMeasure
 
 /-- Evaluation at a point of the closed simplex on polynomials of degree at most k extends to a
 bounded linear functional on the simplex's Lᵖ space for a nonzero scalar multiple of Hausdorff
-measure and conjugate exponents p and q with
-1 ≤ p, q ≤ ∞. The functional is integration against a bounded-degree polynomial weight. -/
+measure and exponent `1 ≤ p ≤ ∞`. The functional is integration against a bounded-degree
+polynomial weight. -/
 theorem exists_polynomial_moment_functional (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
     (k : ℕ) {a : EuclideanSpace ℝ ι} (ha : a ∈ K.closedInterior)
-    (c : ℝ≥0) (hc : c ≠ 0) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p] :
+    (c : ℝ≥0) (hc : c ≠ 0) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     ∃ g ∈ polynomialsDegLE ι k,
       ∃ L : StrongDual ℝ (Lp ℝ p ((c • μH[(n : ℝ)]).restrict K.closedInterior)),
         (∀ u, L u = ∫ x in K.closedInterior, g x * u x ∂(c • μH[(n : ℝ)])) ∧
@@ -121,17 +132,22 @@ theorem exists_polynomial_moment_functional (K : Simplex ℝ (EuclideanSpace ℝ
   obtain ⟨g, hg, hmoment⟩ :=
     K.exists_polynomial_integral_mul_eq_eval_smul_hausdorffMeasure k ha c hc
   let μ := (c • μH[(n : ℝ)]).restrict K.closedInterior
-  have hgq : MemLp g q μ := by
+  have hmem {f : EuclideanSpace ℝ ι → ℝ} (hf : f ∈ polynomialsDegLE ι k) (r : ℝ≥0∞) :
+      MemLp f r μ := by
     dsimp only [μ]
     rw [Measure.restrict_smul]
-    exact (K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hg q).smul_measure_nnreal
-  let L := (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ q p (hgq.toLp g)
-  have hL (u : Lp ℝ p μ) : L u = ∫ x, g x * u x ∂μ := by
-    simp only [L, ContinuousLinearMap.lpPairing_mul_eq_integral]
-    exact integral_congr_ae (hgq.coeFn_toLp.mono fun x hx ↦ congrArg (fun y : ℝ ↦ y * u x) hx)
-  refine ⟨g, hg, L, hL, fun f hf u hu ↦ ?_⟩
-  rw [hL, ← hmoment f hf]
-  exact integral_congr_ae (hu.mono fun x hx ↦ congrArg (g x * ·) hx)
+    exact (K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hf r).smul_measure_nnreal
+  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  let L := (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ p.conjExponent p
+    ((hmem hg p.conjExponent).toLp g)
+  have hL (u : Lp ℝ p μ) : L u = ∫ x, g x * u x ∂μ :=
+    ContinuousLinearMap.lpPairing_mul_toLp_left_eq_integral (𝕜 := ℝ) (hmem hg p.conjExponent) u
+  have hrep := (a.integral_moment_eq_eval_iff
+    (R := fun (u : Lp ℝ p μ) (f : polynomialsDegLE ι k) ↦ u =ᵐ[μ] f)
+    g hL (fun _ _ h ↦ h)
+    (fun f ↦ ⟨(hmem f.property p).toLp f, (hmem f.property p).coeFn_toLp⟩)).mp
+    (fun f ↦ hmoment f f.property)
+  exact ⟨g, hg, L, hL, fun f hf u hu ↦ hrep ⟨f, hf⟩ u hu⟩
 
 /-- Polynomial evaluation on a closed simplex is also represented by a polynomial moment for
 normalized Euclidean Hausdorff measure. For a full-dimensional simplex this is Lebesgue measure. -/
@@ -147,30 +163,31 @@ theorem exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure
 /-- For an n-simplex in n-dimensional Euclidean space, evaluation on bounded-degree polynomials
 is represented by a polynomial moment for Lebesgue measure. -/
 theorem exists_polynomial_integral_mul_eq_eval_volume
-    (K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n) (k : ℕ)
-    {a : EuclideanSpace ℝ (Fin n)} (ha : a ∈ K.closedInterior) :
-    ∃ g ∈ polynomialsDegLE (Fin n) k, ∀ f ∈ polynomialsDegLE (Fin n) k,
+    (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
+    (hK : finrank ℝ (EuclideanSpace ℝ ι) = n) (k : ℕ)
+    {a : EuclideanSpace ℝ ι} (ha : a ∈ K.closedInterior) :
+    ∃ g ∈ polynomialsDegLE ι k, ∀ f ∈ polynomialsDegLE ι k,
       (∫ x in K.closedInterior, g x * f x ∂volume) = f a := by
-  simpa only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
-    K.exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure k ha
+  rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume, hK]
+  exact K.exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure k ha
 
 /-- At any point of a full-dimensional closed simplex, evaluation of bounded-degree
 polynomials extends to a continuous linear functional on the Lᵖ space of the open
-cell, given by a polynomial moment. -/
+cell for `1 ≤ p ≤ ∞`, given by a polynomial moment. -/
 theorem exists_polynomial_cell_moment_functional
-    (K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n) (k : ℕ)
-    {a : EuclideanSpace ℝ (Fin n)} (ha : a ∈ K.closedInterior)
+    (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
+    (hK : finrank ℝ (EuclideanSpace ℝ ι) = n) (k : ℕ)
+    {a : EuclideanSpace ℝ ι} (ha : a ∈ K.closedInterior)
     (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    ∃ g ∈ polynomialsDegLE (Fin n) k,
+    ∃ g ∈ polynomialsDegLE ι k,
       ∃ L : StrongDual ℝ (Lp ℝ p (volume.restrict (K.cellOpen : Set _))),
         (∀ u, L u = ∫ x in (K.cellOpen : Set _), g x * u x) ∧
-        ∀ f ∈ polynomialsDegLE (Fin n) k, ∀ u : Lp ℝ p (volume.restrict (K.cellOpen : Set _)),
+        ∀ f ∈ polynomialsDegLE ι k, ∀ u : Lp ℝ p (volume.restrict (K.cellOpen : Set _)),
           u =ᵐ[volume.restrict (K.cellOpen : Set _)] f → L u = f a := by
-  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   have hm := K.exists_polynomial_moment_functional k ha _
-    (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero n) p p.conjExponent
-  rw [← Measure.euclideanHausdorffMeasure_def, EuclideanSpace.euclideanHausdorffMeasure_eq_volume,
-    K.convex_closedInterior.restrict_eq_restrict_interior volume, ← K.coe_cellOpen] at hm
+    (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero n) p
+  rw [← Measure.euclideanHausdorffMeasure_def,
+    K.restrict_euclideanHausdorffMeasure_closedInterior_eq_restrict_volume_cellOpen hK] at hm
   exact hm
 
 end Affine.Simplex
