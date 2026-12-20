@@ -90,7 +90,8 @@ variable [Injective (E j)] (f : costandard E i ⟶ costandard E j)
 
 include hi ej in
 /-- For a weakly lower target, a map nonzero on the simple socle is invertible. -/
-theorem isIso_of_costandardLift_comp_ne_zero [Injective (E i)] (ei : IsEssentialMono (ι i)) (hji : j ≤ i)
+theorem isIso_of_costandardLift_comp_ne_zero [Injective (E i)]
+    (ei : IsEssentialMono (ι i)) (hji : j ≤ i)
     (hf : costandardLift E i (ι i) hi ≫ f ≠ 0) : IsIso f := by
   obtain ⟨a, ha⟩ := exists_costandard_socle_map hi ej f
   have hn : a ≠ 0 := by
