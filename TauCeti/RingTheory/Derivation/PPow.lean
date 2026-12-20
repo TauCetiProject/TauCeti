@@ -144,9 +144,7 @@ theorem iterate_leibniz (p : ℕ) [hp : ExpChar A p] (D : Derivation R A A) (a b
   have hchar : ∀ x : A, p • x = 0 := fun x ↦ by
     rw [nsmul_eq_mul, CharP.cast_eq_zero A p, zero_mul]
   simpa [add_comm, mul_comm] using
-    D.toLinearMap.toAddMonoidHom.iterate_leibniz_of_leibniz
-      (fun x y ↦ by rw [LinearMap.toAddMonoidHom_coe, coeFn_coe, leibniz, smul_eq_mul,
-        smul_eq_mul, add_comm, mul_comm y]) hp hchar a b
+    D.toLinearMap.toAddMonoidHom.iterate_leibniz_of_leibniz D.leibniz_toLinearMap hp hchar a b
 
 /-- **The Leibniz rule for the `p`-th iterate when a prime `p` vanishes.** If `p` is prime and
 `(p : A) = 0`, the `p`-th iterate of a derivation `D` of `A` satisfies

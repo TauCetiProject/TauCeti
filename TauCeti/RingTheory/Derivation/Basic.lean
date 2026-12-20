@@ -210,13 +210,17 @@ theorem _root_.AddMonoidHom.iterate_leibniz_of_leibniz {B : Type*} [NonUnitalNon
   · simp
   · simp
 
+/-- The linear map underlying a derivation obeys the associative Leibniz rule
+`D (x * y) = D x * y + x * D y`. -/
+theorem leibniz_toLinearMap (D : Derivation R A A) (x y : A) :
+    (D : Module.End R A) (x * y) = (D : Module.End R A) x * y + x * (D : Module.End R A) y := by
+  simp [D.leibniz, add_comm, mul_comm]
+
 /-- **General Leibniz rule** for iterates of a derivation of a commutative algebra. -/
 theorem iterate_apply_mul (D : Derivation R A A) (n : ℕ) (a b : A) :
     D^[n] (a * b) =
       ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 • (D^[ij.1] a * D^[ij.2] b) :=
-  D.toLinearMap.toAddMonoidHom.iterate_apply_mul_of_leibniz
-    (fun x y ↦ by rw [LinearMap.toAddMonoidHom_coe, coeFn_coe, leibniz, smul_eq_mul, smul_eq_mul,
-      add_comm, mul_comm y]) n a b
+  D.toLinearMap.toAddMonoidHom.iterate_apply_mul_of_leibniz D.leibniz_toLinearMap n a b
 
 /-- Iterates of a derivation commute with multiplication by an element whose derivative
 vanishes. -/

@@ -472,14 +472,6 @@ section IteratedLeibniz
 variable {R A : Type*} [CommRing R] [NonUnitalNonAssocRing A] [Module R A]
   [SMulCommClass R A A] [IsScalarTower R A A]
 
-/-- **Iterated Leibniz rule** for an `R`-derivation of a non-unital non-associative `R`-algebra
-`A`. -/
-theorem iterate_apply_mul_of_mem_derivationLieAlgebra {D : Module.End R A}
-    (hD : D ∈ derivationLieAlgebra R A) (n : ℕ) (x y : A) :
-    D^[n] (x * y) =
-      ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 • (D^[ij.1] x * D^[ij.2] y) :=
-  D.toAddMonoidHom.iterate_apply_mul_of_leibniz (mem_derivationLieAlgebra.mp hD) n x y
-
 /-- The `p`-th power of an `R`-derivation of a non-unital non-associative `R`-algebra `A`
 annihilated by a prime `p` is again an `R`-derivation. -/
 theorem pow_mem_derivationLieAlgebra_of_prime {D : Module.End R A}
