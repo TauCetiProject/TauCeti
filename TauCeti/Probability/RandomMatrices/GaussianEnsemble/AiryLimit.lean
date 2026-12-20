@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Edge
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Kernel
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -188,43 +189,31 @@ private theorem edgeFn_succ_eq {m : ℕ} (hm : m ≠ 0) (σ : ℝ) :
   rw [harg, h12]
   ring
 
-/-- The shift of the edge variable tends to `0`: `0 ≤ √2 m^{1/6} (√(2(m+1)) - √(2m)) ≤ m^{-1/3}`. -/
+/-- The shifted edge variable tends to `σ₀`: its first term
+`√2 m^{1/6} (√(2(m+1)) - √(2m)) = 2 m^{-1/3} · √m (√(m+1) - √m)` tends to `0 · 1/2`, and the
+factor `(m/(m+1))^{1/6}` of `σ` tends to `1`. -/
 private theorem tendsto_edgeShift (σ₀ : ℝ) :
     Tendsto (fun p : ℕ × ℝ => edgeShift p.1 p.2) (atTop ×ˢ 𝓝 σ₀) (𝓝 σ₀) := by
   have hq : Tendsto (fun m : ℕ => ((m : ℝ) / (m + 1)) ^ ((1 : ℝ) / 6)) atTop (𝓝 1) := by
     have h := ((Real.continuousAt_rpow_const 1 ((1 : ℝ) / 6) (Or.inl one_ne_zero)).tendsto.comp
       (tendsto_natCast_div_add_atTop (1 : ℝ)))
     rwa [Real.one_rpow] at h
-  have hb : Tendsto (fun m : ℕ => (((m : ℝ) ^ ((1 : ℝ) / 6))⁻¹) ^ 2) atTop (𝓝 0) := by
-    simpa using (((tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 6)).comp
-      tendsto_natCast_atTop_atTop).inv_tendsto_atTop).pow 2
   have hw : Tendsto (fun m : ℕ => √2 * (m : ℝ) ^ ((1 : ℝ) / 6) *
       (√(2 * (m + 1 : ℝ)) - √(2 * m))) atTop (𝓝 0) := by
-    refine squeeze_zero' (Eventually.of_forall fun m => ?_) ?_ hb
-    · have : √(2 * (m : ℝ)) ≤ √(2 * (m + 1 : ℝ)) := Real.sqrt_le_sqrt (by linarith)
-      have : 0 ≤ (m : ℝ) ^ ((1 : ℝ) / 6) := Real.rpow_nonneg (Nat.cast_nonneg _) _
-      positivity
-    filter_upwards [eventually_ge_atTop 1] with m hm
+    have h := ((((tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 1 / 3)).comp
+      tendsto_natCast_atTop_atTop).const_mul 2).mul
+        (Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt.comp tendsto_natCast_atTop_atTop))
+    rw [mul_zero, zero_mul] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with m hm
     have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
-    have hr : 0 < (m : ℝ) ^ ((1 : ℝ) / 6) := Real.rpow_pos_of_pos hm0 _
-    have h6 : ((m : ℝ) ^ ((1 : ℝ) / 6)) ^ 6 = m := by
-      simpa [one_div] using Real.rpow_inv_natCast_pow hm0.le (by norm_num : (6 : ℕ) ≠ 0)
-    generalize (m : ℝ) ^ ((1 : ℝ) / 6) = r at hr h6 ⊢
-    have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
-    have h2m := sqrt_two_mul_eq_of_pow_six hr.le h6
-    have hup : √(2 * (m + 1 : ℝ)) ≤ √2 * r ^ 3 + 1 / (√2 * r ^ 3) := by
-      rw [Real.sqrt_le_iff]
-      refine ⟨by positivity, ?_⟩
-      rw [add_sq, mul_pow, hs, div_pow, mul_pow, hs, ← h6]
-      have : 0 ≤ 1 / (2 * (r ^ 3) ^ 2) := by positivity
-      field_simp
-      nlinarith [this]
-    rw [h2m]
-    calc √2 * r * (√(2 * (m + 1 : ℝ)) - √2 * r ^ 3) ≤ √2 * r * (1 / (√2 * r ^ 3)) := by
-          gcongr
-          linarith
-      _ = (r⁻¹) ^ 2 := by
-          field_simp
+    have h6 : (m : ℝ) ^ ((1 : ℝ) / 6) = (m : ℝ) ^ (-(1 / 3 : ℝ)) * √m := by
+      rw [Real.sqrt_eq_rpow, ← Real.rpow_add hm0]
+      norm_num
+    simp only [Function.comp_apply]
+    rw [h6, Real.sqrt_mul zero_le_two, Real.sqrt_mul zero_le_two]
+    linear_combination (-((m : ℝ) ^ (-(1 / 3 : ℝ)) * √m * (√(m + 1 : ℝ) - √m))) *
+      Real.mul_self_sqrt zero_le_two
   have := (hw.comp (tendsto_fst (f := atTop) (g := 𝓝 σ₀))).add
     ((tendsto_snd (f := atTop) (g := 𝓝 σ₀)).mul (hq.comp tendsto_fst))
   rw [zero_add, mul_one] at this

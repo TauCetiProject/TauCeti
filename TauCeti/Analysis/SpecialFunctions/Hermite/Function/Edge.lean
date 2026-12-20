@@ -386,8 +386,12 @@ private theorem edge_im_eq {r : ℝ} (hr : 0 < r) (σ τ : ℝ) (hD : 0 < edgeD 
   field_simp
   ring
 
-/-- The rescaled integrand as an exponential: the cubic Taylor polynomial of `n log(1 + u)`
-combines with the Gaussian phase into the limit exponent, up to the Taylor remainder. -/
+/-- The rescaled integrand as an exponential, with `u = i r τ / edgeB r σ`, `D = edgeD r⁻¹ σ` and
+`m = edgeM r⁻¹ σ`. Its exponent is the Taylor remainder `n (log(1 + u) - (u - u²/2 + u³/3))` plus
+the cubic polynomial `-(τ²/2) (D + 1) m / D² + i (τ (m²/D - σ) - τ³/(3 D³))` in `τ`, the cubic
+Taylor polynomial of `n log(1 + u)` combined with the Gaussian phase. Its coefficients depend on
+`n`; as `n → ∞`, `D → 1` and `m → 2`, so they tend to those of the limit exponent
+`-i τ³/3 - 2τ² + i (4 - σ) τ`. -/
 private theorem edgeG_eq {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n) (σ τ : ℝ)
     (hD : 0 < edgeD r⁻¹ σ) :
     edgeG n r σ τ = cexp (n * (Complex.log (1 + ((r * τ / edgeB r σ : ℝ) : ℂ) * I) -
