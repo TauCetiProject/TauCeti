@@ -195,8 +195,8 @@ theorem polynomialModeOperator_natCast_add_one_apply (b : Module.Basis I R H)
     polynomialModeOperator b B ((j : ℤ) + 1) h p =
       ((j : R) + 1) • MvPolynomial.mkDerivation R
         (fun ia : Σ _ : ℕ, I => if ia.1 = j then B h (b ia.2) • 1 else 0) p := by
-  rw [polynomialModeOperator_natCast_add_one]
-  rfl
+  simp only [polynomialModeOperator_natCast_add_one, LinearMap.smul_apply,
+    Derivation.coeFn_coe]
 
 /-- Every positive mode in a finite basis is the weighted full partial-derivative sum. -/
 @[simp]
