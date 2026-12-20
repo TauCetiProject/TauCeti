@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.PositiveDegrees.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Dual
 import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -154,8 +154,8 @@ theorem normal_ne_zero (d : PositiveDegrees N) {n : N}
   simpa only [he, LinearMap.zero_apply, lt_self_iff_false] using s.normal_degreePoint_pos d hn hn0
 
 /-- A degree whose real normal vanishes is torsion in the degree group. -/
-theorem exists_pos_nsmul_eq_zero_of_normal_eq_zero {n : N} (hn : s.normal n = 0) :
-    ∃ k : ℕ, 0 < k ∧ k • n = 0 := by
+theorem isOfFinAddOrder_of_normal_eq_zero {n : N} (hn : s.normal n = 0) :
+    IsOfFinAddOrder n := by
   have htmul : (1 : ℚ) ⊗ₜ[ℤ] n = 0 := by
     by_contra hne
     obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero ℚ hne
@@ -164,21 +164,13 @@ theorem exists_pos_nsmul_eq_zero_of_normal_eq_zero {n : N} (hn : s.normal n = 0)
     have he := LinearMap.congr_fun hn (s.evaluation.symm φ)
     apply hf
     simpa [φ] using he
-  obtain ⟨c, hc⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors ℤ)
-    (TensorProduct.mk ℤ ℚ N 1)).mp htmul
-  have hc0 : (c : ℤ) ≠ 0 := nonZeroDivisors.ne_zero c.property
-  refine ⟨(c : ℤ).natAbs, Int.natAbs_pos.mpr hc0, ?_⟩
-  have hnat : ((c : ℤ).natAbs : ℤ) • n = 0 := by
-    rcases Int.natAbs_eq (c : ℤ) with hpos | hneg
-    · exact hpos ▸ hc
-    · exact neg_eq_zero.mp (by rw [← neg_smul, ← hneg]; exact hc)
-  simpa only [natCast_zsmul] using hnat
+  exact TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder.mp htmul
 
 /-- In a degree group with unique division, a degree with zero normal is zero. -/
 @[simp]
 theorem normal_eq_zero_iff [HasUniqueDiv N] {n : N} : s.normal n = 0 ↔ n = 0 := by
   refine ⟨fun hn => ?_, fun hn => hn ▸ map_zero s.normal⟩
-  obtain ⟨k, hk, hkn⟩ := s.exists_pos_nsmul_eq_zero_of_normal_eq_zero hn
+  obtain ⟨k, hk, hkn⟩ := (s.isOfFinAddOrder_of_normal_eq_zero hn).exists_nsmul_eq_zero
   exact HasUniqueDiv.nsmul_right_injective hk.ne' (hkn.trans (smul_zero k).symm)
 
 /-- A torsion-free degree group carrying a KS space is finitely generated over `ℤ`. -/
@@ -221,7 +213,7 @@ theorem exists_nsmul_eq_nsmul_of_ker_normal_le (d : PositiveDegrees N)
       normal_apply, nsmul_eq_mul, hn', hm', LinearMap.zero_apply]
     simp only [normal_apply, evaluation_degreePoint] at hmul
     exact sub_eq_zero.mpr hmul
-  obtain ⟨t, ht, htx⟩ := s.exists_pos_nsmul_eq_zero_of_normal_eq_zero hzero
+  obtain ⟨t, ht, htx⟩ := (s.isOfFinAddOrder_of_normal_eq_zero hzero).exists_nsmul_eq_zero
   refine ⟨t * (d.degree n).toNat, t * (d.degree m).toNat,
     Nat.mul_pos ht (by omega), Nat.mul_pos ht (by omega), ?_⟩
   rw [mul_smul, mul_smul, ← sub_eq_zero, ← smul_sub]
