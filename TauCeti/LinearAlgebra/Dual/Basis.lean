@@ -202,8 +202,7 @@ theorem dualBasisInt_apply {ι : Type*} [Finite ι] [DecidableEq ι]
 theorem dualBasisInt_reindex_coord {ι κ : Type*} [Finite κ] [DecidableEq κ]
     (b : Module.Basis ι ℤ N) (e : ι ≃ κ) (k : κ) :
     dualBasisInt (b.reindex e) k = (b.coord (e.symm k)).toAddMonoidHom := by classical
-  ext m; simp only [dualBasisInt_apply]
-  change (b.reindex e).coord k m = b.coord (e.symm k) m
+  ext m; simp only [dualBasisInt_apply, LinearMap.toAddMonoidHom_coe]
   rw [Module.Basis.coord_apply, Module.Basis.coord_apply, Module.Basis.repr_reindex_apply]
 
 end Module.Basis

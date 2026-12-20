@@ -519,7 +519,7 @@ namespace TauCeti.Toric
 
 open _root_.AddMonoidAlgebra
 
-variable {R : Type*} [CommRing R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+variable {R : Type*} [CommSemiring R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V}
 /-- A Laurent polynomial extending to every chart of a complete fan is constant. -/
 theorem coeff_eq_zero_of_forall_cone_mem_range {Φ : Fan i} (hcomp : Φ.IsComplete)

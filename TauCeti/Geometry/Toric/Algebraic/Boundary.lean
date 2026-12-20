@@ -165,6 +165,13 @@ theorem mapRingHom_boundaryCoordinate {S : Type*} [CommSemiring S] (φ : R →+*
     mapRingHom _ φ (boundaryCoordinate R Q i) = boundaryCoordinate S Q i := by
   simp [boundaryCoordinate]
 
+/-- The product indexed by a finite subset has exponent `1` on that subset and `0` elsewhere. -/
+theorem prod_boundaryCoordinate_eq_single (t : Finset ι) :
+    ∏ j ∈ t, boundaryCoordinate R Q j = single (∑ j ∈ t, Finsupp.single j 1, (0 : Q)) 1 := by
+  simp only [boundaryCoordinate_def, AddMonoidAlgebra.prod_single, Finset.prod_const_one]
+  congr 1
+  exact Prod.ext (by simp [Prod.fst_sum]) (by simp [Prod.snd_sum])
+
 end Coordinate
 
 section Monomial
@@ -181,12 +188,8 @@ theorem boundaryMonomial_def : boundaryMonomial R ι Q = ∏ i, boundaryCoordina
 /-- The boundary monomial is the monomial whose exponent is `1` in every ray direction and `0`
 in the torus directions. -/
 theorem boundaryMonomial_eq_single :
-    boundaryMonomial R ι Q = single (∑ i, Finsupp.single i 1, 0) 1 := by
-  rw [boundaryMonomial_def]
-  simp only [boundaryCoordinate_def]
-  rw [prod_single, Finset.prod_const_one]
-  congr 1
-  ext <;> simp [Prod.fst_sum, Prod.snd_sum]
+    boundaryMonomial R ι Q = single (∑ i, Finsupp.single i 1, 0) 1 :=
+  prod_boundaryCoordinate_eq_single (R := R) (Q := Q) Finset.univ
 
 variable {R ι Q}
 
@@ -493,26 +496,21 @@ namespace TauCeti.Toric
 
 open AddMonoidAlgebra
 
-variable (R : Type*) [CommRing R]
+variable (R : Type*) [CommSemiring R]
 
 theorem boundaryCoordinate_cancel_prod {ι Q : Type*} [AddCommMonoid Q]
     {k : ι} {t : Finset ι} (hk : k ∉ t) {y : AddMonoidAlgebra R ((ι →₀ ℕ) × Q)}
     (hdvd : boundaryCoordinate R Q k ∣ (∏ j ∈ t, boundaryCoordinate R Q j) * y) :
     boundaryCoordinate R Q k ∣ y := by classical
   rw [← Ideal.mem_span_singleton, mem_span_boundaryCoordinate_iff] at hdvd ⊢; intro p hp
-  have hprod : ∀ u : Finset ι,
-      ∏ j ∈ u, boundaryCoordinate R Q j = single (∑ j ∈ u, Finsupp.single j 1, (0 : Q)) 1 := by
-    intro u
-    simp only [boundaryCoordinate_def, AddMonoidAlgebra.prod_single, Finset.prod_const_one]
-    congr 1
-    exact Prod.ext (by simp [Prod.fst_sum]) (by simp [Prod.snd_sum])
   have hsz : ∀ u : Finset ι, k ∉ u → (∑ j ∈ u, Finsupp.single j 1 : ι →₀ ℕ) k = 0 := by
     intro u hu
     rw [sum_apply]
     exact Finset.sum_eq_zero fun j hj ↦ Finsupp.single_eq_of_ne (fun h ↦ hu (h ▸ hj))
   have h := hdvd ((∑ j ∈ t, Finsupp.single j 1, 0) + p) <| by
     rw [Prod.fst_add, add_apply, hsz t hk, hp, add_zero]
-  rw [hprod t, AddMonoidAlgebra.coeff_single_mul_eq_mul_coeff p, one_mul] at h
+  rw [prod_boundaryCoordinate_eq_single, AddMonoidAlgebra.coeff_single_mul_eq_mul_coeff p,
+    one_mul] at h
   · exact h
   · intro q _
     simp [Prod.ext_iff]

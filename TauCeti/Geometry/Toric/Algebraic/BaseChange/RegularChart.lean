@@ -308,6 +308,18 @@ theorem regularChartCoord_prod_X_castLE [Fintype (ToricRay σ)] :
   rw [Fintype.prod_equiv e _ (fun ρ ↦ boundaryCoordinate R (Fin l →₀ ℤ) ρ) (fun _ ↦ rfl),
     ← boundaryMonomial_def]
 
+/-- The product of boundary coordinates generates the product of the ray ideals. -/
+theorem regularChart_boundary_span_eq_prod [Fintype (ToricRay σ)] :
+    Ideal.span ({(regularChartCoord R hi hσ hb e
+      (∏ j : Fin r, MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j)))} : Set _) =
+      ∏ ρ : ToricRay σ, rayChartIdeal hi hσ R ρ := by
+  rw [regularChartCoord_prod_X_castLE]
+  have hm := map_regularChartRingEquiv_prod_rayChartIdeal R hi hσ hb
+  rw [RingEquiv.toRingHom_eq_coe] at hm; symm
+  rw [← (∏ ρ : ToricRay σ, rayChartIdeal hi hσ R ρ).map_of_equiv
+    (regularChartRingEquiv R hi hσ hb).toRingEquiv,
+    hm, Ideal.map_span, Set.image_singleton]; simp
+
 end Coordinates
 
 section CoordinatesEtale
@@ -330,18 +342,6 @@ theorem etale_regularChartCoord :
       (regularChartRingEquiv R hi hσ hb).symm.toAlgHom.toRingHom :=
     RingHom.Etale.of_bijective (regularChartRingEquiv R hi hσ hb).symm.bijective
   exact h3.comp (h2.comp h1)
-
-/-- The product of boundary coordinates generates the product of the ray ideals. -/
-theorem regularChart_boundary_span_eq_prod [Fintype (ToricRay σ)] :
-    Ideal.span ({(regularChartCoord R hi hσ hb e
-      (∏ j : Fin r, MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j)))} : Set _) =
-      ∏ ρ : ToricRay σ, rayChartIdeal hi hσ R ρ := by
-  rw [regularChartCoord_prod_X_castLE]
-  have hm := map_regularChartRingEquiv_prod_rayChartIdeal R hi hσ hb
-  rw [RingEquiv.toRingHom_eq_coe] at hm; symm
-  rw [← (∏ ρ : ToricRay σ, rayChartIdeal hi hσ R ρ).map_of_equiv
-    (regularChartRingEquiv R hi hσ hb).toRingEquiv,
-    hm, Ideal.map_span, Set.image_singleton]; simp
 
 end CoordinatesEtale
 
@@ -432,7 +432,7 @@ namespace TauCeti.Toric
 
 open _root_.AddMonoidAlgebra
 
-variable (R : Type*) [CommRing R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+variable (R : Type*) [CommSemiring R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} (hi : IsIntegralLattice i) {σ : PointedCone ℝ V}
 
 /-- The product of boundary coordinates generates the intersection of the ray ideals. -/
@@ -483,7 +483,7 @@ theorem isLocalization_away_boundary_regular (hσ : IsToricCone i σ) {r l : ℕ
 
 /-- The indices of the boundary coordinates in a regular chart. -/
 abbrev boundaryIndexSet (r l : ℕ) : Finset (Fin (r + l)) :=
-  Finset.univ.map ⟨Fin.castLE (Nat.le_add_right r l), Fin.castLE_injective _⟩
+  Finset.univ.map (Fin.castLEEmb (Nat.le_add_right r l))
 
 theorem regularChartCoord_cancel_prod (hσ : IsToricCone i σ) {r l : ℕ}
     {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
@@ -498,22 +498,16 @@ theorem regularChartCoord_cancel_prod (hσ : IsToricCone i σ) {r l : ℕ}
   let _ : Fintype (ToricRay σ) := Fintype.ofEquiv (Fin r) e
   let eqv := (regularChartRingEquiv R hi hσ hb).toRingEquiv
   obtain ⟨j₀, _, rfl⟩ := Finset.mem_map.mp hk
-  let t' : Finset (ToricRay σ) :=
-    Finset.univ.filter fun ρ ↦ Fin.castLE (Nat.le_add_right r l) (e.symm ρ) ∈ t
-  have hpm : eqv (∏ j ∈ t, regularChartCoord R hi hσ hb e (MvPolynomial.X j)) =
+  obtain ⟨u, _, rfl⟩ := Finset.subset_map_iff.mp ht
+  let t' := u.map e.toEmbedding
+  have hpm : eqv (∏ j ∈ u.map (Fin.castLEEmb (Nat.le_add_right r l)),
+      regularChartCoord R hi hσ hb e (MvPolynomial.X j)) =
       ∏ ρ ∈ t', boundaryCoordinate R (Fin l →₀ ℤ) ρ := by
-    rw [map_prod]
-    refine Finset.prod_bij (fun j hj ↦ e ⟨j.val, by
-        obtain ⟨j₁, _, rfl⟩ := Finset.mem_map.mp (ht hj); exact j₁.isLt⟩)
-      (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by convert hj; simp⟩)
-      (fun _ _ _ _ heq ↦ Fin.ext (congrArg (fun x : Fin r ↦ x.val) (e.injective heq)))
-      (fun ρ hρ ↦ ⟨Fin.castLE (Nat.le_add_right r l) (e.symm ρ),
-        (Finset.mem_filter.mp hρ).2, by simp⟩)
-      (fun j hj ↦ by
-        obtain ⟨j₁, _, rfl⟩ := Finset.mem_map.mp (ht hj); simp [eqv, regularChartCoord_X_castLE])
-  have hy' := boundaryCoordinate_cancel_prod R
-    (fun hm ↦ hkt (by simpa [t'] using (Finset.mem_filter.mp hm).2) : e j₀ ∉ t') <| by
-    rw [← hpm, ← map_mul]; simpa [eqv, regularChartCoord_X_castLE] using map_dvd eqv.toRingHom hdvd
+    simp [t', eqv, Finset.prod_map, map_prod, regularChartCoord_X_castLE]
+  have hnot : e j₀ ∉ t' := fun hm ↦ hkt ((Finset.mem_map' _).mpr ((Finset.mem_map' _).mp hm))
+  have hy' := boundaryCoordinate_cancel_prod R hnot <| by
+    rw [← hpm, ← map_mul]
+    simpa [eqv, regularChartCoord_X_castLE] using map_dvd eqv.toRingHom hdvd
   simpa [eqv, regularChartCoord_X_castLE] using map_dvd eqv.symm.toRingHom hy'
 
 /-- The unit associated to a torus coordinate of a regular chart. -/
