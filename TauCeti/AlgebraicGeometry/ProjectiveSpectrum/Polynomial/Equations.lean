@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Topology
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
 
@@ -64,13 +65,9 @@ theorem exists_forall_le_iff_homogeneous_mem (I : Ideal (MvPolynomial σ R))
     intro f hf
     have hdn : d f hf ≤ n :=
       (Finset.le_sup (f := fun g : s ↦ d g g.property) (Finset.mem_univ ⟨f, hf⟩)).trans hn
-    have hcoord : ∃ i : σ, X i ∉ x.asHomogeneousIdeal := by
-      by_contra! hall
-      apply x.not_irrelevant_le
-      rw [← toIdeal_le_toIdeal_iff, irrelevant_eq_span_X, Ideal.span_le]
-      rintro _ ⟨i, rfl⟩
-      exact hall i
-    obtain ⟨i, hi⟩ := hcoord
+    obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp
+      ((AlgebraicGeometry.Proj.iSup_basicOpen_eq_top (homogeneousSubmodule σ R) X
+        (irrelevant_eq_span_X σ R).le).ge (TopologicalSpace.Opens.mem_top x))
     have hfI : f ∈ I := by
       rw [hS, hspan]
       exact Ideal.subset_span hf
@@ -97,8 +94,8 @@ theorem exists_forall_zeroLocus_eq_homogeneous (I : Ideal (MvPolynomial σ R))
 
 end Ideal
 
-/-- Every closed subset of polynomial projective space over a Noetherian ring is cut out
-by the forms of any sufficiently large single degree in its vanishing ideal. -/
+/-- Every closed subset of polynomial projective space over a Noetherian ring in finitely many
+variables is cut out by the forms of any sufficiently large single degree in its vanishing ideal. -/
 theorem IsClosed.exists_forall_projective_zeroLocus_eq {R σ : Type*} [CommRing R]
     [IsNoetherianRing R] [Finite σ]
     {Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))} (hZ : IsClosed Z) :
