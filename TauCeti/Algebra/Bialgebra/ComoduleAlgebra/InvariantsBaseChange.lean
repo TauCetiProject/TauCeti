@@ -18,11 +18,11 @@ import TauCeti.LinearAlgebra.TensorProduct.Kernel
 /-!
 # Invariants that commute with every change of coefficients
 
-Let `A` be a comodule algebra over a commutative bialgebra `H` over a commutative ring `R`. The
-algebra of invariants is the kernel of the first Hochschild differential `a ↦ coact a - a ⊗ 1`. This
-file compares the invariants of `S ⊗ A` with `S ⊗ A^{co H}` for every coefficient algebra `S`. If
-the cokernel of this differential is flat, then the canonical map from `S ⊗ A^{co H}` to the
-invariants of `S ⊗ A` is surjective.
+Let `A` be a comodule algebra over a bialgebra `H` over a commutative ring `R`. Neither `A` nor `H`
+has to be commutative. The algebra of invariants is the kernel of the first Hochschild differential
+`a ↦ coact a - a ⊗ 1`. This file compares the invariants of `S ⊗ A` with `S ⊗ A^{co H}` for every
+coefficient algebra `S`. If the cokernel of this differential is flat, then the canonical map from
+`S ⊗ A^{co H}` to the invariants of `S ⊗ A` is surjective.
 
 Over a Dedekind domain, and for flat `H` and `A`, the canonical map is injective. If moreover the
 first Hochschild cohomology `H¹(H, A)` is torsion-free, then the cokernel is flat, and the canonical
@@ -61,7 +61,7 @@ namespace TauCeti
 
 namespace Comodule.Cohomology
 
-variable (R : Type u) [CommRing R] (H : Type v) [Ring H] [Bialgebra R H]
+variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
   (M : Type (max v w)) [AddCommGroup M] [Module R M] [Comodule R H M]
 
 omit [Comodule R H M] in
@@ -114,8 +114,47 @@ namespace ComoduleAlgebra
 
 open Comodule
 
-variable (R : Type u) (H : Type v) (A : Type (max v w)) [CommRing R] [CommRing H] [Bialgebra R H]
-  [CommRing A] [Algebra R A] [ComoduleAlgebra R H A] (S : Type x) [CommRing S] [Algebra R S]
+section Difference
+
+variable (R : Type u) (H : Type v) (A : Type w) [CommRing R] [Semiring H] [Bialgebra R H]
+  [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
+
+/-- The linear map `a ↦ coact a - a ⊗ 1`. -/
+private noncomputable def coactSubInclude : A →ₗ[R] A ⊗[R] H :=
+  (coactAlgHom R H A).toLinearMap -
+    (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap
+
+/-- The invariants are the kernel of `a ↦ coact a - a ⊗ 1`. -/
+private theorem ker_coactSubInclude :
+    LinearMap.ker (coactSubInclude R H A) = Subalgebra.toSubmodule (coinvariants R H A) := by
+  ext a
+  simp [coactSubInclude, mem_coinvariants, sub_eq_zero]
+
+/-- **Injectivity of the change of coefficients.** If `H` and `A` are flat over a Dedekind domain,
+then for every coefficient algebra `S` the canonical map `S ⊗ A^{co H} → S ⊗ A` is injective. -/
+theorem map_val_coinvariants_injective (S : Type x) [CommRing S] [Algebra R S]
+    [IsDedekindDomain R] [Module.Flat R H] [Module.Flat R A] : Function.Injective
+    (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val) := by
+  let d := coactSubInclude R H A
+  -- The image of `d` is flat, because it is a submodule of a flat module over a Dedekind domain.
+  have h := LinearMap.lTensor_injective_of_exact_of_flat d.rangeRestrict
+    d.surjective_rangeRestrict (Subalgebra.toSubmodule (coinvariants R H A)).subtype
+    (Submodule.injective_subtype _) (LinearMap.exact_iff.mpr (by
+      rw [LinearMap.ker_rangeRestrict, Submodule.range_subtype]
+      exact ker_coactSubInclude R H A)) S
+  -- The two maps are the same function `id ⊗ val`.
+  exact h
+
+end Difference
+
+variable (R : Type u) (H : Type v) (A : Type (max v w)) [CommRing R] [Semiring H] [Bialgebra R H]
+  [Ring A] [Algebra R A] [ComoduleAlgebra R H A] (S : Type x) [CommRing S] [Algebra R S]
+
+/-- The first Hochschild differential is `a ↦ coact a - a ⊗ 1`. -/
+private theorem hochschildDifferential_zero_eq :
+    hochschildDifferential.{u, v, max v w} R H A 0 = coactSubInclude R H A :=
+  LinearMap.ext fun a ↦
+    (hochschildDifferential_zero_apply.{u, v, max v w} R H A a).trans (by simp [coactSubInclude])
 
 /-- An element of `S ⊗ A` is invariant if and only if the scalar extension of the first Hochschild
 differential `a ↦ coact a - a ⊗ 1` kills it. -/
@@ -124,28 +163,15 @@ theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
     z ∈ coinvariants S (S ⊗[R] H) (S ⊗[R] A) ↔
       (hochschildDifferential.{u, v, max v w} R H A 0).baseChange S z = 0 := by
   let := scalarExtension (R := R) (H := H) (A := A) S
-  have hd : hochschildDifferential.{u, v, max v w} R H A 0 = (coactAlgHom R H A).toLinearMap -
-      (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap :=
-    LinearMap.ext fun a ↦
-      (hochschildDifferential_zero_apply.{u, v, max v w} R H A a).trans (by simp)
   have h (z : S ⊗[R] A) : Algebra.TensorProduct.baseChangeTensorAlgEquiv R S A H
       ((Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap.baseChange S z) =
         z ⊗ₜ[S] 1 := by
     induction z with
     | tmul s a => simp [Algebra.TensorProduct.one_def]
     | add z w hz hw => simp only [map_add, hz, hw, TensorProduct.add_tmul]
-  rw [mem_coinvariants, coact_scalarExtension, ← h, hd, LinearMap.baseChange_sub,
-    LinearMap.sub_apply, sub_eq_zero]
+  rw [mem_coinvariants, coact_scalarExtension, ← h, hochschildDifferential_zero_eq,
+    coactSubInclude, LinearMap.baseChange_sub, LinearMap.sub_apply, sub_eq_zero]
   exact (Algebra.TensorProduct.baseChangeTensorAlgEquiv R S A H).injective.eq_iff
-
-/-- The invariants are the kernel of the first Hochschild differential. -/
-private theorem ker_hochschildDifferential_zero :
-    LinearMap.ker (hochschildDifferential.{u, v, max v w} R H A 0) =
-      Subalgebra.toSubmodule (coinvariants R H A) := by
-  ext a
-  rw [Subalgebra.mem_toSubmodule, mem_coinvariants, ← sub_eq_zero]
-  exact LinearMap.mem_ker.trans
-    (hochschildDifferential_zero_apply.{u, v, max v w} R H A a).congr_left
 
 /-- **Surjectivity onto the invariants of a scalar extension.** If the cokernel of
 `a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are
@@ -159,28 +185,14 @@ theorem range_map_val_coinvariants_eq
   let := scalarExtension (R := R) (H := H) (A := A) S
   ext z
   rw [mem_coinvariants_scalarExtension_iff, ← LinearMap.mem_ker,
-    LinearMap.ker_baseChange_of_flat_quotient_range, ker_hochschildDifferential_zero]
+    LinearMap.ker_baseChange_of_flat_quotient_range, hochschildDifferential_zero_eq,
+    ker_coactSubInclude]
   -- Both ranges are the image of the same function `id ⊗ val`.
   rfl
 
 section Dedekind
 
 variable [IsDedekindDomain R] [Module.Flat R H] [Module.Flat R A]
-
-/-- **Injectivity of the change of coefficients.** If `H` and `A` are flat over a Dedekind domain,
-then for every coefficient algebra `S` the canonical map `S ⊗ A^{co H} → S ⊗ A` is injective. -/
-theorem map_val_coinvariants_injective : Function.Injective
-    (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val) := by
-  let d := hochschildDifferential.{u, v, max v w} R H A 0
-  have := Cohomology.flat_hochschildCochains.{u, v, w} R H A 1
-  -- The image of `d` is flat, because it is a submodule of a flat module over a Dedekind domain.
-  have h := LinearMap.lTensor_injective_of_exact_of_flat d.rangeRestrict
-    d.surjective_rangeRestrict (Subalgebra.toSubmodule (coinvariants R H A)).subtype
-    (Submodule.injective_subtype _) (LinearMap.exact_iff.mpr (by
-      rw [LinearMap.ker_rangeRestrict, Submodule.range_subtype]
-      exact ker_hochschildDifferential_zero.{u, v, w} R H A)) S
-  -- The two maps are the same function `id ⊗ val`.
-  exact h
 
 variable [Module.IsTorsionFree R (Cohomology.cohomology.{u, v, w} R H A 1)]
 
@@ -200,7 +212,7 @@ noncomputable def coinvariantsScalarExtensionEquivOfIsTorsionFree :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     S ⊗[R] coinvariants R H A ≃ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
   letI := scalarExtension (R := R) (H := H) (A := A) S
-  (AlgEquiv.ofInjective _ (map_val_coinvariants_injective.{u, v, w} R H A S)).trans
+  (AlgEquiv.ofInjective _ (map_val_coinvariants_injective R H A S)).trans
     (Subalgebra.equivOfEq _ _ (range_map_val_coinvariants_eq_of_isTorsionFree.{u, v, w} R H A S))
 
 /-- The isomorphism is the canonical map induced by the inclusion of the invariants. -/
