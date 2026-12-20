@@ -661,4 +661,16 @@ theorem card_filter_equiv_sigma {ι α : Type*} {κ : ι → Type*} [Fintype ι]
     Finset.sum_filter, Fintype.sum_sigma, Finset.sum_filter]
   exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp
 
+/-! ### Sums against a weight equal to `1` at one index -/
+
+/-- Summing `f a` against the weight `1` at `a = e` and `W` elsewhere gives `W ∑_a f a` plus
+`(1 - W) f e`. -/
+theorem sum_mul_ite_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] (f : ι → R)
+    (e : ι) (W : R) :
+    ∑ a, f a * (if a = e then 1 else W) = W * ∑ a, f a + (1 - W) * f e := by
+  have h (a : ι) : (if a = e then (1 : R) else W) = W + if a = e then 1 - W else 0 := by
+    split_ifs <;> ring
+  simp only [h, mul_add, mul_ite, mul_zero, sum_add_distrib, ← sum_mul, sum_ite_eq']
+  ring
+
 end Fintype
