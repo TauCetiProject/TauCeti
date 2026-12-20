@@ -503,12 +503,9 @@ theorem IsSideCompatible.pushBoundary_leftBorderClass_apply [DecidableEq ArcL] [
     (hH : H.IsSideCompatible) (D : Region → ℤ) (a : ArcL) :
     StrandGradingGroup.pushBoundary hH.leftMatching (H.leftBorderClass D) a =
       StrandGradingGroup.pushBoundary H.matching (H.borderClass D) (.inl a) := by
-  simp only [StrandGradingGroup.pushBoundary_apply, leftBorderClass_apply, hH.leftMatching_eq_iff]
-  refine Finset.sum_nbij (Fin.castAdd r) (fun i hi => by simpa using hi)
-    (fun i _ j _ hij => Fin.castAdd_injective _ _ hij) (fun j hj => ?_) fun _ _ => rfl
-  have hj' : H.matching j = .inl a := by simpa using hj
-  have hlt : (j : ℕ) < l := (H.isSideCompatible_iff.mp hH j).mp (by simp [hj'])
-  exact ⟨⟨j, hlt⟩, by simpa [Fin.castAdd_mk] using hj', by ext; simp⟩
+  refine StrandGradingGroup.pushBoundary_comp_apply (Fin.castAdd_injective l r) Sum.inl_injective
+    (fun i => (hH.inl_leftMatching i).symm) _ fun j hj => ?_
+  exact ⟨⟨j, (H.isSideCompatible_iff.mp hH j).mp (by simp [hj])⟩, rfl⟩
 
 /-- When the arcs are side compatible, adding the right border class over the two ends of a right
 arc gives the border class added up over its two ends: both ends are right points. -/
@@ -516,19 +513,11 @@ theorem IsSideCompatible.pushBoundary_rightBorderClass_apply [DecidableEq ArcL] 
     (hH : H.IsSideCompatible) (D : Region → ℤ) (a : ArcR) :
     StrandGradingGroup.pushBoundary hH.rightMatching (H.rightBorderClass D) a =
       StrandGradingGroup.pushBoundary H.matching (H.borderClass D) (.inr a) := by
-  simp only [StrandGradingGroup.pushBoundary_apply, rightBorderClass_apply,
-    hH.rightMatching_eq_iff]
-  refine Finset.sum_nbij (Fin.natAdd l) (fun i hi => by simpa using hi)
-    (fun i _ j _ hij => Fin.natAdd_injective _ _ hij) (fun j hj => ?_) fun _ _ => rfl
-  have hj' : H.matching j = .inr a := by simpa using hj
-  have hle : l ≤ (j : ℕ) := not_lt.mp fun h => by
-    simpa [hj'] using (H.isSideCompatible_iff.mp hH j).mpr h
-  refine ⟨⟨j - l, by omega⟩, ?_, ?_⟩
-  · have : Fin.natAdd l ⟨j - l, by omega⟩ = j := by ext; simp; omega
-    simpa [this] using hj'
-  · ext
-    simp
-    omega
+  refine StrandGradingGroup.pushBoundary_comp_apply (Fin.natAdd_injective r l) Sum.inr_injective
+    (fun i => (hH.inr_rightMatching i).symm) _ fun j hj => ?_
+  induction j using Fin.addCases with
+  | left i => simpa [hj] using (H.isSideCompatible_iff.mp hH (Fin.castAdd r i)).mpr (by simp)
+  | right i => exact ⟨i, rfl⟩
 
 /-- **The left border class and the left occupancies.** When the arcs are side compatible, pushed
 forward along the left matching `M_L`, the left border class of a domain from `x` to `y` is the
