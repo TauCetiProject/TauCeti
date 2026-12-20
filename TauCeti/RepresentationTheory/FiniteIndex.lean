@@ -249,12 +249,6 @@ theorem indResAdjunctionCounitSplitEpi_section_app (h : IsUnit (S.index : k))
     (S.indResAdjunctionCounitSplitEpi h).section_.app A =
       (↑(h.unit⁻¹) : k) • (resIndAdjunction.{w, u, v} k S).unit.app A := (rfl)
 
-open Classical in
-/-- Evaluating the natural section gives a split epimorphism at every representation. -/
-theorem isSplitEpi_indResAdjunction_counit_app (A : Rep.{max w u v} k G)
-    (h : IsUnit (S.index : k)) : IsSplitEpi ((indResAdjunction k S.subtype).counit.app A) :=
-  IsSplitEpi.mk' ((S.indResAdjunctionCounitSplitEpi h).map ((evaluation _ _).obj A))
-
 end Subgroup
 
 /-! ### The unit of restriction–induction in coinvariants -/
