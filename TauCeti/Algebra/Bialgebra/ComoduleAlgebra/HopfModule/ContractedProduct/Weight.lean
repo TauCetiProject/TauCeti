@@ -10,15 +10,18 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.TensorProduct
 
 /-!
-# The contracted product for a diagonalizable group
+# The weight decomposition of a contracted product
 
-Let `G` be a group and let `R[G]` be its monoid algebra, the coordinate ring of the diagonalizable
-group with character group `G`. A comodule algebra `A` and a comodule `V` over `R[G]` are the direct
+Let `G` be a group and `R` a commutative semiring. When `G` is abelian and `R` is a commutative
+ring, the group algebra `R[G]` is the coordinate ring of the diagonalizable group with character
+group `G`. The algebraic formula below holds for any group `G`.
+
+A comodule algebra `A` and a comodule `V` over `R[G]` are the direct
 sums of their weight spaces. This file computes the contracted product `(A ⊗ V)^{co R[G]}` from the
 weight spaces: it is the direct sum of the modules `A_g ⊗ V_{g⁻¹}`, because only opposite weights
 give coinvariants.
 
-For a comodule `V` of one weight `g`, for instance the representation of a character, only the
+For a comodule `V` of one weight `g`, only the
 weight space `A_{g⁻¹}` of the algebra occurs.
 
 ## Main definitions and results
@@ -149,7 +152,7 @@ private theorem bijective_toModule_weightInclusion :
     exact ⟨DirectSum.lof R G _ g (⟨a, ha⟩ ⊗ₜ ⟨v, hv⟩),
       congrArg Subtype.val (DirectSum.toModule_lof R g _)⟩
 
-/-- **The contracted product for a diagonalizable group.** The contracted product of a comodule
+/-- **The weight decomposition of a contracted product.** The contracted product of a comodule
 algebra `A` and a comodule `V` over `R[G]` is the direct sum of the modules `A_g ⊗ V_{g⁻¹}`. -/
 noncomputable def weightContractedProductEquiv :
     (⨁ g : G, weightSpace R G A g ⊗[R] weightSpace R G V g⁻¹) ≃ₗ[R] contractedProduct B V hB :=
