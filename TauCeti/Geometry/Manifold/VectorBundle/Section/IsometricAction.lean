@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Semilinear
 public import TauCeti.Topology.VectorBundle.IsometricAction
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # Isometric bundle actions move smooth sections semilinearly
@@ -22,6 +23,10 @@ which maps of sections act on the Sobolev spaces of sections
 (`LinearEquiv.sectionChartSobolevEquiv`), and it is the action form of
 `TauCeti.map_smul_eq_compRightComplexAlgEquiv_smul`, whose fibre maps start at the fibre over
 `κ y` itself rather than over the point `h⁻¹ • y`, which is only propositionally equal to it.
+
+Conversely, fibre maps that move smooth sections as an isometric bundle action does are themselves
+isometric (`TauCeti.IsometricBundleAction.norm_apply_eq_of_forall_apply_eq`), since every fibre
+vector is the value of a smooth section.
 -/
 
 public section
@@ -49,5 +54,21 @@ theorem map_smul_eq_compRightComplexAlgEquiv_smul (Φ : IsometricBundleAction �
     A (g • u) = κ.compRightComplexAlgEquiv g • A u := by
   ext y
   simp [hA, hκ]
+
+variable [FiniteDimensional ℝ EM] [T2Space M] [ENat.LEInfty n] [IsManifold I n M]
+  [VectorBundle ℝ V E] [ContMDiffVectorBundle n V E I]
+
+/-- **Fibre maps moving sections isometrically are isometric.** If the fibre maps
+`κ g y : E_{a g y} → E_y` move the smooth sections of `E` as the isometries `Φ g y` of an
+isometric bundle action, the maps `a g` acting as `g⁻¹`, then they preserve the norms. -/
+theorem norm_apply_eq_of_forall_apply_eq {a : G → M → M}
+    {κ : ∀ (g : G) (y : M), E (a g y) →L[ℂ] E y}
+    (ha : ∀ g y, a g y = g⁻¹ • y) (Φ : IsometricBundleAction ℂ V E G)
+    (hκΦ : ∀ g (s : Cₛ^n⟮I; V, E⟯) y, κ g y (s (a g y)) = Φ g y (s (g⁻¹ • y)))
+    (g : G) (y : M) (f : E (a g y)) : ‖κ g y f‖ = ‖f‖ := by
+  obtain ⟨s, hs, hsf⟩ := FiberBundle.exists_contMDiff_section_eq I V n f
+  have h := hκΦ g ⟨s, hs⟩ y
+  simp only [ContMDiffSection.coeFn_mk] at h
+  rw [← hsf, h, LinearIsometry.norm_map, ha]
 
 end TauCeti.IsometricBundleAction

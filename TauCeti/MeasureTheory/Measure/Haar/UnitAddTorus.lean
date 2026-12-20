@@ -140,6 +140,14 @@ theorem map_coe_restrict_pi_Ioc (a : d → ℝ) (n : ℕ) :
   simp only [smul_apply, Measure.pi_pi, ENNReal.smul_def, smul_eq_mul,
     Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ENNReal.coe_pow]
 
+/-- Reducing the angles modulo `1` carries the uniform measure on `[0,1]^d` to the Haar measure of
+the torus `(ℝ / ℤ)^d`. -/
+theorem measurePreserving_coe_pi_Icc :
+    MeasurePreserving (fun (t : d → ℝ) i ↦ (t i : UnitAddCircle))
+      (volume.restrict (univ.pi fun _ : d ↦ Icc (0 : ℝ) 1)) volume := by
+  rw [volume_pi, volume_eq_pi_haarAddCircle, Measure.restrict_pi_pi]
+  exact measurePreserving_pi _ _ fun _ ↦ UnitAddCircle.measurePreserving_coe_Icc
+
 end UnitAddTorus
 
 /-! ### The Haar probability measure as the volume

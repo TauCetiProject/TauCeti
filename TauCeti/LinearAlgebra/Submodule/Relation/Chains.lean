@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Order.FixedPoints.Kleene
 public import Mathlib.RingTheory.Artinian.Defs
+public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.LinearAlgebra.Submodule.Relation.MapsTo
 import Mathlib.Order.OrderIsoNat
+import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # Backward chains of a linear relation
@@ -59,6 +61,14 @@ theorem relFiniteChain_eq_iSup : C.relFiniteChain = ⨆ n : ℕ, C.relImage^[n] 
 theorem mem_relFiniteChain {x : M} : x ∈ C.relFiniteChain ↔ ∃ n : ℕ, x ∈ C.relImage^[n] ⊥ := by
   rw [relFiniteChain_eq_iSup]
   exact mem_iSup_of_directed _ (C.relImage_mono.monotone_iterate_of_le_map bot_le).directed_le
+
+/-- A finitely generated family of vectors reachable from zero admits a common
+bound on the number of steps. -/
+theorem exists_le_iterate_relImage_bot {U : Submodule R M}
+    (hU : U.FG) (h : U ≤ C.relFiniteChain) : ∃ n : ℕ, U ≤ C.relImage^[n] ⊥ := by
+  rw [relFiniteChain_eq_iSup] at h
+  have hd := (C.relImage_mono.monotone_iterate_of_le_map bot_le).directed_le
+  exact hU.exists_le_of_le_iSup hd h
 
 /-- An element belongs to C′ exactly when it has a backward chain that is eventually zero. -/
 theorem mem_relFiniteChain_iff_eventually_zero {x : M} : x ∈ C.relFiniteChain ↔

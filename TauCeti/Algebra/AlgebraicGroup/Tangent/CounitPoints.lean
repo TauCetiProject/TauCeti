@@ -20,7 +20,7 @@ Tangent vectors at the identity of `Spec H` are derivations valued in
 in that same algebra. The counit algebra is `B` carrying one extra `H`-algebra structure, which
 an `R`-algebra homomorphism out of `H` does not see, so those points are just the `B`-points.
 
-This file records that identification as an isomorphism of convolution groups, so that a
+This file records that identification as an isomorphism of convolution monoids, so that a
 computation of the adjoint action stated for counit-algebra-valued points can be read off the
 ordinary functor of points.
 
@@ -38,6 +38,8 @@ the points of `G(B[ε])` over the identity (`Derivation.mem_ker_mapValue_fstHom_
 * `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv_mapValue` and
   `TauCeti.Bialgebra.CounitAlgebra.mapValue_pointsMulEquiv_symm_apply`: the identification is
   natural in the coefficient algebra.
+* `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv_mapDomain`: the identification is natural
+  in the bialgebra of the domain.
 * `Derivation.dualNumberPoint x`: the point `1 + ε x` of `G(B[ε])` of a tangent vector `x`.
 * `Derivation.mem_ker_mapValue_fstHom_iff`: the points of `G(B[ε])` over the identity are the
   points `1 + ε x`.
@@ -58,12 +60,12 @@ namespace Bialgebra.CounitAlgebra
 universe u v w
 
 variable (R : Type u) (H : Type v) (B : Type w)
-variable [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommSemiring B] [Algebra R B]
+variable [CommSemiring R] [Semiring H] [_root_.Bialgebra R H] [CommSemiring B] [Algebra R B]
 
 /-- Points valued in the counit algebra of `H` are the points valued in the coefficient algebra
 `B` itself: the counit algebra is `B` with one extra `H`-algebra structure, which an `R`-algebra
 homomorphism out of `H` does not see. The identification is an isomorphism of convolution
-groups. -/
+monoids. -/
 noncomputable def pointsMulEquiv :
     WithConv (H →ₐ[R] CounitAlgebra R H B) ≃* WithConv (H →ₐ[R] B) where
   toFun := AlgHom.mapValue (H := H) (algEquivSelf R H B).toAlgHom
@@ -91,21 +93,34 @@ theorem pointsMulEquiv_eq_mapValue (g : WithConv (H →ₐ[R] CounitAlgebra R H 
 @[simp]
 theorem pointsMulEquiv_apply (g : WithConv (H →ₐ[R] CounitAlgebra R H B)) (h : H) :
     (pointsMulEquiv R H B g).ofConv h = algEquivSelf R H B (g.ofConv h) := by
-  -- `pointsMulEquiv` has no equation lemma; unfold its forward map once, explicitly.
-  change (AlgHom.mapValue (H := H) (algEquivSelf R H B).toAlgHom g).ofConv h =
-    algEquivSelf R H B (g.ofConv h)
-  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
+  rw [pointsMulEquiv_eq_mapValue, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
   rfl
 
 /-- Transporting a `B`-valued point into the counit algebra does not change its values. -/
 @[simp]
 theorem pointsMulEquiv_symm_apply (f : WithConv (H →ₐ[R] B)) (h : H) :
     ((pointsMulEquiv R H B).symm f).ofConv h = (algEquivSelf R H B).symm (f.ofConv h) := by
-  -- `pointsMulEquiv` has no equation lemma; unfold its inverse map once, explicitly.
+  -- The inverse map is postcomposition with the inverse coefficient equivalence.
   change (AlgHom.mapValue (H := H) (algEquivSelf R H B).symm.toAlgHom f).ofConv h =
     (algEquivSelf R H B).symm (f.ofConv h)
   rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
   rfl
+
+/-- Changing the domain of a point commutes with the identification of counit-valued points
+with coefficient-valued points. -/
+@[simp]
+theorem pointsMulEquiv_mapDomain {G : Type*} [Semiring G] [_root_.Bialgebra R G]
+    (φ : G →ₐc[R] H) (g : WithConv (H →ₐ[R] CounitAlgebra R H B)) :
+    pointsMulEquiv R G B (BialgHom.mapDomain (A := CounitAlgebra R G B) φ g) =
+      BialgHom.mapDomain φ (pointsMulEquiv R H B g) := by
+  rw [pointsMulEquiv_eq_mapValue, pointsMulEquiv_eq_mapValue]
+  -- The two counit coefficient synonyms have the same inherited `R`-algebra structure.
+  have hCoeff : (algEquivSelf R G B).toAlgHom = (algEquivSelf R H B).toAlgHom := by
+    apply AlgHom.ext
+    intro x
+    exact (algEquivSelf_apply R G B x).trans (algEquivSelf_apply R H B x).symm
+  rw [hCoeff]
+  exact (BialgHom.mapDomain_mapValue_apply φ (algEquivSelf R H B).toAlgHom g).symm
 
 section Naturality
 
@@ -140,7 +155,7 @@ end Bialgebra.CounitAlgebra
 
 section PointsTransport
 
-variable {R H B : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommSemiring B]
+variable {R H B : Type*} [CommSemiring R] [Semiring H] [_root_.Bialgebra R H] [CommSemiring B]
   [Algebra R B]
 
 /-- Transporting a point through the coefficient equivalence does not change its underlying
