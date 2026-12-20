@@ -301,6 +301,16 @@ theorem card_mul_mainAngle_sq (θ : ℝ) :
   · simp [starProjection_adjEigenspace_onesVec_of_isEmpty]
   · field_simp
 
+variable (G) in
+/-- The inner product of the all-ones vector with its projection onto the `θ`-eigenspace is
+`n β_θ²`. -/
+theorem inner_onesVec_starProjection_adjEigenspace (θ : ℝ) :
+    inner ℝ onesVec ((G.adjEigenspace θ).starProjection onesVec) =
+      Fintype.card V * G.mainAngle θ ^ 2 := by
+  rw [card_mul_mainAngle_sq, ← real_inner_self_eq_norm_sq,
+    Submodule.inner_starProjection_left_eq_right,
+    Submodule.starProjection_eq_self_iff.mpr (Submodule.starProjection_apply_mem _ _)]
+
 /-- The main angle of `θ` vanishes exactly when `θ` is not a main eigenvalue. -/
 theorem mainAngle_eq_zero_iff : G.mainAngle θ = 0 ↔ ¬ G.IsMainEigenvalue θ := by
   rcases isEmpty_or_nonempty V with hV | hV
@@ -347,9 +357,7 @@ theorem walkCount_eq_sum_mainAngle (h : ℕ) :
     simp [-toLpLin_pow, toLpLin_apply, dotProduct]
   rw [key, toEuclideanLin_adjMatrix_pow_apply_eq_sum, inner_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun θ _ ↦ ?_
-  rw [inner_smul_right, ← mul_assoc, card_mul_mainAngle_sq, mul_comm,
-    ← real_inner_self_eq_norm_sq, Submodule.inner_starProjection_left_eq_right,
-    Submodule.starProjection_eq_self_iff.mpr (Submodule.starProjection_apply_mem _ _)]
+  rw [inner_smul_right, inner_onesVec_starProjection_adjEigenspace, mul_comm, mul_assoc]
 
 /-- The squares of the main angles, over the distinct eigenvalues, sum to `1`. -/
 theorem sum_mainAngle_sq [Nonempty V] : ∑ θ ∈ G.adjSpectrum.toFinset, G.mainAngle θ ^ 2 = 1 := by
