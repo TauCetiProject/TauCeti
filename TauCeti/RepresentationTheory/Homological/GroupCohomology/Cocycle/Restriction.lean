@@ -8,18 +8,17 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 import TauCeti.Algebra.Module.Rat
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.AffineAction
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Basic
 
 /-!
 # Restriction to a finite-index subgroup in degree one
 
-A primitive for the restricted cocycle gives a fixed point of the subgroup for the affine
-action. Its translates form a family indexed by the left cosets. Averaging this family gives
-a global primitive when multiplication by the index is bijective.
+Corestriction after restriction gives multiplication by the index up to a coboundary.
+When that multiplication is bijective, a primitive for the restricted cocycle therefore
+gives a global primitive.
 
 ## Main results
 
-* `TauCeti.groupCohomology.isCoboundary₁_of_permuted` treats a finite permuted family.
 * `groupCohomology.IsCocycle₁.isCoboundary₁_of_restrict_of_bijective` detects coboundaries
   by restriction when multiplication by the index is bijective.
 * `groupCohomology.IsCocycle₁.isCoboundary₁_of_restrict_of_finiteIndex`
@@ -32,30 +31,7 @@ a global primitive when multiplication by the index is bijective.
 
 public section
 
-open groupCohomology
-
-namespace TauCeti.groupCohomology
-
-/-- If the affine maps `m ↦ g • m + c g` permute a finite family indexed by `X` and
-multiplication by `Nat.card X` is bijective, then `c` is a coboundary. -/
-theorem isCoboundary₁_of_permuted {G M : Type*} [AddCommGroup M] [DistribSMul G M] {c : G → M}
-    {X : Type*} [Finite X] (f : X → M)
-    (hperm : ∀ g : G, ∃ e : X ≃ X, ∀ i, f (e i) = g • f i + c g)
-    (hn : Function.Bijective (fun m : M => Nat.card X • m)) : IsCoboundary₁ c := by
-  let := Fintype.ofFinite X
-  obtain ⟨a, ha⟩ := hn.surjective (∑ i, f i)
-  refine ⟨-a, fun g => hn.injective ?_⟩
-  obtain ⟨e, he⟩ := hperm g
-  have hs := e.sum_comp f
-  simp only [he, Finset.sum_add_distrib, ← Finset.smul_sum, Finset.sum_const,
-    Finset.card_univ, ← Nat.card_eq_fintype_card] at hs
-  -- Unfold the lambda used in the bijectivity hypothesis.
-  change Nat.card X • a = _ at ha
-  change Nat.card X • (g • -a - -a) = _
-  rw [smul_neg, neg_sub_neg, smul_sub, smul_comm, ha, sub_eq_iff_eq_add, add_comm]
-  exact hs.symm
-
-end TauCeti.groupCohomology
+open TauCeti.ContCohomology
 
 namespace groupCohomology
 
@@ -68,25 +44,16 @@ theorem IsCocycle₁.isCoboundary₁_of_restrict_of_bijective (hc : IsCocycle₁
   by_cases h0 : H.index = 0
   · exact ⟨0, fun g ↦ hn.injective (by simp [h0])⟩
   have : H.FiniteIndex := Subgroup.finiteIndex_iff.mpr h0
-  obtain ⟨m, hm⟩ := h
-  have fixed (g : G) (hg : g ∈ H) : hc.affineAction g (-m) = -m := by
-    rw [hc.affineAction_apply, smul_neg, ← show g • m - m = c g from hm ⟨g, hg⟩,
-      sub_eq_add_neg, neg_add_cancel_left]
-  let f : G ⧸ H → M := fun q ↦ hc.affineAction q.out (-m)
-  have hf (g : G) : f (g : G ⧸ H) = hc.affineAction g (-m) := by
-    let r := (g : G ⧸ H).out
-    have hr : r⁻¹ * g ∈ H := QuotientGroup.eq.mp (Quotient.out_eq (g : G ⧸ H))
-    calc
-      _ = hc.affineAction r (hc.affineAction (r⁻¹ * g) (-m)) := by rw [fixed _ hr]
-      _ = _ := by rw [← Equiv.Perm.mul_apply, ← map_mul, mul_inv_cancel_left]
-  refine TauCeti.groupCohomology.isCoboundary₁_of_permuted f (fun g ↦ ?_) ?_
-  · refine ⟨MulAction.toPerm g, ?_⟩
-    intro q
-    induction q using Quotient.inductionOn with
-    | h a =>
-      change f ((g * a : G) : G ⧸ H) = g • f (a : G ⧸ H) + c g
-      rw [hf, hf, map_mul, Equiv.Perm.mul_apply, hc.affineAction_apply g]
-  · rwa [← H.index_eq_card]
+  let : Fintype (G ⧸ H) := Subgroup.fintypeQuotientOfFiniteIndex
+  have hB := cochainsCor1_mem_B1 G M H Quotient.out Quotient.out_eq (mem_B1_iff.2 h)
+  rw [cochainsCor1_res G M H _ _ hc,
+    AddSubgroup.add_mem_cancel_right _ (d0_mem_B1 (G := G) (M := M) _)] at hB
+  obtain ⟨m, hm⟩ := mem_B1_iff.1 hB
+  obtain ⟨a, ha⟩ := hn.surjective m
+  refine ⟨a, fun g ↦ hn.injective ?_⟩
+  dsimp only at ha ⊢
+  rw [smul_sub, smul_comm H.index g, ha]
+  exact hm g
 
 /-- Restriction to a finite-index subgroup detects coboundaries over
 a division ring of characteristic zero. -/
