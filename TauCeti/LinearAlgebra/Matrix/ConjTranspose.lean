@@ -299,12 +299,12 @@ theorem conjTranspose_mul_mul_mul_eq_of_commute {n α : Type*} [Fintype n] [Semi
     Yᴴ * B * Y * J = Yᴴ * (B * J) * Y := by
   simp only [Matrix.mul_assoc, h.eq]
 
-/-- For a square root `L * L = A` and a factorisation `Rᴴ * R = Q`, with `L` invertible, `L` and
-`T₂` Hermitian and `L` commuting with `T₁` and `T₂`, conjugating `T₂ * Q * (A * T₁)` by `L` gives
-the Gram product `Xᴴ₂ * X₁` with `Xᵢ = R * L * Tᵢ`. -/
-theorem conjugate_mul_mul_eq_conjTranspose_mul {n α : Type*} [Fintype n]
-    [DecidableEq n] [CommRing α] [StarRing α] {A Q T₁ T₂ L R : Matrix n n α} (hLL : L * L = A)
-    (hL : IsUnit L.det) (hRR : Rᴴ * R = Q) (hLh : Lᴴ = L) (hT₂ : T₂ᴴ = T₂)
+/-- For a square root `L * L = A` and a factorisation `Rᴴ * R = Q`, where `R` may be rectangular,
+with `L` invertible, `L` and `T₂` Hermitian and `L` commuting with `T₁` and `T₂`, conjugating
+`T₂ * Q * (A * T₁)` by `L` gives the Gram product `Xᴴ₂ * X₁` with `Xᵢ = R * L * Tᵢ`. -/
+theorem conjugate_mul_mul_eq_conjTranspose_mul {m n α : Type*} [Fintype m] [Fintype n]
+    [DecidableEq n] [CommRing α] [StarRing α] {A Q T₁ T₂ L : Matrix n n α} {R : Matrix m n α}
+    (hLL : L * L = A) (hL : IsUnit L.det) (hRR : Rᴴ * R = Q) (hLh : Lᴴ = L) (hT₂ : T₂ᴴ = T₂)
     (hLT₁ : Commute L T₁) (hLT₂ : Commute L T₂) :
     L * (T₂ * Q * (A * T₁)) * L⁻¹ = (R * L * T₂)ᴴ * (R * L * T₁) := by
   have h₁ : L * T₁ * L⁻¹ = T₁ := by
