@@ -84,9 +84,9 @@ lemma idIso_comm (I : X.IdealSheafData) {E F : FiniteLocallyFreeSheaf X} (f : E 
         ((FiniteLocallyFreeSheaf.pullback (𝟙 X)).map f) =
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).map f ≫
         (idIso I F).hom := by
-  rw [idIso_hom, idIso_hom, ← Functor.map_comp, ← Functor.map_comp]
-  exact congrArg (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).map
-    ((FiniteLocallyFreeSheaf.pullbackId X).inv.naturality f).symm
+  rw [idIso_hom, idIso_hom]
+  exact ((Functor.whiskerRight (FiniteLocallyFreeSheaf.pullbackId X).inv
+    (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl))).naturality f).symm
 
 -- Exposed so `ofId_obj_iso` and `ofId_map_hom` reduce on the object and morphism projections.
 /-- Every finite locally free sheaf carries a canonical relative difference connection for the
@@ -142,6 +142,12 @@ lemma compSq (σ : X ⟶ X) (I J : X.IdealSheafData) :
     CommSq (compRes σ I J) (Scheme.Opens.ι (I * J.comap σ).support.compl)
       (Scheme.Opens.ι J.support.compl) σ :=
   ⟨Scheme.Hom.resLE_comp_ι σ _⟩
+
+@[reassoc (attr := simp)]
+lemma compRes_comp_ι (σ : X ⟶ X) (I J : X.IdealSheafData) :
+    compRes σ I J ≫ Scheme.Opens.ι J.support.compl =
+      Scheme.Opens.ι (I * J.comap σ).support.compl ≫ σ :=
+  (compSq σ I J).w
 
 /-- The composite connection isomorphism `E|_U ≅ ((σ₁ ≫ σ₂)^* E)|_U` on the complement `U` of
 `V(I₁ * I₂.comap σ₁)` obtained by composing `e₁` with `σ₁^* e₂`. -/
@@ -250,35 +256,10 @@ lemma compIso_comm {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E F :
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι U)).map
           ((FiniteLocallyFreeSheaf.pullback σ₁).map ((FiniteLocallyFreeSheaf.pullback σ₂).map f)) ≫
         (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι U)).map (d.hom.app F) := by
-    rw [← Functor.map_comp, ← Functor.map_comp]
-    exact congrArg (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι U)).map
-      (d.hom.naturality f).symm
+    exact ((Functor.whiskerRight d.hom
+      (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι U))).naturality f).symm
   simp only [compIso_hom, Category.assoc]
   rw [hstep₃, reassoc_of% hstep₂, reassoc_of% hstep₁]
-
-private lemma pullbackCongr_hom_app_hom {σ τ : X ⟶ X} (h : σ = τ)
-    (E : FiniteLocallyFreeSheaf X) :
-    ((eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k) h)).hom.app E).hom =
-      eqToHom (pullback_obj_obj σ E) ≫
-        (Scheme.Modules.pullbackCongr h).hom.app E.obj ≫
-        eqToHom (pullback_obj_obj τ E).symm := by
-  simp [Scheme.Modules.pullbackCongr]
-
-private lemma pullbackComp_id_hom (σ : X ⟶ X) (E : FiniteLocallyFreeSheaf X) :
-    (FiniteLocallyFreeSheaf.pullback σ).map ((FiniteLocallyFreeSheaf.pullbackId X).inv.app E) ≫
-      (pullbackComp σ (𝟙 X)).hom.app E ≫
-      (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-        (Category.comp_id σ))).hom.app E = 𝟙 _ := by
-  apply ObjectProperty.hom_ext
-  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
-    FiniteLocallyFreeSheaf.pullback_map_hom, FiniteLocallyFreeSheaf.pullbackId_inv_app_hom,
-    pullbackComp_app_hom_hom,
-    pullbackCongr_hom_app_hom (Category.comp_id σ) E,
-    Functor.id_obj, Category.assoc, Functor.map_comp, eqToHom_map,
-    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  rw [Scheme.Modules.pullbackComp_id_hom_assoc, ← Functor.map_comp_assoc, Iso.inv_hom_id_app]
-  simp only [Functor.id_obj, CategoryTheory.Functor.map_id, Category.id_comp, eqToHom_trans,
-    eqToHom_refl]
 
 private lemma compIso_idIso_right_aux {σ : X ⟶ X} {I : X.IdealSheafData}
     (J : X.IdealSheafData) (E : RelativeDifferenceConnection σ I) :
