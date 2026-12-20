@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothAmbientIsotopic.Basic
-import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Congr
+import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 
 /-!
 # Composition and smooth ambient isotopy
@@ -27,7 +27,7 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.SmoothAmbientIsotopic
 
-universe uE uF uH uK uM uN uE' uH' uK' uP
+universe uE uF uH uK uM uN uE' uH' uK' uP uF'
 
 variable {E : Type uE} {F : Type uF} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -50,15 +50,32 @@ theorem precomp_iff_of_surjective {E' : Type uE'} {H' : Type uH'} {P : Type uP}
   exact DFunLike.congr_fun hΦ y
 
 /-- A common postcomposition by a diffeomorphism transports the witnessing diffeotopy by
-conjugation. The two targets may have different model spaces over the same real vector space. -/
-theorem postcomp {K' : Type uK'} {P : Type uP} [TopologicalSpace K']
-    {J' : ModelWithCorners ℝ F K'} [TopologicalSpace P] [ChartedSpace K' P]
+conjugation. The two targets may have different real model vector spaces. -/
+theorem postcomp {F' : Type uF'} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {K' : Type uK'} {P : Type uP} [TopologicalSpace K']
+    {J' : ModelWithCorners ℝ F' K'} [TopologicalSpace P] [ChartedSpace K' P]
     (h : SmoothAmbientIsotopic f g) (e : N ≃ₘ^n⟮J, J'⟯ P) :
     SmoothAmbientIsotopic (e.toContMDiffMap.comp f) (e.toContMDiffMap.comp g) := by
   obtain ⟨Φ, hΦ⟩ := smoothAmbientIsotopic_def.mp h
-  refine of_diffeotopy (e.diffeotopyCongr Φ) (ContMDiffMap.ext fun x ↦ ?_)
-  simp only [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeomorph.final_diffeotopyCongr,
-    Diffeomorph.diffCongr_apply_apply, Diffeomorph.symm_apply_apply]
-  exact congrArg e (DFunLike.congr_fun hΦ x)
+  let Ψ : Diffeotopy J' n P :=
+    { toDiffeomorph :=
+        ((Diffeomorph.refl (𝓡∂ 1) unitInterval n).prodCongrOfModels e.symm).trans
+          (Φ.toDiffeomorph.trans
+            ((Diffeomorph.refl (𝓡∂ 1) unitInterval n).prodCongrOfModels e))
+      fst_apply := fun p ↦ by
+        simpa only [Diffeomorph.coe_trans, Diffeomorph.coe_prodCongrOfModels,
+          Function.comp_apply, Prod.map_apply', Prod.map_fst, Prod.map_snd,
+          Diffeomorph.coe_refl, id_eq] using
+          Φ.fst_apply (p.1, e.symm p.2)
+      snd_apply_zero' := fun x ↦ by
+        simpa only [Diffeomorph.coe_trans, Diffeomorph.coe_prodCongrOfModels,
+          Function.comp_apply, Prod.map_apply', Prod.map_fst, Prod.map_snd,
+          Diffeomorph.coe_refl, id_eq] using
+          (congrArg e (Φ.snd_apply_zero' (e.symm x))).trans (e.apply_symm_apply x) }
+  refine SmoothAmbientIsotopic.of_diffeotopy Ψ (ContMDiffMap.ext fun x ↦ ?_)
+  simpa only [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeotopy.final_apply,
+    Diffeotopy.coe_apply, Ψ, Diffeomorph.coe_trans, Diffeomorph.coe_prodCongrOfModels,
+    Function.comp_apply, Prod.map_apply', Prod.map_fst, Prod.map_snd, Diffeomorph.coe_refl, id_eq,
+    e.symm_apply_apply] using congrArg e (DFunLike.congr_fun hΦ x)
 
 end TauCeti.SmoothAmbientIsotopic
