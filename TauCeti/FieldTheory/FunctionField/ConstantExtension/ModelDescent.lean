@@ -11,7 +11,6 @@ public import TauCeti.FieldTheory.FunctionField.GeometricDegree
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.LinearDisjoint
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Regular
 import TauCeti.FieldTheory.IntermediateField.Adjoin.FiniteDescent
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!

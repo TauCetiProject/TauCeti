@@ -177,13 +177,14 @@ theorem isFunctionField_iff_trdeg_eq_one [Algebra.EssFiniteType k F] :
   exact ⟨x, hx, Algebra.finite_of_essFiniteType_of_isAlgebraic⟩
 
 /-- A finitely generated field extension `F / k` with a transcendental element is an algebraic
-function field as soon as it embeds into a `k`-algebra of transcendence degree one. -/
-theorem IsFunctionField.of_injective_of_trdeg_eq_one [Algebra.EssFiniteType k F] {A : Type*}
-    [CommRing A] [Algebra k A] (f : F →ₐ[k] A) (hf : Function.Injective f)
-    (hA : Algebra.trdeg k A = 1) {x : F} (hx : Transcendental k x) : IsFunctionField k F := by
+function field as soon as it maps into a nontrivial `k`-algebra of transcendence degree at most
+one. The map is automatically injective, since `F` is a field. -/
+theorem IsFunctionField.of_algHom_of_trdeg_le_one [Algebra.EssFiniteType k F] {A : Type*}
+    [CommRing A] [Nontrivial A] [Algebra k A] (f : F →ₐ[k] A) (hA : Algebra.trdeg k A ≤ 1)
+    {x : F} (hx : Transcendental k x) : IsFunctionField k F := by
   rw [isFunctionField_iff_trdeg_eq_one]
-  have hle := lift_trdeg_le_of_injective f hf
-  rw [hA, Cardinal.lift_one, Cardinal.lift_le_one_iff] at hle
+  have hle := (Cardinal.lift_le.mpr hA).trans' (lift_trdeg_le_of_injective f f.toRingHom.injective)
+  rw [Cardinal.lift_one, Cardinal.lift_le_one_iff] at hle
   exact le_antisymm hle (Cardinal.one_le_iff_ne_zero.mpr (trdeg_ne_zero_iff.mpr
       (Algebra.transcendental_def.mpr ⟨_, hx⟩)))
 
@@ -224,7 +225,7 @@ theorem _root_.Transcendental.isFunctionField_adjoin_of_forall_isAlgebraic {L E 
     hx.isFunctionField_adjoin.trdeg_eq_one_of_isAlgebraic
   have hx' : Transcendental L (⟨x, subset_adjoin L T hxT⟩ : adjoin L T) :=
     (transcendental_algebraMap_iff (algebraMap (adjoin L T) E).injective).mp hx
-  exact .of_injective_of_trdeg_eq_one ι ι.toRingHom.injective hA hx'
+  exact .of_algHom_of_trdeg_le_one ι hA.le hx'
 
 /-- A finite extension of an algebraic function field is an algebraic function field over the
 same base field. No separability hypothesis is needed. -/
