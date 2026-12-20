@@ -576,7 +576,8 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
     (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
     formalGauge q (C := D * C * D⁻¹)
         (blockTriangular_conj (leviSubgroup_le_blockTriangularGroup hD) hC)
-        (blockTriangular_conj_of_mem_leviSubgroup (algebraMap K K⸨X⸩) hD hA_tri)
+        (blockTriangular_map_conj (algebraMap K K⸨X⸩)
+          (leviSubgroup_le_blockTriangularGroup hD) hA_tri)
         (conj_apply_of_mem_leviSubgroup hD hA_diag) =
       D.val.map (algebraMap K K⸨X⸩) * formalGauge q hC hA_tri hA_diag *
         D⁻¹.val.map (algebraMap K K⸨X⸩) := by
@@ -584,7 +585,8 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
   let Di' : Matrix ι ι K⸨X⸩ := D⁻¹.val.map (algebraMap K K⸨X⸩)
   let F := formalGauge q hC hA_tri hA_diag
   have hDFD_uni : (D' * F * Di').BlockUnitriangular μ :=
-    blockUnitriangular_conj_of_mem_leviSubgroup (algebraMap K K⸨X⸩) hD
+    blockUnitriangular_map_conj (algebraMap K K⸨X⸩)
+          (leviSubgroup_le_blockTriangularGroup hD)
       (blockUnitriangular_formalGauge q hC hA_tri hA_diag)
   have hDiD : Di' * D' = 1 := by
     dsimp only [D', Di']

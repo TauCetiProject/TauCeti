@@ -314,24 +314,24 @@ theorem blockTriangular_conj [LinearOrder α] {d : GL n R} (hd : d ∈ blockTria
     (mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R τ).inv_mem hd))
 
 variable {τ} in
-/-- A Levi change of basis after a coefficient map preserves block triangularity. -/
-theorem blockTriangular_conj_of_mem_leviSubgroup {S : Type*} [CommRing S] [LinearOrder α]
-    (f : R →+* S) {d : GL n R} (hd : d ∈ leviSubgroup τ R)
+/-- A transported triangular basis change preserves block triangularity. -/
+theorem blockTriangular_map_conj {S : Type*} [CommRing S] [LinearOrder α]
+    (f : R →+* S) {d : GL n R} (hd : d ∈ blockTriangularGroup R τ)
     {A : Matrix n n S} (hA : A.BlockTriangular τ) :
     (d.val.map f * A * d⁻¹.val.map f).BlockTriangular τ := by
   have h : d.map f ∈ blockTriangularGroup S τ :=
-    mem_blockTriangularGroup_iff.mpr ((blockTriangular_of_mem_leviSubgroup hd).map _)
+    mem_blockTriangularGroup_iff.mpr ((mem_blockTriangularGroup_iff.mp hd).map _)
   simpa only [← map_inv, Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply]
     using blockTriangular_conj h hA
 
 variable {τ} in
-/-- A Levi change of basis after a coefficient map preserves block unitriangularity. -/
-theorem blockUnitriangular_conj_of_mem_leviSubgroup {S : Type*} [CommRing S] [LinearOrder α]
-    (f : R →+* S) {d : GL n R} (hd : d ∈ leviSubgroup τ R)
+/-- A transported triangular basis change preserves block unitriangularity. -/
+theorem blockUnitriangular_map_conj {S : Type*} [CommRing S] [LinearOrder α]
+    (f : R →+* S) {d : GL n R} (hd : d ∈ blockTriangularGroup R τ)
     {A : Matrix n n S} (hA : A.BlockUnitriangular τ) :
     (d.val.map f * A * d⁻¹.val.map f).BlockUnitriangular τ := by
   have h : d.map f ∈ blockTriangularGroup S τ :=
-    mem_blockTriangularGroup_iff.mpr ((blockTriangular_of_mem_leviSubgroup hd).map _)
+    mem_blockTriangularGroup_iff.mpr ((mem_blockTriangularGroup_iff.mp hd).map _)
   simpa only [← map_inv, Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply]
     using blockUnitriangular_conj h hA
 

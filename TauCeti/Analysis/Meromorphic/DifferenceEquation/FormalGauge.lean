@@ -199,7 +199,7 @@ theorem exists_map_laurentSeries_eq_formalGauge_mul_inv_iff_of_isBirkhoffGuenthe
   constructor
   · rintro ⟨G, hG⟩
     have hG_uni : G.BlockUnitriangular μ := by
-      rw [← blockUnitriangular_map_laurentSeries_iff, hG]
+      rw [← Matrix.blockUnitriangular_map_iff (laurentSeries (0 : 𝕜)) laurentSeries_injective, hG]
       exact (LaurentSeries.blockUnitriangular_formalGauge q hC_tri _ _).mul
         (LaurentSeries.blockUnitriangular_formalGauge q hC_tri _ _).inv
     have hmap : (G.map (rescale q) * A₁).map (laurentSeries 0) =

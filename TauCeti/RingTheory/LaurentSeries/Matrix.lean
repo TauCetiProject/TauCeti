@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.LaurentSeries.Rescale
 # Constant matrices over Laurent series
 
 Entrywise rescaling fixes constant matrices over a commutative semiring.
-The scalar inclusion through power series agrees with the Hahn series constant map.
 -/
 
 public section
@@ -21,12 +20,6 @@ open scoped LaurentSeries
 open TauCeti.LaurentSeries
 
 variable {ι κ K : Type*} [CommSemiring K]
-
-/-- The Laurent series algebra map factors through power series and agrees with the constant
-Hahn series map. This equality reconciles the two algebra structures. -/
-theorem TauCeti.LaurentSeries.algebraMap_eq_C : algebraMap K K⸨X⸩ = HahnSeries.C := by
-  ext x : 1
-  simp [HahnSeries.algebraMap_apply']
 
 /-- Rescaling fixes constant matrices. -/
 @[simp↓] theorem Matrix.map_rescale_map_algebraMap (q : Kˣ) (M : Matrix ι κ K) :

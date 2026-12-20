@@ -126,6 +126,13 @@ theorem blockUnitriangular_iff : M.BlockUnitriangular b ↔
     M.BlockTriangular b ∧ ∀ ⦃i j⦄, b i = b j → M i j = (1 : Matrix m m R) i j :=
   Iff.rfl
 
+/-- Injective coefficient maps preserving zero and one reflect block unitriangularity. -/
+theorem blockUnitriangular_map_iff {S F : Type*} [Zero S] [One S] [FunLike F R S]
+    [ZeroHomClass F R S] [OneHomClass F R S] (f : F) (hf : Function.Injective f) :
+    (M.map f).BlockUnitriangular b ↔ M.BlockUnitriangular b := by
+  simp only [blockUnitriangular_iff, BlockTriangular, map_apply,
+    ← Matrix.map_one f (map_zero _) (map_one _), map_eq_zero_iff f hf, hf.eq_iff]
+
 theorem BlockUnitriangular.blockTriangular (h : M.BlockUnitriangular b) : M.BlockTriangular b :=
   h.1
 
