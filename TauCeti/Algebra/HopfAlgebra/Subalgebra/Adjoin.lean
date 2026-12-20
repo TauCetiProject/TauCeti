@@ -52,8 +52,17 @@ theorem adjoin {s : Set H}
       (Algebra.TensorProduct.map (Algebra.adjoin R s).val (Algebra.adjoin R s).val).range)
     (hantipode : ∀ x ∈ s, HopfAlgebra.antipode R x ∈ Algebra.adjoin R s) :
     (Algebra.adjoin R s).IsHopfSubalgebra where
-  comul_mem x hx := Algebra.adjoin_le (S := (Algebra.TensorProduct.map (Algebra.adjoin R s).val
-    (Algebra.adjoin R s).val).range.comap (Bialgebra.comulAlgHom R H)) hcomul hx
+  comul_mem x hx := by
+    obtain ⟨y, hy⟩ := (Subalgebra.mem_comap _ _ _).1 <| Algebra.adjoin_le
+      (S := (Algebra.TensorProduct.map (Algebra.adjoin R s).val
+        (Algebra.adjoin R s).val).range.comap (Bialgebra.comulAlgHom R H)) hcomul hx
+    rw [Bialgebra.comulAlgHom_apply] at hy
+    refine ⟨y, ?_⟩
+    rw [← hy, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← AlgHom.coe_toLinearMap,
+      Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq]
+    -- The linear map underlying the inclusion `S.val` of a subalgebra is, by definition, the
+    -- inclusion `(toSubmodule S).subtype` of its underlying submodule.
+    rfl
   antipode_mem x hx := by
     have := Algebra.adjoin_le (S := Subalgebra.comap (HopfAlgebra.antipodeAlgHomOp R H)
       (Algebra.adjoin R s).op) (fun y hy ↦ by simpa [Subalgebra.mem_op] using hantipode y hy) hx
