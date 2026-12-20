@@ -49,7 +49,7 @@ def stokesDomain (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) : Set ℂ :=
 
 variable {U V : Opens (ℂˣ ⧸ Subgroup.zpowers q)} {z : ℂ}
 
-@[simp] theorem mem_stokesDomain_iff {x : ℂˣ} :
+@[simp] theorem val_mem_stokesDomain_iff {x : ℂˣ} :
     (x : ℂ) ∈ stokesDomain U ↔ QuotientGroup.mk x ∈ U := by
   simp only [stokesDomain, Set.mem_image, Set.mem_preimage, Units.val_inj, exists_eq_right]
   exact Iff.rfl
@@ -65,18 +65,18 @@ theorem ne_zero_of_mem_stokesDomain (hz : z ∈ stokesDomain U) : z ≠ 0 := by
   obtain ⟨x, _, rfl⟩ := hz
   exact x.ne_zero
 
-theorem mem_stokesDomain_iff' :
+theorem mem_stokesDomain_iff :
     z ∈ stokesDomain U ↔ ∃ h : z ≠ 0, QuotientGroup.mk (Units.mk0 z h) ∈ U :=
   ⟨fun hz ↦ ⟨ne_zero_of_mem_stokesDomain hz,
-    (mem_stokesDomain_iff (x := Units.mk0 z (ne_zero_of_mem_stokesDomain hz))).mp hz⟩,
+    (val_mem_stokesDomain_iff (x := Units.mk0 z (ne_zero_of_mem_stokesDomain hz))).mp hz⟩,
     fun ⟨h, hx⟩ ↦ ⟨Units.mk0 z h, hx, rfl⟩⟩
 
-theorem mul_mem_stokesDomain_iff : (q : ℂ) * z ∈ stokesDomain U ↔ z ∈ stokesDomain U := by
+@[simp] theorem mul_mem_stokesDomain_iff : (q : ℂ) * z ∈ stokesDomain U ↔ z ∈ stokesDomain U := by
   by_cases hz : z = 0
   · rw [hz, mul_zero]
   let x := Units.mk0 z hz
   change ((q * x : ℂˣ) : ℂ) ∈ stokesDomain U ↔ (x : ℂ) ∈ stokesDomain U
-  rw [mem_stokesDomain_iff, mem_stokesDomain_iff, QuotientGroup.mk_mul,
+  rw [val_mem_stokesDomain_iff, val_mem_stokesDomain_iff, QuotientGroup.mk_mul,
     (QuotientGroup.eq_one_iff q).mpr (Subgroup.mem_zpowers q),
     one_mul (QuotientGroup.mk (s := Subgroup.zpowers q) x)]
 
@@ -178,7 +178,8 @@ def restrict (h : V ≤ U) : StokesSection μ B U →* StokesSection μ B V wher
 
 end StokesSection
 
-/-- Presheaf of holomorphic horizontal block unitriangular matrices. -/
+/-- Presheaf of holomorphic horizontal block unitriangular matrices. The object part is
+exposed so that restriction maps have source and target the groups of sections. -/
 @[expose] def stokesPresheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) :
     TopCat.Presheaf GrpCat (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)) where
   obj U := GrpCat.of (StokesSection μ B U.unop)
@@ -195,6 +196,15 @@ end StokesSection
       ((StokesSection.val_restrict g.unop.le (StokesSection.restrict f.unop.le S) hz).trans
         (StokesSection.val_restrict f.unop.le S (stokesDomain_mono g.unop.le hz))).symm
 
+@[simp] theorem stokesPresheaf_obj (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
+    (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
+    (stokesPresheaf q μ B).obj U = GrpCat.of (StokesSection μ B U.unop) := (rfl)
+
+@[simp] theorem stokesPresheaf_map (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
+    {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (h : U ⟶ V) :
+    (stokesPresheaf q μ B).map h =
+      GrpCat.ofHom (StokesSection.restrict (μ := μ) (B := B) h.unop.le) := (rfl)
+
 @[simp] theorem mem_stokesDomain_iSup {κ : Type*} {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)} :
     z ∈ stokesDomain (iSup W) ↔ ∃ i, z ∈ stokesDomain (W i) := by
   constructor
@@ -209,7 +219,7 @@ end StokesSection
   constructor
   · exact fun hz ↦ ⟨stokesDomain_mono inf_le_left hz, stokesDomain_mono inf_le_right hz⟩
   · rintro ⟨⟨x, hx, rfl⟩, h⟩
-    exact ⟨x, ⟨hx, mem_stokesDomain_iff.mp h⟩, rfl⟩
+    exact ⟨x, ⟨hx, val_mem_stokesDomain_iff.mp h⟩, rfl⟩
 
 open StokesSection in
 /-- Horizontal holomorphic block unitriangular sections glue uniquely over open covers. -/
@@ -249,7 +259,8 @@ theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix
     exact (val_restrict (le_iSup W i) T hi).symm.trans <|
       (congrArg (fun P ↦ P.val z) e).trans ((val_ofLocal F ht ha hh hz).trans (he i z hi)).symm
 
-/-- The integral-slope Stokes group sheaf of the model `B` with slope function `μ`. -/
+/-- The group sheaf of holomorphic `B`-horizontal matrices on lifted opens, block
+unitriangular with respect to `μ`. -/
 def stokesSheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) :
     TopCat.Sheaf GrpCat (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)) :=
   ⟨stokesPresheaf q μ B, stokesPresheaf_isSheaf q μ B⟩
@@ -287,7 +298,7 @@ def stokesOpen (hq : ‖(q : ℂ)‖ < 1) (c : ℂˣ) : Opens (ℂˣ ⧸ Subgrou
 variable {μ : ι → ℤ} {A B : ℂ → Matrix ι ι ℂ} {hq : ‖(q : ℂ)‖ < 1}
 
 /-- A pole-bounded intertwiner from the model to the target on a direction open. -/
-structure StokesGauge (hq : ‖(q : ℂ)‖ < 1) (μ : ι → ℤ) (A B : ℂ → Matrix ι ι ℂ) (c : ℂˣ) where
+structure StokesGauge (q : ℂˣ) (μ : ι → ℤ) (A B : ℂ → Matrix ι ι ℂ) (c : ℂˣ) where
   /-- The gauge matrix. -/
   val : ℂ → Matrix ι ι ℂ
   /-- The gauge is normalized to the identity outside the admissible domain. -/
@@ -296,9 +307,9 @@ structure StokesGauge (hq : ‖(q : ℂ)‖ < 1) (μ : ι → ℤ) (A B : ℂ �
   block's pole order bounded by the slope gap. -/
   bound : HasSlopePoleBound q μ c val
   /-- The gauge intertwines the model and the target. -/
-  intertwines : ∀ z ∈ stokesDomain (stokesOpen hq c), val ((q : ℂ) * z) * B z = A z * val z
+  intertwines : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), val ((q : ℂ) * z) * B z = A z * val z
 
-@[ext] theorem StokesGauge.ext {c : ℂˣ} {S T : StokesGauge hq μ A B c}
+@[ext] theorem StokesGauge.ext {c : ℂˣ} {S T : StokesGauge q μ A B c}
     (h : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), S.val z = T.val z) : S = T := by
   have he : S.val = T.val := funext fun z ↦ by
     by_cases hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)
@@ -308,11 +319,11 @@ structure StokesGauge (hq : ‖(q : ℂ)‖ < 1) (μ : ι → ℤ) (A B : ℂ �
 
 namespace StokesSection
 
-variable {c d e : ℂˣ} (F : StokesGauge hq μ A B c) (G : StokesGauge hq μ A B d)
-    (H : StokesGauge hq μ A B e)
+variable {c d e : ℂˣ} (F : StokesGauge q μ A B c) (G : StokesGauge q μ A B d)
+    (H : StokesGauge q μ A B e)
 
 /-- Transition section on any open contained in the overlap of two direction opens. -/
-def transition (F : StokesGauge hq μ A B c) (G : StokesGauge hq μ A B d)
+def transition (F : StokesGauge q μ A B c) (G : StokesGauge q μ A B d)
     (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d) : StokesSection μ B U :=
   have hm : stokesDomain U ⊆ admissibleDomain (q : ℂ) (c : ℂ) ∩
       admissibleDomain (q : ℂ) (d : ℂ) := by
@@ -322,11 +333,25 @@ def transition (F : StokesGauge hq μ A B c) (G : StokesGauge hq μ A B d)
     (fun _ hz ↦ F.bound.blockUnitriangular_stokesTransition G.bound (hm hz))
     (fun i j ↦ (F.bound.analyticOnNhd_stokesTransition hq G.bound i j).mono hm)
     (fun z hz ↦ F.bound.stokesTransition_mul_eq_mul_stokesTransition (hm hz).1
-      (F.intertwines z (stokesDomain_mono hc hz)) (G.intertwines z (stokesDomain_mono hd hz)))
+      (F.intertwines z (hm hz).1) (G.intertwines z (hm hz).2))
 
 @[simp] theorem val_transition (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d)
     (hz : z ∈ stokesDomain U) :
     (transition F G hc hd).val z = stokesTransition F.val G.val z := ite_eq_left hz
+
+@[simp] theorem transition_self (hc : U ≤ stokesOpen hq c) :
+    transition F F hc hc = 1 := by
+  apply ext
+  intro z hz
+  rw [val_transition _ _ _ _ hz, val_one]
+  exact F.bound.stokesTransition_self (stokesDomain_stokesOpen hq c ▸ stokesDomain_mono hc hz)
+
+@[simp] theorem transition_inv (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d) :
+    (transition F G hc hd)⁻¹ = transition G F hd hc := by
+  apply ext
+  intro z hz
+  rw [val_inv, val_transition _ _ _ _ hz, val_transition _ _ _ _ hz]
+  exact F.bound.stokesTransition_inv (stokesDomain_stokesOpen hq c ▸ stokesDomain_mono hc hz) _
 
 @[simp] theorem restrict_transition (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d)
     (h : V ≤ U) :
@@ -350,7 +375,7 @@ theorem transition_cocycle (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen h
 /-- Changing each gauge by a horizontal automorphism changes the transition by the
 corresponding nonabelian coboundary on the overlap. -/
 theorem transition_eq_inv_mul_transition_mul
-    (F' : StokesGauge hq μ A B c) (G' : StokesGauge hq μ A B d)
+    (F' : StokesGauge q μ A B c) (G' : StokesGauge q μ A B d)
     (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d) (P T : StokesSection μ B U)
     (hf : ∀ z ∈ stokesDomain U, F'.val z = F.val z * P.val z)
     (hg : ∀ z ∈ stokesDomain U, G'.val z = G.val z * T.val z) :
