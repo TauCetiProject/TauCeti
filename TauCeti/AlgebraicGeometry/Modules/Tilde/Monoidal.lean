@@ -321,6 +321,8 @@ theorem tilde_δ_app_top_toOpen (M N : ModuleCat.{u} R)
   rw [← tilde_μ_app_top_toOpen M N m n]
   have cancel (u : ((tilde M ⊗ tilde N).presheaf.obj (.op ⊤))) :
       (δ (tilde.functor R) M N).app ⊤ ((μ (tilde.functor R) M N).app ⊤ u) = u := by
+    -- Evaluation on the top open unfolds to the underlying presheaf section map.
+    -- After cancellation, the identity morphism acts on that section by the identity function.
     erw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Functor.Monoidal.μ_δ]
     rfl
   exact cancel _
