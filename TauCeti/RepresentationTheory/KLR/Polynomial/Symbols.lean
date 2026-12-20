@@ -44,30 +44,16 @@ private theorem crossingFactor_rename_component {τ : Type*} [DecidableEq τ]
       (if c a < c b then -2 * (A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b) else 0)
       (rename ![b, a] (P.crossingFactor (c a) (c b))) =
       rename ![b, a] (P.homogeneousPart.crossingFactor (c a) (c b)) := by
-  rw [rename_eq_aeval, weightedHomogeneousComponent_aeval
-    (w := ![(2 * A.symmetrizer (c a) : ℤ), (2 * A.symmetrizer (c b) : ℤ)])
-    (by
-      intro t
-      fin_cases t
-      · simpa using isWeightedHomogeneous_X k
-          (fun t ↦ (2 * A.symmetrizer ((c ∘ Equiv.swap a b) t) : ℤ)) b
-      · simpa using isWeightedHomogeneous_X k
-          (fun t ↦ (2 * A.symmetrizer ((c ∘ Equiv.swap a b) t) : ℤ)) a)]
-  congr 1
   have h := weightedHomogeneousComponent_comp_weight
-    ![2 * A.symmetrizer (c a), 2 * A.symmetrizer (c b)]
+    (fun t ↦ 2 * A.symmetrizer ((c ∘ Equiv.swap a b) t))
     (r := Nat.castAddMonoidHom ℤ) (fun _ _ h => Nat.cast_injective h)
     (if c a < c b then 2 * A.symmetrizer (c a) * edgeDegree A (c a) (c b) else 0)
-    (P.crossingFactor (c a) (c b))
-  have hw : (Nat.castAddMonoidHom ℤ) ∘ ![2 * A.symmetrizer (c a), 2 * A.symmetrizer (c b)] =
-      ![(2 * A.symmetrizer (c a) : ℤ), (2 * A.symmetrizer (c b) : ℤ)] := by
-    funext t
-    fin_cases t <;> simp
-  rw [hw] at h
+    (rename ![b, a] (P.crossingFactor (c a) (c b)))
+  simp only [Function.comp_def, Nat.coe_castAddMonoidHom, Nat.cast_mul, Nat.cast_ofNat] at h
   split_ifs with hij
   · simpa [hij, natCast_edgeDegree A hij.ne, mul_assoc] using
-      h.trans (P.crossingFactor_homogeneousPart (c a) (c b)).symm
-  · simpa [hij] using h.trans (P.crossingFactor_homogeneousPart (c a) (c b)).symm
+      h.trans (P.crossingFactor_rename_homogeneousPart c a b)
+  · simpa [hij] using h.trans (P.crossingFactor_rename_homogeneousPart c a b)
 
 variable [LinearOrder σ] [Fintype σ]
 
@@ -91,31 +77,15 @@ theorem coe_decompose_polynomialGrade_polynomialCrossing_of_mem
         c hab hf)
   · rw [coe_decompose_polynomialGrade, polynomialCrossing_apply_of_ne _ hc,
       polynomialCrossing_apply_of_ne _ hc]
-    have hrename : (rename (Equiv.swap a b) f).IsWeightedHomogeneous
-        (fun t ↦ (2 * A.symmetrizer ((c ∘ Equiv.swap a b) t) : ℤ))
-        (d - polynomialShift A c) := by
-      apply (mem_polynomialGrade A c d f).mp hf |>.rename
-      intro t
-      simp
-    let D : ℤ := if c a < c b then
-      -2 * (A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b) else 0
-    have hdegree : d - (A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b) -
-        polynomialShift A (c ∘ Equiv.swap a b) = D + (d - polynomialShift A c) := by
-      rw [polynomialShift_comp_swap A c hab]
-      rcases lt_or_gt_of_ne hc with h | h
-      · simp only [D, h, not_lt_of_gt h, ite_true, ite_false]
-        ring
-      · simp only [D, h, not_lt_of_gt h, ite_true, ite_false]
-        simp only [neg_mul]
-        rw [← A.symmetrizes (c a) (c b)]
-        ring
-    rw [hdegree]
+    have hrename := isWeightedHomogeneous_rename_swap_of_mem_polynomialGrade A c a b hf
+    rw [polynomialShift_crossing_degree A c hab hc]
     let _ := weightedGradedAlgebra k
       (fun t ↦ (2 * A.symmetrizer ((c ∘ Equiv.swap a b) t) : ℤ))
     have hmul := DirectSum.coe_decompose_mul_add_of_right_mem
       (weightedHomogeneousSubmodule k
         (fun t ↦ (2 * A.symmetrizer ((c ∘ Equiv.swap a b) t) : ℤ)))
-      (a := rename ![b, a] (P.crossingFactor (c a) (c b))) (i := D) hrename
+      (a := rename ![b, a] (P.crossingFactor (c a) (c b))) (i := if c a < c b then
+        -2 * (A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b) else 0) hrename
     simp only [coe_decompose_weightedHomogeneousSubmodule] at hmul
     rw [hmul, crossingFactor_rename_component]
 
