@@ -29,17 +29,25 @@ section
 variable {C D E : Type*} [Category.{v₁} C] [Category.{v₂} D] [Category.{v₃} E]
   {L : C ⥤ E} {R : E ⥤ C} {F : C ⥤ D} {U : D ⥤ E} (adj : F ⊣ U ⋙ R) (b : L ⊣ R)
 
+private theorem transitionOfRightComparison_id_app (X : C) :
+    b.transitionOfRightComparison adj (U := U) (𝟙 (U ⋙ R)) X =
+      (b.homEquiv X (U.obj (F.obj X))).symm (adj.unit.app X) := by
+  apply (b.homEquiv X _).injective
+  rw [Equiv.apply_symm_apply, Adjunction.homEquiv_apply, b.unit_map_transitionOfRightComparison,
+    NatTrans.id_app]
+  exact Category.comp_id (adj.unit.app X)
+
 /-- Transposing the unit of a lifted right adjoint gives a morphism of monads. -/
 def liftedMonadHom : b.toMonad ⟶ adj.toMonad where
   app X := R.map ((b.homEquiv X (U.obj (F.obj X))).symm (adj.unit.app X))
   naturality X Y f := by
-    change R.map (L.map f) ≫ R.map _ = R.map _ ≫ R.map (U.map (F.map f))
-    rw [← R.map_comp, ← R.map_comp, ← b.homEquiv_naturality_left_symm,
-      ← b.homEquiv_naturality_right_symm]
-    exact congrArg (fun g ↦ R.map ((b.homEquiv X (U.obj (F.obj Y))).symm g))
-      (adj.unit_naturality f).symm
+    have h := b.transitionOfRightComparison_naturality adj (U := U) (𝟙 (U ⋙ R)) f
+    rw [transitionOfRightComparison_id_app, transitionOfRightComparison_id_app] at h
+    exact (R.map_comp _ _).symm.trans ((congrArg R.map h.symm).trans (R.map_comp _ _))
   app_η X := by
-    exact (b.homEquiv_unit ..).symm.trans ((b.homEquiv X _).apply_symm_apply _)
+    have h := b.unit_map_transitionOfRightComparison adj (U := U) (𝟙 (U ⋙ R)) X
+    rw [transitionOfRightComparison_id_app, NatTrans.id_app] at h
+    exact h.trans (Category.comp_id (adj.unit.app X))
   app_μ X := by
     let e (Z : C) := (b.homEquiv Z (U.obj (F.obj Z))).symm (adj.unit.app Z)
     have h : b.counit.app (L.obj X) ≫ e X =
