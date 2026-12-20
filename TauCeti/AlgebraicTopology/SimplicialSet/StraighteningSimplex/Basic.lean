@@ -27,9 +27,9 @@ universe u
 
 open CategoryTheory Simplicial PartialOrder Opposite MonoidalCategory
 
-namespace TauCeti.SimplexCategory
+namespace TauCeti
 
-open _root_.SimplexCategory
+open _root_.SimplexCategory TauCeti.SimplexCategory
 
 noncomputable section
 
@@ -316,4 +316,4 @@ end straighteningSimplex
 
 end
 
-end TauCeti.SimplexCategory
+end TauCeti

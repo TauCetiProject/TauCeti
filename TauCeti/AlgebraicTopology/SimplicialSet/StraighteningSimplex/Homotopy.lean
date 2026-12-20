@@ -30,9 +30,9 @@ open SSet hiding sd
 
 universe u
 
-namespace TauCeti.SimplexCategory
+namespace SimplexCategory
 
-open _root_.SimplexCategory
+open TauCeti.SimplexCategory
 
 /-- At each position of a chain the enlargement homotopy either keeps the face or
 fills in all vertices up to its maximum. -/
@@ -42,7 +42,11 @@ lemma enlargement_nerveHomotopy_obj (n : SimplexCategory) {d : ℕ}
       if t k = 0 then x.obj k else initialSegment n (lastVertexOrderHom n (x.obj k)) :=
   NatTrans.nerveHomotopy_h_app_obj (enlargement n) (x, t) k
 
-namespace straighteningSimplex
+end SimplexCategory
+
+namespace TauCeti.straighteningSimplex
+
+open _root_.SimplexCategory TauCeti.SimplexCategory
 
 noncomputable section
 
@@ -131,6 +135,4 @@ instance isWeakHomotopyEquivalence_lastVertex :
 
 end
 
-end straighteningSimplex
-
-end TauCeti.SimplexCategory
+end TauCeti.straighteningSimplex
