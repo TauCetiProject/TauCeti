@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Face.Action
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Toric
+public import TauCeti.Geometry.Toric.Delzant.Face.Quotient
 public import TauCeti.Topology.Algebra.GroupAction.Effective
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Quotient
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.AffineSpan
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Toric.Delzant.Face.Basic
 
@@ -43,6 +46,17 @@ theorem names below are in the namespace `TauCeti.SmoothTwoForm`.
   For the action of `G` restricted to `Z_s` the kernel `K` is `T_s`. For an edge,
   `#s = dim G - 1`, this says that the area of the preimage is `2π` times the length of the moment
   segment of the circle `G ⧸ T_s`, measured with its period lattice.
+* **The face in its own lattice.** When the facet presentation of `Δ` is in the period lattice
+  `Λ_G` of `G` and the moment map `ν` of `G ⧸ K` is normalized at a point `x₀` of `Z_s`, the same
+  volume is `(2π)ⁿ`, `n = dim G - #s`, times the volume, in the period lattice of `G ⧸ K`, of the
+  polytope with normals `dπ (u m)` and support constants `c m - ⟨μ x₀, u m⟩`, for the facets
+  `m ∉ s` meeting `F_s`
+  (`IsMomentMap.liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure_facetPolyhedron`).
+  The map `y ↦ μ x₀ + y ∘ dπ` carries this polytope onto `F_s`, so it presents `F_s` in that
+  lattice. In the proof, the normals `u j`, `j ∈ s`, lie in the Lie algebra of `K`, since `μ` is
+  constant along them on `Z_s`, so `dπ` kills them, and the generic image lemma
+  `TauCeti.Toric.range_eq_facetPolyhedron_of_add_comp_eq` shows that the moment image of `ν` is
+  this polytope.
 
 The moment map `ν` of `G ⧸ T_s` on `Z_s` is determined up to a constant by `ν x ∘ dπ = μ x - μ x₀`,
 where `dπ` is the differential of the projection `G → G ⧸ T_s`
@@ -62,6 +76,8 @@ All in the namespace `TauCeti.SmoothTwoForm`:
 * `IsMomentMap.liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure`: the symplectic volume
   of the preimage of a face, for every symplectic form on it carrying Hamiltonian torus data with
   moment map `μ|_{Z_s}`.
+* `IsMomentMap.liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure_facetPolyhedron`: the
+  same volume, with the face presented in the period lattice of `G ⧸ K`.
 * `HamiltonianTorusData.exists_liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure`: the
   preimage of a face of a symplectic toric manifold, with its restricted form, carries Hamiltonian
   torus data for `G` and, through the descended moment map, for `G ⧸ K`, with this volume.
@@ -248,6 +264,147 @@ theorem liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure [ConnectedSp
   intro ν hν
   exact hτμ.liouvilleMeasure_univ_eq_mul_dualMeasure_quotientKerToPermHom (n := n) hτ (by omega) hK
     hν
+
+/-- **The symplectic volume of the preimage of a face, in the quotient lattice.** In the setting of
+`TauCeti.SmoothTwoForm.IsMomentMap.liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure`,
+suppose that the moment polytope is the Delzant polytope of a facet presentation in the period
+lattice `Λ_G` of `G`, and let `ν` be the moment map of the effective quotient `G ⧸ K` normalized
+at a point `x₀` of `Z_s`, so `ν x ∘ dπ = μ x - μ x₀`. Then the symplectic volume of `Z_s` is
+`(2π)ⁿ` times the volume, normalized by the period lattice of `G ⧸ K`, of the polytope with normals
+`dπ (u m)` and support constants `c m - ⟨μ x₀, u m⟩`, for the facets `m ∉ s` meeting `F_s`, where
+`dπ` maps `Λ_G` to the period lattice of `G ⧸ K` (`ContinuousMonoidHom.periodLatticeHom`). When
+`dπ` maps `Λ_G` onto the period lattice of `G ⧸ K` with kernel spanned by the normals `u j`,
+`j ∈ s`, this polytope is Delzant in the quotient lattice
+(`TauCeti.Toric.IsDelzant.isDelzant_face`). -/
+theorem liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure_facetPolyhedron
+    [ConnectedSpace G] [Finite ι] {u : ι → periodLattice I G}
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hD : Toric.IsDelzant (periodLatticeMap I G) u c)
+    (hΔ : Toric.facetPolyhedron (periodLatticeMap I G) u c =
+      convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))
+    (hs : (Toric.facetFace (periodLatticeMap I G) u c s).Nonempty)
+    {L : Type*} [NormedAddCommGroup L] [NormedSpace ℝ L] [FiniteDimensional ℝ L]
+    [ChartedSpace L ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+      Toric.facetFace (periodLatticeMap I G) u c s)]
+    [IsManifold 𝓘(ℝ, L) ∞ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+      Toric.facetFace (periodLatticeMap I G) u c s)]
+    [MulAction G ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+      Toric.facetFace (periodLatticeMap I G) u c s)]
+    [ContMDiffSMul I 𝓘(ℝ, L) ∞ G ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
+      StrongDual ℝ E)) ⁻¹' Toric.facetFace (periodLatticeMap I G) u c s)]
+    {τ : SmoothTwoForm 𝓘(ℝ, L) ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
+      StrongDual ℝ E)) ⁻¹' Toric.facetFace (periodLatticeMap I G) u c s)} (hτ : τ.IsSymplectic)
+    (hτμ : τ.HamiltonianTorusData (μ ∘ Subtype.val)) {n : ℕ} [Fact (finrank ℝ L = 2 * n)]
+    (hn : n + s.ncard = finrank ℝ E)
+    [MeasurableSpace ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+      Toric.facetFace (periodLatticeMap I G) u c s)]
+    [BorelSpace ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+      Toric.facetFace (periodLatticeMap I G) u c s)]
+    (hK : IsClosed ((MulAction.toPermHom G ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
+      StrongDual ℝ E)) ⁻¹' Toric.facetFace (periodLatticeMap I G) u c s)).ker : Set G))
+    [MeasurableSpace (StrongDual ℝ (Subgroup.QuotientModelSpace I (MulAction.toPermHom G
+      ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+        Toric.facetFace (periodLatticeMap I G) u c s)).ker))]
+    [BorelSpace (StrongDual ℝ (Subgroup.QuotientModelSpace I (MulAction.toPermHom G
+      ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+        Toric.facetFace (periodLatticeMap I G) u c s)).ker))]
+    (x₀ : (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+      Toric.facetFace (periodLatticeMap I G) u c s) :
+    haveI : CompactSpace ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+        Toric.facetFace (periodLatticeMap I G) u c s) :=
+      isCompact_iff_compactSpace.1 h.isCompact_preimage_facetFace
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I hK
+    haveI := Subgroup.lieGroup_quotientOfIsClosed (I := I) hK
+    haveI : IsClosed ((MulAction.toPermHom G ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
+      StrongDual ℝ E)) ⁻¹' Toric.facetFace (periodLatticeMap I G) u c s)).ker : Set G) := hK
+    ∀ {ν : ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+        Toric.facetFace (periodLatticeMap I G) u c s) → Module.Dual ℝ (GroupLieAlgebra
+          𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G
+            ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+              Toric.facetFace (periodLatticeMap I G) u c s)).ker)
+          (G ⧸ (MulAction.toPermHom G ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
+            StrongDual ℝ E)) ⁻¹' Toric.facetFace (periodLatticeMap I G) u c s)).ker))},
+      haveI := TauCeti.contMDiffSMul_quotientKerToPermHom (I := I) (I' := 𝓘(ℝ, L)) hK
+      τ.HamiltonianTorusData ν →
+      (∀ x, (ν x).comp ((QuotientGroup.mk' (MulAction.toPermHom G
+          ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+            Toric.facetFace (periodLatticeMap I G) u c s)).ker)
+        |>.groupLieAlgebraMap I 𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G
+          ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+            Toric.facetFace (periodLatticeMap I G) u c s)).ker)
+        |>.toLinearMap) = μ x - μ x₀) →
+      τ.liouvilleMeasure n univ = ENNReal.ofReal (2 * Real.pi) ^ n *
+        (isIntegralLattice_periodLatticeMap
+          𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G
+            ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+              Toric.facetFace (periodLatticeMap I G) u c s)).ker)
+          (G ⧸ (MulAction.toPermHom G ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
+            StrongDual ℝ E)) ⁻¹' Toric.facetFace (periodLatticeMap I G) u c s)).ker)).dualMeasure
+          (Toric.facetPolyhedron (periodLatticeMap
+              𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G
+                ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+                  Toric.facetFace (periodLatticeMap I G) u c s)).ker)
+              (G ⧸ (MulAction.toPermHom G ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
+                StrongDual ℝ E)) ⁻¹' Toric.facetFace (periodLatticeMap I G) u c s)).ker))
+            (fun m : Toric.faceFacets (periodLatticeMap I G) u c s ↦
+              (Subgroup.quotientMkContinuousMonoidHom (MulAction.toPermHom G
+                ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+                  Toric.facetFace (periodLatticeMap I G) u c s)).ker).periodLatticeHom
+                (I := I) (u m))
+            fun m ↦ c m - μ x₀ (periodLatticeMap I G (u m))) := by
+  intro ν hν hνμ
+  let Z : Set M := (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+    Toric.facetFace (periodLatticeMap I G) u c s
+  let K := (MulAction.toPermHom G Z).ker
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I hK
+  have := Subgroup.lieGroup_quotientOfIsClosed (I := I) hK
+  have := isConnected_iff_connectedSpace.1 (h.isConnected_preimage_facetFace hσ hG hΔ hs)
+  -- The differential `dπ` of the projection, and the descended moment map as continuous covectors.
+  let g : E →L[ℝ] Subgroup.QuotientModelSpace I K :=
+    (QuotientGroup.mk' K).groupLieAlgebraMap I 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
+  have hgs : Surjective g := Subgroup.surjective_groupLieAlgebraMap_mk' hK
+  let i' := periodLatticeMap 𝓘(ℝ, Subgroup.QuotientModelSpace I K) (G ⧸ K)
+  let f := (Subgroup.quotientMkContinuousMonoidHom K).periodLatticeHom (I := I)
+    (I' := 𝓘(ℝ, Subgroup.QuotientModelSpace I K))
+  have hfg (m : periodLattice I G) : g (periodLatticeMap I G m) = i' (f m) := by
+    have := (ContinuousMonoidHom.periodLatticeMap_periodLatticeHom (I := I)
+      (I' := 𝓘(ℝ, Subgroup.QuotientModelSpace I K)) (Subgroup.quotientMkContinuousMonoidHom K)
+      m).symm
+    rwa [Subgroup.coe_quotientMkContinuousMonoidHom] at this
+  let ν' : Z → StrongDual ℝ (Subgroup.QuotientModelSpace I K) :=
+    fun x ↦ LinearMap.toContinuousLinearMap (ν x)
+  let x₀' : StrongDual ℝ E := LinearMap.toContinuousLinearMap (μ x₀)
+  have hνμ' (x : Z) : x₀' + (ν' x).comp g = LinearMap.toContinuousLinearMap (μ x) :=
+    ContinuousLinearMap.ext fun v ↦ by
+      have hv : ν x (g v) = μ x v - μ x₀ v := LinearMap.congr_fun (hνμ x) v
+      -- `μ x` is a linear map on `E` only via the synonym `GroupLieAlgebra I G`, opaque to `simp`.
+      change μ x₀ v + ν x (g v) = μ x v
+      rw [hv]; ring
+  -- Every point of `Z` lies on the facets in `s`.
+  have hμs (x : Z) {j : ι} (hj : j ∈ s) : μ x (periodLatticeMap I G (u j)) = c j :=
+    (Toric.mem_facetFace.1 x.property).2 j hj
+  -- The components of `μ` along the normals in `s` are constant on `Z`, so these normals lie in
+  -- the Lie algebra of `K`, and `dπ` kills them.
+  have hf : ∀ j ∈ s, f (u j) = 0 := fun j hj ↦ Subtype.ext <| by
+    rw [ContinuousMonoidHom.coe_periodLatticeHom_apply,
+      Subgroup.lieMap_quotientMkContinuousMonoidHom hK, ZeroMemClass.coe_zero,
+      Subgroup.lieMap_quotientMkSmoothHom_eq_zero_iff hK,
+      hτμ.toIsMomentMap.mem_lieSubalgebraOfSubgroup_ker_iff_forall_apply_eq hτ.isNondegenerate]
+    intro a b
+    rw [← periodLatticeMap_apply]
+    exact (hμs a hj).trans (hμs b hj).symm
+  -- So the image of `ν` is the face polytope of the quotient lattice.
+  have hrange := Toric.range_eq_facetPolyhedron_of_add_comp_eq
+    (μ := fun z : Z ↦ (LinearMap.toContinuousLinearMap (μ z) : StrongDual ℝ E)) hgs hfg hf hs
+    (fun j hj ↦ hμs x₀ hj) ((image_eq_range _ _).symm.trans (h.image_preimage_facetFace hσ hG hΔ s))
+    hνμ'
+  rw [h.liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure hσ hG
+    (isIntegralLattice_periodLatticeMap I G) hD hΔ hs hτ hτμ hn hK hν]
+  exact congrArg (_ * ·) (congrArg _
+    ((congrArg (convexHull ℝ) hrange).trans Toric.convex_facetPolyhedron.convexHull_eq))
 
 end IsMomentMap
 

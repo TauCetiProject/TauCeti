@@ -118,20 +118,38 @@ theorem pderiv_eq_sum {n : Type*} [Fintype n] (b : Module.Basis n R M) (φ : Mod
   conv_lhs => rw [← b.sum_dual_apply_smul_coord φ]
   simp [-Module.Basis.sum_dual_apply_smul_coord, Algebra.smul_def]
 
+/-- In any basis, differentiation along a linear form is the polynomial derivation whose
+value on each variable is the value of that form on the corresponding basis vector. -/
+theorem equivMvPolynomial_pderiv {n : Type*} (b : Module.Basis n R M)
+    (φ : Module.Dual R M) (p : SymmetricAlgebra R M) :
+    equivMvPolynomial b (pderiv φ p) =
+      MvPolynomial.mkDerivation R (fun i => MvPolynomial.C (φ (b i)))
+        (equivMvPolynomial b p) := by
+  let e := equivMvPolynomial b
+  let D : Derivation R (MvPolynomial n R) (MvPolynomial n R) :=
+    MvPolynomial.mkDerivation R (fun i => MvPolynomial.C (φ (b i)))
+  have key : e.toLinearMap ∘ₗ (pderiv φ).toLinearMap ∘ₗ ι R M =
+      D.toLinearMap ∘ₗ e.toLinearMap ∘ₗ ι R M := by
+    apply b.ext
+    intro i
+    simp [e, D]
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap r => simp
+  | ι x => exact LinearMap.congr_fun key x
+  | mul a c ha hc => simp [Derivation.leibniz, ha, hc]
+  | add a c ha hc => simp [ha, hc]
+
 /-- In the coordinates of a basis `b`, the derivative along the coordinate form `b.coord i` is
 Mathlib's partial derivative `MvPolynomial.pderiv i` in the variable `i`. -/
 theorem equivMvPolynomial_pderiv_coord {n : Type*} (b : Module.Basis n R M)
     (i : n) (p : SymmetricAlgebra R M) :
     equivMvPolynomial b (pderiv (b.coord i) p) = MvPolynomial.pderiv i (equivMvPolynomial b p) := by
   classical
-  induction p using SymmetricAlgebra.induction with
-  | algebraMap r => simp
-  | ι x =>
-    -- Both sides are the constant polynomial with value the `i`-th coordinate of `x`.
-    simp [Module.Basis.constr_apply, map_finsuppSum, Pi.single_apply, MvPolynomial.smul_eq_C_mul,
-      Finsupp.sum_ite_eq']
-  | mul a c ha hc => simp [Derivation.leibniz, ha, hc]
-  | add a c ha hc => simp [ha, hc]
-
+  have hD : MvPolynomial.mkDerivation R (fun j => MvPolynomial.C (b.coord i (b j))) =
+      MvPolynomial.pderiv i := by
+    apply MvPolynomial.derivation_ext
+    intro j
+    simp [MvPolynomial.pderiv_X, Pi.single_apply, Finsupp.single_apply, eq_comm]
+  rw [equivMvPolynomial_pderiv, hD]
 
 end SymmetricAlgebra
