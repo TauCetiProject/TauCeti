@@ -293,6 +293,32 @@ theorem differentialFormsD_unique (p : ℕ)
   obtain ⟨α, rfl⟩ := (differentialFormsSectionsEquiv R X U p).surjective ω
   exact (hφ U α).trans (differentialFormsDApp_sectionsEquiv R X U p α).symm
 
+/-- The inverse degree-zero identification sends a function to its elementary zero-form. -/
+lemma differentialFormsZeroIso_inv_app_eq_sectionsEquiv (U : X.affineOpens) (g : Γ(X, U)) :
+    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    (differentialFormsZeroIso R (X ↘ Spec (.of R))).inv.app U.val g =
+      differentialFormsSectionsEquiv R X U 0 (TauCeti.DeRham.elementary R g ![]) := by
+  let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+  let e := differentialFormsZeroIso R (X ↘ Spec (.of R))
+  rw [differentialFormsSectionsEquiv_elementary]
+  have h := differentialFormsZeroIso_hom_app_exteriorPowerSections_mk R X U.val (fun k : Fin 0 ↦
+    (X.universalDerivation R).d (X := op U.val) ((![] : Fin 0 → Γ(X, U)) k))
+  erw [← e.modules_hom_inv_id_app_apply U.val (g • _), Scheme.Modules.Hom.app_smul, h]
+  exact congrArg (e.inv.app U.val) (mul_one g).symm
+
+/-- The degree-one identification agrees with the affine equivalence for differentials. -/
+lemma differentialFormsOneIso_hom_app_sectionsEquiv (U : X.affineOpens)
+    (ω : letI : Algebra R Γ(X, U) :=
+        ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+      KaehlerDifferential R Γ(X, U)) :
+    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    (differentialFormsOneIso R X).hom.app U.val
+      (differentialFormsSectionsEquiv R X U 1 (exteriorPower.ιMulti Γ(X, U) 1 ![ω])) =
+        relativeDifferentialsSectionsEquiv R X U ω := by
+  rw [differentialFormsSectionsEquiv_ιMulti]
+  erw [differentialFormsOneIso_hom_app_exteriorPowerSections_mk]
+  rfl
+
 /-- On functions, the de Rham differential is the universal relative derivation. -/
 @[simp] theorem differentialFormsDApp_zero (W : X.Opens) (f : Γ(X, W)) :
     (differentialFormsOneIso R X).hom.app W
@@ -304,26 +330,18 @@ theorem differentialFormsD_unique (p : ℕ)
   let : Algebra R Γ(X, V) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
   let g : Γ(X, V) := X.presheaf.map (homOfLE hUW).op f
   let e := differentialFormsZeroIso R (X ↘ Spec (.of R))
-  have hg : e.inv.app U g = differentialFormsSectionsEquiv R X V 0
-      (TauCeti.DeRham.elementary R g ![]) := by
-    rw [differentialFormsSectionsEquiv_elementary]
-    have h := differentialFormsZeroIso_hom_app_exteriorPowerSections_mk R X U (fun k : Fin 0 ↦
-      (X.universalDerivation R).d (X := op U) ((![] : Fin 0 → Γ(X, V)) k))
-    erw [← e.modules_hom_inv_id_app_apply U (g • _), Scheme.Modules.Hom.app_smul, h]
-    exact congrArg (e.inv.app U) (mul_one g).symm
   erw [← Scheme.Modules.Hom.naturality_apply, map_differentialFormsDApp,
     ← e.inv.naturality_apply (homOfLE hUW) f, ← (X.universalDerivation R).d_map]
   change (differentialFormsOneIso R X).hom.app U
     (differentialFormsDApp R X 0 V.val (e.inv.app U g)) = _
-  rw [hg, differentialFormsDApp_sectionsEquiv, TauCeti.DeRham.d_elementary_cons,
-    differentialFormsSectionsEquiv_ιMulti]
-  simp only [relativeDifferentialsSectionsEquiv_D]
-  erw [differentialFormsOneIso_hom_app_exteriorPowerSections_mk]
-  rfl
+  have hg := differentialFormsZeroIso_inv_app_eq_sectionsEquiv R X V g
+  rw [hg, differentialFormsDApp_sectionsEquiv, TauCeti.DeRham.d_elementary_cons]
+  exact (differentialFormsOneIso_hom_app_sectionsEquiv R X V
+    (KaehlerDifferential.D R Γ(X, V) g)).trans (relativeDifferentialsSectionsEquiv_D R X V g)
 
 /-- The algebraic de Rham differential squares to zero on sections over every open. -/
 @[simp]
-theorem differentialFormsDApp_comp (p : ℕ) (W : X.Opens)
+theorem differentialFormsDApp_differentialFormsDApp (p : ℕ) (W : X.Opens)
     (ω : Γ(differentialForms R (X ↘ Spec (.of R)) p, W)) :
     differentialFormsDApp R X (p + 1) W (differentialFormsDApp R X p W ω) = 0 := by
   refine Scheme.Modules.sections_ext_of_isAffineOpen fun U hU hUW ↦ ?_
@@ -346,7 +364,7 @@ theorem differentialFormsDApp_comp (p : ℕ) (W : X.Opens)
 theorem differentialFormsD_comp_differentialFormsD (p : ℕ) :
     differentialFormsD R X p ≫ differentialFormsD R X (p + 1) = 0 := by
   ext W ω
-  exact differentialFormsDApp_comp R X p W.unop ω
+  exact differentialFormsDApp_differentialFormsDApp R X p W.unop ω
 
 /-- **The algebraic de Rham complex** of a scheme `X` over `Spec R`, as a cochain complex of
 presheaves of `R`-modules. -/
@@ -510,17 +528,6 @@ theorem differentialFormsToPushforwardPresheaf_comp {V : Scheme.{u}} [V.Over (Sp
     differentialFormsToPushforwardPresheaf_app_apply R g p W x,
     differentialFormsToPushforwardPresheaf_app_apply R f p]
   rfl
-
-theorem deRhamComplexToPushforward_id_f (p : ℕ) :
-    (deRhamComplexToPushforward R (𝟙 X)).f p = 𝟙 _ :=
-  differentialFormsToPushforwardPresheaf_id R p
-
-theorem deRhamComplexToPushforward_comp_f {V : Scheme.{u}} [V.Over (Spec (.of R))]
-    (f : U ⟶ V) (g : V ⟶ X) [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))] (p : ℕ) :
-    (deRhamComplexToPushforward R (f ≫ g)).f p =
-      (deRhamComplexToPushforward R g).f p ≫
-        Functor.whiskerLeft (Opens.map g.base).op ((deRhamComplexToPushforward R f).f p) :=
-  differentialFormsToPushforwardPresheaf_comp R f g p
 
 end OpenImmersion
 
