@@ -400,7 +400,7 @@ theorem annihilation_mem_signedWeightPiece
     sub_eq_add_neg, add_assoc] using hd
 
 /-- Every signed creation-weight piece is finitely generated, including negative zero pieces. -/
-theorem moduleFinite_signedWeightPiece [Finite ι] (basis : Module.Basis ι R H) (d : ℤ) :
+instance moduleFinite_signedWeightPiece [Finite ι] (basis : Module.Basis ι R H) (d : ℤ) :
     Module.Finite R (signedWeightPiece basis d) := by
   by_cases hd : d < 0
   · rw [signedWeightPiece_eq_bot_of_neg basis hd]

@@ -8,8 +8,8 @@ module
 
 public import TauCeti.Algebra.Vertex.Conformal.SelfProduct
 public import TauCeti.Algebra.Vertex.VertexOperatorAlgebra
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Quadratic.SelfProduct
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Quadratic.Degree
+public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra.Quadratic.SelfProduct
+public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra.Quadratic.Degree
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Quadratic.Gram
 public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra.Graded
 
@@ -58,7 +58,7 @@ def finiteContractionCFT (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
   have ht := congrArg FormalVertexAxioms.translation hF
   have hv := congrArg FormalVertexAxioms.vacuum hF
   refine ofGraded (gradedFormalVertexAxioms basis B hB)
-    (signedWeightPiece basis) ?_ (moduleFinite_signedWeightPiece basis)
+    (signedWeightPiece basis) ?_ (fun _ => inferInstance)
     (finiteQuadraticState s c a b) (Module.finrank R H : R) ?_ ?_
   · intro n
     rw [gradedFormalVertexAxioms_grading, signedWeightPiece_natCast]

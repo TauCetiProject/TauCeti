@@ -6,7 +6,7 @@ Authors: jcguu95
 -- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Quadratic.Contraction
+public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra.Quadratic.Contraction
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Quadratic.Defs
 public import TauCeti.LinearAlgebra.BilinearForm.Contraction
 

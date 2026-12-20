@@ -6,7 +6,7 @@ Authors: jcguu95
 -- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Quadratic.Field
+public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra.Quadratic.Field
 public import TauCeti.Algebra.Vertex.Borcherds.Basic
 
 /-!
