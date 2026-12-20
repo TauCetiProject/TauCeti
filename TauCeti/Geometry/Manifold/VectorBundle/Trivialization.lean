@@ -528,12 +528,11 @@ theorem exists_mem_maximalAtlas_source_subset_baseSet (x : M) :
     ∃ e ∈ IsManifold.maximalAtlas I n M, x ∈ e.source ∧
       e.source ⊆ (trivializationAt F₁ E₁ x).baseSet ∧
         e.source ⊆ (trivializationAt F₂ E₂ x).baseSet := by
-  have hopen :=
-    (trivializationAt F₁ E₁ x).open_baseSet.inter (trivializationAt F₂ E₂ x).open_baseSet
-  refine ⟨_, restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x) hopen, ?_⟩
-  rw [OpenPartialHomeomorph.restr_source' _ _ hopen]
-  exact ⟨⟨mem_chart_source H x, FiberBundle.mem_baseSet_trivializationAt' x,
-    FiberBundle.mem_baseSet_trivializationAt' x⟩, fun _ hy ↦ hy.2.1, fun _ hy ↦ hy.2.2⟩
+  obtain ⟨e, he, hx, hs⟩ := OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset (I := I)
+    (n := n) ((trivializationAt F₁ E₁ x).open_baseSet.inter
+      (trivializationAt F₂ E₂ x).open_baseSet)
+    ⟨FiberBundle.mem_baseSet_trivializationAt' x, FiberBundle.mem_baseSet_trivializationAt' x⟩
+  exact ⟨e, he, hx, fun _ hy ↦ (hs hy).1, fun _ hy ↦ (hs hy).2⟩
 
 end TauCeti
 
