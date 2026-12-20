@@ -107,22 +107,17 @@ theorem preglueAffineEnd_movingEndChart_of_le {c a : ι → ℂ} {i : ι} (ha : 
   exact preglueEndChart_chart_of_le (isEndChart_realChart_add_mul_comp_positiveEndChart zero ha)
     hvp hT₀ hux hvx hR hζ
 
-/-- **On the neck the pre-glued map is `u`.** Let `u` be the loop `x` beyond the height `T₀ ≥ 0`
-of the input end `i`, read in its chart, let `v` be `x` for `s ≤ 0`, and let `R ≥ T₀ + 1`. Near
-every point of the plane other than the center `c i` whose height on the input end `i` lies strictly
-between `T₀` and `2R`, the map `preglueAffineEnd (c i) (a i) 0 x u v R` is `u`: there both are the
-loop `x`. The scale of the input end `i` is nonzero, since the height of the point is positive. -/
-theorem preglueAffineEnd_eventuallyEq_of_lt_of_lt {c a : ι → ℂ} {i : ι}
+/-- **Below the height `2R` the pre-glued map is `u`.** Let the input end `i` have nonzero scale,
+let `u` be the loop `x` beyond the height `T₀ ≥ 0` of that end, read in its chart, let `v` be `x`
+for `s ≤ 0`, and let `R ≥ T₀ + 1`. Near every point of the plane other than the center `c i` whose
+height on the input end `i` is less than `2R`, the map `preglueAffineEnd (c i) (a i) 0 x u v R` is
+`u`. -/
+theorem preglueAffineEnd_eventuallyEq_of_lt_two_mul {c a : ι → ℂ} {i : ι} (ha : a i ≠ 0)
     {x : ℝ → V} {u v : ℝ × ℝ → V} {T₀ R : ℝ}
     (hT₀ : 0 ≤ T₀) (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (movingEndChart c a (some i) ζ) = x ζ.2)
     (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ c i) (hzT : T₀ < movingEndCoord c a (some i) z)
-    (hzR : movingEndCoord c a (some i) z < 2 * R) :
+    (hz : Complex.equivRealProdCLM.symm z ≠ c i) (hzR : movingEndCoord c a (some i) z < 2 * R) :
     preglueAffineEnd (c i) (a i) zero x u v R =ᶠ[𝓝 z] u := by
-  -- The scale of the end `i` is nonzero, since the height of `z` on that end is positive.
-  have ha : a i ≠ 0 := fun h0 ↦ by
-    rw [movingEndCoord_some_eq_zero (.inl h0)] at hzT
-    linarith
   have hc : ContinuousAt (movingEndCoord c a (some i)) z :=
     (contDiffAt_movingEndCoord (n := 0) (fun j hj _ ↦ by cases hj; exact hz)
       (fun h ↦ (Option.some_ne_none i h).elim)).continuousAt

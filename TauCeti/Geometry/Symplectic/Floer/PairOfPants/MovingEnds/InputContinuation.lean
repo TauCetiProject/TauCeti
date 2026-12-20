@@ -378,9 +378,9 @@ private theorem floerConformalJetCoeff_puncturedSpherePerturbation_comp_transfer
   -- Below the neck the datum with a continuation neck is that of `H`, and the pre-glued map is `u`
   -- near `ψ_i(ζ)`, so this is the field of the datum with a continuation neck along it.
   have hζσ := movingEndCoord_movingEndChart (c := c) (a := a) (e := some i) (fun j _ ↦ ha j) ζ
-  have hev := preglueAffineEnd_eventuallyEq_of_lt_of_lt (by linarith) hux hvx hR
+  have hev := preglueAffineEnd_eventuallyEq_of_lt_two_mul (ha i) (by linarith) hux hvx hR
     (movingEndChart_mem_of_one_lt (e := some i) (fun j _ ↦ ha j) hsep hout (by linarith) i)
-    (by rwa [hζσ]) (by rwa [hζσ])
+    (by rwa [hζσ])
   have hσ : (zero.endCoord ((Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) - c i) /
       a i)).re ≤ 2 * R := by
     rw [← movingEndCoord_some, hζσ]
