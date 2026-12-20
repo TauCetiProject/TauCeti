@@ -26,8 +26,6 @@ codimension `card κ`.
 
 ## Main results
 
-* `Submodule.mem_span_image_single_one_iff`: over a finite index type, the span of a set of
-  coordinate vectors consists of the families that vanish outside the set.
 * `LinearMap.exists_apply_single_ne_zero`: a nonzero semilinear map on a finite product `ι → R`
   is nonzero at some coordinate vector.
 * `LinearMap.apply_update_eq_add_smul`: for a semilinear map `f : (ι → R) →ₛₗ[σ] M`, setting the
@@ -127,14 +125,3 @@ theorem finrank_ker_funLeft_of_injective {K κ : Type*} [DivisionRing K] [Fintyp
     finrank_ker_eq_sub_of_surjective (funLeft K K f) (funLeft_surjective_of_injective K K f hf)
 
 end LinearMap
-
-/-- Over a finite index type, the span of the coordinate vectors `Pi.single i 1` with `i ∈ s`
-consists of the families that vanish outside `s`. -/
-theorem Submodule.mem_span_image_single_one_iff {ι R : Type*} [Semiring R] [DecidableEq ι]
-    [Finite ι] {s : Set ι} {v : ι → R} :
-    v ∈ Submodule.span R ((fun i ↦ (Pi.single i 1 : ι → R)) '' s) ↔ ∀ i ∉ s, v i = 0 := by
-  have h : (fun i ↦ (Pi.single i 1 : ι → R)) = Pi.basisFun R ι :=
-    funext fun i ↦ (Pi.basisFun_apply R ι i).symm
-  rw [h, Module.Basis.mem_span_image]
-  simp only [Set.subset_def, Finset.mem_coe, Finsupp.mem_support_iff, Pi.basisFun_repr]
-  exact forall_congr' fun i ↦ not_imp_comm
