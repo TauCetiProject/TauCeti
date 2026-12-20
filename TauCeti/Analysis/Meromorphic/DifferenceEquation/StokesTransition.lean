@@ -60,10 +60,11 @@ theorem stokesTransition_analyticOnNhd (hq : ‖(q : ℂ)‖ < 1)
 
 /-- Two gauges from `B` to `A` give a horizontal transition for `B` wherever the first
 gauge is invertible at the point and its shift. -/
-theorem stokesTransition_mul_eq_mul_stokesTransition (hF : HasSlopePoleBound q μ c F) {A B : Matrix ι ι ℂ}
+theorem stokesTransition_mul_eq_mul_stokesTransition (hF : HasSlopePoleBound q μ c F)
+    {A B : ℂ → Matrix ι ι ℂ}
     {z : ℂ} (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ))
-    (hf : F ((q : ℂ) * z) * B = A * F z) (hg : G ((q : ℂ) * z) * B = A * G z) :
-    stokesTransition F G ((q : ℂ) * z) * B = B * (stokesTransition F G z) := by
+    (hf : F ((q : ℂ) * z) * B z = A z * F z) (hg : G ((q : ℂ) * z) * B z = A z * G z) :
+    stokesTransition F G ((q : ℂ) * z) * B z = B z * (stokesTransition F G z) := by
   have hqz := (mul_mem_admissibleDomain_iff (Units.ne_zero q) (Units.ne_zero c)).mpr hz
   exact Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul hf hg
     (hF.blockUnitriangular hz).isUnit_det (hF.blockUnitriangular hqz).isUnit_det
