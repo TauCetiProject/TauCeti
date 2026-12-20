@@ -1182,14 +1182,14 @@ variable [T2Space M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁] [T
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
     (ExternalTensor ℂ E₁ F₀ ×ᵇ ExternalTensor ℂ E₀ F₁) 𝓘(ℝ, CoordinateSpace (n₁ + n₂))]
 
-/-- **Operators with symbol `A_χ(a, a†, b, b†)` are elliptic.** Let `q₁` and `q₂` be homogeneous
-functions on the cotangent bundles of `M₁` and `M₂`, positive at nonzero covectors, and let
+/-- **Operators with symbol `A_χ(a, a†, b, b†)` are elliptic.** Let `q₁` and `q₂` be functions on
+the cotangent bundles of `M₁` and `M₂` that vanish at the zero covector and are positive at nonzero
+covectors, and let
 `a(x, ξ)` and `b(y, η)` be bijective at nonzero covectors. Then an operator from
 `Γ(E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁)` to `Γ(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁)` whose principal symbol is `A_χ(a, a†, b, b†)` is
 elliptic (`TauCeti.bijective_sectionExternalProductCotangentSymbol_adjoint`). -/
-theorem isSectionClassicalElliptic_of_eq_sectionExternalProductCotangentSymbol_adjoint {k m : ℝ}
-    (hq₁ : (fun x ξ ↦ (q₁ x ξ : ℂ)) ∈ homogeneousCotangentSymbols n₁ M₁ k)
-    (hq₂ : (fun y η ↦ (q₂ y η : ℂ)) ∈ homogeneousCotangentSymbols n₂ M₂ k)
+theorem isSectionClassicalElliptic_of_eq_sectionExternalProductCotangentSymbol_adjoint {m : ℝ}
+    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
     (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
     (ha : ∀ x ξ, ξ ≠ 0 → Bijective (a x ξ)) (hb : ∀ y η, η ≠ 0 → Bijective (b y η))
     {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂)); ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
@@ -1202,10 +1202,8 @@ theorem isSectionClassicalElliptic_of_eq_sectionExternalProductCotangentSymbol_a
     IsSectionClassicalElliptic m P :=
   isSectionClassicalElliptic_iff.2 fun _ ↦ isSectionClassicalEllipticAt_iff.2 fun _ hζ ↦ by
     rw [hP]
-    exact bijective_sectionExternalProductCotangentSymbol_adjoint χ q₁ q₂ a b
-      (fun x ↦ Complex.ofReal_eq_zero.1 ((mem_homogeneousCotangentSymbols_iff.1 hq₁).1 x))
-      (fun y ↦ Complex.ofReal_eq_zero.1 ((mem_homogeneousCotangentSymbols_iff.1 hq₂).1 y))
-      hq₁pos hq₂pos ha hb hζ
+    exact bijective_sectionExternalProductCotangentSymbol_adjoint χ q₁ q₂ a b hq₁0 hq₂0 hq₁pos
+      hq₂pos ha hb hζ
 
 end Elliptic
 
@@ -1304,7 +1302,9 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangen
         χ q₁ q₂ a b hk hq₁ hq₂ hq₁pos hq₂pos ha hb hE₀ hE₁ hF₀ hF₁) isCompact_univ
       fun p hp ↦ absurd (mem_univ p) hp
   exact ⟨P, hP, hPs, isSectionClassicalElliptic_of_eq_sectionExternalProductCotangentSymbol_adjoint
-    χ q₁ q₂ a b hq₁ hq₂ hq₁pos hq₂pos ha' hb' hPs⟩
+    χ q₁ q₂ a b (fun x ↦ Complex.ofReal_eq_zero.1 ((mem_homogeneousCotangentSymbols_iff.1 hq₁).1 x))
+    (fun y ↦ Complex.ofReal_eq_zero.1 ((mem_homogeneousCotangentSymbols_iff.1 hq₂).1 y))
+    hq₁pos hq₂pos ha' hb' hPs⟩
 
 end Smooth
 

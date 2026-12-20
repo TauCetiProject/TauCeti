@@ -485,7 +485,9 @@ exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangentSymbol_
   let : ∀ p, Module ℝ ((ExternalTensor ℂ E₁ F₀ ×ᵇ ExternalTensor ℂ E₀ F₁) p) :=
     fun _ ↦ NormedSpace.complexToReal.toModule
   exact ⟨P, hP, hPs, isSectionClassicalElliptic_of_eq_sectionExternalProductCotangentSymbol_adjoint
-    χ q₁ q₂ a b hq₁ hq₂ hq₁pos hq₂pos ha' hb' hPs, hPG⟩
+    χ q₁ q₂ a b (fun x ↦ Complex.ofReal_eq_zero.1 ((mem_homogeneousCotangentSymbols_iff.1 hq₁).1 x))
+    (fun y ↦ Complex.ofReal_eq_zero.1 ((mem_homogeneousCotangentSymbols_iff.1 hq₂).1 y))
+    hq₁pos hq₂pos ha' hb' hPs, hPG⟩
 
 end Quantization
 
