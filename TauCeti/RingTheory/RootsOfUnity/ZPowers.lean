@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.RootsOfUnity.Basic
+public import Mathlib.RingTheory.RootsOfUnity.Basic
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.Algebra.Group.Pow
-import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Int.Basic
-public import Mathlib.GroupTheory.OrderOfElement
-public import Mathlib.Data.Int.GCD
 
 /-!
 # Lifting power relations modulo a cyclic subgroup

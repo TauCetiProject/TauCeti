@@ -9,13 +9,10 @@ public import Mathlib.CategoryTheory.Simple
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PureNormalForm.Basic
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Linear.Biproduct
-import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.Algebra.Category.ModuleCat.Simple
 import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 import TauCeti.RingTheory.RootsOfUnity.ZPowers
 import TauCeti.Algebra.Group.Pow
-import Mathlib.GroupTheory.OrderOfElement
-import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 import TauCeti.CategoryTheory.Simple.Biproduct
@@ -511,6 +508,49 @@ open scoped Classical in
         (Pi.single η ((ramifiedRankOneHomAddEquiv r p (fun h ↦ hq (hp ▸ h.pow)) a k
           (by rw [hc, mul_right_comm] : c₂ = c₁ * (η : 𝕜ˣ) ^ a * p ^ k)).symm s)) := (rfl)
 
+/-- On the ramified carrier, the inverse Hom equivalence applies the Kummer automorphism
+`η⁻¹` and multiplies by the scalar `s * u ^ k`. -/
+@[simp↓]
+theorem pureNormalFormHomAddEquiv_symm_hom_f
+    (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
+    [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] (hq : ¬ IsOfFinOrder q) {a : ℤ}
+    (hcop : Nat.Coprime a.natAbs (r : ℕ)) {c₁ c₂ : 𝕜ˣ} (η : rootsOfUnity (r : ℕ) 𝕜) (k : ℤ)
+    (hc : c₂ = c₁ * p ^ k * (η : 𝕜ˣ) ^ a) (s : 𝕜)
+    (m : (pureNormalForm q r p hp a c₁).carrier) :
+    pureNormalFormCarrierEquiv q r p hp a c₂
+        (((pureNormalFormHomAddEquiv q r p hp hq hcop η k hc).symm s).hom.f m) =
+      algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K s) * Ramified.parameter 𝕜 r ^ k *
+        Ramified.kummer 𝕜 r η⁻¹ (pureNormalFormCarrierEquiv q r p hp a c₁ m) := by
+  classical
+  let L : rootsOfUnity (r : ℕ) 𝕜 → _ := fun ζ ↦ ramifiedRankOne r p a (c₁ * (ζ : 𝕜ˣ) ^ a)
+  let g : L η ⟶ ramifiedRankOne r p a c₂ :=
+    (ramifiedRankOneHomAddEquiv r p (fun h ↦ hq (hp ▸ h.pow)) a k
+      (by rw [hc, mul_right_comm])).symm s
+  have hdesc : biproduct.desc (Pi.single η g) = biproduct.π L η ≫ g := by
+    refine biproduct.hom_ext' _ _ fun ζ ↦ ?_
+    by_cases h : ζ = η
+    · subst ζ
+      simp
+    · simp [Pi.single_eq_of_ne h, biproduct.ι_π_ne_assoc _ h]
+  rw [pureNormalFormHomAddEquiv_symm_apply, pureNormalFormHomAddEquivPi_symm_apply]
+  change pureNormalFormCarrierEquiv q r p hp a c₂
+    (((extendRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
+      (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).homEquiv
+        (pureNormalForm q r p hp a c₁) (ramifiedRankOne r p a c₂)
+        ((extendScalarsPureNormalFormIso q r p hp a c₁).hom ≫
+          biproduct.desc (Pi.single η g))).hom.f m) = _
+  rw [hdesc, ← Category.assoc, extendScalarsPureNormalFormIso_hom_π]
+  refine (pureNormalFormCarrierEquiv_apply_eq q r p hp a c₂ _).trans <|
+    (extendRestrictScalarsAdj_homEquiv_apply (algebraMap K (Ramified 𝕜 r))
+      (Ramified.algebraMap_comp_rescale 𝕜 r p hp) (pureNormalForm q r p hp a c₁)
+      (ramifiedRankOne r p a c₂) (extendScalarsPureNormalFormProj q r p hp a c₁ η ≫ g) m).trans ?_
+  rw [comp_hom_f]
+  refine (ModuleCat.comp_apply (extendScalarsPureNormalFormProj q r p hp a c₁ η).hom.f g.hom.f
+    ((1 : Ramified 𝕜 r) ⊗ₜ[K, algebraMap K (Ramified 𝕜 r)] m)).trans <|
+    (congrArg (fun x : Ramified 𝕜 r ↦ (g.hom.f x : Ramified 𝕜 r))
+      (extendScalarsPureNormalFormProj_apply_one_tmul q r p hp a c₁ η m)).trans ?_
+  exact ramifiedRankOneHomAddEquiv_symm_hom_f r p _ a k _ s _
+
 private theorem subsingleton_hom_ramifiedRankOne_rootsOfUnity {q p : 𝕜ˣ} {r : ℕ+}
     (hp : p ^ (r : ℕ) = q) (hq : ¬ IsOfFinOrder q) {a : ℤ}
     (hcop : Nat.Coprime a.natAbs (r : ℕ)) (c : 𝕜ˣ) {η₁ η₂ : rootsOfUnity (r : ℕ) 𝕜}
@@ -621,6 +661,23 @@ def endPureNormalFormRingEquiv (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r
       (pureNormalFormHomAddEquiv q r p hp hq hcop 1 0
         (by simp : c = c * p ^ (0 : ℤ) * ((1 : rootsOfUnity (r : ℕ) 𝕜) : 𝕜ˣ) ^ a)).symm s := (rfl)
 
+/-- The inverse endomorphism-ring equivalence acts by scalar multiplication on the ramified
+carrier. -/
+@[simp↓]
+theorem endPureNormalFormRingEquiv_symm_hom_f
+    (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
+    [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] (hq : ¬ IsOfFinOrder q) {a : ℤ}
+    (hcop : Nat.Coprime a.natAbs (r : ℕ)) (c : 𝕜ˣ) (s : 𝕜)
+    (m : (pureNormalForm q r p hp a c).carrier) :
+    pureNormalFormCarrierEquiv q r p hp a c
+        (((endPureNormalFormRingEquiv q r p hp hq hcop c).symm s).asHom.hom.f m) =
+      algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K s) *
+        pureNormalFormCarrierEquiv q r p hp a c m := by
+  rw [endPureNormalFormRingEquiv_symm_apply_asHom]
+  simpa only [zpow_zero, mul_one, inv_one, map_one, AlgEquiv.one_apply] using
+    (pureNormalFormHomAddEquiv_symm_hom_f q r p hp hq hcop (c₁ := c) (c₂ := c) 1 0
+      (by simp) s m)
+
 @[simp] theorem endPureNormalFormRingEquiv_apply
     (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
     [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] (hq : ¬ IsOfFinOrder q) {a : ℤ}
@@ -668,34 +725,45 @@ theorem simple_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r 
     have : IsIso (F.map f) := IsIso.of_isIso_comp_right (F.map f) e.hom
     exact isIso_of_reflects_iso f F
 
-/-- **Krull–Schmidt uniqueness for pure normal forms.** If `q` has infinite order and every slope
-`aᵢ / r` is in lowest terms, then two finite direct sums of pure normal forms `E(r, aᵢ, cᵢ)` are
-isomorphic only if their summands match up to permutation with the same `aᵢ` and the same class
-of `cᵢ^r` in `𝕜ˣ ⧸ ⟨q⟩`. -/
-theorem exists_equiv_eq_and_mem_zpowers_of_biproduct_pureNormalForm_iso (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
-    (hp : p ^ (r : ℕ) = q) [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)]
-    (hq : ¬ IsOfFinOrder q) {ι κ : Type*} [Finite ι] [Finite κ]
+/-- **Krull–Schmidt uniqueness for pure normal forms.** For infinite-order `q` and reduced
+slopes, an isomorphism of finite direct sums matches the denominators, numerators and classes
+of `cᵢ ^ rᵢ` modulo powers of `q`. Only denominators occurring in the sums need roots. -/
+theorem exists_equiv_eq_and_mem_zpowers_of_biproduct_pureNormalForm_iso (q : 𝕜ˣ)
+    [CompleteSpace 𝕜] (hq : ¬ IsOfFinOrder q) {ι κ : Type*} [Finite ι] [Finite κ]
+    (r₁ : ι → ℕ+) (r₂ : κ → ℕ+) (p : ℕ+ → 𝕜ˣ)
+    (hp₁ : ∀ i, p (r₁ i) ^ (r₁ i : ℕ) = q) (hp₂ : ∀ j, p (r₂ j) ^ (r₂ j : ℕ) = q)
+    [∀ i, HasEnoughRootsOfUnity 𝕜 (r₁ i : ℕ)] [∀ j, HasEnoughRootsOfUnity 𝕜 (r₂ j : ℕ)]
     (a₁ : ι → ℤ) (a₂ : κ → ℤ) (c₁ : ι → 𝕜ˣ) (c₂ : κ → 𝕜ˣ)
-    (hcop₁ : ∀ i, Nat.Coprime (a₁ i).natAbs (r : ℕ))
-    (hcop₂ : ∀ j, Nat.Coprime (a₂ j).natAbs (r : ℕ))
-    (e : (⨁ fun i ↦ pureNormalForm q r p hp (a₁ i) (c₁ i)) ≅
-      (⨁ fun j ↦ pureNormalForm q r p hp (a₂ j) (c₂ j))) :
-    ∃ σ : ι ≃ κ, ∀ i, a₁ i = a₂ (σ i) ∧
-      (c₂ (σ i)) ^ (r : ℕ) * (c₁ i ^ (r : ℕ))⁻¹ ∈ Subgroup.zpowers q := by
+    (hcop₁ : ∀ i, Nat.Coprime (a₁ i).natAbs (r₁ i : ℕ))
+    (hcop₂ : ∀ j, Nat.Coprime (a₂ j).natAbs (r₂ j : ℕ))
+    (e : (⨁ fun i ↦ pureNormalForm q (r₁ i) (p (r₁ i)) (hp₁ i) (a₁ i) (c₁ i)) ≅
+      (⨁ fun j ↦ pureNormalForm q (r₂ j) (p (r₂ j)) (hp₂ j) (a₂ j) (c₂ j))) :
+    ∃ σ : ι ≃ κ, ∀ i, r₁ i = r₂ (σ i) ∧ a₁ i = a₂ (σ i) ∧
+      c₂ (σ i) ^ (r₁ i : ℕ) * (c₁ i ^ (r₁ i : ℕ))⁻¹ ∈ Subgroup.zpowers q := by
   obtain ⟨σ, hσ⟩ := exists_equiv_iso_of_biproduct_iso_of_isLocalRing
-    (fun i ↦ pureNormalForm q r p hp (a₁ i) (c₁ i))
-    (fun j ↦ pureNormalForm q r p hp (a₂ j) (c₂ j))
-    (fun i ↦ (endPureNormalFormRingEquiv q r p hp hq (hcop₁ i) (c₁ i)).symm.isLocalRing)
-    (fun j ↦ (endPureNormalFormRingEquiv q r p hp hq (hcop₂ j) (c₂ j)).symm.isLocalRing) e
+    (fun i ↦ pureNormalForm q (r₁ i) (p (r₁ i)) (hp₁ i) (a₁ i) (c₁ i))
+    (fun j ↦ pureNormalForm q (r₂ j) (p (r₂ j)) (hp₂ j) (a₂ j) (c₂ j))
+    (fun i ↦ (endPureNormalFormRingEquiv q (r₁ i) (p (r₁ i)) (hp₁ i) hq
+      (hcop₁ i) (c₁ i)).symm.isLocalRing)
+    (fun j ↦ (endPureNormalFormRingEquiv q (r₂ j) (p (r₂ j)) (hp₂ j) hq
+      (hcop₂ j) (c₂ j)).symm.isLocalRing) e
   refine ⟨σ, fun i ↦ ?_⟩
   obtain ⟨ei⟩ := hσ i
+  have hr : r₁ i = r₂ (σ i) := by
+    apply PNat.eq
+    rw [← finrank_pureNormalForm q _ _ (hp₁ i) (a₁ i) (c₁ i),
+      ← finrank_pureNormalForm q _ _ (hp₂ (σ i)) (a₂ (σ i)) (c₂ (σ i))]
+    exact ((FrobeniusModuleCat.forget _).mapIso ei).toLinearEquiv.finrank_eq
+  have er : pureNormalForm q (r₁ i) (p (r₁ i)) (hp₁ i) (a₁ i) (c₁ i) ≅
+      pureNormalForm q (r₁ i) (p (r₁ i)) (hp₁ i) (a₂ (σ i)) (c₂ (σ i)) :=
+    ei ≪≫ eqToIso (by congr 1 <;> simp [hr])
   have ha : a₁ i = a₂ (σ i) := by
     by_contra hne
-    have h0 : ei.hom = 0 :=
-      (subsingleton_hom_pureNormalForm_of_ne q r p hp hne (c₁ i) (c₂ (σ i))).elim ei.hom 0
-    exact not_isZero_pureNormalForm _ _ _ _ _ _ (IsZero.of_mono_eq_zero ei.hom h0)
-  exact ⟨ha, (nonempty_iso_pureNormalForm_iff q r p hp (hcop₁ i) (c₁ i) (c₂ (σ i))).mp
-    ⟨ei ≪≫ eqToIso (by rw [ha])⟩⟩
+    have h0 : er.hom = 0 :=
+      (subsingleton_hom_pureNormalForm_of_ne q _ _ (hp₁ i) hne (c₁ i) (c₂ (σ i))).elim er.hom 0
+    exact not_isZero_pureNormalForm _ _ _ _ _ _ (IsZero.of_mono_eq_zero er.hom h0)
+  exact ⟨hr, ha, (nonempty_iso_pureNormalForm_iff q _ _ (hp₁ i) (hcop₁ i) (c₁ i) (c₂ (σ i))).mp
+    ⟨er ≪≫ eqToIso (by rw [ha])⟩⟩
 
 end PureNormalFormClassification
 

@@ -119,8 +119,10 @@ theorem rescale_eq_self_iff_mem_range_algebraMap {q : 𝕜ˣ} (hq : ¬ IsOfFinOr
 theorem coeff_eq_zero_of_rescale_eq_smul {p : 𝕜ˣ} {g : meromorphicGerms 𝕜 0} {u : 𝕜ˣ} {k : ℤ}
     (h : rescale p g = (u : 𝕜) • g) (hne : p ^ k ≠ u) :
     (laurentSeries (0 : 𝕜) g).coeff k = 0 := by
-  have hk := congrArg (fun x ↦ (laurentSeries (0 : 𝕜) x).coeff k) h
-  rw [laurentSeries_rescale, LaurentSeries.coeff_rescale, coeff_laurentSeries_smul] at hk
-  exact (mul_eq_mul_right_iff.mp hk).resolve_left (fun h ↦ hne (Units.ext h))
+  apply LaurentSeries.coeff_eq_zero_of_rescale_eq_smul (p := p) (u := (u : 𝕜))
+  · rw [← laurentSeries_rescale, h]
+    ext n
+    rw [coeff_laurentSeries_smul, HahnSeries.coeff_smul, smul_eq_mul]
+  · exact fun he ↦ hne (Units.ext he)
 
 end TauCeti.meromorphicGerms

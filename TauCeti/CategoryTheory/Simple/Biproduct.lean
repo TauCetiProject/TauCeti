@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
