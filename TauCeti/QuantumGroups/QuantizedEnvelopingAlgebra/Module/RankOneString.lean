@@ -215,29 +215,22 @@ private theorem e_smul_mem_stringSpan {y : ℕ → M}
     (hy : ∀ k, ∃ μ, y k ∈ weightSpace D q M μ) (hey : ∀ k, e D q i • y k = 0) {j : ℕ} {x : M}
     (hx : x ∈ stringSpan D q i y (j + 1)) : e D q i • x ∈ stringSpan D q i y j := by
   rw [stringSpan_def] at hx
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨k, rfl⟩ := hx
-    obtain ⟨μ, hμ⟩ := hy k
-    dsimp only
-    rw [← add_assoc, e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hμ (hey k)]
-    exact Submodule.smul_mem _ _ (pow_smul_mem_stringSpan i y j k)
-  | zero => simp
-  | add x y _ _ hx hy => rw [smul_add]; exact add_mem hx hy
-  | smul c x _ hx => rw [smul_comm]; exact Submodule.smul_mem _ c hx
+  refine (Submodule.image_span_subset (Algebra.lsmul K K M (e D q i)) _ _).mpr ?_ ⟨x, hx, rfl⟩
+  rintro _ ⟨k, rfl⟩
+  obtain ⟨μ, hμ⟩ := hy k
+  simp only [Algebra.lsmul_coe]
+  rw [← add_assoc, e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hμ (hey k)]
+  exact Submodule.smul_mem _ _ (pow_smul_mem_stringSpan i y j k)
 
 private theorem f_pow_smul_mem_stringSpan {y : ℕ → M} {x : M} (hx : x ∈ stringSpan D q i y 0)
     (j : ℕ) : f D q i ^ j • x ∈ stringSpan D q i y j := by
   rw [stringSpan_def] at hx
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨k, rfl⟩ := hx
-    dsimp only
-    rw [← mul_smul, ← pow_add, add_zero, add_comm]
-    exact pow_smul_mem_stringSpan i y j k
-  | zero => simp
-  | add x y _ _ hx hy => rw [smul_add]; exact add_mem hx hy
-  | smul c x _ hx => rw [smul_comm]; exact Submodule.smul_mem _ c hx
+  refine (Submodule.image_span_subset (Algebra.lsmul K K M (f D q i ^ j)) _ _).mpr ?_
+    ⟨x, hx, rfl⟩
+  rintro _ ⟨k, rfl⟩
+  simp only [Algebra.lsmul_coe]
+  rw [← mul_smul, ← pow_add, add_zero, add_comm]
+  exact pow_smul_mem_stringSpan i y j k
 
 /-- If `⟨λ, hᵢ⟩ < 0` and `Eᵢu` lies in the span of the `Fᵢᵏ yₖ`, then `u` lies in the span of the
 `Fᵢᵏ⁺¹ yₖ`. -/
@@ -503,8 +496,8 @@ theorem exists_isStringDecomposition_f (hgen : IsGenericQuantumParameter (q ^ D.
     refine Finset.sum_congr rfl fun n _ => ?_
     simp only [g]
     split_ifs with h
-    · rw [quantumDividedPower_def, smul_assoc, smul_comm, smul_smul,
-        inv_mul_cancel₀ (quantumFactorial_ne_zero hgen n), one_smul]
+    · rw [smul_comm, ← smul_assoc,
+        quantumFactorial_smul_quantumDividedPower (quantumFactorial_ne_zero hgen n)]
     · rw [smul_zero]
       exact pow_smul_eq_zero_of_le (by omega)
         (f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen (hw n) (he n) ((mem_fNil i).mp (hFus n)))
@@ -626,11 +619,12 @@ theorem exists_isStringDecomposition_normalizedF
     (hu : u ∈ weightSpace D q M lam) (hE : ∃ N : ℕ, e D q i ^ N • u = 0)
     (hF : ∃ N : ℕ, f D q i ^ N • u = 0) :
     ∃ us : ℕ →₀ M, IsStringDecomposition D q i (normalizedF D q i) lam u us := by
+  let : SMul (ℕ → K) (ℕ →₀ M) := Finsupp.pointwiseScalar
+  have hg (c : ℕ → K) (v : ℕ →₀ M) (n : ℕ) : (c • v) n = c n • v n := rfl
   obtain ⟨us, hus⟩ := exists_isStringDecomposition_f i hgen hu hE hF
-  let g : ℕ → K := fun n => (stringScalar D q i lam n)⁻¹
-  refine ⟨Finsupp.ofSupportFinite _ (Finsupp.pointwise_smul_support_finite g us),
+  refine ⟨(fun n => (stringScalar D q i lam n)⁻¹) • us,
     (isStringDecomposition_normalizedF_iff i hgen.ne_zero fun n => ?_).mpr hus⟩
-  rw [Finsupp.ofSupportFinite_coe, smul_smul,
+  rw [hg, smul_smul,
     mul_inv_cancel₀ (stringScalar_ne_zero i hgen.ne_zero n), one_smul]
 
 /-- **Uniqueness of the string decomposition** for `fᵢ = FᵢKᵢ`, for generic `qᵢ`. -/
@@ -638,16 +632,15 @@ theorem IsStringDecomposition.unique_normalizedF {i : ι}
     (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M} {us vs : ℕ →₀ M}
     (hus : IsStringDecomposition D q i (normalizedF D q i) lam u us)
     (hvs : IsStringDecomposition D q i (normalizedF D q i) lam u vs) : us = vs := by
+  let : SMul (ℕ → K) (ℕ →₀ M) := Finsupp.pointwiseScalar
+  have hg (c : ℕ → K) (v : ℕ →₀ M) (n : ℕ) : (c • v) n = c n • v n := rfl
   let g := stringScalar D q i lam
-  have h := ((isStringDecomposition_normalizedF_iff i hgen.ne_zero (us :=
-      Finsupp.ofSupportFinite _ (Finsupp.pointwise_smul_support_finite g us))
+  have h := ((isStringDecomposition_normalizedF_iff i hgen.ne_zero (us := g • us)
       fun _ => rfl).mp hus).unique_f hgen
-    ((isStringDecomposition_normalizedF_iff i hgen.ne_zero (us :=
-      Finsupp.ofSupportFinite _ (Finsupp.pointwise_smul_support_finite g vs))
-      fun _ => rfl).mp hvs)
+    ((isStringDecomposition_normalizedF_iff i hgen.ne_zero (us := g • vs) fun _ => rfl).mp hvs)
   ext n
   have hn := DFunLike.congr_fun h n
-  rw [Finsupp.ofSupportFinite_coe, Finsupp.ofSupportFinite_coe] at hn
+  rw [hg, hg] at hn
   exact smul_right_injective M (stringScalar_ne_zero i hgen.ne_zero n) hn
 
 /-- For generic `qᵢ`, the only string decomposition of `0` for `fᵢ = FᵢKᵢ` is the zero one. -/
