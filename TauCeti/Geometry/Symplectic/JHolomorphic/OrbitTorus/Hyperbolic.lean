@@ -503,6 +503,26 @@ theorem continuous_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
     fun_prop
   exact continuous_const.add (hf.smul continuous_const)
 
+/-- The rotating model loop is smooth. -/
+theorem contDiff_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
+    ContDiff ℝ ∞ (orbitTorusRotatingLoop k a c d) := by
+  have hf : ContDiff ℝ ∞ fun t : ℝ ↦ 2 * (c : ℂ) * cexp (2 * k * Real.pi * I * t / d) :=
+    contDiff_const.mul (Complex.contDiff_exp.comp
+      ((contDiff_const.mul Complex.ofRealCLM.contDiff).div_const _))
+  exact contDiff_const.add (hf.smul contDiff_const)
+
+/-- The rotating model loop is `d`-periodic. -/
+theorem periodic_orbitTorusRotatingLoop (k : ℤ) (a c : ℝ) {d : ℝ} (hd : d ≠ 0) :
+    Function.Periodic (orbitTorusRotatingLoop k a c d) d := fun t ↦ by
+  have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+  have h : cexp (2 * k * Real.pi * I * ((t + d : ℝ) : ℂ) / d) =
+      cexp (2 * k * Real.pi * I * t / d) := by
+    rw [show 2 * k * Real.pi * I * ((t + d : ℝ) : ℂ) / d =
+        2 * k * Real.pi * I * t / d + k * (2 * Real.pi * I) by push_cast; field_simp,
+      Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  rw [orbitTorusRotatingLoop_apply, orbitTorusRotatingLoop_apply, h]
+
 /-- The rotating loop is symmetric for the real inner product of `ℂ`. -/
 theorem inner_orbitTorusRotatingLoop (k : ℤ) (a c d t : ℝ) (x y : ℂ) :
     ⟪orbitTorusRotatingLoop k a c d t x, y⟫ = ⟪x, orbitTorusRotatingLoop k a c d t y⟫ := by
