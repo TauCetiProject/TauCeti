@@ -441,7 +441,7 @@ theorem IsSimplicial.exists_cone_forall_le_iff_iSup_mem_cones {Φ : Fan i} (hΦ 
     exact ⟨τ, fun ρ hρ ↦ Subtype.mk_le_mk.mpr (le_biSup (fun r : Φ.Ray ↦ r.toCone.val) hρ)⟩
 
 /-- A cone contains the image of a finite family of rays iff it contains every member. -/
-theorem exists_cone_forall_le_univ_map_iff (Φ : Fan i)
+theorem exists_cone_forall_le_univ_map_iff_forall (Φ : Fan i)
     {J : Type*} [Fintype J] (c : J ↪ Φ.Ray) :
     (∃ σ : Φ.cones, ∀ ρ ∈ Finset.univ.map c, ρ.toCone ≤ σ) ↔
       ∃ σ : Φ.cones, ∀ j, (c j).toCone ≤ σ := by
@@ -449,7 +449,7 @@ theorem exists_cone_forall_le_univ_map_iff (Φ : Fan i)
 
 /-- On a simplicial fan, an embedded finite family of rays lies in a common cone iff its
 supremum belongs to the fan. -/
-theorem IsSimplicial.exists_cone_forall_le_univ_map_iff {Φ : Fan i}
+theorem IsSimplicial.exists_cone_forall_le_univ_map_iff_iSup_mem_cones {Φ : Fan i}
     (hΦ : Φ.IsSimplicial)
     {J : Type*} [Fintype J] (c : J ↪ Φ.Ray) :
     (∃ σ : Φ.cones, ∀ ρ ∈ Finset.univ.map c, ρ.toCone ≤ σ) ↔

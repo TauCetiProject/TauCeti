@@ -463,7 +463,7 @@ noncomputable def Fan.sigmaIsoBranchTuple (Φ : Fan i)
       (fun c hc ↦ (isInitial_iff_isEmpty.mpr (by
         rw [← not_nonempty_iff, nonempty_subscheme_iff_ne_top]
         intro h
-        exact hc ((Φ.exists_cone_forall_le_univ_map_iff c).mp
+        exact hc ((Φ.exists_cone_forall_le_univ_map_iff_forall c).mp
           (Φ.exists_cone_of_boundaryStratum_ne_top R h)))).some) ≪≫
     Sigma.whiskerEquiv (Φ.rayBranchEquiv R J) (fun c ↦
       eqToIso (congrArg Scheme.IdealSheafData.subscheme (Φ.stratum_rayBranchEquiv R c))) ≪≫
@@ -564,18 +564,23 @@ theorem Fan.nonempty_branchTuple_iff (Φ : Fan i)
     ⟨c.val, c.property⟩, fun ⟨c, hc⟩ ↦ ?_⟩
   have hne : Nonempty (Φ.boundaryStratum R (Finset.univ.map c)).subscheme :=
     (Φ.nonempty_boundaryStratum_subscheme_iff R _).mpr
-      ((Φ.exists_cone_forall_le_univ_map_iff c).mpr hc)
+      ((Φ.exists_cone_forall_le_univ_map_iff_forall c).mpr hc)
   exact ⟨(Sigma.ι (fun c : {c : J ↪ Φ.Ray // ∃ σ : Φ.cones, ∀ j, (c j).toCone ≤ σ} ↦
     (Φ.boundaryStratum R (Finset.univ.map c.val)).subscheme) ⟨c, hc⟩).base hne.some⟩
 
+-- The underlying injections reduce in the source types of the coproduct inclusions.
 /-- For a simplicial fan, lying in one cone is equivalent to spanning a cone. -/
-noncomputable def Fan.IsSimplicial.branchTupleIndexEquiv (hΦ : Φ.IsSimplicial)
+noncomputable abbrev Fan.IsSimplicial.branchTupleIndexEquiv (hΦ : Φ.IsSimplicial)
     (J : Type) [Finite J] :
     {c : J ↪ Φ.Ray // ∃ σ : Φ.cones, ∀ j, (c j).toCone ≤ σ} ≃
       {c : J ↪ Φ.Ray // (⨆ j : J, (c j).toCone.val) ∈ Φ.cones} := by
   let := Fintype.ofFinite J
-  exact Equiv.subtypeEquivRight fun c ↦
-    (Φ.exists_cone_forall_le_univ_map_iff c).symm.trans (hΦ.exists_cone_forall_le_univ_map_iff c)
+  have h (c : J ↪ Φ.Ray) : (∃ σ : Φ.cones, ∀ j, (c j).toCone ≤ σ) ↔
+      (⨆ j, (c j).toCone.val) ∈ Φ.cones :=
+    (Φ.exists_cone_forall_le_univ_map_iff_forall c).symm.trans
+      (hΦ.exists_cone_forall_le_univ_map_iff_iSup_mem_cones c)
+  exact ⟨fun c ↦ ⟨c.val, (h c.val).mp c.property⟩, fun c ↦ ⟨c.val, (h c.val).mpr c.property⟩,
+    fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 @[simp] theorem Fan.IsSimplicial.branchTupleIndexEquiv_apply_val (hΦ : Φ.IsSimplicial)
     (J : Type) [Finite J] (c : {c : J ↪ Φ.Ray // ∃ σ : Φ.cones, ∀ j, (c j).toCone ≤ σ}) :
@@ -596,18 +601,15 @@ noncomputable def Fan.IsSimplicial.sigmaIsoBranchTuple (hΦ : Φ.IsSimplicial)
       (hΦ.branchTupleIndexEquiv J).symm (fun _ ↦ Iso.refl _) ≪≫
     Φ.sigmaIsoBranchTuple R J
 
-@[reassoc] theorem Fan.IsSimplicial.sigmaι_sigmaIsoBranchTuple_hom (hΦ : Φ.IsSimplicial)
+@[reassoc (attr := simp)]
+theorem Fan.IsSimplicial.sigmaι_sigmaIsoBranchTuple_hom (hΦ : Φ.IsSimplicial)
     (R : Type u) [CommRing R] {J : Type} [Fintype J]
     (c : {c : J ↪ Φ.Ray // (⨆ j : J, (c j).toCone.val) ∈ Φ.cones}) :
     Sigma.ι _ c ≫ (hΦ.sigmaIsoBranchTuple R J).hom =
-      Sigma.ι _ ⟨c.val, by
-        simpa only [hΦ.branchTupleIndexEquiv_symm_apply_val] using
-          ((hΦ.branchTupleIndexEquiv J).symm c).property⟩ ≫
-        (Φ.sigmaIsoBranchTuple R J).hom := by
-  unfold sigmaIsoBranchTuple
-  -- The source uses c.val while whiskerEquiv uses the inverse reindexing with the same value.
-  erw [Iso.trans_hom, Sigma.whiskerEquiv_hom, Sigma.ι_comp_map'_assoc, Iso.refl_inv,
-    Category.id_comp]
+      Sigma.ι _ ((hΦ.branchTupleIndexEquiv J).symm c) ≫ (Φ.sigmaIsoBranchTuple R J).hom := by
+  rw [sigmaIsoBranchTuple, Iso.trans_hom, Sigma.whiskerEquiv_hom,
+    Sigma.ι_comp_map'_assoc, Iso.refl_inv]
+  exact Category.id_comp _
 
 /-- On a simplicial fan over a nontrivial ring a branch tuple exists precisely when its
 indices inject into rays spanning a cone. -/
@@ -618,7 +620,8 @@ theorem Fan.IsSimplicial.nonempty_branchTuple_iff (hΦ : Φ.IsSimplicial)
   let := Fintype.ofFinite J
   rw [Φ.nonempty_branchTuple_iff]
   exact exists_congr fun c ↦
-    (Φ.exists_cone_forall_le_univ_map_iff c).symm.trans (hΦ.exists_cone_forall_le_univ_map_iff c)
+    (Φ.exists_cone_forall_le_univ_map_iff_forall c).symm.trans
+      (hΦ.exists_cone_forall_le_univ_map_iff_iSup_mem_cones c)
 
 /-- On a simplicial fan over any ring, `branchTuple J` is empty when `Module.finrank ℤ N < #J`. -/
 theorem Fan.IsSimplicial.isEmpty_branchTuple_of_finrank_lt (hΦ : Φ.IsSimplicial)
@@ -655,7 +658,7 @@ private noncomputable def Fan.connectedComponentsBranchTupleEquivAux
       exact ⟨c, Sigma.ι X c x, ⟨x, rfl⟩, by rw [hx, he.apply_symm_apply]⟩) fun c ↦ ?_
   have : IrreducibleSpace (X c) := ((isIntegral_iff_irreducibleSpace_and_isReduced (X c)).mp
     (Φ.isIntegral_boundaryStratum_subscheme R
-      ((Φ.exists_cone_forall_le_univ_map_iff c.val).mpr c.property))).1
+      ((Φ.exists_cone_forall_le_univ_map_iff_forall c.val).mpr c.property))).1
   rw [show U c = Set.range (he ∘ Sigma.ι X c) from (Set.range_comp _ _).symm]
   exact isConnected_range (he.continuous.comp (Sigma.ι X c).continuous)
 
@@ -730,7 +733,7 @@ noncomputable def Fan.IsSimplicial.connectedComponentsBranchTupleEquiv (hΦ : Φ
   rw [← Scheme.Hom.comp_apply, hΦ.sigmaι_sigmaIsoBranchTuple_hom, Scheme.Hom.comp_apply]
   unfold connectedComponentsBranchTupleEquiv
   rw [Equiv.trans_apply, Φ.connectedComponentsBranchTupleEquiv_mk]
-  exact Subtype.ext (hΦ.branchTupleIndexEquiv_apply_val J _)
+  exact (hΦ.branchTupleIndexEquiv J).apply_symm_apply c
 
 @[simp] theorem Fan.IsSimplicial.connectedComponentsBranchTupleEquiv_map
     (hΦ : Φ.IsSimplicial) (R : Type u) [CommRing R] [IsDomain R]
