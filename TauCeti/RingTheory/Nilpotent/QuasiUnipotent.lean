@@ -38,6 +38,9 @@ semisimple part. The construction here needs no field and no Jordan decompositio
 * `Units.finitePart_eq_one` and `Units.finitePart_eq_self_of_isOfFinOrder`: the part of finite order
   of a unipotent unit and of a unit of finite order.
 * `Units.monodromy_mul_exp` and `Units.finitePart_mul_exp`: the decomposition is unique.
+* `Units.monodromy_inv` and `Units.finitePart_inv`: the inverse of a unit.
+* `Units.IsQuasiUnipotent.map`, `Units.monodromy_map` and `Units.finitePart_map`: the image of a
+  quasi-unipotent unit under a ring homomorphism.
 * `Units.conj_monodromy_of_conj_eq_pow`: the scaling of the monodromy operator.
 * `Units.conj_finitePart_of_conj_eq_pow` and `Units.conj_mul_exp_of_conj_eq_pow`: the tame relation
   for the part of finite order and for a product.
@@ -95,6 +98,17 @@ theorem isQuasiUnipotent_pow_iff {u : Aˣ} {q : ℕ} (hq : q ≠ 0) :
   simp only [isQuasiUnipotent_iff]
   refine ⟨fun ⟨m, hm, h⟩ ↦ ⟨q * m, mul_ne_zero hq hm, by rwa [pow_mul]⟩,
     fun ⟨m, hm, h⟩ ↦ ⟨m, hm, pow_right_comm u q m ▸ isNilpotent_pow_sub_one h q⟩⟩
+
+/-- The inverse of a unit is quasi-unipotent if and only if the unit is quasi-unipotent. -/
+@[simp]
+theorem isQuasiUnipotent_inv_iff {u : Aˣ} : IsQuasiUnipotent u⁻¹ ↔ IsQuasiUnipotent u := by
+  simp only [isQuasiUnipotent_iff, _root_.inv_pow, isNilpotent_inv_sub_one_iff]
+
+/-- A ring homomorphism maps a quasi-unipotent unit to a quasi-unipotent unit. -/
+theorem IsQuasiUnipotent.map {B : Type*} [Ring B] {u : Aˣ} (hu : IsQuasiUnipotent u)
+    (f : A →+* B) : IsQuasiUnipotent (Units.map (f : A →* B) u) := by
+  obtain ⟨m, hm, h⟩ := hu
+  exact ⟨m, hm, by simpa using h.map f⟩
 
 variable [Algebra ℚ A]
 
@@ -173,6 +187,28 @@ theorem monodromy_conj (u v : Aˣ) :
     simp [log_conj]
   · rw [monodromy_eq_zero hu, monodromy_eq_zero (mt (isQuasiUnipotent_conj_iff v).mp hu), mul_zero,
       zero_mul]
+
+/-- The monodromy operator of the inverse of a unit. -/
+@[simp]
+theorem monodromy_inv (u : Aˣ) : monodromy u⁻¹ = -monodromy u := by
+  by_cases hu : IsQuasiUnipotent u
+  · obtain ⟨m, hm, h⟩ := hu
+    have h' : IsNilpotent (((u⁻¹ ^ m : Aˣ) : A) - 1) := by
+      rwa [_root_.inv_pow, isNilpotent_inv_sub_one_iff]
+    have hl := log_zpow (u ^ m) h (-1)
+    rw [zpow_neg_one, neg_one_zsmul] at hl
+    rw [monodromy_eq hm h', monodromy_eq hm h, _root_.inv_pow, hl, smul_neg]
+  · rw [monodromy_eq_zero hu, monodromy_eq_zero (mt isQuasiUnipotent_inv_iff.mp hu), neg_zero]
+
+/-- The monodromy operator of a quasi-unipotent unit is compatible with ring homomorphisms. -/
+theorem monodromy_map {B : Type*} [Ring B] [Algebra ℚ B] {u : Aˣ} (hu : IsQuasiUnipotent u)
+    (f : A →+* B) : monodromy (Units.map (f : A →* B) u) = f (monodromy u) := by
+  obtain ⟨m, hm, h⟩ := hu
+  have e : ((Units.map (f : A →* B) u ^ m : Bˣ) : B) = f (u ^ m : Aˣ) := by simp
+  have h' : IsNilpotent (((Units.map (f : A →* B) u ^ m : Bˣ) : B) - 1) := by
+    rw [e, ← map_one f, ← map_sub]
+    exact h.map f
+  rw [monodromy_eq hm h', monodromy_eq hm h, e, ← map_log h f, map_rat_smul]
 
 /-- **The tame relation scales the monodromy operator.** -/
 theorem conj_monodromy_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
@@ -289,6 +325,30 @@ theorem finitePart_pow (u : Aˣ) (q : ℕ) : finitePart (u ^ q) = finitePart u ^
   have hq : nilpotentExpUnit (isNilpotent_monodromy (u ^ q)) = nilpotentExpUnit hN ^ q := by
     simp only [nilpotentExpUnit_pow, monodromy_pow]
   rw [finitePart, finitePart, hq, hc.inv_right.mul_pow, inv_pow]
+
+/-- The part of finite order of the inverse of a unit. -/
+@[simp]
+theorem finitePart_inv (u : Aˣ) : finitePart u⁻¹ = (finitePart u)⁻¹ := by
+  have hN := isNilpotent_monodromy u
+  have hc := commute_nilpotentExpUnit hN (commute_monodromy u)
+  have h : nilpotentExpUnit (isNilpotent_monodromy u⁻¹) = (nilpotentExpUnit hN)⁻¹ := by
+    refine eq_inv_of_mul_eq_one_left (Units.ext ?_)
+    rw [Units.val_mul, coe_nilpotentExpUnit, coe_nilpotentExpUnit, monodromy_inv,
+      exp_neg_mul_exp_self hN, Units.val_one]
+  rw [finitePart, finitePart, h, _root_.mul_inv_rev]
+  exact hc.inv_left.inv_right.inv_right.eq
+
+/-- The part of finite order of a quasi-unipotent unit is compatible with ring homomorphisms. -/
+theorem finitePart_map {B : Type*} [Ring B] [Algebra ℚ B] {u : Aˣ} (hu : IsQuasiUnipotent u)
+    (f : A →+* B) :
+    finitePart (Units.map (f : A →* B) u) = Units.map (f : A →* B) (finitePart u) := by
+  have hN := isNilpotent_monodromy u
+  have h : nilpotentExpUnit (isNilpotent_monodromy (Units.map (f : A →* B) u)) =
+      Units.map (f : A →* B) (nilpotentExpUnit hN) := by
+    refine Units.ext ?_
+    rw [coe_nilpotentExpUnit, Units.coe_map, coe_nilpotentExpUnit, monodromy_map hu f]
+    exact (map_exp hN f).symm
+  rw [finitePart, finitePart, h, map_mul, map_inv]
 
 /-- The part of finite order satisfies the tame relation. -/
 theorem conj_finitePart_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
