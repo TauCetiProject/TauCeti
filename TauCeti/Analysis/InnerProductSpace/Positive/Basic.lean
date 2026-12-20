@@ -58,7 +58,9 @@ an isometric isomorphism of Hilbert spaces is an order embedding
 (`LinearIsometryEquiv.conjStarAlgEquiv_le_conjStarAlgEquiv_iff`).
 
 A vector on which the quadratic form of a positive endomorphism vanishes lies in its kernel
-(`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`). For a symmetric endomorphism
+(`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`), so the quadratic form is
+strictly positive outside the kernel (`LinearMap.IsPositive.re_inner_pos_left_of_apply_ne_zero`).
+For a symmetric endomorphism
 `p` and a positive endomorphism `q`, the kernels of `p * q * p` and `q * p` agree
 (`LinearMap.IsSymmetric.ker_mul_mul_of_isPositive`). In finite dimension an
 endomorphism is strictly positive exactly when it is positive and injective
@@ -145,6 +147,15 @@ theorem IsPositive.apply_eq_zero_of_inner_map_self_eq_zero {T : E →ₗ[𝕜] E
   -- Evaluate `B x = 0` at `T x`.
   have : RCLike.re ⟪T x, T x⟫_𝕜 = 0 := LinearMap.congr_fun (LinearMap.mem_ker.mp hBx) (T x)
   rwa [inner_self_eq_norm_sq, sq_eq_zero_iff, norm_eq_zero] at this
+
+/-- The quadratic form of a positive operator is strictly positive at every vector outside its
+kernel. -/
+theorem IsPositive.re_inner_pos_left_of_apply_ne_zero {T : E →ₗ[𝕜] E} (hT : T.IsPositive) {x : E}
+    (hx : T x ≠ 0) : 0 < RCLike.re ⟪T x, x⟫_𝕜 :=
+  -- The quadratic form is real, so it vanishes with its real part.
+  (hT.re_inner_nonneg_left x).lt_of_ne fun h ↦ hx <|
+    hT.apply_eq_zero_of_inner_map_self_eq_zero <| by
+      rw [← hT.isSymmetric.coe_re_inner_apply_self, ← h, RCLike.ofReal_zero]
 
 /-- In finite dimension, an endomorphism is strictly positive exactly when it is positive and
 injective. -/

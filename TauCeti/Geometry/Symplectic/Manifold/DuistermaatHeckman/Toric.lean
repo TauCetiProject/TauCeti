@@ -14,7 +14,7 @@ import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
-import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Section
+import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Section.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.AbsolutelyContinuous
