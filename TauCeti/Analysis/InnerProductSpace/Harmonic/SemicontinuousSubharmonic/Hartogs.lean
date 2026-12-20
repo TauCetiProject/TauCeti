@@ -19,12 +19,15 @@ Let `E` be a finite-dimensional real inner product space with its volume measure
 and `u k : E → EReal` subharmonic on `Ω` in the sense of `TauCeti.ESubharmonicOn`.
 
 * `TauCeti.exists_strictMono_eSubharmonicOn_tendsto_setLIntegral_eNorm_sub`: if the real parts of
-  the `u k` are bounded in `L¹_loc(Ω)`, then a subsequence `u (φ j)` converges in `L¹_loc(Ω)` to a
-  subharmonic function `v`, finite somewhere on each connected component of `Ω`, and
-  `limsup_j u (φ j) x ≤ v x` at every point `x ∈ Ω`.
+  the `u k` are bounded in `L¹_loc(Ω)`, then the real parts of a subsequence `u (φ j)` converge in
+  `L¹_loc(Ω)` to that of a subharmonic function `v`, finite somewhere on each connected component
+  of `Ω`, and `limsup_j u (φ j) x ≤ v x` at every point `x ∈ Ω`. The real part of `⊥` is `0`, so
+  this says nothing more about the components where some `u k` is identically `⊥`; on the others
+  `u k` is finite almost everywhere (`TauCeti.ESubharmonicOn.ae_ne_bot`).
 * `TauCeti.forall_eventually_lt_or_exists_strictMono_eSubharmonicOn_tendsto_setLIntegral_eNorm_sub`,
   **Hartogs' lemma**: if `Ω` is connected and the `u k` are locally uniformly bounded above, then
-  either `u k → ⊥` locally uniformly on `Ω`, or some subsequence converges in `L¹_loc(Ω)` to a
+  either `u k → ⊥` locally uniformly on `Ω`, or some subsequence of functions that are not
+  identically `⊥` on `Ω`, hence finite almost everywhere on `Ω`, converges in `L¹_loc(Ω)` to a
   subharmonic `v` as above.
 
 The `limsup` inequality may be strict, even on a dense set of points, and the subsequence is
@@ -61,7 +64,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 `Ω`, with real parts bounded in `L¹(K)` for every compact `K ⊆ Ω`, uniformly in `k`. Then there
 are a subsequence `u (φ j)` and a function `v`, subharmonic on `Ω` and finite somewhere on each
 connected component of `Ω`, such that the real parts of `u (φ j)` converge to that of `v` in
-`L¹(K)` for every compact `K ⊆ Ω`, and `limsup_j u (φ j) x ≤ v x` at every `x ∈ Ω`. -/
+`L¹(K)` for every compact `K ⊆ Ω`, and `limsup_j u (φ j) x ≤ v x` at every `x ∈ Ω`.
+
+The statement is about real parts, and the real part of `⊥` is `0`: a `u k` that is identically
+`⊥` on a connected component of `Ω` is allowed, and contributes `0` there. If each `u k` is
+finite somewhere on each connected component of `Ω`, then it is finite almost everywhere on `Ω`
+(`TauCeti.ESubharmonicOn.ae_ne_bot`), and this is compactness of the `u k` in `L¹_loc(Ω)`. -/
 theorem exists_strictMono_eSubharmonicOn_tendsto_setLIntegral_eNorm_sub
     (hu : ∀ k, ESubharmonicOn (u k) Ω) (hΩ : IsOpen Ω)
     (hL1 : ∀ K ⊆ Ω, IsCompact K → ∃ M : ℝ≥0, ∀ k, ∫⁻ x in K, ‖(u k x).toReal‖ₑ ≤ M) :
@@ -113,15 +121,18 @@ theorem exists_strictMono_eSubharmonicOn_tendsto_setLIntegral_eNorm_sub
 
 /-- **Hartogs' lemma.** Let `u k` be subharmonic on the connected open set `Ω` and uniformly
 bounded above on each compact subset of `Ω`. Then either `u k → ⊥` uniformly on each compact
-subset of `Ω`, or there are a subsequence `u (φ j)` and a function `v`, subharmonic on `Ω` and not
-identically `⊥` there, such that the real parts of `u (φ j)` converge to that of `v` in `L¹(K)`
-for every compact `K ⊆ Ω`, and `limsup_j u (φ j) x ≤ v x` at every `x ∈ Ω`. -/
+subset of `Ω`, or there are a subsequence `u (φ j)`, none of them identically `⊥` on `Ω`, and a
+function `v`, subharmonic on `Ω` and not identically `⊥` there, such that the real parts of
+`u (φ j)` converge to that of `v` in `L¹(K)` for every compact `K ⊆ Ω`, and
+`limsup_j u (φ j) x ≤ v x` at every `x ∈ Ω`. Since `Ω` is connected, each `u (φ j)` is finite
+almost everywhere on `Ω` (`TauCeti.ESubharmonicOn.ae_ne_bot`), so it converges to `v` in
+`L¹_loc(Ω)`. -/
 theorem forall_eventually_lt_or_exists_strictMono_eSubharmonicOn_tendsto_setLIntegral_eNorm_sub
     (hu : ∀ k, ESubharmonicOn (u k) Ω) (hΩ : IsOpen Ω) (hconn : IsPreconnected Ω)
     (hbdd : ∀ K ⊆ Ω, IsCompact K → ∃ C : ℝ, ∀ k, ∀ x ∈ K, u k x ≤ C) :
     (∀ K ⊆ Ω, IsCompact K → ∀ M : ℝ, ∀ᶠ k in atTop, ∀ x ∈ K, u k x < M) ∨
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : E → EReal, ESubharmonicOn v Ω ∧
-        (∃ x ∈ Ω, v x ≠ ⊥) ∧
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ (∀ j, ∃ x ∈ Ω, u (φ j) x ≠ ⊥) ∧
+        ∃ v : E → EReal, ESubharmonicOn v Ω ∧ (∃ x ∈ Ω, v x ≠ ⊥) ∧
         (∀ K ⊆ Ω, IsCompact K →
           Tendsto (fun j ↦ ∫⁻ x in K, ‖(u (φ j) x).toReal - (v x).toReal‖ₑ) atTop (𝓝 0)) ∧
         ∀ x ∈ Ω, limsup (fun j ↦ u (φ j) x) atTop ≤ v x := by
@@ -153,7 +164,8 @@ theorem forall_eventually_lt_or_exists_strictMono_eSubharmonicOn_tendsto_setLInt
         (u := fun j ↦ u (ψ (φ j))) (fun j ↦ hu _) hΩ fun L hLΩ hL ↦ by
           simpa [EReal.toReal_neg] using hL1 L hLΩ hL
     obtain ⟨y, hyC, hy⟩ := hvfin _ (hKΩ (hxK 0))
-    exact ⟨ψ ∘ φ ∘ φ', hψ.comp (hφ.comp hφ'), v, hv,
+    exact ⟨ψ ∘ φ ∘ φ', hψ.comp (hφ.comp hφ'),
+      fun j ↦ ⟨x (φ (φ' j)), hKΩ (hxK _), ne_bot_of_le_ne_bot (EReal.coe_ne_bot M) (hxM _)⟩, v, hv,
       ⟨y, connectedComponentIn_subset _ _ hyC, hy⟩, hlim, hlimsup⟩
 
 end TauCeti
