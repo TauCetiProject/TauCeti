@@ -122,15 +122,12 @@ theorem ae_exists_forall_norm_partialSum_le_of_isBoundedInProbabilityAlong [Meas
     (hl : atTop ≤ l) (hb : IsBoundedInProbabilityAlong (fun _ ↦ μ) (partialSum X) l) :
     ∀ᵐ ω ∂μ, ∃ M, ∀ n, ‖partialSum X n ω‖ ≤ M := by
   -- Move the summands into a closed separable subgroup `V`, where addition is measurable.
-  obtain ⟨V₀, hV, hsep, hmem⟩ := exists_isClosed_isSeparable_submodule_ae_mem (R := ℤ) hX
-  let V : AddSubgroup E := V₀.toAddSubgroup
+  obtain ⟨V, -, hsep, r, hr, -, hcoe⟩ :=
+    TauCeti.exists_separable_submodule_measurable_retraction (R := ℤ) hX
   have : SecondCountableTopology V := hsep.secondCountableTopology
-  obtain ⟨r, hr, hfix⟩ : ∃ r : E → V, Measurable r ∧ ∀ x : V, r x = x :=
-    hV.measurableSet.exists_measurable_proj ⟨0, V.zero_mem⟩
   have heq : ∀ᵐ ω ∂μ, ∀ n, ((partialSum (fun i ↦ r ∘ X i) n ω : V) : E) = partialSum X n ω := by
-    filter_upwards [ae_all_iff.2 hmem] with ω hω n
-    simp only [partialSum_apply, Function.comp_apply, AddSubgroup.val_finsetSum]
-    exact Finset.sum_congr rfl fun i _ ↦ congrArg Subtype.val (hfix ⟨X i ω, hω i⟩)
+    filter_upwards [ae_all_iff.2 hcoe] with ω hω n
+    simp only [partialSum_apply, Function.comp_apply, Submodule.coe_sum, hω]
   -- The events of the boundedness hypothesis agree almost everywhere for `X` and `r ∘ X`.
   have hbV : IsBoundedInProbabilityAlong (fun _ ↦ μ) (partialSum fun i ↦ r ∘ X i) atTop := by
     refine TauCeti.isBoundedInProbabilityAlong_iff.2 fun ε hε ↦
@@ -138,11 +135,11 @@ theorem ae_exists_forall_norm_partialSum_le_of_isBoundedInProbabilityAlong [Meas
         fun C ⟨hC, hev⟩ ↦ ⟨hC, hev.mono fun n hn ↦ ?_⟩
     refine (measureReal_congr (eventuallyEqSet_iff.2 ?_)).trans_le hn
     filter_upwards [heq] with ω hω
-    rw [AddSubgroup.coe_norm, hω n]
+    rw [← Submodule.norm_coe, hω n]
   have hindV := hind.comp (fun _ ↦ r) fun _ ↦ hr
   filter_upwards [hindV.ae_exists_forall_norm_partialSum_le_of_measurable
     (fun i ↦ hr.comp_aemeasurable (hX i).aemeasurable) hbV, heq] with ω ⟨M, hM⟩ hω
-  exact ⟨M, fun n ↦ by rw [← hω n, ← AddSubgroup.coe_norm]; exact hM n⟩
+  exact ⟨M, fun n ↦ by rw [← hω n, Submodule.norm_coe]; exact hM n⟩
 
 /-- **Partial sums of independent summands are bounded in probability exactly when they are
 almost surely bounded.** Let `X` be an independent family of almost everywhere strongly

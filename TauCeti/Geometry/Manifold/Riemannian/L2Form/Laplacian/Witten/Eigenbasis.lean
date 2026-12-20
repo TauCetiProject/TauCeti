@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Regularity
+public import TauCeti.LinearAlgebra.LinearPMap.PointSpectralSubspace
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.MinMax
 
 /-!
 # The eigenform decomposition of the Witten Laplacian
@@ -43,6 +45,8 @@ place of the Hodge Laplacian.
 * `TauCeti.L2Form.exists_hilbertBasis_wittenLaplacian_eq_smul`: the eigenform decomposition, a
   Hilbert basis of `L²Ωᵏ(M)` of smooth eigenforms of `Δ_t` with nonnegative eigenvalues, finitely
   many of them below any bound.
+* `TauCeti.L2Form.finiteDimensional_pointSpectralSubspace_wittenLaplacian_Iic`: the eigenforms
+  with eigenvalue at most a given bound span a finite-dimensional space.
 
 ## References
 
@@ -121,6 +125,16 @@ theorem exists_hilbertBasis_wittenLaplacian_eq_smul [CompactSpace M] (hkl : k + 
   refine ⟨s, b, lam, hb, hev', hlam, hc.finite_setOf_le b hev hlam, fun i ↦ ?_⟩
   obtain ⟨hi, h⟩ := hev' i
   exact exists_toL2Form_eq_of_wittenLaplacian_eq_smul o f t hkl h
+
+/-- On a closed manifold, the eigenforms of the Witten Laplacian with eigenvalue at most `c` span a
+finite-dimensional space, so the orthogonal projection onto it exists. -/
+instance finiteDimensional_pointSpectralSubspace_wittenLaplacian_Iic [CompactSpace M]
+    (hkl : k + l = m) (c : ℝ) :
+    FiniteDimensional ℝ ((wittenLaplacian o f t hkl).pointSpectralSubspace (Set.Iic c)) := by
+  obtain ⟨s, b, lam, -, hb, -, hfin, -⟩ := exists_hilbertBasis_wittenLaplacian_eq_smul o f t hkl
+  rw [(isSelfAdjoint_wittenLaplacian o f t hkl).isFormalAdjoint
+    |>.pointSpectralSubspace_eq_span_image_of_hilbertBasis b hb (hfin c)]
+  exact FiniteDimensional.span_of_finite ℝ ((hfin c).image b)
 
 end L2Form
 

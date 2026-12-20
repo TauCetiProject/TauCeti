@@ -412,6 +412,13 @@ namespace integralAdelicUnitaryGroup
 
 open finiteAdelicUnitaryGroup
 
+/-- The action of `K₀` on the quotient of `G_f` by a subgroup `H`, by left multiplication.
+Instance search can run out of time looking for it over a concrete CM field, so it is named here
+for use as a local instance. -/
+noncomputable abbrev mulActionQuotient (H : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    MulAction (integralAdelicUnitaryGroup E ι) (finiteAdelicUnitaryGroup E ι ⧸ H) :=
+  inferInstance
+
 /-- The determinant of `k ∈ K₀` is an everywhere-integral finite idele. -/
 theorem det_mem_integralUnits (k : integralAdelicUnitaryGroup E ι) :
     GeneralLinearGroup.det ((k : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) ∈

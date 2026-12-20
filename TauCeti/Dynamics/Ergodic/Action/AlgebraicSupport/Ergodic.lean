@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.RightInvariant
 public import TauCeti.Dynamics.Ergodic.Action.ErgodicIntersection
 import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet
-import Mathlib.Topology.Compactness.Lindelof
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Ergodicity relates essential lifts
@@ -52,10 +52,6 @@ private theorem mul_inv_mul_mem_of_essential {a b y : G}
   let π : G → X := fun g ↦ g • x
   have hπ : Continuous π := continuous_id.smul continuous_const
   have hclosed := hM.algebraic.isClosed hc
-  have : SecondCountableTopology U := inferInstanceAs (SecondCountableTopology (U : Set G))
-  have : SecondCountableTopology (stabilizer G x) :=
-    inferInstanceAs (SecondCountableTopology (stabilizer G x : Set G))
-  have : Countable (stabilizer G x) := countable_of_Lindelof_of_discrete
   by_contra hn
   have hcont : Continuous (fun p : G × G ↦ y * p.1⁻¹ * p.2) := by fun_prop
   obtain ⟨V, hv, W, hw, hs⟩ := mem_nhds_prod_iff.mp
@@ -65,7 +61,8 @@ private theorem mul_inv_mul_mem_of_essential {a b y : G}
   obtain ⟨u, hu⟩ := exists_measure_inter_preimage_smul_ne_zero U hA hB
     (hπ.measurableSet_image_of_isLocallyClosed
       (hclosed.isLocallyClosed.inter isOpen_interior.isLocallyClosed)).nullMeasurableSet
-  have hg := (measurePreserving_smul u ν).quasiMeasurePreserving.ae (hM.ae_mul_inv_mul_mem ha)
+  have hg := hM.ae_mul_inv_mul_mem_of_quasiMeasurePreserving ha
+    (measurePreserving_smul u ν).quasiMeasurePreserving
   obtain ⟨z, ⟨⟨v, ⟨hvM, hvV⟩, hvz⟩, ⟨w, ⟨hwM, hwW⟩, hwz⟩⟩, he, hright⟩ :=
     ((frequently_ae_iff.mpr hu).and_eventually ((ae_mem_essentialLifts π ν M).and hg)).exists
   have huv := hM.mul_mem_of_mem_subgroup ha hc u.property hvM
