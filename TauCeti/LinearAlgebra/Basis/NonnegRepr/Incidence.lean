@@ -189,12 +189,20 @@ def dualFaceAt [LE 𝕜] (x : Dual 𝕜 E) : Set (Dual 𝕜 E) :=
 
 /-- A functional belongs to the intersection if and only if it belongs to the
 face cut out by the zero coordinates of `x` in every chamber containing `x`. -/
-theorem mem_dualFaceAt_iff [LE 𝕜] {x y : Dual 𝕜 E} :
+@[simp low] theorem mem_dualFaceAt_iff [LE 𝕜] {x y : Dual 𝕜 E} :
     y ∈ dualFaceAt b x ↔ ∀ p, (∀ i, 0 ≤ x (b p i)) →
       y ∈ (b p).dualFace {i | x (b p i) = 0} := Set.mem_iInter₂
 
 @[simp] theorem mem_dualFaceAt_self [LE 𝕜] (x : Dual 𝕜 E) : x ∈ dualFaceAt b x :=
   (mem_dualFaceAt_iff b).mpr fun p hp ↦ (b p).mem_dualFace_iff.mpr ⟨fun _ hi ↦ hi, hp⟩
+
+/-- A closed chamber face contains `dualFaceAt b x` exactly when it contains `x`. -/
+@[simp] theorem dualFaceAt_subset_dualFace_iff [LE 𝕜] {p : P} {s : Set (J p)} {x : Dual 𝕜 E} :
+    dualFaceAt b x ⊆ (b p).dualFace s ↔ x ∈ (b p).dualFace s := by
+  refine ⟨fun h ↦ h (mem_dualFaceAt_self b x), fun hx y hy ↦ ?_⟩
+  obtain ⟨hz, hp⟩ := (b p).mem_dualFace_iff.mp hx
+  obtain ⟨hz', hp'⟩ := (b p).mem_dualFace_iff.mp ((mem_dualFaceAt_iff b).mp hy p hp)
+  exact (b p).mem_dualFace_iff.mpr ⟨fun i hi ↦ hz' i (hz i hi), hp'⟩
 
 end Face
 
@@ -256,19 +264,21 @@ theorem dualFaceAt_eq_of_normal_eq {p : P} {s : Set (J p)} {x : Dual 𝕜 E}
 
 variable [Fintype P] [∀ p, Fintype (J p)]
 
-/-- If all basis vectors have coordinates of one sign in the basis at `p`, the active
-span at `x` in that chamber contains every face normal space annihilated by `x`. -/
+/-- If the basis vectors in a face normal space `W` have coordinates of one sign in the
+basis at `p`, the active span at `x` in that chamber contains `W` whenever `x` annihilates it. -/
 theorem le_span_of_mem_dualFaceNormals {p : P} {x : Dual 𝕜 E} {W : Submodule 𝕜 E}
-    (hs : ∀ q j, (∀ i, 0 ≤ (b p).repr (b q j) i) ∨ ∀ i, (b p).repr (b q j) i ≤ 0)
+    (hs : ∀ q j, b q j ∈ W →
+      (∀ i, 0 ≤ (b p).repr (b q j) i) ∨ ∀ i, (b p).repr (b q j) i ≤ 0)
     (hx : ∀ i, 0 ≤ x (b p i)) (hW : W ∈ dualFaceNormals b) (hw : x ∈ W.dualAnnihilator) :
     W ≤ span 𝕜 (b p '' {i | x (b p i) = 0}) := by
   obtain ⟨q, s, rfl⟩ := (mem_dualFaceNormals b).mp hW
   rw [← (b p).dualCoannihilator_span_dualFace]
   apply span_le.mpr
   rintro _ ⟨j, hj, rfl⟩
+  have hj' : b q j ∈ span 𝕜 (b q '' s) := subset_span (Set.mem_image_of_mem _ hj)
   rw [coe_dualCoannihilator_span]
-  exact fun y hy ↦ ((b p).apply_of_mem_dualFace_of_repr_sign hx hy (hs q j)).2
-    ((mem_dualAnnihilator x).mp hw _ (subset_span (Set.mem_image_of_mem _ hj)))
+  exact fun y hy ↦ ((b p).apply_of_mem_dualFace_of_repr_sign hx hy (hs q j hj')).2
+    ((mem_dualAnnihilator x).mp hw _ hj')
 
 end Active
 

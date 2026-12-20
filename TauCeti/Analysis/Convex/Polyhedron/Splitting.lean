@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Chamber
+public import TauCeti.LinearAlgebra.Dual.Annihilator
 import TauCeti.LinearAlgebra.Projection
 
 /-!
@@ -80,7 +81,7 @@ end Presentations
 
 section Projection
 
-variable [Field 𝕜] [LE 𝕜] [AddCommGroup E] [Module 𝕜 E] [Fintype P] [∀ p, Fintype (J p)]
+variable [CommRing 𝕜] [LE 𝕜] [AddCommGroup E] [Module 𝕜 E] [Fintype P] [∀ p, Fintype (J p)]
   (b : ∀ p, Basis (J p) 𝕜 E) (δ : Dual 𝕜 E)
 
 /-- Project `δ` onto the first annihilator along the second and take `dualFaceAt` at
@@ -88,14 +89,14 @@ the projection and at its translate by `-δ`. Under sign coherence, each point l
 in a chamber gives its smallest face there. A point outside all chambers gives the
 whole dual space. -/
 def splittingSection (w : ↥(splittingNormals b)) : Set (Dual 𝕜 E) × Set (Dual 𝕜 E) :=
-  let hc := Subspace.isCompl_dualAnnihilator ((mem_splittingNormals b).mp w.property).2.2
+  let hc := Submodule.isCompl_dualAnnihilator _ _ ((mem_splittingNormals b).mp w.property).2.2
   let x := w.val.1.dualAnnihilator.projection w.val.2.dualAnnihilator hc δ
   (dualFaceAt b x, dualFaceAt b (x - δ))
 
 /-- Compute the selected pair by projection along the second annihilator. -/
 theorem splittingSection_def (w : ↥(splittingNormals b)) :
     splittingSection b δ w =
-      let hc := Subspace.isCompl_dualAnnihilator ((mem_splittingNormals b).mp w.property).2.2
+      let hc := Submodule.isCompl_dualAnnihilator _ _ ((mem_splittingNormals b).mp w.property).2.2
       let x := w.val.1.dualAnnihilator.projection w.val.2.dualAnnihilator hc δ
       (dualFaceAt b x, dualFaceAt b (x - δ)) := (rfl)
 
@@ -121,8 +122,8 @@ private theorem normals_eq_span_of_mem_dualAnnihilator (w : ↥(splittingNormals
     w.val.1 = span 𝕜 (b p '' {i | x (b p i) = 0}) ∧
     w.val.2 = span 𝕜 (b q '' {i | (x - δ) (b q i) = 0}) := by
   obtain ⟨hW, hZ, hc⟩ := (mem_splittingNormals b).mp w.property
-  have h₁ := le_span_of_mem_dualFaceNormals b (hs _) hp hW hl
-  have h₂ := le_span_of_mem_dualFaceNormals b (hs _) hq hZ hr
+  have h₁ := le_span_of_mem_dualFaceNormals b (fun r j _ ↦ hs p r j) hp hW hl
+  have h₂ := le_span_of_mem_dualFaceNormals b (fun r j _ ↦ hs q r j) hq hZ hr
   -- Both active spans contain their prescribed summands. Simplicity rules out any excess.
   have hx := (b p).mem_extremePoints_of_mem_dualFace (b q) (δ := δ) (x := x)
     ((b p).mem_dualFace_iff.mpr ⟨fun _ hi ↦ hi, hp⟩)
