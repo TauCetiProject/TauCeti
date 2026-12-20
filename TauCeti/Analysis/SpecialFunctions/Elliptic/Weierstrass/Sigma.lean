@@ -62,6 +62,8 @@ complex torus.
   and `σ'(0) = 1`.
 * `PeriodPair.logDeriv_weierstrassSigma`, `PeriodPair.hasDerivAt_weierstrassSigma`: `σ' / σ = ζ`
   away from `Λ`.
+* `PeriodPair.exists_weierstrassSigma_add_coe`: the quasi-periodicity of `σ` with an unspecified
+  sign.
 * `PeriodPair.weierstrassSigma_add_coe_of_div_two_notMem`,
   `PeriodPair.weierstrassSigma_add_coe_of_div_two_mem`, `PeriodPair.weierstrassSigma_add_coe`:
   the quasi-periodicity of `σ`.
@@ -312,12 +314,12 @@ private theorem exists_eqOn_weierstrassSigma_add_coe (l : L.lattice) :
         mul_div_cancel_left₀ _ (exp_ne_zero _), add_comm]
   exact ⟨c, fun z hz ↦ by simpa [smul_eq_mul] using hc hz⟩
 
-/-- For `l ∈ Λ` there is a sign `ε` with `σ(z + l) = ε exp(η(l) (z + l / 2)) σ(z)` for all `z`:
-evaluating the proportionality at `z₀` and at `-z₀ - l`, and using that `σ` is odd, shows that the
-square of the constant is `exp(η(l) l)`. -/
-private theorem exists_weierstrassSigma_add_coe (l : L.lattice) :
+/-- For `l ∈ Λ` there is a sign `ε` with `σ(z + l) = ε exp(η(l) (z + l / 2)) σ(z)` for all `z`. -/
+theorem exists_weierstrassSigma_add_coe (l : L.lattice) :
     ∃ ε : ℂ, ε ^ 2 = 1 ∧ ∀ z, L.weierstrassSigma (z + l) =
       ε * cexp (L.quasiPeriod l * (z + l / 2)) * L.weierstrassSigma z := by
+  -- Evaluating the proportionality at `z₀` and at `-z₀ - l`, and using that `σ` is odd, shows that
+  -- the square of the constant is `exp(η(l) l)`.
   obtain ⟨c, hc⟩ := L.exists_eqOn_weierstrassSigma_add_coe l
   set η := L.quasiPeriod l
   set z₀ := L.ω₁ / 2

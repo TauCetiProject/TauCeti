@@ -47,6 +47,8 @@ weighted sum must be allowed to be any lattice vector, not only `0`: the divisor
   `σ_D(z + l) = exp(-η(l) ∑ D(w) w) σ_D(z)`.
 * `PeriodPair.isEllipticFunction_exp_mul_sigmaProduct`: for `D` of degree `0` with
   `∑ D(w) w = s ∈ Λ`, `exp(η(s) z) σ_D(z)` is elliptic.
+* `PeriodPair.divisor_exp_mul_sigmaProduct_apply`: on a period parallelogram containing the support
+  of `D`, the divisor of `exp(s z) σ_D(z)` is `D`.
 * `PeriodPair.exists_isEllipticFunction_divisor_eq_iff`: Abel's theorem.
 
 ## References
@@ -157,13 +159,26 @@ theorem sigmaProduct_add_coe {D : ℂ →₀ ℤ} (hD : (D.sum fun _ n ↦ n) = 
   simp only [sigmaProduct_def, Finsupp.prod, Finsupp.sum, hterm, Finset.prod_mul_distrib,
     ← exp_sum, hsum]
 
+/-- An exponential factor times a sigma product is meromorphic on `ℂ`. -/
+theorem meromorphic_exp_mul_sigmaProduct (s : ℂ) (D : ℂ →₀ ℤ) :
+    Meromorphic fun z ↦ cexp (s * z) * L.sigmaProduct D z :=
+  fun z ↦ (analyticAt_cexp.comp (by fun_prop)).meromorphicAt.mul (L.meromorphic_sigmaProduct D z)
+
+/-- An exponential factor does not change the order of a sigma product. -/
+theorem meromorphicOrderAt_exp_mul_sigmaProduct (s : ℂ) (D : ℂ →₀ ℤ) (z : ℂ) :
+    meromorphicOrderAt (fun w ↦ cexp (s * w) * L.sigmaProduct D w) z =
+      meromorphicOrderAt (L.sigmaProduct D) z := by
+  have hexp : AnalyticAt ℂ (fun w ↦ cexp (s * w)) z := analyticAt_cexp.comp (by fun_prop)
+  rw [fun_meromorphicOrderAt_mul hexp.meromorphicAt (L.meromorphic_sigmaProduct D z),
+    hexp.meromorphicOrderAt_eq, hexp.analyticOrderAt_eq_zero.2 (exp_ne_zero _)]
+  simp
+
 /-- **The elliptic function of a divisor.** For a divisor `D` of degree `0` whose weighted sum
 `∑ D(w) w` is the lattice vector `s`, the function `exp(η(s) z) σ_D(z)` is elliptic. -/
 theorem isEllipticFunction_exp_mul_sigmaProduct {D : ℂ →₀ ℤ} (hD : (D.sum fun _ n ↦ n) = 0)
     {s : L.lattice} (hs : (D.sum fun w n ↦ (n : ℂ) * w) = s) :
     L.IsEllipticFunction fun z ↦ cexp (L.quasiPeriod s * z) * L.sigmaProduct D z := by
-  refine ⟨fun z ↦ (analyticAt_cexp.comp (by fun_prop)).meromorphicAt.mul
-    (L.meromorphic_sigmaProduct D z), fun l hl z ↦ ?_⟩
+  refine ⟨L.meromorphic_exp_mul_sigmaProduct _ D, fun l hl z ↦ ?_⟩
   -- The multiplier is `exp(η(s) l - η(l) s) = 1`, by Legendre's relation.
   have h := L.exp_quasiPeriod_mul_sub_quasiPeriod_mul s ⟨l, hl⟩
   -- Reduce the coercion of the lattice element ⟨l, hl⟩ to l.
@@ -186,6 +201,27 @@ theorem sum_ite_sub_mem_lattice_eq {a : ℂ} {D : ℂ →₀ ℤ}
   split_ifs with h
   · rfl
   · exact (Finsupp.notMem_support_iff.1 h).symm
+
+/-- An exponential factor times a sigma product does not vanish off a discrete set. -/
+theorem not_exp_mul_sigmaProduct_eventuallyEq_zero (s : ℂ) (D : ℂ →₀ ℤ) :
+    ¬ (fun z ↦ cexp (s * z) * L.sigmaProduct D z) =ᶠ[codiscrete ℂ] 0 := by
+  intro h0
+  obtain ⟨z, hz⟩ :=
+    (L.meromorphic_exp_mul_sigmaProduct s D).exists_meromorphicOrderAt_eq_top_iff_eventually_zero.2
+      h0
+  classical
+  simp [L.meromorphicOrderAt_exp_mul_sigmaProduct, L.meromorphicOrderAt_sigmaProduct] at hz
+
+/-- On a period parallelogram `P(a)` that contains the support of `D`, the function
+`exp(s z) σ_D(z)` has the divisor `D`. -/
+theorem divisor_exp_mul_sigmaProduct_apply (s : ℂ) {a : ℂ} {D : ℂ →₀ ℤ}
+    (hD : (D.support : Set ℂ) ⊆ L.periodParallelogram a) {z : ℂ}
+    (hz : z ∈ L.periodParallelogram a) :
+    divisor (fun z ↦ cexp (s * z) * L.sigmaProduct D z) univ z = D z := by
+  classical
+  rw [divisor_apply (meromorphicOn_univ.2 (L.meromorphic_exp_mul_sigmaProduct s D)) (mem_univ z),
+    L.meromorphicOrderAt_exp_mul_sigmaProduct, L.meromorphicOrderAt_sigmaProduct,
+    WithTop.untop₀_coe, L.sum_ite_sub_mem_lattice_eq hD hz]
 
 /-- **Abel's theorem** (Freitag–Busam, Theorem V.6.1). A finitely supported divisor `D` on the
 period parallelogram `P(a)` is the divisor there of an elliptic function not vanishing off a
@@ -213,21 +249,8 @@ theorem exists_isEllipticFunction_divisor_eq_iff (a : ℂ) (D : ℂ →₀ ℤ)
       exact hf.finsum_divisor_mul_mem_lattice a
   · -- Sufficiency: `exp(η(s) z) σ_D(z)` has the divisor `D` on `P(a)`.
     rintro ⟨hdeg, hS⟩
-    classical
-    set f : ℂ → ℂ := fun z ↦ cexp (L.quasiPeriod ⟨_, hS⟩ * z) * L.sigmaProduct D z
-    have hf : L.IsEllipticFunction f := L.isEllipticFunction_exp_mul_sigmaProduct hdeg rfl
-    have hexp (z : ℂ) : AnalyticAt ℂ (fun w ↦ cexp (L.quasiPeriod ⟨_, hS⟩ * w)) z :=
-      analyticAt_cexp.comp (by fun_prop)
-    have hord (z : ℂ) : meromorphicOrderAt f z =
-        ((∑ w ∈ D.support, if z - w ∈ L.lattice then D w else 0 : ℤ) : WithTop ℤ) := by
-      rw [fun_meromorphicOrderAt_mul (hexp z).meromorphicAt (L.meromorphic_sigmaProduct D z),
-        (hexp z).meromorphicOrderAt_eq, (hexp z).analyticOrderAt_eq_zero.2 (exp_ne_zero _),
-        L.meromorphicOrderAt_sigmaProduct]
-      simp
-    refine ⟨f, hf, fun h0 ↦ ?_, fun z hz ↦ ?_⟩
-    · obtain ⟨z, hz⟩ := hf.meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero.2 h0
-      simp [hord z] at hz
-    · rw [divisor_apply (meromorphicOn_univ.2 hf.meromorphic) (mem_univ z), hord,
-        WithTop.untop₀_coe, L.sum_ite_sub_mem_lattice_eq hD hz]
+    exact ⟨_, L.isEllipticFunction_exp_mul_sigmaProduct hdeg (s := ⟨_, hS⟩) rfl,
+      L.not_exp_mul_sigmaProduct_eventuallyEq_zero _ D,
+      fun z hz ↦ L.divisor_exp_mul_sigmaProduct_apply _ hD hz⟩
 
 end PeriodPair
