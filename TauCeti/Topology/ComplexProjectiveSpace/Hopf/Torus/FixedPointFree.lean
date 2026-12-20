@@ -95,7 +95,7 @@ theorem exists_forall_ne_zero_singularCohomologyAlgHom_projHom_list_prod_eq_zero
   have hw (v : M) : ∃ a : ι → ℤ, a ≠ 0 ∧
       ∀ t ∈ stabilizer (ι → sphere (0 : ℂ) 1) v, ∏ i, torusCoordinate i t ^ a i = 1 := by
     have hclosed : IsClosed (stabilizer (ι → sphere (0 : ℂ) 1) v : Set (ι → sphere (0 : ℂ) 1)) :=
-      isClosed_eq (continuous_id.smul continuous_const) continuous_const
+      isClosed_stabilizer (continuous_id.smul continuous_const)
     have htop : stabilizer (ι → sphere (0 : ℂ) 1) v ≠ ⊤ := fun h ↦ by
       obtain ⟨t, ht⟩ := hM v
       exact ht (mem_stabilizer_iff.1 (h ▸ Subgroup.mem_top t))
