@@ -58,7 +58,7 @@ theorem distribBaseChange_symm_tmul_mem_contractedProduct {x : A ⊗[R] V}
     (hx : x ∈ contractedProduct B V hB) {y : A ⊗[R] W} (hy : y ∈ contractedProduct B W hB) :
     (distribBaseChange R A V W).symm (x ⊗ₜ y) ∈ contractedProduct B (V ⊗[R] W) hB := by
   rw [mem_contractedProduct, ← Comodule.tensor_coact] at hx hy ⊢
-  rw [← tmulBaseChange_apply, Comodule.coact_mulTensor_tmul]
+  rw [← tmulBaseChange_apply, Comodule.coact_tmulBaseChange]
   rw [hx, hy]
   simp [Comodule.tensorCombine_tmul_tmul]
 
@@ -162,8 +162,8 @@ noncomputable def contractedProductTensorEquiv (hβ : Function.Bijective (galois
 @[simp]
 theorem contractedProductTensorEquiv_apply (hβ : Function.Bijective (galoisMap B hB))
     (z : contractedProduct B V hB ⊗[B] contractedProduct B W hB) :
-    contractedProductTensorEquiv hβ z = contractedProductTensorHom V W hB z :=
-  (rfl)
+    contractedProductTensorEquiv hβ z = contractedProductTensorHom V W hB z := by
+  rw [contractedProductTensorEquiv, LinearEquiv.ofBijective_apply]
 
 @[simp]
 theorem contractedProductTensorEquiv_symm_hom (hβ : Function.Bijective (galoisMap B hB))

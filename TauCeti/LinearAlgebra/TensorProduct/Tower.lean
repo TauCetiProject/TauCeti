@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 import Mathlib.LinearAlgebra.TensorProduct.Associator
@@ -721,24 +720,3 @@ theorem tensorSMul_tmul (a : A) (m : M) : tensorSMul R A M (a ⊗ₜ m) = a • 
   simp [tensorSMul]
 
 end TauCeti
-
-namespace TensorProduct.AlgebraTensorModule
-
-variable {R A V W : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
-  [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
-
-/-- Multiplication and interchange of tensor factors give the scalar-extension product. -/
-theorem map_mul_comp_tensorTensorTensorComm :
-    TensorProduct.map (LinearMap.mul' R A) LinearMap.id ∘ₗ
-        (TensorProduct.tensorTensorTensorComm R A V A W).toLinearMap =
-      TensorProduct.lift ((tmulBaseChange R A V W).restrictScalars₁₂ R R) := by
-  apply TensorProduct.ext'
-  intro x y
-  induction x with
-  | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, hx, hx']
-  | tmul a v =>
-    induction y with
-    | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
-    | tmul b w => simp [tmulBaseChange_apply, distribBaseChange_symm_tmul]
-
-end TensorProduct.AlgebraTensorModule

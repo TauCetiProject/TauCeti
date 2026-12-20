@@ -142,13 +142,14 @@ private theorem map_mulTensor_tensorCombine (p q : A ⊗[R] H) (r : V ⊗[R] H) 
           simp [tmulBaseChange_apply, distribBaseChange_symm_tmul, mul_mul_mul_comm]
 
 /-- Scalar-extension multiplication commutes with the diagonal coaction. -/
-theorem Comodule.coact_mulTensor_tmul (x : A ⊗[R] V) (y : A ⊗[R] W) :
+theorem Comodule.coact_tmulBaseChange (x : A ⊗[R] V) (y : A ⊗[R] W) :
     coact (R := R) (C := H) (tmulBaseChange R A V W x y) =
       TensorProduct.map (TensorProduct.lift ((tmulBaseChange R A V W).restrictScalars₁₂ R R))
         LinearMap.id
         (tensorCombine (coact (R := R) (C := H) x ⊗ₜ[R] coact (R := R) (C := H) y)) := by
   have hxy (a : A ⊗[R] V) (b : A ⊗[R] W) :
-      mulTensor R A V W (a ⊗ₜ b) = tmulBaseChange R A V W a b := rfl
+      mulTensor R A V W (a ⊗ₜ b) = tmulBaseChange R A V W a b := by
+    simp only [mulTensor, TensorProduct.lift.tmul, LinearMap.restrictScalars₁₂_apply_apply]
   rw [← hxy]
   induction x with
   | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, hx, hx']
@@ -156,12 +157,9 @@ theorem Comodule.coact_mulTensor_tmul (x : A ⊗[R] V) (y : A ⊗[R] W) :
     induction y with
     | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
     | tmul b w =>
-      have h : mulTensor R A V W ((a ⊗ₜ v) ⊗ₜ (b ⊗ₜ w)) = (a * b) ⊗ₜ (v ⊗ₜ w) := by
-        simp [mulTensor, ← map_mul_comp_tensorTensorTensorComm]
-      rw [h]
+      rw [hxy, tmulBaseChange_apply, distribBaseChange_symm_tmul]
       simp only [Comodule.tensor_coact, Comodule.tensorCoact_tmul, map_mulTensor_tensorCombine]
-      rw [← ComoduleAlgebra.coactAlgHom_apply, map_mul,
-        ComoduleAlgebra.coactAlgHom_apply, ComoduleAlgebra.coactAlgHom_apply]
+      rw [ComoduleAlgebra.coact_mul]
 
 end ScalarExtensionProduct
 
