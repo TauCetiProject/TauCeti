@@ -11,10 +11,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Chart
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.CompactSupport
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
-import TauCeti.Geometry.Manifold.ExtChartAt.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
