@@ -22,6 +22,9 @@ the four entries of the rotated block carries a relative error at most
 a rotation step in the form that `TauCeti.exists_eq_prod_mul_of_column_steps` accumulates over a
 sequence of steps.
 
+The norm bound also holds when `p = q`. Both rounded sums then constrain the same output
+`y p`, which the bound compares with `c x_p`.
+
 The exact rotation `TauCeti.givens` is defined in
 `TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Givens`.
 
@@ -119,8 +122,8 @@ private theorem sum_sq_sub_givens_mulVec_le {K c s : ℝ} [Fintype ι] [Decidabl
 /-- **A rotation applied with computed `c` and `s`.** Let `c² + s² = 1` and let `c'`, `s'` satisfy
 `|c' - c| ≤ η |c|` and `|s' - s| ≤ η |s|`. If `y` is a computed rotation of `x` in the plane
 `(p, q)` with `c'`, `s'` and `2 u < 1`, then `‖y - G x‖₂ ≤ √2 ((1 + η)(1 + γ₂) - 1) ‖x‖₂` for the
-exact rotation `G = givens p q c s`. When `p = q`, the two computed formulas constrain the
-same entry, and averaging their errors gives the bound for scaling that entry by `c`. -/
+matrix `G = givens p q c s`. When `p = q`, the bound compares `y` with `x` scaled by `c` at
+coordinate `p` alone. -/
 theorem IsComputedRotation.norm_sub_givens_mulVec_le [Fintype ι] [DecidableEq ι] {u η c s c' s' : ℝ}
     {p q : ι} {x y : ι → ℝ} (h : IsComputedRotation u p q c' s' x y)
     (hcs : c ^ 2 + s ^ 2 = 1) (hc : |c' - c| ≤ η * |c|) (hs : |s' - s| ≤ η * |s|)

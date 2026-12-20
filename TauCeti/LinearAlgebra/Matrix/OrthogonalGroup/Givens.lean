@@ -13,7 +13,8 @@ import Mathlib.Tactic.LinearCombination
 
 A plane (Givens) rotation in the coordinates `p ≠ q` changes only the entries `p` and `q` of a
 vector, by `x_p ↦ c x_p + s x_q` and `x_q ↦ -s x_p + c x_q`. For `c² + s² = 1` it is an
-orthogonal matrix.
+orthogonal matrix. When `p = q`, the matrix instead scales coordinate `p` by `c` and leaves all
+other coordinates unchanged.
 
 ## Main definitions
 
@@ -36,8 +37,8 @@ namespace TauCeti
 
 variable {ι R : Type*} [DecidableEq ι]
 
-/-- The plane (Givens) rotation in the coordinates `p ≠ q`: the identity matrix except for the
-`(p, p)` and `(q, q)` entries `c`, the `(p, q)` entry `s` and the `(q, p)` entry `-s`. -/
+/-- For `p ≠ q`, the Givens matrix is the identity with the block on coordinates `(p, q)`
+replaced by `[[c, s], [-s, c]]`. For `p = q`, it is the identity with entry `(p, p)` set to `c`. -/
 def givens [Zero R] [One R] [Neg R] (p q : ι) (c s : R) : Matrix ι ι R :=
   Matrix.of fun i j ↦
     if i = p ∧ j = p ∨ i = q ∧ j = q then c
