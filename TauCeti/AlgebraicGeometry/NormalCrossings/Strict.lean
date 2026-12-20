@@ -608,22 +608,22 @@ section Coproduct
 open Limits
 
 /-- The disjoint union of component families on a finite family of schemes. -/
--- A reducible definition, so that `(sigmaSNCData X C).ι` is definitionally `Σ i, (C i).ι`.
-noncomputable abbrev sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+-- A reducible definition, so that `(sigma X C).ι` is definitionally `Σ i, (C i).ι`.
+noncomputable abbrev sigma {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) : (∐ X).SNCData where
   ι := Σ i, (C i).ι
   comp p := ((C p.1).comp p.2).map (Sigma.ι X p.1)
 
-@[simp] theorem sigmaSNCData_comp {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+@[simp] theorem sigma_comp {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (p : Σ i, (C i).ι) :
-    (sigmaSNCData X C).comp p = ((C p.1).comp p.2).map (Sigma.ι X p.1) := (rfl)
+    (sigma X C).comp p = ((C p.1).comp p.2).map (Sigma.ι X p.1) := (rfl)
 
-@[simp↓] theorem comap_comp_sigmaSNCData_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+@[simp↓] theorem comap_comp_sigma_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) {i j : ι} (hij : j ≠ i) (q : (C j).ι) :
-    ((sigmaSNCData X C).comp ⟨j, q⟩).comap (Sigma.ι X i) = ⊤ := by
+    ((sigma X C).comp ⟨j, q⟩).comap (Sigma.ι X i) = ⊤ := by
   rw [← support_eq_bot_iff, support_comap, ← TopologicalSpace.Closeds.coe_eq_empty,
     TopologicalSpace.Closeds.coe_preimage, Set.preimage_eq_empty_iff]
-  have hsub : (((sigmaSNCData X C).comp ⟨j, q⟩).support : Set ↥(∐ X)) ⊆
+  have hsub : (((sigma X C).comp ⟨j, q⟩).support : Set ↥(∐ X)) ⊆
       Set.range (Sigma.ι X j) :=
     support_map_subset_range_of_isClosedImmersion_comp _ _
   have hdisj : Disjoint (Set.range (Sigma.ι X j)) (Set.range (Sigma.ι X i)) := by
@@ -631,45 +631,45 @@ noncomputable abbrev sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.
       TopologicalSpace.Opens.coe_disjoint.mpr (disjoint_opensRange_sigmaι X j i hij)
   exact hdisj.mono_left hsub
 
-/-- Restricting the divisor of `sigmaSNCData` to a summand recovers that summand's divisor. -/
-@[simp] theorem comap_divisor_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+/-- Restricting the divisor of `sigma` to a summand recovers that summand's divisor. -/
+@[simp] theorem comap_divisor_sigma {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (i : ι) :
-    (sigmaSNCData X C).divisor.comap (Sigma.ι X i) = (C i).divisor := by
+    (sigma X C).divisor.comap (Sigma.ι X i) = (C i).divisor := by
   rw [SNCData.divisor_def, SNCData.divisor_def, comap_prod]
-  -- `(sigmaSNCData X C).ι` is definitionally `Σ j, (C j).ι` (with `Sigma.instFintype`),
+  -- `(sigma X C).ι` is definitionally `Σ j, (C j).ι` (with `Sigma.instFintype`),
   -- so reindex along `Equiv.refl _` before applying `Fintype.prod_sigma`.
-  have hprod : (∏ p : (sigmaSNCData X C).ι, ((sigmaSNCData X C).comp p).comap (Sigma.ι X i)) =
-      ∏ p : Σ j, (C j).ι, ((sigmaSNCData X C).comp p).comap (Sigma.ι X i) :=
+  have hprod : (∏ p : (sigma X C).ι, ((sigma X C).comp p).comap (Sigma.ι X i)) =
+      ∏ p : Σ j, (C j).ι, ((sigma X C).comp p).comap (Sigma.ι X i) :=
     Fintype.prod_equiv (Equiv.refl _) _ _ fun _ ↦ rfl
   rw [hprod, Fintype.prod_sigma, Fintype.prod_eq_single i]
   · exact Finset.prod_congr rfl fun q _ ↦ comap_map_of_isClosedImmersion_comp _ _
   · intro j hij
     refine Finset.prod_eq_one fun q _ ↦ ?_
     rw [one_eq_top]
-    exact comap_comp_sigmaSNCData_of_ne X C hij q
+    exact comap_comp_sigma_of_ne X C hij q
 
-/-- A stratum of `sigmaSNCData` involving a component from another summand restricts to `⊤`. -/
-theorem comap_stratum_sigmaSNCData_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
-    (C : ∀ i, (X i).SNCData) {J : Finset (sigmaSNCData X C).ι} {i : ι}
+/-- A stratum of `sigma` involving a component from another summand restricts to `⊤`. -/
+theorem comap_stratum_sigma_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+    (C : ∀ i, (X i).SNCData) {J : Finset (sigma X C).ι} {i : ι}
     (hi : ∃ p ∈ J, p.1 ≠ i) :
-    ((sigmaSNCData X C).stratum J).comap (Sigma.ι X i) = ⊤ := by
+    ((sigma X C).stratum J).comap (Sigma.ι X i) = ⊤ := by
   obtain ⟨⟨j, q⟩, hp, hji⟩ := hi
   rw [SNCData.stratum_def, ← Finset.sup_eq_iSup]
-  have hcomp : ((sigmaSNCData X C).comp ⟨j, q⟩).comap (Sigma.ι X i) = ⊤ :=
-    comap_comp_sigmaSNCData_of_ne X C hji q
+  have hcomp : ((sigma X C).comp ⟨j, q⟩).comap (Sigma.ι X i) = ⊤ :=
+    comap_comp_sigma_of_ne X C hji q
   exact top_unique (hcomp ▸ comap_mono (Sigma.ι X i) (Finset.le_sup hp))
 
-/-- A stratum of `sigmaSNCData` whose components all lie in one summand restricts to the
+/-- A stratum of `sigma` whose components all lie in one summand restricts to the
 corresponding stratum of that summand. -/
-theorem comap_stratum_sigmaSNCData_of_all_eq {ι : Type u} [Fintype ι]
-    (X : ι → Scheme.{u}) (C : ∀ i, (X i).SNCData) {J : Finset (sigmaSNCData X C).ι}
+theorem comap_stratum_sigma_of_all_eq {ι : Type u} [Fintype ι]
+    (X : ι → Scheme.{u}) (C : ∀ i, (X i).SNCData) {J : Finset (sigma X C).ι}
     (i : ι) (hi : ∀ p ∈ J, p.1 = i) :
-    ((sigmaSNCData X C).stratum J).comap (Sigma.ι X i) =
+    ((sigma X C).stratum J).comap (Sigma.ι X i) =
       (C i).stratum (J.preimage (@Sigma.mk _ (fun j ↦ (C j).ι) i)
         sigma_mk_injective.injOn) := by
   classical
   rw [SNCData.stratum_def, SNCData.stratum_def,
-    (map_gc (Sigma.ι X i)).l_iSup₂ (f := fun p (_ : p ∈ J) ↦ (sigmaSNCData X C).comp p),
+    (map_gc (Sigma.ι X i)).l_iSup₂ (f := fun p (_ : p ∈ J) ↦ (sigma X C).comp p),
     ← Finset.sup_eq_iSup, ← Finset.sup_eq_iSup]
   have himage : ((J.preimage (Sigma.mk i) sigma_mk_injective.injOn).image (Sigma.mk i)) = J := by
     rw [Finset.image_preimage, Finset.filter_true_of_mem]
@@ -677,36 +677,36 @@ theorem comap_stratum_sigmaSNCData_of_all_eq {ι : Type u} [Fintype ι]
   conv_lhs => rw [← himage, Finset.sup_image]
   exact Finset.sup_congr rfl fun q _ ↦ comap_map_of_isClosedImmersion_comp _ _
 
-/-- The support of a stratum of `sigmaSNCData` containing `p` lies in the summand of `p`. -/
-theorem support_stratum_sigmaSNCData_subset_range {ι : Type u} [Fintype ι]
-    (X : ι → Scheme.{u}) (C : ∀ i, (X i).SNCData) {J : Finset (sigmaSNCData X C).ι}
-    {p : (sigmaSNCData X C).ι} (hp : p ∈ J) :
-    (((sigmaSNCData X C).stratum J).support : Set ↥(∐ X)) ⊆ Set.range (Sigma.ι X p.1) := by
-  exact Set.Subset.trans ((sigmaSNCData X C).support_stratum_le_support_comp hp)
+/-- The support of a stratum of `sigma` containing `p` lies in the summand of `p`. -/
+theorem support_stratum_sigma_subset_range {ι : Type u} [Fintype ι]
+    (X : ι → Scheme.{u}) (C : ∀ i, (X i).SNCData) {J : Finset (sigma X C).ι}
+    {p : (sigma X C).ι} (hp : p ∈ J) :
+    (((sigma X C).stratum J).support : Set ↥(∐ X)) ⊆ Set.range (Sigma.ι X p.1) := by
+  exact Set.Subset.trans ((sigma X C).support_stratum_le_support_comp hp)
     (support_map_subset_range_of_isClosedImmersion_comp ((C p.1).comp p.2) (Sigma.ι X p.1))
 
 /-- A nonempty family of components on a coproduct either has empty intersection or cuts out
 a stratum isomorphic via a summand inclusion to the stratum of an equally large nonempty
 family of components on that summand. -/
-theorem stratum_sigmaSNCData_eq_top_or_isIso {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
-    (C : ∀ i, (X i).SNCData) (J : Finset (sigmaSNCData X C).ι) (hJ : J.Nonempty) :
-    (sigmaSNCData X C).stratum J = ⊤ ∨
+theorem stratum_sigma_eq_top_or_isIso {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+    (C : ∀ i, (X i).SNCData) (J : Finset (sigma X C).ι) (hJ : J.Nonempty) :
+    (sigma X C).stratum J = ⊤ ∨
       ∃ (i : ι) (J' : Finset (C i).ι), J'.Nonempty ∧ J'.card = J.card ∧
-        ∃ h : ((sigmaSNCData X C).stratum J).comap (Sigma.ι X i) = (C i).stratum J',
-          IsIso (subschemeMap ((C i).stratum J') ((sigmaSNCData X C).stratum J)
+        ∃ h : ((sigma X C).stratum J).comap (Sigma.ι X i) = (C i).stratum J',
+          IsIso (subschemeMap ((C i).stratum J') ((sigma X C).stratum J)
             (Sigma.ι X i) (le_map_iff_comap_le.mpr h.le)) := by
   classical
-  -- Unfold `(sigmaSNCData X C).ι` to its definitional sigma type `Σ i, (C i).ι`.
-  dsimp only [sigmaSNCData] at J
+  -- Unfold `(sigma X C).ι` to its definitional sigma type `Σ i, (C i).ι`.
+  dsimp only [sigma] at J
   obtain ⟨p₀, hp₀⟩ := hJ
   by_cases hmix : ∃ p ∈ J, p.1 ≠ p₀.1
-  · have htop : (sigmaSNCData X C).stratum J = ⊤ :=
+  · have htop : (sigma X C).stratum J = ⊤ :=
       ext_of_comap_openCover (sigmaOpenCover X) fun i ↦ by
         rw [comap_top]
         by_cases hi : p₀.1 = i
-        · exact comap_stratum_sigmaSNCData_of_ne X C
+        · exact comap_stratum_sigma_of_ne X C
             (let ⟨p, hp, hpi⟩ := hmix; ⟨p, hp, hi ▸ hpi⟩)
-        · exact comap_stratum_sigmaSNCData_of_ne X C ⟨p₀, hp₀, hi⟩
+        · exact comap_stratum_sigma_of_ne X C ⟨p₀, hp₀, hi⟩
     exact Or.inl htop
   · push Not at hmix
     let mk := @Sigma.mk _ (fun j ↦ (C j).ι) p₀.1
@@ -715,25 +715,25 @@ theorem stratum_sigmaSNCData_eq_top_or_isIso {ι : Type u} [Fintype ι] (X : ι 
     have hcard : J'.card = J.card := by
       rw [Finset.card_preimage, Finset.filter_true_of_mem]
       simpa [mk, Set.range_sigmaMk] using hmix
-    let I := (sigmaSNCData X C).stratum J
+    let I := (sigma X C).stratum J
     let I' := (C p₀.1).stratum J'
     have hcomap : I.comap (Sigma.ι X p₀.1) = I' :=
-      comap_stratum_sigmaSNCData_of_all_eq X C p₀.1 hmix
+      comap_stratum_sigma_of_all_eq X C p₀.1 hmix
     let g := subschemeMap I' I (Sigma.ι X p₀.1) (le_map_iff_comap_le.mpr hcomap.le)
     have : IsIso g := I.isIso_subschemeMap_of_comap_eq _ hcomap
-      (support_stratum_sigmaSNCData_subset_range X C hp₀)
+      (support_stratum_sigma_subset_range X C hp₀)
     exact Or.inr ⟨p₀.1, J', hJ', hcard, hcomap, inferInstanceAs (IsIso g)⟩
 
 /-- Transversality is preserved under finite disjoint unions. -/
-theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+theorem isTransverse_sigma {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (hC : ∀ i, (C i).IsTransverse) :
-    (sigmaSNCData X C).IsTransverse := by
+    (sigma X C).IsTransverse := by
   classical
   refine (SNCData.isTransverse_iff _).mpr fun J hJ ↦ ?_
-  rcases stratum_sigmaSNCData_eq_top_or_isIso X C J hJ with htop | ⟨i, J', hJ', hcard, hcomap, hg⟩
-  · have : IsEmpty ((sigmaSNCData X C).stratum J).subscheme := htop ▸ inferInstance
+  rcases stratum_sigma_eq_top_or_isIso X C J hJ with htop | ⟨i, J', hJ', hcard, hcomap, hg⟩
+  · have : IsEmpty ((sigma X C).stratum J).subscheme := htop ▸ inferInstance
     exact ⟨⟨fun y ↦ IsEmpty.elim this y⟩, fun y ↦ IsEmpty.elim this y⟩
-  · let I := (sigmaSNCData X C).stratum J
+  · let I := (sigma X C).stratum J
     let I' := (C i).stratum J'
     let g := subschemeMap I' I (Sigma.ι X i) (le_map_iff_comap_le.mpr hcomap.le)
     obtain ⟨_, hdim⟩ := (SNCData.isTransverse_iff _).mp (hC i) J' hJ'
@@ -782,10 +782,10 @@ theorem isStrictNormalCrossings_sigma {ι : Type*} [Finite ι] (X : ι → Schem
   simp only [isStrictNormalCrossings_iff] at hD'
   choose C hCdiv hCreg hCtrans using hD'
   have hSNC' : D'.IsStrictNormalCrossings := by
-    refine isStrictNormalCrossings_iff.mpr ⟨sigmaSNCData X' C, ?_, ?_,
-      isTransverse_sigmaSNCData X' C hCtrans⟩
+    refine isStrictNormalCrossings_iff.mpr ⟨SNCData.sigma X' C, ?_, ?_,
+      isTransverse_sigma X' C hCtrans⟩
     · exact ext_of_comap_openCover (sigmaOpenCover X') fun j ↦
-        (hCdiv j).trans (comap_divisor_sigmaSNCData X' C j).symm
+        (hCdiv j).trans (comap_divisor_sigma X' C j).symm
     · intro x hx
       obtain ⟨j, y, rfl⟩ := (sigmaOpenCover X').exists_eq x
       have hy : y ∈ (D'.comap (Sigma.ι X' j)).support :=

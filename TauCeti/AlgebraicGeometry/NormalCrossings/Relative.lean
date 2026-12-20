@@ -426,16 +426,16 @@ section Coproduct
 
 /-- Relative transversality is preserved under finite disjoint unions when the ambient
 scheme is smooth over the base. -/
-theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+theorem isRelativeTransverse_sigma {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) {f : (∐ X) ⟶ S} [Smooth f]
     (hC : ∀ i, (C i).IsRelativeTransverse (Sigma.ι X i ≫ f)) :
-    (sigmaSNCData X C).IsRelativeTransverse f := by
+    (sigma X C).IsRelativeTransverse f := by
   intro J hJ
-  rcases stratum_sigmaSNCData_eq_top_or_isIso X C J hJ with htop | ⟨i, J', hJ', hcard, hcomap, hg⟩
-  · have : IsEmpty ((sigmaSNCData X C).stratum J).subscheme := htop ▸ inferInstance
+  rcases stratum_sigma_eq_top_or_isIso X C J hJ with htop | ⟨i, J', hJ', hcard, hcomap, hg⟩
+  · have : IsEmpty ((sigma X C).stratum J).subscheme := htop ▸ inferInstance
     refine (isSmoothOfRelativeCodimension_iff _ _ _).mpr ⟨?_, fun y ↦ IsEmpty.elim this y⟩
     infer_instance
-  · let I := (sigmaSNCData X C).stratum J
+  · let I := (sigma X C).stratum J
     let I' := (C i).stratum J'
     let g := subschemeMap I' I (Sigma.ι X i) (le_map_iff_comap_le.mpr hcomap.le)
     rw [← hcard]
@@ -471,9 +471,9 @@ theorem isRelativeStrictNormalCrossings_sigma {ι : Type*} [Finite ι] (X : ι �
   simp only [isRelativeStrictNormalCrossings_iff] at hD'
   choose _ C hCdiv hCtrans using hD'
   have hSNC' : (D.comap iso.hom).IsRelativeStrictNormalCrossings (iso.hom ≫ f) :=
-    ⟨hsm', sigmaSNCData X' C, ext_of_comap_openCover (sigmaOpenCover X') fun j ↦
-      (hCdiv j).trans (comap_divisor_sigmaSNCData X' C j).symm,
-      isRelativeTransverse_sigmaSNCData X' C hCtrans⟩
+    ⟨hsm', SNCData.sigma X' C, ext_of_comap_openCover (sigmaOpenCover X') fun j ↦
+      (hCdiv j).trans (comap_divisor_sigma X' C j).symm,
+      isRelativeTransverse_sigma X' C hCtrans⟩
   simpa only [← comap_comp, ← Category.assoc, Iso.inv_hom_id, Category.id_comp, comap_id] using
     hSNC'.comap iso.inv
 
