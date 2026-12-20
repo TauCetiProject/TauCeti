@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.Analysis.PDE.GreenFunction.Greenian
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
+import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 
@@ -201,39 +202,25 @@ theorem setLIntegral_ball_greenFunction_ball_le (hn : n ≠ 2) {x z : EuclideanS
           greenFunction_ball hn hx (hsub (mem_closedBall_self hr.le)) hxz]
 
 /-- The integral of the Green function of `B(c, R)` over the ball is bounded uniformly in the
-pole: `|G(x, y)| ≤ |Φ(x - y)| + C` and `‖x - y‖ < 2R`. -/
+pole, since `|G(x, y)| ≤ |Φ(x - y)| + C` with `Φ` locally integrable. -/
 private theorem exists_setLIntegral_greenFunction_ball_le (hn : n ≠ 2) (hn0 : n ≠ 0)
     (c : EuclideanSpace ℝ (Fin n)) (R : ℝ) :
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ x ∈ ball c R, ∫⁻ y in ball c R, greenFunction (ball c R) x y ≤ C := by
   have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn0⟩⟩
   obtain ⟨C₀, hC₀⟩ := exists_abs_rescaledBallGreenKernel_le n c R
-  set f : EuclideanSpace ℝ (Fin n) → ℝ≥0∞ :=
-    (ball 0 (2 * R)).indicator fun w ↦ ENNReal.ofReal (|newtonianKernel n w| + C₀)
-  refine ⟨∫⁻ w, f w, ?_, fun x hx ↦ ?_⟩
-  · rw [lintegral_indicator measurableSet_ball]
-    have hΦ : IntegrableOn (newtonianKernel n) (ball 0 (2 * R)) :=
-      ((locallyIntegrable_newtonianKernel n).integrableOn_isCompact
-        (isCompact_closedBall 0 (2 * R))).mono_set ball_subset_closedBall
-    exact (Integrable.lintegral_lt_top
-      (hΦ.abs.add (integrableOn_const measure_ball_lt_top.ne))).ne
-  have hle : ∀ᵐ y ∂volume.restrict (ball c R), greenFunction (ball c R) x y ≤ f (y - x) := by
-    rw [ae_restrict_iff' measurableSet_ball]
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_singleton x)] with y hyx hy
-    have hxy : x ≠ y := fun h ↦ hyx (h ▸ rfl)
-    have hyx' : y - x ∈ ball (0 : EuclideanSpace ℝ (Fin n)) (2 * R) := by
-      rw [mem_ball_zero_iff]
-      calc ‖y - x‖ ≤ ‖y - c‖ + ‖x - c‖ := norm_sub_le_norm_sub_add_norm_sub y c x |>.trans
-            (by rw [norm_sub_rev c x])
-        _ < 2 * R := by linarith [mem_ball_iff_norm.1 hx, mem_ball_iff_norm.1 hy]
-    simp only [f, indicator_of_mem hyx']
-    rw [greenFunction_ball hn hx hy hxy, ← newtonianKernel_sub_comm]
-    exact ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (hC₀ x hx y hy hxy))
-  calc ∫⁻ y in ball c R, greenFunction (ball c R) x y ≤ ∫⁻ y in ball c R, f (y - x) :=
-        lintegral_mono_ae hle
-    _ ≤ ∫⁻ y, f (y - x) := setLIntegral_le_lintegral _ _
-    _ = ∫⁻ w, f w := by
-        simp_rw [sub_eq_add_neg]
-        exact lintegral_add_right_eq_self f (-x)
+  obtain ⟨R', hR'⟩ := isBounded_ball.subset_closedBall (0 : EuclideanSpace ℝ (Fin n))
+  have hG : ∀ y ∈ ball c R, ∀ x ∈ ball c R, y ≠ x →
+      |rescaledBallGreenKernel n c R x y| ≤ |newtonianKernel n (y - x)| + C₀ :=
+    fun y hy x hx hyx ↦ by simpa only [rescaledBallGreenKernel_comm c R x y] using hC₀ y hy x hx hyx
+  refine ⟨_, (ENNReal.add_lt_top.2 ⟨((locallyIntegrable_newtonianKernel n).integrableOn_isCompact
+      (isCompact_closedBall 0 (2 * R'))).2,
+      ENNReal.mul_lt_top eNorm_lt_top measure_ball_lt_top⟩).ne, fun x hx ↦ le_trans ?_
+    (LocallyIntegrable.setLIntegral_enorm_le_of_abs_le measurableSet_ball hR' hG hx)⟩
+  refine lintegral_mono_ae ?_
+  rw [ae_restrict_iff' measurableSet_ball]
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_singleton x)] with y hyx hy
+  rw [greenFunction_ball hn hx hy fun h ↦ hyx (h ▸ rfl), Real.eNorm_eq_ofReal_abs]
+  exact ENNReal.ofReal_le_ofReal (le_abs_self _)
 
 /-- **Green potentials of a ball are integrable on it.** Outside dimensions zero and two, for a
 measure `ν` finite on `B(c, R)`, `∫_{B(c,R)} ∫_{B(c,R)} G(x, y) dν(y) dx < ⊤`. -/

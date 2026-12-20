@@ -26,8 +26,9 @@ separates the weight error from the kernel translation error. The convergence re
 any filter with a countable basis; the quantitative estimates need no topology on the shift group.
 
 A kernel `G x y` on a bounded set `s` that is dominated by a translation kernel, `|G x y| ≤
-|K (x - y)| + C` with `K` only locally integrable, still integrates against integrable weights:
-`(x, y) ↦ G x y * g y` is integrable on `s × s`
+|K (x - y)| + C` with `K` only locally integrable, has row integrals `∫_s |G(x, y)| dx` bounded
+uniformly in `y ∈ s` (`MeasureTheory.LocallyIntegrable.setLIntegral_enorm_le_of_abs_le`), so it
+still integrates against integrable weights: `(x, y) ↦ G x y * g y` is integrable on `s × s`
 (`MeasureTheory.LocallyIntegrable.integrable_uncurry_mul_of_abs_le`), and the integral operator
 `g ↦ ∫_s G(·, y) g(y) dy` is bounded on `L¹(s)`
 (`MeasureTheory.LocallyIntegrable.exists_eLpNorm_setIntegral_mul_le_of_abs_le`). Green kernels
@@ -276,7 +277,7 @@ variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [
 omit [ProperSpace E] [IsFiniteMeasureOnCompacts μ] in
 /-- The row integrals over a bounded set `s` of a kernel dominated by `|K (x - y)| + C` off the
 diagonal are bounded uniformly in `y ∈ s`. -/
-private theorem setLIntegral_enorm_le_of_abs_le {K : E → ℝ} {s : Set E} (hs : MeasurableSet s)
+theorem setLIntegral_enorm_le_of_abs_le {K : E → ℝ} {s : Set E} (hs : MeasurableSet s)
     {R C : ℝ} (hsR : s ⊆ closedBall 0 R) {G : E → E → ℝ}
     (hG : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → |G x y| ≤ |K (x - y)| + C) {y : E} (hy : y ∈ s) :
     ∫⁻ x in s, ‖G x y‖ₑ ∂μ ≤ (∫⁻ w in closedBall 0 (2 * R), ‖K w‖ₑ ∂μ) + ‖C‖ₑ * μ s := by
