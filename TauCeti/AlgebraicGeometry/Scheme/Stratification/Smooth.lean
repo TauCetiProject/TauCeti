@@ -97,6 +97,7 @@ theorem reducedNonsmoothRemainder_le (S : Closeds X) : f.reducedNonsmoothRemaind
   exact (Scheme.IdealSheafData.range_subschemeι _).le ⟨x, rfl⟩
 
 /-- The smooth stratum is exactly the difference between a support and its remainder. -/
+@[simp]
 theorem range_smoothStratumι (S : Closeds X) :
     Set.range (f.smoothStratumι S) = (S : Set X) \ (f.reducedNonsmoothRemainder S : Set X) := by
   let I := Scheme.IdealSheafData.vanishingIdeal S
