@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
-import Mathlib.Tactic.Module
+public import TauCeti.LinearAlgebra.Complex.LinearPart
 
 /-!
 # The antilinear part of a covariant derivative
@@ -18,9 +18,11 @@ of the covariant derivative of a section `α` is
 
 `∂bar_∇ α = (∇α + J ∇α ∘ j) / 2`
 
-(`CovariantDerivative.covariantDBar`). Where `J² = -1` it is antilinear,
-`∂bar_∇ α (j v) = -J ∂bar_∇ α (v)` (`CovariantDerivative.covariantDBar_apply_apply`). No
-integrability of `j`, no compatibility of `∇` with `J` and no metric are assumed.
+(`CovariantDerivative.covariantDBar`), pointwise the complex-antilinear part
+`TauCeti.complexAntilinearPart` of `∇α` (`CovariantDerivative.toLinearMap_covariantDBar`).
+Where `J² = -1` it is antilinear, `∂bar_∇ α (j v) = -J ∂bar_∇ α (v)`
+(`CovariantDerivative.covariantDBar_apply_apply`). No integrability of `j`, no compatibility of
+`∇` with `J` and no metric are assumed.
 -/
 
 public section
@@ -53,12 +55,22 @@ theorem covariantDBar_apply (α : Π x : M, V x) (x : M) (v : TangentSpace I x) 
     cov.covariantDBar J j α x v = (2⁻¹ : ℝ) • (cov α x v + J x (cov α x (j x v))) := by
   simp [covariantDBar]
 
+/-- Pointwise, `∂bar_∇ α` is the complex-antilinear part `TauCeti.complexAntilinearPart` of
+`∇α` for `j` and `J`. -/
+theorem toLinearMap_covariantDBar (α : Π x : M, V x) (x : M) :
+    (cov.covariantDBar J j α x).toLinearMap = TauCeti.complexAntilinearPart
+      (j.toEndomorphism x).toLinearMap (J x).toLinearMap (cov α x).toLinearMap := by
+  ext v
+  simp [covariantDBar_apply, TauCeti.complexAntilinearPart_apply]
+
 /-- `∂bar_∇ α` is antilinear: `∂bar_∇ α (j v) = -J ∂bar_∇ α (v)`. -/
 theorem covariantDBar_apply_apply (α : Π x : M, V x) {x : M} (hJ : ∀ a, J x (J x a) = -a)
     (v : TangentSpace I x) :
     cov.covariantDBar J j α x (j x v) = -J x (cov.covariantDBar J j α x v) := by
-  have hj : j x (j x v) = -v := by simp
-  simp only [covariantDBar_apply, hj, map_neg, map_smul, map_add, hJ]
-  module
+  have h := TauCeti.isComplexAntilinear_complexAntilinearPart
+    (j.almostComplexStructureAt x).square_neg (J' := (J x).toLinearMap) (LinearMap.ext hJ)
+    (cov α x).toLinearMap
+  rw [j.almostComplexStructureAt_toLinearMap, ← toLinearMap_covariantDBar] at h
+  exact h.apply v
 
 end CovariantDerivative
