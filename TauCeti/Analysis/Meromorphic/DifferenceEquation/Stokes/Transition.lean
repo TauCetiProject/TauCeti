@@ -118,15 +118,6 @@ end Transition
 
 namespace HasSlopePoleBound
 
-theorem stokesTransition_self (hF : HasSlopePoleBound q μ c F) {z : ℂ}
-    (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)) : stokesTransition F F z = 1 :=
-  TauCeti.stokesTransition_self (hF.blockUnitriangular hz).isUnit_det.ne_zero
-
-theorem stokesTransition_inv (hF : HasSlopePoleBound q μ c F) {z : ℂ}
-    (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)) (G : ℂ → Matrix ι ι ℂ) :
-    (stokesTransition F G z)⁻¹ = stokesTransition G F z :=
-  TauCeti.stokesTransition_inv (hF.blockUnitriangular hz).isUnit_det.ne_zero G
-
 /-- The transition between two pole-bounded gauges is block upper unitriangular on the overlap. -/
 theorem blockUnitriangular_stokesTransition (hF : HasSlopePoleBound q μ c F)
     (hG : HasSlopePoleBound q μ d G) {z : ℂ}
@@ -155,15 +146,6 @@ theorem stokesTransition_mul_eq_mul_stokesTransition (hF : HasSlopePoleBound q �
   have hqz := (mul_mem_admissibleDomain_iff (Units.ne_zero q) (Units.ne_zero c)).mpr hz
   exact TauCeti.stokesTransition_mul_eq_mul_stokesTransition hf hg
     (hF.blockUnitriangular hz).isUnit_det (hF.blockUnitriangular hqz).isUnit_det
-
-/-- The transitions satisfy the cocycle identity on the domain of the middle gauge. -/
-theorem stokesTransition_cocycle (hG : HasSlopePoleBound q μ d G)
-    (F H : ℂ → Matrix ι ι ℂ) :
-    Set.EqOn (fun z ↦ stokesTransition F G z * stokesTransition G H z)
-      (stokesTransition F H)
-      (admissibleDomain (q : ℂ) (d : ℂ)) := by
-  intro z hz
-  exact stokesTransition_mul_stokesTransition (hG.blockUnitriangular hz).isUnit_det.ne_zero F H
 
 end HasSlopePoleBound
 
