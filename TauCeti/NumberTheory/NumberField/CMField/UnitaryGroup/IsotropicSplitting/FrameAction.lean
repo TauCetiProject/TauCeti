@@ -36,7 +36,7 @@ write
   on `l`.
 * `Matrix.CompleteSplitting.radicalElement_smul_kVec`,
   `Matrix.CompleteSplitting.radicalElement_smul_lVec`: the action of `n(ν)` on the two frames.
-* `Matrix.CompleteSplitting.radicalElement_mul`: `n(ν) n(ν') = n(ν + ν')`.
+* `Matrix.CompleteSplitting.radicalElement_add`: `n(ν + ν') = n(ν) n(ν')`.
 * `Matrix.CompleteSplitting.dyadicLevi_add`: `a_{x + y} = a_x a_y`.
 
 ## Provenance
@@ -101,11 +101,12 @@ theorem radicalElement_def (ν : Matrix p p (InfiniteAdeleRing E) × Matrix p p 
 theorem radicalElement_zero : P.radicalElement hj 0 = 1 :=
   (P.copy rfl gram_standard).adelicUnipotent_zero_zero hj
 
-/-- `n(ν) n(ν') = n(ν + ν')`. -/
-theorem radicalElement_mul (ν ν' : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
-    P.radicalElement hj ν * P.radicalElement hj ν' = P.radicalElement hj (ν + ν') := by
-  simp [radicalElement_def, IsotropicSplitting.adelicUnipotent_mul_adelicUnipotent]
-  rfl
+/-- `n(ν + ν') = n(ν) n(ν')`. -/
+theorem radicalElement_add (ν ν' : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    P.radicalElement hj (ν + ν') = P.radicalElement hj ν * P.radicalElement hj ν' := by
+  rw [radicalElement_def, radicalElement_def, radicalElement_def,
+    IsotropicSplitting.adelicUnipotent_mul_adelicUnipotent]
+  simp [← Prod.mk_add_mk]
 
 /-- The element `a_x = m(δ_x, 1)` of a complete splitting `P`, for `x ∈ ℤ^p`: the Levi element of
 the dyadic diagonal `δ_x`, with entries `2 ^ x_i` at every infinite place and `1` at every finite
