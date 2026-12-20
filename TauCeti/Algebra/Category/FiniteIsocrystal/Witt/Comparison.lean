@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.WittVector.Isocrystal
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
+public import TauCeti.RingTheory.Isocrystal.Equiv
 
 /-!
 # Finite isocrystals and Mathlib's `WittVector.Isocrystal`
@@ -18,6 +19,8 @@ underlying ring homomorphism is the Witt vector Frobenius `φ(p, k)`. A finite-d
 isomorphisms of the two notions agree.
 
 ## Main definitions
+
+* `TauCeti.FiniteIsocrystal.toWitt` forgets finiteness and retains the Frobenius.
 
 * `TauCeti.FiniteIsocrystal.ofWitt`: a finite-dimensional `WittVector.Isocrystal` as a finite
   isocrystal over `(K(p, k), σ)`.
@@ -54,6 +57,20 @@ variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [IsDomain k] [CharP k
   {V V' : Type u} [AddCommGroup V] [WittVector.Isocrystal p k V] [Module.Finite K(p, k) V]
   [AddCommGroup V'] [WittVector.Isocrystal p k V'] [Module.Finite K(p, k) V']
 
+/-- The Witt isocrystal structure on the underlying space of a finite isocrystal. -/
+noncomputable abbrev toWitt (D : FiniteIsocrystal.{u} σ) : WittVector.Isocrystal p k D where
+  frob := LinearEquiv.ofBijective
+    { toFun := D.frobenius
+      map_add' := map_add D.frobenius
+      map_smul' := fun c x => by rw [map_smulₛₗ, ← hσ] }
+    D.frobenius_bijective
+
+/-- The Frobenius of the forgotten Witt isocrystal is the original Frobenius. -/
+@[simp]
+theorem toWitt_frobenius (D : FiniteIsocrystal.{u} σ) (x : D) :
+    letI := toWitt σ hσ D
+    Φ(p, k) x = D.frobenius x := (rfl)
+
 variable (V) in
 /-- A finite-dimensional `WittVector.Isocrystal` is a finite isocrystal over `(K(p, k), σ)` when
 `σ` has underlying ring homomorphism `φ(p, k)`. -/
@@ -70,6 +87,24 @@ noncomputable abbrev ofWitt : FiniteIsocrystal.{u} σ :=
 @[simp]
 theorem ofWitt_frobenius (x : V) :
     (ofWitt σ hσ V).frobenius x = Φ(p, k) x := (rfl)
+
+/-- A morphism of finite isocrystals induces a morphism of their underlying Witt isocrystals. -/
+def toWittHomOfFinite {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D') :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    D →ᶠⁱ[p, k] D' := by
+  letI := toWitt σ hσ D
+  letI := toWitt σ hσ D'
+  exact ⟨f.hom, fun x => (f.hom_frobenius x).symm⟩
+
+/-- Forgetting finiteness and restoring it recovers the original finite isocrystal. -/
+noncomputable def ofWittToWittIso (D : FiniteIsocrystal.{u} σ) :
+    letI := toWitt σ hσ D
+    letI : Module.Finite K(p, k) D := D.finite
+    ofWitt σ hσ D ≅ D := by
+  letI := toWitt σ hσ D
+  letI : Module.Finite K(p, k) D := D.finite
+  exact isoMk (LinearEquiv.refl _ _) (fun _ => rfl)
 
 /-- A morphism of `WittVector.Isocrystal`s is a morphism of the associated finite isocrystals. -/
 noncomputable def ofWittHom (f : V →ᶠⁱ[p, k] V') : ofWitt σ hσ V ⟶ ofWitt σ hσ V' :=
@@ -112,11 +147,8 @@ noncomputable def ofWittIso (e : V ≃ᶠⁱ[p, k] V') : ofWitt σ hσ V ≅ ofW
 /-- An isomorphism of the finite isocrystals associated to `WittVector.Isocrystal`s is an
 isomorphism of `WittVector.Isocrystal`s. -/
 noncomputable def toWittEquiv (i : ofWitt σ hσ V ≅ ofWitt σ hσ V') : V ≃ᶠⁱ[p, k] V' where
-  toLinearEquiv := LinearEquiv.ofBijective i.hom.hom
-    ((FiniteIsocrystal.isIso_iff_bijective i.hom).mp i.isIso_hom)
-  frob_equivariant x := by
-    simp only [LinearEquiv.ofBijective_apply]
-    exact (i.hom.hom_frobenius x).symm
+  toLinearEquiv := ((forget₂ (FiniteIsocrystal σ) (ModuleCat K(p, k))).mapIso i).toLinearEquiv
+  frob_equivariant x := (i.hom.hom_frobenius x).symm
 
 @[simp]
 theorem hom_hom_ofWittIso (e : V ≃ᶠⁱ[p, k] V') :
@@ -124,22 +156,24 @@ theorem hom_hom_ofWittIso (e : V ≃ᶠⁱ[p, k] V') :
   simp [ofWittIso]
 
 @[simp]
-theorem inv_hom_ofWittIso (e : V ≃ᶠⁱ[p, k] V') :
+theorem hom_inv_ofWittIso (e : V ≃ᶠⁱ[p, k] V') :
     (ofWittIso σ hσ e).inv.hom = e.toLinearEquiv.symm.toLinearMap := by
   simp [ofWittIso]
 
 @[simp]
 theorem toLinearEquiv_toWittEquiv_apply (i : ofWitt σ hσ V ≅ ofWitt σ hσ V') (x : V) :
     (toWittEquiv σ hσ i).toLinearEquiv x = i.hom.hom x := by
-  simp [toWittEquiv]
+  rfl
+
+@[simp]
+theorem toLinearEquiv_symm_toWittEquiv_apply (i : ofWitt σ hσ V ≅ ofWitt σ hσ V') (y : V') :
+    (toWittEquiv σ hσ i).toLinearEquiv.symm y = i.inv.hom y := (rfl)
 
 @[simp]
 theorem toWittEquiv_ofWittIso (e : V ≃ᶠⁱ[p, k] V') :
     toWittEquiv σ hσ (ofWittIso σ hσ e) = e := by
-  obtain ⟨e, he⟩ := e
-  simp only [toWittEquiv]
-  congr 1
-  ext x
+  apply WittVector.IsocrystalEquiv.ext
+  intro x
   simp [ofWittIso]
 
 @[simp]
