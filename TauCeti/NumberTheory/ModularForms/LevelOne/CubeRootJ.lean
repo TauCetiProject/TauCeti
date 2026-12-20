@@ -347,7 +347,9 @@ theorem hasSum_cubeRootJCoeff (τ : ℍ) :
     HasSum (fun n : ℕ ↦ (cubeRootJCoeff n : ℂ) * qParam 1 τ ^ n)
       (E₄ τ * TauCeti.partitionGenFun (qParam 1 τ) ^ 8) := by
   have hq : ‖qParam 1 (τ : ℂ)‖ < 1 := by simpa using norm_qParam_lt_one 1 τ
-  have he := summable_norm_coeff_qExpansion_E₄_smul_pow hq
+  have he := (hasSum_qExpansion_of_norm_lt one_pos
+    (SlashInvariantFormClass.periodic_comp_ofComplex E₄ one_mem_strictPeriods_SL)
+    (ModularFormClass.holo E₄) (ModularFormClass.bdd_at_infty E₄) hq).summable.norm
   have hp := TauCeti.summable_norm_coeff_partCountGenFun_smul_pow hq
   have hE : (qExpansion 1 E₄).evalAt (qParam 1 τ) = E₄ τ := by
     have h₁ := hasSum_evalAt_of_summable_norm he
