@@ -198,8 +198,8 @@ theorem norm_sub_sectionChartSobolevExtension_le_of_forall_sum_tmul
     ← map_sum, ← map_sum,
     sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hQ hψ₀ hρψ₀ le_rfl, ← map_sub,
     LinearMap.norm_toRangeClosure, LinearMap.norm_toRangeClosure]
-  exact hest (fun p ↦ by simp only [ContMDiffSection.coe_sum, Finset.sum_apply, hσ])
-    (ContMDiffSection.sum_prodEuclideanChartedSpace_externalTensorComplex_apply _ _)
+  exact hest (s := s) (u := u)
+    (fun p ↦ by simp only [ContMDiffSection.coe_sum, Finset.sum_apply, hσ]) (fun p ↦ by simp)
 
 end OpNorm
 
