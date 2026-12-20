@@ -19,6 +19,7 @@ So integrality of a finite adele splits into three parts: away from `A ∪ conj 
 
 ## Main results
 
+* `TauCeti.ReadsAt.comp_star`: if `π` reads `A`, then `π ∘ conj` reads `conj⁻¹ A`.
 * `TauCeti.ReadsAt.mem_integralAdeles_iff`: a finite adele `z` is integral exactly when it is
   integral outside `A ∪ conj A`, and `π (star z)` and `π z` lie in `O`.
 
@@ -57,6 +58,19 @@ theorem mem_integralAdeles_iff (h : ReadsAt O A π) (z : 𝔸ᶠ[E]) :
   by_cases hv : v ∈ A ∪ conjPlace ⁻¹' A
   · exact hv.elim (h_on v) (h_conj v)
   · exact h_off v hv
+
+/-- If `π` reads `A`, then `x ↦ π (conj x)` reads the conjugate places `conj⁻¹ A`, with the
+conjugate section `y ↦ conj (σ y)`. -/
+theorem comp_star (h : ReadsAt O A π) :
+    ReadsAt O (conjPlace ⁻¹' A) (π.comp (starRingEnd 𝔸ᶠ[E])) where
+  mem_iff x := by
+    rw [RingHom.comp_apply, starRingEnd_apply, h.mem_iff, ← IsCMField.star_mem_integralAdeles_iff,
+      star_mul, star_star, star_indicatorOne, mul_comm]
+  continuous := h.continuous.comp continuous_star
+  exists_section := ⟨(starAddEquiv (R := 𝔸ᶠ[E])).toAddMonoidHom.comp h.lift,
+    continuous_star.comp h.continuous_lift,
+    fun y ↦ by simp [starRingEnd_apply],
+    fun x ↦ by simp [starRingEnd_apply, mul_comm]⟩
 
 end ReadsAt
 
