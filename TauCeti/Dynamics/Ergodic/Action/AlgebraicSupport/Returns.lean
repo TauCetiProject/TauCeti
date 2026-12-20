@@ -28,11 +28,11 @@ public section
 open TauCeti Filter MeasureTheory Set MulAction
 open scoped Topology
 
-namespace TauCeti
+namespace TauCeti.IsMinimalAlgebraicSupport
 
 variable {G X ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [SecondCountableTopology G] [MulAction G X] [MeasurableSpace X]
-  {x : X} {c : G → ι → ℝ} {H : Subgroup G} {ν : Measure X}
+  {R : Type*} [CommSemiring R] {x : X} {c : G → ι → R} {H : Subgroup G} {ν : Measure X}
   (hM : IsMinimalAlgebraicSupport c x ν (H : Set G)) (ha : HasAlgebraicTranslates c)
   (hs : ν (orbit H x)ᶜ = 0)
 
@@ -50,7 +50,7 @@ theorem exists_dense_returns {Q : Set X} (hq : ν Q ≠ 0) :
     intro hn
     apply hq
     apply measure_eq_zero_iff_ae_notMem.mpr
-    filter_upwards [show ∀ᵐ z ∂ν, z ∈ orbit H x from hs,
+    filter_upwards [mem_ae_iff.mpr hs,
       measure_eq_zero_iff_ae_notMem.mp hn] with _ hz hx'
     obtain ⟨b, rfl⟩ := hz
     exact fun h ↦ hx' ⟨b.val, ⟨b.property, h⟩, (Subgroup.smul_def b x).symm⟩
@@ -88,4 +88,4 @@ theorem exists_returns_tendsto_one_notMem {Q : Set X} (hq : ν Q ≠ 0) {S : Set
   choose g hg hV h' using fun n ↦ h (V n) (hv.mem n) S hS hn
   exact ⟨y, hy, g, hv.tendsto hV, fun n ↦ ⟨hg n, h' n⟩⟩
 
-end TauCeti
+end TauCeti.IsMinimalAlgebraicSupport

@@ -24,13 +24,3 @@ instance continuousSMul_orbit {M X : Type*} [Monoid M] [TopologicalSpace M]
     fun {_ _} ↦ orbit.coe_smul
 
 end MulAction
-
-namespace TauCeti
-
-/-- Each orbit map of a continuous action is continuous. -/
-theorem continuous_smul_const {G X : Type*} [SMul G X] [TopologicalSpace G]
-    [TopologicalSpace X] [ContinuousSMul G X] (x : X) :
-    Continuous (fun g : G ↦ g • x) :=
-  continuous_id.smul continuous_const
-
-end TauCeti

@@ -15,7 +15,8 @@ import Mathlib.Topology.Algebra.MvPolynomial
 /-!
 # Polynomial recurrence gives algebraic symmetries
 
-Suppose `u(tᵢ) m γᵢ → m` and right translation by each `γᵢ⁻¹` maps the
+Suppose the coordinate map is continuous, `tᵢ → ∞` and `u(tᵢ) m γᵢ → m`.
+Assume that right translation by each `γᵢ⁻¹` maps the
 algebraic set `M` into itself. If the flow has polynomial translates, then
 right translation by `m⁻¹ u(s) m` maps `M` into itself for every `s`.
 
@@ -34,7 +35,8 @@ open scoped Topology Polynomial
 variable {G ι J : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {c : G → ι → ℝ} {u : AddChar ℝ G} {M : Set G} {m : G} {l : Filter J} [l.NeBot]
 
-/-- Under the recurrence hypothesis, right translation by `m⁻¹ * u s * m` maps
+/-- For continuous coordinates and returns at times tending to infinity,
+right translation by `m⁻¹ * u s * m` maps
 the algebraic set `M` into itself at every time `s`. -/
 theorem TauCeti.IsAlgebraicSet.mul_mem_of_return
     (hM : IsAlgebraicSet c M) (hc : Continuous c)

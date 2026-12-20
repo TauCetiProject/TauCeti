@@ -8,7 +8,6 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.Basic
 public import TauCeti.MeasureTheory.Group.Action.Overlap
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.LocallyClosed
-import TauCeti.Topology.Algebra.MulAction.Basic
 public import TauCeti.MeasureTheory.Measure.Support.Projected
 import TauCeti.Topology.Algebra.GroupAction.Covering
 import Mathlib.Algebra.Pointwise.Stabilizer
@@ -18,9 +17,8 @@ import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet
 /-!
 # Left invariance of minimal supports
 
-Inside an injective orbit chart, small translates of a positive piece
-overlap it in positive measure. Minimality extends this overlap to
-the entire algebraic set. The stabilizer is therefore open.
+Each element of a connected subgroup `U` that preserves the measure maps
+the minimal algebraic support into itself by left multiplication.
 
 ## References
 
@@ -50,7 +48,7 @@ include hM ha hc
 /-- Small elements of the acting group preserve the minimal support. -/
 private theorem eventually_mapsTo : ∀ᶠ u : U in 𝓝 1, MapsTo (fun y ↦ u.val * y) M M := by
   let π : G → X := fun g ↦ g • x
-  have hπ : Continuous π := TauCeti.continuous_smul_const x
+  have hπ : Continuous π := continuous_id.smul continuous_const
   obtain ⟨a, h⟩ :=
     essentialLifts_nonempty π ν M (HereditarilyLindelofSpace.isLindelof _) hM.measure_ne_zero
   obtain ⟨W, hw, hi⟩ := isLocallyInjective_iff_nhds.mp
@@ -80,20 +78,23 @@ private theorem eventually_mapsTo : ∀ᶠ u : U in 𝓝 1, MapsTo (fun y ↦ u.
     exact ⟨b, ⟨hb, show u.val * b * 1 ∈ M by rw [mul_one, ← he]; exact hz⟩, rfl⟩
   simpa only [mul_one] using hM.mapsTo_of_measure_ne_zero ha u.val 1 hr
 
+variable {U} in
 /-- Every element of the connected group `U` preserves the minimal support
 by left multiplication. -/
-theorem mul_mem [ConnectedSpace U] {u : G} (hu : u ∈ U) {a : G} (ha' : a ∈ M) : u * a ∈ M := by
+theorem mul_mem_of_mem_subgroup [ConnectedSpace U] {u : G} (hu : u ∈ U)
+    {a : G} (ha' : a ∈ M) : u * a ∈ M := by
   let H := stabilizer U M
   have he := hM.eventually_mapsTo ha hc U
   have hh : (H : Set U) ∈ 𝓝 (1 : U) := by
     filter_upwards [he, (continuous_inv.tendsto (1 : U)).eventually (by simpa using he)]
       with v hv hv'
-    refine mem_stabilizer_set.mpr fun b ↦ ⟨fun hb ↦ ?_, fun hb ↦ hv hb⟩
+    refine SetLike.mem_coe.mpr <| mem_stabilizer_set.mpr fun b ↦ ⟨fun hb ↦ ?_, fun hb ↦ hv hb⟩
     simpa using (show v.val⁻¹ * (v.val * b) ∈ M from hv' hb)
   have ho := H.isOpen_of_mem_nhds hh
   have hall : (H : Set U) = univ := IsClopen.eq_univ ⟨H.isClosed_of_isOpen ho, ho⟩
     ⟨1, H.one_mem⟩
-  have hmem : (⟨u, hu⟩ : U) ∈ H := show _ ∈ (H : Set U) by rw [hall]; trivial
+  have hmem : (⟨u, hu⟩ : U) ∈ H :=
+    SetLike.mem_coe.mp (hall.symm ▸ mem_univ _)
   exact (mem_stabilizer_set.mp hmem a).mpr ha'
 
 end IsMinimalAlgebraicSupport

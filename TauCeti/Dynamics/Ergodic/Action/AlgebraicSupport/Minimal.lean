@@ -12,7 +12,6 @@ public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
-import TauCeti.Topology.Algebra.MulAction.Basic
 import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet
 
 /-!
@@ -20,7 +19,7 @@ import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet
 
 Every positive algebraic set contains a coset of a subgroup containing
 the acting group. One orbit of the identity component carries the entire
-probability. No proper algebraic subset of the subgroup has positive
+finite measure. No proper algebraic subset of the subgroup has positive
 projected measure at the new base point.
 
 ## References
@@ -41,7 +40,7 @@ variable {G X ι : Type*} [Group G] [MulAction G X] [MeasurableSpace X]
 variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [T2Space X]
   [BorelSpace X] [ContinuousSMul G X]
   [Fintype ι] [DecidableEq ι] {ρ : G →* Matrix.GeneralLinearGroup ι ℝ}
-  (hρ : IsClosedEmbedding ρ) {ν : Measure X} [IsProbabilityMeasure ν]
+  (hρ : IsClosedEmbedding ρ) {ν : Measure X} [IsFiniteMeasure ν]
   [ν.InnerRegularCompactLTTop] {U : Subgroup G} [ErgodicSMul U X ν]
   (hU : GeneratedByFlows U (fun g ↦ IsNilpotent ((ρ g).val - 1)))
 
@@ -90,7 +89,7 @@ theorem exists_subgroup_isMinimalAlgebraicSupport_of_generatedByFlows {x : X}
   have : SigmaCompactSpace H := (hH.isClosed hc).sigmaCompactSpace
   obtain ⟨_, ⟨b, rfl⟩, hall⟩ :=
     exists_mem_orbit_measure_compl_orbit_ambientConnectedComponentOfOne_eq_zero hle
-      (fun z ↦ TauCeti.continuous_smul_const z) hpos
+      (fun _ ↦ continuous_id.smul continuous_const) hpos
   refine ⟨H, b.val * a, hle, Subgroup.le_ambientConnectedComponentOfOne hle,
     hH.isClosed hc, ?_, ?_, ?_⟩
   · intro k hk

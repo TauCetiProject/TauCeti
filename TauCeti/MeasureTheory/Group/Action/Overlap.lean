@@ -11,8 +11,9 @@ public import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 /-!
 # Overlap with small translates
 
-In a continuous action preserving a finite inner regular measure, a
-positive set and each sufficiently small translate have positive overlap.
+For a continuous action on an R₁ space that preserves a locally finite,
+inner regular measure, each null measurable set of positive finite measure
+overlaps all sufficiently small translates in positive measure.
 -/
 
 public section
@@ -43,6 +44,8 @@ theorem eventually_measure_inter_preimage_ne_zero
   apply hg.not_ge
   apply measure_mono_ae
   filter_upwards [measure_eq_zero_iff_ae_notMem.mp he] with x hx hxS
-  exact Or.inr ⟨show (1 : G) • x ∈ S by rwa [one_smul], fun h ↦ hx ⟨hxS, h⟩⟩
+  simp only [F, Set.mem_symmDiff, Set.mem_preimage, ContinuousMap.curry_apply,
+    ContinuousMap.coe_mk, one_smul]
+  exact Or.inr ⟨hxS, fun h ↦ hx ⟨hxS, h⟩⟩
 
 end MeasureTheory

@@ -59,11 +59,6 @@ theorem locallyFinite_singleton [IsTopologicalGroup G] :
   exact inv_mul_eq_one.mp (hsep _ (Γ.mul_mem (Γ.inv_mem a.property) b.property)
     ⟨x⁻¹ * b, ⟨x⁻¹ * a, ha, by simp [mul_assoc]⟩, hb⟩)
 
-/-- A discrete subgroup of a second countable group is countable. -/
-theorem countable_of_secondCountableTopology [SecondCountableTopology G] : Countable Γ := by
-  have : SecondCountableTopology Γ := inferInstanceAs (SecondCountableTopology (Γ : Set G))
-  exact countable_of_Lindelof_of_discrete
-
 /-- A discrete subgroup of a σ-compact `T₁` topological group is countable. -/
 theorem countable_of_discreteTopology [IsTopologicalGroup G] [SigmaCompactSpace G] [T1Space G] :
     Countable Γ :=

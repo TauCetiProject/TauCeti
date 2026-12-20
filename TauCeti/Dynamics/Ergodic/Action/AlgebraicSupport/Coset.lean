@@ -61,7 +61,7 @@ theorem exists_subgroup [Finite ι] :
       one_mem' := h1
       mul_mem' := fun hg hk ↦ hmul _ hg _ hk
       inv_mem' := fun hg ↦ hs.inv_mem ha h1 hmul hg }
-  refine ⟨H, a, fun g hg ↦ hM.mul_mem ha hc U hg ham, hs, fun _ ↦ Iff.rfl, ?_⟩
+  refine ⟨H, a, fun g hg ↦ hM.mul_mem_of_mem_subgroup ha hc hg ham, hs, fun _ ↦ Iff.rfl, ?_⟩
   exact (Set.image_preimage_eq M (mul_right_surjective a)).symm
 
 end IsMinimalAlgebraicSupport
