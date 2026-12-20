@@ -43,11 +43,11 @@ of `lc(q) g` by `|lc(f)| 2^(deg f) ‖f‖₂`.
 * `Polynomial.C_dvd_balancedMod_sub`: it is congruent to `f` modulo `M`.
 * `Polynomial.balancedMod_eq_of_dvd_sub`: if `a ≡ b mod M` and `2 |bᵢ| < M` for all `i`, then
   `balancedMod M a = b`.
-* `Polynomial.abs_leadingCoeff_mul_coeff_le`: for `f = g q ≠ 0` in `ℤ[X]`, the coefficients of
+* `Polynomial.abs_leadingCoeff_mul_coeff_le_of_eq_mul`: for `f = g q` in `ℤ[X]`, the coefficients of
   `lc(q) g` are at most `|lc(f)| 2^(deg f) ‖f‖₂` in absolute value.
 * `Polynomial.exists_finset_map_eq_C_mul_prod`: modulo `p`, a divisor `g` of `f` is `lc(g)`
   times the product of a subset of the factors.
-* `Polynomial.exists_finset_C_pow_dvd`: `lc(f) ∏_{i ∈ S} uᵢ ≡ lc(q) g mod p^l` for that subset.
+* `Polynomial.exists_finset_C_pow_dvd_sub`: `lc(f) ∏_{i ∈ S} uᵢ ≡ lc(q) g mod p^l` for that subset.
 * `Polynomial.exists_finset_associated_primPart_balancedMod`: Zassenhaus recombination.
 
 ## References
@@ -130,7 +130,7 @@ theorem balancedMod_eq_of_dvd_sub {M : ℕ} {a b : ℤ[X]} (hab : C (M : ℤ) �
 /-- **Coefficient bound for the factors**: if `f = g q` in `ℤ[X]`, every coefficient of
 `lc(q) g` is at most `|lc(f)| 2^(deg f) ‖f‖₂` in absolute value, where `‖f‖₂` is the Euclidean
 norm of the coefficient vector of `f`. For `f = 0` both sides are `0`. -/
-theorem abs_leadingCoeff_mul_coeff_le {f g q : ℤ[X]} (hfgq : f = g * q) (i : ℕ) :
+theorem abs_leadingCoeff_mul_coeff_le_of_eq_mul {f g q : ℤ[X]} (hfgq : f = g * q) (i : ℕ) :
     |(q.leadingCoeff : ℝ) * g.coeff i| ≤
       |(f.leadingCoeff : ℝ)| * (2 ^ f.natDegree * √(∑ i ∈ f.support, ‖f.coeff i‖ ^ 2)) := by
   rcases eq_or_ne f 0 with hf0 | hf0
@@ -142,11 +142,7 @@ theorem abs_leadingCoeff_mul_coeff_le {f g q : ℤ[X]} (hfgq : f = g * q) (i : �
     refine le_mul_of_one_le_left (abs_nonneg _) ?_
     rw [← Int.cast_abs]
     exact_mod_cast Int.one_le_abs (leadingCoeff_ne_zero.mpr hg0)
-  have hgi : |(g.coeff i : ℝ)| ≤ 2 ^ f.natDegree * √(∑ i ∈ f.support, ‖f.coeff i‖ ^ 2) := by
-    rw [← Int.norm_eq_abs]
-    refine (g.le_supNorm i).trans ((supNorm_le_two_pow_mul_supNorm_of_dvd ⟨q, hfgq⟩ hf0).trans ?_)
-    gcongr
-    exact Real.le_sqrt_of_sq_le (sq_supNorm_le_sum_sq_norm_coeff f)
+  have hgi := abs_coeff_le_two_pow_mul_sqrt_sum_sq_of_dvd (g := g) ⟨q, hfgq⟩ hf0 i
   rw [abs_mul]
   exact mul_le_mul hlc hgi (abs_nonneg _) (abs_nonneg _)
 
@@ -166,9 +162,8 @@ theorem exists_finset_map_eq_C_mul_prod {p : ℕ} [Fact p.Prime] {f g : ℤ[X]} 
   set π := Int.castRingHom (ZMod p)
   have hπ {a : ℤ} : π a = 0 ↔ (p : ℤ) ∣ a := ZMod.intCast_zmod_eq_zero_iff_dvd a p
   have hF : f.map π = C (π f.leadingCoeff) * ∏ i, (u i).map π := by
-    rw [← sub_eq_zero, ← Polynomial.map_prod, ← map_C, ← Polynomial.map_mul, ← Polynomial.map_sub,
-      map_intCastRingHom_zmod_eq_zero_iff, ← C_eq_natCast]
-    exact hfac
+    simpa only [Polynomial.map_mul, map_C, Polynomial.map_prod] using
+      C_natCast_dvd_sub_iff_map_zmod_eq.mp hfac
   obtain ⟨S, -, hS⟩ := exists_subset_eq_C_mul_prod_of_dvd (T := Finset.univ)
     (fun h ↦ hlc (hπ.mp h)) (fun i _ ↦ (hmon i).map π) (fun i _ ↦ hirr i)
     (hF ▸ Polynomial.map_dvd π hgf)
@@ -181,7 +176,7 @@ theorem exists_finset_map_eq_C_mul_prod {p : ℕ} [Fact p.Prime] {f g : ℤ[X]} 
 `f ≡ lc(f) ∏ᵢ uᵢ mod p^l` with monic `uᵢ` that are irreducible modulo `p`. If `f = g q` in
 `ℤ[X]`, then `lc(f) ∏_{i ∈ S} uᵢ ≡ lc(q) g mod p^l` for a set `S` of indices: the factorization of
 `f` modulo `p` determined by `g` lifts uniquely. -/
-theorem exists_finset_C_pow_dvd {p : ℕ} (hp : p.Prime) {f g q : ℤ[X]} (hfgq : f = g * q)
+theorem exists_finset_C_pow_dvd_sub {p : ℕ} (hp : p.Prime) {f g q : ℤ[X]} (hfgq : f = g * q)
     (hsq : Squarefree (f.map (Int.castRingHom (ZMod p)))) {l : ℕ} {ι : Type*} [Fintype ι]
     {u : ι → ℤ[X]} (hmon : ∀ i, (u i).Monic)
     (hirr : ∀ i, Irreducible ((u i).map (Int.castRingHom (ZMod p))))
@@ -192,14 +187,12 @@ theorem exists_finset_C_pow_dvd {p : ℕ} (hp : p.Prime) {f g q : ℤ[X]} (hfgq 
   rcases Nat.eq_zero_or_pos l with rfl | hl
   · exact ⟨∅, by rw [pow_zero, C_1]; exact one_dvd _⟩
   set π := Int.castRingHom (ZMod p)
-  have hCπ {h : ℤ[X]} : C (p : ℤ) ∣ h ↔ h.map π = 0 := by
-    rw [map_intCastRingHom_zmod_eq_zero_iff, C_eq_natCast]
   have hpl : C (p : ℤ) ∣ C ((p : ℤ) ^ l) := _root_.map_dvd C (dvd_pow_self _ hl.ne')
   -- `p ∤ lc(f)`: otherwise `f ≡ 0 mod p`, which is not squarefree.
   have hlc : ¬ (p : ℤ) ∣ f.leadingCoeff := fun h ↦ not_squarefree_zero <| by
-    have h0 := hCπ.mp (hpl.trans hfac)
-    rw [Polynomial.map_sub, Polynomial.map_mul, map_C, show π f.leadingCoeff = 0 from
-      (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr h, C_0, zero_mul, sub_zero] at h0
+    have h0 := C_natCast_dvd_sub_iff_map_zmod_eq.mp (hpl.trans hfac)
+    rw [Polynomial.map_mul, map_C, show π f.leadingCoeff = 0 from
+      (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr h, C_0, zero_mul] at h0
     exact h0 ▸ hsq
   obtain ⟨S, hS⟩ := exists_finset_map_eq_C_mul_prod (hfgq ▸ dvd_mul_right g q) hlc hmon hirr
     (hpl.trans hfac)
@@ -218,19 +211,19 @@ theorem exists_finset_C_pow_dvd {p : ℕ} (hp : p.Prime) {f g q : ℤ[X]} (hfgq 
     rw [mul_assoc, Finset.prod_compl_mul_prod]
   -- Modulo `p` the complementary products are coprime, and `gs ≡ a g ≡ ∏_{i ∈ S} uᵢ`.
   have hF : f.map π = (C f.leadingCoeff * ∏ i ∈ Sᶜ, u i).map π * (∏ i ∈ S, u i).map π := by
-    have h := hCπ.mp (hpl.trans hfac)
-    rw [hsplit, Polynomial.map_sub, sub_eq_zero] at h
+    have h := C_natCast_dvd_sub_iff_map_zmod_eq.mp (hpl.trans hfac)
+    rw [hsplit] at h
     rw [h, Polynomial.map_mul]
   have hcopT := (squarefree_mul_iff.mp (hF ▸ hsq)).1.isCoprime
   have h₂f : C ((p : ℤ) ^ l) ∣ f - C c * q * gs :=
     ⟨C b * g * q - C c * q * e, by rw [hfgq]; linear_combination (-(C c * q)) * he - g * q * habC⟩
   have h₂h : C (p : ℤ) ∣ gs - ∏ i ∈ S, u i := by
-    have h1 := hCπ.mp (hpl.trans ⟨e, he⟩)
+    have h1 := C_natCast_dvd_sub_iff_map_zmod_eq.mp (hpl.trans ⟨e, he⟩)
     have hac := congrArg (fun r ↦ (C (π r) : (ZMod p)[X])) hab
-    simp only [Polynomial.map_sub, Polynomial.map_mul, map_C, map_add, map_mul,
+    simp only [Polynomial.map_mul, map_C, map_add, map_mul,
       map_pow, map_natCast, ZMod.natCast_self, zero_pow hl.ne', mul_zero, add_zero, map_one]
       at h1 hac
-    rw [hCπ, Polynomial.map_sub, Polynomial.map_prod]
+    rw [C_natCast_dvd_sub_iff_map_zmod_eq, Polynomial.map_prod]
     linear_combination h1 + C (π a) * hS + (∏ i ∈ S, (u i).map π) * hac
   obtain ⟨w, hw⟩ := (hensel_lift_int_unique hcopT (by rwa [← hsplit]) (by simp) (by simp)
     (monic_prod_of_monic _ _ fun i _ ↦ hmon i) h₂f h₂h hgsm).2
@@ -264,7 +257,7 @@ theorem exists_finset_associated_primPart_balancedMod {f : ℤ[X]} (hprim : f.Is
   have hsq : Squarefree (f.map (Int.castRingHom (ZMod p))) :=
     ((separable_map_zmod_iff_not_dvd_discr f p hlc).mpr
       fun h ↦ hpf (dvd_mul_of_dvd_right h _)).squarefree
-  obtain ⟨S, hS⟩ := exists_finset_C_pow_dvd hp hfgq hsq hmon hirr hfac
+  obtain ⟨S, hS⟩ := exists_finset_C_pow_dvd_sub hp hfgq hsq hmon hirr hfac
   refine ⟨S, ?_⟩
   rw [balancedMod_eq_of_dvd_sub (by rwa [Nat.cast_pow]) fun i ↦ ?_]
   · refine (associated_primPart_mul
@@ -272,7 +265,7 @@ theorem exists_finset_associated_primPart_balancedMod {f : ℤ[X]} (hprim : f.Is
     rw [(isPrimitive_of_dvd hprim ⟨q, hfgq⟩).primPart_eq]
     exact associated_unit_mul_left _ _ (isUnit_primPart_C _)
   · rw [coeff_C_mul]
-    have := abs_leadingCoeff_mul_coeff_le hfgq i
+    have := abs_leadingCoeff_mul_coeff_le_of_eq_mul hfgq i
     exact_mod_cast (by linarith : 2 * |(q.leadingCoeff : ℝ) * g.coeff i| < (p : ℝ) ^ l)
 
 end Polynomial
