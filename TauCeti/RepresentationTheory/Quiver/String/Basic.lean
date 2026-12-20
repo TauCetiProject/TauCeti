@@ -30,6 +30,7 @@ public section
 namespace TauCeti.PathAlgebra
 
 open _root_.Quiver
+open _root_.Quiver.Path (IsWordFactor)
 
 universe u v w
 

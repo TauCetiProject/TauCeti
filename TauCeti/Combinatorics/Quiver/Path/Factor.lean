@@ -16,9 +16,7 @@ The last-pair decomposition detects factors introduced by appending an arrow.
 
 public section
 
-namespace TauCeti
-
-open _root_.Quiver
+namespace Quiver.Path
 
 universe u v
 
@@ -27,13 +25,17 @@ section Factor
 variable {V : Type u} [Quiver.{v} V] {i j a b c d : V}
 
 /-- A specified contiguous factor, with both its endpoints retained. -/
-@[expose] def IsWordFactor (p : Path i j) (q : Path a b) : Prop :=
+def IsWordFactor (p : Path i j) (q : Path a b) : Prop :=
   ∃ (l : Path a i) (r : Path j b), q = (l.comp p).comp r
+
+theorem isWordFactor_def {p : Path i j} {q : Path a b} :
+    IsWordFactor p q ↔ ∃ (l : Path a i) (r : Path j b), q = (l.comp p).comp r :=
+  Iff.rfl
 
 /-- Translate the endpoint-indexed factor test to the total path API. -/
 theorem isWordFactor_iff_mem_pathsContaining {p : Path i j} {q : Path a b} :
-    IsWordFactor p q ↔ (⟨a, b, q⟩ : Quiver.TotalPath V) ∈
-      Quiver.TotalPath.pathsContaining {⟨i, j, p⟩} := by
+    IsWordFactor p q ↔ (⟨a, b, q⟩ : TauCeti.Quiver.TotalPath V) ∈
+      TauCeti.Quiver.TotalPath.pathsContaining {⟨i, j, p⟩} := by
   simp [IsWordFactor]
 
 namespace IsWordFactor
@@ -121,7 +123,7 @@ variable {V : Type u} [Quiver.{v} V] {i j a b : V}
 /-- A factor of full length is the original word, including its endpoints. -/
 theorem IsWordFactor.eq_totalPath_of_length_eq {p : Path i j} {q : Path a b}
     (h : IsWordFactor p q) (hl : p.length = q.length) :
-    (⟨i, j, p⟩ : Quiver.TotalPath V) = ⟨a, b, q⟩ := by
+    (⟨i, j, p⟩ : TauCeti.Quiver.TotalPath V) = ⟨a, b, q⟩ := by
   obtain ⟨l, r, rfl⟩ := h
   rw [Path.length_comp, Path.length_comp] at hl
   cases l <;> cases r <;> simp_all [Path.length_cons]
@@ -129,4 +131,21 @@ theorem IsWordFactor.eq_totalPath_of_length_eq {p : Path i j} {q : Path a b}
 
 end
 
-end TauCeti
+section
+
+variable {V : Type u} [Quiver.{v} V] {i j a b : V}
+
+/-- A final pair which is not a cancellation cannot be a factor of a cancellation. -/
+theorem not_factor_backtrack [HasReverse V] {c : V}
+    {e : a ⟶ b} {f : b ⟶ c}
+    (hne : (⟨c, f⟩ : Σ t : V, b ⟶ t) ≠ ⟨a, Quiver.reverse e⟩) (g : i ⟶ j) :
+    ¬ IsWordFactor (e.toPath.cons f) (g.toPath.cons (Quiver.reverse g)) := by
+  intro h
+  have he := h.eq_totalPath_of_length_eq rfl
+  obtain ⟨h₁, h₂⟩ := (TauCeti.Quiver.TotalPath.mk_toPath_cons_eq_mk_toPath_cons_iff ..).mp he
+  cases h₁
+  exact hne (Sigma.mk.inj h₂).2.eq
+
+end
+
+end Quiver.Path

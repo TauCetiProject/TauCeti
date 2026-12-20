@@ -9,6 +9,8 @@ public import Mathlib.Combinatorics.Quiver.Symmetric
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Data.Fintype.Sum
 public import TauCeti.Combinatorics.Quiver.Path.Weight
+public import TauCeti.Combinatorics.Quiver.Path.Factor
+import Mathlib.Combinatorics.Quiver.Covering
 
 /-!
 # Symmetrified quivers
@@ -165,3 +167,69 @@ theorem symmetrify_of_obj_bijective {Q : Type u} [Quiver.{v} Q] :
   Function.bijective_id
 
 end TauCeti
+
+namespace Quiver.Path
+
+open TauCeti
+
+variable {Q : Type u} [Quiver.{v} Q] {a b i j : Q}
+
+/-- The inclusion into the doubled quiver is injective on paths with fixed endpoints. -/
+theorem _root_.Quiver.Symmetrify.of_mapPath_injective :
+    Function.Injective (Symmetrify.of.mapPath (a := a) (b := b)) := by
+  have hs : ∀ i : Q, Function.Injective (Symmetrify.of.star i) := by
+    intro i p q h
+    exact Sum.inl.inj (congrArg (symmetrifyStar i) h)
+  intro p q h
+  have he : PathStar.mk p = PathStar.mk q :=
+    Symmetrify.of.pathStar_injective hs a (congrArg PathStar.mk h)
+  exact (Sigma.mk.inj he).2.eq
+
+private theorem factor_weights {x y : Symmetrify Q} {q : Path x y} {p : Path a b}
+    {l : Path (Symmetrify.of.obj a) x} {r : Path y (Symmetrify.of.obj b)}
+    (h : Symmetrify.of.mapPath p = (l.comp q).comp r) :
+    (l.addWeight reverseArrowWeight = 0 ∧ q.addWeight reverseArrowWeight = 0) ∧
+      r.addWeight reverseArrowWeight = 0 := by
+  have hw := (Path.addWeight_reverseArrowWeight_eq_zero_iff
+    (Symmetrify.of.mapPath p)).mpr ⟨p, rfl⟩
+  rwa [h, Path.addWeight_comp, Path.addWeight_comp, Nat.add_eq_zero_iff,
+    Nat.add_eq_zero_iff] at hw
+
+/-- All factors of a directed path have reverse-arrow count zero. -/
+theorem IsWordFactor.addWeight_reverseArrowWeight_eq_zero {x y : Symmetrify Q}
+    {q : Path x y} {p : Path a b} (h : IsWordFactor q (Symmetrify.of.mapPath p)) :
+    q.addWeight reverseArrowWeight = 0 := by
+  obtain ⟨l, r, he⟩ := isWordFactor_def.mp h
+  exact (factor_weights he).1.2
+
+/-- An occurrence of a directed path in another directed path in the double
+is already an occurrence in the original quiver. -/
+@[simp]
+theorem isWordFactor_mapPath_iff (q : Path i j) (p : Path a b) :
+    IsWordFactor (Symmetrify.of.mapPath q) (Symmetrify.of.mapPath p) ↔ IsWordFactor q p := by
+  rw [isWordFactor_def, isWordFactor_def]
+  constructor
+  · rintro ⟨l, r, h⟩
+    obtain ⟨⟨hl, _⟩, hr⟩ := factor_weights h
+    obtain ⟨l', rfl⟩ := l.addWeight_reverseArrowWeight_eq_zero_iff.mp hl
+    obtain ⟨r', rfl⟩ := r.addWeight_reverseArrowWeight_eq_zero_iff.mp hr
+    -- The extracted paths have dependent endpoints in the double. The inclusion
+    -- is the identity on vertices, so we can read them in the original quiver.
+    change Path a i at l'
+    change Path j b at r'
+    refine ⟨l', r', Symmetrify.of_mapPath_injective ?_⟩
+    rwa [Prefunctor.mapPath_comp, Prefunctor.mapPath_comp]
+  · rintro ⟨l, r, rfl⟩
+    exact ⟨Symmetrify.of.mapPath l, Symmetrify.of.mapPath r, by simp only [Prefunctor.mapPath_comp]⟩
+
+/-- Reversing a directed path makes each of its letters a reverse arrow. -/
+@[simp]
+theorem weight_reverse_mapPath (p : Path a b) :
+    (Symmetrify.of.mapPath p).reverse.addWeight reverseArrowWeight = p.length := by
+  induction p with
+  | nil => simp
+  | cons p e ih =>
+    rw [Prefunctor.mapPath_cons, Path.reverse, Path.addWeight_comp, Path.addWeight_toPath,
+      reverseArrowWeight_reverse_of_map, ih, Nat.add_comm, Path.length_cons]
+
+end Quiver.Path

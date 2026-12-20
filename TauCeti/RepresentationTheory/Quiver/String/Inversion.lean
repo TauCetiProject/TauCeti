@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.String.Basic
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Strings up to formal inversion
@@ -56,19 +57,8 @@ theorem reverse_reverse (p : OrientedString I) : p.reverse.reverse = p :=
   Subtype.ext (by simp)
 
 /-- Identify a string only with itself and its formal inverse. -/
-def inversionSetoid (I : Ideal (pathAlgebra k Q)) : Setoid (OrientedString I) where
-  r p q := p = q ∨ p.reverse = q
-  iseqv := by
-    constructor
-    · exact fun _ => Or.inl rfl
-    · rintro p _ (rfl | rfl)
-      · exact Or.inl rfl
-      · exact Or.inr p.reverse_reverse
-    · rintro p _ _ (rfl | rfl) h
-      · exact h
-      · rcases h with rfl | rfl
-        · exact Or.inr rfl
-        · exact Or.inl p.reverse_reverse.symm
+def inversionSetoid (I : Ideal (pathAlgebra k Q)) : Setoid (OrientedString I) :=
+  Equiv.Perm.SameCycle.setoid (Function.Involutive.toPerm reverse reverse_reverse)
 
 end OrientedString
 
@@ -83,9 +73,17 @@ variable {I : Ideal (pathAlgebra k Q)}
 /-- Forget the traversal of a string. -/
 def mk (p : OrientedString I) : StringClass I := Quotient.mk _ p
 
+/-- Every string class has an oriented representative. -/
+theorem mk_surjective : Function.Surjective (mk (I := I)) :=
+  Quotient.mk_surjective
+
 /-- The quotient imposes exactly the two possible choices of traversal. -/
-theorem mk_eq_mk_iff {p q : OrientedString I} : mk p = mk q ↔ p = q ∨ p.reverse = q :=
-  Quotient.eq
+theorem mk_eq_mk_iff {p q : OrientedString I} : mk p = mk q ↔ p = q ∨ p.reverse = q := by
+  let σ : Equiv.Perm (OrientedString I) :=
+    Function.Involutive.toPerm OrientedString.reverse OrientedString.reverse_reverse
+  have hσ : Function.Involutive σ := OrientedString.reverse_reverse
+  exact Quotient.eq.trans (Equiv.Perm.sameCycle_comm.trans
+    ((hσ.sameCycle_iff q p).trans (or_congr eq_comm eq_comm)))
 
 /-- Either traversal gives the same class. -/
 @[simp]
@@ -95,10 +93,7 @@ theorem mk_reverse (p : OrientedString I) : mk p.reverse = mk p :=
 /-- Descend any construction invariant under inversion. -/
 def lift {β : Sort*} (f : OrientedString I → β) (hf : ∀ p, f p.reverse = f p) :
     StringClass I → β :=
-  Quotient.lift f fun p q h => by
-    rcases h with rfl | rfl
-    · rfl
-    · exact (hf p).symm
+  Quotient.lift f fun _ _ h => Equiv.Perm.SameCycle.apply_eq_of_apply_eq (f := f) h hf
 
 /-- Evaluation on a representative recovers the original construction. -/
 @[simp]
@@ -117,6 +112,11 @@ theorem length_mk (p : OrientedString I) : (mk p).length = p.val.2.2.length := (
 /-- The trivial string at a vertex. -/
 def nil (I : Ideal (pathAlgebra k Q)) (a : Q) : StringClass I :=
   mk ⟨⟨a, a, .nil⟩, IsString.nil I a⟩
+
+/-- The class of the empty word is the trivial string at its vertex. -/
+@[simp]
+theorem mk_nil (I : Ideal (pathAlgebra k Q)) (a : Q) :
+    mk ⟨⟨a, a, .nil⟩, IsString.nil I a⟩ = nil I a := (rfl)
 
 /-- A trivial string has no letters. -/
 @[simp]
@@ -140,11 +140,10 @@ theorem nil_eq_nil_iff {a b : Q} : nil I a = nil I b ↔ a = b := by
 /-- The trivial strings exhaust the length-zero classes. -/
 theorem length_eq_zero_iff (s : StringClass I) : s.length = 0 ↔ ∃ a : Q, s = nil I a := by
   constructor
-  · induction s using Quotient.inductionOn with
-    | _ p =>
-      intro hp
-      exact ⟨p.val.1, mk_eq_mk_iff.mpr (Or.inl (Subtype.ext
-        (Quiver.TotalPath.eq_nil_iff.mpr ⟨rfl, hp⟩)))⟩
+  · obtain ⟨p, rfl⟩ := mk_surjective s
+    intro hp
+    exact ⟨p.val.1, mk_eq_mk_iff.mpr (Or.inl (Subtype.ext
+      (Quiver.TotalPath.eq_nil_iff.mpr ⟨rfl, hp⟩)))⟩
   · rintro ⟨a, rfl⟩
     exact length_nil I a
 
