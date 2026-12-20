@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.ODE.Gronwall.Interior
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Monotone
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Function.L2Space
@@ -51,6 +53,11 @@ Hence a function that is differentiable on all of `ℝ`, satisfies `‖u'‖ ≤
 of `ℝ` and is square integrable on `ℝ` obeys `‖u s‖² ≤ exp (2 K) ∫ ‖u‖²` for every `s`
 (`TauCeti.norm_sq_le_exp_mul_integral_norm_sq`).
 
+The one-sided comparison `TauCeti.le_zero_of_hasDerivAt_le_mul_abs` preserves nonpositivity
+under an upper derivative bound by the absolute value of the function. Applied to the
+first derivative it gives `TauCeti.min_le_of_hasDerivAt_le_mul_abs`, a lower bound
+by the smaller endpoint value on an interval `[a, b]`.
+
 ## References
 
 * T. H. Gronwall, *Note on the derivatives with respect to a parameter of the solutions of a
@@ -64,6 +71,58 @@ open Set Filter Real MeasureTheory
 open scoped Topology
 
 namespace TauCeti
+
+/-- **A Grönwall barrier.** If `f'' ≤ K |f'|` on `[a, b]` and `f' a ≤ 0`, then `f' b ≤ 0`. -/
+theorem le_zero_of_hasDerivAt_le_mul_abs {f' f'' : ℝ → ℝ} {K a b : ℝ} (hab : a ≤ b)
+    (hf' : ∀ τ ∈ Icc a b, HasDerivAt f' (f'' τ) τ) (hK : ∀ τ ∈ Icc a b, f'' τ ≤ K * |f' τ|)
+    (ha : f' a ≤ 0) : f' b ≤ 0 := by
+  obtain ⟨L, hKL⟩ := exists_gt K
+  have key (ε : ℝ) (hε : 0 < ε) : f' b ≤ ε * Real.exp (L * (b - a)) :=
+    image_le_of_deriv_right_lt_deriv_boundary (f := f') (f' := f'')
+      (B := fun τ ↦ ε * Real.exp (L * (τ - a))) (B' := fun τ ↦ L * (ε * Real.exp (L * (τ - a))))
+      (fun τ hτ ↦ (hf' τ hτ).continuousAt.continuousWithinAt)
+      (fun τ hτ ↦ (hf' τ (Ico_subset_Icc_self hτ)).hasDerivWithinAt)
+      (by simpa using ha.trans hε.le)
+      (fun τ ↦ by
+        convert (HasDerivAt.exp (((hasDerivAt_id' τ).sub_const a).const_mul L)).const_mul ε
+          using 1
+        ring)
+      (fun τ hτ heq ↦ by
+        have hB : 0 < ε * Real.exp (L * (τ - a)) := by positivity
+        have h1 := hK τ (Ico_subset_Icc_self hτ)
+        rw [heq, abs_of_pos hB] at h1
+        exact h1.trans_lt (mul_lt_mul_of_pos_right hKL hB)) ⟨hab, le_rfl⟩
+  by_contra! hpos
+  have := key (f' b / 2 / Real.exp (L * (b - a))) (by positivity)
+  rw [div_mul_cancel₀ _ (Real.exp_pos _).ne'] at this
+  linarith
+
+/-- **Quasi-concavity from a differential inequality.** A function with `f'' ≤ K |f'|` on `[a, b]`
+stays above the smaller of its values at the endpoints. -/
+theorem min_le_of_hasDerivAt_le_mul_abs {f f' f'' : ℝ → ℝ} {K a b : ℝ}
+    (hf : ∀ t ∈ Icc a b, HasDerivAt f (f' t) t)
+    (hf' : ∀ t ∈ Icc a b, HasDerivAt f' (f'' t) t)
+    (hK : ∀ t ∈ Icc a b, f'' t ≤ K * |f' t|) {t : ℝ} (ht : t ∈ Icc a b) :
+    min (f a) (f b) ≤ f t := by
+  by_contra! h
+  have h0 : f t < f a := h.trans_le (min_le_left _ _)
+  have h1 : f t < f b := h.trans_le (min_le_right _ _)
+  have hta : a < t := ht.1.lt_of_ne (by rintro rfl; exact h0.false)
+  have htb : t < b := ht.2.lt_of_ne (by rintro rfl; exact h1.false)
+  have hcont : ContinuousOn f (Icc a b) := fun s hs ↦ (hf s hs).continuousAt.continuousWithinAt
+  obtain ⟨τ₁, hτ₁, e₁⟩ := exists_hasDerivAt_eq_slope f f' hta
+    (hcont.mono (Icc_subset_Icc le_rfl ht.2)) fun s hs ↦ hf s ⟨hs.1.le, hs.2.le.trans ht.2⟩
+  obtain ⟨τ₂, hτ₂, e₂⟩ := exists_hasDerivAt_eq_slope f f' htb
+    (hcont.mono (Icc_subset_Icc ht.1 le_rfl)) fun s hs ↦ hf s ⟨ht.1.trans hs.1.le, hs.2.le⟩
+  have hneg : f' τ₁ ≤ 0 := by
+    rw [e₁]
+    exact div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
+  have hpos : 0 < f' τ₂ := by
+    rw [e₂]
+    exact div_pos (by linarith) (by linarith)
+  have hsub : Icc τ₁ τ₂ ⊆ Icc a b := Icc_subset_Icc hτ₁.1.le hτ₂.2.le
+  linarith [le_zero_of_hasDerivAt_le_mul_abs (hτ₁.2.trans hτ₂.1).le (fun τ hτ ↦ hf' τ (hsub hτ))
+    (fun τ hτ ↦ hK τ (hsub hτ)) hneg]
 
 /-- **Grönwall's inequality for monotone functions, almost-everywhere form.** Let `g` be monotone
 on `[s, t]` with `g s ≥ 0`. If `k g ≤ g'` at almost every point of `(s, t)`, then

@@ -95,18 +95,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- Each component `z ↦ K_z(w)` of the perturbation of a PSS plane given by a period-one `C³`
-Hamiltonian is `C³` jointly in the point of the plane and the target point, so its Hamiltonian
-vector field read in the chart at any point of `M` is `C²`. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_perturbation (hω : ω.IsNondegenerate)
-    (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
-    (w : ℂ) (α : M) :
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
-      fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x w) (univ ×ˢ (extChartAt I α).target) :=
-  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
-    (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs w).contMDiffAt) α
-
 /-- **PSS planes in a closed manifold converge in `C¹` off finitely many bubbling points, to a PSS
 plane.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, such as a closed symplectic
 manifold, let `K` be the perturbation of a PSS plane `p` with end sign `ε` given by a period-one
@@ -168,7 +156,8 @@ theorem
             (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
               (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) v
               y).toLinearMap := by
-  have hX (w : ℂ) (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_perturbation hω p hH hHs w α
+  have hX (w : ℂ) (α : M) :=
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pssPlanePerturbation p hH hHs w α
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPlanePerturbation_univ
       hω p hH hHs hB hJ hJt hJe he he_inj
@@ -266,24 +255,17 @@ exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) v y) +
             ∑ z ∈ Z, m z ≤ A + B := by
-  have hX (w : ℂ) (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_perturbation hω p hH hHs w α
+  have hX (w : ℂ) (α : M) :=
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pssPlanePerturbation p hH hHs w α
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_pssPlanePerturbation_univ
       hω p hH hHs hB hJ hJt hJe he he_inj
   refine ⟨δ, hδ, fun u a A hu hfl ha hA ↦ ?_⟩
   obtain ⟨φ, Z, v, hφ, -, hconc, -, hv, hconv, hpt, hdconv, hvfl⟩ := h0 hu hfl ha hA
-  -- By the energy identity of a PSS plane, each solution has energy at most `A + B ≥ 0`; its
-  -- energy density is continuous, hence integrable over the plane with integral at most `A + B`.
-  have hXc (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH
-    (hHs.of_le (by norm_num)) w
-  have hE (k : ℕ) :=
-    have hEb := hω.nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le hH
-      (hHs.of_le (by norm_num)) hB hJt ((hu k).of_le (by norm_cast)) (hfl k) (ha k) (hA k)
-    ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ subset_rfl
-      ((hu k).of_le (by norm_cast)).contMDiffOn (hXc 1).continuousOn
-        (hXc Complex.I).continuousOn
-      (fun z _ ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfl k z)) hEb.1
-      ((setLIntegral_univ _).trans_le hEb.2)
+  -- By the energy identity of a PSS plane, the energy density of each solution is integrable over
+  -- the plane, with integral at most `A + B`.
+  have hE (k : ℕ) := hω.integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le p hH
+    (hHs.of_le (by norm_num)) hB hJt ((hu k).of_le (by norm_cast)) (hfl k) (ha k) (hA k)
   have hT (α : M) : MapsTo (fun q : (ℝ × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
       ((univ : Set (ℝ × (ℝ × ℝ))) ×ˢ (extChartAt I α).target) (univ ×ˢ (extChartAt I α).target) :=
     fun q hq ↦ ⟨mem_univ _, hq.2⟩
@@ -303,8 +285,8 @@ exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_
       he.continuous.continuousOn he_inj.injOn isOpen_univ (subset_univ _)
       (tendsto_const_nhds (x := (0 : ℝ))) (fun _ _ ↦ univ_mem) (fun _ z _ ↦ hJt z)
       (fun n ↦ ((hu (φ n)).mdifferentiable (by simp)).mdifferentiableOn)
-      (fun _ ↦ mapsTo_univ _ _) (fun n z _ ↦ hfl (φ n) z) (fun n ↦ (hE (φ n)).1)
-      (fun n ↦ (hE (φ n)).2)
+      (fun _ ↦ mapsTo_univ _ _) (fun n z _ ↦ hfl (φ n) z) (fun n ↦ (hE (φ n)).1.integrableOn)
+      (fun n ↦ setIntegral_univ.trans_le (hE (φ n)).2)
       (by simpa only [inter_univ] using hconc) (hS ▸ hv) (mapsTo_univ _ _) (hS ▸ hconv)
       fun α _ ↦ hS ▸ hdconv α
   rw [← hS] at hint_v hmE
