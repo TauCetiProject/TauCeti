@@ -18,6 +18,9 @@ orthogonal projection onto a subspace invariant under a symmetric endomorphism c
 More generally, an idempotent whose range and kernel are orthogonal both for the inner product and
 for the form of a symmetric endomorphism commutes with that endomorphism
 (`LinearMap.IsSymmetric.commute_of_isIdempotentElem`).
+An endomorphism preserving the inner product and squaring to `-1`, such as an orthogonal complex
+structure, preserves the orthogonal complement of each subspace it preserves
+(`Submodule.orthogonal_mem_invtSubmodule_of_inner_map_map`).
 
 For a bounded operator `A` on a Hilbert space and a complete subspace invariant under both `A`
 and its adjoint, the adjoint of the restriction of `A` is the restriction of the adjoint
@@ -86,6 +89,20 @@ theorem isReducing_iff_commute_starProjection (U : Submodule 𝕜 E) [U.HasOrtho
     (LinearMap.IsIdempotentElem.commute_iff
     (ContinuousLinearMap.IsIdempotentElem.toLinearMap U.isIdempotentElem_starProjection)
     (T := A)).symm
+
+open scoped InnerProductSpace in
+/-- An endomorphism that preserves the inner product and squares to `-1` preserves the orthogonal
+complement of every subspace it preserves: for `w ∈ Uᗮ` and `t ∈ U`,
+`⟪t, A w⟫ = ⟪A t, A (A w)⟫ = -⟪A t, w⟫ = 0`. In particular, an orthogonal complex structure
+preserves the orthogonal complement of each of its complex subspaces. -/
+theorem orthogonal_mem_invtSubmodule_of_inner_map_map {U : Submodule 𝕜 E} {A : Module.End 𝕜 E}
+    (hA : ∀ x y, ⟪A x, A y⟫_𝕜 = ⟪x, y⟫_𝕜) (hA2 : ∀ x, A (A x) = -x)
+    (hU : U ∈ A.invtSubmodule) : Uᗮ ∈ A.invtSubmodule := by
+  refine (mem_invtSubmodule A).2 fun w hw ↦ ?_
+  rw [mem_comap, mem_orthogonal]
+  intro t ht
+  rw [← hA t (A w), hA2 w, inner_neg_right,
+    inner_right_of_mem_orthogonal (mem_comap.1 ((mem_invtSubmodule A).1 hU ht)) hw, neg_zero]
 
 /-- The orthogonal projection onto a subspace invariant under a symmetric endomorphism commutes
 with that endomorphism. -/
