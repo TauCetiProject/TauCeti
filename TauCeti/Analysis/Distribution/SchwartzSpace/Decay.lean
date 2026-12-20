@@ -20,6 +20,8 @@ bound, at the cost of a factor `A ^ k`; the point `v` may live in any seminormed
 
 * `SchwartzMap.exists_norm_le_mul_one_add_norm_pow_inv`: there is `C ≥ 0` with
   `‖f y‖ ≤ C A ^ k (1 + ‖v‖) ^ (-k)` whenever `1 + ‖v‖ ≤ A (1 + ‖y‖)`.
+* `SchwartzMap.exists_norm_le_mul_one_add_norm_rpow`: for every real `r` there is `C` with
+  `‖f x‖ ≤ C (1 + ‖x‖) ^ r`.
 -/
 
 public section
@@ -53,5 +55,15 @@ theorem exists_norm_le_mul_one_add_norm_pow_inv (f : 𝓢(E, F)) (k : ℕ) :
     _ = A ^ k * ((1 + ‖y‖) ^ k * ‖f y‖) := by ring
     _ ≤ A ^ k * C := by gcongr; exact hC y
     _ = C * A ^ k := mul_comm _ _
+
+/-- For every real `r` there is `C` with `‖f x‖ ≤ C (1 + ‖x‖) ^ r` for all `x`. -/
+theorem exists_norm_le_mul_one_add_norm_rpow (f : 𝓢(E, F)) (r : ℝ) :
+    ∃ C : ℝ, ∀ x, ‖f x‖ ≤ C * (1 + ‖x‖) ^ r := by
+  obtain ⟨C, hC, h⟩ := f.exists_norm_le_mul_one_add_norm_pow_inv (E' := E) ⌈-r⌉₊
+  refine ⟨C, fun x ↦ (h 1 x x (one_mul _).ge).trans ?_⟩
+  rw [one_pow, mul_one, ← Real.rpow_natCast, ← Real.rpow_neg (by positivity)]
+  gcongr
+  · linarith [norm_nonneg x]
+  · linarith [Nat.le_ceil (-r)]
 
 end SchwartzMap
