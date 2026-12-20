@@ -133,7 +133,8 @@ theorem linearIndependent_of_intertwining
     (fun i ↦ funext fun v ↦ (hf i v).symm) hli
 
 /-- **Dimension of a space of semilinear intertwiners** (after Lawrence–Venkatesh, Lemma 2.1).
-If all `σ`-fixed elements come from `F` and `φ` has spanning range, an `F`-subspace `S` of
+For finite-dimensional `E`-spaces `V` and `W`, if all `σ`-fixed elements come from `F` and `φ` has
+spanning range, an `F`-subspace `S` of
 `V →ₗ[E] W` whose members intertwine `φ` with a `σ`-semilinear map `ψ` has
 `dim_F S ≤ dim_E V · dim_E W`, as a bound on the rank. -/
 theorem rank_le_of_intertwining [FiniteDimensional E V] [FiniteDimensional E W]

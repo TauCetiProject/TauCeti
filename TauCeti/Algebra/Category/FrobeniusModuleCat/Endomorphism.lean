@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.Basic
+import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.LinearAlgebra.End.SemilinearCentralizer
 
@@ -19,10 +19,10 @@ structure over it.
 
 When `S` is a `k`-algebra fixed by `σ` and `M.carrier` carries a compatible `k`-module structure,
 `End M` is ring-isomorphic to `TauCeti.semilinearCentralizer k σ hσ M.frobenius` and `Aut M` to
-its unit group. Over a field `K` with `K^{σ = 1} ⊆ range (algebraMap F K)`,
-`TauCeti.FrobeniusModuleCat.span_range_frobenius` yields the Lawrence–Venkatesh descent and
-dimension bound `dim_F B ≤ (dim_K M)²` for any `F`-algebra realization `B ≃+* End M`, without
-requiring `σ` to be invertible or an ambient `Module F M.carrier` instance.
+its unit group. For `M` finite-dimensional over a field `K`, suppose the image of `F` is exactly
+the fixed field of `σ`. Then `TauCeti.FrobeniusModuleCat.span_range_frobenius` yields the
+Lawrence–Venkatesh bound `dim_F B ≤ (dim_K M)²` for every realization `B ≃+* End M` respecting
+the action of `F`, without requiring an inverse for `σ` or an ambient `Module F M.carrier`.
 
 ## References
 
@@ -42,68 +42,10 @@ universe u
 
 namespace TauCeti.FrobeniusModuleCat
 
-section FixedRingLinear
-
-variable {S : Type u} [CommRing S] {σ : S →+* S}
-
-/-- `FrobeniusModuleCat σ` is linear over the fixed subring `σ.eqLocus (RingHom.id S)`. -/
-noncomputable instance : Linear (σ.eqLocus (RingHom.id S)) (FrobeniusModuleCat σ) where
-  homModule M N :=
-    have hsmul (c : σ.eqLocus (RingHom.id S)) (f : M ⟶ N) :
-        (ModuleCat.extendScalars σ).map ((c : S) • f.hom.f) ≫ N.linearization.hom =
-          M.linearization.hom ≫ ((c : S) • f.hom.f) := by
-      have hc : σ (c : S) = (c : S) := c.property
-      have hfac : ((c : S) • f.hom.f) = ((c : S) • 𝟙 M.carrier) ≫ f.hom.f := by
-        rw [Linear.smul_comp, Category.id_comp]
-      rw [hfac, Functor.map_comp, ModuleCat.extendScalars_map_smul_id, hc, Category.assoc,
-        map_hom_f_comp_linearization_hom, Linear.smul_comp, Category.id_comp, Linear.smul_comp,
-        Linear.comp_smul, Category.id_comp]
-    letI : SMul (σ.eqLocus (RingHom.id S)) (M ⟶ N) :=
-      ⟨fun c f ↦ homMk ((c : S) • f.hom.f) (hsmul c f)⟩
-    Function.Injective.module (σ.eqLocus (RingHom.id S))
-      { toFun := fun f : M ⟶ N ↦ f.hom.f
-        map_zero' := zero_hom_f M N
-        map_add' := add_hom_f }
-      (fun _ _ h ↦ hom_ext h)
-      (fun c f ↦ homMk_hom_f ((c : S) • f.hom.f) (hsmul c f))
-  smul_comp _ _ _ c f g := hom_ext <| by
-    change (homMk ((c : S) • f.hom.f) _).hom.f ≫ g.hom.f =
-      (homMk ((c : S) • (f ≫ g).hom.f) _).hom.f
-    rw [homMk_hom_f, homMk_hom_f, comp_hom_f, Linear.smul_comp]
-  comp_smul _ _ _ f c g := hom_ext <| by
-    change f.hom.f ≫ (homMk ((c : S) • g.hom.f) _).hom.f =
-      (homMk ((c : S) • (f ≫ g).hom.f) _).hom.f
-    rw [homMk_hom_f, homMk_hom_f, comp_hom_f, Linear.comp_smul]
-
-/-- Scalar multiplication by a fixed element acts on the underlying module map. -/
-@[simp]
-theorem smul_hom_f {M N : FrobeniusModuleCat σ} (c : σ.eqLocus (RingHom.id S)) (f : M ⟶ N) :
-    (c • f).hom.f = (c : S) • f.hom.f :=
-  homMk_hom_f _ _
-
-end FixedRingLinear
-
 section HomSubmodule
 
 variable (k : Type*) {S : Type u} [CommSemiring k] [CommRing S] [Algebra k S] {σ : S →+* S}
   (hσ : ∀ a : k, σ (algebraMap k S a) = algebraMap k S a)
-
-/-- The `k`-submodule of `S`-linear maps `M →ₗ[S] N` intertwining the Frobenius operators. -/
-def homSubmodule (M N : FrobeniusModuleCat σ)
-    [Module k N.carrier] [IsScalarTower k S N.carrier] :
-    Submodule k (M.carrier →ₗ[S] N.carrier) where
-  carrier := {f | ∀ m, f (M.frobenius m) = N.frobenius (f m)}
-  zero_mem' m := by simp
-  add_mem' {f g} hf hg m := by simp [hf m, hg m]
-  smul_mem' a f hf m := by
-    simp only [LinearMap.smul_apply]
-    rw [hf m, ← algebraMap_smul S a (f m), LinearMap.map_smulₛₗ, hσ a, algebraMap_smul]
-
-@[simp]
-theorem mem_homSubmodule_iff (M N : FrobeniusModuleCat σ)
-    [Module k N.carrier] [IsScalarTower k S N.carrier] {f : M.carrier →ₗ[S] N.carrier} :
-    f ∈ homSubmodule k hσ M N ↔ ∀ m, f (M.frobenius m) = N.frobenius (f m) :=
-  Iff.rfl
 
 /-- For `N = M`, `homSubmodule` is the underlying submodule of `semilinearCentralizer`. -/
 @[simp]
@@ -113,33 +55,35 @@ theorem homSubmodule_self (M : FrobeniusModuleCat σ)
   ext f
   simp [mem_homSubmodule_iff, mem_semilinearCentralizer_iff (hσ := hσ)]
 
+private theorem forget_end_apply (M : FrobeniusModuleCat σ) (f : End M) :
+    ((ModuleCat.endRingEquiv M.carrier).toRingHom.comp ((forget σ).mapEndRingHom M)) f =
+      f.asHom.hom.f.hom := by
+  change ((forget σ).mapEndRingHom M f).asHom.hom = _
+  rw [Functor.mapEndRingHom_apply_asHom]
+  rfl
+
 /-- Ring isomorphism between `End M` and the semilinear centralizer of `M.frobenius`. -/
 noncomputable def endRingEquivSemilinearCentralizer (M : FrobeniusModuleCat σ)
     [Module k M.carrier] [IsScalarTower k S M.carrier] :
     End M ≃+* semilinearCentralizer k σ hσ M.frobenius where
-  toFun f := ⟨f.asHom.hom.f.hom, (mem_semilinearCentralizer_iff (hσ := hσ)).mpr
-    (map_frobenius f.asHom)⟩
+  __ := ((ModuleCat.endRingEquiv M.carrier).toRingHom.comp
+    ((forget σ).mapEndRingHom M)).codRestrict (semilinearCentralizer k σ hσ M.frobenius)
+      (fun f ↦ by
+        apply (mem_semilinearCentralizer_iff (hσ := hσ)).mpr
+        rw [forget_end_apply]
+        exact map_frobenius f.asHom)
   invFun g := End.of (homMkOfFrobenius (ModuleCat.ofHom g.val)
     ((mem_semilinearCentralizer_iff (hσ := hσ)).mp g.property))
   left_inv f := End.ext (hom_ext (by
-    dsimp only
-    rw [homMkOfFrobenius_hom_f]
-    exact ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl)))
+    simp [-RingEquiv.toRingHom_eq_coe, forget_end_apply]))
   right_inv g := Subtype.ext (by
-    dsimp only
-    rw [homMkOfFrobenius_hom_f]
-    rfl)
-  map_mul' f g := Subtype.ext (by
-    ext m
-    change (g.asHom ≫ f.asHom).hom.f m = f.asHom.hom.f (g.asHom.hom.f m)
-    rw [comp_hom_f, ModuleCat.comp_apply])
-  map_add' f g := Subtype.ext (by ext m; simp)
+    simp [-RingEquiv.toRingHom_eq_coe, forget_end_apply])
 
 @[simp]
 theorem coe_endRingEquivSemilinearCentralizer_apply {M : FrobeniusModuleCat σ}
     [Module k M.carrier] [IsScalarTower k S M.carrier] (f : End M) :
     (endRingEquivSemilinearCentralizer k hσ M f : Module.End S M.carrier) = f.asHom.hom.f.hom :=
-  (rfl)
+  by simp [-RingEquiv.toRingHom_eq_coe, endRingEquivSemilinearCentralizer, forget_end_apply]
 
 @[simp]
 theorem endRingEquivSemilinearCentralizer_symm_apply_asHom_hom_f {M : FrobeniusModuleCat σ}
@@ -171,15 +115,23 @@ noncomputable def endAlgEquivSemilinearCentralizer (M : FrobeniusModuleCat σ) :
         algebraMap (σ.eqLocus (RingHom.id S)) S a := fun a ↦ a.property
   refine AlgEquiv.ofCommutes
     (endRingEquivSemilinearCentralizer (σ.eqLocus (RingHom.id S)) hfix M) fun a ↦
-      Subtype.ext <| LinearMap.ext fun m ↦ ?_
-  rw [coe_endRingEquivSemilinearCentralizer_apply]
-  have ha : (algebraMap (σ.eqLocus (RingHom.id S)) (End M) a).asHom =
-      a • (𝟙 M : M ⟶ M) := by
-    rw [Algebra.algebraMap_eq_smul_one]
-    rfl
-  rw [ha, smul_hom_f, id_hom_f, ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply,
-    LinearMap.id_apply, Subalgebra.coe_algebraMap, Module.algebraMap_end_apply]
-  rfl
+      ((endRingEquivSemilinearCentralizer _ hfix M).eq_symm_apply).mp (End.ext (hom_ext (by
+        rw [endRingEquivSemilinearCentralizer_symm_algebraMap_asHom_hom_f,
+          Algebra.algebraMap_eq_smul_one]
+        change (a • (𝟙 M : M ⟶ M)).hom.f = _
+        rw [smul_hom_f, id_hom_f]
+        rfl)))
+
+@[simp] theorem coe_endAlgEquivSemilinearCentralizer_apply (M : FrobeniusModuleCat σ)
+    (f : End M) :
+    (endAlgEquivSemilinearCentralizer M f : Module.End S M.carrier) = f.asHom.hom.f.hom :=
+  coe_endRingEquivSemilinearCentralizer_apply _ _ f
+
+@[simp] theorem endAlgEquivSemilinearCentralizer_symm_apply_asHom_hom_f (M : FrobeniusModuleCat σ)
+    (g : semilinearCentralizer (σ.eqLocus (RingHom.id S)) σ
+      (fun a : σ.eqLocus (RingHom.id S) ↦ (a.property : σ (a : S) = (a : S))) M.frobenius) :
+    ((endAlgEquivSemilinearCentralizer M).symm g).asHom.hom.f = ModuleCat.ofHom g.val :=
+  endRingEquivSemilinearCentralizer_symm_apply_asHom_hom_f _ _ _
 
 /-- Group isomorphism between `Aut M` and the units of the semilinear centralizer of
 `M.frobenius`. -/
@@ -197,6 +149,13 @@ theorem coe_autMulEquivUnitsSemilinearCentralizer_apply {M : FrobeniusModuleCat 
       e.asIso.hom.hom.f.hom := by
   simp [autMulEquivUnitsSemilinearCentralizer]
 
+@[simp] theorem autMulEquivUnitsSemilinearCentralizer_symm_apply_hom_f
+    {M : FrobeniusModuleCat σ} [Module k M.carrier] [IsScalarTower k S M.carrier]
+    (u : (semilinearCentralizer k σ hσ M.frobenius)ˣ) :
+    ((autMulEquivUnitsSemilinearCentralizer k hσ M).symm u).asIso.hom.hom.f =
+      ModuleCat.ofHom u.val.val :=
+  endRingEquivSemilinearCentralizer_symm_apply_asHom_hom_f k hσ _
+
 end HomSubmodule
 
 section Descent
@@ -213,7 +172,8 @@ theorem linearIndependent_homSubmodule
     {ι : Type*} {f : ι → homSubmodule F hσ M N} (hf : LinearIndependent F f) :
     LinearIndependent K fun i ↦ (f i : M.carrier →ₗ[K] N.carrier) := by
   exact linearIndependent_of_intertwining hfix M.span_range_frobenius (ψ := N.frobenius)
-    (fun i ↦ (f i).property) (hf.map' (homSubmodule F hσ M N).subtype (Submodule.ker_subtype _))
+    (fun i ↦ (mem_homSubmodule_iff F hσ M N).mp (f i).property)
+      (hf.map' (homSubmodule F hσ M N).subtype (Submodule.ker_subtype _))
 
 /-- If every `σ`-fixed element of `K` lies in the image of `F`, then
 `rank_F Hom(M, N) ≤ dim_K M · dim_K N` for any finite-dimensional `M, N`. -/
@@ -223,13 +183,14 @@ theorem rank_homSubmodule_le
     [FiniteDimensional K M.carrier] [FiniteDimensional K N.carrier] :
     Module.rank F (homSubmodule F hσ M N) ≤
       (Module.finrank K M.carrier * Module.finrank K N.carrier : ℕ) := by
-  exact rank_le_of_intertwining hfix M.span_range_frobenius (ψ := N.frobenius) fun _ hf ↦ hf
+  exact rank_le_of_intertwining hfix M.span_range_frobenius (ψ := N.frobenius) fun _ ↦
+    (mem_homSubmodule_iff F hσ M N).mp
 
 end Descent
 
 section Dimension
 
-variable {F : Type*} {K : Type u} [Field F] [Field K] [Algebra F K] {σ : K →+* K}
+variable {F : Type*} {K : Type u} [CommRing F] [Field K] [Algebra F K] {σ : K →+* K}
 
 /-- Cardinal rank bound `rank_F B ≤ (dim_K M)²` for any `F`-algebra realizing `End M` compatibly
 with `F`. No ambient `Module F M.carrier` instance is required. -/
@@ -241,20 +202,17 @@ theorem rank_le_of_ringEquiv_end
     (he : ∀ a : F, (e (algebraMap F B a)).asHom.hom.f = algebraMap F K a • 𝟙 M.carrier) :
     Module.rank F B ≤ (Module.finrank K M.carrier ^ 2 : ℕ) := by
   let _ : Module F M.carrier := Module.compHom M.carrier (algebraMap F K)
-  have _ : IsScalarTower F K M.carrier := ⟨fun a x m ↦ by
-    rw [Algebra.smul_def, mul_smul]
-    rfl⟩
+  have : IsScalarTower F K M.carrier := IsScalarTower.of_compHom F K M.carrier
   let eAlg : B ≃ₐ[F] semilinearCentralizer F σ hσ M.frobenius :=
     AlgEquiv.ofCommutes (e.trans (endRingEquivSemilinearCentralizer F hσ M)) fun a ↦
-      Subtype.ext <| LinearMap.ext fun m ↦ by
-        rw [RingEquiv.trans_apply, coe_endRingEquivSemilinearCentralizer_apply, he a,
-          ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_apply,
-          Subalgebra.coe_algebraMap, Module.algebraMap_end_apply, algebraMap_smul]
+      ((endRingEquivSemilinearCentralizer F hσ M).eq_symm_apply).mp (End.ext (hom_ext (by
+        erw [he, endRingEquivSemilinearCentralizer_symm_algebraMap_asHom_hom_f])))
   have h := rank_semilinearCentralizer_le (hσ := hσ) hfix M.span_range_frobenius
   apply Cardinal.lift_le.{u}.mp
   simpa only [Cardinal.lift_natCast] using
     eAlg.toLinearEquiv.lift_rank_eq.trans_le (Cardinal.lift_le.mpr h)
 
+variable {F : Type*} [Field F] [Algebra F K] in
 /-- Any `F`-algebra realizing `End M` compatibly with `F` is finite-dimensional over `F` when `M`
 is finite-dimensional over `K` and `K^{σ = 1} ⊆ range (algebraMap F K)`. No ambient
 `Module F M.carrier` instance is required. -/
