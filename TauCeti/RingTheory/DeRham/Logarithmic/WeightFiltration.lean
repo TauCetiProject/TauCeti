@@ -272,7 +272,8 @@ private theorem dlogProd_eq_sign_smul_cons {m : ℕ} (v : Fin (m + 1) ↪ ι) (h
 
 /-- Multiplying `logWedgeDlog α v hv` by `x (v r)` absorbs the `r`-th logarithmic factor into the
 regular coefficient, reducing the number of logarithmic factors by one. -/
-theorem smul_x_logWedgeDlog {k m : ℕ} (α : Forms A R k) (v : Fin (m + 1) ↪ ι)
+theorem exists_smul_logWedgeDlog_eq_logWedgeDlog_succAbove {k m : ℕ}
+    (α : Forms A R k) (v : Fin (m + 1) ↪ ι)
     (hv : ∀ j, v j ∈ s) (r : Fin (m + 1)) :
     ∃ α' : Forms A R (k + 1),
       (x (v r) • logWedgeDlog A R T x s α v hv : ExteriorAlgebra T Ω[T⁄A]) =
@@ -338,28 +339,14 @@ theorem weightFiltration_induction {m n : ℕ} {P : Forms A T n → Prop}
         (logWedgeDlog A R T x s α v hv : ExteriorAlgebra T Ω[T⁄A]) → P η)
     (zero : P 0) (add : ∀ η₁ η₂, P η₁ → P η₂ → P (η₁ + η₂))
     {η : Forms A T n} (hη : η ∈ weightFiltration A R T x s m n) : P η := by
-  let S : Submodule R (Forms A T n) :=
-    { carrier := AddSubmonoid.closure (weightGenSet A R T x s m n)
-      add_mem' := fun ha hb ↦ add_mem ha hb
-      zero_mem' := zero_mem _
-      smul_mem' := fun r a ha ↦ by
-        induction ha using AddSubmonoid.closure_induction with
-        | mem a ha =>
-          obtain ⟨k, l, hkl, hl, α, v, hv, heq⟩ := ha
-          refine AddSubmonoid.subset_closure ⟨k, l, hkl, hl, r • α, v, hv, ?_⟩
-          rw [Submodule.coe_smul_of_tower, heq, ← Submodule.coe_smul_of_tower,
-            logWedgeDlog_smul_left]
-        | zero => simp
-        | add _ _ _ _ h₁ h₂ => rw [smul_add]; exact add_mem h₁ h₂ }
-  have hmem : η ∈ AddSubmonoid.closure (weightGenSet A R T x s m n) :=
-    (Submodule.span_le.mpr fun _ ha ↦ AddSubmonoid.subset_closure ha :
-      weightFiltration A R T x s m n ≤ S) hη
-  let hP := (show ∀ a ∈ AddSubmonoid.closure (weightGenSet A R T x s m n), P a from fun a ha ↦ by
-    induction ha using AddSubmonoid.closure_induction with
-    | mem a ha => obtain ⟨k, l, hkl, hl, α, v, hv, heq⟩ := ha; exact mem hkl hl α v hv a heq
-    | zero => exact zero
-    | add _ _ _ _ ha hb => exact add _ _ ha hb)
-  exact hP η hmem
+  induction hη using Submodule.closure_induction with
+  | zero => exact zero
+  | add _ _ _ _ ha hb => exact add _ _ ha hb
+  | smul_mem r a ha =>
+    obtain ⟨k, l, hkl, hl, α, v, hv, heq⟩ := ha
+    apply mem hkl hl (r • α) v hv
+    rw [Submodule.coe_smul_of_tower, heq, ← Submodule.coe_smul_of_tower,
+      logWedgeDlog_smul_left]
 
 /-- A generator `logWedgeDlog α v hv` with `l ≤ m` lies in `W_m Ω^{k + l}(log D)`. -/
 theorem logWedgeDlog_mem_weightFiltration {k l m : ℕ} (hl : l ≤ m) (α : Forms A R k)
@@ -478,8 +465,19 @@ private theorem wedge_gen_mem_weightFiltration {m₁ m₂ p q k₁ l₁ k₂ l�
   have hcomm := TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
     (dlogProd A R T x s v₁ hv₁).property
     (pullback (IsScalarTower.toAlgHom A R T) k₂ α₂).property
+  have hwedge : (exteriorPower.wedge T Ω[T⁄A] p q a b : ExteriorAlgebra T Ω[T⁄A]) =
+      (-1 : T) ^ (k₂ * l₁) •
+        (((pullback (IsScalarTower.toAlgHom A R T) k₁ α₁ : ExteriorAlgebra T Ω[T⁄A]) *
+          (pullback (IsScalarTower.toAlgHom A R T) k₂ α₂ : ExteriorAlgebra T Ω[T⁄A])) *
+          ((dlogProd A R T x s v₁ hv₁ : ExteriorAlgebra T Ω[T⁄A]) *
+            (dlogProd A R T x s v₂ hv₂ : ExteriorAlgebra T Ω[T⁄A]))) := by
+    rw [exteriorPower.coe_wedge, ha, hb, coe_logWedgeDlog, coe_logWedgeDlog, mul_assoc,
+      ← mul_assoc (dlogProd A R T x s v₁ hv₁ : ExteriorAlgebra T Ω[T⁄A]), hcomm,
+      smul_mul_assoc, mul_smul_comm]
+    simp only [mul_assoc]
   by_cases hdisj : ∀ i j, v₁ i ≠ v₂ j
   · let w := Fin.Embedding.append (x := v₁) (y := v₂) (Set.disjoint_range_iff.mpr hdisj)
+    -- The appended embedding evaluates by Fin.append on the two summands.
     have hw : ∀ j, w j ∈ s := Fin.addCases
       (fun i ↦ by change Fin.append (⇑v₁) (⇑v₂) (Fin.castAdd l₂ i) ∈ s
                   rw [Fin.append_left]; exact hv₁ i)
@@ -488,11 +486,7 @@ private theorem wedge_gen_mem_weightFiltration {m₁ m₂ p q k₁ l₁ k₂ l�
     let α : Forms A R (k₁ + k₂) :=
       ((-1 : ℤ) ^ (k₂ * l₁)) • exteriorPower.wedge R Ω[R⁄A] k₁ k₂ α₁ α₂
     refine Submodule.subset_span ⟨k₁ + k₂, l₁ + l₂, by omega, by omega, α, w, hw, ?_⟩
-    rw [exteriorPower.coe_wedge, ha, hb, coe_logWedgeDlog, coe_logWedgeDlog, mul_assoc,
-      ← mul_assoc (dlogProd A R T x s v₁ hv₁ : ExteriorAlgebra T Ω[T⁄A]), hcomm, smul_mul_assoc,
-      mul_smul_comm,
-      mul_assoc (pullback (IsScalarTower.toAlgHom A R T) k₂ α₂ : ExteriorAlgebra T Ω[T⁄A]),
-      dlogProd_mul_of_disjoint v₁ hv₁ v₂ hv₂ w hw rfl, ← mul_assoc, coe_logWedgeDlog]
+    rw [hwedge, dlogProd_mul_of_disjoint v₁ hv₁ v₂ hv₂ w hw rfl, coe_logWedgeDlog]
     rw [show (pullback (IsScalarTower.toAlgHom A R T) (k₁ + k₂) α : ExteriorAlgebra T Ω[T⁄A]) =
         (-1 : T) ^ (k₂ * l₁) •
           ((pullback (IsScalarTower.toAlgHom A R T) k₁ α₁ : ExteriorAlgebra T Ω[T⁄A]) *
@@ -502,11 +496,8 @@ private theorem wedge_gen_mem_weightFiltration {m₁ m₂ p q k₁ l₁ k₂ l�
     rw [smul_mul_assoc]
   · push Not at hdisj
     have hz : exteriorPower.wedge T Ω[T⁄A] p q a b = 0 := Subtype.ext (by
-      rw [exteriorPower.coe_wedge, ha, hb, coe_logWedgeDlog, coe_logWedgeDlog, mul_assoc,
-        ← mul_assoc (dlogProd A R T x s v₁ hv₁ : ExteriorAlgebra T Ω[T⁄A]), hcomm, smul_mul_assoc,
-        mul_smul_comm, mul_assoc (pullback (IsScalarTower.toAlgHom A R T) k₂ α₂ :
-          ExteriorAlgebra T Ω[T⁄A]), dlogProd_mul_eq_zero_of_not_disjoint hdisj,
-        mul_zero, mul_zero, smul_zero, ZeroMemClass.coe_zero])
+      rw [hwedge, dlogProd_mul_eq_zero_of_not_disjoint hdisj, mul_zero, smul_zero,
+        ZeroMemClass.coe_zero])
     exact hz ▸ zero_mem _
 
 /-- The weight filtration is multiplicative: `W_{m₁} ∧ W_{m₂} ⊆ W_{m₁ + m₂}`. -/
@@ -587,12 +578,32 @@ noncomputable def weightComplexTransition {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂)
     weightComplex A R T x s m₁ ⟶ weightComplex A R T x s m₂ :=
   CochainComplex.ofHom (fun n ↦ ModuleCat.ofHom
       ((Submodule.inclusion (weightFiltration_mono hm n)).restrictScalars A)) fun n ↦ by
-    rw [weightComplex_d, weightComplex_d]; ext η; rfl
+    rw [weightComplex_d, weightComplex_d]; ext η
+    exact Subtype.ext <| (coe_weightD (A := A) (R := R) (T := T) (x := x) (s := s) m₁ n η).trans
+      (coe_weightD (A := A) (R := R) (T := T) (x := x) (s := s) m₂ n
+        ⟨η.val, weightFiltration_mono hm n η.property⟩).symm
 /-- In degree `n`, `weightComplexTransition` is the submodule inclusion `W_{m₁} ↪ W_{m₂}`. -/
 @[simp] theorem weightComplexTransition_f {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (n : ℕ) :
     (weightComplexTransition A R T x s hm).f n = ModuleCat.ofHom
       ((Submodule.inclusion (weightFiltration_mono (A := A) (R := R) (T := T)
         (x := x) (s := s) hm n)).restrictScalars A) := (rfl)
+
+@[simp] theorem weightComplexTransition_refl (m : ℕ) :
+    weightComplexTransition A R T x s (le_refl m) = 𝟙 _ := by
+  ext n η
+  rfl
+
+@[simp] theorem weightComplexTransition_comp {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
+    weightComplexTransition A R T x s hij ≫ weightComplexTransition A R T x s hjk =
+      weightComplexTransition A R T x s (hij.trans hjk) := by
+  ext n η
+  rfl
+
+@[simp] theorem weightComplexTransition_inclusion {i j : ℕ} (hij : i ≤ j) :
+    weightComplexTransition A R T x s hij ≫ weightComplexInclusion A R T x s j =
+      weightComplexInclusion A R T x s i := by
+  ext n η
+  rfl
 
 end Subcomplex
 
@@ -601,18 +612,47 @@ section NormalCrossings
 variable {A R T ι : Type*} [CommRing A] [CommRing R] [CommRing T]
   [Algebra A R] [Algebra A T] [Algebra R T] [IsScalarTower A R T]
 
-/-- When `Ω[R⁄A]` is free and `R → T` is formally étale and injective, regular forms embed
-injectively into `Forms A T n`. -/
-private theorem pullbackTowerLinear_injective (b : Module.Basis ι R Ω[R⁄A])
-    [Algebra.FormallyEtale R T] (hinj : Function.Injective (algebraMap R T)) (n : ℕ) :
-    Function.Injective (pullbackTowerLinear A R T n) := by
-  let _ : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
-  intro ω₁ ω₂ h
-  apply (b.exteriorPower n).repr.injective
-  ext I
-  apply hinj
-  rw [← repr_pullback_exteriorPower b ω₁ I, ← repr_pullback_exteriorPower b ω₂ I,
-    ← pullbackTowerLinear_apply ω₁, ← pullbackTowerLinear_apply ω₂, h]
+section ZeroWeight
+
+variable {κ : Type*} (b : Module.Basis κ R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
+  [IsLocalization.Away (∏ i ∈ s, x i) T]
+
+/-- In normal crossings coordinates, `W_0 Ωⁿ(log D)` is canonically isomorphic to `Ωⁿ_(R/A)`. -/
+noncomputable def weightFiltrationZeroEquiv (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R) (n : ℕ) :
+    weightFiltration A R T x s 0 n ≃ₗ[R] Forms A R n :=
+  let _ : Algebra.FormallyEtale R T := .of_isLocalization (Submonoid.powers (∏ i ∈ s, x i))
+  ((LinearEquiv.ofInjective (pullbackTowerLinear A R T n)
+      (pullbackTowerLinear_injective b (IsLocalization.injective T
+        (Submonoid.powers_le.mpr (Submonoid.prod_mem (nonZeroDivisors R) hreg))) n)).trans
+    (LinearEquiv.ofEq _ _ (weightFiltration_zero n).symm)).symm
+/-- The inverse of `weightFiltrationZeroEquiv` sends a regular form to its pullback in `T`. -/
+@[simp] theorem coe_weightFiltrationZeroEquiv_symm (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
+    (n : ℕ) (ω : Forms A R n) :
+    ((weightFiltrationZeroEquiv (T := T) b x s hreg n).symm ω : Forms A T n) =
+      pullback (IsScalarTower.toAlgHom A R T) n ω := pullbackTowerLinear_apply ω
+/-- `weightFiltrationZeroEquiv` is the left inverse of `pullbackTowerLinear`. -/
+@[simp] theorem weightFiltrationZeroEquiv_pullback (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
+    (n : ℕ) (ω : Forms A R n) : weightFiltrationZeroEquiv (T := T) b x s hreg n
+      ⟨pullback (IsScalarTower.toAlgHom A R T) n ω, by
+        rw [weightFiltration_zero]; exact ⟨ω, pullbackTowerLinear_apply ω⟩⟩ = ω := by
+  apply (weightFiltrationZeroEquiv (T := T) b x s hreg n).symm.injective
+  rw [LinearEquiv.symm_apply_apply]
+  exact Subtype.ext (coe_weightFiltrationZeroEquiv_symm b x s hreg n ω).symm
+/-- `weightFiltrationZeroEquiv` intertwines `weightD` with the ordinary de Rham differential. -/
+@[simp] theorem weightFiltrationZeroEquiv_weightD (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
+    (n : ℕ) (η : weightFiltration A R T x s 0 n) :
+    weightFiltrationZeroEquiv (T := T) b x s hreg (n + 1) (weightD A R T x s 0 n η) =
+      d A R n (weightFiltrationZeroEquiv (T := T) b x s hreg n η) := by
+  apply (weightFiltrationZeroEquiv (T := T) b x s hreg (n + 1)).symm.injective
+  rw [LinearEquiv.symm_apply_apply]
+  have hη : η.val = pullback (IsScalarTower.toAlgHom A R T) n
+      (weightFiltrationZeroEquiv (T := T) b x s hreg n η) :=
+    (congrArg Subtype.val
+      ((weightFiltrationZeroEquiv (T := T) b x s hreg n).symm_apply_apply η).symm).trans
+      (coe_weightFiltrationZeroEquiv_symm b x s hreg n _)
+  exact Subtype.ext (by rw [coe_weightD, coe_weightFiltrationZeroEquiv_symm, hη, pullback_d])
+
+end ZeroWeight
 
 variable (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
   [IsLocalization.Away (∏ i ∈ s, x i) T]
@@ -635,6 +675,7 @@ private theorem exteriorPower_wedge_dlog_eq_basis [LinearOrder ι]
     rw [_root_.ExteriorAlgebra.basis_eq_coe_basis b J]
     congr 1
     rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family]
+    -- The ordered embedding for the powerset card is the enumeration of its underlying set.
     congr 1; funext j; rw [hs]; rfl
   have hmul : (b.ExteriorAlgebra K.val : ExteriorAlgebra R Ω[R⁄A]) * b.ExteriorAlgebra J.val =
       (ε : ℤ) • b.ExteriorAlgebra I.val := by
@@ -677,11 +718,8 @@ theorem logFormsBasis_mem_weightFiltration [LinearOrder ι]
     congrArg Subtype.val (prod_smul_coe_logFormsBasis b x s hs hreg hx I),
     ← Submodule.coe_smul_of_tower (∏ i ∈ s, x i) (logWedgeDlog A R T x s α v hv),
     congrArg Subtype.val (prod_smul_logWedgeDlog α v hv)]
-  have himg : Finset.univ.image v = J.val := by
-    ext i; simp only [Finset.mem_image, Finset.mem_univ, true_and]; constructor
-    · rintro ⟨j, rfl⟩; exact Finset.orderEmbOfFin_mem J.val rfl j
-    · intro hi; exact ⟨(J.val.orderIsoOfFin rfl).symm ⟨i, hi⟩,
-        congrArg Subtype.val ((J.val.orderIsoOfFin rfl).apply_symm_apply ⟨i, hi⟩)⟩
+  have himg : Finset.univ.image v = J.val :=
+    Finset.image_orderEmbOfFin_univ J.val rfl
   have hsdiff : s \ J.val = s \ I.val := by ext i; simp [J]
   rw [himg, hsdiff, pullback_toAlgHom_smul, pullback_toAlgHom_smul,
     Submodule.coe_smul_of_tower, Submodule.coe_smul_of_tower, coe_pullback, coe_pullback,
@@ -713,41 +751,6 @@ theorem weightFiltration_self (hs : ∀ i, D A R (x i) = b i)
     (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (n : ℕ) :
     weightFiltration A R T x s n n = logForms A R T (∏ i ∈ s, x i) n :=
   weightFiltration_eq_logForms_of_le b x s hs hreg hx le_rfl
-/-- In normal crossings coordinates, `W_0 Ωⁿ(log D)` is canonically isomorphic to `Ωⁿ_(R/A)`. -/
-noncomputable def weightFiltrationZeroEquiv (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R) (n : ℕ) :
-    weightFiltration A R T x s 0 n ≃ₗ[R] Forms A R n :=
-  let _ : Algebra.FormallyEtale R T := .of_isLocalization (Submonoid.powers (∏ i ∈ s, x i))
-  ((LinearEquiv.ofInjective (pullbackTowerLinear A R T n)
-      (pullbackTowerLinear_injective b (IsLocalization.injective T
-        (Submonoid.powers_le.mpr (Submonoid.prod_mem (nonZeroDivisors R) hreg))) n)).trans
-    (LinearEquiv.ofEq _ _ (weightFiltration_zero n).symm)).symm
-/-- The inverse of `weightFiltrationZeroEquiv` sends a regular form to its pullback in `T`. -/
-@[simp] theorem coe_weightFiltrationZeroEquiv_symm (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (n : ℕ) (ω : Forms A R n) :
-    ((weightFiltrationZeroEquiv (T := T) b x s hreg n).symm ω : Forms A T n) =
-      pullback (IsScalarTower.toAlgHom A R T) n ω := pullbackTowerLinear_apply ω
-/-- `weightFiltrationZeroEquiv` is the left inverse of `pullbackTowerLinear`. -/
-@[simp] theorem weightFiltrationZeroEquiv_pullback (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (n : ℕ) (ω : Forms A R n) : weightFiltrationZeroEquiv (T := T) b x s hreg n
-      ⟨pullback (IsScalarTower.toAlgHom A R T) n ω, by
-        rw [weightFiltration_zero]; exact ⟨ω, pullbackTowerLinear_apply ω⟩⟩ = ω := by
-  apply (weightFiltrationZeroEquiv (T := T) b x s hreg n).symm.injective
-  rw [LinearEquiv.symm_apply_apply]
-  exact Subtype.ext (coe_weightFiltrationZeroEquiv_symm b x s hreg n ω).symm
-/-- `weightFiltrationZeroEquiv` intertwines `weightD` with the ordinary de Rham differential. -/
-@[simp] theorem weightFiltrationZeroEquiv_weightD (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (n : ℕ) (η : weightFiltration A R T x s 0 n) :
-    weightFiltrationZeroEquiv (T := T) b x s hreg (n + 1) (weightD A R T x s 0 n η) =
-      d A R n (weightFiltrationZeroEquiv (T := T) b x s hreg n η) := by
-  apply (weightFiltrationZeroEquiv (T := T) b x s hreg (n + 1)).symm.injective
-  rw [LinearEquiv.symm_apply_apply]
-  have hη : η.val = pullback (IsScalarTower.toAlgHom A R T) n
-      (weightFiltrationZeroEquiv (T := T) b x s hreg n η) :=
-    (congrArg Subtype.val
-      ((weightFiltrationZeroEquiv (T := T) b x s hreg n).symm_apply_apply η).symm).trans
-      (coe_weightFiltrationZeroEquiv_symm b x s hreg n _)
-  exact Subtype.ext (by rw [coe_weightD, coe_weightFiltrationZeroEquiv_symm, hη, pullback_d])
-
 private theorem repr_sum_basis_smul_eq [LinearOrder ι] {n : ℕ}
     (c : Set.powersetCard ι n →₀ R) (I : Set.powersetCard ι n) :
     (b.exteriorPower n).repr
@@ -836,7 +839,9 @@ theorem repr_mem_ideal_of_mem_weightFiltration [LinearOrder ι]
     (fun η₁ η₂ ⟨h₁, hm₁⟩ ⟨h₂, hm₂⟩ ↦
       ⟨add_mem h₁ h₂, by
         have heq : (⟨η₁ + η₂, add_mem h₁ h₂⟩ : logForms A R T (∏ i ∈ s, x i) n) =
-            ⟨η₁, h₁⟩ + ⟨η₂, h₂⟩ := rfl
+            ⟨η₁, h₁⟩ + ⟨η₂, h₂⟩ := by
+          apply Subtype.ext
+          rw [Submodule.coe_add]
         rw [heq, map_add, _root_.add_apply]; exact add_mem hm₁ hm₂⟩)
     hη
   exact hmem
