@@ -79,6 +79,8 @@ structure MarkedFilteredModule (P : Fin n → FrobeniusModuleCat σ) where
 
 namespace MarkedFilteredModule
 
+attribute [reassoc (attr := simp)] zero_comp
+
 variable {P Q W : Fin n → FrobeniusModuleCat σ}
 
 /-- The top object `Mₙ` of a marked filtered module. -/
@@ -166,9 +168,7 @@ def isoMk {M N : MarkedFilteredModule P} (e : ∀ k, M.step k ≅ N.step k)
   hom := ⟨fun k ↦ (e k).hom, hincl, hproj⟩
   inv :=
     { stepMap := fun k ↦ (e k).inv
-      comm_incl := fun i ↦ by
-        rw [← cancel_mono (e i.succ).hom, Category.assoc, Category.assoc, Iso.inv_hom_id,
-          Category.comp_id, hincl, Iso.inv_hom_id_assoc]
+      comm_incl := fun i ↦ (CommSq.vert_inv (CommSq.mk (hincl i))).w
       comm_proj := fun i ↦ by rw [← hproj i, Iso.inv_hom_id_assoc] }
   hom_inv_id := hom_ext fun k ↦ (e k).hom_inv_id
   inv_hom_id := hom_ext fun k ↦ (e k).inv_hom_id
@@ -340,6 +340,83 @@ theorem nonempty_smul_iso_iff (h : (i : Fin n) → Aut (P i)) (M N : MarkedFilte
 theorem subsingleton_step_zero (M : MarkedFilteredModule P) : Subsingleton (M.step 0).carrier :=
   ModuleCat.isZero_iff_subsingleton.mp ((forget σ).map_isZero M.isZero_zero)
 
+section SplitBaseChange
+
+variable {S : Type u} [CommRing S] {τ : S →+* S}
+
+/-- The base change comparison for a partial direct sum. -/
+def extendScalarsSplitStepIso (f : R →+* S) (hf : f.comp σ = τ.comp f) :
+    ∀ (k : ℕ) (hk : k ≤ n),
+      (FrobeniusModuleCat.extendScalars f hf).obj (splitStepAux P k hk) ≅
+        splitStepAux (fun i ↦ (FrobeniusModuleCat.extendScalars f hf).obj (P i)) k hk
+  | 0, _ =>
+    IsZero.iso
+      ((FrobeniusModuleCat.extendScalars f hf).map_isZero (Limits.isZero_zero _))
+      (Limits.isZero_zero _)
+  | k + 1, hk =>
+    have : PreservesBinaryBiproducts (FrobeniusModuleCat.extendScalars f hf) :=
+      preservesBinaryBiproducts_of_preservesBiproducts _
+    (FrobeniusModuleCat.extendScalars f hf).mapBiprod
+      (splitStepAux P k (Nat.le_of_succ_le hk)) (P ⟨k, hk⟩) ≪≫
+      biprod.mapIso (extendScalarsSplitStepIso f hf k (Nat.le_of_succ_le hk)) (Iso.refl _)
+
+theorem extendScalarsSplitStepIso_zero (f : R →+* S) (hf : f.comp σ = τ.comp f)
+    (h : 0 ≤ n) :
+    extendScalarsSplitStepIso (P := P) f hf 0 h =
+      IsZero.iso ((FrobeniusModuleCat.extendScalars f hf).map_isZero (Limits.isZero_zero _))
+        (Limits.isZero_zero _) := (rfl)
+
+theorem extendScalarsSplitStepIso_succ (f : R →+* S) (hf : f.comp σ = τ.comp f)
+    (k : ℕ) (hk : k + 1 ≤ n) :
+    extendScalarsSplitStepIso (P := P) f hf (k + 1) hk =
+      let F := FrobeniusModuleCat.extendScalars f hf
+      have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts _
+      F.mapBiprod (splitStepAux P k (Nat.le_of_succ_le hk)) (P ⟨k, hk⟩) ≪≫
+        biprod.mapIso (extendScalarsSplitStepIso f hf k (Nat.le_of_succ_le hk))
+          (Iso.refl _) := (rfl)
+
+@[reassoc, simp]
+theorem extendScalarsSplitStepIso_incl (f : R →+* S) (hf : f.comp σ = τ.comp f)
+    (k : ℕ) (hk : k + 1 ≤ n) :
+    (FrobeniusModuleCat.extendScalars f hf).map
+        (biprod.inl : splitStepAux P k (Nat.le_of_succ_le hk) ⟶
+          splitStepAux P k (Nat.le_of_succ_le hk) ⊞ P ⟨k, hk⟩) ≫
+      (extendScalarsSplitStepIso f hf (k + 1) hk).hom =
+      (extendScalarsSplitStepIso f hf k (Nat.le_of_succ_le hk)).hom ≫ biprod.inl := by
+  let F := FrobeniusModuleCat.extendScalars f hf
+  have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
+  let X := splitStepAux P k (Nat.le_of_succ_le hk)
+  let Y := P ⟨k, hk⟩
+  let e := extendScalarsSplitStepIso (P := P) f hf k (Nat.le_of_succ_le hk)
+  have hcomp : F.map (biprod.inl : X ⟶ X ⊞ Y) ≫ (F.mapBiprod X Y).hom = biprod.inl := by
+    apply biprod.hom_ext <;> simp
+  have h : (F.map (biprod.inl : X ⟶ X ⊞ Y) ≫ (F.mapBiprod X Y).hom) ≫
+      biprod.map e.hom (𝟙 (F.obj Y)) = e.hom ≫ biprod.inl := by
+    rw [hcomp, biprod.inl_map]
+  exact (Category.assoc _ _ _).symm.trans h
+
+@[reassoc, simp]
+theorem extendScalarsSplitStepIso_proj (f : R →+* S) (hf : f.comp σ = τ.comp f)
+    (k : ℕ) (hk : k + 1 ≤ n) :
+    (extendScalarsSplitStepIso f hf (k + 1) hk).hom ≫
+        (biprod.snd :
+          splitStepAux (fun i ↦ (FrobeniusModuleCat.extendScalars f hf).obj (P i)) k
+              (Nat.le_of_succ_le hk) ⊞
+            (FrobeniusModuleCat.extendScalars f hf).obj (P ⟨k, hk⟩) ⟶
+            (FrobeniusModuleCat.extendScalars f hf).obj (P ⟨k, hk⟩)) =
+      (FrobeniusModuleCat.extendScalars f hf).map biprod.snd := by
+  let F := FrobeniusModuleCat.extendScalars f hf
+  have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
+  let X := splitStepAux P k (Nat.le_of_succ_le hk)
+  let Y := P ⟨k, hk⟩
+  let e := extendScalarsSplitStepIso (P := P) f hf k (Nat.le_of_succ_le hk)
+  have h : (F.mapBiprod X Y).hom ≫ (biprod.map e.hom (𝟙 (F.obj Y)) ≫ biprod.snd) =
+      F.map (biprod.snd : X ⊞ Y ⟶ Y) := by
+    rw [biprod.map_snd, Category.comp_id, CategoryTheory.Functor.mapBiprod_hom, biprod.lift_snd]
+  exact (Category.assoc _ _ _).trans h
+
+end SplitBaseChange
+
 section AbelianBase
 
 variable [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
@@ -493,83 +570,6 @@ def extendScalars (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (k : Fin (n + 1)) :
     ((extendScalars f hf).map φ).stepMap k =
       (FrobeniusModuleCat.extendScalars f hf).map (φ.stepMap k) := (rfl)
-
-/-- The base change comparison for a partial direct sum. -/
-def extendScalarsSplitStepIso (f : R →+* S) (hf : f.comp σ = τ.comp f) :
-    ∀ (k : ℕ) (hk : k ≤ n),
-      (FrobeniusModuleCat.extendScalars f hf).obj (splitStepAux P k hk) ≅
-        splitStepAux (fun i ↦ (FrobeniusModuleCat.extendScalars f hf).obj (P i)) k hk
-  | 0, _ =>
-    IsZero.iso
-      ((FrobeniusModuleCat.extendScalars f hf).map_isZero (Limits.isZero_zero _))
-      (Limits.isZero_zero _)
-  | k + 1, hk =>
-    have : PreservesBinaryBiproducts (FrobeniusModuleCat.extendScalars f hf) :=
-      preservesBinaryBiproducts_of_preservesBiproducts _
-    (FrobeniusModuleCat.extendScalars f hf).mapBiprod
-      (splitStepAux P k (Nat.le_of_succ_le hk)) (P ⟨k, hk⟩) ≪≫
-      biprod.mapIso (extendScalarsSplitStepIso f hf k (Nat.le_of_succ_le hk)) (Iso.refl _)
-
-theorem extendScalarsSplitStepIso_zero (f : R →+* S) (hf : f.comp σ = τ.comp f)
-    (h : 0 ≤ n) :
-    extendScalarsSplitStepIso (P := P) f hf 0 h =
-      IsZero.iso ((FrobeniusModuleCat.extendScalars f hf).map_isZero (Limits.isZero_zero _))
-        (Limits.isZero_zero _) := (rfl)
-
-omit [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
-  [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)] in
-theorem extendScalarsSplitStepIso_succ (f : R →+* S) (hf : f.comp σ = τ.comp f)
-    (k : ℕ) (hk : k + 1 ≤ n) :
-    extendScalarsSplitStepIso (P := P) f hf (k + 1) hk =
-      let F := FrobeniusModuleCat.extendScalars f hf
-      have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts _
-      F.mapBiprod (splitStepAux P k (Nat.le_of_succ_le hk)) (P ⟨k, hk⟩) ≪≫
-        biprod.mapIso (extendScalarsSplitStepIso f hf k (Nat.le_of_succ_le hk))
-          (Iso.refl _) := (rfl)
-
-omit [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
-  [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)] in
-@[reassoc, simp]
-theorem extendScalarsSplitStepIso_incl (f : R →+* S) (hf : f.comp σ = τ.comp f)
-    (k : ℕ) (hk : k + 1 ≤ n) :
-    (FrobeniusModuleCat.extendScalars f hf).map
-        (biprod.inl : splitStepAux P k (Nat.le_of_succ_le hk) ⟶
-          splitStepAux P k (Nat.le_of_succ_le hk) ⊞ P ⟨k, hk⟩) ≫
-      (extendScalarsSplitStepIso f hf (k + 1) hk).hom =
-      (extendScalarsSplitStepIso f hf k (Nat.le_of_succ_le hk)).hom ≫ biprod.inl := by
-  let F := FrobeniusModuleCat.extendScalars f hf
-  have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
-  let X := splitStepAux P k (Nat.le_of_succ_le hk)
-  let Y := P ⟨k, hk⟩
-  let e := extendScalarsSplitStepIso (P := P) f hf k (Nat.le_of_succ_le hk)
-  have hcomp : F.map (biprod.inl : X ⟶ X ⊞ Y) ≫ (F.mapBiprod X Y).hom = biprod.inl := by
-    apply biprod.hom_ext <;> simp
-  have h : (F.map (biprod.inl : X ⟶ X ⊞ Y) ≫ (F.mapBiprod X Y).hom) ≫
-      biprod.map e.hom (𝟙 (F.obj Y)) = e.hom ≫ biprod.inl := by
-    rw [hcomp, biprod.inl_map]
-  exact (Category.assoc _ _ _).symm.trans h
-
-omit [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
-  [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)] in
-@[reassoc, simp]
-theorem extendScalarsSplitStepIso_proj (f : R →+* S) (hf : f.comp σ = τ.comp f)
-    (k : ℕ) (hk : k + 1 ≤ n) :
-    (extendScalarsSplitStepIso f hf (k + 1) hk).hom ≫
-        (biprod.snd :
-          splitStepAux (fun i ↦ (FrobeniusModuleCat.extendScalars f hf).obj (P i)) k
-              (Nat.le_of_succ_le hk) ⊞
-            (FrobeniusModuleCat.extendScalars f hf).obj (P ⟨k, hk⟩) ⟶
-            (FrobeniusModuleCat.extendScalars f hf).obj (P ⟨k, hk⟩)) =
-      (FrobeniusModuleCat.extendScalars f hf).map biprod.snd := by
-  let F := FrobeniusModuleCat.extendScalars f hf
-  have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
-  let X := splitStepAux P k (Nat.le_of_succ_le hk)
-  let Y := P ⟨k, hk⟩
-  let e := extendScalarsSplitStepIso (P := P) f hf k (Nat.le_of_succ_le hk)
-  have h : (F.mapBiprod X Y).hom ≫ (biprod.map e.hom (𝟙 (F.obj Y)) ≫ biprod.snd) =
-      F.map (biprod.snd : X ⊞ Y ⟶ Y) := by
-    rw [biprod.map_snd, Category.comp_id, CategoryTheory.Functor.mapBiprod_hom, biprod.lift_snd]
-  exact (Category.assoc _ _ _).trans h
 
 /-- Base change preserves the split marked filtered module up to canonical isomorphism. -/
 def extendScalarsSplitIso (f : R →+* S) (hf : f.comp σ = τ.comp f)
