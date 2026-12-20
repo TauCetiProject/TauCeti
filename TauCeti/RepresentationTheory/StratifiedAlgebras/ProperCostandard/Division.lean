@@ -45,9 +45,11 @@ theorem hom_eq_zero_of_ne_of_isInjectiveEnvelope {j : I} (hj : j ≠ i)
 
 /-- The marked simple lies in the costandard for distinct representatives. -/
 theorem comp_eq_zero_of_not_le_of_isInjectiveEnvelope [Preorder I] :
-    ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0 :=
-  fun _ hj _ ↦ hom_eq_zero_of_ne_of_isInjectiveEnvelope i hL hd hι
-    (fun he ↦ hj (le_of_eq he)) _
+    ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0 := by
+  have := hL i
+  exact fun j hj f ↦ (forall_hom_eq_zero_of_not_le_iff_forall_nonempty_iso_le
+    (S := L i) (ι := fun j _ ↦ ι j) i (fun j _ ↦ hL j)
+    (fun j _ ↦ (hι j).isEssentialMono)).mpr (fun j h ↦ (hd j h).le) j hj (ι i ≫ f)
 
 /-- Characterisation by the diagonal and off-diagonal maps within a stratum. -/
 theorem isIso_properCostandardToCostandard_iff_isIso_and_hom_eq_zero [Preorder I] :

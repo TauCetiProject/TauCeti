@@ -91,11 +91,27 @@ def properCostandardLift (g : M ⟶ E i)
   ModuleCat.ofHom (g.hom.codRestrict _ fun x ↦
     (range_le_properCostandardSubmodule_iff ι i g).mpr h (LinearMap.mem_range_self _ x))
 
+/-- The lift restricts the codomain of the underlying linear map. -/
+@[simp]
+theorem properCostandardLift_hom (g : M ⟶ E i)
+    (h : ∀ j, ¬j < i → ∀ f : E i ⟶ E j, ι i ≫ f = 0 → g ≫ f = 0) :
+    (properCostandardLift ι i g h).hom =
+      g.hom.codRestrict (properCostandardSubmodule ι i) (fun x ↦
+        (range_le_properCostandardSubmodule_iff ι i g).mpr h (LinearMap.mem_range_self _ x)) :=
+  (rfl)
+
 @[reassoc (attr := simp)]
 theorem properCostandardLift_ι (g : M ⟶ E i)
     (h : ∀ j, ¬j < i → ∀ f : E i ⟶ E j, ι i ≫ f = 0 → g ≫ f = 0) :
     properCostandardLift ι i g h ≫ properCostandardι ι i = g := by
-  exact ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl)
+  apply ModuleCat.hom_ext
+  rw [ModuleCat.hom_comp, properCostandardι_hom, properCostandardLift_hom,
+    LinearMap.subtype_comp_codRestrict]
+
+instance (g : M ⟶ E i) [Mono g]
+    (h : ∀ j, ¬j < i → ∀ f : E i ⟶ E j, ι i ≫ f = 0 → g ≫ f = 0) :
+    Mono (properCostandardLift ι i g h) :=
+  mono_of_mono_fac (properCostandardLift_ι ι i g h)
 
 /-- Each defining test kills the inclusion. -/
 theorem properCostandardι_comp_eq_zero {j : I} (hj : ¬j < i)
@@ -103,23 +119,46 @@ theorem properCostandardι_comp_eq_zero {j : I} (hj : ¬j < i)
   apply (range_le_properCostandardSubmodule_iff ι i _).mp _ j hj f hf
   rw [properCostandardι_hom, Submodule.range_subtype]
 
+/-- A map factors uniquely through the proper costandard precisely when every test
+that kills the distinguished map also kills it. -/
+theorem existsUnique_comp_properCostandardι_iff (g : M ⟶ E i) :
+    (∃! u : M ⟶ properCostandard ι i, u ≫ properCostandardι ι i = g) ↔
+      ∀ j, ¬j < i → ∀ f : E i ⟶ E j, ι i ≫ f = 0 → g ≫ f = 0 := by
+  constructor
+  · rintro ⟨u, rfl, -⟩ j hj f hf
+    rw [Category.assoc, properCostandardι_comp_eq_zero ι i hj f hf, Limits.comp_zero]
+  · intro h
+    exact ⟨properCostandardLift ι i g h, properCostandardLift_ι ι i g h, fun u hu ↦
+      (cancel_mono (properCostandardι ι i)).mp (hu.trans (properCostandardLift_ι ι i g h).symm)⟩
+
 /-- The distinguished map into the proper costandard. -/
 def properCostandardSocle : L i ⟶ properCostandard ι i :=
   properCostandardLift ι i (ι i) fun _ _ _ hf ↦ hf
+
+/-- The socle map restricts the codomain of the distinguished map. -/
+@[simp]
+theorem properCostandardSocle_hom :
+    (properCostandardSocle ι i).hom =
+      (ι i).hom.codRestrict (properCostandardSubmodule ι i) (fun x ↦
+        (range_le_properCostandardSubmodule_iff ι i (ι i)).mpr (fun _ _ _ hf ↦ hf)
+          (LinearMap.mem_range_self _ x)) :=
+  properCostandardLift_hom ι i (ι i) _
 
 @[reassoc (attr := simp)]
 theorem properCostandardSocle_ι : properCostandardSocle ι i ≫ properCostandardι ι i = ι i :=
   properCostandardLift_ι _ _ _ _
 
+instance [Mono (ι i)] : Mono (properCostandardSocle ι i) :=
+  mono_of_mono_fac (properCostandardSocle_ι ι i)
+
 /-- The simple remains essential in the proper costandard. -/
 theorem isEssentialMono_properCostandardSocle (h : IsEssentialMono (ι i)) :
     IsEssentialMono (properCostandardSocle ι i) := by
-  obtain ⟨hinj, hess⟩ := (ModuleCat.isEssentialMono_iff _).mp h
+  have := h.mono
   apply (ModuleCat.isEssentialMono_iff _).mpr
-  refine ⟨fun _ _ he ↦ hinj (congrArg Subtype.val he), ?_⟩
-  rw [properCostandardSocle, properCostandardLift, ModuleCat.hom_ofHom,
-    LinearMap.range_codRestrict]
-  exact hess.comap _
+  refine ⟨(ModuleCat.mono_iff_injective _).mp inferInstance, ?_⟩
+  rw [properCostandardSocle_hom, LinearMap.range_codRestrict]
+  exact ((ModuleCat.isEssentialMono_iff _).mp h).2.comap _
 
 /-- A semisimple essential image is the full socle. -/
 theorem range_properCostandardSocle_eq_socle [IsSemisimpleModule R (L i)]

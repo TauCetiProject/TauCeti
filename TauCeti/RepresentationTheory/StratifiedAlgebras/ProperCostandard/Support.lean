@@ -54,7 +54,7 @@ theorem properCostandard_quotient_hom_eq_zero {j : I} (hj : ¬j < i) [Injective 
   suffices he : ModuleCat.ofHom (f.comp p.mkQ) = 0 from congrArg ModuleCat.Hom.hom he
   apply h
   apply ModuleCat.hom_ext
-  simp [p, LinearMap.comp_assoc, LinearMap.range_mkQ_comp]
+  simp [-properCostandardSocle_hom, p, LinearMap.comp_assoc, LinearMap.range_mkQ_comp]
 
 /-- Lift a map when its source has strictly lower support modulo a marked subobject. -/
 def properCostandardLiftOfComp {M S : ModuleCat.{v} R} (u : S ⟶ M)
