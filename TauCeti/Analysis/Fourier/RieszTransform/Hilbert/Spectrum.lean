@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.RieszProjection
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Algebra.Algebra.Spectrum.Idempotents
-import TauCeti.Analysis.Fourier.LpSpace
-import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.LinearAlgebra.Eigenspace.Idempotents
 
 /-!
 # The spectrum of the Hilbert transform on `L²`
@@ -28,8 +27,6 @@ positive frequencies. For nonzero `F` both spaces are nonzero, that is, `P₊` i
 
 ## Main results
 
-* `TauCeti.rieszProjection_ne_zero`, `TauCeti.rieszProjection_ne_one`: for nonzero `F`, the Riesz
-  projection is a nontrivial projection.
 * `TauCeti.rieszTransform_real_eq_smul_rieszProjection_add`: the diagonalization of `R_v`.
 * `TauCeti.rieszTransform_real_apply_eq_neg_smul_iff`,
   `TauCeti.rieszTransform_real_apply_eq_smul_iff`: the eigenspaces of `R_v`, `v ≠ 0`, in terms of
@@ -50,35 +47,11 @@ public section
 
 noncomputable section
 
-open scoped FourierTransform
 open Complex MeasureTheory Set
 
 namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
-
-/-- The Riesz projection on `L²(ℝ, F)` is not the identity when `F` is nonzero: it annihilates
-the functions whose Fourier transform is supported in `[-1, 0]`. -/
-theorem rieszProjection_ne_one [Nontrivial F] : rieszProjection F ≠ 1 := by
-  obtain ⟨x, hx⟩ := exists_ne (0 : F)
-  set g : Lp F 2 (volume : Measure ℝ) :=
-    indicatorConstLp 2 (measurableSet_Icc (a := (-1 : ℝ)) (b := 0)) (by simp) x
-  have hg0 : g ≠ 0 := fun h ↦ by simpa [hx] using indicatorConstLp_eq_zero_iff.1 h
-  have hPg : rieszProjection F (𝓕⁻ g) = 0 := by
-    rw [rieszProjection_eq_zero_iff, FourierTransform.fourier_fourierInv_eq]
-    filter_upwards [indicatorConstLp_coeFn_notMem (p := 2) (hs := measurableSet_Icc)
-      (hμs := by simp) (c := x) (μ := (volume : Measure ℝ)) (s := Icc (-1) 0)] with ξ h hξ
-    exact h fun h' ↦ hξ.not_ge h'.2
-  intro h
-  rw [h, one_apply_eq_self, Lp.eq_zero_iff_fourier_ae_eq_zero,
-    FourierTransform.fourier_fourierInv_eq, ← Lp.eq_zero_iff_ae_eq_zero] at hPg
-  exact hg0 hPg
-
-/-- The Riesz projection on `L²(ℝ, F)` is nonzero when `F` is nonzero: its norm is `1`. -/
-theorem rieszProjection_ne_zero [Nontrivial F] : rieszProjection F ≠ 0 := fun h ↦ by
-  have h1 := norm_rieszProjection (F := F)
-  rw [h, ContinuousLinearMap.opNorm_zero] at h1
-  exact zero_ne_one h1
 
 /-- **The Hilbert transform is diagonalized by the Riesz projection**: on the real line,
 `R_v = -(v i) P₊ + (v i) (1 - P₊)`. -/
@@ -88,8 +61,10 @@ theorem rieszTransform_real_eq_smul_rieszProjection_add (v : ℝ) :
   have hv : rieszTransform F v = (v : ℂ) • rieszTransform F (1 : ℝ) := by
     simpa using rieszTransform_smul (F := F) v (1 : ℝ)
   rw [hv, rieszProjection_eq_smul_add, ← ContinuousLinearMap.one_def]
-  match_scalars <;> ring_nf
-  simp
+  match_scalars
+  · ring_nf
+    simp only [I_sq, mul_neg_one, neg_neg]
+  · ring
 
 /-- For `v ≠ 0`, the eigenspace of the Riesz transform `R_v` on the real line for the scalar
 `-(v i)` consists of the functions fixed by the Riesz projection; by
@@ -137,29 +112,20 @@ eigenvalues on `L²(ℝ, F)` of the Riesz transform `R_v` in the direction `v : 
 theorem hasEigenvalue_rieszTransform_real_iff [Nontrivial F] {v : ℝ} {μ : ℂ} :
     Module.End.HasEigenvalue (rieszTransform F v : Module.End ℂ (Lp F 2 (volume : Measure ℝ))) μ ↔
       μ = v * I ∨ μ = -(v * I) := by
-  have hH := rieszTransform_real_eq_smul_rieszProjection_add (F := F) v
-  have hPH (f : Lp F 2 (volume : Measure ℝ)) :
-      rieszProjection F (rieszTransform F v f) = (-(v * I)) • rieszProjection F f := by
-    simp [hH]
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨f, hf⟩ := h.exists_hasEigenvector
-    have hf' : rieszTransform F v f = μ • f := hf.apply_eq_smul
-    by_cases hPf : rieszProjection F f = 0
-    · left
-      refine smul_left_injective ℂ hf.2 ?_
-      simp [← hf', hH, hPf]
-    · right
-      refine smul_left_injective ℂ hPf ?_
-      simp [← hPH, hf']
-  · rintro (rfl | rfl)
-    · obtain ⟨f, hf⟩ := DFunLike.ne_iff.1 (rieszProjection_ne_one (F := F))
-      refine Module.End.hasEigenvalue_of_hasEigenvector (x := f - rieszProjection F f)
-        (Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 ?_, ?_⟩)
-      · simp [hH]
-      · exact sub_ne_zero.2 (Ne.symm hf)
-    · obtain ⟨f, hf⟩ := DFunLike.ne_iff.1 (rieszProjection_ne_zero (F := F))
-      refine Module.End.hasEigenvalue_of_hasEigenvector (x := rieszProjection F f)
-        (Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 ?_, hf⟩)
-      simp [hH]
+  classical
+  have hP := CompleteOrthogonalIdempotents.of_isIdempotentElem
+    ((isStarProjection_rieszProjection (F := F)).isIdempotentElem.map
+      ContinuousLinearMap.toLinearMapRingHom)
+  have h := hP.eigenspace_sum_smul ![-(v * I), v * I] μ
+  simp only [Finset.sum_filter, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
+  rw [Module.End.hasEigenvalue_iff, rieszTransform_real_eq_smul_rieszProjection_add]
+  refine (iff_of_eq (congrArg (· ≠ ⊥) h)).trans ?_
+  rw [Ne, LinearMap.range_eq_bot]
+  have h0 : ContinuousLinearMap.toLinearMapRingHom (rieszProjection F) ≠ 0 :=
+    fun e ↦ rieszProjection_ne_zero (ContinuousLinearMap.coe_injective e)
+  have h1 : ContinuousLinearMap.toLinearMapRingHom (rieszProjection F) ≠ 1 :=
+    fun e ↦ rieszProjection_ne_one (ContinuousLinearMap.coe_injective e)
+  have := nontrivial_of_ne _ _ h0
+  grind [add_zero, zero_add, one_ne_zero, sub_eq_zero, add_sub_cancel]
 
 end TauCeti
