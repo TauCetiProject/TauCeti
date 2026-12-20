@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Basic
-public import TauCeti.Algebra.Lie.HighestWeight.Verma
 public import TauCeti.Algebra.Module.Filtration.Factors
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import Mathlib.LinearAlgebra.Basis.Exact
