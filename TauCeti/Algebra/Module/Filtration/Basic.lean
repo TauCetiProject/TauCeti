@@ -105,20 +105,14 @@ theorem GradedPiece.map_mk (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p).comap 
 /-- The identity induces the identity on graded pieces. -/
 @[simp]
 theorem GradedPiece.map_id (hu : ∀ p, F p ≤ (F p).comap LinearMap.id := fun _ ↦ le_rfl)
-    (p : ℤ) : GradedPiece.map LinearMap.id hu p = LinearMap.id := by
-  ext x
-  simp [GradedPiece.map_mk]
+    (p : ℤ) : GradedPiece.map LinearMap.id hu p = LinearMap.id :=
+  Submodule.Subquotient.map_id (F p) (F (p - 1))
 
 /-- The zero map induces the zero map on graded pieces. -/
 @[simp]
 theorem GradedPiece.map_zero (hz : ∀ p, F p ≤ (G p).comap (0 : M →ₗ[R] N) := fun _ ↦ by simp)
-    (p : ℤ) : GradedPiece.map (0 : M →ₗ[R] N) hz p = 0 := by
-  refine LinearMap.ext fun q ↦ ?_
-  induction q using Submodule.Quotient.induction_on with
-  | _ x =>
-    rw [GradedPiece.map_mk, LinearMap.zero_apply (Submodule.Quotient.mk x),
-      Submodule.Subquotient.mk_eq_zero_iff]
-    simp
+    (p : ℤ) : GradedPiece.map (0 : M →ₗ[R] N) hz p = 0 :=
+  Submodule.Subquotient.map_zero (F p) (F (p - 1)) (G p) (G (p - 1))
 
 /-- The map induced on graded pieces by a composite is the composite of the induced maps. -/
 theorem GradedPiece.map_comp {O : Type*} [AddCommGroup O] [Module R O] {H : ℤ → Submodule R O}
@@ -126,9 +120,8 @@ theorem GradedPiece.map_comp {O : Type*} [AddCommGroup O] [Module R O] {H : ℤ 
     (hg : ∀ p, G p ≤ (H p).comap g)
     (hgf : ∀ p, F p ≤ (H p).comap (g ∘ₗ f) := fun p ↦ (hf p).trans (Submodule.comap_mono (hg p)))
     (p : ℤ) :
-    GradedPiece.map (g ∘ₗ f) hgf p = GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p := by
-  ext x
-  simp [GradedPiece.map_mk]
+    GradedPiece.map (g ∘ₗ f) hgf p = GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p :=
+  Submodule.Subquotient.map_comp f (hf p) (hf (p - 1)) g (hg p) (hg (p - 1))
 
 /-- Filtered linear maps with composite zero induce maps of the graded pieces with composite
 zero. -/

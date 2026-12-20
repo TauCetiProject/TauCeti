@@ -148,30 +148,22 @@ theorem factorMap_surjective_iff (h : B.MapsTo C f) :
   Subquotient.map_surjective_iff f h.snd_le h.fst_le
 
 @[simp]
-theorem factorMap_id (B : Section R M) : (id B).factorMap = LinearMap.id := by
-  ext x
-  simp [factorMap_mk]
+theorem factorMap_id (B : Section R M) : (id B).factorMap = LinearMap.id :=
+  Subquotient.map_id B.snd B.fst
 
 @[simp]
-theorem factorMap_zero (B : Section R M) (C : Section R N) : (zero B C).factorMap = 0 := by
-  ext x
-  simp [factorMap_mk]
+theorem factorMap_zero (B : Section R M) (C : Section R N) : (zero B C).factorMap = 0 :=
+  Subquotient.map_zero B.snd B.fst C.snd C.fst
 
 /-- Passing to factors respects composition. -/
 theorem factorMap_comp {k : N →ₗ[R] P} (hk : C.MapsTo A k) (hf : B.MapsTo C f) :
-    (hk.comp hf).factorMap = hk.factorMap.comp hf.factorMap := by
-  apply LinearMap.ext
-  intro z
-  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
-  simp only [factorMap_mk, LinearMap.comp_apply]
+    (hk.comp hf).factorMap = hk.factorMap.comp hf.factorMap :=
+  Subquotient.map_comp f hf.snd_le hf.fst_le k hk.snd_le hk.fst_le
 
 /-- Passing to factors is additive. -/
 theorem factorMap_add (hf : B.MapsTo C f) (hg : B.MapsTo C g) :
-    (hf.add hg).factorMap = hf.factorMap + hg.factorMap := by
-  apply LinearMap.ext
-  intro z
-  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
-  simp [← Quotient.mk_add]
+    (hf.add hg).factorMap = hf.factorMap + hg.factorMap :=
+  Subquotient.map_add f hf.snd_le hf.fst_le g hg.snd_le hg.fst_le
 
 end MapsTo
 

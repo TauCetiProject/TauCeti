@@ -82,6 +82,37 @@ def map : p.Subquotient q →ₗ[R] p'.Subquotient q' :=
 theorem map_mk (x : p) :
     map f hp hq (Quotient.mk x) = Quotient.mk (⟨f x, hp x.property⟩ : p') := (rfl)
 
+/-- The identity induces the identity on a subquotient. -/
+@[simp]
+theorem map_id (p q : Submodule R M) :
+    map (p := p) (q := q) (p' := p) (q' := q) LinearMap.id le_rfl le_rfl = LinearMap.id := by
+  ext x
+  simp [map_mk]
+
+/-- The zero map induces the zero map between any two subquotients. -/
+@[simp]
+theorem map_zero (p q : Submodule R M) (p' q' : Submodule R N) :
+    map (p := p) (q := q) (p' := p') (q' := q') (0 : M →ₗ[R] N)
+      (fun _ _ ↦ p'.zero_mem) (fun _ _ ↦ q'.zero_mem) = 0 := by
+  ext x
+  simp [map_mk]
+
+/-- Passing to subquotients respects composition. -/
+theorem map_comp {P : Type*} [AddCommGroup P] [Module R P] {p'' q'' : Submodule R P}
+    (g : N →ₗ[R] P) (hp' : p' ≤ p''.comap g) (hq' : q' ≤ q''.comap g) :
+    map (g.comp f) (hp.trans (comap_mono hp')) (hq.trans (comap_mono hq')) =
+      (map g hp' hq').comp (map f hp hq) := by
+  ext x
+  simp [map_mk]
+
+/-- Passing to subquotients is additive. -/
+theorem map_add (g : M →ₗ[R] N) (hp' : p ≤ p'.comap g) (hq' : q ≤ q'.comap g) :
+    map (f + g) (fun _ hx ↦ p'.add_mem (hp hx) (hp' hx))
+        (fun _ hx ↦ q'.add_mem (hq hx) (hq' hx)) =
+      map f hp hq + map g hp' hq' := by
+  ext x
+  simp [map_mk, ← Quotient.mk_add]
+
 /-- The induced map is injective exactly when each element of `p` mapped into `q'`
 already lies in `q`. -/
 theorem map_injective_iff :
