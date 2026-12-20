@@ -61,9 +61,11 @@ Every negative and every positive real power of `A` is then classical, by compos
 (`TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_forall_lt_one`
 and `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_forall_lt_one`):
 
-* `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_expansion`:
+* The theorem
+  `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_expansion`:
   for every real `σ ≥ 0`, `A^{-σ}` is classical of order `-d σ` on smooth sections;
-* `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_expansion`:
+* The theorem
+  `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_expansion`:
   for every real `σ ≥ 0`, every smooth section lies in the domain of `A^σ`, and `A^σ` is classical
   of order `d σ` on smooth sections.
 
@@ -89,7 +91,8 @@ results for operators of Laplace type on bundles
 * `TauCeti.exists_negPow_eq_sectionChartSobolevQuantization_classicalSymbol_sub`: the fractional
   negative powers are chart quantizations between the bundles of classical symbols modulo
   operators gaining every order from `L²(E, μ)`.
-* `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_expansion`,
+* The theorems
+  `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_expansion`,
   `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_expansion`:
   with chart expansions, the real powers are classical pseudodifferential operators.
 * `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_re_inner_pos`,
