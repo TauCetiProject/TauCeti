@@ -10,7 +10,7 @@ public import Mathlib.Combinatorics.Matroid.Sum
 public import Mathlib.Data.Set.Card.Arithmetic
 
 /-!
-# Ranks in sums of matroids
+# Ranks, closures and flats in sums of matroids
 
 For a family `M : (i : ι) → Matroid (α i)` of matroids, Mathlib's `Matroid.sigma M` is the
 matroid on `(i : ι) × α i` in which a set is independent when its fibre over each `i` is
@@ -19,12 +19,23 @@ its fibres. The same holds for `Matroid.sum' M`, the sum of a family `M : ι →
 matroids on one type, viewed as a matroid on `ι × α`.
 Matroid union arguments use this to compute ranks in the sum of a family of matroids.
 
+For a binary sum `M.sum N`, Mathlib's `Matroid.sum_isBasis_iff` describes bases by their
+preimages under the two injections. The same description holds for `Matroid.IsBasis'`, which
+takes a basis of the intersection with the ground set. Thus ranks add and closures split
+even for sets containing elements outside the ground set. A set is a flat exactly when
+both preimages are flats. If both ground sets are finite, so is the ground set of the sum.
+
 ## Main declarations
 
 * `Matroid.eRk_sigma`: the rank function of the sum of finitely many matroids.
 * `Matroid.eRank_sigma`: the rank of that sum.
 * `Matroid.eRk_sum'`, `Matroid.eRank_sum'`: the same for the sum of finitely many matroids on one
   type.
+* `Matroid.sum_finite`: the binary sum of finite matroids is finite.
+* `Matroid.sum_isBasis'_iff`: bases split in a binary sum.
+* `Matroid.eRk_sum`, `Matroid.eRank_sum`: subset ranks and total ranks add in a binary sum.
+* `Matroid.sum_closure_eq`, `Matroid.sum_isFlat_iff`: closure and flatness in a binary sum
+  are computed componentwise.
 -/
 
 public section
@@ -88,5 +99,65 @@ lemma eRk_sum' [Fintype ι] (M : ι → Matroid α) (X : Set (ι × α)) :
 lemma eRank_sum' [Fintype ι] (M : ι → Matroid α) :
     (Matroid.sum' M).eRank = ∑ i, (M i).eRank := by
   rw [Matroid.sum', mapEquiv_eq_map, eRank_map, eRank_sigma]
+
+variable {β : Type*} {M : Matroid α} {N : Matroid β} {I X : Set (α ⊕ β)}
+
+/-- The binary sum of two finite matroids is finite. -/
+instance sum_finite [M.Finite] [N.Finite] : (M.sum N).Finite where
+  ground_finite := by
+    rw [sum_ground]
+    exact (M.ground_finite.image _).union (N.ground_finite.image _)
+
+/-- A basis of the part of `X` on the ground of a binary sum is a pair of bases of the
+corresponding parts in the summands. -/
+@[simp]
+lemma sum_isBasis'_iff : (M.sum N).IsBasis' I X ↔
+    M.IsBasis' (Sum.inl ⁻¹' I) (Sum.inl ⁻¹' X) ∧ N.IsBasis' (Sum.inr ⁻¹' I) (Sum.inr ⁻¹' X) := by
+  simp [isBasis'_iff_isBasis_inter_ground, preimage_image_eq _ Sum.inl_injective,
+    preimage_image_eq _ Sum.inr_injective]
+
+section
+
+variable (M N X)
+
+/-- The rank of a set in a binary sum is the sum of the ranks of its two preimages. -/
+@[simp]
+lemma eRk_sum :
+    (M.sum N).eRk X = M.eRk (Sum.inl ⁻¹' X) + N.eRk (Sum.inr ⁻¹' X) := by
+  obtain ⟨I, hI⟩ := (M.sum N).exists_isBasis' X
+  obtain ⟨hL, hR⟩ := sum_isBasis'_iff.mp hI
+  rw [hI.eRk_eq_encard, ← image_preimage_inl_union_image_preimage_inr I,
+    encard_union_eq disjoint_image_inl_image_inr]
+  simp only [Sum.inl_injective.encard_image, Sum.inr_injective.encard_image,
+    hL.eRk_eq_encard, hR.eRk_eq_encard]
+
+/-- The rank of a binary sum is the sum of the ranks of its summands. -/
+@[simp]
+lemma eRank_sum : (M.sum N).eRank = M.eRank + N.eRank := by
+  rw [← eRk_univ_eq, eRk_sum]
+  simp
+
+/-- The closure in a binary sum consists of the closures in the two summands, combined
+by the inverse of `Set.sumEquiv`. -/
+lemma sum_closure_eq :
+    (M.sum N).closure X =
+      Set.sumEquiv.symm (M.closure (Sum.inl ⁻¹' X), N.closure (Sum.inr ⁻¹' X)) := by
+  obtain ⟨I, hI⟩ := (M.sum N).exists_isBasis' X
+  obtain ⟨hL, hR⟩ := sum_isBasis'_iff.mp hI
+  rw [← hI.closure_eq_closure, ← hL.closure_eq_closure, ← hR.closure_eq_closure]
+  refine eq_of_forall_le_iff fun Y ↦ ?_
+  rw [Set.sumEquiv.le_symm_apply, Set.sumEquiv_apply, Prod.mk_le_mk]
+  -- The three inclusions say precisely that adjoining the test set preserves each basis.
+  simpa only [preimage_union, isBasis_union_iff_indep_closure, hI.indep, hL.indep, hR.indep,
+    true_and] using (sum_isBasis_iff (M := M) (N := N) (I := I) (X := I ∪ Y))
+
+end
+
+/-- A set is a flat of a binary sum exactly when both preimages are flats. -/
+@[simp]
+lemma sum_isFlat_iff : (M.sum N).IsFlat X ↔
+    M.IsFlat (Sum.inl ⁻¹' X) ∧ N.IsFlat (Sum.inr ⁻¹' X) := by
+  simp only [isFlat_iff_closure_eq, sum_closure_eq, Set.sumEquiv.symm_apply_eq,
+    Set.sumEquiv_apply, Prod.mk.injEq]
 
 end Matroid
