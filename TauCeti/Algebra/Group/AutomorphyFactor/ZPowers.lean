@@ -137,6 +137,7 @@ theorem mem_sections_zpowers_iff {R V : Type*} [Semiring R] [AddCommMonoid V] [M
       rw [J.map_inv, hx, inv_smul_smul]
 
 /-- A function is a section of `ofZPowers hq B` iff `f (q • x) = B x • f x` for all `x`. -/
+@[simp high]
 theorem mem_sections_ofZPowers_iff {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
     [DistribMulAction H V] [SMulCommClass H R V] {q : G} (hq : ¬ IsOfFinOrder q)
     (B : X → H) {f : X → V} :

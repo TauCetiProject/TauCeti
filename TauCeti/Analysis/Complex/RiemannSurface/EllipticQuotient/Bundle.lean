@@ -415,7 +415,7 @@ private theorem automorphyPullback_subgroupEq {S₁ S₂ : Subgroup ℂˣ}
   rw [ContMDiffFiniteRankBundleCore.toCore_pullback, he, FiniteRankBundleCore.pullback_id]
 
 /-- Replacing `q` by `q⁻¹` pulls back `V_B` to `V_{z ↦ (B (q⁻¹ * z))⁻¹}`. -/
-noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
+noncomputable def qBundleZPowersInvIso (hq : ¬ IsOfFinOrder q)
     {r : ℕ} (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val) :
     (qBundle q hq B hB).pullback (quotientZPowersInvDiffeomorph q).toContMDiffMap ≅
@@ -505,25 +505,25 @@ noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
       (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers hq B hB) x) v i
 
 /-- The forward fibre map of the generator reversal comparison transports the coordinate index. -/
-@[simp] theorem qBundleInvIso_hom_fiberMap_apply (hq : ¬ IsOfFinOrder q)
+@[simp] theorem qBundleZPowersInvIso_hom_fiberMap_apply (hq : ¬ IsOfFinOrder q)
     {r : ℕ} (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
     (x : ℂˣ ⧸ Subgroup.zpowers q⁻¹) (v) (i) :
-    (qBundleInvIso q hq B hB).hom.toHom.fiberMap x v i =
+    (qBundleZPowersInvIso q hq B hB).hom.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  unfold qBundleInvIso
+  unfold qBundleZPowersInvIso
   -- The equality is between the underlying automorphy cores defining `qBundle`.
   erw [eqToIso.hom, ContMDiffFiniteRankBundleCore.eqToHom_toHom]
   exact FiniteRankBundleCore.fiberMap_eqToHom_apply _ x v i
 
 /-- The inverse fibre map of the generator reversal comparison transports the coordinate index. -/
-@[simp] theorem qBundleInvIso_inv_fiberMap_apply (hq : ¬ IsOfFinOrder q)
+@[simp] theorem qBundleZPowersInvIso_inv_fiberMap_apply (hq : ¬ IsOfFinOrder q)
     {r : ℕ} (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
     (x : ℂˣ ⧸ Subgroup.zpowers q⁻¹) (v) (i) :
-    (qBundleInvIso q hq B hB).inv.toHom.fiberMap x v i =
+    (qBundleZPowersInvIso q hq B hB).inv.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
-  unfold qBundleInvIso
+  unfold qBundleZPowersInvIso
   -- The equality is between the underlying automorphy cores defining `qBundle`.
   erw [eqToIso.inv, ContMDiffFiniteRankBundleCore.eqToHom_toHom]
   exact FiniteRankBundleCore.fiberMap_eqToHom_apply _ x v i
