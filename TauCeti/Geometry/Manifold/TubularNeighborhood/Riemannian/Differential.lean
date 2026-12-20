@@ -24,6 +24,11 @@ along the zero section, the differential of `p ↦ exp_{b p.proj} (L p.proj p.2)
 (`TauCeti.Bundle.mfderiv_riemannianExp_fiberwise_zeroSection_apply`). Invertibility also uses
 that the normal representatives complement the image of `df`.
 
+A map of the normal bundle that agrees with the normal exponential of a reparametrized normal line
+`t ↦ s(t) v` has differential at the zero vector sending the vertical vector `v` to a vector of
+normal class `s'(0) v`
+(`TauCeti.SmoothEmbedding.normalClass_mfderiv_zeroSection_of_apply_smul_eq`).
+
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Theorem 6.24.
@@ -152,6 +157,73 @@ theorem mfderiv_normalExp_zeroSection_apply
       funext (f.normalExp_apply hn)] at he ⊢
   exact Bundle.mfderiv_riemannianExp_fiberwise_zeroSection_apply
     (fun x ↦ f.normalRepresentative x hn) x he u v
+
+/-- **The normal class of a differential along a reparametrized normal line.** Let `T` be a map of
+the normal bundle, differentiable at the zero vector over `x`, which along the line through a
+normal vector `v` is the normal exponential of the reparametrized line, `T (t v) = exp (s(t) v)`,
+with `s 0 = 0` and `s' 0 = c`. Then the differential of `T` at the zero vector sends the vertical
+vector `v` to a vector with normal class `c • v`. -/
+theorem normalClass_mfderiv_zeroSection_of_apply_smul_eq
+    (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (h2 : 1 + 1 ≤ n)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
+    (x : M) (v : f.isImmersion.NormalSpace x hn) :
+    haveI : IsManifold I 1 M := .of_le (n := 1 + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ∀ {T : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn) → N} {s : ℝ → ℝ} {c : ℝ},
+      MDifferentiableAt (I.prod 𝓘(ℝ, P)) J T
+        (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) →
+      HasDerivAt s c 0 → s 0 = 0 →
+      (∀ t : ℝ, T ⟨x, t • v⟩ = f.normalExp (P := P) hn ⟨x, s t • v⟩) →
+      f.isImmersion.normalClass x hn
+        (mfderiv (I.prod 𝓘(ℝ, P)) J T
+          (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x)
+          ((Bundle.zeroSectionTangentEquiv (I := I) x).symm (0, v))) = c • v := by
+  have : IsManifold I 1 M := .of_le (n := 1 + 1) le_add_self
+  have : IsManifold J (1 + 1) N := .of_le (n := ∞) (by norm_cast)
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := f.normalSpaceContMDiffVectorBundle (m := 1) hn h2 hdim
+  intro T s c hT hs hs0 hTs
+  have he : MDifferentiableAt (I.prod 𝓘(ℝ, P)) J (f.normalExp (P := P) hn)
+      (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) :=
+    ((f.contMDiffOn_normalExp (m := 1) hn h2 hdim).contMDiffAt
+      ((f.isOpen_normalExpDomain hn hdim).mem_nhds
+        (f.zeroSection_mem_normalExpDomain hn x))).mdifferentiableAt one_ne_zero
+  -- The line through `v` and its reparametrization by `s`, both through the zero vector.
+  have hγ := TotalSpace.hasMFDerivAt_smul_curve (IB := I)
+    (⟨x, v⟩ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) (hasDerivAt_id' (0 : ℝ))
+  have hσ := TotalSpace.hasMFDerivAt_smul_curve (IB := I)
+    (⟨x, v⟩ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)) hs
+  have h₁ := mfderiv_comp_apply_of_eq (0 : ℝ) hT (f := fun t : ℝ ↦
+    (⟨x, t • v⟩ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn))) hγ.mdifferentiableAt
+    (by simp [zeroSection]) (1 : ℝ)
+  have h₂ := mfderiv_comp_apply_of_eq (0 : ℝ) he (f := fun t : ℝ ↦
+    (⟨x, s t • v⟩ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn))) hσ.mdifferentiableAt
+    (by simp [hs0, zeroSection]) (1 : ℝ)
+  -- The vertical vector `v` is the velocity of the line, which `s` multiplies by `c`.
+  have hc : mfderiv 𝓘(ℝ) (I.prod 𝓘(ℝ, P))
+      (fun t : ℝ ↦ (⟨x, s t • v⟩ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn))) 0 1 =
+      c • mfderiv 𝓘(ℝ) (I.prod 𝓘(ℝ, P))
+        (fun t : ℝ ↦ (⟨x, t • v⟩ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn))) 0 1 := by
+    rw [hσ.mfderiv, hγ.mfderiv]
+    -- The tangent spaces of the total space are `E × P`; `simp` sees their operations only once
+    -- the goal is restated there.
+    change ((1 : ℝ) • ((0 : E), c • _) : E × P) = c • ((1 : ℝ) • ((0 : E), (1 : ℝ) • _))
+    simp
+  have hexp := f.mfderiv_normalExp_zeroSection_apply hn h2 hdim x 0 v
+  rw [map_zero, zero_add, Bundle.zeroSectionTangentEquiv_symm_inr] at hexp
+  have key : mfderiv (I.prod 𝓘(ℝ, P)) J T
+      (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x)
+      ((Bundle.zeroSectionTangentEquiv (I := I) x).symm (0, v)) =
+      c • f.normalRepresentative x hn v := by
+    rw [Bundle.zeroSectionTangentEquiv_symm_inr, ← h₁,
+      show T ∘ _ = f.normalExp hn ∘ _ from funext hTs, h₂]
+    -- `hc` and `hexp` are stated with the tangent spaces at the points of the curves, which are
+    -- only definitionally those at the zero vector; `erw` sees through this.
+    erw [hc, map_smul, hexp]
+    rfl
+  rw [key, map_smul, f.normalClass_normalRepresentative]
 
 /-- The total differential of the normal exponential at every zero normal vector is
 invertible. This does not require compactness or a global normal framing. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Stream.Init
 public import Mathlib.Logic.Encodable.Basic
 public import Mathlib.Topology.MetricSpace.PiNat
+import TauCeti.Topology.Instances.CantorSpace
 
 /-!
 # Baire space: joins, prefix codes and the continuity criterion
@@ -20,7 +21,7 @@ addresses and the input at the odd ones. The join is Mathlib's interleaving of s
 
 The **prefix code** `prefixCode x m` is the code of the list `PiNat.res x m` of the first `m`
 entries of `x`. Two streams have the same length-`m` prefix code exactly when they agree below `m`,
-and prefixes of different lengths have different codes.
+and prefixes of different lengths have different codes. Every natural number is a prefix code.
 
 A map into Baire space is continuous exactly when each output coordinate is determined by a finite
 prefix of the input. The length of the prefix depends on both the input and the output coordinate:
@@ -39,6 +40,7 @@ length bounds.
 * `TauCeti.TypeTwo.le_prefixCode`: a prefix code of length `m` is at least `m`.
 * `TauCeti.TypeTwo.prefixCode_eq_iff`: equal length-`m` prefix codes are agreement below `m`.
 * `TauCeti.TypeTwo.eq_and_mem_cylinder_of_prefixCode_eq`: equal prefix codes have equal lengths.
+* `TauCeti.TypeTwo.exists_prefixCode_eq`: every natural number is a prefix code.
 * `TauCeti.TypeTwo.continuous_iff_forall_exists_cylinder`: a map into Baire space is continuous
   exactly when each output coordinate at each input is determined by a finite prefix of the input.
 -/
@@ -107,6 +109,12 @@ theorem eq_and_mem_cylinder_of_prefixCode_eq {x y : ℕ → ℕ} {m m' : ℕ}
   have hres : PiNat.res y m' = PiNat.res x m := Encodable.encode_injective h
   obtain rfl : m' = m := by simpa using congrArg List.length hres
   exact ⟨rfl, prefixCode_eq_iff.1 h⟩
+
+/-- Every natural number is a prefix code. -/
+theorem exists_prefixCode_eq (k : ℕ) : ∃ (x : ℕ → ℕ) (m : ℕ), prefixCode x m = k := by
+  -- `k` codes the list `Denumerable.ofNat (List ℕ) k`, which is a prefix of some stream
+  obtain ⟨x, hx⟩ := PiNat.exists_res_eq (Denumerable.ofNat (List ℕ) k)
+  exact ⟨x, _, by rw [prefixCode, hx, Denumerable.encode_ofNat]⟩
 
 /-- **The continuity criterion.** A map into Baire space is continuous exactly when, at each input
 `x` and output coordinate `n`, the value `F x n` is determined by a finite prefix of `x`. -/
