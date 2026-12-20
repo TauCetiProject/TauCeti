@@ -71,7 +71,6 @@ further checks, over `𝔽₂`, `𝔽₃` and `ℚ`, are in
   the groups `E = im λ ∩ range (1 + τ)` and `L = λ(R₅) ≤ E`.
 * `TauCeti.lectureObstruction A`: the lecture obstruction `o : B(A) → E/L`.
 * `TauCeti.lectureKernel.quotientRangeToBlochGroupEquiv A`: the cokernel of `μ` is `E/L`.
-* `TauCeti.preBlochReducedOneSub A`: the reflection `σ : A₀(A) → A₀(A)`, `[x] ↦ [1 - x]`.
 
 ## Main results
 
@@ -98,7 +97,8 @@ further checks, over `𝔽₂`, `𝔽₃` and `ℚ`, are in
 * `TauCeti.three_nsmul_sub_preBlochReducedOneSub_add_mem_lectureKernel`,
   `TauCeti.preBloch.reducedMk_three_nsmul_sub_preBlochReducedOneSub_add`: for `|F| ≥ 4`, the
   lecture cycle `γ = 3 (α - σα) + deg(α) • 2 [-1]` lifts six times the class of `α`.
-* `TauCeti.lectureObstruction.boundaries_eq_bot`, `TauCeti.lectureKernel.toBlochGroup_surjective`:
+* `TauCeti.lectureObstruction.boundaries_eq_bot_of_not_four_le_enatCard`,
+  `TauCeti.lectureKernel.toBlochGroup_surjective_of_not_four_le_enatCard`:
   for `|F| < 4`, `E = 0` and `μ` is surjective.
 * `TauCeti.lectureKernel.six_nsmul_mem_range_toBlochGroup`,
   `TauCeti.lectureObstruction.six_nsmul_eq_zero`: over every field, the cokernel of `μ` and `E/L`
@@ -388,6 +388,7 @@ noncomputable def boundaries : AddSubgroup (Additive Aˣ ⊗[ℤ] Additive Aˣ) 
     (LinearMap.range
       (LinearMap.id + (TensorProduct.comm ℤ (Additive Aˣ) (Additive Aˣ)).toLinearMap)).toAddSubgroup
 
+@[simp]
 theorem mem_boundaries {t : Additive Aˣ ⊗[ℤ] Additive Aˣ} :
     t ∈ boundaries A ↔ t ∈ (lectureBoundary A).range ∧
       t ∈ LinearMap.range
@@ -428,26 +429,11 @@ variable (A) in
 noncomputable def relationBoundaries : AddSubgroup (boundaries A) :=
   ((preBlochReducedRelations A).map (lectureBoundary A)).addSubgroupOf (boundaries A)
 
+@[simp]
 theorem mem_relationBoundaries {t : boundaries A} :
     t ∈ relationBoundaries A ↔
       ∃ r ∈ preBlochReducedRelations A, lectureBoundary A r = t := by
   rw [relationBoundaries, AddSubgroup.mem_addSubgroupOf, AddSubgroup.mem_map]
-
-/-- The elements of `A₀(A)` whose class in `P(A)` lies in the Bloch group, mapped to their
-classes. -/
-private noncomputable def liftsToBlochGroup :
-    (blochGroup A).comap (preBloch.reducedMk A) →+ blochGroup A :=
-  ((preBloch.reducedMk A).comp (AddSubgroup.subtype _)).codRestrict _ fun α => α.property
-
-private theorem liftsToBlochGroup_apply (α : (blochGroup A).comap (preBloch.reducedMk A)) :
-    liftsToBlochGroup α = ⟨preBloch.reducedMk A α, α.property⟩ :=
-  (rfl)
-
-private theorem liftsToBlochGroup_surjective :
-    Function.Surjective (liftsToBlochGroup (A := A)) := by
-  rintro ⟨β, hβ⟩
-  obtain ⟨α, rfl⟩ := preBloch.reducedMk_surjective β
-  exact ⟨⟨α, hβ⟩, liftsToBlochGroup_apply _⟩
 
 /-- The elements of `A₀(A)` whose class in `P(A)` lies in the Bloch group, mapped to their lecture
 boundaries modulo `L`. -/
@@ -464,11 +450,11 @@ private theorem liftsToQuotient_apply (α : (blochGroup A).comap (preBloch.reduc
 
 /-- Two lifts of the same Bloch element differ by a five-term relation, so their lecture
 boundaries agree modulo `L`. -/
-private theorem ker_liftsToBlochGroup_le :
-    (liftsToBlochGroup (A := A)).ker ≤ (liftsToQuotient (A := A)).ker := by
+private theorem ker_addSubgroupComap_le :
+    ((preBloch.reducedMk A).addSubgroupComap (blochGroup A)).ker ≤
+      (liftsToQuotient (A := A)).ker := by
   intro α hα
   have h := AddMonoidHom.mem_ker.1 hα
-  rw [liftsToBlochGroup_apply] at h
   have hr : (α : FreeAddCommGroup (exceptionalUnits A)) ∈ preBlochReducedRelations A :=
     preBloch.reducedMk_eq_zero_iff.1 congr(Subtype.val $h)
   rw [AddMonoidHom.mem_ker, liftsToQuotient_apply, QuotientAddGroup.eq_zero_iff]
@@ -485,9 +471,9 @@ exactly on the image of `μ : B_raw(A) → B(A)` (`TauCeti.lectureObstruction_ex
 surjective (`TauCeti.lectureObstruction_surjective`), so it identifies the cokernel of `μ` with
 `E/L` (`TauCeti.lectureKernel.quotientRangeToBlochGroupEquiv`). -/
 noncomputable def lectureObstruction : blochGroup A →+ boundaries A ⧸ relationBoundaries A :=
-  (QuotientAddGroup.lift _ liftsToQuotient ker_liftsToBlochGroup_le).comp
-    (QuotientAddGroup.quotientKerEquivOfSurjective _
-      liftsToBlochGroup_surjective).symm.toAddMonoidHom
+  ((preBloch.reducedMk A).addSubgroupComap (blochGroup A)).liftOfSurjective
+    ((preBloch.reducedMk A).addSubgroupComap_surjective _ preBloch.reducedMk_surjective)
+    ⟨liftsToQuotient, ker_addSubgroupComap_le⟩
 
 open lectureObstruction
 
@@ -498,15 +484,8 @@ theorem lectureObstruction_reducedMk {α : FreeAddCommGroup (exceptionalUnits A)
     (hα : preBloch.reducedMk A α ∈ blochGroup A) :
     lectureObstruction A ⟨preBloch.reducedMk A α, hα⟩ =
       ((⟨lectureBoundary A α, lectureBoundary_mem_boundaries hα⟩ : boundaries A) :
-        boundaries A ⧸ relationBoundaries A) := by
-  have h : (QuotientAddGroup.quotientKerEquivOfSurjective _ liftsToBlochGroup_surjective).symm
-      ⟨preBloch.reducedMk A α, hα⟩ =
-        ((⟨α, hα⟩ : (blochGroup A).comap (preBloch.reducedMk A)) : _ ⧸ _) := by
-    rw [AddEquiv.symm_apply_eq, QuotientAddGroup.quotientKerEquivOfSurjective,
-      QuotientAddGroup.quotientKerEquivOfRightInverse_apply, QuotientAddGroup.kerLift_mk,
-      liftsToBlochGroup_apply]
-  rw [lectureObstruction, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, h,
-    QuotientAddGroup.lift_mk, liftsToQuotient_apply]
+        boundaries A ⧸ relationBoundaries A) :=
+  AddMonoidHom.liftOfRightInverse_comp_apply _ _ _ _ (⟨α, hα⟩ : (blochGroup A).comap _)
 
 /-- Every class in `E/L` is a lecture obstruction. -/
 theorem lectureObstruction_surjective : Function.Surjective (lectureObstruction A) := by
@@ -575,23 +554,6 @@ end lectureKernel
 
 /-! ### Six kills the lecture obstruction -/
 
-variable (A) in
-/-- The reflection `σ : A₀(A) → A₀(A)`, `[x] ↦ [1 - x]`, of the free abelian group on the
-exceptional units. -/
-noncomputable def preBlochReducedOneSub :
-    FreeAddCommGroup (exceptionalUnits A) →+ FreeAddCommGroup (exceptionalUnits A) :=
-  FreeAddCommGroup.map fun w => ⟨1 - w, one_sub_mem_exceptionalUnits.2 w.property⟩
-
-@[simp]
-theorem preBlochReducedOneSub_preBlochReducedRawSymbol (x : A) :
-    preBlochReducedOneSub A (preBlochReducedRawSymbol x) = preBlochReducedRawSymbol (1 - x) := by
-  by_cases hx : x ∈ exceptionalUnits A
-  · rw [preBlochReducedRawSymbol_of_mem hx,
-      preBlochReducedRawSymbol_of_mem (one_sub_mem_exceptionalUnits.2 hx), preBlochReducedOneSub,
-      FreeAddCommGroup.map_of_apply]
-  · rw [preBlochReducedRawSymbol_of_notMem hx, map_zero,
-      preBlochReducedRawSymbol_of_notMem (mt one_sub_mem_exceptionalUnits.1 hx)]
-
 /-- The lecture boundary intertwines the reflection `σ` with the flip of the tensor square:
 `λ[1 - x] = x ⊗ (1 - x)` is the flip of `λ[x] = (1 - x) ⊗ x`. -/
 theorem lectureBoundary_preBlochReducedOneSub (α : FreeAddCommGroup (exceptionalUnits A)) :
@@ -603,8 +565,8 @@ theorem lectureBoundary_preBlochReducedOneSub (α : FreeAddCommGroup (exceptiona
     obtain ⟨x, hx⟩ := w
     obtain ⟨⟨X, rfl⟩, P, hP⟩ := mem_exceptionalUnits.1 hx
     have hXP : (X : A) + P = 1 := by rw [hP]; ring
-    rw [← preBlochReducedRawSymbol_coe, preBlochReducedOneSub_preBlochReducedRawSymbol]
-    rw [← hP, lectureBoundary_preBlochReducedRawSymbol_coe (by rwa [add_comm]),
+    rw [← preBlochReducedRawSymbol_coe, preBlochReducedOneSub_preBlochReducedRawSymbol, ← hP,
+      lectureBoundary_preBlochReducedRawSymbol_coe (by rwa [add_comm]),
       lectureBoundary_preBlochReducedRawSymbol_coe hXP, TensorProduct.comm_tmul]
   | neg w ih => simp only [map_neg, ih]
   | add α β hα hβ => simp only [map_add, hα, hβ]
@@ -650,27 +612,6 @@ section Field
 
 variable {F : Type*} [Field F]
 
-/-- Over a field, `[x] + [1 - x]` is the universal torsion class `c` for every `x ∉ {0, 1}`, so
-the class of `σα` is `deg(α) • c` minus the class of `α`. -/
-theorem preBloch.reducedMk_preBlochReducedOneSub (α : FreeAddCommGroup (exceptionalUnits F)) :
-    preBloch.reducedMk F (preBlochReducedOneSub F α) =
-      FreeAddCommGroup.lift (fun _ => (1 : ℤ)) α • blochC F - preBloch.reducedMk F α := by
-  induction α using FreeAddCommGroup.induction_on with
-  | zero => simp
-  | of w =>
-    obtain ⟨x, hx⟩ := w
-    obtain ⟨hx0, hx1⟩ := mem_exceptionalUnits_iff_ne.1 hx
-    rw [← preBlochReducedRawSymbol_coe, preBlochReducedOneSub_preBlochReducedRawSymbol,
-      preBloch.reducedMk_preBlochReducedRawSymbol, preBloch.reducedMk_preBlochReducedRawSymbol,
-      preBlochReducedRawSymbol_coe, FreeAddCommGroup.lift_apply_of, one_zsmul, blochC_eq hx0 hx1,
-      add_sub_cancel_left]
-  | neg w ih =>
-    rw [map_neg, map_neg, ih, map_neg, map_neg, neg_smul]
-    abel
-  | add α β hα hβ =>
-    rw [map_add, map_add, hα, hβ, map_add, map_add, add_smul]
-    abel
-
 /-- Over a field with at least four elements, the lecture cycle
 `γ = 3 (α - σα) + deg(α) • 2 [-1]` of
 `TauCeti.three_nsmul_sub_preBlochReducedOneSub_add_mem_lectureKernel` has class six times that of
@@ -690,7 +631,8 @@ theorem preBloch.reducedMk_three_nsmul_sub_preBlochReducedOneSub_add (hF : 4 ≤
 /-- Over a field with fewer than four elements, `E = 0`. Every unit is `1` or `-1`, so each
 symmetrized tensor `s + τ s` vanishes: on `a ⊗ b` it is zero when `a` or `b` is `1`, and
 `(-1) ⊗ (-1) + (-1) ⊗ (-1) = (-1) ⊗ 1 = 0`. -/
-theorem lectureObstruction.boundaries_eq_bot (hF : ¬4 ≤ ENat.card F) : boundaries F = ⊥ := by
+theorem lectureObstruction.boundaries_eq_bot_of_not_four_le_enatCard (hF : ¬4 ≤ ENat.card F) :
+    boundaries F = ⊥ := by
   have hu (u : Additive Fˣ) : u = 0 ∨ u.toMul = -1 := by
     by_contra! h
     refine hF (four_le_enatCard_of_sq_ne_one u.toMul.ne_zero (sq_ne_one_iff.2 ⟨fun h1 => ?_, ?_⟩))
@@ -714,12 +656,13 @@ theorem lectureObstruction.boundaries_eq_bot (hF : ¬4 ≤ ENat.card F) : bounda
 
 /-- Over a field with fewer than four elements, `μ : B_raw(F) → B(F)` is surjective, since its
 cokernel `E/L` vanishes with `E`. -/
-theorem lectureKernel.toBlochGroup_surjective (hF : ¬4 ≤ ENat.card F) :
+theorem lectureKernel.toBlochGroup_surjective_of_not_four_le_enatCard (hF : ¬4 ≤ ENat.card F) :
     Function.Surjective (lectureKernel.toBlochGroup F) := fun β => by
   rw [← AddMonoidHom.mem_range, ← lectureObstruction_eq_zero_iff]
   obtain ⟨⟨t, ht⟩, hz⟩ := QuotientAddGroup.mk_surjective (lectureObstruction F β)
   rw [← hz]
-  obtain rfl : t = 0 := by rwa [boundaries_eq_bot hF, AddSubgroup.mem_bot] at ht
+  obtain rfl : t = 0 := by
+    rwa [boundaries_eq_bot_of_not_four_le_enatCard hF, AddSubgroup.mem_bot] at ht
   exact (QuotientAddGroup.eq_zero_iff _).2 (zero_mem _)
 
 /-- Over every field, six times every Bloch element is the image of a lecture cycle: the cokernel
@@ -734,7 +677,7 @@ theorem lectureKernel.six_nsmul_mem_range_toBlochGroup (β : blochGroup F) :
     refine ⟨⟨_, three_nsmul_sub_preBlochReducedOneSub_add_mem_lectureKernel hβ⟩, Subtype.ext ?_⟩
     rw [lectureKernel.coe_toBlochGroup,
       preBloch.reducedMk_three_nsmul_sub_preBlochReducedOneSub_add hF, AddSubgroup.coe_nsmul]
-  · exact lectureKernel.toBlochGroup_surjective hF (6 • β)
+  · exact lectureKernel.toBlochGroup_surjective_of_not_four_le_enatCard hF (6 • β)
 
 /-- Over every field, the group `E/L` measuring the obstruction to lifting Bloch elements to
 lecture cycles is killed by six. -/

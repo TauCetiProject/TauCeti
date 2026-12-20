@@ -260,7 +260,7 @@ example : ∃ h : 4 • preBlochReducedRawSymbol (-1 : ℚ) ∈ lectureKernel �
 
 /-- Over `𝔽₂`, `E = 0`, hence also `L = 0`. -/
 example : lectureObstruction.boundaries (ZMod 2) = ⊥ :=
-  lectureObstruction.boundaries_eq_bot (by norm_num)
+  lectureObstruction.boundaries_eq_bot_of_not_four_le_enatCard (by norm_num)
 
 /-- Over `𝔽₃` there is no admissible pair, so `R₅ = 0`; with `E = 0`, every Bloch element is the
 image of a lecture cycle. -/
@@ -268,8 +268,8 @@ example : preBlochReducedRelations (ZMod 3) = ⊥ ∧ lectureObstruction.boundar
     Function.Surjective (lectureKernel.toBlochGroup (ZMod 3)) := by
   have hW : ∀ x : ZMod 3, x ≠ 0 ∧ x ≠ 1 → x = -1 := by decide
   refine ⟨eq_bot_iff.2 (preBlochReducedRelations_le_iff.2 fun x y h => ?_),
-    lectureObstruction.boundaries_eq_bot (by norm_num),
-    lectureKernel.toBlochGroup_surjective (by norm_num)⟩
+    lectureObstruction.boundaries_eq_bot_of_not_four_le_enatCard (by norm_num),
+    lectureKernel.toBlochGroup_surjective_of_not_four_le_enatCard (by norm_num)⟩
   have hx := hW x (mem_exceptionalUnits_iff_ne.1 h.left_mem)
   have hy := hW y (mem_exceptionalUnits_iff_ne.1 h.right_mem)
   exact absurd h.isUnit_sub (by rw [hx, hy, sub_self]; exact not_isUnit_zero)
