@@ -80,9 +80,8 @@ theorem isRamanujan_iff_forall_norm_eq_inv_sqrt {q : ℕ} (hG : G.IsRegularOfDeg
   rcases Nat.lt_or_ge q 2 with hq | hq
   · -- `q = 0`: `|λ_v| = 1`, `det (1 - u B) = 1`; `q = 1`: empty annulus, `|λ_v| ≤ 2 = 2 √1`
     interval_cases q
-    · exact iff_of_true (isRamanujan_zero_of_isRegularOfDegree_one hG) fun u _ _ h ↦
-        absurd h ((det_one_sub_smul_hashimotoMatrix_eq_one_of_isRegularOfDegree_one hG u).trans_ne
-          one_ne_zero)
+    · exact iff_of_true (isRamanujan_zero_of_isRegularOfDegree_one hG) fun u _ _ h ↦ absurd h <|
+        (det_one_sub_smul_hashimotoMatrix_eq_one_of_isRegularOfDegree_one hG u).trans_ne one_ne_zero
     · refine iff_of_true ((G.isRamanujan_def 1).2 fun v _ ↦ ?_) fun u hlo hhi _ ↦
         absurd (hlo.trans hhi) (by norm_num)
       simpa [one_add_one_eq_two] using abs_eigenvalues_le_of_isRegularOfDegree hG v
