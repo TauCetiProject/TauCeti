@@ -1,5 +1,4 @@
 /-
-Copyright 2026 The Formal Conjectures Authors.
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
@@ -142,7 +141,8 @@ def rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso
 /-- Exact precomposition commutes with the bounded below right derived functor when it
 preserves injective objects. -/
 def mapDerivedCategoryPlusCompRightDerivedFunctorPlusIso
-    [EnoughInjectives C] [F.PreservesInjectiveObjects] (G : D ⥤ B) [G.Additive] [EnoughInjectives D] :
+    [EnoughInjectives C] [F.PreservesInjectiveObjects]
+    (G : D ⥤ B) [G.Additive] [EnoughInjectives D] :
     (F ⋙ G).rightDerivedFunctorPlus ≅ F.mapDerivedCategoryPlus ⋙ G.rightDerivedFunctorPlus :=
   Functor.rightDerivedNatIso _ _ (F ⋙ G).rightDerivedFunctorPlusUnith
     (F.mapDerivedCategoryPlusRightDerivedFunctorPlusUnit G) (HomotopyCategory.Plus.quasiIso C)
