@@ -31,10 +31,10 @@ T x = x + c ∑_i (L f)_i a_i,      (L f)_i = 2 f_i - f_{i-1} - f_{i+1}
 orthogonal to all `a_j`, and so every `a_j` when `a` is isotropic.
 
 Now let `e` be a basis of `M` indexed by `ℤ/m ⊕ ℤ/m` in which `B` has the standard symplectic Gram
-matrix `Matrix.J`, with `a_i = e (inl i)` and `b_i = e (inr i)`, so `B(b_i, a_j) = δ_{ij}`
-(`LinearMap.BilinForm.apply_basis_eq_J`) and `B` is alternating
-(`LinearMap.BilinForm.isAlt_of_toMatrix_eq_J`). The adjacent differences of either half of `e`
-are then pairwise orthogonal (`LinearMap.BilinForm.pairwise_apply_sub_apply_add_one_eq_zero_inl` and
+matrix `Matrix.J`, with `a_i = e (inl i)` and `b_i = e (inr i)`, so `B(b_i, a_j) = δ_{ij}` and `B`
+is alternating (`LinearMap.BilinForm.isAlt_of_toMatrix_eq_J`). The adjacent differences of either
+half of `e` are then pairwise orthogonal
+(`LinearMap.BilinForm.pairwise_apply_sub_apply_add_one_eq_zero_inl` and
 `LinearMap.BilinForm.pairwise_apply_sub_apply_add_one_eq_zero_inr`), so the two multitwists below
 are defined from the Gram matrix alone. The multitwist along the differences `a_i - a_{i+1}` with
 multiplicity `c` fixes each `a_j` and sends `b_j` to `b_j + c (2 a_j - a_{j-1} - a_{j+1})`; the
@@ -137,14 +137,14 @@ include he in
 `e (inl i) - e (inl (i + 1))` of the first half of `e` are pairwise orthogonal. -/
 theorem pairwise_apply_sub_apply_add_one_eq_zero_inl :
     Pairwise fun i j ↦ B (e (.inl i) - e (.inl (i + 1))) (e (.inl j) - e (.inl (j + 1))) = 0 :=
-  pairwise_apply_sub_apply_add_one_eq_zero fun i j ↦ by simp [apply_basis_eq_J he, J]
+  pairwise_apply_sub_apply_add_one_eq_zero fun i j ↦ by simp [← toMatrix_apply, he, J]
 
 include he in
 /-- If `B` has Gram matrix `J` in the basis `e`, the adjacent differences
 `e (inr i) - e (inr (i + 1))` of the second half of `e` are pairwise orthogonal. -/
 theorem pairwise_apply_sub_apply_add_one_eq_zero_inr :
     Pairwise fun i j ↦ B (e (.inr i) - e (.inr (i + 1))) (e (.inr j) - e (.inr (j + 1))) = 0 :=
-  pairwise_apply_sub_apply_add_one_eq_zero fun i j ↦ by simp [apply_basis_eq_J he, J]
+  pairwise_apply_sub_apply_add_one_eq_zero fun i j ↦ by simp [← toMatrix_apply, he, J]
 
 /-- **The multitwist along the differences of the first half of a symplectic basis**: if `B` has
 Gram matrix `J` in the basis `e`, the multitwist along the differences
@@ -160,11 +160,11 @@ theorem toMatrix_multitwist_sub_add_one_inl (c : R) :
   have hu := pairwise_apply_sub_apply_add_one_eq_zero_inl he
   refine (LinearMap.toMatrix_eq_fromBlocks_iff e e _ _ _ _ _).2 ⟨fun k ↦ ?_, fun k ↦ ?_⟩
   · rw [LinearEquiv.coe_toLinearMap, hB.multitwist_sub_add_one_apply_eq_self hu c fun j ↦ by
-      simp [apply_basis_eq_J he, J]]
+      simp [← toMatrix_apply, he, J]]
     simp [Matrix.one_apply]
   · rw [LinearEquiv.coe_toLinearMap, hB.multitwist_sub_add_one_apply_of_apply_eq_single hu c
       (k := k) (r := 1) fun j ↦ by
-        simp [apply_basis_eq_J he, J, Matrix.one_apply, Pi.single_apply, eq_comm]]
+        simp [← toMatrix_apply, he, J, Matrix.one_apply, Pi.single_apply, eq_comm]]
     simp [Matrix.one_apply, Finset.smul_sum, smul_smul, add_comm]
 
 /-- **The multitwist along the differences of the second half of a symplectic basis**: if `B` has
@@ -182,11 +182,12 @@ theorem toMatrix_multitwist_sub_add_one_inr (d : R) :
   refine (LinearMap.toMatrix_eq_fromBlocks_iff e e _ _ _ _ _).2 ⟨fun k ↦ ?_, fun k ↦ ?_⟩
   · rw [LinearEquiv.coe_toLinearMap, hB.multitwist_sub_add_one_apply_of_apply_eq_single hu d
       (k := k) (r := -1) fun j ↦ by
-        simp only [apply_basis_eq_J he, J, fromBlocks_apply₁₂, Pi.single_apply, eq_comm (a := j)]
+        simp only [← toMatrix_apply, he, J, fromBlocks_apply₁₂, Pi.single_apply,
+          eq_comm (a := j)]
         split_ifs with h <;> simp [h]]
     simp [Matrix.one_apply, Finset.smul_sum, smul_smul]
   · rw [LinearEquiv.coe_toLinearMap, hB.multitwist_sub_add_one_apply_eq_self hu d fun j ↦ by
-      simp [apply_basis_eq_J he, J]]
+      simp [← toMatrix_apply, he, J]]
     simp [Matrix.one_apply]
 
 /-- **The two multitwists of a symplectic basis in one matrix form**: if `B` has Gram matrix `J`
