@@ -163,10 +163,9 @@ theorem commute_of_log_mem_orthogonalLieSubalgebra
     rw [s.orthogonalLieSubalgebra_eq_rayLieSubalgebra ℒ hw hσm (hkeq ▸ hker)] at hg hg'
     exact BCHGroup.commute_of_lie_log_eq_zero (LieSubalgebra.lie_eq_zero_of_mem hg hg')
   · have hbot : orthogonalLieSubalgebra ℒ (s.evaluation '' σ) = ⊥ := by
-      rw [eq_bot_iff, orthogonalLieSubalgebra_def, supportedLieSubalgebra_le_iff]
+      rw [eq_bot_iff, orthogonalLieSubalgebra_le_iff]
       intro m hm
-      simp only [AddSubsemigroup.mem_iInf, AddSubmonoid.mem_toSubsemigroup, AddMonoidHom.mem_mker,
-        Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at hm
+      simp only [Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at hm
       by_cases hm0 : m ∉ d.monoid ∨ m = 0
       · rw [IsPositiveGrading.eq_bot (d := d) (ℒ := ℒ) m hm0]; exact bot_le
       · simp only [not_or, not_not] at hm0

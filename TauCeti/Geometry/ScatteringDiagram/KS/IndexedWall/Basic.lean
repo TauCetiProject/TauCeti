@@ -140,12 +140,6 @@ theorem commute_label_of_affineSpan_eq [HasUniqueDiv N] [IsAbelianRays d ℒ]
   d.commute_of_mem_completedRaySubgroup ℒ W.label_mem
     (W.ray_eq_of_affineSpan_eq W' hWW' ▸ W'.label_mem)
 
-/-- Indexed walls whose rays contain natural multiples of a common lattice vector lie on the same
-supported ray, even when that vector lies outside the allowed monoid. -/
-theorem ray_eq_of_nsmul_mem_rayDegrees [HasUniqueDiv N] (W W' : IndexedWall s d ℒ)
-    {m : N} {p q : ℕ} (hW : p • m ∈ W.ray.rayDegrees) (hW' : q • m ∈ W'.ray.rayDegrees) :
-    W.ray = W'.ray := by
-  exact SupportedRay.eq_of_nsmul_mem_rayDegrees hW hW'
 
 /-- With abelian rays, the labels of indexed walls whose rays contain natural multiples of a common
 lattice vector commute, even when that vector lies outside the allowed monoid. -/
@@ -154,7 +148,7 @@ theorem commute_label_of_nsmul_mem_rayDegrees [HasUniqueDiv N] [IsAbelianRays d 
     (hW : p • m ∈ W.ray.rayDegrees) (hW' : q • m ∈ W'.ray.rayDegrees) :
     Commute W.label W'.label :=
   d.commute_of_mem_completedRaySubgroup ℒ W.label_mem
-    (W.ray_eq_of_nsmul_mem_rayDegrees W' hW hW' ▸ W'.label_mem)
+    (SupportedRay.eq_of_nsmul_mem_rayDegrees hW hW' ▸ W'.label_mem)
 
 end IndexedWall
 
@@ -210,7 +204,7 @@ theorem active_mono : Monotone D.active := D.toCompletedWallFamily.active_mono
 variable [HasUniqueDiv N] [IsAbelianRays d ℒ]
 
 /-- The projected labels of active walls with the same affine span commute. -/
-theorem activeLabels_commute (k : ℕ) (a b : D.active k)
+theorem commute_projection_of_affineSpan_eq (k : ℕ) (a b : D.active k)
     (hab : affineSpan ℝ (D.wall a).support = affineSpan ℝ (D.wall b).support) :
     Commute (projection k (D.wall a).label) (projection k (D.wall b).label) :=
   ((D.wall a).commute_label_of_affineSpan_eq (D.wall b) hab).map (projection k)
@@ -220,7 +214,7 @@ wall is cooriented by the normal of the generator of its ray. -/
 def levelPathProduct (k : ℕ)
     {x y : WallComplement (fun j : D.active k => (D.wall j).support)}
     (p : AdmissiblePLPath x y) : BCHGroup (d.truncatedLie ℒ k) :=
-  D.toCompletedWallFamily.product D.activeLabels_commute k p
+  D.toCompletedWallFamily.product D.commute_projection_of_affineSpan_eq k p
 
 /-- The grouped wall-family product characterizes finite-order transport, independently of which
 proof of coplanar commutation is used. -/
@@ -231,14 +225,14 @@ theorem levelPathProduct_eq_wallPathProduct (k : ℕ)
         Commute (projection k (D.wall a).label) (projection k (D.wall b).label)) :
     D.levelPathProduct k p = p.wallPathProduct (fun j : D.active k =>
       s.normal (D.wall j).ray.generator) (fun j => projection k (D.wall j).label) comm :=
-  D.toCompletedWallFamily.product_eq_wallPathProduct D.activeLabels_commute k p
+  D.toCompletedWallFamily.product_eq_wallPathProduct D.commute_projection_of_affineSpan_eq k p
 
 /-- The constant path has identity transport. -/
 @[simp]
 theorem levelPathProduct_nil (k : ℕ)
     (x : WallComplement (fun j : D.active k => (D.wall j).support)) :
     D.levelPathProduct k (Quiver.Path.nil : AdmissiblePLPath x x) = 1 :=
-  D.toCompletedWallFamily.product_nil D.activeLabels_commute k x
+  D.toCompletedWallFamily.product_nil D.commute_projection_of_affineSpan_eq k x
 
 /-- Concatenated paths multiply with the second transport on the left. -/
 @[simp]
@@ -246,14 +240,14 @@ theorem levelPathProduct_comp (k : ℕ)
     {x y z : WallComplement (fun j : D.active k => (D.wall j).support)}
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
     D.levelPathProduct k (p.comp q) = D.levelPathProduct k q * D.levelPathProduct k p :=
-  D.toCompletedWallFamily.product_comp D.activeLabels_commute k p q
+  D.toCompletedWallFamily.product_comp D.commute_projection_of_affineSpan_eq k p q
 
 /-- Reversing a path inverts its finite-order transport. -/
 @[simp]
 theorem levelPathProduct_reverse (k : ℕ)
     {x y : WallComplement (fun j : D.active k => (D.wall j).support)} (p : AdmissiblePLPath x y) :
     D.levelPathProduct k p.reverse = (D.levelPathProduct k p)⁻¹ :=
-  D.toCompletedWallFamily.product_reverse D.activeLabels_commute
+  D.toCompletedWallFamily.product_reverse D.commute_projection_of_affineSpan_eq
     (fun j => (D.wall j).direction_support.symm.le) k p
 
 /-- Lowering the cutoff projects transport and forgets exactly the walls that become inactive. -/
@@ -263,7 +257,7 @@ theorem truncationMap_levelPathProduct {k l : ℕ} (hkl : k ≤ l)
       D.levelPathProduct k
         ((WallComplement.restrictPrefunctor (fun j : D.active l => (D.wall j).support)
           (Set.inclusion (D.active_mono hkl))).mapPath p) :=
-  D.toCompletedWallFamily.map_product D.activeLabels_commute hkl p
+  D.toCompletedWallFamily.map_product D.commute_projection_of_affineSpan_eq hkl p
 
 end IndexedWallPresentation
 
