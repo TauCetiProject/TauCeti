@@ -54,6 +54,8 @@ changes and trivializations. For disjoint unions see
 * `TangentBundle.chartFrame`: the canonical tangent trivialization of the intrinsic chart source
   at its centre, which covers the whole source
   (`TangentBundle.trivializationAt_chartSource_baseSet`).
+* `TangentBundle.extChartAt_symm_eq_tangentMap`: at interior coordinates the inverse
+  tangent chart is the tangent map of the inverse base chart.
 * `TangentBundle.trivializationAt_snd_eq_tangentCoordChange`: the fibre coordinate at `x` of a
   vector at `y` is the tangent coordinate change from the chart at `y` to the chart at `x`, applied
   to that vector, and `TangentBundle.coe_chartAt_snd` is the same statement for the chart of the
@@ -196,6 +198,21 @@ theorem extChartAt_symm_mem_trivializationAt_baseSet [IsManifold I 1 M] {x : M} 
     (hz : z ∈ (extChartAt I x).target) :
     (extChartAt I x).symm z ∈ (trivializationAt E (TangentSpace I) x).baseSet :=
   mem_trivializationAt_baseSet_of_mem_extChartAt_source ((extChartAt I x).map_target hz)
+
+/-- At a point of the chart target interior to the model range, the inverse tangent
+chart acts by the tangent map of the inverse base chart. -/
+theorem extChartAt_symm_eq_tangentMap [IsManifold I 1 M] (p : TangentBundle I M)
+    {y : E} (hy : y ∈ (extChartAt I p.proj).target) (hI : range I ∈ 𝓝 y) (u : E) :
+    (extChartAt I.tangent p).symm (y, u) =
+      tangentMap 𝓘(𝕜, E) I (extChartAt I p.proj).symm ⟨y, u⟩ := by
+  have hb := extChartAt_symm_mem_trivializationAt_baseSet (I := I) (x := p.proj) hy
+  rw [Bundle.extChartAt_symm_apply_of_mem_baseSet p (IB := I) hb u,
+    ← Bundle.Trivialization.symmL_apply _ (R := 𝕜) hb,
+    symmL_trivializationAt (I := I) (x₀ := p.proj) (x := (extChartAt I p.proj).symm y) hb,
+    (extChartAt I p.proj).right_inv hy, mfderivWithin_of_mem_nhds hI]
+  -- Over the model space the tangent vector based at `y` has fibre coordinate `u : E`.
+  rw [tangentMap]
+  rfl
 
 /-- The canonical tangent trivialization of an intrinsic chart source covers that whole source. -/
 theorem trivializationAt_chartSource_baseSet [IsManifold I 1 M] (x : M) :
