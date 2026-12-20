@@ -287,13 +287,10 @@ theorem re_inner_sectionClassicalPrincipalSymbol_pos
   refine hPe.inner_sectionClassicalPrincipalSymbol_pos hμ
     (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I) hPP' (fun s _ ↦ ?_) x hξ hv
   -- `∫ ⟪P s, s⟫ dμ` is the real part of `∫ ⟪P s, s⟫_ℂ dμ`.
-  have hint : Integrable (fun x ↦ ⟪P s x, s x⟫_ℂ) μ := by
-    simpa only [ContMDiffSection.complexInnerSection_apply, extendRCLike_innerₗ_eq_inner] using
-      ContMDiffSection.integrable_complexInnerSection (μ := μ) (s := P s) (r := s)
-        (.inr (ContMDiffSection.isClosed_tsupport s).isCompact)
-  simp_rw [inner_real_eq_re_inner ℂ]
-  rw [integral_re hint]
-  exact hpos s
+  rw [← ContMDiffSection.re_integral_complexInnerSection (s := P s) (r := s)
+    (.inr (ContMDiffSection.isClosed_tsupport s).isCompact)]
+  simpa only [ContMDiffSection.complexInnerSection_apply, extendRCLike_innerₗ_eq_inner,
+    RCLike.re_to_complex] using hpos s
 
 variable [SecondCountableTopology M] [IsFiniteMeasure μ] [ContinuousFiberNorm V G]
   {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
