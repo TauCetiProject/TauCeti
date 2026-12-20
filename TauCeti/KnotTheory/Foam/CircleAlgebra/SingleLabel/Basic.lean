@@ -195,25 +195,20 @@ theorem singleLabelPolynomial_eq_sum :
           Polynomial.X ^ (N - (i.val + 1)) := by
   rw [← @Polynomial.map_id _ _ (singleLabelPolynomial R N)]
   refine map_singleLabelPolynomial_eq R N (RingHom.id _) ?_ ?_ ?_
-  · rw [Polynomial.coeff_add, Polynomial.coeff_X_pow, ite_eq_left rfl, Polynomial.finsetSum_coeff,
-      Finset.sum_eq_zero fun i _ ↦ by
-        rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_right (by omega), mul_zero],
-      add_zero]
+  · simp only [Polynomial.coeff_add, Polynomial.coeff_X_pow, ite_true, Polynomial.finsetSum_coeff,
+      Polynomial.coeff_C_mul_X_pow]
+    simp [show ∀ i : Fin N, N ≠ N - (i.val + 1) by omega]
   · intro k hk
-    rw [Polynomial.coeff_add, Polynomial.coeff_X_pow, ite_eq_right hk.ne', zero_add,
-      Polynomial.finsetSum_coeff, Finset.sum_eq_zero fun i _ ↦ by
-        rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_right (by omega), mul_zero]]
+    simp only [Polynomial.coeff_add, Polynomial.coeff_X_pow, ite_eq_right hk.ne', zero_add,
+      Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    simp [show ∀ i : Fin N, k ≠ N - (i.val + 1) by omega]
   · intro i
-    rw [RingHom.id_apply, Polynomial.coeff_add, Polynomial.coeff_X_pow,
-      ite_eq_right (by omega : N - (i.val + 1) ≠ N), zero_add, Polynomial.finsetSum_coeff,
-      Finset.sum_eq_single i]
-    · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_left rfl, mul_one,
-        ← mul_assoc, ← mul_pow]
-      simp
-    · intro j _ hji
-      rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
-        ite_eq_right (fun h ↦ hji (Fin.ext (by omega))), mul_zero]
-    · intro hi; exact absurd (Finset.mem_univ i) hi
+    simp only [RingHom.id_apply, Polynomial.coeff_add, Polynomial.coeff_X_pow,
+      show N - (i.val + 1) ≠ N by omega, ite_false, zero_add, Polynomial.finsetSum_coeff,
+      Polynomial.coeff_C_mul_X_pow]
+    rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun j _ hji ↦
+      ite_eq_right fun h ↦ hji (Fin.ext (by omega))]
+    simp [← mul_assoc, ← mul_pow]
 
 /-- Mapping coefficients of the universal circle polynomial along `MvPolynomial.map f` yields the
 universal circle polynomial over the target ring. -/

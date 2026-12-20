@@ -237,14 +237,28 @@ def ringHomEquivMonic (R : Type*) [CommRing R] (N : ℕ) :
 along `φ`. -/
 @[simp] theorem ringHomEquivMonic_apply_val {R : Type*} [CommRing R] (N : ℕ)
     (φ : MvPolynomial (Fin N) ℤ →+* R) :
-    (ringHomEquivMonic R N φ).val = (singleLabelPolynomial ℤ N).map φ :=
-  algHomEquivMonic_apply_val ℤ N φ.toIntAlgHom
+    (ringHomEquivMonic R N φ).val = (singleLabelPolynomial ℤ N).map φ := by
+  -- `RingHom.equivIntAlgHom` uses `Ring.toIntAlgebra` on `MvPolynomial (Fin N) ℤ` while
+  -- `algHomEquivMonic` uses `AddMonoidAlgebra.algebra` (defeq at default transparency).
+  have h1 : ringHomEquivMonic R N φ = algHomEquivMonic ℤ N R (RingHom.equivIntAlgHom _ _ φ) :=
+    Equiv.trans_apply ..
+  have h2 := congrArg Subtype.val h1
+  rw [h2]
+  refine (algHomEquivMonic_apply_val ℤ N (RingHom.equivIntAlgHom _ _ φ)).trans ?_
+  rw [RingHom.equivIntAlgHom_apply]
+  congr 1
 
 /-- The inverse of `ringHomEquivMonic` is `specialization`. -/
 @[simp] theorem ringHomEquivMonic_symm_apply {R : Type*} [CommRing R] (N : ℕ)
     (P : Polynomial.MonicDegreeEq R N) :
-    (ringHomEquivMonic R N).symm P = specialization N P.val :=
-  congrArg AlgHom.toRingHom (algHomEquivMonic_symm_apply ℤ N P)
+    (ringHomEquivMonic R N).symm P = specialization N P.val := by
+  -- Same `Algebra ℤ` instance transparency note as `ringHomEquivMonic_apply_val`.
+  have h1 : (ringHomEquivMonic R N).symm P =
+      (RingHom.equivIntAlgHom _ _).symm ((algHomEquivMonic ℤ N R).symm P) :=
+    Equiv.symm_trans_apply ..
+  refine h1.trans ((RingHom.equivIntAlgHom_symm_apply _ _ _).trans ?_)
+  rw [specialization_def]
+  exact congrArg AlgHom.toRingHom (algHomEquivMonic_symm_apply ℤ N P)
 
 /-- Recovering an `R`-algebra map `φ` from its specialized circle polynomial. -/
 @[simp] theorem specializationAlgHom_map_singleLabelPolynomial {S : Type*} [CommRing S]
@@ -320,6 +334,10 @@ theorem specialization_mem_quantum_iff {R S : Type*} [CommRing R] [SetLike S R]
 
 end GradedSpecializations
 
+private theorem nsmul_neg_two (n : ℕ) : n • (-2 : ℤ) = -(2 * (n : ℤ)) := by
+  rw [nsmul_eq_mul]
+  ring
+
 section U1Equivariant
 
 variable (R : Type*) [CommRing R] (N : ℕ)
@@ -374,12 +392,9 @@ theorem u1EquivariantMap_mem_quantum {d : ℤ} {p : MvPolynomial (Fin N) R}
   refine hp'.aeval fun i ↦ ?_
   have hes := (MvPolynomial.isHomogeneous_esymm (σ := Fin N) (R := R)
     (i.val + 1)).isWeightedHomogeneous_const (-2 : ℤ)
-  have hdeg : (i.val + 1 : ℕ) • (-2 : ℤ) = -(2 * (i.val + 1 : ℤ)) := by
-    rw [nsmul_eq_mul]
-    push_cast
-    ring
-  rw [hdeg] at hes
-  simpa only [Function.comp_apply, AddMonoidHom.neg_apply, AddMonoidHom.id_apply] using hes
+  rw [nsmul_neg_two] at hes
+  simpa only [Function.comp_apply, AddMonoidHom.neg_apply, AddMonoidHom.id_apply,
+    Nat.cast_add, Nat.cast_one] using hes
 
 /-- Coordinate map transporting `artinMonomialBasis` from the symmetric subalgebra to
 `R[e₁, …, e_N]` along `esymmAlgEquiv`. -/
@@ -389,20 +404,24 @@ private def u1EquivariantRepr :
     (Finsupp.mapRange.addEquiv
       (MvPolynomial.esymmAlgEquiv (Fin N) R (Fintype.card_fin N)).symm.toRingEquiv.toAddEquiv)
 
+private theorem u1EquivariantRepr_apply (q : MvPolynomial (Fin N) R)
+    (a : TauCeti.ArtinExponent N) :
+    u1EquivariantRepr R N q a =
+      (MvPolynomial.esymmAlgEquiv (Fin N) R (Fintype.card_fin N)).symm
+        ((TauCeti.artinMonomialBasis R N).repr q a) := by
+  simp [u1EquivariantRepr]
+
 private theorem u1EquivariantRepr_mul (p q : MvPolynomial (Fin N) R) :
     u1EquivariantRepr R N ((u1EquivariantMap R N).toRingHom p * q) =
       p • u1EquivariantRepr R N q := by
   set e := MvPolynomial.esymmAlgEquiv (Fin N) R (Fintype.card_fin N)
-  have hmul : (u1EquivariantMap R N).toRingHom p * q = e p • q := by
+  have hmul : (u1EquivariantMap R N) p * q = e p • q := by
     simp [u1EquivariantMap, e, Subalgebra.smul_def, MvPolynomial.esymmAlgEquiv_apply]
   apply Finsupp.ext
   intro a
-  simp only [u1EquivariantRepr, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
-    LinearEquiv.coe_addEquiv_apply, hmul, Finsupp.mapRange.addEquiv_apply,
-    Finsupp.mapRange_apply, RingEquiv.toAddEquiv_eq_coe, RingEquiv.coe_toAddEquiv_symm,
-    RingEquiv.coe_coe_toAddEquiv_symm, AlgEquiv.symm_toRingEquiv,
-    map_smul, smul_apply, smul_eq_mul]
-  rw [AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv, map_mul, AlgEquiv.symm_apply_apply]
+  rw [u1EquivariantRepr_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hmul,
+    LinearEquiv.map_smul, smul_apply, smul_eq_mul, map_mul, AlgEquiv.symm_apply_apply,
+    smul_apply, smul_eq_mul, u1EquivariantRepr_apply]
 
 /-- The Artin monomial basis exhibiting `R[X₁, …, X_N]` as a free module of rank `N!` over
 `R[e₁, …, e_N]` along `u1EquivariantMap R N`. -/
@@ -416,12 +435,7 @@ def u1EquivariantBasis :
 @[simp] theorem u1EquivariantBasis_apply (a : TauCeti.ArtinExponent N) :
     u1EquivariantBasis R N a = ∏ i : Fin N, MvPolynomial.X i ^ (a i : ℕ) := by
   rw [u1EquivariantBasis, RingHom.basisOfAddEquiv_apply]
-  simp only [u1EquivariantRepr, AddEquiv.symm_trans_apply, Finsupp.mapRange.addEquiv_symm,
-    Finsupp.mapRange.addEquiv_apply, Finsupp.mapRange_single,
-    RingEquiv.toAddEquiv_eq_coe, AlgEquiv.symm_toRingEquiv, RingEquiv.coe_toAddEquiv_symm,
-    AddEquiv.symm_symm, RingEquiv.coe_toAddEquiv, AlgEquiv.coe_toRingEquiv, map_one]
-  exact ((TauCeti.artinMonomialBasis R N).repr_symm_single a 1).trans (by
-    simp [TauCeti.artinMonomialBasis_apply])
+  simp [u1EquivariantRepr, TauCeti.artinMonomialBasis_apply]
 
 /-- The `U(1)^N`-equivariant ring `R[X₁, …, X_N]` is free over `R[e₁, …, e_N]`. -/
 theorem free_u1EquivariantMap :
@@ -491,19 +505,51 @@ theorem specialization_X_pow_X (N : ℕ) (i : Fin N) :
 
 /-! ### Gornik and graded Gornik specializations -/
 
+/-- For any polynomial `Q : S[X]`, the specialization attached to `X^N - Q` sends `e_{i+1}`
+to `-((-1)^(i+1) * Q.coeff (N - (i + 1)))`. -/
+theorem specializationAlgHom_X_pow_sub_X (N : ℕ) {S : Type*} [CommRing S] [Algebra R S]
+    (Q : S[X]) (i : Fin N) :
+    specializationAlgHom R N (Polynomial.X ^ N - Q) (MvPolynomial.X i) =
+      -((-1 : S) ^ (i.val + 1) * Q.coeff (N - (i.val + 1))) := by
+  have hne : N - (i.val + 1) ≠ N := by omega
+  simp [Polynomial.coeff_X_pow, hne]
+
+/-- The specialization attached to `X^N - C c` sends `e_N` to `(-1)^(N+1) * c` and all
+lower `e_k` to `0`. -/
+theorem specializationAlgHom_X_pow_sub_C_X (N : ℕ) {S : Type*} [CommRing S] [Algebra R S]
+    (c : S) (i : Fin N) :
+    specializationAlgHom R N (Polynomial.X ^ N - Polynomial.C c) (MvPolynomial.X i) =
+      if i.val + 1 = N then (-1 : S) ^ (N + 1) * c else 0 := by
+  rw [specializationAlgHom_X_pow_sub_X, Polynomial.coeff_C]
+  by_cases h : i.val + 1 = N
+  · simp [h, pow_succ]
+  · simp [h, show N - (i.val + 1) ≠ 0 by omega]
+
 /-- The specialization attached to Gornik's polynomial `X^N - 1` sends `e_N` to `(-1)^(N+1)` and
 all lower `e_k` to `0`. -/
 theorem specializationAlgHom_X_pow_sub_one_X (N : ℕ) {S : Type*} [CommRing S] [Algebra R S]
     (i : Fin N) :
     specializationAlgHom R N (Polynomial.X ^ N - 1 : S[X]) (MvPolynomial.X i) =
       if i.val + 1 = N then (-1 : S) ^ (N + 1) else 0 := by
-  rw [specializationAlgHom_X, Polynomial.coeff_sub, Polynomial.coeff_X_pow,
-    ite_eq_right (fun h ↦ by omega : N - (i.val + 1) ≠ N), zero_sub, Polynomial.coeff_one]
-  split_ifs with h1 h2
-  · rw [h2, pow_succ]
-  · omega
-  · omega
-  · simp
+  simpa using specializationAlgHom_X_pow_sub_C_X R N (1 : S) i
+
+/-- For any `ℤ`-graded commutative ring and any element `c` of quantum degree `-2N`, the
+specialization attached to `X^N - C c` is homogeneous for quantum degrees. -/
+theorem specialization_X_pow_sub_C_mem_quantum {R S : Type*} [CommRing R] [SetLike S R]
+    [AddSubgroupClass S R] (𝒜 : ℤ → S) [SetLike.GradedMonoid 𝒜] (N : ℕ) {c : R}
+    (hc : c ∈ 𝒜 (-(2 * (N : ℤ)))) {d : ℤ} {p : MvPolynomial (Fin N) ℤ}
+    (hp : p ∈ coefficientGrading ℤ N d) :
+    specialization N (Polynomial.X ^ N - Polynomial.C c) p ∈ 𝒜 (-d) := by
+  refine (MvPolynomial.WeightedHomogeneousSubmodule.map_mem_iff
+    (fun i : Fin N ↦ 2 * (i.val + 1 : ℤ)) 𝒜 (-AddMonoidHom.id ℤ)
+    (specialization N (Polynomial.X ^ N - Polynomial.C c))).mpr (fun i ↦ ?_) hp
+  rw [specialization_def, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    specializationAlgHom_X_pow_sub_C_X]
+  split_ifs with h
+  · rw [show (-AddMonoidHom.id ℤ) (2 * (i.val + 1 : ℤ)) = -(2 * (N : ℤ)) by
+      simp only [AddMonoidHom.neg_apply, AddMonoidHom.id_apply]; omega]
+    rcases neg_one_pow_eq_or R (N + 1) with h1 | h1 <;> simp [h1, hc, neg_mem hc]
+  · exact zero_mem _
 
 /-- For the graded Gornik polynomial `X^N - β^N` over `R[β]`, where `β` has quantum degree `-2`,
 the specialization `ℤ[e₁, …, e_N] →+* R[β]` is homogeneous for quantum degrees. -/
@@ -517,22 +563,10 @@ theorem specialization_X_pow_sub_C_X_pow_mem_quantum (N : ℕ) {d : ℤ} {p : Mv
     (MvPolynomial.weightedHomogeneousSubmodule R (fun _ : Unit ↦ (-2 : ℤ)) k).map e.toLinearMap
   have : SetLike.GradedMonoid 𝒜 :=
     MvPolynomial.WeightedHomogeneousSubmodule.gradedMonoid_map (fun _ : Unit ↦ (-2 : ℤ)) e
-  refine (specialization_mem_quantum_iff 𝒜 N _).mpr (fun i ↦ ?_) hp
-  rw [Polynomial.coeff_sub, Polynomial.coeff_X_pow,
-    ite_eq_right (fun h ↦ by omega : N - (i.val + 1) ≠ N), zero_sub, Polynomial.coeff_C]
-  split_ifs with h0
-  · have hi : ((i.val + 1 : ℕ) : ℤ) = (N : ℤ) := by exact_mod_cast (by omega : i.val + 1 = N)
-    refine (𝒜 _).neg_mem ?_
-    refine ⟨MvPolynomial.X () ^ N, ?_, by simp [e]⟩
-    have hx : (MvPolynomial.X () ^ N : MvPolynomial Unit R).IsWeightedHomogeneous
-        (fun _ : Unit ↦ (-2 : ℤ)) (N • (-2 : ℤ)) :=
-      (MvPolynomial.isWeightedHomogeneous_X R (fun _ : Unit ↦ (-2 : ℤ)) ()).pow N
-    have hdeg : (N : ℕ) • (-2 : ℤ) = -(2 * (i.val + 1 : ℤ)) := by
-      rw [nsmul_eq_mul, ← hi]
-      push_cast
-      ring
-    rwa [hdeg] at hx
-  · simpa only [neg_zero] using (𝒜 _).zero_mem
+  refine specialization_X_pow_sub_C_mem_quantum 𝒜 N ?_ hp
+  refine ⟨MvPolynomial.X () ^ N, ?_, by simp [e]⟩
+  have hx := (MvPolynomial.isWeightedHomogeneous_X R (fun _ : Unit ↦ (-2 : ℤ)) ()).pow N
+  rwa [nsmul_neg_two] at hx
 
 /-! ### Krasner's universal traceless specialization -/
 
@@ -646,18 +680,14 @@ theorem specialization_krasnerPolynomial_mem_quantum (N : ℕ) {d : ℤ}
 
 /-- The specialization attached to Lewark–Lobb's potential `X^N - X^(N-1)` sends `e₁` to `1` and
 `e_k` to `0` for `k ≥ 2`. -/
-theorem specializationAlgHom_X_pow_sub_X_pow_pred {N : ℕ} {S : Type*} [CommRing S]
+theorem specializationAlgHom_X_pow_sub_X_pow_pred_X {N : ℕ} {S : Type*} [CommRing S]
     [Algebra R S] (i : Fin N) :
     specializationAlgHom R N (Polynomial.X ^ N - Polynomial.X ^ (N - 1) : S[X])
         (MvPolynomial.X i) = if i.val = 0 then 1 else 0 := by
-  have hN : 1 ≤ N := i.pos
-  rw [specializationAlgHom_X, Polynomial.coeff_sub, Polynomial.coeff_X_pow,
-    ite_eq_right (fun h ↦ by omega : N - (i.val + 1) ≠ N), zero_sub, Polynomial.coeff_X_pow]
-  split_ifs with h1 h2
-  · simp [h2]
-  · omega
-  · omega
-  · simp
+  rw [specializationAlgHom_X_pow_sub_X, Polynomial.coeff_X_pow]
+  by_cases h : i.val = 0
+  · simp [h]
+  · simp [h, show N - (i.val + 1) ≠ N - 1 by omega]
 
 /-! ### Khovanov's rank-two specialization
 
