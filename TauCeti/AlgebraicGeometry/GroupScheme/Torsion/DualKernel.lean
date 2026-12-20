@@ -18,6 +18,10 @@ For a degree `n` isogeny `f : A ⟶ B` of commutative group schemes, the restric
 lifts fpqc-locally to an `n`-torsion section, with ambiguity exactly `ker f`.
 This allows identities of pairings on the dual kernel to be tested on torsion sections
 even when the degree is not invertible on the base.
+
+## References
+
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §2.8.
 -/
 
 public section
@@ -45,6 +49,8 @@ noncomputable def torsionToFactorisationDualKernel :
 theorem torsionToFactorisationDualKernel_ι :
     (torsionToFactorisationDualKernel f hf).hom.hom ≫
       (kernel.ι (factorisationDual f hf).hom).hom.hom = torsionι A n ≫ f.hom.hom.hom := by
+  -- In torsionι, applying forget₂Grp to multiplication by n gives its underlying
+  -- group homomorphism by definition, so the two kernel inclusions coincide.
   erw [← Grp.comp_hom_hom, torsionToFactorisationDualKernel, kernel.map, kernel.lift_ι,
     Grp.comp_hom_hom]
   rfl
@@ -92,12 +98,13 @@ theorem torsionBaseChangeIso_hom_comp_torsionToFactorisationDualKernel
   refine Eq.trans ?_ (kernelMap_comp_kernelBaseChangeIso_inv_assoc s ((n : ℤ) : End A).asHom.hom
     (factorisationDual f hf).hom f.hom (𝟙 _) _ _)
   refine Eq.trans ?_ (_ ≫= (Iso.inv_hom_id_assoc _ _).symm)
-  -- Only transport along the two kernel equalities remains. After composing with the
-  -- inclusion, the maps induced by mapGrp and mapCommGrp agree by definition.
+  -- Both functors pull back the same underlying group homomorphism.
+  have hmap : ((Over.pullback s).mapCommGrp.map f).hom =
+      (Over.pullback s).mapGrp.map f.hom := rfl
   apply (cancel_mono (kernel.ι _)).mp
-  refine (Category.assoc _ _ _).trans (((_ ≫= kernel.lift_ι _ _ _).trans
-    (kernelIsoOfEq_hom_comp_ι_assoc _ _)).trans ?_)
-  exact ((Category.assoc _ _ _).trans ((_ ≫= kernelIsoOfEq_hom_comp_ι _).trans
-    (kernel.lift_ι _ _ _))).symm
+  erw [Category.assoc, kernel.lift_ι, kernelIsoOfEq_hom_comp_ι_assoc, Category.assoc,
+    kernelIsoOfEq_hom_comp_ι, kernel.lift_ι, hmap]
+  -- As for torsionι, forget₂Grp.map on multiplication by n reduces to .hom.
+  rfl
 
 end TauCeti.GroupScheme
