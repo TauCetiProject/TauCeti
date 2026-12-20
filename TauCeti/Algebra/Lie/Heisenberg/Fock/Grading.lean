@@ -24,6 +24,12 @@ The grading is independent of the basis and requires no bilinear form or nondege
 linear maps of the current module preserve its pieces. Weight one is exactly the range
 of the current creation map at index zero.
 
+The basis-free Euler derivation `degreeDerivation` scales the creation generator at index j
+by j + 1. Its polynomial-coordinate comparison is `equivMvPolynomial_degreeDerivation`;
+`degreeDerivation_apply_of_mem_weightPiece` gives multiplication by d on weight piece d,
+and `degreeDerivation_creation_commutator` gives the commutator (j + 1) times creation
+at index j, corresponding to the negative mode h(-(j + 1)).
+
 Signed pieces extend the grading to integer weights, with negative pieces zero. For any
 bilinear form B, the annihilation operator at index j lowers signed weight by j + 1.
 The image formula and restricted linear equivalence transport each piece to weighted
