@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.Convex.FiniteMean
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.PDF
 
@@ -94,6 +95,41 @@ theorem prod_gaussianPDFReal (s : Finset ι) (m x : ι → ℝ) (v : ℝ≥0) :
       (√(2 * π * v))⁻¹ ^ #s * rexp (-(∑ i ∈ s, (x i - m i) ^ 2) / (2 * v)) := by
   simp only [gaussianPDFReal_def, prod_mul_distrib, prod_const, ← Real.exp_sum, ← sum_div,
     sum_neg_distrib]
+
+/-- The Gaussian location likelihood factors into a term depending only on the sample and
+a Gaussian density in the location with variance divided by the sample size. -/
+theorem prod_gaussianPDFReal_eq_mul_gaussianPDFReal [Fintype ι] [Nonempty ι]
+    (v : ℝ≥0) (x : ι → ℝ) (u : ℝ) :
+    (∏ i, gaussianPDFReal 0 v (x i - u)) =
+      (√(2 * π * v))⁻¹ ^ Fintype.card ι *
+        rexp (-(∑ i, (x i - finiteMean ℝ x) ^ 2) / (2 * v)) *
+        √(2 * π * ((v : ℝ) / Fintype.card ι)) *
+        gaussianPDFReal (finiteMean ℝ x) (v / Fintype.card ι) u := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp [gaussianPDFReal_zero_var]
+  have hsplit :
+      -(∑ i, (x i - u) ^ 2) / (2 * v) =
+        -(∑ i, (x i - finiteMean ℝ x) ^ 2) / (2 * v) +
+          -(u - finiteMean ℝ x) ^ 2 / (2 * ((v : ℝ) / Fintype.card ι)) := by
+    rw [sum_sub_finiteMean_sq x u, sub_sq_comm (finiteMean ℝ x) u]
+    field_simp
+    ring
+  simp only [gaussianPDFReal_sub, zero_add]
+  rw [prod_gaussianPDFReal Finset.univ (fun _ ↦ u) x v, Finset.card_univ,
+    hsplit, Real.exp_add, gaussianPDFReal_def, NNReal.coe_div, NNReal.coe_natCast]
+  field_simp
+
+/-- As a function of location, the likelihood of a Gaussian sample is a positive multiple
+of a Gaussian density centred at the sample mean. At zero variance both sides vanish
+by the convention for `gaussianPDFReal`. -/
+theorem exists_pos_prod_gaussianPDFReal_eq_mul_gaussianPDFReal
+    [Fintype ι] [Nonempty ι]
+    (v : ℝ≥0) (x : ι → ℝ) :
+    ∃ c : ℝ, 0 < c ∧ ∀ u : ℝ, (∏ i, gaussianPDFReal 0 v (x i - u)) =
+      c * gaussianPDFReal (finiteMean ℝ x) (v / Fintype.card ι) u := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · exact ⟨1, one_pos, fun u ↦ by simp [gaussianPDFReal_zero_var]⟩
+  exact ⟨_, by positivity, prod_gaussianPDFReal_eq_mul_gaussianPDFReal v x⟩
 
 /-- The Gaussian likelihood of `n` observations is the `n`-th power of the density of `N(0, v)`
 at the root of the mean of the squared residuals. -/
