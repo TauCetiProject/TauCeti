@@ -276,6 +276,18 @@ def gradedDividedPowerRestriction :
 variable (M : GradedModuleCat.{v} (contentGradedPiece P Λ
   (n := β.degree + (Finsupp.single i m).degree) (β + Finsupp.single i m)))
 
+/-- Divided-power restriction preserves finiteness over the coefficient ring. -/
+instance [Module.Finite k M] :
+    Module.Finite k ((gradedDividedPowerRestriction P Λ β i m).obj M) := by
+  let N := (restrictScalars
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)))
+    (fun _ _ ha ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _ ha)).obj M
+  -- Restricting scalars and shifting preserve the underlying k-module; the corner
+  -- carrier is definitionally the image of multiplication by the divided-power idempotent.
+  exact inferInstanceAs (Module.Finite k
+    ↥(dividedPowerConcatIdempotent P Λ β i m • (⊤ : Submodule k N)))
+
 /-- The additive inclusion of `Eᵢ^(m)M` into `M`. -/
 def gradedDividedPowerRestrictionInclusion : (gradedDividedPowerRestriction P Λ β i m).obj M →+ M
     where

@@ -95,6 +95,25 @@ theorem toSubmodule_lowerCentralSeries_succ_le {M : Type*} [AddCommGroup M] [Mod
 
 end Bracket
 
+variable {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V] in
+/-- A linear map that intertwines each action operator with another one preserves
+each term of the lower central series of the module. -/
+theorem _root_.LieModule.lowerCentralSeries_le_comap (L : Type*) [LieRing L]
+    [LieAlgebra K L] [LieRingModule L V] [LieModule K L V]
+    (g : Module.End K V)
+    (hg : ∀ x : L, ∃ y : L, ∀ v, g ⁅x, v⁆ = ⁅y, g v⁆) (k : ℕ) :
+    (lowerCentralSeries K L V k).toSubmodule ≤
+      (lowerCentralSeries K L V k).toSubmodule.comap g := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    apply TauCeti.toSubmodule_lowerCentralSeries_succ_le
+    intro x v hv
+    obtain ⟨y, he⟩ := hg x
+    rw [Submodule.mem_comap, he, LieSubmodule.mem_toSubmodule, lowerCentralSeries_succ]
+    exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top y)
+      (ih hv)
+
 section ClassTwo
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]

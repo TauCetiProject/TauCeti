@@ -19,14 +19,15 @@ By the sum law, the elements `x` with `λⁿ x` in `𝒜 (n • i)` for every `n
 (`TauCeti.PreLambdaStructure.lambda_sum_mem`), so the scaling of degrees may be checked on the terms
 of a sum.
 
-Suppose the positive λ-operations scale degrees. Then, for a nonnegative degree `δ : ι →+ ℤ` on the
-grading monoid, the elements without components of degree less than `d`, the degree ideal
-`TauCeti.GradedAlgebra.degreeIdeal`, form a λ-ideal. Consequently, for a grading by `ℕ`, the
-λ-operations are *local in the degree* (`TauCeti.PreLambdaStructure.IsDegreeLocal`): the component
-of degree `d` of `λⁿ x` only depends on the components of `x` of degree at most `d`. This is what
-allows the λ-operations to be applied to formal sums `x₀ + x₁ + ⋯` with `xₘ` of degree `m`, the
-elements of the completion of `A` along its grading. Conversely, if the λ-operations are local in
-the degree, then the degree ideals are λ-ideals.
+Suppose the positive λ-operations scale degrees, and let `δ : ι →+ ℤ` be a nonnegative degree on
+the grading monoid. If `x` has no components of degree less than `d`, that is, `x` lies in the
+degree ideal `TauCeti.GradedAlgebra.degreeIdeal` of `d`, then `λⁿ x` has no components of degree
+less than `n * d`. In particular the degree ideals are λ-ideals. Consequently, for a grading by
+`ℕ`, the λ-operations are *local in the degree* (`TauCeti.PreLambdaStructure.IsDegreeLocal`): the
+component of degree `d` of `λⁿ x` only depends on the components of `x` of degree at most `d`. This
+is what allows the λ-operations to be applied to formal sums `x₀ + x₁ + ⋯` with `xₘ` of degree `m`,
+the elements of the completion of `A` along its grading. Conversely, if the λ-operations are local
+in the degree, then the degree ideals are λ-ideals.
 
 ## Main definitions
 
@@ -37,6 +38,8 @@ the degree, then the degree ideals are λ-ideals.
 
 * `TauCeti.PreLambdaStructure.lambda_sum_mem`: the elements whose λ-operations lie in the degrees
   `n • i` are closed under finite sums.
+* `TauCeti.PreLambdaStructure.lambda_mem_degreeIdeal`: if the positive λ-operations scale degrees,
+  `λⁿ` sends the degree ideal of `d` into the degree ideal of `n * d`.
 * `TauCeti.PreLambdaStructure.isLambdaIdeal_degreeIdeal`: if the positive λ-operations scale
   degrees, the degree ideals of a nonnegative degree are λ-ideals.
 * `TauCeti.PreLambdaStructure.isDegreeLocal_iff_isLambdaIdeal_degreeIdeal`: the λ-operations are
@@ -90,31 +93,42 @@ end Sum
 
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] {Λ : PreLambdaStructure A}
 
+/-- **The λ-operations multiply lower degree bounds** when the positive λ-operations scale degrees,
+`λⁿ` sending `𝒜 i` into `𝒜 (n • i)` for `n ≠ 0`, for a nonnegative degree `δ`: if `x` has no
+components of degree less than `d`, then `λⁿ x` has no components of degree less than `n * d`. -/
+theorem lambda_mem_degreeIdeal {ι : Type*} [AddMonoid ι] [DecidableEq ι]
+    (𝒜 : ι → Submodule R A) [GradedAlgebra 𝒜] (δ : ι →+ ℤ) (hneg : ∀ i, δ i < 0 → 𝒜 i = ⊥)
+    (hΛ : ∀ n ≠ 0, ∀ i, ∀ x ∈ 𝒜 i, Λ.lambda n x ∈ 𝒜 (n • i)) {d : ℕ} {x : A}
+    (hx : x ∈ GradedAlgebra.degreeIdeal 𝒜 δ hneg d) (n : ℕ) :
+    Λ.lambda n x ∈ GradedAlgebra.degreeIdeal 𝒜 δ hneg (n * d) := by
+  rw [GradedAlgebra.mem_degreeIdeal_iff, TauCeti.DirectSum.degreeTail_def, iSup_subtype'] at hx
+  -- `x` is a finite sum of homogeneous elements of the degrees `i` with `δ i ≥ d`.
+  obtain ⟨f, hf, rfl⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ _).mp hx
+  -- The degree ideals, as `R`-submodules, are the terms of a filtration, a grading by `ℕ`, so by
+  -- the sum law it suffices that `λᵏ` sends each term of the sum into the term of order `k • d`.
+  suffices h : ∀ k,
+      Λ.lambda k (f.sum fun _ y => y) ∈
+        (GradedAlgebra.degreeFiltration 𝒜 δ hneg).toSubmodule R (k • d) by
+    simpa only [GradedAlgebra.mem_degreeFiltration_toSubmodule_iff, smul_eq_mul] using h n
+  rw [Finsupp.sum]
+  refine lambda_sum_mem fun i _ k => ?_
+  rw [GradedAlgebra.mem_degreeFiltration_toSubmodule_iff, smul_eq_mul]
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  refine GradedAlgebra.le_degreeIdeal 𝒜 δ hneg ?_ _ (hΛ k hk i (f i) (hf i))
+  rw [map_nsmul, nsmul_eq_mul, Nat.cast_mul]
+  exact mul_le_mul_of_nonneg_left i.property (Nat.cast_nonneg k)
+
 /-- **The degree ideals are λ-ideals** when the positive λ-operations scale degrees, `λⁿ` sending
 `𝒜 i` into `𝒜 (n • i)` for `n ≠ 0`, for a nonnegative degree `δ`: the ideal of the elements
 without components of degree less than `d` is stable under the positive λ-operations. -/
 theorem isLambdaIdeal_degreeIdeal {ι : Type*} [AddMonoid ι] [DecidableEq ι]
     (𝒜 : ι → Submodule R A) [GradedAlgebra 𝒜] (δ : ι →+ ℤ) (hneg : ∀ i, δ i < 0 → 𝒜 i = ⊥)
     (hΛ : ∀ n ≠ 0, ∀ i, ∀ x ∈ 𝒜 i, Λ.lambda n x ∈ 𝒜 (n • i)) (d : ℕ) :
-    Λ.IsLambdaIdeal (GradedAlgebra.degreeIdeal 𝒜 δ hneg d) := by
-  refine (isLambdaIdeal_iff _).2 fun n hn x hx => ?_
-  rw [GradedAlgebra.mem_degreeIdeal_iff, TauCeti.DirectSum.degreeTail_def, iSup_subtype'] at hx
-  -- The elements all of whose positive λ-operations lie in the degree ideal are closed under
-  -- addition, and contain the homogeneous elements of the degrees `i` with `δ i ≥ d`.
-  refine Submodule.iSup_induction _ (motive := fun y => ∀ k ≠ 0,
-    Λ.lambda k y ∈ GradedAlgebra.degreeIdeal 𝒜 δ hneg d) hx ?_ ?_ ?_ n hn
-  · intro i y hy k hk
-    refine GradedAlgebra.le_degreeIdeal 𝒜 δ hneg ?_ _ (hΛ k hk i y hy)
-    have hi : (0 : ℤ) ≤ δ i := (Int.natCast_nonneg d).trans i.property
-    rw [map_nsmul]
-    exact i.property.trans (le_self_nsmul hi hk)
-  · intro k hk
-    rw [Λ.lambda_apply_zero_of_ne_zero hk]
-    exact zero_mem _
-  · intro y z hy hz k hk
-    rw [lambda_add_eq_add_sum]
-    exact add_mem (hy k hk) (sum_mem fun p hp =>
-      Ideal.mul_mem_left _ _ (hz p.2 (Finset.mem_filter.1 hp).2))
+    Λ.IsLambdaIdeal (GradedAlgebra.degreeIdeal 𝒜 δ hneg d) :=
+  (isLambdaIdeal_iff _).2 fun n hn _ hx =>
+    GradedAlgebra.degreeIdeal_antitone 𝒜 δ hneg (Nat.le_mul_of_pos_left d (Nat.pos_of_ne_zero hn))
+      (lambda_mem_degreeIdeal 𝒜 δ hneg hΛ hx n)
 
 section Nat
 
