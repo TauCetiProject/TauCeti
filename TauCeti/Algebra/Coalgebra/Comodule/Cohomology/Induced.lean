@@ -17,6 +17,11 @@ public import TauCeti.CategoryTheory.Abelian.RightDerived
 For a morphism of flat bialgebras `f : C → D`, exact induction gives
 `Hⁿ(C, Ind_f V) ≅ Hⁿ(D, V)`. For a closed subgroup `H ⊆ G` with affine quotient
 `G/H` over a field, induction is exact.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, Part I, §4.6, for Shapiro's lemma
+  in rational cohomology.
 -/
 
 public section
