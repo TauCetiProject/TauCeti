@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.CategoryTheory.Center.Linear
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
+public import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
 # The centre of a preadditive or linear category and its scalar action
@@ -70,24 +71,26 @@ end
 
 public section
 
-namespace CategoryTheory.CatCenter
+namespace CategoryTheory
+
+/-- Evaluation at an object is a linear functor on the category of functors. -/
+instance evaluation_obj_linear {R J C : Type*} [Semiring R] [Category* J] [Category* C]
+    [Preadditive C] [Linear R C] (j : J) : ((evaluation J C).obj j).Linear R where
+  map_smul _ _ := NatTrans.app_smul _ _ _
+
+namespace CatCenter
 
 variable {R : Type w} {C : Type u} [Category.{v} C] [Preadditive C]
 
 /-- The action of the centre of a linear category on an object, as a homomorphism of algebras. -/
-def appAlgHom (R : Type w) [CommSemiring R] [Linear R C] (X : C) : CatCenter C →ₐ[R] End X where
-  toFun z := .of (z.app X)
-  map_one' := rfl
-  map_mul' _ _ := rfl
-  map_zero' := rfl
-  map_add' _ _ := rfl
-  commutes' a := by
-    ext
-    simp [Algebra.algebraMap_eq_smul_one]
+def appAlgHom (R : Type w) [CommSemiring R] [Linear R C] (X : C) : CatCenter C →ₐ[R] End X :=
+  ((evaluation C C).obj X).mapEndAlgHom R (𝟭 C)
 
 @[simp]
 theorem appAlgHom_asHom [CommSemiring R] [Linear R C] (X : C) (z : CatCenter C) :
     (appAlgHom R X z).asHom = z.app X :=
-  (rfl)
+  ((evaluation C C).obj X).mapEndAlgHom_asHom R (𝟭 C) z
 
-end CategoryTheory.CatCenter
+end CatCenter
+
+end CategoryTheory

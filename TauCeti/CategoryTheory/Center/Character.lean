@@ -55,22 +55,16 @@ theorem character_apply {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) :
     character e z = e (appAlgHom R X z) :=
   (rfl)
 
-/-- A central element acts on an object with scalar endomorphisms by its character. -/
-theorem app_eq_character_smul {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) :
-    z.app X = character e z • 𝟙 X := by
-  have h : algebraMap R (End X) (character e z) = appAlgHom R X z := by
-    rw [← e.symm.commutes, character_apply, Algebra.algebraMap_self_apply, e.symm_apply_apply]
-  have h' := congr($(h).asHom)
-  simpa [Algebra.algebraMap_eq_smul_one] using h'.symm
-
 /-- The character is the only scalar by which a central element acts. -/
 theorem character_eq_iff {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) (a : R) :
     character e z = a ↔ z.app X = a • 𝟙 X := by
-  refine ⟨fun h ↦ h ▸ app_eq_character_smul e z, fun h ↦ ?_⟩
-  have h' : appAlgHom R X z = algebraMap R (End X) a := by
-    ext
-    simpa [Algebra.algebraMap_eq_smul_one] using h
-  rw [character_apply, h', e.commutes, Algebra.algebraMap_self_apply]
+  rw [character_apply, eq_comm, ← Algebra.algebraMap_self_apply a, e.algebraMap_eq_apply, eq_comm,
+    End.ext_iff, End.algebraMap_asHom, appAlgHom_asHom, Algebra.algebraMap_self_apply]
+
+/-- A central element acts on an object with scalar endomorphisms by its character. -/
+theorem app_eq_character_smul {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) :
+    z.app X = character e z • 𝟙 X :=
+  (character_eq_iff e z _).mp rfl
 
 /-- Two objects with scalar endomorphisms have the same character if there is a morphism `f` between
 them such that `a • f` determines the scalar `a`. -/
