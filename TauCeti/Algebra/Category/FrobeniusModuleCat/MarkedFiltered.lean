@@ -73,13 +73,13 @@ structure MarkedFilteredModule (P : Fin n → FrobeniusModuleCat σ) where
   /-- The marking projection `Mᵢ₊₁ ⟶ Pᵢ`. -/
   proj (i : Fin n) : step i.succ ⟶ P i
   /-- Each inclusion composed with the next projection is zero. -/
-  zero_comp (i : Fin n) : incl i ≫ proj i = 0
+  incl_proj (i : Fin n) : incl i ≫ proj i = 0
   /-- Each step sits in a short exact sequence `0 → Mᵢ → Mᵢ₊₁ → Pᵢ → 0`. -/
-  shortExact (i : Fin n) : (ShortComplex.mk (incl i) (proj i) (zero_comp i)).ShortExact
+  shortExact (i : Fin n) : (ShortComplex.mk (incl i) (proj i) (incl_proj i)).ShortExact
 
 namespace MarkedFilteredModule
 
-attribute [reassoc (attr := simp)] zero_comp
+attribute [reassoc (attr := simp)] incl_proj
 
 variable {P Q W : Fin n → FrobeniusModuleCat σ}
 
@@ -89,7 +89,7 @@ abbrev top (M : MarkedFilteredModule P) : FrobeniusModuleCat σ := M.step (Fin.l
 /-- The `i`-th short exact sequence `0 → Mᵢ → Mᵢ₊₁ → Pᵢ → 0`. -/
 abbrev stepComplex (M : MarkedFilteredModule P) (i : Fin n) :
     ShortComplex (FrobeniusModuleCat σ) :=
-  ShortComplex.mk (M.incl i) (M.proj i) (M.zero_comp i)
+  ShortComplex.mk (M.incl i) (M.proj i) (M.incl_proj i)
 
 instance mono_incl (M : MarkedFilteredModule P) (i : Fin n) : Mono (M.incl i) :=
   (M.shortExact i).mono_f
@@ -203,7 +203,7 @@ def split (P : Fin n → FrobeniusModuleCat σ) : MarkedFilteredModule P where
   isZero_zero := Limits.isZero_zero (FrobeniusModuleCat σ)
   incl _ := biprod.inl
   proj _ := biprod.snd
-  zero_comp _ := biprod.inl_snd
+  incl_proj _ := biprod.inl_snd
   shortExact _ := (ShortComplex.Splitting.ofHasBinaryBiproduct _ _).shortExact
 
 @[simp] theorem split_step_zero (P : Fin n → FrobeniusModuleCat σ) : (split P).step 0 = 0 := (rfl)
@@ -227,12 +227,12 @@ def mapGrading (e : ∀ i, P i ≅ Q i) :
       isZero_zero := M.isZero_zero
       incl := M.incl
       proj := fun i ↦ M.proj i ≫ (e i).hom
-      zero_comp := fun i ↦ by rw [← Category.assoc, M.zero_comp i, Limits.zero_comp]
+      incl_proj := fun i ↦ by rw [← Category.assoc, M.incl_proj i, Limits.zero_comp]
       shortExact := fun i ↦
         ShortComplex.shortExact_of_iso
           (ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (e i) (by simp) (by simp) :
             M.stepComplex i ≅ ShortComplex.mk (M.incl i) (M.proj i ≫ (e i).hom)
-              (by rw [← Category.assoc, M.zero_comp i, Limits.zero_comp]))
+              (by rw [← Category.assoc, M.incl_proj i, Limits.zero_comp]))
           (M.shortExact i) }
   map f :=
     { stepMap := f.stepMap
@@ -415,6 +415,9 @@ theorem extendScalarsSplitStepIso_proj (f : R →+* S) (hf : f.comp σ = τ.comp
     rw [biprod.map_snd, Category.comp_id, CategoryTheory.Functor.mapBiprod_hom, biprod.lift_snd]
   exact (Category.assoc _ _ _).trans h
 
+-- At the successor step the biproduct is only definitionally equal to the recursive step.
+-- Here `reassoc` leaves both composites left-associated, so the generated lemmas fail
+-- `simpNF` and do not rewrite `a ≫ b ≫ g`. State the two right-associated forms explicitly.
 @[simp]
 theorem extendScalarsSplitStepIso_incl_assoc (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (k : ℕ) (hk : k + 1 ≤ n) {Z : FrobeniusModuleCat τ}
@@ -571,7 +574,7 @@ def extendScalars (f : R →+* S) (hf : f.comp σ = τ.comp f)
       isZero_zero := (FrobeniusModuleCat.extendScalars f hf).map_isZero M.isZero_zero
       incl := fun i ↦ (FrobeniusModuleCat.extendScalars f hf).map (M.incl i)
       proj := fun i ↦ (FrobeniusModuleCat.extendScalars f hf).map (M.proj i)
-      zero_comp := fun i ↦ by rw [← Functor.map_comp, M.zero_comp, Functor.map_zero]
+      incl_proj := fun i ↦ by rw [← Functor.map_comp, M.incl_proj, Functor.map_zero]
       shortExact := fun i ↦
         shortExact_map_extendScalars_of_projective (S₀ := M.stepComplex i) f hf (M.shortExact i) }
   map φ :=
@@ -739,8 +742,8 @@ private structure FixedCarrierMarked (P : Fin n → FrobeniusModuleCat σ) : Typ
   proj (i : Fin n) :
     (⟨splitCarrierAux P i.succ.val (Nat.le_of_lt_succ i.succ.isLt),
       linearization i.succ⟩ : FrobeniusModuleCat σ) ⟶ P i
-  zero_comp (i : Fin n) : incl i ≫ proj i = 0
-  shortExact (i : Fin n) : (ShortComplex.mk (incl i) (proj i) (zero_comp i)).ShortExact
+  incl_proj (i : Fin n) : incl i ≫ proj i = 0
+  shortExact (i : Fin n) : (ShortComplex.mk (incl i) (proj i) (incl_proj i)).ShortExact
 
 private def FixedCarrierMarked.toMarkedFilteredModule (x : FixedCarrierMarked P) :
     MarkedFilteredModule P where
@@ -750,7 +753,7 @@ private def FixedCarrierMarked.toMarkedFilteredModule (x : FixedCarrierMarked P)
       (ModuleCat.isZero_of_subsingleton (ModuleCat.of R PUnit.{u + 1}))
   incl := x.incl
   proj := x.proj
-  zero_comp := x.zero_comp
+  incl_proj := x.incl_proj
   shortExact := x.shortExact
 
 private theorem exists_iso_splitCarrierAux (M : MarkedFilteredModule P)
@@ -783,8 +786,8 @@ private theorem exists_fixedCarrierMarked_iso (M : MarkedFilteredModule P)
     { linearization := lin
       incl := fun i ↦ (φ i.castSucc).hom ≫ M.incl i ≫ (φ i.succ).inv
       proj := fun i ↦ (φ i.succ).hom ≫ M.proj i
-      zero_comp := fun i ↦ by
-        rw [Category.assoc, Category.assoc, Iso.inv_hom_id_assoc, M.zero_comp, comp_zero]
+      incl_proj := fun i ↦ by
+        rw [Category.assoc, Category.assoc, Iso.inv_hom_id_assoc, M.incl_proj, comp_zero]
       shortExact := fun i ↦
         ShortComplex.shortExact_of_iso
           (ShortComplex.isoMk (φ i.castSucc).symm (φ i.succ).symm (Iso.refl _)
@@ -793,7 +796,7 @@ private theorem exists_fixedCarrierMarked_iso (M : MarkedFilteredModule P)
               ShortComplex.mk ((φ i.castSucc).hom ≫ M.incl i ≫ (φ i.succ).inv)
                 ((φ i.succ).hom ≫ M.proj i)
                 (by rw [Category.assoc, Category.assoc, Iso.inv_hom_id_assoc,
-                  M.zero_comp, comp_zero]))
+                  M.incl_proj, comp_zero]))
           (M.shortExact i) }
   exact ⟨x, ⟨isoMk φ (fun i ↦ by simp [x, FixedCarrierMarked.toMarkedFilteredModule])
     (fun i ↦ by simp [x, FixedCarrierMarked.toMarkedFilteredModule])⟩⟩
@@ -848,12 +851,10 @@ theorem mk_eq_mk_iff_nonempty_hom {M N : MarkedFilteredModule P} :
 
 /-- Induction principle for `MarkedFormalTypeClasses`. -/
 @[elab_as_elim]
-theorem ind {motive : MarkedFormalTypeClasses P → Prop}
+theorem induction {motive : MarkedFormalTypeClasses P → Prop}
     (h : ∀ M : MarkedFilteredModule P, motive (mk M)) (x : MarkedFormalTypeClasses P) :
-    motive x := by
-  have hx : x = equivShrink _ ((equivShrink _).symm x) := (Equiv.apply_symm_apply _ x).symm
-  rw [hx]
-  exact Quotient.inductionOn ((equivShrink _).symm x) h
+    motive x :=
+  Shrink.rec (F := motive) (fun q ↦ Quotient.inductionOn q h) x
 
 /-- Lift a function on marked filtered modules that is constant on isomorphism classes. -/
 def lift {α : Sort*} (f : MarkedFilteredModule P → α)
@@ -879,14 +880,31 @@ def basepoint (P : Fin n → FrobeniusModuleCat σ) [∀ i, Module.Projective R 
     mk M = basepoint P ↔ Nonempty (M ≅ MarkedFilteredModule.split P) :=
   mk_eq_mk_iff
 
+/-- The action of a functor between marked filtrations on their small class types. -/
+def map {S : Type u} [CommRing S] {τ : S →+* S}
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)]
+    {U : Fin n → FrobeniusModuleCat τ} [∀ i, Module.Projective S (U i).carrier]
+    (F : MarkedFilteredModule P ⥤ MarkedFilteredModule U) :
+    MarkedFormalTypeClasses P → MarkedFormalTypeClasses U :=
+  fun x ↦ equivShrink _ (isomorphismClasses.map F.toCatHom
+    ((equivShrink (Quotient (isIsomorphicSetoid (MarkedFilteredModule P)))).symm x))
+
+@[simp] theorem map_mk {S : Type u} [CommRing S] {τ : S →+* S}
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)]
+    {U : Fin n → FrobeniusModuleCat τ} [∀ i, Module.Projective S (U i).carrier]
+    (F : MarkedFilteredModule P ⥤ MarkedFilteredModule U) (M : MarkedFilteredModule P) :
+    map F (mk M) = mk (F.obj M) := by
+  dsimp only [map, mk]
+  rw [Equiv.symm_apply_apply]
+  rfl
+
 /-- Transport isomorphism classes along graded isomorphisms `e i : P i ≅ Q i`. -/
 def mapGrading (e : ∀ i, P i ≅ Q i) :
     MarkedFormalTypeClasses P → MarkedFormalTypeClasses Q :=
-  lift (fun M ↦ mk ((MarkedFilteredModule.mapGrading e).obj M)) fun _ _ ⟨α⟩ ↦
-    mk_eq_mk_iff.mpr ⟨(MarkedFilteredModule.mapGrading e).mapIso α⟩
+  map (MarkedFilteredModule.mapGrading e)
 
 @[simp] theorem mapGrading_mk (e : ∀ i, P i ≅ Q i) (M : MarkedFilteredModule P) :
-    mapGrading e (mk M) = mk ((MarkedFilteredModule.mapGrading e).obj M) := lift_mk _ _ M
+    mapGrading e (mk M) = mk ((MarkedFilteredModule.mapGrading e).obj M) := map_mk _ M
 
 @[simp] theorem mapGrading_basepoint (e : ∀ i, P i ≅ Q i) :
     mapGrading e (basepoint P) = basepoint Q := by
@@ -895,12 +913,12 @@ def mapGrading (e : ∀ i, P i ≅ Q i) :
 
 @[simp] theorem mapGrading_refl (x : MarkedFormalTypeClasses P) :
     mapGrading (fun i ↦ Iso.refl (P i)) x = x := by
-  induction x using ind with | h M => simp
+  induction x using induction with | h M => simp
 
 theorem mapGrading_trans (e₁ : ∀ i, P i ≅ Q i) (e₂ : ∀ i, Q i ≅ W i)
     (x : MarkedFormalTypeClasses P) :
     mapGrading (fun i ↦ e₁ i ≪≫ e₂ i) x = mapGrading e₂ (mapGrading e₁ x) := by
-  induction x using ind with | h M => simp [MarkedFilteredModule.mapGrading_trans_obj]
+  induction x using induction with | h M => simp [MarkedFilteredModule.mapGrading_trans_obj]
 
 /-- Change of marking acts on isomorphism classes of marked filtered modules. -/
 instance : SMul ((i : Fin n) → Aut (P i)) (MarkedFormalTypeClasses P) where
@@ -914,7 +932,7 @@ theorem smul_def (h : (i : Fin n) → Aut (P i)) (x : MarkedFormalTypeClasses P)
 
 theorem mk_surjective : Function.Surjective (mk (P := P)) := by
   intro x
-  induction x using ind with | h M => exact ⟨M, rfl⟩
+  induction x using induction with | h M => exact ⟨M, rfl⟩
 
 instance : MulAction ((i : Fin n) → Aut (P i)) (MarkedFormalTypeClasses P) :=
   mk_surjective.mulAction mk fun h M ↦ (smul_mk h M).symm
@@ -932,13 +950,12 @@ variable {S : Type u} [CommRing S] {τ : S →+* S}
 def extendScalars (f : R →+* S) (hf : f.comp σ = τ.comp f) :
     MarkedFormalTypeClasses P →
       MarkedFormalTypeClasses (fun i ↦ (FrobeniusModuleCat.extendScalars f hf).obj (P i)) :=
-  lift (fun M ↦ mk ((MarkedFilteredModule.extendScalars f hf).obj M)) fun _ _ ⟨α⟩ ↦
-    mk_eq_mk_iff.mpr ⟨(MarkedFilteredModule.extendScalars f hf).mapIso α⟩
+  map (MarkedFilteredModule.extendScalars f hf)
 
 @[simp] theorem extendScalars_mk (f : R →+* S) (hf : f.comp σ = τ.comp f)
     (M : MarkedFilteredModule P) :
     extendScalars f hf (mk M) = mk ((MarkedFilteredModule.extendScalars f hf).obj M) :=
-  lift_mk _ _ M
+  map_mk _ M
 
 @[simp] theorem extendScalars_basepoint (f : R →+* S) (hf : f.comp σ = τ.comp f) :
     extendScalars f hf (basepoint P) =
@@ -951,7 +968,7 @@ theorem extendScalars_mapGrading (f : R →+* S) (hf : f.comp σ = τ.comp f)
     extendScalars f hf (mapGrading e x) =
       mapGrading (fun i ↦ (FrobeniusModuleCat.extendScalars f hf).mapIso (e i))
         (extendScalars f hf x) := by
-  induction x using ind with
+  induction x using induction with
   | h M =>
     rw [mapGrading_mk, extendScalars_mk, extendScalars_mk, mapGrading_mk, mk_eq_mk_iff]
     exact ⟨MarkedFilteredModule.extendScalarsMapGradingIso f hf e M⟩
@@ -970,7 +987,7 @@ theorem extendScalars_id (h : (RingHom.id R).comp σ = σ.comp (RingHom.id R))
     (x : MarkedFormalTypeClasses P) :
     mapGrading (Q := P) (fun i ↦ (extendScalarsId h).app (P i))
       (extendScalars (RingHom.id R) h x) = x := by
-  induction x using ind with
+  induction x using induction with
   | h M =>
     rw [extendScalars_mk, mapGrading_mk, mk_eq_mk_iff]
     exact ⟨MarkedFilteredModule.extendScalarsIdIso h M⟩
@@ -988,7 +1005,7 @@ theorem extendScalars_comp {T : Type u} [CommRing T] {υ : T →+* T}
       (fun i ↦ (extendScalarsComp f hf g hg hfg).app (P i))
       (extendScalars (g.comp f) hfg x) =
       extendScalars g hg (extendScalars f hf x) := by
-  induction x using ind with
+  induction x using induction with
   | h M =>
     rw [extendScalars_mk, mapGrading_mk, extendScalars_mk, extendScalars_mk, mk_eq_mk_iff]
     exact ⟨MarkedFilteredModule.extendScalarsCompIso f hf g hg hfg M⟩
@@ -1008,6 +1025,97 @@ instance projective_pair {R : Type u} [CommRing R] {σ : R →+* R}
   Fin.forall_fin_two.mpr ⟨inferInstanceAs (Module.Projective R P₀.carrier),
     inferInstanceAs (Module.Projective R P₁.carrier)⟩
 
+namespace MarkedFilteredModule
+
+section ShortExact
+
+variable {R : Type u} [CommRing R] {σ : R →+* R}
+  {P₀ P₁ E : FrobeniusModuleCat σ} {i : P₀ ⟶ E} {p : E ⟶ P₁} {w : i ≫ p = 0}
+
+/-- A short exact sequence gives the marked filtration with steps `0`, `P₀` and `E`. -/
+@[expose]
+def ofShortExact (h : (ShortComplex.mk i p w).ShortExact) :
+    MarkedFilteredModule ![P₀, P₁] where
+  step := ![0, P₀, E]
+  isZero_zero := Limits.isZero_zero _
+  incl
+    | ⟨0, _⟩ => 0
+    | ⟨1, _⟩ => i
+  proj
+    | ⟨0, _⟩ => 𝟙 P₀
+    | ⟨1, _⟩ => p
+  incl_proj
+    | ⟨0, _⟩ => Limits.zero_comp
+    | ⟨1, _⟩ => w
+  shortExact
+    | ⟨0, _⟩ => (ShortComplex.Splitting.ofIsZeroOfIsIso _ (Limits.isZero_zero _)
+        (IsIso.id P₀)).shortExact
+    | ⟨1, _⟩ => h
+
+/-- A section of a short exact sequence splits its marked filtration. -/
+def splitIsoOfShortExactSection [Balanced (FrobeniusModuleCat σ)]
+    (h : (ShortComplex.mk i p w).ShortExact) (s : P₁ ⟶ E) (hs : s ≫ p = 𝟙 P₁) :
+    split ![P₀, P₁] ≅ ofShortExact h := by
+  have hdesc (L : FrobeniusModuleCat σ) :
+      biprod.desc ((biprod.snd : L ⊞ P₀ ⟶ P₀) ≫
+      i) s ≫ p = biprod.snd := by
+    apply biprod.hom_ext'
+    · rw [biprod.inl_desc_assoc, Category.assoc, w, comp_zero, biprod.inl_snd]
+    · rw [biprod.inr_desc_assoc, hs, biprod.inr_snd]
+  let f : split ![P₀, P₁] ⟶ ofShortExact h :=
+    { stepMap := fun k ↦ match k with
+        | ⟨0, _⟩ => 𝟙 0
+        | ⟨1, _⟩ => biprod.snd
+        | ⟨2, _⟩ => biprod.desc (biprod.snd ≫ i) s
+      comm_incl := fun i ↦ by
+        fin_cases i
+        · exact (Limits.isZero_zero _).eq_of_src _ _
+        · exact biprod.inl_desc _ _
+      comm_proj := fun i ↦ by
+        fin_cases i
+        · exact Category.comp_id _
+        · exact hdesc 0 }
+  exact asIso f
+
+/-- Marked isomorphisms correspond to isomorphisms fixing both endpoints. -/
+theorem nonempty_iso_ofShortExact_iff {E' : FrobeniusModuleCat σ}
+    {i' : P₀ ⟶ E'} {p' : E' ⟶ P₁} {w' : i' ≫ p' = 0}
+    (h : (ShortComplex.mk i p w).ShortExact) (h' : (ShortComplex.mk i' p' w').ShortExact) :
+    Nonempty (ofShortExact h ≅ ofShortExact h') ↔
+      ∃ e : ShortComplex.mk i p w ≅ ShortComplex.mk i' p' w',
+        e.hom.τ₁ = 𝟙 P₀ ∧ e.hom.τ₃ = 𝟙 P₁ := by
+  constructor
+  · rintro ⟨e⟩
+    have h₁ : e.hom.stepMap 1 = 𝟙 P₀ :=
+      (Category.comp_id _).symm.trans
+        (e.hom.comm_proj 0)
+    exact ⟨ShortComplex.isoMk (Iso.refl P₀)
+      (MarkedFilteredModule.stepIso e 2)
+      (Iso.refl P₁)
+      (by rw [Iso.refl_hom, ← h₁]
+          exact (e.hom.comm_incl 1).symm)
+      (e.hom.comm_proj 1), rfl, rfl⟩
+  · rintro ⟨e, h₁, h₃⟩
+    refine ⟨MarkedFilteredModule.isoMk
+      (fun k ↦ match k with
+        | ⟨0, _⟩ => Iso.refl 0
+        | ⟨1, _⟩ => Iso.refl P₀
+        | ⟨2, _⟩ => ShortComplex.π₂.mapIso e) ?_ ?_⟩
+    · intro i; fin_cases i
+      · exact (Limits.isZero_zero _).eq_of_src _ _
+      · have hi := e.hom.comm₁₂.symm
+        rw [h₁] at hi
+        exact hi
+    · intro i; fin_cases i
+      · exact Category.id_comp _
+      · have hp := e.hom.comm₂₃
+        rw [h₃, Category.comp_id] at hp
+        exact hp
+
+end ShortExact
+
+end MarkedFilteredModule
+
 section TwoStep
 
 variable {R : Type u} [CommRing R] {σ : R ≃+* R}
@@ -1018,22 +1126,8 @@ a splitting cocycle `c : P₁ →ₗ[R] P₀`. -/
 -- Expose the step objects since the inclusion and projection formulas depend on their types.
 @[expose]
 def MarkedFilteredModule.ofCocycle (c : P₁.carrier →ₗ[R] P₀.carrier) :
-    MarkedFilteredModule ![P₀, P₁] where
-  step := ![0, P₀, cocycleExtension P₀ P₁ c]
-  isZero_zero := Limits.isZero_zero _
-  incl
-    | ⟨0, _⟩ => 0
-    | ⟨1, _⟩ => cocycleExtensionInl P₀ P₁ c
-  proj
-    | ⟨0, _⟩ => 𝟙 P₀
-    | ⟨1, _⟩ => cocycleExtensionSnd P₀ P₁ c
-  zero_comp
-    | ⟨0, _⟩ => Limits.zero_comp
-    | ⟨1, _⟩ => (cocycleExtensionShortComplex P₀ P₁ c).zero
-  shortExact
-    | ⟨0, _⟩ => (ShortComplex.Splitting.ofIsZeroOfIsIso _ (Limits.isZero_zero _)
-        (IsIso.id P₀)).shortExact
-    | ⟨1, _⟩ => cocycleExtensionShortComplex_shortExact P₀ P₁ c
+    MarkedFilteredModule ![P₀, P₁] :=
+  MarkedFilteredModule.ofShortExact (cocycleExtensionShortComplex_shortExact P₀ P₁ c)
 
 namespace MarkedFilteredModule
 
@@ -1064,29 +1158,8 @@ namespace MarkedFilteredModule
 /-- A horizontal section of the extension projection splits the marked filtration. -/
 def splitIsoOfSection (c : P₁.carrier →ₗ[R] P₀.carrier)
     (s : P₁ ⟶ cocycleExtension P₀ P₁ c) (hs : s ≫ cocycleExtensionSnd P₀ P₁ c = 𝟙 P₁) :
-    split ![P₀, P₁] ≅ ofCocycle P₀ P₁ c := by
-  have hdesc (L : FrobeniusModuleCat (σ : R →+* R)) :
-      biprod.desc ((biprod.snd : L ⊞ P₀ ⟶ P₀) ≫
-      cocycleExtensionInl P₀ P₁ c) s ≫ cocycleExtensionSnd P₀ P₁ c = biprod.snd := by
-    apply biprod.hom_ext'
-    · have hz := (cocycleExtensionShortComplex P₀ P₁ c).zero
-      rw [cocycleExtensionShortComplex_f, cocycleExtensionShortComplex_g] at hz
-      rw [biprod.inl_desc_assoc, Category.assoc, hz, comp_zero, biprod.inl_snd]
-    · rw [biprod.inr_desc_assoc, hs, biprod.inr_snd]
-  let f : split ![P₀, P₁] ⟶ ofCocycle P₀ P₁ c :=
-    { stepMap := fun k ↦ match k with
-        | ⟨0, _⟩ => 𝟙 0
-        | ⟨1, _⟩ => biprod.snd
-        | ⟨2, _⟩ => biprod.desc (biprod.snd ≫ cocycleExtensionInl P₀ P₁ c) s
-      comm_incl := fun i ↦ by
-        fin_cases i
-        · exact (Limits.isZero_zero _).eq_of_src _ _
-        · exact biprod.inl_desc _ _
-      comm_proj := fun i ↦ by
-        fin_cases i
-        · exact Category.comp_id _
-        · exact hdesc 0 }
-  exact asIso f
+    split ![P₀, P₁] ≅ ofCocycle P₀ P₁ c :=
+  splitIsoOfShortExactSection (cocycleExtensionShortComplex_shortExact P₀ P₁ c) s hs
 
 @[simp] theorem splitIsoOfSection_hom_stepMap_zero (c : P₁.carrier →ₗ[R] P₀.carrier)
     (s : P₁ ⟶ cocycleExtension P₀ P₁ c) (hs : s ≫ cocycleExtensionSnd P₀ P₁ c = 𝟙 P₁) :
@@ -1125,33 +1198,9 @@ theorem MarkedFilteredModule.nonempty_iso_ofCocycle_iff (c₁ c₂ : P₁.carrie
         MarkedFilteredModule.ofCocycle P₀ P₁ c₂) ↔
       c₁ - c₂ ∈ LinearMap.range (homFrobeniusSubOne P₁ P₀) := by
   rw [← exists_iso_cocycleExtension_iff P₀ P₁ c₁ c₂]
-  constructor
-  · rintro ⟨e⟩
-    have h₁ : e.hom.stepMap 1 = 𝟙 P₀ :=
-      (Category.comp_id _).symm.trans
-        (e.hom.comm_proj 0)
-    exact ⟨ShortComplex.isoMk (Iso.refl P₀)
-      (MarkedFilteredModule.stepIso e 2)
-      (Iso.refl P₁)
-      (by rw [Iso.refl_hom, ← h₁]
-          exact (e.hom.comm_incl 1).symm)
-      (e.hom.comm_proj 1), rfl, rfl⟩
-  · rintro ⟨e, h₁, h₃⟩
-    refine ⟨MarkedFilteredModule.isoMk
-      (fun k ↦ match k with
-        | ⟨0, _⟩ => Iso.refl 0
-        | ⟨1, _⟩ => Iso.refl P₀
-        | ⟨2, _⟩ => ShortComplex.π₂.mapIso e) ?_ ?_⟩
-    · intro i; fin_cases i
-      · exact (Limits.isZero_zero _).eq_of_src _ _
-      · have hi := e.hom.comm₁₂.symm
-        rw [h₁] at hi
-        exact hi
-    · intro i; fin_cases i
-      · exact Category.id_comp _
-      · have hp := e.hom.comm₂₃
-        rw [h₃, Category.comp_id] at hp
-        exact hp
+  exact MarkedFilteredModule.nonempty_iso_ofShortExact_iff
+    (cocycleExtensionShortComplex_shortExact P₀ P₁ c₁)
+    (cocycleExtensionShortComplex_shortExact P₀ P₁ c₂)
 
 /-- Two cocycle-extension marked classes coincide iff their cocycles differ by a coboundary
 `homFrobeniusSubOne P₁ P₀`. In particular, non-coboundary cocycles yield nontrivial marked
