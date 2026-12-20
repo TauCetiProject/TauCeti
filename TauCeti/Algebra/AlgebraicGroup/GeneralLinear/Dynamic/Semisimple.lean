@@ -77,6 +77,30 @@ private theorem mem_levi_iff_columnBasis (w : Fin n → ℤ) (P A : GL (Fin n) k
     MulEquiv.apply_symm_apply, Algebra.algebraMap_self, Matrix.GeneralLinearGroup.map_id,
     MonoidHom.id_apply]
 
+private theorem exists_levi_of_isSemisimpleRepresentation (ρ : G →* GL (Fin n) k)
+    [(Representation.ofGL ρ).IsSemisimpleRepresentation] :
+      ∀ l : coordinateHopfAlgebra k n →ₐc[k] LaurentPolynomial k,
+        (∀ g, (pointsMulEquiv n).symm (ρ g) ∈ parabolic k l) →
+          ∃ p ∈ parabolic k l, ∀ g,
+            (pointsMulEquiv n).symm (ρ g) ∈ levi k (l.conjCocharacter p) := by
+  have hσ (g : G) (v : Fin n → k) : Representation.ofGL ρ g v = (ρ g).val.mulVec v := by
+    rw [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
+  intro l hl
+  obtain ⟨g, w, rfl⟩ := l.exists_eq_conjCocharacter_weightCocharacter
+  obtain ⟨P, rfl⟩ := (pointsMulEquiv (R := k) (A := k) n).symm.surjective g
+  obtain ⟨b', h1, h2⟩ := (columnBasis P).exists_graded_basis_of_isSemisimpleRepresentation w
+    (Representation.ofGL ρ) fun g i j hij ↦ by
+    rw [hσ]
+    exact (mem_parabolic_iff_columnBasis w P _).1 (hl g) i j hij
+  obtain ⟨Q, rfl⟩ := columnBasis_surjective b'
+  have hQ : Q * P⁻¹ * P = Q := inv_mul_cancel_right Q P
+  refine ⟨(pointsMulEquiv n).symm (Q * P⁻¹), (mem_parabolic_iff_columnBasis w P _).2
+    fun i j hij ↦ ?_, fun g ↦ ?_⟩
+  · rw [← columnBasis_mul_apply, hQ]
+    exact h1 i j hij
+  · rw [conjCocharacter_conjCocharacter, ← map_mul, hQ, mem_levi_iff_columnBasis]
+    exact fun i j hij ↦ hσ g _ ▸ h2 g i j hij
+
 /-- **Semisimple representations are the completely reducible homomorphisms.** A homomorphism
 `ρ : G → GL_n(k)` is a semisimple representation exactly when, for each cocharacter `λ` of `GL_n`
 such that `P(λ)` contains the image of `ρ`, some Levi subgroup `Z(pλp⁻¹)` of `P(λ)` contains it. -/
@@ -89,21 +113,8 @@ theorem _root_.MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi (ρ : G
   have hσ (g : G) (v : Fin n → k) : Representation.ofGL ρ g v = (ρ g).val.mulVec v := by
     rw [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   constructor
-  · intro _ l hl
-    obtain ⟨g, w, rfl⟩ := l.exists_eq_conjCocharacter_weightCocharacter
-    obtain ⟨P, rfl⟩ := (pointsMulEquiv (R := k) (A := k) n).symm.surjective g
-    obtain ⟨b', h1, h2⟩ := (columnBasis P).exists_graded_basis_of_isSemisimpleRepresentation w
-      (Representation.ofGL ρ) fun g i j hij ↦ by
-      rw [hσ]
-      exact (mem_parabolic_iff_columnBasis w P _).1 (hl g) i j hij
-    obtain ⟨Q, rfl⟩ := columnBasis_surjective b'
-    have hQ : Q * P⁻¹ * P = Q := inv_mul_cancel_right Q P
-    refine ⟨(pointsMulEquiv n).symm (Q * P⁻¹), (mem_parabolic_iff_columnBasis w P _).2
-      fun i j hij ↦ ?_, fun g ↦ ?_⟩
-    · rw [← columnBasis_mul_apply, hQ]
-      exact h1 i j hij
-    · rw [conjCocharacter_conjCocharacter, ← map_mul, hQ, mem_levi_iff_columnBasis]
-      exact fun i j hij ↦ hσ g _ ▸ h2 g i j hij
+  · intro h
+    exact exists_levi_of_isSemisimpleRepresentation ρ
   · refine fun h ↦ ⟨fun W ↦ ?_⟩
     obtain ⟨b, s, hs, -⟩ :=
       W.toSubmodule.exists_basis_mem_iff_forall_repr_eq_zero (ι := Fin n) (by simp)
