@@ -25,10 +25,11 @@ import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
 The extended separation matrices (`TauCeti.IsSeparationMatrix`) compactify the families of times
 `τ : S → ℝ` modulo a common translation. This file maps them onto the polytope
 
-`TauCeti.separationPolytope S = {x : S → ℝ | ∑ i, x i = 0, ∑ i, |x i| ≤ 2}`
+`TauCeti.separationPolytope S = {x : S → ℝ | ∑ i, x i = 0, ∑ i, |x i| ≤ 2}`,
 
-and shows that for at most three indices the map is a homeomorphism. For three indices the polytope
-is the hexagon `{x | ∑ i, x i = 0, |x i| ≤ 1}`
+which for at least two indices is the root polytope of type `A`, the convex hull of the roots
+`e i - e j`, and shows that for at most three indices the map is a homeomorphism. For three
+indices the polytope is the hexagon `{x | ∑ i, x i = 0, |x i| ≤ 1}`
 (`TauCeti.mem_separationPolytope_iff_forall_abs_le_one`), with vertices the permutations of
 `(1, 0, -1)`; for two indices it is the segment from `(1, -1)` to `(-1, 1)`, and for one index it
 is a point. For the Euclidean quartic on `ℝ³`, the extended
@@ -88,7 +89,8 @@ the middle pair does not enter.
 
 ## Main definitions
 
-* `TauCeti.separationPolytope S`: the polytope `∑ i, x i = 0`, `∑ i, |x i| ≤ 2`.
+* `TauCeti.separationPolytope S`: the polytope `∑ i, x i = 0`, `∑ i, |x i| ≤ 2`, which for at
+  least two indices is the root polytope of type `A`.
 * `TauCeti.separationPolytopeMap`: the map from the matrices `S → S → EReal` to `S → ℝ`.
 * `TauCeti.isSeparationMatrixHomeomorphSeparationPolytope`: for at most three indices, the
   extended separation matrices are homeomorphic to the polytope.
@@ -121,7 +123,9 @@ variable {S : Type*} [Fintype S]
 
 variable (S) in
 /-- The **separation polytope**: the vectors `x : S → ℝ` with `∑ i, x i = 0` and
-`∑ i, |x i| ≤ 2`. For three indices it is the hexagon `|x i| ≤ 1`
+`∑ i, |x i| ≤ 2`. For at least two indices it is the root polytope of type `A`, the convex hull
+of the roots `e i - e j` for `i ≠ j`; for at most one index it is the single point `0`, while
+there are no roots. For three indices it is the hexagon `|x i| ≤ 1`
 (`TauCeti.mem_separationPolytope_iff_forall_abs_le_one`), and it is the image of the extended
 separation matrices on `S` under `TauCeti.separationPolytopeMap`. -/
 def separationPolytope : Set (S → ℝ) := {x | ∑ i, x i = 0 ∧ ∑ i, |x i| ≤ 2}
