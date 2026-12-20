@@ -36,10 +36,10 @@ of unity or division by `2` or `3`.
 * `TauCeti.trace_symmetricPower_two_standardRepresentation_fin_three` and
   `TauCeti.trace_symmetricPower_three_standardRepresentation_fin_three`: the characters are
   `1 + χ` and `1 + sgn + χ`, where `χ` is the standard character.
-* `TauCeti.dihedralGroupThreeCharacterTable_eq_character`: over a field, through the isomorphism
-  sending a rotation to `finRotate 3` and a reflection to `(0 1)`, the rows of the displayed
-  dihedral character table are the trivial, sign and standard characters. Its column order is
-  identity, rotation, reflection, accounting for the permutation of class orders.
+* `TauCeti.dihedralGroupThreeCharacterTable_eq_character`: cast into any commutative ring, the
+  displayed dihedral table gives the trivial, sign and standard characters of `S₃`. The
+  isomorphism sends `r 1` to `finRotate 3` and `sr 0` to `(0 1)`. The column order is identity,
+  rotation, reflection, so the last two classes change places.
 
 ## References
 
@@ -302,13 +302,13 @@ end Trace
 
 /-! ### Comparison with the character table of the dihedral group of order six -/
 
-/-- **The displayed character table of the dihedral group of order six is that of `S₃`.**
-Through `TauCeti.dihedralGroupThreeMulEquivPerm`, the rows of
-`TauCeti.dihedralGroupThreeCharacterTable` are the characters of the trivial representation, the
-sign representation and the standard representation of `S₃`, evaluated at the numbered class
-representatives: the identity, a rotation (a `3`-cycle) and a reflection (a transposition). This
-holds over every field. -/
-theorem dihedralGroupThreeCharacterTable_eq_character {K : Type*} [Field K]
+/-- **The rows of the dihedral table of order six as trace characters of `S₃`.**
+After casting the entries of `TauCeti.dihedralGroupThreeCharacterTable` into any commutative ring,
+the rows `(1, 1, 1)`, `(1, 1, -1)` and `(2, -1, 0)` give the trivial, sign and standard characters,
+respectively. Under `TauCeti.dihedralGroupThreeMulEquivPerm` the numbered class representatives
+map to the identity, a `3`-cycle and a transposition. The first two rows agree in characteristic
+two. -/
+theorem dihedralGroupThreeCharacterTable_eq_character {K : Type*} [CommRing K]
     (i j : DihedralGroupThreeClassIndex) :
     (dihedralGroupThreeCharacterTable i j : K) =
       ![(Representation.trivial K (Equiv.Perm (Fin 3)) K).character,
@@ -319,22 +319,15 @@ theorem dihedralGroupThreeCharacterTable_eq_character {K : Type*} [Field K]
     intro j
     fin_cases j <;> rfl
   rw [dihedralGroupThreeCharacterTable_apply, hrep]
-  revert i j
-  -- The class index type `Fin (dihedralClassData 3).numClasses` is `Fin 3` by evaluation of the
-  -- class data; restating the goal over `Fin 3` lets `fin_cases` produce literal indices.
-  change ∀ i j : Fin 3, ((!![1, 1, 1; 1, 1, -1; 2, -1, 0] i j : ℤ) : K) =
-    ![(Representation.trivial K (Equiv.Perm (Fin 3)) K).character,
-      (Representation.ofLinearCharacter (signLinearCharacter K (Fin 3))).character,
-      (standardRepresentation K (Fin 3)).character] i
-      (dihedralGroupThreeMulEquivPerm (![1, .r 2, .sr 2] j))
-  intro i j
+  -- Expose the class count so that `fin_cases` produces literal indices.
+  change Fin 3 at i j
   fin_cases i <;> fin_cases j <;>
     simp [-dihedralGroupThreeMulEquivPerm_r, -dihedralGroupThreeMulEquivPerm_sr,
-      -char_standardRepresentation, -Equiv.swap_inv, dihedralGroupThreeMulEquivPerm_r_two,
-      dihedralGroupThreeMulEquivPerm_sr_two,
-      Representation.char_conj, Representation.char_trivial,
+      -char_standardRepresentation, -Representation.char_one, -Equiv.swap_inv,
+      dihedralGroupThreeMulEquivPerm_r_two, dihedralGroupThreeMulEquivPerm_sr_two,
+      Representation.char_conj, Representation.char_trivial, CommSemiring.finrank_self,
       Representation.char_ofLinearCharacter, coe_signLinearCharacter_apply,
-      char_standardRepresentation_fin_three_swap, char_standardRepresentation_fin_three_finRotate,
-      sign_finRotate]
+      char_standardRepresentation_fin_three_one, char_standardRepresentation_fin_three_swap,
+      char_standardRepresentation_fin_three_finRotate, sign_finRotate]
 
 end TauCeti

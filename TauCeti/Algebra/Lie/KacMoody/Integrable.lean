@@ -81,6 +81,25 @@ theorem _root_.LieModuleEquiv.isIntegrable_iff
     (e : M ≃ₗ⁅K,PresentedLieAlgebra R⁆ N) : IsIntegrable R M ↔ IsIntegrable R N :=
   ⟨fun h => h.of_injective e.symm.injective, fun h => h.of_injective e.injective⟩
 
+/-- Surjective images of integrable modules are integrable. -/
+theorem IsIntegrable.of_surjective (hM : IsIntegrable R M)
+    {f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N} (hf : Function.Surjective f) :
+    IsIntegrable R N := by
+  refine ⟨f.iSup_kacMoodyWeightSpace_eq_top_of_surjective hf hM.1, ?_, ?_⟩
+  · intro i m
+    obtain ⟨m, rfl⟩ := hf m
+    obtain ⟨n, hn⟩ := hM.2.1 i m
+    exact ⟨n, by rw [toEnd_pow_apply_map, hn, map_zero]⟩
+  · intro i m
+    obtain ⟨m, rfl⟩ := hf m
+    obtain ⟨n, hn⟩ := hM.2.2 i m
+    exact ⟨n, by rw [toEnd_pow_apply_map, hn, map_zero]⟩
+
+/-- Quotients of integrable modules by Lie submodules are integrable. -/
+theorem IsIntegrable.quotient (hM : IsIntegrable R M)
+    (N : LieSubmodule K (PresentedLieAlgebra R) M) : IsIntegrable R (M ⧸ N) :=
+  hM.of_surjective (LieSubmodule.Quotient.surjective_mk' N)
+
 /-- Lie submodules of integrable modules are integrable. -/
 theorem IsIntegrable.lieSubmodule (hM : IsIntegrable R M)
     (N : LieSubmodule K (PresentedLieAlgebra R) M) : IsIntegrable R N :=
