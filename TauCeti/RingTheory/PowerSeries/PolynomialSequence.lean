@@ -18,10 +18,10 @@ A sequence `f : ℕ → R` is given by a polynomial of degree at most `d` if and
 forward difference of order `d + 1` vanishes. The last two conditions are equivalent over every
 ring, because the coefficient of `X ^ (n + N)` in `(1 - X) ^ N * ∑ f(n) Xⁿ` is
 `Δ^N f(n)`. The equivalence with the first needs division by `d!`, for the Newton series
-`f(n) = ∑_{j ≤ d} (n choose j) Δ^j f(0)`; it is proved over commutative rings where `d!` is a unit.
+`f(n) = ∑_{j ≤ d} (n choose j) Δ^j f(0)`; it is proved over rings where `d!` is a unit.
 
 The numerator `P = (1 - X) ^ (d + 1) * ∑ p(n) Xⁿ` of a polynomial `p` of degree at most `d` has
-`P(1) = d! * [X ^ d] p`, over every commutative ring. If the additive group of `R` is torsion-free,
+`P(1) = d! * [X ^ d] p`, over every ring. If the additive group of `R` is torsion-free,
 `p` has degree exactly `d` if and only if `P(1) ≠ 0`.
 
 ## Main results
@@ -94,12 +94,6 @@ theorem eval_one_eq_fwdDiff_iter {f : ℕ → R} {d : ℕ} {P : R[X]} (hP : P.na
     Nat.sum_antidiagonal_eq_sum_range_succ_mk, eval_eq_sum_range' (Nat.lt_succ_iff.2 hP)]
   simp
 
-end Ring
-
-section CommRing
-
-variable {R : Type*} [CommRing R]
-
 /-- **The numerator at `1`**: if `p` is a polynomial of degree at most `d` and
 `(1 - X) ^ (d + 1) * ∑ p(n) Xⁿ = P`, then `P(1)` is `d!` times the coefficient of `X ^ d` in `p`. -/
 theorem eval_one_eq_factorial_mul_coeff {p P : R[X]} {d : ℕ} (hp : p.natDegree ≤ d)
@@ -109,10 +103,7 @@ theorem eval_one_eq_factorial_mul_coeff {p P : R[X]} {d : ℕ} (hp : p.natDegree
     obtain ⟨Q, hQ, hQP⟩ := (exists_one_sub_X_pow_mul_mk_eq_iff (fun n ↦ p.eval (n : R)) d).2 <|
       congrFun (fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt (Nat.lt_succ_iff.2 hp))
     rwa [← Polynomial.coe_injective R (hQP.symm.trans h)]
-  rw [eval_one_eq_fwdDiff_iter hP h, fwdDiff_iter_eval_natCast]
-  obtain rfl | hlt := hp.eq_or_lt
-  · simp [fwdDiff_iter_degree_eq_factorial, mul_comm]
-  · simp [fwdDiff_iter_eq_zero_of_degree_lt hlt, coeff_eq_zero_of_natDegree_lt hlt]
+  rw [eval_one_eq_fwdDiff_iter hP h, fwdDiff_iter_eval_natCast_of_natDegree_le hp]
 
 /-- If `(1 - X) ^ (d + 1) * ∑ p(n) Xⁿ = P` for a polynomial `p` of degree `d`, then
 `P(1) = d! * p.leadingCoeff`. -/
@@ -129,30 +120,31 @@ theorem degree_eq_iff_eval_one_ne_zero [HasUniqueDiv R] {p P : R[X]} {d : ℕ}
   have factorial_mul_eq_zero (n : ℕ) (a : R) : (n.factorial : R) * a = 0 ↔ a = 0 := by
     rw [← nsmul_eq_mul, nsmul_eq_zero_iff_right n.factorial_ne_zero]
   have hp : p.natDegree ≤ d := by
-    -- If `p` has degree `d + k + 1`, its numerator `(1 - X) ^ (k + 1) * P` vanishes at `1`.
+    -- The difference of order `natDegree p > d` is the constant `(natDegree p)! * leadingCoeff p`,
+    -- and it vanishes far out, as the difference of order `d + 1` consists of coefficients of `P`.
     by_contra! hlt
-    obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt hlt
-    have h0 := eval_one_eq_factorial_mul_leadingCoeff p ((1 - Polynomial.X) ^ (k + 1) * P) <| by
-      rw [hk]
-      push_cast
-      rw [← h]
-      ring
+    obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le' (Nat.succ_le_of_lt hlt)
+    have hz (n : ℕ) (hn : P.natDegree ≤ n) :
+        Δ_[1]^[d + 1] (fun n : ℕ ↦ p.eval (n : R)) n = 0 := by
+      rw [← coeff_add_one_sub_X_pow_mul_mk, h, Polynomial.coeff_coe,
+        coeff_eq_zero_of_natDegree_lt (by omega)]
+    have h0 : (p.natDegree.factorial : R) * p.leadingCoeff = 0 := by
+      rw [leadingCoeff, ← fwdDiff_iter_eval_natCast_of_natDegree_le le_rfl P.natDegree, hk,
+        Function.iterate_add_apply, fwdDiff_iter_eq_sum_shift]
+      exact sum_eq_zero fun j _ ↦ by rw [hz _ (Nat.le_add_right _ _), smul_zero]
     have hp0 : p ≠ 0 := by
       rintro rfl
       simp at hlt
-    exact hp0 (leadingCoeff_eq_zero.mp
-      ((factorial_mul_eq_zero p.natDegree _).mp (by simpa using h0.symm)))
+    exact hp0 (leadingCoeff_eq_zero.mp ((factorial_mul_eq_zero _ _).mp h0))
   rw [eval_one_eq_factorial_mul_coeff hp h, Ne, factorial_mul_eq_zero]
   exact ⟨coeff_ne_zero_of_eq_degree,
     fun hc ↦ degree_eq_of_le_of_coeff_ne_zero (natDegree_le_iff_degree_le.1 hp) hc⟩
 
-end CommRing
-
-/-- **Polynomial sequences**: when `d!` is a unit in a commutative ring, the
+/-- **Polynomial sequences**: when `d!` is a unit in the ring `R`, the
 following are equivalent: `f` is given by a polynomial of degree at most `d`; the product
 `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial of degree at most `d`; the forward difference of
 order `d + 1` of `f` vanishes. -/
-theorem exists_eq_eval_iff_of_isUnit_factorial {R : Type*} [CommRing R] (f : ℕ → R) (d : ℕ)
+theorem exists_eq_eval_iff_of_isUnit_factorial (f : ℕ → R) (d : ℕ)
     (hd : IsUnit (d.factorial : R)) :
     ((∃ p : R[X], p.natDegree ≤ d ∧ ∀ n : ℕ, f n = p.eval (n : R)) ↔
       ∃ P : R[X], P.natDegree ≤ d ∧ (1 - X : R⟦X⟧) ^ (d + 1) * mk f = P) ∧
@@ -164,11 +156,11 @@ theorem exists_eq_eval_iff_of_isUnit_factorial {R : Type*} [CommRing R] (f : ℕ
   rw [funext hf, fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt (Nat.lt_succ_iff.2 hp),
     Pi.zero_apply]
 
-/-- **Polynomial sequences**: over a commutative `ℚ`-algebra, for a sequence `f` and `d : ℕ` the
+/-- **Polynomial sequences**: over a `ℚ`-algebra, for a sequence `f` and `d : ℕ` the
 following are equivalent: `f` is given by a polynomial of degree at most `d`; the product
 `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial of degree at most `d`; the forward difference of
 order `d + 1` of `f` vanishes. -/
-theorem exists_eq_eval_iff {R : Type*} [CommRing R] [Algebra ℚ R] (f : ℕ → R) (d : ℕ) :
+theorem exists_eq_eval_iff [Algebra ℚ R] (f : ℕ → R) (d : ℕ) :
     ((∃ p : R[X], p.natDegree ≤ d ∧ ∀ n : ℕ, f n = p.eval (n : R)) ↔
       ∃ P : R[X], P.natDegree ≤ d ∧ (1 - X : R⟦X⟧) ^ (d + 1) * mk f = P) ∧
     ((∃ p : R[X], p.natDegree ≤ d ∧ ∀ n : ℕ, f n = p.eval (n : R)) ↔
@@ -176,5 +168,7 @@ theorem exists_eq_eval_iff {R : Type*} [CommRing R] [Algebra ℚ R] (f : ℕ →
   exists_eq_eval_iff_of_isUnit_factorial f d (by
     simpa using (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr d.factorial_ne_zero :
       (d.factorial : ℚ) ≠ 0)).map (algebraMap ℚ R))
+
+end Ring
 
 end PowerSeries

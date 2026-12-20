@@ -12,7 +12,6 @@ import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -77,8 +76,8 @@ these natural numbers is zero.
 * `TauCeti.fwdDiff_iter_pow_apply_zero`: `Δᵏ (t ↦ t ^ m) (0) = k! S(m, k)`.
 * `TauCeti.fwdDiff_iter_pow_eq_sum`: the `k`-th difference of `y ↦ y ^ m` with step `h` at `x`
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
-* `Polynomial.fwdDiff_iter_eval_natCast`: differences of the sequence of values of a polynomial at
-  the natural numbers.
+* `Polynomial.fwdDiff_iter_eval_natCast_of_natDegree_le`: the `d`-th difference of the sequence of
+  values of a polynomial of degree at most `d` is `d!` times the coefficient of `X ^ d`.
 * `Polynomial.exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero`: when `d!` is a unit,
   a sequence with vanishing forward difference of order `d + 1` is polynomial of degree at most `d`.
 * `Polynomial.eq_zero_of_eval_natCast_eq_zero`: over a commutative ring without additive
@@ -420,39 +419,52 @@ namespace Polynomial
 
 open scoped Polynomial
 
-/-- The iterated forward differences of the sequence `p(0), p(1), …` of values of a polynomial are
-the values of the iterated forward differences of `p` as a function on the ring. -/
-theorem fwdDiff_iter_eval_natCast {R : Type*} [Ring R] (p : R[X]) (k n : ℕ) :
-    Δ_[1]^[k] (fun m : ℕ ↦ p.eval (m : R)) n = Δ_[1]^[k] p.eval (n : R) := by
-  simpa using TauCeti.fwdDiff_iter_comp_addMonoidHom (Nat.castAddMonoidHom R) p.eval 1 k n
+open Finset in
+/-- The `d`-th forward difference of the sequence `p(0), p(1), …` of values of a polynomial of
+degree at most `d` is the constant `d!` times the coefficient of `X ^ d`. -/
+theorem fwdDiff_iter_eval_natCast_of_natDegree_le {R : Type*} [Ring R] {p : R[X]} {d : ℕ}
+    (hp : p.natDegree ≤ d) (n : ℕ) :
+    Δ_[1]^[d] (fun m : ℕ ↦ p.eval (m : R)) n = d.factorial * p.coeff d := by
+  -- The differences of the monomials are images of differences over `ℤ`.
+  have hpow (i : ℕ) : Δ_[1]^[d] (fun m : ℕ ↦ (m : R) ^ i) n =
+      ((Δ_[1]^[d] (fun x : ℤ ↦ x ^ i) n : ℤ) : R) := by
+    simp [fwdDiff_iter_eq_sum_shift]
+  have hp' : (fun m : ℕ ↦ p.eval (m : R)) =
+      ∑ i ∈ range (d + 1), p.coeff i • fun m : ℕ ↦ (m : R) ^ i := by
+    funext m
+    simp [eval_eq_sum_range' (Nat.lt_succ_iff.2 hp)]
+  rw [hp', fwdDiff_iter_finsetSum, Finset.sum_apply, sum_range_succ, sum_eq_zero fun i hi ↦ ?_]
+  · simp [hpow, fwdDiff_iter_eq_factorial, Nat.cast_comm]
+  · simp [hpow, fwdDiff_iter_pow_eq_zero_of_lt (mem_range.1 hi)]
 
 /-- Forward differences of the sequence of polynomial values at natural numbers vanish
 above the natural degree. -/
-theorem fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt {R : Type*} [CommRing R]
+theorem fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt {R : Type*} [Ring R]
     {p : R[X]} {k : ℕ} (hp : p.natDegree < k) :
     Δ_[1]^[k] (fun n : ℕ ↦ p.eval (n : R)) = 0 := by
   funext n
-  simp only [fwdDiff_iter_eval_natCast, fwdDiff_iter_eq_zero_of_degree_lt hp, Pi.zero_apply]
+  rw [fwdDiff_iter_eval_natCast_of_natDegree_le hp.le, coeff_eq_zero_of_natDegree_lt hp, mul_zero,
+    Pi.zero_apply]
 
 open Finset in
 /-- If `d!` is a unit and the forward difference of order `d + 1` of `f` vanishes, then `f`
 agrees on the natural numbers with a polynomial of degree at most `d`. -/
-theorem exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero {R : Type*} [CommRing R]
+theorem exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero {R : Type*} [Ring R]
     {f : ℕ → R} {d : ℕ} (hd : IsUnit (d.factorial : R)) (h : Δ_[1]^[d + 1] f = 0) :
     ∃ p : R[X], p.natDegree ≤ d ∧ ∀ n : ℕ, f n = p.eval (n : R) := by
-  refine ⟨∑ j ∈ range (d + 1), C (Ring.inverse (j.factorial : R) * Δ_[1]^[j] f 0) *
+  refine ⟨∑ j ∈ range (d + 1), C (Δ_[1]^[j] f 0 * Ring.inverse (j.factorial : R)) *
     descPochhammer R j, natDegree_sum_le_of_forall_le _ _ fun j hj ↦ ?_, fun n ↦ ?_⟩
   · refine (natDegree_C_mul_le _ _).trans ?_
     rw [← descPochhammer_map (Int.castRingHom R)]
     exact natDegree_map_le.trans ((descPochhammer_natDegree ℤ j).trans_le
       (Nat.lt_succ_iff.1 (mem_range.1 hj)))
   · have hterm (j : ℕ) (hj : j ∈ range (d + 1)) :
-        (C (Ring.inverse (j.factorial : R) * Δ_[1]^[j] f 0) *
+        (C (Δ_[1]^[j] f 0 * Ring.inverse (j.factorial : R)) *
           descPochhammer R j).eval (n : R) = n.choose j • Δ_[1]^[j] f 0 := by
       rw [eval_C_mul, descPochhammer_eval_eq_descFactorial,
-        Nat.descFactorial_eq_factorial_mul_choose, nsmul_eq_mul, Nat.cast_mul]
-      linear_combination (n.choose j : R) * Δ_[1]^[j] f 0 *
-        Ring.inverse_mul_cancel _ (hd.natCast_factorial_of_le (by simpa using hj : j ≤ d))
+        Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc,
+        Ring.inverse_mul_cancel_left _ _
+          (hd.natCast_factorial_of_le (by simpa using hj : j ≤ d)), nsmul_eq_mul, Nat.cast_comm]
     have hn := shift_eq_sum_fwdDiff_iter 1 f n 0
     rw [zero_add, smul_eq_mul, mul_one] at hn
     rw [eval_finsetSum, hn]
