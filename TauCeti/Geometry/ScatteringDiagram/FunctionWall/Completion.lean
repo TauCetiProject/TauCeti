@@ -129,11 +129,14 @@ theorem projection_completedWallFunction_zpow (k : ℕ) (i : ℤ) :
       algebraMap (𝒜 k 0) _ (f k ^ i : (𝒜 k 0)ˣ) := by
   have he : Units.map (F.projection k).toMonoidHom (completedWallFunction F 𝒜 f hf) =
       Units.map (algebraMap (𝒜 k 0) _).toMonoidHom (f k) :=
-    Units.ext (projection_completedWallFunction F 𝒜 f hf k)
+    Units.ext (by
+      simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using
+        projection_completedWallFunction F 𝒜 f hf k)
   have hp := map_zpow (Units.map (F.projection k).toMonoidHom)
     (completedWallFunction F 𝒜 f hf) i
   rw [he, ← map_zpow] at hp
-  exact congrArg Units.val hp
+  simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using
+    congrArg Units.val hp
 
 /-- The constant wall function one assembles to the identity unit. -/
 @[simp]
