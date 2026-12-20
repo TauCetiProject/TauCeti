@@ -85,6 +85,7 @@ theorem dvd_one_of_dvd_column {S : Type*} [CommSemiring S] {M : GL ι S}
   exact dvd_mul_of_dvd_right (hd i hi) _
 
 /-- Adding fixed columns and rows gives a smaller subgroup. -/
+@[gcongr]
 theorem columnRowFixingSubgroup_le (hP : P ⊆ P') (hQ : Q ⊆ Q') :
     columnRowFixingSubgroup R P' Q' ≤ columnRowFixingSubgroup R P Q := by
   intro g hg
