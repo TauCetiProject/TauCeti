@@ -64,6 +64,37 @@ theorem sq_integral_mul_le_integral_sq_mul_integral_sq {α : Type*} [MeasurableS
     _ = (∫ x, f x ^ 2 ∂μ) * ∫ x, g x ^ 2 ∂μ := by
         rw [mul_pow, Real.sq_sqrt hF, Real.sq_sqrt hG]
 
+/-- If `v` is almost everywhere strongly measurable and `w` is positive almost everywhere,
+integrability of `w * v²` and `w⁻¹` implies integrability of `v`. The square of the integral of `v`
+is at most the product of the integrals of `w * v²` and `w⁻¹`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_and_sq_integral_le_weighted
+    {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {v w : α → ℝ} (hv : AEStronglyMeasurable v μ)
+    (hpos : ∀ᵐ x ∂μ, 0 < w x) (hE : Integrable (fun x ↦ w x * v x ^ 2) μ)
+    (hinv : Integrable (fun x ↦ (w x)⁻¹) μ) :
+    Integrable v μ ∧ (∫ x, v x ∂μ) ^ 2 ≤ (∫ x, w x * v x ^ 2 ∂μ) * ∫ x, (w x)⁻¹ ∂μ := by
+  let f (x : α) := Real.sqrt (w x) * v x
+  let g (x : α) := (Real.sqrt (w x))⁻¹
+  have hw : AEMeasurable w μ := aemeasurable_inv_iff.mp hinv.aemeasurable
+  have hf_sq : (fun x ↦ f x ^ 2) =ᵐ[μ] fun x ↦ w x * v x ^ 2 := by
+    filter_upwards [hpos] with x hx
+    simp [f, mul_pow, Real.sq_sqrt hx.le]
+  have hg_sq : (fun x ↦ g x ^ 2) =ᵐ[μ] fun x ↦ (w x)⁻¹ := by
+    filter_upwards [hpos] with x hx
+    simp [g, inv_pow, Real.sq_sqrt hx.le]
+  have hfg : (fun x ↦ f x * g x) =ᵐ[μ] v := by
+    filter_upwards [hpos] with x hx
+    dsimp [f, g]
+    rw [mul_right_comm, mul_inv_cancel₀ (Real.sqrt_pos.2 hx).ne', one_mul]
+  have hroot := hw.sqrt
+  have hf₂ : MemLp f 2 μ := (memLp_two_iff_integrable_sq
+    (hroot.aestronglyMeasurable.mul hv)).2 (hE.congr hf_sq.symm)
+  have hg₂ : MemLp g 2 μ := (memLp_two_iff_integrable_sq hroot.inv.aestronglyMeasurable).2
+    (hinv.congr hg_sq.symm)
+  refine ⟨(hf₂.integrable_mul hg₂).congr hfg, ?_⟩
+  simpa only [integral_congr_ae hfg, integral_congr_ae hf_sq, integral_congr_ae hg_sq]
+    using sq_integral_mul_le_integral_sq_mul_integral_sq hf₂ hg₂
+
 /-- Cauchy--Schwarz for a real-valued set integral over a set of finite measure, in squared form.
 Only `f²` needs to be integrable on `S`. -/
 theorem sq_setIntegral_le_measureReal_mul_setIntegral_sq {Ω : Type*} [MeasurableSpace Ω]

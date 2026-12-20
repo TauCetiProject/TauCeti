@@ -23,10 +23,14 @@ import Mathlib.Tactic.Positivity
 /-!
 # Integer intervals: translation boundaries and absolute-value balls
 
-The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), and
+The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), so
+there are `2 n + 1` integers of absolute value at most `n` (`Int.natCard_abs_le`), and
 every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
 Likewise the window `[k - L, k + L)` has `2 L` elements (`Int.card_Ico_sub_add`), each at distance
 at most `L` from `k` (`Int.abs_sub_le_of_mem_Ico`).
+For `0 < n`, the `k < d` with `a < b + k n` are counted by
+`2 #{k < d | a < b + k n} = d - |(a - b) / n + 1| + |(a - b - d n) / n + 1|`
+(`Int.two_mul_card_filter_range_lt_add_mul`).
 A property holding at `a` and at every `j ∈ (a, n]` also holds at each predecessor `j - 1`
 (`TauCeti.forall_mem_Ioc_sub_one`).
 For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `k ≤ n` and a
@@ -35,7 +39,8 @@ holds on all of `[k, n)` (`Int.exists_forall_Ico_and_not`). For `0 < d`, the
 indices `k : ℕ` of the terms `x - k d` of a descending progression that lie in a set bounded below
 have a greatest element whenever there is one (`Int.isGreatest_sSup_sub_mul_mem`), and the term
 with that greatest index is the least element of the set in its residue class modulo `d`
-(`Int.isLeast_sub_sSup_mul_mem`).
+(`Int.isLeast_sub_sSup_mul_mem`). Every integer `r ≥ m` is `n + m` for some `n : ℕ`
+(`Int.natCast_add_surjective`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
@@ -48,6 +53,13 @@ A function invariant under adjacent integer steps on an interval is constant the
 plus an upper bound on its diameter, including when that bound is measured in an ordered
 additive group with an integer cast. If distinct elements are moreover at least `A > 0` apart,
 `Finset.cast_card_le_div_add_one_of_le_sub` divides the diameter bound by `A`.
+
+For an integer `c` and a natural number `N`, the reflection `a ↦ c - a` carries the integer
+interval `[c - N, c]` onto `{0, …, N}`. `Finset.filterIccSubEquivFilterRange` is this bijection,
+restricted to the integers satisfying a predicate `p` on one side and to the natural numbers `j`
+with `p (c - j)` on the other. With `p` a residue condition, it reindexes a sum over the degrees
+`c - j` of a graded object concentrated in the degrees `0, …, N` by those degrees `j`. Without a
+predicate, `Finset.sum_Icc_sub_eq_sum_range` reindexes a sum over `[c - N, c]` along `j ↦ c - j`.
 
 For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y` form the
 interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
@@ -101,6 +113,11 @@ theorem card_Icc_neg_natCast_natCast (n : ℕ) : #(Icc (-(n : ℤ)) n) = 2 * n +
   rw [card_Icc]
   omega
 
+/-- There are `2 n + 1` integers of absolute value at most `n`. -/
+theorem natCard_abs_le (n : ℕ) : Nat.card {a : ℤ // |a| ≤ n} = 2 * n + 1 := by
+  rw [← card_Icc_neg_natCast_natCast, ← Nat.card_eq_finsetCard]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ by rw [abs_le, Finset.mem_Icc])
+
 /-- A member `k` of `Finset.Icc (c - n) (c + n)` satisfies `(k.natAbs : ℤ) ≤ |c| + n`. -/
 theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
     (hk : k ∈ Finset.Icc (c - n) (c + n)) : (k.natAbs : ℤ) ≤ |c| + n := by
@@ -120,6 +137,25 @@ theorem abs_sub_le_of_mem_Ico {L : ℕ} {k j : ℤ} (hj : j ∈ Ico (k - L) (k +
   rw [mem_Ico] at hj
   rw [abs_sub_le_iff]
   omega
+
+/-- For `0 < n`, the `k < d` with `a < b + k n` are those with `(a - b) / n < k`, and twice their
+number is `d - |(a - b) / n + 1| + |(a - b - d n) / n + 1|`. -/
+theorem two_mul_card_filter_range_lt_add_mul {n : ℤ} (hn : 0 < n) (d : ℕ) (a b : ℤ) :
+    2 * (#((range d).filter fun k : ℕ => a < b + k * n) : ℤ) =
+      d - |(a - b) / n + 1| + |(a - b - d * n) / n + 1| := by
+  have hfilter : ((range d).filter fun k : ℕ => a < b + k * n) =
+      Ico ((a - b) / n + 1).toNat d := by
+    ext k
+    simp only [mem_filter, mem_range, mem_Ico]
+    rw [← sub_lt_iff_lt_add', ← Int.ediv_lt_iff_lt_mul hn]
+    omega
+  have hsub : (a - b - d * n) / n = (a - b) / n - d := by
+    rw [sub_eq_add_neg _ ((d : ℤ) * n), ← neg_mul, Int.add_mul_ediv_right _ _ hn.ne',
+      ← sub_eq_add_neg]
+  rw [hfilter, Nat.card_Ico, hsub]
+  rcases abs_cases ((a - b) / n + 1) with ⟨h1, h1'⟩ | ⟨h1, h1'⟩ <;>
+    rcases abs_cases ((a - b) / n - d + 1) with ⟨h2, h2'⟩ | ⟨h2, h2'⟩ <;>
+    omega
 
 /-- For a positive modulus `n`, reduction modulo `n` maps every set of integers into the interval
 `[0, n)` of canonical representatives. -/
@@ -182,6 +218,12 @@ theorem exists_forall_Ico_and_not (P : ℤ → Prop) {k n : ℤ} (hkn : k ≤ n)
       · exact hP
     · exact ⟨m, mem_Icc.2 ⟨hm.1, by omega⟩, hPm, fun _ ↦ hP⟩
 
+/-- Every integer `r ≥ m` is `n + m` for some `n : ℕ`: the map `n ↦ n + m` from `ℕ` to the
+integers at least `m` is surjective. -/
+theorem natCast_add_surjective (m : ℤ) :
+    Function.Surjective fun n : ℕ ↦ (⟨n + m, by lia⟩ : {r : ℤ // m ≤ r}) :=
+  fun r ↦ ⟨(r.val - m).toNat, Subtype.ext (by have := r.property; lia)⟩
+
 end Int
 
 /-- A finite set of integers whose pairwise differences are at most `d` has at most `d + 1`
@@ -243,6 +285,62 @@ theorem Finset.cast_card_le_div_add_one_of_le_sub {K : Type*} [Field K] [LinearO
   rw [card_range] at hcard
   calc (#s : K) ≤ (⌊D / A⌋₊ : K) + 1 := by exact_mod_cast hcard
     _ ≤ D / A + 1 := add_le_add_left (Nat.floor_le hDA) 1
+
+namespace Finset
+
+section Reflection
+
+variable (c : ℤ) (N : ℕ) (p : ℤ → Prop) [DecidablePred p]
+
+/-- **Reflection of an integer interval.** The map `a ↦ (c - a).toNat` is a bijection from the
+integers of `[c - N, c]` satisfying `p` onto the natural numbers `j ≤ N` with `p (c - j)`, with
+inverse `j ↦ c - j`. -/
+@[expose] def filterIccSubEquivFilterRange :
+    ({a ∈ Icc (c - N) c | p a} : Finset ℤ) ≃ ({j ∈ range (N + 1) | p (c - j)} : Finset ℕ) where
+  toFun a := ⟨(c - a).toNat, by
+    obtain ⟨ha, hp⟩ := mem_filter.1 a.property
+    obtain ⟨ha₁, ha₂⟩ := mem_Icc.1 ha
+    refine mem_filter.2 ⟨mem_range.2 (by omega), ?_⟩
+    rwa [show c - ((c - a).toNat : ℤ) = a by omega]⟩
+  invFun j := ⟨c - j, by
+    obtain ⟨hj, hp⟩ := mem_filter.1 j.property
+    have := mem_range.1 hj
+    exact mem_filter.2 ⟨mem_Icc.2 ⟨by omega, by omega⟩, hp⟩⟩
+  left_inv a := by
+    obtain ⟨-, ha₂⟩ := mem_Icc.1 (mem_filter.1 a.property).1
+    exact Subtype.ext (by dsimp only; omega)
+  right_inv j := Subtype.ext (by dsimp only; omega)
+
+/-- **Reflection of a product over an integer interval.** The product over the integers of
+`[c - N, c]` is the product over `j ≤ N` of the factors at `c - j`. -/
+@[to_additive /-- **Reflection of a sum over an integer interval.** The sum over the integers of
+`[c - N, c]` is the sum over `j ≤ N` of the terms at `c - j`. -/]
+theorem prod_Icc_sub_eq_prod_range {M : Type*} [CommMonoid M] (f : ℤ → M) :
+    ∏ a ∈ Icc (c - N) c, f a = ∏ j ∈ range (N + 1), f (c - j) :=
+  prod_nbij' (fun a ↦ (c - a).toNat) (fun j ↦ c - j)
+    (fun a ha ↦ mem_range.2 (by have := mem_Icc.1 ha; omega))
+    (fun j hj ↦ mem_Icc.2 (by have := mem_range.1 hj; omega))
+    (fun a ha ↦ by have := mem_Icc.1 ha; omega) (fun j _ ↦ by omega)
+    fun a ha ↦ congrArg f (by have := mem_Icc.1 ha; omega)
+
+variable {c N p}
+
+/-- `Finset.filterIccSubEquivFilterRange` sends `a` to `(c - a).toNat`. -/
+@[simp]
+theorem coe_filterIccSubEquivFilterRange_apply (a : ({a ∈ Icc (c - N) c | p a} : Finset ℤ)) :
+    (filterIccSubEquivFilterRange c N p a : ℕ) = (c - a).toNat :=
+  rfl
+
+/-- The inverse of `Finset.filterIccSubEquivFilterRange` sends `j` to `c - j`. -/
+@[simp]
+theorem coe_filterIccSubEquivFilterRange_symm_apply
+    (j : ({j ∈ range (N + 1) | p (c - j)} : Finset ℕ)) :
+    ((filterIccSubEquivFilterRange c N p).symm j : ℤ) = c - j :=
+  rfl
+
+end Reflection
+
+end Finset
 
 namespace TauCeti
 

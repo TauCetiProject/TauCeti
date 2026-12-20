@@ -167,7 +167,7 @@ theorem linearCombination_apply_eq_sum_vertexEmbedding {R β : Type*} [Semiring 
   rw [Finsupp.linearCombination_apply,
     Finsupp.sum_of_support_subset f hf (fun q a ↦ a • B q) (fun _ _ ↦ zero_smul R _),
     ← e.image_vertexEmbedding, Finset.sum_image fun _ _ _ _ h ↦ e.vertexEmbedding.injective h,
-    Finsupp.finsetSum_apply]
+    _root_.sum_apply]
   simp
 
 /-- The codimension-one face obtained by deleting the `j`-th vertex in the increasing

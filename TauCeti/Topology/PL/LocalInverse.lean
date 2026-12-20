@@ -62,18 +62,9 @@ theorem IsPLWithinAt.of_local_left_inverse (hP : IsConvexPolyhedron P)
   have hgf' {s : T} {z : E} (hz : z ∈ convexHull ℝ (s.val : Set E)) : g (f z) = z :=
     hOsub ⟨(hsub s.val s.property hz).2, (hsub s.val s.property hz).1⟩
   -- `f` is affine and injective on each simplex, so it keeps its vertices affinely independent.
-  have hindT (s : T) : AffineIndependent ℝ ((↑) : (A s.val s.property '' (s.val : Set E)) → F) := by
-    have hinj : InjOn (A s.val s.property)
-        (convexHull ℝ (range ((↑) : ((s.val : Set E)) → E))) := by
-      rw [Subtype.range_coe]
-      intro z hz w hw hzw
-      rw [← hgf' hz, ← hgf' hw, hA s.val s.property hz, hA s.val s.property hw, hzw]
-    have hrange : range ((A s.val s.property).toAffineMap ∘ ((↑) : ((s.val : Set E)) → E)) =
-        A s.val s.property '' (s.val : Set E) := by
-      rw [range_comp, Subtype.range_coe, ContinuousAffineMap.coe_toAffineMap]
-    exact ((hind s.val s.property).map_of_injOn_convexHull (A s.val s.property).toAffineMap
-        hinj).range.mono
-      hrange.ge
+  have hindT (s : T) : AffineIndependent ℝ ((↑) : (A s.val s.property '' (s.val : Set E)) → F) :=
+    (hind s.val s.property).image_of_injOn (A := (A s.val s.property).toAffineMap)
+      (hA s.val s.property) (LeftInvOn.injOn fun _ hz => hgf' hz)
   have hpiece := isPiecewiseAffineOn_inverse_of_finite_simplex_cover (fun s : T => (s.val : Set E))
     (fun s => A s.val s.property) (fun s => hA s.val s.property) hindT fun z hz => by
       obtain ⟨s, hs⟩ := mem_iUnion.1 hz

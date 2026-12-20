@@ -68,6 +68,8 @@ the images of the generators of the Lazard ring in a polynomial ring.
   leading coefficient, then `X^a * b` minus `lc b` times the product of `b₀` of the same degree
   normalized to leading coefficient one is a monomial multiple of the S-polynomial
   `m.sPolynomial b b₀`.
+* `MonomialOrder.C_leadingCoeff_mul_sPolynomial`: if `deg p ≤ deg g₁ ⊔ deg g₂`, then
+  `lc p * S(g₁, g₂)` is a sum of monomial multiples of `S(g₁, p)` and `S(p, g₂)`.
 * `MonomialOrder.degree_map_of_injective`, `MonomialOrder.leadingCoeff_map_of_injective`,
   `MonomialOrder.leadingTerm_map_of_injective`, `MonomialOrder.sPolynomial_map_of_injective`: an
   injective coefficient map `φ` preserves leading monomials and commutes with leading
@@ -286,6 +288,24 @@ theorem monomial_one_mul_sub_smul_eq_monomial_mul_sPolynomial [CommRing R] {a : 
   simp only [sPolynomial_def, mul_sub, ← mul_assoc, monomial_mul_monomial, smul_eq_C_mul,
     C_mul_monomial, e₁, e₂, hc, mul_comm (m.leadingCoeff b)]
 
+/-- **The chain identity of S-polynomials.** If `deg p ≤ L = deg g₁ ⊔ deg g₂`, then
+`lc p * S(g₁, g₂) = lc g₂ X^(L - deg g₁ ⊔ deg p) * S(g₁, p) + lc g₁ X^(L - deg p ⊔ deg g₂) *
+S(p, g₂)`. -/
+theorem C_leadingCoeff_mul_sPolynomial [CommRing R] {g₁ g₂ p : MvPolynomial σ R}
+    (hle : m.degree p ≤ m.degree g₁ ⊔ m.degree g₂) :
+    C (m.leadingCoeff p) * m.sPolynomial g₁ g₂ =
+      monomial (m.degree g₁ ⊔ m.degree g₂ - m.degree g₁ ⊔ m.degree p) (m.leadingCoeff g₂) *
+          m.sPolynomial g₁ p +
+        monomial (m.degree g₁ ⊔ m.degree g₂ - m.degree p ⊔ m.degree g₂) (m.leadingCoeff g₁) *
+          m.sPolynomial p g₂ := by
+  have h₁ : m.degree g₁ ⊔ m.degree p ≤ m.degree g₁ ⊔ m.degree g₂ := sup_le le_sup_left hle
+  have h₂ : m.degree p ⊔ m.degree g₂ ≤ m.degree g₁ ⊔ m.degree g₂ := sup_le hle le_sup_right
+  simp only [sPolynomial_def, mul_sub, ← mul_assoc, monomial_mul_monomial, C_mul_monomial,
+    tsub_add_tsub_cancel h₁ le_sup_left, tsub_add_tsub_cancel h₁ le_sup_right,
+    tsub_add_tsub_cancel h₂ le_sup_left, tsub_add_tsub_cancel h₂ le_sup_right,
+    mul_comm (m.leadingCoeff g₂), mul_comm (m.leadingCoeff g₁) (m.leadingCoeff p)]
+  ring
+
 section XPow
 
 variable [CommSemiring R]
@@ -330,6 +350,43 @@ coefficient of the image. -/
 theorem leadingCoeff_map_of_leadingCoeff_ne_zero (h : φ (m.leadingCoeff f) ≠ 0) :
     m.leadingCoeff (map φ f) = φ (m.leadingCoeff f) := by
   rw [leadingCoeff, degree_map_of_leadingCoeff_ne_zero m φ h, coeff_map, leadingCoeff]
+
+/-- A coefficient map that does not kill the leading coefficient sends the leading term to the
+leading term of the image. -/
+theorem leadingTerm_map_of_leadingCoeff_ne_zero (h : φ (m.leadingCoeff f) ≠ 0) :
+    m.leadingTerm (map φ f) = map φ (m.leadingTerm f) := by
+  rw [leadingTerm, leadingTerm, map_monomial, m.degree_map_of_leadingCoeff_ne_zero φ h,
+    m.leadingCoeff_map_of_leadingCoeff_ne_zero φ h]
+
+/-- A coefficient map to a nontrivial ring preserves the leading monomial of a polynomial whose
+leading coefficient is a unit. -/
+theorem degree_map_of_isUnit_leadingCoeff [Nontrivial S] (h : IsUnit (m.leadingCoeff f)) :
+    m.degree (map φ f) = m.degree f :=
+  m.degree_map_of_leadingCoeff_ne_zero φ (h.map φ).ne_zero
+
+/-- A coefficient map that does not kill the leading coefficient does not kill the polynomial. -/
+theorem map_ne_zero_of_leadingCoeff_ne_zero (h : φ (m.leadingCoeff f) ≠ 0) : map φ f ≠ 0 :=
+  m.leadingCoeff_ne_zero_iff.1 (by rwa [m.leadingCoeff_map_of_leadingCoeff_ne_zero φ h])
+
+/-- A coefficient map sends a polynomial whose leading coefficient is a unit to a polynomial whose
+leading coefficient is a unit. -/
+theorem isUnit_leadingCoeff_map (h : IsUnit (m.leadingCoeff f)) :
+    IsUnit (m.leadingCoeff (map φ f)) := by
+  nontriviality S
+  rw [m.leadingCoeff_map_of_leadingCoeff_ne_zero φ (h.map φ).ne_zero]
+  exact h.map φ
+
+variable {m} in
+/-- The leading coefficient of a monic polynomial is a unit. -/
+theorem Monic.isUnit_leadingCoeff (hf : m.Monic f) : IsUnit (m.leadingCoeff f) :=
+  hf.leadingCoeff_eq_one ▸ isUnit_one
+
+variable {m} in
+/-- A coefficient map sends a monic polynomial to a monic polynomial. -/
+theorem Monic.map (hf : m.Monic f) : m.Monic (map φ f) := by
+  nontriviality S
+  have h : φ (m.leadingCoeff f) ≠ 0 := by simp [hf.leadingCoeff_eq_one]
+  rw [Monic, m.leadingCoeff_map_of_leadingCoeff_ne_zero φ h, hf.leadingCoeff_eq_one, map_one]
 
 variable {φ}
 

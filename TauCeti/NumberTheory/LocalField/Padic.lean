@@ -21,6 +21,7 @@ import Mathlib.NumberTheory.Padics.RingHoms
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
 
@@ -51,7 +52,8 @@ concrete p-adic norm and valuation APIs.
   `Padic.normalizedRealAddVal_valuation`: identifications of `(ValuativeRel.valuation ℚ_[p])`'s
   `discreteNormalization`, `intAddVal`, and `normalizedRealAddVal` with `Padic.mulValuation`,
   `Padic.addValuation`, and `TauCeti.padicRealValuation p`.
-* `Padic.natCard_residueField` computes the residue-field cardinality of `ℚ_[p]`.
+* `Padic.natCard_residueField` computes the residue-field cardinality of `ℚ_[p]`, and
+  `Padic.ringChar_residueField` its characteristic.
 * `Padic.normalizedAbsoluteValue_eq_nnnorm` identifies the normalized absolute value with
   Mathlib's norm on `ℚ_[p]`.
 * `Padic.natCastValuation_eq_padicValNat` identifies the normalized valuation of a natural
@@ -199,6 +201,14 @@ theorem natCard_residueField :
   rw [@Fintype.card_congr _ _ (Fintype.ofFinite 𝓀[ℚ_[p]]) inferInstance
     ((IsLocalRing.ResidueField.mapEquiv (integerRingEquiv p)).trans
       PadicInt.residueField).toEquiv, ZMod.card]
+
+/-- The residue field of `ℚ_[p]` has characteristic `p`. -/
+@[simp]
+theorem ringChar_residueField : ringChar 𝓀[ℚ_[p]] = p := by
+  let _ := Fintype.ofFinite 𝓀[ℚ_[p]]
+  refine CharP.ringChar_of_prime_eq_zero Fact.out ?_
+  simpa only [← Nat.card_eq_fintype_card, natCard_residueField] using
+    Nat.cast_card_eq_zero 𝓀[ℚ_[p]]
 
 /-- The normalized absolute value on `ℚ_[p]` agrees with Mathlib's norm. -/
 @[simp]

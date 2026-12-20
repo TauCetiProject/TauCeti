@@ -102,6 +102,18 @@ restrictions of `P` and `Q` to pairs of finite-dimensional eigenspaces of `P†P
 * `ContinuousLinearMap.isInvertible_externalProductBlock_of_left`,
   `ContinuousLinearMap.isInvertible_externalProductBlock_of_right`: in finite dimensions the
   block is invertible as soon as one of `A` and `B` is.
+* `ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply`: rescaling the two
+  factors by real scalars `r` and `s` gives a block whose pairing with the original block has real
+  part `r (‖(A ⊗ 1) w₀‖² + ‖(A† ⊗ 1) w₁‖²) + s (‖(1 ⊗ B) w₀‖² + ‖(1 ⊗ B†) w₁‖²)`; the cross terms
+  have no real part.
+* `ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left`,
+  `ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_right`: so for
+  `r, s ≥ 0` the rescaled block is positive relative to the block,
+  `0 < re ⟪externalProductBlock A B w, externalProductBlock (r A) (s B) w⟫` for `w ≠ 0`, as soon
+  as the scalar of one factor that is injective with injective adjoint is positive. Applied
+  pointwise to principal symbols, an external product of two elliptic symbols whose factors are
+  multiplied by nonnegative scalar cutoffs is positive relative to the uncut external product
+  wherever the cutoff of a factor at a nonzero covector is positive.
 * `ContinuousLinearMap.norm_externalProductBlock_le`: `‖externalProductBlock A B‖ ≤ 2 (‖A‖ + ‖B‖)`.
   Together with `ContinuousLinearMap.externalProductBlock_add` and
   `ContinuousLinearMap.externalProductBlock_ofReal_smul`, this makes the block a bounded real-linear
@@ -578,6 +590,79 @@ theorem isInvertible_externalProductBlock_of_right {B : W₀ →L[𝕜] W₁} (h
     (.inr e.toLinearEquiv.finrank_eq)
 
 end Invertible
+
+section Positivity
+
+open Function
+
+/-- **Rescaling the two factors of an external product block.** For real `r` and `s`, the real
+part of `⟪externalProductBlock A B w, externalProductBlock (r A) (s B) w⟫` is
+
+`r (‖(A ⊗ 1) w₀‖² + ‖(A† ⊗ 1) w₁‖²) + s (‖(1 ⊗ B) w₀‖² + ‖(1 ⊗ B†) w₁‖²)`.
+
+Up to conjugation, every cross term is the inner product `z` of `(A ⊗ 1) w₀` and `(1 ⊗ B†) w₁`,
+because `A ⊗ 1` and `1 ⊗ B` commute, and together they contribute the purely imaginary
+`(r - s) (z - conj z)`. The tensor products need not be complete. -/
+theorem re_inner_externalProductBlock_ofReal_smul_apply
+    (A : V₀ →L[𝕜] V₁) (B : W₀ →L[𝕜] W₁) (r s : ℝ)
+    (w : WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁))) :
+    RCLike.re ⟪externalProductBlock A B w,
+        externalProductBlock ((r : 𝕜) • A) ((s : 𝕜) • B) w⟫_𝕜 =
+      r * (‖A.rTensor W₀ w.fst‖ ^ 2 + ‖A.adjoint.rTensor W₁ w.snd‖ ^ 2) +
+        s * (‖B.lTensor V₀ w.fst‖ ^ 2 + ‖B.adjoint.lTensor V₁ w.snd‖ ^ 2) := by
+  have hz : ⟪A.rTensor W₀ w.fst, B.adjoint.lTensor V₁ w.snd⟫_𝕜 =
+      ⟪B.lTensor V₀ w.fst, A.adjoint.rTensor W₁ w.snd⟫_𝕜 := by
+    rw [lTensor_adjoint_inner_right, rTensor_adjoint_inner_right,
+      rTensor_lTensor_apply_comm A B]
+  simp only [WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd, fst_externalProductBlock,
+    snd_externalProductBlock, adjoint_ofReal_smul, rTensor_smul, lTensor_smul, smul_apply,
+    inner_add_left, inner_sub_left, inner_add_right, inner_sub_right, inner_smul_right,
+    inner_self_eq_norm_sq_to_K, map_add, map_sub, RCLike.re_ofReal_mul, ← RCLike.ofReal_pow,
+    RCLike.ofReal_re]
+  rw [inner_re_symm (𝕜 := 𝕜) (B.adjoint.lTensor V₁ w.snd), hz,
+    inner_re_symm (𝕜 := 𝕜) (A.adjoint.rTensor W₁ w.snd)]
+  ring
+
+/-- **Rescaled blocks are positive relative to the block, from the left factor.** If `A` and `A†`
+are injective, `r > 0` and `s ≥ 0`, then `0 < re ⟪externalProductBlock A B w,
+externalProductBlock (r A) (s B) w⟫` for every `w ≠ 0`. The scalars may vanish elsewhere: only
+the factor whose scalar is positive needs to be injective. -/
+theorem re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left
+    {A : V₀ →L[𝕜] V₁} (hA : Injective A) (hA' : Injective A.adjoint) (B : W₀ →L[𝕜] W₁)
+    {r s : ℝ} (hr : 0 < r) (hs : 0 ≤ s) {w : WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁))}
+    (hw : w ≠ 0) :
+    0 < RCLike.re ⟪externalProductBlock A B w,
+      externalProductBlock ((r : 𝕜) • A) ((s : 𝕜) • B) w⟫_𝕜 := by
+  have hpos : 0 < ‖A.rTensor W₀ w.fst‖ ^ 2 + ‖A.adjoint.rTensor W₁ w.snd‖ ^ 2 := by
+    -- Otherwise `w` lies in the kernel of the injective block of `A` and `0`.
+    refine lt_of_le_of_ne (by positivity) fun h ↦ hw <|
+      injective_externalProductBlock_of_left hA hA' (0 : W₀ →L[𝕜] W₁) ?_
+    obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h.symm
+    rw [sq_eq_zero_iff, norm_eq_zero] at h₁ h₂
+    exact WithLp.ofLp_injective 2 <| Prod.ext (by simp [h₁]) (by simp [h₂])
+  rw [re_inner_externalProductBlock_ofReal_smul_apply]
+  positivity
+
+/-- **Rescaled blocks are positive relative to the block, from the right factor.** If `B` and
+`B†` are injective, `r ≥ 0` and `s > 0`, then `0 < re ⟪externalProductBlock A B w,
+externalProductBlock (r A) (s B) w⟫` for every `w ≠ 0`. -/
+theorem re_inner_externalProductBlock_ofReal_smul_apply_pos_of_right
+    {B : W₀ →L[𝕜] W₁} (hB : Injective B) (hB' : Injective B.adjoint) (A : V₀ →L[𝕜] V₁)
+    {r s : ℝ} (hr : 0 ≤ r) (hs : 0 < s) {w : WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁))}
+    (hw : w ≠ 0) :
+    0 < RCLike.re ⟪externalProductBlock A B w,
+      externalProductBlock ((r : 𝕜) • A) ((s : 𝕜) • B) w⟫_𝕜 := by
+  have hpos : 0 < ‖B.lTensor V₀ w.fst‖ ^ 2 + ‖B.adjoint.lTensor V₁ w.snd‖ ^ 2 := by
+    -- Otherwise `w` lies in the kernel of the injective block of `0` and `B`.
+    refine lt_of_le_of_ne (by positivity) fun h ↦ hw <|
+      injective_externalProductBlock_of_right hB hB' (0 : V₀ →L[𝕜] V₁) ?_
+    obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h.symm
+    rw [sq_eq_zero_iff, norm_eq_zero] at h₁ h₂
+    exact WithLp.ofLp_injective 2 <| Prod.ext (by simp [h₂]) (by simp [h₁])
+  rw [re_inner_externalProductBlock_ofReal_smul_apply]
+  positivity
+
+end Positivity
 
 section Adjoint
 

@@ -40,8 +40,7 @@ example {N : ℕ} [NeZero N] {k : ℤ} (hk : 0 < k) (f : Newform N k) :
     rw [cpow_def_of_ne_zero (by norm_num : (2 : ℂ) ≠ 0), mul_div_cancel₀ _ hlog,
       exp_pi_div_two_mul_I]
   have hs' : (2 : ℂ) ^ conj s = -I := by
-    simpa only [Complex.ofReal_ofNat, hs, conj_I] using
-      TauCeti.ofReal_cpow_conj (r := 2) (by norm_num) s
+    rw [TauCeti.ofNat_cpow_conj, hs, conj_I]
   have h := CuspForm.tendsto_two_cpow_mul_L_conj_sub hk f.toCuspForm s
   rw [← f.toCuspForm_conj, hs, hs', div_neg, sub_neg_eq_add, ← two_mul] at h
   refine h.norm.eventually (le_mem_nhds ?_)

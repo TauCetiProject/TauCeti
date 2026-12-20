@@ -73,17 +73,17 @@ private theorem exists_chart_of_closedStar
   let : Nonempty a.target := ⟨b ⟨vertex K v, by simp [vertex_val]⟩⟩
   let t := a.open_target.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph
     (Subtype.val : a.target → H)
-  let c := (b.toOpenPartialHomeomorph.trans t).lift_openEmbedding
+  let c := (b.toOpenPartialHomeomorph.trans t).liftOpenEmbedding
     (K.isOpen_openStarRealization v).isOpenEmbedding_subtypeVal
   refine ⟨c, ?_, ?_, ?_, ?_⟩
   · ext x
     simp [c, t]
   · simp [c, t]
   · intro x
-    rw [OpenPartialHomeomorph.lift_openEmbedding_apply]
+    rw [OpenPartialHomeomorph.liftOpenEmbedding_apply]
     simp [b, t, e]
   · intro y hy
-    simp only [c, OpenPartialHomeomorph.lift_openEmbedding_symm, Function.comp_apply,
+    simp only [c, OpenPartialHomeomorph.liftOpenEmbedding_symm, Function.comp_apply,
       OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm,
       OpenPartialHomeomorph.trans_apply]
     have ht : t.symm y = (⟨y, hy⟩ : a.target) :=

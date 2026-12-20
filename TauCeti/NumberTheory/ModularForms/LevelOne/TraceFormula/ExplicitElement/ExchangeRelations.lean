@@ -261,7 +261,7 @@ private theorem popaZagierElement_one_add_S_fixed :
   ext x
   induction x using TraceFormulaMatrixModule.induction with | h A => ?_
   simp only [LinearMap.add_apply, one_apply_eq_self, map_add, coeff_add,
-    Finsupp.add_apply, coeff_ofMulAction]
+    add_apply, coeff_ofMulAction]
   simp only [smul_mk, inv_op_smul_mk, coeff_popaZagierElement_mk,
     FixedDetMatrices.smul_coe, val_traceFormulaMatrixRight]
   rw [Matrix.eta_fin_two A.val]
@@ -290,7 +290,7 @@ private theorem popaZagierElement_one_add_U_add_U_sq_fixed :
   ext x
   induction x using TraceFormulaMatrixModule.induction with | h A => ?_
   simp only [LinearMap.add_apply, one_apply_eq_self, map_add, coeff_add,
-    Finsupp.add_apply, sq, mul_apply_eq_comp, coeff_ofMulAction]
+    add_apply, sq, mul_apply_eq_comp, coeff_ofMulAction]
   simp only [← QuotientGroup.mk_mul, smul_mk, inv_op_smul_mk, coeff_popaZagierElement_mk,
     FixedDetMatrices.smul_coe, val_traceFormulaMatrixRight]
   rw [Matrix.eta_fin_two A.val]

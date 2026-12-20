@@ -179,6 +179,20 @@ theorem translateAlgEquiv_apply (p : 𝕋 L) (F : MeromorphicFunction (𝕋 L)) 
     translateAlgEquiv p F x = F (x + p) := by
   simp [translateAlgEquiv]
 
+/-- Translation of a descended elliptic function is descent of its translate. -/
+theorem IsEllipticFunction.translateAlgEquiv_toMeromorphicFunction {f : ℂ → ℂ}
+    (hf : L.IsEllipticFunction f) (s : ℂ) :
+    translateAlgEquiv (mk s) hf.toMeromorphicFunction =
+      (hf.comp_add_const s).toMeromorphicFunction := by
+  have h : ∀ z ∈ L.lattice, ((1 : ℂˣ) : ℂ) * z ∈ L.lattice := by simp
+  refine Eq.trans ?_ ((affineComap_toMeromorphicFunction 1 s h hf).trans ?_)
+  · apply MeromorphicFunction.ext
+    intro x
+    obtain ⟨z, rfl⟩ := Quotient.mk_surjective x
+    simp [L.lattice.orbitRelQuotient_mk_add]
+  · exact IsEllipticFunction.toMeromorphicFunction_congr _ _
+      (Filter.Eventually.of_forall fun z ↦ by simp)
+
 /-- Translation by `p + q` is the composite of the translations by `p` and by `q`. -/
 theorem translateAlgEquiv_add (p q : 𝕋 L) :
     translateAlgEquiv (p + q) = translateAlgEquiv p * translateAlgEquiv q :=

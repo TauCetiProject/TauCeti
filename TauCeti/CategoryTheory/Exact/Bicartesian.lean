@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.CommSq
+public import TauCeti.CategoryTheory.Abelian.CommSq.Basic
 public import TauCeti.CategoryTheory.Exact.BaseChange
 public import TauCeti.CategoryTheory.Exact.Biproduct
 public import TauCeti.CategoryTheory.Exact.Opposite

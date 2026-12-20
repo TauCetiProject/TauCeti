@@ -18,7 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Data.EReal.Operations
 import TauCeti.Data.EReal.Quantale
-import TauCeti.MeasureTheory.Integral.ERealTruncation
+import TauCeti.MeasureTheory.Integral.EReal.Truncation
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
@@ -984,7 +984,7 @@ theorem integrable_truncatedLogarithmicEnergyKernel {V : ℝ → ℝ} (hV : Meas
 theorem continuous_truncatedLogarithmicEnergy {V : ℝ → ℝ} (hV : Continuous V)
     {a : ℝ} (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z) (M : ℝ) :
     Continuous (truncatedLogarithmicEnergy V M) :=
-  (ProbabilityMeasure.continuous_integral_boundedContinuousFunction
+  (ProbabilityMeasure.continuous_integral
     (boundedTruncatedLogarithmicEnergyKernel hV M ha)).comp
     (ProbabilityMeasure.continuous_prod.comp (continuous_id.prodMk continuous_id))
 
