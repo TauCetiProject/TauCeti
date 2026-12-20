@@ -281,7 +281,9 @@ theorem isoEquivWittEquiv_symm_apply_hom {D D' : FiniteIsocrystal.{u} σ} :
 theorem isoEquivWittEquiv_apply_inv {D D' : FiniteIsocrystal.{u} σ} (i : D ≅ D') :
     letI := toWitt σ hσ D
     letI := toWitt σ hσ D'
-    (isoEquivWittEquiv σ hσ D D' i).toLinearEquiv.symm.toLinearMap = i.inv.hom := (rfl)
+    (isoEquivWittEquiv σ hσ D D' i).toLinearEquiv.symm.toLinearMap = i.inv.hom := by
+  ext x
+  simp [isoEquivWittEquiv, Iso.isoCongr]
 
 @[simp]
 theorem isoEquivWittEquiv_symm_apply_inv {D D' : FiniteIsocrystal.{u} σ} :
