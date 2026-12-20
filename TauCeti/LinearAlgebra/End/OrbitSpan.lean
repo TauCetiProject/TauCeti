@@ -64,16 +64,6 @@ noncomputable def locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R
   have h (n : ℕ) : (T ^ n) v = T^[n] v := by rw [pow_apply_eq_iterate]
   rw [funext h]
 
-/-- The submodule of vectors with finitely generated orbit span is invariant under `T`. -/
-theorem mapsTo_locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R V]
-    (T : Module.End R V) :
-    Set.MapsTo T T.locallyFiniteSubmodule T.locallyFiniteSubmodule := by
-  intro v hv
-  rw [SetLike.mem_coe, mem_locallyFiniteSubmodule] at hv ⊢
-  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
-  refine Module.Finite.of_fg <| (Module.Finite.iff_fg.mp hv).of_le (Submodule.span_mono ?_)
-  exact fun _ ⟨n, hn⟩ ↦ ⟨n + 1, (Function.iterate_succ_apply T n v).trans hn⟩
-
 end NoetherianRing
 
 variable {𝕜 : Type*} [Field 𝕜]

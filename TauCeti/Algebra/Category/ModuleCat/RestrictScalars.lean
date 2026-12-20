@@ -44,10 +44,6 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
 
 ## Main definitions
 
-* `ModuleCat.restrictScalarsCarrierEquiv`: the comparison between bundled and unbundled
-  restriction along an algebra map.
-* `LinearMap.restrictScalarsOfCompAlgebraMap`: a semilinear map between modules over two
-  algebras, viewed as linear over their common base semiring.
 * `ModuleCat.restrictScalarsLinearMap`: a semilinear map viewed linearly after
   restriction along compatible coefficient homomorphisms.
 * `ModuleCat.restrictScalarsLinearEquivOfBijective`: a bijective semilinear map viewed as a
@@ -331,59 +327,6 @@ theorem apply_restrictScalarsLinearEquivOfBijective_symm_apply (hg : Function.Bi
     ((restrictScalarsLinearEquivOfBijective f₁ f₂ g hσ hg).apply_symm_apply y)
 
 end SemilinearMap
-
-section RestrictScalarsCarrier
-
-variable {R : Type u₁} {S : Type u₂} [CommRing R] [Ring S] [Algebra R S]
-
-/-- The two restrictions of an `S`-module along `algebraMap R S` agree as `R`-modules. -/
-def restrictScalarsCarrierEquiv (M : ModuleCat.{v} S) :
-    RestrictScalars R S M ≃ₗ[R] (ModuleCat.restrictScalars (algebraMap R S)).obj M :=
-  { RestrictScalars.addEquiv R S M with
-    map_smul' := fun c x ↦
-      (RestrictScalars.addEquiv_map_smul R S M c x).trans
-        (ModuleCat.restrictScalars.smul_def (algebraMap R S) c
-          (RestrictScalars.addEquiv R S M x)).symm }
-
-/-- The carrier comparison keeps the underlying element. -/
-@[simp]
-theorem restrictScalarsCarrierEquiv_apply (M : ModuleCat.{v} S) (x : RestrictScalars R S M) :
-    restrictScalarsCarrierEquiv M x = RestrictScalars.addEquiv R S M x := (rfl)
-
-/-- The inverse carrier comparison also keeps the underlying element. -/
-@[simp]
-theorem restrictScalarsCarrierEquiv_symm_apply (M : ModuleCat.{v} S)
-    (x : (ModuleCat.restrictScalars (algebraMap R S)).obj M) :
-    (restrictScalarsCarrierEquiv M).symm x = (RestrictScalars.addEquiv R S M).symm x := (rfl)
-
-end RestrictScalarsCarrier
-
-section RestrictScalarsOfCompAlgebraMap
-
-variable {R S₁ S₂ : Type*} [CommSemiring R] [Semiring S₁] [Semiring S₂]
-  [Algebra R S₁] [Algebra R S₂]
-  {M N : Type*} [AddCommMonoid M] [Module S₁ M] [AddCommMonoid N] [Module S₂ N]
-  {σ : S₁ →+* S₂} (f : M →ₛₗ[σ] N) (hf : ∀ c, σ (algebraMap R S₁ c) = algebraMap R S₂ c)
-
-/-- A semilinear map over a homomorphism commuting with the two algebra maps becomes linear
-over the common base semiring on the unbundled restricted carriers. -/
-def _root_.LinearMap.restrictScalarsOfCompAlgebraMap :
-    RestrictScalars R S₁ M →ₗ[R] RestrictScalars R S₂ N where
-  toFun x := (RestrictScalars.addEquiv R S₂ N).symm (f (RestrictScalars.addEquiv R S₁ M x))
-  map_add' x y := by simp
-  map_smul' c x := by
-    apply (RestrictScalars.addEquiv R S₂ N).injective
-    simp only [AddEquiv.apply_symm_apply, RestrictScalars.addEquiv_map_smul,
-      RingHom.id_apply, map_smulₛₗ, hf]
-
-/-- The restricted map has the same underlying action as the original semilinear map. -/
-@[simp]
-theorem _root_.LinearMap.restrictScalarsOfCompAlgebraMap_apply (x : RestrictScalars R S₁ M) :
-    RestrictScalars.addEquiv R S₂ N (f.restrictScalarsOfCompAlgebraMap hf x) =
-      f (RestrictScalars.addEquiv R S₁ M x) :=
-  (RestrictScalars.addEquiv R S₂ N).apply_symm_apply _
-
-end RestrictScalarsOfCompAlgebraMap
 
 /-- The `R`-linear map `ULift R → S`, `x ↦ f x.down`, as a morphism to the restriction of scalars
 of `S` along `f : R →+* S`. -/
