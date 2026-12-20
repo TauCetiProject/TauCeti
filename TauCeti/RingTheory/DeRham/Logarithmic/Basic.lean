@@ -340,26 +340,27 @@ private theorem localizedKaehlerBasis_apply (hs : ∀ i, D A R (x i) = b i) (i :
     KaehlerDifferential.map_D]
 
 variable (T) in
-private noncomputable def logBasisFactor (i : ι) : T := by
+/-- The factor converting a coordinate differential to its logarithmic basis vector. -/
+noncomputable def logBasisFactor (i : ι) : T := by
   classical
   exact if hi : i ∈ s then
     ↑((IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
       (Finset.dvd_prod_of_mem x hi)).unit⁻¹)
   else 1
 
-private theorem logBasisFactor_of_mem {i : ι} (hi : i ∈ s) :
+theorem logBasisFactor_of_mem {i : ι} (hi : i ∈ s) :
     logBasisFactor T x s i =
       ↑((IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
         (Finset.dvd_prod_of_mem x hi)).unit⁻¹) := by
   classical
   exact dite_eq_left hi
 
-private theorem logBasisFactor_of_notMem {i : ι} (hi : i ∉ s) :
+theorem logBasisFactor_of_notMem {i : ι} (hi : i ∉ s) :
     logBasisFactor T x s i = 1 := by
   classical
   exact dite_eq_right hi
 
-private theorem mul_logBasisFactor {i : ι} (hi : i ∈ s) :
+theorem mul_logBasisFactor {i : ι} (hi : i ∈ s) :
     algebraMap R T (x i) * logBasisFactor T x s i = 1 := by
   let h := IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
     (Finset.dvd_prod_of_mem x hi)
@@ -374,13 +375,25 @@ private theorem isUnit_logBasisFactor (i : ι) :
   · rw [logBasisFactor_of_notMem x s hi]
     exact isUnit_one
 
-section OrderedBasis
+section BasisFactors
 
-variable [LinearOrder ι]
+variable [DecidableEq ι]
 
 variable (T) in
 private noncomputable def logBasisCoeff (I : Finset ι) : T :=
   ∏ i ∈ I ∩ s, logBasisFactor T x s i
+
+private theorem logBasisCoeff_eq_prod (I : Finset ι) :
+    logBasisCoeff T x s I = ∏ i ∈ I, logBasisFactor T x s i := by
+  rw [logBasisCoeff]
+  exact Finset.prod_subset Finset.inter_subset_left fun i hi hni ↦
+    logBasisFactor_of_notMem x s (fun h ↦ hni (Finset.mem_inter.mpr ⟨hi, h⟩))
+
+/-- The coordinate product cancels the logarithmic factors on the intersection. -/
+theorem prod_mul_logBasisFactor (I : Finset ι) :
+    algebraMap R T (∏ i ∈ I ∩ s, x i) * ∏ i ∈ I, logBasisFactor T x s i = 1 := by
+  rw [← logBasisCoeff_eq_prod, logBasisCoeff, map_prod, ← Finset.prod_mul_distrib]
+  exact Finset.prod_eq_one fun i hi ↦ mul_logBasisFactor x s (Finset.mem_inter.mp hi).2
 
 private theorem prod_smul_logBasisCoeff (I : Finset ι) :
     algebraMap R T (∏ i ∈ s, x i) * logBasisCoeff T x s I =
@@ -390,10 +403,13 @@ private theorem prod_smul_logBasisCoeff (I : Finset ι) :
     rw [Finset.inter_comm]
     exact (Finset.prod_inter_mul_prod_sdiff s I x).symm
   rw [hsplit, map_mul, mul_assoc, mul_comm (algebraMap R T (∏ i ∈ s \ I, x i)), ← mul_assoc,
-    logBasisCoeff, map_prod, ← Finset.prod_mul_distrib]
-  have hid : ∏ i ∈ I ∩ s, algebraMap R T (x i) * logBasisFactor T x s i = 1 :=
-    Finset.prod_eq_one fun i hi ↦ mul_logBasisFactor x s (Finset.mem_inter.mp hi).2
-  rw [hid, one_mul]
+    logBasisCoeff_eq_prod, prod_mul_logBasisFactor x s I, one_mul]
+
+end BasisFactors
+
+section OrderedBasis
+
+variable [LinearOrder ι]
 
 private theorem prod_smul_logBasisVec {n : ℕ} (I : Set.powersetCard ι n) :
     (∏ i ∈ s, x i) •
