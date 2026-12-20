@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.StarAlgebra.GNS.Bounded
 import Mathlib.Analysis.Normed.Operator.Extend
-import TauCeti.Analysis.InnerProductSpace.StarHom
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
 # Unitary uniqueness of cyclic realizations of a positive functional
@@ -49,16 +49,19 @@ section NonUnital
 
 variable {A H F : Type*} [NonUnitalRing A] [Module ℂ A] [StarRing A] [StarModule ℂ A]
   [IsScalarTower ℂ A A] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  [FunLike F A (H →L[ℂ] H)] [NonUnitalAlgHomClass F ℂ A (H →L[ℂ] H)]
-  [StarHomClass F A (H →L[ℂ] H)]
+  [FunLike F A (H →L[ℂ] H)] [StarHomClass F A (H →L[ℂ] H)]
   (φ : StarPositiveFunctional A) (π : F) (ξ : H)
+
+section MulHom
+
+variable [MulHomClass F A (H →L[ℂ] H)]
 
 omit [StarModule ℂ A] [IsScalarTower ℂ A A] in
 /-- If `π` realizes `φ` at `ξ`, then the inner products of orbit vectors are the GNS inner
 products. -/
 theorem inner_apply_apply_of_inner_apply_eq (hf : ∀ a, ⟪ξ, π a ξ⟫_ℂ = φ a) (a b : A) :
     ⟪π a ξ, π b ξ⟫_ℂ = φ (star a * b) := by
-  rw [← StarHomClass.inner_star_mul_right, hf]
+  rw [← inner_star_mul_right, hf]
 
 /-- If `π` realizes `φ` at `ξ`, then each orbit vector `π a ξ` has the norm of the class of `a`
 in the completed GNS space. -/
@@ -67,6 +70,10 @@ theorem norm_apply_eq_norm_hilbertClassMap (hf : ∀ a, ⟪ξ, π a ξ⟫_ℂ = 
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   rw [φ.norm_hilbertClassMap_sq, ← φ.inner_apply_apply_of_inner_apply_eq π ξ hf a a,
     ← RCLike.re_to_complex, ← norm_sq_eq_re_inner]
+
+end MulHom
+
+variable [NonUnitalAlgHomClass F ℂ A (H →L[ℂ] H)]
 
 /-- If some `⋆`-representation by bounded operators realizes `φ` at a vector, then left
 multiplication by every element of `A` is continuous on the GNS space. -/

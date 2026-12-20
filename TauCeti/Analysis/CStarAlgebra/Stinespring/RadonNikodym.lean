@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 public import TauCeti.Analysis.CStarAlgebra.Stinespring.Uniqueness
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
 
@@ -129,12 +130,9 @@ theorem radonNikodym_unique (π : A →⋆ₙₐ[ℂ] (K →L[ℂ] K)) (V : H �
   have key (T : K →L[ℂ] K) (hT : ∀ c, Commute T (π c)) (a b : A) (ξ η : H) :
       ⟪π a (V ξ), T (π b (V η))⟫_ℂ =
         ⟪ξ, (V.adjoint.comp (T.comp ((π (star a * b)).comp V))) η⟫_ℂ := by
-    have hTb : (π a).adjoint (T (π b (V η))) = T (π (star a * b) (V η)) := by
-      rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star, ← ContinuousLinearMap.comp_apply,
-        ← ContinuousLinearMap.mul_def, (hT (star a)).symm.eq, ContinuousLinearMap.mul_def,
-        ContinuousLinearMap.comp_apply, map_mul, ContinuousLinearMap.mul_def,
-        ContinuousLinearMap.comp_apply]
-    rw [← ContinuousLinearMap.adjoint_inner_right (π a), hTb]
+    have hcomm (c : A) (x : K) : T (π c x) = π c (T x) :=
+      DFunLike.congr_fun (hT c).eq x
+    rw [hcomm b, ← TauCeti.inner_star_mul_right π (V ξ) (T (V η)) a b, ← hcomm (star a * b)]
     simp [ContinuousLinearMap.adjoint_inner_right]
   have hlift (s t : A ⊗[ℂ] H) :
       ⟪π.stinespringLiftLinear V s, T₁ (π.stinespringLiftLinear V t)⟫_ℂ =

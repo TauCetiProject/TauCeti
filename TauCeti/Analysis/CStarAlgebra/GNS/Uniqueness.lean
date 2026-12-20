@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
 # Unitary uniqueness of the cyclic GNS representation
@@ -46,9 +47,8 @@ the corresponding GNS classes; density of the orbit is not required. -/
 theorem norm_apply_eq_norm_toGNS (a : A) : ‖π a ξ‖ = ‖f.toGNS a‖ := by
   calc
     ‖π a ξ‖ = √(inner ℂ ξ (π (star a * a) ξ)).re := by
-      simpa only [← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def,
-        ← map_star, ← map_mul, RCLike.re_to_complex] using
-        ContinuousLinearMap.apply_norm_eq_sqrt_inner_adjoint_right (π a) ξ
+      rw [← Real.sqrt_sq (norm_nonneg _), TauCeti.norm_sq_apply_eq_re_inner_star_mul,
+        RCLike.re_to_complex]
     _ = ‖f.toGNS a‖ := by
       simp only [hf, toGNS_apply, UniformSpace.Completion.norm_coe, preGNS_norm_def,
         ofPreGNS_toPreGNS]
