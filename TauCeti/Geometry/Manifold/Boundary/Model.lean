@@ -299,6 +299,15 @@ theorem modelWithCornersEuclideanHalfSpace_mem_frontier_range_iff {n : ℕ}
   rw [frontier_range_modelWithCornersEuclideanHalfSpace, modelWithCornersEuclideanHalfSpace_toFun]
   exact eq_comm
 
+/-- The product of two half-space models sends a pair of half-space points to the pair of their
+coordinates. -/
+theorem modelWithCornersEuclideanHalfSpace_prod_apply {m n : ℕ} [NeZero m] [NeZero n]
+    (z : ModelProd (EuclideanHalfSpace m) (EuclideanHalfSpace n)) :
+    ((𝓡∂ m).prod (𝓡∂ n)) z = (z.1.val, z.2.val) := by
+  rw [modelWithCorners_prod_coe]
+  exact Prod.ext (by rw [Prod.map_fst, modelWithCornersEuclideanHalfSpace_apply])
+    (by rw [Prod.map_snd, modelWithCornersEuclideanHalfSpace_apply])
+
 /-- **The half-space model is not boundaryless.** The range of `𝓡∂ n`, `n ≠ 0`, is the closed
 half-space `{y | 0 ≤ y 0}`, which misses the points with negative zeroth coordinate; for `n = 1` it
 is the half-line `[0, ∞)` of `ℝ¹`. -/

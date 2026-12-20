@@ -320,15 +320,6 @@ theorem prodHalfSpaceAmbientInv_prodHalfSpaceAmbient
     euclideanHalfSpaceBoundaryNormalEquiv_apply_zero, ContinuousLinearEquiv.apply_symm_apply, h,
     euclideanHalfSpaceBoundaryNormalEquiv_euclideanHalfSpaceBoundaryProj]
 
-/-- The product model with corners sends a pair of half-space points to the pair of their
-coordinates. -/
-theorem modelWithCornersEuclideanHalfSpace_prod_apply
-    (z : ModelProd (EuclideanHalfSpace (p + 1)) (EuclideanHalfSpace (q + 1))) :
-    ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) z = (z.1.val, z.2.val) := by
-  rw [modelWithCorners_prod_coe]
-  exact Prod.ext (by rw [Prod.map_fst, modelWithCornersEuclideanHalfSpace_apply])
-    (by rw [Prod.map_snd, modelWithCornersEuclideanHalfSpace_apply])
-
 /-- **Rounding the corner of a product of half-spaces is smooth.** -/
 theorem contMDiff_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph {n : WithTop ℕ∞} :
     ContMDiff ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (𝓡∂ (p + q + 1 + 1)) n
