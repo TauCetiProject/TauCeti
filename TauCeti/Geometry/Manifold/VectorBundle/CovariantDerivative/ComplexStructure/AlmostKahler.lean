@@ -27,11 +27,12 @@ for all tangent vectors `a`, `b`
 (`CovariantDerivative.IsMetricCompatible.hom_apply_apply_eq_neg_of_mextDeriv_eq_zero`). In Gray and
 Hervella's classification of almost Hermitian structures this is the defining identity of the
 quasi-Kähler class `W₁ ⊕ W₂`, which contains the almost Kähler class `W₂`. Equivalently,
-`(∇_{J v} J) v = -J ((∇_v J) v)` for every vector `v`
-(`CovariantDerivative.IsMetricCompatible.hom_apply_self_eq_neg_of_mextDeriv_eq_zero`): along a
-complex line, the two derivatives of `J` that enter second-order identities of complex analysis
-cancel. For instance they drop out of the Kähler identity for `d d*(f ω)` on an almost Kähler
-four-manifold, which then reads as on a Kähler surface
+`(∇_{J a} J) b = -J ((∇_a J) b)`
+(`CovariantDerivative.IsMetricCompatible.hom_apply_anticomm_of_mextDeriv_eq_zero`): `∇J`
+anticommutes with `J` in both slots. Along a complex line, the two derivatives of `J` that enter
+second-order identities of complex analysis then cancel. For instance they drop out of the
+Kähler identity for `d d*(f ω)` on an almost Kähler four-manifold, which then reads as on a
+Kähler surface
 (`TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
 `mextDerivₗ_codifferential_funSMulₗ_kahlerTwoForm_apply_self`). No integrability of `J` is used.
 
@@ -51,10 +52,11 @@ three times gives `S = 0`.
 * `TauCeti.apply_apply_eq_neg_of_inner_add_inner_add_inner`: the pointwise algebra.
 * `CovariantDerivative.IsMetricCompatible.hom_apply_apply_eq_neg_of_mextDeriv_eq_zero`:
   `(∇_{J a} J) (J b) = -(∇_a J) b` when the Kähler form is closed.
-* `CovariantDerivative.IsMetricCompatible.hom_apply_self_eq_neg_of_mextDeriv_eq_zero`:
-  `(∇_{J v} J) v = -J ((∇_v J) v)`.
-* `TauCeti.SmoothAlmostComplexStructure.hom_apply_apply_eq_neg_of_mextDerivₗ_kahlerTwoForm_eq_zero`:
-  the identity for the Levi-Civita connection of an almost Kähler manifold.
+* `CovariantDerivative.IsMetricCompatible.hom_apply_anticomm_of_mextDeriv_eq_zero`:
+  `(∇_{J a} J) b = -J ((∇_a J) b)`.
+* `TauCeti.SmoothAlmostComplexStructure.hom_apply_apply_eq_neg_of_mextDerivₗ_kahlerTwoForm_eq_zero`,
+  `TauCeti.SmoothAlmostComplexStructure.hom_apply_anticomm_of_mextDerivₗ_kahlerTwoForm_eq_zero`:
+  the two forms of the identity for the Levi-Civita connection of an almost Kähler manifold.
 
 ## References
 
@@ -146,10 +148,11 @@ theorem IsMetricCompatible.hom_apply_apply_eq_neg_of_mextDeriv_eq_zero
   rw [FunLike.coe_zero, Pi.zero_apply] at h
   linarith
 
-/-- **The quasi-Kähler identity along a complex line.** Under the hypotheses of
+/-- **The quasi-Kähler identity, anticommutation form.** Under the hypotheses of
 `CovariantDerivative.IsMetricCompatible.hom_apply_apply_eq_neg_of_mextDeriv_eq_zero`,
-`(∇_{J v} J) v = -J ((∇_v J) v)` for every tangent vector `v`. -/
-theorem IsMetricCompatible.hom_apply_self_eq_neg_of_mextDeriv_eq_zero
+`(∇_{J a} J) b = -J ((∇_a J) b)`: the derivative `∇J` anticommutes with `J` in its first slot, as
+it does in its second (`CovariantDerivative.hom_apply_apply_anticomm`). -/
+theorem IsMetricCompatible.hom_apply_anticomm_of_mextDeriv_eq_zero
     (hcovT : IsMetricCompatible (V := fun y : M ↦ TangentSpace I y) covT)
     (htor : covT.torsion x = 0)
     (hJ : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
@@ -159,12 +162,11 @@ theorem IsMetricCompatible.hom_apply_self_eq_neg_of_mextDeriv_eq_zero
     (hφ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 2]→L[ℝ] ℝ))
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin 2]→L[ℝ] ℝ) y (φ y)) x)
     (hφJ : ∀ᶠ y in 𝓝 x, ∀ a b, φ y ![a, b] = ⟪J y a, b⟫) (hdφ : TauCeti.mextDeriv φ x = 0)
-    (v : TangentSpace I x) :
-    covT.hom covT J x (J x v) v = -J x (covT.hom covT J x v v) := by
-  have hJJ := apply_apply_eq_neg_of_comp_eq_neg_id (hJ₂ x) v
-  have h := hcovT.hom_apply_apply_eq_neg_of_mextDeriv_eq_zero htor hJ hJ₂ hJo hφ hφJ hdφ v (J x v)
-  rw [hJJ, map_neg, neg_inj] at h
-  rw [h, hom_apply_apply_anticomm hJ hJ₂]
+    (a b : TangentSpace I x) :
+    covT.hom covT J x (J x a) b = -J x (covT.hom covT J x a b) := by
+  have h := hcovT.hom_apply_apply_eq_neg_of_mextDeriv_eq_zero htor hJ hJ₂ hJo hφ hφJ hdφ a (J x b)
+  rwa [apply_apply_eq_neg_of_comp_eq_neg_id (hJ₂ x), map_neg, neg_inj,
+    hom_apply_apply_anticomm hJ hJ₂] at h
 
 end CovariantDerivative
 
@@ -196,5 +198,17 @@ theorem hom_apply_apply_eq_neg_of_mextDerivₗ_kahlerTwoForm_eq_zero
       (J.mdifferentiableAt_toEndomorphism x) J.square_neg (hJ x)
       ((J.kahlerTwoForm hJ).mdifferentiableAt x)
       (Eventually.of_forall fun y a b ↦ kahlerTwoForm_apply_two J hJ y a b) hdω a b
+
+/-- **The quasi-Kähler identity on an almost Kähler manifold, anticommutation form.** For an
+orthogonal smooth almost complex structure `J` whose Kähler form `ω` is closed, the Levi-Civita
+derivative of `J` satisfies `(∇_{J a} J) b = -J ((∇_a J) b)`. -/
+theorem hom_apply_anticomm_of_mextDerivₗ_kahlerTwoForm_eq_zero
+    (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫)
+    (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJ) = 0) (x : M) (a b : TangentSpace I x) :
+    (leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x (J x a) b =
+      -J x ((leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x a b) := by
+  have h := J.hom_apply_apply_eq_neg_of_mextDerivₗ_kahlerTwoForm_eq_zero hJ hω x a (J x b)
+  rwa [J.apply_apply, map_neg, neg_inj,
+    hom_apply_apply_anticomm (J.mdifferentiableAt_toEndomorphism x) J.square_neg] at h
 
 end TauCeti.SmoothAlmostComplexStructure
