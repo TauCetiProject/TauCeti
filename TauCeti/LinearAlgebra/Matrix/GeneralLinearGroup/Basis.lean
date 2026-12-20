@@ -187,6 +187,11 @@ theorem columnBasis_apply (P : GL ι k) (j : ι) : columnBasis P j = P.val.col j
   rw [columnBasis, Module.Basis.map_apply, ← Module.Basis.val_toGL_basisFun_mulVec,
     MulEquiv.apply_symm_apply, Pi.basisFun_apply, Matrix.mulVec_single_one]
 
+/-- The matrix `Q` takes the columns of `P` to the columns of `Q * P`. -/
+theorem columnBasis_mul_apply (P Q : GL ι k) (j : ι) :
+    columnBasis (Q * P) j = Q.val.mulVec (columnBasis P j) := by
+  simp only [columnBasis_apply, ← Matrix.mulVec_single_one, Matrix.mulVec_mulVec, Units.val_mul]
+
 /-- The inverse matrix computes the coordinates in the basis of the columns. -/
 @[simp]
 theorem columnBasis_repr (P : GL ι k) (v : ι → k) (i : ι) :

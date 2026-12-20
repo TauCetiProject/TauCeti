@@ -51,7 +51,9 @@ theorem _root_.BialgHom.exists_eq_conjCocharacter_weightCocharacter
     ∃ (g : WithConv (coordinateHopfAlgebra k n →ₐ[k] k)) (w : Fin n → ℤ),
       l = (weightCocharacter (R := k) w).conjCocharacter g := by
   obtain ⟨P, t, h⟩ :=
-    exists_mul_map_eq_map_mul_diagGL (TauCeti.AddMonoidAlgebra.groupLikeSetSpan_eq_top k ℤ) l
+    exists_mul_map_eq_map_mul_diagGL ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv
+      (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toCoalgEquiv).2
+        (TauCeti.MonoidAlgebra.groupLikeSetSpan_eq_top k (Multiplicative ℤ))) l
   rw [← genericPoint_self] at h
   -- At `T = 1` the cocharacter has the value `1`, so the diagonal entries `t j` are powers of `T`.
   have ht (j : Fin n) : laurentEval (R := k) (1 : kˣ) (t j : LaurentPolynomial k) = 1 := by

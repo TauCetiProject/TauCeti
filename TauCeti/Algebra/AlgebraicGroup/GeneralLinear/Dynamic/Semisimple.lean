@@ -12,9 +12,8 @@ public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Conjugacy
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Submodule
-import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
-import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Semisimple representations and the dynamic parabolic subgroups of `GL_n`
@@ -54,87 +53,6 @@ namespace TauCeti.GeneralLinear
 
 universe u
 
-section Basis
-
-variable {k G V ι : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
-
-/-- For a stable subspace `W` of a semisimple representation, there is an equivariant projection
-with kernel `W`. -/
-private theorem exists_equivariant_projection (ρ : Representation k G V)
-    (hρ : ρ.IsSemisimpleRepresentation) (W : Submodule k V) (hW : ∀ g, W.map (ρ g) ≤ W) :
-    ∃ q : V →ₗ[k] V, (∀ g v, q (ρ g v) = ρ g (q v)) ∧ (∀ v ∈ W, q v = 0) ∧
-      ∀ v, v - q v ∈ W := by
-  let W' : Subrepresentation ρ := ⟨W, fun g _ hv ↦ hW g (mem_map_of_mem hv)⟩
-  obtain ⟨C, hC⟩ := hρ.exists_isCompl W'
-  have hC' : IsCompl C.toSubmodule W := Subrepresentation.isCompl_toSubmodule.2 hC.symm
-  refine ⟨C.toSubmodule.subtype ∘ₗ C.toSubmodule.projectionOnto W hC', fun g v ↦ ?_,
-    fun v hv ↦ ?_, fun v ↦ ?_⟩
-  · have h := (Subrepresentation.isIntertwiningMap_projectionOnto hC.symm).isIntertwining g v
-    exact (congrArg Subtype.val h).trans (C.coe_toRepresentation_apply g _)
-  · rw [LinearMap.comp_apply, (projectionOnto_apply_eq_zero_iff hC').2 hv, map_zero]
-  · rw [← projectionOnto_apply_eq_zero_iff hC', map_sub, LinearMap.comp_apply, subtype_apply,
-      projectionOnto_apply_left, sub_self]
-
-/-- A semisimple representation that preserves the weight filtration of a basis is graded for a
-second basis, which agrees with the first basis on the associated graded space. -/
-private theorem exists_graded_basis [Finite ι] (b : Module.Basis ι k V)
-    (w : ι → ℤ) (ρ : Representation k G V) (hρ : ρ.IsSemisimpleRepresentation)
-    (h : ∀ g i j, w i < w j → b.repr (ρ g (b j)) i = 0) :
-    ∃ b' : Module.Basis ι k V, (∀ i j, w i < w j → b.repr (b' j) i = 0) ∧
-      ∀ g i j, w i ≠ w j → b'.repr (ρ g (b' j)) i = 0 := by
-  classical
-  have := Fintype.ofFinite ι
-  -- `q m` is an equivariant projection that kills the basis vectors of weight above `m`.
-  choose q hq hq0 hqs using fun m : ℤ ↦
-    exists_equivariant_projection ρ hρ (span k (b '' {i | m < w i})) fun g ↦
-      (b.map_span_image_le_iff (ρ g)).2 fun j hj i hi ↦ h g i j ((not_lt.1 hi).trans_lt hj)
-  have hdet : b.det (fun j ↦ q (w j) (b j)) = 1 := by
-    rw [b.det_eq_prod_of_sub_smul_mem_span_image_apply_lt (fun i ↦ -w i) (c := 1) fun j ↦ ?_]
-    · simp
-    · simpa using neg_mem (hqs (w j) (b j))
-  obtain ⟨hli, hsp⟩ := b.is_basis_iff_det.2 (hdet ▸ isUnit_one)
-  let b' := Module.Basis.mk hli hsp.ge
-  have hb' (j : ι) : b' j = q (w j) (b j) := Module.Basis.mk_apply hli hsp.ge j
-  refine ⟨b', fun i j hij ↦ ?_, fun g i j hij ↦ ?_⟩
-  · have h1 := b.mem_span_image_iff_repr_eq_zero.1 (hqs (w j) (b j)) i hij.not_gt
-    have hne : i ≠ j := fun h2 ↦ hij.ne (congrArg w h2)
-    rw [map_sub, _root_.sub_apply, b.repr_self, Finsupp.single_eq_of_ne hne, zero_sub,
-      neg_eq_zero] at h1
-    rw [hb', h1]
-  · suffices hmem : ρ g (b' j) ∈ span k (b' '' {l | w l = w j}) from
-      b'.mem_span_image_iff_repr_eq_zero.1 hmem i hij
-    rw [hb', ← hq, ← b.sum_repr (ρ g (b j)), map_sum]
-    refine sum_mem fun l _ ↦ ?_
-    rw [map_smul]
-    rcases lt_trichotomy (w l) (w j) with hl | hl | hl
-    · rw [h g l j hl, zero_smul]
-      exact zero_mem _
-    · have hl' : q (w j) (b l) = b' l := by rw [hb', hl]
-      rw [hl']
-      exact smul_mem _ _ (subset_span ⟨l, hl, rfl⟩)
-    · rw [hq0 (w j) (b l) (subset_span ⟨l, hl, rfl⟩), smul_zero]
-      exact zero_mem _
-
-/-- Let `W` be a stable subspace that some vectors of the basis `b` span. If `ρ` is graded for a
-basis `b'` that induces the same subspace, then `W` has a stable complement. -/
-private theorem exists_isCompl_of_basis (b b' : Module.Basis ι k V) (s : Set ι)
-    (ρ : Representation k G V) (W : Subrepresentation ρ)
-    (hW : W.toSubmodule = span k (b '' s)) (h1 : ∀ j ∈ s, ∀ i ∉ s, b.repr (b' j) i = 0)
-    (h2 : ∀ j ∈ s, ∀ i ∉ s, b'.repr (b j) i = 0)
-    (h : ∀ g, ∀ j ∉ s, ∀ i ∈ s, b'.repr (ρ g (b' j)) i = 0) : ∃ C, IsCompl W C := by
-  have hW' : W.toSubmodule = span k (b' '' s) := by
-    refine hW.trans (le_antisymm ?_ ?_)
-    · simpa using (b'.map_span_image_le_iff LinearMap.id).2 h2
-    · simpa using (b.map_span_image_le_iff LinearMap.id).2 h1
-  let C : Subrepresentation ρ := ⟨span k (b' '' sᶜ), fun g _ hv ↦
-    (b'.map_span_image_le_iff (ρ g)).2 (fun j hj i hi ↦ h g j hj i (Set.notMem_compl_iff.1 hi))
-      (mem_map_of_mem hv)⟩
-  refine ⟨C, Subrepresentation.isCompl_toSubmodule.1 ?_⟩
-  rw [hW']
-  exact b'.linearIndependent.isCompl_span_image b'.span_eq isCompl_compl
-
-end Basis
-
 /-! ### The criterion -/
 
 section Criterion
@@ -159,11 +77,6 @@ private theorem mem_levi_iff_columnBasis (w : Fin n → ℤ) (P A : GL (Fin n) k
     MulEquiv.apply_symm_apply, Algebra.algebraMap_self, Matrix.GeneralLinearGroup.map_id,
     MonoidHom.id_apply]
 
-/-- The matrix `Q` takes the columns of `P` to the columns of `Q * P`. -/
-private theorem columnBasis_mul_apply (P Q : GL (Fin n) k) (j : Fin n) :
-    columnBasis (Q * P) j = Q.val.mulVec (columnBasis P j) := by
-  simp only [columnBasis_apply, ← Matrix.mulVec_single_one, Matrix.mulVec_mulVec, Units.val_mul]
-
 /-- **Semisimple representations are the completely reducible homomorphisms.** A homomorphism
 `ρ : G → GL_n(k)` is a semisimple representation exactly when, for each cocharacter `λ` of `GL_n`
 such that `P(λ)` contains the image of `ρ`, some Levi subgroup `Z(pλp⁻¹)` of `P(λ)` contains it. -/
@@ -176,10 +89,11 @@ theorem _root_.MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi (ρ : G
   have hσ (g : G) (v : Fin n → k) : Representation.ofGL ρ g v = (ρ g).val.mulVec v := by
     rw [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   constructor
-  · intro hs l hl
+  · intro _ l hl
     obtain ⟨g, w, rfl⟩ := l.exists_eq_conjCocharacter_weightCocharacter
     obtain ⟨P, rfl⟩ := (pointsMulEquiv (R := k) (A := k) n).symm.surjective g
-    obtain ⟨b', h1, h2⟩ := exists_graded_basis (columnBasis P) w _ hs fun g i j hij ↦ by
+    obtain ⟨b', h1, h2⟩ := (columnBasis P).exists_graded_basis_of_isSemisimpleRepresentation w
+      (Representation.ofGL ρ) fun g i j hij ↦ by
       rw [hσ]
       exact (mem_parabolic_iff_columnBasis w P _).1 (hl g) i j hij
     obtain ⟨Q, rfl⟩ := columnBasis_surjective b'
@@ -208,7 +122,7 @@ theorem _root_.MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi (ρ : G
     obtain ⟨Q, rfl⟩ := (pointsMulEquiv (R := k) (A := k) n).symm.surjective p
     have hQ := (mem_parabolic_iff_columnBasis w P _).1 hp
     have hQ' := (mem_parabolic_iff_columnBasis w P Q⁻¹).1 (by rw [map_inv]; exact inv_mem hp)
-    refine exists_isCompl_of_basis (columnBasis P) (columnBasis (Q * P)) s _ W hW
+    refine W.exists_isCompl_of_basis (columnBasis P) (columnBasis (Q * P)) s hW
       (fun j hj i hi ↦ ?_) (fun j hj i hi ↦ ?_) fun g j hj i hi ↦ ?_
     · rw [columnBasis_mul_apply]
       exact hQ i j ((hw i j).2 ⟨hj, hi⟩)
