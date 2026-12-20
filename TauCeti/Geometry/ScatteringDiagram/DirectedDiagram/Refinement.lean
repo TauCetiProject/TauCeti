@@ -19,8 +19,9 @@ nonidentity support of `D` is covered by the supports assigned to it, and these 
 pairwise disjoint relative interiors. Repeated and overlapping indexed walls of `D` are
 refined separately, and identity-labelled walls of `E` need no assignment.
 
-At every cutoff, a path admissible for both families crosses an active wall of `E` exactly
-when it crosses the wall of `D` assigned to it, at the same times. The level path products
+At every cutoff, a path admissible for both families crosses an active wall of `D` at time
+`t` exactly when it crosses one of the walls of `E` assigned to it at `t`. A segment crosses
+at most one such wall at any given time. The level path products
 agree (`DirectedDiagram.Refinement.levelPathProduct_eq`). Every path admissible for the refined
 active supports is also admissible for the coarse active supports via
 `WallComplement.wallCoverPrefunctor`, and conversely any coarse loop can be perturbed to a
