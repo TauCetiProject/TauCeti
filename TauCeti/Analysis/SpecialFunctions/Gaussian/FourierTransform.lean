@@ -51,11 +51,12 @@ covariance.
   the factor `((-i) ^ k * τ ^ k)⁻¹`.
 * `TauCeti.fourierInv_fourier_mul_gaussian`: Gaussian damping on the Fourier side is convolution
   with a Gaussian.
-* `TauCeti.integrable_cexp_neg_sum_mul_inner_sq` and `TauCeti.fourier_cexp_neg_sum_mul_inner_sq`:
-  the Gaussian `exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with complex rates `re βᵢ > 0` along an orthonormal basis `v`
-  is integrable, and its Fourier transform is `∏ᵢ (π / βᵢ) ^ (1 / 2) exp (-π² ⟪vᵢ, ξ⟫² / βᵢ)`.
-* `TauCeti.integral_cexp_neg_sum_mul_inner_sq_mul`: its pairing with a Schwartz function, moved to
-  the Fourier side.
+* `OrthonormalBasis.integrable_cexp_neg_sum_mul_inner_sq` and
+  `OrthonormalBasis.fourier_cexp_neg_sum_mul_inner_sq`: the Gaussian `exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with
+  complex rates `re βᵢ > 0` along an orthonormal basis `v` is integrable, and its Fourier transform
+  is `∏ᵢ (π / βᵢ) ^ (1 / 2) exp (-π² ⟪vᵢ, ξ⟫² / βᵢ)`.
+* `OrthonormalBasis.integral_cexp_neg_sum_mul_inner_sq_mul`: its pairing with a Schwartz function,
+  moved to the Fourier side.
 * `TauCeti.norm_pi_div_cpow_mul_cexp_le`: each one-dimensional factor
   `(π / b) ^ (1 / 2) exp (-π² y² / b)` of that transform is bounded by `(π / |im b|) ^ (1 / 2)`
   when `re b ≥ 0`, uniformly as `re b → 0`.
@@ -201,8 +202,8 @@ variable {ι : Type*} [Fintype ι]
 
 /-- The Gaussian `x ↦ exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with complex rates of positive real part along an
 orthonormal basis `v` is integrable. -/
-theorem integrable_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E) {β : ι → ℂ}
-    (hβ : ∀ i, 0 < (β i).re) :
+theorem _root_.OrthonormalBasis.integrable_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E)
+    {β : ι → ℂ} (hβ : ∀ i, 0 < (β i).re) :
     Integrable fun x : E ↦ cexp (-∑ i, β i * (⟪v i, x⟫ : ℂ) ^ 2) := by
   -- The exponent is the bilinear form `B x y = ∑ βᵢ ⟪vᵢ, x⟫ ⟪vᵢ, y⟫` on the diagonal.
   let B : E →ₗ[ℝ] E →ₗ[ℝ] ℂ := LinearMap.mk₂ ℝ (fun x y ↦ ∑ i, β i * ⟪v i, x⟫ * ⟪v i, y⟫)
@@ -231,8 +232,8 @@ theorem integrable_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E) {β
 and complex rates `βᵢ` of positive real part,
 `𝓕 (x ↦ exp (-∑ βᵢ ⟪vᵢ, x⟫²)) ξ = ∏ᵢ (π / βᵢ) ^ (1 / 2) exp (-π² ⟪vᵢ, ξ⟫² / βᵢ)`,
 with the principal branch of the square root. -/
-theorem fourier_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E) {β : ι → ℂ}
-    (hβ : ∀ i, 0 < (β i).re) (ξ : E) :
+theorem _root_.OrthonormalBasis.fourier_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E)
+    {β : ι → ℂ} (hβ : ∀ i, 0 < (β i).re) (ξ : E) :
     𝓕 (fun x : E ↦ cexp (-∑ i, β i * (⟪v i, x⟫ : ℂ) ^ 2)) ξ =
       ∏ i, (π / β i) ^ (1 / 2 : ℂ) * cexp (-π ^ 2 * (⟪v i, ξ⟫ : ℂ) ^ 2 / β i) := by
   -- Pass to the coordinates `y = v.repr x ∈ ℝ^ι`, where `⟪vᵢ, x⟫ = yᵢ`.
@@ -264,14 +265,14 @@ theorem fourier_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E) {β : 
 /-- **Pairing an anisotropic complex Gaussian with a Schwartz function.** For an orthonormal basis
 `v`, complex rates `βᵢ` of positive real part and a Schwartz function `a`,
 `∫ exp (-∑ βᵢ ⟪vᵢ, x⟫²) a(x) dx = ∫ ∏ᵢ (π / βᵢ) ^ (1 / 2) exp (-π² ⟪vᵢ, ξ⟫² / βᵢ) 𝓕 a (ξ) dξ`. -/
-theorem integral_cexp_neg_sum_mul_inner_sq_mul (v : OrthonormalBasis ι ℝ E) {β : ι → ℂ}
-    (hβ : ∀ i, 0 < (β i).re) (a : 𝓢(E, ℂ)) :
+theorem _root_.OrthonormalBasis.integral_cexp_neg_sum_mul_inner_sq_mul (v : OrthonormalBasis ι ℝ E)
+    {β : ι → ℂ} (hβ : ∀ i, 0 < (β i).re) (a : 𝓢(E, ℂ)) :
     ∫ x, cexp (-∑ i, β i * (⟪v i, x⟫ : ℂ) ^ 2) * a x =
       ∫ ξ, (∏ i, (π / β i) ^ (1 / 2 : ℂ) * cexp (-π ^ 2 * (⟪v i, ξ⟫ : ℂ) ^ 2 / β i)) *
         𝓕 (a : E → ℂ) ξ := by
-  rw [(integrable_cexp_neg_sum_mul_inner_sq v hβ).integral_mul_eq_integral_fourierInv_mul_fourier]
+  rw [(v.integrable_cexp_neg_sum_mul_inner_sq hβ).integral_mul_eq_integral_fourierInv_mul_fourier]
   congr 1 with ξ
-  rw [Real.fourierInv_eq_fourier_neg, fourier_cexp_neg_sum_mul_inner_sq v hβ]
+  rw [Real.fourierInv_eq_fourier_neg, v.fourier_cexp_neg_sum_mul_inner_sq hβ]
   simp [inner_neg_right]
 
 end Anisotropic

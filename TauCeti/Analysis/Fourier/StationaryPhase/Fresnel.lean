@@ -22,7 +22,7 @@ import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
 Let `Q` be an invertible self-adjoint operator on a finite-dimensional real inner product space `E`
 of dimension `d`, and `a` a Schwartz function. For `t > 0` the oscillatory integral with the
 quadratic phase `t ⟪Q x, x⟫ / 2` is computed exactly on the Fourier side
-(`TauCeti.integral_cexp_inner_mul_eq`):
+(`IsSelfAdjoint.integral_cexp_inner_mul_eq`):
 
 `∫ exp (i t ⟪Q x, x⟫ / 2) a(x) dx`
 `  = (2π / t)^{d/2} |det Q|^{-1/2} exp (i π sgn Q / 4) ∫ exp (-2π² i ⟪Q⁻¹ ξ, ξ⟫ / t) 𝓕 a (ξ) dξ`,
@@ -31,7 +31,7 @@ with Mathlib's Fourier transform `𝓕 a (ξ) = ∫ exp (-2π i ⟪x, ξ⟫) a(x
 `sgn Q = d - 2 ind Q`, where the index `ind Q` is the negative index `sigNeg q` of any quadratic
 form `q` with `q x = ⟪Q x, x⟫` (for instance a Hessian quadratic form, whose negative index is a
 Morse index). Since `|exp (i u) - 1| ≤ |u|` and `∫ 𝓕 a = a 0`, the identity gives the leading
-term as `t → ∞` with an explicit remainder (`TauCeti.norm_integral_cexp_inner_mul_sub_le`):
+term as `t → ∞` with an explicit remainder (`IsSelfAdjoint.norm_integral_cexp_inner_mul_sub_le`):
 
 `|∫ exp (i t ⟪Q x, x⟫ / 2) a(x) dx - (2π / t)^{d/2} |det Q|^{-1/2} exp (i π sgn Q / 4) a(0)|`
 `  ≤ (2π / t)^{d/2} |det Q|^{-1/2} (2π² ‖Q⁻¹‖ / t) ∫ ‖ξ‖² |𝓕 a (ξ)| dξ`.
@@ -44,9 +44,10 @@ which the Morse lemma reduces a general phase.
 In an orthonormal eigenbasis `v` of `Q`, with eigenvalues `μᵢ`, the phase is
 `t ⟪Q x, x⟫ / 2 = ∑ (t μᵢ / 2) ⟪vᵢ, x⟫²`. Damping it by `exp (-π ε ‖x‖²)` gives the complex
 Gaussian `exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with `βᵢ = π ε - i t μᵢ / 2`, whose Fourier transform is a product
-of one-dimensional Gaussians (`TauCeti.fourier_cexp_neg_sum_mul_inner_sq`). The pairing identity
-`∫ g a = ∫ 𝓕⁻ g · 𝓕 a` (`MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier`)
-moves the damped integral to the Fourier side (`TauCeti.integral_cexp_neg_sum_mul_inner_sq_mul`),
+of one-dimensional Gaussians (`OrthonormalBasis.fourier_cexp_neg_sum_mul_inner_sq`). The pairing
+identity `∫ g a = ∫ 𝓕⁻ g · 𝓕 a`
+(`MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier`) moves the damped
+integral to the Fourier side (`OrthonormalBasis.integral_cexp_neg_sum_mul_inner_sq_mul`),
 where every factor `(π / βᵢ)^{1/2} exp (-π² ⟪vᵢ, ξ⟫² / βᵢ)` is bounded by `(2π / (t |μᵢ|))^{1/2}`
 uniformly in `ε > 0` (`TauCeti.norm_pi_div_cpow_mul_cexp_le`). Dominated convergence on both sides
 lets `ε → 0⁺`. At `ε = 0` the principal square root of `π / βᵢ = 2π i / (t μᵢ)` is
@@ -77,35 +78,30 @@ namespace TauCeti
 
 section Fresnel
 
-/-- The Gaussian damping `exp (-π ε ∑ ⟪vᵢ, x⟫²)` disappears as `ε → 0⁺`. -/
+/-- The Gaussian damping `exp (-π ε ∑ ⟪vᵢ, x⟫²)` disappears as `ε → 0⁺`: since
+`∑ ⟪vᵢ, x⟫² = ‖x‖²`, this is Mathlib's `Real.tendsto_integral_cexp_sq_smul` at `(π ε)⁻¹`. -/
 private theorem tendsto_integral_cexp_damped_mul {n : ℕ} (v : OrthonormalBasis (Fin n) ℝ E)
     (c : Fin n → ℝ) (a : 𝓢(E, ℂ)) :
     Tendsto (fun ε : ℝ ↦ ∫ x, cexp (-∑ i, (((π * ε : ℝ) : ℂ) - c i * I) * (⟪v i, x⟫ : ℂ) ^ 2) *
         a x) (𝓝[>] 0)
       (𝓝 (∫ x, cexp (((∑ i, c i * ⟪v i, x⟫ ^ 2 : ℝ) : ℂ) * I) * a x)) := by
-  apply tendsto_integral_filter_of_dominated_convergence (fun x ↦ ‖a x‖)
-  · exact Eventually.of_forall fun ε ↦ (Continuous.aestronglyMeasurable (by fun_prop))
-  · filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-    refine Eventually.of_forall fun x ↦ ?_
-    rw [norm_mul]
-    refine mul_le_of_le_one_left (norm_nonneg _) ?_
-    rw [Complex.norm_exp, Real.exp_le_one_iff]
-    simp only [neg_re, re_sum]
-    refine neg_nonpos.mpr (Finset.sum_nonneg fun i _ ↦ ?_)
-    norm_cast
-    simp only [sub_re, ofReal_re, ofReal_im, mul_re, I_re, I_im, mul_zero, mul_one, sub_zero]
-    positivity
-  · exact a.integrable.norm
-  · refine Eventually.of_forall fun x ↦ tendsto_nhdsWithin_of_tendsto_nhds ?_
-    have hcont : Continuous fun ε : ℝ ↦
-        cexp (-∑ i, (((π * ε : ℝ) : ℂ) - c i * I) * (⟪v i, x⟫ : ℂ) ^ 2) * a x := by
-      fun_prop
-    convert hcont.tendsto 0 using 2
-    simp only [mul_zero, ofReal_zero, zero_sub, neg_mul, Finset.sum_neg_distrib, neg_neg]
+  have hf : Integrable fun x ↦ cexp (((∑ i, c i * ⟪v i, x⟫ ^ 2 : ℝ) : ℂ) * I) * a x :=
+    a.integrable.mono (Continuous.aestronglyMeasurable (by fun_prop))
+      (Eventually.of_forall fun x ↦ by rw [norm_mul, norm_exp_ofReal_mul_I, one_mul])
+  have hε : Tendsto (fun ε : ℝ ↦ (π * ε)⁻¹) (𝓝[>] 0) atTop := by
+    simpa only [mul_inv] using tendsto_inv_nhdsGT_zero.const_mul_atTop (inv_pos.mpr Real.pi_pos)
+  refine ((Real.tendsto_integral_cexp_sq_smul hf).comp hε).congr fun ε ↦ ?_
+  refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+  -- The damping `exp (-π ε ‖x‖²)` and the phase combine into one exponential.
+  have hexp : -((π * ε : ℝ) : ℂ) * ((‖x‖ : ℝ) : ℂ) ^ 2 +
+      ((∑ i, c i * ⟪v i, x⟫ ^ 2 : ℝ) : ℂ) * I =
+        -∑ i, (((π * ε : ℝ) : ℂ) - c i * I) * (⟪v i, x⟫ : ℂ) ^ 2 := by
+    rw [← ofReal_pow, ← v.sum_sq_inner_right x]
     push_cast
-    rw [Finset.sum_mul]
-    congr 2
+    rw [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, ← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
+  beta_reduce
+  rw [inv_inv, smul_eq_mul, ← mul_assoc, ← Complex.exp_add, hexp]
 
 /-- One factor of the transformed damped Gaussian is continuous in the damping parameter at
 `ε = 0`, where it becomes the factor of the undamped Fresnel integral. -/
@@ -238,7 +234,8 @@ on `E`, of dimension `d`, and `q` a quadratic form with `q x = ⟪Q x, x⟫`, so
 `sgn Q = d - 2 sigNeg q` is the signature of `Q`. For a Schwartz function `a` and `t > 0`,
 `∫ exp (i t ⟪Q x, x⟫ / 2) a(x) dx` equals
 `(2π / t)^{d/2} |det Q|^{-1/2} exp (i π sgn Q / 4) ∫ exp (-2π² i ⟪Q⁻¹ ξ, ξ⟫ / t) 𝓕 a (ξ) dξ`. -/
-theorem integral_cexp_inner_mul_eq {Q : E ≃L[ℝ] E} (hQ : IsSelfAdjoint (Q : E →L[ℝ] E))
+theorem _root_.IsSelfAdjoint.integral_cexp_inner_mul_eq {Q : E ≃L[ℝ] E}
+    (hQ : IsSelfAdjoint (Q : E →L[ℝ] E))
     {q : QuadraticForm ℝ E} (hq : ∀ x, q x = ⟪Q x, x⟫) (a : 𝓢(E, ℂ)) {t : ℝ} (ht : 0 < t) :
     ∫ x, cexp (((t * ⟪Q x, x⟫ / 2 : ℝ) : ℂ) * I) * a x =
       (((2 * π / t) ^ ((finrank ℝ E : ℝ) / 2) *
@@ -259,7 +256,7 @@ theorem integral_cexp_inner_mul_eq {Q : E ≃L[ℝ] E} (hQ : IsSelfAdjoint (Q : 
   have hlim := tendsto_nhds_unique (tendsto_integral_cexp_damped_mul v c a)
     ((tendsto_integral_prod_cpow_mul_cexp_damped v hc a).congr'
       (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦
-        (integral_cexp_neg_sum_mul_inner_sq_mul v
+        (v.integral_cexp_neg_sum_mul_inner_sq_mul
           (fun i ↦ by simpa using mul_pos Real.pi_pos hε) a).symm))
   have hdet : LinearMap.det ((Q : E →L[ℝ] E) : E →ₗ[ℝ] E) = ∏ i, μ i :=
     hS.det_eq_prod_eigenvalues rfl
@@ -268,7 +265,7 @@ theorem integral_cexp_inner_mul_eq {Q : E ≃L[ℝ] E} (hQ : IsSelfAdjoint (Q : 
   have hQ_inner (x : E) : ⟪Q x, x⟫ = ∑ i, μ i * ⟪v i, x⟫ ^ 2 :=
     ((Q : E →L[ℝ] E) : E →ₗ[ℝ] E).inner_apply_self_eq_sum_of_eigenbasis v hv x
   have hQ_symm_inner (ξ : E) : ⟪Q.symm ξ, ξ⟫ = ∑ i, (μ i)⁻¹ * ⟪v i, ξ⟫ ^ 2 :=
-    Q.toLinearEquiv.inner_symm_apply_self_eq_sum_of_eigenbasis v hv hμ ξ
+    Q.toLinearEquiv.inner_symm_apply_self_eq_sum_of_eigenbasis v hv ξ
   calc ∫ x, cexp (((t * ⟪Q x, x⟫ / 2 : ℝ) : ℂ) * I) * a x
       = ∫ x, cexp (((∑ i, c i * ⟪v i, x⟫ ^ 2 : ℝ) : ℂ) * I) * a x := by
         congr 1 with x
@@ -286,10 +283,10 @@ theorem integral_cexp_inner_mul_eq {Q : E ≃L[ℝ] E} (hQ : IsSelfAdjoint (Q : 
     _ = _ := integral_const_mul _ _
 
 /-- **The leading term of a Fresnel integral.** With `Q`, `q` and `t > 0` as in
-`TauCeti.integral_cexp_inner_mul_eq`, the integral `∫ exp (i t ⟪Q x, x⟫ / 2) a(x) dx` differs from
-`(2π / t)^{d/2} |det Q|^{-1/2} exp (i π sgn Q / 4) a(0)` by at most
+`IsSelfAdjoint.integral_cexp_inner_mul_eq`, the integral `∫ exp (i t ⟪Q x, x⟫ / 2) a(x) dx`
+differs from `(2π / t)^{d/2} |det Q|^{-1/2} exp (i π sgn Q / 4) a(0)` by at most
 `(2π / t)^{d/2} |det Q|^{-1/2} (2π² ‖Q⁻¹‖ / t) ∫ ‖ξ‖² |𝓕 a (ξ)| dξ`, which is `O(t^{-d/2-1})`. -/
-theorem norm_integral_cexp_inner_mul_sub_le {Q : E ≃L[ℝ] E}
+theorem _root_.IsSelfAdjoint.norm_integral_cexp_inner_mul_sub_le {Q : E ≃L[ℝ] E}
     (hQ : IsSelfAdjoint (Q : E →L[ℝ] E)) {q : QuadraticForm ℝ E} (hq : ∀ x, q x = ⟪Q x, x⟫)
     (a : 𝓢(E, ℂ)) {t : ℝ} (ht : 0 < t) :
     ‖(∫ x, cexp (((t * ⟪Q x, x⟫ / 2 : ℝ) : ℂ) * I) * a x) -
@@ -336,7 +333,7 @@ theorem norm_integral_cexp_inner_mul_sub_le {Q : E ≃L[ℝ] E}
   have hsub : (∫ x, cexp (((t * ⟪Q x, x⟫ / 2 : ℝ) : ℂ) * I) * a x) - (C : ℂ) * e * a 0 =
       (C : ℂ) * e * ∫ ξ, (cexp (((-(2 * π ^ 2 * ⟪Q.symm ξ, ξ⟫ / t)) : ℝ) * I) *
         𝓕 (a : E → ℂ) ξ - 𝓕 (a : E → ℂ) ξ) := by
-    rw [integral_cexp_inner_mul_eq hQ hq a ht, ← SchwartzMap.integral_fourier_eq a, ← ha,
+    rw [hQ.integral_cexp_inner_mul_eq hq a ht, ← SchwartzMap.integral_fourier_eq a, ← ha,
       ← mul_sub, ← integral_sub hint (by rw [ha]; exact (𝓕 a).integrable)]
   rw [hsub, norm_mul, norm_mul, norm_real, Real.norm_of_nonneg hC, norm_exp_ofReal_mul_I, mul_one]
   exact (mul_le_mul_of_nonneg_left hbound hC).trans_eq (mul_assoc _ _ _).symm

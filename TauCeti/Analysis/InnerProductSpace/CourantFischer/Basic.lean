@@ -127,12 +127,18 @@ theorem LinearMap.inner_apply_self_eq_sum_of_eigenbasis {F : Type*} [NormedAddCo
   simpa [w.repr_apply_apply, sq_abs] using S.re_inner_apply_self_eq_sum_of_eigenbasis w hw x
 
 /-- Diagonalization of the dual quadratic form in an orthonormal eigenbasis: if
-`S (w i) = μ i • w i` with all `μ i ≠ 0`, then `⟪S⁻¹ ξ, ξ⟫ = ∑ i, (μ i)⁻¹ * ⟪w i, ξ⟫ ^ 2`. -/
+`S (w i) = μ i • w i` for an invertible `S`, then `⟪S⁻¹ ξ, ξ⟫ = ∑ i, (μ i)⁻¹ * ⟪w i, ξ⟫ ^ 2`.
+The eigenvalues `μ i` are then automatically nonzero. -/
 theorem LinearEquiv.inner_symm_apply_self_eq_sum_of_eigenbasis {F : Type*}
     [NormedAddCommGroup F] [InnerProductSpace ℝ F] (S : F ≃ₗ[ℝ] F)
     (w : OrthonormalBasis (Fin n) ℝ F) {μ : Fin n → ℝ} (hw : ∀ i, S (w i) = μ i • w i)
-    (hμ : ∀ i, μ i ≠ 0) (ξ : F) :
+    (ξ : F) :
     ⟪S.symm ξ, ξ⟫_ℝ = ∑ i : Fin n, (μ i)⁻¹ * ⟪w i, ξ⟫_ℝ ^ 2 := by
+  -- An eigenvalue `μ i = 0` would make the unit vector `w i` lie in the kernel of `S`.
+  have hμ (i : Fin n) : μ i ≠ 0 := by
+    intro h
+    refine w.orthonormal.ne_zero i (S.injective ?_)
+    rw [hw, h, zero_smul, map_zero]
   refine (S.symm : F →ₗ[ℝ] F).inner_apply_self_eq_sum_of_eigenbasis w (fun i ↦ ?_) ξ
   apply S.injective
   simp [hw, smul_smul, inv_mul_cancel₀ (hμ i)]
