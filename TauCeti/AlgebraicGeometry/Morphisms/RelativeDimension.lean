@@ -400,7 +400,7 @@ instance RelativeDimensionLE.comp (f : X ⟶ Y) (g : Y ⟶ Z) [LocallyOfFiniteTy
 theorem topologicalKrullDim_fiber_eq_bot_of_not_mem_range (f : X ⟶ Y) {y : Y}
     (hy : y ∉ Set.range f) : topologicalKrullDim (f.fiber y) = ⊥ := by
   refine topologicalKrullDim_eq_bot_iff.mpr ((f.fiberHomeo y).toEquiv.isEmpty_congr.mpr ?_)
-  exact ⟨fun x ↦ hy ⟨x.val, Set.mem_singleton_iff.mp (Set.mem_preimage.mp x.property)⟩⟩
+  exact Set.isEmpty_coe_sort.mpr (Set.preimage_singleton_eq_empty.mpr hy)
 
 /-- The fibre of a morphism to a scheme with one point has the Krull dimension of the source. This
 holds in particular over a field. -/

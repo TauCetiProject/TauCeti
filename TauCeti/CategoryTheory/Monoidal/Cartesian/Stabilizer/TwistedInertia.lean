@@ -132,21 +132,13 @@ theorem comp_toGroup_smul {T : C} (a : T ⟶ twistedInertia G φ) :
 /-- The twisted inertia is the equalizer of the action map and of `(g, x) ↦ φ x`. Importing files do
 not see the definitions of `twistedInertia` and `incl`, so they use this isomorphism for properties
 of equalizers. -/
-noncomputable def isoEqualizer : twistedInertia G φ ≅ equalizer γ[G,X] (snd G X ≫ φ) where
-  hom := equalizer.lift (incl G φ) (by rw [incl_smul, incl_snd_assoc])
-  inv := lift G φ (equalizer.ι _ _ ≫ fst G X) (equalizer.ι _ _ ≫ snd G X) (by
-    rw [Hom.smul_def, lift_comp_fst_snd, equalizer.condition, Category.assoc])
-  hom_inv_id := by
-    rw [← cancel_mono (incl G φ), Category.assoc, lift_incl, lift_comp_fst_snd, equalizer.lift_ι,
-      Category.id_comp]
-  inv_hom_id := by
-    rw [← cancel_mono (equalizer.ι γ[G,X] (snd G X ≫ φ)), Category.assoc, equalizer.lift_ι,
-      lift_incl, lift_comp_fst_snd, Category.id_comp]
+noncomputable def isoEqualizer : twistedInertia G φ ≅ equalizer γ[G,X] (snd G X ≫ φ) :=
+  Iso.refl _
 
 @[reassoc (attr := simp)]
 theorem isoEqualizer_hom_ι :
     (isoEqualizer G φ).hom ≫ equalizer.ι γ[G,X] (snd G X ≫ φ) = incl G φ :=
-  equalizer.lift_ι _ _
+  Category.id_comp _
 
 end twistedInertia
 

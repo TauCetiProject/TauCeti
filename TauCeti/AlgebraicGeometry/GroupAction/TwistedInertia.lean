@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Dimension
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Stabilizer.TwistedInertia
 import TauCeti.AlgebraicGeometry.Fibers.TotalDimension
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
-import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # The dimension of the twisted inertia of a group action
