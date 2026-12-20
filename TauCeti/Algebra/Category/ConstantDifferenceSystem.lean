@@ -10,10 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.HorizontalLaurent
-public import TauCeti.LinearAlgebra.Matrix.Kronecker.Fin
-public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent.Reindex
-import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # The category of constant q-difference systems with Laurent morphisms
@@ -46,7 +43,7 @@ universe u
 namespace TauCeti
 
 /-- A constant `q`-difference system `σ_q Y = C Y` of finite size over a commutative ring `K`. -/
-@[ext] structure ConstantDifferenceSystem {K : Type u} [CommRing K] (q : Kˣ) where
+@[ext] structure ConstantDifferenceSystem {K : Type u} [CommSemiring K] (q : Kˣ) where
   /-- The size of the system. -/
   size : ℕ
   /-- The invertible constant coefficient matrix. -/
@@ -54,11 +51,12 @@ namespace TauCeti
 
 namespace ConstantDifferenceSystem
 
-variable {K : Type u} [CommRing K] {q : Kˣ}
 
-open Finsupp
+open Finsupp Equiv
 
 section Category
+
+variable {K : Type u} [CommSemiring K] {q : Kˣ}
 
 /-- The `K`-submodule of finitely supported Laurent intertwiners from `A` to `B`. -/
 abbrev homSubmodule (A B : ConstantDifferenceSystem q) :=
@@ -97,6 +95,12 @@ def homMk {A B : ConstantDifferenceSystem q}
 
 @[simp] theorem comp_val {A B C : ConstantDifferenceSystem q} (f : A ⟶ B) (g : B ⟶ C) :
     (f ≫ g).val = g.val.laurentMatrixMul f.val := (rfl)
+
+end Category
+
+variable {K : Type u} [CommRing K] {q : Kˣ}
+
+section Additive
 
 instance : Preadditive (ConstantDifferenceSystem q) where
   homGroup A B := (homSubmodule A B).addCommGroup
@@ -174,7 +178,7 @@ theorem eqToHom_val {A B : ConstantDifferenceSystem q} (h : A = B) :
   subst h
   simp [laurentPEquivMatrix]
 
-end Category
+end Additive
 
 section Monoidal
 
@@ -250,152 +254,62 @@ private theorem tensorHom_id_id (A B : ConstantDifferenceSystem q) :
     tensorHom (𝟙 A) (𝟙 B) = 𝟙 (tensorObj A B) :=
   hom_ext (laurentFlatten_single_one_laurentKronecker_single_one A.size B.size)
 
-private theorem laurentPEquivMatrix_finMulCommEquiv_mul (m n : ℕ) :
-    (laurentPEquivMatrix (K := K) (finMulCommEquiv : Fin (n * m) ≃ Fin (m * n))).laurentMatrixMul
-      (laurentPEquivMatrix (K := K) (finMulCommEquiv : Fin (m * n) ≃ Fin (n * m))) =
-      Finsupp.single (0 : ℤ) (1 : Matrix (Fin (m * n)) (Fin (m * n)) K) := by
-  have h := Equiv.self_trans_symm (finMulCommEquiv : Fin (m * n) ≃ Fin (n * m))
-  rw [laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix,
-    ← TauCeti.finMulCommEquiv_symm (m := m) (n := n), h, laurentPEquivMatrix_refl]
+private theorem whiskerLeft_perm (a : ℕ) {b c : ℕ} (e : Fin b ≃ Fin c) :
+    ((single 0 (1 : Matrix (Fin a) (Fin a) K)).laurentKronecker
+      (laurentPEquivMatrix e)).laurentFlatten =
+      laurentPEquivMatrix (finProdFinCongr (Equiv.refl (Fin a)) e) := by
+  simpa only [laurentPEquivMatrix_refl] using
+    laurentFlatten_laurentPEquivMatrix_laurentKronecker (K := K) (Equiv.refl (Fin a)) e
 
-private theorem triangle_aux (a b : ℕ) :
-    (laurentPEquivMatrix (K := K)
-      (finProdFinCongr (Equiv.refl (Fin a)) (finCongr (Nat.one_mul b)))).laurentMatrixMul
-      (laurentPEquivMatrix (K := K) (finCongr (Nat.mul_assoc a 1 b))) =
-      laurentPEquivMatrix (finProdFinCongr (finCongr (Nat.mul_one a)) (Equiv.refl (Fin b))) := by
-  rw [laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix]
-  refine congrArg laurentPEquivMatrix (Equiv.ext fun x ↦ ?_)
-  obtain ⟨⟨p, q⟩, rfl⟩ := finProdFinEquiv.surjective x
-  obtain ⟨⟨p', u⟩, rfl⟩ := finProdFinEquiv.surjective p
-  fin_cases u
-  have h1 : Fin.cast (Nat.one_mul b) (finProdFinEquiv ((0 : Fin 1), q)) = q := by
-    ext; simp [finProdFinEquiv_apply_val]
-  have h2 : Fin.cast (Nat.mul_one a) (finProdFinEquiv (p', (0 : Fin 1))) = p' := by
-    ext; simp [finProdFinEquiv_apply_val]
-  simp [finProdFinCongr, Equiv.trans_apply, finCongr_apply, Fin.cast_mul_assoc_finProdFinEquiv,
-    h1, h2]
+private theorem whiskerRight_perm {a b : ℕ} (e : Fin a ≃ Fin b) (c : ℕ) :
+    ((laurentPEquivMatrix e).laurentKronecker
+      (single 0 (1 : Matrix (Fin c) (Fin c) K))).laurentFlatten =
+      laurentPEquivMatrix (finProdFinCongr e (Equiv.refl (Fin c))) := by
+  simpa only [laurentPEquivMatrix_refl] using
+    laurentFlatten_laurentPEquivMatrix_laurentKronecker (K := K) e (Equiv.refl (Fin c))
 
-private theorem pentagon_aux (w x y z : ℕ) :
-    let a1 : Fin (w * x * y * z) ≃ Fin (w * (x * y) * z) :=
-      finProdFinCongr (finCongr (Nat.mul_assoc w x y)) (Equiv.refl (Fin z))
-    let a2 : Fin (w * (x * y) * z) ≃ Fin (w * (x * y * z)) :=
-      finCongr (Nat.mul_assoc w (x * y) z)
-    let a3 : Fin (w * (x * y * z)) ≃ Fin (w * (x * (y * z))) :=
-      finProdFinCongr (Equiv.refl (Fin w)) (finCongr (Nat.mul_assoc x y z))
-    ((laurentPEquivMatrix (K := K) a3).laurentMatrixMul
-      (laurentPEquivMatrix a2)).laurentMatrixMul (laurentPEquivMatrix a1) =
-      (laurentPEquivMatrix (K := K) (finCongr (Nat.mul_assoc w x (y * z)))).laurentMatrixMul
-        (laurentPEquivMatrix (finCongr (Nat.mul_assoc (w * x) y z))) := by
-  intro a1 a2 a3
-  simp only [laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix]
-  refine congrArg laurentPEquivMatrix (Equiv.ext fun t ↦ ?_)
-  obtain ⟨⟨wxy, z'⟩, rfl⟩ := finProdFinEquiv.surjective t
-  obtain ⟨⟨wx, y'⟩, rfl⟩ := finProdFinEquiv.surjective wxy
-  obtain ⟨⟨w', x'⟩, rfl⟩ := finProdFinEquiv.surjective wx
-  simp [a1, a2, a3, finProdFinCongr, Equiv.trans_apply, finCongr_apply,
-    Fin.cast_mul_assoc_finProdFinEquiv]
+private theorem comp_perm_congr {a b c d : ℕ}
+    {F F' : ℤ →₀ Matrix (Fin d) (Fin c) K} {G G' : ℤ →₀ Matrix (Fin b) (Fin a) K}
+    (e : Fin b ≃ Fin c) (hF : F = F') (hG : G = G') :
+    (F.laurentMatrixMul (laurentPEquivMatrix e)).laurentMatrixMul G =
+      (F'.laurentMatrixMul (laurentPEquivMatrix e)).laurentMatrixMul G' := by
+  rw [hF, hG]
 
-private theorem hexagon_forward_aux (x y z : ℕ) :
-    let b1 : Fin (x * y * z) ≃ Fin (y * x * z) :=
-      finProdFinCongr (finMulCommEquiv : Fin (x * y) ≃ Fin (y * x)) (Equiv.refl (Fin z))
-    let b2 : Fin (y * (x * z)) ≃ Fin (y * (z * x)) :=
-      finProdFinCongr (Equiv.refl (Fin y)) (finMulCommEquiv : Fin (x * z) ≃ Fin (z * x))
-    ((laurentPEquivMatrix (K := K) (finCongr (Nat.mul_assoc y z x))).laurentMatrixMul
-        (laurentPEquivMatrix
-          (finMulCommEquiv : Fin (x * (y * z)) ≃ Fin (y * z * x)))).laurentMatrixMul
-      (laurentPEquivMatrix (finCongr (Nat.mul_assoc x y z))) =
-      ((laurentPEquivMatrix (K := K) b2).laurentMatrixMul
-          (laurentPEquivMatrix (finCongr (Nat.mul_assoc y x z)))).laurentMatrixMul
-        (laurentPEquivMatrix b1) := by
-  intro b1 b2
-  simp only [laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix]
-  refine congrArg laurentPEquivMatrix (Equiv.ext fun t ↦ ?_)
-  obtain ⟨⟨xy, z'⟩, rfl⟩ := finProdFinEquiv.surjective t
-  obtain ⟨⟨x', y'⟩, rfl⟩ := finProdFinEquiv.surjective xy
-  simp [b1, b2, finProdFinCongr, Equiv.trans_apply, finCongr_apply,
-    Fin.cast_mul_assoc_finProdFinEquiv, Fin.finMulCommEquiv_finProdFinEquiv]
-
-private theorem hexagon_reverse_aux (x y z : ℕ) :
-    let c1 : Fin (x * (y * z)) ≃ Fin (x * (z * y)) :=
-      finProdFinCongr (Equiv.refl (Fin x)) (finMulCommEquiv : Fin (y * z) ≃ Fin (z * y))
-    let c2 : Fin (x * z * y) ≃ Fin (z * x * y) :=
-      finProdFinCongr (finMulCommEquiv : Fin (x * z) ≃ Fin (z * x)) (Equiv.refl (Fin y))
-    ((laurentPEquivMatrix (K := K) (finCongr (Nat.mul_assoc z x y)).symm).laurentMatrixMul
-        (laurentPEquivMatrix
-          (finMulCommEquiv : Fin (x * y * z) ≃ Fin (z * (x * y))))).laurentMatrixMul
-      (laurentPEquivMatrix (finCongr (Nat.mul_assoc x y z)).symm) =
-      ((laurentPEquivMatrix (K := K) c2).laurentMatrixMul
-          (laurentPEquivMatrix (finCongr (Nat.mul_assoc x z y)).symm)).laurentMatrixMul
-        (laurentPEquivMatrix c1) := by
-  intro c1 c2
-  simp only [laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix]
-  refine congrArg laurentPEquivMatrix (Equiv.ext fun t ↦ ?_)
-  obtain ⟨⟨x', yz⟩, rfl⟩ := finProdFinEquiv.surjective t
-  obtain ⟨⟨y', z'⟩, rfl⟩ := finProdFinEquiv.surjective yz
-  simp [c1, c2, finProdFinCongr, Equiv.trans_apply, finCongr_apply,
-    Fin.cast_mul_assoc_symm_finProdFinEquiv, Fin.finMulCommEquiv_finProdFinEquiv]
-
-private theorem whiskerRight_eq_tensorHom {A B : ConstantDifferenceSystem q} (f : A ⟶ B)
-    (C : ConstantDifferenceSystem q) : f ▷ C = tensorHom f (𝟙 C) := (rfl)
-
-private theorem whiskerLeft_eq_tensorHom (A : ConstantDifferenceSystem q)
-    {B C : ConstantDifferenceSystem q} (g : B ⟶ C) : A ◁ g = tensorHom (𝟙 A) g := (rfl)
-
-private theorem tensorHom_eq {A B C D : ConstantDifferenceSystem q} (f : A ⟶ B) (g : C ⟶ D) :
-    f ⊗ₘ g = tensorHom f g := (rfl)
-
-instance : MonoidalCategory (ConstantDifferenceSystem q) where
-  tensorHom_def _ _ := by
-    rw [whiskerRight_eq_tensorHom, whiskerLeft_eq_tensorHom, tensorHom_comp_eq,
-      Category.comp_id, Category.id_comp, tensorHom_eq]
-  id_tensorHom_id _ _ := by exact tensorHom_id_id _ _
-  tensorHom_comp_tensorHom _ _ _ _ := by exact tensorHom_comp_eq _ _ _ _
-  whiskerLeft_id _ _ := by exact tensorHom_id_id _ _
-  id_whiskerRight _ _ := by exact tensorHom_id_id _ _
-  associator_naturality f₁ f₂ f₃ := by
-    apply hom_ext
-    refine (laurentPEquivMatrix_laurentMatrixMul (finCongr (Nat.mul_assoc _ _ _))
-      (finCongr (Nat.mul_assoc _ _ _)) _).trans ?_
-    exact congrArg
-      (fun F ↦ F.laurentMatrixMul (laurentPEquivMatrix (finCongr (Nat.mul_assoc _ _ _))))
-      (reindex_laurentFlatten_laurentKronecker_assoc f₁.val f₂.val f₃.val)
-  leftUnitor_naturality f := by
-    apply hom_ext
-    refine (laurentPEquivMatrix_laurentMatrixMul (finCongr (Nat.one_mul _))
-      (finCongr (Nat.one_mul _)) _).trans ?_
-    exact congrArg (fun F ↦ F.laurentMatrixMul (laurentPEquivMatrix (finCongr (Nat.one_mul _))))
-      (reindex_laurentFlatten_single_one_laurentKronecker f.val)
-  rightUnitor_naturality f := by
-    apply hom_ext
-    refine (laurentPEquivMatrix_laurentMatrixMul (finCongr (Nat.mul_one _))
-      (finCongr (Nat.mul_one _)) _).trans ?_
-    exact congrArg (fun F ↦ F.laurentMatrixMul (laurentPEquivMatrix (finCongr (Nat.mul_one _))))
-      (reindex_laurentFlatten_laurentKronecker_single_one f.val)
-  triangle A B := by
-    apply hom_ext
-    have hL := laurentFlatten_laurentPEquivMatrix_laurentKronecker (K := K)
-      (Equiv.refl (Fin A.size))
-      (finCongr (Nat.one_mul B.size))
-    have hR := laurentFlatten_laurentPEquivMatrix_laurentKronecker (K := K)
-      (finCongr (Nat.mul_one A.size))
-      (Equiv.refl (Fin B.size))
-    simp only [laurentPEquivMatrix_refl] at hL hR
-    exact (congrArg (fun F ↦ F.laurentMatrixMul
-      (laurentPEquivMatrix (finCongr (Nat.mul_assoc A.size 1 B.size)))) hL).trans
-      ((triangle_aux A.size B.size).trans hR.symm)
-  pentagon W X Y Z := by
-    apply hom_ext
-    have h1 := laurentFlatten_laurentPEquivMatrix_laurentKronecker (K := K)
-      (finCongr (Nat.mul_assoc W.size X.size Y.size)) (Equiv.refl (Fin Z.size))
-    have h2 := laurentFlatten_laurentPEquivMatrix_laurentKronecker (K := K)
-      (Equiv.refl (Fin W.size))
-      (finCongr (Nat.mul_assoc X.size Y.size Z.size))
-    simp only [laurentPEquivMatrix_refl] at h1 h2
-    let hM := laurentPEquivMatrix (K := K)
-      (finCongr (Nat.mul_assoc W.size (X.size * Y.size) Z.size))
-    exact (congrArg₂ Finsupp.laurentMatrixMul
-      (congrArg (fun F ↦ F.laurentMatrixMul hM) h2) h1).trans
-      (pentagon_aux W.size X.size Y.size Z.size)
+instance : MonoidalCategory (ConstantDifferenceSystem q) :=
+  MonoidalCategory.ofTensorHom (by exact tensorHom_id_id) (by intros; rfl) (by intros; rfl)
+    (by exact fun f g h i ↦ tensorHom_comp_eq f h g i)
+    (associator_naturality := fun f₁ f₂ f₃ ↦ by
+      apply hom_ext
+      refine (laurentPEquivMatrix_laurentMatrixMul (finCongr (Nat.mul_assoc _ _ _))
+        (finCongr (Nat.mul_assoc _ _ _)) _).trans ?_
+      exact congrArg
+        (fun F ↦ F.laurentMatrixMul (laurentPEquivMatrix (finCongr (Nat.mul_assoc _ _ _))))
+        (reindex_laurentFlatten_laurentKronecker_assoc f₁.val f₂.val f₃.val))
+    (leftUnitor_naturality := fun f ↦ by
+      apply hom_ext
+      refine (laurentPEquivMatrix_laurentMatrixMul (finCongr (Nat.one_mul _))
+        (finCongr (Nat.one_mul _)) _).trans ?_
+      exact congrArg (fun F ↦ F.laurentMatrixMul (laurentPEquivMatrix (finCongr (Nat.one_mul _))))
+        (reindex_laurentFlatten_single_one_laurentKronecker f.val))
+    (rightUnitor_naturality := fun f ↦ by
+      apply hom_ext
+      refine (laurentPEquivMatrix_laurentMatrixMul (finCongr (Nat.mul_one _))
+        (finCongr (Nat.mul_one _)) _).trans ?_
+      exact congrArg (fun F ↦ F.laurentMatrixMul (laurentPEquivMatrix (finCongr (Nat.mul_one _))))
+        (reindex_laurentFlatten_laurentKronecker_single_one f.val))
+    (triangle := fun A B ↦ by
+      apply hom_ext
+      have hL := whiskerLeft_perm (K := K) A.size (finCongr (Nat.one_mul B.size))
+      have hR := whiskerRight_perm (K := K) (finCongr (Nat.mul_one A.size)) B.size
+      exact (congrArg (fun F ↦ F.laurentMatrixMul
+        (laurentPEquivMatrix (finCongr (Nat.mul_assoc A.size 1 B.size)))) hL).trans
+        ((laurentPEquivMatrix_triangle A.size B.size).trans hR.symm))
+    (pentagon := fun W X Y Z ↦ by
+      apply hom_ext
+      exact (comp_perm_congr (finCongr (Nat.mul_assoc W.size (X.size * Y.size) Z.size))
+        (whiskerLeft_perm W.size (finCongr (Nat.mul_assoc X.size Y.size Z.size)))
+        (whiskerRight_perm (finCongr (Nat.mul_assoc W.size X.size Y.size)) Z.size)).trans
+        (laurentPEquivMatrix_pentagon W.size X.size Y.size Z.size))
 
 instance : BraidedCategory (ConstantDifferenceSystem q) where
   braiding A B := reindexIso finMulCommEquiv
@@ -412,26 +326,16 @@ instance : BraidedCategory (ConstantDifferenceSystem q) where
       (reindex_laurentFlatten_laurentKronecker_comm f.val (Subtype.val (𝟙 Y)))
   hexagon_forward X Y Z := by
     apply hom_ext
-    have h1 := laurentFlatten_laurentPEquivMatrix_laurentKronecker (K := K)
-      (finMulCommEquiv : Fin (X.size * Y.size) ≃ Fin (Y.size * X.size)) (Equiv.refl (Fin Z.size))
-    have h2 := laurentFlatten_laurentPEquivMatrix_laurentKronecker (K := K)
-      (Equiv.refl (Fin Y.size))
-      (finMulCommEquiv : Fin (X.size * Z.size) ≃ Fin (Z.size * X.size))
-    simp only [laurentPEquivMatrix_refl] at h1 h2
-    let hM := laurentPEquivMatrix (K := K) (finCongr (Nat.mul_assoc Y.size X.size Z.size))
-    exact (hexagon_forward_aux X.size Y.size Z.size).trans
-      (congrArg₂ Finsupp.laurentMatrixMul (congrArg (fun F ↦ F.laurentMatrixMul hM) h2) h1).symm
+    exact (laurentPEquivMatrix_hexagon_forward X.size Y.size Z.size).trans
+      (comp_perm_congr (finCongr (Nat.mul_assoc Y.size X.size Z.size))
+        (whiskerLeft_perm Y.size (finMulCommEquiv (m := X.size) (n := Z.size)))
+        (whiskerRight_perm (finMulCommEquiv (m := X.size) (n := Y.size)) Z.size)).symm
   hexagon_reverse X Y Z := by
     apply hom_ext
-    have h1 := laurentFlatten_laurentPEquivMatrix_laurentKronecker (K := K)
-      (Equiv.refl (Fin X.size))
-      (finMulCommEquiv : Fin (Y.size * Z.size) ≃ Fin (Z.size * Y.size))
-    have h2 := laurentFlatten_laurentPEquivMatrix_laurentKronecker (K := K)
-      (finMulCommEquiv : Fin (X.size * Z.size) ≃ Fin (Z.size * X.size)) (Equiv.refl (Fin Y.size))
-    simp only [laurentPEquivMatrix_refl] at h1 h2
-    let hM := laurentPEquivMatrix (K := K) (finCongr (Nat.mul_assoc X.size Z.size Y.size)).symm
-    exact (hexagon_reverse_aux X.size Y.size Z.size).trans
-      (congrArg₂ Finsupp.laurentMatrixMul (congrArg (fun F ↦ F.laurentMatrixMul hM) h2) h1).symm
+    exact (laurentPEquivMatrix_hexagon_reverse X.size Y.size Z.size).trans
+      (comp_perm_congr (finCongr (Nat.mul_assoc X.size Z.size Y.size)).symm
+        (whiskerRight_perm (finMulCommEquiv (m := X.size) (n := Z.size)) Y.size)
+        (whiskerLeft_perm X.size (finMulCommEquiv (m := Y.size) (n := Z.size)))).symm
 
 @[simp] theorem braiding_hom_val (A B : ConstantDifferenceSystem q) :
     (β_ A B).hom.val = laurentPEquivMatrix (finMulCommEquiv : Fin (A.size * B.size) ≃ _) :=
@@ -442,29 +346,30 @@ instance : BraidedCategory (ConstantDifferenceSystem q) where
   (rfl)
 
 instance : SymmetricCategory (ConstantDifferenceSystem q) where
-  symmetry A B := by exact hom_ext (laurentPEquivMatrix_finMulCommEquiv_mul A.size B.size)
+  symmetry A B := by
+    apply (Iso.hom_comp_eq_id (β_ A B)).mpr
+    apply hom_ext
+    rw [braiding_hom_val, braiding_inv_val, TauCeti.finMulCommEquiv_symm]
 
 instance : MonoidalPreadditive (ConstantDifferenceSystem q) where
-  whiskerLeft_zero := by intros; apply hom_ext; simp [laurentFlatten]
-  zero_whiskerRight := by intros; apply hom_ext; simp [laurentFlatten]
+  whiskerLeft_zero := by intros; apply hom_ext; simp
+  zero_whiskerRight := by intros; apply hom_ext; simp
   whiskerLeft_add := by
     intros; apply hom_ext
-    simp [laurentFlatten, Finsupp.laurentKronecker_add,
-        Finsupp.mapRange_add (f := Matrix.reindex (α := K) _ _) (fun _ _ ↦ rfl)]
+    simp [Finsupp.laurentKronecker_add]
   add_whiskerRight := by
     intros; apply hom_ext
-    simp [laurentFlatten, Finsupp.add_laurentKronecker,
-        Finsupp.mapRange_add (f := Matrix.reindex (α := K) _ _) (fun _ _ ↦ rfl)]
+    simp [Finsupp.add_laurentKronecker]
 
 instance : MonoidalLinear K (ConstantDifferenceSystem q) where
   whiskerLeft_smul := by
     intros; apply hom_ext
     rw [whiskerLeft_val, smul_val, Finsupp.laurentKronecker_smul, smul_val, whiskerLeft_val]
-    ext k i j; simp [laurentFlatten]
+    exact laurentFlatten_smul _ _
   smul_whiskerRight := by
     intros; apply hom_ext
     rw [whiskerRight_val, smul_val, Finsupp.smul_laurentKronecker, smul_val, whiskerRight_val]
-    ext k i j; simp [laurentFlatten]
+    exact laurentFlatten_smul _ _
 
 end Monoidal
 

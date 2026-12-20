@@ -24,12 +24,30 @@ relabel the indices of Kronecker products, where an index is read as a pair in t
 
 public section
 
-namespace TauCeti
+namespace Equiv
 
 /-- Product of two equivalences in flattened coordinates. -/
-abbrev finProdFinCongr {m₁ m₂ n₁ n₂ : ℕ} (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
+@[expose]
+def finProdFinCongr {m₁ m₂ n₁ n₂ : ℕ} (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
     Fin (m₁ * m₂) ≃ Fin (n₁ * n₂) :=
   finProdFinEquiv.symm.trans ((e₁.prodCongr e₂).trans finProdFinEquiv)
+
+/-- The product equivalence acts componentwise on a flattened pair. -/
+@[simp] theorem finProdFinCongr_finProdFinEquiv {m₁ m₂ n₁ n₂ : ℕ}
+    (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) (i : Fin m₁) (j : Fin m₂) :
+    e₁.finProdFinCongr e₂ (finProdFinEquiv (i, j)) = finProdFinEquiv (e₁ i, e₂ j) := by
+  simp [finProdFinCongr]
+
+/-- Inverting the product equivalence inverts each component equivalence. -/
+@[simp] theorem finProdFinCongr_symm {m₁ m₂ n₁ n₂ : ℕ}
+    (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
+    (e₁.finProdFinCongr e₂).symm = e₁.symm.finProdFinCongr e₂.symm := by
+  ext i
+  simp [finProdFinCongr]
+
+end Equiv
+
+namespace TauCeti
 
 variable {m n m' n' : ℕ}
 

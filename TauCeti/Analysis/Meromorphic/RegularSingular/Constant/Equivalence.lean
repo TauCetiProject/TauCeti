@@ -77,22 +77,23 @@ def laurentHom (f : A ⟶ B) : ofConstant q A.matrix ⟶ ofConstant q B.matrix :
 
 end LaurentHom
 
+/-- Evaluate Laurent morphisms as matrices of meromorphic germs. -/
+@[expose] def laurentFunctor (q : ℂˣ) :
+    ConstantDifferenceSystem q ⥤ MatrixDifferenceSystem (rescale q).toRingEquiv.toRingHom where
+  obj A := ofConstant q A.matrix
+  map f := laurentHom f
+  map_id := laurentHom_id
+  map_comp := laurentHom_comp
+
 /-- The realization functor from constant `q`-difference systems with Laurent morphisms to the
 full subcategory of regular singular `q`-difference modules over `ℂ({z})`. -/
 -- The public map formulas identify the underlying objects with their realizations by definition.
 @[expose] def toRegularSingular (q : ℂˣ) :
-    ConstantDifferenceSystem q ⥤ (FrobeniusModuleCat.isRegularSingular q).FullSubcategory where
-  obj A := ⟨(ofConstant q A.matrix).toFrobeniusModule,
-    FrobeniusModuleCat.isRegularSingular_iff.mpr
-      (MatrixDifferenceSystem.isRegularSingular_ofConstant q A.matrix)⟩
-  map f := ObjectProperty.homMk
-    ((realization (rescale q).toRingEquiv.toRingHom).map (laurentHom f))
-  map_id A := ObjectProperty.hom_ext _ <|
-    (congrArg (realization (rescale q).toRingEquiv.toRingHom).map (laurentHom_id A)).trans
-      ((realization (rescale q).toRingEquiv.toRingHom).map_id (ofConstant q A.matrix))
-  map_comp f g := ObjectProperty.hom_ext _ <|
-    (congrArg (realization (rescale q).toRingEquiv.toRingHom).map (laurentHom_comp f g)).trans
-      ((realization (rescale q).toRingEquiv.toRingHom).map_comp (laurentHom f) (laurentHom g))
+    ConstantDifferenceSystem q ⥤ (FrobeniusModuleCat.isRegularSingular q).FullSubcategory :=
+  (FrobeniusModuleCat.isRegularSingular q).lift
+    (laurentFunctor q ⋙ realization (rescale q).toRingEquiv.toRingHom)
+    (fun A ↦ FrobeniusModuleCat.isRegularSingular_iff.mpr
+      (MatrixDifferenceSystem.isRegularSingular_ofConstant q A.matrix))
 
 theorem toRegularSingular_map {q : ℂˣ} {A B : ConstantDifferenceSystem q} (f : A ⟶ B) :
     ((toRegularSingular q).map f).hom =
@@ -122,39 +123,41 @@ instance (q : ℂˣ) : (toRegularSingular q).Additive where
       toRegularSingular_map_hom_hom_f_hom, add_val, map_add]
     exact Matrix.mulVecLin_add _ _
 
-instance (q : ℂˣ) : (toRegularSingular q).Faithful where
+instance (q : ℂˣ) : (laurentFunctor q).Faithful where
   map_injective {A B f g} h := by
-    have hf : (matrixOfLaurentCoeffs f.val).mulVecLin =
-        (matrixOfLaurentCoeffs g.val).mulVecLin := by
-      have hc := congrArg (fun φ ↦ φ.hom.hom.f.hom) h
-      rwa [toRegularSingular_map_hom_hom_f_hom, toRegularSingular_map_hom_hom_f_hom] at hc
-    have hm : matrixOfLaurentCoeffs f.val = matrixOfLaurentCoeffs g.val := by
-      exact Matrix.mulVecLin_injective hf
-    exact hom_ext (matrixOfLaurentCoeffs_injective hm)
+    change laurentHom f = laurentHom g at h
+    exact hom_ext (matrixOfLaurentCoeffs_injective
+      ((laurentHom_val f).symm.trans ((congrArg Subtype.val h).trans (laurentHom_val g))))
 
-/-- When `q` has infinite multiplicative order, `toRegularSingular q` is full. -/
-theorem full_toRegularSingular (q : ℂˣ) (hq : ¬ IsOfFinOrder q) :
-    (toRegularSingular q).Full where
+instance (q : ℂˣ) : (toRegularSingular q).Faithful := by
+  unfold toRegularSingular
+  infer_instance
+
+/-- At infinite order every horizontal matrix of germs has a Laurent representative. -/
+theorem full_laurentFunctor (q : ℂˣ) (hq : ¬ IsOfFinOrder q) :
+    (laurentFunctor q).Full where
   map_surjective {A B} g := by
-    let e := MatrixDifferenceSystem.realizationHomEquiv
-      (MatrixDifferenceSystem.ofConstant q A.matrix)
-      (MatrixDifferenceSystem.ofConstant q B.matrix)
-    let H : Matrix (Fin B.size) (Fin A.size) (meromorphicGerms ℂ 0) := (e g.hom).val
+    let H : Matrix (Fin B.size) (Fin A.size) (meromorphicGerms ℂ 0) := g.val
     have hH : H.map (rescale q) * A.matrix.val.map (algebraMap ℂ _) =
-        B.matrix.val.map (algebraMap ℂ _) * H := (e g.hom).property
+        B.matrix.val.map (algebraMap ℂ _) * H := g.property
     let F := horizontalLaurentEquiv q hq A.matrix.val A.matrix.isUnit B.matrix.val
       ⟨H, (mem_horizontalSubmodule q A.matrix.val B.matrix.val H).mpr hH⟩
     have hF := (mem_horizontalLaurentSubmodule q _ _ F.val).mp F.property
-    refine ⟨homMk F.val hF, ObjectProperty.hom_ext _ ?_⟩
-    have hmat : laurentHom (homMk (A := A) (B := B) F.val hF) = e g.hom := by
+    refine ⟨homMk F.val hF, ?_⟩
+    have hmat : laurentHom (homMk (A := A) (B := B) F.val hF) = g := by
       let eqv := horizontalLaurentEquiv q hq A.matrix.val A.matrix.isUnit B.matrix.val
       have hs := horizontalLaurentEquiv_symm_val q hq A.matrix.val A.matrix.isUnit B.matrix.val F
       exact MatrixDifferenceSystem.hom_ext <| (laurentHom_val _).trans <|
         (congrArg matrixOfLaurentCoeffs (homMk_val F.val hF)).trans <| hs.symm.trans <|
           congrArg Subtype.val (eqv.symm_apply_apply ⟨H, (mem_horizontalSubmodule q _ _ H).mpr hH⟩)
-    exact (congrArg
-      (MatrixDifferenceSystem.realization (meromorphicGerms.rescale q).toRingEquiv.toRingHom).map
-      hmat).trans (e.symm_apply_apply g.hom)
+    exact hmat
+
+/-- When `q` has infinite multiplicative order, `toRegularSingular q` is full. -/
+theorem full_toRegularSingular (q : ℂˣ) (hq : ¬ IsOfFinOrder q) :
+    (toRegularSingular q).Full := by
+  let := full_laurentFunctor q hq
+  unfold toRegularSingular
+  infer_instance
 
 /-- For `‖q‖ < 1`, `toRegularSingular q` is essentially surjective by constant reduction. -/
 theorem essSurj_toRegularSingular (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :

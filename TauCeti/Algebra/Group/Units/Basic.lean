@@ -153,6 +153,11 @@ theorem smul_mul_inv_smul {M α : Type*} [Monoid M] [Mul α] [MulAction M α]
     (c • a) * (c⁻¹ • b) = a * b := by
   rw [Units.smul_def, Units.smul_def, smul_mul_smul_comm, Units.mul_inv, one_smul]
 
+/-- The value of an integer power of a unit factors at any intermediate exponent. -/
+theorem coe_zpow_eq_mul_zpow_sub {M : Type*} [Monoid M] (u : Mˣ) (k i : ℤ) :
+    ((u ^ k : Mˣ) : M) = ((u ^ i : Mˣ) : M) * ((u ^ (k - i) : Mˣ) : M) := by
+  rw [← val_mul, ← zpow_add, show i + (k - i) = k by omega]
+
 /-- Successive scalar actions by integer powers of a unit `u` combine by adding the exponents. -/
 theorem val_zpow_smul_val_zpow_smul {M α : Type*} [Monoid M] [MulAction M α]
     (u : Mˣ) (m n : ℤ) (x : α) :

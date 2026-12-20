@@ -9,7 +9,6 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent.Basic
-public import TauCeti.LinearAlgebra.Matrix.Laurent
 import Mathlib.LinearAlgebra.Finsupp.LSum
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic

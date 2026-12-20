@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.Data.Matrix.PEquiv
-public import Mathlib.LinearAlgebra.Matrix.Module
 public import TauCeti.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.Data.Finsupp.Laurent
-import Mathlib.LinearAlgebra.Matrix.Reindex
 
 /-!
 # Matrix multiplication for finitely supported Laurent families
@@ -117,16 +114,27 @@ theorem laurentMatrixMul_smul {α : Type*} [NonUnitalNonAssocSemiring R] [Fintyp
 
 end Finsupp
 
-namespace TauCeti
+namespace Equiv
 
 open Matrix
 
 variable {K m n l : Type*}
 
 /-- The Laurent family with the matrix of the equivalence in degree zero. -/
-abbrev laurentPEquivMatrix [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
+@[expose]
+def laurentPEquivMatrix [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
     ℤ →₀ Matrix n m K :=
   Finsupp.single 0 e.symm.toPEquiv.toMatrix
+
+/-- The degree-zero coefficient is the matrix of the equivalence. -/
+@[simp] theorem laurentPEquivMatrix_apply_zero [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
+    e.laurentPEquivMatrix (K := K) 0 = e.symm.toPEquiv.toMatrix := by
+  simp [laurentPEquivMatrix]
+
+/-- The equivalence matrix family vanishes in every nonzero degree. -/
+@[simp] theorem laurentPEquivMatrix_apply_ne_zero [Zero K] [One K] [DecidableEq m] (e : m ≃ n)
+    {k : ℤ} (hk : k ≠ 0) : e.laurentPEquivMatrix (K := K) k = 0 := by
+  simp [laurentPEquivMatrix, hk]
 
 /-- The identity equivalence gives the identity matrix in degree zero. -/
 @[simp] theorem laurentPEquivMatrix_refl [Zero K] [One K] [DecidableEq m] :
@@ -134,7 +142,7 @@ abbrev laurentPEquivMatrix [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
   simp [laurentPEquivMatrix, Equiv.toPEquiv_refl]
 
 /-- Composition of Laurent families of equivalence matrices follows composition of equivalences. -/
-theorem laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix [Semiring K]
+theorem laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix [NonAssocSemiring K]
     [Fintype n] [DecidableEq m] [DecidableEq n] (e₁ : m ≃ n) (e₂ : n ≃ l) :
     (laurentPEquivMatrix (K := K) e₂).laurentMatrixMul (laurentPEquivMatrix e₁) =
       laurentPEquivMatrix (e₁.trans e₂) := by
@@ -144,7 +152,7 @@ theorem laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix [Semiring K]
   rfl
 
 /-- Multiplication by the equivalence matrix reindexes a Laurent matrix family. -/
-theorem laurentPEquivMatrix_laurentMatrixMul [Semiring K] {m₁ n₁ m₂ n₂ : Type*}
+theorem laurentPEquivMatrix_laurentMatrixMul [NonAssocSemiring K] {m₁ n₁ m₂ n₂ : Type*}
     [Fintype n₁] [Fintype m₂] [DecidableEq n₁] [DecidableEq m₁]
     (e₁ : m₁ ≃ m₂) (e₂ : n₁ ≃ n₂) (F : ℤ →₀ Matrix n₁ m₁ K) :
     (laurentPEquivMatrix (K := K) e₂).laurentMatrixMul F =
@@ -162,4 +170,4 @@ theorem laurentPEquivMatrix_laurentMatrixMul [Semiring K] {m₁ n₁ m₂ n₂ :
       zero_add, add_zero, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
     simp [Matrix.reindex_apply, Matrix.submatrix_submatrix]
 
-end TauCeti
+end Equiv

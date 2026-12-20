@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Fin
-import Mathlib.LinearAlgebra.Matrix.Reindex
+import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Reindexing finite Laurent matrix products
@@ -19,7 +19,7 @@ how flattening interacts with convolution, permutation matrices, and Kronecker p
 public noncomputable section
 
 open scoped Kronecker
-open TauCeti
+open Equiv TauCeti
 
 namespace Finsupp
 
@@ -28,11 +28,50 @@ open Matrix
 variable {K : Type*}
 
 /-- Flatten the row and column pairs of each coefficient. -/
-abbrev laurentFlatten [Zero K] {m₁ m₂ n₁ n₂ : ℕ}
+@[expose]
+def laurentFlatten [Zero K] {m₁ m₂ n₁ n₂ : ℕ}
     (F : ℤ →₀ Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K) :
     ℤ →₀ Matrix (Fin (n₁ * n₂)) (Fin (m₁ * m₂)) K :=
   F.mapRange (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by rfl)
 
+/-- The coefficient of a flattened family is the corresponding reindexed coefficient. -/
+@[simp] theorem laurentFlatten_apply [Zero K] {m₁ m₂ n₁ n₂ : ℕ}
+    (F : ℤ →₀ Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K) (k : ℤ) :
+    F.laurentFlatten k = Matrix.reindex finProdFinEquiv finProdFinEquiv (F k) := by
+  rw [laurentFlatten, mapRange_apply]
+
+/-- Flattening preserves zero. -/
+@[simp] theorem laurentFlatten_zero [Zero K] {m₁ m₂ n₁ n₂ : ℕ} :
+    (0 : ℤ →₀ Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K).laurentFlatten = 0 :=
+  mapRange_zero
+
+/-- Flattening preserves addition. -/
+@[simp] theorem laurentFlatten_add [AddZeroClass K] {m₁ m₂ n₁ n₂ : ℕ}
+    (F G : ℤ →₀ Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K) :
+    (F + G).laurentFlatten = F.laurentFlatten + G.laurentFlatten :=
+  mapRange_add (f := Matrix.reindex finProdFinEquiv finProdFinEquiv) (fun _ _ ↦ rfl) F G
+
+/-- Flattening commutes with scalar multiplication. -/
+@[simp] theorem laurentFlatten_smul {S : Type*} [Monoid S] [AddMonoid K] [DistribMulAction S K]
+    {m₁ m₂ n₁ n₂ : ℕ} (c : S) (F : ℤ →₀ Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K) :
+    (c • F).laurentFlatten = c • F.laurentFlatten :=
+  mapRange_smul c F (fun _ ↦ rfl)
+
+/-- Reindexing each coefficient commutes with Laurent matrix multiplication when the two
+factors use the same equivalence on their shared index. -/
+theorem mapRange_reindex_laurentMatrixMul [NonUnitalNonAssocSemiring K]
+    {l m n l' m' n' : Type*} [Fintype m] [Fintype m']
+    (e₁ : l ≃ l') (e₂ : m ≃ m') (e₃ : n ≃ n')
+    (F : ℤ →₀ Matrix l m K) (G : ℤ →₀ Matrix m n K) :
+    (F.laurentMatrixMul G).mapRange (Matrix.reindex e₁ e₃) (by rfl) =
+      (F.mapRange (Matrix.reindex e₁ e₂) (by rfl)).laurentMatrixMul
+        (G.mapRange (Matrix.reindex e₂ e₃) (by rfl)) := by
+  ext k i j
+  simp only [mapRange_apply, laurentMatrixMul_apply, Matrix.reindex_apply, Matrix.submatrix_apply,
+    Matrix.sum_apply, support_mapRange_of_injective _ _ (Matrix.reindex e₁ e₂).injective,
+    Matrix.submatrix_mul_equiv]
+
+/-- Flattened Laurent Kronecker products satisfy the mixed-product identity. -/
 theorem laurentFlatten_laurentMatrixMul_laurentKronecker_laurentMatrixMul [CommSemiring K]
     {m₁ m₂ n₁ n₂ l₁ l₂ : ℕ}
     (F₁ : ℤ →₀ Matrix (Fin n₁) (Fin m₁) K) (F₂ : ℤ →₀ Matrix (Fin l₁) (Fin n₁) K)
@@ -40,18 +79,8 @@ theorem laurentFlatten_laurentMatrixMul_laurentKronecker_laurentMatrixMul [CommS
     (F₂.laurentKronecker G₂).laurentFlatten.laurentMatrixMul
       (F₁.laurentKronecker G₁).laurentFlatten =
       ((F₂.laurentMatrixMul F₁).laurentKronecker (G₂.laurentMatrixMul G₁)).laurentFlatten := by
-  ext k i j
-  have hmul := congrFun (congrFun (congrArg DFunLike.coe
-    (Finsupp.laurentMatrixMul_laurentKronecker_laurentMatrixMul F₂ G₂ F₁ G₁).symm) k)
-      (finProdFinEquiv.symm i)
-  have hmul' := congrFun hmul (finProdFinEquiv.symm j)
-  rw [Finsupp.laurentMatrixMul_apply,
-    Finsupp.support_mapRange_of_injective _ _
-      (Matrix.reindex finProdFinEquiv finProdFinEquiv).injective]
-  simp only [Matrix.sum_apply, Finsupp.mapRange_apply, Matrix.reindex_apply, Matrix.submatrix_apply]
-  rw [← hmul', Finsupp.laurentMatrixMul_apply, Matrix.sum_apply]
-  refine Finset.sum_congr rfl fun d _ ↦ ?_
-  simp [Matrix.submatrix_mul_equiv]
+  unfold laurentFlatten
+  rw [← mapRange_reindex_laurentMatrixMul, laurentMatrixMul_laurentKronecker_laurentMatrixMul]
 
 theorem laurentFlatten_single_laurentKronecker_single_zero [NonUnitalNonAssocSemiring K]
     {m₁ m₂ n₁ n₂ : ℕ} (k : ℤ)
@@ -60,7 +89,7 @@ theorem laurentFlatten_single_laurentKronecker_single_zero [NonUnitalNonAssocSem
       Finsupp.single k (Matrix.reindex finProdFinEquiv finProdFinEquiv (A ⊗ₖ B)) := by
   rw [laurentFlatten, Finsupp.laurentKronecker_single_single, add_zero, Finsupp.mapRange_single]
 
-theorem reindex_laurentFlatten_laurentKronecker_assoc [Semiring K]
+theorem reindex_laurentFlatten_laurentKronecker_assoc [NonUnitalSemiring K]
     {m₁ m₂ m₃ n₁ n₂ n₃ : ℕ}
     (F₁ : ℤ →₀ Matrix (Fin n₁) (Fin m₁) K) (F₂ : ℤ →₀ Matrix (Fin n₂) (Fin m₂) K)
     (F₃ : ℤ →₀ Matrix (Fin n₃) (Fin m₃) K) :
@@ -89,7 +118,7 @@ theorem reindex_laurentFlatten_laurentKronecker_assoc [Semiring K]
         exact congrArg (Finsupp.single _)
           (Matrix.reindex_finProdFinEquiv_kronecker_assoc _ _ _).symm
 
-theorem reindex_laurentFlatten_single_one_laurentKronecker [Semiring K]
+theorem reindex_laurentFlatten_single_one_laurentKronecker [NonAssocSemiring K]
     {m n : ℕ}
     (F : ℤ →₀ Matrix (Fin n) (Fin m) K) :
     (laurentFlatten ((Finsupp.single 0 (1 : Matrix (Fin 1) (Fin 1) K)).laurentKronecker F)).mapRange
@@ -104,7 +133,7 @@ theorem reindex_laurentFlatten_single_one_laurentKronecker [Semiring K]
     simp only [Finsupp.laurentKronecker_single_single, zero_add, Finsupp.mapRange_single]
     exact congrArg (Finsupp.single k) (Matrix.reindex_finProdFinEquiv_one_kronecker M)
 
-theorem reindex_laurentFlatten_laurentKronecker_single_one [Semiring K]
+theorem reindex_laurentFlatten_laurentKronecker_single_one [NonAssocSemiring K]
     {m n : ℕ}
     (F : ℤ →₀ Matrix (Fin n) (Fin m) K) :
     (laurentFlatten (F.laurentKronecker (Finsupp.single 0 (1 : Matrix (Fin 1) (Fin 1) K)))).mapRange
@@ -119,7 +148,7 @@ theorem reindex_laurentFlatten_laurentKronecker_single_one [Semiring K]
     simp only [Finsupp.laurentKronecker_single_single, add_zero, Finsupp.mapRange_single]
     exact congrArg (Finsupp.single k) (Matrix.reindex_finProdFinEquiv_kronecker_one M)
 
-theorem reindex_laurentFlatten_laurentKronecker_comm [CommSemiring K]
+theorem reindex_laurentFlatten_laurentKronecker_comm [NonUnitalNonAssocCommSemiring K]
     {m₁ m₂ n₁ n₂ : ℕ}
     (F : ℤ →₀ Matrix (Fin n₁) (Fin m₁) K) (G : ℤ →₀ Matrix (Fin n₂) (Fin m₂) K) :
     (laurentFlatten (F.laurentKronecker G)).mapRange
@@ -141,14 +170,14 @@ theorem reindex_laurentFlatten_laurentKronecker_comm [CommSemiring K]
       simp only [Finsupp.laurentKronecker_single_single, Finsupp.mapRange_single, add_comm]
       exact congrArg (Finsupp.single _) (Matrix.reindex_finProdFinEquiv_kronecker_comm _ _)
 
-theorem laurentFlatten_laurentPEquivMatrix_laurentKronecker [Semiring K] {m₁ m₂ n₁ n₂ : ℕ}
+theorem laurentFlatten_laurentPEquivMatrix_laurentKronecker [NonAssocSemiring K] {m₁ m₂ n₁ n₂ : ℕ}
     (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
     ((laurentPEquivMatrix (K := K) e₁).laurentKronecker (laurentPEquivMatrix e₂)).laurentFlatten =
       laurentPEquivMatrix (finProdFinCongr e₁ e₂) := by
   rw [laurentPEquivMatrix, laurentPEquivMatrix, laurentPEquivMatrix,
     laurentFlatten_single_laurentKronecker_single_zero, Matrix.reindex_toPEquiv_toMatrix_kronecker]
 
-theorem laurentFlatten_single_one_laurentKronecker_single_one [Semiring K] (m n : ℕ) :
+theorem laurentFlatten_single_one_laurentKronecker_single_one [NonAssocSemiring K] (m n : ℕ) :
     laurentFlatten ((Finsupp.single (0 : ℤ) (1 : Matrix (Fin m) (Fin m) K)).laurentKronecker
       (Finsupp.single (0 : ℤ) (1 : Matrix (Fin n) (Fin n) K))) =
       Finsupp.single (0 : ℤ) (1 : Matrix (Fin (m * n)) (Fin (m * n)) K) := by
@@ -156,3 +185,88 @@ theorem laurentFlatten_single_one_laurentKronecker_single_one [Semiring K] (m n 
     Matrix.reindex_apply, Matrix.submatrix_one_equiv]
 
 end Finsupp
+
+namespace Equiv
+
+open Finsupp
+
+variable {K : Type*} [NonAssocSemiring K]
+
+theorem laurentPEquivMatrix_triangle (a b : ℕ) :
+    (laurentPEquivMatrix (K := K)
+      (finProdFinCongr (Equiv.refl (Fin a)) (finCongr (Nat.one_mul b)))).laurentMatrixMul
+      (laurentPEquivMatrix (K := K) (finCongr (Nat.mul_assoc a 1 b))) =
+      laurentPEquivMatrix (finProdFinCongr (finCongr (Nat.mul_one a)) (Equiv.refl (Fin b))) := by
+  rw [laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix]
+  refine congrArg laurentPEquivMatrix (Equiv.ext fun x ↦ ?_)
+  obtain ⟨⟨p, q⟩, rfl⟩ := finProdFinEquiv.surjective x
+  obtain ⟨⟨p', u⟩, rfl⟩ := finProdFinEquiv.surjective p
+  fin_cases u
+  have h1 : Fin.cast (Nat.one_mul b) (finProdFinEquiv ((0 : Fin 1), q)) = q := by
+    ext; simp [finProdFinEquiv_apply_val]
+  have h2 : Fin.cast (Nat.mul_one a) (finProdFinEquiv (p', (0 : Fin 1))) = p' := by
+    ext; simp [finProdFinEquiv_apply_val]
+  simp [Equiv.trans_apply, finCongr_apply, Fin.cast_mul_assoc_finProdFinEquiv,
+    h1, h2]
+
+theorem laurentPEquivMatrix_pentagon (w x y z : ℕ) :
+    let a1 : Fin (w * x * y * z) ≃ Fin (w * (x * y) * z) :=
+      finProdFinCongr (finCongr (Nat.mul_assoc w x y)) (Equiv.refl (Fin z))
+    let a2 : Fin (w * (x * y) * z) ≃ Fin (w * (x * y * z)) :=
+      finCongr (Nat.mul_assoc w (x * y) z)
+    let a3 : Fin (w * (x * y * z)) ≃ Fin (w * (x * (y * z))) :=
+      finProdFinCongr (Equiv.refl (Fin w)) (finCongr (Nat.mul_assoc x y z))
+    ((laurentPEquivMatrix (K := K) a3).laurentMatrixMul
+      (laurentPEquivMatrix a2)).laurentMatrixMul (laurentPEquivMatrix a1) =
+      (laurentPEquivMatrix (K := K) (finCongr (Nat.mul_assoc w x (y * z)))).laurentMatrixMul
+        (laurentPEquivMatrix (finCongr (Nat.mul_assoc (w * x) y z))) := by
+  intro a1 a2 a3
+  simp only [laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix]
+  refine congrArg laurentPEquivMatrix (Equiv.ext fun t ↦ ?_)
+  obtain ⟨⟨wxy, z'⟩, rfl⟩ := finProdFinEquiv.surjective t
+  obtain ⟨⟨wx, y'⟩, rfl⟩ := finProdFinEquiv.surjective wxy
+  obtain ⟨⟨w', x'⟩, rfl⟩ := finProdFinEquiv.surjective wx
+  simp [a1, a2, a3, Equiv.trans_apply, finCongr_apply,
+    Fin.cast_mul_assoc_finProdFinEquiv]
+
+theorem laurentPEquivMatrix_hexagon_forward (x y z : ℕ) :
+    let b1 : Fin (x * y * z) ≃ Fin (y * x * z) :=
+      finProdFinCongr (finMulCommEquiv : Fin (x * y) ≃ Fin (y * x)) (Equiv.refl (Fin z))
+    let b2 : Fin (y * (x * z)) ≃ Fin (y * (z * x)) :=
+      finProdFinCongr (Equiv.refl (Fin y)) (finMulCommEquiv : Fin (x * z) ≃ Fin (z * x))
+    ((laurentPEquivMatrix (K := K) (finCongr (Nat.mul_assoc y z x))).laurentMatrixMul
+        (laurentPEquivMatrix
+          (finMulCommEquiv : Fin (x * (y * z)) ≃ Fin (y * z * x)))).laurentMatrixMul
+      (laurentPEquivMatrix (finCongr (Nat.mul_assoc x y z))) =
+      ((laurentPEquivMatrix (K := K) b2).laurentMatrixMul
+          (laurentPEquivMatrix (finCongr (Nat.mul_assoc y x z)))).laurentMatrixMul
+        (laurentPEquivMatrix b1) := by
+  intro b1 b2
+  simp only [laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix]
+  refine congrArg laurentPEquivMatrix (Equiv.ext fun t ↦ ?_)
+  obtain ⟨⟨xy, z'⟩, rfl⟩ := finProdFinEquiv.surjective t
+  obtain ⟨⟨x', y'⟩, rfl⟩ := finProdFinEquiv.surjective xy
+  simp [b1, b2, Equiv.trans_apply, finCongr_apply,
+    Fin.cast_mul_assoc_finProdFinEquiv, Fin.finMulCommEquiv_finProdFinEquiv]
+
+theorem laurentPEquivMatrix_hexagon_reverse (x y z : ℕ) :
+    let c1 : Fin (x * (y * z)) ≃ Fin (x * (z * y)) :=
+      finProdFinCongr (Equiv.refl (Fin x)) (finMulCommEquiv : Fin (y * z) ≃ Fin (z * y))
+    let c2 : Fin (x * z * y) ≃ Fin (z * x * y) :=
+      finProdFinCongr (finMulCommEquiv : Fin (x * z) ≃ Fin (z * x)) (Equiv.refl (Fin y))
+    ((laurentPEquivMatrix (K := K) (finCongr (Nat.mul_assoc z x y)).symm).laurentMatrixMul
+        (laurentPEquivMatrix
+          (finMulCommEquiv : Fin (x * y * z) ≃ Fin (z * (x * y))))).laurentMatrixMul
+      (laurentPEquivMatrix (finCongr (Nat.mul_assoc x y z)).symm) =
+      ((laurentPEquivMatrix (K := K) c2).laurentMatrixMul
+          (laurentPEquivMatrix (finCongr (Nat.mul_assoc x z y)).symm)).laurentMatrixMul
+        (laurentPEquivMatrix c1) := by
+  intro c1 c2
+  simp only [laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix]
+  refine congrArg laurentPEquivMatrix (Equiv.ext fun t ↦ ?_)
+  obtain ⟨⟨x', yz⟩, rfl⟩ := finProdFinEquiv.surjective t
+  obtain ⟨⟨y', z'⟩, rfl⟩ := finProdFinEquiv.surjective yz
+  simp [c1, c2, Equiv.trans_apply, finCongr_apply,
+    Fin.cast_mul_assoc_symm_finProdFinEquiv, Fin.finMulCommEquiv_finProdFinEquiv]
+
+end Equiv
