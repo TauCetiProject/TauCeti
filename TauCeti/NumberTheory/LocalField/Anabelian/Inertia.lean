@@ -7,9 +7,10 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Anabelian.NumericalInvariants
 public import TauCeti.Topology.Algebra.Group.DerivedSeries
-public import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Intersection
+public import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Basic
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Characteristic
+import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Conjugacy
 
 /-!
 # Inertia and wild inertia from a topological group
@@ -118,18 +119,20 @@ private theorem apply_mem_inertia (e : G ≃ₜ* H) {x : G} (hx : x ∈ inertia 
       (hR.trans e.symm.topologicalAbelianizationCongr.toMulEquiv.ramificationIndex_congr)
 
 /-- Continuous isomorphisms transport abstract inertia. -/
+@[simp]
 theorem _root_.ContinuousMulEquiv.map_localAnabelian_inertia (e : G ≃ₜ* H) :
-    (inertia G).map e.toMulEquiv.toMonoidHom = inertia H := by
+    (inertia G).map (e : G ≃* H) = inertia H := by
   ext x
-  rw [Subgroup.mem_map_equiv]
+  rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv]
   exact ⟨fun h ↦ by simpa using apply_mem_inertia e h, apply_mem_inertia e.symm⟩
 
 /-- Continuous isomorphisms transport abstract wild inertia. -/
+@[simp]
 theorem _root_.ContinuousMulEquiv.map_localAnabelian_wildInertia (e : G ≃ₜ* H) :
-    (wildInertia G).map e.toMulEquiv.toMonoidHom = wildInertia H := by
+    (wildInertia G).map (e : G ≃* H) = wildInertia H := by
   let f := e.ofSubgroups _ _ e.map_localAnabelian_inertia
-  have hf : (inertia H).subtype.comp f.toMulEquiv.toMonoidHom =
-      e.toMulEquiv.toMonoidHom.comp (inertia G).subtype := by
+  have hf : (inertia H).subtype.comp (f : inertia G ≃* inertia H) =
+      ((e : G ≃* H) : G →* H).comp (inertia G).subtype := by
     ext x
     exact e.coe_ofSubgroups_apply _ x
   rw [wildInertia_def, wildInertia_def H, Subgroup.map_map, ← hf, ← Subgroup.map_map]
