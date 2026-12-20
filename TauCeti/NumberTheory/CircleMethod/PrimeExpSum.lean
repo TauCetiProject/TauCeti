@@ -172,8 +172,9 @@ theorem norm_primeExpSum_add_sub_le_of_prefix {N : ℕ} {α β E : ℝ} {c : ℂ
     exact_mod_cast Nat.sub_le N 1
   rw [hsplit]
   refine (norm_sum_range_smul_le_of_bounded_prefix hprefix).trans ?_
-  rw [hw, norm_expTwoPiI]
+  have hend : ‖w (N - 1)‖ = 1 := by simp only [hw, norm_expTwoPiI]
+  rw [hend]
   have hE0 : 0 ≤ E := (norm_nonneg _).trans (hprefix 0 (Nat.zero_le N))
-  nlinarith [mul_le_mul_of_nonneg_left hvar hE0]
+  linarith [mul_le_mul_of_nonneg_left hvar hE0]
 
 end TauCeti
