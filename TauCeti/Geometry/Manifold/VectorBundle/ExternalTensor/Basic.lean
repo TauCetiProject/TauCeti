@@ -324,9 +324,7 @@ theorem externalTensor_symm_apply_smul_tmul {p : M × N} (hp : p ∈ t.baseSet �
     (c : 𝕜) (v : F) (w : G) :
     (t.externalTensor 𝕜 t').symm p (c • ProjectiveTensor.mk (v ⊗ₜ[𝕜] w)) =
       c • (t.symm p.1 v ⊗ₜ[𝕜] t'.symm p.2 w : ExternalTensor 𝕜 V W p) := by
-  have hp' : p ∈ (t.externalTensor 𝕜 t').baseSet := by rwa [baseSet_externalTensor]
-  rw [← symmL_apply (R := 𝕜) _ hp', map_smul, symmL_apply _ hp',
-    externalTensor_symm_apply_tmul hp]
+  rw [symm_apply_smul _ (by rwa [baseSet_externalTensor]), externalTensor_symm_apply_tmul hp]
 
 variable (t t') in
 /-- Over the product of the base sets of trivializations `t` of `V` and `t'` of `W`, the local
