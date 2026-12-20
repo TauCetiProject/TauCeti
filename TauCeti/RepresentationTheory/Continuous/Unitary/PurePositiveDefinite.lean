@@ -84,7 +84,7 @@ theorem smul_inner_map_mem_positiveTypeOne (hπ : π.IsUnitary) {v : V} (hv : v 
     (hcont : Continuous fun g ↦ ⟪v, π g v⟫_𝕜) :
     (‖v‖ ^ 2)⁻¹ • (fun g ↦ ⟪v, π g v⟫_𝕜) ∈ TauCeti.positiveTypeOne 𝕜 G := by
   refine TauCeti.mem_positiveTypeOne.2 ⟨hcont.const_smul _, ?_, ?_⟩
-  · exact TauCeti.posSemidef_inv_mul_smul (hπ.posSemidef_inner_map_inv_mul v) (by positivity)
+  · exact (hπ.posSemidef_inner_map_inv_mul v).inv_mul_smul (by positivity)
   · have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
     simp [inner_self_eq_norm_sq_to_K, RCLike.real_smul_eq_coe_mul, hv']
 
@@ -236,8 +236,8 @@ theorem mem_extremePoints_positiveTypeOne [TopologicalSpace G]
   obtain ⟨-, hφ₁, hφ₁1⟩ := TauCeti.mem_positiveTypeOne.1 hφ₁'
   obtain ⟨-, hφ₂, -⟩ := TauCeti.mem_positiveTypeOne.1 hφ₂'
   -- Realize `a • φ₁ + b • φ₂` by a vector `η` of the direct sum of two GNS representations.
-  have hψ₁ := TauCeti.posSemidef_inv_mul_smul hφ₁ ha.le
-  have hψ₂ := TauCeti.posSemidef_inv_mul_smul hφ₂ hb.le
+  have hψ₁ := hφ₁.inv_mul_smul ha.le
+  have hψ₂ := hφ₂.inv_mul_smul hb.le
   set ρ := hψ₁.gnsRepresentation.withLpProd 2 hψ₂.gnsRepresentation
   set η : WithLp 2 (hψ₁.gnsSpace × hψ₂.gnsSpace) :=
     WithLp.toLp 2 (hψ₁.gnsVector 1, hψ₂.gnsVector 1)

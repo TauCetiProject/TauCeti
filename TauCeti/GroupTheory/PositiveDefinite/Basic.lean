@@ -43,7 +43,7 @@ permanence of the Haagerup property under increasing unions and finite-index ove
 * `Matrix.PosSemidef.apply_one_nonneg`, `Matrix.PosSemidef.re_apply_one_nonneg`,
   `Matrix.PosSemidef.ofReal_re_apply_one` and `Matrix.PosSemidef.eq_zero_of_apply_one_eq_zero`:
   the value at `1`.
-* `TauCeti.posSemidef_inv_mul_add` and `TauCeti.posSemidef_inv_mul_smul`: sums and nonnegative
+* `Matrix.PosSemidef.inv_mul_add` and `Matrix.PosSemidef.inv_mul_smul`: sums and nonnegative
   real multiples.
 * `Matrix.PosSemidef.comp_monoidHom`: restriction along a group homomorphism.
 * `TauCeti.posSemidef_inv_mul_of_tendsto`: pointwise limits.
@@ -95,6 +95,21 @@ theorem eq_zero_of_apply_one_eq_zero (h : φ 1 = 0) : φ = 0 :=
 
 end ApplyOne
 
+/-- Sums of positive-definite functions are positive definite. -/
+theorem inv_mul_add {φ ψ : G → 𝕜} (hφ : (of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef)
+    (hψ : (of fun g h : G ↦ ψ (g⁻¹ * h)).PosSemidef) :
+    (of fun g h : G ↦ (φ + ψ) (g⁻¹ * h)).PosSemidef := by
+  convert hφ.add hψ using 1
+  ext
+  simp
+
+/-- Nonnegative real multiples of positive-definite functions are positive definite. -/
+theorem inv_mul_smul {φ : G → 𝕜} (hφ : (of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef)
+    {a : ℝ} (ha : 0 ≤ a) : (of fun g h : G ↦ (a • φ) (g⁻¹ * h)).PosSemidef := by
+  convert hφ.smul ha using 1
+  ext
+  simp
+
 /-- The restriction of a positive-definite function on `G` along a group homomorphism `f : K →* G`
 is positive definite. In particular, the restriction to a subgroup is positive definite. -/
 theorem comp_monoidHom {φ : G → 𝕜} (hφ : (of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef)
@@ -142,21 +157,6 @@ theorem posSemidef_inv_mul_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {φ
   isClosed_setOfPred_posSemidef.mem_of_tendsto
     (tendsto_pi_nhds.mpr fun g ↦ tendsto_pi_nhds.mpr fun h ↦ hψ (g⁻¹ * h))
     (Eventually.of_forall hφ)
-
-/-- Sums of positive-definite functions are positive definite. -/
-theorem posSemidef_inv_mul_add {φ ψ : G → 𝕜} (hφ : (of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef)
-    (hψ : (of fun g h : G ↦ ψ (g⁻¹ * h)).PosSemidef) :
-    (of fun g h : G ↦ (φ + ψ) (g⁻¹ * h)).PosSemidef := by
-  convert hφ.add hψ using 1
-  ext
-  simp
-
-/-- Nonnegative real multiples of positive-definite functions are positive definite. -/
-theorem posSemidef_inv_mul_smul {φ : G → 𝕜} (hφ : (of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef)
-    {a : ℝ} (ha : 0 ≤ a) : (of fun g h : G ↦ (a • φ) (g⁻¹ * h)).PosSemidef := by
-  convert hφ.smul ha using 1
-  ext
-  simp
 
 variable {H : Subgroup G}
 

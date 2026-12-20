@@ -59,7 +59,7 @@ theorem mem_positiveTypeOne {φ : G → 𝕜} :
 theorem convex_positiveTypeOne : Convex ℝ (positiveTypeOne 𝕜 G) := by
   rintro φ ⟨hc, hp, h1⟩ ψ ⟨hc', hp', h1'⟩ a b ha hb hab
   refine ⟨(hc.const_smul a).add (hc'.const_smul b),
-    posSemidef_inv_mul_add (posSemidef_inv_mul_smul hp ha) (posSemidef_inv_mul_smul hp' hb), ?_⟩
+    (hp.inv_mul_smul ha).inv_mul_add (hp'.inv_mul_smul hb), ?_⟩
   simp [h1, h1', ← add_smul, hab]
 
 variable (𝕜 G) in
@@ -79,7 +79,7 @@ theorem mem_positiveTypeLeOne {φ : G → 𝕜} :
 theorem convex_positiveTypeLeOne : Convex ℝ (positiveTypeLeOne 𝕜 G) := by
   rintro φ ⟨hc, hp, h1⟩ ψ ⟨hc', hp', h1'⟩ a b ha hb hab
   refine ⟨(hc.const_smul a).add (hc'.const_smul b),
-    posSemidef_inv_mul_add (posSemidef_inv_mul_smul hp ha) (posSemidef_inv_mul_smul hp' hb), ?_⟩
+    (hp.inv_mul_smul ha).inv_mul_add (hp'.inv_mul_smul hb), ?_⟩
   rw [Pi.add_apply, map_add, Pi.smul_apply, Pi.smul_apply, RCLike.smul_re, RCLike.smul_re]
   nlinarith
 
@@ -136,7 +136,7 @@ theorem extremePoints_positiveTypeLeOne :
     by_contra hne
     have hlt : RCLike.re (φ 1) < 1 := lt_of_le_of_ne hle hne
     have hmem : (RCLike.re (φ 1))⁻¹ • φ ∈ positiveTypeLeOne 𝕜 G :=
-      ⟨hc.const_smul _, posSemidef_inv_mul_smul hp (inv_nonneg.2 hnn),
+      ⟨hc.const_smul _, hp.inv_mul_smul (inv_nonneg.2 hnn),
         by rw [Pi.smul_apply, RCLike.smul_re, inv_mul_cancel₀ hpos.ne']⟩
     have := hext _ hmem 0 zero_mem_positiveTypeLeOne
       ⟨RCLike.re (φ 1), 1 - RCLike.re (φ 1), hpos, by linarith, by ring,
