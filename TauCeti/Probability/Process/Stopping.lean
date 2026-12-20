@@ -15,23 +15,29 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 # Stopping times and stopped paths
 
 A stopping time remains a stopping time for a larger filtration. This transports stopping
-arguments and localizing sequences when augmenting a filtration. Finite suprema preserve
-the stopping-time property, as does gluing two stopping times along an event measurable in both
+arguments and localizing sequences when augmenting a filtration. Finite and countable suprema
+preserve the stopping-time property (`MeasureTheory.IsStoppingTime.iSup`, for any filtration), as
+does gluing two stopping times along an event measurable in both
 stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in particular, restricting a
 stopping time to an event known at that time by setting it to `⊤` outside (`piecewise_top`) yields
 a stopping time. When the filtration is trivial at a time `i`, a stopping time is at most `i`
 either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
+The event that a stopping time is finite is known at that time
+(`MeasureTheory.IsStoppingTime.measurableSet_lt_top`).
 For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
 `{τ ≤ t}` at a natural time `t` are known at time `t`
 (`MeasureTheory.IsStoppingTime.measurableSet_le_natCast`), and under a probability measure
 `P(τ > t) = 1 - P(τ ≤ t)`.
 
-Stopping preserves path continuity, right continuity at each time, and the càdlàg property globally
-(`IsCadlag.stoppedProcess`), including when the stopping time is infinite. These pathwise facts
-require no measurability or stopping-time hypothesis and let local-martingale, stochastic-integral,
-and optional-ray arguments retain the continuity, right continuity, or càdlàg regularity of stopped
-stages. On a time order with successors, the increment of the stopped process `u^τ` from `i` to
-`Order.succ i` is the increment of `u` on the event `{i < τ}`
+Stopping preserves path continuity, right continuity at each time or globally
+(`IsRightContinuous.stoppedProcess`), monotonicity (`Monotone.stoppedProcess`), and the càdlàg
+property globally (`IsCadlag.stoppedProcess`), including when the stopping time is infinite.
+Before a deterministic time `j`, stopping at `min j τ` is stopping at `τ`
+(`MeasureTheory.stoppedProcess_min_eq_stoppedProcess`). These pathwise facts require no
+measurability or stopping-time hypothesis and let local-martingale, stochastic-integral, and
+optional-ray arguments retain the continuity, right continuity, or càdlàg regularity of stopped
+stages. On a time order with successors, the increment of the stopped
+process `u^τ` from `i` to `Order.succ i` is the increment of `u` on the event `{i < τ}`
 (`MeasureTheory.stoppedProcess_succ_sub_stoppedProcess`), and the increment of the started process
 `u - u^τ` is the increment of `u` on `{τ ≤ i}`
 (`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
@@ -72,6 +78,23 @@ theorem mono_filtration {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
     {ℱ 𝒢 : Filtration ι mΩ} {τ : Ω → WithTop ι}
     (hτ : IsStoppingTime ℱ τ) (h : ℱ ≤ 𝒢) : IsStoppingTime 𝒢 τ :=
   fun t => h t _ (hτ.measurableSet_le t)
+
+/-- The supremum of a countable family of stopping times is a stopping time, for any filtration:
+`{⨆ n, τ n ≤ i}` is the countable intersection of the events `{τ n ≤ i}`. -/
+protected theorem iSup {ι Ω κ : Type*} [ConditionallyCompleteLinearOrderBot ι]
+    {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} [Countable κ] {τ : κ → Ω → WithTop ι}
+    (hτ : ∀ n, IsStoppingTime ℱ (τ n)) :
+    IsStoppingTime ℱ (fun ω ↦ ⨆ n, τ n ω) := by
+  intro i
+  simp_rw [iSup_le_iff, Set.ofPred_forall]
+  exact MeasurableSet.iInter fun n ↦ hτ n i
+
+/-- The event `{τ < ⊤}` that a stopping time is finite is known at that stopping time. -/
+protected theorem measurableSet_lt_top {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
+    MeasurableSet[hτ.measurableSpace] {ω | τ ω < ⊤} :=
+  hτ.measurable measurableSet_Iio
 
 /-- The stopping σ-algebra of the identically infinite stopping time is `⨆ t, ℱ t`. -/
 @[simp]
@@ -264,6 +287,45 @@ theorem stoppedProcess_congr {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
   · rw [stoppedProcess_eq_of_le ht, stoppedProcess_eq_of_le ht, h t ht]
   · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht), stoppedProcess_eq_of_ge (le_of_not_ge ht),
       h _ (by cases τ ω <;> simp)]
+
+/-- Before a deterministic time `j`, stopping at `min j τ` is the same as stopping at `τ`. -/
+theorem stoppedProcess_min_eq_stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+    (X : ι → Ω → E) (τ : Ω → WithTop ι) {i j : ι} (hij : i ≤ j) :
+    stoppedProcess X (fun ω ↦ min (j : WithTop ι) (τ ω)) i = stoppedProcess X τ i := by
+  ext ω
+  simp only [stoppedProcess, ← min_assoc, min_eq_left (WithTop.coe_le_coe.mpr hij)]
+
+end MeasureTheory
+
+/-- Stopping preserves monotonicity of a path, without any measurability or stopping-time
+assumption on the random time. -/
+theorem Monotone.stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] [Preorder E]
+    {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : Monotone (X · ω)) :
+    Monotone (MeasureTheory.stoppedProcess X τ · ω) := by
+  intro s t hst
+  simp only [MeasureTheory.stoppedProcess_apply]
+  exact hX (WithTop.untopA_mono ((min_le_left _ _).trans_lt (WithTop.coe_lt_top t)).ne
+    (min_le_min_right _ (WithTop.coe_le_coe.mpr hst)))
+
+/-- Stopping a process restricted to an event preserves monotonicity of a path whose values are
+ordered with `0`, as the restricted path is either the original one or identically `0`. -/
+theorem Monotone.stoppedProcess_indicator {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+    [Preorder E] [Zero E] {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω}
+    (hX : Monotone (X · ω)) (s : Set Ω) :
+    Monotone (MeasureTheory.stoppedProcess (fun t ↦ s.indicator (X t)) τ · ω) := by
+  by_cases hω : ω ∈ s
+  · simpa [MeasureTheory.stoppedProcess_indicator_comm, hω] using hX.stoppedProcess (τ := τ)
+  · simp [MeasureTheory.stoppedProcess_indicator_comm, hω, monotone_const]
+
+/-- Stopping preserves right continuity of a path, without any measurability or stopping-time
+assumption on the random time. -/
+theorem IsRightContinuous.stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace E]
+    {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : IsRightContinuous (X · ω)) :
+    IsRightContinuous (MeasureTheory.stoppedProcess X τ · ω) :=
+  fun t ↦ (hX t).stoppedProcess
+
+namespace MeasureTheory
 
 /-- At the initial time, stopping leaves any process unchanged. -/
 @[simp]

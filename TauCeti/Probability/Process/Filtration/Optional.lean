@@ -154,7 +154,12 @@ theorem measurableSet_optional_Ico_inter {σ : Ω → WithTop ι} (hσ : IsStopp
     (hτ : IsStoppingTime F τ) {A : Set Ω} (hA : MeasurableSet[hσ.measurableSpace] A) :
     MeasurableSet[F.optional]
       {p : ι × Ω | σ p.2 ≤ p.1 ∧ (p.1 : WithTop ι) < τ p.2 ∧ p.2 ∈ A} := by
-  rw [TauCeti.stochasticIco_inter_eq_sdiff]
+  have he : {p : ι × Ω | σ p.2 ≤ p.1 ∧ (p.1 : WithTop ι) < τ p.2 ∧ p.2 ∈ A} =
+      {p : ι × Ω | σ p.2 ≤ p.1 ∧ p.2 ∈ A} \ {p : ι × Ω | τ p.2 ≤ p.1} := by
+    ext p
+    simp only [mem_ofPred_eq, mem_sdiff, not_le]
+    tauto
+  rw [he]
   exact (hσ.measurableSet_optional_le_inter hA).diff hτ.measurableSet_optional_le
 
 /-- The half-open stochastic interval `[σ, τ)` is optional for any pair of stopping times. -/

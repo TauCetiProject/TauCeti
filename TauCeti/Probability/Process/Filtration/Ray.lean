@@ -78,7 +78,10 @@ theorem rayMeasurableSpace_eq_generateFrom_Ico [LinearOrder ι] (F : Filtration 
     exact MeasurableSpace.measurableSet_generateFrom ⟨σ, _, hσ, isStoppingTime_top F, rfl⟩
   · refine MeasurableSpace.generateFrom_le ?_
     rintro _ ⟨σ, τ, hσ, hτ, rfl⟩
-    rw [TauCeti.stochasticIco_eq_sdiff]
+    have he : {p : ι × Ω | σ p.2 ≤ p.1 ∧ (p.1 : WithTop ι) < τ p.2} = stochIco σ τ := by
+      ext p
+      simp
+    rw [he, stochIco_eq_diff, stochIco_top_eq, stochIco_top_eq]
     exact (F.measurableSet_rayMeasurableSpace hσ).diff (F.measurableSet_rayMeasurableSpace hτ)
 
 /-- A process on a linearly ordered time index that agrees with `Y n` on each half-open
@@ -105,9 +108,9 @@ theorem measurable_rayMeasurableSpace_of_eq_on_Ico
   have hσ (n : ℕ) : IsStoppingTime F (σ n) := (hτ n).piecewise_top (hA n)
   have hpre : Function.uncurry Z ⁻¹' U =
       ⋃ n : ℕ, ({p : ι × Ω | σ n p.2 ≤ p.1} \ {p : ι × Ω | τ (n + 1) p.2 ≤ p.1}) := by
-    simp_rw [← TauCeti.stochasticIco_eq_sdiff]
+    simp_rw [← stochIco_top_eq, ← stochIco_eq_diff]
     ext ⟨t, ω⟩
-    simp only [Set.mem_preimage, Function.uncurry_apply_pair, Set.mem_iUnion, Set.mem_ofPred_eq]
+    simp only [Set.mem_preimage, Function.uncurry_apply_pair, Set.mem_iUnion, mem_stochIco]
     constructor
     · intro hmem
       obtain ⟨n, hle, hlt⟩ := hcov t ω
