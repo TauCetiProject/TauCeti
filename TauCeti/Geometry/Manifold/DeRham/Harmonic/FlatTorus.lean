@@ -44,7 +44,10 @@ constant `a, b`, so `b₁(T²) = 2`, and on the flat circle `ℝ / ℤ` they are
 since their Hodge Laplacian vanishes by `TauCeti.FlatTorus.hodgeLaplacian_funVolumeForm`
 (`TauCeti.FlatTorus.funVolumeForm_const_mem_harmonicForms`), and each is its own harmonic
 projection (`TauCeti.FlatTorus.harmonicProjectionTop_funVolumeForm_const`), for the harmonic
-projection of `TauCeti.Geometry.Manifold.DeRham.Harmonic.TopDegree`.
+projection of `TauCeti.Geometry.Manifold.DeRham.Harmonic.TopDegree`. In the same way, in every
+dimension the constant multiples `c dxᵢ` of a coordinate one-form (`TauCeti.FlatTorus.funDx` of a
+constant function) are harmonic, by `TauCeti.FlatTorus.hodgeLaplacian_funDx`
+(`TauCeti.FlatTorus.funDx_const_mem_harmonicForms`).
 
 ## Main definitions
 
@@ -183,6 +186,16 @@ theorem harmonicProjectionTop_funVolumeForm_const (c : ℝ) :
         SmoothForm 𝓘(ℝ, ℝ^2) (FlatTorus 2) ℝ 2) =
       funVolumeForm (fun _ ↦ c) contDiff_const (fun _ ↦ rfl) :=
   coe_harmonicProjectionTop_of_mem _ _ (funVolumeForm_const_mem_harmonicForms c)
+
+/-! ### Constant coordinate one-forms -/
+
+/-- `c dxᵢ` is harmonic on the flat torus `ℝⁿ / ℤⁿ`. -/
+theorem funDx_const_mem_harmonicForms {n l : ℕ} (i : Fin n) (hl : 1 + l = n) (c : ℝ) :
+    funDx i (fun _ ↦ c) contDiff_const (fun _ ↦ rfl) ∈ harmonicForms (orientation n) hl := by
+  rw [mem_harmonicForms, hodgeLaplacian_funDx i _ _ hl contDiff_const (fun _ ↦ rfl)
+      (deriv_const' c) (deriv_const' (0 : ℝ)), neg_eq_zero,
+    funDx_eq_smul i _ _ contDiff_const (fun _ ↦ rfl) 0 fun _ ↦ (zero_mul (1 : ℝ)).symm,
+    zero_smul]
 
 end FlatTorus
 
