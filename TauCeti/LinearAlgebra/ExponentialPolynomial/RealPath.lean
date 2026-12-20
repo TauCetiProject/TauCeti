@@ -29,13 +29,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {g : GeneralLinearGroup ι ℝ} {F : Point →* Matrix ι ι ℂ}
   (hf : IsRegularMatrixFamily F) (hg : F generator = Complex.ofRealHom.mapMatrix g.val)
 
-/-- Two invertible real matrices are equal if their complexifications are equal. -/
-theorem eq_of_complexify_eq {x y : GeneralLinearGroup ι ℝ}
-    (h : Complex.ofRealHom.mapMatrix x.val = Complex.ofRealHom.mapMatrix y.val) : x = y := by
-  have hinj : Function.Injective (Complex.ofRealHom.mapMatrix (m := ι)) :=
-    Matrix.map_injective Complex.ofReal_injective
-  exact Units.ext (hinj h)
-
 /-- An invertible real matrix maps to the unit from a matrix family precisely when
 its complexification is the corresponding value of the family. -/
 theorem map_ofReal_eq_toHomUnits_iff {x : GeneralLinearGroup ι ℝ} {z : Point} :
@@ -73,13 +66,13 @@ theorem exists_real_path {p : ℝ → Point} (hp : ∀ t, IsRealPoint (p t))
       ((isRegularMatrixFamily_iff.mp hf) i j).coe_re_eq_of_isRealPoint ?_ (hp t)
     intro n
     rw [map_generator_pow_apply hg, Complex.conj_ofReal]
-  have hinj : Function.Injective (Complex.ofRealHom.mapMatrix (m := ι)) :=
-    Matrix.map_injective Complex.ofReal_injective
   have hA0 : A 0 = 1 := by
-    apply hinj
+    apply Matrix.map_injective Complex.ofReal_injective
+    change Complex.ofRealHom.mapMatrix (A 0) = Complex.ofRealHom.mapMatrix 1
     rw [he, h0, map_one, map_one]
   have hAm (s t : ℝ) : A (s + t) = A s * A t := by
-    apply hinj
+    apply Matrix.map_injective Complex.ofReal_injective
+    change Complex.ofRealHom.mapMatrix (A (s + t)) = Complex.ofRealHom.mapMatrix (A s * A t)
     rw [he, hm, map_mul, map_mul, he, he]
   have hAc : Continuous A := continuous_matrix fun i j ↦
     Complex.continuous_re.comp (hc _ ((isRegularMatrixFamily_iff.mp hf) i j))

@@ -48,9 +48,8 @@ theorem isNilpotent_sub_one_of_mapMatrix_eq_translation {F : Point →* Matrix �
     obtain ⟨p, hp⟩ := ((isRegularMatrixFamily_iff.mp hf) i j).translation_pow t
     exact ⟨p, fun n ↦ by rw [← map_pow F, hp]⟩
   obtain ⟨k, hk⟩ := h
-  have hinj : Function.Injective (Complex.ofRealHom.mapMatrix (m := ι)) :=
-    Matrix.map_injective Complex.ofReal_injective
-  refine ⟨k, hinj ?_⟩
+  refine ⟨k, Matrix.map_injective Complex.ofReal_injective ?_⟩
+  change Complex.ofRealHom.mapMatrix ((x.val - 1) ^ k) = Complex.ofRealHom.mapMatrix 0
   rw [map_pow, map_sub, hx, map_one, map_zero]
   exact hk
 

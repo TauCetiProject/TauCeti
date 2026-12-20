@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExponentialPolynomial.Split
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Positive split matrices under polynomial representations
@@ -118,8 +119,9 @@ theorem exists_basis_mulVec_eq_smul_of_polynomial_powers
   obtain ⟨u, he⟩ := exists_real_path hf ht isRealPoint_dilation
     dilation_add (fun _ h ↦ h.continuous_dilation)
   have hu : u (Multiplicative.ofAdd 1) = t := by
-    apply eq_of_complexify_eq
-    rw [he, ← ht]
+    apply GeneralLinearGroup.map_injective (f := Complex.ofRealHom) Complex.ofReal_injective
+    rw [map_ofReal_eq_toHomUnits_iff.mpr (he 1), map_ofReal_eq_toHomUnits_iff.mpr ht.symm]
+    rw [Units.ext_iff, MonoidHom.coe_toHomUnits, MonoidHom.coe_toHomUnits]
     ext i j
     obtain ⟨p, hp'⟩ := hp i j
     have hs := PositiveSamples.eval (a := fun n ↦ Function.uncurry (s ^ n).val)
