@@ -28,11 +28,11 @@ both are triangulated subcategories, by Mathlib's `CategoryTheory.Triangulated.O
 a derived category they express the vanishing of derived `Hom` complexes, since `Hom(X, Y⟦n⟧)` is
 the `n`-th cohomology of `RHom(X, Y)`.
 
-For a linear category, `TauCeti.isZero_of_forall_exists_smul_eq_zero` detects zero objects
-using scalars that act as monomorphisms and a class whose right orthogonal consists of zero objects.
-
 Both descriptions rest on `CategoryTheory.forall_shift_hom_eq_zero_iff`: every map `X⟦a⟧ ⟶ Y`
 vanishes if and only if every map `X ⟶ Y⟦b⟧` does, where `a + b = 0`.
+
+For a linear category, `TauCeti.isZero_of_forall_exists_smul_eq_zero` detects zero objects
+using scalars that act as monomorphisms and a class whose right orthogonal consists of zero objects.
 -/
 
 public section

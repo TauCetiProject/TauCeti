@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.Submonoid.Membership
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
-import Mathlib.Data.Nat.Factorization.Induction
 import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 
@@ -20,8 +19,7 @@ Let `C` be an `R`-linear triangulated category and let `r` be a scalar. The redu
 object `X` vanishes after inversion of `r` if each morphism from a shift of a weak generator to `X`
 is zero after multiplication by a power of `r`. If both conditions are true, then `X` is zero.
 
-This file proves the criterion for a set `S` of scalars in place of `r`. The set of the prime
-numbers gives the criterion with all residue characteristics and the rational part. With the cone of
+This file proves the criterion for a set `S` of scalars in place of `r`. With the cone of
 a morphism `f` in place of `X`, the criterion shows that `f` is an isomorphism.
 
 Fargues and Scholze use this argument to compare the algebra of excursion operators with the
@@ -32,8 +30,6 @@ after inversion of `ℓ` and after reduction modulo `ℓ`.
 
 * `TauCeti.isZero_iff_isZero_cone_smul_and_exists_smul_eq_zero`: the criterion for a set of scalars.
 * `TauCeti.isZero_iff_isZero_cone_smul_and_exists_pow_smul_eq_zero`: the criterion for one scalar.
-* `TauCeti.isZero_iff_isZero_cone_prime_smul_and_exists_ne_zero_natCast_smul_eq_zero`: the
-  criterion for the prime numbers.
 * `TauCeti.isIso₁_iff_isZero_cone_smul_and_exists_pow_smul_eq_zero`: the criterion for a
   morphism.
 
@@ -86,32 +82,6 @@ theorem isZero_iff_isZero_cone_smul_and_exists_pow_smul_eq_zero
     exists_exists_eq_and]
   refine and_congr_left fun _ ↦ ⟨fun H ↦ H Z g h hT, fun hZ Z' g' h' hT' ↦ ?_⟩
   exact (Triangle.isZero₃_iff_isIso₁ _ hT').mpr ((Triangle.isZero₃_iff_isIso₁ _ hT).mp hZ)
-
-omit R [Semiring R] [Linear R C] in
-/-- **Detection by the prime numbers.** An object `X` is zero if and only if its reductions modulo
-all prime numbers are zero and it vanishes rationally. -/
-theorem isZero_iff_isZero_cone_prime_smul_and_exists_ne_zero_natCast_smul_eq_zero
-    (hP : (P.shiftClosure ℤ).rightOrthogonal ≤ IsZero) {X : C} :
-    IsZero X ↔
-      (∀ p : ℕ, p.Prime → ∀ (Z : C) (g : X ⟶ Z) (h : Z ⟶ X⟦(1 : ℤ)⟧),
-        Triangle.mk ((p : ℤ) • 𝟙 X) g h ∈ distTriang C → IsZero Z) ∧
-      ∀ K, P K → ∀ (n : ℤ) (f : K⟦n⟧ ⟶ X), ∃ m : ℕ, m ≠ 0 ∧ (m : ℤ) • f = 0 := by
-  let S : Set ℤ := (Nat.cast : ℕ → ℤ) '' {p | p.Prime}
-  have hS (m : ℕ) (hm : m ≠ 0) : (m : ℤ) ∈ Submonoid.closure S := by
-    induction m using Nat.recOnMul with
-    | zero => exact absurd rfl hm
-    | one => simp
-    | prime p hp => exact Submonoid.subset_closure ⟨p, hp, rfl⟩
-    | mul a b ha hb =>
-      rw [Nat.cast_mul]
-      exact mul_mem (ha (left_ne_zero_of_mul hm)) (hb (right_ne_zero_of_mul hm))
-  have h := isZero_iff_isZero_cone_smul_and_exists_smul_eq_zero hP S (X := X)
-  refine ⟨fun hX ↦ ⟨fun p hp ↦ (h.mp hX).1 p ⟨p, hp, rfl⟩,
-    fun K _ n f ↦ ⟨1, one_ne_zero, hX.eq_of_tgt _ _⟩⟩, fun ⟨h₁, h₂⟩ ↦ h.mpr ⟨?_, fun K hK n f ↦ ?_⟩⟩
-  · rintro _ ⟨p, hp, rfl⟩
-    exact h₁ p hp
-  · obtain ⟨m, hm, hf⟩ := h₂ K hK n f
-    exact ⟨m, hS m hm, hf⟩
 
 /-- **Detection of isomorphisms.** A morphism with cone `T.obj₃` is an isomorphism if and only if
 the reduction of the cone modulo `r` is zero and the cone vanishes after inversion of `r`. -/
