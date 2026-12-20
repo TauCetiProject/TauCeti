@@ -40,17 +40,15 @@ theorem levelNetwork_cond (m : ℕ) (x y : ↥(vertices m)) :
 @[simp↓]
 theorem levelNetwork_cond_self (m : ℕ) (x : ↥(vertices m)) :
     (levelNetwork m).cond x x = 0 := by
-  rw [levelNetwork_cond, ite_eq_right]
-  exact fun h ↦ not_isDiag_of_mem_edges h (Sym2.mk_isDiag_iff.mpr rfl)
+  simp
 
 /-- Renormalisation preserves the underlying level graph. -/
 @[simp]
 theorem levelNetwork_graph (m : ℕ) : (levelNetwork m).graph = levelGraph m := by
-  ext x y
-  rw [ElectricalNetwork.graph_adj, levelNetwork_cond]
-  split_ifs with h
-  · exact iff_of_true ⟨(levelGraph_adj.mpr h).ne, by positivity⟩ (levelGraph_adj.mpr h)
-  · simp [h]
+  unfold levelNetwork
+  rw [ElectricalNetwork.graph_reweight_of_pos, SimpleGraph.graph_unitNetwork]
+  intro e _
+  positivity
 
 /-- Every level network is connected. -/
 theorem connected_levelNetwork (m : ℕ) : (levelNetwork m).graph.Connected := by

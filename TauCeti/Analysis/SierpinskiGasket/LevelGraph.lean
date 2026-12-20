@@ -196,11 +196,16 @@ theorem not_isDiag_of_mem_edges {m : ℕ} {e : Sym2 Plane} (he : e ∈ edges m) 
     obtain ⟨i, e, he₀, rfl⟩ := mem_edges_succ.mp he
     exact fun h ↦ ih he₀ ((Sym2.isDiag_map (cellMap_injective i)).mp h)
 
+/-- A point paired with itself is never a level edge. -/
+@[simp]
+theorem mk_self_notMem_edges (m : ℕ) (x : Plane) : s(x, x) ∉ edges m :=
+  fun h ↦ not_isDiag_of_mem_edges h (Sym2.mk_isDiag_iff.mpr rfl)
+
 /-- The simple graph on the actual vertices of level `m`, with the sides of cells as edges. -/
 def levelGraph (m : ℕ) : SimpleGraph ↥(vertices m) where
   Adj x y := s(x.val, y.val) ∈ edges m
   symm := ⟨fun x y h ↦ by rwa [Sym2.eq_swap]⟩
-  loopless := ⟨fun _ h ↦ not_isDiag_of_mem_edges h (Sym2.mk_isDiag_iff.mpr rfl)⟩
+  loopless := ⟨fun x ↦ mk_self_notMem_edges m x.val⟩
 
 @[simp]
 theorem levelGraph_adj {m : ℕ} {x y : ↥(vertices m)} :
