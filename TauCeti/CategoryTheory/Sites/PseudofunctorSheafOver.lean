@@ -119,7 +119,9 @@ lemma pseudofunctorOver.toDescentData_comm_of_app {ι : Type*} {S : C} {X : ι �
         ((J.pseudofunctorOver A).map f₂.op.toLoc).toFunctor.map (e i₂) := by
   apply ObjectProperty.hom_ext
   ext W : 2
-  -- Unfold the slice pseudofunctor to recognize composition in the sheaf category.
+  -- The composites live in the fibre of `J.pseudofunctorOver A` at `op Y`. Only after
+  -- unfolding this fibre to `Sheaf (J.over Y) A` does `comp_hom` match, so `simp only`
+  -- leaves both composites intact. Use `erw` to unfold through the fibre.
   erw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
     NatTrans.comp_app, NatTrans.comp_app,
     pseudofunctorOver_toDescentData_obj_hom_hom_app f _ q f₁ f₂ hf₁ hf₂ W.unop]

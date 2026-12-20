@@ -87,6 +87,10 @@ def toDescentDataCompSheafComposeDescentDataIso :
       sheafCompose (J.over S) F ⋙ (J.pseudofunctorOver B).toDescentData f :=
   NatIso.ofComponents (fun M ↦ DescentData.isoMk (fun i ↦ Iso.refl _)
     (fun Y q i₁ i₂ f₁ f₂ hf₁ hf₂ ↦ by
+      -- At implicit transparency the source of `sheafCompose (J.over S) F` does not match
+      -- the fibre of `J.pseudofunctorOver A` at `op S`, so even after reducing `Iso.refl_hom`
+      -- neither `rw` nor `simp only` matches `Functor.map_id`. Cancel the identities by
+      -- transitivity, then compare the two component formulas under `F.map`.
       refine ((congrArg (· ≫ _) (Functor.map_id _ _)).trans (Category.id_comp _)).trans ?_
       refine Eq.trans ?_ ((congrArg (_ ≫ ·) (Functor.map_id _ _)).trans (Category.comp_id _)).symm
       apply ObjectProperty.hom_ext
