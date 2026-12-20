@@ -45,9 +45,11 @@ of a unit model spinor on Taubes's canonical line is a smooth unit section
 
 Taubes's identity `D_{A₀} u₀ = 0` where the Kähler form is closed is proved pointwise for the
 connection adapted to `u₀` in
-`TauCeti.SeibergWitten.diracOperator_unitSectionConnection_self_eq_zero`.
-Its instantiation on the spinor bundle `W⁺ ⊕ W⁻`, for `A` the `Spinᶜ` connection form of the
-Levi-Civita connection (`TauCeti.SpinCStructure.connectionForm`), is not made here.
+`TauCeti.SeibergWitten.diracOperator_unitSectionConnection_self_eq_zero`, and for the chiral Dirac
+operator of the `Spinᶜ` connection of a metric connection on the tangent bundle and a circle
+connection on the determinant line (`TauCeti.SpinCStructure.halfSpinorDiracOperator`) in
+`TauCeti.OrthonormalFrameBundle.`
+`halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero`.
 
 ## Main results
 

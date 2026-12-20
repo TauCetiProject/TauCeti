@@ -36,7 +36,11 @@ Levi-Civita connection. Taubes's canonical spinor is a unit section `u₀` of th
 
 for the Dirac operator `D_{A₀} = ∑ₖ c(eₖ) ∇'_{eₖ}` (`CovariantDerivative.diracOperator`), as a
 statement about actual covariant derivatives of sections of `V` and of `TX`
-(`TauCeti.SeibergWitten.diracOperator_unitSectionConnection_self_eq_zero`). The pointwise algebra
+(`TauCeti.SeibergWitten.diracOperator_unitSectionConnection_self_eq_zero`). The identity is
+stated for a Clifford multiplication `c : TX → Hom(V, V')` into a second bundle `V'`, so that it
+covers both a single Clifford module bundle (`V' = V`) and the chiral Dirac operator
+`D⁺ : Γ(W⁺) → Γ(W⁻)`; only the Leibniz rule of `c` for connections on `V` and `V'` is used. The
+pointwise algebra
 is `TauCeti.SeibergWitten.sum_ι_apply_eq_zero_of_twoVectorAlternatingSum_eq_zero`, which takes the
 derivatives of `u₀` and of `ω` as data; here they are produced from the bundle data.
 
@@ -110,15 +114,20 @@ derivative `∇''(α u) = (dα + i b α) u + α ∇'u` has squared Hilbert–Sch
 `2 n |dα + i b α|² + 2 n |∇'u|² |α|²`
 (`TauCeti.SeibergWitten.innerCovariantDerivative_smul_add_smul_le`).
 
-The construction of the spinor bundle, of `u₀` and of the spin connection of `A₀` of an actual
-`Spinᶜ` structure is not done here: the statements are for an abstract Clifford module bundle with
-a unit section on its canonical line, as in
+The statements are for an abstract Clifford module bundle with a unit section on its canonical
+line, as in
 `TauCeti.SeibergWitten.roughLaplacian_add_smul_add_smul_add_eq_zero_of_diracOperator_eq_zero`.
+For the canonical `Spinᶜ` structure of an almost Hermitian four-manifold, with its spinor bundles,
+canonical spinor and `Spinᶜ` connections, Taubes's identity is
+`TauCeti.OrthonormalFrameBundle.`
+`halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero`
+(in `TauCeti.Analysis.PDE.SeibergWitten.Bundle.CanonicalDirac`).
 
 ## Main results
 
 * `TauCeti.SeibergWitten.diracOperator_unitSectionConnection_self_eq_zero`: `D_{A₀} u₀ = 0` at a
-  point where `dω = 0`, for the connection adapted to a unit section `u₀` of the canonical line.
+  point where `dω = 0`, for the connection adapted to a unit section `u₀` of the canonical line
+  and a Clifford multiplication `c : TX → Hom(V, V')`.
 * `TauCeti.SeibergWitten.two_mul_norm_eq_norm_diracOperator_of_diracOperator_add_eq_zero`: the
   projected Dirac equation `2 ‖∂bar_b α‖ = ‖D β‖` for a solution `α u₀ + β` of the Dirac equation,
   where `D_{A₀} u₀ = 0`.
@@ -179,32 +188,46 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
   {cov : _root_.CovariantDerivative I F V}
   {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x} {J : Π x : M, V x →L[ℝ] V x}
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+  [∀ x, NormedAddCommGroup (V' x)] [∀ x, NormedSpace ℝ (V' x)]
+  [FiberBundle F' V'] [VectorBundle ℝ F' V'] [ContMDiffVectorBundle 1 F' V' I]
+  {cov' : _root_.CovariantDerivative I F' V'}
+  {c' : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V' x} {J' : Π x : M, V' x →L[ℝ] V' x}
 
-/-- **The derivative of the canonical-line identity.** If `c(J v) u = J c(v) u` near `x`, for a
-connection compatible with `c` and the connection on `TM`, with `J` parallel at `x`, then at `x`
-`c((∇_w J) a) u + c(J a) ∇_w u = J c(a) ∇_w u`. -/
+omit [FiniteDimensional ℝ F] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I] in
+/-- **The derivative of the canonical-line identity.** Let `c' : TM → Hom(V, V')` be a Clifford
+multiplication satisfying the Leibniz rule `∇'_w (c'(Y) s) = c'(∇ᵀ_w Y) s + c'(Y) ∇_w s` for
+connections `∇` on `V`, `∇'` on `V'` and `∇ᵀ` on `TM`, and let `J'` be parallel for `∇'` at `x`.
+If `c'(J v) u = J' c'(v) u` near `x`, then at `x`
+`c'((∇ᵀ_w J) a) u + c'(J a) ∇_w u = J' c'(a) ∇_w u`. -/
 private theorem apply_hom_apply_add_apply_eq
-    (hcomp : cov.IsCliffordCompatibleAt covT c x)
+    (hcomp : ∀ ⦃Y : Π y : M, TangentSpace I y⦄ ⦃s : Π y : M, V y⦄, MDiffAt (T% Y) x →
+      MDiffAt (T% s) x → ∀ w : TangentSpace I x,
+        cov' (fun y ↦ c' y (Y y) (s y)) x w = c' x (covT Y x w) (s x) + c' x (Y x) (cov s x w))
     (hcd : ∀ {Y : Π y : M, TangentSpace I y} {s : Π y : M, V y}, MDiffAt (T% Y) x →
-      MDiffAt (T% s) x → MDiffAt (T% (fun y ↦ c y (Y y) (s y))) x)
-    (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)) x)
-    (hJpar : cov.hom cov J x = 0)
+      MDiffAt (T% s) x → MDiffAt (T% (fun y ↦ c' y (Y y) (s y))) x)
+    (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F' →L[ℝ] F') (E := fun z ↦ V' z →L[ℝ] V' z) y
+      (J' y)) x)
+    (hJpar : cov'.hom cov' J' x = 0)
     (hJT : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z) y (JT y)) x)
     {u : Π y : M, V y} (hu : MDiffAt (T% u) x)
-    (hcan : ∀ᶠ y in 𝓝 x, ∀ v, c y (JT y v) (u y) = J y (c y v (u y))) (w a : TangentSpace I x) :
-    c x (covT.hom covT JT x w a) (u x) + c x (JT x a) (cov u x w) = J x (c x a (cov u x w)) := by
+    (hcan : ∀ᶠ y in 𝓝 x, ∀ v, c' y (JT y v) (u y) = J' y (c' y v (u y)))
+    (w a : TangentSpace I x) :
+    c' x (covT.hom covT JT x w a) (u x) + c' x (JT x a) (cov u x w) =
+      J' x (c' x a (cov u x w)) := by
   set Y := extend E a
   have hY : MDiffAt (T% Y) x := mdifferentiableAt_extend I E a
   have hJY : MDiffAt (T% fun y ↦ JT y (Y y)) x := hJT.clm_bundle_apply hY
-  have h0 : cov (fun y ↦ c y (JT y (Y y)) (u y)) x = cov (fun y ↦ J y (c y (Y y) (u y))) x :=
-    cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq_of_mem (hcd hJY hu)
+  have h0 : cov' (fun y ↦ c' y (JT y (Y y)) (u y)) x = cov' (fun y ↦ J' y (c' y (Y y) (u y))) x :=
+    cov'.isCovariantDerivativeOnUniv.congr_of_eventuallyEq_of_mem (hcd hJY hu)
       (hcan.mono fun y hy ↦ hy (Y y))
   have h := congrArg (fun L ↦ L w) h0
   beta_reduce at h
-  rw [hcomp.leibniz hJY hu w,
-    CovariantDerivative.covariantDerivative_clm_apply_of_hom_eq_zero cov cov hJs (hcd hY hu)
-      hJpar w, hcomp.leibniz hY hu w,
+  rw [hcomp hJY hu w,
+    CovariantDerivative.covariantDerivative_clm_apply_of_hom_eq_zero cov' cov' hJs (hcd hY hu)
+      hJpar w, hcomp hY hu w,
     CovariantDerivative.covariantDerivative_clm_apply covT covT hJT hY w] at h
   simp only [Y, extend_apply_self, map_add, add_apply] at h
   rw [hcan.self_of_nhds] at h
@@ -251,26 +274,35 @@ private theorem exists_inner_ιMulti_eq_and_twoVectorAlternatingSum_eq_zero
 
 include hQ hkl h₀ h₂ he in
 /-- **Taubes's identity `D_{A₀} u₀ = 0` on a manifold.** Let `∇` be a metric connection on a
-bundle `V` with Clifford multiplication `c`, compatible at `x` with `c` and a metric connection
-`∇ᵀ` on `TX` torsion free at `x`, and let `J_V` be multiplication by `i`, parallel at `x`. Let `J`
-be an almost complex structure, with Kähler form `φ(a, b) = ⟪J a, b⟫` near `x` closed at `x`, and
-let `u` be a section of unit length near `x` with `c(J v) u = J_V c(v) u`, the canonical line
-written with vectors. Read `x` in a Clifford frame `(τ, κ)` of a model Clifford module, in which
-`c` is the model Clifford multiplication, `J_V` is `i`, `J` is a model complex structure `J₀` with a
-positively oriented unitary frame `e`, and `u x` is a positive half-spinor. Then the Dirac
-operator of the connection adapted to `u` (`CovariantDerivative.unitSectionConnection`) vanishes
-on `u` at `x`: this is `D_{A₀} u₀ = 0` for Taubes's canonical spinor `u₀` and canonical
-connection `A₀`. -/
+bundle `V`, `∇'` a connection on a bundle `V'`, and `c' : TX → Hom(V, V')` a Clifford
+multiplication satisfying at `x` the Leibniz rule `∇'_w (c'(Y) s) = c'(∇ᵀ_w Y) s + c'(Y) ∇_w s`
+for a metric connection `∇ᵀ` on `TX` torsion free at `x`. Let `J_V` and `J_V'` be multiplication
+by `i` on `V` and `V'`, with `J_V'` parallel for `∇'` at `x`. Let `J` be an almost complex
+structure, with Kähler form `φ(a, b) = ⟪J a, b⟫` near `x` closed at `x`, and let `u` be a section
+of `V` of unit length near `x` with `c'(J v) u = J_V' c'(v) u`, the canonical line written with
+vectors. Read `x` in a Clifford frame `(τ, κ, κ')` of a model Clifford module: real isometries `κ`
+of `V x` and `κ'` of `V' x` into the model, in which `c'` is the model Clifford multiplication,
+`J_V` and `J_V'` are `i`, `J` is a model complex structure `J₀` with a positively oriented unitary
+frame `e`, and `u x` is a positive half-spinor. Then the Dirac operator of the connection adapted
+to `u` (`CovariantDerivative.unitSectionConnection`) vanishes on `u` at `x`: this is
+`D_{A₀} u₀ = 0` for Taubes's canonical spinor `u₀` and canonical connection `A₀`.
+
+With `V' = V` this is the statement for a single Clifford module bundle; with `V = W⁺` and
+`V' = W⁻` it is the statement for the chiral Dirac operator `D⁺ : Γ(W⁺) → Γ(W⁻)`. -/
 theorem diracOperator_unitSectionConnection_self_eq_zero
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hcov : cov.IsMetricCompatible)
     (hcovT : CovariantDerivative.IsMetricCompatible (V := fun y : M ↦ TangentSpace I y) covT)
-    (htor : covT.torsion x = 0) (hcomp : cov.IsCliffordCompatibleAt covT c x)
+    (htor : covT.torsion x = 0)
+    (hcomp : ∀ ⦃Y : Π y : M, TangentSpace I y⦄ ⦃s : Π y : M, V y⦄, MDiffAt (T% Y) x →
+      MDiffAt (T% s) x → ∀ w : TangentSpace I x,
+        cov' (fun y ↦ c' y (Y y) (s y)) x w = c' x (covT Y x w) (s x) + c' x (Y x) (cov s x w))
     (hcd : ∀ {Y : Π y : M, TangentSpace I y} {s : Π y : M, V y}, MDiffAt (T% Y) x →
-      MDiffAt (T% s) x → MDiffAt (T% (fun y ↦ c y (Y y) (s y))) x)
-    (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)) x)
-    (hJpar : cov.hom cov J x = 0)
+      MDiffAt (T% s) x → MDiffAt (T% (fun y ↦ c' y (Y y) (s y))) x)
+    (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F' →L[ℝ] F') (E := fun z ↦ V' z →L[ℝ] V' z) y
+      (J' y)) x)
+    (hJpar : cov'.hom cov' J' x = 0)
     (hJT : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z) y (JT y)) x)
     (hJT₂ : ∀ y, (JT y).comp (JT y) = -ContinuousLinearMap.id ℝ (TangentSpace I y))
@@ -279,11 +311,12 @@ theorem diracOperator_unitSectionConnection_self_eq_zero
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin 2]→L[ℝ] ℝ) y (φ y)) x)
     (hφJ : ∀ᶠ y in 𝓝 x, ∀ a b, φ y ![a, b] = ⟪JT y a, b⟫) (hdφ : TauCeti.mextDeriv φ x = 0)
     {u : Π y : M, V y} (hu : MDiffAt (T% u) x) (hu₁ : ∀ᶠ y in 𝓝 x, ‖u y‖ = 1)
-    (hcan : ∀ᶠ y in 𝓝 x, ∀ v, c y (JT y v) (u y) = J y (c y v (u y)))
-    (τ : TangentSpace I x ≃ₗᵢ[ℝ] U) (κ : V x ≃ₗᵢ[ℝ] W)
-    (hκc : ∀ v s, κ (c x v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J x s) = Complex.I • κ s)
+    (hcan : ∀ᶠ y in 𝓝 x, ∀ v, c' y (JT y v) (u y) = J' y (c' y v (u y)))
+    (τ : TangentSpace I x ≃ₗᵢ[ℝ] U) (κ : V x →ₗᵢ[ℝ] W) (κ' : V' x →ₗᵢ[ℝ] W)
+    (hκc : ∀ v s, κ' (c' x v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J x s) = Complex.I • κ s)
+    (hκJ' : ∀ s, κ' (J' x s) = Complex.I • κ' s)
     (hτJ : ∀ a, τ (JT x a) = J₀ (τ a)) (hu₀ : κ (u x) ∈ positiveHalfSpinors o ρ) :
-    (cov.unitSectionConnection J u).diracOperator c u x = 0 := by
+    (cov.unitSectionConnection J u).diracOperator c' u x = 0 := by
   have hux : ‖u x‖ = 1 := hu₁.self_of_nhds
   have hJux : ‖J x (u x)‖ = 1 := by
     rw [← κ.norm_map, hκJ, norm_smul, κ.norm_map, hux]
@@ -307,13 +340,13 @@ theorem diracOperator_unitSectionConnection_self_eq_zero
   simp only [← hθ] at hΘ
   -- The canonical line and the derivative of its defining identity, read in the model.
   have hJu₀ (a : U) : ρ (ι Q (J₀ a)) u₀ = Complex.I • ρ (ι Q a) u₀ := by
-    have h := congrArg κ (hcan.self_of_nhds (τ.symm a))
-    rwa [hκc, hκJ, hκc, hτJ, LinearIsometryEquiv.apply_symm_apply] at h
+    have h := congrArg κ' (hcan.self_of_nhds (τ.symm a))
+    rwa [hκc, hκJ', hκc, hτJ, LinearIsometryEquiv.apply_symm_apply] at h
   have hψ (v a : U) :
       ρ (ι Q (θ v a)) u₀ + ρ (ι Q (J₀ a)) (ψ v) = Complex.I • ρ (ι Q a) (ψ v) := by
-    have h := congrArg κ
+    have h := congrArg κ'
       (apply_hom_apply_add_apply_eq hcomp hcd hJs hJpar hJT hu hcan (τ.symm v) (τ.symm a))
-    rw [map_add, hκc, hκc, hκJ, hκc, hτJ, LinearIsometryEquiv.apply_symm_apply, ← hθ] at h
+    rw [map_add, hκc, hκc, hκJ', hκc, hτJ, LinearIsometryEquiv.apply_symm_apply, ← hθ] at h
     simp only [hψ_def, CovariantDerivative.unitSectionConnection_apply, map_sub,
       LinearMap.map_smul_of_tower, hκJ, map_smul]
     linear_combination (norm := module)
@@ -325,9 +358,12 @@ theorem diracOperator_unitSectionConnection_self_eq_zero
     (cov.inner_unitSectionConnection_apply_self_apply_eq_zero J u hJux _)
   have hmodel := sum_ι_apply_eq_zero_of_ι_apply_add_ι_apply_eq hQ hkl h₀ h₂ he hρ hW hu₀
     (by rw [κ.norm_map, hux]) hJu₀ hθJ hΘ hdΘ hψ hψu₀
-  apply κ.injective
-  rw [CovariantDerivative.map_diracOperator_eq_sum _ c τ κ (fun v s ↦ ρ (ι Q v) s) hκc u e,
-    map_zero, ← hmodel]
+  -- Read the Dirac operator in the frame `τ⁻¹ e` of the tangent space.
+  apply κ'.injective
+  rw [CovariantDerivative.diracOperator_eq_sum _ c' u x (e.map τ.symm), map_sum, map_zero,
+    ← hmodel]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [OrthonormalBasis.map_apply, hκc, LinearIsometryEquiv.apply_symm_apply]
 
 /-! ### The projected Dirac equation on a manifold -/
 
@@ -785,8 +821,9 @@ theorem norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero_of_mextDeriv_eq_ze
     ‖D‖ ≤ √(∑ k, ‖cov' β x (e' k)‖ ^ 2) :=
   norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero hQ h₀ h₂ hρ hJs hJpar hu
     hu₁.self_of_nhds hcan.self_of_nhds τ κ hκc hκJ hτJ hu₀
-    (diracOperator_unitSectionConnection_self_eq_zero hQ hkl h₀ h₂ he hρ hW hcov hcovT htor hcomp
-      hcd hJs hJpar hJT hJT₂ hφ hφJ hdφ hu hu₁ hcan τ κ hκc hκJ hτJ hu₀)
+    (diracOperator_unitSectionConnection_self_eq_zero hQ hkl h₀ h₂ he hρ hW hcov hcovT htor
+      ((cov.isCliffordCompatibleAt_iff covT c).1 hcomp) hcd hJs hJpar hJT hJT₂ hφ hφJ hdφ hu hu₁
+      hcan τ κ.toLinearIsometry κ.toLinearIsometry hκc hκJ hκJ hτJ hu₀)
     hcov' hf hg hβ hdirac hL hD e'
 
 end Manifold

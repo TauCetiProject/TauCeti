@@ -65,7 +65,7 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
   real inner product is symmetric for `⟪v, w⟫ - i ⟪v, i w⟫`.
 * `TauCeti.extendRCLike_innerₗ_eq_inner`: when the real inner product is the real part of a complex
   one, `⟪v, w⟫ - i ⟪v, i w⟫` is that complex inner product.
-* `TauCeti.inner_apply_eq_neg_inner_apply_of_isometry`: an endomorphism that a real isometry onto
+* `TauCeti.inner_apply_eq_neg_inner_apply_of_isometry`: an endomorphism that a real isometry into
   a complex inner product space carries to multiplication by `i` is skew-adjoint.
 * `TauCeti.inner_map_map_eq_zero_of_isometry`: for such an isometry `κ`, a vector real-orthogonal
   to `p` and to `J p` is carried to a vector Hermitian orthogonal to `κ p`.
@@ -304,11 +304,11 @@ theorem extendRCLike_innerₗ_eq_inner {E : Type*} [SeminormedAddCommGroup E]
     inner_smul_right]
   apply Complex.ext <;> simp
 
-/-- An endomorphism `J` of a real inner product space that a real isometry `κ` onto a complex inner
+/-- An endomorphism `J` of a real inner product space that a real isometry `κ` into a complex inner
 product space carries to multiplication by `i`, `κ (J s) = i • κ s`, is skew-adjoint:
 `⟪J u, w⟫ = -⟪u, J w⟫`. -/
 theorem inner_apply_eq_neg_inner_apply_of_isometry {V W : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] (κ : V ≃ₗᵢ[ℝ] W)
+    [InnerProductSpace ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] (κ : V →ₗᵢ[ℝ] W)
     {J : V →L[ℝ] V} (hκJ : ∀ s, κ (J s) = Complex.I • κ s) (u w : V) :
     ⟪J u, w⟫_ℝ = -⟪u, J w⟫_ℝ := by
   let : InnerProductSpace ℝ W := InnerProductSpace.rclikeToReal ℂ W
@@ -316,11 +316,11 @@ theorem inner_apply_eq_neg_inner_apply_of_isometry {V W : Type*} [NormedAddCommG
     real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right]
   simp
 
-/-- For a real isometry `κ` onto a complex inner product space carrying an endomorphism `J` to
+/-- For a real isometry `κ` into a complex inner product space carrying an endomorphism `J` to
 multiplication by `i`, `κ (J s) = i • κ s`, a vector `q` real-orthogonal to `p` and to `J p` is
 carried to a vector Hermitian orthogonal to `κ p`: `⟪κ p, κ q⟫_ℂ = 0`. -/
 theorem inner_map_map_eq_zero_of_isometry {V W : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] (κ : V ≃ₗᵢ[ℝ] W)
+    [InnerProductSpace ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] (κ : V →ₗᵢ[ℝ] W)
     {J : V →L[ℝ] V} (hκJ : ∀ s, κ (J s) = Complex.I • κ s) {p q : V} (h₁ : ⟪q, p⟫_ℝ = 0)
     (h₂ : ⟪q, J p⟫_ℝ = 0) : ⟪κ p, κ q⟫_ℂ = 0 := by
   let : InnerProductSpace ℝ W := InnerProductSpace.rclikeToReal ℂ W
