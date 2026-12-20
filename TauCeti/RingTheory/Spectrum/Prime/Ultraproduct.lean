@@ -49,8 +49,8 @@ theorem notMem_asIdeal_of_piecewise_notMem (p : PrimeSpectrum (∀ i, B i)) {s :
   suffices s.piecewise x 0 = s.piecewise (1 : ∀ i, B i) 0 by rwa [this]
   funext i
   by_cases hi : i ∈ s
-  · simp [Set.piecewise, hi, hx i hi]
-  · simp [Set.piecewise, hi]
+  · simp [hi, hx i hi]
+  · simp [hi]
 
 /-- The idempotent of an intersection survives modulo the prime exactly when both
 characteristic idempotents do. -/
@@ -62,7 +62,7 @@ theorem piecewise_inter_notMem_asIdeal_iff (p : PrimeSpectrum (∀ i, B i)) (s t
   suffices (s ∩ t).piecewise (1 : ∀ i, B i) 0 =
       s.piecewise (t.piecewise (1 : ∀ i, B i) 0) 0 by rw [this]
   funext i
-  by_cases h : i ∈ s <;> simp [Set.piecewise, h]
+  by_cases h : i ∈ s <;> by_cases ht : i ∈ t <;> simp [h, ht]
 
 open Classical in
 private noncomputable def piFilter (p : PrimeSpectrum (∀ i, B i)) : Filter ι where
