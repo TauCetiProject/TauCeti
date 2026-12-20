@@ -32,9 +32,11 @@ closed under multiplication, so the decomposition follows by induction on the de
 
 * `Polynomial.exists_sq_add_C_sq_dvd_of_forall_not_isRoot`: over a real closed field, a polynomial
   of positive degree without roots is divisible by `(X - C u) ^ 2 + C v ^ 2` for some `v ≠ 0`.
-* `Polynomial.induction_of_even_rootMultiplicity`, `Polynomial.induction_of_forall_eval_nonneg`:
-  induction principles for nonnegative polynomials, from nonnegative constants and the quadratics
-  `(X - C u) ^ 2 + C v ^ 2` under multiplication.
+* `Polynomial.induction_of_even_rootMultiplicity` proves a property for polynomials with positive
+  leading coefficient and roots of even multiplicity by checking positive constants, the quadratics
+  `(X - C u) ^ 2 + C v ^ 2` and closure under multiplication.
+* `Polynomial.induction_of_forall_eval_nonneg` proves the property for every nonnegative polynomial
+  by checking nonnegative constants and using the same quadratic and multiplication steps.
 * `Polynomial.forall_nonneg_iff_even_rootMultiplicity`: nonnegativity in terms of the leading
   coefficient and the multiplicities of the roots.
 * `Polynomial.forall_nonneg_iff_exists_eq_sq_add_sq`: a polynomial is nonnegative exactly when it
