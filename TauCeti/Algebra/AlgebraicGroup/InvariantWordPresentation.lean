@@ -189,13 +189,46 @@ theorem ι_freeGroupLift_comp_eq (γ : Fin n → Γ) (t : Fin m → FreeGroup (F
   rw [ι_apply, ι_apply]
   exact mk_eq_mk N φ hφ (Relation.word γ t f h pull)
 
-/-- Compatible reindexing preserves generator classes. -/
+/-- Compatible reindexing preserves generator classes. The two functions have to agree only on the
+tuples with the prescribed components in `Q`. -/
 theorem ι_comp_eq (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N φ hφ m)
     (h : invariants N φ hφ n)
-    (pull : ∀ R (x : Fin n → (points N φ hφ).obj R), f.val R (x ∘ g) = h.val R x) :
+    (pull : ∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
+      f.val R (x ∘ g) = h.val R x) :
     ι N φ hφ q (γ ∘ g) f = ι N φ hφ q γ h := by
   simpa [Function.comp_def] using ι_freeGroupLift_comp_eq N φ hφ (q := q) γ (FreeGroup.of ∘ g) f h
-    (by intro R x _; simpa [Function.comp_def] using pull R x)
+    (by intro R x hx; simpa [Function.comp_def] using pull R x hx)
+
+variable {N φ hφ} in
+/-- Induction on the elements of the presentation: a property that holds for the scalars and for the
+classes `ι γ f`, and that is stable under sums and products, holds for all elements. -/
+@[elab_as_elim]
+theorem induction_on {motive : InvariantWordAlgebra N φ hφ q → Prop}
+    (x : InvariantWordAlgebra N φ hφ q) (algebraMap : ∀ a : k, motive (algebraMap k _ a))
+    (ι : ∀ {n : ℕ} (γ : Fin n → Γ) (f : invariants N φ hφ n), motive (ι N φ hφ q γ f))
+    (add : ∀ x y, motive x → motive y → motive (x + y))
+    (mul : ∀ x y, motive x → motive y → motive (x * y)) : motive x := by
+  obtain ⟨p, rfl⟩ := mk_surjective N φ hφ q x
+  induction p using MvPolynomial.induction_on with
+  | C a =>
+    rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
+    exact algebraMap a
+  | add p p' hp hp' =>
+    rw [map_add]
+    exact add _ _ hp hp'
+  | mul_X p i hp =>
+    rw [map_mul]
+    exact mul _ _ hp (ι i.2.1 i.2.2)
+
+/-- The classes `ι γ f` generate the presentation as an algebra. -/
+theorem adjoin_range_ι (q : Γ →* Q) :
+    Algebra.adjoin k (⋃ (n : ℕ) (γ : Fin n → Γ), Set.range (ι N φ hφ q γ)) = ⊤ := by
+  refine Algebra.eq_top_iff.mpr fun x ↦ ?_
+  induction x using induction_on with
+  | algebraMap a => exact Subalgebra.algebraMap_mem _ a
+  | ι γ f => exact Algebra.subset_adjoin (Set.mem_iUnion₂.mpr ⟨_, γ, f, rfl⟩)
+  | add x y hx hy => exact add_mem hx hy
+  | mul x y hx hy => exact mul_mem hx hy
 
 /-- The evaluation of the polynomial variables kills all algebra and word relations. -/
 private theorem span_relation_le_ker {B : Type*} [CommSemiring B] [Algebra k B]
