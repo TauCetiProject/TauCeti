@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.RepresentationTheory.BrauerNesbitt
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.PointMaps
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # The semisimplification is the only semisimple limit
@@ -24,7 +25,7 @@ semisimple limits of `ρ`, along two cocharacters, are conjugate by a rational p
 
 ## Main results
 
-* `TauCeti.GeneralLinear.charpoly_limit`: the limit keeps the characteristic polynomial.
+* `BialgHom.charpoly_limit`: the limit keeps the characteristic polynomial.
 * `TauCeti.GeneralLinear.nonempty_equiv_semisimplification_of_limit`: a representation and its limit
   have equivalent semisimplifications.
 * `TauCeti.GeneralLinear.exists_conj_eq_of_limit`: two semisimple limits are conjugate.
@@ -44,63 +45,54 @@ open WithConv TauCeti.Cocharacter
 
 namespace TauCeti.GeneralLinear
 
-universe u
+universe u v
 
 section Charpoly
 
-variable {R A : Type u} [CommRing R] [CommRing A] [Algebra R A] {n : ℕ}
+variable {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A] {n : ℕ}
 
 /-- **The limit keeps the characteristic polynomial.** -/
-theorem charpoly_limit (l : coordinateHopfAlgebra R n →ₐc[R] LaurentPolynomial R)
+@[simp↓]
+theorem _root_.BialgHom.charpoly_limit (l : coordinateHopfAlgebra R n →ₐc[R] LaurentPolynomial R)
     (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) (hg : g ∈ parabolic A l) :
     (pointsMulEquiv n (limit A l ⟨g, hg⟩)).val.charpoly = (pointsMulEquiv n g).val.charpoly := by
-  set N := pointsMulEquiv n (extend A l ⟨g, hg⟩) with hN
-  have h1 : N.val.charpoly = (pointsMulEquiv n g).val.charpoly.map Polynomial.C := by
-    refine Polynomial.map_injective _ Polynomial.toLaurent_injective ?_
+  -- Over the Laurent polynomials, the polynomial extension of `g` is a conjugate of `g`.
+  have h1 : (pointsMulEquiv n (extend A l ⟨g, hg⟩)).val.charpoly =
+      ((pointsMulEquiv n g).val.map Polynomial.C).charpoly := by
     have h2 := congrArg (pointsMulEquiv n) (ofPolyPoint_extend (A := A) (l := l) ⟨g, hg⟩)
-    rw [ofPolyPoint_apply, ← AlgHom.mapValue_apply, pointsMulEquiv_mapValue, conjugate_apply,
-      map_mul, map_mul, map_inv, constPoint_apply, ← AlgHom.mapValue_apply,
-      pointsMulEquiv_mapValue, ← hN] at h2
-    have h4 (B : Type u) [CommRing B] (f : B →+* LaurentPolynomial A) (M : GL (Fin n) B) :
-        (Matrix.GeneralLinearGroup.map f M).val.charpoly = M.val.charpoly.map f :=
-      Matrix.charpoly_map M.val f
-    have h3 := congrArg (fun M ↦ M.val.charpoly) h2
-    beta_reduce at h3
-    rw [h4, Units.val_mul, Units.val_mul, Matrix.coe_units_inv, Matrix.charpoly_units_conj,
-      h4] at h3
-    rw [Polynomial.map_map]
-    refine Eq.trans ?_ (h3.trans ?_)
-    · congr 1
-    · congr 1
-      ext a
-      simp [LaurentPolynomial.algebraMap_apply]
-  rw [limit_apply, Dynamic.pointsMulEquiv_evalZeroPoint, ← hN]
-  change (N.val.map _).charpoly = _
-  rw [Matrix.charpoly_map, h1, Polynomial.map_map]
+    rw [Dynamic.pointsMulEquiv_ofPolyPoint, conjugate_apply, constPoint_apply,
+      ← AlgHom.mapValue_apply] at h2
+    simp only [map_mul, map_inv, pointsMulEquiv_mapValue] at h2
+    refine Matrix.charpoly_eq_of_map_eq_conj Polynomial.toLaurent_injective
+      (P := pointsMulEquiv n (genericPoint A l)) (Matrix.ext fun i j ↦ ?_)
+    simpa [Matrix.mul_apply, LaurentPolynomial.algebraMap_apply] using
+      congrArg (fun M ↦ M.val i j) h2
+  -- The limit is the value of the extension at zero.
+  have h3 : (pointsMulEquiv n (limit A l ⟨g, hg⟩)).val =
+      (pointsMulEquiv n (extend A l ⟨g, hg⟩)).val.map (Polynomial.evalRingHom 0) := by
+    ext i j
+    rw [limit_apply, Dynamic.pointsMulEquiv_evalZeroPoint, Matrix.GeneralLinearGroup.map_apply]
+    simp
+  rw [h3, Matrix.charpoly_map, h1, Matrix.charpoly_map, Polynomial.map_map]
   convert Polynomial.map_id
   ext a
   simp
 
 end Charpoly
 
-variable {k : Type u} {G : Type*} [Field k] [Group G] {n : ℕ}
+variable {k : Type u} {G : Type*} [Field k] [Monoid G] {n : ℕ}
 
 /-- A representation and its limit along a cocharacter have equivalent semisimplifications. -/
 theorem nonempty_equiv_semisimplification_of_limit {ρ σ : G →* GL (Fin n) k}
     {l : coordinateHopfAlgebra k n →ₐc[k] LaurentPolynomial k}
     (hl : ∀ g, (pointsMulEquiv n).symm (ρ g) ∈ parabolic k l)
     (h : ∀ g, limit k l ⟨(pointsMulEquiv n).symm (ρ g), hl g⟩ = (pointsMulEquiv n).symm (σ g)) :
-    Nonempty (Representation.Equiv
-      (Representation.semisimplification ((Units.coeHom _).comp
-        (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp ρ) : Representation k G (Fin n → k)))
-      (Representation.semisimplification ((Units.coeHom _).comp
-        (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp σ) :
-          Representation k G (Fin n → k)))) := by
+    Nonempty (Representation.Equiv (Representation.semisimplification (.ofGL ρ))
+      (Representation.semisimplification (.ofGL σ))) := by
   refine (Representation.nonempty_equiv_semisimplification_iff_charpoly_eq _ _).mpr fun g ↦ ?_
-  have h1 := charpoly_limit l _ (hl g)
+  have h1 := l.charpoly_limit _ (hl g)
   rw [h, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply] at h1
-  change (Matrix.mulVecLin (ρ g).val).charpoly = (Matrix.mulVecLin (σ g).val).charpoly
-  rw [Matrix.charpoly_mulVecLin, Matrix.charpoly_mulVecLin, h1]
+  simp only [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin, h1]
 
 /-- **The semisimple limit is unique up to conjugation.** If the limits `σ` and `σ'` of `ρ` along
 two cocharacters are semisimple representations, then a point of `GL_n(k)` conjugates `σ` to
@@ -111,21 +103,13 @@ theorem exists_conj_eq_of_limit {ρ σ σ' : G →* GL (Fin n) k}
     (hl' : ∀ g, (pointsMulEquiv n).symm (ρ g) ∈ parabolic k l')
     (h : ∀ g, limit k l ⟨(pointsMulEquiv n).symm (ρ g), hl g⟩ = (pointsMulEquiv n).symm (σ g))
     (h' : ∀ g, limit k l' ⟨(pointsMulEquiv n).symm (ρ g), hl' g⟩ = (pointsMulEquiv n).symm (σ' g))
-    (hσ : Representation.IsSemisimpleRepresentation ((Units.coeHom _).comp
-      (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp σ) : Representation k G (Fin n → k)))
-    (hσ' : Representation.IsSemisimpleRepresentation ((Units.coeHom _).comp
-      (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp σ') : Representation k G (Fin n → k))) :
+    (hσ : (Representation.ofGL σ).IsSemisimpleRepresentation)
+    (hσ' : (Representation.ofGL σ').IsSemisimpleRepresentation) :
     ∃ p : GL (Fin n) k, ∀ g, σ' g = p * σ g * p⁻¹ := by
   obtain ⟨e₁⟩ := nonempty_equiv_semisimplification_of_limit hl h
   obtain ⟨e₂⟩ := nonempty_equiv_semisimplification_of_limit hl' h'
   obtain ⟨e₃⟩ := (Representation.nonempty_equiv_semisimplification_iff _).mpr hσ
   obtain ⟨e₄⟩ := (Representation.nonempty_equiv_semisimplification_iff _).mpr hσ'
-  let e := ((e₃.symm.trans e₁.symm).trans e₂).trans e₄
-  refine ⟨Matrix.GeneralLinearGroup.toLin.symm
-    (LinearMap.GeneralLinearGroup.ofLinearEquiv e.toLinearEquiv), fun g ↦ ?_⟩
-  rw [eq_mul_inv_iff_mul_eq]
-  refine Matrix.GeneralLinearGroup.toLin.injective (Units.ext (LinearMap.ext fun x ↦ ?_))
-  rw [map_mul, map_mul, MulEquiv.apply_symm_apply]
-  exact (LinearMap.congr_fun (e.toIntertwiningMap.isIntertwining' g) x).symm
+  exact (((e₃.symm.trans e₁.symm).trans e₂).trans e₄).symm.exists_conj_ofGL
 
 end TauCeti.GeneralLinear
