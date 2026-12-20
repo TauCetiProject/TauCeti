@@ -24,7 +24,8 @@ centre of the bulk of the oscillation region `|x| < √(2n + 1)`.
   identity `π Wₖ (2k + 1) ψ_{2k}(0)⁴ = 1`, where `Wₖ = Real.Wallis.W k` is the `k`th partial Wallis
   product; since `Wₖ → π / 2`, `√(2(n+1)) (ψ_{n+1}(0)² + ψₙ(0)²) → 2 / π`.
 * **Comparison with trigonometric functions.** Rescaled by `s ≠ 0`, `t ↦ ψₖ(t / s)` solves
-  `u'' = -(1 + ε) u` with `ε(t) = (2k + 1) / s² - 1 - t² / s⁴`. The comparison with the harmonic
+  `u'' = -(1 + ε) u` with `ε(t) = (2k + 1) / s² - 1 - t² / s⁴`
+  (`TauCeti.hasDerivAt_deriv_hermiteFunction_div`). The comparison with the harmonic
   oscillator (`TauCeti.abs_sub_cos_sin_le_of_hasDerivAt`) bounds the distance of `ψₖ(t / s)` from
   `ψₖ(0) cos t + (√(2k) / s) ψ_{k-1}(0) sin t`, and of its derivative from the derivative of that
   function, uniformly for `|t| ≤ T`. For `s² = 2n` and `k = n` or `k = n - 1` the coefficient `ε`
@@ -37,8 +38,6 @@ centre of the bulk of the oscillation region `|x| < √(2n + 1)`.
   `TauCeti.sqrt_mul_hermiteFunction_succ_apply_zero`: values at the origin.
 * `TauCeti.pi_mul_wallisW_mul_hermiteFunction_apply_zero_pow_four`: the Wallis identity.
 * `TauCeti.tendsto_sqrt_mul_hermiteFunction_apply_zero_sq_add_sq`: the normalization limit.
-* `TauCeti.hasDerivAt_hermiteFunction_div`, `TauCeti.hasDerivAt_deriv_hermiteFunction_div`: the
-  derivative of a rescaled Hermite function and the rescaled Hermite equation it satisfies.
 * `TauCeti.abs_hermiteFunction_div_sub_le`, `TauCeti.abs_deriv_hermiteFunction_div_sub_le`:
   the comparison bounds near the centre.
 
@@ -170,34 +169,6 @@ theorem tendsto_sqrt_mul_hermiteFunction_apply_zero_sq_add_sq :
 /-! ### Comparison with trigonometric functions near the centre -/
 
 variable {k : ℕ} {s T t : ℝ}
-
-/-- The **derivative of a rescaled Hermite function**: `t ↦ ψₖ(t / s)` has derivative
-`ψₖ'(t / s) / s`. -/
-theorem hasDerivAt_hermiteFunction_div (k : ℕ) (s t : ℝ) :
-    HasDerivAt (fun t ↦ hermiteFunction k (t / s)) (deriv (hermiteFunction k) (t / s) / s) t := by
-  have hd : HasDerivAt (fun t : ℝ ↦ t / s) (1 / s) t := by
-    simpa using (hasDerivAt_id t).div_const s
-  have h1 := ((contDiff_hermiteFunction k).differentiable (by simp)).differentiableAt
-    (x := t / s) |>.hasDerivAt
-  have hc1 : HasDerivAt (fun t ↦ hermiteFunction k (t / s))
-      (deriv (hermiteFunction k) (t / s) * (1 / s)) t := h1.comp t hd
-  convert hc1 using 1
-  ring
-
-/-- The **rescaled Hermite equation**: the derivative `t ↦ ψₖ'(t / s) / s` of the rescaled
-Hermite function has derivative `-(1 + ε(t)) ψₖ(t / s)` with
-`ε(t) = (2k + 1) / s² - 1 - t² / s⁴`. No `s ≠ 0` is needed: for `s = 0` (with `x / 0 = 0`)
-the function is `0` and so is the claimed derivative. -/
-theorem hasDerivAt_deriv_hermiteFunction_div (k : ℕ) (s t : ℝ) :
-    HasDerivAt (fun t ↦ deriv (hermiteFunction k) (t / s) / s)
-      (-(1 + ((2 * k + 1) / s ^ 2 - 1 - t ^ 2 / s ^ 4)) * hermiteFunction k (t / s)) t := by
-  -- for `s = 0` both sides vanish: the function is `0` and the coefficient is `-(1 - 1)`
-  rcases eq_or_ne s 0 with rfl | hs
-  · simpa using hasDerivAt_const t (0 : ℝ)
-  have hd : HasDerivAt (fun t : ℝ ↦ t / s) (1 / s) t := by
-    simpa using (hasDerivAt_id t).div_const s
-  have hc2 := ((hasDerivAt_deriv_hermiteFunction k (t / s)).comp t hd).div_const s
-  convert hc2 using 1 <;> first | rfl | (field_simp; ring)
 
 /-- The coefficient `ε` of the rescaled Hermite equation is at most
 `|(2k + 1) / s² - 1| + T² / s⁴` on `[-T, T]`. -/

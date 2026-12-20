@@ -8,7 +8,9 @@ module
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
 public import TauCeti.Probability.Determinantal.SineKernel
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LocalScaling
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Centre
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Oscillator
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 
@@ -96,16 +98,6 @@ private theorem hasDerivAt_bulkFn (n k : ℕ) (t : ℝ) :
     HasDerivAt (bulkFn n k) (bulkDeriv n k t) t :=
   (hasDerivAt_hermiteFunction_div k (bulkScale n) t).const_mul _
 
-/-- A comparison bound `|x - y| ≤ δ (|a| + |b|) E` survives scaling by `c ≥ 0` and enlarging `E`:
-`|c x - c y| ≤ δ (|c a| + |c b|) E'` for `E ≤ E'`. -/
-private theorem abs_mul_sub_mul_le {c x y δ a b E E' : ℝ} (hc : 0 ≤ c) (hδ : 0 ≤ δ) (hE : E ≤ E')
-    (h : |x - y| ≤ δ * (|a| + |b|) * E) : |c * x - c * y| ≤ δ * (|c * a| + |c * b|) * E' := by
-  rw [← mul_sub, abs_mul, abs_mul, abs_mul, abs_of_nonneg hc]
-  calc c * |x - y| ≤ c * (δ * (|a| + |b|) * E') := by
-        gcongr
-        exact h.trans (by gcongr)
-    _ = δ * (c * |a| + c * |b|) * E' := by ring
-
 /-- The comparison of `bulkFn n k` and its derivative with trigonometric functions, when the
 perturbation coefficient `|(2k + 1) / s² - 1|` is `1 / (2(n + 1))`. -/
 private theorem abs_bulk_sub_le (n k : ℕ)
@@ -132,8 +124,9 @@ private theorem abs_bulk_sub_le (n k : ℕ)
   have h2 := abs_deriv_hermiteFunction_div_sub_le (k := k) (s := bulkScale n) ht
   rw [hδ] at h1 h2
   have hss : 0 ≤ √(bulkScale n) := sqrt_nonneg _
-  refine ⟨?_, ?_⟩ <;> [convert abs_mul_sub_mul_le hss hδ0 hexp h1 using 2;
-    convert abs_mul_sub_mul_le hss hδ0 hexp h2 using 2] <;> simp only [bulkFn, bulkDeriv] <;> ring
+  refine ⟨?_, ?_⟩ <;> [convert abs_mul_sub_mul_le_of_abs_sub_le hss hδ0 hexp h1 using 2;
+    convert abs_mul_sub_mul_le_of_abs_sub_le hss hδ0 hexp h2 using 2] <;>
+    simp only [bulkFn, bulkDeriv] <;> ring
 
 /-- The rescaled Hermite function `f = bulkFn n (n + 1)` is close to `a cos t + b sin t`, and
 its derivative to `b cos t - a sin t`. -/
