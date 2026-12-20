@@ -35,29 +35,6 @@ section
 
 variable [CommSemiring 𝕜] {ρ : G →* Matrix.GeneralLinearGroup ι 𝕜} {d : ℕ} {f : G → 𝕜}
 
-/-- Each matrix coordinate of a product is a sum of products of entries. -/
-theorem matrixCoordinates_mul_apply (ρ : G →* Matrix.GeneralLinearGroup ι 𝕜) (g h : G) (i j : ι) :
-    matrixCoordinates ρ (g * h) (i, j) = ∑ k, (ρ g).val i k * (ρ h).val k j := by
-  rw [matrixCoordinates_apply, map_mul, Units.val_mul, Matrix.mul_apply]
-
-/-- Two-sided translation preserves the degree bound in matrix coordinates. -/
-theorem translate_mem_polynomialsDegLEVia
-    (hf : f ∈ polynomialsDegLEVia (matrixCoordinates ρ) d) (a b : G) :
-    (fun g ↦ f (a * g * b)) ∈ polynomialsDegLEVia (matrixCoordinates ρ) d := by
-  rw [← Nat.mul_one d]
-  apply comp_mem_polynomialsDegLEVia (e := 1) hf (fun g ↦ a * g * b)
-  rintro ⟨i, j⟩
-  simp only [matrixCoordinates_mul_apply, ← matrixCoordinates_apply ρ (a * _) i,
-    mul_comm _ ((ρ b).val _ j)]
-  rw [← Finset.sum_fn]
-  refine Submodule.sum_mem _ fun k _ ↦ ?_
-  refine (polynomialsDegLEVia (matrixCoordinates ρ) 1).smul_mem ((ρ b).val k j) ?_
-  rw [← Finset.sum_fn]
-  refine Submodule.sum_mem _ fun l _ ↦ ?_
-  refine (polynomialsDegLEVia (matrixCoordinates ρ) 1).smul_mem ((ρ a).val i l) ?_
-  simpa only [matrixCoordinates_apply] using
-    coord_mem_polynomialsDegLEVia (c := matrixCoordinates ρ) (l, k)
-
 /-- Left translation preserves the degree bound in matrix coordinates. -/
 theorem leftTranslate_mem_polynomialsDegLEVia
     (hf : f ∈ polynomialsDegLEVia (matrixCoordinates ρ) d) (a : G) :
@@ -84,9 +61,9 @@ end
 
 variable [CommRing 𝕜] [IsNoetherianRing 𝕜] {ρ : G →* Matrix.GeneralLinearGroup ι 𝕜}
 
-/-- A polynomial vanishing on a subgroup generates a finitely generated
-module of functions that vanish on the subgroup. This space is stable
-under its right translations. -/
+/-- The right translates of `p` by `U` span a finite module of functions that vanish on
+`U`. It is stable under right translation by `U`, contains a function nonzero at `y`
+and has polynomial left translates. -/
 theorem exists_vanishing_translation_space {U : Subgroup G} {y : G}
     {p : MvPolynomial (ι × ι) 𝕜}
     (hp : ∀ u ∈ U, eval (matrixCoordinates ρ u) p = 0)

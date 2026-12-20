@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MvPolynomial.MatrixLogarithm
+public import TauCeti.RingTheory.MvPolynomial.Matrix.Logarithm
+public import TauCeti.RingTheory.MvPolynomial.Matrix.Unipotent.Separation
 public import TauCeti.Geometry.Lie.Subgroup.Unipotent.PolynomialPath
 public import TauCeti.Geometry.Lie.Subgroup.Unipotent.Logarithm
 public import Mathlib.Analysis.Matrix.Normed
@@ -56,7 +57,7 @@ theorem coe_eq_setOf_isNilpotent_and_log_mem [ConnectedSpace K]
 
 /-- A connected closed subgroup of unipotent matrices is algebraic in
 the matrix entries. -/
-theorem isAlgebraicSet_of_closed_unipotent_matrix [ConnectedSpace K]
+theorem isAlgebraicSet_of_isClosed_unipotent_matrix [ConnectedSpace K]
     (hK : IsClosed (K : Set (Matrix.GeneralLinearGroup ι ℝ)))
     (hn : ∀ u ∈ K, IsNilpotent (u.val - 1)) :
     IsAlgebraicSet (matrixCoordinates (MonoidHom.id _))
@@ -66,7 +67,7 @@ theorem isAlgebraicSet_of_closed_unipotent_matrix [ConnectedSpace K]
 
 /-- A connected closed unipotent subgroup of a real linear group is
 algebraic in the coordinates of the closed embedding. -/
-theorem isAlgebraicSet_of_closed_unipotent {G : Type*} [Group G] [TopologicalSpace G]
+theorem isAlgebraicSet_of_isClosed_unipotent {G : Type*} [Group G] [TopologicalSpace G]
     {ρ : G →* Matrix.GeneralLinearGroup ι ℝ} {U : Subgroup G} [ConnectedSpace U]
     (hρ : IsClosedEmbedding ρ) (hU : IsClosed (U : Set G))
     (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) :
@@ -76,7 +77,7 @@ theorem isAlgebraicSet_of_closed_unipotent {G : Type*} [Group G] [TopologicalSpa
     isConnected_iff_connectedSpace.mp (hc.image ρ hρ.continuous.continuousOn)
   have hk : IsClosed (U.map ρ : Set (Matrix.GeneralLinearGroup ι ℝ)) :=
     hρ.isClosedMap _ hU
-  have ha := isAlgebraicSet_of_closed_unipotent_matrix hk (by
+  have ha := isAlgebraicSet_of_isClosed_unipotent_matrix hk (by
     rintro _ ⟨u, hu, rfl⟩
     exact hn u hu)
   apply isAlgebraicSet_iff.mpr
@@ -90,3 +91,22 @@ theorem isAlgebraicSet_of_closed_unipotent {G : Type*} [Group G] [TopologicalSpa
   rwa [← hρ.injective he]
 
 end Subgroup
+
+namespace TauCeti
+
+open Matrix
+
+variable {G ι : Type*} [Group G] [Fintype ι] [DecidableEq ι] {U : Subgroup G}
+
+variable {ρ : G →* GeneralLinearGroup ι ℝ}
+
+/-- Under a closed embedding, a closed connected subgroup with unipotent image
+has tests that separate its cosets and recover invariant polynomials of any
+prescribed bounded degree. -/
+theorem exists_invariantTests_of_isClosed_unipotent [TopologicalSpace G] [ConnectedSpace U]
+    (hρ : Topology.IsClosedEmbedding ρ) (hU : IsClosed (U : Set G))
+    (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) (d : ℕ) :
+    ∃ k : ℕ, Nonempty (InvariantTests ρ U d k) :=
+  exists_invariantTests (Subgroup.isAlgebraicSet_of_isClosed_unipotent hρ hU hn) hn d
+
+end TauCeti

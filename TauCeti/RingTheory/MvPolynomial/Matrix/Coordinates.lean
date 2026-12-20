@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet
+public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 /-!
@@ -17,8 +18,6 @@ is algebraic in the same coordinates. The representation need not be faithful.
 -/
 
 public section
-
-open MvPolynomial
 
 namespace TauCeti
 
@@ -35,6 +34,36 @@ def matrixCoordinates [Semiring R] (ρ : G →* Matrix.GeneralLinearGroup ι R)
 theorem matrixCoordinates_def [Semiring R] (ρ : G →* Matrix.GeneralLinearGroup ι R)
     (g : G) : matrixCoordinates ρ g = Function.uncurry (ρ g).val := (rfl)
 
+section
+
+variable {𝕜 : Type*} [CommSemiring 𝕜] {ρ : G →* Matrix.GeneralLinearGroup ι 𝕜}
+  {d : ℕ} {f : G → 𝕜}
+
+/-- Each matrix coordinate of a product is a sum of products of entries. -/
+theorem matrixCoordinates_mul_apply (ρ : G →* Matrix.GeneralLinearGroup ι 𝕜) (g h : G) (i j : ι) :
+    matrixCoordinates ρ (g * h) (i, j) =
+      ∑ k, matrixCoordinates ρ g (i, k) * matrixCoordinates ρ h (k, j) := by
+  simp only [matrixCoordinates_def, Function.uncurry, map_mul, Units.val_mul,
+    Matrix.mul_apply]
+
+/-- Two-sided translation preserves the degree bound in matrix coordinates. -/
+theorem translate_mem_polynomialsDegLEVia
+    (hf : f ∈ polynomialsDegLEVia (matrixCoordinates ρ) d) (a b : G) :
+    (fun g ↦ f (a * g * b)) ∈ polynomialsDegLEVia (matrixCoordinates ρ) d := by
+  rw [← Nat.mul_one d]
+  apply comp_mem_polynomialsDegLEVia (e := 1) hf (fun g ↦ a * g * b)
+  rintro ⟨i, j⟩
+  simp only [matrixCoordinates_mul_apply, mul_comm _ (matrixCoordinates ρ b _)]
+  rw [← Finset.sum_fn]
+  refine Submodule.sum_mem _ fun k _ ↦ ?_
+  refine (polynomialsDegLEVia (matrixCoordinates ρ) 1).smul_mem (matrixCoordinates ρ b (k, j)) ?_
+  rw [← Finset.sum_fn]
+  refine Submodule.sum_mem _ fun l _ ↦ ?_
+  refine (polynomialsDegLEVia (matrixCoordinates ρ) 1).smul_mem (matrixCoordinates ρ a (i, l)) ?_
+  exact coord_mem_polynomialsDegLEVia (c := matrixCoordinates ρ) (l, k)
+
+end
+
 /-- A matrix coordinate evaluates to the entry at the given row and column. -/
 @[simp] theorem matrixCoordinates_apply [Semiring R] (ρ : G →* Matrix.GeneralLinearGroup ι R)
     (g : G) (i j : ι) : matrixCoordinates ρ g (i, j) = (ρ g).val i j := (rfl)
@@ -47,7 +76,9 @@ theorem hasAlgebraicTranslates_matrixCoordinates [CommSemiring R]
   intro S hS a b
   apply hS.preimage
   rintro ⟨i, j⟩
-  refine ⟨∑ k, (∑ l, C ((ρ a).val i l) * X (l, k)) * C ((ρ b).val k j), fun y ↦ ?_⟩
-  simp [Matrix.mul_apply]
+  obtain ⟨p, -, hp⟩ := mem_polynomialsDegLEVia_iff.mp
+    (translate_mem_polynomialsDegLEVia
+      (coord_mem_polynomialsDegLEVia (c := matrixCoordinates ρ) (i, j)) a b)
+  exact ⟨p, hp⟩
 
 end TauCeti

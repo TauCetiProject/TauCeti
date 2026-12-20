@@ -5,18 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MvPolynomial.Matrix.Unipotent.Character
+public import TauCeti.RingTheory.MvPolynomial.Matrix.SeparatingDeterminant
+public import TauCeti.RingTheory.MvPolynomial.Noetherian
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
-public import TauCeti.Algebra.MvPolynomial.Invariant.Separation
-public import TauCeti.Geometry.Lie.Subgroup.Unipotent.Algebraic
 import TauCeti.LinearAlgebra.Dual.Interpolation
 
 /-!
-# Interpolation for invariant polynomial tests
+# Polynomial separation for an algebraic unipotent subgroup
 
-Right multiplication by the normalizer preserves the space of invariant
-polynomial tests. Use a basis of point evaluations that includes the identity.
-For any degree bound, the tests separate the cosets and recover all invariant
-polynomial functions of at most that degree.
+A polynomial whose right translates are scalar multiples of itself is
+invariant under the subgroup because its character is trivial. Translate
+the polynomial on the left to distinguish two different cosets. A finite
+family of invariant polynomials suffices for all pairs of points.
+Interpolation at finitely many points recovers the invariant tests of bounded
+degree and is compatible with right translation by the normalizer.
 
 ## References
 
@@ -26,7 +29,72 @@ polynomial functions of at most that degree.
 
 public section
 
-open Matrix Set MvPolynomial
+open TauCeti MvPolynomial Set
+
+namespace TauCeti
+
+variable {G ι K : Type*} [Field K] [CharZero K] [Group G] [Fintype ι] [DecidableEq ι]
+  {ρ : G →* Matrix.GeneralLinearGroup ι K} {U : Subgroup G}
+  (hU : IsAlgebraicSet (matrixCoordinates ρ) (U : Set G))
+  (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1))
+
+include hU hn
+
+/-- Separate a point from an algebraic unipotent subgroup. The polynomial
+equals one at the identity, vanishes at the point and is invariant under
+right multiplication by the subgroup. -/
+theorem exists_separating_invariant_polynomial {g : G} (hg : g ∉ U) :
+    ∃ p : MvPolynomial (ι × ι) K,
+      eval (matrixCoordinates ρ 1) p = 1 ∧ eval (matrixCoordinates ρ g) p = 0 ∧
+      ∀ x : G, ∀ u ∈ U, eval (matrixCoordinates ρ (x * u)) p = eval (matrixCoordinates ρ x) p := by
+  obtain ⟨p, h1, hg', hp⟩ := exists_separating_semiInvariant hU hg
+  refine ⟨p, h1, hg', fun x u hu ↦ ?_⟩
+  rw [hp _ _ hu, eval_eq_one_of_unipotent_character hn h1 (fun z _ ↦ hp z) hu, mul_one]
+
+/-- Separate two cosets by a polynomial invariant under right translation
+by the subgroup. -/
+theorem exists_separating_invariant_polynomial_of_inv_mul_notMem
+    {x y : G} (hxy : x⁻¹ * y ∉ U) :
+    ∃ p : MvPolynomial (ι × ι) K,
+      eval (matrixCoordinates ρ x) p = 1 ∧ eval (matrixCoordinates ρ y) p = 0 ∧
+      ∀ z : G, ∀ u ∈ U, eval (matrixCoordinates ρ (z * u)) p = eval (matrixCoordinates ρ z) p := by
+  obtain ⟨p, h1, h0, hp⟩ := exists_separating_invariant_polynomial hU hn hxy
+  obtain ⟨q, hq⟩ := exists_polynomial_translate ρ p x⁻¹ 1
+  simp only [mul_one] at hq
+  exact ⟨q, by rw [hq, inv_mul_cancel, h1], by rw [hq, h0],
+    fun z u hu ↦ by rw [hq, hq, ← mul_assoc, hp _ _ hu]⟩
+
+/-- A finite family of invariant polynomials distinguishes all cosets
+of the algebraic unipotent subgroup. -/
+theorem exists_finite_separating_invariant_polynomials :
+    ∃ s : Finset (MvPolynomial (ι × ι) K),
+      (∀ p ∈ s, ∀ x : G, ∀ u ∈ U, eval (matrixCoordinates ρ (x * u)) p =
+        eval (matrixCoordinates ρ x) p) ∧
+      ∀ x y : G, (∀ p ∈ s, eval (matrixCoordinates ρ x) p =
+        eval (matrixCoordinates ρ y) p) ↔ x⁻¹ * y ∈ U := by
+  classical
+  let A := {p : MvPolynomial (ι × ι) K | ∀ x : G, ∀ u ∈ U,
+    eval (matrixCoordinates ρ (x * u)) p = eval (matrixCoordinates ρ x) p}
+  obtain ⟨s, hs⟩ := TauCeti.MvPolynomial.exists_finite_separating_subfamily (Subtype.val : A → _)
+  refine ⟨s.image Subtype.val, ?_, fun x y ↦ ?_⟩
+  · intro p hp
+    obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hp
+    exact q.property
+  constructor
+  · intro he
+    have he' := (hs (matrixCoordinates ρ x) (matrixCoordinates ρ y)).mp
+      (fun q hq ↦ he _ (Finset.mem_image_of_mem Subtype.val hq))
+    by_contra hxy
+    obtain ⟨q, hx, hy, hq⟩ :=
+      exists_separating_invariant_polynomial_of_inv_mul_notMem hU hn hxy
+    exact one_ne_zero (hx.symm.trans ((he' ⟨q, hq⟩).trans hy))
+  · intro hxy p hp
+    obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hp
+    simpa only [mul_inv_cancel_left] using (q.property x _ hxy).symm
+
+end TauCeti
+
+open Matrix
 
 namespace TauCeti
 
@@ -76,8 +144,9 @@ private def testSpace (ρ : G →* GeneralLinearGroup ι K) (U : Subgroup G) (d 
   smul_mem' := fun r f hf ↦ ⟨(polynomialsDegLEVia _ _).smul_mem r hf.1, fun g u hu ↦
     by simp only [Pi.smul_apply, hf.2 g u hu]⟩
 
-/-- Interpolate all tests up to a prescribed degree and enough tests to
-separate the cosets of the algebraic unipotent subgroup. -/
+/-- For an algebraic subgroup with unipotent image, a finite family of invariant
+tests separates its cosets and recovers all invariant polynomial functions up
+to degree `d`. Interpolation commutes with right translation by the normalizer. -/
 theorem exists_invariantTests [CharZero K] (hU : IsAlgebraicSet (matrixCoordinates ρ) (U : Set G))
     (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) (d : ℕ) :
     ∃ k : ℕ, Nonempty (InvariantTests ρ U d k) := by
@@ -117,17 +186,5 @@ theorem exists_invariantTests [CharZero K] (hU : IsAlgebraicSet (matrixCoordinat
     exact he ⟨_, hf⟩
 
 end
-
-variable {ρ : G →* GeneralLinearGroup ι ℝ}
-
-open scoped Matrix.Norms.Operator in
-/-- Under a closed embedding, a closed connected subgroup with unipotent image
-has tests that separate its cosets and recover invariant polynomials of any
-prescribed bounded degree. -/
-theorem exists_invariantTests_of_closed_unipotent [TopologicalSpace G] [ConnectedSpace U]
-    (hρ : Topology.IsClosedEmbedding ρ) (hU : IsClosed (U : Set G))
-    (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) (d : ℕ) :
-    ∃ k : ℕ, Nonempty (InvariantTests ρ U d k) :=
-  exists_invariantTests (Subgroup.isAlgebraicSet_of_closed_unipotent hρ hU hn) hn d
 
 end TauCeti

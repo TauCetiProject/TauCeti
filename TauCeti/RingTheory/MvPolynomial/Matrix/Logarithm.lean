@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.RingTheory.Nilpotent.Log
-import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Polynomial equations for unipotence and the logarithm
@@ -33,31 +32,8 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- A linear constraint on a matrix of polynomial functions is algebraic. -/
-theorem isAlgebraicSet_eval_matrix_mem {A σ K : Type*} [Field K] (c : A → σ → K)
-    (P : Matrix ι ι (MvPolynomial σ K)) (V : Submodule K (Matrix ι ι K)) :
-    IsAlgebraicSet c {a | (eval (c a)).mapMatrix P ∈ V} := by
-  apply isAlgebraicSet_iff.mpr
-  intro a ha
-  by_contra hn
-  obtain ⟨f, hf, hv⟩ := Submodule.exists_dual_map_eq_bot_of_notMem
-    (show (eval (c a)).mapMatrix P ∉ V from hn) inferInstance
-  let p : MvPolynomial σ K := ∑ i, ∑ j, P i j * C (f (Matrix.single i j 1))
-  have he (x : A) : eval (c x) p = f ((eval (c x)).mapMatrix P) := by
-    rw [Matrix.matrix_eq_sum_single ((eval (c x)).mapMatrix P)]
-    simp only [p, map_sum, map_mul, eval_C, RingHom.mapMatrix_apply, Matrix.map_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← smul_eq_mul, ← map_smul, Matrix.smul_single, smul_eq_mul, mul_one]
-  apply hf
-  rw [← he]
-  apply ha
-  intro x hx
-  rw [he, ← Submodule.mem_bot K, ← hv]
-  exact ⟨_, hx, rfl⟩
-
 /-- The unipotent matrices with logarithm in a given subspace over a field of
-characteristic zero form
-an algebraic set. -/
+characteristic zero form an algebraic set. -/
 theorem isAlgebraicSet_unipotent_log_mem {K : Type*} [Field K] [CharZero K]
     (V : Submodule K (Matrix ι ι K)) :
     IsAlgebraicSet (matrixCoordinates (MonoidHom.id (Matrix.GeneralLinearGroup ι K)))
