@@ -832,12 +832,18 @@ scoped instance instGradedBracketQuantumTorus :
     exact (grade R L u β (n + p)).sub_mem (SetLike.GradedMul.mul_mem hx ha)
       (by simpa only [vadd_eq_add, add_comm p n] using SetLike.GradedMul.mul_mem ha hx)
 
+/-- The positive subalgebra inclusion intertwines the commutator actions. -/
+@[simp] theorem coe_lie_positiveSubalgebra (x : strictlyPositiveSubmodule d u β)
+    (a : positiveSubalgebra d.monoid u β) :
+    (⁅x, a⁆ : positiveSubalgebra d.monoid u β).val = ⁅x, a.val⁆ := by
+  rw [strictlyPositiveSubmodule_lie_eq, strictlyPositiveSubmodule_lie_quantumTorus_eq,
+    Subalgebra.coe_sub, Subalgebra.coe_mul, Subalgebra.coe_mul]
+
 /-- The commutator action on the positive subalgebra adds exponent degrees. -/
 scoped instance instGradedBracketPositive :
     SetLike.GradedBracket (strictlyPositiveGrading d u β) (positiveGrading d.monoid u β) where
   bracket_mem {n p x a} hx ha := by
-    rw [mem_positiveGrading_iff, strictlyPositiveSubmodule_lie_eq, Subalgebra.coe_sub,
-      Subalgebra.coe_mul, Subalgebra.coe_mul]
+    rw [mem_positiveGrading_iff, coe_lie_positiveSubalgebra]
     exact SetLike.GradedBracket.bracket_mem
       (ℒ := strictlyPositiveGrading d u β) (ℳ := grade R L u β) hx ha
 

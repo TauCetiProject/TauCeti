@@ -80,8 +80,10 @@ scoped instance instIsWallAnnihilatingQuantumTorus (hβ : β.IsAlt) :
 tangent to their normal. -/
 scoped instance instIsWallAnnihilatingPositive (hβ : β.IsAlt) :
     IsWallAnnihilating (wallSpaces (R := R) d u β hβ) (positiveGrading d.monoid u β) where
-  lie_eq_zero hx ha hm := Subtype.ext <|
-    IsWallAnnihilating.lie_eq_zero (H := wallSpaces (R := R) d u β hβ) (𝒜 := grade R L u β)
+  lie_eq_zero hx ha hm := by
+    apply Subtype.ext
+    rw [coe_lie_positiveSubalgebra, Subalgebra.coe_zero]
+    exact IsWallAnnihilating.lie_eq_zero (H := wallSpaces (R := R) d u β hβ) (𝒜 := grade R L u β)
       hx ((mem_positiveGrading_iff _ _).mp ha) hm
 
 /-- In the adjoint representation, quantum wall elements commute with every homogeneous strictly
@@ -90,8 +92,12 @@ instance instIsWallAnnihilatingStrictlyPositive (hβ : β.IsAlt) :
     IsWallAnnihilating (wallSpaces (R := R) d u β hβ) (strictlyPositiveGrading d u β) where
   lie_eq_zero hx ha hm := by
     rw [mem_strictlyPositiveGrading_iff] at ha
-    exact Subtype.ext (Subtype.ext (IsWallAnnihilating.lie_eq_zero
-      (H := wallSpaces (R := R) d u β hβ) (𝒜 := grade R L u β) hx ha hm))
+    apply Subtype.ext
+    rw [val_lie_strictlyPositiveSubmodule, ← strictlyPositiveSubmodule_lie_eq]
+    apply Subtype.ext
+    rw [coe_lie_positiveSubalgebra]
+    exact IsWallAnnihilating.lie_eq_zero
+      (H := wallSpaces (R := R) d u β hβ) (𝒜 := grade R L u β) hx ha hm
 
 end QuantumTorusAction
 
