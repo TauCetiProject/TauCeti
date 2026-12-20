@@ -20,7 +20,7 @@ in every algebraic subgroup containing the matrix.
 public section
 
 open TauCeti
-open Matrix Set MvPolynomial
+open Matrix Set MvPolynomial Multiplicative
 open scoped ComplexConjugate
 
 namespace TauCeti.ExponentialPolynomial
@@ -48,9 +48,8 @@ coordinates gives a continuous one-parameter family of real units. -/
 theorem exists_real_path {p : ℝ → Point} (hp : ∀ t, IsRealPoint (p t))
     (h0 : p 0 = 1) (hm : ∀ s t, p (s + t) = p s * p t)
     (hc : ∀ f, Regular f → Continuous fun t ↦ f (p t)) :
-    ∃ u : ℝ → GeneralLinearGroup ι ℝ, Continuous u ∧ u 0 = 1 ∧
-      (∀ s t, u (s + t) = u s * u t) ∧
-      ∀ t, Complex.ofRealHom.mapMatrix (u t).val = F (p t) := by
+    ∃ u : Multiplicative ℝ →ₜ* GeneralLinearGroup ι ℝ,
+      ∀ t, Complex.ofRealHom.mapMatrix (u (ofAdd t)).val = F (p t) := by
   let A := fun t ↦ (F (p t)).map Complex.re
   have he (t : ℝ) : Complex.ofRealHom.mapMatrix (A t) = F (p t) := by
     refine Matrix.ext fun i j ↦
@@ -69,8 +68,13 @@ theorem exists_real_path {p : ℝ → Point} (hp : ∀ t, IsRealPoint (p t))
     Complex.continuous_re.comp (hc _ ((isRegularMatrixFamily_iff.mp hf) i j))
   let u : ℝ → GeneralLinearGroup ι ℝ := fun t ↦
     ⟨A t, A (-t), by rw [← hAm, add_neg_cancel, hA0], by rw [← hAm, neg_add_cancel, hA0]⟩
-  exact ⟨u, Units.continuous_iff.mpr ⟨hAc, hAc.comp continuous_neg⟩, Units.ext hA0,
-    fun s t ↦ Units.ext (hAm s t), he⟩
+  have hu : Continuous u := Units.continuous_iff.mpr ⟨hAc, hAc.comp continuous_neg⟩
+  let φ : Multiplicative ℝ →ₜ* GeneralLinearGroup ι ℝ :=
+    { toFun := fun t ↦ u t.toAdd
+      map_one' := Units.ext hA0
+      map_mul' := fun s t ↦ Units.ext (hAm s.toAdd t.toAdd)
+      continuous_toFun := hu.comp continuous_toAdd }
+  exact ⟨φ, he⟩
 
 open MvPolynomial
 

@@ -25,7 +25,7 @@ variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [CommRing K]
 
 /-- The d-th forward difference of a sequence of entries of matrix powers
 is given by right multiplication by the d-th power of the matrix minus one. -/
-theorem shift_sub_pow (A : Matrix ι ι K) (i j : ι) (d : ℕ) :
+private theorem shift_sub_pow (A : Matrix ι ι K) (i j : ι) (d : ℕ) :
     ((LinearMap.funLeft K K Nat.succ - 1) ^ d) (fun n ↦ (A ^ n) i j) =
       fun n ↦ (A ^ n * (A - 1) ^ d) i j := by
   induction d with

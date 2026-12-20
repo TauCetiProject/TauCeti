@@ -51,10 +51,11 @@ theorem exists_compact_of_phase {F : Point →* Matrix ι ι ℂ} (hf : IsRegula
     ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧ ∀ n : ℤ, x ^ n ∈ K := by
   have he (n : ℤ) : Complex.ofRealHom.mapMatrix (x ^ n).val = F (phase ^ n) := by
     have hm : Units.map Complex.ofRealHom.mapMatrix.toMonoidHom x = F.toHomUnits phase :=
-      Units.ext hx
+      Units.ext (by rw [Units.coe_map, MonoidHom.coe_toHomUnits]; exact hx)
     have h := congrArg (fun a ↦ a ^ n) hm
     rw [← map_zpow, ← map_zpow] at h
-    exact congrArg Units.val h
+    simpa only [Units.coe_map, MonoidHom.coe_toHomUnits, RingHom.coe_toMonoidHom] using
+      congrArg Units.val h
   apply GeneralLinearGroup.exists_compact_of_bounded_entries
   intro i j
   obtain ⟨C, hc⟩ := ((isRegularMatrixFamily_iff.mp hf) i j).bounded_phase

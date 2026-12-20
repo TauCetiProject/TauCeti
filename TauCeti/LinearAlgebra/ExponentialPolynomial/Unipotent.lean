@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.Matrix.Unipotent
+import TauCeti.LinearAlgebra.Matrix.PolynomialPowers
 
 public import TauCeti.LinearAlgebra.ExponentialPolynomial.RealPath
 
@@ -37,7 +37,8 @@ private theorem Regular.translation_pow {f : Point → ℂ} (hf : Regular f) (t 
     exact ⟨p + q, fun n ↦ by simp only [hp, hq, eval_add]⟩
 
 /-- Every element of the additive path is unipotent. -/
-theorem isNilpotent_of_translation {F : Point →* Matrix ι ι ℂ} (hf : IsRegularMatrixFamily F)
+theorem isNilpotent_sub_one_of_mapMatrix_eq_translation {F : Point →* Matrix ι ι ℂ}
+    (hf : IsRegularMatrixFamily F)
     {t : ℝ} {x : GeneralLinearGroup ι ℝ}
     (hx : Complex.ofRealHom.mapMatrix x.val = F (translation t)) :
     IsNilpotent (x.val - 1) := by

@@ -24,7 +24,7 @@ factor belongs to that component and lies outside `U`.
 
 public section
 
-open Matrix Module Set MvPolynomial
+open Matrix Module Set MvPolynomial Multiplicative
 
 namespace TauCeti
 
@@ -34,7 +34,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {g : GeneralLinearGroup ι �
 /-- If the last two factors lie in `U`, right multiplication by elements
 of `U` puts all integral powers in one compact set. -/
 theorem RealJordanDecomposition.exists_compact_modulo (d : RealJordanDecomposition g)
-    (hh : d.hyperbolic 1 ∈ U) (hu : d.unipotent 1 ∈ U) :
+    (hh : d.hyperbolic (ofAdd 1) ∈ U) (hu : d.unipotent (ofAdd 1) ∈ U) :
     ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧
       ∀ n : ℤ, ∃ u ∈ U, g ^ n * u ∈ K := by
   obtain ⟨K, hk, he⟩ := d.exists_isCompact_zpow_mem
@@ -50,11 +50,11 @@ eigenvalues. In the second case `x` commutes with `g` and belongs to every algeb
 subgroup containing `g`. -/
 theorem exists_compact_modulo_or_positive_split
     (hH : IsAlgebraicSet (matrixCoordinates (MonoidHom.id _)) (H : Set (GeneralLinearGroup ι ℝ)))
-    (hg : g ∈ H) (hU : ∀ x : H, x ∈ connectedComponent 1 →
+    (hg : g ∈ H) (hU : ∀ x : H, x ∈ Subgroup.connectedComponentOfOne H →
       IsNilpotent (x.val.val - 1) → x.val ∈ U) :
     (∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧
       ∀ n : ℤ, ∃ u ∈ U, g ^ n * u ∈ K) ∨
-    ∃ x : H, x ∈ connectedComponent 1 ∧ x.val ∉ U ∧ Commute g x.val ∧
+    ∃ x : H, x ∈ Subgroup.connectedComponentOfOne H ∧ x.val ∉ U ∧ Commute g x.val ∧
       (∀ L : Subgroup (GeneralLinearGroup ι ℝ),
         IsAlgebraicSet (matrixCoordinates (MonoidHom.id _)) (L : Set (GeneralLinearGroup ι ℝ)) →
         g ∈ L → x.val ∈ L) ∧
@@ -62,7 +62,7 @@ theorem exists_compact_modulo_or_positive_split
         ∀ i, x.val.val *ᵥ b i = r i • b i := by
   obtain ⟨d⟩ := nonempty_realJordanDecomposition g
   have hu := hU _ (d.unipotent_mem_connectedComponent hH hg 1) (d.isNilpotent_unipotent_sub_one 1)
-  by_cases hh : d.hyperbolic 1 ∈ U
+  by_cases hh : d.hyperbolic (ofAdd 1) ∈ U
   · exact Or.inl (d.exists_compact_modulo hh hu)
   · obtain ⟨b, r, hr, hb⟩ := d.exists_basis
     refine Or.inr ⟨_, d.hyperbolic_mem_connectedComponent hH hg 1, hh, d.commute_hyperbolic 1,

@@ -105,7 +105,7 @@ variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq
 
 /-- If a matrix has a positive real eigenbasis, then any matrix whose
 powers are polynomial expressions in its powers has such a basis. -/
-theorem exists_positive_basis_of_polynomial_powers
+theorem exists_basis_mulVec_eq_smul_of_polynomial_powers
     {s : GeneralLinearGroup ι ℝ} {t : GeneralLinearGroup κ ℝ}
     (b : Basis ι ℝ (ι → ℝ)) {d : ι → ℝ} (hd : ∀ i, 0 < d i)
     (hb : ∀ i, s.val *ᵥ b i = d i • b i)
@@ -115,9 +115,9 @@ theorem exists_positive_basis_of_polynomial_powers
       ∀ i, t.val *ᵥ b' i = d' i • b' i := by
   obtain ⟨F, hf, ht⟩ :=
     exists_isRegularMatrixFamily (t.isUnit.map Complex.ofRealHom.mapMatrix)
-  obtain ⟨u, -, h0, hm, he⟩ := exists_real_path hf ht isRealPoint_dilation dilation_zero
+  obtain ⟨u, he⟩ := exists_real_path hf ht isRealPoint_dilation dilation_zero
     dilation_add (fun _ h ↦ h.continuous_dilation)
-  have hu : u 1 = t := by
+  have hu : u (Multiplicative.ofAdd 1) = t := by
     apply Units.ext
     apply (show Function.Injective (Complex.ofRealHom.mapMatrix (m := κ)) from
       Matrix.map_injective Complex.ofReal_injective)
@@ -128,7 +128,9 @@ theorem exists_positive_basis_of_polynomial_powers
       (fun ij ↦ PositiveSamples.matrix_pow b hd hb ij.1 ij.2) p
     refine hs.eq_dilation ((isRegularMatrixFamily_iff.mp hf) i j) fun n ↦ ?_
     rw [map_generator_pow_apply ht, ← hp']
-  obtain ⟨b', d', hd', hb'⟩ := exists_basis_of_dilation hf he h0 hm
+  obtain ⟨b', d', hd', hb'⟩ := exists_basis_of_dilation
+    (h := fun t ↦ u (Multiplicative.ofAdd t)) hf he (by simp)
+    (fun s t ↦ by simp only [ofAdd_add, map_mul])
   exact ⟨b', d', hd', fun i ↦ by simpa [hu] using hb' 1 i⟩
 
 end TauCeti

@@ -12,10 +12,11 @@ import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Algebra.Group.Units
 
 /-!
-# Compact containment of integer powers
+# Compact containment in the general linear group
 
-Uniform bounds on the entries of all integer powers of an invertible real
-matrix yield one compact subset of the general linear group containing them.
+Uniform bounds on the entries of a set of real invertible matrices and
+their inverses put the set inside a compact subset of the unit group.
+For integer powers, bounds on the powers also bound their inverses.
 -/
 
 public section
@@ -26,21 +27,32 @@ namespace Matrix.GeneralLinearGroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- An entrywise bound on integer powers gives compact containment in
-the unit group, since it also bounds the inverse matrices. -/
-theorem exists_compact_of_bounded_entries {x : GeneralLinearGroup ι ℝ}
-    (h : ∀ i j, ∃ C : ℝ, ∀ n : ℤ, ‖(x ^ n).val i j‖ ≤ C) :
-    ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧ ∀ n : ℤ, x ^ n ∈ K := by
+/-- A set of invertible real matrices with bounded entries and bounded inverse
+entries is contained in a compact subset of the general linear group. -/
+theorem exists_isCompact_superset_of_bounded_entries {S : Set (GeneralLinearGroup ι ℝ)}
+    (h : ∀ i j, ∃ C : ℝ, ∀ x ∈ S, ‖x.val i j‖ ≤ C ∧ ‖(x⁻¹).val i j‖ ≤ C) :
+    ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧ S ⊆ K := by
   choose C hc using h
   let K := {A : Matrix ι ι ℝ | ∀ i j, A i j ∈ Icc (-(C i j)) (C i j)}
   have hk : IsCompact K := isCompact_pi_infinite fun i ↦
     isCompact_pi_infinite fun j ↦ isCompact_Icc
-  have hm (n : ℤ) : (x ^ n).val ∈ K := fun i j ↦ abs_le.mp (hc i j n)
   have he := Units.isClosedEmbedding_embedProduct (α := Matrix ι ι ℝ)
-  refine ⟨_, he.isCompact_preimage (hk.prod (hk.image MulOpposite.continuous_op)), fun n ↦ ?_⟩
-  refine ⟨hm n, mem_image_of_mem MulOpposite.op ?_⟩
-  -- The inverse coordinate of the unit embedding is the opposite of this matrix.
-  change ((x ^ n)⁻¹).val ∈ K
-  simpa only [_root_.zpow_neg] using hm (-n)
+  refine ⟨_, he.isCompact_preimage (hk.prod (hk.image MulOpposite.continuous_op)), ?_⟩
+  intro x hx
+  have h₁ : x.val ∈ K := fun i j ↦ abs_le.mp (hc i j x hx).1
+  have h₂ : (x⁻¹).val ∈ K := fun i j ↦ abs_le.mp (hc i j x hx).2
+  exact ⟨h₁, mem_image_of_mem MulOpposite.op h₂⟩
+
+/-- An entrywise bound on integer powers gives compact containment in the unit group. -/
+theorem exists_compact_of_bounded_entries {x : GeneralLinearGroup ι ℝ}
+    (h : ∀ i j, ∃ C : ℝ, ∀ n : ℤ, ‖(x ^ n).val i j‖ ≤ C) :
+    ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧ ∀ n : ℤ, x ^ n ∈ K := by
+  simp_rw [← range_subset_iff]
+  apply exists_isCompact_superset_of_bounded_entries
+  intro i j
+  obtain ⟨C, hc⟩ := h i j
+  refine ⟨C, ?_⟩
+  rintro _ ⟨n, rfl⟩
+  exact ⟨hc n, by simpa only [_root_.zpow_neg] using hc (-n)⟩
 
 end Matrix.GeneralLinearGroup
