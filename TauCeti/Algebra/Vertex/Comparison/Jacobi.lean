@@ -61,6 +61,27 @@ end Vacuum
 
 variable {M : Type*} [AddCommGroup M] [Module R M]
 
+/-- Regular exponent data preserve the vacuum exactly when their native field is the identity.
+This criterion requires neither Jacobi nor a weak-module structure. -/
+theorem hasExponentVacuum_iff_toNativeFields_vacuum (A : FormalVertexAxioms R V)
+    (Y : StateCoefficients R V M) (hR : IsRegular Y) :
+    HasExponentVacuum A Y ↔ toNativeFields Y hR A.vacuum = VertexOperator.idField := by
+  constructor
+  · intro hV
+    apply VertexOperator.ext_ncoeff
+    intro n
+    rw [ncoeff_toNativeFields, (hasExponentVacuum_iff A Y).mp hV,
+      VertexOperator.ncoeff_idField]
+    simp only [sub_eq_zero, neg_eq_iff_eq_neg]
+  · intro hF
+    apply (hasExponentVacuum_iff A Y).mpr
+    intro j
+    have h := congrArg (fun F : VertexOperator R M => F[[-j - 1]]) hF
+    rw [ncoeff_toNativeFields, VertexOperator.ncoeff_idField] at h
+    have hi : -(-j - 1) - 1 = j := by omega
+    rw [hi] at h
+    simpa only [sub_eq_iff_eq_add, neg_add_cancel, neg_eq_zero] using h
+
 /-- The full exponent-indexed Jacobi identity, with every integer upper index. -/
 def HasExponentJacobi (A : FormalVertexAxioms R V) (Y : StateCoefficients R V M) : Prop :=
   ∀ (a b : V) (x : M) (n m r : ℤ),
@@ -143,11 +164,7 @@ def toNativeWeakModule (A : FormalVertexAxioms R V) (Y : StateCoefficients R V M
     (hR : IsRegular Y) (hV : HasExponentVacuum A Y) (hJ : HasExponentJacobi A Y) :
     A.WeakModule M where
   field := toNativeFields Y hR
-  field_vacuum := by
-    apply VertexOperator.ext_ncoeff
-    intro n
-    rw [ncoeff_toNativeFields, (hasExponentVacuum_iff A Y).mp hV, VertexOperator.ncoeff_idField]
-    simp only [sub_eq_zero, neg_eq_iff_eq_neg]
+  field_vacuum := (hasExponentVacuum_iff_toNativeFields_vacuum A Y hR).mp hV
   jacobi a b x m n r := by
     have h :=
       (exponent_jacobi_iff_mode_jacobi A Y a b x m n r).mp
