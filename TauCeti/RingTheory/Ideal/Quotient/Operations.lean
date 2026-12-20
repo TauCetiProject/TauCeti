@@ -88,7 +88,6 @@ endomorphism of the quotient by `Ideal.span s` (`Ideal.exists_quotient_linearMap
 Left scalar multiplication on a residue class is multiplication of representatives
 (`Ideal.Quotient.smul_mk`), and an element of the base ring of an algebra whose image lies in `I`
 kills the quotient by `I` (`Ideal.Quotient.smul_eq_zero_of_algebraMap_mem`).
-
 -/
 
 public section

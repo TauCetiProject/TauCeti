@@ -12,7 +12,6 @@ import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Successive quotients of congruence subgroups
