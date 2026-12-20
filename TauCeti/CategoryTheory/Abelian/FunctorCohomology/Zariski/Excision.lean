@@ -39,7 +39,9 @@ We prove that for every coefficient functor `F` with Zariski descent
   subfunctor of `Y` into the range of `α`),
   `CategoryTheory.exists_freeDesc_mod_zariskiLocallyZero`, and
   `CategoryTheory.isZariskiLocallyZero_kernel_of_factor` (Zariski-local vanishing of `kernel α`
-  when the quotient map to `M(c) ⧸ zariskiLocallyZeroSubgroup ι M c` factors through `α.app c`).
+  when the quotient map to `M(c) ⧸ zariskiLocallyZeroSubgroup ι M c` factors through `α.app c`),
+  with the pointwise forms `CategoryTheory.isZariskiLocallyZero_kernel_of_app_eq_zero` and
+  `CategoryTheory.isZariskiLocallyZero_cokernel_of_mem_range`.
 * `CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop`: for a morphism `u : E ⟶ Y` of
   set-valued functors and a subfunctor `U : Subfunctor Y`, if `Subfunctor.range u ⊔ U` and the
   same-class locus `CategoryTheory.Subfunctor.sameClassLocus u U` on the fibre pair
@@ -262,6 +264,31 @@ theorem isZariskiLocallyZero_kernel_of_factor {M N : C ⥤ AddCommGrpCat.{w}} (�
     rw [mem_zariskiLocallyZeroSubgroup_iff, ← (kernel.ι α).annihilatorSubfunctor_app_of_mono k]
     exact (mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mp
       ((QuotientAddGroup.eq_zero_iff _).mp hqzero)
+
+/-- If every section of `M` killed by `α : M ⟶ N` vanishes after inverting some element outside any
+given maximal ideal, then `kernel α` is Zariski-locally zero. -/
+theorem isZariskiLocallyZero_kernel_of_app_eq_zero {M N : C ⥤ AddCommGrpCat.{w}} (α : M ⟶ N)
+    (h : ∀ (c : C) (x : M.obj c), α.app c x = 0 → ∀ m : Ideal (ι.obj c), m.IsMaximal →
+      ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → M.map f x = 0) :
+    IsZariskiLocallyZero ι (kernel α) := fun c k m hm ↦ by
+  obtain ⟨a, ha, hx⟩ := h c ((kernel.ι α).app c k)
+    (NatTrans.app_apply_eq_zero_of_comp_eq_zero (kernel.condition α) c k) m hm
+  refine ⟨a, ha, fun d f hf ↦ (AddCommGrpCat.mono_iff_injective ((kernel.ι α).app d)).1
+    inferInstance ?_⟩
+  rw [NatTrans.naturality_apply, hx d f hf, map_zero]
+
+/-- If every section of `N` lands in the range of `α : M ⟶ N` after inverting some element outside
+any given maximal ideal, then `cokernel α` is Zariski-locally zero. -/
+theorem isZariskiLocallyZero_cokernel_of_mem_range {M N : C ⥤ AddCommGrpCat.{w}} (α : M ⟶ N)
+    (h : ∀ (c : C) (y : N.obj c) (m : Ideal (ι.obj c)), m.IsMaximal →
+      ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → N.map f y ∈ Set.range (α.app d)) :
+    IsZariskiLocallyZero ι (cokernel α) := fun c s m hm ↦ by
+  obtain ⟨y, rfl⟩ := (AddCommGrpCat.epi_iff_surjective ((cokernel.π α).app c)).1 inferInstance s
+  obtain ⟨a, ha, hy⟩ := h c y m hm
+  refine ⟨a, ha, fun d f hf ↦ ?_⟩
+  obtain ⟨z, hz⟩ := hy d f hf
+  rw [← NatTrans.naturality_apply, ← hz]
+  exact NatTrans.app_apply_eq_zero_of_comp_eq_zero (cokernel.condition α) d z
 
 end ZariskiLocallyZero
 
