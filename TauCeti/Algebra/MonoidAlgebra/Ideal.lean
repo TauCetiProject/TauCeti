@@ -150,15 +150,9 @@ open Pointwise in
 `B`. -/
 theorem ideal_span_of'_image_add (A B : Set M) :
     Ideal.span (of' R M '' (A + B)) = Ideal.span (of' R M '' A) * Ideal.span (of' R M '' B) := by
-  rw [Ideal.span_mul_span]
-  congr 1
-  ext x
-  simp only [Set.mem_mul, Set.mem_image, Set.mem_add]
-  constructor
-  · rintro ⟨_, ⟨a, ha, b, hb, rfl⟩, rfl⟩
-    exact ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, by simp [of'_apply]⟩
-  · rintro ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, rfl⟩
-    exact ⟨a + b, ⟨a, ha, b, hb, rfl⟩, by simp [of'_apply]⟩
+  rw [Ideal.span_mul_span, ← Set.image2_add, ← Set.image2_mul,
+    Set.image_image2_distrib (f' := (· * ·)) (g₁ := of' R M) (g₂ := of' R M)
+      fun a b ↦ by simp [of'_apply]]
 
 open Pointwise in
 /-- The monomial ideal of the `k`-fold sum set `k • A` is the `k`-th power of the monomial ideal
