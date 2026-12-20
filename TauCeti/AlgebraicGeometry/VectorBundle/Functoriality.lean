@@ -158,6 +158,50 @@ lemma pullbackCompIsoOfCommSq_inv_app_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
   simp [pullbackCompIsoOfCommSq, Scheme.Modules.pullbackCongr]
 
+/-- For a section `f` of `g` (`f ≫ g = 𝟙 X`), pulling back along `g` and then `f` is naturally
+isomorphic to the identity functor on finite locally free sheaves. -/
+def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 X) :
+    pullback g ⋙ pullback f ≅ 𝟭 (FiniteLocallyFreeSheaf X) :=
+  pullbackComp f g ≪≫ eqToIso (congrArg (fun k ↦ pullback k) h) ≪≫ pullbackId X
+
+/-- On underlying modules, `pullbackCompIsoId` agrees with `Scheme.Modules.pullbackCompIsoId`
+up to the object transport for the composite pullback. -/
+@[simp]
+theorem pullbackCompIsoId_hom_app_hom {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 X)
+    (E : FiniteLocallyFreeSheaf X) :
+    ((pullbackCompIsoId h).hom.app E).hom =
+      eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
+        (Scheme.Modules.pullbackCompIsoId h).hom.app E.obj := by
+  simp [pullbackCompIsoId, Scheme.Modules.pullbackCongr]
+
+/-- On underlying modules, the inverse of `pullbackCompIsoId` agrees with the inverse of
+`Scheme.Modules.pullbackCompIsoId` up to the object transport for the composite pullback. -/
+@[simp]
+theorem pullbackCompIsoId_inv_app_hom {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 X)
+    (E : FiniteLocallyFreeSheaf X) :
+    ((pullbackCompIsoId h).inv.app E).hom =
+      (Scheme.Modules.pullbackCompIsoId h).inv.app E.obj ≫
+        eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
+  simp [pullbackCompIsoId, Scheme.Modules.pullbackCongr]
+
+/-- Pulling back along a scheme isomorphism induces an equivalence of categories of finite locally
+free sheaves. -/
+def pullbackEquivOfIso (e : X ≅ Y) : FiniteLocallyFreeSheaf Y ≌ FiniteLocallyFreeSheaf X :=
+  CategoryTheory.Equivalence.mk (pullback e.hom) (pullback e.inv)
+    (pullbackCompIsoId e.inv_hom_id).symm (pullbackCompIsoId e.hom_inv_id)
+
+@[simp]
+lemma pullbackEquivOfIso_functor (e : X ≅ Y) :
+    (pullbackEquivOfIso e).functor = pullback e.hom := (rfl)
+
+@[simp]
+lemma pullbackEquivOfIso_inverse (e : X ≅ Y) :
+    (pullbackEquivOfIso e).inverse = pullback e.inv := (rfl)
+
+instance pullback_isEquivalence_of_isIso (f : X ⟶ Y) [IsIso f] : (pullback f).IsEquivalence := by
+  have := (pullbackEquivOfIso (asIso f)).isEquivalence_functor
+  simpa only [pullbackEquivOfIso_functor, asIso_hom] using this
+
 /-- The pullback of the structure sheaf, the unit `𝒪_Y` of finite locally free sheaves on `Y`, is
 the structure sheaf `𝒪_X`: the identification `f^* 𝒪_Y ≅ 𝒪_X` of
 `Scheme.Modules.pullbackObjUnitIso`, as finite locally free sheaves. -/

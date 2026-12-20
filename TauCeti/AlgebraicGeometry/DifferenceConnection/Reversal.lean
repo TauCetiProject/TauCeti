@@ -20,15 +20,12 @@ connection `(E, A)` on `(X, σ, I)` is the relative difference connection `(E, �
 (`AlgebraicGeometry.Scheme.IdealSheafData.coe_support_comap_inv`).
 
 This file constructs:
-* the flat presentation `flatIso` of a connection isomorphism as `U.ι^* E ≅ (U.ι ≫ σ)^* E` and
+* the form `isoCompPullbackComp` of a connection isomorphism as `U.ι^* E ≅ (U.ι ≫ σ)^* E` and
   its compatibility with `enlarge`;
 * the reversal functor `reverse σ I` (acting identically on underlying sheaf morphisms), showing
   that it is faithful, full, additive, and an equivalence of categories;
 * the involutive isomorphism `reverseReverseIso` and equivalence `reverseEquivalence`;
 * natural compatibility with divisor enlargement (`reverseEnlargeIso`).
-
-Compatibility of reversal with equivariant pullback, base change, and marked connection groupoids
-is left to a follow-up.
 
 ## References
 
@@ -44,7 +41,7 @@ open CategoryTheory.Limits hiding pullback
 namespace TauCeti.AlgebraicGeometry.RelativeDifferenceConnection
 
 open _root_.AlgebraicGeometry
-open FiniteLocallyFreeSheaf
+open FiniteLocallyFreeSheaf Scheme.IdealSheafData
 
 universe u
 
@@ -54,41 +51,35 @@ section FlatIso
 
 variable {X : Scheme.{u}} {σ : X ⟶ X} {I : X.IdealSheafData}
 
-private lemma enlarge_comp_forget {I' : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
-    enlarge σ h ⋙ forget σ I' = forget σ I := (rfl)
-
-private lemma eqToHom_obj_hom {Z : Scheme.{u}} {A B : FiniteLocallyFreeSheaf Z} (p : A = B) :
-    (eqToHom p).hom = eqToHom (congrArg ObjectProperty.FullSubcategory.obj p) := by
-  subst p; rfl
-
 /-- The flat presentation `U.ι^* E ≅ (U.ι ≫ σ)^* E` of a connection isomorphism. -/
-def flatIso (E : RelativeDifferenceConnection σ I) :
+def isoCompPullbackComp (E : RelativeDifferenceConnection σ I) :
     (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).obj E.sheaf ≅
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl ≫ σ)).obj E.sheaf :=
   E.iso ≪≫ (pullbackComp (Scheme.Opens.ι I.support.compl) σ).app E.sheaf
 
-@[simp] lemma flatIso_hom (E : RelativeDifferenceConnection σ I) :
-    (flatIso E).hom =
+@[simp] lemma isoCompPullbackComp_hom (E : RelativeDifferenceConnection σ I) :
+    (isoCompPullbackComp E).hom =
       E.iso.hom ≫ (pullbackComp (Scheme.Opens.ι I.support.compl) σ).hom.app E.sheaf := (rfl)
 
-@[simp] lemma flatIso_inv (E : RelativeDifferenceConnection σ I) :
-    (flatIso E).inv =
+@[simp] lemma isoCompPullbackComp_inv (E : RelativeDifferenceConnection σ I) :
+    (isoCompPullbackComp E).inv =
       (pullbackComp (Scheme.Opens.ι I.support.compl) σ).inv.app E.sheaf ≫ E.iso.inv := (rfl)
 
 /-- Flat presentation of an enlarged connection is the transport of the original along the open
 inclusion. -/
-lemma flatIso_enlarge_hom {I' : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
+lemma isoCompPullbackComp_enlarge_hom {I' : X.IdealSheafData}
+    (h : I'.support.compl ≤ I.support.compl)
     (E : RelativeDifferenceConnection σ I) :
-    (flatIso ((enlarge σ h).obj E)).hom =
+    (isoCompPullbackComp ((enlarge σ h).obj E)).hom =
       pullbackTransport (X.homOfLE h) (X.homOfLE_ι h)
-        (by rw [← Category.assoc, X.homOfLE_ι]) (flatIso E).hom := by
+        (by rw [← Category.assoc, X.homOfLE_ι]) (isoCompPullbackComp E).hom := by
   apply ObjectProperty.hom_ext
-  rw [flatIso_hom, enlarge_obj_iso]
+  rw [isoCompPullbackComp_hom, enlarge_obj_iso]
   change ((enlargeIso σ h E).hom ≫
       (pullbackComp (Scheme.Opens.ι I'.support.compl) σ).hom.app E.sheaf).hom = _
-  simp only [flatIso_hom, enlargeIso_hom, pullbackTransport_hom,
+  simp only [isoCompPullbackComp_hom, enlargeIso_hom, pullbackTransport_hom,
     ObjectProperty.FullSubcategory.comp_hom, Iso.trans_hom, Iso.symm_hom, Iso.trans_inv,
-    Iso.symm_inv, eqToIso.hom, eqToIso.inv, eqToHom_app, eqToHom_obj_hom,
+    Iso.symm_inv, eqToIso.hom, eqToIso.inv, eqToHom_app, ObjectProperty.eqToHom_hom,
     pullbackComp_app_hom_hom, pullbackComp_inv_app_hom, FiniteLocallyFreeSheaf.pullback_map_hom,
     Functor.map_comp, NatTrans.comp_app, Functor.comp_obj, Scheme.Modules.pullbackCongr,
     eqToHom_map, CategoryTheory.Functor.map_id, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
@@ -106,15 +97,16 @@ lemma flatIso_enlarge_hom {I' : X.IdealSheafData} (h : I'.support.compl ≤ I.su
   simp only [eqToHom_trans]
 
 /-- Inverse flat presentation of an enlarged connection is the transport of the original inverse. -/
-lemma flatIso_enlarge_inv {I' : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
+lemma isoCompPullbackComp_enlarge_inv {I' : X.IdealSheafData}
+    (h : I'.support.compl ≤ I.support.compl)
     (E : RelativeDifferenceConnection σ I) :
-    (flatIso ((enlarge σ h).obj E)).inv =
+    (isoCompPullbackComp ((enlarge σ h).obj E)).inv =
       pullbackTransport (X.homOfLE h)
-        (by rw [← Category.assoc, X.homOfLE_ι]) (X.homOfLE_ι h) (flatIso E).inv := by
-  have heq : flatIso ((enlarge σ h).obj E) =
+        (by rw [← Category.assoc, X.homOfLE_ι]) (X.homOfLE_ι h) (isoCompPullbackComp E).inv := by
+  have heq : isoCompPullbackComp ((enlarge σ h).obj E) =
       pullbackTransportIso (X.homOfLE h) (X.homOfLE_ι h)
-        (by rw [← Category.assoc, X.homOfLE_ι]) (flatIso E) :=
-    Iso.ext ((flatIso_enlarge_hom h E).trans (pullbackTransportIso_hom ..).symm)
+        (by rw [← Category.assoc, X.homOfLE_ι]) (isoCompPullbackComp E) :=
+    Iso.ext ((isoCompPullbackComp_enlarge_hom h E).trans (pullbackTransportIso_hom ..).symm)
   exact (congrArg Iso.inv heq).trans (pullbackTransportIso_inv ..)
 
 private abbrev flatHomOn {E : RelativeDifferenceConnection σ I} {S : FiniteLocallyFreeSheaf X}
@@ -123,7 +115,7 @@ private abbrev flatHomOn {E : RelativeDifferenceConnection σ I} {S : FiniteLoca
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl ≫ σ)).obj S :=
   eqToHom (congrArg
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).obj hS.symm) ≫
-    (flatIso E).hom ≫
+    (isoCompPullbackComp E).hom ≫
     eqToHom (congrArg (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl ≫ σ)).obj hS)
 
 private abbrev flatInvOn {E : RelativeDifferenceConnection σ I} {S : FiniteLocallyFreeSheaf X}
@@ -132,7 +124,7 @@ private abbrev flatInvOn {E : RelativeDifferenceConnection σ I} {S : FiniteLoca
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).obj S :=
   eqToHom (congrArg
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl ≫ σ)).obj hS.symm) ≫
-    (flatIso E).inv ≫
+    (isoCompPullbackComp E).inv ≫
     eqToHom (congrArg (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).obj hS)
 
 private lemma flatHomOn_enlarge {I' : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
@@ -142,7 +134,7 @@ private lemma flatHomOn_enlarge {I' : X.IdealSheafData} (h : I'.support.compl �
         (by rw [← Category.assoc, X.homOfLE_ι]) (flatHomOn hS) := by
   subst hS
   simp only [flatHomOn, eqToHom_refl, Category.id_comp, Category.comp_id]
-  exact flatIso_enlarge_hom h E
+  exact isoCompPullbackComp_enlarge_hom h E
 
 private lemma flatInvOn_enlarge {I' : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     (E : RelativeDifferenceConnection σ I) {S : FiniteLocallyFreeSheaf X} (hS : E.sheaf = S) :
@@ -151,7 +143,7 @@ private lemma flatInvOn_enlarge {I' : X.IdealSheafData} (h : I'.support.compl �
         (X.homOfLE_ι h) (flatInvOn hS) := by
   subst hS
   simp only [flatInvOn, eqToHom_refl, Category.id_comp, Category.comp_id]
-  exact flatIso_enlarge_inv h E
+  exact isoCompPullbackComp_enlarge_inv h E
 
 private lemma comm_eqToHom_of_flatHomOn {E F : RelativeDifferenceConnection σ I}
     {S : FiniteLocallyFreeSheaf X} (hE : E.sheaf = S) (hF : F.sheaf = S)
@@ -168,8 +160,8 @@ private lemma comm_eqToHom_of_flatHomOn {E F : RelativeDifferenceConnection σ I
     eqToHom (congrArg (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).obj hE) ≫
       φ ≫ eqToHom (congrArg
         (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl ≫ σ)).obj hF.symm)) h
-  rw [Category.assoc, hnat, ← Category.assoc, ← flatIso_hom]
-  simpa [flatHomOn, flatIso_hom, eqToHom_map, Category.assoc] using h'
+  rw [Category.assoc, hnat, ← Category.assoc, ← isoCompPullbackComp_hom]
+  simpa [flatHomOn, isoCompPullbackComp_hom, eqToHom_map, Category.assoc] using h'
 
 private def natIsoOfFlatHomOn {C : Type*} [Category* C]
     {F G : C ⥤ RelativeDifferenceConnection σ I}
@@ -177,12 +169,9 @@ private def natIsoOfFlatHomOn {C : Type*} [Category* C]
     (hF : ∀ E, (F.obj E).sheaf = S E) (hG : ∀ E, (G.obj E).sheaf = S E)
     (hflat : ∀ E, flatHomOn (hF E) = flatHomOn (hG E)) : F ≅ G :=
   NatIso.ofComponents (fun E ↦
-    { hom := homMk (eqToHom ((hF E).trans (hG E).symm))
-        (comm_eqToHom_of_flatHomOn (hF E) (hG E) (hflat E))
-      inv := homMk (eqToHom ((hG E).trans (hF E).symm))
-        (comm_eqToHom_of_flatHomOn (hG E) (hF E) (hflat E).symm)
-      hom_inv_id := hom_ext (by simp)
-      inv_hom_id := hom_ext (by simp) })
+    ObjectProperty.isoMk _ (Inserter.mkIso (eqToIso ((hF E).trans (hG E).symm))
+      (by simpa only [iso_hom, Functor.comp_map, eqToIso.hom] using
+        (comm_eqToHom_of_flatHomOn (hF E) (hG E) (hflat E)).symm)))
     (fun {E₁ E₂} f ↦ hom_ext (by
       have hnat := (eqToIso hFG).hom.naturality f
       simp only [Functor.comp_obj, Functor.comp_map, forget_map, eqToIso.hom,
@@ -195,7 +184,7 @@ private lemma natIsoOfFlatHomOn_hom_app_hom {C : Type*} [Category* C]
     (hF : ∀ E, (F.obj E).sheaf = S E) (hG : ∀ E, (G.obj E).sheaf = S E) (hflat) (E : C) :
     ((natIsoOfFlatHomOn hFG hF hG hflat).hom.app E).hom.hom =
       eqToHom ((hF E).trans (hG E).symm) := by
-  simp only [natIsoOfFlatHomOn, NatIso.ofComponents_hom_app, homMk_hom_hom]
+  rfl
 
 private lemma natIsoOfFlatHomOn_inv_app_hom {C : Type*} [Category* C]
     {F G : C ⥤ RelativeDifferenceConnection σ I}
@@ -203,7 +192,7 @@ private lemma natIsoOfFlatHomOn_inv_app_hom {C : Type*} [Category* C]
     (hF : ∀ E, (F.obj E).sheaf = S E) (hG : ∀ E, (G.obj E).sheaf = S E) (hflat) (E : C) :
     ((natIsoOfFlatHomOn hFG hF hG hflat).inv.app E).hom.hom =
       eqToHom ((hG E).trans (hF E).symm) := by
-  simp only [natIsoOfFlatHomOn, NatIso.ofComponents_inv_app, homMk_hom_hom]
+  rfl
 
 end FlatIso
 
@@ -211,55 +200,29 @@ section Reversal
 
 variable {X : Scheme.{u}} (σ : X ≅ X) (I : X.IdealSheafData)
 
-/-- The automorphism `σ.inv` restricts to an isomorphism between the complements of
-`V(I.comap σ.inv)` and `V(I)`. -/
-def reverseOpenIso :
-    Scheme.Opens.toScheme (I.comap σ.inv).support.compl ≅ Scheme.Opens.toScheme I.support.compl
-  where
-  hom := σ.inv.resLE I.support.compl (I.comap σ.inv).support.compl (I.compl_support_comap σ.inv).le
-  inv := σ.hom.resLE (I.comap σ.inv).support.compl I.support.compl (by
-    rw [I.compl_support_comap σ.inv]
-    intro x hx
-    change σ.inv.base (σ.hom.base x) ∈ I.support.compl
-    rwa [show σ.inv.base (σ.hom.base x) = x from congrArg (fun f : X ⟶ X ↦ f.base x) σ.hom_inv_id])
-  hom_inv_id := (cancel_mono (Scheme.Opens.ι (I.comap σ.inv).support.compl)).mp <| by
-    rw [Category.assoc, Scheme.Hom.resLE_comp_ι, Scheme.Hom.resLE_comp_ι_assoc, σ.inv_hom_id,
-      Category.comp_id, Category.id_comp]
-  inv_hom_id := (cancel_mono (Scheme.Opens.ι I.support.compl)).mp <| by
-    rw [Category.assoc, Scheme.Hom.resLE_comp_ι, Scheme.Hom.resLE_comp_ι_assoc, σ.hom_inv_id,
-      Category.comp_id, Category.id_comp]
-
-@[reassoc (attr := simp)] lemma reverseOpenIso_hom_comp_ι :
-    (reverseOpenIso σ I).hom ≫ Scheme.Opens.ι I.support.compl =
-      Scheme.Opens.ι (I.comap σ.inv).support.compl ≫ σ.inv := Scheme.Hom.resLE_comp_ι _ _
-
-@[reassoc (attr := simp)] lemma reverseOpenIso_inv_comp_ι :
-    (reverseOpenIso σ I).inv ≫ Scheme.Opens.ι (I.comap σ.inv).support.compl =
-      Scheme.Opens.ι I.support.compl ≫ σ.hom := Scheme.Hom.resLE_comp_ι _ _
-
 /-- The connection isomorphism `τ^*(A⁻¹)` of the reversed connection on
 `(X, σ.inv, I.comap σ.inv)`. -/
 def reverseIso (E : RelativeDifferenceConnection σ.hom I) :
     (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap σ.inv).support.compl)).obj E.sheaf ≅
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap σ.inv).support.compl)).obj
         ((FiniteLocallyFreeSheaf.pullback σ.inv).obj E.sheaf) :=
-  let sqτ : CommSq (reverseOpenIso σ I).hom (Scheme.Opens.ι (I.comap σ.inv).support.compl)
-      (Scheme.Opens.ι I.support.compl) σ.inv := ⟨reverseOpenIso_hom_comp_ι σ I⟩
+  let sqτ : CommSq (complSupportComapIso σ I).hom (Scheme.Opens.ι (I.comap σ.inv).support.compl)
+      (Scheme.Opens.ι I.support.compl) σ.inv := ⟨complSupportComapIso_hom_comp_ι σ I⟩
   (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap σ.inv).support.compl)).mapIso
       ((pullbackCompIsoId σ.inv_hom_id).symm.app E.sheaf) ≪≫
     (pullbackCompIsoOfCommSq sqτ).symm.app ((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.sheaf) ≪≫
-    (FiniteLocallyFreeSheaf.pullback (reverseOpenIso σ I).hom).mapIso E.iso.symm ≪≫
+    (FiniteLocallyFreeSheaf.pullback (complSupportComapIso σ I).hom).mapIso E.iso.symm ≪≫
     (pullbackCompIsoOfCommSq sqτ).app E.sheaf
 
 /-- Explicit formula for the forward arrow of `reverseIso`. -/
 lemma reverseIso_hom (E : RelativeDifferenceConnection σ.hom I) :
-    let sqτ : CommSq (reverseOpenIso σ I).hom (Scheme.Opens.ι (I.comap σ.inv).support.compl)
-        (Scheme.Opens.ι I.support.compl) σ.inv := ⟨reverseOpenIso_hom_comp_ι σ I⟩
+    let sqτ : CommSq (complSupportComapIso σ I).hom (Scheme.Opens.ι (I.comap σ.inv).support.compl)
+        (Scheme.Opens.ι I.support.compl) σ.inv := ⟨complSupportComapIso_hom_comp_ι σ I⟩
     (reverseIso σ I E).hom =
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap σ.inv).support.compl)).map
         ((pullbackCompIsoId σ.inv_hom_id).inv.app E.sheaf) ≫
       (pullbackCompIsoOfCommSq sqτ).inv.app ((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.sheaf) ≫
-      (FiniteLocallyFreeSheaf.pullback (reverseOpenIso σ I).hom).map E.iso.inv ≫
+      (FiniteLocallyFreeSheaf.pullback (complSupportComapIso σ I).hom).map E.iso.inv ≫
       (pullbackCompIsoOfCommSq sqτ).hom.app E.sheaf := (rfl)
 
 /-- A sheaf morphism intertwines the reversed connections exactly when it intertwines the original
@@ -275,9 +238,9 @@ lemma reverse_comm_iff {E F : RelativeDifferenceConnection σ.hom I} (f : E.shea
   let V := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap σ.inv).support.compl)
   let S := FiniteLocallyFreeSheaf.pullback σ.hom
   let T := FiniteLocallyFreeSheaf.pullback σ.inv
-  let τ := FiniteLocallyFreeSheaf.pullback (reverseOpenIso σ I).hom
-  let sqτ : CommSq (reverseOpenIso σ I).hom (Scheme.Opens.ι (I.comap σ.inv).support.compl)
-      (Scheme.Opens.ι I.support.compl) σ.inv := ⟨reverseOpenIso_hom_comp_ι σ I⟩
+  let τ := FiniteLocallyFreeSheaf.pullback (complSupportComapIso σ I).hom
+  let sqτ : CommSq (complSupportComapIso σ I).hom (Scheme.Opens.ι (I.comap σ.inv).support.compl)
+      (Scheme.Opens.ι I.support.compl) σ.inv := ⟨complSupportComapIso_hom_comp_ι σ I⟩
   let α : V ≅ (S ⋙ U) ⋙ τ :=
     (Functor.leftUnitor V).symm ≪≫
       Functor.isoWhiskerRight (pullbackCompIsoId σ.inv_hom_id).symm V ≪≫
@@ -327,21 +290,14 @@ def reverse :
 /-- Reversal commutes with the forgetful functor to finite locally free sheaves. -/
 lemma reverse_comp_forget : reverse σ I ⋙ forget σ.inv (I.comap σ.inv) = forget σ.hom I := (rfl)
 
-instance reverse_faithful : (reverse σ I).Faithful where
-  map_injective h := hom_ext (congrArg (fun f ↦ f.hom.hom) h)
-
-instance reverse_full : (reverse σ I).Full where
-  map_surjective g := ⟨homMk g.hom.hom ((reverse_comm_iff σ I g.hom.hom).mp (by
-    have h := comm g; rw [reverse_obj_iso, reverse_obj_iso] at h; exact h)), hom_ext rfl⟩
-
 instance reverse_additive : (reverse σ I).Additive where
   map_add := hom_ext rfl
 
-private lemma flatIso_reverse_left (M : X.Modules) :
-    let τ := (reverseOpenIso σ I).hom
+private lemma isoCompPullbackComp_reverse_left (M : X.Modules) :
+    let τ := (complSupportComapIso σ I).hom
     let U := Scheme.Opens.ι I.support.compl
     let V := Scheme.Opens.ι (I.comap σ.inv).support.compl
-    have hτ : τ ≫ U = V ≫ σ.inv := reverseOpenIso_hom_comp_ι σ I
+    have hτ : τ ≫ U = V ≫ σ.inv := complSupportComapIso_hom_comp_ι σ I
     (Scheme.Modules.pullback V).map ((Scheme.Modules.pullbackCompIsoId σ.inv_hom_id).inv.app M) ≫
       (Scheme.Modules.pullbackCompIsoOfCommSq ⟨hτ⟩).inv.app
         ((Scheme.Modules.pullback σ.hom).obj M) ≫
@@ -379,21 +335,21 @@ private lemma flatIso_reverse_left (M : X.Modules) :
   simp [Scheme.Modules.pullbackCongr]
 
 /-- The flat presentation of the reversed connection is the transport of the inverse flat
-presentation along `reverseOpenIso σ I`. -/
-lemma flatIso_reverse_hom (E : RelativeDifferenceConnection σ.hom I) :
-    (flatIso ((reverse σ I).obj E)).hom =
-      pullbackTransport (reverseOpenIso σ I).hom
-        (by rw [← Category.assoc, reverseOpenIso_hom_comp_ι, Category.assoc, σ.inv_hom_id,
+presentation along `complSupportComapIso σ I`. -/
+lemma isoCompPullbackComp_reverse_hom (E : RelativeDifferenceConnection σ.hom I) :
+    (isoCompPullbackComp ((reverse σ I).obj E)).hom =
+      pullbackTransport (complSupportComapIso σ I).hom
+        (by rw [← Category.assoc, complSupportComapIso_hom_comp_ι, Category.assoc, σ.inv_hom_id,
           Category.comp_id])
-        (reverseOpenIso_hom_comp_ι σ I) (flatIso E).inv := by
-  let τ := (reverseOpenIso σ I).hom
+        (complSupportComapIso_hom_comp_ι σ I) (isoCompPullbackComp E).inv := by
+  let τ := (complSupportComapIso σ I).hom
   let U := Scheme.Opens.ι I.support.compl
   let V := Scheme.Opens.ι (I.comap σ.inv).support.compl
-  have hτ : τ ≫ U = V ≫ σ.inv := reverseOpenIso_hom_comp_ι σ I
+  have hτ : τ ≫ U = V ≫ σ.inv := complSupportComapIso_hom_comp_ι σ I
   apply ObjectProperty.hom_ext
-  rw [flatIso_hom, reverse_obj_iso]
+  rw [isoCompPullbackComp_hom, reverse_obj_iso]
   change ((reverseIso σ I E).hom ≫ (pullbackComp V σ.inv).hom.app E.sheaf).hom = _
-  simp only [flatIso_inv, reverseIso_hom, pullbackTransport_hom,
+  simp only [isoCompPullbackComp_inv, reverseIso_hom, pullbackTransport_hom,
     ObjectProperty.FullSubcategory.comp_hom, pullbackComp_app_hom_hom, pullbackComp_inv_app_hom,
     pullbackCompIsoId_inv_app_hom, pullbackCompIsoOfCommSq_inv_app_hom,
     pullbackCompIsoOfCommSq_hom_app_hom, FiniteLocallyFreeSheaf.pullback_map_hom,
@@ -413,7 +369,7 @@ lemma flatIso_reverse_hom (E : RelativeDifferenceConnection σ.hom I) :
       (Scheme.Modules.pullbackComp τ (U ≫ σ.hom)).inv.app E.sheaf.obj ≫
       (Scheme.Modules.pullback τ).map ((Scheme.Modules.pullbackComp U σ.hom).inv.app E.sheaf.obj) :=
     by
-      rw [← Category.assoc, ← flatIso_reverse_left σ I E.sheaf.obj]
+      rw [← Category.assoc, ← isoCompPullbackComp_reverse_left σ I E.sheaf.obj]
       simp only [Category.assoc]
       rw [← Functor.map_comp, Iso.hom_inv_id_app]
       dsimp only [Functor.comp_obj]
@@ -430,41 +386,42 @@ lemma flatIso_reverse_hom (E : RelativeDifferenceConnection σ.hom I) :
   rfl
 
 /-- The inverse flat presentation of the reversed connection is the transport of the original. -/
-lemma flatIso_reverse_inv (E : RelativeDifferenceConnection σ.hom I) :
-    (flatIso ((reverse σ I).obj E)).inv =
-      pullbackTransport (reverseOpenIso σ I).hom
-        (reverseOpenIso_hom_comp_ι σ I)
-        (by rw [← Category.assoc, reverseOpenIso_hom_comp_ι, Category.assoc, σ.inv_hom_id,
+lemma isoCompPullbackComp_reverse_inv (E : RelativeDifferenceConnection σ.hom I) :
+    (isoCompPullbackComp ((reverse σ I).obj E)).inv =
+      pullbackTransport (complSupportComapIso σ I).hom
+        (complSupportComapIso_hom_comp_ι σ I)
+        (by rw [← Category.assoc, complSupportComapIso_hom_comp_ι, Category.assoc, σ.inv_hom_id,
           Category.comp_id])
-        (flatIso E).hom := by
-  have heq : flatIso ((reverse σ I).obj E) =
-      pullbackTransportIso (reverseOpenIso σ I).hom
-        (by rw [← Category.assoc, reverseOpenIso_hom_comp_ι, Category.assoc, σ.inv_hom_id,
+        (isoCompPullbackComp E).hom := by
+  have heq : isoCompPullbackComp ((reverse σ I).obj E) =
+      pullbackTransportIso (complSupportComapIso σ I).hom
+        (by rw [← Category.assoc, complSupportComapIso_hom_comp_ι, Category.assoc, σ.inv_hom_id,
           Category.comp_id])
-        (reverseOpenIso_hom_comp_ι σ I) (flatIso E).symm :=
-    Iso.ext ((flatIso_reverse_hom σ I E).trans
-      (pullbackTransportIso_hom (reverseOpenIso σ I).hom _ _ (flatIso E).symm).symm)
+        (complSupportComapIso_hom_comp_ι σ I) (isoCompPullbackComp E).symm :=
+    Iso.ext ((isoCompPullbackComp_reverse_hom σ I E).trans
+      (pullbackTransportIso_hom (complSupportComapIso σ I).hom _ _
+        (isoCompPullbackComp E).symm).symm)
   exact (congrArg Iso.inv heq).trans (pullbackTransportIso_inv ..)
 
 private lemma flatHomOn_reverse (E : RelativeDifferenceConnection σ.hom I)
     {S : FiniteLocallyFreeSheaf X} (hS : E.sheaf = S) :
     flatHomOn (E := (reverse σ I).obj E) ((reverse_obj_sheaf σ I E).trans hS) =
-      pullbackTransport (reverseOpenIso σ I).hom
-        (by rw [reverseOpenIso_hom_comp_ι_assoc, σ.inv_hom_id, Category.comp_id])
-        (reverseOpenIso_hom_comp_ι σ I) (flatInvOn hS) := by
+      pullbackTransport (complSupportComapIso σ I).hom
+        (by rw [complSupportComapIso_hom_comp_ι_assoc, σ.inv_hom_id, Category.comp_id])
+        (complSupportComapIso_hom_comp_ι σ I) (flatInvOn hS) := by
   subst hS
   simp only [flatHomOn, flatInvOn, eqToHom_refl, Category.id_comp, Category.comp_id]
-  exact flatIso_reverse_hom σ I E
+  exact isoCompPullbackComp_reverse_hom σ I E
 
 private lemma flatInvOn_reverse (E : RelativeDifferenceConnection σ.hom I)
     {S : FiniteLocallyFreeSheaf X} (hS : E.sheaf = S) :
     flatInvOn (E := (reverse σ I).obj E) ((reverse_obj_sheaf σ I E).trans hS) =
-      pullbackTransport (reverseOpenIso σ I).hom (reverseOpenIso_hom_comp_ι σ I)
-        (by rw [reverseOpenIso_hom_comp_ι_assoc, σ.inv_hom_id, Category.comp_id])
+      pullbackTransport (complSupportComapIso σ I).hom (complSupportComapIso_hom_comp_ι σ I)
+        (by rw [complSupportComapIso_hom_comp_ι_assoc, σ.inv_hom_id, Category.comp_id])
         (flatHomOn hS) := by
   subst hS
   simp only [flatHomOn, flatInvOn, eqToHom_refl, Category.id_comp, Category.comp_id]
-  exact flatIso_reverse_inv σ I E
+  exact isoCompPullbackComp_reverse_inv σ I E
 
 end Reversal
 
@@ -472,14 +429,9 @@ section Equivalence
 
 variable {X : Scheme.{u}} (σ : X ≅ X) (I : X.IdealSheafData)
 
-/-- Double pullback along `σ.inv` and `σ.hom` preserves the pole complement. -/
-lemma compl_support_comap_inv_comap_hom_le :
-    I.support.compl ≤ ((I.comap σ.inv).comap σ.hom).support.compl := by
-  rw [← Scheme.IdealSheafData.comap_comp, σ.hom_inv_id, Scheme.IdealSheafData.comap_id]
-
 private lemma reverseReverse_comp_forget :
     (reverse σ I ⋙ reverse σ.symm (I.comap σ.inv) ⋙
-      enlarge σ.hom (compl_support_comap_inv_comap_hom_le σ I)) ⋙ forget σ.hom I =
+      enlarge σ.hom (by simp)) ⋙ forget σ.hom I =
     forget σ.hom I := by
   rw [Functor.assoc, Functor.assoc, enlarge_comp_forget,
     show reverse σ.symm (I.comap σ.inv) ⋙ forget σ.hom ((I.comap σ.inv).comap σ.symm.inv) =
@@ -487,7 +439,7 @@ private lemma reverseReverse_comp_forget :
     reverse_comp_forget]
 
 private lemma reverseEnlargeReverse_comp_forget :
-    ((reverse σ.symm (I.comap σ.inv) ⋙ enlarge σ.hom (compl_support_comap_inv_comap_hom_le σ I)) ⋙
+    ((reverse σ.symm (I.comap σ.inv) ⋙ enlarge σ.hom (by simp)) ⋙
       reverse σ I) ⋙ forget σ.inv (I.comap σ.inv) =
     forget σ.inv (I.comap σ.inv) := by
   rw [Functor.assoc, Functor.assoc, reverse_comp_forget, enlarge_comp_forget]
@@ -496,7 +448,7 @@ private lemma reverseEnlargeReverse_comp_forget :
 /-- Reversing twice and enlarging back to `I` is naturally isomorphic to the identity functor. -/
 def reverseReverseIso :
     reverse σ I ⋙ reverse σ.symm (I.comap σ.inv) ⋙
-        enlarge σ.hom (compl_support_comap_inv_comap_hom_le σ I) ≅
+        enlarge σ.hom (by simp) ≅
       𝟭 (RelativeDifferenceConnection σ.hom I) :=
   natIsoOfFlatHomOn (reverseReverse_comp_forget σ I)
     (fun E ↦ (enlarge_obj_sheaf σ.hom _ _).trans
@@ -510,12 +462,13 @@ def reverseReverseIso :
         flatHomOn_reverse σ.symm (I.comap σ.inv) _ hE₁,
         flatInvOn_reverse σ I E rfl,
         pullbackTransport_comp_map, pullbackTransport_comp_map]
-      have hmor : (X.homOfLE (compl_support_comap_inv_comap_hom_le σ I) ≫
-          (reverseOpenIso σ.symm (I.comap σ.inv)).hom) ≫ (reverseOpenIso σ I).hom =
+      have hmor : (X.homOfLE (by simp) ≫
+          (complSupportComapIso σ.symm (I.comap σ.inv)).hom) ≫ (complSupportComapIso σ I).hom =
           𝟙 (Scheme.Opens.toScheme I.support.compl) :=
         (cancel_mono (Scheme.Opens.ι I.support.compl)).mp <| by
-          simp only [Category.assoc, reverseOpenIso_hom_comp_ι, Iso.symm_inv, Category.id_comp,
-            reverseOpenIso_hom_comp_ι_assoc, Scheme.homOfLE_ι, σ.hom_inv_id, Category.comp_id]
+          simp only [Category.assoc, complSupportComapIso_hom_comp_ι, Iso.symm_inv,
+            Category.id_comp,
+            complSupportComapIso_hom_comp_ι_assoc, Scheme.homOfLE_ι, σ.hom_inv_id, Category.comp_id]
       rw [pullbackTransport_congr hmor _ _ (Category.id_comp _) (Category.id_comp _),
         pullbackTransport_id_map]
       simp only [flatHomOn, eqToHom_refl, Category.id_comp, Category.comp_id]
@@ -534,12 +487,12 @@ def reverseReverseIso :
   natIsoOfFlatHomOn_inv_app_hom ..
 
 /-- Reversal is an equivalence of categories with quasi-inverse given by reversing back and
-enlarging along `compl_support_comap_inv_comap_hom_le`. -/
+identifying the double pullback by `comap_inv_comap_hom`. -/
 def reverseEquivalence :
     RelativeDifferenceConnection σ.hom I ≌ RelativeDifferenceConnection σ.inv (I.comap σ.inv) where
   functor := reverse σ I
   inverse := reverse σ.symm (I.comap σ.inv) ⋙
-    enlarge σ.hom (compl_support_comap_inv_comap_hom_le σ I)
+    enlarge σ.hom (by simp)
   unitIso := (reverseReverseIso σ I).symm
   counitIso := natIsoOfFlatHomOn (reverseEnlargeReverse_comp_forget σ I)
     (fun E ↦ (reverse_obj_sheaf ..).trans
@@ -547,20 +500,22 @@ def reverseEquivalence :
     (fun _ ↦ rfl) (fun E ↦ by
       have hE₁ : ((reverse σ.symm (I.comap σ.inv)).obj E).sheaf = E.sheaf :=
         reverse_obj_sheaf σ.symm (I.comap σ.inv) E
-      have hE₂ : ((enlarge σ.hom (compl_support_comap_inv_comap_hom_le σ I)).obj
+      have hE₂ : ((enlarge σ.hom (I' := I) (by simp)).obj
           ((reverse σ.symm (I.comap σ.inv)).obj E)).sheaf = E.sheaf :=
         (enlarge_obj_sheaf σ.hom _ _).trans hE₁
       dsimp only [Functor.comp_obj]
       rw [flatHomOn_reverse σ I _ hE₂, flatInvOn_enlarge (σ := σ.hom) _ _ hE₁,
         flatInvOn_reverse σ.symm (I.comap σ.inv) E rfl,
         pullbackTransport_comp_map, pullbackTransport_comp_map]
-      have hmor : ((reverseOpenIso σ I).hom ≫
-          X.homOfLE (compl_support_comap_inv_comap_hom_le σ I)) ≫
-          (reverseOpenIso σ.symm (I.comap σ.inv)).hom =
+      have hmor : ((complSupportComapIso σ I).hom ≫
+          X.homOfLE (by simp)) ≫
+          (complSupportComapIso σ.symm (I.comap σ.inv)).hom =
           𝟙 (Scheme.Opens.toScheme (I.comap σ.inv).support.compl) :=
         (cancel_mono (Scheme.Opens.ι (I.comap σ.inv).support.compl)).mp <| by
-          simp only [Category.assoc, reverseOpenIso_hom_comp_ι, Iso.symm_inv, Category.id_comp,
-            Scheme.homOfLE_ι_assoc, reverseOpenIso_hom_comp_ι_assoc, σ.inv_hom_id, Category.comp_id]
+          simp only [Category.assoc, complSupportComapIso_hom_comp_ι, Iso.symm_inv,
+            Category.id_comp,
+            Scheme.homOfLE_ι_assoc, complSupportComapIso_hom_comp_ι_assoc, σ.inv_hom_id,
+            Category.comp_id]
       rw [pullbackTransport_congr hmor _ _ (Category.id_comp _) (Category.id_comp _),
         pullbackTransport_id_map]
       simp only [flatHomOn, eqToHom_refl, Category.id_comp, Category.comp_id]
@@ -576,7 +531,7 @@ def reverseEquivalence :
 @[simp] lemma reverseEquivalence_functor : (reverseEquivalence σ I).functor = reverse σ I := (rfl)
 
 @[simp] lemma reverseEquivalence_inverse : (reverseEquivalence σ I).inverse =
-    reverse σ.symm (I.comap σ.inv) ⋙ enlarge σ.hom (compl_support_comap_inv_comap_hom_le σ I) :=
+    reverse σ.symm (I.comap σ.inv) ⋙ enlarge σ.hom (by simp) :=
   (rfl)
 
 @[simp] lemma reverseEquivalence_unitIso_hom_app_hom (E : RelativeDifferenceConnection σ.hom I) :
@@ -637,11 +592,11 @@ def reverseEnlargeIso (σ : X ≅ X) {I' I : X.IdealSheafData}
       rw [flatHomOn_reverse σ I' _ (enlarge_obj_sheaf σ.hom h E), flatInvOn_enlarge h E rfl,
         flatHomOn_enlarge (σ := σ.inv) _ _ (reverse_obj_sheaf σ I E), flatHomOn_reverse σ I E rfl,
         pullbackTransport_comp_map, pullbackTransport_comp_map]
-      have hmor : (reverseOpenIso σ I').hom ≫ X.homOfLE h =
+      have hmor : (complSupportComapIso σ I').hom ≫ X.homOfLE h =
           X.homOfLE (by rw [I'.compl_support_comap σ.inv, I.compl_support_comap σ.inv]
-                        exact fun _ hx ↦ h hx) ≫ (reverseOpenIso σ I).hom :=
+                        exact fun _ hx ↦ h hx) ≫ (complSupportComapIso σ I).hom :=
         (cancel_mono (Scheme.Opens.ι I.support.compl)).mp <| by
-          simp only [Category.assoc, Scheme.homOfLE_ι, reverseOpenIso_hom_comp_ι,
+          simp only [Category.assoc, Scheme.homOfLE_ι, complSupportComapIso_hom_comp_ι,
             Scheme.homOfLE_ι_assoc]
       exact pullbackTransport_congr hmor _ _ _ _ _)
 

@@ -174,16 +174,35 @@ theorem compl_support_comap (I : Y.IdealSheafData) (f : X ⟶ Y) :
 support of `I` under `e.hom`. -/
 theorem coe_support_comap_inv (I : X.IdealSheafData) (e : X ≅ Y) :
     ((I.comap e.inv).support : Set Y) = e.hom.base '' (I.support : Set X) := by
-  ext y
-  rw [support_comap, TopologicalSpace.Closeds.coe_preimage, Set.mem_preimage]
-  constructor
-  · intro hy
-    refine ⟨e.inv.base y, hy, ?_⟩
-    exact congrArg (fun f : Y ⟶ Y ↦ f.base y) e.inv_hom_id
-  · rintro ⟨x, hx, rfl⟩
-    have hxy : e.inv.base (e.hom.base x) = x :=
-      congrArg (fun f : X ⟶ X ↦ f.base x) e.hom_inv_id
-    rwa [hxy]
+  rw [support_comap, TopologicalSpace.Closeds.coe_preimage]
+  exact ((Scheme.homeoOfIso e).toEquiv.image_eq_preimage_symm _).symm
+
+@[simp] theorem comap_inv_comap_hom (I : X.IdealSheafData) (σ : X ≅ Y) :
+    (I.comap σ.inv).comap σ.hom = I := by
+  rw [← comap_comp, σ.hom_inv_id, comap_id]
+
+section
+
+variable (σ : X ≅ Y) (I : X.IdealSheafData)
+
+/-- The isomorphism `σ.inv` restricts to an isomorphism between the complements of
+`V(I.comap σ.inv)` and `V(I)`. -/
+noncomputable def complSupportComapIso :
+    Scheme.Opens.toScheme (I.comap σ.inv).support.compl ≅ Scheme.Opens.toScheme I.support.compl :=
+    Y.isoOfEq (I.compl_support_comap σ.inv) ≪≫ σ.inv.preimageIso I.support.compl
+
+@[reassoc (attr := simp)] lemma complSupportComapIso_hom_comp_ι :
+    (complSupportComapIso σ I).hom ≫ Scheme.Opens.ι I.support.compl =
+      Scheme.Opens.ι (I.comap σ.inv).support.compl ≫ σ.inv := by
+  simp [complSupportComapIso]
+
+@[reassoc (attr := simp)] lemma complSupportComapIso_inv_comp_ι :
+    (complSupportComapIso σ I).inv ≫ Scheme.Opens.ι (I.comap σ.inv).support.compl =
+      Scheme.Opens.ι I.support.compl ≫ σ.hom := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, complSupportComapIso_hom_comp_ι, Category.assoc,
+    σ.inv_hom_id, Category.comp_id]
+
+end
 
 /-- The inverse image of an ideal sheaf `I` along `f` is the unit ideal sheaf exactly when `f`
 maps into the open complement of `V(I)`. -/
