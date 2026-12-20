@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
+import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.BigOperators.Ring.Finset
@@ -77,7 +78,8 @@ solution with `a₀ ≠ 0` together with the logarithmic solution with `c ≠ 0`
 Conversely, at the exponent `0` the Taylor coefficients of an entire solution of
 `z w'' + b w' + (c + d z) w = 0` satisfy the Frobenius recursion
 (`TauCeti.iteratedDeriv_zero_recurrence_of_ode`), which determines them from `w(0)` when `b` is not
-a nonpositive integer.
+a nonpositive integer, so that `w` is the sum of its Frobenius series
+(`TauCeti.hasSum_mul_pow_of_ode`).
 
 ## Implementation notes
 
@@ -1333,6 +1335,7 @@ example {z : ℂ} (hz : z ∈ slitPlane) :
     (hrec (-1)) (by simp) (by simp) (by simpa using hz) (by simp)
   norm_num at h ⊢
   linear_combination h
+
 /-! ### Taylor coefficients of entire solutions -/
 
 open scoped ContDiff in
@@ -1365,5 +1368,40 @@ theorem iteratedDeriv_zero_recurrence_of_ode {w : ℂ → ℂ} {b c d : ℂ} (hw
     iteratedDeriv_const_mul_field, hmul h0'] at h
   simp only [iteratedDeriv_succ'] at h ⊢
   linear_combination h
+
+open scoped Nat in
+/-- **Entire solutions are their Frobenius series at the exponent `0`.** Let `w` be an entire
+solution of `z w'' + b w' + (c + d z) w = 0`, where `b` is not a nonpositive integer, and let `α`
+satisfy the Frobenius recursion `b α₁ + c α₀ = 0`,
+`(n + 2)(n + 1 + b) αₙ₊₂ + c αₙ₊₁ + d αₙ = 0` with `α₀ = w(0)`. Then `w(z) = ∑ αₙ zⁿ` for every
+complex `z`. -/
+theorem hasSum_mul_pow_of_ode {w : ℂ → ℂ} {b c d : ℂ} {α : ℕ → ℂ} (hw : Differentiable ℂ w)
+    (hode : ∀ z, z * deriv (deriv w) z + b * deriv w z + (c + d * z) * w z = 0)
+    (hb : ∀ n : ℕ, (n : ℂ) + b ≠ 0) (h0 : w 0 = α 0) (h1 : b * α 1 + c * α 0 = 0)
+    (hrec : ∀ n : ℕ, ((n : ℂ) + 2) * ((n : ℂ) + 1 + b) * α (n + 2) + c * α (n + 1) +
+      d * α n = 0)
+    (z : ℂ) : HasSum (fun n ↦ α n * z ^ n) (w z) := by
+  obtain ⟨hw1, hwrec⟩ := iteratedDeriv_zero_recurrence_of_ode hw hode
+  -- `w⁽ⁿ⁾(0) = n! αₙ`, by two-step induction
+  have hmain : ∀ n, iteratedDeriv n w 0 = n ! * α n ∧
+      iteratedDeriv (n + 1) w 0 = (n + 1)! * α (n + 1) := by
+    intro n
+    induction n with
+    | zero =>
+      refine ⟨by simpa using h0, mul_left_cancel₀ (by simpa using hb 0) ?_⟩
+      rw [iteratedDeriv_zero, h0] at hw1
+      linear_combination hw1 - h1
+    | succ n ih =>
+      refine ⟨ih.2, mul_left_cancel₀ (by simpa [add_assoc] using hb (n + 1)) ?_⟩
+      have h := hwrec n
+      rw [ih.1, ih.2] at h
+      simp only [Nat.factorial_succ, Nat.cast_mul] at h ⊢
+      push_cast at h ⊢
+      linear_combination h - ((n : ℂ) + 1) * n ! * hrec n
+  convert Complex.hasSum_taylorSeries_of_entire hw 0 z using 1
+  funext k
+  rw [sub_zero, smul_eq_mul, smul_eq_mul, (hmain k).1]
+  have : (k ! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
+  field_simp
 
 end TauCeti

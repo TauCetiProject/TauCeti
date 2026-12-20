@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.Complex.IteratedDeriv
-import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.LowerParameterPole
 
 /-!
@@ -54,27 +53,6 @@ open scoped Nat
 
 namespace Complex
 
-/-- Kummer's equation in the variable `2x`: `x ↦ e^{−x} 𝐌(a, b, 2x)` satisfies
-`x f'' + b f' + (b − 2a − x) f = 0`, written with explicit derivatives. -/
-private theorem exp_neg_mul_kummer_two_mul_ode (a b : ℂ) :
-    ∃ F' F'' : ℂ → ℂ, (∀ x, HasDerivAt (fun x => cexp (-x) * regularizedHGFun {a} {b} (2 * x))
-      (F' x) x) ∧ (∀ x, HasDerivAt F' (F'' x) x) ∧
-      ∀ x, x * F'' x + b * F' x + (b - 2 * a - x) * (cexp (-x) * regularizedHGFun {a} {b} (2 * x))
-        = 0 := by
-  set M := regularizedHGFun {a} {b}
-  have hM (y : ℂ) : HasDerivAt M (deriv M y) y :=
-    (hasDerivAt_regularizedHGFun_singleton a b y).differentiableAt.hasDerivAt
-  have hM' (y : ℂ) : HasDerivAt (deriv M) (deriv (deriv M) y) y := by
-    rw [deriv_regularizedHGFun_singleton]
-    exact ((hasDerivAt_regularizedHGFun_singleton _ _ y).const_mul a).differentiableAt.hasDerivAt
-  have hG (y : ℂ) : HasDerivAt (fun u => 2 * deriv M u - M u)
-      (2 * deriv (deriv M) y - deriv M y) y := ((hM' y).const_mul 2).sub (hM y)
-  refine ⟨_, _, fun x => (hM (2 * x)).cexp_neg_mul_comp_const_mul,
-    fun x => (hG (2 * x)).cexp_neg_mul_comp_const_mul, fun x => ?_⟩
-  have hode := regularizedHGFun_singleton_ode a b (2 * x)
-  rw [Function.iterate_succ_apply', Function.iterate_one] at hode
-  linear_combination (2 * cexp (-x)) * hode
-
 /-- **Kummer's second transformation** (DLMF 13.6.9 with 10.39.5, in regularized form):
 `e^{−x} 𝐌(a, 2a, 2x) = Γ(a + ½) Γ(2a)⁻¹ 𝐅(a + ½, x²/4)` for all complex `x`, whenever `a + ½` is
 not a nonpositive integer. When `2a` is a nonpositive even integer both sides are `0`, the right
@@ -94,7 +72,12 @@ theorem exp_neg_mul_kummer_two_mul {a : ℂ} (ha : ∀ k : ℕ, a + 1 / 2 ≠ -k
   simp only [not_exists] at hpole
   have hb (n : ℕ) : 2 * a + n ≠ 0 := fun h => hpole n (by linear_combination h)
   have hΓ : Gamma (a + 1 / 2) ≠ 0 := Gamma_ne_zero ha
-  obtain ⟨F', F'', hF, hF', hFode⟩ := exp_neg_mul_kummer_two_mul_ode a (2 * a)
+  set u := fun x => cexp (-x) * regularizedHGFun {a} {2 * a} (2 * x) with hu
+  have hM : Differentiable ℂ (regularizedHGFun {a} {2 * a}) := fun y =>
+    (hasDerivAt_regularizedHGFun_singleton a (2 * a) y).differentiableAt
+  have hud : Differentiable ℂ u := by fun_prop
+  have hFode (x : ℂ) := exp_neg_mul_regularizedHGFun_singleton_ode a (2 * a) 1 x
+  simp only [neg_mul, one_mul, mul_one, one_pow, ← hu] at hFode
   let G' := fun x => 2⁻¹ * x * regularizedHGFun 0 {a + 1 / 2 + 1} (4⁻¹ * x ^ 2)
   have hG (x : ℂ) : HasDerivAt
       (fun x => regularizedHGFun 0 {a + 1 / 2} (4⁻¹ * x ^ 2)) (G' x) x :=
@@ -116,8 +99,9 @@ theorem exp_neg_mul_kummer_two_mul {a : ℂ} (ha : ∀ k : ℕ, a + 1 / 2 ≠ -k
   have h := eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul (c := -1)
     (w := fun x => cexp (-x) * regularizedHGFun {a} {2 * a} (2 * x) -
       K * regularizedHGFun 0 {a + 1 / 2} (4⁻¹ * x ^ 2))
-    (w' := fun x => F' x - K * G' x) (w'' := fun x => F'' x - K * deriv G' x) hb
-    (fun x => (hF x).sub ((hG x).const_mul K)) (fun x => (hF' x).sub ((hG' x).const_mul K))
+    (w' := fun x => deriv u x - K * G' x) (w'' := fun x => deriv (deriv u) x - K * deriv G' x) hb
+    (fun x => (hud x).hasDerivAt.sub ((hG x).const_mul K))
+    (fun x => (hud.deriv x).hasDerivAt.sub ((hG' x).const_mul K))
     (fun x => by linear_combination hFode x - K * hGode x) (by
       simp only [neg_zero, Complex.exp_zero, one_mul, hM0, hF0, hK, div_mul_eq_mul_div]
       rw [mul_inv_cancel₀ hΓ]

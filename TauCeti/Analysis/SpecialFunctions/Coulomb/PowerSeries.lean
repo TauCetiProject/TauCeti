@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.Wave
-import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 
@@ -91,7 +90,7 @@ theorem coulombSeriesCoeff_add_two (ℓ : ℕ) (η : ℝ) (j : ℕ) :
         (((j : ℝ) + 2) * ((j : ℝ) + 2 * ℓ + 3)) := by
   rw [coulombSeriesCoeff]
   push_cast
-  rfl
+  ring
 
 /-- The recurrence of the coefficients (DLMF 33.6.3 at `k = ℓ + 3 + j`), in the form
 `(j + 2)(j + 2ℓ + 3) A^ℓ_{ℓ+3+j} = 2η A^ℓ_{ℓ+2+j} − A^ℓ_{ℓ+1+j}`. -/
@@ -101,7 +100,8 @@ theorem coulombSeriesCoeff_recurrence (ℓ : ℕ) (η : ℝ) (j : ℕ) :
   rw [coulombSeriesCoeff_add_two]
   field_simp
 
-/-- `(ℓ + 1) A^ℓ_{ℓ+2} = η A^ℓ_{ℓ+1}`, the recurrence of DLMF 33.6.3 at `k = ℓ + 2`. -/
+/-- `(ℓ + 1) A^ℓ_{ℓ+2} = η A^ℓ_{ℓ+1}`, the initial values of DLMF 33.6.2; it is the recurrence
+33.6.3 at `k = ℓ + 2` under the convention `A^ℓ_ℓ = 0`. -/
 theorem coulombSeriesCoeff_one_mul (ℓ : ℕ) (η : ℝ) :
     ((ℓ : ℝ) + 1) * coulombSeriesCoeff ℓ η 1 = η * coulombSeriesCoeff ℓ η 0 := by
   rw [coulombSeriesCoeff_one, coulombSeriesCoeff_zero]
@@ -115,37 +115,15 @@ theorem hasSum_coulombSeriesCoeff_of_ode {ℓ : ℕ} {η : ℝ} {u : ℂ → ℂ
     (h0 : u 0 = 1)
     (hode : ∀ z, z * deriv (deriv u) z + (2 * ℓ + 2) * deriv u z + (z - 2 * η) * u z = 0)
     (z : ℂ) : HasSum (fun j ↦ (coulombSeriesCoeff ℓ η j : ℂ) * z ^ j) (u z) := by
-  obtain ⟨h1, hrec⟩ := iteratedDeriv_zero_recurrence_of_ode (b := 2 * ℓ + 2) (c := -2 * η)
-    (d := 1) hu fun z ↦ by linear_combination hode z
-  -- `u⁽ⁿ⁾(0) = n! A^ℓ_{ℓ+1+n}`, by two-step induction
-  have hmain : ∀ n, iteratedDeriv n u 0 = n ! * coulombSeriesCoeff ℓ η n ∧
-      iteratedDeriv (n + 1) u 0 = (n + 1)! * coulombSeriesCoeff ℓ η (n + 1) := by
-    intro n
-    induction n with
-    | zero =>
-      have hA := congrArg (fun x : ℝ ↦ (x : ℂ)) (coulombSeriesCoeff_one_mul ℓ η)
-      push_cast at hA
-      have hl : (ℓ : ℂ) + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero ℓ
-      refine ⟨by simpa using h0, mul_left_cancel₀ hl ?_⟩
-      rw [iteratedDeriv_zero, h0] at h1
-      simp only [coulombSeriesCoeff_zero, ofReal_one] at hA
-      linear_combination h1 / 2 - hA
-    | succ n ih =>
-      refine ⟨ih.2, ?_⟩
-      have h := hrec n
-      have hA := congrArg (fun x : ℝ ↦ (x : ℂ)) (coulombSeriesCoeff_recurrence ℓ η n)
-      push_cast at hA
-      rw [ih.1, ih.2] at h
-      have hne : (n : ℂ) + 2 * ℓ + 3 ≠ 0 := by exact_mod_cast (by omega : n + 2 * ℓ + 3 ≠ 0)
-      apply mul_left_cancel₀ hne
-      simp only [Nat.factorial_succ, Nat.cast_mul] at h ⊢
-      push_cast at h ⊢
-      linear_combination h - ((n : ℂ) + 1) * n ! * hA
-  convert Complex.hasSum_taylorSeries_of_entire hu 0 z using 1
-  funext k
-  rw [sub_zero, smul_eq_mul, smul_eq_mul, (hmain k).1]
-  have : (k ! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
-  field_simp
+  refine hasSum_mul_pow_of_ode (b := 2 * ℓ + 2) (c := -2 * η) (d := 1) hu
+    (fun z ↦ by linear_combination hode z) (fun n ↦ ?_) (by simpa using h0) ?_ (fun n ↦ ?_) z
+  · exact_mod_cast (by omega : n + (2 * ℓ + 2) ≠ 0)
+  · have hA := congrArg (fun x : ℝ ↦ (x : ℂ)) (coulombSeriesCoeff_one_mul ℓ η)
+    push_cast at hA
+    linear_combination 2 * hA
+  · have hA := congrArg (fun x : ℝ ↦ (x : ℂ)) (coulombSeriesCoeff_recurrence ℓ η n)
+    push_cast at hA
+    linear_combination hA
 
 /-! ### The reduced regular wave -/
 
@@ -187,46 +165,22 @@ theorem coulombFReduced_zero (ℓ : ℕ) (η : ℝ) : coulombFReduced ℓ η 0 =
 
 /-- **The reduced Coulomb wave equation**: `z φ'' + (2ℓ + 2) φ' + (z − 2η) φ = 0` for
 `φ(z) = (2ℓ + 1)! e^{iz} 𝐌(ℓ + 1 + iη, 2ℓ + 2, −2iz)`, at every complex `z`. It is `−2i e^{iz}`
-times Kummer's equation at `−2iz`. -/
+times Kummer's equation at `−2iz`
+(`Complex.exp_neg_mul_regularizedHGFun_singleton_ode` at `c = −i`). -/
 theorem coulombFReduced_ode (ℓ : ℕ) (η : ℝ) (z : ℂ) :
     z * deriv (deriv (coulombFReduced ℓ η)) z + (2 * ℓ + 2) * deriv (coulombFReduced ℓ η) z +
       (z - 2 * η) * coulombFReduced ℓ η z = 0 := by
-  set a : ℂ := (ℓ : ℂ) + 1 + (η : ℂ) * I
-  set b : ℂ := 2 * (ℓ : ℂ) + 2
-  set F := regularizedHGFun {a} {b}
-  set F₁ := regularizedHGFun {a + 1} {b + 1}
-  set F₂ := regularizedHGFun {a + 1 + 1} {b + 1 + 1}
   set K : ℂ := ((2 * ℓ + 1)! : ℂ)
-  have hx : ∀ w : ℂ, HasDerivAt (fun w : ℂ ↦ -2 * w * I) (-2 * I) w := fun w ↦ by
-    simpa using ((hasDerivAt_id w).const_mul (-2)).mul_const I
-  have he : ∀ w : ℂ, HasDerivAt (fun w : ℂ ↦ cexp (w * I)) (cexp (w * I) * I) w :=
-    fun w ↦ by simpa using ((hasDerivAt_id w).mul_const I).cexp
-  have hF : ∀ w : ℂ, HasDerivAt (fun w ↦ F (-2 * w * I)) (a * F₁ (-2 * w * I) * (-2 * I)) w :=
-    fun w ↦ (hasDerivAt_regularizedHGFun_singleton a b _).comp w (hx w)
-  have hF₁ : ∀ w : ℂ, HasDerivAt (fun w ↦ F₁ (-2 * w * I))
-      ((a + 1) * F₂ (-2 * w * I) * (-2 * I)) w :=
-    fun w ↦ (hasDerivAt_regularizedHGFun_singleton (a + 1) (b + 1) _).comp w (hx w)
-  have hφ : coulombFReduced ℓ η = fun w ↦ cexp (w * I) * (K * F (-2 * w * I)) :=
-    funext (coulombFReduced_def ℓ η)
-  have hφ' : deriv (coulombFReduced ℓ η) = fun w ↦ cexp (w * I) * I * (K * F (-2 * w * I)) +
-      cexp (w * I) * (K * (a * F₁ (-2 * w * I) * (-2 * I))) :=
-    funext fun w ↦ hφ ▸ ((he w).mul ((hF w).const_mul K)).deriv
-  have hφ'' : deriv (deriv (coulombFReduced ℓ η)) z =
-      cexp (z * I) * I * I * (K * F (-2 * z * I)) +
-        cexp (z * I) * I * (K * (a * F₁ (-2 * z * I) * (-2 * I))) +
-      (cexp (z * I) * I * (K * (a * F₁ (-2 * z * I) * (-2 * I))) +
-        cexp (z * I) * (K * (a * ((a + 1) * F₂ (-2 * z * I) * (-2 * I)) * (-2 * I)))) := by
-    rw [hφ']
-    exact ((((he z).mul_const I).mul ((hF z).const_mul K)).add
-      ((he z).mul ((((hF₁ z).const_mul a).mul_const (-2 * I)).const_mul K))).deriv
-  -- Kummer's equation at `−2iz`
-  have hK := regularizedHGFun_singleton_ode a b (-2 * z * I)
-  rw [Function.iterate_succ_apply', Function.iterate_one, deriv_regularizedHGFun_singleton,
-    ((hasDerivAt_regularizedHGFun_singleton (a + 1) (b + 1) _).const_mul a).deriv] at hK
-  rw [hφ'', hφ', hφ]
-  simp only [a, b] at hK ⊢
-  linear_combination (-2 * I * K * cexp (z * I)) * hK +
-    (cexp (z * I) * K * F (-2 * z * I) * (z - 2 * η)) * I_sq
+  set u := fun w : ℂ ↦
+    cexp (-(-I) * w) * regularizedHGFun {(ℓ : ℂ) + 1 + (η : ℂ) * I} {2 * (ℓ : ℂ) + 2} (2 * -I * w)
+  have hφ : coulombFReduced ℓ η = fun w ↦ K * u w := funext fun w ↦ by
+    rw [coulombFReduced_def, show w * I = -(-I) * w by ring, show -2 * w * I = 2 * -I * w by ring,
+      mul_left_comm]
+  -- `e^{iz} 𝐌(a, b, −2iz)` solves Kummer's equation with an exponential factor at `c = −i`
+  have h := exp_neg_mul_regularizedHGFun_singleton_ode ((ℓ : ℂ) + 1 + (η : ℂ) * I)
+    (2 * (ℓ : ℂ) + 2) (-I) z
+  rw [hφ, deriv_const_mul_field', deriv_const_mul_field']
+  linear_combination K * h + K * u z * (z - 2 * η) * I_sq
 
 /-- `φ(z) = ∑ A^ℓ_{ℓ+1+j}(η) z^j` for every complex `z`. -/
 theorem hasSum_coulombFReduced (ℓ : ℕ) (η : ℝ) (z : ℂ) :
