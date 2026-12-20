@@ -369,6 +369,14 @@ theorem awayEquiv_apply_fst_eq_restrictAt (x : FiniteAdeleRing R K) :
     (awayEquiv R K hS x).1 = restrictAt K S x :=
   funext fun v ↦ awayEquiv_apply_fst R K hS x v
 
+/-- Restricting `(awayEquiv R K hS).symm y` to the finite set `S` recovers the first component
+of `y`. -/
+@[simp]
+theorem restrictAt_awayEquiv_symm
+    (y : (∀ v : S, v.val.adicCompletion K) × Away R K S) :
+    restrictAt K S ((awayEquiv R K hS).symm y) = y.1 := by
+  rw [← awayEquiv_apply_fst_eq_restrictAt hS, ContinuousAlgEquiv.apply_symm_apply]
+
 /-- Extension by zero `∏_{v ∈ S} K_v → 𝔸_f` from a finite set `S`,
 `y ↦ (awayEquiv R K hS).symm (y, 0)`, as a non-unital ring homomorphism. -/
 def extendByZeroAt : (∀ v : S, v.val.adicCompletion K) →ₙ+* FiniteAdeleRing R K where
@@ -403,9 +411,8 @@ theorem continuous_extendByZeroAt : Continuous (extendByZeroAt (K := K) hS) := b
 
 /-- Extension by zero from `S` is a section of `restrictAt`. -/
 theorem restrictAt_extendByZeroAt (y : ∀ v : S, v.val.adicCompletion K) :
-    restrictAt K S (extendByZeroAt hS y) = y := by
-  rw [extendByZeroAt_apply, ← awayEquiv_apply_fst_eq_restrictAt hS,
-    ContinuousAlgEquiv.apply_symm_apply]
+    restrictAt K S (extendByZeroAt hS y) = y :=
+  restrictAt_awayEquiv_symm hS (y, 0)
 
 /-- The finite idele with components `t` at the places of a finite set `S` and `1` elsewhere. -/
 def extendByOneUnits : (∀ v : S, v.val.adicCompletion K)ˣ →* (FiniteAdeleRing R K)ˣ :=
