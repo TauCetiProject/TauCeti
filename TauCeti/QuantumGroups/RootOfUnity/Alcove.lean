@@ -31,7 +31,7 @@ fundamental alcove of the affine Weyl group `W_ℓ`. That identification is prov
 `TauCeti.QuantumGroups.RootOfUnity.LevelAlcove`, phrased with the fundamental alcove of the
 level-`ℓ` pairing `P_ℓ` of a symmetrizer `d`: when `m ∤ ℓ` and every `d_β` is prime to `ℓ`
 (`RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime`), and when
-every `d_β` divides `ℓ`, `d_β β^∨ = ψ β` for a linear map `ψ` and `d_θ = m`, so that `m ∣ ℓ`
+every `d_β` divides `ℓ` and `d_θ = m`, so that `m ∣ ℓ`
 (`RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd`). The two cases
 reflect the structure of `W_ℓ`: its translation lattice is `ℓ` times the root lattice when `m ∤ ℓ`
 and `ℓ` times the coroot lattice, through the normalized invariant form, when `m ∣ ℓ` (Sawin,

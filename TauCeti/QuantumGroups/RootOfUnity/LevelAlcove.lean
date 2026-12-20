@@ -26,9 +26,9 @@ That alcove is described by the roots of `P` alone: a weight `y` lies in it exac
 When every `d_β` is prime to `ℓ`, so that `ℓ_β = ℓ`, the largest of the `⟨y, β^∨⟩` is the pairing
 with the highest coroot `θ_s^∨`, and the alcove is cut out by the simple coroots and
 `⟨y, θ_s^∨⟩ < ℓ` (`RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_coprime`). When every `d_β`
-divides `ℓ`, so that `ℓ_β d_β = ℓ`, and `d_β β^∨` is the image of `β` under a linear map, as for
-the symmetrizer of an invariant form, the largest of the `d_β ⟨y, β^∨⟩` is `d_θ ⟨y, θ^∨⟩`, and the
-alcove is cut out by the simple coroots and `d_θ ⟨y, θ^∨⟩ < ℓ`
+divides `ℓ`, so that `ℓ_β d_β = ℓ`, the largest of the `d_β ⟨y, β^∨⟩` is `d_θ ⟨y, θ^∨⟩`, since
+`d_β β^∨` is the image of `β` under a linear map (`RootPairing.IsSymmetrizer.exists_linearMap`),
+and the alcove is cut out by the simple coroots and `d_θ ⟨y, θ^∨⟩ < ℓ`
 (`RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_dvd`).
 
 For a symmetrizer normalized so that `d_θ` is the lacing number `m`, `m` divides `ℓ` exactly in the
@@ -75,8 +75,8 @@ theorem mem_fundamentalAlcove_levelPairing_iff {y : M} :
   have hl : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
   rw [root'_levelPairing, mul_pos_iff_of_pos_left (inv_pos.mpr hl), inv_mul_lt_iff₀ hl, mul_one]
 
-/-- **The walls of the level-`ℓ` alcove when every `d_β` is prime to `ℓ`**: the simple coroots and
-`⟨y, θ_s^∨⟩ = ℓ`. -/
+/-- **The walls of the fundamental alcove of the level-`ℓ` pairing when every `d_β` is prime to
+`ℓ`**: the simple coroots and `⟨y, θ_s^∨⟩ = ℓ`. -/
 theorem mem_fundamentalAlcove_levelPairing_iff_of_coprime (h : ∀ i, ℓ.Coprime (d i)) {y : M} :
     y ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) ↔
       (∀ i ∈ b.support, 0 < P.coroot' i y) ∧ P.coroot' b.highestShortRoot y < ℓ := by
@@ -87,11 +87,9 @@ theorem mem_fundamentalAlcove_levelPairing_iff_of_coprime (h : ∀ i, ℓ.Coprim
       ((mem_posRoots P b j).mpr hj),
     (b.coroot'_le_coroot'_highestShortRoot (fun i hi ↦ (hy i hi).le) j).trans_lt hθ⟩
 
-/-- **The walls of the level-`ℓ` alcove when every `d_β` divides `ℓ`**: if `d_β β^∨` is the image
-of `β` under a linear map `ψ`, as for the symmetrizer of an invariant form, the walls are the
-simple coroots and `d_θ ⟨y, θ^∨⟩ = ℓ`. -/
-theorem mem_fundamentalAlcove_levelPairing_iff_of_dvd (h : ∀ i, d i ∣ ℓ) {ψ : M →ₗ[K] N}
-    (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i) {y : M} :
+/-- **The walls of the fundamental alcove of the level-`ℓ` pairing when every `d_β` divides
+`ℓ`**: the simple coroots and `d_θ ⟨y, θ^∨⟩ = ℓ`. -/
+theorem mem_fundamentalAlcove_levelPairing_iff_of_dvd (h : ∀ i, d i ∣ ℓ) {y : M} :
     y ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) ↔
       (∀ i ∈ b.support, 0 < P.coroot' i y) ∧
         (d b.highestRoot : K) * P.coroot' b.highestRoot y < ℓ := by
@@ -104,7 +102,8 @@ theorem mem_fundamentalAlcove_levelPairing_iff_of_dvd (h : ∀ i, d i ∣ ℓ) {
     (H _ b.isPos_highestRoot).2⟩, fun ⟨hy, hθ⟩ j hj ↦ ⟨?_, ?_⟩⟩
   · exact coroot'_pos_of_mem_posRoots P b ((mem_openDominantChamber P b y).mpr hy)
       ((mem_posRoots P b j).mpr hj)
-  · exact (b.mul_coroot'_le_mul_coroot'_highestRoot (d := fun i ↦ (d i : K)) hψ
+  · obtain ⟨ψ, hψ⟩ := hd.exists_linearMap b
+    exact (b.mul_coroot'_le_mul_coroot'_highestRoot (d := fun i ↦ (d i : K)) hψ
       (fun i _ ↦ Nat.cast_nonneg _) (fun i hi ↦ (hy i hi).le) j).trans_lt hθ
 
 end RootPairing
@@ -138,17 +137,15 @@ theorem mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime
     fun ⟨hx, _, hθ⟩ ↦ ⟨hx, hθ⟩⟩
 
 /-- **`C_ℓ` is `{λ ∈ X⁺ : λ + ρ ∈ fundamentalAlcove P_ℓ}` when the lacing number divides `ℓ`**:
-if every `d_β` divides `ℓ`, `d_β β^∨` is the image of `β` under a linear map and `d_θ` is the
-lacing number, a weight lies in `C_ℓ` exactly when it is dominant integral and `λ + ρ` lies in the
-fundamental alcove of `P_ℓ`. -/
+if every `d_β` divides `ℓ` and `d_θ` is the lacing number, a weight lies in `C_ℓ` exactly when it
+is dominant integral and `λ + ρ` lies in the fundamental alcove of `P_ℓ`. -/
 theorem mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd (h : ∀ i, d i ∣ ℓ)
-    {ψ : M →ₗ[K] N} (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i)
     (hθ : (d b.highestRoot : ℤ) = b.lacingNumber) {x : M} :
     x ∈ b.levelAlcove ℓ ↔ (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) ∧
       x + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
   have hm : b.lacingNumber ∣ (ℓ : ℤ) := hθ ▸ Int.natCast_dvd_natCast.mpr (h b.highestRoot)
   have hθ' : (d b.highestRoot : K) = (b.lacingNumber : K) := by exact_mod_cast hθ
-  rw [mem_levelAlcove_iff_of_dvd hm, P.mem_fundamentalAlcove_levelPairing_iff_of_dvd hd ℓ b h hψ,
+  rw [mem_levelAlcove_iff_of_dvd hm, P.mem_fundamentalAlcove_levelPairing_iff_of_dvd hd ℓ b h,
     hθ']
   exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, coroot'_add_weylVector_pos_of_integral hx, hθ⟩,
     fun ⟨hx, _, hθ⟩ ↦ ⟨hx, hθ⟩⟩
