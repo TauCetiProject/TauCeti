@@ -62,9 +62,12 @@ theorem chargeShift_add (lam kap : L) (c : L →₀ R) :
   funext mu
   exact add_assoc mu kap lam
 
-/-- The shift by zero fixes every coefficient vector. -/
+/-- The zero charge shift is the identity linear equivalence. -/
 @[simp]
-theorem chargeShift_zero (c : L →₀ R) : chargeShift (0 : L) c = c := by
+theorem chargeShift_zero_eq_refl :
+    chargeShift (R := R) (0 : L) = LinearEquiv.refl R (L →₀ R) := by
+  apply LinearEquiv.ext
+  intro c
   change Finsupp.mapDomain (fun mu : L ↦ mu + 0) c = c
   rw [show (fun mu : L ↦ mu + 0) = id by funext mu; exact add_zero mu]
   exact Finsupp.mapDomain_id
@@ -73,7 +76,7 @@ theorem chargeShift_zero (c : L →₀ R) : chargeShift (0 : L) c = c := by
 @[simp]
 theorem chargeShift_neg (lam : L) (c : L →₀ R) :
     chargeShift (-lam) (chargeShift lam c) = c := by
-  rw [chargeShift_add, add_neg_cancel, chargeShift_zero]
+  rw [chargeShift_add, add_neg_cancel, chargeShift_zero_eq_refl, LinearEquiv.refl_apply]
 
 /-- Bundled charge shifts compose in the same order as their action on coefficients. -/
 @[simp]
@@ -83,13 +86,6 @@ theorem chargeShift_trans (lam kap : L) :
   intro c
   exact chargeShift_add lam kap c
 
-/-- The zero charge shift is the identity linear equivalence. -/
-@[simp]
-theorem chargeShift_zero_eq_refl :
-    chargeShift (R := R) (0 : L) = LinearEquiv.refl R (L →₀ R) := by
-  apply LinearEquiv.ext
-  intro c
-  exact chargeShift_zero c
 
 /-- The inverse charge shift translates coefficients by the negative charge. -/
 @[simp]
@@ -98,7 +94,7 @@ theorem chargeShift_symm (lam : L) :
   apply LinearEquiv.ext
   intro c
   apply (chargeShift (R := R) lam).injective
-  simp only [LinearEquiv.apply_symm_apply, chargeShift_add, neg_add_cancel, chargeShift_zero]
+  simp only [LinearEquiv.apply_symm_apply, chargeShift_add, neg_add_cancel, chargeShift_zero_eq_refl, LinearEquiv.refl_apply]
 
 end
 
@@ -128,18 +124,18 @@ theorem carrierShift_add (lam kap : L) (x : ChargeCarrier R H L) :
   | tmul p c => simp only [carrierShift_tmul, chargeShift_add]
   | add x y hx hy => simp only [map_add, hx, hy]
 
-/-- The carrier shift by zero fixes every state. -/
+/-- The zero tensor shift is the identity linear equivalence of the charged carrier. -/
 @[simp]
-theorem carrierShift_zero (x : ChargeCarrier R H L) : carrierShift (0 : L) x = x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul p c => simp only [carrierShift_tmul, chargeShift_zero]
-  | add x y hx hy => simp only [map_add, hx, hy]
+theorem carrierShift_zero_eq_refl :
+    carrierShift (R := R) (H := H) (0 : L) = LinearEquiv.refl R (ChargeCarrier R H L) := by
+  unfold carrierShift
+  rw [chargeShift_zero_eq_refl, LinearEquiv.lTensor_refl]
 
 /-- The carrier shift by `-lam` is inverse to the shift by `lam`. -/
 @[simp]
 theorem carrierShift_neg (lam : L) (x : ChargeCarrier R H L) :
     carrierShift (-lam) (carrierShift lam x) = x := by
-  rw [carrierShift_add, add_neg_cancel, carrierShift_zero]
+  rw [carrierShift_add, add_neg_cancel, carrierShift_zero_eq_refl, LinearEquiv.refl_apply]
 
 /-- Bundled tensor shifts compose in the same order as their action on charged states. -/
 @[simp]
@@ -149,12 +145,6 @@ theorem carrierShift_trans (lam kap : L) :
   unfold carrierShift
   rw [← LinearEquiv.lTensor_trans, chargeShift_trans]
 
-/-- The zero tensor shift is the identity linear equivalence of the charged carrier. -/
-@[simp]
-theorem carrierShift_zero_eq_refl :
-    carrierShift (R := R) (H := H) (0 : L) = LinearEquiv.refl R (ChargeCarrier R H L) := by
-  unfold carrierShift
-  rw [chargeShift_zero_eq_refl, LinearEquiv.lTensor_refl]
 
 /-- The inverse tensor shift translates the charge factor by the negative charge. -/
 @[simp]
