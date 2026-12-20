@@ -48,7 +48,9 @@ in `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirec
 coefficient ring whose only unit is `1`, such as `ZMod 2`, for continuation and cell chain systems
 representing fundamental classes, when the DG Morse complex with coefficients in the loop chains
 is a Brown model (the hypothesis `hε` of `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). Over
-general rings, with orientations, it remains open.
+any ring it holds under a condition on the augmentations of the chains at the minima
+(`IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id_of_augment_eq`);
+over `ℤ`, deriving that condition from orientations remains open.
 
 The same holds for the cochain pullback `id^* : C^*(M; 𝓕) → C^*(M; g^* 𝓕)` of DG Morse cochain
 complexes (`TauCeti.IsAdaptedPseudoGradient.dgMorseCochainPullbackHom`), the map from which the
