@@ -146,6 +146,11 @@ theorem stratum_univ_map {J : Type*} [Fintype J] (c : J ↪ C.ι) :
   rw [stratum_def, ← Finset.sup_eq_iSup, Finset.sup_map, Finset.sup_eq_iSup]
   simp
 
+/-- Each component `C.comp (a k)` lies in the stratum indexed by the image of `a`. -/
+lemma comp_le_stratum_map {I : Type*} [Fintype I] (a : I ↪ C.ι) (k : I) :
+    C.comp (a k) ≤ C.stratum (Finset.univ.map a) :=
+  C.comp_le_stratum (Finset.mem_map_of_mem a (Finset.mem_univ k))
+
 /-- The support of a stratum is the intersection of the supports of its components. -/
 @[simp]
 theorem support_stratum (J : Finset C.ι) :
