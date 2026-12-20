@@ -1,0 +1,126 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.IdentDistrib.Conditional
+public import TauCeti.Probability.Kernel.Randomization
+import TauCeti.Probability.Kernel.Composition.KernelLemmas
+
+/-!
+# Common conditional copies
+
+Two variables with the same conditional law admit a common copy driven by fresh uniform
+noise. The copy depends only on the conditioning variable and that noise. Each original
+variable and the copy form a conditionally exchangeable pair. This is the sampling step
+in comparing tangent martingale differences through a common conditional copy.
+
+The joint-law calculation keeps the conditioning variable: given its value, the original
+variable and its copy have the product of two copies of the conditional law. The source
+and the conditioning space need not be standard Borel. Only the space being sampled has
+that assumption in the existence theorem. The sampler is supplied by Mathlib's
+`ProbabilityTheory.Kernel.exists_measurable_map_eq_unitInterval`.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  Springer, 2016, §4.4, Theorems 4.4.9–4.4.14, pp. 324–328.
+* O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Lemma 4.22.
+-/
+
+public noncomputable section
+
+open MeasureTheory ProbabilityTheory unitInterval
+
+namespace TauCeti
+
+variable {Ω α β ξ : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+  [MeasurableSpace β] [MeasurableSpace ξ]
+  {μ : Measure Ω} {ρ : Measure ξ}
+  {X Y : Ω → α} {Z : Ω → β}
+
+section SFinite
+
+variable [SFinite μ] [SFinite ρ]
+
+/-- The joint law of an observation, an original variable, and a fresh conditional copy.
+The sampler reads only the observation and independent noise. Its joint law with the
+original variable is the product of their common conditional kernel. -/
+theorem map_conditional_copy_eq_compProd
+    (hX : Measurable X) (hZ : Measurable Z) (κ : Kernel β α)
+    (hκ : μ.map (fun ω ↦ (Z ω, X ω)) = (μ.map Z) ⊗ₘ κ)
+    {c : β → ξ → α} (hc : Measurable (Function.uncurry c))
+    (hcopy : ∀ z, ρ.map (c z) = κ z) :
+    (μ.prod ρ).map (fun p ↦ ((Z p.1, X p.1), c (Z p.1) p.2)) =
+      ((μ.map Z) ⊗ₘ κ) ⊗ₘ Kernel.prodMkRight α κ := by
+  let W : Ω → β × α := fun ω ↦ (Z ω, X ω)
+  have hW : Measurable W := hZ.prodMk hX
+  have hc' : Measurable (fun p : (β × α) × ξ ↦ c p.1.1 p.2) :=
+    hc.comp (measurable_fst.fst.prodMk measurable_snd)
+  have h := (Kernel.prodMkRight α κ).map_prod_eq_compProd_of_map
+    (μ := μ.map W) ρ (fun z u ↦ c z.1 u) hc' (fun z ↦ hcopy z.1)
+  have hprod : (μ.prod ρ).map (Prod.map W id) = (μ.map W).prod ρ := by
+    simpa only [Measure.map_id] using
+      (Measure.map_prod_map μ ρ hW measurable_id).symm
+  rw [← hprod, Measure.map_map (measurable_fst.prodMk hc')
+    (hW.prodMap measurable_id)] at h
+  simpa only [W, Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq, hκ] using h
+
+/-- A variable and a fresh draw from its conditional law are conditionally exchangeable.
+This formulation accepts any measurable sampler and any s-finite law for its noise. -/
+theorem condIdentDistrib_swap_conditional_copy
+    (hX : Measurable X) (hZ : Measurable Z) (κ : Kernel β α)
+    (hκ : μ.map (fun ω ↦ (Z ω, X ω)) = (μ.map Z) ⊗ₘ κ)
+    {c : β → ξ → α} (hc : Measurable (Function.uncurry c))
+    (hcopy : ∀ z, ρ.map (c z) = κ z) :
+    CondIdentDistrib (MeasurableSpace.comap (fun p : Ω × ξ ↦ Z p.1) inferInstance)
+      (fun p ↦ (X p.1, c (Z p.1) p.2))
+      (fun p ↦ (c (Z p.1) p.2, X p.1)) (μ.prod ρ) := by
+  have hcode : Measurable (fun p : Ω × ξ ↦ c (Z p.1) p.2) :=
+    hc.comp ((hZ.comp measurable_fst).prodMk measurable_snd)
+  have := κ.isSFiniteKernel_of_map_eq ρ c hc hcopy
+  have hjoint := map_conditional_copy_eq_compProd hX hZ κ hκ hc hcopy
+  have hswap : (μ.prod ρ).map (fun p ↦ ((Z p.1, c (Z p.1) p.2), X p.1)) =
+      ((μ.map Z) ⊗ₘ κ) ⊗ₘ Kernel.prodMkRight α κ := by
+    rw [← Measure.map_compProd_prodMkRight_comm (μ.map Z) κ κ, ← hjoint,
+      Measure.map_map (by fun_prop) (by fun_prop)]
+    rfl
+  have hident : IdentDistrib
+      (fun p : Ω × ξ ↦ ((Z p.1, X p.1), c (Z p.1) p.2))
+      (fun p ↦ ((Z p.1, c (Z p.1) p.2), X p.1)) (μ.prod ρ) (μ.prod ρ) :=
+    ⟨(((hZ.comp measurable_fst).prodMk (hX.comp measurable_fst)).prodMk hcode).aemeasurable,
+      (((hZ.comp measurable_fst).prodMk hcode).prodMk (hX.comp measurable_fst)).aemeasurable,
+      hjoint.trans hswap.symm⟩
+  have hreorder : Measurable (fun p : (β × α) × α ↦ ((p.1.2, p.2), p.1.1)) := by fun_prop
+  exact (hident.comp hreorder).condIdentDistrib_comap
+
+end SFinite
+
+/-- Variables with the same conditional law have a common conditional copy on a product
+with a fresh uniform variable. The sampler is jointly measurable, realizes the regular
+conditional law at every observation, and is conditionally exchangeable with each original
+variable. Only the sampled space must be nonempty and standard Borel. -/
+theorem CondIdentDistrib.exists_common_exchangeable_copy
+    [IsFiniteMeasure μ] [StandardBorelSpace α] [Nonempty α]
+    (h : CondIdentDistrib (MeasurableSpace.comap Z inferInstance) X Y μ)
+    (hX : Measurable X) (hY : Measurable Y) (hZ : Measurable Z) :
+    ∃ c : β → I → α, Measurable (Function.uncurry c) ∧
+      (∀ z, (volume : Measure I).map (c z) = condDistrib X Z μ z) ∧
+      CondIdentDistrib (MeasurableSpace.comap (fun p : Ω × I ↦ Z p.1) inferInstance)
+        (fun p ↦ (X p.1, c (Z p.1) p.2))
+        (fun p ↦ (c (Z p.1) p.2, X p.1)) (μ.prod volume) ∧
+      CondIdentDistrib (MeasurableSpace.comap (fun p : Ω × I ↦ Z p.1) inferInstance)
+        (fun p ↦ (Y p.1, c (Z p.1) p.2))
+        (fun p ↦ (c (Z p.1) p.2, Y p.1)) (μ.prod volume) := by
+  obtain ⟨c, hc, hcopy⟩ := Kernel.exists_measurable_map_eq_unitInterval (condDistrib X Z μ)
+  have hκ := (compProd_map_condDistrib (μ := μ) hZ.aemeasurable hX.aemeasurable).symm
+  have hXY := (h.prodMk hZ.comap_le (Measurable.of_comap_le le_rfl)).identDistrib
+  have hYX : μ.map (fun ω ↦ (Z ω, Y ω)) = μ.map (fun ω ↦ (Z ω, X ω)) :=
+    (hXY.comp measurable_swap).map_eq.symm
+  exact ⟨c, hc, hcopy,
+    condIdentDistrib_swap_conditional_copy hX hZ _ hκ hc hcopy,
+    condIdentDistrib_swap_conditional_copy hY hZ _ (hYX.trans hκ) hc hcopy⟩
+
+end TauCeti

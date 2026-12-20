@@ -342,33 +342,15 @@ theorem toWeilDivisor_toCartierDivisor_vanishingIdeal_closure_singleton [IsNoeth
     (η : CodimensionOnePoint X) :
     (Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton
       η.property).toCartierDivisor.toWeilDivisor = WeilDivisor.ofPoint η := by
-  apply WeilDivisor.ext
-  intro ξ
   set hη := Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton η.property
-  obtain ⟨U, hξU, a, ha, hUa⟩ := (Scheme.IdealSheafData.isEffectiveCartier_iff _).mp hη (ξ : X)
-  have : Nonempty U.val := ⟨⟨ξ, hξU⟩⟩
-  have ha0 : a ≠ 0 := ha.isLeftRegular.ne_zero
-  rw [hη.toCartierDivisor.coeff_toWeilDivisor_eq_ord ξ hξU _
-      (hη.toCartierDivisor_restrict U ha0 hUa).symm,
-    Units.val_mk0, ← X.algebraMap_germ_eq_germToFunctionField hξU a]
-  set b := X.presheaf.germ U.val ξ hξU a
-  have hspan : ((Scheme.IdealSheafData.vanishingIdeal
-      ⟨closure {(η : X)}, isClosed_closure⟩).ideal U).map (X.presheaf.germ U.val ξ hξU).hom =
-      Ideal.span {b} := by
-    rw [hUa, Ideal.map_span, Set.image_singleton]
-  rcases eq_or_ne ξ η with rfl | hne
-  · rw [WeilDivisor.coeff_ofPoint_self]
-    rw [Scheme.IdealSheafData.map_ideal_vanishingIdeal_closure_singleton_of_specializes hξU
-      specializes_rfl] at hspan
-    exact Scheme.ord_algebraMap_stalk_eq_one ξ.property specializes_rfl hspan
-  · rw [WeilDivisor.coeff_ofPoint_of_ne hne]
-    have hnot : ¬ (η : X) ⤳ (ξ : X) := fun hsp ↦
-      hne (CodimensionOnePoint.eq_of_specializes hsp).symm
-    rw [Scheme.IdealSheafData.map_ideal_vanishingIdeal_closure_singleton_of_not_specializes hξU
-      hnot] at hspan
-    have hu : IsUnit b := Ideal.span_singleton_eq_top.mp hspan.symm
-    exact (Scheme.ord_algebraMap_stalk_eq_zero_iff ξ.property specializes_rfl hu.ne_zero).mpr
-      fun hm ↦ (IsLocalRing.mem_maximalIdeal _).mp (by simpa using hm) hu
+  -- both Cartier divisors are characterised by the local equations of `hη`
+  have h : Scheme.CartierDivisor.ofEffectiveCartier hη = hη.toCartierDivisor :=
+    hη.eq_toCartierDivisor fun V _ b hb hVb ↦
+      Scheme.CartierDivisor.ofEffectiveCartier_restrict hη V
+        (IsSMulRegular.of_ne_zero hb) hVb (Units.val_mk0 _).symm
+  rw [← h,
+    Scheme.CartierDivisor.toWeilDivisor_ofEffectiveCartier_vanishingIdeal_closure_singleton,
+    WeilDivisor.single_eq_zsmul_ofPoint, one_smul]
 
 namespace SchemeWeilDivisor
 

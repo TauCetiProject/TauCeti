@@ -44,7 +44,8 @@ question about `⟨1, -a, -b, ab⟩`.
 
 ## Main results
 
-* `QuaternionAlgebra.normForm_mul`: the norm form is multiplicative.
+* `QuaternionAlgebra.normForm_mul`: the norm form is multiplicative, and
+  `QuaternionAlgebra.normFormMonoidHom` packages it as a monoid homomorphism.
 * `QuaternionAlgebra.mem_unitary_iff_normForm_eq_one`: a quaternion is unitary exactly when its
   norm form is one.
 * `QuaternionAlgebra.isUnit_iff_normForm_isUnit`: a quaternion is invertible exactly when its norm
@@ -135,6 +136,16 @@ theorem normForm_mul (x y : ℍ[R,c₁,c₂,c₃]) :
 @[simp]
 theorem normForm_one : normForm c₁ c₂ c₃ (1 : ℍ[R,c₁,c₂,c₃]) = 1 := by
   rw [← coe_one, normForm_coe, one_pow]
+
+/-- The norm form as a monoid homomorphism `ℍ[R,c₁,c₂,c₃] →* R`. -/
+def normFormMonoidHom : ℍ[R,c₁,c₂,c₃] →* R where
+  toFun := normForm c₁ c₂ c₃
+  map_one' := normForm_one c₁ c₂ c₃
+  map_mul' := normForm_mul c₁ c₂ c₃
+
+@[simp]
+theorem normFormMonoidHom_apply (x : ℍ[R,c₁,c₂,c₃]) :
+    normFormMonoidHom c₁ c₂ c₃ x = normForm c₁ c₂ c₃ x := (rfl)
 
 /-- The norm forms of a unit and of its inverse are inverse to each other. -/
 theorem normForm_units_inv_mul (u : ℍ[R,c₁,c₂,c₃]ˣ) :

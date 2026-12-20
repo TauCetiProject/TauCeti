@@ -39,7 +39,7 @@ variable {ι : Type*} [DecidableEq ι] {σ τ : Finset ι} {v a : ι}
 face: transfer the `a`-coordinate back from that face to the new vertex `v`. -/
 def stellarSubdivisionInverseLinearMap (σ : Finset ι) (v a : ι) :
     (ι →₀ ℝ) →ₗ[ℝ] (ι →₀ ℝ) :=
-  LinearMap.id + (Finsupp.lapply a).smulRight
+  LinearMap.id + (FunLike.evalLinearMap ℝ (ι →₀ ℝ) a).smulRight
     ((σ.card : ℝ) • Finsupp.single v 1 - ∑ i ∈ σ, Finsupp.single i 1)
 
 /-- The inverse on a stellar simplex subtracts equal mass on the starred face and adds its

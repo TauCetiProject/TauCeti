@@ -558,7 +558,7 @@ theorem subst [Fintype σ] {f g h : O⟦X⟧} (hg : constantCoeff g = 0)
   · have hd := congrArg MvPowerSeries.constantCoeff (MvPowerSeries.pderiv_subst hs H j)
     simp only [map_sum, map_mul, MvPowerSeries.constantCoeff_subst_of_constantCoeff_zero hs hG₀,
       Algebra.algebraMap_self_apply, ← MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
-      MvPowerSeries.coeff_pderiv, zero_add, Finsupp.zero_apply, Nat.cast_zero, mul_one,
+      MvPowerSeries.coeff_pderiv, zero_add, zero_apply, Nat.cast_zero, mul_one,
       hH.coeff_single, (hG _).coeff_single] at hd
     exact hd
   · rw [← MvPowerSeries.subst_powerSeriesSubst hs

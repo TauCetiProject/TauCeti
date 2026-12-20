@@ -12,7 +12,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 /-!
 # Simple graphs as relational structures
 
-A simple graph `G` is a structure in the language of graphs through Mathlib's `G.structure`.
+A simple graph `G` is a structure in the language of graphs through Mathlib's `G.structure`; the
+language has a single relation symbol (`FirstOrder.Language.finite_sigma_relations_graph`).
 A graph isomorphism is then an isomorphism of these structures, two graphs are isomorphic exactly
 when their structures are (`SimpleGraph.nonempty_languageEquiv_iff`), and two tuples of vertices
 have the same atomic type exactly when they have the same pattern of equalities and the same pattern
@@ -32,6 +33,11 @@ universe u u'
 open FirstOrder FirstOrder.Language FirstOrder.Language.Structure
 
 variable {V : Type u} {W : Type u'}
+
+/-- The language of graphs has a single relation symbol, the adjacency symbol. -/
+instance FirstOrder.Language.finite_sigma_relations_graph :
+    Finite (Σ n, Language.graph.Relations n) :=
+  Finite.of_surjective (fun _ : Unit => ⟨2, .adj⟩) fun ⟨_, r⟩ => by cases r; exact ⟨(), rfl⟩
 
 namespace SimpleGraph
 

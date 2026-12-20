@@ -122,7 +122,7 @@ theorem sq_singularValues_add_le (A B : E →ₗ[𝕜] F) (j : ℕ) :
   have h := (A + B).isSymmetric_self_comp_adjoint.eigenvalue_mono h2P.isSymmetric rfl hle k
   rwa [← (A + B).sq_singularValues_eq_eigenvalues_self_comp_adjoint rfl hj,
     h2P.eigenvalues_eq_singularValues rfl k, ← two_smul 𝕜 P, singularValues_smul,
-    Finsupp.smul_apply, smul_eq_mul, RCLike.norm_two] at h
+    smul_apply, smul_eq_mul, RCLike.norm_two] at h
 
 /-- **The arithmetic–geometric mean inequality for singular values** (Bhatia–Kittaneh): for
 linear maps `A B : E →ₗ[𝕜] F`, `2 σⱼ(A† B) ≤ σⱼ(A A† + B B†)` for every `j`. -/

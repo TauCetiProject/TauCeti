@@ -143,6 +143,12 @@ theorem hom_id_eq_bialgHom_id {H : _root_.CommHopfAlgCat.{v} R} :
     (𝟙 H : H ⟶ H).hom = BialgHom.id R H :=
   rfl
 
+/-- A morphism `q` with a section `p`, that is `p ≫ q = 𝟙`, is surjective. -/
+lemma _root_.CommHopfAlgCat.Hom.surjective_of_comp_eq_id
+    {H K : _root_.CommHopfAlgCat.{v} R} {p : K ⟶ H} {q : H ⟶ K} (hq : p ≫ q = 𝟙 K) :
+    Function.Surjective q.hom :=
+  fun x ↦ ⟨p.hom x, by simpa using congr($(hq).hom x)⟩
+
 /-- In a commutative square `g ≫ j = i ≫ f` of commutative Hopf algebras with `f` and `i`
 injective, the morphism `g` is injective. -/
 theorem injective_hom_of_comp_eq {H K P Q : _root_.CommHopfAlgCat.{v} R} {f : H ⟶ K}
@@ -332,6 +338,33 @@ lemma pointsFunctor_map_app_apply_apply {H K : (CommHopfAlgCat.{v} R)ᵒᵖ}
       f.ofConv (φ.unop.hom h) := by
   rw [pointsFunctor_map]
   exact CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply (R := R) φ.unop A f h
+
+/-- Restricting a point along a composite applies the two restrictions in reverse order. -/
+theorem pointsFunctor_map_comp_app_apply {X Y Z : CommHopfAlgCat.{v} R}
+    (f : X ⟶ Y) (g : Y ⟶ Z) (A : CommAlgCat.{w} R)
+    (p : HopfAlgebra.points (R := R) (H := Z) A) :
+    (pointsFunctor.map (f ≫ g).op).app A p =
+      (pointsFunctor.map f.op).app A ((pointsFunctor.map g.op).app A p) := by
+  simp only [pointsFunctor_map, Quiver.Hom.unop_op]
+  exact CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply f g A p
+
+/-- Restricting points along a coordinate morphism is the action of the points functor. -/
+theorem mapDomain_eq_pointsFunctor_map {H K : CommHopfAlgCat.{v} R} (f : H ⟶ K)
+    (A : CommAlgCat.{w} R) (p : HopfAlgebra.points (R := R) (H := K) A) :
+    BialgHom.mapDomain f.hom p = ((pointsFunctor.map f.op).app A) p := by
+  rw [pointsFunctor_map, Quiver.Hom.unop_op]
+  exact (BialgHom.mapDomain_apply (A := A) f.hom p).trans
+    (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply f A p).symm
+
+/-- Transporting a point along an isomorphism of coordinate algebras means restricting it
+along the inverse morphism. -/
+theorem pointsFunctor_mapIso_symm_op_apply {H K : CommHopfAlgCat.{v} R} (e : H ≅ K)
+    (A : CommAlgCat.{w} R) (p : HopfAlgebra.points (R := R) (H := H) A) :
+    ((pointsFunctor.mapIso e.symm.op).app A).groupIsoToMulEquiv p =
+      (pointsFunctor.map e.inv.op).app A p := by
+  -- The forward function of `groupIsoToMulEquiv` is the group isomorphism's hom component.
+  change ((pointsFunctor.mapIso e.symm.op).app A).hom p = _
+  rw [Iso.app_hom, Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom]
 
 end CommHopfAlgCat
 

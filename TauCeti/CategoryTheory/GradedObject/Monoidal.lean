@@ -65,6 +65,13 @@ facts about these coproducts which are used to compare homology of tensor produc
   tensor unit in the degrees satisfying a predicate `S` and zero in the others, the tensor product
   in degree `n` is the coproduct of the terms `Y q` with `S (n - q)`
   (`CategoryTheory.GradedObject.Monoidal.tensorObjIsoSigmaOfIsoTensorUnitOfIsZero`).
+* The inclusions of summands of a tensor product with equal bidegrees agree up to the
+  identification of the summands (`CategoryTheory.GradedObject.Monoidal.eqToHom_comp_ιTensorObj`),
+  and the unitors of graded objects act on the summands of bidegrees `(0, j)` and `(j, 0)` by the
+  unitors of `C` (`CategoryTheory.GradedObject.Monoidal.ιTensorObj_leftUnitor_hom`,
+  `CategoryTheory.GradedObject.Monoidal.ιTensorObj_rightUnitor_hom`). The identifications of the
+  units of two gradings in degree `0` with `𝟙_ C` agree
+  (`CategoryTheory.GradedObject.Monoidal.eqToHom_comp_tensorUnit₀_hom`).
 -/
 
 public section
@@ -433,6 +440,20 @@ lemma eqToHom_comp_ιMapBifunctorMapObj {i i' : I} {j j' : J} {k : K} (hi : i = 
 
 end EqToHom
 
+namespace Monoidal
+
+/-- The inclusions of the summands of bidegrees `(i, j)` and `(i', j')` of a tensor product of
+graded objects agree when `i = i'` and `j = j'`, up to the identification of the summands. -/
+@[reassoc]
+lemma eqToHom_comp_ιTensorObj [AddMonoid I] [MonoidalCategory C] (X Y : GradedObject I C)
+    [HasTensor X Y] {i i' j j' : I} (hi : i = i') (hj : j = j') (h : X i ⊗ Y j = X i' ⊗ Y j')
+    (n : I) (h' : i' + j' = n) :
+    eqToHom h ≫ ιTensorObj X Y i' j' n h' = ιTensorObj X Y i j n (by rw [hi, hj, h']) := by
+  subst hi hj
+  simp
+
+end Monoidal
+
 section Antidiagonal
 
 /-! ### Graded objects indexed by a type with antidiagonals as finite biproducts -/
@@ -680,6 +701,43 @@ lemma ι_tensorObjIsoSigmaOfIsoTensorUnitOfIsZero_inv (eX : ∀ p, S p → (X p 
   simp [tensorObjIsoSigmaOfIsoTensorUnitOfIsZero]
 
 end TensorUnitOfIsZero
+
+section Unitor
+
+variable [AddMonoid I] [DecidableEq I] [MonoidalCategory C] [HasInitial C]
+
+/-- The identifications `tensorUnit₀` of the units of graded objects in degree `0` with `𝟙_ C`
+agree for any two gradings, up to the identification of the units in degree `0`. -/
+@[reassoc (attr := simp)]
+lemma eqToHom_comp_tensorUnit₀_hom {K : Type*} [AddMonoid K] [DecidableEq K]
+    (h : (tensorUnit : GradedObject I C) 0 = (tensorUnit : GradedObject K C) 0) :
+    eqToHom h ≫ tensorUnit₀.hom = tensorUnit₀.hom :=
+  -- Both `tensorUnit₀` are `eqToIso` by definition of `singleObjApplyIsoOfEq`.
+  eqToHom_trans h (by simp [tensorUnit, single])
+
+/-- The left unitor of graded objects on the summand `tensorUnit 0 ⊗ X j` of degree `j`. -/
+@[reassoc]
+lemma ιTensorObj_leftUnitor_hom
+    [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).flip.obj X₂)]
+    (X : GradedObject I C) (j : I) :
+    ιTensorObj tensorUnit X 0 j j (zero_add j) ≫ (leftUnitor X).hom j =
+      tensorUnit₀.hom ▷ X j ≫ (λ_ (X j)).hom := by
+  rw [← cancel_mono ((leftUnitor X).inv j), Category.assoc, Iso.hom_inv_id_eval,
+    Category.comp_id, leftUnitor_inv_apply]
+  simp [← comp_whiskerRight_assoc]
+
+/-- The right unitor of graded objects on the summand `X j ⊗ tensorUnit 0` of degree `j`. -/
+@[reassoc]
+lemma ιTensorObj_rightUnitor_hom
+    [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).obj X₁)]
+    (X : GradedObject I C) (j : I) :
+    ιTensorObj X tensorUnit j 0 j (add_zero j) ≫ (rightUnitor X).hom j =
+      X j ◁ tensorUnit₀.hom ≫ (ρ_ (X j)).hom := by
+  rw [← cancel_mono ((rightUnitor X).inv j), Category.assoc, Iso.hom_inv_id_eval,
+    Category.comp_id, rightUnitor_inv_apply]
+  simp [← whiskerLeft_comp_assoc]
+
+end Unitor
 
 end Monoidal
 

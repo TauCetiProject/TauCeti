@@ -227,9 +227,9 @@ theorem clebschGordanVector_ne_zero {j : ℕ} (hj : j ≤ n) :
   intro h
   have := congrArg (fun x => ((basis q m ε).tensorProduct (basis q n δ)).repr
     (tensorEquiv ℂ (UqSl2 q) _ _ x) (0, ⟨j, by omega⟩)) h
-  simp only [clebschGordanVector_def, map_sum, map_smul, tensorEquiv_tmul, Finsupp.finsetSum_apply,
-    Finsupp.smul_apply, Basis.tensorProduct_repr_tmul_apply, basis_repr_vec, smul_eq_mul,
-    map_zero, Finsupp.coe_zero, Pi.zero_apply] at this
+  simp only [clebschGordanVector_def, map_sum, map_smul, tensorEquiv_tmul, sum_apply,
+    smul_apply, Basis.tensorProduct_repr_tmul_apply, basis_repr_vec, smul_eq_mul,
+    map_zero, FunLike.coe_zero, Pi.zero_apply] at this
   rw [Finset.sum_eq_single 0 (fun i _ hi => by simp [show (0 : ℤ) ≠ i by omega]) (by simp)]
     at this
   simp at this

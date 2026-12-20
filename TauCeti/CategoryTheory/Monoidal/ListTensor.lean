@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Mon
 public import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 
 /-!
@@ -34,6 +35,13 @@ They are natural in the family (`listTensorAppendIso_hom_naturality`,
 `listTensorFlatMapIso_singleton_hom_rightUnitor_hom`): grouping factors in two stages agrees with
 grouping them at once, and groups of one factor can be removed. Reordering the factors, which
 needs a symmetric monoidal structure, is in `TauCeti.CategoryTheory.Monoidal.Braided.ListTensor`.
+
+For a monoid object `M`, `TauCeti.listTensorMul M l` multiplies the factors of the ordered tensor
+product of copies of `M` labelled by `l`, with the unit for the empty list. It is compatible with
+splitting a concatenation (`listTensorAppendIso_hom_listTensorMul`) and with grouping
+(`listTensorFlatMapIso_hom_listTensorMul`): multiplying the factors of each group and then the
+results is multiplying all factors at once. These are the components of the maps of the category
+of operators that a commutative monoid object defines.
 
 ## References
 
@@ -304,5 +312,81 @@ lemma listTensorFlatMapIso_singleton_hom_rightUnitor_hom (X : ι → C) (L : κ 
   rw [listTensorFlatMapIso_cons, Iso.trans_hom, whiskerLeftIso_hom, listTensorFlatMapIso_nil,
     Iso.refl_hom, whiskerLeft_id, Category.assoc, Category.id_comp]
   exact listTensorAppendIso_nil_right_hom X (L j)
+
+/-! ### Iterated multiplication of a monoid object -/
+
+section Mon
+
+open MonObj
+
+variable (M : C) [MonObj M]
+
+/-- The multiplication `M ⊗ (M ⊗ (⋯ ⊗ (M ⊗ 𝟙_ C))) ⟶ M` of the factors of the ordered tensor
+product of copies of a monoid object `M` labelled by a list, from left to right; for the empty list
+it is the unit of `M`. -/
+def listTensorMul : (l : List ι) → (listTensor (fun _ ↦ M) l ⟶ M)
+  | [] => η
+  | _ :: l => M ◁ listTensorMul l ≫ μ
+
+@[simp]
+lemma listTensorMul_nil : listTensorMul M ([] : List ι) = η :=
+  (rfl)
+
+@[simp]
+lemma listTensorMul_cons (a : ι) (l : List ι) :
+    listTensorMul M (a :: l) = M ◁ listTensorMul M l ≫ μ :=
+  (rfl)
+
+/-- The multiplication of a single factor removes the unit. -/
+lemma listTensorMul_singleton (a : ι) : listTensorMul M [a] = (ρ_ M).hom := by
+  simp
+
+/-- The multiplication of two factors is the multiplication of `M`, after removing the unit. -/
+lemma listTensorMul_pair (a b : ι) : listTensorMul M [a, b] = M ◁ (ρ_ M).hom ≫ μ := by
+  simp
+
+/-- Multiplying the factors over a concatenation `l₁ ++ l₂` is multiplying those over `l₁` and
+those over `l₂`, and then the two results. -/
+@[reassoc]
+lemma listTensorAppendIso_hom_listTensorMul (l₁ l₂ : List ι) :
+    (listTensorAppendIso (fun _ ↦ M) l₁ l₂).hom ≫ (listTensorMul M l₁ ⊗ₘ listTensorMul M l₂) ≫ μ =
+      listTensorMul M (l₁ ++ l₂) := by
+  induction l₁ with
+  | nil => simp [tensorHom_def']
+  | cons a l₁ ih =>
+    dsimp only [List.cons_append]
+    rw [listTensorMul_cons, listTensorMul_cons, ← ih]
+    simp only [listTensorAppendIso_cons, Iso.trans_hom, whiskerLeftIso_hom, Iso.symm_hom,
+      Category.assoc, MonoidalCategory.whiskerLeft_comp]
+    congr 1
+    rw [mul_assoc_flip, tensorHom_def, comp_whiskerRight, tensorHom_def,
+      MonoidalCategory.whiskerLeft_comp]
+    simp only [Category.assoc]
+    rw [← whisker_exchange_assoc]
+    monoidal
+
+/-- Multiplying the factors over a concatenation `N.flatMap L` group by group, and then the
+results, is multiplying all factors at once. -/
+@[reassoc]
+lemma listTensorFlatMapIso_hom_listTensorMul (L : κ → List ι) (N : List κ) :
+    (listTensorFlatMapIso (fun _ ↦ M) L N).hom ≫
+        listTensorMap (fun j ↦ listTensorMul M (L j)) N ≫ listTensorMul M N =
+      listTensorMul M (N.flatMap L) := by
+  induction N with
+  | nil =>
+    simp only [listTensorFlatMapIso_nil, Iso.refl_hom, listTensorMap_nil]
+    -- `List.flatMap L []` is `[]` by definition.
+    exact (Category.id_comp _).trans (Category.id_comp _)
+  | cons j N ih =>
+    dsimp only [List.flatMap_def, List.map, List.flatten_cons]
+    dsimp only [← List.flatMap_def]
+    rw [← listTensorAppendIso_hom_listTensorMul, ← ih]
+    simp only [listTensorFlatMapIso_cons, Iso.trans_hom, whiskerLeftIso_hom, listTensorMap_cons,
+      listTensorMul_cons, Category.assoc]
+    congr 1
+    simp only [tensorHom_def, MonoidalCategory.whiskerLeft_comp, Category.assoc]
+    rw [whisker_exchange_assoc]
+
+end Mon
 
 end TauCeti

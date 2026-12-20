@@ -41,6 +41,8 @@ comparison maps, with `F.obj G` carrying the image monoid structure.
 * `TauCeti.leftTranslation x`: left translation by `x`, as an isomorphism `G ≅ G`.
 * `TauCeti.leftTranslationProd φ`: left translation by a point `φ : Y ⟶ G`, as an isomorphism
   `G ⊗ Y ≅ G ⊗ Y`.
+* `TauCeti.rightTranslationProd φ`: right translation by a point `φ : Y ⟶ G`, as an isomorphism
+  `G ⊗ Y ≅ G ⊗ Y`.
 * `TauCeti.GrpObj.universalShift c`: the morphism `(y, x) ↦ (y, y * c x)`.
 
 ## Main results
@@ -51,12 +53,16 @@ comparison maps, with `F.obj G` carrying the image monoid structure.
 * `TauCeti.MonObj.mulLeft_comp`: a homomorphism `i` intertwines left multiplication by `x` with
   left multiplication by `x ≫ i`.
 * `TauCeti.comp_leftTranslation_hom`: translation by `x` sends a point `f` to `x * f`.
+* `TauCeti.one_comp_leftTranslation_hom` and `TauCeti.leftTranslation_hom_eq_id_iff`: translation
+  by `x` sends `1` to `x`, so it is the identity morphism if and only if `x = 1`.
 * `TauCeti.leftTranslation_hom_comp`: a homomorphism `i` intertwines translation by `x` with
   translation by `x ≫ i`.
 * `TauCeti.lift_comp_leftTranslationProd_hom`: translation by `φ` sends a point `(a, b)` of
   `G ⊗ Y` to `((b ≫ φ) * a, b)`.
 * `TauCeti.leftTranslationProd_hom_comp_whiskerRight`: a homomorphism `i` intertwines translation
   by `φ` with translation by `φ ≫ i`.
+* `TauCeti.rightTranslationProd_hom_comp_whiskerRight`: the corresponding compatibility for
+  right translation.
 * `TauCeti.GrpObj.lift_comp_universalShift`: the universal shift on points with values in an
   object.
 * `TauCeti.GrpObj.map_universalShift_comp_prodComparison`: compatibility with monoidal functors.
@@ -157,6 +163,21 @@ theorem comp_leftTranslation_hom_eq_comp_mulRight (a b : 𝟙_ C ⟶ G) :
 theorem leftTranslation_one_hom : (leftTranslation (1 : 𝟙_ C ⟶ G)).hom = 𝟙 G :=
   MonObj.mulLeft_one
 
+/-- Left translation by `x` sends the identity point to `x`. Not `@[simp]`: `simp` already
+reduces the left-hand side via `comp_leftTranslation_hom`, `toUnit_unit`, and `mul_one`. -/
+@[reassoc]
+theorem one_comp_leftTranslation_hom (x : 𝟙_ C ⟶ G) :
+    (1 : 𝟙_ C ⟶ G) ≫ (leftTranslation x).hom = x := by
+  rw [comp_leftTranslation_hom, toUnit_unit, Category.id_comp, _root_.mul_one]
+
+/-- Left translation by `x` is the identity morphism if and only if `x = 1`. -/
+@[simp]
+theorem leftTranslation_hom_eq_id_iff {x : 𝟙_ C ⟶ G} :
+    (leftTranslation x).hom = 𝟙 G ↔ x = 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, leftTranslation_one_hom]⟩
+  simpa only [one_comp_leftTranslation_hom, Category.comp_id] using
+    congrArg ((1 : 𝟙_ C ⟶ G) ≫ ·) h
+
 /-- Translating first by `x` and then by `y` is translation by `y * x`. -/
 @[reassoc]
 theorem leftTranslation_hom_comp_leftTranslation_hom (x y : 𝟙_ C ⟶ G) :
@@ -231,6 +252,58 @@ theorem leftTranslationProd_hom_comp_whiskerRight {H : C} [GrpObj H] (i : G ⟶ 
     (φ : Y ⟶ G) :
     (leftTranslationProd φ).hom ≫ i ▷ Y = i ▷ Y ≫ (leftTranslationProd (φ ≫ i)).hom := by
   ext <;> simp [leftTranslationProd_hom, MonObj.mul_comp, MonObj.comp_mul]
+
+/-- Right translation by `φ : Y ⟶ G` acts on `G ⊗ Y` by `(g, y) ↦ (g * φ y, y)`.
+Its inverse is translation by `φ⁻¹`. -/
+noncomputable def rightTranslationProd (φ : Y ⟶ G) : G ⊗ Y ≅ G ⊗ Y where
+  hom := lift (fst G Y * (snd G Y ≫ φ)) (snd G Y)
+  inv := lift (fst G Y * (snd G Y ≫ φ⁻¹)) (snd G Y)
+  hom_inv_id := by ext <;> simp [MonObj.comp_mul, GrpObj.comp_inv, _root_.mul_assoc]
+  inv_hom_id := by ext <;> simp [MonObj.comp_mul, GrpObj.comp_inv, _root_.mul_assoc]
+
+/-- Right translation by `φ` is `(g, y) ↦ (g * φ y, y)`. -/
+theorem rightTranslationProd_hom (φ : Y ⟶ G) :
+    (rightTranslationProd φ).hom = lift (fst G Y * (snd G Y ≫ φ)) (snd G Y) :=
+  (rfl)
+
+/-- The inverse of right translation by `φ` is right translation by `φ⁻¹`. -/
+@[simp]
+theorem rightTranslationProd_inv (φ : Y ⟶ G) :
+    (rightTranslationProd φ).inv = (rightTranslationProd φ⁻¹).hom :=
+  (rfl)
+
+/-- Right translation by `φ` sends a point `(a, b)` to `(a * (b ≫ φ), b)`. -/
+@[reassoc (attr := simp)]
+theorem lift_comp_rightTranslationProd_hom {Z : C} (a : Z ⟶ G) (b : Z ⟶ Y) (φ : Y ⟶ G) :
+    lift a b ≫ (rightTranslationProd φ).hom = lift (a * (b ≫ φ)) b := by
+  simp [rightTranslationProd_hom, MonObj.comp_mul]
+
+/-- The first component of right translation by `φ` is `g * φ y`. -/
+@[reassoc (attr := simp)]
+theorem rightTranslationProd_hom_fst (φ : Y ⟶ G) :
+    (rightTranslationProd φ).hom ≫ fst G Y = fst G Y * (snd G Y ≫ φ) := by
+  simp [rightTranslationProd_hom]
+
+/-- Right translation by `φ` lies over `Y`. -/
+@[reassoc (attr := simp)]
+theorem rightTranslationProd_hom_snd (φ : Y ⟶ G) :
+    (rightTranslationProd φ).hom ≫ snd G Y = snd G Y := by
+  simp [rightTranslationProd_hom]
+
+/-- A homomorphism of group objects `i : G ⟶ H` intertwines right translation by a point `φ`
+of `G` with right translation by its image `φ ≫ i`. -/
+@[reassoc]
+theorem rightTranslationProd_hom_comp_whiskerRight {H : C} [GrpObj H] (i : G ⟶ H) [IsMonHom i]
+    (φ : Y ⟶ G) :
+    (rightTranslationProd φ).hom ≫ i ▷ Y = i ▷ Y ≫ (rightTranslationProd (φ ≫ i)).hom := by
+  ext <;> simp [rightTranslationProd_hom, MonObj.mul_comp, MonObj.comp_mul]
+
+/-- Multiplication by a point with values in `Y` is the first component of its right
+translation automorphism. -/
+theorem rightTranslationProd_hom_fst_eq_whiskerLeft_mul (φ : Y ⟶ G) :
+    (rightTranslationProd φ).hom ≫ fst G Y = (G ◁ φ) ≫ μ[G] := by
+  simp only [rightTranslationProd_hom_fst, Hom.mul_def, ← lift_whiskerLeft_assoc, lift_fst_snd,
+    Category.id_comp]
 
 end Prod
 

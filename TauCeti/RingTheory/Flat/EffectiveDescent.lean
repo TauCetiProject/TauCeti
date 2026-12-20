@@ -767,7 +767,7 @@ namespace DescentDatum
 
 variable {R S B}
 
-open Algebra.TensorProduct
+open _root_.Algebra.TensorProduct
 
 variable (D : DescentDatum R S B)
 
@@ -901,7 +901,7 @@ namespace IsoDescentDatum
 
 variable {R S B}
 
-open Algebra.TensorProduct
+open _root_.Algebra.TensorProduct
 
 variable (E : IsoDescentDatum R S B)
 

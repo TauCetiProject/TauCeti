@@ -6,11 +6,11 @@ Authors: Claude
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Set.Card
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Sym.Card
 import TauCeti.Combinatorics.SimpleGraph.Basic
@@ -45,15 +45,21 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   exactly one of `v` and `w`, with twice the common neighbours, number `deg v + deg w`.
 * `SimpleGraph.finite_setOf_exists_mem_and_mem` — in a locally finite graph only finitely many
   edges share a vertex with an edge of a finite set of edges.
+* `SimpleGraph.edgeSet_fromEdgeSet_of_forall_not_isDiag` — a set of pairs with no diagonal pair
+  is the edge set of the graph it generates.
 * `SimpleGraph.edgeSet_fromEdgeSet_of_subset` — a set of edges of `G` is the edge set of the
   graph it generates.
 * `SimpleGraph.edgeFinset_symmDiff` — the edge finset of `G₁ ∆ G₂` is
   `G₁.edgeFinset ∆ G₂.edgeFinset`.
 * `SimpleGraph.degree_sup_of_disjoint` — degrees add over the union of edge-disjoint graphs.
+* `SimpleGraph.degree_deleteEdges_add_degree_fromEdgeSet` — deleting a set of edges of `G`
+  lowers each degree by the degree in the graph that these edges form.
 * `SimpleGraph.sum_ncard_edgeSet_induce_compl_singleton` — summing edge counts over vertex
   deletions counts each edge once for every vertex other than its two endpoints.
 * `SimpleGraph.card_edgeFinset_top_inter_sym2` — the complete graph has `(#s).choose 2` edges
   inside a finset `s` of vertices.
+* `SimpleGraph.card_edgeFinset_eq_card_choose_two_iff` — a graph on `n` vertices is complete
+  exactly when it has `n.choose 2` edges.
 * `SimpleGraph.prod_filter_le_le_eq_prod_Icc_edgeFinset` and its additive version
   `SimpleGraph.sum_filter_le_le_eq_sum_Icc_edgeFinset` — a product (sum) over the graphs between
   `F` and `H` of a function of their edge finsets is the product (sum) of that function over
@@ -78,6 +84,15 @@ record the unfolded `Fintype.ofFinite`, and importers must see the body to match
 @[instance_reducible, expose]
 noncomputable def neighborSetFintypeOfFinite [Finite V] (G : SimpleGraph V) (v : V) :
     Fintype (G.neighborSet v) :=
+  Fintype.ofFinite _
+
+/-- A subgraph of a locally finite graph is locally finite: each neighbour set lies in the finite
+neighbour set of the larger graph. This is not an instance, since instance search cannot find the
+hypothesis `H ≤ G`. -/
+@[instance_reducible]
+noncomputable def LocallyFinite.ofLE {H G : SimpleGraph V} (h : H ≤ G) [G.LocallyFinite] :
+    H.LocallyFinite := fun v ↦
+  have := Finite.Set.subset _ (neighborSet_mono h v)
   Fintype.ofFinite _
 
 /-- The number of common neighbours is the number of vertices adjacent to both endpoints. -/
@@ -131,6 +146,13 @@ theorem sum_neighborFinset_comm (G : SimpleGraph V) [Fintype V] [G.LocallyFinite
     simp only [mem_univ, true_and, and_true, mem_neighborFinset]
     exact ⟨Adj.symm, Adj.symm⟩
 
+/-- **Double counting over neighbourhoods.** Summing `f` over the neighbours of every vertex
+counts `f v` once for each neighbour of `v`. -/
+theorem sum_sum_neighborFinset (G : SimpleGraph V) [Fintype V] [G.LocallyFinite]
+    [AddCommMonoid M] (f : V → M) :
+    ∑ u, ∑ v ∈ G.neighborFinset u, f v = ∑ v, G.degree v • f v := by
+  simp [G.sum_neighborFinset_comm fun _ v ↦ f v, sum_const, card_neighborFinset_eq_degree]
+
 /-- The neighbours of `v` satisfying `p` are the vertices satisfying `p` that are adjacent to
 `v`. -/
 theorem filter_neighborFinset_eq_filter_adj (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
@@ -167,12 +189,17 @@ theorem finite_setOf_exists_mem_and_mem (G : SimpleGraph V) [G.LocallyFinite]
   simp only [Set.mem_iUnion]
   exact ⟨f, hf, v, by simpa using hvf, hve⟩
 
+/-- A set of pairs containing no diagonal pair is the edge set of the graph it generates. -/
+theorem edgeSet_fromEdgeSet_of_forall_not_isDiag {s : Set (Sym2 V)}
+    (hs : ∀ e ∈ s, ¬e.IsDiag) : (fromEdgeSet s).edgeSet = s := by
+  rw [edgeSet_fromEdgeSet, sdiff_eq_left, Set.disjoint_left]
+  exact hs
+
 /-- A set of pairs contained in the edges of a graph `G` carries no diagonal pair, so it is the
 edge set of the graph it generates. -/
 theorem edgeSet_fromEdgeSet_of_subset {G : SimpleGraph V} {s : Set (Sym2 V)}
-    (hs : s ⊆ G.edgeSet) : (fromEdgeSet s).edgeSet = s := by
-  rw [edgeSet_fromEdgeSet, sdiff_eq_left, Set.disjoint_left]
-  exact fun e he ↦ not_isDiag_of_mem_edgeSet G (hs he)
+    (hs : s ⊆ G.edgeSet) : (fromEdgeSet s).edgeSet = s :=
+  edgeSet_fromEdgeSet_of_forall_not_isDiag fun _ he ↦ not_isDiag_of_mem_edgeSet G (hs he)
 
 /-- The edge finset of `G₁ ∆ G₂` is the symmetric difference of their edge finsets. -/
 @[simp]
@@ -189,6 +216,22 @@ theorem degree_sup_of_disjoint {G₁ G₂ : SimpleGraph V} (v : V)
     (h : Disjoint G₁ G₂) : (G₁ ⊔ G₂).degree v = G₁.degree v + G₂.degree v := by
   simp only [← card_neighborFinset_eq_degree, neighborFinset_sup_of_disjoint _ h,
     card_disjUnion]
+
+/-- Deleting a set `s` of edges of `G` lowers the degree of a vertex by its degree in the graph
+that the edges of `s` form. -/
+theorem degree_deleteEdges_add_degree_fromEdgeSet {G : SimpleGraph V} {s : Set (Sym2 V)}
+    (hs : s ⊆ G.edgeSet) (v : V) [Fintype (G.neighborSet v)]
+    [Fintype ((G.deleteEdges s).neighborSet v)] [Fintype ((fromEdgeSet s).neighborSet v)] :
+    (G.deleteEdges s).degree v + (fromEdgeSet s).degree v = G.degree v := by
+  have hG : G.deleteEdges s ⊔ fromEdgeSet s = G :=
+    sdiff_sup_cancel ((fromEdgeSet_le (G := G)).mpr fun e he ↦ hs he.1)
+  have hdisj : Disjoint (G.deleteEdges s) (fromEdgeSet s) := disjoint_sdiff_self_left
+  have : Fintype ((G.deleteEdges s ⊔ fromEdgeSet s).neighborSet v) :=
+    ((G.neighborSet v).toFinite.subset (neighborSet_mono hG.le v)).fintype
+  have hsum := degree_sup_of_disjoint v hdisj
+  -- Degrees as cardinalities of neighbour sets do not depend on the `Fintype` instances.
+  simp only [← ncard_neighborSet, hG] at hsum ⊢
+  exact hsum.symm
 
 /-- On a finite vertex type, summing the edge counts of the vertex-deleted induced subgraphs
 counts each edge once for every vertex other than its two endpoints. -/
@@ -220,6 +263,19 @@ theorem card_edgeFinset_top_inter_sym2 (s : Finset V) :
   congr 1
   ext e
   simp [and_comm]
+
+omit [DecidableEq V] in
+/-- **A graph is complete exactly when it has `C(n, 2)` edges**, `n` the number of vertices. -/
+theorem card_edgeFinset_eq_card_choose_two_iff {G : SimpleGraph V} [Fintype G.edgeSet] :
+    #G.edgeFinset = (Fintype.card V).choose 2 ↔ G = ⊤ := by
+  classical
+  refine ⟨fun h ↦ edgeFinset_inj.1 (eq_of_subset_of_card_le (edgeFinset_mono le_top) ?_),
+    fun h ↦ ?_⟩
+  · rw [card_edgeFinset_top_eq_card_choose_two, h]
+  · subst h
+    -- `convert` identifies the given `Fintype` instance on the edge set of `⊤` with the canonical
+    -- one used by `card_edgeFinset_top_eq_card_choose_two`.
+    convert card_edgeFinset_top_eq_card_choose_two (V := V)
 
 variable [CommMonoid M]
 
