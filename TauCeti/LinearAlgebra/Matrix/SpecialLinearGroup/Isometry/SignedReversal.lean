@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.GraphAutomorphism
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
 import Mathlib.Tactic.FinCases
@@ -17,9 +18,11 @@ Let `Q = TauCeti.typeAGraphConjugator r R` be the signed reversal matrix, the Gr
 form fixed by the pinned graph automorphism `θ g = Q (g⁻¹)ᵀ Q⁻¹` of `SL_{r+1}(R)`
 (`Matrix.SpecialLinearGroup.typeAGraphAutomorphism`). The fixed points of `θ` are exactly the
 special isometries of the bilinear form of Gram matrix `Q`
-(`Matrix.SpecialLinearGroup.typeAGraphAutomorphism_eq_self_iff`). For `r = 2` the matrix
-`Q = !![0, 0, 1; 0, -1, 0; 1, 0, 0]` is symmetric, and this group is the split special orthogonal
-group `SO₃(R)` of `Q`.
+(`Matrix.SpecialLinearGroup.typeAGraphAutomorphism_eq_self_iff`), so the fixed subgroup of `θ`
+is the special isometry group of `Q`
+(`Matrix.SpecialLinearGroup.fixedSubgroup_typeAGraphAutomorphism_eq_specialIsometryGroup`). For
+`r = 2` the matrix `Q = !![0, 0, 1; 0, -1, 0; 1, 0, 0]` is symmetric, and this group is the split
+special orthogonal group `SO₃(R)` of `Q`.
 
 When `2` is regular, three explicit elements of `SO₃(R)` with integer entries,
 `diag(-1, 1, -1)`, `Q` itself and the unipotent matrix `!![1, 2, 2; 0, 1, 2; 0, 0, 1]`, already
@@ -61,6 +64,15 @@ theorem SpecialLinearGroup.typeAGraphAutomorphism_eq_self_iff (r : ℕ)
     typeAGraphAutomorphism_eq_iff_transpose_mul_conjugator_mul_eq,
     SpecialLinearGroup.coe_GL_coe_matrix, mem_specialIsometryGroup_iff, RingHom.coe_id,
     Matrix.map_id]
+
+/-- **The fixed subgroup of the pinned graph automorphism of `SL_{r+1}` is the special isometry
+group of the signed reversal form** `Q = TauCeti.typeAGraphConjugator r R`. -/
+theorem SpecialLinearGroup.fixedSubgroup_typeAGraphAutomorphism_eq_specialIsometryGroup (r : ℕ) :
+    fixedSubgroup (SpecialLinearGroup.typeAGraphAutomorphism r R :
+        SpecialLinearGroup (Fin (r + 1)) R →* SpecialLinearGroup (Fin (r + 1)) R) =
+      (typeAGraphConjugator r R : Matrix (Fin (r + 1)) (Fin (r + 1)) R).specialIsometryGroup
+        (RingHom.id R) :=
+  Subgroup.ext fun g => mem_fixedSubgroup.trans (typeAGraphAutomorphism_eq_self_iff r g)
 
 /-! ### Three elements of `SO₃` -/
 
