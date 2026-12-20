@@ -45,11 +45,4 @@ theorem indexInverse_map (f : M →+ N) (hf : Function.Injective f) (x : M) :
     f.indexInverse hf (f x) = f.range.index • x :=
   hf (by rw [map_indexInverse, map_nsmul])
 
-/-- Composing a character with the index inverse multiplies its values on the image by the index.
-For integral characters this is the integral index multiple of the inverse dual. -/
-theorem comp_indexInverse_apply_map {A : Type*} [AddCommMonoid A] (f : M →+ N)
-    (hf : Function.Injective f) (m : M →+ A) (x : M) :
-    m.comp (f.indexInverse hf) (f x) = f.range.index • m x := by
-  rw [comp_apply, indexInverse_map, map_nsmul]
-
 end AddMonoidHom

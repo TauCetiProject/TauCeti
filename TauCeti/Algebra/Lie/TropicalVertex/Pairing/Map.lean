@@ -183,7 +183,7 @@ theorem codRestrictGradedLieHom_restrictedSingle [DecidableEq Γ] (h : ∀ m, p.
 
 /-- The induced Lie map depends on the underlying degree and character maps,
 independently of the chosen cutoff bounds. -/
-theorem gradedLieHom_toLieHom_congr [DecidableEq Γ] (Q : TropicalPairing d e ρ ρ' U)
+theorem toLieHom_gradedLieHom_congr [DecidableEq Γ] (Q : TropicalPairing d e ρ ρ' U)
     (hd : ∀ n, P.degreeMap n = Q.degreeMap n) (hc : ∀ m, P.characterMap m = Q.characterMap m) :
     P.gradedLieHom.toLieHom = Q.gradedLieHom.toLieHom := by
   apply characterSubalgebra_lieHom_ext

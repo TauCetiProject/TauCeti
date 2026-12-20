@@ -91,7 +91,7 @@ def rationalDualEquiv (f : M →+ N) (hf : Function.Injective f) [f.range.Finite
           ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ hc]
       right_inv := fun m ↦ by
         ext x
-        rw [comp_apply, smul_apply, comp_indexInverse_apply_map,
+        rw [comp_apply, smul_apply, comp_apply, indexInverse_map, map_nsmul,
           ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ hc] }
 
 /-- The extension is evaluation on the index inverse divided by the index. -/
