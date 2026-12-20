@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import Mathlib.Topology.Algebra.Valued.NormedValued
+import Mathlib.RingTheory.Norm.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 import TauCeti.NumberTheory.LocalField.Padic

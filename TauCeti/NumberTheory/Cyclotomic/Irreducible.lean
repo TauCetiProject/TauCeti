@@ -205,7 +205,7 @@ section PrimePowDegree
 
 open IntermediateField
 
-variable (p : ℕ) [Fact p.Prime] (K L : Type*) [Field K] [CharZero K] [Field L] [Algebra K L]
+variable (p : ℕ) [Fact p.Prime] (K L : Type*) [Field K] [Field L] [Algebra K L]
 
 /-- The p-th power of a primitive p^(n+2)-th root is primitive of order p^(n+1). -/
 theorem _root_.IsPrimitiveRoot.pow_prime_of_succ {q n : ℕ} [Fact q.Prime]
