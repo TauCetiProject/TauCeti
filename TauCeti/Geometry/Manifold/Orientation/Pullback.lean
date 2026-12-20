@@ -385,6 +385,21 @@ theorem eventually_isOrientationReversingAt {f : M → M'} {a : M} (hf : ContMDi
   simpa only [isOrientationPreservingAt_neg_right] using
     eventually_isOrientationPreservingAt hf ((isOrientationPreservingAt_neg_right o o' f a).mpr ho)
 
+/-- **Orientation preservation extends from a dense set.** A map `f` that is `C¹` with invertible
+derivative at `a` preserves the orientations `o` and `o'` at `a` once it preserves them at every
+point of a dense set: otherwise it would reverse them near `a`, in particular at a point of the
+dense set. -/
+theorem isOrientationPreservingAt_of_dense {f : M → M'} {s : Set M} (hs : Dense s) {a : M}
+    (hf : ContMDiffAt I I' 1 f a) (hd : (mfderiv I I' f a).IsInvertible)
+    {o : Orientation I M ι} {o' : Orientation I' M' ι}
+    (h : ∀ x ∈ s, IsOrientationPreservingAt o o' f x) : IsOrientationPreservingAt o o' f a := by
+  obtain ⟨e, he⟩ := hd
+  obtain ha | ha := isOrientationPreservingAt_or_isOrientationReversingAt o o' f a e he
+  · exact ha
+  obtain ⟨x, hxs, hx⟩ := ((mem_closure_iff_frequently.1 (hs a)).and_eventually
+    (eventually_isOrientationReversingAt hf ha)).exists
+  exact absurd ⟨h x hxs, hx⟩ (not_isOrientationPreservingAt_and_isOrientationReversingAt o o' f x)
+
 /-- **Orientation preservation is constant on preconnected sets.** If a map `f` is `C¹` with
 invertible derivative at every point of a preconnected set `s`, then it preserves the orientations
 `o` and `o'` at one point of `s` exactly when it does at any other: the points where it preserves

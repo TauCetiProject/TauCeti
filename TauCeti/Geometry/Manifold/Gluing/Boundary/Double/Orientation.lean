@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double
-public import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Orientation
 
 /-!
@@ -23,8 +22,8 @@ Conversely, an orientation `o` of `M` orients `D(M)` by `o` on the first copy an
 second (`TauCeti.SmoothCollar.orientedDouble`). This is the orientation of a manifold glued along
 its boundary (`TauCeti.BoundaryPushout.orientation`), since the identity of `∂M` reverses the
 boundary orientations induced by `o` and `-o`. The inclusions preserve orientations at the boundary
-points as well: along the collar segment through a boundary point, orientation preservation is
-constant.
+points as well, since they do so on the dense interior and have invertible derivatives everywhere
+(`TauCeti.Manifold.Orientation.isOrientationPreservingAt_of_dense`).
 
 ## Main definitions
 
@@ -45,6 +44,8 @@ constant.
   `TauCeti.SmoothCollar.isOrientationPreservingAt_orientedDouble_inr`: the two inclusions preserve
   orientations from `o` and `-o` to the oriented double at every point of `M`, boundary points
   included.
+* `TauCeti.SmoothCollar.isOrientationReversingAt_orientedDouble_inr`: equivalently, `ι₂` reverses
+  orientations from `o`.
 * `TauCeti.SmoothCollar.doubleOrientationInl_orientedDouble`,
   `TauCeti.SmoothCollar.doubleOrientationInr_orientedDouble`: the oriented double of `o`
   restricts to `o` and to `-o`.
@@ -216,6 +217,7 @@ def orientedDouble (o : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1))) 
 variable (o : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1)))
 
 /-- The first inclusion `ι₁ : M → D(M)` preserves orientations from `o` to the oriented double. -/
+@[simp]
 theorem isOrientationPreservingAt_orientedDouble_inl (x : M) :
     letI := c.doubleChartedSpace
     haveI := c.isManifold_double.of_le hk
@@ -225,11 +227,13 @@ theorem isOrientationPreservingAt_orientedDouble_inl (x : M) :
   let := c.doubleChartedSpace
   have := c.isManifold_double.of_le hk
   have : IsManifold (𝓡∂ (n + 1)) 1 M := .of_le hk
-  exact c.isOrientationPreservingAt_of_forall_interior o (c.contMDiff_double_inl.of_le hk)
-    (c.isInvertible_mfderiv_double_inl hk) (fun y hy ↦ by
-      rw [BoundaryDouble.inl_eq_pushout_inl]
-      exact BoundaryPushout.isOrientationPreservingAt_orientation_inl c c
-        (Diffeomorph.refl (𝓡 n) _ k) hk (isOrientationReversingAt_refl hk o) hy) x
+  refine Manifold.Orientation.isOrientationPreservingAt_of_dense
+    ((𝓡∂ (n + 1)).dense_interior_of_finiteDimensional (M := M))
+    ((c.contMDiff_double_inl.of_le hk).contMDiffAt) (c.isInvertible_mfderiv_double_inl hk x)
+    fun y hy ↦ ?_
+  rw [BoundaryDouble.inl_eq_pushout_inl]
+  exact BoundaryPushout.isOrientationPreservingAt_orientation_inl c c
+    (Diffeomorph.refl (𝓡 n) _ k) hk (isOrientationReversingAt_refl hk o) hy
 
 /-- The second inclusion `ι₂ : M → D(M)` preserves orientations from `-o` to the oriented
 double. -/
@@ -242,12 +246,27 @@ theorem isOrientationPreservingAt_orientedDouble_inr (x : M) :
   let := c.doubleChartedSpace
   have := c.isManifold_double.of_le hk
   have : IsManifold (𝓡∂ (n + 1)) 1 M := .of_le hk
-  exact c.isOrientationPreservingAt_of_forall_interior (-o)
-    (c.contMDiff_double_inr.of_le hk)
-    (c.isInvertible_mfderiv_double_inr hk) (fun y hy ↦ by
-      rw [BoundaryDouble.inr_eq_pushout_inr]
-      exact BoundaryPushout.isOrientationPreservingAt_orientation_inr c c
-        (Diffeomorph.refl (𝓡 n) _ k) hk (isOrientationReversingAt_refl hk o) hy) x
+  refine Manifold.Orientation.isOrientationPreservingAt_of_dense
+    ((𝓡∂ (n + 1)).dense_interior_of_finiteDimensional (M := M))
+    ((c.contMDiff_double_inr.of_le hk).contMDiffAt) (c.isInvertible_mfderiv_double_inr hk x)
+    fun y hy ↦ ?_
+  rw [BoundaryDouble.inr_eq_pushout_inr]
+  exact BoundaryPushout.isOrientationPreservingAt_orientation_inr c c
+    (Diffeomorph.refl (𝓡 n) _ k) hk (isOrientationReversingAt_refl hk o) hy
+
+/-- The second inclusion `ι₂ : M → D(M)` reverses orientations from `o` to the oriented double. -/
+@[simp]
+theorem isOrientationReversingAt_orientedDouble_inr (x : M) :
+    letI := c.doubleChartedSpace
+    haveI := c.isManifold_double.of_le hk
+    haveI : IsManifold (𝓡∂ (n + 1)) 1 M := .of_le hk
+    Manifold.Orientation.IsOrientationReversingAt o (c.orientedDouble hk o)
+      BoundaryDouble.inr x := by
+  let := c.doubleChartedSpace
+  have := c.isManifold_double.of_le hk
+  have : IsManifold (𝓡∂ (n + 1)) 1 M := .of_le hk
+  rw [← Manifold.Orientation.isOrientationPreservingAt_neg_left]
+  exact c.isOrientationPreservingAt_orientedDouble_inr hk o x
 
 /-- The oriented double restricts to `o` on the first copy of `M`. -/
 @[simp]
@@ -284,6 +303,7 @@ theorem orientedDouble_neg : c.orientedDouble hk (-o) = -c.orientedDouble hk o :
 
 /-- **The reflection reverses the oriented double**: it exchanges the two copies of `M`, which
 carry `o` and `-o`. -/
+@[simp]
 theorem isOrientationReversingAt_orientedDouble_doubleReflection (y : BoundaryDouble n M) :
     letI := c.doubleChartedSpace
     haveI := c.isManifold_double.of_le hk

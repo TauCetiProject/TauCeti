@@ -275,37 +275,6 @@ theorem isOrientationReversingAt_boundaryOrientation_prod (hn : Even n)
   simp only [hn, ↓reduceIte] at h
   exact (isOrientationPreservingAt_neg_right _ _ _ _).1 h
 
-
-include c in
-/-- **Orientation preservation extends from the interior along the collar.** A map out of `M` that
-is `C¹` with invertible derivative everywhere preserves orientations at every point once it does at
-the interior points: a boundary point `x` is joined to interior points by the collar segment through
-`x`, along which orientation preservation is constant. -/
-theorem isOrientationPreservingAt_of_forall_interior {E' H' : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
-    {I' : ModelWithCorners ℝ E' H'} {X : Type*} [TopologicalSpace X] [ChartedSpace H' X]
-    [IsManifold I' 1 X] {f : M → X} (hf : ContMDiff (𝓡∂ (n + 1)) I' 1 f)
-    (hd : ∀ x, (mfderiv (𝓡∂ (n + 1)) I' f x).IsInvertible)
-    {O : Manifold.Orientation I' X (Fin (n + 1))}
-    (h : ∀ x ∈ (𝓡∂ (n + 1)).interior M, IsOrientationPreservingAt o O f x) (x : M) :
-    IsOrientationPreservingAt o O f x := by
-  by_cases hx : x ∈ (𝓡∂ (n + 1)).interior M
-  · exact h x hx
-  have hb : x ∈ (𝓡∂ (n + 1)).boundary M := by
-    rwa [← ModelWithCorners.compl_interior, mem_compl_iff]
-  let half : normalIioOpens 1 := (homeomorphNormalIioOpens 1).symm ⟨1 / 2, by norm_num, by norm_num⟩
-  have hhalf : c (⟨x, hb⟩, half) ∈ (𝓡∂ (n + 1)).interior M := by
-    rw [c.apply_mem_interior_iff, coe_homeomorphNormalIioOpens_symm,
-      normalRay_coe_apply_of_nonneg (by norm_num)]
-    norm_num
-  have hs := (isPreconnected_range (f := fun t : normalIioOpens 1 ↦ c (⟨x, hb⟩, t))
-    (c.contMDiff.continuous.comp (continuous_const.prodMk continuous_id))
-    ).isOrientationPreservingAt_iff (fun y _ ↦ hf.contMDiffAt) (fun y _ ↦ hd y) o O
-    ⟨half, rfl⟩ ⟨normalIioOpensZero one_pos, rfl⟩
-  have h0 := hs.1 (h _ hhalf)
-  simp only [c.apply_zero] at h0
-  exact h0
-
 end SmoothCollar
 
 end TauCeti
