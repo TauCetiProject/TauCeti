@@ -54,6 +54,7 @@ theorem isOrientationReversingAt_swap (z : SchottkyDouble M) :
     IsOrientationReversingAt oD oD (DoubleAlong.swap A) z := by
   apply isOrientationReversingAt_complexManifoldOrientation_iff_det_neg.2
   rw [(hasMFDerivAt_swap z).mfderiv]
+  -- Both tangent spaces in the doubled charts are definitionally the model space `ℂ`.
   change (Complex.conjCLE : ℂ →L[ℝ] ℂ).det < 0
   rw [Complex.det_conjCLE]
   norm_num

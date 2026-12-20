@@ -67,7 +67,7 @@ theorem ContinuousLinearMap.apply_eq_mul_real_inner_of_I_smul
 
 /-- An orientation-preserving conformal real linear map of the complex line is complex linear. -/
 theorem IsConformalMap.exists_restrictScalars_eq_of_det_pos {A : ℂ →L[ℝ] ℂ}
-    (hA : IsConformalMap A) (hd : 0 < (A : ℂ →ₗ[ℝ] ℂ).det) :
+    (hA : IsConformalMap A) (hd : 0 < A.det) :
     ∃ L : ℂ →L[ℂ] ℂ, L.restrictScalars ℝ = A := by
   rcases hA.is_complex_or_conj_linear with h | ⟨L, hL⟩
   · exact h
@@ -75,7 +75,6 @@ theorem IsConformalMap.exists_restrictScalars_eq_of_det_pos {A : ℂ →L[ℝ] �
     have hdL : 0 ≤ (L.restrictScalars ℝ).det :=
       LinearMap.det_restrictScalars_nonneg (L : ℂ →ₗ[ℂ] ℂ)
     rw [hL, ContinuousLinearMap.det_comp, det_conjCLE] at hdL
-    change 0 < A.det at hd
     linarith
 
 /-- A continuous real linear map of the complex line is conformal exactly when the pullback of

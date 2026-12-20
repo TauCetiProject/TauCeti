@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Basic
 import Mathlib.Analysis.Complex.Conformal
 import Mathlib.Tactic.TypeStar
 import TauCeti.Analysis.Complex.Conformal.Linear
+import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.Chart
 import TauCeti.Geometry.Manifold.Complex.Orientation.Determinant
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
@@ -33,8 +34,11 @@ rule out the conjugate-linear case.
 * `Homeomorph.biholomorphic_iff_exists_pos_inner_mfderiv_eq_mul`: a homeomorphism whose
   differential preserves the complex orientations is biholomorphic exactly when that
   differential scales the compatible metrics by a positive factor at each point.
+* `Homeomorph.toBiholomorphOfConformal` bundles such an orientation-preserving conformal
+  homeomorphism as a biholomorphism, with the given underlying homeomorphism.
 * `TauCeti.RiemannianIsometry.biholomorphic`: an orientation-preserving isometry of
   compatible metrics is biholomorphic.
+* `TauCeti.RiemannianIsometry.toBiholomorph` bundles this isometry as a biholomorphism.
 
 ## References
 
@@ -141,6 +145,36 @@ theorem Homeomorph.biholomorphic_iff_exists_pos_inner_mfderiv_eq_mul
   have hHol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f := fun x ↦ (hpoint x).2 (hf x)
   exact ⟨hHol, f.mdifferentiable_symm hHol⟩
 
+namespace Homeomorph
+
+variable (f : X ≃ₜ Y)
+  (g : RiemannianMetric (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x))
+  (h : RiemannianMetric (fun y : Y ↦ TangentSpace 𝓘(ℝ, ℂ) y))
+  (hg : ∀ x (v w : ℂ), g.inner x (I • v) (I • w) = g.inner x v w)
+  (hh : ∀ y (v w : ℂ), h.inner y (I • v) (I • w) = h.inner y v w)
+  (ho : ∀ x, (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
+    (complexManifoldOrientation ℂ Y) f x)
+  (hscale : ∀ x, ∃ c : ℝ, 0 < c ∧ ∀ v w : TangentSpace 𝓘(ℝ, ℂ) x,
+    h.inner (f x)
+        (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x v)
+        (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x w) =
+      c * g.inner x v w)
+
+/-- Bundle an orientation-preserving homeomorphism whose differential scales compatible
+Riemannian metrics by a positive factor at each point as a biholomorphism. -/
+def toBiholomorphOfConformal : X ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y :=
+  let hf := (f.biholomorphic_iff_exists_pos_inner_mfderiv_eq_mul g h hg hh ho).2 hscale
+  { toEquiv := f.toEquiv
+    contMDiff_toFun := hf.1.contMDiff
+    contMDiff_invFun := hf.2.contMDiff }
+
+@[simp]
+theorem toHomeomorph_toBiholomorphOfConformal :
+    (f.toBiholomorphOfConformal g h hg hh ho hscale).toHomeomorph = f :=
+  Homeomorph.ext fun _ ↦ rfl
+
+end Homeomorph
+
 namespace TauCeti.RiemannianIsometry
 
 variable [gX : RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
@@ -161,5 +195,30 @@ theorem biholomorphic (f : RiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) X Y)
   refine ⟨hf, ?_⟩
   rw [coe_symm, ← Diffeomorph.coe_toHomeomorph_symm]
   exact f.toDiffeomorph.toHomeomorph.mdifferentiable_symm hf
+
+variable (f : RiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) X Y)
+  (hX : ∀ (x : X) (v w : ℂ), gX.g.inner x (I • v) (I • w) = gX.g.inner x v w)
+  (hY : ∀ (y : Y) (v w : ℂ), gY.g.inner y (I • v) (I • w) = gY.g.inner y v w)
+  (ho : ∀ x, (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
+    (complexManifoldOrientation ℂ Y) f x)
+
+/-- An orientation-preserving isometry of compatible Riemannian metrics on Riemann surfaces,
+bundled as a biholomorphism. -/
+def toBiholomorph : X ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y :=
+  let hf := f.biholomorphic hX hY ho
+  { toEquiv := f.toDiffeomorph.toEquiv
+    contMDiff_toFun := hf.1.contMDiff
+    contMDiff_invFun := by
+      rw [Diffeomorph.toEquiv_coe_symm, ← coe_symm]
+      exact hf.2.contMDiff }
+
+@[simp]
+theorem coe_toBiholomorph : ⇑(f.toBiholomorph hX hY ho) = f :=
+  (rfl)
+
+@[simp]
+theorem coe_toBiholomorph_symm : ⇑(f.toBiholomorph hX hY ho).symm = f.symm := by
+  rw [coe_symm]
+  rfl
 
 end TauCeti.RiemannianIsometry
