@@ -62,11 +62,9 @@ scoped instance instIsWallAnnihilating [Algebra ℚ R] :
     · obtain ⟨⟨hn, hn₀⟩, hm⟩ := h
       rw [wallSpaces_wall_eq_span d ρ hn hn₀ m hm, Submodule.mem_span_singleton] at hx
       obtain ⟨c, rfl⟩ := hx
-      rw [smul_lie, lie_eq_action,
-        action_single_of_mem d ρ Q Fact.out ((Fact.out : d.monoid ≤ Q) hn),
-        ← sum_coeff_single a, Finsupp.sum, map_sum, Finset.sum_eq_zero fun q hq => by
-          simp only [monomialDerivation_single, AddMonoidHom.comp_apply,
-            integralCharacter_apply, ha q hq, hp, Int.cast_zero, zero_mul, single_zero], smul_zero]
+      rw [smul_lie, lie_eq_action, action_single_of_mem_gradeBy d ρ Q Fact.out
+        ((Fact.out : d.monoid ≤ Q) hn) _ ha, integralCharacter_apply, hp, Int.cast_zero,
+        zero_smul, smul_zero]
     · by_cases hn : n ∈ d.monoid ∧ n ≠ 0
       · rw [(wallSpaces (R := R) d ρ).nontangent n m (fun hm => h ⟨hn, hm⟩),
           Submodule.mem_bot] at hx
@@ -86,7 +84,7 @@ variable [AddCommGroup Γ] [DecidableEq Γ] [Algebra ℚ R]
 
 /-- Completed tropical vertex wall-group elements fix the completion image of every homogeneous
 coefficient in `R[Q]` tangent to their normal. -/
-theorem completedAction_toCompletion_eq_self_of_normal_eq_zero
+theorem completedAction_toCompletion_eq_self_of_normal_apply_eq_zero
     {w : SupportedRay d} {m : Λ →+ ℤ} {g : tropicalVertexGroup (R := R) d ρ}
     (hg : g ∈ ((wallSpaces (R := R) d ρ).restrictScalars ℚ).wallGroup d w m)
     {p : Γ} {a : R[Q]} (ha : a ∈ gradeBy R Q.subtype p) (hm : m (ρ p) = 0) :
@@ -94,19 +92,19 @@ theorem completedAction_toCompletion_eq_self_of_normal_eq_zero
       (d.coefficientFiltration Q R).toCompletion a := by
   let : Fact (d.monoid ≤ Q) := ⟨hQ⟩
   rw [completedAction_eq_completedBCHAction]
-  exact (wallSpaces (R := R) d ρ).completedBCHAction_toCompletion_eq_self_of_normal_eq_zero
+  exact (wallSpaces (R := R) d ρ).completedBCHAction_toCompletion_eq_self_of_normal_apply_eq_zero
     (gradeBy R Q.subtype) (d.coefficientFiltration Q R) hg ha hm
 
 /-- Completed tropical vertex wall-group elements fix the completion image of every monomial
 whose geometric direction is annihilated by the wall normal. -/
-theorem completedAction_toCompletion_single_eq_self_of_normal_eq_zero
+theorem completedAction_toCompletion_single_eq_self_of_normal_apply_eq_zero
     {w : SupportedRay d} {m : Λ →+ ℤ} {g : tropicalVertexGroup (R := R) d ρ}
     (hg : g ∈ ((wallSpaces (R := R) d ρ).restrictScalars ℚ).wallGroup d w m)
     {q : Q} (r : R) (hm : m (ρ q.val) = 0) :
     completedAction d ρ Q hQ g
         ((d.coefficientFiltration Q R).toCompletion (AddMonoidAlgebra.single q r)) =
       (d.coefficientFiltration Q R).toCompletion (AddMonoidAlgebra.single q r) :=
-  completedAction_toCompletion_eq_self_of_normal_eq_zero d ρ Q hQ hg
+  completedAction_toCompletion_eq_self_of_normal_apply_eq_zero d ρ Q hQ hg
     (single_mem_gradeBy (R := R) Q.subtype q r) hm
 
 end Completed

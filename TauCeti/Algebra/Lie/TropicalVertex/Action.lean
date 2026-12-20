@@ -146,6 +146,16 @@ theorem action_single_apply (hQ : d.monoid ≤ Q) {n : Γ} (hn : n ∈ Q)
   rw [action_single_of_mem d ρ Q hQ hn]
   exact monomialDerivation_single _ _ _ _
 
+/-- On a homogeneous coefficient, the character is constant across the support. -/
+theorem action_single_of_mem_gradeBy (hQ : d.monoid ≤ Q) {n : Γ} (hn : n ∈ Q)
+    (m : characters d ρ R n) {p : Γ} {a : R[Q]} (ha : a ∈ gradeBy R Q.subtype p) :
+    action d ρ Q hQ (single d ρ n m) a =
+      m.val (ρ p) • (AddMonoidAlgebra.single (⟨n, hn⟩ : Q) 1 * a) := by
+  rw [← sum_coeff_single a, Finsupp.sum, map_sum, Finset.mul_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun q hq => ?_
+  have hqp : (q : Γ) = p := ha q hq
+  rw [action_single_apply d ρ Q hQ hn, hqp, single_mul_single, one_mul, smul_single, smul_eq_mul]
+
 /-- The action of a homogeneous field on a homogeneous coefficient adds their degrees. -/
 theorem action_mem_grade (hQ : d.monoid ≤ Q) {n : Γ} (hn : n ∈ Q)
     {x : tropicalVertexLieAlgebra R d ρ} (hx : x ∈ grading d ρ n)
@@ -197,14 +207,10 @@ scoped instance instGradedBracketCoefficient :
   bracket_mem {n p x a} hx ha := by
     by_cases hn : n ∈ d.monoid
     · obtain ⟨m, rfl⟩ := (mem_grading_iff d ρ).mp hx
-      rw [lie_eq_action, action_single_of_mem d ρ Q Fact.out ((Fact.out : d.monoid ≤ Q) hn),
-        ← sum_coeff_single a, Finsupp.sum, map_sum]
-      refine Submodule.sum_mem _ fun q hq => ?_
-      have hqp : (q : Γ) = p := ha q hq
-      rw [monomialDerivation_single]
-      simpa only [AddMonoidHom.comp_apply, AddSubmonoid.subtype_apply, AddSubmonoid.coe_add,
-        hqp, vadd_eq_add] using single_mem_gradeBy (R := R) Q.subtype
-          (⟨n, (Fact.out : d.monoid ≤ Q) hn⟩ + q) (m.val (ρ q.val) * a.coeff q)
+      rw [lie_eq_action, action_single_of_mem_gradeBy d ρ Q Fact.out
+        ((Fact.out : d.monoid ≤ Q) hn) m ha]
+      exact Submodule.smul_mem _ _ (SetLike.mul_mem_graded
+        (single_mem_gradeBy (R := R) Q.subtype ⟨n, (Fact.out : d.monoid ≤ Q) hn⟩ 1) ha)
     · have hx0 : x = 0 := by
         simpa only [IsPositiveGrading.eq_bot (d := d) (ℒ := grading (R := R) d ρ) n (Or.inl hn),
           Submodule.mem_bot] using hx

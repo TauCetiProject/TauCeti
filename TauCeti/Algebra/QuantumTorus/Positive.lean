@@ -27,6 +27,10 @@ order-one part `TauCeti.QuantumTorus.strictlyPositiveSubmodule` is an `L`-graded
 under the commutator, acting by filtration-raising derivations; coefficient maps restrict to graded
 Lie homomorphisms (`TauCeti.QuantumTorus.mapStrictlyPositiveLieHom`).
 
+`TauCeti.QuantumTorus.positiveGrading` grades the positive algebra by the ambient lattice.
+Use `open scoped TauCeti.QuantumTorus` for the commutator actions of the strictly positive
+Lie algebra and their graded bracket instances on the positive algebra and the full torus.
+
 ## References
 
 * T. Mandel, *Scattering diagrams, theta functions, and refined tropical curve counts*,

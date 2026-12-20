@@ -90,7 +90,7 @@ variable (H : DirectedWallSpaces ρ ℒ) (𝒜 : Γ → Submodule R M)
   [SetLike.GradedBracket ℒ 𝒜]
 
 /-- A homogeneous wall action has no component at a degree tangent to its normal. -/
-theorem DirectedWallSpaces.decompose_lie_eq_zero_of_mem_wall_of_normal_eq_zero
+theorem DirectedWallSpaces.decompose_lie_eq_zero_of_mem_wall_of_normal_apply_eq_zero
     {n q : Γ} {m : Λ →+ ℤ} {x : L} (hx : x ∈ H.wall n m)
     (hq : m (ρ q) = 0) (a : M) : DirectSum.decompose 𝒜 ⁅x, a⁆ q = 0 := by
   by_cases hx0 : x = 0
@@ -123,7 +123,7 @@ variable (H : DirectedWallSpaces ρ ℒ) (𝒜 : Γ → Submodule R M)
   [IsWallAnnihilating H 𝒜] {d : PositiveDegrees Γ}
 
 /-- The full supported-ray wall sum annihilates every coefficient tangent to its normal. -/
-theorem lie_eq_zero_of_mem_ray_of_normal_eq_zero {w : SupportedRay d}
+theorem lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero {w : SupportedRay d}
     {m : Λ →+ ℤ} {x : L} (hx : x ∈ H.raySubmodule w m)
     {p : Γ} {a : M} (ha : a ∈ 𝒜 p) (hm : m (ρ p) = 0) : ⁅x, a⁆ = 0 := by
   rw [raySubmodule_def] at hx
@@ -135,34 +135,34 @@ theorem lie_eq_zero_of_mem_ray_of_normal_eq_zero {w : SupportedRay d}
 theorem lie_eq_zero_of_mem_ray_of_direction_eq_zero {w : SupportedRay d}
     {m : Λ →+ ℤ} {x : L} (hx : x ∈ H.raySubmodule w m)
     {p : Γ} {a : M} (ha : a ∈ 𝒜 p) (hp : ρ p = 0) : ⁅x, a⁆ = 0 :=
-  H.lie_eq_zero_of_mem_ray_of_normal_eq_zero 𝒜 hx ha (by simp [hp])
+  H.lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero 𝒜 hx ha (by simp [hp])
 
 /-- A nilpotent wall exponential fixes every homogeneous coefficient tangent to its normal. -/
-theorem exp_apply_eq_self_of_mem_ray_of_normal_eq_zero [LieModule R L M] [Module ℚ M]
+theorem exp_apply_eq_self_of_mem_ray_of_normal_apply_eq_zero [LieModule R L M] [Module ℚ M]
     {w : SupportedRay d} {m : Λ →+ ℤ} {x : L} (hx : x ∈ H.raySubmodule w m)
     (hnil : IsNilpotent (LieModule.toEnd R L M x))
     {p : Γ} {a : M} (ha : a ∈ 𝒜 p) (hm : m (ρ p) = 0) :
     IsNilpotent.exp (LieModule.toEnd R L M x) a = a :=
   Module.End.exp_apply_of_apply_eq_zero _ hnil
-    (H.lie_eq_zero_of_mem_ray_of_normal_eq_zero 𝒜 hx ha hm)
+    (H.lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero 𝒜 hx ha hm)
 
 section Components
 
 variable [DecidableEq Γ] [DirectSum.Decomposition 𝒜] [SetLike.GradedBracket ℒ 𝒜]
 
 /-- A supported-ray wall action has no component at a degree tangent to its normal. -/
-theorem decompose_lie_eq_zero_of_mem_ray_of_normal_eq_zero
+theorem decompose_lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero
     {w : SupportedRay d} {m : Λ →+ ℤ} {x : L} (hx : x ∈ H.raySubmodule w m)
     {q : Γ} (hq : m (ρ q) = 0) (a : M) : DirectSum.decompose 𝒜 ⁅x, a⁆ q = 0 := by
   rw [raySubmodule_def] at hx
   refine Submodule.iSup_induction _
     (motive := fun x => DirectSum.decompose 𝒜 ⁅x, a⁆ q = 0) hx
-    (fun _ _ hx => H.decompose_lie_eq_zero_of_mem_wall_of_normal_eq_zero 𝒜 hx hq a)
+    (fun _ _ hx => H.decompose_lie_eq_zero_of_mem_wall_of_normal_apply_eq_zero 𝒜 hx hq a)
     (by simp) (fun _ _ hx hy => by
       simp only [add_lie, DirectSum.decompose_add, DirectSum.add_apply, hx, hy, add_zero])
 
 /-- A nilpotent wall exponential preserves every coefficient component tangent to its normal. -/
-theorem decompose_exp_eq_of_normal_eq_zero [LieModule R L M] [Module ℚ M]
+theorem decompose_exp_eq_of_normal_apply_eq_zero [LieModule R L M] [Module ℚ M]
     {w : SupportedRay d} {m : Λ →+ ℤ} {x : L} (hx : x ∈ H.raySubmodule w m)
     (hnil : IsNilpotent (LieModule.toEnd R L M x)) {q : Γ}
     (hq : m (ρ q) = 0) (a : M) :
@@ -171,10 +171,12 @@ theorem decompose_exp_eq_of_normal_eq_zero [LieModule R L M] [Module ℚ M]
   let f : M →ₗ[R] M := (𝒜 q).subtype.comp
     ((DirectSum.component R Γ (fun q => 𝒜 q) q).comp
       (DirectSum.decomposeLinearEquiv 𝒜).toLinearMap)
-  have hf_apply (b : M) : f b = (DirectSum.decompose 𝒜 b q : M) := rfl
+  have hf_apply (b : M) : f b = (DirectSum.decompose 𝒜 b q : M) := by
+    simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      DirectSum.decomposeLinearEquiv_apply, Submodule.subtype_apply, ← DirectSum.apply_eq_component]
   have hsem : Function.Semiconj f (LieModule.toEnd R L M x) (0 : Module.End R M) := fun b => by
     rw [hf_apply, LieModule.toEnd_apply_apply,
-      H.decompose_lie_eq_zero_of_mem_ray_of_normal_eq_zero 𝒜 hx hq b]
+      H.decompose_lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero 𝒜 hx hq b]
     simp
   apply Subtype.ext
   simpa only [hf_apply, IsNilpotent.exp_zero, one_apply_eq_self] using
@@ -186,7 +188,7 @@ theorem decompose_exp_eq_zero_of_direction_eq_zero [LieModule R L M] [Module ℚ
     (hnil : IsNilpotent (LieModule.toEnd R L M x)) {p q : Γ}
     {a : M} (ha : a ∈ 𝒜 p) (hpq : p ≠ q) (hq : ρ q = 0) :
     DirectSum.decompose 𝒜 (IsNilpotent.exp (LieModule.toEnd R L M x) a) q = 0 := by
-  rw [H.decompose_exp_eq_of_normal_eq_zero 𝒜 hx hnil (by simp [hq])]
+  rw [H.decompose_exp_eq_of_normal_apply_eq_zero 𝒜 hx hnil (by simp [hq])]
   exact Subtype.ext (DirectSum.decompose_of_mem_ne 𝒜 ha hpq)
 
 end Components
@@ -203,7 +205,7 @@ private local instance quotientRatModule (k : ℕ) : Module ℚ (M ⧸ F (k + 1)
   Module.compHom (M ⧸ F (k + 1)) (algebraMap ℚ R)
 
 /-- Finite wall exponentials fix tangent homogeneous coefficients in every module quotient. -/
-theorem truncatedExpLieAction_mk_eq_self_of_normal_eq_zero
+theorem truncatedExpLieAction_mk_eq_self_of_normal_apply_eq_zero
     {w : SupportedRay d} {m : Λ →+ ℤ} {k : ℕ} {x : d.truncatedLie ℒ k}
     (hx : x ∈ (H.truncated d k).raySubmodule w m)
     {p : Γ} {a : M} (ha : a ∈ 𝒜 p) (hm : m (ρ p) = 0) :
@@ -216,14 +218,14 @@ theorem truncatedExpLieAction_mk_eq_self_of_normal_eq_zero
   obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hx
   rw [LieHom.coe_toLinearMap, LieIdeal.mkQ_apply, PositiveDegrees.truncatedLieAction_mk,
     PositiveDegrees.quotientLieAction_mk,
-    H.lie_eq_zero_of_mem_ray_of_normal_eq_zero 𝒜 hy ha hm]
+    H.lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero 𝒜 hy ha hm]
   exact Submodule.Quotient.mk_zero _
 
 variable [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
 
 /-- A completed wall-group element fixes the image of each tangent homogeneous coefficient in the
 filtered-module completion. No separatedness assumption on `M` is needed. -/
-theorem completedBCHAction_toLimQuotients_eq_self_of_normal_eq_zero
+theorem completedBCHAction_toLimQuotients_eq_self_of_normal_apply_eq_zero
     {w : SupportedRay d} {m : Λ →+ ℤ}
     {g : d.completedBCHGroup (fun n => (ℒ n).restrictScalars ℚ)}
     (hg : g ∈ (H.restrictScalars ℚ).wallGroup d w m)
@@ -243,7 +245,7 @@ theorem completedBCHAction_toLimQuotients_eq_self_of_normal_eq_zero
   let gk : BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) :=
     CompletedGroup.projection k g
   exact (d.truncatedBCHAction_apply ℒ F hF hF0 k gk (Submodule.Quotient.mk a)).trans
-    (H.truncatedExpLieAction_mk_eq_self_of_normal_eq_zero 𝒜 F hF hF0
+    (H.truncatedExpLieAction_mk_eq_self_of_normal_apply_eq_zero 𝒜 F hF hF0
       (H.log_mem_truncated_raySubmodule hg k) ha hm)
 
 /-- Every completed wall-group element fixes the completion images of homogeneous coefficients of
@@ -258,7 +260,8 @@ theorem completedBCHAction_toLimQuotients_eq_self_of_direction_eq_zero
           (hF.comp_monotone (monotone_id.add_const 1)) a) =
       ModuleTower.toLimQuotients (fun k => F (k + 1))
         (hF.comp_monotone (monotone_id.add_const 1)) a :=
-  H.completedBCHAction_toLimQuotients_eq_self_of_normal_eq_zero 𝒜 F hF hF0 hg ha (by simp [hp])
+  H.completedBCHAction_toLimQuotients_eq_self_of_normal_apply_eq_zero 𝒜 F hF hF0 hg ha
+    (by simp [hp])
 
 end FilteredModule
 
@@ -271,7 +274,7 @@ variable {A : Type*} [Ring A] [Algebra R A] [LieRingModule L A] [LieModule R L A
 
 /-- Finite wall exponentials fix tangent homogeneous coefficients in every filtered-algebra
 quotient, requiring only rational scalars on the coefficient algebra. -/
-theorem algFiltration_truncatedExpLieAction_mk_eq_self_of_normal_eq_zero [Module ℚ A]
+theorem algFiltration_truncatedExpLieAction_mk_eq_self_of_normal_apply_eq_zero [Module ℚ A]
     {w : SupportedRay d} {m : Λ →+ ℤ} {k : ℕ} {x : d.truncatedLie ℒ k}
     (hx : x ∈ (H.truncated d k).raySubmodule w m)
     {p : Γ} {a : A} (ha : a ∈ 𝒜 p) (hm : m (ρ p) = 0) :
@@ -283,13 +286,13 @@ theorem algFiltration_truncatedExpLieAction_mk_eq_self_of_normal_eq_zero [Module
   obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hx
   rw [LieHom.coe_toLinearMap, LieIdeal.mkQ_apply, AlgFiltration.truncatedLieAction_mk,
     AlgFiltration.quotientLieAction_mk,
-    H.lie_eq_zero_of_mem_ray_of_normal_eq_zero 𝒜 hy ha hm, map_zero]
+    H.lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero 𝒜 hy ha hm, map_zero]
 
 variable [Algebra ℚ R] [Module ℚ A] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
 
 /-- A completed wall-group element acting by algebra automorphisms fixes the completion image of
 every homogeneous coefficient tangent to its normal. -/
-theorem completedBCHAction_toCompletion_eq_self_of_normal_eq_zero
+theorem completedBCHAction_toCompletion_eq_self_of_normal_apply_eq_zero
     {w : SupportedRay d} {m : Λ →+ ℤ}
     {g : d.completedBCHGroup (fun n => (ℒ n).restrictScalars ℚ)}
     (hg : g ∈ (H.restrictScalars ℚ).wallGroup d w m)
@@ -300,7 +303,7 @@ theorem completedBCHAction_toCompletion_eq_self_of_normal_eq_zero
   let gk : BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) :=
     CompletedGroup.projection k g
   exact (F.truncatedBCHAction_apply d ℒ k gk (Ideal.Quotient.mk (F.ideal (k + 1)) a)).trans
-    (H.algFiltration_truncatedExpLieAction_mk_eq_self_of_normal_eq_zero 𝒜 F
+    (H.algFiltration_truncatedExpLieAction_mk_eq_self_of_normal_apply_eq_zero 𝒜 F
       (H.log_mem_truncated_raySubmodule hg k) ha hm)
 
 /-- Every completed wall-group element acting by algebra automorphisms fixes the completion image
@@ -311,7 +314,7 @@ theorem completedBCHAction_toCompletion_eq_self_of_direction_eq_zero
     (hg : g ∈ (H.restrictScalars ℚ).wallGroup d w m)
     {p : Γ} {a : A} (ha : a ∈ 𝒜 p) (hp : ρ p = 0) :
     F.completedBCHAction d ℒ g (F.toCompletion a) = F.toCompletion a :=
-  H.completedBCHAction_toCompletion_eq_self_of_normal_eq_zero 𝒜 F hg ha (by simp [hp])
+  H.completedBCHAction_toCompletion_eq_self_of_normal_apply_eq_zero 𝒜 F hg ha (by simp [hp])
 
 end FilteredAlgebra
 
