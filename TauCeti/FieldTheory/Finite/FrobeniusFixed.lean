@@ -106,8 +106,9 @@ Ported from the AINTLIB `HasseWeil` project (`github.com/CBirkbeck/AINTLIB`, Apa
 `HasseWeil/Curves/FrobeniusFixedLocus.lean`, declaration `frobenius_fixed_iff_mem_baseField`.
 
 Changes from the source. It is stated there only for `L = AlgebraicClosure K`; here `L` is an
-arbitrary commutative `K`-algebra with connected spectrum, since nothing in the argument uses
-algebraic closedness or inverses. The source builds the root-set transport by hand, through a
+arbitrary commutative `K`-algebra with connected spectrum: each `a - c` is zero or a unit
+(`TauCeti.eq_zero_or_isUnit_of_pow_eq_self`), and the product of these elements is `a ^ q - a`. The
+source builds the root-set transport by hand, through a
 separability argument and a finset count; here it is the factorization of `X ^ q - X` into the
 linear factors `X - c` (`TauCeti.FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X`). And the source's
 other public theorem is stated in terms of its own `private` finsets, so it cannot be applied from
