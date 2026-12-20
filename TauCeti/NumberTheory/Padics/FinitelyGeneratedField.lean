@@ -71,7 +71,7 @@ theorem exists_algHom_padicAlgCl {K : Type*} [Field K] [CharZero K] [FinTrdeg �
     rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, hj]
     exact PadicInt.isUnit_iff.mp hu
   have hle (x : K) (hx : x ∈ s ∪ s.image Inv.inv) : ‖f x‖ ≤ 1 := by
-    have h := (PadicAlgCl.isNonarchimedean p).apply_le_one_of_isIntegral_of_isPowMul
+    have h := (PadicAlgCl.isNonarchimedean p).apply_le_one_of_isIntegral_of_isPowMul_of_mul_le
       norm_nonneg norm_mul_le (fun _ _ _ ↦ norm_pow _ _) (R := A)
       (fun a ↦ by
         rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, hj]

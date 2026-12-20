@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Grassmannian.Incidence
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 
 /-!
 # Flag and transition incidence over an affine base
@@ -45,6 +46,10 @@ algebras. For finite projective `M` of constant rank `d`, the submodule ranks of
 flags are `d - q i`. Using quotient ranks lets the construction work for any
 ambient module and includes the empty list.
 
+The ideal sheaf identity `flagIncidence_eq_transitionIncidence_succ` is adapted from
+Richard Eager's `ArithmeticFlags.flagIncidence_eq_adjacent` in his unpublished
+Grassmannians formalization.
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.flagGrassmannianProduct`: the product of the Grassmannians.
@@ -59,6 +64,8 @@ ambient module and includes the empty list.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.flagIncidence_eq_transitionIncidence_succ`: on a nonempty
+  list, consecutive identity transitions define the same ideal sheaf as all pairs `i < j`.
 * `TauCeti.AlgebraicGeometry.transitionSchemeHomEquiv`: affine points of the transition scheme
   are families of Grassmannian points compatible with every transition.
 * `TauCeti.AlgebraicGeometry.isIso_transitionSchemeι_left_of_eq_smul_one`: transitions that are
@@ -76,6 +83,8 @@ The flag type, monotonicity, restriction and transport of kernels are adapted fr
   complex numbers.
 * M. Rapoport, Th. Zink, *Period spaces for p-divisible groups*, Annals of Mathematics Studies
   141 (1996), Definition 3.27.
+* A. Grothendieck and J. Dieudonné, *Éléments de géométrie algébrique* I (1971), (9.9.3.2),
+  for the consecutive incidence equations, with quotient ranks in the opposite order.
 * U. Görtz, *On the flatness of models of certain Shimura varieties of PEL-type*, Math. Ann. 321
   (2001), §4, for the coordinate description of the lattice-chain models.
 -/
@@ -457,6 +466,13 @@ noncomputable def flagScheme : Over (Spec (.of R)) :=
   transitionScheme R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
     fun _ ↦ 1
 
+/-- The flag scheme is the transition scheme for the identity maps from step `i` to step `j`
+for all `i < j`. -/
+theorem flagScheme_def :
+    flagScheme R M q = transitionScheme R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1)
+      (fun p ↦ p.val.2) (fun _ ↦ 1) := by
+  rfl
+
 /-- The closed immersion of the flag scheme into the product of its Grassmannians. -/
 noncomputable def flagSchemeι : flagScheme R M q ⟶ flagGrassmannianProduct R M q :=
   transitionSchemeι R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
@@ -498,6 +514,21 @@ theorem comap_flagIncidence
           (flagGrassmannianProductHomEquiv g j)).map (Scheme.ΓSpecIso (.of A)).inv.hom) := by
   rw [flagIncidence, comap_transitionIncidence, iSup_subtype, iSup_prod]
   simp only [Module.End.one_eq_id, LinearMap.baseChange_id, mapIncidenceLocus_id]
+
+variable (R M) in
+/-- For a nonempty list of quotient ranks, the flag incidence ideal sheaf equals that of
+the identity transitions between consecutive steps, including over nonreduced bases. -/
+theorem flagIncidence_eq_transitionIncidence_succ (q : Fin (n + 1) → ℕ) :
+    flagIncidence R M q = transitionIncidence R M q Fin.castSucc Fin.succ (fun _ ↦ 1) := by
+  let π := (flagGrassmannianProduct R M q).hom
+  refine Scheme.IdealSheafData.ext_of_comap_fromSpec_over π fun _ V _ ↦ ?_
+  let _ := π.sectionsAlgebra V.val
+  let g : affineOver (R := R) Γ(_, V.val) ⟶ flagGrassmannianProduct R M q :=
+    Over.homMk V.property.fromSpec (π.fromSpec_toSpec V.property)
+  have hg : g.left = V.property.fromSpec := Over.homMk_left _ _
+  rw [← hg, comap_flagIncidence, iSup_incidenceLocus_eq_iSup_incidenceLocus_succ,
+    comap_transitionIncidence]
+  simp [Module.End.one_eq_id]
 
 /-- A morphism into the flag scheme is determined by its structure map to the base
 and its projections to the Grassmannians. -/

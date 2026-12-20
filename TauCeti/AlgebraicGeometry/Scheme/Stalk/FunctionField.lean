@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
@@ -17,7 +18,8 @@ Along a dominant morphism `p : Y ⟶ X` inducing an isomorphism on generic stalk
 `stalkToBaseFunctionField` maps a stalk of `Y` to the generic stalk of `X`. Its image is
 `stalkSubringOver`. The map is injective when `Y` is integral. The image subrings compare under
 composition and under lifts from the spectrum of a local subring of the function field.
-For integral birational models we write elements of `K(X)` as fractions of stalk elements.
+For integral birational models we write elements of `K(X)` as fractions of stalk elements, and
+elements of a stalk of `Y` as ratios of images of the stalk of `X` below it.
 Transporting sections gives finite generation bounds for locally finite type morphisms.
 These subrings let us compare successive center stalks in a blowup tower inside one field.
 -/
@@ -210,6 +212,34 @@ theorem coe_ringHom_mem_stalkSubringOver_of_specMap_comp_eq {Y' : Scheme.{u}} [I
 
 end ValuativeLift
 
+section
+
+variable {Y : Scheme.{u}} [IsIntegral Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
+
+/-- An integral source identifies its stalk image with a domain, even for a nonreduced target. -/
+instance (y : Y) : IsDomain (p.stalkSubringOver y) :=
+  (p.stalkEquivStalkSubringOver y).symm.injective.isDomain (p.stalkEquivStalkSubringOver y).symm
+
+/-- The image of a discrete valuation stalk is a discrete valuation ring. -/
+instance (y : Y) [IsDiscreteValuationRing (Y.presheaf.stalk y)] :
+    IsDiscreteValuationRing (p.stalkSubringOver y) :=
+  IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing (p.stalkEquivStalkSubringOver y)
+
+end
+
+section
+
+variable {Y : Scheme.{u}} [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
+
+/-- At a point of coheight zero the stalk image is the target function field. -/
+theorem stalkSubringOver_eq_top_of_coheight_eq_zero {y : Y} (hy : Order.coheight y = 0) :
+    p.stalkSubringOver y = ⊤ := by
+  rw [TauCeti.AlgebraicGeometry.Scheme.eq_genericPoint_of_isMax (Order.coheight_eq_zero.mp hy)]
+  exact p.stalkSubringOver_genericPoint
+
+end
+
+
 section FiniteType
 
 variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
@@ -228,6 +258,30 @@ theorem exists_eq_div_stalkSubringOver (p : Y ⟶ X) [IsDominant p]
   · rw [stalkToBaseFunctionField_apply, stalkToBaseFunctionField_apply,
       ← p.functionFieldEquiv_symm_apply, ← p.functionFieldEquiv_symm_apply,
       ← map_div₀, hab, RingEquiv.symm_apply_apply]
+
+/-- Along a birational morphism of integral schemes, every element `u` of a local ring `𝒪_{Y,y}`
+is a ratio of images of the local ring `𝒪_{X,p y}`: `p^* a = u * p^* b` with `p^* b ≠ 0`, since
+both rings have fraction field `K(X) ≅ K(Y)`. -/
+theorem exists_stalkMap_eq_mul_of_isIso_functionFieldMap (p : Y ⟶ X) [IsDominant p]
+    [IsIso p.functionFieldMap] (y : Y) (u : Y.presheaf.stalk y) :
+    ∃ a b : X.presheaf.stalk (p y), p.stalkMap y a = u * p.stalkMap y b ∧ p.stalkMap y b ≠ 0 := by
+  obtain ⟨e, he⟩ := (ConcreteCategory.bijective_of_isIso p.functionFieldMap).2
+    (algebraMap (Y.presheaf.stalk y) Y.functionField u)
+  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := X.presheaf.stalk (p y)) e
+  rw [map_div₀, p.functionFieldMap_algebraMap_stalk, p.functionFieldMap_algebraMap_stalk] at he
+  have hb' : p.stalkMap y b ≠ 0 := fun h0 ↦
+    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb (p.functionFieldMap.hom.injective
+      (by rw [p.functionFieldMap_algebraMap_stalk, h0, map_zero, map_zero]))
+  refine ⟨a, b, IsFractionRing.injective (Y.presheaf.stalk y) Y.functionField ?_, hb'⟩
+  rw [map_mul, ← he, div_mul_cancel₀ _
+    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hb')]
+
+/-- The stalk image of a birational map has the target function field as fraction field. -/
+noncomputable instance (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap] (y : Y) :
+    IsFractionRing (p.stalkSubringOver y) X.functionField :=
+  IsFractionRing.of_field _ _ fun z ↦ by
+    obtain ⟨a, ha, b, hb, _, hab⟩ := p.exists_eq_div_stalkSubringOver y z
+    exact ⟨⟨a, ha⟩, ⟨b, hb⟩, hab⟩
 
 /-- Transport sections on a nonempty open to the base function field. -/
 noncomputable def sectionToBaseFunctionField (W : Y.Opens) [Nonempty W] :

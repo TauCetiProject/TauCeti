@@ -54,8 +54,9 @@ with the Green function of the ball in
   `TauCeti.rescaledBallGreenKernel_pos`, `TauCeti.rescaledBallGreenKernel_le_newtonianKernel_sub`:
   symmetry, boundary values, positivity and domination by `Φ`.
 * `TauCeti.harmonicOnNhd_rescaledBallGreenCorrector`,
-  `TauCeti.harmonicOnNhd_rescaledBallGreenKernel`: the corrector is harmonic in the ball, the
-  kernel off its pole.
+  `TauCeti.harmonicOnNhd_rescaledBallGreenCorrector_left`,
+  `TauCeti.harmonicOnNhd_rescaledBallGreenKernel`: the corrector is harmonic in the ball in each
+  variable, the kernel off its pole.
 * `TauCeti.exists_abs_rescaledBallGreenKernel_le`: `|G_{c,R}(x, y)| ≤ |Φ(x - y)| + C` on the ball.
 
 ## References
@@ -147,6 +148,15 @@ theorem harmonicOnNhd_rescaledBallGreenCorrector {c : EuclideanSpace ℝ (Fin n)
   convert h using 1
   funext y
   simp [rescaledBallGreenCorrector_def]
+
+/-- **The corrector is harmonic in its first variable.** For a second variable `y` in the closed
+ball `‖y - c‖ ≤ R`, the corrector `z ↦ φ_{c,R}(z, y)` of the Green kernel of `B(c, R)` is harmonic
+in `B(c, R)`. -/
+theorem harmonicOnNhd_rescaledBallGreenCorrector_left {c : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    {y : EuclideanSpace ℝ (Fin n)} (hy : ‖y - c‖ ≤ R) :
+    HarmonicOnNhd (fun z ↦ rescaledBallGreenCorrector n c R z y) (ball c R) := by
+  simp_rw [rescaledBallGreenCorrector_comm c R _ y]
+  exact harmonicOnNhd_rescaledBallGreenCorrector hy
 
 /-- The corrector of the Green kernel of `B(c, R)` is jointly smooth wherever
 `‖x - c‖ ‖y - c‖ ≠ R ^ 2`; this holds when one point lies in the open ball and the other in the

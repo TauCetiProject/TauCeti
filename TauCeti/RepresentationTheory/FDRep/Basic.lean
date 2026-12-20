@@ -39,9 +39,9 @@ being a commutative ring throughout otherwise.
 
 Finally it records the structural properties of the character that Mathlib's
 `RepresentationTheory/Character.lean` leaves out beside `FDRep.char_iso` and `FDRep.char_tensor`:
-the character is **additive on biproducts** (and, unbundled, on products of representations and on
-complementary subrepresentations), the
-character of the **tensor unit** is the constant function `1`, and the character is **constant on
+the character is **additive on biproducts** (and, over a commutative ring, on products and
+complementary subrepresentations with finite free summands), the character of the **tensor unit**
+is the constant function `1`, and the character is **constant on
 the cosets of its kernel**. The first two are what
 is still missing before the character can be read as a ring homomorphism out of the representation
 ring, `TauCeti.repRingCharacter`; the last is the elementary half of the kernel API whose analytic
@@ -71,10 +71,10 @@ of `Representation.Equiv` apply to isomorphic objects.
 
 * `Representation.char_trivial`: the character of a trivial representation on a free module is
   its `finrank`, whence `FDRep.character_of_trivial` for the trivial representation on `k` itself.
-* `Representation.char_prod`: the character is additive on products of representations, the
-  unbundled counterpart of `FDRep.char_biprod`.
-* `Subrepresentation.char_add_eq_of_isCompl`: the character is additive on complementary
-  subrepresentations.
+* `Representation.char_prod`: additivity on products of representations with finite free
+  carriers, the unbundled counterpart of `FDRep.char_biprod`.
+* `Subrepresentation.char_add_eq_of_isCompl`: additivity on complementary subrepresentations
+  with finite free carriers.
 * `FDRep.character_eq_zero_of_finrank_intertwiningMap_eq_zero`: a representation without nonzero
   equivariant endomorphisms has character zero (such a representation is the zero representation,
   because the identity is a nonzero equivariant endomorphism of any nonzero one).
@@ -129,31 +129,29 @@ theorem char_trivial {k : Type u} {G : Type v} {V : Type w} [CommRing k] [Monoid
     (trivial k G V).character g = Module.finrank k V := by
   rw [character, isTrivial_def, LinearMap.trace_id_eq_finrank]
 
-/-- **The character is additive on products of representations.** This is the unbundled counterpart
-of `FDRep.char_biprod`, and it is what reads a splitting `ρ ≃ ρ₁ × ρ₂` -- the shape
-`TauCeti.Subrepresentation.equivProdOfIsCompl` produces -- off the two characters. -/
+/-- **The character of a product is the sum of the two characters** when both modules are
+finite free. This is the unbundled counterpart of `FDRep.char_biprod`. Without a finite basis
+the trace is zero, so additivity can fail for a line times an infinite-dimensional space. -/
 @[simp]
-theorem char_prod {k : Type u} {G : Type v} {V W : Type*} [Field k] [Monoid G]
-    [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-    [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+theorem char_prod {k : Type u} {G : Type v} {V W : Type*} [CommRing k] [Monoid G]
+    [AddCommGroup V] [Module k V] [Module.Free k V] [Module.Finite k V]
+    [AddCommGroup W] [Module k W] [Module.Free k W] [Module.Finite k W]
     (ρ : Representation k G V) (σ : Representation k G W) (g : G) :
     (ρ.prod σ).character g = ρ.character g + σ.character g := by
-  have hg : (ρ.prod σ) g = LinearMap.prodMap (ρ g) (σ g) := rfl
-  rw [character, character, character, hg]
-  exact LinearMap.trace_prodMap' (ρ g) (σ g)
+  simp only [character, prod_apply, LinearMap.trace_prodMap']
 
 end Representation
 
 namespace Subrepresentation
 
-/-- **The character is additive on complementary subrepresentations**: if `ρ₁` and `ρ₂` are
-complementary subrepresentations of `ρ`, the characters of the representations they carry add up
-to the character of `ρ`. This is `Representation.char_prod` read through the splitting
+/-- **The characters of complementary subrepresentations on finite free modules add up to the
+ambient character.** This is `Representation.char_prod` transported along
 `Subrepresentation.equivProdOfIsCompl`. -/
 @[simp]
-theorem char_add_eq_of_isCompl {k : Type u} {G : Type v} {V : Type w} [Field k] [Monoid G]
-    [AddCommGroup V] [Module k V] [FiniteDimensional k V] {ρ : Representation k G V}
-    {ρ₁ ρ₂ : Subrepresentation ρ} (h : IsCompl ρ₁ ρ₂) :
+theorem char_add_eq_of_isCompl {k : Type u} {G : Type v} {V : Type w} [CommRing k] [Monoid G]
+    [AddCommGroup V] [Module k V] {ρ : Representation k G V} {ρ₁ ρ₂ : Subrepresentation ρ}
+    [Module.Free k ρ₁.toSubmodule] [Module.Finite k ρ₁.toSubmodule]
+    [Module.Free k ρ₂.toSubmodule] [Module.Finite k ρ₂.toSubmodule] (h : IsCompl ρ₁ ρ₂) :
     ρ₁.toRepresentation.character + ρ₂.toRepresentation.character = ρ.character := by
   funext g
   rw [Pi.add_apply, ← Representation.char_prod, Representation.char_iso (equivProdOfIsCompl h)]

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
 
@@ -77,43 +76,6 @@ theorem algebraMap_stalkSubringEquiv_symm (x : X) (a : X.stalkSubring x) :
     algebraMap (X.presheaf.stalk x) X.functionField ((X.stalkSubringEquiv x).symm a) =
       (a : X.functionField) := by
   rw [← coe_stalkSubringEquiv_apply x, RingEquiv.apply_symm_apply]
-
-
-
-variable {Y : Scheme.{u}} [IsIntegral Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
-
-/-- The stalk image of a birational map has the target function field as fraction field. -/
-noncomputable instance (y : Y) : IsFractionRing (p.stalkSubringOver y) X.functionField :=
-  IsFractionRing.of_field _ _ fun z ↦ by
-    obtain ⟨a, ha, b, hb, _, hab⟩ := p.exists_eq_div_stalkSubringOver y z
-    exact ⟨⟨a, ha⟩, ⟨b, hb⟩, hab⟩
-
-end
-
-section
-
-variable {Y : Scheme.{u}} [IsIntegral Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
-
-/-- An integral source identifies its stalk image with a domain, even for a nonreduced target. -/
-instance (y : Y) : IsDomain (p.stalkSubringOver y) :=
-  (p.stalkEquivStalkSubringOver y).symm.injective.isDomain (p.stalkEquivStalkSubringOver y).symm
-
-/-- The image of a discrete valuation stalk is a discrete valuation ring. -/
-instance (y : Y) [IsDiscreteValuationRing (Y.presheaf.stalk y)] :
-    IsDiscreteValuationRing (p.stalkSubringOver y) :=
-  IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing (p.stalkEquivStalkSubringOver y)
-
-end
-
-section
-
-variable {Y : Scheme.{u}} [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
-
-/-- At a point of coheight zero the stalk image is the target function field. -/
-theorem Hom.stalkSubringOver_eq_top_of_coheight_eq_zero {y : Y} (hy : Order.coheight y = 0) :
-    p.stalkSubringOver y = ⊤ := by
-  rw [TauCeti.AlgebraicGeometry.Scheme.eq_genericPoint_of_isMax (Order.coheight_eq_zero.mp hy)]
-  exact p.stalkSubringOver_genericPoint
 
 end
 
