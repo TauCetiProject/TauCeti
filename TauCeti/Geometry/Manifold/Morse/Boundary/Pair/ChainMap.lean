@@ -179,6 +179,26 @@ theorem disjoint_sourceBrokenRecords_targetBrokenRecords (p r : M) (c₀ c₁ : 
 
 variable {p r : M} {c₀ c₁ : ℝ}
 
+/-- Membership in the records of the configurations broken at the source, unfolded. -/
+theorem mem_sourceBrokenRecords_iff {w : M × M × M} :
+    w ∈ hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ↔
+      ∃ a, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₀ a = manifoldMorseIndex 𝓘(ℝ, E) f₁ r ∧
+        w.1 ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧ f₀ w.1 = c₀ ∧
+        w.2.1 ∈ hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet r ∧
+        w.2.2 = hX₁.lowerLevelPoint c₁ w.2.1 :=
+  Iff.rfl
+
+/-- Membership in the records of the configurations broken at the target, unfolded. -/
+theorem mem_targetBrokenRecords_iff {w : M × M × M} :
+    w ∈ hX₀.targetBrokenRecords hX₁ p r c₀ c₁ ↔
+      ∃ b, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ b ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1 ∧
+        w.2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet b ∧
+        w.1 = hX₀.upperLevelPoint c₀ w.2.1 ∧
+        w.2.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r ∧ f₁ w.2.2 = c₁ :=
+  Iff.rfl
+
 /-- The records of the configurations broken at the source are the images of the configurations
 of `morseSourceBrokenPairSet`, moving the point of the trajectory from `p` to the level `c₀`. -/
 theorem sourceBrokenRecords_eq_image (hc₀ : c₀ < f₀ p)
