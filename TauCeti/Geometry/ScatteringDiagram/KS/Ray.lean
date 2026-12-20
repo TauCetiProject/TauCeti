@@ -81,6 +81,21 @@ theorem exists_normal_eq_smul_of_mem_rayDegrees {w : SupportedRay d} {n : N}
   refine ⟨a, Int.cast_pos.mpr ha, LinearMap.ext fun θ => ?_⟩
   rw [map_zsmul, LinearMap.smul_apply, LinearMap.smul_apply, zsmul_eq_mul, smul_eq_mul]
 
+/-- Ray generators whose rays contain multiples of the same degree have equal kernels.
+Real characters kill torsion, so this conclusion holds even when the rays are distinct. -/
+theorem ker_normal_generator_eq_of_nsmul_mem_rayDegrees
+    {v w : SupportedRay d}
+    {m : N} {p q : ℕ} (hv : p • m ∈ v.rayDegrees) (hw : q • m ∈ w.rayDegrees) :
+    LinearMap.ker (s.normal v.generator) = LinearMap.ker (s.normal w.generator) := by
+  have aux {r : SupportedRay d} {a : ℕ} (hr : a • m ∈ r.rayDegrees) (θ : V) :
+      s.evaluation θ r.generator = 0 ↔ s.evaluation θ m = 0 := by
+    have ha := (SupportedRay.pos_of_nsmul_mem_rayDegrees hr).ne'
+    obtain ⟨-, b, hb, he⟩ := SupportedRay.mem_rayDegrees.mp hr
+    simpa [zsmul_eq_mul, nsmul_eq_mul, ha, hb.ne'] using
+      (show s.evaluation θ (b • r.generator) = 0 ↔ s.evaluation θ (a • m) = 0 by rw [he])
+  ext θ
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, s.normal_apply, s.normal_apply, aux hv, aux hw]
+
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   (ℒ : N → Submodule R L) [SetLike.GradedBracket ℒ ℒ]
 

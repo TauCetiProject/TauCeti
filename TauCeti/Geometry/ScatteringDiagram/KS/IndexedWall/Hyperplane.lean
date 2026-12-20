@@ -18,8 +18,9 @@ therefore an indexed wall (`TauCeti.IndexedWall.hyperplane`). Its support contai
 
 When two positive multiples of a common lattice vector `m` lie in supported rays `v` and `w` (for
 instance `2 • m` and `3 • m` when `m` itself is outside the allowed monoid), the corresponding
-hyperplane indexed walls share one hyperplane support and, under `TauCeti.IsAbelianRays`, their
-labels commute by `TauCeti.IndexedWall.commute_label_of_nsmul_mem_rayDegrees`.
+hyperplane indexed walls share one hyperplane support. Under `[HasUniqueDiv N]` and
+`TauCeti.IsAbelianRays`, their labels commute by
+`TauCeti.IndexedWall.commute_label_of_nsmul_mem_rayDegrees`.
 
 ## References
 
@@ -38,23 +39,6 @@ public section
 noncomputable section
 
 namespace TauCeti
-
-/-- Ray generators whose rays contain multiples of the same degree have equal kernels.
-Real characters kill torsion, so this conclusion holds even when the rays are distinct. -/
-theorem KSSpace.ker_normal_generator_eq_of_nsmul_mem_rayDegrees
-    {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
-    {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i} (s : KSSpace h)
-    {d : PositiveDegrees N} {v w : SupportedRay d}
-    {m : N} {p q : ℕ} (hv : p • m ∈ v.rayDegrees) (hw : q • m ∈ w.rayDegrees) :
-    LinearMap.ker (s.normal v.generator) = LinearMap.ker (s.normal w.generator) := by
-  have aux {r : SupportedRay d} {a : ℕ} (hr : a • m ∈ r.rayDegrees) (θ : V) :
-      s.evaluation θ r.generator = 0 ↔ s.evaluation θ m = 0 := by
-    have ha := (SupportedRay.pos_of_nsmul_mem_rayDegrees hr).ne'
-    obtain ⟨-, b, hb, he⟩ := SupportedRay.mem_rayDegrees.mp hr
-    simpa [zsmul_eq_mul, nsmul_eq_mul, ha, hb.ne'] using
-      (show s.evaluation θ (b • r.generator) = 0 ↔ s.evaluation θ (a • m) = 0 by rw [he])
-  ext θ
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, s.normal_apply, s.normal_apply, aux hv, aux hw]
 
 namespace IndexedWall
 
