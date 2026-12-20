@@ -22,7 +22,8 @@ where `[n k]` is Mathlib's `Nat.stirlingFirst n k` and `s(n, k) = (-1)^(n - k) [
 `TauCeti.signedStirlingFirst n k`. The series `log (1 / (1 - X)) = ∑_{n ≥ 1} Xⁿ / n` is written
 `PowerSeries.logOf (PowerSeries.mk 1)`, since `mk 1 = ∑ Xⁿ = 1 / (1 - X)`.
 
-Both identities are instances of one statement about a triangle `a` with the recurrence
+Both identities are instances of `TauCeti.factorial_smul_egf_eq_pow` for a triangle `a` with
+the recurrence
 `a (n + 1) (k + 1) = a n k + c n a n (k + 1)`, for `c = ± 1`: the recurrence says that the column
 series `Fₖ` satisfy `(1 - c X) Fₖ₊₁' = Fₖ`, and the series `Lᵏ / k!` satisfy the same equations
 when `(1 - c X) L' = 1`.
@@ -59,43 +60,6 @@ open scoped Nat
 namespace TauCeti
 
 variable {A : Type*} [CommRing A] [Algebra ℚ A]
-
-/-- The column series of a triangle with the recurrence
-`a (n + 1) (k + 1) = a n k + c n a n (k + 1)` and the boundary values `a 0 0 = 1`, `a (n + 1) 0 = 0`
-and `a 0 (k + 1) = 0` are the powers `Lᵏ / k!` of the series `L` with `L(0) = 0` and
-`(1 - c X) L' = 1`. -/
-private theorem factorial_smul_egf_eq_pow (a : ℕ → ℕ → A) (c : A) (L : A⟦X⟧)
-    (hL : constantCoeff L = 0) (hdL : d⁄dX L * (1 - C c * X) = 1) (h00 : a 0 0 = 1)
-    (hn0 : ∀ n, a (n + 1) 0 = 0) (h0k : ∀ k, a 0 (k + 1) = 0)
-    (hrec : ∀ n k, a (n + 1) (k + 1) = a n k + c * n * a n (k + 1)) (k : ℕ) :
-    (k ! : ℚ) • egf (fun n ↦ a n k) = L ^ k := by
-  have : HasUniqueDiv A := .of_module_rat A
-  induction k with
-  | zero =>
-    ext n
-    cases n <;> simp [h00, hn0, coeff_one]
-  | succ k ih =>
-    -- The recurrence of the triangle as a differential equation.
-    have hcol : d⁄dX (egf fun n ↦ a n (k + 1)) * (1 - C c * X) = egf fun n ↦ a n k := by
-      have hX : d⁄dX (egf fun n ↦ a n (k + 1)) * X = egf fun n ↦ n * a n (k + 1) := by
-        ext (_ | n)
-        · simp
-        · rw [coeff_succ_mul_X, coeff_derivative, coeff_egf, coeff_egf]
-          push_cast
-          ring
-      rw [mul_sub, mul_one, mul_left_comm, hX, derivative_egf]
-      ext n
-      simp only [map_sub, coeff_C_mul, coeff_egf, hrec]
-      ring
-    -- `(k + 1)! Fₖ₊₁` has the derivative `(k + 1) k! Fₖ₊₁'`.
-    have hder : d⁄dX (((k + 1) ! : ℚ) • egf fun n ↦ a n (k + 1)) =
-        ((k + 1 : ℕ) : A⟦X⟧) * ((k ! : ℚ) • d⁄dX (egf fun n ↦ a n (k + 1))) := by
-      simp [Nat.factorial_succ, Algebra.smul_def]
-      ring
-    have hunit : IsUnit (1 - C c * X : A⟦X⟧) := .of_mul_eq_one_right _ hdL
-    refine derivative.ext (hunit.mul_right_cancel ?_) (by simp [hL, h0k])
-    rw [hder, mul_assoc, smul_mul_assoc, hcol, ih, derivative_pow, add_tsub_cancel_right]
-    linear_combination (-((k + 1 : ℕ) : A⟦X⟧) * L ^ k) * hdL
 
 /-- **Exponential generating function of the unsigned Stirling numbers of the first kind**
 (Graham–Knuth–Patashnik, (7.50); Charalambides, (8.18)). For every `k`,
