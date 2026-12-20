@@ -29,13 +29,13 @@ an injective linear map `L` into a normed space, there is `K > 0` with
 `‖L (1 ⊗ v[E])‖ ≤ K |Z(v[E])|` for every object `E` of every slice. Since the first condition does
 not mention a norm, the second holds for one norm exactly when it holds for every norm.
 
-Summed over the Harder–Narasimhan factors, the norm form gives `‖L (1 ⊗ v[E])‖ ≤ K · σ.mass E`
-for every object `E` (`TauCeti.PreStabilityCondition.norm_map_le_mul_mass`). For `Λ` finitely
-generated, only finitely many `x : Λ` have `‖L (1 ⊗ x)‖` bounded, the torsion of `Λ` included
-(`LinearMap.finite_preimage_of_injective_liftBaseChange`). So the classes of the objects of mass at
-most `m` form a finite set, and with them the classes of the objects of the slices with
-`|Z(v[E])| ≤ m`, since the mass of such an object is `|Z(v[E])|`. In particular the central
-charges of the nonzero objects of the slices are bounded away from zero.
+Summed over the Harder–Narasimhan factors, the norm form gives `‖L (1 ⊗ v[E])‖ ≤ K · σ.mass E` for
+every object `E` (`TauCeti.PreStabilityCondition.norm_map_le_mul_mass`). For `Λ` finitely generated
+and every `r`, only finitely many `x : Λ` have `‖L (1 ⊗ x)‖ ≤ r`, the torsion of `Λ` included, since
+`L` is injective (`LinearMap.finite_preimage_of_injective_liftBaseChange`). So the classes of the
+objects of mass at most `m` form a finite set, and with them the classes of the objects of the
+slices with `|Z(v[E])| ≤ m`, since the mass of such an object is `|Z(v[E])|`. In particular the
+central charges of the nonzero objects of the slices are bounded away from zero.
 
 ## Main definitions
 
@@ -73,6 +73,12 @@ charges of the nonzero objects of the slices are bounded away from zero.
   charge.
 * T. Bridgeland, *Stability conditions on K3 surfaces*, Duke Math. J. 141 (2008), Lemma 9.2:
   finitely many classes of bounded mass, for K3 surfaces.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2`, file `Finite.lean` of the folder
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Support/Predicate/`
+  (MIT licence). Its `HasSupportProperty.finite_classes` is the counterpart of
+  `TauCeti.StabilityCondition.finite_image_setOf_mem_norm_Z_le`, for a lattice given as a discrete
+  range.
 -/
 
 public section
@@ -185,15 +191,17 @@ variable {v : TriangulatedK0.{w} C →+ Λ} (σ : StabilityCondition v) [Module.
 theorem finite_image_setOf_mass_le (m : ℝ) :
     ((fun E : C ↦ v (TriangulatedK0.of E)) '' {E | σ.mass E ≤ m}).Finite := by
   have : IsAddFG Λ := Module.Finite.iff_addGroup_fg.1 inferInstance
-  -- Coordinates `L` in a basis give a norm on `ℝ ⊗[ℤ] Λ`, and `l x = L (1 ⊗ x)` extends to `L`.
-  let L := (Module.finBasis ℝ (ℝ ⊗[ℤ] Λ)).equivFun.toLinearMap
-  let l := (LinearMap.liftBaseChangeEquiv ℝ).symm L
-  have hl : l.liftBaseChange ℝ = L := (LinearMap.liftBaseChangeEquiv ℝ).apply_symm_apply L
+  -- Coordinates `e` in a basis give a norm on `ℝ ⊗[ℤ] Λ`, and `l x = e (1 ⊗ x)` extends to `e`.
+  let e := (Module.finBasis ℝ (ℝ ⊗[ℤ] Λ)).equivFun
+  let l := (LinearMap.liftBaseChangeEquiv ℝ).symm e.toLinearMap
+  have he : Function.Injective e.toLinearMap := by
+    rw [LinearEquiv.coe_toLinearMap]
+    exact e.injective
+  have hl : l.liftBaseChange ℝ = e.toLinearMap := by simp [l]
   obtain ⟨K, hK, h⟩ := (PreStabilityCondition.exists_supportProperty_iff_exists_norm_le
-    (σ := σ.toPreStabilityCondition) (L := L) (LinearEquiv.injective _)).1
-      σ.exists_supportProperty
+    (σ := σ.toPreStabilityCondition) he).1 σ.exists_supportProperty
   -- By the norm form, `‖l (v[E])‖ ≤ K · σ.mass E ≤ K m`.
-  refine (l.finite_preimage_of_injective_liftBaseChange (by rw [hl]; exact LinearEquiv.injective _)
+  refine (l.finite_preimage_of_injective_liftBaseChange (by rwa [hl])
     (Metric.isBounded_closedBall (x := 0) (r := K * m))).subset ?_
   rintro _ ⟨E, hE, rfl⟩
   have := σ.norm_map_le_mul_mass l.toAddMonoidHom (fun hA ↦ by simpa [l] using h hA) E
