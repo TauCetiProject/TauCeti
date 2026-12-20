@@ -56,13 +56,13 @@ The subspace `A ∩ B` of the pair `(A, A ∩ B)` is the preimage of `B` in `A`,
 subordinate to the cover restrict to the subset `B ∩ A` of `X`; the two have the same singular
 simplices of `A`, so a cochain of `A` vanishes on one exactly when it vanishes on the other.
 
-**Excision onto an open subspace.** The inclusion `(A, A ∩ B) ⟶ (X, B)` may be replaced by any map
-of pairs `f : P ⟶ Q` which is an embedding on ambient spaces with open image `A`, whose subspace is
-the full preimage of the open subspace `B` of `Q`, and with `A ∪ B` the ambient space of `Q`: such
-an `f` is the excision map up to homeomorphisms of the ambient spaces and of the subspaces, so it
-induces a quasi-isomorphism of relative cochains with values in a local system
-(`TopPair.quasiIso_directCochainComplexMap_of_isOpen`). This is the form in which the characteristic
-maps of the cells of a CW complex are compared with the open cells.
+**Excision along an open embedding.** The inclusion `(A, A ∩ B) ⟶ (X, B)` may be replaced by any
+map of pairs `f : P ⟶ Q` which is an open embedding on ambient spaces, with image `A`, whose
+subspace is the full preimage of the open subspace `B` of `Q`, and with `A ∪ B` the ambient space of
+`Q`: such an `f` is the excision map up to homeomorphisms of the ambient spaces and of the
+subspaces, so it induces a quasi-isomorphism of relative cochains with values in a local system
+(`TopPair.quasiIso_directCochainComplexMap_of_isOpenEmbedding`). This is the form in which the
+characteristic maps of the cells of a CW complex are compared with the open cells.
 
 **Cochains vanishing on two subsets.** For subsets `U` and `V` of `X`, the cochains of `X`
 vanishing on the simplices of `U` and on those of `V`
@@ -94,9 +94,9 @@ is the excision step behind the relative cup product of an excisive couple
 * `TopPair.quasiIso_directCochainComplexMap_excisionMap_of_isClosed_subset`,
   `TopPair.isIso_directCohomologyMap_excisionMap_of_isClosed_subset`: excision onto an open
   neighbourhood of a closed set.
-* `TopPair.quasiIso_directCochainComplexMap_of_isOpen`,
-  `TopPair.isIso_directCohomologyMap_of_isOpen`: excision along a map of pairs onto an open subset,
-  with an open subspace.
+* `TopPair.quasiIso_directCochainComplexMap_of_isOpenEmbedding`,
+  `TopPair.isIso_directCohomologyMap_of_isOpenEmbedding`: excision along a map of pairs which is an
+  open embedding on ambient spaces, with an open subspace.
 * `TauCeti.LocalCoefficientSystem.quasiIso_directCochainComplexToSmallRelative`: the small-cochain
   comparison for subsets open in their union.
 
@@ -367,7 +367,7 @@ theorem isIso_directCohomologyMap_excisionMap_of_isClosed_subset {U K : Set X} (
 
 end Excision
 
-section OpenSubspace
+section OpenEmbedding
 
 open Topology
 
@@ -406,19 +406,20 @@ private lemma surjective_snd_toInterPair
   obtain ⟨p, rfl⟩ := hsnd x hx
   exact ⟨p, rfl⟩
 
-/-- **Excision onto an open subspace with values in a local system**, on cochains. Let `f : P ⟶ Q`
-be a map of pairs which is an embedding on ambient spaces, whose subspace is the full preimage of
-the subspace of `Q`, and whose ambient image `A` is open. If the subspace `B` of `Q` is open and
+/-- **Excision along an open embedding with values in a local system**, on cochains. Let
+`f : P ⟶ Q` be a map of pairs which is an open embedding on ambient spaces, with image `A`, and
+whose subspace is the full preimage of the subspace of `Q`. If the subspace `B` of `Q` is open and
 `A ∪ B` is the ambient space of `Q`, then `f` induces a quasi-isomorphism of relative cochains with
 values in `L`. This is `TopPair.quasiIso_directCochainComplexMap_excisionMap` for maps of pairs
 which are the inclusion `(A, A ∩ B) ⟶ (X, B)` only up to homeomorphisms. -/
-theorem quasiIso_directCochainComplexMap_of_isOpen (hf : IsEmbedding (Hom.fst f))
+theorem quasiIso_directCochainComplexMap_of_isOpenEmbedding (hf : IsOpenEmbedding (Hom.fst f))
     (hsnd : ∀ x, Hom.fst f x ∈ Set.range Q.map → x ∈ Set.range P.map)
-    (hA : IsOpen (Set.range (Hom.fst f))) (hB : IsOpen (Set.range Q.map))
+    (hB : IsOpen (Set.range Q.map))
     (hcov : Set.range (Hom.fst f) ∪ Set.range Q.map = Set.univ) :
     QuasiIso (directCochainComplexMap.{u, v, max u w} f L) := by
   have h₁ := quasiIso_directCochainComplexMap_excisionMap.{u, v, w} _ _
-    ((LocalCoefficientSystem.pullback (Hom.fst (isoOfSubsetRange Q).inv).hom).obj L) hA hB hcov
+    ((LocalCoefficientSystem.pullback (Hom.fst (isoOfSubsetRange Q).inv).hom).obj L)
+    hf.isOpen_range hB hcov
   have h₂ : QuasiIso (directCochainComplexMap.{u, v, max u w} (isoOfSubsetRange Q).inv L) :=
     ⟨fun k ↦ (quasiIsoAt_iff_isIso_homologyMap _ k).2
       (isIso_directCohomologyMap.{u, v, max u w} (isoOfSubsetRange Q).inv L k)⟩
@@ -430,24 +431,24 @@ theorem quasiIso_directCochainComplexMap_of_isOpen (hf : IsEmbedding (Hom.fst f)
     ((LocalCoefficientSystem.pullback
       (Hom.fst (excisionMap (Set.range (Hom.fst f)) (Set.range Q.map) ≫
         (isoOfSubsetRange Q).inv)).hom).obj L)
-    hf.toHomeomorph.toHomotopyEquiv
-    ((isEmbedding_snd_toInterPair hf).toHomeomorphOfSurjective
+    hf.isEmbedding.toHomeomorph.toHomotopyEquiv
+    ((isEmbedding_snd_toInterPair hf.isEmbedding).toHomeomorphOfSurjective
       (surjective_snd_toInterPair hsnd)).toHomotopyEquiv rfl rfl
   rw [← toInterPair_comp_excisionMap_comp_isoOfSubsetRange_inv f, directCochainComplexMap_comp]
   infer_instance
 
-/-- **Excision onto an open subspace with values in a local system.** Under the hypotheses of
-`TopPair.quasiIso_directCochainComplexMap_of_isOpen`, `f` induces isomorphisms on relative
+/-- **Excision along an open embedding with values in a local system.** Under the hypotheses of
+`TopPair.quasiIso_directCochainComplexMap_of_isOpenEmbedding`, `f` induces isomorphisms on relative
 cohomology with values in `L` in every degree. -/
-theorem isIso_directCohomologyMap_of_isOpen (hf : IsEmbedding (Hom.fst f))
+theorem isIso_directCohomologyMap_of_isOpenEmbedding (hf : IsOpenEmbedding (Hom.fst f))
     (hsnd : ∀ x, Hom.fst f x ∈ Set.range Q.map → x ∈ Set.range P.map)
-    (hA : IsOpen (Set.range (Hom.fst f))) (hB : IsOpen (Set.range Q.map))
+    (hB : IsOpen (Set.range Q.map))
     (hcov : Set.range (Hom.fst f) ∪ Set.range Q.map = Set.univ) (n : ℕ) :
     IsIso (directCohomologyMap.{u, v, max u w} f L n) := by
-  have := quasiIso_directCochainComplexMap_of_isOpen L hf hsnd hA hB hcov
+  have := quasiIso_directCochainComplexMap_of_isOpenEmbedding L hf hsnd hB hcov
   infer_instance
 
-end OpenSubspace
+end OpenEmbedding
 
 end TopPair
 

@@ -104,11 +104,39 @@ lemma skeletonNeighborhood_subset_skeletonLT_succ (n : ℕ) :
 
 variable {C}
 
-lemma skeletonLT_subset_skeletonNeighborhood (n : ℕ) :
-    (skeletonLT C (n : ℕ∞) : Set X) ⊆ skeletonNeighborhood C n := by
-  refine fun x hx ↦ mem_skeletonNeighborhood.2 ⟨skeletonLT_mono (mod_cast n.le_succ) hx, ?_⟩
+/-- `Xⁿ⁻¹ = skeletonLT C n` lies in `Xⁿ` with the images of any `s ⊆ ball 0 1` in the `n`-cells
+removed. This is shared by `TauCeti.skeletonNeighborhood C n` and
+`TauCeti.skeletonOpenNeighborhood C n`. -/
+private lemma skeletonLT_subset_diff_iUnion_image (n : ℕ) {s : Set (Fin n → ℝ)}
+    (hs : s ⊆ ball 0 1) :
+    (skeletonLT C (n : ℕ∞) : Set X) ⊆
+      (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) \ ⋃ j : cell C n, map n j '' s := by
+  refine fun x hx ↦ ⟨skeletonLT_mono (mod_cast n.le_succ) hx, ?_⟩
+  simp only [mem_iUnion, mem_image, not_exists, not_and]
   rintro j y hy rfl
-  exact map_notMem_skeletonLT j (hy.trans (by norm_num)) hx
+  exact map_notMem_skeletonLT j (mem_ball_zero_iff.1 (hs hy)) hx
+
+/-- A point of a closed `n`-cell lies in `Xⁿ` with the images of `s ⊆ ball 0 1` in the `n`-cells
+removed exactly when its coordinate lies outside `s`. -/
+private lemma map_mem_diff_iUnion_image_iff {n : ℕ} {s : Set (Fin n → ℝ)} (hs : s ⊆ ball 0 1)
+    (j : cell C n) {y : Fin n → ℝ} (hy : ‖y‖ ≤ 1) :
+    map n j y ∈ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) \ ⋃ i : cell C n, map n i '' s ↔
+      y ∉ s := by
+  rcases hy.lt_or_eq with hy | hy
+  · refine ⟨fun h hys ↦ h.2 (mem_iUnion.2 ⟨j, y, hys, rfl⟩),
+      fun h ↦ ⟨map_mem_skeletonLT_succ j hy.le, ?_⟩⟩
+    simp only [mem_iUnion, mem_image, not_exists, not_and]
+    intro i z hz heq
+    obtain ⟨_, rfl⟩ := (map_eq_map_iff (mem_ball_zero_iff.1 (hs hz)).le hy).1 heq
+    exact h hz
+  · -- A point of the boundary sphere lands in the cell frontier, inside `Xⁿ⁻¹`.
+    exact iff_of_true
+      (skeletonLT_subset_diff_iUnion_image n hs (map_mem_skeletonLT_of_norm_eq_one j hy))
+      fun hys ↦ (mem_ball_zero_iff.1 (hs hys)).ne hy
+
+lemma skeletonLT_subset_skeletonNeighborhood (n : ℕ) :
+    (skeletonLT C (n : ℕ∞) : Set X) ⊆ skeletonNeighborhood C n :=
+  skeletonLT_subset_diff_iUnion_image n (ball_subset_ball (by norm_num))
 
 /-- **The closed cores of the open `n`-cells form a closed set**: for `r < 1`, the union over all
 `n`-cells of the images of the closed ball of radius `r` under the characteristic maps is closed.
@@ -191,19 +219,9 @@ private lemma cellDeformation_radialPushMap_map {n : ℕ} (t : I) (j : cell C n)
 the inner half of its cell. -/
 @[simp]
 lemma map_mem_skeletonNeighborhood_iff {n : ℕ} (j : cell C n) {y : Fin n → ℝ}
-    (hy : ‖y‖ ≤ 1) : map n j y ∈ skeletonNeighborhood C n ↔ (2 : ℝ)⁻¹ ≤ ‖y‖ := by
-  rcases hy.lt_or_eq with hy | hy
-  · constructor
-    · intro h
-      exact not_lt.1 fun hlt ↦ (mem_skeletonNeighborhood.1 h).2 j y hlt rfl
-    · intro h
-      refine mem_skeletonNeighborhood.2 ⟨map_mem_skeletonLT_succ j hy.le, ?_⟩
-      intro i z hz heq
-      obtain ⟨_, rfl⟩ := (map_eq_map_iff (hz.le.trans (by norm_num)) hy).1 heq
-      exact (not_lt.2 h) hz
-  · -- A point of the boundary sphere lands in the cell frontier, inside `Xⁿ⁻¹`.
-    refine iff_of_true (skeletonLT_subset_skeletonNeighborhood n ?_) (by rw [hy]; norm_num)
-    exact map_mem_skeletonLT_of_norm_eq_one j hy
+    (hy : ‖y‖ ≤ 1) : map n j y ∈ skeletonNeighborhood C n ↔ (2 : ℝ)⁻¹ ≤ ‖y‖ :=
+  (map_mem_diff_iUnion_image_iff (ball_subset_ball (by norm_num)) j hy).trans
+    (by rw [mem_ball_zero_iff, not_lt])
 
 variable (C) in
 /-- The radial push of the `n`-cells as a homotopy of `skeletonLT C (n + 1)`. -/
@@ -352,7 +370,6 @@ lemma coe_skeletonNeighborhoodHomotopyRel_apply {n : ℕ} (t : I)
         (t, ⟨x, skeletonNeighborhood_subset_skeletonLT_succ C n x.property⟩) :=
   (rfl)
 
-
 /-! ### The open skeletal neighbourhood -/
 
 variable (C) in
@@ -367,11 +384,6 @@ needs of the subspace of a pair. -/
 def skeletonOpenNeighborhood (n : ℕ) : Set X :=
   (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) \ ⋃ j : cell C n, map n j '' closedBall 0 2⁻¹
 
-lemma mem_skeletonOpenNeighborhood {n : ℕ} {x : X} :
-    x ∈ skeletonOpenNeighborhood C n ↔ x ∈ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) ∧
-      ∀ (j : cell C n) (y : Fin n → ℝ), ‖y‖ ≤ 2⁻¹ → map n j y ≠ x := by
-  simp [skeletonOpenNeighborhood]
-
 variable (C) in
 lemma skeletonOpenNeighborhood_subset_skeletonLT_succ (n : ℕ) :
     skeletonOpenNeighborhood C n ⊆ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) :=
@@ -383,10 +395,8 @@ lemma skeletonOpenNeighborhood_subset_skeletonNeighborhood (n : ℕ) :
   sdiff_subset_sdiff_right <| iUnion_mono fun _ ↦ image_mono ball_subset_closedBall
 
 lemma skeletonLT_subset_skeletonOpenNeighborhood (n : ℕ) :
-    (skeletonLT C (n : ℕ∞) : Set X) ⊆ skeletonOpenNeighborhood C n := by
-  refine fun x hx ↦ mem_skeletonOpenNeighborhood.2 ⟨skeletonLT_mono (mod_cast n.le_succ) hx, ?_⟩
-  rintro j y hy rfl
-  exact map_notMem_skeletonLT j (hy.trans_lt (by norm_num)) hx
+    (skeletonLT C (n : ℕ∞) : Set X) ⊆ skeletonOpenNeighborhood C n :=
+  skeletonLT_subset_diff_iUnion_image n (closedBall_subset_ball (by norm_num))
 
 variable (C) in
 /-- **`TauCeti.skeletonOpenNeighborhood C n` is open in `Xⁿ = skeletonLT C (n + 1)`**: its
@@ -403,19 +413,9 @@ theorem isOpen_skeletonOpenNeighborhood (n : ℕ) :
 outside the closed inner half of its cell. -/
 @[simp]
 lemma map_mem_skeletonOpenNeighborhood_iff {n : ℕ} (j : cell C n) {y : Fin n → ℝ}
-    (hy : ‖y‖ ≤ 1) : map n j y ∈ skeletonOpenNeighborhood C n ↔ (2 : ℝ)⁻¹ < ‖y‖ := by
-  rcases hy.lt_or_eq with hy | hy
-  · constructor
-    · intro h
-      exact not_le.1 fun hle ↦ (mem_skeletonOpenNeighborhood.1 h).2 j y hle rfl
-    · intro h
-      refine mem_skeletonOpenNeighborhood.2 ⟨map_mem_skeletonLT_succ j hy.le, ?_⟩
-      intro i z hz heq
-      obtain ⟨_, rfl⟩ := (map_eq_map_iff (hz.trans (by norm_num)) hy).1 heq
-      exact (not_le.2 h) hz
-  · -- A point of the boundary sphere lands in the cell frontier, inside `Xⁿ⁻¹`.
-    refine iff_of_true (skeletonLT_subset_skeletonOpenNeighborhood n ?_) (by rw [hy]; norm_num)
-    exact map_mem_skeletonLT_of_norm_eq_one j hy
+    (hy : ‖y‖ ≤ 1) : map n j y ∈ skeletonOpenNeighborhood C n ↔ (2 : ℝ)⁻¹ < ‖y‖ :=
+  (map_mem_diff_iUnion_image_iff (closedBall_subset_ball (by norm_num)) j hy).trans
+    (by rw [mem_closedBall_zero_iff, not_le])
 
 /-- The deformation `TauCeti.skeletonNeighborhoodHomotopy` keeps
 `TauCeti.skeletonOpenNeighborhood C n` inside itself at every time. -/
