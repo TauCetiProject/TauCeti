@@ -157,6 +157,7 @@ theorem monodromy_one : monodromy (1 : Aˣ) = 0 :=
   monodromy_eq_zero_of_isOfFinOrder IsOfFinOrder.one
 
 /-- The monodromy operator is nilpotent. -/
+@[simp]
 theorem isNilpotent_monodromy (u : Aˣ) : IsNilpotent (monodromy u) := by
   rw [monodromy]
   split_ifs with h
