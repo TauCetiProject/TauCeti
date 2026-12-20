@@ -27,7 +27,7 @@ elements `g` with `g * x * g⁻¹ = x ^ q` for a given tame generator `x`.
 
 * `TauCeti.ConjSpace`: the copy of a group object on which it acts by conjugation.
 * `TauCeti.ConjSpace.smul_def`: the action morphism is the conjugation morphism of `G`.
-* `TauCeti.ConjSpace.smul_iso_hom`, `TauCeti.ConjSpace.smul_iso_inv`: on generalized points the
+* `TauCeti.ConjSpace.smul_comp_iso_hom`, `TauCeti.ConjSpace.smul_iso_inv`: on generalized points the
   action is `g • x = g * x * g⁻¹`.
 * `TauCeti.ConjSpace.pow`: the power maps, which are equivariant, with
   `TauCeti.ConjSpace.pow_comp_pow` for their composites.
@@ -79,7 +79,7 @@ theorem smul_def :
 
 /-- The identification with `G` takes the action morphism to the conjugation morphism. -/
 @[reassoc]
-theorem smul_comp_iso_hom :
+theorem smul_iso_hom :
     γ[G, ConjSpace G] ≫ (iso G).hom = G ◁ (iso G).hom ≫ GrpObj.conj G := by
   simp [smul_def]
 
@@ -87,9 +87,9 @@ variable {G}
 
 /-- The conjugation action on generalized points. -/
 @[reassoc (attr := simp)]
-theorem smul_iso_hom {T : C} (g : T ⟶ G) (x : T ⟶ ConjSpace G) :
+theorem smul_comp_iso_hom {T : C} (g : T ⟶ G) (x : T ⟶ ConjSpace G) :
     (g • x) ≫ (iso G).hom = g * (x ≫ (iso G).hom) * g⁻¹ := by
-  rw [← GrpObj.lift_conj_eq_mul_mul_inv, Hom.smul_def, Category.assoc, smul_comp_iso_hom]
+  rw [← GrpObj.lift_conj_eq_mul_mul_inv, Hom.smul_def, Category.assoc, smul_iso_hom]
   simp
 
 /-- The conjugation action on the generalized points that come from points of `G`. -/
@@ -137,8 +137,8 @@ theorem pow_comp_pow (m n : ℕ) : pow G m ≫ pow G n = pow G (m * n) := by
 /-- **The power maps are equivariant for conjugation.** -/
 instance isModHom_pow (n : ℕ) : IsModHom G (pow G n) :=
   (isModHom_iff_map_smul _).2 fun _ g x ↦ by
-    rw [← cancel_mono (iso G).hom, smul_iso_hom, Category.assoc, Category.assoc, pow_iso_hom,
-      comp_pow, comp_pow, smul_iso_hom, conj_pow]
+    rw [← cancel_mono (iso G).hom, smul_comp_iso_hom, Category.assoc, Category.assoc, pow_iso_hom,
+      comp_pow, comp_pow, smul_comp_iso_hom, conj_pow]
 
 section Global
 
@@ -146,8 +146,8 @@ section Global
 global point `x` exactly when it commutes with `x`. -/
 theorem mem_stabilizerPoints_iff (x : 𝟙_ C ⟶ ConjSpace G) {T : C} (g : T ⟶ G) :
     g ∈ stabilizerPoints G x T ↔ Commute g (toUnit T ≫ x ≫ (iso G).hom) := by
-  rw [MulAction.mem_stabilizer_iff, ← cancel_mono (iso G).hom, smul_iso_hom, mul_inv_eq_iff_eq_mul,
-    Category.assoc]
+  rw [MulAction.mem_stabilizer_iff, ← cancel_mono (iso G).hom, smul_comp_iso_hom,
+    mul_inv_eq_iff_eq_mul, Category.assoc]
   exact (commute_iff_eq _ _).symm
 
 /-- **Orbit fibers for conjugation are transporters.** A generalized point `g` of `G` lies in the
@@ -156,7 +156,7 @@ theorem exists_orbitFiber_lift_iff (x y : 𝟙_ C ⟶ ConjSpace G) [HasPullback 
     {T : C} (g : T ⟶ G) :
     (∃ s : T ⟶ orbitFiber G x y, s ≫ orbitFiber.incl G x y = g) ↔
       g * (toUnit T ≫ x ≫ (iso G).hom) * g⁻¹ = toUnit T ≫ y ≫ (iso G).hom := by
-  rw [orbitFiber.exists_lift_iff, comp_orbitMap, ← cancel_mono (iso G).hom, smul_iso_hom,
+  rw [orbitFiber.exists_lift_iff, comp_orbitMap, ← cancel_mono (iso G).hom, smul_comp_iso_hom,
     Category.assoc, Category.assoc]
 
 end Global
