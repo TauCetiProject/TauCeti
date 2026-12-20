@@ -205,14 +205,6 @@ theorem truncatedBCHRestrictScalarsTransEquiv_symm_apply (k : ℕ)
         ((d.truncatedBCHRestrictScalarsEquiv (R := T) ℒ k).symm
           (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k x)) := (rfl)
 
-/-- The two-step scalar comparison commutes with truncation. -/
-theorem isCompatible_truncatedBCHRestrictScalarsTransEquiv :
-    CompletedGroup.IsCompatible (d.bchTower ℒₜᵣ) (d.bchTower ℒᵣ) OrderHom.id
-      (fun k => (d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k).toMonoidHom) :=
-  (d.isCompatible_truncatedBCHRestrictScalarsEquiv (R := R) ℒₜ).comp
-    ((d.isCompatible_truncatedBCHRestrictScalarsEquiv (R := T) ℒ).comp
-      (d.isCompatible_truncatedBCHRestrictScalarsEquiv (R := R) ℒ).symm)
-
 /-- Scalar restriction along a tower identifies the completed BCH groups of the iterated and
 direct restricted gradings. -/
 noncomputable def completedBCHRestrictScalarsTransEquiv :

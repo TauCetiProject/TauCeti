@@ -90,6 +90,17 @@ variable (W : DirectedWall (d := d) h H) (W' : DirectedWall (d := d) h (H.restri
 @[simp] theorem restrictScalars_ofRestrictScalars : W'.ofRestrictScalars.restrictScalars K = W' :=
   DirectedWall.ext rfl rfl rfl (MulEquiv.symm_apply_apply _ _)
 
+/-- A wall is active at the same levels after scalar restriction. -/
+theorem projection_restrictScalars_label_eq_one_iff (k : ℕ) :
+    CompletedGroup.projection k (W.restrictScalars K).label = 1 ↔
+      CompletedGroup.projection k W.label = 1 := by
+  rw [restrictScalars_label]
+  -- The label uses the rational restriction of the grading, while projection uses
+  -- the underlying group of the bundled BCH tower at level k.
+  erw [PositiveDegrees.projection_completedBCHRestrictScalarsTransEquiv_symm,
+    EmbeddingLike.map_eq_one_iff]
+  exact Iff.rfl
+
 @[simp] theorem incoming_restrictScalars_iff : (W.restrictScalars K).Incoming ↔ W.Incoming := by
   simp only [incoming_iff, restrictScalars_ray, restrictScalars_support]
 @[simp] theorem outgoing_restrictScalars_iff : (W.restrictScalars K).Outgoing ↔ W.Outgoing := by
