@@ -7,32 +7,33 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Paths
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.CommonCycle
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Separator
 
 /-!
 # Longest paths and intersections of longest cycles
 
-This file proves existence of longest paths and longest cycles in finite graphs, shows that an
-endpoint of a longest path is not a cut vertex, and establishes intersection bounds for two
-longest cycles in a `2`-vertex-connected finite graph, as well as showing that if two longest
-cycles meet in exactly two vertices then those two vertices separate the graph.
+This file proves existence of longest cycles in edge-finite graphs, shows that an endpoint of a
+longest path is not a cut vertex, proves the set-to-set Menger corollary for `k`-vertex-connected
+finite graphs, and establishes intersection bounds for two longest cycles: two longest cycles
+meeting in a single vertex make that vertex a cut vertex, two longest cycles meeting in two
+vertices make that pair a separator, and any two longest cycles in a `3`-vertex-connected finite
+graph share at least three vertices.
 
 ## Main results
 
-* `SimpleGraph.exists_isPath_forall_length_le`: a nonempty finite graph has a longest path.
 * `SimpleGraph.not_isCutVertex_of_forall_length_le`: the start of a longest path is not a cut
   vertex.
-* `SimpleGraph.exists_isCycle_forall_length_le`: a finite graph containing a cycle has a longest
-  cycle.
-* `SimpleGraph.exists_two_disjoint_paths_between_cycles`: any two cycles in a
-  `2`-vertex-connected finite graph are joined by two vertex-disjoint paths.
+* `SimpleGraph.exists_isCycle_forall_length_le`: an edge-finite graph containing a cycle has a
+  longest cycle.
+* `SimpleGraph.IsVertexConnected.exists_disjoint_paths`: in a `k`-vertex-connected finite graph,
+  any two sets of size at least `k` are joined by `k` pairwise vertex-disjoint paths whose
+  internal vertices avoid both sets.
 * `SimpleGraph.not_disjoint_of_longest_cycles`: any two longest cycles in a `2`-vertex-connected
   finite graph share at least one vertex.
-* `SimpleGraph.not_inter_eq_singleton_of_longest_cycles`: two longest cycles based at `x` in a
-  `2`-vertex-connected graph cannot meet only at `x` (combined with
-  `not_disjoint_of_longest_cycles`, any two longest cycles in a `2`-vertex-connected finite graph
-  share at least two vertices).
-* `SimpleGraph.exists_forall_walk_mem_of_longest_cycles_inter_two`: if two longest cycles meet in
-  exactly two vertices, those two vertices separate the graph.
+* `SimpleGraph.isCutVertex_of_longest_cycles_inter_singleton`: if two longest cycles meet in a
+  single vertex `x`, then `x` is a cut vertex.
+* `SimpleGraph.exists_isSeparator_of_longest_cycles_inter_two`: if two longest cycles meet in
+  exactly two vertices `u` and `v`, then `{u, v}` separates some pair of vertices.
 * `SimpleGraph.three_le_card_inter_of_longest_cycles`: any two longest cycles in a
   `3`-vertex-connected finite graph share at least three vertices.
 
@@ -51,19 +52,6 @@ namespace SimpleGraph
 variable {V : Type*} {G : SimpleGraph V}
 
 /-! ### Longest paths and longest cycles -/
-
-/-- A nonempty finite graph has a longest path. -/
-theorem exists_isPath_forall_length_le [Finite V] [Nonempty V] :
-    ∃ (u v : V) (p : G.Walk u v), p.IsPath ∧
-      ∀ (a b : V) (q : G.Walk a b), q.IsPath → q.length ≤ p.length := by
-  classical
-  let P : ℕ → Prop := fun n ↦ ∃ (u v : V) (p : G.Walk u v), p.IsPath ∧ p.length = n
-  obtain ⟨v₀⟩ := ‹Nonempty V›
-  have h0 : P 0 := ⟨v₀, v₀, Walk.nil, Walk.IsPath.nil, rfl⟩
-  obtain ⟨u, v, p, hp, hlen⟩ := Nat.findGreatest_spec (P := P) (m := 0) (Nat.zero_le _) h0
-  refine ⟨u, v, p, hp, fun a b q hq ↦ ?_⟩
-  rw [hlen]
-  exact Nat.le_findGreatest hq.length_lt_natCard.le ⟨a, b, q, hq, rfl⟩
 
 /-- The first vertex of a longest path is not a cut vertex. -/
 theorem not_isCutVertex_of_forall_length_le {u v : V} {p : G.Walk u v}
@@ -114,48 +102,41 @@ theorem not_isCutVertex_of_forall_length_le {u v : V} {p : G.Walk u v}
     · exact hqx h
     · exact hqy (by simpa using h)
 
-/-- A finite graph with a cycle has a longest cycle. -/
-theorem exists_isCycle_forall_length_le [Finite V] (h : ∃ (u : V) (c : G.Walk u u), c.IsCycle) :
+/-- An edge-finite graph with a cycle has a longest cycle. -/
+theorem exists_isCycle_forall_length_le [Finite G.edgeSet]
+    (h : ∃ (u : V) (c : G.Walk u u), c.IsCycle) :
     ∃ (u : V) (c : G.Walk u u), c.IsCycle ∧
       ∀ (w : V) (d : G.Walk w w), d.IsCycle → d.length ≤ c.length := by
   classical
   let P : ℕ → Prop := fun n ↦ ∃ (u : V) (c : G.Walk u u), c.IsCycle ∧ c.length = n
   obtain ⟨u₀, c₀, hc₀⟩ := h
   obtain ⟨u, c, hc, hlen⟩ := Nat.findGreatest_spec (P := P) (m := c₀.length)
-    hc₀.length_le_natCard ⟨u₀, c₀, hc₀, rfl⟩
+    hc₀.isTrail.length_le_ncard_edgeSet ⟨u₀, c₀, hc₀, rfl⟩
   refine ⟨u, c, hc, fun w d hd ↦ ?_⟩
   rw [hlen]
-  exact Nat.le_findGreatest hd.length_le_natCard ⟨w, d, hd, rfl⟩
+  exact Nat.le_findGreatest hd.isTrail.length_le_ncard_edgeSet ⟨w, d, hd, rfl⟩
 
 /-! ### Longest cycles in two-connected graphs -/
 
-/-- Any two cycles in a `2`-vertex-connected finite graph are joined by two vertex-disjoint
-paths from the first to the second. -/
-theorem exists_two_disjoint_paths_between_cycles [Finite V]
-    (hG : G.IsVertexConnected 2) {u w : V} {c : G.Walk u u} {d : G.Walk w w}
-    (hc : c.IsCycle) (hd : d.IsCycle) :
-    ∃ (a b : Fin 2 → V) (P : ∀ i, G.Walk (a i) (b i)),
-      (∀ i, a i ∈ c.support) ∧ (∀ i, b i ∈ d.support) ∧
+/-- **Set-to-set Menger corollary.** In a `k`-vertex-connected finite graph, any two vertex sets
+of size at least `k` are joined by `k` pairwise vertex-disjoint paths whose internal vertices
+avoid both sets. -/
+theorem IsVertexConnected.exists_disjoint_paths [Finite V] {k : ℕ}
+    (hG : G.IsVertexConnected k) {A B : Finset V} (hA : k ≤ #A) (hB : k ≤ #B) :
+    ∃ (a b : Fin k → V) (P : ∀ i, G.Walk (a i) (b i)),
+      (∀ i, a i ∈ A) ∧ (∀ i, b i ∈ B) ∧
       (∀ i, (P i).IsPath) ∧
-      (∀ i, ∀ x ∈ (P i).support, x ≠ a i → x ≠ b i → x ∉ c.support ∧ x ∉ d.support) ∧
+      (∀ i, ∀ x ∈ (P i).support, x ≠ a i → x ≠ b i → x ∉ A ∧ x ∉ B) ∧
       Pairwise fun i j ↦ (P i).support.Disjoint (P j).support := by
   classical
-  obtain ⟨a, b, P, ha, hb, hP, hint, hdisj⟩ :=
-    (forall_exists_walk_iff_exists_paths c.support.toFinset d.support.toFinset 2).1 fun X hX ↦ by
-      obtain ⟨a, ha, haX⟩ := hc.exists_mem_support_notMem
-        (hX.trans_le (by have := hc.three_le_length; omega))
-      obtain ⟨b, hb, hbX⟩ := hd.exists_mem_support_notMem
-        (hX.trans_le (by have := hd.three_le_length; omega))
-      obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.1
-        (hG.isVertexReachable a b) (s := (X : Set V)) (by
-          rw [Set.encard_coe_eq_coe_finsetCard]
-          exact_mod_cast hX) (by simpa using haX) (by simpa using hbX)
-      exact ⟨a, List.mem_toFinset.2 ha, b, List.mem_toFinset.2 hb, p,
-        fun x hx hxX ↦ hp x hx (by simpa using hxX)⟩
-  refine ⟨a, b, P, fun i ↦ List.mem_toFinset.1 (ha i), fun i ↦ List.mem_toFinset.1 (hb i), hP,
-    fun i x hx hxa hxb ↦ ?_, hdisj⟩
-  have := hint i x hx hxa hxb
-  simpa only [List.mem_toFinset] using this
+  refine (forall_exists_walk_iff_exists_paths A B k).1 fun X hX ↦ ?_
+  obtain ⟨a, ha, haX⟩ := Finset.exists_mem_notMem_of_card_lt_card (hX.trans_le hA)
+  obtain ⟨b, hb, hbX⟩ := Finset.exists_mem_notMem_of_card_lt_card (hX.trans_le hB)
+  obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.1
+    (hG.isVertexReachable a b) (s := (X : Set V)) (by
+      rw [Set.encard_coe_eq_coe_finsetCard]
+      exact_mod_cast hX) (by simpa using haX) (by simpa using hbX)
+  exact ⟨a, ha, b, hb, p, fun x hx hxX ↦ hp x hx (by simpa using hxX)⟩
 
 /-- Two vertex-disjoint longest cycles cannot exist in a `2`-vertex-connected finite graph: the
 two connecting paths and the longer arcs of each cycle give a longer cycle. -/
@@ -166,8 +147,15 @@ theorem not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVertexConnected 2)
     ¬ c.support.Disjoint d.support := by
   classical
   intro hdisj
-  obtain ⟨a, b, P, ha, hb, hP, hint, hdisjP⟩ :=
-    exists_two_disjoint_paths_between_cycles hG hc hd
+  obtain ⟨a, b, P, ha', hb', hP, hint', hdisjP⟩ :=
+    hG.exists_disjoint_paths (k := 2) (A := c.support.toFinset) (B := d.support.toFinset)
+      (by rw [hc.card_support_toFinset]; have := hc.three_le_length; omega)
+      (by rw [hd.card_support_toFinset]; have := hd.three_le_length; omega)
+  have ha : ∀ i, a i ∈ c.support := fun i ↦ List.mem_toFinset.1 (ha' i)
+  have hb : ∀ i, b i ∈ d.support := fun i ↦ List.mem_toFinset.1 (hb' i)
+  have hint : ∀ i, ∀ x ∈ (P i).support, x ≠ a i → x ≠ b i → x ∉ c.support ∧ x ∉ d.support := by
+    intro i x hx hxa hxb
+    simpa only [List.mem_toFinset] using hint' i x hx hxa hxb
   have ha01 : a 0 ≠ a 1 := by
     intro h
     have h0 : a 0 ∈ (P 0).support := (P 0).start_mem_support
@@ -263,92 +251,104 @@ theorem not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVertexConnected 2)
   simp only [Walk.length_append, Walk.length_reverse] at hle1 hle2
   omega
 
-/-- Two longest cycles based at `x` in a `2`-vertex-connected graph cannot meet only at `x`. -/
-theorem not_inter_eq_singleton_of_longest_cycles
-    (hG : G.IsVertexConnected 2) {x : V} {c d : G.Walk x x} (hc : c.IsCycle) (hd : d.IsCycle)
+/-- If two longest cycles meet in a single vertex `x`, then `x` is a cut vertex. -/
+theorem isCutVertex_of_longest_cycles_inter_singleton {a b x : V}
+    {c : G.Walk a a} {d : G.Walk b b} (hc : c.IsCycle) (hd : d.IsCycle)
     (hmax : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ c.length)
-    (hmax' : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ d.length) :
-    ¬ ∀ z ∈ c.support, z ∈ d.support → z = x := by
+    (hmax' : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ d.length)
+    (hx : x ∈ c.support ∧ x ∈ d.support)
+    (hinter : ∀ z ∈ c.support, z ∈ d.support → z = x) :
+    G.IsCutVertex x := by
   classical
-  intro hinter
-  have hcx : ∃ y ∈ c.support, y ≠ x := by
-    obtain ⟨y, hy, hyx⟩ := hc.exists_mem_support_notMem (X := {x}) (by
-      have := hc.three_le_length
-      simpa using (by omega : 1 < c.length))
+  let c' : G.Walk x x := c.rotate x hx.1
+  let d' : G.Walk x x := d.rotate x hx.2
+  have hc' : c'.IsCycle := hc.rotate hx.1
+  have hd' : d'.IsCycle := hd.rotate hx.2
+  have hmax_c : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ c'.length :=
+    fun w e he ↦ by simpa [c', Walk.length_rotate] using hmax w e he
+  have hmax_d : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ d'.length :=
+    fun w e he ↦ by simpa [d', Walk.length_rotate] using hmax' w e he
+  have hinter' : ∀ z ∈ c'.support, z ∈ d'.support → z = x := fun z hzc hzd ↦
+    hinter z ((Walk.mem_support_rotate_iff c x hx.1).1 hzc)
+      ((Walk.mem_support_rotate_iff d x hx.2).1 hzd)
+  obtain ⟨y₀, hy₀, hy₀x⟩ : ∃ y ∈ c'.support, y ≠ x := by
+    obtain ⟨y, hy, hyx⟩ := hc'.exists_mem_support_notMem (X := {x}) (by
+      have := hc'.three_le_length
+      simpa using (by omega : 1 < c'.length))
     exact ⟨y, hy, by simpa using hyx⟩
-  have hdx : ∃ z ∈ d.support, z ≠ x := by
-    obtain ⟨z, hz, hzx⟩ := hd.exists_mem_support_notMem (X := {x}) (by
-      have := hd.three_le_length
-      simpa using (by omega : 1 < d.length))
+  obtain ⟨z₀, hz₀, hz₀x⟩ : ∃ z ∈ d'.support, z ≠ x := by
+    obtain ⟨z, hz, hzx⟩ := hd'.exists_mem_support_notMem (X := {x}) (by
+      have := hd'.three_le_length
+      simpa using (by omega : 1 < d'.length))
     exact ⟨z, hz, by simpa using hzx⟩
-  obtain ⟨y₀, hy₀, hy₀x⟩ := hcx
-  obtain ⟨z₀, hz₀, hz₀x⟩ := hdx
-  obtain ⟨q₀, hq₀⟩ := isVertexReachable_iff_exists_walk.1 (hG.isVertexReachable y₀ z₀)
-    (s := {x}) (by simp) (by simpa using hy₀x) (by simpa using hz₀x)
+  rw [isCutVertex_iff_exists_forall_walk_mem_support]
+  refine ⟨y₀, z₀, hy₀x, hz₀x,
+    ⟨(c'.takeUntil y₀ hy₀).reverse.append (d'.takeUntil z₀ hz₀)⟩, fun q₀ ↦ ?_⟩
+  by_contra hq₀
   obtain ⟨y, z, p, hp, ⟨hy, hyx⟩, ⟨hz, hzx⟩, hpx, hpc', hpd'⟩ :=
     exists_isPath_between_sets_avoiding
-      (A := {w | w ∈ c.support ∧ w ≠ x}) (B := {w | w ∈ d.support ∧ w ≠ x}) (X := {x})
-      ⟨y₀, ⟨hy₀, hy₀x⟩, z₀, ⟨hz₀, hz₀x⟩, q₀, hq₀⟩
-  have hpc : ∀ w ∈ p.support, w ∈ c.support → w = y := fun w hw hwc ↦
+      (A := {w | w ∈ c'.support ∧ w ≠ x}) (B := {w | w ∈ d'.support ∧ w ≠ x}) (X := {x})
+      ⟨y₀, ⟨hy₀, hy₀x⟩, z₀, ⟨hz₀, hz₀x⟩, q₀, fun w hw hwx ↦ hq₀ ((Set.mem_singleton_iff.1 hwx) ▸ hw)⟩
+  have hpc : ∀ w ∈ p.support, w ∈ c'.support → w = y := fun w hw hwc ↦
     hpc' w hw ⟨hwc, by simpa using hpx w hw⟩
-  have hpd : ∀ w ∈ p.support, w ∈ d.support → w = z := fun w hw hwd ↦
+  have hpd : ∀ w ∈ p.support, w ∈ d'.support → w = z := fun w hw hwd ↦
     hpd' w hw ⟨hwd, by simpa using hpx w hw⟩
-  -- Two pairs of paths from `x` to `z`: through `y` and `p`, and back along `d`.
-  let U₁ := (c.takeUntil y hy).append p
-  let U₂ := (d.dropUntil z hz).reverse
-  let W₁ := ((c.dropUntil y hy).reverse).append p
-  let W₂ := d.takeUntil z hz
+  -- Two pairs of paths from `x` to `z`: through `y` and `p`, and back along `d'`.
+  let U₁ := (c'.takeUntil y hy).append p
+  let U₂ := (d'.dropUntil z hz).reverse
+  let W₁ := ((c'.dropUntil y hy).reverse).append p
+  let W₂ := d'.takeUntil z hz
   have hU₁ : U₁.IsPath :=
-    (hc.isPath_takeUntil hy).append_of_inter hp fun w hw hwp ↦
-      hpc w hwp (Walk.support_takeUntil_subset_support c hy hw)
-  have hU₂ : U₂.IsPath := (Walk.isPath_reverse_iff _).2 (hd.isPath_dropUntil hz hzx.symm)
+    (hc'.isPath_takeUntil hy).append_of_inter hp fun w hw hwp ↦
+      hpc w hwp (Walk.support_takeUntil_subset_support c' hy hw)
+  have hU₂ : U₂.IsPath := (Walk.isPath_reverse_iff _).2 (hd'.isPath_dropUntil hz hzx.symm)
   have hW₁ : W₁.IsPath :=
-    ((Walk.isPath_reverse_iff _).2 (hc.isPath_dropUntil hy hyx.symm)).append_of_inter
+    ((Walk.isPath_reverse_iff _).2 (hc'.isPath_dropUntil hy hyx.symm)).append_of_inter
       hp fun w hw hwp ↦ by
         rw [Walk.support_reverse, List.mem_reverse] at hw
-        exact hpc w hwp (Walk.support_dropUntil_subset_support c hy hw)
-  have hW₂ : W₂.IsPath := hd.isPath_takeUntil hz
+        exact hpc w hwp (Walk.support_dropUntil_subset_support c' hy hw)
+  have hW₂ : W₂.IsPath := hd'.isPath_takeUntil hz
   have hintU : ∀ w ∈ U₁.support, w ∈ U₂.support → w = x ∨ w = z := by
     intro w hw1 hw2
     rw [Walk.mem_support_append_iff] at hw1
     rw [Walk.support_reverse, List.mem_reverse] at hw2
-    have hwd : w ∈ d.support := Walk.support_dropUntil_subset_support d hz hw2
+    have hwd : w ∈ d'.support := Walk.support_dropUntil_subset_support d' hz hw2
     rcases hw1 with hwc | hwp
-    · exact .inl (hinter w (Walk.support_takeUntil_subset_support c hy hwc) hwd)
+    · exact .inl (hinter' w (Walk.support_takeUntil_subset_support c' hy hwc) hwd)
     · exact .inr (hpd w hwp hwd)
   have hintW : ∀ w ∈ W₁.support, w ∈ W₂.support → w = x ∨ w = z := by
     intro w hw1 hw2
     rw [Walk.mem_support_append_iff] at hw1
-    have hwd : w ∈ d.support := Walk.support_takeUntil_subset_support d hz hw2
+    have hwd : w ∈ d'.support := Walk.support_takeUntil_subset_support d' hz hw2
     rcases hw1 with hwc | hwp
     · rw [Walk.support_reverse, List.mem_reverse] at hwc
-      exact .inl (hinter w (Walk.support_dropUntil_subset_support c hy hwc) hwd)
+      exact .inl (hinter' w (Walk.support_dropUntil_subset_support c' hy hwc) hwd)
     · exact .inr (hpd w hwp hwd)
   have hp1 : 0 < p.length :=
-    Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne fun h ↦ hyx (hinter y hy (h ▸ hz)))
+    Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne fun h ↦ hyx (hinter' y hy (h ▸ hz)))
   have hcycU : (U₁.append U₂.reverse).IsCycle := by
     refine hU₁.isCycle_append_reverse_of_internallyDisjoint hU₂
       (Walk.internallyDisjoint_def.2 hintU) ?_
     simp only [U₁, U₂, Walk.length_append, Walk.length_reverse]
-    have h1 : 0 < (c.takeUntil y hy).length :=
+    have h1 : 0 < (c'.takeUntil y hy).length :=
       Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyx.symm)
-    have h2 : 0 < (d.dropUntil z hz).length :=
+    have h2 : 0 < (d'.dropUntil z hz).length :=
       Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hzx)
     omega
   have hcycW : (W₁.append W₂.reverse).IsCycle := by
     refine hW₁.isCycle_append_reverse_of_internallyDisjoint hW₂
       (Walk.internallyDisjoint_def.2 hintW) ?_
     simp only [W₁, W₂, Walk.length_append, Walk.length_reverse]
-    have h1 : 0 < (c.dropUntil y hy).length :=
+    have h1 : 0 < (c'.dropUntil y hy).length :=
       Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyx)
-    have h2 : 0 < (d.takeUntil z hz).length :=
+    have h2 : 0 < (d'.takeUntil z hz).length :=
       Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hzx.symm)
     omega
-  have hleU := hmax _ _ hcycU
-  have hleW := hmax' _ _ hcycW
+  have hleU := hmax_c _ _ hcycU
+  have hleW := hmax_d _ _ hcycW
   simp only [U₁, U₂, W₁, W₂, Walk.length_append, Walk.length_reverse] at hleU hleW
-  have hcs := Walk.length_takeUntil_add_length_dropUntil c hy
-  have hds := Walk.length_takeUntil_add_length_dropUntil d hz
+  have hcs := Walk.length_takeUntil_add_length_dropUntil c' hy
+  have hds := Walk.length_takeUntil_add_length_dropUntil d' hz
   omega
 
 /-! ### Longest cycles meeting in two vertices -/
@@ -502,27 +502,24 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
   omega
 
 /-- **Two longest cycles meeting in exactly two vertices.** If two longest cycles meet exactly in
-two vertices `u` and `v`, then `{u, v}` separates the graph: there are vertices `x, y ∉ {u, v}`
-such that every walk from `x` to `y` passes through `u` or `v`. -/
-theorem exists_forall_walk_mem_of_longest_cycles_inter_two
+two vertices `u` and `v`, then `{u, v}` separates some pair of vertices. -/
+theorem exists_isSeparator_of_longest_cycles_inter_two
     {a b u v : V} {c : G.Walk a a} {d : G.Walk b b} (hc : c.IsCycle) (hd : d.IsCycle)
     (hmax : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ c.length)
     (hmax' : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ d.length)
     (hu : u ∈ c.support ∧ u ∈ d.support) (hv : v ∈ c.support ∧ v ∈ d.support) (huv : u ≠ v)
     (hinter : ∀ w ∈ c.support, w ∈ d.support → w = u ∨ w = v) :
-    ∃ x y : V, (x ≠ u ∧ x ≠ v) ∧ (y ≠ u ∧ y ≠ v) ∧
-      ∀ q : G.Walk x y, ∃ w ∈ q.support, w = u ∨ w = v := by
+    ∃ x y : V, G.IsSeparator x y {u, v} := by
   classical
   by_contra hcon
   push Not at hcon
   have hconn : ∀ x y : V, x ≠ u → x ≠ v → y ≠ u → y ≠ v →
       ∃ q : G.Walk x y, ∀ w ∈ q.support, w ∉ ({u, v} : Set V) := by
     intro x y hxu hxv hyu hyv
-    obtain ⟨q, hq⟩ := hcon x y ⟨hxu, hxv⟩ ⟨hyu, hyv⟩
-    exact ⟨q, fun w hw h ↦ by
-      have := hq w hw
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
-      tauto⟩
+    have hns := hcon x y
+    rw [isSeparator_iff] at hns
+    push Not at hns
+    exact hns (by simp [hxu, hxv]) (by simp [hyu, hyv])
   obtain ⟨P, Q, hP, hQ, hPQlen, hPc, hQc, _hPQc, hPQ⟩ := hc.exists_two_paths hu.1 hv.1 huv
   obtain ⟨R, S, hR, hS, hRSlen, hRd, hSd, _hRSd, hRS⟩ := hd.exists_two_paths hu.2 hv.2 huv
   have hcross : ∀ {X Y : G.Walk u v}, (∀ w ∈ X.support, w ∈ c.support) →
@@ -538,8 +535,9 @@ theorem exists_forall_walk_mem_of_longest_cycles_inter_two
     hPS hQR hQS (by rw [hPQlen]; exact hc.three_le_length) hPQlen (hRSlen.trans (by omega)) hmax
   have hL3 : 3 ≤ c.length := hc.three_le_length
   have harc : ∀ {X : G.Walk u v}, X.length = P.length → 2 ≤ X.length := fun hX ↦ by omega
-  obtain ⟨xP, hxP, hxPu, hxPv⟩ := hP.exists_mem_support_ne_ne_of_two_le_length (harc rfl)
-  obtain ⟨yR, hyR, hyRu, hyRv⟩ := hR.exists_mem_support_ne_ne_of_two_le_length (harc hPReq.symm)
+  obtain ⟨xP, hxP, hxPu, hxPv⟩ := hP.isTrail.exists_mem_support_ne_ne_of_two_le_length (harc rfl)
+  obtain ⟨yR, hyR, hyRu, hyRv⟩ :=
+    hR.isTrail.exists_mem_support_ne_ne_of_two_le_length (harc hPReq.symm)
   have hQlen : 1 ≤ Q.length := by omega
   have hSlen : 1 ≤ S.length := by omega
   have hL : P.length + Q.length = c.length := hPQlen
@@ -595,18 +593,16 @@ theorem three_le_card_inter_of_longest_cycles [Finite V] [DecidableEq V]
     have hxI : x ∈ I := by rw [hx]; exact mem_singleton_self x
     have hxc : x ∈ c.support := List.mem_toFinset.1 (mem_inter.1 hxI).1
     have hxd : x ∈ d.support := List.mem_toFinset.1 (mem_inter.1 hxI).2
-    refine not_inter_eq_singleton_of_longest_cycles h2conn (hc.rotate hxc) (hd.rotate hxd)
-      (fun w e he ↦ by simpa [Walk.length_rotate] using hmax w e he)
-      (fun w e he ↦ by simpa [Walk.length_rotate] using hmax' w e he) fun z hzc hzd ↦ ?_
-    have hzI : z ∈ I := mem_inter.2 ⟨List.mem_toFinset.2 (by simpa [Walk.mem_support_rotate_iff]
-      using hzc), List.mem_toFinset.2 (by simpa [Walk.mem_support_rotate_iff] using hzd)⟩
+    refine (isVertexConnected_two_iff.1 h2conn).2.2 x
+      (isCutVertex_of_longest_cycles_inter_singleton hc hd hmax hmax' ⟨hxc, hxd⟩ fun z hzc hzd ↦ ?_)
+    have hzI : z ∈ I := mem_inter.2 ⟨List.mem_toFinset.2 hzc, List.mem_toFinset.2 hzd⟩
     rw [hx, mem_singleton] at hzI
     exact hzI
   · obtain ⟨x, y, hxy, hI⟩ := Finset.card_eq_two.1 h2
     have hxI : x ∈ I := by rw [hI]; simp
     have hyI : y ∈ I := by rw [hI]; simp
-    obtain ⟨a, b, ⟨hax, hay⟩, ⟨hbx, hby⟩, hsep⟩ :=
-      exists_forall_walk_mem_of_longest_cycles_inter_two hc hd hmax hmax'
+    obtain ⟨a, b, hsep⟩ :=
+      exists_isSeparator_of_longest_cycles_inter_two hc hd hmax hmax'
         ⟨List.mem_toFinset.1 (mem_inter.1 hxI).1, List.mem_toFinset.1 (mem_inter.1 hxI).2⟩
         ⟨List.mem_toFinset.1 (mem_inter.1 hyI).1, List.mem_toFinset.1 (mem_inter.1 hyI).2⟩
         hxy fun w hwc hwd ↦ by
@@ -615,9 +611,8 @@ theorem three_le_card_inter_of_longest_cycles [Finite V] [DecidableEq V]
           simpa using hwI
     obtain ⟨q, hq⟩ := isVertexReachable_iff_exists_walk.1 (hG.isVertexReachable a b)
       (s := {x, y}) (by rw [Set.encard_pair hxy]; exact_mod_cast (by omega : 2 < 3))
-      (by simp [hax, hay])
-      (by simp [hbx, hby])
-    obtain ⟨w, hw, hwxy⟩ := hsep q
-    exact hq w hw (by simpa using hwxy)
+      hsep.left_notMem hsep.right_notMem
+    obtain ⟨w, hw, hwxy⟩ := hsep.exists_mem_support q
+    exact hq w hw hwxy
 
 end SimpleGraph

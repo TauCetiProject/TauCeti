@@ -31,6 +31,8 @@ import Mathlib.Data.Rat.Cast.Order
   `TauCeti.two_le_card_filter_eq_of_no_singleton_fiber`: if every element of a finset (or finite
   type) shares its value under a map with another element, every fiber over the image has at least
   two elements.
+* `Finset.card_cross_add_card_cross_of_partition`: the two opposite crosses of a `3 × 3`
+  grid of partitions together count each separator element once.
 * `TauCeti.two_mul_card_image_le_of_no_singleton_fiber`: a map with no singleton fiber has
   at most half as many image elements as domain elements.
 * `TauCeti.card_filter_eq_true_eq_card_filter_eq_false` and
@@ -453,3 +455,48 @@ theorem two_mul_card_image_le_of_no_singleton_fiber (h : ∀ a, ∃ b ≠ a, f b
     mul_card_image_le_card univ 2 (two_le_card_filter_eq_of_no_singleton_fiber h)
 
 end TauCeti
+
+namespace Finset
+
+/-- The two opposite crosses of a `3 × 3` grid of partitions together count each separator element
+exactly once. -/
+theorem card_cross_add_card_cross_of_partition {α : Type*} [DecidableEq α]
+    {X T_X X' Y T_Y Y' : Finset α}
+    (hXcov : ∀ w, w ∈ X ∨ w ∈ T_X ∨ w ∈ X')
+    (hX1 : Disjoint X T_X) (hX2 : Disjoint X X') (hX3 : Disjoint T_X X')
+    (hYcov : ∀ w, w ∈ Y ∨ w ∈ T_Y ∨ w ∈ Y')
+    (hY1 : Disjoint Y T_Y) (hY2 : Disjoint Y Y') (hY3 : Disjoint T_Y Y') :
+    #((T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)) + #((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) =
+      #T_X + #T_Y := by
+  have hd1 : Disjoint (T_X ∩ Y) (T_X ∩ T_Y) := hY1.mono inter_subset_right inter_subset_right
+  have hd2 : Disjoint ((T_X ∩ Y) ∪ (T_X ∩ T_Y)) (X ∩ T_Y) :=
+    hX1.symm.mono (union_subset inter_subset_left inter_subset_left) inter_subset_left
+  have hd3 : Disjoint (T_X ∩ Y') (T_X ∩ T_Y) := hY3.symm.mono inter_subset_right inter_subset_right
+  have hd4 : Disjoint ((T_X ∩ Y') ∪ (T_X ∩ T_Y)) (X' ∩ T_Y) :=
+    hX3.mono (union_subset inter_subset_left inter_subset_left) inter_subset_left
+  rw [card_union_of_disjoint hd2, card_union_of_disjoint hd1,
+    card_union_of_disjoint hd4, card_union_of_disjoint hd3]
+  have hTX : #(T_X ∩ Y) + #(T_X ∩ T_Y) + #(T_X ∩ Y') = #T_X := by
+    have hdisj : Disjoint ((T_X ∩ Y) ∪ (T_X ∩ T_Y)) (T_X ∩ Y') := by
+      refine disjoint_union_left.2 ⟨?_, ?_⟩
+      · exact hY2.mono inter_subset_right inter_subset_right
+      · exact hY3.mono inter_subset_right inter_subset_right
+    rw [← card_union_of_disjoint hd1, ← card_union_of_disjoint hdisj]
+    congr 1
+    ext w
+    simp only [mem_union, mem_inter]
+    rcases hYcov w with hw | hw | hw <;> tauto
+  have hTY : #(X ∩ T_Y) + #(T_X ∩ T_Y) + #(X' ∩ T_Y) = #T_Y := by
+    have hd5 : Disjoint (X ∩ T_Y) (T_X ∩ T_Y) := hX1.mono inter_subset_left inter_subset_left
+    have hdisj : Disjoint ((X ∩ T_Y) ∪ (T_X ∩ T_Y)) (X' ∩ T_Y) := by
+      refine disjoint_union_left.2 ⟨?_, ?_⟩
+      · exact hX2.mono inter_subset_left inter_subset_left
+      · exact hX3.mono inter_subset_left inter_subset_left
+    rw [← card_union_of_disjoint hd5, ← card_union_of_disjoint hdisj]
+    congr 1
+    ext w
+    simp only [mem_union, mem_inter]
+    rcases hXcov w with hw | hw | hw <;> tauto
+  omega
+
+end Finset

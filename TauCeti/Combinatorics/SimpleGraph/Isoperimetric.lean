@@ -60,9 +60,12 @@ whose isoperimetric constants are bounded away from `0` is a family of expanders
   `|∂S| ≤ Δ(G) |T|`.
 * `SimpleGraph.isoperimetricConstant_top`: `h(Kₙ) = ⌈n/2⌉` for `n ≥ 2`.
 * `SimpleGraph.isoperimetricConstant_cycleGraph`: `h(Cₙ) = 2/⌊n/2⌋` for `n ≥ 3`.
-* `SimpleGraph.exists_mem_vertexBoundary_of_walk`, `SimpleGraph.vertexBoundary_image_iso`,
-  `SimpleGraph.vertexBoundary_compl_union_subset`, `SimpleGraph.vertexBoundary_partition`, and
-  `SimpleGraph.vertexBoundary_inter_subset`: basic properties of the exterior vertex boundary.
+* `SimpleGraph.vertexBoundary_empty`, `SimpleGraph.vertexBoundary_univ`,
+  `SimpleGraph.vertexBoundary_singleton`, `SimpleGraph.vertexBoundary_mono`,
+  `SimpleGraph.disjoint_vertexBoundary`, `SimpleGraph.exists_mem_vertexBoundary_of_walk`,
+  `SimpleGraph.vertexBoundary_image_iso`, `SimpleGraph.vertexBoundary_compl_union_subset`,
+  `SimpleGraph.vertexBoundary_partition`, and `SimpleGraph.vertexBoundary_inter_subset`: basic
+  properties of the exterior vertex boundary.
 
 ## References
 
@@ -484,18 +487,44 @@ theorem isoperimetricConstant_spec (hV : 2 ≤ Fintype.card V) :
     G.card_edgeBoundary_compl, G.isoperimetricConstant_pos_iff_connected hV⟩
 
 
+end SimpleGraph
+
+namespace SimpleGraph
+
+variable {V : Type*} [DecidableEq V] (G : SimpleGraph V) [G.LocallyFinite]
+
 /-! ### The exterior vertex boundary -/
 
 /-- The exterior vertex boundary of a vertex set `S`: the vertices outside `S` adjacent to at
 least one vertex of `S`. -/
 def vertexBoundary (S : Finset V) : Finset V :=
-  univ.filter fun w ↦ w ∉ S ∧ ∃ x ∈ S, G.Adj x w
+  (S.biUnion fun v ↦ G.neighborFinset v) \ S
 
 variable {G} in
 @[simp]
 theorem mem_vertexBoundary {S : Finset V} {w : V} :
     w ∈ G.vertexBoundary S ↔ w ∉ S ∧ ∃ x ∈ S, G.Adj x w := by
+  simp [vertexBoundary, and_comm]
+
+@[simp]
+theorem vertexBoundary_empty : G.vertexBoundary ∅ = ∅ := by
   simp [vertexBoundary]
+
+@[simp]
+theorem vertexBoundary_singleton (v : V) : G.vertexBoundary {v} = G.neighborFinset v := by
+  ext w
+  simp only [mem_vertexBoundary, mem_singleton, exists_eq_left, mem_neighborFinset]
+  exact ⟨And.right, fun h ↦ ⟨h.ne', h⟩⟩
+
+variable {G} in
+theorem vertexBoundary_mono {H : SimpleGraph V} [H.LocallyFinite] (h : G ≤ H) (S : Finset V) :
+    G.vertexBoundary S ⊆ H.vertexBoundary S := by
+  intro w hw
+  obtain ⟨hwS, x, hxS, hxw⟩ := mem_vertexBoundary.1 hw
+  exact mem_vertexBoundary.2 ⟨hwS, x, hxS, h hxw⟩
+
+theorem disjoint_vertexBoundary (S : Finset V) : Disjoint S (G.vertexBoundary S) :=
+  Finset.disjoint_left.2 fun _ hw hwb ↦ (mem_vertexBoundary.1 hwb).1 hw
 
 variable {G} in
 /-- Any walk starting in `S` and ending outside `S` visits the exterior vertex boundary of
@@ -508,8 +537,8 @@ theorem exists_mem_vertexBoundary_of_walk {S : Finset V} {a b : V} (p : G.Walk a
 
 variable {G} in
 /-- Graph isomorphisms commute with taking the exterior vertex boundary. -/
-theorem vertexBoundary_image_iso {W : Type*} [Fintype W] [DecidableEq W] {H : SimpleGraph W}
-    [DecidableRel H.Adj] (φ : G ≃g H) (S : Finset V) :
+theorem vertexBoundary_image_iso {W : Type*} [DecidableEq W] {H : SimpleGraph W}
+    [H.LocallyFinite] (φ : G ≃g H) (S : Finset V) :
     H.vertexBoundary (S.image φ) = (G.vertexBoundary S).image φ := by
   ext w
   simp only [mem_vertexBoundary, mem_image]
@@ -520,6 +549,36 @@ theorem vertexBoundary_image_iso {W : Type*} [Fintype W] [DecidableEq W] {H : Si
     exact φ.map_adj_iff.1 (by simpa using hax)
   · rintro ⟨y, ⟨hy, a, ha, hay⟩, rfl⟩
     refine ⟨fun ⟨b, hb, hby⟩ ↦ hy (φ.injective hby ▸ hb), φ a, ⟨a, ha, rfl⟩, φ.map_adj_iff.2 hay⟩
+
+/-- For two three-part partitions `X ∪ T_X ∪ X'` and `Y ∪ T_Y ∪ Y'` with no edges from `X` to
+`X'` or from `Y` to `Y'`, the exterior vertex boundary of `X ∩ Y` lies in the cross
+`(T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)`. -/
+theorem vertexBoundary_inter_subset {X T_X X' Y T_Y Y' : Finset V}
+    (hX : ∀ w, w ∈ X ∨ w ∈ T_X ∨ w ∈ X') (hY : ∀ w, w ∈ Y ∨ w ∈ T_Y ∨ w ∈ Y')
+    (hXX' : ∀ a ∈ X, ∀ b ∈ X', ¬G.Adj a b) (hYY' : ∀ a ∈ Y, ∀ b ∈ Y', ¬G.Adj a b) :
+    G.vertexBoundary (X ∩ Y) ⊆ (T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y) := by
+  intro w hw
+  obtain ⟨hwXY, a, ha, haw⟩ := mem_vertexBoundary.1 hw
+  obtain ⟨haX, haY⟩ := mem_inter.1 ha
+  rcases hX w with hwX | hwTX | hwX'
+  · rcases hY w with hwY | hwTY | hwY'
+    · exact (hwXY (mem_inter.2 ⟨hwX, hwY⟩)).elim
+    · exact mem_union_right _ (mem_inter.2 ⟨hwX, hwTY⟩)
+    · exact (hYY' a haY w hwY' haw).elim
+  · rcases hY w with hwY | hwTY | hwY'
+    · exact mem_union_left _ (mem_union_left _ (mem_inter.2 ⟨hwTX, hwY⟩))
+    · exact mem_union_left _ (mem_union_right _ (mem_inter.2 ⟨hwTX, hwTY⟩))
+    · exact (hYY' a haY w hwY' haw).elim
+  · exact (hXX' a haX w hwX' haw).elim
+
+section Fintype
+
+variable [Fintype V]
+
+@[simp]
+theorem vertexBoundary_univ : G.vertexBoundary univ = ∅ := by
+  ext w
+  simp
 
 /-- The exterior vertex boundary of the far side `(S ∪ G.vertexBoundary S)ᶜ` lies inside
 `G.vertexBoundary S`. -/
@@ -543,7 +602,7 @@ theorem vertexBoundary_partition (S : Finset V) :
       Disjoint S (G.vertexBoundary S) ∧ Disjoint S (S ∪ G.vertexBoundary S)ᶜ ∧
       Disjoint (G.vertexBoundary S) (S ∪ G.vertexBoundary S)ᶜ ∧
       (∀ a ∈ S, ∀ b ∈ (S ∪ G.vertexBoundary S)ᶜ, ¬G.Adj a b) := by
-  refine ⟨fun w ↦ ?_, Finset.disjoint_left.2 fun w hw hwb ↦ (mem_vertexBoundary.1 hwb).1 hw,
+  refine ⟨fun w ↦ ?_, G.disjoint_vertexBoundary S,
     Finset.disjoint_left.2 fun w hw hwc ↦ mem_compl.1 hwc (mem_union_left _ hw),
     Finset.disjoint_left.2 fun w hw hwc ↦ mem_compl.1 hwc (mem_union_right _ hw),
     fun a ha b hb hab ↦ ?_⟩
@@ -555,25 +614,6 @@ theorem vertexBoundary_partition (S : Finset V) :
   · have hbS : b ∉ S := fun h ↦ mem_compl.1 hb (mem_union_left _ h)
     exact mem_compl.1 hb (mem_union_right _ (mem_vertexBoundary.2 ⟨hbS, a, ha, hab⟩))
 
-/-- For two three-part partitions `X ∪ T_X ∪ X'` and `Y ∪ T_Y ∪ Y'` with no edges from `X` to
-`X'` or from `Y` to `Y'`, the exterior vertex boundary of `X ∩ Y` lies in the cross
-`(T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)`. -/
-theorem vertexBoundary_inter_subset {X T_X X' Y T_Y Y' : Finset V}
-    (hX : ∀ w, w ∈ X ∨ w ∈ T_X ∨ w ∈ X') (hY : ∀ w, w ∈ Y ∨ w ∈ T_Y ∨ w ∈ Y')
-    (hXX' : ∀ a ∈ X, ∀ b ∈ X', ¬G.Adj a b) (hYY' : ∀ a ∈ Y, ∀ b ∈ Y', ¬G.Adj a b) :
-    G.vertexBoundary (X ∩ Y) ⊆ (T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y) := by
-  intro w hw
-  obtain ⟨hwXY, a, ha, haw⟩ := mem_vertexBoundary.1 hw
-  obtain ⟨haX, haY⟩ := mem_inter.1 ha
-  rcases hX w with hwX | hwTX | hwX'
-  · rcases hY w with hwY | hwTY | hwY'
-    · exact (hwXY (mem_inter.2 ⟨hwX, hwY⟩)).elim
-    · exact mem_union_right _ (mem_inter.2 ⟨hwX, hwTY⟩)
-    · exact (hYY' a haY w hwY' haw).elim
-  · rcases hY w with hwY | hwTY | hwY'
-    · exact mem_union_left _ (mem_union_left _ (mem_inter.2 ⟨hwTX, hwY⟩))
-    · exact mem_union_left _ (mem_union_right _ (mem_inter.2 ⟨hwTX, hwTY⟩))
-    · exact (hYY' a haY w hwY' haw).elim
-  · exact (hXX' a haX w hwX' haw).elim
+end Fintype
 
 end SimpleGraph

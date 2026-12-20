@@ -135,7 +135,7 @@ theorem exists_iso_cycleGraph {V : Type*} [Finite V] {G : SimpleGraph V} [G.Loca
 
 /-- A connected `2`-regular graph on a finite vertex type is Hamiltonian. -/
 theorem isHamiltonian_of_isRegularOfDegree_two {V : Type*} {G : SimpleGraph V}
-    [Fintype V] [DecidableEq V] [DecidableRel G.Adj] (hG : G.Connected)
+    [Fintype V] [DecidableEq V] [G.LocallyFinite] (hG : G.Connected)
     (h2 : G.IsRegularOfDegree 2) : G.IsHamiltonian := by
   classical
   obtain ⟨n, ⟨e⟩⟩ := exists_iso_cycleGraph hG h2
@@ -144,8 +144,10 @@ theorem isHamiltonian_of_isRegularOfDegree_two {V : Type*} {G : SimpleGraph V}
     exact (Fintype.card_congr e.toEquiv).symm
   have h3 : 3 ≤ Fintype.card V := by
     obtain ⟨v⟩ := hG.nonempty
-    have := h2 v
-    have := G.degree_lt_card_verts v
+    have hdeg := h2 v
+    have hlt : G.degree v < Fintype.card V := by
+      rw [← card_neighborFinset_eq_degree]
+      exact Finset.card_lt_univ_of_notMem (G.notMem_neighborFinset_self v)
     omega
   subst hn
   exact (isHamiltonian_iff_cycleGraph_isContained h3).2 e.isContained'

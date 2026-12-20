@@ -45,7 +45,8 @@ theorem exists_isCycle_three_mul_card_le_length_sq [Fintype V] (hG : G.Connected
   have : Nonempty V := Fintype.card_pos_iff.1 (by omega)
   obtain ⟨d, hd⟩ := hvt.exists_isRegularOfDegree
   obtain ⟨v₀⟩ := ‹Nonempty V›
-  have h2d : 2 ≤ d := hd v₀ ▸ hvt.two_le_degree hG hV v₀
+  have h2d : 2 ≤ d := hd v₀ ▸ hvt.two_le_degree hG
+    (by rw [ENat.card_eq_coe_fintype_card]; exact_mod_cast hV) v₀
   by_cases hd2 : d = 2
   · subst hd2
     have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.1 (by omega)

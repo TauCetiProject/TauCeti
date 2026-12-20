@@ -47,8 +47,9 @@ This file collects general facts about paths and cycles in a simple graph, compl
   `SimpleGraph.Walk.IsCycle.exists_mem_support_notMem`, and
   `SimpleGraph.Walk.IsCycle.exists_two_paths`: basic cardinality, avoidance, and two-arc
   decomposition lemmas for cycles.
+* `SimpleGraph.Walk.IsTrail.exists_mem_support_ne_ne_of_two_le_length`: a trail of length at
+  least two has an internal vertex.
 * `SimpleGraph.Walk.IsPath.append_of_inter`,
-  `SimpleGraph.Walk.IsPath.exists_mem_support_ne_ne_of_two_le_length`,
   `SimpleGraph.Walk.IsPath.isCycle_append_reverse_of_internallyDisjoint`,
   `SimpleGraph.Walk.IsPath.start_notMem_support_dropUntil`, and
   `SimpleGraph.Walk.IsPath.mem_support_of_adj_start`: path concatenation, interior vertex,
@@ -507,24 +508,24 @@ theorem IsPath.append_of_inter {a b c : V} {p : G.Walk a b} {q : G.Walk b c}
   subst this
   exact hq.start_notMem_tail_support hw'
 
-/-- A path of length at least two has an internal vertex. -/
-theorem IsPath.exists_mem_support_ne_ne_of_two_le_length {u v : V} {P : G.Walk u v} (hP : P.IsPath)
-    (h : 2 ≤ P.length) : ∃ x ∈ P.support, x ≠ u ∧ x ≠ v := by
+/-- A trail of length at least two has an internal vertex. -/
+theorem IsTrail.exists_mem_support_ne_ne_of_two_le_length {u v : V} {P : G.Walk u v}
+    (hP : P.IsTrail) (h : 2 ≤ P.length) : ∃ x ∈ P.support, x ≠ u ∧ x ≠ v := by
   cases P with
   | nil => simp at h
-  | cons hadj q =>
-    refine ⟨(cons hadj q).snd, by simp, ?_, ?_⟩
-    · simp [hadj.ne.symm]
-    · intro hsnd
-      simp only [snd_cons] at hsnd
-      subst hsnd
-      have hq : q.IsPath := hP.of_cons
-      have hnil : q = Walk.nil := by
-        by_contra hne
-        have hnil : ¬q.Nil := fun hn ↦ hne hn.eq_nil
-        exact hq.start_notMem_tail_support (q.end_mem_tail_support hnil)
-      subst hnil
-      simp [length_cons] at h
+  | cons h₁ q =>
+    cases q with
+    | nil => simp at h
+    | cons h₂ r =>
+      rename_i x y
+      by_cases hxv : x = v
+      · subst hxv
+        refine ⟨y, by simp, ?_, h₂.ne'⟩
+        rintro rfl
+        have hnd := hP.edges_nodup
+        simp only [edges_cons, List.nodup_cons] at hnd
+        exact hnd.1 (by simp [Sym2.eq_swap])
+      · exact ⟨x, by simp, h₁.ne', hxv⟩
 
 /-- Two internally disjoint paths from `u` to `v` of total length at least three form a cycle. -/
 theorem IsPath.isCycle_append_reverse_of_internallyDisjoint {u v : V} {P Q : G.Walk u v}
@@ -534,7 +535,7 @@ theorem IsPath.isCycle_append_reverse_of_internallyDisjoint {u v : V} {P Q : G.W
   refine hint.isCycle_append_reverse hP hQ ?_
   rintro rfl
   by_cases h2 : 2 ≤ P.length
-  · obtain ⟨x, hx, hxu, hxv⟩ := hP.exists_mem_support_ne_ne_of_two_le_length h2
+  · obtain ⟨x, hx, hxu, hxv⟩ := hP.isTrail.exists_mem_support_ne_ne_of_two_le_length h2
     exact (internallyDisjoint_def.1 hint x hx hx).elim hxu hxv
   · omega
 

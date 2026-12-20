@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Transitive
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.LongestCycle
 import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
+import TauCeti.Data.Finset.Card
 
 /-!
 # Connectivity of vertex-transitive graphs
@@ -24,8 +25,8 @@ and Watkins (1970), following Godsil and Royle, Sections 3.3–3.4.
   vertex.
 * `SimpleGraph.IsVertexTransitive.isVertexConnected_two`: a connected finite vertex-transitive
   graph on at least three vertices is `2`-vertex-connected.
-* `SimpleGraph.IsVertexTransitive.two_le_degree`: a connected finite vertex-transitive graph on
-  at least three vertices has minimum degree at least two.
+* `SimpleGraph.IsVertexTransitive.two_le_degree`: a connected vertex-transitive graph on at
+  least three vertices has degree at least two at every vertex of finite degree.
 * `SimpleGraph.IsVertexTransitive.isVertexConnected_three`: a connected finite vertex-transitive
   graph of degree at least three is `3`-vertex-connected.
 
@@ -51,34 +52,70 @@ variable {V : Type*} {G : SimpleGraph V}
 theorem IsVertexTransitive.not_isCutVertex [Finite V] (hvt : G.IsVertexTransitive) (w : V) :
     ¬G.IsCutVertex w := by
   have : Nonempty V := ⟨w⟩
-  obtain ⟨u, v, p, hp, hmax⟩ := exists_isPath_forall_length_le (G := G)
+  obtain ⟨u, v, p, hp, hmax⟩ := Walk.exists_isPath_forall_isPath_length_le_length G
   obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.1 hvt u w
   rw [← hφ]
   exact fun hw ↦ not_isCutVertex_of_forall_length_le (p := p) hp hmax (φ.isCutVertex_iff.1 hw)
 
 /-- A connected finite vertex-transitive graph on at least three vertices is
 `2`-vertex-connected. -/
-theorem IsVertexTransitive.isVertexConnected_two [Fintype V] (hvt : G.IsVertexTransitive)
-    (hG : G.Connected) (hV : 3 ≤ Fintype.card V) : G.IsVertexConnected 2 := by
-  rw [isVertexConnected_two_iff]
-  refine ⟨?_, hG, hvt.not_isCutVertex⟩
-  rw [ENat.card_eq_coe_fintype_card]
-  exact_mod_cast hV
+theorem IsVertexTransitive.isVertexConnected_two [Finite V] (hvt : G.IsVertexTransitive)
+    (hG : G.Connected) (hV : 3 ≤ ENat.card V) : G.IsVertexConnected 2 :=
+  isVertexConnected_two_iff.2 ⟨hV, hG, hvt.not_isCutVertex⟩
 
-/-- A connected finite vertex-transitive graph on at least three vertices has minimum degree at
-least two. -/
-theorem IsVertexTransitive.two_le_degree [Fintype V] [G.LocallyFinite]
-    (hvt : G.IsVertexTransitive) (hG : G.Connected) (hV : 3 ≤ Fintype.card V) (v : V) :
-    2 ≤ G.degree v := by
-  have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.1 (by omega)
-  have h : (2 : ℕ∞) ≤ G.degree v := (hvt.isVertexConnected_two hG hV).isEdgeConnected.le_degree
-  exact_mod_cast h
+/-- A connected vertex-transitive graph on at least three vertices has degree at least two at
+every vertex of finite degree. -/
+theorem IsVertexTransitive.two_le_degree (hvt : G.IsVertexTransitive) (hG : G.Connected)
+    (hV : 3 ≤ ENat.card V) (v : V) [Fintype (G.neighborSet v)] : 2 ≤ G.degree v := by
+  by_contra hlt
+  push Not at hlt
+  have hnt : Nontrivial V := by
+    by_contra hsub
+    rw [not_nontrivial_iff_subsingleton] at hsub
+    exact absurd (hV.trans ((ENat.card_le_one_iff_subsingleton V).2 hsub)) (by decide)
+  have hpos : 0 < G.degree v := by
+    obtain ⟨w, hw⟩ := exists_ne v
+    obtain ⟨p⟩ := hG.preconnected v w
+    cases p with
+    | nil => exact (hw rfl).elim
+    | @cons _ u _ hadj _ =>
+      rw [← card_neighborFinset_eq_degree]
+      exact Finset.card_pos.2 ⟨u, (mem_neighborFinset G v u).2 hadj⟩
+  have hdeg1 : G.degree v = 1 := by omega
+  rw [← card_neighborFinset_eq_degree] at hdeg1
+  obtain ⟨w, hw⟩ := Finset.card_eq_one.1 hdeg1
+  have hvw : G.Adj v w := (mem_neighborFinset G v w).1 (hw ▸ mem_singleton_self w)
+  have hv_uniq : ∀ u, G.Adj v u → u = w := fun u hu ↦
+    mem_singleton.1 (hw ▸ (mem_neighborFinset G v u).2 hu)
+  obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.1 hvt v w
+  have hφw : φ.symm w = v := by rw [← hφ, φ.symm_apply_apply]
+  have hw_uniq : ∀ u, G.Adj w u → u = v := fun u hu ↦ by
+    have h1 : G.Adj v (φ.symm u) := hφw ▸ φ.symm.map_adj_iff.2 hu
+    have h2 : G.Adj (φ.symm w) (φ.symm v) := φ.symm.map_adj_iff.2 hvw.symm
+    rw [hφw] at h2
+    exact φ.symm.injective ((hv_uniq _ h1).trans (hv_uniq _ h2).symm)
+  -- Every vertex reachable from `v` lies in `{v, w}`, contradicting `3 ≤ ENat.card V`.
+  have hsub : ∀ x : V, x = v ∨ x = w := fun x ↦ by
+    obtain ⟨p⟩ := hG.preconnected v x
+    have hwalk : ∀ {a b : V}, G.Walk a b → (a = v ∨ a = w) → (b = v ∨ b = w) := by
+      intro a b q
+      induction q with
+      | nil => exact id
+      | cons hadj _ ih =>
+        rintro (rfl | rfl)
+        · exact ih (.inr (hv_uniq _ hadj))
+        · exact ih (.inl (hw_uniq _ hadj))
+    exact hwalk p (.inl rfl)
+  have hle : ENat.card V ≤ ({v, w} : Set V).encard := by
+    rw [← Set.encard_univ]
+    exact Set.encard_le_encard fun x _ ↦ by simpa using hsub x
+  exact absurd (hV.trans (hle.trans_eq (Set.encard_pair hvw.ne))) (by decide)
 
 /-! ### Three-connectivity for degree at least three -/
 
 section ThreeConnected
 
-private lemma two_le_card_vertexBoundary [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+private lemma two_le_card_vertexBoundary [Fintype V] [DecidableEq V] [G.LocallyFinite]
     (hvt : G.IsVertexTransitive) (hG : G.Connected) {S : Finset V} (hS : S.Nonempty)
     (hS' : (S ∪ G.vertexBoundary S)ᶜ.Nonempty) : 2 ≤ #(G.vertexBoundary S) := by
   by_contra hlt
@@ -109,11 +146,11 @@ private lemma two_le_card_vertexBoundary [Fintype V] [DecidableEq V] [DecidableR
 /-- A *fragment* of `G` (Godsil–Royle, Section 3.4) is a nonempty set `S` whose exterior vertex
 boundary has at most two vertices and does not exhaust the rest of the graph, so that removing
 `G.vertexBoundary S` separates `S` from some vertex. An *atom* is a fragment of minimum size. -/
-private def IsFragment [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+private def IsFragment [Fintype V] [DecidableEq V] (G : SimpleGraph V) [G.LocallyFinite]
     (S : Finset V) : Prop :=
   S.Nonempty ∧ #(G.vertexBoundary S) ≤ 2 ∧ (S ∪ G.vertexBoundary S)ᶜ.Nonempty
 
-private lemma isFragment_compl [Fintype V] [DecidableEq V] [DecidableRel G.Adj] {S : Finset V}
+private lemma isFragment_compl [Fintype V] [DecidableEq V] [G.LocallyFinite] {S : Finset V}
     (hS : IsFragment G S) :
     IsFragment G (S ∪ G.vertexBoundary S)ᶜ := by
   refine ⟨hS.2.2, (card_le_card (G.vertexBoundary_compl_union_subset S)).trans hS.2.1, ?_⟩
@@ -123,7 +160,7 @@ private lemma isFragment_compl [Fintype V] [DecidableEq V] [DecidableRel G.Adj] 
   · exact mem_compl.1 h1 (mem_union_left _ ha)
   · exact (mem_vertexBoundary.1 (G.vertexBoundary_compl_union_subset S h2)).1 ha
 
-private lemma isFragment_image_iso [Fintype V] [DecidableEq V] [DecidableRel G.Adj] (φ : G ≃g G)
+private lemma isFragment_image_iso [Fintype V] [DecidableEq V] [G.LocallyFinite] (φ : G ≃g G)
     {S : Finset V} (hS : IsFragment G S) :
     IsFragment G (S.image φ) := by
   refine ⟨hS.1.image φ, ?_, ?_⟩
@@ -135,54 +172,15 @@ private lemma isFragment_image_iso [Fintype V] [DecidableEq V] [DecidableRel G.A
     obtain ⟨c, hc, hcb⟩ := h
     exact mem_compl.1 hb (φ.injective hcb ▸ hc)
 
-/-- The two opposite crosses of a `3 × 3` grid of partitions together count each separator vertex
-exactly once. -/
-private lemma card_grid_sum [DecidableEq V] {X T_X X' Y T_Y Y' : Finset V}
-    (hXcov : ∀ w, w ∈ X ∨ w ∈ T_X ∨ w ∈ X')
-    (hX1 : Disjoint X T_X) (hX2 : Disjoint X X') (hX3 : Disjoint T_X X')
-    (hYcov : ∀ w, w ∈ Y ∨ w ∈ T_Y ∨ w ∈ Y')
-    (hY1 : Disjoint Y T_Y) (hY2 : Disjoint Y Y') (hY3 : Disjoint T_Y Y') :
-    #((T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)) + #((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) =
-      #T_X + #T_Y := by
-  have hd1 : Disjoint (T_X ∩ Y) (T_X ∩ T_Y) := hY1.mono inter_subset_right inter_subset_right
-  have hd2 : Disjoint ((T_X ∩ Y) ∪ (T_X ∩ T_Y)) (X ∩ T_Y) :=
-    hX1.symm.mono (union_subset inter_subset_left inter_subset_left) inter_subset_left
-  have hd3 : Disjoint (T_X ∩ Y') (T_X ∩ T_Y) := hY3.symm.mono inter_subset_right inter_subset_right
-  have hd4 : Disjoint ((T_X ∩ Y') ∪ (T_X ∩ T_Y)) (X' ∩ T_Y) :=
-    hX3.mono (union_subset inter_subset_left inter_subset_left) inter_subset_left
-  rw [card_union_of_disjoint hd2, card_union_of_disjoint hd1,
-    card_union_of_disjoint hd4, card_union_of_disjoint hd3]
-  have hTX : #(T_X ∩ Y) + #(T_X ∩ T_Y) + #(T_X ∩ Y') = #T_X := by
-    have hdisj : Disjoint ((T_X ∩ Y) ∪ (T_X ∩ T_Y)) (T_X ∩ Y') := by
-      refine disjoint_union_left.2 ⟨?_, ?_⟩
-      · exact hY2.mono inter_subset_right inter_subset_right
-      · exact hY3.mono inter_subset_right inter_subset_right
-    rw [← card_union_of_disjoint hd1, ← card_union_of_disjoint hdisj]
-    congr 1
-    ext w
-    simp only [mem_union, mem_inter]
-    rcases hYcov w with hw | hw | hw <;> tauto
-  have hTY : #(X ∩ T_Y) + #(T_X ∩ T_Y) + #(X' ∩ T_Y) = #T_Y := by
-    have hd5 : Disjoint (X ∩ T_Y) (T_X ∩ T_Y) := hX1.mono inter_subset_left inter_subset_left
-    have hdisj : Disjoint ((X ∩ T_Y) ∪ (T_X ∩ T_Y)) (X' ∩ T_Y) := by
-      refine disjoint_union_left.2 ⟨?_, ?_⟩
-      · exact hX2.mono inter_subset_left inter_subset_left
-      · exact hX3.mono inter_subset_left inter_subset_left
-    rw [← card_union_of_disjoint hd5, ← card_union_of_disjoint hdisj]
-    congr 1
-    ext w
-    simp only [mem_union, mem_inter]
-    rcases hXcov w with hw | hw | hw <;> tauto
-  omega
-
-private lemma exists_isFragment_of_forall_walk_mem [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
-    {u v x y : V} (hxu : x ≠ u) (hxv : x ≠ v) (hyu : y ≠ u) (hyv : y ≠ v)
-    (hcut : ∀ p : G.Walk x y, ∃ w ∈ p.support, w ≠ u → w = v) :
+private lemma exists_isFragment_of_isSeparator [Fintype V] [DecidableEq V] [G.LocallyFinite]
+    {u v x y : V} (hsep : G.IsSeparator x y {u, v}) :
     ∃ S : Finset V, IsFragment G S := by
   classical
+  have hx : x ≠ u ∧ x ≠ v := by simpa [not_or] using hsep.left_notMem
+  have hy : y ≠ u ∧ y ≠ v := by simpa [not_or] using hsep.right_notMem
   let S₀ : Finset V := univ.filter fun z ↦
     z ≠ u ∧ z ≠ v ∧ ∃ p : G.Walk x z, ∀ w ∈ p.support, w ≠ u ∧ w ≠ v
-  have hxS₀ : x ∈ S₀ := mem_filter.2 ⟨mem_univ x, hxu, hxv, Walk.nil, by simp [hxu, hxv]⟩
+  have hxS₀ : x ∈ S₀ := mem_filter.2 ⟨mem_univ x, hx.1, hx.2, Walk.nil, by simp [hx.1, hx.2]⟩
   have hsub : G.vertexBoundary S₀ ⊆ {u, v} := by
     intro w hw
     obtain ⟨hwS, z, hz, hzw⟩ := mem_vertexBoundary.1 hw
@@ -195,14 +193,16 @@ private lemma exists_isFragment_of_forall_walk_mem [Fintype V] [DecidableEq V] [
     · exact hp t ht
     · exact hwuv
   have hyS₀ : y ∉ S₀ := by
-    intro hy
-    obtain ⟨-, -, -, p, hp⟩ := mem_filter.1 hy
-    obtain ⟨w, hw, hwuv⟩ := hcut p
-    exact (hp w hw).2 (hwuv (hp w hw).1)
+    intro hy'
+    obtain ⟨-, -, -, p, hp⟩ := mem_filter.1 hy'
+    obtain ⟨w, hw, hwuv⟩ := hsep.exists_mem_support p
+    rcases hwuv with rfl | rfl
+    · exact (hp w hw).1 rfl
+    · exact (hp w hw).2 rfl
   have hyB₀ : y ∉ G.vertexBoundary S₀ := fun h ↦ by
     have := hsub h
     simp only [mem_insert, mem_singleton] at this
-    exact this.elim hyu hyv
+    exact this.elim hy.1 hy.2
   exact ⟨S₀, ⟨x, hxS₀⟩, (card_le_card hsub).trans ((card_insert_le _ _).trans (by simp)),
     ⟨y, mem_compl.2 fun h ↦ (mem_union.1 h).elim hyS₀ hyB₀⟩⟩
 
@@ -211,7 +211,7 @@ private lemma exists_isFragment_of_forall_walk_mem [Fintype V] [DecidableEq V] [
 most two. If the corner `X ∩ Y` is nonempty with boundary of size at least three, then the
 opposite corner `X' ∩ Y'` is empty and its cross `(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` has at
 most one vertex. -/
-private lemma opposite_corner_eq_empty [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+private lemma opposite_corner_eq_empty [Finite V] [DecidableEq V] [G.LocallyFinite]
     (hvt : G.IsVertexTransitive) (hG : G.Connected) {X T_X X' Y T_Y Y' : Finset V}
     (hXcov : ∀ w, w ∈ X ∨ w ∈ T_X ∨ w ∈ X')
     (hX1 : Disjoint X T_X) (hX2 : Disjoint X X') (hX3 : Disjoint T_X X')
@@ -222,9 +222,10 @@ private lemma opposite_corner_eq_empty [Fintype V] [DecidableEq V] [DecidableRel
     (hTX : #T_X ≤ 2) (hTY : #T_Y ≤ 2) (hXYne : (X ∩ Y).Nonempty)
     (hXY : 3 ≤ #(G.vertexBoundary (X ∩ Y))) :
     X' ∩ Y' = ∅ ∧ #((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) ≤ 1 := by
+  have : Fintype V := Fintype.ofFinite V
   -- Grid count: the two crosses together have `#T_X + #T_Y ≤ 4` vertices, and the first one
   -- contains the boundary of `X ∩ Y`, so the opposite cross has at most one vertex.
-  have hgrid := card_grid_sum hXcov hX1 hX2 hX3 hYcov hY1 hY2 hY3
+  have hgrid := Finset.card_cross_add_card_cross_of_partition hXcov hX1 hX2 hX3 hYcov hY1 hY2 hY3
   have hsub1 := G.vertexBoundary_inter_subset hXcov hYcov hXX' hYY'
   have hsub2 : G.vertexBoundary (X' ∩ Y') ⊆ (T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y) :=
     G.vertexBoundary_inter_subset (fun w ↦ by rcases hXcov w with h | h | h <;> tauto)
@@ -251,7 +252,7 @@ private lemma opposite_corner_eq_empty [Fintype V] [DecidableEq V] [DecidableRel
 
 /-- **Distinct atoms are disjoint** (Godsil–Royle, Lemma 3.4.2): two distinct atoms of a
 connected vertex-transitive graph do not meet. -/
-private lemma disjoint_of_isAtom [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+private lemma disjoint_of_isAtom [Fintype V] [DecidableEq V] [G.LocallyFinite]
     (hvt : G.IsVertexTransitive) (hG : G.Connected) {A B : Finset V} (hA : IsFragment G A)
     (hmin : ∀ S, IsFragment G S → #A ≤ #S) (hB : IsFragment G B) (hBcard : #B = #A)
     (hBA : B ≠ A) : Disjoint A B := by
@@ -324,7 +325,7 @@ private lemma disjoint_of_isAtom [Fintype V] [DecidableEq V] [DecidableRel G.Adj
 /-- **An atom misses the far side of another** (Godsil–Royle, Lemma 3.4.3): if a disjoint atom
 `B` meets the boundary of an atom `A` with `2 ≤ #A`, then `B` misses the far side
 `(A ∪ G.vertexBoundary A)ᶜ`. -/
-private lemma compl_inter_atom_eq_empty [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+private lemma compl_inter_atom_eq_empty [Fintype V] [DecidableEq V] [G.LocallyFinite]
     (hvt : G.IsVertexTransitive) (hG : G.Connected) {A B : Finset V} (hA : IsFragment G A)
     (hmin : ∀ S, IsFragment G S → #A ≤ #S) (hA2 : 2 ≤ #A) (hB : IsFragment G B)
     (hBcard : #B = #A) (hAB_disj : Disjoint A B) {u₀ : V} (hu₀ : u₀ ∈ G.vertexBoundary A)
@@ -373,7 +374,7 @@ private lemma compl_inter_atom_eq_empty [Fintype V] [DecidableEq V] [DecidableRe
 /-- **No atom of size two equals a boundary** (Godsil–Royle, Theorem 3.4.4 base case): if an atom
 `A` of size two is mapped by an automorphism onto its own boundary, then `A ∪ φ '' A` is a
 `3`-regular component on four vertices, contradicting connectedness. -/
-private lemma false_of_atom_eq_vertexBoundary [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+private lemma false_of_atom_eq_vertexBoundary [Fintype V] [DecidableEq V] [G.LocallyFinite]
     (hvt : G.IsVertexTransitive) (hG : G.Connected) (hdeg : ∀ v, 3 ≤ G.degree v)
     {A : Finset V} (hA : IsFragment G A) (hAeq2 : #A = 2) (φ : G ≃g G)
     (hAB_disj : Disjoint A (A.image φ)) (hB_eq_TA : A.image φ = G.vertexBoundary A) : False := by
@@ -461,15 +462,14 @@ private lemma false_of_atom_eq_vertexBoundary [Fintype V] [DecidableEq V] [Decid
   · exact hwAB (hnbr_B t htB ((mem_neighborFinset G t w).2 htw))
 
 /-- In a connected finite vertex-transitive graph of degree at least three, no pair of vertices
-separates the graph. -/
-private lemma exists_walk_avoiding_pair [Fintype V] [DecidableRel G.Adj]
-    (hvt : G.IsVertexTransitive) (hG : G.Connected) (hdeg : ∀ v, 3 ≤ G.degree v) {u v x y : V}
-    (hxu : x ≠ u) (hxv : x ≠ v) (hyu : y ≠ u) (hyv : y ≠ v) :
-    ∃ q : G.Walk x y, ∀ w ∈ q.support, w ≠ u ∧ w ≠ v := by
+separates any two vertices. -/
+private lemma not_isSeparator_pair [Finite V] [G.LocallyFinite]
+    (hvt : G.IsVertexTransitive) (hG : G.Connected) (hdeg : ∀ v, 3 ≤ G.degree v) {u v x y : V} :
+    ¬G.IsSeparator x y {u, v} := by
   classical
-  by_contra hcut
-  push Not at hcut
-  obtain ⟨S₀, hS₀⟩ := exists_isFragment_of_forall_walk_mem hxu hxv hyu hyv hcut
+  have : Fintype V := Fintype.ofFinite V
+  intro hsep
+  obtain ⟨S₀, hS₀⟩ := exists_isFragment_of_isSeparator hsep
   let Frags : Finset (Finset V) := univ.filter fun S ↦ IsFragment G S
   have hFrags : Frags.Nonempty := ⟨S₀, mem_filter.2 ⟨mem_univ _, hS₀⟩⟩
   obtain ⟨A, hAmem, hAmin⟩ := Frags.exists_min_image Finset.card hFrags
@@ -482,12 +482,9 @@ private lemma exists_walk_avoiding_pair [Fintype V] [DecidableRel G.Adj]
       have := hA.1.card_pos
       omega
     obtain ⟨a, rfl⟩ := Finset.card_eq_one.1 hA1
-    have hsub : G.neighborFinset a ⊆ G.vertexBoundary {a} := fun w hw ↦ by
-      rw [mem_neighborFinset] at hw
-      exact mem_vertexBoundary.2 ⟨by simp [hw.ne'], a, mem_singleton_self a, hw⟩
     have h1 := hdeg a
-    rw [← card_neighborFinset_eq_degree] at h1
-    have h2 := (card_le_card hsub).trans hA.2.1
+    rw [← card_neighborFinset_eq_degree, ← G.vertexBoundary_singleton a] at h1
+    have h2 := hA.2.1
     omega
   set T_A := G.vertexBoundary A
   have hTA_pos : 2 ≤ #T_A := two_le_card_vertexBoundary hvt hG hA.1 hA.2.2
@@ -546,21 +543,23 @@ theorem IsVertexTransitive.isVertexConnected_three [Finite V] [G.LocallyFinite]
       obtain ⟨q⟩ := hG.preconnected x y
       exact ⟨q, fun _ _ ↦ Set.notMem_empty _⟩
     · obtain ⟨u, hu⟩ := Finset.card_eq_one.1 h1
-      have hsu : ∀ w, w ∈ s ↔ w = u := fun w ↦ by
-        rw [← Set.mem_toFinset, hu, mem_singleton]
-      have hxu : x ≠ u := fun h ↦ hx ((hsu x).2 h)
-      have hyu : y ≠ u := fun h ↦ hy ((hsu y).2 h)
-      obtain ⟨q, hq⟩ := exists_walk_avoiding_pair hvt hG (fun w ↦ by convert hdeg w) hxu hxu hyu hyu
-      exact ⟨q, fun w hw hws ↦ (hq w hw).1 ((hsu w).1 hws)⟩
+      have hsu : s = {u, u} := by
+        ext w
+        simp [← Set.mem_toFinset, hu]
+      subst hsu
+      have hns := not_isSeparator_pair hvt hG hdeg (u := u) (v := u) (x := x) (y := y)
+      rw [isSeparator_iff] at hns
+      push Not at hns
+      exact hns hx hy
     · obtain ⟨u, v, -, huv⟩ := Finset.card_eq_two.1 h2
-      have hsuv : ∀ w, w ∈ s ↔ w = u ∨ w = v := fun w ↦ by
-        rw [← Set.mem_toFinset, huv, mem_insert, mem_singleton]
-      have hxu : x ≠ u := fun h ↦ hx ((hsuv x).2 (.inl h))
-      have hxv : x ≠ v := fun h ↦ hx ((hsuv x).2 (.inr h))
-      have hyu : y ≠ u := fun h ↦ hy ((hsuv y).2 (.inl h))
-      have hyv : y ≠ v := fun h ↦ hy ((hsuv y).2 (.inr h))
-      obtain ⟨q, hq⟩ := exists_walk_avoiding_pair hvt hG (fun w ↦ by convert hdeg w) hxu hxv hyu hyv
-      exact ⟨q, fun w hw hws ↦ ((hsuv w).1 hws).elim (hq w hw).1 (hq w hw).2⟩
+      have hsuv : s = {u, v} := by
+        ext w
+        simp [← Set.mem_toFinset, huv]
+      subst hsuv
+      have hns := not_isSeparator_pair hvt hG hdeg (u := u) (v := v) (x := x) (y := y)
+      rw [isSeparator_iff] at hns
+      push Not at hns
+      exact hns hx hy
 
 end ThreeConnected
 

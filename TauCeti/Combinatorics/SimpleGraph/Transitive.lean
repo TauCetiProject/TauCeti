@@ -313,13 +313,14 @@ theorem even_degree_of_not_isArcTransitive (hvt : G.IsVertexTransitive)
 
 end Degree
 
-/-- A locally finite nonempty vertex-transitive graph is regular. -/
-theorem IsVertexTransitive.exists_isRegularOfDegree [G.LocallyFinite] [Nonempty V]
+/-- A locally finite vertex-transitive graph is regular. -/
+theorem IsVertexTransitive.exists_isRegularOfDegree [G.LocallyFinite]
     (hvt : G.IsVertexTransitive) : ∃ k, G.IsRegularOfDegree k := by
-  obtain ⟨v⟩ := ‹Nonempty V›
-  refine ⟨G.degree v, fun w ↦ ?_⟩
-  obtain ⟨φ, rfl⟩ := isVertexTransitive_iff.1 hvt v w
-  exact φ.degree_eq v
+  obtain h | ⟨⟨v⟩⟩ := isEmpty_or_nonempty V
+  · exact ⟨0, IsRegularOfDegree.of_isEmpty⟩
+  · refine ⟨G.degree v, fun w ↦ ?_⟩
+    obtain ⟨φ, rfl⟩ := isVertexTransitive_iff.1 hvt v w
+    exact φ.degree_eq v
 
 /-- A complete graph is arc-transitive: a permutation can carry any two distinct vertices to any
 two distinct vertices. -/
