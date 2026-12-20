@@ -61,10 +61,7 @@ theorem normalizedConjugation_apply (F : Matrix n n 𝕜) (c : ℝ)
   rw [normalizedConjugation_apply, toEuclideanCLM_apply_apply, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro j _
-  have hj : (EuclideanSpace.basisFun n 𝕜).conjugation x j = star (x j) := by
-    rw [← EuclideanSpace.basisFun_inner, OrthonormalBasis.inner_conjugation,
-      EuclideanSpace.basisFun_inner, starRingEnd_apply]
-  simp [hj, mul_assoc]
+  simp [mul_assoc]
 
 /-- The square of the normalized antilinear map is multiplication by the sign of `c`.
 The formula also holds at `c = 0`, using totalized inversion. -/
@@ -86,12 +83,11 @@ theorem normalizedConjugation_normalizedConjugation (F : Matrix n n 𝕜) {c : �
   have hstar : star (A *ᵥ star (WithLp.ofLp x)) = A.map star *ᵥ WithLp.ofLp x := by
     rw [star_mulVec, star_star, ← mulVec_transpose, conjTranspose_transpose]
   apply WithLp.ofLp_injective
-  rw [hj, hj, hstar, mulVec_mulVec, hA, smul_mulVec, one_mulVec]
-  rfl
+  rw [hj, hj, hstar, mulVec_mulVec, hA, smul_mulVec, one_mulVec, WithLp.ofLp_smul]
 
 /-- The normalized antilinear map of an admissible parameter is bijective, even when it
 does not preserve the Hilbert norm. -/
-theorem bijective_normalizedConjugation (F : Matrix n n 𝕜) {c : ℝ}
+theorem normalizedConjugation_bijective (F : Matrix n n 𝕜) {c : ℝ}
     (hF : F * F.map star = (c : 𝕜) • 1) (hc : c ≠ 0) :
     Function.Bijective (F.normalizedConjugation c) := by
   have hs : ((c / |c| : ℝ) : 𝕜) ≠ 0 := by
@@ -147,15 +143,18 @@ def normalizedConjugationIsometryEquiv (F : Matrix n n 𝕜) {c : ℝ}
     (hF : F * F.map star = (c : 𝕜) • 1) (hc : c ≠ 0)
     (hU : ∃ r : 𝕜, ∃ U ∈ unitaryGroup n 𝕜, F = r • U) :
     EuclideanSpace 𝕜 n ≃ₗᵢ⋆[𝕜] EuclideanSpace 𝕜 n :=
-  { LinearEquiv.ofBijective (F.normalizedConjugation c)
-      (F.bijective_normalizedConjugation hF hc) with
-    norm_map' := (AddMonoidHomClass.isometry_iff_norm _).1
-      ((F.isometry_normalizedConjugation_iff_exists_unitary hF hc).2 hU) }
+  (EuclideanSpace.basisFun n 𝕜).conjugation.trans
+    (UnitaryGroup.toLinearIsometryEquiv ⟨_,
+      (F.isometry_normalizedConjugation_iff_mem_unitaryGroup c).1
+        ((F.isometry_normalizedConjugation_iff_exists_unitary hF hc).2 hU)⟩)
 
 /-- The bundled antiunitary acts by the normalized antilinear map. -/
 @[simp] theorem normalizedConjugationIsometryEquiv_apply (F : Matrix n n 𝕜) {c : ℝ}
     (hF : F * F.map star = (c : 𝕜) • 1) (hc : c ≠ 0)
     (hU : ∃ r : 𝕜, ∃ U ∈ unitaryGroup n 𝕜, F = r • U) (x : EuclideanSpace 𝕜 n) :
-    F.normalizedConjugationIsometryEquiv hF hc hU x = F.normalizedConjugation c x := (rfl)
+    F.normalizedConjugationIsometryEquiv hF hc hU x = F.normalizedConjugation c x := by
+  rw [normalizedConjugationIsometryEquiv, LinearIsometryEquiv.trans_apply,
+    UnitaryGroup.toLinearIsometryEquiv_apply, normalizedConjugation_apply]
+  rfl
 
 end Matrix
