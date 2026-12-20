@@ -27,6 +27,10 @@ It is all that is needed for the generic basis API -- `Module.Basis.coe_sumCoord
   standard-basis dual equivalence are evaluations on basis vectors.
 * `MonoidAlgebra.span_single_one_eq_span_single_one_iff`: distinct basis vectors `single i 1`
   over a nontrivial semiring span distinct lines.
+* `LinearMap.map_monoidAlgebra_single`: `T (single g r) = r • T (single g 1)` for a linear map `T`.
+* `MonoidAlgebra.basis_constr_single`: the linear extension of `τ` along the standard basis takes
+  `single g r` to `r • τ g`, with the special cases `MonoidAlgebra.basis_constr_single_one` and
+  `MonoidAlgebra.basis_constr_one`.
 -/
 
 public section
@@ -55,3 +59,36 @@ theorem MonoidAlgebra.span_single_one_eq_span_single_one_iff {R : Type*} [Semiri
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
   have hi := h.le (Submodule.mem_span_singleton_self (MonoidAlgebra.single i (1 : R)))
   simpa using (MonoidAlgebra.single_mem_span_single (s := {j})).mp (by simpa using hi)
+
+/-- A linear map on a monoid algebra takes `single g r` to `r` times its value on `single g 1`. -/
+theorem LinearMap.map_monoidAlgebra_single {R M N : Type*} [Semiring R] [AddCommMonoid N]
+    [Module R N] (T : MonoidAlgebra R M →ₗ[R] N) (g : M) (r : R) :
+    T (MonoidAlgebra.single g r) = r • T (MonoidAlgebra.single g 1) := by
+  rw [← T.map_smul, MonoidAlgebra.smul_single', mul_one]
+
+section Constr
+
+namespace MonoidAlgebra
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid N] [Module R N]
+
+/-- The linear extension of a function `τ : M → N` to `R[M]` along the standard basis takes
+`single g r` to `r • τ g`. -/
+@[simp]
+theorem basis_constr_single (τ : M → N) (g : M) (r : R) :
+    (basis M R).constr R τ (single g r) = r • τ g := by
+  rw [LinearMap.map_monoidAlgebra_single, ← basis_apply R g, Module.Basis.constr_basis]
+
+/-- The linear extension of a function `τ : M → N` to `R[M]` takes `single g 1` to `τ g`. -/
+theorem basis_constr_single_one (τ : M → N) (g : M) :
+    (basis M R).constr R τ (single g 1) = τ g := by
+  rw [basis_constr_single, one_smul]
+
+/-- The linear extension of a function `τ : M → N` takes the identity of `R[M]` to `τ 1`. -/
+@[simp]
+theorem basis_constr_one [One M] (τ : M → N) : (basis M R).constr R τ 1 = τ 1 := by
+  rw [one_def, basis_constr_single_one]
+
+end MonoidAlgebra
+
+end Constr

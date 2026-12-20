@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.Algebra.MonoidAlgebra.Basis
 
 /-!
 # Cyclic linear forms on a monoid algebra
 
-A linear map `T : R[M] →ₗ[R] N` satisfies `T (a * b) = T (b * a)` for all `a b` exactly when
-`g ↦ T (single g 1)` satisfies the same identity on `M`. Linear extension along the standard
-basis then identifies such maps with the functions `τ : M → N` with `τ (x * y) = τ (y * x)`.
+A linear map `T : R[M] →ₗ[R] N`, for a type `M` with a multiplication, satisfies `T (a * b) = T (b *
+a)` for all `a b` exactly when `g ↦ T (single g 1)` satisfies the same identity on `M`. Linear
+extension along the standard basis then identifies such maps with the functions `τ : M → N` with `τ
+(x * y) = τ (y * x)`.
 
 ## Main results
 
@@ -21,9 +23,9 @@ basis then identifies such maps with the functions `τ : M → N` with `τ (x * 
   can be checked on the monoid elements.
 * `MonoidAlgebra.cyclicLinearMapEquiv`: the bijection between cyclic linear maps on `R[M]` and
   cyclic functions on `M`, given by restriction and linear extension.
-* `MonoidAlgebra.basis_constr_single`: the value of a linear extension on `single g r`.
 * `MonoidAlgebra.basis_constr_trace`: the linear extension of the traces of a matrix
-  representation of `M` is the trace of the induced algebra map, and it is cyclic.
+  representation of `M` is the trace of the induced algebra map.
+* `MonoidAlgebra.basis_constr_trace_mul_comm`: this extension is cyclic.
 
 ## References
 
@@ -35,13 +37,7 @@ public section
 
 noncomputable section
 
-/-- A linear map on a monoid algebra takes `single g r` to `r` times its value on `single g 1`. -/
-theorem LinearMap.map_monoidAlgebra_single {R M N : Type*} [Semiring R] [AddCommMonoid N]
-    [Module R N] (T : MonoidAlgebra R M →ₗ[R] N) (g : M) (r : R) :
-    T (MonoidAlgebra.single g r) = r • T (MonoidAlgebra.single g 1) := by
-  rw [← T.map_smul, MonoidAlgebra.smul_single', mul_one]
-
-variable {R M N : Type*} [CommSemiring R] [Monoid M] [AddCommMonoid N] [Module R N]
+variable {R M N : Type*} [CommSemiring R] [Mul M] [AddCommMonoid N] [Module R N]
 
 /-- **Cyclic symmetry of a linear map on a monoid algebra is checked on the monoid.** -/
 theorem LinearMap.forall_map_mul_comm_monoidAlgebra_iff (T : MonoidAlgebra R M →ₗ[R] N) :
@@ -64,17 +60,6 @@ theorem LinearMap.forall_map_mul_comm_monoidAlgebra_iff (T : MonoidAlgebra R M �
 
 namespace MonoidAlgebra
 
-omit [Monoid M] in
-/-- The linear extension of a function `τ : M → N` to `R[M]` along the standard basis takes
-`single g r` to `r • τ g`. -/
-theorem basis_constr_single (τ : M → N) (g : M) (r : R) :
-    (basis M R).constr R τ (single g r) = r • τ g := by
-  rw [LinearMap.map_monoidAlgebra_single, ← basis_apply R g, Module.Basis.constr_basis]
-
-/-- The linear extension of a function `τ : M → N` takes the identity of `R[M]` to `τ 1`. -/
-theorem basis_constr_one (τ : M → N) : (basis M R).constr R τ 1 = τ 1 := by
-  rw [one_def, basis_constr_single, one_smul]
-
 variable (R M N) in
 /-- **Cyclic linear maps on a monoid algebra are the cyclic functions on the monoid.**
 Restriction `T ↦ (g ↦ T (single g 1))` and linear extension along the standard basis are inverse
@@ -87,11 +72,9 @@ def cyclicLinearMapEquiv :
     fun x y => (LinearMap.forall_map_mul_comm_monoidAlgebra_iff T.val).1 T.property x y⟩
   invFun τ := ⟨(basis M R).constr R τ.val,
     (LinearMap.forall_map_mul_comm_monoidAlgebra_iff _).2 fun x y => by
-      rw [basis_constr_single, basis_constr_single, one_smul, one_smul]
-      exact τ.property x y⟩
+      rw [basis_constr_single_one, basis_constr_single_one, τ.property x y]⟩
   left_inv T := Subtype.ext ((basis M R).constr_eq R fun g => by rw [basis_apply])
-  right_inv τ := Subtype.ext (funext fun g => (basis_constr_single (R := R) τ.val g 1).trans
-    (one_smul R _))
+  right_inv τ := Subtype.ext (funext fun g => basis_constr_single_one τ.val g)
 
 @[simp]
 theorem cyclicLinearMapEquiv_apply_val (T : {T : MonoidAlgebra R M →ₗ[R] N //
@@ -99,14 +82,16 @@ theorem cyclicLinearMapEquiv_apply_val (T : {T : MonoidAlgebra R M →ₗ[R] N /
     (cyclicLinearMapEquiv R M N T).val g = T.val (single g 1) :=
   (rfl)
 
-/-- The linear extension of a cyclic function evaluates on `single g r` as `r • τ g`. -/
+/-- The inverse of `cyclicLinearMapEquiv` is the linear extension along the standard basis. -/
 @[simp]
-theorem cyclicLinearMapEquiv_symm_apply_single
-    (τ : {τ : M → N // ∀ x y, τ (x * y) = τ (y * x)}) (g : M) (r : R) :
-    ((cyclicLinearMapEquiv R M N).symm τ).val (single g r) = r • τ.val g :=
-  (basis_constr_single τ.val g r)
+theorem cyclicLinearMapEquiv_symm_apply_val (τ : {τ : M → N // ∀ x y, τ (x * y) = τ (y * x)}) :
+    ((cyclicLinearMapEquiv R M N).symm τ).val = (basis M R).constr R τ.val :=
+  (rfl)
 
-variable {n : Type*} [Fintype n] [DecidableEq n]
+section Trace
+
+variable {M : Type*} [Monoid M]
+  {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- **The linear extension of the traces of a matrix representation** of `M` is the matrix trace
 of the induced algebra map `R[M] →ₐ[R] Matrix n n R`. -/
@@ -120,9 +105,11 @@ theorem basis_constr_trace (ρ : M →* Matrix n n R) :
 /-- The linear extension of the traces of a matrix representation of `M` is cyclic. -/
 theorem basis_constr_trace_mul_comm (ρ : M →* Matrix n n R) (a b : MonoidAlgebra R M) :
     (basis M R).constr R (fun g => (ρ g).trace) (a * b) =
-      (basis M R).constr R (fun g => (ρ g).trace) (b * a) :=
-  (LinearMap.forall_map_mul_comm_monoidAlgebra_iff _).2 (fun x y => by
-    rw [basis_constr_single, basis_constr_single, one_smul, one_smul, map_mul, map_mul,
-      Matrix.trace_mul_comm]) a b
+      (basis M R).constr R (fun g => (ρ g).trace) (b * a) := by
+  simp only [basis_constr_trace, LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul,
+    Matrix.traceLinearMap_apply]
+  exact Matrix.trace_mul_comm _ _
+
+end Trace
 
 end MonoidAlgebra
