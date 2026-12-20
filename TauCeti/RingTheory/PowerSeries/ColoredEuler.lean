@@ -42,6 +42,13 @@ theorem coeff_coloredEulerSeries (b : ℕ → ℕ) (n : ℕ) :
       ∑ p : n.Partition, p.parts.toFinsupp.prod (fun m l ↦ Nat.multichoose (b m) l) := by
   exact Nat.Partition.coeff_genFun _ _
 
+/-- The native colored-partition series has constant coefficient one. -/
+@[simp]
+theorem constantCoeff_coloredEulerSeries (b : ℕ → ℕ) :
+    PowerSeries.constantCoeff (coloredEulerSeries b) = 1 := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  simp [coeff_coloredEulerSeries]
+
 /-- Mapping the native colored-partition series to a commutative semiring gives the
 corresponding partition generating function. -/
 theorem map_coloredEulerSeries {R : Type*} [CommSemiring R] (b : ℕ → ℕ) :
@@ -81,6 +88,34 @@ def finiteEulerInverse (R : Type*) [CommRing R]
   ∏ m ∈ Finset.range N,
     PowerSeries.expand (m + 1) m.succ_ne_zero
       (↑(PowerSeries.invOneSubPow R 1 ^ (b (m + 1) : ℤ)) : PowerSeries R)
+
+/-- The finite Euler denominator is the product over positive weights through `N`. -/
+theorem finiteEulerDenominator_def (R : Type*) [CommRing R] (b : ℕ → ℕ) (N : ℕ) :
+    finiteEulerDenominator R b N =
+      ∏ m ∈ Finset.range N, (1 - (X : PowerSeries R) ^ (m + 1)) ^ b (m + 1) := by
+  rw [finiteEulerDenominator]
+
+/-- The finite Euler inverse is the product of the expanded inverse factors through `N`. -/
+theorem finiteEulerInverse_def (R : Type*) [CommRing R] (b : ℕ → ℕ) (N : ℕ) :
+    finiteEulerInverse R b N = ∏ m ∈ Finset.range N,
+      PowerSeries.expand (m + 1) m.succ_ne_zero
+        (↑(PowerSeries.invOneSubPow R 1 ^ (b (m + 1) : ℤ)) : PowerSeries R) := by
+  rw [finiteEulerInverse]
+
+/-- Changing coefficients commutes with the finite Euler denominator. -/
+@[simp]
+theorem map_finiteEulerDenominator {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (b : ℕ → ℕ) (N : ℕ) :
+    (finiteEulerDenominator R b N).map f = finiteEulerDenominator S b N := by
+  simp [finiteEulerDenominator_def]
+
+/-- Changing coefficients commutes with the finite Euler inverse. -/
+@[simp]
+theorem map_finiteEulerInverse {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (b : ℕ → ℕ) (N : ℕ) :
+    (finiteEulerInverse R b N).map f = finiteEulerInverse S b N := by
+  simp only [finiteEulerInverse_def, map_prod, PowerSeries.map_expand,
+    PowerSeries.map_invOneSubPow_zpow]
 
 /-- The empty finite Euler denominator is one. -/
 @[simp]
@@ -176,7 +211,7 @@ theorem coeff_map_coloredEulerSeries_mul_finiteEulerDenominator
     congr 1
     · ext j
       simp
-    · simp [finiteEulerDenominator]
+    · exact map_finiteEulerDenominator (Int.castRingHom R) b N
   have he := congrArg (Int.castRingHom R) hZ
   rw [← PowerSeries.coeff_map, hmap] at he
   simpa only [apply_ite, map_one, map_zero] using he
@@ -201,29 +236,6 @@ theorem constantCoeff_eq_one_and_hasNaturalCoefficients_of_coeff_mul_finiteEuler
       rw [hC n k hk, finiteEulerInverse_mul_finiteEulerDenominator, PowerSeries.coeff_one]
     rw [heq]
     exact (hasNaturalCoefficients_finiteEulerInverse R b n).coeff n
-
-end
-
-end TauCeti
-
-namespace TauCeti
-
-noncomputable section
-
-/-- The native colored-partition series has constant coefficient one. -/
-@[simp]
-theorem constantCoeff_coloredEulerSeries (b : ℕ → ℕ) :
-    PowerSeries.constantCoeff (coloredEulerSeries b) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-  simp [coeff_coloredEulerSeries]
-
-/-- The image of the native colored-partition series under any ring homomorphism
-from `ℕ` has constant coefficient one. -/
-theorem constantCoeff_map_coloredEulerSeries {R : Type*} [CommSemiring R]
-    (f : ℕ →+* R) (b : ℕ → ℕ) :
-    PowerSeries.constantCoeff ((coloredEulerSeries b).map f) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
-    PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_coloredEulerSeries, map_one]
 
 end
 

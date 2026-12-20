@@ -516,7 +516,7 @@ end Expansion
 
 
 /-- Equal coefficients through degree `n` give equal coefficients of products in degree `n`. -/
-theorem coeff_mul_eq_of_coeff_eq {R : Type*} [CommSemiring R]
+theorem coeff_mul_eq_of_coeff_eq {R : Type*} [Semiring R]
     {C I D : PowerSeries R} (n : ℕ)
     (h : ∀ k ≤ n, coeff k C = coeff k I) : coeff n (C * D) = coeff n (I * D) := by
   exact coeff_eq_of_trunc_eq
@@ -525,7 +525,7 @@ theorem coeff_mul_eq_of_coeff_eq {R : Type*} [CommSemiring R]
     (Nat.lt_succ_self n)
 
 /-- A unit denominator may be cancelled from equality of coefficients through a finite degree. -/
-theorem coeff_eq_of_coeff_mul_eq_of_isUnit {R : Type*} [CommSemiring R]
+theorem coeff_eq_of_coeff_mul_eq_of_isUnit {R : Type*} [Semiring R]
     {C I D : PowerSeries R} (n : ℕ) (hD : IsUnit D)
     (h : ∀ k ≤ n, coeff k (C * D) = coeff k (I * D)) : coeff n C = coeff n I := by
   rcases hD with ⟨u, rfl⟩
