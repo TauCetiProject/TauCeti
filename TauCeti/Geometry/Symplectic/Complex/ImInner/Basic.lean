@@ -61,7 +61,9 @@ inner product space (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`,
   (`TauCeti.imInnerSymplecticForm_circle_smul`). On `ℂ` it is the determinant in the basis
   `(1, i)` (`TauCeti.det_orthonormalBasisOneI_eq_imInnerSymplecticForm`).
 * `TauCeti.isLagrangian_imInnerSymplecticForm_iff` and
-  `TauCeti.isLagrangian_imInnerSymplecticForm_iff_orthogonal_eq`: its Lagrangian subspaces.
+  `TauCeti.isLagrangian_imInnerSymplecticForm_iff_orthogonal_eq`: its Lagrangian subspaces;
+  `TauCeti.isLagrangian_imInnerSymplecticForm_span_iff` tests the span of a frame of as many
+  vectors as the complex dimension.
 * `TauCeti.isSymplectomorphism_complexEuclideanEquivRealProd_symm` and
   `TauCeti.isComplexLinearMap_complexEuclideanEquivRealProd_symm`: `(x, y) ↦ x + i y` carries the
   standard symplectic form and complex structure of `ℝⁿ × ℝⁿ` to those of `ℂⁿ`; with
@@ -168,6 +170,17 @@ theorem isLagrangian_imInnerSymplecticForm_iff [FiniteDimensional ℂ E] {W : Su
   rw [← isIsotropic_imInnerSymplecticForm_iff]
   exact ⟨fun h ↦ ⟨h.isIsotropic, h.two_mul_finrank⟩,
     fun h ↦ h.1.isLagrangian_of_finrank h.2⟩
+
+/-- **Lagrangian spans.** In finite dimension, the real span of a real-linearly independent family
+of as many vectors as the complex dimension is Lagrangian for `Im ⟪·, ·⟫_ℂ` exactly when
+`Im ⟪v i, v j⟫_ℂ` vanishes for all `i` and `j`. -/
+theorem isLagrangian_imInnerSymplecticForm_span_iff [FiniteDimensional ℂ E] {ι : Type*}
+    [Fintype ι] {v : ι → E} (hv : LinearIndependent ℝ v) (hcard : Fintype.card ι = finrank ℂ E) :
+    (imInnerSymplecticForm E).IsLagrangian (Submodule.span ℝ (Set.range v)) ↔
+      ∀ i j, (⟪v i, v j⟫_ℂ).im = 0 := by
+  rw [isLagrangian_imInnerSymplecticForm_iff, ← isIsotropic_imInnerSymplecticForm_iff,
+    SymplecticForm.isIsotropic_span_iff, finrank_span_eq_card hv, finrank_real_of_complex, hcard]
+  simp
 
 /-- In finite dimension, a real subspace `W` is Lagrangian for `Im ⟪·, ·⟫_ℂ` exactly when its real
 orthogonal complement is `i W`. -/
