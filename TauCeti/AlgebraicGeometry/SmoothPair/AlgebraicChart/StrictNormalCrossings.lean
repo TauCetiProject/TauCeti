@@ -192,11 +192,12 @@ theorem isRelativeStrictNormalCrossings {K : Type u} [Field K] {R : CommRingCat.
     congr 2
     unfold ψ
     rw [hidx, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
-    unfold η
-    -- Match the underlying schemes of the slice objects by definitional equality.
-    erw [AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord,
-      Spec.map_appTop_ΓSpecIso_inv, boundaryCoord_def]
-    rfl
+    have hcoord := congrArg (fun z ↦ (Spec.map (CommRingCat.ofHom c.coord)).appTop z)
+      (AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord K (Fin c.n)
+        (Fin.castLE c.le i))
+    rw [Spec.map_appTop_ΓSpecIso_inv] at hcoord
+    rw [boundaryCoord_def]
+    exact congrArg (fun z ↦ ({z} : Set _)) hcoord
   exact hdiv ▸ hbase
 
 end AlgebraicChart
