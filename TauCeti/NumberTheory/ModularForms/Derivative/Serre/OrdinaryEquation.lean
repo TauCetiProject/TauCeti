@@ -199,7 +199,7 @@ theorem serreIter_monic_sum_ofComplex_eq_sum {U : TopologicalSpace.Opens ℂ}
 /-- `y` solves the normalized ordinary equation iff it is analytic on `U` and the monic
 covariant equation `serreIter k s y + ∑ j, b j * serreIter k j y = 0` holds
 at every point of `U`. -/
-theorem covariantOrdinaryEquation_isSolution_iff {U : TopologicalSpace.Opens ℂ} {s : ℕ}
+theorem isSolution_covariantOrdinaryEquation_iff {U : TopologicalSpace.Opens ℂ} {s : ℕ}
     (hs : 0 < s) (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℤ)
     (b : Fin s → ℍ → ℂ) (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) U)
     (y : ℂ → ℂ) : (covariantOrdinaryEquation hs hU k b hb).IsSolution y ↔
