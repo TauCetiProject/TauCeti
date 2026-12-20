@@ -47,10 +47,10 @@ interpolation at `0`.
   `∑ᵢ ∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k) = ∑_{n < N} tⁿ`.
 * `Lagrange.prod_sub_mul_div_one_sub_mul`: for `w yⱼ ≠ 1`, the partial fraction expansion
   `∏ⱼ (t - w yⱼ) / (1 - w yⱼ) = t^M + (t - 1) ∑ⱼ A_j(y; t) w yⱼ / (1 - w yⱼ)`.
-* `Lagrange.pow_card_mul_one_add_sub_one_mul_sum_prod_div_comm`: the kernel identity for alphabets
-  of sizes `N` and `M`.
-* `Lagrange.sum_prod_div_mul_prod_div_comm`: the kernel identity `S(x; y) = S(y; x)` for alphabets
-  of the same size.
+* `TauCeti.Macdonald.pow_card_mul_one_add_sub_one_mul_sum_prod_div_comm`: the kernel identity for
+  alphabets of sizes `N` and `M`.
+* `TauCeti.Macdonald.sum_prod_div_mul_prod_div_comm`: the kernel identity `S(x; y) = S(y; x)` for
+  alphabets of the same size.
 
 ## References
 
@@ -128,8 +128,16 @@ theorem prod_sub_mul_div_one_sub_mul {u : Finset κ} {y : κ → K} (hy : Set.In
     show y j - w⁻¹ = -((1 - w * y j) / w) by field_simp; ring]
   field_simp
 
-/-- Summing the partial fractions of `prod_sub_mul_div_one_sub_mul` at `w = t xᵢ` against the
-coefficients `A_i(x; t)`. -/
+end Lagrange
+
+namespace TauCeti.Macdonald
+
+open Lagrange
+
+variable {ι κ K : Type*} [Field K] [DecidableEq ι] [DecidableEq κ]
+
+/-- Summing the partial fractions of `Lagrange.prod_sub_mul_div_one_sub_mul` at `w = t xᵢ` against
+the coefficients `A_i(x; t)`. -/
 private theorem pow_card_mul_sum_prod {s : Finset ι} {u : Finset κ} {x : ι → K} {y : κ → K}
     (hy : Set.InjOn y u) (t : K) (hxy : ∀ i ∈ s, ∀ j ∈ u, t * x i * y j ≠ 1) :
     t ^ #u * ∑ i ∈ s, (∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k)) *
@@ -240,4 +248,4 @@ theorem sum_prod_div_mul_prod_div_comm {s : Finset ι} {u : Finset κ} {x : ι �
   rw [← hcard] at h
   linear_combination mul_left_cancel₀ (pow_ne_zero #s ht) h
 
-end Lagrange
+end TauCeti.Macdonald
