@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct
+import TauCeti.Logic.Function.Extend
 
 /-!
 # Reindexing finite products of affine groups
@@ -73,17 +74,6 @@ theorem iteratedTensorProductReindex_id (H : κ → CommHopfAlgCat.{max u w} R) 
   iteratedTensorProduct_hom_ext R H fun i ↦
     (includeFactor_iteratedTensorProductReindex R H id i).trans (Category.comp_id _).symm
 
-/-- Reindexing along `f : ι → κ` and then along `g : κ → μ` is reindexing along `g ∘ f`. -/
-@[reassoc]
-theorem iteratedTensorProductReindex_comp (H : μ → CommHopfAlgCat.{max u w} R) (f : ι → κ)
-    (g : κ → μ) :
-    iteratedTensorProductReindex R (fun k ↦ H (g k)) f ≫ iteratedTensorProductReindex R H g =
-      iteratedTensorProductReindex R H (g ∘ f) :=
-  iteratedTensorProduct_hom_ext R _ fun i ↦
-    (includeFactor_iteratedTensorProductReindex_assoc R (fun k ↦ H (g k)) f i _).trans
-      ((includeFactor_iteratedTensorProductReindex R H g (f i)).trans
-        (includeFactor_iteratedTensorProductReindex R H (g ∘ f) i).symm)
-
 /-- Reindexing, followed by the morphism that a family `φ` gives, is the morphism that the
 reindexed family gives. -/
 @[reassoc (attr := simp)]
@@ -93,8 +83,17 @@ theorem iteratedTensorProductReindex_desc (H : κ → CommHopfAlgCat.{max u w} R
       iteratedTensorProductDesc R _ fun i ↦ φ (f i) :=
   iteratedTensorProduct_hom_ext R _ fun i ↦ by simp
 
+/-- Reindexing along `f : ι → κ` and then along `g : κ → μ` is reindexing along `g ∘ f`. -/
+@[reassoc]
+theorem iteratedTensorProductReindex_comp (H : μ → CommHopfAlgCat.{max u w} R) (f : ι → κ)
+    (g : κ → μ) :
+    iteratedTensorProductReindex R (fun k ↦ H (g k)) f ≫ iteratedTensorProductReindex R H g =
+      iteratedTensorProductReindex R H (g ∘ f) :=
+  iteratedTensorProductReindex_desc R (fun k ↦ H (g k)) f fun k ↦ includeFactor R H (g k)
+
 /-- **Reindexing on points.** The homomorphism `∏ k, G k ⟶ ∏ i, G (f i)` sends a tuple `(g k)` of
-points to the tuple `(g (f i))`. -/
+points to the tuple `(g (f i))`. The rule fires before the evaluation of the tuple at `i`. -/
+@[simp↓]
 theorem iteratedTensorProductPointsMulEquiv_reindex (A : CommAlgCat.{v} R)
     (H : κ → CommHopfAlgCat.{max u w} R) (f : ι → κ)
     (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H) A) (i : ι) :
@@ -120,27 +119,20 @@ theorem surjective_iteratedTensorProductReindex (H : κ → CommHopfAlgCat.{max 
   refine Hom.surjective_of_comp_eq_id (p := iteratedTensorProductDesc R H g) ?_
   exact iteratedTensorProduct_hom_ext R H fun k ↦ by simp [hg]
 
-/-- If `f : ι → κ` is injective, then the morphism of coordinate Hopf algebras has a left inverse,
-which is trivial on the factors outside the range of `f`. So it is injective. -/
+/-- If `f : ι → κ` is injective, then the morphism of coordinate Hopf algebras is injective. -/
 theorem injective_iteratedTensorProductReindex (H : κ → CommHopfAlgCat.{max u w} R) {f : ι → κ}
     (hf : Function.Injective f) :
     Function.Injective (iteratedTensorProductReindex R H f).hom := by
-  have hg (k : κ) : ∃ g : H k ⟶ iteratedTensorProduct R (fun i ↦ H (f i)),
-      ∀ (i : ι) (h : f i = k),
-        eqToHom (congrArg H h) ≫ g = includeFactor R (fun i ↦ H (f i)) i := by
-    by_cases hk : ∃ i, f i = k
-    · obtain ⟨i, rfl⟩ := hk
-      refine ⟨includeFactor R (fun i ↦ H (f i)) i, fun j h ↦ ?_⟩
-      obtain rfl := hf h
-      exact Category.id_comp _
-    · exact ⟨ofHom ((Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R _)),
-        fun i h ↦ absurd ⟨i, h⟩ hk⟩
-  choose g hg using hg
+  -- A left inverse is trivial on the factors outside the range of `f`.
+  let g : ∀ k, H k ⟶ iteratedTensorProduct R (fun i ↦ H (f i)) :=
+    hf.piExtend (G := fun k ↦ H k ⟶ iteratedTensorProduct R (fun i ↦ H (f i)))
+      (fun i ↦ includeFactor R (fun i ↦ H (f i)) i)
+      fun k ↦ ofHom ((Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R (H k)))
   have h : iteratedTensorProductReindex R H f ≫ iteratedTensorProductDesc R H g = 𝟙 _ :=
     iteratedTensorProduct_hom_ext R _ fun i ↦ by
       rw [iteratedTensorProductReindex_desc, includeFactor_iteratedTensorProductDesc,
         Category.comp_id]
-      exact (Category.id_comp _).symm.trans (hg (f i) i rfl)
+      exact hf.piExtend_apply _ _ i
   exact Function.LeftInverse.injective fun x ↦ congr($(h).hom x)
 
 end CommHopfAlgCat
