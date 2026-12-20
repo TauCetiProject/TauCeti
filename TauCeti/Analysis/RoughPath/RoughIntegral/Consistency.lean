@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.RoughPath.RoughIntegral
+public import TauCeti.Analysis.RoughPath.RoughIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import TauCeti.Analysis.RoughPath.YoungIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -32,10 +32,6 @@ Lipschitz on `[0, T]`.
 
 ## Main results
 
-* `TauCeti.continuousOn_of_holder`: a function with a Hölder bound of positive exponent on a set
-  is continuous on it.
-* `TauCeti.RoughPath.continuous_contract2_left`: the contraction with a fixed tensor is
-  continuous in the bilinear map.
 * `TauCeti.roughIntegral_canonicalLift_add_smul`: the rough integral against
   `canonicalLift X + (t - s) A` is `∫ Y r (X' r) dr + ∫ contract2 (Y' r) A dr`.
 * `TauCeti.roughIntegral_canonicalLift`: the rough integral against the canonical lift of a `C¹`
@@ -58,23 +54,15 @@ namespace TauCeti
 
 open RoughPath
 
-/-- A function with a Hölder bound `‖f t - f s‖ ≤ C |t - s| ^ α`, `α > 0`, between all points of
-a set `S ⊆ ℝ` is continuous on `S`. -/
-theorem continuousOn_of_holder {E : Type*} [SeminormedAddCommGroup E] {f : ℝ → E} {S : Set ℝ}
-    {α C : ℝ} (hα : 0 < α) (hf : ∀ s ∈ S, ∀ t ∈ S, ‖f t - f s‖ ≤ C * |t - s| ^ α) :
-    ContinuousOn f S := by
-  refine (HolderOnWith.of_dist_le (C := ‖C‖₊) (r := α.toNNReal)
-    fun x hx y hy ↦ ?_).continuousOn (Real.toNNReal_pos.2 hα)
-  rw [dist_eq_norm, Real.dist_eq, coe_nnNorm, Real.norm_eq_abs, Real.coe_toNNReal _ hα.le]
-  exact (hf y hy x hx).trans (by gcongr; exact le_abs_self C)
+/-- The Hölder bound `‖f t - f s‖ ≤ C |t - s| ^ α` in which the estimates of this file are stated
+gives continuity, by `TauCeti.continuousOn_of_dist_le_mul_rpow`. -/
+private theorem continuousOn_of_norm_sub_le {E : Type*} [SeminormedAddCommGroup E] {f : ℝ → E}
+    {S : Set ℝ} {α C : ℝ} (hα : 0 < α)
+    (hf : ∀ s ∈ S, ∀ t ∈ S, ‖f t - f s‖ ≤ C * |t - s| ^ α) : ContinuousOn f S :=
+  continuousOn_of_dist_le_mul_rpow hα fun x hx y hy ↦ by
+    simpa only [dist_eq_norm, Real.norm_eq_abs] using hf y hy x hx
 
 variable {d : ℕ} {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-/-- The contraction `B ↦ contract2 B A` with a fixed tensor `A` is continuous. -/
-theorem RoughPath.continuous_contract2_left (A : Ten2 d) :
-    Continuous fun B : Vec d →L[ℝ] Vec d →L[ℝ] W ↦ contract2 B A := by
-  simp only [contract2_def]
-  fun_prop
 
 /-- On `[u, v] ⊆ [0, T]`, the second-level term of the compensated increment against the canonical
 lift of a `C¹` path is `O((v - u) ^ (1 + α))`, given the Hölder bound of `Y'` and the bound
@@ -131,14 +119,14 @@ private theorem norm_integral_sub_roughIncrement_le {α T CY Cd M Kxx : ℝ} (h�
   have h₁ := norm_apply_sub_sub_intervalIntegral_le (X' := deriv X) huv
     hX.continuous.continuousOn (fun r _ ↦ ((hX.differentiable one_ne_zero) r).hasDerivAt)
     hX'.intervalIntegrable
-    (((continuousOn_of_holder hα hCY).mono hsub).clm_apply hX').intervalIntegrable
+    (((continuousOn_of_norm_sub_le hα hCY).mono hsub).clm_apply hX').intervalIntegrable
     (fun r hr ↦ (hCY u huI r (hIcc hr)).trans (hpow hr))
     (fun r hr ↦ (hM r (hIcc hr)).trans (le_abs_self M))
   have hcA := continuous_contract2_left (W := W) A
   have h₂ : ‖(∫ r in u..v, contract2 (Y' r) A) - (v - u) • contract2 (Y' u) A‖ ≤
       d ^ 2 * (|Cd| * (v - u) ^ α) * ‖A‖ * (v - u) := by
     have hYA : ContinuousOn (fun r ↦ contract2 (Y' r) A) (uIcc u v) :=
-      hcA.comp_continuousOn ((continuousOn_of_holder (f := Y') hα hCd).mono hsub)
+      hcA.comp_continuousOn ((continuousOn_of_norm_sub_le (f := Y') hα hCd).mono hsub)
     rw [← integral_const, ← integral_sub hYA.intervalIntegrable intervalIntegrable_const]
     refine (norm_integral_le_of_norm_le_const fun r hr ↦ ?_).trans_eq
       (by rw [abs_of_nonneg hvu])
@@ -163,15 +151,18 @@ private theorem norm_integral_sub_roughIncrement_le {α T CY Cd M Kxx : ℝ} (h�
   ring
 
 /-- **Area correction of the rough integral.** For a `C¹` path `X`, a fixed tensor `A`, and `Y`
-controlled by `X` on `[0, T]` with Gubinelli derivative `Y'`, `0 < α ≤ 1`, the rough integral
+controlled by `X` on `[0, T]` with Gubinelli derivative `Y'`, `0 < α`, the rough integral
 against the lift `canonicalLift X u v + (v - u) A` is
 `∫_s^t Y r (X' r) dr + ∫_s^t contract2 (Y' r) A dr` for `0 ≤ s ≤ t ≤ T`. -/
-theorem roughIntegral_canonicalLift_add_smul {α T : ℝ} (hα : 0 < α) (hα1 : α ≤ 1)
+theorem roughIntegral_canonicalLift_add_smul {α T : ℝ} (hα : 0 < α)
     {X : ℝ → Vec d} (hX : ContDiff ℝ 1 X) {Y : ℝ → Vec d →L[ℝ] W}
     {Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W} (hY : IsControlled α T X Y Y') (A : Ten2 d)
     {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (ht : t ≤ T) :
     roughIntegral X (fun u v ↦ canonicalLift X u v + (v - u) • A) Y Y' s t =
       (∫ r in s..t, Y r (deriv X r)) + ∫ r in s..t, contract2 (Y' r) A := by
+  -- replace `α` by an exponent at most `1`
+  wlog hα1 : α ≤ 1 generalizing α
+  · exact this one_pos (hY.of_exponent_le (le_of_not_ge hα1)) le_rfl
   obtain ⟨Kx, hKx⟩ := (isHolderRoughPath_canonicalLift hα1 hX).1.holder
   obtain ⟨Kxx, hKxx⟩ := (isHolderRoughPath_canonicalLift (α := 1) (T := T) le_rfl hX).1.holder₂
   obtain ⟨CY, hCY⟩ := hY.exists_norm_sub_le hα.le ⟨Kx, hKx⟩
@@ -179,9 +170,9 @@ theorem roughIntegral_canonicalLift_add_smul {α T : ℝ} (hα : 0 < α) (hα1 :
   have hX' : ContinuousOn (deriv X) (Icc 0 T) := (hX.continuous_deriv le_rfl).continuousOn
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hX'
   have hcA := continuous_contract2_left (W := W) A
-  have hYX := (continuousOn_of_holder hα hCY).clm_apply hX'
+  have hYX := (continuousOn_of_norm_sub_le hα hCY).clm_apply hX'
   have hYA : ContinuousOn (fun r ↦ contract2 (Y' r) A) (Icc 0 T) :=
-    hcA.comp_continuousOn (continuousOn_of_holder (f := Y') hα hCd)
+    hcA.comp_continuousOn (continuousOn_of_norm_sub_le (f := Y') hα hCd)
   have hint {f : ℝ → W} (hf : ContinuousOn f (Icc 0 T)) {u v : ℝ} (hu : 0 ≤ u) (hv : v ≤ T)
       (huv : u ≤ v) : IntervalIntegrable f MeasureTheory.volume u v :=
     (hf.mono (uIcc_subset_Icc ⟨hu, huv.trans hv⟩ ⟨hu.trans huv, hv⟩)).intervalIntegrable
@@ -197,12 +188,12 @@ theorem roughIntegral_canonicalLift_add_smul {α T : ℝ} (hα : 0 < α) (hα1 :
   abel
 
 /-- **Consistency of the rough integral.** For a `C¹` path `X` with its canonical lift and `Y`
-controlled by `X` on `[0, T]`, `0 < α ≤ 1`, the rough integral is the Riemann integral
+controlled by `X` on `[0, T]`, `0 < α`, the rough integral is the Riemann integral
 `∫_s^t Y r (X' r) dr` for `0 ≤ s ≤ t ≤ T`, whatever the Gubinelli derivative `Y'`. -/
-theorem roughIntegral_canonicalLift {α T : ℝ} (hα : 0 < α) (hα1 : α ≤ 1) {X : ℝ → Vec d}
-    (hX : ContDiff ℝ 1 X) {Y : ℝ → Vec d →L[ℝ] W} {Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W}
+theorem roughIntegral_canonicalLift {α T : ℝ} (hα : 0 < α) {X : ℝ → Vec d} (hX : ContDiff ℝ 1 X)
+    {Y : ℝ → Vec d →L[ℝ] W} {Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W}
     (hY : IsControlled α T X Y Y') {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (ht : t ≤ T) :
     roughIntegral X (canonicalLift X) Y Y' s t = ∫ r in s..t, Y r (deriv X r) := by
-  simpa using roughIntegral_canonicalLift_add_smul hα hα1 hX hY 0 hs hst ht
+  simpa using roughIntegral_canonicalLift_add_smul hα hX hY 0 hs hst ht
 
 end TauCeti

@@ -31,7 +31,7 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
   and the transpose of a second-level tensor.
 * `TauCeti.RoughPath.contract2 B A`: the contraction `∑ᵢⱼ A (i, j) • B eᵢ eⱼ` of a bilinear map
   with a second-level tensor, with `contract2 B (x ⊗ y) = B x y` and
-  `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`.
+  `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`, continuous in `B`.
 * `TauCeti.IsHolderRoughPath α T X XX`: `(X, XX)` is an `α`-Hölder rough path on `[0, T]`:
   Chen's relation `XX s t = XX s u + XX u t + (X u - X s) ⊗ (X t - X u)` and the Hölder bounds
   `‖X t - X s‖ ≤ C |t - s| ^ α`, `‖XX s t‖ ≤ C |t - s| ^ (2α)`.
@@ -268,6 +268,13 @@ theorem contract2_zero_left (A : Ten2 d) : contract2 (0 : Vec d →L[ℝ] Vec d 
 @[simp]
 theorem contract2_zero_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) : contract2 B 0 = 0 := by
   simp [contract2_def]
+
+/-- The contraction `B ↦ contract2 B A` with a fixed tensor `A` is continuous. -/
+@[fun_prop]
+theorem continuous_contract2_left (A : Ten2 d) :
+    Continuous fun B : Vec d →L[ℝ] Vec d →L[ℝ] W ↦ contract2 B A := by
+  simp only [contract2_def]
+  fun_prop
 
 /-- The contraction is bounded: `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`. -/
 theorem norm_contract2_le (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
