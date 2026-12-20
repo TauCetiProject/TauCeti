@@ -102,6 +102,31 @@ theorem shortExact_map_extendScalars_iff
   have : (extendScalars f h).Faithful := faithful_extendScalars_of_faithfullyFlat f h hf
   exact CategoryTheory.ShortExact.shortExact_map_iff (extendScalars f h)
 
+/-- Scalar extension preserves a short exact sequence of linearized Frobenius modules whose
+quotient term is projective over the base ring, because the underlying module sequence splits. -/
+theorem shortExact_map_extendScalars_of_projective
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)]
+    {S₀ : ShortComplex (FrobeniusModuleCat σ)} (hS : S₀.ShortExact)
+    [Module.Projective R S₀.X₃.carrier] :
+    (S₀.map (extendScalars f h)).ShortExact := by
+  have : (extendScalars f h).Additive := additive_extendScalars f h
+  have : Mono S₀.f := hS.mono_f
+  have : Epi S₀.g := hS.epi_g
+  have hS0 : (S₀.map (forget σ)).ShortExact := hS.map (forget σ)
+  have hsplit : (S₀.map (forget σ)).Splitting := by
+    have : Mono (S₀.map (forget σ)).f := hS0.mono_f
+    have : Epi (S₀.map (forget σ)).g := hS0.epi_g
+    have : Module.Projective R ((S₀.map (forget σ)).X₃) := ‹_›
+    exact hS0.splittingOfProjective
+  let e : (S₀.map (extendScalars f h)).map (forget τ) ≅
+      (S₀.map (forget σ)).map (ModuleCat.extendScalars f) :=
+    ShortComplex.mapNatIso S₀
+      ((extendScalarsCompForgetIso f h) :
+        extendScalars f h ⋙ forget τ ≅ forget σ ⋙ ModuleCat.extendScalars f)
+  exact (CategoryTheory.ShortExact.shortExact_map_iff (forget τ)).mp
+    (((hsplit.map (ModuleCat.extendScalars f)).ofIso e.symm).shortExact)
+
 end TauCeti.FrobeniusModuleCat
 
 namespace TauCeti.FrobeniusModuleCat
