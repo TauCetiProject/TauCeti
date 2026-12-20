@@ -13,6 +13,7 @@ import TauCeti.Analysis.PDE.GreenFunction.PoleContinuity
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Jensen
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
+import TauCeti.MeasureTheory.Measure.Map.Basic
 
 /-!
 # Green potentials on a disc as `L¹` functions, and mollified Riesz measures
@@ -316,12 +317,8 @@ theorem tendsto_setIntegral_abs_setIntegral_planarGreenKernelDisk_mul_laplacian_
   have hmap : ∫ t, planarGreenKernelDiskL1 c R t ∂ν =
       ∫ y, planarGreenKernelDiskL1 c R y ∂(ν.map (↑)) :=
     (integral_map hval (continuous_planarGreenKernelDiskL1 c R).aestronglyMeasurable).symm
-  have hK : IsCompact (((↑) : Ω → ℂ) ⁻¹' closedBall c R) := by
-    rw [Subtype.isCompact_iff, image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x, hΩ hx⟩, rfl⟩]
-    exact isCompact_closedBall c R
-  have hfin : ν.map (↑) (ball c R) ≠ ∞ := by
-    rw [Measure.map_apply measurable_subtypeVal measurableSet_ball]
-    exact ((measure_mono (preimage_mono ball_subset_closedBall)).trans_lt hK.measure_lt_top).ne
+  have hfin : ν.map (↑) (ball c R) ≠ ∞ := ((measure_mono ball_subset_closedBall).trans_lt
+    ((isCompact_closedBall c R).measure_map_subtypeVal_lt_top fun _ hx ↦ hΩ hx)).ne
   -- Once the bumps are small, the mollification is smooth on a neighbourhood of the closed disc,
   -- so its Laplacian is integrable on the disc.
   obtain ⟨δ, hδ, hδΩ⟩ := (isCompact_closedBall c R).exists_cthickening_subset_open Ω.isOpen hΩ
@@ -417,15 +414,11 @@ private theorem coeFn_integral_planarGreenKernelL1_subtype
         planarGreenKernel (e x) (e t) ∂ν := by
   have hval : AEMeasurable ((↑) : Ω → EuclideanSpace ℝ (Fin 2)) ν :=
     measurable_subtypeVal.aemeasurable
-  have hK : IsCompact (((↑) : Ω → EuclideanSpace ℝ (Fin 2)) ⁻¹' closedBall 0 1) := by
-    rw [Subtype.isCompact_iff, image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x, hΩ hx⟩, rfl⟩]
-    exact isCompact_closedBall 0 1
   -- Only the image of `ν` on the disk matters, and it is a finite measure.
   set μ := (ν.map ((↑) : Ω → EuclideanSpace ℝ (Fin 2))).restrict (ball 0 1)
-  have : IsFiniteMeasure μ := by
-    refine isFiniteMeasure_restrict.2 ?_
-    rw [Measure.map_apply measurable_subtypeVal measurableSet_ball]
-    exact ((measure_mono (preimage_mono ball_subset_closedBall)).trans_lt hK.measure_lt_top).ne
+  have : IsFiniteMeasure μ := isFiniteMeasure_restrict.2
+    ((measure_mono ball_subset_closedBall).trans_lt
+      ((isCompact_closedBall 0 1).measure_map_subtypeVal_lt_top fun _ hx ↦ hΩ hx)).ne
   have hint : ∫ t, planarGreenKernelL1 e t ∂ν = ∫ y, (1 : ℝ) • planarGreenKernelL1 e y ∂μ := by
     simp only [one_smul, μ]
     rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦
@@ -464,7 +457,7 @@ theorem exists_seq_tendsto_ae_setIntegral_planarGreenKernel_mul_laplacian_convol
           Δ (ρ (ns j) ⋆[lsmul ℝ ℝ, volume] u) y) atTop
         (𝓝 (∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin 2)) ⁻¹' ball 0 1,
           planarGreenKernel (e x) (e t) ∂ν)) :=
-  exists_seq_tendsto_ae_of_integral_laplacian_convolution_smul hu huν
+  exists_seq_tendsto_ae_laplacian_convolution_of_integral_laplacian_smul_eq hu huν
     (continuous_planarGreenKernelL1 e) (hasCompactSupport_planarGreenKernelL1 e)
     ((tsupport_planarGreenKernelL1_subset e).trans hΩ) (isCompact_closedBall 0 1) hΩ _
     (fun w x ↦ ∫ y in ball 0 1, planarGreenKernel (e x) (e y) * w y)

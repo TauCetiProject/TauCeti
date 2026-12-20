@@ -131,7 +131,7 @@ theorem exists_seq_tendsto_ae_setIntegral_ballGreenKernel_mul_laplacian_convolut
           Δ (ρ (ns j) ⋆[lsmul ℝ ℝ, volume] u) y) atTop
         (𝓝 (∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin n)) ⁻¹' ball 0 1,
           ballGreenKernel n x t ∂ν)) :=
-  exists_seq_tendsto_ae_of_integral_laplacian_convolution_smul hu huν
+  exists_seq_tendsto_ae_laplacian_convolution_of_integral_laplacian_smul_eq hu huν
     (continuous_ballGreenKernelL1 n) (hasCompactSupport_ballGreenKernelL1 n)
     ((tsupport_ballGreenKernelL1_subset n).trans hΩ) (isCompact_closedBall 0 1) hΩ _
     (fun w x ↦ ∫ y in ball 0 1, ballGreenKernel n x y * w y)

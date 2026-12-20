@@ -63,7 +63,7 @@ needed to mollify a subharmonic function from above. This is the convergence
 `u ∗ ρ_ε` (Demailly, Chapter I, Proposition 4.22). Paired with a continuous `L¹`-valued kernel,
 such as the Green kernel of a ball as a function of its pole, the convergence takes place in `L¹`,
 so the kernel potentials of the mollified measures converge almost everywhere along a subsequence
-(`TauCeti.exists_seq_tendsto_ae_of_integral_laplacian_convolution_smul`).
+(`TauCeti.exists_seq_tendsto_ae_laplacian_convolution_of_integral_laplacian_smul_eq`).
 
 ## Main declarations
 
@@ -88,8 +88,8 @@ so the kernel potentials of the mollified measures converge almost everywhere al
   then `∫ Δ (ρ_ε ⋆ u) • g → ∫ g dν` as the smooth nonnegative kernels `ρ_ε` of integral `1` shrink,
   for every continuous `g` with compact support in `Ω`;
   `TauCeti.tendsto_integral_laplacian_normed_convolution_smul` is the case of normalized bumps.
-* `TauCeti.exists_seq_tendsto_ae_of_integral_laplacian_convolution_smul`: for `g` with values in
-  `L¹`, the corresponding potentials converge almost everywhere along a subsequence.
+* `TauCeti.exists_seq_tendsto_ae_laplacian_convolution_of_integral_laplacian_smul_eq`: for `g` with
+  values in `L¹`, the corresponding potentials converge almost everywhere along a subsequence.
 
 ## References
 
@@ -326,8 +326,8 @@ compact `K ⊆ Ω`. If `ρ k` are smooth nonnegative kernels of integral `1` who
 
 For `g` the Green kernel of a ball as an `L¹`-valued function of its pole, `P` and `Q w` are the
 Green potentials of `ν` and of `w μ`. -/
-theorem exists_seq_tendsto_ae_of_integral_laplacian_convolution_smul [μ.IsAddHaarMeasure]
-    {X : Type*} {_ : MeasurableSpace X} {m : Measure X}
+theorem exists_seq_tendsto_ae_laplacian_convolution_of_integral_laplacian_smul_eq
+    [μ.IsAddHaarMeasure] {X : Type*} {_ : MeasurableSpace X} {m : Measure X}
     {Ω : TopologicalSpace.Opens E} {u : E → ℝ} (hu : LocallyIntegrableOn u Ω μ) {ν : Measure Ω}
     [IsFiniteMeasureOnCompacts ν]
     (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = ∫ t, (φ : E → ℝ) t ∂ν)

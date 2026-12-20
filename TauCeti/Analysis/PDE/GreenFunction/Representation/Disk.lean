@@ -259,8 +259,9 @@ the Green potential of its Laplacian:
 
 `v(x) = P[v](x) - ∫_B G(x, y) Δv(y) dy` for `x ∈ B`.
 
-This is the two-dimensional case of
-`TauCeti.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_mul_laplacian`. -/
+This is the two-dimensional counterpart of
+`TauCeti.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_mul_laplacian`, which excludes
+`n = 2`, where `TauCeti.ballGreenKernel` vanishes identically (`TauCeti.ballGreenKernel_two`). -/
 theorem eq_ballPoissonIntegral_sub_setIntegral_planarGreenKernel_mul_laplacian
     (hv : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1, ContDiffAt ℝ 2 v x)
     {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ ball 0 1) :
