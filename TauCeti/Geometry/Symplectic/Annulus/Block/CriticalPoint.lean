@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Flow.ExitTime.CupLength
 public import TauCeti.Geometry.Symplectic.Annulus.Block.ClosingBlock
 public import TauCeti.Geometry.Symplectic.Annulus.Block.QuotientFlow
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Descent
 
 /-!
 # Two critical points of the cyclic action in the block of a chain of twist maps
@@ -49,7 +50,7 @@ the negative gradient flow near `K`. Its four inputs are assembled from earlier 
   section, so it has nonzero angle class
   (`TauCeti.angleClass_fst_comp_annulusQuotientCyclicBlockProj_ne_zero`).
 * **The Lyapunov function.** `W` strictly decreases along every nonconstant trajectory of `ϕ`
-  (`TauCeti.quotientCyclicAction_globalFlow_lt`).
+  (`TauCeti.Manifold.apply_globalFlow_lt_of_smul_neg_mgradient`).
 
 The rest points of `ϕ` in `K` are the zeros of the cut-off field there, which are the critical
 points of `W`. The pointwise hypotheses on the momenta and second derivatives of the `S_k` along the
@@ -200,7 +201,7 @@ theorem two_le_encard_setOf_mem_quotientCyclicBlock_and_mvfderiv_eq_zero :
   set W : ZMod n → Set (ℝ × ℝ) := fun k ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)
   have hKc := isCompact_quotientCyclicBlock_image_stripTwistCoord_Icc hc hF
   -- the cut-off negative gradient field and its open set of agreement
-  obtain ⟨V, hV, hVc, hVeq, hVmul, C, -, hCU, hV0⟩ :=
+  obtain ⟨V, hV, hVc, hVeq, hVmul, -⟩ :=
     exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction hS (n := 1) le_rfl
       hU (fun k ↦ (hSU k).of_le (by norm_num)) hKc (quotientCyclicBlock_mono hWU)
   obtain ⟨O, hO, hKO, hVO⟩ := mem_nhdsSet_iff_exists.1 hVeq
@@ -224,9 +225,8 @@ theorem two_le_encard_setOf_mem_quotientCyclicBlock_and_mvfderiv_eq_zero :
       |>.continuousWithinAt
   have hW (x) (_ : ∀ t, ϕ t x ∈ quotientCyclicBlock W) (t : ℝ) (ht : 0 < t) (hxt : ϕ t x ≠ x) :
       quotientCyclicAction hS (ϕ t x) < quotientCyclicAction hS x :=
-    quotientCyclicAction_globalFlow_lt hS hV hVc hU (fun k ↦ (hSU k).of_le (by norm_num))
-      (fun y ↦ (hVmul y).imp fun c hc ↦ ⟨hc.1.1, hc.2⟩) (fun y hy ↦ hV0 y fun hyC ↦ hy (hCU hyC))
-      ht hxt
+    Manifold.apply_globalFlow_lt_of_smul_neg_mgradient hV hVc
+      (fun s ↦ (hVmul (ϕ s x)).imp fun _ hc ↦ ⟨hc.1.1, hc.2⟩) ht hxt
   -- the rest points of the flow in the block are critical points of the descended action
   refine (Flow.two_le_encard_setOf_mem_and_forall_apply_eq_of_angleClass_ne_zero (R := ℝ) hKc hne
     hτ hL u (fun j ↦ (hu j).2.injective) hWc hW

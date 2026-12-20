@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Annulus.Block.QuotientFlow
 import TauCeti.AlgebraicTopology.AlexanderSpanier.Cube
 import TauCeti.Dynamics.Circle.RotationNumber.Displacement
 import TauCeti.Dynamics.Flow.ExitTime.CupLength
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Descent
 
 /-!
 # Two fixed points of a chain of twist maps
@@ -56,7 +57,7 @@ inputs are:
   (`TauCeti.AlexanderSpanier.exists_bijective_relativeCohomologyCup_preimage_cubeBoundary`), and
   the circle coordinate of the block has a section, hence nonzero angle class;
 * the action strictly decreases along the nonconstant orbits of the flow
-  (`TauCeti.quotientCyclicAction_globalFlow_lt`).
+  (`TauCeti.Manifold.apply_globalFlow_lt_of_smul_neg_mgradient`).
 
 The rest points of the flow in the block are critical points of `W`, and two critical points with
 distinct classes in the diagonal quotient give periodic chains with distinct annulus points
@@ -320,7 +321,7 @@ theorem two_le_encard_setOf_mem_and_mvfderiv_quotientCyclicAction_eq_zero :
   set K := quotientCyclicBlock W
   have hKc : IsCompact K := isCompact_quotientCyclicBlock_image_stripTwistCoord_Icc hc hF
   -- The complete cut-off negative gradient field, equal to `-grad W` on an open set `O ⊇ K`.
-  obtain ⟨V, hV, hVc, hVK, hVg, C, -, hCU, hV0⟩ :=
+  obtain ⟨V, hV, hVc, hVK, hVg, -⟩ :=
     exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction hS le_rfl hU
       (fun k ↦ (hSU k).of_le (by norm_num)) hKc (quotientCyclicBlock_mono hWU)
   obtain ⟨O, hO, hKO, hVO⟩ := eventually_nhdsSet_iff_exists.1 hVK
@@ -348,9 +349,8 @@ theorem two_le_encard_setOf_mem_and_mvfderiv_quotientCyclicAction_eq_zero :
   have hW (y : (ZMod n → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod n → ℝ)) (_ : ∀ t, φ t y ∈ K)
       (t : ℝ) (ht : 0 < t) (hty : φ t y ≠ y) :
       quotientCyclicAction hS (φ t y) < quotientCyclicAction hS y :=
-    quotientCyclicAction_globalFlow_lt hS hV hVc hU (fun k ↦ (hSU k).of_le one_le_two)
-      (fun y ↦ (hVg y).imp fun _ hc ↦ ⟨hc.1.1, hc.2⟩) (fun y hy ↦ hV0 y fun hyC ↦ hy (hCU hyC))
-      ht hty
+    Manifold.apply_globalFlow_lt_of_smul_neg_mgradient hV hVc
+      (fun s ↦ (hVg (φ s y)).imp fun _ hc ↦ ⟨hc.1.1, hc.2⟩) ht hty
   -- The count of Conley and Zehnder; rest points of the flow in the block are critical points.
   refine (Flow.two_le_encard_setOf_mem_and_forall_apply_eq_of_angleClass_ne_zero hKc
     ⟨_, (Φ.invFun (0, 0)).property⟩ hτ hL u (fun j ↦ (hu j).2.injective) hWc hW hf).trans
