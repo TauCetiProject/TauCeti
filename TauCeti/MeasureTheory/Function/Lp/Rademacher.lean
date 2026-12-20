@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Embedding
 public import TauCeti.MeasureTheory.Function.Lp.Curry
+import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Rademacher sums in Bochner spaces
@@ -71,18 +73,11 @@ theorem lintegral_ofReal_rademacherMoment_rpow (hp : p ≠ ∞) (g : ι → Lp E
     lintegral_finsetSum' _ fun ε _ ↦ (hsum ε).eNorm.pow_const _]
   congr 1
   refine Finset.sum_congr rfl fun ε _ ↦ ?_
-  -- The pointwise signed sum represents the signed sum in `Lᵖ`.
-  have hae : ⇑(∑ i, ε i • g i) =ᵐ[μ] fun ω ↦ ∑ i, ε i • g i ω := by
-    filter_upwards [Lp.coeFn_finsetSum Finset.univ fun i ↦ ε i • g i,
-      ae_all_iff.2 fun i ↦ Lp.coeFn_neg (g i)] with ω hω hneg
-    rw [hω, Finset.sum_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rcases Int.units_eq_one_or (ε i) with h | h
-    · simp only [h, one_smul]
-    · simpa only [h, Units.neg_smul, one_smul, Pi.neg_apply] using hneg i
-  rw [Lp.eNorm_def, eLpNorm_congr_ae hae,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp (hsum ε), ← ENNReal.rpow_mul,
-    one_div_mul_cancel hq.ne', ENNReal.rpow_one]
+  let : IsBoundedSMul ℤ E := .of_norm_smul_le norm_zsmul_le
+  rw [lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (hsum ε)]
+  simp_rw [Units.smul_def]
+  rw [← Lp.eNorm_sum_smul_eq_eLpNorm g Finset.univ (fun i ↦ (ε i : ℤ))]
+  congr 2
 
 end Pointwise
 

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.RandomSums.CopyOfC0
-import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Rademacher
 
@@ -73,19 +72,6 @@ private theorem tendsto_eNorm_rpow_zero_of_iSup_ne_top [CompleteSpace X]
   have h' : Tendsto (fun j ↦ ‖y j‖ₑ ^ q) atTop (𝓝 (‖(0 : X)‖ₑ ^ q)) :=
     (ENNReal.continuous_rpow_const.tendsto _).comp h
   rwa [eNorm_zero, ENNReal.zero_rpow_of_pos hq] at h'
-
-/-- Signed sums of distinct coordinate vectors of `C₀(ℕ, 𝕜)` have norm at most one. -/
-private theorem norm_sum_units_smul_single_le_one (s : Finset ℕ) (ε : s → ℤˣ) :
-    ‖∑ i : s, ε i • (single (i : ℕ) (1 : 𝕜) : C₀(ℕ, 𝕜))‖ ≤ 1 := by
-  let δ : ℕ → 𝕜 := fun j ↦ if h : j ∈ s then ((ε ⟨j, h⟩ : ℤ) : 𝕜) else 0
-  have hsum : ∑ i : s, ε i • (single (i : ℕ) (1 : 𝕜) : C₀(ℕ, 𝕜)) = ∑ j ∈ s, single j (δ j) := by
-    rw [← Finset.sum_coe_sort s fun j ↦ single j (δ j)]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Units.smul_def, ← single_smul, zsmul_one]
-    simp [δ]
-  rw [hsum, ← coe_nnNorm, nnnorm_sum_single, NNReal.coe_le_one]
-  refine Finset.sup_le fun j hj ↦ ?_
-  rcases Int.units_eq_one_or (ε ⟨j, hj⟩) with h | h <;> simp [δ, hj, h]
 
 variable {α : Type*} {m : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 

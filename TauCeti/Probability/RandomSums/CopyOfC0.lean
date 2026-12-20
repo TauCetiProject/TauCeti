@@ -33,7 +33,7 @@ tend to zero. This file proves that this is the only obstruction (Kwapień):
   deterministic sequences characterizes the Banach spaces containing no copy of `c₀`;
 * `TauCeti.Probability.tendsto_zero_of_bddAbove_rademacherMoment`: the moment form of the test, in
   which uniformly bounded Rademacher `q`-th moments of the initial segments `x₀, …, xₙ₋₁`, for some
-  `0 < q`, force `xⱼ → 0`.
+  `0 < q`, force `xⱼ → 0` when `X` contains no copy of `c₀`.
 
 The signs are real, and act through real scalars also on a complex space.
 
