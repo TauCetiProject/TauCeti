@@ -197,7 +197,7 @@ noncomputable def normalizedTraceCompletion : Completion F →L[K] E :=
 /-- A pointwise bound on the algebraic normalized trace persists on the completion. -/
 theorem norm_normalizedTraceCompletion_apply_le {C : ℝ}
     (h : ∀ x : F, ‖Algebra.normalizedTrace E L (x : L)‖ ≤ C * ‖x‖) (x : Completion F) :
-    ‖E.normalizedTraceCompletion F htrace x‖ ≤ C * ‖x‖ := by
+    ‖E.normalizedTraceCompletion F ⟨C, h⟩ x‖ ≤ C * ‖x‖ := by
   rw [normalizedTraceCompletion]
   exact ContinuousLinearMap.norm_fromCompletion_apply_le _
     (fun y ↦ by simpa only [normalizedTraceCLM_apply] using h y) x

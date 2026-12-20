@@ -71,8 +71,8 @@ space `V` and `c < s`, then `ContinuousLinearMap.denseRange_comp` and rescaling 
 * `ContinuousLinearMap.norm_completion`: `‖f.completion‖ = ‖f‖`.
 * `ContinuousLinearMap.norm_completion_apply_le`: pointwise norm bounds pass to the completions.
 * `ContinuousLinearMap.norm_fromCompletion`: `‖f.fromCompletion‖ = ‖f‖`.
-* `ContinuousLinearMap.norm_fromCompletion_apply_le`: pointwise norm bounds pass to the extension,
-  even over trivially normed scalar fields.
+* `ContinuousLinearMap.norm_fromCompletion_apply_le`: pointwise norm bounds pass to the extension
+  over semirings with uniformly continuous constant scalar multiplication.
 * `ContinuousLinearMap.pow_completion_apply_coe`, `ContinuousLinearMap.aeval_completion_apply_coe`:
   on `E`, powers of and polynomials in `f.completion` act as those of `f`.
 * `ContinuousLinearMap.kerToCompletion`: the linear isometry induced by completion coercion
@@ -132,10 +132,12 @@ theorem norm_completion_apply_le {𝕜 𝕜₂ E F : Type*} [NormedField 𝕜] [
   | ih x => simpa only [completion_apply_coe, Completion.norm_coe] using h x
 
 /-- A pointwise norm bound for a bounded semilinear map into a complete Hausdorff space
-also bounds its extension to the completion, even over trivially normed scalar fields. -/
-theorem norm_fromCompletion_apply_le {𝕜 𝕜₂ E F : Type*} [NormedField 𝕜] [NormedField 𝕜₂]
-    {σ : 𝕜 →+* 𝕜₂} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F] [T0Space F] [CompleteSpace F]
+also bounds its extension to the completion over semirings with uniformly continuous
+constant scalar multiplication. -/
+theorem norm_fromCompletion_apply_le {S R E F : Type*} [Semiring S] [Semiring R]
+    {σ : S →+* R} [SeminormedAddCommGroup E] [Module S E] [UniformContinuousConstSMul S E]
+    [SeminormedAddCommGroup F] [Module R F] [UniformContinuousConstSMul R F]
+    [T0Space F] [CompleteSpace F]
     (f : E →SL[σ] F) {C : ℝ} (h : ∀ x, ‖f x‖ ≤ C * ‖x‖) (x : Completion E) :
     ‖f.fromCompletion x‖ ≤ C * ‖x‖ := by
   induction x using Completion.induction_on with

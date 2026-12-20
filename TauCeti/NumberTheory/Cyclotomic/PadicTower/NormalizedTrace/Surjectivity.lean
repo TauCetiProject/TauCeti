@@ -5,32 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.Completion
-public import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Completion
-public import TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.LevelCompletion
-import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level.Completion
 import TauCeti.Analysis.Normed.Field.NormalizedTrace.KernelSurjectivity
-import TauCeti.FieldTheory.Trace
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 
 /-!
 # The cyclotomic difference on normalized-trace kernels
 
-Tate's estimate for the difference `σ - 1` is an injectivity bound on the kernel of
-the normalized trace to a fixed level of the cyclotomic tower. Every point of that kernel
-belongs to a finite level, and the difference preserves the trace-zero subspace of
-that level. Finite-dimensionality gives surjectivity there, and hence on the algebraic
-trace kernel of the full tower.
+The difference `σ - 1` is surjective on the trace-zero subspace of a finite cyclotomic
+level `m`, for an automorphism satisfying the successive-generator condition at the
+steps from the trace level `n` up to `m`. With the condition on every step, the difference
+is a continuous linear automorphism of the algebraic trace kernel of the full tower,
+with Tate's explicit inverse bound.
 
-The difference is therefore a continuous linear automorphism of the algebraic kernel with
-the prescribed inverse bound. Its extension to the completion preserves that bound.
-The uniform trace bound gives a normalized trace into each complete finite level from the
-completed tower. The algebraic kernel is dense in the kernel of this completed trace,
-so the difference extends uniquely to the completed trace-zero summand. The
-completed automorphism preserves the trace to the fixed level, and the difference
-there agrees on the entire completed kernel with the extended operator. The algebraic
-and completed inverse constructions specialize the general intermediate-field theorems
-in `TauCeti.Analysis.Normed.Field.NormalizedTrace.KernelSurjectivity`.
+The completed level traces and dense algebraic kernel embeddings are defined in
+`NormalizedTrace.Level.Completion`. The inverse extends to the completed trace-zero
+summand with the same bound, and its inverse is the actual completed automorphism
+minus the identity. This is the bounded inverse step in Tate's cyclotomic cohomology
+calculation on the trace-zero summand of `K̂_∞`.
 
 ## Main results
 
@@ -62,19 +54,64 @@ local notation "F" => cyclotomicTower p ℚ_[p] Ω
 private noncomputable abbrev subInverseBound (n : ℕ) : ℝ :=
   (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹)
 
-/-- The difference of a successive cyclotomic generator and the identity maps each
-finite-level trace kernel onto itself. -/
+/-- An element of the next level fixed by a generator of that step is in the preceding level. -/
+private theorem mem_of_mem_succ_of_fixed (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hfix : τ (compatibleCyclotomicRoot p Ω m) = compatibleCyclotomicRoot p Ω m)
+    (hmove : τ (compatibleCyclotomicRoot p Ω (m + 1)) ≠
+      compatibleCyclotomicRoot p Ω (m + 1)) {z : Ω} (hz : z ∈ K (m + 1))
+    (hτz : τ z = z) : z ∈ K m := by
+  let w : Ω := normalizedTrace (K m) Ω z
+  have hw : w ∈ K m := (normalizedTrace (K m) Ω z).property
+  have hRw : normalizedTrace (K m) Ω w = normalizedTrace (K m) Ω z :=
+    Subtype.ext (Algebra.normalizedTrace_eq_self_of_mem hw)
+  have htrace : normalizedTrace (K m) Ω (z - w) = 0 := by
+    rw [map_sub, hRw, sub_self]
+  have hτw : τ w = w := apply_eq_self_of_mem p Ω hfix hw
+  have hbound := norm_le_mul_norm_apply_sub_of_mem_succ p m hfix hmove
+    (sub_mem hz (le_succ p Ω m hw)) htrace
+  rw [map_sub, hτz, hτw, sub_self, norm_zero, mul_zero] at hbound
+  have heq : z = w := sub_eq_zero.mp (norm_le_zero_iff.mp hbound)
+  rwa [heq]
+
+/-- The difference of a successive cyclotomic generator and the identity maps the
+finite-level trace kernel onto itself, requiring only the steps up to that level. -/
 theorem exists_sub_eq_of_mem_of_normalizedTrace_eq_zero (n m : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
-    (hσ : IsSuccessiveGenerator p n σ)
+    (hσ : ∀ k < m - n, (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k)) =
+        compatibleCyclotomicRoot p Ω (n + k) ∧
+      (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k + 1)) ≠
+        compatibleCyclotomicRoot p Ω (n + k + 1))
     {x : Ω} (hx : x ∈ K m) (h0 : normalizedTrace (K n) Ω x = 0) :
     ∃ y ∈ K m, normalizedTrace (K n) Ω y = 0 ∧ σ y - y = x := by
+  by_cases hmn : m ≤ n
+  · have hx0 : x = 0 := by
+      rw [← Algebra.normalizedTrace_eq_self_of_mem (monotone p Ω hmn hx), h0,
+        ZeroMemClass.coe_zero]
+    subst x
+    exact ⟨0, zero_mem _, by simp, by simp⟩
+  have hfix : σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n := by
+    simpa using (hσ 0 (by omega)).1
   refine (K n).exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_injective (K m) σ
-    (fun a ↦ apply_eq_self_of_mem p Ω (hσ.apply_compatibleCyclotomicRoot_eq_self p) a.property)
+    (fun a ↦ apply_eq_self_of_mem p Ω hfix a.property)
     (fun _ hz ↦ apply_mem p Ω m σ hz) ?_ hx h0
   intro z hz htrace hzero
-  have hbound := norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero p n hσ
-    ((mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨m, hz⟩) htrace
-  simpa [hzero] using hbound
+  have hσz : σ z = z := sub_eq_zero.mp hzero
+  have hpz (k : ℕ) : (σ ^ p ^ k) z = z := by
+    rw [AlgEquiv.coe_pow]
+    exact Function.iterate_fixed hσz _
+  have descend : ∀ k ≤ m - n, z ∈ K (n + k) → z ∈ K n := by
+    intro k
+    induction k with
+    | zero =>
+      intro _ hz'
+      simpa only [Nat.add_zero] using hz'
+    | succ k ih =>
+      intro hk hz'
+      have hgen := hσ k (by omega)
+      have hz'' : z ∈ K (n + k + 1) := by simpa only [Nat.add_succ] using hz'
+      exact ih (by omega) (mem_of_mem_succ_of_fixed p (n + k) hgen.1 hgen.2 hz'' (hpz k))
+  have heq : n + (m - n) = m := by omega
+  have hzn : z ∈ K n := descend (m - n) le_rfl (by simpa only [heq] using hz)
+  rw [← Algebra.normalizedTrace_eq_self_of_mem hzn, htrace, ZeroMemClass.coe_zero]
 
 /-- The cyclotomic difference is onto the kernel of the normalized trace on the
 (algebraic) infinite cyclotomic tower. -/
@@ -96,7 +133,8 @@ theorem exists_sub_eq_of_mem_cyclotomicTower_of_normalizedTrace_eq_zero (n : ℕ
 private theorem exists_normalizedTraceToLevelKerSub (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hσ : IsSuccessiveGenerator p n σ) :
     ∃ e : normalizedTraceToLevelKer p n ≃L[ℚ_[p]] normalizedTraceToLevelKer p n,
-      (∀ x, (e x : Ω) = σ (x : Ω) - x) ∧ ∀ y, ‖e.symm y‖ ≤ subInverseBound p n * ‖y‖ :=
+      (∀ x, (e x : Ω) = σ (x : Ω) - x) ∧
+      ∀ y, ‖e.symm y‖ ≤ subInverseBound p n * ‖y‖ :=
   (K n).exists_continuousLinearEquiv_normalizedTraceKer_sub F σ
     (fun a ↦ apply_eq_self_of_mem p Ω (hσ.apply_compatibleCyclotomicRoot_eq_self p) a.property)
     K (fun m _ hz ↦ (mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨m, hz⟩)
@@ -148,12 +186,28 @@ noncomputable def normalizedTraceCompletionToLevelKerSub (n : ℕ) {σ : Ω ≃�
       (normalizedTraceCompletionToLevel p n).ker :=
   (exists_normalizedTraceCompletionToLevelKerSub p n hσ).choose
 
-private theorem normalizedTraceCompletionToLevelKerSub_apply_toCompletion (n : ℕ)
+/-- On embedded algebraic kernel elements the completed equivalence extends the algebraic one. -/
+@[simp]
+theorem normalizedTraceCompletionToLevelKerSub_apply_toCompletion (n : ℕ)
     {σ : Ω ≃ₐ[ℚ_[p]] Ω} (hσ : IsSuccessiveGenerator p n σ)
     (x : normalizedTraceToLevelKer p n) :
     normalizedTraceCompletionToLevelKerSub p n hσ (normalizedTraceToLevelKerToCompletion p n x) =
       normalizedTraceToLevelKerToCompletion p n (normalizedTraceToLevelKerSub p n hσ x) :=
   (exists_normalizedTraceCompletionToLevelKerSub p n hσ).choose_spec.1 x
+
+/-- The inverse completed kernel equivalence extends the inverse algebraic equivalence. -/
+@[simp]
+theorem normalizedTraceCompletionToLevelKerSub_symm_apply_toCompletion (n : ℕ)
+    {σ : Ω ≃ₐ[ℚ_[p]] Ω} (hσ : IsSuccessiveGenerator p n σ)
+    (x : normalizedTraceToLevelKer p n) :
+    (normalizedTraceCompletionToLevelKerSub p n hσ).symm
+        (normalizedTraceToLevelKerToCompletion p n x) =
+      normalizedTraceToLevelKerToCompletion p n
+        ((normalizedTraceToLevelKerSub p n hσ).symm x) := by
+  apply (normalizedTraceCompletionToLevelKerSub p n hσ).injective
+  rw [ContinuousLinearEquiv.apply_symm_apply,
+    normalizedTraceCompletionToLevelKerSub_apply_toCompletion,
+    ContinuousLinearEquiv.apply_symm_apply]
 
 /-- On the completed normalized-trace kernel the automorphism is the actual completed
 cyclotomic automorphism minus the identity. -/

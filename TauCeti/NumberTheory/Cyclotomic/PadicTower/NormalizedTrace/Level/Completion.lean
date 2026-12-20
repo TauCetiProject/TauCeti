@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level
+public import TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level.Basic
 public import TauCeti.Analysis.Normed.Field.NormalizedTrace.Galois
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
@@ -17,7 +17,9 @@ so it extends to the completed tower as `padicCyclotomicField.normalizedTraceCom
 The normalized trace fixes the finite level, and the algebraic trace-zero subspace embeds
 isometrically and densely into its completed kernel. These maps specialize the general
 bounded normalized trace between intermediate fields and its kernel embedding. The completed trace
-is invariant under cyclotomic automorphisms fixing the compatible root at level `n`.
+is invariant under the completed restrictions of `ℚ_p`-automorphisms of `Ω` fixing the root at
+level `n`. These maps support Tate's decomposition `K̂_∞ = K n ⊕ ker R_n` and the extension of
+bounded operators from the algebraic trace kernel to the completed kernel.
 
 ## References
 
@@ -54,7 +56,7 @@ local instance (n : ℕ) : CompleteSpace (K n) :=
   FiniteDimensional.completeSpace ℚ_[p] (K n)
 
 /-- The bounded normalized trace from the algebraic cyclotomic tower to level `n`. -/
-@[expose] noncomputable def normalizedTraceToLevel (n : ℕ) : F →L[ℚ_[p]] K n :=
+noncomputable def normalizedTraceToLevel (n : ℕ) : F →L[ℚ_[p]] K n :=
   (K n).normalizedTraceCLM F
     ⟨_, fun x ↦ norm_normalizedTrace_le_of_mem_cyclotomicTower p n x.property⟩
 
@@ -66,7 +68,8 @@ theorem normalizedTraceToLevel_apply (n : ℕ) (x : F) :
 
 /-- The algebraic normalized trace to level `n` satisfies Tate's uniform bound. -/
 theorem norm_normalizedTraceToLevel_apply_le (n : ℕ) (x : F) :
-    ‖normalizedTraceToLevel p n x‖ ≤ (p : ℝ) ^ ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ * ‖x‖ := by
+    ‖normalizedTraceToLevel p n x‖ ≤
+      (p : ℝ) ^ ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ * ‖x‖ := by
   rw [normalizedTraceToLevel_apply]
   exact norm_normalizedTrace_le_of_mem_cyclotomicTower p n x.property
 
@@ -86,8 +89,10 @@ theorem normalizedTraceToLevel_apply_of_mem (n : ℕ) (x : F) (hx : (x : Ω) ∈
 
 /-- On algebraic elements the completed trace to a finite level is the bounded algebraic trace. -/
 theorem normalizedTraceCompletionToLevel_coe_eq_normalizedTraceToLevel (n : ℕ) (x : F) :
-    normalizedTraceCompletionToLevel p n (x : Completion F) = normalizedTraceToLevel p n x :=
-  IntermediateField.normalizedTraceCompletion_coe _ _ _ _
+    normalizedTraceCompletionToLevel p n (x : Completion F) = normalizedTraceToLevel p n x := by
+  rw [normalizedTraceToLevel_apply]
+  exact (IntermediateField.normalizedTraceCompletion_coe _ _ _ _).trans
+    (IntermediateField.normalizedTraceCLM_apply _ _ _ _)
 
 /-- The completed trace agrees with the ambient normalized trace on algebraic elements. -/
 @[simp]
@@ -102,7 +107,6 @@ theorem norm_normalizedTraceCompletionToLevel_apply_le (n : ℕ) (x : Completion
     ‖normalizedTraceCompletionToLevel p n x‖ ≤
       (p : ℝ) ^ ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ * ‖x‖ :=
   (K n).norm_normalizedTraceCompletion_apply_le F
-    ⟨_, fun y ↦ norm_normalizedTrace_le_of_mem_cyclotomicTower p n y.property⟩
     (fun y ↦ norm_normalizedTrace_le_of_mem_cyclotomicTower p n y.property) x
 
 /-- The completed normalized trace to level `n` fixes that level. -/
@@ -134,8 +138,8 @@ theorem denseRange_normalizedTraceToLevelKerToCompletion (n : ℕ) :
     ⟨_, fun x ↦ norm_normalizedTrace_le_of_mem_cyclotomicTower p n x.property⟩
     (fun _ hx ↦ (mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨n, hx⟩)
 
-/-- A cyclotomic automorphism fixing the root at level `n` preserves the
-completed normalized trace to that level. -/
+/-- The completed restriction of a `ℚ_p`-automorphism of `Ω` fixing the root at
+level `n` preserves the completed normalized trace to that level. -/
 theorem normalizedTraceCompletionToLevel_completion_eq_of_apply_compatibleCyclotomicRoot_eq_self
     (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hfix : σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n)

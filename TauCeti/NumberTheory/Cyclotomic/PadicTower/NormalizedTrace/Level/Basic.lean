@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.NormalizedTrace
-public import Mathlib.NumberTheory.Padics.Complex
-public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Basic
+public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Generator.Basic
 
 import TauCeti.Analysis.Normed.Field.NormalizedTrace.KernelInverse
 import TauCeti.Analysis.Normed.Field.Ultra
@@ -279,8 +278,8 @@ private theorem orderOf_restrictSucc (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
     simp only [h, AlgEquiv.one_apply, coe_root] at hh
     exact hh.symm
 
-/-- A cyclotomic automorphism fixing the root at level `n` preserves the normalized
-trace to that level. -/
+/-- A `ℚ_p`-automorphism of `Ω` fixing the root at level `n` preserves the
+normalized trace to that level. -/
 theorem normalizedTrace_apply_eq_of_apply_compatibleCyclotomicRoot_eq_self
     (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hfix : σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n) (x : Ω) :
@@ -361,20 +360,6 @@ theorem norm_sub_normalizedTrace_le_of_mem_succ (m : ℕ) {x : Ω} (hx : x ∈ K
       (le_mul_of_one_le_left (norm_nonneg _) (Real.one_le_rpow
         (by exact_mod_cast (Fact.out : p.Prime).one_lt.le) (by positivity)))
       (norm_normalizedTrace_le_of_mem_succ p m hx)
-
-/-- The successive-generator condition: each `p ^ k` power of `σ` fixes the current
-level and moves the root of the next level. -/
-abbrev IsSuccessiveGenerator (n : ℕ) (σ : Ω ≃ₐ[ℚ_[p]] Ω) : Prop :=
-  ∀ k, (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k)) =
-      compatibleCyclotomicRoot p Ω (n + k) ∧
-    (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k + 1)) ≠
-      compatibleCyclotomicRoot p Ω (n + k + 1)
-
-/-- A successive generator at level `n` fixes the root of that level. -/
-theorem IsSuccessiveGenerator.apply_compatibleCyclotomicRoot_eq_self {n : ℕ} {σ : Ω ≃ₐ[ℚ_[p]] Ω}
-    (hσ : IsSuccessiveGenerator p n σ) :
-    σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n := by
-  simpa using (hσ 0).1
 
 /-- **Tate's bounded inverse of `γ - 1` on the trace kernel.** Let `σ` be a `ℚ_p`-automorphism of
 `Ω` such that, for every `k`, the power `σ ^ p ^ k` fixes `ρ (n + k)` but not `ρ (n + k + 1)`, so
