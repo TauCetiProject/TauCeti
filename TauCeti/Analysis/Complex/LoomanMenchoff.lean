@@ -61,14 +61,18 @@ theorem exists_rectangle_wedgeIntegral_add_ne_zero_of_not_differentiableOn
     hf.exists_open_norm_sub_le_mul_of_lineDifferentiableWithinAt (𝕜 := ℝ) hU inter_subset_left hS hD
       (fun y hy v hv => (hd y hy.1 hy.2 v hv).lineDifferentiableWithinAt)
   -- Shrink the ambient patch in product coordinates, retaining the bad point inside.
+  have hcoord (y : ℂ) : equivRealProdCLM.symm (y.re, y.im) = y := by
+    rw [equivRealProdCLM_symm_apply, re_add_im]
   have hp : equivRealProdCLM.symm ⁻¹' (U ∩ V) ∈ 𝓝 (x.re, x.im) :=
-    equivRealProdCLM.symm.continuous.continuousAt.preimage_mem_nhds
-      ((hU.inter hV).mem_nhds ⟨hx.1, hxV⟩)
+    equivRealProdCLM.symm.continuous.continuousAt.preimage_mem_nhds (by
+      rw [hcoord]
+      exact (hU.inter hV).mem_nhds ⟨hx.1, hxV⟩)
   obtain ⟨A, hA, B, hB, hbox⟩ := mem_nhds_prod_iff.mp hp
   obtain ⟨a, b, _, hab, ha⟩ := exists_Icc_mem_subset_of_mem_nhds hA
   obtain ⟨c, d, _, hcd, hc⟩ := exists_Icc_mem_subset_of_mem_nhds hB
-  have hclosed : Icc a b ×ℂ Icc c d ⊆ U ∩ V :=
-    fun y hy => hbox (a := (y.re, y.im)) ⟨ha hy.1, hc hy.2⟩
+  have hclosed : Icc a b ×ℂ Icc c d ⊆ U ∩ V := by
+    intro y hy
+    simpa only [mem_preimage, hcoord] using hbox (a := (y.re, y.im)) ⟨ha hy.1, hc hy.2⟩
   refine ⟨n, a, b, c, d, hn, hclosed.trans inter_subset_left, ?_, ?_⟩
   · intro y hy hna
     simpa only [Real.norm_eq_abs] using
