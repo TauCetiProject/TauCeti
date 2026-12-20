@@ -253,16 +253,18 @@ theorem mem_laurentModelSubmodule_iff_exists_aeval_apply_eq_zero
 
 /-- A semilinear map fixing the base field preserves finite-dimensional orbit spans when it
 intertwines the two operators up to multiplication by a scalar from the base field. -/
-theorem mem_laurentModelSubmodule_of_intertwining
-    (M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ)
+theorem mem_laurentModelSubmodule_of_intertwining {q' : 𝕜ˣ}
+    (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
+    (N : FrobeniusModuleCat ((rescale q').toRingEquiv : K →+* K))
+    (r : ℕ) (a : ℤ) (r' : ℕ) (a' : ℤ)
     {σ : K →+* K} (f : M.carrier →ₛₗ[σ] N.carrier)
     (hf : ∀ c, σ (algebraMap 𝕜 K c) = algebraMap 𝕜 K c)
     (b : 𝕜) (hinter : ∀ w, RestrictScalars.addEquiv 𝕜 K N.carrier
-      (orbitOp N r a ((RestrictScalars.addEquiv 𝕜 K N.carrier).symm
+      (orbitOp N r' a' ((RestrictScalars.addEquiv 𝕜 K N.carrier).symm
         (f (RestrictScalars.addEquiv 𝕜 K M.carrier w)))) =
       algebraMap 𝕜 K b • f (RestrictScalars.addEquiv 𝕜 K M.carrier (orbitOp M r a w)))
     {v : M.carrier} (hv : v ∈ laurentModelSubmodule M r a) :
-    f v ∈ laurentModelSubmodule N r a := by
+    f v ∈ laurentModelSubmodule N r' a' := by
   let e := RestrictScalars.addEquiv 𝕜 K N.carrier
   let g := restrictOrbitScalars (M := M.carrier) (N := N.carrier) f hf
   have hg (x : RestrictScalars 𝕜 K M.carrier) :
@@ -270,7 +272,7 @@ theorem mem_laurentModelSubmodule_of_intertwining
     e.eq_symm_apply.mpr (restrictOrbitScalars_apply f hf x)
   rw [mem_laurentModelSubmodule_iff N]
   have h := LinearMap.finite_span_range_iterate_of_map_apply_eq_smul
-      (T := orbitOp M r a) (U := orbitOp N r a)
+      (T := orbitOp M r a) (U := orbitOp N r' a')
       (v := (RestrictScalars.addEquiv 𝕜 K M.carrier).symm v) g (c := b)
     (fun w ↦ e.injective <| by
       rw [RestrictScalars.addEquiv_map_smul]
@@ -284,7 +286,7 @@ theorem frobenius_mem_laurentModelSubmodule
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
     (r : ℕ) (a : ℤ) {v : M.carrier} (hv : v ∈ laurentModelSubmodule M r a) :
     M.frobenius v ∈ laurentModelSubmodule M r a :=
-  mem_laurentModelSubmodule_of_intertwining M M r a M.frobenius
+  mem_laurentModelSubmodule_of_intertwining M M r a r a M.frobenius
     (fun c ↦ by
       rw [coe_rescale_toRingEquiv, AlgEquiv.commutes])
     ((q : 𝕜) ^ a) (orbitOp_frobenius M r a) hv
@@ -294,7 +296,7 @@ theorem frobeniusEquiv_symm_mem_laurentModelSubmodule
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
     (r : ℕ) (a : ℤ) {v : M.carrier} (hv : v ∈ laurentModelSubmodule M r a) :
     M.frobeniusEquiv.symm v ∈ laurentModelSubmodule M r a :=
-  mem_laurentModelSubmodule_of_intertwining M M r a M.frobeniusEquiv.symm.toLinearMap
+  mem_laurentModelSubmodule_of_intertwining M M r a r a M.frobeniusEquiv.symm.toLinearMap
     ((rescale q).symm.commutes)
     ((q : 𝕜) ^ (-a)) (orbitOp_frobeniusEquiv_symm M r a) hv
 
@@ -303,7 +305,7 @@ theorem map_mem_laurentModelSubmodule
     {M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)} (φ : M ⟶ N)
     (r : ℕ) (a : ℤ) {v : M.carrier} (hv : v ∈ laurentModelSubmodule M r a) :
     φ.hom.f v ∈ laurentModelSubmodule N r a :=
-  mem_laurentModelSubmodule_of_intertwining M N r a φ.hom.f.hom
+  mem_laurentModelSubmodule_of_intertwining M N r a r a φ.hom.f.hom
     (fun _ ↦ rfl) 1 (fun w ↦ by
       rw [map_one, one_smul]
       exact (map_orbitOp φ r a w).symm) hv
@@ -470,9 +472,15 @@ private def laurentModelLift
   let f := (ofLaurentPolynomial (𝕜 := 𝕜) 0 : 𝕜[T;T⁻¹] →+* K)
   let h := ofLaurentPolynomial_comp_rescale q
   let e := (restrictScalarsCompForgetIso f h).inv.app M
+  have he (v : (laurentModelModule M r a).carrier) :
+      (laurentModelInclusion M r a ≫ e) v = e v.val :=
+    (ModuleCat.comp_apply (laurentModelInclusion M r a) e v).trans
+      (congrArg e (laurentModelInclusion_apply M r a v))
   homMkOfFrobenius (laurentModelInclusion M r a ≫ e) fun v ↦
-    (congrArg e (laurentModelModule_frobenius_val M r a v)).trans
-      (restrictScalarsCompForgetIso_inv_app_frobenius f h M v.val).symm
+    (he ((laurentModelModule M r a).frobenius v)).trans <|
+      (congrArg e (laurentModelModule_frobenius_val M r a v)).trans <|
+      (restrictScalarsCompForgetIso_inv_app_frobenius f h M v.val).symm.trans <|
+      congrArg ((restrictScalars f h).obj M).frobenius (he v).symm
 
 private theorem laurentModelLift_hom_f
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) :

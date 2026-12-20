@@ -325,24 +325,6 @@ theorem isLocallyFinite_bot_iff [IsNoetherianRing R] :
   · obtain ⟨P, hPT, hP, hv⟩ := h v
     exact ⟨P, hP, hv, ((mem_invtSubmodule T).1 hPT).trans (comap_mono le_sup_left)⟩
 
-/-- Over a noetherian ring, local finiteness for the zero ideal means that every forward
-orbit spans a finitely generated submodule. -/
-theorem isLocallyFinite_bot_iff_finite_span_range_iterate [IsNoetherianRing R] :
-    T.IsLocallyFinite ⊥ ↔
-      ∀ v : M, Module.Finite R (Submodule.span R (Set.range fun n : ℕ ↦ T^[n] v)) := by
-  rw [isLocallyFinite_bot_iff]
-  refine forall_congr' fun v ↦ ?_
-  constructor
-  · rintro ⟨P, hP, hfg, hv⟩
-    have : IsNoetherian R P := isNoetherian_of_fg_of_noetherian _ hfg
-    apply Module.Finite.iff_fg.mpr
-    refine FG.of_le_of_isNoetherian (T := P) (Submodule.span_le.mpr ?_)
-    rintro _ ⟨n, rfl⟩
-    exact ((mem_invtSubmodule_iff_mapsTo T).mp hP).iterate n hv
-  · intro h
-    exact ⟨_, (mem_invtSubmodule T).mpr (fun w hw ↦ mapsTo_span_range_iterate T v w hw),
-      Module.Finite.iff_fg.mp h, Submodule.subset_span ⟨0, rfl⟩⟩
-
 /-- Over a noetherian ring, two commuting endomorphisms which are locally finite for the zero
 ideal map every finitely generated submodule into a finitely generated submodule stable under
 both. -/
@@ -513,6 +495,27 @@ theorem isLocallyFinite_mapQ_smul_top_iff [IsNoetherianRing R] :
 
 end CommRing
 
+/-- Over a noetherian ring, local finiteness for the zero ideal means that every forward
+orbit spans a finitely generated submodule. -/
+theorem isLocallyFinite_bot_iff_finite_span_range_iterate
+    {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M] [IsNoetherianRing R]
+    {T : Module.End R M} :
+    T.IsLocallyFinite ⊥ ↔
+      ∀ v : M, Module.Finite R (Submodule.span R (Set.range fun n : ℕ ↦ T^[n] v)) := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+  rw [isLocallyFinite_bot_iff]
+  refine forall_congr' fun v ↦ ?_
+  constructor
+  · rintro ⟨P, hP, hfg, hv⟩
+    have : IsNoetherian R P := isNoetherian_of_fg_of_noetherian _ hfg
+    apply Module.Finite.iff_fg.mpr
+    refine FG.of_le_of_isNoetherian (T := P) (Submodule.span_le.mpr ?_)
+    rintro _ ⟨n, rfl⟩
+    exact ((mem_invtSubmodule_iff_mapsTo T).mp hP).iterate n hv
+  · intro h
+    exact ⟨_, (mem_invtSubmodule T).mpr (fun w hw ↦ mapsTo_span_range_iterate T v w hw),
+      Module.Finite.iff_fg.mp h, Submodule.subset_span ⟨0, rfl⟩⟩
+
 end Module.End
 
 namespace Module.End
@@ -526,7 +529,6 @@ variable {K V : Type*} [Field K] [AddCommMonoid V] [Module K V] {f : End K V}
 /-- Local finiteness for the zero ideal means every vector has finite-dimensional orbit span. -/
 theorem isLocallyFinite_bot_iff_locallyFiniteSubmodule_eq_top :
     f.IsLocallyFinite ⊥ ↔ f.locallyFiniteSubmodule = ⊤ := by
-  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup K
   rw [isLocallyFinite_bot_iff_finite_span_range_iterate, Submodule.eq_top_iff']
   exact forall_congr' fun v ↦ (mem_locallyFiniteSubmodule f v).symm
 
