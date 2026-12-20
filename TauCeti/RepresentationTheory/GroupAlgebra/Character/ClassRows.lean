@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.Character.Rows
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.ClassTriangleCost
-import TauCeti.RepresentationTheory.ScalarAction
 
 /-!
 # Tied rows for the characters, with hypotheses on character classes
@@ -23,10 +22,10 @@ representation `ρ e`, the Ribet classes whose evaluations at the `δ v` vanish
 (`Submodule.IsClassDetectedBy`), where `a` is one of the `g k`.
 
 The hypotheses on the modules of character cocycles follow from those on the classes by
-`TauCeti.hasTriangleCost_of_hasClassTriangleCost` and `TauCeti.isDetectedBy_of_isClassDetectedBy`.
-Their side conditions are stated modulo `p`: the `φ (j, β)` act trivially on `O ⧸ (p)` through
-`χ (ty j)`, `χ e a - 1` divides every `χ e h - 1` modulo `p`, and `C' e ∣ C`, with
-`(χ e a - 1) C' e ∣ C` unless `χ e` is trivial modulo `p`.
+`TauCeti.hasTriangleCost_of_hasClassTriangleCost_of_dvd` and
+`TauCeti.isDetectedBy_of_isClassDetectedBy_of_dvd`. Their side conditions are stated modulo `p`: the
+`φ (j, β)` act trivially on `O ⧸ (p)` through `χ (ty j)`, `χ e a - 1` divides every `χ e h - 1`
+modulo `p`, and `C' e ∣ C`, with `(χ e a - 1) C' e ∣ C` unless `χ e` is trivial modulo `p`.
 
 ## Main results
 
@@ -111,22 +110,12 @@ theorem exists_tiedRows_det_map_eq_of_hasClassTriangleCost [IsDomain O]
         (ζ e * ∏ j with ty j < e, MvPolynomial.X j).coeff d = 0) ∧
       ∀ e, IsDiscreteValuationRing.addVal O (MvPolynomial.constantCoeff (Γ e)) ≤
         b e + (#{j | ty j = e} + Fintype.card ι) • IsDiscreteValuationRing.addVal O C := by
-  refine exists_tiedRows_det_map_eq hz hη hγ hδ ho hp hε hq ty (fun e Z hZ ↦ ?_) fun e Z hZ ↦ ?_
-  · -- The triangle cost of the classes passes to the modules of character cocycles.
-    have hφe (β : Bool) (j : J) (hj : j ∈ ({j | ty j = e} : Finset J)) : ρ e (φ (j, β)) = 1 :=
-      Representation.eq_one_of_dvd_sub_one (hρ e _) ((mem_filter.1 hj).2 ▸ hφ j β)
-    exact hasTriangleCost_of_hasClassTriangleCost (hρ e) hZ (hγ e) (hφe true) (hφe false) (hC e)
-      ((haC e).imp_left fun h₁ h ↦ Representation.eq_one_of_dvd_sub_one (hρ e h) (h₁ h))
-      (h_cost e)
-  · -- Detection of the classes passes to the modules of character cocycles.
-    have hdvd' (h : G) : ∃ r : O, ∀ v, ρ e h v - v = r • (ρ e a v - v) := by
-      obtain ⟨r, hr⟩ := hdvd e h
-      refine ⟨r, fun v ↦ ?_⟩
-      rw [hρ, hρ]
-      have hr' : _ • v = 0 := Module.mem_annihilator.1
-        (Ideal.annihilator_quotient (I := Ideal.span {p}) ▸ Ideal.mem_span_singleton.2 hr) v
-      linear_combination (norm := module) hr'
-    simpa [Set.sdiff_union_self, Set.union_eq_left.2 (Set.singleton_subset_iff.2 ha)] using
-      isDetectedBy_of_isClassDetectedBy (hρ e) hZ hdvd' (h_detect e)
+  refine exists_tiedRows_det_map_eq hz hη hγ hδ ho hp hε hq ty (fun e Z hZ ↦ ?_)
+    fun e Z hZ ↦ isDetectedBy_of_isClassDetectedBy_of_dvd (hρ e) hZ (hdvd e) ha (h_detect e)
+  have hφe (β : Bool) (j : J) (hj : j ∈ ({j | ty j = e} : Finset J)) :
+      p ∣ χ e (φ (j, β)) - 1 :=
+    (mem_filter.1 hj).2 ▸ hφ j β
+  exact hasTriangleCost_of_hasClassTriangleCost_of_dvd (hρ e) hZ (hγ e) (hφe true) (hφe false)
+    (hC e) (haC e) (h_cost e)
 
 end TauCeti

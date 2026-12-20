@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.LinearAlgebra.Matrix.Krylov
+import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -237,20 +238,16 @@ degree at most `k` with `p(0) = 1`. -/
 theorem IsCGIterate.energyNorm_le_energyNorm_aeval_mulVec (hA : IsUnit A)
     (hx : IsCGIterate A b x₀ k x) {p : 𝕜[X]} (hp : p.natDegree ≤ k) (hp0 : p.eval 0 = 1) :
     energyNorm A (x - A⁻¹ *ᵥ b) ≤ energyNorm A (aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b)) := by
-  have hpne : p ≠ 0 := fun h ↦ by simp [h] at hp0
-  have hsplit : p = divX p * X + 1 := by
-    conv_lhs => rw [← divX_mul_X_add p]
-    rw [coeff_zero_eq_eval_zero, hp0, map_one]
   have hmem : aeval A (-divX p) *ᵥ (b - A *ᵥ x₀) ∈ krylov A (b - A *ᵥ x₀) k :=
     aeval_mulVec_mem_krylov <| by
       rw [degree_neg]
-      exact (degree_divX_lt hpne).trans_le (degree_le_of_natDegree_le hp)
+      exact degree_divX_lt_of_natDegree_le hp
   convert hx.energyNorm_le (y := A⁻¹ *ᵥ b + aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b)) _ using 2
   · abel
   · convert hmem using 1
-    conv_lhs => rw [hsplit]
-    simp only [map_add, map_mul, aeval_X, map_one, add_mulVec, one_mulVec, ← mulVec_mulVec,
-      mulVec_sub_nonsing_inv_mulVec hA _ b, mulVec_neg, map_neg, neg_mulVec]
+    conv_lhs => rw [← one_sub_neg_divX_mul_X hp0]
+    simp only [map_sub, map_mul, aeval_X, map_one, sub_mulVec, one_mulVec, ← mulVec_mulVec,
+      mulVec_sub_nonsing_inv_mulVec hA _ b, mulVec_neg]
     abel
 
 /-- **Finite termination.** For positive definite `A`, once `k` reaches the grade of the initial

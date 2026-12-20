@@ -20,7 +20,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
 
 Let `F = (H, J)` be the energy–momentum map of the spherical pendulum and let `U` be an open set of
 regular values of `F`, so that over `U` the map `F` is a regular Lagrangian torus fibration
-(`TauCeti.isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec`). Its period lattices
+(`TauCeti.isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec`). Its period lattices
 `Λ_b ⊆ T*_b U` form a covering space of `U`
 (`IsLagrangianTorusFibration.isCoveringMap_latticeProj_periodLattice`), and lifting loops to it is
 the **linear monodromy** `π₁(U, x₀) → GL(Λ_(x₀))` of the fibration (`TauCeti.latticeMonodromyHom`).
@@ -115,22 +115,22 @@ covector `w ↦ v ⬝ᵥ w` at `b` lies in the period lattice of the Lagrangian 
 `U`. -/
 theorem mem_hamiltonianFlowStabilizer_sphericalPendulum_iff_mem_periodLattice
     (hU : U ≤ sphericalPendulumRegularValues)
-    (y : U.comap ⟨_, isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff.continuous⟩)
+    (y : U.comap ⟨_, isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff.continuous⟩)
     {v : Fin 2 → ℝ} {α : (Fin 2 → ℝ) →L[ℝ] ℝ} (hα : ∀ w, α w = v ⬝ᵥ w) :
     v ∈ isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec y ↔
-      α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec y ↔
+      α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU).periodLattice
         (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed
-        ⟨sphericalPendulumEnergyMomentumVec y, y.property⟩ := by
-  set h := isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU
+        ⟨sphericalPendulumEnergyMomentumMapVec y, y.property⟩ := by
+  set h := isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU
   have hκ : ContMDiff 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) ∞ (Subtype.val : U → Fin 2 → ℝ) :=
     contMDiff_subtypeVal
   -- The covector `α` is the differential of `c ↦ v ⬝ᵥ c`, the composite of `α` with the
   -- inclusion of `U`.
   have hdα : mvfderiv 𝓘(ℝ, Fin 2 → ℝ) (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ))
-      ⟨sphericalPendulumEnergyMomentumVec y, y.property⟩ = α := by
+      ⟨sphericalPendulumEnergyMomentumMapVec y, y.property⟩ = α := by
     rw [show (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ)) = α ∘ Subtype.val from
       funext fun c ↦ (hα c).symm]
     exact α.mvfderiv_comp_subtype_val _
@@ -139,9 +139,9 @@ theorem mem_hamiltonianFlowStabilizer_sphericalPendulum_iff_mem_periodLattice
     hdα).symm
   exact (SetLike.ext_iff.1
     (isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer_mpullback_subtype_val
-      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-      isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec
+      isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+      isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+      isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec
       (hκ.comp h.contMDiff)
       (h.poissonBracket_comp_apply_eq_zero_of_mdifferentiable (hκ.mdifferentiable (by simp)))
       (h.isCompleteVectorField_hamiltonianVectorField_comp_apply (hκ.of_le (by simp))) y) v).symm
@@ -153,13 +153,14 @@ over `V` consist of the same covectors of the plane: both are the covectors `w �
 periods `v` of the states over `b`. -/
 theorem mem_periodLattice_sphericalPendulum_iff_of_le {V : Opens (Fin 2 → ℝ)} (hUV : U ≤ V)
     (hV : V ≤ sphericalPendulumRegularValues) (b : U) {α : (Fin 2 → ℝ) →L[ℝ] ℝ} :
-    α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec (hUV.trans hV)).periodLattice
+    α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec
+          (hUV.trans hV)).periodLattice
         (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed b ↔
-      α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hV).periodLattice
+      α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hV).periodLattice
         (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed
         ⟨b, hUV b.property⟩ := by
   obtain ⟨y, rfl⟩ :=
-    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec (hUV.trans hV)).surjective b
+    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec (hUV.trans hV)).surjective b
   -- The vector of the plane representing `α`.
   have hα (w : Fin 2 → ℝ) : α w = (fun i ↦ α (Pi.single i 1)) ⬝ᵥ w := by
     conv_lhs => rw [pi_eq_sum_univ' w, map_sum]
@@ -181,16 +182,16 @@ theorem mem_sphericalPendulumTurningPointDomain_circle (hr : 0 < r)
 /-- The period of a state `y` over `b ∈ U`, read as a covector at `b`. -/
 private theorem mem_periodLattice_of_mem_hamiltonianFlowStabilizer
     (hU : U ≤ sphericalPendulumRegularValues) {b : U} {y : sphericalPendulumPhaseSpace}
-    (hy : sphericalPendulumEnergyMomentumVec y = b) {v : Fin 2 → ℝ}
+    (hy : sphericalPendulumEnergyMomentumMapVec y = b) {v : Fin 2 → ℝ}
     (hv : v ∈ isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec y)
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec y)
     {α : (Fin 2 → ℝ) →L[ℝ] ℝ} (hα : ∀ w, α w = v ⬝ᵥ w) :
-    α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+    α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed b := by
-  have hyU : sphericalPendulumEnergyMomentumVec y ∈ U := hy ▸ b.property
-  have hb : (⟨sphericalPendulumEnergyMomentumVec y, hyU⟩ : U) = b := Subtype.ext hy
+  have hyU : sphericalPendulumEnergyMomentumMapVec y ∈ U := hy ▸ b.property
+  have hb : (⟨sphericalPendulumEnergyMomentumMapVec y, hyU⟩ : U) = b := Subtype.ext hy
   exact hb ▸ (mem_hamiltonianFlowStabilizer_sphericalPendulum_iff_mem_periodLattice hU
     ⟨y, hyU⟩ hα).1 hv
 
@@ -199,7 +200,7 @@ private theorem mem_periodLattice_of_mem_hamiltonianFlowStabilizer
 period `2π`. -/
 theorem mem_periodLattice_sphericalPendulum_rotation (hU : U ≤ sphericalPendulumRegularValues)
     (b : U) {α : (Fin 2 → ℝ) →L[ℝ] ℝ} (hα : ∀ w, α w = ![0, 2 * π] ⬝ᵥ w) :
-    α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+    α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed b := by
   obtain ⟨y, hy⟩ := (mem_sphericalPendulumRegularValues_iff.1 (hU b.property)).1
   exact mem_periodLattice_of_mem_hamiltonianFlowStabilizer hU hy
@@ -214,13 +215,13 @@ theorem mem_periodLattice_sphericalPendulum_period (hU : U ≤ sphericalPendulum
     {α : (Fin 2 → ℝ) →L[ℝ] ℝ}
     (hα : ∀ w, α w = ![sphericalPendulumPeriod ((b : Fin 2 → ℝ) 0) ((b : Fin 2 → ℝ) 1),
       -sphericalPendulumRotationAngle ((b : Fin 2 → ℝ) 0) ((b : Fin 2 → ℝ) 1)] ⬝ᵥ w) :
-    α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+    α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed b := by
   obtain ⟨y, hy⟩ := (mem_sphericalPendulumRegularValues_iff.1 (hU b.property)).1
   exact mem_periodLattice_of_mem_hamiltonianFlowStabilizer hU hy
     (mem_hamiltonianFlowStabilizer_sphericalPendulum_period
       (mem_sphericalPendulumTurningPointDomain_of_mem_sphericalPendulumRegularValues
-        (hU b.property) hb) ((sphericalPendulumEnergyMomentumVec_eq_iff y _).1 hy)) hα
+        (hU b.property) hb) ((sphericalPendulumEnergyMomentumMapVec_eq_iff y _).1 hy)) hα
 
 /-- **Periods pass to limits.** Let `v t` be a period of a state `y t` of the spherical pendulum,
 eventually along a nontrivial filter, with `v t → v₀` and `F (y t) → c₀`. Then `v₀` is a period
@@ -229,28 +230,28 @@ and the pairs of a state and one of its periods form a closed set because the fl
 jointly continuous. -/
 private theorem exists_mem_hamiltonianFlowStabilizer_of_tendsto {ι : Type*} {l : Filter ι}
     [l.NeBot] {v : ι → Fin 2 → ℝ} {y : ι → sphericalPendulumPhaseSpace} {v₀ c₀ : Fin 2 → ℝ}
-    (hv : Tendsto v l (𝓝 v₀)) (hc : Tendsto (sphericalPendulumEnergyMomentumVec ∘ y) l (𝓝 c₀))
+    (hv : Tendsto v l (𝓝 v₀)) (hc : Tendsto (sphericalPendulumEnergyMomentumMapVec ∘ y) l (𝓝 c₀))
     (hvy : ∀ᶠ t in l, v t ∈ isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec (y t)) :
-    ∃ y₀, sphericalPendulumEnergyMomentumVec y₀ = c₀ ∧
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec (y t)) :
+    ∃ y₀, sphericalPendulumEnergyMomentumMapVec y₀ = c₀ ∧
       v₀ ∈ isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec y₀ := by
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec y₀ := by
   set C := {p : (Fin 2 → ℝ) × sphericalPendulumPhaseSpace |
     (sphericalPendulumFlowAction p.1).toMul p.2 = p.2}
   have hC : IsClosed C := isClosed_eq
     (isSymplectic_sphericalPendulumSymplecticForm.contMDiff_hamiltonianFlowAction_uncurry
-      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-      isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec).continuous
+      isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+      isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+      isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec).continuous
     continuous_snd
   -- The map `(v, y) ↦ (v, F y)` is proper, so the pairs `(v t, y t)` cluster at a pair over
   -- `(v₀, c₀)`.
   have hG :=
-    (isProperMap_id (X := Fin 2 → ℝ)).prodMap isProperMap_sphericalPendulumEnergyMomentumVec
+    (isProperMap_id (X := Fin 2 → ℝ)).prodMap isProperMap_sphericalPendulumEnergyMomentumMapVec
   obtain ⟨⟨v', y₀⟩, hp, hcl⟩ := hG.clusterPt_of_mapClusterPt (ℱ := map (fun t ↦ (v t, y t)) l)
     (y := (v₀, c₀)) (ClusterPt.of_le_nhds (by rw [map_map]; exact hv.prodMk_nhds hc))
   obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hp
@@ -271,7 +272,7 @@ theorem mem_periodLattice_sphericalPendulum_circle (hr : 0 < r)
       {![sphericalPendulumPeriod (1 + r * cos t) (r * sin t),
         -sphericalPendulumRotationAngle (1 + r * cos t) (r * sin t)], ![0, 2 * π]})
     {t : ℝ} (ht : t ∈ Ioo a b) {α : (Fin 2 → ℝ) →L[ℝ] ℝ} (hα : ∀ w, α w = W t ⬝ᵥ w) :
-    α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+    α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed
       ⟨_, hγU t⟩ := by
   -- States `y t` over `γ(t)`.
@@ -279,12 +280,13 @@ theorem mem_periodLattice_sphericalPendulum_circle (hr : 0 < r)
   -- Off the axis, `W t` is a period of `y t`.
   have hoff (t : ℝ) (ht : t ∈ Ioo a b) (hs : sin t ≠ 0) :
       W t ∈ isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec (y t) := by
-    rw [hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_mem
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec
+        (y t) := by
+    rw [hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure_of_mem
       (mem_sphericalPendulumTurningPointDomain_circle hr hU hγU hs)
-      (by simpa using (sphericalPendulumEnergyMomentumVec_eq_iff _ _).1 (hy t))]
+      (by simpa using (sphericalPendulumEnergyMomentumMapVec_eq_iff _ _).1 (hy t))]
     exact hWΛ t ht hs
   -- The times off the axis are dense, since the zeros of `sin` are countable, so `W t` is a limit
   -- of periods of the `y s` with `s → t` off the axis, hence a period of a state over `γ(t)`.
@@ -297,7 +299,7 @@ theorem mem_periodLattice_sphericalPendulum_circle (hr : 0 < r)
     (l := 𝓝[{s : ℝ | sin s ≠ 0}] t) (y := y)
     ((hW.continuousAt hIoo).tendsto.mono_left nhdsWithin_le_nhds)
     (by
-      rw [show sphericalPendulumEnergyMomentumVec ∘ y =
+      rw [show sphericalPendulumEnergyMomentumMapVec ∘ y =
         fun s ↦ ![1 + r * cos s, r * sin s] from funext hy]
       exact (Continuous.tendsto (by fun_prop) t).mono_left nhdsWithin_le_nhds)
     (by
@@ -312,7 +314,7 @@ theorem latticeMonodromy_sphericalPendulum_rotation (hU : U ≤ sphericalPendulu
     {x y : U} (ℓ : Path x y) {α : (Fin 2 → ℝ) →L[ℝ] ℝ} (hα : ∀ w, α w = ![0, 2 * π] ⬝ᵥ w) :
     latticeMonodromy
         (isCoveringMap_latticeProj_periodLattice
-          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU)
+          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU)
           (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
         (.mk ℓ) ⟨α, mem_periodLattice_sphericalPendulum_rotation hU x hα⟩ =
       ⟨α, mem_periodLattice_sphericalPendulum_rotation hU y hα⟩ := by
@@ -322,10 +324,10 @@ theorem latticeMonodromy_sphericalPendulum_rotation (hU : U ≤ sphericalPendulu
     rw [α.mvfderiv_comp_apply ((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero)]
     exact congrArg α (Manifold.mvfderiv_subtype_val_apply b w)
   have h := latticeMonodromy_mk_mvfderiv
-    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU)
+    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU)
     (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed
     (isCoveringMap_latticeProj_periodLattice
-      (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU)
+      (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU)
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
     (U := univ) (g := α ∘ Subtype.val)
     (fun _ _ ↦ (α.contMDiff.comp contMDiff_subtypeVal).contMDiffAt)
@@ -340,21 +342,21 @@ periods along `p` sends the covector of `V 0` to the covector of `V 1`. -/
 theorem latticeMonodromy_sphericalPendulum_of_continuous (hU : U ≤ sphericalPendulumRegularValues)
     {x y : U} (p : Path x y) {V : unitInterval → Fin 2 → ℝ} (hV : Continuous V)
     (hVΛ : ∀ s {α : (Fin 2 → ℝ) →L[ℝ] ℝ}, (∀ w, α w = V s ⬝ᵥ w) →
-      α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+      α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU).periodLattice
         (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed (p s))
     {αx αy : (Fin 2 → ℝ) →L[ℝ] ℝ} (hαx : ∀ w, αx w = V 0 ⬝ᵥ w) (hαy : ∀ w, αy w = V 1 ⬝ᵥ w)
-    (hx : αx ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+    (hx : αx ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed x) :
     (latticeMonodromy
         (isCoveringMap_latticeProj_periodLattice
-          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU)
+          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU)
           (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
         (.mk p) ⟨αx, hx⟩).val = αy := by
   -- The covector `w ↦ v ⬝ᵥ w`, depending linearly on `v`.
   set δ : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ) →L[ℝ] ℝ :=
     LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ (dotProductEquiv ℝ (Fin 2)).toLinearMap
   have hδ (v w : Fin 2 → ℝ) : δ v w = v ⬝ᵥ w := by simp [δ, dotProductEquiv]
-  have hy : αy ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+  have hy : αy ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed y :=
     p.target ▸ hVΛ 1 hαy
   -- The covectors of `V` along the path form a continuous lift of it to the period lattices.
@@ -385,11 +387,11 @@ theorem latticeMonodromy_sphericalPendulum_period_of_forall_ne_zero
       -sphericalPendulumRotationAngle ((x : Fin 2 → ℝ) 0) ((x : Fin 2 → ℝ) 1)] ⬝ᵥ w)
     (hαy : ∀ w, αy w = ![sphericalPendulumPeriod ((y : Fin 2 → ℝ) 0) ((y : Fin 2 → ℝ) 1),
       -sphericalPendulumRotationAngle ((y : Fin 2 → ℝ) 0) ((y : Fin 2 → ℝ) 1)] ⬝ᵥ w)
-    (hx : αx ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+    (hx : αx ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed x) :
     (latticeMonodromy
         (isCoveringMap_latticeProj_periodLattice
-          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU)
+          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU)
           (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
         (.mk p) ⟨αx, hx⟩).val = αy := by
   -- The vector `(T, -Θ)` at a value `c`, continuous along the path since it stays off the axis.
@@ -482,11 +484,11 @@ theorem latticeMonodromy_sphericalPendulum_period (hr : 0 < r)
     (hα₂ : ∀ w, α₂ w =
       ![sphericalPendulumPeriod 1 r, -sphericalPendulumRotationAngle 1 r] ⬝ᵥ w)
     (hαJ : ∀ w, αJ w = ![0, 2 * π] ⬝ᵥ w)
-    (h₂ : α₂ ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+    (h₂ : α₂ ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed x₀) :
     (latticeMonodromy
         (isCoveringMap_latticeProj_periodLattice
-          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU)
+          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU)
           (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
         (.mk ℓ) ⟨α₂, h₂⟩).val = α₂ + αJ := by
   obtain ⟨W, hWc, hWΛ, hW0, hW1⟩ := exists_continuous_mem_closure_sphericalPendulumPeriod hr hU hγU
@@ -537,7 +539,7 @@ theorem exists_mem_periodLattice_sphericalPendulum_period_and_ne_zero (hr : r �
     ∃ α₂ αJ : (Fin 2 → ℝ) →L[ℝ] ℝ,
       (∀ w, α₂ w = ![sphericalPendulumPeriod 1 r, -sphericalPendulumRotationAngle 1 r] ⬝ᵥ w) ∧
       (∀ w, αJ w = ![0, 2 * π] ⬝ᵥ w) ∧ αJ ≠ 0 ∧
-      α₂ ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+      α₂ ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU).periodLattice
         (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed x₀ := by
   -- The covector `w ↦ v ⬝ᵥ w`.
   let α : (Fin 2 → ℝ) → (Fin 2 → ℝ) →L[ℝ] ℝ := fun v ↦
@@ -560,7 +562,7 @@ theorem latticeMonodromyHom_sphericalPendulum_ne_one (hr : 0 < r)
     (x₀ : U) (hx₀ : (x₀ : Fin 2 → ℝ) = ![1, r]) :
     latticeMonodromyHom
         (isCoveringMap_latticeProj_periodLattice
-          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU)
+          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU)
           (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
         x₀ ≠ 1 := by
   obtain ⟨α₂, αJ, hα₂, hαJ, hJ, h₂⟩ :=
@@ -570,7 +572,7 @@ theorem latticeMonodromyHom_sphericalPendulum_ne_one (hr : 0 < r)
     (sphericalPendulumCircleLoop hγU hx₀) (coe_sphericalPendulumCircleLoop_apply hγU hx₀) hα₂ hαJ
     h₂
   have hid := latticeMonodromyHom_apply (isCoveringMap_latticeProj_periodLattice
-    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU)
+    (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU)
     (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed) x₀
     (FundamentalGroup.fromPath (.mk (sphericalPendulumCircleLoop hγU hx₀))) ⟨_, h₂⟩
   simp only [h1] at hid

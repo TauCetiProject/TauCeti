@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 public import TauCeti.AlgebraicGeometry.RelativeProj.Proper
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 
 /-!
 # The projection of a projective bundle

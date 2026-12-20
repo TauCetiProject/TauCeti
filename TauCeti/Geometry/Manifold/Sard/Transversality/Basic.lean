@@ -154,7 +154,7 @@ theorem isRegularPoint_snd_fst_transverseFiberProduct_iff (hn : 1 ≤ n)
     (d := (0 : TangentSpace IS s →ₗ[ℝ] TangentSpace IS s))
     (by rw [sup_comm]; exact htrans ((x, s), z) hp) (by rw [Submodule.range_snd, top_sup_eq])
   rw [LinearMap.range_zero, sup_bot_eq, Submodule.comap_bot, LinearMap.ker_snd,
-    ← LinearMap.range_comp, sup_comm] at key
+    ← LinearMap.range_inl, ← LinearMap.range_comp, sup_comm] at key
   dsimp only at hrange ⊢
   rw [isRegularPoint_iff, hd, hslice]
   refine Iff.trans ?_ key

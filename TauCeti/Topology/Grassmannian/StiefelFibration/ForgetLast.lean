@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
-public import TauCeti.Topology.Algebra.GroupAction.OrbitTrivialization
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 public import TauCeti.Topology.FiberBundle.Empty
 public import TauCeti.Topology.Grassmannian.ForgetLast
 public import TauCeti.Topology.Grassmannian.StiefelFibration.Unitary
