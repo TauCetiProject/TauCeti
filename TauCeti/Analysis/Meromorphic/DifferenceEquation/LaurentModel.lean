@@ -248,9 +248,8 @@ theorem mem_laurentModelSubmodule_of_intertwining {q' : 𝕜ˣ}
     (fun w ↦ by
       rw [hg, ModuleCat.restrictScalars.smul_def, hg]
       exact hinter w) ((mem_laurentModelSubmodule_iff M r a v).mp hv)
-  exact (congrArg (fun w : (restrictBase).obj N.carrier ↦
-    Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ (orbitOp N r' a')^[n] w)))
-      (hg v)).mp h
+  rw [hg v] at h
+  exact h
 
 /-- `laurentModelSubmodule M r a` is stable under `Φ`. -/
 theorem frobenius_mem_laurentModelSubmodule
@@ -352,6 +351,17 @@ def laurentModelMap (r : ℕ) (a : ℤ)
     (fun _ hv ↦ map_mem_laurentModelSubmodule φ r a hv) v).trans
       (ModuleCat.restrictScalars.map_apply laurentScalarMap φ.hom.f v.val)
 
+/-- Restricting horizontal maps to their Laurent models preserves addition. -/
+@[simp] theorem laurentModelMap_add (r : ℕ) (a : ℤ)
+    {M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)} (f g : M ⟶ N) :
+    laurentModelMap r a (f + g) = laurentModelMap r a f + laurentModelMap r a g := by
+  simp only [laurentModelMap, FrobeniusModuleCat.add_hom_f, Functor.map_add, ModuleCat.hom_add]
+  refine (congrArg ModuleCat.ofHom (LinearMap.ext fun v ↦ Subtype.ext ?_)).trans
+    (ModuleCat.ofHom_add _ _)
+  simp only [LinearMap.add_apply, LinearMap.coe_restrict_apply, Submodule.coe_add]
+  exact congrArg₂ (· + ·) (LinearMap.coe_restrict_apply _ v).symm
+    (LinearMap.coe_restrict_apply _ v).symm
+
 /-- The functor sending a local `q`-difference module to its intrinsic locally finite
 `𝕜[T;T⁻¹]`-module for slope `a / r`. -/
 -- The public map equation takes an element of laurentModelModule as its argument.
@@ -403,25 +413,9 @@ instance (q : 𝕜ˣ) (r : ℕ) (a : ℤ) : (laurentModelFunctor q r a).Additive
   map_add := by
     intro M N f g
     apply FrobeniusModuleCat.hom_ext
-    refine ConcreteCategory.ext_apply fun (v : (laurentModelModule M r a).carrier) ↦ ?_
-    apply Subtype.ext
-    -- Evaluate the underlying carrier maps before taking the submodule values.
-    change (((laurentModelFunctor q r a).map (f + g)).hom.f.hom v).val =
-      (((laurentModelFunctor q r a).map f + (laurentModelFunctor q r a).map g).hom.f.hom v).val
-    rw [laurentModelFunctor_map_val]
-    simp only [FrobeniusModuleCat.add_hom_f, ModuleCat.hom_add]
-    rw [LinearMap.add_apply f.hom.f.hom g.hom.f.hom v.val,
-      LinearMap.add_apply ((laurentModelFunctor q r a).map f).hom.f.hom
-        ((laurentModelFunctor q r a).map g).hom.f.hom v]
-    calc
-      _ = (((laurentModelFunctor q r a).map f).hom.f v).val +
-          (((laurentModelFunctor q r a).map g).hom.f v).val := by
-        rw [laurentModelFunctor_map_val, laurentModelFunctor_map_val]
-        -- The explicit linear-map applications and the coerced morphism applications agree.
-        rfl
-      _ = _ := (Submodule.coe_add
-        (((laurentModelFunctor q r a).map f).hom.f v : laurentModelSubmodule N r a)
-        (((laurentModelFunctor q r a).map g).hom.f v)).symm
+    rw [FrobeniusModuleCat.add_hom_f, laurentModelFunctor_map_hom_f,
+      laurentModelFunctor_map_hom_f, laurentModelFunctor_map_hom_f]
+    exact laurentModelMap_add r a f g
 
 /-- The locally finite submodule included in the restriction of the original carrier. -/
 private def laurentModelInclusion (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
@@ -435,6 +429,14 @@ private theorem laurentModelInclusion_apply
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ)
     (v : (laurentModelModule M r a).carrier) : laurentModelInclusion M r a v = v.val := (rfl)
 
+private theorem laurentModelInclusion_comp_apply
+    (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ)
+    {L : ModuleCat.{u} 𝕜[T;T⁻¹]}
+    (e : (ModuleCat.restrictScalars laurentScalarMap).obj M.carrier ⟶ L)
+    (v : (laurentModelModule M r a).carrier) :
+    (laurentModelInclusion M r a ≫ e) v = e v.val := by
+  rw [ModuleCat.comp_apply, laurentModelInclusion_apply]
+
 open FrobeniusModuleCat in
 private def laurentModelLift
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) :
@@ -443,15 +445,12 @@ private def laurentModelLift
   let f := laurentScalarMap
   let h := ofLaurentPolynomial_comp_rescale q
   let e := (restrictScalarsCompForgetIso f h).inv.app M
-  have he (v : (laurentModelModule M r a).carrier) :
-      (laurentModelInclusion M r a ≫ e) v = e v.val :=
-    (ModuleCat.comp_apply (laurentModelInclusion M r a) e v).trans
-      (congrArg e (laurentModelInclusion_apply M r a v))
   homMkOfFrobenius (laurentModelInclusion M r a ≫ e) fun v ↦
-    (he ((laurentModelModule M r a).frobenius v)).trans <|
+    (laurentModelInclusion_comp_apply M r a e ((laurentModelModule M r a).frobenius v)).trans <|
       (congrArg e (laurentModelModule_frobenius_val M r a v)).trans <|
       (restrictScalarsCompForgetIso_inv_app_frobenius f h M v.val).symm.trans <|
-      congrArg ((restrictScalars f h).obj M).frobenius (he v).symm
+      congrArg ((restrictScalars f h).obj M).frobenius
+        (laurentModelInclusion_comp_apply M r a e v).symm
 
 private theorem laurentModelLift_hom_f
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) :
@@ -466,14 +465,8 @@ private theorem laurentModelLift_hom_f
     (laurentModelLift M r a).hom.f v =
       (FrobeniusModuleCat.restrictScalarsCompForgetIso laurentScalarMap
         (ofLaurentPolynomial_comp_rescale q)).inv.app M v.val := by
-  let f := laurentScalarMap
-  let h := ofLaurentPolynomial_comp_rescale q
-  let e := (FrobeniusModuleCat.restrictScalarsCompForgetIso f h).inv.app M
-  let L := ((FrobeniusModuleCat.restrictScalars f h).obj M).carrier
-  exact (congrArg (fun g : (laurentModelModule M r a).carrier ⟶ L ↦ g v)
-    (laurentModelLift_hom_f M r a)).trans
-    ((ModuleCat.comp_apply (laurentModelInclusion M r a) e v).trans
-      (congrArg e (laurentModelInclusion_apply M r a v)))
+  rw [laurentModelLift_hom_f]
+  exact laurentModelInclusion_comp_apply M r a _ v
 
 /-- The canonical comparison morphism from the scalar extension of `laurentModelModule M r a`
 to `M`, sending `g ⊗ v` to `g • v`. -/
@@ -534,12 +527,9 @@ theorem laurentModelComparison_naturality (r : ℕ) (a : ℤ)
   have hinc : F.hom.f ≫ iN = iM ≫ φr := by
     apply ConcreteCategory.ext_apply
     intro v
-    rw [ModuleCat.comp_apply, ModuleCat.comp_apply]
-    have hiN := laurentModelInclusion_apply N r a (F.hom.f v)
-    have hiM := laurentModelInclusion_apply M r a v
-    exact hiN.trans ((laurentModelFunctor_map_val r a φ v).trans
-      (((ModuleCat.restrictScalars.map_apply f φ.hom.f _).trans
-        (congrArg φ.hom.f hiM)).symm))
+    rw [ModuleCat.comp_apply F.hom.f iN, laurentModelInclusion_apply,
+      laurentModelInclusion_comp_apply, ModuleCat.restrictScalars.map_apply]
+    exact laurentModelFunctor_map_val r a φ v
   have hlM : (laurentModelLift M r a).hom.f = iM ≫ eM := laurentModelLift_hom_f M r a
   have hlN : (laurentModelLift N r a).hom.f = iN ≫ eN := laurentModelLift_hom_f N r a
   -- Give the composition explicit source and target objects so rewriting can unfold the functor.

@@ -56,9 +56,7 @@ def rescale : 𝕜ˣ →* (meromorphicGerms 𝕜 0 ≃ₐ[𝕜] meromorphicGerms
 /-- Viewing rescaling as a ring homomorphism gives the same underlying function. -/
 theorem coe_rescale_toRingEquiv (q : 𝕜ˣ) :
     (⇑((rescale q).toRingEquiv : meromorphicGerms 𝕜 0 →+* meromorphicGerms 𝕜 0)) = rescale q :=
-  (congrArg (fun f : meromorphicGerms 𝕜 0 →+* meromorphicGerms 𝕜 0 ↦
-    (f : meromorphicGerms 𝕜 0 → meromorphicGerms 𝕜 0)) (RingEquiv.toRingHom_eq_coe _).symm).trans
-    ((RingEquiv.coe_toRingHom _).trans (AlgEquiv.coe_toRingEquiv _))
+  (rfl)
 
 /-- Rescaling composes the underlying punctured germ with multiplication by the unit. -/
 @[simp]
