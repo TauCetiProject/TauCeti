@@ -235,6 +235,25 @@ lemma rTensor_comp_endOfPoint (φ : A →ₐ[R] A') (g : H →ₐ[R] A) :
     LinearMap.rTensor_tmul, endOfPoint_tmul, AlgHom.rTensor_toLinearMap_apply_smul, hc,
     AlgHom.toLinearMap_apply]
 
+/-- Acting with a point on the first factor of `(A ⊗[R] V) ⊗[R] B` is acting with its image in the
+value algebra `A ⊗[R] B`. -/
+theorem rightComm_rTensor_endOfPoint {B : Type*} [CommSemiring B] [Algebra R B] (g : H →ₐ[R] A)
+    (t : (A ⊗[R] V) ⊗[R] B) :
+    TensorProduct.rightComm R A V B (((endOfPoint V g).restrictScalars R).rTensor B t) =
+      endOfPoint V ((Algebra.TensorProduct.includeLeft (S := R) (B := B)).comp g)
+        (TensorProduct.rightComm R A V B t) := by
+  induction t with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul z b =>
+    induction z with
+    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
+    | tmul a v =>
+      rw [LinearMap.rTensor_tmul, TensorProduct.rightComm_tmul, endOfPoint_tmul,
+        LinearMap.restrictScalars_apply, endOfPoint_tmul]
+      induction coact (R := R) (C := H) v with
+      | add x y hx hy => simp only [map_add, smul_add, TensorProduct.add_tmul, hx, hy]
+      | tmul v h => simp [TensorProduct.smul_tmul']
+
 end BaseChange
 
 section Functorial

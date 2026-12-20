@@ -59,7 +59,7 @@ universe v w
 section Points
 
 variable {R H' : Type*} {H : Type v} {A : Type w} [CommSemiring R] [CommSemiring H]
-  [Bialgebra R H] [CommSemiring H'] [Bialgebra R H'] [CommSemiring A] [Algebra R A]
+  [Bialgebra R H] [Semiring H'] [Bialgebra R H'] [CommSemiring A] [Algebra R A]
   [ComoduleAlgebra R H A]
 
 /-- The **equivariant points**: the `A`-points `x` of `Spec H'` with
@@ -93,11 +93,9 @@ theorem mul_comp_coactAlgHom_of_mem_equivariantPoints {S : Type*} [CommSemiring 
       toConv (p.comp x.ofConv) * toConv (g.comp (π : H' →ₐ[R] H)) := by
   have h := congrArg (AlgHom.mapValue (Algebra.TensorProduct.lift p g fun _ _ ↦ .all _ _))
     (mem_equivariantPoints.1 hx)
-  have hl : (Algebra.TensorProduct.lift p g fun _ _ ↦ .all _ _).comp includeLeft = p :=
-    AlgHom.ext fun a ↦ by simp
-  have hr : (Algebra.TensorProduct.lift p g fun _ _ ↦ .all _ _).comp includeRight = g :=
-    AlgHom.ext fun a ↦ by simp
-  simpa only [map_mul, AlgHom.mapValue_apply, ofConv_toConv, ← AlgHom.comp_assoc, hl, hr] using h
+  simpa only [map_mul, AlgHom.mapValue_apply, ofConv_toConv, ← AlgHom.comp_assoc,
+    Algebra.TensorProduct.lift_comp_includeLeft,
+    Algebra.TensorProduct.lift_comp_includeRight'] using h
 
 /-- **Equivariance on points.** A point `x` is equivariant exactly when
 `π(g) * x (p · g) = x p * π(g)` for all points `p` of `Spec A` and `g` of `Spec H` with values in
@@ -119,7 +117,7 @@ end Points
 section Action
 
 variable {R H' H A V : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
-  [CommSemiring H'] [Bialgebra R H'] [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A]
+  [Semiring H'] [Bialgebra R H'] [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A]
   [AddCommMonoid V] [Module R V] [Comodule R H V]
 
 /-- The diagonal coaction on `A ⊗[R] V`, read in `(A ⊗[R] H) ⊗[R] V`: apply the coaction of `A`,
@@ -140,26 +138,6 @@ theorem rightComm_tensorCoact (z : A ⊗[R] V) :
       | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, smul_add, hx, hy]
       | tmul v h' => simp [TensorProduct.smul_tmul']
 
-omit [ComoduleAlgebra R H A] [Comodule R H V] in
-/-- Acting with a point on the first factor of `(A ⊗[R] V) ⊗[R] H` is acting with its image in
-`A ⊗[R] H`. -/
-private theorem rightComm_rTensor_endOfPoint [Comodule R H' V] (x : H' →ₐ[R] A)
-    (t : (A ⊗[R] V) ⊗[R] H) :
-    TensorProduct.rightComm R A V H (((endOfPoint V x).restrictScalars R).rTensor H t) =
-      endOfPoint V ((includeLeft (S := R) (B := H)).comp x)
-        (TensorProduct.rightComm R A V H t) := by
-  induction t with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul z h =>
-    induction z with
-    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
-    | tmul a v =>
-      rw [LinearMap.rTensor_tmul, TensorProduct.rightComm_tmul, Comodule.endOfPoint_tmul,
-        LinearMap.restrictScalars_apply, Comodule.endOfPoint_tmul]
-      induction coact (R := R) (C := H') v with
-      | add x y hx hy => simp only [map_add, smul_add, TensorProduct.add_tmul, hx, hy]
-      | tmul v h' => simp [TensorProduct.smul_tmul']
-
 /-- **An equivariant point respects the coaction of `A ⊗[R] V`.** Here `V` is a comodule over `H'`,
 and `H` coacts on `V` through `π : H' → H`, which is the hypothesis `hV`. -/
 theorem tensorCoact_endOfPoint [Comodule R H' V] {π : H' →ₐc[R] H}
@@ -175,7 +153,7 @@ theorem tensorCoact_endOfPoint [Comodule R H' V] {π : H' →ₐc[R] H}
   have h := congrArg (fun y ↦ endOfPoint V y.ofConv) (mem_equivariantPoints.1 hx)
   simp only [Comodule.endOfPoint_convMul, AlgHom.mapValue_apply] at h
   apply (TensorProduct.rightComm R A V H).injective
-  rw [rightComm_rTensor_endOfPoint, rightComm_tensorCoact, rightComm_tensorCoact, hπ]
+  rw [Comodule.rightComm_rTensor_endOfPoint, rightComm_tensorCoact, rightComm_tensorCoact, hπ]
   have hn := LinearMap.congr_fun (Comodule.rTensor_comp_endOfPoint (V := V) (coactAlgHom R H A)
     x.ofConv) z
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at hn
