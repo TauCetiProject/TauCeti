@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.Singular.Torus.Lattice
-import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Algebra.Module.Quotient
 import TauCeti.Topology.Homotopy.Contractible
 
 /-!
@@ -43,20 +43,6 @@ namespace AddSubgroup
 variable {X F : Type} [TopologicalSpace X] [AddCommGroup F] [TopologicalSpace F]
   (M : AddSubgroup F)
 
-/-- Identify the orbit and group quotients by sending each representative to its class. -/
-private noncomputable def quotientHomeomorph : AddAction.orbitRel.Quotient M F ≃ₜ F ⧸ M :=
-  (QuotientAddGroup.isQuotientMap_mk M).addOrbitRelQuotientHomeomorph fun x y ↦ by
-    rw [QuotientAddGroup.eq_iff_sub_mem, AddAction.mem_orbit_iff]
-    exact ⟨fun h ↦ ⟨⟨x - y, h⟩, sub_add_cancel x y⟩,
-      fun ⟨a, ha⟩ ↦ by
-        rw [← ha]
-        change ((a : F) + y) - y ∈ M
-        simpa only [add_sub_cancel_right] using a.property⟩
-
-private theorem quotientHomeomorph_mk (y : F) :
-    M.quotientHomeomorph (Quotient.mk _ y) = (y : F ⧸ M) :=
-  (QuotientAddGroup.isQuotientMap_mk M).addOrbitRelQuotientHomeomorph_mk _ y
-
 variable [IsTopologicalAddGroup F] [ContractibleSpace F] [DiscreteTopology M]
 
 /-- Equal first homology maps give equal displacements for lifts of any mapped source loop. -/
@@ -77,16 +63,23 @@ private theorem exists_lift_sub [PathConnectedSpace X] [LocallyPathConnectedSpac
     {f g : C(X, AddAction.orbitRel.Quotient M F)}
     (h : ContinuousMap.singularHomologyMap ℤ 1 f = ContinuousMap.singularHomologyMap ℤ 1 g) :
     ∃ D : C(X, F), ∀ x,
-      (D x : F ⧸ M) = M.quotientHomeomorph (g x) - M.quotientHomeomorph (f x) := by
-  let e := M.quotientHomeomorph
+      (D x : F ⧸ M) = M.toIntSubmodule.orbitRelQuotientContinuousAddEquiv.toHomeomorph (g x) -
+        M.toIntSubmodule.orbitRelQuotientContinuousAddEquiv.toHomeomorph (f x) := by
+  let e : AddAction.orbitRel.Quotient M F ≃ₜ F ⧸ M :=
+    M.toIntSubmodule.orbitRelQuotientContinuousAddEquiv.toHomeomorph
   let p : C(F, AddAction.orbitRel.Quotient M F) := ⟨Quotient.mk _, continuous_quotient_mk'⟩
   have hp : IsAddQuotientCoveringMap p M := M.isAddQuotientCoveringMap_quotientMk
   let q : C(F, F ⧸ M) := ⟨QuotientAddGroup.mk, QuotientAddGroup.continuous_mk⟩
-  have he (y : F) : e (p y) = (y : F ⧸ M) := M.quotientHomeomorph_mk y
+  have he (y : F) : e (p y) = (y : F ⧸ M) := by
+    change M.toIntSubmodule.orbitRelQuotientContinuousAddEquiv.toHomeomorph
+      (Quotient.mk (AddAction.orbitRel M.toIntSubmodule F) y) =
+        (QuotientAddGroup.mk y : F ⧸ M.toIntSubmodule)
+    rw [ContinuousAddEquiv.toHomeomorph_eq_ofClass,
+      Homeomorph.coe_ofClass, M.toIntSubmodule.orbitRelQuotientContinuousAddEquiv_mk,
+      Submodule.Quotient.quotientAddGroupMk_eq_mk]
   have hq : IsCoveringMap q := by
-    have hqe : e ∘ p = q := funext he
-    rw [← hqe]
-    exact hp.isCoveringMap.homeomorph_comp e
+    simpa only [q, ContinuousMap.coe_mk] using
+      (M.isAddQuotientCoveringMap_of_comm DiscreteTopology.isDiscrete).isCoveringMap
   let d : C(X, F ⧸ M) := ⟨fun x ↦ e (g x) - e (f x), by fun_prop⟩
   let x : X := Classical.choice inferInstance
   obtain ⟨a, ha⟩ := hp.surjective (f x)
@@ -132,7 +125,9 @@ theorem orbitRelQuotient_homotopic_iff_singularHomologyMap_eq
   refine ⟨ContinuousMap.singularHomologyMap_eq_of_homotopic ℤ 1, fun hfg ↦ ?_⟩
   obtain ⟨D, hD⟩ := M.exists_lift_sub hfg
   obtain ⟨H⟩ := ContinuousMap.homotopic_of_contractibleSpace (ContinuousMap.const _ (0 : F)) D
-  let e := M.quotientHomeomorph
+  let e : AddAction.orbitRel.Quotient M F ≃ₜ F ⧸ M :=
+    M.toIntSubmodule.orbitRelQuotientContinuousAddEquiv.toHomeomorph
+  change ∀ x, (D x : F ⧸ M) = e (g x) - e (f x) at hD
   refine ⟨⟨⟨fun z ↦ e.symm ((H z : F ⧸ M) + e (f z.2)), by fun_prop⟩, ?_, ?_⟩⟩
   · intro x
     change e.symm ((H (0, x) : F ⧸ M) + e (f x)) = f x
