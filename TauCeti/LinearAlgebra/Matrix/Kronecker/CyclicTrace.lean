@@ -13,8 +13,8 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
-import Mathlib.Dynamics.PeriodicPts.Lemmas
 import TauCeti.LinearAlgebra.Matrix.Permutation
+import TauCeti.LinearAlgebra.Matrix.Trace.CycleContraction
 import TauCeti.LinearAlgebra.Matrix.Trace.Pow
 
 /-!
@@ -182,30 +182,17 @@ theorem trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_mem {H X : Type*} [Mul 
     (σ : Equiv.Perm ι) (w : ι → H) :
     (fun x ↦ (permMatrixHom (R := R) (Equiv.piCongrLeft' (fun _ ↦ κ) σ.symm) *
       kroneckerPi fun i ↦ Y (w i) x).trace) ∈ S := by
-  classical
-  -- A nonempty product of members of the family is again a member.
-  have word (l : List H) (hl : l ≠ []) : ∃ a, ∀ x, (l.map fun h ↦ Y h x).prod = Y a x := by
-    induction l with
-    | nil => exact absurd rfl hl
-    | cons h t ih =>
-      rcases eq_or_ne t [] with rfl | ht'
-      · exact ⟨h, fun x ↦ by simp⟩
-      · obtain ⟨a, ha⟩ := ih ht'
-        exact ⟨h * a, fun x ↦ by rw [List.map_cons, List.prod_cons, ha, hm]⟩
-  -- The trace is a product over the orbits of `σ` of traces of products along each orbit.
-  simp_rw [trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi]
-  rw [← Finset.prod_fn]
-  refine Subalgebra.prod_mem S fun ω _ ↦ ?_
-  -- Each orbit is nonempty, because every point is periodic for a permutation of a finite type.
-  obtain ⟨a, ha⟩ := word
-    (List.ofFn fun t : Fin (Function.minimalPeriod (σ • ·) ω.out) ↦ w ((σ ^ (t : ℕ)) ω.out))
-    (by rw [Ne, List.ofFn_eq_nil_iff]
-        exact (Function.minimalPeriod_pos_of_mem_periodicPts
-          ((MulAction.injective (β := ι) σ).mem_periodicPts ω.out)).ne')
-  have hw (x : X) : (List.ofFn fun t : Fin (Function.minimalPeriod (σ • ·) ω.out) ↦
-      Y (w ((σ ^ (t : ℕ)) ω.out)) x).prod = Y a x := by
-    simp only [← ha x, List.map_ofFn, Function.comp_def]
-  simp only [hw]
-  exact ht a
+  -- Contract the entries in the semiring `X → R`, along `σ⁻¹`.
+  have htr (a : H) : (of fun i j x ↦ Y a x i j).trace = fun x ↦ (Y a x).trace :=
+    funext fun x ↦ by simp [Matrix.trace]
+  have h := sum_prod_apply_perm_mem (fun a ↦ of fun i j x ↦ Y a x i j)
+    (fun a b ↦ by ext i j x; simp [hm, Matrix.mul_apply]) S.toSubsemiring
+    (fun a ↦ by rw [Subalgebra.mem_toSubsemiring, htr]; exact ht a) (fun i ↦ w (σ⁻¹ i)) σ⁻¹
+  rw [Subalgebra.mem_toSubsemiring] at h
+  refine (congrArg (· ∈ S) (funext fun x ↦ ?_)).mpr h
+  rw [trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_eq_sum, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [Finset.prod_apply]
+  exact Fintype.prod_equiv σ _ _ fun i ↦ by simp
 
 end TauCeti
