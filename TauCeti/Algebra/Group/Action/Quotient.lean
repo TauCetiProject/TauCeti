@@ -53,7 +53,15 @@ theorem bijective_smul_sub_of_quotient (g : G) (f : M →+[G] N)
     simpa only [hEfun] using hN
   let Dker : K →+ K := AddMonoidHom.restrict (M' := K.toAddSubmonoid)
     (N' := K.toAddSubmonoid) (f := D) hD.mapsTo
-  have hDker : Function.Bijective Dker := hD.bijective
+  -- The additive and set restrictions act by the same map on the underlying elements.
+  have hDker_apply (x : K) : (Dker x : M) = D x := rfl
+  have hDker_eq : (Dker : K → K) = hD.mapsTo.restrict D (K : Set M) (K : Set M) := by
+    funext x
+    apply Subtype.ext
+    rw [hDker_apply, Set.MapsTo.val_restrict_apply]
+  have hDker : Function.Bijective Dker := by
+    rw [hDker_eq]
+    exact hD.bijective
   have hleft : Function.Exact (0 : Unit →+ K) K.subtype := by
     rw [AddMonoidHom.exact_iff]
     simp
@@ -65,7 +73,7 @@ theorem bijective_smul_sub_of_quotient (g : G) (f : M →+[G] N)
   rw [← hDfun]
   exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
     0 K.subtype F 0 0 K.subtype F 0 (AddMonoidHom.id Unit) Dker D E (AddMonoidHom.id Unit)
-    (by ext; simp) (by ext; simp [Dker, AddMonoidHom.restrict]) hcomm (by ext)
+    (by ext; simp) (by ext x; exact hDker_apply x) hcomm (by ext)
     hleft hmiddle hright hleft hmiddle hright Function.surjective_id hDker hE
     Function.injective_id
 
