@@ -131,11 +131,13 @@ local notation:max "WComp" k:max R:max => restrictedMvPowerSeriesCompletion k R
 section Reduction
 
 /-- Huber and normed open-ideal polynomial reductions agree across the Gauss comparison. -/
+@[simp ←]
 theorem restrictedReduction_eq_isRestrictedSubringReduction {J : Ideal R} (hJ : IsOpen (J : Set R))
     (f : WSub k R) : Ideal.restrictedReduction J hJ f =
       J.isRestrictedSubringReduction hJ (restrictedMvPowerSeriesGaussEquiv f) := by ext ν; simp
 
 /-- Over a complete ring, completed Huber reduction agrees with `isRestrictedSubringReduction`. -/
+@[simp ←]
 theorem restrictedCompletionReduction_eq_isRestrictedSubringReduction [CompleteSpace R]
     {J : Ideal R} (hJ : IsOpen (J : Set R)) (x : WComp k R) :
     Ideal.restrictedCompletionReduction J hJ x =
@@ -393,15 +395,6 @@ theorem restrictedMvPowerSeriesCompletionGaussAlgEquiv_trans_isRestrictedSubring
       restrictedMvPowerSeriesCompletionEquivAdicCompletion hI hfg :=
   AlgEquiv.ext fun x ↦ by simp [isRestrictedSubringEquivAdicCompletion]
 
-/-- **The uncompleted Gauss comparison commutes with open-ideal polynomial reduction.** -/
-@[simp]
-theorem isRestrictedSubringReduction_restrictedMvPowerSeriesGaussEquiv {J : Ideal R}
-    (hJ : IsOpen (J : Set R))
-    (f : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set R)) isWeightFamily_one_weight) :
-    J.isRestrictedSubringReduction hJ (restrictedMvPowerSeriesGaussEquiv f) =
-      J.restrictedReduction hJ f := by
-  ext ν; simp
-
 /-- Applying `restrictedReduction` after the inverse Gauss comparison agrees with
 `isRestrictedSubringReduction`. -/
 @[simp]
@@ -409,25 +402,11 @@ theorem restrictedReduction_restrictedMvPowerSeriesGaussEquiv_symm {J : Ideal R}
     (hJ : IsOpen (J : Set R)) (f : IsRestricted.subring (R := R) (fun _ : Fin k ↦ 1)) :
     J.restrictedReduction hJ (restrictedMvPowerSeriesGaussEquiv.symm f) =
       J.isRestrictedSubringReduction hJ f := by
-  simpa using (isRestrictedSubringReduction_restrictedMvPowerSeriesGaussEquiv hJ
-    (restrictedMvPowerSeriesGaussEquiv.symm f)).symm
+  rw [restrictedReduction_eq_isRestrictedSubringReduction, RingEquiv.apply_symm_apply]
 
 section CompleteReduction
 
 variable [CompleteSpace R]
-
-/-- **The completed Gauss comparison commutes with open-ideal polynomial reduction.** -/
-@[simp]
-theorem isRestrictedSubringReduction_restrictedMvPowerSeriesCompletionGaussEquiv {J : Ideal R}
-    (hJ : IsOpen (J : Set R)) (x : restrictedMvPowerSeriesCompletion k R) :
-    J.isRestrictedSubringReduction hJ (restrictedMvPowerSeriesCompletionGaussEquiv x) =
-      J.restrictedCompletionReduction hJ x := by
-  let : TopologicalSpace (MvPolynomial (Fin k) (R ⧸ J)) := ⊥
-  have : DiscreteTopology (MvPolynomial (Fin k) (R ⧸ J)) := ⟨rfl⟩
-  refine UniformSpace.Completion.induction_on x (isClosed_eq
-    ((J.continuous_comp_isRestrictedSubringReduction hJ id).comp
-      continuous_restrictedMvPowerSeriesCompletionGaussEquiv)
-    (J.continuous_comp_restrictedCompletionReduction hJ id)) fun f ↦ by simp
 
 /-- Applying `restrictedCompletionReduction` after the inverse completed Gauss comparison agrees
 with `isRestrictedSubringReduction`. -/
@@ -492,40 +471,13 @@ section Adic
 
 variable {k : ℕ} {R : Type*} [NormedCommRing R] [IsUltrametricDist R] {I : Ideal R}
 
-/-- **Polynomial quotient equivalence on Gauss-normed restricted series** modulo
-`(I · R⟨X₁, …, Xₖ⟩) ^ m`, for a finitely generated ideal of definition `I`. -/
-noncomputable def quotientIsRestrictedPowEquivMvPolynomialQuotient (hI : IsAdic I) (hfg : I.FG)
-    (m : ℕ) :
-    (IsRestricted.subring (R := R) (fun _ : Fin k ↦ 1) ⧸
-      I.map (algebraMap R (IsRestricted.subring (R := R) (fun _ : Fin k ↦ 1))) ^ m) ≃ₐ[R]
-      MvPolynomial (Fin k) (R ⧸ I ^ m) := by
-  let e := (Ideal.quotEquivOfEq (ker_isRestrictedSubringReduction_pow (k := k) hI hfg m).symm).trans
-    (((I ^ m).isRestrictedSubringReduction (hI.isOpen_pow m)).quotientKerEquivOfSurjective
-      ((I ^ m).isRestrictedSubringReduction_surjective (hI.isOpen_pow m)))
-  refine AlgEquiv.ofCommutes (e := e) fun r ↦ ?_
-  have he : e (algebraMap R _ r) =
-      (I ^ m).isRestrictedSubringReduction (hI.isOpen_pow m) (algebraMap R _ r) := by
-    rw [← Ideal.Quotient.mk_algebraMap]
-    simp only [e, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
-      RingHom.quotientKerEquivOfSurjective_apply_mk]
-  rw [he, Ideal.isRestrictedSubringReduction_algebraMap]; rfl
-
-/-- On a represented series, `quotientIsRestrictedPowEquivMvPolynomialQuotient` computes its
-open-ideal polynomial reduction modulo `I ^ m`. -/
-@[simp]
-theorem quotientIsRestrictedPowEquivMvPolynomialQuotient_mk (hI : IsAdic I) (hfg : I.FG) (m : ℕ)
-    (f : IsRestricted.subring (R := R) (fun _ : Fin k ↦ 1)) :
-    quotientIsRestrictedPowEquivMvPolynomialQuotient hI hfg m (Ideal.Quotient.mk _ f) =
-      (I ^ m).isRestrictedSubringReduction (hI.isOpen_pow m) f := by
-  simp [quotientIsRestrictedPowEquivMvPolynomialQuotient]
-
 /-- **Polynomial quotient equivalence on Gauss-normed restricted series modulo `I`.** -/
 noncomputable def quotientIsRestrictedEquivMvPolynomialQuotient (hI : IsAdic I) (hfg : I.FG) :
     (IsRestricted.subring (R := R) (fun _ : Fin k ↦ 1) ⧸
       I.map (algebraMap R (IsRestricted.subring (R := R) (fun _ : Fin k ↦ 1)))) ≃ₐ[R]
       MvPolynomial (Fin k) (R ⧸ I) :=
   ((Ideal.quotientEquivAlgOfEq R (pow_one _).symm).trans
-    (quotientIsRestrictedPowEquivMvPolynomialQuotient hI hfg 1)).trans
+    (quotientPowIsRestrictedEquivMvPolynomialQuotient hI hfg 1)).trans
     (MvPolynomial.mapAlgEquiv (Fin k) (Ideal.quotientEquivAlgOfEq R (pow_one I)))
 
 /-- On a represented series, `quotientIsRestrictedEquivMvPolynomialQuotient` computes its
@@ -536,18 +488,18 @@ theorem quotientIsRestrictedEquivMvPolynomialQuotient_mk (hI : IsAdic I) (hfg : 
     quotientIsRestrictedEquivMvPolynomialQuotient hI hfg (Ideal.Quotient.mk _ f) =
       I.isRestrictedSubringReduction (by simpa only [pow_one] using hI.isOpen_pow 1) f := by
   simp only [quotientIsRestrictedEquivMvPolynomialQuotient, AlgEquiv.trans_apply,
-    Ideal.quotientEquivAlgOfEq_mk, quotientIsRestrictedPowEquivMvPolynomialQuotient_mk,
+    Ideal.quotientEquivAlgOfEq_mk, quotientPowIsRestrictedEquivMvPolynomialQuotient_mk,
     MvPolynomial.mapAlgEquiv_apply, Ideal.quotientEquivAlgOfEq_coe_eq_factor]
   exact map_isRestrictedSubringReduction _ _ _ _
 
 /-- **Compatibility of adic polynomial quotients with the uncompleted Gauss comparison.** -/
 @[simp]
 theorem
-    quotientIsRestrictedPowEquivMvPolynomialQuotient_restrictedMvPowerSeriesGaussAlgEquiv
+    quotientPowIsRestrictedEquivMvPolynomialQuotient_restrictedMvPowerSeriesGaussAlgEquiv
     (hI : IsAdic I) (hfg : I.FG) (m : ℕ)
     (q : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set R)) isWeightFamily_one_weight ⧸
       I.map (weightedC _ isWeightFamily_one_weight) ^ m) :
-    quotientIsRestrictedPowEquivMvPolynomialQuotient hI hfg m
+    quotientPowIsRestrictedEquivMvPolynomialQuotient hI hfg m
         (Ideal.quotientEquivAlg _ _ restrictedMvPowerSeriesGaussAlgEquiv
           (by simp [Ideal.map_pow, ← algebraMap_weightedRestrictedSubring,
             Ideal.map_map_algebraMap]) q) =
@@ -636,11 +588,11 @@ variable [CompleteSpace R]
 /-- **Compatibility of adic polynomial quotients with the completed Gauss comparison.** -/
 @[simp]
 theorem
-    quotientIsRestrictedPowEquivMvPolynomialQuotient_restrictedMvPowerSeriesCompletionGaussAlgEquiv
+    quotientPowIsRestrictedEquivMvPolynomialQuotient_restrictedMvPowerSeriesCompletionGaussAlgEquiv
     (hI : IsAdic I) (hfg : I.FG) (m : ℕ)
     (q : restrictedMvPowerSeriesCompletion k R ⧸
       I.map (algebraMap R (restrictedMvPowerSeriesCompletion k R)) ^ m) :
-    quotientIsRestrictedPowEquivMvPolynomialQuotient hI hfg m
+    quotientPowIsRestrictedEquivMvPolynomialQuotient hI hfg m
         (Ideal.quotientEquivAlg _ _ restrictedMvPowerSeriesCompletionGaussAlgEquiv
           (by simp [Ideal.map_pow, Ideal.map_map_algebraMap]) q) =
       quotientPowRestrictedCompletionEquivMvPolynomialQuotient hI hfg m q := by

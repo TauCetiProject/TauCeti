@@ -85,7 +85,7 @@ noncomputable def quotientSpanPowIsRestrictedEquivMvPolynomialZMod (n m : ℕ) :
         (fun _ : Fin n ↦ 1)) ^ m}) ≃+* MvPolynomial (Fin n) (ZMod (p ^ m)) :=
   ((Ideal.quotEquivOfEq (by
       rw [_root_.PadicInt.map_maximalIdeal_eq_span_p, Ideal.span_singleton_pow])).trans
-    (quotientIsRestrictedPowEquivMvPolynomialQuotient (k := n) isAdic_maximalIdeal
+    (quotientPowIsRestrictedEquivMvPolynomialQuotient (k := n) isAdic_maximalIdeal
       (maximalIdeal ℤ_[p]).fg_of_isNoetherianRing m).toRingEquiv).trans
     (MvPolynomial.mapEquiv (Fin n) (quotientMaximalIdealPowEquivZMod m))
 

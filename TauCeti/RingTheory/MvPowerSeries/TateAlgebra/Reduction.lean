@@ -114,6 +114,12 @@ theorem continuous_isRestrictedSubringReduction (J : Ideal R)
     Continuous (J.isRestrictedSubringReduction (σ := σ) hJ) :=
   (J.isLocallyConstant_isRestrictedSubringReduction hJ).continuous
 
+/-- Precomposing any map with `isRestrictedSubringReduction` is continuous for the Gauss norm. -/
+theorem continuous_comp_isRestrictedSubringReduction {X : Type*} [TopologicalSpace X]
+    (J : Ideal R) (hJ : IsOpen (J : Set R)) (g : MvPolynomial σ (R ⧸ J) → X) :
+    Continuous (g ∘ J.isRestrictedSubringReduction hJ) :=
+  ((J.isLocallyConstant_isRestrictedSubringReduction hJ).comp g).continuous
+
 /-- On embedded polynomials, `isRestrictedSubringReduction` reduces coefficients modulo `J`. -/
 @[simp] theorem isRestrictedSubringReduction_polynomialToRestricted (J : Ideal R)
     (hJ : IsOpen (J : Set R)) (p : MvPolynomial σ R) :
@@ -202,56 +208,5 @@ theorem mk_restrictedEval₂_eq_eval₂_isRestrictedSubringReduction
   exact mk_restrictedEval₂OfBound_eq_eval₂_isRestrictedSubringReduction hφ1 ha hI hJ hIJ f
 
 end EvalCompatibility
-
-end TauCeti.MvPowerSeries
-
-/-! ### Further results -/
-
-public section
-
-namespace Ideal
-
-open Filter Topology
-
-variable {σ R : Type*} [NormedCommRing R] [IsUltrametricDist R]
-
-/-- A series lies in `ker (J.isRestrictedSubringReduction hJ)` iff every coefficient lies in `J`. -/
-theorem mem_ker_isRestrictedSubringReduction (J : Ideal R) (hJ : IsOpen (J : Set R))
-    (f : MvPowerSeries.IsRestricted.subring (R := R) (fun _ : σ ↦ 1)) :
-    f ∈ RingHom.ker (J.isRestrictedSubringReduction hJ) ↔
-      ∀ ν, MvPowerSeries.coeff ν (f : MvPowerSeries σ R) ∈ J := by
-  rw [RingHom.mem_ker, MvPolynomial.ext_iff]; simp [Ideal.Quotient.eq_zero_iff_mem]
-
-/-- Precomposing any map with `isRestrictedSubringReduction` is continuous for the Gauss norm. -/
-theorem continuous_comp_isRestrictedSubringReduction {X : Type*} [TopologicalSpace X]
-    (J : Ideal R) (hJ : IsOpen (J : Set R)) (g : MvPolynomial σ (R ⧸ J) → X) :
-    Continuous (g ∘ J.isRestrictedSubringReduction hJ) := by
-  obtain ⟨ε, hε, hball⟩ :=
-    NormedAddGroup.nhds_zero_basis_norm_lt.mem_iff.mp (hJ.mem_nhds J.zero_mem)
-  refine continuous_iff_continuousAt.mpr fun f₀ ↦ tendsto_const_nhds.congr' ?_
-  filter_upwards [Metric.ball_mem_nhds f₀ hε] with f hf
-  rw [Metric.mem_ball, dist_eq_norm] at hf
-  refine congrArg g (MvPolynomial.ext _ _ fun ν ↦ ?_)
-  rw [coeff_isRestrictedSubringReduction, coeff_isRestrictedSubringReduction, Ideal.Quotient.eq]
-  exact hball <| by
-    simpa only [one_pow, Finsupp.prod, Finset.prod_const_one, mul_one, Set.mem_ofPred_eq,
-      AddSubgroupClass.coe_sub, map_sub] using
-      (MvPowerSeries.norm_coeff_mul_prod_le (f₀ - f) ν).trans_lt (by rwa [norm_sub_rev])
-
-end Ideal
-
-namespace TauCeti.MvPowerSeries
-
-variable {σ R : Type*} [NormedCommRing R] [IsUltrametricDist R]
-
-/-- **Functoriality of `isRestrictedSubringReduction` under bounded coefficient maps.** -/
-theorem isRestrictedSubringReduction_restrictedMap {S : Type*} [NormedCommRing S]
-    [IsUltrametricDist S]
-    {φ : R →+* S} {C : ℝ} (hφ : ∀ r, ‖φ r‖ ≤ C * ‖r‖) (I : Ideal R) (hI : IsOpen (I : Set R))
-    (J : Ideal S) (hJ : IsOpen (J : Set S)) (hIJ : I ≤ J.comap φ)
-    (f : _root_.MvPowerSeries.IsRestricted.subring (R := R) (fun _ : σ ↦ 1)) :
-    J.isRestrictedSubringReduction hJ (restrictedMap φ hφ f) =
-      MvPolynomial.map (Ideal.quotientMap J φ hIJ) (I.isRestrictedSubringReduction hI f) := by
-  ext ν; simp [MvPolynomial.coeff_map]
 
 end TauCeti.MvPowerSeries
