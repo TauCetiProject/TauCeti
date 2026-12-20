@@ -62,6 +62,12 @@ the inverse of a geometric Frobenius. -/
 def F : TameGroup q :=
   PresentedGroup.of true
 
+theorem τ_def : τ q = PresentedGroup.of false :=
+  (rfl)
+
+theorem F_def : F q = PresentedGroup.of true :=
+  (rfl)
+
 /-- The defining relation of the tame group. -/
 @[simp]
 theorem F_mul_τ_mul_F_inv : F q * τ q * (F q)⁻¹ = τ q ^ q := by

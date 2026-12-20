@@ -19,6 +19,8 @@ conjugacy classes.
 ## Main declarations
 
 * `ConjAct.powHom`: the power map as an equivariant map.
+* `ConjAct.orbitsEquivConjClasses_orbitRelQuotientMap_powHom`: the induced map on conjugacy
+  classes is the power map.
 * `ConjAct.fixedOrbitsEquivConjClasses`: the orbits that the power map fixes are the conjugacy
   classes `C` with `C ^ n = C`.
 -/
@@ -38,15 +40,23 @@ def powHom : G →[ConjAct G] G where
 theorem powHom_apply (x : G) : powHom G n x = x ^ n :=
   (rfl)
 
+/-- The map that `x ↦ x ^ n` induces on conjugacy classes is `C ↦ C ^ n`. -/
+@[simp]
+theorem orbitsEquivConjClasses_orbitRelQuotientMap_powHom
+    (ω : MulAction.orbitRel.Quotient (ConjAct G) G) :
+    orbitsEquivConjClasses G ((powHom G n).orbitRelQuotientMap ω) =
+      orbitsEquivConjClasses G ω ^ n := by
+  induction ω using Quotient.inductionOn with
+  | h x => simp [ConjClasses.mk_pow]
+
 /-- The orbits of the conjugation action that the `n`-th power map fixes are the conjugacy classes
 `C` with `C ^ n = C`. -/
 def fixedOrbitsEquivConjClasses :
     {ω : MulAction.orbitRel.Quotient (ConjAct G) G // (powHom G n).orbitRelQuotientMap ω = ω} ≃
       {C : ConjClasses G // C ^ n = C} :=
   (orbitsEquivConjClasses G).subtypeEquiv fun ω ↦ by
-    rw [← (orbitsEquivConjClasses G).apply_eq_iff_eq]
-    induction ω using Quotient.inductionOn with
-    | h x => simp [ConjClasses.mk_pow]
+    rw [← (orbitsEquivConjClasses G).apply_eq_iff_eq,
+      orbitsEquivConjClasses_orbitRelQuotientMap_powHom]
 
 @[simp]
 theorem coe_fixedOrbitsEquivConjClasses_apply
