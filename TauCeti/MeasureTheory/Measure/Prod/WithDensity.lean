@@ -111,7 +111,11 @@ theorem aemeasurable_setLIntegral_prodMk_preimage {W : Set (α × β)} (hW : Mea
   ((aemeasurable_indicator_iff hW).2 hf).lintegral_prod_right'.congr
     (ae_of_all _ fun x ↦ lintegral_indicator_prodMk hW x)
 
+end Measure
+
 end Marginals
+
+namespace Measure
 
 section Skew
 
