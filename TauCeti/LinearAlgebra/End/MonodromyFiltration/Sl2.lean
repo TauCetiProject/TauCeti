@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
+public import TauCeti.LinearAlgebra.End.MonodromyFiltration.AssociatedGraded
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Decomposition
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.DirectSum.Shift
 
 /-!
 # The `𝔰𝔩₂`-action on the associated graded of a monodromy filtration
@@ -34,11 +36,13 @@ relations force on a string of length `r + 1`, as for the irreducible `𝔰𝔩�
 §7.2). The coefficients are integers, so the construction and the relations hold over every
 commutative ring.
 
+The lowering operator `Y`, `Module.End.associatedGradedMap`, with the relation
+`H Y - Y H = -2 Y`, is in `TauCeti.LinearAlgebra.End.MonodromyFiltration.AssociatedGraded`, and
+the weight operator `H`, `TauCeti.associatedGradedWeight`, is in
+`TauCeti.Algebra.Module.Filtration.AssociatedGraded`.
+
 ## Main definitions
 
-* `Module.End.associatedGradedMap`: the endomorphism `Y` of `⨁ a, gr_a` induced by an
-  endomorphism `N` lowering a filtration by two steps.
-* `TauCeti.associatedGradedWeight`: the weight operator `H`, acting on `gr_a` by `a - c`.
 * `Module.End.IsMonodromyFiltration.gradedPieceRaise`: the raising map `gr_a → gr_{a + 2}`.
 * `Module.End.IsMonodromyFiltration.associatedGradedRaise`: the raising operator `X` on
   `⨁ a, gr_a`.
@@ -51,14 +55,13 @@ commutative ring.
 * `Module.End.IsMonodromyFiltration.gradedPieceRaise_gradedPiecePowMap_succ` and
   `Module.End.IsMonodromyFiltration.gradedPieceRaise_eq_zero`: the values of `X` along an
   `N`-string.
-* `Module.End.IsMonodromyFiltration.associatedGradedRaise_mul_associatedGradedMap_sub_mul`,
-  `Module.End.IsMonodromyFiltration.associatedGradedWeight_mul_associatedGradedRaise_sub_mul` and
-  `Module.End.IsMonodromyFiltration.associatedGradedWeight_mul_associatedGradedMap_sub_mul`: the
-  three `𝔰𝔩₂` relations.
+* `Module.End.IsMonodromyFiltration.associatedGradedRaise_mul_associatedGradedMap_sub_mul` and
+  `Module.End.IsMonodromyFiltration.associatedGradedWeight_mul_associatedGradedRaise_sub_mul`: the
+  two `𝔰𝔩₂` relations involving `X`.
 * `Module.End.IsMonodromyFiltration.isSl2TripleOrZero`: the three relations, as a zero-inclusive
   `𝔰𝔩₂` triple `(H, X, Y)` for the commutator bracket.
-* `Module.End.IsMonodromyFiltration.associatedGradedMap_eq_zero_iff`: the induced `Y` vanishes
-  only when `N` does.
+* `Module.End.IsMonodromyFiltration.sl2Hom_def`: `sl2Hom` is the homomorphism
+  `TauCeti.IsSl2TripleOrZero.toLieHom` of this triple.
 * `Module.End.IsMonodromyFiltration.isSl2Triple_iff`: over a field in which `2 ≠ 0`, `(H, X, Y)`
   is an `sl₂` triple in Mathlib's sense, which requires `H ≠ 0`, exactly when `N ≠ 0`.
 * `Module.End.IsMonodromyFiltration.eq_associatedGradedRaise` and
@@ -70,9 +73,10 @@ commutative ring.
 
 Maps between graded pieces take the equation between their degrees as a hypothesis, as
 `Module.End.gradedPiecePowMap` does, so that compositions never need to transport a class along
-an equality of degrees. The components of the operators on `⨁ a, gr_a` are described the same way
-(`Module.End.associatedGradedMap_apply`,
-`Module.End.IsMonodromyFiltration.associatedGradedRaise_apply`).
+an equality of degrees. The raising operator on `⨁ a, gr_a` is the shift
+`DirectSum.shiftLinearMap` by `2`, and its components are described the same way
+(`Module.End.IsMonodromyFiltration.associatedGradedRaise_apply`, like
+`Module.End.associatedGradedMap_apply`).
 
 The relations are stated with the ring commutator of `Module.End`, so that they can be used
 without a Lie ring structure on the endomorphisms; as in Mathlib, that structure
@@ -95,33 +99,6 @@ public section
 
 open Submodule TauCeti DirectSum
 
-namespace TauCeti
-
-variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
-
-/-- The weight operator on the associated graded module `⨁ a, gr_a` of a filtration `F`,
-relative to a centre `c`: it acts on `gr_a` as multiplication by the weight `a - c`. -/
-noncomputable def associatedGradedWeight (F : ℤ → Submodule R V) (c : ℤ) :
-    Module.End R (⨁ a, GradedPiece F a) :=
-  lmap fun a => (a - c) • LinearMap.id
-
-variable {F : ℤ → Submodule R V} {c : ℤ}
-
-/-- The weight operator multiplies the component in degree `a` by `a - c`. -/
-@[simp]
-theorem associatedGradedWeight_apply (g : ⨁ a, GradedPiece F a) (a : ℤ) :
-    associatedGradedWeight F c g a = (a - c) • g a := by
-  rw [associatedGradedWeight, lmap_apply, LinearMap.smul_apply, LinearMap.id_apply]
-
-/-- The weight operator acts on the summand `gr_a` as multiplication by `a - c`. -/
-@[simp]
-theorem associatedGradedWeight_lof (a : ℤ) (z : GradedPiece F a) :
-    associatedGradedWeight F c (lof R ℤ (fun b => GradedPiece F b) a z) =
-      lof R ℤ (fun b => GradedPiece F b) a ((a - c) • z) := by
-  rw [associatedGradedWeight, lmap_lof, LinearMap.smul_apply, LinearMap.id_apply]
-
-end TauCeti
-
 namespace Module.End
 
 variable {R V : Type*}
@@ -129,70 +106,6 @@ variable {R V : Type*}
 section Ring
 
 variable [Ring R] [AddCommGroup V] [Module R V] {N : Module.End R V} {F : ℤ → Submodule R V}
-
-/-- For an injective shift `σ` of degrees, the component in degree `σ a` of the map of direct sums
-sending each summand `M a` to `M (σ a)` by `f a` is `f a` applied to the component in degree
-`a`. -/
-private theorem toModule_lof_comp_apply {M : ℤ → Type*} [∀ a, AddCommGroup (M a)]
-    [∀ a, Module R (M a)] {σ : ℤ → ℤ} (hσ : σ.Injective) (f : ∀ a, M a →ₗ[R] M (σ a))
-    (g : ⨁ a, M a) (a : ℤ) :
-    toModule R ℤ _ (fun a => lof R ℤ M (σ a) ∘ₗ f a) g (σ a) = f a (g a) := by
-  induction g using DirectSum.induction_on with
-  | zero => simp
-  | of i z =>
-    rw [← lof_eq_of R, toModule_lof, LinearMap.comp_apply]
-    by_cases h : i = a
-    · subst h
-      rw [lof_apply, lof_apply]
-    · rw [lof_eq_of, lof_eq_of, of_eq_of_ne _ _ _ (hσ.ne h).symm, of_eq_of_ne _ _ _ (Ne.symm h),
-        map_zero]
-  | add g g' hg hg' => rw [map_add, DirectSum.add_apply, DirectSum.add_apply, hg, hg', map_add]
-
-section AssociatedGraded
-
-variable (N) in
-/-- The endomorphism of the associated graded module `⨁ a, gr_a` of a filtration `F` induced by
-an endomorphism `N` lowering `F` by two steps: it sends `gr_a` to `gr_{a - 2}` by
-`Module.End.gradedPieceMap`. -/
-noncomputable def associatedGradedMap (hF : ∀ a, (F a).map N ≤ F (a - 2)) :
-    Module.End R (⨁ a, GradedPiece F a) :=
-  toModule R ℤ _ fun a => lof R ℤ (fun b => GradedPiece F b) (a - 2) ∘ₗ N.gradedPieceMap hF a
-
-variable (hF : ∀ a, (F a).map N ≤ F (a - 2))
-
-/-- The induced endomorphism of the associated graded sends the summand `gr_a` to `gr_{a - 2}`
-by `Module.End.gradedPieceMap`. -/
-@[simp]
-theorem associatedGradedMap_lof (a : ℤ) (z : GradedPiece F a) :
-    N.associatedGradedMap hF (lof R ℤ (fun b => GradedPiece F b) a z) =
-      lof R ℤ (fun b => GradedPiece F b) (a - 2) (N.gradedPieceMap hF a z) :=
-  toModule_lof R a z
-
-/-- The component in degree `b` of the induced endomorphism of the associated graded is the map
-induced by `N` on the component in degree `a = b + 2`. -/
-theorem associatedGradedMap_apply (g : ⨁ a, GradedPiece F a) {a b : ℤ} (hab : a - 2 * 1 = b) :
-    N.associatedGradedMap hF g b = N.gradedPiecePowMap hF 1 hab (g a) := by
-  obtain rfl : b = a - 2 := by omega
-  rw [gradedPiecePowMap_one]
-  exact toModule_lof_comp_apply sub_left_injective _ g a
-
-/-- The powers of the endomorphism of the associated graded induced by `N` are induced by the
-powers of `N`: `Y ^ k` sends the summand `gr_a` to `gr_{a - 2 k}` by
-`Module.End.gradedPiecePowMap`. -/
-theorem associatedGradedMap_pow_lof (k : ℕ) {a b : ℤ} (hab : a - 2 * k = b) (z : GradedPiece F a) :
-    (N.associatedGradedMap hF ^ k) (lof R ℤ (fun b => GradedPiece F b) a z) =
-      lof R ℤ (fun b => GradedPiece F b) b (N.gradedPiecePowMap hF k hab z) := by
-  induction k generalizing b with
-  | zero =>
-    obtain rfl : b = a := by simpa using hab.symm
-    rw [pow_zero, _root_.one_apply_eq_self, gradedPiecePowMap_zero, LinearMap.id_apply]
-  | succ k ih =>
-    obtain rfl : b = a - 2 * k - 2 := by push_cast at hab; omega
-    rw [pow_succ', _root_.mul_apply_eq_comp, ih rfl, associatedGradedMap_lof,
-      ← gradedPiecePowMap_one hF,
-      gradedPiecePowMap_apply_gradedPiecePowMap hF (add_comm 1 k) _ _ hab]
-
-end AssociatedGraded
 
 namespace IsMonodromyFiltration
 
@@ -226,15 +139,6 @@ noncomputable def gradedPieceRaise {a b : ℤ} (hab : a + 2 = b) :
     (LinearEquiv.ofBijective (coeLinearMap (hF.summand a))
       (hF.isInternal_map_comap_primitivePart a)).symm.toLinearMap
 
-/-- A class `u ∈ gr_{c + r}` killed by `N ^ (r + 1)` lies in the preimage of the primitive part
-`P_{c - r}` under `N ^ r`. -/
-private theorem mem_comap_primitivePart_iff {r : ℕ} {u : GradedPiece F (c + r)} :
-    u ∈ (N.primitivePart hF.map_le (c - r)).comap
-      (N.gradedPiecePowMap hF.map_le r (a := c + r) (b := c - r) (by ring)) ↔
-    N.gradedPiecePowMap hF.map_le (r + 1) (b := c - r - 2) (by push_cast; ring) u = 0 := by
-  rw [comap_gradedPiecePowMap_primitivePart]
-  exact LinearMap.mem_ker
-
 /-- The raising operator sends the vector `N ^ (k + 1) u` of the `N`-string through a class
 `u ∈ gr_{c + r}` killed by `N ^ (r + 1)` to `(k + 1) (r - k) N ^ k u`. These are the values that
 the `𝔰𝔩₂` relations force on a string of length `r + 1`. -/
@@ -243,7 +147,7 @@ theorem gradedPieceRaise_gradedPiecePowMap_succ {r k : ℕ} {u : GradedPiece F (
     {a b : ℤ} (ha : c + r - 2 * (k + 1 : ℕ) = a) (hab : a + 2 = b) (hb : c + r - 2 * k = b) :
     hF.gradedPieceRaise hab (N.gradedPiecePowMap hF.map_le (k + 1) ha u) =
       ((k + 1) * (r - k)) • N.gradedPiecePowMap hF.map_le k hb u := by
-  have hu' := hF.mem_comap_primitivePart_iff.2 hu
+  have hu' := (mem_comap_gradedPiecePowMap_primitivePart_iff hF.map_le r (by ring)).2 hu
   let p : {p : ℕ × ℕ // (p.1 : ℤ) - 2 * p.2 = a - c} := ⟨(r, k + 1), by push_cast; omega⟩
   have hv : N.gradedPiecePowMap hF.map_le (k + 1) ha u ∈ hF.summand a p := ⟨u, hu', rfl⟩
   rw [gradedPieceRaise, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
@@ -264,8 +168,9 @@ theorem gradedPieceRaise_eq_zero {r : ℕ} {u : GradedPiece F (c + r)}
     (hu : N.gradedPiecePowMap hF.map_le (r + 1) (b := c - r - 2) (by push_cast; ring) u = 0)
     {b : ℤ} (hab : c + r + 2 = b) : hF.gradedPieceRaise hab u = 0 := by
   let p : {p : ℕ × ℕ // (p.1 : ℤ) - 2 * p.2 = c + r - c} := ⟨(r, 0), by simp⟩
-  have hv : u ∈ hF.summand (c + r) p := ⟨u, hF.mem_comap_primitivePart_iff.2 hu,
-    LinearMap.congr_fun (gradedPiecePowMap_zero hF.map_le) u⟩
+  have hv : u ∈ hF.summand (c + r) p :=
+    ⟨u, (mem_comap_gradedPiecePowMap_primitivePart_iff hF.map_le r (by ring)).2 hu,
+      LinearMap.congr_fun (gradedPiecePowMap_zero hF.map_le) u⟩
   rw [gradedPieceRaise, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     (hF.isInternal_map_comap_primitivePart (c + r)).ofBijective_coeLinearMap_symm_eq_lof hv,
     toModule_lof, dite_eq_right fun h => (lt_irrefl 0 h.1),
@@ -286,7 +191,7 @@ theorem gradedPieceRaise_comp_gradedPiecePowMap_sub_comp {a b d : ℤ} (hb : b +
   | mem p v hv =>
     obtain ⟨⟨r, k⟩, hp⟩ := p
     obtain ⟨u, hu, rfl⟩ := hv
-    have hu' := hF.mem_comap_primitivePart_iff.1 hu
+    have hu' := (mem_comap_gradedPiecePowMap_primitivePart_iff hF.map_le r _).1 hu
     dsimp only at hp u hu hu' ⊢
     rw [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.smul_apply,
       LinearMap.id_apply]
@@ -323,21 +228,21 @@ section AssociatedGraded
 monodromy filtration: it sends `gr_a` to `gr_{a + 2}` by
 `Module.End.IsMonodromyFiltration.gradedPieceRaise`. -/
 noncomputable def associatedGradedRaise : Module.End R (⨁ a, GradedPiece F a) :=
-  toModule R ℤ _ fun a => lof R ℤ (fun b => GradedPiece F b) (a + 2) ∘ₗ hF.gradedPieceRaise rfl
+  shiftLinearMap 2 fun _ => hF.gradedPieceRaise rfl
 
 /-- The raising operator sends the summand `gr_a` to `gr_{a + 2}`. -/
 @[simp]
 theorem associatedGradedRaise_lof (a : ℤ) (z : GradedPiece F a) :
     hF.associatedGradedRaise (lof R ℤ (fun b => GradedPiece F b) a z) =
       lof R ℤ (fun b => GradedPiece F b) (a + 2) (hF.gradedPieceRaise rfl z) :=
-  toModule_lof R a z
+  shiftLinearMap_lof 2 _ a z
 
 /-- The component in degree `b` of the raising operator is the raising map applied to the
 component in degree `a = b - 2`. -/
 theorem associatedGradedRaise_apply (g : ⨁ a, GradedPiece F a) {a b : ℤ} (hab : a + 2 = b) :
     hF.associatedGradedRaise g b = hF.gradedPieceRaise hab (g a) := by
   subst hab
-  exact toModule_lof_comp_apply (add_left_injective 2) _ g a
+  exact shiftLinearMap_apply_add 2 _ g a
 
 /-- **The `𝔰𝔩₂` relation `[X, Y] = H` on the associated graded.** The commutator of the raising
 operator and the endomorphism induced by `N` is the weight operator. -/
@@ -361,67 +266,6 @@ theorem associatedGradedWeight_mul_associatedGradedRaise_sub_mul :
   simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
     _root_.mul_apply_eq_comp, associatedGradedRaise_lof, associatedGradedWeight_lof, map_zsmul]
   module
-
-/-- **The `𝔰𝔩₂` relation `[H, Y] = -2 Y` on the associated graded**: the endomorphism induced by
-`N` lowers the weight by two. -/
-theorem associatedGradedWeight_mul_associatedGradedMap_sub_mul :
-    associatedGradedWeight F c * N.associatedGradedMap hF.map_le -
-      N.associatedGradedMap hF.map_le * associatedGradedWeight F c =
-        -(2 • N.associatedGradedMap hF.map_le) := by
-  refine DirectSum.linearMap_ext R fun a => LinearMap.ext fun z => ?_
-  simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.neg_apply, LinearMap.smul_apply,
-    _root_.mul_apply_eq_comp, associatedGradedMap_lof, associatedGradedWeight_lof, map_zsmul]
-  module
-
-/-- If `F a ≤ F (a - 1)` in every degree `a ≠ c`, so that the only nonzero graded piece of the
-monodromy filtration is `gr_c`, then the filtration jumps from `⊥` to `⊤` at the centre. -/
-private theorem eq_bot_and_eq_top_of_le (hF : N.IsMonodromyFiltration c F)
-    (h : ∀ a, a ≠ c → F a ≤ F (a - 1)) :
-    F (c - 1) = ⊥ ∧ F c = ⊤ := by
-  obtain ⟨B, hB⟩ := hF.exists_eq_top_and_eq_bot
-  have hup : ∀ n : ℕ, F (c + n) ≤ F c := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih => exact ((h _ (by omega)).trans_eq (by push_cast; ring_nf)).trans ih
-  have hdown : ∀ n : ℕ, F (c - 1) ≤ F (c - 1 - n) := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih => exact ih.trans ((h _ (by omega)).trans_eq (by push_cast; ring_nf))
-  exact ⟨eq_bot_iff.2 ((hdown B).trans_eq ((hB _).2 (by omega))),
-    eq_top_iff.2 (((hB _).1 le_rfl).ge.trans (hup B))⟩
-
-/-- The endomorphism of the associated graded induced by `N` vanishes only when `N` does. -/
-theorem associatedGradedMap_eq_zero_iff : N.associatedGradedMap hF.map_le = 0 ↔ N = 0 := by
-  constructor
-  · intro hY
-    -- `N` lowers the filtration by three steps, so every graded piece other than `gr_c`
-    -- vanishes, the filtration jumps from `⊥` to `⊤` at the centre, and `N` kills everything.
-    have h3 : ∀ a, ∀ x ∈ F a, N x ∈ F (a - 3) := by
-      intro a x hx
-      have := LinearMap.congr_fun hY (lof R ℤ (fun b => GradedPiece F b) a
-        (Submodule.Quotient.mk ⟨x, hx⟩))
-      rw [associatedGradedMap_lof, LinearMap.zero_apply, lof_eq_of, ← (of _ (a - 2)).map_zero,
-        (of_injective (a - 2)).eq_iff, gradedPieceMap_mk,
-        Submodule.Subquotient.mk_eq_zero_iff] at this
-      simpa [show a - 2 - 1 = a - 3 by ring] using this
-    obtain ⟨hbot, htop⟩ := hF.eq_bot_and_eq_top_of_le fun a ha => by
-      rcases lt_or_gt_of_ne ha with ha | ha
-      · rw [← hF.map_sup_of_lt ha]
-        exact sup_le (map_le_iff_le_comap.2 fun x hx => by
-          simpa [show a + 2 - 3 = a - 1 by ring] using h3 _ x hx) le_rfl
-      · rw [← hF.inf_comap_of_lt ha]
-        exact le_inf le_rfl fun x hx => h3 a x hx
-    refine LinearMap.ext fun x => ?_
-    have hx : N x ∈ F (c - 2) := hF.map_le c (mem_map_of_mem (htop ▸ mem_top))
-    rw [LinearMap.zero_apply, ← mem_bot R, ← hbot]
-    exact hF.monotone (by omega) hx
-  · rintro rfl
-    refine DirectSum.linearMap_ext R fun a => LinearMap.ext fun z => ?_
-    induction z using Submodule.Quotient.induction_on with | _ x
-    rw [LinearMap.zero_comp, LinearMap.zero_apply, LinearMap.comp_apply, associatedGradedMap_lof,
-      gradedPieceMap_mk, (Submodule.Subquotient.mk_eq_zero_iff _).2 (by simp), map_zero]
 
 end AssociatedGraded
 
@@ -470,6 +314,12 @@ computed by `TauCeti.IsSl2TripleOrZero.toLieHom_single_zero_one`,
 noncomputable def sl2Hom :
     SpecialLinear.sl (Fin 2) R →ₗ⁅R⁆ Module.End R (⨁ a, GradedPiece F a) :=
   hF.isSl2TripleOrZero.toLieHom R
+
+/-- The `𝔰𝔩₂`-action is the homomorphism `TauCeti.IsSl2TripleOrZero.toLieHom` of the triple
+`Module.End.IsMonodromyFiltration.isSl2TripleOrZero`, so that its values are computed by the
+evaluation lemmas of `TauCeti.IsSl2TripleOrZero.toLieHom`. -/
+theorem sl2Hom_def : hF.sl2Hom = hF.isSl2TripleOrZero.toLieHom R :=
+  (rfl)
 
 end IsMonodromyFiltration
 
@@ -592,7 +442,8 @@ theorem eq_associatedGradedRaise [CharZero K] {X' : Module.End K (⨁ a, GradedP
     dsimp only at hp u hu ⊢
     rw [← associatedGradedMap_pow_lof hF.map_le k _ u, ← _root_.mul_apply_eq_comp,
       (hDY.pow_right k).eq, _root_.mul_apply_eq_comp,
-      apply_lof_eq_zero_of_commute hF hDY hWD (hF.mem_comap_primitivePart_iff.1 hu), map_zero]
+      apply_lof_eq_zero_of_commute hF hDY hWD
+        ((mem_comap_gradedPiecePowMap_primitivePart_iff hF.map_le r _).1 hu), map_zero]
 
 /-- **Uniqueness of the `𝔰𝔩₂`-action.** Over a field of
 characteristic zero, a Lie algebra homomorphism `sl (Fin 2) K → End (⨁ a, gr_a)` sending the
@@ -603,7 +454,7 @@ theorem eq_sl2Hom [CharZero K]
     (hf : ρ (SpecialLinear.single 1 0 one_ne_zero 1) = N.associatedGradedMap hF.map_le)
     (hh : ρ (SpecialLinear.singleSubSingle 0 1 1) = associatedGradedWeight F c) :
     ρ = hF.sl2Hom := by
-  rw [sl2Hom]
+  rw [sl2Hom_def]
   refine lieHom_ext_slFinTwo ?_ (by rw [hf, IsSl2TripleOrZero.toLieHom_single_one_zero])
   rw [IsSl2TripleOrZero.toLieHom_single_zero_one]
   refine hF.eq_associatedGradedRaise ?_ ?_
