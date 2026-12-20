@@ -32,6 +32,8 @@ the subgraphs induced on these core retracts are isomorphic.
 
 * `SimpleGraph.isCore_top`: a complete graph on a finite type is a core;
 * `SimpleGraph.Iso.isCore_iff`: a graph isomorphic to a core is a core;
+* `SimpleGraph.IsCore.eq_univ_of_hom_induce`: a core maps homomorphically to none of its proper
+  induced subgraphs;
 * `SimpleGraph.IsCore.nonempty_iso`: homomorphically equivalent cores are isomorphic when the
   first has finitely many edges;
 * `SimpleGraph.IsCore.isCoreRetract`: if `G.induce s` is a core and `G` maps homomorphically to
@@ -75,6 +77,14 @@ theorem isCore_iff {H : SimpleGraph V} : H.IsCore ↔ ∀ f : H →g H, Function
 theorem IsCore.bijective {H : SimpleGraph V} (hH : H.IsCore) (f : H →g H) :
     Function.Bijective f :=
   hH f
+
+/-- A core maps homomorphically to the subgraph induced on a set `s` of vertices only when `s`
+contains every vertex. -/
+theorem IsCore.eq_univ_of_hom_induce {H : SimpleGraph V} (hH : H.IsCore) {s : Set V}
+    (f : H →g H.induce s) : s = Set.univ :=
+  Set.eq_univ_of_forall fun x => by
+    obtain ⟨y, hy⟩ := (hH.bijective ((Embedding.induce s).toHom.comp f)).surjective x
+    exact hy ▸ (f y).property
 
 /-- A complete graph on a finite type is a core. -/
 @[simp]
