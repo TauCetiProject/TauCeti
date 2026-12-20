@@ -12,9 +12,13 @@ import TauCeti.LinearAlgebra.End.TensorProduct
 /-!
 # Shear maps on tensor products of comodules
 
-A coaction and a linear map to endomorphisms define a twist on a tensor product.
-For an algebra homomorphism, the antipode supplies the inverse. The map `shear` specializes
-this construction to multiplication in a coefficient algebra.
+Write the coaction of `m` as `∑ m₀ ⊗ m₁`. For a linear map `h : C → End(X)`, the twist
+sends `m ⊗ x` to `∑ m₀ ⊗ h(m₁) x`. For an algebra map `φ : C → E`, the shear sends
+`m ⊗ (v ⊗ e)` to `∑ (m₀ ⊗ v) ⊗ φ(m₁) e`.
+
+When `C` is a Hopf algebra, the antipode supplies the inverse. For `φ = id_C` the shear
+identifies `M ⊗ (V ⊗ C)` with `(M ⊗ V) ⊗ C`. This bijection is used to prove the tensor
+identity `M ⊗ Ind_f V ≅ Ind_f (M ⊗ V)` for induced comodules.
 -/
 
 public section

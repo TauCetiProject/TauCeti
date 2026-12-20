@@ -38,7 +38,8 @@ of the same form. Flatness of `M` is used only to keep the equalizer exact after
 ## Main results
 
 * `TauCeti.Comodule.coe_tensorInducedHom_tmul`: the formula for the morphism on pure tensors.
-* `TauCeti.Comodule.tensorInducedHom_bijective`: the morphism is bijective if `M` is flat.
+* `TauCeti.Comodule.tensorInducedHom_bijective`: the morphism is bijective if `C` is a Hopf
+  algebra and both `C` and `M` are flat over `R`.
 
 ## References
 
@@ -261,8 +262,8 @@ variable {M V}
 
 attribute [local instance] cofree
 
-/-- **The tensor identity.** If `M` is flat over the base ring, the comparison map
-`M ⊗ Ind_f V → Ind_f (M ⊗ V)` is bijective. -/
+/-- **The tensor identity.** If `C` is a Hopf algebra and both `C` and `M` are flat over `R`,
+the comparison map `M ⊗ Ind_f V → Ind_f (M ⊗ V)` is bijective. -/
 theorem tensorInducedHom_bijective [Module.Flat R M] :
     Function.Bijective (tensorInducedHom f M V) := by
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
