@@ -154,12 +154,14 @@ theorem multiplierRep_coboundaryTwist (hβm : AEStronglyMeasurable β μ) (hβ :
     refine multiplierRep_eq (congr_mulUnimodularₗᵢ_ae_eq hβm hβ hquasi (fun g ↦ ?_) hU)
     filter_upwards [hne g] with x hx
     rw [coboundaryTwist_apply, div_mul_cancel₀ _ hx.2]
-  · -- a realization of the twist would give one of `α`, by multiplication by `β⁻¹`
+  · -- the inverse of multiplication by `β` would carry a realization of the twist to one of `α`
     have h' : ¬∃ U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ),
         ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction (coboundaryTwist β α) g f := by
       rintro ⟨V, hV⟩
-      refine h ⟨_, congr_mulUnimodularₗᵢ_ae_eq (β := β⁻¹) hβm.inv₀
-        (hβ.mono fun x hx ↦ by simp [hx]) hquasi (fun g ↦ ?_) hV⟩
+      refine h ⟨ContinuousLinearEquiv.congr
+        (Lp.mulUnimodularₗᵢ 𝕜 2 β hβm hβ).symm.toContinuousLinearEquiv V, ?_⟩
+      rw [Lp.mulUnimodularₗᵢ_symm]
+      refine congr_mulUnimodularₗᵢ_ae_eq _ _ hquasi (fun g ↦ ?_) hV
       filter_upwards [hne g] with x hx
       rw [coboundaryTwist_apply, Pi.inv_apply, Pi.inv_apply]
       field_simp [hx.1, hx.2]
