@@ -52,12 +52,12 @@ abbrev HNFiltration (E : C) :=
   Abelian.HNFiltration Z.IsSemistable Z.phase E
 
 /-- Semistable objects are nonzero. -/
-instance : Abelian.HNFiltration.NotIsZero Z.IsSemistable :=
+instance : ObjectProperty.NotIsZero Z.IsSemistable :=
   ⟨fun _ h => h.not_isZero⟩
 
 /-- There are no nonzero morphisms from a semistable object to a semistable object of smaller
 phase. -/
-instance : Abelian.HNFiltration.HomVanishing Z.IsSemistable Z.phase :=
+instance : ObjectProperty.HomVanishing Z.IsSemistable Z.phase :=
   ⟨fun _ _ f hX hY h => hX.hom_eq_zero_of_phase_lt hY h f⟩
 
 end StabilityFunction

@@ -16,23 +16,24 @@ import TauCeti.CategoryTheory.Subobject.Limits
 # Harder–Narasimhan filtrations in abelian categories
 
 Let `P` be a class of objects of an abelian category `C`, the *semistable* objects, and `φ : C → T`
-a function to a linear order, the *phase*. A *Harder–Narasimhan filtration* of an object `E` with
-respect to `P` and `φ` is a chain of subobjects `⊥ = E₀ ≤ E₁ ≤ ⋯ ≤ Eₙ = ⊤` of `E` whose factors
-`Eᵢ₊₁ / Eᵢ` lie in `P` with strictly decreasing phases. For a stability function these are the
-semistable objects and their phases in `ℝ` (Bridgeland, *Stability conditions on triangulated
+a function to a type `T` with `[LT T]`, the *phase*. A *Harder–Narasimhan filtration* of an object
+`E` with respect to `P` and `φ` is a chain of subobjects `⊥ = E₀ ≤ E₁ ≤ ⋯ ≤ Eₙ = ⊤` of `E` whose
+factors `Eᵢ₊₁ / Eᵢ` lie in `P` with strictly decreasing phases. For a stability function these are
+the semistable objects and their phases in `ℝ` (Bridgeland, *Stability conditions on triangulated
 categories*, Definition 2.3; `CategoryTheory.StabilityFunction.HNFiltration`). The steps are indexed
 by all natural numbers, with `Eᵢ = ⊤` for `i ≥ n`, so that a filtration is determined by its number
-of factors and its chain of subobjects. The zero object has the filtration with no factors, and an
-object of `P` the filtration with one factor.
+of factors and its chain of subobjects. A zero object has the filtration with no factors, and when
+`P` is closed under isomorphisms, an object of `P` has the filtration with one factor.
 
-Harder–Narasimhan filtrations are unique when objects of `P` are nonzero
-(`CategoryTheory.Abelian.HNFiltration.NotIsZero`) and `P` and `φ` have *hom-vanishing*
-(`CategoryTheory.Abelian.HNFiltration.HomVanishing`): there is no nonzero morphism from an object of
-`P` to an object of `P` of smaller phase (the remark after Bridgeland's Definition 2.3). A morphism
-`E ⟶ E'` then maps the steps of a filtration of `E` whose factors have larger phases than the later
-factors of a filtration of `E'` into the corresponding step of `E'`. Applied to the identity of `E`
-and two filtrations, this identifies their steps one at a time. Uniqueness also shows that an object
-lies in `P` exactly when its Harder–Narasimhan filtrations have one factor.
+For `[LinearOrder T]`, Harder–Narasimhan filtrations are unique when objects of `P` are nonzero
+(`CategoryTheory.ObjectProperty.NotIsZero`) and `P` and `φ` have *hom-vanishing*
+(`CategoryTheory.ObjectProperty.HomVanishing`): there is no nonzero morphism from an object of `P`
+to an object of `P` of smaller phase (the remark after Bridgeland's Definition 2.3). Under
+hom-vanishing, a morphism `E ⟶ E'` maps the steps of a filtration of `E` whose factors have larger
+phases than the later factors of a filtration of `E'` into the corresponding step of `E'`. Applied
+to the identity of `E` and two filtrations, this identifies their steps one at a time. When the
+filtrations of `E` are unique and `P` is closed under isomorphisms, `E` lies in `P` exactly when its
+Harder–Narasimhan filtrations have one factor.
 
 ## Main definitions
 
@@ -40,24 +41,25 @@ lies in `P` exactly when its Harder–Narasimhan filtrations have one factor.
   to `P` and `φ`.
 * `CategoryTheory.Abelian.HNFiltration.factor`: the factor `Eᵢ₊₁ / Eᵢ`.
 * `CategoryTheory.Abelian.HasHNProperty P φ`: every object has a Harder–Narasimhan filtration.
-* `CategoryTheory.Abelian.HNFiltration.NotIsZero`,
-  `CategoryTheory.Abelian.HNFiltration.HomVanishing`: the hypotheses under which
-  Harder–Narasimhan filtrations are unique.
+* `CategoryTheory.ObjectProperty.NotIsZero`, `CategoryTheory.ObjectProperty.HomVanishing`: the
+  hypotheses under which Harder–Narasimhan filtrations are unique.
 * `CategoryTheory.Abelian.HNFiltration.ofIsZero`, `CategoryTheory.Abelian.HNFiltration.single`:
-  the filtration of a zero object, with no factors, and of an object of `P`, with one factor.
+  the filtration of a zero object, with no factors, and, when `P` is closed under isomorphisms, of
+  an object of `P`, with one factor.
 
 ## Main results
 
-* `CategoryTheory.Abelian.HNFiltration.factors_chain_comp_of_phase_lt`: a morphism maps a step of
-  a filtration into a step of another when the earlier factors of the first have larger phases
-  than the later factors of the second.
-* `CategoryTheory.Abelian.HNFiltration.hom_eq_zero_of_phase_lt`: there is no nonzero morphism
-  from an object whose factors all have larger phases than those of the target.
-* `CategoryTheory.Abelian.HNFiltration.instSubsingleton`: Harder–Narasimhan filtrations are
-  unique.
-* `CategoryTheory.Abelian.HNFiltration.n_eq_zero_iff`,
-  `CategoryTheory.Abelian.HNFiltration.n_eq_one_iff`: a filtration has no factors exactly when the
-  object is zero, and one factor exactly when the object lies in `P`.
+* `CategoryTheory.Abelian.HNFiltration.factors_chain_comp_of_phase_lt`: under hom-vanishing, a
+  morphism maps a step of a filtration into a step of another when the earlier factors of the
+  first have larger phases than the later factors of the second.
+* `CategoryTheory.Abelian.HNFiltration.hom_eq_zero_of_phase_lt`: under hom-vanishing, there is no
+  nonzero morphism from an object whose factors all have larger phases than those of the target.
+* `CategoryTheory.Abelian.HNFiltration.instSubsingleton`: for `[LinearOrder T]`, when objects of
+  `P` are nonzero and `P` and `φ` have hom-vanishing, Harder–Narasimhan filtrations are unique.
+* `CategoryTheory.Abelian.HNFiltration.n_eq_zero_iff`: when objects of `P` are nonzero, a
+  filtration has no factors exactly when the object is zero.
+* `CategoryTheory.Abelian.HNFiltration.n_eq_one_iff`: when `P` is closed under isomorphisms and the
+  filtrations of `E` are unique, a filtration of `E` has one factor exactly when `E` lies in `P`.
 
 ## References
 
@@ -75,9 +77,9 @@ open Limits
 
 universe v u
 
-namespace Abelian
-
 variable {C : Type u} [Category.{v} C] [Abelian C] {T : Type*}
+
+namespace Abelian
 
 /-- A Harder–Narasimhan filtration of `E` with respect to a class `P` of semistable objects and a
 phase function `φ`: a chain of subobjects `⊥ = E₀ ≤ E₁ ≤ ⋯` of `E` with `Eᵢ = ⊤` for `i ≥ n`,
@@ -108,21 +110,30 @@ structure HasHNProperty [LT T] (P : ObjectProperty C) (φ : C → T) : Prop wher
   /-- Every object has a Harder–Narasimhan filtration. -/
   nonempty_hnFiltration (E : C) : Nonempty (HNFiltration P φ E)
 
-namespace HNFiltration
+end Abelian
+
+namespace ObjectProperty
 
 /-- The class `P` of semistable objects has no zero object, as Bridgeland's semistable objects
-are nonzero. The factors of a Harder–Narasimhan filtration are then nonzero. -/
+are nonzero. The factors of a Harder–Narasimhan filtration are then nonzero. This says
+`¬ P.ContainsZero`, stated as a class so that uniqueness of filtrations can be an instance. -/
 class NotIsZero (P : ObjectProperty C) : Prop where
   /-- Objects of `P` are nonzero. -/
   not_isZero ⦃X : C⦄ : P X → ¬ IsZero X
 
 /-- *Hom-vanishing* for a class `P` of semistable objects and a phase function `φ`: every morphism
 from an object of `P` to an object of `P` of smaller phase is zero. When objects of `P` are also
-nonzero, Harder–Narasimhan filtrations are unique (the remark after Bridgeland's
-Definition 2.3). -/
+nonzero and `T` is linearly ordered, Harder–Narasimhan filtrations are unique (the remark after
+Bridgeland's Definition 2.3). -/
 class HomVanishing [HasZeroMorphisms C] [LT T] (P : ObjectProperty C) (φ : C → T) : Prop where
   /-- A morphism from an object of `P` to an object of `P` of smaller phase is zero. -/
   hom_eq_zero ⦃X Y : C⦄ (f : X ⟶ Y) : P X → P Y → φ Y < φ X → f = 0
+
+end ObjectProperty
+
+namespace Abelian.HNFiltration
+
+open ObjectProperty
 
 variable {P : ObjectProperty C} {φ : C → T} {E E' : C}
 
@@ -136,7 +147,7 @@ noncomputable abbrev factor (F : HNFiltration P φ E) (i : ℕ) : C :=
 
 /-- When objects of `P` are nonzero, the first `n` inclusions of a Harder–Narasimhan filtration
 are strict. -/
-lemma chain_lt_chain_succ [NotIsZero P] (F : HNFiltration P φ E) {i : ℕ} (hi : i < F.n) :
+lemma chain_lt_chain_succ [P.NotIsZero] (F : HNFiltration P φ E) {i : ℕ} (hi : i < F.n) :
     F.chain i < F.chain (i + 1) :=
   lt_of_le_of_ne (F.monotone_chain i.le_succ) fun h =>
     NotIsZero.not_isZero (F.isSemistable_factor i hi)
@@ -145,7 +156,7 @@ lemma chain_lt_chain_succ [NotIsZero P] (F : HNFiltration P φ E) {i : ℕ} (hi 
 
 /-- When objects of `P` are nonzero, a Harder–Narasimhan filtration has no factors exactly when
 the object is zero. -/
-theorem n_eq_zero_iff [NotIsZero P] (F : HNFiltration P φ E) : F.n = 0 ↔ IsZero E := by
+theorem n_eq_zero_iff [P.NotIsZero] (F : HNFiltration P φ E) : F.n = 0 ↔ IsZero E := by
   refine ⟨fun h => by_contra fun hE => ?_, fun hE => Nat.eq_zero_of_not_pos fun hn => ?_⟩
   · have := Subobject.nontrivial_of_not_isZero hE
     exact bot_ne_top (F.chain_zero.symm.trans (F.chain_eq_top 0 h.le))
@@ -155,7 +166,7 @@ theorem n_eq_zero_iff [NotIsZero P] (F : HNFiltration P φ E) : F.n = 0 ↔ IsZe
 /-- Let `F` and `G` be Harder–Narasimhan filtrations of `E` and `E'`, and `f : E ⟶ E'`. Under
 hom-vanishing, if each of the first `k` factors of `F` has larger phase than each factor of `G`
 from the `l`-th on, then `f` maps the `k`-th step of `F` into the `l`-th step of `G`. -/
-theorem factors_chain_comp_of_phase_lt [HomVanishing P φ] (F : HNFiltration P φ E)
+theorem factors_chain_comp_of_phase_lt [P.HomVanishing φ] (F : HNFiltration P φ E)
     (G : HNFiltration P φ E') (f : E ⟶ E') {k l : ℕ}
     (h : ∀ i < k, i < F.n → ∀ j, l ≤ j → j < G.n → φ (G.factor j) < φ (F.factor i)) :
     (G.chain l).Factors ((F.chain k).arrow ≫ f) := by
@@ -203,7 +214,7 @@ theorem factors_chain_comp_of_phase_lt [HomVanishing P φ] (F : HNFiltration P �
 
 /-- Under hom-vanishing, there is no nonzero morphism `E ⟶ E'` when every factor of a
 Harder–Narasimhan filtration of `E` has larger phase than every factor of one of `E'`. -/
-theorem hom_eq_zero_of_phase_lt [HomVanishing P φ] (F : HNFiltration P φ E)
+theorem hom_eq_zero_of_phase_lt [P.HomVanishing φ] (F : HNFiltration P φ E)
     (G : HNFiltration P φ E') (f : E ⟶ E')
     (h : ∀ i < F.n, ∀ j < G.n, φ (G.factor j) < φ (F.factor i)) : f = 0 := by
   have hf := F.factors_chain_comp_of_phase_lt G f (k := F.n) (l := 0)
@@ -214,7 +225,7 @@ theorem hom_eq_zero_of_phase_lt [HomVanishing P φ] (F : HNFiltration P φ E)
 /-- Under hom-vanishing, if each of the first `k` factors of a Harder–Narasimhan filtration `F` of
 `E` has larger phase than each factor of another one `G` from the `l`-th on, then the `k`-th step
 of `F` lies in the `l`-th step of `G`. -/
-theorem chain_le_chain_of_phase_lt [HomVanishing P φ] (F G : HNFiltration P φ E) {k l : ℕ}
+theorem chain_le_chain_of_phase_lt [P.HomVanishing φ] (F G : HNFiltration P φ E) {k l : ℕ}
     (h : ∀ i < k, i < F.n → ∀ j, l ≤ j → j < G.n → φ (G.factor j) < φ (F.factor i)) :
     F.chain k ≤ G.chain l :=
   Subobject.le_of_factors (by simpa using F.factors_chain_comp_of_phase_lt G (𝟙 E) h)
@@ -252,7 +263,9 @@ noncomputable def single [P.IsClosedUnderIsomorphisms] (hE : P E) : HNFiltration
   chain_eq_top i hi := by simp [show i ≠ 0 by omega]
   isSemistable_factor i hi := by
     obtain rfl : i = 0 := by omega
-    exact P.prop_of_iso (SubquotientPresentation.refl E).iso.symm hE
+    refine P.prop_of_iso ?_ hE
+    exact (Subobject.cokernelOfLEIsoOfEq (by simp) (by simp) _ bot_le ≪≫
+      Subobject.cokernelBotTopIso E).symm
   phase_factor_lt _ _ _ hj := by omega
 
 /-- The filtration of an object of `P` has one factor. -/
@@ -264,13 +277,14 @@ lemma single_n [P.IsClosedUnderIsomorphisms] (hE : P E) : (single (φ := φ) hE)
 lemma single_chain_succ [P.IsClosedUnderIsomorphisms] (hE : P E) (i : ℕ) :
     (single (φ := φ) hE).chain (i + 1) = ⊤ := (rfl)
 
-/-- When Harder–Narasimhan filtrations of `E` are unique, a Harder–Narasimhan filtration of `E` has
-exactly one factor exactly when `E` lies in `P`. -/
+/-- When `P` is closed under isomorphisms and the Harder–Narasimhan filtrations of `E` are unique, a
+Harder–Narasimhan filtration of `E` has exactly one factor exactly when `E` lies in `P`. -/
 theorem n_eq_one_iff [P.IsClosedUnderIsomorphisms] [Subsingleton (HNFiltration P φ E)]
     (F : HNFiltration P φ E) : F.n = 1 ↔ P E := by
   refine ⟨fun h => ?_, fun hE => by rw [Subsingleton.elim F (single hE), single_n]⟩
-  exact P.prop_of_iso (Subobject.cokernelOfLEIsoOfEq F.chain_zero (F.chain_eq_top 1 h.le) _
-    bot_le ≪≫ (SubquotientPresentation.refl E).iso) (F.isSemistable_factor 0 (by omega))
+  refine P.prop_of_iso ?_ (F.isSemistable_factor 0 (by omega))
+  exact Subobject.cokernelOfLEIsoOfEq F.chain_zero (F.chain_eq_top 1 h.le) _ bot_le ≪≫
+    Subobject.cokernelBotTopIso E
 
 end LT
 
@@ -289,7 +303,7 @@ end Preorder
 
 section LinearOrder
 
-variable [LinearOrder T] [NotIsZero P] [HomVanishing P φ]
+variable [LinearOrder T] [P.NotIsZero] [P.HomVanishing φ]
 
 /-- Two Harder–Narasimhan filtrations of `E` agree at every step up to both numbers of
 factors. -/
@@ -324,15 +338,15 @@ private lemma chain_eq_of_le (F G : HNFiltration P φ E) :
           (hφ.symm.trans_le (F.phase_factor_le (i := a) (by omega) hF))
     exact le_antisymm (le F G (by omega) hφ) (le G F (by omega) hφ.symm)
 
-/-- Two Harder–Narasimhan filtrations of the same object have the same number of factors. -/
+/-- No Harder–Narasimhan filtration of `E` has more factors than another. -/
 private lemma n_le_n_of_hnFiltration (F G : HNFiltration P φ E) : G.n ≤ F.n := by
   by_contra! h
   have hF := F.chain_eq_of_le G F.n le_rfl h.le
   rw [F.chain_eq_top F.n le_rfl] at hF
   exact (G.chain_lt_chain_succ h).not_ge (le_top.trans_eq hF)
 
-/-- When objects of `P` are nonzero, hom-vanishing makes Harder–Narasimhan filtrations unique
-(Bridgeland, the remark after Definition 2.3). -/
+/-- For phases in a linear order, when objects of `P` are nonzero, hom-vanishing makes
+Harder–Narasimhan filtrations unique (Bridgeland, the remark after Definition 2.3). -/
 instance instSubsingleton : Subsingleton (HNFiltration P φ E) := by
   refine ⟨fun F G => ?_⟩
   have hn : F.n = G.n := le_antisymm (G.n_le_n_of_hnFiltration F) (F.n_le_n_of_hnFiltration G)
@@ -343,8 +357,6 @@ instance instSubsingleton : Subsingleton (HNFiltration P φ E) := by
 
 end LinearOrder
 
-end HNFiltration
-
-end Abelian
+end Abelian.HNFiltration
 
 end CategoryTheory

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.Subobject.Basic
+public import Mathlib.CategoryTheory.Subobject.Lattice
 
 /-!
 # Cokernels of inclusions of subobjects
@@ -14,13 +15,16 @@ public import Mathlib.CategoryTheory.Subobject.Basic
 For subobjects `A ≤ B` of an object `X`, the cokernel of the inclusion `Subobject.ofLE A B h` is
 the quotient `B / A`. This file records that this quotient only depends on `A` and `B` up to
 equality (`CategoryTheory.Subobject.cokernelOfLEIsoOfEq`), which is used to rewrite the indices of
-the graded pieces of a filtration.
+the graded pieces of a filtration, and that the quotient `⊤ / ⊥` of `X` is `X`
+(`CategoryTheory.Subobject.cokernelBotTopIso`).
 
 ## Main definitions
 
 * `CategoryTheory.Subobject.cokernelOfLEIsoOfEq`: the canonical isomorphism between the cokernels
   of the inclusions of equal pairs of subobjects. It is induced by the inclusion `B ≤ B'`
   (`CategoryTheory.Subobject.π_cokernelOfLEIsoOfEq_hom`).
+* `CategoryTheory.Subobject.cokernelBotTopIso`: the cokernel of the inclusion `⊥ ≤ ⊤` of
+  subobjects of `X` is `X`.
 -/
 
 public section
@@ -47,5 +51,13 @@ lemma π_cokernelOfLEIsoOfEq_hom {A B A' B' : Subobject X} (hA : A = A') (hB : B
       ofLE B B' hB.le ≫ cokernel.π (ofLE A' B' h') := by
   subst hA hB
   simp [cokernelOfLEIsoOfEq, ofLE_refl]
+
+variable [HasZeroObject C] in
+/-- The quotient `⊤ / ⊥` of an object `X`, the cokernel of the inclusion `⊥ ≤ ⊤` of its
+subobjects, is `X`. -/
+noncomputable def cokernelBotTopIso (X : C) [HasCokernel (ofLE (⊥ : Subobject X) ⊤ bot_le)] :
+    cokernel (ofLE (⊥ : Subobject X) ⊤ bot_le) ≅ X :=
+  cokernelIsoOfEq (zero_of_source_iso_zero _ botCoeIsoZero) ≪≫ cokernelZeroIsoTarget ≪≫
+    asIso (⊤ : Subobject X).arrow
 
 end CategoryTheory.Subobject
