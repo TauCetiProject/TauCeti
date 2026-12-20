@@ -490,15 +490,15 @@ theorem degree_comp_of_forall_not_eventuallyConst [IsManifold 𝓘(ℂ) 1 Z] [Co
 /-! ### Degree one -/
 
 omit [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in
-/-- A map from a Riemann surface all of whose fibres are finite is constant near no point, because
-neighbourhoods of points of a charted space modelled on `ℂ` are infinite. -/
-theorem not_eventuallyConst_of_finite_preimage_singleton (hfin : ∀ y, (f ⁻¹' {y}).Finite)
-    (x : X) : ¬ EventuallyConst f (𝓝 x) := fun hx ↦ by
+/-- A map from a Riemann surface whose fibre through `x` is finite is not constant near `x`,
+because neighbourhoods of points of a charted space modelled on `ℂ` are infinite. -/
+theorem not_eventuallyConst_of_finite_preimage_singleton {x : X} (hfin : (f ⁻¹' {f x}).Finite) :
+    ¬ EventuallyConst f (𝓝 x) := fun hx ↦ by
   have : Nonempty Y := ⟨f x⟩
   obtain ⟨c, hc⟩ := Filter.eventuallyConst_iff_exists_eventuallyEq.1 hx
   have := ChartedSpace.t1Space ℂ X
   have := (chartAt ℂ x).nhdsNE_neBot (mem_chart_source ℂ x)
-  exact infinite_of_mem_nhds x hc (hfin c)
+  exact infinite_of_mem_nhds x hc (hc.eq_of_nhds ▸ hfin)
 
 /-- **Degree one means injective.** A holomorphic map with finite fibres from a nonempty Riemann
 surface has degree one exactly when it is injective. -/
@@ -507,7 +507,7 @@ theorem degree_eq_one_iff_injective_of_finite_fiber [Nonempty X]
     degree f = 1 ↔ Injective f := by
   have hpos (x : X) : 0 < localMultiplicity f x :=
     (localMultiplicity_pos_iff (.of_forall fun z ↦ hf z)).2
-      (not_eventuallyConst_of_finite_preimage_singleton hfin x)
+      (not_eventuallyConst_of_finite_preimage_singleton (hfin (f x)))
   refine ⟨fun hd x x' hxx' ↦ ?_, fun hinj ↦ ?_⟩
   · have hbdd : BddAbove (range (fiberMultiplicitySum f)) := by
       by_contra h
@@ -574,7 +574,7 @@ variable (f : FiniteHolomorphicMap X Y)
 omit [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in
 /-- A finite holomorphic map is constant near no point, its fibres being finite. -/
 theorem FiniteHolomorphicMap.not_eventuallyConst (x : X) : ¬ EventuallyConst f (𝓝 x) :=
-  not_eventuallyConst_of_finite_preimage_singleton f.finite_fiber x
+  not_eventuallyConst_of_finite_preimage_singleton (f.finite_fiber (f x))
 
 /-- The local multiplicity of a finite holomorphic map is positive at every point. -/
 theorem localMultiplicity_pos (x : X) : 0 < localMultiplicity f x :=
