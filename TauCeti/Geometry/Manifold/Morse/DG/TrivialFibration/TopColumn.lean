@@ -51,15 +51,15 @@ the augmented Barraud–Cornea cocycle `ε ∘ m`
   of `x_max` its sign
   (`d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank_of_trajectorySign`). On the
   real projective plane the integral boundary of the maximum is twice the saddle, up to sign.
-* **The trivial fibration.** If a critical point `x_max` of index `n` is a cycle of `𝒦`, then for
-  every cycle `α` of `C_*(F)` that is not a boundary, the cross product `α × x_max` lifts to a class
-  of the DG Morse homology with coefficients in the DG local system `C_*(F')` of the trivial
-  fibration `Y × F → Y` which is nonzero on the top column
-  (`exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero`). With
-  the previous item this holds for a Morse–Smale pseudo-gradient on every compact boundaryless
-  manifold with a unique critical point `x_max` of top index, for a chain system giving every
-  trajectory out of `x_max` the coefficient `1` (when `2 = 0`) or, over every commutative ring on
-  an orientable manifold, its sign.
+* **The trivial fibration.** If `g` is a cycle of `𝒦` whose coefficient `g(x_max)` at a critical
+  point of index `n` is a unit, then for every cycle `α` of `C_*(F)` that is not a boundary, the
+  cross product `α × g` lifts to a class of the DG Morse homology with coefficients in the DG local
+  system `C_*(F')` of the trivial fibration `Y × F → Y` which is nonzero on the top column
+  (`exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero`). Taking
+  for `g` the generator `x_max`, with the previous item this holds for a Morse–Smale pseudo-gradient
+  on every compact boundaryless manifold with a unique critical point `x_max` of top index, for a
+  chain system giving every trajectory out of `x_max` the coefficient `1` (when `2 = 0`) or, over
+  every commutative ring on an orientable manifold, its sign.
 
 Declarations cited without the `TauCeti.` prefix are in the namespace
 `TauCeti.IsAdaptedPseudoGradient`.
@@ -100,8 +100,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   commutative ring on an orientable manifold for a chain system giving every such trajectory its
   sign.
 * `exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero`: for the
-  trivial fibration, the cross product of a nonzero class of the fibre with a critical point of top
-  index which is a cycle of `𝒦` lifts to a class detected on the top column.
+  trivial fibration `Y × F → Y`, the class of `α × g` lifts to a class detected on the top column
+  when `g(x_max)` is a unit, for instance when `g` is a critical point of top index which is a
+  cycle of `𝒦`.
 
 ## References
 
@@ -380,7 +381,7 @@ theorem d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank_of_traj
 
 end UniqueMaximum
 
-section Fst
+section TrivialFibration
 
 variable (F : Type u) [TopologicalSpace F]
 
@@ -390,61 +391,49 @@ local notation "𝓛" =>
   liftingLocalSystem (R := R) (MooreLiftingFunction.isTransitive_fst (F := F)) y₀
 
 include hmax in
-/-- **The trivial fibration: cross products with a cycle at the maximum are detected on the top
-column.** Let `x_max` be a critical point of index `n = dim M` which is a cycle of the free complex
-`R ⊗ ⟨Crit f⟩` of the augmented Barraud–Cornea cocycle, and let `α` be a cycle of the chains
-`C_*(F)` on the fibre of the trivial fibration `Y × F → Y` that is not a boundary. Then there is a
-class `u` of the DG Morse homology of `M` with coefficients in the DG local system `C_*(F')` of the
-trivial fibration such that
+/-- **The trivial fibration: cross products with a cycle of `𝒦` with a unit coefficient at the
+maximum are detected on the top column.** Let `α` be a cycle of the chains `C_*(F)` on the fibre of
+the trivial fibration `Y × F → Y` that is not a boundary, and `g` a cycle of the free complex `𝒦`
+of the augmented cocycle whose coefficient `g(x_max)` is a unit. Then there is a class `u` of the
+DG Morse homology with coefficients in the DG local system `C_*(F')` of the trivial fibration such
+that
 
-* transport `C_*(F') → C_*(F)` sends `u` to the class of the cross product `α × x_max`;
-* `u` is nonzero on the top column `E^∞_{n,*}` of the index spectral sequence.
-
-Transport then sends the component at the maximum of `u` to the class of `α`
-(`cohomologyMap_dgMorseMaxComponent_of_homologyMap_eq_homologyπ_crossChain`). -/
+* transport `C_*(F') → C_*(F)` sends `u` to the class of the cross product `α × g`;
+* `u` is nonzero on the top column `E^∞_{n,*}` of the index spectral sequence. -/
 theorem exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero
-    (hg : ((𝒞).d (-(manifoldMorseIndex 𝓘(ℝ, E) f xmax : ℤ))
-        (-(manifoldMorseIndex 𝓘(ℝ, E) f xmax : ℤ) + 1)).hom
-      ((TwistingCocycle.map (loopChainAugmentation Y y₀ R)
-        (hX.barraudCorneaCocycle hf hdense hθ hc S)).twistedCochainComplexGenerator xmax) = 0)
-    {a : ℤ} {α : (𝓛).toCochainComplex.X a} (hα : ((𝓛).toCochainComplex.d a (a + 1)).hom α = 0)
+    {a q n : ℤ} (hpq : a + q = n) {α : (𝓛).toCochainComplex.X a} {g : (𝒞).X q}
+    (hα : ((𝓛).toCochainComplex.d a (a + 1)).hom α = 0) (hg : ((𝒞).d q (q + 1)).hom g = 0)
+    (hu : IsUnit ((ℰ q g : criticalPoints 𝓘(ℝ, E) f → R) xmax))
     (hαd : (gradedCochainComplexXEquiv a α).val ∉
       LinearMap.range (DGRightModuleCat.differential 𝓛)) :
     -- the right action of the loops on the fibre `{y₀} × F`, needed to elaborate the cross product
     letI := (MooreLiftingFunction.isTransitive_fst (F := F) (B := Y)).mulAction y₀
     letI := (MooreLiftingFunction.isTransitive_fst (F := F) (B := Y)).continuousSMul y₀
     ∃ u : (hX.dgMorseComplex hf hdense hθ hc S
-        (fibrationLocalSystem R (ContinuousMap.fst : C(Y × F, Y)) y₀)).homology
-        (a + -(manifoldMorseIndex 𝓘(ℝ, E) f xmax : ℤ)),
+        (fibrationLocalSystem R (ContinuousMap.fst : C(Y × F, Y)) y₀)).homology n,
       (homologyMap ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map
-          (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)) _).hom u =
-        ((hX.dgMorseComplex hf hdense hθ hc S 𝓛).homologyπ _).hom
+          (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)) n).hom u =
+        ((hX.dgMorseComplex hf hdense hθ hc S 𝓛).homologyπ n).hom
           ((hX.dgMorseComplex hf hdense hθ hc S 𝓛).moduleCatCyclesMk
             ((hX.barraudCorneaCocycle hf hdense hθ hc S).crossChain
-              (𝓛).isDGRightModule (loopChainAugmentation Y y₀ R) rfl α
-              ((TwistingCocycle.map (loopChainAugmentation Y y₀ R)
-                (hX.barraudCorneaCocycle hf hdense hθ hc S)).twistedCochainComplexGenerator xmax))
-            _ (by simp)
+              (𝓛).isDGRightModule (loopChainAugmentation Y y₀ R) hpq α g) (n + 1) (by simp)
             ((hX.barraudCorneaCocycle hf hdense hθ hc S).d_crossChain_eq_zero
               (𝓛).isDGRightModule (loopChainAugmentation Y y₀ R)
-              (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β) rfl hα hg)) ∧
+              (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β) hpq hα hg)) ∧
       ((hX.barraudCorneaCocycle hf hdense hθ hc S).indexToTopColumnEInfty
         (DGRightModuleCat.differential _) (DGRightModuleCat.isDGRightModule _)
-        (fun x ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one (f := f) x) _).hom u ≠
+        (fun x ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one (f := f) x) n).hom u ≠
         0 := by
-  classical
-  obtain ⟨u, hu, hne⟩ :=
+  obtain ⟨u, hu', hne⟩ :=
     hX.exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero hf hdense hθ hc
       S 𝓛 (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β) hmax
       (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
-      (isQuasiIso_transportLocalSystemHom _ y₀) rfl hα hg
-      (by rw [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexGenerator,
-        Pi.single_eq_same]; exact isUnit_one) hαd
+      (isQuasiIso_transportLocalSystemHom _ y₀) hpq hα hg hu hαd
   rw [dgMorseComplexFunctor_map]
-  exact ⟨u, hu, fun h ↦ hne
-    (hX.dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero hf hdense hθ hc S _ hmax h)⟩
+  exact ⟨u, hu', fun h ↦ hne
+    (hX.dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero _ hdense hθ hc S _ hmax h)⟩
 
-end Fst
+end TrivialFibration
 
 end TrivialAction
 

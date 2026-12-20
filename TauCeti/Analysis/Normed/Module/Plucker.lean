@@ -68,9 +68,7 @@ theorem norm_plucker_cons_le (x : ι → ℝ) (v : Fin k → ι → ℝ) :
   apply (norm_sum_le _ _).trans
   have hsum : ∑ _ : Fin (k + 1), ‖x‖ * ‖plucker v‖ =
       (k + 1 : ℝ) * (‖x‖ * ‖plucker v‖) := by
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    push_cast
-    rfl
+    simp [nsmul_eq_mul]
   rw [← hsum]
   apply Finset.sum_le_sum
   intro i _
