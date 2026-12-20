@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Lift
 public import TauCeti.Algebra.MonoidAlgebra.TorusMutation
 public import TauCeti.Algebra.MonoidAlgebra.Valuation
-
-import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
 # Tropicalisation of torus mutations
@@ -43,9 +40,6 @@ is any commutative ring, of any characteristic, whose group algebra `R[L]` is a 
   inverts tropical mutation with weight `w`.
 * `TauCeti.weightValuation_torusExchangeFactor`: the exchange binomial `1 + z^v` has value
   `min 0 (w₀ v)`.
-* `TauCeti.weightValuation_le_fractionWeightValuation_of_map_single`: a ring homomorphism
-  multiplying each monomial `z^a` by `H ^ k a` raises valuations by at most the shift of weights
-  `w₀ ↦ w₀ + γ • k`, where `γ` is the value of `H`.
 * `TauCeti.fractionWeightValuation_map_of_map_single`: the valuation of `w₀` pulled back along an
   endomorphism of `K` with the character formula of the torus mutation is the valuation of
   `tropicalTorusMutation v w w₀`.
@@ -137,42 +131,6 @@ theorem weightValuation_torusExchangeFactor (w₀ : L →+ Γ) {v : L}
 
 variable {K : Type*} [Field K] [Algebra R[L] K] [IsFractionRing R[L] K]
 
-/-- Let `φ : R[L] →+* K` multiply each monomial `z^a` by `H ^ k a`, where `H` has value `γ`.
-Then the valuation of `w₀` of `φ f` is at least the valuation of `f` for the shifted weight
-`w₀ + γ • k`. -/
-theorem weightValuation_le_fractionWeightValuation_of_map_single (w₀ : L →+ Γ) (k : L →+ ℤ)
-    {H : K} {γ : Γ} (hH : fractionWeightValuation R w₀ H = γ) (φ : R[L] →+* K)
-    (hφ : ∀ a r, φ (single a r) = algebraMap R[L] K (single a r) * H ^ k a) (f : R[L]) :
-    weightValuation (w₀ + (zmultiplesHom Γ γ).comp k) f ≤
-      fractionWeightValuation R w₀ (φ f) := by
-  conv_rhs => rw [← sum_coeff_single f, Finsupp.sum, map_sum]
-  refine AddValuation.map_le_sum _ fun a ha ↦ ?_
-  rw [hφ, AddValuation.map_mul, fractionWeightValuation_algebraMap,
-    weightValuation_single _ _ (Finsupp.mem_support_iff.mp ha),
-    AddValuation.map_zpow_of_map_eq_coe _ hH, ← WithTop.coe_add, weightValuation_apply]
-  exact Finset.inf_le (f := fun m ↦ ((w₀ + (zmultiplesHom Γ γ).comp k) m : WithTop Γ)) ha
-
-omit [IsDomain R[L]] [IsFractionRing R[L] K] in
-/-- For `H ≠ 0` and `k : L →+ ℤ` some ring homomorphism `R[L] →+* K` multiplies each monomial
-`z^a` by `H ^ k a`. -/
-private theorem exists_ringHom_map_single (k : L →+ ℤ) {H : K} (hH : H ≠ 0) :
-    ∃ φ : R[L] →+* K, ∀ a r, φ (single a r) = algebraMap R[L] K (single a r) * H ^ k a := by
-  let χ : Multiplicative L →* K :=
-    { toFun a := algebraMap R[L] K (single a.toAdd 1) * H ^ k a.toAdd
-      map_one' := by simp [← one_def]
-      map_mul' a b := by
-        simp only [toAdd_mul, map_add, zpow_add₀ hH]
-        rw [show single (a.toAdd + b.toAdd) (1 : R) = single a.toAdd 1 * single b.toAdd 1 by
-          rw [single_mul_single, mul_one], map_mul]
-        ring }
-  refine ⟨liftNCRingHom ((algebraMap R[L] K).comp singleZeroRingHom) χ
-    fun _ _ ↦ Commute.all _ _, fun a r ↦ ?_⟩
-  -- `singleZeroRingHom r` is `single 0 r` by definition.
-  rw [liftNCRingHom_single, RingHom.comp_apply, show (singleZeroRingHom r : R[L]) = single 0 r
-    from rfl]
-  simp only [χ, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd]
-  rw [← mul_assoc, ← map_mul, single_mul_single, zero_add, mul_one]
-
 omit [IsDomain R[L]] in
 /-- For a ring homomorphism `φ` with the character formula of a torus mutation, the image of a
 Laurent polynomial times a power of the exchange binomial is a Laurent polynomial. -/
@@ -223,30 +181,35 @@ theorem fractionWeightValuation_map_of_map_single {v : L} (w : L →+ ℤ) (hv :
   have hFH : F H = H := by
     simp only [H, torusExchangeFactor_def, map_add, map_one, hF, hv, zpow_zero, mul_one]
   -- The inverse on Laurent polynomials, `z^a ↦ z^a (1 + z^v)^(-w a)`.
-  obtain ⟨ψ, hψ⟩ := exists_ringHom_map_single (R := R) (-w) hH0
+  let : Algebra R K := (ι.comp (algebraMap R R[L])).toAlgebra
+  have : IsScalarTower R R[L] K := .of_algebraMap_eq' rfl
+  let ψ : R[L] →+* K := torusMutationEval (R := R) (-w) (Units.mk0 H hH0)
+  have hψ (a : L) (r : R) : ψ (single a r) = ι (single a r) * H ^ (-w) a := by
+    simp only [ψ, RingHom.coe_coe, torusMutationEval_single, Units.val_zpow_eq_zpow_val,
+      Units.val_mk0]
+    rw [← smul_mul_assoc, ← IsScalarTower.toAlgHom_apply R R[L] K, ← map_smul, smul_single',
+      mul_one, IsScalarTower.toAlgHom_apply]
   have hFψ : F.comp ψ = ι := by
     refine AddMonoidAlgebra.ringHom_ext (fun r ↦ ?_) (fun a ↦ ?_) <;>
-      rw [RingHom.comp_apply, hψ, map_mul, map_zpow₀, hF, hFH, AddMonoidHom.neg_apply, mul_assoc,
-        ← zpow_add₀ hH0, add_neg_cancel, zpow_zero, mul_one]
+      simp [hψ, hF, hFH, mul_assoc, mul_inv_cancel₀ (zpow_ne_zero _ hH0)]
   -- On Laurent polynomials the two valuations agree.
   have hpoly (f : R[L]) :
       fractionWeightValuation R w₀ (F (ι f)) = fractionWeightValuation R w₁ (ι f) := by
     apply le_antisymm
     · -- Write `F f * H ^ n = g`; then `ψ g = f * H ^ n`, and `ψ` raises valuations from `w₀`
       -- to `w₁`, while `H ^ n` has the same value for both weights.
-      obtain ⟨n, g, hg⟩ := exists_map_mul_pow_eq_algebraMap w hfactor (F.comp ι)
-        (fun a r ↦ hF a r) f
+      obtain ⟨n, g, hg⟩ : ∃ (n : ℕ) (g : R[L]), F (ι f) * H ^ n = ι g :=
+        exists_map_mul_pow_eq_algebraMap w hfactor (F.comp ι) (fun a r ↦ hF a r) f
       have hψg : ψ g = ι f * H ^ n := by
         apply F.injective
-        rw [← RingHom.comp_apply, hFψ, map_mul, map_pow, hFH, ← hg, RingHom.comp_apply]
+        rw [← RingHom.comp_apply, hFψ, map_mul, map_pow, hFH, ← hg]
       have hle := weightValuation_le_fractionWeightValuation_of_map_single (R := R) w₁ (-w) hH₁
         ψ hψ g
       have hw : w₁ + (zmultiplesHom Γ γ).comp (-w) = w₀ := by
         rw [← tropicalTorusMutation_tropicalTorusMutation_neg hv w₀, tropicalTorusMutation,
           tropicalTorusMutation_apply_self hv]
-      rw [hw, ← fractionWeightValuation_algebraMap (F := K), ← hg, hψg, AddValuation.map_mul,
-        AddValuation.map_mul, AddValuation.map_pow, AddValuation.map_pow, hH, hH₁,
-        RingHom.comp_apply] at hle
+      rw [hw, ← fractionWeightValuation_algebraMap (F := K), ← hg, hψg] at hle
+      simp only [AddValuation.map_mul, AddValuation.map_pow, hH, hH₁] at hle
       exact (WithTop.add_le_add_iff_right (WithTop.coe_nsmul γ n ▸ WithTop.coe_ne_top)).mp hle
     · rw [fractionWeightValuation_algebraMap]
       exact weightValuation_le_fractionWeightValuation_of_map_single w₀ w hH (F.comp ι)

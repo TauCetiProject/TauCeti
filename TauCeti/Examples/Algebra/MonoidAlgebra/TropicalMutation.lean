@@ -19,7 +19,7 @@ The opposite sign in the tropical mutation would give `(-1, -1)`. Weights with `
 fixed.
 
 This is the example of Hacking and Keel, *Mirror symmetry and cluster algebras*, Proc. ICM 2018,
-Example 3-10, for `N = ℤ²`, `v = e₁` and `m = e₂^*`.
+Example 3-10, for `N = ℤ²`, `n = e₁` and `m = e₂^*` (so `v = m` and `w = -⟨-, n⟩`).
 -/
 
 public section

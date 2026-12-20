@@ -19,6 +19,8 @@ An exponent `v` and an integer weight `w` with `w v = 0` give the
 character substitution `z^a ↦ z^a (1 + z^v)^(w a)` after inverting
 `1 + z^v`. The two binomials at `v` and `-v` differ by a monomial
 unit, so the substitution and its inverse identify the two localizations.
+The substitution is built from the twisted evaluation `TauCeti.torusMutationEval`, which sends
+`z^a` to `z^a u^(w a)` for any unit `u` of an `R[L]`-algebra.
 The construction works over a commutative semiring, including when a binomial
 vanishes.
 
@@ -92,14 +94,18 @@ theorem val_torusExchangeUnit (v : L) [IsLocalization.Away (torusExchangeFactor 
       algebraMap R[L] S (torusExchangeFactor R v) :=
   IsUnit.unit_spec _
 
-private noncomputable def torusMutationEval (w : L →+ ℤ) (u : Sˣ) : R[L] →ₐ[R] S :=
+/-- The twisted evaluation `R[L] → S` of the characters: for a weight `w` and a unit `u` of an
+`R[L]`-algebra `S`, it sends each monomial `z^a` to `z^a u^(w a)`. With `u` the image of the
+exchange binomial it is the character formula of the torus mutation. -/
+noncomputable def torusMutationEval (w : L →+ ℤ) (u : Sˣ) : R[L] →ₐ[R] S :=
   lift R S L (((algebraMap R[L] S).toMonoidHom.comp (of R L)) *
     ((Units.coeHom S).comp ((zpowersHom Sˣ u).comp w.toMultiplicative)))
 
 omit [IsScalarTower R R[L] S] in
-private theorem torusMutationEval_single (w : L →+ ℤ) (u : Sˣ) (a : L) :
-    torusMutationEval (R := R) w u (single a 1) =
-      algebraMap R[L] S (single a 1) * (↑(u ^ w a) : S) := by
+/-- The twisted evaluation multiplies the monomial `r z^a` by `u^(w a)`. -/
+theorem torusMutationEval_single (w : L →+ ℤ) (u : Sˣ) (a : L) (r : R) :
+    torusMutationEval (R := R) w u (single a r) =
+      r • (algebraMap R[L] S (single a 1) * (↑(u ^ w a) : S)) := by
   simp [torusMutationEval]
 
 omit [IsScalarTower R R[L] S] in
@@ -130,7 +136,7 @@ omit [IsScalarTower R R[L] T] in
 private theorem torusMutationHom_single (w : L →+ ℤ) (hv : w v = 0) (a : L) :
     torusMutationHom (R := R) (T := T) w hv (algebraMap R[L] S (single a 1)) =
       algebraMap R[L] T (single a 1) * (↑(torusExchangeUnit (R := R) (S := T) v ^ w a) : T) := by
-  rw [torusMutationHom_algebraMap, torusMutationEval_single]
+  rw [torusMutationHom_algebraMap, torusMutationEval_single, one_smul]
 
 omit [IsScalarTower R R[L] T] in
 private theorem torusMutationHom_unit (w : L →+ ℤ) (hv : w v = 0) :
