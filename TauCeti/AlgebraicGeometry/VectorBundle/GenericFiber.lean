@@ -394,12 +394,11 @@ theorem isBaseChange_sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : 
   let := Module.compHom Γ(N, ⊤) (j.appLE U ⊤ hpre).hom
   have : IsScalarTower Γ(X, U) Γ(Spec X.functionField, ⊤) Γ(N, ⊤) :=
     IsScalarTower.of_compHom _ _ _
-  let φ : Γ(E.obj, U) →ₗ[Γ(X, U)] Γ(N, ⊤) :=
-    { toFun := j.pullbackSectionsLE E.obj U ⊤ hpre
-      map_add' := map_add _
-      map_smul' := (j.pullbackSectionsLE E.obj U ⊤ hpre).map_smulₛₗ }
+  let φ := j.appPullbackSectionsLinear E.obj (𝟙 _) hpre (fun _ ↦ rfl)
+  have heval (s : Γ(E.obj, U)) : φ s = j.pullbackSectionsLE E.obj U ⊤ hpre s :=
+    j.appPullbackSectionsLinear_apply E.obj (𝟙 _) hpre (fun _ ↦ rfl) s
   have hφ := j.isBaseChange_pullbackSectionsLE E.obj hU (isAffineOpen_top _) hpre
-    (fun _ ↦ rfl) φ (fun _ ↦ rfl)
+    (fun _ ↦ rfl) φ heval
   let e := (Scheme.ΓSpecIso X.functionField).symm.commRingCatIsoToRingEquiv
   have heΓ (k : X.functionField) : e k = (Scheme.ΓSpecIso X.functionField).inv k :=
     DFunLike.congr_fun (Scheme.ΓSpecIso X.functionField).symm.commRingCatIsoToRingEquiv_toRingHom k
@@ -425,8 +424,8 @@ theorem isBaseChange_sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : 
   refine LinearMap.ext fun k ↦ LinearMap.ext fun s ↦ ?_
   -- After evaluating the bilinear maps, the transported scalar is `e k`.
   change k • sectionsToGenericFiber E U s =
-    i (N.moduleSpecΓAddEquiv.symm (e k • j.pullbackSectionsLE E.obj U ⊤ hpre s))
-  rw [heΓ, Scheme.Modules.moduleSpecΓAddEquiv_symm_smul, map_smul]
+    i (N.moduleSpecΓAddEquiv.symm (e k • φ s))
+  rw [heval, heΓ, Scheme.Modules.moduleSpecΓAddEquiv_symm_smul, map_smul]
   rfl
 
 /-- Over a nonempty affine open `U`, the canonical map from `Γ(E, U)` into the generic fiber `E_η`

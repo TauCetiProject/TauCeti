@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
 

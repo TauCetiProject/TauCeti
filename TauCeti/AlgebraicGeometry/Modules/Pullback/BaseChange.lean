@@ -943,14 +943,13 @@ theorem pullbackSectionsLE_injective_of_tensorProduct_mk_injective
   let := Module.compHom Γ((pullback g).obj M, V) (algebraMap Γ(X, U) Γ(Y, V))
   have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
     IsScalarTower.of_compHom _ _ _
-  let φ : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V) :=
-    { toFun := g.pullbackSectionsLE M U V hVU
-      map_add' := map_add _
-      map_smul' r s := by
-        rw [RingHom.id_apply, (g.pullbackSectionsLE M U V hVU).map_smulₛₗ, ← hA r,
-          algebraMap_smul] }
-  have hφ := g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ (fun _ ↦ rfl)
-  exact (LinearMap.injective_iff_tensorProduct_mk_injective hφ.liftBaseChange_injective).mpr hinj
+  let φ := g.appPullbackSectionsLinear M (𝟙 _) hVU hA
+  have hφ (s : Γ(M, U)) : φ s = g.pullbackSectionsLE M U V hVU s :=
+    g.appPullbackSectionsLinear_apply M (𝟙 _) hVU hA s
+  have hb := g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ hφ
+  intro x y he
+  exact (LinearMap.injective_iff_tensorProduct_mk_injective hb.liftBaseChange_injective).mpr hinj
+    ((hφ x).trans (he.trans (hφ y).symm))
 
 -- Adapted from roed-math/TauCeti-w2-fresh, lookahead/StableReduction/relative-ampleness,
 -- commit efa6fc8f3735.
