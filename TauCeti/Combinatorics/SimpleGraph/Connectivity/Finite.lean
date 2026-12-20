@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 
+import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
-# Odd components, graph isomorphisms and isolated vertices
+# Component counts, graph isomorphisms and isolated vertices
 
 Mathlib's `SimpleGraph.oddComponents` is the set of connected components of odd size. An
 isomorphism of graphs matches up their connected components together with their supports, so it
@@ -23,12 +24,23 @@ another one whose only vertex outside the image is isolated, the larger graph ha
 more odd component. This compares the odd components left by deleting a set of vertices with
 those left when one of the deleted vertices is put back without its edges.
 
+The component of a vertex has at least two vertices exactly when the vertex is not isolated, so the
+components of a finite graph are the nontrivial ones together with the isolated vertices. A
+connected graph has two vertices exactly when every degree is one, that is when it is a single
+edge.
+
 ## Main results
 
 * `SimpleGraph.Iso.ncard_oddComponents_eq`: isomorphic graphs have the same number of odd
   components.
 * `SimpleGraph.Embedding.encard_oddComponents_add_one_eq`: adding an isolated vertex adds one odd
   component.
+* `SimpleGraph.nontrivial_supp_connectedComponentMk_iff`: the component of a vertex is nontrivial
+  exactly when the vertex lies in the support of the graph.
+* `SimpleGraph.natCard_connectedComponent_add_ncard_support`: the components number the nontrivial
+  ones plus the vertices outside the support.
+* `SimpleGraph.Connected.isRegularOfDegree_one_iff`: a connected graph is regular of degree one
+  exactly when it has two vertices.
 -/
 
 public section
@@ -118,5 +130,60 @@ theorem Embedding.encard_oddComponents_add_one_eq (f : G ↪g G') {w : W}
   rintro ⟨c, -, hc⟩
   induction c using ConnectedComponent.ind with | h v =>
   exact hne v hc
+
+/-! ### Nontrivial components and isolated vertices -/
+
+/-- The connected component of `v` has at least two vertices exactly when `v` has a neighbour. -/
+@[simp]
+theorem nontrivial_supp_connectedComponentMk_iff {v : V} :
+    (G.connectedComponentMk v).supp.Nontrivial ↔ v ∈ G.support := by
+  refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ ↦
+    ⟨v, rfl, w, (ConnectedComponent.connectedComponentMk_eq_of_adj hw).symm, hw.ne⟩⟩
+  have : Nontrivial (G.connectedComponentMk v) := h.coe_sort
+  obtain ⟨w, hw⟩ := (G.connectedComponentMk v).exists_adj_toSimpleGraph ⟨v, rfl⟩
+  exact ⟨w, hw⟩
+
+/-- In a finite graph the connected components are the nontrivial ones, with at least two
+vertices, together with one for each vertex outside the support. -/
+theorem natCard_connectedComponent_add_ncard_support [Finite V] (G : SimpleGraph V) :
+    Nat.card G.ConnectedComponent + G.support.ncard =
+      Nat.card {C : G.ConnectedComponent // C.supp.Nontrivial} + Nat.card V := by
+  have hiso : Nat.card {C : G.ConnectedComponent // ¬ C.supp.Nontrivial} = G.supportᶜ.ncard := by
+    rw [← Nat.card_coe_set_eq]
+    refine (Nat.card_congr (Equiv.ofBijective
+      (fun v : (G.supportᶜ : Set V) ↦ ⟨G.connectedComponentMk v,
+        mt nontrivial_supp_connectedComponentMk_iff.mp v.property⟩) ⟨fun v w h ↦ ?_, ?_⟩)).symm
+    · have hv := not_nontrivial_iff.mp (mt nontrivial_supp_connectedComponentMk_iff.mp w.property)
+      exact Subtype.ext (hv (congrArg Subtype.val h) rfl)
+    · rintro ⟨C, hC⟩
+      induction C using ConnectedComponent.ind with | h v =>
+      exact ⟨⟨v, mt nontrivial_supp_connectedComponentMk_iff.mpr hC⟩, rfl⟩
+  classical
+  rw [← Nat.card_congr (Equiv.sumCompl fun C : G.ConnectedComponent ↦ C.supp.Nontrivial),
+    Nat.card_sum, hiso, add_assoc, add_comm G.supportᶜ.ncard, ncard_add_ncard_compl]
+
+/-- A connected graph is regular of degree one exactly when it has two vertices. -/
+theorem Connected.isRegularOfDegree_one_iff [G.LocallyFinite] (hG : G.Connected) :
+    G.IsRegularOfDegree 1 ↔ Nat.card V = 2 := by
+  constructor
+  · intro h
+    obtain ⟨v⟩ := hG.nonempty
+    obtain ⟨w, hvw, hw⟩ := degree_eq_one_iff_existsUnique_adj.mp (h v)
+    obtain ⟨v', -, hv'⟩ := degree_eq_one_iff_existsUnique_adj.mp (h w)
+    -- The edge `vw` is closed under adjacency, so it contains every vertex.
+    have huniv : ({v, w} : Set V) = univ := eq_univ_of_forall fun x ↦
+      (hG.preconnected v x).imp_of_adj (p := (· ∈ ({v, w} : Set V))) (by
+        rintro a b hab (rfl | rfl)
+        · exact .inr (hw b hab)
+        · exact .inl ((hv' b hab).trans (hv' v hvw.symm).symm)) (.inl rfl)
+    rw [← ncard_univ, ← huniv, ncard_pair hvw.ne]
+  · intro h v
+    have : Finite V := Nat.finite_of_card_ne_zero (by omega)
+    have : Nontrivial V := Finite.one_lt_card_iff_nontrivial.mp (by omega)
+    have h1 := (G.degree_pos_iff_exists_adj v).mpr (hG.preconnected.exists_adj_of_nontrivial v)
+    have h2 := ncard_lt_card (s := G.neighborSet v) fun hv ↦
+      G.irrefl ((G.mem_neighborSet v v).mp (hv ▸ mem_univ v))
+    rw [ncard_neighborSet, h] at h2
+    omega
 
 end SimpleGraph
