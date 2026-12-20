@@ -60,7 +60,7 @@ theorem mem_matrix_regularSubring_mul_of_horizontal {q : Kˣ} {A : GL n (RatFunc
 
 /-- One forward propagation step for evaluation: if `H(q z) A(z) = B(z) H(z)` and `A⁻¹`, `B`,
 and `H` are regular at `t`, then `H(q * t) = B(t) * H(t) * (A⁻¹)(t)`. -/
-theorem map_eval_rescale_point_of_horizontal {q : Kˣ} {A : GL n (RatFunc K)}
+theorem map_eval_mul_eq_of_horizontal {q : Kˣ} {A : GL n (RatFunc K)}
     {B : Matrix m m (RatFunc K)} {H : Matrix m n (RatFunc K)} {t : K}
     (hH : H.map (TauCeti.RatFunc.rescale q) * A.val = B * H)
     (hAinv : (A⁻¹ : GL n (RatFunc K)).val ∈ (regularSubring t : Set _).matrix)
@@ -105,13 +105,13 @@ theorem map_eval_pow_mul_eq_zero_of_horizontal {q : Kˣ} {A : GL n (RatFunc K)}
   | succ k ih =>
     have hstep : (q : K) ^ (k + 1) * z₀ = (q : K) * ((q : K) ^ k * z₀) := by
       rw [pow_succ', mul_assoc]
-    rw [hstep, map_eval_rescale_point_of_horizontal hH (hAinv k) (hB k)
+    rw [hstep, map_eval_mul_eq_of_horizontal hH (hAinv k) (hB k)
       (mem_matrix_regularSubring_pow_mul_of_horizontal hH hAinv hB hreg k), ih]
     simp
 
 /-- If `H(q z) A(z) = B(z) H(z)`, regularity of `A` and `B⁻¹` at `t` and of `H`
 at `q * t` implies regularity of `H` at `t`. -/
-theorem mem_matrix_regularSubring_of_horizontal_mul [DecidableEq m] {q : Kˣ}
+theorem mem_matrix_regularSubring_of_horizontal_of_mem_mul [DecidableEq m] {q : Kˣ}
     {A : GL n (RatFunc K)} {B : GL m (RatFunc K)} {H : Matrix m n (RatFunc K)} {t : K}
     (hH : H.map (TauCeti.RatFunc.rescale q) * A.val = B.val * H)
     (hA : A.val ∈ (regularSubring t : Set _).matrix)
@@ -151,7 +151,7 @@ theorem mem_matrix_regularSubring_zpow_mul_of_horizontal [DecidableEq m] {q z₀
       (notMem_singularSupport_iff.mp (fun h ↦ horbit (-(k : ℤ) - 1) (Or.inl h))).1
     have hBinv : (B⁻¹ : GL m (RatFunc K)).val ∈ (regularSubring t : Set _).matrix :=
       (notMem_singularSupport_iff.mp (fun h ↦ horbit (-(k : ℤ) - 1) (Or.inr h))).2
-    exact mem_matrix_regularSubring_of_horizontal_mul hH hA hBinv (by rwa [hqt])
+    exact mem_matrix_regularSubring_of_horizontal_of_mem_mul hH hA hBinv (by rwa [hqt])
 
 /-- **Vanishing from a single framing point.** If `q` has infinite multiplicative order and a
 rational horizontal matrix `H` satisfying `H(q z) A(z) = B(z) H(z)` is regular at `z₀` and
@@ -227,10 +227,12 @@ theorem mem_matrix_regularSubring_of_horizontal [DecidableEq m] {q z₀ : Kˣ} (
   | zero => simpa [z] using hreg
   | succ k ih =>
     apply ih
-    exact mem_matrix_regularSubring_of_horizontal_mul hH (hA k) (hBinv k) (by
+    exact mem_matrix_regularSubring_of_horizontal_of_mem_mul hH (hA k) (hBinv k) (by
       simpa only [z, pow_succ', mul_assoc] using hreg)
 
-private theorem eq_of_horizontal_eval_eq_of_orbit [DecidableEq m] {q z₀ : Kˣ}
+/-- For `q` of infinite order, rectangular horizontal matrices agree if their evaluations
+agree at a point whose forward orbit avoids the singular supports of both systems. -/
+theorem eq_of_horizontal_eval_eq_of_forall_notMem_singularSupport [DecidableEq m] {q z₀ : Kˣ}
     (hq : ¬ IsOfFinOrder q) {A : GL n (RatFunc K)} {B : GL m (RatFunc K)}
     {H₁ H₂ : Matrix m n (RatFunc K)}
     (hH₁ : H₁.map (TauCeti.RatFunc.rescale q) * A.val = B.val * H₁)
@@ -244,8 +246,8 @@ private theorem eq_of_horizontal_eval_eq_of_orbit [DecidableEq m] {q z₀ : Kˣ}
     (mem_matrix_regularSubring_of_horizontal hq hH₁ (fun k ↦ (hA k).1) (fun k ↦ (hB k).2))
     (mem_matrix_regularSubring_of_horizontal hq hH₂ (fun k ↦ (hA k).1) (fun k ↦ (hB k).2)) hval
 
-/-- Two horizontal morphisms agree if they have the same value at a framing point whose
-forward orbit avoids the singular supports of the source and target. -/
+/-- For `q` of infinite order, two horizontal morphisms agree if they have the same value at
+a framing point whose forward orbit avoids the singular supports of the source and target. -/
 theorem hom_eq_of_eval_eq {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q)
     {A B : MatrixDifferenceSystem (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom}
     {f₁ f₂ : A ⟶ B}
@@ -253,7 +255,8 @@ theorem hom_eq_of_eval_eq {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q)
       singularSupport A.matrix ∪ singularSupport B.matrix)
     (hval : f₁.val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K)) =
       f₂.val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K))) : f₁ = f₂ :=
-  hom_ext (eq_of_horizontal_eval_eq_of_orbit hq f₁.property f₂.property horbit hval)
+  hom_ext (eq_of_horizontal_eval_eq_of_forall_notMem_singularSupport hq
+    f₁.property f₂.property horbit hval)
 
 /-- Evaluation at a framing point whose forward orbit avoids both singular supports is
 injective on horizontal isomorphisms when `q` has infinite order. -/
@@ -262,7 +265,7 @@ theorem injOn_eval_horizontalIsos {q z₀ : Kˣ} (hq : ¬ IsOfFinOrder q) (A B :
     Set.InjOn (fun G : GL n (RatFunc K) ↦ G.val.map (_root_.RatFunc.eval (RingHom.id K) (z₀ : K)))
       (horizontalIsos (TauCeti.RatFunc.rescale q).toRingEquiv.toRingHom A B) := by
   intro G₁ h₁ G₂ h₂ hval
-  exact Units.ext (eq_of_horizontal_eval_eq_of_orbit hq
+  exact Units.ext (eq_of_horizontal_eval_eq_of_forall_notMem_singularSupport hq
     (mem_horizontalIsos.mp h₁) (mem_horizontalIsos.mp h₂) horbit hval)
 
 /-- Evaluation at a framing point `z₀` whose forward orbit avoids the poles of `A` and `A⁻¹` is
@@ -297,7 +300,7 @@ theorem IsTimeTransport.eq_of_eval_eq [Monoid G] [MulAction G τ] {q : Kˣ} (hq 
     B₁ = B₂ := by
   ext g t
   obtain ⟨z₀, horbit, hval⟩ := hframe g t
-  exact congr_fun₂ (eq_of_horizontal_eval_eq_of_orbit hq
+  exact congr_fun₂ (eq_of_horizontal_eval_eq_of_forall_notMem_singularSupport hq
     (hB₁.horizontal g t) (hB₂.horizontal g t) horbit hval) _ _
 
 /-- For infinite-order `q` and a surjection `π : FreeGroup ι →* G`, equality on generators
@@ -319,7 +322,7 @@ theorem IsTimeTransport.eq_of_eval_eq_generators [Group G] [MulAction G τ] {ι 
   refine AutomorphyFactor.ext_of_surjective π hπ
     (B := fun i t ↦ B₂ (π (FreeGroup.of i)) t) (fun i t ↦ ?_) (fun _ _ ↦ rfl)
   obtain ⟨z₀, horbit, hval⟩ := hframe i t
-  exact Units.ext (eq_of_horizontal_eval_eq_of_orbit hq
+  exact Units.ext (eq_of_horizontal_eval_eq_of_forall_notMem_singularSupport hq
     (hB₁.horizontal (π (FreeGroup.of i)) t) (hB₂.horizontal (π (FreeGroup.of i)) t) horbit hval)
 
 end FramedTimeTransport

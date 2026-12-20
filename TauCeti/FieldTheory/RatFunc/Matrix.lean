@@ -185,7 +185,7 @@ theorem exists_forall_zpow_mul_notMem_union_singularSupport {m n : Type*}
     [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
     (q : Kˣ) [Infinite (Kˣ ⧸ Subgroup.zpowers q)] (A : GL n (RatFunc K)) (B : GL m (RatFunc K)) :
     ∃ z₀ : Kˣ, ∀ k : ℤ, ((q ^ k * z₀ : Kˣ) : K) ∉ singularSupport A ∪ singularSupport B :=
-  Units.exists_zpow_mul_notMem_of_finite q
+  Units.exists_forall_zpow_mul_notMem_of_finite q
     ((finite_singularSupport A).union (finite_singularSupport B))
 
 /-- When `Kˣ ⧸ Subgroup.zpowers q` is infinite, there is a basepoint whose full `q^ℤ`-orbit
@@ -194,7 +194,7 @@ theorem exists_forall_zpow_mul_notMem_iUnion_singularSupport {ι n : Type*} [Fin
     [DecidableEq n] (q : Kˣ) [Infinite (Kˣ ⧸ Subgroup.zpowers q)]
     (A : ι → GL n (RatFunc K)) :
     ∃ z₀ : Kˣ, ∀ k : ℤ, ((q ^ k * z₀ : Kˣ) : K) ∉ ⋃ i, singularSupport (A i) :=
-  Units.exists_zpow_mul_notMem_of_finite q
+  Units.exists_forall_zpow_mul_notMem_of_finite q
     (Set.finite_iUnion fun i ↦ finite_singularSupport (A i))
 
 /-- Over an uncountable field `K`, there is a basepoint whose full `q^ℤ`-orbit avoids the
@@ -202,7 +202,7 @@ singular supports of any countable family of invertible rational systems. -/
 theorem exists_forall_zpow_mul_notMem_iUnion_singularSupport_of_countable {ι n : Type*}
     [Countable ι] [Fintype n] [DecidableEq n] (q : Kˣ) [Uncountable K] (A : ι → GL n (RatFunc K)) :
     ∃ z₀ : Kˣ, ∀ k : ℤ, ((q ^ k * z₀ : Kˣ) : K) ∉ ⋃ i, singularSupport (A i) :=
-  Units.exists_zpow_mul_notMem_of_countable q
+  Units.exists_forall_zpow_mul_notMem_of_countable q
     (Set.countable_iUnion fun i ↦ (finite_singularSupport (A i)).countable)
 
 end GeneralLinearGroup

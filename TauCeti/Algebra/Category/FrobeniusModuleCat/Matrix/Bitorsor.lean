@@ -142,7 +142,8 @@ theorem coe_leftTorsorEquiv_symm_apply {σ : R →+* R} {A B G₀ : GL ι R}
 
 /-- **Right torsor property.** Any two horizontal isomorphisms `G₁, G₂ : A → B` differ on the
 right by a unique horizontal automorphism of `A`. -/
-theorem existsUnique_mul_eq_of_mem_horizontalIsos {σ : R →+* R} {A B G₁ G₂ : GL ι R}
+theorem existsUnique_right_mul_eq_of_mem_horizontalIsos {σ : R →+* R}
+    {A B G₁ G₂ : GL ι R}
     (h₁ : G₁ ∈ horizontalIsos σ A B) (h₂ : G₂ ∈ horizontalIsos σ A B) :
     ∃! U : horizontalAut σ A, G₁ * (U : GL ι R) = G₂ := by
   have h := (rightTorsorEquiv h₁).bijective.existsUnique ⟨G₂, h₂⟩

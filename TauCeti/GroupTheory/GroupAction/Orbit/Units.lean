@@ -33,7 +33,7 @@ variable {K : Type*}
 
 /-- When `Kˣ ⧸ Subgroup.zpowers q` is infinite, every finite set `S ⊆ K` is disjoint from some
 full `q^ℤ`-orbit in `Kˣ`. -/
-theorem exists_zpow_mul_notMem_of_finite [CommMonoid K] (q : Kˣ)
+theorem exists_forall_zpow_mul_notMem_of_finite [CommMonoid K] (q : Kˣ)
     [Infinite (Kˣ ⧸ Subgroup.zpowers q)] {S : Set K} (hS : S.Finite) :
     ∃ z₀ : Kˣ, ∀ k : ℤ, ((q ^ k * z₀ : Kˣ) : K) ∉ S := by
   let T : Set (Kˣ ⧸ Subgroup.zpowers q) :=
@@ -47,7 +47,7 @@ theorem exists_zpow_mul_notMem_of_finite [CommMonoid K] (q : Kˣ)
 
 /-- In an uncountable group with zero `K`, every countable set `S ⊆ K` is disjoint from some full
 `q^ℤ`-orbit in `Kˣ`. -/
-theorem exists_zpow_mul_notMem_of_countable [GroupWithZero K] (q : Kˣ) [Uncountable K]
+theorem exists_forall_zpow_mul_notMem_of_countable [GroupWithZero K] (q : Kˣ) [Uncountable K]
     {S : Set K} (hS : S.Countable) :
     ∃ z₀ : Kˣ, ∀ k : ℤ, ((q ^ k * z₀ : Kˣ) : K) ∉ S := by
   let bad : Set K := {0} ∪ ⋃ k : ℤ, (fun x : K ↦ ((q ^ (-k) : Kˣ) : K) * x) '' S
@@ -63,9 +63,7 @@ theorem exists_zpow_mul_notMem_of_countable [GroupWithZero K] (q : Kˣ) [Uncount
   have hz₀ : z ≠ 0 := fun h ↦ hz (Or.inl h)
   refine ⟨Units.mk0 z hz₀, fun k hk ↦ hz (Or.inr (Set.mem_iUnion.mpr ⟨k, ?_⟩))⟩
   refine ⟨((q ^ k * Units.mk0 z hz₀ : Kˣ) : K), hk, ?_⟩
-  -- Regroup the product in `Kˣ` before evaluating its image in `K`.
-  change (↑(q ^ (-k) * (q ^ k * Units.mk0 z hz₀)) : K) = z
-  rw [← mul_assoc, ← zpow_add]
-  simp
+  dsimp only
+  rw [← Units.val_mul, ← mul_assoc, ← zpow_add, neg_add_cancel, zpow_zero, one_mul, Units.val_mk0]
 
 end Units
