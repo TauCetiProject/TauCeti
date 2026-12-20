@@ -12,8 +12,11 @@ import TauCeti.Algebra.Homology.ModuleCat.FiniteFreeResolution
 /-!
 # Pseudo-coherence of bounded above affine complexes
 
-Two sufficient criteria for an object of `D(𝒪_{Spec R})` to be pseudo-coherent:
+Three sufficient criteria for an object of `D(𝒪_{Spec R})` to be pseudo-coherent:
 
+* `CochainComplex.isPseudoCoherentComplex_Q_obj_tilde_of_finite_free`: for any commutative ring
+  `R`, the sheafification `L~` of a bounded above complex `L` of finite free `R`-modules
+  represents a pseudo-coherent derived object.
 * `CochainComplex.isPseudoCoherentComplex_Q_obj_of_finite_homology`: for `R` Noetherian, a complex
   of quasi-coherent sheaves whose complex of global sections has bounded above and finitely
   generated cohomology represents a pseudo-coherent derived object.
@@ -89,7 +92,6 @@ theorem isPseudoCoherentComplex_Q_obj_of_finite_homology
   let φ : P ⟶ E := T.map ψ ≫ (tildeΓComplexIso E hqc).hom
   have : QuasiIso (T.map ψ) := HomologicalComplex.quasiIso_map_of_preservesHomology ψ _
   have : QuasiIso φ := by dsimp only [φ]; infer_instance
-  exact (L.isPseudoCoherentComplex_Q_obj_tilde_of_finite_projective b fun i ↦
-    ⟨(hterms i).2, have := (hterms i).1; inferInstance⟩).of_iso (asIso (Q.map φ))
+  exact (L.isPseudoCoherentComplex_Q_obj_tilde_of_finite_free b hterms).of_iso (asIso (Q.map φ))
 
 end CochainComplex
