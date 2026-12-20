@@ -28,7 +28,8 @@ matrix coefficients. For continuity, this is
 `Representation.continuous_linearMap_apply_of_continuous_character`, which uses this file.
 
 The application in this file is to finitely generated submodules. Let `k` be an algebra over a ring
-`R`, for example `ℚ̄_ℓ` over `ℤ_ℓ`. If the character takes values locally in finitely generated
+`R`, for example `ℚ̄_ℓ` over `ℤ_ℓ`. Assume that right translations on `G` are continuous.
+If the character takes values locally in finitely generated
 `R`-submodules of `k`, then the matrix coefficients do so as well. This gives the
 finite-generation part of the relatively discrete coefficient condition. One must separately
 check ℓ-adic continuity in the finite submodule.
@@ -126,7 +127,8 @@ theorem exists_fg_eventually_apply_mem_of_nondegenerate
   exact Submodule.sum_mem_biSup fun h hh ↦
     Submodule.mul_mem_mul (Submodule.mem_span_singleton_self _) (hg h hh)
 
-/-- **Values in finitely generated submodules, locally.** If the character of a representation
+/-- **Values in finitely generated submodules, locally.** Assume that right translations
+on `G` are continuous. If the character of a representation
 with nondegenerate trace pairing takes values locally in finitely generated `R`-submodules of `k`,
 then each matrix coefficient does so. No topology on `k` is necessary. -/
 theorem exists_fg_eventually_nhds_apply_mem_of_nondegenerate
@@ -170,7 +172,8 @@ theorem exists_fg_eventually_apply_mem (R : Type*) [CommSemiring R] [Algebra R k
   ρ.exists_fg_eventually_apply_mem_of_nondegenerate
     (fun _ hf h ↦ ρ.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero hf h) R hl φ
 
-/-- **Values in finitely generated submodules, locally.** If the character of a semisimple
+/-- **Values in finitely generated submodules, locally.** Assume that right translations
+on `G` are continuous. If the character of a semisimple
 representation takes values locally in finitely generated `R`-submodules of `k`,
 then each matrix coefficient does so. No topology on `k` is necessary. -/
 theorem exists_fg_eventually_nhds_apply_mem [TopologicalSpace G] [ContinuousConstSMul Gᵐᵒᵖ G]
