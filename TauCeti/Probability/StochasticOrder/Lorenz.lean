@@ -266,31 +266,12 @@ theorem LorenzOrderLE.giniIndex_le [IsProbabilityMeasure μ] [IsProbabilityMeasu
   rw [giniIndex_def, giniIndex_def]
   linarith
 
-/-- **The mean absolute difference through the quantile function**: for an integrable law with
-quantile function `Q`, `∫ |x - y| d(μ ⊗ μ) = 2 ∫ x dμ - 4 ∫_0^1 ∫_(0,u] Q(v) dv du`. -/
-theorem integral_abs_sub_prod_self_eq [IsProbabilityMeasure μ] (hμ : Integrable id μ) :
-    ∫ z, |z.1 - z.2| ∂(μ.prod μ) =
-      2 * ∫ x, x ∂μ - 4 * ∫ u in Ioo (0 : ℝ) 1, ∫ v in Ioc 0 u, μ.quantile v := by
-  have h₁ : Integrable (fun z : ℝ × ℝ ↦ z.1) (μ.prod μ) := hμ.comp_fst μ
-  have h₂ : Integrable (fun z : ℝ × ℝ ↦ z.2) (μ.prod μ) := hμ.comp_snd μ
-  have habs (x y : ℝ) : |x - y| = x + y - 2 * min x y := by
-    rw [← max_sub_min_eq_abs', ← max_add_min x y]
-    ring
-  have hsum : Integrable (fun z : ℝ × ℝ ↦ z.1 + z.2) (μ.prod μ) := h₁.add h₂
-  have hmin : Integrable (fun z : ℝ × ℝ ↦ 2 * min z.1 z.2) (μ.prod μ) := (h₁.inf h₂).const_mul 2
-  simp_rw [habs]
-  rw [integral_sub hsum hmin, integral_add h₁ h₂, integral_const_mul,
-    Measure.integral_min_prod_self_eq μ hμ, integral_fun_fst (fun x : ℝ ↦ x),
-    integral_fun_snd (fun x : ℝ ↦ x)]
-  simp only [probReal_univ, one_smul]
-  ring
-
 /-- **The Gini index as a mean difference** (Marshall–Olkin–Arnold, (13a), p. 721): the mean
 absolute difference of two independent draws, divided by twice the mean. The formula holds for every
 law whose mean exists and is not `0`. -/
 theorem giniIndex_eq_integral_abs_sub [IsProbabilityMeasure μ] (hμ : ∫ x, x ∂μ ≠ 0) :
     giniIndex μ = (∫ z, |z.1 - z.2| ∂(μ.prod μ)) / (2 * ∫ x, x ∂μ) := by
-  rw [integral_abs_sub_prod_self_eq (.of_integral_ne_zero hμ), giniIndex_def]
+  rw [Measure.integral_abs_sub_prod_self_eq μ (.of_integral_ne_zero hμ), giniIndex_def]
   simp_rw [lorenzCurve_def]
   rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_of_le zero_le_one,
     integral_Ioc_eq_integral_Ioo]
