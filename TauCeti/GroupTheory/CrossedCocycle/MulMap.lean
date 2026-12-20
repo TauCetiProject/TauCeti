@@ -32,8 +32,8 @@ extension that is trivial on the chosen section.
 
 * `TauCeti.CrossedCocycle.mulMap_mulMap`: the operations with `τ` and `τ'` compose to the operation
   with `τ' * τ`.
-* `TauCeti.CrossedCocycle.mulMap_inv_apply_eq_one_iff`: the result is trivial exactly where `c`
-  agrees with `u ∘ τ`.
+* `TauCeti.CrossedCocycle.mulMap_inv_apply_eq_one_iff`: the operation with `τ⁻¹` gives the trivial
+  value exactly where `c` agrees with `u ∘ τ`.
 * `TauCeti.CrossedCocycle.smul_mulMap`: compatibility with gauge.
 
 ## References
