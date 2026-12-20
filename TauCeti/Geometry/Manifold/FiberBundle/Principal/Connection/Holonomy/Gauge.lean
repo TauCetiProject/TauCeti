@@ -198,9 +198,11 @@ theorem proj_gaugeHomeomorph (u : gaugeGroup G P IB IG) (x : WithHorizontalLeafT
 /-- The gauge homeomorphism commutes with the right action of the structure group. -/
 theorem gaugeHomeomorph_smul (u : gaugeGroup G P IB IG) (g : Gᵐᵒᵖ)
     (x : WithHorizontalLeafTopology A) :
-    gaugeHomeomorph A u (g • x) = g • gaugeHomeomorph A u x :=
-  WithHorizontalLeafTopology.ext
-    (gaugeMap_op_smul (apply_op_smul_of_mem_gaugeGroup u.property) g.unop x.toTotalSpace)
+    gaugeHomeomorph A u (g • x) = g • gaugeHomeomorph A u x := by
+  ext
+  rw [toTotalSpace_gaugeHomeomorph, toTotalSpace_smul, toTotalSpace_smul,
+    toTotalSpace_gaugeHomeomorph]
+  exact gaugeMap_op_smul (apply_op_smul_of_mem_gaugeGroup u.property) g.unop x.toTotalSpace
 
 /-! ### Gauge covariance of the holonomy representation -/
 
