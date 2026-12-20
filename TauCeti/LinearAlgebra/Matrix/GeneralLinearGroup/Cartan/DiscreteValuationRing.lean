@@ -269,13 +269,8 @@ theorem nonneg_of_mem_range_of_eq_map_mul_diagonal_zpow_mul_map
   exact hϖ.not_isUnit ((isUnit_pow_iff hmpos.ne').mp
     (isUnit_iff_exists_inv.mpr ⟨r, IsFractionRing.injective R K hmul⟩))
 
-end TauCeti
-
-namespace Matrix.GeneralLinearGroup
-
-variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  {K : Type*} [Field K] [Algebra R K] {n : ℕ}
-
+open Matrix.GeneralLinearGroup in
+omit [IsFractionRing R K] in
 /-- The diagonal double coset for a fixed exponent vector is independent of the uniformizer. -/
 theorem doubleCoset_diagGL_zpow_eq_of_irreducible {ϖ₁ ϖ₂ : R} {π₁ π₂ : Kˣ}
     (hϖ₁ : Irreducible ϖ₁) (hϖ₂ : Irreducible ϖ₂)
@@ -292,10 +287,10 @@ theorem doubleCoset_diagGL_zpow_eq_of_irreducible {ϖ₁ ϖ₂ : R} {π₁ π₂
   let d : GL (Fin n) K := map (algebraMap R K) (GeneralLinearGroup.diagonal fun i ↦ u ^ a i)
   have hdiag : GeneralLinearGroup.diagonal (fun i ↦ π₂ ^ a i) =
       GeneralLinearGroup.diagonal (fun i ↦ π₁ ^ a i) * d := by
-    dsimp only [d]; rw [TauCeti.map_diagGL, ← map_mul]
+    dsimp only [d]; rw [map_diagGL, ← map_mul]
     congr 1; funext i; simp [hπu, mul_zpow]
   have hd : d ∈ (map (n := Fin n) (algebraMap R K)).range := ⟨_, rfl⟩
   exact (doubleCoset_eq_of_mem (mem_doubleCoset.mpr
     ⟨1, one_mem _, d, hd, by rw [one_mul, hdiag]⟩)).symm
 
-end Matrix.GeneralLinearGroup
+end TauCeti
