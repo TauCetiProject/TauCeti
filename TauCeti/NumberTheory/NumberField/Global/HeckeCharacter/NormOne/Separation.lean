@@ -41,7 +41,7 @@ nonzero valuation at `w` and valuation zero at `conj w ≠ w`.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.HeckeCharacter.coe_finitePart_normOneTwist_apply`: the value of
+* `TauCeti.GlobalNumberFields.HeckeCharacter.coe_normOneTwist_apply_ofFiniteIdele`: the value of
   `θ_{k,j}(μ)` at a finite idele `y` is `μ(y / conj y) · υ(y)^{-k} · [y]^{k/2 - j}`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.exists_pair_heckeCoeff_finitePart_normOneTwist_ne`:
   two characters whose algebraic characters are separated at every split finite place.
@@ -91,6 +91,8 @@ theorem _root_.TauCeti.CMType.HasWeightTamePart.coe_apply_of_toFiniteIdele_eq_on
   rw [ContinuousMonoidHom.comp_toFun, Circle.coe_toUnitsHom_apply,
     h.apply_of_toFiniteIdele_eq_one x hx, CMType.normOneWeightCharacter_def,
     normOneWeightCharacter_apply]
+  -- The coercion `Circle → ℂ` is not syntactically `Circle.coeHom`, so `map_prod` only applies
+  -- after restating the product through it.
   rw [show ((∏ w, normOneCircleCoord w x ^ Φ.weightToDefault e w : Circle) : ℂ) =
       ∏ w, ((normOneCircleCoord w x : ℂ) ^ Φ.weightToDefault e w) from
     map_prod Circle.coeHom _ _]
@@ -118,19 +120,20 @@ theorem _root_.TauCeti.CMType.exists_hasWeightTamePart_torsionOrder_mul (Φ : CM
   rw [zpow_mul, zpow_natCast]
   simp [← map_pow, hpow]
 
-/-- The value of `θ_{k,j}(μ)` at a finite idele `y`:
+/-- The value of `θ_{k,j}(μ)` at (the idele of) a finite idele `y`:
 `μ(y / conj y) · υ(y)^{-k} · [y]^{k/2 - j}`, where `[y]` is the generalized index of `y`
 (`NumberField.FiniteAdeleRing.genIndex`). -/
-theorem coe_finitePart_normOneTwist_apply (υ : HeckeCharacter E) (μ : U →ₜ* Circle)
+@[simp]
+theorem coe_normOneTwist_apply_ofFiniteIdele (υ : HeckeCharacter E) (μ : U →ₜ* Circle)
     (hμ : ∀ x : U, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → μ x = 1) (k j : ℤ)
     (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
-    ((normOneTwist υ μ hμ k j).finitePart y : ℂ) =
+    (normOneTwist υ μ hμ k j (IdeleGroup.ofFiniteIdele (𝓞 E) E y) : ℂ) =
       (ofNormOne (Circle.toUnitsHom.comp μ) (fun x hx ↦ by simp [hμ x hx])).finitePart y *
         ((υ ^ (-k)).finitePart y : ℂ) *
         (((FiniteAdeleRing.genIndex E (y : FiniteAdeleRing (𝓞 E) E) : ℝ) ^
           (-((j : ℝ) - k / 2)) : ℝ) : ℂ) := by
-  rw [normOneTwist, map_mul, map_mul, _root_.mul_apply, _root_.mul_apply, Units.val_mul,
-    Units.val_mul, finitePart_normPow_apply,
+  rw [← finitePart_apply, normOneTwist, map_mul, map_mul, _root_.mul_apply, _root_.mul_apply,
+    Units.val_mul, Units.val_mul, finitePart_normPow_apply,
     Complex.ofReal_cpow (Rat.cast_nonneg.mpr (FiniteAdeleRing.genIndex_units_pos y).le)]
   push_cast
   ring
@@ -146,7 +149,8 @@ private theorem apply_ideleDivConj_eq_of_normOneTwist_eq {μ₀ μ₁ : U →ₜ
       (normOneTwist υ μ₁ hμ₁ k j').finitePart y) :
     μ₀ (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E y)) =
       μ₁ (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E y)) := by
-  rw [coe_finitePart_normOneTwist_apply, coe_finitePart_normOneTwist_apply] at heq
+  rw [finitePart_apply, finitePart_apply, coe_normOneTwist_apply_ofFiniteIdele,
+    coe_normOneTwist_apply_ofFiniteIdele] at heq
   have hb (μ : U →ₜ* Circle) (hμ : ∀ x : U, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E →
       Circle.toUnitsHom.comp μ x = 1) : ‖((ofNormOne _ hμ).finitePart y : ℂ)‖ = 1 := by
     simp only [finitePart_apply, ofNormOne_apply_mk, ContinuousMonoidHom.comp_toFun,

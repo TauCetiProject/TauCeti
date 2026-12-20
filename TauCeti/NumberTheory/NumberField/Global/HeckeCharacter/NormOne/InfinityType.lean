@@ -90,7 +90,8 @@ theorem prod_zpow_neg_normOneInfinityType_of_support {e : InfinitePlace E → �
     have h0 : normOneInfinityType e τ = 0 := by
       rcases hv ▸ embedding_mk_eq τ with h | h
       · rw [← h, normOneInfinityType_embedding, he v hv₀]
-      · rw [show τ = ComplexEmbedding.conjugate v.embedding by
+      · -- `h` reads `v.embedding = conj τ`; restate it as `τ = conj v.embedding` to rewrite `τ`.
+        rw [show τ = ComplexEmbedding.conjugate v.embedding by
           rw [h, ComplexEmbedding.conjugate, ComplexEmbedding.conjugate, star_star],
           normOneInfinityType_conjugate, he v hv₀, neg_zero]
     simp [h0]
