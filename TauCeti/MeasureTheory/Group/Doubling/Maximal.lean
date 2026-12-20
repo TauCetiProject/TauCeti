@@ -107,29 +107,20 @@ theorem maximal_ineq_of_foelner
   exact h.maximal_ineq_lintegral μ hf r fun j ↦
     hF _ (h.compact j) (mem_of_mem_nhds (h.nhds j))
 
-end MeasureTheory.DoublingFamily
-
-namespace TauCeti.MeasureTheory.IsTemperedFoelner
-
-variable {H X : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-  [MeasurableSpace H] [BorelSpace H] [T2Space H] [SigmaCompactSpace H]
-  [MeasurableSpace X] [MulAction H X] [MeasurableSMul₂ H X]
-  {m : Measure H} [m.IsMulRightInvariant]
-
-variable {F : ℕ → Set H} {C : ℝ≥0∞}
-variable [IsFiniteMeasureOnCompacts m]
-
-/-- For tempered Følner windows with doubling constant D, the maximal bound has
-constant 2D. -/
-theorem maximal_ineq_of_doubling (h : IsTemperedFoelner m F C) {D : ℝ≥0∞}
-    (hd : DoublingFamily m F D)
+/-- If the windows have positive volume and satisfy the Følner condition for
+compact sets that contain one, the maximal inequality has constant `2 * D`. -/
+theorem maximal_ineq_of_tendsto_measure_mul_symmDiff (hp : ∀ j, 0 < m (F j))
+    (hF : ∀ K : Set H, IsCompact K → 1 ∈ K →
+      Tendsto (fun j ↦ m ((K * F j) ∆ F j) / m (F j)) atTop (𝓝 0))
     (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
     {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (F j) < ∫⁻ u in F j, f (u • x) ∂m} ≤
       2 * D * ∫⁻ x, f x ∂μ := by
-  refine hd.maximal_ineq_of_foelner ?_ μ hf r
+  refine h.maximal_ineq_of_foelner ?_ μ hf r
   intro K hk h1
-  obtain ⟨j, hj⟩ := h.exists_measure_mul_le_two hk h1
-  exact ⟨_, h.isCompact j, h.measure_pos j, hj⟩
+  obtain ⟨j, hj⟩ := TauCeti.MeasureTheory.exists_measure_mul_le_two_of_tendsto h1
+    (fun j ↦ (h.compact j).measurableSet) hp (fun j ↦ (h.compact j).measure_lt_top)
+    (hF K hk h1)
+  exact ⟨_, h.compact j, hp j, hj⟩
 
-end TauCeti.MeasureTheory.IsTemperedFoelner
+end MeasureTheory.DoublingFamily

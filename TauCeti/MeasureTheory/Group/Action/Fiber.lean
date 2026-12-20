@@ -20,7 +20,7 @@ fiber bounds do not require joint measurability of the action.
 For a jointly measurable action with an invariant measure, the integral of the
 visit measure equals the product of the window and target measures. The lemma
 `ae_ae_smul_of_ae` transfers an almost everywhere property to almost every
-point and almost every group parameter under the same hypotheses.
+point and almost every parameter under the same hypotheses.
 -/
 
 public section
@@ -32,8 +32,8 @@ namespace MeasureTheory
 
 section
 
-variable {H X : Type*} [Group H] [MeasurableSpace H] [MeasurableSpace X]
-  [MulAction H X] [MeasurableSMul₂ H X] {m : Measure H}
+variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X]
+  [SMul H X] [MeasurableSMul₂ H X] {m : Measure H}
   {μ : Measure X} [SFinite μ] [SMulInvariantMeasure H X μ]
 
 /-- Integrating the orbit integral over an invariant measure gives the integral of the
@@ -85,8 +85,8 @@ theorem measurable_measure_inter_preimage_smul {G X : Type*} [MeasurableSpace G]
 
 /-- The integral of the visit measure for an invariant measure is the product of the
 measure of the window and the measure of the target. -/
-theorem lintegral_measure_inter_preimage_smul {G X : Type*} [Group G] [MeasurableSpace G]
-    [MeasurableSpace X] [MulAction G X] [MeasurableSMul₂ G X] (m : Measure G) [SFinite m]
+theorem lintegral_measure_inter_preimage_smul {G X : Type*} [MeasurableSpace G]
+    [MeasurableSpace X] [SMul G X] [MeasurableSMul₂ G X] (m : Measure G) [SFinite m]
     (μ : Measure X) [SFinite μ] [SMulInvariantMeasure G X μ]
     {S : Set X} {D : Set G} (hs : MeasurableSet S) (hd : MeasurableSet D) :
     (∫⁻ x, m (D ∩ (· • x) ⁻¹' S) ∂μ) = m D * μ S :=
@@ -94,10 +94,10 @@ theorem lintegral_measure_inter_preimage_smul {G X : Type*} [Group G] [Measurabl
     (by simpa only [id_eq, Function.uncurry_def] using measurable_smul hs)
     (fun u ↦ measurePreserving_smul u μ) hs hd).trans (mul_comm _ _)
 
-/-- For an invariant measure, a change on a null set preserves almost every orbit
-function up to equality almost everywhere in the group parameter. -/
-theorem ae_ae_smul_of_ae {H X : Type*} [Group H] [MeasurableSpace H] [MeasurableSpace X]
-    [MulAction H X] [MeasurableSMul₂ H X] (m : Measure H) [SFinite m] {μ : Measure X} [SFinite μ]
+/-- For an invariant measure, suppose `p` holds `μ`-almost everywhere. Then for
+`μ`-almost every `x`, the property `p (u • x)` holds for `m`-almost every `u`. -/
+theorem ae_ae_smul_of_ae {H X : Type*} [MeasurableSpace H] [MeasurableSpace X]
+    [SMul H X] [MeasurableSMul₂ H X] (m : Measure H) [SFinite m] {μ : Measure X} [SFinite μ]
     [SMulInvariantMeasure H X μ] {p : X → Prop} (hp : ∀ᵐ x ∂μ, p x) :
     ∀ᵐ x ∂μ, ∀ᵐ u ∂m, p (u • x) := by
   let S := toMeasurable μ {x | ¬p x}

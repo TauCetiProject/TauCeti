@@ -12,8 +12,9 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 /-!
 # Uniform contraction on compact sets
 
-The Baire theorem gives a common neighborhood on which the automorphisms contract.
-A finite cover then gives the result on a compact set.
+Suppose the automorphisms `e n` of a locally compact group send each point to the
+identity in the limit. Then the convergence is uniform on each compact set.
+This gives the uniform contraction of the inverse maps for expanding Følner windows.
 -/
 
 public section
@@ -21,7 +22,7 @@ public section
 open Filter Set Topology
 open scoped Pointwise
 
-namespace ContinuousMulEquiv
+namespace TauCeti
 
 variable {H : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   [LocallyCompactSpace H] {e : ℕ → H ≃ₜ* H}
@@ -70,4 +71,4 @@ theorem eventually_mapsTo_of_tendsto_one
   have hz := hn (interior_subset hxy)
   simpa only [map_mul, map_inv, mul_inv_cancel_left] using hmul (mul_mem_mul (hnv x hx) hz)
 
-end ContinuousMulEquiv
+end TauCeti

@@ -32,7 +32,7 @@ public section
 open Filter MeasureTheory Set Topology
 open scoped ENNReal Pointwise symmDiff
 
-namespace ContinuousMulEquiv
+namespace TauCeti.MeasureTheory
 
 variable {H : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   [LocallyCompactSpace H] {e : ℕ → H ≃ₜ* H}
@@ -63,11 +63,12 @@ theorem tendsto_measure_mul_symmDiff_image
   have hle : e n '' B ⊆ K * (e n '' B) := Set.subset_mul_right _ h1
   rw [symmDiff_of_ge hle]
   refine le_trans ?_ hlt.le
-  rw [← measure_image_div_measure_image m (e n) (O \ B) B]
+  rw [← ContinuousMulEquiv.measure_image_div_measure_image m (e n) (O \ B) B]
   apply ENNReal.div_le_div_right
   apply measure_mono
   rintro _ ⟨⟨x, hx, _, ⟨y, hy, rfl⟩, rfl⟩, hout⟩
-  have heq : e n ((e n).symm x * y) = x * e n y := by rw [map_mul, apply_symm_apply]
+  have heq : e n ((e n).symm x * y) = x * e n y := by
+    rw [map_mul, ContinuousMulEquiv.apply_symm_apply]
   exact ⟨_, ⟨hv (a := ((e n).symm x, y)) ⟨hn hx, hV hy⟩,
     fun h ↦ hout ⟨_, h, heq⟩⟩, heq⟩
 
@@ -77,16 +78,17 @@ theorem isTemperedFoelner_image_of_subset
     (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1))
     {B L : Set H} (hb : IsCompact B) (hp : 0 < m B) (hl : IsCompact L)
     (hsub : ∀ k j, k < j → (e k '' B)⁻¹ ⊆ e j '' L) :
-    TauCeti.MeasureTheory.IsTemperedFoelner m (fun n ↦ e n '' B) (m (L * B) / m B) := by
+    IsTemperedFoelner m (fun n ↦ e n '' B) (m (L * B) / m B) := by
   have hc (n) := hb.image (e n).continuous
   have hpos (n) : 0 < m (e n '' B) := by
-    rw [measure_image_eq_mulEquivHaarChar_mul]
+    rw [ContinuousMulEquiv.measure_image_eq_mulEquivHaarChar_mul]
     exact ENNReal.mul_pos (ENNReal.coe_ne_zero.mpr (mulEquivHaarChar_pos _).ne') hp.ne'
   refine ⟨hc, fun j ↦ (hc j).measurableSet, hpos, fun j ↦ (hc j).measure_lt_top,
     ENNReal.div_ne_top (hl.mul hb).measure_lt_top.ne hp.ne', ?_,
     fun _ hk h1 ↦ tendsto_measure_mul_symmDiff_image m he hb hp hk h1⟩
   intro j
-  rw [div_mul_measure_image m (e j) (L * B) B (hpos j).ne' (hc j).measure_lt_top.ne,
+  rw [ContinuousMulEquiv.div_mul_measure_image m (e j) (L * B) B (hpos j).ne'
+    (hc j).measure_lt_top.ne,
     Set.image_mul]
   exact measure_mono (iUnion₂_subset fun k hk ↦ Set.mul_subset_mul (hsub k j hk) Subset.rfl)
 
@@ -97,7 +99,7 @@ theorem isTemperedFoelner_image_of_expanding
     (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1))
     (hadd : ∀ k n x, e (k + n) x = e k (e n x))
     {B : Set H} (hb : IsCompact B) (hp : 0 < m B) :
-    ∃ C, TauCeti.MeasureTheory.IsTemperedFoelner m (fun n ↦ e n '' B) C := by
+    ∃ C, IsTemperedFoelner m (fun n ↦ e n '' B) C := by
   obtain ⟨K, hk, h1⟩ := exists_compact_mem_nhds (1 : H)
   obtain ⟨N, hN⟩ := eventually_atTop.mp (eventually_mapsTo_of_tendsto_one he hb.inv h1)
   let L := K ∪ ⋃ n ∈ Iio N, (e n).symm '' B⁻¹
@@ -112,6 +114,7 @@ theorem isTemperedFoelner_image_of_expanding
     · exact Or.inl (hN (j - k) hn (inv_mem_inv.mpr hB))
   refine ⟨_, hin, ?_⟩
   have h := hadd k (j - k) ((e (j - k)).symm b⁻¹)
-  rwa [Nat.add_sub_of_le hkj.le, apply_symm_apply, map_inv (e k), heq, inv_inv] at h
+  rwa [Nat.add_sub_of_le hkj.le, ContinuousMulEquiv.apply_symm_apply, map_inv (e k),
+    heq, inv_inv] at h
 
-end ContinuousMulEquiv
+end TauCeti.MeasureTheory

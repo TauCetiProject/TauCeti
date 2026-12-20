@@ -121,7 +121,7 @@ theorem univ_of_isFiniteMeasure [Monoid H] [CompactSpace H] (m : Measure H) [NeZ
 end IsTemperedFoelner
 
 /-- If the relative volume of the symmetric difference with the thickened window
-tends to zero, some thickening at most doubles the window volume. -/
+tends to zero, thickening some window by `K` at most doubles its volume. -/
 theorem exists_measure_mul_le_two_of_tendsto {H : Type*} [MeasurableSpace H] [Monoid H]
     {m : Measure H} {F : ℕ → Set H} {K : Set H} (h1 : 1 ∈ K)
     (hs : ∀ j, MeasurableSet (F j)) (hp : ∀ j, 0 < m (F j)) (ht : ∀ j, m (F j) < ∞)
