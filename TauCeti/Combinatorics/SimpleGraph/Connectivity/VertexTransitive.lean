@@ -72,8 +72,12 @@ private theorem eq_of_isEdgeAtom {A B : Finset V}
     (hmin : ∀ S : Finset V, S.Nonempty → S ≠ univ → #(G.edgeBoundary A) ≤ #(G.edgeBoundary S))
     (hmin' : ∀ S : Finset V, S.Nonempty → S ≠ univ →
       #(G.edgeBoundary S) ≤ #(G.edgeBoundary A) → #A ≤ #S)
-    (hA : A.Nonempty) (hA' : A ≠ univ) (hB : #(G.edgeBoundary B) = #(G.edgeBoundary A))
+    (hB : #(G.edgeBoundary B) = #(G.edgeBoundary A))
     (hBA : #B = #A) (hAB : (A ∩ B).Nonempty) : A = B := by
+  have hA : A.Nonempty := hAB.mono inter_subset_left
+  by_cases hA' : A = univ
+  · subst hA'
+    exact (eq_univ_of_card B (by rw [hBA, card_univ])).symm
   have hsub := (TauCeti.isSubmodular_def _).1 G.isSymmSubmodular_unitCutCapacity.submodular A B
   simp only [← card_edgeBoundary_eq_unitCutCapacity] at hsub
   -- The complement of `A` is a competitor, so `A` has at most half of the vertices.
@@ -117,7 +121,7 @@ theorem edgeConnectivity_eq_of_isVertexTransitive [Nontrivial V] (hG : G.Connect
     intro x hx
     obtain ⟨φ, rfl⟩ := isVertexTransitive_iff.1 hvt x₀ x
     have hφ : A = A.image φ := eq_of_isEdgeAtom (fun S hS hS' ↦ (hAmin S hS hS').1)
-      (fun S hS hS' ↦ (hAmin S hS hS').2) hA.1 hA.2 (φ.card_edgeBoundary_image A)
+      (fun S hS hS' ↦ (hAmin S hS hS').2) (φ.card_edgeBoundary_image A)
       (card_image_of_injective _ φ.injective) ⟨φ x₀, mem_inter.2 ⟨hx, mem_image_of_mem φ hxy.1⟩⟩
     refine ⟨φ y₀, ?_, φ.map_adj_iff.2 hxy.2.2⟩
     rw [hφ, φ.injective.mem_finset_image]
@@ -246,8 +250,9 @@ atom (`|N(B)| ≤ κ`, `|B| ≤ a`) meeting a set `F` with nonempty far side and
 private theorem subset_of_inter_nonempty {κ a : ℕ}
     (hmin : ∀ F : Finset V, F.Nonempty → (G.far F).Nonempty → κ ≤ #(G.nbhd F))
     (hmin' : ∀ F : Finset V, F.Nonempty → (G.far F).Nonempty → #(G.nbhd F) ≤ κ → a ≤ #F)
-    {B F : Finset V} (hBκ : #(G.nbhd B) ≤ κ) (hBa : #B ≤ a) (hF : F.Nonempty)
+    {B F : Finset V} (hBκ : #(G.nbhd B) ≤ κ) (hBa : #B ≤ a)
     (hF' : (G.far F).Nonempty) (hFκ : #(G.nbhd F) ≤ κ) (hBF : (B ∩ F).Nonempty) : B ⊆ F := by
+  have hF : F.Nonempty := hBF.mono inter_subset_right
   -- `B ∩ F` has the far side of `F` in its far side.
   have hXfar : (G.far (B ∩ F)).Nonempty := by
     obtain ⟨z, hz⟩ := hF'
@@ -294,56 +299,16 @@ private theorem far_image (φ : G ≃g G) (A : Finset V) :
   obtain ⟨y, rfl⟩ := φ.surjective y
   simp only [mem_far_iff, nbhd_image, φ.injective.mem_finset_image]
 
-/-- If every nonempty vertex set `F` with a nonempty far side has at least `κ` neighbours outside
-it, and there are more than `κ` vertices, then `G` is `κ`-vertex-connected. -/
-private theorem le_vertexConnectivity {κ : ℕ} (hcard : κ + 1 ≤ Fintype.card V)
-    (hmin : ∀ F : Finset V, F.Nonempty → (G.far F).Nonempty → κ ≤ #(G.nbhd F)) :
-    (κ : ℕ∞) ≤ G.vertexConnectivity := by
-  classical
-  have : Nonempty V := Fintype.card_pos_iff.1 (by omega)
-  rw [← isVertexConnected_iff_le_vertexConnectivity]
-  refine isVertexConnected_def.2
-    ⟨by rw [ENat.card_eq_coe_fintype_card]; exact_mod_cast hcard,
-      fun u v ↦ isVertexReachable_def.2 fun s hs hu hv ↦ ?_⟩
-  by_contra hnr
-  -- The component `F` of `u` after deleting `s` has its neighbourhood in `s` and misses `v`.
-  let F : Finset V := {x | ∃ hx : x ∉ s, (G.induce sᶜ).Reachable ⟨u, hu⟩ ⟨x, hx⟩}
-  have hsub : G.nbhd F ⊆ s.toFinset := by
-    intro y hy
-    obtain ⟨hyF, x, hxF, hxy⟩ := mem_nbhd.1 hy
-    rw [Set.mem_toFinset]
-    by_contra hys
-    obtain ⟨hxs, hr⟩ : ∃ hx : x ∉ s, (G.induce sᶜ).Reachable ⟨u, hu⟩ ⟨x, hx⟩ := by
-      simpa [F] using hxF
-    exact hyF (by
-      simp only [F, mem_filter, mem_univ, true_and]
-      exact ⟨hys, hr.trans (Adj.reachable (by simpa using hxy))⟩)
-  have hvfar : v ∈ G.far F := by
-    refine mem_far_iff.2 ⟨fun h ↦ hnr ?_, fun h ↦ hv (Set.mem_toFinset.1 (hsub h))⟩
-    obtain ⟨_, h⟩ : ∃ hx : v ∉ s, (G.induce sᶜ).Reachable ⟨u, hu⟩ ⟨v, hx⟩ := by
-      simpa [F] using h
-    exact h
-  have h1 := hmin F ⟨u, by simp [F, hu]⟩ ⟨v, hvfar⟩
-  have h2 := card_le_card hsub
-  rw [Set.encard_eq_coe_toFinset_card] at hs
-  have h3 : (#s.toFinset : ℕ∞) < κ := hs
-  norm_cast at h3
-  omega
-
-/-- A nonempty set `A` with nonempty far side has at most `n - 1` neighbours, `n` being the
-number of vertices: `A`, its neighbourhood and its far side are disjoint. -/
-private theorem card_nbhd_add_one_le {A : Finset V} (hA : A.Nonempty) (hA' : (G.far A).Nonempty) :
+/-- A vertex set `A` with nonempty far side has at most `n - 1` neighbours, `n` being the
+number of vertices: the far side is disjoint from the neighbourhood of `A`. -/
+private theorem card_nbhd_add_one_le {A : Finset V} (hA' : (G.far A).Nonempty) :
     #(G.nbhd A) + 1 ≤ Fintype.card V := by
   obtain ⟨z, hz⟩ := hA'
-  have h1 : A ∪ G.nbhd A ⊆ univ.erase z := fun v hv ↦ by
-    refine mem_erase.2 ⟨fun h ↦ ?_, mem_univ v⟩
-    subst h
-    rcases mem_union.1 hv with h | h
-    exacts [(mem_far_iff.1 hz).1 h, (mem_far_iff.1 hz).2 h]
+  have h1 : G.nbhd A ⊆ univ.erase z := fun v hv ↦
+    mem_erase.2 ⟨fun h ↦ (mem_far_iff.1 hz).2 (h ▸ hv), mem_univ v⟩
   have h2 := card_le_card h1
-  rw [card_erase_of_mem (mem_univ z), card_univ,
-    card_union_of_disjoint (disjoint_right.2 fun _ ↦ notMem_nbhd_self)] at h2
-  have := hA.card_pos
+  rw [card_erase_of_mem (mem_univ z), card_univ] at h2
+  have : 0 < Fintype.card V := Fintype.card_pos_iff.2 ⟨z⟩
   omega
 
 /-- A vertex of `A` has its neighbours in `A` and in the neighbourhood of `A`. -/
@@ -375,9 +340,9 @@ private theorem IsAtom.eq {κ a : ℕ}
     {B C : Finset V} (hB : G.IsAtom κ a B) (hC : G.IsAtom κ a C) (h : (B ∩ C).Nonempty) :
     B = C :=
   subset_antisymm
-    (subset_of_inter_nonempty hmin hmin' hB.card_nbhd_le hB.card_le hC.nonempty hC.far_nonempty
+    (subset_of_inter_nonempty hmin hmin' hB.card_nbhd_le hB.card_le hC.far_nonempty
       hC.card_nbhd_le h)
-    (subset_of_inter_nonempty hmin hmin' hC.card_nbhd_le hC.card_le hB.nonempty hB.far_nonempty
+    (subset_of_inter_nonempty hmin hmin' hC.card_nbhd_le hC.card_le hB.far_nonempty
       hB.card_nbhd_le (by rwa [inter_comm]))
 
 /-- An atom meeting the neighbourhood of an atom `B` lies in the neighbourhood of `B`. -/
@@ -390,10 +355,10 @@ private theorem IsAtom.subset_nbhd {κ a : ℕ}
   by_contra hwN
   by_cases hwB : w ∈ B
   · exact notMem_nbhd_self hvB (subset_of_inter_nonempty hmin hmin' hC.card_nbhd_le hC.card_le
-      hB.nonempty hB.far_nonempty hB.card_nbhd_le ⟨w, mem_inter.2 ⟨hw, hwB⟩⟩ hvC)
+      hB.far_nonempty hB.card_nbhd_le ⟨w, mem_inter.2 ⟨hw, hwB⟩⟩ hvC)
   · -- Otherwise `C` meets the far side of `B`, which has at most `κ` neighbours.
     have hwf : w ∈ G.far B := mem_far_iff.2 ⟨hwB, hwN⟩
-    have := subset_of_inter_nonempty hmin hmin' hC.card_nbhd_le hC.card_le ⟨w, hwf⟩
+    have := subset_of_inter_nonempty hmin hmin' hC.card_nbhd_le hC.card_le
       (hB.nonempty.mono subset_far_far) ((card_le_card nbhd_far_subset).trans hB.card_nbhd_le)
       ⟨w, mem_inter.2 ⟨hw, hwf⟩⟩ hvC
     exact (mem_far_iff.1 this).2 hvB
@@ -414,11 +379,13 @@ private theorem two_mul_le_of_isAtom {κ a : ℕ}
 connected vertex-transitive graph, let `A` be a fragment of least neighbourhood size `κ`, and of
 least size `a` among those. Then `2 a ≤ κ`. -/
 private theorem two_mul_card_le_card_nbhd (hG : G.Connected) (hvt : G.IsVertexTransitive)
-    {A : Finset V} (hA : A.Nonempty) (hA' : (G.far A).Nonempty)
+    {A : Finset V} (hA' : (G.far A).Nonempty)
     (hmin : ∀ F : Finset V, F.Nonempty → (G.far F).Nonempty → #(G.nbhd A) ≤ #(G.nbhd F))
     (hmin' : ∀ F : Finset V, F.Nonempty → (G.far F).Nonempty →
       #(G.nbhd F) ≤ #(G.nbhd A) → #A ≤ #F) :
     2 * #A ≤ #(G.nbhd A) := by
+  rcases A.eq_empty_or_nonempty with rfl | hA
+  · simp
   have hAatom : G.IsAtom #(G.nbhd A) #A A := ⟨hA, hA', le_rfl, le_rfl⟩
   -- The images of `A` under automorphisms are atoms covering all vertices.
   have hcover (v : V) : ∃ C, G.IsAtom #(G.nbhd A) #A C ∧ v ∈ C := by
@@ -495,13 +462,15 @@ theorem two_mul_succ_le_three_mul_vertexConnectivity (hG : G.Connected)
       ⟨{x}, by simpa using ⟨y, mem_far.2 ⟨by simpa using hxy.symm, by simpa using hnadj⟩⟩⟩
       (fun F ↦ #(G.nbhd F)) card
     simp only [mem_filter, mem_univ, true_and, and_imp] at hA hAmin
-    have h2a := two_mul_card_le_card_nbhd hG hvt hA.1 hA.2 (fun F hF hF' ↦ (hAmin F hF hF').1)
+    have h2a := two_mul_card_le_card_nbhd hG hvt hA.2 (fun F hF hF' ↦ (hAmin F hF hF').1)
       (fun F hF hF' ↦ (hAmin F hF hF').2)
     obtain ⟨x₀, hx₀⟩ := hA.1
     have hdeg := degree_add_one_le (G := G) hx₀
     rw [hk x₀] at hdeg
-    have hκ := le_vertexConnectivity (card_nbhd_add_one_le hA.1 hA.2)
-      fun F hF hF' ↦ (hAmin F hF hF').1
+    have : Nonempty V := ⟨x₀⟩
+    have hκ := (le_vertexConnectivity_iff_forall_le_card (G := G)).2
+      ⟨card_nbhd_add_one_le hA.2, fun F hF ⟨z, hz, hza⟩ ↦
+        (hAmin F hF ⟨z, mem_far.2 ⟨hz, hza⟩⟩).1⟩
     calc (2 * (k + 1) : ℕ∞) ≤ 3 * (#(G.nbhd A) : ℕ∞) := by
           exact_mod_cast (by omega : 2 * (k + 1) ≤ 3 * #(G.nbhd A))
       _ ≤ 3 * G.vertexConnectivity := by gcongr

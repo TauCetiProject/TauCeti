@@ -522,8 +522,14 @@ theorem le_card_edgeBoundary_of_forall_le_degree {k : ℕ} {A : Finset V}
     obtain ⟨y, hy, hxy⟩ := h x hx
     exact ⟨(x, y), mk_mem_edgeBoundary.2 ⟨hx, hy, hxy⟩, rfl⟩
   have h4 : 1 ≤ #A := hA.card_pos
+  -- When `1 ≤ #A ≤ k`, `(#A - 1) * (k - #A) ≥ 0` gives `#A * (k + 1 - #A) ≥ k`.
   by_contra! hlt
-  nlinarith
+  have hAk : #A ≤ k := h3.trans hlt.le
+  have hquad : k + #A * #A ≤ k * #A + #A := by
+    zify
+    nlinarith [mul_nonneg (sub_nonneg.2 (show (1 : ℤ) ≤ #A by exact_mod_cast h4))
+      (sub_nonneg.2 (show (#A : ℤ) ≤ k by exact_mod_cast hAk))]
+  omega
 
 /-- In a `k`-regular finite graph, a nonempty vertex set each of whose vertices has a neighbour
 outside it has at least `k` pairs in its edge boundary. -/

@@ -83,6 +83,10 @@ ed., Graduate Texts in Mathematics 173, Springer, 2017, Section 1.4.
   `ENat.card V - 1`.
 * `SimpleGraph.vertexConnectivity_completeBipartiteGraph`: the complete bipartite graph on
   `V ⊕ W` has vertex connectivity `min (ENat.card V) (ENat.card W)`.
+* `SimpleGraph.le_vertexConnectivity_iff_forall_le_card`: on a nonempty finite vertex type,
+  `k` is at most the vertex connectivity if and only if there are more than `k` vertices and
+  every nonempty vertex set with a vertex outside its closed neighbourhood has at least `k`
+  neighbours outside it.
 * `SimpleGraph.IsVertexConnected.isEdgeConnected`,
   `SimpleGraph.vertexConnectivity_le_edgeConnectivity`: **Whitney's inequality**: a
   `k`-vertex-connected graph is `k`-edge-connected, so vertex connectivity is at most edge
@@ -797,5 +801,60 @@ theorem IsVertexConnected.isEdgeConnected (h : G.IsVertexConnected k) : G.IsEdge
 connectivity. -/
 theorem vertexConnectivity_le_edgeConnectivity : G.vertexConnectivity ≤ G.edgeConnectivity :=
   iSup₂_le fun _ hk ↦ isEdgeConnected_iff_le_edgeConnectivity.1 hk.isEdgeConnected
+
+/-- On a nonempty finite vertex type, `k` is at most the vertex connectivity if and only if
+there are more than `k` vertices and every nonempty vertex set `F` with a vertex outside `F`
+adjacent to no vertex of `F` has at least `k` neighbours outside `F`. -/
+theorem le_vertexConnectivity_iff_forall_le_card [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+    [Nonempty V] {k : ℕ} :
+    (k : ℕ∞) ≤ G.vertexConnectivity ↔
+      k + 1 ≤ Fintype.card V ∧
+        ∀ F : Finset V, F.Nonempty → (∃ z ∉ F, ∀ x ∈ F, ¬G.Adj x z) →
+          k ≤ #{y | y ∉ F ∧ ∃ x ∈ F, G.Adj x y} := by
+  rw [← isVertexConnected_iff_le_vertexConnectivity]
+  constructor
+  · intro hvc
+    refine ⟨by have := hvc.1; rw [ENat.card_eq_coe_fintype_card] at this; exact_mod_cast this,
+      fun F ⟨u, hu⟩ ⟨z, hz, hza⟩ ↦ ?_⟩
+    let N : Finset V := {y | y ∉ F ∧ ∃ x ∈ F, G.Adj x y}
+    by_contra! hlt
+    have hNcard : (N : Set V).encard < k := by
+      rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hlt
+    obtain ⟨p⟩ := isVertexReachable_def.1 (hvc.2 u z) hNcard (by simp [N, hu])
+      (fun h ↦ by obtain ⟨-, -, x, hx, hxz⟩ := mem_filter.1 (mem_coe.1 h); exact hza x hx hxz)
+    have hmem : ∀ {a b : {v : V // v ∉ (N : Set V)}},
+        (G.induce (N : Set V)ᶜ).Walk a b → a.val ∈ F → b.val ∈ F := by
+      intro a b p
+      induction p with
+      | nil => exact id
+      | @cons a c b hac _ ih =>
+        exact fun ha ↦ if hc : c.val ∈ F then ih hc else
+          absurd (mem_coe.2 (mem_filter.2 ⟨mem_univ _, hc, a.val, ha, hac⟩)) c.property
+    exact hz (hmem p hu)
+  · rintro ⟨hcard, hmin⟩
+    refine isVertexConnected_def.2
+      ⟨by rw [ENat.card_eq_coe_fintype_card]; exact_mod_cast hcard,
+        fun u v ↦ isVertexReachable_def.2 fun s hs hu hv ↦ ?_⟩
+    classical
+    by_contra hnr
+    let F : Finset V := {x | ∃ hx : x ∉ s, (G.induce sᶜ).Reachable ⟨u, hu⟩ ⟨x, hx⟩}
+    have hsub : ({y | y ∉ F ∧ ∃ x ∈ F, G.Adj x y} : Finset V) ⊆ s.toFinset := by
+      intro y hy
+      obtain ⟨-, hyF, x, hxF, hxy⟩ := mem_filter.1 hy
+      rw [Set.mem_toFinset]
+      by_contra hys
+      obtain ⟨_, hr⟩ : ∃ hx : x ∉ s, (G.induce sᶜ).Reachable ⟨u, hu⟩ ⟨x, hx⟩ := by
+        simpa [F] using hxF
+      exact hyF (by simp only [F, mem_filter, mem_univ, true_and]; exact
+        ⟨hys, hr.trans (Adj.reachable (by simpa using hxy))⟩)
+    have hvF : v ∉ F := fun h ↦ hnr (by
+      obtain ⟨_, hr⟩ : ∃ hx : v ∉ s, (G.induce sᶜ).Reachable ⟨u, hu⟩ ⟨v, hx⟩ := by simpa [F] using h
+      exact hr)
+    have h1 := hmin F ⟨u, by simp [F, hu]⟩
+      ⟨v, hvF, fun x hx hxv ↦
+        hv (Set.mem_toFinset.1 (hsub (mem_filter.2 ⟨mem_univ _, hvF, x, hx, hxv⟩)))⟩
+    have h2 := card_le_card hsub
+    have h3 : #s.toFinset < k := by rw [Set.encard_eq_coe_toFinset_card] at hs; exact_mod_cast hs
+    omega
 
 end SimpleGraph
