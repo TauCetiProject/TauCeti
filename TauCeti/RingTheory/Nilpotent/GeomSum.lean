@@ -72,3 +72,8 @@ theorem pow_smul_eq_self_iff {M : Type*} [AddCommGroup M] [Module A M]
   exact (hx.isUnit_geom_sum hn).smul_eq_zero
 
 end IsNilpotent
+
+/-- Every power of a unipotent unit is unipotent. -/
+theorem Units.isNilpotent_pow_sub_one {R : Type*} [Ring R] {u : Rˣ}
+    (hu : IsNilpotent ((u : R) - 1)) (n : ℕ) : IsNilpotent (((u ^ n : Rˣ) : R) - 1) := by
+  simpa only [Units.val_pow_eq_pow_val] using hu.isNilpotent_pow_sub_one n
