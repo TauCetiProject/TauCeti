@@ -161,29 +161,14 @@ noncomputable def affineBlowupQuotEquivMvPolynomial
   let J : Ideal (MvPolynomial (Fin m) R) :=
     span (Set.range fun i : Fin m ↦ C a * X i - C (g i))
   let e := mvPolynomialQuotEquivAffineBlowup S hag
-  have hmap : (I.map C).map (Ideal.Quotient.mk J) = span {Ideal.Quotient.mk J (C a)} := by
-    refine le_antisymm ?_ (span_le.mpr (Set.singleton_subset_iff.mpr
-      (mem_map_of_mem _ (mem_map_of_mem C (subset_span (by simp))))))
-    rw [Ideal.map_map, map_le_iff_le_comap]
-    refine span_le.mpr fun x hx ↦ ?_
-    simp only [List.mem_cons, List.mem_ofFn] at hx
-    rcases hx with rfl | ⟨i, rfl⟩
-    · exact subset_span rfl
-    · have hzero : Ideal.Quotient.mk J (C a * X i - C (g i)) = 0 :=
-        Ideal.Quotient.eq_zero_iff_mem.mpr (subset_span ⟨i, rfl⟩)
-      have heq : Ideal.Quotient.mk J (C (g i)) = Ideal.Quotient.mk J (C a) *
-          Ideal.Quotient.mk J (X i) := by
-        rw [map_sub, map_mul, sub_eq_zero] at hzero
-        exact hzero.symm
-      exact Ideal.mem_comap.mpr (by
-        rw [RingHom.comp_apply, heq]
-        exact mul_mem_right _ _ (subset_span rfl))
-  (Ideal.quotientEquivAlg _ _ e.symm (by
-      simp only [map_span, Set.image_singleton, RingHom.coe_coe, e.symm.commutes]
-      rfl)).trans <|
-    (Ideal.quotientEquivAlgOfEq R hmap.symm).trans <|
-      (DoubleQuot.quotQuotEquivQuotOfLEₐ R (linearRelations_le_map_C a g)).trans
-        (MvPolynomial.quotientEquivQuotientMvPolynomial I).symm
+  have hmap : (span {algebraMap R (I.affineBlowup a S) a}).map e.symm.toRingHom =
+      (I.map C).map (Ideal.Quotient.mk J) := by
+    rw [← Ideal.map_algebraMap_affineBlowup (show a ∈ I from subset_span (by simp)),
+      Ideal.map_map, Ideal.map_map]
+    exact congrArg (fun f ↦ I.map f) e.symm.toAlgHom.comp_algebraMap
+  (Ideal.quotientEquivAlg _ _ e.symm hmap.symm).trans <|
+    (DoubleQuot.quotQuotEquivQuotOfLEₐ R (linearRelations_le_map_C a g)).trans
+      (MvPolynomial.quotientEquivQuotientMvPolynomial I).symm
 
 /-- The exceptional fibre equivalence sends the class of `gᵢ/a` to `Xᵢ`. -/
 @[simp]
@@ -192,11 +177,13 @@ theorem affineBlowupQuotEquivMvPolynomial_mk_divBy
     affineBlowupQuotEquivMvPolynomial S hag
         (Ideal.Quotient.mk _ ⟨divBy (g i) a, divBy_mem_affineBlowup (subset_span (by simp))⟩) =
       X i := by
-  simp only [affineBlowupQuotEquivMvPolynomial, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_mk,
-    mvPolynomialQuotEquivAffineBlowup_symm_divBy, Ideal.quotientEquivAlgOfEq_mk,
-    DoubleQuot.coe_quotQuotEquivQuotOfLEₐ]
+  simp only [affineBlowupQuotEquivMvPolynomial, AlgEquiv.trans_apply]
+  -- The quotient equality uses the ring hom underlying the algebra equivalence.
+  erw [Ideal.quotientEquivAlg_mk]
+  rw [mvPolynomialQuotEquivAffineBlowup_symm_divBy]
+  simp only [DoubleQuot.coe_quotQuotEquivQuotOfLEₐ]
   refine (congrArg (MvPolynomial.quotientEquivQuotientMvPolynomial _).symm
-    (DoubleQuot.quotQuotEquivQuotOfLE_quotQuotMk (X i) _)).trans ?_
+    (DoubleQuot.quotQuotEquivQuotOfLE_quotQuotMk (X i : MvPolynomial (Fin m) R) _)).trans ?_
   rw [MvPolynomial.quotientEquivQuotientMvPolynomial_symm_mk, map_X]
 
 /-- The exceptional fibre equivalence sends the class of a scalar `r` to the constant polynomial
