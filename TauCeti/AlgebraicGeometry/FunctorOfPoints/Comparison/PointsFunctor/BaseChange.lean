@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Charted
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Smooth
 
 /-!
 # Points on `k`-algebras are points of the base change to `k`
@@ -22,6 +23,19 @@ points functor of `Y_k` over `k`.
   of `A` regarded as an `R`-algebra.
 * `TauCeti.CommAlgCat.algPointsFunctorObjIso`: the points of `Y` on `k`-algebras are the points of
   the base change of `Y` to `k`.
+
+## Main results
+
+* `TauCeti.CommAlgCat.hasAtlas_algPointsFunctor_obj`: if `Y` is separated and quasi-compact over
+  `Spec R` and its base change to `k` is smooth of relative dimension `d`, its points on
+  `k`-algebras have an atlas of dimension `d`.
+
+## References
+
+* `grh-lean`, https://github.com/lsernau/grh-lean (revision `72fead1`), file
+  `src/Lib/General/Geometry/PointsOfProperSchemes.lean` (declaration
+  `New.Variety.hasAtlas_algPointsOf`); Apache 2.0, Copyright 2026 Anthropic, PBC. There the scheme
+  is assumed proper; separated and quasi-compact suffice.
 -/
 
 public section
@@ -87,5 +101,20 @@ noncomputable def algPointsFunctorObjIso (Y : Over (Spec (CommRingCat.of R))) :
     (Functor.isoWhiskerLeft (algSpec (CommRingCat.of k)).op
       ((Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap R k)))).compYonedaIso.app
         Y)).symm)
+
+variable {R k} in
+/-- **Points on `k`-algebras of a smooth scheme have an atlas.** If `Y` is separated and
+quasi-compact over `Spec R` and its base change to `k` is smooth of relative dimension `d`, the
+points of `Y` with values in `k`-algebras have an atlas of dimension `d`. -/
+theorem hasAtlas_algPointsFunctor_obj (Y : Over (Spec (CommRingCat.of R))) (d : ℕ)
+    [IsSeparated Y.hom] [QuasiCompact Y.hom] [SmoothOfRelativeDimension d
+      ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y).hom] :
+    FunctorOfPoints.HasAtlas ((algPointsFunctor R k).obj Y) d :=
+  -- Separatedness and quasi-compactness are stable under base change.
+  have : IsSeparated ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y).hom :=
+    inferInstanceAs (IsSeparated (Limits.pullback.snd _ _))
+  have : QuasiCompact ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y).hom :=
+    inferInstanceAs (QuasiCompact (Limits.pullback.snd _ _))
+  (hasAtlas_pointsFunctor_obj d).of_iso (algPointsFunctorObjIso Y).symm
 
 end TauCeti.CommAlgCat
