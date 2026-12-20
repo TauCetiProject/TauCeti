@@ -3,9 +3,9 @@ Copyright (c) 2026 jcguu95. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: jcguu95
 -/
--- Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
-public import TauCeti.Algebra.Vertex.Transport
+public import TauCeti.Algebra.Vertex.Graded.Transport
 public import TauCeti.Algebra.Vertex.VertexOperatorAlgebra
 /-! # Transport of complete bounded-below vertex operator algebras
 
@@ -134,6 +134,21 @@ def transport (A : CFTTypeVertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
       A.toVertexOperatorAlgebraAxioms.transport e := by
   simp only [transport]
 
+
+/-- Forgetting conformal data commutes with transport of the entire natural graded structure. -/
+@[simp] theorem transport_toGradedFormalVertexAxioms
+    (A : CFTTypeVertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
+    (A.transport e).toGradedFormalVertexAxioms = A.toGradedFormalVertexAxioms.transport e := by
+  apply GradedFormalVertexAxioms.ext
+  · simp only [toGradedFormalVertexAxioms_toFormalVertexAxioms,
+      transport_toVertexOperatorAlgebraAxioms,
+      VertexOperatorAlgebraAxioms.transport_toFormalVertexAxioms,
+      GradedFormalVertexAxioms.transport_toFormalVertexAxioms]
+  · funext n
+    simp only [toGradedFormalVertexAxioms_grading,
+      transport_toVertexOperatorAlgebraAxioms,
+      VertexOperatorAlgebraAxioms.transport_grading,
+      GradedFormalVertexAxioms.transport_grading]
 
 /-- Identity coordinates preserve the complete CFT-type structure. -/
 @[simp] theorem transport_refl (A : TauCeti.CFTTypeVertexOperatorAlgebraAxioms K V) :
