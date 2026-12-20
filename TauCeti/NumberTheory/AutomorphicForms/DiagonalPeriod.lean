@@ -100,12 +100,12 @@ theorem diagonalPeriod_eq_sum_card_fiber_nsmul [Fintype (X × Y)]
 
 end TauCeti
 
-/-- Additive coefficient maps, in particular coefficient reduction, commute with the diagonal
-period. -/
+/-- Additive coefficient maps, including ring homomorphisms and linear maps, commute with the
+diagonal period. -/
 @[simp]
-theorem AddMonoidHom.map_diagonalPeriod {S X Y A B : Type*} [Fintype S]
-    [AddCommMonoid A] [AddCommMonoid B] (φ : A →+ B) (a : S → X) (b : S → Y)
-    (f : X × Y → A) :
+theorem TauCeti.map_diagonalPeriod {S X Y A B F : Type*} [Fintype S]
+    [AddCommMonoid A] [AddCommMonoid B] [FunLike F A B] [AddMonoidHomClass F A B]
+    (φ : F) (a : S → X) (b : S → Y) (f : X × Y → A) :
     φ (TauCeti.diagonalPeriod a b f) = TauCeti.diagonalPeriod a b (φ ∘ f) := by
   simp [TauCeti.diagonalPeriod_apply, map_sum]
 
