@@ -93,8 +93,10 @@ theorem injective_of_exists_retraction [Module.Flat k C]
     (h : ∃ r : Comodule.Hom k C (V ⊗[k] C) V,
       ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x) : Injective V := by
   obtain ⟨r, hr⟩ := h
+  -- Infer the cofree instance before substituting the bundled underlying module.
   have : Injective (cofree k C (ModuleCat.of k V)) :=
-    Injective.injective_of_adjoint (cofreeAdjunction.{u, v, w} k C) (ModuleCat.of k V)
+    (fun (N : ModuleCat.{max v w} k) (_ : Injective N) ↦
+      (inferInstance : Injective (cofree k C N))) (ModuleCat.of k V) inferInstance
   exact (retractCofreeOfRetraction V r hr).injective
 
 end Retractions

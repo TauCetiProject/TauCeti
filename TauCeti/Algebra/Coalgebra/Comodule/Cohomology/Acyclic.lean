@@ -51,8 +51,9 @@ theorem isZero_cohomology_succ_of_injective (X : ComoduleCat.{u, v, max v w} R H
   let s := ComoduleCat.retractCofreeOfRetraction X r hr
   let F := cohomologyFunctor.{u, v, w} R H (n + 1)
   have h₀ : IsZero (F.obj (ComoduleCat.cofree R H X)) := isZero_cohomology_succ_cofree R H X n
-  have h : 𝟙 (F.obj X) = 0 := by
-    rw [← F.map_id, ← s.retract, F.map_comp, h₀.eq_of_tgt (F.map s.i) 0, zero_comp]
-  exact (IsZero.iff_id_eq_zero _).2 h
+  let t := s.map F
+  have : Mono t.i := mono_of_mono_fac t.retract
+  have h := IsZero.of_mono t.i h₀
+  exact h
 
 end TauCeti.Comodule.Cohomology

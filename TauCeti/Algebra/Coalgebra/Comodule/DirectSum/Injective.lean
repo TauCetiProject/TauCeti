@@ -52,17 +52,18 @@ theorem injective_directSum {ι : Type w} [DecidableEq ι]
     (V : ι → ComoduleCat.{u, v, max v w x} k C)
     [∀ i, Injective (V i)] : Injective (of k C (⨁ i, V i)) := by
   choose r hr using fun i ↦ (injective_iff_exists_retraction.{u, v, max w x} (V i)).mp inferInstance
-  refine (injective_iff_exists_retraction.{u, v, max w x} (of k C (⨁ i, V i))).mpr
-    ⟨Comodule.directSumCofreeDesc (R := k) (C := C) (fun i ↦ V i)
-      (fun i ↦ (Comodule.directSumLof (R := k) (C := C) (fun j ↦ V j) i).comp (r i)),
-      fun x ↦ ?_⟩
-  induction x using DirectSum.induction_on with
-  | zero => simp only [map_zero]
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | of i m =>
-    rw [← DirectSum.lof_eq_of k, Comodule.directSum_coact, Comodule.directSumCoact_lof,
-      Comodule.directSumCofreeDesc_rTensor_lof, Comodule.Hom.comp_apply,
+  let s := Comodule.directSumCofreeDesc (R := k) (C := C) (fun i ↦ V i)
+    (fun i ↦ (Comodule.directSumLof (R := k) (C := C) (fun j ↦ V j) i).comp (r i))
+  have hs : s.comp (Comodule.Hom.cofreeUnit (R := k) (C := C) (⨁ i, V i)) =
+      Comodule.Hom.id k C (⨁ i, V i) := by
+    refine Comodule.directSum_hom_ext (fun i ↦ V i) fun i m ↦ ?_
+    rw [Comodule.Hom.comp_apply, Comodule.Hom.cofreeUnit_apply, Comodule.directSum_coact,
+      Comodule.directSumCoact_lof, Comodule.Hom.id_apply]
+    dsimp only [s]
+    rw [Comodule.directSumCofreeDesc_rTensor_lof, Comodule.Hom.comp_apply,
       Comodule.directSumLof_apply, hr]
+  exact (injective_iff_exists_retraction.{u, v, max w x} (of k C (⨁ i, V i))).mpr
+    ⟨s, fun m ↦ DFunLike.congr_fun hs m⟩
 
 end ComoduleCat
 
