@@ -91,8 +91,7 @@ theorem d₁_comp_d₀ {q : ℕ} {F τ : End k M} (h : F * τ = τ ^ q * F) : d�
   have h1 : (F - ∑ i ∈ Finset.range q, τ ^ i) * (τ - 1) + (1 - τ ^ q) * (F - 1) = 0 := by
     rw [sub_mul, geom_sum_mul, mul_sub, h]
     noncomm_ring
-  ext m
-  exact DFunLike.congr_fun h1 m
+  simpa only [d₀, d₁, LinearMap.coprod_comp_prod, Module.End.mul_eq_comp] using h1
 
 /-- **The Euler characteristic of the tame complex is zero**, for two endomorphisms of a
 finite-dimensional space. The tame relation is not necessary for this formula. -/
