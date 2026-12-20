@@ -114,7 +114,7 @@ noncomputable section
 
 open Filter MeasureTheory ProbabilityTheory
 
-open scoped Topology
+open scoped Topology ENNReal
 
 namespace TauCeti
 
@@ -131,6 +131,49 @@ theorem tendsto_finiteMean_ae {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Meas
   filter_upwards [strong_law_ae Z hZ hind hident] with ω hω
   simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin,
     Fin.sum_univ_eq_sum_range fun i ↦ Z i ω] using hω
+
+/-- **Convergence of the moments of sample means.** For a pairwise independent, identically
+distributed sequence with values in a real Banach space and `0 < r < ∞`, if the terms lie in
+`L^{max r 1}`, then the `L^r` norms of the sample means `n⁻¹ • ∑_{i < n} X i` converge to the norm
+of the mean. -/
+theorem tendsto_eLpNorm_inv_smul_sum_range {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] (X : ℕ → Ω → E) {r : ℝ≥0∞}
+    (hr0 : r ≠ 0) (hr : r ≠ ∞) (hX : MemLp (X 0) (max r 1) μ)
+    (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[μ] X j) (hident : ∀ i, IdentDistrib (X i) (X 0) μ μ) :
+    Tendsto (fun n : ℕ ↦ eLpNorm (fun ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, X i ω) r μ) atTop
+      (𝓝 ‖μ[X 0]‖ₑ) := by
+  set c := μ[X 0]
+  set q := max r 1
+  have hq : 1 ≤ q := le_max_right _ _
+  have hmeas (n : ℕ) :
+      AEStronglyMeasurable (fun ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, X i ω) μ :=
+    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      ((hident i).memLp_iff.2 hX).aestronglyMeasurable).const_smul _
+  have hconst (t : ℝ≥0∞) (ht : t ≠ 0) : eLpNorm (fun _ : Ω ↦ c) t μ = ‖c‖ₑ := by
+    simp [eLpNorm_const c ht (IsProbabilityMeasure.ne_zero μ)]
+  refine tendsto_of_le_liminf_of_limsup_le ?_ ?_
+  · -- Lower bound: Fatou's lemma along the almost sure convergence of the strong law.
+    rw [← hconst r hr0]
+    exact Lp.eLpNorm_lim_le_liminf_eLpNorm hmeas _ aestronglyMeasurable_const
+      (strong_law_ae X (hX.integrable hq) hindep hident)
+  · -- Upper bound: compare with `L^q`, then use Minkowski's inequality and the `L^q` strong law.
+    have hL := (strong_law_Lp hq (max_ne_top hr ENNReal.one_ne_top) X hX hindep hident).add_const
+      ‖c‖ₑ
+    rw [zero_add] at hL
+    rw [← hL.limsup_eq]
+    refine limsup_le_limsup (Eventually.of_forall fun n ↦ ?_)
+    calc eLpNorm (fun ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, X i ω) r μ
+        ≤ eLpNorm (fun ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, X i ω) q μ :=
+          eLpNorm_le_eLpNorm_of_exponent_le (le_max_left _ _)
+      _ ≤ eLpNorm (fun ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, X i ω - c) q μ +
+            eLpNorm (fun _ : Ω ↦ c) q μ := by
+          refine (le_of_eq ?_).trans (eLpNorm_add_le (μ := μ)
+            (f := fun ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, X i ω - c) (g := fun _ ↦ c) hq)
+          congr 1
+          ext ω
+          simp
+      _ = _ := by rw [hconst q (zero_lt_one.trans_le hq).ne']
 
 section IID
 
