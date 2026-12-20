@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 public import TauCeti.MeasureTheory.Function.Lp.One
+public import TauCeti.MeasureTheory.Measure.TemperateGrowth
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
@@ -198,6 +199,22 @@ theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp [SecondCountableT
     ((hmem.toLp f : Lp F p μ) : 𝓢'(E, F)) = hf.toTemperedDistribution μ := by
   ext g
   exact hmem.toTemperedDistribution_toLp_apply g
+
+/-- As a tempered distribution, the `Lᵖ` class of the indicator function of a set `s` is integration
+against the restriction of `μ` to `s`. -/
+theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp_indicator_one
+    [SecondCountableTopology E] {s : Set E} (hs : MemLp (s.indicator fun _ ↦ (1 : ℂ)) p μ) :
+    ((hs.toLp _ : Lp ℂ p μ) : 𝓢'(E, ℂ)) = (μ.restrict s).toTemperedDistribution := by
+  have hs' : NullMeasurableSet s μ := by
+    convert hs.aestronglyMeasurable.aemeasurable.nullMeasurableSet_preimage
+      (measurableSet_singleton 1)
+    ext x
+    by_cases hx : x ∈ s <;> simp [hx]
+  ext φ
+  simp only [hs.toTemperedDistribution_toLp_apply, Measure.toTemperedDistribution_apply,
+    ← integral_indicator₀ hs']
+  congr 1 with x
+  by_cases hx : x ∈ s <;> simp [hx]
 
 /-- As a tempered distribution, the constant one of `L^∞` is integration against `μ`. -/
 @[simp]
