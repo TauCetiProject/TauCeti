@@ -448,15 +448,11 @@ theorem nnnorm_sum_single [DecidableEq I] (s : Finset I) (b : I → β) :
 theorem norm_sum_units_smul_single_le_one {R : Type*} [SeminormedRing R] [NormOneClass R]
     [DecidableEq I] (s : Finset I) (ε : s → ℤˣ) :
     ‖∑ i : s, ε i • (single (i : I) (1 : R) : C₀(I, R))‖ ≤ 1 := by
-  let δ : I → R := fun j ↦ if h : j ∈ s then ((ε ⟨j, h⟩ : ℤ) : R) else 0
-  have hsum : ∑ i : s, ε i • (single (i : I) (1 : R) : C₀(I, R)) = ∑ j ∈ s, single j (δ j) := by
-    rw [← Finset.sum_coe_sort s fun j ↦ single j (δ j)]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Units.smul_def, ← single_smul, zsmul_one]
-    simp [δ]
-  rw [hsum, ← coe_nnNorm, nnnorm_sum_single, NNReal.coe_le_one]
-  refine Finset.sup_le fun j hj ↦ ?_
-  rcases Int.units_eq_one_or (ε ⟨j, hj⟩) with h | h <;> simp [δ, hj, h]
+  obtain ⟨δ, rfl⟩ := Subtype.val_injective.surjective_comp_right ε
+  simp_rw [Function.comp_apply, ← single_smul]
+  rw [Finset.sum_coe_sort s (fun j ↦ single j (δ j • (1 : R))),
+    ← coe_nnNorm, nnnorm_sum_single, NNReal.coe_le_one]
+  exact Finset.sup_le fun j _ ↦ by simp only [nnNorm_units_zsmul, nnNorm_one, le_refl]
 
 /-- A family vanishing outside a finite set `s` has `nnNorm` equal to the maximum over `s`. -/
 theorem nnnorm_eq_sup_of_forall_eq_zero {s : Finset I} {f : C₀(I, β)}

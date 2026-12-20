@@ -64,14 +64,10 @@ private theorem tendsto_eNorm_rpow_zero_of_iSup_ne_top [CompleteSpace X]
       ?_⟩
     rintro _ ⟨n, rfl⟩
     rw [← ENNReal.ofReal_le_iff_le_toReal (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 hq.le) hy),
-      ← ENNReal.rpow_rpow_inv hq.ne' (ENNReal.ofReal _)]
-    exact ENNReal.rpow_le_rpow (le_iSup (fun n ↦ ENNReal.ofReal
-      (rademacherMoment q fun i : range n ↦ y i) ^ q) n) (inv_nonneg.2 hq.le)
-  have h : Tendsto (fun j ↦ ‖y j‖ₑ) atTop (𝓝 ‖(0 : X)‖ₑ) :=
-    (continuous_eNorm.tendsto 0).comp (tendsto_zero_of_bddAbove_rademacherMoment hX hq hbdd)
-  have h' : Tendsto (fun j ↦ ‖y j‖ₑ ^ q) atTop (𝓝 (‖(0 : X)‖ₑ ^ q)) :=
-    (ENNReal.continuous_rpow_const.tendsto _).comp h
-  rwa [eNorm_zero, ENNReal.zero_rpow_of_pos hq] at h'
+      ENNReal.le_rpow_inv_iff hq]
+    exact le_iSup (fun n ↦ ENNReal.ofReal (rademacherMoment q fun i : range n ↦ y i) ^ q) n
+  simpa only [eNorm_zero, ENNReal.zero_rpow_of_pos hq] using
+    (tendsto_zero_of_bddAbove_rademacherMoment hX hq hbdd).eNorm.ennrpow_const q
 
 variable {α : Type*} {m : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -132,10 +128,9 @@ theorem forall_not_antilipschitzWith_Lp_of_forall_not_antilipschitzWith [Complet
     hBint hlim
   have hf : Tendsto f atTop (𝓝 0) := by
     refine tendsto_zero_iff_eNorm_tendsto_zero.2 ?_
-    have h := (ENNReal.continuous_rpow_const (y := 1 / p.toReal)).tendsto _ |>.comp hint
+    have h := hint.ennrpow_const (1 / p.toReal)
     rw [lintegral_zero, ENNReal.zero_rpow_of_pos (by positivity)] at h
     refine h.congr fun j ↦ ?_
-    simp only [Function.comp_apply]
     rw [Lp.eNorm_def, eLpNorm_eq_lintegral_rpow_eNorm_toReal
       (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp (Lp.aestronglyMeasurable _)]
   refine not_tendsto_single_cofinite (I := ℕ) (one_ne_zero (α := 𝕜)) ?_
