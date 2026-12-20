@@ -70,7 +70,7 @@ over `ℤ`.
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Proposition 4.21 and
   Section 3.H.
-* K. S. Brown, *Cohomology of Groups*, GTM 87, Springer, 1982, Section III.1 (dimension shifting).
+* K. S. Brown, *Cohomology of Groups*, GTM 87, Springer, 1982, Section III.7 (dimension shifting).
 -/
 
 public section

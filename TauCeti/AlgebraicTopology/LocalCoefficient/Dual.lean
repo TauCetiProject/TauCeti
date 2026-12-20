@@ -356,6 +356,14 @@ theorem pullbackHomSystemIso_hom_app_hom_apply (x : FundamentalGroupoid X)
     ((pullbackHomSystemIso f L M).hom.app x).hom φ = φ :=
   (rfl)
 
+/-- The inverse comparison of the pulled-back Hom system with the Hom system of the pullback is the
+identity on fibres. -/
+-- Not `@[simp]`, for the same reason as `pullbackHomSystemIso_hom_app_hom_apply`.
+theorem pullbackHomSystemIso_inv_app_hom_apply (x : FundamentalGroupoid X)
+    (φ : (((pullback f).obj L).homSystem M).obj x) :
+    ((pullbackHomSystemIso f L M).inv.app x).hom φ = φ :=
+  (rfl)
+
 end Pullback
 
 end TauCeti.LocalCoefficientSystem

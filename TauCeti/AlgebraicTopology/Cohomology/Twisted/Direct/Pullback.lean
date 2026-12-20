@@ -346,6 +346,22 @@ def pullbackRestrictScalarsIntIso :
     (pullback f.hom).obj (restrictScalarsInt L) ≅ restrictScalarsInt ((pullback f.hom).obj L) :=
   Iso.refl _
 
+/-- `TauCeti.LocalCoefficientSystem.pullbackRestrictScalarsIntIso` is the identity on fibres. -/
+-- Not `@[simp]`: the left-hand side is not in simp normal form, since `simp` rewrites the fibre of
+-- the pulled-back system by `pullback_obj_obj`; use `rw`.
+theorem pullbackRestrictScalarsIntIso_hom_app_apply (x : FundamentalGroupoid X)
+    (a : ((pullback f.hom).obj (restrictScalarsInt L)).obj x) :
+    (pullbackRestrictScalarsIntIso f L).hom.app x a = a :=
+  (rfl)
+
+/-- The inverse of `TauCeti.LocalCoefficientSystem.pullbackRestrictScalarsIntIso` is the identity
+on fibres. -/
+-- Not `@[simp]`, for the same reason as `pullbackRestrictScalarsIntIso_hom_app_apply`.
+theorem pullbackRestrictScalarsIntIso_inv_app_apply (x : FundamentalGroupoid X)
+    (a : (restrictScalarsInt ((pullback f.hom).obj L)).obj x) :
+    (pullbackRestrictScalarsIntIso f L).inv.app x a = a :=
+  (rfl)
+
 /-- Forgetting the `R`-module structure, pullback of cochains with values in `L` is pullback of
 cochains with values in `L` regarded as a local system of abelian groups. -/
 lemma forgetCochains_map_cochainComplexPullback :

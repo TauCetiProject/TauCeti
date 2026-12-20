@@ -554,6 +554,23 @@ def restrictScalarsCochainsAtIso (n : SimplexCategory) :
       cochainsAt (restrictScalarsInt L) n :=
   Iso.refl _
 
+/-- `TauCeti.LocalCoefficientSystem.restrictScalarsCochainsAtIso` keeps the value of a family on
+every simplex. -/
+@[simp↓]
+lemma restrictScalarsCochainsAtIso_hom_apply (n : SimplexCategory)
+    (c : (ModuleCat.restrictScalars (algebraMap ℤ R)).obj (cochainsAt L n))
+    (σ : (TopCat.toSSet.obj X).obj (Opposite.op n)) :
+    (restrictScalarsCochainsAtIso L n).hom c σ = c σ :=
+  (rfl)
+
+/-- The inverse of `TauCeti.LocalCoefficientSystem.restrictScalarsCochainsAtIso` keeps the value of
+a family on every simplex. -/
+@[simp↓]
+lemma restrictScalarsCochainsAtIso_inv_apply (n : SimplexCategory)
+    (c : cochainsAt (restrictScalarsInt L) n) (σ : (TopCat.toSSet.obj X).obj (Opposite.op n)) :
+    (restrictScalarsCochainsAtIso L n).inv c σ = c σ :=
+  (rfl)
+
 /-- In each degree, the cochains with values in `L`, as an abelian group, are the cochains with
 values in `L` regarded as a local system of abelian groups. -/
 def forgetCochainsXIso (n : ℕ) :
@@ -564,14 +581,32 @@ def forgetCochainsXIso (n : ℕ) :
 
 /-- `TauCeti.LocalCoefficientSystem.forgetCochainsXIso` keeps the value of a cochain on every
 simplex. -/
+@[simp↓]
 lemma cochainComplexEval_forgetCochainsXIso_hom (n : ℕ)
     (c : ((forgetCochains R).obj L.cochainComplex).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     cochainComplexEval (restrictScalarsInt L) n σ ((forgetCochainsXIso L n).hom c) =
-      cochainComplexEval L n σ c :=
-  (cochainComplexXIso_inv_eval (restrictScalarsInt L) n _ σ).trans <| by
-    change (ModuleCat.restrictScalars (algebraMap ℤ R)).map (cochainComplexXIso L n).hom c σ = _
-    rw [ModuleCat.restrictScalars.map_apply]
-    exact cochainComplexXIso_hom_apply L n c σ
+      cochainComplexEval L n σ c := by
+  rw [forgetCochainsXIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, ModuleCat.comp_apply,
+    ModuleCat.comp_apply, cochainComplexXIso_inv_eval, restrictScalarsCochainsAtIso_hom_apply,
+    Functor.mapIso_hom, ModuleCat.restrictScalars.map_apply]
+  -- `c` is a cochain of the complex with restricted scalars, so `rw` cannot match it against the
+  -- argument of `cochainComplexXIso_hom_apply`; the carriers agree definitionally.
+  exact cochainComplexXIso_hom_apply L n c σ
+
+/-- The inverse of `TauCeti.LocalCoefficientSystem.forgetCochainsXIso` keeps the value of a cochain
+on every simplex. -/
+@[simp↓]
+lemma cochainComplexEval_forgetCochainsXIso_inv (n : ℕ)
+    (c : (restrictScalarsInt L).cochainComplex.X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainComplexEval L n σ ((forgetCochainsXIso L n).inv c) =
+      cochainComplexEval (restrictScalarsInt L) n σ c := by
+  rw [forgetCochainsXIso, Iso.trans_inv, Iso.trans_inv, Iso.symm_inv, ModuleCat.comp_apply,
+    ModuleCat.comp_apply, Functor.mapIso_inv, ModuleCat.restrictScalars.map_apply]
+  -- The argument of `(cochainComplexXIso L n).inv` is a family with restricted scalars, so `rw`
+  -- cannot match the evaluation lemmas; the carriers agree definitionally.
+  refine (cochainComplexXIso_inv_eval L n _ σ).trans ?_
+  rw [restrictScalarsCochainsAtIso_inv_apply]
+  exact cochainComplexXIso_hom_apply (restrictScalarsInt L) n c σ
 
 /-- **Cochains commute with restricting scalars to `ℤ`**: as a complex of abelian groups, the
 cochains with values in `L` are the cochains with values in `L` regarded as a local system of
@@ -592,11 +627,21 @@ def forgetCochainsIso :
 
 /-- `TauCeti.LocalCoefficientSystem.forgetCochainsIso` keeps the value of a cochain on every
 simplex. -/
+@[simp↓]
 lemma cochainComplexEval_forgetCochainsIso_hom_f (n : ℕ)
     (c : ((forgetCochains R).obj L.cochainComplex).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     cochainComplexEval (restrictScalarsInt L) n σ ((forgetCochainsIso L).hom.f n c) =
       cochainComplexEval L n σ c :=
   cochainComplexEval_forgetCochainsXIso_hom L n c σ
+
+/-- The inverse of `TauCeti.LocalCoefficientSystem.forgetCochainsIso` keeps the value of a cochain
+on every simplex. -/
+@[simp↓]
+lemma cochainComplexEval_forgetCochainsIso_inv_f (n : ℕ)
+    (c : (restrictScalarsInt L).cochainComplex.X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainComplexEval L n σ ((forgetCochainsIso L).inv.f n c) =
+      cochainComplexEval (restrictScalarsInt L) n σ c :=
+  cochainComplexEval_forgetCochainsXIso_inv L n c σ
 
 end RestrictScalars
 
