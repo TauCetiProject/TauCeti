@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # The intrinsic quadratic Fock state of a Gram form
@@ -29,10 +30,13 @@ The Lean_VOA development is credited as a precursor, with Leonardo Rastelli
 credited for the original Lean VOA work. The finite-dimensional bilinear-dual-basis
 implementation and proofs here are new. The cited Frenkel pages calibrate the
 rank-one complex normalization; they do not assert the arbitrary-field statements
-below. Those statements, including nonvanishing when two is nonzero, are proved
-here. The previously cited Kac book section has not been verified from its text.
+below. The symmetric nonvanishing statement requires a nondegenerate form on a
+nontrivial generator space with two nonzero. More generally, a nonalternating
+nondegenerate form has a nonzero state when two is nonzero, without assuming symmetry
+or separately assuming a nontrivial generator space. These are project proofs.
+The previously cited Kac book section has not been verified from its text.
 
-Contribution by jcguu95@gmail.com, aided by Muse Spark and Codex.
+Contribution by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 -/
 
 public section
@@ -99,12 +103,21 @@ theorem quadraticState_eq_inv_smul_sum_mul_self_of_apply_basis [DecidableEq I]
     ← Finset.smul_sum, smul_smul]
   rw [mul_inv_rev, mul_comm k⁻¹ (2 : R)⁻¹]
 
-/-- A symmetric nondegenerate form has a nonzero intrinsic quadratic state when two is nonzero. -/
-theorem quadraticState_ne_zero [Nontrivial H] (B : LinearMap.BilinForm R H)
-    (hB : B.IsSymm) (hn : B.Nondegenerate) (h2 : (2 : R) ≠ 0) :
+end TauCeti.HeisenbergFockSpace
+
+namespace LinearMap.BilinForm
+
+open TauCeti TauCeti.HeisenbergFockSpace
+
+variable {R H : Type*} [Field R] [AddCommGroup H] [Module R H]
+  [FiniteDimensional R H]
+
+/-- A nonalternating nondegenerate form has a nonzero intrinsic quadratic Fock state
+when two is nonzero; no symmetry or separate nontrivial-space premise is needed. -/
+theorem quadraticState_ne_zero_of_not_isAlt (B : LinearMap.BilinForm R H)
+    (hn : B.Nondegenerate) (h2 : (2 : R) ≠ 0) (hB : ¬ B.IsAlt) :
     quadraticState B hn ≠ 0 := by
   classical
-  let : NeZero (2 : R) := ⟨h2⟩
   intro hzero
   have hd (x : H) : B x x = 0 := by
     let f : (ℕ →₀ H) →ₗ[R] R := Finsupp.lsum R fun _ ↦ B x
@@ -117,8 +130,16 @@ theorem quadraticState_ne_zero [Nontrivial H] (B : LinearMap.BilinForm R H)
     simp only [smul_eq_mul] at hs
     rw [hs] at he
     exact (mul_eq_zero.mp he).resolve_left (inv_ne_zero h2)
-  have hz : B = 0 := LinearMap.BilinForm.ext_of_isSymm hB
-    LinearMap.BilinForm.isSymm_zero (by simpa using hd)
-  exact LinearMap.BilinForm.not_nondegenerate_zero R H (by simpa only [hz] using hn)
+  exact hB hd
 
-end TauCeti.HeisenbergFockSpace
+/-- A symmetric nondegenerate form on a nontrivial generator space has a nonzero
+intrinsic quadratic Fock state when two is nonzero. -/
+theorem quadraticState_ne_zero [Nontrivial H] (B : LinearMap.BilinForm R H)
+    (hB : B.IsSymm) (hn : B.Nondegenerate) (h2 : (2 : R) ≠ 0) :
+    quadraticState B hn ≠ 0 := by
+  apply B.quadraticState_ne_zero_of_not_isAlt hn h2
+  intro hd
+  exact hn.ne_zero
+    (TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt (IsRegular.of_ne_zero h2).left hB hd)
+
+end LinearMap.BilinForm
