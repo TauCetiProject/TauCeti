@@ -53,9 +53,8 @@ theorem hasDensity_pi_bernoulliMeasure {ι : Type*} [Fintype ι] (p : I) :
     simp_rw [← hmass, he, count_withDensity, Measure.sum_smul_dirac]
     rfl
 
-variable {Θ ι α : Type*} [Fintype ι] [MeasurableSpace α] [MeasurableSingletonClass α]
+variable {Θ ι α : Type*} [Fintype ι] [MeasurableSpace α]
 
-omit [MeasurableSingletonClass α] in
 private theorem pi_bernoulliMeasure_self (a : α) (q : I) :
     (Measure.pi fun _ : ι ↦ Ber(a, a, q)) = Measure.dirac (fun _ ↦ a) := by
   have h := measurePreserving_pi (fun _ : ι ↦ Ber(true, false, q))
@@ -63,26 +62,28 @@ private theorem pi_bernoulliMeasure_self (a : α) (q : I) :
     (fun _ ↦ ⟨measurable_const, by simp [bernoulliMeasure_self_eq_dirac]⟩)
   simpa [Measure.map_const] using h.map_eq.symm
 
-private theorem measurable_success_count [DecidableEq α] (a : α) :
+private theorem measurable_success_count [DecidableEq α] {a : α} (ha : MeasurableSet {a}) :
     Measurable (fun x : ι → α ↦ #{i | x i = a}) := by
   have he (x : ι → α) : #{i | x i = a} = ∑ i, if x i = a then 1 else 0 := by simp
   simp_rw [he]
   exact Finset.measurable_fun_sum _ fun i _ ↦ Measurable.ite
-    ((measurable_pi_apply (X := fun _ : ι ↦ α) i) (measurableSet_singleton a))
+    ((measurable_pi_apply (X := fun _ : ι ↦ α) i) ha)
       measurable_const measurable_const
 
 /-- The success count is sufficient for any family of Bernoulli success probabilities. -/
 theorem isSufficientStatistic_card_filter_pi_bernoulliMeasure [DecidableEq α]
-    (a b : α) (p : Θ → I) :
+    (a b : α) (ha : MeasurableSet {a}) (p : Θ → I) :
     IsSufficientStatistic (fun θ ↦ Measure.pi fun _ : ι ↦ Ber(a, b, p θ))
       (fun x ↦ #{i | x i = a}) := by
-  have hm := measurable_success_count (ι := ι) a
+  have hm := measurable_success_count (ι := ι) ha
   by_cases hab : a = b
   · subst b
     refine isSufficientStatistic_def.mpr
       ⟨hm, Kernel.const ℕ (Measure.dirac (fun _ ↦ a)), inferInstance, fun θ ↦ ?_⟩
-    rw [pi_bernoulliMeasure_self, Measure.map_dirac, Measure.map_dirac, Measure.dirac_compProd]
-    simp
+    rw [pi_bernoulliMeasure_self, Measure.map_dirac' (hm.prodMk measurable_id'),
+      Measure.map_dirac' hm, Measure.dirac_compProd]
+    simp only [filter_true, card_univ, Kernel.const_apply]
+    exact (Measure.map_dirac' (measurable_const.prodMk measurable_id') _).symm
   -- Factor once on the full model so the same kernel works for every parameterization.
   have h :
       IsSufficientStatistic (fun p : I ↦ Measure.pi fun _ : ι ↦ Ber(true, false, p))
@@ -118,17 +119,22 @@ completeness of the identity statistic. -/
 theorem isCompleteStatistic_id_bernoulliMeasure (a b : α) (hne : (Set.range p).Nontrivial) :
     IsCompleteStatistic (fun θ ↦ Ber(a, b, p θ)) id := by
   rw [isCompleteStatistic_iff]
-  rintro g _ hg θ
+  intro g hgm hg θ
   obtain ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, hij⟩ := hne
   have h (k : Θ) : (p k : ℝ) * g a + (1 - p k : ℝ) * g b = 0 := by
-    simpa only [id_eq, integral_bernoulliMeasure, smul_eq_mul] using (hg k).2
+    have hmean : ∫ t, id t ∂(Ber(a, b, p k).map g) = 0 := by
+      rw [integral_map hgm.aemeasurable measurable_id.aestronglyMeasurable]
+      exact (hg k).2
+    simpa only [map_bernoulliMeasure' a b hgm, integral_bernoulliMeasure, id_eq,
+      smul_eq_mul] using hmean
   have heq : g a = g b := by
     apply sub_eq_zero.mp
     apply (mul_eq_zero.mp _).resolve_left (sub_ne_zero.mpr (Subtype.val_injective.ne hij))
     linear_combination h i - h j
   have hz : g b = 0 := by simpa [heq, sub_mul] using h i
   rw [bernoulliMeasure_def, ae_add_measure_iff]
-  constructor <;> apply Measure.ae_smul_measure <;> simp [ae_dirac_eq, heq, hz]
+  constructor <;> apply Measure.ae_smul_measure <;>
+    apply (ae_dirac_iff (hgm (measurableSet_singleton 0))).mpr <;> simp [heq, hz]
 
 open _root_.Polynomial TauCeti.Polynomial in
 private theorem eq_zero_of_integral_binomial_eq_zero {n : ℕ} {g : ℕ → ℝ}
@@ -155,21 +161,26 @@ private theorem eq_zero_of_integral_binomial_eq_zero {n : ℕ} {g : ℕ → ℝ}
 /-- The success count is complete if the family contains more distinct success probabilities
 than there are trials. The parameterization need not be injective. -/
 theorem isCompleteStatistic_card_filter_pi_bernoulliMeasure [DecidableEq α] (a b : α)
-    (hcard : (Fintype.card ι : ℕ∞) < (Set.range p).encard) :
+    (ha : MeasurableSet {a}) (hcard : (Fintype.card ι : ℕ∞) < (Set.range p).encard) :
     IsCompleteStatistic (fun θ ↦ Measure.pi fun _ : ι ↦ Ber(a, b, p θ))
       (fun x ↦ #{i | x i = a}) := by
   rw [isCompleteStatistic_iff]
   intro g hg hzero θ
   by_cases hab : a = b
   · subst b
-    simpa only [pi_bernoulliMeasure_self, ae_dirac_eq, Filter.eventually_pure, integral_dirac]
-      using (hzero θ).2
+    have hm := hg.comp (measurable_success_count (ι := ι) ha)
+    rw [pi_bernoulliMeasure_self]
+    apply (ae_dirac_iff (hm (measurableSet_singleton 0))).mpr
+    have h := (hzero θ).2
+    rw [pi_bernoulliMeasure_self] at h
+    exact (integral_dirac' _ _ hm.stronglyMeasurable).symm.trans h
   refine ae_of_all _ fun x ↦ eq_zero_of_integral_binomial_eq_zero hcard (fun j ↦ ?_)
     ((card_filter_le _ _).trans_eq card_univ)
   have hlaw := Probability.hasLaw_card_filter_mem_pi (fun _ : ι ↦ Ber(a, b, p j))
-    (s := fun _ ↦ {a}) (fun _ ↦ (measurableSet_singleton a).nullMeasurableSet)
+    (s := fun _ ↦ {a}) (fun _ ↦ ha.nullMeasurableSet)
   have hm := hlaw.map_eq
-  simp only [bernoulliMeasure_real_apply_singleton_left _ hab, Subtype.coe_eta,
+  simp only [bernoulliMeasure_real_apply_of_mem_of_notMem _ ha (Set.mem_singleton a)
+    (Ne.symm hab), Subtype.coe_eta,
     Probability.poissonBinomialMeasure_const] at hm
   rw [← hm, integral_map hlaw.aemeasurable hg.aestronglyMeasurable]
   exact (hzero j).2
