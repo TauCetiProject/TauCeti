@@ -91,6 +91,13 @@ def differentialFormsOneIso :
     differentialForms R (X ↘ Spec (.of R)) 1 ≅ X.relativeDifferentials R :=
   (SheafOfModules.exteriorPowerOneIso X.sheaf).app _
 
+/-- The identification in degree zero is induced by the unit of the exterior algebra. -/
+lemma differentialFormsZeroIso_hom :
+    (differentialFormsZeroIso R (X ↘ Spec (.of R))).hom =
+      eqToHom (differentialForms_def R X 0) ≫
+        (SheafOfModules.exteriorPowerZeroIso X.sheaf).hom.app (X.relativeDifferentials R) :=
+  (Category.id_comp _).symm
+
 /-- The identification `Ω¹_{X/R} ≅ Ω_{X/R}` is the degree-one identification of the exterior power
 with the module itself, read through `differentialForms_def`. -/
 lemma differentialFormsOneIso_hom :

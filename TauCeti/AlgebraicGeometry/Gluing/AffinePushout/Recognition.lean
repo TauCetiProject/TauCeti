@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Gluing.AffinePushout.Basic
 public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 
 import TauCeti.Algebra.Category.Ring.Pullback
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Recognizing geometric pushouts on affine charts
@@ -96,7 +97,7 @@ theorem isGeometricPushout_of_isPullback_affineOpens (h : CommSq i j f g)
         (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le)) :
     TauCeti.AlgebraicGeometry.IsGeometricPushout i j f g := by
   have hsec' := h.isPullback_app_of_isBasis (B := fun U : Z.affineOpens ↦ U.val)
-    (by simpa only [Subtype.range_coe] using Z.isBasis_affineOpens) hsec
+    Z.isBasis_range_affineOpens hsec
   have hlocal (U : Z.affineOpens) :
       TauCeti.AlgebraicGeometry.IsGeometricPushout (i ∣_ f ⁻¹ᵁ U.val)
         (j.resLE (g ⁻¹ᵁ U.val) (i ⁻¹ᵁ f ⁻¹ᵁ U.val) (h.preimage_preimage_eq U).le)

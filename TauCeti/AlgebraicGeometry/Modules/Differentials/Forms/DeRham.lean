@@ -310,6 +310,75 @@ theorem differentialFormsD_unique (p : ℕ)
   obtain ⟨α, rfl⟩ := (differentialFormsSectionsEquiv R X U p).surjective ω
   exact (hφ U α).trans (differentialFormsDApp_sectionsEquiv R X U p α).symm
 
+private theorem zeroIso_wedge (U : X.Opens)
+    (m : Fin 0 → Γ(X.relativeDifferentials R, U)) :
+    (differentialFormsZeroIso R (X ↘ Spec (.of R))).hom.app U
+      ((eqToHom (differentialForms_def R X 0).symm).app U
+        ((X.relativeDifferentials R).exteriorPowerSections U 0
+          (ModuleCat.exteriorPower.mk m))) = (1 : Γ(X, U)) := by
+  -- The sections functor and the underlying presheaf use definitionally equal module structures.
+  erw [differentialFormsZeroIso_hom, ← ConcreteCategory.comp_apply,
+    ← Scheme.Modules.Hom.comp_app, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  erw [Scheme.Modules.exteriorPowerSections_mk,
+    SheafOfModules.exteriorPowerMk_def (R := X.sheaf) (X.relativeDifferentials R) (op U) m]
+  have h := SheafOfModules.unit_comp_val_exteriorPowerZeroIso_hom_app (R := X.sheaf)
+    (X.relativeDifferentials R)
+  have he := congrArg (fun φ ↦ φ.app (op U) (ModuleCat.exteriorPower.mk
+    (R := X.presheaf.obj (op U)) (M := PresheafOfModulesOfCommRing.obj
+      (R := X.presheaf) (X.relativeDifferentials R).val (op U)) m)) h
+  erw [PresheafOfModulesOfCommRing.exteriorPowerZeroIso_hom_app_app,
+    ModuleCat.exteriorPower.iso₀_hom_apply] at he
+  exact he
+
+private theorem oneIso_wedge (U : X.Opens)
+    (m : Fin 1 → Γ(X.relativeDifferentials R, U)) :
+    (differentialFormsOneIso R X).hom.app U
+      ((eqToHom (differentialForms_def R X 1).symm).app U
+        ((X.relativeDifferentials R).exteriorPowerSections U 1
+          (ModuleCat.exteriorPower.mk m))) = m 0 := by
+  -- The sections functor and the underlying presheaf use definitionally equal module structures.
+  erw [differentialFormsOneIso_hom, ← ConcreteCategory.comp_apply,
+    ← Scheme.Modules.Hom.comp_app, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  erw [Scheme.Modules.exteriorPowerSections_mk,
+    SheafOfModules.exteriorPowerMk_def (R := X.sheaf) (X.relativeDifferentials R) (op U) m]
+  have h := SheafOfModules.unit_comp_val_exteriorPowerOneIso_hom_app (R := X.sheaf)
+    (X.relativeDifferentials R)
+  have he := congrArg (fun φ ↦ φ.app (op U) (ModuleCat.exteriorPower.mk
+    (R := X.presheaf.obj (op U)) (M := PresheafOfModulesOfCommRing.obj
+      (R := X.presheaf) (X.relativeDifferentials R).val (op U)) m)) h
+  erw [PresheafOfModulesOfCommRing.exteriorPowerOneIso_hom_app_app,
+    ModuleCat.exteriorPower.iso₁_hom_apply (M := PresheafOfModulesOfCommRing.obj
+      (R := X.presheaf) (X.relativeDifferentials R).val (op U)) m] at he
+  exact he
+
+/-- On functions, the de Rham differential is the universal relative derivation. -/
+@[simp] theorem differentialFormsDApp_zero (W : X.Opens) (f : Γ(X, W)) :
+    (differentialFormsOneIso R X).hom.app W
+      (differentialFormsDApp R X 0 W
+        ((differentialFormsZeroIso R (X ↘ Spec (.of R))).inv.app W f)) =
+      (X.universalDerivation R).d (X := op W) f := by
+  refine Scheme.Modules.sections_ext_of_isAffineOpen fun U hU hUW ↦ ?_
+  let V : X.affineOpens := ⟨U, hU⟩
+  let : Algebra R Γ(X, V) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
+  let g : Γ(X, V) := X.presheaf.map (homOfLE hUW).op f
+  let e := differentialFormsZeroIso R (X ↘ Spec (.of R))
+  have hg : e.inv.app U g = differentialFormsSectionsEquiv R X V 0
+      (TauCeti.DeRham.elementary R g ![]) := by
+    rw [differentialFormsSectionsEquiv_elementary]
+    have h := zeroIso_wedge R X U (fun k : Fin 0 ↦
+      (X.universalDerivation R).d (X := op U) ((![] : Fin 0 → Γ(X, V)) k))
+    erw [← e.modules_hom_inv_id_app_apply U (g • _), Scheme.Modules.Hom.app_smul, h]
+    exact congrArg (e.inv.app U) (mul_one g).symm
+  erw [← Scheme.Modules.Hom.naturality_apply, map_differentialFormsDApp,
+    ← e.inv.naturality_apply (homOfLE hUW) f, ← (X.universalDerivation R).d_map]
+  change (differentialFormsOneIso R X).hom.app U
+    (differentialFormsDApp R X 0 V.val (e.inv.app U g)) = _
+  rw [hg, differentialFormsDApp_sectionsEquiv, TauCeti.DeRham.d_elementary_cons,
+    differentialFormsSectionsEquiv_ιMulti]
+  simp only [relativeDifferentialsSectionsEquiv_D]
+  erw [oneIso_wedge]
+  rfl
+
 /-- The algebraic de Rham differential squares to zero on sections over every open. -/
 @[simp]
 theorem differentialFormsDApp_comp (p : ℕ) (W : X.Opens)

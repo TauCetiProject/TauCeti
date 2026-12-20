@@ -257,6 +257,29 @@ theorem unit_comp_val_exteriorPowerOneIso_hom_app (M : SheafOfModules.{u} (ringC
         ((PresheafOfModules.sheafificationAdjunction
           (𝟙 (ringCatSheaf R).obj)).right_triangle_components M)).trans (Category.comp_id _))
 
+/-- The comparison with the unit sheaf recovers the sectionwise degree-zero isomorphism
+after precomposition with the sheafification unit. -/
+theorem unit_comp_val_exteriorPowerZeroIso_hom_app (M : SheafOfModules.{u} (ringCatSheaf R)) :
+    (PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+        ((PresheafOfModulesOfCommRing.exteriorPower (R := R.obj) 0).obj M.val) ≫
+      ((exteriorPowerIso 0 M).inv ≫ (exteriorPowerZeroIso R).hom.app M).val =
+    (PresheafOfModulesOfCommRing.exteriorPowerZeroIso R.obj).hom.app M.val := by
+  have e : (exteriorPowerIso 0 M).inv ≫ (exteriorPowerZeroIso R).hom.app M =
+      (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).map
+          ((PresheafOfModulesOfCommRing.exteriorPowerZeroIso R.obj).hom.app M.val) ≫
+        (PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).counit.app
+          (SheafOfModules.unit (ringCatSheaf R)) := by
+    rw [exteriorPowerZeroIso_hom_app, Iso.inv_hom_id_assoc,
+      TauCeti.SheafOfModules.sheafificationIso_hom]
+  rw [e]
+  -- Move the sectionwise map past the sheafification map, then use a triangle identity.
+  exact ((PresheafOfModules.sheafificationAdjunction
+    (𝟙 (ringCatSheaf R).obj)).unit.naturality_assoc _ _).symm.trans
+      ((congrArg ((PresheafOfModulesOfCommRing.exteriorPowerZeroIso R.obj).hom.app M.val ≫ ·)
+        ((PresheafOfModules.sheafificationAdjunction
+          (𝟙 (ringCatSheaf R).obj)).right_triangle_components
+            (SheafOfModules.unit (ringCatSheaf R)))).trans (Category.comp_id _))
+
 section Pushforward
 
 open TauCeti.SheafOfModules (pushforwardCommRing pushforwardModule pushforwardRingIso
