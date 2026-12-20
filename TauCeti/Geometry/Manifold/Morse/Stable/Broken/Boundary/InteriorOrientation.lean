@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenE
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice.Orientation
-import TauCeti.Geometry.Manifold.Morse.Stable.Compactification
 
 /-!
 # Homological orientations of the unbroken trajectories in every index difference
@@ -55,10 +54,6 @@ and the rigid trajectories are oriented by their signs
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `morseBrokenTrajectorySpaceComplHomeomorph`: the unbroken trajectories of `L(x, y)` as records of
-  trajectories.
-* `morseBrokenTrajectorySpaceLevelHomeomorph`: the unbroken trajectories of `L(x, y)`, read on one
-  level, as a level slice.
 * `morseTrajectoryHomologicalOrientation`: the homological orientation of the unbroken trajectories
   of `L(x, y)` given by orientations of the unstable manifolds of `x` and `y`.
 
@@ -66,12 +61,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `coe_morseBrokenTrajectorySpaceComplHomeomorph_apply`,
-  `coe_morseBrokenTrajectorySpaceComplHomeomorph_symm_apply`: an unbroken trajectory and its record
-  are the same function of the levels.
-* `coe_morseBrokenTrajectorySpaceLevelHomeomorph_apply`: the homeomorphism reads off the point on
-  the level, and `coe_morseBrokenTrajectorySpaceLevelHomeomorph_symm_apply`: its inverse sends a
-  point of the slice to the unbroken trajectory through it.
 * `localOrientationEquiv_morseTrajectoryHomologicalOrientation_apply`: the local orientation at an
   unbroken trajectory is that of the oriented level slice at its point on the level.
 * `morseTrajectoryHomologicalOrientation_neg_left`,
@@ -102,80 +91,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 namespace IsAdaptedPseudoGradient
 
 variable {hX : IsAdaptedPseudoGradient f X} {x y : criticalPoints 𝓘(ℝ, E) f}
-
-/-! ### The unbroken trajectories as a level slice -/
-
-variable (hX) in
-/-- **The unbroken trajectories of `L(x, y)` are its records of trajectories.** For distinct
-critical points `x` and `y`, the complement of the boundary of the trajectory space `L(x, y)` is
-the set of records of the unbroken trajectories from `x` to `y` on the levels strictly between
-`f y` and `f x`. -/
-noncomputable def morseBrokenTrajectorySpaceComplHomeomorph (hxy : (x : M) ≠ y) :
-    ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ≃ₜ
-      hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) where
-  toFun w := ⟨w.val.val, notMem_morseBrokenTrajectorySpaceBoundary.1 w.property⟩
-  invFun r := ⟨⟨r.val, mem_morseBrokenTrajectorySpace.2 ⟨hxy,
-    hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) hxy _ r.property⟩⟩,
-    notMem_morseBrokenTrajectorySpaceBoundary.2 r.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
-
-/-- The homeomorphism sends an unbroken trajectory to its record. -/
-@[simp]
-theorem coe_morseBrokenTrajectorySpaceComplHomeomorph_apply (hxy : (x : M) ≠ y)
-    (w : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ) :
-    (hX.morseBrokenTrajectorySpaceComplHomeomorph hxy w : c ⁻¹' Ioo (f y) (f x) → M) =
-      (w : hX.morseBrokenTrajectorySpace c x y) := by
-  rfl
-
-/-- The inverse homeomorphism sends a record of an unbroken trajectory to that trajectory. -/
-@[simp]
-theorem coe_morseBrokenTrajectorySpaceComplHomeomorph_symm_apply (hxy : (x : M) ≠ y)
-    (r : hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c)) :
-    (((hX.morseBrokenTrajectorySpaceComplHomeomorph hxy).symm r :
-      hX.morseBrokenTrajectorySpace c x y) : c ⁻¹' Ioo (f y) (f x) → M) = r := by
-  rfl
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- A level strictly between `f y` and `f x` separates the critical points `x` and `y`. -/
-private theorem coe_ne_of_mem_Ioo (i : c ⁻¹' Ioo (f y) (f x)) : (x : M) ≠ y :=
-  ne_of_apply_ne f (i.property.1.trans i.property.2).ne'
-
-variable (hX) in
-/-- **The unbroken trajectories of `L(x, y)` are a level slice.** For a level `c i` strictly
-between `f y` and `f x`, reading off the point of a record on the level `c i` is a homeomorphism
-from the unbroken trajectories of the trajectory space `L(x, y)`, the complement of its boundary,
-onto the level slice `W^u(x) ∩ W^s(y) ∩ {f = c i}`. -/
-noncomputable def morseBrokenTrajectorySpaceLevelHomeomorph (i : c ⁻¹' Ioo (f y) (f x)) :
-    ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ≃ₜ
-      ↥(hX.flow.unstableSet (x : M) ∩ hX.flow.stableSet (y : M) ∩ {z | f z = c i}) :=
-  (hX.morseBrokenTrajectorySpaceComplHomeomorph (coe_ne_of_mem_Ioo i)).trans
-    (Classical.choose (hX.exists_homeomorph_morseTrajectoryRecords (coe_ne_of_mem_Ioo i)
-      (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c) (fun j ↦ j.property) i))
-
-/-- The homeomorphism reads off the point of an unbroken trajectory on the level `c i`. -/
-@[simp]
-theorem coe_morseBrokenTrajectorySpaceLevelHomeomorph_apply (i : c ⁻¹' Ioo (f y) (f x))
-    (w : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ) :
-    (hX.morseBrokenTrajectorySpaceLevelHomeomorph i w : M) =
-      (w : hX.morseBrokenTrajectorySpace c x y).val i := by
-  rw [morseBrokenTrajectorySpaceLevelHomeomorph, Homeomorph.trans_apply]
-  exact (Classical.choose_spec (hX.exists_homeomorph_morseTrajectoryRecords (coe_ne_of_mem_Ioo i)
-    (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c) (fun j ↦ j.property) i) _).trans
-      (congrFun (coe_morseBrokenTrajectorySpaceComplHomeomorph_apply _ w) i)
-
-/-- The inverse homeomorphism sends a point of the level slice to the unbroken trajectory through
-it: its point on the level `c i` is the given point. -/
-@[simp]
-theorem coe_morseBrokenTrajectorySpaceLevelHomeomorph_symm_apply (i : c ⁻¹' Ioo (f y) (f x))
-    (z : ↥(hX.flow.unstableSet (x : M) ∩ hX.flow.stableSet (y : M) ∩ {z | f z = c i})) :
-    (((hX.morseBrokenTrajectorySpaceLevelHomeomorph i).symm z :
-      hX.morseBrokenTrajectorySpace c x y) : c ⁻¹' Ioo (f y) (f x) → M) i = z := by
-  rw [← coe_morseBrokenTrajectorySpaceLevelHomeomorph_apply, Homeomorph.apply_symm_apply]
 
 /-! ### The homological orientation of the unbroken trajectories -/
 
@@ -218,7 +133,7 @@ noncomputable def morseTrajectoryHomologicalOrientation :
     HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ F (n + 1) :=
   letI := linearSliceChartedSpace e he hcover
   haveI := isManifold_linearSliceChartedSpace e he hs hi hcover
-  (((levelSliceOrientation hφx hφy e he hcover hs hi hMS hf (coe_ne_of_mem_Ioo i) hk ox
+  (((levelSliceOrientation hφx hφy e he hcover hs hi hMS hf (ne_of_mem_preimage_Ioo i) hk ox
     oy).reindex (finCongr hF)).toHomologicalOrientation hF).comap
       (hX.morseBrokenTrajectorySpaceLevelHomeomorph i).isOpenEmbedding
 
@@ -236,7 +151,7 @@ theorem localOrientationEquiv_morseTrajectoryHomologicalOrientation_apply
         (morseTrajectoryHomologicalOrientation hφx hφy e he hcover hs hi hMS hf hk ox oy hF w) =
       localOrientationOfManifoldOrientation
         ((levelSliceOrientation hφx hφy e he hcover hs hi hMS hf
-          (ne_of_apply_ne f (i.property.1.trans i.property.2).ne') hk ox oy).reindex
+          (ne_of_mem_preimage_Ioo i) hk ox oy).reindex
           (finCongr hF)) hF
         (hX.morseBrokenTrajectorySpaceLevelHomeomorph i w) := by
   let := linearSliceChartedSpace e he hcover
