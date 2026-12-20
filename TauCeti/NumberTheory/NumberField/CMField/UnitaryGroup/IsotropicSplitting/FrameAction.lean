@@ -93,6 +93,9 @@ theorem actsOnFrame_iff {g : adelicUnitaryGroup E s}
         (a.2 : Matrix p p 𝔸ᶠ[E])) v) :=
   Iff.rfl
 
+/-- The identity acts on the frame by `1`. -/
+theorem ActsOnFrame.one : D.ActsOnFrame 1 1 := fun v ↦ by simp [Prod.adelicMulVec_apply]
+
 /-- If `g` acts on the frame by `a` and `h` by `b`, then `g h` acts on it by `a b`. -/
 theorem ActsOnFrame.mul {g h : adelicUnitaryGroup E s}
     {a b : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} (hg : D.ActsOnFrame g a)
@@ -156,6 +159,12 @@ theorem radicalElement_def (ν : Matrix p p (InfiniteAdeleRing E) × Matrix p p 
 theorem radicalElement_zero : P.radicalElement hj 0 = 1 :=
   P.toFramed.adelicUnipotent_zero_zero hj
 
+/-- `n(ν) n(ν') = n(ν + ν')`. -/
+theorem radicalElement_mul (ν ν' : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    P.radicalElement hj ν * P.radicalElement hj ν' = P.radicalElement hj (ν + ν') := by
+  simp [radicalElement_def, IsotropicSplitting.adelicUnipotent_mul_adelicUnipotent]
+  rfl
+
 /-- The element `a_x = m(δ_x, 1)` of a complete splitting `P`, for `x ∈ ℤ^p`: the Levi element of
 the dyadic diagonal `δ_x`, with entries `2 ^ x_i` at every infinite place and `1` at every finite
 place. -/
@@ -197,7 +206,24 @@ theorem radicalElement_smul_lVec (ν : Matrix p p (InfiniteAdeleRing E) × Matri
     P.radicalElement hj ν • P.toFramed.lVec w =
       P.toFramed.lVec w - P.toFramed.kVec (Prod.adelicMulVec
         (⅟(2 : InfiniteAdeleRing E) • algebraMap E (InfiniteAdeleRing E) (j⁻¹ : Eˣ) • (ν.1 + ν.1ᴴ),
-          ⅟(2 : 𝔸ᶠ[E]) • algebraMap E 𝔸ᶠ[E] (j⁻¹ : Eˣ) • (ν.2 + ν.2ᴴ)) w) :=
-  P.toFramed.adelicUnipotent_zero_smul_lVec hj ν w
+          ⅟(2 : 𝔸ᶠ[E]) • algebraMap E 𝔸ᶠ[E] (j⁻¹ : Eˣ) • (ν.2 + ν.2ᴴ)) w) := by
+  simpa [radicalElement_def, Prod.mk_zero_zero] using P.toFramed.adelicUnipotent_smul_lVec hj 0 ν w
+
+/-- The Levi element `m(a, 1)` moves the vector `x⁻¹ k v` of the frame `k` to `x⁻¹ k (a v)`. -/
+@[simp]
+theorem leviElement_smul_kVec (a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E])
+    (v : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+    P.leviElement a • P.toFramed.kVec v = P.toFramed.kVec (Prod.adelicMulVec
+      ((a.1 : Matrix p p (InfiniteAdeleRing E)), (a.2 : Matrix p p 𝔸ᶠ[E])) v) := by
+  rw [leviElement_apply, IsotropicSplitting.adelicLevi_smul_kVec]
+
+/-- The Levi element `m(a, 1)` moves the vector `x⁻¹ l w` of the frame `l` to
+`x⁻¹ l ((a⁻¹)* w)`. -/
+@[simp]
+theorem leviElement_smul_lVec (a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E])
+    (w : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+    P.leviElement a • P.toFramed.lVec w = P.toFramed.lVec (Prod.adelicMulVec
+      ((a.1 : Matrix p p (InfiniteAdeleRing E))⁻¹ᴴ, (a.2 : Matrix p p 𝔸ᶠ[E])⁻¹ᴴ) w) := by
+  rw [leviElement_apply, IsotropicSplitting.adelicLevi_smul_lVec]
 
 end Matrix.CompleteSplitting

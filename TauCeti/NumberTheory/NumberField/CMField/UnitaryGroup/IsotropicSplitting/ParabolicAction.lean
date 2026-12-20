@@ -34,8 +34,8 @@ these conditions on `g` follow from conditions on its rational coordinates `x g 
   core vector `x⁻¹ ι x₀ w` to `x⁻¹(ι x₀ w + k (c* ε w))`.
 * `TauCeti.IsotropicSplitting.adelicUnipotent_smul_smul_lVec`: for `Z + Z* = c* ε c`,
   `n(c, j Z)` moves `x⁻¹ l a` to `x⁻¹(l a - ι x₀ (c a) - k (Z a))`.
-* `TauCeti.IsotropicSplitting.adelicUnipotent_zero_smul_lVec`: `n(0, ν)` moves `x⁻¹ l w` to
-  `x⁻¹(l w - k ½ j⁻¹ (ν + ν*) w)`.
+* `TauCeti.IsotropicSplitting.adelicUnipotent_smul_lVec`: `n(c, ν)` moves `x⁻¹ l w` to
+  `x⁻¹(l w - ι x₀ (c w) - k (½ (j⁻¹ (ν + ν*) + c* ε c) w))`.
 * `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_iff`: the adelic unipotent elements are
   the elements fixing every vector `x⁻¹ k v` and moving every core vector `x⁻¹ ι x₀ w` by a vector
   of `k`.
@@ -178,26 +178,27 @@ theorem adelicUnipotent_smul_smul_lVec
     simp only [adelicUnipotent_fst, adelicUnipotent_snd, mulVec_mulVec, h₁, h₂, Prod.fst_sub,
       Prod.snd_sub, Matrix.sub_mulVec]
 
-/-- The adelic unipotent element `n(0, ν)` moves the vector `x⁻¹ l w` of the frame `l` to
-`x⁻¹ (l w - k ½ j⁻¹ (ν + ν*) w)`, with `j` and `½` read in the infinite and in the finite
-adeles. -/
-theorem adelicUnipotent_zero_smul_lVec (ν : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
+/-- The adelic unipotent element `n(c, ν)` moves the vector `x⁻¹ l w` of the frame `l` to
+`x⁻¹(l w - ι x₀ (c w) - k (½ (j⁻¹ (ν + ν*) + c* ε c) w))`, where `ε` is `diag(s₀)` at the infinite
+places and `1_{n₀}` at the finite places, with `j` and `½` read in the adeles. -/
+theorem adelicUnipotent_smul_lVec (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    (ν : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
     (w : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
-    D.adelicUnipotent hj 0 ν • D.lVec w =
-      D.lVec w - D.kVec (Prod.adelicMulVec
-        (⅟(2 : InfiniteAdeleRing E) • algebraMap E (InfiniteAdeleRing E) (j⁻¹ : Eˣ) • (ν.1 + ν.1ᴴ),
-          ⅟(2 : 𝔸ᶠ[E]) • algebraMap E 𝔸ᶠ[E] (j⁻¹ : Eˣ) • (ν.2 + ν.2ᴴ)) w) := by
+    D.adelicUnipotent hj c ν • D.lVec w =
+      D.lVec w - D.coreVec (c.adelicMulVec w) - D.kVec (Prod.adelicMulVec
+        (⅟(2 : InfiniteAdeleRing E) • (algebraMap E (InfiniteAdeleRing E) (j⁻¹ : Eˣ) •
+            (ν.1 + ν.1ᴴ) + c.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * c.1),
+          ⅟(2 : 𝔸ᶠ[E]) • (algebraMap E 𝔸ᶠ[E] (j⁻¹ : Eˣ) • (ν.2 + ν.2ᴴ) + c.2ᴴ * c.2)) w) := by
   rw [adelicUnitaryGroup.smul_eq_mulVec]
-  simp only [kVec_apply, lVec_apply, Prod.adelicMulVec_apply]
+  simp only [kVec_apply, lVec_apply, coreVec_apply, Prod.adelicMulVec_apply]
   have h₁ := D.infiniteSplitting.unipotent_mul_l
-    (Units.star_coe_map_eq_neg algebraMap_star_comm hj) 0 ν.1
+    (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.1 ν.1
   have h₂ := D.finiteSplitting.unipotent_mul_l
-    (Units.star_coe_map_eq_neg algebraMap_star_comm hj) 0 ν.2
-  simp only [Units.coe_map_inv, MonoidHom.coe_ofClass, Matrix.mul_zero, sub_zero,
-    conjTranspose_zero, Matrix.zero_mul, add_zero] at h₁ h₂
+    (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.2 ν.2
+  simp only [Units.coe_map_inv, MonoidHom.coe_ofClass, Matrix.mul_one] at h₁ h₂
   refine Prod.ext ?_ ?_ <;>
-    simp only [adelicUnipotent_fst, adelicUnipotent_snd, Prod.fst_zero, Prod.snd_zero,
-      Prod.fst_sub, Prod.snd_sub, mulVec_mulVec, h₁, h₂, Matrix.sub_mulVec]
+    simp only [adelicUnipotent_fst, adelicUnipotent_snd, Prod.fst_sub, Prod.snd_sub,
+      mulVec_mulVec, h₁, h₂, Matrix.sub_mulVec]
 
 /-- **The adelic unipotent elements are the elements fixing `k` with trivial core block**: an
 element `u` of `G(s)` is an adelic unipotent element `n(c, b)` exactly when it fixes every vector
