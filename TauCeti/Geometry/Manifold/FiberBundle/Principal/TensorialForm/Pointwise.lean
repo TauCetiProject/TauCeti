@@ -267,24 +267,24 @@ private theorem bumpSection_smul (c : ℝ) (z : B → EG) (x : ManifoldTotalSpac
     bumpSection IG b₀ ψ (c • z) x = c • bumpSection IG b₀ ψ z x := by
   simp only [bumpSection, Pi.smul_apply, map_smul, smul_comm c]
 
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
-private theorem ofFunction_apply (f : C^∞⟮IB.prod IG, ManifoldTotalSpace G P; 𝓘(ℝ, EG), EG⟯)
-    (x : ManifoldTotalSpace G P) (u : Fin 0 → TangentSpace (IB.prod IG) x) :
-    (SmoothForm.ofFunction f : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x u =
-      f x := by
-  rw [show u = 0 from Subsingleton.elim _ _]
-  exact congrFun (SmoothForm.ofFunction_apply_zero f) x
+variable (IG) in
+/-- The map `x ↦ ψ(π x) Ad(h(x)⁻¹) z(π x)`, as a smooth map. -/
+private def bumpMap (hψ : ContMDiff IB 𝓘(ℝ) ∞ ψ)
+    (hψU : tsupport ψ ⊆ (trivializationAt G P b₀).baseSet)
+    (hz : ∀ b ∈ tsupport ψ, ContMDiffAt IB 𝓘(ℝ, EG) ∞ z b) :
+    C^∞⟮IB.prod IG, ManifoldTotalSpace G P; 𝓘(ℝ, EG), EG⟯ :=
+  ⟨bumpSection IG b₀ ψ z, contMDiff_bumpSection hψ hψU hz⟩
 
 variable (IG) in
 /-- The map `x ↦ ψ(π x) Ad(h(x)⁻¹) z(π x)`, as a section of the adjoint bundle. -/
 private def bumpForm (hψ : ContMDiff IB 𝓘(ℝ) ∞ ψ)
     (hψU : tsupport ψ ⊆ (trivializationAt G P b₀).baseSet)
     (hz : ∀ b ∈ tsupport ψ, ContMDiffAt IB 𝓘(ℝ, EG) ∞ z b) : adTensorialForms G P IB IG 0 :=
-  ⟨SmoothForm.ofFunction ⟨bumpSection IG b₀ ψ z, contMDiff_bumpSection hψ hψU hz⟩,
-    mem_adTensorialForms.2 ⟨fun _ _ i _ ↦ i.elim0, fun g x v ↦
-      (ofFunction_apply ⟨bumpSection IG b₀ ψ z, contMDiff_bumpSection hψ hψU hz⟩ _ _).trans
-        ((bumpSection_op_smul hψU g x).trans (congrArg _
-          (ofFunction_apply ⟨bumpSection IG b₀ ψ z, contMDiff_bumpSection hψ hψU hz⟩ x v).symm))⟩⟩
+  ⟨SmoothForm.ofFunction (bumpMap IG hψ hψU hz),
+    mem_adTensorialForms.2 ⟨fun _ _ i _ ↦ i.elim0, fun g x _ ↦ by
+      rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, RoughForm.ofFunction_apply]
+      -- `bumpMap` is `bumpSection` as a bare function, by definition.
+      exact bumpSection_op_smul hψU g x⟩⟩
 
 variable (IG) in
 private theorem bumpForm_apply (hψ : ContMDiff IB 𝓘(ℝ) ∞ ψ)
@@ -292,8 +292,9 @@ private theorem bumpForm_apply (hψ : ContMDiff IB 𝓘(ℝ) ∞ ψ)
     (hz : ∀ b ∈ tsupport ψ, ContMDiffAt IB 𝓘(ℝ, EG) ∞ z b) (x : ManifoldTotalSpace G P)
     (v : Fin 0 → TangentSpace (IB.prod IG) x) :
     (bumpForm IG hψ hψU hz : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x v =
-      bumpSection IG b₀ ψ z x :=
-  ofFunction_apply ⟨bumpSection IG b₀ ψ z, contMDiff_bumpSection hψ hψU hz⟩ x v
+      bumpSection IG b₀ ψ z x := by
+  rw [bumpForm, SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, bumpMap,
+    ContMDiffMap.coeFn_mk]
 
 variable (IG) in
 /-- The section `x ↦ ψ(π x) Ad(h(x)⁻¹) z(π x)` is additive in `z`. -/

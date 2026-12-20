@@ -20,7 +20,7 @@ flat connection form. The second cohomology `H²_A(Σ; ad P) = Ω²(Σ; ad P) / 
 deformation complex (`TauCeti.PrincipalBundle.adCohomologyTwo`) pairs with the parallel sections
 `H⁰_A(Σ; ad P) = ker d_A` by `([c], ξ) ↦ ∫_Σ κ(c, ξ)`
 (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing`). This file proves that the map
-`H²_A → (H⁰_A)*` of the pairing is injective, and bijective when `Σ` is connected, with no
+`H²_A → (H⁰_A)*` of the pairing is injective, and bijective when `Σ` is preconnected, with no
 hypothesis on the structure group
 (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_injective_of_gaugeCurvature_eq_zero`,
 `TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_gaugeCurvature_eq_zero`).
@@ -29,7 +29,7 @@ structure group it is
 `TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative`.
 
 Surjectivity holds for every connection once `H⁰_A` is finite-dimensional, as it is over a
-connected base (`adCohomologyTwo.poincarePairing_surjective`). Injectivity follows from a
+preconnected base (`adCohomologyTwo.poincarePairing_surjective`). Injectivity follows from a
 representation theorem: **every linear functional `λ` on `H²_A` is integration against a parallel
 section**, `λ [c] = ∫_Σ κ(c, ξ)` for some `ξ ∈ H⁰_A`
 (`TauCeti.PrincipalBundle.adCohomologyTwo.exists_mem_ker_forall_apply_mk_eq`). So a class pairing
@@ -45,7 +45,7 @@ and reduces to real forms through them:
   is exact as soon as `f = db` for a one-form `b` supported in `U`, that is, as soon as
   `∫_Σ f = 0` (`TauCeti.exists_mextDeriv_eq_of_tsupport_subset_of_integralTopForm_eq_zero`). So
   `λ [(π^* f) ζ_v] = (∫_Σ f) κ(w, v)` for a vector `w` of the Lie algebra depending only on the
-  chart (`adCohomologyTwo.exists_forall_apply_mk_baseFormSMul_eq`).
+  chart (the private `ParallelChart.exists_forall_apply_mk_baseFormSMul_eq`).
 * **Gluing.** On the overlap of two charts the parallel sections `ζ_w` and `ζ'_{w'}` that these
   vectors define agree: both are parallel, so it suffices to compare them at one point, which a bump
   form concentrated near that point does through `λ`. A partition of unity glues them into one
@@ -62,8 +62,8 @@ All in the namespace `TauCeti.PrincipalBundle.adCohomologyTwo`.
 * `poincarePairing_injective_of_gaugeCurvature_eq_zero`: for a flat connection the pairing
   `H²_A → (H⁰_A)*` is injective.
 * `poincarePairing_bijective_of_gaugeCurvature_eq_zero`,
-  `poincarePairingEquivOfGaugeCurvatureEqZero`: over a closed connected oriented surface it is a
-  linear isomorphism.
+  `poincarePairingEquivOfGaugeCurvatureEqZero`: over a closed preconnected oriented surface it is
+  a linear isomorphism.
 
 ## References
 
@@ -104,6 +104,28 @@ variable {B G : Type*}
   (o : Manifold.Orientation IB B (Fin 2))
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+
+/-- A bilinear form `κ` with `κ(u, ·) = 0` only for `u = 0` is nondegenerate. -/
+private theorem nondegenerate_toBilinForm (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) :
+    κ.toBilinForm.Nondegenerate :=
+  κ.nondegenerate_toBilinForm_iff_injective.2
+    ((injective_iff_map_eq_zero κ).2 fun u hu ↦ hκ' u fun z ↦ by rw [hu, zero_apply])
+
+omit [IsManifold IB ∞ B] [IB.Boundaryless] [FiniteDimensional ℝ EB] [CompactSpace B]
+  [T2Space B] in
+/-- **Averaging over a partition of unity.** If `f_i = y` whenever `ρ_i(b) ≠ 0`, then
+`Σ_i ρ_i(b) f_i = y`. -/
+private theorem sum_smul_eq_of_ne_zero {ι M : Type*} [Fintype ι] [AddCommGroup M] [Module ℝ M]
+    (ρ : SmoothPartitionOfUnity ι IB B) (b : B) {y : M} {f : ι → M}
+    (hf : ∀ i, ρ i b ≠ 0 → f i = y) : ∑ i, ρ i b • f i = y := by
+  classical
+  calc ∑ i, ρ i b • f i = ∑ i, ρ i b • y :=
+        Finset.sum_congr rfl fun i _ ↦ by
+          by_cases h : ρ i b = 0
+          · rw [h, zero_smul, zero_smul]
+          · rw [hf i h]
+    _ = y := by
+        rw [← Finset.sum_smul, ρ.sum_finsupport' b (mem_univ b) (Finset.subset_univ _), one_smul]
 
 /-- A **parallel chart** of a connection form `A`: an open set `U` of the base diffeomorphic to
 the model space, with a frame `v ↦ ζ_v` of the adjoint bundle whose sections are parallel at every
@@ -172,8 +194,7 @@ private theorem exists_forall_apply_mk_baseFormSMul_eq (hκ' : ∀ u, (∀ z, κ
       map_add' := fun v v' ↦ by rw [map_add, baseFormSMul_add_right, map_add, map_add]
       map_smul' := fun c v ↦ by
         rw [map_smul, baseFormSMul_smul_right, map_smul, map_smul, RingHom.id_apply] }
-  have hN : κ.toBilinForm.Nondegenerate := κ.nondegenerate_toBilinForm_iff_injective.2
-    ((injective_iff_map_eq_zero κ).2 fun u hu ↦ hκ' u fun z ↦ by rw [hu, zero_apply])
+  have hN := nondegenerate_toBilinForm hκ'
   set w := (κ.toBilinForm.toDual hN).symm φ
   have hw (v : EG) : κ w v = l (adCohomologyTwo.mk hβ hA (baseFormSMul θ' (C.Z v))) :=
     (ContinuousLinearMap.toBilinForm_apply κ w v).symm.trans
@@ -227,8 +248,9 @@ private theorem apply_eq_apply (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA
   have hζval (x' : ManifoldTotalSpace G P) :
       (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x' 0 =
         (C.Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x' 0 -
-          (C'.Z u : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x' 0 :=
-    rfl
+          (C'.Z u : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x' 0 := by
+    simpa only [evalAdTensorialForms_apply] using
+      map_sub (evalAdTensorialForms IB IG x') (C.Z v) (C'.Z u)
   have hζd (x' : ManifoldTotalSpace G P) (hx' : proj G P x' ∈ C.U ⊓ C'.U) :
       (gaugeCovariantDeriv β A (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)).val
         x' = 0 := by
@@ -330,21 +352,11 @@ private theorem exists_mem_ker_forall_apply_eq (hA : IsConnectionForm A) {ι : T
   have := Fintype.ofFinite ι
   set ξ : adTensorialForms G P IB IG 0 :=
     ∑ i, baseFormSMul (SmoothForm.ofFunction (ρ i)) ((C i).Z (w i))
-  have hsum (b : B) : ∑ i, ρ i b = 1 := by
-    simpa only [finsum_eq_sum_of_fintype] using ρ.sum_eq_one (mem_univ b)
   have hloc (i : ι) (x : ManifoldTotalSpace G P) (hx : proj G P x ∈ (C i).U) :
       (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
         ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
     rw [sum_baseFormSMul_ofFunction_apply]
-    calc ∑ j, ρ j (proj G P x) •
-            ((C j).Z (w j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0
-        = ∑ j, ρ j (proj G P x) •
-            ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 :=
-          Finset.sum_congr rfl fun j _ ↦ by
-            by_cases h : ρ j (proj G P x) = 0
-            · rw [h, zero_smul, zero_smul]
-            · rw [hcompat j i x (hρ j (subset_tsupport _ h)) hx]
-      _ = _ := by rw [← Finset.sum_smul, hsum, one_smul]
+    exact sum_smul_eq_of_ne_zero ρ _ fun j h ↦ hcompat j i x (hρ j (subset_tsupport _ h)) hx
   refine ⟨ξ, (mem_ker_adCovariantDeriv_iff hβ hA).2 (Subtype.ext (funext fun x ↦ ?_)), hloc⟩
   obtain ⟨i, hi⟩ := hcover (proj G P x)
   -- Near `x` the section `ξ` is `ζ^i_{w_i}`, which is parallel at `x`.
@@ -380,8 +392,6 @@ private theorem eq_sum_sum_baseFormSMul (hκs : ∀ u v, κ u v = κ v u) {ι : 
   -- The right side is `ev` applied to the sum, by definition of `ev`.
   change _ = ev _
   simp only [map_sum]
-  have hsum : ∑ i, ρ i (proj G P x) = 1 := by
-    simpa only [finsum_eq_sum_of_fintype] using ρ.sum_eq_one (mem_univ (proj G P x))
   have hval (i : ι) (j : Fin n) : ev (baseFormSMul (SmoothForm.funSMulₗ (ρ i)
       (adPairing κ hκ c ((C i).Z (e' j)) : SmoothForm IB B ℝ 2)) ((C i).Z (e j))) =
       ρ i (proj G P x) • (κ ((c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2).val x v)
@@ -390,14 +400,10 @@ private theorem eq_sum_sum_baseFormSMul (hκs : ∀ u v, κ u v = κ v u) {ι : 
     simp only [ev, LinearMap.coe_mk, AddHom.coe_mk, baseFormSMul_apply, SmoothForm.coe_funSMulₗ]
     rw [smul_apply, adPairing_apply_mfderiv, SmoothForm.wedgeWith_apply_zero_right, smul_assoc]
   simp only [hval, ← Finset.smul_sum]
-  conv_lhs => rw [← one_smul ℝ
-    ((c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2).val x v), ← hsum, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases h : ρ i (proj G P x) = 0
-  · rw [h, zero_smul, zero_smul]
-  · obtain ⟨g, hg⟩ := (C i).frame x (hρ i (subset_tsupport _ h))
-    simp only [hg]
-    exact congrArg (ρ i (proj G P x) • ·) (sum_apply_smul_adjoint_eq hκ e hκs he' g _).symm
+  refine (sum_smul_eq_of_ne_zero ρ _ fun i h ↦ ?_).symm
+  obtain ⟨g, hg⟩ := (C i).frame x (hρ i (subset_tsupport _ h))
+  simp only [hg]
+  exact sum_apply_smul_adjoint_eq hκ e hκs he' g _
 
 omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] [FiniteDimensional ℝ EG] in
 /-- **The pairing with the glued section.** If a section `ξ` of `ad P` is `ζ^i_{w_i}` over every
@@ -413,7 +419,7 @@ private theorem adPairing_eq_sum_sum {ι : Type*}
     (c : adTensorialForms G P IB IG 2) :
     (adPairing κ hκ c ξ : SmoothForm IB B ℝ 2) = ∑ i, ∑ j, κ (w i) (e j) •
       SmoothForm.funSMulₗ (ρ i) (adPairing κ hκ c ((C i).Z (e' j)) : SmoothForm IB B ℝ 2) := by
-  refine Subtype.ext (funext fun b ↦ ContinuousAlternatingMap.ext fun u ↦ ?_)
+  refine SmoothBundleForm.ext fun b u ↦ ?_
   -- Lift the base point and the tangent vectors to the total space.
   obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
   choose v hv using fun k ↦ (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv
@@ -434,24 +440,19 @@ private theorem adPairing_eq_sum_sum {ι : Type*}
     simp only [ev, LinearMap.coe_mk, AddHom.coe_mk, SmoothForm.coe_funSMulₗ, smul_apply,
       smul_eq_mul]
   simp only [map_sum, map_smul, hf, hp, smul_eq_mul]
-  have hsum : ∑ i, ρ i (proj G P x) = 1 := by
-    simpa only [finsum_eq_sum_of_fintype] using ρ.sum_eq_one (mem_univ (proj G P x))
   -- Over each chart, `ξ = ζ^i_{w_i} = Σ_j κ(w_i, e_j) ζ^i_{e'_j}`.
-  have hξi (i : ι) : ρ i (proj G P x) * κ y
-      ((ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) =
-      ∑ j, κ (w i) (e j) * (ρ i (proj G P x) * κ y
-        (((C i).Z (e' j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0)) := by
-    by_cases h : ρ i (proj G P x) = 0
-    · simp [h]
+  have hξi (i : ι) (h : ρ i (proj G P x) ≠ 0) : ∑ j, κ (w i) (e j) * κ y
+      (((C i).Z (e' j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) =
+      κ y ((ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) := by
     have hZ : (C i).Z (w i) = ∑ j, κ (w i) (e j) • (C i).Z (e' j) := by
       conv_lhs => rw [← e'.sum_repr (w i)]
       rw [map_sum]
       simp only [map_smul, he']
     rw [hξ i x (hρ i (subset_tsupport _ h)), ← evalAdTensorialForms_apply, hZ, map_sum]
-    simp only [map_smul, evalAdTensorialForms_apply, map_sum, smul_eq_mul, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [← one_mul (κ y _), ← hsum, Finset.sum_mul]
-  exact Finset.sum_congr rfl fun i _ ↦ hξi i
+    simp only [map_smul, evalAdTensorialForms_apply, map_sum, smul_eq_mul]
+  refine (sum_smul_eq_of_ne_zero ρ _ hξi).symm.trans ?_
+  simp only [smul_eq_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- **Every functional on `H²_A` is integration against a parallel section.** For a flat
 connection form `A` over a closed oriented surface and a symmetric nondegenerate invariant `κ`,
@@ -482,8 +483,7 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
   refine ⟨ξ, hξ, fun c ↦ ?_⟩
   -- Decompose `c` in the parallel frames, with a basis `e` and its `κ`-dual vectors `e'`.
   let e := Module.finBasis ℝ EG
-  have hN : κ.toBilinForm.Nondegenerate := κ.nondegenerate_toBilinForm_iff_injective.2
-    ((injective_iff_map_eq_zero κ).2 fun u hu ↦ hκ' u fun z ↦ by rw [hu, zero_apply])
+  have hN := nondegenerate_toBilinForm hκ'
   let e' := κ.toBilinForm.dualBasis hN e
   have he' (j : Fin (finrank ℝ EG)) (z : EG) : κ (e' j) z = e.coord j z := by
     have h : κ.toBilinForm (e' j) = e.coord j := e.ext fun k ↦ by
@@ -520,10 +520,10 @@ theorem poincarePairing_injective_of_gaugeCurvature_eq_zero (hκs : ∀ u v, κ 
   obtain ⟨ξ, hξ, hl⟩ := exists_mem_ker_forall_apply_mk_eq hκ o hβ hκs hκ' hA hF l
   rw [hl, ← poincarePairing_mk_apply hκ o hβ hκs hA c ⟨ξ, hξ⟩, hx, LinearMap.zero_apply]
 
-/-- **Duality `H²_A ≃ (H⁰_A)*` for a flat connection**: over a closed connected oriented surface,
-for a flat connection form and a symmetric nondegenerate invariant `κ`, the pairing
+/-- **Duality `H²_A ≃ (H⁰_A)*` for a flat connection**: over a closed preconnected oriented
+surface, for a flat connection form and a symmetric nondegenerate invariant `κ`, the pairing
 `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*`, `[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))`, is bijective. -/
-theorem poincarePairing_bijective_of_gaugeCurvature_eq_zero [ConnectedSpace B]
+theorem poincarePairing_bijective_of_gaugeCurvature_eq_zero [PreconnectedSpace B]
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) : Bijective (poincarePairing hκ o hβ hκs hA) := by
   have := IG.t2Space_of_lieGroup (G := G) ∞
@@ -533,16 +533,16 @@ theorem poincarePairing_bijective_of_gaugeCurvature_eq_zero [ConnectedSpace B]
     poincarePairing_surjective hκ o hβ hκs hκ' hA⟩
 
 /-- The **duality isomorphism `H²_A ≃ (H⁰_A)*` for a flat connection**, given by the pairing
-`[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))` over a closed connected oriented surface, for a symmetric nondegenerate
+`[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))` over a closed preconnected oriented surface, for a symmetric nondegenerate
 invariant `κ`. -/
-def poincarePairingEquivOfGaugeCurvatureEqZero [ConnectedSpace B] (hκs : ∀ u v, κ u v = κ v u)
+def poincarePairingEquivOfGaugeCurvatureEqZero [PreconnectedSpace B] (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) :
     adCohomologyTwo hβ hA ≃ₗ[ℝ] Module.Dual ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) :=
   .ofBijective _ (poincarePairing_bijective_of_gaugeCurvature_eq_zero hκ o hβ hκs hκ' hA hF)
 
 @[simp]
-theorem poincarePairingEquivOfGaugeCurvatureEqZero_apply [ConnectedSpace B]
+theorem poincarePairingEquivOfGaugeCurvatureEqZero_apply [PreconnectedSpace B]
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) (x : adCohomologyTwo hβ hA) :
     poincarePairingEquivOfGaugeCurvatureEqZero hκ o hβ hκs hκ' hA hF x =

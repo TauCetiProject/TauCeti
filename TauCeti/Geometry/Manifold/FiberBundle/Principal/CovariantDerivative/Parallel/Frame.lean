@@ -160,7 +160,7 @@ theorem adCovariantExtDeriv_baseFormSMul (b : SmoothForm IB B ℝ 1)
   have hdb' : mextDeriv (SmoothForm.mpullback (proj G P) hπ b).val =
       (SmoothForm.mpullback (proj G P) hπ (mextDerivₗ IB 1 b)).val := by
     rw [← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback]
-  refine Subtype.ext (Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_))
+  refine adTensorialForms_ext fun x v ↦ ?_
   have hv : v = ![v 0, v 1] := by
     ext i
     fin_cases i <;> rfl

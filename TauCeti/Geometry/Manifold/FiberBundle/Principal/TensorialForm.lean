@@ -277,7 +277,7 @@ theorem mem_adTensorialForms {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G
 theorem adTensorialForms_ext {η η' : adTensorialForms G P IB IG k}
     (h : ∀ x v, (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v =
       (η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v) : η = η' :=
-  Subtype.ext (Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext (h x)))
+  Subtype.ext (SmoothBundleForm.ext h)
 
 /-- A one-form is tensorial of type `Ad` exactly when it vanishes on fundamental vectors and is
 equivariant, `η_{x · g}(d(R_g)_x v) = Ad(g⁻¹) (η_x v)`. -/
