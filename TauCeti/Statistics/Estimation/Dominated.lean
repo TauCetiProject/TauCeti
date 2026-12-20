@@ -36,8 +36,8 @@ variable {X : Type*} [MeasurableSpace X] {f : X → ℝ}
 
 /-- For a nonempty i.i.d. sample, the empirical mean of `f` is UMVU for its expectation over
 all laws dominated by `μ` with finite second moment of `f`. -/
-theorem isMinimumVarianceUnbiasedEstimator_empiricalMean (μ : Measure X) (hf : Measurable f)
-    (n : ℕ) [NeZero n] :
+theorem isMinimumVarianceUnbiasedEstimator_empiricalMean_dominatedLpLaws
+    (μ : Measure X) (hf : Measurable f) (n : ℕ) [NeZero n] :
     IsMinimumVarianceUnbiasedEstimator
       (fun P : μ.dominatedLpLaws f 2 ↦ Measure.pi fun _ : Fin n ↦ (P.val : Measure X))
       (empiricalMean f) (fun P ↦ ∫ x, f x ∂(P.val : Measure X)) := by
