@@ -33,6 +33,10 @@ inside the section domain of every point lying over it. On a pseudometric space 
 uniform-radius criterion with the half-radius ball, which applies to gluing constructions such
 as Poincaré's polygon theorem.
 
+Conversely, a covering map has a continuous local section through every point of its total space,
+over an open neighbourhood of its image (`IsCoveringMap.exists_continuousOn_section`): the inverse
+of a trivialization at the sheet of that point.
+
 ## Main results
 
 * `IsEvenlyCovered.of_leftInvOn_sections`: continuous sections through every point over a
@@ -42,6 +46,8 @@ as Poincaré's polygon theorem.
   for a continuous separated, locally injective map to a locally connected space.
 * `IsCoveringMap.of_forall_exists_section`: the uniform-size criterion for a continuous
   separated map to a locally connected uniform space, whose section images are neighbourhoods.
+* `IsCoveringMap.exists_continuousOn_section`: a covering map has a continuous local section
+  through every point.
 
 ## References
 
@@ -159,5 +165,20 @@ theorem _root_.IsCoveringMap.of_forall_exists_section {X : Type*} [UniformSpace 
   have hball : SetRel.ball V x ⊆ U.ball (p e) :=
     SetRel.ball_subset_ball_of_comp_subset (SetRel.symm V (SetRel.mem_ball.1 he)) hVU
   exact ⟨s e, (hsc e).mono hball, (hps e).mono hball, hse e⟩
+
+/-- **Covering maps have local sections.** Through every point `e` of the total space of a covering
+map `p` passes a continuous section of `p` over an open neighbourhood of `p e`: the inverse of a
+trivialization of `p` around `p e`, on the sheet of `e`. -/
+theorem _root_.IsCoveringMap.exists_continuousOn_section (hp : IsCoveringMap p) (e : E) :
+    ∃ U : Set X, IsOpen U ∧ p e ∈ U ∧ ∃ s : X → E, ContinuousOn s U ∧ (∀ y ∈ U, p (s y) = y) ∧
+      s (p e) = e := by
+  have : Nonempty (p ⁻¹' {p e}) := ⟨⟨e, rfl⟩⟩
+  let t := (hp (p e)).toTrivialization
+  have he : p e ∈ t.baseSet := (hp (p e)).mem_toTrivialization_baseSet
+  refine ⟨t.baseSet, t.open_baseSet, he, fun y ↦ t.toOpenPartialHomeomorph.symm (y, (t e).2),
+    t.toOpenPartialHomeomorph.continuousOn_symm.comp
+      (continuous_id.prodMk continuous_const).continuousOn fun y hy ↦ t.mem_target.2 hy,
+    fun y hy ↦ t.proj_symm_apply' hy, ?_⟩
+  exact t.symm_apply_mk_proj (t.mem_source.2 he)
 
 end TauCeti
