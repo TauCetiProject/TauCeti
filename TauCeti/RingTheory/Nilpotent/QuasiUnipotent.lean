@@ -101,7 +101,9 @@ theorem isQuasiUnipotent_pow_iff {u : Aˣ} {q : ℕ} (hq : q ≠ 0) :
     IsQuasiUnipotent (u ^ q) ↔ IsQuasiUnipotent u := by
   simp only [isQuasiUnipotent_iff]
   refine ⟨fun ⟨m, hm, h⟩ ↦ ⟨q * m, mul_ne_zero hq hm, by rwa [pow_mul]⟩,
-    fun ⟨m, hm, h⟩ ↦ ⟨m, hm, pow_right_comm u q m ▸ isNilpotent_pow_sub_one h q⟩⟩
+    fun ⟨m, hm, h⟩ ↦ ⟨m, hm, ?_⟩⟩
+  rw [pow_right_comm u q m]
+  exact h.isNilpotent_pow_sub_one q
 
 /-- The inverse of a unit is quasi-unipotent if and only if the unit is quasi-unipotent. -/
 @[simp]
@@ -173,7 +175,10 @@ theorem isNilpotent_monodromy (u : Aˣ) : IsNilpotent (monodromy u) := by
 theorem monodromy_pow (u : Aˣ) (q : ℕ) : monodromy (u ^ q) = q • monodromy u := by
   by_cases hu : IsQuasiUnipotent u
   · obtain ⟨m, hm, h⟩ := hu
-    rw [monodromy_eq hm (pow_right_comm u q m ▸ isNilpotent_pow_sub_one h q), monodromy_eq hm h,
+    have hq : IsNilpotent ((((u ^ q) ^ m : Aˣ) : A) - 1) := by
+      rw [pow_right_comm u q m]
+      exact h.isNilpotent_pow_sub_one q
+    rw [monodromy_eq hm hq, monodromy_eq hm h,
       pow_right_comm, log_pow _ h, smul_comm]
   rcases eq_or_ne q 0 with rfl | hq
   · rw [pow_zero, monodromy_one, zero_smul]
@@ -257,14 +262,12 @@ theorem isOfFinOrder_finitePart {u : Aˣ} (hu : IsQuasiUnipotent u) :
   obtain ⟨m, hm, h⟩ := hu
   refine isOfFinOrder_iff_pow_eq_one.mpr ⟨m, Nat.pos_of_ne_zero hm, ?_⟩
   rw [finitePart, hc.inv_right.mul_pow, inv_pow, _root_.mul_inv_eq_one]
-  refine Units.ext ?_
-  rw [nilpotentExpUnit_pow, coe_nilpotentExpUnit, nsmul_monodromy hm h, exp_log h]
+  simp only [nilpotentExpUnit_pow, nsmul_monodromy hm h, nilpotentExpUnit_log _ h]
 
 /-- The part of finite order of a unipotent unit is `1`. -/
 theorem finitePart_eq_one {u : Aˣ} (h : IsNilpotent ((u : A) - 1)) : finitePart u = 1 := by
   rw [finitePart, _root_.mul_inv_eq_one]
-  refine Units.ext ?_
-  rw [coe_nilpotentExpUnit, monodromy_eq_log h, exp_log h]
+  simp only [monodromy_eq_log h, nilpotentExpUnit_log u h]
 
 /-- A unit is equal to its part of finite order if its monodromy operator is zero. -/
 theorem finitePart_eq_self_of_monodromy_eq_zero {u : Aˣ} (hu : monodromy u = 0) :
@@ -342,7 +345,7 @@ end Unique
 theorem finitePart_conj (u v : Aˣ) : finitePart (v * u * v⁻¹) = v * finitePart u * v⁻¹ := by
   rw [finitePart, finitePart, ← conj_nilpotentExpUnit v (isNilpotent_monodromy u)
     (isNilpotent_monodromy _) (monodromy_conj u v).symm]
-  group
+  rw [_root_.conj_inv, _root_.conj_mul]
 
 /-- The part of finite order of a power. -/
 @[simp]

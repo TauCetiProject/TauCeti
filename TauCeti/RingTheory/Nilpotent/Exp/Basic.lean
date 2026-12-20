@@ -316,7 +316,7 @@ theorem _root_.Units.conj_mul_exp_of_conj_eq_pow {v F : Aˣ} {x : A} (hx : IsNil
     (hF : F * x * (F⁻¹ : Aˣ) = q • x) :
     F * (v * nilpotentExpUnit hx) * F⁻¹ = (v * nilpotentExpUnit hx) ^ q := by
   rw [(commute_nilpotentExpUnit hx hc).mul_pow, ← F.conj_nilpotentExpUnit_eq_pow hx hF, ← h]
-  group
+  exact _root_.conj_mul.symm
 
 end TauCeti
 
