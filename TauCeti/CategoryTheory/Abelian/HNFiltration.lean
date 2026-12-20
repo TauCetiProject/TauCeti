@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Subobject.Lattice
 import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
-import TauCeti.CategoryTheory.Subobject.Cokernel
 
 /-!
 # Harder–Narasimhan filtrations in abelian categories
@@ -40,7 +39,8 @@ Harder–Narasimhan filtrations have one factor.
 * `CategoryTheory.Abelian.HNFiltration.factor`: the factor `Eᵢ₊₁ / Eᵢ`.
 * `CategoryTheory.Abelian.HasHNProperty P φ`: every object has a Harder–Narasimhan filtration.
 * `CategoryTheory.ObjectProperty.NotIsZero`, `CategoryTheory.ObjectProperty.HomVanishing`: the
-  hypotheses under which Harder–Narasimhan filtrations are unique.
+  hypotheses under which Harder–Narasimhan filtrations are unique. `NotIsZero` is
+  `¬ P.ContainsZero` (`CategoryTheory.ObjectProperty.notIsZero_iff_not_containsZero`).
 * `CategoryTheory.Abelian.HNFiltration.ofIsZero`, `CategoryTheory.Abelian.HNFiltration.single`:
   the filtration of a zero object, with no factors, and, when `P` is closed under isomorphisms, of
   an object of `P`, with one factor.
@@ -113,11 +113,18 @@ end Abelian
 namespace ObjectProperty
 
 /-- The class `P` of semistable objects has no zero object, as Bridgeland's semistable objects
-are nonzero. The factors of a Harder–Narasimhan filtration are then nonzero. This says
-`¬ P.ContainsZero`, stated as a class so that uniqueness of filtrations can be an instance. -/
+are nonzero. The factors of a Harder–Narasimhan filtration are then nonzero. This is
+`¬ P.ContainsZero` (`ObjectProperty.notIsZero_iff_not_containsZero`), stated as a class so that
+uniqueness of filtrations can be an instance. -/
 class NotIsZero (P : ObjectProperty C) : Prop where
   /-- Objects of `P` are nonzero. -/
   not_isZero ⦃X : C⦄ : P X → ¬ IsZero X
+
+omit [Abelian C] in
+/-- Objects of `P` are nonzero exactly when `P` contains no zero object. -/
+lemma notIsZero_iff_not_containsZero (P : ObjectProperty C) :
+    P.NotIsZero ↔ ¬ P.ContainsZero :=
+  ⟨fun hP ⟨_, hZ, hPZ⟩ => hP.not_isZero hPZ hZ, fun h => ⟨fun X hX hZ => h ⟨X, hZ, hX⟩⟩⟩
 
 /-- *Hom-vanishing* for a class `P` of semistable objects and a phase function `φ`: every morphism
 from an object of `P` to an object of `P` of smaller phase is zero. When objects of `P` are also
@@ -249,14 +256,6 @@ lemma ofIsZero_n (hE : IsZero E) : (ofIsZero (P := P) (φ := φ) hE).n = 0 := (r
 lemma ofIsZero_chain_succ (hE : IsZero E) (i : ℕ) :
     (ofIsZero (P := P) (φ := φ) hE).chain (i + 1) = ⊤ := (rfl)
 
-/-- When `P` is closed under isomorphisms, a quotient `T / B` of subobjects of `E` with `B = ⊥` and
-`T = ⊤` lies in `P` exactly when `E` does. -/
-private lemma prop_cokernel_ofLE_iff [P.IsClosedUnderIsomorphisms] {B T : Subobject E}
-    (hB : B = ⊥) (hT : T = ⊤) (h : B ≤ T) : P (cokernel (Subobject.ofLE B T h)) ↔ P E :=
-  P.prop_iff_of_iso (Subobject.cokernelOfLEIsoOfEq
-    (hB.trans SubquotientPresentation.refl_B.symm) (hT.trans SubquotientPresentation.refl_Z.symm) _
-    (SubquotientPresentation.refl E).le ≪≫ (SubquotientPresentation.refl E).iso)
-
 /-- The Harder–Narasimhan filtration `0 ≤ E` of an object `E` of `P`, with one factor. -/
 noncomputable def single [P.IsClosedUnderIsomorphisms] (hE : P E) : HNFiltration P φ E where
   n := 1
@@ -269,7 +268,7 @@ noncomputable def single [P.IsClosedUnderIsomorphisms] (hE : P E) : HNFiltration
   chain_eq_top i hi := by simp [show i ≠ 0 by omega]
   isSemistable_factor i hi := by
     obtain rfl : i = 0 := by omega
-    exact (prop_cokernel_ofLE_iff (by simp) (by simp) _).2 hE
+    exact (P.prop_iff_of_iso (Subobject.cokernelOfLEIsoOfEqBotTop (by simp) (by simp) _)).2 hE
   phase_factor_lt _ _ _ hj := by omega
 
 /-- The filtration of an object of `P` has one factor. -/
@@ -286,8 +285,8 @@ Harder–Narasimhan filtration of `E` has exactly one factor exactly when `E` li
 theorem n_eq_one_iff [P.IsClosedUnderIsomorphisms] [Subsingleton (HNFiltration P φ E)]
     (F : HNFiltration P φ E) : F.n = 1 ↔ P E := by
   refine ⟨fun h => ?_, fun hE => by rw [Subsingleton.elim F (single hE), single_n]⟩
-  exact (prop_cokernel_ofLE_iff F.chain_zero (F.chain_eq_top 1 h.le) _).1
-    (F.isSemistable_factor 0 (by omega))
+  exact (P.prop_iff_of_iso (Subobject.cokernelOfLEIsoOfEqBotTop F.chain_zero
+    (F.chain_eq_top 1 h.le) _)).1 (F.isSemistable_factor 0 (by omega))
 
 end LT
 

@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Abelian.Subobject
 public import TauCeti.CategoryTheory.Subobject.Basic
 public import TauCeti.CategoryTheory.Subobject.Pullback
 import Mathlib.CategoryTheory.Abelian.Refinements
+import TauCeti.CategoryTheory.Subobject.Cokernel
 import TauCeti.CategoryTheory.Subobject.Image
 import TauCeti.CategoryTheory.Subobject.Limits
 
@@ -58,7 +59,9 @@ pages.
 * `TauCeti.SubquotientPresentation.trans`: the presentation inside `A` of an object presented
   inside `X`; `TauCeti.SubquotientPresentation.subquotient`: the presentation of the cokernel of a
   pair `I ≤ K` of subobjects of `X`.
-* `TauCeti.SubquotientPresentation.refl`: the identity presentation `(⊥, ⊤)`.
+* `TauCeti.SubquotientPresentation.refl`: the identity presentation `(⊥, ⊤)`; through it,
+  `CategoryTheory.Subobject.cokernelOfLEIsoOfEqBotTop` identifies the cokernel of `B ≤ T` with
+  `X` when `B = ⊥` and `T = ⊤`.
 * `TauCeti.SubquotientPresentation.mapIso`: transport along an isomorphism `X ≅ Y`.
 * `TauCeti.SubquotientPresentation.isoOfEq`: the isomorphism between two objects presented by the
   same subobjects.
@@ -1110,3 +1113,19 @@ end MapsTo
 end SubquotientPresentation
 
 end TauCeti
+
+namespace CategoryTheory.Subobject
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [Abelian C] {X : C} {B T : Subobject X}
+
+/-- The cokernel of `B ≤ T` for subobjects `B = ⊥` and `T = ⊤` of `X` is `X`, through the identity
+presentation `TauCeti.SubquotientPresentation.refl X`. -/
+noncomputable def cokernelOfLEIsoOfEqBotTop (hB : B = ⊥) (hT : T = ⊤) (h : B ≤ T) :
+    cokernel (ofLE B T h) ≅ X :=
+  cokernelOfLEIsoOfEq (hB.trans SubquotientPresentation.refl_B.symm)
+    (hT.trans SubquotientPresentation.refl_Z.symm) h (SubquotientPresentation.refl X).le ≪≫
+      (SubquotientPresentation.refl X).iso
+
+end CategoryTheory.Subobject
