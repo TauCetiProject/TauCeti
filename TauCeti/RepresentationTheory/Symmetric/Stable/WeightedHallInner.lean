@@ -27,19 +27,21 @@ it is positive definite when the weights are positive.
 Two weights give the scalar products of Macdonald's theory:
 
 * `TauCeti.SymmetricFunction.macdonaldHallInner F q t`, over a field `F` of characteristic zero,
-  for `c(r) = (1 - qʳ) / (1 - tʳ)`: when `t` is not a root of unity, the scalar product
-  `⟨p_λ, p_μ⟩_(q,t)` for which the Macdonald functions `P_λ(q, t)` are orthogonal (when `tʳ = 1` the
-  convention `x / 0 = 0` makes the weight `c(r)` zero instead). It is nondegenerate when neither `q`
-  nor `t` is a root of unity, it is the Hall inner product for `q = t` when `q` is not a root of
-  unity, and over a linearly ordered field it is positive definite when `|q| < 1` and `|t| < 1`.
+  for `c(r) = (1 - qʳ) / (1 - tʳ)` (when `tʳ = 1` the convention `x / 0 = 0` makes the weight
+  `c(r)` zero). For generic `q` and `t`, for instance over `ℚ(q, t)`, it is Macdonald's scalar
+  product `⟨p_λ, p_μ⟩_(q,t)`, for which the Macdonald functions `P_λ(q, t)` are orthogonal. It is
+  nondegenerate when neither `q` nor `t` is a root of unity, it is the Hall inner product for
+  `q = t` when `q` is not a root of unity, and over a linearly ordered field it is positive definite
+  when `|q| < 1` and `|t| < 1`.
 * `TauCeti.SymmetricFunction.jackHallInner R α` for the constant weight `c(r) = α`:
-  `⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)`, for which the Jack functions `P_λ^(α)` are orthogonal. It is
-  nondegenerate when `α` is a non-zero-divisor and positive definite for `α > 0`.
+  `⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)`. For generic `α`, for instance over `ℚ(α)`, the Jack
+  functions `P_λ^(α)` are orthogonal for it. It is nondegenerate when `α` is a non-zero-divisor and
+  positive definite for `α > 0`.
 
 In the `simp` normal form the power-sum products are written `of _ n (stablePsumPart R μ)`, and the
 values of the forms on them are given by
-`TauCeti.SymmetricFunction.weightedHallInner_of_of_stablePsumPart` in a single degree and by
-`TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across different degrees.
+`TauCeti.SymmetricFunction.weightedHallInner_of_stablePsumPart_of_stablePsumPart` in a single
+degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across different degrees.
 
 ## Main definitions
 
@@ -50,8 +52,8 @@ values of the forms on them are given by
 ## Main results
 
 * `TauCeti.SymmetricFunction.weightedHallInner_psumPartBasis`,
-  `TauCeti.SymmetricFunction.weightedHallInner_of_of_stablePsumPart`: the power sums are orthogonal,
-  with `⟨p_μ, p_μ⟩_c = z_μ ∏ᵢ c(μᵢ)`.
+  `TauCeti.SymmetricFunction.weightedHallInner_of_stablePsumPart_of_stablePsumPart`: the power
+  sums are orthogonal, with `⟨p_μ, p_μ⟩_c = z_μ ∏ᵢ c(μᵢ)`.
 * `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne`: symmetric functions of different
   degrees are orthogonal.
 * `TauCeti.SymmetricFunction.weightedHallInner_of_stablePsum_of_stablePsum`:
@@ -63,7 +65,7 @@ values of the forms on them are given by
   `TauCeti.SymmetricFunction.nondegenerate_weightedHallInner`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_weightedHallInner`: the form is symmetric,
   nondegenerate for non-zero-divisor weights, and positive definite for positive weights.
-* `TauCeti.SymmetricFunction.macdonaldHallInner_of_of_stablePsumPart`,
+* `TauCeti.SymmetricFunction.macdonaldHallInner_of_stablePsumPart_of_stablePsumPart`,
   `TauCeti.SymmetricFunction.macdonaldHallInner_of_of_of_ne`:
   `⟨p_λ, p_μ⟩_(q,t) = δ_(λμ) z_λ ∏ᵢ (1 - q^λᵢ) / (1 - t^λᵢ)`, and different degrees are orthogonal.
 * `TauCeti.SymmetricFunction.macdonaldHallInner_eq_hallInner`: `⟨·, ·⟩_(q,q)` is the Hall inner
@@ -73,7 +75,7 @@ values of the forms on them are given by
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_macdonaldHallInner`: the `(q, t)`-scalar product
   is symmetric, nondegenerate when neither `q` nor `t` is a root of unity, and positive definite
   for `|q| < 1` and `|t| < 1`.
-* `TauCeti.SymmetricFunction.jackHallInner_of_of_stablePsumPart`,
+* `TauCeti.SymmetricFunction.jackHallInner_of_stablePsumPart_of_stablePsumPart`,
   `TauCeti.SymmetricFunction.jackHallInner_of_of_of_ne`,
   `TauCeti.SymmetricFunction.jackHallInner_one`: `⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)`, different
   degrees are orthogonal, and the value `α = 1` is the Hall inner product.
@@ -138,7 +140,7 @@ theorem weightedHallInner_psumPartBasis_right (c : ℕ → R) (x : SymmetricFunc
 /-- **The power-sum basis is orthogonal for the weighted form**:
 `⟨p_μ, p_ν⟩_c = δ_(μν) z_μ ∏ᵢ c(μᵢ)`. It is not a `simp` lemma, since
 `TauCeti.SymmetricFunction.psumPartBasis_apply` rewrites its left side; the `simp` form is
-`TauCeti.SymmetricFunction.weightedHallInner_of_of_stablePsumPart`. -/
+`TauCeti.SymmetricFunction.weightedHallInner_of_stablePsumPart_of_stablePsumPart`. -/
 theorem weightedHallInner_psumPartBasis (c : ℕ → R) (μ ν : Σ n : ℕ, n.Partition) :
     weightedHallInner R c (psumPartBasis R μ) (psumPartBasis R ν) =
       if μ = ν then (zPart μ.2 : R) * (μ.2.parts.map c).prod else 0 :=
@@ -147,7 +149,7 @@ theorem weightedHallInner_psumPartBasis (c : ℕ → R) (μ ν : Σ n : ℕ, n.P
 /-- **The power sums of degree `n` are orthogonal for the weighted form**:
 `⟨p_μ, p_ν⟩_c = δ_(μν) z_μ ∏ᵢ c(μᵢ)` for partitions `μ` and `ν` of `n`. -/
 @[simp]
-theorem weightedHallInner_of_of_stablePsumPart (c : ℕ → R) (μ ν : n.Partition) :
+theorem weightedHallInner_of_stablePsumPart_of_stablePsumPart (c : ℕ → R) (μ ν : n.Partition) :
     weightedHallInner R c (of _ n (stablePsumPart R μ)) (of _ n (stablePsumPart R ν)) =
       if μ = ν then (zPart μ : R) * (μ.parts.map c).prod else 0 := by
   simpa using weightedHallInner_psumPartBasis c ⟨n, μ⟩ ⟨n, ν⟩
@@ -196,9 +198,9 @@ theorem weightedHallInner_of_stablePsum_of_stablePsum (c : ℕ → R) {m : ℕ} 
       if m = n then (n : R) * c n else 0 := by
   split_ifs with h
   · subst h
-    rw [← stablePsumPart_indiscrete R hm, weightedHallInner_of_of_stablePsumPart, ite_eq_left rfl,
-      zPart_indiscrete hm, Nat.Partition.indiscrete_parts hm, Multiset.map_singleton,
-      Multiset.prod_singleton]
+    rw [← stablePsumPart_indiscrete R hm, weightedHallInner_of_stablePsumPart_of_stablePsumPart,
+      ite_eq_left rfl, zPart_indiscrete hm, Nat.Partition.indiscrete_parts hm,
+      Multiset.map_singleton, Multiset.prod_singleton]
   · exact weightedHallInner_of_of_of_ne c h _ _
 
 /-- **The weighted form is nondegenerate when the weights are non-zero-divisors**: if `c(r)` is a
@@ -234,9 +236,11 @@ section Jack
 variable (R : Type*) [CommRing R] [Algebra ℚ R] {n : ℕ}
 
 /-- **The `α`-scalar product**: the bilinear form on `Λ_R` with
-`⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)` (`TauCeti.SymmetricFunction.jackHallInner_of_of_stablePsumPart`),
-for which the Jack functions `P_λ^(α)` are orthogonal. It is the weighted Hall inner product for the
-constant weight `α`. -/
+`⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)`
+(`TauCeti.SymmetricFunction.jackHallInner_of_stablePsumPart_of_stablePsumPart`). It is the weighted
+Hall inner product for the constant weight `α`. For generic `α`, for instance over `ℚ(α)`, it is
+Macdonald's `α`-scalar product (Chapter VI, (10.1)), for which the Jack functions `P_λ^(α)` are
+orthogonal. -/
 noncomputable def jackHallInner (α : R) : LinearMap.BilinForm R (SymmetricFunction R) :=
   weightedHallInner R fun _ => α
 
@@ -249,7 +253,7 @@ variable {R}
 /-- **The power sums are orthogonal for the `α`-scalar product**:
 `⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)`, where `ℓ(λ)` is the number of parts of `λ`. -/
 @[simp]
-theorem jackHallInner_of_of_stablePsumPart (α : R) (μ ν : n.Partition) :
+theorem jackHallInner_of_stablePsumPart_of_stablePsumPart (α : R) (μ ν : n.Partition) :
     jackHallInner R α (of _ n (stablePsumPart R μ)) (of _ n (stablePsumPart R ν)) =
       if μ = ν then (zPart μ : R) * α ^ μ.parts.card else 0 := by
   simp [jackHallInner_def]
@@ -290,10 +294,11 @@ variable (F : Type*) [Field F] [CharZero F] {n : ℕ}
 
 /-- **The `(q, t)`-scalar product**: the bilinear form on `Λ_F` with
 `⟨p_λ, p_μ⟩_(q,t) = δ_(λμ) z_λ ∏ᵢ (1 - q^λᵢ) / (1 - t^λᵢ)`
-(`TauCeti.SymmetricFunction.macdonaldHallInner_of_of_stablePsumPart`). It is the weighted Hall
-inner product for the weight `c(r) = (1 - qʳ) / (1 - tʳ)`. When `t` is not a root of unity it is the
-scalar product for which the Macdonald functions `P_λ(q, t)` are orthogonal; when `tʳ = 1`, the
-convention `x / 0 = 0` makes the weight `c(r)` zero instead. -/
+(`TauCeti.SymmetricFunction.macdonaldHallInner_of_stablePsumPart_of_stablePsumPart`). It is the
+weighted Hall inner product for the weight `c(r) = (1 - qʳ) / (1 - tʳ)`; when `tʳ = 1`, the
+convention `x / 0 = 0` makes the weight `c(r)` zero. For generic `q` and `t`, for instance over
+`ℚ(q, t)`, it is Macdonald's scalar product (Chapter VI, (1.4)), for which the Macdonald functions
+`P_λ(q, t)` are orthogonal. -/
 noncomputable def macdonaldHallInner (q t : F) : LinearMap.BilinForm F (SymmetricFunction F) :=
   weightedHallInner F fun r => (1 - q ^ r) / (1 - t ^ r)
 
@@ -308,11 +313,11 @@ variable {F}
 /-- **The power sums are orthogonal for the `(q, t)`-scalar product**:
 `⟨p_λ, p_μ⟩_(q,t) = δ_(λμ) z_λ ∏ᵢ (1 - q^λᵢ) / (1 - t^λᵢ)`. -/
 @[simp]
-theorem macdonaldHallInner_of_of_stablePsumPart (q t : F) (μ ν : n.Partition) :
+theorem macdonaldHallInner_of_stablePsumPart_of_stablePsumPart (q t : F) (μ ν : n.Partition) :
     macdonaldHallInner F q t (of _ n (stablePsumPart F μ)) (of _ n (stablePsumPart F ν)) =
       if μ = ν then (zPart μ : F) * (μ.parts.map fun r => (1 - q ^ r) / (1 - t ^ r)).prod
       else 0 :=
-  weightedHallInner_of_of_stablePsumPart _ μ ν
+  weightedHallInner_of_stablePsumPart_of_stablePsumPart _ μ ν
 
 /-- **Symmetric functions of different degrees are orthogonal for the `(q, t)`-scalar product.** -/
 @[simp]
