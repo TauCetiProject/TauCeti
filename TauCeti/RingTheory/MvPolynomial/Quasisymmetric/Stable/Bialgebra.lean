@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.Hom
+public import Mathlib.RingTheory.Bialgebra.Convolution
+public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
+public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Order.Sum.Fin
 import TauCeti.RingTheory.MvPolynomial.Basic
 
@@ -32,6 +35,15 @@ On the fundamental quasisymmetric functions, `Δ F_α = ∑ F_β ⊗ F_γ` over 
 concatenation `β · γ` or near-concatenation `β ⊙ γ` is `α`. There is one such pair for each
 `j = 0, …, n`, obtained by cutting `α` at `j`.
 
+The comultiplication preserves degree, and every quasisymmetric function of degree `0` is a scalar:
+`QSym_R` is a connected graded bialgebra for its grading by the summands
+`DirectSum.summand R (fun n => TauCeti.stableQuasisymmetricSubmodule R n)`.
+
+Because `Δ` splits the alphabet, the convolution product of the evaluations at two families `a` and
+`b` is the evaluation at the concatenated family `(a, b)`, and the specialization to `d + e`
+variables is the convolution product of the specializations to the first `d` and to the last `e`
+variables.
+
 For symmetric functions the order of the two segments is irrelevant and `Δ` is the comultiplication
 of `Λ_R`: over a commutative ring the inclusion `ι : Λ_R → QSym_R` is a morphism of bialgebras.
 
@@ -54,6 +66,13 @@ of `Λ_R`: over a commutative ring the inclusion `ι : Λ_R → QSym_R` is a mor
 * `TauCeti.QuasisymmetricFunction.coeff_splitSpecialization`,
   `TauCeti.QuasisymmetricFunction.ext_splitSpecialization`: the coefficients of the split
   specializations, which determine an element of `QSym_R ⊗ QSym_R`.
+* `TauCeti.QuasisymmetricFunction.toConv_eval_elim0`,
+  `TauCeti.QuasisymmetricFunction.toConv_eval_mul_toConv_eval`,
+  `TauCeti.QuasisymmetricFunction.toConv_specialization_add`: evaluations and specializations under
+  the convolution product.
+* `TauCeti.QuasisymmetricFunction.isHomogeneous_comul`,
+  `TauCeti.QuasisymmetricFunction.algebraMap_summand_zero_surjective`: `QSym_R` is a connected
+  graded bialgebra.
 * `TauCeti.SymmetricFunction.comul_toQuasisymmetricFunction`,
   `TauCeti.SymmetricFunction.counit_toQuasisymmetricFunction`: `ι` commutes with the
   comultiplications and the counits.
@@ -68,7 +87,11 @@ of `Λ_R`: over a commutative ring the inclusion `ι : Λ_R → QSym_R` is a mor
   `QSym` and the coproduct of `M_α`, and Proposition 5.2.15 for the coproduct of `F_α`.
 
 The statements follow those for the symmetric functions in
-`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra`.
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra` and, for the grading,
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GradedBialgebra`. The statements and proofs on
+evaluations and convolution follow `TauCeti.SymmetricFunction.toConv_eval_elim0`,
+`TauCeti.SymmetricFunction.toConv_eval_mul_toConv_eval` and
+`TauCeti.SymmetricFunction.toConv_specialization_add`.
 -/
 
 public section
@@ -301,6 +324,47 @@ noncomputable instance instBialgebra : Bialgebra R (QuasisymmetricFunction R) :=
     (fun {x y} => ext_splitSpecialization fun d => by
       simp only [splitSpecialization_comul, map_mul])
 
+/-! ### Evaluations and convolution -/
+
+section Convolution
+
+variable {A : Type*} [CommSemiring A] [Algebra R A]
+
+/-- **The evaluation at the empty family is the identity of the convolution monoid**: it is the
+counit. -/
+@[simp]
+theorem toConv_eval_elim0 : WithConv.toConv (eval R (Fin.elim0 : Fin 0 → A)) = 1 :=
+  WithConv.ext <| AlgHom.ext fun x => by
+    rw [WithConv.ofConv_toConv, eval_apply, ← C_counit, aeval_C, AlgHom.convOne_apply]
+
+/-- **The convolution of two evaluations is the evaluation at the concatenated family**:
+`eval_a ∗ eval_b = eval_(a, b)`, since the comultiplication splits the alphabet. -/
+theorem toConv_eval_mul_toConv_eval {d e : ℕ} (a : Fin d → A) (b : Fin e → A) :
+    WithConv.toConv (eval R a) * WithConv.toConv (eval R b) =
+      WithConv.toConv (eval R (Fin.append a b)) := by
+  refine WithConv.ext <| AlgHom.ext fun x => ?_
+  have hsplit : (aeval (Sum.elim a b)).comp (splitSpecialization R d e) =
+      Algebra.TensorProduct.lift (eval R a) (eval R b) fun _ _ => .all _ _ :=
+    Algebra.TensorProduct.ext' fun x y => by
+      simp [eval_apply, aeval_rename, Function.comp_def]
+  rw [AlgHom.convMul_apply, ← hsplit, AlgHom.comp_apply, splitSpecialization_comul,
+    WithConv.ofConv_toConv, eval_apply, aeval_rename, Fin.sumElim_comp_finSumFinEquiv_symm]
+
+variable (R) in
+/-- **The specializations split along the alphabet**: the specialization to `d + e` variables is the
+convolution product of the specializations to the first `d` and to the last `e` variables. -/
+theorem toConv_specialization_add (d e : ℕ) :
+    WithConv.toConv (specialization R (d + e)) =
+      WithConv.toConv ((rename (Fin.castAdd e)).comp (specialization R d)) *
+        WithConv.toConv ((rename (Fin.natAdd d)).comp (specialization R e)) := by
+  rw [rename_comp_specialization, rename_comp_specialization, toConv_eval_mul_toConv_eval]
+  congr 1
+  refine AlgHom.ext fun x => ?_
+  rw [eval_apply, Function.comp_def, Function.comp_def, Fin.append_castAdd_natAdd,
+    aeval_X_left_apply]
+
+end Convolution
+
 /-! ### The coproduct of the fundamental quasisymmetric functions -/
 
 /-- The coproduct of `M_α` as a sum over the boundaries `j` of `α`, at which `α` is cut into a
@@ -366,6 +430,57 @@ theorem comul_of_stableFundamentalQuasisymmetric (α : Composition n) :
     (by simp)]
   -- The terms with a fixed cut `j` add up to `F_β ⊗ F_γ`.
   exact sum_congr rfl fun j _ => sum_tmul_of_stableMonomialQuasisymmetric α _ j rfl
+
+/-! ### The grading -/
+
+open _root_.DirectSum
+
+variable (R) in
+/-- **The comultiplication of the quasisymmetric functions preserves degree**: it sends `QSymⁿ` to
+the sum of the `QSymⁱ ⊗ QSymʲ` with `i + j = n`. -/
+theorem isHomogeneous_comul :
+    LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := QuasisymmetricFunction R))
+      (summand R fun n => stableQuasisymmetricSubmodule R n)
+      ((InternalGrading.ofDecomposition
+          (summand R fun n => stableQuasisymmetricSubmodule R n)).tensorProduct
+        (InternalGrading.ofDecomposition
+          (summand R fun n => stableQuasisymmetricSubmodule R n))).piece 0 := by
+  refine LinearMap.isHomogeneous_def.mpr fun n x hx => ?_
+  rw [add_zero]
+  rw [summand_def, ← Submodule.map_top, ← (stableMonomialQuasisymmetricBasis R n).span_eq,
+    Submodule.map_span] at hx
+  refine (Submodule.span_le (p := Submodule.comap (Coalgebra.comul (R := R)) _)).mpr ?_ hx
+  rintro _ ⟨_, ⟨α, rfl⟩, rfl⟩
+  rw [SetLike.mem_coe, Submodule.mem_comap, stableMonomialQuasisymmetricBasis_apply, lof_eq_of,
+    comul_of_stableMonomialQuasisymmetric]
+  refine sum_mem fun i _ => ?_
+  -- The cut of `α` after `i` parts has sizes `sizeUpTo i` and `n - sizeUpTo i`.
+  have h := InternalGrading.tmul_mem_tensorProduct_ofDecomposition
+    (summand R fun n => stableQuasisymmetricSubmodule R n)
+    (summand R fun n => stableQuasisymmetricSubmodule R n)
+    (of_mem_summand (R := R) (M := fun n => stableQuasisymmetricSubmodule R n) _
+      (stableMonomialQuasisymmetric R (α.take i)))
+    (of_mem_summand (R := R) (M := fun n => stableQuasisymmetricSubmodule R n) _
+      (stableMonomialQuasisymmetric R (α.drop i)))
+  rwa [Nat.add_sub_cancel' (α.sizeUpTo_le i)] at h
+
+variable (R) in
+/-- **The quasisymmetric functions are connected**: every quasisymmetric function of degree `0` is
+a scalar. -/
+theorem algebraMap_summand_zero_surjective :
+    Function.Surjective
+      (algebraMap R (summand R (fun n => stableQuasisymmetricSubmodule R n) 0)) := by
+  rintro ⟨x, hx⟩
+  obtain ⟨f, rfl⟩ := mem_summand.mp hx
+  -- In degree `0` every monomial quasisymmetric function is `1`.
+  have h : (DirectSum.of _ 0 f : QuasisymmetricFunction R) =
+      algebraMap R _ (∑ α, (stableMonomialQuasisymmetricBasis R 0).repr f α) := by
+    conv_lhs => rw [← (stableMonomialQuasisymmetricBasis R 0).sum_repr f]
+    rw [map_sum, map_sum]
+    refine Finset.sum_congr rfl fun α _ => ?_
+    rw [of_smul, stableMonomialQuasisymmetricBasis_apply, of_stableMonomialQuasisymmetric_zero,
+      Algebra.algebraMap_eq_smul_one]
+  exact ⟨_, Subtype.ext ((SetLike.GradeZero.coe_algebraMap _ _).trans h.symm)⟩
 
 end CommSemiring
 

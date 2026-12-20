@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # Evaluation of the characteristic matrix

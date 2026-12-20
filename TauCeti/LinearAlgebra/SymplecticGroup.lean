@@ -72,6 +72,8 @@ upper-left block is invertible, the symplectic defect modulo an ideal, the symme
   `TauCeti.Symplectic.coordSign a` of the coordinate `a`, `-1` on `inl i` and `1` on `inr i`.
 * `Matrix.sum_J_apply`: the row sums of `J` are its single nonzero entries.
 * `Matrix.sum_J_mul_J_eq_ite`: the columns of `J` are orthonormal, `Jᵀ * J = 1` read entrywise.
+* `Matrix.J_mulVec_apply_inl`, `Matrix.J_mulVec_apply_inr`: the entries of `J *ᵥ v`;
+  `Matrix.J_mulVec_single_inl`, `Matrix.J_mulVec_single_inr`: `J` on the standard basis vectors.
 * `Matrix.eq_J_conj_iff_mul_J_eq`: cancelling a conjugation by `J`.
 * `Matrix.J_mul_mul_J_mul_J`: sandwiching twice by `J` is the identity.
 * `Matrix.J_mul_transpose_single_mul_J`: the involution `X ↦ J Xᵀ J` sends the matrix unit
@@ -327,6 +329,28 @@ theorem mem_symplecticGroup_iff_forall_toBilin'_J {M : Matrix (l ⊕ l) (l ⊕ l
     rw [toBilin'_apply', mul_mul_apply, transpose_transpose]
   rw [SymplecticGroup.mem_iff, ← Matrix.ext_iff]
   simp only [h]
+
+/-! ### `J` on vectors -/
+
+/-- The `inl i` entry of `J *ᵥ v` is `-v (inr i)`. -/
+@[simp]
+theorem J_mulVec_apply_inl (v : l ⊕ l → R) (i : l) : (J l R *ᵥ v) (Sum.inl i) = -v (Sum.inr i) := by
+  simp [J, mulVec, dotProduct, Fintype.sum_sum_type, Matrix.neg_apply, Matrix.one_apply]
+
+/-- The `inr i` entry of `J *ᵥ v` is `v (inl i)`. -/
+@[simp]
+theorem J_mulVec_apply_inr (v : l ⊕ l → R) (i : l) : (J l R *ᵥ v) (Sum.inr i) = v (Sum.inl i) := by
+  simp [J, mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- `J` sends the basis vector `e_{inl i}` to `e_{inr i}`. -/
+theorem J_mulVec_single_inl (i : l) :
+    J l R *ᵥ Pi.single (Sum.inl i) 1 = Pi.single (Sum.inr i) 1 := by
+  ext (k | k) <;> simp [Pi.single_apply]
+
+/-- `J` sends the basis vector `e_{inr i}` to `-e_{inl i}`. -/
+theorem J_mulVec_single_inr (i : l) :
+    J l R *ᵥ Pi.single (Sum.inr i) 1 = -Pi.single (Sum.inl i) 1 := by
+  ext (k | k) <;> simp [Pi.single_apply]
 
 /-- **Cancelling a conjugation by `J`**: since `J` is a unit, `X` is the `J`-conjugate of `Y`
 exactly when `X * J = J * Y`. This is Mathlib's `Matrix.mul_inv_eq_iff_eq_mul_of_invertible` with

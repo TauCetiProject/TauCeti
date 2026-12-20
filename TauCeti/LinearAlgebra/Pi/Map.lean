@@ -21,7 +21,8 @@ A semilinear map `f : M →ₛₗ[σ] N` acts on function spaces by applying `f`
 For a family of linear maps `f i : M i → N i`, the coordinatewise map
 `LinearMap.piMap f : (∀ i, M i) → (∀ i, N i)` acts on each coordinate separately, so two such
 maps compose coordinatewise (`LinearMap.piMap_comp_piMap`), and their composite vanishes when it
-vanishes at every coordinate (`LinearMap.piMap_comp_piMap_eq_zero`). Its kernel and
+vanishes at every coordinate (`LinearMap.piMap_comp_piMap_eq_zero`), and the powers of a
+coordinatewise endomorphism are coordinatewise (`LinearMap.piMap_pow`). Its kernel and
 its range are therefore the products of the kernels and of the ranges of the `f i`
 (`LinearMap.ker_piMap`, `LinearMap.range_piMap`), and it maps a product of submodules onto the
 product of their images (`LinearMap.piMap_map_pi`). This gives the kernel splitting
@@ -225,6 +226,14 @@ theorem completeOrthogonalIdempotents_single_comp_proj [Fintype ι] [DecidableEq
 theorem commute_single_comp_proj_piMap [DecidableEq ι] (f : ∀ i, Module.End R (M i)) (i : ι) :
     Commute (single R M i ∘ₗ proj i : Module.End R (∀ i, M i)) (piMap f) :=
   ((piMap_comp_single_comp_proj f i).trans (comp_assoc _ _ _).symm).symm
+
+/-- The powers of a coordinatewise endomorphism are coordinatewise. -/
+theorem piMap_pow (f : ∀ i, Module.End R (M i)) (n : ℕ) : piMap f ^ n = piMap fun i ↦ f i ^ n := by
+  induction n with
+  | zero => exact LinearMap.ext fun x ↦ funext fun i ↦ by simp [Module.End.one_eq_id]
+  | succ n ih =>
+    rw [pow_succ, ih]
+    exact LinearMap.ext fun x ↦ funext fun i ↦ by simp [pow_succ]
 
 /-! ### Augmented coordinatewise maps -/
 

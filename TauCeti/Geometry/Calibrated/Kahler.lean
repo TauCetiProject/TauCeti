@@ -113,9 +113,7 @@ theorem volumeForm_kahlerTwoForm_eq_riemannianVolumeForm {r : ℕ}
   funext x
   let _ : FiniteDimensional ℝ (TangentSpace I x) :=
     VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
-  have hJx (u w : TangentSpace I x) :
-      ⟪J.almostComplexStructureAt x u, J.almostComplexStructureAt x w⟫ = ⟪u, w⟫ := by
-    simpa only [almostComplexStructureAt_apply] using hJ x u w
+  have hJx := inner_almostComplexStructureAt_almostComplexStructureAt hJ x
   have hdim : finrank ℝ (TangentSpace I x) = 2 * r := (finrank_tangentSpace x).trans hr
   obtain ⟨b, hb, hcal⟩ :=
     AlmostComplexStructure.exists_basis_orientation_eq_and_isCalibratedFrame_kahlerPowerForm
@@ -139,9 +137,7 @@ theorem isCalibration_volumeForm_kahlerTwoForm (hω : (J.kahlerTwoForm hJ).IsClo
       (SmoothForm.isClosed_def _).1 (SmoothTwoForm.isClosed_volumeForm hω r), fun x v hv ↦ ?_⟩
   let _ : FiniteDimensional ℝ (TangentSpace I x) :=
     VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
-  have hJx (u w : TangentSpace I x) :
-      ⟪J.almostComplexStructureAt x u, J.almostComplexStructureAt x w⟫ = ⟪u, w⟫ := by
-    simpa only [almostComplexStructureAt_apply] using hJ x u w
+  have hJx := inner_almostComplexStructureAt_almostComplexStructureAt hJ x
   have hvo : Orthonormal ℝ v := orthonormal_iff_ite.2 fun i i' ↦ by
     rw [← hv i i', ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner,
       Bundle.RiemannianMetric.inner_riemannianBundle]
@@ -257,10 +253,10 @@ theorem immersionVolume_le_of_isPseudoholomorphic (hω : (J.kahlerTwoForm hJ).Is
         integralTopForm o' (mpullback I'' I f' η)) :
     immersionVolume
         (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E))
-        f hf hinj (j.orientation hr) ≤
+        f (hf.of_le (by simp)) hinj (j.orientation hr) ≤
       immersionVolume
         (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E))
-        f' hf' hinj' o' :=
+        f' (hf'.of_le (by simp)) hinj' o' :=
   immersionVolume_le_of_isCalibratedImmersion _ _
     (isCalibration_volumeForm_kahlerTwoForm hJ hω r) f hf hinj _
     (isCalibratedImmersion_volumeForm_kahlerTwoForm hJ hr hf hinj hfj) f' hf' hinj' o' hhom
@@ -280,10 +276,10 @@ theorem immersionVolume_eq_iff_of_isPseudoholomorphic (hω : (J.kahlerTwoForm hJ
         integralTopForm o' (mpullback I'' I f' η)) :
     immersionVolume
         (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E))
-        f hf hinj (j.orientation hr) =
+        f (hf.of_le (by simp)) hinj (j.orientation hr) =
       immersionVolume
         (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E))
-        f' hf' hinj' o' ↔
+        f' (hf'.of_le (by simp)) hinj' o' ↔
       IsCalibratedImmersion
         (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E))
         (SmoothTwoForm.volumeForm (J.kahlerTwoForm hJ) r).val f' hf' hinj' o' :=
@@ -383,7 +379,7 @@ theorem immersionVolume_le_of_isKahlerMetric (hg : IsKahlerMetric g) {f : N → 
         integralTopForm (complexManifoldOrientation F N) (mpullback 𝓘(ℝ, F) 𝓘(ℝ, E) f η) =
           integralTopForm o' (mpullback I'' 𝓘(ℝ, E) f' η)) :
     immersionVolume g f hhol.contMDiff_real hinj (complexManifoldOrientation F N) ≤
-      immersionVolume g f' hf' hinj' o' :=
+      immersionVolume g f' (hf'.of_le (by simp)) hinj' o' :=
   immersionVolume_le_of_isCalibratedImmersion _ _
     (hg.isCalibration_volumeForm_fundamentalForm _) f hhol.contMDiff_real hinj _
     (isCalibratedImmersion_volumeForm_fundamentalForm hg.inner_I_smul hhol hinj)
@@ -407,7 +403,7 @@ theorem immersionVolume_eq_iff_of_isKahlerMetric (hg : IsKahlerMetric g) {f : N 
         integralTopForm (complexManifoldOrientation F N) (mpullback 𝓘(ℝ, F) 𝓘(ℝ, E) f η) =
           integralTopForm o' (mpullback I'' 𝓘(ℝ, E) f' η)) :
     immersionVolume g f hhol.contMDiff_real hinj (complexManifoldOrientation F N) =
-        immersionVolume g f' hf' hinj' o' ↔
+        immersionVolume g f' (hf'.of_le (by simp)) hinj' o' ↔
       IsCalibratedImmersion g
         (SmoothTwoForm.volumeForm (g.fundamentalForm hg.inner_I_smul) (finrank ℂ F)).val
         f' hf' hinj' o' :=

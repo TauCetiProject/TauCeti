@@ -489,6 +489,16 @@ theorem tensor_frobenius_tmul (M N : FrobeniusModuleCat σ) (m : M.carrier) (n :
     (congrArg (M.linearization.hom ⊗ₘ N.linearization.hom)
       (ModuleCat.extendScalars_δ_tmul σ M.carrier N.carrier m n))
 
+/-- A linear map out of a tensor product commutes with Frobenius if it does on pure tensors. -/
+theorem map_tensor_frobenius {M N P : FrobeniusModuleCat σ}
+    (f : (M ⊗ N).carrier ⟶ P.carrier)
+    (h : ∀ (m : M.carrier) (n : N.carrier),
+      f ((M ⊗ N).frobenius (m ⊗ₜ n)) = P.frobenius (f (m ⊗ₜ n))) :
+    ∀ x, f ((M ⊗ N).frobenius x) = P.frobenius (f x) := by
+  have heq : f.hom.comp (M ⊗ N).frobenius = P.frobenius.comp f.hom :=
+    TensorProduct.ext' h
+  exact LinearMap.congr_fun heq
+
 /-- The Frobenius of a tensor product is the semilinear tensor product `F ⊗ F` of the Frobenii. -/
 theorem tensor_frobenius (M N : FrobeniusModuleCat σ) :
     (M ⊗ N).frobenius = TensorProduct.map M.frobenius N.frobenius :=
@@ -540,3 +550,51 @@ end Monoidal
 end FrobeniusModuleCat
 
 end TauCeti
+
+namespace TauCeti.FrobeniusModuleCat
+
+section Carriers
+
+/-! The carrier of a tensor product of difference modules is the tensor product of the carriers
+only after unfolding the monoidal structure. The following lemmas state the tensor operator and
+tensor products of horizontal maps on `M.carrier ⊗[S] N.carrier`, so that later proofs can
+rewrite with ordinary tensor product lemmas. -/
+
+variable {S : Type u} [CommRing S] {ρ : S →+* S}
+
+instance instModuleFiniteTensorUnit : Module.Finite S (𝟙_ (FrobeniusModuleCat ρ)).carrier :=
+  inferInstanceAs (Module.Finite S S)
+
+instance instModuleProjectiveTensorUnit : Module.Projective S (𝟙_ (FrobeniusModuleCat ρ)).carrier :=
+  inferInstanceAs (Module.Projective S S)
+
+/-- The operator of a tensor product, applied on the tensor product of the carriers. -/
+theorem tensor_frobenius_apply_map (M N : FrobeniusModuleCat ρ)
+    (x : M.carrier ⊗[S] N.carrier) :
+    (M ⊗ N).frobenius x = TensorProduct.map M.frobenius N.frobenius x :=
+  DFunLike.congr_fun (tensor_frobenius M N) x
+
+/-- A tensor product of horizontal maps, applied on the tensor product of the carriers. -/
+theorem tensorHom_hom_f_apply_map {M M' N N' : FrobeniusModuleCat ρ} (f : M ⟶ M')
+    (g : N ⟶ N') (x : M.carrier ⊗[S] N.carrier) :
+    (f ⊗ₘ g).hom.f x = TensorProduct.map f.hom.f.hom g.hom.f.hom x := by
+  rw [tensorHom_hom_f]
+  exact LinearMap.congr_fun (ModuleCat.hom_tensorHom f.hom.f g.hom.f) x
+
+/-- A composite of horizontal maps out of a tensor product, applied on the tensor product of the
+carriers. -/
+theorem tensor_comp_hom_f_apply {M N P Q : FrobeniusModuleCat ρ} (φ : M ⊗ N ⟶ P)
+    (ψ : P ⟶ Q) (x : M.carrier ⊗[S] N.carrier) :
+    (φ ≫ ψ).hom.f x = ψ.hom.f (φ.hom.f x) := by
+  rw [comp_hom_f]
+  exact ModuleCat.comp_apply φ.hom.f ψ.hom.f x
+
+/-- Horizontal maps out of a tensor product agree if they agree on pure tensors. -/
+theorem tensor_hom_ext {M N P : FrobeniusModuleCat ρ} {φ ψ : M ⊗ N ⟶ P}
+    (hφψ : ∀ (m : M.carrier) (n : N.carrier), φ.hom.f (m ⊗ₜ n) = ψ.hom.f (m ⊗ₜ n)) :
+    φ = ψ :=
+  hom_ext (ModuleCat.MonoidalCategory.tensor_ext hφψ)
+
+end Carriers
+
+end TauCeti.FrobeniusModuleCat

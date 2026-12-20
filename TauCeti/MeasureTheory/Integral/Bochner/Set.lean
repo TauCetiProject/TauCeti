@@ -51,6 +51,9 @@ their `L¹` distance.
 
 * `TauCeti.continuous_integral_of_compact_support`: the parametric integral of a jointly
   continuous integrand which vanishes unless `r ∈ K`, for compact `K`, is continuous.
+* `TauCeti.continuousOn_setIntegral_of_isCompact_of_subset`: if an integrand is jointly
+  continuous on a parameter set times a measurable compact `K`, integrating over any
+  fixed subset of `K` is continuous on the parameter set.
 * `TauCeti.continuous_integral_mul_circle`: the integral `x ↦ ∫ f(y) k(x, y) dμ(y)` of a function
   `f` against a jointly continuous `Circle`-valued kernel `k` is continuous.
 * `TauCeti.integrable_indicator_Ico_one`: the indicator function of `[a, b)` is integrable.
@@ -132,6 +135,31 @@ theorem continuous_integral_of_compact_support {X Y E : Type*} [TopologicalSpace
     Continuous fun s => ∫ r, F s r ∂μ :=
   continuousOn_univ.mp <| continuousOn_integral_of_compact_support hK hFc.continuousOn
     fun s r _ hr => by_contra fun h => hr (hF s r h)
+
+/-- A parametric set integral over `S ⊆ K` is continuous when `K` is measurable and compact
+and the integrand is jointly continuous on the parameter set times `K`. -/
+theorem continuousOn_setIntegral_of_isCompact_of_subset {P N F : Type*}
+    [TopologicalSpace P] [TopologicalSpace N] [MeasurableSpace N] [OpensMeasurableSpace N]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure N} [IsFiniteMeasureOnCompacts μ] {A : Set P} {S K : Set N}
+    {f : P → N → F} (hK : IsCompact K) (hKm : MeasurableSet K) (hSK : S ⊆ K)
+    (hf : ContinuousOn (uncurry f) (A ×ˢ K)) :
+    ContinuousOn (fun t ↦ ∫ x in S, f t x ∂μ) A := by
+  have : CompactSpace K := isCompact_iff_compactSpace.mp hK
+  let ν : Measure K := (μ.restrict S).comap Subtype.val
+  have hν : ν univ = (μ.restrict S) K := by
+    rw [Measure.comap_apply _ Subtype.val_injective
+      (fun _ hs ↦ hKm.subtype_image hs) _ MeasurableSet.univ, image_univ, Subtype.range_coe]
+  have : IsFiniteMeasure ν := ⟨hν ▸ lt_of_le_of_lt (Measure.restrict_le_self _) hK.measure_lt_top⟩
+  have hmap : Continuous (fun p : P × K ↦ (p.1, p.2.val)) :=
+    continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)
+  have hcont : ContinuousOn (uncurry fun (t : P) (x : K) ↦ f t x) (A ×ˢ univ) :=
+    hf.comp hmap.continuousOn (fun p hp ↦ ⟨hp.1, p.2.property⟩)
+  refine (continuousOn_integral_of_compact_support (μ := ν) isCompact_univ hcont
+    (fun _ _ _ hx ↦ (hx (mem_univ _)).elim)).congr ?_
+  intro t _
+  simp only [ν, integral_subtype_comap hKm, Measure.restrict_restrict hKm,
+    inter_eq_right.mpr hSK]
 
 /-- Integrating a function against a jointly continuous kernel with values in the unit circle gives
 a continuous function: by dominated convergence if the function is integrable, and otherwise no

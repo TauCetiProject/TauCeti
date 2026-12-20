@@ -64,6 +64,8 @@ zero. Dominated convergence in `t` concludes. Applied to `g = ‖f - v‖`, with
 
 * `TauCeti.tendsto_lintegral_mul_comp_sub_smul_of_tendsto_setLAverage`: the weighted oscillation
   estimate.
+* `TauCeti.tendsto_lintegral_mul_eNorm_comp_sub_smul_sub`: its application to `g = ‖f - v‖ₑ` at a
+  Lebesgue point where the maximal function is finite.
 * `TauCeti.tendsto_convolution_dilation_of_tendsto_average_norm_sub`: convergence of the dilated
   convolutions at a Lebesgue point where the maximal function is finite.
 * `TauCeti.tendsto_convolution_dilation_of_memLp`: convergence at every Lebesgue point of an
@@ -167,6 +169,37 @@ theorem tendsto_lintegral_mul_comp_sub_smul_of_tendsto_setLAverage (hρ : Antito
         g x hε.ne')
     (by rw [lintegral_mul_const _ hAmeas]; exact ENNReal.mul_ne_top hAint hM) hlim
 
+/-- **Weighted oscillation at a Lebesgue point.** Let `ρ` be nonincreasing on `[0, ∞)` with
+`∫⁻ y, ρ ‖y‖ ∂μ < ∞`. If the maximal function `M f x` is finite and the mean oscillation
+`⨍_{B(x, r)} ‖f - v‖` tends to zero as `r → 0⁺`, then
+
+`∫⁻ y, ρ ‖y‖ * ‖f (x - ε • y) - v‖ₑ ∂μ → 0` as `ε → 0⁺`. -/
+theorem tendsto_lintegral_mul_eNorm_comp_sub_smul_sub {F : Type*} [NormedAddCommGroup F]
+    (hρ : AntitoneOn ρ (Ici 0)) (hmass : ∫⁻ y, ρ ‖y‖ ∂μ ≠ ∞) {f : E → F}
+    (hf : AEStronglyMeasurable f μ) {x : E} (hMf : maximalFunction μ f x ≠ ∞) {v : F}
+    (hv : Tendsto (fun r => ⨍ y in ball x r, ‖f y - v‖ ∂μ) (𝓝[>] 0) (𝓝 0)) :
+    Tendsto (fun ε : ℝ => ∫⁻ y, ρ ‖y‖ * ‖f (x - ε • y) - v‖ₑ ∂μ) (𝓝[>] 0) (𝓝 0) := by
+  set g : E → ℝ≥0∞ := fun z => ‖f z - v‖ₑ
+  have hg : AEMeasurable g μ := (hf.sub aestronglyMeasurable_const).eNorm
+  -- The oscillation `‖f - v‖` has maximal function at most `M f x + ‖v‖ₑ`.
+  have hMg : maximalFunction μ g x ≠ ∞ := by
+    have hgf : maximalFunction μ g x = maximalFunction μ (f + fun _ => -v) x := by
+      rw [← maximalFunction_enorm μ (f + fun _ => -v)]
+      simp only [g, Pi.add_apply, sub_eq_add_neg]
+    refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hMf, ?_⟩)
+      (hgf.trans_le (maximalFunction_add_le hf.eNorm x))
+    rw [maximalFunction_const]
+    exact eNorm_ne_top
+  -- Finiteness of `M f x` makes `f` integrable on the balls about `x`.
+  have hint (r : ℝ) : IntegrableOn (fun z => f z - v) (ball x r) μ :=
+    (integrableOn_ball_of_maximalFunction_ne_top hf measure_ball_lt_top.ne hMf).sub
+      (integrableOn_const measure_ball_lt_top.ne)
+  have hg0 : Tendsto (fun r => ⨍⁻ y in ball x r, g y ∂μ) (𝓝[>] 0) (𝓝 0) := by
+    have h := ENNReal.tendsto_ofReal hv
+    rw [ENNReal.ofReal_zero] at h
+    exact h.congr fun r => (setLAverage_enorm_eq_ofReal_setAverage_norm (hint r)).symm
+  exact tendsto_lintegral_mul_comp_sub_smul_of_tendsto_setLAverage hρ hmass hg hMg hg0
+
 variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedSpace ℝ V]
   [IsScalarTower ℝ 𝕜 V] [CompleteSpace V] {k : E → 𝕜} {f : E → V}
 
@@ -215,30 +248,12 @@ theorem tendsto_convolution_dilation_of_tendsto_average_norm_sub (hρ : Antitone
     (hv : Tendsto (fun r => ⨍ y in ball x r, ‖f y - v‖ ∂μ) (𝓝[>] 0) (𝓝 0)) :
     Tendsto (fun ε : ℝ => ((fun y => (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f) x)
       (𝓝[>] 0) (𝓝 ((∫ y, k y ∂μ) • v)) := by
-  set g : E → ℝ≥0∞ := fun z => ‖f z - v‖ₑ
-  have hg : AEMeasurable g μ := (hf.sub aestronglyMeasurable_const).eNorm
-  -- The oscillation `‖f - v‖` has maximal function at most `M f x + ‖v‖ₑ`.
-  have hMg : maximalFunction μ g x ≠ ∞ := by
-    have hgf : maximalFunction μ g x = maximalFunction μ (f + fun _ => -v) x := by
-      rw [← maximalFunction_enorm μ (f + fun _ => -v)]
-      simp only [g, Pi.add_apply, sub_eq_add_neg]
-    refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hMf, ?_⟩)
-      (hgf.trans_le (maximalFunction_add_le hf.eNorm x))
-    rw [maximalFunction_const]
-    exact eNorm_ne_top
-  -- Finiteness of `M f x` makes `f` integrable on the balls about `x`.
-  have hint (r : ℝ) : IntegrableOn (fun z => f z - v) (ball x r) μ :=
-    (integrableOn_ball_of_maximalFunction_ne_top hf measure_ball_lt_top.ne hMf).sub
-      (integrableOn_const measure_ball_lt_top.ne)
-  have hg0 : Tendsto (fun r => ⨍⁻ y in ball x r, g y ∂μ) (𝓝[>] 0) (𝓝 0) := by
-    have h := ENNReal.tendsto_ofReal hv
-    rw [ENNReal.ofReal_zero] at h
-    exact h.congr fun r => (setLAverage_enorm_eq_ofReal_setAverage_norm (hint r)).symm
-  have hlim := tendsto_lintegral_mul_comp_sub_smul_of_tendsto_setLAverage hρ hmass hg hMg hg0
+  have hlim := tendsto_lintegral_mul_eNorm_comp_sub_smul_sub hρ hmass hf hMf hv
   -- The kernel is integrable, being dominated by `ρ ‖·‖`.
   have hk_int : Integrable k μ :=
     ⟨hk_meas, hasFiniteIntegral_iff_eNorm.2 ((lintegral_mono_ae hk).trans_lt hmass.lt_top)⟩
-  have hlim' : Tendsto (fun ε : ℝ => (∫⁻ y, ρ ‖y‖ * g (x - ε • y) ∂μ).toReal) (𝓝[>] 0) (𝓝 0) := by
+  have hlim' : Tendsto (fun ε : ℝ => (∫⁻ y, ρ ‖y‖ * ‖f (x - ε • y) - v‖ₑ ∂μ).toReal) (𝓝[>] 0)
+      (𝓝 0) := by
     have h := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim
     rwa [ENNReal.toReal_zero] at h
   rw [tendsto_iff_norm_sub_tendsto_zero]

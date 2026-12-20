@@ -168,6 +168,26 @@ end FiberDegree
 
 section FieldPoint
 
+/-- At the identity point of a field spectrum, the fibre degree is the Euler degree of
+the line bundle on the fibre itself. No finiteness assumption on the fibre is needed. -/
+theorem relativePicardFiberDegree_mk_id_eq_eulerDegree {K : Type u} [Field K]
+    (g : Spec (.of K) ⟶ S) (a : LineBundleClass (pullback g f)) :
+    relativePicardFiberDegree f (T := Opposite.op (Over.mk g)) (𝟙 _) (QuotientGroup.mk a) =
+      letI : (pullback g f).Over (Spec (.of K)) := ⟨pullback.fst g f⟩
+      LineBundleClass.eulerDegree K a := by
+  rw [relativePicardFiberDegree_mk]
+  let γ : pullback (𝟙 (Spec (.of K)) ≫ g) f ⟶ pullback g f :=
+    fiberToBaseChange f (T := Over.mk g) (𝟙 _)
+  have : IsIso γ := by
+    dsimp only [γ]
+    rw [fiberToBaseChange_id]
+    infer_instance
+  let : (pullback g f).Over (Spec (.of K)) := ⟨pullback.fst g f⟩
+  let : (pullback (𝟙 (Spec (.of K)) ≫ g) f).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
+  have hγ : γ ≫ pullback.fst g f = pullback.fst (𝟙 (Spec (.of K)) ≫ g) f :=
+    (fiberToBaseChange_fst f (T := Over.mk g) (𝟙 _)).trans (Category.comp_id _)
+  exact LineBundleClass.eulerDegree_pullback_of_isIso (k := K) γ hγ a
+
 /-- **At a field-valued point, the fibre degree is the degree on the fibre.** For a point
 `g : Spec L ⟶ S` whose fibre `X_L = Spec L ×_S X` is quasi-compact and quasi-separated, the degree
 of a line-bundle class on `X_L` on the fibre over any point `Spec Ω ⟶ Spec L` is its
