@@ -38,10 +38,14 @@ open scoped ENNReal ComplexConjugate Topology
 
 namespace TauCeti
 
-variable {Ω ι 𝕜 X Y : Type*} [MeasurableSpace Ω] [Fintype ι] [RCLike 𝕜]
+variable {Ω ι 𝕜 X Y : Type*} [MeasurableSpace Ω] [Fintype ι]
+  {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+section Synthesis
+
+variable [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
-  {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {a : ι → Ω → 𝕜} (ha : ∀ i, MemLp (a i) p μ)
 
 /-- The map between finite coefficient spaces induced by a continuous linear map on vectors.
@@ -113,7 +117,10 @@ theorem closure_image_topologicalClosure_range_synthesisLp
   simpa only [← Set.range_comp, Function.comp_def] using
     (continuous_synthesisLp ha).closure_image_of_dense hpi
 
-variable [CompleteSpace Y]
+end Synthesis
+
+variable [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y] {a : ι → Ω → 𝕜}
 
 /-- Biorthogonal scalar coordinates have closed synthesis range over a Banach target. -/
 theorem BiorthogonalAt.isClosed_range_synthesisLp {b : ι → Ω → 𝕜}
