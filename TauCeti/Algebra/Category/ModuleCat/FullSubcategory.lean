@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import TauCeti.LinearAlgebra.Submodule.Basic
+public import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Isomorphisms in full subcategories of modules
@@ -27,7 +27,7 @@ theorem fullSubcategory_map_submodule_eq_iff (e : P ≅ Q) {R : Type*} [Semiring
     [IsScalarTower R K Q.obj] (L : Submodule R P.obj) (M : Submodule R Q.obj) :
     L.map (e.hom.hom.hom.restrictScalars R) = M ↔
       (∀ v ∈ L, e.hom.hom v ∈ M) ∧ (∀ w ∈ M, e.inv.hom w ∈ L) :=
-  Submodule.map_restrictScalars_eq_iff (M := P.obj) (N := Q.obj)
-    (C.ι.mapIso e).toLinearEquiv L M
+  Submodule.map_equiv_eq_iff_mapsTo (M := P.obj) (M₂ := Q.obj)
+    (LinearEquiv.restrictScalars (M := P.obj) (M₂ := Q.obj) R (C.ι.mapIso e).toLinearEquiv) L M
 
 end ModuleCat

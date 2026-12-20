@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Submodule.Map
+public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.Data.SetLike.Fintype
@@ -49,16 +49,3 @@ theorem finite_of_finite_submodule {K V : Type*} [Semiring K] [Finite K]
   exact Module.finite_of_finite K
 
 end TauCeti
-
-/-- A linear equivalence identifies submodules over a smaller ring exactly when it and its
-inverse preserve membership in the respective submodules. -/
-theorem Submodule.map_restrictScalars_eq_iff {K R M N : Type*} [Semiring K] [Semiring R]
-    [SMul R K] [AddCommMonoid M] [AddCommMonoid N] [Module K M] [Module K N]
-    [Module R M] [Module R N] [IsScalarTower R K M] [IsScalarTower R K N]
-    (e : M ≃ₗ[K] N) (L : Submodule R M) (L' : Submodule R N) :
-    L.map (e.toLinearMap.restrictScalars R) = L' ↔
-      (∀ v ∈ L, e v ∈ L') ∧ (∀ w ∈ L', e.symm w ∈ L) := by
-  rw [le_antisymm_iff, Submodule.map_le_iff_le_comap]
-  change _ ∧ L' ≤ L.map (e.restrictScalars R).toLinearMap ↔ _
-  rw [Submodule.map_equiv_eq_comap_symm]
-  rfl
