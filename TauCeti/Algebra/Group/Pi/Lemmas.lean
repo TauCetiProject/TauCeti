@@ -32,6 +32,8 @@ range of `f`.
 * `MonoidHom.pi_evalMonoidHom_surjective_of_injective`,
   `AddMonoidHom.pi_evalAddMonoidHom_surjective_of_injective`: restriction of a product of monoids
   along an injective map is surjective.
+* `TauCeti.funLeftMonoidHom`: precomposition `(κ → G) →* (ι → G)` with a map `ι → κ`, with its
+  functoriality `funLeftMonoidHom_id` and `funLeftMonoidHom_comp`.
 * `Function.extend_const_eq_mulSingle`, `Function.extend_const_eq_single`: extending a constant
   family from a unique index type yields `Pi.mulSingle` / `Pi.single`.
 * `Function.update_mul_mulSingle_self`, `Function.update_mul_mulSingle_of_ne`,
@@ -50,6 +52,31 @@ theorem Pi.single_decidableEq {I : Type*} {M : I → Type*} [∀ i, Zero (M i)]
   congr!
 
 namespace TauCeti
+
+section FunLeft
+
+variable (G : Type*) [MulOneClass G] {ι κ μ : Type*}
+
+/-- Precomposition with a map `f : ι → κ` as a monoid homomorphism `(κ → G) →* (ι → G)`. -/
+def funLeftMonoidHom (f : ι → κ) : (κ → G) →* (ι → G) :=
+  MonoidHom.pi fun i => Pi.evalMonoidHom (fun _ : κ => G) (f i)
+
+/-- The homomorphism `funLeftMonoidHom G f` sends `γ` to `γ ∘ f`. -/
+@[simp]
+theorem funLeftMonoidHom_apply (f : ι → κ) (γ : κ → G) : funLeftMonoidHom G f γ = γ ∘ f :=
+  (rfl)
+
+/-- Precomposition with the identity map is the identity homomorphism. -/
+@[simp]
+theorem funLeftMonoidHom_id : funLeftMonoidHom G (id : ι → ι) = MonoidHom.id _ :=
+  MonoidHom.ext fun γ => by simp
+
+/-- Precomposition with a composite `g ∘ f` is the composite of the precompositions. -/
+theorem funLeftMonoidHom_comp (f : ι → κ) (g : κ → μ) :
+    funLeftMonoidHom G (g ∘ f) = (funLeftMonoidHom G f).comp (funLeftMonoidHom G g) :=
+  MonoidHom.ext fun γ => by simp [Function.comp_assoc]
+
+end FunLeft
 
 /-- A map preserving `1` applied coordinatewise to `Pi.mulSingle i a` gives
 `Pi.mulSingle i (f a)`. -/

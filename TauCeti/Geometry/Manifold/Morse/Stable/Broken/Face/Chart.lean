@@ -60,8 +60,8 @@ the orbits of the split hyperbolic flow through them.
   `L(p, r)` is compact and `a ⋆ b` is the only trajectory with the reading of `a ⋆ b`.
 
 So the reading is a homeomorphism near `a ⋆ b` onto a half-ball, by the general criterion
-`TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`, and the collar is
-`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`.
+`TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`, which gives the collar
+(`TauCeti.exists_isCollar_of_injOn`).
 
 ## Main results
 
@@ -413,7 +413,7 @@ private theorem nonempty_inter_Ioo_of_morseBrokenTrajectorySpaceComp
 include hf hc hdense in
 /-- **Reading the trajectory space in a Morse box at a once-broken trajectory.** Near the trajectory
 `a ⋆ b` of `L(p, r)` broken at `x` into unbroken pieces, there is a map `Ξ` to `ℝ × ℝ^m₁ × ℝ^m₂`,
-continuous and injective on an open neighbourhood `O₁`, with nonnegative first coordinate there,
+continuous and injective on an open neighbourhood `O₁`, with nonnegative first coordinate there
 and vanishing exactly on the broken trajectories of `O₁`; the points of positive first coordinate
 near `0` are its values at points converging to `a ⋆ b`. -/
 private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ : ℕ}

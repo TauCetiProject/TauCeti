@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Induced
+import TauCeti.RepresentationTheory.Induction.Basic
 
 /-!
 # The projection formula for induced representations
@@ -47,6 +48,8 @@ that makes the map `H`-equivariant, because `H` acts on `Ind_φ A` by
 * `TauCeti.indProjectionNatIsoLeft`, `TauCeti.indProjectionNatIsoRight`: the projection formula as
   a natural isomorphism of functors, in the left tensor factor (the `Rep k G` argument) and in the
   right one (the `Rep k H` argument) respectively.
+* `TauCeti.indTensorUnitHom`: the morphism `X ⊗ Res_φ Y ⟶ Res_φ (Ind_φ X ⊗ Y)`,
+  `x ⊗ₜ y ↦ ⟦1 ⊗ₜ x⟧ ⊗ₜ y`. It is the adjunct of the projection formula.
 
 The classical corollary for a subgroup `S ≤ G`, `Ind_S^G (Res_S^G Y) ≅ k[G ⧸ S] ⊗ Y`, needs the
 identification of `Ind_S^G (trivial)` with the permutation representation and therefore lives
@@ -229,7 +232,7 @@ theorem indProjection_hom_naturality_left {X X' : Rep.{u} k G} (f : X ⟶ X') (Y
   have hmap : (Rep.indMap φ (f ⊗ₘ 𝟙 (Rep.res φ Y))).hom
       (IndV.mk φ (X ⊗ Rep.res φ Y).ρ h (x ⊗ₜ[k] y))
         = IndV.mk φ (X' ⊗ Rep.res φ Y).ρ h (f.hom x ⊗ₜ[k] y) := by
-    simp [Rep.indMap]
+    simp
   conv_lhs => rw [LinearMap.comp_apply]
   conv_rhs => rw [LinearMap.comp_apply]
   simp only [Representation.IntertwiningMap.toLinearMap_apply, Rep.hom_comp,
@@ -246,13 +249,50 @@ theorem indProjection_hom_naturality_right (X : Rep.{u} k G) {Y Y' : Rep.{u} k H
   have hmap : (Rep.indMap φ (𝟙 X ⊗ₘ (Rep.resFunctor φ).map g)).hom
       (IndV.mk φ (X ⊗ Rep.res φ Y).ρ h (x ⊗ₜ[k] y))
         = IndV.mk φ (X ⊗ Rep.res φ Y').ρ h (x ⊗ₜ[k] g.hom y) := by
-    simp [Rep.indMap]
+    simp
   conv_lhs => rw [LinearMap.comp_apply]
   conv_rhs => rw [LinearMap.comp_apply]
   simp only [Representation.IntertwiningMap.toLinearMap_apply, Rep.hom_comp,
     Representation.IntertwiningMap.comp_apply]
   rw [hmap, indProjection_hom_hom_apply, indProjection_hom_hom_apply]
   simp [← Rep.hom_comm_apply]
+
+/-- The morphism `X ⊗ Res_φ Y ⟶ Res_φ (Ind_φ X ⊗ Y)` of representations of `G` that sends `x ⊗ₜ y`
+to `⟦1 ⊗ₜ x⟧ ⊗ₜ y`. -/
+noncomputable def indTensorUnitHom : X ⊗ Rep.res φ Y ⟶ Rep.res φ (Rep.ind φ X ⊗ Y) :=
+  (Rep.indResAdjunction.{u} k φ).unit.app X ▷ Rep.res φ Y
+
+/-- The value of `TauCeti.indTensorUnitHom` on a pure tensor. -/
+-- Simplify before `Rep.tensor_V` and `Rep.tensor_ρ` rewrite the type of the morphism.
+@[simp↓]
+theorem indTensorUnitHom_hom_apply_tmul (x : X) (y : Y) :
+    (indTensorUnitHom φ X Y).hom (x ⊗ₜ[k] y) = IndV.mk φ X.ρ 1 x ⊗ₜ[k] y :=
+  congrArg (· ⊗ₜ[k] y) (Rep.indResAdjunction_unit_app_hom_apply φ X x)
+
+/-- `TauCeti.indTensorUnitHom` is the adjunct of the projection formula for induction and
+restriction. -/
+theorem unit_comp_resMap_indProjection_hom :
+    (Rep.indResAdjunction.{u} k φ).unit.app (X ⊗ Rep.res φ Y) ≫
+      (Rep.resFunctor φ).map (indProjection φ X Y).hom = indTensorUnitHom φ X Y := by
+  refine Rep.hom_ext (Representation.IntertwiningMap.ext (TensorProduct.ext' fun x y ↦ ?_))
+  calc (indProjection φ X Y).hom.hom
+        (((Rep.indResAdjunction.{u} k φ).unit.app (X ⊗ Rep.res φ Y)).hom (x ⊗ₜ[k] y))
+    _ = (indProjection φ X Y).hom.hom (IndV.mk φ (X ⊗ Rep.res φ Y).ρ 1 (x ⊗ₜ[k] y)) :=
+      congrArg _ (Rep.indResAdjunction_unit_app_hom_apply φ (X ⊗ Rep.res φ Y) (x ⊗ₜ[k] y))
+    _ = IndV.mk φ X.ρ 1 x ⊗ₜ[k] Y.ρ 1⁻¹ y := indProjection_hom_hom_apply φ X Y 1 x y
+    _ = (indTensorUnitHom φ X Y).hom (x ⊗ₜ[k] y) := by
+      rw [inv_one, map_one]
+      exact (indTensorUnitHom_hom_apply_tmul φ X Y x y).symm
+
+/-- `TauCeti.indTensorUnitHom` is natural in both representations. -/
+@[reassoc]
+theorem tensorHom_comp_indTensorUnitHom {X X' : Rep.{u} k G} (f : X ⟶ X') {Y Y' : Rep.{u} k H}
+    (g : Y ⟶ Y') :
+    (f ⊗ₘ (Rep.resFunctor φ).map g) ≫ indTensorUnitHom φ X' Y' =
+      indTensorUnitHom φ X Y ≫ (Rep.resFunctor φ).map ((Rep.indFunctor k φ).map f ⊗ₘ g) := by
+  refine Rep.hom_ext (Representation.IntertwiningMap.ext (TensorProduct.ext' fun x y ↦ ?_))
+  exact congrArg (· ⊗ₜ[k] g.hom y)
+    congr(($((Rep.indResAdjunction.{u} k φ).unit.naturality f)).hom x)
 
 /-- The projection formula as a natural isomorphism in the left tensor factor: the functors
 `X ↦ Ind_φ (X ⊗ Res_φ Y)` and `X ↦ (Ind_φ X) ⊗ Y` from `Rep k G` to `Rep k H` agree. -/

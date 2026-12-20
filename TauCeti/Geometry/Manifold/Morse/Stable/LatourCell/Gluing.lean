@@ -59,7 +59,7 @@ continuously there (`IsCompact.tendsto_nhds_of_tendsto_comp`), which makes the g
 continuous. Reading the points near `a ⋆ b_v` by their depth on the arc and their end level is
 therefore a half-ball chart (`TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`) in which the
 boundary is the face of depth `0`, and pushing the face along the depth is the collar
-(`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`).
+(`TauCeti.exists_isCollar_of_injOn`).
 
 The local collars of `∂Ū(x)` at its other points are proved elsewhere. At the half-trajectories
 stopping at a critical point of index `0` it is

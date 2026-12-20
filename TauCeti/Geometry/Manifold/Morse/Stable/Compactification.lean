@@ -178,31 +178,6 @@ theorem apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords {p r
   obtain ⟨-, t, ht⟩ := hwy i
   exact ht ▸ Flow.isInvariant_unstableSet_inter_stableSet hX.flow p r t hy
 
-/-- **A trajectory is read off any point of its orbit.** The records `w i` of a trajectory from
-`p` to `r` are the points on their levels of the orbit through one of them. -/
-theorem apply_eq_levelPoint_flow_of_mem_morseTrajectoryRecords {p r : M} {c : ι → ℝ}
-    {w : ι → M} (hw : w ∈ hX.morseTrajectoryRecords p r c) (i₀ i : ι) (t : ℝ) :
-    w i = hX.levelPoint (c i) (hX.flow t (w i₀)) := by
-  obtain ⟨y, -, hyw⟩ := hX.mem_morseTrajectoryRecords.1 hw
-  obtain ⟨t₀, ht₀⟩ := (hyw i₀).2
-  obtain ⟨t', ht'⟩ := (hyw i).2
-  have hU := hX.apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords hw i₀
-  rcases eq_or_ne p r with rfl | hpr
-  · -- A trajectory from `p` to itself is constant at `p`.
-    have hfix (s : ℝ) {q : M} (hq : q ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet p) :
-        hX.flow s q = p :=
-      hX.eq_of_mem_unstableSet_inter_stableSet
-        (Flow.isInvariant_unstableSet_inter_stableSet hX.flow p p s hq)
-    rw [levelPoint_def, hfix _ (Flow.isInvariant_unstableSet_inter_stableSet hX.flow p p t hU),
-      hX.eq_of_mem_unstableSet_inter_stableSet
-        (hX.apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords hw i)]
-  have hflow : hX.flow (t' - t₀) (w i₀) = w i := by
-    rw [← ht₀, ← Flow.map_add, ← ht']
-    congr 1
-    ring
-  have hlev : f (hX.flow (t' - t₀) (w i₀)) = c i := by rw [hflow, (hyw i).1]
-  rw [hX.levelPoint_flow hpr hU ⟨_, hlev⟩, hX.levelPoint_eq hpr hU hlev, hflow]
-
 /-- The points of a record of a trajectory from `p` to `r` lie in the stable set of `r`. -/
 theorem apply_mem_stableSet_of_mem_morseTrajectoryRecords {p r : M} {c : ι → ℝ} {w : ι → M}
     (hw : w ∈ hX.morseTrajectoryRecords p r c) (i : ι) : w i ∈ hX.flow.stableSet r :=
