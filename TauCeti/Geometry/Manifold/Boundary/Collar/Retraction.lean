@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
+public import TauCeti.Topology.Homotopy.DeformationRetract
 import Mathlib.Topology.UrysohnsLemma
 
 /-!
@@ -58,6 +59,12 @@ A continuous cutoff supported inside the open collar makes the inward push conti
   (`TauCeti.IsCollar.coe_complHomotopyEquiv_symm_apply_of_le`), and
   `TauCeti.IsCollar.coe_complHomotopyEquiv_symm_apply_of_notMem_range`: it fixes the points outside
   the collar.
+* `TauCeti.IsCollar.coe_complHomotopyEquivOfClosedRange`: the closed-range equivalence is the
+  inclusion, and its homotopy inverse fixes the points outside the collar
+  (`TauCeti.IsCollar.coe_complHomotopyEquivOfClosedRange_symm_apply_of_notMem_range`) and the
+  points of the collar of depth at least `1 / 2`
+  (`TauCeti.IsCollar.coe_complHomotopyEquivOfClosedRange_symm_apply_of_le`), whatever cutoff the
+  construction chose.
 -/
 
 public section
@@ -364,31 +371,33 @@ private theorem weightedPush_of_zero {x : M} (hx : ρ x = 0) (s : I) :
     weightedPush (c := c) ρ (s, x) = x := by
   simp only [weightedPush, hx, mul_zero, hc.push_zero]
 
-/-- A cutoff supported inside the open collar makes the global push continuous. -/
+/-- A cutoff supported inside the open collar makes the global push continuous: the push in
+collar coordinates extends by the identity off the open embedding, by
+`Topology.IsOpenEmbedding.exists_continuousMap_extend_id`, and that extension is the weighted
+push. -/
 private theorem continuous_weightedPush (hρ : tsupport (fun x ↦ (ρ x : ℝ)) ⊆ range c) :
     Continuous (weightedPush (c := c) ρ) := by
-  have he : IsOpenEmbedding (Prod.map id c : I × (N × Ico (0 : ℝ) 1) → I × M) :=
-    IsOpenEmbedding.id.prodMap hc.isOpenEmbedding
-  refine continuous_iff_continuousAt.2 fun ⟨s, x⟩ ↦ ?_
-  by_cases hx : x ∈ range c
-  · obtain ⟨p, rfl⟩ := hx
-    have h : weightedPush (c := c) ρ ∘ Prod.map id c =
-        fun q ↦ c (pushCoord (q.1 * ρ (c q.2)) q.2) :=
-      funext fun q ↦ hc.push_apply _ _
-    refine (he.continuousAt_iff (x := (s, p))).1 ?_
-    rw [h]
-    exact (hc.isOpenEmbedding.continuous.comp (continuous_pushCoord.comp
+  obtain ⟨Φ, hΦc, hΦV⟩ := hc.isOpenEmbedding.exists_continuousMap_extend_id
+    (isClosed_tsupport (fun x ↦ (ρ x : ℝ))).isOpen_compl (compl_subset_compl.2 hρ)
+    (⟨fun q ↦ pushCoord (q.1 * ρ (c q.2)) q.2, continuous_pushCoord.comp
       ((continuous_fst.mul (ρ.continuous.comp
-        (hc.isOpenEmbedding.continuous.comp continuous_snd))).prodMk
-        continuous_snd))).continuousAt
-  · have hU : (univ ×ˢ (tsupport (fun x ↦ (ρ x : ℝ)))ᶜ : Set (I × M)) ∈ 𝓝 (s, x) :=
-      prod_mem_nhds Filter.univ_mem
-        ((isClosed_tsupport (fun x ↦ (ρ x : ℝ))).isOpen_compl.mem_nhds
-          (fun h ↦ hx (hρ h)))
-    refine continuousAt_snd.congr (Filter.mem_of_superset hU fun q hq ↦ ?_)
-    have hz : ρ q.2 = 0 := Subtype.ext
-      (image_eq_zero_of_notMem_tsupport (f := fun x : M ↦ (ρ x : ℝ)) hq.2)
-    exact (hc.weightedPush_of_zero ρ hz q.1).symm
+        (hc.isOpenEmbedding.continuous.comp continuous_snd))).prodMk continuous_snd)⟩ :
+      C(I × (N × Ico (0 : ℝ) 1), N × Ico (0 : ℝ) 1))
+    (fun s p hp ↦ by
+      have hz : ρ (c p) = 0 := Subtype.ext
+        (image_eq_zero_of_notMem_tsupport (f := fun x : M ↦ (ρ x : ℝ)) hp)
+      simp [hz, pushCoord_zero])
+  have heq : weightedPush (c := c) ρ = fun q ↦ Φ (q.1, q.2) := by
+    funext q
+    obtain ⟨s, x⟩ := q
+    by_cases hx : x ∈ range c
+    · obtain ⟨p, rfl⟩ := hx
+      rw [hΦc s p]
+      exact hc.push_apply _ _
+    · have hV : x ∈ (tsupport fun y ↦ (ρ y : ℝ))ᶜ := fun h ↦ hx (hρ h)
+      rw [hΦV s x hV, weightedPush, push_of_notMem_range _ hx]
+  rw [heq]
+  exact Φ.continuous.comp (continuous_fst.prodMk continuous_snd)
 
 private theorem weightedPush_one_notMem_range
     (hρ : EqOn ρ 1 (range f)) (x : M) : weightedPush (c := c) ρ (1, x) ∉ range f := by
@@ -400,60 +409,78 @@ private theorem weightedPush_one_notMem_range
 private noncomputable def complHomotopyEquivOfCutoff
     (hρ : tsupport (fun x ↦ (ρ x : ℝ)) ⊆ range c) (hρ₁ : EqOn ρ 1 (range f)) :
     ContinuousMap.HomotopyEquiv ((range f)ᶜ : Set M) M :=
-  let r : C(M, ((range f)ᶜ : Set M)) :=
-    ⟨fun x ↦ ⟨weightedPush (c := c) ρ (1, x), hc.weightedPush_one_notMem_range ρ hρ₁ x⟩,
-      ((hc.continuous_weightedPush ρ hρ).comp (Continuous.prodMk_right 1)).subtype_mk _⟩
-  { toFun := ⟨Subtype.val, continuous_subtypeVal⟩
-    invFun := r
-    left_inv := ⟨{
-      toFun := fun q ↦ ⟨weightedPush (c := c) ρ (σ q.1, q.2),
-        hc.push_notMem_range _ q.2.property⟩
-      continuous_toFun := ((hc.continuous_weightedPush ρ hρ).comp
-        ((continuous_symm.comp continuous_fst).prodMk
-          (continuous_subtypeVal.comp continuous_snd))).subtype_mk _
-      map_zero_left := fun _ ↦ Subtype.ext (by simp [r])
-      map_one_left := fun _ ↦ Subtype.ext (by simp [hc.weightedPush_zero]) }⟩
-    right_inv := ⟨{
-      toFun := fun q ↦ weightedPush (c := c) ρ (σ q.1, q.2)
-      continuous_toFun := (hc.continuous_weightedPush ρ hρ).comp
-        ((continuous_symm.comp continuous_fst).prodMk continuous_snd)
-      map_zero_left := fun _ ↦ by simp [r]
-      map_one_left := fun _ ↦ by simp [hc.weightedPush_zero] }⟩ }
+  (ContinuousMap.HomotopyEquiv.ofWeakDeformationRetraction (subset_univ ((range f)ᶜ : Set M))
+    (fun q : I × (univ : Set M) ↦ weightedPush (c := c) ρ (q.1, q.2))
+    ((hc.continuous_weightedPush ρ hρ).comp
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)))
+    (fun _ ↦ mem_univ _) (fun _ ↦ hc.weightedPush_zero ρ _)
+    (fun x ↦ hc.weightedPush_one_notMem_range ρ hρ₁ x)
+    (fun _ _ hx ↦ hc.push_notMem_range _ hx)).trans
+      (Homeomorph.Set.univ M).toHomotopyEquiv
 
 private theorem coe_complHomotopyEquivOfCutoff
     (hρ : tsupport (fun x ↦ (ρ x : ℝ)) ⊆ range c) (hρ₁ : EqOn ρ 1 (range f)) :
-    ⇑(hc.complHomotopyEquivOfCutoff ρ hρ hρ₁) = Subtype.val := rfl
+    ⇑(hc.complHomotopyEquivOfCutoff ρ hρ hρ₁) = Subtype.val := by
+  funext x
+  simpa [complHomotopyEquivOfCutoff, ContinuousMap.HomotopyEquiv.trans] using
+    ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_apply
+      (subset_univ ((range f)ᶜ : Set M))
+      (fun q : I × (univ : Set M) ↦ weightedPush (c := c) ρ (q.1, q.2)) _ _ _ _ _ x
+
+/-- The homotopy inverse of the cutoff complement equivalence is the weighted push at time
+one. -/
+private theorem coe_complHomotopyEquivOfCutoff_symm_apply
+    (hρ : tsupport (fun x ↦ (ρ x : ℝ)) ⊆ range c) (hρ₁ : EqOn ρ 1 (range f)) (x : M) :
+    ((hc.complHomotopyEquivOfCutoff ρ hρ hρ₁).symm x : M) = weightedPush (c := c) ρ (1, x) :=
+  ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_symm_apply
+    (subset_univ ((range f)ᶜ : Set M))
+    (fun q : I × (univ : Set M) ↦ weightedPush (c := c) ρ (q.1, q.2)) _ _ _ _ _
+    ⟨x, mem_univ x⟩
 
 variable [NormalSpace M]
+
+/-- Urysohn's lemma supplies a cutoff that is one on the closed collared set and supported
+inside the collar. -/
+private theorem exists_cutoff (hf : IsClosed (range f)) :
+    ∃ ρ : C(M, I), tsupport (fun x ↦ (ρ x : ℝ)) ⊆ range c ∧ EqOn ρ 1 (range f) := by
+  classical
+  obtain ⟨W, hWopen, hWsub, hWclosure⟩ := normal_exists_closure_subset hf
+    hc.isOpenEmbedding.isOpen_range hc.range_subset_range
+  obtain ⟨ρ, hρW, hρf, hρmem⟩ := exists_continuous_zero_one_of_isClosed
+    hWopen.isClosed_compl hf (disjoint_compl_left.mono_right hWsub)
+  exact ⟨⟨fun x ↦ ⟨ρ x, hρmem x⟩, ρ.continuous.subtype_mk _⟩,
+    (closure_mono (Function.support_subset_iff'.mpr hρW)).trans hWclosure,
+    fun x hx ↦ Subtype.ext (hρf hx)⟩
 
 /-- The inclusion of the complement of a closed collared set in a normal space is a homotopy
 equivalence. The boundary parameter space need not be compact. -/
 noncomputable def complHomotopyEquivOfClosedRange (hf : IsClosed (range f)) :
-    ContinuousMap.HomotopyEquiv ((range f)ᶜ : Set M) M := by
-  classical
-  let hWexists := normal_exists_closure_subset hf
-    hc.isOpenEmbedding.isOpen_range hc.range_subset_range
-  let W := hWexists.choose
-  have hW : IsOpen W ∧ range f ⊆ W ∧ closure W ⊆ range c := hWexists.choose_spec
-  let hρexists := exists_continuous_zero_one_of_isClosed
-    hW.1.isClosed_compl hf (disjoint_left.2 fun _ hx hy ↦ hx (hW.2.1 hy))
-  let ρ := hρexists.choose
-  have hρdata := hρexists.choose_spec
-  let ρI : C(M, I) := ⟨fun x ↦ ⟨ρ x, hρdata.2.2 x⟩, ρ.continuous.subtype_mk _⟩
-  have hρ : tsupport (fun x ↦ (ρI x : ℝ)) ⊆ range c := by
-    refine (closure_minimal ?_ isClosed_closure).trans hW.2.2
-    intro x hx
-    exact subset_closure (by
-      by_contra h
-      exact hx (hρdata.1 h))
-  exact hc.complHomotopyEquivOfCutoff ρI hρ (fun x hx ↦ Subtype.ext (hρdata.2.1 hx))
+    ContinuousMap.HomotopyEquiv ((range f)ᶜ : Set M) M :=
+  hc.complHomotopyEquivOfCutoff (hc.exists_cutoff hf).choose
+    (hc.exists_cutoff hf).choose_spec.1 (hc.exists_cutoff hf).choose_spec.2
 
 /-- The homotopy equivalence of a closed collar complement is its inclusion. -/
 @[simp]
 theorem coe_complHomotopyEquivOfClosedRange (hf : IsClosed (range f)) :
     ⇑(hc.complHomotopyEquivOfClosedRange hf) = Subtype.val := by
-  unfold complHomotopyEquivOfClosedRange
   exact hc.coe_complHomotopyEquivOfCutoff _ _ _
+
+/-- The homotopy inverse of the closed-range collar complement equivalence fixes the points
+outside the collar.  This is independent of the cutoff used to build it. -/
+@[simp]
+theorem coe_complHomotopyEquivOfClosedRange_symm_apply_of_notMem_range (hf : IsClosed (range f))
+    {x : M} (hx : x ∉ range c) :
+    ((hc.complHomotopyEquivOfClosedRange hf).symm x : M) = x := by
+  rw [complHomotopyEquivOfClosedRange, hc.coe_complHomotopyEquivOfCutoff_symm_apply]
+  exact push_of_notMem_range _ hx
+
+/-- The homotopy inverse of the closed-range collar complement equivalence fixes the points of
+the collar of depth at least `1 / 2`, whatever the cutoff. -/
+theorem coe_complHomotopyEquivOfClosedRange_symm_apply_of_le (hf : IsClosed (range f))
+    {p : N × Ico (0 : ℝ) 1} (hp : 1 / 2 ≤ (p.2 : ℝ)) :
+    ((hc.complHomotopyEquivOfClosedRange hf).symm (c p) : M) = c p := by
+  rw [complHomotopyEquivOfClosedRange, hc.coe_complHomotopyEquivOfCutoff_symm_apply,
+    weightedPush, hc.push_apply, pushCoord_of_le _ hp]
 
 end ClosedRange
 

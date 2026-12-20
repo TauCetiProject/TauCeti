@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Metrizable
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Existence
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Retraction
 
@@ -22,6 +23,12 @@ is a homotopy equivalence. The boundary may be noncompact.
 ## Main results
 
 * `TauCeti.coe_interiorHomotopyEquivOfSigmaCompact`: its forward map is the inclusion.
+
+The compact-boundary case is `TauCeti.interiorHomotopyEquiv`, with its coercion equation
+`TauCeti.coe_interiorHomotopyEquiv`, in
+`TauCeti.Geometry.Manifold.Boundary.Collar.Interior.Basic`; the construction and the coercion
+proof here are adapted from it, with the compactness of the boundary replaced by normality of
+the ambient manifold and a closed boundary image.
 
 ## References
 
@@ -43,17 +50,8 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
 homotopy equivalence, without compactness of the boundary. -/
 def interiorHomotopyEquivOfSigmaCompact :
     ContinuousMap.HomotopyEquiv ((𝓡∂ (n + 1)).interior M) M := by
-  let : SecondCountableTopology (EuclideanHalfSpace (n + 1)) :=
-    inferInstanceAs (SecondCountableTopology
-      {x : EuclideanSpace ℝ (Fin (n + 1)) // 0 ≤ x 0})
-  let : LocallyCompactSpace (EuclideanHalfSpace (n + 1)) :=
-    (show IsClosed {x : EuclideanSpace ℝ (Fin (n + 1)) | 0 ≤ x 0} from by
-      rw [← closure_halfSpace 2 0 (0 : Fin (n + 1))]
-      exact isClosed_closure).locallyCompactSpace
-  let : SecondCountableTopology M :=
-    ChartedSpace.secondCountable_of_sigmaCompact (EuclideanHalfSpace (n + 1)) M
-  let : LocallyCompactSpace M :=
-    ChartedSpace.locallyCompactSpace (EuclideanHalfSpace (n + 1)) M
+  -- normality of `M`, from Mathlib's metrizability of a sigma-compact Hausdorff manifold
+  let : TopologicalSpace.MetrizableSpace M := Manifold.metrizableSpace (𝓡∂ (n + 1)) M
   let c := Classical.choice (nonempty_smoothCollar (n := n) (M := M))
   have hf : IsClosed (range ((↑) : (𝓡∂ (n + 1)).boundary M → M)) := by
     rw [Subtype.range_coe]
