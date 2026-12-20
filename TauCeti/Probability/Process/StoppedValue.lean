@@ -63,6 +63,10 @@ on the disjoint `ℱ_{k+i}`-measurable sets `A ∩ {τ = k + i}`, `i : ℕ`
 `MeasureTheory.pairwise_disjoint_inter_setOf_eq_add`,
 `MeasureTheory.IsStoppingTime.measurableSet_inter_eq_add`), and the integral decomposition is
 indexed by these pieces (`MeasureTheory.setLIntegral_stoppedValue_eq_tsum_add`).
+
+For an `ℕ∞`-valued random time `τ`, a sequence `g` stopped at `min τ n` is `g 0` plus the sum of
+the increments `g (m + 1) - g m` over the times `m < n` with `m < τ`
+(`MeasureTheory.apply_toNat_min_eq_add_sum_indicator`).
 -/
 
 public section
@@ -98,6 +102,18 @@ variable {Ω ι β : Type*} [Nonempty ι] {m : MeasurableSpace Ω} {u : ι → �
 theorem stoppedValue_of_eq {i : ι} {ω : Ω} (h : τ ω = i) :
     stoppedValue u τ ω = u i ω := by
   simp [stoppedValue, h]
+
+/-- Where the stopping time equals `t`, the stopped process at time `i` is the process at time
+`min t i`, read in `ι` with `min ⊤ i = i`. -/
+theorem stoppedProcess_of_eq [LinearOrder ι] {f : ι → Ω → β} {i : ι} {ω : Ω} {t : WithTop ι}
+    (h : τ ω = t) : stoppedProcess f τ i ω = f (min (t.untopD i) i) ω := by
+  cases t using WithTop.recTopCoe with
+  | top => rw [stoppedProcess_eq_of_le (h ▸ le_top), WithTop.untopD_top, min_self]
+  | coe j =>
+    rw [WithTop.untopD_coe]
+    rcases le_total j i with hji | hij
+    · simp [stoppedProcess, h, ← WithTop.coe_min, min_eq_left hji, min_eq_right hji]
+    · simp [stoppedProcess, h, ← WithTop.coe_min, min_eq_left hij, min_eq_right hij]
 
 /-- On the finite-time event `{τ ≠ ⊤}`, subtracting the stopped value from the stopped value at a
 translated time agrees with sampling the shifted increment process at `τ`. -/
@@ -443,5 +459,31 @@ theorem setLIntegral_stoppedValue_eq_tsum_add {μ : Measure Ω} {τ : Ω → Wit
   exact ⟨(j - k).toNat, by simp; omega⟩
 
 end IntegerTime
+
+section NatTime
+
+/-- Telescoping a sequence `g` stopped at `min τ n`, for an `ℕ∞`-valued random time `τ`: the
+stopped value is `g 0` plus the increments `g (m + 1) - g m` at the times `m < n` with `m < τ`.
+This is the `ℕ∞`-indexed analogue of `MeasureTheory.stoppedValue_sub_eq_sum'`, without a bound
+on `τ`. -/
+theorem apply_toNat_min_eq_add_sum_indicator {G : Type*} [AddCommGroup G] (τ : Ω → ℕ∞)
+    (g : ℕ → Ω → G) (n : ℕ) (ω : Ω) :
+    g (min (τ ω) n).toNat ω = g 0 ω +
+      ∑ m ∈ Finset.range n, {ω | (m : ℕ∞) < τ ω}.indicator (fun ω ↦ g (m + 1) ω - g m ω) ω := by
+  classical
+  have hfilter : (Finset.range n).filter (fun m : ℕ ↦ (m : ℕ∞) < τ ω) =
+      Finset.range (min (τ ω) n).toNat := by
+    ext m
+    induction τ ω using ENat.recTopCoe with
+    | top => simp
+    | coe k =>
+      rw [← (Nat.mono_cast (α := ℕ∞)).map_min, ENat.toNat_natCast]
+      simp only [Finset.mem_filter, Finset.mem_range, Nat.cast_lt]
+      omega
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, ← Finset.sum_filter, hfilter,
+    Finset.sum_range_sub (fun i ↦ g i ω)]
+  abel
+
+end NatTime
 
 end MeasureTheory

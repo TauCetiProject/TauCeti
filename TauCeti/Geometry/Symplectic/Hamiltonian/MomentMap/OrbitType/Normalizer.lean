@@ -13,6 +13,8 @@ import TauCeti.Geometry.Lie.FundamentalVectorField.FixedTangentSubspace
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.LevelAction
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Level
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.GroupTheory.GroupAction.SubMulAction
 
 /-!
 # Null directions on orbit-type pieces of a level are normalizer orbit directions
@@ -46,6 +48,18 @@ directions.
 The proof applies the general computation of fixed orbit directions of a compact group
 (`TauCeti.mem_map_lieAnnihilator_inf_fixedTangentSubspace_iff`) to the subspace `𝔤_c`, which `K`
 preserves under the adjoint action because `μ` is equivariant.
+
+**The symmetry of the piece.** The orbit-type piece `{y | G_y = K} ∩ M^K_d ∩ μ⁻¹(c)` of the level
+is preserved by `N_{G_c}(K)`: an element normalizing `K` conjugates the stabilizer `K` of `y` to
+itself and preserves the parts `M^K_d` of the fixed set
+(`TauCeti.smul_mem_fixedPointsOfFinrank_iff`), and an element of `G_c` preserves the level
+(`orbitTypeLevelSubMulAction`, in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`).
+In `N_{G_c}(K)` every point of the piece has stabilizer exactly `K`
+(`stabilizer_orbitTypeLevelSubMulAction`, in the same namespace), so `N_{G_c}(K) / K` acts freely
+on the piece: this is the free action whose quotient is the stratum. For a `G`-invariant subset,
+the points with stabilizer `K` form the `N(K)`-space `SubMulAction.stabilizerEq`; the level is
+only `G_c`-invariant, and the smooth structure of the piece needs the condition `M^K_d` as well,
+so the piece here is an `N_{G_c}(K)`-space of its own.
 
 ## References
 
@@ -150,6 +164,59 @@ theorem mem_ker_bilinFormAt_mpullback_iff_of_range_eq_inf_fixedTangentSubspace
   subst hK
   exact mem_map_lieAnnihilator_inf_fixedTangentSubspace_iff hKc (fun g ↦ g.property)
     (h.stabilizer_le_stabilizer_coadjointRepresentation (j z))
+
+end SmoothTwoForm.IsEquivariantMomentMap
+
+namespace SmoothTwoForm.IsEquivariantMomentMap
+
+/-! ### The symmetry of an orbit-type piece of a level -/
+
+variable (h : σ.IsEquivariantMomentMap μ)
+
+variable (K : Subgroup G) (d : ℕ) (c : Dual ℝ (GroupLieAlgebra I G)) in
+/-- **The orbit-type piece of a level as an `N_{G_c}(K)`-space.** The points of the level
+`μ⁻¹(c)` with stabilizer exactly `K` and with `K`-fixed tangent spaces of dimension `d`, as a
+`SubMulAction` of `N_{G_c}(K) = N_G(K) ∩ G_c`, which acts on it by restricting the action on `M`.
+Its points are characterized by
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mem_orbitTypeLevelSubMulAction`. -/
+def orbitTypeLevelSubMulAction :
+    SubMulAction ↥(Subgroup.normalizer (K : Set G) ⊓
+      (Lie.coadjointRepresentation ℝ I G).stabilizer c) M where
+  carrier := {y | stabilizer G y = K} ∩ fixedPointsOfFinrank I' K M d ∩ μ ⁻¹' {c}
+  smul_mem' g y hy := by
+    obtain ⟨⟨hyK, hyd⟩, hyc⟩ := hy
+    obtain ⟨hgN, hgc⟩ := Subgroup.mem_inf.1 g.property
+    refine ⟨⟨?_, ?_⟩, h.apply_smul_eq_of_mem_stabilizer hgc hyc⟩
+    · exact (stabilizer_smul_eq_iff_mem_normalizer hyK).2 hgN
+    · -- `ContMDiffConstSMul` is not an instance from `ContMDiffSMul`, which depends on `I`.
+      have := ContMDiffSMul.contMDiffConstSMul I (I' := I') (n := ∞) (G := G) (M := M)
+      exact (smul_mem_fixedPointsOfFinrank_iff (n := ∞) (by simp) hgN).2 hyd
+
+variable {K : Subgroup G} {d : ℕ} {c : Dual ℝ (GroupLieAlgebra I G)}
+
+/-- A point lies in the orbit-type piece of the level `μ⁻¹(c)` exactly when its stabilizer is
+`K`, it lies in the part `M^K_d` of the fixed set of `K`, and `μ` takes the value `c` there. -/
+@[simp]
+theorem mem_orbitTypeLevelSubMulAction {y : M} :
+    y ∈ h.orbitTypeLevelSubMulAction K d c ↔
+      stabilizer G y = K ∧ y ∈ fixedPointsOfFinrank I' K M d ∧ μ y = c :=
+  and_assoc
+
+/-- The underlying set of the orbit-type piece of the level `μ⁻¹(c)`. -/
+@[simp]
+theorem coe_orbitTypeLevelSubMulAction :
+    (h.orbitTypeLevelSubMulAction K d c : Set M) =
+      {y | stabilizer G y = K} ∩ fixedPointsOfFinrank I' K M d ∩ μ ⁻¹' {c} :=
+  (rfl)
+
+/-- **`N_{G_c}(K) / K` acts freely on the orbit-type piece of a level.** The stabilizer in
+`N_{G_c}(K)` of every point of the orbit-type piece of the level `μ⁻¹(c)` is `K`. -/
+theorem stabilizer_orbitTypeLevelSubMulAction (y : h.orbitTypeLevelSubMulAction K d c) :
+    stabilizer ↥(Subgroup.normalizer (K : Set G) ⊓
+        (Lie.coadjointRepresentation ℝ I G).stabilizer c) y =
+      K.subgroupOf (Subgroup.normalizer (K : Set G) ⊓
+        (Lie.coadjointRepresentation ℝ I G).stabilizer c) := by
+  rw [SubMulAction.stabilizer_eq_subgroupOf, ((h.mem_orbitTypeLevelSubMulAction).1 y.property).1]
 
 end SmoothTwoForm.IsEquivariantMomentMap
 

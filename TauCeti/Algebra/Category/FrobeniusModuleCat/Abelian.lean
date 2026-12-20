@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Equivalence
@@ -18,6 +19,7 @@ For an automorphism of a commutative ring, the category of all linearized Froben
 is abelian. More generally, it suffices that extension of scalars along the endomorphism preserve
 finite limits. Addition of horizontal maps comes from addition of the underlying module maps,
 and the forgetful functor computes kernels and cokernels.
+A short exact sequence splits on underlying modules if the quotient carrier is projective.
 
 We use Mathlib's preadditive structure on algebras for an additive endofunctor. The proof of
 abelianity follows Sophie Morel's coimage-image argument in
@@ -60,6 +62,10 @@ instance : (forget σ).Additive :=
 instance : HasFiniteBiproducts (FrobeniusModuleCat σ) :=
   HasFiniteBiproducts.of_hasFiniteCoproducts
 
+/-- The forgetful functor computes finite biproducts on the underlying modules. -/
+instance {J : Type*} [Finite J] : PreservesBiproductsOfShape J (forget σ) :=
+  preservesBiproductsOfShape_of_preservesCoproductsOfShape _
+
 /-- Binary direct sums `M ⊞ N` of linearized modules exist for every ring endomorphism. -/
 instance : HasBinaryBiproducts (FrobeniusModuleCat σ) :=
   hasBinaryBiproducts_of_finite_biproducts _
@@ -77,3 +83,18 @@ noncomputable instance [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u}
 noncomputable example (e : S ≃+* S) : Abelian (FrobeniusModuleCat e.toRingHom) := inferInstance
 
 end TauCeti.FrobeniusModuleCat
+
+open CategoryTheory CategoryTheory.Limits TauCeti
+
+variable {R : Type u} [CommRing R] {σ : R →+* R}
+
+/-- The underlying module sequence of a short exact sequence of linearized Frobenius modules
+with projective quotient carrier splits. -/
+noncomputable def
+  CategoryTheory.ShortComplex.ShortExact.splittingMapFrobeniusModuleCatForgetOfProjective
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+    {S₀ : ShortComplex (FrobeniusModuleCat σ)} (hS : S₀.ShortExact)
+    [hp : Module.Projective R S₀.X₃.carrier] :
+    (S₀.map (FrobeniusModuleCat.forget σ)).Splitting := by
+  have : Module.Projective R ((S₀.map (FrobeniusModuleCat.forget σ)).X₃) := hp
+  exact (hS.map_of_exact (FrobeniusModuleCat.forget σ)).splittingOfProjective

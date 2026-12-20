@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.Subadditive
+import TauCeti.Data.EReal.Operations
 import TauCeti.Dynamics.BirkhoffSum.Integrable
 import TauCeti.Topology.Instances.EReal
 
@@ -37,10 +38,13 @@ logarithmic exterior-power norms of linear cocycles.
 * `TauCeti.subadditiveRate_def`, `TauCeti.subadditiveRate_le_div`,
   `TauCeti.le_subadditiveRate_iff`, `TauCeti.subadditiveRate_lt_iff`,
   `TauCeti.subadditiveRate_lt_top`, `TauCeti.subadditiveRate_ne_top`,
-  `TauCeti.coe_toReal_subadditiveRate`,
+  `TauCeti.coe_toReal_subadditiveRate`, `TauCeti.subadditiveRate_nonneg`,
+  `TauCeti.coe_toReal_subadditiveRate_of_nonneg`,
+  `TauCeti.iInf_lintegral_div_eq_ofReal_toReal_subadditiveRate`,
   `TauCeti.bot_lt_subadditiveRate_of_eventually_mul_le_integral`,
   `TauCeti.bot_lt_subadditiveRate_of_eventually_ae_mul_le`,
   `TauCeti.subadditiveRate_eq_of_forall_integral_div_eq`,
+  `TauCeti.subadditiveRate_neg_eq_neg_iSup`,
   `TauCeti.subadditiveRate_zero`, `TauCeti.subadditiveRate_zero_measure`,
   `TauCeti.subadditiveRate_const_mul_natCast`, `TauCeti.subadditiveRate_congr_ae`,
   `TauCeti.subadditiveRate_mono_ae`, and
@@ -88,7 +92,7 @@ public section
 noncomputable section
 
 open Filter Function MeasureTheory
-open scoped Topology
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -184,6 +188,40 @@ theorem subadditiveRate_eq_of_forall_integral_div_eq {f : ℕ → Ω → ℝ} {c
     subadditiveRate μ f = (c : EReal) :=
   le_antisymm ((subadditiveRate_le_div one_pos).trans_eq (by rw [hc 1 one_pos]))
     (le_subadditiveRate_iff.mpr fun n hn ↦ by rw [hc n hn])
+
+/-- If the normalized expectations of `f` for positive indices are nonnegative and bounded
+above, the subadditive rate of `-f` is minus their real supremum. Nonnegativity makes the
+empty inner supremum at `n = 0`, whose value in `ℝ` is `0`, harmless. -/
+theorem subadditiveRate_neg_eq_neg_iSup {f : ℕ → Ω → ℝ} {c : ℝ}
+    (hf : ∀ n, 0 < n → 0 ≤ (∫ x, f n x ∂μ) / n ∧ (∫ x, f n x ∂μ) / n ≤ c) :
+    subadditiveRate μ (fun n x ↦ -f n x) =
+      ((-⨆ (n : ℕ) (_ : 0 < n), (∫ x, f n x ∂μ) / n : ℝ) : EReal) := by
+  set a : ℕ → ℝ := fun n ↦ (∫ x, f n x ∂μ) / n
+  have ha : ∀ n, 0 < n → 0 ≤ a n ∧ a n ≤ c := hf
+  have hc : 0 ≤ c := (ha 1 one_pos).1.trans (ha 1 one_pos).2
+  have hfa : ∀ n, (∫ x, -f n x ∂μ) / n = -a n := fun n ↦ by
+    rw [integral_neg, neg_div]
+  have hbdd : BddAbove (Set.range fun n ↦ ⨆ (_ : 0 < n), a n) :=
+    ⟨c, Set.forall_mem_range.mpr fun n ↦ Real.iSup_le (fun hn ↦ (ha n hn).2) hc⟩
+  have hle : ∀ n, 0 < n → a n ≤ ⨆ (k : ℕ) (_ : 0 < k), a k := fun n hn ↦
+    le_ciSup_of_le hbdd n (ciSup_pos (f := fun _ ↦ a n) hn).ge
+  refine le_antisymm ?_ (le_subadditiveRate_iff.mpr fun n hn ↦
+    EReal.coe_le_coe_iff.mpr ((hfa n).symm ▸ neg_le_neg (hle n hn)))
+  have hbot : ⊥ < subadditiveRate μ (fun n x ↦ -f n x) :=
+    (EReal.bot_lt_coe (-c)).trans_le (le_subadditiveRate_iff.mpr fun n hn ↦ by
+      rw [hfa n, EReal.coe_le_coe_iff]
+      exact neg_le_neg (ha n hn).2)
+  rw [← coe_toReal_subadditiveRate hbot, EReal.coe_le_coe_iff]
+  have hr : ∀ n, 0 < n → (subadditiveRate μ (fun n x ↦ -f n x)).toReal ≤ -a n :=
+    fun n hn ↦ EReal.coe_le_coe_iff.mp
+      ((coe_toReal_subadditiveRate hbot).trans_le ((subadditiveRate_le_div hn).trans_eq
+        (by rw [hfa n])))
+  have h0 : 0 ≤ -(subadditiveRate μ (fun n x ↦ -f n x)).toReal := by
+    linarith [hr 1 one_pos, (ha 1 one_pos).1]
+  have hγ : ⨆ (k : ℕ) (_ : 0 < k), a k ≤
+      -(subadditiveRate μ (fun n x ↦ -f n x)).toReal :=
+    Real.iSup_le (fun n ↦ Real.iSup_le (fun hn ↦ by linarith [hr n hn]) h0) h0
+  linarith
 
 /-- The subadditive rate with respect to the zero measure is `0`. -/
 @[simp]
@@ -443,6 +481,41 @@ theorem IsSubadditiveProcess.subadditiveRate_add (hT : MeasurePreserving T μ μ
     rw [← EReal.coe_add, EReal.coe_eq_coe_iff, integral_add (hf_int n hn) (hg_int n hn), add_div]
   exact tendsto_nhds_unique
     ((hf.add hg).tendsto_integral_div hT fun n hn ↦ (hf_int n hn).add (hg_int n hn)) hsum
+
+/-- The subadditive rate is nonnegative if each positive-time term is a.e. nonnegative. -/
+theorem subadditiveRate_nonneg {f : ℕ → Ω → ℝ} (hf : ∀ n, 0 < n → 0 ≤ᵐ[μ] f n) :
+    0 ≤ subadditiveRate μ f :=
+  le_subadditiveRate_iff.2 fun n hn ↦ EReal.coe_nonneg.2
+    (div_nonneg (integral_nonneg_of_ae (hf n hn)) n.cast_nonneg)
+
+/-- If each positive-time term is a.e. nonnegative, `subadditiveRate μ f` is the coercion of its
+`.toReal`. -/
+theorem coe_toReal_subadditiveRate_of_nonneg {f : ℕ → Ω → ℝ} (hf : ∀ n, 0 < n → 0 ≤ᵐ[μ] f n) :
+    ((subadditiveRate μ f).toReal : EReal) = subadditiveRate μ f :=
+  coe_toReal_subadditiveRate (EReal.bot_lt_zero.trans_le (subadditiveRate_nonneg hf))
+
+/-- For a sequence of `ℝ≥0`-valued functions whose positive-time terms are integrable, the infimum
+of `(∫⁻ f n) / n` over `n ≥ 1` is the subadditive rate, which is then finite and nonnegative. -/
+theorem iInf_lintegral_div_eq_ofReal_toReal_subadditiveRate {f : ℕ → Ω → ℝ≥0}
+    (hint : ∀ n, 0 < n → Integrable (fun x ↦ (f n x : ℝ)) μ) :
+    ⨅ (n : ℕ) (_ : 0 < n), (∫⁻ x, (f n x : ℝ≥0∞) ∂μ) / n =
+      ENNReal.ofReal (subadditiveRate μ fun n x ↦ (f n x : ℝ)).toReal := by
+  -- `(∫⁻ f n) / n = ofReal ((∫ f n) / n)` for `n ≥ 1`.
+  have hdiv (n : ℕ) (hn : 0 < n) : (∫⁻ x, (f n x : ℝ≥0∞) ∂μ) / n =
+      ENNReal.ofReal ((∫ x, (f n x : ℝ) ∂μ) / n) := by
+    rw [ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 hn), ENNReal.ofReal_natCast,
+      ofReal_integral_eq_lintegral_ofReal (hint n hn) (.of_forall fun x ↦ NNReal.coe_nonneg _)]
+    simp only [ENNReal.ofReal_coe_nnreal]
+  have hnn (n : ℕ) : 0 ≤ (∫ x, (f n x : ℝ) ∂μ) / n :=
+    div_nonneg (integral_nonneg fun x ↦ NNReal.coe_nonneg _) n.cast_nonneg
+  have hf0 : ∀ n, 0 < n → 0 ≤ᵐ[μ] fun x ↦ (f n x : ℝ) :=
+    fun _ _ ↦ .of_forall fun _ ↦ NNReal.coe_nonneg _
+  -- It suffices to compare the `EReal` images, where both sides are infima over `n ≥ 1`.
+  refine (EReal.coe_ennreal_eq_coe_iff.1 ?_).2
+  rw [coe_toReal_subadditiveRate_of_nonneg hf0, subadditiveRate_def]
+  simp_rw [_root_.EReal.coe_ennreal_iInf]
+  refine iInf_congr fun n ↦ iInf_congr fun hn ↦ ?_
+  rw [hdiv n hn, _root_.EReal.coe_ennreal_ofReal, max_eq_left (hnn n)]
 
 end SubadditiveProcess
 

@@ -1,0 +1,280 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.Laplacian.DerivativeDecay
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.SmulCommutator
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Prod
+import TauCeti.Analysis.Normed.Group.Prod
+import TauCeti.Topology.Compactness.Normed
+
+/-!
+# Exponential decay of all derivatives of families of linear screened solutions
+
+Let `g : P × E → G` be a family of functions of `z ∈ E`, indexed by a parameter `p` in a
+finite-dimensional real normed space `P`, solving the linear screened equation
+
+`Δ_z g = V • g + Φ`
+
+outside a ball in `z`, uniformly for `p` in a ball, where `Δ_z` is the Laplacian in `z` at fixed
+`p`. Suppose that the potential satisfies `V ≥ a²`, that all joint derivatives of `V` in `(p, z)`
+are bounded, that all joint derivatives of the forcing `Φ` and `g` itself are at most a constant
+times `exp (-c ‖z‖)`, with `0 < c < a`. Then every joint derivative of `g` is at most a constant
+times `exp (-c ‖z‖)` for `‖z‖` beyond some radius, uniformly over every smaller ball of parameters
+(`TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_smul_add`).
+
+This is the linear counterpart of
+`TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_exp_sub_one`, and the proof
+is the same induction on the order. Since `Δ_z` commutes with joint derivatives
+(`ContDiff.laplacian_comp_prodMk_iteratedFDeriv`), the derivative `Dⁿ g` of order `n` solves
+
+`Δ_z Dⁿ g = V • Dⁿ g + (Cₙ + Dⁿ Φ)`,
+
+where the commutator `Cₙ = Dⁿ (V • g) - V • Dⁿ g` involves only derivatives of `g` of order below
+`n`, multiplied by derivatives of `V`. So once the derivatives of `g` of order at most `n` decay,
+the forcing of this equation has a decaying derivative, and the first-order estimate for families
+(`TauCeti.isBigO_fderiv_of_laplacian_eq_smul_add_prod`), which is also the inductive step of the
+Liouville-type equation, makes `Dⁿ⁺¹ g` decay.
+The rate is not lost along the induction.
+
+In Taubes's plane-vortex theory this applies to the infinitesimal gauge transformations solving the
+gauge Laplacian equation `d₀* d₀ u = -Δ u + (|α|² / 4) u = f`, whose potential `|α|² / 4` tends
+to the vacuum value `1 / 4`.
+
+## Main results
+
+* `TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_smul_add`: uniform
+  exponential decay, for `‖z‖` large, of all joint derivatives of a family of solutions of
+  `Δ_z g = V • g + Φ`.
+
+## References
+
+* A. Jaffe and C. H. Taubes, *Vortices and Monopoles*, Progress in Physics 2, Birkhäuser, 1980,
+  Chapter III.
+* D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
+  Springer, Chapter 3 (comparison with barriers) and §7.11 (difference quotients).
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open Asymptotics Filter Metric Set Topology InnerProductSpace Laplacian
+open scoped ContDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+section Commutator
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+
+/-- The forcing `Cₙ + Dⁿ Φ` of the equation for `Dⁿ g` has a derivative that is `O(ρ)`, as long
+as the derivatives of `g` of order at most `n` and that of `Φ` of order `n + 1` are `O(ρ)` and
+those of `V` of order at most `n + 1` are bounded. -/
+private theorem isBigO_iteratedFDeriv_one_iteratedFDerivSmulCommutator_add {V : W → ℝ}
+    {g Φ : W → G} {l : Filter W} {ρ : W → ℝ} (hV : ContDiff ℝ ∞ V) (hg : ContDiff ℝ ∞ g)
+    (hΦ : ContDiff ℝ ∞ Φ) {n : ℕ} (hgn : ∀ i ≤ n, iteratedFDeriv ℝ i g =O[l] ρ)
+    (hVn : ∀ i ≤ n + 1, iteratedFDeriv ℝ i V =O[l] fun _ ↦ (1 : ℝ))
+    (hΦn : iteratedFDeriv ℝ (n + 1) Φ =O[l] ρ) :
+    iteratedFDeriv ℝ 1
+      (fun w ↦ iteratedFDerivSmulCommutator V g n w + iteratedFDeriv ℝ n Φ w) =O[l] ρ :=
+  (contDiff_iteratedFDerivSmulCommutator hV hg n).isBigO_iteratedFDeriv_add
+    (hΦ.iteratedFDeriv_right (m := ∞) (i := n) le_rfl) (mod_cast le_top)
+    (isBigO_iteratedFDeriv_iteratedFDerivSmulCommutator hV hg hgn hVn (j := 1) (k := n)
+      (by omega))
+    ((isBigO_of_le _ fun y ↦ (norm_iteratedFDeriv_iteratedFDeriv Φ 1 n y).le).trans
+      (by rwa [Nat.add_comm 1 n]))
+
+end Commutator
+
+section Family
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+
+omit [FiniteDimensional ℝ P] in
+/-- **The equation for the derivatives of a family.** Where a smooth family solves
+`Δ_z g = V • g + Φ` on an open region, its derivative of order `n` solves
+`Δ_z Dⁿ g = V • Dⁿ g + (Cₙ + Dⁿ Φ)`, since `Δ_z` commutes with joint derivatives. -/
+private theorem laplacian_iteratedFDeriv_eq_of_laplacian_eq_smul_add_prod {g Φ : P × E → G}
+    {V : P × E → ℝ} {r₂ R₁ : ℝ} (hg : ContDiff ℝ ∞ g) (hV : ContDiff ℝ ∞ V)
+    (hΦ : ContDiff ℝ ∞ Φ)
+    (heq : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ →
+      Δ (fun y ↦ g (w.1, y)) w.2 = V w • g w + Φ w)
+    (n : ℕ) {w : P × E} (hw₁ : ‖w.1‖ < r₂) (hw₂ : R₁ < ‖w.2‖) :
+    Δ (fun y ↦ iteratedFDeriv ℝ n g (w.1, y)) w.2 =
+      V w • iteratedFDeriv ℝ n g w +
+        (iteratedFDerivSmulCommutator V g n w + iteratedFDeriv ℝ n Φ w) := by
+  have hloc : (fun w : P × E ↦ Δ (fun y ↦ g (w.1, y)) w.2) =ᶠ[𝓝 w]
+      fun w ↦ V w • g w + Φ w := by
+    filter_upwards [(isOpen_setOf_norm_fst_lt_and_lt_norm_snd r₂ R₁).mem_nhds ⟨hw₁, hw₂⟩]
+      with v hv
+    exact heq v hv.1 hv.2
+  rw [congrFun ((hg.of_le (by simp)).laplacian_comp_prodMk_iteratedFDeriv (n := n)) w,
+    (hloc.iteratedFDeriv ℝ n).eq_of_nhds,
+    fun_iteratedFDeriv_add_apply (f := fun w ↦ V w • g w) (g := Φ)
+      ((hV.smul hg).contDiffAt.of_le (by simp)) (hΦ.contDiffAt.of_le (by simp))]
+  simp only [iteratedFDerivSmulCommutator_apply]
+  abel
+
+/-- **The inductive step.** For a smooth family solving `Δ_z g = V • g + Φ` on the region
+`‖p‖ < r₂`, `‖z‖ > R₁`, with `V ≥ a²` there, if the derivatives of `g` of order at most `n` are
+`O(exp (-c ‖z‖))`, those of `V` of order at most `n + 1` bounded and that of `Φ` of order `n + 1`
+is `O(exp (-c ‖z‖))`, uniformly for `‖p‖ ≤ s + δ`, then the derivative of `g` of order `n + 1` is
+`O(exp (-c ‖z‖))` uniformly for `‖p‖ ≤ s`. -/
+private theorem isBigO_iteratedFDeriv_succ_of_laplacian_eq_smul_add_prod {g Φ : P × E → G}
+    {V : P × E → ℝ} {a c r₂ R₁ s δ : ℝ} (hc : 0 < c) (hca : c < a) (hg : ContDiff ℝ ∞ g)
+    (hV : ContDiff ℝ ∞ V) (hΦ : ContDiff ℝ ∞ Φ)
+    (heq : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ →
+      Δ (fun y ↦ g (w.1, y)) w.2 = V w • g w + Φ w)
+    (hVa : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → a ^ 2 ≤ V w)
+    (hδ : 0 < δ) (hδ₁ : δ ≤ 1) (hsδ : s + δ < r₂) {n : ℕ}
+    (hgn : ∀ i ≤ n, iteratedFDeriv ℝ i g =O[𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖)))
+    (hVn : ∀ i ≤ n + 1, iteratedFDeriv ℝ i V
+      =O[𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E] fun _ ↦ (1 : ℝ))
+    (hΦn : iteratedFDeriv ℝ (n + 1) Φ =O[𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖))) :
+    iteratedFDeriv ℝ (n + 1) g =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖)) := by
+  -- The forcing `Cₙ + Dⁿ Φ` of the equation for `Dⁿ g` has a decaying derivative.
+  set F : P × E → P × E [×n]→L[ℝ] G :=
+    fun w ↦ iteratedFDerivSmulCommutator V g n w + iteratedFDeriv ℝ n Φ w
+  have hFc : ContDiff ℝ ∞ F :=
+    (contDiff_iteratedFDerivSmulCommutator hV hg n).add (hΦ.iteratedFDeriv_right (by simp))
+  have hF1 : iteratedFDeriv ℝ 1 F =O[𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖)) :=
+    isBigO_iteratedFDeriv_one_iteratedFDerivSmulCommutator_add hV hg hΦ hgn hVn hΦn
+  have hreg : ∀ᶠ w in 𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E, ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ :=
+    eventually_principal_closedBall_prod_cocompact_iff.2
+      ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ⟨by linarith, by linarith⟩⟩
+  obtain ⟨K, hK⟩ := (isBigO_fderiv_of_laplacian_eq_smul_add_prod (Φ := F) hc hca hδ hδ₁
+    (.of_forall fun w ↦ (hg.iteratedFDeriv_right (m := 2) (by simp)).contDiffAt)
+    (.of_forall fun w ↦ hV.differentiable (by simp) w)
+    (.of_forall fun w ↦ hFc.differentiable (by simp) w)
+    (hreg.mono fun w hw ↦
+      laplacian_iteratedFDeriv_eq_of_laplacian_eq_smul_add_prod hg hV hΦ heq n hw.1 hw.2)
+    (hreg.mono fun w hw ↦ hVa w hw.1 hw.2)
+    ((isBigO_of_le _ fun w ↦ (norm_iteratedFDeriv_one V).ge).trans (hVn 1 (by omega)))
+    ((isBigO_of_le _ fun w ↦ (norm_iteratedFDeriv_one F).ge).trans hF1) (hgn n le_rfl)).bound
+  -- `‖D Dⁿ g‖ = ‖Dⁿ⁺¹ g‖`; the two operator norms do not unify for `IsBigO.trans`.
+  exact .of_bound K (hK.mono fun w hw ↦ by rwa [← norm_fderiv_iteratedFDeriv])
+
+/-- **All derivatives of a smooth family.** For a smooth family solving `Δ_z g = V • g + Φ` on
+the region `‖p‖ < r₂`, `‖z‖ > R₁`, with `V ≥ a²` there, if `g` and every derivative of `Φ` are
+`O(exp (-c ‖z‖))` and every derivative of `V` is bounded, uniformly for `‖p‖ ≤ s`, every
+`s < r₂`, then so are the derivatives of `g` of order at most `n`. -/
+private theorem isBigO_iteratedFDeriv_of_laplacian_eq_smul_add_prod {g Φ : P × E → G}
+    {V : P × E → ℝ} {a c r₂ R₁ : ℝ} (hc : 0 < c) (hca : c < a) (hg : ContDiff ℝ ∞ g)
+    (hV : ContDiff ℝ ∞ V) (hΦ : ContDiff ℝ ∞ Φ)
+    (heq : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ →
+      Δ (fun y ↦ g (w.1, y)) w.2 = V w • g w + Φ w)
+    (hVa : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → a ^ 2 ≤ V w)
+    (hVb : ∀ s < r₂, ∀ i, iteratedFDeriv ℝ i V
+      =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] fun _ ↦ (1 : ℝ))
+    (hΦd : ∀ s < r₂, ∀ i, iteratedFDeriv ℝ i Φ
+      =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] fun w ↦ Real.exp (-(c * ‖w.2‖)))
+    (hgd : ∀ s < r₂, g =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖))) (n : ℕ) :
+    ∀ s < r₂, ∀ i ≤ n, iteratedFDeriv ℝ i g =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖)) := by
+  induction n with
+  | zero =>
+    intro s hs i hi
+    obtain rfl : i = 0 := by omega
+    exact (isBigO_of_le _ fun y ↦ norm_iteratedFDeriv_zero.le).trans (hgd s hs)
+  | succ n ih =>
+    intro s hs i hi
+    obtain ⟨δ, hδ, hδ₁, hsδ⟩ := exists_pos_le_one_add_lt hs
+    rcases Nat.lt_or_eq_of_le hi with h | rfl
+    · exact ih s hs i (by omega)
+    · exact isBigO_iteratedFDeriv_succ_of_laplacian_eq_smul_add_prod hc hca hg hV hΦ heq hVa hδ
+        hδ₁ hsδ (ih (s + δ) hsδ) (fun i _ ↦ hVb (s + δ) hsδ i) (hΦd (s + δ) hsδ (n + 1))
+
+/-- **Uniform exponential decay of all derivatives of a family of solutions of
+`Δ_z g = V • g + Φ`.** Let `g, Φ : P × E → G` and `V : P × E → ℝ` be families of functions of
+`z ∈ E` indexed by a parameter `p` in a finite-dimensional real normed space `P`. Suppose that on
+the region `‖p‖ < r₁`, `‖z‖ > R₀` they are smooth and solve `Δ_z g = V • g + Φ`, where `Δ_z` is
+the Laplacian in `z` at fixed `p`, with `V ≥ a²`. Suppose also that there every joint derivative of
+`V` in `(p, z)` is bounded, every joint derivative of `Φ` and `g` itself are at most constants
+times `exp (-c ‖z‖)`, with `0 < c < a`. Then for every `r < r₁` and every order `n` there are `C`
+and `R` such that the joint derivatives of `g` of order at most `n` are at most `C exp (-c ‖z‖)`
+for `‖p‖ ≤ r` and `‖z‖ ≥ R`. -/
+theorem exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_smul_add
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {g Φ : P × E → G} {V : P × E → ℝ} {a c r r₁ R₀ : ℝ} (hc : 0 < c) (hca : c < a)
+    (hr : r < r₁)
+    (hg : ∀ w : P × E, ‖w.1‖ < r₁ → R₀ < ‖w.2‖ → ContDiffAt ℝ ∞ g w)
+    (hV : ∀ w : P × E, ‖w.1‖ < r₁ → R₀ < ‖w.2‖ → ContDiffAt ℝ ∞ V w)
+    (hΦ : ∀ w : P × E, ‖w.1‖ < r₁ → R₀ < ‖w.2‖ → ContDiffAt ℝ ∞ Φ w)
+    (heq : ∀ w : P × E, ‖w.1‖ < r₁ → R₀ < ‖w.2‖ →
+      Δ (fun y ↦ g (w.1, y)) w.2 = V w • g w + Φ w)
+    (hVa : ∀ w : P × E, ‖w.1‖ < r₁ → R₀ < ‖w.2‖ → a ^ 2 ≤ V w)
+    (hVb : ∀ i, ∃ B, ∀ w : P × E, ‖w.1‖ < r₁ → R₀ < ‖w.2‖ → ‖iteratedFDeriv ℝ i V w‖ ≤ B)
+    (hΦd : ∀ i, ∃ K, ∀ w : P × E, ‖w.1‖ < r₁ → R₀ < ‖w.2‖ →
+      ‖iteratedFDeriv ℝ i Φ w‖ ≤ K * Real.exp (-(c * ‖w.2‖)))
+    (hgd : ∃ K, ∀ w : P × E, ‖w.1‖ < r₁ → R₀ < ‖w.2‖ → ‖g w‖ ≤ K * Real.exp (-(c * ‖w.2‖)))
+    (n : ℕ) :
+    ∃ C R, ∀ w : P × E, ‖w.1‖ ≤ r → R ≤ ‖w.2‖ → ∀ j ≤ n,
+      ‖iteratedFDeriv ℝ j g w‖ ≤ C * Real.exp (-(c * ‖w.2‖)) := by
+  -- For `r < 0` there is nothing to prove.
+  rcases lt_or_ge r 0 with hr₀ | hr₀
+  · exact ⟨0, 0, fun w hw₁ ↦ absurd ((norm_nonneg _).trans hw₁) (not_le.2 hr₀)⟩
+  -- Smooth the triple `(g, V, Φ)` away from the edge of the region.
+  obtain ⟨T, hT, r₂, R₁, hr₂, hr₂₁, hR₀₁, hagree⟩ :=
+    exists_contDiff_forall_eventuallyEq_prod (f := fun w ↦ (g w, V w, Φ w)) hr₀ hr
+      fun w hw₁ hw₂ ↦ (hg w hw₁ hw₂).prodMk ((hV w hw₁ hw₂).prodMk (hΦ w hw₁ hw₂))
+  set g' : P × E → G := fun w ↦ (T w).1
+  set V' : P × E → ℝ := fun w ↦ (T w).2.1
+  set Φ' : P × E → G := fun w ↦ (T w).2.2
+  have hR₀ : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → ‖w.1‖ < r₁ ∧ R₀ < ‖w.2‖ :=
+    fun w hw₁ hw₂ ↦ ⟨by linarith, by linarith⟩
+  have hg' : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → g' =ᶠ[𝓝 w] g := fun w hw₁ hw₂ ↦
+    (hagree w hw₁ hw₂).mono fun v hv ↦ congrArg Prod.fst hv
+  have hV' : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → V' =ᶠ[𝓝 w] V := fun w hw₁ hw₂ ↦
+    (hagree w hw₁ hw₂).mono fun v hv ↦ congrArg (fun t ↦ t.2.1) hv
+  have hΦ' : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → Φ' =ᶠ[𝓝 w] Φ := fun w hw₁ hw₂ ↦
+    (hagree w hw₁ hw₂).mono fun v hv ↦ congrArg (fun t ↦ t.2.2) hv
+  -- The smoothed triple solves the equation on the smaller region.
+  have heq' : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ →
+      Δ (fun y ↦ g' (w.1, y)) w.2 = V' w • g' w + Φ' w := fun w hw₁ hw₂ ↦ by
+    rw [laplacian_comp_prodMk_congr (hg' w hw₁ hw₂), (hg' w hw₁ hw₂).eq_of_nhds,
+      (hV' w hw₁ hw₂).eq_of_nhds, (hΦ' w hw₁ hw₂).eq_of_nhds]
+    exact heq w (hR₀ w hw₁ hw₂).1 (hR₀ w hw₁ hw₂).2
+  have hVa' : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → a ^ 2 ≤ V' w := fun w hw₁ hw₂ ↦
+    (hV' w hw₁ hw₂).eq_of_nhds ▸ hVa w (hR₀ w hw₁ hw₂).1 (hR₀ w hw₁ hw₂).2
+  -- Bounds on the region, read on the smoothed triple near each of its points.
+  have hVb' : ∀ s < r₂, ∀ i, iteratedFDeriv ℝ i V'
+      =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] fun _ ↦ (1 : ℝ) := fun s hs i ↦
+    isBigO_principal_closedBall_prod_cocompact_of_forall_eq_of_forall_norm_le
+      (fun _ ↦ zero_le_one) (K := (hVb i).choose) hs
+      (fun w h₁ h₂ ↦ ((hV' w h₁ h₂).iteratedFDeriv ℝ i).eq_of_nhds)
+      fun w h₁ h₂ ↦ by rw [mul_one]; exact (hVb i).choose_spec w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
+  have hΦd' : ∀ s < r₂, ∀ i, iteratedFDeriv ℝ i Φ'
+      =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] fun w ↦ Real.exp (-(c * ‖w.2‖)) :=
+    fun s hs i ↦ isBigO_principal_closedBall_prod_cocompact_of_forall_eq_of_forall_norm_le
+      (fun _ ↦ (Real.exp_pos _).le) hs
+      (fun w h₁ h₂ ↦ ((hΦ' w h₁ h₂).iteratedFDeriv ℝ i).eq_of_nhds)
+      fun w h₁ h₂ ↦ (hΦd i).choose_spec w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
+  have hgd' : ∀ s < r₂, g' =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖)) := fun s hs ↦
+    isBigO_principal_closedBall_prod_cocompact_of_forall_eq_of_forall_norm_le
+      (fun _ ↦ (Real.exp_pos _).le) hs (fun w h₁ h₂ ↦ (hg' w h₁ h₂).eq_of_nhds)
+      fun w h₁ h₂ ↦ hgd.choose_spec w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
+  exact exists_forall_norm_iteratedFDeriv_le_mul_exp_of_isBigO hr₂ hg'
+    (isBigO_iteratedFDeriv_of_laplacian_eq_smul_add_prod hc hca (hT.comp contDiff_id).fst
+      ((hT.comp contDiff_id).snd.fst) ((hT.comp contDiff_id).snd.snd) heq' hVa' hVb' hΦd' hgd'
+      n r hr₂)
+
+end Family
+
+end TauCeti

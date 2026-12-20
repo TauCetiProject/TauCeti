@@ -116,7 +116,7 @@ map for `V`. Both are compatible-pair maps from `Hⁿ(G, Coind_U^G M)` to `Hⁿ(
 the pair of the inner automorphism `x ↦ g⁻¹ x g` of `G` and the action of `g`, which induces the
 identity (`exists_map_eq_id_conj_smul`, the step that uses local compactness of `G`). -/
 theorem shapiroMap_comp_map_of_conj [LocallyCompactSpace G] (n : ℕ) :
-    shapiroMap U M n ≫ _root_.ContinuousCohomology.map κ f n =
+    shapiroMap U M n ≫ _root_.ContinuousCohomology.resMap κ f n =
       coeffMap (ofDiscreteModuleMap
           (DiscreteCoind.conj U V M g
             (V.le_map_conj_of_forall_coe_eq U g κ hκ)).toAddMonoidHom.toIntLinearMap
@@ -145,16 +145,16 @@ theorem shapiroMap_comp_map_of_conj [LocallyCompactSpace G] (n : ℕ) :
   let evV := ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype V : V →* G)
     (DiscreteCoind.eval G V M).toIntLinearMap fun v Φ => eval_subgroupSubtype_smul G V M v Φ
   -- A coefficient map followed by a compatible-pair map is a single compatible-pair map.
-  have hΨ : coeffMap Ψ n ≫ _root_.ContinuousCohomology.map _ evV n =
-      _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype V)
+  have hΨ : coeffMap Ψ n ≫ _root_.ContinuousCohomology.resMap _ evV n =
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype V)
         ((TopRep.resFunctor _).map Ψ ≫ evV) n := by
     rw [← map_comp_coeffMap _ _ evV Ψ (𝟙 _) (Category.comp_id _).symm, coeffMap_id,
       Category.comp_id]
   -- Write both sides as single compatible-pair maps, inserting the inner pair on the left.
   symm
-  rw [shapiroMap_def, shapiroMap_def, ← _root_.ContinuousCohomology.map_comp (X := X), hΨ,
-    ← Category.id_comp (_root_.ContinuousCohomology.map _ _ n), ← hB,
-    ← _root_.ContinuousCohomology.map_comp (X := X) c]
+  rw [shapiroMap_def, shapiroMap_def, ← _root_.ContinuousCohomology.resMap_comp (X := X), hΨ,
+    ← Category.id_comp (_root_.ContinuousCohomology.resMap _ _ n), ← hB,
+    ← _root_.ContinuousCohomology.resMap_comp (X := X) c]
   refine map_congr (ContinuousMonoidHom.ext fun v => by simp [hc, hκ]) ?_ n
   -- Both coefficient maps send `Φ` to `g • Φ 1`.
   refine HEq.trans (ofDiscreteModulePair_heq_of_hom_apply
@@ -188,7 +188,7 @@ their values, so that the statement applies to any presentation of the pair. -/
 theorem map_comp_corestriction_of_conj (hVU : V = U.map (MulAut.conj g).toMonoidHom)
     (hU : IsOpen (U : Set G)) [U.FiniteIndex]
     (hV : IsOpen (V : Set G)) [V.FiniteIndex] (n : ℕ) :
-    _root_.ContinuousCohomology.map κ f n ≫ corestriction V M hV n = corestriction U M hU n := by
+    _root_.ContinuousCohomology.resMap κ f n ≫ corestriction V M hV n = corestriction U M hU n := by
   have := isIso_shapiroMap U (U.isClosed_of_isOpen hU) M n
   rw [← cancel_epi (shapiroMap U M n), shapiroMap_comp_corestriction,
     reassoc_of% (shapiroMap_comp_map_of_conj U V M g κ hκ f hf n),
@@ -220,7 +220,7 @@ namespace ContinuousCohomology
 open TauCeti.ContCohomology
 
 -- `v ↦ g⁻¹ v g` is `ContinuousAut.conjNormal g⁻¹`, read as a continuous endomorphism of `V`
--- by `ContinuousMonoidHom.toContinuousMonoidHom`, as for `ContinuousAut.conj` above.
+-- by `ContinuousMonoidHom.ofClass`, as for `ContinuousAut.conj` above.
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (V : Subgroup G) [V.Normal]
@@ -253,7 +253,7 @@ degree: the map of the compatible pair of `v ↦ g⁻¹ v g` and the action of `
 noncomputable def conjNormalMap (g : G) (n : ℕ) :
     continuousCohomology n (ofDiscreteModule ℤ V M) ⟶
       continuousCohomology n (ofDiscreteModule ℤ V M) :=
-  _root_.ContinuousCohomology.map
+  _root_.ContinuousCohomology.resMap
     (ContinuousMonoidHom.ofClass (ContinuousAut.conjNormal g⁻¹))
     (conjNormalPair V M g) n
 
@@ -261,7 +261,7 @@ noncomputable def conjNormalMap (g : G) (n : ℕ) :
 /-- The defining equation of `conjNormalMap`: the map of the compatible pair `conjNormalPair`. -/
 theorem conjNormalMap_def (g : G) (n : ℕ) :
     conjNormalMap V M g n =
-      _root_.ContinuousCohomology.map
+      _root_.ContinuousCohomology.resMap
         (ContinuousMonoidHom.ofClass (ContinuousAut.conjNormal g⁻¹))
         (conjNormalPair V M g) n :=
   (rfl)
@@ -269,7 +269,7 @@ theorem conjNormalMap_def (g : G) (n : ℕ) :
 /-- Conjugation by `1` is the identity of `Hⁿ(V, M)`. -/
 @[simp]
 theorem conjNormalMap_one (n : ℕ) : conjNormalMap V M 1 n = 𝟙 _ := by
-  rw [conjNormalMap_def, ← _root_.ContinuousCohomology.map_id (ofDiscreteModule ℤ V M) n]
+  rw [conjNormalMap_def, ← _root_.ContinuousCohomology.resMap_id (ofDiscreteModule ℤ V M) n]
   have hφ : ContinuousMonoidHom.ofClass
       (ContinuousAut.conjNormal (1 : G)⁻¹ : ContinuousAut V) = ContinuousMonoidHom.id V :=
     ContinuousMonoidHom.ext fun v => Subtype.ext (by simp)
@@ -285,7 +285,7 @@ conjugation by `h * g`. -/
 theorem conjNormalMap_comp (g h : G) (n : ℕ) :
     conjNormalMap V M g n ≫ conjNormalMap V M h n = conjNormalMap V M (h * g) n := by
   rw [conjNormalMap_def, conjNormalMap_def, conjNormalMap_def,
-    ← _root_.ContinuousCohomology.map_comp]
+    ← _root_.ContinuousCohomology.resMap_comp]
   have hφ : (ContinuousMonoidHom.ofClass
         (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V)).comp
         (ContinuousMonoidHom.ofClass
@@ -341,7 +341,7 @@ acts trivially on `M`, `(g)_*` is the map of the compatible pair of this conjuga
 identity of `M`. -/
 theorem conjNormalMap_eq_map_of_smul_eq_self (htriv : ∀ (g : G) (m : M), g • m = m) (g : G)
     (n : ℕ) :
-    conjNormalMap V M g n = _root_.ContinuousCohomology.map
+    conjNormalMap V M g n = _root_.ContinuousCohomology.resMap
       (ContinuousMonoidHom.ofClass (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V))
       (ofDiscreteModulePair _ (AddMonoidHom.id M).toIntLinearMap fun v m ↦ by
         simp only [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.id_apply, Subgroup.smul_def,

@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors, Wu Xiaobin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
@@ -14,6 +14,8 @@ import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.MeasureTheory.Measure.Haar.ComplexRotation
 
 /-!
 # Planar Cauchy kernel estimates
@@ -28,6 +30,18 @@ their real and imaginary parts. For a bounded plane set `Δ` and an a.e.-strongl
 (`TauCeti.integrableOn_sub_inv_smul_of_isBounded`), and when integrable on `Δ`, excising
 `closedBall ξ ε` changes its integral by at most `2π M ε` whenever `‖g‖ ≤ M` a.e. on
 `Δ ∩ closedBall ξ ε` (`TauCeti.norm_setIntegral_sdiff_closedBall_sub_integral_sub_inv_smul_le`).
+
+The difference of the kernels at two poles also belongs to `L^q` for `1 < q < 2`
+(`TauCeti.memLp_sub_inv_sub_inv`). Each inverse-distance singularity is locally in `L^q`
+for `q < 2`, and inverse-square decay of the difference at infinity is in `L^q` for `1 < q`.
+The unit-separation pointwise bound is `TauCeti.norm_sub_inv_sub_inv_zero_one_le_of_two_le_norm`.
+For distinct poles, translation, rotation and dilation give the exact scaling law
+(`TauCeti.eLpNorm_sub_inv_sub_inv`).
+
+## References
+
+* Li and Zhong, §11.1, equations (11.5)–(11.6), as formalized in
+  [Wu Xiaobin's quasiconformal analysis development](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/LiZhongQC/Ch02/S11_IntegralOperators.lean#L605).
 -/
 
 public section
@@ -82,7 +96,9 @@ theorem memLp_truncatedCauchyKernel {q : ENNReal} (hq : q < 2) (R : ℝ) :
   have hm : AEStronglyMeasurable (fun z : ℂ ↦ z⁻¹)
       (volume.restrict (closedBall 0 R)) := measurable_id.inv.aestronglyMeasurable
   rcases eq_or_ne q 0 with rfl | hq0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm
+  · refine memLp_zero_iff.2 ⟨hm, (measure_mono (subset_univ _)).trans_lt ?_⟩
+    rw [Measure.restrict_apply_univ]
+    exact measure_closedBall_lt_top
   have hqt : q ≠ ⊤ := ne_top_of_lt hq
   have hqreal : q.toReal < 2 := by
     exact_mod_cast (ENNReal.toReal_lt_toReal hqt (by simp)).2 hq
@@ -268,5 +284,140 @@ theorem norm_setIntegral_sdiff_closedBall_sub_integral_sub_inv_smul_le {E : Type
             inter_subset_right.eventuallySubset
     _ = 2 * Real.pi * M * ε := by
           rw [integral_mul_const, integral_norm_sub_inv_closedBall hε ξ]; ring
+
+
+/-! ### The difference of two Cauchy kernels -/
+
+open scoped ENNReal
+
+private theorem measurable_sub_inv_sub_inv (z w : ℂ) :
+    Measurable (fun x : ℂ ↦ (z - x)⁻¹ - (w - x)⁻¹) := by
+  fun_prop
+
+/-- At distance at least two from zero, the difference of the Cauchy kernels at `0` and `1`
+is bounded by twice the inverse square of that distance. -/
+theorem norm_sub_inv_sub_inv_zero_one_le_of_two_le_norm {x : ℂ} (hx₂ : 2 ≤ ‖x‖) :
+    ‖(0 - x)⁻¹ - (1 - x)⁻¹‖ ≤ 2 * (‖x‖ ^ (2 : ℕ))⁻¹ := by
+  have hxpos : 0 < ‖x‖ := by linarith
+  have hx₀ : x ≠ 0 := norm_pos_iff.mp hxpos
+  have hx₁ : x ≠ 1 := by
+    rintro rfl
+    norm_num at hx₂
+  have hhalf : ‖x‖ / 2 ≤ ‖1 - x‖ := by
+    have h := norm_sub_le (1 : ℂ) (1 - x)
+    rw [sub_sub_cancel, norm_one] at h
+    linarith
+  have hnum : 1 - x - (0 - x) = (1 : ℂ) := by ring
+  have hpos : 0 < ‖1 - x‖ := by linarith
+  calc ‖(0 - x)⁻¹ - (1 - x)⁻¹‖
+    _ = 1 / (‖x‖ * ‖1 - x‖) := by
+      rw [inv_sub_inv (sub_ne_zero.mpr hx₀.symm) (sub_ne_zero.mpr hx₁.symm), hnum]
+      simp
+    _ ≤ 2 * (‖x‖ ^ (2 : ℕ))⁻¹ := by
+      rw [← div_eq_mul_inv]
+      apply (div_le_div_iff₀ (mul_pos hxpos hpos) (by positivity)).2
+      nlinarith [mul_nonneg hxpos.le (sub_nonneg.mpr hhalf)]
+
+private theorem integrableOn_norm_sub_inv_sub_inv_one_rpow_compl {q : ℝ} (hq : 1 < q) :
+    IntegrableOn (fun x : ℂ ↦ ‖(0 - x)⁻¹ - (1 - x)⁻¹‖ ^ q) (closedBall 0 2)ᶜ := by
+  have hpow : IntegrableOn (fun x : ℂ ↦ ‖x‖ ^ (-2 * q)) (closedBall 0 2)ᶜ :=
+    (integrableOn_norm_rpow_compl_closedBall_iff (mu := volume) (by norm_num)).2
+      (by rw [Complex.finrank_real_complex]; push_cast; linarith)
+  refine (hpow.const_mul (2 ^ q)).mono
+    ((measurable_sub_inv_sub_inv 0 1).norm.pow_const q).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem (μ := volume) measurableSet_closedBall.compl] with x hx
+  have hx₂ : 2 < ‖x‖ := lt_of_not_ge (mem_closedBall_zero_iff.not.1 hx)
+  have hxpos : 0 < ‖x‖ := by linarith
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+  refine (Real.rpow_le_rpow (norm_nonneg _)
+    (norm_sub_inv_sub_inv_zero_one_le_of_two_le_norm hx₂.le) (by linarith)).trans_eq ?_
+  have hbase : (‖x‖ ^ (2 : ℕ))⁻¹ = ‖x‖ ^ (-2 : ℝ) := by
+    rw [Real.rpow_neg hxpos.le]
+    norm_num
+  rw [hbase]
+  simp only [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) (Real.rpow_nonneg hxpos.le _),
+    ← Real.rpow_mul hxpos.le]
+
+private theorem memLp_sub_inv_sub_inv_zero_one {q : ℝ} (hq₁ : 1 < q) (hq₂ : q < 2) :
+    MemLp (fun x : ℂ ↦ (0 - x)⁻¹ - (1 - x)⁻¹) (ENNReal.ofReal q) volume := by
+  have hq : 0 < q := by linarith
+  have hq₀ := (ENNReal.ofReal_pos.mpr hq).ne'
+  have hq₂' : ENNReal.ofReal q < 2 := ENNReal.ofReal_lt_ofNat.2 hq₂
+  have hlocal (w : ℂ) :
+      MemLp (fun x : ℂ ↦ (w - x)⁻¹) (ENNReal.ofReal q) (volume.restrict (closedBall 0 2)) := by
+    have hk := (memLp_truncatedCauchyKernel hq₂' (‖w‖ + 2)).comp_measurePreserving
+      (volume.measurePreserving_sub_left w)
+    refine (memLp_congr_ae ?_).1 (hk.restrict (closedBall 0 2))
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_closedBall] with x hx
+    rw [Function.comp_apply, truncatedCauchyKernel_def, indicator_of_mem]
+    rw [mem_closedBall_zero_iff] at hx ⊢
+    exact (norm_sub_le w x).trans (add_le_add le_rfl hx)
+  have hnear := (integrable_norm_rpow_iff
+    ((measurable_sub_inv_sub_inv 0 1).aestronglyMeasurable) hq₀ ENNReal.ofReal_ne_top).2
+      ((hlocal 0).sub (hlocal 1))
+  rw [ENNReal.toReal_ofReal hq.le] at hnear
+  apply (integrable_norm_rpow_iff ((measurable_sub_inv_sub_inv 0 1).aestronglyMeasurable)
+    hq₀ ENNReal.ofReal_ne_top).1
+  rw [ENNReal.toReal_ofReal hq.le, ← integrableOn_univ, ← union_compl_self (closedBall (0 : ℂ) 2)]
+  exact integrableOn_union.2 ⟨hnear, integrableOn_norm_sub_inv_sub_inv_one_rpow_compl hq₁⟩
+
+/-- The seminorm of the difference of two Cauchy kernels is that of the unit-separation
+difference times the distance between the poles to the power `2 / q.toReal - 1`. -/
+theorem eLpNorm_sub_inv_sub_inv {z w : ℂ} (hzw : z ≠ w) (q : ℝ≥0∞) :
+    eLpNorm (fun x : ℂ ↦ (z - x)⁻¹ - (w - x)⁻¹) q volume =
+      ENNReal.ofReal (‖z - w‖ ^ (2 / q.toReal - 1)) *
+        eLpNorm (fun x : ℂ ↦ (0 - x)⁻¹ - (1 - x)⁻¹) q volume := by
+  set a := w - z with ha_def
+  set r := ‖a‖ with hr_def
+  set c : ℂ := a⁻¹ * (r : ℂ) with hc_def
+  let u : ℂ → ℂ := fun x ↦ (0 - x)⁻¹ - (1 - x)⁻¹
+  let v : ℂ → ℂ := c • (u ∘ (c • ·))
+  have ha : a ≠ 0 := by rw [ha_def]; exact sub_ne_zero.mpr hzw.symm
+  have hr : 0 < r := by rw [hr_def]; exact norm_pos_iff.2 ha
+  have hc : ‖c‖ = 1 := by
+    suffices ‖a‖⁻¹ * r = 1 by
+      simpa only [hc_def, norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hr.le]
+        using this
+    rw [← hr_def, inv_mul_cancel₀ hr.ne']
+  have hcoef : r⁻¹ • c = a⁻¹ := by
+    rw [Complex.real_smul, Complex.ofReal_inv, hc_def]
+    field_simp [Complex.ofReal_ne_zero.mpr hr.ne', ha]
+  have hfun : (fun x : ℂ ↦ (z - x)⁻¹ - (w - x)⁻¹) =
+      fun x : ℂ ↦ (1 * r ^ (-1 : ℝ)) • v (r⁻¹ • (x - z)) := by
+    funext x
+    have harg : c • (r⁻¹ • (x - z)) = a⁻¹ * (x - z) := by
+      rw [smul_comm, ← smul_assoc, hcoef, smul_eq_mul]
+    have hz : z - x = a * (0 - a⁻¹ * (x - z)) := by
+      field_simp [ha]
+      ring
+    have hw : w - x = a * (1 - a⁻¹ * (x - z)) := by
+      field_simp [ha]
+      rw [ha_def]
+      ring
+    simp only [one_mul, Real.rpow_neg_one, v, Pi.smul_apply, Function.comp_apply]
+    rw [harg, ← smul_assoc, hcoef, smul_eq_mul, mul_sub]
+    simpa only [u, mul_inv] using congrArg₂ (fun b d : ℂ ↦ b⁻¹ - d⁻¹) hz hw
+  have hu : AEStronglyMeasurable u (volume : Measure ℂ) :=
+    (measurable_sub_inv_sub_inv 0 1).aestronglyMeasurable
+  have hv : eLpNorm v q volume = eLpNorm u q volume := by
+    simp only [v]
+    rw [eLpNorm_const_smul, eLpNorm_comp_measurePreserving hu
+      ((volume : Measure ℂ).measurePreserving_smul_of_norm_eq_one hc),
+      ← ofReal_norm, hc, ENNReal.ofReal_one, one_mul]
+  rw [hfun, Measure.eLpNorm_smul_comp_inv_smul_sub volume v zero_le_one hr (-1) z q, hv]
+  have hrev : r = ‖z - w‖ := by rw [hr_def, ha_def, norm_sub_rev w z]
+  simp [hrev, u, Complex.finrank_real_complex, sub_eq_add_neg, add_comm]
+
+/-- For `1 < q < 2`, the difference of any two planar Cauchy kernels is in `L^q`. -/
+theorem memLp_sub_inv_sub_inv {q : ℝ} (hq₁ : 1 < q) (hq₂ : q < 2) (z w : ℂ) :
+    MemLp (fun x : ℂ ↦ (z - x)⁻¹ - (w - x)⁻¹) (ENNReal.ofReal q) volume := by
+  rcases eq_or_ne z w with rfl | hzw
+  · simpa only [sub_self, Pi.zero_def] using
+      (MemLp.zero : MemLp (0 : ℂ → ℂ) (ENNReal.ofReal q) volume)
+  rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr (by linarith))]
+  rw [eLpNorm_sub_inv_sub_inv hzw]
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+    (memLp_sub_inv_sub_inv_zero_one hq₁ hq₂).eLpNorm_lt_top
+
 
 end TauCeti

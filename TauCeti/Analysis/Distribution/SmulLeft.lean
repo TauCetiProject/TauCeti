@@ -15,10 +15,9 @@ import TauCeti.Analysis.Distribution.Support
 
 For a `C^n` function `g : E → ℝ` and a distribution `T` of order at most `n` on an open set `Ω`,
 the product `g T` is the distribution `φ ↦ T (g φ)`. It is the transpose of multiplication of test
-functions by `g` (`TestFunction.smulLeftCLM`), and on a locally integrable function `f` it is the
-pointwise product `g f`. This file packages it as a continuous linear map
-`Distribution.smulLeftCLM` on `𝓓'^{n}(Ω, F)`, in the way Mathlib's `Distribution.lineDerivCLM`
-transposes differentiation of test functions.
+functions by `g` (Mathlib's `TestFunction.smulLeftCLM`), and on a locally integrable function `f`
+it is the pointwise product `g f`. Mathlib packages it as a continuous linear map
+`Distribution.smulLeftCLM` on `𝓓'^{n}(Ω, F)`; this file develops its API.
 
 In a finite-dimensional space the multiplier only needs to be `C^n` on `Ω`
 (`Distribution.smulLeftCLMOfContDiffOn`), the transpose of `TestFunction.smulLeftCLMOfContDiffOn`,
@@ -35,11 +34,9 @@ compactly supported distribution `g T` from `Ω` to the whole space.
 
 ## Main declarations
 
-* `Distribution.smulLeftCLM`: the product `g T`, with `Distribution.smulLeftCLM_apply` and
-  `Distribution.coe_smulLeftCLM`.
+* `Distribution.coe_smulLeftCLM`: Mathlib's product `g T` is `T` composed with multiplication
+  by `g`.
 * `Distribution.smulLeftCLM_const`: a constant `c` acts as the scalar `c`.
-* `Distribution.smulLeftCLM_smulLeftCLM`: multiplying by `h` and then by `g` is multiplying by
-  `g h`.
 * `Distribution.mapCLM_smulLeftCLM`: multiplying by `g` commutes with a linear map of the values.
 * `Distribution.dsupport_smulLeftCLM_subset_inter`: the support of `g T` lies in the supports of `g`
   and of `T`.
@@ -89,64 +86,43 @@ theorem complexPairing_eq_of_coe_eq_comp {Ω' : Opens E} {S : 𝓓'^{n}(Ω', ℂ
     simp [hP, hψ, -real_smul]
   simp [complexPairing_apply, hS, hpart]
 
-/-- The product `g T` of a distribution `T` with a `C^n` function `g`, defined by
-`(g T) φ = T (g φ)`, as a continuous linear map on distributions of order at most `n`. -/
-def smulLeftCLM (hg : ContDiff ℝ n g) : 𝓓'^{n}(Ω, F) →L[ℝ] 𝓓'^{n}(Ω, F) :=
-  (TestFunction.smulLeftCLM hg).precompCompactConvergenceCLM F
-
-@[simp]
-theorem smulLeftCLM_apply (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) (φ : 𝓓^{n}(Ω, ℝ)) :
-    smulLeftCLM hg T φ = T (TestFunction.smulLeftCLM hg φ) :=
-  (rfl)
-
-/-- As a function on test functions, `g T` is `T` composed with multiplication by `g`. -/
-theorem coe_smulLeftCLM (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
-    ⇑(smulLeftCLM hg T) = ⇑T ∘ ⇑(TestFunction.smulLeftCLM hg) :=
+/-- As a function on test functions, `g T` (Mathlib's `Distribution.smulLeftCLM`) is `T`
+composed with multiplication by `g`. -/
+theorem coe_smulLeftCLM (g : E → ℝ) (T : 𝓓'^{n}(Ω, F)) :
+    ⇑(smulLeftCLM Ω F n g T) = ⇑T ∘ ⇑(TestFunction.smulLeftCLM Ω ℝ n g) :=
   (rfl)
 
 /-- Multiplying a distribution by the constant function `c` is scalar multiplication by `c`. -/
 @[simp]
 theorem smulLeftCLM_const (c : ℝ) (T : 𝓓'^{n}(Ω, F)) :
-    smulLeftCLM (contDiff_const (c := c)) T = c • T := by
+    smulLeftCLM Ω F n (fun _ ↦ c) T = c • T := by
   ext φ
-  have h : TestFunction.smulLeftCLM (contDiff_const (c := c)) φ = c • φ := by
-    ext x
-    simp
-  simp [h]
-
-/-- Multiplying a distribution by `h` and then by `g` is multiplying it by `g h`. -/
-@[simp]
-theorem smulLeftCLM_smulLeftCLM (hg : ContDiff ℝ n g) (hh : ContDiff ℝ n h)
-    (T : 𝓓'^{n}(Ω, F)) :
-    smulLeftCLM hg (smulLeftCLM hh T) = smulLeftCLM (hg.mul hh) T := by
-  ext φ
-  simp only [smulLeftCLM_apply]
-  congr 1
-  ext x
-  simp [mul_comm]
+  simp
 
 /-- Multiplication by a smooth function commutes with applying a continuous linear map to the
 values. -/
 theorem mapCLM_smulLeftCLM {F' : Type*} [AddCommGroup F'] [Module ℝ F'] [TopologicalSpace F']
-    [IsTopologicalAddGroup F'] [ContinuousSMul ℝ F'] (A : F →L[ℝ] F') (hg : ContDiff ℝ n g)
-    (T : 𝓓'^{n}(Ω, F)) : mapCLM A (smulLeftCLM hg T) = smulLeftCLM hg (mapCLM A T) := by
+    [IsTopologicalAddGroup F'] [ContinuousSMul ℝ F'] (A : F →L[ℝ] F') (g : E → ℝ)
+    (T : 𝓓'^{n}(Ω, F)) :
+    mapCLM A (smulLeftCLM Ω F n g T) = smulLeftCLM Ω F' n g (mapCLM A T) := by
   ext φ
   simp
 
 /-- The support of `g T` lies both in the support of `g` and in the support of `T`. -/
-theorem dsupport_smulLeftCLM_subset_inter (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
-    dsupport (smulLeftCLM hg T) ⊆ tsupport g ∩ dsupport T := by
+theorem dsupport_smulLeftCLM_subset_inter (g : E → ℝ) (T : 𝓓'^{n}(Ω, F)) :
+    dsupport (smulLeftCLM Ω F n g T) ⊆ tsupport g ∩ dsupport T := by
   rw [coe_smulLeftCLM]
-  exact dsupport_comp_smulLeftCLM_subset T hg
+  exact dsupport_comp_smulLeftCLM_subset T g
 
 /-- The complex-linear extension of `g T` to complex test functions pairs `g T` with `ψ` as `T`
 with `g ψ`. -/
 @[simp]
 theorem complexPairing_smulLeftCLM (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, ℂ))
     (ψ : 𝓓^{n}(Ω, ℂ)) :
-    (smulLeftCLM hg T).complexPairing ψ = T.complexPairing (TestFunction.smulLeftCLM hg ψ) :=
-  complexPairing_eq_of_coe_eq_comp (coe_smulLeftCLM hg T) (TestFunction.smulLeftCLM_apply hg)
-    (TestFunction.smulLeftCLM_apply hg ψ)
+    (smulLeftCLM Ω ℂ n g T).complexPairing ψ =
+      T.complexPairing (TestFunction.smulLeftCLM Ω ℂ n g ψ) :=
+  complexPairing_eq_of_coe_eq_comp (coe_smulLeftCLM g T)
+    (TestFunction.smulLeftCLM_apply_apply hg) (TestFunction.smulLeftCLM_apply_apply hg ψ)
 
 section SmulLeftOfContDiffOn
 
@@ -173,10 +149,10 @@ theorem coe_smulLeftCLMOfContDiffOn (hg : ContDiffOn ℝ n g Ω) (T : 𝓓'^{n}(
 `Distribution.smulLeftCLM`. -/
 theorem smulLeftCLMOfContDiffOn_eq_smulLeftCLM (hg : ContDiff ℝ n g) :
     (smulLeftCLMOfContDiffOn hg.contDiffOn : 𝓓'^{n}(Ω, F) →L[ℝ] 𝓓'^{n}(Ω, F)) =
-      smulLeftCLM hg := by
+      smulLeftCLM Ω F n g := by
   ext T φ
-  rw [smulLeftCLMOfContDiffOn_apply, smulLeftCLM_apply,
-    TestFunction.smulLeftCLMOfContDiffOn_eq_smulLeftCLM]
+  rw [smulLeftCLMOfContDiffOn_apply, smulLeftCLM_apply_apply,
+    TestFunction.smulLeftCLMOfContDiffOn_eq_smulLeftCLM hg]
 
 /-- Multiplication of distributions by a function `C^n` on `Ω` depends only on the values of the
 multiplier on `Ω`. -/

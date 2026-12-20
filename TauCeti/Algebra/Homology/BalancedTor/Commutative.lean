@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Tor
 public import TauCeti.Algebra.Homology.BalancedTor.Basic
+public import TauCeti.Algebra.Homology.BalancedTor.Swap
 public import TauCeti.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.CategoryTheory.Abelian.LeftDerived.Additive
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Monoidal
@@ -23,20 +24,28 @@ comparison is the left derived functor of the comparison of tensor products
 `TauCeti.BalancedTensorProduct.functorIsoTensoringLeft`.
 
 Results proved for `BalancedTor` over an arbitrary ring therefore apply to Mathlib's `Tor` over a
-commutative ring, and conversely.
+commutative ring, and conversely. In particular the balance of `Tor` over a ring
+(`TauCeti.balancedTorSwapIso`) shows that Mathlib's `Tor (ModuleCat R) n`, derived in the second
+variable, agrees with `Tor' (ModuleCat R) n`, derived in the first (`TauCeti.torIsoTor'`). Here
+`BalancedTor R Rᵐᵒᵖ n` at `Y` and `X` is identified with the left derived functor of `- ⊗ Y` at
+`X`, through the comparison of tensor products
+`TauCeti.BalancedTensorProduct.functorMulOppositeIsoTensoringRight` and the commutation of left
+derived functors with precomposition by an equivalence
+(`CategoryTheory.Functor.leftDerivedPrecompIso`).
 
 ## References
 
 * C. A. Weibel, *An Introduction to Homological Algebra*, Theorem 2.7.2, p. 58, where
   `Tor_n^R(A, B)` for a right `R`-module `A` and a left `R`-module `B` is `L_n(A ⊗_R -)(B)`; over a
-  commutative ring every module is both.
+  commutative ring every module is both. The same theorem states the balance
+  `L_n(A ⊗_R -)(B) ≅ L_n(- ⊗_R B)(A)`.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 universe u
 
@@ -104,5 +113,50 @@ theorem nonempty_balancedTorIsoTor (n : ℕ) :
         BalancedTor.{u} R R n ≅
       Tor (ModuleCat.{u} R) n) :=
   ⟨balancedTorIsoTor R n⟩
+
+/-- **Balance of `Tor` over a commutative ring.** Mathlib's `Tor (ModuleCat R) n`, derived from
+the tensor product in its second variable, agrees with `Tor' (ModuleCat R) n`, derived in its first
+variable, naturally in both modules. The isomorphism is the comparison `balancedTorIsoTor` with
+`BalancedTor R R n`, followed by the balance `balancedTorSwapIso` of `Tor` over a ring and the
+identification of `BalancedTor R Rᵐᵒᵖ n` at `Y` and `X` with the left derived functor of `- ⊗ Y`
+at `X` (`BalancedTensorProduct.functorMulOppositeIsoTensoringRight`). -/
+def torIsoTor' (n : ℕ) : Tor (ModuleCat.{u} R) n ≅ Tor' (ModuleCat.{u} R) n :=
+  (balancedTorIsoTor R n).symm ≪≫
+    Functor.isoWhiskerLeft (ModuleCat.restrictScalars.{u} (RingEquiv.toOpposite R).symm.toRingHom)
+      (balancedTorSwapIso R R n) ≪≫
+    (flipFunctor _ _ _).mapIso
+      (NatIso.ofComponents
+        (F := ModuleCat.restrictScalars.{u} (RingEquiv.opOp R).symm.toRingHom ⋙
+          BalancedTor.{u} R Rᵐᵒᵖ n ⋙ (Functor.whiskeringLeft _ _ _).obj
+            (ModuleCat.restrictScalars.{u} (RingEquiv.toOpposite R).symm.toRingHom))
+        (G := (tensoringRight (ModuleCat.{u} R)).leftDerivedLeft n)
+        (fun Y ↦ Functor.leftDerivedPrecompIso _
+          ((BalancedTensorProduct.functorMulOppositeIsoTensoringRight R).app Y) n)
+        fun {Y Y'} g ↦ Functor.leftDerivedPrecompIso_naturality
+          ((BalancedTensorProduct.functorMulOppositeIsoTensoringRight R).app Y)
+          ((BalancedTensorProduct.functorMulOppositeIsoTensoringRight R).app Y')
+          ((BalancedTensorProduct.functor R Rᵐᵒᵖ).map
+            ((ModuleCat.restrictScalars.{u} (RingEquiv.opOp R).symm.toRingHom).map g))
+          ((tensoringRight (ModuleCat.{u} R)).map g)
+          ((BalancedTensorProduct.functorMulOppositeIsoTensoringRight R).hom.naturality g) n)
+
+/-- The component of `torIsoTor'` at `X` and `Y` is the inverse of the comparison
+`balancedTorIsoTor`, followed by the balance `balancedTorSwapIso` and the left derived functor of
+the comparison of tensor products at `Y`. -/
+theorem torIsoTor'_hom_app_app (n : ℕ) (X Y : ModuleCat.{u} R) :
+    ((torIsoTor' R n).hom.app X).app Y =
+      ((balancedTorIsoTor R n).inv.app X).app Y ≫
+        ((balancedTorSwapIso R R n).hom.app
+          ((ModuleCat.restrictScalars.{u} (RingEquiv.toOpposite R).symm.toRingHom).obj X)).app Y ≫
+        (Functor.leftDerivedPrecompIso
+          (ModuleCat.restrictScalars.{u} (RingEquiv.toOpposite R).symm.toRingHom)
+          ((BalancedTensorProduct.functorMulOppositeIsoTensoringRight R).app Y) n).hom.app X :=
+  (rfl)
+
+/-- **Balance of `Tor` over a commutative ring**, as an existence statement:
+`Tor (ModuleCat R) n ≅ Tor' (ModuleCat R) n`. See `torIsoTor'` for the isomorphism. -/
+theorem nonempty_torIsoTor' (n : ℕ) :
+    Nonempty (Tor (ModuleCat.{u} R) n ≅ Tor' (ModuleCat.{u} R) n) :=
+  ⟨torIsoTor' R n⟩
 
 end TauCeti

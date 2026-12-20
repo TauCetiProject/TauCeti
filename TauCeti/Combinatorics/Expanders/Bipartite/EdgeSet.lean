@@ -53,7 +53,6 @@ theorem card_le_mul_card_of_mul_le_card_edges [Nonempty P] {R : V × P → U × 
     (hT : (#T : ℝ) * (δ₀ * Fintype.card P / 2) ≤ #{p : V × P | (R p).1 ∈ S ∧ p.1 ∈ T}) :
     (#T : ℝ) ≤ 3 / 4 * #S := by
   set D : ℝ := (Fintype.card P : ℝ)
-  have hD : 0 < D := by simp [D, Fintype.card_pos]
   -- Upper bound from the edge-count bound, `|S| ≤ δ₀ n / 9` and `σ₂ ≤ δ₀ D / 3`.
   have hup := card_edges_le_add_secondSingularValue_mul hR S T
   have hfirst : D * #S * #T / Fintype.card U ≤ δ₀ * D * #T / 9 := by

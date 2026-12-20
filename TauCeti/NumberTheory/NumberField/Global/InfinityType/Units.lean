@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.NumberField.Global.InfinityType.BaseChange
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.NumberTheory.NumberField.Embeddings
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
 # Infinity types trivial on a finite-index group of units
@@ -132,16 +134,10 @@ private theorem two_mul_log_norm_embeddingCharacter (μ : AlgebraicInfinityType 
     simp [Function.Involutive.coe_toPerm, involutive_conjugate K σ]
   rw [two_mul]
   nth_rw 2 [hsym]
-  -- Group the embeddings by their places; each fibre has `mult v` elements.
-  rw [← Finset.sum_add_distrib, ← Finset.sum_fiberwise Finset.univ mk]
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
-  have hfib : ∀ σ ∈ ({σ | mk σ = v} : Finset (K →+* ℂ)),
-      (μ σ : ℝ) * Real.log ‖σ (x : K)‖ + (μ (conjugate σ) : ℝ) * Real.log ‖σ (x : K)‖ =
-        (placeConjSum μ v : ℝ) * Real.log (v x) := fun σ hσ ↦ by
-    obtain rfl := (Finset.mem_filter.mp hσ).2
-    rw [← add_mul, ← Int.cast_add, add_apply_conjugate_eq_placeConjSum, apply]
-  rw [Finset.sum_congr rfl hfib, Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
-  ring
+  rw [← Finset.sum_add_distrib]
+  simp_rw [← add_mul, ← Int.cast_add, add_apply_conjugate_eq_placeConjSum]
+  refine (sum_comp_mk (fun v ↦ (placeConjSum μ v : ℝ) * Real.log (v x))).trans ?_
+  simp [nsmul_eq_mul, mul_left_comm]
 
 /-- **The embedding monomial has absolute value one on all units exactly when the conjugate sum
 is constant.** For an algebraic infinity type `μ` of a number field, `|∏_σ σ(u) ^ μ(σ)| = 1` for
@@ -193,6 +189,26 @@ theorem forall_norm_embeddingCharacter_units_eq_one_iff (μ : AlgebraicInfinityT
       MonoidHom.coe_ofClass, sum_mult_mul_log, mul_zero] at this ⊢
     exact Real.eq_one_of_pos_of_log_eq_zero (norm_pos_iff.mpr (Units.ne_zero _)) (by linarith)
 
+/-- **The absolute value of the embedding monomial for a constant conjugate sum.** If
+`μ(σ) + μ(conj ∘ σ) = w` for every embedding `σ`, then `|∏_σ σ(x) ^ μ(σ)| = |N(x)| ^ (w / 2)`
+for every `x ∈ Kˣ`. -/
+theorem norm_embeddingCharacter_of_forall_add_apply_conjugate_eq (μ : AlgebraicInfinityType K)
+    {w : ℤ} (hw : ∀ σ : K →+* ℂ, μ σ + μ (conjugate σ) = w) (x : Kˣ) :
+    ‖(μ.embeddingCharacter x : ℂ)‖ = |(Algebra.norm ℚ (x : K) : ℝ)| ^ ((w : ℝ) / 2) := by
+  have hx (σ : K →+* ℂ) : ‖σ (x : K)‖ ≠ 0 := by simp
+  -- The square of the absolute value pairs each embedding with its conjugate.
+  have hsq : ‖(μ.embeddingCharacter x : ℂ)‖ ^ 2 = |(Algebra.norm ℚ (x : K) : ℝ)| ^ w := by
+    have hconj : ∏ σ : K →+* ℂ, ‖σ (x : K)‖ ^ μ σ =
+        ∏ σ : K →+* ℂ, ‖σ (x : K)‖ ^ μ (conjugate σ) :=
+      Fintype.prod_equiv (involutive_conjugate K).toPerm _ _ fun σ ↦ by
+        simp [Function.Involutive.coe_toPerm, involutive_conjugate K σ, conjugate_coe_eq]
+    simp_rw [coe_embeddingCharacter_apply, norm_prod, norm_zpow, sq]
+    nth_rw 2 [hconj]
+    simp_rw [← Finset.prod_mul_distrib, ← zpow_add₀ (hx _), hw, Finset.prod_zpow,
+      prod_norm_embedding_eq_abs_norm]
+  rw [← Real.pow_rpow_inv_natCast (norm_nonneg _) two_ne_zero, hsq, ← Real.rpow_intCast,
+    ← Real.rpow_mul (abs_nonneg _), Nat.cast_ofNat, div_eq_mul_inv]
+
 /-- The embedding monomial of a unit, raised to the index of the kernel of the monomial on units,
 is one. -/
 private theorem embeddingCharacter_units_pow_index_eq_one (μ : AlgebraicInfinityType K)
@@ -218,18 +234,6 @@ section Galois
 
 variable {Ω : Type*} [Field Ω] [CharZero Ω]
 
-/-- The embedding monomial of a type transported along `ι : Ω →+* ℂ` is the image under `ι` of
-the corresponding monomial in `Ω`. -/
-private theorem coe_embeddingCharacter_comp_symm [IsAlgClosed Ω] (ι : Ω →+* ℂ)
-    (m : (K →+* Ω) → ℤ) (x : Kˣ) :
-    (embeddingCharacter (m ∘ (Equiv.ofBijective _ (ι.comp_left_bijective (K := K))).symm) x :
-        ℂ) =
-      ι (∏ τ : K →+* Ω, τ (x : K) ^ m τ) := by
-  rw [coe_embeddingCharacter_apply, map_prod]
-  refine (Fintype.prod_equiv (Equiv.ofBijective _ (ι.comp_left_bijective (K := K))) _ _
-    fun τ ↦ ?_).symm
-  simp [map_zpow₀]
-
 /-- **A type trivial on a finite-index group of units has a constant conjugate sum for every
 complex conjugation.** Let `Ω` be algebraically closed of characteristic zero and
 `ι₀ : Ω →+* ℂ`. If the monomial of `μ` is trivial on a finite-index subgroup of the units, then
@@ -249,10 +253,9 @@ theorem exists_forall_add_apply_comp_eq_of_finiteIndex [IsAlgClosed Ω]
       (∏ τ : K →+* Ω, τ (Units.map (algebraMap (𝓞 K) K).toMonoidHom u : K) ^ m τ) ^
         f.ker.index = 1 := by
     apply ι₀.injective
-    have hμ' : μ = m ∘ (Equiv.ofBijective _ (ι₀.comp_left_bijective (K := K))).symm := by
+    have hμ' : μ = m ∘ (ι₀.compLeftEquiv (K := K)).symm := by
       funext σ
-      exact congrArg μ
-        (Equiv.ofBijective_apply_symm_apply _ (ι₀.comp_left_bijective (K := K)) σ).symm
+      simp only [m, Function.comp_apply, RingHom.comp_compLeftEquiv_symm_apply]
     have h2 :=
       coe_embeddingCharacter_comp_symm ι₀ m (Units.map (algebraMap (𝓞 K) K).toMonoidHom u)
     rw [← hμ'] at h2
@@ -262,7 +265,7 @@ theorem exists_forall_add_apply_comp_eq_of_finiteIndex [IsAlgClosed Ω]
   have hconst (c : Gal(Ω/ℚ)) (hc : c ∈ complexConjugations Ω) :
       ∃ w : ℤ, ∀ τ, m ((c : Ω →+* Ω).comp τ) + m τ = w := by
     obtain ⟨ι, hι⟩ := mem_complexConjugations_iff.mp hc
-    set e := Equiv.ofBijective _ (ι.comp_left_bijective (K := K))
+    set e := ι.compLeftEquiv (K := K)
     obtain ⟨w, hw⟩ := (forall_norm_embeddingCharacter_units_eq_one_iff (m ∘ e.symm)).mp fun u ↦ by
       refine Complex.norm_eq_one_of_pow_eq_one (n := f.ker.index) ?_
         Subgroup.FiniteIndex.index_ne_zero
@@ -281,8 +284,8 @@ theorem exists_forall_add_apply_comp_eq_of_finiteIndex [IsAlgClosed Ω]
   obtain ⟨w', hw'⟩ := hconst c hc
   have : Nonempty (K →+* Ω) := ⟨τ⟩
   exact (hw' τ).trans <| Equiv.Perm.eq_of_forall_apply_add_eq (f := m)
-    (σ := Equiv.ofBijective _ ((c : Ω →+* Ω).comp_left_bijective (K := K)))
-    (τ := Equiv.ofBijective _ ((c₀ : Ω →+* Ω).comp_left_bijective (K := K))) hw' hw
+    (σ := (c : Ω →+* Ω).compLeftEquiv (K := K))
+    (τ := (c₀ : Ω →+* Ω).compLeftEquiv (K := K)) (by simpa using hw') (by simpa using hw)
 
 end Galois
 
@@ -318,7 +321,7 @@ private theorem embeddingCharacter_mul_embeddingCharacter_map_eq (μ₀ : Algebr
       ∏ σ : F →+* ℂ, σ x ^ μ₀ (conjugate σ) := by
     refine Fintype.prod_equiv (involutive_conjugate F).toPerm _ _ fun σ ↦ ?_
     rw [Function.Involutive.coe_toPerm, involutive_conjugate F σ, ← hs σ, RingHom.comp_apply,
-      RingEquiv.coe_toRingHom]
+      RingHom.coe_coe]
   rw [coe_embeddingCharacter_apply, coe_embeddingCharacter_apply, Units.coe_map,
     MonoidHom.coe_ofClass, hconj, ← Finset.prod_mul_distrib, ← eq_ratCast (algebraMap ℚ ℂ),
     algebraMap_norm_eq_prod_embeddings, ← Finset.prod_zpow]
@@ -342,7 +345,7 @@ private theorem embeddingCharacter_units_pow_eq_one (μ₀ : AlgebraicInfinityTy
     refine (mem_torsion F).mpr fun v ↦ ?_
     have hv : v (s (u : F)) = v (u : F) := by
       have h := congr($(hs v.embedding) (u : F))
-      rw [RingHom.comp_apply, RingEquiv.coe_toRingHom, conjugate_coe_eq] at h
+      rw [RingHom.comp_apply, RingHom.coe_coe, conjugate_coe_eq] at h
       rw [← mk_embedding v, apply, apply, h, Complex.norm_conj]
     simp [su, hv]
   -- `χ(u) χ(s u) = N(u) ^ w` has square one, since `N(u) = ± 1`.

@@ -71,6 +71,11 @@ theorem cutoffWeight_mem_Icc (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     D.cutoffWeight τ ∈ Set.Icc (x * D.b / D.x₁) D.b :=
   (dvd_and_cutoffWeight_mem_Icc (τ ∈ D.bPlaces) D.x_le_x₁_and_x₁_le_b.1 D.order_mul_dvd_b).2
 
+/-- Every direction weight is at least `1`. -/
+theorem one_le_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : 1 ≤ D.cutoffWeight τ :=
+  (Nat.div_pos (D.x_le_x₁_and_x₁_le_b.2.trans (Nat.le_mul_of_pos_left _ D.x_pos))
+    D.x₁_pos).trans_le (D.cutoffWeight_mem_Icc τ).1
+
 /-- The natural-number jet order agrees with the real weights in the two-cutoff prime sum. -/
 theorem cast_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     (D.cutoffWeight τ : ℝ) =

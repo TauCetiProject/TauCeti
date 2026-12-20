@@ -93,7 +93,7 @@ theorem coeff_leviBlockForm_single [Fintype Φ] (α β : Φ → R) (v : Φ × Fi
   rw [sum_eq_single v]
   · simp
   · intro w _ hw
-    simp [coeff_X, Finsupp.single_eq_single_iff, hw]
+    simp [coeff_X, Finsupp.single_eq_single_iff, hw.symm]
   · simp
 
 /-- Evaluating a block form weights each assigned coordinate by its block coefficient. -/

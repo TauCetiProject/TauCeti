@@ -50,9 +50,10 @@ vector space.
 * `TauCeti.IsAdaptedPseudoGradient.eq_or_mfderiv_eq_zero_of_reflTransGen` and
   `TauCeti.IsAdaptedPseudoGradient.finite_setOf_reflTransGen`: the points reached from `p` by
   chains of trajectories are `p` and finitely many critical points.
-* `IsMorseSmale.manifoldMorseIndex_lt_of_reflTransGen` (in the namespace
-  `TauCeti.IsAdaptedPseudoGradient`): the Morse index strictly decreases along chains of
-  trajectories.
+* `IsMorseSmale.manifoldMorseIndex_lt_of_reflTransGen` and
+  `IsMorseSmale.manifoldMorseIndex_le_of_reflTransGen` (in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`): the Morse index strictly decreases along nonconstant chains
+  of trajectories, so it does not increase along any chain.
 * `TauCeti.IsAdaptedPseudoGradient.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet`: a
   trajectory from `a` to `b` crosses each value strictly between `f b` and `f a` exactly once.
 * `TauCeti.IsAdaptedPseudoGradient.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet`
@@ -85,6 +86,9 @@ vector space.
   namespace `TauCeti.IsAdaptedPseudoGradient`): the slice has dimension `ind a - ind b - 1`.
 * `TauCeti.IsAdaptedPseudoGradient.isDiscrete_unstableSet_inter_stableSet_level`: if the Morse
   indices differ by one, the transverse slice is discrete.
+* `IsMorseSmale.exists_linearSliceCharts_level` (in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`): under the Morse–Smale condition, smooth charts of `M` flatten
+  the slice onto a fixed subspace of dimension `ind a - ind b - 1`.
 * `IsMorseSmale.exists_unstableSet_inter_stableSet_level_isManifold` (in the namespace
   `TauCeti.IsAdaptedPseudoGradient`): under the Morse–Smale condition, the slice is a smooth
   manifold of dimension `ind a - ind b - 1`.
@@ -107,7 +111,9 @@ vector space.
   resp. `min (f x) c` (`TauCeti.IsAdaptedPseudoGradient.apply_upperLevelPoint_eq_max`,
   `TauCeti.IsAdaptedPseudoGradient.apply_lowerLevelPoint_eq_min`), the only such points
   (`TauCeti.IsAdaptedPseudoGradient.upperLevelPoint_eq_of_apply_eq_max`,
-  `TauCeti.IsAdaptedPseudoGradient.lowerLevelPoint_eq_of_apply_eq_min`), and depend continuously
+  `TauCeti.IsAdaptedPseudoGradient.lowerLevelPoint_eq_of_apply_eq_min`; so moving up to a level
+  through a lower one is moving up to it directly,
+  `TauCeti.IsAdaptedPseudoGradient.upperLevelPoint_upperLevelPoint`), and depend continuously
   on `x` there
   (`TauCeti.IsAdaptedPseudoGradient.continuousOn_upperLevelPoint`,
   `TauCeti.IsAdaptedPseudoGradient.continuousOn_lowerLevelPoint`), as do the crossing times
@@ -284,6 +290,17 @@ theorem IsMorseSmale.manifoldMorseIndex_lt_of_reflTransGen {hX : IsAdaptedPseudo
     manifoldMorseIndex 𝓘(ℝ, E) f q < manifoldMorseIndex 𝓘(ℝ, E) f p :=
   hpq.lt_of_forall_ne (fun _ _ hbc hbc' ↦ h.manifoldMorseIndex_lt hf hbc'
     (flowsTo_iff.1 hbc)) hqp
+
+omit hX in
+/-- **The Morse index does not increase along chains of trajectories.** Under the Morse–Smale
+condition, if a chain of trajectories runs from `p` to `q`, then `ind q ≤ ind p`. -/
+theorem IsMorseSmale.manifoldMorseIndex_le_of_reflTransGen {hX : IsAdaptedPseudoGradient f X}
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {p q : M}
+    (hpq : Relation.ReflTransGen hX.FlowsTo p q) :
+    manifoldMorseIndex 𝓘(ℝ, E) f q ≤ manifoldMorseIndex 𝓘(ℝ, E) f p := by
+  rcases eq_or_ne q p with rfl | hqp
+  · exact le_rfl
+  · exact (h.manifoldMorseIndex_lt_of_reflTransGen hf hpq hqp).le
 
 /-- **A trajectory crosses each intermediate level exactly once.** Along a trajectory from a
 critical point `a` to a critical point `b` with `f b < f a`, the function `f` strictly decreases
@@ -606,6 +623,45 @@ theorem isDiscrete_unstableSet_inter_stableSet_level (hf : IsMorse 𝓘(ℝ, E) 
   exact ⟨q, hyq, hq⟩
 
 omit hX in
+/-- **Linear-slice charts of a level slice.** Under the Morse–Smale condition, a nonempty level
+slice `W^u(a) ∩ W^s(b) ∩ {f = c}` of trajectories between distinct critical points is flattened
+near each of its points, by smooth charts of `M` with values in `L × N`, onto `L × {0}`, for a
+subspace `L` of `E` of dimension `ind a - ind b - 1` and a closed complement `N`. -/
+theorem IsMorseSmale.exists_linearSliceCharts_level
+    {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hab : a ≠ b) (hne : (hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}).Nonempty) :
+    ∃ L N : Submodule ℝ E, Module.finrank ℝ L + manifoldMorseIndex 𝓘(ℝ, E) f b + 1 =
+        manifoldMorseIndex 𝓘(ℝ, E) f a ∧
+      ∃ e : ↥(hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}) →
+          OpenPartialHomeomorph M (L × N),
+        (∀ y, IsSliceChart (e y) ((univ : Set L) ×ˢ ({0} : Set N))
+          (hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c})) ∧
+        (∀ y, (y : M) ∈ (e y).source) ∧
+        (∀ y, ∀ z ∈ (e y).source, ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, L × N) ∞ (e y) z) ∧
+        ∀ y, ∀ z ∈ (e y).target, ContMDiffAt 𝓘(ℝ, L × N) 𝓘(ℝ, E) ∞ (e y).symm z := by
+  obtain ⟨y₀, hy₀, hy₀c⟩ := hne
+  have hdim₀ :=
+    hX.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_level_add_manifoldMorseIndex hf
+      hab hy₀ (h.span_mtangentConeAt_sup_eq_top hy₀) hy₀c
+  -- Every tangent space of the slice has dimension `ind a - ind b - 1`; model it on one of them.
+  obtain ⟨N, hcompl, hcharts⟩ := exists_linearSubspaceCharts_of_finrankSubspaceCharts
+    (L := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
+      (hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}) y₀))
+    (s := hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c})
+    (I := 𝓘(ℝ, E)) (n := ∞) fun y hy ↦ by
+      obtain ⟨hyab, hyc⟩ := hy
+      have htry := h.span_mtangentConeAt_sup_eq_top hyab
+      obtain ⟨q, hyq, hq, hs⟩ :=
+        hX.exists_unstableSet_inter_stableSet_level_chart hf hab hyab htry hyc
+      have hdim :=
+        hX.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_level_add_manifoldMorseIndex hf
+          hab hyab htry hyc
+      rw [hX.span_mtangentConeAt_unstableSet_inter_stableSet_level hf hab hyab htry hyc] at hdim
+      exact ⟨q, _, hyq, fun z hz ↦ contMDiffAt_of_mem_maximalAtlas hq hz,
+        fun z hz ↦ contMDiffAt_symm_of_mem_maximalAtlas hq hz, isSliceChart_iff.1 hs, by omega⟩
+  exact ⟨_, N, hdim₀, exists_linearSliceCharts_of_linearSubspaceCharts hcompl hcharts⟩
+
+omit hX in
 /-- **Spaces of unparametrized trajectories are manifolds.** Under the Morse–Smale condition, if
 some trajectory from a critical point `a` to a different critical point `b` crosses the level
 `{f = c}`, then the level slice `W^u(a) ∩ W^s(b) ∩ {f = c}` carries a smooth manifold structure,
@@ -622,26 +678,10 @@ theorem IsMorseSmale.exists_unstableSet_inter_stableSet_level_isManifold
         IsManifold 𝓘(ℝ, L) ∞ ↥(hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}) ∧
         ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, E) ∞
           (Subtype.val : ↥(hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}) → M) := by
-  obtain ⟨y₀, hy₀, hy₀c⟩ := hne
-  have htr₀ := h.span_mtangentConeAt_sup_eq_top hy₀
-  have hdim₀ :=
-    hX.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_level_add_manifoldMorseIndex hf
-      hab hy₀ htr₀ hy₀c
-  -- Every tangent space of the slice has dimension `ind a - ind b - 1`; model it on one of them.
-  refine ⟨Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
-      (hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}) y₀), hdim₀,
-    exists_isManifold_of_finrankSubspaceCharts fun y hy ↦ ?_⟩
-  obtain ⟨hyab, hyc⟩ := hy
-  have htry := h.span_mtangentConeAt_sup_eq_top hyab
-  obtain ⟨q, hyq, hq, hs⟩ :=
-    hX.exists_unstableSet_inter_stableSet_level_chart hf hab hyab htry hyc
-  have hdim :=
-    hX.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_level_add_manifoldMorseIndex hf
-      hab hyab htry hyc
-  rw [hX.span_mtangentConeAt_unstableSet_inter_stableSet_level hf hab hyab htry
-    hyc] at hdim
-  exact ⟨q, _, hyq, fun z hz ↦ contMDiffAt_of_mem_maximalAtlas hq hz,
-    fun z hz ↦ contMDiffAt_symm_of_mem_maximalAtlas hq hz, isSliceChart_iff.1 hs, by omega⟩
+  obtain ⟨L, N, hL, e, he, hcover, hs, hi⟩ := h.exists_linearSliceCharts_level hf hab hne
+  exact ⟨L, hL, linearSliceChartedSpace e he hcover,
+    isManifold_linearSliceChartedSpace e he hs hi hcover,
+    contMDiff_subtypeVal_linearSliceChartedSpace e he hi hcover⟩
 
 /-! ### Points of an orbit on a level -/
 
@@ -694,6 +734,13 @@ noncomputable def levelPoint (c : ℝ) (x : M) : M :=
 theorem levelPoint_def (c : ℝ) (x : M) :
     hX.levelPoint c x = hX.flow (Flow.levelCrossingTime hX.flow f c x) x :=
   (rfl)
+
+/-- The level point of `x` lies in an unstable set exactly when `x` does: it is a point of the
+orbit of `x`. -/
+theorem levelPoint_mem_unstableSet_iff (c : ℝ) {x p : M} :
+    hX.levelPoint c x ∈ hX.flow.unstableSet p ↔ x ∈ hX.flow.unstableSet p := by
+  rw [levelPoint_def]
+  exact Flow.apply_mem_unstableSet_iff _ _
 
 /-- When the orbit of `x` meets the level `c`, its level point lies on that level. -/
 theorem apply_levelPoint {c : ℝ} {x : M} (h : ∃ t, f (hX.flow t x) = c) :
@@ -919,6 +966,78 @@ theorem exists_flow_upperLevelPoint_eq (c : ℝ) (x : M) :
   · exact ⟨0, by rw [hX.upperLevelPoint_of_le hcx, Flow.map_zero_apply]⟩
   · exact ⟨-Flow.levelCrossingTime hX.flow f c x, by
       rw [hX.upperLevelPoint_of_lt hxc, levelPoint_def, Flow.map_neg_apply_map]⟩
+
+/-- **The upper level point of `x` lies on the orbit of `x`.** -/
+theorem exists_upperLevelPoint_eq_flow (c : ℝ) (x : M) :
+    ∃ t, hX.upperLevelPoint c x = hX.flow t x := by
+  obtain ⟨t, ht⟩ := hX.exists_flow_upperLevelPoint_eq c x
+  have hm := congrArg (hX.flow (-t)) ht
+  rw [Flow.map_neg_apply_map] at hm
+  exact ⟨-t, hm⟩
+
+/-- **Points of one orbit have the same upper level point on a level above both.** For a point
+`x` of `W^u(p)` and a level `c < f p` at or above both `x` and a point `flow s x` of its orbit,
+the upper level points of `x` and of `flow s x` at `c` agree: both are the point of the orbit on
+the level `c`. -/
+theorem upperLevelPoint_flow {p x : M} (hx : x ∈ hX.flow.unstableSet p) {c : ℝ} (hcp : c < f p)
+    (hxc : f x ≤ c) {s : ℝ} (hsc : f (hX.flow s x) ≤ c) :
+    hX.upperLevelPoint c (hX.flow s x) = hX.upperLevelPoint c x := by
+  obtain ⟨r, hr⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  refine hX.upperLevelPoint_eq_of_apply_eq_max ((Flow.apply_mem_unstableSet_iff _ s).2 hx) hcp
+    (t := r - s) ?_ ?_
+  · rw [← Flow.map_add, sub_add_cancel, hr]
+  · rw [hX.apply_upperLevelPoint_eq_max hx hcp, max_eq_right hxc, max_eq_right hsc]
+
+/-- **The upper level point of a point of `W^u(p) ∩ W^s(q)` lies in `W^u(p) ∩ W^s(q)`.** -/
+theorem upperLevelPoint_mem_unstableSet_inter_stableSet {p q x : M}
+    (hx : x ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) (c : ℝ) :
+    hX.upperLevelPoint c x ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  exact ht ▸ hX.flow.isInvariant_unstableSet_inter_stableSet _ _ t hx
+
+/-- **The upper level point of `x` lies in `W^s(q)` exactly when `x` does.** -/
+theorem upperLevelPoint_mem_stableSet_iff {q : M} (c : ℝ) (x : M) :
+    hX.upperLevelPoint c x ∈ hX.flow.stableSet q ↔ x ∈ hX.flow.stableSet q := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  rw [ht]
+  exact Flow.apply_mem_stableSet_iff _ _
+
+/-- **The upper level point of `x` lies in `W^u(p)` exactly when `x` does.** -/
+theorem upperLevelPoint_mem_unstableSet_iff {p : M} (c : ℝ) (x : M) :
+    hX.upperLevelPoint c x ∈ hX.flow.unstableSet p ↔ x ∈ hX.flow.unstableSet p := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  rw [ht]
+  exact Flow.apply_mem_unstableSet_iff _ _
+
+/-- **Moving up to a level through a lower one.** For a point `q` of `W^u(p)` and levels
+`c₁ ≤ c₂ < f p`, the upper level point on `c₂` of the upper level point of `q` on `c₁` is the upper
+level point of `q` on `c₂`. -/
+theorem upperLevelPoint_upperLevelPoint {p q : M} (hq : q ∈ hX.flow.unstableSet p) {c₁ c₂ : ℝ}
+    (hc : c₁ ≤ c₂) (hc₂ : c₂ < f p) :
+    hX.upperLevelPoint c₂ (hX.upperLevelPoint c₁ q) = hX.upperLevelPoint c₂ q := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c₁ q
+  obtain ⟨s, hs⟩ := hX.exists_upperLevelPoint_eq_flow c₂ q
+  have hu : hX.upperLevelPoint c₁ q ∈ hX.flow.unstableSet p :=
+    (hX.upperLevelPoint_mem_unstableSet_iff _ _).2 hq
+  refine hX.upperLevelPoint_eq_of_apply_eq_max hu hc₂ (t := s - t) ?_ ?_
+  · rw [ht, ← Flow.map_add, sub_add_cancel, hs]
+  · rw [hX.apply_upperLevelPoint_eq_max hq hc₂,
+      hX.apply_upperLevelPoint_eq_max hq (hc.trans_lt hc₂), max_assoc, max_eq_right hc]
+
+/-- **Moving up to a level along a trajectory.** On a trajectory from `p` to `r`, the upper level
+point on a level `c'` below `f p` of the point on a lower level `v` above `f r` is the point of the
+trajectory on `c'`. -/
+theorem upperLevelPoint_levelPoint {p r q₀ : M}
+    (hq₀ : q₀ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r) {v c' : ℝ} (hv : f r < v)
+    (hvc : v < c') (hc' : c' < f p) :
+    hX.upperLevelPoint c' (hX.levelPoint v q₀) = hX.levelPoint c' q₀ := by
+  have hpr : p ≠ r := ne_of_apply_ne f (hv.trans (hvc.trans hc')).ne'
+  obtain ⟨τ, hτ, -⟩ :=
+    hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hq₀ hv (hvc.trans hc')
+  obtain ⟨τ', hτ', -⟩ :=
+    hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hq₀ (hv.trans hvc) hc'
+  rw [hX.levelPoint_eq hpr hq₀ hτ, hX.upperLevelPoint_of_lt (hτ ▸ hvc),
+    hX.levelPoint_flow hpr hq₀ ⟨τ', hτ'⟩]
 
 /-- The orbit of the lower level point of `x` passes through `x`. -/
 theorem exists_flow_lowerLevelPoint_eq (c : ℝ) (x : M) :

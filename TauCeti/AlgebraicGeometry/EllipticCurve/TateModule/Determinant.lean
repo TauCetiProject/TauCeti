@@ -41,10 +41,9 @@ open scoped WeierstrassCurve
 
 namespace TauCeti
 
-variable {F K : Type*} [Field F] [Field K] [IsSepClosed K] [Algebra F K]
+variable {F K : Type*} [Field F] [Field K] [DecidableEq K] [IsSepClosed K] [Algebra F K]
   {W : WeierstrassCurve F} [W.IsElliptic] {ℓ : ℕ} [Fact ℓ.Prime]
 
-open scoped Classical in
 /-- **The determinant of the elliptic `ℓ`-adic Galois representation is the cyclotomic
 character.** The extension is allowed to be any separably closed extension of the ground
 field, and the equality is independent of all choices of bases. -/
@@ -52,6 +51,9 @@ field, and the equality is independent of all choices of bases. -/
 theorem det_tateModuleGaloisRepresentation (hℓ : (ℓ : K) ≠ 0) (σ : K ≃ₐ[F] K) :
     LinearMap.det (W.tateModuleGaloisRepresentation ℓ σ) =
       ((cyclotomicCharacter K ℓ σ.toRingEquiv : ℤ_[ℓ]ˣ) : ℤ_[ℓ]) := by
+  -- The Weil pairing API is stated with classical decidable equality on `K`.
+  obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
+  classical
   let : NeZero (ℓ : K) := ⟨hℓ⟩
   let e := ((W⁄K).nonempty_linearEquiv_tateModule hℓ).some
   let b := (Pi.basisFun ℤ_[ℓ] (Fin 2)).map e.symm

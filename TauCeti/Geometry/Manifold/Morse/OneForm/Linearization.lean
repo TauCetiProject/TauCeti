@@ -57,7 +57,7 @@ theorem IsPrimitiveOn.surjective_sectionLinearization_iff_surjective_criticalHes
       LinearIsometryEquiv.coe_toContinuousLinearEquiv]
     exact Surjective.of_comp_iff' (ContinuousAlternatingMap.ofSubsingletonLIE
       (𝕜 := ℝ) (E := E) (F := ℝ) (0 : Fin 1)).bijective _
-  have hs := (mdifferentiableAt_section I α).mp
+  have hs := (mdifferentiableAt_section_iff I α).mp
     (mdifferentiableAt_form_of_differentiableWithinAt_inChartAt_self
       hD.differentiableAt.differentiableWithinAt)
   rw [surjective_sectionLinearization_iff continuousAt_id

@@ -210,6 +210,16 @@ theorem ribetCocycles_anti {T' : Set G} (hT : T' ⊆ T) :
     ribetCocycles O V z ρ T ≤ ribetCocycles O V z ρ T' :=
   fun _ ⟨hcoc, hT₀, hrel⟩ ↦ ⟨hcoc, fun g hg ↦ hT₀ g (hT hg), hrel⟩
 
+/-- **Congruence for the Ribet cocycles**: equal maps `z` and actions `ρ`, `ρ'` (possibly through
+different algebras) that agree on every vector give the same module of Ribet cocycles. -/
+theorem ribetCocycles_congr {A' : Type*} [Semiring A'] [Algebra O A'] [Module A' V]
+    [IsScalarTower O A' V] {z' : G → M} {ρ' : G → A'} (hz : z = z')
+    (hρ : ∀ g (v : V), ρ g • v = ρ' g • v) :
+    ribetCocycles O V z ρ T = ribetCocycles O V z' ρ' T := by
+  subst hz
+  ext c
+  simp only [mem_ribetCocycles_iff, hρ]
+
 section Map
 
 variable {W : Type*} [AddCommMonoid W] [Module A W] [Module O W] [IsScalarTower O A W]

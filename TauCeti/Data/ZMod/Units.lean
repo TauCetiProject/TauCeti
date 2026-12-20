@@ -98,6 +98,10 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   residues modulo `a * b`, with `a` and `b` coprime, that agree modulo `a` and modulo `b` are
   equal. Its consumer is the cyclotomic normalization of the local Artin map in
   `TauCeti/NumberTheory/ClassFieldTheory/Local/ExplicitCyclotomicSymbol/ArtinMap.lean`.
+  `ZMod.eq_one_of_unitsMap_eq_one_of_coprime` is its form for units: a unit modulo `a * b` that
+  reduces to `1` modulo `a` and modulo `b` is `1`. Its consumer is the inertia argument for
+  `l`-adic characters of `G_ℚ` in
+  `TauCeti/NumberTheory/ClassFieldTheory/ClassFields/PadicCharacter.lean`.
 * `ZMod.orderOf_unitOfCoprime_pow_sub_one` — for `q > 1` and `N > 0`, the class of `q`
   in `(ZMod (q ^ N - 1))ˣ` has exact order `N`, by `TauCeti.ZMod.orderOf_natCast_pow_sub_one`;
   the coprimality it needs is
@@ -404,6 +408,14 @@ theorem ZMod.eq_of_cast_eq_of_coprime {a b : ℕ} (h : a.Coprime b) {x y : ZMod 
   refine (ZMod.chineseRemainder h).injective (Prod.ext ?_ ?_)
   · simpa [ZMod.chineseRemainder] using ha
   · simpa [ZMod.chineseRemainder] using hb
+
+/-- **Chinese remainder uniqueness for units.** If `a` and `b` are coprime, a unit of
+`ZMod (a * b)` whose reductions modulo `a` and modulo `b` are `1` is `1`. -/
+theorem ZMod.eq_one_of_unitsMap_eq_one_of_coprime {a b : ℕ} (h : a.Coprime b)
+    {u : (ZMod (a * b))ˣ} (ha : ZMod.unitsMap (dvd_mul_right a b) u = 1)
+    (hb : ZMod.unitsMap (dvd_mul_left b a) u = 1) : u = 1 := by
+  refine Units.ext (ZMod.eq_of_cast_eq_of_coprime h ?_ ?_) <;>
+    simp [← ZMod.unitsMap_val, ha, hb]
 
 namespace ZMod
 

@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.RegularValue.Open
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
@@ -58,6 +59,9 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   on boundaryless manifolds `TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero`,
   on a normed space `TauCeti.mem_criticalPoints_iff_fderiv_eq_zero`, and on the real line
   `TauCeti.mem_criticalPoints_iff_deriv_eq_zero`.
+* `TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source` and
+  `TauCeti.criticalPoints_inter_extChartAt_source_inter_preimage`: on a boundaryless `C¹`
+  manifold, critical points anywhere in the source of a chart are read in that chart.
 * `TauCeti.mfderiv_ne_zero_of_apply_eq`: on levels none of which is a critical value, no point is
   critical.
 * `TauCeti.criticalPoints_const`: every point is a critical point of a constant function.
@@ -70,6 +74,8 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   open submanifold `U` are those of `f` in `U`.
 * `TauCeti.criticalPoints_sumElim`: on a disjoint union `M ⊕ M'` the critical points are those of
   the two summands together.
+* `TauCeti.mfderiv_eq_zero_of_nonneg_of_eq_zero`: the differential of a nonnegative function
+  vanishes at its interior zeros.
 * `IsLocalExtr.mem_criticalPoints`, `TauCeti.criticalPoints_nonempty` and
   `TauCeti.exists_mem_criticalPoints_of_isCompact_sublevel`: Fermat's theorem on a manifold and the
   existence of critical points on compact manifolds and in compact sublevels.
@@ -108,8 +114,15 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
 * `TauCeti.IsMorse.exists_lt_forall_lt` and `TauCeti.IsMorse.exists_gt_forall_gt`: on a compact
   manifold, below (respectively above) any value there is a level separating it from the critical
   values below (respectively above) it.
+* `TauCeti.IsMorse.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range` and
+  `TauCeti.IsMorse.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range`: the same with the
+  level taken from a family of levels dense below (respectively above) the value.
+* `TauCeti.IsMorse.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range`: the level
+  above the value, indexed by the levels of the negated family below the negated value.
 * `TauCeti.forall_manifoldMorseIndex_ne_add_one_of_even`: if every critical point has even index,
   no two critical points have indices differing by one.
+* `TauCeti.IsMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank`: the Morse index of `-f` is
+  the dimension minus the Morse index of `f`.
 * `TauCeti.IsMorse.criticalPointsIndexNegEquiv`: the critical points of `-f` of index `j` are those
   of `f` of index `dim M - j`.
 
@@ -383,6 +396,13 @@ theorem _root_.IsLocalMin.mem_criticalPoints (h : IsLocalMin f x) (hx : I.IsInte
 theorem _root_.IsLocalMax.mem_criticalPoints (h : IsLocalMax f x) (hx : I.IsInteriorPoint x) :
     x ∈ criticalPoints I f := IsLocalExtr.mem_criticalPoints (IsMaxFilter.isExtrFilter h) hx
 
+/-- At an interior zero of a nonnegative function, the differential vanishes: the zero is a
+minimum. -/
+theorem mfderiv_eq_zero_of_nonneg_of_eq_zero (hf : ∀ y, 0 ≤ f y) (hfx : f x = 0)
+    (hx : I.IsInteriorPoint x) : mfderiv I 𝓘(ℝ) f x = 0 :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.1 <|
+    IsLocalMin.mem_criticalPoints (Filter.Eventually.of_forall fun y ↦ hfx ▸ hf y) hx
+
 /-- A nondegenerate critical point is a critical point. -/
 theorem IsManifoldNondegenerateCriticalPoint.mem_criticalPoints
     (h : IsManifoldNondegenerateCriticalPoint I f x) : x ∈ criticalPoints I f :=
@@ -495,6 +515,33 @@ theorem mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero :
       fderiv_zero_of_not_differentiableAt
         (mt mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm.2 hf)]
     simp only
+
+/-- On a boundaryless `C¹` manifold, a point `y` of the source of the extended chart at `x` is a
+critical point of `f` exactly when the coordinate expression of `f` in that chart has zero Fréchet
+derivative at the chart image of `y`. No regularity of `f` is needed. This is the `criticalPoints`
+form of `TauCeti.mvfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm_eq_zero`. -/
+theorem mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source
+    [IsManifold I 1 M] {y : M} (hy : y ∈ (extChartAt I x).source) :
+    y ∈ criticalPoints I f ↔ fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x y) = 0 :=
+  mem_criticalPoints.trans (mvfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm_eq_zero hy)
+
+/-- **Critical points over a part of a chart target.** On a boundaryless `C¹` manifold, if `U'`
+lies in the target of the extended chart `φ` at `x`, then the critical points of `f` in `φ⁻¹ U'`
+are the points `φ⁻¹ z` for the critical points `z ∈ U'` of the coordinate expression `f ∘ φ⁻¹`. -/
+theorem criticalPoints_inter_extChartAt_source_inter_preimage [IsManifold I 1 M] {U' : Set E}
+    (hU' : U' ⊆ (extChartAt I x).target) :
+    criticalPoints I f ∩ ((extChartAt I x).source ∩ extChartAt I x ⁻¹' U') =
+      (extChartAt I x).symm '' {z ∈ U' | fderiv ℝ (f ∘ (extChartAt I x).symm) z = 0} := by
+  set φ := extChartAt I x
+  ext y
+  refine ⟨fun ⟨hc, hys, hyU⟩ ↦ ⟨φ y, ⟨hyU,
+    (mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source hys).1 hc⟩,
+    φ.left_inv hys⟩, ?_⟩
+  rintro ⟨z, ⟨hzU, hz0⟩, rfl⟩
+  have hzs : φ.symm z ∈ φ.source := φ.map_target (hU' hzU)
+  rw [← φ.right_inv (hU' hzU)] at hz0
+  exact ⟨(mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source hzs).2 hz0,
+    hzs, by rwa [mem_preimage, φ.right_inv (hU' hzU)]⟩
 
 /-- A function is Morse on `s` exactly when it is smooth on `s` and each of its critical points in
 `s` is nondegenerate. -/
@@ -792,6 +839,37 @@ theorem IsMorse.exists_gt_forall_gt [CompactSpace M] (hf : IsMorse I f) (v : ℝ
   exact ⟨-c, lt_neg_of_lt_neg hcv, fun x hx hvx ↦
     neg_lt.1 (hc x (by rwa [criticalPoints_neg]) (neg_lt_neg hvx))⟩
 
+/-- **A level of a family just below a value.** For a Morse function on a compact manifold and a
+family of levels `c` dense below `v`, some level `c j < v` lies above every critical value below
+`v`. -/
+theorem IsMorse.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range [CompactSpace M]
+    (hf : IsMorse I f) {ι : Type*} {c : ι → ℝ} {v : ℝ} (hdense : Iio v ⊆ closure (range c)) :
+    ∃ j : c ⁻¹' Iio v, ∀ x ∈ criticalPoints I f, f x < v → f x < c j := by
+  obtain ⟨a, hav, hgap⟩ := hf.exists_lt_forall_lt v
+  obtain ⟨j, hj⟩ :=
+    exists_mem_Ioo_of_Ioo_subset_closure_range hav (Ioo_subset_Iio_self.trans hdense)
+  exact ⟨⟨j, hj.2⟩, fun x hx hxv ↦ (hgap x hx hxv).trans hj.1⟩
+
+/-- **A level of a family just above a value.** For a Morse function on a compact manifold and a
+family of levels `c` dense above `v`, some level `c j > v` lies below every critical value above
+`v`. -/
+theorem IsMorse.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range [CompactSpace M]
+    (hf : IsMorse I f) {ι : Type*} {c : ι → ℝ} {v : ℝ} (hdense : Ioi v ⊆ closure (range c)) :
+    ∃ j : c ⁻¹' Ioi v, ∀ x ∈ criticalPoints I f, v < f x → c j < f x := by
+  obtain ⟨a, hva, hgap⟩ := hf.exists_gt_forall_gt v
+  obtain ⟨j, hj⟩ :=
+    exists_mem_Ioo_of_Ioo_subset_closure_range hva (Ioo_subset_Ioi_self.trans hdense)
+  exact ⟨⟨j, hj.1⟩, fun x hx hvx ↦ hj.2.trans (hgap x hx hvx)⟩
+
+/-- **A level of a family just above a value, as a level of the negated family.** The level of
+`TauCeti.IsMorse.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range`, indexed by the levels
+of `-c` below `-v`: those on which the reversed flow of a pseudo-gradient of `f` is read. -/
+theorem IsMorse.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range [CompactSpace M]
+    (hf : IsMorse I f) {ι : Type*} {c : ι → ℝ} {v : ℝ} (hdense : Ioi v ⊆ closure (range c)) :
+    ∃ j : (-c) ⁻¹' Iio (-v), ∀ x ∈ criticalPoints I f, v < f x → c j < f x := by
+  obtain ⟨⟨j, hj⟩, hgap⟩ := hf.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range hdense
+  exact ⟨⟨j, neg_lt_neg hj⟩, hgap⟩
+
 /-- **Dense regular levels.** For a Morse function on a compact manifold there is a countable dense
 set of levels none of which is the level of a critical point. -/
 theorem IsMorse.exists_countable_dense_forall_apply_notMem [CompactSpace M] (hf : IsMorse I f) :
@@ -831,6 +909,27 @@ theorem IsMorse.manifoldMorseIndex_neg_eq_iff (hf : IsMorse I f) (hx : x ∈ cri
     manifoldMorseIndex I (-f) x = j ↔ manifoldMorseIndex I f x = k := by
   have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
     hx).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  omega
+
+/-- A critical point of top index of `-f`, for a Morse function `f`, is a critical point of index
+`0` of `f`, read through the identification `Set.equivOfEq criticalPoints_neg`. -/
+theorem IsMorse.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank (hf : IsMorse I f)
+    {x : criticalPoints I (-f)} (hx : manifoldMorseIndex I (-f) x = Module.finrank ℝ E) :
+    manifoldMorseIndex I f (Set.equivOfEq criticalPoints_neg x) = 0 :=
+  (hf.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg x).property
+    (add_zero _)).mp hx
+
+/-- **The Morse index of `-f` is the dimension minus the Morse index of `f`**, at every critical
+point of the Morse function `f`, read on the critical points of `f` through the identification
+`Set.equivOfEq criticalPoints_neg`. -/
+theorem IsMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank (hf : IsMorse I f)
+    (p : criticalPoints I (-f)) :
+    (manifoldMorseIndex I (-f) p : ℤ) =
+      -(manifoldMorseIndex I f (Set.equivOfEq criticalPoints_neg p) : ℤ) +
+        Module.finrank ℝ E := by
+  simp only [Set.equivOfEq_apply]
+  have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    (by simpa using p.property)).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   omega
 
 /-- **Critical points of complementary index.** For a Morse function `f`, the critical points of

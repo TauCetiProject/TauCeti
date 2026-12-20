@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Incidence
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Quotient
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Nijenhuis
 
 /-!
 # The incidence sign of an embedded pseudoholomorphic curve
@@ -40,7 +41,10 @@ lifts normal sections with the metric on `X`. None of these choices matters:
   (`TauCeti.SmoothEmbedding.normalIncidenceSign_comp_equiv`).
 
 So the incidence sign is an invariant of the embedding, the almost complex structure and the
-points.
+points. When the Nijenhuis tensor of `J` vanishes along the curve, for instance on a complex
+surface, the normal operator is complex linear, and a nonzero incidence sign is `1`
+(`TauCeti.SmoothEmbedding.normalIncidenceSign_eq_one_of_ne_zero`): such curves are never counted
+negatively.
 
 ## Main definitions
 
@@ -53,6 +57,8 @@ points.
   operator for every exponent and finite bundle atlas.
 * `TauCeti.SmoothEmbedding.normalIncidenceSign_congr_riemannianBundle`: the sign does not depend
   on the metric.
+* `TauCeti.SmoothEmbedding.normalIncidenceSign_eq_one_of_ne_zero`: where `N_J` vanishes along the
+  curve, a nonzero sign is `1`.
 * `TauCeti.SmoothEmbedding.normalIncidenceSign_comp_equiv`: the sign does not depend on the
   labelling of the points.
 
@@ -199,5 +205,23 @@ theorem normalIncidenceSign_comp_equiv (hf : IsPseudoholomorphic (ofComplexManif
   have := hNs
   have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
   exact IsRealCauchyRiemannOperator.incidenceSign_comp_equiv _ _ _ _ _ _ x σ
+
+/-- **A curve in an integrable target counts positively.** If the Nijenhuis tensor of `J`
+vanishes along `f`, for instance on a complex manifold, then the normal operator of `f` is complex
+linear (`TauCeti.SmoothEmbedding.isComplexLinearOperator_normalCauchyRiemannOperator`), and its
+incidence sign through the points is `1` as soon as it is nonzero: it is never `-1`. -/
+theorem normalIncidenceSign_eq_one_of_ne_zero
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) (hN : ∀ y, J.nijenhuis (f y) = 0)
+    {ι : Type*} [Finite ι] {x : ι → S} (h : f.normalIncidenceSign P G J hn hdim hJ hf x ≠ 0) :
+    f.normalIncidenceSign P G J hn hdim hJ hf x = 1 := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  have := hNs
+  have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
+  rw [normalIncidenceSign] at h ⊢
+  exact IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator _ _ _
+    (isComplexLinearOperator_normalCauchyRiemannOperator (hn := hn) P G (by simp) hdim hJ hf hN)
+    _ _ _ (not_not.1 ((IsRealCauchyRiemannOperator.incidenceSign_eq_zero_iff _ _ _ _ _ _).not.1 h))
 
 end TauCeti.SmoothEmbedding

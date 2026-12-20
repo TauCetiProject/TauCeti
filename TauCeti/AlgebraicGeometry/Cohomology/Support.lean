@@ -50,7 +50,15 @@ is an exact sequence of `Γ(X, 𝒪_X)`-modules (Stacks, Tag 0G6Y), with the coh
   the linear maps of the long exact sequence of supports, whose exactness is
   `Scheme.Modules.exact_cohomologyWithSupportToCohomologyOn_cohomologyOnResLinear`,
   `Scheme.Modules.exact_cohomologyOnResLinear_cohomologyWithSupportδ` and
-  `Scheme.Modules.exact_cohomologyWithSupportδ_cohomologyWithSupportToCohomologyOn`.
+  `Scheme.Modules.exact_cohomologyWithSupportδ_cohomologyWithSupportToCohomologyOn`; in degree
+  zero the sequence starts with the injection
+  `Scheme.Modules.cohomologyWithSupportToCohomologyOn_zero_injective`, which on global sections is
+  the inclusion `Γ_Z(X, M) ⊆ Γ(X, M)`
+  (`Scheme.Modules.cohomologyOnZeroEquiv_cohomologyWithSupportToCohomologyOn`).
+* `Scheme.Modules.cohomologyWithSupportMap`: the map `H^q_Z(W, M) → H^q_Z(W, N)` induced by a
+  morphism `M ⟶ N`. For a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0`, the coefficient long exact
+  sequence gives `CategoryTheory.ShortComplex.ShortExact.cohomologyWithSupportMap_f_injective` and
+  `CategoryTheory.ShortComplex.ShortExact.subsingleton_cohomologyWithSupport_X₃`.
 * `Scheme.Modules.cohomologyWithSupportSuccLinearEquiv`: when `H^{q+1}(W, M) = 0`, the connecting
   map is surjective (`Scheme.Modules.cohomologyWithSupportδ_surjective`) and identifies
   `H^{q+1}_Z(W, M)` with the quotient of `H^q(W ∖ Z, M)` by the restrictions from `H^q(W, M)`.
@@ -300,6 +308,29 @@ theorem exact_cohomologyWithSupportδ_cohomologyWithSupportToCohomologyOn
       (M.cohomologyWithSupportToCohomologyOn Z W q₁) :=
   Sheaf.relativeH'.exact_δ_toH' _ _ h
 
+/-- The long exact sequence of supports starts with an injection: in degree zero, forgetting the
+support `H⁰_Z(W, M) → H⁰(W, M)` is injective. -/
+theorem cohomologyWithSupportToCohomologyOn_zero_injective :
+    Function.Injective (M.cohomologyWithSupportToCohomologyOn Z W 0) := by
+  intro a b hab
+  have h := congrArg (Sheaf.H'AddEquivExt ((toSheaf X).obj M) 0 W) hab
+  simp only [cohomologyWithSupportToCohomologyOn_apply, Sheaf.relativeH'.H'AddEquivExt_toH'] at h
+  exact Abelian.Ext.precomp_mk₀_injective_of_epi _ _ h
+
+/-- In degree zero, forgetting the support is the inclusion of the global sections supported in
+`Z` into all global sections: the section attached to the image in `H⁰(X, M)` of a class of
+`H⁰_Z(X, M)` is the supported section attached to the class. -/
+theorem cohomologyOnZeroEquiv_cohomologyWithSupportToCohomologyOn
+    (x : M.cohomologyWithSupport Z ⊤ 0) :
+    M.cohomologyOnZeroEquiv ⊤ (M.cohomologyWithSupportToCohomologyOn Z ⊤ 0 x) =
+      (M.cohomologyWithSupportZeroLinearEquiv Z x : Γ(M, ⊤)) := by
+  rw [coe_cohomologyWithSupportZeroLinearEquiv_apply, Sheaf.coe_supportedHZeroEquiv_apply,
+    ← Sheaf.relativeH'.freeYonedaSheafSectionsEquiv_addEquiv₀_toH', cohomologyOnZeroEquiv_apply,
+    cohomologyWithSupportToCohomologyOn_apply]
+  -- Closes by unfolding: `cohomologyOnZeroEquiv` uses `SheafOfModules.toSheaf X.ringCatSheaf`
+  -- where the site formula uses `toSheaf X`, and `H'AddEquivExt` is the identity.
+  exact TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv_apply _ ⊤ _
+
 /-- The connecting map `H^q(W ∖ Z, M) → H^{q+1}_Z(W, M)` of the long exact sequence of supports is
 surjective when `H^{q+1}(W, M)` vanishes. -/
 theorem cohomologyWithSupportδ_surjective {q₀ q₁ : ℕ} (h : 1 + q₀ = q₁)
@@ -336,5 +367,84 @@ lemma cohomologyWithSupportSuccLinearEquiv_symm_cohomologyWithSupportδ {q₀ q�
       Submodule.Quotient.mk x :=
   (exact_cohomologyOnResLinear_cohomologyWithSupportδ M Z W h).linearEquivOfSurjective_symm_apply
     (cohomologyWithSupportδ_surjective M Z W h) x
+
+section coefficients
+
+variable {M} {N : X.Modules}
+
+/-- The map `H^q_Z(W, M) → H^q_Z(W, N)` induced by a morphism `φ : M ⟶ N` of sheaves of modules,
+linear over global functions: postcomposition with `φ` as a morphism of abelian sheaves. As an
+additive map it is the component at `W` of `CategoryTheory.Sheaf.supportedHPresheafPostcomp` for
+the class `Ext.mk₀ φ`; this version adds linearity over `Γ(X, ⊤)`. -/
+noncomputable def cohomologyWithSupportMap (φ : M ⟶ N) (q : ℕ) :
+    M.cohomologyWithSupport Z W q →ₗ[Γ(X, ⊤)] N.cohomologyWithSupport Z W q where
+  toFun x := x.comp (Abelian.Ext.mk₀ ((toSheaf X).map φ)) (add_zero q)
+  map_add' x y := Abelian.Ext.add_comp x y _ (add_zero q)
+  map_smul' r x := by
+    rw [RingHom.id_apply, cohomologyWithSupport_smul_def, cohomologyWithSupport_smul_def,
+      Abelian.Ext.comp_assoc x _ _ (add_zero q) (add_zero 0) (by simp),
+      Abelian.Ext.comp_assoc x _ _ (add_zero q) (add_zero 0) (by simp),
+      Abelian.Ext.mk₀_comp_mk₀, Abelian.Ext.mk₀_comp_mk₀, ← Functor.map_comp, ← Functor.map_comp,
+      globalSectionsSmul_naturality]
+
+/-- The induced map on cohomology with supports is postcomposition with `φ`. -/
+@[simp]
+lemma cohomologyWithSupportMap_apply (φ : M ⟶ N) (q : ℕ) (x : M.cohomologyWithSupport Z W q) :
+    cohomologyWithSupportMap Z W φ q x =
+      x.comp (Abelian.Ext.mk₀ ((toSheaf X).map φ)) (add_zero q) :=
+  (rfl)
+
+/-- Multiplication by a global function `r` on `H^q_Z(W, M)` is the map induced by multiplication by
+`r` on `M`. Not a `simp` lemma: `cohomologyWithSupportMap_apply` already rewrites its left-hand
+side. -/
+lemma cohomologyWithSupportMap_globalSectionsSmul (r : Γ(X, ⊤)) (q : ℕ)
+    (x : M.cohomologyWithSupport Z W q) :
+    cohomologyWithSupportMap Z W (M.globalSectionsSmul r) q x = r • x :=
+  (cohomologyWithSupport_smul_def M Z W q r x).symm
+
+variable (M) in
+/-- The identity of `M` induces the identity on `H^q_Z(W, M)`. -/
+@[simp]
+lemma cohomologyWithSupportMap_id (q : ℕ) :
+    cohomologyWithSupportMap Z W (𝟙 M) q = LinearMap.id :=
+  LinearMap.ext fun x ↦ by
+    rw [cohomologyWithSupportMap_apply, CategoryTheory.Functor.map_id, Abelian.Ext.comp_mk₀_id,
+      LinearMap.id_apply]
+
+/-- The map induced on cohomology with supports by a composite is the composite of the induced
+maps. -/
+@[simp]
+lemma cohomologyWithSupportMap_comp {P : X.Modules} (φ : M ⟶ N) (ψ : N ⟶ P) (q : ℕ) :
+    cohomologyWithSupportMap Z W (φ ≫ ψ) q =
+      cohomologyWithSupportMap Z W ψ q ∘ₗ cohomologyWithSupportMap Z W φ q :=
+  LinearMap.ext fun x ↦ by
+    rw [LinearMap.comp_apply, cohomologyWithSupportMap_apply, cohomologyWithSupportMap_apply,
+      cohomologyWithSupportMap_apply, Abelian.Ext.comp_assoc_of_third_deg_zero,
+      Abelian.Ext.mk₀_comp_mk₀, CategoryTheory.Functor.map_comp]
+
+variable {T : ShortComplex X.Modules} (hT : T.ShortExact)
+include hT
+
+/-- In the coefficient sequence of `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0`, if `H^q_Z(W, M₃) = 0` then the
+induced map `H^{q+1}_Z(W, M₁) ⟶ H^{q+1}_Z(W, M₂)` is injective. -/
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.cohomologyWithSupportMap_f_injective
+    {q : ℕ} [Subsingleton (T.X₃.cohomologyWithSupport Z W q)] :
+    Function.Injective (cohomologyWithSupportMap Z W T.f (q + 1)) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  obtain ⟨y, rfl⟩ := Abelian.Ext.covariant_sequence_exact₁ _ (shortExact_map_toSheaf hT) x hx rfl
+  rw [Subsingleton.elim (α := T.X₃.cohomologyWithSupport Z W q) y 0, Abelian.Ext.zero_comp]
+
+/-- In the coefficient sequence of `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0`, `H^q_Z(W, M₃)` vanishes when
+`H^q_Z(W, M₂)` and `H^{q+1}_Z(W, M₁)` do. -/
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.subsingleton_cohomologyWithSupport_X₃
+    {q : ℕ} [Subsingleton (T.X₂.cohomologyWithSupport Z W q)]
+    [Subsingleton (T.X₁.cohomologyWithSupport Z W (q + 1))] :
+    Subsingleton (T.X₃.cohomologyWithSupport Z W q) := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  obtain ⟨y, rfl⟩ := Abelian.Ext.covariant_sequence_exact₃ _ (shortExact_map_toSheaf hT) x rfl
+    (Subsingleton.elim (α := T.X₁.cohomologyWithSupport Z W (q + 1)) _ _)
+  rw [Subsingleton.elim (α := T.X₂.cohomologyWithSupport Z W q) y 0, Abelian.Ext.zero_comp]
+
+end coefficients
 
 end AlgebraicGeometry.Scheme.Modules

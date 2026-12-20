@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
+import TauCeti.NumberTheory.Harmonic.Remainder
 
 /-!
 # Explicit bounds and asymptotic expansion for the logarithmic integral
@@ -49,6 +50,12 @@ the unconditional enclosure `0.96 < li 2 < 1.14`, and under `|γ - 0.5772156649|
   `TauCeti.Real.li_two_lt`, `TauCeti.Real.le_li_two_of_abs_eulerMascheroniConstant_sub_lt`,
   `TauCeti.Real.li_two_le_of_abs_eulerMascheroniConstant_sub_lt` — enclosures of the `y = log 2`
   entire-part series, `li 2 - γ`, and `li 2`.
+* `TauCeti.Real.le_li_of_le_log` — lower bounds for `li x` from a lower bound for `log x` and a
+  partial sum of the series.
+* `TauCeti.Real.one_lt_li_two`, `TauCeti.Real.two_lt_li_three`, `TauCeti.Real.three_lt_li_five`,
+  `TauCeti.Real.four_lt_li_seven`, `TauCeti.Real.lt_li_ten` — the decimal lower bounds
+  `li 2 > 1`, `li 3 > 2`, `li 5 > 3`, `li 7 > 4` and `li 10 > 6.15`, from partial sums of the
+  series and `γ > 0.57721`.
 * `TauCeti.Real.logIntegral_eq_log_div_add_tsum_sub`,
   `TauCeti.Real.existsUnique_logIntegral_sub_div_log_eq_zero_Ioi`,
   `TauCeti.Real.existsUnique_logIntegral_sub_div_log_eq_zero_Ioo`,
@@ -158,6 +165,63 @@ theorem li_two_le_of_abs_eulerMascheroniConstant_sub_lt
   rw [abs_lt] at hγ
   norm_num at hγ
   linarith [hγ.2, li_two_sub_eulerMascheroniConstant_le]
+
+/-- **Lower bound for `li` from its series.**  If `0 < L ≤ log x`, then every partial sum of the
+series of `li` at `log x = L` stays below `li x`:
+`γ + log L + ∑_{n = 1}^{N} Lⁿ / (n · n!) ≤ li x`. With a decimal lower bound for `log x` this
+gives decimal lower bounds for `li x`. -/
+theorem le_li_of_le_log {x L : ℝ} (hL : 0 < L) (hLx : L ≤ log x) (N : ℕ) :
+    eulerMascheroniConstant + log L +
+        ∑ n ∈ Finset.range N, L ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) ≤ li x := by
+  rw [li_def]
+  linarith [log_le_log hL hLx, (sum_range_le_tsum_pow_div_mul_factorial hL.le N).trans
+    (tsum_pow_div_mul_factorial_mono hLx)]
+
+/-- A decimal lower bound for `li x` from a decimal lower bound `L ≤ log x`, using
+`log L ≥ 1 - 1 / L`, `γ > 0.57721` and the first `N` terms of the series of `li`. -/
+private theorem le_li_of_le_log_of_one_sub_inv {x L : ℝ} (hL : 0 < L) (hLx : L ≤ log x)
+    (N : ℕ) :
+    0.57721 + (1 - L⁻¹) +
+        ∑ n ∈ Finset.range N, L ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) ≤ li x := by
+  linarith [le_li_of_le_log hL hLx N, one_sub_inv_le_log_of_pos hL,
+    TauCeti.eulerMascheroniConstant_gt_d5]
+
+/-- `li 2 > 1`, from `li 2 - γ ≥ 0.4679475` and `γ > 0.57721`. -/
+theorem one_lt_li_two : 1 < li 2 := by
+  linarith [TauCeti.eulerMascheroniConstant_gt_d5, le_li_two_sub_eulerMascheroniConstant]
+
+/-- `li 3 > 2`, from `log 3 > 1.0986` and six terms of the series of `li`. -/
+theorem two_lt_li_three : 2 < li 3 := by
+  have h := le_li_of_le_log_of_one_sub_inv (x := 3) (L := 1.0986) (by norm_num)
+    (by linarith [log_three_gt_d9]) 6
+  norm_num [Finset.sum_range_succ, Nat.factorial] at h
+  linarith
+
+/-- `li 5 > 3`, from `log 5 > 1.6094` and eight terms of the series of `li`. -/
+theorem three_lt_li_five : 3 < li 5 := by
+  have h := le_li_of_le_log_of_one_sub_inv (x := 5) (L := 1.6094) (by norm_num)
+    (by linarith [log_five_gt_d9]) 8
+  norm_num [Finset.sum_range_succ, Nat.factorial] at h
+  linarith
+
+/-- `li 7 > 4`, from `log 7 > 1.9365` and eight terms of the series of `li`. -/
+theorem four_lt_li_seven : 4 < li 7 := by
+  have h := le_li_of_le_log_of_one_sub_inv (x := 7) (L := 1.9365) (by norm_num)
+    TauCeti.lt_log_seven.le 8
+  norm_num [Finset.sum_range_succ, Nat.factorial] at h
+  linarith
+
+/-- `li 10 > 6.15`, from `log 10 > 2.302585` and twelve terms of the series of `li`. -/
+theorem lt_li_ten : 6.15 < li 10 := by
+  -- At `L = 2.302585` the bound `log L ≥ 1 - 1 / L` is too weak, so it is applied to `L / 2`
+  -- after splitting off `log 2`.
+  have hlogL : log 2 + (1 - (2.302585 / 2 : ℝ)⁻¹) ≤ log 2.302585 := by
+    have h := one_sub_inv_le_log_of_pos (show (0 : ℝ) < 2.302585 / 2 by norm_num)
+    rw [log_div (by norm_num) (by norm_num)] at h
+    linarith
+  have h := le_li_of_le_log (by norm_num) TauCeti.lt_log_ten.le 12
+  norm_num [Finset.sum_range_succ, Nat.factorial] at h hlogL
+  linarith [log_two_gt_d9, TauCeti.eulerMascheroniConstant_gt_d5]
 
 /-! ### Zero localization and Lemma 20 for `Li x - x / log x` -/
 

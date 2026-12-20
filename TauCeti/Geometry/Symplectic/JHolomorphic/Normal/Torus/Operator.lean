@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
+public import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Exponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Regularity
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.PhaseFrame
-import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 import TauCeti.Geometry.Manifold.Algebra.Quotient.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Quotient
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -62,9 +62,10 @@ compact (`TauCeti.FiniteBundleAtlas.nonempty`), for instance when `Λ` is a full
 * it is affine in the coefficients: for real `t` the realization with coefficients
   `ν + t (ν' - ν)` and `μ + t (μ' - μ)` is the point at `t` of the segment between the
   realizations with coefficients `ν, μ` and `ν', μ'`
-  (`TauCeti.torusCauchyRiemannSobolevL_add_smul_sub`), and in particular the realization with
-  coefficient `t μ` is the point at `t` of the segment from the realization with `μ = 0` to that
-  with `μ` (`TauCeti.torusCauchyRiemannSobolevL_ofReal_mul`);
+  (`TauCeti.torusCauchyRiemannSobolevL_add_smul_sub`,
+  `TauCeti.torusCauchyRiemannSobolevL_add_mul_sub_eq_lineMap`), and in particular the realization
+  with coefficient `t μ` is the point at `t` of the segment from the realization with `μ = 0` to
+  that with `μ` (`TauCeti.torusCauchyRiemannSobolevL_ofReal_mul`);
 * for `p ≤ p'` it commutes with lowering the exponent
   (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_ofExponentLEL`), and a `W^{1,p}` section with
   image in `L^{p'}` is a `W^{1,p'}` section
@@ -174,10 +175,8 @@ theorem torusCauchyRiemannOperator_apply (σ : ℂ ⧸ Λ → ℂ) (x : ℂ ⧸ 
 `(ν c + μ conj c) dzbar`; on the tangent vector `1` it is `ν c + μ conj c`. -/
 theorem torusCauchyRiemannOperator_const_apply_one (c : ℂ) (x : ℂ ⧸ Λ) :
     torusCauchyRiemannOperator Λ ν μ (fun _ ↦ c) x (1 : ℂ) = ν x * c + μ x * conj c := by
-  have h0 : (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction (fun _ ↦ c) x (1 : ℂ) = 0 :=
-    (DFunLike.congr_fun ((ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction_const c x) (1 : ℂ)).trans
-      (zero_apply _)
-  rw [torusCauchyRiemannOperator_apply, h0, zero_add, map_one, mul_one]
+  rw [torusCauchyRiemannOperator_apply, dbarFunction_const_apply _ c x (1 : ℂ), zero_add, map_one,
+    mul_one]
 
 variable (Λ ν μ) in
 /-- The zeroth-order term `ξ ↦ (ν ξ + μ conj ξ) dzbar` of `torusCauchyRiemannOperator`. -/
@@ -393,6 +392,18 @@ theorem torusCauchyRiemannSobolevL_add_smul_sub {ν' μ' : ℂ ⧸ Λ → ℂ}
   rw [torusCauchyRiemannOperator_apply σ x v, torusCauchyRiemannOperator_apply σ x v,
     torusCauchyRiemannOperator_apply σ x v]
   ring
+
+/-- **Segments between two normal operators, as line maps.** For real `t`, the realization of the
+normal operator with coefficients `ν + t (ν' - ν)` and `μ + t (μ' - μ)` is
+`AffineMap.lineMap D D' t`, where `D` and `D'` are the realizations with coefficients `ν`, `μ` and
+`ν'`, `μ'` (`TauCeti.torusCauchyRiemannSobolevL_add_smul_sub`). -/
+theorem torusCauchyRiemannSobolevL_add_mul_sub_eq_lineMap {ν' μ' : ℂ ⧸ Λ → ℂ}
+    (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') (t : ℝ) :
+    torusCauchyRiemannSobolevL A (hν.add_mul_sub hν' (t : ℂ)) (hμ.add_mul_sub hμ' (t : ℂ)) p =
+      AffineMap.lineMap (k := ℝ) (torusCauchyRiemannSobolevL A hν hμ p)
+        (torusCauchyRiemannSobolevL A hν' hμ' p) t := by
+  rw [torusCauchyRiemannSobolevL_add_smul_sub A hν hμ p hν' hμ' t, AffineMap.lineMap_apply_module',
+    add_comm]
 
 /-- **Segments of normal operators.** For real `t`, the realization of `∂bar + ν + t μ conj` is
 the point at `t` of the segment from the realization of `∂bar + ν` to that of

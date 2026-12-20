@@ -9,15 +9,17 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.MetricSpace.Holder
+public import Mathlib.Topology.UnitInterval
 import Mathlib.Data.NNRat.Encodable
 import Mathlib.Data.Nat.Factorial.DoubleFactorial
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Process.Kolmogorov
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import TauCeti.MeasureTheory.Measure.ContinuousMap
 import TauCeti.Probability.BrownianMotion.Basic
-import TauCeti.Probability.BrownianMotion.Countable
 import TauCeti.Probability.BrownianMotion.Regularity
+import TauCeti.Probability.BrownianMotion.Skeleton
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Continuity
 import TauCeti.Probability.Process.Kolmogorov.Chentsov
@@ -48,6 +50,8 @@ results (`isAEKolmogorovProcess_two_mul`, `exists_continuous_modification`,
   `∀ f, wienerMeasure {f} = 0`.
 * `TauCeti.exists_wienerMeasure`: existence of a Borel probability measure on `C(ℝ≥0, ℝ)` whose
   coordinate process satisfies `IsBrownianReal`.
+* `TauCeti.exists_isBrownianOnUnit` constructs Brownian motion on `[0, 1]`
+  (`TauCeti.IsBrownianOnUnit`) by restricting Wiener paths.
 * `TauCeti.eq_wienerMeasure_iff_isBrownianReal`, `TauCeti.eq_wienerMeasure_iff_isPreBrownianReal`,
   and `TauCeti.hasLaw_wienerMeasure_iff`: uniqueness and path-space law characterizations of Wiener
   measure.
@@ -102,9 +106,6 @@ section Construction
 /-- The countable set of nonnegative rational times inside `ℝ≥0`. -/
 private abbrev nnratTimeSet : Set ℝ≥0 := range ((↑) : ℚ≥0 → ℝ≥0)
 
-private instance : Countable nnratTimeSet :=
-  (countable_range ((↑) : ℚ≥0 → ℝ≥0)).to_subtype
-
 /-- Embedding of a nonnegative rational time into `nnratTimeSet`. -/
 private def nnratTime (r : ℚ≥0) : nnratTimeSet := ⟨r, ⟨r, rfl⟩⟩
 
@@ -116,8 +117,7 @@ private theorem exists_nnratBrownianSkeleton :
       ∀ ⦃n : ℕ⦄, n ≠ 0 →
         IsKolmogorovProcess (fun (t : nnratTimeSet) (x : nnratTimeSet → ℝ) ↦ x t) P
           (2 * n : ℕ) n (2 * n - 1)‼ :=
-  exists_measurePreserving_brownianRealProjectiveFamily_isKolmogorovProcess_of_countable
-    nnratTimeSet
+  exists_measurePreserving_brownianRealProjectiveFamily_isKolmogorovProcess nnratTimeSet
 
 /-- Canonical Brownian skeleton probability measure on `nnratTimeSet → ℝ`. -/
 private def nnratBrownianMeasure : Measure (nnratTimeSet → ℝ) :=
@@ -381,6 +381,58 @@ theorem integral_eval_wienerMeasure (t : ℝ≥0) :
 theorem covariance_eval_wienerMeasure (s t : ℝ≥0) :
     cov[fun ω : C(ℝ≥0, ℝ) ↦ ω s, fun ω : C(ℝ≥0, ℝ) ↦ ω t; wienerMeasure] = min (s : ℝ) (t : ℝ) :=
   isPreBrownianReal_eval_wienerMeasure.covariance_eval s t
+
+section BrownianOnUnit
+
+open unitInterval
+
+/-- A random path `B : Ω → C(I, ℝ)` is a **Brownian motion** on `[0, 1]` under `P` when its
+coordinates form a centred Gaussian process with covariance `min s t`. Mathlib's
+`IsGaussianProcess.isPreBrownianReal_of_covariance` is the same characterization for processes
+indexed by `ℝ≥0`. -/
+abbrev IsBrownianOnUnit {Ω : Type*} [MeasurableSpace Ω] (B : Ω → C(I, ℝ)) (P : Measure Ω) :
+    Prop :=
+  IsGaussianProcess (fun (t : I) ω ↦ B ω t) P ∧
+    (∀ t : I, ∫ ω, B ω t ∂P = 0) ∧
+    ∀ s t : I, cov[fun ω ↦ B ω s, fun ω ↦ B ω t; P] = min (s : ℝ) t
+
+/-- **Brownian motion on `[0, 1]` exists**: the coordinate process of the image of Wiener measure
+under the restriction `ω ↦ (t ↦ ω t)` of paths on `ℝ≥0` to `[0, 1]`. -/
+theorem exists_isBrownianOnUnit :
+    ∃ P : Measure C(I, ℝ), IsBrownianOnUnit (fun ω : C(I, ℝ) ↦ ω) P := by
+  set R : C(ℝ≥0, ℝ) → C(I, ℝ) := fun ω ↦ ω.comp ⟨toNNReal, toNNReal_continuous⟩ with hR_def
+  have hR_apply (ω : C(ℝ≥0, ℝ)) (t : I) : R ω t = ω (toNNReal t) := by
+    simp only [hR_def, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+  have hR : Measurable R := ContinuousMap.measurable_iff_eval.2 fun t ↦ by
+    simp only [hR_apply]
+    exact ContinuousMap.measurable_eval _
+  have hG : IsGaussianProcess (fun t ω ↦ R ω t) wienerMeasure := by
+    simp only [hR_apply]
+    exact isPreBrownianReal_eval_wienerMeasure.isGaussianProcess.comp_right toNNReal
+  refine ⟨wienerMeasure.map R, ⟨fun J ↦ ?_⟩, fun t ↦ ?_, fun s t ↦ ?_⟩
+  · have hJ := (hG.hasGaussianLaw J).isGaussian_map
+    refine ⟨(ContinuousMap.measurable_finsetRestrict J).aemeasurable, ?_⟩
+    rwa [Measure.map_map (ContinuousMap.measurable_finsetRestrict J) hR]
+  · rw [integral_map hR.aemeasurable (ContinuousMap.measurable_eval t).aestronglyMeasurable]
+    simp only [hR_apply]
+    exact integral_eval_wienerMeasure _
+  · rw [covariance_map_fun (ContinuousMap.measurable_eval s).aestronglyMeasurable
+      (ContinuousMap.measurable_eval t).aestronglyMeasurable hR.aemeasurable]
+    simp only [hR_apply]
+    rw [covariance_eval_wienerMeasure, coe_toNNReal, coe_toNNReal]
+
+variable {Ω : Type*} [MeasurableSpace Ω] {b : Ω → C(I, ℝ)} {P : Measure Ω}
+
+/-- The measure `P` carrying Brownian motion on `[0, 1]` is a probability measure. -/
+theorem IsBrownianOnUnit.isProbabilityMeasure (hb : IsBrownianOnUnit b P) :
+    IsProbabilityMeasure P :=
+  hb.1.isProbabilityMeasure
+
+/-- Brownian motion on `[0, 1]` is an almost everywhere measurable random path. -/
+theorem IsBrownianOnUnit.aemeasurable (hb : IsBrownianOnUnit b P) : AEMeasurable b P :=
+  ContinuousMap.aemeasurable_iff_eval.2 hb.1.aemeasurable
+
+end BrownianOnUnit
 
 /-- Variance of coordinate evaluation at time `t` under `wienerMeasure`: `Var[ω t] = t`. -/
 @[simp]

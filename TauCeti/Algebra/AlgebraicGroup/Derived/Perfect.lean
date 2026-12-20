@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Abelianization
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
-import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 
 /-!
 # Perfect affine groups and commutative images
@@ -72,7 +72,7 @@ theorem derivedDefiningIdeal_eq_bot_iff_forall_hom_eq_unit_comp_counit :
     have hker := (comp_eq_unit_comp_counit_iff
       (coinvariantsι (isNormal_derivedDefiningIdeal H)) (𝟙 H)).mp
         (by simpa only [Category.comp_id] using htriv)
-    rw [kernelHopfIdeal_coinvariantsι_eq,
+    rw [kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced,
       (RingHom.injective_iff_ker_eq_bot _).mp Function.injective_id] at hker
     apply le_antisymm _ bot_le
     rw [← HopfIdeal.toIdeal_le_toIdeal, HopfIdeal.bot_toIdeal]
@@ -91,19 +91,10 @@ theorem derivedDefiningIdeal_eq_bot_of_commutator_eq_top
     {K : Type*} [Field K] [Algebra k K] [IsAlgClosed K]
     (hK : commutator (WithConv (H →ₐ[k] K)) = ⊤) :
     derivedDefiningIdeal (R := k) H = ⊥ := by
-  apply le_bot_iff.mp
-  rw [← HopfIdeal.toIdeal_le_toIdeal, HopfIdeal.bot_toIdeal]
-  intro x hx
-  rw [Ideal.mem_bot]
-  apply eq_of_forall_algHom_apply_eq (k := k) (K := K)
-  intro f
-  rw [map_zero]
-  have hf : WithConv.toConv f ∈ commutator (WithConv (H →ₐ[k] K)) := by
-    rw [hK]
-    trivial
-  exact (mem_quotientPointsSubgroup_iff _ _ _ _).mp
+  apply TauCeti.HopfIdeal.eq_bot_of_quotientPointsSubgroup_eq_top (K := K)
+  exact top_unique (hK.ge.trans
     (commutator_le_quotientPointsSubgroup_of_le_derivedDefiningIdeal H _ le_rfl
-      (CommAlgCat.of k K) hf) x hx
+      (CommAlgCat.of k K)))
 
 end Reduced
 

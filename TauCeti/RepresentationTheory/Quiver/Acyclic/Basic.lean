@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Quiver.Path.Vertices
 public import Mathlib.Data.List.Nodup
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Quiver.Prefunctor
+import TauCeti.Combinatorics.Quiver.Reachable
 
 /-!
 # Acyclic quivers
@@ -30,13 +31,17 @@ representations. It is distinct from acyclicity of the underlying undirected gra
 * `TauCeti.Quiver.IsAcyclic.vertices_nodup`: paths in an acyclic quiver visit no vertex twice.
 * `Prefunctor.isAcyclic_of_codomain`: a quiver admitting a prefunctor to an acyclic quiver is
   acyclic.
+* `Quiver.Path.lt_of_forall_hom_lt`: a function on the vertices that decreases strictly along
+  every arrow decreases strictly along every path of positive length.
+* `TauCeti.Quiver.isAcyclic_of_forall_hom_lt`: a quiver with a function on its vertices that
+  decreases strictly along every arrow is acyclic.
 -/
 
 public section
 
 namespace TauCeti
 
-open Quiver
+open _root_.Quiver
 
 universe u v
 
@@ -156,6 +161,25 @@ theorem of_isEmpty_hom [∀ a b : V, IsEmpty (a ⟶ b)] :
   | cons _ e => exact isEmptyElim e
 
 end Quiver.IsAcyclic
+
+/-- A function on the vertices that decreases strictly along every arrow decreases strictly
+along every path of positive length. -/
+theorem _root_.Quiver.Path.lt_of_forall_hom_lt {α : Type*} [LT α] [IsTrans α (· < ·)]
+    {f : V → α} (hf : ∀ ⦃a b : V⦄, (a ⟶ b) → f b < f a) {a b : V} (p : Path a b)
+    (hp : 0 < p.length) : f b < f a := by
+  cases p with
+  | nil => exact absurd hp (lt_irrefl 0)
+  | cons p e =>
+    have : IsTrans V fun x y ↦ f y < f x := ⟨fun _ _ _ hxy hyz ↦ _root_.trans hyz hxy⟩
+    exact Relation.transGen_minimal (r' := fun x y : V ↦ f y < f x) (fun _ _ ⟨e⟩ ↦ hf e) _ _
+      (.tail' (reachable_iff_reflTransGen (V := V).1 p.reachable) ⟨e⟩)
+
+/-- A quiver with a function on its vertices, with values in a strict order, that decreases
+strictly along every arrow is acyclic. -/
+theorem Quiver.isAcyclic_of_forall_hom_lt {α : Type*} [LT α] [IsStrictOrder α (· < ·)]
+    {f : V → α} (hf : ∀ ⦃a b : V⦄, (a ⟶ b) → f b < f a) : Quiver.IsAcyclic V :=
+  Quiver.isAcyclic_iff_forall_not_length_pos.2 fun _ p hp ↦
+    _root_.irrefl _ (p.lt_of_forall_hom_lt hf hp)
 
 /-- A quiver admitting a prefunctor to an acyclic quiver is acyclic. No injectivity is needed,
 since a prefunctor preserves path lengths. -/

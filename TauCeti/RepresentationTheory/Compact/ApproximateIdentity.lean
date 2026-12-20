@@ -121,7 +121,7 @@ theorem exists_mem_nhds_one_norm_sub_le (f : C(G, E)) {ε : ℝ} (hε : 0 < ε) 
   have hz' : ‖leftTranslateCM f z - f‖ ≤ ε := by
     simpa only [mem_preimage, Metric.mem_closedBall, dist_eq_norm] using hz
   calc ‖f (z⁻¹ * x) - f x‖
-      = ‖(leftTranslateCM f z - f) x‖ := by rw [ContinuousMap.sub_apply, leftTranslateCM_apply]
+      = ‖(leftTranslateCM f z - f) x‖ := by rw [sub_apply, leftTranslateCM_apply]
     _ ≤ ‖leftTranslateCM f z - f‖ := (leftTranslateCM f z - f).norm_coe_le_norm x
     _ ≤ ε := hz'
 
@@ -190,14 +190,14 @@ private theorem exists_symmetric_bump [LocallyCompactSpace G] {W : Set G} (hWope
       (disjoint_compl_right_iff_subset.2 (singleton_subset_iff.2 hW1))
   -- symmetrize the Urysohn bump by adding its composition with inversion
   refine ⟨φ + φ.comp ⟨Inv.inv, continuous_inv⟩, fun g => ?_, fun g => ?_, fun g hg => ?_, ?_⟩
-  · simpa only [ContinuousMap.add_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk] using
+  · simpa only [add_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk] using
       add_nonneg (hφIcc g).1 (hφIcc g⁻¹).1
-  · simp only [ContinuousMap.add_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk, inv_inv]
+  · simp only [add_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk, inv_inv]
     exact add_comm _ _
   · have hg' : g⁻¹ ∉ W := fun hc => hg (by simpa using hWsymm _ hc)
-    simp only [ContinuousMap.add_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
+    simp only [add_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
       hφ0 hg, hφ0 hg', Pi.zero_apply, add_zero]
-  · simp only [ContinuousMap.add_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk, inv_one,
+  · simp only [add_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk, inv_one,
       hφ1 rfl]
     norm_num
 
@@ -248,7 +248,7 @@ theorem IsMollifier.norm_convolutionCLM_toLp_sub_le {U : Set G} {k : C(G, 𝕜)}
   refine (ContinuousMap.norm_le _ hε).2 fun x => ?_
   have hval : (convolutionCLM k (ContinuousMap.toLp 2 (haarProb G) 𝕜 f) - f) x
       = ∫ z, k z * (f (z⁻¹ * x) - f x) ∂(haarProb G) := by
-    rw [ContinuousMap.sub_apply]
+    rw [sub_apply]
     exact convolutionCLM_toLp_sub_apply k f h.integral_eq_one x
   have hbound : ∀ z : G, ‖k z * (f (z⁻¹ * x) - f x)‖ ≤ ‖k z‖ * ε := by
     intro z

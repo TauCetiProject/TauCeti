@@ -438,7 +438,7 @@ theorem _root_.MDifferentiableAt.leftMaurerCartanEval [LieGroup I 2 G]
     simp only [map_zero, zero_add]
     rw [inv_mul_cancel]
     rfl
-  refine ((mdifferentiableAt_totalSpace I F).mp hF).2.congr_of_eventuallyEq
+  refine ((mdifferentiableAt_totalSpace_iff I F).mp hF).2.congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun g ↦ ?_)
   -- In the trivialization at `1`, the fibre coordinate of a vector over `1` is the vector itself.
   have h := Trivialization.continuousLinearMapAt_apply_of_mem 𝕜

@@ -775,7 +775,7 @@ theorem tateCohomologyπEven_eq_zero_iff (n : ℤ) (hn : Even n)
     tateCohomologyπEven A g hg n hn x = 0 ↔
       x.val ∈ LinearMap.range A.norm.asHom.hom.toLinearMap := by
   simp [tateCohomologyπEven, map_eq_zero_iff _ ((ModuleCat.mono_iff_injective _).1 inferInstance),
-    ShortComplex.moduleCatToCycles, -LinearMap.mem_range, LinearMap.range_codRestrict]
+    ShortComplex.moduleCatToCycles, -LinearMap.mem_range', LinearMap.range_codRestrict]
 
 /-- In an odd Tate degree, an element killed by the norm represents zero exactly when it lies in
 the image of `ρ(g) - 𝟙`. -/
@@ -784,7 +784,7 @@ theorem tateCohomologyπOdd_eq_zero_iff (n : ℤ) (hn : Odd n)
     tateCohomologyπOdd A g hg n hn x = 0 ↔
       x.val ∈ LinearMap.range (applyAsHom A g - 𝟙 A).hom.toLinearMap := by
   simp [tateCohomologyπOdd, map_eq_zero_iff _ ((ModuleCat.mono_iff_injective _).1 inferInstance),
-    ShortComplex.moduleCatToCycles, -LinearMap.mem_range, LinearMap.range_codRestrict]
+    ShortComplex.moduleCatToCycles, -LinearMap.mem_range', LinearMap.range_codRestrict]
 
 /-- In an even Tate degree, two `g`-fixed elements represent the same class exactly when they
 differ by a norm. -/
