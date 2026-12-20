@@ -64,18 +64,22 @@ section shift
 variable [HasShift C ℤ] [HasShift D ℤ] [G.CommShift ℤ] [Q.IsStableUnderShift ℤ]
 
 instance : (G.leftMapBijective Q).IsStableUnderShift ℤ where
-  isStableUnderShiftBy a := ⟨fun X hX Y hY ↦ by
+  isStableUnderShiftBy a := ⟨fun X hX ↦ by
+    refine ((G.leftMapBijective Q).prop_shift_iff _ _).2 (leftMapBijective_iff.mpr ?_)
+    intro Y hY
     have hY' : Q (Y⟦-a⟧) := (Q.prop_shift_iff _ _).1 (Q.le_shift (-a) Y hY)
     exact (G.map_bijective_iff_of_iso (Iso.refl _)
       ((shiftFunctorCompIsoId C (-a) a (neg_add_cancel a)).app Y)).2
-        ((G.map_bijective_shift_iff X _ a).2 (hX _ hY'))⟩
+        ((G.map_bijective_shift_iff X _ a).2 (leftMapBijective_iff.mp hX _ hY'))⟩
 
 instance : (G.rightMapBijective Q).IsStableUnderShift ℤ where
-  isStableUnderShiftBy a := ⟨fun Y hY X hX ↦ by
+  isStableUnderShiftBy a := ⟨fun Y hY ↦ by
+    refine ((G.rightMapBijective Q).prop_shift_iff _ _).2 (rightMapBijective_iff.mpr ?_)
+    intro X hX
     have hX' : Q (X⟦-a⟧) := (Q.prop_shift_iff _ _).1 (Q.le_shift (-a) X hX)
     exact (G.map_bijective_iff_of_iso
       ((shiftFunctorCompIsoId C (-a) a (neg_add_cancel a)).app X) (Iso.refl _)).2
-        ((G.map_bijective_shift_iff _ Y a).2 (hY _ hX'))⟩
+        ((G.map_bijective_shift_iff _ Y a).2 (rightMapBijective_iff.mp hY _ hX'))⟩
 
 end shift
 
@@ -90,19 +94,19 @@ variable [HasZeroObject C] [HasShift C ℤ] [Preadditive C] [∀ n : ℤ, (shift
 variable [G.CommShift ℤ] [G.IsTriangulated] [Q.IsStableUnderShift ℤ]
 
 instance : (G.leftMapBijective Q).ContainsZero where
-  exists_zero := ⟨0, isZero_zero C, fun _ _ ↦
+  exists_zero := ⟨0, isZero_zero C, leftMapBijective_iff.mpr fun _ _ ↦
     ⟨fun _ _ _ ↦ (isZero_zero C).eq_of_src _ _,
       fun _ ↦ ⟨0, (G.map_isZero (isZero_zero C)).eq_of_src _ _⟩⟩⟩
 
 instance : (G.rightMapBijective Q).ContainsZero where
-  exists_zero := ⟨0, isZero_zero C, fun _ _ ↦
+  exists_zero := ⟨0, isZero_zero C, rightMapBijective_iff.mpr fun _ _ ↦
     ⟨fun _ _ _ ↦ (isZero_zero C).eq_of_tgt _ _,
       fun _ ↦ ⟨0, (G.map_isZero (isZero_zero C)).eq_of_tgt _ _⟩⟩⟩
 
 /-- **Extensions of objects of `G.leftMapBijective Q` stay in it**: by the five lemma applied to
 the long exact sequences of `Hom(-, Y)` along a distinguished triangle and its image under `G`. -/
 instance : (G.leftMapBijective Q).IsTriangulatedClosed₂ :=
-  .mk' fun T hT h₁ h₃ Y hY ↦ by
+  .mk' fun T hT h₁ h₃ ↦ leftMapBijective_iff.mpr fun Y hY ↦ by
     have h₁' := ((G.leftMapBijective Q).prop_shift_iff _ _).1
       ((G.leftMapBijective Q).le_shift (1 : ℤ) _ h₁)
     have h₃' := ((G.leftMapBijective Q).prop_shift_iff _ _).1
@@ -120,12 +124,13 @@ instance : (G.leftMapBijective Q).IsTriangulatedClosed₂ :=
       (Triangle.exact_leftComp (rot_of_distTriang T hT) Y) (Triangle.exact_leftComp hT Y)
       (Triangle.exact_leftComp (inv_rot_of_distTriang T hT) Y)
       (hG _ (rot_of_distTriang T hT)) (hG T hT) (hG _ (inv_rot_of_distTriang T hT))
-      (h₁' Y hY).2 (h₃ Y hY) (h₁ Y hY) (h₃' Y hY).1
+      (h₁' Y hY).2 (h₃ Y hY)
+      (h₁ Y hY) (h₃' Y hY).1
 
 /-- **Extensions of objects of `G.rightMapBijective Q` stay in it**: by the five lemma applied to
 the long exact sequences of `Hom(X, -)` along a distinguished triangle and its image under `G`. -/
 instance : (G.rightMapBijective Q).IsTriangulatedClosed₂ :=
-  .mk' fun T hT h₁ h₃ X hX ↦ by
+  .mk' fun T hT h₁ h₃ ↦ rightMapBijective_iff.mpr fun X hX ↦ by
     have h₁' := ((G.rightMapBijective Q).prop_shift_iff _ _).1
       ((G.rightMapBijective Q).le_shift (1 : ℤ) _ h₁)
     have h₃' := ((G.rightMapBijective Q).prop_shift_iff _ _).1
@@ -144,7 +149,8 @@ instance : (G.rightMapBijective Q).IsTriangulatedClosed₂ :=
       (Triangle.exact_rightComp (inv_rot_of_distTriang T hT) X) (Triangle.exact_rightComp hT X)
       (Triangle.exact_rightComp (rot_of_distTriang T hT) X)
       (hG _ (inv_rot_of_distTriang T hT)) (hG T hT) (hG _ (rot_of_distTriang T hT))
-      (h₃' X hX).2 (h₁ X hX) (h₃ X hX) (h₁' X hX).1
+      (h₃' X hX).2 (h₁ X hX)
+      (h₃ X hX) (h₁' X hX).1
 
 instance : (G.leftMapBijective Q).IsTriangulated where
 
@@ -167,12 +173,13 @@ theorem map_bijective_of_forall_le {P S : ObjectProperty C}
     Function.Bijective (G.map : (X ⟶ Y) → (G.obj X ⟶ G.obj Y)) := by
   -- First, `G` is bijective on morphisms from objects of `S` to shifts of objects of `P`.
   have h₁ : S ≤ G.leftMapBijective (P.shiftClosure ℤ) :=
-    hS _ fun X hX Y' ⟨Y, n, e, hY⟩ ↦
+    hS _ fun X hX ↦ leftMapBijective_iff.mpr fun Y' ⟨Y, n, e, hY⟩ ↦
       (G.map_bijective_iff_of_iso (Iso.refl X) e.symm).2 (h X Y hX hY n)
   -- Then, `G` is bijective on morphisms from all those objects to objects of `S`.
   have h₂ : S ≤ G.rightMapBijective (G.leftMapBijective (P.shiftClosure ℤ)) :=
-    hS _ fun Y hY X hX ↦ hX Y (P.le_shiftClosure Y hY)
-  exact h₂ Y hY X (h₁ X hX)
+    hS _ fun Y hY ↦ rightMapBijective_iff.mpr fun X hX ↦
+      leftMapBijective_iff.mp hX Y (P.le_shiftClosure Y hY)
+  exact rightMapBijective_iff.mp (h₂ Y hY) X (h₁ X hX)
 
 /-- **Dévissage of fully faithfulness over the thick closure.**  A triangulated functor which is
 bijective on morphisms `X ⟶ Y⟦n⟧` for all objects `X` and `Y` of `P` and every integer `n` is
