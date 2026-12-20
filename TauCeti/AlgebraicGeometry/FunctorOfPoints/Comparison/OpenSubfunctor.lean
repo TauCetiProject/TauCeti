@@ -498,6 +498,7 @@ theorem isOpenImmersion_pointsFunctor_map {Y : Over (Spec (CommRingCat.of R))} (
 
 /-- The points of `X` coming from an open immersion `f : Y ⟶ X` over `Spec R` are those landing in
 the image of `f`. -/
+@[simp]
 theorem range_pointsFunctor_map {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
     [IsOpenImmersion f.left] :
     Subfunctor.range ((pointsFunctor R).map f) = openPoints X f.left.opensRange := by
