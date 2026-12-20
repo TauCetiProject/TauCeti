@@ -77,10 +77,8 @@ private theorem exists_enters_of_nonempty (σ : OrientedCell h 0) {x y : V}
   have hφ : Continuous φ := by dsimp only [φ]; fun_prop
   have hcompact : IsCompact (Icc (0 : ℝ) 1 ∩ φ ⁻¹' σ.carrier) :=
     isCompact_Icc.inter_right (σ.rational.isConvexPolyhedron.isClosed.preimage hφ)
-  obtain ⟨p, hp, hpσ⟩ := hxy
-  rw [segment_eq_image_lineMap] at hp
-  obtain ⟨s, hs, rfl⟩ := hp
-  obtain ⟨t, ht⟩ := hcompact.exists_isLeast ⟨s, hs, hpσ⟩
+  rw [segment_eq_image_lineMap, Set.image_inter_nonempty_iff] at hxy
+  obtain ⟨t, ht⟩ := hcompact.exists_isLeast hxy
   obtain ⟨ι, _, g, hpres, hrows⟩ := σ.rational.isConvexPolyhedron.exists_irredundant_presentation
   have hmem (z : V) : z ∈ σ.carrier ↔ ∀ j, g j z ≤ 0 := by
     conv_lhs => rw [hpres]
@@ -124,9 +122,7 @@ private theorem Enters.intersectionIndex {σ : OrientedCell h 0} {τ : σ.bounda
   have hcar : τ.val.carrier = F :=
     (congrArg OrientedCell.carrier heq).trans (σ.boundaryFacet_carrier hF hne hd)
   have hsign := σ.evalSign_boundaryFacet_vecCons hF hne hd (hcar.symm.trans hl) hv hpos ![]
-  have hvec : Matrix.vecCons (x - y) ![] = fun _ : Fin 1 => x - y :=
-    eq_const_of_subsingleton (Matrix.vecCons (x - y) ![]) 0
-  rw [hvec, ← heq] at hsign
+  rw [Matrix.vec_single_eq_const, ← heq] at hsign
   rw [← neg_neg (τ.val.intersectionIndex ![x, y]), ← intersectionIndex_pair_swap,
     intersectionIndex_pair, ite_eq_left hmeet, hsign, SignType.coe_neg, neg_neg]
 
@@ -151,13 +147,12 @@ private theorem enters_or_enters_reverse (σ : OrientedCell h 0) (τ : σ.bounda
   have hne : l (y - x) ≠ 0 :=
     fun hzero => ((τ.val.isWeaklyTransverse_pair_iff x y).mp ht).2 hmeet
       (hker.symm ▸ LinearMap.mem_ker.mpr hzero)
-  obtain ⟨p, hp, hpτ⟩ := hmeet
-  rw [segment_eq_image_lineMap] at hp
-  obtain ⟨t, ht, rfl⟩ := hp
+  rw [segment_eq_image_lineMap, Set.image_inter_nonempty_iff] at hmeet
+  obtain ⟨t, ht, hpτ⟩ := hmeet
   rcases hne.lt_or_gt with hneg | hpos
   · exact Or.inl ⟨t, ht, hpτ, l, hl, hneg⟩
   · refine Or.inr ⟨1 - t, Set.Icc.one_sub_mem ht, ?_, l, hl, ?_⟩
-    · simpa only [AffineMap.lineMap_apply_one_sub] using hpτ
+    · simpa only [mem_preimage, AffineMap.lineMap_apply_one_sub] using hpτ
     · rw [← neg_sub y x, map_neg]
       exact neg_neg_of_pos hpos
 
@@ -212,11 +207,8 @@ theorem sum_intersectionIndex_boundaryFacets_eq_sub (σ : OrientedCell h 0) {x y
       σ.intersectionIndex ![y] - σ.intersectionIndex ![x] := by
   classical
   have hreverse (τ) (hτ : τ ∈ σ.boundaryFacets) : τ.IsTransverse ![y, x] := by
-    have hs : (![y, x] : Fin 2 → V) = ![x, y] ∘ Fin.revPerm := by
-      ext j
-      fin_cases j <;> rfl
-    rw [hs, τ.isTransverse_comp_equiv_iff]
-    exact htrans τ hτ
+    simpa only [Matrix.cons_cons_comp_swap_zero_one] using
+      (htrans τ hτ).comp_equiv (Equiv.swap 0 1)
   rw [← Finset.sum_attach]
   calc
     _ = ∑ τ : σ.boundaryFacets,

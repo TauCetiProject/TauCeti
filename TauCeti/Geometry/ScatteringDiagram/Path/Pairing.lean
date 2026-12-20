@@ -41,10 +41,8 @@ theorem isTransverse_of_carrier_eq (e : AdmissibleSegment x y) (τ : OrientedCel
     apply disjoint_left.mpr
     rintro p ⟨t, ht, rfl⟩ hp
     exact e.regular t ht (mem_singularSupport.mpr (Or.inl ⟨j, hp⟩))
-  · rintro ⟨p, hp, hpτ⟩
-    rw [segment_eq_image_lineMap] at hp
-    obtain ⟨t, ht, rfl⟩ := hp
-    exact e.transverse j ⟨t, ht, hpτ⟩
+  · rw [segment_eq_image_lineMap, Set.image_inter_nonempty_iff]
+    exact e.transverse j
 
 end TauCeti.WallComplement.AdmissibleSegment
 

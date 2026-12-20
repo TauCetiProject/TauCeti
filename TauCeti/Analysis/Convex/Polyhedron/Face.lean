@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Convex.Polyhedron.Basic
 public import Mathlib.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Exposed
 
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
