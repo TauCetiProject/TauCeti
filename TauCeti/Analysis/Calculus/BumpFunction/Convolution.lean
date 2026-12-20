@@ -12,8 +12,8 @@ import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Holder
-import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
@@ -31,9 +31,7 @@ For uniformly continuous functions, this upgrades the pointwise convergence of M
 `ContDiffBump.convolution_tendsto_right_of_continuous` to uniform convergence, and allows
 simultaneous approximation of the derivatives of a compactly supported smooth function.
 For translation-invariant measures, mollifying a locally integrable function gives a smooth one
-(`ContDiffBump.contDiff_normed_convolution`); for a function locally integrable on an open set,
-the mollification is smooth at every point whose closed ball of radius `ρ.rOut` lies in the set
-(`ContDiffBump.contDiffAt_normed_convolution`).
+(`ContDiffBump.contDiff_normed_convolution`).
 Normalized-bump convolution also preserves an almost-everywhere bound on a function
 (`ContDiffBump.norm_normed_convolution_le`), and the increments of the mollification of a bounded
 function are controlled by the `L¹` modulus of continuity of the bump
@@ -51,13 +49,6 @@ of a `C^N` function whenever open sets are measurable, with no support or growth
 Integrals against the mollifications of a uniformly continuous function converge, along any filter
 of bump indices with radii tending to zero, to the integral against the function
 (`ContDiffBump.tendsto_integral_normed_convolution_smul`).
-
-A measure `ν` on an open set `Ω`, finite on compact sets, is mollified to the smooth functions
-`x ↦ ∫ ρ (x - t) dν(t)`. By Fubini, pairing such a mollification with a continuous `g` of compact
-support is pairing `ν` with `ρ ⋆ g`
-(`ContDiffBump.integral_integral_normed_sub_smul_eq_integral_normed_convolution`), so as the bumps
-shrink the mollified measures converge to `ν` against every such `g` with support in `Ω`
-(`ContDiffBump.tendsto_integral_integral_normed_sub_smul`): they converge vaguely.
 
 Along an arbitrary filter of bump indices, convolution with normalized bumps also converges
 uniformly on a neighbourhood filter of a point of continuity of the function, and averages
@@ -290,24 +281,6 @@ theorem contDiff_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump (
   have : μ.IsNegInvariant := Measure.isNegInvariant_of_isAddRightInvariant μ
   exact (ρ.hasCompactSupport_normed' μ).contDiff_convolution_left (lsmul ℝ ℝ) ρ.contDiff_normed hg
 
-/-- Mollification smooths a function that is only locally integrable on an open set `U`, at every
-point `x` whose closed ball of radius `ρ.rOut` lies in `U`: near `x` the mollification only reads
-the function on a compact subset of `U`. -/
-theorem contDiffAt_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump (0 : G))
-    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
-    (hx : closedBall x ρ.rOut ⊆ U) {n : ℕ∞} :
-    ContDiffAt ℝ n (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x := by
-  obtain ⟨δ, hδ, hδU⟩ := TauCeti.exists_pos_closedBall_add_subset hU ρ.rOut_pos.le hx
-  have hgK : Integrable ((closedBall x (δ + ρ.rOut)).indicator g) μ :=
-    (hg.integrableOn_compact_subset hδU (isCompact_closedBall _ _)).integrable_indicator
-      measurableSet_closedBall
-  refine (ρ.contDiff_normed_convolution hgK.locallyIntegrable).contDiffAt.congr_of_eventuallyEq ?_
-  filter_upwards [ball_mem_nhds x hδ] with y hy
-  refine ρ.normed_convolution_eq_of_eqOn fun z hz ↦ (Set.indicator_of_mem ?_ g).symm
-  rw [mem_ball] at hy
-  exact ball_subset_closedBall <|
-    ball_subset_ball' (by linarith : ρ.rOut + dist y x ≤ δ + ρ.rOut) hz
-
 /-- On a product `X × G`, multiplying a function `H` that is continuous on `X × ball 0 δ` and
 vanishes there outside `k × G` (with `k` compact) by a normalized bump of outer radius below `δ` in
 the second coordinate yields an integrable function on `X × G`. -/
@@ -506,8 +479,8 @@ theorem tendstoUniformly_normed_convolution {ι : Type*} {l : Filter ι}
     {ρ : ι → ContDiffBump (0 : G)} (hρ : Tendsto (fun i => (ρ i).rOut) l (𝓝 0))
     (hg : UniformContinuous g) :
     TendstoUniformly (fun i => (ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] g) g l :=
-  tendstoUniformlyOn_univ.1 <| tendstoUniformlyOn_normed_convolution hρ one_pos
-    hg.uniformContinuousOn
+  MeasureTheory.tendstoUniformly_convolution_lsmul (.of_forall fun i ↦ (ρ i).nonneg_normed)
+    (.of_forall fun i ↦ (ρ i).integral_normed) (tendsto_support_normed_smallSets hρ) hg
 
 /-- As normalized bumps shrink to `0`, integrals against the mollifications of a uniformly
 continuous function `g` converge to the integral against `g`: `∫ (ρᵢ ⋆ g) w → ∫ g w` whenever `w`
@@ -536,91 +509,6 @@ theorem tendsto_integral_normed_convolution_smul {H : Type*} [NormedAddCommGroup
     have h := dist_pair_smul (g x) (((ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] g) x) (w x)
     rw [dist_zero_right] at h
     exact h.trans (mul_le_of_le_one_left (norm_nonneg _) (hi x).le)
-
-/-- **Mollifying a measure is dual to mollifying a test function.** Let `ν` be a measure on an
-open set `Ω`, finite on compact sets, and `g` a continuous function with compact support whose
-closed `ρ.rOut`-neighbourhood lies in `Ω`. Then pairing the mollification
-`x ↦ ∫ ρ (x - t) dν(t)` of `ν` with `g` is pairing `ν` with the mollification `ρ ⋆ g`:
-`∫ (∫ ρ (x - t) dν(t)) • g x dx = ∫ (ρ ⋆ g) dν`. -/
-theorem integral_integral_normed_sub_smul_eq_integral_normed_convolution
-    {Ω : TopologicalSpace.Opens G} {ν : Measure Ω} [IsFiniteMeasureOnCompacts ν]
-    (hg : Continuous g) (hgc : HasCompactSupport g) (ρ : ContDiffBump (0 : G))
-    (hρΩ : cthickening ρ.rOut (tsupport g) ⊆ Ω) :
-    ∫ x, (∫ t, ρ.normed μ (x - t) ∂ν) • g x ∂μ = ∫ t, (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) t ∂ν := by
-  -- Only the `t` in the closed `ρ.rOut`-neighbourhood `s` of the support of `g` contribute.
-  set s : Set Ω := (↑) ⁻¹' cthickening ρ.rOut (tsupport g)
-  have hs : IsCompact s :=
-    (Topology.IsInducing.subtypeVal.isCompact_preimage_iff (by simpa using hρΩ)).2
-      hgc.isCompact.cthickening
-  have : IsFiniteMeasure (ν.restrict s) := isFiniteMeasure_restrict.2 hs.measure_lt_top.ne
-  have hρg (t : Ω) (ht : t ∉ s) : (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) t = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦
-      ht (ρ.tsupport_normed_convolution_subset_cthickening hgc h)
-  obtain ⟨M, hM⟩ := ρ.continuous_normed.bounded_above_of_compact_support
-    (ρ.hasCompactSupport_normed' μ)
-  have hint : Integrable (Function.uncurry fun x (t : Ω) ↦ ρ.normed μ (x - t) • g x)
-      (μ.prod (ν.restrict s)) := by
-    refine Integrable.mono' (((hg.integrable_of_hasCompactSupport hgc).norm.const_mul M).comp_fst
-      _) ((ρ.continuous_normed.comp (continuous_fst.sub
-        (continuous_subtypeVal.comp continuous_snd))).smul
-          (hg.comp continuous_fst)).aestronglyMeasurable (.of_forall fun q ↦ ?_)
-    rw [Function.uncurry_apply_pair, norm_smul]
-    exact mul_le_mul_of_nonneg_right (hM _) (norm_nonneg _)
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hρg]
-  calc ∫ x, (∫ t, ρ.normed μ (x - t) ∂ν) • g x ∂μ
-      = ∫ x, ∫ t in s, ρ.normed μ (x - t) • g x ∂ν ∂μ := by
-        congr 1 with x
-        rw [integral_smul_const]
-        by_cases hx : g x = 0
-        · simp [hx]
-        refine congrArg (· • g x)
-          (setIntegral_eq_integral_of_forall_compl_eq_zero fun t ht ↦ ?_).symm
-        by_contra h
-        have := ρ.sub_mem_cthickening_of_mem_tsupport_normed (subset_tsupport _ hx)
-          (subset_tsupport _ h)
-        exact ht (by rwa [sub_sub_cancel] at this)
-    _ = ∫ t in s, ∫ x, ρ.normed μ (x - t) • g x ∂μ ∂ν := integral_integral_swap hint
-    _ = ∫ t in s, (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) t ∂ν := by
-        refine setIntegral_congr_fun hs.isClosed.measurableSet fun t _ ↦ ?_
-        simp only [convolution_eq_swap, lsmul_apply]
-        refine integral_congr_ae (.of_forall fun x ↦ ?_)
-        simp only
-        rw [← neg_sub, ρ.normed_neg]
-
-/-- **Mollified measures converge vaguely.** Let `ν` be a measure on an open set `Ω`, finite on
-compact sets, and let `ρ i` be normalized bumps whose outer radii tend to `0`. The mollifications
-`x ↦ ∫ ρ i (x - t) dν(t)` of `ν` converge to `ν` against every continuous `g` with compact support
-in `Ω`: `∫ (∫ ρ i (x - t) dν(t)) • g x dx → ∫ g dν`. -/
-theorem tendsto_integral_integral_normed_sub_smul {Ω : TopologicalSpace.Opens G}
-    {ν : Measure Ω} [IsFiniteMeasureOnCompacts ν] (hg : Continuous g) (hgc : HasCompactSupport g)
-    (hgΩ : tsupport g ⊆ Ω) {ι : Type*} {l : Filter ι} {ρ : ι → ContDiffBump (0 : G)}
-    (hρ : Tendsto (fun i ↦ (ρ i).rOut) l (𝓝 0)) :
-    Tendsto (fun i ↦ ∫ x, (∫ t, (ρ i).normed μ (x - t) ∂ν) • g x ∂μ) l
-      (𝓝 (∫ t, g t ∂ν)) := by
-  -- A compact neighbourhood `K` of the support of `g` in `Ω`, and its preimage `s` in `Ω`.
-  obtain ⟨δ, hδ, hδΩ⟩ := hgc.isCompact.exists_cthickening_subset_open Ω.isOpen hgΩ
-  set s : Set Ω := (↑) ⁻¹' cthickening δ (tsupport g)
-  have hs : IsCompact s :=
-    (Topology.IsInducing.subtypeVal.isCompact_preimage_iff (by simpa using hδΩ)).2
-      hgc.isCompact.cthickening
-  have hgs (t : Ω) (ht : t ∉ s) : g t = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦ ht (self_subset_cthickening _ h)
-  -- The mollifications of `g` converge to `g` uniformly, so their integrals over `s` converge.
-  have hlim := (((tendstoUniformly_normed_convolution (μ := μ) hρ
-    (hgc.uniformContinuous_of_continuous hg)).comp Subtype.val).tendstoUniformlyOn
-      (s := s)).tendsto_setIntegral_of_continuousOn (μ := ν) hs hs.isClosed.measurableSet
-    (.of_forall fun i ↦ (((ρ i).contDiff_normed_convolution hg.locallyIntegrable
-      (n := 0)).continuous.comp continuous_subtypeVal).continuousOn)
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hgs]
-  refine hlim.congr' ?_
-  filter_upwards [hρ.eventually (gt_mem_nhds hδ)] with i hi
-  have hiΩ := (cthickening_mono hi.le _).trans hδΩ
-  rw [integral_integral_normed_sub_smul_eq_integral_normed_convolution hg hgc (ρ i) hiΩ]
-  -- For `ρ.rOut < δ`, the mollification `ρ ⋆ g` vanishes off `s`.
-  refine setIntegral_eq_integral_of_forall_compl_eq_zero (μ := ν) fun t ht ↦ ?_
-  exact image_eq_zero_of_notMem_tsupport (f := (ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] g)
-    fun h ↦ ht (cthickening_mono hi.le _
-      ((ρ i).tsupport_normed_convolution_subset_cthickening hgc h))
 
 /-- Normalized bumps of radius tending to zero along a filter approximate a function that is
 continuous at `x` uniformly on a neighbourhood filter of `x`. This upgrades Mathlib's joint

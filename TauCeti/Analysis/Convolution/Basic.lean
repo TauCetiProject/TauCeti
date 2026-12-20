@@ -117,6 +117,8 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   `MeasureTheory.tendsto_max_convolution_lsmul_of_upperSemicontinuousAt`: the minimum (maximum) of
   the mollification and the function converges to the value at a point of lower (upper)
   semicontinuity.
+* `MeasureTheory.tendstoUniformly_convolution_lsmul`: nonnegative kernels of integral `1` whose
+  supports shrink to `0` mollify a uniformly continuous function uniformly.
 * `MeasureTheory.convolution_indicator_eq_of_forall_sub_mem`: replacing `g` by its indicator on a
   set containing `x - support f` does not change `(f ⋆ g) x`.
 * `MeasureTheory.indicator_convolution_eq_of_forall_sub_mem` and
@@ -554,6 +556,25 @@ theorem tendsto_max_convolution_lsmul_of_upperSemicontinuousAt
   tendsto_order.2 ⟨fun _ hc ↦ .of_forall fun _ ↦ hc.trans_le (le_max_right _ _),
     fun _ hc ↦ (eventually_convolution_lsmul_lt_of_upperSemicontinuousAt hρ0 hρ1 hρs hg hgx
       hc).mono fun _ hi ↦ max_lt hi hc⟩
+
+/-- **Mollifiers approximate uniformly continuous functions uniformly.** If the kernels `ρ i` are
+eventually nonnegative with integral `1` and their supports shrink to `0`, then `ρ i ⋆ g → g`
+uniformly for every uniformly continuous `g`. The kernels need not be continuous, symmetric or
+normalized bumps. -/
+theorem tendstoUniformly_convolution_lsmul [BorelSpace G] [SecondCountableTopology G]
+    [μ.IsAddLeftInvariant] [SFinite μ] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] {g : G → F} (hρ0 : ∀ᶠ i in l, ∀ x, 0 ≤ ρ i x)
+    (hρ1 : ∀ᶠ i in l, ∫ x, ρ i x ∂μ = 1)
+    (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets)
+    (hg : UniformContinuous g) :
+    TendstoUniformly (fun i ↦ ρ i ⋆[lsmul ℝ ℝ, μ] g) g l := by
+  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
+  obtain ⟨r, hr, hgr⟩ := Metric.uniformContinuous_iff.1 hg (ε / 2) (half_pos hε)
+  filter_upwards [hρ0, hρ1, tendsto_smallSets_iff.1 hρs _ (ball_mem_nhds 0 hr)]
+    with i h0 h1 hsupp x
+  rw [dist_comm]
+  exact (dist_convolution_le (half_pos hε).le hsupp h0 h1 hg.continuous.aestronglyMeasurable
+    fun y hy ↦ (hgr (mem_ball.1 hy)).le).trans_lt (half_lt_self hε)
 
 end OneSided
 

@@ -105,6 +105,9 @@ kernel allows, hence Lipschitz.
   `M * ∫ ‖Dⁿρ‖`.
 * `HasCompactSupport.lipschitzWith_convolution_left`: so it is Lipschitz with constant
   `M * ∫ ‖Dρ‖`.
+* `MeasureTheory.contDiffAt_convolution_left_of_locallyIntegrableOn`: mollifying a function that
+  is only locally integrable on an open set `U` by a `C^n` kernel supported in `ball 0 r` gives a
+  function that is `C^n` at every point whose closed ball of radius `r` lies in `U`.
 -/
 
 public section
@@ -611,6 +614,33 @@ theorem _root_.HasCompactSupport.lipschitzWith_convolution_left [IsFiniteMeasure
     ((hρc.contDiff_convolution_left (lsmul ℝ ℝ) hρ hu).differentiable one_ne_zero) fun x ↦ ?_
   rw [← NNReal.coe_le_coe, coe_nnNorm]
   exact (hρc.norm_fderiv_convolution_left_le hρ hu huM x).trans (Real.le_coe_toNNReal _)
+
+omit [SFinite μ] in
+/-- **Mollifying a function locally integrable on an open set.** Let `g` be locally integrable on
+an open set `U` and let `ρ` be `C^n` with support in `ball 0 r`. Then `ρ ⋆ g` is `C^n` at every
+`x` whose closed ball of radius `r` lies in `U`: near `x` the convolution only reads `g` on a
+compact subset of `U`. -/
+theorem contDiffAt_convolution_left_of_locallyIntegrableOn [ProperSpace G] {n : ℕ∞}
+    (hρ : ContDiff ℝ n ρ) {r : ℝ} (hρs : Function.support ρ ⊆ ball 0 r) {U : Set G}
+    (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G} (hx : closedBall x r ⊆ U) :
+    ContDiffAt ℝ n (ρ ⋆[lsmul ℝ ℝ, μ] g) x := by
+  obtain ⟨δ, hδ, hδU⟩ := (isCompact_closedBall x r).exists_cthickening_subset_open hU hx
+  set K := cthickening δ (closedBall x r)
+  have hK : IsCompact K := (isCompact_closedBall x r).cthickening
+  have hgK : LocallyIntegrable (K.indicator g) μ :=
+    ((integrable_indicator_iff hK.measurableSet).2
+      (hg.integrableOn_compact_subset hδU hK)).locallyIntegrable
+  have hc : HasCompactSupport ρ :=
+    .of_support_subset_isCompact (isCompact_closedBall 0 r) (hρs.trans ball_subset_closedBall)
+  refine (hc.contDiff_convolution_left (lsmul ℝ ℝ) hρ hgK).contDiffAt.congr_of_eventuallyEq ?_
+  -- For `y` near `x` and `t` in the support of `ρ`, the point `y - t` lies in `K`.
+  filter_upwards [ball_mem_nhds x hδ] with y hy
+  refine (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦ ?_).symm
+  refine mem_cthickening_of_dist_le (y - t) (x - t) δ _ ?_ ?_
+  · rw [mem_closedBall, dist_eq_norm, sub_sub_cancel_left, norm_neg]
+    exact (mem_ball_zero_iff.1 (hρs ht)).le
+  · rw [dist_sub_right]
+    exact (mem_ball.1 hy).le
 
 end Mollifier
 
