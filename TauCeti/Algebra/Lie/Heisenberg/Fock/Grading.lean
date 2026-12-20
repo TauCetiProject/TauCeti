@@ -432,27 +432,18 @@ theorem equivMvPolynomial_degreeDerivation (b : Module.Basis I R H)
     SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b) (degreeDerivation p) =
       (MvPolynomial.mkDerivation R fun i : Σ _ : ℕ, I ↦ (i.1 + 1) • MvPolynomial.X i)
         (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b) p) := by
-  classical
-  let c := Finsupp.basis fun _ : ℕ ↦ b
-  let e := SymmetricAlgebra.equivMvPolynomial c
-  have key : e.toLinearMap ∘ₗ degreeDerivation.toLinearMap ∘ₗ ι R (ℕ →₀ H) =
-      ((MvPolynomial.mkDerivation R fun i : Σ _ : ℕ, I ↦
-        (i.1 + 1) • MvPolynomial.X i)).toLinearMap ∘ₗ e.toLinearMap ∘ₗ ι R (ℕ →₀ H) := by
-    apply c.ext
-    rintro ⟨j, i⟩
-    have hc : c ⟨j, i⟩ = Finsupp.single j (b i) := by simp [c, Finsupp.coe_basis]
-    change e (degreeDerivation (ι R (ℕ →₀ H) (c ⟨j, i⟩))) =
-      (MvPolynomial.mkDerivation R fun i : Σ _ : ℕ, I ↦
-        (i.1 + 1) • MvPolynomial.X i) (e (ι R (ℕ →₀ H) (c ⟨j, i⟩)))
-    rw [hc, degreeDerivation_ι_single, map_smul, ← hc]
-    simp [e, ← Nat.cast_smul_eq_nsmul R]
-  change e (degreeDerivation p) =
-    (MvPolynomial.mkDerivation R fun i : Σ _ : ℕ, I ↦ (i.1 + 1) • MvPolynomial.X i) (e p)
-  induction p using SymmetricAlgebra.induction with
-  | algebraMap r => simp [e]
-  | ι v => exact LinearMap.congr_fun key v
-  | mul p q hp hq => simp [Derivation.leibniz, hp, hq]
-  | add p q hp hq => simp [hp, hq]
+  let e := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)
+  have he : degreeDerivation.conjAlgEquiv e =
+      MvPolynomial.mkDerivation R (fun i : Σ _ : ℕ, I ↦ (i.1 + 1) • MvPolynomial.X i) := by
+    apply MvPolynomial.derivation_ext
+    intro i
+    rw [Derivation.conjAlgEquiv_apply, SymmetricAlgebra.equivMvPolynomial_symm_X,
+      Finsupp.coe_basis, degreeDerivation_ι_single, map_smul, MvPolynomial.mkDerivation_X]
+    simp only [e, equivMvPolynomial_ι_single_basis,
+      ← Nat.cast_smul_eq_nsmul R, Nat.cast_add, Nat.cast_one]
+  have h := congrArg (fun D : Derivation R (MvPolynomial (Σ _ : ℕ, I) R)
+      (MvPolynomial (Σ _ : ℕ, I) R) => D (e p)) he
+  simpa only [Derivation.conjAlgEquiv_apply, AlgEquiv.symm_apply_apply] using h
 
 /-- The native Euler operator acts by the actual weight on every existing Fock weight piece. -/
 theorem degreeDerivation_of_mem_weightPiece (b : Module.Basis I R H) {d : ℕ}

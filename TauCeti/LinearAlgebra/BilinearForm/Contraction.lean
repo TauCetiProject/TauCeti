@@ -70,20 +70,6 @@ theorem nondegenerate_of_contraction (B : LinearMap.BilinForm R H) (hB : B.IsSym
 
 end
 section
-variable {R H I J : Type*} [CommRing R] [Nontrivial R] [AddCommGroup H] [Module R H]
-
-/-- Any basis has a finite index type once the finite contraction identity holds. -/
-theorem finite_basis_of_contraction (basis : Module.Basis I R H)
-    (B : LinearMap.BilinForm R H) (s : Finset J) (c : J → R) (a b : J → H)
-    (hc : ∀ h : H, ∑ i ∈ s, c i • (B h (a i) • b i + B h (b i) • a i) = h) : Finite I := by
-  have : Module.Finite R H := moduleFinite_of_contraction B s c a b hc
-  exact basis.finite_index_of_rank_lt_aleph0 (Module.rank_lt_aleph0 R H)
-
-
-
-
-end
-section
 variable {R H I J W : Type*} [Field R] [AddCommGroup H] [Module R H]
 
 /-- A finite identity contraction evaluates any symmetric bilinear map as twice its finite sum. -/
@@ -116,9 +102,9 @@ theorem sum_symmetric_bilinear_of_contraction [AddCommGroup W] [Module R W]
 
 
 /-- One half of the symmetric basis/dual-basis contraction is the identity. -/
-theorem sum_half_basis_dualBasis_contraction [Fintype I] [DecidableEq I]
-    (basis : Basis I R H) (B : LinearMap.BilinForm R H)
-    (hB : B.IsSymm) (hn : B.Nondegenerate) (h2 : (2 : R) ≠ 0) (h : H) :
+theorem sum_inv_two_smul_basis_dualBasis_add_eq_self [Fintype I] [DecidableEq I]
+    (B : LinearMap.BilinForm R H) (hB : B.IsSymm) (hn : B.Nondegenerate)
+    (basis : Basis I R H) (h2 : (2 : R) ≠ 0) (h : H) :
     ∑ i ∈ Finset.univ, (2 : R)⁻¹ •
       (B h (basis i) • B.dualBasis hn basis i + B h (B.dualBasis hn basis i) • basis i) = h := by
   have hs : ∑ i, B h (B.dualBasis hn basis i) • basis i = h := by
@@ -129,7 +115,8 @@ theorem sum_half_basis_dualBasis_contraction [Fintype I] [DecidableEq I]
 
 
 
-/-- Taking native trace of the finite identity contraction fixes the central scalar. -/
+/-- For a symmetric finite identity contraction over a field with `2 ≠ 0`, the weighted
+sum of paired form values equals half the finrank of the generator module. -/
 theorem sum_mul_apply_eq_finrank_div_two_of_contraction
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset I) (c : I → R) (a b : I → H)

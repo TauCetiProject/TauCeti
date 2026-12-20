@@ -188,3 +188,33 @@ theorem virasoro_iff_self_product (A : FormalVertexAxioms R V) (w : V) (c : R) :
 
 end TauCeti.FormalVertexAxioms
 
+
+public section
+namespace TauCeti.FormalVertexAxioms
+open scoped VertexOperator
+variable {K V : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
+
+private theorem rat_half_mul (c : K) : algebraMap ℚ K (1 / 2) * c = c / 2 := by
+  rw [eq_ratCast (algebraMap ℚ K), Rat.cast_div, Rat.cast_one, Rat.cast_ofNat]
+  simp only [div_eq_mul_inv, one_mul]
+  exact mul_comm _ _
+
+/-- Full conformal self products give the native graded constructor's Virasoro normal form. -/
+theorem lie_ncoeff_conformal_eq_of_self_product (A : FormalVertexAxioms K V) (w : V) (c : K)
+    (hself : ∀ j : ℕ, ((A.field w)[[j]]) w = if j = 0 then A.translation w else
+      if j = 1 then (2 : K) • w else if j = 3 then (c / 2) • A.vacuum else 0)
+    (m n : ℤ) :
+    ⁅(A.field w)[[m + 1]], (A.field w)[[n + 1]]⁆ =
+      ((m : K) - n) • (A.field w)[[m + n + 1]] +
+        (if m + n = 0 then (((m : K) ^ 3 - m) / 12 * c) •
+          (1 : Module.End K V) else 0) := by
+  have h := (virasoro_iff_self_product A w c).mpr
+    (by intro j; rw [rat_half_mul]; exact hself j) m n
+  have hcoeff : algebraMap ℚ K (1 / 12) * ((m : K) ^ 3 - m) * c =
+      ((m : K) ^ 3 - m) / 12 * c := by
+    rw [eq_ratCast (algebraMap ℚ K), Rat.cast_div, Rat.cast_one, Rat.cast_ofNat]
+    simp only [div_eq_mul_inv, one_mul]
+    ring
+  rwa [hcoeff] at h
+
+end TauCeti.FormalVertexAxioms

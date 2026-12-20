@@ -27,10 +27,10 @@ open scoped BigOperators
 namespace TauCeti.HeisenbergFockSpace
 open Module _root_.SymmetricAlgebra TauCeti TauCeti.HeisenbergFockSpace
 open TauCeti.HeisenbergFockSpace
-variable {R H I J W : Type*} [Field R] [AddCommGroup H] [Module R H]
+variable {R H I : Type*} [Field R] [AddCommGroup H] [Module R H]
 
 /-- The finite quadratic state is the existing intrinsic Gram state whenever two is invertible. -/
-theorem finiteQuadraticState_eq_quadraticState (basis : Basis J R H)
+theorem finiteQuadraticState_eq_quadraticState
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset I) (c : I → R) (a b : I → H)
     (hc : ∀ h : H, ∑ i ∈ s, c i • (B h (a i) • b i + B h (b i) • a i) = h)
@@ -40,8 +40,7 @@ theorem finiteQuadraticState_eq_quadraticState (basis : Basis J R H)
       quadraticState B (LinearMap.BilinForm.nondegenerate_of_contraction B hB s c a b hc) := by
   classical
   have : Module.Finite R H := LinearMap.BilinForm.moduleFinite_of_contraction B s c a b hc
-  have : Finite J := LinearMap.BilinForm.finite_basis_of_contraction basis B s c a b hc
-  let : Fintype J := Fintype.ofFinite J
+  let basis := Module.finBasis R H
   let hn := LinearMap.BilinForm.nondegenerate_of_contraction B hB s c a b hc
   let g : H →ₗ[R] HeisenbergFockSpace R H := ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle 0
   let f := (LinearMap.mul R (HeisenbergFockSpace R H)).compl₁₂ g g
@@ -51,7 +50,8 @@ theorem finiteQuadraticState_eq_quadraticState (basis : Basis J R H)
   have ht := sum_symmetric_bilinear_of_contraction B hn basis f hf s c a b hc
   simp only [f, g, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
     LinearMap.comp_apply, Finsupp.lsingle_apply] at ht
-  change finiteQuadraticState s c a b = quadraticState B hn
+  -- The statement-level finite-module instance is supplied by the contraction above.
+  show finiteQuadraticState s c a b = quadraticState B hn
   rw [← finiteQuadraticState_def] at ht
   rw [quadraticState_eq_sum B hn basis, ht, smul_smul, inv_mul_cancel₀ h2, one_smul]
 end TauCeti.HeisenbergFockSpace

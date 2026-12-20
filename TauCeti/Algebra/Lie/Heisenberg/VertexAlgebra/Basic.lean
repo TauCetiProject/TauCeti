@@ -167,7 +167,8 @@ theorem ncoeff_natCast_bosonField_ι_single_zero (h k : H) (n : ℕ) :
     rcases j with _ | j <;> simp
 
 /-- All nonnegative shifted boson modes on a one-particle state. -/
-theorem shifted_boson_pair (B : LinearMap.BilinForm R H) (u v : H) (n : ℕ) :
+theorem modeOperator_natCast_sub_two_apply_ι_single_zero (B : LinearMap.BilinForm R H) (u v : H) (n
+  : ℕ) :
     modeOperator B ((n : ℤ) - 2) u (ι R (ℕ →₀ H) (Finsupp.single 0 v)) =
       if n = 0 then ι R (ℕ →₀ H) (Finsupp.single 1 u) *
         ι R (ℕ →₀ H) (Finsupp.single 0 v)

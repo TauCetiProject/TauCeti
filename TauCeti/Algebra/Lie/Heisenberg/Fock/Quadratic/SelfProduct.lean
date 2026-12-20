@@ -37,28 +37,9 @@ variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
 variable [HasUniqueDiv (HeisenbergFockSpace R H)]
 
-/-- The quadratic state has the identity and shifted-identity coefficients on generators. -/
-theorem finite_quadratic_generator
-    (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
-    (s : Finset I) (c : I → R) (a b : I → H)
-    (hc : ∀ h : H, ∑ i ∈ s, c i • (B h (a i) • b i + B h (b i) • a i) = h)
-    (h : H) (n : ℕ) :
-    (((formalVertexAxioms B hB).field (finiteQuadraticState s c a b))[[n]])
-      (ι R (ℕ →₀ H) (Finsupp.single 0 h)) =
-        if n = 0 then ι R (ℕ →₀ H) (Finsupp.single 1 h)
-        else if n = 1 then ι R (ℕ →₀ H) (Finsupp.single 0 h) else 0 := by
-  have hj (j : ℕ) := congrArg (ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle j) (hc h)
-  simp only [map_sum, map_smul, map_add, LinearMap.comp_apply,
-    Finsupp.lsingle_apply] at hj
-  rw [finiteQuadraticState_def, weighted_quadratic_generator]
-  split_ifs
-  · simpa only [hB.eq, add_comm] using hj 1
-  · simpa only [hB.eq, add_comm] using hj 0
-  · simp
-
 /-- Commuting a negative creation coefficient evaluates the genuine quadratic field on
 an arbitrary two-particle state. -/
-theorem finite_quadratic_pair
+theorem ncoeff_formalVertexAxioms_field_finiteQuadraticState_apply_mul_ι_single_zero
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset I) (c : I → R) (a b : I → H)
     (hc : ∀ h : H, ∑ i ∈ s, c i • (B h (a i) • b i + B h (b i) • a i) = h)
@@ -69,17 +50,18 @@ theorem finite_quadratic_pair
       ι R (ℕ →₀ H) (Finsupp.single 0 u) *
         (if n = 0 then ι R (ℕ →₀ H) (Finsupp.single 1 v)
          else if n = 1 then ι R (ℕ →₀ H) (Finsupp.single 0 v) else 0) := by
-  have hm := weighted_quadratic_mixed B hB s c a b hc u (n : ℤ) (-1)
+  have hm := lie_ncoeff_formalVertexAxioms_field_finiteQuadraticState_bosonField B hB s c a b hc u
+    (n : ℤ) (-1)
   simp only [neg_neg, one_smul, ncoeff_bosonField, Ring.lie_def] at hm
   have hp := LinearMap.congr_fun hm (ι R (ℕ →₀ H) (Finsupp.single 0 v))
-  rw [← finiteQuadraticState_def] at hp
   simp only [LinearMap.sub_apply, mul_apply_eq_comp] at hp
   have hneg (p : HeisenbergFockSpace R H) : modeOperator B (-1) u p =
       ι R (ℕ →₀ H) (Finsupp.single 0 u) * p := by
     simpa using modeOperator_neg_natCast_sub_one_apply B 0 u p
   rw [hneg, hneg] at hp
   rw [show (n : ℤ) + -1 - 1 = (n : ℤ) - 2 by omega] at hp
-  rw [finite_quadratic_generator B hB s c a b hc] at hp
+  rw [ncoeff_formalVertexAxioms_field_finiteQuadraticState_apply_ι_single_zero_of_contraction B hB
+    s c a b hc] at hp
   exact (sub_eq_iff_eq_add.mp hp)
 
 end TauCeti.HeisenbergFockSpace
@@ -93,7 +75,7 @@ variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 variable [HasUniqueDiv (HeisenbergFockSpace R H)]
 
 /-- The complete quadratic-field coefficients on a two-particle state. -/
-theorem finite_quadratic_pair_nat
+theorem ncoeff_formalVertexAxioms_field_finiteQuadraticState_apply_mul_ι_single_zero_eq_ite
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset I) (c : I → R) (a b : I → H)
     (hc : ∀ h : H, ∑ i ∈ s, c i • (B h (a i) • b i + B h (b i) • a i) = h)
@@ -106,11 +88,12 @@ theorem finite_quadratic_pair_nat
       else if n = 1 then (2 : R) •
         (ι R (ℕ →₀ H) (Finsupp.single 0 u) * ι R (ℕ →₀ H) (Finsupp.single 0 v))
       else if n = 3 then (B u v) • (1 : HeisenbergFockSpace R H) else 0 := by
-  rw [finite_quadratic_pair B hB s c a b hc, shifted_boson_pair]
+  rw [ncoeff_formalVertexAxioms_field_finiteQuadraticState_apply_mul_ι_single_zero B hB s c a b hc,
+    modeOperator_natCast_sub_two_apply_ι_single_zero]
   split_ifs <;> simp_all [two_smul]
 
 /-- The full self OPE, before replacing its finite contraction by half the rank. -/
-theorem finite_quadratic_self_product_nat
+theorem ncoeff_formalVertexAxioms_field_finiteQuadraticState_apply_self
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset I) (c : I → R) (a b : I → H)
     (hc : ∀ h : H, ∑ i ∈ s, c i • (B h (a i) • b i + B h (b i) • a i) = h)
@@ -125,7 +108,8 @@ theorem finite_quadratic_self_product_nat
   · subst n
     simpa only [ite_true, Nat.cast_zero, finiteQuadraticState_def, Derivation.coeFn_coe]
       using LinearMap.congr_fun
-      (weighted_quadratic_translation B hB s c a b hc) (finiteQuadraticState s c a b)
+      (ncoeff_zero_formalVertexAxioms_field_finiteQuadraticState B hB s c a b hc)
+        (finiteQuadraticState s c a b)
   have hs : (((formalVertexAxioms B hB).field (finiteQuadraticState s c a b))[[n]])
       (finiteQuadraticState s c a b) = ∑ i ∈ s, c i •
       (if n = 1 then (2 : R) • (ι R (ℕ →₀ H) (Finsupp.single 0 (a i)) *
@@ -137,7 +121,9 @@ theorem finite_quadratic_self_product_nat
             ι R (ℕ →₀ H) (Finsupp.single 0 (b i)))) := by
         exact congrArg (((formalVertexAxioms B hB).field
           (finiteQuadraticState s c a b))[[n]]) (finiteQuadraticState_def s c a b)
-      _ = _ := by simp only [map_sum, map_smul, finite_quadratic_pair_nat B hB s c a b hc,
+      _ = _ := by simp only [map_sum, map_smul,
+        ncoeff_formalVertexAxioms_field_finiteQuadraticState_apply_mul_ι_single_zero_eq_ite B hB s
+        c a b hc,
         h0, ite_false]
   rw [hs]
   by_cases h1 : n = 1
@@ -156,7 +142,7 @@ variable {R H I : Type*} [Field R] [AddCommGroup H] [Module R H]
   [HasUniqueDiv (HeisenbergFockSpace R H)]
 
 /-- A finite identity contraction has central scalar exactly half its finite rank. -/
-theorem finite_quadratic_self_product_rank
+theorem ncoeff_formalVertexAxioms_field_finiteQuadraticState_apply_self_eq_finrank
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset I) (c : I → R) (a b : I → H)
     (hc : ∀ h : H, ∑ i ∈ s, c i • (B h (a i) • b i + B h (b i) • a i) = h)
@@ -174,7 +160,7 @@ theorem finite_quadratic_self_product_rank
       norm_num only [Nat.cast_ofNat]
       rw [hz, zero_smul]
     exact one_ne_zero ((nsmul_eq_zero_iff_right (by omega : (2 : ℕ) ≠ 0)).mp hs)
-  rw [finite_quadratic_self_product_nat B hB s c a b hc,
+  rw [ncoeff_formalVertexAxioms_field_finiteQuadraticState_apply_self B hB s c a b hc,
     B.sum_mul_apply_eq_finrank_div_two_of_contraction hB s c a b hc h2]
 
 end TauCeti.HeisenbergFockSpace

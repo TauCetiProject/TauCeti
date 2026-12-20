@@ -30,43 +30,45 @@ open TauCeti TauCeti.HeisenbergFockSpace TauCeti.HeisenbergFockSpace
 variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
 /-- The first finite-contraction quadratic coefficient is the full Fock Euler operator. -/
-theorem weighted_quadratic_degree [HasUniqueDiv (HeisenbergFockSpace R H)]
+theorem ncoeff_one_formalVertexAxioms_field_finiteQuadraticState [HasUniqueDiv (HeisenbergFockSpace
+  R H)]
     {J : Type*} (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset J) (c : J → R) (a b : J → H)
     (hc : ∀ h : H, ∑ i ∈ s, c i • (B h (a i) • b i + B h (b i) • a i) = h) :
     ((formalVertexAxioms B hB).field
-      (∑ i ∈ s, c i • (ι R (ℕ →₀ H) (Finsupp.single 0 (a i)) *
-        ι R (ℕ →₀ H) (Finsupp.single 0 (b i)))))[[1]] =
+      (finiteQuadraticState s c a b))[[1]] =
       (degreeDerivation (R := R) (H := H) : Module.End R (HeisenbergFockSpace R H)) := by
   apply eq_of_apply_one_eq_of_creation_commutator_eq B
   · have hv := (formalVertexAxioms B hB).ncoeff_field_apply_vacuum_of_nonneg
-      (∑ i ∈ s, c i • (ι R (ℕ →₀ H) (Finsupp.single 0 (a i)) *
-        ι R (ℕ →₀ H) (Finsupp.single 0 (b i)))) 1 (by omega)
+      (finiteQuadraticState s c a b) 1 (by omega)
     simpa only [formalVertexAxioms_vacuum, Derivation.coeFn_coe,
       degreeDerivation.map_one_eq_zero] using hv
   · intro n hn h
     obtain ⟨j, rfl⟩ : ∃ j : ℕ, n = Int.negSucc j := ⟨(-n - 1).toNat, by omega⟩
-    have hx := weighted_quadratic_mixed B hB s c a b hc h 1 (Int.negSucc j)
+    have hx := lie_ncoeff_formalVertexAxioms_field_finiteQuadraticState_bosonField B hB s c a b hc
+      h 1 (Int.negSucc j)
     simp only [ncoeff_bosonField, Ring.lie_def] at hx
     rw [hx, degreeDerivation_creation_commutator]
     simp [Int.negSucc_eq, ← Int.cast_smul_eq_zsmul R,
       ← Nat.cast_smul_eq_nsmul R, sub_eq_add_neg, add_comm]
 
 /-- All creation-weight pieces carry their expected eigenvalue for the actual quadratic field. -/
-theorem weighted_quadratic_weightPiece [HasUniqueDiv (HeisenbergFockSpace R H)]
+theorem ncoeff_one_formalVertexAxioms_field_finiteQuadraticState_apply_of_mem_weightPiece
+  [HasUniqueDiv (HeisenbergFockSpace R H)]
     {J : Type*} (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset J) (c : J → R) (a b : J → H)
     (hc : ∀ h : H, ∑ i ∈ s, c i • (B h (a i) • b i + B h (b i) • a i) = h)
     (basis : Module.Basis I R H) {d : ℕ} {p : HeisenbergFockSpace R H}
     (hp : p ∈ weightPiece basis d) :
     (((formalVertexAxioms B hB).field
-      (∑ i ∈ s, c i • (ι R (ℕ →₀ H) (Finsupp.single 0 (a i)) *
-        ι R (ℕ →₀ H) (Finsupp.single 0 (b i)))))[[1]]) p = d • p := by
-  rw [weighted_quadratic_degree B hB s c a b hc, Derivation.coeFn_coe]
+      (finiteQuadraticState s c a b))[[1]]) p = d • p := by
+  rw [ncoeff_one_formalVertexAxioms_field_finiteQuadraticState B hB s c a b hc,
+    Derivation.coeFn_coe]
   exact degreeDerivation_of_mem_weightPiece basis hp
 
 /-- The true quadratic mode has the required action on every signed Fock weight piece. -/
-theorem finite_quadratic_signed_degree [HasUniqueDiv (HeisenbergFockSpace R H)]
+theorem ncoeff_one_formalVertexAxioms_field_finiteQuadraticState_apply_of_mem_signedWeightPiece
+  [HasUniqueDiv (HeisenbergFockSpace R H)]
     (basis : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset J) (c : J → R) (a b : J → H)
@@ -80,7 +82,8 @@ theorem finite_quadratic_signed_degree [HasUniqueDiv (HeisenbergFockSpace R H)]
   · obtain ⟨n, rfl⟩ : ∃ n : ℕ, d = n := ⟨d.toNat, by omega⟩
     rw [signedWeightPiece_natCast] at hp
     simpa only [finiteQuadraticState_def, Int.cast_natCast, Nat.cast_smul_eq_nsmul] using
-      weighted_quadratic_weightPiece B hB s c a b hc basis hp
+      ncoeff_one_formalVertexAxioms_field_finiteQuadraticState_apply_of_mem_weightPiece B hB s c a
+        b hc basis hp
 
 end TauCeti.HeisenbergFockSpace
 

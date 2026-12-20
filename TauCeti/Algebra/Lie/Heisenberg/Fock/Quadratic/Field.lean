@@ -7,6 +7,7 @@ Authors: jcguu95
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra.Basic
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Quadratic.Defs
 
 /-!
 # State fields of finite quadratic Fock states
@@ -82,24 +83,23 @@ private theorem normal_quadratic_generator (B : LinearMap.BilinForm R H)
 
 /-- The full state-field of a finite weighted quadratic numerator is a finite sum of
 normal-ordered boson pairs, on every state and at every integer coefficient. -/
-theorem weighted_quadratic_field [HasUniqueDiv (HeisenbergFockSpace R H)]
+theorem formalVertexAxioms_field_finiteQuadraticState [HasUniqueDiv (HeisenbergFockSpace R H)]
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset I) (c : I → R) (a b : I → H) :
     (formalVertexAxioms B hB).field
-        (∑ i ∈ s, c i • (ι R (ℕ →₀ H) (Finsupp.single 0 (a i)) *
-          ι R (ℕ →₀ H) (Finsupp.single 0 (b i)))) =
+        (finiteQuadraticState s c a b) =
       ∑ i ∈ s, c i • nthProduct (-1) (bosonField B (a i)) (bosonField B (b i)) := by
-  simp only [map_sum, map_smul, quadratic_field]
+  simp only [finiteQuadraticState_def, map_sum, map_smul, quadratic_field]
 
 /-- The nonnegative coefficients of a finite quadratic numerator on a one-particle state.
 The first mode is Gram contraction, the zeroth mode shifts its surviving creation index,
 and every mode at least two vanishes. -/
-theorem weighted_quadratic_generator [HasUniqueDiv (HeisenbergFockSpace R H)]
+theorem ncoeff_formalVertexAxioms_field_finiteQuadraticState_apply_ι_single_zero [HasUniqueDiv
+  (HeisenbergFockSpace R H)]
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     (s : Finset I) (c : I → R) (a b : I → H) (h : H) (n : ℕ) :
     (((formalVertexAxioms B hB).field
-        (∑ i ∈ s, c i • (ι R (ℕ →₀ H) (Finsupp.single 0 (a i)) *
-          ι R (ℕ →₀ H) (Finsupp.single 0 (b i)))))[[n]])
+        (finiteQuadraticState s c a b))[[n]])
           (ι R (ℕ →₀ H) (Finsupp.single 0 h)) =
       ∑ i ∈ s, c i •
         (if n = 0 then
@@ -109,7 +109,7 @@ theorem weighted_quadratic_generator [HasUniqueDiv (HeisenbergFockSpace R H)]
           B (b i) h • ι R (ℕ →₀ H) (Finsupp.single 0 (a i)) +
             B (a i) h • ι R (ℕ →₀ H) (Finsupp.single 0 (b i))
         else 0) := by
-  rw [weighted_quadratic_field]
+  rw [formalVertexAxioms_field_finiteQuadraticState]
   simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply,
     LinearMap.sum_apply, LinearMap.smul_apply, normal_quadratic_generator]
 
