@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.RuleOfSigns
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.LinearAlgebra.Matrix.Symmetric.Inertia
 public import TauCeti.RingTheory.Trace.WeightedQuery
 import TauCeti.FieldTheory.RealClosure.Basic
-import TauCeti.LinearAlgebra.Matrix.Symmetric.Inertia
 
 /-!
 # The Tarski query of a finite algebra by Hermite's method
@@ -28,8 +26,9 @@ signed count of real points from data over `K`.
 
 ## Main definitions
 
-* `TauCeti.weightedHermiteQuery b h`: the sign variations of `p(X)` minus those of `p(-X)`, for
-  `p` the characteristic polynomial of the weighted Hermite matrix of `h` in the basis `b`.
+* `Module.Basis.weightedHermiteQuery b h`: the sign variations of `p(X)` minus those of `p(-X)`,
+  for `p` the characteristic polynomial of the weighted Hermite matrix of `h` in the basis `b`
+  (`Matrix.charpolySignVariationsDiff` of that matrix).
 * `TauCeti.MultiplicationTable.tarskiQuery t v`: the same expression for the Hermite matrix
   computed from a multiplication table.
 
@@ -38,7 +37,7 @@ signed count of real points from data over `K`.
 * `TauCeti.weightedQuery_eq_weightedHermiteQuery`: the Tarski query is the Hermite expression,
   for any real closed `R` with an order embedding `K → R`.
 * `TauCeti.weightedQuery_eq_of_strictMono`: the Tarski query does not depend on that `R`.
-* `TauCeti.weightedHermiteQuery_eq_weightedHermiteQuery`: over an ordered field the Hermite
+* `Module.Basis.weightedHermiteQuery_eq_weightedHermiteQuery`: over an ordered field the Hermite
   expression does not depend on the basis.
 * `TauCeti.weightedHermiteQuery_mk_eq_finsum_zeroLocus`: for a finite polynomial quotient, the
   Hermite expression is the sum of the signs of `g` on the real points of the ideal.
@@ -62,8 +61,6 @@ Descartes' rule of signs (`Matrix.IsSymm.inertia_eq_signVariations_charpoly`).
 
 public section
 
-open Polynomial
-
 namespace TauCeti
 
 section WeightedHermiteQuery
@@ -74,14 +71,19 @@ variable {K A ι : Type*} [CommRing K] [LinearOrder K] [CommRing A] [Algebra K A
 /-- The query computed from the weighted Hermite matrix of `h` in the basis `b`: for `p` its
 characteristic polynomial, the number of sign variations in the coefficients of `p(X)` minus that
 of `p(-X)`. -/
-noncomputable def weightedHermiteQuery (b : Module.Basis ι K A) (h : A) : ℤ :=
-  ((weightedHermiteMatrix b h).charpoly.signVariations : ℤ) -
-    ((weightedHermiteMatrix b h).charpoly.comp (-X)).signVariations
+noncomputable def _root_.Module.Basis.weightedHermiteQuery (b : Module.Basis ι K A) (h : A) : ℤ :=
+  (weightedHermiteMatrix b h).charpolySignVariationsDiff
 
-theorem weightedHermiteQuery_def (b : Module.Basis ι K A) (h : A) :
-    weightedHermiteQuery b h = ((weightedHermiteMatrix b h).charpoly.signVariations : ℤ) -
-      ((weightedHermiteMatrix b h).charpoly.comp (-X)).signVariations :=
+theorem _root_.Module.Basis.weightedHermiteQuery_def (b : Module.Basis ι K A) (h : A) :
+    b.weightedHermiteQuery h = (weightedHermiteMatrix b h).charpolySignVariationsDiff :=
   (rfl)
+
+/-- The Hermite query of the weight `0` is zero. -/
+@[simp]
+theorem _root_.Module.Basis.weightedHermiteQuery_zero (b : Module.Basis ι K A) :
+    b.weightedHermiteQuery 0 = 0 := by
+  rw [b.weightedHermiteQuery_def, weightedHermiteMatrix_zero,
+    Matrix.charpolySignVariationsDiff_zero]
 
 variable (R : Type*) [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
   [Algebra K R]
@@ -93,10 +95,11 @@ minus that of `p(-X)`, for `p` the characteristic polynomial of the weighted Her
 `h` in `b`. -/
 theorem weightedQuery_eq_weightedHermiteQuery (hKR : StrictMono (algebraMap K R))
     (b : Module.Basis ι K A) (h : A) :
-    weightedQuery K R h = weightedHermiteQuery b h := by
+    weightedQuery K R h = b.weightedHermiteQuery h := by
   obtain ⟨hpos, hneg, -⟩ :=
     (weightedHermiteMatrix_isSymm b h).inertia_eq_signVariations_charpoly (R := R) hKR
-  rw [b.weightedQuery_eq_sigPos_sub_sigNeg, hpos, hneg, weightedHermiteQuery_def]
+  rw [b.weightedQuery_eq_sigPos_sub_sigNeg, hpos, hneg, b.weightedHermiteQuery_def,
+    Matrix.charpolySignVariationsDiff_def]
 
 /-- The Tarski query does not depend on the real closed field: any two real closed fields with
 order embeddings of `K` give the same query on an algebra with a finite basis. -/
@@ -113,10 +116,11 @@ end WeightedHermiteQuery
 
 /-- **Basis independence.** Over an ordered field, the Hermite query of `h` is the same in any
 two finite bases. -/
-theorem weightedHermiteQuery_eq_weightedHermiteQuery {K A ι ι' : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] [CommRing A] [Algebra K A] [Fintype ι] [DecidableEq ι] [Fintype ι']
-    [DecidableEq ι'] (b : Module.Basis ι K A) (c : Module.Basis ι' K A) (h : A) :
-    weightedHermiteQuery b h = weightedHermiteQuery c h := by
+theorem _root_.Module.Basis.weightedHermiteQuery_eq_weightedHermiteQuery {K A ι ι' : Type*}
+    [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CommRing A] [Algebra K A] [Fintype ι]
+    [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] (b : Module.Basis ι K A)
+    (c : Module.Basis ι' K A) (h : A) :
+    b.weightedHermiteQuery h = c.weightedHermiteQuery h := by
   obtain ⟨R, _, _, _, _, f, hf, -⟩ := RealClosure.exists_realClosure K
   let := f.toAlgebra
   rw [← weightedQuery_eq_weightedHermiteQuery R hf b,
@@ -130,33 +134,31 @@ theorem weightedHermiteQuery_mk_eq_finsum_zeroLocus {K R σ ι : Type*} [Field K
     [Fintype ι] [DecidableEq ι] (hKR : StrictMono (algebraMap K R))
     (I : Ideal (MvPolynomial σ K)) (b : Module.Basis ι K (MvPolynomial σ K ⧸ I))
     (g : MvPolynomial σ K) :
-    weightedHermiteQuery b (Ideal.Quotient.mk I g) =
+    b.weightedHermiteQuery (Ideal.Quotient.mk I g) =
       ∑ᶠ a : MvPolynomial.zeroLocus R I, (SignType.sign (MvPolynomial.aeval a.val g) : ℤ) := by
   rw [← weightedQuery_eq_weightedHermiteQuery R hKR, Ideal.weightedQuery_mk]
-
-/-- The Tarski query of the class of a polynomial does not change when an element of the ideal is
-added to the representative. -/
-theorem weightedQuery_mk_add_of_mem {σ K R : Type*} [CommRing K] [Semiring R] [LinearOrder R]
-    [Algebra K R] {I : Ideal (MvPolynomial σ K)} (g : MvPolynomial σ K) {f : MvPolynomial σ K}
-    (hf : f ∈ I) :
-    weightedQuery K R (Ideal.Quotient.mk I (g + f)) =
-      weightedQuery K R (Ideal.Quotient.mk I g) := by
-  rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr hf, add_zero]
 
 namespace MultiplicationTable
 
 variable {K A : Type*} {n : ℕ} [CommRing K] [LinearOrder K]
 
-/-- The query given by the sign variations of the characteristic polynomial of the table's
-Hermite matrix and of its reflection. -/
+/-- The Tarski query computed from a multiplication table `t` and the coordinate vector `v` of a
+weight: for `p` the characteristic polynomial of the table's Hermite matrix `t.hermiteMatrix v`,
+the number of sign variations in the coefficients of `p(X)` minus that of `p(-X)`. On a table
+representing a basis `b`, at `v = b.repr h` it is `b.weightedHermiteQuery h`
+(`TauCeti.MultiplicationTable.tarskiQuery_eq_weightedHermiteQuery`). -/
 noncomputable def tarskiQuery (t : MultiplicationTable K n) (v : Fin n → K) : ℤ :=
-  ((t.hermiteMatrix v).charpoly.signVariations : ℤ) -
-    ((t.hermiteMatrix v).charpoly.comp (-X)).signVariations
+  (t.hermiteMatrix v).charpolySignVariationsDiff
 
 theorem tarskiQuery_def (t : MultiplicationTable K n) (v : Fin n → K) :
-    t.tarskiQuery v = ((t.hermiteMatrix v).charpoly.signVariations : ℤ) -
-      ((t.hermiteMatrix v).charpoly.comp (-X)).signVariations :=
+    t.tarskiQuery v = (t.hermiteMatrix v).charpolySignVariationsDiff :=
   (rfl)
+
+/-- The table query of the zero coordinate vector is zero. -/
+@[simp]
+theorem tarskiQuery_zero (t : MultiplicationTable K n) : t.tarskiQuery 0 = 0 := by
+  have hzero : t.hermiteMatrix 0 = 0 := Matrix.ext fun i j => by simp [hermiteMatrix_apply]
+  rw [tarskiQuery_def, hzero, Matrix.charpolySignVariationsDiff_zero]
 
 variable [CommRing A] [Algebra K A]
 
@@ -164,8 +166,8 @@ variable [CommRing A] [Algebra K A]
 `h` in the represented basis. -/
 theorem tarskiQuery_eq_weightedHermiteQuery (t : MultiplicationTable K n)
     (b : Module.Basis (Fin n) K A) (ht : t.Represents b) (h : A) :
-    t.tarskiQuery (fun k => b.repr h k) = weightedHermiteQuery b h := by
-  rw [tarskiQuery_def, t.hermiteMatrix_eq_weightedHermiteMatrix b ht, weightedHermiteQuery_def]
+    t.tarskiQuery (fun k => b.repr h k) = b.weightedHermiteQuery h := by
+  rw [tarskiQuery_def, t.hermiteMatrix_eq_weightedHermiteMatrix b ht, b.weightedHermiteQuery_def]
 
 /-- On a represented table, the table query at the coordinates of `h` sums the signs of `h` under
 the algebra maps into a real closed field containing `K` as an ordered subring. -/

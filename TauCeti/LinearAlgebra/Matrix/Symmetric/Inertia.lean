@@ -39,6 +39,10 @@ law of inertia are precisely the characteristic roots with multiplicity. Descart
 is exact for this split polynomial. For the signature formula in terms of power traces
 see Basu, Pollack and Roy, *Algorithms in Real Algebraic Geometry*, 2nd ed., Proposition
 8.20 and Algorithm 8.18, pp. 300–301.
+
+The difference `Var(p(X)) - Var(p(-X))` of the two variation counts is
+`Matrix.charpolySignVariationsDiff`; for a symmetric matrix it is the signature over any ordered
+real closed extension.
 -/
 
 public section
@@ -166,3 +170,28 @@ theorem inertia_eq_of_trace_pow_eq {m S : Type*} [Fintype m] [DecidableEq m] [Fi
   exact ⟨hp.trans gp.symm, hn.trans gn.symm, hz.trans gz.symm⟩
 
 end Matrix.IsSymm
+
+namespace Matrix
+
+variable {n K : Type*} [Fintype n] [DecidableEq n] [CommRing K] [LinearOrder K]
+
+/-- For a square matrix `M` with characteristic polynomial `p`, the number of sign variations in
+the coefficients of `p(X)` minus that of `p(-X)`. For a symmetric matrix this is the positive
+minus the negative index over any ordered real closed extension
+(`Matrix.IsSymm.inertia_eq_signVariations_charpoly`). -/
+noncomputable def charpolySignVariationsDiff (M : Matrix n n K) : ℤ :=
+  (M.charpoly.signVariations : ℤ) - (M.charpoly.comp (-X)).signVariations
+
+theorem charpolySignVariationsDiff_def (M : Matrix n n K) :
+    M.charpolySignVariationsDiff =
+      (M.charpoly.signVariations : ℤ) - (M.charpoly.comp (-X)).signVariations :=
+  (rfl)
+
+/-- The zero matrix has characteristic polynomial `X ^ n`, with no sign variations. -/
+@[simp]
+theorem charpolySignVariationsDiff_zero : (0 : Matrix n n K).charpolySignVariationsDiff = 0 := by
+  rw [charpolySignVariationsDiff_def, charpoly_zero, X_pow_comp, neg_pow, ← C_1, ← C_neg,
+    ← C_pow, C_mul_X_pow_eq_monomial, X_pow_eq_monomial, signVariations_monomial,
+    signVariations_monomial, sub_self]
+
+end Matrix
