@@ -161,24 +161,24 @@ private theorem mk_eq_mk {p p' : MvPolynomial (Generator N φ hφ Γ) k}
   have e := congrFun (Ideal.Quotient.mkₐ_eq_mk k (relIdeal N φ hφ q))
   (e p).trans ((Ideal.Quotient.eq.mpr (Ideal.subset_span h)).trans (e p').symm)
 
+/-- The class of a constant invariant function is the constant. -/
+private theorem mk_X_algebraMap (q : Γ →* Q) (γ : Fin n → Γ) (a : k) :
+    mk N φ hφ q (X ⟨n, γ, algebraMap k _ a⟩) = algebraMap k _ a :=
+  (mk_eq_mk N φ hφ (Relation.scalar γ a)).trans (MvPolynomial.algHom_C _ a)
+
 /-- The algebra homomorphism sending an invariant function to its class at a tuple. -/
 def ι (q : Γ →* Q) (γ : Fin n → Γ) :
-    invariants N φ hφ n →ₐ[k] InvariantWordAlgebra N φ hφ q :=
-  AlgHom.ofLinearMap
-    { toFun f := mk N φ hφ q (X ⟨n, γ, f⟩)
-      map_add' f h := (mk_eq_mk N φ hφ (Relation.add γ f h)).trans (map_add _ _ _)
-      map_smul' a f := by
-        rw [RingHom.id_apply, Algebra.smul_def, mk_eq_mk N φ hφ (Relation.mul γ _ f), map_mul,
-          mk_eq_mk N φ hφ (Relation.scalar γ a), ← MvPolynomial.algebraMap_eq, AlgHom.commutes,
-          ← Algebra.smul_def] }
-    (by
-      have h := mk_eq_mk N φ hφ (Relation.scalar (N := N) (φ := φ) (hφ := hφ) (q := q) γ 1)
-      rwa [map_one, map_one, map_one] at h)
-    fun f h ↦ (mk_eq_mk N φ hφ (Relation.mul γ f h)).trans (map_mul _ _ _)
+    invariants N φ hφ n →ₐ[k] InvariantWordAlgebra N φ hφ q where
+  toFun f := mk N φ hφ q (X ⟨n, γ, f⟩)
+  map_one' := by simpa only [map_one] using mk_X_algebraMap N φ hφ q γ 1
+  map_mul' f h := (mk_eq_mk N φ hφ (Relation.mul γ f h)).trans (map_mul _ _ _)
+  map_zero' := by simpa only [map_zero] using mk_X_algebraMap N φ hφ q γ 0
+  map_add' f h := (mk_eq_mk N φ hφ (Relation.add γ f h)).trans (map_add _ _ _)
+  commutes' := mk_X_algebraMap N φ hφ q γ
 
 private theorem ι_apply (γ : Fin n → Γ) (f : invariants N φ hφ n) :
-    ι N φ hφ q γ f = mk N φ hφ q (X ⟨n, γ, f⟩) := by
-  rw [ι, AlgHom.ofLinearMap_apply, LinearMap.coe_mk, AddHom.coe_mk]
+    ι N φ hφ q γ f = mk N φ hφ q (X ⟨n, γ, f⟩) :=
+  rfl
 
 variable {N φ hφ} in
 /-- Compatible substitution of words preserves generator classes. -/
