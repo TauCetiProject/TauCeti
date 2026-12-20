@@ -63,6 +63,8 @@ at `f x`.
 * `PartialDiffeomorph.mfderivWithin_source`: the differential within the source is the differential.
 * `PartialDiffeomorph.mfderiv_symm_apply_mfderiv_apply`: the differential of the inverse undoes the
   differential.
+* `PartialDiffeomorph.tangentMap_symm_apply`: the tangent map of the inverse recovers each tangent
+  vector over the source.
 * `PartialDiffeomorph.mfderiv_apply_mfderiv_symm_apply`: the differential undoes the differential of
   the inverse.
 * `PartialDiffeomorph.isInvertible_mfderiv`: the differential at a point of the source is a
@@ -337,6 +339,16 @@ theorem mfderiv_symm_apply_mfderiv_apply (Φ : PartialDiffeomorph I J M N n) (hn
     mfderiv J I Φ.symm (Φ x) (mfderiv I J Φ x v) = v :=
   Φ.toOpenPartialHomeomorph.mfderiv_symm_apply_mfderiv_apply hx (Φ.mdifferentiableAt hn hx)
     (Φ.symm.mdifferentiableAt hn (Φ.map_source hx)) v
+
+/-- The tangent map of the inverse recovers every tangent vector over the source. -/
+theorem tangentMap_symm_apply (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
+    (z : TangentBundle I M) (hΦ : z.proj ∈ Φ.source) :
+    tangentMap J I Φ.symm (tangentMap I J Φ z) = z := by
+  rcases z with ⟨x, v⟩
+  unfold tangentMap
+  congr 1
+  · exact Φ.left_inv hΦ
+  · exact Φ.mfderiv_symm_apply_mfderiv_apply hn hΦ v
 
 /-- The differential of a partial diffeomorphism undoes the differential of its inverse. -/
 theorem mfderiv_apply_mfderiv_symm_apply (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {y : N}
