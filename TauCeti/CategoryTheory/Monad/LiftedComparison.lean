@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monad.Monadicity
+import TauCeti.CategoryTheory.Adjunction.RightComparison
 
 /-!
 # Comparing monads along a lift of a right adjoint
@@ -27,15 +28,6 @@ section
 
 variable {C D E : Type*} [Category.{v₁} C] [Category.{v₂} D] [Category.{v₃} E]
   {L : C ⥤ E} {R : E ⥤ C} {F : C ⥤ D} {U : D ⥤ E} (adj : F ⊣ U ⋙ R) (b : L ⊣ R)
-
-/-- The transpose of the unit followed by the lifted counit equals the other counit. -/
-theorem homEquiv_symm_unit_comp_map_counit (Y : D) :
-    (b.homEquiv _ _).symm (adj.unit.app (R.obj (U.obj Y))) ≫ U.map (adj.counit.app Y) =
-      b.counit.app (U.obj Y) := by
-  rw [← b.homEquiv_naturality_right_symm]
-  change (b.homEquiv _ _).symm (adj.unit.app _ ≫ (U ⋙ R).map (adj.counit.app Y)) = _
-  rw [adj.right_triangle_components]
-  simp [homEquiv_counit]
 
 /-- Transposing the unit of a lifted right adjoint gives a morphism of monads. -/
 def liftedMonadHom : b.toMonad ⟶ adj.toMonad where
@@ -67,7 +59,7 @@ theorem liftedMonadHom_app (X : C) :
   (rfl)
 
 /-- Comparison after lifting agrees with restriction along the induced monad morphism. -/
-private def liftedComparisonIso :
+def liftedComparisonIso :
     U ⋙ Monad.comparison b ≅
       Monad.comparison adj ⋙ Monad.algebraFunctorOfMonadHom (adj.liftedMonadHom b) :=
   NatIso.ofComponents (fun Y ↦ Monad.Algebra.isoMk (Iso.refl (R.obj (U.obj Y))) (by
@@ -77,6 +69,16 @@ private def liftedComparisonIso :
       (Category.comp_id _).symm))) fun f ↦ by
       ext
       exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+@[simp]
+theorem liftedComparisonIso_hom_app_f (Y : D) :
+    ((adj.liftedComparisonIso b).hom.app Y).f = 𝟙 (R.obj (U.obj Y)) :=
+  (rfl)
+
+@[simp]
+theorem liftedComparisonIso_inv_app_f (Y : D) :
+    ((adj.liftedComparisonIso b).inv.app Y).f = 𝟙 (R.obj (U.obj Y)) :=
+  (rfl)
 
 /-- A lift between two monadic right adjoints is an equivalence if it induces an
 isomorphism of monads. -/
