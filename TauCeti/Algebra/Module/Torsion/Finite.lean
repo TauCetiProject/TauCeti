@@ -24,7 +24,10 @@ obtained as the product of annihilators of a finite generating set.
 Over a ring with finite quotients by nonzero ideals, such as the ring of integers of a number
 field, a finitely generated torsion module is killed by a nonzero divisor, hence is a finitely
 generated module over a finite ring, so it is a finite set (`Module.IsTorsion.finite`). This
-generalizes Mathlib's `Module.finite_of_fg_torsion` over `ℤ`.
+generalizes Mathlib's `Module.finite_of_fg_torsion` over `ℤ`. Conversely, a finite module over an
+infinite domain is torsion (`Module.isTorsion_of_finite`), so over an infinite domain with finite
+quotients, such as `ℤ` or `𝔽_q⟦X⟧`, a finitely generated module is torsion exactly when it is a
+finite set (`Module.isTorsion_iff_finite`).
 -/
 
 public section
@@ -97,3 +100,22 @@ theorem finite {R M : Type*} [CommRing R] [Ring.HasFiniteQuotients R] [AddCommGr
   exact Module.finite_of_finite (R ⧸ Ideal.span {d})
 
 end Module.IsTorsion
+
+namespace Module
+
+/-- **A finite module over an infinite domain is torsion.** -/
+theorem isTorsion_of_finite {R M : Type*} [Ring R] [IsDomain R] [Infinite R]
+    [AddCommGroup M] [Module R M] [Finite M] : Module.IsTorsion R M := by
+  intro m
+  obtain ⟨r, s, hrs, h⟩ := Finite.exists_ne_map_eq_of_infinite fun r : R ↦ r • m
+  exact ⟨⟨r - s, mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.mpr hrs)⟩, by
+    rw [Submonoid.mk_smul, sub_smul, h, sub_self]⟩
+
+/-- **Finitely generated torsion modules are the finite ones** over an infinite domain with finite
+quotients, such as `ℤ` or the power series ring `𝔽_q⟦X⟧` over a finite field. -/
+theorem isTorsion_iff_finite {R M : Type*} [CommRing R] [IsDomain R] [Infinite R]
+    [Ring.HasFiniteQuotients R] [AddCommGroup M] [Module R M] [Module.Finite R M] :
+    Module.IsTorsion R M ↔ Finite M :=
+  ⟨IsTorsion.finite, fun _ ↦ isTorsion_of_finite⟩
+
+end Module

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lorentz
+public import TauCeti.MeasureTheory.Function.Lorentz.Space
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 
@@ -14,7 +14,9 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 
 On a probability space, the normalized Lorentz gauge `‖f‖_{q,1} / q` is bounded by
 `lorentzEmbeddingConstant q r * ‖f‖_r` for `1 ≤ q < r < ∞`. This is the quantitative
-embedding used to restrict operators bounded on `L^{q,1}` to `L^r`.
+embedding used to restrict operators bounded on `L^{q,1}` to `L^r`: the inclusion
+`MeasureTheory.Lp.toLorentz` of `L^r(μ; E)` into the Lorentz space `L^{q,1}(μ; E)` has norm at
+most `q * lorentzEmbeddingConstant q r`.
 
 ## References
 
@@ -244,3 +246,73 @@ theorem eLorentzNorm_rpow_div_eq_lorentzEmbeddingConstant_mul_eLpNorm {q r : ℝ
     simp [div_mul_eq_mul_div, ← Real.rpow_add hB]
 
 end TauCeti
+
+namespace MeasureTheory.Lp
+
+open TauCeti
+
+variable {α E : Type*} {m : MeasurableSpace α} [NormedAddCommGroup E] {μ : Measure α}
+  [IsProbabilityMeasure μ] {p r : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- The real exponents of an admissible pair `1 ≤ p < r < ∞`. -/
+private theorem toReal_pos_lt_one_lt (hpr : p < r) (hr : r ≠ ∞) :
+    0 < p.toReal ∧ p.toReal < r.toReal ∧ 1 < r.toReal := by
+  have hp1 : 1 ≤ p := Fact.out
+  have hqr : p.toReal < r.toReal := ENNReal.toReal_strict_mono hr hpr
+  have hq1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hpr.ne_top hp1
+  exact ⟨zero_lt_one.trans_le hq1, hqr, hq1.trans_lt hqr⟩
+
+/-- `eLorentzNorm_div_le_lorentzEmbeddingConstant_mul_eLpNorm` with extended real exponents. -/
+private theorem eLorentzNorm_le_mul_eLpNorm {f : α → E} (hpr : p < r) (hr : r ≠ ∞) :
+    eLorentzNorm f p 1 μ ≤
+      ENNReal.ofReal (p.toReal * lorentzEmbeddingConstant p.toReal r.toReal) * eLpNorm f r μ := by
+  obtain ⟨hq, hqr, hr1⟩ := toReal_pos_lt_one_lt hpr hr
+  have hp : p ≠ ∞ := hpr.ne_top
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have h := eLorentzNorm_div_le_lorentzEmbeddingConstant_mul_eLpNorm (f := f) (μ := μ) hq hqr hr1
+  rw [ENNReal.ofReal_toReal hp, ENNReal.ofReal_toReal hr, ENNReal.div_le_iff hp0 hp] at h
+  rw [ENNReal.ofReal_mul hq.le, ENNReal.ofReal_toReal hp]
+  exact h.trans_eq (by ring)
+
+theorem memLorentz_one (f : Lp E r μ) (hpr : p < r) (hr : r ≠ ∞) : MemLorentz f p 1 μ :=
+  memLorentz_iff.2 <| (eLorentzNorm_le_mul_eLpNorm hpr hr).trans_lt <|
+    ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top f)
+
+private theorem norm_toLorentz_le_aux (hpr : p < r) (hr : r ≠ ∞) (f : Lp E r μ) :
+    ‖(Lp.memLorentz_one f hpr hr).toLorentz f‖ ≤
+      p.toReal * lorentzEmbeddingConstant p.toReal r.toReal * ‖f‖ := by
+  obtain ⟨hq, hqr, hr1⟩ := toReal_pos_lt_one_lt hpr hr
+  have hL : 0 ≤ p.toReal * lorentzEmbeddingConstant p.toReal r.toReal :=
+    mul_nonneg hq.le (lorentzEmbeddingConstant_pos hq hqr hr1).le
+  rw [Lorentz.norm_toLorentz, Lp.norm_def, ← ENNReal.toReal_ofReal hL, ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top f))
+    (eLorentzNorm_le_mul_eLpNorm hpr hr)
+
+variable [Fact (1 ≤ r)] (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 E]
+
+/-- On a probability space, the inclusion of `L^r(μ; E)` into the Lorentz space
+`L^{p, 1}(μ; E)` for `1 ≤ p < r < ∞`, a bounded linear map of norm at most
+`p * lorentzEmbeddingConstant p r`. -/
+noncomputable def toLorentz (hpr : p < r) (hr : r ≠ ∞) : Lp E r μ →L[𝕜] Lorentz E p 1 μ :=
+  LinearMap.mkContinuous
+    { toFun f := (Lp.memLorentz_one f hpr hr).toLorentz f
+      map_add' f g := by
+        rw [← MemLorentz.toLorentz_add]
+        exact (MemLorentz.toLorentz_eq_toLorentz_iff _ _).2 (Lp.coeFn_add f g)
+      map_smul' c f := by
+        rw [← MemLorentz.toLorentz_const_smul]
+        exact (MemLorentz.toLorentz_eq_toLorentz_iff _ _).2 (Lp.coeFn_smul c f) }
+    (p.toReal * lorentzEmbeddingConstant p.toReal r.toReal) (norm_toLorentz_le_aux hpr hr)
+
+variable {𝕜}
+
+theorem coeFn_toLorentz (hpr : p < r) (hr : r ≠ ∞) (f : Lp E r μ) :
+    toLorentz 𝕜 hpr hr f =ᵐ[μ] f :=
+  (Lp.memLorentz_one f hpr hr).coeFn_toLorentz
+
+/-- The inclusion `L^r ⊆ L^{p, 1}` has norm at most `p * lorentzEmbeddingConstant p r`. -/
+theorem norm_toLorentz_le (hpr : p < r) (hr : r ≠ ∞) (f : Lp E r μ) :
+    ‖toLorentz 𝕜 hpr hr f‖ ≤ p.toReal * lorentzEmbeddingConstant p.toReal r.toReal * ‖f‖ :=
+  norm_toLorentz_le_aux hpr hr f
+
+end MeasureTheory.Lp

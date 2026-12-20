@@ -267,11 +267,6 @@ private theorem mu_int_eq_neg_one_pow {u v : W} (huv : cs.BruhatLE u v) :
     IncidenceAlgebra.mu ℤ u v = (-1) ^ (cs.length v - cs.length u) := by
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
-  have hle (x y : W) : x ≤ y ↔ cs.BruhatLE x y :=
-    Iff.of_eq (congrFun (congrFun cs.bruhatPartialOrder_le x) y)
-  have hIcc (x y : W) : Finset.Icc x y = (cs.interval_finite x y).toFinset := by
-    ext a
-    simp only [Finset.mem_Icc, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hle]
   induction h : cs.length v using Nat.strong_induction_on generalizing v with
   | _ n ih =>
     subst h
@@ -281,12 +276,12 @@ private theorem mu_int_eq_neg_one_pow {u v : W} (huv : cs.BruhatLE u v) :
     · have hmu : ∀ x ∈ Finset.Ico u v, IncidenceAlgebra.mu ℤ u x =
           (-1) ^ cs.length u * (-1) ^ cs.length x := fun x hx ↦ by
         obtain ⟨hux, hxv⟩ := Finset.mem_Ico.mp hx
-        rw [hle] at hux
-        rw [ih _ (((hle x v).mp (le_of_lt hxv)).length_lt_of_ne (ne_of_lt hxv)) hux rfl, ← pow_add,
-          TauCeti.neg_one_pow_add_eq_sub hux.length_le]
+        rw [cs.bruhatPartialOrder_le] at hux
+        rw [ih _ ((cs.bruhatPartialOrder_lt.mp hxv).1.length_lt_of_ne (ne_of_lt hxv)) hux rfl,
+          ← pow_add, TauCeti.neg_one_pow_add_eq_sub hux.length_le]
       have heuler := sum_neg_one_pow_length_eq_zero (cs := cs) huv'
-      rw [← hIcc, ← Finset.add_sum_Ico_eq_sum_Icc ((hle u v).mpr huv),
-        add_eq_zero_iff_eq_neg'] at heuler
+      rw [← cs.bruhatLocallyFiniteOrder_Icc, ← Finset.add_sum_Ico_eq_sum_Icc
+        (by rwa [cs.bruhatPartialOrder_le]), add_eq_zero_iff_eq_neg'] at heuler
       rw [Finset.sum_congr rfl hmu, ← Finset.mul_sum, heuler]
       rw [mul_neg, neg_neg, ← pow_add, TauCeti.neg_one_pow_add_eq_sub huv.length_le]
 
