@@ -329,22 +329,22 @@ open TauCeti _root_.Representation
 variable {k G : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group G] [Finite G]
 
 open scoped Classical in
-/-- A signed irreducible remainder formula gives a corresponding formula for every
-irreducible multiplicity. Both coefficients are nonnegative integers, and the sign contributes
-only at the specified irreducible character. -/
-theorem exists_pairing_eq_sign_add_mul (V W : FDRep k G) {θ : G → k}
-    (hθ : θ ∈ irreducibleCharacters k G) (ε : ℤˣ) (d : ℕ)
-    (h : V.character - ((ε : ℤ) : k) • θ = d • W.character) :
+/-- An integer-coefficient irreducible remainder formula gives a corresponding formula for
+every irreducible multiplicity. Both multiplicities are nonnegative integers, and the
+distinguished coefficient contributes only at the specified irreducible character. -/
+theorem exists_pairing_eq_ite_add_mul (V W : FDRep k G) {θ : G → k}
+    (hθ : θ ∈ irreducibleCharacters k G) (a : ℤ) (d : ℕ)
+    (h : V.character - (a : k) • θ = d • W.character) :
     ∀ μ ∈ irreducibleCharacters k G, ∃ m n : ℕ,
       (Nat.card G : k)⁻¹ * ∑ᶠ t : G, V.character t * μ t⁻¹ = m ∧
-      (m : ℤ) = (if μ = θ then (ε : ℤ) else 0) + d * n := by
+      (m : ℤ) = (if μ = θ then a else 0) + d * n := by
   classical
   let : Fintype G := Fintype.ofFinite G
   let : Invertible (Nat.card G : k) :=
     invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   obtain ⟨i, hi⟩ := exists_irreducibleCharacter_eq k hθ
   have hCF : ClassFunction.ofFDRep V -
-      ((ε : ℤ) : k) • ClassFunction.ofCharacter (irreducibleRepresentation k i) =
+      (a : k) • ClassFunction.ofCharacter (irreducibleRepresentation k i) =
       (d : k) • ClassFunction.ofFDRep W := by
     apply Subtype.ext
     funext x

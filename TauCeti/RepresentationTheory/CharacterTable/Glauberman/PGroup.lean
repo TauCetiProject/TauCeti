@@ -175,7 +175,7 @@ theorem glaubermanLift_exists_restrict_pairing_eq_sign_add_mul
   have := hS.isNilpotent
   obtain ⟨R, hR⟩ := s.exists_restrict_glaubermanLift_character hcop hθ
   refine ⟨ε, ?_⟩
-  simpa only [hR] using R.exists_pairing_eq_sign_add_mul W hθ ε p (by rwa [hR])
+  simpa only [hR] using R.exists_pairing_eq_ite_add_mul W hθ (ε : ℤ) p (by rwa [hR])
 
 /-- Among the irreducible constituents of the restriction of a `p`-group Glauberman lift,
 the input character is exactly the one with multiplicity prime to `p`. -/
