@@ -14,8 +14,8 @@ public import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 A comparison of random-sum moments on the output space and a comparison in the reverse
 direction on the input space transfer an operator family's bound between two pairs of
 moments. The two comparison factors are paid independently. The coefficient law need not
-be a sign or Gaussian law: it suffices that its scalar moment at the old input exponent
-is nonzero. This condition also handles zero comparison factors and zero spaces.
+be a sign or Gaussian law. If the input comparison factor is zero, its scalar moment at
+the old input exponent must be nonzero. Zero comparison factors and zero spaces are allowed.
 
 For real signs, Kahane's inequality supplies explicit factors at all positive finite
 moments. Consequently, finiteness of the two-moment family bound is independent of both
@@ -45,9 +45,9 @@ variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpa
   {S : Set (X →L[𝕜] Y)}
 
 /-- Changing the output moment from `s` to `p` and the input moment from `r` to `q`
-costs the respective moment-comparison factors `A` and `B`. Only the old input scalar
-moment must be nonzero; all moments and the family bound may be infinite. -/
-theorem familyBound_le_mul_of_momentBound (hr : eLpNorm id r ν ≠ 0)
+costs the respective moment-comparison factors `A` and `B`. The old input scalar moment
+must be nonzero only when `B = 0`; all moments and the family bound may be infinite. -/
+theorem familyBound_le_mul_of_momentBound (hr : B ≠ 0 ∨ eLpNorm id r ν ≠ 0)
     (hout : MomentBound ν Y p s A) (hin : MomentBound ν X r q B) :
     familyBound ν p q S ≤ (A : ℝ≥0∞) * familyBound ν s r S * B := by
   have hout' (k : ℕ) (y : Fin k → Y) : lawNorm ν p y ≤ A * lawNorm ν s y :=
@@ -60,7 +60,8 @@ theorem familyBound_le_mul_of_momentBound (hr : eLpNorm id r ν ≠ 0)
     simp only [hA, ENNReal.coe_zero, zero_mul] at hz ⊢
     exact hz
   by_cases hB : B = 0
-  · have hx (x : X) : x = 0 := by
+  · have hr := hr.resolve_left (not_not_intro hB)
+    have hx (x : X) : x = 0 := by
       have hz := hin' 1 (fun _ ↦ x)
       rw [lawNorm_of_subsingleton (0 : Fin 1), hB, ENNReal.coe_zero, zero_mul] at hz
       exact eNorm_eq_zero.mp ((mul_eq_zero.mp (nonpos_iff_eq_zero.mp hz)).resolve_left hr)
@@ -101,13 +102,7 @@ theorem familyBound_rademacherMeasure_le_mul (ha : 0 < a) (hb : 0 < b)
       (kahaneConst c a : ℝ≥0∞) *
         familyBound Probability.rademacherMeasure (.ofReal c) (.ofReal d) S *
           kahaneConst b d := by
-  have hr : eLpNorm (id : ℝ → ℝ) (.ofReal d) Probability.rademacherMeasure ≠ 0 := by
-    have h := lawNorm_rademacherMeasure hd (fun _ : Fin 1 ↦ (1 : ℝ))
-    rw [lawNorm_of_subsingleton (0 : Fin 1)] at h
-    have hnorm : eLpNorm (id : ℝ → ℝ) (.ofReal d) Probability.rademacherMeasure = 1 := by
-      simpa [rademacherMoment_unique hd.ne'] using h
-    exact hnorm.trans_ne one_ne_zero
-  exact familyBound_le_mul_of_momentBound hr
+  exact familyBound_le_mul_of_momentBound (.inl (kahaneConst_ne_zero b d))
     (momentBound_rademacherMeasure hc ha) (momentBound_rademacherMeasure hb hd)
 
 /-- For real signs, finiteness of the family bound is independent of both positive
