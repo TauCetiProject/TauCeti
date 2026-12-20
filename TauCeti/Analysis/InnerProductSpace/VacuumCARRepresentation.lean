@@ -376,12 +376,6 @@ theorem polarizedVacuumMoment_eq_zero_of_odd (xs : List (H × H))
   simpa using hodd
 
 
-/-- Two actual polarized fields form their ordered bounded operator product. -/
-theorem polarizedWordOperator_pair (fg hk : H × H) :
-    polarizedWordOperator R [fg, hk] =
-      polarizedField R fg.1 fg.2 * polarizedField R hk.1 hk.2 := by
-  simp [polarizedWordOperator]
-
 /-- The field word vector is the ordered operator product at the distinguished vacuum. -/
 theorem fieldWordVector_eq_polarizedWordOperator (xs : List (H × H)) :
     fieldWordVector R xs = polarizedWordOperator R xs (vacuum R) := by
