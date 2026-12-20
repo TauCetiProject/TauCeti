@@ -71,11 +71,18 @@ noncomputable def tensor {r s : ℕ}
       rw [J.map_mul, K.map_mul]
       exact map_mul φ (J g (h • y), K g (h • y)) (J h y, K h y) }
 
+theorem tensor_apply {r s : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
+    (K : AutomorphyFactor G E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ) (g : G) (y : E) :
+    J.tensor K g y =
+      Units.map ContinuousLinearMap.kroneckerHom (MulEquiv.prodUnits.symm (J g y, K g y)) := (rfl)
+
 @[simp] theorem tensor_val {r s : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (K : AutomorphyFactor G E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ) (g : G) (y : E) :
     (J.tensor K g y).val = (J g y).val.kronecker (K g y).val := by
-  change ContinuousLinearMap.kroneckerHom ((J g y).val, (K g y).val) = _
+  rw [tensor_apply, Units.coe_map]
+  -- The inverse product equivalence pairs the underlying maps definitionally.
   exact ContinuousLinearMap.kroneckerHom_apply _
 
 /-- Contragredient (inverse-transpose) of a matrix automorphy factor. -/
@@ -84,10 +91,15 @@ noncomputable def dual [CompleteSpace 𝕜] {r : ℕ}
     AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ :=
   J.map ContinuousLinearMap.inverseTransposeHom.toHomUnits
 
+theorem dual_apply [CompleteSpace 𝕜] {r : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ) (g : G) (y : E) :
+    J.dual g y =
+      ContinuousLinearMap.inverseTransposeHom.toHomUnits (J g y) := by rw [dual, map_apply]
+
 @[simp] theorem dual_val [CompleteSpace 𝕜] {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ) (g : G) (y : E) :
     (J.dual g y).val = (J g y)⁻¹.val.piTranspose := by
-  rw [dual, map_apply, MonoidHom.coe_toHomUnits]
+  rw [dual_apply, MonoidHom.coe_toHomUnits]
   simp
 
 /-- Determinant (rank-one) automorphy factor of a matrix automorphy factor. -/
@@ -96,11 +108,16 @@ noncomputable def det {r : ℕ}
     AutomorphyFactor G E ((Fin 1 → 𝕜) →L[𝕜] Fin 1 → 𝕜)ˣ :=
   J.map (Units.map ContinuousLinearMap.detLineHom)
 
+theorem det_apply {r : ℕ}
+    (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ) (g : G) (y : E) :
+    J.det g y =
+      Units.map ContinuousLinearMap.detLineHom (J g y) := by rw [det, map_apply]
+
 @[simp] theorem det_val {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ) (g : G) (y : E) :
     (J.det g y).val = LinearMap.det ((J g y).val : (Fin r → 𝕜) →ₗ[𝕜] Fin r → 𝕜) •
       ContinuousLinearMap.id 𝕜 (Fin 1 → 𝕜) := by
-  rw [det, map_apply, Units.coe_map]
+  rw [det_apply, Units.coe_map]
   exact ContinuousLinearMap.detLineHom_apply _
 
 end TauCeti.AutomorphicBundles.AutomorphyFactor

@@ -77,6 +77,16 @@ theorem contMDiff_dual [CompleteSpace 𝕜] {r : ℕ}
   ((ContinuousLinearMap.piTransposeL 𝕜 (Fin r) (Fin r)).contMDiff.comp (hJ g).units_inv_pi).congr
     fun _ ↦ by simp only [Function.comp_apply, ContinuousLinearMap.piTransposeL_apply, dual_val]
 
+/-- The determinant of an endomorphism of a finite coordinate space is smooth. -/
+theorem _root_.ContinuousLinearMap.contDiff_linearMap_det_fin {r : ℕ} :
+    ContDiff 𝕜 n (fun f : (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜 ↦
+    LinearMap.det f.toLinearMap) := by
+  simp only [← LinearMap.det_toMatrix']
+  refine ContDiff.matrix_det fun i j ↦ ?_
+  let ev : ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) →L[𝕜] Fin r → 𝕜 :=
+    ContinuousLinearMap.apply 𝕜 (Fin r → 𝕜) (Pi.single j 1)
+  exact (contDiff_apply 𝕜 (fun _ : Fin r ↦ 𝕜) i).comp ev.contDiff
+
 /-- Taking determinants preserves componentwise `C^n` regularity. -/
 theorem contMDiff_det {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
@@ -84,14 +94,8 @@ theorem contMDiff_det {r : ℕ}
     ∀ g, ContMDiff IE 𝓘(𝕜, (Fin 1 → 𝕜) →L[𝕜] Fin 1 → 𝕜) n fun y ↦ (J.det g y).val :=
   fun g ↦ by
     simp only [det_val]
-    have hdet : ContDiff 𝕜 n (fun f : (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜 ↦
-        LinearMap.det f.toLinearMap) := by
-      simp only [← LinearMap.det_toMatrix']
-      refine ContDiff.matrix_det fun i j ↦ ?_
-      let ev : ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) →L[𝕜] Fin r → 𝕜 :=
-        ContinuousLinearMap.apply 𝕜 (Fin r → 𝕜) (Pi.single j 1)
-      exact (contDiff_apply 𝕜 (fun _ : Fin r ↦ 𝕜) i).comp ev.contDiff
-    exact (hdet.contMDiff.comp (hJ g)).smul
+    have hd := ContinuousLinearMap.contDiff_linearMap_det_fin (𝕜 := 𝕜) (r := r) (n := n)
+    exact (hd.contMDiff.comp (hJ g)).smul
       (contMDiff_const (c := ContinuousLinearMap.id 𝕜 (Fin 1 → 𝕜)))
 
 
