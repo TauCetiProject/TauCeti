@@ -165,7 +165,7 @@ theorem pathProduct_map (D : KSComplex s d ℒ C k)
   rw [KSComplex.map, toFiniteWallDiagram_mapLabels, FiniteWallDiagram.pathProduct_mapLabels]
 
 /-- Coefficient change preserves consistency of finite KS complexes. -/
-theorem IsConsistent.map {D : KSComplex s d ℒ C k} (hD : D.toFiniteWallDiagram.IsConsistent)
+theorem isConsistent_map {D : KSComplex s d ℒ C k} (hD : D.toFiniteWallDiagram.IsConsistent)
     (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) :
     (D.map f).toFiniteWallDiagram.IsConsistent := by
   rw [KSComplex.map, toFiniteWallDiagram_mapLabels]
@@ -173,14 +173,14 @@ theorem IsConsistent.map {D : KSComplex s d ℒ C k} (hD : D.toFiniteWallDiagram
 
 /-- Coefficient change commutes with transport in a consistent finite KS complex. -/
 @[simp]
-theorem IsConsistent.transport_map {D : KSComplex s d ℒ C k}
+theorem transport_map_of_isConsistent {D : KSComplex s d ℒ C k}
     (hD : D.toFiniteWallDiagram.IsConsistent) (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ)
     (x y : WallComplement (fun P : C.walls => (P : Set V))) :
-    (IsConsistent.map hD f).transport x y =
+    (isConsistent_map hD f).transport x y =
       BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
         (hD.transport x y) := by
   obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
-  rw [← (IsConsistent.map hD f).pathProduct_eq_transport p, ← hD.pathProduct_eq_transport p,
+  rw [← (isConsistent_map hD f).pathProduct_eq_transport p, ← hD.pathProduct_eq_transport p,
     pathProduct_map]
 
 /-- Coefficient change preserves equivalence of finite KS complexes. -/
@@ -270,7 +270,7 @@ theorem pathProduct_mapDiagram (D : CompletedDiagram s d ℒ)
 /-- Coefficient change preserves consistency of completed diagrams. -/
 theorem IsConsistent.mapDiagram {D : CompletedDiagram s d ℒ} (hD : D.IsConsistent)
     (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) : (D.mapDiagram f).IsConsistent :=
-  (isConsistent_iff _).mpr fun k => KSComplex.IsConsistent.map ((isConsistent_iff _).mp hD k) f
+  (isConsistent_iff _).mpr fun k => KSComplex.isConsistent_map ((isConsistent_iff _).mp hD k) f
 
 /-- Endpoint transport in a consistent completed diagram commutes with coefficient change. -/
 @[simp]

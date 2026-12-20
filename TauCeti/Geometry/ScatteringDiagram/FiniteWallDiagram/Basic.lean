@@ -202,22 +202,36 @@ def pathProduct (p : AdmissiblePLPath x y) : H := FreeGroup.lift D.label (p.cros
 theorem pathProduct_def (p : AdmissiblePLPath x y) :
     D.pathProduct p = FreeGroup.lift D.label (p.crossingWord D.normal) := (rfl)
 
+/-- The path product can be computed with any representatives of the coorientations. -/
+theorem pathProduct_eq_lift_crossingWord (n : C.walls → V →ₗ[ℝ] ℝ)
+    (hn : ∀ P, ∃ hP, D.coorientation P = rayOfNeZero ℝ (n P) hP)
+    (p : AdmissiblePLPath x y) :
+    D.pathProduct p = FreeGroup.lift D.label (p.crossingWord n) := by
+  choose hP hr using hn
+  choose r hpos he using fun P => D.exists_pos_normal_eq_smul P (hP P) (hr P)
+  rw [pathProduct_def, funext he, p.crossingWord_smul n r hpos]
+
+/-- Evaluate a segment with any representatives of the coorientations. -/
+theorem pathProduct_toPath_of_coorientation (n : C.walls → V →ₗ[ℝ] ℝ)
+    (hn : ∀ P, ∃ hP, D.coorientation P = rayOfNeZero ℝ (n P) hP) (e : x ⟶ y) :
+    D.pathProduct e.toPath = ((C.orderedCrossings e).reverse.map fun a =>
+      FreeGroup.lift D.label (C.crossingLetter n x y a.1)).prod := by
+  simp only [D.pathProduct_eq_lift_crossingWord n hn, Quiver.Path.crossingWord_toPath,
+    C.segmentCrossingWord_def, map_list_prod, List.map_map, Function.comp_def]
+
 /-- The product along a segment evaluates its signed crossing letters in reverse time order. -/
 theorem pathProduct_toPath (e : x ⟶ y) :
     D.pathProduct e.toPath = ((C.orderedCrossings e).reverse.map fun a =>
-      FreeGroup.lift D.label (C.crossingLetter D.normal x y a.1)).prod := by
-  simp only [pathProduct_def, Quiver.Path.crossingWord_toPath, C.segmentCrossingWord_def,
-    map_list_prod, List.map_map, Function.comp_def]
+      FreeGroup.lift D.label (C.crossingLetter D.normal x y a.1)).prod :=
+  D.pathProduct_toPath_of_coorientation D.normal (fun P => ⟨_, (D.ray_normal P).symm⟩) e
 
 /-- Evaluating a path product with any representatives of the coorientations gives the
 same result. -/
 theorem pathProduct_ofNormals (n : C.walls → V →ₗ[ℝ] ℝ) (hn) (l : C.walls → H)
     (p : AdmissiblePLPath x y) :
     (ofNormals n hn l).pathProduct p = FreeGroup.lift l (p.crossingWord n) := by
-  choose r hr he using fun P => (ofNormals n hn l).exists_pos_normal_eq_smul P
-    (FinitePolyhedralComplex.ne_zero_of_ker_eq_wall_direction (P := P) (hn P)) rfl
-  rw [pathProduct_def, funext he, p.crossingWord_smul n r hr]
-  rw [ofNormals_label]
+  rw [pathProduct_eq_lift_crossingWord _ n (fun P => ⟨_, ofNormals_coorientation n hn l P⟩),
+    ofNormals_label]
 
 /-- Constant paths have trivial product. -/
 @[simp] theorem pathProduct_nil : D.pathProduct (Quiver.Path.nil : AdmissiblePLPath x x) = 1 := by
@@ -248,14 +262,17 @@ theorem pathProduct_subdivide {a : WallComplement (fun P : C.walls => (P : Set V
   rw [C.segmentCrossingWord_subdivide D.normal e e₁ e₂ ht ha, map_mul]
 
 /-- A segment crossing one wall contributes its signed label. -/
-theorem pathProduct_toPath_eq_of_single_wall (e : x ⟶ y) {P : C.walls} {t : ℝ}
+theorem pathProduct_toPath_eq_of_single_wall (n : C.walls → V →ₗ[ℝ] ℝ)
+    (hn : ∀ P, ∃ hP, D.coorientation P = rayOfNeZero ℝ (n P) hP)
+    (e : x ⟶ y) {P : C.walls} {t : ℝ}
     (ht : (P, t) ∈ WallComplement.crossings x y)
     (hwall : ∀ {Q s}, (Q, s) ∈ WallComplement.crossings x y → Q = P) :
     D.pathProduct e.toPath =
-      if 0 < D.normal P (y.val - x.val) then (D.label P)⁻¹ else D.label P := by
+      if 0 < n P (y.val - x.val) then (D.label P)⁻¹ else D.label P := by
   have hl : C.orderedCrossings e = [(P, t)] :=
     C.orderedCrossings_eq_singleton_of_single_wall e ht hwall
-  simp only [pathProduct_toPath, hl, List.reverse_singleton, List.map_singleton,
+  simp only [D.pathProduct_toPath_of_coorientation n hn e, hl, List.reverse_singleton,
+    List.map_singleton,
     List.prod_singleton, C.crossingLetter_def]
   split_ifs <;> simp
 

@@ -80,7 +80,7 @@ namespace KSComplex
 order-`k` KS complexes. -/
 def mapClass {k : ℕ} (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ) :
     Quotient (consistentSetoid s d ℒ k) → Quotient (consistentSetoid s d ℳ k) :=
-  Quotient.map (fun D => ⟨⟨D.val.fst, D.val.snd.map f⟩, KSComplex.IsConsistent.map D.property f⟩)
+  Quotient.map (fun D => ⟨⟨D.val.fst, D.val.snd.map f⟩, KSComplex.isConsistent_map D.property f⟩)
     fun _ _ he =>
       consistentSetoid_apply.mpr (KSComplex.equivalent_map (consistentSetoid_apply.mp he) f)
 
@@ -90,7 +90,7 @@ theorem mapClass_mk {k : ℕ} (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ
     (D : {D : Σ C : FinitePolyhedralComplex h, KSComplex s d ℒ C k //
         D.snd.toFiniteWallDiagram.IsConsistent}) :
     mapClass f (Quotient.mk _ D) =
-      Quotient.mk _ ⟨⟨D.val.fst, D.val.snd.map f⟩, KSComplex.IsConsistent.map D.property f⟩ := (rfl)
+      Quotient.mk _ ⟨⟨D.val.fst, D.val.snd.map f⟩, KSComplex.isConsistent_map D.property f⟩ := (rfl)
 
 /-- The identity graded Lie homomorphism acts trivially on consistent order-`k` classes. -/
 @[simp]
@@ -216,7 +216,7 @@ theorem finiteReconstructionEquiv_mapClass (k : ℕ)
   | h D =>
     simp only [KSComplex.mapClass_mk, finiteReconstructionEquiv_mk, KSComplex.map_degreePoint,
       KSComplex.map_negDegreePoint]
-    exact KSComplex.IsConsistent.transport_map D.property f
+    exact KSComplex.transport_map_of_isConsistent D.property f
       D.val.snd.degreePoint D.val.snd.negDegreePoint
 
 /-- The inverse of the finite reconstruction equivalence is natural with respect to coefficient

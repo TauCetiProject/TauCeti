@@ -108,11 +108,11 @@ private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
       simpa only [AffineMap.lineMap_apply_module', map_add, map_sub, map_smul, smul_eq_mul]
         using hzs.trans hz.symm
     rwa [heq]
-  rw [(coordinateAxes h a b).pathProduct_toPath_eq_of_single_wall e ht hwall]
-  obtain ⟨r, hr, he⟩ := (coordinateAxes h a b).exists_pos_normal_eq_smul P
-    _ (coordinateAxes_coorientation h a b P)
-  simp only [he, LinearMap.smul_apply, smul_eq_mul, mul_pos_iff_of_pos_left hr,
-    coordinateAxes_label, coordinateAxesWallAxis_eq_of_subset h hPsub, ContinuousLinearMap.coe_coe]
+  rw [(coordinateAxes h a b).pathProduct_toPath_eq_of_single_wall
+    (fun Q => (axisRow (coordinateAxesWallAxis h Q)).toLinearMap)
+    (fun Q => ⟨_, coordinateAxes_coorientation h a b Q⟩) e ht hwall]
+  simp only [coordinateAxes_label, coordinateAxesWallAxis_eq_of_subset h hPsub,
+    ContinuousLinearMap.coe_coe]
 
 /-- The counterclockwise square loop around the origin has path product `a⁻¹ * b⁻¹ * a * b`. -/
 @[simp] theorem pathProduct_coordinateAxes_coordinateAxesSquareLoop

@@ -114,7 +114,7 @@ theorem pathProduct_truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l)
   rw [truncate_eq_mapLabels, toFiniteWallDiagram_mapLabels, FiniteWallDiagram.pathProduct_mapLabels]
 
 /-- A consistent KS complex remains consistent after truncation. -/
-theorem IsConsistent.truncate {D : KSComplex s d ℒ C l}
+theorem isConsistent_truncate {D : KSComplex s d ℒ C l}
     (hD : D.toFiniteWallDiagram.IsConsistent) (hkl : k ≤ l) :
     (D.truncate hkl).toFiniteWallDiagram.IsConsistent := by
   rw [truncate_eq_mapLabels, toFiniteWallDiagram_mapLabels]
@@ -122,13 +122,13 @@ theorem IsConsistent.truncate {D : KSComplex s d ℒ C l}
 
 /-- Truncating a consistent complex projects transport by the BCH transition homomorphism. -/
 @[simp]
-theorem IsConsistent.transport_truncate {D : KSComplex s d ℒ C k}
+theorem transport_truncate_of_isConsistent {D : KSComplex s d ℒ C k}
     (hD : D.toFiniteWallDiagram.IsConsistent) (hkl : l ≤ k)
     (x y : WallComplement (fun P : C.walls => (P : Set V))) :
-    (IsConsistent.truncate hD hkl).transport x y =
+    (isConsistent_truncate hD hkl).transport x y =
       BCHGroup.truncationMap d ℒ hkl (hD.transport x y) := by
   obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
-  rw [← (IsConsistent.truncate hD hkl).pathProduct_eq_transport p,
+  rw [← (isConsistent_truncate hD hkl).pathProduct_eq_transport p,
     ← hD.pathProduct_eq_transport p, pathProduct_truncate]
 
 end TauCeti.KSComplex
