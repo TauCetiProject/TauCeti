@@ -125,7 +125,6 @@ theorem discreteSplittingClass_def [Nonempty S.AddSection] :
 
 /-- The inverse of `TauCeti.PointwiseHom.topRepIsoInternalHom` carries the discrete splitting class
 back to the pointwise splitting class. -/
-@[simp]
 theorem coeffMap_inv_discreteSplittingClass [Nonempty S.AddSection] :
     (continuousCohomologyFunctor _ _ 1).map (PointwiseHom.topRepIsoInternalHom G C A).inv
         S.discreteSplittingClass =

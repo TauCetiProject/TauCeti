@@ -353,7 +353,6 @@ theorem cohomologyLimitEquivOfIsMittagLeffler_apply (n : ℕ)
   rw [coe_cohomologyLimitEquivOfIsMittagLeffler, cohomologyToLim_apply]
 
 /-- The inverse Mittag-Leffler comparison recovers the prescribed coefficient projections. -/
-@[simp]
 theorem coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm (n : ℕ)
     (h : (cohomologyTower X n).IsMittagLeffler) (i : ℕ)
     (x : (cohomologyTower X (n + 1)).lim) :
@@ -392,7 +391,6 @@ theorem cohomologyLimitEquivOfFinite_apply (n i : ℕ)
 
 /-- The inverse finite-cohomology comparison recovers a class with the prescribed
 coefficient projections. -/
-@[simp]
 theorem coeffMap_cohomologyLimitEquivOfFinite_symm (n i : ℕ)
     [∀ i, Finite (continuousCohomology n (X.obj i))]
     (x : (cohomologyTower X (n + 1)).lim) :

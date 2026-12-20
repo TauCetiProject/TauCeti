@@ -225,14 +225,14 @@ theorem longExact_exact₃ (n : ℕ) :
   rwa [← S.forget₂_map_delta_eq_topShortExact_delta] at h
 
 /-- The connecting map kills the image of `Hⁿ(G, B) → Hⁿ(G, C)`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem coeffMap_proj_comp_delta (n : ℕ) :
     (continuousCohomologyFunctor _ _ n).map
         (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) ≫ S.delta n = 0 :=
   ConcreteCategory.hom_ext _ _ fun x ↦ (S.longExact_exact₃ n).apply_apply_eq_zero x
 
 /-- The coefficient map `Hⁿ⁺¹(G, A) → Hⁿ⁺¹(G, B)` kills the image of the connecting map. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem delta_comp_coeffMap_incl (n : ℕ) :
     S.delta n ≫ (continuousCohomologyFunctor _ _ (n + 1)).map
         (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant) =

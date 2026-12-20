@@ -69,7 +69,7 @@ noncomputable def h2MuToUnits :
 /-- Transporting a `μ₂`-class to trivial `𝔽₂` coefficients before applying
 `TauCeti.h2MuToUnits` recovers the Kummer-sequence map at `n = 2`. This equation characterizes
 the coefficient transport used in `TauCeti.h2MuToUnits`. -/
-@[simp, reassoc (attr := simp)]
+@[reassoc]
 theorem kummerCoeffIsoTrivialF2_hom_comp_h2MuToUnits :
     (continuousCohomologyFunctor _ _ 2).map (kummerCoeffIsoTrivialF2 K).hom ≫ h2MuToUnits K =
       h2KummerToUnits K 2 :=

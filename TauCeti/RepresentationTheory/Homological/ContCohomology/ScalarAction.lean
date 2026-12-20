@@ -162,7 +162,6 @@ variable {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {M :
 /-- At `R = ℤ` the action of `instModuleOfDiscreteModule` is the `ℤ`-module structure of the
 cohomology object: the coefficient map of multiplication by an integer `k` on `M` is
 multiplication by `k` on `Hⁿ(G, M)`. -/
-@[simp]
 theorem coeffMap_ofDiscreteModuleSMulMap_int_apply (k : ℤ) (n : ℕ)
     (x : continuousCohomology n (ofDiscreteModule ℤ G M)) :
     (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleSMulMap G M k) x = k • x :=

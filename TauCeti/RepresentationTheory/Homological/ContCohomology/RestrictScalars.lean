@@ -466,7 +466,7 @@ theorem cocyclesMap_comp_cocyclesRestrictScalarsIntIso_hom :
 /-- **Continuous cohomology does not see the scalars, naturally.** The identification
 `restrictScalarsIntIso` is natural in the representation: it carries the coefficient map of the
 underlying additive map of `f` to the underlying additive map of the coefficient map of `f`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem coeffMap_comp_restrictScalarsIntIso_hom :
     (continuousCohomologyFunctor _ _ n).map (restrictScalarsInt.map f) ≫
         (restrictScalarsIntIso Y n).hom =

@@ -82,7 +82,6 @@ theorem explicitIso_res2 (S : Subgroup G) [CompactSpace S] (x : DiscreteH2 G M) 
 
 /-- The degree-two comparison transports a continuous equivariant coefficient map to the
 canonical map induced by the same homomorphism. -/
-@[simp]
 theorem explicitIso_coeffMap2
     (N : Type u) [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction G N] [ContinuousSMul G N] (f : M →+[G] N) (x : DiscreteH2 G M) :

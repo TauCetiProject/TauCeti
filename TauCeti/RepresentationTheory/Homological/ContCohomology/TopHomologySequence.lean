@@ -221,14 +221,14 @@ theorem longExact_exact₃ (n : ℕ) :
     (congrArg ModuleCat.Hom.hom ((Iso.inv_comp_eq _).1 (hS.delta_def n).symm).symm)
 
 /-- The connecting map kills the image of `Hⁿ(G, X₂) → Hⁿ(G, X₃)`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem coeffMap_g_comp_delta (n : ℕ) :
     (forget₂ (TopModuleCat R) (ModuleCat R)).map ((continuousCohomologyFunctor _ _ n).map S.g) ≫
         hS.delta n = 0 :=
   ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (hS.longExact_exact₃ n).apply_apply_eq_zero x
 
 /-- The coefficient map `Hⁿ⁺¹(G, X₁) → Hⁿ⁺¹(G, X₂)` kills the image of the connecting map. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem delta_comp_coeffMap_f (n : ℕ) :
     hS.delta n ≫ (forget₂ (TopModuleCat R) (ModuleCat R)).map
         ((continuousCohomologyFunctor _ _ (n + 1)).map S.f) = 0 :=
