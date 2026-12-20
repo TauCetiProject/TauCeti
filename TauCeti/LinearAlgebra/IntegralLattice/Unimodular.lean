@@ -31,6 +31,9 @@ than reproving Smith normal form.
 
 ## Main declarations
 
+* `IsUnimodular.integralForm_compl₂_surjective`: every form on a primitive submodule of a
+  unimodular lattice is induced by pairing with an element of the lattice.
+
 * `TauCeti.IntegralLattice.IsUnimodular`: equality of the carrier and dual carrier.
 * `TauCeti.IntegralLattice.natCard_discriminantGroup`: the formula
   `#A_L = |det Gram(L)|`.
@@ -253,7 +256,7 @@ theorem isUnimodular_hyperbolicPlane : hyperbolicPlane.IsUnimodular :=
 
 /-- On a unimodular lattice every linear form on a primitive submodule extends by pairing
 with a vector of the ambient lattice. -/
-theorem IsUnimodular.surjective_integralForm_compl₂ {W : Type*} [AddCommGroup W]
+theorem IsUnimodular.integralForm_compl₂_surjective {W : Type*} [AddCommGroup W]
     [Module ℚ W] {E' : IntegralLattice W} (hE' : E'.IsUnimodular) (S : Submodule ℤ E')
     (hsat : Module.IsTorsionFree ℤ (E' ⧸ S)) :
     Function.Surjective (E'.integralForm.compl₂ S.subtype) := by
