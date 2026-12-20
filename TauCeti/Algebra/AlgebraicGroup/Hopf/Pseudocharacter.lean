@@ -67,11 +67,11 @@ variable {O : Type u} {C : Type v} [CommSemiring O] {S T : Type*} [CommSemiring 
 variable [CommSemiring C] [HopfAlgebra O C]
 
 variable (O C) in
-/-- A pseudocharacter of `Γ` with values in the `A`-points of the affine group `H` that `C`
-represents: algebra maps `O[Hⁿ]^H → Map(Γⁿ, A)` for all `n`, compatible with the reindexing of
+/-- An `H`-pseudocharacter of `Γ` with coefficients in `A` is a family of algebra maps
+`O[Hⁿ]^H → Map(Γⁿ, A)` for all `n`, compatible with the reindexing of
 coordinates and with the multiplication of the last two coordinates. -/
 @[ext]
-structure Pseudocharacter (Γ A : Type*) [Monoid Γ] [Semiring A] [Algebra O A] where
+structure Pseudocharacter (Γ A : Type*) [Mul Γ] [Semiring A] [Algebra O A] where
   /-- The function on `Γⁿ` of an invariant function on `Hⁿ`. -/
   toAlgHom (n : ℕ) : tupleInvariants O C (Fin n) →ₐ[O] ((Fin n → Γ) → A)
   /-- Compatibility with the reindexing of coordinates. -/
@@ -86,12 +86,16 @@ namespace Pseudocharacter
 
 attribute [simp] toAlgHom_reindexInvariants toAlgHom_mergeInvariants
 
-variable {Γ Γ' Γ'' : Type*} [Monoid Γ] [Monoid Γ'] [Monoid Γ'']
+variable {Γ Γ' Γ'' : Type*}
 
 section Semiring
 
 variable {A B D : Type*} [Semiring A] [Algebra O A] [Semiring B] [Algebra O B] [Semiring D]
   [Algebra O D]
+
+section
+
+variable [Mul Γ]
 
 /-- Two pseudocharacters are equal when all their values are equal. -/
 theorem ext_apply {Θ Θ' : Pseudocharacter O C Γ A}
@@ -119,6 +123,10 @@ theorem map_id (Θ : Pseudocharacter O C Γ A) : Θ.map (AlgHom.id O A) = Θ :=
 theorem map_map (ψ : B →ₐ[O] D) (φ : A →ₐ[O] B) (Θ : Pseudocharacter O C Γ A) :
     (Θ.map φ).map ψ = Θ.map (ψ.comp φ) :=
   ext_apply fun _ f γ ↦ by simp
+
+end
+
+variable [MulOne Γ] [MulOne Γ'] [MulOne Γ'']
 
 /-- Restriction of a pseudocharacter along a homomorphism `Γ' → Γ`. -/
 def comap (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) : Pseudocharacter O C Γ' A where
@@ -150,6 +158,8 @@ theorem map_comap (φ : A →ₐ[O] B) (h : Γ' →* Γ) (Θ : Pseudocharacter O
 end Semiring
 
 section CommSemiring
+
+variable [MulOne Γ] [MulOne Γ']
 
 variable {A B : Type*} [CommSemiring A] [Algebra O A] [CommSemiring B] [Algebra O B]
 
