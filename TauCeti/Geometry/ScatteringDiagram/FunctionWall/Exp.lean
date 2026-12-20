@@ -44,13 +44,13 @@ namespace TauCeti.GradedAlgebra
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] [Module ℚ A]
   (𝒜 : ℤ → Submodule R A) [GradedAlgebra 𝒜]
 
-/-- The logarithmic function-wall derivation `log(f) D`, where `D` is the integer weight
+/-- The logarithmic function-wall derivation `log(f) D`, where `D` is the integer degree
 derivation. Its exponential is meaningful when `f - 1` is nilpotent. -/
 def functionWallDerivation (f : (𝒜 0)ˣ) : Derivation R A A :=
   IsNilpotent.log (algebraMap (𝒜 0) A (f : 𝒜 0)) •
     degreeDerivation 𝒜 (AddMonoidHom.id ℤ)
 
-/-- The logarithmic wall derivation is the scalar multiple of the integer weight derivation by the
+/-- The logarithmic wall derivation is the scalar multiple of the integer degree derivation by the
 logarithm of the wall function. -/
 theorem functionWallDerivation_def (f : (𝒜 0)ˣ) :
     functionWallDerivation 𝒜 f =
@@ -97,7 +97,7 @@ private theorem algebraMap_zpow_eq_exp (f : (𝒜 0)ˣ)
   rw [← map_zpow (Units.map (algebraMap (𝒜 0) A).toMonoidHom)] at he
   simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using he.symm
 
-/-- The function-wall automorphism is the finite exponential of its logarithmic weight derivation.
+/-- The function-wall automorphism is the finite exponential of its logarithmic degree derivation.
 The unipotence hypothesis is on the ambient algebra, so the result applies directly to
 finite-order coefficient quotients. -/
 theorem functionWallAction_eq_exp (f : (𝒜 0)ˣ)
