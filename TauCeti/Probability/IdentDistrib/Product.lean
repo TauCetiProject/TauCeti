@@ -108,21 +108,21 @@ variable {S T α : Type*} {m mS : MeasurableSpace S} [mT : MeasurableSpace T] [M
 under a finite measure `ρ`, then on the product with a finite measure `ν` they keep the same
 conditional law given `m` on the first factor together with the whole second factor. -/
 theorem comp_fst_prod [IsFiniteMeasure ρ] [IsFiniteMeasure ν] (h : CondIdentDistrib m X Y ρ)
-    (hm : m ≤ mS) (hX : Measurable X) (hY : Measurable Y) :
+    (hm : m ≤ mS) :
     CondIdentDistrib (m.comap Prod.fst ⊔ mT.comap Prod.snd) (X ∘ Prod.fst) (Y ∘ Prod.fst)
       (ρ.prod ν) := by
-  have hjoint : CondIdentDistrib (m.comap Prod.fst) (fun q : S × T ↦ (X q.1, q.2))
-      (fun q ↦ (Y q.1, q.2)) (ρ.prod ν) := by
+  have hjoint : CondIdentDistrib (m.comap Prod.fst) (Prod.map X id) (Prod.map Y id)
+      (ρ.prod ν) := by
     rw [TauCeti.condIdentDistrib_iff]
     rintro s ⟨t, ht, rfl⟩
-    have hres : (ρ.prod ν).restrict (Prod.fst ⁻¹' t) = (ρ.restrict t).prod ν := by
-      rw [← Set.prod_univ, ← Measure.prod_restrict, Measure.restrict_univ]
-    rw [hres]
-    refine ⟨(hX.prodMap measurable_id).aemeasurable, (hY.prodMap measurable_id).aemeasurable, ?_⟩
-    rw [show (fun q : S × T ↦ (X q.1, q.2)) = Prod.map X id from rfl,
-      show (fun q : S × T ↦ (Y q.1, q.2)) = Prod.map Y id from rfl,
-      ← Measure.map_prod_map _ _ hX measurable_id, ← Measure.map_prod_map _ _ hY measurable_id,
-      (TauCeti.condIdentDistrib_iff.1 h t ht).map_eq]
+    have ht' := TauCeti.condIdentDistrib_iff.1 h t ht
+    rw [← Set.prod_univ, ← Measure.restrict_prod_eq_prod_univ]
+    refine ⟨ht'.aemeasurable_fst.prodMap aemeasurable_id,
+      ht'.aemeasurable_snd.prodMap aemeasurable_id, ?_⟩
+    rw [← Measure.map_prod_map_of_aemeasurable _ _ ht'.aemeasurable_fst aemeasurable_id,
+      ← Measure.map_prod_map_of_aemeasurable _ _ ht'.aemeasurable_snd aemeasurable_id,
+      ht'.map_eq]
+  simp only [Prod.map_def, id_eq] at hjoint
   exact hjoint.sup_comap ((MeasurableSpace.comap_mono hm).trans measurable_fst.comap_le)
 
 end TauCeti.CondIdentDistrib

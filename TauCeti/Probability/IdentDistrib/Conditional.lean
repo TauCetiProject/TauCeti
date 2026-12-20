@@ -121,13 +121,10 @@ theorem comp_measurePreserving {Ω' : Type*} {m' mΩ' : MeasurableSpace Ω'} {μ
     (hφ : MeasurePreserving φ μ μ') :
     CondIdentDistrib (m'.comap φ) (f' ∘ φ) (g' ∘ φ) μ := by
   rintro s ⟨t, ht, rfl⟩
-  have hφt := hφ.restrict_preimage (hm' t ht)
+  have hφt := (hφ.restrict_preimage (hm' t ht)).hasLaw
   have hft := h t ht
-  rw [← hφt.map_eq] at hft
-  have hφm : AEMeasurable φ (μ.restrict (φ ⁻¹' t)) := hφt.measurable.aemeasurable
-  exact ⟨hft.aemeasurable_fst.comp_aemeasurable hφm, hft.aemeasurable_snd.comp_aemeasurable hφm,
-    by rw [← AEMeasurable.map_map_of_aemeasurable hft.aemeasurable_fst hφm,
-      ← AEMeasurable.map_map_of_aemeasurable hft.aemeasurable_snd hφm, hft.map_eq]⟩
+  have hf' := hasLaw_map hft.aemeasurable_fst
+  exact (hf'.comp hφt).identDistrib ((hft.hasLaw hf').comp hφt)
 
 end CondIdentDistrib
 

@@ -16,8 +16,10 @@ Let `f` be a martingale on a cover for a filtration `ℱ` on a probability space
 `𝒢` be any filtration on a second probability space `(T, ν)`. On the product `Ω × T` with the
 product measure, the paths `f i ∘ Prod.fst` form a martingale on a cover for the filtration whose
 level `i` reveals `ℱ i` on the first factor and `𝒢 i` on the second
-(`TauCeti.MartingaleOnCover.comp_fst_sup`). Information independent of the path does not change
-its relative conditional expectations (`TauCeti.IsRelativeCondExp.sup_of_indep`).
+(`TauCeti.MartingaleOnCover.comp_fst_sup`). In the product, the second factor is independent of
+the entire σ-algebra of the first factor, not merely of the path, and information independent of
+that whole σ-algebra does not change relative conditional expectations
+(`TauCeti.IsRelativeCondExp.sup_of_indep`).
 
 Auxiliary randomization, such as conditional copies of the increments sampled step by step from
 independent noise, can therefore be revealed along a filtration without destroying the martingale
