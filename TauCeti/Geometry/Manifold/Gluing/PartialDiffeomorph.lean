@@ -50,7 +50,7 @@ completion of `W`.
 public section
 
 open Set TopologicalSpace
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -130,6 +130,22 @@ theorem isLocalDiffeomorph_glueInr :
     IsLocalDiffeomorph I I n Φ.toOpenPartialHomeomorph.glueInr := by
   rw [coe_glueInr]
   exact (isCompatible_glueData Φ).isLocalDiffeomorph_ι ⟨false⟩
+
+/-- On the overlap, the derivative of the right inclusion is the derivative of the
+transition followed by that of the left inclusion. -/
+theorem mfderiv_glueInl_mfderiv_eq_mfderiv_glueInr (hn : n ≠ 0) {y : Y} (hy : y ∈ Φ.source)
+    (v : TangentSpace I y) :
+    letI := Φ.toOpenPartialHomeomorph.glueData.chartedSpace H
+    mfderiv I I Φ.toOpenPartialHomeomorph.glueInl (Φ y) (mfderiv I I Φ y v) =
+      mfderiv I I Φ.toOpenPartialHomeomorph.glueInr y v := by
+  let := Φ.toOpenPartialHomeomorph.glueData.chartedSpace H
+  have h : (Φ.toOpenPartialHomeomorph.glueInl ∘ Φ) =ᶠ[𝓝 y]
+      Φ.toOpenPartialHomeomorph.glueInr := by
+    filter_upwards [Φ.open_source.mem_nhds hy] with z hz
+    exact Φ.toOpenPartialHomeomorph.glueInl_apply_eq_glueInr hz
+  have hcomp := mfderiv_comp_apply y ((Φ.isLocalDiffeomorph_glueInl (Φ y)).mdifferentiableAt hn)
+    (Φ.mdifferentiableAt hn hy) v
+  exact hcomp.symm.trans (DFunLike.congr_fun h.mfderiv_eq v)
 
 /-- **Smooth maps out of a gluing.** A map out of the gluing of `X` and `Y` along a partial
 diffeomorphism is `C^m`, for `m ≤ n`, exactly when its composites with the canonical maps of `X`

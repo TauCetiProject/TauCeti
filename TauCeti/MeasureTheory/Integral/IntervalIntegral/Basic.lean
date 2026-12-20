@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment
+import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Topology.Path.Extend.Basic
 
 /-!
 # Additional lemmas for interval integrals
@@ -111,6 +113,8 @@ not belong to any particular application.
   continuous on `uIcc a b ×ˢ K` (with `K` compact), or continuous on `uIcc a b`, uniform
   left-endpoint Riemann sums converge uniformly on `K`, respectively pointwise, to
   `∫ t in a..b, f t`.
+* `Path.intervalIntegral_extend_fract`: over `[0, 1]`, a loop read at the fractional part of the
+  time has the same integrals as the loop itself.
 -/
 
 public section
@@ -735,6 +739,15 @@ theorem integral_eq_integral_Ioo_of_le (hab : a ≤ b) :
     ∫ x in a..b, f x ∂μ = ∫ x in Ioo a b, f x ∂μ := by
   rw [_root_.intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
 
+/-- An interval integral is positive when its integrand is integrable and almost everywhere
+positive on the open interval, whose measure is nonzero. -/
+theorem integral_pos_of_ae_pos {f : ℝ → ℝ} (hμ : μ (Ioo a b) ≠ 0)
+    (hf : IntervalIntegrable f μ a b) (hpos : ∀ᵐ x ∂μ.restrict (Ioo a b), 0 < f x) :
+    0 < ∫ x in a..b, f x ∂μ := by
+  have hab := (nonempty_Ioo.mp (nonempty_of_measure_ne_zero hμ)).le
+  rw [integral_eq_integral_Ioo_of_le hab]
+  exact TauCeti.setIntegral_pos_of_ae_pos hμ (hf.1.mono_set Ioo_subset_Ioc_self) hpos
+
 /-- For a measure without mass at points, the integral of `f` between two points of `[a, b]` is
 bounded by the `L¹(a, b)` norm of `f`. -/
 theorem norm_integral_le_setIntegral_norm (hf : IntegrableOn f (Ioo a b) μ)
@@ -840,3 +853,12 @@ theorem LipschitzOnWith.integral_norm_sub_sq_le {E F : Type*} [SeminormedAddComm
   refine intervalIntegral.integral_mono_on hab hNyz (hyz.const_mul _) fun s hs ↦ ?_
   rw [← mul_pow, ← dist_eq_norm, ← dist_eq_norm]
   exact pow_le_pow_left₀ dist_nonneg (hN.dist_le_mul _ (hy hs) _ (hz hs)) 2
+
+/-- Over `[0, 1]`, a loop read at the fractional part of the time has the same integrals as the
+loop itself: the two readings agree on `[0, 1]` (`Path.extend_fract`). -/
+theorem Path.intervalIntegral_extend_fract {X E : Type*} [TopologicalSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {x : X} (γ : Path x x) (f : ℝ → X → E)
+    (μ : Measure ℝ) :
+    ∫ t in (0 : ℝ)..1, f t (γ.extend (Int.fract t)) ∂μ = ∫ t in (0 : ℝ)..1, f t (γ.extend t) ∂μ :=
+  intervalIntegral.integral_congr fun t ht ↦ by
+    rw [γ.extend_fract (uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1) ▸ ht)]

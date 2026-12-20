@@ -31,7 +31,7 @@ theorem mem_satLang_iff {bits : List Bool} :
 
 /-- The code of a given CNF presentation belongs to SAT exactly when that CNF is satisfiable. -/
 @[simp]
-theorem encodeCNF_mem_satLang_iff (F : List (List (Std.Sat.Literal ℕ))) :
+theorem encodeCNF_mem_satLang_iff (F : List (List (Literal ℕ))) :
     encodeCNF F ∈ satLang ↔ Satisfiable (cnfOfLists F : Set (Clause ℕ)) := by
   simp [mem_satLang_iff, encodeCNF_injective.eq_iff]
 
@@ -55,7 +55,7 @@ theorem mem_kSatLang_iff {k : ℕ} {bits : List Bool} :
   rfl
 
 @[simp]
-theorem encodeCNF_mem_kSatLang_iff (k : ℕ) (F : List (List (Std.Sat.Literal ℕ))) :
+theorem encodeCNF_mem_kSatLang_iff (k : ℕ) (F : List (List (Literal ℕ))) :
     encodeCNF F ∈ kSatLang k ↔ (∀ C ∈ cnfOfLists F, C.card ≤ k) ∧
       Satisfiable (cnfOfLists F : Set (Clause ℕ)) := by
   simp [mem_kSatLang_iff, encodeCNF_injective.eq_iff]

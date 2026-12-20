@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence
 
 /-!
 # Convergence of the ends of a Floer pair of pants to nondegenerate orbits

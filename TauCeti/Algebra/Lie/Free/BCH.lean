@@ -31,9 +31,15 @@ grading of `TauCeti.UniversalEnvelopingAlgebra.exists_exp_ι_eq_exp_mul_exp`, wh
 filtration consists of the powers of the augmentation ideal. Uniqueness comes from injectivity
 of the canonical map from the free nilpotent Lie algebra into the truncated enveloping algebra.
 
+The compatible classes determine a formal series graded by word length. Its degree-`n`
+term can be read from any representative at any cutoff `c ≥ n`, since the lower central
+ideal at index `c` consists of the terms of length greater than `c`. In particular this applies
+to the right-normed bracket sum in `TauCeti.Algebra.Lie.Free.Dynkin.Formula`.
+
 ## Main definitions
 
 * `TauCeti.FreeLieAlgebra.bchElement`: the Baker–Campbell–Hausdorff element of class `c`.
+* `TauCeti.FreeLieAlgebra.bchTerm`: the homogeneous terms of the formal BCH series.
 
 ## Main results
 
@@ -50,6 +56,11 @@ of the canonical map from the free nilpotent Lie algebra into the truncated enve
 * `TauCeti.FreeLieAlgebra.bchElement_three`: the element of class three is the cubic
   Baker–Campbell–Hausdorff polynomial.
 * `TauCeti.FreeLieAlgebra.bchElement_two`: the element of class two is `X + Y + ½ ⁅X, Y⁆`.
+* `TauCeti.FreeLieAlgebra.decompose_eq_bchTerm`: projection through the cutoff is independent
+  of the representative.
+* `TauCeti.FreeLieAlgebra.bchTerm_zero` and `TauCeti.FreeLieAlgebra.coe_bchTerm_one`:
+  the constant and linear terms are `0` and `X + Y`.
+* `TauCeti.FreeLieAlgebra.mk_sum_range_bchTerm`: summing through degree `c` recovers `bchElement c`.
 
 ## References
 
@@ -194,5 +205,58 @@ theorem bchElement_two :
       (LieSubmodule.lie_mem_lie (LieSubmodule.mem_top b) (LieSubmodule.mem_top c))
   rw [add_sub_cancel_left]
   exact Submodule.smul_mem _ _ (add_mem (hmem _ _ _) (hmem _ _ _))
+
+/-! ## Homogeneous terms -/
+
+open _root_.DirectSum Finset
+
+local notation "ℒ" => homogeneousSubmodule ℚ (Fin 2)
+local notation "C" => LieModule.lowerCentralSeries ℚ 𝔣 𝔣
+
+/-- The degree-`n` term of the formal Baker–Campbell–Hausdorff series on two free generators
+over `ℚ`. It is the word-length-`n` part of any representative of `bchElement c` with `n ≤ c`
+(see `decompose_eq_bchTerm`). -/
+noncomputable def bchTerm (n : ℕ) : ℒ n :=
+  decompose ℒ (Quotient.out (bchElement n)) n
+
+/-- Every representative of `bchElement c` gives the same term in degree `n ≤ c`. -/
+theorem decompose_eq_bchTerm {c n : ℕ} {z : 𝔣}
+    (hz : (LieSubmodule.Quotient.mk z : 𝔣 ⧸ C c) = bchElement c) (hn : n ≤ c) :
+    decompose ℒ z n = bchTerm n := by
+  have h : (LieSubmodule.Quotient.mk z : 𝔣 ⧸ C n) = bchElement n := by
+    rw [← LieIdeal.factor_apply (LieModule.antitone_lowerCentralSeries ℚ 𝔣 𝔣 hn),
+      hz, factor_bchElement hn]
+  rw [bchTerm]
+  exact (mk_eq_mk_iff_forall_decompose_eq ℚ).mp
+    (h.trans (Submodule.Quotient.mk_out (bchElement n)).symm) n le_rfl
+
+/-- The formal Baker–Campbell–Hausdorff series has no constant term. -/
+@[simp]
+theorem bchTerm_zero : bchTerm 0 = 0 := by
+  apply Subtype.ext
+  simpa only [homogeneousSubmodule_zero, Submodule.mem_bot, Submodule.coe_zero] using
+    (bchTerm 0).property
+
+/-- The linear term of the formal Baker–Campbell–Hausdorff series is the sum of the two
+free generators. -/
+@[simp]
+theorem coe_bchTerm_one : (bchTerm 1 : 𝔣) = X + Y := by
+  rw [← decompose_eq_bchTerm bchElement_one.symm le_rfl]
+  exact DirectSum.decompose_of_mem_same ℒ (add_mem (of_mem_homogeneousSubmodule_one ℚ 0)
+    (of_mem_homogeneousSubmodule_one ℚ 1))
+
+/-- Summing the homogeneous BCH terms through degree `c` recovers the
+universal BCH element in the free nilpotent Lie algebra of class at most `c`. -/
+@[simp]
+theorem mk_sum_range_bchTerm (c : ℕ) :
+    (LieSubmodule.Quotient.mk (∑ n ∈ range (c + 1), (bchTerm n : 𝔣)) : 𝔣 ⧸ C c) =
+      bchElement c := by
+  let z := Quotient.out (bchElement c)
+  have hz : (LieSubmodule.Quotient.mk z : 𝔣 ⧸ C c) = bchElement c :=
+    Submodule.Quotient.mk_out (bchElement c)
+  rw [← hz, mk_eq_mk_iff_forall_decompose_eq]
+  intro n hn
+  simp only [decompose_eq_bchTerm hz hn, decompose_sum, decompose_coe, DirectSum.sum_apply,
+    DirectSum.of_apply, sum_dite_eq', ite_eq_left (mem_range_succ_iff.mpr hn)]
 
 end TauCeti.FreeLieAlgebra

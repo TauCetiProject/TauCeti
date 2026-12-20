@@ -195,6 +195,13 @@ theorem measurable_endLiftCoord : Measurable endLiftCoord := by
   simp_rw [re_endCoord, im_endCoord]
   fun_prop
 
+/-- Off the disc `|w| ≤ e^{2π T}`, a point of the plane lies beyond the height `T` of the end. -/
+theorem lt_fst_endLiftCoord_of_exp_lt_norm {T : ℝ} {z : ℝ × ℝ}
+    (hz : exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm z‖) : T < (endLiftCoord z).1 := by
+  rw [endLiftCoord_apply, re_endCoord_positive, lt_div_iff₀ two_pi_pos,
+    lt_log_iff_exp_lt ((exp_pos _).trans hz), mul_comm]
+  exact hz
+
 /-- **Sections of the cylinder in end coordinates are smooth away from the pole.** A `Cⁿ` map of
 period one in the angular coordinate, read in the end coordinates of the positive plane, is `Cⁿ`
 at every point other than the pole. -/
@@ -319,21 +326,13 @@ theorem contDiff_endLiftBandChart_chart {n : WithTop ℕ∞} :
   exact contDiff_realChart positive.contDiff_cylindricalEndLift
 
 /-- **The end lift leaves every compact set.** Since `|φ(s, t)| = exp (2π s)`, for every compact
-subset `K` of the plane there is a height beyond which the end lift misses `K`. -/
+subset `K` of the plane there is a height beyond which the end lift misses `K`
+(`TauCeti.Floer.PSSPlane.exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem`, read
+through the end lift as a band chart). -/
 theorem exists_forall_le_fst_endLiftBandChart_chart_notMem (K : Set (ℝ × ℝ))
     (hK : IsCompact K) : ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → endLiftBandChart.chart ζ ∉ K := by
-  obtain ⟨M, hM⟩ := (hK.image Complex.equivRealProdCLM.symm.continuous).isBounded.exists_norm_le
-  refine ⟨|M| + 1, fun ζ hζ hmem ↦ ?_⟩
-  have hlt : Real.exp (2 * π * |M|) <
-      ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ := by
-    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul, Real.exp_lt_exp]
-    nlinarith [Real.pi_pos]
-  have hmem' : realChart positive.cylindricalEndLift ζ ∈ K := by
-    rwa [endLiftBandChart_chart] at hmem
-  have hle := hM _ (mem_image_of_mem _ hmem')
-  have hexp : |M| < Real.exp (2 * π * |M|) := by
-    nlinarith [Real.add_one_le_exp (2 * π * |M|), abs_nonneg M, Real.two_le_pi]
-  linarith [le_abs_self M]
+  simpa only [endLiftBandChart_chart] using
+    exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem K hK
 
 /-- Beyond the height `0` of the end lift, its weighted conformal scale `r √ρ` is at least `1`,
 read through the end lift as a band chart

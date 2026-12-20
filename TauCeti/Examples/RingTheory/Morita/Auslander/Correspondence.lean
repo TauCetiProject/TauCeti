@@ -14,7 +14,7 @@ import TauCeti.Algebra.Category.FGModuleCat.Generator.Cogenerator
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 import TauCeti.Algebra.Category.FGModuleCat.Residue.AdditiveGenerator
 import TauCeti.Algebra.DualNumber.Basic
-import TauCeti.Algebra.Module.Injective.LocalRing
+import TauCeti.Algebra.Module.Injective.PrincipalIdealRing
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.Nilpotent
 import TauCeti.RingTheory.GlobalDimension
@@ -118,7 +118,7 @@ dominant dimension `⊤`. Together with the checks that `B` itself has dominant 
 (`Examples/RingTheory/GlobalDimension.lean`), this shows that dominant dimension alone does not
 make an Auslander algebra. -/
 example : dominantDimension (Module.End k[ε] k[ε]) = ⊤ := by
-  have := IsLocalRing.moduleInjective_self_of_isNilpotent
+  have := IsLocalRing.moduleInjective_self
     DualNumber.maximalIdeal_eq_span_singleton_eps
     (DualNumber.isNilpotent_eps (R := k))
   rw [((RingEquiv.moduleEndSelf k[ε]).symm.trans

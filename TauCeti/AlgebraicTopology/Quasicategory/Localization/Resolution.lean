@@ -1,0 +1,174 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Quasicategory.Localization.Uniqueness
+public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
+
+/-!
+# Localizing a full subcategory with a resolution functor
+
+Let `D` be a category with a class of maps `W`, let `ι : D₀ ⥤ D` be a fully faithful functor, and
+let `Q : D ⥤ D₀` be a *resolution functor*: it sends `W` into the maps of `D₀` that `ι` sends to
+`W`, and there is a natural transformation `ε : Q ⋙ ι ⟶ 𝟭 D` whose components lie in `W`. For
+instance `D` may be a category of complexes, `D₀` its full subcategory of K-flat complexes and `Q`
+a functorial K-flat resolution. Resolutions in the other direction, such as K-injective ones with a
+natural transformation `𝟭 D ⟶ Q ⋙ ι`, are not covered by the statements here. This file shows that
+the localization of the nerve of `D₀` at the maps of `W` between its objects is equivalent to the
+localization of the nerve of `D` at `W`, both in the sense of `SSet.IsLocalization` and with
+quasicategory targets: the map induced by `ι` on the localizations is a categorical equivalence.
+When `W` contains the identities, applying this with `ι` and `Q` the identity functors and `ε` the
+identity gives the uniqueness of the localization of a nerve
+(`SSet.IsLocalization.exists_isCategoricalEquivalence`) in that case.
+
+The result is first proved for two arbitrary functors `ι : D₀ ⥤ D` and `Q : D ⥤ D₀` between
+categories with classes of maps `W₀` and `W`, with natural transformations `ι ⋙ Q ⟶ 𝟭 D₀` and
+`Q ⋙ ι ⟶ 𝟭 D` whose components are in `W₀` and in `W`. Such a natural transformation `θ` induces a
+simplicial homotopy of nerves (`CategoryTheory.NatTrans.nerveHomotopy`), hence an edge of the
+functor quasicategory, and after a map `L` out of the nerve of the target this edge is an
+equivalence exactly when `L` sends the components of `θ` to equivalences
+(`CategoryTheory.NatTrans.isEquivalence_ihomEdgeEquiv_symm_nerveHomotopy_postcomp_iff`). The
+two composites of the maps induced by `ι` and `Q` on the localizations are then equivalent to the
+identities, because restriction along a localization detects equivalences
+(`SSet.IsLocalization.nonempty_iso_comp_id_of_isEquivalence`), and
+`SSet.QCat.isCategoricalEquivalence_of_isEquivalence_comp` concludes.
+
+The objects and the maps of the categories may live in two different universes, as for the
+category of complexes of modules, whose objects are one universe above its maps.
+
+## Main results
+
+* `SSet.IsLocalization.isCategoricalEquivalence_of_natTrans`: functors `ι` and `Q` that are
+  inverse to each other up to natural transformations with marked components induce a categorical
+  equivalence of the localizations of the nerves.
+* `SSet.IsLocalization.isCategoricalEquivalence_of_resolution` and
+  `SSet.IsLocalization.exists_isCategoricalEquivalence_of_resolution`: the localization of a full
+  subcategory with a resolution functor is equivalent to the localization of the category.
+
+## References
+
+* J. Lurie, *Higher Algebra*, Definition 1.3.4.1.
+* D.-C. Cisinski, *Higher Categories and Homotopical Algebra*, §7.1.
+-/
+
+public section
+
+universe v u
+
+open CategoryTheory Simplicial SSet
+
+namespace SSet.IsLocalization
+
+variable {D₀ D : Type u} [Category.{v} D₀] [Category.{v} D]
+  {W₀ : MorphismProperty D₀} {W : MorphismProperty D}
+  {X₀ X : SSet.{max u v}} {L₀ : nerve D₀ ⟶ X₀} {L : nerve D ⟶ X}
+
+/-- Let `ι : D₀ ⥤ D` and `Q : D ⥤ D₀` be functors and `η : ι ⋙ Q ⟶ 𝟭 D₀` a natural transformation
+whose components a map `L₀ : N D₀ ⟶ X₀` to a quasicategory sends to equivalences. If `L ≫ h` is
+equivalent to `nerveMap Q ≫ L₀` in `Fun(N D, X₀)`, then `nerveMap ι ≫ L ≫ h` is equivalent to `L₀`
+in `Fun(N D₀, X₀)`. -/
+private theorem exists_isEquivalence_nerveMap_comp_comp [Quasicategory X₀] {ι : D₀ ⥤ D}
+    {Q : D ⥤ D₀} (η : ι ⋙ Q ⟶ 𝟭 D₀) (hη : ∀ a, ((nerve.edgeMk (η.app a)).map L₀).IsEquivalence)
+    {h : X ⟶ X₀}
+    (β : Edge ((ihomObj₀Equiv _ _).symm (L ≫ h)) ((ihomObj₀Equiv _ _).symm (nerveMap Q ≫ L₀)))
+    (hβ : β.IsEquivalence) :
+    ∃ β' : Edge ((ihomObj₀Equiv _ _).symm ((nerveMap ι ≫ L) ≫ h)) ((ihomObj₀Equiv _ _).symm L₀),
+      β'.IsEquivalence := by
+  obtain ⟨i⟩ := HomotopyCategory.nonempty_iso_mk_iff.2
+    ⟨β.map ((MonoidalClosed.pre (nerveMap ι)).app X₀), hβ.map _⟩
+  obtain ⟨j⟩ := HomotopyCategory.nonempty_iso_mk_iff.2
+    ⟨_, (η.isEquivalence_ihomEdgeEquiv_symm_nerveHomotopy_postcomp_iff L₀).2 hη⟩
+  simp only [pre_app_app_ihomObj₀Equiv_symm] at i
+  simp only [Functor.nerveMap_comp, TauCeti.nerveMap_id, Category.assoc, Category.id_comp] at j
+  exact HomotopyCategory.nonempty_iso_mk_iff.1 ⟨eqToIso (by rw [Category.assoc]) ≪≫ i ≪≫ j⟩
+
+/-- **Functors inverse up to marked natural transformations induce equivalent localizations.**
+Let `ι : D₀ ⥤ D` and `Q : D ⥤ D₀` be functors between categories with classes of maps `W₀` and
+`W`, such that `Q` sends `W` into `W₀`, with natural transformations `ι ⋙ Q ⟶ 𝟭 D₀` and
+`Q ⋙ ι ⟶ 𝟭 D` whose components are in `W₀` and in `W`. Let `L₀` and `L` be localizations of the
+nerves of `D₀` and `D` at `W₀` and `W`, with quasicategory targets. Then every map `g` between the
+targets such that `L₀ ≫ g` is equivalent to `nerveMap ι ≫ L` is a categorical equivalence. -/
+theorem isCategoricalEquivalence_of_natTrans [Quasicategory X₀] [Quasicategory X]
+    (hL₀ : IsLocalization L₀ {e | W₀ e.hom}) (hL : IsLocalization L {e | W e.hom})
+    {ι : D₀ ⥤ D} {Q : D ⥤ D₀} (hQ : W ≤ W₀.inverseImage Q) (η : ι ⋙ Q ⟶ 𝟭 D₀)
+    (hη : ∀ a, W₀ (η.app a)) (ε : Q ⋙ ι ⟶ 𝟭 D) (hε : ∀ b, W (ε.app b)) (g : X₀ ⟶ X)
+    (α : Edge ((ihomObj₀Equiv _ _).symm (L₀ ≫ g)) ((ihomObj₀Equiv _ _).symm (nerveMap ι ≫ L)))
+    (hα : α.IsEquivalence) :
+    QCat.IsCategoricalEquivalence (X := ⟨X₀, inferInstance⟩) (Y := ⟨X, inferInstance⟩)
+      (ObjectProperty.homMk g) := by
+  -- The functor `Q` induces a map `h` in the other direction, with `L ≫ h` equivalent to
+  -- `nerveMap Q ≫ L₀`.
+  obtain ⟨h, β, hβ⟩ :=
+    hL.exists_factorization_up_to_equivalence _ (hL₀.isEquivalence_map_nerveMap_comp Q hQ)
+  obtain ⟨β', hβ'⟩ := exists_isEquivalence_nerveMap_comp_comp η
+    (fun a ↦ hL₀.isEquivalence_edgeMk_map (hη a)) β hβ
+  obtain ⟨α', hα'⟩ := exists_isEquivalence_nerveMap_comp_comp ε
+    (fun b ↦ hL.isEquivalence_edgeMk_map (hε b)) α hα
+  -- Restriction along `L₀` and along `L` identifies `g ≫ h` and `h ≫ g` with the identities.
+  obtain ⟨e₁, he₁⟩ := HomotopyCategory.nonempty_iso_mk_iff.1
+    (nonempty_iso_comp_id_of_isEquivalence hL₀ α hα β' hβ')
+  obtain ⟨e₂, he₂⟩ := HomotopyCategory.nonempty_iso_mk_iff.1
+    (nonempty_iso_comp_id_of_isEquivalence hL β hβ α' hα')
+  exact QCat.isCategoricalEquivalence_of_isEquivalence_comp (ObjectProperty.homMk h) he₁ he₂
+
+/-- Functors `ι` and `Q` as in `SSet.IsLocalization.isCategoricalEquivalence_of_natTrans`, with
+`ι` sending `W₀` into `W`, induce a categorical equivalence `g` of the localizations such that
+`L₀ ≫ g` is equivalent to `nerveMap ι ≫ L`. -/
+theorem exists_isCategoricalEquivalence_of_natTrans [Quasicategory X₀] [Quasicategory X]
+    (hL₀ : IsLocalization L₀ {e | W₀ e.hom}) (hL : IsLocalization L {e | W e.hom})
+    {ι : D₀ ⥤ D} {Q : D ⥤ D₀} (hι : W₀ ≤ W.inverseImage ι) (hQ : W ≤ W₀.inverseImage Q)
+    (η : ι ⋙ Q ⟶ 𝟭 D₀) (hη : ∀ a, W₀ (η.app a)) (ε : Q ⋙ ι ⟶ 𝟭 D) (hε : ∀ b, W (ε.app b)) :
+    ∃ g : X₀ ⟶ X,
+      QCat.IsCategoricalEquivalence (X := ⟨X₀, inferInstance⟩) (Y := ⟨X, inferInstance⟩)
+        (ObjectProperty.homMk g) ∧
+      ∃ α : Edge ((ihomObj₀Equiv _ _).symm (L₀ ≫ g)) ((ihomObj₀Equiv _ _).symm (nerveMap ι ≫ L)),
+        α.IsEquivalence := by
+  obtain ⟨g, α, hα⟩ :=
+    hL₀.exists_factorization_up_to_equivalence _ (hL.isEquivalence_map_nerveMap_comp ι hι)
+  exact ⟨g, isCategoricalEquivalence_of_natTrans hL₀ hL hQ η hη ε hε g α hα, α, hα⟩
+
+section Resolution
+
+variable {ι : D₀ ⥤ D} [ι.Full] [ι.Faithful] {Q : D ⥤ D₀}
+
+/-- **The localization of a full subcategory with a resolution functor.** Let `ι : D₀ ⥤ D` be fully
+faithful and let `Q : D ⥤ D₀` send `W` into the maps that `ι` sends to `W`, with a natural
+transformation `ε : Q ⋙ ι ⟶ 𝟭 D` whose components are in `W`. Let `L₀` be a localization of the
+nerve of `D₀` at the maps that `ι` sends to `W`, and `L` a localization of the nerve of `D` at `W`,
+with quasicategory targets. Then every map `g` between the targets such that `L₀ ≫ g` is equivalent
+to `nerveMap ι ≫ L` is a categorical equivalence. -/
+theorem isCategoricalEquivalence_of_resolution [Quasicategory X₀] [Quasicategory X]
+    (hL₀ : IsLocalization L₀ {e | W.inverseImage ι e.hom}) (hL : IsLocalization L {e | W e.hom})
+    (hQ : W ≤ (W.inverseImage ι).inverseImage Q) (ε : Q ⋙ ι ⟶ 𝟭 D) (hε : ∀ b, W (ε.app b))
+    (g : X₀ ⟶ X)
+    (α : Edge ((ihomObj₀Equiv _ _).symm (L₀ ≫ g)) ((ihomObj₀Equiv _ _).symm (nerveMap ι ≫ L)))
+    (hα : α.IsEquivalence) :
+    QCat.IsCategoricalEquivalence (X := ⟨X₀, inferInstance⟩) (Y := ⟨X, inferInstance⟩)
+      (ObjectProperty.homMk g) :=
+  -- The components of `ε` at the objects of `D₀` lift along `ι` to `ι ⋙ Q ⟶ 𝟭 D₀`.
+  isCategoricalEquivalence_of_natTrans hL₀ hL hQ
+    (((Functor.FullyFaithful.ofFullyFaithful ι).whiskeringRight D₀).preimage
+      (Functor.whiskerLeft ι ε)) (fun a ↦ by simpa using hε (ι.obj a)) ε hε g α hα
+
+/-- The localization of a full subcategory with a resolution functor, as in
+`SSet.IsLocalization.isCategoricalEquivalence_of_resolution`, is equivalent to the localization of
+the category: there is a categorical equivalence `g` such that `L₀ ≫ g` is equivalent to
+`nerveMap ι ≫ L`. -/
+theorem exists_isCategoricalEquivalence_of_resolution [Quasicategory X₀] [Quasicategory X]
+    (hL₀ : IsLocalization L₀ {e | W.inverseImage ι e.hom}) (hL : IsLocalization L {e | W e.hom})
+    (hQ : W ≤ (W.inverseImage ι).inverseImage Q) (ε : Q ⋙ ι ⟶ 𝟭 D) (hε : ∀ b, W (ε.app b)) :
+    ∃ g : X₀ ⟶ X,
+      QCat.IsCategoricalEquivalence (X := ⟨X₀, inferInstance⟩) (Y := ⟨X, inferInstance⟩)
+        (ObjectProperty.homMk g) ∧
+      ∃ α : Edge ((ihomObj₀Equiv _ _).symm (L₀ ≫ g)) ((ihomObj₀Equiv _ _).symm (nerveMap ι ≫ L)),
+        α.IsEquivalence := by
+  obtain ⟨g, α, hα⟩ :=
+    hL₀.exists_factorization_up_to_equivalence _ (hL.isEquivalence_map_nerveMap_comp ι le_rfl)
+  exact ⟨g, isCategoricalEquivalence_of_resolution hL₀ hL hQ ε hε g α hα, α, hα⟩
+
+end Resolution
+
+end SSet.IsLocalization
