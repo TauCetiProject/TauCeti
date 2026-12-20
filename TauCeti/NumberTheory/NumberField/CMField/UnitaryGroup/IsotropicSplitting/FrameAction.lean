@@ -44,8 +44,6 @@ trivial; for it we write
 
 * `TauCeti.IsotropicSplitting.ActsOnFrame.mul`: if `g` acts on the frame by `a` and `h` by `b`,
   then `g h` acts on it by `a b`.
-* `TauCeti.IsotropicSplitting.adelicUnipotent_zero_smul_lVec`: `n(0, ν)` sends `x⁻¹ l w` to
-  `x⁻¹ (l w - k ½ j⁻¹ (ν + ν*) w)`.
 * `Matrix.CompleteSplitting.radicalElement_smul_kVec`,
   `Matrix.CompleteSplitting.radicalElement_smul_lVec`: the action of `n(ν)` on the two frames.
 * `Matrix.CompleteSplitting.dyadicLevi_add`: `a_{x + y} = a_x a_y`.
@@ -102,28 +100,6 @@ theorem ActsOnFrame.mul {g h : adelicUnitaryGroup E s}
   intro v
   rw [mul_smul, hh, hg]
   simp [Prod.adelicMulVec_apply, mulVec_mulVec]
-
-/-- The adelic unipotent element `n(0, ν)` moves the vector `x⁻¹ l w` of the frame `l` to
-`x⁻¹ (l w - k ½ j⁻¹ (ν + ν*) w)`, with `j` and `½` read in the infinite and in the finite
-adeles. -/
-theorem adelicUnipotent_zero_smul_lVec {j : Eˣ} (hj : star (j : E) = -j)
-    (ν : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
-    (w : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
-    D.adelicUnipotent hj 0 ν • D.lVec w =
-      D.lVec w - D.kVec (Prod.adelicMulVec
-        (⅟(2 : InfiniteAdeleRing E) • algebraMap E (InfiniteAdeleRing E) (j⁻¹ : Eˣ) • (ν.1 + ν.1ᴴ),
-          ⅟(2 : 𝔸ᶠ[E]) • algebraMap E 𝔸ᶠ[E] (j⁻¹ : Eˣ) • (ν.2 + ν.2ᴴ)) w) := by
-  rw [adelicUnitaryGroup.smul_eq_mulVec]
-  simp only [kVec_apply, lVec_apply, Prod.adelicMulVec_apply]
-  have h₁ := D.infiniteSplitting.unipotent_mul_l
-    (Units.star_coe_map_eq_neg algebraMap_star_comm hj) 0 ν.1
-  have h₂ := D.finiteSplitting.unipotent_mul_l
-    (Units.star_coe_map_eq_neg algebraMap_star_comm hj) 0 ν.2
-  simp only [Units.coe_map_inv, MonoidHom.coe_ofClass, Matrix.mul_zero, sub_zero,
-    conjTranspose_zero, Matrix.zero_mul, add_zero] at h₁ h₂
-  refine Prod.ext ?_ ?_ <;>
-    simp only [adelicUnipotent_fst, adelicUnipotent_snd, Prod.fst_zero, Prod.snd_zero,
-      Prod.fst_sub, Prod.snd_sub, mulVec_mulVec, h₁, h₂, Matrix.sub_mulVec]
 
 end TauCeti.IsotropicSplitting
 
