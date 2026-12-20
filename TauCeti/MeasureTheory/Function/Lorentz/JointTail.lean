@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
+public import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
@@ -13,7 +13,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 /-!
 # Joint tails of finite families
 
-For finitely many measurable functions on an arbitrary measure space, finiteness of the
+For finitely many functions with a.e. measurable extended norms on an arbitrary measure space,
+finiteness of the
 integral of the largest distribution function gives a σ-finite carrier for their extended
 norms. Minkowski's inequality on that carrier bounds the spatial `L^q` norm of a tail integral
 under any probability on the finite index set by the joint tail integral. This permits
@@ -44,13 +45,12 @@ end MeasureTheory.Measure
 
 namespace TauCeti
 
-variable {ι Ω ε : Type*} [MeasurableSpace Ω] [MeasurableSpace ε] [TopologicalSpace ε]
-  [ContinuousENorm ε] [OpensMeasurableSpace ε] {μ : Measure Ω} {q : ℝ}
+variable {ι Ω ε : Type*} [MeasurableSpace Ω] [ENorm ε] {μ : Measure Ω} {q : ℝ}
 
 /-- Finiteness of the joint tail integral gives a σ-finite carrier for the extended norms of the
 coefficients. -/
 theorem sigmaFinite_restrict_iSup_eNorm_pos [Finite ι] (hq : 0 < q)
-    {g : ι → Ω → ε} (hg : ∀ i, Measurable (g i))
+    {g : ι → Ω → ε} (hg : ∀ i, AEMeasurable (fun w ↦ ‖g i w‖ₑ) μ)
     (hJ : ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) ≠ ∞) :
     SigmaFinite (μ.restrict {w | 0 < ⨆ i, ‖g i w‖ₑ}) := by
   let u : Ω → ℝ≥0∞ := fun w ↦ ⨆ i, ‖g i w‖ₑ
@@ -66,7 +66,7 @@ theorem sigmaFinite_restrict_iSup_eNorm_pos [Finite ι] (hq : 0 < q)
       fun i ↦ measure_mono fun w hw ↦ (ENNReal.ofReal_le_ofReal hs.2).trans_lt hw)
     simp [this, hq]
   refine sigmaFinite_restrict_pos_of_measure_lt_ne_top
-    (Measurable.iSup fun i ↦ (hg i).eNorm).aemeasurable fun n ↦ ?_
+    (AEMeasurable.iSup hg) fun n ↦ ?_
   have hc : ((n : ℝ≥0∞) + 1)⁻¹ = ENNReal.ofReal ((n : ℝ) + 1)⁻¹ := by
     rw [ENNReal.ofReal_inv_of_pos (by positivity)]
     norm_cast
@@ -82,27 +82,40 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
-variable {ι Ω ε : Type*} [MeasurableSpace Ω] [MeasurableSpace ε] [TopologicalSpace ε]
-  [ContinuousENorm ε] [OpensMeasurableSpace ε] {μ : Measure Ω} {q : ℝ}
+variable {ι Ω ε : Type*} [MeasurableSpace Ω] [ENorm ε] {μ : Measure Ω} {q : ℝ}
 
 /-- **Minkowski's inequality in the level variable**, for an arbitrary spatial measure.
-For a probability `ρ` on the index set and measurable coefficient functions `gᵢ`,
-the `L^q` norm of
+For a probability `ρ` on the index set and coefficient functions `gᵢ` with a.e. measurable
+extended norms, the `L^q` norm of
 `w ↦ ∫₀^∞ ρ {i | |gᵢ(w)| > t} ^ (1 / q) dt` is at most `∫₀^∞ maxᵢ μ {|gᵢ| > t} ^ (1 / q) dt`. -/
 theorem eLpNorm_setLIntegral_measure_le [Finite ι]
     [MeasurableSpace ι] [MeasurableSingletonClass ι] (ρ : Measure ι) [IsProbabilityMeasure ρ]
-    (hq : 1 ≤ q) {g : ι → Ω → ε} (hg : ∀ i, Measurable (g i)) :
+    (hq : 1 ≤ q) {g : ι → Ω → ε} (hg : ∀ i, AEMeasurable (fun w ↦ ‖g i w‖ₑ) μ) :
     eLpNorm (fun w ↦ ∫⁻ t in Ioi (0 : ℝ), ρ {i | ENNReal.ofReal t < ‖g i w‖ₑ} ^ (1 / q))
         (.ofReal q) μ ≤
       ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) := by
   classical
-  by_cases hJ : ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖g i w‖ₑ}) ^ (1 / q) = ∞
+  -- All expressions depend only on the extended norms; choose measurable representatives here.
+  let v : ι → Ω → ℝ≥0∞ := fun i ↦ (hg i).mk (fun w ↦ ‖g i w‖ₑ)
+  have hv (i : ι) : Measurable (v i) := (hg i).measurable_mk
+  have hgv : ∀ᵐ w ∂μ, ∀ i, ‖g i w‖ₑ = v i w := ae_all_iff.2 fun i ↦ (hg i).ae_eq_mk
+  have htail (t : ℝ) (i : ι) :
+      μ {w | ENNReal.ofReal t < ‖g i w‖ₑ} = μ {w | ENNReal.ofReal t < v i w} :=
+    measure_congr (hgv.mono fun w hw ↦ (congrArg (fun a ↦ ENNReal.ofReal t < a) (hw i)).to_iff)
+  have hnorm : (fun w ↦ ∫⁻ t in Ioi (0 : ℝ), ρ {i | ENNReal.ofReal t < ‖g i w‖ₑ} ^ (1 / q)) =ᵐ[μ]
+      fun w ↦ ∫⁻ t in Ioi (0 : ℝ), ρ {i | ENNReal.ofReal t < v i w} ^ (1 / q) :=
+    hgv.mono fun w hw ↦ by simp only [hw]
+  rw [eLpNorm_congr_ae hnorm]
+  simp only [htail]
+  by_cases hJ : ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < v i w}) ^ (1 / q) = ∞
   · rw [hJ]; exact le_top
   have hq0 : 0 < q := zero_lt_one.trans_le hq
-  let u : Ω → ℝ≥0∞ := fun w ↦ ⨆ i, ‖g i w‖ₑ
-  have := TauCeti.sigmaFinite_restrict_iSup_eNorm_pos hq0 hg hJ
-  let F : ℝ × Ω → ℝ≥0∞ := fun p ↦ ρ {i | ENNReal.ofReal p.1 < ‖g i p.2‖ₑ} ^ (1 / q)
-  have hF : Measurable F := (ρ.measurable_measure_setOf_lt hg).pow_const _
+  let u : Ω → ℝ≥0∞ := fun w ↦ ⨆ i, v i w
+  have := TauCeti.sigmaFinite_restrict_iSup_eNorm_pos hq0
+    (fun i ↦ (hv i).eNorm.aemeasurable) (by simpa only [eNorm_eq_self] using hJ)
+  let F : ℝ × Ω → ℝ≥0∞ := fun p ↦ ρ {i | ENNReal.ofReal p.1 < v i p.2} ^ (1 / q)
+  have hF : Measurable F := by
+    simpa only [eNorm_eq_self] using (ρ.measurable_measure_setOf_lt hv).pow_const (1 / q)
   have hlevm : Measurable fun t ↦ eLpNorm (fun w ↦ F (t, w)) (.ofReal q) μ := by
     refine Antitone.measurable fun t s hts ↦
       eLpNorm_mono_eNorm (hF.of_uncurry_left (f := fun t w ↦ F (t, w))).aestronglyMeasurable
@@ -112,8 +125,8 @@ theorem eLpNorm_setLIntegral_measure_le [Finite ι]
   have hsupp : Function.support F ⊆ univ ×ˢ {w | 0 < u w} := by
     refine fun ⟨t, w⟩ hw ↦ ⟨mem_univ _, ?_⟩
     by_contra h0
-    have hzero (i : ι) : ‖g i w‖ₑ = 0 :=
-      le_antisymm ((le_iSup (fun j ↦ ‖g j w‖ₑ) i).trans (not_lt.1 h0)) zero_le
+    have hzero (i : ι) : v i w = 0 :=
+      le_antisymm ((le_iSup (fun j ↦ v j w) i).trans (not_lt.1 h0)) zero_le
     simp [F, hzero, hq0] at hw
   have hswap := TauCeti.eLpNorm_eLpNorm_swap_le_of_support_subset
     (μ := volume.restrict (Ioi (0 : ℝ))) (ν := μ) (p := 1) (q := .ofReal q)
@@ -128,7 +141,7 @@ theorem eLpNorm_setLIntegral_measure_le [Finite ι]
     simp [F]
   · rw [eNorm_eq_self]
     simpa only [F, Set.mem_ofPred_eq] using eLpNorm_measure_setOf_mem_rpow_le_iSup (μ := μ) ρ hq0
-      (s := fun i ↦ {w | ENNReal.ofReal t < ‖g i w‖ₑ})
-      (fun i ↦ measurableSet_lt measurable_const (hg i).eNorm)
+      (s := fun i ↦ {w | ENNReal.ofReal t < v i w})
+      (fun i ↦ measurableSet_lt measurable_const (hv i))
 
 end MeasureTheory.Measure

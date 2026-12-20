@@ -17,6 +17,11 @@ The measure on the Bochner variable is arbitrary: the finite sum version of Tone
 no σ-finiteness assumption. Consequently an almost everywhere comparison between the finite
 section norms gives the same comparison between the norms of the Lᵖ classes.
 
+For a probability on the finite index set, the iterated norm is bounded by the largest
+coordinate norm (`MeasureTheory.Measure.eLpNorm_eLpNorm_le_iSup`). Applied to indicators, this
+bounds the norm of the root of the membership probability of a finite measurable set family
+(`MeasureTheory.Measure.eLpNorm_measure_setOf_mem_rpow_le_iSup`).
+
 This is useful for lifting finite vector-valued operator inequalities to Bochner spaces at
 the matching exponent.
 
@@ -103,3 +108,60 @@ theorem eLpNorm_sum_norm_le {β : Type*} (s : Finset β) {f : β → α → E}
     (Finset.sum_congr rfl fun i hi ↦ eLpNorm_norm (f i) (hf i hi))
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- For a probability measure on a finite index type with measurable singletons, the `L^p` norm
+in `w` of the `ℓ^p(ρ)` norms of `(fᵢ(w))ᵢ` is at most the largest `L^p` norm of the `fᵢ`,
+for any finite exponent, including zero. -/
+theorem eLpNorm_eLpNorm_le_iSup {ι Ω ε : Type*} [Finite ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [MeasurableSpace Ω] [TopologicalSpace ε] [ContinuousENorm ε]
+    {μ : Measure Ω} (ρ : Measure ι) [IsProbabilityMeasure ρ] {p : ℝ≥0∞} (hp : p ≠ ∞) {f : ι → Ω → ε}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+    eLpNorm (fun w ↦ eLpNorm (fun i ↦ f i w) p ρ) p μ ≤
+      ⨆ i, eLpNorm (f i) p μ := by
+  by_cases hp0 : p = 0
+  · subst p
+    have hzero (w : Ω) : eLpNorm (fun i ↦ f i w) 0 ρ = 0 :=
+      eLpNorm_exponent_zero .of_discrete
+    simp only [hzero, eLpNorm_exponent_zero aestronglyMeasurable_const]
+    exact bot_le
+  have hmeas := (TauCeti.aemeasurable_eLpNorm_finite hf hp0 hp (ρ := ρ)).aestronglyMeasurable
+  refine eLpNorm_le_of_lintegral_rpow_le hp0 hp hmeas ?_
+  simp only [eNorm_eq_self]
+  rw [TauCeti.lintegral_eLpNorm_finite_rpow hf hp0 hp,
+    ← lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp .of_discrete]
+  exact lintegral_le_const (.of_forall fun i ↦ ENNReal.rpow_le_rpow
+    (by simpa only [eNorm_eq_self] using le_iSup (fun j ↦ eLpNorm (f j) p μ) i)
+    ENNReal.toReal_nonneg)
+
+/-- The `L^r` norm of the `r`-th root of the probability of membership in a finite measurable
+set family is bounded by the `r`-th root of its largest spatial measure. -/
+theorem eLpNorm_measure_setOf_mem_rpow_le_iSup {ι Ω : Type*} [Finite ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [MeasurableSpace Ω] {μ : Measure Ω}
+    (ρ : Measure ι) [IsProbabilityMeasure ρ] {r : ℝ} (hr : 0 < r)
+    {s : ι → Set Ω} (hs : ∀ i, MeasurableSet (s i)) :
+    eLpNorm (fun w ↦ ρ {i | w ∈ s i} ^ (1 / r)) (.ofReal r) μ ≤
+      (⨆ i, μ (s i)) ^ (1 / r) := by
+  classical
+  have hr0 : ENNReal.ofReal r ≠ 0 := by positivity
+  have hnorm (w : Ω) :
+      eLpNorm (fun i ↦ (s i).indicator (fun _ ↦ (1 : ℝ≥0∞)) w) (.ofReal r) ρ =
+        ρ {i | w ∈ s i} ^ (1 / r) := by
+    have heq : (fun i ↦ (s i).indicator (fun _ ↦ (1 : ℝ≥0∞)) w) =
+        {i | w ∈ s i}.indicator (fun _ ↦ (1 : ℝ≥0∞)) := by
+      ext i
+      simp only [Set.indicator_apply, Set.mem_ofPred_eq]
+    rw [heq, eLpNorm_indicator_const (Set.toFinite _).measurableSet.nullMeasurableSet
+      hr0 ENNReal.ofReal_ne_top]
+    simp only [eNorm_eq_self, one_mul, ENNReal.toReal_ofReal hr.le]
+  have hcoord (i : ι) : eLpNorm ((s i).indicator (fun _ ↦ (1 : ℝ≥0∞))) (.ofReal r) μ =
+      μ (s i) ^ (1 / r) := by
+    rw [eLpNorm_indicator_const (hs i).nullMeasurableSet hr0 ENNReal.ofReal_ne_top]
+    simp only [eNorm_eq_self, one_mul, ENNReal.toReal_ofReal hr.le]
+  have h := eLpNorm_eLpNorm_le_iSup (μ := μ) (p := .ofReal r) ρ ENNReal.ofReal_ne_top
+    (f := fun i ↦ (s i).indicator (fun _ ↦ (1 : ℝ≥0∞)))
+    (fun i ↦ (measurable_const.indicator (hs i)).aestronglyMeasurable)
+  simpa only [hnorm, hcoord, ENNReal.iSup_rpow_of_pos (by positivity : 0 < 1 / r)] using h
+
+end MeasureTheory.Measure

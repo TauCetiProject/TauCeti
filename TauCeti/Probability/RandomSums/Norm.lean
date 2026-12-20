@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 /-!
 # Moments of finite sums with a common coefficient law
@@ -18,7 +20,9 @@ independent coefficients of law `ν`. The product model makes sense for arbitrar
 including laws without finite moments. It provides the random norm used in type and
 cotype tests. A finite scalar moment makes every finite-vector test finite
 (`MeasureTheory.MemLp.lawNorm_ne_top`), and a tuple supported at one coordinate has the scalar
-moment times the norm of its vector (`MeasureTheory.Measure.lawNorm_single`).
+moment times the norm of its vector (`MeasureTheory.Measure.lawNorm_single`). For a σ-finite
+coefficient law, a.e. strongly measurable scalar coefficients give an a.e. strongly measurable
+random norm (`MeasureTheory.Measure.aestronglyMeasurable_lawNorm_smul`).
 
 The definition and its basic API adapt an earlier formalization by Emiel Lorist in Tau Ceti pull
 request 61691.
@@ -108,6 +112,17 @@ theorem _root_.MeasureTheory.MemLp.lawNorm_ne_top [IsProbabilityMeasure ν]
   (hν.sum_smul_pi x).eLpNorm_ne_top
 
 variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
+
+/-- The random norm of a finite sum with a.e. strongly measurable scalar coefficients is a.e.
+strongly measurable in the spatial variable. -/
+theorem aestronglyMeasurable_lawNorm_smul [SigmaFinite ν]
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {f : ι → Ω → 𝕜}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (x : ι → E) :
+    AEStronglyMeasurable (fun w ↦ lawNorm ν s (fun i ↦ f i w • x i)) μ := by
+  simpa only [lawNorm_def, Pi.smul_apply', smul_comm _ (f _ _)] using
+    (TauCeti.aestronglyMeasurable_sum_smul_prod f (fun i (z : ι → 𝕜) ↦ z i • x i) hf
+      (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable.smul_const (x i))).eLpNorm_prod_right
+      (p := s) (ν := Measure.pi fun _ : ι ↦ ν)
 
 /-- A tuple supported at one coordinate has random norm equal to the scalar moment
 times the norm of its vector. -/
