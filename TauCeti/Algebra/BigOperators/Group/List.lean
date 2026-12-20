@@ -659,7 +659,7 @@ theorem foldr_ofFn_mul_map (σ : M →* M) {n : ℕ} (x : Fin n → M) :
 
 /-- For a monoid endomorphism `σ` and a tuple `x : Fin n → M`, there are elements `T k` with
 `T 0` the ordered product of the `σ^[i] (x i)`, `T j = x j * σ (T (j + 1))` for each `j < n`, and
-`T n = 1`. The `T k` are the right folds of the tail of `x` from the index `k` on. -/
+`T n = 1`. -/
 theorem exists_ofFn_tail_mul_map (σ : M →* M) {n : ℕ} (x : Fin n → M) :
     ∃ T : ℕ → M, T 0 = (List.ofFn fun i : Fin n ↦ (⇑σ)^[(i : ℕ)] (x i)).prod ∧
       (∀ j : Fin n, T j = x j * σ (T ((j : ℕ) + 1))) ∧ T n = 1 := by
