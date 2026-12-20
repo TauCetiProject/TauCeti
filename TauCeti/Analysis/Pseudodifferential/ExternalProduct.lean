@@ -133,6 +133,8 @@ In finite dimensions, positivity relative to the invertible `A` implies invertib
   `TauCeti.ConicCutoff.norm_apply_sub_one_smul_le`: where a small-cone cutoff `χ(u² / (d ε²))` is
   not `1`, `u ≤ |ε| √d`, so cutting off changes `A` with `‖A‖ ≤ C u ^ m` by at most
   `C (|ε| √d) ^ m`.
+* `TauCeti.ConicCutoff.apply_div_eq_one_of_rpow_le`: if `b ^ k ≤ D a ^ k` and `ε` is small in
+  terms of `D`, then `χ(a² / (ε² (a² + b²))) = 1`.
 * `TauCeti.HomogeneousSymbol.conicCutoffFst`, `TauCeti.HomogeneousSymbol.conicCutoffSnd`: a
   homogeneous symbol on one factor, cut off near the axis where it may be singular, as a homogeneous
   symbol on the product.
@@ -288,6 +290,29 @@ theorem norm_apply_sub_one_smul_le {G : Type*} [SeminormedAddCommGroup G] [Norme
         rw [one_mul]
         gcongr
         exact χ.le_abs_mul_sqrt_of_apply_ne_one hε hu hd hud h1
+
+/-- **A conic cutoff is `1` on a cone given by a power bound.** If `b ^ k ≤ D a ^ k` for some
+`k > 0`, with `a > 0`, and `|ε| (1 + D ^ (1 / k)) ≤ 1`, then `a² / (ε² (a² + b²))` is at least
+`1 / 2`, so `χ` is `1` there. -/
+theorem apply_div_eq_one_of_rpow_le {k D a b ε : ℝ} (hk : 0 < k) (hD : 0 ≤ D) (ha : 0 < a)
+    (hb : 0 ≤ b) (hab : b ^ k ≤ D * a ^ k) (hε : ε ≠ 0) (hεD : |ε| ≤ (1 + D ^ k⁻¹)⁻¹) :
+    χ (a ^ 2 / (ε ^ 2 * (a ^ 2 + b ^ 2))) = 1 := by
+  set L := D ^ k⁻¹
+  have hL : 0 ≤ L := Real.rpow_nonneg hD _
+  -- `b ≤ L a`, taking `k`-th roots.
+  have hbL : b ≤ L * a := by
+    have h : (L * a) ^ k = D * a ^ k := by
+      rw [Real.mul_rpow hL ha.le, Real.rpow_inv_rpow hD hk.ne']
+    exact (Real.rpow_le_rpow_iff hb (by positivity) hk).1 (h ▸ hab)
+  -- `ε² (1 + L)² ≤ 1`.
+  have hε1 : |ε| * (1 + L) ≤ 1 := (le_div_iff₀ (by positivity)).1 (by rwa [one_div])
+  have hε2 : ε ^ 2 * (1 + L) ^ 2 ≤ 1 := by
+    rw [← sq_abs ε, ← mul_pow]
+    exact pow_le_one₀ (by positivity) hε1
+  apply χ.apply_eq_one_of_one_div_two_le
+  rw [le_div_iff₀ (by positivity)]
+  have hb2 : b ^ 2 ≤ (L * a) ^ 2 := pow_le_pow_left₀ hb hbL 2
+  nlinarith [sq_nonneg ε, sq_nonneg a, mul_nonneg hL (sq_nonneg a)]
 
 /-- `t ↦ smoothTransition (4 t - 1)` is a conic cutoff. -/
 def ofSmoothTransition : ConicCutoff where

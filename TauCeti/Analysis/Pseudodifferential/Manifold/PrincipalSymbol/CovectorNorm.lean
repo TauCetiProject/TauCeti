@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Cotangent
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
@@ -45,14 +44,6 @@ for the inverse Gram matrix `gⁱʲ` of the frame
 the chart domain (`Riemannian.Tensor.contMDiffOn_chartInvGramMatrix_entry`): in the chart, `|ξ| ^ 2`
 is a quadratic form in `η` with coefficients smooth in `y`.
 
-Over a compact subset `K` of the source of a chart `e`, such weights are comparable with the
-lengths of chart frequencies: a smooth positively homogeneous function `q` of degree `k` satisfies
-`q(x, ξ) ≤ C ‖ξₑ‖ ^ k` for the frequency `ξₑ` dual to `ξ ∘ (de_x)⁻¹`
-(`TauCeti.exists_pos_forall_le_mul_norm_rpow`), and if `q` is positive at nonzero covectors and
-`k ≠ 0`, then also `‖ξₑ‖ ^ k ≤ C q(x, ξ)` (`TauCeti.exists_pos_forall_norm_rpow_le_mul`). This is
-how conditions on chart frequencies, such as those of the conic cutoffs of product-chart
-approximations, are read as conditions on the weights.
-
 ## Main results
 
 * `TauCeti.norm_sq_mem_homogeneousCotangentSymbols`: `|ξ| ^ 2` is a smooth positively homogeneous
@@ -61,9 +52,6 @@ approximations, are read as conditions on the weights.
   `r ≠ 0`.
 * `TauCeti.norm_sq_pos_of_ne_zero`, `TauCeti.ofReal_norm_rpow_pos_of_ne_zero`: both are positive
   at nonzero covectors.
-* `TauCeti.exists_pos_forall_le_mul_norm_rpow`, `TauCeti.exists_pos_forall_norm_rpow_le_mul`:
-  homogeneous weights and the lengths of chart frequencies bound each other over compact subsets
-  of a chart source.
 
 ## References
 
@@ -128,107 +116,6 @@ theorem ofReal_norm_rpow_pos_of_ne_zero (r : ℝ) :
     ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       0 < ((‖ξ‖ ^ r : ℝ) : ℂ) :=
   fun _ ξ hξ ↦ Complex.zero_lt_real.2 (Real.rpow_pos_of_pos ((norm_pos_iff (a := ξ)).2 hξ) r)
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
-/-- **Homogeneous functions are bounded by the lengths of chart frequencies on compact sets.**
-Let `q` be a real smooth positively homogeneous function of degree `k` on the cotangent bundle.
-For a chart `e` of the maximal atlas and a compact subset `K` of its source there is `C > 0` such
-that `q(x, ξ) ≤ C ‖ξₑ‖ ^ k` at every `x ∈ K` and every covector `ξ ∈ T*ₓM`, where `ξₑ` is the
-frequency dual to `ξ ∘ (de_x)⁻¹`. -/
-theorem exists_pos_forall_le_mul_norm_rpow {k : ℝ}
-    {q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
-    (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M k)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {K : Set M}
-    (hK : IsCompact K) (hKe : K ⊆ e.source) :
-    ∃ C, 0 < C ∧ ∀ x ∈ K, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
-      q x ξ ≤ C * ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-        (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)‖ ^ k := by
-  have he₁ := IsManifold.maximalAtlas_subset_of_le (show (1 : ℕ∞ω) ≤ ∞ by simp) he
-  -- The chart reading `g` of `q` is bounded on the compact set `e(K) × S¹`.
-  set S := (e '' K) ×ˢ Metric.sphere (0 : CoordinateSpace n) 1
-  have hS : IsCompact S :=
-    (hK.image_of_continuousOn (e.continuousOn.mono hKe)).prod (isCompact_sphere _ _)
-  have hSsub : S ⊆ e.target ×ˢ {η | η ≠ 0} := by
-    rintro ⟨y, η⟩ ⟨⟨x, hx, rfl⟩, hη⟩
-    exact ⟨e.map_source (hKe hx), ne_zero_of_mem_unit_sphere ⟨η, hη⟩⟩
-  set g : CoordinateSpace n × CoordinateSpace n → ℝ := fun z ↦
-    q (e.symm z.1) ((innerSL ℝ z.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm z.1)))
-  have hg : ContinuousOn g S :=
-    (Complex.continuous_re.comp_continuousOn
-      (((mem_homogeneousCotangentSymbols_iff.1 hq).2.2 e he).continuousOn.mono hSsub)).congr
-      fun z _ ↦ by simp [g, chartCotangentSymbol_apply]
-  obtain ⟨B, hB⟩ := hS.exists_bound_of_continuousOn hg
-  refine ⟨|B| + 1, by positivity, fun x hx ξ ↦ ?_⟩
-  set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)
-  have hξ : (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x) = ξ :=
-    innerSL_toDual_symm_comp_inverse_mvfderiv he₁ (hKe hx) ξ
-  rcases eq_or_ne η 0 with hη | hη
-  · -- At the zero covector `q` vanishes.
-    have hq0 : q x ξ = 0 := by
-      rw [← hξ, hη, map_zero, ContinuousLinearMap.zero_comp]
-      exact_mod_cast (mem_homogeneousCotangentSymbols_iff.1 hq).1 x
-    rw [hq0]
-    positivity
-  -- Otherwise `q(x, ξ) = ‖η‖ ^ k g(e x, η / ‖η‖)` by homogeneity.
-  have hηpos : 0 < ‖η‖ := norm_pos_iff.2 hη
-  have hz : (e x, ‖η‖⁻¹ • η) ∈ S :=
-    ⟨mem_image_of_mem e hx, by simp [norm_smul, hηpos.ne']⟩
-  have hqg : q x ξ = ‖η‖ ^ k * g (e x, ‖η‖⁻¹ • η) := by
-    rw [← apply_smul_of_mem_homogeneousCotangentSymbols hq _ _ hηpos]
-    simp only [map_smul, ContinuousLinearMap.smul_comp, smul_smul, mul_inv_cancel₀ hηpos.ne',
-      one_smul]
-    rw [e.left_inv (hKe hx), hξ]
-  have hgB : g (e x, ‖η‖⁻¹ • η) ≤ |B| + 1 :=
-    (le_abs_self _).trans ((Real.norm_eq_abs _ ▸ hB _ hz).trans (by linarith [le_abs_self B]))
-  rw [hqg, mul_comm (|B| + 1)]
-  exact mul_le_mul_of_nonneg_left hgB (Real.rpow_nonneg hηpos.le k)
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
-/-- **The lengths of chart frequencies are bounded by positive homogeneous functions on compact
-sets.** Let `q` be a real smooth positively homogeneous function of degree `k ≠ 0` on the cotangent
-bundle, positive at nonzero covectors, such as the squared length `|ξ| ^ 2` of covectors for a
-Riemannian metric (`TauCeti.norm_sq_mem_homogeneousCotangentSymbols`). For a chart `e` of the
-maximal atlas and a compact subset `K` of its source there is `C > 0` such that
-`‖ξₑ‖ ^ k ≤ C q(x, ξ)` at every `x ∈ K` and every covector `ξ ∈ T*ₓM`, where `ξₑ` is the
-frequency dual to `ξ ∘ (de_x)⁻¹`. Together with `TauCeti.exists_pos_forall_le_mul_norm_rpow`,
-`q(x, ξ)` and `‖ξₑ‖ ^ k` are comparable over `K`. -/
-theorem exists_pos_forall_norm_rpow_le_mul {k : ℝ} (hk : k ≠ 0)
-    {q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
-    (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M k)
-    (hqpos : ∀ x ξ, ξ ≠ 0 → 0 < q x ξ) {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {K : Set M}
-    (hK : IsCompact K) (hKe : K ⊆ e.source) :
-    ∃ C, 0 < C ∧ ∀ x ∈ K, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
-      ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-          (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)‖ ^ k ≤ C * q x ξ := by
-  have he₁ := IsManifold.maximalAtlas_subset_of_le (show (1 : ℕ∞ω) ≤ ∞ by simp) he
-  -- Bound the inverse `q⁻¹`, homogeneous of degree `-k`, from above.
-  have hqinv : (fun x ξ ↦ ((q x ξ)⁻¹ : ℝ) : (x : M) →
-      (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ) ∈
-        homogeneousCotangentSymbols n M (-k) := by
-    simpa only [Complex.ofReal_inv] using inv_mem_homogeneousCotangentSymbols hq
-      fun x ξ hξ ↦ Complex.ofReal_ne_zero.2 (hqpos x ξ hξ).ne'
-  obtain ⟨C, hC0, hC⟩ := exists_pos_forall_le_mul_norm_rpow hqinv he hK hKe
-  refine ⟨C, hC0, fun x hx ξ ↦ ?_⟩
-  set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)
-  rcases eq_or_ne ξ 0 with rfl | hξ
-  · -- At the zero covector both sides vanish.
-    have hq0 : q x 0 = 0 := by exact_mod_cast (mem_homogeneousCotangentSymbols_iff.1 hq).1 x
-    simp [η, hq0, Real.zero_rpow hk]
-  have hηpos : 0 < ‖η‖ :=
-    norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero he₁ (hKe hx) hξ)
-  have hqx := hqpos x ξ hξ
-  have h := hC x hx ξ
-  rw [Real.rpow_neg hηpos.le, inv_le_iff_one_le_mul₀ hqx] at h
-  have hk' : 0 < ‖η‖ ^ k := Real.rpow_pos_of_pos hηpos k
-  rw [← mul_le_mul_iff_of_pos_right (inv_pos.2 hk'), mul_inv_cancel₀ hk'.ne']
-  calc 1 ≤ C * (‖η‖ ^ k)⁻¹ * q x ξ := h
-    _ = C * q x ξ * (‖η‖ ^ k)⁻¹ := by ring
 
 variable [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
   (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
