@@ -287,12 +287,12 @@ variable (p : ℕ) {G H K : Type u} [Group G] [TopologicalSpace G] [IsTopologica
 /-- The contravariant map on cohomology with trivial `ZMod p` coefficients. -/
 noncomputable def cohomFpMap (φ : H →ₜ* G) (n : ℕ) :
     cohomFp p G n ⟶ cohomFp p H n :=
-  ContinuousCohomology.map φ (eqToHom (res_trivialFp_hom p φ.toMonoidHom)) n
+  ContinuousCohomology.resMap φ (eqToHom (res_trivialFp_hom p φ.toMonoidHom)) n
 
 /-- The cohomology map is the general map with identity transport on trivial coefficients. -/
 theorem cohomFpMap_def (φ : H →ₜ* G) (n : ℕ) :
     cohomFpMap p φ n =
-      ContinuousCohomology.map φ (eqToHom (res_trivialFp_hom p φ.toMonoidHom)) n :=
+      ContinuousCohomology.resMap φ (eqToHom (res_trivialFp_hom p φ.toMonoidHom)) n :=
   (rfl)
 
 section Inflation
@@ -345,7 +345,7 @@ theorem coeffMap_trivialFpQuotientToInvariantsIso_hom_comp_infl (n : ℕ) :
       cohomFpMap p (Subgroup.quotientMkContinuousMonoidHom N) n := by
   rw [TauCeti.ContinuousCohomology.coeffMap_def,
     TauCeti.ContinuousCohomology.infl_def, cohomFpMap_def]
-  refine (_root_.ContinuousCohomology.map_comp
+  refine (_root_.ContinuousCohomology.resMap_comp
     (X := trivialFp p (G ⧸ N))
     (Y := TopRep.quotientToInvariants (trivialFp p G) N) (Z := trivialFp p G)
     (ContinuousMonoidHom.id (G ⧸ N)) (Subgroup.quotientMkContinuousMonoidHom N)
@@ -370,16 +370,16 @@ theorem cohomFpMap_subgroupSubtype (S : Subgroup G) (n : ℕ) :
       𝟙 (cohomFp p S n) := eqToHom_refl _ _
   calc
     cohomFpMap p (ContinuousMonoidHom.subgroupSubtype S) n =
-        _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype S)
+        _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype S)
           (𝟙 (trivialFp p S)) n := by
       rw [cohomFpMap_def, hmap]
-    _ = _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype S)
+    _ = _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype S)
           (𝟙 (TopRep.res (S.subtype : S →* G) (trivialFp p G))) n ≫
           𝟙 (cohomFp p S n) := by
       -- The monoid hom of `subgroupSubtype` is definitionally `S.subtype`.
-      change _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype S)
+      change _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype S)
           (𝟙 _) n =
-        _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype S)
+        _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype S)
           (𝟙 _) n ≫ 𝟙 _
       simp
     _ = trivialFpResMap p G S n := by
@@ -391,14 +391,14 @@ theorem cohomFpMap_id (n : ℕ) :
     cohomFpMap p (ContinuousMonoidHom.id G) n = 𝟙 _ := by
   have h : (eqToHom (res_trivialFp_hom p (ContinuousMonoidHom.id G).toMonoidHom)) =
       𝟙 (trivialFp p G) := eqToHom_refl _ _
-  simpa only [cohomFpMap, h] using (ContinuousCohomology.map_id (trivialFp p G) n)
+  simpa only [cohomFpMap, h] using (ContinuousCohomology.resMap_id (trivialFp p G) n)
 
 /-- Cohomology maps with trivial coefficients compose contravariantly. -/
 @[simp]
 theorem cohomFpMap_comp (φ : H →ₜ* G) (ψ : K →ₜ* H) (n : ℕ) :
     cohomFpMap p (φ.comp ψ) n = cohomFpMap p φ n ≫ cohomFpMap p ψ n := by
   unfold cohomFpMap
-  rw [← ContinuousCohomology.map_comp]
+  rw [← ContinuousCohomology.resMap_comp]
   exact ContinuousCohomology.map_congr rfl
     (heq_of_eq (res_trivialFp_hom_comp p φ.toMonoidHom ψ.toMonoidHom).symm) n
 

@@ -345,7 +345,7 @@ omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)] [I.Boundaryless]
   [I'.Boundaryless] [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)] in
 /-- A section of the complex normal bundle that is differentiable at `x` is differentiable at `x`
 as a section of the real normal bundle. -/
-private theorem mdifferentiableAt_section_fiberEquiv (h2 : 2 ≤ n)
+theorem mdifferentiableAt_section_fiberEquiv (h2 : 2 ≤ n)
     (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ E)
     (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
       (f.isImmersion.tangentRange x hn))

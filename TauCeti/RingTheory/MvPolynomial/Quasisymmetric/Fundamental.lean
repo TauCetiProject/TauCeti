@@ -37,6 +37,8 @@ expansion inverts by inclusion–exclusion on the sets of partial sums
 `M_α = ∑_β (-1)^(ℓ(β) - ℓ(α)) F_β` over the `β` refining `α`
 (`TauCeti.monomialQuasisymmetric_eq_sum_fundamentalQuasisymmetric`). Like `M_α`, `F_α` vanishes
 when `α` has more parts than the alphabet has letters, and `F_α = 1` for the composition of `0`.
+Reversing the order of the alphabet turns `F_α` into `F_(αʳ)` for the reversed composition `αʳ`
+(`TauCeti.rename_fundamentalQuasisymmetric_of_strictAnti`).
 For the composition `(n)` the word condition is empty, so that `F_(n)` is the complete homogeneous
 symmetric polynomial `h_n`, and for the composition `(1, …, 1)` it asks the word to be strictly
 increasing, so that `F_(1, …, 1)` is the elementary symmetric polynomial `e_n`.
@@ -64,6 +66,8 @@ standard tableaux and the fundamental theorem of `P`-partitions are stated.
   `TauCeti.isHomogeneous_fundamentalQuasisymmetric`,
   `TauCeti.killCompl_fundamentalQuasisymmetric` and
   `TauCeti.aeval_snoc_zero_fundamentalQuasisymmetric`.
+* `TauCeti.rename_fundamentalQuasisymmetric_of_strictAnti`: reversing the order of the alphabet
+  turns `F_α` into `F_(αʳ)`.
 * `TauCeti.fundamentalQuasisymmetric_eq_zero_of_card_lt` and
   `TauCeti.fundamentalQuasisymmetric_zero`: `F_α` vanishes when `α` has more parts than there are
   letters, and the composition of `0` gives `1`.
@@ -108,20 +112,11 @@ theorem fundamentalQuasisymmetric_eq_sum_prod_X (α : Composition n) :
       ∑ f with Monotone f ∧
           ∀ i k : Fin n, (k : ℕ) = i + 1 → k.castSucc ∈ α.boundaries → f i < f k,
         ∏ i, X (f i) := by
-  -- Group the words by their ascent compositions, which are exactly the compositions refining `α`.
+  -- The ascent compositions of these words are exactly the compositions refining `α`.
   rw [fundamentalQuasisymmetric_eq_sum_monomialQuasisymmetric,
-    ← sum_fiberwise_of_maps_to (g := ascentComposition)
-      (t := univ.filter fun β : Composition n => α.boundaries ⊆ β.boundaries)
-      fun f hf => mem_filter.mpr ⟨mem_univ _,
-        boundaries_subset_boundaries_ascentComposition_iff.mpr (mem_filter.mp hf).2.2⟩]
-  refine sum_congr rfl fun β hβ => ?_
-  rw [monomialQuasisymmetric_eq_sum_prod_X, filter_filter]
-  refine sum_congr (filter_congr fun f _ => ?_) fun _ _ => rfl
-  constructor
-  · rintro ⟨hf, rfl⟩
-    exact ⟨⟨hf, boundaries_subset_boundaries_ascentComposition_iff.mp (mem_filter.mp hβ).2⟩, rfl⟩
-  · rintro ⟨⟨hf, -⟩, h⟩
-    exact ⟨hf, h⟩
+    sum_monomialQuasisymmetric_eq_sum_prod_X]
+  exact sum_congr (filter_congr fun f _ =>
+    and_congr_right fun _ => boundaries_subset_boundaries_ascentComposition_iff) fun _ _ => rfl
 
 open Classical in
 /-- **`F` indexed by a descent set**: for a set `D` of zero-indexed descent positions, the
@@ -192,6 +187,17 @@ theorem map_fundamentalQuasisymmetric {S : Type*} [CommSemiring S] (f : R →+* 
     map f (fundamentalQuasisymmetric σ R α) = fundamentalQuasisymmetric σ S α := by
   simp only [fundamentalQuasisymmetric_eq_sum_monomialQuasisymmetric, map_sum,
     map_monomialQuasisymmetric]
+
+/-- **Reversing the alphabet reverses `F_α`**: for a strictly antitone surjection `f : σ → τ` of
+finite linearly ordered alphabets, such as `Fin.rev`, renaming `x_a` to `x_(f a)` turns `F_α` over
+`σ` into `F_(αʳ)` over `τ`, for the reversed composition `αʳ`. -/
+theorem rename_fundamentalQuasisymmetric_of_strictAnti {τ : Type*} [Fintype τ] [LinearOrder τ]
+    {f : σ → τ} (hf : StrictAnti f) (hf' : Function.Surjective f) (α : Composition n) :
+    rename f (fundamentalQuasisymmetric σ R α) = fundamentalQuasisymmetric τ R α.reverse := by
+  simp only [fundamentalQuasisymmetric_eq_sum_monomialQuasisymmetric, map_sum,
+    rename_monomialQuasisymmetric_of_strictAnti hf hf']
+  -- The compositions refining `αʳ` are the reverses of those refining `α`.
+  exact sum_equiv Composition.reverse_involutive.toPerm (by simp) (by simp)
 
 /-! ### The compositions `(1, …, 1)` and `(n)` -/
 

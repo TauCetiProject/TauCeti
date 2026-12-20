@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Topology.UnitInterval
+import Mathlib.Analysis.Matrix.Order
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -19,6 +22,10 @@ forms.  This is how positive semidefiniteness passes from a pointwise identity t
 moments, such as the connection matrices of a homomorphism density.  If moreover the family is
 positive definite on a set of positive measure, the entrywise integral is positive definite.
 
+A basic example is the Gram matrix `[∫ φᵢ conj φⱼ dμ]` of square-integrable functions. For a
+finite orthonormal family, the Gram matrices `[∫_B φᵢ conj φⱼ dμ]` over a set `B` and over its
+complement add up to the identity, so the eigenvalues of the former lie in `[0, 1]`.
+
 ## Main results
 
 * `TauCeti.sum_sum_mul_integral_nonneg` — nonnegativity of a finite matrix pairing passes to
@@ -29,6 +36,13 @@ positive definite on a set of positive measure, the entrywise integral is positi
   matrices over an `RCLike` field with integrable entries is positive semidefinite.
 * `TauCeti.posDef_integral` — if the family is moreover positive definite on a set of nonzero
   measure, the entrywise integral is positive definite.
+* `TauCeti.isHermitian_integral_mul_star`, `TauCeti.posSemidef_integral_mul_star` — the matrix of
+  pairwise integrals `∫ φᵢ conj φⱼ` is Hermitian, and positive semidefinite for square-integrable
+  functions.
+* `TauCeti.one_sub_setIntegral_mul_star` — for an orthonormal family, the Gram matrices over a
+  set and over its complement add up to the identity.
+* `TauCeti.eigenvalues_setIntegral_mul_star_mem_unitInterval` — for a finite orthonormal family,
+  the eigenvalues of the Gram matrix over a set lie in `[0, 1]`.
 
 ## References
 
@@ -46,7 +60,7 @@ public section
 namespace TauCeti
 
 open Matrix MeasureTheory
-open scoped ComplexOrder
+open scoped ComplexOrder unitInterval
 
 /-- **Nonnegativity of a matrix pairing passes to integrals.** For a finite matrix `R` over an
 `RCLike` field and integrable functions `f a b`, if `∑ a b, R a b * f a b x` is nonnegative (a
@@ -165,5 +179,60 @@ theorem posDef_integral {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Measure 
     (hint : ∀ i j, Integrable (fun x => M x i j) μ) (hpos : μ {x | (M x).PosDef} ≠ 0) :
     (Matrix.of fun i j => ∫ x, M x i j ∂μ).PosDef :=
   (integral_positivity hM hint).2 hpos
+
+section GramMatrix
+
+variable {ι E 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace E] {μ : Measure E} {φ : ι → E → 𝕜}
+
+/-- The matrix of pairwise integrals `∫ φᵢ conj φⱼ dμ` is Hermitian. No integrability is
+needed, since the integral commutes with conjugation also when it vanishes by convention. -/
+theorem isHermitian_integral_mul_star (μ : Measure E) (φ : ι → E → 𝕜) :
+    (of fun i j ↦ ∫ x, φ i x * star (φ j x) ∂μ).IsHermitian := by
+  ext i j
+  simp only [conjTranspose_apply, of_apply]
+  rw [RCLike.star_def, ← integral_conj]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
+  simp [mul_comm]
+
+/-- The matrix of pairwise integrals `∫ φᵢ conj φⱼ dμ` of square-integrable functions is positive
+semidefinite, as the entrywise integral of the rank-one matrices `φ(x) φ(x)*`. -/
+theorem posSemidef_integral_mul_star (hφ : ∀ i, MemLp (φ i) 2 μ) :
+    (of fun i j ↦ ∫ x, φ i x * star (φ j x) ∂μ).PosSemidef :=
+  posSemidef_integral (M := fun x ↦ vecMulVec (fun i ↦ φ i x) (star fun i ↦ φ i x))
+    (Filter.Eventually.of_forall fun _ ↦ posSemidef_vecMulVec_self_star _)
+    fun i j ↦ (hφ i).integrable_mul (hφ j).star
+
+variable [DecidableEq ι]
+
+/-- For an orthonormal family, the Gram matrices `[∫_B φᵢ conj φⱼ dμ]` over a set `B` and over its
+complement add up to the identity. -/
+theorem one_sub_setIntegral_mul_star (hφ : ∀ i, MemLp (φ i) 2 μ)
+    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
+    {B : Set E} (hB : NullMeasurableSet B μ) :
+    1 - (of fun i j ↦ ∫ x in B, φ i x * star (φ j x) ∂μ) =
+      of fun i j ↦ ∫ x in Bᶜ, φ i x * star (φ j x) ∂μ := by
+  ext i j
+  have hint : Integrable (fun x ↦ φ i x * star (φ j x)) μ := (hφ i).integrable_mul (hφ j).star
+  rw [Matrix.sub_apply, Matrix.one_apply, of_apply, of_apply, ← horth,
+    ← integral_add_compl₀ hB hint, add_sub_cancel_left]
+
+variable [Fintype ι]
+
+open scoped MatrixOrder in
+/-- For a finite orthonormal family, the eigenvalues of the Gram matrix `[∫_B φᵢ conj φⱼ dμ]` over
+a set `B` lie in `[0, 1]`. -/
+theorem eigenvalues_setIntegral_mul_star_mem_unitInterval (hφ : ∀ i, MemLp (φ i) 2 μ)
+    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
+    {B : Set E} (hB : NullMeasurableSet B μ) (k : ι) :
+    (isHermitian_integral_mul_star (μ.restrict B) φ).eigenvalues k ∈ I := by
+  set hG := isHermitian_integral_mul_star (μ.restrict B) φ
+  refine ⟨(posSemidef_integral_mul_star fun i ↦ (hφ i).restrict B).eigenvalues_nonneg k, ?_⟩
+  -- `G_B ≤ 1` in the Loewner order, since `1 - G_B` is the Gram matrix over `Bᶜ`
+  have hle : of (fun i j ↦ ∫ x in B, φ i x * star (φ j x) ∂μ) ≤ 1 := by
+    rw [le_iff, one_sub_setIntegral_mul_star hφ horth hB]
+    exact posSemidef_integral_mul_star fun i ↦ (hφ i).restrict Bᶜ
+  exact (CFC.le_one_iff _ hG.isSelfAdjoint).1 hle _ (hG.eigenvalues_mem_spectrum_real k)
+
+end GramMatrix
 
 end TauCeti

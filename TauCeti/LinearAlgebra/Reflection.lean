@@ -56,6 +56,16 @@ public section
 
 universe u v
 
+/-- The reflection `y ↦ y - f y • x` is involutive when `f x = 2`.
+This extends `Module.involutive_preReflection` to possibly noncommutative semirings. -/
+theorem LinearMap.involutive_id_sub_smulRight {R M : Type*} [Semiring R]
+    [AddCommGroup M] [Module R M]
+    {f : M →ₗ[R] R} {x : M} (h : f x = 2) :
+    Function.Involutive (LinearMap.id - f.smulRight x : M →ₗ[R] M) := by
+  intro y
+  simp only [LinearMap.sub_apply, LinearMap.id_apply, map_sub]
+  simp [h, two_smul]
+
 namespace Module
 
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]

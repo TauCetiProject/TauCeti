@@ -9,8 +9,10 @@ public import Mathlib.Order.Sum.Order
 public import Mathlib.LinearAlgebra.Basis.Prod
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basis
+public import TauCeti.Data.Finsupp.Sum
 public import TauCeti.Data.Multiset.Sort
 
 /-!
@@ -59,23 +61,6 @@ private theorem adaptedBasis_inr (j : ιB) :
     Basis.map_apply, Basis.prod_apply, LinearMap.coe_inr, Sum.elim_inr]
   rw [Submodule.coe_prodEquivOfIsCompl', ZeroMemClass.coe_zero, zero_add]
 
-/-- Exponent vectors over the ordered sum, split into their two halves. -/
-private noncomputable def sumExponentEquiv : ((ιA →₀ ℕ) × (ιB →₀ ℕ)) ≃ (ιA ⊕ₗ ιB →₀ ℕ) :=
-  Finsupp.sumFinsuppEquivProdFinsupp.symm.trans (Finsupp.domCongr toLex).toEquiv
-
-private theorem sumExponentEquiv_apply (α : ιA →₀ ℕ) (β : ιB →₀ ℕ) :
-    sumExponentEquiv (α, β) = α.mapDomain Sum.inlₗ + β.mapDomain Sum.inrₗ := by
-  ext x
-  obtain ⟨i | j, rfl⟩ := toLex.surjective x
-  · simp only [sumExponentEquiv, Equiv.trans_apply, FunLike.coe_add, Pi.add_apply]
-    simp [Finsupp.mapDomain_of_notMem_range,
-      Finsupp.mapDomain_apply_of_injective (f := Sum.inlₗ (β := ιB))
-        (toLex.injective.comp Sum.inl_injective) α i]
-  · simp only [sumExponentEquiv, Equiv.trans_apply, FunLike.coe_add, Pi.add_apply]
-    simp [Finsupp.mapDomain_of_notMem_range,
-      Finsupp.mapDomain_apply_of_injective (f := Sum.inrₗ (α := ιA))
-        (toLex.injective.comp Sum.inr_injective) β j]
-
 end Adapted
 
 end TauCeti.UniversalEnvelopingAlgebra
@@ -103,7 +88,7 @@ variable (B : LieSubalgebra R L) {A : Submodule R L} (hA : IsCompl A (B : Submod
 Its values are the products described by `relativePBWBasis_apply`. -/
 noncomputable def relativePBWBasis :
     Basis ((ιA →₀ ℕ) × (ιB →₀ ℕ)) R U :=
-  (adaptedBasis B hA bA bB).pbwBasis.reindex sumExponentEquiv.symm
+  (adaptedBasis B hA bA bB).pbwBasis.reindex Finsupp.sumLexFinsuppEquivProdFinsupp
 
 /-- A relative PBW basis vector is an ordered complement monomial times a subalgebra monomial. -/
 theorem relativePBWBasis_apply
@@ -112,17 +97,17 @@ theorem relativePBWBasis_apply
       pbwMonomial R L (fun i ↦ (bA i : L)) (α.toMultiset.sort (· ≤ ·)) *
         UniversalEnvelopingAlgebra.map R B.incl (bB.pbwBasis β) := by
   -- The exponent vector of `(α, β)` is the sum of the two halves, pushed into `ιA ⊕ₗ ιB`.
-  have hexp : (sumExponentEquiv (α, β)).toMultiset =
+  have hexp : (Finsupp.sumLexFinsuppEquivProdFinsupp.symm (α, β)).toMultiset =
       α.toMultiset.map Sum.inlₗ + β.toMultiset.map Sum.inrₗ := by
-    rw [sumExponentEquiv_apply, Finsupp.toMultiset_add, Finsupp.toMultiset_map,
-      Finsupp.toMultiset_map]
+    simp only [Finsupp.sumLexFinsuppEquivProdFinsupp_symm_apply, Finsupp.toMultiset_add,
+      Finsupp.toMultiset_map, Function.comp_def]
   -- Every complement index precedes every index of `B`, so the sorted list splits in two.
   have hle : ∀ a ∈ α.toMultiset.map Sum.inlₗ, ∀ b ∈ β.toMultiset.map (Sum.inrₗ (α := ιA)),
       a ≤ b := by
     simp only [Multiset.mem_map]
     rintro _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩
     exact Sum.Lex.inl_le_inr i j
-  have hsort : (sumExponentEquiv (α, β)).toMultiset.sort (· ≤ ·) =
+  have hsort : (Finsupp.sumLexFinsuppEquivProdFinsupp.symm (α, β)).toMultiset.sort (· ≤ ·) =
       (α.toMultiset.sort (· ≤ ·)).map Sum.inlₗ ++ (β.toMultiset.sort (· ≤ ·)).map Sum.inrₗ := by
     rw [hexp, Multiset.sort_add _ hle,
       Multiset.map_sort Sum.inlₗ α.toMultiset (fun a b : ιA ↦ a ≤ b)
@@ -130,7 +115,7 @@ theorem relativePBWBasis_apply
       Multiset.map_sort Sum.inrₗ β.toMultiset (fun a b : ιB ↦ a ≤ b)
         (fun a b : ιA ⊕ₗ ιB ↦ a ≤ b) (fun _ _ _ _ ↦ Sum.Lex.inr_le_inr_iff.symm)]
   -- The monomial of the concatenation is the product of the two monomials.
-  rw [relativePBWBasis, Basis.reindex_apply, Equiv.symm_symm, Basis.pbwBasis_apply,
+  rw [relativePBWBasis, Basis.reindex_apply, Basis.pbwBasis_apply,
     Basis.pbwBasis_apply, map_pbwMonomial, hsort, pbwMonomial_append]
   simp only [pbwMonomial_def, List.map_map, Function.comp_def, adaptedBasis_inl, adaptedBasis_inr,
     LieSubalgebra.coe_incl]
@@ -141,12 +126,9 @@ of total degree at most `k`. -/
 theorem mem_pbwFiltration_iff_relativePBWBasis_repr {k : ℕ} {a : U} :
     a ∈ pbwFiltration R L k ↔
       ∀ p ∈ ((relativePBWBasis B hA bA bB).repr a).support, p.1.degree + p.2.degree ≤ k := by
-  have hdeg (p : (ιA →₀ ℕ) × (ιB →₀ ℕ)) :
-      (sumExponentEquiv p).degree = p.1.degree + p.2.degree := by
-    rw [sumExponentEquiv_apply, map_add, Finsupp.degree_mapDomain, Finsupp.degree_mapDomain]
   rw [(adaptedBasis B hA bA bB).mem_pbwFiltration_iff_pbwBasis_repr,
-    ← sumExponentEquiv.forall_congr_right]
-  simp [relativePBWBasis, hdeg]
+    ← Finsupp.sumLexFinsuppEquivProdFinsupp.symm.forall_congr_right]
+  simp [relativePBWBasis]
 
 end Adapted
 
@@ -217,6 +199,16 @@ theorem mulEquiv_symm_mul (h : IsCompl (A : Submodule R L) (B : Submodule R L))
         (UniversalEnvelopingAlgebra.map R A.incl a * UniversalEnvelopingAlgebra.map R B.incl b) =
       a ⊗ₜ b := by
   rw [← mulEquiv_tmul A B h, LinearEquiv.symm_apply_apply]
+
+/-- The relative PBW decomposition in terms of Mathlib's `IsTensorProduct`: when two free Lie
+subalgebras complement each other as modules, the ambient enveloping algebra is the tensor product
+of their enveloping algebras through multiplication. -/
+theorem isTensorProduct_mul (h : IsCompl (A : Submodule R L) (B : Submodule R L))
+    [Module.Free R A] [Module.Free R B] :
+    IsTensorProduct ((LinearMap.mul R U).compl₁₂
+      (UniversalEnvelopingAlgebra.map R A.incl).toLinearMap
+      (UniversalEnvelopingAlgebra.map R B.incl).toLinearMap) :=
+  .of_equiv (mulEquiv A B h) fun a b ↦ by simp
 
 end Subalgebras
 

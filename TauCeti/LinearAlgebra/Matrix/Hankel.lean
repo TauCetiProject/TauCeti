@@ -234,7 +234,7 @@ theorem rank_trajectoryHankel [CommRing R] [IsDomain R] {M L K : ℕ}
     have hminor : H.submatrix (Fin.castLE hL) (Fin.castLE hK) = hankelMatrix h M := by
       ext i k
       simp only [submatrix_apply, H, Matrix.of_apply, Fin.val_castLE, hankelMatrix_apply]
-    have hsub := rank_submatrix_le H (Fin.castLE hL) (Fin.castLE hK)
+    have hsub := rank_submatrix_le_of_finite_width H (Fin.castLE hL) (Fin.castLE hK)
     simpa only [hminor, rank_of_det_ne_zero hdet, Fintype.card_fin] using hsub
 
 end ExponentialSums
