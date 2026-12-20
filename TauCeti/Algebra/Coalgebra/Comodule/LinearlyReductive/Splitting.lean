@@ -35,10 +35,7 @@ variable {k : Type su} [CommRing k] {D : Type sw} [AddCommMonoid D] [Module k D]
 theorem isSplitMono_of_isCompletelyReducible {M N : ComoduleCat.{su, sw, sy} k D}
     (hM : Comodule.IsCompletelyReducible k D M) (i : N ⟶ M) [Mono i] : IsSplitMono i := by
   let : AddCommGroup D := Module.addCommMonoidToAddCommGroup k
-  have hi := (ModuleCat.mono_iff_injective _).mp ((forget₂ _ (ModuleCat.{sy} k)).map_mono i)
-  -- Expose the underlying linear map for forget₂_moduleCat_map.
-  change Function.Injective ((forget₂ _ (ModuleCat k)).map i).hom at hi
-  rw [forget₂_moduleCat_map] at hi
+  have hi := (TauCeti.cokernelSequence_shortExact i).comoduleCat_injective_f
   obtain ⟨P, hP⟩ := Comodule.isCompletelyReducible_iff_forall_exists_hom.mp hM
     (Comodule.Hom.range (ComoduleCat.hom k D i))
   let r : M ⟶ N := ofHom (R := k) (C := D)

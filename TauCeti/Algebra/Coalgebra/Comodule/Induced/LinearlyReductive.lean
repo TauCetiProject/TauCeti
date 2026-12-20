@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Injective
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Splitting
+public import TauCeti.RingTheory.Flat.Semisimple
 
 /-!
 # Induction from a linearly reductive group is exact
@@ -53,10 +54,7 @@ open TauCeti TauCeti.ComoduleCat TauCeti.Comodule.Cohomology
 
 namespace CoalgHom
 
-local instance flatOverField {k : Type u} [Field k] {C : Type v} [AddCommMonoid C] [Module k C] :
-    Module.Flat k C := by
-  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
-  exact Module.Flat.of_projective
+attribute [local instance] Module.Flat.of_isSemisimpleRing
 
 section Induced
 

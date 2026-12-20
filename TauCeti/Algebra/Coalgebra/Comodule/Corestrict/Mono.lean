@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Corestriction preserves monomorphisms
@@ -28,14 +29,9 @@ variable {R : Type a} [CommRing R] {C : Type b} [AddCommMonoid C] [Module R C]
 /-- Corestriction along a coalgebra map from a flat coalgebra preserves monomorphisms. -/
 instance (f : C →ₗc[R] D) : (corestrict.{a, b, c, d} f).PreservesMonomorphisms where
   preserves g _ := by
-    apply (forget₂ _ (ModuleCat.{d} R)).mono_of_mono_map
-    have hg := (ModuleCat.mono_iff_injective _).mp ((forget₂ _ (ModuleCat.{d} R)).map_mono g)
-    rw [ModuleCat.mono_iff_injective]
-    -- Expose the underlying linear map for forget₂_moduleCat_map.
-    change Function.Injective ((forget₂ _ (ModuleCat R)).map ((corestrict f).map g)).hom
-    rw [forget₂_moduleCat_map, corestrict_map_toLinearMap]
-    -- Expose the underlying linear map for forget₂_moduleCat_map.
-    change Function.Injective ((forget₂ _ (ModuleCat R)).map g).hom at hg
-    rwa [forget₂_moduleCat_map] at hg
+    apply ConcreteCategory.mono_of_injective
+    intro x y h
+    exact (TauCeti.cokernelSequence_shortExact g).comoduleCat_injective_f
+      ((corestrict_map_apply f g x).symm.trans (h.trans (corestrict_map_apply f g y)))
 
 end TauCeti.ComoduleCat
