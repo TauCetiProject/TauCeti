@@ -70,9 +70,10 @@ map of pullbacks induces a morphism of the spectral objects
 coefficients `g : M ⟶ M'` induces a morphism of spectral sequences
 (`TopCat.Hom.arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap`), which on the first page
 is the product, over the cells of `ΓB`, of the changes of values on the cohomology of the fibres
-(`TopCat.arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi_hom_coefficient_naturality`),
-and which is an isomorphism on every page if `g` induces isomorphisms on the cohomology of every
-fibre (`TauCeti.TopCat.isIso_arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap_hom_f`).
+(`arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi_hom_coefficient_naturality`, in the
+`TauCeti.TopCat` namespace), and which is an isomorphism on every page if `g` induces isomorphisms
+on the cohomology of every fibre
+(`TauCeti.TopCat.isIso_arbitraryBaseSerreCohomologySpectralSequenceCoefficientMap_hom_f`).
 
 ## References
 
