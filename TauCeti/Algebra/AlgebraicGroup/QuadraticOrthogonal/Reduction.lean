@@ -144,13 +144,13 @@ theorem reducedPointsMulEquiv_symm_reducedPointsHom [IsReduced A]
 variable {k n q A} [CharP k 2]
 
 /-- In characteristic two the determinant on the reduction of the orthogonal group of a
-discriminant-nondegenerate form is trivial. The value algebra need not be reduced: the
-identity already holds at the universal point. -/
+discriminant-nondegenerate form is trivial. The value algebra need not be reduced. -/
 @[simp]
 theorem det_reducedPointsHom (hq : IsDiscrNondegenerate q)
     (p : HopfAlgebra.points (R := k) (H := reducedCoordinateHopfAlgebra k n q)
       (CommAlgCat.of k A)) :
     Matrix.GeneralLinearGroup.det (reducedPointsHom k n q A p : GL (Fin n) A) = 1 := by
+  -- Prove the identity at the universal point, then specialize it to `p`.
   let H := reducedCoordinateHopfAlgebra k n q
   let u : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k H) := toConv (AlgHom.id k H)
   have hu : Matrix.GeneralLinearGroup.det (reducedPointsHom k n q H u : GL (Fin n) H) = 1 := by
@@ -182,13 +182,13 @@ theorem reducedPoint_fin_one_eq_one {q : QuadraticForm k (Fin 1 → k)}
   simpa only [OneMemClass.coe_one] using h
 
 /-- In characteristic two, for a discriminant-nondegenerate form of odd rank, `O(q)` and its
-reduction have the same `A`-points exactly when `A` is reduced. A square-zero `x` supplies the
-scalar isometry `1 + x`, whose determinant must be one if it comes from the reduction. -/
+reduction have the same `A`-points exactly when `A` is reduced. -/
 theorem reducedPointsHom_surjective_iff (hn : Odd n) (hq : IsDiscrNondegenerate q) :
     Function.Surjective (reducedPointsHom k n q A) ↔ IsReduced A := by
   constructor
   · intro h
     refine (isReduced_iff_pow_one_lt 2 one_lt_two).mpr fun x hx ↦ ?_
+    -- The scalar isometry `1 + x` lifts by surjectivity, so its determinant must be one.
     have htwo : (2 : A) = 0 := by
       simpa only [map_ofNat, map_zero] using
         congrArg (algebraMap k A) (CharTwo.two_eq_zero (R := k))
