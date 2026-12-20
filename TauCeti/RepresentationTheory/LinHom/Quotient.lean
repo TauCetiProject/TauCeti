@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.RankOneTwist
 public import Mathlib.LinearAlgebra.Quotient.Basic
-import TauCeti.Algebra.Module.LinearMap.UnitSMul
 
 /-!
 # Inverse rank-one twists and generator relations
@@ -40,16 +39,13 @@ the range of the character-weighted difference. -/
 theorem map_range_linHom_sub_one :
     (LinearMap.range (linHom ρ σ g - 1)).map e.rankOneHomEquiv.symm.toLinearMap =
       LinearMap.range (σ g - rankOneCharacter ρ e g • 1) := by
-  let E : (V →ₗ[R] M) ≃ₗ[R] M := e.rankOneHomEquiv.symm
-  have h : E.toLinearMap.comp (linHom ρ σ g - 1) =
-      (rankOneCharacter ρ e g⁻¹ • (σ g - rankOneCharacter ρ e g • 1)).comp E.toLinearMap := by
+  have h : (linHomEquivCharTwist ρ σ e).toLinearEquiv.toLinearMap =
+      (e.rankOneHomEquiv.symm : (V →ₗ[R] M) ≃ₗ[R] M).toLinearMap := by
     ext f
-    simp only [E, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.rankOneHomEquiv_symm_apply, LinearMap.sub_apply, one_apply_eq_self,
-      linHom_apply_apply_symm_one, LinearMap.smul_apply, smul_sub, smul_smul, ← map_mul,
-      inv_mul_cancel, map_one, one_smul]
-  rw [← LinearMap.range_comp, h, LinearEquiv.range_comp,
-    LinearMap.range_smul_of_isUnit _ (isUnit_rankOneCharacter ρ e g⁻¹)]
+    simp
+  rw [← h]
+  simpa only [range_charTwist_sub_one, MonoidHom.inv_apply, inv_inv,
+    MonoidHom.coe_toHomUnits] using (linHomEquivCharTwist ρ σ e).map_range_sub_one g
 
 end
 
@@ -62,8 +58,10 @@ turning the character-weighted relation into the ordinary one. -/
 def linHomQuotientEquiv :
     ((V →ₗ[R] M) ⧸ LinearMap.range (linHom ρ σ g - 1)) ≃ₗ[R]
       (V →ₗ[R] M ⧸ LinearMap.range (σ g - rankOneCharacter ρ e g • 1)) :=
-  (Submodule.Quotient.equiv _ _ e.rankOneHomEquiv.symm
-    (map_range_linHom_sub_one ρ σ e g)).trans e.rankOneHomEquiv
+  ((linHomEquivCharTwist ρ σ e).quotientRangeSubOne g).trans
+    (((charTwistQuotientEquiv (rankOneCharacter ρ e).toHomUnits⁻¹ σ g).trans
+      (Submodule.quotEquivOfEq _ (LinearMap.range (σ g - rankOneCharacter ρ e g • 1))
+        (by rw [MonoidHom.inv_apply, inv_inv]; rfl))).trans e.rankOneHomEquiv)
 
 /-- On representatives the comparison is postcomposition with the quotient map. -/
 @[simp]
@@ -71,7 +69,9 @@ theorem linHomQuotientEquiv_apply_mk (f : V →ₗ[R] M) :
     linHomQuotientEquiv ρ σ e g (Submodule.Quotient.mk f) =
       (LinearMap.range (σ g - rankOneCharacter ρ e g • 1)).mkQ.comp f := by
   rw [e.linearMap_ext_iff]
-  simp [linHomQuotientEquiv, Submodule.Quotient.equiv_apply]
+  simp only [linHomQuotientEquiv, LinearEquiv.trans_apply, Equiv.quotientRangeSubOne_apply_mk,
+    charTwistQuotientEquiv_apply_mk, Submodule.quotEquivOfEq_mk]
+  simp
 
 /-- Any lift of a quotient-valued map gives the same inverse image. -/
 @[simp]
