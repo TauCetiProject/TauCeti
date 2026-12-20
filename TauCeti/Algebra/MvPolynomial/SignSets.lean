@@ -72,15 +72,15 @@ theorem zeroSet_def (f : MvPolynomial σ R) : zeroSet f = {x | eval x f = 0} :=
 theorem zeroSet_eq_preimage (f : MvPolynomial σ R) : zeroSet f = (fun x => eval x f) ⁻¹' {0} :=
   (rfl)
 
-@[simp]
+@[simp, grind =]
 theorem mem_posSet [LT R] {f : MvPolynomial σ R} {x : σ → R} : x ∈ posSet f ↔ 0 < eval x f :=
   Iff.rfl
 
-@[simp]
+@[simp, grind =]
 theorem mem_negSet [LT R] {f : MvPolynomial σ R} {x : σ → R} : x ∈ negSet f ↔ eval x f < 0 :=
   Iff.rfl
 
-@[simp]
+@[simp, grind =]
 theorem mem_zeroSet {f : MvPolynomial σ R} {x : σ → R} : x ∈ zeroSet f ↔ eval x f = 0 :=
   Iff.rfl
 
