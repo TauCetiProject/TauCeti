@@ -101,10 +101,10 @@ theorem shiftedLieSubmodule_toSubmodule :
 instance shiftedGrading_gradedBracket :
     SetLike.GradedBracket (M := d.shiftedLieSubmodule ℒ ℳ p)
       ℒ (shiftedGrading ℳ d.monoid p) where
-  bracket_mem _ _ _ _ hx ha := by
+  bracket_mem n m _ _ hx ha := by
     rw [mem_shiftedGrading, LieSubmodule.coe_bracket]
-    simpa only [vadd_eq_add, add_left_comm, add_assoc] using
-      SetLike.GradedBracket.bracket_mem hx ((mem_shiftedGrading ℳ d.monoid p).mp ha)
+    rw [vadd_eq_add, add_left_comm p n m]
+    exact SetLike.GradedBracket.bracket_mem hx ((mem_shiftedGrading ℳ d.monoid p).mp ha)
 
 end Monoid
 
@@ -123,7 +123,7 @@ abbrev shiftedLieFiltration : ℕ → Submodule R (d.shiftedLieSubmodule ℒ ℳ
   d.shiftedFiltration ℳ p
 
 /-- Include a smaller translated support as a Lie module map between shifted Lie submodules. -/
-abbrev shiftedSupportLieInclusion (q : Γ) (hpq : p - q ∈ d.monoid) :
+def shiftedSupportLieInclusion (q : Γ) (hpq : p - q ∈ d.monoid) :
     d.shiftedLieSubmodule ℒ ℳ p →ₗ⁅R,L⁆ d.shiftedLieSubmodule ℒ ℳ q :=
   LieSubmodule.inclusion (shiftedSubmodule_le_of_sub_mem ℳ d.monoid p q hpq)
 
@@ -133,6 +133,16 @@ theorem coe_shiftedSupportLieInclusion (q : Γ) (hpq : p - q ∈ d.monoid)
     (y : d.shiftedLieSubmodule ℒ ℳ p) :
     (d.shiftedSupportLieInclusion ℒ ℳ p q hpq y : M) = y :=
   (rfl)
+
+/-- Forgetting the Lie action recovers the shifted support inclusion. -/
+@[simp]
+theorem shiftedSupportLieInclusion_toLinearMap (q : Γ) (hpq : p - q ∈ d.monoid) :
+    (d.shiftedSupportLieInclusion ℒ ℳ p q hpq).toLinearMap =
+      shiftedSupportInclusion ℳ d.monoid p q hpq := by
+  apply LinearMap.ext
+  intro x
+  exact Subtype.ext ((d.coe_shiftedSupportLieInclusion ℒ ℳ p q hpq x).trans
+    (coe_shiftedSupportInclusion ℳ d.monoid p q hpq x).symm)
 
 end Group
 
@@ -180,19 +190,20 @@ theorem mapQ_shiftedSupportLieInclusion_quotientLieAction [LieModule R L M]
     (q : Γ) (hpq : p - q ∈ d.monoid) (k : ℕ) (x : L)
     (y : d.shiftedLieSubmodule ℒ ℳ p ⧸ d.shiftedLieFiltration ℒ ℳ p (k + 1)) :
     (d.shiftedLieFiltration ℒ ℳ p (k + 1)).mapQ (d.shiftedLieFiltration ℒ ℳ q (k + 1))
-        (d.shiftedSupportLieInclusion ℒ ℳ p q hpq).toLinearMap
+        (shiftedSupportInclusion ℳ d.monoid p q hpq)
         (d.shiftedFiltration_le_comap_shiftedSupportInclusion ℳ p q hpq (k + 1))
         (d.quotientLieAction ℒ (d.shiftedLieFiltration ℒ ℳ p)
           (d.shiftedFiltration_antitone ℳ p) k x y) =
       d.quotientLieAction ℒ (d.shiftedLieFiltration ℒ ℳ q)
         (d.shiftedFiltration_antitone ℳ q) k x
         ((d.shiftedLieFiltration ℒ ℳ p (k + 1)).mapQ (d.shiftedLieFiltration ℒ ℳ q (k + 1))
-          (d.shiftedSupportLieInclusion ℒ ℳ p q hpq).toLinearMap
+          (shiftedSupportInclusion ℳ d.monoid p q hpq)
           (d.shiftedFiltration_le_comap_shiftedSupportInclusion ℳ p q hpq (k + 1)) y) :=
   d.mapQ_quotientLieAction ℒ (d.shiftedLieFiltration ℒ ℳ p) (d.shiftedFiltration_antitone ℳ p)
     (d.shiftedLieFiltration ℒ ℳ q) (d.shiftedFiltration_antitone ℳ q)
-    (d.shiftedSupportLieInclusion ℒ ℳ p q hpq).toLinearMap
-    (d.shiftedSupportLieInclusion ℒ ℳ p q hpq).map_lie
+    (shiftedSupportInclusion ℳ d.monoid p q hpq)
+    (by rw [← d.shiftedSupportLieInclusion_toLinearMap ℒ ℳ p q hpq]
+        exact (d.shiftedSupportLieInclusion ℒ ℳ p q hpq).map_lie)
     (d.shiftedFiltration_le_comap_shiftedSupportInclusion ℳ p q hpq (k + 1)) x y
 
 end Filtered
