@@ -259,9 +259,7 @@ theorem fourier_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E) {β : 
     congr 2
     have hβ0 : β i ≠ 0 := fun h ↦ by simpa [h] using hβ i
     field_simp
-    ring_nf
-    rw [I_sq]
-    ring
+    linear_combination -4 * (⟪v i, ξ⟫ : ℂ) ^ 2 * I_sq
 
 /-- **Pairing an anisotropic complex Gaussian with a Schwartz function.** For an orthonormal basis
 `v`, complex rates `βᵢ` of positive real part and a Schwartz function `a`,

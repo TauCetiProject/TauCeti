@@ -174,8 +174,7 @@ private theorem cpow_mul_cexp_eq {t μ : ℝ} (ht : 0 < t) (hμ : μ ≠ 0) (y :
     have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.ne'
     push_cast
     field_simp
-    ring_nf
-    rw [I_sq]
+    linear_combination -I_sq
   have hsign : Real.sign (2 * π / (t * μ)) = if μ < 0 then -1 else 1 := by
     rcases hμ.lt_or_gt with hneg | hpos
     · simp only [hneg, ↓reduceIte]
@@ -196,9 +195,7 @@ private theorem cpow_mul_cexp_eq {t μ : ℝ} (ht : 0 < t) (hμ : μ ≠ 0) (y :
     ring
   · push_cast
     field_simp
-    ring_nf
-    rw [I_sq]
-    ring
+    linear_combination (y : ℂ) ^ 2 * I_sq
 
 /-- The undamped Fourier-side product over all eigenvalues. -/
 private theorem prod_cpow_mul_cexp_eq {n : ℕ} {t : ℝ} (ht : 0 < t) {μ : Fin n → ℝ}
@@ -211,10 +208,16 @@ private theorem prod_cpow_mul_cexp_eq {n : ℕ} {t : ℝ} (ht : 0 < t) {μ : Fin
   simp_rw [cpow_mul_cexp_eq ht (hμ _), Finset.prod_mul_distrib, ← Complex.exp_sum,
     ← ofReal_prod]
   congr 3
-  · rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-      ← Real.rpow_natCast, ← Real.rpow_mul (by positivity),
-      Real.finsetProd_rpow _ _ fun i _ ↦ abs_nonneg _, Finset.abs_prod]
-    ring_nf
+  · -- The constant factors multiply to `(2π / t)^{n/2}`, the eigenvalue factors to
+    -- `|∏ᵢ μᵢ|^{-1/2}`.
+    have hconst : ∏ _i : Fin n, (2 * π / t) ^ (1 / 2 : ℝ) = (2 * π / t) ^ ((n : ℝ) / 2) := by
+      rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.rpow_natCast,
+        ← Real.rpow_mul (by positivity)]
+      congr 1
+      ring
+    have habs : ∏ i, |μ i| ^ (-(1 / 2 : ℝ)) = |∏ i, μ i| ^ (-(1 / 2 : ℝ)) := by
+      rw [Real.finsetProd_rpow _ _ fun i _ ↦ abs_nonneg _, Finset.abs_prod]
+    rw [Finset.prod_mul_distrib, hconst, habs]
   · rw [← Finset.sum_mul, ← ofReal_sum, ← Finset.mul_sum]
     congr 3
     have hk : ({i | μ i < 0} : Set (Fin n)).ncard = (Finset.univ.filter fun i ↦ μ i < 0).card := by
@@ -296,8 +299,10 @@ theorem norm_integral_cexp_inner_mul_sub_le {Q : E ≃L[ℝ] E}
       (2 * π / t) ^ ((finrank ℝ E : ℝ) / 2) *
           |LinearMap.det ((Q : E →L[ℝ] E) : E →ₗ[ℝ] E)| ^ (-(1 / 2 : ℝ)) *
         (2 * π ^ 2 * ‖(Q.symm : E →L[ℝ] E)‖ / t) * ∫ ξ, ‖ξ‖ ^ 2 * ‖𝓕 (a : E → ℂ) ξ‖ := by
-  have hC : 0 ≤ (2 * π / t) ^ ((finrank ℝ E : ℝ) / 2) *
-      |LinearMap.det ((Q : E →L[ℝ] E) : E →ₗ[ℝ] E)| ^ (-(1 / 2 : ℝ)) := by positivity
+  set C := (2 * π / t) ^ ((finrank ℝ E : ℝ) / 2) *
+      |LinearMap.det ((Q : E →L[ℝ] E) : E →ₗ[ℝ] E)| ^ (-(1 / 2 : ℝ))
+  set e := cexp (((π / 4 * ((finrank ℝ E : ℝ) - 2 * sigNeg q)) : ℝ) * I)
+  have hC : 0 ≤ C := by positivity
   have ha : 𝓕 (a : E → ℂ) = 𝓕 a := (SchwartzMap.fourier_coe a).symm
   have hint : Integrable fun ξ ↦
       cexp (((-(2 * π ^ 2 * ⟪Q.symm ξ, ξ⟫ / t)) : ℝ) * I) * 𝓕 (a : E → ℂ) ξ := by
@@ -326,9 +331,14 @@ theorem norm_integral_cexp_inner_mul_sub_le {Q : E ≃L[ℝ] E}
         _ = 2 * π ^ 2 * ‖(Q.symm : E →L[ℝ] E)‖ / t * ‖ξ‖ ^ 2 := by ring
     rw [← sub_one_mul, norm_mul, ← mul_assoc]
     exact mul_le_mul_of_nonneg_right hu (norm_nonneg _)
-  rw [integral_cexp_inner_mul_eq hQ hq a ht, ← SchwartzMap.integral_fourier_eq a, ← ha, ← mul_sub,
-    ← integral_sub hint (by rw [ha]; exact (𝓕 a).integrable), norm_mul, norm_mul, norm_real,
-    Real.norm_of_nonneg hC, norm_exp_ofReal_mul_I, mul_one]
+  -- By the Fresnel formula and Fourier inversion at `0`, the difference is the leading
+  -- coefficient times the remainder integral bounded in `hbound`.
+  have hsub : (∫ x, cexp (((t * ⟪Q x, x⟫ / 2 : ℝ) : ℂ) * I) * a x) - (C : ℂ) * e * a 0 =
+      (C : ℂ) * e * ∫ ξ, (cexp (((-(2 * π ^ 2 * ⟪Q.symm ξ, ξ⟫ / t)) : ℝ) * I) *
+        𝓕 (a : E → ℂ) ξ - 𝓕 (a : E → ℂ) ξ) := by
+    rw [integral_cexp_inner_mul_eq hQ hq a ht, ← SchwartzMap.integral_fourier_eq a, ← ha,
+      ← mul_sub, ← integral_sub hint (by rw [ha]; exact (𝓕 a).integrable)]
+  rw [hsub, norm_mul, norm_mul, norm_real, Real.norm_of_nonneg hC, norm_exp_ofReal_mul_I, mul_one]
   exact (mul_le_mul_of_nonneg_left hbound hC).trans_eq (mul_assoc _ _ _).symm
 
 end Fresnel
