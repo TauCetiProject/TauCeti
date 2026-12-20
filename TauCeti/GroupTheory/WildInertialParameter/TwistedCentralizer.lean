@@ -10,7 +10,6 @@ public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.GroupTheory.WildInertialParameter.Basic
 
 import Mathlib.Tactic.Group
-import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Twisted centralizers of wild inertial parameters
@@ -263,39 +262,32 @@ theorem coe_twistedCentralizerMulEquiv_symm_apply_left (x : ρ.toMonoidHom.twist
 
 include hφ hρ in
 /-- If `W` has trivial centre, the centre of the twisted centralizer is the part of the centre
-of `C(ρ)` fixed by conjugation by an extension `φ`. Both subgroups are viewed in `L`, so the
-identification preserves each element of the invariant dual centre. -/
+of `C(ρ)` fixed by conjugation by an extension `φ`. Both sides are subgroups of `L`, given
+as images under the subgroup inclusions. -/
 theorem map_center_twistedCentralizer (hW : Subgroup.center W = ⊥) :
     (Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)).map
         (ρ.toMonoidHom.twistedCentralizer π).subtype =
       (Subgroup.center ↥(Subgroup.centralizer (Set.range ρ.toMonoidHom) ⊓ π.ker)).map
         (Subgroup.centralizer (Set.range ρ.toMonoidHom) ⊓ π.ker).subtype ⊓
           Subgroup.centralizer (Set.range φ) := by
-  let E := ρ.twistedCentralizerExtension
   let s := ρ.twistedCentralizerSplitting hφ hρ
+  rw [s.center_eq hW]
   ext z
   constructor
-  · rintro ⟨x, hx, rfl⟩
-    have hk := E.rightHom.center_le_ker E.rightHom_surjective hW hx
-    rw [← E.range_inl_eq_ker_rightHom] at hk
-    obtain ⟨c, rfl⟩ := hk
-    refine ⟨⟨c, Subgroup.mem_center_iff.mpr fun d ↦ E.inl_injective ?_, ?_⟩,
+  · rintro ⟨_, ⟨⟨c, hc, rfl⟩, hs⟩, rfl⟩
+    refine ⟨⟨c, hc, (ρ.coe_twistedCentralizerExtension_inl_apply c).symm⟩,
       Subgroup.mem_centralizer_iff.mpr ?_⟩
-    · rw [map_mul, map_mul, Subgroup.mem_center_iff.mp hx (E.inl d)]
-    · exact (ρ.coe_twistedCentralizerExtension_inl_apply c).symm
-    · rintro _ ⟨w, rfl⟩
-      have h := congrArg Subtype.val (Subgroup.mem_center_iff.mp hx (s w))
-      simpa only [s, Subgroup.coe_mul, Subgroup.subtype_apply,
-        coe_twistedCentralizerSplitting_apply] using h
-  · rintro ⟨⟨c, hc, rfl⟩, hφc⟩
-    refine ⟨E.inl c, Subgroup.mem_center_iff.mpr fun x ↦ ?_,
-      ρ.coe_twistedCentralizerExtension_inl_apply c⟩
-    obtain ⟨y, rfl⟩ := (ρ.twistedCentralizerMulEquiv hφ hρ).surjective x
+    rintro _ ⟨w, rfl⟩
+    have h := congrArg Subtype.val (Subgroup.mem_centralizer_iff.mp hs _ ⟨w, rfl⟩)
+    simpa only [s, Subgroup.coe_mul, Subgroup.subtype_apply,
+      coe_twistedCentralizerSplitting_apply] using h
+  · rintro ⟨⟨c, hc, rfl⟩, h⟩
+    refine ⟨ρ.twistedCentralizerExtension.inl c, ⟨⟨c, hc, rfl⟩,
+      Subgroup.mem_centralizer_iff.mpr ?_⟩, ρ.coe_twistedCentralizerExtension_inl_apply c⟩
+    rintro _ ⟨w, rfl⟩
     apply Subtype.ext
-    have hd := congrArg Subtype.val (Subgroup.mem_center_iff.mp hc y.left)
-    have hw := Subgroup.mem_centralizer_iff.mp hφc _ ⟨y.right, rfl⟩
-    simp only [E, Subgroup.coe_mul, coe_twistedCentralizerMulEquiv_apply,
-      coe_twistedCentralizerExtension_inl_apply, Subgroup.subtype_apply] at hd hw ⊢
-    rw [mul_assoc, hw, ← mul_assoc, hd, mul_assoc]
+    simpa only [s, Subgroup.coe_mul, Subgroup.subtype_apply,
+      coe_twistedCentralizerSplitting_apply, coe_twistedCentralizerExtension_inl_apply] using
+      Subgroup.mem_centralizer_iff.mp h _ ⟨w, rfl⟩
 
 end TauCeti.WildInertialParameter
