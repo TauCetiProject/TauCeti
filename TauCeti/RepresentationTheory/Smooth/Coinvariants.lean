@@ -131,17 +131,6 @@ theorem quotientToCoinvariantsMkQ_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.o
 
 variable {A N}
 
-/-- The projection `V ⟶ V_N` followed by the restriction of `f` sends `v` to the value of `f` at the
-class of `v`. -/
-theorem quotientToCoinvariantsMkQ_comp_map_hom_hom_apply {V : SmoothRep.{w} A G}
-    {W : SmoothRep.{w} A (G ⧸ N)} (f : (quotientToCoinvariantsFunctor A N).obj V ⟶ W) (v : V.obj) :
-    (quotientToCoinvariantsMkQ A N V ≫
-        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map f).hom.hom v =
-      f.hom.hom (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) := by
-  rw [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
-    resFunctor_map_hom, quotientToCoinvariantsMkQ_hom_hom_apply]
-  exact Rep.resMap_hom_apply _ f.hom _
-
 /-- **The universal property of the coinvariants.** A morphism from `V` to the restriction of a
 smooth representation `W` of `G ⧸ N` factors through the projection `V ⟶ V_N`. -/
 noncomputable def quotientToCoinvariantsDesc {V : SmoothRep.{w} A G} {W : SmoothRep.{w} A (G ⧸ N)}
@@ -166,10 +155,12 @@ theorem quotientToCoinvariantsMkQ_desc {V : SmoothRep.{w} A G} {W : SmoothRep.{w
     (f : V ⟶ (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).obj W) :
     quotientToCoinvariantsMkQ A N V ≫
       (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map
-        (quotientToCoinvariantsDesc f) = f :=
-  ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun v ↦
-    (quotientToCoinvariantsMkQ_comp_map_hom_hom_apply _ v).trans
-      (quotientToCoinvariantsDesc_hom_hom_apply_mk f v)
+        (quotientToCoinvariantsDesc f) = f := by
+  -- The restriction of `W` in `SmoothRep` is the restriction of `W.obj` in `Rep` by definition.
+  have h := (Rep.toCoinvariantsHomEquiv_apply _ _).symm.trans <|
+    (Rep.quotientToCoinvariantsHomEquiv_apply N V.obj W.obj _).symm.trans <|
+      (Rep.quotientToCoinvariantsHomEquiv N V.obj W.obj).apply_symm_apply f.hom
+  exact ObjectProperty.hom_ext _ h
 
 variable (A N)
 
