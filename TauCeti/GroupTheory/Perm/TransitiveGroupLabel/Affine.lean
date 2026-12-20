@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.GroupAction.PermutationRepresentation
 import TauCeti.Data.ZMod.FinEquiv
 import Mathlib.Algebra.Field.ZMod
 public import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
@@ -36,18 +37,13 @@ open Equiv Equiv.Perm
 
 namespace TauCeti
 
-/-- The permutation of `Fin 5` by which an affine map of `ZMod 5` acts. -/
-private noncomputable def affinePermHom : AffineGroup (ZMod 5) →* Perm (Fin 5) :=
-  ((ZMod.finEquiv 5).toEquiv.symm.permCongrHom : Perm (ZMod 5) →* Perm (Fin 5)).comp
-    (MulAction.toPermHom (AffineGroup (ZMod 5)) (ZMod 5))
-
-private theorem affinePermHom_apply (g : AffineGroup (ZMod 5)) (i : Fin 5) :
-    affinePermHom g i = (ZMod.finEquiv 5).symm (g • ZMod.finEquiv 5 i) :=
-  (rfl)
+/-- The permutation of `Fin 5` by which an affine map of `ZMod 5` acts: the permutation
+representation of the action on `ZMod 5`, with the points numbered through `ZMod.finEquiv 5`. -/
+private noncomputable abbrev affinePermHom : AffineGroup (ZMod 5) →* Perm (Fin 5) :=
+  Equiv.permutationRepresentation (ZMod.finEquiv 5).toEquiv.symm
 
 private theorem affinePermHom_injective : Function.Injective affinePermHom :=
-  (MulEquiv.injective (ZMod.finEquiv 5).toEquiv.symm.permCongrHom).comp
-    MulAction.toPerm_injective
+  Equiv.permutationRepresentation_injective _
 
 private theorem range_affinePermHom :
     affinePermHom.range = referenceSubgroup 5 ⟨2, by simp⟩ := by
@@ -55,11 +51,11 @@ private theorem range_affinePermHom :
   · rw [referenceSubgroup_five_two, Subgroup.closure_le]
     rintro σ (rfl | rfl)
     · refine ⟨SemidirectProduct.inl (Multiplicative.ofAdd 1), Equiv.ext fun i ↦ ?_⟩
-      rw [affinePermHom_apply]
+      rw [Equiv.permutationRepresentation_apply]
       fin_cases i <;> rfl
     · refine ⟨⟨Multiplicative.ofAdd 1, ZMod.unitOfCoprime 2 (by norm_num)⟩,
         Equiv.ext fun i ↦ ?_⟩
-      rw [affinePermHom_apply]
+      rw [Equiv.permutationRepresentation_apply]
       fin_cases i <;> rfl
   · have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
     rw [natCard_referenceSubgroup_five_two,
@@ -81,7 +77,10 @@ theorem coe_referenceSubgroupFiveTwoMulEquivAffineGroup_symm_apply (g : AffineGr
     (i : Fin 5) :
     (referenceSubgroupFiveTwoMulEquivAffineGroup.symm g : Perm (Fin 5)) i =
       (ZMod.finEquiv 5).symm (g • ZMod.finEquiv 5 i) := by
-  rw [← affinePermHom_apply]
+  -- The `show` unfolds the abbreviation `affinePermHom`, and the ring equivalence
+  -- `ZMod.finEquiv 5` and its underlying `Equiv` apply in the same way.
+  rw [show (ZMod.finEquiv 5).symm (g • ZMod.finEquiv 5 i) = affinePermHom g i from
+    (Equiv.permutationRepresentation_apply _ g i).symm]
   simp [referenceSubgroupFiveTwoMulEquivAffineGroup, MonoidHom.ofInjective_apply]
 
 /-- The affine map attached to a permutation in `5T3` acts on `ZMod 5` as the permutation acts on
