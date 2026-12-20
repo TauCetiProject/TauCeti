@@ -32,9 +32,9 @@ form is behind the normalization of the transfer in group homology.
 * `Subgroup.coindResAdjunction_counit_app_hom_apply`: the trace sums `g⁻¹ • f g` over the
   chosen representatives `g` of the right cosets of `S`; each summand depends only on the right
   coset of `g` (`Subgroup.ρ_inv_coind_val_eq_of_rightRel`).
-* `TauCeti.Rep.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app`: the composite of
+* `Subgroup.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app`: the composite of
   the unit and the trace is `[G : S] • 𝟙 A`.
-* `TauCeti.Rep.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app`: the same identity
+* `Subgroup.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app`: the same identity
   with coinduction replaced by induction, through Mathlib's identification `Rep.indCoindIso`.
 * `Rep.coinvariantsMk_coindToInd_unit`: in the `G`-coinvariants of `Ind_S^G(Res_S A)`, the
   unit `A ⟶ Ind_S^G(Res_S A)` sends `a` to the class of `1 ⊗ ∑_{q ∈ G ⧸ S} q⁻¹ • a`, the relative
@@ -172,9 +172,9 @@ theorem indCoindEquiv_symm_apply (ρ : Representation k S V) (F : coindV S.subty
 
 end Representation
 
-namespace TauCeti.Rep
+namespace Subgroup
 
-open _root_.Rep
+open Rep
 
 variable {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G) [S.FiniteIndex]
 
@@ -197,10 +197,11 @@ theorem resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app
         A.ρ g a := rfl
   refine (Finset.sum_congr rfl (g := fun _ => a) fun q _ => ?_).trans ?_
   · rw [hunit, Representation.inv_self_apply]
-  · rw [Finset.sum_const, Finset.card_univ, QuotientGroup.card_quotient_rightRel, Rep.smul_hom,
-      Representation.IntertwiningMap.toLinearMap_apply, Representation.IntertwiningMap.smul_apply,
-      Subgroup.index_eq_card, Nat.card_eq_fintype_card,
-      Nat.cast_smul_eq_nsmul]
+  · rw [Finset.sum_const, Finset.card_univ, QuotientGroup.card_quotient_rightRel,
+      Subgroup.index_eq_card, Nat.card_eq_fintype_card]
+    simp only [Rep.smul_hom, Representation.IntertwiningMap.toLinearMap_apply,
+      Representation.IntertwiningMap.smul_apply]
+    rw [Nat.cast_smul_eq_nsmul]
     -- `a` lives in `(𝟭 _).obj A`, so `Rep.hom_id` does not match syntactically; the identity
     -- morphism acts as the identity by definition.
     rfl
@@ -218,14 +219,6 @@ theorem resIndAdjunction_unit_app_comp_indResAdjunction_counit_app
   exact resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app
     S A
 
-end TauCeti.Rep
-
-namespace Subgroup
-
-open Rep
-
-variable {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G) [S.FiniteIndex]
-
 open Classical in
 /-- The induction counit has a natural section when the subgroup index is a unit.
 It is the restriction–induction unit divided by the index. -/
@@ -234,10 +227,9 @@ noncomputable def indResAdjunctionCounitSplitEpi (h : IsUnit (S.index : k)) :
   ⟨(↑(h.unit⁻¹) : k) • (resIndAdjunction.{w, u, v} k S).unit, by
     apply NatTrans.ext
     funext A
-    change ((↑(h.unit⁻¹) : k) • (resIndAdjunction.{w, u, v} k S).unit.app A) ≫
-      (indResAdjunction k S.subtype).counit.app A = 𝟙 A
+    simp only [NatTrans.comp_app, NatTrans.app_smul, NatTrans.id_app]
     rw [Rep.smul_comp,
-      TauCeti.Rep.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app,
+      Subgroup.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app,
       ← Nat.cast_smul_eq_nsmul k]
     exact inv_smul_smul h.unit (𝟙 A)⟩
 
