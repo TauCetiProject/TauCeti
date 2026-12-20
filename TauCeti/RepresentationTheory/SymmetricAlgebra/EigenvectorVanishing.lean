@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.OrbitSeparation
+import TauCeti.RepresentationTheory.Basic
 
 /-!
 # Homogeneous invariants vanish at scaled eigenvectors
@@ -23,8 +24,6 @@ infinite order and `d` is positive, since `v` is an eigenvector of `g ^ n` with 
 
 ## Main results
 
-* `Representation.apply_pow_eq_pow_smul`: an eigenvector of `g` with eigenvalue `a` is an
-  eigenvector of `g ^ k` with eigenvalue `a ^ k`.
 * `Representation.lift_eval_eq_zero_of_apply_eq_smul`: a homogeneous polynomial function of degree
   `d` fixed by `g` vanishes at an eigenvector of `g` with eigenvalue `a` when `a ^ d - 1` is not a
   zero divisor.
@@ -42,15 +41,6 @@ public section
 open TauCeti.SymmetricAlgebra
 
 namespace Representation
-
-/-- If `ρ g` sends `v` to `a • v`, then `ρ (g ^ k)` sends `v` to `a ^ k • v`. -/
-theorem apply_pow_eq_pow_smul {K G V : Type*} [CommSemiring K] [Monoid G] [AddCommMonoid V]
-    [Module K V] (ρ : Representation K G V) {g : G} {v : V} {a : K} (hv : ρ g v = a • v) (k : ℕ) :
-    ρ (g ^ k) v = a ^ k • v := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    simp only [pow_succ, map_mul, mul_apply_eq_comp, hv, map_smul, ih, smul_smul, mul_comm]
 
 variable {K G V : Type*} [CommRing K] [Group G] [AddCommMonoid V] [Module K V]
 variable (ρ : Representation K G V)
