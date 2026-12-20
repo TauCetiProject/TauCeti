@@ -186,14 +186,10 @@ independently of the chosen cutoff bounds. -/
 theorem gradedLieHom_toLieHom_congr [DecidableEq Γ] (Q : TropicalPairing d e ρ ρ' U)
     (hd : ∀ n, P.degreeMap n = Q.degreeMap n) (hc : ∀ m, P.characterMap m = Q.characterMap m) :
     P.gradedLieHom.toLieHom = Q.gradedLieHom.toLieHom := by
-  apply LieHom.ext
-  intro x
-  induction x using characterSubalgebra_induction_on with
-  | zero => simp only [map_zero]
-  | add x y hx hy => simpa only [map_add] using congrArg₂ (· + ·) hx hy
-  | single n m =>
-    rw [GradedLieHom.coe_toLieHom, GradedLieHom.coe_toLieHom,
-      gradedLieHom_restrictedSingle, gradedLieHom_restrictedSingle]
-    exact single_congr e ρ' (hd n) (by rw [coe_mapCharacter, coe_mapCharacter, hc])
+  apply characterSubalgebra_lieHom_ext
+  intro n m
+  rw [GradedLieHom.coe_toLieHom, GradedLieHom.coe_toLieHom,
+    gradedLieHom_restrictedSingle, gradedLieHom_restrictedSingle]
+  exact single_congr e ρ' (hd n) (by rw [coe_mapCharacter, coe_mapCharacter, hc])
 
 end TauCeti.TropicalPairing

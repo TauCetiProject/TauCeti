@@ -107,9 +107,9 @@ theorem exists_comp_eq_nsmul_id_of_injective [Module.Finite ℤ N] {f : M →ₗ
   let g := (f.toAddMonoidHom.indexInverse hf).toIntLinearMap
   refine ⟨c, AddSubgroup.index_ne_zero_of_finite, g, ?_, ?_⟩
   · ext y
-    exact f.toAddMonoidHom.map_indexInverse hf y
+    simpa [g, c, LinearMap.range_toAddSubgroup] using f.toAddMonoidHom.map_indexInverse hf y
   · ext x
-    exact f.toAddMonoidHom.indexInverse_map hf x
+    simpa [g, c, LinearMap.range_toAddSubgroup] using f.toAddMonoidHom.indexInverse_map hf x
 
 /-- **The index of the image of a map is the absolute value of its determinant**: for bases `b` of
 `M` and `c` of `N` indexed by the same finite type, the image of a `ℤ`-linear map `f : M → N` has

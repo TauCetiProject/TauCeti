@@ -144,12 +144,13 @@ variable {R Γ Λ Γ' Λ' Γ'' Λ'' : Type*} [CommRing R]
 @[simp]
 theorem gradedLieHom_id_apply [DecidableEq Γ] (x : characterSubalgebra d ρ U) :
     (id d ρ U).gradedLieHom x = x.val := by
-  induction x using characterSubalgebra_induction_on with
-  | zero => simp only [map_zero, ZeroMemClass.coe_zero]
-  | add x y hx hy => simpa only [map_add, AddMemClass.coe_add] using congrArg₂ (· + ·) hx hy
-  | single n m =>
-    rw [gradedLieHom_restrictedSingle, coe_restrictedSingle]
+  have he : (id d ρ U).gradedLieHom.toLieHom = (characterSubalgebra d ρ U).incl := by
+    apply characterSubalgebra_lieHom_ext
+    intro n m
+    rw [GradedLieHom.coe_toLieHom, gradedLieHom_restrictedSingle, LieSubalgebra.coe_incl,
+      coe_restrictedSingle]
     exact single_congr d ρ (by simp) (by simp)
+  exact LieHom.congr_fun he x
 
 /-- Restricted to its original character domain, the identity pairing induces the identity Lie
 homomorphism. -/
@@ -168,16 +169,12 @@ character restriction needed by the second pairing. -/
 theorem gradedLieHom_comp [DecidableEq Γ] [DecidableEq Γ'] (h : ∀ m, p.characterMap m ∈ V) :
     (q.comp p h).gradedLieHom.toLieHom =
       q.gradedLieHom.toLieHom.comp (p.codRestrictGradedLieHom h).toLieHom := by
-  apply LieHom.ext
-  intro x
+  apply characterSubalgebra_lieHom_ext
+  intro n m
   simp only [LieHom.comp_apply, GradedLieHom.coe_toLieHom]
-  induction x using characterSubalgebra_induction_on with
-  | zero => simp only [map_zero]
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | single n m =>
-    rw [gradedLieHom_restrictedSingle, codRestrictGradedLieHom_restrictedSingle,
-      gradedLieHom_restrictedSingle]
-    exact single_congr f ρ'' (by simp) (by simp)
+  rw [gradedLieHom_restrictedSingle, codRestrictGradedLieHom_restrictedSingle,
+    gradedLieHom_restrictedSingle]
+  exact single_congr f ρ'' (by simp) (by simp)
 
 /-- Composition of pairings agrees with composition of their restricted Lie homomorphisms. -/
 @[simp]
