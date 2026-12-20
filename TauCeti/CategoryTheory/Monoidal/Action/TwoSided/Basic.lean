@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.Basic
 public import TauCeti.CategoryTheory.Monoidal.Opposite.Linear
 public import Mathlib.CategoryTheory.Functor.Trifunctor
-import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 
 /-!
@@ -38,7 +37,7 @@ universe w v u
 
 section Bifunctor
 
-variable (k : Type w) [CommSemiring k] (C : Type u) [Category.{v} C]
+variable (k : Type w) [Semiring k] (C : Type u) [Category.{v} C]
   [Preadditive C] [CategoryTheory.Linear k C] [MonoidalCategory C]
   [MonoidalPreadditive C] [MonoidalLinear k C]
 

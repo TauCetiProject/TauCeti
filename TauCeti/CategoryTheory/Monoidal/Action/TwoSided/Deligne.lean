@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Multifunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.TwoSided.LinearTensor
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 -- Compute the restriction comparisons and pure action data in the coherence proofs.

@@ -76,8 +76,7 @@ instance Limits.biproductFunctor_linear {J C D : Type*}
     intro j
     apply NatTrans.ext
     funext Y
-    change (biproduct.ι P j).app Y ≫ (⨁ P).map (r • 𝟙 Y) =
-      (biproduct.ι P j).app Y ≫ (r • 𝟙 ((⨁ P).obj Y))
+    simp only [α, NatTrans.comp_app, NatTrans.app_smul, NatTrans.id_app]
     rw [← (biproduct.ι P j).naturality, Functor.map_smul, Functor.map_id,
       Linear.smul_comp, Category.id_comp, Linear.comp_smul, Category.comp_id]
   simpa only [NatTrans.app_smul, NatTrans.id_app] using
