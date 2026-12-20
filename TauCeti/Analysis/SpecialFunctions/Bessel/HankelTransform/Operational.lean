@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
-public import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
-import TauCeti.Analysis.SpecialFunctions.Bessel.Rotation
+import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
+import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Kernel
 
 /-!
 # Operational rules for the Hankel transform
@@ -17,13 +17,13 @@ file proves the scaling rule, the recurrence in the order, the derivative rule a
 the Bessel operator `Δ_ν f = f'' + r⁻¹ f' − ν² r⁻² f`.
 
 The derivative rule integrates by parts against `r ↦ r J_ν(k r)`, whose derivative for
-`ν ≠ 0`, `k > 0` and `r > 0` is
-`(k r / (2ν)) ((1 + ν) J_{ν−1}(k r) + (1 − ν) J_{ν+1}(k r))` by the recurrences DLMF 10.6.1. The
-Bessel-operator rule integrates the derivative of the Wronskian-type boundary term
-`W(r) = r (f'(r) J_ν(k r) − k f(r) J_ν'(k r))`, which by Bessel's equation is
-`r J_ν(k r) Δ_ν f(r) + k² r J_ν(k r) f(r)`. In both rules the boundary terms are assumed to tend
-to `0` at `0⁺` and at `∞`. See the individual derivative and Bessel-operator theorems for the
-differentiability and integrability hypotheses. The Bessel operator requires `k > 0`.
+`ν ≠ 0` and `r ≠ 0` is `(k r / (2ν)) ((1 + ν) J_{ν−1}(k r) + (1 − ν) J_{ν+1}(k r))`
+(`TauCeti.hasDerivAt_ofReal_mul_besselJ_mul_symm`). The Bessel-operator rule integrates the
+derivative of the Wronskian-type boundary term `W(r) = r (f'(r) J_ν(k r) − k f(r) J_ν'(k r))`,
+which by Bessel's equation is `r J_ν(k r) Δ_ν f(r) + k² r J_ν(k r) f(r)`
+(`TauCeti.hasDerivAt_ofReal_mul_besselJ_wronskian`). In both rules the boundary terms are assumed
+to tend to `0` at `0⁺` and at `∞`. See the individual derivative and Bessel-operator theorems for
+the differentiability and integrability hypotheses. The Bessel operator requires `k ≥ 0`.
 
 ## Main results
 
@@ -32,12 +32,10 @@ differentiability and integrability hypotheses. The Bessel operator requires `k 
 * `TauCeti.hankelTransform_sub_one_add_hankelTransform_add_one`: the recurrence
   for `k ≠ 0` and integrable left-hand integrands,
   `H_{ν−1} f(k) + H_{ν+1} f(k) = (2ν / k) H_ν (r⁻¹ f)(k)`.
-* `TauCeti.hasDerivAt_ofReal_mul_besselJ_mul`: the derivative of `r ↦ r J_ν(k r)`.
 * `TauCeti.hankelTransform_deriv_of_integrable_mul`: the rule with weighted integrability.
 * `TauCeti.hankelTransform_deriv`: the derivative rule for `ν ≠ 0` and real `k`,
   `H_ν f'(k) = (k / (2ν)) ((ν − 1) H_{ν+1} f(k) − (ν + 1) H_{ν−1} f(k))`.
 * `TauCeti.hankelTransform_one_deriv`: the derivative rule of order one, `H_1 f'(k) = −k H_0 f(k)`.
-* `TauCeti.hasDerivAt_ofReal_mul_besselJ_wronskian`: the derivative of the boundary term `W`.
 * `TauCeti.hankelTransform_besselOperator`: `H_ν (Δ_ν f)(k) = −k² H_ν f(k)`.
 
 ## References
@@ -96,41 +94,6 @@ theorem hankelTransform_sub_one_add_hankelTransform_add_one {ν : ℂ} {f : ℝ 
       rw [besselJ_sub_one_add_besselJ_add_one ν (mul_ne_zero hk0 hr0)]
       field_simp
 
-private theorem hasDerivAt_besselJ_kernel {ν : ℂ} (hν : ν ≠ 0) (k : ℝ) {r : ℝ} (hr : 0 < r) :
-    HasDerivAt (fun r : ℝ ↦ (r : ℂ) * besselJ ν (k * r))
-      ((1 - ν) * besselJ ν (k * r) + k * r * besselJ (ν - 1) (k * r)) r := by
-  rcases lt_trichotomy k 0 with hk | rfl | hk
-  · have hneg (μ : ℂ) {t : ℝ} (ht : 0 < t) :
-        besselJ μ (k * t) = exp (μ * π * I) * besselJ μ ((-k : ℝ) * t) := by
-      have ha : arg (↑(-k) * (t : ℂ)) ≤ 0 := by
-        rw [← ofReal_mul, arg_ofReal_of_nonneg (mul_pos (neg_pos.mpr hk) ht).le]
-      simpa using besselJ_neg_of_arg_nonpos μ ha
-    have h := (hasDerivAt_ofReal_mul_besselJ_mul ν (mul_pos (neg_pos.mpr hk) hr)).const_mul
-      (exp (ν * π * I))
-    refine (h.congr_of_eventuallyEq ?_).congr_deriv ?_
-    · filter_upwards [lt_mem_nhds hr] with t ht
-      rw [hneg ν ht]
-      ring
-    · rw [hneg ν hr, hneg (ν - 1) hr, show (ν - 1) * π * I = ν * π * I - π * I by ring,
-        exp_sub, exp_pi_mul_I, ofReal_neg]
-      ring
-  · simpa [besselJ_zero, hν] using (hasDerivAt_const r (0 : ℂ))
-  · exact hasDerivAt_ofReal_mul_besselJ_mul ν (mul_pos hk hr)
-
-private theorem hasDerivAt_besselJ_kernel_symm {ν : ℂ} (hν : ν ≠ 0) (k : ℝ) {r : ℝ}
-    (hr : 0 < r) :
-    HasDerivAt (fun r : ℝ ↦ (r : ℂ) * besselJ ν (k * r))
-      (k * r / (2 * ν) *
-        ((1 + ν) * besselJ (ν - 1) (k * r) + (1 - ν) * besselJ (ν + 1) (k * r))) r := by
-  refine (hasDerivAt_besselJ_kernel hν k hr).congr_deriv ?_
-  by_cases hk : k = 0
-  · simp [hk, besselJ_zero, hν]
-  have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
-  have hk0 : (k : ℂ) ≠ 0 := ofReal_ne_zero.2 hk
-  rw [eq_sub_of_add_eq' (besselJ_sub_one_add_besselJ_add_one ν (mul_ne_zero hk0 hr0))]
-  field_simp
-  ring
-
 /-- Integration by parts against `r ↦ r J_ν(k r)` with derivative `g`. Suppose `f` has derivative
 `f'` on `(0, ∞)` and both integrands are integrable there. If the boundary term
 `f(r) J_ν(k r) r` tends to `0` at `0⁺` and at `∞`, then `H_ν f'(k) = −∫₀^∞ f g`. -/
@@ -175,7 +138,7 @@ theorem hankelTransform_deriv_of_integrable_mul {ν : ℂ} (hν : ν ≠ 0) {f f
     simp only [c₁, c₂]
     ring
   rw [hankelTransform_eq_neg_integral_mul hf
-    (fun r (hr : 0 < r) ↦ hasDerivAt_besselJ_kernel_symm hν k hr) h'
+    (fun r (hr : 0 < r) ↦ hasDerivAt_ofReal_mul_besselJ_mul_symm hν k hr.ne') h'
     (IntegrableOn.congr_fun (h₁.add h₂) (fun r _ ↦ (hfg r).symm) measurableSet_Ioi) h0 hinf]
   simp_rw [hfg]
   rw [integral_add h₁ h₂, integral_const_mul, integral_const_mul, ← hankelTransform_def,
@@ -215,11 +178,11 @@ theorem hankelTransform_one_deriv {f f' : ℝ → ℂ} {k : ℝ}
   ring
 
 /-- **The Bessel operator** under the Hankel transform (Debnath–Bhatta, Theorem 7.3.4, (7.3.10);
-Sneddon (5-4-8)): for `k > 0`, if `f` is twice differentiable on `(0, ∞)`, the integrands of
+Sneddon (5-4-8)): for `k ≥ 0`, if `f` is twice differentiable on `(0, ∞)`, the integrands of
 `H_ν f(k)` and `H_ν (Δ_ν f)(k)` with `Δ_ν f = f'' + r⁻¹ f' − ν² r⁻² f` are integrable, and the
 boundary term `r (f'(r) J_ν(k r) − k f(r) J_ν'(k r))` tends to `0` as `r → 0⁺` and as `r → ∞`,
 then `H_ν (Δ_ν f)(k) = −k² H_ν f(k)`. -/
-theorem hankelTransform_besselOperator {ν : ℂ} {f f' f'' : ℝ → ℂ} {k : ℝ} (hk : 0 < k)
+theorem hankelTransform_besselOperator {ν : ℂ} {f f' f'' : ℝ → ℂ} {k : ℝ} (hk : 0 ≤ k)
     (hf : ∀ r ∈ Ioi (0 : ℝ), HasDerivAt f (f' r) r)
     (hf' : ∀ r ∈ Ioi (0 : ℝ), HasDerivAt f' (f'' r) r)
     (h₁ : IntegrableOn (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) (Ioi 0))
@@ -235,7 +198,7 @@ theorem hankelTransform_besselOperator {ν : ℂ} {f f' f'' : ℝ → ℂ} {k : 
   have h := integral_Ioi_deriv_mul_eq_sub (u := fun _ : ℝ ↦ (1 : ℂ)) (u' := fun _ ↦ 0)
     (fun r _ ↦ hasDerivAt_const r 1)
     (fun r (hr : 0 < r) ↦
-      hasDerivAt_ofReal_mul_besselJ_wronskian ν (mul_pos hk hr) (hf r hr) (hf' r hr))
+      hasDerivAt_ofReal_mul_besselJ_wronskian ν hr.ne' (mul_nonneg hk hr.le) (hf r hr) (hf' r hr))
     (hint.congr_fun (fun r _ ↦ by simp) measurableSet_Ioi) (h0.congr fun _ ↦ (one_mul _).symm)
     (hinf.congr fun _ ↦ (one_mul _).symm)
   simp only [zero_mul, one_mul, zero_add, sub_self] at h
