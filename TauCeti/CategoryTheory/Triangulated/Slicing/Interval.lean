@@ -122,6 +122,16 @@ theorem interval_singleton (φ : ℝ) : s.interval {φ} = s.P φ := by
 theorem P_le_interval {φ : ℝ} (h : φ ∈ I) : s.P φ ≤ s.interval I :=
   (s.interval_singleton φ) ▸ s.interval_mono (singleton_subset_iff.mpr h)
 
+/-- For `φ ∈ I`, if every slice `s.P ψ` with `ψ ∈ I` and `ψ ≠ φ` consists of zero objects, the
+objects with phases in `I` form the slice `s.P φ`. -/
+theorem interval_eq_P_of_forall {φ : ℝ} (hφ : φ ∈ I)
+    (h : ∀ ψ ∈ I, ∀ X, s.P ψ X → ¬ IsZero X → ψ = φ) : s.interval I = s.P φ := by
+  refine le_antisymm (fun X hX ↦ ?_) (s.P_le_interval hφ)
+  obtain ⟨F, hF⟩ := s.interval_iff.1 hX
+  rw [← s.interval_singleton]
+  exact s.interval_iff.2 ⟨F, fun i ↦
+    mem_singleton_iff.2 (h _ (hF i) _ (F.mem_factor i) (F.not_isZero_factor i))⟩
+
 /-- Shifting a slicing by `c` translates its interval subcategories by `c`,
 written in the normal form of `Set.image_add_right`. -/
 @[simp]

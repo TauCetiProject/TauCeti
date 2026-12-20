@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 
 /-!
 # Functorial pullback of finite locally free sheaves
@@ -186,9 +187,32 @@ theorem pullbackCompIsoId_inv_app_hom {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g =
 
 /-- Pulling back along a scheme isomorphism induces an equivalence of categories of finite locally
 free sheaves. -/
-def pullbackEquivOfIso (e : X ≅ Y) : FiniteLocallyFreeSheaf Y ≌ FiniteLocallyFreeSheaf X :=
-  CategoryTheory.Equivalence.mk (pullback e.hom) (pullback e.inv)
-    (pullbackCompIsoId e.inv_hom_id).symm (pullbackCompIsoId e.hom_inv_id)
+@[expose]
+def pullbackEquivOfIso (e : X ≅ Y) : FiniteLocallyFreeSheaf Y ≌ FiniteLocallyFreeSheaf X where
+  functor := pullback e.hom
+  inverse := pullback e.inv
+  unitIso := (pullbackCompIsoId e.inv_hom_id).symm
+  counitIso := pullbackCompIsoId e.hom_inv_id
+  functor_unitIso_comp E := by
+    apply ObjectProperty.hom_ext
+    simp only [Iso.symm_hom, ObjectProperty.FullSubcategory.comp_hom, pullback_map_hom,
+      pullbackCompIsoId_inv_app_hom, pullbackCompIsoId_hom_app_hom, Functor.map_comp,
+      Category.assoc, eqToHom_trans_assoc, eqToHom_map, ObjectProperty.FullSubcategory.id_hom]
+    have aux (N : X.Modules) (h : N = (Scheme.Modules.pullback e.hom).obj E.obj) :
+        eqToHom h ≫ (Scheme.Modules.pullback e.hom).map
+          ((Scheme.Modules.pullbackCompIsoId e.inv_hom_id).inv.app E.obj) ≫
+          eqToHom (congrArg (Scheme.Modules.pullback e.inv ⋙ Scheme.Modules.pullback e.hom).obj
+            h.symm) ≫ (Scheme.Modules.pullbackCompIsoId e.hom_inv_id).hom.app N = 𝟙 N := by
+      subst N
+      simp only [eqToHom_refl, Category.id_comp]
+      exact Scheme.Modules.pullback_map_pullbackCompIsoId_inv_app e E.obj
+    exact aux _ (pullback_obj_obj e.hom E)
+
+@[simp] lemma pullbackEquivOfIso_unitIso (e : X ≅ Y) :
+    (pullbackEquivOfIso e).unitIso = (pullbackCompIsoId e.inv_hom_id).symm := rfl
+
+@[simp] lemma pullbackEquivOfIso_counitIso (e : X ≅ Y) :
+    (pullbackEquivOfIso e).counitIso = pullbackCompIsoId e.hom_inv_id := rfl
 
 @[simp]
 lemma pullbackEquivOfIso_functor (e : X ≅ Y) :

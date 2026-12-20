@@ -133,8 +133,8 @@ theorem refl :
     fun _ ↦ rfl, fun x _ ↦ by dsimp only; rw [cylinderMap_apply, apply_zero],
     fun x _ ↦ by dsimp only; rw [cylinderMap_apply, final_apply],
     Φ.symm.contMDiff_cylinderMap.comp contMDiff_fst,
-    fun x t _ ↦ by dsimp only; rw [cylinderMap_apply, cylinderMap_apply, symm_apply_apply_mk],
-    fun x t _ ↦ by dsimp only; rw [cylinderMap_apply, cylinderMap_apply, apply_symm_apply_mk]⟩
+    fun x t _ ↦ by dsimp only; rw [cylinderMap_apply, cylinderMap_apply, symm_apply_mk_apply],
+    fun x t _ ↦ by dsimp only; rw [cylinderMap_apply, cylinderMap_apply, apply_mk_symm_apply]⟩
 
 /-- The **reversed homotopy**: run a homotopy backwards in the homotopy parameter. -/
 theorem symm (h : IsHomotopy Φ Ψ G K) :

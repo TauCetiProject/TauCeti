@@ -10,11 +10,11 @@ import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
 import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 
 /-!
-# Pullback transport and equivalences for finite locally free sheaves
+# Pullback transport for finite locally free sheaves
 
-`pullbackTransport` and `pullbackTransportIso` transport of morphisms and isomorphisms
+`pullbackTransport` and `pullbackTransportIso` transport morphisms and isomorphisms
   between pullbacks `a^* E ⟶ b^* F` along a morphism `f : U' ⟶ U` with `f ≫ a = a'` and
-  `f ≫ b = b'`.
+  `f ≫ b = b'`. Composition of transports controls successive restrictions and reversal.
 -/
 
 public section
@@ -33,12 +33,14 @@ variable {X Y : Scheme.{u}}
 
 section Transport
 
-variable {U U' U'' : Scheme.{u}}
+variable {U U' U'' Z : Scheme.{u}}
 
 /-- Transport a morphism `a^* E ⟶ b^* F` along a morphism `f : U' ⟶ U` with `f ≫ a = a'` and
 `f ≫ b = b'`, using the pullback composition comparison. -/
-def pullbackTransport {a b : U ⟶ X} {a' b' : U' ⟶ X}
-    (f : U' ⟶ U) (ha : f ≫ a = a') (hb : f ≫ b = b') {E F : FiniteLocallyFreeSheaf X}
+def pullbackTransport {a : U ⟶ X} {b : U ⟶ Y}
+    {a' : U' ⟶ X} {b' : U' ⟶ Y}
+    (f : U' ⟶ U) (ha : f ≫ a = a') (hb : f ≫ b = b')
+    {E : FiniteLocallyFreeSheaf X} {F : FiniteLocallyFreeSheaf Y}
     (φ : (pullback a).obj E ⟶ (pullback b).obj F) :
     (pullback a').obj E ⟶ (pullback b').obj F :=
   ObjectProperty.homMk (eqToHom (pullback_obj_obj a' E) ≫
@@ -48,8 +50,10 @@ def pullbackTransport {a b : U ⟶ X} {a' b' : U' ⟶ X}
 
 /-- On underlying modules, `pullbackTransport` is conjugated by `Scheme.Modules.pullbackCongr`
 and `Scheme.Modules.pullbackComp`. -/
-theorem pullbackTransport_hom {a b : U ⟶ X} {a' b' : U' ⟶ X}
-    (f : U' ⟶ U) (ha : f ≫ a = a') (hb : f ≫ b = b') {E F : FiniteLocallyFreeSheaf X}
+theorem pullbackTransport_hom {a : U ⟶ X} {b : U ⟶ Y}
+    {a' : U' ⟶ X} {b' : U' ⟶ Y}
+    (f : U' ⟶ U) (ha : f ≫ a = a') (hb : f ≫ b = b')
+    {E : FiniteLocallyFreeSheaf X} {F : FiniteLocallyFreeSheaf Y}
     (φ : (pullback a).obj E ⟶ (pullback b).obj F) :
     (pullbackTransport f ha hb φ).hom =
       eqToHom (pullback_obj_obj a' E) ≫
@@ -80,9 +84,10 @@ lemma pullbackTransport_id {a : U ⟶ X} {a' : U' ⟶ X}
 
 /-- Transport preserves composition of morphisms. -/
 @[simp]
-lemma pullbackTransport_comp {a b c : U ⟶ X} {a' b' c' : U' ⟶ X}
+lemma pullbackTransport_comp {a : U ⟶ X} {b : U ⟶ Y} {c : U ⟶ Z}
+    {a' : U' ⟶ X} {b' : U' ⟶ Y} {c' : U' ⟶ Z}
     (f : U' ⟶ U) (ha : f ≫ a = a') (hb : f ≫ b = b') (hc : f ≫ c = c')
-    {E F G : FiniteLocallyFreeSheaf X}
+    {E : FiniteLocallyFreeSheaf X} {F : FiniteLocallyFreeSheaf Y} {G : FiniteLocallyFreeSheaf Z}
     (φ : (pullback a).obj E ⟶ (pullback b).obj F)
     (ψ : (pullback b).obj F ⟶ (pullback c).obj G) :
     pullbackTransport f ha hb φ ≫ pullbackTransport f hb hc ψ =
@@ -101,17 +106,20 @@ lemma pullbackTransport_comp {a b c : U ⟶ X} {a' b' c' : U' ⟶ X}
 
 /-- Transport depends only on the underlying morphism `f`, not on its presentation or the
 equality proofs. -/
-lemma pullbackTransport_congr {a b : U ⟶ X} {a' b' : U' ⟶ X}
+lemma pullbackTransport_congr {a : U ⟶ X} {b : U ⟶ Y}
+    {a' : U' ⟶ X} {b' : U' ⟶ Y}
     {f₁ f₂ : U' ⟶ U} (hf : f₁ = f₂)
     (ha₁ : f₁ ≫ a = a') (hb₁ : f₁ ≫ b = b') (ha₂ : f₂ ≫ a = a') (hb₂ : f₂ ≫ b = b')
-    {E F : FiniteLocallyFreeSheaf X} (φ : (pullback a).obj E ⟶ (pullback b).obj F) :
+    {E : FiniteLocallyFreeSheaf X} {F : FiniteLocallyFreeSheaf Y}
+    (φ : (pullback a).obj E ⟶ (pullback b).obj F) :
     pullbackTransport f₁ ha₁ hb₁ φ = pullbackTransport f₂ ha₂ hb₂ φ := by
   subst hf
   rfl
 
 /-- Transporting along the identity morphism leaves a morphism unchanged. -/
 @[simp]
-lemma pullbackTransport_id_map {a b : U ⟶ X} {E F : FiniteLocallyFreeSheaf X}
+lemma pullbackTransport_id_map {a : U ⟶ X} {b : U ⟶ Y}
+    {E : FiniteLocallyFreeSheaf X} {F : FiniteLocallyFreeSheaf Y}
     (φ : (pullback a).obj E ⟶ (pullback b).obj F) :
     pullbackTransport (𝟙 U) (Category.id_comp a) (Category.id_comp b) φ = φ := by
   apply ObjectProperty.hom_ext
@@ -124,10 +132,13 @@ lemma pullbackTransport_id_map {a b : U ⟶ X} {E F : FiniteLocallyFreeSheaf X}
 
 /-- Transport along a composite equals successive transport. -/
 @[simp]
-lemma pullbackTransport_comp_map {a b : U ⟶ X} {a' b' : U' ⟶ X} {a'' b'' : U'' ⟶ X}
+lemma pullbackTransport_comp_map {a : U ⟶ X} {b : U ⟶ Y}
+    {a' : U' ⟶ X} {b' : U' ⟶ Y}
+    {a'' : U'' ⟶ X} {b'' : U'' ⟶ Y}
     (g : U'' ⟶ U') (f : U' ⟶ U)
     (ha : f ≫ a = a') (hb : f ≫ b = b') (ha' : g ≫ a' = a'') (hb' : g ≫ b' = b'')
-    {E F : FiniteLocallyFreeSheaf X} (φ : (pullback a).obj E ⟶ (pullback b).obj F) :
+    {E : FiniteLocallyFreeSheaf X} {F : FiniteLocallyFreeSheaf Y}
+    (φ : (pullback a).obj E ⟶ (pullback b).obj F) :
     pullbackTransport g ha' hb' (pullbackTransport f ha hb φ) =
       pullbackTransport (g ≫ f) (by rw [Category.assoc, ha, ha'])
         (by rw [Category.assoc, hb, hb']) φ := by
@@ -146,8 +157,10 @@ lemma pullbackTransport_comp_map {a b : U ⟶ X} {a' b' : U' ⟶ X} {a'' b'' : U
 
 /-- Transport an isomorphism `a^* E ≅ b^* F` along `f : U' ⟶ U` with `f ≫ a = a'` and
 `f ≫ b = b'`. -/
-def pullbackTransportIso {a b : U ⟶ X} {a' b' : U' ⟶ X}
-    (f : U' ⟶ U) (ha : f ≫ a = a') (hb : f ≫ b = b') {E F : FiniteLocallyFreeSheaf X}
+def pullbackTransportIso {a : U ⟶ X} {b : U ⟶ Y}
+    {a' : U' ⟶ X} {b' : U' ⟶ Y}
+    (f : U' ⟶ U) (ha : f ≫ a = a') (hb : f ≫ b = b')
+    {E : FiniteLocallyFreeSheaf X} {F : FiniteLocallyFreeSheaf Y}
     (φ : (pullback a).obj E ≅ (pullback b).obj F) :
     (pullback a').obj E ≅ (pullback b').obj F where
   hom := pullbackTransport f ha hb φ.hom
@@ -156,14 +169,18 @@ def pullbackTransportIso {a b : U ⟶ X} {a' b' : U' ⟶ X}
   inv_hom_id := by rw [pullbackTransport_comp, φ.inv_hom_id, pullbackTransport_id]
 
 @[simp]
-lemma pullbackTransportIso_hom {a b : U ⟶ X} {a' b' : U' ⟶ X}
-    (f : U' ⟶ U) (ha : f ≫ a = a') (hb : f ≫ b = b') {E F : FiniteLocallyFreeSheaf X}
+lemma pullbackTransportIso_hom {a : U ⟶ X} {b : U ⟶ Y}
+    {a' : U' ⟶ X} {b' : U' ⟶ Y}
+    (f : U' ⟶ U) (ha : f ≫ a = a') (hb : f ≫ b = b')
+    {E : FiniteLocallyFreeSheaf X} {F : FiniteLocallyFreeSheaf Y}
     (φ : (pullback a).obj E ≅ (pullback b).obj F) :
     (pullbackTransportIso f ha hb φ).hom = pullbackTransport f ha hb φ.hom := (rfl)
 
 @[simp]
-lemma pullbackTransportIso_inv {a b : U ⟶ X} {a' b' : U' ⟶ X}
-    (f : U' ⟶ U) (ha : f ≫ a = a') (hb : f ≫ b = b') {E F : FiniteLocallyFreeSheaf X}
+lemma pullbackTransportIso_inv {a : U ⟶ X} {b : U ⟶ Y}
+    {a' : U' ⟶ X} {b' : U' ⟶ Y}
+    (f : U' ⟶ U) (ha : f ≫ a = a') (hb : f ≫ b = b')
+    {E : FiniteLocallyFreeSheaf X} {F : FiniteLocallyFreeSheaf Y}
     (φ : (pullback a).obj E ≅ (pullback b).obj F) :
     (pullbackTransportIso f ha hb φ).inv = pullbackTransport f hb ha φ.inv := (rfl)
 

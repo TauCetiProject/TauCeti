@@ -90,7 +90,7 @@ what lets every result of the first kind be applied to coefficients of the secon
   corresponding statements for the cochains and the cocycles.
 * `TauCeti.ContCohomology.map_comp_restrictScalarsIntIso_hom_of_hom`: the isomorphism is also
   natural with respect to the simultaneous change of group and coefficients
-  `ContinuousCohomology.map phi f` along a continuous homomorphism `phi : H →ₜ* G`, with the
+  `ContinuousCohomology.resMap phi f` along a continuous homomorphism `phi : H →ₜ* G`, with the
   scalar-restricted coefficient map `TopRep.resRestrictScalarsIntMap phi f`. This is what
   transfers statements about change-of-group maps, such as Shapiro's lemma, from discrete
   `ℤ`-modules to coefficients over an arbitrary ring.
@@ -111,6 +111,7 @@ open CategoryTheory ContRepresentation
 namespace TopRep
 
 open _root_.ContinuousCohomology
+open TauCeti.ContinuousCohomology (resolutionResMap)
 
 variable {k : Type*} [Ring k] [TopologicalSpace k] {G : Type*} [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G]
@@ -246,10 +247,10 @@ the resolutions, the map induced by the underlying additive map of `f` is the ma
 theorem resolutionXRestrictScalarsIntIso_hom_resolutionMap_apply (i : ℕ)
     (v : (resolutionX (restrictScalarsInt.obj X) i).V) :
     (resolutionXRestrictScalarsIntIso Y i).hom.hom
-        ((resolutionMap (ContinuousMonoidHom.id G) (restrictScalarsInt.map f) i).hom v) =
-      (resolutionMap (ContinuousMonoidHom.id G) f i).hom
+        ((resolutionResMap (ContinuousMonoidHom.id G) (restrictScalarsInt.map f) i).hom v) =
+      (resolutionResMap (ContinuousMonoidHom.id G) f i).hom
         ((resolutionXRestrictScalarsIntIso X i).hom.hom v) := by
-  -- `resolutionMap` at the identity homomorphism is, in degree `i + 1`, the coinduction of the
+  -- `resolutionResMap` at the identity homomorphism is, in degree `i + 1`, the coinduction of the
   -- map in degree `i`; this is definitional, so the induction step is the induction hypothesis at
   -- the value `v x`.
   induction i with
@@ -264,17 +265,17 @@ theorem resolutionXRestrictScalarsIntIso_hom_resolutionMap_apply (i : ℕ)
 /-- The identification of the complexes of homogeneous cochains is natural in the
 representation. -/
 theorem cochainsMap_comp_homogeneousCochainsRestrictScalarsIntIso_hom :
-    cochainsMap (ContinuousMonoidHom.id G) (restrictScalarsInt.map f) ≫
+    cochainsResMap (ContinuousMonoidHom.id G) (restrictScalarsInt.map f) ≫
         (homogeneousCochainsRestrictScalarsIntIso Y).hom =
       (homogeneousCochainsRestrictScalarsIntIso X).hom ≫
         (TopModuleCat.restrictScalarsInt.mapHomologicalComplex _).map
-          (cochainsMap (ContinuousMonoidHom.id G) f) := by
+          (cochainsResMap (ContinuousMonoidHom.id G) f) := by
   ext i x
   -- In degree `i` the cochain map is the map induced on the invariants by the map on the
   -- resolutions in degree `i + 1`; this is definitional but not visible to `rw`, so the square is
   -- checked on elements.
   have h := congr($(invariantsRestrictScalarsIntIso_hom_comp_map
-    (resolutionMap (ContinuousMonoidHom.id G) f (i + 1)))
+    (resolutionResMap (ContinuousMonoidHom.id G) f (i + 1)))
       ((invariantsFunctor ℤ G).map (resolutionXRestrictScalarsIntIso X (i + 1)).hom x))
   simp only [CategoryTheory.comp_apply, HomologicalComplex.comp_f,
     Functor.mapHomologicalComplex_map_f, homogeneousCochainsRestrictScalarsIntIso_hom_f,
@@ -440,28 +441,28 @@ induced by the underlying additive map of `f` is the underlying additive map of 
 by `f`. -/
 @[reassoc (attr := simp)]
 theorem cocyclesMap_comp_cocyclesRestrictScalarsIntIso_hom :
-    cocyclesMap (ContinuousMonoidHom.id G) (restrictScalarsInt.map f) n ≫
+    cocyclesResMap (ContinuousMonoidHom.id G) (restrictScalarsInt.map f) n ≫
         (cocyclesRestrictScalarsIntIso Y n).hom =
       (cocyclesRestrictScalarsIntIso X n).hom ≫
-        TopModuleCat.restrictScalarsInt.map (cocyclesMap (ContinuousMonoidHom.id G) f n) := by
+        TopModuleCat.restrictScalarsInt.map (cocyclesResMap (ContinuousMonoidHom.id G) f n) := by
   -- The first square is the naturality of the identification of the cochains, the second is
   -- `ShortComplex.mapCyclesIso_hom_naturality`; as in
   -- `cocyclesRestrictScalarsIntIso_hom_comp_map_iCycles`, the composites only split after
   -- unfolding, so the squares are pasted as terms.
   have h : HomologicalComplex.cyclesMap
-        (cochainsMap (ContinuousMonoidHom.id G) (restrictScalarsInt.map f)) n ≫
+        (cochainsResMap (ContinuousMonoidHom.id G) (restrictScalarsInt.map f)) n ≫
         HomologicalComplex.cyclesMap (homogeneousCochainsRestrictScalarsIntIso Y).hom n =
       HomologicalComplex.cyclesMap (homogeneousCochainsRestrictScalarsIntIso X).hom n ≫
         HomologicalComplex.cyclesMap
           ((TopModuleCat.restrictScalarsInt.mapHomologicalComplex _).map
-            (cochainsMap (ContinuousMonoidHom.id G) f)) n := by
+            (cochainsResMap (ContinuousMonoidHom.id G) f)) n := by
     rw [← HomologicalComplex.cyclesMap_comp, ← HomologicalComplex.cyclesMap_comp,
       cochainsMap_comp_homogeneousCochainsRestrictScalarsIntIso_hom]
   exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h).trans <|
     (Category.assoc _ _ _).trans <|
       (congrArg (_ ≫ ·) (ShortComplex.mapCyclesIso_hom_naturality
         ((HomologicalComplex.shortComplexFunctor _ _ n).map
-          (cochainsMap (ContinuousMonoidHom.id G) f)) TopModuleCat.restrictScalarsInt)).trans
+          (cochainsResMap (ContinuousMonoidHom.id G) f)) TopModuleCat.restrictScalarsInt)).trans
         (Category.assoc _ _ _).symm
 
 /-- **Continuous cohomology does not see the scalars, naturally.** The identification
@@ -474,12 +475,12 @@ theorem coeffMap_comp_restrictScalarsIntIso_hom :
   -- As in `cocyclesMap_comp_cocyclesRestrictScalarsIntIso_hom`, with
   -- `ShortComplex.mapHomologyIso_hom_naturality` for the second square.
   have h : HomologicalComplex.homologyMap
-        (cochainsMap (ContinuousMonoidHom.id G) (restrictScalarsInt.map f)) n ≫
+        (cochainsResMap (ContinuousMonoidHom.id G) (restrictScalarsInt.map f)) n ≫
         HomologicalComplex.homologyMap (homogeneousCochainsRestrictScalarsIntIso Y).hom n =
       HomologicalComplex.homologyMap (homogeneousCochainsRestrictScalarsIntIso X).hom n ≫
         HomologicalComplex.homologyMap
           ((TopModuleCat.restrictScalarsInt.mapHomologicalComplex _).map
-            (cochainsMap (ContinuousMonoidHom.id G) f)) n := by
+            (cochainsResMap (ContinuousMonoidHom.id G) f)) n := by
     rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
       cochainsMap_comp_homogeneousCochainsRestrictScalarsIntIso_hom]
   rw [coeffMap_def, coeffMap_def]
@@ -487,7 +488,7 @@ theorem coeffMap_comp_restrictScalarsIntIso_hom :
     (Category.assoc _ _ _).trans <|
       (congrArg (_ ≫ ·) (ShortComplex.mapHomologyIso_hom_naturality
         ((HomologicalComplex.shortComplexFunctor _ _ n).map
-          (cochainsMap (ContinuousMonoidHom.id G) f)) TopModuleCat.restrictScalarsInt)).trans
+          (cochainsResMap (ContinuousMonoidHom.id G) f)) TopModuleCat.restrictScalarsInt)).trans
         (Category.assoc _ _ _).symm
 
 end TauCeti.ContCohomology
@@ -495,6 +496,7 @@ end TauCeti.ContCohomology
 namespace TopRep
 
 open _root_.ContinuousCohomology
+open TauCeti.ContinuousCohomology (resolutionResMap)
 
 universe u v
 
@@ -507,8 +509,8 @@ variable {R : Type v} [Ring R] [TopologicalSpace R]
 private theorem resolutionXRestrictScalarsIntIso_hom_resolutionMap_apply_of_hom (i : ℕ)
     (x : (resolutionX (restrictScalarsInt.obj X) i).V) :
     (resolutionXRestrictScalarsIntIso Y i).hom.hom
-        ((resolutionMap phi (resRestrictScalarsIntMap (phi : H →* G) f) i).hom x) =
-      (resolutionMap phi f i).hom
+        ((resolutionResMap phi (resRestrictScalarsIntMap (phi : H →* G) f) i).hom x) =
+      (resolutionResMap phi f i).hom
         ((resolutionXRestrictScalarsIntIso X i).hom.hom x) := by
   induction i with
   | zero => exact resRestrictScalarsIntMap_hom_apply (phi : H →* G) f x
@@ -520,25 +522,26 @@ private theorem resolutionXRestrictScalarsIntIso_hom_resolutionMap_apply_of_hom 
     exact ih (x (phi h))
 
 private theorem cochainsMap_comp_homogeneousCochainsRestrictScalarsIntIso_hom_of_hom :
-    cochainsMap phi (resRestrictScalarsIntMap (phi : H →* G) f) ≫
+    cochainsResMap phi (resRestrictScalarsIntMap (phi : H →* G) f) ≫
         (homogeneousCochainsRestrictScalarsIntIso Y).hom =
       (homogeneousCochainsRestrictScalarsIntIso X).hom ≫
         (TopModuleCat.restrictScalarsInt.mapHomologicalComplex _).map
-          (cochainsMap phi f) := by
+          (cochainsResMap phi f) := by
   ext i x
   apply Subtype.ext
   simp only [HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f,
     CategoryTheory.comp_apply]
   rw [coe_homogeneousCochainsRestrictScalarsIntIso_hom_f]
-  -- A homogeneous cochain is a subtype of `resolutionX _ (i + 1)`, and `cochainsMap` acts on its
-  -- underlying element as `resolutionMap`; this unfolds the complex-map wrappers to that action.
+  -- A homogeneous cochain is a subtype of `resolutionX _ (i + 1)`, and `cochainsResMap` acts on
+  -- its underlying element as `resolutionResMap`; this unfolds the complex-map wrappers to that
+  -- action.
   change (resolutionXRestrictScalarsIntIso Y (i + 1)).hom.hom
-      ((resolutionMap phi (resRestrictScalarsIntMap (phi : H →* G) f) (i + 1)).hom x.val) =
-    (resolutionMap phi f (i + 1)).hom
+      ((resolutionResMap phi (resRestrictScalarsIntMap (phi : H →* G) f) (i + 1)).hom x.val) =
+    (resolutionResMap phi f (i + 1)).hom
       ((homogeneousCochainsRestrictScalarsIntIso X).hom.f i x).val
   exact (resolutionXRestrictScalarsIntIso_hom_resolutionMap_apply_of_hom
     phi f (i + 1) x.val).trans (congrArg
-      (fun z : (resolutionX X (i + 1)).V ↦ (resolutionMap phi f (i + 1)).hom z)
+      (fun z : (resolutionX X (i + 1)).V ↦ (resolutionResMap phi f (i + 1)).hom z)
       (coe_homogeneousCochainsRestrictScalarsIntIso_hom_f X i x).symm)
 
 end TopRep
@@ -556,27 +559,27 @@ variable {R : Type v} [Ring R] [TopologicalSpace R]
 /-- Scalar restriction commutes with the simultaneous group-and-coefficient map on continuous
 cohomology. -/
 theorem map_comp_restrictScalarsIntIso_hom_of_hom :
-    _root_.ContinuousCohomology.map phi
+    _root_.ContinuousCohomology.resMap phi
         (TopRep.resRestrictScalarsIntMap (phi : H →* G) f) n ≫
         (restrictScalarsIntIso Y n).hom =
       (restrictScalarsIntIso X n).hom ≫
         TopModuleCat.restrictScalarsInt.map
-          (_root_.ContinuousCohomology.map phi f n) := by
+          (_root_.ContinuousCohomology.resMap phi f n) := by
   have h : HomologicalComplex.homologyMap
-        (_root_.ContinuousCohomology.cochainsMap phi
+        (_root_.ContinuousCohomology.cochainsResMap phi
           (TopRep.resRestrictScalarsIntMap (phi : H →* G) f)) n ≫
         HomologicalComplex.homologyMap (TopRep.homogeneousCochainsRestrictScalarsIntIso Y).hom n =
       HomologicalComplex.homologyMap (TopRep.homogeneousCochainsRestrictScalarsIntIso X).hom n ≫
         HomologicalComplex.homologyMap
           ((TopModuleCat.restrictScalarsInt.mapHomologicalComplex _).map
-            (_root_.ContinuousCohomology.cochainsMap phi f)) n := by
+            (_root_.ContinuousCohomology.cochainsResMap phi f)) n := by
     rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
       TopRep.cochainsMap_comp_homogeneousCochainsRestrictScalarsIntIso_hom_of_hom]
   exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h).trans <|
     (Category.assoc _ _ _).trans <|
       (congrArg (_ ≫ ·) (ShortComplex.mapHomologyIso_hom_naturality
         ((HomologicalComplex.shortComplexFunctor _ _ n).map
-          (_root_.ContinuousCohomology.cochainsMap phi f))
+          (_root_.ContinuousCohomology.cochainsResMap phi f))
           TopModuleCat.restrictScalarsInt)).trans
         (Category.assoc _ _ _).symm
 
