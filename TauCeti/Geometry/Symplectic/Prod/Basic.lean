@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Prod
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Rescale
+public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.Geometry.Symplectic.Transport
 
 /-!
@@ -41,6 +42,8 @@ Mathlib's `LinearMap.prodMap` naming convention.
   direct sum with the second factor negated.
 * `TauCeti.SymplecticForm.prod_invariant`, `prod_tames`, `prod_compatible`: a direct sum of
   invariant / tame / compatible pairs is invariant / tame / compatible.
+* `TauCeti.SymplecticForm.IsSymplectomorphism.prodCongr`: the product of two linear
+  symplectomorphisms is a symplectomorphism of the direct-sum forms.
 * `TauCeti.SymplecticForm.twistedProd_tames`, `twistedProd_compatible`: the twisted product
   `ω₁ ⊖ ω₂` is tamed by, or compatible with, `J₁ ⊕ (-J₂)` when `J₁` and `J₂` are by `ω₁` and
   `ω₂`.
@@ -290,6 +293,22 @@ lemma twistedProd_compatible (h₁ : ω₁.Compatible J₁) (h₂ : ω₂.Compat
   prod_compatible h₁ (h₂.rescale_neg_of_neg (by norm_num))
 
 end Prod
+
+section IsSymplectomorphism
+
+variable [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+variable [AddCommGroup V'] [Module ℝ V'] [AddCommGroup W'] [Module ℝ W']
+variable {ω₁ : SymplecticForm V} {ω₂ : SymplecticForm W} {ω₁' : SymplecticForm V'}
+  {ω₂' : SymplecticForm W'}
+
+/-- The product `e₁ × e₂` of linear symplectomorphisms `e₁ : (V, ω₁) → (V', ω₁')` and
+`e₂ : (W, ω₂) → (W', ω₂')` is a symplectomorphism from `ω₁ ⊕ ω₂` to `ω₁' ⊕ ω₂'`. -/
+lemma IsSymplectomorphism.prodCongr {e₁ : V ≃ₗ[ℝ] V'} {e₂ : W ≃ₗ[ℝ] W'}
+    (h₁ : IsSymplectomorphism ω₁ ω₁' e₁) (h₂ : IsSymplectomorphism ω₂ ω₂' e₂) :
+    IsSymplectomorphism (ω₁.prod ω₂) (ω₁'.prod ω₂') (e₁.prodCongr e₂) :=
+  isSymplectomorphism_iff.2 fun u v ↦ by simp [h₁.apply, h₂.apply]
+
+end IsSymplectomorphism
 
 end SymplecticForm
 

@@ -76,8 +76,8 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
   (`Matrix.lagrangianChart_mul_mul_transpose`).
 * `Matrix.realImage_one_add_I_smul_eq_lagrangianChart_inv`: the graph `{x + i A x}` of an
   invertible real matrix `A` is the chart subspace of `A⁻¹`.
-* `Matrix.realImage_fromBlocks_zero`: the image of the real points under a block-diagonal matrix is
-  the direct sum of their images under the blocks.
+* `Matrix.realImage_fromBlocks_diagonal`: the image of the real points under a block-diagonal
+  matrix is the direct sum of their images under the blocks.
 * `Matrix.lagrangianChart_fromBlocks_diagonal`: the chart subspace of a block-diagonal matrix is the
   direct sum of the chart subspaces of its blocks.
 * `Matrix.complexFrame`: the real linear map `x ↦ X x + i Y x` from `ℝⁿ` to `ℂⁿ` of two real
@@ -759,7 +759,7 @@ variable {m : Type*} [Fintype m] [DecidableEq m]
 /-- **The real image of a block-diagonal matrix is the product of the real images.** Under the
 splitting `ℂ^{n ⊕ m} ≃ ℂⁿ × ℂᵐ`, the image of `ℝ^{n ⊕ m}` under the block-diagonal matrix with
 blocks `A` and `B` is the product of the images of `ℝⁿ` under `A` and of `ℝᵐ` under `B`. -/
-theorem realImage_fromBlocks_zero (A : Matrix n n ℂ) (B : Matrix m m ℂ) :
+theorem realImage_fromBlocks_diagonal (A : Matrix n n ℂ) (B : Matrix m m ℂ) :
     (fromBlocks A 0 0 B).realImage =
       (A.realImage.prod B.realImage).map
         (((EuclideanSpace.sumEquivProd (𝕜 := ℂ) (ι := n) (κ := m)).symm.toLinearEquiv :

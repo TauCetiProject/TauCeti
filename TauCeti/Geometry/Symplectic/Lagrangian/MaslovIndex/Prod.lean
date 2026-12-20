@@ -26,7 +26,7 @@ The proof computes both sides in coordinates. Darboux coordinates `e₁ : V ≃ 
 `e₂ : W ≃ ℂᵏ` combine, through the splitting `ℂ^{m ⊕ k} ≃ ℂᵐ × ℂᵏ`, into Darboux coordinates of
 `V × W` (`TauCeti.isSymplectomorphism_sumEquivProd`). Under the splitting, block-diagonal unitary
 frames frame the products of the subspaces framed by their blocks
-(`Matrix.realImage_fromBlocks_zero`), and the direct-sum axiom of the matrix pair index
+(`Matrix.realImage_fromBlocks_diagonal`), and the direct-sum axiom of the matrix pair index
 (`Matrix.UnitaryGroup.pairMaslovIndex_sum`) finishes.
 
 ## Main declarations
@@ -85,6 +85,16 @@ theorem prod_symm (Λ₁ : ω₁.LagrangianPath) (Λ₂ : ω₂.LagrangianPath) 
 
 variable [FiniteDimensional ℝ V] [FiniteDimensional ℝ W]
 
+@[simp]
+theorem prod_map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V']
+    [NormedAddCommGroup W'] [NormedSpace ℝ W']
+    {ω₁' : SymplecticForm V'} {ω₂' : SymplecticForm W'} (Λ₁ : ω₁.LagrangianPath)
+    (Λ₂ : ω₂.LagrangianPath) (e₁ : V ≃ₗ[ℝ] V') (e₂ : W ≃ₗ[ℝ] W')
+    (he₁ : IsSymplectomorphism ω₁ ω₁' e₁) (he₂ : IsSymplectomorphism ω₂ ω₂' e₂) :
+    (Λ₁.map e₁ he₁).prod (Λ₂.map e₂ he₂) =
+      (Λ₁.prod Λ₂).map (e₁.prodCongr e₂) (he₁.prodCongr he₂) :=
+  ext fun t ↦ by simp [LinearMap.prodMap_map_prod]
+
 /-- **The product axiom.** The Robbin–Salamon index of a pair of product paths of Lagrangian
 subspaces, for the direct-sum form `ω₁ ⊕ ω₂`, is the sum of the indices of the factors:
 `μ(Λ₁ × Λ₂, Λ₁' × Λ₂') = μ(Λ₁, Λ₁') + μ(Λ₂, Λ₂')`. -/
@@ -103,8 +113,15 @@ theorem pairMaslovIndex_prod (Λ₁ Λ₁' : ω₁.LagrangianPath) (Λ₂ Λ₂'
     EuclideanSpace.sumEquivProd.toLinearEquiv.restrictScalars ℝ
   have he : IsSymplectomorphism (ω₁.prod ω₂) (imInnerSymplecticForm _)
       ((e₁.prodCongr e₂).trans s.symm) :=
-    (isSymplectomorphism_iff.2 fun u v ↦ by simp [he₁.apply, he₂.apply]).trans
-      isSymplectomorphism_sumEquivProd.symm
+    (he₁.prodCongr he₂).trans isSymplectomorphism_sumEquivProd.symm
+  -- `s.symm` in the form `realImage_fromBlocks_diagonal` uses for the splitting; the two differ
+  -- only by the `LinearEquiv.symm`/`restrictScalars` wrappers, so agree pointwise by definition.
+  have hs : (s.symm : EuclideanSpace ℂ (Fin m) × EuclideanSpace ℂ (Fin k) →ₗ[ℝ]
+      EuclideanSpace ℂ (Fin m ⊕ Fin k)) =
+      ((EuclideanSpace.sumEquivProd (𝕜 := ℂ) (ι := Fin m) (κ := Fin k)).symm.toLinearEquiv :
+        EuclideanSpace ℂ (Fin m) × EuclideanSpace ℂ (Fin k) →ₗ[ℂ]
+          EuclideanSpace ℂ (Fin m ⊕ Fin k)).restrictScalars ℝ :=
+    LinearMap.ext fun _ ↦ rfl
   -- In these coordinates the block-diagonal frames frame the product paths.
   have hframe {Γ₁ : ω₁.LagrangianPath} {Γ₂ : ω₂.LagrangianPath} {U₀ U₁ : unitaryGroup (Fin m) ℂ}
       {X₀ X₁ : unitaryGroup (Fin k) ℂ} {γ : Path U₀ U₁} {δ : Path X₀ X₁}
@@ -115,10 +132,9 @@ theorem pairMaslovIndex_prod (Λ₁ Λ₁' : ω₁.LagrangianPath) (Λ₂ Λ₂'
       (((γ.prod δ).map continuous_sum) t : Matrix _ _ ℂ).realImage =
         (Γ₁.prod Γ₂ t).map
           ((e₁.prodCongr e₂).trans s.symm : V × W →ₗ[ℝ] EuclideanSpace ℂ (Fin m ⊕ Fin k)) := by
-    rw [Path.map_coe, Function.comp_apply, Path.prod_coe, coe_sum, realImage_fromBlocks_zero,
+    rw [Path.map_coe, Function.comp_apply, Path.prod_coe, coe_sum, realImage_fromBlocks_diagonal,
       hγ, hδ, prod_apply, LinearEquiv.coe_trans, Submodule.map_comp, LinearEquiv.coe_prodCongr,
-      LinearMap.prodMap_map_prod]
-    rfl
+      LinearMap.prodMap_map_prod, hs]
   rw [(Λ₁.prod Λ₂).pairMaslovIndex_eq (Λ₁'.prod Λ₂') _ he _ _ (hframe hγ₁ hγ₂)
       (hframe hδ₁ hδ₂), pairMaslovIndex_sum, Λ₁.pairMaslovIndex_eq Λ₁' e₁ he₁ γ₁ δ₁ hγ₁ hδ₁,
     Λ₂.pairMaslovIndex_eq Λ₂' e₂ he₂ γ₂ δ₂ hγ₂ hδ₂]
