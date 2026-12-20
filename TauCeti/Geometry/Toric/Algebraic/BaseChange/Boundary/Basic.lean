@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.RegularChart
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
-public import TauCeti.Geometry.Toric.Algebraic.Fan.Point
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -53,13 +52,6 @@ section RaySheaf
 
 variable {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} (Φ : Fan i) (R : Type u) [CommRing R]
-
-/-- Ideal sheaves on the toric scheme agree if they agree on all affine cone charts. -/
-theorem Fan.idealSheaf_ext_of_comap_affineChartι {I J : (Φ.finiteFanScheme R).IdealSheafData}
-    (h : ∀ σ, I.comap (Φ.affineChartι R σ) = J.comap (Φ.affineChartι R σ)) : I = J := by
-  refine Scheme.IdealSheafData.ext_of_comap_openCover (Φ.affineChartOpenCover R) fun σ ↦ ?_
-  rw [Φ.affineChartOpenCover_f R σ]
-  exact h σ
 
 private noncomputable def rayChartIdealOnCone (ρ : Φ.Ray) (σ : Φ.cones) :
     Ideal (affineChartRing R Φ.lattice σ.val) :=
@@ -250,9 +242,7 @@ theorem Fan.comap_boundaryStratum {X : Scheme.{u}} (f : X ⟶ Φ.finiteFanScheme
 
 /-- The strict normal crossings datum on `Φ.finiteFanScheme R` indexed by
 `ULift.{u} (Fin (Nat.card Φ.Ray))`. -/
--- Expose the body so that `(Φ.boundarySNCData R).ι` reduces to `ULift.{u} (Fin (Nat.card Φ.Ray))`
--- in importing modules, as in `SmoothPair.AlgebraicChart.sncData`.
-@[expose] noncomputable def Fan.boundarySNCData : (Φ.finiteFanScheme R).SNCData where
+noncomputable def Fan.boundarySNCData : (Φ.finiteFanScheme R).SNCData where
   ι := ULift.{u} (Fin (Nat.card Φ.Ray))
   comp j := Φ.rayIdealSheaf R (Φ.rayCardEquiv j)
 
@@ -266,7 +256,7 @@ noncomputable def Fan.boundarySNCIndexEquiv :
     (Φ.boundarySNCData R).ι ≃ Φ.Ray :=
   (Equiv.cast (Φ.boundarySNCData_ι R)).trans Φ.rayCardEquiv
 
-@[simp] theorem Fan.boundarySNCIndexEquiv_apply (j : (Φ.boundarySNCData R).ι) :
+theorem Fan.boundarySNCIndexEquiv_apply (j : (Φ.boundarySNCData R).ι) :
     Φ.boundarySNCIndexEquiv R j = Φ.rayCardEquiv (cast (Φ.boundarySNCData_ι R) j) := by
   simp only [Fan.boundarySNCIndexEquiv, Equiv.trans_apply, Equiv.cast_apply]
 
@@ -305,6 +295,11 @@ sheaves. -/
 theorem Fan.boundaryIdealSheaf_def :
     Φ.boundaryIdealSheaf R = ⨅ ρ : Φ.Ray, Φ.rayIdealSheaf R ρ :=
   (rfl)
+
+/-- The toric boundary is empty when the fan has no rays. -/
+@[simp] theorem Fan.boundaryIdealSheaf_eq_top_of_isEmpty_ray [IsEmpty Φ.Ray] :
+    Φ.boundaryIdealSheaf R = ⊤ := by
+  simp [Fan.boundaryIdealSheaf_def]
 
 /-- On a cone containing every ray of `J`, `boundaryStratum R J` restricts to the supremum of
 the corresponding chart ray ideals. -/
@@ -431,11 +426,6 @@ theorem Fan.comap_finiteFanSchemeMap_boundaryIdealSheaf (S : Type u) [CommRing S
   exact Φ.idealSheaf_ext_of_comap_affineChartι S hchart
 
 end StrataDivisor
-
-/-- The toric boundary of the rank-zero torus `pointFan` is empty (`⊤`). -/
-@[simp] theorem boundaryIdealSheaf_pointFan (R : Type) [CommRing R] :
-    pointFan.boundaryIdealSheaf R = ⊤ :=
-  by simp [Fan.boundaryIdealSheaf_def]
 
 section RegularMain
 

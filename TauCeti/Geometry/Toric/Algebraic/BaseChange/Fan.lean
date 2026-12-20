@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.RelativeGluing
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.AffineChart
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Finiteness
 
@@ -45,6 +47,10 @@ square chart by chart, where it is the base change of an affine semigroup scheme
 * `TauCeti.Toric.Fan.affineChartOpenCover`: the locally directed affine open cover by the charts.
 * `TauCeti.Toric.Fan.finiteFanSchemeToSpec`: the structure morphism to `Spec R`, which makes
   `X_{Φ,R}` a scheme over `Spec R` (`TauCeti.Toric.Fan.finiteFanSchemeOver`).
+* `TauCeti.Toric.Fan.idealSheaf_ext_of_comap_affineChartι`: ideal sheaves agree if their
+  restrictions to the charts agree.
+* `TauCeti.Toric.Fan.exists_affineChartOpenCover_pullback₂_iso_comap`: the pulled-back chart
+  cover of a closed subscheme is given by the comapped ideal sheaves on the charts.
 * `TauCeti.Toric.Fan.isOver_affineChartι`: the chart inclusions lie over `Spec R`.
 * `TauCeti.Toric.Fan.finiteFanSchemeMap`: the coefficient change morphism `X_{Φ,S} ⟶ X_{Φ,R}`.
 * `TauCeti.Toric.Fan.isPullback_finiteFanSchemeMap`: `X_{Φ,S}` is the base change of `X_{Φ,R}`
@@ -290,6 +296,27 @@ theorem affineChartOpenCover_X (σ : Φ.cones) :
 @[simp]
 theorem affineChartOpenCover_f (σ : Φ.cones) :
     (Φ.affineChartOpenCover R).f σ = Φ.affineChartι R σ := (rfl)
+
+/-- Ideal sheaves on the toric scheme agree if they agree on all affine cone charts. -/
+theorem idealSheaf_ext_of_comap_affineChartι {I J : (Φ.finiteFanScheme R).IdealSheafData}
+    (h : ∀ σ, I.comap (Φ.affineChartι R σ) = J.comap (Φ.affineChartι R σ)) : I = J := by
+  refine Scheme.IdealSheafData.ext_of_comap_openCover (Φ.affineChartOpenCover R) fun σ ↦ ?_
+  rw [Φ.affineChartOpenCover_f R σ]
+  exact h σ
+
+/-- Pulling back a fan chart to a closed subscheme gives the subscheme of the comapped ideal. -/
+theorem exists_affineChartOpenCover_pullback₂_iso_comap
+    (D : (Φ.finiteFanScheme R).IdealSheafData) (σ : Φ.cones) :
+    let 𝒰 := (Φ.affineChartOpenCover R).pullback₂ D.subschemeι
+    ∃ e : 𝒰.X σ ≅ (D.comap (Φ.affineChartι R σ)).subscheme,
+      𝒰.f σ ≫ D.subschemeι = e.hom ≫ (D.comap (Φ.affineChartι R σ)).subschemeι ≫
+        Φ.affineChartι R σ := by
+  dsimp only
+  rw [← Φ.affineChartOpenCover_f R σ]
+  let f := (Φ.affineChartOpenCover R).f σ
+  refine ⟨(D.comapIso f).symm, ?_⟩
+  exact (pullback.condition (f := f) (g := D.subschemeι)).symm.trans
+    ((congrArg (· ≫ f) (D.comapIso_inv_subschemeι f).symm).trans (Category.assoc _ _ _))
 
 /-- The toric scheme of a finite fan is quasi-compact. -/
 instance compactSpace_finiteFanScheme : CompactSpace (Φ.finiteFanScheme R) := by
