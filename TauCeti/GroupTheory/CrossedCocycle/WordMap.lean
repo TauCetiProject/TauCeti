@@ -64,6 +64,12 @@ theorem wordMap_comp (v : FreeGroup J →* FreeGroup I) (w : FreeGroup L →* Fr
   funext l
   rw [wordMap_apply, wordMap_apply, ofFreeGroup_wordMap, comap_apply, MonoidHom.comp_apply]
 
+/-- Merge two successive substitutions into a single word map. -/
+@[simp]
+theorem wordMap_wordMap (v : FreeGroup J →* FreeGroup I) (w : FreeGroup L →* FreeGroup J)
+    (x : I → H) : wordMap (α.comp v) w (wordMap α v x) = wordMap α (v.comp w) x :=
+  (wordMap_comp (α := α) v w x).symm
+
 /-- Word substitution on generator values is pullback of crossed cocycles. -/
 @[simp]
 theorem wordMap_freeGroupEquiv (v : FreeGroup J →* FreeGroup I) (c : CrossedCocycle α) :
