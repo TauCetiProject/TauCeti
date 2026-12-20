@@ -197,14 +197,16 @@ theorem degreeFiltration_eq_coarsen :
     | cons a m ih =>
       simp only [List.map_cons, List.prod_cons, List.sum_cons, map_add]
       by_cases ha : d a.1 < 0
-      · have h0 : (a.2 : L) = 0 := eq_zero_of_mem_of_neg ℒ d hneg ha a.2.property
+      · have h0 : (a.2 : L) = 0 := by
+          simpa only [hneg _ ha, Submodule.mem_bot] using a.2.property
         simp [h0]
       · exact Fₙ.antitone (by omega) (Fₙ.mul_mem (ι_mem_degreeFiltration ℒₙ _ _
           (TauCeti.mem_coarsenGrading_of_mem (fun i => (d i).toNat) a.2.property) le_rfl) ih)
   have hι : ∀ j (x : L), x ∈ ℒₙ j → ι R x ∈ (degreeFiltration ℒ d hneg).ideal j := fun j x hx =>
     TauCeti.coarsenGrading_induction hx (fun n hn y hy => by
       by_cases h0 : d n < 0
-      · have hy0 : y = 0 := eq_zero_of_mem_of_neg ℒ d hneg h0 hy
+      · have hy0 : y = 0 := by
+          simpa only [hneg _ h0, Submodule.mem_bot] using hy
         simp [hy0]
       · exact ι_mem_degreeFiltration ℒ d hneg hy (by omega))
       (by simp) (fun _ _ hy hz => by simpa only [map_add] using Ideal.add_mem _ hy hz)

@@ -22,10 +22,6 @@ namespace TauCeti
 variable {Γ R L : Type*} [AddCommMonoid Γ] [CommRing R] [LieRing L] [LieAlgebra R L]
   (ℒ : Γ → Submodule R L) (d : Γ →+ ℤ) (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
 
-include hneg in
-theorem eq_zero_of_mem_of_neg {n : Γ} {x : L} (hn : d n < 0) (hx : x ∈ ℒ n) : x = 0 := by
-  simpa only [hneg n hn, Submodule.mem_bot] using hx
-
 variable [DecidableEq Γ] [GradedLieAlgebra ℒ]
 
 /-- Coarsening a nonnegatively supported Lie grading along `n ↦ (d n).toNat` gives an
@@ -40,10 +36,12 @@ noncomputable def gradedLieAlgebraCoarsen :
     refine TauCeti.coarsenGrading_induction hy (fun b hb y hy => ?_) (by simp)
       (fun y₁ y₂ h₁ h₂ => by simpa only [lie_add] using add_mem h₁ h₂)
     by_cases ha0 : d a < 0
-    · have hx0 : x = 0 := eq_zero_of_mem_of_neg ℒ d hneg ha0 hx
+    · have hx0 : x = 0 := by
+        simpa only [hneg _ ha0, Submodule.mem_bot] using hx
       simp [hx0]
     · by_cases hb0 : d b < 0
-      · have hy0 : y = 0 := eq_zero_of_mem_of_neg ℒ d hneg hb0 hy
+      · have hy0 : y = 0 := by
+          simpa only [hneg _ hb0, Submodule.mem_bot] using hy
         simp [hy0]
       · have hab : (d (a + b)).toNat = i + j := by
           rw [map_add, Int.toNat_add (not_lt.mp ha0) (not_lt.mp hb0), ha, hb]
