@@ -11,6 +11,8 @@ public import TauCeti.RepresentationTheory.KLR.Parameters.Homogeneous
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Grading
 public import TauCeti.Data.Finset.Inversions
 public import TauCeti.Algebra.DirectSum.Internal
+public import TauCeti.Algebra.DirectSum.DecompositionPi
+import TauCeti.LinearAlgebra.Submodule.Pi.Coordinate
 
 /-!
 # Grading the coloured polynomial summands
@@ -24,6 +26,10 @@ by the sum of `-dᵢaᵢⱼ` over position pairs whose colours are increasing.
 have degree `2dᵢ`, and, for homogeneous parameters, the full polynomial crossings carry its
 pieces to the pieces of the exchanged colour sequence with the prescribed crossing degree.
 This includes the equal-colour branch, which acts by minus a divided difference.
+
+`polynomialFamilyGrade` assembles these pieces componentwise for polynomial families.
+For finitely many colours its decomposition and homogeneous components are computed
+coordinatewise.
 
 All statements allow arbitrary commutative coefficient rings and arbitrary finite linearly
 ordered position types. In particular they apply to zero strands and to coefficient rings
@@ -161,6 +167,60 @@ theorem X_mul_mem_polynomialGrade (c : σ → I) (a : σ) {d : ℤ} {f : MvPolyn
   ring
 
 end Polynomial
+
+section PolynomialFamilies
+
+variable {A} [CommSemiring k]
+
+/-- The homogeneous polynomial families: the component at each colour sequence has its
+weighted polynomial degree, including the ordered-factor summand shift. -/
+def polynomialFamilyGrade (A : SymmetrizableDatum I) (σ : Type*) [LinearOrder σ] [Fintype σ]
+    (d : ℤ) :
+    Submodule k ((σ → I) → MvPolynomial σ k) :=
+  Submodule.pi Set.univ fun i ↦ polynomialGrade A i d
+
+/-- The polynomial-family pieces are products of the shifted summand pieces. -/
+theorem polynomialFamilyGrade_def :
+    polynomialFamilyGrade (k := k) A σ =
+      fun d ↦ Submodule.pi Set.univ (fun i ↦ polynomialGrade A i d) := (rfl)
+
+/-- Homogeneity of a polynomial family is homogeneity at every colour sequence. -/
+@[simp]
+theorem mem_polynomialFamilyGrade {d : ℤ} {f : (σ → I) → MvPolynomial σ k} :
+    f ∈ polynomialFamilyGrade A σ d ↔ ∀ i, f i ∈ polynomialGrade A i d := by
+  rw [polynomialFamilyGrade_def]
+  simp only [Submodule.mem_pi, Set.mem_univ, forall_const]
+
+/-- A family supported at one sequence is homogeneous exactly when its polynomial is. -/
+@[simp high]
+theorem single_mem_polynomialFamilyGrade (i : σ → I) (d : ℤ)
+    (p : MvPolynomial σ k) :
+    Pi.single i p ∈ polynomialFamilyGrade A σ d ↔ p ∈ polynomialGrade A i d := by
+  classical
+  change p ∈ (Submodule.pi Set.univ (fun j ↦ polynomialGrade A j d)).comap
+    (LinearMap.single k (fun _ : σ → I ↦ MvPolynomial σ k) i) ↔ _
+  rw [Submodule.comap_single_pi _ (Set.mem_univ i)]
+
+/-- For finitely many colours, the polynomial families are the internal direct sum of
+their homogeneous pieces. -/
+instance polynomialFamilyGradeDecomposition [Finite I] :
+    DirectSum.Decomposition (polynomialFamilyGrade (k := k) A σ) := by
+  rw [polynomialFamilyGrade_def]
+  exact TauCeti.DirectSum.Decomposition.pi (fun i ↦ polynomialGrade A i)
+
+/-- Homogeneous components of polynomial families are computed componentwise, with the
+weight and shift of the selected colour sequence. -/
+@[simp]
+theorem coe_decompose_polynomialFamilyGrade [Finite I]
+    (f : (σ → I) → MvPolynomial σ k) (d : ℤ) (i : σ → I) :
+    (DirectSum.decompose (polynomialFamilyGrade A σ) f d :
+      (σ → I) → MvPolynomial σ k) i =
+      weightedHomogeneousComponent (fun a ↦ (2 * A.symmetrizer (i a) : ℤ))
+        (d - polynomialShift A i) (f i) := by
+  exact (TauCeti.DirectSum.coe_decompose_pi_apply (fun i ↦ polynomialGrade A i) f d i).trans
+    (coe_decompose_polynomialGrade A i (f i) d)
+
+end PolynomialFamilies
 
 namespace Parameters
 
