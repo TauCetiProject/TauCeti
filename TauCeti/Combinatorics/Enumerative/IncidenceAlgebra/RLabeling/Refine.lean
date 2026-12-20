@@ -712,6 +712,14 @@ private theorem image_descentSet_refineSeries_subset (hlab : IsRLabeling P lab) 
 private abbrev IsMaxSeries (c : RelSeries {(a, b) : P × P | a ⋖ b}) : Prop :=
   c.head = ⊥ ∧ c.last = ⊤
 
+private theorem IsMaxSeries.length_eq {c : RelSeries {(a, b) : P × P | a ⋖ b}}
+    (hc : IsMaxSeries c) : c.length = grade ℕ (⊤ : P) := by
+  rw [c.length_eq_grade_last_sub_grade_head, hc.2, hc.1, grade_bot, Nat.bot_eq_zero, Nat.sub_zero]
+
+private theorem IsMaxSeries.grade_apply {c : RelSeries {(a, b) : P × P | a ⋖ b}}
+    (hc : IsMaxSeries c) (k : Fin (c.length + 1)) : grade ℕ (c k) = k := by
+  rw [c.grade_apply_of_covBy, hc.1, grade_bot, Nat.bot_eq_zero, Nat.zero_add]
+
 open scoped Classical in
 /-- The restriction of a saturated chain `c` to the grades in `T`: the set of entries of `c`
 whose index lies in `T`. -/
@@ -735,17 +743,15 @@ private theorem isChain_restrictChain {T : Finset ℕ} (c : RelSeries {(a, b) : 
 private theorem image_grade_restrictChain {T : Finset ℕ} (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P)))
     {c : RelSeries {(a, b) : P × P | a ⋖ b}} (hc : IsMaxSeries c) :
     (restrictChain T c).image (grade ℕ) = T := by
-  have hlen : c.length = grade ℕ (⊤ : P) := by
-    simp [c.length_eq_grade_last_sub_grade_head, hc.2, hc.1]
+  have := hc.length_eq
   ext a
   simp only [mem_image, mem_restrictChain]
   constructor
   · rintro ⟨x, ⟨k, hk, rfl⟩, rfl⟩
-    simpa [c.grade_apply_of_covBy, hc.1] using hk
+    rwa [hc.grade_apply]
   · intro ha
     have := mem_Ioo.1 (hT ha)
-    exact ⟨c ⟨a, by omega⟩, ⟨⟨a, by omega⟩, ha, rfl⟩,
-      by simp [c.grade_apply_of_covBy, hc.1]⟩
+    exact ⟨c ⟨a, by omega⟩, ⟨⟨a, by omega⟩, ha, rfl⟩, hc.grade_apply ⟨a, by omega⟩⟩
 
 /-- The node of a grade `a ∈ T` attached to the restriction of `c` is the entry of `c` of grade
 `a`. -/
@@ -754,15 +760,13 @@ private theorem chainNode_restrictChain {T : Finset ℕ} (hT : T ⊆ Ioo 0 (grad
     chainNode (restrictChain T c) a =
       c ⟨a, by
         have := (mem_Ioo.1 (hT ha)).2
-        simp [c.length_eq_grade_last_sub_grade_head, hc.2, hc.1]
+        have := hc.length_eq
         omega⟩ := by
-  have hlen : c.length = grade ℕ (⊤ : P) := by
-    simp [c.length_eq_grade_last_sub_grade_head, hc.2, hc.1]
+  have := hc.length_eq
   have ha' := mem_Ioo.1 (hT ha)
   have hmem : c ⟨a, by omega⟩ ∈ restrictChain T c :=
     mem_restrictChain.2 ⟨⟨a, by omega⟩, ha, rfl⟩
-  have hg : grade ℕ (c ⟨a, by omega⟩) = a := by
-    simp [c.grade_apply_of_covBy, hc.1]
+  have hg : grade ℕ (c ⟨a, by omega⟩) = a := hc.grade_apply ⟨a, by omega⟩
   have := chainNode_of_mem (isChain_restrictChain (T := T) c) hmem
     (by rw [hg]; exact ha'.1.ne')
   rwa [hg] at this
@@ -774,15 +778,13 @@ private theorem chainNode_restrictChain_anchor {T : Finset ℕ} (hT : T ⊆ Ioo 
     (ha : a ∈ anchors (grade ℕ (⊤ : P)) T) (han : a ≤ grade ℕ (⊤ : P)) :
     chainNode (restrictChain T c) a =
       c ⟨a, by
-        simp [c.length_eq_grade_last_sub_grade_head, hc.2, hc.1]
+        have := hc.length_eq
         omega⟩ := by
-  have hlen : c.length = grade ℕ (⊤ : P) := by
-    simp [c.length_eq_grade_last_sub_grade_head, hc.2, hc.1]
   rcases mem_anchors.1 ha with rfl | rfl | ha
   · rw [chainNode_zero]
     exact hc.1.symm.trans (congrArg c (Fin.ext rfl))
   · refine (chainNode_top _ hT (image_grade_restrictChain hT hc)).trans ?_
-    exact hc.2.symm.trans (congrArg c (Fin.ext (by simp [hlen])))
+    exact hc.2.symm.trans (congrArg c (Fin.ext (by simp [hc.length_eq])))
   · exact chainNode_restrictChain hT hc ha
 
 /-- If the shifted descent set of the label word of a maximal chain `c` is contained in `T`, then
@@ -816,14 +818,13 @@ private theorem label_mono_of_descent_subset {T : Finset ℕ}
     (hj : j < hiAnchor (grade ℕ (⊤ : P)) T k) :
     chainLabels lab c ⟨i, by
         have := hiAnchor_le_right (grade ℕ (⊤ : P)) T hk
-        simp [c.length_eq_grade_last_sub_grade_head, hc.2, hc.1]
+        have := hc.length_eq
         omega⟩ ≤
       chainLabels lab c ⟨j, by
         have := hiAnchor_le_right (grade ℕ (⊤ : P)) T hk
-        simp [c.length_eq_grade_last_sub_grade_head, hc.2, hc.1]
+        have := hc.length_eq
         omega⟩ := by
-  have hlen : c.length = grade ℕ (⊤ : P) := by
-    simp [c.length_eq_grade_last_sub_grade_head, hc.2, hc.1]
+  have := hc.length_eq
   have hhin := hiAnchor_le_right (grade ℕ (⊤ : P)) T hk
   induction j, hij using Nat.le_induction with
   | base => exact le_rfl
@@ -841,7 +842,7 @@ private theorem segment_eq_rChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
     {k : ℕ} (hk : k ≤ grade ℕ (⊤ : P)) :
     (cc.take ⟨hiAnchor (grade ℕ (⊤ : P)) T k, by
         have := hiAnchor_le_right (grade ℕ (⊤ : P)) T hk
-        simp [cc.length_eq_grade_last_sub_grade_head, hc.2, hc.1]
+        have := hc.length_eq
         omega⟩).drop
       ⟨loAnchor (grade ℕ (⊤ : P)) T k, by
         simp only [RelSeries.take_length]
@@ -851,8 +852,6 @@ private theorem segment_eq_rChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
         (image_grade_restrictChain hT hc) hk) := by
   have hC := isChain_restrictChain (T := T) cc
   have hCT := image_grade_restrictChain hT hc
-  have hlen : cc.length = grade ℕ (⊤ : P) := by
-    simp [cc.length_eq_grade_last_sub_grade_head, hc.2, hc.1]
   have hlo := loAnchor_le (grade ℕ (⊤ : P)) T k
   have hhin := hiAnchor_le_right (grade ℕ (⊤ : P)) T hk
   refine eq_rChain hlab (chainNode_lo_le_hi hC hT hCT hk) ?_ ?_ ?_
@@ -877,9 +876,7 @@ private theorem refineSeries_restrictChain (hlab : IsRLabeling P lab) {T : Finse
     (hc : IsMaxSeries cc) (hD : (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T) :
     refineSeries hlab (isChain_restrictChain (T := T) cc) hT
       (image_grade_restrictChain hT hc) = cc := by
-  have hlen : cc.length = grade ℕ (⊤ : P) := by
-    simp [cc.length_eq_grade_last_sub_grade_head, hc.2, hc.1]
-  refine RelSeries.ext hlen.symm (funext fun k => ?_)
+  refine RelSeries.ext hc.length_eq.symm (funext fun k => ?_)
   have hk : (k : ℕ) ≤ grade ℕ (⊤ : P) := Nat.lt_succ_iff.1 k.isLt
   have hkl : (k : ℕ) - loAnchor (grade ℕ (⊤ : P)) T k <
       (rChain hlab (chainNode_lo_le_hi (isChain_restrictChain (T := T) cc) hT
