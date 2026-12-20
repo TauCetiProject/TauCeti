@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
-public import TauCeti.Geometry.PolynomialPartitioning.SignSets
+public import TauCeti.Topology.Algebra.MvPolynomial.SignSets
 
 /-!
 # Bisection of measures and finite sets by polynomials
@@ -118,7 +118,7 @@ variable [CommRing R] {_ : MeasurableSpace (σ → R)} {f : MvPolynomial σ R} {
 
 section PartialOrder
 
-variable [PartialOrder R] [IsOrderedRing R]
+variable [PartialOrder R] [IsOrderedAddMonoid R]
 
 theorem Bisects.neg (h : Bisects f μ) : Bisects (-f) μ :=
   ⟨by simpa using h.two_mul_measure_negSet_le, by simpa using h.two_mul_measure_posSet_le⟩
