@@ -708,11 +708,6 @@ public theorem det_toSquareBlock_of_forall_eq {m β R : Type*} [Fintype m] [Deci
 
 end Matrix
 
-/-- Restricting to a block commutes with subtraction. -/
-@[simp] public theorem Matrix.toBlock_sub {R m n : Type*} [Sub R] (A B : Matrix m n R)
-    (p : m → Prop) (q : n → Prop) : (A - B).toBlock p q = A.toBlock p q - B.toBlock p q :=
-  Matrix.ext fun _ _ ↦ by simp
-
 /-- A diagonal matrix constant on each fiber has scalar diagonal blocks. -/
 public theorem Matrix.toSquareBlock_diagonal_comp {ι α R : Type*} [DecidableEq ι] [Semiring R]
     (μ : ι → α) (f : α → R) (b : α) :

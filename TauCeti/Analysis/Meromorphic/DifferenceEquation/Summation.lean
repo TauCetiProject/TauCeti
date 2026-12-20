@@ -384,7 +384,9 @@ private theorem toBlock_thetaConj_diff (q : ℂˣ) {μ : m → ℤ} {c : ℂˣ} 
       · rw [blockTriangular_thetaConjSystem q μ c A z hpk, zero_mul]
       · rw [hD₂ k t (by omega), mul_zero]
   have hC_bt := blockTriangular_val_of_mem_leviSubgroup hC
-  rw [Matrix.toBlock_sub, hC_bt.toBlock_mul_of_left_support a b hD₁,
+  simp only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply]
+  simp only [← Matrix.toBlock_def]
+  rw [hC_bt.toBlock_mul_of_left_support a b hD₁,
     hdiag_bt.toBlock_mul_of_left_support a b hsuppt,
     (blockTriangular_thetaConjSystem q μ c A z).toBlock_mul_of_right_support a b hD₂,
     Matrix.toSquareBlock_diagonal_comp μ (fun x ↦ (c : ℂ) ^ x) b,
