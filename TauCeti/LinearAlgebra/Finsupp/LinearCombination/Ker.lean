@@ -24,9 +24,6 @@ Given a finite family `v : ι → N` of vectors in an `R`-module `N`, let
 `V = Fintype.linearCombination R v : (ι → R) →ₗ[R] N`. Saturation for torsion-free `N` follows
 from the quotient torsion-freeness instance in `TauCeti.LinearAlgebra.Quotient.Basic`.
 
-Grouping coefficients along the fibers of `j` identifies the linear combination for `v ∘ j`
-with that for `v` on the fiber sums, so membership in the two kernels is equivalent.
-
 Over a domain `R` with fraction field `K`, a family that spans after extension to `K`
 has kernel of rank `#ι - finrank R N` by
 `Fintype.finrank_ker_linearCombination_of_span_baseChange`. In particular, if the extended
@@ -38,27 +35,6 @@ public section
 open Module TensorProduct
 
 namespace Fintype
-
-/-- Group a linear combination of a reindexed family by the fibers of the index map. -/
-theorem linearCombination_comp_eq_sum_fiber {R N ι κ : Type*} [Semiring R]
-    [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι] [Fintype κ]
-    (v : ι → N) (j : κ → ι) (x : κ → R) :
-    Fintype.linearCombination R (v ∘ j) x =
-      Fintype.linearCombination R v (fun c ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ j i = c), x i) := by
-  rw [Fintype.linearCombination_apply, Fintype.linearCombination_apply,
-    ← Finset.sum_fiberwise Finset.univ j (fun i ↦ x i • (v ∘ j) i)]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  rw [Finset.sum_smul]
-  exact Finset.sum_congr rfl fun i hi ↦ by rw [Function.comp_apply, (Finset.mem_filter.mp hi).2]
-
-/-- Summing coefficients over fibers preserves and reflects membership in the kernel. -/
-theorem sum_fiber_mem_ker_linearCombination_iff {R N ι κ : Type*} [Semiring R]
-    [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι] [Fintype κ]
-    (v : ι → N) (j : κ → ι) (x : κ → R) :
-    (fun c ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ j i = c), x i) ∈
-        LinearMap.ker (Fintype.linearCombination R v) ↔
-      x ∈ LinearMap.ker (Fintype.linearCombination R (v ∘ j)) := by
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, linearCombination_comp_eq_sum_fiber]
 
 section FractionField
 

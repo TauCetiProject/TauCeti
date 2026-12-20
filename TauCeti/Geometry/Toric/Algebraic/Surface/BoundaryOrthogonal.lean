@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
 
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination.Ker
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Quotient.Basic
@@ -467,7 +468,6 @@ variable {N : Type*} [AddCommGroup N] {ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ} {n : �
   [AddTorsor (ZMod n) ι]
 
 /-- The integral lattice on the blown-up Picard group: `classGroupLattice ⊕ -I_κ`. -/
-@[expose]
 noncomputable def blowupLattice (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
     (hN : Module.finrank ℤ N = 2) (κ : Type*) [Fintype κ] :
     IntegralLattice ((ℚ ⊗[ℤ] ClassGroup u.ray) × (κ → ℚ)) :=
@@ -480,6 +480,22 @@ theorem blowupLattice_def (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N
       (u.classGroupLattice hN).orthogonalSum (-IntegralLattice.unitLattice κ) :=
   (rfl)
 
+/-- A blow-up vector is integral precisely when both of its coordinates are integral. -/
+@[simp] theorem mem_blowupLattice_carrier_iff (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
+    (hN : Module.finrank ℤ N = 2) (κ : Type*) [Fintype κ]
+    (x : (ℚ ⊗[ℤ] ClassGroup u.ray) × (κ → ℚ)) :
+    x ∈ (u.blowupLattice hN κ).carrier ↔ x.1 ∈ (u.classGroupLattice hN).carrier ∧
+      x.2 ∈ (IntegralLattice.unitLattice κ).carrier := by
+  rw [blowupLattice_def, IntegralLattice.orthogonalSum_carrier, IntegralLattice.neg_carrier]
+  exact Submodule.mem_prod
+
+/-- The ambient blow-up form subtracts the exceptional pairing. -/
+@[simp] theorem blowupLattice_form (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
+    (hN : Module.finrank ℤ N = 2) (κ : Type*) [Fintype κ] :
+    (u.blowupLattice hN κ).form =
+      (u.classGroupLattice hN).form.prod (-(IntegralLattice.unitLattice κ).form) := by
+  rw [blowupLattice_def, IntegralLattice.orthogonalSum_form, IntegralLattice.neg_form]
+
 /-- Canonical `ℤ`-linear equivalence identifying `ClassGroup u.ray × (κ → ℤ)` with the carrier of
 `blowupLattice`. -/
 noncomputable def blowupLatticeCarrierEquiv (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
@@ -490,7 +506,7 @@ noncomputable def blowupLatticeCarrierEquiv (u : RayCycle ω n ι) [Fintype ι] 
       (u.classGroupLattice hN) (-IntegralLattice.unitLattice κ)).symm
 
 /-- The blow-up carrier map sends each summand through its own carrier equivalence. -/
-theorem blowupLatticeCarrierEquiv_apply (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
+private theorem blowupLatticeCarrierEquiv_apply (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
     (hN : Module.finrank ℤ N = 2) (κ : Type*) [Fintype κ]
     (p : ClassGroup u.ray × (κ → ℤ)) :
     u.blowupLatticeCarrierEquiv hN κ p =
@@ -500,8 +516,18 @@ theorem blowupLatticeCarrierEquiv_apply (u : RayCycle ω n ι) [Fintype ι] [Mod
           IntegralLattice.unitLatticeCarrierEquiv κ p.2) := by
   rfl
 
+/-- The ambient coordinates of the blow-up carrier map are the two summand maps. -/
+@[simp] theorem coe_blowupLatticeCarrierEquiv_apply (u : RayCycle ω n ι) [Fintype ι]
+    [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) (κ : Type*) [Fintype κ]
+    (p : ClassGroup u.ray × (κ → ℤ)) :
+    (u.blowupLatticeCarrierEquiv hN κ p : (ℚ ⊗[ℤ] ClassGroup u.ray) × (κ → ℚ)) =
+      ((u.classGroupLatticeCarrierEquiv hN p.1 : ℚ ⊗[ℤ] ClassGroup u.ray),
+        (IntegralLattice.unitLatticeCarrierEquiv κ p.2 : κ → ℚ)) :=
+  IntegralLattice.coe_orthogonalSumCarrierEquiv_symm_apply _ (-IntegralLattice.unitLattice κ)
+    (u.classGroupLatticeCarrierEquiv hN p.1) (IntegralLattice.unitLatticeCarrierEquiv κ p.2)
+
 /-- In orthogonal sum coordinates the blow-up pairing is the sum of the two pairings. -/
-theorem integralForm_blowupLattice_sum (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
+private theorem integralForm_blowupLattice_sum (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
     (hN : Module.finrank ℤ N = 2) (κ : Type*) [Fintype κ]
     (p q : (u.classGroupLattice hN) × ↥(-IntegralLattice.unitLattice κ)) :
     (u.blowupLattice hN κ).integralForm
@@ -538,7 +564,6 @@ theorem finrank_blowupLattice_add_two (u : RayCycle ω n ι) [Fintype ι] [Modul
     Module.finrank_pi, add_right_comm, u.finrank_classGroup_add_two hN]
 
 /-- The boundary orthogonal complement `D^⊥` viewed as a submodule of `blowupLattice`. -/
-@[expose]
 noncomputable def boundaryOrthogonalSubmodule (u : RayCycle ω n ι) [Fintype ι] [DecidableEq ι]
     [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) {κ : Type*} [Fintype κ] (j : κ → ι) :
     Submodule ℤ (u.blowupLattice hN κ) :=
@@ -569,7 +594,6 @@ theorem boundaryOrthogonalSubmodule_eq_orthogonal (u : RayCycle ω n ι) [Fintyp
   rw [(u.blowupLattice hN κ).isSymm_integralForm.eq, integralForm_blowupLatticeCarrierEquiv]
 
 /-- The integral lattice on `D^⊥`, obtained by restricting `blowupLattice`. -/
-@[expose]
 noncomputable def boundaryOrthogonalLattice (u : RayCycle ω n ι) [Fintype ι] [DecidableEq ι]
     [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) {κ : Type*} [Fintype κ] (j : κ → ι) :
     IntegralLattice (ℚ ⊗[ℤ] u.boundaryOrthogonalSubmodule hN j) :=
@@ -581,6 +605,23 @@ theorem boundaryOrthogonalLattice_def (u : RayCycle ω n ι) [Fintype ι] [Decid
     u.boundaryOrthogonalLattice hN j =
       (u.blowupLattice hN κ).restrict (u.boundaryOrthogonalSubmodule hN j) :=
   (rfl)
+
+/-- Integral elements of the boundary lattice are pure tensors with first factor one. -/
+@[simp] theorem mem_boundaryOrthogonalLattice_carrier_iff (u : RayCycle ω n ι) [Fintype ι]
+    [DecidableEq ι] [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) {κ : Type*} [Fintype κ]
+    (j : κ → ι) (x : ℚ ⊗[ℤ] u.boundaryOrthogonalSubmodule hN j) :
+    x ∈ (u.boundaryOrthogonalLattice hN j).carrier ↔
+      ∃ s : u.boundaryOrthogonalSubmodule hN j, 1 ⊗ₜ[ℤ] s = x := by
+  rw [boundaryOrthogonalLattice_def, IntegralLattice.mem_restrict_carrier_iff]
+
+/-- The ambient boundary form extends the restricted integral blow-up pairing. -/
+@[simp] theorem boundaryOrthogonalLattice_form (u : RayCycle ω n ι) [Fintype ι]
+    [DecidableEq ι] [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) {κ : Type*} [Fintype κ]
+    (j : κ → ι) :
+    (u.boundaryOrthogonalLattice hN j).form =
+      ((u.blowupLattice hN κ).integralForm.restrict (u.boundaryOrthogonalSubmodule hN j)).baseChange
+        ℚ := by
+  rw [boundaryOrthogonalLattice_def, IntegralLattice.restrict_form]
 
 /-- Canonical `ℤ`-linear equivalence identifying `u.boundaryOrthogonal hN j` with the carrier of
 `boundaryOrthogonalLattice`. -/
@@ -594,7 +635,7 @@ noncomputable def boundaryOrthogonalLatticeCarrierEquiv (u : RayCycle ω n ι) [
     ((u.blowupLattice hN κ).restrictCarrierEquiv (u.boundaryOrthogonalSubmodule hN j))
 
 /-- The boundary carrier map is the restriction of the blow-up carrier map. -/
-theorem boundaryOrthogonalLatticeCarrierEquiv_apply (u : RayCycle ω n ι) [Fintype ι]
+private theorem boundaryOrthogonalLatticeCarrierEquiv_apply (u : RayCycle ω n ι) [Fintype ι]
     [DecidableEq ι] [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) {κ : Type*} [Fintype κ]
     (j : κ → ι) (p : u.boundaryOrthogonal hN j) :
     u.boundaryOrthogonalLatticeCarrierEquiv hN j p =
@@ -604,8 +645,19 @@ theorem boundaryOrthogonalLatticeCarrierEquiv_apply (u : RayCycle ω n ι) [Fint
           (u.blowupLatticeCarrierEquiv hN κ).injective p) := by
   rfl
 
+/-- The boundary carrier map tensors the transported boundary vector with one. -/
+@[simp] theorem coe_boundaryOrthogonalLatticeCarrierEquiv_apply (u : RayCycle ω n ι)
+    [Fintype ι] [DecidableEq ι] [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2)
+    {κ : Type*} [Fintype κ] (j : κ → ι) (p : u.boundaryOrthogonal hN j) :
+    (u.boundaryOrthogonalLatticeCarrierEquiv hN j p : ℚ ⊗[ℤ] u.boundaryOrthogonalSubmodule hN j) =
+      1 ⊗ₜ[ℤ] (⟨u.blowupLatticeCarrierEquiv hN κ p.val, by
+        rw [mem_boundaryOrthogonalSubmodule_iff, LinearEquiv.symm_apply_apply]
+        exact p.property⟩ : u.boundaryOrthogonalSubmodule hN j) :=
+  IntegralLattice.coe_restrictCarrierEquiv_apply (u.blowupLattice hN κ)
+    (u.boundaryOrthogonalSubmodule hN j) _
+
 /-- In restriction coordinates the boundary pairing is the ambient blow-up pairing. -/
-theorem integralForm_boundaryOrthogonalLattice_restrict (u : RayCycle ω n ι) [Fintype ι]
+private theorem integralForm_boundaryOrthogonalLattice_restrict (u : RayCycle ω n ι) [Fintype ι]
     [DecidableEq ι] [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) {κ : Type*} [Fintype κ]
     (j : κ → ι) (p q : u.boundaryOrthogonalSubmodule hN j) :
     (u.boundaryOrthogonalLattice hN j).integralForm
