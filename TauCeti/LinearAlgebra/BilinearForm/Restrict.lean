@@ -79,7 +79,10 @@ section Restriction
 @[simp↓] theorem dualMap_inclusion_restrict {R A : Type*} [CommSemiring R] [AddCommMonoid A]
     [Module R A] (B : LinearMap.BilinForm R A) {M S : Submodule R A} (hMS : M ≤ S) (u : M) :
     (Submodule.inclusion hMS).dualMap (B.restrict S (Submodule.inclusion hMS u)) =
-      B.restrict M u := (rfl)
+      B.restrict M u := by
+  ext v
+  simp only [LinearMap.dualMap_apply, LinearMap.BilinForm.restrict_apply,
+    LinearMap.domRestrict_apply, Submodule.coe_inclusion]
 
 variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
   (B : LinearMap.BilinForm R A) {M S : Submodule R A}
