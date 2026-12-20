@@ -18,9 +18,10 @@ Let `G` be a topological group with separately continuous multiplication and `N`
 subgroup. The `N`-coinvariants `V_N` of a smooth representation `V` of `G` form a smooth
 representation of the quotient group `G ⧸ N` in the quotient topology: the stabilizer of a class
 `mk v` contains the image of the stabilizer of `v`. This gives a functor from smooth
-representations of `G` to smooth representations of `G ⧸ N`. Restricting along a continuous
-homomorphism `M →ₜ* G ⧸ N` (`TauCeti.SmoothRep.resFunctor`) gives the Jacquet functor for a
-Levi factor `M` of a parabolic subgroup `P = M ⋉ N`, taking `G = P`.
+representations of `G` to smooth representations of `G ⧸ N`. For a
+parabolic subgroup `P = M ⋉ N` with Levi factor `M` take `G = P`. Restriction
+(`TauCeti.SmoothRep.resFunctor`) along the canonical composite `M ↪ P → P ⧸ N` then gives the
+unnormalised Jacquet functor.
 
 ## Main definitions
 
@@ -141,35 +142,6 @@ theorem quotientToCoinvariantsMkQ_comp_map_hom_hom_apply {V : SmoothRep.{w} A G}
     resFunctor_map_hom, quotientToCoinvariantsMkQ_hom_hom_apply]
   exact Rep.resMap_hom_apply _ f.hom _
 
-variable (A N) in
-/-- The projection `V ⟶ V_N` is natural in `V`. -/
-@[reassoc]
-theorem quotientToCoinvariantsMkQ_naturality {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
-    f ≫ quotientToCoinvariantsMkQ A N W =
-      quotientToCoinvariantsMkQ A N V ≫
-        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map
-          ((quotientToCoinvariantsFunctor A N).map f) :=
-  ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun v ↦
-    (quotientToCoinvariantsMkQ_hom_hom_apply A N W (f.hom.hom v)).trans <|
-      (quotientToCoinvariantsFunctor_map_hom_hom_apply_mk A N f v).symm.trans
-        (quotientToCoinvariantsMkQ_comp_map_hom_hom_apply _ v).symm
-
-/-- Two morphisms out of the coinvariants `V_N` are equal if they agree after the projection
-`V ⟶ V_N`. -/
-@[ext]
-theorem quotientToCoinvariantsFunctor_hom_ext {V : SmoothRep.{w} A G}
-    {W : SmoothRep.{w} A (G ⧸ N)} {f g : (quotientToCoinvariantsFunctor A N).obj V ⟶ W}
-    (h : quotientToCoinvariantsMkQ A N V ≫
-        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map f =
-      quotientToCoinvariantsMkQ A N V ≫
-        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map g) : f = g := by
-  ext v
-  induction v using Coinvariants.induction_on with | _ v
-  have hv := congr(($h).hom.hom v)
-  rw [quotientToCoinvariantsMkQ_comp_map_hom_hom_apply,
-    quotientToCoinvariantsMkQ_comp_map_hom_hom_apply] at hv
-  exact hv
-
 /-- **The universal property of the coinvariants.** A morphism from `V` to the restriction of a
 smooth representation `W` of `G ⧸ N` factors through the projection `V ⟶ V_N`. -/
 noncomputable def quotientToCoinvariantsDesc {V : SmoothRep.{w} A G} {W : SmoothRep.{w} A (G ⧸ N)}
@@ -239,6 +211,30 @@ theorem quotientToCoinvariantsAdjunction_homEquiv_apply {V : SmoothRep.{w} A G}
       quotientToCoinvariantsMkQ A N V ≫
         (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map f := by
   rw [Adjunction.homEquiv_unit, quotientToCoinvariantsAdjunction_unit_app]
+
+variable (A N) in
+/-- The projection `V ⟶ V_N` is natural in `V`. -/
+@[reassoc]
+theorem quotientToCoinvariantsMkQ_naturality {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
+    f ≫ quotientToCoinvariantsMkQ A N W =
+      quotientToCoinvariantsMkQ A N V ≫
+        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map
+          ((quotientToCoinvariantsFunctor A N).map f) := by
+  simpa only [quotientToCoinvariantsAdjunction_unit_app] using
+    ((quotientToCoinvariantsAdjunction A N).unit_naturality f).symm
+
+/-- Two morphisms out of the coinvariants `V_N` are equal if they agree after the projection
+`V ⟶ V_N`. -/
+@[ext]
+theorem quotientToCoinvariantsFunctor_hom_ext {V : SmoothRep.{w} A G}
+    {W : SmoothRep.{w} A (G ⧸ N)} {f g : (quotientToCoinvariantsFunctor A N).obj V ⟶ W}
+    (h : quotientToCoinvariantsMkQ A N V ≫
+        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map f =
+      quotientToCoinvariantsMkQ A N V ≫
+        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map g) : f = g :=
+  ((quotientToCoinvariantsAdjunction A N).homEquiv V W).injective <| by
+    rw [quotientToCoinvariantsAdjunction_homEquiv_apply,
+      quotientToCoinvariantsAdjunction_homEquiv_apply, h]
 
 /-- The inverse of the adjunction is the morphism given by the universal property. -/
 @[simp]
