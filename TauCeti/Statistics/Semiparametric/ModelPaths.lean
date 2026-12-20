@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.Semiparametric.PathScore.Basic
 public import TauCeti.Statistics.Semiparametric.ScoreSpace
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 
 /-!
 # Families of differentiable paths in a statistical model
@@ -19,7 +20,10 @@ paths is part of the data, so different families in the same model can give diff
 The bounded tilts `TauCeti.PathFamily.boundedTilts` in given mean-zero directions form such a
 family in the model of all probability measures; when the directions include every essentially
 bounded element of `L²₀(P)`, its tangent space is all of `L²₀(P)`
-(`TauCeti.PathFamily.toSubmodule_tangentSpace_boundedTilts`).
+(`TauCeti.PathFamily.toSubmodule_tangentSpace_boundedTilts`). The tilts in all bounded measurable
+mean-zero directions form the family `TauCeti.PathFamily.nonparametricTilts` in the model of all
+measures, with tangent space `L²₀(P)`
+(`TauCeti.PathFamily.toSubmodule_tangentSpace_nonparametricTilts`).
 
 See A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, §25.3,
 pp. 362–365, for tangent sets of chosen submodels.
@@ -152,6 +156,60 @@ theorem toSubmodule_tangentSpace_boundedTilts (P : Measure X) [IsProbabilityMeas
   rintro v ⟨hv, c, hc⟩
   obtain ⟨i, rfl⟩ := hg v hv ⟨c, by simpa using hc⟩
   exact score_mem_tangentSpace _ i
+
+/-- For a finite measure, the directions of `nonparametricTilts` are square integrable. -/
+private theorem memLp_two_of_abs_le (P : Measure X) [IsFiniteMeasure P]
+    (p : {p : (X → ℝ) × ℝ // Measurable p.1 ∧ (∀ x, |p.1 x| ≤ p.2) ∧ ∫ x, p.1 x ∂P = 0}) :
+    MemLp p.val.1 2 P :=
+  MemLp.of_bound p.property.1.aestronglyMeasurable p.val.2
+    (ae_of_all _ fun x ↦ (Real.norm_eq_abs _).trans_le (p.property.2.1 x))
+
+/-- The *nonparametric* path family through a probability measure `P`: the bounded tilts
+`dP_t = (1 + t g) dP` in all bounded measurable directions `g` with `∫ g dP = 0`, in the model of
+all measures. It is indexed by the pairs `(g, C)` of such a direction and a bound `C` of `|g|`. -/
+def nonparametricTilts (P : Measure X) [IsProbabilityMeasure P] :
+    PathFamily univ P P
+      {p : (X → ℝ) × ℝ // Measurable p.1 ∧ (∀ x, |p.1 x| ≤ p.2) ∧ ∫ x, p.1 x ∂P = 0} where
+  path p := P.tiltPath p.val.1 p.val.2
+  score p := (memLp_two_of_abs_le P p).toLp p.val.1
+  isProbabilityMeasure p := Measure.isProbabilityMeasure_tiltPath
+    p.property.1.aestronglyMeasurable (ae_of_all _ p.property.2.1) p.property.2.2
+  path_zero _ := Measure.tiltPath_zero_right ..
+  eventually_mem _ := Eventually.of_forall fun _ ↦ mem_univ _
+  hasPathScore p := (Measure.hasPathScore_tiltPath p.property.1.aestronglyMeasurable
+    (ae_of_all _ p.property.2.1)).congr_ae <| by
+      rw [Measure.tiltPath_zero_right]
+      exact (MemLp.coeFn_toLp _).symm
+
+@[simp]
+theorem nonparametricTilts_path (P : Measure X) [IsProbabilityMeasure P]
+    (p : {p : (X → ℝ) × ℝ // Measurable p.1 ∧ (∀ x, |p.1 x| ≤ p.2) ∧ ∫ x, p.1 x ∂P = 0})
+    (t : ℝ) : (nonparametricTilts P).path p t = P.tiltPath p.val.1 p.val.2 t :=
+  (rfl)
+
+/-- The score of the bounded tilt in the direction `g` is the class of `g`. -/
+theorem nonparametricTilts_score (P : Measure X) [IsProbabilityMeasure P]
+    (p : {p : (X → ℝ) × ℝ // Measurable p.1 ∧ (∀ x, |p.1 x| ≤ p.2) ∧ ∫ x, p.1 x ∂P = 0}) :
+    (nonparametricTilts P).score p =ᵐ[P] p.val.1 :=
+  MemLp.coeFn_toLp (memLp_two_of_abs_le P p)
+
+/-- The tangent space of the nonparametric path family is all of `L²₀(P)`. -/
+@[simp]
+theorem toSubmodule_tangentSpace_nonparametricTilts (P : Measure X) [IsProbabilityMeasure P] :
+    (nonparametricTilts P).tangentSpace.toSubmodule = P.meanZeroL2 ℝ := by
+  -- the tilts by the scores have the same tangent space
+  rw [← toSubmodule_tangentSpace_boundedTilts P (nonparametricTilts P).score (fun p ↦ p.val.2)
+    (fun p ↦ by
+      filter_upwards [nonparametricTilts_score P p] with x hx
+      exact hx ▸ p.property.2.1 x)
+    (integral_score_eq_zero _) fun u hu ⟨c, hc⟩ ↦ ?_, tangentSpace_def, tangentSpace_def]
+  · congr 2
+  -- every bounded element of `L²₀(P)` has a bounded measurable representative, so is a score
+  obtain ⟨v, hv, hvu, hb⟩ :=
+    (Lp.aestronglyMeasurable u).exists_stronglyMeasurable_ae_eq_norm_le (C := c) (by simpa)
+  refine ⟨⟨(v, max c 0), hv.measurable, fun x ↦ by simpa using hb x, ?_⟩,
+    Lp.ext ((nonparametricTilts_score P _).trans hvu.symm)⟩
+  rw [← integral_congr_ae hvu, ← Measure.mem_meanZeroL2_iff.mp hu]
 
 end PathFamily
 
