@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.CondDistrib
 public import TauCeti.MeasureTheory.Measure.ProductKernel
+public import TauCeti.Probability.Independence.IdenticallyDistributed
 public import TauCeti.Probability.PopulationSampling.Finite
 
 /-!
@@ -47,6 +48,9 @@ conditional laws given the data.
   resamples `x ∘ k`.
 * `TauCeti.aemeasurable_bootstrapKernel`: every map of the resample is almost everywhere
   measurable when `E` has measurable singletons.
+* `TauCeti.isIndependentIdenticallyDistributed_eval_bootstrapKernel` and
+  `TauCeti.integral_eval_bootstrapKernel`: the draws of the resample are i.i.d. with law the
+  empirical measure of the sample, and the mean of a function of one draw is its sample average.
 * `TauCeti.bootstrapLaw_eq_empiricalMeasureOfFintype`, `TauCeti.bootstrapLaw_eq_sum_dirac`,
   `TauCeti.integral_bootstrapLaw`, `TauCeti.isProbabilityMeasure_bootstrapLaw`: the bootstrap law
   is the average `n^{-m} ∑_k δ_{R x (x ∘ k)}`, a probability measure, and, when `Y` has measurable
@@ -136,6 +140,32 @@ theorem aemeasurable_bootstrapKernel [MeasurableSingletonClass E] [MeasurableSpa
   · have : NeZero n := ⟨hn.ne'⟩
     rw [bootstrapKernel_eq_empiricalMeasureOfFintype]
     exact aemeasurable_empiricalMeasureOfFintype _ F
+
+/-- For a sample `x` of size `n ≠ 0`, the `m` draws of the resample are independent and identically
+distributed, with the empirical measure of `x` as their common law. -/
+theorem isIndependentIdenticallyDistributed_eval_bootstrapKernel {n : ℕ} [NeZero n] (m : ℕ)
+    (x : Fin n → E) :
+    IsIndependentIdenticallyDistributed (bootstrapKernel n m x) (fun (i : Fin m) y ↦ y i)
+      (empiricalMeasureOfFintype x) := by
+  rw [bootstrapKernel_apply, ProbabilityMeasure.toMeasure_pi]
+  exact Measure.isIndependentIdenticallyDistributed_eval_pi _
+
+/-- When `E` has measurable singletons, the mean of a function `f` of one draw of the resample is
+the average of `f` over the sample; no measurability of `f` is needed. For an empty sample both
+sides are `0`. -/
+theorem integral_eval_bootstrapKernel [MeasurableSingletonClass E] {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] {n m : ℕ} (x : Fin n → E)
+    (i : Fin m) (f : E → G) :
+    ∫ y, f (y i) ∂(bootstrapKernel n m x) = (n : ℝ)⁻¹ • ∑ j, f (x j) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have : NeZero n := ⟨hn.ne'⟩
+  have hf : Integrable f (empiricalMeasureOfFintype x : Measure E) := by
+    rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure]
+    exact integrable_empiricalFiniteMeasure f
+  refine (((isIndependentIdenticallyDistributed_eval_bootstrapKernel m x).hasLaw i).integral_comp
+    hf.aestronglyMeasurable).trans ?_
+  rw [integral_empiricalMeasureOfFintype_of_measurableSingletonClass, Fintype.card_fin]
 
 /-- The bootstrap law of a statistic `R x y` of the sample `x` and the resample `y`: the image of
 the resampling law at `x` under `R x`. As a `Measure.map`, it is `0` when `R x` is not almost

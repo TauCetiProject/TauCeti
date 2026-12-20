@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 public import TauCeti.Probability.Cdf.KolmogorovDist
 public import TauCeti.Probability.Quantile
@@ -43,6 +44,9 @@ argument of the distribution function.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_kolmogorovDist`: convergence in the
   Kolmogorov distance implies weak convergence along a countably generated filter.
 * `MeasureTheory.ProbabilityMeasure.tendsto_kolmogorovDist_iff_tendsto`: **Pólya's theorem**.
+* `MeasureTheory.TendstoInDistribution.tendsto_kolmogorovDist`: random variables converging in
+  distribution to one whose law has a continuous distribution function converge to it in the
+  Kolmogorov distance of their laws.
 
 ## References
 
@@ -221,3 +225,22 @@ theorem tendsto_kolmogorovDist_iff_tendsto [l.IsCountablyGenerated]
   ⟨tendsto_of_tendsto_kolmogorovDist, tendsto_kolmogorovDist_of_tendsto hμ⟩
 
 end MeasureTheory.ProbabilityMeasure
+
+namespace MeasureTheory
+
+open ProbabilityTheory
+
+/-- If real random variables `X i` converge in distribution to `Z` and the law of `Z` has a
+continuous distribution function, then the Kolmogorov distance of the law of `X i` to the law of
+`Z` tends to `0`. The `X i` may live on different probability spaces. -/
+theorem TendstoInDistribution.tendsto_kolmogorovDist {ι Ω' : Type*} {l : Filter ι}
+    {Ω : ι → Type*} {mΩ : ∀ i, MeasurableSpace (Ω i)} {mΩ' : MeasurableSpace Ω'}
+    {μ : (i : ι) → Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {μ' : Measure Ω'}
+    [IsProbabilityMeasure μ'] {X : (i : ι) → Ω i → ℝ} {Z : Ω' → ℝ}
+    (h : TendstoInDistribution X l Z μ μ') (hZ : Continuous (cdf (μ'.map Z))) :
+    Tendsto (fun i ↦ kolmogorovDist ((μ i).map (X i)) (μ'.map Z)) l (𝓝 0) := by
+  have h' := ProbabilityMeasure.tendsto_kolmogorovDist_of_tendsto
+    (by simpa only [Measure.coe_toProbabilityMeasure] using hZ) h.tendsto
+  simpa only [Measure.coe_toProbabilityMeasure] using h'
+
+end MeasureTheory
