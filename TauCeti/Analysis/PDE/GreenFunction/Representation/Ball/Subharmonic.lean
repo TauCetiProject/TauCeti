@@ -134,7 +134,7 @@ theorem ESubharmonicOn.ae_eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel
   -- Smooth radial kernels `ρ k` supported in `ball 0 (1 / (k + 1))` mollify `u` from above, and
   -- the mollifications converge to `u` wherever `u` is finite.
   obtain ⟨ρ, hρ, hρle, hρlim⟩ :=
-    hu.exists_contDiff_radial_tendsto_convolution_lsmul_toReal Ω.isOpen hbot hloc
+    hu.exists_contDiff_radial_tendsto_convolution_lsmul_toReal Ω.isOpen hbot
   simp only [forall_and] at hρ
   obtain ⟨hρd, -, hρ0, hρ1, hρsupp⟩ := hρ
   have hρb (k : ℕ) := (hρsupp k).subset
