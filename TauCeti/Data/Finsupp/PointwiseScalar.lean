@@ -29,6 +29,7 @@ variable {α β γ : Type*} [Zero γ] [SMulZeroClass β γ]
 
 /-- Evaluation of the pointwise action `Finsupp.pointwiseScalar` of functions `α → β` on
 `α →₀ γ`: `(f • g) a = f a • g a`. -/
+@[simp]
 theorem pointwiseScalar_smul_apply (f : α → β) (g : α →₀ γ) (a : α) :
     (letI : SMul (α → β) (α →₀ γ) := pointwiseScalar; f • g) a = f a • g a :=
   (rfl)
