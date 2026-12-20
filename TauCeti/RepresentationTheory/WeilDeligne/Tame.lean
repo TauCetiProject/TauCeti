@@ -17,6 +17,11 @@ correspond to triples `(u₀, F, N)`: a pair with the tame relation, where `u₀
 a nilpotent element `N` with `F * N * F⁻¹ = q • N` that commutes with `u₀`. These triples are the
 Weil–Deligne parameters of the tame group with values in `A`, in terms of the generators.
 
+**Convention for the Frobenius element.** The generator `F` is the arithmetic Frobenius element: it
+raises the generator `τ` of the tame inertia group to the power `q`. If `σ` is a geometric Frobenius
+element, so that `σ⁻¹ * τ * σ = τ ^ q`, and `φ` is a Weil–Deligne parameter, then `F` is the image
+`φ(σ⁻¹)`. In terms of `σ`, the last condition has the form `φ(σ) * N * φ(σ)⁻¹ = q⁻¹ • N`.
+
 ## Main declarations
 
 * `Units.tamePairEquiv`: pairs with the tame relation and Weil–Deligne data.
@@ -40,7 +45,9 @@ variable {A : Type*} [Ring A] [Algebra ℚ A] {q : ℕ}
 /-- **Weil–Deligne data of the tame group.** Pairs `(u, F)` of units with the tame relation
 `F * u * F⁻¹ = u ^ q` and `u` quasi-unipotent correspond to triples `(u₀, F, N)`: a pair with the
 tame relation such that `u₀` has finite order, and a nilpotent element `N` that commutes with `u₀`
-and satisfies `F * N * F⁻¹ = q • N`. -/
+and satisfies `F * N * F⁻¹ = q • N`. Here `F` is the image of the arithmetic Frobenius element
+`σ⁻¹`; for the geometric Frobenius element `σ`, the last relation is
+`φ(σ) * N * φ(σ)⁻¹ = q⁻¹ • N`. -/
 noncomputable def tamePairEquiv (q : ℕ) :
     {z : Aˣ × Aˣ // z.2 * z.1 * z.2⁻¹ = z.1 ^ q ∧ IsQuasiUnipotent z.1} ≃
       {z : (Aˣ × Aˣ) × A // (z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q ∧ IsOfFinOrder z.1.1) ∧
