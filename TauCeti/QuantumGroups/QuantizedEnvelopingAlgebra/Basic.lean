@@ -51,6 +51,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`, and
   `TauCeti.QuantizedEnvelopingAlgebra.e_mul_f_pow_succ_sub`:
   `[Eᵢ, Fᵢⁿ⁺¹] = [n + 1]ᵢ Fᵢⁿ (qᵢ^(-n) Kᵢ - qᵢ^n Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_mul_quantumDividedPower_f_of_ne`: the
+  divided powers of `Eᵢ` and `Fⱼ` commute for `i ≠ j`.
 * `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple`, `lift`, `liftEquiv`, `hom_ext`, `induction`:
   universal property and generator induction; `GeneratorTuple` extends the tuples of the algebra
   without Serre relations by the vanishing of `J` in both halves.
@@ -343,6 +345,15 @@ theorem e_mul_f_sub_f_mul_e_of_ne {i j : ι} (hij : i ≠ j) :
 
 theorem commute_e_f {i j : ι} (hij : i ≠ j) : Commute (e D q i) (f D q j) :=
   sub_eq_zero.mp (e_mul_f_sub_f_mul_e_of_ne D q hij)
+
+variable {D q} in
+/-- For `i ≠ j` the divided powers of `Eᵢ` and `Fⱼ` commute, in any parameters. -/
+theorem quantumDividedPower_e_mul_quantumDividedPower_f_of_ne {i j : ι} (hij : i ≠ j)
+    (q' q'' : K) (a b : ℕ) :
+    quantumDividedPower q' (e D q i) a * quantumDividedPower q'' (f D q j) b =
+      quantumDividedPower q'' (f D q j) b * quantumDividedPower q' (e D q i) a :=
+  (((commute_e_f D q hij).quantumDividedPower_left q' a).symm.quantumDividedPower_left q''
+    b).symm.eq
 
 /-- Combined `Eᵢ`--`Fⱼ` commutator formula. -/
 theorem e_mul_f_sub_f_mul_e (i j : ι) :
