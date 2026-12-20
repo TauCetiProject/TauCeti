@@ -289,7 +289,7 @@ theorem isSemisimpleRepresentation_of_zeroLocus_vanishingIdeal_eq [Infinite k]
     exact ⟨_, U.smul_mem (MonoidAlgebra.single g 1) hw, hs g w⟩
   obtain ⟨W, hW⟩ := U'.exists_isCompl
   let p : Module.End k V := U'.projection W hW
-  have mem (v : V) : p v ∈ U' := (U'.projectionOnto W hW v).property
+  have mem (v : V) : p v ∈ U' := Submodule.projection_apply_mem hW v
   have fix {v : V} (hv : v ∈ U') : p v = v := Submodule.projection_apply_of_mem_left hW hv
   have hp : p * p = p := LinearMap.ext fun v ↦ fix (mem v)
   have hpρ (g : G) : p * ρ g * p = ρ g * p := LinearMap.ext fun v ↦ fix (hU g (mem v))
