@@ -163,12 +163,13 @@ theorem exists_forall_ne_zero_singularCohomologyAlgHom_projHom_list_prod_eq_zero
     exact ⟨v, Finset.mem_toList.2 hv, hx⟩
 
 open PrincipalBundle in
-/-- **Localization at a neighbourhood of the fixed locus.** Let the torus `T = (S¹)^ι` act
-continuously on a compact Hausdorff space `M`, and let `V ⊆ M` be an invariant open set containing
-every fixed point. Then there are finitely many nonzero weights `a¹, …, aʳ ∈ ℤ^ι`, with product
-`e = ∏ⱼ (∑ᵢ aʲᵢ pᵢ^* c)` in the integral cohomology ring of `(CPⁿ)^ι`, such that for every `n` the
-restriction `ρ : H*(ETₙ ×_T M; ℤ) → H*(ETₙ ×_T V; ℤ)` of the `n`-th finite Borel constructions has
-kernel and cokernel killed by `e`:
+/-- **Nonzero weights kill the kernel and cokernel of the restriction to a neighbourhood of the
+fixed locus.** Let the torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M`, and
+let `V ⊆ M` be an invariant open set containing every fixed point. Then there are finitely many
+nonzero weights `a¹, …, aʳ ∈ ℤ^ι`, with product `e = ∏ⱼ (∑ᵢ aʲᵢ pᵢ^* c)` in the integral
+cohomology ring of `(CPⁿ)^ι`, such that for every `n` the restriction
+`ρ : H*(ETₙ ×_T M; ℤ) → H*(ETₙ ×_T V; ℤ)` of the `n`-th finite Borel constructions has kernel and
+cokernel killed by `e`:
 
 * if `ρ y = 0`, then `π^* e * y = 0`;
 * for every class `z` of `ETₙ ×_T V`, the product `π_V^* e * z` lies in the image of `ρ`.

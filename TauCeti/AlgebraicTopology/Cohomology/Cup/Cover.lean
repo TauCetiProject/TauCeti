@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Relative
-public import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Module
+public import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Ring
 
 /-!
 # Products of cohomology classes over finite open covers
@@ -27,16 +27,16 @@ step. A class vanishes on the image of an embedding `f` exactly when its pullbac
 vanishes (`TopCat.singularCohomologyAlgHom_subtypeVal_range_eq_zero_iff`), so the open sets may as
 well be given as the images of open embeddings.
 
-The file also compares the cohomology of `X` with that of an open subset. Classes `a` of `U` and
-`b` of `V` agreeing on `U ∩ V`, for an open cover `{U, V}` of `X`, are the restrictions of one class
-of `X` (`TopCat.exists_singularCohomologyAlgHom_subtypeVal_eq`), by the Mayer–Vietoris sequence in
-each degree. Consequently, if `j : Y ⟶ X` is an open embedding, `W` an open set with
-`range j ∪ W = X` and `e` a class vanishing on `W`, then `e` annihilates the kernel and the cokernel
-of the restriction `j^* : H*(X; k) → H*(Y; k)`: `e * x = 0` whenever `j^* x = 0`
-(`TopCat.mul_eq_zero_of_singularCohomologyAlgHom_eq_zero`), and `j^* e * z` lies in the image of
-`j^*` for every class `z` of `Y` (`TopCat.exists_singularCohomologyAlgHom_eq_mul`). This is the
-form in which the localization theorem of equivariant cohomology compares a space with a
-neighbourhood of its fixed points.
+The file also compares the cohomology of `X` with that of an open subset. If `j : Y ⟶ X` is an
+open embedding, `W` an open set with `range j ∪ W = X` and `e` a class vanishing on `W`, then `e`
+annihilates the kernel and the cokernel of the restriction `j^* : H*(X; k) → H*(Y; k)`:
+`e * x = 0` whenever `j^* x = 0` (`TopCat.mul_eq_zero_of_singularCohomologyAlgHom_eq_zero`), by
+the relative cup product for the cover `{W, range j}`, and `j^* e * z` lies in the image of `j^*`
+for every class `z` of `Y` (`TopCat.exists_singularCohomologyAlgHom_eq_mul`), by gluing `e * z`
+on `range j` with `0` on `W` through Mayer–Vietoris
+(`TopCat.exists_singularCohomologyAlgHom_subtypeVal_eq`). This is the form in which the
+localization theorem of equivariant cohomology compares a space with a neighbourhood of its fixed
+points.
 
 ## Main results
 
@@ -50,8 +50,6 @@ neighbourhood of its fixed points.
   `Uᵢ` have a product vanishing on `⋃ᵢ Uᵢ`.
 * `TopCat.singularCohomology_list_prod_eq_zero_of_biUnion_eq_univ`: classes vanishing on the
   members of a finite open cover have zero product.
-* `TopCat.exists_singularCohomologyAlgHom_subtypeVal_eq`: classes of two open sets covering `X`
-  that agree on their intersection glue to a class of `X`.
 * `TopCat.mul_eq_zero_of_singularCohomologyAlgHom_eq_zero`,
   `TopCat.exists_singularCohomologyAlgHom_eq_mul`: a class vanishing off an open subset kills the
   kernel and the cokernel of the restriction to it.
@@ -170,47 +168,7 @@ theorem singularCohomology_list_prod_eq_zero_of_biUnion_eq_univ {ι : Type*} {U 
     (singularCohomologyAlgHom_subtypeVal_list_prod_eq_zero hU hx hcover.ge)
   rwa [singularCohomologyAlgHom_id, AlgHom.id_apply] at h
 
-/-! ### Gluing over open covers and classes vanishing on one member -/
-
-/-- **Gluing classes over an open cover.** If `U` and `V` are open sets covering `X`, then classes
-`a` of `U` and `b` of `V` whose restrictions to `U ∩ V` agree are the restrictions of one class `y`
-of `X`. This is the exactness of the Mayer–Vietoris sequence at `Hⁿ(U) × Hⁿ(V)`
-(`TopCat.exact_singularCohomologyMayerVietorisToProd_fromProd`), applied in every degree. -/
-theorem exists_singularCohomologyAlgHom_subtypeVal_eq {U V : Set X} (hU : IsOpen U)
-    (hV : IsOpen V) (hUV : U ∪ V = univ)
-    {a : ⨁ n, ((of U).singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :
-      Type w)}
-    {b : ⨁ n, ((of V).singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :
-      Type w)}
-    (hab : singularCohomologyAlgHom (ofHom (ContinuousMap.inclusion inter_subset_left)) a =
-      singularCohomologyAlgHom (ofHom (ContinuousMap.inclusion inter_subset_right)) b) :
-    ∃ y : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w),
-      singularCohomologyAlgHom (ofHom ⟨((↑) : U → X), continuous_subtypeVal⟩) y = a ∧
-        singularCohomologyAlgHom (ofHom ⟨((↑) : V → X), continuous_subtypeVal⟩) y = b := by
-  classical
-  -- In each degree, the components of `a` and `b` glue by Mayer–Vietoris.
-  have h (n : ℕ) : ∃ y : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n,
-      TopCat.singularCohomologyMap (ofHom ⟨((↑) : U → X), continuous_subtypeVal⟩) n y = a n ∧
-        TopCat.singularCohomologyMap (ofHom ⟨((↑) : V → X), continuous_subtypeVal⟩) n y = b n := by
-    have hn := congrArg (fun x ↦ x n) hab
-    simp only [singularCohomologyAlgHom_apply] at hn
-    obtain ⟨y, hy⟩ := (exact_singularCohomologyMayerVietorisToProd_fromProd _ k _ hU hV hUV n
-      (a n, b n)).1 (by rw [singularCohomologyMayerVietorisFromProd_apply, hn, sub_self])
-    rw [singularCohomologyMayerVietorisToProd_apply, Prod.ext_iff] at hy
-    exact ⟨y, hy⟩
-  choose y hy using h
-  -- Sum the glued components over the degrees in which `a` or `b` is nonzero.
-  have hsum {Z : Set X} (c : ⨁ n, ((of Z).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
-      (𝟙_ (ModuleCat.{w} k)) n : Type w)) {S : Finset ℕ} (hS : DFinsupp.support c ⊆ S)
-      (hc : ∀ n, TopCat.singularCohomologyMap (ofHom ⟨((↑) : Z → X), continuous_subtypeVal⟩) n
-        (y n) = c n) :
-      singularCohomologyAlgHom (ofHom ⟨((↑) : Z → X), continuous_subtypeVal⟩)
-        (∑ n ∈ S, DirectSum.of _ n (y n)) = c := by
-    simp only [map_sum, singularCohomologyAlgHom_of, hc]
-    rw [← Finset.sum_subset hS fun n _ hn ↦ by rw [DFinsupp.notMem_support_iff.1 hn, map_zero],
-      DirectSum.sum_support_of]
-  exact ⟨_, hsum a Finset.subset_union_left fun n ↦ (hy n).1,
-    hsum b Finset.subset_union_right fun n ↦ (hy n).2⟩
+/-! ### Classes vanishing on the complement of an open subset -/
 
 /-- **A class vanishing on the rest of the space kills classes vanishing on an open subset.** Let
 `j : Y ⟶ X` be an open embedding and `W` an open set with `range j ∪ W = X`. If `e` vanishes on `W`

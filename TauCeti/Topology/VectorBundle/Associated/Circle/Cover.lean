@@ -46,7 +46,7 @@ point `x` carries a continuous character trivial on its stabilizer
 (`IsCompact.exists_finset_smul_eq_mul_ne_zero`). For a torus acting without fixed points, this is
 the statement that the equivariant cohomology is killed by a product of nonzero weights, the
 vanishing on which the localization theorem rests; see
-`TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.FixedPointFree`.
+`TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Localization`.
 
 If instead the `Fⱼ` have no common zero outside an invariant open set `V ⊆ X`, the same product
 `c = c₁(χ_{j₁}) ⋯ c₁(χ_{j_r})` annihilates the kernel and the cokernel of the restriction
