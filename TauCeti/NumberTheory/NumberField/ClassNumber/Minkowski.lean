@@ -9,6 +9,8 @@ public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import TauCeti.RingTheory.ClassGroup.HeightOneSpectrum
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 
+import Mathlib.Analysis.Real.Pi.Bounds
+
 /-!
 # The Minkowski bound for the class group
 

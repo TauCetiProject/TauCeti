@@ -29,6 +29,9 @@ identity, cocycle and symmetry laws of the gluing isomorphisms `DescentData.iso`
 (`DescentData.iso_self`, `DescentData.iso_trans`, `DescentData.iso_symm`); the inverse law is
 Mathlib's `DescentData.iso_inv`.
 
+Descent data form a groupoid when each fibre over the cover is a groupoid
+(`Pseudofunctor.descentData_isGroupoid`).
+
 A morphism of Mathlib's descent data `D₁ ⟶ D₂` along `f` is a family of morphisms
 `φ i : D₁.obj i ⟶ D₂.obj i` commuting with the gluing morphisms over every `Y` mapping to two of
 the `X i` compatibly with the maps to `S`. When the pairs `X i₁ ×_S X i₂` have pullbacks, it is
@@ -45,6 +48,14 @@ data stated on chosen pullbacks.
 public section
 
 open CategoryTheory Bicategory Opposite
+
+/-- Descent data form a groupoid when each covering fibre is a groupoid. -/
+instance CategoryTheory.Pseudofunctor.descentData_isGroupoid {C : Type*} [Category* C]
+    (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat) {ι : Type*} {S : C} {X : ι → C} (f : ∀ i, X i ⟶ S)
+    [∀ i, IsGroupoid (F.obj (.mk (op (X i))))] : IsGroupoid (F.DescentData f) where
+  all_isIso φ :=
+    letI (i : ι) : IsIso (φ.hom i) := IsGroupoid.all_isIso (φ.hom i)
+    (Pseudofunctor.DescentData.isoMk (fun i ↦ asIso (φ.hom i)) φ.comm).isIso_hom
 
 namespace CategoryTheory.Pseudofunctor.DescentData
 

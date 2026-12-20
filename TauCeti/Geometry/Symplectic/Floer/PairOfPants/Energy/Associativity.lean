@@ -94,7 +94,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer
 
 variable {E E' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace E']
-  {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold I (⊤ : ℕ∞) M]
   {ω : SmoothTwoForm I M}
 
 variable [FiniteDimensional ℝ E]

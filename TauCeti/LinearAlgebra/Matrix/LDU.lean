@@ -133,6 +133,12 @@ theorem BlockUnitriangular.apply_of_eq (h : M.BlockUnitriangular b) {i j : m} (h
     M i j = (1 : Matrix m m R) i j :=
   h.2 hij
 
+/-- Each diagonal block of a block unitriangular matrix is the identity matrix. -/
+theorem BlockUnitriangular.toSquareBlock_eq_one (h : M.BlockUnitriangular b) (a : α) :
+    M.toSquareBlock b a = 1 := by
+  rw [← Matrix.toSquareBlock_one b a]
+  exact Matrix.ext fun i j ↦ h.apply_of_eq (i.property.trans j.property.symm)
+
 @[simp]
 theorem blockUnitriangular_one {α : Type*} [Preorder α] {b : m → α} :
     (1 : Matrix m m R).BlockUnitriangular b :=
@@ -306,15 +312,7 @@ variable [Fintype m] [CommRing R] [LinearOrder α] {M : Matrix m m R} {b : m →
 /-- A block unitriangular matrix has determinant one. -/
 theorem BlockUnitriangular.det_eq_one (h : M.BlockUnitriangular b) : M.det = 1 := by
   rw [h.1.det]
-  refine Finset.prod_eq_one fun a _ => ?_
-  have : M.toSquareBlock b a = 1 := by
-    ext i j
-    rw [toSquareBlock_def, toBlock_apply, h.2 (i.property.trans j.property.symm)]
-    by_cases hij : i = j
-    · subst hij
-      simp
-    · rw [one_apply_ne hij, one_apply_ne fun h => hij (Subtype.ext h)]
-  rw [this, det_one]
+  exact Finset.prod_eq_one fun a _ ↦ by rw [h.toSquareBlock_eq_one a, det_one]
 
 theorem BlockUnitriangular.isUnit_det (h : M.BlockUnitriangular b) : IsUnit M.det :=
   h.det_eq_one ▸ isUnit_one

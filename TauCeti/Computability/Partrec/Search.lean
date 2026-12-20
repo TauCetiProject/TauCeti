@@ -8,9 +8,11 @@ module
 public import Mathlib.Computability.Partrec
 
 /-!
-# Least-success search on optional values
+# Least-success search
 
 `Nat.mem_rfindOpt_iff` characterizes the result of an optional search by its first success.
+`Nat.rfind_mono` says that unbounded search is monotone in the order of `Part` (extension of
+partial values): a search whose tests are extended pointwise finds the same witness.
 -/
 
 public section
@@ -29,5 +31,11 @@ theorem mem_rfindOpt_iff {α : Type*} {A : ℕ → Option α} {y : α} :
       (Option.isSome_eq_false_iff.1 (Part.mem_some_iff.1 (hbefore ht)).symm)⟩
   · rintro ⟨hs, hbefore⟩
     exact ⟨mem_rfind.2 ⟨by simp [hs], fun {t} ht => by simp [hbefore t ht]⟩, hs⟩
+
+/-- Unbounded search is monotone for the extension order on partial values: if every value of
+`p n` is a value of `q n`, then every result of `Nat.rfind p` is a result of `Nat.rfind q`. -/
+theorem rfind_mono {p q : ℕ →. Bool} (h : ∀ n, p n ≤ q n) : rfind p ≤ rfind q := fun n hn => by
+  obtain ⟨hn, hlt⟩ := mem_rfind.1 hn
+  exact mem_rfind.2 ⟨h n _ hn, fun hm => h _ _ (hlt hm)⟩
 
 end Nat
