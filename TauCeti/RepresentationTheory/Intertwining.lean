@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Stabilizer
 public import Mathlib.LinearAlgebra.Basis.Defs
@@ -32,9 +31,6 @@ and it is how an equivalence of representations of `G` is passed to a subgroup, 
 taking invariants under it.
 
 ## Main definitions
-
-* `Representation.Equiv.quotientRangeSubOne`: transport the quotient by a single relation
-  `g = 1` using `Representation.Equiv.map_range_sub_one`.
 
 * `Representation.IntertwiningMap.codRestrict`: corestrict an intertwining map to a
   subrepresentation containing its image.
@@ -122,23 +118,6 @@ theorem map_range_sub_one [Semiring R] [Module R V] [Module R W]
     simp only [LinearMap.comp_apply, LinearMap.sub_apply, one_apply_eq_self, map_sub]
     exact congrArg (· - e v) (IntertwiningMap.isIntertwining ρ σ e.toIntertwiningMap g v)
   rw [← LinearMap.range_comp, h, LinearEquiv.range_comp]
-
-variable [Ring R] [Module R V] [Module R W]
-  {ρ : Representation R G V} {σ : Representation R G W} (e : ρ.Equiv σ) (g : G)
-
-/-- Transport the quotient imposing the relation `g = 1` along an equivalence. -/
-noncomputable def quotientRangeSubOne :
-    (V ⧸ LinearMap.range (ρ g - 1)) ≃ₗ[R] W ⧸ LinearMap.range (σ g - 1) :=
-  Submodule.Quotient.equiv _ _ e.toLinearEquiv (e.map_range_sub_one g)
-
-@[simp]
-theorem quotientRangeSubOne_apply_mk (v : V) :
-    e.quotientRangeSubOne g (Submodule.Quotient.mk v) = Submodule.Quotient.mk (e v) := by rfl
-
-@[simp]
-theorem quotientRangeSubOne_symm_apply_mk (w : W) :
-    (e.quotientRangeSubOne g).symm (Submodule.Quotient.mk w) =
-      Submodule.Quotient.mk (e.symm w) := by rfl
 
 end Generator
 

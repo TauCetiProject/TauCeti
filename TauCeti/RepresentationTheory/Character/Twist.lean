@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
@@ -41,9 +40,6 @@ tensor product and the subrepresentation lattice. Consumers of the bare one-dime
 representation need neither.
 
 ## Main definitions
-
-* `Representation.charTwistQuotientEquiv`: impose a single character-weighted relation using
-  `Representation.range_charTwist_sub_one`.
 
 * `Representation.charTwist`: the representation `g ↦ χ g • ρ g`.
 * `Representation.subrepresentationCharTwistOrderIso`: the twist has the same lattice of
@@ -572,23 +568,6 @@ theorem range_charTwist_sub_one [CommSemiring k] [Module k V]
       LinearMap.range (ρ g - (↑(χ g)⁻¹ : k) • 1) := by
   rw [← LinearMap.range_smul_of_isUnit (ρ g - (↑(χ g)⁻¹ : k) • 1) (χ g).isUnit,
     smul_sub, smul_smul, Units.mul_inv, one_smul, charTwist_apply]
-
-variable [CommRing k] [Module k V] (χ : G →* kˣ) (ρ : Representation k G V) (g : G)
-
-/-- Imposing `g = 1` after twisting imposes the inverse character value before twisting. -/
-noncomputable def charTwistQuotientEquiv :
-    (V ⧸ LinearMap.range (charTwist χ ρ g - 1)) ≃ₗ[k]
-      V ⧸ LinearMap.range (ρ g - (↑(χ g)⁻¹ : k) • 1) :=
-  Submodule.quotEquivOfEq _ _ (range_charTwist_sub_one χ ρ g)
-
-@[simp]
-theorem charTwistQuotientEquiv_apply_mk (v : V) :
-    charTwistQuotientEquiv χ ρ g (Submodule.Quotient.mk v) = Submodule.Quotient.mk v := by rfl
-
-@[simp]
-theorem charTwistQuotientEquiv_symm_apply_mk (v : V) :
-    (charTwistQuotientEquiv χ ρ g).symm (Submodule.Quotient.mk v) =
-      Submodule.Quotient.mk v := by rfl
 
 end Generator
 
