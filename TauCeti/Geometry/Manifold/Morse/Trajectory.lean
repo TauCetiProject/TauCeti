@@ -38,22 +38,24 @@ The comparison with the maximal curve moves the time origin to time `1`, which l
 interior of the prescribed curve's domain. It therefore does not require a two-sided derivative
 of the prescribed curve at its initial endpoint.
 
-The trajectories split into equilibria and the rest. Uniqueness of integral curves also holds from
-the endpoint `0` (`IsMIntegralCurveOn.apply_eq_of_eq_zero`), so a forward curve that meets a
-critical point at some time `t₀ ≥ 0` is constant on `[0, ∞)`
-(`IsMIntegralCurveOn.apply_eq_of_mem_criticalPoints_neg_mgradient`). Its energy and its tail length
-(`IsMIntegralCurveOn.pathELength_eq_zero_of_mem_criticalPoints_neg_mgradient`) vanish, and the
-exponential distance bound holds with the constant `0`. Any other forward curve meets no critical
+For a `C²` function and a `C¹` metric, a prescribed negative-gradient trajectory through a
+critical point agrees with the constant trajectory there (`IsMIntegralCurveOn.apply_eq_of_eq_zero`).
+This holds even without Hausdorffness. A forward curve that meets a critical point at any time
+`t₀ ≥ 0`, including the initial endpoint, is therefore constant on `[0, ∞)`
+(`IsMIntegralCurveOn.apply_eq_of_mem_criticalPoints_neg_mgradient`). Its tail length
+(`IsMIntegralCurveOn.pathELength_eq_zero_of_mem_criticalPoints_neg_mgradient`) vanishes, and
+its distance to that critical point is zero. Any other forward curve meets no critical
 point, so `f` strictly decreases along it (`IsMIntegralCurveOn.strictAntiOn_comp_neg_mgradient`).
-If such a curve converges to `p`, then at every time `t ≥ 0` its energy `f (γ t) - f p` and its
-Riemannian distance to `p` are both positive
+On a Hausdorff manifold, if a nonconstant forward curve converges to `p`, then at every
+time `t ≥ 0` its energy `f (γ t) - f p` and its Riemannian distance to `p` are both positive
 (`IsMIntegralCurveOn.forall_eq_or_forall_pos_of_tendsto_neg_mgradient`). An estimate by a power
 of the energy may therefore divide by the energy only off the equilibria.
 
-The same holds for trajectories defined for all times. Along any negative gradient trajectory `f`
-does not increase (`IsMIntegralCurve.antitone_comp_neg_mgradient`). A trajectory through a critical
-point is constant (`IsMIntegralCurve.apply_eq_of_mem_criticalPoints_neg_mgradient`), and `f`
-strictly decreases along any other one (`IsMIntegralCurve.strictAnti_comp_neg_mgradient`).
+For all-time negative-gradient trajectories, differentiability of `f` suffices for
+monotonicity (`IsMIntegralCurve.antitone_comp_neg_mgradient`). Under the same `C²`/`C¹`
+hypotheses as in the forward case, a trajectory through a critical point is constant
+(`IsMIntegralCurve.apply_eq_of_mem_criticalPoints_neg_mgradient`), and `f` strictly decreases
+along any other one (`IsMIntegralCurve.strictAnti_comp_neg_mgradient`).
 
 ## References
 
@@ -234,10 +236,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {γ : ℝ → M} {p : M}
 
-/-- **A forward trajectory through a critical point is the equilibrium there.** If a prescribed
-forward negative-gradient curve meets a critical point of `f` at some time `t₀ ≥ 0`, it is constant
-on `[0, ∞)`. Uniqueness of integral curves holds from the endpoint `0` as well, so the curve agrees
-with the constant curve at that point. -/
+/-- **A forward trajectory through a critical point is the equilibrium there.** For a `C²`
+function and a `C¹` metric, a forward negative-gradient curve meeting a critical point at
+time `t₀ ≥ 0` coincides with the constant curve on `[0, ∞)`, including when `t₀ = 0`. -/
 theorem IsMIntegralCurveOn.apply_eq_of_mem_criticalPoints_neg_mgradient
     (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ici 0)) (hf : ContMDiff I 𝓘(ℝ) 2 f)
     {t₀ t : ℝ} (ht₀ : 0 ≤ t₀) (hcrit : γ t₀ ∈ criticalPoints I f) (ht : 0 ≤ t) : γ t = γ t₀ :=
@@ -273,7 +274,7 @@ theorem IsMIntegralCurve.apply_eq_of_mem_criticalPoints_neg_mgradient
     (hγ : IsMIntegralCurve γ (-mgradient I f)) (hf : ContMDiff I 𝓘(ℝ) 2 f) {t₀ : ℝ}
     (hcrit : γ t₀ ∈ criticalPoints I f) (t : ℝ) : γ t = γ t₀ :=
   hγ.apply_eq_of_eq_zero (contMDiff_neg_mgradient_one hf).contMDiffAt
-    (by rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]) t
+    (neg_mgradient_eq_zero_of_mem_criticalPoints hcrit) t
 
 /-- **Off the equilibria, `f` strictly decreases along a trajectory.** Along a negative gradient
 trajectory of `f` which does not start at a critical point, `f` is strictly decreasing. -/

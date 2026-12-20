@@ -241,8 +241,8 @@ theorem apply_eq_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 
   Flow.apply_eq_maximalIntegralCurve (contMDiff_neg_mgradient_one hf) hφ t x
 
 omit [T2Space M] [BoundarylessManifold I M] in
-/-- A critical point is fixed by a flow if its orbit is an integral curve of the negative
-gradient. -/
+/-- For a `C²` function and a `C¹` Riemannian metric, a flow fixes a critical point
+if the orbit of that point is an integral curve of the negative gradient. -/
 theorem apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient
     {p : M} (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hφ : IsMIntegralCurve (fun t ↦ φ t p) (-mgradient I f)) (hp : p ∈ criticalPoints I f)

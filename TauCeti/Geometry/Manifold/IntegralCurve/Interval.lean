@@ -26,6 +26,14 @@ If the field vanishes at one point and is C¹ there, a curve passing through tha
 is constant, even without a Hausdorff assumption (`IsMIntegralCurveOn.apply_eq_of_eq_zero`
 and `IsMIntegralCurve.apply_eq_of_eq_zero`).
 
+A continuous curve on a preconnected set of times that has zero velocity whenever it lies
+in an open set `U` must be constant if it meets `U`
+(`IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero`). Thus a chord of time-dependent fields
+vanishing on `U` avoids `U` if the two endpoint sets have no common point in `U`
+(`IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero`). These results also allow
+non-Hausdorff manifolds.
+
+For the general uniqueness results assume the manifold is Hausdorff.
 The curves may meet the boundary of the manifold. In a chart the coordinate field is C¹
 within the range of the model, which is convex, so it is Lipschitz on a neighbourhood relative
 to that range, and the chart coordinates of both curves stay in the range. Thus uniqueness
@@ -172,9 +180,59 @@ theorem _root_.IsMIntegralCurve.apply_eq_of_eq_zero
   (hγ.isMIntegralCurveOn univ).apply_eq_of_eq_zero isPreconnected_univ (mem_univ t₀)
     hv h (mem_univ t)
 
-/-- Integral curves of a vector field on a preconnected real parameter set are determined
-by their value at any one parameter, including an endpoint, provided the vector field is C¹
-at each point of the first curve. The curves may meet the boundary of the manifold. -/
+/-- **A curve is constant while its velocity vanishes in an open set.** Let `γ` be continuous on
+a preconnected real parameter set `s`, and let `U` be an open subset of `M`. Suppose that at every
+time of `s` at which `γ` lies in `U`, its velocity within `s` is zero. If `γ` lies in `U` at some
+time `t₀ ∈ s`, then `γ` stays at `γ t₀` throughout `s`. The times may be endpoints of `s`, and
+the curve may meet the boundary of `M`. -/
+theorem _root_.IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero
+    {s : Set ℝ} {U : Set M} {t₀ t : ℝ} (hs : IsPreconnected s) (hU : IsOpen U)
+    (hγc : ContinuousOn γ s) (hγ : ∀ t ∈ s, γ t ∈ U → HasMFDerivWithinAt 𝓘(ℝ, ℝ) I γ s t 0)
+    (ht₀ : t₀ ∈ s) (hU₀ : γ t₀ ∈ U) (ht : t ∈ s) : γ t = γ t₀ := by
+  let : PreconnectedSpace s := isPreconnected_iff_preconnectedSpace.mp hs
+  have : T1Space M := I.t1Space M
+  refine isPreconnected_univ.eqOn_const_of_eventually_eq
+    (f := fun u : s ↦ γ u) (mem_univ ⟨t₀, ht₀⟩)
+    (fun _ _ ↦ hγc.domRestrict.continuousAt) ?_ (mem_univ ⟨t, ht⟩)
+  intro u _ hu
+  -- Near any return to `γ t₀`, the curve stays in `U` and follows the zero vector field.
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhdsWithin_iff.1
+    ((hγc u u.property).preimage_mem_nhdsWithin (hU.mem_nhds (hu ▸ hU₀)))
+  have hs' := ((convex_ball (u : ℝ) ε).ordConnected.inter hs.ordConnected).isPreconnected
+  have hγ' : IsMIntegralCurveOn γ (fun x ↦ (0 : TangentSpace I x)) (Metric.ball (u : ℝ) ε ∩ s) :=
+    fun v hv ↦ by
+      rw [ContinuousLinearMap.smulRight_zero]
+      exact (hγ v hv.2 (hεU hv)).mono inter_subset_right
+  filter_upwards [(continuous_subtypeVal.tendsto u) (Metric.ball_mem_nhds (u : ℝ) hε)] with v hv
+  exact (hγ'.apply_eq_of_eq_zero hs' ⟨Metric.mem_ball_self hε, u.property⟩
+    (Bundle.contMDiff_zeroSection ℝ (TangentSpace I) _) rfl ⟨hv, v.property⟩).trans hu
+
+/-- **A chord avoids an open set in which its vector fields vanish.** Let `X_t` be time-dependent
+vector fields vanishing on an open set `U`, and let `γ` be a curve with `γ'(t) = X_t(γ(t))` for
+`t ∈ [a, b]`, velocities taken within `[a, b]`. If `γ` starts in `L₀`, ends in `L₁`, and `L₀` and
+`L₁` have no common point in `U`, then `γ` never meets `U`: on entering `U` it would stop, so it
+would stay at one point of `U` common to `L₀` and `L₁`. -/
+theorem _root_.IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero
+    {U L₀ L₁ : Set M} {X : ℝ → (x : M) → TangentSpace I x} {a b t : ℝ} (hU : IsOpen U)
+    (hL : ∀ x ∈ L₀, x ∈ L₁ → x ∉ U) (hX : ∀ t ∈ Icc a b, ∀ x ∈ U, X t x = 0)
+    (hγ : ∀ t ∈ Icc a b,
+      HasMFDerivWithinAt 𝓘(ℝ, ℝ) I γ (Icc a b) t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (γ t))))
+    (ha : γ a ∈ L₀) (hb : γ b ∈ L₁) (ht : t ∈ Icc a b) : γ t ∉ U := by
+  intro htU
+  have hab : a ≤ b := ht.1.trans ht.2
+  -- In `U` the curve has velocity `0`, so it stays at `γ t`.
+  have hconst (t' : ℝ) (ht' : t' ∈ Icc a b) : γ t' = γ t :=
+    isPreconnected_Icc.apply_eq_of_hasMFDerivWithinAt_zero hU
+      (fun t' ht' ↦ (hγ t' ht').continuousWithinAt)
+      (fun t' ht' hU' ↦ by
+        have := hγ t' ht'
+        rwa [hX t' ht' _ hU', ContinuousLinearMap.smulRight_zero] at this)
+      ht htU ht'
+  exact hL _ (hconst a (left_mem_Icc.2 hab) ▸ ha) (hconst b (right_mem_Icc.2 hab) ▸ hb) htU
+
+/-- On a Hausdorff manifold, integral curves of a vector field on a preconnected real parameter
+set are determined by their value at any one parameter, including an endpoint, provided the field
+is C¹ at each point of the first curve. The curves may meet the boundary of the manifold. -/
 theorem eqOn_of_isPreconnected [T2Space M]
     (hγ : IsMIntegralCurveOn γ v s) (hδ : IsMIntegralCurveOn δ v s)
     (hs : IsPreconnected s) (ht : t₀ ∈ s)
