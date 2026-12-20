@@ -283,13 +283,13 @@ complex Gaussian is bounded by `(π / |im b|) ^ (1 / 2)` as long as `re b ≥ 0`
 theorem norm_pi_div_cpow_mul_cexp_le {b : ℂ} (hb : 0 ≤ b.re) (him : b.im ≠ 0) (y : ℝ) :
     ‖(π / b) ^ (1 / 2 : ℂ) * cexp (-π ^ 2 * (y : ℂ) ^ 2 / b)‖ ≤ (π / |b.im|) ^ (1 / 2 : ℝ) := by
   -- `norm_cpow_real` needs the exponent written as the cast of a real number.
-  have hhalf : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by push_cast; rfl
+  have hhalf : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by norm_num
   rw [norm_mul, hhalf, norm_cpow_real, norm_div, norm_real, Real.norm_of_nonneg Real.pi_pos.le]
   refine (mul_le_mul ?_ ?_ (norm_nonneg _) (by positivity)).trans (mul_one _).le
   · gcongr
     exact abs_im_le_norm b
   · rw [Complex.norm_exp, Real.exp_le_one_iff, div_re]
-    have h : (-(π : ℂ) ^ 2 * (y : ℂ) ^ 2) = ((-π ^ 2 * y ^ 2 : ℝ) : ℂ) := by push_cast; rfl
+    have h : (-(π : ℂ) ^ 2 * (y : ℂ) ^ 2) = ((-π ^ 2 * y ^ 2 : ℝ) : ℂ) := by push_cast; ring
     rw [h, ofReal_re, ofReal_im, zero_mul, zero_div, add_zero]
     exact div_nonpos_of_nonpos_of_nonneg
       (mul_nonpos_of_nonpos_of_nonneg (by nlinarith [sq_nonneg (π * y)]) hb) (normSq_nonneg b)
