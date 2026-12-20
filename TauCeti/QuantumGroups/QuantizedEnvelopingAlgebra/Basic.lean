@@ -449,6 +449,18 @@ theorem simpleKInv_mul_f_pow (i : ι) (n : ℕ) :
       ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ n • (f D q i ^ n * simpleKInv D q i) :=
   mul_pow_of_mul_eq_smul_mul (by rw [simpleKInv_mul_f, D.cartan_apply_self]) n
 
+/-- `K_y Fᵢⁿ = q^(-n⟨αᵢ, y⟩) Fᵢⁿ K_y`. -/
+theorem k_mul_f_pow (y : Y) (i : ι) (n : ℕ) :
+    k D q y * f D q i ^ n = (q ^ (-D.pairing (D.root i) y)) ^ n • (f D q i ^ n * k D q y) :=
+  mul_pow_of_mul_eq_smul_mul (k_mul_f D q y i) n
+
+/-- `Fᵢⁿ K_y = q^(n⟨αᵢ, y⟩) K_y Fᵢⁿ`. -/
+theorem f_pow_mul_k (y : Y) (i : ι) (n : ℕ) :
+    f D q i ^ n * k D q y = (q ^ D.pairing (D.root i) y) ^ n • (k D q y * f D q i ^ n) := by
+  have h : SemiconjBy (k D q y) ((q ^ D.pairing (D.root i) y) • f D q i) (f D q i) := by
+    rw [SemiconjBy, mul_smul_comm, ← f_mul_k]
+  rw [← (h.pow_right n).eq, smul_pow, mul_smul_comm]
+
 end RankOne
 
 /-! ### The negative, toral and positive parts -/

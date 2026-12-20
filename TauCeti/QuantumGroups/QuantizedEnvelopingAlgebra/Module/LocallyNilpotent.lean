@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.End.LocallyNilpotent.SMul
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
 /-!
@@ -22,8 +23,9 @@ string of length `1 - aᵢⱼ` of `Fⱼ` over `Fᵢ` vanishes, and similarly for
 power of `Fᵢ` (`exists_f_pow_smul_f_smul_eq_zero`), and `Eⱼ` the vectors killed by a power of `Eᵢ`
 (`exists_e_pow_smul_e_smul_eq_zero`); for `j = i` this needs no hypothesis. The generators `K_y`
 and `Eⱼ` also preserve the vectors killed by a power of `Fᵢ`, for every `q`: `K_y` and `Fᵢ`
-commute up to a scalar, `Eⱼ` commutes with `Fᵢ` for `j ≠ i`, and `Eᵢ Fᵢⁿ⁺¹ - Fᵢⁿ⁺¹ Eᵢ` is `Fᵢⁿ`
-times a combination of `Kᵢ^(±1)` (`e_mul_f_pow_succ_sub`).
+commute up to a scalar (`exists_f_pow_smul_k_smul_eq_zero`), `Eⱼ` commutes with `Fᵢ` for `j ≠ i`,
+and `Eᵢ Fᵢⁿ⁺¹ - Fᵢⁿ⁺¹ Eᵢ` is `Fᵢⁿ` times a combination of `Kᵢ^(±1)` (`e_mul_f_pow_succ_sub`,
+giving `exists_f_pow_smul_e_smul_eq_zero`).
 
 ## Main definitions
 
@@ -35,8 +37,9 @@ times a combination of `Kᵢ^(±1)` (`e_mul_f_pow_succ_sub`).
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_f_pow_smul_f_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.exists_e_pow_smul_e_smul_eq_zero`: the Serre-relation
   cases.
-* `TauCeti.QuantizedEnvelopingAlgebra.exists_f_pow_smul_e_smul_eq_zero`: every `Eⱼ` preserves the
-  vectors killed by a power of `Fᵢ`, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_f_pow_smul_k_smul_eq_zero`,
+  `TauCeti.QuantizedEnvelopingAlgebra.exists_f_pow_smul_e_smul_eq_zero`: every `K_y` and every
+  `Eⱼ` preserve the vectors killed by a power of `Fᵢ`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_f_pow_smul_smul_eq_zero`: every element of `U` does,
   when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for every `j`.
 
@@ -61,8 +64,7 @@ theorem exists_f_pow_smul_f_smul_eq_zero {i j : ι}
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) {m : M}
     (hm : ∃ n : ℕ, f D q i ^ n • m = 0) : ∃ n : ℕ, f D q i ^ n • f D q j • m = 0 := by
   rcases eq_or_ne i j with rfl | hij
-  · obtain ⟨n, hn⟩ := hm
-    exact ⟨n, by rw [← mul_smul, ← pow_succ, pow_succ', mul_smul, hn, smul_zero]⟩
+  · exact exists_pow_smul_smul_eq_zero_of_commute (Commute.refl _) hm
   refine exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero (a := D.cartan i j) ?_ hfac hm
   rw [qCommString_serreLength D q (f D q) i j, serreF_eq_zero D q hij hfac, smul_zero]
 
@@ -72,8 +74,7 @@ theorem exists_e_pow_smul_e_smul_eq_zero {i j : ι}
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) {m : M}
     (hm : ∃ n : ℕ, e D q i ^ n • m = 0) : ∃ n : ℕ, e D q i ^ n • e D q j • m = 0 := by
   rcases eq_or_ne i j with rfl | hij
-  · obtain ⟨n, hn⟩ := hm
-    exact ⟨n, by rw [← mul_smul, ← pow_succ, pow_succ', mul_smul, hn, smul_zero]⟩
+  · exact exists_pow_smul_smul_eq_zero_of_commute (Commute.refl _) hm
   refine exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero (a := D.cartan i j) ?_ hfac hm
   rw [qCommString_serreLength D q (e D q) i j, serreE_eq_zero D q hij hfac, smul_zero]
 
@@ -81,16 +82,11 @@ section Submodule
 
 variable {i : ι}
 
-/-- `Fᵢⁿ K_y = q^(n⟨αᵢ, y⟩) K_y Fᵢⁿ`. -/
-private theorem f_pow_mul_k (y : Y) (n : ℕ) :
-    f D q i ^ n * k D q y = (q ^ D.pairing (D.root i) y) ^ n • (k D q y * f D q i ^ n) := by
-  have h : SemiconjBy (k D q y) ((q ^ D.pairing (D.root i) y) • f D q i) (f D q i) := by
-    rw [SemiconjBy, mul_smul_comm, ← f_mul_k]
-  rw [← (h.pow_right n).eq, smul_pow, mul_smul_comm]
-
-private theorem exists_f_pow_smul_k_smul (y : Y) {x : M} (hx : ∃ n : ℕ, f D q i ^ n • x = 0) :
-    ∃ n : ℕ, f D q i ^ n • k D q y • x = 0 := by
-  obtain ⟨n, hn⟩ := hx
+/-- `K_y` maps a vector killed by a power of `Fᵢ` to a vector killed by a power of `Fᵢ`, for
+every `q`: `Fᵢⁿ K_y = q^(n⟨αᵢ, y⟩) K_y Fᵢⁿ` (`f_pow_mul_k`). -/
+theorem exists_f_pow_smul_k_smul_eq_zero (y : Y) {m : M} (hm : ∃ n : ℕ, f D q i ^ n • m = 0) :
+    ∃ n : ℕ, f D q i ^ n • k D q y • m = 0 := by
+  obtain ⟨n, hn⟩ := hm
   refine ⟨n, ?_⟩
   rw [← mul_smul, f_pow_mul_k, Algebra.smul_def]
   simp only [mul_smul, hn, smul_zero]
@@ -118,10 +114,8 @@ theorem exists_f_pow_smul_e_smul_eq_zero (j : ι) {m : M}
       obtain ⟨N, hN⟩ : ∃ N : ℕ, f D q j ^ N • v • m = 0 := by
         rw [hv, add_smul, mul_smul, mul_smul]
         exact exists_pow_smul_add_eq_zero
-          (exists_pow_smul_algebraMap_smul_eq_zero _ (exists_f_pow_smul_k_smul _ ⟨_, hn⟩))
-          (exists_pow_smul_algebraMap_smul_eq_zero _ (exists_f_pow_smul_k_smul _ ⟨_, hn⟩))
-      have hN₁ : f D q j ^ N • f D q j ^ p • v • m = 0 := by
-        rw [← mul_smul, (Commute.pow_pow_self (f D q j) N p).eq, mul_smul, hN, smul_zero]
+          (exists_pow_smul_algebraMap_smul_eq_zero _ (exists_f_pow_smul_k_smul_eq_zero _ ⟨_, hn⟩))
+          (exists_pow_smul_algebraMap_smul_eq_zero _ (exists_f_pow_smul_k_smul_eq_zero _ ⟨_, hn⟩))
       -- `Fⱼᵖ⁺¹ Eⱼ m = Eⱼ Fⱼᵖ⁺¹ m - C Fⱼᵖ v m = -C Fⱼᵖ v m`.
       have h1 : f D q j ^ (p + 1) • e D q j • m =
           -(algebraMap K (QuantizedEnvelopingAlgebra D q) C • f D q j ^ p • v • m) := by
@@ -130,10 +124,10 @@ theorem exists_f_pow_smul_e_smul_eq_zero (j : ι) {m : M}
           (sub_sub_cancel _ _).symm
         rw [← mul_smul, hfe, e_mul_f_pow_succ_sub, sub_smul, mul_smul, hn, smul_zero, zero_sub]
         simp only [v, C, qj, Algebra.smul_def, mul_smul]
-      obtain ⟨N', hN'⟩ := exists_pow_smul_algebraMap_smul_eq_zero C ⟨N, hN₁⟩
+      obtain ⟨N', hN'⟩ := exists_pow_smul_algebraMap_smul_eq_zero C
+        (exists_pow_smul_smul_eq_zero_of_commute ((Commute.refl _).pow_right p) ⟨N, hN⟩)
       exact ⟨N' + (p + 1), by rw [pow_add, mul_smul, h1, smul_neg, hN', neg_zero]⟩
-  · exact ⟨n, by rw [← mul_smul, ← ((commute_e_f D q hji).pow_right n).eq, mul_smul, hn,
-      smul_zero]⟩
+  · exact exists_pow_smul_smul_eq_zero_of_commute (commute_e_f D q hji).symm ⟨n, hn⟩
 
 /-- When `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for every `j`, every element of `U` maps a vector killed by a
 power of `Fᵢ` to a vector killed by a power of `Fᵢ`. So these vectors form a `U`-submodule
@@ -146,7 +140,7 @@ theorem exists_f_pow_smul_smul_eq_zero
   | algebraMap' c => exact exists_pow_smul_algebraMap_smul_eq_zero c hm
   | e j => exact exists_f_pow_smul_e_smul_eq_zero j hm
   | f j => exact exists_f_pow_smul_f_smul_eq_zero (hfac j) hm
-  | k y => exact exists_f_pow_smul_k_smul y hm
+  | k y => exact exists_f_pow_smul_k_smul_eq_zero y hm
   | add a b ha hb => rw [add_smul]; exact exists_pow_smul_add_eq_zero (ha hm) (hb hm)
   | mul a b ha hb => rw [mul_smul]; exact ha (hb hm)
 

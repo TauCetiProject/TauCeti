@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
-import Mathlib.LinearAlgebra.Eigenspace.Basic
+import TauCeti.LinearAlgebra.End.LocallyNilpotent.SMul
 import Mathlib.Tactic.Ring
 
 /-!
@@ -217,22 +217,6 @@ end QCommString
 section LocallyNilpotent
 
 variable {K A M : Type*} [Field K] [Ring A] [Algebra K A] [AddCommGroup M] [Module A M]
-
-/-- The vectors killed by a power of `z` are closed under addition: they form the generalized
-`0`-eigenspace of `z` acting on `M`. -/
-theorem exists_pow_smul_add_eq_zero {z : A} {x y : M} (hx : ∃ n : ℕ, z ^ n • x = 0)
-    (hy : ∃ n : ℕ, z ^ n • y = 0) : ∃ n : ℕ, z ^ n • (x + y) = 0 := by
-  have hmem (v : M) : v ∈ Module.End.maxGenEigenspace (DistribSMul.toLinearMap ℤ M z) 0 ↔
-      ∃ n : ℕ, z ^ n • v = 0 := by
-    have hz : ⇑(DistribSMul.toLinearMap ℤ M z) = (z • ·) := rfl
-    simp [Module.End.mem_maxGenEigenspace, pow_apply_eq_iterate, hz, smul_iterate]
-  exact (hmem _).mp (add_mem ((hmem x).mpr hx) ((hmem y).mpr hy))
-
-/-- The vectors killed by a power of `z` are closed under the scalars `algebraMap K A c`. -/
-theorem exists_pow_smul_algebraMap_smul_eq_zero {z : A} (c : K) {x : M}
-    (hx : ∃ n : ℕ, z ^ n • x = 0) : ∃ n : ℕ, z ^ n • algebraMap K A c • x = 0 := by
-  obtain ⟨n, hn⟩ := hx
-  exact ⟨n, by rw [← mul_smul, ← Algebra.commutes, mul_smul, hn, smul_zero]⟩
 
 /-- If the `q`-commutator string `qCommString q a z w N` vanishes and `[N]_q! ≠ 0`, then `w`
 maps a vector killed by a power of `z` to a vector killed by a power of `z`. -/
