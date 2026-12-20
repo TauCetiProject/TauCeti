@@ -153,6 +153,19 @@ def branchSystem (l : List ℕ) : Finset (ℤ × ℤ) :=
     v ∈ branchSystem l ↔ v ∈ branches (-1, 0) (0, 1) l := by
   rw [branchSystem, List.mem_toFinset]
 
+/-- The two branches of the base sequence are the two simple vectors. -/
+@[simp] theorem branchSystem_base : branchSystem [0, 0] = {(0, 1), (1, 0)} := by decide
+
+/-- The base system is invariant under exchange of its two coordinates. -/
+theorem swap_mem_branchSystem_base (v : ℤ × ℤ) :
+    v.swap ∈ branchSystem [0, 0] ↔ v ∈ branchSystem [0, 0] := by
+  rw [branchSystem_base]
+  have aux (u : ℤ × ℤ) (hu : u ∈ ({(0, 1), (1, 0)} : Finset (ℤ × ℤ))) :
+      u.swap ∈ ({(0, 1), (1, 0)} : Finset (ℤ × ℤ)) := by
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+    rcases hu with rfl | rfl <;> decide
+  exact ⟨aux v.swap, aux v⟩
+
 /-- A recurrence step preserves the determinant of the ordered pair. -/
 @[simp] theorem det_step (p q : ℤ × ℤ) (a : ℕ) : det q (step p q a) = det p q := by
   simp only [det_def, step_fst, step_snd]
