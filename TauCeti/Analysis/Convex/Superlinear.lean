@@ -24,7 +24,7 @@ unique point at which the conjugate supremum is attained, without assuming that 
 original function is differentiable; when the function is differentiable, the conjugate
 gradient is the two-sided inverse of its gradient.
 
-The conjugate and subgradient reciprocity are those of `TauCeti.Analysis.Convex.Conjugate`
+The conjugate and subgradient reciprocity are those of `TauCeti.Analysis.Convex.Conjugate.Basic`
 and `TauCeti.Analysis.Convex.Subdifferential.Basic`. Tilted minima are attained on compact
 sublevels.
 Continuity of the minimizer uses the local boundedness of

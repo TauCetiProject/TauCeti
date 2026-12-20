@@ -44,7 +44,17 @@ public section
 
 open CategoryTheory Limits
 
-universe w u
+universe w' w v u
+
+namespace CategoryTheory.Sheaf
+
+/-- Lifting the universe of a group sheaf preserves sectionwise commutativity. -/
+instance isMulCommutative_ulift {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+    {G : Sheaf J GrpCat.{w}} [hG : ∀ U, IsMulCommutative (G.obj.obj U)] (U : Cᵒᵖ) :
+    IsMulCommutative (((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G).obj.obj U) :=
+  (MulEquiv.ulift : ULift.{w'} (G.obj.obj U) ≃* G.obj.obj U).isMulCommutative.mpr (hG U)
+
+end CategoryTheory.Sheaf
 
 namespace CategoryTheory.GrothendieckTopology
 

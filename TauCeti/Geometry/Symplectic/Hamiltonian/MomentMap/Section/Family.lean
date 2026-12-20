@@ -58,8 +58,8 @@ All in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`.
 
 * `exists_contMDiffOn_section_prod_injOn_smul`: a family of sections through a free point, landing
   in free orbits, meeting every orbit at most once and with open saturation.
-* `exists_countable_contMDiffOn_section_prod_iUnion_eq`: countably many such families sweep out the
-  free points over an open set of values of the moment map.
+* `exists_countable_contMDiffOn_section_prod_iUnion_eq`: countably many such families, with open
+  saturations, sweep out the free points over an open set of values of the moment map.
 
 ## References
 
@@ -216,10 +216,9 @@ theorem exists_contMDiffOn_section_prod_injOn_smul [ProperSMul G M]
 `G` act properly on a second-countable boundaryless manifold `M` of dimension `2 (r + dim G)`, with
 Hamiltonian torus data `(σ, μ)` and `σ` nondegenerate, and let `C ⊆ 𝔤*` be open. Then there is a
 countable set `T ⊆ M` and, for each `y ∈ T`, a smooth family `s y` of sections
-of the moment map over an open set `U y ⊆ C × ℝ^{2r}`, landing in free orbits, meeting every
-orbit at most once and with open saturation, such that the saturations
-`{g • s y p | g ∈ G, p ∈ U y}`, `y ∈ T`, cover exactly the points with trivial stabilizer and
-moment value in `C`. -/
+of the moment map over an open set `U y ⊆ C × ℝ^{2r}`, landing in free orbits and meeting every
+orbit at most once, such that the saturations `{g • s y p | g ∈ G, p ∈ U y}`, `y ∈ T`, are open
+and cover exactly the points with trivial stabilizer and moment value in `C`. -/
 theorem exists_countable_contMDiffOn_section_prod_iUnion_eq [ProperSMul G M]
     [SecondCountableTopology M] (h : σ.HamiltonianTorusData μ)
     (hσ : σ.IsNondegenerate)

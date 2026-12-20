@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.GlobalSections
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Topology.Sheaves.SupportedCohomology.Module
+public import TauCeti.Topology.Sheaves.Flasque.Locality
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
@@ -47,6 +48,10 @@ and in higher degrees because `Extⁿ⁺¹(R_U, F)` and `Extⁿ⁺²(R_V, F)` va
   `CategoryTheory.ShortComplex.ShortExact.isFlasque_X₃_of_isFlasque`: in a short exact sequence
   `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of sheaves of `R`-modules with `F₁` flasque, sections of `F₃` lift to
   `F₂`, and `F₃` is flasque when `F₂` is;
+* `CategoryTheory.Sheaf.isFlasque_of_injective`: injective sheaves belong to the class
+  `CategoryTheory.Sheaf.isFlasque` used by adapted resolutions;
+* `CategoryTheory.Sheaf.isFlasque_X₃_of_shortExact`: the same closure under cokernels, stated for
+  the class `CategoryTheory.Sheaf.isFlasque` of flasque sheaves, as adapted resolutions use it;
 * `CategoryTheory.ShortComplex.ShortExact.map_Γ_of_isFlasque`: global sections `Γ` keep such a
   short exact sequence short exact;
 * `CategoryTheory.ShortComplex.Exact.surjective_cokernel_π_app_of_isFlasque` and
@@ -185,6 +190,25 @@ instance isFlasque_of_injective_moduleCat
         ((freeModuleYonedaSheafFunctor _ R).map i.unop))
     rw [Injective.comp_factorThru, LinearEquiv.apply_symm_apply] at h
     exact h.symm
+
+/-- Injective sheaves of `R`-modules belong to the class `isFlasque X (ModuleCat R)`.
+This is `isFlasque_of_injective_moduleCat` in the form used by adapted resolutions. -/
+theorem isFlasque_of_injective
+    (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) (_ : Injective F) :
+    isFlasque X _ F :=
+  isFlasque_iff.mpr (isFlasque_of_injective_moduleCat F)
+
+/-- The class `isFlasque X (ModuleCat R)` of flasque sheaves of `R`-modules is closed under
+cokernels of monomorphisms: in a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` with `F₁` and `F₂`
+flasque, `F₃` is flasque. This is
+`CategoryTheory.ShortComplex.ShortExact.isFlasque_X₃_of_isFlasque` in the form required of an
+adapted class by `CategoryTheory.Functor.rightDerivedObjIsoOfResolution`. -/
+theorem isFlasque_X₃_of_shortExact
+    (S : ShortComplex (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))) (hS : S.ShortExact)
+    (h₁ : isFlasque X _ S.X₁) (h₂ : isFlasque X _ S.X₂) : isFlasque X _ S.X₃ :=
+  have : TopCat.Presheaf.IsFlasque S.X₁.obj := isFlasque_iff.mp h₁
+  have : TopCat.Presheaf.IsFlasque S.X₂.obj := isFlasque_iff.mp h₂
+  isFlasque_iff.mpr hS.isFlasque_X₃_of_isFlasque
 
 /-- A flasque sheaf of `R`-modules has no cohomology in positive degrees over any open subset:
 `Extⁿ⁺¹(R_U, F) = 0`. -/

@@ -1208,11 +1208,29 @@ end TauCeti.Manifold
 
 namespace TauCeti.Manifold
 
-open Set Filter
+open Bundle Set Filter
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+
+/-- The velocity of a curve composed with the inverse extended chart is the coordinate derivative
+lifted by the corresponding tangent trivialization, provided the curve stays locally in the model
+range. -/
+theorem _root_.HasDerivAt.curveVelocity_extChartAt_symm_comp
+    {c : ℝ → E} {s : ℝ} {x : M} {v : E} (hc : HasDerivAt c v s)
+    (hs : c s ∈ (extChartAt I x).target) (hrange : ∀ᶠ r in 𝓝 s, c r ∈ range I) :
+    curveVelocity I ((extChartAt I x).symm ∘ c) s =
+      (trivializationAt E (TangentSpace I) x).symm ((extChartAt I x).symm (c s)) v := by
+  have hd := hasMFDerivWithinAt_extChartAt_symm_comp (J := univ) hs
+    (by simpa only [nhdsWithin_univ] using hrange) hc.hasDerivWithinAt
+  have hv := curveVelocityWithin_eq_of_hasMFDerivWithinAt hd uniqueDiffWithinAt_univ
+  have hy := (extChartAt I x).map_target hs
+  have hb := TangentBundle.mem_trivializationAt_baseSet_of_mem_extChartAt_source hy
+  rw [← Trivialization.symmL_apply (R := ℝ) _ hb,
+    TangentBundle.symmL_trivializationAt (by simpa only [extChartAt_source] using hy),
+    (extChartAt I x).right_inv hs]
+  exact hv
 
 /-- Two curves with the same value in the extended chart target and the same derivative
 have equal manifold velocities after composition with the inverse chart, provided both
@@ -1225,13 +1243,7 @@ theorem _root_.HasDerivAt.curveVelocity_extChartAt_symm_comp_eq_of_hasDerivAt
     (hQrange : ∀ᶠ z in 𝓝 x, Q z ∈ range I) :
     curveVelocity I ((extChartAt I a).symm ∘ P) x =
       curveVelocity I ((extChartAt I a).symm ∘ Q) x := by
-  have hp := hasMFDerivWithinAt_extChartAt_symm_comp (J := univ) htarget
-    (by simpa only [nhdsWithin_univ] using hPrange) hP.hasDerivWithinAt
-  have hq := hasMFDerivWithinAt_extChartAt_symm_comp (J := univ)
-    (hvalue ▸ htarget) (by simpa only [nhdsWithin_univ] using hQrange) hQ.hasDerivWithinAt
-  have hpv := curveVelocityWithin_eq_of_hasMFDerivWithinAt hp uniqueDiffWithinAt_univ
-  have hqv := curveVelocityWithin_eq_of_hasMFDerivWithinAt hq uniqueDiffWithinAt_univ
-  rw [← hvalue] at hqv
-  simpa only [curveVelocityWithin_univ, Function.comp_def] using hpv.trans hqv.symm
+  rw [hP.curveVelocity_extChartAt_symm_comp htarget hPrange,
+    hQ.curveVelocity_extChartAt_symm_comp (hvalue ▸ htarget) hQrange, hvalue]
 
 end TauCeti.Manifold

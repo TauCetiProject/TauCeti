@@ -180,6 +180,16 @@ def ιTotalRowsGE (K : HomologicalComplex₂ C (down ℕ) (down ℕ)) :
 
 variable (K : HomologicalComplex₂ C (down ℕ) (down ℕ))
 
+/-- The inclusion of a summand into the total complex of the rows `≥ s + 1` is that of the bicomplex
+of rows `≥ 1` into its rows `≥ s`, placed one degree higher. Unfolding `ιTotalRowsGE` by `simp`
+would loop, as its only equation lemma is the unfolding of its recursive definition. -/
+lemma ιTotalRowsGE_succ (s p q n : ℕ) (hs : s + 1 ≤ q + 1) (h : p + (q + 1) = n + 1) :
+    K.ιTotalRowsGE (s + 1) p (q + 1) (n + 1) hs h =
+      K.rowsSucc.ιTotalRowsGE s p q n (by omega) (by omega) ≫
+        ((K.rowsSucc.totalRowsGE s).extendXIso (embeddingDownNatAdd 1)
+          (embeddingDownNatAdd_f 1 n)).inv := by
+  rw [ιTotalRowsGE]
+
 /-- The projection onto the total complex of the rows `≥ 0` is the identity. -/
 @[simp]
 lemma toTotalRowsGE_zero : K.toTotalRowsGE 0 = 𝟙 _ := (rfl)
@@ -217,7 +227,7 @@ lemma ιTotal_toTotalRowsGE_f (s p q n : ℕ) (hs : s ≤ q) (h : p + q = n) :
   | succ s ih =>
     obtain ⟨q, rfl⟩ : ∃ q', q = q' + 1 := ⟨q - 1, by omega⟩
     obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
-    simp [toTotalRowsGE, ιTotalRowsGE,
+    simp [toTotalRowsGE, ιTotalRowsGE_succ,
       HomologicalComplex.extendMap_f _ (embeddingDownNatAdd 1) (embeddingDownNatAdd_f 1 n),
       reassoc_of% (ih K.rowsSucc q n (by omega) (by omega))]
 
@@ -244,7 +254,9 @@ lemma totalRowXIso_inv_totalRowι_f (s p : ℕ) :
   induction s generalizing K with
   | zero => simp [totalRowXIso, totalRowι, ιTotalRowsGE]
   | succ s ih =>
-    simp [totalRowXIso, totalRowι, ιTotalRowsGE,
+    have e : K.ιTotalRowsGE (s + 1) p (s + 1) (p + (s + 1)) le_rfl rfl = _ :=
+      K.ιTotalRowsGE_succ s p s (p + s) le_rfl rfl
+    simp [totalRowXIso, totalRowι, e,
       HomologicalComplex.extendMap_f _ (embeddingDownNatAdd 1) (i' := p + (s + 1))
         (embeddingDownNatAdd_f 1 (p + s)),
       reassoc_of% (ih K.rowsSucc)]
