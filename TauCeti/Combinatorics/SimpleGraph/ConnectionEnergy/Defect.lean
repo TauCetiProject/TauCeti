@@ -19,9 +19,10 @@ energy* `E₊` of `D` sum, over the edges of `G`, the squared Frobenius norms
 `‖D i - A i j * D j * (A i j)ᴴ‖ ^ 2` and `‖D i + A i j * D j * (A i j)ᴴ‖ ^ 2`: they measure how
 far `D` is from being invariant, respectively anti-invariant, under transport.
 
-For a Hermitian field, both energies are read off the connection matrix
-`H = Matrix.blockDiagonal D + A` (`TauCeti.connectionMatrix`): its self-commutator and the
-Hermitian defect `H ^ 2 - Hᴴ ^ 2` of its square have squared Frobenius norms
+For real or complex entries (`RCLike`) and a Hermitian field, both energies are read off the
+connection matrix `H = Matrix.blockDiagonal D + A` (`TauCeti.connectionMatrix`): its
+self-commutator and the Hermitian defect `H ^ 2 - Hᴴ ^ 2` of its square have squared Frobenius
+norms
 
   `‖H * Hᴴ - Hᴴ * H‖ ^ 2 = 8 E₋`,  `‖H ^ 2 - Hᴴ ^ 2‖ ^ 2 = 8 E₊`.
 
@@ -40,16 +41,16 @@ invariant under transport, and `H ^ 2` is Hermitian exactly when `D` is anti-inv
 ## Main results
 
 * `SimpleGraph.IsLinkFamily.connectionEnergy_eq_sum_edgeFinset`,
-  `SimpleGraph.IsLinkFamily.oppositeEnergy_eq_sum_edgeFinset`: each energy is a sum of one term
-  per edge, computed in either orientation.
+  `SimpleGraph.IsLinkFamily.oppositeEnergy_eq_sum_edgeFinset`: for `RCLike` entries, each energy
+  is a sum of one term per edge, computed in either orientation.
 * `TauCeti.connectionMatrix_mul_conjTranspose_sub_conjTranspose_mul`,
   `TauCeti.connectionMatrix_sq_sub_conjTranspose_sq`: the self-commutator and the Hermitian
   defect `H ^ 2 - Hᴴ ^ 2` of the square of the connection matrix are `2 (A Δ - Δ A)` and
   `2 (Δ A + A Δ)`.
 * `SimpleGraph.IsLinkFamily.frobenius_norm_sq_mul_conjTranspose_sub_conjTranspose_mul`:
-  `‖H * Hᴴ - Hᴴ * H‖ ^ 2 = 8 E₋`.
+  `‖H * Hᴴ - Hᴴ * H‖ ^ 2 = 8 E₋` for `RCLike` entries.
 * `SimpleGraph.IsLinkFamily.frobenius_norm_sq_sq_sub_conjTranspose_sq`:
-  `‖H ^ 2 - Hᴴ ^ 2‖ ^ 2 = 8 E₊`.
+  `‖H ^ 2 - Hᴴ ^ 2‖ ^ 2 = 8 E₊` for `RCLike` entries.
 
 ## References
 
@@ -115,14 +116,14 @@ variable {V n 𝕜 : Type*} [Fintype V] [Fintype n] [NonUnitalSeminormedRing �
 
 /-- The *connection energy* `E₋` of a field `D` of vertex matrices for the links `A`: half the
 sum, over the ordered pairs of adjacent vertices, of `‖D i - A i j * D j * (A i j)ᴴ‖ ^ 2`. For a
-family of links this is one term per edge
+family of links with real or complex (`RCLike`) entries this is one term per edge
 (`SimpleGraph.IsLinkFamily.connectionEnergy_eq_sum_edgeFinset`). -/
 def connectionEnergy (A : Matrix V V (Matrix n n 𝕜)) (D : V → Matrix n n 𝕜) : ℝ :=
   (∑ i, ∑ j, if G.Adj i j then ‖D i - A i j * D j * (A i j)ᴴ‖ ^ 2 else 0) / 2
 
 /-- The *opposite energy* `E₊` of a field `D` of vertex matrices for the links `A`: half the sum,
 over the ordered pairs of adjacent vertices, of `‖D i + A i j * D j * (A i j)ᴴ‖ ^ 2`. For a
-family of links this is one term per edge
+family of links with real or complex (`RCLike`) entries this is one term per edge
 (`SimpleGraph.IsLinkFamily.oppositeEnergy_eq_sum_edgeFinset`). -/
 def oppositeEnergy (A : Matrix V V (Matrix n n 𝕜)) (D : V → Matrix n n 𝕜) : ℝ :=
   (∑ i, ∑ j, if G.Adj i j then ‖D i + A i j * D j * (A i j)ᴴ‖ ^ 2 else 0) / 2
@@ -216,8 +217,8 @@ private theorem frobenius_norm_sq_connectionMatrix_two_smul [DecidableEq V]
 
 variable [DecidableEq V] {D : V → Matrix n n 𝕜}
 
-/-- **The self-commutator measures the connection energy.** For a family of links `A` and a
-Hermitian field `D`, the connection matrix `H = Δ + A` satisfies
+/-- **The self-commutator measures the connection energy.** For a family of links `A` with
+`RCLike` entries and a Hermitian field `D`, the connection matrix `H = Δ + A` satisfies
 `‖H * Hᴴ - Hᴴ * H‖ ^ 2 = 8 E₋`. -/
 theorem frobenius_norm_sq_mul_conjTranspose_sub_conjTranspose_mul (hA : G.IsLinkFamily A)
     (hD : ∀ i, (D i).IsHermitian) :
@@ -230,7 +231,7 @@ theorem frobenius_norm_sq_mul_conjTranspose_sub_conjTranspose_mul (hA : G.IsLink
   · rw [Matrix.sub_apply, mul_diagonal, diagonal_mul, hA.norm_mul_sub_mul h]
 
 /-- **The Hermitian defect of the square measures the opposite energy.** For a family of links
-`A` and a Hermitian field `D`, the connection matrix `H = Δ + A` satisfies
+`A` with `RCLike` entries and a Hermitian field `D`, the connection matrix `H = Δ + A` satisfies
 `‖H ^ 2 - Hᴴ ^ 2‖ ^ 2 = 8 E₊`. -/
 theorem frobenius_norm_sq_sq_sub_conjTranspose_sq (hA : G.IsLinkFamily A)
     (hD : ∀ i, (D i).IsHermitian) :

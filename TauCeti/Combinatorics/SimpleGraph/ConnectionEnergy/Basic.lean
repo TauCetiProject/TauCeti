@@ -22,11 +22,12 @@ unitary on the edges of `G` and zero elsewhere. Together with a field `D` of ver
 assembles into the *connection matrix* `Δ + A` on `n × V`, where `Δ = Matrix.blockDiagonal D` and
 the fibre coordinate comes first, as in `Matrix.blockDiagonal`.
 
-The link on an edge `i ~ j` transports a matrix `X` at `j` to `A i j * X * (A i j)ᴴ` at `i`. On
-Hermitian matrices this is a real-linear isometry for the Frobenius norm, inverse to the transport
-along the reversed edge. The blockwise formulas for the connection matrix and the edge identities
-for the links are what computes the self-commutator of the connection matrix and the
-Hermitian defect of its square in terms of the transports
+The link on an edge `i ~ j` transports a matrix `X` at `j` to `A i j * X * (A i j)ᴴ` at `i`.
+The link conditions and their algebraic consequences hold over any star ring `α`. For real or
+complex entries (`RCLike`), transport on Hermitian matrices is a real-linear isometry for the
+Frobenius norm, inverse to the transport along the reversed edge. The blockwise formulas for the
+connection matrix and the edge identities for the links are what computes the self-commutator of
+the connection matrix and the Hermitian defect of its square in terms of the transports
 (`TauCeti.Combinatorics.SimpleGraph.ConnectionEnergy.Defect`).
 
 ## Main definitions
@@ -35,8 +36,8 @@ Hermitian defect of its square in terms of the transports
   `G` and zero off them.
 * `TauCeti.connectionMatrix D A`: the matrix `Matrix.blockDiagonal D + A` on `n × V`, with the
   fibre coordinate first.
-* `SimpleGraph.IsLinkFamily.transport`: transport along an edge as a real-linear isometric
-  equivalence of the Hermitian matrices, for the Frobenius norm.
+* `SimpleGraph.IsLinkFamily.transport`: for `RCLike` entries, transport along an edge as a
+  real-linear isometric equivalence of the Hermitian matrices, for the Frobenius norm.
 
 ## Main results
 
@@ -51,7 +52,8 @@ Hermitian defect of its square in terms of the transports
 * `SimpleGraph.IsLinkFamily.transport_symm`: the inverse of transport along `i ~ j` is transport
   along `j ~ i`.
 * `SimpleGraph.IsLinkFamily.norm_sub_conj_swap`, `SimpleGraph.IsLinkFamily.norm_add_conj_swap`:
-  reversing an edge preserves `‖X - A i j * Y * (A i j)ᴴ‖` and `‖X + A i j * Y * (A i j)ᴴ‖`.
+  for `RCLike` entries, reversing an edge preserves `‖X - A i j * Y * (A i j)ᴴ‖` and
+  `‖X + A i j * Y * (A i j)ᴴ‖`.
 
 ## References
 
