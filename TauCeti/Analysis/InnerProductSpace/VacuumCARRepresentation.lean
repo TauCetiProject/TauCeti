@@ -19,7 +19,7 @@ makes the all-n Pfaffian formula independent of a particular Fock construction.
 DMS (1997), §6.4, pp.168–170, supplies the CAR and NS normalization; pp.54–55
 provide the fermionic pairing-sign convention. The bounded inner-product theorem here
 is derived, not quoted as a theorem stated in DMS. No unbounded field or lattice
-limit is constructed. Prepared with assistance: aided by Muse Spark and Codex.
+limit is constructed.
 -/
 
 public section

@@ -40,6 +40,10 @@ otherwise (`List.contractNth_of_length_le`).
 Updating a tuple at `i` replaces the entry `i` of its list, keeping the entries before and after
 it (`List.ofFn_update`).
 
+Indexing `List.ofFn v` pairs each entry with its position (`List.zipIdx_ofFn`).
+Erasing position `j` gives the list of `v ∘ j.succAbove`, where `j.succAbove` is the
+order embedding that skips `j` (`List.eraseIdx_ofFn`).
+
 A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly when it is a prefix of
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
 (`List.ofFn_eq_iff_prefix_ofFn`).
@@ -246,7 +250,8 @@ theorem zipIdx_ofFn {α : Type*} {n : ℕ} (v : Fin n → α) :
   · intro i hi hj
     simp [List.getElem_zipIdx]
 
-/-- Erasing a tuple position is restriction along its successor embedding. -/
+/-- Erasing position `j` of a tuple list gives the list of the tuple restricted along
+`j.succAbove`, the order embedding that skips `j`. -/
 theorem eraseIdx_ofFn {α : Type*} {n : ℕ} (v : Fin (n + 1) → α)
     (j : Fin (n + 1)) :
     (List.ofFn v).eraseIdx j.val = List.ofFn (v ∘ j.succAbove) := by
