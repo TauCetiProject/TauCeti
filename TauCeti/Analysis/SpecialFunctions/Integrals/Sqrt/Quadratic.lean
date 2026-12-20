@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.SumIntegralComparisons
 
 /-!
 # Integrals against the square root of a quadratic between its roots
@@ -562,46 +562,50 @@ theorem sum_Ico_one_div_sqrt_mul_sub_le_pi (n : ℕ) :
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [pi_pos.le]
   have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  -- One mean-value step on the left half: for `1 ≤ x` and `2 x ≤ n`, `1 / √(x (n - x))` is at most
-  -- the increment over `[x - 1, x]` of the antiderivative `y ↦ arcsin ((2 y - n) / n)`.
-  have hstep {x : ℝ} (hx : 1 ≤ x) (hxn : 2 * x ≤ n) :
-      1 / √(x * (n - x)) ≤ arcsin ((2 * x - n) / n) - arcsin ((2 * (x - 1) - n) / n) := by
-    obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope
-      (fun y ↦ arcsin ((2 * y - 0 - n) / (n - 0))) (fun y ↦ 1 / √((y - 0) * (n - y)))
-      (sub_one_lt x) (by fun_prop)
-      fun y hy ↦ hasDerivAt_arcsin_two_mul_sub_sub_div_sub ⟨by linarith [hy.1], by linarith [hy.2]⟩
-    simp only [sub_zero, sub_sub_cancel, div_one] at hslope
-    rw [← hslope]
-    have hc0 : 0 < c * (n - c) := mul_pos (by linarith [hc.1]) (by linarith [hc.2])
-    -- `y ↦ y (n - y)` increases on `[0, n / 2]`, and `c < x ≤ n / 2`.
-    exact one_div_le_one_div_of_le (sqrt_pos.2 hc0) (sqrt_le_sqrt (by nlinarith [hc.2]))
-  set f : ℕ → ℝ := fun k ↦ 1 / √((k : ℝ) * (n - k)) with hf
-  set F : ℕ → ℝ := fun j ↦ arcsin ((2 * j - n) / n) with hF
-  -- On the left half the partial sums telescope against `F`, which starts at `F 0 = -π / 2`.
-  have hleft (j : ℕ) (hj : 2 * j ≤ n) : ∑ k ∈ Finset.Ico 1 (j + 1), f k ≤ F j + π / 2 := by
-    induction j with
-    | zero => simp [hF, neg_div, div_self hn0.ne']
-    | succ j ih =>
-      have h := hstep (x := ((j + 1 : ℕ) : ℝ)) (by simp) (by exact_mod_cast hj)
-      rw [Nat.cast_succ, add_sub_cancel_right, ← Nat.cast_succ] at h
-      have ih' := ih (by omega)
-      rw [Finset.sum_Ico_succ_top (by omega)]
-      simp only [hf, hF] at ih' ⊢
-      linarith
-  obtain ⟨m, m', hm, hm', hnm⟩ : ∃ m m', 2 * m ≤ n ∧ 2 * m' ≤ n ∧ n = m + m' + 1 :=
-    ⟨n / 2, n - n / 2 - 1, by omega, by omega, by omega⟩
-  -- The right half is the left half for the reflected index `n - k`, as `f (n - k) = f k`.
-  have hright : ∑ k ∈ Finset.Ico (m + 1) n, f k = ∑ k ∈ Finset.Ico 1 (m' + 1), f k := by
-    have hrefl := Finset.sum_Ico_reflect f (m + 1) (Nat.le_succ n)
-    rw [(by omega : n + 1 - n = 1), (by omega : n + 1 - (m + 1) = m' + 1)] at hrefl
-    rw [← hrefl]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    simp only [hf, Nat.cast_sub (Finset.mem_Ico.1 hk).2.le, sub_sub_cancel, mul_comm]
-  have hsym : F m' ≤ -F m := by
-    have hnR : (n : ℝ) = m + m' + 1 := by exact_mod_cast hnm
-    simp only [hF, ← arcsin_neg, ← neg_div]
-    exact arcsin_le_arcsin (div_le_div_of_nonneg_right (by linarith) hn0.le)
-  rw [← Finset.sum_Ico_consecutive _ (by omega : 1 ≤ m + 1) (by omega : m + 1 ≤ n), hright]
-  linarith [hleft m hm, hleft m' hm']
+  let f : ℝ → ℝ := fun x => 1 / √(x * (n - x))
+  let m := n / 2
+  have hm : m + 1 ≤ n := by omega
+  have hm₁ : (m : ℝ) + 1 ≤ n := by exact_mod_cast hm
+  have hu : (m : ℝ) + 1 + ↑(n - (m + 1)) = n := by exact_mod_cast Nat.add_sub_of_le hm
+  have hi : IntegrableOn f (Icc 0 n) := by
+    rw [← intervalIntegrable_iff_integrableOn_Icc_of_le hn0.le]
+    simpa only [sub_zero] using intervalIntegrable_one_div_sqrt_mul_sub_mul_sub (a := 0) (b := n)
+  -- Right endpoints on the decreasing half and left endpoints on the increasing half.
+  have hleft : ∑ i ∈ Finset.Ico 1 (m + 1), f i ≤ ∫ x in (0 : ℝ)..m, f x := by
+    have hl : AntitoneOn f (Ioc 0 (0 + (m : ℝ))) := by
+      rw [zero_add]
+      intro x hx y hy hxy
+      have hm₂ : 2 * (m : ℝ) ≤ n := by exact_mod_cast (by omega : 2 * m ≤ n)
+      refine one_div_le_one_div_of_le ?_ (sqrt_le_sqrt ?_)
+      · exact sqrt_pos.2 (mul_pos hx.1 (sub_pos.2 (by linarith [hy.2])))
+      nlinarith only [mul_nonneg (sub_nonneg.2 hxy) (by linarith [hy.2] : 0 ≤ n - y - x)]
+    rw [Finset.sum_Ico_eq_sum_range]
+    simpa only [zero_add, Nat.add_sub_cancel, add_comm 1] using
+      AntitoneOn.sum_le_integral_of_integrableOn hl
+        (hi.mono_set (Icc_subset_Icc le_rfl (by linarith)))
+  have hright : ∑ i ∈ Finset.Ico (m + 1) n, f i ≤ ∫ x in (m : ℝ) + 1..n, f x := by
+    have hr : MonotoneOn f (Ico ((m : ℝ) + 1) (m + 1 + ↑(n - (m + 1)))) := by
+      rw [hu]
+      intro x hx y hy hxy
+      have hn₂ : (n : ℝ) ≤ 2 * (m + 1) := by exact_mod_cast (by omega : n ≤ 2 * (m + 1))
+      refine one_div_le_one_div_of_le ?_ (sqrt_le_sqrt ?_)
+      · exact sqrt_pos.2 (mul_pos (by linarith [hx.1]) (sub_pos.2 hy.2))
+      nlinarith only [mul_nonneg (sub_nonneg.2 hxy) (by linarith [hx.1] : 0 ≤ x + y - n)]
+    rw [Finset.sum_Ico_eq_sum_range]
+    simpa only [hu, Nat.cast_add, Nat.cast_one] using
+      MonotoneOn.sum_le_integral_of_integrableOn hr
+        (hi.mono_set (Icc_subset_Icc (by positivity) hu.le))
+  -- Enlarge the right integral across the missing interval and join the two pieces.
+  have hl := (intervalIntegrable_iff_integrableOn_Icc_of_le (Nat.cast_nonneg m)).2
+    (hi.mono_set (Icc_subset_Icc le_rfl (by linarith)))
+  have hr := (intervalIntegrable_iff_integrableOn_Icc_of_le (by linarith : (m : ℝ) ≤ n)).2
+    (hi.mono_set (Icc_subset_Icc (Nat.cast_nonneg m) le_rfl))
+  have hpos : ∀ x, 0 ≤ f x := fun x => one_div_nonneg.2 (sqrt_nonneg _)
+  have hle := intervalIntegral.integral_mono_interval (by linarith : (m : ℝ) ≤ m + 1) hm₁
+    le_rfl (Filter.Eventually.of_forall hpos) hr
+  rw [← Finset.sum_Ico_consecutive _ (by omega : 1 ≤ m + 1) hm]
+  refine (add_le_add hleft (hright.trans hle)).trans ?_
+  rw [intervalIntegral.integral_add_adjacent_intervals hl hr]
+  simpa only [sub_zero] using (integral_one_div_sqrt_mul_sub_mul_sub hn0).le
 
 end TauCeti

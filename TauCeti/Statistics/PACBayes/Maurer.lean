@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.SpecialFunctions.BinaryEntropy
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Binomial
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
 
 /-!
