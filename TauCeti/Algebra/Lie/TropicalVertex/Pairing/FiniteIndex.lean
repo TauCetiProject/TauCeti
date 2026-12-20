@@ -14,7 +14,7 @@ public import TauCeti.LinearAlgebra.Dual.FiniteIndex
 An injective finite-index map of tangent groups transports rational-module-valued characters by
 its inverse dual (`AddMonoidHom.rationalDualEquiv`). Together with a compatible positive degree
 map, this gives a tropical pairing on any chosen character submodule, retaining the given cutoff
-modulus. In the identity-projection case, the degree map itself is the tangent map.
+modulus.
 
 The existing `TropicalPairing.gradedLieHom` and `GradedLieHom.completedMap` then transport
 positive logarithmic fields and completed tropical vertex group elements along the embedding.
