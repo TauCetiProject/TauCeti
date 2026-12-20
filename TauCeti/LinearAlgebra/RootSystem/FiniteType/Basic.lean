@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Order.Star.Rat
 import TauCeti.LinearAlgebra.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
@@ -44,6 +45,9 @@ denominators. The symmetrization itself is not redone here: Mathlib packages it 
   matrix presented by its entries. Positive definiteness of the symmetrization is certified by an
   explicit Gram model `Cᴴ * C` together with nonsingularity, both of which are finite
   computations.
+* `TauCeti.isFiniteType_iff_isFiniteCartan`: on a finite index type `TauCeti.IsFiniteType` is
+  Mathlib's `Matrix.IsFiniteCartan`; the rational symmetrizer is made integral by clearing
+  denominators.
 * `TauCeti.IsFiniteType.submatrix`: principal submatrices of a finite-type matrix are of finite
   type. This is what lets a forbidden subdiagram rule out a diagram containing it.
 * `TauCeti.IsFiniteType.transpose`: finite type is invariant under matrix transposition.
@@ -149,6 +153,41 @@ theorem isFiniteType_of [Finite B] (h2 : ∀ i, A i i = 2) (hle : ∀ i j, i ≠
     have : ((A j i : ℤ) : ℚ) = 0 := by simpa [(hd j).ne'] using hsymm
     exact_mod_cast this
   exact ⟨‹Finite B›, ⟨h2, hle, fun i j ↦ ⟨hzero i j, hzero j i⟩⟩, d, hd, hpd⟩
+
+/-- **`TauCeti.IsFiniteType` is Mathlib's `Matrix.IsFiniteCartan`.** The two conditions differ only
+in the ring of the symmetrizer and of the positivity test: Mathlib asks for a positive integer
+vector `d` with `diagonal d * A` positive definite over `ℤ`, and `TauCeti.IsFiniteType` for a
+positive rational one with the symmetrization positive definite over `ℚ`. A rational symmetrizer
+becomes integral after multiplying by the product of the denominators of its entries, and
+`TauCeti.Matrix.posDef_map_intCast_iff` moves positive definiteness between `ℤ` and `ℚ`. -/
+theorem isFiniteType_iff_isFiniteCartan [Fintype B] [DecidableEq B] :
+    IsFiniteType A ↔ A.IsFiniteCartan := by
+  constructor
+  · rintro ⟨-, hA, d, hd, hpd⟩
+    let N : ℕ := ∏ j, (d j).den
+    have hN : (0 : ℚ) < N := Nat.cast_pos.mpr (Finset.prod_pos fun j _ ↦ (d j).den_pos)
+    have he (i : B) : ∃ e : ℤ, (e : ℚ) = N * d i :=
+      ⟨(d i).num * ∏ j ∈ Finset.univ.erase i, ((d j).den : ℤ), by
+        rw [show (N : ℚ) = (d i).den * ∏ j ∈ Finset.univ.erase i, ((d j).den : ℚ) by
+          rw [Nat.cast_prod]
+          exact (Finset.mul_prod_erase _ (fun j ↦ ((d j).den : ℚ)) (Finset.mem_univ i)).symm]
+        push_cast
+        rw [← Rat.mul_den_eq_num]
+        ring⟩
+    choose e he using he
+    refine Matrix.IsFiniteCartan.mk_of_exists_posDef hA.diag hA.offDiag_nonpos
+      ⟨e, fun i ↦ by exact_mod_cast he i ▸ mul_pos hN (hd i), ?_⟩
+    rw [← Matrix.posDef_map_intCast_iff]
+    convert hpd.smul hN using 1
+    ext i j
+    simp [Matrix.diagonal_mul, he, mul_assoc]
+  · intro hM
+    obtain ⟨d, hd, hpd⟩ := hM.exists_posDef
+    refine ⟨inferInstance, hM.toIsGeneralizedCartan, fun i ↦ d i,
+      fun i ↦ Int.cast_pos.mpr (hd i), ?_⟩
+    convert Matrix.posDef_map_intCast_iff.mpr hpd using 1
+    ext i j
+    simp [Matrix.diagonal_mul]
 
 /-- **A generalized Cartan matrix that is positive definite over `ℚ` is of finite type.** The
 symmetrizer is the constant-one vector, whose symmetrization of `A` is `A` itself read over `ℚ`;

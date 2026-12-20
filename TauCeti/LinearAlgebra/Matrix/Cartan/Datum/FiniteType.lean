@@ -7,15 +7,17 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Realisation
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
+public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 
 /-!
 # Cartan data of finite type and their root pairings
 
 A Cartan datum `D` records only the simple roots `αᵢ ∈ X` and simple coroots `hᵢ ∈ Y`. It is of
 **finite type** when its Cartan matrix `aᵢⱼ = ⟨αⱼ, hᵢ⟩` is a finite-type Cartan matrix in the sense
-of Mathlib's `Matrix.IsFiniteCartan`. When `X` and `Y` are free of finite rank, this is the root
-datum of a split connected reductive group (Lusztig, §2.2), with full lattices `X` and `Y` and a
-Cartan matrix that may be decomposable.
+of Mathlib's `Matrix.IsFiniteCartan`, equivalently in the sense of the matrix-level predicate
+`TauCeti.IsFiniteType` (`TauCeti.isFiniteType_iff_isFiniteCartan`). When `X` and `Y` are free of
+finite rank, this is the root datum of a split connected reductive group (Lusztig, §2.2), with full
+lattices `X` and `Y` and a Cartan matrix that may be decomposable.
 
 The simple roots and coroots of a datum of finite type are then a realisation of the transposed
 Cartan matrix in Mathlib's sense (`CartanMatrix.Realisation`, whose matrix is `⟨αᵢ, hⱼ⟩`), on the
@@ -38,6 +40,8 @@ group of the realisation, which Mathlib proves finite.
 
 ## Main results
 
+* `TauCeti.CartanDatum.isFiniteType_iff_isFiniteType_cartan`: a datum is of finite type exactly
+  when its Cartan matrix satisfies `TauCeti.IsFiniteType`.
 * `TauCeti.CartanDatum.IsFiniteType.toRealisation_sRoot`,
   `TauCeti.CartanDatum.IsFiniteType.toRealisation_sCoroot`,
   `TauCeti.CartanDatum.IsFiniteType.toRealisation_pairing`: the simple roots, simple coroots and
@@ -71,12 +75,21 @@ variable {ι X Y : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup X] [AddCom
   (D : CartanDatum ι X Y)
 
 /-- A Cartan datum is **of finite type** when its Cartan matrix `aᵢⱼ = ⟨αⱼ, hᵢ⟩` is a finite-type
-Cartan matrix. -/
+Cartan matrix. It is stated with Mathlib's `Matrix.IsFiniteCartan`, which the realisation below
+consumes; `TauCeti.CartanDatum.isFiniteType_iff_isFiniteType_cartan` identifies it with the
+matrix-level `TauCeti.IsFiniteType`. -/
 def IsFiniteType : Prop :=
   D.cartan.IsFiniteCartan
 
 theorem isFiniteType_iff : D.IsFiniteType ↔ D.cartan.IsFiniteCartan :=
   Iff.rfl
+
+/-- A Cartan datum is of finite type exactly when its Cartan matrix is of finite type in the sense
+of the matrix-level predicate `TauCeti.IsFiniteType`: a positive rational symmetrizer with
+positive definite symmetrization. -/
+theorem isFiniteType_iff_isFiniteType_cartan :
+    D.IsFiniteType ↔ TauCeti.IsFiniteType D.cartan :=
+  TauCeti.isFiniteType_iff_isFiniteCartan.symm
 
 variable {D}
 
