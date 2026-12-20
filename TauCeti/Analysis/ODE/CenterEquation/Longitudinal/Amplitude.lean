@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.Inequalities.Hardy.Integral
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Basic
 
 /-!
 # The longitudinal amplitude at a degenerate end

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Inequalities.Hardy.Interval
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Basic
 import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
@@ -38,8 +39,6 @@ for functions valued in a finite-dimensional real normed space.
   form, the limit of `TauCeti.hardy_deriv_Ioc_sub_le` on `(b, b + n]`.
 * `TauCeti.hardy_eLpNorm_Ioi_inv_smul_le`: the `Lᵖ` form for `F` itself, with the boundary value
   `F(b)`.
-* `TauCeti.continuousOn_Ioi_of_absolutelyContinuousOnInterval`: a function absolutely continuous
-  on every `[b, x]` is continuous on `(b, ∞)`.
 
 ## Method
 
@@ -63,15 +62,6 @@ open MeasureTheory Set Filter Topology
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- A function absolutely continuous on every interval `[b, x]` is continuous on `(b, ∞)`. -/
-theorem continuousOn_Ioi_of_absolutelyContinuousOnInterval {G : Type*} [SeminormedAddCommGroup G]
-    {b : ℝ} {F : ℝ → G} (hF : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval F b x) :
-    ContinuousOn F (Ioi b) := fun x (hx : b < x) ↦ by
-  have hbx : b ≤ x + 1 := hx.le.trans (lt_add_one x).le
-  have hc := (hF (x + 1) hbx).continuousOn
-  rw [uIcc_of_le hbx] at hc
-  exact (hc.continuousAt (Icc_mem_nhds hx (lt_add_one x))).continuousWithinAt
 
 section Deriv
 

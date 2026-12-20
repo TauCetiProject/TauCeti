@@ -35,6 +35,8 @@ variation.
   continuous curve in the product.
 * `LocallyLipschitz.absolutelyContinuousOnInterval`: a locally Lipschitz curve is absolutely
   continuous on every compact interval.
+* `TauCeti.continuousOn_Ioi_of_absolutelyContinuousOnInterval`: a curve absolutely continuous on
+  every `[b, x]` is continuous on `(b, ∞)`.
 -/
 
 public section
@@ -93,3 +95,17 @@ theorem LocallyLipschitz.absolutelyContinuousOnInterval {X : Type*} [PseudoMetri
     {f : ℝ → X} (hf : LocallyLipschitz f) (a b : ℝ) : AbsolutelyContinuousOnInterval f a b :=
   (hf.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
     isCompact_uIcc).choose_spec.absolutelyContinuousOnInterval
+
+namespace TauCeti
+
+/-- A curve in a pseudometric space absolutely continuous on every interval `[b, x]` is continuous
+on `(b, ∞)`. -/
+theorem continuousOn_Ioi_of_absolutelyContinuousOnInterval {X : Type*} [PseudoMetricSpace X]
+    {b : ℝ} {γ : ℝ → X} (hγ : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval γ b x) :
+    ContinuousOn γ (Ioi b) := fun x (hx : b < x) ↦ by
+  have hbx : b ≤ x + 1 := hx.le.trans (lt_add_one x).le
+  have hc := (hγ (x + 1) hbx).continuousOn'
+  rw [uIcc_of_le hbx] at hc
+  exact (hc.continuousAt (Icc_mem_nhds hx (lt_add_one x))).continuousWithinAt
+
+end TauCeti
