@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Breaking
+import TauCeti.Order.Filter.AtTopBot
 
 /-!
 # The chains of levels breaking off along the free ends of plumbed four-punctured spheres
@@ -50,7 +51,10 @@ subsequence `φ` and persists along `φ ∘ ψ` for every further subsequence `�
   (`exists_pos_forall_exists_strictMono_forall_levels_realChart_plumbingMap_plumbedPerturbation`).
 * **All four free ends.** A chain along each free end is found along a subsequence of any given
   subsequence, and persists along all further subsequences, so extracting along the free ends in
-  turn gives one subsequence carrying all four chains, each with the constants of its end
+  turn gives one subsequence carrying the chains along both free ends of the receiving pair of
+  pants, for any inserted Hamiltonians `Ha` and neck lengths `Lₖ ≥ 0`
+  (`exists_pos_forall_exists_strictMono_forall_forall_levels_positiveEndChart_plumbedPerturbation`),
+  and then one carrying all four chains, each with the constants of its end
   (`exists_pos_forall_exists_strictMono_forall_levels_plumbedPerturbation`).
 
 In each case the constants `δ`, `ℓ` and `κ` depend only on the end data, not on the neck lengths,
@@ -73,6 +77,8 @@ All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   chain of levels along a free end of the receiving pair of pants.
 * `exists_pos_forall_exists_strictMono_forall_levels_realChart_plumbingMap_plumbedPerturbation`:
   the chain of levels along an input of the inserted pair of pants.
+* `exists_pos_forall_exists_strictMono_forall_forall_levels_positiveEndChart_plumbedPerturbation`:
+  the chains of levels along both free ends of the receiving pair of pants, along one subsequence.
 * `exists_pos_forall_exists_strictMono_forall_levels_plumbedPerturbation`: the chains of levels
   along all four free ends, along one subsequence.
 
@@ -372,6 +378,116 @@ section Assembly
 variable {Jb : {r : Puncture // r ≠ q} → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {Ja : {p : Puncture // p ≠ inf} → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
+/-- **Solutions on plumbed four-punctured spheres converge to chains of levels along both free ends
+of the receiving pair of pants at once.** Let `ω` be a nondegenerate two-form on a closed manifold
+`M`. Plumb the output end of a pair of pants with Hamiltonians `Ha` into the input end `q ≠ ∞` of a
+pair of pants with Hamiltonians `Hb`. Let the Hamiltonians `Hb r` of the free ends `r ≠ q` of the
+receiving pair of pants be `C⁴` and of period one, with every one-periodic orbit of every `H'_r`,
+the Hamiltonian of `Hb r` in the positive end chart `φ'_r`, nondegenerate, let the end structures
+`J'_r(t)` be of period one, tamed by `ω` and `C³` in the charts of `M`, and let `e : M → F` be an
+injective `C¹` map with injective differential into a finite-dimensional normed space. Then there
+are constants `δ_r, ℓ_r, κ_r > 0` for each free end `r`, depending only on the data of that end,
+with the following property.
+
+Let `uₖ` be smooth solutions on the plumbed spheres `Σ_{Lₖ}`, `Lₖ ≥ 0`, of the Floer equation of
+the plumbed perturbation for structures `Jₖ` equal to `J'_r(t)` beyond the height `T₀` in `φ'_r`
+for every free end `r`, with energy at most `E₀ ≥ 0`, and let every `e(uₖ(φ'_r(s, 0)))` converge to
+`e(x_r(0))` as `s → ∞`, for one-periodic orbits `x_r` of `H'_r`. Then there is one subsequence `φ`
+such that along `φ ∘ ψ`, for every further subsequence `ψ`, the conclusion of
+`exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_plumbedPerturbation` holds at
+every free end `r` with the constants of that end. Nothing here depends on the Hamiltonians `Ha`
+of the inserted pair of pants, and the neck lengths need not be positive. -/
+theorem
+    exists_pos_forall_exists_strictMono_forall_forall_levels_positiveEndChart_plumbedPerturbation
+    (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHb : ∀ r : {r // r ≠ q}, Periodic (Hb r) 1)
+    (hHbs : ∀ r : {r // r ≠ q}, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (Hb r)))
+    (hJb : ∀ r α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (Jb r))
+      (univ ×ˢ (extChartAt I α).target))
+    (hJbt : ∀ r t x, (hω.symplecticFormAt x).Tames (Jb r t x)) (hJbp : ∀ r, Periodic (Jb r) 1)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ x, Injective (mvfderiv I e x))
+    (hndb : ∀ r : {r // r ≠ q}, ∀ x ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 0 1) (x 0)) :
+    ∃ δ ℓ κ : {r : Puncture // r ≠ q} → ℝ, (∀ r, 0 < δ r ∧ 0 < ℓ r ∧ 0 < κ r) ∧
+      ∀ ⦃T₀ : ℝ⦄ ⦃L : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄
+      ⦃J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)⦄ ⦃E₀ : ℝ⦄,
+      (∀ k, 0 ≤ L k) →
+      (∀ (r : {r // r ≠ q}) k s t x, T₀ ≤ s → J k (positiveEndChart r (s, t)) x = Jb r t x) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z | (equivRealProdCLM.symm z ≠ 0 ∧
+        equivRealProdCLM.symm z ≠ 1) ∧ equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1}) →
+      (∀ k, ∀ z ∈ {z : ℝ × ℝ | (equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1) ∧
+          equivRealProdCLM.symm z ≠ q.plumbingMap (L k) 1},
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z)) (ω.perturbedMFDeriv
+          (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z).toLinearMap) →
+      0 ≤ E₀ →
+      (∀ k, ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+          (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation Ha Hb q (L k) (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z) ≤ ENNReal.ofReal E₀) →
+      ∀ ⦃x : {r : Puncture // r ≠ q} → ℝ → M⦄,
+      (∀ r : {r // r ≠ q}, x r ∈
+        periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 1) →
+      (∀ (r : {r // r ≠ q}) k,
+        Tendsto (fun s ↦ e (u k (positiveEndChart r (s, 0)))) atTop (𝓝 (e (x r 0)))) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      ∀ (r : {r // r ≠ q}) ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+       (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+       (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T₀ 2 + 1 < σ i n) ∧
+       (∀ i n, ENNReal.ofReal (δ r) ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ r) ×ˢ Icc 0 1,
+         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+           (fun w ↦ positiveEndHamiltonian Hb r w.2) (u (φ (ψ n)) ∘ positiveEndChart r) z)) ∧
+       (∃ D : ℝ, ∀ n s, max T₀ 2 + 1 + D ≤ s → (∀ i, D < |s - σ i n|) →
+         ∫⁻ z in Ioo s (s + ℓ r) ×ˢ Icc 0 1,
+           ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+             (fun w ↦ positiveEndHamiltonian Hb r w.2) (u (φ (ψ n)) ∘ positiveEndChart r) z) <
+           ENNReal.ofReal (δ r)) ∧
+       ∃ (γ : Fin (m + 1) → ℝ → M) (Z : Fin m → Finset (ℝ × ℝ)) (v : Fin m → ℝ × ℝ → M),
+         γ (Fin.last m) = x r ∧
+         (∀ j, γ j ∈ periodicSolutions
+           (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t)) 1) ∧
+         (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ r ≤ E₀ ∧
+           ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+           (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+           TendstoLocallyUniformlyOn
+             (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart r (z + (σ i n, 0)))) (e ∘ v i)
+             atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+           (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
+             IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jb r y.2 (v i y))
+               (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian Hb r w.2)
+                 (v i) y).toLinearMap) ∧
+           IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
+             (fun w ↦ positiveEndHamiltonian Hb r w.2) (v i)) (univ ×ˢ Ico 0 1) ∧
+           ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+             (fun w ↦ positiveEndHamiltonian Hb r w.2) (v i) y ≤ E₀ ∧
+           TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.castSucc) atBot ∧
+           (∀ t, Tendsto (fun s ↦ v i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+           TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
+           ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
+         ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃g : ℝ × ℝ → M⦄,
+           (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (ψ (χ n))) (positiveEndChart r (s, 0))))
+             atTop (𝓝 (e (g (s, 0))))) →
+           ∀ ⦃y : ℝ → M⦄,
+           y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb r t))
+             1 →
+           Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (y 0))) → γ 0 = y := by
+  choose δ hδ ℓ hℓ κ hκ hrec using fun r : {r // r ≠ q} ↦
+    hω.exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_plumbedPerturbation
+      (Ha := Ha) hq r.property (hHb r) (hHbs r) (hJb r) (hJbt r) (hJbp r) he he_inj hde (hndb r)
+  refine ⟨δ, ℓ, κ, fun r ↦ ⟨hδ r, hℓ r, hκ r⟩, fun T₀ L u J E₀ hL hJe hu hfl hE0 hE x hx hux ↦ ?_⟩
+  -- Along a subsequence `θ`, each free end has a chain of levels along a further subsequence,
+  -- which persists along every subsequence of that one.
+  have hstep (r : {r // r ≠ q}) (θ : ℕ → ℕ) := hrec r (L := fun k ↦ L (θ k))
+    (u := fun k ↦ u (θ k)) (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe r (θ k))
+    (fun k ↦ hu (θ k)) (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx r) fun k ↦ hux r (θ k)
+  -- One common extraction serves the finitely many free ends.
+  refine (TauCeti.extraction_forall_mem_finset (s := Finset.univ) ?_ ?_).imp
+    fun _ h ↦ ⟨h.1, fun r ↦ h.2 r (Finset.mem_univ r)⟩
+  · exact fun r _ θ _ ↦ hstep r θ
+  · exact fun r _ θ θ' hθ' h ψ hψ ↦ h (hθ'.comp hψ)
+
 /-- **Solutions on plumbed four-punctured spheres converge to chains of levels along all four free
 ends at once.** Let `ω` be a nondegenerate two-form on a closed manifold `M`. Plumb the output end
 of a pair of pants with Hamiltonians `Ha` into the input end `q ≠ ∞` of a pair of pants with
@@ -529,47 +645,28 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_plumbedPerturbation
               atTop (𝓝 (e (g (s, 0))))) →
             ∀ ⦃y : ℝ → M⦄, y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Ha p t)) 1 →
             Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (y 0))) → γ 0 = y := by
-  choose δ hδ ℓ hℓ κ hκ hrec using fun r : {r // r ≠ q} ↦
-    hω.exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_plumbedPerturbation
-      (Ha := Ha) hq r.property (hHb r) (hHbs r) (hJb r) (hJbt r) (hJbp r) he he_inj hde (hndb r)
+  obtain ⟨δ, ℓ, κ, hpos, hfree⟩ :=
+    hω.exists_pos_forall_exists_strictMono_forall_forall_levels_positiveEndChart_plumbedPerturbation
+      (Ha := Ha) hq hHb hHbs hJb hJbt hJbp he he_inj hde hndb
   choose δ' hδ' ℓ' hℓ' κ' hκ' hin using fun p : {p // p ≠ inf} ↦
     hω.exists_pos_forall_exists_strictMono_forall_levels_realChart_plumbingMap_plumbedPerturbation
       (Hb := Hb) hq p.property (hHa p) (hHas p) (hJa p) (hJat p) (hJap p) he he_inj hde (hnda p)
-  refine ⟨δ, ℓ, κ, fun r ↦ ⟨hδ r, hℓ r, hκ r⟩, δ', ℓ', κ', fun p ↦ ⟨hδ' p, hℓ' p, hκ' p⟩,
+  refine ⟨δ, ℓ, κ, hpos, δ', ℓ', κ', fun p ↦ ⟨hδ' p, hℓ' p, hκ' p⟩,
     fun T₀ L u J E₀ hL hJe hJe' hu hfl hE0 hE x x' hx hx' hux hux' ↦ ?_⟩
-  -- Along a subsequence `θ`, each free end has a chain of levels along a further subsequence,
-  -- which persists along every subsequence of that one.
-  have hstep (r : {r // r ≠ q}) (θ : ℕ → ℕ) := hrec r (L := fun k ↦ L (θ k))
-    (u := fun k ↦ u (θ k)) (J := fun k ↦ J (θ k)) (fun k ↦ (hL (θ k)).le) (fun k ↦ hJe r (θ k))
-    (fun k ↦ hu (θ k)) (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx r) fun k ↦ hux r (θ k)
+  -- One subsequence `φ₁` carries the chains along the two free ends of the receiving pair of pants.
+  obtain ⟨φ₁, hφ₁, h₁⟩ := hfree (fun k ↦ (hL k).le) hJe hu hfl hE0 hE hx hux
+  -- Along a subsequence `θ`, each input of the inserted pair of pants has a chain of levels along a
+  -- further subsequence, which persists along every subsequence of that one.
   have hstep' (p : {p // p ≠ inf}) (θ : ℕ → ℕ) := hin p (L := fun k ↦ L (θ k))
     (u := fun k ↦ u (θ k)) (J := fun k ↦ J (θ k)) (fun k ↦ hL (θ k)) (fun k ↦ hJe' p (θ k))
     (fun k ↦ hu (θ k)) (fun k ↦ hfl (θ k)) hE0 (fun k ↦ hE (θ k)) (hx' p) fun k ↦ hux' p (θ k)
-  -- The receiving pair of pants has two free ends.
-  obtain ⟨r₁, r₂, hr⟩ : ∃ r₁ r₂ : {r : Puncture // r ≠ q}, ∀ r, r = r₁ ∨ r = r₂ := by
-    cases q
-    · exact ⟨⟨one, by decide⟩, ⟨inf, by decide⟩, fun ⟨r, hr⟩ ↦ by
-        cases r <;> first | exact (hr rfl).elim | simp⟩
-    · exact ⟨⟨zero, by decide⟩, ⟨inf, by decide⟩, fun ⟨r, hr⟩ ↦ by
-        cases r <;> first | exact (hr rfl).elim | simp⟩
-    · exact absurd rfl hq
-  -- Extract along the two free ends of the receiving pair of pants, then along the inputs `0`
-  -- and `1` of the inserted one.
-  obtain ⟨φ₁, hφ₁, h₁⟩ := hstep r₁ id
-  obtain ⟨φ₂, hφ₂, h₂⟩ := hstep r₂ φ₁
-  obtain ⟨φ₃, hφ₃, h₃⟩ := hstep' ⟨zero, by decide⟩ (φ₁ ∘ φ₂)
-  obtain ⟨φ₄, hφ₄, h₄⟩ := hstep' ⟨one, by decide⟩ (φ₁ ∘ φ₂ ∘ φ₃)
-  -- Each chain holds along every further subsequence, here along the rest of the composite.
-  refine ⟨φ₁ ∘ φ₂ ∘ φ₃ ∘ φ₄, hφ₁.comp (hφ₂.comp (hφ₃.comp hφ₄)), fun r ψ hψ ↦ ?_,
-    fun p ψ hψ ↦ ?_⟩
-  · rcases hr r with rfl | rfl
-    · exact h₁ (hφ₂.comp (hφ₃.comp (hφ₄.comp hψ)))
-    · exact h₂ (hφ₃.comp (hφ₄.comp hψ))
-  · obtain ⟨p, hp⟩ := p
-    cases p
-    · exact h₃ (hφ₄.comp hψ)
-    · exact h₄ hψ
-    · exact absurd rfl hp
+  -- One common extraction from `φ₁` serves the finitely many inputs; each chain along a free end
+  -- persists along it.
+  refine (TauCeti.extraction_forall_mem_finset (s := Finset.univ) ?_ ?_).elim
+    fun φ₂ h ↦ ⟨φ₁ ∘ φ₂, hφ₁.comp h.1, fun r ψ hψ ↦ h₁ r (h.1.comp hψ),
+      fun p ↦ h.2 p (Finset.mem_univ p)⟩
+  · exact fun p _ θ _ ↦ hstep' p (φ₁ ∘ θ)
+  · exact fun p _ θ θ' hθ' h ψ hψ ↦ h (hθ'.comp hψ)
 
 end Assembly
 
