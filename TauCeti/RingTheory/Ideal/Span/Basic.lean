@@ -70,7 +70,7 @@ namespace Ideal
 two maps of a reflexive pair. Then the differences `α d - β d` already form a left ideal: the ideal
 that they generate has no other elements. -/
 theorem mem_span_range_sub_iff_of_rightInverse {D A : Type*} [Ring D] [Ring A] {α β : D →+* A}
-    {s : A →+* D} (hα : Function.RightInverse s α) (hβ : Function.RightInverse s β) {w : A} :
+    {s : A → D} (hα : Function.RightInverse s α) (hβ : Function.RightInverse s β) {w : A} :
     w ∈ span (Set.range fun d ↦ α d - β d) ↔ ∃ d, α d - β d = w := by
   refine ⟨fun hw ↦ ?_, fun ⟨d, hd⟩ ↦ hd ▸ subset_span ⟨d, rfl⟩⟩
   induction hw using Submodule.span_induction with
