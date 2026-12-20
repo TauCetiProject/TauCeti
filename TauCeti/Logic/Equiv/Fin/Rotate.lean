@@ -40,6 +40,7 @@ successor of `k < n` to the rotation of `k`, read through `Fin.castSucc`
   backward rotation and conversely.
 * `Fin.finRotate_rev_finRotate_rev`: negation modulo `n`, written as `i ↦ finRotate n i.rev`, is
   an involution.
+* `Fin.coe_finRotate_rev`: negation modulo `n` fixes `0` and sends `i ≠ 0` to `n - i`.
 * `Fin.finRotate_neg_finRotate`: negation modulo `n` reverses the rotation, `-(i + 1) + 1 = -i`.
 * `Fin.coe_finRotate_pow`: a power of the rotation `finRotate n` adds its exponent modulo `n`;
   `Fin.coe_finRotate_of_add_one_lt` is the step away from the last index, where no wrapping occurs.
@@ -177,6 +178,14 @@ theorem coe_finRotate_eq_ite {n : ℕ} (i : Fin n) :
   | succ m =>
     rw [coe_finRotate]
     simp [Fin.ext_iff]
+
+/-- The value of the negation `finRotate n i.rev` of `i` modulo `n`: it is `0` for `i = 0` and
+`n - i` otherwise. -/
+theorem coe_finRotate_rev {n : ℕ} (i : Fin n) :
+    (finRotate n i.rev : ℕ) = if (i : ℕ) = 0 then 0 else n - i := by
+  rw [coe_finRotate_eq_ite, val_rev]
+  have := i.isLt
+  split_ifs <;> omega
 
 /-- Transport along an equality of lengths commutes with cyclic rotation. -/
 theorem finCongr_finRotate {m n : ℕ} (i : Fin m) (h : m = n) :

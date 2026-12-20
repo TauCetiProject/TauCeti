@@ -33,7 +33,7 @@ Suppose that every commutator of an element of `H` with `s` belongs to `N`.
 For a real eigenvector of conjugation by `s` with eigenvalue other than one,
 `Subgroup.mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul` transfers its
 exponential line from `H` to `N`. For closed `H` this gives the corresponding inclusion
-of Lie algebra vectors. The commutator test in `Radical/Eigenspace` uses this inclusion.
+of Lie algebra vectors.
 
 ## References
 
