@@ -277,83 +277,45 @@ section Monoidal
 
 open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
-private lemma tildeFunctorCompPullbackIso_δ_lhs (φ : R ⟶ S) (M N : ModuleCat.{u} R)
-    (m : M) (n : N) :
-    (((tilde.adjunction (R := R)).comp (pullbackPushforwardAdjunction (Spec.map φ))).homEquiv _ _
-      ((tildeFunctorCompPullbackIso φ).hom.app (M ⊗ N) ≫
-        δ (ModuleCat.extendScalars φ.hom ⋙ tilde.functor S) M N)) (m ⊗ₜ n) =
-      (μ (_root_.SheafOfModules.forget (Spec S).ringCatSheaf)
-        (tilde ((ModuleCat.extendScalars φ.hom).obj M))
-        (tilde ((ModuleCat.extendScalars φ.hom).obj N))).app' (.op ⊤)
-        (tilde.toOpen _ ⊤ ((1 : S) ⊗ₜ[R,φ.hom] m) ⊗ₜ
-          tilde.toOpen _ ⊤ ((1 : S) ⊗ₜ[R,φ.hom] n)) := by
-  let : Algebra R S := φ.hom.toAlgebra
-  have hδext : δ (ModuleCat.extendScalars φ.hom) M N ((1 : S) ⊗ₜ[R,φ.hom] (m ⊗ₜ n)) =
-      ((1 : S) ⊗ₜ[R,φ.hom] m) ⊗ₜ[S] ((1 : S) ⊗ₜ[R,φ.hom] n) :=
-    ModuleCat.extendScalars_δ_tmul φ.hom M N m n
-  have h2 := moduleSpecΓFunctor_map_comp_tilde_map φ
-    (δ (ModuleCat.extendScalars φ.hom) M N) (m ⊗ₜ n)
-  rw [Adjunction.homEquiv_unit]
-  simp only [Adjunction.comp_unit_app, Functor.comp_map, Functor.OplaxMonoidal.comp_δ,
-    Functor.map_comp, ModuleCat.comp_apply]
-  have he := h2.trans (congrArg (tilde.toTildeΓNatIso.hom.app _) hδext)
-  refine (congrArg (fun x ↦ (δ (tilde.functor S) ((ModuleCat.extendScalars φ.hom).obj M)
-    ((ModuleCat.extendScalars φ.hom).obj N)).app ⊤ x) he).trans ?_
-  exact tilde_δ_app_top_toOpen
-    ((ModuleCat.extendScalars φ.hom).obj M) ((ModuleCat.extendScalars φ.hom).obj N)
-    ((1 : S) ⊗ₜ[R,φ.hom] m) ((1 : S) ⊗ₜ[R,φ.hom] n)
-
-private lemma tildeFunctorCompPullbackIso_δ_rhs (φ : R ⟶ S) (M N : ModuleCat.{u} R)
-    (m : M) (n : N) :
-    (((tilde.adjunction (R := R)).comp (pullbackPushforwardAdjunction (Spec.map φ))).homEquiv _ _
-      (δ (tilde.functor R ⋙ pullback (Spec.map φ)) M N ≫
-        ((tildeFunctorCompPullbackIso φ).hom.app M ⊗ₘ
-          (tildeFunctorCompPullbackIso φ).hom.app N))) (m ⊗ₜ n) =
-      (μ (_root_.SheafOfModules.forget (Spec S).ringCatSheaf)
-        (tilde ((ModuleCat.extendScalars φ.hom).obj M))
-        (tilde ((ModuleCat.extendScalars φ.hom).obj N))).app' (.op ⊤)
-        (tilde.toOpen _ ⊤ ((1 : S) ⊗ₜ[R,φ.hom] m) ⊗ₜ
-          tilde.toOpen _ ⊤ ((1 : S) ⊗ₜ[R,φ.hom] n)) := by
-  let gM := (tildeFunctorCompPullbackIso φ).hom.app M
-  let gN := (tildeFunctorCompPullbackIso φ).hom.app N
-  have h := ((tilde.adjunction (R := R)).comp
-    (pullbackPushforwardAdjunction (Spec.map φ))).homEquiv_δ_comp_tensorHom_comp gM gN (𝟙 _)
-  simp only [Category.comp_id, CategoryTheory.Functor.map_id] at h
-  rw [h]
-  simp only [Functor.LaxMonoidal.comp_μ, ModuleCat.comp_apply,
-    ModuleCat.MonoidalCategory.tensorHom_tmul]
-  let A := tilde ((ModuleCat.extendScalars φ.hom).obj M)
-  let B := tilde ((ModuleCat.extendScalars φ.hom).obj N)
-  let P := pushforward (Spec.map φ)
-  let adj := (tilde.adjunction (R := R)).comp (pullbackPushforwardAdjunction (Spec.map φ))
-  let a := adj.homEquiv _ _ gM m
-  let b := adj.homEquiv _ _ gN n
-  have he := moduleSpecΓFunctor_μ_tmul (P.obj A) (P.obj B) a b
-  refine (congrArg ((μ P A B).val.app (.op ⊤)) he).trans ?_
-  refine (_root_.SheafOfModules.pushforward_μ_app_tmul (Spec.map φ).toRingCatSheafHom A B
-    (.op ⊤) a b).trans ?_
-  exact congrArg ((μ (_root_.SheafOfModules.forget (Spec S).ringCatSheaf) A B).app
-    (.op ⊤)) (congrArg₂ (· ⊗ₜ ·) (tildeFunctorCompPullbackIso_hom_app_unit_toOpen φ M m)
-      (tildeFunctorCompPullbackIso_hom_app_unit_toOpen φ N n))
+/-- The global-sections comparison for affine pushforward is monoidal. -/
+private theorem isMonoidal_pushforwardCompModuleSpecΓFunctorIso_hom (φ : R ⟶ S) :
+    NatTrans.IsMonoidal (pushforwardCompModuleSpecΓFunctorIso φ).hom :=
+  NatTrans.IsMonoidal.of_tensor _ fun A B ↦
+    ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ by
+      simp only [Functor.LaxMonoidal.comp_μ, ModuleCat.comp_apply,
+        ModuleCat.MonoidalCategory.tensorHom_tmul]
+      let P := pushforward (Spec.map φ)
+      let ΓR := moduleSpecΓFunctor (R := R)
+      let ΓS := moduleSpecΓFunctor (R := S)
+      change ((pushforwardCompModuleSpecΓFunctorIso φ).hom.app (A ⊗ B)).hom
+        ((ΓR.map (μ P A B)).hom (μ ΓR (P.obj A) (P.obj B) (a ⊗ₜ b))) =
+          (μ ΓS A B).hom (μ (ModuleCat.restrictScalars φ.hom) (ΓS.obj A) (ΓS.obj B)
+            (((pushforwardCompModuleSpecΓFunctorIso φ).hom.app A).hom a ⊗ₜ
+              ((pushforwardCompModuleSpecΓFunctorIso φ).hom.app B).hom b))
+      rw [pushforwardCompModuleSpecΓFunctorIso_hom_app_apply,
+        pushforwardCompModuleSpecΓFunctorIso_hom_app_apply,
+        pushforwardCompModuleSpecΓFunctorIso_hom_app_apply]
+      have h := moduleSpecΓFunctor_μ_tmul (P.obj A) (P.obj B) a b
+      have hW := ModuleCat.restrictScalars_μ_tmul φ.hom (ΓS.obj A) (ΓS.obj B) a b
+      change ((μ P A B).val.app (.op ⊤)).hom (μ ΓR (P.obj A) (P.obj B) (a ⊗ₜ b)) = _
+      rw [h, hW]
+      exact (_root_.SheafOfModules.pushforward_μ_app_tmul
+        (Spec.map φ).toRingCatSheafHom A B (.op ⊤) a b).trans
+          (moduleSpecΓFunctor_μ_tmul A B a b).symm
 
 /-- `tildeFunctorCompPullbackIso φ` is a monoidal natural isomorphism. -/
 instance isMonoidal_tildeFunctorCompPullbackIso_hom (φ : R ⟶ S) :
-    NatTrans.IsMonoidal (tildeFunctorCompPullbackIso φ).hom :=
-  NatTrans.IsMonoidal.of_tensor _ (fun M N ↦ by
-    have hδ : (tildeFunctorCompPullbackIso φ).hom.app (M ⊗ N) ≫
-          δ (ModuleCat.extendScalars φ.hom ⋙ tilde.functor S) M N =
-        δ (tilde.functor R ⋙ pullback (Spec.map φ)) M N ≫
-          ((tildeFunctorCompPullbackIso φ).hom.app M ⊗ₘ
-            (tildeFunctorCompPullbackIso φ).hom.app N) :=
-      (((tilde.adjunction (R := R)).comp (pullbackPushforwardAdjunction (Spec.map φ))).homEquiv
-        _ _).injective <| ModuleCat.MonoidalCategory.tensor_ext fun m n ↦
-          (tildeFunctorCompPullbackIso_δ_lhs φ M N m n).trans
-            (tildeFunctorCompPullbackIso_δ_rhs φ M N m n).symm
-    rw [← cancel_epi (δ (tilde.functor R ⋙ pullback (Spec.map φ)) M N),
-      ← cancel_mono (δ (ModuleCat.extendScalars φ.hom ⋙ tilde.functor S) M N)]
-    simp only [Category.assoc, Functor.Monoidal.δ_μ_assoc, Functor.Monoidal.μ_δ,
-      Category.comp_id]
-    exact hδ)
+    NatTrans.IsMonoidal (tildeFunctorCompPullbackIso φ).hom := by
+  let adj₁ := (tilde.adjunction (R := R)).comp (pullbackPushforwardAdjunction (Spec.map φ))
+  let adj₂ := (ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S))
+  have := isMonoidal_pushforwardCompModuleSpecΓFunctorIso_hom φ
+  have hconj := conjugateEquiv_tildeFunctorCompPullbackIso_inv φ
+  let e := (tildeFunctorCompPullbackIso φ).symm
+  have : NatTrans.IsMonoidal e.hom :=
+    NatTrans.IsMonoidal.of_oplax _
+      (Adjunction.app_tensorUnit_comp_η_of_conjugateEquiv adj₁ adj₂ hconj)
+      (Adjunction.app_tensor_comp_δ_of_conjugateEquiv adj₁ adj₂ hconj)
+  exact Iso.instIsMonoidalInvFunctor e
 
 /-- Affine base change of global sections `moduleSpecΓPullback φ` is monoidal. -/
 instance isMonoidal_moduleSpecΓPullback (φ : R ⟶ S) :

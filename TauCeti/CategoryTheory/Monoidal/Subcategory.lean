@@ -208,13 +208,6 @@ section lift
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (P : ObjectProperty C) [P.IsMonoidal]
   {D : Type*} [Category* D] [MonoidalCategory D] (F : D ⥤ C) (hF : ∀ X, P (F.obj X))
-variable {P} in
-/-- The tensor of two morphisms in a monoidal full subcategory acts on underlying objects
-by the ambient tensor of their underlying morphisms. -/
-@[simp] theorem tensorHom_hom {A B A' B' : P.FullSubcategory} (f : A ⟶ B) (g : A' ⟶ B') :
-    (f ⊗ₘ g).hom = f.hom ⊗ₘ g.hom := (rfl)
-
-
 /-- The lift through the monoidal full subcategory of `P` of a strong monoidal functor `F` whose
 values satisfy `P` is strong monoidal, with the comparison isomorphisms of `F`. -/
 instance monoidalLift [F.Monoidal] : (P.lift F hF).Monoidal :=
@@ -266,46 +259,6 @@ instance isMonoidal_liftCompιIso_hom : NatTrans.IsMonoidal (P.liftCompιIso F h
   tensor X Y := by simp [liftCompιIso, Functor.LaxMonoidal.comp_μ]
 
 end lift
-
-section LiftInclusion
-
-open Functor.LaxMonoidal
-
-variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
-  (P : ObjectProperty C) [P.IsMonoidal] (Q : ObjectProperty D) [Q.IsMonoidal]
-  (F : D ⥤ C) [F.Monoidal] (hF : ∀ X : Q.FullSubcategory, P (F.obj X.obj))
-
-/-- Restricting the source and lifting the target preserves the underlying unit comparison. -/
-lemma lift_ι_comp_ε_hom :
-    (ε (P.lift (Q.ι ⋙ F) hF)).hom = ε F := by
-  rw [lift_ε_hom, comp_ε, ι_ε, CategoryTheory.Functor.map_id, Category.comp_id]
-
-/-- Restricting the source and lifting the target preserves the underlying tensor comparison. -/
-lemma lift_ι_comp_μ_hom (X Y : Q.FullSubcategory) :
-    (Functor.LaxMonoidal.μ (P.lift (Q.ι ⋙ F) hF) X Y).hom =
-      Functor.LaxMonoidal.μ F X.obj Y.obj := by
-  rw [lift_μ_hom, comp_μ, ι_μ, CategoryTheory.Functor.map_id, Category.comp_id]
-  rfl
-
-end LiftInclusion
-
-section Comparisons
-
-open Functor.LaxMonoidal Functor.OplaxMonoidal
-
-variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
-  {P : ObjectProperty C} [P.IsMonoidal] (F : D ⥤ P.FullSubcategory) [F.Monoidal]
-
-/-- The underlying oplax unit comparison is inverse to the lax unit comparison. -/
-lemma η_hom_eq_inv : (Functor.OplaxMonoidal.η F).hom = inv (ε F).hom := by
-  rw [← Functor.Monoidal.inv_ε, ObjectProperty.hom_inv]
-
-/-- The underlying oplax tensor comparison is inverse to the lax tensor comparison. -/
-lemma δ_hom_eq_inv (X Y : D) : (δ F X Y).hom =
-    inv (Functor.LaxMonoidal.μ F X Y).hom := by
-  rw [← Functor.Monoidal.inv_μ, ObjectProperty.hom_inv]
-
-end Comparisons
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [MonoidalClosed C]
   (P : ObjectProperty C) [P.IsMonoidal] [P.IsMonoidalClosed]

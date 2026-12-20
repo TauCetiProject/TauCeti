@@ -395,6 +395,36 @@ def tildeFunctorCompPullbackIso :
         (pushforwardCompModuleSpecΓFunctorIso φ))
     ((ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S)))
 
+/-- The pullback comparison is conjugate to the global-sections comparison for pushforward. -/
+theorem conjugateEquiv_tildeFunctorCompPullbackIso_inv :
+    conjugateEquiv
+        ((tilde.adjunction (R := R)).comp
+          (Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ)))
+        ((ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S)))
+        (tildeFunctorCompPullbackIso φ).inv =
+      (pushforwardCompModuleSpecΓFunctorIso φ).hom := by
+  let adj₁ := (tilde.adjunction (R := R)).comp
+    (Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ))
+  let adj₂ := (ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S))
+  let e := pushforwardCompModuleSpecΓFunctorIso φ
+  let adj' := adj₁.ofNatIsoRight e
+  have h₁ : conjugateEquiv adj₁ adj' (𝟙 _) = e.hom := by
+    apply NatTrans.ext
+    funext A
+    rw [conjugateEquiv_apply_app, NatTrans.id_app]
+    change (adj₁.ofNatIsoRight e).unit.app _ ≫ _ = _
+    simp only [Adjunction.ofNatIsoRight_unit, NatTrans.comp_app, Functor.whiskerLeft_app,
+      Category.assoc]
+    erw [CategoryTheory.Functor.map_id, Category.id_comp, ← e.hom.naturality,
+      Adjunction.right_triangle_components_assoc]
+  have h₂ : conjugateEquiv adj' adj₂ (tildeFunctorCompPullbackIso φ).inv = 𝟙 _ := by
+    change conjugateEquiv adj' adj₂ (Adjunction.leftAdjointUniq adj' adj₂).inv = 𝟙 _
+    simp [Adjunction.leftAdjointUniq]
+  change conjugateEquiv adj₁ adj₂ _ = e.hom
+  rw [← Category.comp_id (tildeFunctorCompPullbackIso φ).inv,
+    ← conjugateEquiv_comp adj₁ adj' adj₂, h₁, h₂, Category.comp_id]
+
+
 section AffineChart
 
 open Scheme.Modules
