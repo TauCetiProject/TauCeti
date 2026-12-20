@@ -127,7 +127,9 @@ spaces or of the scalar field is required.
   and `ContinuousLinearMap.parameterToCoker_bijective_iff`: for exact stabilizers, injective with
   range meeting `range D₁` only in `0`, the projection vanishes and `ker D₁` is the kernel of the
   total linearization; if the range of `D₂` also complements `range D₁`, then `Λ` is the cokernel
-  of `D₁`, through `ContinuousLinearMap.parameterToCokerEquiv`.
+  of `D₁`, through `ContinuousLinearMap.parameterToCokerEquiv`. Following `D₁` and `D₂` by an
+  isomorphism of the target does not change this
+  (`ContinuousLinearMap.parameterToCoker_comp_bijective_iff`).
 * `ContinuousLinearMap.quotientRangeParameterProjEquiv`: for a surjective total linearization, the
   cokernel of the projection is the cokernel of `D₁`.
 * `ContinuousLinearMap.parameterProj_surjective_iff`: for a surjective total linearization, the
@@ -517,6 +519,30 @@ theorem parameterToCokerEquiv_symm_mk (h : IsCompl D₁.range D₂.range)
     (hi : Function.Injective D₂) (l : Λ) :
     (parameterToCokerEquiv D₁ D₂ h hi).symm (Submodule.Quotient.mk (D₂ l)) = l :=
   (LinearEquiv.symm_apply_eq _).2 (parameterToCokerEquiv_apply D₁ D₂ h hi l).symm
+
+omit [ContinuousAdd F] in
+/-- **Changing the target by an isomorphism.** Following both `D₁` and the parameter directions
+`D₂` by an isomorphism `Φ` of the target does not change whether the map `Λ → F ⧸ range D₁`
+induced by `D₂` is bijective: the map induced by `Φ ∘ D₂` at `Φ ∘ D₁` is this one followed by the
+isomorphism of cokernels induced by `Φ`. -/
+theorem parameterToCoker_comp_bijective_iff {F' : Type*} [AddCommGroup F'] [Module 𝕜 F']
+    [TopologicalSpace F'] (Φ : F ≃L[𝕜] F') :
+    Function.Bijective
+        (parameterToCoker ((Φ : F →L[𝕜] F').comp D₁) ((Φ : F →L[𝕜] F').comp D₂)) ↔
+      Function.Bijective (parameterToCoker D₁ D₂) := by
+  have hr : D₁.range.map (Φ.toLinearEquiv : F →ₗ[𝕜] F') = ((Φ : F →L[𝕜] F').comp D₁).range := by
+    -- `Φ.toLinearEquiv` and `(Φ : F →L[𝕜] F')` are the same linear map by definition; Mathlib
+    -- states this only for the underlying functions (`ContinuousLinearEquiv.coe_toLinearEquiv`).
+    rw [toLinearMap_comp, LinearMap.range_comp]
+    rfl
+  have h : parameterToCoker ((Φ : F →L[𝕜] F').comp D₁) ((Φ : F →L[𝕜] F').comp D₂) =
+      (Submodule.Quotient.equiv _ _ Φ.toLinearEquiv hr).toLinearMap ∘ₗ parameterToCoker D₁ D₂ := by
+    ext l
+    simp only [LinearMap.coe_comp, Function.comp_apply, parameterToCoker_apply,
+      Submodule.mkQ_apply, LinearEquiv.coe_toLinearMap, Submodule.Quotient.equiv_apply,
+      Submodule.mapQ_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
+      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+  rw [h, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective]
 
 /-! ### Exactness at the original cokernel -/
 

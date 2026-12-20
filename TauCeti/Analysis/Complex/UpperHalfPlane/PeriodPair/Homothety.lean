@@ -134,7 +134,7 @@ private lemma leftMulMatrix_basis {α : ℂ} {a b e f : ℤ}
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp only [Algebra.leftMulMatrix_eq_repr_mul, Fin.zero_eta, Fin.mk_one, h₁, h₂, map_add,
-      map_smul, Module.Basis.repr_self, Finsupp.add_apply, Finsupp.smul_apply] <;> simp
+      map_smul, Module.Basis.repr_self, add_apply, smul_apply] <;> simp
 
 /-- **The determinant is the norm.** If `α ω₁ = a ω₁ + b ω₂` and `α ω₂ = e ω₁ + f ω₂`, the
 determinant `a f - b e` of the integer matrix of `α` is its norm `|α|²` over `ℝ`. -/

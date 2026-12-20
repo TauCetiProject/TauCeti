@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Basis.Fin
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Tactic.FinCases
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
@@ -40,6 +41,11 @@ right size is a basis, on which a nonzero form does not vanish. In dimension two
 An alternating map of top degree with values in any module vanishes exactly when it vanishes on a
 basis (`AlternatingMap.map_basis_eq_zero_iff'`), the module-valued form of Mathlib's
 `AlternatingMap.map_basis_eq_zero_iff`.
+
+On a free rank-two module over a commutative ring, any alternating 2-form `f` satisfies the
+expansion `f ![z, y] • x + f ![x, z] • y = f ![x, y] • z`
+(`AlternatingMap.smul_add_smul_eq_smul_of_finrank_eq_two`), and if `f ![x, y]` is a
+unit then `f` is nondegenerate (`AlternatingMap.eq_zero_of_forall_map_vecCons_eq_zero`).
 
 These are the steps from a top wedge power to nondegeneracy: a two-form with a nonzero vector in
 its kernel has vanishing top power, and the top-degree form `α ∧ (dα)ⁿ` on a space of dimension
@@ -74,6 +80,42 @@ theorem map_basis_eq_zero_iff' [Finite ι] (e : Basis ι R M) (f : M [⋀^ι]→
 theorem map_basis_ne_zero_iff' [Finite ι] (e : Basis ι R M) (f : M [⋀^ι]→ₗ[R] N) :
     f e ≠ 0 ↔ f ≠ 0 :=
   not_congr (f.map_basis_eq_zero_iff' e)
+
+/-- **Rank-two expansion for an alternating 2-form.** On a free module of rank two, every
+alternating 2-form `f` satisfies `f ![z, y] • x + f ![x, z] • y = f ![x, y] • z`. -/
+theorem smul_add_smul_eq_smul_of_finrank_eq_two {S M : Type*} [CommRing S]
+    [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
+    (hM : Module.finrank S M = 2) (x y z : M) :
+    f ![z, y] • x + f ![x, z] • y = f ![x, y] • z := by
+  rcases subsingleton_or_nontrivial S with _ | _
+  · have := Module.subsingleton S M
+    exact Subsingleton.elim _ _
+  have := Module.finite_of_finrank_eq_succ hM
+  let b : Module.Basis (Fin 2) S M := Module.finBasisOfFinrankEq S M hM
+  have hexp (v w : M) :
+      f ![v, w] = f b * (b.repr v 0 * b.repr w 1 - b.repr w 0 * b.repr v 1) := by
+    have hdet := congrArg (fun g : M [⋀^Fin 2]→ₗ[S] S ↦ g ![v, w]) (f.eq_smul_basis_det b)
+    rw [smul_apply, smul_eq_mul, b.det_apply, Matrix.det_fin_two] at hdet
+    simpa [b.toMatrix_apply] using hdet
+  apply b.repr.injective
+  ext k
+  simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+    smul_eq_mul, hexp]
+  fin_cases k <;> dsimp <;> ring
+
+/-- On a free module of rank two, an alternating 2-form taking a unit value on some pair is
+nondegenerate: any vector orthogonal to all vectors is zero. -/
+theorem eq_zero_of_forall_map_vecCons_eq_zero {S M : Type*} [CommRing S] [AddCommGroup M]
+    [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S) (hM : Module.finrank S M = 2)
+    {x y : M} (hxy : IsUnit (f ![x, y])) {z : M} (hz : ∀ w, f ![z, w] = 0) : z = 0 := by
+  have hexp := f.smul_add_smul_eq_smul_of_finrank_eq_two hM x y z
+  have hxz : f ![x, z] = 0 := by
+    have hswap := f.map_swap ![z, x] (i := 0) (j := 1) Fin.zero_ne_one
+    simpa [hz x] using hswap
+  rw [hz y, hxz, zero_smul, zero_smul, add_zero] at hexp
+  obtain ⟨u, hu⟩ := hxy
+  have hzu : u • z = 0 := by rw [Units.smul_def, hu, ← hexp]
+  simpa using congrArg (u⁻¹ • ·) hzu
 
 end Module
 

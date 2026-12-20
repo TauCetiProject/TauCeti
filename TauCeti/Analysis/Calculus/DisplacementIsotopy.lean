@@ -358,7 +358,7 @@ theorem displacementIsotopyTotalHomeomorph_symm_apply (hu : LipschitzWith c fun 
 
 /-- The differential of the total map is block triangular,
 `(a, v) ↦ (a, (1 + ρ τ • (Dh z - 1)) v + a ρ'(τ) • (h z - z))`. -/
-private theorem hasFDerivAt_displacementIsotopyTotal (hu : LipschitzWith c fun z ↦ h z - z)
+theorem hasFDerivAt_displacementIsotopyTotal (hu : LipschitzWith c fun z ↦ h z - z)
     (hc : c < 1) (hρ : ∀ τ, |ρ τ| ≤ 1) (hh : Differentiable ℝ h) (hρd : Differentiable ℝ ρ)
     (p : ℝ × E) :
     HasFDerivAt (fun p : ℝ × E ↦ (p.1, displacementIsotopy h ρ p.1 p.2))
@@ -378,13 +378,15 @@ private theorem hasFDerivAt_displacementIsotopyTotal (hu : LipschitzWith c fun z
   simp [displacementIsotopyFDerivEquiv_apply hu hc p.1 (hρ p.1) (hh p.2)]
   module
 
-/-- **The inverse of the total map is `C^n`** when `h` and `ρ` are `C^n`, `1 ≤ n`. -/
+/-- **The inverse of the total map is `C^n`** when `h` and `ρ` are `C^n`. -/
 theorem contDiff_displacementIsotopyTotalHomeomorph_symm (hu : LipschitzWith c fun z ↦ h z - z)
-    (hc : c < 1) (hρ : ∀ τ, |ρ τ| ≤ 1) (hh : ContDiff ℝ n h) (hρn : ContDiff ℝ n ρ)
-    (hn : 1 ≤ n) :
+    (hc : c < 1) (hρ : ∀ τ, |ρ τ| ≤ 1) (hh : ContDiff ℝ n h) (hρn : ContDiff ℝ n ρ) :
     ContDiff ℝ n (displacementIsotopyTotalHomeomorph hu hc hρ hρn.continuous).symm := by
-  have hd : Differentiable ℝ h := hh.differentiable (zero_lt_one.trans_le hn).ne'
-  have hρd : Differentiable ℝ ρ := hρn.differentiable (zero_lt_one.trans_le hn).ne'
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact contDiff_zero.2
+      (displacementIsotopyTotalHomeomorph hu hc hρ hρn.continuous).symm.continuous
+  have hd : Differentiable ℝ h := hh.differentiable hn
+  have hρd : Differentiable ℝ ρ := hρn.differentiable hn
   refine (displacementIsotopyTotalHomeomorph hu hc hρ hρn.continuous).contDiff_symm
     (f₀' := fun p ↦ (ContinuousLinearEquiv.refl ℝ ℝ).skewProd
       (displacementIsotopyFDerivEquiv hu hc p.1 (hρ p.1) p.2)
@@ -393,12 +395,11 @@ theorem contDiff_displacementIsotopyTotalHomeomorph_symm (hu : LipschitzWith c f
   · exact contDiff_fst.prodMk (contDiff_displacementIsotopy hh hρn)
 
 /-- **The inverses of the slices of the displacement isotopy depend jointly `C^n` on the parameter
-and the point**, when `h` and `ρ` are `C^n`, `1 ≤ n`. -/
+and the point**, when `h` and `ρ` are `C^n`. -/
 theorem contDiff_displacementIsotopyHomeomorph_symm_uncurry (hu : LipschitzWith c fun z ↦ h z - z)
-    (hc : c < 1) (hρ : ∀ τ, |ρ τ| ≤ 1) (hh : ContDiff ℝ n h) (hρn : ContDiff ℝ n ρ)
-    (hn : 1 ≤ n) :
+    (hc : c < 1) (hρ : ∀ τ, |ρ τ| ≤ 1) (hh : ContDiff ℝ n h) (hρn : ContDiff ℝ n ρ) :
     ContDiff ℝ n fun p : ℝ × E ↦ (displacementIsotopyHomeomorph hu hc p.1 (hρ p.1)).symm p.2 :=
-  contDiff_snd.comp (contDiff_displacementIsotopyTotalHomeomorph_symm hu hc hρ hh hρn hn)
+  contDiff_snd.comp (contDiff_displacementIsotopyTotalHomeomorph_symm hu hc hρ hh hρn)
 
 end Total
 
@@ -442,12 +443,12 @@ theorem hasDerivAt_displacementIsotopy_generator (hu : LipschitzWith c fun z ↦
   exact hasDerivAt_displacementIsotopy hρd.hasDerivAt z
 
 /-- **The generator is jointly `C^n`** in the parameter and the point when `h` is `C^n` and `ρ` is
-`C^(n+1)`, `1 ≤ n`. -/
+`C^(n+1)`. -/
 theorem contDiff_displacementIsotopyGenerator (hu : LipschitzWith c fun z ↦ h z - z) (hc : c < 1)
-    (hρ : ∀ τ, |ρ τ| ≤ 1) (hh : ContDiff ℝ n h) (hρn : ContDiff ℝ (n + 1) ρ) (hn : 1 ≤ n) :
+    (hρ : ∀ τ, |ρ τ| ≤ 1) (hh : ContDiff ℝ n h) (hρn : ContDiff ℝ (n + 1) ρ) :
     ContDiff ℝ n fun p : ℝ × E ↦ displacementIsotopyGenerator hu hc hρ p.1 p.2 := by
   have hψ := contDiff_displacementIsotopyHomeomorph_symm_uncurry hu hc hρ hh
-    (hρn.of_le le_self_add) hn
+    (hρn.of_le le_self_add)
   exact (hρn.deriv'.comp contDiff_fst).smul ((hh.comp hψ).sub hψ)
 
 /-- **The spatial differential of the generator**: with `w = h_τ⁻¹ y`, it is

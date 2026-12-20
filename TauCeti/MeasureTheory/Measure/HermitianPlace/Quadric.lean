@@ -14,6 +14,8 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
+import TauCeti.MeasureTheory.Measure.HermitianPlace.Disintegration
+import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
 # Quadric measures and disintegrations at a place
@@ -52,6 +54,8 @@ quadric `x*Jx = δ⁻¹β`, and the continuity makes the family unique at every 
 * `TauCeti.HermitianPlace.lintegral_splitGram_eq_lintegral_quadricMeasure`: for hermitian `T`,
   the disintegration integral formula for `TauCeti.HermitianPlace.quadricMeasure` along
   `TauCeti.splitGram 1 T`.
+* `TauCeti.HermitianPlace.isDisintegration_quadricMeasure`: for hermitian `T`, the quadric
+  measures disintegrate `volume` along `TauCeti.splitGram 1 T`.
 * `TauCeti.HermitianPlace.IsDisintegration.map`: pushing a disintegration forward along a
   left-invertible matrix that pulls the form back.
 * `TauCeti.HermitianPlace.IsDisintegration.regular`: the fibres of a disintegration are regular.
@@ -61,10 +65,11 @@ quadric `x*Jx = δ⁻¹β`, and the continuity makes the family unique at every 
 ## References
 
 The definitions and disintegration results (`quadricMeasure`, `IsDisintegration`,
-`IsDisintegration.map`, `lintegral_splitGram_eq_lintegral_quadricMeasure`) follow
+`IsDisintegration.map`, `lintegral_splitGram_eq_lintegral_quadricMeasure`,
+`isDisintegration_quadricMeasure`) follow
 `New.Floors.Place.quadricMeasure`, `New.Floors.Place.IsDisintegration`,
 `New.Floors.Place.IsDisintegration.map`, `New.Floors.Place.lintegral_form_eq_lintegral_flatChart`,
-and the integral identity of `New.Floors.Place.isDisintegration_quadricMeasure` in the Lean project
+and `New.Floors.Place.isDisintegration_quadricMeasure` in the Lean project
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/General/Measure/QuadricDisintegration.lean`.
 -/
@@ -215,20 +220,9 @@ theorem IsDisintegration.unique [ContinuousStar A] [PolishSpace A] [BorelSpace A
     (hl : P.IsDisintegration J μ l) (hl' : P.IsDisintegration J μ l') : l = l' := by
   have := hl.regular
   have := hl'.regular
-  -- The skew element `β` with `δ⁻¹β = c`, read off measurably from `c` through a measurable
-  -- retraction `r` of `A` onto the skew elements.
-  obtain ⟨r, hr, hr_id⟩ := TauCeti.isClosed_skewAdjoint.measurableSet.exists_measurable_proj
-    ⟨0, zero_mem (skewAdjoint A)⟩
-  set π : A → skewAdjoint A := fun c ↦ r (↑P.δ * c)
-  have hπ : Measurable π := hr.comp (measurable_const_mul _)
-  have hπδ (β : skewAdjoint A) : π (↑P.δ⁻¹ * β) = β := by
-    simpa only [π, Units.mul_inv_cancel_left] using hr_id β
-  have key (m : skewAdjoint A → Measure (ι → A)) (hm : P.IsDisintegration J μ m)
-      (F : skewAdjoint A × (ι → A) → ℝ≥0∞) (hF : Measurable F) :
-      ∫⁻ x, F (π (star x ⬝ᵥ J *ᵥ x), x) ∂μ = ∫⁻ β, ∫⁻ x, F (β, x) ∂m β ∂P.ν := by
-    simpa [hπδ] using hm.lintegral_eq (fun p ↦ F (π p.1, p.2)) (hF.comp (hπ.prodMap measurable_id))
   exact eq_of_continuous_lintegral_of_disintegration hl.continuous_lintegral
-    hl'.continuous_lintegral (key l hl) (key l' hl')
+    hl'.continuous_lintegral (fun _ hF ↦ P.lintegral_quadricIndex hl.lintegral_eq hF)
+    (fun _ hF ↦ P.lintegral_quadricIndex hl'.lintegral_eq hF)
 
 /-- If `M` has a left inverse `L` and pulls the form `J` back to `T`, then the pushforwards of a
 disintegration `(l_β)` of `μ` along `T` disintegrate `μ.map M.mulVec` along `J`. -/
@@ -331,5 +325,174 @@ theorem lintegral_splitGram_eq_lintegral_quadricMeasure {T : Matrix ι ι A} (hT
         exact lintegral_prod _ (hfiber_meas.comp (measurable_prodMk_right (y := β))).aemeasurable
 
 end QuadricDisintegration
+
+section QuadricDisintegrationComplete
+
+variable [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A]
+
+private theorem lintegral_iSup_quadricChart_mem_lt_top (T : Matrix ι ι A)
+    {K : Set (SplitIndex 1 ι → A)} (hK : IsCompact K) :
+    ∫⁻ p : A × (ι → A), ⨆ β : skewAdjoint A,
+      P.ν {a : skewAdjoint A | P.quadricChart T β (p.1, p.2, a) ∈ K} < ∞ := by
+  have := P.isAddHaarMeasure_volume
+  obtain ⟨g, hg_int, hg⟩ := P.exists_locallyIntegrable
+  let C : Set A :=
+    (fun q : ((SplitIndex 1 ι → A) × (SplitIndex 1 ι → A)) ×
+        ((SplitIndex 1 ι → A) × (SplitIndex 1 ι → A)) ↦
+      P.τ * ↑P.δ⁻¹ * (q.1.1 (.inl 0) - q.2.1 (.inl 0)) +
+        (q.1.2 (.inl 0) - q.2.2 (.inl 0))) '' ((K ×ˢ K) ×ˢ (K ×ˢ K))
+  have hC : IsCompact C := (((hK.prod hK).prod (hK.prod hK)).image (by fun_prop))
+  let M : ℝ≥0 := NNReal.sqrt (volume C).toNNReal
+  have hM : volume C = (M : ℝ≥0∞) ^ 2 := by
+    rw [← ENNReal.coe_pow, NNReal.sq_sqrt, ENNReal.coe_toNNReal hC.measure_ne_top]
+  let K₁ : Set A := (fun v : SplitIndex 1 ι → A ↦ v (.inr (.inr 0))) '' K
+  let K₂ : Set (ι → A) := (fun v : SplitIndex 1 ι → A ↦ fun i ↦ v (.inr (.inl i))) '' K
+  have hK₁ : IsCompact K₁ := hK.image (continuous_apply _)
+  have hK₂ : IsCompact K₂ := hK.image (continuous_pi fun _ ↦ continuous_apply _)
+  have h_fin : ∫⁻ p : A × (ι → A), (K₁ ×ˢ K₂).indicator (fun p ↦ ‖g p.1‖ₑ * M) p < ∞ := by
+    rw [lintegral_indicator (hK₁.isClosed.measurableSet.prod hK₂.isClosed.measurableSet),
+      Measure.volume_eq_prod, ← Measure.prod_restrict,
+      lintegral_prod_mul (hg_int.aestronglyMeasurable.eNorm.restrict) aemeasurable_const,
+      setLIntegral_const]
+    exact ENNReal.mul_lt_top (hg_int.integrableOn_isCompact hK₁).hasFiniteIntegral
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top hK₂.measure_lt_top)
+  refine (lintegral_mono_ae ?_).trans_lt h_fin
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae P.ae_isUnit] with p hp
+  refine iSup_le fun β ↦ ?_
+  let x (a : skewAdjoint A) : SplitIndex 1 ι → A := P.quadricChart T β (p.1, p.2, a)
+  rcases Set.eq_empty_or_nonempty {a | x a ∈ K} with h_empty | ⟨a₀, ha₀⟩
+  · simp [x, h_empty]
+  · have hpK : p ∈ K₁ ×ˢ K₂ :=
+      ⟨⟨x a₀, ha₀, by simp [x]⟩, ⟨x a₀, ha₀, by ext i; simp [x]⟩⟩
+    have hgu : (distribHaarChar A hp.unit : ℝ≥0∞)⁻¹ ≤ ‖g p.1‖ₑ ^ 2 := by
+      rw [← ENNReal.coe_inv distribHaarChar_pos.ne', eNorm_eq_nnNorm, ← ENNReal.coe_pow]
+      exact ENNReal.coe_le_coe.2 (by simpa [IsUnit.unit_spec] using hg hp.unit)
+    rw [Set.indicator_of_mem hpK, ← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ← hM]
+    refine (P.ν_sq_le_of_sub_mem hp.unit (a₀, a₀) fun a ha ↦ ?_).trans (mul_le_mul_left hgu _)
+    refine ⟨((x a.1, x a.2), (x a₀, x a₀)), ⟨ha, ⟨ha₀, ha₀⟩⟩, ?_⟩
+    simp only [x, quadricChart_inl, skewSplitEquiv_apply, Prod.fst_sub, Prod.snd_sub,
+      AddSubgroup.coe_sub, IsUnit.unit_spec]
+    ring
+
+omit [T2Space A] [SecondCountableTopology A] [BorelSpace A] in
+private theorem exists_proj_quadricChart (T : Matrix ι ι A) {p : A × (ι → A)} (hp : IsUnit p.1) :
+    ∃ π : (SplitIndex 1 ι → A) → skewAdjoint A, Continuous π ∧
+      ∀ β a : skewAdjoint A, π (P.quadricChart T β (p.1, p.2, a)) = a := by
+  obtain ⟨t, ht⟩ := hp
+  let c : A := Ring.inverse (star p.1) * P.τ * (star p.2 ⬝ᵥ T *ᵥ p.2)
+  refine ⟨fun x ↦ (P.skewSplitEquiv.symm ((↑t⁻¹ : A) * (x (.inl 0) + c))).2,
+    continuous_snd.comp (P.skewSplitEquiv.symm.continuous.comp
+      (continuous_const.mul ((continuous_apply _).add continuous_const))), fun β a ↦ ?_⟩
+  have harg : (↑t⁻¹ : A) * (P.quadricChart T β (p.1, p.2, a) (.inl 0) + c) =
+      P.skewSplitEquiv ((IsSelfAdjoint.mul_star_self (↑t⁻¹ : A)).mulSkewAdjoint β, a) := by
+    simp only [quadricChart_inl, c, ← ht, Ring.inverse_star, Ring.inverse_unit,
+      skewSplitEquiv_apply, IsSelfAdjoint.coe_mulSkewAdjoint]
+    linear_combination (a : A) * Units.inv_mul t
+  dsimp only
+  rw [harg, P.skewSplitEquiv.symm_apply_apply]
+
+private theorem continuous_lintegral_quadricChart_fiber (T : Matrix ι ι A)
+    (f : C_c(SplitIndex 1 ι → A, ℝ≥0)) (p : A × (ι → A)) :
+    Continuous fun β : skewAdjoint A ↦
+      ∫⁻ a : skewAdjoint A, f (P.quadricChart T β (p.1, p.2, a)) ∂P.ν := by
+  by_cases hp : IsUnit p.1
+  · obtain ⟨π, hπ_cont, hπ⟩ := P.exists_proj_quadricChart T hp
+    have hK : IsCompact (π '' tsupport f) := f.hasCompactSupport.image hπ_cont
+    obtain ⟨C, hC⟩ := (f.hasCompactSupport.isCompact_range f.continuous).bddAbove
+    let bound : skewAdjoint A → ℝ≥0∞ := (π '' tsupport f).indicator fun _ ↦ (C : ℝ≥0∞)
+    have hbound_fin : ∫⁻ a, bound a ∂P.ν ≠ ∞ := by
+      rw [lintegral_indicator hK.isClosed.measurableSet, setLIntegral_const]
+      exact (ENNReal.mul_lt_top ENNReal.coe_lt_top hK.measure_lt_top).ne
+    have hle (β a : skewAdjoint A) : (f (P.quadricChart T β (p.1, p.2, a)) : ℝ≥0∞) ≤ bound a := by
+      by_cases ha : a ∈ π '' tsupport f
+      · simpa [bound, ha] using ENNReal.coe_le_coe.2 (hC ⟨_, rfl⟩)
+      · have hnot : P.quadricChart T β (p.1, p.2, a) ∉ tsupport f := fun hmem ↦
+          ha ⟨_, hmem, hπ β a⟩
+        simp [bound, ha, image_eq_zero_of_notMem_tsupport hnot]
+    have h_chart : Continuous fun q : skewAdjoint A × skewAdjoint A ↦
+        P.quadricChart T q.1 (p.1, p.2, q.2) := by
+      refine continuous_pi fun i ↦ ?_
+      rcases i with _ | i | _
+      · simp only [quadricChart_inl]; fun_prop
+      · simp only [quadricChart_inr_inl]; exact continuous_const
+      · simp only [quadricChart_inr_inr]; exact continuous_const
+    refine continuous_iff_continuousAt.2 fun β₀ ↦
+      tendsto_lintegral_filter_of_dominated_convergence bound
+        (.of_forall fun β ↦ ((ENNReal.continuous_coe.comp f.continuous).comp
+          (h_chart.comp (continuous_const.prodMk continuous_id))).measurable)
+        (.of_forall fun β ↦ .of_forall (hle β)) hbound_fin
+        (.of_forall fun a ↦ ((ENNReal.continuous_coe.comp f.continuous).comp
+          (h_chart.comp (continuous_id.prodMk continuous_const))).continuousAt)
+  · have hinv : Ring.inverse (star p.1) = 0 :=
+      Ring.inverse_non_unit _ fun h ↦ hp (by simpa using h.star)
+    have hconst (β a : skewAdjoint A) :
+        P.quadricChart T β (p.1, p.2, a) = P.quadricChart T 0 (p.1, p.2, a) := by
+      ext i; rcases i with _ | i | _ <;> simp [hinv]
+    simp_rw [hconst]
+    exact continuous_const
+
+omit [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A] in
+private theorem lintegral_quadricChart_le_iSup (T : Matrix ι ι A)
+    (f : C_c(SplitIndex 1 ι → A, ℝ≥0)) :
+    ∃ C : ℝ≥0, ∀ β : skewAdjoint A, ∀ p : A × (ι → A),
+      ∫⁻ a : skewAdjoint A, f (P.quadricChart T β (p.1, p.2, a)) ∂P.ν ≤
+        (C : ℝ≥0∞) * ⨆ γ : skewAdjoint A,
+          P.ν {a | P.quadricChart T γ (p.1, p.2, a) ∈ tsupport f} := by
+  obtain ⟨C, hC⟩ := (f.hasCompactSupport.isCompact_range f.continuous).bddAbove
+  refine ⟨C, fun β p ↦ ?_⟩
+  let S (γ : skewAdjoint A) : Set (skewAdjoint A) :=
+    {a | P.quadricChart T γ (p.1, p.2, a) ∈ tsupport f}
+  calc ∫⁻ a, f (P.quadricChart T β (p.1, p.2, a)) ∂P.ν
+      = ∫⁻ a in S β, f (P.quadricChart T β (p.1, p.2, a)) ∂P.ν :=
+        (setLIntegral_eq_of_support_subset
+          (f := fun a ↦ (f (P.quadricChart T β (p.1, p.2, a)) : ℝ≥0∞)) fun a ha ↦
+          subset_tsupport (f := f) (by simpa [Function.mem_support] using ha)).symm
+    _ ≤ ∫⁻ _ in S β, (C : ℝ≥0∞) ∂P.ν :=
+        lintegral_mono fun a ↦ ENNReal.coe_le_coe.2 (hC ⟨_, rfl⟩)
+    _ ≤ (C : ℝ≥0∞) * ⨆ γ, P.ν (S γ) := by
+        rw [setLIntegral_const]
+        exact mul_le_mul_right (le_iSup (fun γ ↦ P.ν (S γ)) β) _
+
+/-- For hermitian `T`, the quadric measures `TauCeti.HermitianPlace.quadricMeasure` disintegrate
+`volume` on `SplitIndex 1 ι → A` along `TauCeti.splitGram 1 T`. -/
+theorem isDisintegration_quadricMeasure {T : Matrix ι ι A} (hT : T.IsHermitian) :
+    P.IsDisintegration (splitGram 1 T) volume (P.quadricMeasure T) := by
+  have := P.isAddHaarMeasure_volume
+  have := polishSpace_of_weaklyLocallyCompactSpace A
+  have hmeas (f : C_c(SplitIndex 1 ι → A, ℝ≥0)) (β : skewAdjoint A) :
+      Measurable (fun p : A × (ι → A) ↦
+        ∫⁻ a : skewAdjoint A, (f (P.quadricChart T β (p.1, p.2, a)) : ℝ≥0∞) ∂P.ν) :=
+    (((ENNReal.continuous_coe.comp f.continuous).measurable.comp
+      (P.measurable_quadricChart T β)).comp
+      MeasurableEquiv.prodAssoc.measurable).lintegral_prod_right'
+  have hprod (f : C_c(SplitIndex 1 ι → A, ℝ≥0)) (β : skewAdjoint A) :
+      ∫⁻ x, (f x : ℝ≥0∞) ∂P.quadricMeasure T β =
+        ∫⁻ p : A × (ι → A), ∫⁻ a, (f (P.quadricChart T β (p.1, p.2, a)) : ℝ≥0∞) ∂P.ν := by
+    rw [P.lintegral_quadricMeasure T β (f := fun x ↦ (f x : ℝ≥0∞))
+        (ENNReal.continuous_coe.comp f.continuous).measurable,
+      Measure.volume_eq_prod, ← lintegral_prod _ (hmeas f β).aemeasurable]
+  have hbound (f : C_c(SplitIndex 1 ι → A, ℝ≥0)) :
+      ∃ bound : A × (ι → A) → ℝ≥0∞, (∫⁻ p, bound p < ∞) ∧
+        ∀ β p, ∫⁻ a : skewAdjoint A, (f (P.quadricChart T β (p.1, p.2, a)) : ℝ≥0∞) ∂P.ν ≤
+          bound p := by
+    obtain ⟨C, hC⟩ := P.lintegral_quadricChart_le_iSup T f
+    refine ⟨fun p ↦ (C : ℝ≥0∞) * ⨆ γ, P.ν {a | P.quadricChart T γ (p.1, p.2, a) ∈ tsupport f},
+      ?_, hC⟩
+    rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+    exact ENNReal.mul_lt_top ENNReal.coe_lt_top
+      (P.lintegral_iSup_quadricChart_mem_lt_top T f.hasCompactSupport)
+  refine ⟨fun f β ↦ ?_, fun f ↦ ?_, fun f hf ↦
+    P.lintegral_splitGram_eq_lintegral_quadricMeasure hT hf⟩
+  · obtain ⟨bound, hfin, hle⟩ := hbound f
+    rw [hprod f β]
+    exact (lintegral_mono (hle β)).trans_lt hfin
+  · obtain ⟨bound, hfin, hle⟩ := hbound f
+    refine continuous_iff_continuousAt.2 fun β₀ ↦ ?_
+    simp_rw [hprod f]
+    exact tendsto_lintegral_filter_of_dominated_convergence bound (.of_forall (hmeas f))
+      (.of_forall fun β ↦ .of_forall (hle β)) hfin.ne
+      (.of_forall fun p ↦ (P.continuous_lintegral_quadricChart_fiber T f p).continuousAt)
+
+end QuadricDisintegrationComplete
 
 end TauCeti.HermitianPlace

@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
-# Averaged translations of lower Lebesgue integrals
+# Translations in lower Lebesgue integrals over groups
 
 For a left and right invariant s-finite measure `μ` on a measurable group `G`, the change of
 variables `x = b(p) y k⁻¹`, averaged over an s-finite measure on the translation parameters
@@ -22,6 +22,12 @@ When the right translates of a set `K` by a countable family cover `G`, the inte
 over `G` is at most the integral over `K` of the sum over the translates
 (`MeasureTheory.lintegral_le_setLIntegral_tsum_mul`, additive form
 `MeasureTheory.lintegral_le_setLIntegral_tsum_add`).
+
+For a right-invariant measure, a kernel `k` of finite integral and a finite function `g`, the
+integral of `(x, y) ↦ k (y / x) * g x` over `Ω × Ω` is at most `(∫ k) * ∫_Ω g`
+(`MeasureTheory.lintegral_prod_kernel_div_mul_le`, additive form
+`MeasureTheory.lintegral_prod_kernel_sub_mul_le` for `k (y - x)`). Neither `k` nor `g` is assumed
+measurable.
 
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 `MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
@@ -64,6 +70,26 @@ theorem lintegral_mul_lintegral_translate {G P : Type*} [Group G] [MeasurableSpa
       lintegral_lintegral_swap (by fun_prop)
     _ = ∫⁻ x, (∫⁻ h, g ((b h.1)⁻¹ * (x * h.2)) ∂π) * f x ∂μ :=
       lintegral_congr fun x ↦ lintegral_mul_const _ (by fun_prop)
+
+/-- For a kernel `k` of finite integral, a finite function `g` and a right-invariant measure `μ`
+with restriction `ν` to `Ω`, the integral of `(x, y) ↦ k (y / x) * g x` over `Ω × Ω` against the
+product measure `ν ⊗ ν` is at most `(∫ k dμ) * ∫_Ω g dμ`. Neither function need be measurable. -/
+@[to_additive lintegral_prod_kernel_sub_mul_le /-- For a kernel `k` of finite integral, a finite
+function `g` and a right-invariant measure `μ` with restriction `ν` to `Ω`, the integral of
+`(x, y) ↦ k (y - x) * g x` over `Ω × Ω` against the product measure `ν ⊗ ν` is at most
+`(∫ k dμ) * ∫_Ω g dμ`. Neither function need be measurable. -/]
+theorem lintegral_prod_kernel_div_mul_le {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] {μ : Measure G} [μ.IsMulRightInvariant] (Ω : Set G) {k : G → ℝ≥0∞}
+    (hk0 : ∫⁻ h, k h ∂μ ≠ ∞) {g : G → ℝ≥0∞} (hg : ∀ x, g x ≠ ∞) :
+    ∫⁻ z, k (z.2 / z.1) * g z.1 ∂(μ.restrict Ω).prod (μ.restrict Ω) ≤
+      (∫⁻ h, k h ∂μ) * ∫⁻ x in Ω, g x ∂μ :=
+  calc _ ≤ ∫⁻ x in Ω, ∫⁻ y in Ω, k (y / x) * g x ∂μ ∂μ := lintegral_prod_le _
+    _ ≤ ∫⁻ x in Ω, (∫⁻ h, k h ∂μ) * g x ∂μ := lintegral_mono fun x ↦ by
+        rw [lintegral_mul_const' _ _ (hg x)]
+        gcongr ?_ * _
+        exact (lintegral_mono' Measure.restrict_le_self le_rfl).trans_eq
+          (lintegral_div_right_eq_self k x)
+    _ = _ := lintegral_const_mul' _ _ hk0
 
 /-- **Integrals over a group covered by translates of a set.** If the right translates `K γᵢ` of
 a set `K` by a countable family `γ` cover `G`, then for a right invariant measure `μ`

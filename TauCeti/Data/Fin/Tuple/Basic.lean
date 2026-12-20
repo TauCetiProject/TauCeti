@@ -14,7 +14,7 @@ import Mathlib.Algebra.NeZero
 import Mathlib.Data.Set.Image
 import Mathlib.Data.Set.Insert
 import Mathlib.Order.Interval.Set.Fin
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Insertions and appends in tuples
@@ -70,6 +70,7 @@ entry chosen relative to the set of the earlier ones.
 * `Fin.comp_append`, `Fin.comp_append_comp_cast`, `Fin.comp_cast_comp_cast`: postcomposing an
   appended (or casted appended) tuple with a function, and collapsing nested `Fin.cast`
   precompositions.
+* `Fin.append_apply_cast`: the entries of an appended tuple read through a cast of the index.
 * `Fin.append_comp_finSumFinEquiv`, `Fin.sumElim_comp_finSumFinEquiv_symm`: converting between
   `Fin.append` and `Sum.elim` across `finSumFinEquiv`.
 * `Fin.append_single_zero`, `Fin.append_zero_single`: padding `Pi.single` on the right or left by
@@ -314,6 +315,20 @@ theorem comp_append_comp_cast {β : Sort*} {n k : ℕ} (f : α → β) (u : Fin 
     (h : k = m + n) :
     f ∘ (append u v ∘ Fin.cast h) = append (f ∘ u) (f ∘ v) ∘ Fin.cast h := by
   rw [← Function.comp_assoc, comp_append]
+
+/-- The entries of `Fin.append u v`, read through a cast `Fin k → Fin (m + n)` of the index: the
+first `m` are those of `u` and the remaining ones those of `v`. -/
+theorem append_apply_cast {n k : ℕ} (u : Fin m → α) (v : Fin n → α) (h : k = m + n) (i : Fin k) :
+    append u v (Fin.cast h i) = if hi : (i : ℕ) < m then u ⟨i, hi⟩ else v ⟨i - m, by omega⟩ := by
+  subst h
+  rw [Fin.cast_eq_self]
+  split_ifs with hi
+  · exact append_left u v ⟨i, hi⟩
+  · rw [← append_right u v ⟨i - m, by omega⟩]
+    congr 1
+    ext
+    simp only [natAdd_mk]
+    omega
 
 /-- Precomposing a tuple with two `Fin.cast` maps precomposes with the composite cast. -/
 theorem comp_cast_comp_cast {k n : ℕ} (u : Fin n → α) (h₁ : k = m) (h₂ : m = n) :

@@ -355,7 +355,7 @@ theorem coe_completedMonomialHomologyEquivPi_X_smul (hdc : dc ∘ₗ dc = 0) {δ
       completedMonomialComponent S deg a ((X : S⟦X⟧) • c) := by
     rw [hX, ← coe_componentChain hfin]
     funext x
-    simp only [Finsupp.smul_apply, Pi.smul_apply, smul_eq_mul, Polynomial.coe_mul,
+    simp only [smul_apply, Pi.smul_apply, smul_eq_mul, Polynomial.coe_mul,
       Polynomial.coe_X]
   rw [LinearMap.smul_homologyπ,
     completedMonomialHomologyEquivPi_homologyπ hext hcomp hfin hK hdc _

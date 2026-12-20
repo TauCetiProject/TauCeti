@@ -109,10 +109,10 @@ theorem aeval_single_eps (i : σ) (p : MvPolynomial σ R) :
   induction p using MvPolynomial.induction_on with
   | C a =>
     rw [aeval_C, constantCoeff_C, coeff_C,
-      ite_eq_right (Finsupp.single_ne_zero.2 one_ne_zero).symm, zero_smul, add_zero]
+      ite_eq_right (Finsupp.single_ne_zero.2 one_ne_zero), zero_smul, add_zero]
   | add p q hp hq =>
     rw [map_add, hp, hq, map_add, map_add]
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, add_smul]
+    simp only [AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, add_smul]
     abel
   | mul_X p k hp =>
     rw [map_mul, hp, aeval_X, coeff_mul_X', map_mul, constantCoeff_X, mul_zero, map_zero,

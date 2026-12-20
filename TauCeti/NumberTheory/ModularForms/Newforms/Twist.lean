@@ -70,6 +70,8 @@ twist. Likewise the twist of `f_ρ` by `ψ` is the conjugate of the twist of `f`
   `HeckeRing.GL2.Newform.primitiveTwist_χ_comp_unitsMap`,
   `HeckeRing.GL2.Newform.qExpansion_coeff_primitiveTwist`: the level, the nebentypus and the
   good-prime coefficients of the primitive twist.
+* `HeckeRing.GL2.Newform.ofUnitHom_primitiveTwist_χ_natCast`: the nebentypus of the primitive
+  twist at an integer `n` coprime to `N` and `M` is `χ(n) ψ(n)²`.
 * `HeckeRing.GL2.Newform.primitiveTwistLevel_dvd_lcm`: the level of the primitive twist divides
   the level of Atkin–Li `lcm(N, M · cond(χψ), M²)`.
 * `HeckeRing.GL2.Newform.coe_primitiveTwist_one`,
@@ -299,6 +301,25 @@ theorem primitiveTwist_χ_comp_unitsMap [NeZero M] {L : ℕ} [NeZero L] (f : New
   rw [MonoidHom.comp_assoc, ZMod.unitsMap_comp, twist_χ_comp_unitsMap,
     ← ZMod.unitsMap_comp (f.primitiveTwistLevel_dvd_mul_mul ψ) (Nat.dvd_lcm_right _ _),
     ← MonoidHom.comp_assoc, primitiveTwist_χ_comp_unitsMap_mul_mul, twist_χ_comp_unitsMap]
+
+/-- **The nebentypus of the primitive twist at an integer.** If `g` is the primitive twist of a
+newform `f` of nebentypus `χ` by `ψ` modulo `M`, then `χ_g(n) = χ(n) ψ(n)²` for every `n`
+coprime to `N` and `M`. -/
+theorem ofUnitHom_primitiveTwist_χ_natCast [NeZero M] (f : Newform N k)
+    (ψ : DirichletCharacter ℂ M) {n : ℕ} (hnN : n.Coprime N) (hnM : n.Coprime M) :
+    MulChar.ofUnitHom (f.primitiveTwist ψ).χ (n : ZMod (f.primitiveTwistLevel ψ)) =
+      MulChar.ofUnitHom f.χ (n : ZMod N) * ψ n ^ 2 := by
+  -- compare both characters at the common level `N M M`
+  have hnL : n.Coprime (N * M * M) := (hnN.mul_right hnM).mul_right hnM
+  set u := ZMod.unitOfCoprime n hnL
+  have h := congrArg (fun φ : (ZMod (N * M * M))ˣ →* ℂˣ ↦ (φ u : ℂ))
+    (f.primitiveTwist_χ_comp_unitsMap_mul_mul ψ)
+  have hcast {m : ℕ} (hm : m ∣ N * M * M) : (n : ZMod m) = (unitsMap hm u : ZMod m) := by
+    rw [unitsMap_val, ZMod.coe_unitOfCoprime, ZMod.cast_natCast hm]
+  simp only [MonoidHom.coe_comp, Function.comp_apply, MonoidHom.mul_apply, MonoidHom.pow_apply,
+    Units.val_mul, Units.val_pow_eq_pow_val, MulChar.coe_toUnitHom] at h
+  rw [hcast (f.primitiveTwistLevel_dvd_mul_mul ψ), hcast (dvd_mul_mul_self N M),
+    hcast (dvd_mul_mul_self' N M), MulChar.ofUnitHom_coe, MulChar.ofUnitHom_coe, h]
 
 private theorem level_eq_and_coe_eq_primitiveTwist_one [NeZero M] (f : Newform N k) :
     N = f.primitiveTwistLevel (1 : DirichletCharacter ℂ M) ∧

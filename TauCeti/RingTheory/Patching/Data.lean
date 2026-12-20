@@ -46,6 +46,8 @@ This is the two-module presentation of a glueing datum `(M₁, M₂, M₁₂, ψ
 
 ## Main results
 
+* `TauCeti.PatchingData.isIso_of_bijective`: a morphism of patching data with bijective components
+  is an isomorphism.
 * `TauCeti.PatchingData.mem_sections_can_iff`: the sections of `Can N` are the kernel of the
   difference map `(R₁ ⊗[R] N) × (R₂ ⊗[R] N) → L ⊗[R] N`.
 * `TauCeti.ExactSquare.bijective_canUnit`: over an exact square, a module whose patching
@@ -160,6 +162,23 @@ theorem comp_left {D E F : PatchingData R R₁ R₂ L} (f : D ⟶ E) (g : E ⟶ 
 theorem comp_right {D E F : PatchingData R R₁ R₂ L} (f : D ⟶ E) (g : E ⟶ F) :
     Hom.right (f ≫ g) = Hom.right g ∘ₗ Hom.right f :=
   (rfl)
+
+/-- A morphism of patching data whose two components are bijective is an isomorphism. -/
+theorem isIso_of_bijective {D E : PatchingData R R₁ R₂ L} (f : D ⟶ E)
+    (h₁ : Function.Bijective (Hom.left f)) (h₂ : Function.Bijective (Hom.right f)) : IsIso f := by
+  let e₁ := LinearEquiv.ofBijective _ h₁
+  let e₂ := LinearEquiv.ofBijective _ h₂
+  refine ⟨⟨⟨e₁.symm.toLinearMap, e₂.symm.toLinearMap, fun x ↦ ?_⟩, ?_, ?_⟩⟩
+  · -- Over the overlap, the base change of `e₂⁻¹` is the inverse of that of `e₂`.
+    obtain ⟨y, rfl⟩ := e₁.surjective x
+    rw [← LinearEquiv.coe_baseChange, LinearEquiv.baseChange_symm]
+    simpa [e₁] using (e₂.baseChange R₂ L _ _).eq_symm_apply.mpr (f.comm y).symm
+  · ext x
+    · exact e₁.symm_apply_apply x
+    · exact e₂.symm_apply_apply x
+  · ext x
+    · exact e₁.apply_symm_apply x
+    · exact e₂.apply_symm_apply x
 
 variable [Algebra R L] [IsScalarTower R R₁ L] [IsScalarTower R R₂ L]
 

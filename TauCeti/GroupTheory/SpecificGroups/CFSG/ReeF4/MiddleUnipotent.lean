@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.RootRelations.DoubleBond
-public import TauCeti.GroupTheory.SpecificGroups.CFSG.ReeF4.Torus
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.ReeF4.Weyl
+import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.RootRelations.MiddleNodesWeyl
 
 /-!
 # The twisted root group of the Ree F₄ fixed-point group at the middle nodes
@@ -56,6 +57,16 @@ h(a, b) u(t, s) h(a, b)⁻¹ = u(b^(2θ) / (a^θ b) · t, b / a^(θ + 1) · s),
 
 the two factors being the values of the roots `α₂` and `α₁ + α₂`.
 
+The Weyl representative `n = n₁ n₂ n₁ n₂` of the orbit `{α₁, α₂}`, an involution, is a product of
+two elements of the twisted root group and a conjugate of a third under `n` itself:
+
+```text
+n = u(0, 1) · n u(1, 1) n⁻¹ · u(1, 0).
+```
+
+The three elements `u(0, 1)`, `u(1, 1)` and `u(1, 0)` have their parameters in the field with two
+elements. The conjugates `n u(t, s) n⁻¹` are not studied further here.
+
 The twisted root groups of the remaining positive root classes, the unipotent radical and the
 Bruhat decomposition of the fixed-point group are not constructed here.
 
@@ -73,6 +84,9 @@ Bruhat decomposition of the fixed-point group are not constructed here.
   in the unipotent subgroup of the double bond.
 * `TauCeti.ReeF4LieIndex.mem_fixedMiddleUnipotentSubgroup_iff_exists`: it consists of the
   elements `u(t, s)`.
+* `TauCeti.ReeF4LieIndex.fixedMiddleWeylRepresentative_eq_mul_fixedMiddleUnipotent`: the Weyl
+  representative of the orbit as a product of elements of the twisted root group and of one
+  conjugate of such an element.
 * `TauCeti.ReeF4LieIndex.natCard_fixedMiddleUnipotentSubgroup` and
   `TauCeti.ReeF4LieIndex.isPGroup_fixedMiddleUnipotentSubgroup`: it has order `q²`, so it is a
   `2`-group.
@@ -403,6 +417,22 @@ theorem range_fixedTorus_le_normalizer_fixedMiddleUnipotentSubgroup :
   obtain ⟨t, s, rfl⟩ := mem_fixedMiddleUnipotentSubgroup_iff_exists.mp hu
   rw [fixedTorus_conj_fixedMiddleUnipotent]
   exact d.fixedMiddleUnipotent_mem_fixedMiddleUnipotentSubgroup _ _
+
+/-! ### The Weyl representative as a product of twisted root elements -/
+
+/-- **The Weyl representative of the Ree F₄ fixed-point group at the orbit `{α₁, α₂}` is a product
+of elements of the twisted root group at that orbit and of one conjugate of such an element under
+the representative**: `n = u(0, 1) · n · u(1, 1) · n · u(1, 0)`, where `n` is its own inverse. The
+three elements `u(t, s)` have their parameters in the field with two elements. -/
+theorem fixedMiddleWeylRepresentative_eq_mul_fixedMiddleUnipotent :
+    d.fixedMiddleWeylRepresentative =
+      d.fixedMiddleUnipotent 0 1 * d.fixedMiddleWeylRepresentative *
+        d.fixedMiddleUnipotent 1 1 * d.fixedMiddleWeylRepresentative *
+        d.fixedMiddleUnipotent 1 0 := by
+  have h2 : (1 : d.val.Closure) + 1 = 0 := CharTwo.add_self_eq_zero 1
+  apply Subtype.ext
+  simpa [coe_fixedMiddleUnipotent, h2] using
+    middleNodesWeylPoint_eq_mul_doubleBondUnipotentPoints d.val.Closure
 
 end
 

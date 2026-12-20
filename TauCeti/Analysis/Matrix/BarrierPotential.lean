@@ -51,8 +51,11 @@ For vectors `v₁, …, v_m` in isotropic position, `∑ᵢ vᵢ vᵢᵀ = I`, t
 `1 / δ - Φ_l(A) ≤ ∑ᵢ L_A(vᵢ)` (`Matrix.le_sum_lowerBarrierCost`, Claim 3.6 of the source). When
 `1 / δ_U + ε_U ≤ 1 / δ_L - ε_L` bounds the two potentials, some `vᵢ` therefore has
 `U_A(vᵢ) ≤ L_A(vᵢ)`, and adding `vᵢ vᵢᵀ / U_A(vᵢ)` moves both barriers at once without raising
-either potential (`Matrix.exists_barrier_step`). Iterating this step builds the linear-size
-spectral sparsifiers.
+either potential (`Matrix.exists_barrier_step`). Iterating this step `q` times adds at most `q`
+weighted rank-one matrices and moves the barriers by `q δ_U` and `q δ_L`
+(`Matrix.exists_barrier_steps`); starting from `A = 0`, whose potentials are `n / u` and
+`-(n / l)` (`Matrix.upperPotential_zero`, `Matrix.lowerPotential_zero`), this builds the
+linear-size spectral sparsifiers.
 
 The source states the upper shift for `t > 0` only; the statement here allows every real `t`. In
 the lower shift the source asserts that `A - (l + δ) I` is positive definite; for a `1 × 1` matrix
@@ -114,6 +117,25 @@ theorem lowerBarrierCost_def (A : Matrix n n ℝ) (l δ : ℝ) (v : n → ℝ) :
     A.lowerBarrierCost l δ v =
       v ⬝ᵥ ((A - (l + δ) • 1)⁻¹ ^ 2 *ᵥ v) / (A.lowerPotential (l + δ) - A.lowerPotential l) -
         v ⬝ᵥ ((A - (l + δ) • 1)⁻¹ *ᵥ v) := (rfl)
+
+/-- The upper potential of the zero matrix is `Φ^u(0) = tr (u I)⁻¹ = n / u`, where `n` is the
+size of the matrix. For `u = 0` both sides are `0`. -/
+@[simp]
+theorem upperPotential_zero (u : ℝ) :
+    (0 : Matrix n n ℝ).upperPotential u = Fintype.card n / u := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp [upperPotential_def]
+  rw [upperPotential_def, sub_zero, inv_eq_left_inv (B := u⁻¹ • 1)
+    (by rw [smul_mul_smul_comm, inv_mul_cancel₀ hu, one_mul, one_smul]), trace_smul, trace_one,
+    smul_eq_mul, div_eq_inv_mul]
+
+/-- The lower potential of the zero matrix is `Φ_l(0) = tr (-l I)⁻¹ = -(n / l)`, where `n` is the
+size of the matrix. For `l = 0` both sides are `0`. -/
+@[simp]
+theorem lowerPotential_zero (l : ℝ) :
+    (0 : Matrix n n ℝ).lowerPotential l = -(Fintype.card n / l) := by
+  rw [lowerPotential_def, zero_sub, ← neg_smul, ← sub_zero ((-l) • 1), ← upperPotential_def,
+    upperPotential_zero, div_neg]
 
 variable {A : Matrix n n ℝ}
 
@@ -466,5 +488,56 @@ theorem exists_barrier_step {m : Type*} [Fintype m] [Nonempty m] {v : m → n �
     (t := 1 / A.upperBarrierCost u δU (v i)) (by positivity)
     (by rw [one_div_mul_eq_div, le_div_iff₀ hU, one_mul]; exact hle)
   exact ⟨i, _, by positivity, h1, h3, h2, h4⟩
+
+open Finset in
+/-- **Iterated barrier steps.** Let `v : m → n → ℝ` be in isotropic position,
+`∑ᵢ vᵢ vᵢᵀ = 1`. If `u I - A` and `A - l I` are positive definite, `Φ^u(A) ≤ ε_U`,
+`Φ_l(A) ≤ ε_L`, `δ_U > 0` and `1 / δ_U + ε_U ≤ 1 / δ_L - ε_L`, then for every `q : ℕ` there are
+weights `sᵢ ≥ 0`, at most `q` of them nonzero, such that `B = A + ∑ᵢ sᵢ vᵢ vᵢᵀ` lies strictly
+between the barriers `l + q δ_L` and `u + q δ_U`, with `Φ^{u + q δ_U}(B) ≤ ε_U` and
+`Φ_{l + q δ_L}(B) ≤ ε_L`. Each step adds one multiple of some `vᵢ vᵢᵀ`
+(`Matrix.exists_barrier_step`). -/
+theorem exists_barrier_steps {m : Type*} [Fintype m] {v : m → n → ℝ}
+    (hv : ∑ i, vecMulVec (v i) (v i) = 1) {u l δU δL εU εL : ℝ} (hu : (u • 1 - A).PosDef)
+    (hl : (A - l • 1).PosDef) (hΦu : A.upperPotential u ≤ εU) (hΦl : A.lowerPotential l ≤ εL)
+    (hδU : 0 < δU) (h : 1 / δU + εU ≤ 1 / δL - εL) (q : ℕ) :
+    ∃ s : m → ℝ, (∀ i, 0 ≤ s i) ∧ #{i | s i ≠ 0} ≤ q ∧
+      ((u + q * δU) • 1 - (A + ∑ i, s i • vecMulVec (v i) (v i))).PosDef ∧
+      (A + ∑ i, s i • vecMulVec (v i) (v i) - (l + q * δL) • 1).PosDef ∧
+      (A + ∑ i, s i • vecMulVec (v i) (v i)).upperPotential (u + q * δU) ≤ εU ∧
+      (A + ∑ i, s i • vecMulVec (v i) (v i)).lowerPotential (l + q * δL) ≤ εL := by
+  classical
+  rcases isEmpty_or_nonempty m with hm | hm
+  · -- Without vectors, isotropy forces `n` to be empty, and then every matrix is `1`.
+    have hn : IsEmpty n := ⟨fun x => by simpa using congrFun (congrFun hv x) x⟩
+    have hpd (B : Matrix n n ℝ) : B.PosDef := Subsingleton.elim (1 : Matrix n n ℝ) B ▸ PosDef.one
+    refine ⟨0, fun _ => le_rfl, by simp, hpd _, hpd _, ?_, ?_⟩
+    · simpa [upperPotential_def, trace] using hΦu
+    · simpa [lowerPotential_def, trace] using hΦl
+  induction q with
+  | zero => exact ⟨0, fun _ => le_rfl, by simp, by simpa, by simpa, by simpa, by simpa⟩
+  | succ q ih =>
+    obtain ⟨s, hs0, hcard, hu', hl', hΦu', hΦl'⟩ := ih
+    obtain ⟨i, t, ht, h1, h2, h3, h4⟩ := exists_barrier_step hv hu' hl' hΦu' hΦl' hδU h
+    have hsum : ∑ j, (s + Pi.single i t : m → ℝ) j • vecMulVec (v j) (v j) =
+        ∑ j, s j • vecMulVec (v j) (v j) + t • vecMulVec (v i) (v i) := by
+      simp only [Pi.add_apply, add_smul, sum_add_distrib, Pi.single_apply, ite_smul, zero_smul,
+        sum_ite_eq', mem_univ, ite_true]
+    have hU : u + ((q + 1 : ℕ) : ℝ) * δU = u + q * δU + δU := by push_cast; ring
+    have hL : l + ((q + 1 : ℕ) : ℝ) * δL = l + q * δL + δL := by push_cast; ring
+    refine ⟨s + Pi.single i t, fun j => add_nonneg (hs0 j) ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [Pi.single_apply]; split_ifs <;> positivity
+    · calc #{j | (s + Pi.single i t : m → ℝ) j ≠ 0} ≤ #(insert i ({j | s j ≠ 0} : Finset m)) := by
+            refine card_le_card fun j hj => ?_
+            rcases eq_or_ne j i with rfl | hji
+            · exact mem_insert_self _ _
+            · simp only [mem_filter, mem_univ, true_and, Pi.add_apply, Pi.single_apply, hji,
+                ite_false, add_zero] at hj ⊢
+              exact mem_insert_of_mem (by simpa using hj)
+        _ ≤ q + 1 := (card_insert_le _ _).trans (by omega)
+    · rwa [hsum, hU, ← add_assoc]
+    · rwa [hsum, hL, ← add_assoc]
+    · rw [hsum, hU, ← add_assoc]; exact h3.trans hΦu'
+    · rw [hsum, hL, ← add_assoc]; exact h4.trans hΦl'
 
 end Matrix

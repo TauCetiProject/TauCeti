@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.NumberTheory.Padics.Cohomology
+import TauCeti.NumberTheory.Padics.Cohomology.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.Localization.Padic.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 

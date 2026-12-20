@@ -154,15 +154,41 @@ theorem neg_degreePoint_not_mem (P : C.walls) : -s.degreePoint d ∉ (P : Set V)
   rw [map_neg, neg_eq_zero] at hz
   exact (D.normal_degreePoint_pos P).ne' hz
 
-/-- Lower the cutoff without changing the underlying complex or the coorientations. -/
-def truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l) : KSComplex s d ℒ C k where
+variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
+  {ℳ : N → Submodule R L'} [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
+
+/-- Change labels by a homomorphism preserving the allowed subgroup on every support. -/
+def mapLabels (D : KSComplex s d ℒ C l)
+    (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
+    (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) :
+    KSComplex s d ℳ C k where
   isConical := D.isConical
   degree := D.degree
   normal_eq_zero := D.normal_eq_zero
-  label P := BCHGroup.truncationMap d ℒ hkl (D.label P)
-  label_mem P := by
-    rw [← s.map_labelSubgroup d ℒ (P : Set V) hkl]
-    exact Subgroup.mem_map_of_mem _ (D.label_mem P)
+  label P := φ (D.label P)
+  label_mem P := hφ _ (Subgroup.mem_map_of_mem _ (D.label_mem P))
+
+/-- Changing labels preserves the coorienting degrees. -/
+@[simp] theorem mapLabels_degree (D : KSComplex s d ℒ C l)
+    (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
+    (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) :
+    (D.mapLabels φ hφ).degree = D.degree := (rfl)
+
+/-- Each new label is the image of the original wall label. -/
+@[simp] theorem mapLabels_label (D : KSComplex s d ℒ C l)
+    (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
+    (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) (P : C.walls) :
+    (D.mapLabels φ hφ).label P = φ (D.label P) := (rfl)
+
+/-- Lower the cutoff without changing the underlying complex or the coorientations. -/
+def truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l) : KSComplex s d ℒ C k :=
+  D.mapLabels (BCHGroup.truncationMap d ℒ hkl)
+    (fun S => (s.map_labelSubgroup d ℒ S hkl).le)
+
+/-- Truncation changes labels by the transition homomorphism. -/
+theorem truncate_eq_mapLabels (D : KSComplex s d ℒ C l) (hkl : k ≤ l) :
+    D.truncate hkl = D.mapLabels (BCHGroup.truncationMap d ℒ hkl)
+    (fun S => (s.map_labelSubgroup d ℒ S hkl).le) := (rfl)
 
 /-- Truncation keeps the coorienting degrees. -/
 @[simp]

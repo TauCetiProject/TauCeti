@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Topology.Instances.Real.IcoScale
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.NormNum
 import Mathlib.Topology.LocalAtTarget
 
@@ -23,7 +24,8 @@ The parameter is the half-open interval `[0,1)`.  Thus a collar is an open embed
 `N × Ico 0 1` whose zero slice is the given embedding.  The small API below is the part consumed by
 gluing: restriction along an open subset of the boundary, shrinking a collar until its part
 above a point lies in a given neighbourhood (`TauCeti.IsCollar.exists_isCollar_forall_mem`), and
-the injectivity and zero-slice consequences.  Separately, `TauCeti.IsCollared.subtypeVal_range`
+the injectivity and zero-slice consequences, and the density of the complement of the boundary
+(`TauCeti.IsCollared.dense_compl_range`).  Separately, `TauCeti.IsCollared.subtypeVal_range`
 collars the inclusion of the image of a collared map, so that the boundary can be collared as a
 subset, as for the boundary fundamental class, and `TauCeti.IsCollared.of_homeomorph` transports
 the collar of a subset along a homeomorphism. Locally, `IsOpen.exists_isCollar_of_homeomorph`
@@ -35,8 +37,8 @@ Theorem 9.25; this declaration is its topological abstraction.  The API adapts t
 
 The file also defines M. Brown's local notion, `TauCeti.IsLocallyCollared`: every point has an
 open neighbourhood on which the map is collared, by a collar meeting the image of the map only in
-its zero slice.  Brown's theorem that local collars assemble into a global one is in
-`TauCeti.Geometry.Manifold.Boundary.Collar.Brown`.
+its zero slice (`TauCeti.IsLocallyCollaredAt`, the condition at one point).  Brown's theorem that
+local collars assemble into a global one is in `TauCeti.Geometry.Manifold.Boundary.Collar.Brown`.
 -/
 
 public section
@@ -115,6 +117,32 @@ theorem apply_mem_range_iff {p : N × Ico (0 : ℝ) 1} : c p ∈ range f ↔ (p.
   -- `c p ∈ range f` is `p ∈ c ⁻¹' range f` by definition of the preimage.
   (Set.ext_iff.1 h.preimage_range p).trans ⟨fun hp ↦ congrArg Subtype.val hp.2,
     fun hp ↦ ⟨trivial, Subtype.ext hp⟩⟩
+
+/-- **The complement of a collared image is dense.** Every point `f z` is the limit of the points
+`c (z, t)` of the collar as `t → 0`, which lie off `f(N)` for `t > 0`. So the interior of a
+manifold with collared boundary is dense in it. -/
+theorem dense_compl_range : Dense (range f)ᶜ := by
+  open Filter in
+  intro x
+  by_cases hx : x ∈ range f
+  swap
+  · exact subset_closure hx
+  obtain ⟨z, rfl⟩ := hx
+  -- The points `c (z, 1 / (k + 2))` of the collar lie off `range f` and tend to `c (z, 0) = f z`.
+  have ht (k : ℕ) : 1 / ((k : ℝ) + 2) ∈ Ico (0 : ℝ) 1 :=
+    ⟨by positivity, by rw [div_lt_one (by positivity)]; linarith [k.cast_nonneg (α := ℝ)]⟩
+  have hlim : Tendsto (fun k : ℕ ↦ (⟨1 / ((k : ℝ) + 2), ht k⟩ : Ico (0 : ℝ) 1)) atTop
+      (𝓝 ⟨0, by norm_num⟩) := by
+    rw [tendsto_subtype_rng]
+    simp only [one_div]
+    exact tendsto_inv_atTop_zero.comp
+      (tendsto_atTop_add_const_right _ 2 tendsto_natCast_atTop_atTop)
+  rw [← h.apply_zero z]
+  refine mem_closure_of_tendsto
+    ((h.isOpenEmbedding.continuous.tendsto _).comp (tendsto_const_nhds.prodMk_nhds hlim))
+    (Eventually.of_forall fun k ↦ ?_)
+  simp only [Function.comp_apply, mem_compl_iff, h.apply_mem_range_iff]
+  positivity
 
 /-- **The collar of depth at most `t < 1` is compact** when the boundary parameter space is. -/
 theorem isCompact_image_le [CompactSpace N] {t : ℝ} (ht : t < 1) :
@@ -207,6 +235,11 @@ namespace IsCollared
 theorem isEmbedding (h : IsCollared f) : IsEmbedding f :=
   let ⟨_, hc⟩ := h; hc.isEmbedding
 
+/-- The complement of the image of a collared map is dense
+(`TauCeti.IsCollar.dense_compl_range`). -/
+theorem dense_compl_range (h : IsCollared f) : Dense (range f)ᶜ :=
+  let ⟨_, hc⟩ := h; hc.dense_compl_range
+
 /-- Precomposing a collared map with an open embedding preserves the existence of a collar. -/
 theorem comp_isOpenEmbedding (h : IsCollared f) {e : P → N} (he : IsOpenEmbedding e) :
     IsCollared (f ∘ e) :=
@@ -244,14 +277,29 @@ theorem of_homeomorph {A : Set P} {B : Set M} (Ψ : P ≃ₜ M) (hAB : ∀ x, x 
 
 end IsCollared
 
+/-- A map `f : N → M` is **locally collared at** a point `x` of `N` if `x` has an open
+neighbourhood `U` such that the restriction of `f` to `U` admits a collar `c : U × [0, 1) → M` whose
+points of positive depth avoid the image of `f`. This is the condition at one point in M. Brown's
+definition of a locally collared map, `TauCeti.IsLocallyCollared`. -/
+def IsLocallyCollaredAt (f : N → M) (x : N) : Prop :=
+  ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
+    IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0
+
+/-- A map is locally collared at `x` exactly when `x` has an open neighbourhood `U` on which the
+restriction of the map has a collar whose only points in the image of the map are those of depth
+zero. -/
+theorem isLocallyCollaredAt_iff {x : N} : IsLocallyCollaredAt f x ↔
+    ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
+      IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0 :=
+  Iff.rfl
+
 /-- A map `f : N → M` is **locally collared** if every point of `N` has an open neighbourhood `U`
 such that the restriction of `f` to `U` admits a collar `c : U × [0, 1) → M` whose points of
 positive depth avoid the image of `f`, so that the collar takes values in `(M \ f(N)) ∪ f(U)`.
 This is M. Brown's definition of a locally collared subset: `f(U)` is collared in
 `(M \ f(N)) ∪ f(U)`. -/
 def IsLocallyCollared (f : N → M) : Prop :=
-  ∀ x, ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
-    IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0
+  ∀ x, IsLocallyCollaredAt f x
 
 /-- A map is locally collared exactly when every point has an open neighbourhood `U` on which the
 restriction of the map has a collar whose only points in the image of the map are those of depth
@@ -304,17 +352,33 @@ theorem IsLocallyCollared.continuous (h : IsLocallyCollared f) : Continuous f :=
   obtain ⟨U, hU, hxU, c, hc, -⟩ := h x
   exact (continuousOn_iff_continuous_domRestrict.2 hc.continuous).continuousAt (hU.mem_nhds hxU)
 
-namespace IsLocallyCollared
-
-/-- Precomposing a locally collared map with an open embedding keeps it locally collared. -/
-theorem comp_isOpenEmbedding (h : IsLocallyCollared f) {e : P → N} (he : IsOpenEmbedding e) :
-    IsLocallyCollared (f ∘ e) := by
-  intro x
-  obtain ⟨U, hU, hxU, c, hc, hc0⟩ := h (e x)
+/-- **A local collar at one point survives precomposition with an open embedding.** Let
+`e : P → N` be an open embedding. If `f` is locally collared at `e x`, then `f ∘ e` is locally
+collared at `x`. -/
+theorem IsLocallyCollaredAt.comp_isOpenEmbedding {e : P → N} {x : P}
+    (h : IsLocallyCollaredAt f (e x)) (he : IsOpenEmbedding e) : IsLocallyCollaredAt (f ∘ e) x := by
+  obtain ⟨U, hU, hxU, c, hc, hc0⟩ := h
   -- The image of `f ∘ e` lies in the image of `f`, so the old local collar condition applies.
   exact ⟨e ⁻¹' U, hU.preimage he.continuous, hxU, _,
     hc.comp_isOpenEmbedding (U.restrictPreimage_isOpenEmbedding he),
     fun p ⟨y, hy⟩ => hc0 _ ⟨e y, hy⟩⟩
+
+/-- **A local collar at one point is carried along by an open embedding of the ambient space.**
+Let `g : M → P` be an open embedding. If `f` is locally collared at `x`, then so is `g ∘ f`, by the
+image of the local collar under `g`. -/
+theorem IsLocallyCollaredAt.isOpenEmbedding_comp {g : M → P} {x : N}
+    (h : IsLocallyCollaredAt f x) (hg : IsOpenEmbedding g) : IsLocallyCollaredAt (g ∘ f) x := by
+  obtain ⟨U, hU, hxU, c, hc, hc0⟩ := h
+  -- `g` is injective, so `g (c p) = g (f y)` forces `c p = f y`.
+  exact ⟨U, hU, hxU, g ∘ c, hc.isOpenEmbedding_comp hg,
+    fun p ⟨y, hy⟩ => hc0 p ⟨y, hg.injective hy⟩⟩
+
+namespace IsLocallyCollared
+
+/-- Precomposing a locally collared map with an open embedding keeps it locally collared. -/
+theorem comp_isOpenEmbedding (h : IsLocallyCollared f) {e : P → N} (he : IsOpenEmbedding e) :
+    IsLocallyCollared (f ∘ e) :=
+  fun x => (h (e x)).comp_isOpenEmbedding he
 
 /-- Local collaring is inherited by the restriction to an open subset of the domain. -/
 theorem restrict (h : IsLocallyCollared f) {U : Set N} (hU : IsOpen U) :
@@ -328,12 +392,8 @@ theorem comp_homeomorph (h : IsLocallyCollared f) (e : P ≃ₜ N) :
 
 /-- Local collars are carried along by open embeddings of the ambient space. -/
 theorem isOpenEmbedding_comp {g : M → P} (h : IsLocallyCollared f) (hg : IsOpenEmbedding g) :
-    IsLocallyCollared (g ∘ f) := by
-  intro x
-  obtain ⟨U, hU, hxU, c, hc, hc0⟩ := h x
-  -- `g` is injective, so `g (c p) = g (f y)` forces `c p = f y`.
-  exact ⟨U, hU, hxU, g ∘ c, hc.isOpenEmbedding_comp hg,
-    fun p ⟨y, hy⟩ => hc0 p ⟨y, hg.injective hy⟩⟩
+    IsLocallyCollared (g ∘ f) :=
+  fun x => (h x).isOpenEmbedding_comp hg
 
 end IsLocallyCollared
 

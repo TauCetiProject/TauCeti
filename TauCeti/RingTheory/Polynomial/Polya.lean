@@ -1,0 +1,171 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.RingTheory.Polynomial.GaussLemma
+import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Positivity
+import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.Data.Nat.Factorial.BigOperators
+import TauCeti.RingTheory.Polynomial.Primitive
+
+/-!
+# Pólya's theorem on polynomials with small values
+
+A nonzero integer polynomial `g` of degree `k` cannot be small at many integers: at some point of
+any set of `k + 1` integers, `|g(d)| ≥ k!/2ᵏ` (Pólya's lemma). As a consequence, an integer
+polynomial `f` of degree `n ≥ 1` that takes at `n` distinct integers nonzero values with
+`|f(aᵢ)| < m!/2ᵐ`, `m = ⌈n/2⌉`, is irreducible over `ℚ` (Pólya's theorem): a factor of degree
+`k ≥ m` would divide these values and contradict Pólya's lemma.
+
+The lemma comes from Lagrange interpolation. The leading coefficient of `g` is the integer
+`∑ᵢ g(dᵢ)/∏_{j≠i}(dᵢ - dⱼ)`, of absolute value at least `1`, and for `k + 1` distinct integers the
+weights satisfy `∑ᵢ 1/∏_{j≠i}|dᵢ - dⱼ| ≤ 2ᵏ/k!`, with equality for consecutive integers: if `dᵢ`
+has `r` nodes below it, then `∏_{j≠i}|dᵢ - dⱼ| ≥ r!(k - r)!`, and `∑_r 1/(r!(k - r)!) = 2ᵏ/k!`.
+
+## Main statements
+
+* `TauCeti.sum_inv_prod_natAbs_sub_le`: the bound `2ᵏ/k!` on the Lagrange weights of `k + 1`
+  distinct integers.
+* `TauCeti.exists_factorial_div_two_pow_le_abs_eval`: Pólya's lemma.
+* `TauCeti.exists_factorial_div_two_pow_le_abs_eval_of_dvd`: the same lower bound for the values
+  of a multiple `f` of `g`, at the points where `f` does not vanish.
+* `TauCeti.irreducible_of_abs_eval_lt`: Pólya's theorem.
+
+## References
+
+* V. V. Prasolov, *Polynomials*, Springer, 2004, Theorem 2.2.8 and the lemma in its proof, p. 58.
+* G. Pólya and G. Szegő, *Problems and Theorems in Analysis II*, Springer, 1976, Part VIII,
+  Problem 118, p. 132.
+-/
+
+public section
+
+open Finset Polynomial
+
+namespace TauCeti
+
+/-- The Lagrange weights of `k + 1` distinct integers `dᵢ` satisfy
+`∑ᵢ 1/∏_{j≠i}|dᵢ - dⱼ| ≤ 2ᵏ/k!`. -/
+theorem sum_inv_prod_natAbs_sub_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {s : Finset ℤ} {k : ℕ} (hs : #s = k + 1) :
+    ∑ i ∈ s, ((∏ j ∈ s.erase i, (i - j).natAbs : ℕ) : K)⁻¹ ≤ 2 ^ k / k.factorial := by
+  classical
+  -- the rank `r i` of `i ∈ s` is the number of points of `s` below `i`, its position in the
+  -- decreasing order of `OrderDual.toDual`; it is a bijection from `s` onto `{0, …, k}`, and
+  -- bounds the weight of `i` by `1 / (r! (k - r)!)`
+  set r : ℤ → ℕ := fun i ↦ #{c ∈ s | OrderDual.toDual i < OrderDual.toDual c}
+  have hinj : Set.InjOn r s := injOn_card_filter_apply_lt OrderDual.toDual.injective.injOn
+  have himage : s.image r = range (k + 1) := by
+    refine eq_of_subset_of_card_le (fun a ha ↦ ?_) ?_
+    · obtain ⟨i, hi, rfl⟩ := mem_image.1 ha
+      exact mem_range.2 (hs ▸ card_filter_apply_lt_lt_card hi)
+    · rw [card_image_of_injOn hinj, hs, card_range]
+  calc ∑ i ∈ s, ((∏ j ∈ s.erase i, (i - j).natAbs : ℕ) : K)⁻¹
+      ≤ ∑ i ∈ s, (((r i).factorial * (k - r i).factorial : ℕ) : K)⁻¹ :=
+        sum_le_sum fun i hi ↦ inv_anti₀ (by positivity)
+          (by exact_mod_cast factorial_mul_factorial_le_prod_natAbs_sub hs hi)
+    _ = ∑ a ∈ range (k + 1), ((a.factorial * (k - a).factorial : ℕ) : K)⁻¹ := by
+        rw [← himage, sum_image hinj]
+    _ = 2 ^ k / k.factorial := by
+        simpa only [Nat.cast_mul, one_div] using
+          Nat.sum_range_one_div_factorial_mul_factorial (K := K) k
+
+/-- **Pólya's lemma** (Prasolov, Lemma in the proof of Theorem 2.2.8, p. 58): a nonzero integer
+polynomial of degree `k` takes, at some point of any set of `k + 1` integers, a value of absolute
+value at least `k!/2ᵏ`. -/
+theorem exists_factorial_div_two_pow_le_abs_eval {g : ℤ[X]} (hg : g ≠ 0) {s : Finset ℤ}
+    (hs : #s = g.natDegree + 1) :
+    ∃ d ∈ s, (g.natDegree.factorial : ℚ) / 2 ^ g.natDegree ≤ |((g.eval d : ℤ) : ℚ)| := by
+  set k := g.natDegree
+  by_contra! h
+  set P := g.map (Int.castRingHom ℚ)
+  have hinj : Function.Injective (Int.castRingHom ℚ) := RingHom.injective_int _
+  -- the leading coefficient of `g` by Lagrange interpolation at the points of `s`
+  have hlc := Lagrange.leadingCoeff_eq_sum (v := ((↑) : ℤ → ℚ)) Int.cast_injective.injOn
+    (P := P) (by rw [degree_map_eq_of_injective hinj, degree_eq_natDegree hg, hs]; norm_cast)
+  have hlc1 : 1 ≤ |P.leadingCoeff| := by
+    rw [leadingCoeff_map_of_injective hinj, eq_intCast, ← Int.cast_abs]
+    exact_mod_cast Int.one_le_abs (leadingCoeff_ne_zero.2 hg)
+  have hpos (i : ℤ) : (0 : ℚ) < ∏ j ∈ s.erase i, (i - j).natAbs := by
+    refine Nat.cast_pos.2 (prod_pos fun j hj ↦ ?_)
+    have := (mem_erase.1 hj).1
+    omega
+  have hterm (i : ℤ) : |P.eval (i : ℚ) / ∏ j ∈ s.erase i, ((i : ℚ) - j)| =
+      |((g.eval i : ℤ) : ℚ)| * ((∏ j ∈ s.erase i, (i - j).natAbs : ℕ) : ℚ)⁻¹ := by
+    rw [abs_div, abs_prod, div_eq_mul_inv, eval_intCast_map, eq_intCast]
+    push_cast
+    simp only [Nat.cast_natAbs, Int.cast_abs, Int.cast_sub]
+  have hlt : |P.leadingCoeff| < 1 := by
+    rw [hlc]
+    calc |∑ i ∈ s, P.eval (i : ℚ) / ∏ j ∈ s.erase i, ((i : ℚ) - j)|
+        ≤ ∑ i ∈ s, |P.eval (i : ℚ) / ∏ j ∈ s.erase i, ((i : ℚ) - j)| := abs_sum_le_sum_abs _ _
+      _ < ∑ i ∈ s, (k.factorial : ℚ) / 2 ^ k *
+            ((∏ j ∈ s.erase i, (i - j).natAbs : ℕ) : ℚ)⁻¹ := by
+          refine sum_lt_sum_of_nonempty (card_pos.1 (by omega)) fun i hi ↦ ?_
+          rw [hterm]
+          exact mul_lt_mul_of_pos_right (h i hi) (inv_pos.2 (hpos i))
+      _ ≤ (k.factorial : ℚ) / 2 ^ k * (2 ^ k / k.factorial) := by
+          rw [← mul_sum]
+          exact mul_le_mul_of_nonneg_left (sum_inv_prod_natAbs_sub_le hs) (by positivity)
+      _ = 1 := by field_simp
+  exact absurd hlc1 (not_le.2 hlt)
+
+/-- Pólya's lower bound passes to multiples: if `g ≠ 0` of degree `k` divides `f`, and `f` does
+not vanish on a set of more than `k` integers, then `|f(d)| ≥ k!/2ᵏ` at some point `d` of the
+set. -/
+theorem exists_factorial_div_two_pow_le_abs_eval_of_dvd {f g : ℤ[X]} (hgf : g ∣ f) (hg : g ≠ 0)
+    {s : Finset ℤ} (hs : g.natDegree < #s) (hf : ∀ b ∈ s, f.eval b ≠ 0) :
+    ∃ d ∈ s, (g.natDegree.factorial : ℚ) / 2 ^ g.natDegree ≤ |((f.eval d : ℤ) : ℚ)| := by
+  obtain ⟨t, hts, ht⟩ := exists_subset_card_eq (Nat.succ_le_of_lt hs)
+  obtain ⟨d, hd, hle⟩ := exists_factorial_div_two_pow_le_abs_eval hg ht
+  refine ⟨d, hts hd, hle.trans ?_⟩
+  rw [← Int.cast_abs, ← Int.cast_abs, Int.cast_le]
+  exact Int.le_of_dvd (abs_pos.2 (hf d (hts hd))) ((abs_dvd_abs _ _).2 (eval_dvd hgf))
+
+/-- **Pólya's theorem** (Prasolov, Theorem 2.2.8, p. 58; Pólya–Szegő, Part VIII, Problem 118,
+p. 132): an integer polynomial of degree `n ≥ 1` whose values at `n` distinct integers are nonzero
+and smaller in absolute value than `m!/2ᵐ`, `m = ⌈n/2⌉`, is irreducible over `ℚ`. -/
+theorem irreducible_of_abs_eval_lt {f : ℤ[X]} (hn : 0 < f.natDegree) {s : Finset ℤ}
+    (hs : #s = f.natDegree) (hs0 : ∀ b ∈ s, f.eval b ≠ 0)
+    (hsm : ∀ b ∈ s, |((f.eval b : ℤ) : ℚ)| <
+      (((f.natDegree + 1) / 2).factorial : ℚ) / 2 ^ ((f.natDegree + 1) / 2)) :
+    Irreducible (f.map (Int.castRingHom ℚ)) := by
+  have hf0 : f ≠ 0 := ne_zero_of_natDegree_gt hn
+  -- reduce to the primitive part, which is irreducible over `ℤ` by the size of its factors
+  rw [eq_C_content_mul_primPart f, Polynomial.map_mul, map_C,
+    irreducible_isUnit_mul (isUnit_C.2 (by simpa using content_eq_zero_iff.not.2 hf0)),
+    ← IsPrimitive.Int.irreducible_iff_irreducible_map_cast (isPrimitive_primPart f)]
+  refine irreducible_iff.2 ⟨fun hu ↦ ?_, fun a b hab ↦ ?_⟩
+  · have := natDegree_eq_zero_of_isUnit hu
+    rw [natDegree_primPart] at this
+    omega
+  by_contra! hu
+  have hprim := isPrimitive_primPart f
+  have ha := (isPrimitive_of_dvd hprim (Dvd.intro b hab.symm)).natDegree_pos_of_not_isUnit hu.1
+  have hb := (isPrimitive_of_dvd hprim (Dvd.intro_left a hab.symm)).natDegree_pos_of_not_isUnit hu.2
+  have hab0 : a * b ≠ 0 := hab ▸ (primPart_ne_zero f)
+  have hdeg : a.natDegree + b.natDegree = f.natDegree := by
+    rw [← natDegree_mul (left_ne_zero_of_mul hab0) (right_ne_zero_of_mul hab0), ← hab,
+      natDegree_primPart]
+  -- the factor `c` of larger degree `k ≥ ⌈n/2⌉` contradicts Pólya's lemma at the points of `s`
+  obtain ⟨c, hcf, hc0, hk, hkn⟩ : ∃ c : ℤ[X], c ∣ f ∧ c ≠ 0 ∧
+      (f.natDegree + 1) / 2 ≤ c.natDegree ∧ c.natDegree < f.natDegree := by
+    rcases le_total b.natDegree a.natDegree with hle | hle
+    · exact ⟨a, (Dvd.intro b hab.symm).trans (primPart_dvd f), left_ne_zero_of_mul hab0,
+        by omega, by omega⟩
+    · exact ⟨b, (Dvd.intro_left a hab.symm).trans (primPart_dvd f), right_ne_zero_of_mul hab0,
+        by omega, by omega⟩
+  obtain ⟨d, hd, hle⟩ := exists_factorial_div_two_pow_le_abs_eval_of_dvd hcf hc0 (hs ▸ hkn) hs0
+  have hmono := Nat.factorial_div_two_pow_le_factorial_div_two_pow (K := ℚ)
+    (by omega : 1 ≤ (f.natDegree + 1) / 2) hk
+  exact absurd (hmono.trans hle) (not_le.2 (hsm d hd))
+
+end TauCeti

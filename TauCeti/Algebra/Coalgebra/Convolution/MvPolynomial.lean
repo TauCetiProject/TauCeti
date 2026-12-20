@@ -61,7 +61,7 @@ theorem coeff_list_prod_map_convMul_apply [Coalgebra R C]
     ((l.map f).prod c).coeff t =
       if t.support ⊆ l.toFinset then (l.map fun i => u i (t i)).prod c else 0 := by
   induction l generalizing t c with
-  | nil => simp [coeff_C, eq_comm]
+  | nil => simp [coeff_C]
   | cons i l ih =>
     obtain ⟨hil, hl⟩ := List.nodup_cons.mp hl
     rw [List.map_cons, List.prod_cons, coeff_convMul_apply]
@@ -95,7 +95,7 @@ theorem coeff_list_prod_map_convMul_apply [Coalgebra R C]
         have hqi : q i = 0 := by
           by_contra h
           exact hil (List.mem_toFinset.mp (hq (Finsupp.mem_support_iff.mpr h)))
-        have hti : t i = p i := by rw [← hpq, Finsupp.add_apply, hqi, add_zero]
+        have hti : t i = p i := by rw [← hpq, _root_.add_apply, hqi, add_zero]
         have hp' : p = Finsupp.single i (t i) := by rw [hti]; exact hp
         refine Prod.ext hp' ?_
         rw [← Finsupp.single_add_erase i t, ← hp'] at hpq

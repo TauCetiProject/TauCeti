@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Algebra.IsOpenUnits
+public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Topology.Algebra.IsOpenUnits
 
@@ -37,15 +39,24 @@ a measurable section, given over the target of each of countably many charts by 
 In a monoid with zero whose units form an open subspace with continuous inversion (`IsOpenUnits`),
 `Ring.inverse` is Borel measurable, being continuous on the open set of units and zero outside.
 
+σ-compact sets in Hausdorff spaces are measurable. In particular, the saturation
+`{g • s p | g ∈ G, p ∈ U}` of a map continuous on an open subset of a locally compact
+second-countable space, under a continuous action of a σ-compact space `G`, is measurable.
+
 ## Main results
 
+* `IsSigmaCompact.measurableSet`
 * `ContinuousOn.measurableSet_preimage_inter`
+* `ContinuousOn.measurableSet_setOf_mem_and_comp_mem`
+* `IsOpen.measurableSet_setOf_smul`
 * `Topology.IsInducing.comap_borel`
 * `Topology.IsInducing.measurable_comp_iff`
 * `Units.borelSpace₀`
 * `Units.measurableEmbedding_val₀`
 * `IsLocalHomeomorph.measurableSet_image`
 * `IsLocalHomeomorph.measurable_comp_iff`
+* `MulAction.measurableSet_orbit` shows that each orbit of a continuous action of a
+  σ-compact monoid on a Hausdorff space with measurable open sets is measurable.
 * `IsLocalHomeomorph.exists_measurable_rightInverse`
 * `IsOpenUnits.measurable_ringInverse`
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_of_isProperMap`
@@ -54,6 +65,14 @@ In a monoid with zero whose units form an open subspace with continuous inversio
 public section
 
 open MeasureTheory Topology
+
+/-- Every σ-compact set in a Hausdorff space with measurable open sets is measurable. -/
+theorem IsSigmaCompact.measurableSet {X : Type*} [TopologicalSpace X] [T2Space X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {s : Set X} (hs : IsSigmaCompact s) :
+    MeasurableSet s := by
+  obtain ⟨K, hK, hk⟩ := hs
+  rw [← hk]
+  exact MeasurableSet.iUnion fun n ↦ (hK n).measurableSet
 
 /-- The preimage of a measurable set under a map continuous on a measurable carrier is
 measurable after intersecting with that carrier. -/
@@ -65,6 +84,35 @@ theorem ContinuousOn.measurableSet_preimage_inter {X Y : Type*} [TopologicalSpac
   apply (MeasurableEmbedding.subtypeVal hs).measurableSet_image.mpr
   rw [← Set.preimage_comp, ← Set.domRestrict_eq]
   exact hc.domRestrict.measurable hA
+
+/-- For a map `s` continuous on a measurable set `U` and a measurable map `K`, the points `p` with
+`K p ∈ U` and `s (K p)` in a measurable set `D` form a measurable set. -/
+theorem ContinuousOn.measurableSet_setOf_mem_and_comp_mem {X Y Z : Type*} [MeasurableSpace X]
+    [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] [TopologicalSpace Z]
+    [MeasurableSpace Z] [BorelSpace Z] {s : Y → Z} {U : Set Y} {D : Set Z} {K : X → Y}
+    (hs : ContinuousOn s U) (hU : MeasurableSet U) (hD : MeasurableSet D) (hK : Measurable K) :
+    MeasurableSet {p | K p ∈ U ∧ s (K p) ∈ D} := by
+  convert hK (hs.measurableSet_preimage_inter hU hD) using 1
+  ext
+  simp [and_comm]
+
+/-- **The saturation of a continuous partial map under a σ-compact group is measurable.** For a
+map `s` continuous on an open subset `U` of a locally compact second-countable space, and a
+continuous action of a σ-compact space `G` on a Hausdorff space, the saturation
+`{g • s p | g ∈ G, p ∈ U}` is σ-compact, hence measurable. -/
+theorem IsOpen.measurableSet_setOf_smul {G M P : Type*} [TopologicalSpace G] [SigmaCompactSpace G]
+    [TopologicalSpace M] [T2Space M] [MeasurableSpace M] [OpensMeasurableSpace M] [SMul G M]
+    [ContinuousSMul G M] [TopologicalSpace P] [LocallyCompactSpace P] [SecondCountableTopology P]
+    {U : Set P} {s : P → M} (hU : IsOpen U) (hs : ContinuousOn s U) :
+    MeasurableSet {x | ∃ g : G, ∃ p ∈ U, g • s p = x} := by
+  -- An open subset of a locally compact second-countable space is σ-compact, and so is its
+  -- product with `G`; the saturation is the image of that product under a continuous map.
+  have : LocallyCompactSpace U := hU.locallyCompactSpace
+  have hc : Continuous fun w : G × U ↦ w.1 • s w.2 :=
+    continuous_fst.smul (hs.domRestrict.comp continuous_snd)
+  convert (isSigmaCompact_univ.image hc).measurableSet using 1
+  ext x
+  simp [eq_comm]
 
 /-- The Borel σ-algebra of the domain of an inducing map is the pullback of the Borel σ-algebra
 of its codomain. -/
@@ -204,3 +252,15 @@ theorem isFiniteMeasureOnCompacts_map_of_isProperMap {X Y : Type*}
         exact @measure_lt_top _ _ _ isFiniteMeasure_dirac _
 
 end MeasureTheory.Measure
+
+namespace MulAction
+
+/-- An orbit of a σ-compact monoid on a Hausdorff space with measurable
+open sets is measurable if the orbit map is continuous. -/
+theorem measurableSet_orbit (G : Type*) {X : Type*} [Monoid G] [TopologicalSpace G]
+    [SigmaCompactSpace G] [MulAction G X] [TopologicalSpace X] [T2Space X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] (y : X)
+    (hy : Continuous fun g : G ↦ g • y) : MeasurableSet (orbit G y) :=
+  (TauCeti.isSigmaCompact_orbit hy).measurableSet
+
+end MulAction

@@ -96,6 +96,41 @@ theorem fivePointMatrix_apply_self (N : ℕ) (p : Fin (N - 1) × Fin (N - 1)) :
     fivePointMatrix N p p = 4 * (N : ℝ) ^ 2 := by
   rw [fivePointMatrix_apply, ite_eq_left rfl]
 
+/-- The five-point matrix is symmetric. -/
+theorem isSymm_fivePointMatrix (N : ℕ) : (fivePointMatrix N).IsSymm := by
+  ext p q
+  simp only [transpose_apply, fivePointMatrix_apply]
+  grind
+
+/-- The off-diagonal entries of the five-point matrix are nonpositive. -/
+theorem fivePointMatrix_apply_nonpos {N : ℕ} {p q : Fin (N - 1) × Fin (N - 1)} (hpq : p ≠ q) :
+    fivePointMatrix N p q ≤ 0 := by
+  rw [fivePointMatrix_apply, ite_eq_right hpq]
+  split_ifs <;> simp
+
+/-- The row sums of the five-point matrix: `4 N²`, less `N²` for each of the four neighbours that
+is an interior point. -/
+theorem sum_fivePointMatrix_apply (N : ℕ) (p : Fin (N - 1) × Fin (N - 1)) :
+    ∑ q, fivePointMatrix N p q = (N : ℝ) ^ 2 *
+      ((2 + (if 0 < p.1.val then -1 else 0) + if p.1.val + 1 < N - 1 then -1 else 0) +
+        (2 + (if 0 < p.2.val then -1 else 0) + if p.2.val + 1 < N - 1 then -1 else 0)) := by
+  -- Each Kronecker term contributes the row sum of the one-dimensional matrix.
+  have h : ∑ q, fivePointMatrix N p q = (N : ℝ) ^ 2 *
+      (∑ j, tridiagonalToeplitz (N - 1) 2 (-1 : ℝ) p.1 j +
+        ∑ j, tridiagonalToeplitz (N - 1) 2 (-1 : ℝ) p.2 j) := by
+    simp only [fivePointMatrix_def, Fintype.sum_prod_type, Matrix.smul_apply, Matrix.add_apply,
+      kronecker, kroneckerMap_apply, Matrix.one_apply, smul_eq_mul, mul_ite, ite_mul, mul_one,
+      one_mul, mul_zero, zero_mul, Finset.sum_add_distrib, Finset.sum_ite_irrel, Finset.sum_ite_eq,
+      Finset.mem_univ, ite_true, Finset.sum_const_zero, ← Finset.mul_sum]
+  rw [h, sum_tridiagonalToeplitz_apply, sum_tridiagonalToeplitz_apply]
+
+/-- The row sums of the five-point matrix are nonnegative. -/
+theorem sum_fivePointMatrix_apply_nonneg (N : ℕ) (p : Fin (N - 1) × Fin (N - 1)) :
+    0 ≤ ∑ q, fivePointMatrix N p q := by
+  rw [sum_fivePointMatrix_apply]
+  refine mul_nonneg (sq_nonneg _) ?_
+  split_ifs <;> norm_num
+
 /-- The grid sine `2h sin ((j + 1) π x) sin ((k + 1) π y)` at the interior points
 `(x, y) = ((p + 1) h, (q + 1) h)` of the unit square, `h = 1 / N`, indexed from `0`. -/
 def gridSine (N : ℕ) (jk : Fin (N - 1) × Fin (N - 1)) : Fin (N - 1) × Fin (N - 1) → ℝ :=

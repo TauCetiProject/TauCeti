@@ -15,7 +15,8 @@ the first nonzero sign of a second list decide whether concatenation creates one
 extra variation at the junction (`List.signVariations_append`). Consequences are
 invariance under reversal and splitting the count at any nonzero entry. Finally,
 scaling every entry by a nonzero element of an ordered ring, or a list of signs by a nonzero
-sign, preserves the count, and a list of nonnegative entries has no variation. A list of
+sign, preserves the count, and a list whose nonzero entries all have the same sign (for instance a
+list of nonnegative or of nonpositive entries) has no sign variation. A list of
 length `m` has at most `m - 1` variations (`List.signVariations_le_length_sub_one`).
 
 The number of sign variations is even exactly when `firstSign` and `lastSign` agree
@@ -109,20 +110,37 @@ theorem firstSign_ne_neg_one_of_forall_nonneg {l : List R} (h : ∀ x ∈ l, 0 �
     · rw [firstSign_cons_of_ne_zero l ha, ne_eq, sign_eq_neg_one_iff, not_lt]
       exact h a mem_cons_self
 
-/-- A list whose entries are all nonnegative has no sign variations. -/
-theorem signVariations_eq_zero_of_forall_nonneg {l : List R} (h : ∀ x ∈ l, 0 ≤ x) :
-    signVariations l = 0 := by
-  induction l with
+/-- A list whose nonzero entries all have the same sign has no sign variation. -/
+theorem signVariations_eq_zero_of_forall_sign_eq {l : List R} {s : SignType}
+    (h : ∀ x ∈ l, x ≠ 0 → SignType.sign x = s) : l.signVariations = 0 := by
+  rw [← signVariations_filter_ne_zero]
+  have h' : ∀ x ∈ l.filter (fun x => !decide (x = 0)), x ≠ 0 ∧ SignType.sign x = s := by
+    intro x hx
+    obtain ⟨hx, hx0⟩ := mem_filter.1 hx
+    have hx0 : x ≠ 0 := by simpa using hx0
+    exact ⟨hx0, h x hx hx0⟩
+  generalize l.filter (fun x => !decide (x = 0)) = l' at h'
+  induction l' with
   | nil => simp
   | cons a l ih =>
-    have hl : ∀ x ∈ l, 0 ≤ x := fun x hx ↦ h x (mem_cons_of_mem a hx)
-    rw [signVariations_cons, ih hl, add_zero, ite_eq_right_iff]
-    intro hst
-    -- A nonnegative head has sign `0` or `1`; neither multiplies `firstSign l ≠ -1` into `-1`.
-    rcases (h a mem_cons_self).eq_or_lt with rfl | ha
-    · simp at hst
-    · rw [sign_pos ha, one_mul] at hst
-      exact absurd hst (firstSign_ne_neg_one_of_forall_nonneg hl)
+    rw [signVariations_cons, ih fun x hx => h' x (mem_cons_of_mem _ hx)]
+    rcases l with _ | ⟨b, l⟩
+    · simp
+    · obtain ⟨hb0, hb⟩ := h' b (by simp)
+      rw [firstSign_cons_of_ne_zero _ hb0, hb, (h' a mem_cons_self).2]
+      cases s <;> decide
+
+/-- A list whose entries are all nonnegative has no sign variations. -/
+theorem signVariations_eq_zero_of_forall_nonneg {l : List R} (h : ∀ x ∈ l, 0 ≤ x) :
+    signVariations l = 0 :=
+  signVariations_eq_zero_of_forall_sign_eq (s := 1) fun x hx hx0 ↦
+    sign_pos ((h x hx).lt_of_ne' hx0)
+
+/-- A list whose entries are all nonpositive has no sign variations. -/
+theorem signVariations_eq_zero_of_forall_nonpos {l : List R} (h : ∀ x ∈ l, x ≤ 0) :
+    signVariations l = 0 :=
+  signVariations_eq_zero_of_forall_sign_eq (s := -1) fun x hx hx0 ↦
+    sign_neg ((h x hx).lt_of_ne hx0)
 
 /-- The sign of the last nonzero entry of a list, or `0` if every entry is zero. -/
 def lastSign (l : List R) : SignType :=

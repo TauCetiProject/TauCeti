@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Normalizer
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 
 /-!
 # Hecke sums on representations

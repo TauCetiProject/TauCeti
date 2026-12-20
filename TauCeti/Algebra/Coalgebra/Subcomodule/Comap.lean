@@ -27,7 +27,6 @@ are built from them.
 
 * `TauCeti.Subcomodule.comap`: inverse image of a subcomodule under a comodule morphism.
 * `TauCeti.Subcomodule.mem_comap`, `comap_toSubmodule`: characteristic API.
-* `TauCeti.Subcomodule.comap_finite`: inverse images into noetherian modules are finite.
 * `TauCeti.Subcomodule.map_le_iff_le_comap`, `gc_map_comap`: the usual image/preimage
   Galois connection.
 * `TauCeti.Subcomodule.map_comap_eq_of_surjective`: a surjective morphism maps the inverse image
@@ -101,12 +100,6 @@ underlying submodule. -/
 theorem comap_toSubmodule (B : Subcomodule R C N) (f : Comodule.Hom R C M N) :
     (B.comap f).toSubmodule = B.toSubmodule.comap f.toLinearMap :=
   rfl
-
-/-- The inverse image of a subcomodule into a noetherian module is finitely generated as an
-`R`-module. -/
-theorem comap_finite (B : Subcomodule R C N) (f : Comodule.Hom R C M N)
-    [IsNoetherian R M] : Module.Finite R (B.comap f).toSubmodule := by
-  exact (B.comap f).finite
 
 /-- Membership in an inverse-image subcomodule. -/
 @[simp]
@@ -214,11 +207,6 @@ theorem mem_ker {f : Hom R C M N} {m : M} :
   rw [← Subcomodule.mem_toSubmodule, ker_toSubmodule, LinearMap.mem_ker]
   rfl
 
-/-- The kernel subcomodule contains zero. -/
-theorem zero_mem_ker (f : Hom R C M N) : (0 : M) ∈ ker (R := R) (C := C) f := by
-  rw [mem_ker]
-  exact f.toLinearMap.map_zero
-
 /-- A subcomodule is contained in the kernel exactly when the morphism vanishes on it. -/
 theorem le_ker_iff {f : Hom R C M N} {A : Subcomodule R C M} :
     A ≤ ker (R := R) (C := C) f ↔ ∀ ⦃m⦄, m ∈ A → f m = 0 := by
@@ -227,11 +215,6 @@ theorem le_ker_iff {f : Hom R C M N} {A : Subcomodule R C M} :
     exact mem_ker.mp (h hm)
   · intro h m hm
     exact mem_ker.mpr (h hm)
-
-/-- An element whose image under a comodule morphism is zero belongs to its kernel. -/
-theorem mem_ker_of_apply_eq_zero {f : Hom R C M N} {m : M} (hm : f m = 0) :
-    m ∈ ker (R := R) (C := C) f :=
-  mem_ker.mpr hm
 
 end Hom
 

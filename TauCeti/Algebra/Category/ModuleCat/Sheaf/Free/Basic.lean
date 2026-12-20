@@ -304,7 +304,7 @@ theorem free_map_injective {W W' : Cᵒᵖ} (f : W ⟶ W') (hf : Function.Inject
     hmap.symm
   apply (freeBasis (R := R) I W).repr.injective
   ext k
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   exact hf ((h0 k).trans (map_zero _).symm)
 
 omit [Finite I] in

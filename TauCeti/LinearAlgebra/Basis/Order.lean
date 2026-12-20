@@ -44,7 +44,7 @@ theorem abs_repr_le_of_smul_eq_sum (b : Basis ι R M) {s : Finset κ} {c : R} (h
     c * |b.repr z i|
       = |c * b.repr z i| := by rw [abs_mul, abs_of_pos hc]
     _ = |b.repr (c • z) i| := by simp
-    _ = |∑ j ∈ s, r j * b.repr (a j) i| := by simp [hz, Finsupp.finsetSum_apply]
+    _ = |∑ j ∈ s, r j * b.repr (a j) i| := by simp [hz, sum_apply]
     _ ≤ ∑ j ∈ s, |r j * b.repr (a j) i| := Finset.abs_sum_le_sum_abs _ _
     _ = ∑ j ∈ s, |r j| * |b.repr (a j) i| := Finset.sum_congr rfl fun _ _ => abs_mul _ _
     _ ≤ ∑ j ∈ s, c * |b.repr (a j) i| := Finset.sum_le_sum fun j hj =>

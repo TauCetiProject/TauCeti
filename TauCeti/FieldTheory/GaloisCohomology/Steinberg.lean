@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Comparison
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ProjectionFormula
 import TauCeti.FieldTheory.Kummer.Norm
 
@@ -31,8 +32,9 @@ The proof is Tate's, via `Submonoid.mem_of_add_eq_one_of_normUnits_mem`. For a f
 because the restriction of `(a)` to `G_L` is the Kummer class of an `n`th power. Factoring `Xⁿ - a`
 into monic irreducible polynomials writes `b = 1 - a` as a product of such norms.
 
-Everything is stated on the explicit low-degree cohomology of `G_K = Gal(Kˢ/K)`, where the Kummer
-map `TauCeti.kummerMap` and the projection formula live.
+The proof is stated on the explicit low-degree cohomology of `G_K = Gal(Kˢ/K)`, where the Kummer
+map `TauCeti.kummerMap` and the projection formula live, and transported to Mathlib's continuous
+cohomology through the comparison of the explicit and canonical cup products.
 
 ## Main results
 
@@ -42,6 +44,8 @@ map `TauCeti.kummerMap` and the projection formula live.
   extension `L/K` in which `a` is an `n`th power.
 * `TauCeti.explicitCup11_kummerMap_eq_zero_of_add_eq_one`: the Steinberg relation
   `(a) ⌣ (b) = 0` for `a + b = 1`.
+* `TauCeti.cup_kummerMapCanonical_eq_zero_of_add_eq_one`: the same relation for the canonical
+  Kummer classes and cup product on Mathlib's continuous cohomology.
 
 ## References
 
@@ -130,5 +134,27 @@ theorem explicitCup11_kummerMap_eq_zero_of_add_eq_one (hn : IsUnit (n : K)) {a b
       explicitCup11_kummerMap_normUnits_eq_zero μ hμ hn IsSepClosed.lift hβ c
 
 end Cup
+
+/-! ### The Steinberg relation on continuous cohomology -/
+
+section Canonical
+
+variable {P : Type u} [AddCommGroup P] [TopologicalSpace P] [DiscreteTopology P]
+  [DistribMulAction (AbsoluteGaloisGroup K) P] [ContinuousSMul (AbsoluteGaloisGroup K) P]
+  (μ : KummerCoeff K n →+ KummerCoeff K n →+ P)
+  (hμ : ∀ (g : AbsoluteGaloisGroup K) (x y : KummerCoeff K n), μ (g • x) (g • y) = g • μ x y)
+
+/-- **The Steinberg relation on continuous cohomology** (Tate): for `n` invertible in `K` and
+units `a`, `b` of `K` with `a + b = 1`, the cup product `(a) ⌣ (b) ∈ H²(G_K, P)` of the canonical
+Kummer classes `TauCeti.kummerMapCanonical` vanishes, for every equivariant biadditive pairing
+`μ : μₙ × μₙ → P` into a discrete `G_K`-module. -/
+theorem cup_kummerMapCanonical_eq_zero_of_add_eq_one (hn : IsUnit (n : K)) {a b : Kˣ}
+    (hab : (a : K) + b = 1) :
+    (ofDiscreteModulePairing μ hμ).cup 1 1 (kummerMapCanonical K n hn a).toAdd
+      (kummerMapCanonical K n hn b).toAdd = 0 := by
+  rw [explicitIso_kummerMap, explicitIso_kummerMap, explicitAddEquiv_cup11,
+    explicitCup11_kummerMap_eq_zero_of_add_eq_one μ hμ hn hab, map_zero]
+
+end Canonical
 
 end TauCeti

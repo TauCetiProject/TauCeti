@@ -9,7 +9,6 @@ public import TauCeti.Algebra.NilHecke.Restriction.Socle
 public import TauCeti.Algebra.TensorProduct.External
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Blocks
 import TauCeti.Algebra.NilHecke.Polynomial.Concatenation
-import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The head of a parabolic nilHecke restriction is an outer tensor product
@@ -143,11 +142,8 @@ acts on `L(n) ⊠ L(m)` through all of its linear endomorphisms. -/
 instance isSimpleModule_outerTensor :
     IsSimpleModule (NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K m)
       (PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin m)) := by
-  have hsurj {l : ℕ} : Function.Surjective (Algebra.lsmul K K (PolynomialCoinvariant K (Fin l)) :
-      NilHeckeAlgebra K l →ₐ[K] Module.End K (PolynomialCoinvariant K (Fin l))) := by
-    rw [(coinvariantRepresentation K l).lsmul_compHom]
-    exact coinvariantRepresentation_surjective
-  exact Algebra.TensorProduct.External.isSimpleModule_of_lsmul_surjective hsurj hsurj
+  exact Algebra.TensorProduct.External.isSimpleModule_of_lsmul_surjective
+    (coinvariant_lsmul_surjective n) (coinvariant_lsmul_surjective m)
 
 /-- **The kernel of the splitting map is the radical.** Over a field, the elements of the
 coinvariant module of `n + m` strands killed by the splitting map form the Jacobson radical of

@@ -235,6 +235,27 @@ theorem dyadicCell_eq_preimage_cellIdx {n : ℕ} (hn : 0 < n) :
   simp only [dyadicCell, dyadicNum, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
   omega
 
+/-- Away from the right endpoint, the dyadic cell numbered `2 ^ k + i`, `i < 2 ^ k`, is the
+half-open interval `[i / 2 ^ k, (i + 1) / 2 ^ k)`. -/
+theorem mem_dyadicCell_two_pow_add_iff {k i : ℕ} (hi : i < 2 ^ k) {x : I} (hx : (x : ℝ) < 1) :
+    x ∈ dyadicCell (2 ^ k + i) ↔ (i : ℝ) ≤ 2 ^ k * x ∧ 2 ^ k * (x : ℝ) < i + 1 := by
+  have hlog : Nat.log 2 (2 ^ k + i) = k := Nat.log_pow_add (by omega)
+  have hpos : (0 : ℝ) < 2 ^ k := by positivity
+  rw [mem_dyadicCell, hlog, dyadicNum_def, Nat.add_left_cancel_iff]
+  rcases Nat.lt_or_ge (i + 1) (2 ^ k) with h | h
+  · rw [cellIdx_eq_iff_of_succ_lt h]
+    push_cast
+    rw [div_le_iff₀ hpos, lt_div_iff₀ hpos, mul_comm (x : ℝ)]
+  · have hi' : i = 2 ^ k - 1 := by omega
+    have hlt : 2 ^ k * (x : ℝ) < i + 1 := by
+      have hcast : (i : ℝ) + 1 = 2 ^ k := by exact_mod_cast (by omega : i + 1 = 2 ^ k)
+      rw [hcast]
+      nlinarith
+    rw [hi', cellIdx_eq_sub_one_iff, ← hi']
+    push_cast
+    rw [div_le_iff₀ hpos, mul_comm (x : ℝ)]
+    exact ⟨fun h ↦ ⟨h, hlt⟩, And.left⟩
+
 /-- A positively numbered dyadic cell has volume `2 ^ (-k)`, where `k` is its level. -/
 theorem volume_dyadicCell {n : ℕ} (hn : 0 < n) :
     volume (dyadicCell n) = ((2 ^ Nat.log 2 n : ℕ) : ℝ≥0∞)⁻¹ := by
@@ -409,6 +430,21 @@ theorem dyadicAtom_eq_iff {N n : ℕ} (hn : n ∈ Set.Ico N (2 * N)) {x : I} :
   rw [← ha] at hka
   rw [← hx] at hn
   rw [← ha, ← hx, eq_of_dyadicNum_mem_Ico hka hn]
+
+/-- A sum of functions supported on cells in one dyadic partition is its term at the
+atom containing the argument, or zero when that atom is outside the summation interval. -/
+theorem sum_Ico_eq_dyadicAtom {A : Type*} [AddCommMonoid A] {m n : ℕ}
+    (hm : 0 < m) (hn : n ≤ 2 * m) (f : ℕ → I → A)
+    (hf : ∀ j, m ≤ j → j < n → ∀ x, x ∉ dyadicCell j → f j x = 0) (x : I) :
+    (∑ j ∈ Finset.Ico m n, f j x) =
+      if dyadicAtom m x < n then f (dyadicAtom m x) x else 0 := by
+  have ha := dyadicAtom_mem_Ico hm x
+  have hz (j : ℕ) (hj : j ∈ Finset.Ico m n) (hne : j ≠ dyadicAtom m x) : f j x = 0 := by
+    have hj' := Finset.mem_Ico.mp hj
+    exact hf j hj'.1 hj'.2 x (fun hx ↦ hne
+      ((dyadicAtom_eq_iff ⟨hj'.1, hj'.2.trans_le hn⟩).2 hx).symm)
+  rw [Finset.sum_eq_ite (dyadicAtom m x) hz]
+  simp only [Finset.mem_Ico, ha.1, true_and]
 
 /-- For `N ≤ n < 2 * N`, the fibre of `dyadicAtom N` over `n` is the dyadic cell numbered `n`. -/
 theorem preimage_dyadicAtom_singleton_of_mem {N n : ℕ} (hn : n ∈ Set.Ico N (2 * N)) :

@@ -88,7 +88,8 @@ open Floer
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {H : Puncture → ℝ → M → ℝ}
-  {e : M → F} {T₀ : ℝ} [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] {ω : SmoothTwoForm I M}
+  {e : M → F} {T₀ : ℝ} [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
+  {ω : SmoothTwoForm I M}
   {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
 
 /-- **The limit of a family of Floer pairs of pants breaks off an orbit at each end.** Under the

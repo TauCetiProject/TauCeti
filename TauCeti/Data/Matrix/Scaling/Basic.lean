@@ -141,19 +141,7 @@ namespace Matrix
 
 variable {ι κ : Type*}
 
-/-! ### Marginals and diagonal scalings -/
-
-section HasMarginals
-
-variable [Fintype ι] [Fintype κ]
-
-/-- The row sums and the column sums of a matrix have the same total. -/
-theorem HasMarginals.sum_eq {P : Matrix ι κ ℝ} {a : ι → ℝ} {b : κ → ℝ}
-    (hP : HasMarginals P a b) : ∑ i, a i = ∑ j, b j := by
-  simp only [← hP.1, ← hP.2]
-  exact Finset.sum_comm
-
-end HasMarginals
+/-! ### Diagonal scalings -/
 
 /-- `P` is the diagonal scaling of `K` by the row factors `u` and the column factors `v`, that is
 `P i j = u i * K i j * v j` for all `i` and `j`. -/

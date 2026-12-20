@@ -42,7 +42,8 @@ private theorem path_coord {I : Type*} (b : Module.Basis I ℤ M) (e : Fin r ↪
     (j i : Fin r) (n : ℕ) :
     b.coord (e i) (path (b ∘ e) j n) = (if j = i then 1 else 0) + (n : ℤ) ^ (i.val + 1) := by
   classical
-  simp [path, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
+  simp [path, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
+    @eq_comm _ i]
 
 private theorem unimodular_path {I : Type*} (b : Module.Basis I ℤ M) (e : Fin r ↪ I)
     (hr : 2 ≤ r) (n : ℕ) : Module.IsUnimodular ℤ (path (b ∘ e) ⟨1, by omega⟩ n) := by

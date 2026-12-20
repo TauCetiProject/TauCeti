@@ -280,29 +280,19 @@ private lemma localCross_torusTube (y₀ : ℝ) (s : 𝕋) :
     -- `TopCat.of 𝕋 ⊗ TopCat.of 𝕋`, which agree only up to unfolding, so `rw` cannot match them.
     erw [TopPair.ofSubsetMap_fst_apply, TopPair.ofSubsetMap_fst_apply]
     rfl
-  have hnat := TopCat.shufflePair_naturality (TopCat.of 𝕋) (TopCat.of ℝ) {s}ᶜ {(0 : ℝ)}ᶜ
-    (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ _) (𝟙 (TopCat.of 𝕋)) (fun _ h ↦ h)
+  have hnat := TopCat.homologyCross_comp_homologyMap_shufflePair_naturality (TopCat.of 𝕋)
+    (TopCat.of ℝ) {s}ᶜ {(0 : ℝ)}ᶜ (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ _) 1 1 2 rfl (𝟙 (TopCat.of 𝕋))
+    (fun _ h ↦ h)
     (TopCat.ofHom ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩)
     (mapsTo_torusFiberChart_compl y₀)
   have hid : TopPair.ofSubsetMap (𝟙 (TopCat.of 𝕋)) (fun _ h ↦ h) =
       𝟙 (TopPair.ofSubset ({s}ᶜ : Set (TopCat.of 𝕋))) := TopPair.ofSubsetMap_id _
-  rw [hid, TopPair.singularChainComplexMap_id] at hnat
-  have hcross := HomologicalComplex.homologyCross_naturality
-    (𝟙 ((TopPair.ofSubset ({s}ᶜ : Set (TopCat.of 𝕋))).singularChainComplex
-      (𝟙_ (ModuleCat.{0} ℤ))))
-    (TopPair.singularChainComplexMap (TopPair.ofSubsetMap
-      (TopCat.ofHom ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩)
-      (mapsTo_torusFiberChart_compl y₀)) (𝟙_ _)) 1 1 2 rfl
-  rw [HomologicalComplex.homologyMap_id] at hcross
+  rw [hid, TopPair.singularHomologyMap_id] at hnat
   rw [IsFramedTube.localCross_def, hβ,
     CategoryTheory.Functor.map_id, NatTrans.id_app, HomologicalComplex.homologyMap_id,
     Category.id_comp, hpair, TopPair.singularHomologyMap_comp]
-  have h1 := congrArg (HomologicalComplex.homologyMap · 2) hnat
-  simp only [HomologicalComplex.homologyMap_comp] at h1
-  -- `TopPair.singularHomologyMap` is by definition the map induced on homology by
-  -- `TopPair.singularChainComplexMap`, which `rw` does not see through.
-  erw [reassoc_of% h1.symm, reassoc_of% hcross.symm]
-  rfl
+  -- `torusLocalCross` is by definition the cross product, the shuffle map and the inclusion.
+  exact ((reassoc_of% hnat) _).symm
 
 /-- The local class at `(s, y₀)` of a cross product `a × b` is the image under the tube of the local
 class of `a` at `s` times any `w` that the fibre chart carries to the local class of `b` at `y₀`. -/

@@ -105,12 +105,11 @@ theorem coeff_twistByDegree_X {σ : Type*} [DecidableEq σ] (i : σ) (t : σ →
     · by_cases hn : t i = n
       · rw [hn] at ht ⊢
         rw [TauCeti.GradedAlgebra.proj_of_mem_same b.property]
-        simp [← ht]
       · rw [TauCeti.GradedAlgebra.proj_of_mem_ne b.property (Ne.symm hn), map_zero, ite_self,
-          ite_eq_right fun h => hn (by rw [← h, Finsupp.single_eq_same])]
-    · rw [ite_eq_right ht, ite_eq_right fun h => ht (by rw [← h, Finsupp.single_eq_same])]
+          ite_eq_right fun h => hn (by rw [h, Finsupp.single_eq_same])]
+    · rw [ite_eq_right ht, ite_eq_right fun h => ht (by rw [h, Finsupp.single_eq_same])]
   | add b c hb hc =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hb, hc]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, _root_.add_apply, hb, hc]
     split_ifs <;> simp
 
 end AlgHom

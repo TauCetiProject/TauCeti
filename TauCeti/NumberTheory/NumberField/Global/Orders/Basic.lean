@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Basic
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Orders in number fields
@@ -80,9 +81,7 @@ variable [Module.Finite ℤ R] [Algebra R K] [IsFractionRing R K]
 /-- A domain finite over `ℤ` is an order in its fraction field when that field is a number field. -/
 def ofIsFractionRing : NumberFieldOrder K where
   toSubalgebra := (IsScalarTower.toAlgHom ℤ R K).range
-  finite := Module.Finite.of_surjective
-    (IsScalarTower.toAlgHom ℤ R K).rangeRestrict.toLinearMap
-    (AlgHom.rangeRestrict_surjective _)
+  finite := inferInstance
   spans := by
     have : CharZero R := (algebraMap R K).charZero
     have hspan := span_eq_top_localization_localization ℚ ℤ⁰ K

@@ -28,7 +28,9 @@ conjugate by `n` of a nontrivial unipotent element is not in `B`.
 The system is irreducible and the normal core of `B` meets `U` trivially, so Tits's simplicity
 criterion applies: `TauCeti.ReeG2LieIndex.isSimpleGroup_group_of_normalClosure_eq_commutator`
 shows that the Ree candidate group is simple as soon as the conjugates of `U` generate the
-derived subgroup of `G` and that subgroup is perfect. Those two statements are not proved here.
+derived subgroup of `G` and that subgroup is perfect. Those two statements are proved in
+`TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.Simple`; they use the bound `1 ≤ m`, which
+validity of the index imposes.
 
 ## Main definitions
 

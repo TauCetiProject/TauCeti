@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Probability.Moments.Basic
+public import TauCeti.Analysis.SpecialFunctions.Log.Bennett
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Chernoff bounds under a Poisson-type moment generating function
@@ -27,10 +29,17 @@ The proof is Chernoff's: Markov's inequality for `e^(s X)` (Mathlib's
 `ProbabilityTheory.measure_ge_le_exp_mul_mgf` and `ProbabilityTheory.measure_le_le_exp_mul_mgf`),
 evaluated at `s = log (t / m)`, and a limit `s → ±∞` in the degenerate cases `m = 0` and `t = 0`.
 
+For comparison with a centred Poisson variable, we assume integrability of `exp (s X)`
+and the corresponding MGF bound for every `s ≥ 0`. Integrability at zero already forces
+the measure to be finite. For a positive Poisson mean, shifting by that mean gives the
+upper tail in terms of Bennett's rate function.
+
 ## Main results
 
 * `TauCeti.Probability.measureReal_ge_le_rpow_mul_exp_of_mgf_le`: the upper tail bound;
 * `TauCeti.Probability.measureReal_le_le_rpow_mul_exp_of_mgf_le`: the lower tail bound.
+* `TauCeti.Probability.measureReal_ge_le_exp_neg_mul_bennettH_of_mgf_le`: the upper tail
+  under a centred Poisson MGF bound.
 
 ## References
 
@@ -103,5 +112,42 @@ theorem measureReal_le_le_rpow_mul_exp_of_mgf_le (ht : 0 ≤ t) (htm : t ≤ m)
   · have hm := ht.trans_le htm
     rw [← exp_neg_log_div_mul_mul_exp_eq hm ht]
     exact key _ (log_nonpos (div_pos ht hm).le ((div_le_one hm).2 htm))
+
+omit [IsFiniteMeasure μ] in
+/-- **Chernoff bound under a centred Poisson MGF bound.** Suppose that for every `s ≥ 0`,
+`exp (s X)` is integrable and `E exp (s X) ≤ exp (m (exp s - s - 1))`. Then the upper tail
+at `t ≥ 0` is at most `exp (-m h(t / m))` for Bennett's function `h`. When `m = 0` the bound
+is one. -/
+theorem measureReal_ge_le_exp_neg_mul_bennettH_of_mgf_le (ht : 0 ≤ t)
+    (h_int : ∀ s, 0 ≤ s → Integrable (fun ω ↦ exp (s * X ω)) μ)
+    (h_mgf : ∀ s, 0 ≤ s → mgf X μ s ≤ exp (m * (exp s - s - 1))) :
+    μ.real {ω | t ≤ X ω} ≤ exp (-(m * bennettH (t / m))) := by
+  have : IsFiniteMeasure μ := by
+    rw [← zero_mem_integrableExpSet_iff (X := X), integrableExpSet, Set.mem_ofPred_eq]
+    exact h_int 0 le_rfl
+  rcases le_or_gt m 0 with hm | hm
+  · -- Domination by the zero-mean Poisson MGF gives a null tail for positive t.
+    have h := measureReal_ge_le_rpow_mul_exp_of_mgf_le le_rfl ht h_int fun s hs ↦
+      (h_mgf s hs).trans (exp_le_exp.2 (by
+        rw [zero_mul]
+        exact mul_nonpos_of_nonpos_of_nonneg hm (by linarith [add_one_le_exp s])))
+    rcases ht.eq_or_lt with rfl | ht
+    · simpa only [zero_div, rpow_zero, sub_zero, one_mul, bennettH_zero, mul_zero, neg_zero]
+        using h
+    · rw [zero_div, zero_rpow ht.ne', zero_mul] at h
+      exact h.trans (exp_pos _).le
+  have h := measureReal_ge_le_rpow_mul_exp_of_mgf_le (X := fun ω ↦ X ω + m) (μ := μ)
+    hm.le (le_add_of_nonneg_left ht)
+    (fun s hs ↦ by
+      simpa only [sub_neg_eq_add] using
+        (integrable_exp_mul_sub_const_iff (c := -m)).2 (h_int s hs))
+    (fun s hs ↦ by
+      rw [mgf_add_const]
+      refine (mul_le_mul_of_nonneg_right (h_mgf s hs) (exp_pos _).le).trans_eq ?_
+      rw [← exp_add]
+      congr 1
+      ring)
+  rw [rpow_mul_exp_eq_exp_neg_mul_bennettH hm (add_nonneg ht hm.le), add_sub_cancel_right] at h
+  simpa only [add_le_add_iff_right] using h
 
 end TauCeti.Probability

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Covering.Quotient
+import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Topology.Covering.Quotient
 import Mathlib.Tactic.Group
@@ -111,6 +112,17 @@ theorem mk_smul_left (g : G) (e : E) (a : A) : mk G (g • e) a = mk G e (g⁻¹
 in the first. Not `@[simp]`: together with `mk_smul_left` it would loop. -/
 theorem mk_smul_right (g : G) (e : E) (a : A) : mk G e (g • a) = mk G (g⁻¹ • e) a := by
   rw [mk_smul_left, inv_inv]
+
+/-- An element fixing `e` can be dropped from the second coordinate of the class of `(e, a)`. -/
+theorem mk_smul_right_of_smul_eq {g : G} {e : E} (h : g • e = e) (a : A) :
+    mk G e (g • a) = mk G e a := by
+  rw [mk_smul_right, inv_smul_eq_iff.2 h.symm]
+
+/-- Every integer power of an element fixing `e` can be dropped from the second coordinate of the
+class of `(e, a)`. -/
+theorem mk_zpow_smul_right_of_smul_eq {g : G} {e : E} (h : g • e = e) (j : ℤ) (a : A) :
+    mk G e (g ^ j • a) = mk G e a :=
+  mk_smul_right_of_smul_eq (smul_eq_self_of_mem_zpowers (Subgroup.zpow_mem_zpowers g j) h) a
 
 /-- A property of the balanced product holds everywhere once it holds for the class of every
 pair. -/
@@ -323,6 +335,16 @@ theorem orbitProj_surjective [Nonempty E] :
   intro x
   induction x using Quotient.inductionOn with
   | h a => exact ⟨mk G (Classical.arbitrary E) a, rfl⟩
+
+/-- The class map `(e, a) ↦ ⟦e, a⟧` onto the balanced product is continuous. -/
+theorem continuous_mk [TopologicalSpace E] [TopologicalSpace A] :
+    Continuous fun p : E × A ↦ mk G p.1 p.2 :=
+  continuous_quotient_mk'
+
+/-- The projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of the labels is continuous. -/
+theorem continuous_orbitProj [TopologicalSpace E] [TopologicalSpace A] :
+    Continuous (orbitProj : BalancedProduct G E A → MulAction.orbitRel.Quotient G A) :=
+  continuous_snd.quotient_map' _
 
 section Covering
 

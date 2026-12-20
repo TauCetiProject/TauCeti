@@ -59,6 +59,15 @@ theorem IsSmoothForm.integrableTopForm (hφ : IsSmoothForm I n φ)
   exact φ.integrableTopForm_of_open_cover hc b c.center c.domain c.isOpen_domain
     (fun i ↦ by simpa only [extChartAt_source] using c.domain_subset i) c.covers hc'
 
+/-- **A smooth top form on a compact manifold restricted to a chart-measurable set is
+integrable.** For a smooth top form `φ` on a compact manifold and a chart-measurable set `s`, such
+as an open set, the restriction of `φ` to `s` is integrable. -/
+theorem SmoothForm.integrableTopForm_indicator [CompactSpace M]
+    (φ : SmoothForm I M ℝ (Module.finrank ℝ E)) {s : Set M} (hs : IsChartMeasurable I s) :
+    IntegrableTopForm (RoughForm.indicator s φ.val) :=
+  (φ.isSmoothForm.integrableTopForm (isClosed_tsupport _).isCompact
+    (Module.finBasisOfFinrankEq ℝ E rfl)).indicator hs
+
 omit [FiniteDimensional ℝ E] in
 /-- Every positive signed preferred-chart coefficient of a compactly supported C0 form is
 integrable, including when the manifold is nonorientable or non-Hausdorff. -/

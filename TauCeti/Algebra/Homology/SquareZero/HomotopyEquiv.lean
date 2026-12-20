@@ -21,7 +21,10 @@ an endomorphism `e` consists of chain maps `f : M → N` and `g : N → M`, `f �
 records the four maps as linear maps, and the endomorphisms need not square to zero. Chain
 homotopy equivalences form an equivalence relation: there is an identity
 (`TauCeti.LinearHomotopyEquiv.refl`), an inverse (`TauCeti.LinearHomotopyEquiv.symm`) and a
-composite (`TauCeti.LinearHomotopyEquiv.trans`). Filtered chain homotopy equivalences
+composite (`TauCeti.LinearHomotopyEquiv.trans`). An isomorphism of complexes is a chain homotopy
+equivalence (`TauCeti.LinearHomotopyEquiv.ofLinearEquiv`), and tensoring the maps and homotopies
+with a module gives a chain homotopy equivalence of the tensored complexes
+(`TauCeti.LinearHomotopyEquiv.rTensor`). Filtered chain homotopy equivalences
 (`LinearMap.FilteredHomotopyEquiv`) extend this structure.
 
 For gradings `𝒜` of `M` and `ℬ` of `N` by families of submodules, a chain homotopy equivalence is
@@ -35,6 +38,8 @@ inverses and composites of graded equivalences are graded.
 * `TauCeti.LinearHomotopyEquiv d e`: the chain homotopy equivalences from `(M, d)` to `(N, e)`.
 * `TauCeti.LinearHomotopyEquiv.refl`, `TauCeti.LinearHomotopyEquiv.symm`,
   `TauCeti.LinearHomotopyEquiv.trans`: the identity, the inverse and the composite.
+* `TauCeti.LinearHomotopyEquiv.ofLinearEquiv`: an isomorphism of complexes, with zero homotopies.
+* `TauCeti.LinearHomotopyEquiv.rTensor`: the tensor product of an equivalence with a module.
 * `TauCeti.LinearHomotopyEquiv.IsGraded`: a chain homotopy equivalence whose maps have degree zero
   and whose homotopies have degree `c`.
 -/
@@ -170,6 +175,44 @@ theorem symm_homotopyInvHomId : E.symm.homotopyInvHomId = E.homotopyHomInvId :=
 theorem symm_symm : E.symm.symm = E :=
   (rfl)
 
+section OfLinearEquiv
+
+variable (f : M ≃ₗ[R] N) (hf : f.toLinearMap ∘ₗ d = e ∘ₗ f.toLinearMap)
+
+include hf in
+/-- An isomorphism of complexes, a linear equivalence `f` with `f ∘ d = e ∘ f`, is a chain
+homotopy equivalence, with inverse `f.symm` and zero homotopies. -/
+@[expose] def ofLinearEquiv : LinearHomotopyEquiv d e where
+  hom := f.toLinearMap
+  inv := f.symm.toLinearMap
+  homotopyHomInvId := 0
+  homotopyInvHomId := 0
+  hom_comm := hf
+  inv_comm := by
+    ext y
+    apply f.injective
+    simpa using (congr($hf (f.symm y))).symm
+  homotopyHomInvId_comm := by simp
+  homotopyInvHomId_comm := by simp
+
+@[simp]
+theorem ofLinearEquiv_hom : (ofLinearEquiv f hf).hom = f.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem ofLinearEquiv_inv : (ofLinearEquiv f hf).inv = f.symm.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem ofLinearEquiv_homotopyHomInvId : (ofLinearEquiv f hf).homotopyHomInvId = 0 :=
+  (rfl)
+
+@[simp]
+theorem ofLinearEquiv_homotopyInvHomId : (ofLinearEquiv f hf).homotopyInvHomId = 0 :=
+  (rfl)
+
+end OfLinearEquiv
+
 /-! ### Graded homotopy equivalences -/
 
 section Grading
@@ -283,5 +326,57 @@ theorem IsGraded.trans {ι : Type*} [AddMonoid ι] {𝒜 : ι → Submodule R M}
 end LinearHomotopyEquiv
 
 end Ring
+
+section CommRing
+
+variable [CommRing R] [Module R M] [Module R N]
+
+namespace LinearHomotopyEquiv
+
+variable {d : Module.End R M} {e : Module.End R N} (E : LinearHomotopyEquiv d e)
+  (Q : Type*) [AddCommGroup Q] [Module R Q]
+
+/-- Tensoring with `Q` preserves a chain homotopy `g ∘ f - 1 = d ∘ h + h ∘ d`. -/
+private theorem rTensor_homotopy_comm {f : M →ₗ[R] N} {g : N →ₗ[R] M} {h : Module.End R M}
+    (hfg : g ∘ₗ f - LinearMap.id = d ∘ₗ h + h ∘ₗ d) :
+    g.rTensor Q ∘ₗ f.rTensor Q - LinearMap.id =
+      d.rTensor Q ∘ₗ h.rTensor Q + h.rTensor Q ∘ₗ d.rTensor Q := by
+  rw [← LinearMap.rTensor_comp, ← LinearMap.rTensor_comp, ← LinearMap.rTensor_comp,
+    ← LinearMap.rTensor_add, ← hfg, LinearMap.rTensor_sub, LinearMap.rTensor_id]
+
+/-- Tensoring a chain homotopy equivalence on the right with a module `Q`: the chain maps and the
+homotopies of `E`, tensored with the identity of `Q`, form a chain homotopy equivalence from
+`(M ⊗ Q, d ⊗ 1)` to `(N ⊗ Q, e ⊗ 1)`. -/
+noncomputable def rTensor : LinearHomotopyEquiv (d.rTensor Q) (e.rTensor Q) where
+  hom := E.hom.rTensor Q
+  inv := E.inv.rTensor Q
+  homotopyHomInvId := E.homotopyHomInvId.rTensor Q
+  homotopyInvHomId := E.homotopyInvHomId.rTensor Q
+  hom_comm := by rw [← LinearMap.rTensor_comp, E.hom_comm, LinearMap.rTensor_comp]
+  inv_comm := by rw [← LinearMap.rTensor_comp, E.inv_comm, LinearMap.rTensor_comp]
+  homotopyHomInvId_comm := rTensor_homotopy_comm Q E.homotopyHomInvId_comm
+  homotopyInvHomId_comm := rTensor_homotopy_comm Q E.homotopyInvHomId_comm
+
+@[simp]
+theorem rTensor_hom : (E.rTensor Q).hom = E.hom.rTensor Q :=
+  (rfl)
+
+@[simp]
+theorem rTensor_inv : (E.rTensor Q).inv = E.inv.rTensor Q :=
+  (rfl)
+
+@[simp]
+theorem rTensor_homotopyHomInvId :
+    (E.rTensor Q).homotopyHomInvId = E.homotopyHomInvId.rTensor Q :=
+  (rfl)
+
+@[simp]
+theorem rTensor_homotopyInvHomId :
+    (E.rTensor Q).homotopyInvHomId = E.homotopyInvHomId.rTensor Q :=
+  (rfl)
+
+end LinearHomotopyEquiv
+
+end CommRing
 
 end TauCeti

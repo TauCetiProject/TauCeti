@@ -96,6 +96,12 @@ theorem homogenize_toPoly (P : Cubic R) :
       C P.c * X 0 * X 1 ^ 2 + C P.d * X 1 ^ 3 := by
   simp [toPoly, mul_assoc]
 
+/-- The binary cubic form of `P` at a point `x`: `a x₀³ + b x₀² x₁ + c x₀ x₁² + d x₁³`. -/
+theorem eval_homogenize_toPoly (P : Cubic R) (x : Fin 2 → R) :
+    eval x (P.toPoly.homogenize 3) =
+      P.a * x 0 ^ 3 + P.b * x 0 ^ 2 * x 1 + P.c * x 0 * x 1 ^ 2 + P.d * x 1 ^ 3 := by
+  simp [homogenize_toPoly]
+
 /-- A cubic is determined by its binary cubic form. -/
 theorem homogenize_toPoly_injective :
     Function.Injective fun P : Cubic R ↦ P.toPoly.homogenize 3 := fun P Q h ↦

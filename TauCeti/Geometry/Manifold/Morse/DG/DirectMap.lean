@@ -117,6 +117,9 @@ the change of collapse map requires.
   direct map with a coefficient morphism is natural in both coefficients.
 * `TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseComplexDirectMap_iff`: for a quasi-isomorphism
   of coefficients, it is a quasi-isomorphism exactly when the continuation map along `φ` is.
+* `TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_morseDirectCocycle_ν`: in degree zero,
+  the continuation cocycle of the direct map has the augmentations of the continuation cocycle
+  along `φ`.
 * `TauCeti.IsAdaptedPseudoGradient.loopChainMap_morseContinuationCocycle_ν` and
   `loopChainMap_barraudCorneaCollapseCocycle_ν` (in the same namespace): the continuation cocycle
   along `φ` and the continuation cocycle of a homotopy of collapse maps are natural in the target.
@@ -353,6 +356,16 @@ def morseDirectCocycle :
     (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ (θ.comp φ)
       (fun _ ↦ rfl) T)
 
+/-- The continuation cocycle of the direct map is the composite of the continuation cocycle of the
+homotopy of collapse maps with the continuation cocycle along `φ`. -/
+theorem morseDirectCocycle_def :
+    hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T =
+      (hX₀.barraudCorneaCollapseCocycle hf₀ hdense₀ (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ hc₀
+          H Tm).comp (loopChain_isDGAlgebra Y y₀ R)
+        (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ (θ.comp φ)
+          (fun _ ↦ rfl) T) :=
+  (rfl)
+
 /-- The entries of the continuation cocycle of the direct map are the matrix products of the
 entries of the continuation cocycle of the homotopy of collapse maps and of the continuation
 cocycle along `φ`. -/
@@ -365,6 +378,21 @@ theorem morseDirectCocycle_ν (x : criticalPoints 𝓘(ℝ, E) f₀) (z : critic
         (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ (θ.comp φ)
           (fun _ ↦ rfl) T).ν y z := by
   simp [morseDirectCocycle, Matrix.mul_apply]
+
+/-- **The augmentations of the entries of the continuation cocycle of the direct map** are those
+of the continuation cocycle along `φ`: the continuation cocycle of the homotopy of collapse maps
+has Kronecker augmentation (`loopChainAugmentation_barraudCorneaCollapseCocycle_ν`), so in degree
+zero the direct map counts what the continuation map along `φ` counts. -/
+theorem loopChainAugmentation_morseDirectCocycle_ν (x : criticalPoints 𝓘(ℝ, E) f₀)
+    (z : criticalPoints 𝓘(ℝ, E') f₁) :
+    loopChainAugmentation Y y₀ R
+        ((hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+          T).ν x z) =
+      loopChainAugmentation Y y₀ R
+        ((hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
+          (θ.comp φ) (fun _ ↦ rfl) T).ν x z) :=
+  hX₀.loopChainAugmentation_barraudCorneaCollapseCocycle_comp_ν hf₀ hdense₀
+    (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ hc₀ H h₀ Tm _ x z
 
 /-- **The direct map is a single continuation map**: after the isomorphism
 `dgMorseComplexPullbackIso` reading the pulled-back coefficients through the pushed-forward

@@ -57,6 +57,12 @@ presented; injectivity needs only finite generation
 it shows that an algebra acting faithfully on a finitely generated module still acts faithfully
 after flat base change.
 
+Mathlib's `Module.Flat.eqLocus_lTensor_eq` says that equalizers commute with flat base change.
+In the language of base change maps: if `i : M → M'` and `j : N → N'` are base changes along a flat
+`R → S` and the `S`-linear maps `f' g' : M' → N'` restrict along `i` to `j ∘ f` and `j ∘ g`, then
+the equalizer of `f'` and `g'` is the `S`-span of the image under `i` of the equalizer of `f` and
+`g`. This is the form in which faithfully flat descent produces invariant elements.
+
 ## Main results
 
 * `LinearMap.liftBaseChange_injective_of_isBaseChange`: injectivity of `S ⊗[R] M₁ → N₁`.
@@ -73,6 +79,8 @@ after flat base change.
   the top row is short exact with flat right term.
 * `IsBaseChange.span_image_inf_of_flat`: along a flat ring map, spans of images under a base change
   map commute with intersections.
+* `IsBaseChange.eqLocus_eq_span_image_of_flat`: along a flat ring map, the equalizer of two maps
+  between base changes is spanned by the image of the equalizer of the maps they extend.
 -/
 
 public section
@@ -320,3 +328,34 @@ theorem IsBaseChange.span_image_inf_of_flat (hρ : IsBaseChange S ρ) (P₁ P₂
   exact Submodule.map_inf _ hρ.equiv.injective
 
 end Inf
+
+section Equalizer
+
+variable {S} {M N M' N' : Type*} [Module.Flat R S] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] [AddCommGroup M'] [Module R M'] [Module S M'] [IsScalarTower R S M']
+  [AddCommGroup N'] [Module R N'] [Module S N'] [IsScalarTower R S N']
+  {i : M →ₗ[R] M'} {j : N →ₗ[R] N'}
+
+/-- **Equalizers commute with flat base change.** Let `S` be a flat `R`-algebra, `i : M → M'` and
+`j : N → N'` base changes along `R → S`, and `f g : M → N` and `f' g' : M' → N'` linear maps with
+`f' ∘ i = j ∘ f` and `g' ∘ i = j ∘ g`. Then the equalizer of `f'` and `g'` is the `S`-span of the
+image under `i` of the equalizer of `f` and `g`. This is the form of Mathlib's
+`Module.Flat.eqLocus_lTensor_eq` for maps that are only known to be base changes. -/
+theorem IsBaseChange.eqLocus_eq_span_image_of_flat (hi : IsBaseChange S i)
+    (hj : IsBaseChange S j) {f g : M →ₗ[R] N} {f' g' : M' →ₗ[S] N'}
+    (hf : ∀ m, f' (i m) = j (f m)) (hg : ∀ m, g' (i m) = j (g m)) :
+    LinearMap.eqLocus f' g' = Submodule.span S (i '' LinearMap.eqLocus f g) := by
+  -- Under the identifications `S ⊗[R] M ≃ M'` and `S ⊗[R] N ≃ N'`, `f' - g'` is the base change
+  -- of `f - g`.
+  have h : hj.equiv.toLinearMap ∘ₗ (f - g).baseChange S = (f' - g') ∘ₗ hi.equiv.toLinearMap := by
+    rw [hi.equiv_toLinearMap, hj.equiv_toLinearMap]
+    exact LinearMap.liftBaseChange_comp_baseChange S (LinearMap.ext fun m ↦ by simp [hf, hg])
+  -- So the kernel of `f' - g'` is the image under `S ⊗[R] M ≃ M'` of that of the base change.
+  have hker : (LinearMap.ker ((f - g).baseChange S)).map hi.equiv.toLinearMap =
+      LinearMap.ker (f' - g') := by
+    rw [← LinearEquiv.ker_comp hj.equiv, h, LinearMap.ker_comp]
+    exact Submodule.map_comap_eq_of_surjective hi.equiv.surjective _
+  rw [LinearMap.eqLocus_eq_ker_sub, LinearMap.eqLocus_eq_ker_sub, hi.span_image_eq_map_baseChange,
+    ← LinearMap.ker_baseChange, hker]
+
+end Equalizer

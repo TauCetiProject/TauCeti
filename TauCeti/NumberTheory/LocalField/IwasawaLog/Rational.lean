@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LocalField.UnitFiltration.Completion
 import TauCeti.NumberTheory.Padics.ContinuousMapLattice
 import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
-import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Basic
 
 /-!
 # Base change of the Iwasawa logarithm on local units

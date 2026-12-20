@@ -175,7 +175,7 @@ they are eventually nonvanishing on every compact set missing `Z`, and the zero 
 the framed charges, of every disc `σ` cut off at radius `ρ < 1` are eventually constant, when `σ`
 sends no point of norm at least `ρ₀ < ρ` into `Z`. -/
 theorem isZeroChargeLimit_of_tendsto [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {μ : Measure E} [μ.IsAddHaarMeasure] [l.NeBot] {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ}
+    {μ : Measure E} [μ.IsAddHaarMeasure] {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ}
     (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k)) (hχ : ContDiff ℝ 1 χ)
     (hχ₀ : χ =ᶠ[𝓝 0] 0)
     (hvac : ∀ y ∉ Z, ∃ U ∈ 𝓝 y, ∀ᶠ k in l, ∀ x ∈ U, χ (normSq (α k x)) = 1)
@@ -297,14 +297,14 @@ theorem eq_empty_of_tendsto_setIntegral_norm [FiniteDimensional ℝ E] [Measurab
   have hZU : μH[2] (extChartAt 𝓘(ℝ, E) y '' (Z ∩ U)) ≠ ⊤ := by
     rw [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, image_id, inter_comm]
     exact ne_top_of_le_ne_top hUZ.ne (Measure.le_restrict_apply _ _)
-  obtain ⟨σ, hσ, hσ0, hnc, u, hu, hhol⟩ :=
+  obtain ⟨σ, hσ, hσ0, -, hnc, u, hu, hhol⟩ :=
     exists_isCompact_preimage_and_isPseudoholomorphicOn hE J hZc hU hZU
   have h := hpos σ hσ u hu hhol hnc ⟨0, hσ0 ▸ hy⟩
   rw [limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm (μ := μ) hα hb hχ hχ₀ hvac hmass σ] at h
   exact lt_irrefl _ h
 
 /-- **The framed charges of large-parameter fields have a limit supported on the limit of the zero
-sets.** Let `(bₖ, αₖ)` be abelian Higgs pairs along a nontrivial filter `l` whose cutoff currents
+sets.** Let `(bₖ, αₖ)` be abelian Higgs pairs along a filter `l` whose cutoff currents
 `Θₖ` have coefficients converging as distributions, built with a cutoff `χ` equal to one above
 `σ < 1`. Let the sets `Zₖ` converge in the sense of Kuratowski to `Z`, while `rₖ → ∞` and
 `hₖ → 0⁺`, and suppose that eventually Taubes's off-zero bound
@@ -312,7 +312,7 @@ sets.** Let `(bₖ, αₖ)` be abelian Higgs pairs along a nontrivial filter `l`
 where `|αₖ|² ≤ σ`, for every radius `R ≥ c₀ hₖ` of an open ball about that point missing `Zₖ`.
 Then the framing sections `αₖ` form a zero-charge limit with support `Z`. -/
 theorem isZeroChargeLimit_of_isKuratowskiLimit [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [l.NeBot]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
     {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k))
     (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) {σ : ℝ} (hσ : σ < 1) (hχσ : EqOn χ 1 (Ioi σ))
     {Zs : ι → Set E} {r h : ι → ℝ} (C c c₀ : ℝ) (hc : 0 < c) (hr : Tendsto r l atTop)

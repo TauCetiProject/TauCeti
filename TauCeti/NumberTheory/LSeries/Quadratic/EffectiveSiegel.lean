@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Realization
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Conjugate
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.DerivBound
@@ -142,23 +143,10 @@ theorem exists_pos_mul_mul_rpow_neg_le_LFunction_one_re :
   obtain ⟨c, hc, hS⟩ := quadratic_LFunction_one_lower_bound
   refine ⟨c, hc, fun ε N _ χ hχ hχ₁ ↦ le_trans ?_ (hS N χ hχ hχ₁)⟩
   have hL : 0 < Real.log N := zero_lt_one.trans (one_lt_log_level_of_ne_one hχ₁)
-  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
-  rcases le_or_gt ε 0 with hε | hε
-  · -- the left side is not positive
-    have : c * ε * (N : ℝ) ^ (-ε) ≤ 0 :=
-      mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hc.le hε) (by positivity)
-    exact this.trans (by positivity)
-  -- `ε log N ≤ N ^ ε`
-  have hlog : ε * Real.log N ≤ (N : ℝ) ^ ε := by
-    have := Real.log_natCast_le_rpow_div N hε
-    rwa [le_div_iff₀ hε, mul_comm] at this
   rw [le_div_iff₀ hL]
-  calc c * ε * (N : ℝ) ^ (-ε) * Real.log N = c * (ε * Real.log N / (N : ℝ) ^ ε) := by
-        rw [Real.rpow_neg hN.le]
-        ring
-    _ ≤ c * 1 := by
-        gcongr
-        exact (div_le_one (by positivity)).mpr hlog
+  calc c * ε * (N : ℝ) ^ (-ε) * Real.log N = c * (ε * Real.log N * (N : ℝ) ^ (-ε)) := by ring
+    _ ≤ c * 1 := mul_le_mul_of_nonneg_left
+        (Real.mul_log_mul_rpow_neg_le_one ε (Nat.cast_nonneg N)) hc.le
     _ = c := mul_one c
 
 end TauCeti

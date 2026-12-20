@@ -330,7 +330,7 @@ theorem simplyBlockedMap_apply_apply (c : GridChainHat R m j) (y : GridState n) 
     simplyBlockedMap R i j τ f c y = c.sum fun x p =>
       τ p * simplyBlockedRingHom R i (f (Finsupp.single x 1) y) := by
   simp only [simplyBlockedMap, LinearMap.comp_apply, Finsupp.linearCombination_apply,
-    Finsupp.mapRange.linearMap_apply, Finsupp.sum_apply, Finsupp.smul_apply, smul_eq_mul,
+    Finsupp.mapRange.linearMap_apply, Finsupp.sum_apply, smul_apply, smul_eq_mul,
     simplyBlockedSpecialization_apply, simplyBlockedRingHom_apply]
   exact Finsupp.sum_mapRange_index fun _ => zero_mul _
 
@@ -476,10 +476,10 @@ theorem exact_X_smul_simplyBlockedSpecialization :
         Finsupp.mapRange (fun p => MvPolynomial.X i * p) (mul_zero _) := by
     funext c
     ext x
-    simp [Finsupp.smul_apply]
+    simp [smul_apply]
   intro c
   rw [Finsupp.ext_iff, hmap, Finsupp.range_mapRange]
-  simp only [simplyBlockedSpecialization_apply, Finsupp.coe_zero, Pi.zero_apply,
+  simp only [simplyBlockedSpecialization_apply, FunLike.coe_zero, Pi.zero_apply,
     Set.mem_ofPred_eq]
   exact forall_congr' fun x => exact_X_mul_simplyBlockedRingHom R i (c x)
 

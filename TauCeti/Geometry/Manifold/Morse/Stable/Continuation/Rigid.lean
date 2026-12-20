@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
+import TauCeti.Geometry.Manifold.TangentCone.Singleton
 
 /-!
-# The rigid continuation spaces along a Morse–Smale map
+# The rigid continuation spaces along a Morse–Smale map or homotopy
 
 Let `f₀` and `f₁` be Morse functions on compact boundaryless manifolds `M` and `M'`, with
 Morse–Smale pseudo-gradients `X₀` and `X₁` adapted to them, and let `φ : M → M'` be a map which is
@@ -81,6 +82,30 @@ Along the identity it is a single point
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.natCard_morseContinuationSpace_id_eq_one`). This
 is the geometric input to the comparison of the components at the maximum of two Morse functions
 with a unique maximum (`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent`) under continuation.
+Since the tangent space of the point `r` is zero, the Morse–Smale condition at a point of the fibre
+says that the derivative of `φ` is onto there, so `r` is a regular value of `φ`
+(`IsMorseSmaleMap.isRegularValue_of_manifoldMorseIndex_eq_finrank`). The number of points of
+`N(p, r)` is the number of points of the fibre `φ⁻¹ {r}`
+(`IsMorseSmaleMap.natCard_morseContinuationSpace_eq_natCard_preimage_singleton`). For `φ` of class
+`C¹` and `M'` connected, that count over the regular value `r` is the degree of `φ` modulo two: on
+fundamental classes over a ring whose only unit is `1`, such as `ZMod 2`, `φ_* μ = #φ⁻¹(r) • ν`
+(`TauCeti.IsRegularValue.singularHomologyMap_eq_ncard_smul` in
+`TauCeti/Geometry/Manifold/Degree/ModTwo.lean`).
+
+The emptiness and finiteness results hold one dimension up for the parametrized spaces along a
+homotopy `Φ : [0, 1] × M → M'` (`TauCeti.IsAdaptedPseudoGradient.morseParametrizedSpace`), when `Φ`
+agrees on `[0, 1] × M` with a Morse–Smale homotopy `Ψ`
+(`TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmaleMap`) whose ends `Ψ 0` and `Ψ 1` are
+Morse–Smale maps. At a parameter `0 < λ < 1` the index rises by at most one, `ind b ≤ ind a + 1`,
+and at the ends it does not rise
+(`IsParametrizedMorseSmaleMap.exists_mem_unstableSet_and_mem_stableSet` in the namespace
+`TauCeti.IsAdaptedPseudoGradient`).
+So the parametrized space from `p` to `r` is empty when `ind p + 1 < ind r`, and when
+`ind p + 1 ≤ ind r` none of its configurations lies at an end of the homotopy or is broken. If
+moreover `uncurry Ψ : ℝ × M → M'` is of class `C¹`, the space is then discrete and finite. Counted
+with signs, its points are the coefficients of the chain homotopy between the direct maps
+`(Φ 0)_*` and `(Φ 1)_*`; the parametrized spaces of dimension zero are the spaces of lowest
+dimension of a parametrized chain system (`TauCeti.ParametrizedChainSystem`).
 
 ## Main results
 
@@ -110,25 +135,42 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `exists_homeomorph_morseContinuationSpace_preimage_singleton`,
   `natCard_morseContinuationSpace_eq_natCard_preimage_singleton`: the continuation space between
   these maxima is a copy of the fibre `φ⁻¹ {r}`.
+* `isRegularValue_of_manifoldMorseIndex_eq_finrank`: a critical point of `f₁` of top index is a
+  regular value of `φ`.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`:
 
 * `natCard_morseContinuationSpace_id_eq_one`: along the identity, the continuation space between
   the maxima is a single point.
 
+In the namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmaleMap`:
+
+* `exists_mem_unstableSet_and_mem_stableSet`: the critical points at the end of a parametrized
+  configuration, with their indices.
+* `isEmpty_morseParametrizedSpace`: the parametrized spaces of negative dimension are empty.
+* `morseParametrizedSpaceBoundary_eq_empty`: the parametrized spaces of dimension at most zero
+  have empty boundary.
+* `discreteTopology_morseParametrizedSpace`, `finite_morseParametrizedSpace`: the parametrized
+  spaces of dimension at most zero are discrete and finite.
+* `finite_Ioo_prod_unstableSet_inter_preimage_stableSet`: there are finitely many rigid
+  parametrized trajectories along a Morse–Smale homotopy.
+
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 6 (the spaces of
-  continuation trajectories along a map, and the direct maps).
+  continuation trajectories along a map and along a homotopy, the direct maps and the chain
+  homotopies between them).
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
   pseudoholomorphic curves)*, 2002, §4.1 (the zero-dimensional moduli spaces of continuation
-  trajectories are finite, and their signed counts are the continuation maps).
+  trajectories are finite, and their signed counts are the continuation maps) and §4.2 (along a
+  generic homotopy the trajectories of index `-1` are isolated, and their counts are the chain
+  homotopy).
 -/
 
 public section
 
-open Function Set Topology
+open Function Set Topology unitInterval
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -359,6 +401,27 @@ theorem unstableSet_inter_preimage_stableSet_eq_preimage_singleton {φ : M → M
   have hn : manifoldMorseIndex 𝓘(ℝ, E) f₀ a ≤ Module.finrank ℝ E := manifoldMorseIndex_le_finrank
   rwa [← hx₀ a (mem_criticalPoints_iff_mfderiv_eq_zero.2 ha) (by omega)]
 
+/-- **A critical point of top index is a regular value of a Morse–Smale map.** Let `φ` be
+Morse–Smale for `(X₀, X₁)` and let `x₁` be a critical point of `f₁` of index `dim M'`. Then `x₁` is
+a regular value of `φ`: the stable manifold of `x₁` is the point `x₁`, whose tangent space is zero,
+so at every point `y` of the fibre `φ⁻¹ {x₁}` transversality says that the derivative of `φ` maps
+the tangent space of the unstable manifold through `y` onto the tangent space of `M'`. -/
+theorem isRegularValue_of_manifoldMorseIndex_eq_finrank {φ : M → M'}
+    (h : IsMorseSmaleMap hX₀ hX₁ φ) {x₁ : M'} (hx₁ : x₁ ∈ criticalPoints 𝓘(ℝ, E') f₁)
+    (hind₁ : manifoldMorseIndex 𝓘(ℝ, E') f₁ x₁ = Module.finrank ℝ E') :
+    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ, E') φ x₁ := by
+  refine isRegularValue_iff.2 fun y hy ↦ isRegularPoint_iff.2 ?_
+  have hs := hX₁.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 hx₁) hind₁
+  obtain ⟨a, -, hya⟩ := hX₀.exists_mem_unstableSet y
+  have ht := (isMorseSmaleMap_iff.1 h) (b := x₁)
+    ⟨hya, mem_preimage.2 (by rw [hs, hy]; exact mem_singleton _)⟩
+  have hb : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet x₁) (φ y)) = ⊥ := by
+    rw [hs, hy, span_mtangentConeAt_singleton]
+  rw [hb, sup_bot_eq] at ht
+  -- The image of the tangent space of the unstable manifold lies in the range of the derivative.
+  exact LinearMap.range_eq_top.1 (eq_top_iff.2 (ht.ge.trans LinearMap.map_le_range))
+
 variable (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
   (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
   (hdim : Module.finrank ℝ E = Module.finrank ℝ E')
@@ -418,6 +481,160 @@ theorem IsMorseSmalePair.natCard_morseContinuationSpace_id_eq_one {f₁ : M → 
   have h' : IsMorseSmaleMap hX₀ hX₁ (ContinuousMap.id M) := isMorseSmaleMap_id_iff.2 h
   rw [h'.natCard_morseContinuationSpace_eq_natCard_preimage_singleton h₀ h₁ hf₀ rfl hx₀ hind₁,
     ContinuousMap.coe_id, preimage_id, Nat.card_unique]
+
+/-! ### Along a homotopy -/
+
+section Homotopy
+
+variable {Φ : C(I × M, M')} {Ψ : ℝ → M → M'}
+
+namespace IsParametrizedMorseSmaleMap
+
+variable (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ) (hΨΦ : ∀ (t : I) (y : M), Ψ t y = Φ (t, y))
+  (h0 : IsMorseSmaleMap hX₀ hX₁ (Ψ 0)) (h1 : IsMorseSmaleMap hX₀ hX₁ (Ψ 1))
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+
+include h hΨΦ h0 h1 h₀ h₁ hf₀
+
+/-- **The indices along a parametrized configuration.** Let `Ψ` be a Morse–Smale homotopy whose
+ends `Ψ 0` and `Ψ 1` are Morse–Smale maps, agreeing on `[0, 1] × M` with `Φ`. The end `y` of a
+configuration `(λ, u, v)` from `p` to `r` along `Φ` lies in `W^u_{X₀}(a)`, and `Φ λ` sends it into
+`W^s_{X₁}(b)`, for critical points `a` of `f₀` and `b` of `f₁` with `ind r ≤ ind b`,
+`ind b ≤ ind a + 1` and `ind a ≤ ind p`. At the ends `λ = 0` and `λ = 1` moreover
+`ind b ≤ ind a`. The first inequality is strict if the half-trajectory of `X₁` breaks, and the last
+one if the half-trajectory of `X₀` breaks. -/
+theorem exists_mem_unstableSet_and_mem_stableSet
+    (w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) :
+    ∃ a ∈ criticalPoints 𝓘(ℝ, E) f₀, ∃ b ∈ criticalPoints 𝓘(ℝ, E') f₁,
+      (w.val.2.1.val.1 : M) ∈ hX₀.flow.unstableSet a ∧
+      Φ (w.val.1, w.val.2.1.val.1) ∈ hX₁.flow.stableSet b ∧
+      manifoldMorseIndex 𝓘(ℝ, E') f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ b ∧
+      manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
+      (w.val.1 = 0 ∨ w.val.1 = 1 →
+        manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a) ∧
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ a ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ p ∧
+      ((w.val.2.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∉
+          hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) →
+        manifoldMorseIndex 𝓘(ℝ, E) f₀ a < manifoldMorseIndex 𝓘(ℝ, E) f₀ p) ∧
+      ((w.val.2.2.val : M' × ((-c₁) ⁻¹' Iio ((-f₁) r) → M')) ∉
+          (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁)) →
+        manifoldMorseIndex 𝓘(ℝ, E') f₁ r < manifoldMorseIndex 𝓘(ℝ, E') f₁ b) := by
+  obtain ⟨a, ha, hya, hap, hap'⟩ := h₀.exists_mem_unstableSet_of_mem_morseBrokenUnstableRecords hf₀
+    (fun i ↦ i.property) (mem_morseLatourCell.1 w.val.2.1.property)
+  obtain ⟨b, hb, hyb, hbr, hbr'⟩ :=
+    (h₁.neg hf₁).exists_mem_unstableSet_of_mem_morseBrokenUnstableRecords hf₁.neg
+      (fun i ↦ i.property) (mem_morseLatourCell.1 w.val.2.2.property)
+  rw [criticalPoints_neg] at hb
+  -- The half-trajectory of `-X₁` starts at the image under `Φ λ` of the end of the one of `X₀`.
+  have hyb' : Φ (w.val.1, w.val.2.1.val.1) ∈ hX₁.flow.stableSet b := by
+    rw [hX₁.stableSet_eq_unstableSet_neg hf₁, mem_morseParametrizedSpace.1 w.property]
+    exact hyb
+  have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
+    (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
+  -- On the ends the maps `Ψ 0` and `Ψ 1` are Morse–Smale.
+  have hedge : w.val.1 = 0 ∨ w.val.1 = 1 →
+      manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a := by
+    rintro (he | he)
+    · refine h0.manifoldMorseIndex_le hf₀ ⟨_, hya, ?_⟩
+      rw [mem_preimage, ← Icc.coe_zero, hΨΦ, ← he]
+      exact hyb'
+    · refine h1.manifoldMorseIndex_le hf₀ ⟨_, hya, ?_⟩
+      rw [mem_preimage, ← Icc.coe_one, hΨΦ, ← he]
+      exact hyb'
+  -- In between, the homotopy raises the index by at most one.
+  have hba : manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 := by
+    by_cases he : w.val.1 = 0 ∨ w.val.1 = 1
+    · exact (hedge he).trans (Nat.le_succ _)
+    · refine h.manifoldMorseIndex_le_add_one hf₀
+        ⟨((w.val.1 : ℝ), w.val.2.1.val.1), ⟨?_, hya⟩, by simpa [hΨΦ] using hyb'⟩
+      simpa [unitInterval.pos_iff_ne_zero, unitInterval.lt_one_iff_ne_one, not_or] using he
+  exact ⟨a, ha, b, hb, hya, hyb', by omega, hba, hedge, hap, hap',
+    fun hv ↦ by have := hbr' hv; omega⟩
+
+/-- **The parametrized spaces of dimension below zero are empty.** For a Morse–Smale homotopy
+whose ends are Morse–Smale maps, and Morse–Smale pseudo-gradients adapted to Morse functions, if
+`ind p + 1 < ind r` there is no configuration from `p` to `r` along `Φ`. -/
+theorem isEmpty_morseParametrizedSpace
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 < manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
+    IsEmpty (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) := by
+  refine ⟨fun w ↦ ?_⟩
+  obtain ⟨a, -, b, -, -, -, hrb, hba, -, hap, -⟩ :=
+    h.exists_mem_unstableSet_and_mem_stableSet hΨΦ h0 h1 h₀ h₁ hf₀ w
+  omega
+
+/-- **The rigid parametrized spaces have empty boundary.** For a Morse–Smale homotopy whose ends
+are Morse–Smale maps, and Morse–Smale pseudo-gradients adapted to Morse functions, if
+`ind p + 1 ≤ ind r` no configuration from `p` to `r` along `Φ` lies at an end of the homotopy or is
+broken: an end would need `ind r ≤ ind p`, and a break would lower the index at the source or raise
+it at the target. -/
+theorem morseParametrizedSpaceBoundary_eq_empty
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
+    hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p r = ∅ := by
+  refine eq_empty_of_forall_notMem fun w hw ↦ ?_
+  obtain ⟨a, -, b, -, -, -, hrb, hba, hedge, hap, hu, hv⟩ :=
+    h.exists_mem_unstableSet_and_mem_stableSet hΨΦ h0 h1 h₀ h₁ hf₀ w
+  rcases mem_morseParametrizedSpaceBoundary.1 hw with he | he | hu' | hv'
+  · have := hedge (Or.inl he)
+    omega
+  · have := hedge (Or.inr he)
+    omega
+  · have := hu (mem_morseLatourCellBoundary.1 hu')
+    omega
+  · have := hv (mem_morseLatourCellBoundary.1 hv')
+    omega
+
+/-- **The rigid parametrized spaces are discrete.** For a Morse–Smale homotopy `Ψ` of class `C¹`
+whose ends are Morse–Smale maps, and Morse–Smale pseudo-gradients adapted to Morse functions, if
+`ind p + 1 ≤ ind r` the parametrized space from `p` to `r` along `Φ` is discrete: it has no
+boundary, and its interior is a manifold of dimension `0`. -/
+theorem discreteTopology_morseParametrizedSpace
+    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ))
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
+    DiscreteTopology (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) := by
+  obtain ⟨C⟩ := h.nonempty_chartedSpace_compl_morseParametrizedSpaceBoundary hΨΦ hf₀ hΨ hf₁ c₀ c₁
+    (p := ↑p) (r := ↑r) (d := 0) fun _ ↦ by omega
+  have hd := ChartedSpace.discreteTopology (EuclideanSpace ℝ (Fin 0))
+    ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p r)ᶜ
+  rw [h.morseParametrizedSpaceBoundary_eq_empty hΨΦ h0 h1 h₀ h₁ hf₀ hind, compl_empty] at hd
+  exact (Homeomorph.Set.univ _).discreteTopology
+
+omit hΨΦ in
+/-- **There are finitely many rigid parametrized trajectories along a Morse–Smale homotopy.** For
+a Morse–Smale homotopy `Ψ` of class `C¹` whose ends are Morse–Smale maps, and Morse–Smale
+pseudo-gradients adapted to Morse functions, the pairs `(λ, y)` with `0 < λ < 1`,
+`y ∈ W^u_{X₀}(p)` and `Ψ λ y ∈ W^s_{X₁}(r)` are finitely many when `ind p + 1 ≤ ind r`. -/
+theorem finite_Ioo_prod_unstableSet_inter_preimage_stableSet (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
+    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ))
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
+    (Ioo 0 1 ×ˢ hX₀.flow.unstableSet p ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet r).Finite := by
+  -- These pairs lie in the parametrized intersection of the family of pairs `Ψ`, which is finite.
+  have hd (z : ℝ × M) : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z :=
+    hΨ.mdifferentiableAt one_ne_zero
+  exact ((h.isParametrizedMorseSmalePair h0 h1 fun z _ ↦ hd z).finite_parametrizedPairSlice h₀ h₁
+    hf₀ hf₁ hΨ.continuous (fun z _ ↦ hd z) hind).subset
+    fun _ hz ↦ mem_parametrizedPairSlice.2 ⟨Ioo_subset_Icc_self hz.1.1, hz.1.2, hz.2⟩
+
+/-- **The rigid parametrized spaces are finite.** For a Morse–Smale homotopy `Ψ` of class `C¹`
+whose ends are Morse–Smale maps, and Morse–Smale pseudo-gradients adapted to Morse functions, if
+`ind p + 1 ≤ ind r` the parametrized space from `p` to `r` along `Φ`, on any levels, is finite: it
+has no boundary, so it is a copy of the finite set of pairs `(λ, y)` with `0 < λ < 1`,
+`y ∈ W^u_{X₀}(p)` and `Ψ λ y ∈ W^s_{X₁}(r)`. -/
+theorem finite_morseParametrizedSpace
+    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ))
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
+    Finite (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) := by
+  obtain ⟨Θ, -⟩ := exists_homeomorph_compl_morseParametrizedSpaceBoundary_uncurry (hX₀ := hX₀)
+    (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hΨΦ p r
+  have := (h.finite_Ioo_prod_unstableSet_inter_preimage_stableSet h0 h1 h₀ h₁ hf₀ hf₁ hΨ
+    hind).to_subtype
+  have hfin := Set.finite_coe_iff.1 (Finite.of_equiv _ Θ.symm.toEquiv)
+  rw [h.morseParametrizedSpaceBoundary_eq_empty hΨΦ h0 h1 h₀ h₁ hf₀ hind, compl_empty] at hfin
+  exact Set.finite_univ_iff.1 hfin
+
+end IsParametrizedMorseSmaleMap
+
+end Homotopy
 
 end IsAdaptedPseudoGradient
 

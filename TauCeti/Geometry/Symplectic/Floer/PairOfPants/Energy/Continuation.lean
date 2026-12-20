@@ -206,7 +206,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer
 
 variable {E F M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace F]
-  {I : ModelWithCorners ℝ E F} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E F} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I (⊤ : ℕ∞) M]
   {G H : Puncture → ℝ → M → ℝ} {L : Puncture → ℝ}
 
 /-- **The curvature vanishes beyond the necks, for a manifold target.** At a point of `S` where the
@@ -550,7 +550,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer
 
 variable {E F M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace F]
-  {I : ModelWithCorners ℝ E F} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E F} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I (⊤ : ℕ∞) M]
   {G H : Puncture → ℝ → M → ℝ} {L : Puncture → ℝ}
 
 variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}

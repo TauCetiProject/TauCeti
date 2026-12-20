@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
@@ -103,6 +104,8 @@ so `f` only enters through its values `f (λ i)` at the eigenvalues.
   operators.
 * `HilbertBasis.map_mem_graph_diagonalPMap`, `HilbertBasis.map_neg_mem_graph_diagonalPMap`: bounded
   operators intertwining two diagonal operators, and anticommuting with one.
+* `HilbertBasis.projection_mem_graph_diagonalPMap`: the coordinate projections `b.projection s`
+  commute with every diagonal operator in the same basis.
 * `HilbertBasis.inner_eq_inner_of_mem_graph_diagonalPMap`: `⟪A u, B v⟫ = ⟪B u, A v⟫` for two
   diagonal operators `A` and `B` with real coefficients.
 * `LinearPMap.IsFormalAdjoint.le_diagonalPMap`, `LinearPMap.IsClosed.diagonalPMap_le` and
@@ -157,7 +160,8 @@ def diagonalPMap : E →ₗ.[𝕜] E where
         rw [← _root_.map_add]
         congr 1
         ext i
-        simp only [lp.coeFn_add, Pi.add_apply, Submodule.coe_add, inner_add_right, mul_add]
+        simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk, Submodule.coe_add, inner_add_right,
+          mul_add]
       map_smul' a x := by
         rw [RingHom.id_apply, ← _root_.map_smul]
         congr 1
@@ -193,6 +197,7 @@ theorem mem_diagonalPMap_domain_of_hasFiniteSupport {x : E}
 theorem repr_diagonalPMap_apply (x : (b.diagonalPMap c).domain) (i : ι) :
     b.repr (b.diagonalPMap c x) i = c i * ⟪b i, (x : E)⟫_𝕜 := by
   rw [diagonalPMap_apply_eq_repr_symm, LinearIsometryEquiv.apply_symm_apply]
+  rfl
 
 /-- Pairing `b.diagonalPMap c x` with the basis vector `b i` gives `c i * ⟪b i, x⟫`. -/
 @[simp]
@@ -386,6 +391,22 @@ theorem map_mem_graph_diagonalPMap (K : E →L[𝕜] E)
   · simp [h]
   · rw [hK i j h]
     ring
+
+variable {c} in
+/-- **Coordinate projections commute with diagonal operators.** For every set `s` of indices, the
+coordinate projection `b.projection s` maps the graph of `b.diagonalPMap c` into itself: it maps
+the domain into the domain, and `b.diagonalPMap c (b.projection s x) = b.projection s
+(b.diagonalPMap c x)`. -/
+theorem projection_mem_graph_diagonalPMap (s : Set ι) {x y : E}
+    (hxy : (x, y) ∈ (b.diagonalPMap c).graph) :
+    (b.projection s x, b.projection s y) ∈ (b.diagonalPMap c).graph := by
+  classical
+  refine b.map_mem_graph_diagonalPMap (b.projection s) (fun i j h ↦ ?_) hxy
+  rw [projection_apply_self, Set.indicator_apply] at h
+  split_ifs at h
+  · obtain rfl : i = j := by_contra fun hij ↦ h (b.orthonormal.inner_eq_zero hij)
+    rfl
+  · simp at h
 
 variable {c} in
 /-- **Bounded operators anticommuting with a diagonal operator.** If a bounded operator `K` only

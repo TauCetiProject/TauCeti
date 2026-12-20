@@ -81,14 +81,14 @@ theorem lieStructureConst_self (i l : ι) : e.lieStructureConst i i l = 0 := by
 /-- **Antisymmetry** of the structure constants, the coordinate form of `lie_skew`. -/
 theorem lieStructureConst_skew (i j l : ι) :
     -e.lieStructureConst j i l = e.lieStructureConst i j l := by
-  simp only [lieStructureConst_def, ← Finsupp.neg_apply, ← map_neg, lie_skew]
+  simp only [lieStructureConst_def, ← neg_apply, ← map_neg, lie_skew]
 
 /-- The coordinates of the bracket of a basis vector with an arbitrary element. -/
 theorem repr_self_lie [Fintype ι] (i : ι) (y : L) (l : ι) :
     e.repr ⁅e i, y⁆ l = ∑ m, e.repr y m * e.lieStructureConst i m l := by
   conv_lhs => rw [← e.sum_repr y, lie_sum]
-  simp only [lie_smul, map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
-    Finsupp.smul_apply, smul_eq_mul, lieStructureConst_def]
+  simp only [lie_smul, map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply,
+    smul_apply, smul_eq_mul, lieStructureConst_def]
 
 /-- **The bracket in coordinates**: the coordinates of `⁅x, y⁆` are the bilinear expressions
 `∑ i, ∑ j, xᵢ yⱼ c i j l` in the coordinates of `x` and `y`. -/
@@ -104,9 +104,9 @@ theorem lieStructureConst_jacobi [Fintype ι] (i j k l : ι) :
       e.lieStructureConst k i m * e.lieStructureConst j m l +
       e.lieStructureConst i j m * e.lieStructureConst k m l) = 0 := by
   have h := congr($(e.repr.congr_arg (lie_jacobi (e i) (e j) (e k))) l)
-  rw [map_add, map_add, Finsupp.add_apply, Finsupp.add_apply, repr_self_lie e i ⁅e j, e k⁆,
+  rw [map_add, map_add, add_apply, add_apply, repr_self_lie e i ⁅e j, e k⁆,
     repr_self_lie e j ⁅e k, e i⁆, repr_self_lie e k ⁅e i, e j⁆] at h
-  simpa only [← lieStructureConst_def, map_zero, Finsupp.zero_apply, sum_add_distrib] using h
+  simpa only [← lieStructureConst_def, map_zero, zero_apply, sum_add_distrib] using h
 
 /-! ### Denominators and sizes of brackets in coordinates -/
 
@@ -202,7 +202,7 @@ theorem exists_mul_repr_rightNormedBracket_self_eq_intCast
   classical
   induction w generalizing l with
   | nil =>
-    refine ⟨if i = l then 1 else 0, ?_, ?_⟩
+    refine ⟨if l = i then 1 else 0, ?_, ?_⟩
     · simp [repr_self, Finsupp.single_apply, apply_ite (Int.cast : ℤ → R)]
     · split_ifs <;> simp
   | cons j w ih =>

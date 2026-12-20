@@ -187,7 +187,9 @@ theorem tsum_ofReal_vacuumCoeffNorm_cosetRep_le_inv {c₀ : 𝔸ᶠ[E]}
       finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) ∈ integralAdelicUnitaryGroup E ι :=
     (cosetRep_mem_integralAdelicUnitaryGroup_iff _).2 rfl
   have h_walk := ENNReal.tsum_le_div_of_walk (height := fun q ↦ relIndexLattice (cosetRep q))
-    (c := c) (fun σ ↦ MulAction.injective (ρ σ)) h_descent
+    (c := c)
+    (fun σ ↦ MulAction.injective (β := finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) (ρ σ))
+    h_descent
   rwa [vacuumCoeffNorm_eq_one_of_mem_integralAdelicUnitaryGroup h_one, ENNReal.ofReal_one,
     h_weights, one_div] at h_walk
 

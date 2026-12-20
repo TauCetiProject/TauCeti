@@ -25,6 +25,10 @@ equation such as `Nat.card K = q ^ 2` is rewritten.
 ## Main results
 
 * `TauCeti.pow_natCard`: in a finite group with zero, `a ^ Nat.card G₀ = a`.
+* `TauCeti.pow_left_bijective_of_coprime`: in a group with zero, `x ↦ x ^ n` is bijective when
+  `n ≠ 0` and `(Nat.card G₀ - 1).Coprime n`.
+* `TauCeti.pow_three_bijective_of_card_mod_three_eq_two`: cubing is bijective when
+  `Nat.card G₀ ≡ 2 (mod 3)`.
 * `Units.orderOf_dvd_card_sub_one`: the order of a unit of a finite group with zero
   divides `Fintype.card G₀ - 1`.
 * `Units.one_le_card_sub_one_div_orderOf`: in a finite group with zero, the quotient
@@ -47,6 +51,40 @@ theorem pow_natCard {G₀ : Type*} [GroupWithZero G₀] [Finite G₀] (a : G₀)
   have h := congrArg Units.val (pow_card_eq_one' (x := Units.mk0 a ha))
   rw [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one] at h
   rw [Nat.card_eq_card_units_add_one, pow_succ, h, one_mul]
+
+/-- In a group with zero `G₀`, for instance a finite field, `x ↦ x ^ n` is bijective when
+`n ≠ 0` is coprime to `Nat.card G₀ - 1`, the order of the unit group if `G₀` is finite. If `G₀`
+is infinite, then `Nat.card G₀ = 0` and the coprimality forces `n = 1`. -/
+theorem pow_left_bijective_of_coprime {G₀ : Type*} [GroupWithZero G₀] {n : ℕ} (hn0 : n ≠ 0)
+    (hn : (Nat.card G₀ - 1).Coprime n) : Function.Bijective (fun x : G₀ ↦ x ^ n) := by
+  rcases finite_or_infinite G₀ with hfin | hinf
+  swap
+  · rw [Nat.card_eq_zero_of_infinite, Nat.zero_sub, Nat.coprime_zero_left] at hn
+    subst hn
+    simp only [pow_one]
+    exact Function.bijective_id
+  have hu : (Nat.card G₀ˣ).Coprime n := by rwa [Nat.card_units]
+  refine Finite.injective_iff_bijective.mp fun x y h ↦ ?_
+  by_cases hx : x = 0
+  · subst hx
+    rw [zero_pow hn0] at h
+    exact ((pow_eq_zero_iff hn0).mp h.symm).symm
+  by_cases hy : y = 0
+  · subst hy
+    rw [zero_pow hn0] at h
+    exact (pow_eq_zero_iff hn0).mp h
+  have huv : Units.mk0 x hx = Units.mk0 y hy :=
+    hu.pow_left_bijective.injective (Units.ext (by simpa only [Units.val_pow_eq_pow_val,
+      Units.val_mk0] using h))
+  simpa only [Units.val_mk0] using congrArg Units.val huv
+
+/-- In a group with zero `G₀` with `Nat.card G₀ ≡ 2 (mod 3)`, for instance a finite field,
+cubing is a bijection. -/
+theorem pow_three_bijective_of_card_mod_three_eq_two {G₀ : Type*} [GroupWithZero G₀]
+    (hq : Nat.card G₀ % 3 = 2) : Function.Bijective (fun x : G₀ ↦ x ^ 3) := by
+  refine pow_left_bijective_of_coprime three_ne_zero ?_
+  rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Nat.prime_three]
+  omega
 
 end TauCeti
 

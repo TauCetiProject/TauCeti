@@ -15,10 +15,11 @@ import TauCeti.Topology.Order.LeftRightLim
 A step function taking its right-hand value at its jump time is càdlàg
 (`TauCeti.isCadlag_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
 càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with a continuous strictly
-increasing map (`IsCadlag.comp_strictMono`). Every monotone right-continuous function into a
-conditionally complete linear order with the order topology is càdlàg (`Monotone.isCadlag`),
-right-continuity at a bottom element of a partial order is full continuity there
-(`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
+increasing map (`IsCadlag.comp_strictMono`). Precomposition with a right-continuous monotone map
+also preserves right continuity (`IsRightContinuous.comp_monotone`). Every monotone right-continuous
+function into a conditionally complete linear order with the order topology is càdlàg
+(`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full continuity
+there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
 monotone path is right-continuous and exceeds some strictly earlier value by at most one, its left
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
@@ -112,6 +113,16 @@ theorem IsRightContinuous.eventually_eq {X Y : Type*} [TopologicalSpace X] [Preo
     [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y} (hf : IsRightContinuous f) (a : X) :
     ∀ᶠ x in 𝓝[>] a, f x = f a :=
   TauCeti.isRightContinuous_iff_eventually_eq.1 hf a
+
+/-- Precomposing a right-continuous function with a right-continuous monotone time change preserves
+right continuity. -/
+theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [TopologicalSpace α]
+    [PartialOrder β] [TopologicalSpace β] [TopologicalSpace Y]
+    {f : β → Y} {g : α → β} (hf : IsRightContinuous f) (hg : Monotone g)
+    (hgc : IsRightContinuous g) : IsRightContinuous (f ∘ g) := by
+  intro a
+  exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
+    (fun _ h ↦ hg h.le)
 
 namespace IsCadlag
 

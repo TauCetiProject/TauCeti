@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.K3Surface.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.Stabilizer
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.BaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
@@ -36,6 +37,16 @@ automorphism `g'` of a base change `X'` along a faithfully flat ring map `R → 
 identifies the global two-forms on `X'` with the scalar extension of those on `X`, compatibly with
 pullback.
 
+For a line-bundle class `a` on `X`, the **symplectic polarized automorphisms**
+`symplecticAutStabilizer R X a` are the symplectic automorphisms whose pullback fixes `a`: the
+intersection of the stabilizer `(X ↘ Spec R).autStabilizer a` with `symplecticAut R X`. For an
+ample class `[L]` on a K3 surface this is the group `SymplecticAut(X, [L])`, the subgroup of the
+polarized automorphism group `Aut(X, [L])` preserving a volume form. Conjugation by an isomorphism
+of schemes over `Spec R` carries symplectic automorphisms to symplectic automorphisms
+(`map_symplecticAut_autMulEquivOfIso`), so an isomorphism of polarized schemes induces an
+isomorphism of their symplectic polarized automorphism groups
+(`symplecticAutStabilizerEquivOfIso`).
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.symplecticAut R X`: the subgroup of automorphisms of `X` over
@@ -49,11 +60,20 @@ pullback.
 * `TauCeti.AlgebraicGeometry.mem_symplecticAut_iff_of_isPullback`: an automorphism lying over
   another along a faithfully flat base change is symplectic exactly when the other is;
 * `TauCeti.AlgebraicGeometry.IsK3.mapAut_pullback_mem_symplecticAut_iff`: on a K3 surface,
-  symplecticity is invariant under extension of the base field.
+  symplecticity is invariant under extension of the base field;
+* `TauCeti.AlgebraicGeometry.map_symplecticAut_autMulEquivOfIso`: conjugation by an isomorphism
+  over `Spec R` preserves symplecticity;
+* `TauCeti.AlgebraicGeometry.symplecticAutStabilizer R X a`: the symplectic automorphisms whose
+  pullback fixes the line-bundle class `a`, with `mem_symplecticAutStabilizer_iff` and, on a K3
+  surface, `IsK3.mem_symplecticAutStabilizer_iff_of_ne_zero`;
+* `TauCeti.AlgebraicGeometry.symplecticAutStabilizerEquivOfIso`: an isomorphism of polarized
+  schemes over `Spec R` induces an isomorphism of symplectic polarized automorphism groups.
 
 ## References
 
 * D. Huybrechts, *Lectures on K3 Surfaces*, Chapter 15, Definition 1.1 and Remark 1.3.
+* S. Rizov, *Moduli stacks of polarized K3 surfaces in mixed characteristic*, §3.3, the
+  definition following Remark 3.3.2.
 -/
 
 public section
@@ -107,7 +127,117 @@ theorem mem_symplecticAut_iff_of_isPullback {S : Type u} [CommRing S] [Algebra R
     a' ∈ symplecticAut S X' ↔ a ∈ symplecticAut R X :=
   mem_ker_differentialFormsRepresentation_iff_of_isPullback H w
 
+/-- Conjugation by an isomorphism `e : X ≅ X'` of schemes over `Spec R` carries the symplectic
+automorphisms of `X` onto those of `X'`. -/
+theorem map_symplecticAut_autMulEquivOfIso {X' : Scheme.{u}} [X'.Over (Spec (.of R))]
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (X' ↘ Spec (.of R))) :
+    (symplecticAut R X).map (Aut.autMulEquivOfIso e).toMonoidHom = symplecticAut R X' :=
+  map_ker_differentialFormsRepresentation_autMulEquivOfIso R 2 e
+
 end Ring
+
+section Polarized
+
+variable (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
+
+/-- The **symplectic polarized automorphisms** of a scheme `X` over `Spec R` with a line-bundle
+class `a`: the symplectic automorphisms of `X` over `Spec R` whose pullback fixes `a`, that is, the
+intersection of the stabilizer `(X ↘ Spec R).autStabilizer a` with `symplecticAut R X`. Membership
+records that `g^* a = a`, with no chosen isomorphism of line bundles. For an ample class `[L]` on a
+K3 surface this is the group `SymplecticAut(X, [L])`. -/
+noncomputable def symplecticAutStabilizer (a : LineBundleClass X) :
+    Subgroup (Aut (Over.mk (X ↘ Spec (.of R)))) :=
+  (X ↘ Spec (.of R)).autStabilizer a ⊓ symplecticAut R X
+
+variable {R X}
+
+/-- The symplectic polarized automorphisms are the intersection of the stabilizer of the class with
+the symplectic automorphisms. -/
+lemma symplecticAutStabilizer_def (a : LineBundleClass X) :
+    symplecticAutStabilizer R X a = (X ↘ Spec (.of R)).autStabilizer a ⊓ symplecticAut R X :=
+  (rfl)
+
+/-- An automorphism is a symplectic polarized automorphism exactly when it stabilizes the class and
+is symplectic. -/
+@[simp]
+lemma mem_symplecticAutStabilizer_iff {a : LineBundleClass X}
+    {g : Aut (Over.mk (X ↘ Spec (.of R)))} :
+    g ∈ symplecticAutStabilizer R X a ↔
+      g ∈ (X ↘ Spec (.of R)).autStabilizer a ∧ g ∈ symplecticAut R X :=
+  Subgroup.mem_inf
+
+/-- A symplectic polarized automorphism stabilizes the class. -/
+lemma symplecticAutStabilizer_le_autStabilizer (a : LineBundleClass X) :
+    symplecticAutStabilizer R X a ≤ (X ↘ Spec (.of R)).autStabilizer a :=
+  inf_le_left
+
+/-- A symplectic polarized automorphism is symplectic. -/
+lemma symplecticAutStabilizer_le_symplecticAut (a : LineBundleClass X) :
+    symplecticAutStabilizer R X a ≤ symplecticAut R X :=
+  inf_le_right
+
+/-- Every symplectic automorphism fixes the trivial class. -/
+@[simp]
+lemma symplecticAutStabilizer_one : symplecticAutStabilizer R X 1 = symplecticAut R X := by
+  rw [symplecticAutStabilizer_def, Scheme.Hom.autStabilizer_one, top_inf_eq]
+
+/-- A line-bundle class and its inverse have the same symplectic polarized automorphisms. -/
+@[simp]
+lemma symplecticAutStabilizer_inv (a : LineBundleClass X) :
+    symplecticAutStabilizer R X a⁻¹ = symplecticAutStabilizer R X a := by
+  rw [symplecticAutStabilizer_def, symplecticAutStabilizer_def, Scheme.Hom.autStabilizer_inv]
+
+/-- In a torsion-free Picard group, a line-bundle class and its nonzero integer powers have the
+same symplectic polarized automorphisms. -/
+lemma symplecticAutStabilizer_zpow [IsMulTorsionFree (LineBundleClass X)] (a : LineBundleClass X)
+    {n : ℤ} (hn : n ≠ 0) :
+    symplecticAutStabilizer R X (a ^ n) = symplecticAutStabilizer R X a := by
+  rw [symplecticAutStabilizer_def, symplecticAutStabilizer_def,
+    Scheme.Hom.autStabilizer_zpow _ a hn]
+
+/-- In a torsion-free Picard group, a line-bundle class and its nonzero natural powers have the
+same symplectic polarized automorphisms: an ample class and its positive multiples define the same
+group. -/
+lemma symplecticAutStabilizer_pow [IsMulTorsionFree (LineBundleClass X)] (a : LineBundleClass X)
+    {n : ℕ} (hn : n ≠ 0) :
+    symplecticAutStabilizer R X (a ^ n) = symplecticAutStabilizer R X a := by
+  rw [symplecticAutStabilizer_def, symplecticAutStabilizer_def,
+    Scheme.Hom.autStabilizer_pow _ a hn]
+
+variable {X' : Scheme.{u}} [X'.Over (Spec (.of R))]
+
+/-- Conjugation by an isomorphism `e : X ≅ X'` of schemes over `Spec R` carries the symplectic
+polarized automorphisms of a class `a` on `X` onto those of every class `a'` on `X'` with
+`e^* a' = a`. -/
+lemma map_symplecticAutStabilizer_autMulEquivOfIso
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (X' ↘ Spec (.of R))) {a : LineBundleClass X}
+    {a' : LineBundleClass X'} (ha : LineBundleClass.pullback e.hom.left a' = a) :
+    (symplecticAutStabilizer R X a).map (Aut.autMulEquivOfIso e).toMonoidHom =
+      symplecticAutStabilizer R X' a' := by
+  rw [symplecticAutStabilizer_def, symplecticAutStabilizer_def,
+    Subgroup.map_inf_eq _ _ _ (Aut.autMulEquivOfIso e).injective,
+    Scheme.Hom.map_autStabilizer_autMulEquivOfIso _ e ha, map_symplecticAut_autMulEquivOfIso]
+
+/-- An isomorphism `e` of schemes over `Spec R` with `e^* a' = a` induces, by conjugation, an
+isomorphism between the symplectic polarized automorphism groups of `a` and of `a'`. -/
+noncomputable def symplecticAutStabilizerEquivOfIso
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (X' ↘ Spec (.of R))) {a : LineBundleClass X}
+    {a' : LineBundleClass X'} (ha : LineBundleClass.pullback e.hom.left a' = a) :
+    symplecticAutStabilizer R X a ≃* symplecticAutStabilizer R X' a' :=
+  ((Aut.autMulEquivOfIso e).subgroupMap _).trans
+    (MulEquiv.subgroupCongr (map_symplecticAutStabilizer_autMulEquivOfIso e ha))
+
+/-- The isomorphism `symplecticAutStabilizerEquivOfIso e ha` is conjugation by `e`. -/
+@[simp]
+lemma coe_symplecticAutStabilizerEquivOfIso_apply
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (X' ↘ Spec (.of R))) {a : LineBundleClass X}
+    {a' : LineBundleClass X'} (ha : LineBundleClass.pullback e.hom.left a' = a)
+    (g : symplecticAutStabilizer R X a) :
+    (symplecticAutStabilizerEquivOfIso e ha g : Aut (Over.mk (X' ↘ Spec (.of R)))) =
+      Aut.autMulEquivOfIso e g :=
+  (rfl)
+
+end Polarized
 
 namespace IsK3
 
@@ -159,6 +289,17 @@ theorem mapAut_pullback_mem_symplecticAut_iff (hX : IsK3 k (X ↘ Spec (.of k)))
   have := isInvertible_differentialForms k (X := X) 2
   refine mem_symplecticAut_iff_of_isPullback (IsPullback.of_hasPullback _ _) ?_
   simp
+
+/-- On a K3 surface, an automorphism is a symplectic polarized automorphism of a line-bundle class
+`a` if and only if its pullback fixes `a` and a single nonzero global two-form. -/
+theorem mem_symplecticAutStabilizer_iff_of_ne_zero (hX : IsK3 k (X ↘ Spec (.of k)))
+    {a : LineBundleClass X} {g : Aut (Over.mk (X ↘ Spec (.of k)))}
+    {σ : Γ(differentialForms k (X ↘ Spec (.of k)) 2, ⊤)} (hσ : σ ≠ 0) :
+    g ∈ symplecticAutStabilizer k X a ↔
+      LineBundleClass.pullback g.asIso.hom.left a = a ∧
+        differentialFormsPullback k (X := X) (Y := X) g.asIso.hom.left 2 σ = σ := by
+  rw [mem_symplecticAutStabilizer_iff, Scheme.Hom.mem_autStabilizer_iff,
+    hX.mem_symplecticAut_iff_of_ne_zero hσ]
 
 end IsK3
 

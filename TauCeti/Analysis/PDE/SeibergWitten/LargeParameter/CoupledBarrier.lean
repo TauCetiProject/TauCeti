@@ -219,8 +219,8 @@ theorem laplacian_hermitianForm_sub_smul_kahlerForm_apply_self_le
   -- which enters multiplied by `r`.
   have hB := laplacian_hermitianForm_apply_self_eq_of_flatDirac_eq_zero hQ hkl hρ hkl' hb hΨ hD
     hF v
-  have hG := im_inner_covariantDeriv_sqrt_smul_add_le_of_flatDirac_eq_zero hQ hkl he h₀ h₂₃ h₂ hρ
-    hu₀ hu₀₁ hr (hα.differentiableAt (by norm_num)) (hβ.differentiableAt (by norm_num)) hβP
+  have hG := im_inner_covariantDeriv_sqrt_smul_add_le_of_flatDirac_eq_zero hQ hρ hu₀ hu₀₁ hJ e
+    hr (hα.differentiableAt (by norm_num)) (hβ.differentiableAt (by norm_num)) hβP
     hD.self_of_nhds v
   have hβ₂ := mul_laplacian_norm_sq_eq_of_flatDirac_eq_zero hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hr
     (hb.differentiableAt (by norm_num)) hα hβ hβP hD hF.self_of_nhds

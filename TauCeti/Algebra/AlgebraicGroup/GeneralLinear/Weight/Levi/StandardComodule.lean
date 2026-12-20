@@ -158,7 +158,7 @@ private theorem exists_weightLevi_coefficientFunctional (i j : Fin N) (hij : w i
     simp only [LinearMap.comp_apply, LinearMap.id_apply, incl, AlgHom.toLinearMap_apply] at hrX
     rw [hrX]
     simp [MvPolynomial.lcoeff_apply, MvPolynomial.coeff_X, Finsupp.single_left_inj,
-      ij, Subtype.ext_iff, Prod.ext_iff]
+      ij, Subtype.ext_iff, Prod.ext_iff, eq_comm]
   · rw [weightLeviLocalizedGenericMatrix_apply_of_ne k w hab, map_zero, map_zero]
     split_ifs with h
     · exact (hab (h.1 ▸ h.2 ▸ hij)).elim

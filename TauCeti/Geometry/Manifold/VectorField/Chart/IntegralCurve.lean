@@ -37,7 +37,7 @@ stable and unstable manifolds at a zero, to the corresponding statements in the 
   chart of a closed ball around `c` inside the chart target are exactly the solutions of the
   coordinate equation staying in the centred ball.
 * `TauCeti.tendsto_of_isMIntegralCurveOn_mapsTo`: if the confined solutions of the coordinate
-  equation tend to `0`, the confined integral curves tend to `x`.
+  equation around `c` tend to `0`, the confined integral curves tend to `φ.symm c`.
 -/
 
 public section
@@ -146,28 +146,35 @@ theorem exists_isMIntegralCurveOn_mapsTo_iff
     exact IsIntegralCurveOn.isMIntegralCurveOn_extChartAt_symm_comp
       (fun t ht ↦ (hy t ht).const_add c) (hball.mono_right hr)
 
-/-- If the solutions of the coordinate equation in displacement coordinates around `φ x` that stay
-in `closedBall 0 r` tend to `0` along a filter, then the integral curves of `V` staying in the
-image under the inverse chart of `closedBall (φ x) r`, a ball inside the chart target, tend to `x`
-along it. -/
+/-- If the solutions of the coordinate equation in displacement coordinates around a point `c` of
+the model space that stay in `closedBall 0 r` tend to `0` along a filter, then the integral curves
+of `V` staying in the image under the inverse chart of `closedBall c r`, a ball inside the chart
+target, tend to `φ.symm c` along it. The centre `c` is typically `φ x`, or the chart image of a zero
+of `V` near `x`. -/
 theorem tendsto_of_isMIntegralCurveOn_mapsTo
-    (hr : closedBall (extChartAt I x x) r ⊆ (extChartAt I x).target)
+    (hr : closedBall c r ⊆ (extChartAt I x).target)
     {l : Filter ℝ} (hs : s ∈ l)
     (htend : ∀ y : ℝ → E, IsIntegralCurveOn y
-      (fun _ w ↦ mpullback 𝓘(ℝ, E) I (extChartAt I x).symm V (extChartAt I x x + w)) s →
+      (fun _ w ↦ mpullback 𝓘(ℝ, E) I (extChartAt I x).symm V (c + w)) s →
         MapsTo y s (closedBall 0 r) → Tendsto y l (𝓝 0))
     {γ : ℝ → M} (hγ : IsMIntegralCurveOn γ V s)
-    (hγB : MapsTo γ s ((extChartAt I x).symm '' closedBall (extChartAt I x x) r)) :
-    Tendsto γ l (𝓝 x) := by
+    (hγB : MapsTo γ s ((extChartAt I x).symm '' closedBall c r)) :
+    Tendsto γ l (𝓝 ((extChartAt I x).symm c)) := by
   -- The displacement of the chart image is a confined solution, so it tends to `0`.
   obtain ⟨hsrc, hy, hyr⟩ := isIntegralCurveOn_extChartAt_sub_of_mapsTo hr hγ hγB
   set φ := extChartAt I x
-  have hlim : Tendsto (fun t ↦ φ (γ t)) l (𝓝 (φ x)) := by
-    simpa only [sub_add_cancel, zero_add] using (htend _ hy hyr).add_const (φ x)
-  -- The inverse chart is continuous at `φ x` and recovers `γ` on `s`.
-  have h := (continuousAt_extChartAt_symm x).tendsto.comp hlim
-  rw [extChartAt_to_inv] at h
-  exact h.congr' (mem_of_superset hs fun t ht ↦ φ.left_inv (hsrc ht))
+  have hlim : Tendsto (fun t ↦ φ (γ t)) l (𝓝 c) := by
+    simpa only [sub_add_cancel, zero_add] using (htend _ hy hyr).add_const c
+  by_cases hr0 : 0 ≤ r
+  · -- The inverse chart is continuous at `c` and recovers `γ` on `s`.
+    have h := (continuousAt_extChartAt_symm'' (hr (mem_closedBall_self hr0))).tendsto.comp hlim
+    exact h.congr' (mem_of_superset hs fun t ht ↦ φ.left_inv (hsrc ht))
+  · -- For a negative radius the ball is empty, so no time lies in `s` and `l` is trivial.
+    have hs0 : s = ∅ := eq_empty_of_forall_notMem fun t ht ↦ by
+      obtain ⟨w, hw, -⟩ := hγB ht
+      exact hr0 (nonneg_of_mem_closedBall hw)
+    have hl : l = ⊥ := empty_mem_iff_bot.1 (hs0 ▸ hs)
+    exact hl ▸ tendsto_bot
 
 end Ball
 

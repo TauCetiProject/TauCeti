@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Prod
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.Transitive
+public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Diagonal orbits and stabilizer orbits
@@ -37,9 +41,11 @@ Swapping the coordinates maps diagonal orbits to diagonal orbits
 
 When every orbit of every point stabilizer on `S` is finite (`TauCeti.FiniteStabilizerOrbits`),
 injectivity of the forward map shows that each diagonal orbit of `S × S` meets every row and every
-column in finitely many points. This holds for the action of `G` on `G ⧸ U` for a normal subgroup
-`U` (`TauCeti.FiniteStabilizerOrbits.of_normal`): every point stabilizer is `U`, which acts
-trivially.
+column in finitely many points. On a coset space `G ⧸ K`, this implies that `K ∩ g K g⁻¹` has
+finite index in `K` for every `g : G`
+(`Subgroup.isFiniteRelIndex_conjAct_of_finiteStabilizerOrbits`). It holds for the action of `G` on
+`G ⧸ U` for a normal subgroup `U` (`TauCeti.FiniteStabilizerOrbits.of_normal`): every point
+stabilizer is `U`, which acts trivially.
 -/
 
 public section
@@ -135,6 +141,24 @@ theorem orbitRelQuotientEquivProdQuotient_symm_mk (K : Subgroup G) (x : X) (g : 
   rw [Equiv.symm_apply_eq, orbitRelQuotientEquivProdQuotient_mk]
   exact Quotient.sound' ⟨g, by simp⟩
 
+/-- A pair above `g • x` is in the diagonal orbit if and only if translating the second
+coordinate back by `g⁻¹` gives a point in the stabilizer orbit. -/
+theorem mem_orbit_prod_iff (x : X) (y z : Y) (g : G) :
+    (g • x, z) ∈ MulAction.orbit G (x, y) ↔
+      g⁻¹ • z ∈ MulAction.orbit (MulAction.stabilizer G x) y := by
+  constructor
+  · rintro ⟨b, hb⟩
+    simp only [Prod.smul_mk, Prod.mk.injEq] at hb
+    have hm : g⁻¹ * b ∈ MulAction.stabilizer G x := by
+      rw [MulAction.mem_stabilizer_iff, mul_smul, hb.1, inv_smul_smul]
+    refine ⟨⟨g⁻¹ * b, hm⟩, ?_⟩
+    simp only [Subgroup.mk_smul, mul_smul, hb.2]
+  · rintro ⟨b, hb⟩
+    refine ⟨g * b.val, ?_⟩
+    simp only [Prod.smul_mk, Prod.mk.injEq]
+    have he : b.val • y = g⁻¹ • z := (Subgroup.smul_def b y).symm.trans hb
+    simp only [mul_smul, MulAction.mem_stabilizer_iff.mp b.property, he, smul_inv_smul, and_self]
+
 /-- Swapping the coordinates maps diagonal orbits of `X × Y` to diagonal orbits of `Y × X`. -/
 @[simp]
 theorem swap_mem_orbit_swap_iff {p q : X × Y} :
@@ -225,6 +249,24 @@ instance FiniteStabilizerOrbits.of_normal {G : Type*} [Group G] (U : Subgroup G)
     simpa [QuotientGroup.mk_mul] using mem_stabilizer_iff.1 hg
   induction y using QuotientGroup.induction_on
   simp [QuotientGroup.mk_mul, hg']
+
+open scoped Pointwise in
+/-- When every point stabilizer of `G ⧸ K` has finite orbits, `K ∩ g K g⁻¹` has finite index in `K`
+for every `g : G`. -/
+instance _root_.Subgroup.isFiniteRelIndex_conjAct_of_finiteStabilizerOrbits {G : Type*} [Group G]
+    {K : Subgroup G} [FiniteStabilizerOrbits G (G ⧸ K)] (g : G) :
+    (ConjAct.toConjAct g • K).IsFiniteRelIndex K where
+  relIndex_ne_zero := by
+    have hfin : (orbit K ((g : G) : G ⧸ K)).Finite := by
+      have h := FiniteStabilizerOrbits.finite_orbit (G := G) ((1 : G) : G ⧸ K) (g : G ⧸ K)
+      rwa [MulAction.stabilizer_quotient] at h
+    have hconj : ConjAct.toConjAct g • K = MulAut.conj g • K := by
+      ext x
+      simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
+    rw [← Subgroup.inf_relIndex_right, inf_comm, hconj,
+      ← Subgroup.card_orbit_quotientGroup_mk_eq_relIndex_inf]
+    have : Finite (orbit K ((g : G) : G ⧸ K)) := hfin.to_subtype
+    exact Nat.card_ne_zero.2 ⟨⟨⟨_, mem_orbit_self _⟩⟩, this⟩
 
 /-- **A diagonal action is free when it is free on the first factor** and left-cancellative on
 the second, as every group action is: an element of `G` fixing a pair fixes its first coordinate.

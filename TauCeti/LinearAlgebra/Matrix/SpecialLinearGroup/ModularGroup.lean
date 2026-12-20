@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
+import Mathlib.Algebra.Group.Subgroup.Ker
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 import TauCeti.Algebra.Group.Subgroup.Closure
 
@@ -32,6 +34,8 @@ of that action are in `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`.
 * `TauCeti.Matrix.SpecialLinearGroup.closure_S_T_mul_S`: `S` and `T S` generate `SL₂(ℤ)`; this
   follows from Mathlib's `Matrix.SpecialLinearGroup.SL2Z_generators` for `S` and `T`, since
   `T = (T S) S⁻¹`. In particular `SL₂(ℤ)` is finitely generated (`Group.FG`).
+* `TauCeti.Matrix.SpecialLinearGroup.submonoidClosure_S_T`: `S` and `T` generate `SL₂(ℤ)` already as
+  a monoid, since `S⁻¹ = S³` and `T⁻¹ = S² (S T)² S`.
 * `TauCeti.Matrix.SpecialLinearGroup.apply_smul_eq_of_S_smul_of_T_smul`: a function on an
   `SL₂(ℤ)`-set that is invariant under `S` and `T` is invariant under all of `SL₂(ℤ)`.
 * `MonoidHom.range_le_iff_S_T`: a homomorphism out of `SL₂(ℤ)` takes values in a subgroup `K`
@@ -48,6 +52,10 @@ of that action are in `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`.
   `TauCeti.ModularGroup.mul_S_apply_apply_one`, `TauCeti.ModularGroup.neg_mul_S_apply_apply_zero`,
   `TauCeti.ModularGroup.neg_mul_S_apply_apply_one`: the columns of `γ Tⁿ`, `γ S` and `-(γ S)` in
   terms of those of `γ`.
+* `TauCeti.ModularGroup.monoidHom_ext`: monoid homomorphisms out of `SL₂(ℤ)` agreeing on `S`
+  and `T` are equal.
+* `TauCeti.ModularGroup.freeGroupLift_S_T_surjective`: every element of `SL₂(ℤ)` is a word in
+  `S^{±1}` and `T^{±1}`.
 * `Matrix.SpecialLinearGroup.coe_mul_T_zpow`, `Matrix.SpecialLinearGroup.coe_mul_S`: explicit
   `2 × 2` matrices of `γ * T ^ n` and `γ * S` for `γ ∈ SL₂(ℤ)`.
 * `Matrix.SpecialLinearGroup.coe_S_inv_mul_mul_S`, `Matrix.SpecialLinearGroup.coe_S_mul_mul_S_inv`:
@@ -168,6 +176,20 @@ theorem closure_S_T_mul_S : Subgroup.closure {S, T * S} = (⊤ : Subgroup SL(2, 
   exact Set.pair_subset hS (by simpa using mul_mem hU (inv_mem hS))
 
 open ModularGroup in
+/-- `S` and `T` generate `SL₂(ℤ)` as a monoid: no inverses are needed, because `S⁻¹ = S³` and
+`T⁻¹ = S² (S T)² S`. -/
+theorem submonoidClosure_S_T : Submonoid.closure {S, T} = (⊤ : Submonoid SL(2, ℤ)) := by
+  have hS : S ∈ Submonoid.closure {S, T} := Submonoid.subset_closure (by simp)
+  have hT : T ∈ Submonoid.closure {S, T} := Submonoid.subset_closure (by simp)
+  have hS' : S⁻¹ = S ^ 3 := by decide +kernel
+  have hT' : T⁻¹ = S ^ 2 * (S * T) ^ 2 * S := by decide +kernel
+  rw [eq_top_iff, ← Subgroup.top_toSubmonoid, ← SpecialLinearGroup.SL2Z_generators,
+    Subgroup.closure_toSubmonoid, Submonoid.closure_le, Set.inv_insert, Set.inv_singleton]
+  refine Set.union_subset Submonoid.subset_closure (Set.pair_subset ?_ ?_)
+  · exact hS' ▸ pow_mem hS 3
+  · exact hT' ▸ mul_mem (mul_mem (pow_mem hS 2) (pow_mem (mul_mem hS hT) 2)) hS
+
+open ModularGroup in
 /-- `SL₂(ℤ)` is finitely generated, by `S` and `T`. -/
 instance : Group.FG SL(2, ℤ) :=
   Group.fg_iff.2 ⟨{S, T}, SpecialLinearGroup.SL2Z_generators, by simp⟩
@@ -250,6 +272,21 @@ theorem S_pow_four : S ^ 4 = (1 : SL(2, ℤ)) := by
   calc
     S ^ 4 = (S ^ 2) ^ 2 := pow_mul S 2 2
     _ = 1 := by rw [S_sq]; decide
+
+/-- Two monoid homomorphisms out of `SL(2, ℤ)` that agree on `S` and on `T` are equal, since `S`
+and `T` generate `SL(2, ℤ)`. -/
+@[ext]
+theorem monoidHom_ext {M : Type*} [Monoid M] {f g : SL(2, ℤ) →* M} (hS : f S = g S)
+    (hT : f T = g T) : f = g :=
+  MonoidHom.eq_of_eqOn_dense SpecialLinearGroup.SL2Z_generators <| by
+    rintro _ (rfl | rfl) <;> assumption
+
+/-- Every element of `SL(2, ℤ)` is a word in `S^{±1}` and `T^{±1}`: evaluating words of the free
+group on `Fin 2` at `0 ↦ S`, `1 ↦ T` is surjective. -/
+theorem freeGroupLift_S_T_surjective :
+    Function.Surjective (FreeGroup.lift ![S, T]) := by
+  rw [FreeGroup.lift_surjective_iff_closure_range_eq_top, Matrix.range_cons_cons_empty,
+    ← SpecialLinearGroup.SL2Z_generators]
 
 /-- The first column of `γ Tⁿ` is that of `γ`. -/
 theorem mul_T_zpow_apply_apply_zero (γ : SL(2, ℤ)) (n : ℤ) (i : Fin 2) :

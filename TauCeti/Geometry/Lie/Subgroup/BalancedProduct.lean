@@ -10,7 +10,8 @@ public import TauCeti.Geometry.Lie.Subgroup.Quotient
 public import TauCeti.Geometry.Manifold.GroupAction.BalancedProduct
 public import TauCeti.Topology.Covering.BalancedProduct.RightTranslation
 
-import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Lie.Subgroup.Conjugate
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
@@ -117,6 +118,8 @@ compared with reduction at zero of the shifted moment map on the product with th
 * `TauCeti.BalancedProduct.isManifold_orbitRelQuotient_rightTranslation`,
   `TauCeti.BalancedProduct.isSubmersion_quotientMk_orbitRelQuotient_rightTranslation`: the orbit
   space of `G` is a smooth manifold and the orbit projection is a smooth submersion.
+* `TauCeti.BalancedProduct.mem_fixedPoints_of_stabilizer_mk_eq_map_conj`: for compact `K`, a class
+  `[g, z]` whose stabilizer is conjugate to `K` has `z` fixed by `K`.
 
 ## References
 
@@ -884,5 +887,49 @@ theorem orbitRelQuotientDiffeomorphRightTranslation_comp_quotientMk :
 end OrbitSpace
 
 end Manifold
+
+/-! ### Points of `G ×_K Z` of the orbit type of `K` -/
+
+section OrbitType
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace G] [ChartedSpace H G]
+  [LieGroup I ∞ G]
+
+open _root_.MulAction in
+include I in
+/-- **Points of `G ×_K Z` of the orbit type of `K`.** Let `K` be a compact subgroup of a Lie group
+`G`. If the stabilizer of `[g, z]` in `G` is conjugate to `K`, then `z` is fixed by `K`: the
+stabilizer `K_z` is a subgroup of `K` conjugate to `K`, hence equal to `K`. -/
+theorem mem_fixedPoints_of_stabilizer_mk_eq_map_conj (hK : IsCompact (K : Set G)) {g h : G}
+    {z : Z} (hz : stabilizer G (mk K (K.toRightTranslation g) z) =
+      K.map (MulAut.conj h).toMonoidHom) :
+    z ∈ fixedPoints K Z := by
+  -- The stabilizer of `[1, z] = g⁻¹ • [g, z]` is `K_z`, and it is conjugate to `K`.
+  have h1 : stabilizer G (mk K (K.toRightTranslation 1) z) =
+      K.map (MulAut.conj (g⁻¹ * h)).toMonoidHom := by
+    rw [← inv_mul_cancel g, ← smul_mk_toRightTranslation, stabilizer_smul_eq_stabilizer_map_conj,
+      hz, Subgroup.map_map]
+    congr 1
+    ext k
+    simp [mul_assoc]
+  have hKz : (stabilizer K z).map K.subtype = K.map (MulAut.conj (g⁻¹ * h)).toMonoidHom := by
+    rw [← h1, stabilizer_mk_toRightTranslation]
+    ext k
+    simp
+  have hle : K.map (MulAut.conj (g⁻¹ * h)).toMonoidHom ≤ K := by
+    rw [← hKz]
+    exact Subgroup.map_subtype_le _
+  rw [Lie.map_conj_eq_of_map_conj_le (I := I) hK _ hle] at hKz
+  refine mem_fixedPoints.2 fun k ↦ ?_
+  obtain ⟨k', hk', hkk'⟩ : (k : G) ∈ (stabilizer K z).map K.subtype := by
+    rw [hKz]
+    exact k.property
+  rw [← Subtype.ext hkk']
+  exact mem_stabilizer_iff.1 hk'
+
+end OrbitType
 
 end TauCeti.BalancedProduct

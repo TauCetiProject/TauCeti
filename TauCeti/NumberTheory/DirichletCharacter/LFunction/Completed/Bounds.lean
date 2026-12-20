@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Quotient
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
 
 /-!
@@ -16,6 +17,16 @@ import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
 The gamma factor absorbs the linear growth of a nonprincipal Dirichlet L-function on a
 closed vertical strip in the open right half-plane. On compact subsets of that half-plane,
 the gamma factor is also bounded away from zero, uniformly in the character.
+
+On the strip `-1/2 ≤ Re s ≤ 1/2`, Rademacher's gamma quotient bound controls the gamma quotient
+`γ_{χ⁻¹}(1 - s) / γ_χ(s)` of the functional equation of `L(s, χ)` by
+`(‖1 + s‖/(2π)) ^ (1/2 - Re s)`
+(`DirichletCharacter.norm_gammaFactor_inv_one_sub_div_gammaFactor_le`).
+
+## References
+
+* H. Rademacher, *On the Phragmén–Lindelöf theorem and some applications*, Math. Z. 72
+  (1959), 192–204, doi:10.1007/BF01162949, Lemmas 1 and 2.
 -/
 
 public section
@@ -91,3 +102,23 @@ theorem exists_pos_le_norm_gammaFactor_on_isCompact {K : Set ℂ} (hK : IsCompac
     exact hmin (mem_insert_of_mem _ (Or.inr (mem_image_of_mem _ hz)))
 
 end TauCeti.DirichletCharacter
+
+namespace DirichletCharacter
+
+open scoped Real
+
+/-- **Rademacher's gamma quotient bound for a Dirichlet character.** For `-1/2 ≤ Re s ≤ 1/2`,
+the gamma quotient of the functional equation of `L(s, χ)` satisfies
+`‖γ_{χ⁻¹}(1 - s) / γ_χ(s)‖ ≤ (‖1 + s‖/(2π)) ^ (1/2 - Re s)`. -/
+theorem norm_gammaFactor_inv_one_sub_div_gammaFactor_le {q : ℕ} (χ : DirichletCharacter ℂ q)
+    {s : ℂ} (hσ₀ : -1 / 2 ≤ s.re) (hσ₁ : s.re ≤ 1 / 2) :
+    ‖χ⁻¹.gammaFactor (1 - s) / χ.gammaFactor s‖ ≤ (‖1 + s‖ / (2 * π)) ^ (1 / 2 - s.re) := by
+  rcases χ.even_or_odd with he | ho
+  · rw [he.gammaFactor_def, ((even_inv_iff χ).2 he).gammaFactor_def]
+    simpa using
+      TauCeti.norm_Gammaℝ_one_sub_add_div_Gammaℝ_add_le (a := 0) le_rfl zero_le_one hσ₀ hσ₁
+  · rw [ho.gammaFactor_def, ((odd_inv_iff χ).2 ho).gammaFactor_def]
+    simpa using
+      TauCeti.norm_Gammaℝ_one_sub_add_div_Gammaℝ_add_le (a := 1) zero_le_one le_rfl hσ₀ hσ₁
+
+end DirichletCharacter

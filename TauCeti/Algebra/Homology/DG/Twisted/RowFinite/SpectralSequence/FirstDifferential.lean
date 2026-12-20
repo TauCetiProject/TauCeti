@@ -186,7 +186,7 @@ theorem rowFiniteIndexGradedPieceComplexXEquiv_indexGradedPieceD1X_single_apply 
     rowFiniteIndexGradedPieceComplexXEquiv_rowFiniteIndexGradedPieceSingle_f,
     Finsupp.mapDomain_single,
     m.coefficientDifferential_single hM x.val (shiftedModuleComplexXEquiv hM (b + 1) n α).property]
-  rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hyx, zero_add, Finsupp.smul_apply,
+  rw [add_apply, Finsupp.single_eq_of_ne hyx, zero_add, smul_apply,
     hsum, koszulTwist_one_eq_negOnePow_smul (shiftedModuleComplexXEquiv hM (b + 1) n α).property]
   exact smul_comm _ _ _
 
@@ -205,7 +205,7 @@ theorem indexGradedPieceD1X_single {b : ℤ} (x : {x // ind x = b + 1}) (n : ℤ
   refine (rowFiniteIndexGradedPieceComplexXEquiv hM b (n + 1)).injective
     (Subtype.ext (Finsupp.ext fun y ↦ ?_))
   rw [rowFiniteIndexGradedPieceComplexXEquiv_indexGradedPieceD1X_single_apply, map_sum,
-    Submodule.coe_sum, Finsupp.finsetSum_apply]
+    Submodule.coe_sum, sum_apply]
   simp only [rowFiniteIndexGradedPieceComplexXEquiv_rowFiniteIndexGradedPieceSingle_f,
     shiftedModuleComplexXEquiv_shiftedModuleComplexActX]
   rw [Finset.sum_eq_single y]

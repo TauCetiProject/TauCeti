@@ -382,7 +382,7 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_a
           rcases eq_or_ne z q with rfl | hz
           · exact le_rfl
           · exact (hq z hz).le),
-      Finsupp.coe_zero]
+      FunLike.coe_zero]
   refine exists_differential_eq_and_add_eq_of_augmentation (dM := D)
     (dN := (loopChainAugmentation Y y₀ R).bimoduleDifferential) (f := g)
     (εM := εe.toLinearMap ∘ₗ g) (εN := εe.toLinearMap) (fun v ↦ ?_) (fun _ ↦ rfl)
@@ -397,7 +397,7 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_a
       Finsupp.single_eq_same, map_one, one_mul, smul_eq_mul, IsUnit.val_inv_mul]
   · -- A cycle whose augmentation vanishes at `q` is a boundary.
     rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hεg, hΓ.mul_left_eq_zero] at hεv
-    obtain ⟨v', hv'⟩ := hres _ (by rw [← hD, hv, Finsupp.coe_zero]) hεv
+    obtain ⟨v', hv'⟩ := hres _ (by rw [← hD, hv, FunLike.coe_zero]) hεv
     refine ⟨(Finsupp.linearEquivFunOnFinite R A _).symm v', DFunLike.coe_injective ?_⟩
     rw [hD, Finsupp.linearEquivFunOnFinite_symm_apply, hv']
   · rw [hd, LinearMap.zero_apply]

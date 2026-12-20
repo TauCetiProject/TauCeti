@@ -46,11 +46,11 @@ namespace TauCeti.CommHopfAlgCat
 
 universe u v
 
-variable {k : Type u} [Field k]
+variable {k : Type u} [CommRing k]
 
 /-- The coordinate Hopf algebra of the center is cocommutative. -/
 noncomputable instance isCocomm_quotient_centerDefiningIdeal
-    (H : _root_.CommHopfAlgCat.{v} k) :
+    (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] :
     _root_.Coalgebra.IsCocomm k (quotient H (centerDefiningIdeal H)) :=
   (isCentral_centerDefiningIdeal H).isCocomm_quotient
 
@@ -59,18 +59,21 @@ section Scheme
 open AlgebraicGeometry
 
 /-- The canonical center group scheme is a commutative group object. -/
-instance isCommMonObj_centerGroupScheme (H : _root_.CommHopfAlgCat.{u} k) :
+instance isCommMonObj_centerGroupScheme (H : _root_.CommHopfAlgCat.{u} k)
+    [Module.Projective k H] :
     IsCommMonObj (centerGroupScheme H).X :=
   (isCentral_centerDefiningIdeal H).isCommMonObj_quotientSpec
 
 /-- The center of an affine group scheme, bundled as a commutative group scheme. -/
-noncomputable def centerCommGroupScheme (H : _root_.CommHopfAlgCat.{u} k) :
+noncomputable def centerCommGroupScheme (H : _root_.CommHopfAlgCat.{u} k)
+    [Module.Projective k H] :
     CommGrp (Over (Spec (CommRingCat.of k))) :=
   CommGrp.mk (centerGroupScheme H).X
 
 /-- The underlying group scheme of the bundled commutative center is the canonical center. -/
 @[simp]
-theorem centerCommGroupScheme_toGrp (H : _root_.CommHopfAlgCat.{u} k) :
+theorem centerCommGroupScheme_toGrp (H : _root_.CommHopfAlgCat.{u} k)
+    [Module.Projective k H] :
     (centerCommGroupScheme H).toGrp = centerGroupScheme H :=
   by rw [centerCommGroupScheme]
 

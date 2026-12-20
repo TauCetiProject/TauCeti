@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -40,6 +41,7 @@ makes it restrict to the real or a `p`-adic absolute value on `ℚ`
   `v n ^ t ≤ n` on `ℕ`.
 * `AbsoluteValue.rpow_add_le_of_le_one`: the triangle inequality for `x ↦ v x ^ t` when
   `0 ≤ t ≤ 1`.
+* `AbsoluteValue.logb_two_apply_two_le_one`: `log₂ (v 2) ≤ 1` for every real absolute value `v`.
 
 The argument is the one of `normalization_triangle` in Jz Pan's lean-iwasawa
 (`acmepjz/lean-iwasawa` at `7666c16`, branch `autoformalize.v1`, file
@@ -84,6 +86,18 @@ theorem rpow_add_le_of_le_one {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) (x y
     v (x + y) ^ s ≤ v x ^ s + v y ^ s :=
   (Real.rpow_le_rpow (v.nonneg _) (v.add_le x y) hs₀).trans <|
     Real.rpow_add_le_add_rpow (v.nonneg x) (v.nonneg y) hs₀ hs₁
+
+variable {v} in
+/-- The exponent `log₂ (v 2)` of an absolute value `v` is at most `1`, by the triangle inequality
+at `1 + 1`. -/
+theorem logb_two_apply_two_le_one : Real.logb 2 (v 2) ≤ 1 := by
+  rcases eq_or_ne (v 2) 0 with h | h
+  · simp [h]
+  have : Nontrivial R := ⟨⟨2, 0, fun h0 ↦ h (by rw [h0, map_zero])⟩⟩
+  have h2 : v 2 ≤ 2 := by simpa [one_add_one_eq_two] using v.add_le 1 1
+  calc Real.logb 2 (v 2) ≤ Real.logb 2 2 :=
+        Real.logb_le_logb_of_le one_lt_two ((v.nonneg 2).lt_of_ne' h) h2
+    _ = 1 := Real.logb_self_eq_one one_lt_two
 
 end Semiring
 

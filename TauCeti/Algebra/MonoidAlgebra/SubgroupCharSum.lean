@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Finite
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.Ideal.Span
 
@@ -91,8 +92,18 @@ theorem subgroupCharSum_coeff [DecidablePred (· ∈ H)] (g : G) :
   classical
   simp [subgroupCharSum_def, MonoidAlgebra.coeff_sum, Finsupp.single_apply]
   split_ifs with hg
-  · simpa [← Subtype.coe_inj] using Fintype.sum_ite_eq' (⟨g, hg⟩ : H) fun h : H => χ h
-  · simp [fun h : H => ne_of_mem_of_not_mem h.property hg]
+  · simpa [← Subtype.coe_inj] using Fintype.sum_ite_eq (⟨g, hg⟩ : H) fun h : H => χ h
+  · simp [fun h : H => (ne_of_mem_of_not_mem h.property hg).symm]
+
+/-- Changing coefficients of a subgroup character sum composes its character with the
+coefficient homomorphism. -/
+@[simp]
+theorem mapRingHom_subgroupCharSum {k' : Type*} [Semiring k'] (f : k →+* k') :
+    MonoidAlgebra.mapRingHom G f (subgroupCharSum χ H) =
+      subgroupCharSum (f.toMonoidHom.comp χ) H := by
+  classical
+  ext g
+  simp [apply_ite f]
 
 /-- Left multiplication by a member of `H` scales the character sum by `χ` of its inverse. -/
 @[simp]
@@ -262,6 +273,15 @@ theorem groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum
     groupAlgebraSubgroupAverage k P =
       Ring.inverse (Nat.card P : k) • subgroupCharSum (1 : G →* k) P :=
   (rfl)
+
+variable {k} in
+/-- Multiplication by the subgroup order recovers the unnormalized sum when the order
+is invertible. -/
+theorem natCard_smul_groupAlgebraSubgroupAverage {P : Subgroup G} [Fintype P]
+    (hP : IsUnit (Nat.card P : k)) :
+    Nat.card P • groupAlgebraSubgroupAverage k P = subgroupCharSum (1 : G →* k) P := by
+  rw [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum,
+    ← Nat.cast_smul_eq_nsmul k, smul_smul, Ring.mul_inverse_cancel _ hP, one_smul]
 
 /-- The subgroup average has coefficient `Ring.inverse` of the subgroup order on the subgroup
 and zero elsewhere. -/

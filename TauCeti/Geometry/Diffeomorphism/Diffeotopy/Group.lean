@@ -21,9 +21,11 @@ distinct from the concatenation of paths in time.
 
 Taking the time slice at `t`, in particular the final diffeomorphism at `t = 1`, is a group
 homomorphism to the self-diffeomorphism group (`TauCeti.Diffeotopy.timeSliceHom`,
-`TauCeti.Diffeotopy.finalHom`). For a subgroup `S` of self-diffeomorphisms, the diffeotopies all of
-whose time slices lie in `S` form a subgroup (`TauCeti.Diffeotopy.sliceSubgroup S`). For the
-stabilizer of a symplectic form these are the symplectic isotopies starting at the identity.
+`TauCeti.Diffeotopy.finalHom`). Conjugating diffeotopies by a diffeomorphism respects the product
+(`TauCeti.Diffeotopy.transDiffeomorph_mul`). For a subgroup `S` of self-diffeomorphisms, the
+diffeotopies all of whose time slices lie in `S` form a subgroup
+(`TauCeti.Diffeotopy.sliceSubgroup S`). For the stabilizer of a symplectic form these are the
+symplectic isotopies starting at the identity.
 
 ## Main definitions
 
@@ -152,6 +154,15 @@ theorem final_one : (1 : Diffeotopy J n M).final = 1 := by
 @[simp]
 theorem final_inv (Φ : Diffeotopy J n M) : Φ⁻¹.final = Φ.final⁻¹ := by
   simp only [← finalHom_apply, map_inv]
+
+/-- Conjugation by a diffeomorphism respects the pointwise product of diffeotopies:
+`f ∘ (φ_t ∘ ψ_t) ∘ f⁻¹ = (f ∘ φ_t ∘ f⁻¹) ∘ (f ∘ ψ_t ∘ f⁻¹)`. -/
+@[simp]
+theorem transDiffeomorph_mul {H' : Type*} [TopologicalSpace H'] {J' : ModelWithCorners ℝ E H'}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace H' P] (f : M ≃ₘ^n⟮J, J'⟯ P)
+    (Φ Ψ : Diffeotopy J n M) :
+    (Φ * Ψ).transDiffeomorph f = Φ.transDiffeomorph f * Ψ.transDiffeomorph f :=
+  ext fun _ ↦ by simp
 
 /-! ### Diffeotopies through a subgroup -/
 

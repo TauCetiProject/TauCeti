@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 
 /-!
 # Extending a pseudofunctor on a slice to the whole category
@@ -29,6 +30,8 @@ pseudofunctor of `G_T`-torsors on `Sch/S` it gives a pseudofunctor on all scheme
 * `CategoryTheory.Pseudofunctor.sigmaOver.map`: pullback along a morphism of `C`.
 * `CategoryTheory.Pseudofunctor.sigmaOver`: the pseudofunctor itself; its fibres are groupoids
   when those of `F` are.
+* `CategoryTheory.Pseudofunctor.sigmaOver.ιStrongTrans`: the inclusions `ι` form a strong
+  transformation from `F` to the restriction of `sigmaOver F` to `Over S`.
 
 ## References
 
@@ -73,6 +76,12 @@ lemma vert_rfl {T : C} (a : T ⟶ S) : vert (rfl : a = a) = 𝟙 (Over.mk a) := 
 def eqIso {X Y : Over S} {φ ψ : X ⟶ Y} (h : φ = ψ) (y : F.obj (.mk (op Y))) :
     (pull F φ).obj y ≅ (pull F ψ).obj y :=
   eqToIso (by rw [h])
+
+/-- The comparison `eqIso` for a reflexive equality is the identity. -/
+@[simp]
+lemma eqIso_refl {X Y : Over S} (φ : X ⟶ Y) (h : φ = φ) (y : F.obj (.mk (op Y))) :
+    eqIso F h y = Iso.refl _ :=
+  eqToIso_refl _
 
 /-- An object of the fibre over `T` of `sigmaOver F`: a morphism `T ⟶ S` and an object of `F`
 over it. -/
@@ -619,5 +628,259 @@ lemma _root_.CategoryTheory.Pseudofunctor.sigmaOver_mapComp_inv_app
   rfl
 
 end sigmaOver
+
+
+namespace sigmaOver
+
+variable {F}
+
+/-- A lift along a morphism equal to an identity is a vertical morphism. -/
+lemma lift_eq_vert {T : C} (e : T ⟶ T) (he : e = 𝟙 T) (a : T ⟶ S) :
+    lift e a = vert (show e ≫ a = a by rw [he, Category.id_comp]) := by
+  ext; simp [he]
+
+/-- The fibre of the flexible unit isomorphism of `sigmaOver F` is the comparison of `F` for the
+equal morphisms `lift u a` and `vert`. -/
+@[simp]
+lemma _root_.CategoryTheory.Pseudofunctor.sigmaOver_mapId'_hom_app_fiber
+    {T : LocallyDiscrete Cᵒᵖ} (u : T ⟶ T) (hu : u = 𝟙 T) (X : Obj F T.as.unop) :
+    Hom.fiber (((sigmaOver F).mapId' u hu).hom.toNatTrans.app X) =
+      (eqIso F (lift_eq_vert u.as.unop (by subst hu; rfl) X.base) X.fiber).hom := by
+  subst hu
+  rw [mapId'_eq_mapId, sigmaOver_mapId_hom_app, mapId_hom_app_fiber]
+  exact (congrArg Iso.hom (eqIso_refl F _ _ _)).symm
+
+/-- The flexible composition isomorphism of `sigmaOver F` is `sigmaOver.mapComp`. -/
+@[simp]
+lemma _root_.CategoryTheory.Pseudofunctor.sigmaOver_mapComp'_hom_app
+    {T T' T'' : LocallyDiscrete Cᵒᵖ} (u : T ⟶ T') (v : T' ⟶ T'') (uv : T ⟶ T'')
+    (huv : u ≫ v = uv) (X : Obj F T.as.unop) :
+    ((sigmaOver F).mapComp' u v uv huv).hom.toNatTrans.app X =
+      (mapComp F u.as.unop v.as.unop uv.as.unop (by subst huv; rfl)).hom.app X := by
+  subst huv
+  rw [mapComp'_eq_mapComp]
+  rfl
+
+variable (F) in
+/-- A comparison `pullComp` followed by the comparison `eqIso` for equal second factors is the
+comparison `pullComp` for the other second factor. -/
+@[reassoc]
+lemma pullComp_hom_comp_map_eqIso_hom {X Y Z : Over S} (φ : X ⟶ Y) (ψ ψ' : Y ⟶ Z) (hψ : ψ = ψ')
+    (χ : X ⟶ Z) (h : φ ≫ ψ = χ) (z : F.obj (.mk (op Z))) :
+    (pullComp F φ ψ χ h z).hom ≫ (pull F φ).map (eqIso F hψ z).hom =
+      (pullComp F φ ψ' χ (hψ ▸ h) z).hom := by
+  subst hψ
+  simp
+
+variable (F) in
+/-- Two unit comparisons `pullId` for morphisms equal to the identity differ by `eqIso`. -/
+lemma pullId_hom_comp_pullId_inv {X : Over S} (e e' : X ⟶ X) (he : e = 𝟙 X) (he' : e' = 𝟙 X)
+    (x : F.obj (.mk (op X))) :
+    (pullId F e he x).hom ≫ (pullId F e' he' x).inv = (eqIso F (he.trans he'.symm) x).hom := by
+  subst he he'
+  simp [eqIso]
+
+/-- The structure morphism of the source of a morphism `φ : Over.mk b ⟶ Over.mk a` factors as
+`φ.left ≫ a`. -/
+lemma base_eq_left_comp {T T' : C} {a : T ⟶ S} {b : T' ⟶ S} (φ : Over.mk b ⟶ Over.mk a) :
+    b = φ.left ≫ a := by
+  simpa using (Over.w φ).symm
+
+variable (F) in
+/-- The naturality of the inclusions `ι`: for `φ : Over.mk b ⟶ Over.mk a`, including the
+pullback of `x` along `φ` is the pullback in `sigmaOver F` along `φ.left` of the inclusion
+of `x`. -/
+def ιNatIso {T T' : C} {a : T ⟶ S} {b : T' ⟶ S} (φ : Over.mk b ⟶ Over.mk a) :
+    pull F φ ⋙ ι F b ≅ ι F a ⋙ map F φ.left :=
+  NatIso.ofComponents (fun y ↦ isoMk (base_eq_left_comp φ)
+    (pullComp F (vert (base_eq_left_comp φ)) (lift φ.left a) φ (by ext; simp) y)) (by
+      intro y y' m
+      ext
+      dsimp only [Functor.comp_obj, Functor.comp_map, ι, comp_fiber, isoMk_hom, map_obj_base,
+        map_obj_fiber, map_map_fiber]
+      simp [isoMk_hom_fiber, pullComp_hom_naturality, pullId_inv_naturality_assoc]
+      -- The two sides now differ only in the implicit objects of the compositions, where the
+      -- right side still has the projection `(Obj.mk b _).base` for `b`; `dsimp only` reduces it.
+      dsimp only)
+
+/-- The fibre component of `ιNatIso` is the comparison `pullComp` for the factorization of `φ`
+through the lift of `φ.left`. -/
+@[simp]
+lemma ιNatIso_hom_app_fiber {T T' : C} {a : T ⟶ S} {b : T' ⟶ S} (φ : Over.mk b ⟶ Over.mk a)
+    (y : F.obj (.mk (op (Over.mk a)))) :
+    Hom.fiber ((ιNatIso F φ).hom.app y) =
+      (pullComp F (vert (base_eq_left_comp φ)) (lift φ.left a) φ (by ext; simp) y).hom :=
+  isoMk_hom_fiber _ _
+
+variable (F) in
+private lemma ιNatIso_mapId_aux {T : C} (a : T ⟶ S) (x : F.obj (.mk (op (Over.mk a)))) :
+    (pullComp F (vert (Category.id_comp a).symm) (lift (𝟙 T) a) (𝟙 (Over.mk a)) (by ext; simp)
+        x).hom ≫ (pull F (vert (Category.id_comp a).symm)).map
+          (eqIso F (lift_eq_vert (𝟙 T) rfl a) x).hom ≫
+        (pullComp F (vert (Category.id_comp a).symm) (vert (Category.id_comp a)) (vert rfl)
+          (by simp) x).inv =
+      (F.mapId (.mk (op (Over.mk a)))).hom.toNatTrans.app x ≫ (pullId F _ (vert_rfl a) x).inv := by
+  rw [pullComp_hom_comp_map_eqIso_hom_assoc, pullComp_congr F _ _ _ (vert rfl) _ (by ext; simp),
+    Iso.trans_hom, Category.assoc, Iso.hom_inv_id, Category.comp_id, ← mapId'_eq_mapId]
+  exact (pullId_hom_comp_pullId_inv F (𝟙 _) _ rfl (vert_rfl a) x).symm
+
+/-- The unit law of the strong transformation `ιStrongTrans`, componentwise. -/
+lemma ιNatIso_hom_app_comp_mapId_hom_app {T : C} (a : T ⟶ S)
+    (x : F.obj (.mk (op (Over.mk a)))) :
+    (ιNatIso F (𝟙 (Over.mk a))).hom.app x ≫
+        (((sigmaOver F).over S).mapId (.mk (op (Over.mk a)))).hom.toNatTrans.app ((ι F a).obj x) =
+      (ι F a).map ((F.mapId (.mk (op (Over.mk a)))).hom.toNatTrans.app x) := by
+  rw [comp_mapId_eq_mapId']
+  ext
+  refine (comp_fiber _ _).trans ?_
+  -- By `comp_mapId_eq_mapId'`, the unit of the restriction `(sigmaOver F).over S` is the flexible
+  -- unit of `sigmaOver F` at the image of `𝟙 (Over.mk a)` under `(Over.forget S).op`. It acts on
+  -- the fibre `((sigmaOver F).over S).obj _`, which is `Obj F T` only by unfolding the composite
+  -- pseudofunctor, so `sigmaOver_mapId'_hom_app_fiber`, stated on `Obj F T`, needs `erw`.
+  erw [sigmaOver_mapId'_hom_app_fiber]
+  rw [ιNatIso_hom_app_fiber, ι_map_fiber]
+  exact ιNatIso_mapId_aux F a x
+
+variable (F) in
+/-- The composition law of `ιStrongTrans` in the fibres of `F`: both sides are the comparison of
+`F` for the factorization of `ψ ≫ φ` through the vertical morphism `vert h₂` and the lifts of
+`ψ.left` and `φ.left`. -/
+private lemma ιNatIso_mapComp_aux {T₀ T₁ T₂ : C} {a : T₀ ⟶ S} {b : T₁ ⟶ S} {c : T₂ ⟶ S}
+    (φ : Over.mk b ⟶ Over.mk a) (ψ : Over.mk c ⟶ Over.mk b) (x : F.obj (.mk (op (Over.mk a))))
+    (h₁ : (ψ ≫ φ).left ≫ a = ψ.left ≫ φ.left ≫ a) (h₂ : c = ψ.left ≫ φ.left ≫ a)
+    (h₃ : ψ.left ≫ b = ψ.left ≫ φ.left ≫ a) :
+    (pullComp F (vert (base_eq_left_comp (ψ ≫ φ))) (lift (ψ ≫ φ).left a) (ψ ≫ φ) (by ext; simp)
+        x).hom ≫
+      (pull F (vert (base_eq_left_comp (ψ ≫ φ)))).map
+        ((pullComp F (vert h₁ ≫ lift ψ.left (φ.left ≫ a)) (lift φ.left a) (lift (ψ ≫ φ).left a)
+            (by ext; simp) x).hom ≫
+          (pullComp F (vert h₁) (lift ψ.left (φ.left ≫ a)) _ rfl
+            ((pull F (lift φ.left a)).obj x)).hom) ≫
+      (pullComp F (vert (base_eq_left_comp (ψ ≫ φ))) (vert h₁) (vert h₂) (by simp)
+        ((pull F (lift ψ.left (φ.left ≫ a))).obj ((pull F (lift φ.left a)).obj x))).inv =
+    ((pullComp F ψ φ (ψ ≫ φ) rfl x).hom ≫
+        (pullId F (vert rfl) (vert_rfl c) _).inv) ≫
+      (pull F (vert rfl)).map
+        ((pullComp F (vert (base_eq_left_comp ψ)) (lift ψ.left b) ψ (by ext; simp)
+            ((pull F φ).obj x)).hom ≫
+          (pull F (vert (base_eq_left_comp ψ))).map
+            ((pull F (lift ψ.left b)).map
+                (pullComp F (vert (base_eq_left_comp φ)) (lift φ.left a) φ (by ext; simp) x).hom ≫
+              (pullComp F (lift ψ.left b) (vert (base_eq_left_comp φ))
+                (Over.homMk ψ.left (by simp [base_eq_left_comp φ])) (by ext; simp)
+                ((pull F (lift φ.left a)).obj x)).inv ≫
+              (pullComp F (vert h₃) (lift ψ.left (φ.left ≫ a))
+                (Over.homMk ψ.left (by simp [base_eq_left_comp φ])) (by ext; simp)
+                ((pull F (lift φ.left a)).obj x)).hom) ≫
+          (pullComp F (vert (base_eq_left_comp ψ)) (vert h₃) (vert h₂) (by simp)
+            ((pull F (lift ψ.left (φ.left ≫ a))).obj ((pull F (lift φ.left a)).obj x))).inv) ≫
+      (pullComp F (vert rfl) (vert h₂) (vert h₂) (by simp)
+        ((pull F (lift ψ.left (φ.left ≫ a))).obj ((pull F (lift φ.left a)).obj x))).inv := by
+  simp only [Functor.map_comp, Category.assoc, pullComp_vert_rfl_left, Iso.symm_inv,
+    pullId_hom_naturality, pullId_hom_naturality_assoc, Iso.inv_hom_id_assoc]
+  -- Both sides are the comparison for the factorization of `ψ ≫ φ` through `vert h₂`, the lift of
+  -- `ψ.left` and the lift of `φ.left`.
+  refine (pullComp_hom_comp_map_pullComp_hom_assoc F (vert (base_eq_left_comp (ψ ≫ φ)))
+      (vert h₁ ≫ lift ψ.left (φ.left ≫ a)) (lift φ.left a) (vert h₂ ≫ lift ψ.left (φ.left ≫ a))
+      (lift (ψ ≫ φ).left a) (ψ ≫ φ) (by ext; simp) (by ext; simp) (by ext; simp) (by ext; simp)
+      x _).trans ?_
+  have e₂ := pullComp_hom_comp_map_pullComp_hom F (vert (base_eq_left_comp (ψ ≫ φ)))
+      (vert h₁) (lift ψ.left (φ.left ≫ a)) (vert h₂) (vert h₁ ≫ lift ψ.left (φ.left ≫ a))
+      (vert h₂ ≫ lift ψ.left (φ.left ≫ a)) (by ext; simp) rfl (by ext; simp) (by ext; simp)
+      ((pull F (lift φ.left a)).obj x)
+  refine (congrArg (fun t ↦ (pullComp F (vert h₂ ≫ lift ψ.left (φ.left ≫ a)) (lift φ.left a)
+    (ψ ≫ φ) (by ext; simp) x).hom ≫ t) ((reassoc_of% e₂) _)).trans ?_
+  rw [Iso.hom_inv_id, Category.comp_id]
+  refine Eq.trans ?_ (pullComp_hom_comp_pullComp_hom_assoc F (vert (base_eq_left_comp ψ))
+    (lift ψ.left b) φ ψ (ψ ≫ φ) (by ext; simp) rfl x _).symm
+  have key := (Category.assoc _ _ _).trans
+    (pullComp_hom_comp_map_pullComp_hom_comp_pullComp_inv F (lift ψ.left b)
+      (vert (base_eq_left_comp φ)) (lift φ.left a)
+      (Over.homMk ψ.left (by simp [base_eq_left_comp φ]) :
+        Over.mk (ψ.left ≫ b) ⟶ Over.mk (φ.left ≫ a)) φ
+      (lift ψ.left b ≫ φ) (by ext; simp) (by ext; simp) rfl x)
+  have e₃ := pullComp_hom_comp_map_pullComp_hom F (vert (base_eq_left_comp ψ))
+    (Over.homMk ψ.left (by simp [base_eq_left_comp φ]) :
+      Over.mk (ψ.left ≫ b) ⟶ Over.mk (φ.left ≫ a))
+    (lift φ.left a) (vert h₂ ≫ lift ψ.left (φ.left ≫ a))
+    (lift ψ.left b ≫ φ) (ψ ≫ φ) (by ext; simp) (by ext; simp) (by ext; simp) (by ext; simp) x
+  have e₄ := pullComp_hom_comp_map_pullComp_hom F (vert (base_eq_left_comp ψ)) (vert h₃)
+    (lift ψ.left (φ.left ≫ a)) (vert h₂)
+    (Over.homMk ψ.left (by simp [base_eq_left_comp φ]) :
+      Over.mk (ψ.left ≫ b) ⟶ Over.mk (φ.left ≫ a))
+    (vert h₂ ≫ lift ψ.left (φ.left ≫ a)) (by ext; simp) (by ext; simp) (by ext; simp)
+    (by ext; simp) ((pull F (lift φ.left a)).obj x)
+  rw [← Functor.map_comp_assoc, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc]
+  -- `key` and `e₄` match their subterms of the goal only up to unfolding the implicit objects
+  -- of the compositions (fibres of `F` over the sources of `Over.homMk ψ.left _` and of the
+  -- lifts), so plain `rw` does not find them and they are rewritten with `erw`.
+  erw [key]
+  rw [Functor.map_comp_assoc, reassoc_of% e₃]
+  erw [reassoc_of% e₄]
+  rw [Iso.hom_inv_id, Category.comp_id]
+
+/-- The composition law of the strong transformation `ιStrongTrans`, componentwise. -/
+lemma ιNatIso_hom_app_comp_mapComp_hom_app {T₀ T₁ T₂ : C} {a : T₀ ⟶ S} {b : T₁ ⟶ S}
+    {c : T₂ ⟶ S} (φ : Over.mk b ⟶ Over.mk a) (ψ : Over.mk c ⟶ Over.mk b)
+    (x : F.obj (.mk (op (Over.mk a)))) :
+    (ιNatIso F (ψ ≫ φ)).hom.app x ≫
+        (((sigmaOver F).over S).mapComp φ.op.toLoc ψ.op.toLoc).hom.toNatTrans.app
+          ((ι F a).obj x) =
+      (ι F c).map ((F.mapComp φ.op.toLoc ψ.op.toLoc).hom.toNatTrans.app x) ≫
+        (ιNatIso F ψ).hom.app ((pull F φ).obj x) ≫
+          (map F ψ.left).map ((ιNatIso F φ).hom.app x) := by
+  rw [comp_mapComp_eq_mapComp', ← F.mapComp'_eq_mapComp φ.op.toLoc ψ.op.toLoc]
+  ext
+  refine (comp_fiber _ _).trans ?_
+  -- By `comp_mapComp_eq_mapComp'`, the composition isomorphism of the restriction
+  -- `(sigmaOver F).over S` is the flexible one of `sigmaOver F` at the images of `φ` and `ψ` under
+  -- `(Over.forget S).op`. It acts on the fibres `((sigmaOver F).over S).obj _`, which are
+  -- `Obj F _` only by unfolding the composite pseudofunctor, so `sigmaOver_mapComp'_hom_app` and
+  -- `mapComp_hom_app_fiber`, stated on `Obj F _`, need `erw`.
+  erw [sigmaOver_mapComp'_hom_app]
+  rw [comp_fiber, comp_fiber, ιNatIso_hom_app_fiber]
+  erw [mapComp_hom_app_fiber]
+  rw [ι_map_fiber, map_map_fiber, ιNatIso_hom_app_fiber, ιNatIso_hom_app_fiber]
+  exact ιNatIso_mapComp_aux F φ ψ x (by simp) (by simp [base_eq_left_comp φ, base_eq_left_comp ψ])
+    (by simp [base_eq_left_comp φ])
+
+end sigmaOver
+
+open sigmaOver in
+/-- The inclusion of a pseudofunctor `F` on `Over S` into the restriction to `Over S` of its
+extension `sigmaOver F`: over `Y : Over S` it is the fully faithful functor `ι F Y.hom`, sending
+`x` to the pair `(Y.hom, x)`. -/
+@[expose]
+def sigmaOver.ιStrongTrans (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v', max v u'}) :
+    StrongTrans F ((sigmaOver F).over S) where
+  app Y := (ι F Y.as.unop.hom).toCatHom
+  naturality {Y Y'} φ :=
+    Cat.Hom.isoMk (ιNatIso F (a := Y.as.unop.hom) (b := Y'.as.unop.hom) φ.as.unop)
+  naturality_naturality η :=
+    naturality_naturality_of_locallyDiscrete F ((sigmaOver F).over S) _
+      (fun {Y Y'} φ ↦
+        Cat.Hom.isoMk (ιNatIso F (a := Y.as.unop.hom) (b := Y'.as.unop.hom) φ.as.unop)) η
+  naturality_id Y :=
+    Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _ fun x ↦
+      ιNatIso_hom_app_comp_mapId_hom_app Y.as.unop.hom x
+  naturality_comp f g :=
+    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun x ↦
+      ιNatIso_hom_app_comp_mapComp_hom_app f.as.unop g.as.unop x
+
+/-- The components of `ιStrongTrans` are the inclusions `ι`. -/
+@[simp]
+lemma sigmaOver.ιStrongTrans_app_toFunctor (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v', max v u'})
+    (Y : LocallyDiscrete (Over S)ᵒᵖ) :
+    ((ιStrongTrans F).app Y).toFunctor = ι F Y.as.unop.hom :=
+  rfl
+
+/-- The naturality isomorphisms of `ιStrongTrans` are the isomorphisms `ιNatIso`. -/
+@[simp]
+lemma sigmaOver.ιStrongTrans_naturality_hom_toNatTrans_app
+    (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v', max v u'}) {Y Y' : LocallyDiscrete (Over S)ᵒᵖ}
+    (φ : Y ⟶ Y') (x : F.obj Y) :
+    ((ιStrongTrans F).naturality φ).hom.toNatTrans.app x =
+      (ιNatIso F (a := Y.as.unop.hom) (b := Y'.as.unop.hom) φ.as.unop).hom.app x :=
+  rfl
 
 end CategoryTheory.Pseudofunctor

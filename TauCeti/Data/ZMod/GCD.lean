@@ -19,6 +19,9 @@ with `0` cannot be strictly smaller than `0`.
 
 These statements distinguish detection of a prime divisor from detection of a proper
 factor. They apply, in particular, to denominators in elliptic-curve factorization.
+
+The gcd of the natural representative of an integer residue with the modulus is that of the
+integer itself (`ZMod.gcd_val_intCast`).
 -/
 
 public section
@@ -41,6 +44,16 @@ representative. The modulus need not be positive. -/
 theorem castHom_eq_zero_iff_dvd_val {n : ℕ} (t : ZMod n) {d : ℕ} (hd : d ∣ n) :
     castHom hd (ZMod d) t = 0 ↔ d ∣ t.val := by
   rw [← dvd_gcd_val_iff_castHom_eq_zero, Nat.dvd_gcd_iff, and_iff_left hd]
+
+/-- The natural representative of the residue of an integer `c` modulo `n` has the same gcd with
+`n` as `c`. This holds for `n = 0` too, where the representative is `|c|`. -/
+theorem gcd_val_intCast (n : ℕ) (c : ℤ) : Nat.gcd (c : ZMod n).val n = Int.gcd c n := by
+  cases n with
+  | zero =>
+    -- `ZMod 0` is `ℤ`, whose natural representative is the absolute value
+    rw [Nat.gcd_zero_right, Nat.cast_zero, Int.gcd_zero_right]
+    exact congrArg Int.natAbs (Int.cast_id (n := c))
+  | succ n => rw [← Int.gcd_natCast_natCast, val_intCast, Int.gcd_emod]
 
 /-- A residue vanishing modulo a divisor greater than one of a positive modulus, but not
 modulo another divisor, gives a proper gcd. Neither divisor needs to be prime. -/

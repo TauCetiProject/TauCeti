@@ -5,13 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.Distribution.TestFunction.Translation
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.Convolution.Measure
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.Normed.Group.Pointwise
 
 /-!
 # The Laplacian of a convolution
@@ -41,6 +47,19 @@ reflected translate `t ↦ ρ (y - t)` (`TauCeti.reflectTranslateTestFunction`),
 (`TauCeti.laplacian_convolution_apply_eq_of_integral_laplacian_smul_eq`); when `Ω` is the whole
 space, this holds everywhere.
 
+The same holds when the distributional Laplacian of a function `u`, locally integrable on `Ω`, is a
+measure `ν` on `Ω`, as for the Riesz measure of a subharmonic function: at such points
+`Δ (ρ ⋆ u) y = ∫ ρ (y - t) dν(t)`
+(`TauCeti.laplacian_convolution_apply_eq_integral_of_integral_laplacian_smul_eq`). If `ν` is finite
+on compact sets, the Laplacians of the mollifications `ρ_ε ⋆ u` by smooth nonnegative kernels of
+integral `1` with shrinking supports therefore converge to `ν` against every continuous function
+with compact support in `Ω` (`TauCeti.tendsto_integral_laplacian_convolution_smul`), since the
+mollifications of `ν` do (`MeasureTheory.tendsto_integral_integral_sub_smul`). The kernels may be
+normalized bumps (`TauCeti.tendsto_integral_laplacian_normed_convolution_smul`) or radial, as
+needed to mollify a subharmonic function from above. This is the convergence
+`μ_{u ∗ ρ_ε} → μ_u` of the Riesz measures used to pass to the limit in Green's representation of
+`u ∗ ρ_ε` (Demailly, Chapter I, Proposition 4.22).
+
 ## Main declarations
 
 * `HasCompactSupport.laplacian_convolution_right`: `Δ (f ⋆[L, μ] g) = f ⋆[L, μ] Δ g`.
@@ -54,12 +73,27 @@ space, this holds everywhere.
 * `TauCeti.laplacian_convolution_apply_eq_of_integral_laplacian_smul_eq`: if `Δu = v` in the sense
   of distributions on `Ω` and `ρ` is smooth with compact support, then
   `Δ (ρ ⋆ u) y = (ρ ⋆ v) y` whenever `y - t ∈ Ω` for every `t` in the support of `ρ`.
+* `TauCeti.laplacian_convolution_apply_eq_integral_of_integral_laplacian_smul_eq`: if `Δu = ν` in
+  the sense of distributions on `Ω` for a measure `ν` on `Ω`, then `Δ (ρ ⋆ u) y = ∫ ρ (y - t) dν(t)`
+  at the same points.
+* `TauCeti.eventually_continuousOn_laplacian_convolution`: for `u` locally integrable on an
+  open `U`, the Laplacians of the mollifications `ρ_ε ⋆ u` are continuous on each compact subset of
+  `U` once the support of `ρ_ε` is small enough.
+* `TauCeti.tendsto_integral_laplacian_convolution_smul`: if moreover `ν` is finite on compact sets,
+  then `∫ Δ (ρ_ε ⋆ u) • g → ∫ g dν` as the smooth nonnegative kernels `ρ_ε` of integral `1` shrink,
+  for every continuous `g` with compact support in `Ω`;
+  `TauCeti.tendsto_integral_laplacian_normed_convolution_smul` is the case of normalized bumps.
+
+## References
+
+* J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter I, §4 (Corollary 4.19 and
+  Proposition 4.22).
 -/
 
 public section
 
-open ContinuousLinearMap InnerProductSpace Laplacian MeasureTheory
-open scoped ContDiff Convolution Distributions
+open ContinuousLinearMap Filter InnerProductSpace Laplacian Metric MeasureTheory
+open scoped ContDiff Convolution Distributions Topology
 
 variable {E E₀ E' F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [SFinite μ] [μ.IsAddLeftInvariant]
@@ -167,5 +201,111 @@ theorem laplacian_convolution_apply_eq_of_integral_laplacian_smul_eq [μ.IsNegIn
     convolution_def, ← convolution_flip, convolution_def]
   simpa only [flip_apply, lsmul_apply, reflectTranslateTestFunction_apply,
     laplacian_reflectTranslateTestFunction] using huv (reflectTranslateTestFunction ρ y hρ hρc hy)
+
+/-- **Mollifying a function whose distributional Laplacian is a measure.** Let `u` be locally
+integrable on the open set `Ω`, with distributional Laplacian the measure `ν` on `Ω`:
+`∫ Δφ • u = ∫ φ dν` for every test function `φ` on `Ω`. If `ρ` is smooth with compact support and
+`y - t ∈ Ω` for every `t` in the support of `ρ`, then `Δ (ρ ⋆ u) y = ∫ ρ (y - t) dν(t)`. Only the
+values of `u` near `y - tsupport ρ` enter, so `u` need not be integrable near the frontier of
+`Ω`. -/
+theorem laplacian_convolution_apply_eq_integral_of_integral_laplacian_smul_eq [μ.IsNegInvariant]
+    {Ω : TopologicalSpace.Opens E} {u : E → ℝ} (hu : LocallyIntegrableOn u Ω μ) {ν : Measure Ω}
+    (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = ∫ t, (φ : E → ℝ) t ∂ν)
+    {ρ : E → ℝ} (hρ : ContDiff ℝ ∞ ρ) (hρc : HasCompactSupport ρ) {y : E}
+    (hy : ∀ t ∈ tsupport ρ, y - t ∈ Ω) :
+    Δ (ρ ⋆[lsmul ℝ ℝ, μ] u) y = ∫ t, ρ (y - t) ∂ν := by
+  -- The reflected translate `y - tsupport ρ` has a compact neighbourhood `K` in `Ω`.
+  have hK₀ : IsCompact ((y - ·) '' tsupport ρ) :=
+    hρc.isCompact.image (continuous_const.sub continuous_id)
+  obtain ⟨δ, hδ, hδΩ⟩ := hK₀.exists_cthickening_subset_open Ω.isOpen
+    (Set.image_subset_iff.2 hy)
+  set K := cthickening δ ((y - ·) '' tsupport ρ)
+  have hK : IsCompact K := hK₀.cthickening
+  -- Cutting `u` off outside `K` changes `ρ ⋆ u` nowhere near `y`.
+  have hw : LocallyIntegrable (K.indicator u) μ :=
+    ((integrable_indicator_iff hK.measurableSet).2
+      (hu.integrableOn_compact_subset hδΩ hK)).locallyIntegrable
+  have heq : ρ ⋆[lsmul ℝ ℝ, μ] u =ᶠ[𝓝 y] ρ ⋆[lsmul ℝ ℝ, μ] K.indicator u := by
+    filter_upwards [ball_mem_nhds y hδ] with z hz
+    exact (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦
+      mem_cthickening_of_dist_le (z - t) (y - t) δ ((y - ·) '' tsupport ρ)
+        ⟨t, subset_tsupport _ ht, rfl⟩ (by rw [dist_sub_right]; exact (mem_ball.1 hz).le)).symm
+  rw [(laplacian_congr_nhds heq).self_of_nhds, ← convolution_flip,
+    hρc.laplacian_convolution_right _ hw (hρ.of_le (by simp)), convolution_def]
+  have h := huν (reflectTranslateTestFunction ρ y hρ hρc hy)
+  simp only [reflectTranslateTestFunction_apply, laplacian_reflectTranslateTestFunction] at h
+  rw [← h]
+  congr 1 with t
+  simp only [flip_apply, lsmul_apply, smul_eq_mul]
+  by_cases ht : t ∈ K
+  · rw [Set.indicator_of_mem ht, mul_comm]
+  · have hyt : y - t ∉ tsupport (Δ ρ) := fun h ↦
+      ht (self_subset_cthickening _ ⟨y - t, tsupport_laplacian_subset ρ h, sub_sub_cancel y t⟩)
+    simp [image_eq_zero_of_notMem_tsupport hyt]
+
+omit [SFinite μ] in
+/-- **Mollifications have continuous Laplacians on compact sets.** Let `u` be locally integrable on
+the open set `U`, and let `ρ i` be smooth kernels whose supports shrink to `0`. Then for every
+compact `K ⊆ U` the Laplacian of the mollification `ρ i ⋆ u` is eventually continuous on `K`. -/
+theorem eventually_continuousOn_laplacian_convolution [μ.IsNegInvariant] {U K : Set E}
+    (hU : IsOpen U) {u : E → F} (hu : LocallyIntegrableOn u U μ) (hK : IsCompact K) (hKU : K ⊆ U)
+    {ι : Type*} {l : Filter ι} {ρ : ι → E → ℝ} (hρd : ∀ᶠ i in l, ContDiff ℝ 2 (ρ i))
+    (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets) :
+    ∀ᶠ i in l, ContinuousOn (Δ (ρ i ⋆[lsmul ℝ ℝ, μ] u)) K := by
+  obtain ⟨δ, hδ, hδU⟩ := hK.exists_cthickening_subset_open hU hKU
+  filter_upwards [hρd, tendsto_smallSets_iff.1 hρs _ (ball_mem_nhds 0 hδ)] with i hd hi
+  exact fun x hx ↦ (hd.contDiffAt_convolution_left_of_locallyIntegrableOn
+    (hi.trans ball_subset_closedBall) hU hu
+    ((closedBall_subset_cthickening hx δ).trans hδU)).continuousAt_laplacian.continuousWithinAt
+
+omit [SFinite μ] [μ.IsAddLeftInvariant] in
+/-- **The Laplacians of the mollifications converge to the Riesz measure.** Let `u` be locally
+integrable on the open set `Ω`, with distributional Laplacian a measure `ν` on `Ω` that is finite on
+compact sets: `∫ Δφ • u = ∫ φ dν` for every test function `φ` on `Ω`. If `ρ i` are smooth
+nonnegative kernels of integral `1` whose supports shrink to `0`, then
+`∫ Δ (ρ i ⋆ u) • g → ∫ g dν` for every continuous `g` with compact support in `Ω`, with values in
+any Banach space. -/
+theorem tendsto_integral_laplacian_convolution_smul [μ.IsAddHaarMeasure]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    {Ω : TopologicalSpace.Opens E} {u : E → ℝ} (hu : LocallyIntegrableOn u Ω μ) {ν : Measure Ω}
+    [IsFiniteMeasureOnCompacts ν]
+    (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = ∫ t, (φ : E → ℝ) t ∂ν)
+    {g : E → G} (hg : Continuous g) (hgc : HasCompactSupport g) (hgΩ : tsupport g ⊆ Ω)
+    {ι : Type*} {l : Filter ι} {ρ : ι → E → ℝ} (hρd : ∀ᶠ i in l, ContDiff ℝ ∞ (ρ i))
+    (hρ0 : ∀ᶠ i in l, ∀ x, 0 ≤ ρ i x) (hρ1 : ∀ᶠ i in l, ∫ x, ρ i x ∂μ = 1)
+    (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets) :
+    Tendsto (fun i ↦ ∫ x, Δ (ρ i ⋆[lsmul ℝ ℝ, μ] u) x • g x ∂μ) l
+      (𝓝 (∫ t, g t ∂ν)) := by
+  obtain ⟨δ, hδ, hδΩ⟩ := hgc.isCompact.exists_cthickening_subset_open Ω.isOpen hgΩ
+  refine (tendsto_integral_integral_sub_smul (μ := μ) hg hgc hgΩ
+    (hρd.mono fun i hi ↦ hi.continuous) hρ0 hρ1 hρs).congr' ?_
+  filter_upwards [hρd, tendsto_smallSets_iff.1 hρs _ (ball_mem_nhds 0 hδ)] with i hd hi
+  have hiδ : tsupport (ρ i) ⊆ closedBall 0 δ :=
+    closure_minimal (hi.trans ball_subset_closedBall) isClosed_closedBall
+  congr 1 with x
+  by_cases hx : x ∈ tsupport g
+  · -- Near the support of `g`, the mollification only reads `u` inside `Ω`.
+    rw [laplacian_convolution_apply_eq_integral_of_integral_laplacian_smul_eq hu huν hd
+      (.intro (isCompact_closedBall 0 δ) fun y hy ↦ image_eq_zero_of_notMem_tsupport
+        fun h ↦ hy (hiδ h)) fun t ht ↦ hδΩ (sub_mem_cthickening hx (hiδ ht))]
+  · simp [image_eq_zero_of_notMem_tsupport hx]
+
+omit [SFinite μ] [μ.IsAddLeftInvariant] in
+/-- **The Laplacians of the bump mollifications converge to the Riesz measure.** The case of
+`TauCeti.tendsto_integral_laplacian_convolution_smul` for normalized bumps `ρ i` whose outer radii
+tend to `0`. -/
+theorem tendsto_integral_laplacian_normed_convolution_smul [μ.IsAddHaarMeasure]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    {Ω : TopologicalSpace.Opens E} {u : E → ℝ} (hu : LocallyIntegrableOn u Ω μ) {ν : Measure Ω}
+    [IsFiniteMeasureOnCompacts ν]
+    (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = ∫ t, (φ : E → ℝ) t ∂ν)
+    {g : E → G} (hg : Continuous g) (hgc : HasCompactSupport g) (hgΩ : tsupport g ⊆ Ω)
+    {ι : Type*} {l : Filter ι} {ρ : ι → ContDiffBump (0 : E)}
+    (hρ : Tendsto (fun i ↦ (ρ i).rOut) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ x, Δ ((ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] u) x • g x ∂μ) l
+      (𝓝 (∫ t, g t ∂ν)) :=
+  tendsto_integral_laplacian_convolution_smul hu huν hg hgc hgΩ
+    (.of_forall fun i ↦ (ρ i).contDiff_normed) (.of_forall fun i ↦ (ρ i).nonneg_normed)
+    (.of_forall fun i ↦ (ρ i).integral_normed) (ContDiffBump.tendsto_support_normed_smallSets hρ)
 
 end TauCeti

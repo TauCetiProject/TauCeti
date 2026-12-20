@@ -150,7 +150,7 @@ theorem exists_pos_of_mem_closure_range_cartanMatrix_row [P.IsRootSystem] (b : P
     AddSubsemigroup.exists_nonneg_linearCombination_eq_of_mem_closure_range ℤ hχ
   have hn0 : (n : b.support → ℤ) ≠ 0 := fun h ↦
     b.linearIndependent_cartanMatrix_row.zero_notMem_closure_range <| by
-      rwa [Finsupp.coe_eq_zero.1 h, map_zero] at hχ
+      rwa [FunLike.coe_zero_iff.1 h, map_zero] at hχ
   have hcoord (k : b.support) : Finsupp.linearCombination ℤ b.cartanMatrix.row n k =
       Matrix.vecMul (⇑n) b.cartanMatrix k := by
     rw [Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp)]
@@ -191,8 +191,8 @@ private theorem exists_eq_nsmul_cartanMatrix_row_of_neg_reflection [P.IsRootSyst
     · simp [hj]
     · have h1 := hn' j
       have h2 := hn j
-      simp only [Finsupp.coe_neg, Finsupp.coe_sub, Pi.neg_apply, Pi.sub_apply,
-        Finsupp.single_apply, Ne.symm hj, ite_false, sub_zero] at h1 ⊢
+      simp only [FunLike.coe_neg, FunLike.coe_sub, Pi.neg_apply, Pi.sub_apply,
+        Finsupp.single_apply, hj, ite_false, sub_zero] at h1 ⊢
       omega
   have hχk : χ = n k • b.cartanMatrix.row k := by
     rw [hχ]
@@ -242,8 +242,8 @@ private theorem exists_eq_nsmul_pairingIn_of_mem_closure [P.IsRootSystem] (b : P
     rw [← hlc] at hn'eq
     obtain rfl := hinj hn'eq
     have hsum : ∑ j, (n - Finsupp.single k (χ k)) j = N - χ k := by
-      simp only [Finsupp.coe_sub, Pi.sub_apply, Finset.sum_sub_distrib, hN, Finsupp.single_apply,
-        Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+      simp only [FunLike.coe_sub, Pi.sub_apply, Finset.sum_sub_distrib, hN, Finsupp.single_apply,
+        Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     have hnonneg := Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦ hn' j
     obtain ⟨j, m, hm, hjm⟩ := ih (∑ j, (n - Finsupp.single k (χ k)) j).toNat (by omega) _ hn'
       (by omega) (hlc ▸ hrefl χ k hQ) (hlc ▸ hpos)

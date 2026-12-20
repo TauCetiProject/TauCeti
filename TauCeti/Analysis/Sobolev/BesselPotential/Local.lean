@@ -288,7 +288,7 @@ open scoped ContDiff
 
 /-- A smooth multiple `g T` of a distribution `H^{s,p}` near `x` is `H^{s,p}` near `x`. -/
 theorem IsLocallyMemSobolevAt.smulLeftCLM (h : T.IsLocallyMemSobolevAt s p x) {g : E → ℝ}
-    (hg : ContDiff ℝ ∞ g) : (Distribution.smulLeftCLM hg T).IsLocallyMemSobolevAt s p x :=
+    (hg : ContDiff ℝ ∞ g) : (Distribution.smulLeftCLM Ω ℂ ⊤ g T).IsLocallyMemSobolevAt s p x :=
   exists_mem_nhds_forall_cutoffTempered_smulLeftCLM (P := TemperedDistribution.MemSobolev s p) h hg
 
 /-- For `1 < p < ∞`, a derivative `∂_v T` of a distribution `H^{s,p}` near `x` is `H^{s - 1,p}`
@@ -320,8 +320,8 @@ theorem IsLocallyMemSobolevAt.sum_smul_smulLeftCLM_iteratedLineDerivOp (hp : 1 <
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (h : T.IsLocallyMemSobolevAt s p x) {ι : Type*} (t : Finset ι)
     (c : ι → ℂ) {g : ι → E → ℝ} (hg : ∀ i, ContDiff ℝ ∞ (g i)) {n : ι → ℕ}
     (m : ∀ i, Fin (n i) → E) {k : ℕ} (hk : ∀ i ∈ t, n i ≤ k) :
-    (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallyMemSobolevAt (s - k) p
-      x :=
+    (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallyMemSobolevAt
+      (s - k) p x :=
   Finset.sum_induction _ (fun S : 𝓓'(Ω, ℂ) ↦ S.IsLocallyMemSobolevAt (s - k) p x)
     (fun _ _ ↦ IsLocallyMemSobolevAt.add) (isLocallyMemSobolevAt_zero_iff.2 h.mem)
     fun i hi ↦ (((h.iteratedLineDerivOp hp hp_top (m i)).of_le
@@ -360,7 +360,7 @@ open scoped ContDiff in
 `H^{s,p}` near `x` exactly when `T` is. -/
 theorem isLocallyMemSobolevAt_smulLeftCLM_iff (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
     {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
-    (Distribution.smulLeftCLM hg T).IsLocallyMemSobolevAt s p x ↔
+    (Distribution.smulLeftCLM Ω ℂ ⊤ g T).IsLocallyMemSobolevAt s p x ↔
       T.IsLocallyMemSobolevAt s p x :=
   exists_mem_nhds_forall_cutoffTempered_smulLeftCLM_iff
     (P := TemperedDistribution.MemSobolev s p)

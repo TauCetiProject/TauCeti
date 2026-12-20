@@ -174,7 +174,7 @@ theorem primPart_nonneg {D : WeilDivisor X} (hD : 0 ≤ D) : 0 ≤ D.primPart :=
 @[simp]
 theorem primPart_zsmul {n : ℤ} (hn : 0 < n) (D : WeilDivisor X) : (n • D).primPart = D.primPart :=
   Finsupp.ext fun x ↦ by
-    simp only [primPart_apply, Finsupp.smul_apply, smul_eq_mul, content_zsmul, abs_of_pos hn]
+    simp only [primPart_apply, smul_apply, smul_eq_mul, content_zsmul, abs_of_pos hn]
     exact Int.mul_ediv_mul_of_pos _ _ hn
 
 /-- **Uniqueness of the content and the primitive part.** A Weil divisor `D` is a positive multiple
@@ -211,12 +211,12 @@ theorem exists_eq_zsmul_primPart {D E : WeilDivisor X} (hD : D ≠ 0)
     ((forall_mul_eq_iff_mem_span_primPart hD fun x ↦ E x).mp fun x y ↦ h x y)
   refine ⟨t, Finsupp.ext fun x ↦ ?_⟩
   by_cases hx : x ∈ D.support
-  · simpa only [Pi.smul_apply, Finsupp.smul_apply, primPart_apply] using
+  · simpa only [Pi.smul_apply, smul_apply, primPart_apply] using
       (congrFun ht ⟨x, hx⟩).symm
   · have hxD := Finsupp.notMem_support_iff.mp hx
     have hxE : E x = 0 := (mul_eq_zero.mp (by simpa [hxD] using h x x₀)).resolve_left
       (Finsupp.mem_support_iff.mp hx₀)
-    simp [Finsupp.smul_apply, hxD, hxE]
+    simp [smul_apply, hxD, hxE]
 
 end
 

@@ -8,13 +8,20 @@ module
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import Mathlib.Algebra.Homology.Embedding.TruncLEHomology
+public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.QuasiIso
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+import Mathlib.Algebra.Category.ModuleCat.Biproducts
+import Mathlib.Algebra.Homology.HomologicalComplexBiprod
+import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
+import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Module.Projective.FreeComplement
 
 /-!
-# Finite free resolutions of complexes with finitely generated homology
+# Finite free resolutions of complexes
 
 Let `R` be a (left) Noetherian ring. A complex of `R`-modules whose homology is finitely
 generated in every degree, and vanishes in high cohomological degrees, receives a
@@ -45,6 +52,12 @@ injective, and every cycle of `K_{k+1}` the sum of a boundary and the image of a
 `L_{k+1}`, so that `H_{k+1}(g)` will be surjective onto `H_{k+1}(K)`. The cochain complex
 version follows by applying the chain complex version to the canonical truncation of `K` in
 degrees `≤ n`, reindexed by `ℕ`.
+
+Over an arbitrary ring, a bounded above complex of finitely generated projective modules is
+homotopy equivalent to one of finitely generated free modules
+(`CochainComplex.exists_homotopyEquiv_finite_free`). Its direct sum with the contractible mapping
+cone of the identity of a suitable complex of projective complements, chosen by descending
+induction on the degree, has finitely generated free terms.
 
 ## References
 
@@ -309,5 +322,101 @@ theorem exists_quasiIso_finite_free [IsNoetherianRing R] (K : CochainComplex (Mo
     exact ⟨Module.Free.of_equiv f.symm, Module.Finite.equiv f.symm⟩
   · have := ModuleCat.subsingleton_of_isZero (L.isZero_extend_X e i (by simpa using hi))
     exact ⟨inferInstance, inferInstance⟩
+
+namespace FiniteFreeReplacement
+
+/-- `Module.Projective.exists_prod_linearEquiv_fin`, with the complement bundled as a module and
+the finite free module forgotten. -/
+private theorem exists_free_prod (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M] :
+    ∃ N : ModuleCat.{u} R, Module.Finite R N ∧ Module.Projective R N ∧ Module.Free R (M × N) := by
+  obtain ⟨N, _, _, _, _, n, ⟨e⟩⟩ := Module.Projective.exists_prod_linearEquiv_fin R M
+  exact ⟨.of R N, ‹_›, ‹_›, .of_equiv e.symm⟩
+
+variable (P : CochainComplex (ModuleCat.{u} R) ℤ) (b : ℤ)
+  (hP : ∀ i, Module.Finite R (P.X i) ∧ Module.Projective R (P.X i))
+
+/-- The complements added to `P` in degree `b - k`: `complement P b hP 0` is zero, and
+`complement P b hP (k + 1)` is a finitely generated projective module whose product with
+`P^{b-k} × complement P b hP k` is free. -/
+private noncomputable def complement :
+    ℕ → {N : ModuleCat.{u} R // Module.Finite R N ∧ Module.Projective R N}
+  | 0 => ⟨.of R (Fin 0 → R), inferInstance, inferInstance⟩
+  | k + 1 =>
+    have := (hP (b - k)).left
+    have := (hP (b - k)).right
+    have := (complement k).property.left
+    have := (complement k).property.right
+    let h := exists_free_prod (R := R) (P.X (b - k) × (complement k).val)
+    ⟨h.choose, h.choose_spec.left, h.choose_spec.right.left⟩
+
+private theorem free_prod_complement (k : ℕ) :
+    Module.Free R
+      ((P.X (b - k) × (complement P b hP k).val) × (complement P b hP (k + 1)).val) := by
+  have := (hP (b - k)).left
+  have := (hP (b - k)).right
+  have := (complement P b hP k).property.left
+  have := (complement P b hP k).property.right
+  rw [complement]
+  exact (exists_free_prod (R := R) (P.X (b - k) × (complement P b hP k).val)).choose_spec.right
+    |>.right
+
+/-- The complex with zero differential whose term in degree `i` is the complement
+`complement P b hP (b + 1 - i)`, which vanishes in degrees `i > b`. -/
+private noncomputable def gradedComplement : CochainComplex (ModuleCat.{u} R) ℤ :=
+  CochainComplex.of (fun i ↦ (complement P b hP (b + 1 - i).toNat).val) (fun _ ↦ 0)
+    fun _ ↦ zero_comp
+
+private theorem gradedComplement_X (i : ℤ) :
+    (gradedComplement P b hP).X i = (complement P b hP (b + 1 - i).toNat).val :=
+  rfl
+
+end FiniteFreeReplacement
+
+open FiniteFreeReplacement in
+/-- Every bounded above cochain complex `P` of finitely generated projective modules is homotopy
+equivalent to a cochain complex of finitely generated free modules with the same bound. -/
+theorem exists_homotopyEquiv_finite_free (P : CochainComplex (ModuleCat.{u} R) ℤ) (b : ℤ)
+    [P.IsStrictlyLE b] (hP : ∀ i, Module.Finite R (P.X i) ∧ Module.Projective R (P.X i)) :
+    ∃ L : CochainComplex (ModuleCat.{u} R) ℤ, Nonempty (HomotopyEquiv P L) ∧ L.IsStrictlyLE b ∧
+      ∀ i, Module.Free R (L.X i) ∧ Module.Finite R (L.X i) := by
+  let G := gradedComplement P b hP
+  let D := mappingCone (𝟙 G)
+  have hG (i : ℤ) (hi : b < i) : IsZero (G.X i) := by
+    rw [gradedComplement_X, show (b + 1 - i).toNat = 0 by lia, complement]
+    exact ModuleCat.isZero_of_subsingleton _
+  have hzero (i : ℤ) (hi : b < i) : IsZero ((P ⊞ D).X i) :=
+    ((biprod_isZero_iff _ _).2 ⟨P.isZero_of_isStrictlyLE b i hi,
+      (mappingCone.isZero_X_iff _ i).2 ⟨hG _ (by lia), hG i hi⟩⟩).of_iso (biprodXIso P D i)
+  refine ⟨P ⊞ D, ⟨{
+      hom := biprod.inl
+      inv := biprod.fst
+      homotopyHomInvId := Homotopy.ofEq (by simp)
+      homotopyInvHomId := (Homotopy.ofEq (by simp)).trans
+        (((Homotopy.refl (biprod.fst ≫ biprod.inl)).add
+          (((mappingCone.homotopyToZeroOfId G).symm.compLeft (biprod.snd : P ⊞ D ⟶ D)).compRight
+            (biprod.inr : D ⟶ P ⊞ D))).trans (Homotopy.ofEq (by simp))) }⟩,
+    (isStrictlyLE_iff _ b).2 hzero, fun i ↦ ?_⟩
+  by_cases hi : b < i
+  · have := ModuleCat.subsingleton_of_isZero (hzero i hi)
+    exact ⟨inferInstance, inferInstance⟩
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, i = b - k := ⟨(b - i).toNat, by lia⟩
+  -- In degree `b - k`, the term is `P^{b-k} ⊕ complement k ⊕ complement (k + 1)`.
+  -- `mappingCone` is defined as `homotopyCofiber`, so `XIsoBiprod` also describes the terms of `D`.
+  let e : (P ⊞ D).X (b - k) ≃ₗ[R] (P.X (b - k) × G.X (b - k + 1)) × G.X (b - k) :=
+    (biprodXIso P D _ ≪≫ ModuleCat.biprodIsoProd _ _).toLinearEquiv ≪≫ₗ
+      LinearEquiv.prodCongr (LinearEquiv.refl _ _)
+        ((homotopyCofiber.XIsoBiprod (𝟙 G) _ _ rfl ≪≫
+          ModuleCat.biprodIsoProd _ _).toLinearEquiv) ≪≫ₗ
+      (LinearEquiv.prodAssoc R _ _ _).symm
+  have : Module.Free R ((P.X (b - k) × G.X (b - k + 1)) × G.X (b - k)) := by
+    rw [gradedComplement_X, gradedComplement_X, show (b + 1 - (b - k + 1)).toNat = k by lia,
+      show (b + 1 - (b - k)).toNat = k + 1 by lia]
+    exact free_prod_complement P b hP k
+  have := (hP (b - k)).left
+  have (j : ℤ) : Module.Finite R (G.X j) := by
+    rw [gradedComplement_X]
+    exact (complement P b hP _).property.left
+  exact ⟨.of_equiv e.symm, .equiv e.symm⟩
 
 end CochainComplex

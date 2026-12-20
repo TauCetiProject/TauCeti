@@ -45,11 +45,11 @@ namespace TauCeti.CommHopfAlgCat
 
 universe u v
 
-variable {k : Type u} [Field k]
+variable {k : Type u} [CommRing k]
 
 section Coordinate
 
-variable {H K : _root_.CommHopfAlgCat.{v} k}
+variable {H K : _root_.CommHopfAlgCat.{v} k} [Module.Projective k H] [Module.Projective k K]
 
 /-- **An isomorphism of commutative Hopf algebras preserves the ideal defining the center.** -/
 @[simp]
@@ -121,7 +121,7 @@ theorem centerCoordinateMap_mk (e : H ≅ K) (x : H) :
 
 /-- The map on center coordinates induced by an identity is the identity. -/
 @[simp]
-theorem centerCoordinateMap_refl (H : _root_.CommHopfAlgCat.{v} k) :
+theorem centerCoordinateMap_refl (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] :
     centerCoordinateMap (Iso.refl H) = 𝟙 (quotient H (centerDefiningIdeal H)) := by
   let _ : Epi (mkQuotient H (centerDefiningIdeal H)) :=
     ConcreteCategory.epi_of_surjective _
@@ -131,7 +131,7 @@ theorem centerCoordinateMap_refl (H : _root_.CommHopfAlgCat.{v} k) :
 
 /-- Restriction to center coordinates is compatible with composition of isomorphisms. -/
 @[simp]
-theorem centerCoordinateMap_trans {L : _root_.CommHopfAlgCat.{v} k}
+theorem centerCoordinateMap_trans {L : _root_.CommHopfAlgCat.{v} k} [Module.Projective k L]
     (e : H ≅ K) (f : K ≅ L) :
     centerCoordinateMap (e ≪≫ f) = centerCoordinateMap e ≫ centerCoordinateMap f := by
   let _ : Epi (mkQuotient H (centerDefiningIdeal H)) :=
@@ -168,7 +168,7 @@ end Coordinate
 
 section Scheme
 
-variable {H K : _root_.CommHopfAlgCat.{u} k}
+variable {H K : _root_.CommHopfAlgCat.{u} k} [Module.Projective k H] [Module.Projective k K]
 
 /-- An isomorphism of affine group schemes represented by commutative Hopf algebras restricts to
 an isomorphism of their center group schemes. -/
@@ -201,15 +201,6 @@ noncomputable local instance centerAlgSpecMonoidal :
     (AlgebraicGeometry.algSpec (CommRingCat.of k)).Monoidal :=
   AlgebraicGeometry.braidedAlgSpec.toMonoidal
 
-/-- Mapping a Hopf-algebra morphism through `algSpec.mapGrp` is the morphism obtained by mapping it
-through the composite functor `hopfSpec`. -/
-private theorem algSpec_mapGrp_map_eq_hopfSpec_map {A B : _root_.CommHopfAlgCat.{u} k}
-    (f : A ⟶ B) :
-    (AlgebraicGeometry.algSpec (CommRingCat.of k)).mapGrp.map
-        ((commHopfAlgCatEquivCogrpCommAlgCat k).functor.map f).unop =
-      (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map f.op := by
-  simp only [Functor.comp_map, Functor.leftOp_map, Quiver.Hom.unop_op]
-
 /-- The isomorphism of centers commutes with their inclusions into the ambient affine group
 schemes. -/
 @[simp]
@@ -219,23 +210,27 @@ theorem centerGroupSchemeIso_hom_comp_centerGroupSchemeι (e : H ≅ K) :
           (centerCoordinateMap e.symm)).unop ≫ centerGroupSchemeι K =
       centerGroupSchemeι H ≫
         (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map e.inv.op := by
-  rw [algSpec_mapGrp_map_eq_hopfSpec_map]
-  simp only [centerGroupSchemeι]
-  rw [quotientSpecι_def, quotientSpecι_def,
-    ← (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map_comp,
-    ← (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map_comp,
-    ← op_comp, ← op_comp, mkQuotient_comp_centerCoordinateMap, Iso.symm_hom]
+  have h : (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map (centerCoordinateMap e.symm).op ≫
+      centerGroupSchemeι K =
+        centerGroupSchemeι H ≫ (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map e.inv.op := by
+    simp only [centerGroupSchemeι]
+    rw [quotientSpecι_def, quotientSpecι_def,
+      ← (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map_comp,
+      ← (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map_comp,
+      ← op_comp, ← op_comp, mkQuotient_comp_centerCoordinateMap, Iso.symm_hom]
+  -- `hopfSpec` abbreviates a composite functor, and the statement is its simp normal form.
+  simpa only [Functor.comp_map, Functor.leftOp_map, Quiver.Hom.unop_op] using h
 
 /-- The center-scheme isomorphism induced by the identity is the identity. -/
 @[simp]
-theorem centerGroupSchemeIso_refl (H : _root_.CommHopfAlgCat.{u} k) :
+theorem centerGroupSchemeIso_refl (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H] :
     centerGroupSchemeIso (Iso.refl H) = Iso.refl (centerGroupScheme H) := by
   apply Iso.ext
   simp
 
 /-- Center-scheme isomorphisms induced by ambient isomorphisms respect composition. -/
 @[simp]
-theorem centerGroupSchemeIso_trans {L : _root_.CommHopfAlgCat.{u} k}
+theorem centerGroupSchemeIso_trans {L : _root_.CommHopfAlgCat.{u} k} [Module.Projective k L]
     (e : H ≅ K) (f : K ≅ L) :
     centerGroupSchemeIso (e ≪≫ f) = centerGroupSchemeIso e ≪≫ centerGroupSchemeIso f := by
   apply Iso.ext

@@ -560,9 +560,9 @@ theorem cutoffPushforwardCLM_id {hid : ContDiffOn ℝ (⊤ : ℕ∞) (id : E →
 /-- Along the identity, the pushforward with a cutoff `χ` is the product `χ T`. -/
 @[simp]
 theorem cutoffPushforwardCLM_id_eq_smulLeftCLM {hid : ContDiffOn ℝ (⊤ : ℕ∞) (id : E → E) Ω}
-    (T : 𝓓'(Ω, F)) : (cutoffPushforwardCLM χ id hid T : 𝓓'(Ω, F)) = smulLeftCLM χ.contDiff T := by
+    (T : 𝓓'(Ω, F)) : (cutoffPushforwardCLM χ id hid T : 𝓓'(Ω, F)) = smulLeftCLM Ω F ⊤ ⇑χ T := by
   ext f
-  rw [cutoffPushforwardCLM_apply, smulLeftCLM_apply]
+  rw [cutoffPushforwardCLM_apply, smulLeftCLM_apply_apply]
   congr 1
   ext x
   simp [χ.contDiff]

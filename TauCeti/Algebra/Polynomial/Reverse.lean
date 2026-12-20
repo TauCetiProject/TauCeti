@@ -263,6 +263,13 @@ theorem coeff_reflect_self [Semiring R] (p : R[X]) (N : ℕ) :
     (p.reflect N).coeff N = p.coeff 0 := by
   rw [coeff_reflect, revAt_le le_rfl, Nat.sub_self]
 
+/-- The coefficients of an anti-reciprocal polynomial are antisymmetric under the exponent
+reversal `revAt d`. -/
+theorem coeff_revAt_of_reflect_eq_neg [Ring R] {f : R[X]} {d : ℕ}
+    (hanti : f.reflect d = -f) (k : ℕ) :
+    f.coeff (revAt d k) = -f.coeff k := by
+  rw [← coeff_reflect, hanti, coeff_neg]
+
 /-- When a ring homomorphism preserves `p.natDegree`, polynomial reversal commutes with
 `Polynomial.map f`. -/
 theorem reverse_map_of_natDegree_eq [Semiring R] [Semiring S] {p : R[X]}

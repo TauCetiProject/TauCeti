@@ -238,7 +238,7 @@ private theorem ae_condDiffLp_apply {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : 
     (hB : CondDiffBound E ℱ μ s r C) :
     ∀ᵐ ω ∂μ, ∀ j, condDiffLp ℱ μ u ω j = condDiff ℱ μ u j ω := by
   filter_upwards [ae_memℓp_condDiff (ℱ := ℱ) hu hB] with ω hω j
-  simp only [condDiffLp, hω, ↓reduceDIte]
+  simp only [condDiffLp, hω, ↓reduceDIte, lp.coe_mk]
 
 private theorem aestronglyMeasurable_condDiffLp {u : Ω → lp (fun _ : ℕ ↦ E) s}
     (hu : MemLp u r μ) (hB : CondDiffBound E ℱ μ s r C) :
@@ -332,7 +332,7 @@ private theorem condDiffLp_add {u v : Ω → lp (fun _ : ℕ ↦ E) s} (hu : Mem
   condDiffLp_ae_eq (hu.add hv) hB fun j ↦ by
     filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) hu hB,
       ae_condDiffLp_apply (ℱ := ℱ) hv hB, condDiff_add (ℱ := ℱ) hu hv j] with ω h₁ h₂ h₃
-    simp only [Pi.add_apply, lp.coeFn_add] at h₃ ⊢
+    simp only [Pi.add_apply, FunLike.coe_add] at h₃ ⊢
     rw [h₁, h₂, h₃]
 
 private theorem condDiffLp_smul {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ)
@@ -341,7 +341,7 @@ private theorem condDiffLp_smul {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemL
   condDiffLp_ae_eq (hu.const_smul c) hB fun j ↦ by
     filter_upwards [ae_condDiffLp_apply (ℱ := ℱ) hu hB,
       condDiff_smul (ℱ := ℱ) hu c j] with ω h₁ h₂
-    simp only [Pi.smul_apply, lp.coeFn_smul] at h₂ ⊢
+    simp only [Pi.smul_apply, FunLike.coe_smul] at h₂ ⊢
     rw [h₁, h₂]
 
 /-! ### The projection -/

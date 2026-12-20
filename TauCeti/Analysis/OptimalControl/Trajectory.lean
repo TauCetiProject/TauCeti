@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.OptimalControl.Basic
 import TauCeti.Analysis.ODE.NonlinearCaratheodory.Basic
 import TauCeti.MeasureTheory.Integral.CompactControl
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Existence, uniqueness and Grönwall estimates for controlled trajectories
@@ -17,6 +20,8 @@ uniformly in `u ∈ U`. Every measurable control `α` with values in `U` has a t
 initial time and state, by the nonlinear Carathéodory theorem applied to `F(s, y) = f(y, α s)`.
 Two trajectories of the same control satisfy `‖y s - y' s‖ ≤ e^(K (s - t)) ‖x - x'‖`.
 In particular, a trajectory is determined on the time interval by its control and initial data.
+Every trajectory, as an indefinite integral of its integrable velocity, is absolutely continuous on
+`[t, T]` with derivative `f(y s, α s)` at almost every time.
 
 ## Main results
 
@@ -29,6 +34,9 @@ In particular, a trajectory is determined on the time interval by its control an
   `‖y s - y' s‖ ≤ e^(K (s - t)) ‖x - x'‖` for two admissible pairs with the same control.
 * `TauCeti.ControlProblem.IsAdmissiblePair.norm_sub_le_mul`: if `‖f‖ ≤ M` on `ℝⁿ × U`, then
   `‖y s - x‖ ≤ M (s - t)`.
+* `TauCeti.ControlProblem.IsAdmissiblePair.absolutelyContinuousOnInterval` and
+  `TauCeti.ControlProblem.IsAdmissiblePair.ae_hasDerivAt`: a trajectory is absolutely continuous on
+  `[t, T]`, with derivative `f(y s, α s)` at almost every `s ∈ (t, T)`.
 
 Neither estimate, nor uniqueness, uses compactness of `U` or a growth bound.
 
@@ -46,7 +54,7 @@ Apache-2.0.
 
 public section
 
-open MeasureTheory Set Function Real
+open MeasureTheory Set Function Real Filter
 open scoped NNReal
 
 namespace TauCeti.ControlProblem
@@ -98,6 +106,27 @@ theorem norm_sub_le_mul {M : ℝ} (hM : ∀ x, ∀ u ∈ P.U, ‖P.f x u‖ ≤ 
     (h : P.IsAdmissiblePair t x α y) {s : ℝ} (hs : s ∈ Icc t P.T) : ‖y s - x‖ ≤ M * (s - t) := by
   rw [h.eq_integral s hs, add_sub_cancel_left, ← abs_of_nonneg (sub_nonneg.2 hs.1)]
   exact intervalIntegral.norm_integral_le_of_norm_le_const fun r _ ↦ hM _ _ (h.mem r)
+
+/-- A trajectory is absolutely continuous on `[t, T]`: it is an indefinite integral of its
+integrable velocity. -/
+theorem absolutelyContinuousOnInterval (h : P.IsAdmissiblePair t x α y) (ht : t ≤ P.T) :
+    AbsolutelyContinuousOnInterval y t P.T := by
+  have hI := h.intervalIntegrable_f ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩
+  refine ((LipschitzWith.const x).lipschitzOnWith.absolutelyContinuousOnInterval.add
+    (hI.absolutelyContinuousOnInterval_intervalIntegral' left_mem_uIcc)).congr fun s hs ↦ ?_
+  rw [uIcc_of_le ht] at hs
+  exact (h.eq_integral s hs).symm
+
+/-- A trajectory has derivative `f(y s, α s)` at almost every time `s ∈ (t, T)`. -/
+theorem ae_hasDerivAt (h : P.IsAdmissiblePair t x α y) :
+    ∀ᵐ s, s ∈ Ioo t P.T → HasDerivAt y (P.f (y s) (α s)) s := by
+  rcases le_or_gt t P.T with ht | ht
+  · have hd := TauCeti.intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral ht y
+      (h.intervalIntegrable_f ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩) fun s hs ↦ by
+        rw [h.apply_initial ht]; exact h.eq_integral s hs
+    rw [ae_restrict_iff' measurableSet_Icc] at hd
+    filter_upwards [hd] with s hs hsI using hs (Ioo_subset_Icc_self hsI)
+  · exact ae_of_all _ fun s hs ↦ absurd (hs.1.trans hs.2) ht.not_gt
 
 end IsAdmissiblePair
 

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Algebra.NatCast
 public import TauCeti.NumberTheory.NumberField.CMField.SUnits.MinusPart
+public import TauCeti.NumberTheory.RamificationInertia.PrimesAboveOrbits
 public import TauCeti.RepresentationTheory.OfMulAction.CharEigenspace
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Character components of the S-units of a CM field
@@ -37,10 +39,12 @@ The rank of `(R ⊗ X)^χ` is computed from the permutation structure of `X`
 (`TauCeti.finrank_charEigenspace_baseChange_ofMulAction`): over a domain it is the number of
 orbits of `G` on the primes of `L` above `S` all of whose stabilizers, the decomposition groups,
 lie in `ker χ`. Hence the `χ`-component of the `S`-units has the same rank. For a Galois extension
-`L/K` the orbits are the primes of `S`; for a faithful character `χ` the condition is that the
-decomposition groups be trivial, so the rank is the number of primes of `S` that split completely
-in `L`. With `S` the primes above `p` and `χ` replaced by `χ⁻¹`, this is the statement
-`dim U_χ = dim X_χ = r` behind Gross's `p`-adic regulator.
+`L/K` the orbits are the primes of `S` (`TauCeti.orbitRelQuotientPrimesAboveEquiv`); for a faithful
+character `χ` the condition is that the decomposition groups be trivial, so the rank is the number
+of primes of `S` that split completely in `L`, those with `[L : K]` primes above them. With `S`
+the primes above `p` and `χ` replaced by `χ⁻¹`, this is the statement `dim U_χ = dim X_χ = r`
+behind Gross's `p`-adic regulator, and the valuation matrix `O = (ord_{𝔓_i}(u_j))` indexed by
+the completely split primes `𝔮_i` and a chosen prime `𝔓_i` above each has unit determinant.
 
 ## Main definitions and results
 
@@ -50,6 +54,12 @@ in `L`. With `S` the primes above `p` and `χ` replaced by `χ⁻¹`, this is th
   number of orbits of primes above `S` whose decomposition groups lie in `ker χ`.
 * `TauCeti.ClassFieldTheory.isUnit_det_coeff_sUnitsValuation`: the valuation matrix of a basis of
   `(R ⊗ U)^χ`, at one chosen prime in each of those orbits, has unit determinant.
+* `TauCeti.ClassFieldTheory.finrank_charEigenspace_sUnits_eq_card`: for a Galois extension and a
+  faithful `χ` over a domain, `(R ⊗ U)^χ` has rank the number of primes of `S` that split
+  completely in `L`.
+* `TauCeti.ClassFieldTheory.isUnit_det_coeff_sUnitsValuation_of_injective`: the valuation matrix of
+  a basis of `(R ⊗ U)^χ`, indexed by those primes and evaluated at a chosen prime of `L` above each,
+  has unit determinant.
 
 ## References
 
@@ -62,8 +72,8 @@ in `L`. With `S` the primes above `p` and `χ` replaced by `χ⁻¹`, this is th
 public noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField LinearMap Representation
-  MulAction
-open scoped NumberField TensorProduct
+  MulAction Module
+open scoped NumberField TensorProduct Finset
 
 namespace TauCeti.ClassFieldTheory
 
@@ -167,5 +177,65 @@ theorem isUnit_det_coeff_sUnitsValuation [NoZeroDivisors R]
       rw [← LinearMap.toMatrix_comp, LinearEquiv.symm_comp, LinearMap.toMatrix_id]
   rw [hM, Matrix.det_mul, Matrix.det_diagonal, ← Units.coe_prod]
   exact (Units.isUnit _).mul hf
+
+/-! ### Faithful characters of Galois extensions -/
+
+section Galois
+
+variable [IsGalois K L]
+
+/-- **The rank of a `χ`-component of the `S`-units is the number of completely split primes.**
+Let `L/K` be a Galois extension with `L` a CM field, `c ∈ Gal(L/K)` its complex conjugation and
+`χ : Gal(L/K) →* Rˣ` a faithful character, with values in a `ℚ`-algebra `R` which is a domain
+(so that `χ(c) = -1`). Then the `χ`-component of `R ⊗ U` has rank the number of primes of `S` that
+split completely in `L`. -/
+theorem finrank_charEigenspace_sUnits_eq_card [IsDomain R]
+    (hc : ∀ x, c x = IsCMField.complexConj L x) (χ : (L ≃ₐ[K] L) →* Rˣ)
+    (hχi : Function.Injective χ) :
+    Module.finrank R (((sUnitsRep (K := K) L ↑S).ρ.baseChange R).charEigenspace χ) =
+      #{v ∈ S | (v.asIdeal.primesOver (𝓞 L)).ncard = finrank K L} := by
+  rw [finrank_charEigenspace_sUnits S R hc χ
+      (IsCMField.apply_complexConj_eq_neg_one_of_injective hc χ hχi),
+    Nat.card_congr (charTrivialOrbitsPrimesAboveEquiv K L (↑S) χ hχi), ← Nat.card_eq_finsetCard]
+  exact Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ S)
+    fun v ↦ (v.asIdeal.primesOver (𝓞 L)).ncard = finrank K L).trans
+    (Equiv.subtypeEquivRight fun v ↦ by simp))
+
+/-- **The valuation matrix at the completely split primes is invertible.** Let `L/K` be a Galois
+extension with `L` a CM field, `c ∈ Gal(L/K)` its complex conjugation and `χ : Gal(L/K) →* Rˣ` a
+faithful character, with values in a `ℚ`-algebra `R` without zero divisors (so that
+`χ(c) = -1`). Index by the primes `v ∈ S` that split completely in `L`, choose a prime `𝔓 v` of `L`
+above each, and let `b` be a basis of the `χ`-component of `R ⊗ U` with the same index. Then the
+matrix whose `(v, j)` entry is the `𝔓 v`-coordinate of the valuation vector `(R ⊗ o)(b j)`, the
+matrix `O = (ord_{𝔓_i}(u_j))` of Gross's regulator, has unit determinant. -/
+theorem isUnit_det_coeff_sUnitsValuation_of_injective [NoZeroDivisors R]
+    (hc : ∀ x, c x = IsCMField.complexConj L x) (χ : (L ≃ₐ[K] L) →* Rˣ)
+    (hχi : Function.Injective χ)
+    [Fintype {v : S // (v.val.asIdeal.primesOver (𝓞 L)).ncard = finrank K L}]
+    [DecidableEq {v : S // (v.val.asIdeal.primesOver (𝓞 L)).ncard = finrank K L}]
+    (b : Module.Basis {v : S // (v.val.asIdeal.primesOver (𝓞 L)).ncard = finrank K L} R
+      (((sUnitsRep (K := K) L ↑S).ρ.baseChange R).charEigenspace χ))
+    (𝔓 : {v : S // (v.val.asIdeal.primesOver (𝓞 L)).ncard = finrank K L} →
+      primesAbove (𝓞 K) (𝓞 L) ↑S)
+    (h𝔓 : ∀ v, (𝔓 v).val.under (𝓞 K) = v.val.val) :
+    IsUnit (Matrix.of fun v j ↦ (TauCeti.baseChangeOfMulActionEquiv ℤ R (L ≃ₐ[K] L) _
+      ((sUnitsValuation S).hom.toLinearMap.baseChange R (b j : R ⊗[ℤ] _))).coeff (𝔓 v)).det := by
+  let e := charTrivialOrbitsPrimesAboveEquiv K L (↑S) χ hχi
+  let := Fintype.ofEquiv _ e.symm
+  let := e.decidableEq
+  -- The chosen prime above `e ω` lies in the orbit `ω`, since both lie over the same prime.
+  have h𝔓' (ω : charTrivialOrbits (primesAbove (𝓞 K) (𝓞 L) ↑S) χ) : 𝔓 (e ω) ∈ ω.val.orbit := by
+    rw [← (orbitRelQuotientPrimesAboveEquiv K L ↑S).symm_apply_apply ω.val,
+      mem_orbit_orbitRelQuotientPrimesAboveEquiv_symm_iff, h𝔓,
+      coe_charTrivialOrbitsPrimesAboveEquiv_apply]
+  -- Reindexed along `e`, the matrix is the one of `isUnit_det_coeff_sUnitsValuation`.
+  rw [← Matrix.det_submatrix_equiv_self e]
+  convert isUnit_det_coeff_sUnitsValuation S R hc χ
+    (IsCMField.apply_complexConj_eq_neg_one_of_injective hc χ hχi) (b.reindex e.symm) (𝔓 ∘ e) h𝔓'
+    using 3
+  ext ω j
+  simp [Module.Basis.reindex_apply]
+
+end Galois
 
 end TauCeti.ClassFieldTheory

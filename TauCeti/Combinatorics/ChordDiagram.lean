@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import TauCeti.Combinatorics.NoncrossingPartition.Basic
 public import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 public import TauCeti.GroupTheory.Perm.SwapFactors
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Boundary cycles of one-vertex chord diagrams

@@ -155,6 +155,18 @@ theorem length_radicalPower (n : ℕ) :
   rw [← tsub_eq_zero_iff_le, ← length_radicalPower, Module.length_eq_zero_iff]
   exact Submodule.subsingleton_iff_eq_bot.symm
 
+omit hchain in
+/-- Over a semilocal ring, the powers of the ring radical annihilating a uniserial
+submodule are exactly those with exponent at least its length. -/
+@[simp] theorem _root_.Submodule.jacobson_pow_smul_eq_bot_iff_length_le
+    {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [IsSemisimpleRing (R ⧸ Ring.jacobson R)] (U : Submodule R M)
+    [Std.Total (α := Submodule R U) (· ≤ ·)] (n : ℕ) :
+    (Ring.jacobson R) ^ n • U = ⊥ ↔ Module.length R U ≤ (n : ℕ∞) := by
+  rw [← radicalPower_eq_bot_iff, radicalPower_eq_jacobson_pow_smul_top,
+    ← (Submodule.map_injective_of_injective U.subtype_injective).eq_iff]
+  simp only [Submodule.map_smul'', Submodule.map_subtype_top, Submodule.map_bot]
+
 /-- A uniserial module over a semiprimary ring has finite length, even without a
 finite generation hypothesis. The nilpotence index of the ring radical bounds its length. -/
 theorem isFiniteLength_of_isSemiprimaryRing_of_total [IsSemiprimaryRing R] :

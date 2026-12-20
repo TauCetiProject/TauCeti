@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.OpenImmersion
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Sheaf
 
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
 # The Frobenius orbit space as a pre-adic space
@@ -442,7 +443,8 @@ theorem isOpenImmersion_ofRestrict_comp_quotientPresheafedHom (h : (spaYPresheaf
     PresheafedSpace.IsOpenImmersion
       ((spaYPreAdicSpace P hI).toPresheafedSpace.ofRestrict V.isOpenEmbedding ≫
         quotientPresheafedHom P hI) where
-  base_open := isOpenEmbedding_quotientMap_restrict hI V V.isOpen
+  base_open := (isOpenQuotientMap_quotientMap hI).isOpenMap.isOpenEmbedding_domRestrict
+    (isOpenQuotientMap_quotientMap hI).continuous.continuousOn V.isOpen
     (injOn_quotientMap_of_disjoint_preimage_zpow hI hV)
   c_iso W := by
     -- the image of `W` in `𝒴`

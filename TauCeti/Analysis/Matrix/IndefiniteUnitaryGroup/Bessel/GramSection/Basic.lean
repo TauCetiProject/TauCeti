@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-public import TauCeti.Topology.Instances.Matrix
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.DualFrame
+import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.Analysis.Complex.Order
 
 /-!
 # Realizing cross Gram matrices of Bessel frames
@@ -56,12 +56,12 @@ self-Gram is the matrix `-(ā_i a_j)`. The frame `TauCeti.besselGramFrame k Z` i
 `a` the last row of `Z⁻¹` and `t = √(1 - |a_r|²)`, multiplied by `Z` (`besselGramFrame_def`). -/
 noncomputable def besselNormalizedFrame (k : κ) (a : Fin (r + 1) → ℂ) (t : ℂ) :
     Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
-  of fun i ↦ match i with
-  | .inl j => lastCases (-star (a j.castSucc) * a (last r))
-      (fun l ↦ -(star (a j.castSucc) * a l.castSucc) / 2)
-  | .inr (.inl (.inl j)) => Pi.single (last r) (if j = k then t else 0)
-  | .inr (.inl (.inr _)) => Pi.single (last r) (-1)
-  | .inr (.inr j) => Pi.single j.castSucc 1
+  besselDualFrameOfGram k (-vecMulVec (star a) a) t
+
+/-- The normalized frame specializes the dual frame to the negative outer product of `a`. -/
+theorem besselNormalizedFrame_def (k : κ) (a : Fin (r + 1) → ℂ) (t : ℂ) :
+    besselNormalizedFrame k a t = besselDualFrameOfGram k (-vecMulVec (star a) a) t :=
+  (rfl)
 
 local notation "J" => splitGram r (middleGram (κ := κ) (1 : ℂ))
 
@@ -69,42 +69,24 @@ local notation "J" => splitGram r (middleGram (κ := κ) (1 : ℂ))
 coefficients `a` and `t`. -/
 theorem besselNormalizedFrame_cross [Fintype κ] (k : κ) (a : Fin (r + 1) → ℂ)
     (t : ℂ) :
-    (J * besselNormalizedFrame k a t).submatrix besselFrame id = 1 := by
-  ext i j
-  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, besselNormalizedFrame, Matrix.one_apply,
-      Pi.single_apply, Fin.castSucc_ne_last, Fin.castSucc_inj, eq_comm]
+    (J * besselNormalizedFrame k a t).submatrix besselFrame id = 1 :=
+  besselDualFrameOfGram_cross k _ t
 
+open scoped ComplexOrder in
 /-- If `|t|² = 1 - |a_r|²`, the self-Gram of the normalized frame is the matrix `-(ā_i a_j)`. -/
 theorem besselNormalizedFrame_gram [Fintype κ] (k : κ) (a : Fin (r + 1) → ℂ) (t : ℂ)
     (ht : star t * t = 1 - star (a (last r)) * a (last r)) :
     (besselNormalizedFrame k a t)ᴴ * J * besselNormalizedFrame k a t = -vecMulVec (star a) a := by
-  have ht' : starRingEnd ℂ t * t = 1 - star (a (last r)) * a (last r) := by
-    rwa [starRingEnd_apply]
-  rw [Matrix.mul_assoc]
-  ext i j
-  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
-    simp only [Matrix.mul_apply, Fintype.sum_sum_type, conjTranspose_apply, besselNormalizedFrame,
-      of_apply, Pi.single_apply, lastCases_last, lastCases_castSucc] <;>
-    simp only [RCLike.star_def, neg_mul, star_neg, star_mul', RingHomCompTriple.comp_apply,
-      RingHom.id_apply, splitGram_inl_inl, mul_neg, zero_mul, neg_zero, Finset.sum_const_zero,
-      splitGram_inl_middle, ↓reduceIte, eq_comm, apply_ite, mul_zero, ite_self, Finset.univ_unique,
-      PUnit.default_eq_unit, mul_one, add_zero, splitGram_inl_eStar, Matrix.one_apply,
-      castSucc_ne_last, star_zero, splitGram_middle_inl, splitGram_middle_middle,
-      middleGram_inl_inl, ite_mul, one_mul, Finset.sum_ite_eq, Finset.mem_univ, middleGram_inl_inr,
-      splitGram_middle_eStar, zero_add, ht', star_one, middleGram_inr_inl, middleGram_inr_inr,
-      neg_neg, Finset.sum_const, Finset.card_singleton, one_smul, splitGram_eStar_inl,
-      splitGram_eStar_middle, splitGram_eStar_eStar, Matrix.neg_apply, vecMulVec_apply,
-      Pi.star_apply, castSucc_inj, neg_inj, star_div₀, star_ofNat] <;> ring
+  refine besselDualFrameOfGram_gram k ?_ ?_
+  · exact (Matrix.posSemidef_vecMulVec_star_self a).isHermitian.neg
+  · simpa [vecMulVec_apply, sub_eq_add_neg] using ht
 
 /-- The normalized frame depends continuously on the coefficients `(a, t)`. -/
 theorem continuous_besselNormalizedFrame (k : κ) :
     Continuous (fun p : (Fin (r + 1) → ℂ) × ℂ ↦ besselNormalizedFrame k p.1 p.2) := by
-  refine continuous_matrix fun i j ↦ ?_
-  induction j using Fin.lastCases <;> rcases i with i | ((i | i) | i) <;>
-    simp only [besselNormalizedFrame, of_apply, lastCases_last, lastCases_castSucc,
-      Pi.single_apply] <;>
-    first | fun_prop | split_ifs <;> fun_prop
+  refine (continuous_besselDualFrameOfGram k).comp
+    (f := fun p : (Fin (r + 1) → ℂ) × ℂ ↦ (-vecMulVec (star p.1) p.1, p.2)) ?_
+  exact (continuous_fst.star.matrix_vecMulVec continuous_fst).neg.prodMk continuous_snd
 
 /-- The chosen columns with prescribed cross Gram `Z` against the standard Bessel frame.
 The positive coordinate `k` supplies the correction to the self-Gram. If `Z` is invertible
@@ -135,7 +117,8 @@ theorem besselGramFrame_apply_inl (k : κ) (Z : Matrix (Fin (r + 1)) (Fin (r + 1
     besselGramFrame k Z (.inl i) j =
       (lastCases (-star (Z⁻¹ (last r) i.castSucc) * Z⁻¹ (last r) (last r))
         (fun l ↦ -(star (Z⁻¹ (last r) i.castSucc) * Z⁻¹ (last r) l.castSucc) / 2) ᵥ* Z) j := by
-  simpa only [Matrix.row_apply, besselNormalizedFrame, Matrix.row_of] using
+  simpa only [Matrix.row_apply, besselNormalizedFrame, besselDualFrameOfGram_apply,
+    Matrix.neg_apply, vecMulVec_apply, Pi.star_apply, neg_mul, Matrix.row_apply'] using
     congrFun (besselGramFrame_row k Z (.inl i)) j
 
 /-- Only the positive coordinate at `k` can be nonzero; its row is a multiple of the last
@@ -144,14 +127,16 @@ row of `Z`, with coefficient given by the square root of the inverse-corner defe
     (i : κ) (j : Fin (r + 1)) :
     besselGramFrame k Z (.inr (.inl (.inl i))) j =
       (if i = k then (Real.sqrt (1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2) : ℂ) else 0) * Z (last r) j := by
-  simpa only [Matrix.row_apply, besselNormalizedFrame, Matrix.row_of, Matrix.single_vecMul,
+  simpa only [Matrix.row_apply, besselNormalizedFrame, besselDualFrameOfGram_apply,
+    Matrix.row_apply', Matrix.single_vecMul,
     Pi.smul_apply, smul_eq_mul] using congrFun (besselGramFrame_row k Z (.inr (.inl (.inl i)))) j
 
 /-- The row at the negative coordinate `z` is the negative of the last row of `Z`. -/
 @[simp] theorem besselGramFrame_apply_z (k : κ) (Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ)
     (j : Fin (r + 1)) :
     besselGramFrame k Z (BesselIndex.z r κ) j = -Z (last r) j := by
-  simpa only [Matrix.row_apply, BesselIndex.z, besselNormalizedFrame, Matrix.row_of,
+  simpa only [Matrix.row_apply, BesselIndex.z, besselNormalizedFrame, besselDualFrameOfGram_apply,
+    Matrix.row_apply',
     Matrix.single_vecMul, Pi.smul_apply, smul_eq_mul, neg_one_mul] using
     congrFun (besselGramFrame_row k Z (BesselIndex.z r κ)) j
 
@@ -159,7 +144,8 @@ row of `Z`, with coefficient given by the square root of the inverse-corner defe
 @[simp] theorem besselGramFrame_apply_eStar (k : κ) (Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ)
     (i : Fin r) (j : Fin (r + 1)) :
     besselGramFrame k Z (.inr (.inr i)) j = Z i.castSucc j := by
-  simpa only [Matrix.row_apply, besselNormalizedFrame, Matrix.row_of,
+  simpa only [Matrix.row_apply, besselNormalizedFrame, besselDualFrameOfGram_apply,
+    Matrix.row_apply',
     Matrix.single_one_vecMul] using
     congrFun (besselGramFrame_row k Z (.inr (.inr i))) j
 
@@ -193,9 +179,9 @@ theorem besselNormalizedFrame_eq (k : κ) (a : Fin (r + 1) → ℂ) (t : ℂ) :
           diagonal (snoc (fun _ : Fin r ↦ (2⁻¹ : ℂ)) 1) := by
   ext i j
   rcases i with i | ((i | ⟨⟩) | i) <;> induction j using lastCases <;>
-    simp [besselNormalizedFrame, Matrix.mul_apply, Matrix.mul_vecMulVec, vecMulVec_apply, mulVec,
-      dotProduct, Matrix.one_apply, diagonal_apply, Fin.sum_univ_castSucc, single_apply,
-      Pi.single_apply, (Fin.castSucc_ne_last _).symm, eq_comm (a := k)] <;>
+    simp [besselNormalizedFrame, besselDualFrameOfGram_apply, Matrix.mul_apply, vecMulVec_apply,
+      Matrix.one_apply, diagonal_apply, Fin.sum_univ_castSucc, single_apply,
+      (Fin.castSucc_ne_last _).symm, eq_comm (a := k)] <;>
     grind
 
 /-- The cross Gram `Eᴴ J Φ` with the standard frame `E` as a matrix product: it is `Z`. -/
@@ -207,7 +193,7 @@ theorem besselGramFrame_crossGram_left [Fintype κ] (k : κ)
 /-- The conjugate cross Gram `Φᴴ J E` with the standard frame `E` is `Zᴴ`. -/
 theorem besselGramFrame_crossGram_right [Fintype κ] (k : κ)
     (Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) : (besselGramFrame k Z)ᴴ * J * E = Zᴴ := by
-  have hJ : (J).IsHermitian := isHermitian_splitGram (isHermitian_middleGram (by simp))
+  have hJ : (J).IsHermitian := isHermitian_hyperbolicGram (isHermitian_middleGram (by simp))
   simpa only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, hJ.eq] using
     congrArg conjTranspose (besselGramFrame_crossGram_left k Z)
 

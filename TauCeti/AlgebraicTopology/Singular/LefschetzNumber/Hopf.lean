@@ -6,29 +6,45 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.HopfModification
-public import TauCeti.AlgebraicTopology.Singular.LefschetzNumber.FixedPoint
+public import TauCeti.AlgebraicTopology.Singular.LefschetzNumber.Retract
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Zeta
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension
+import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Orientation
 import TauCeti.Data.SignType.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
-# The Lefschetz–Hopf theorem for simplicial self-maps
+# The Lefschetz–Hopf theorem
 
-Let `K` be a simplicial complex on a finite, linearly ordered vertex type and `f : K → K` a
-simplicial map. This file proves that the fixed-point index of the realization `|f|` of `f` is its
-Lefschetz number over every field `k`
-(`PreAbstractSimplicialComplex.SimplicialMap.`
-`intCast_globalFixedPointIndex_realizationMap_eq_lefschetzNumber`):
+Let `k` be a field. The **Lefschetz–Hopf theorem** says that the fixed-point index of a continuous
+self-map `φ` of a compact Euclidean neighbourhood retract `X`, such as a finite polyhedron or a
+compact Hausdorff boundaryless smooth manifold, is its Lefschetz number
+(`ContinuousMap.`
+`intCast_globalFixedPointIndex_eq_lefschetzNumber_of_isEuclideanNeighborhoodRetract`):
 
-`i(|f|) = L(|f|)`.
+`i(φ) = L(φ) = ∑ₙ (-1) ^ n tr (φ_* | Hₙ(X; k))`.
 
-The proof is Hopf's. The realization `|f|` preserves the skeleta, so its Hopf modification `ψ`
-(`AbstractSimplicialComplex.hopfModification`) is homotopic to it and has fixed-point index
+No hypothesis is made on the fixed points of `φ`. Applied to the iterates of `φ`, it identifies the
+fixed-point index zeta function `exp (∑ₙ i(φⁿ) tⁿ / n)` with the Lefschetz zeta function
+`exp (∑ₙ L(φⁿ) tⁿ / n)` over a field of characteristic zero
+(`ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta`).
+
+The theorem is first proved for a continuous self-map of a space homeomorphic to a finite
+polyhedron
+(`ContinuousMap.intCast_globalFixedPointIndex_eq_lefschetzNumber`), and then for a retract of a
+finite polyhedron, by commutativity of the index
+(`ContinuousMap.globalFixedPointIndex_comp_comm`) and of the Lefschetz number.
+
+The proof is Hopf's. Let `K` be a finite simplicial complex and `g` a continuous self-map of its
+realization `|K|` preserving the skeleta, such as the realization `|f|` of a simplicial map
+`f : K → K`. Then the Hopf modification `ψ` of `g`
+(`AbstractSimplicialComplex.hopfModification`) is homotopic to `g` and has fixed-point index
 `∑_σ i_σ(ψ)`, the sum of its indices on the open simplices of `K`
 (`AbstractSimplicialComplex.globalFixedPointIndex_hopfModification_eq_sum_hopfSimplexIndex`). On
 the open simplex of an ordered `q`-simplex the index `i_σ(ψ)` is `(-1) ^ q` times the local degree
-at the barycentre of `|f|` read in the affine chart of the open simplex
+at the barycentre of `g` read in the affine chart of the open simplex
 (`AbstractSimplicialComplex.hopfSimplexIndex_eq_neg_one_pow_mul_localDegree`). This file computes
 that local degree, the *unit local contribution*.
 
@@ -60,8 +76,9 @@ maps into the closed simplex of `c`, where `(a_#)_(c, d)` is the coefficient of 
 (`AbstractSimplicialComplex.intCast_hopfSimplexIndex_realizationMap_comp_symm`). For the iterated
 barycentric subdivision, the signs `sign (det H_d)` are the coefficients of the subdivision
 operator `Sd^r` (`TauCeti.OrderedSimplicialChain.iteratedSubdivision_single_apply_eq_sign_det`),
-so for the cells `d` occurring in `Sd^r c` the summand is a term of the diagonal entry
-`(a_# ∘ Sd^r)_(c, c)`.
+and the cells occurring in `Sd^r c` are exactly those which `h` maps into the closed simplex of `c`
+(`TauCeti.OrderedSimplicialChain.iteratedSubdivision_single_eq_sum`), so the sum is the diagonal
+entry `(a_# ∘ Sd^r)_(c, c)`.
 
 **Simplicial self-maps.** For `L = K` and `h = id`, the only cell in the closed simplex of `c` is
 `c`, with identity coordinate matrix, so the interior index of the Hopf modification of `|f|` is
@@ -74,6 +91,12 @@ formula, with `f` as a simplicial approximation of `|f|`, identifies this sum wi
 number (`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.`
 `finsum_neg_one_pow_trace_eq_lefschetzNumber`).
 
+**Continuous self-maps of finite polyhedra.** A continuous self-map `φ` of `|K|` is homotopic to
+`|a| ∘ b_r⁻¹` for a simplicial approximation `a : sd^r K → K` of `φ ∘ b_r`. By the above, the index
+of `|a| ∘ b_r⁻¹` is the alternating sum of the traces of the chain map `a_# ∘ Sd^r`, which is the
+Lefschetz number of `φ` (`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.`
+`finsum_neg_one_pow_trace_iteratedSubdivision_eq_lefschetzNumber`).
+
 ## Main results
 
 * `AbstractSimplicialComplex.intCast_hopfSimplexIndex_realizationMap_comp_symm`: the index of the
@@ -84,9 +107,13 @@ number (`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.`
 * `PreAbstractSimplicialComplex.SimplicialMap.`
   `intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace`:
   `i(|f|) = ∑ₙ (-1) ^ n tr (f_# : Cₙ(K; R) → Cₙ(K; R))` over every commutative ring `R`.
-* `PreAbstractSimplicialComplex.SimplicialMap.`
-  `intCast_globalFixedPointIndex_realizationMap_eq_lefschetzNumber`:
-  `i(|f|) = L(|f|)` over every field.
+* `ContinuousMap.intCast_globalFixedPointIndex_eq_lefschetzNumber`: the Lefschetz–Hopf theorem for
+  spaces homeomorphic to finite polyhedra.
+* `ContinuousMap.`
+  `intCast_globalFixedPointIndex_eq_lefschetzNumber_of_isEuclideanNeighborhoodRetract`: the
+  Lefschetz–Hopf theorem for compact Euclidean neighbourhood retracts.
+* `ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta`: on a compact Euclidean neighbourhood
+  retract, the fixed-point index zeta function is the Lefschetz zeta function.
 
 ## References
 
@@ -257,8 +284,8 @@ private theorem det_coordMatrix_ne_zero : (coordMatrix c h d).det ≠ 0 := by
     fun i j hij ↦ d.vertexEmbedding.injective (congrArg Subtype.val hij)
   refine hv (funext (Fintype.linearIndependent_iff.1 hli v ?_))
   ext u
-  simp only [Function.comp_apply, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul,
-    Pi.smul_apply, smul_eq_mul, Finsupp.coe_zero, Pi.zero_apply]
+  simp only [Function.comp_apply, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
+    Pi.smul_apply, smul_eq_mul, FunLike.coe_zero, Pi.zero_apply]
   by_cases hu : u ∈ c.val.val
   · obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (c.image_vertexEmbedding ▸ hu)
     exact congrFun hvH j
@@ -673,6 +700,49 @@ theorem intCast_hopfSimplexIndex_realizationMap_comp_symm [Finite ι]
 
 end SimplicialMap
 
+section IteratedSubdivision
+
+variable {ι : Type*} [LinearOrder ι] [Finite ι] {K : AbstractSimplicialComplex ι} {r : ℕ}
+  (a : PreAbstractSimplicialComplex.SimplicialMap
+    (K.orderedIteratedBarycentricSubdivision r).2.toPreAbstractSimplicialComplex
+    K.toPreAbstractSimplicialComplex)
+  {ε : ℝ} (hε₀ : 0 < ε) (hε : ∀ σ ∈ K, ε * σ.card < 1)
+
+/-- **The interior index of a subdivided simplicial map is a diagonal chain entry.** Let
+`a : sd^r K → K` be a simplicial map, with `K` on a finite vertex type, and let
+`b_r : |sd^r K| ≃ₜ |K|` be the canonical homeomorphism. For every `q`-cell `c` of `K`, the
+fixed-point index of the Hopf modification of `|a| ∘ b_r⁻¹` on the open simplex of `c` is, over any
+ring `R`, `(-1) ^ q` times the coefficient of `c` in the image of `c` under the chain map
+`a_# ∘ Sd^r`:
+
+`i_c(ψ) = (-1) ^ q (a_# ∘ Sd^r)_(c, c)`.
+
+This is `AbstractSimplicialComplex.intCast_hopfSimplexIndex_realizationMap_comp_symm` for
+`h = b_r`, since `Sd^r c = ∑_d sign (det H_d) • d` over the `q`-cells `d` of `sd^r K` which `b_r`
+maps into the closed simplex of `c`
+(`TauCeti.OrderedSimplicialChain.iteratedSubdivision_single_eq_sum`). -/
+theorem intCast_hopfSimplexIndex_realizationMap_comp_symm_iteratedSubdivision {R : Type*} [Ring R]
+    {q : ℕ} (c : RealizationCell K q) :
+    (hopfSimplexIndex hε₀ hε (a.realizationMap.comp
+        (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r).symm.toContinuousMap)
+        c.val.val : R) =
+      (-1) ^ q * TauCeti.OrderedSimplicialChain.map R a q
+        (TauCeti.OrderedSimplicialChain.iteratedSubdivision K R q r (Finsupp.single c 1)) c := by
+  classical
+  set b := K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r
+  -- `sd^r K` has finitely many vertices, since its realization `|K|` is compact.
+  have : Finite (K.orderedIteratedBarycentricSubdivision r).1 :=
+    (compactSpace_realization_iff_finite _).1 b.symm.compactSpace
+  have := Fintype.ofFinite (RealizationCell (K.orderedIteratedBarycentricSubdivision r).2 q)
+  rw [intCast_hopfSimplexIndex_realizationMap_comp_symm
+      (orderedIteratedBarycentricSubdivisionRealizationHomeomorph_apply K r) a hε₀ hε c,
+    TauCeti.OrderedSimplicialChain.iteratedSubdivision_single_eq_sum, map_sum,
+    _root_.sum_apply]
+  refine congrArg _ (Finset.sum_congr rfl fun d _ ↦ ?_)
+  rw [← smul_eq_mul, ← _root_.smul_apply, ← map_smul, Finsupp.smul_single, smul_eq_mul, mul_one]
+
+end IteratedSubdivision
+
 
 /-! ### The interior indices of a simplicial self-map -/
 
@@ -719,7 +789,7 @@ theorem intCast_hopfSimplexIndex_realizationMap [Finite ι] {R : Type*} [Ring R]
   have hone : (Matrix.of fun i j ↦ (e (vertex K (c.vertexEmbedding i)) : ι →₀ ℝ)
       (c.vertexEmbedding j)) = 1 := by
     ext i j
-    simp [e, Matrix.one_apply, Finsupp.single_apply, c.vertexEmbedding.injective.eq_iff]
+    simp [e, Matrix.one_apply, Finsupp.single_apply, c.vertexEmbedding.injective.eq_iff, eq_comm]
   rw [← hf, intCast_hopfSimplexIndex_realizationMap_comp_symm hh f hε₀ hε c, hfilter,
     Finset.sum_singleton, hone, Matrix.det_one, sign_one, SignType.coe_one, one_mul]
 
@@ -733,6 +803,46 @@ open AbstractSimplicialComplex CategoryTheory
 
 variable {ι : Type*} [LinearOrder ι] [Finite ι] {K : AbstractSimplicialComplex ι}
   (f : SimplicialMap K.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
+
+/-- The fixed-point index of a skeleton-preserving self-map `g` of `|K|`, for `K` on a finite vertex
+type, is the alternating sum of the traces of a chain endomorphism `T` of the ordered chains of `K`
+whose diagonal entry at every `n`-cell `c` is `(-1) ^ n` times the index of the Hopf modification of
+`g` on the open simplex of `c`. -/
+private theorem intCast_globalFixedPointIndex_eq_finsum_neg_one_pow_trace_of_hopfSimplexIndex
+    (R : Type*) [CommRing R] {g : C(Realization K, Realization K)}
+    (hg : ∀ x, (g x).val.support.card ≤ x.val.support.card)
+    (T : TauCeti.orderedSimplicialChainComplex K R ⟶ TauCeti.orderedSimplicialChainComplex K R)
+    (hT : ∀ {ε : ℝ} (hε₀ : 0 < ε) (hε : ∀ σ ∈ K, ε * σ.card < 1) {n : ℕ}
+      (c : RealizationCell K n), (hopfSimplexIndex hε₀ hε g c.val.val : R) = (-1) ^ n *
+        (eqToHom (TauCeti.orderedSimplicialChainComplex_X R n).symm ≫ T.f n ≫
+          eqToHom (TauCeti.orderedSimplicialChainComplex_X R n)).hom (Finsupp.single c 1) c) :
+    (g.globalFixedPointIndex : R) = ∑ᶠ n : ℕ, (-1 : R) ^ n * LinearMap.trace R _ (T.f n).hom := by
+  classical
+  have := Fintype.ofFinite ι
+  -- A Hopf modification of `g`, for `ε = (#ι + 1)⁻¹`.
+  set ε : ℝ := ((Fintype.card ι : ℝ) + 1)⁻¹
+  have hε₀ : 0 < ε := by positivity
+  have hε : ∀ σ ∈ K, ε * σ.card < 1 := fun σ _ ↦ by
+    have h : (σ.card : ℝ) ≤ Fintype.card ι := by exact_mod_cast Finset.card_le_univ σ
+    rw [← div_eq_inv_mul, div_lt_one (by positivity)]
+    linarith
+  rw [ContinuousMap.globalFixedPointIndex_eq_of_homotopic
+      ⟨hopfModificationHomotopy hε₀ hε g⟩,
+    globalFixedPointIndex_hopfModification_eq_sum_hopfSimplexIndex hε₀ hε hg, Int.cast_sum,
+    sum_finset_eq_sum_range_sum_realizationCell _ fun σ hσ ↦ by
+      rw [hopfSimplexIndex_eq_zero_of_notMem hε₀ hε hσ, Int.cast_zero]]
+  -- Above the number of vertices there are no cells, and both sides vanish.
+  have hempty (n : ℕ) (hn : Fintype.card ι ≤ n) : IsEmpty (RealizationCell K n) :=
+    ⟨fun c ↦ by have := c.property; have := Finset.card_le_univ c.val.val; omega⟩
+  rw [finsum_eq_sum_of_support_subset _ (s := Finset.range (Fintype.card ι)) fun n hn ↦ ?_]
+  · refine Finset.sum_congr rfl fun n _ ↦ ?_
+    rw [TauCeti.trace_hom_orderedSimplicialChainComplex_X_eq_sum, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun c _ ↦ hT hε₀ hε c
+  · rw [Function.mem_support] at hn
+    rw [Finset.coe_range, Set.mem_Iio]
+    by_contra h
+    have := hempty n (not_lt.1 h)
+    exact hn (by rw [TauCeti.trace_hom_orderedSimplicialChainComplex_X_eq_sum]; simp)
 
 /-- **The fixed-point index of a simplicial self-map is a chain-level trace.** For a simplicial
 self-map `f` of a complex `K` on a finite vertex type, the fixed-point index of its realization
@@ -751,67 +861,108 @@ theorem intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace
     [CommRing R] :
     (f.realizationMap.globalFixedPointIndex : R) = ∑ᶠ n : ℕ, (-1 : R) ^ n *
       LinearMap.trace R _ ((TauCeti.orderedSimplicialChainComplexMap R f).f n).hom := by
-  classical
-  have := Fintype.ofFinite ι
-  -- A Hopf modification of `|f|`, for `ε = (#ι + 1)⁻¹`.
-  set ε : ℝ := ((Fintype.card ι : ℝ) + 1)⁻¹
-  have hε₀ : 0 < ε := by positivity
-  have hε : ∀ σ ∈ K, ε * σ.card < 1 := fun σ _ ↦ by
-    have h : (σ.card : ℝ) ≤ Fintype.card ι := by exact_mod_cast Finset.card_le_univ σ
-    rw [← div_eq_inv_mul, div_lt_one (by positivity)]
-    linarith
-  rw [ContinuousMap.globalFixedPointIndex_eq_of_homotopic
-      ⟨hopfModificationHomotopy hε₀ hε f.realizationMap⟩,
-    globalFixedPointIndex_hopfModification_eq_sum_hopfSimplexIndex hε₀ hε
-      f.card_support_realizationMap_le, Int.cast_sum,
-    sum_finset_eq_sum_range_sum_realizationCell _ fun σ hσ ↦ by
-      rw [hopfSimplexIndex_eq_zero_of_notMem hε₀ hε hσ, Int.cast_zero]]
-  -- Above the number of vertices there are no cells, and both sides vanish.
-  have hempty (n : ℕ) (hn : Fintype.card ι ≤ n) : IsEmpty (RealizationCell K n) :=
-    ⟨fun c ↦ by have := c.property; have := Finset.card_le_univ c.val.val; omega⟩
-  rw [finsum_eq_sum_of_support_subset _ (s := Finset.range (Fintype.card ι)) fun n hn ↦ ?_]
-  · refine Finset.sum_congr rfl fun n _ ↦ ?_
-    rw [TauCeti.trace_hom_orderedSimplicialChainComplex_X_eq_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [intCast_hopfSimplexIndex_realizationMap f hε₀ hε c]
-    simp [TauCeti.orderedSimplicialChainComplexMap_f]
-  · rw [Function.mem_support] at hn
-    rw [Finset.coe_range, Set.mem_Iio]
-    by_contra h
-    have := hempty n (not_lt.1 h)
-    exact hn (by rw [TauCeti.trace_hom_orderedSimplicialChainComplex_X_eq_sum]; simp)
-
-/-- **The Lefschetz–Hopf theorem for simplicial self-maps.** For a simplicial self-map `f` of a
-complex `K` on a finite vertex type, the fixed-point index of its realization `|f|` is its
-Lefschetz number, over every field `k`:
-
-`i(|f|) = L(|f|)`.
-
-The index is the alternating sum of the traces of `f_#` on ordered chains
-(`PreAbstractSimplicialComplex.SimplicialMap.`
-`intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace`),
-and by the Hopf trace formula that sum is the Lefschetz number, `f` being a simplicial
-approximation of `|f|`
-(`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.`
-`finsum_neg_one_pow_trace_eq_lefschetzNumber`). -/
-theorem intCast_globalFixedPointIndex_realizationMap_eq_lefschetzNumber {ι : Type u}
-    [LinearOrder ι] [Finite ι] {K : AbstractSimplicialComplex ι}
-    (f : SimplicialMap K.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
-    (k : Type u) [Field k] :
-    (f.realizationMap.globalFixedPointIndex : k) = f.realizationMap.lefschetzNumber k := by
-  have hl : (SimplicialMap.id K.toPreAbstractSimplicialComplex).IsSimplicialApproximation
-      (Homeomorph.refl (Realization K)).toContinuousMap :=
-    isSimplicialApproximation_iff.2 fun x ↦ by simp
-  have hS : 𝟙 _ ≫ TauCeti.orderedSimplicialChainComplexMap k
-      (SimplicialMap.id K.toPreAbstractSimplicialComplex) = 𝟙 _ := by
-    rw [TauCeti.orderedSimplicialChainComplexMap_id, Category.comp_id]
-  have ha : f.IsSimplicialApproximation
-      (f.realizationMap.comp (Homeomorph.refl (Realization K)).toContinuousMap) := by
-    have hcomp : f.realizationMap.comp (Homeomorph.refl (Realization K)).toContinuousMap =
-        f.realizationMap := ContinuousMap.ext fun x ↦ by simp
-    rw [hcomp]
-    exact isSimplicialApproximation_realizationMap_iff.2 rfl
-  rw [← hl.finsum_neg_one_pow_trace_eq_lefschetzNumber k hS ha, Category.id_comp,
-    intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace]
+  refine intCast_globalFixedPointIndex_eq_finsum_neg_one_pow_trace_of_hopfSimplexIndex R
+    f.card_support_realizationMap_le _ fun hε₀ hε n c ↦ ?_
+  rw [intCast_hopfSimplexIndex_realizationMap f hε₀ hε c]
+  simp [TauCeti.orderedSimplicialChainComplexMap_f]
 
 end PreAbstractSimplicialComplex.SimplicialMap
+
+/-! ### Continuous self-maps of finite polyhedra -/
+
+namespace ContinuousMap
+
+open AbstractSimplicialComplex PreAbstractSimplicialComplex CategoryTheory TauCeti
+
+/-- The Lefschetz–Hopf theorem `i(φ) = L(φ)` for a self-map `φ` of the realization of a complex on
+a finite, linearly ordered vertex type. -/
+private theorem intCast_globalFixedPointIndex_realization_eq_lefschetzNumber {ι : Type u}
+    [LinearOrder ι] [Finite ι] {K : AbstractSimplicialComplex ι} (k : Type u) [Field k]
+    (φ : C(Realization K, Realization K)) :
+    (φ.globalFixedPointIndex : k) = φ.lefschetzNumber k := by
+  have hfin : K.faces.Finite := Set.toFinite _
+  have : Finite (TauCeti.SetLike.Face K) := hfin.to_subtype
+  obtain ⟨r, a, ha⟩ :=
+    (eventually_exists_isSimplicialApproximation_orderedIterated K hfin φ.continuous).exists
+  set b := K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r
+  -- `φ` is homotopic to `|a| ∘ b_r⁻¹`.
+  have hφ : (a.realizationMap.comp b.symm.toContinuousMap).Homotopic φ := by
+    have h := (ha.homotopic (φ := φ.comp b.toContinuousMap)).comp
+      (Homotopic.refl b.symm.toContinuousMap)
+    rwa [comp_assoc, Homeomorph.toContinuousMap_comp_symm, comp_id] at h
+  -- Its index is the alternating trace of `a_# ∘ Sd^r`, which is the Lefschetz number of `φ`.
+  rw [← globalFixedPointIndex_eq_of_homotopic hφ,
+    ← ha.finsum_neg_one_pow_trace_iteratedSubdivision_eq_lefschetzNumber k]
+  refine SimplicialMap.intCast_globalFixedPointIndex_eq_finsum_neg_one_pow_trace_of_hopfSimplexIndex
+    k (card_support_realizationMap_symm_le
+      (orderedIteratedBarycentricSubdivisionRealizationHomeomorph_apply K r) a) _
+    fun hε₀ hε n c ↦ ?_
+  rw [intCast_hopfSimplexIndex_realizationMap_comp_symm_iteratedSubdivision a hε₀ hε c]
+  simp [iteratedSubdivisionHomotopyEquiv_hom_f, orderedSimplicialChainComplexMap_f]
+
+variable (k : Type u) [Field k] {X : Type u} [TopologicalSpace X] {ι : Type u}
+  {K : AbstractSimplicialComplex ι}
+
+/-- **The Lefschetz–Hopf theorem for finite polyhedra.** Let `X` be homeomorphic to the realization
+of a simplicial complex `K` with finitely many faces. The fixed-point index of every continuous
+self-map `φ` of `X` is its Lefschetz number over every field `k`:
+
+`i(φ) = L(φ)`.
+
+Conjugating by the homeomorphism changes neither side
+(`ContinuousMap.globalFixedPointIndex_homeomorph_conj`,
+`ContinuousMap.lefschetzNumber_homeomorph_conj`). On `|K|`, the index of `φ` is that of the Hopf
+modification of `|a| ∘ b_r⁻¹`, for a simplicial approximation `a : sd^r K → K` of `φ ∘ b_r` and the
+canonical homeomorphism `b_r : |sd^r K| ≃ₜ |K|`. Its index on the open simplex of an `n`-cell `c`
+is `(-1) ^ n` times the diagonal entry at `c` of the chain map `a_# ∘ Sd^r`, and the alternating
+sum of the traces of `a_# ∘ Sd^r` is the Lefschetz number of `φ`. -/
+theorem intCast_globalFixedPointIndex_eq_lefschetzNumber (hfin : K.faces.Finite)
+    (e : Realization K ≃ₜ X) (φ : C(X, X)) :
+    (φ.globalFixedPointIndex : k) = φ.lefschetzNumber k := by
+  -- Order the vertices, to compute with ordered simplicial chains.
+  let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
+  have : Finite ι :=
+    (compactSpace_realization_iff_finite K).1 (K.compactSpace_realization_of_finite_faces hfin)
+  have hφ : φ = e.toContinuousMap.comp
+      ((e.symm.toContinuousMap.comp (φ.comp e.toContinuousMap)).comp e.symm.toContinuousMap) := by
+    ext; simp
+  rw [hφ, globalFixedPointIndex_homeomorph_conj, lefschetzNumber_homeomorph_conj]
+  exact intCast_globalFixedPointIndex_realization_eq_lefschetzNumber k _
+
+variable [CompactSpace X] [IsEuclideanNeighborhoodRetract X]
+
+/-- **The Lefschetz–Hopf theorem for compact Euclidean neighbourhood retracts.** The fixed-point
+index of every continuous self-map `φ` of a compact Euclidean neighbourhood retract `X`, such as a
+compact Hausdorff boundaryless smooth manifold, is its Lefschetz number over every field `k`:
+
+`i(φ) = L(φ)`.
+
+The space `X` is a retract of a finite polyhedron `|L|`, by maps `i : X → |L|` and `r : |L| → X`
+with `r ∘ i = id` (`TauCeti.IsEuclideanNeighborhoodRetract.exists_realization_retract`). The
+self-map `i ∘ φ ∘ r` of `|L|` has the fixed-point index of `φ ∘ r ∘ i = φ`, by commutativity of the
+index (`ContinuousMap.globalFixedPointIndex_comp_comm`), and the Lefschetz number of `φ`
+(`ContinuousMap.lefschetzNumber_comp_comp_of_comp_eq_id`), and the theorem holds on `|L|`
+(`ContinuousMap.intCast_globalFixedPointIndex_eq_lefschetzNumber`). -/
+theorem intCast_globalFixedPointIndex_eq_lefschetzNumber_of_isEuclideanNeighborhoodRetract
+    (φ : C(X, X)) : (φ.globalFixedPointIndex : k) = φ.lefschetzNumber k := by
+  obtain ⟨κ, L, hfin, i, r, hri⟩ := IsEuclideanNeighborhoodRetract.exists_realization_retract.{u} X
+  have : Finite κ :=
+    (compactSpace_realization_iff_finite L).1 (L.compactSpace_realization_of_finite_faces hfin)
+  have hi : (i.comp (φ.comp r)).globalFixedPointIndex = φ.globalFixedPointIndex := by
+    rw [← globalFixedPointIndex_comp_comm i (φ.comp r), comp_assoc, hri, comp_id]
+  rw [← hi, ← lefschetzNumber_comp_comp_of_comp_eq_id k hfin i r hri φ]
+  exact intCast_globalFixedPointIndex_eq_lefschetzNumber k hfin (Homeomorph.refl _) _
+
+variable {k} in
+/-- **The fixed-point index zeta function is the Lefschetz zeta function** on a compact Euclidean
+neighbourhood retract `X`, such as a compact Hausdorff boundaryless smooth manifold: over a field
+`k` of characteristic zero, `exp (∑ₙ i(φⁿ) tⁿ / n) = exp (∑ₙ L(φⁿ) tⁿ / n)` for every continuous
+self-map `φ` of `X`, since `i(φⁿ) = L(φⁿ)` for every iterate. When all fixed points of every
+iterate of a self-map of a compact manifold are nondegenerate, the left side is the dynamical zeta
+function counting the periodic points with their signs `sgn det (1 - d(φⁿ)_x)`. -/
+theorem fixedPointIndexZeta_eq_lefschetzZeta [Algebra ℚ k] (φ : C(X, X)) :
+    φ.fixedPointIndexZeta k = φ.lefschetzZeta k := by
+  rw [fixedPointIndexZeta_def, lefschetzZeta_def]
+  simp_rw [intCast_globalFixedPointIndex_eq_lefschetzNumber_of_isEuclideanNeighborhoodRetract]
+
+end ContinuousMap

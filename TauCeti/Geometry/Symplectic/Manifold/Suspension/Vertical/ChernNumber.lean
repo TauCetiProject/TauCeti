@@ -33,8 +33,13 @@ transgression `Ic` of the reference-cylinder cover of the Floer theory on `φ⁻
 torus clutching number of every complex structure on `V` tamed by `σ_v`
 (`TauCeti.SmoothMappingTorus.`
 `verticalChernNumberHom_torusClassHom_ofMul_mk_eq_torusClutchingNumber`), so there it does not
-depend on the complex structure. Its values on classes of `H₂` that are not torus classes are those
-of the clutching cocycle; no comparison with the Euler-class first Chern class
+depend on the complex structure. A complex structure `J` on `V` with `σ_v(J v, v) > 0`, the
+tameness convention in which a compatible `J` makes `σ_v(J ·, ·)` a metric, is the opposite of a
+tame one, and on torus classes its torus clutching number is minus the vertical Chern number
+(`TauCeti.SmoothMappingTorus.`
+`verticalChernNumberHom_torusClassHom_ofMul_mk_eq_neg_torusClutchingNumber`): there
+`c₁(V, J) = -ψ_c`. Its values on classes of `H₂` that are not torus classes are those of the
+clutching cocycle; no comparison with the Euler-class first Chern class
 `TauCeti.firstChernClass` is made here.
 
 ## Main definitions
@@ -49,6 +54,9 @@ of the clutching cocycle; no comparison with the Euler-class first Chern class
 * `TauCeti.SmoothMappingTorus.`
   `verticalChernNumberHom_torusClassHom_ofMul_mk_eq_torusClutchingNumber`: on these classes it is
   the torus clutching number of every tame complex structure.
+* `TauCeti.SmoothMappingTorus.`
+  `verticalChernNumberHom_torusClassHom_ofMul_mk_eq_neg_torusClutchingNumber`: on these classes it
+  is minus the torus clutching number of every complex structure `J` with `σ_v(J v, v) > 0`.
 
 ## References
 
@@ -165,5 +173,34 @@ theorem verticalChernNumberHom_torusClassHom_ofMul_mk_eq_torusClutchingNumber
   intro J hJ
   rw [verticalChernNumberHom_torusClassHom]
   exact chernTransgression_ofMul_mk_eq_torusClutchingNumber hσ h G G' p J hJ
+
+/-- **On torus classes, a complex structure with `σ_v(J v, v) > 0` gives minus the vertical Chern
+number.** On the torus class of a loop `p` of `φ⁻¹`-seamed paths, the vertical Chern number is
+minus the torus clutching number, on the torus that `p` sweeps out in `Y_φ`, of every continuous
+complex structure `J` on `V = ker dp` with `σ_v(J v, v) > 0` for every nonzero vertical
+vector `v`, with any complex model fibre `G'`. Such a `J` is the opposite of a complex structure
+tamed by `σ_v`. -/
+theorem verticalChernNumberHom_torusClassHom_ofMul_mk_eq_neg_torusClutchingNumber
+    (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G')]
+    {γ : SeamedPath φ.toHomeomorph.symm} (p : Ω^ (Fin 1) (SeamedPath φ.toHomeomorph.symm) γ) :
+    letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+    haveI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+    ∀ J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+        (fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker),
+      (∀ y (v : (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker), v ≠ 0 →
+        0 < (fiberForm φ σ hσ).eval₂ y (J y v : TangentSpace (𝓘(ℝ).prod I) y)
+          (v : TangentSpace (𝓘(ℝ).prod I) y)) →
+        verticalChernNumberHom hσ h G (SeamedPath.torusClassHom _ γ (Additive.ofMul ⟦p⟧)) =
+          -torusClutchingNumber G' J.Fiber (freeLoopTorusCube
+            (GenLoop.map (seamedPathLoop φ) rfl p :
+          SingularCube C(Circle, SmoothMappingTorus φ) 1)) := by
+  intro J hJ
+  set q := GenLoop.map (seamedPathLoop φ) rfl p
+  rw [verticalChernNumberHom_torusClassHom, chernTransgression_ofMul_mk,
+    torusClutchingNumber_eq_neg_verticalTorusChernNumber hσ h G G' _
+      (freeLoopTorusCube_right_eq_left q)
+      (fun s ↦ (freeLoopTorusCube_top q s).trans (freeLoopTorusCube_bottom q s).symm) J hJ,
+    neg_neg]
 
 end TauCeti.SmoothMappingTorus

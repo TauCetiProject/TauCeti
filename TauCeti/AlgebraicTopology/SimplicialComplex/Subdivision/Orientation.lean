@@ -168,9 +168,9 @@ private theorem subdivision_succ_single_apply (hb : Function.Injective b) {n : �
     exact d.val.property
   have hd : (d.face (Fin.last (n + 1))).cone (b c.val) hlt hL = d :=
     RealizationCell.ext (by rw [RealizationCell.cone_val, hbc, RealizationCell.insert_face_last])
-  rw [subdivision_succ_single, ← hd, Finsupp.smul_apply, cone_apply_cone, boundary_single_one,
+  rw [subdivision_succ_single, ← hd, smul_apply, cone_apply_cone, boundary_single_one,
     boundaryCell_def]
-  simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+  simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
   rw [Finset.sum_eq_single j₀]
   · rw [mul_assoc, RealizationCell.face_cone_last]
   · intro j _ hj
@@ -440,7 +440,7 @@ private theorem eq_and_of_eq_one_of_forall_support_subset_zero {n : ℕ}
   have h : (of fun i j ↦ (Finsupp.single (c.vertexEmbedding i) 1 : α →₀ ℝ)
       (c.vertexEmbedding j)) = 1 := by
     ext i j
-    simp [Matrix.one_apply, Finsupp.single_apply, c.vertexEmbedding.injective.eq_iff]
+    simp [Matrix.one_apply, Finsupp.single_apply, c.vertexEmbedding.injective.eq_iff, eq_comm]
   -- `sd^0 K` is `K` only up to unfolding the tower, so the matrix is restated on `K`.
   change (of fun i j ↦ (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph 0
     (vertex K (c.vertexEmbedding i)) : α →₀ ℝ) (c.vertexEmbedding j)) = 1
@@ -599,7 +599,7 @@ theorem iteratedSubdivision_single_eq_sum (r : ℕ) {n : ℕ}
           (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r
             (vertex _ (d.vertexEmbedding i)) : α →₀ ℝ) (c.vertexEmbedding j)).det : R) := by
   ext d
-  rw [Finsupp.finsetSum_apply, Finset.sum_filter, Finset.sum_eq_single d
+  rw [sum_apply, Finset.sum_filter, Finset.sum_eq_single d
     (fun d' _ hd' ↦ by simp [Ne.symm hd']) (by simp)]
   by_cases hd : ∀ i, (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r
       (vertex _ (d.vertexEmbedding i)) : α →₀ ℝ).support ⊆ c.val.val

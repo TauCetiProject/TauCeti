@@ -126,13 +126,27 @@ theorem coeff_euler (P : Series) (a : ℤ) :
   induction P using AddMonoidAlgebra.induction_linear with
   | zero => simp
   | add P Q hP hQ =>
-    rw [map_add, coeff_add, Finsupp.add_apply, hP, hQ, coeff_add,
+    rw [map_add, coeff_add, add_apply, hP, hQ, coeff_add,
       Finsupp.sum_add_index' (by simp) (fun _ _ _ ↦ by split_ifs <;> simp [mul_add])]
   | single g r =>
     obtain ⟨m, a'⟩ := g
     rw [euler_single, coeff_single, Finsupp.sum_single_index (by simp),
       AddMonoidAlgebra.natCast_def, single_mul_single, zero_add, coeff_single, Finsupp.single_apply]
     split_ifs <;> simp_all [mul_comm]
+
+/-- The coefficient of `T^a` in the Alexander-graded Euler characteristic, as an alternating
+`finsum` over the Maslov degrees `m` of the coefficients in bidegree `(m, a)`. -/
+theorem coeff_euler_eq_finsum (P : Series) (a : ℤ) :
+    (euler P).coeff a = ∑ᶠ m : ℤ, (m.negOnePow : ℤ) * P.coeff (m, a) := by
+  classical
+  have hinj : Set.InjOn Prod.fst (P.coeff.support.filter (·.2 = a) : Set (ℤ × ℤ)) :=
+    fun g hg g' hg' h ↦
+      Prod.ext h ((Finset.mem_filter.1 hg).2.trans (Finset.mem_filter.1 hg').2.symm)
+  rw [finsum_eq_sum_of_support_subset _ (s := (P.coeff.support.filter (·.2 = a)).image Prod.fst)
+      fun m hm ↦ Finset.mem_image.2 ⟨(m, a), Finset.mem_filter.2
+        ⟨Finsupp.mem_support_iff.2 fun h ↦ hm (by simp [h]), rfl⟩, rfl⟩,
+    Finset.sum_image hinj, coeff_euler, Finsupp.sum, ← Finset.sum_filter]
+  exact Finset.sum_congr rfl fun g hg ↦ by rw [← (Finset.mem_filter.1 hg).2]
 
 /-- The Maslov-graded Euler characteristic, as a monoid homomorphism on bidegrees: bidegree
 `(m, a)` contributes `(-1)^m T^m`. -/
@@ -165,7 +179,7 @@ theorem coeff_maslovEuler (P : Series) (m : ℤ) :
   induction P using AddMonoidAlgebra.induction_linear with
   | zero => simp
   | add P Q hP hQ =>
-    rw [map_add, coeff_add, Finsupp.add_apply, hP, hQ, coeff_add,
+    rw [map_add, coeff_add, add_apply, hP, hQ, coeff_add,
       Finsupp.sum_add_index' (by simp) (fun _ _ _ ↦ by split_ifs <;> simp [mul_add])]
   | single g r =>
     obtain ⟨m', a⟩ := g

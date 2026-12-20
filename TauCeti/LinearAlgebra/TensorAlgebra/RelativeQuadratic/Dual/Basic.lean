@@ -60,9 +60,6 @@ variable {k S V} (R : Relations k S V)
 local instance : Module S R := Algebra.TensorProduct.moduleLeft (k := k) (B := Sᵐᵒᵖ) R
 /-- The relation subbimodule inherits the second factor of the enveloping action. -/
 local instance : Module Sᵐᵒᵖ R := Algebra.TensorProduct.moduleRight (k := k) (A := S) R
-/-- Restrict relation scalars along the ground-ring map to the enveloping algebra. -/
-local instance : Module k R := Module.compHom R (algebraMap k E)
-local instance : IsScalarTower k E R := IsScalarTower.of_compHom k E R
 local instance : IsScalarTower k S R :=
   Algebra.TensorProduct.moduleLeftIsScalarTower (k := k) (A := S) (B := Sᵐᵒᵖ) R
 local instance : IsScalarTower k Sᵐᵒᵖ R :=

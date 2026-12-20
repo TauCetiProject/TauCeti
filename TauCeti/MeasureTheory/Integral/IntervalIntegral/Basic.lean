@@ -10,8 +10,11 @@ public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.Tactic.Linarith
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment
+import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Topology.Path.Extend.Basic
 
 /-!
 # Additional lemmas for interval integrals
@@ -27,6 +30,8 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_fin` and
   `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_Ico_int`: additivity of interval
   integrals over `Fin`-indexed and `ℤ`-indexed (`Finset.Ico a n`) partitions.
+* `MonotoneOn.mul_sub_le_intervalIntegral`: the integral of a nondecreasing function from
+  `a` to `b` is at least `f a * (b - a)` in either order of the endpoints.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`; `TauCeti.intervalIntegral.strictMonoOn_primitive_of_pos`: it is strictly increasing
@@ -109,12 +114,29 @@ not belong to any particular application.
   continuous on `uIcc a b ×ˢ K` (with `K` compact), or continuous on `uIcc a b`, uniform
   left-endpoint Riemann sums converge uniformly on `K`, respectively pointwise, to
   `∫ t in a..b, f t`.
+* `Path.intervalIntegral_extend_fract`: over `[0, 1]`, a loop read at the fractional part of the
+  time has the same integrals as the loop itself.
 -/
 
 public section
 
 open MeasureTheory Set
 open scoped ComplexConjugate
+
+/-- A nondecreasing integrand gives a supporting line for its primitive at either endpoint,
+even if the integrand has a jump there. -/
+theorem MonotoneOn.mul_sub_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
+    (hf : MonotoneOn f (uIcc a b)) : f a * (b - a) ≤ ∫ t in a..b, f t := by
+  have hi : IntervalIntegrable f volume a b := hf.intervalIntegrable
+  rw [mul_comm, ← smul_eq_mul, ← intervalIntegral.integral_const]
+  rcases le_total a b with h | h
+  · rw [uIcc_of_le h] at hf
+    exact intervalIntegral.integral_mono_on h intervalIntegrable_const hi
+      fun _ ht ↦ hf (left_mem_Icc.mpr h) ht ht.1
+  · rw [uIcc_of_ge h] at hf
+    rw [intervalIntegral.integral_symm, intervalIntegral.integral_symm (f := f), neg_le_neg_iff]
+    exact intervalIntegral.integral_mono_on h hi.symm intervalIntegrable_const
+      fun _ ht ↦ hf ht (right_mem_Icc.mpr h) ht.2
 
 /-- An `Lᵖ` function for `1 ≤ p` on a finite measure closed interval is interval integrable
 between its endpoints. -/
@@ -137,6 +159,29 @@ theorem IntervalIntegrable.conj {K : Type*} [RCLike K] {f : ℝ → K}
   simpa only [RCLike.conjCLE_apply] using h
 
 namespace TauCeti
+
+/-- For an observable bounded by `M`, a shift by `s` changes the average
+over a time interval of length `T` by at most `2 * (M * |s|) / T`. -/
+theorem dist_intervalAverage_add_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {q : ℝ → E}
+    (hi : ∀ a b, IntervalIntegrable q volume a b)
+    {M : ℝ} (hb : ∀ t, ‖q t‖ ≤ M) {T : ℝ} (hT : 0 < T) (s : ℝ) :
+    dist (⨍ t in (0 : ℝ)..T, q (t + s)) (⨍ t in (0 : ℝ)..T, q t) ≤ 2 * (M * |s|) / T := by
+  have he : (∫ t in s..T + s, q t) - (∫ t in (0 : ℝ)..T, q t) =
+      (∫ t in T..T + s, q t) - ∫ t in (0 : ℝ)..s, q t := by
+    have h := (intervalIntegral.integral_add_adjacent_intervals (hi 0 s) (hi s (T + s))).trans
+      (intervalIntegral.integral_add_adjacent_intervals (hi 0 T) (hi T (T + s))).symm
+    rw [sub_eq_sub_iff_add_eq_add]
+    simpa only [add_comm] using h
+  have bound (a : ℝ) : ‖∫ t in a..a + s, q t‖ ≤ M * |s| := by
+    simpa only [add_sub_cancel_left] using
+      (intervalIntegral.norm_integral_le_of_norm_le_const (a := a) (b := a + s)
+        (f := q) fun _ _ ↦ hb _)
+  rw [dist_eq_norm, interval_average_eq, interval_average_eq, ← smul_sub, norm_smul]
+  simp only [sub_zero, Real.norm_eq_abs, abs_inv, abs_of_pos hT, ← div_eq_inv_mul]
+  rw [intervalIntegral.integral_comp_add_right q s, zero_add, he, two_mul]
+  exact div_le_div_of_nonneg_right ((norm_sub_le _ _).trans
+    (add_le_add (bound T) (by simpa using bound 0))) hT.le
 
 namespace intervalIntegral
 
@@ -718,6 +763,15 @@ theorem integral_eq_integral_Ioo_of_le (hab : a ≤ b) :
     ∫ x in a..b, f x ∂μ = ∫ x in Ioo a b, f x ∂μ := by
   rw [_root_.intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
 
+/-- An interval integral is positive when its integrand is integrable and almost everywhere
+positive on the open interval, whose measure is nonzero. -/
+theorem integral_pos_of_ae_pos {f : ℝ → ℝ} (hμ : μ (Ioo a b) ≠ 0)
+    (hf : IntervalIntegrable f μ a b) (hpos : ∀ᵐ x ∂μ.restrict (Ioo a b), 0 < f x) :
+    0 < ∫ x in a..b, f x ∂μ := by
+  have hab := (nonempty_Ioo.mp (nonempty_of_measure_ne_zero hμ)).le
+  rw [integral_eq_integral_Ioo_of_le hab]
+  exact TauCeti.setIntegral_pos_of_ae_pos hμ (hf.1.mono_set Ioo_subset_Ioc_self) hpos
+
 /-- For a measure without mass at points, the integral of `f` between two points of `[a, b]` is
 bounded by the `L¹(a, b)` norm of `f`. -/
 theorem norm_integral_le_setIntegral_norm (hf : IntegrableOn f (Ioo a b) μ)
@@ -823,3 +877,12 @@ theorem LipschitzOnWith.integral_norm_sub_sq_le {E F : Type*} [SeminormedAddComm
   refine intervalIntegral.integral_mono_on hab hNyz (hyz.const_mul _) fun s hs ↦ ?_
   rw [← mul_pow, ← dist_eq_norm, ← dist_eq_norm]
   exact pow_le_pow_left₀ dist_nonneg (hN.dist_le_mul _ (hy hs) _ (hz hs)) 2
+
+/-- Over `[0, 1]`, a loop read at the fractional part of the time has the same integrals as the
+loop itself: the two readings agree on `[0, 1]` (`Path.extend_fract`). -/
+theorem Path.intervalIntegral_extend_fract {X E : Type*} [TopologicalSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {x : X} (γ : Path x x) (f : ℝ → X → E)
+    (μ : Measure ℝ) :
+    ∫ t in (0 : ℝ)..1, f t (γ.extend (Int.fract t)) ∂μ = ∫ t in (0 : ℝ)..1, f t (γ.extend t) ∂μ :=
+  intervalIntegral.integral_congr fun t ht ↦ by
+    rw [γ.extend_fract (uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1) ▸ ht)]
