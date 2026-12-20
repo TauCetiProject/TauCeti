@@ -68,6 +68,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 ## Main results
 
 * `TauCeti.WeilData.im_embedding_j`: `Im Φ_w(j) = |j|_w`, so it is positive.
+* `TauCeti.WeilData.upsilon_ofInfiniteIdele_mul_ofFiniteIdele`: `υ` at an idele with infinite
+  part `a` and finite part `b` is the product of the phases of `a` and `υ_f(b)`.
 * `TauCeti.WeilData.traceOne_add_star`: `c₀ + conj c₀ = 1`.
 * `TauCeti.WeilData.toFractionalIdeal_scaleIdele`: `j α (conj α)` generates `𝔇⁻¹`.
 * `TauCeti.WeilData.toFractionalIdeal_mul_star_eq_dual` and
@@ -632,6 +634,20 @@ theorem forall_selfDualAddChar_star_dotProduct_eq_one_iff (y : n → FiniteAdele
     mem_piIntegralAdeles.2 fun k ↦ by
       by_cases hk : k = i <;> simp [hk, hu]
   simpa only [dotProduct_single, Pi.star_apply] using h _ hz
+
+/-- **`υ` on the infinite and the finite part.** At the idele with infinite part `a` and finite
+part `b`, `υ` is the product over the infinite places `w` of the phases `Φ_w(a_w) / |a_w|` times
+the finite restriction `υ_f(b)`. -/
+theorem upsilon_ofInfiniteIdele_mul_ofFiniteIdele (a : (InfiniteAdeleRing E)ˣ)
+    (b : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    (W.υ (IdeleGroup.ofInfiniteIdele (𝓞 E) E a * IdeleGroup.ofFiniteIdele (𝓞 E) E b) : ℂ) =
+      (∏ w : InfinitePlace E, Φ.completionEmbedding w
+          (w.ideleInfiniteCoord (IdeleGroup.ofInfiniteIdele (𝓞 E) E a)) /
+        ‖(w.ideleInfiniteCoord (IdeleGroup.ofInfiniteIdele (𝓞 E) E a) : w.Completion)‖) *
+        W.υ.finitePart b := by
+  rw [map_mul, Units.val_mul, W.isSplitting.apply_of_mem_integralUnits _
+    (by rw [IdeleGroup.toFiniteIdele_ofInfiniteIdele]; exact one_mem _),
+    CMType.coe_idelePhase_apply, GlobalNumberFields.HeckeCharacter.finitePart_apply]
 
 end WeilData
 
