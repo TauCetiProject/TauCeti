@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Basic
 
+import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.TensorProduct.BaseChange
@@ -19,11 +20,13 @@ import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 Let `A` be a comodule algebra over a commutative bialgebra `H` over a commutative ring `R`. The
 algebra of invariants is the kernel of the first Hochschild differential `a ↦ coact a - a ⊗ 1`. This
-file proves that the invariants commute with every change of coefficients if the cokernel of this
-differential is flat.
+file compares the invariants of `S ⊗ A` with `S ⊗ A^{co H}` for every coefficient algebra `S`. If
+the cokernel of this differential is flat, then the canonical map from `S ⊗ A^{co H}` to the
+invariants of `S ⊗ A` is surjective.
 
-Over a Dedekind domain, and for flat `H` and `A`, the cokernel is flat if the first Hochschild
-cohomology `H¹(H, A)` is torsion-free. In particular, this holds if `H¹(H, A) = 0`. When `H` is the
+Over a Dedekind domain, and for flat `H` and `A`, the canonical map is injective. If moreover the
+first Hochschild cohomology `H¹(H, A)` is torsion-free, then the cokernel is flat, and the canonical
+map is an isomorphism. In particular, this holds if `H¹(H, A) = 0`. When `H` is the
 coordinate algebra of a reductive group over `ℤ_ℓ`, this is the base change of rings of invariants
 from `ℤ_ℓ` to `𝔽_ℓ`, for which the change of coefficients is not flat.
 
@@ -33,10 +36,13 @@ from `ℤ_ℓ` to `𝔽_ℓ`, for which the change of coefficients is not flat.
   domain, the cokernel of the first differential is flat if `H¹` is torsion-free.
 * `TauCeti.ComoduleAlgebra.mem_coinvariants_scalarExtension_iff`: the invariants of a scalar
   extension as a kernel.
-* `TauCeti.ComoduleAlgebra.range_map_val_coinvariants_eq`: the invariants commute with every change
-  of coefficients if the cokernel is flat.
-* `TauCeti.ComoduleAlgebra.range_map_val_coinvariants_eq_of_isTorsionFree`: the same over a Dedekind
-  domain if `H¹` is torsion-free.
+* `TauCeti.ComoduleAlgebra.range_map_val_coinvariants_eq`: the canonical map is surjective onto the
+  invariants if the cokernel is flat.
+* `TauCeti.ComoduleAlgebra.map_val_coinvariants_injective`: the canonical map is injective over a
+  Dedekind domain, for flat `H` and `A`.
+* `TauCeti.ComoduleAlgebra.coinvariantsScalarExtensionEquivOfIsTorsionFree`: over a Dedekind domain
+  the invariants commute with every change of coefficients, for flat `H` and `A` with torsion-free
+  `H¹`.
 
 ## References
 
@@ -132,8 +138,18 @@ theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
     LinearMap.sub_apply, sub_eq_zero]
   exact (Algebra.TensorProduct.baseChangeTensorAlgEquiv R S A H).injective.eq_iff
 
-/-- **Invariants and change of coefficients.** If the cokernel of `a ↦ coact a - a ⊗ 1` is flat,
-then for every coefficient algebra `S` the invariants of `S ⊗ A` are the image of `S ⊗ A^{co H}`. -/
+/-- The invariants are the kernel of the first Hochschild differential. -/
+private theorem ker_hochschildDifferential_zero :
+    LinearMap.ker (hochschildDifferential.{u, v, max v w} R H A 0) =
+      Subalgebra.toSubmodule (coinvariants R H A) := by
+  ext a
+  rw [Subalgebra.mem_toSubmodule, mem_coinvariants, ← sub_eq_zero]
+  exact LinearMap.mem_ker.trans
+    (hochschildDifferential_zero_apply.{u, v, max v w} R H A a).congr_left
+
+/-- **Surjectivity onto the invariants of a scalar extension.** If the cokernel of
+`a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are
+the image of `S ⊗ A^{co H}`. -/
 theorem range_map_val_coinvariants_eq
     [Module.Flat R (hochschildCochains.{u, v, max v w} R H A 1 ⧸
       LinearMap.range (hochschildDifferential.{u, v, max v w} R H A 0))] :
@@ -141,27 +157,61 @@ theorem range_map_val_coinvariants_eq
     (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
       coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
   let := scalarExtension (R := R) (H := H) (A := A) S
-  have hk : LinearMap.ker (hochschildDifferential.{u, v, max v w} R H A 0) =
-      Subalgebra.toSubmodule (coinvariants R H A) := by
-    ext a
-    rw [Subalgebra.mem_toSubmodule, mem_coinvariants, ← sub_eq_zero]
-    exact LinearMap.mem_ker.trans
-      (hochschildDifferential_zero_apply.{u, v, max v w} R H A a).congr_left
   ext z
   rw [mem_coinvariants_scalarExtension_iff, ← LinearMap.mem_ker,
-    LinearMap.ker_baseChange_of_flat_quotient_range, hk]
+    LinearMap.ker_baseChange_of_flat_quotient_range, ker_hochschildDifferential_zero]
+  -- Both ranges are the image of the same function `id ⊗ val`.
   rfl
 
-/-- **Invariants and change of coefficients over a Dedekind domain.** If `H` and `A` are flat and
-`H¹(H, A)` is torsion-free, then for every coefficient algebra `S` the invariants of `S ⊗ A` are
-the image of `S ⊗ A^{co H}`. -/
-theorem range_map_val_coinvariants_eq_of_isTorsionFree [IsDedekindDomain R] [Module.Flat R H]
-    [Module.Flat R A] [Module.IsTorsionFree R (Cohomology.cohomology.{u, v, w} R H A 1)] :
+section Dedekind
+
+variable [IsDedekindDomain R] [Module.Flat R H] [Module.Flat R A]
+
+/-- **Injectivity of the change of coefficients.** If `H` and `A` are flat over a Dedekind domain,
+then for every coefficient algebra `S` the canonical map `S ⊗ A^{co H} → S ⊗ A` is injective. -/
+theorem map_val_coinvariants_injective : Function.Injective
+    (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val) := by
+  let d := hochschildDifferential.{u, v, max v w} R H A 0
+  have := Cohomology.flat_hochschildCochains.{u, v, w} R H A 1
+  -- The image of `d` is flat, because it is a submodule of a flat module over a Dedekind domain.
+  have h := LinearMap.lTensor_injective_of_exact_of_flat d.rangeRestrict
+    d.surjective_rangeRestrict (Subalgebra.toSubmodule (coinvariants R H A)).subtype
+    (Submodule.injective_subtype _) (LinearMap.exact_iff.mpr (by
+      rw [LinearMap.ker_rangeRestrict, Submodule.range_subtype]
+      exact ker_hochschildDifferential_zero.{u, v, w} R H A)) S
+  -- The two maps are the same function `id ⊗ val`.
+  exact h
+
+variable [Module.IsTorsionFree R (Cohomology.cohomology.{u, v, w} R H A 1)]
+
+/-- If `H` and `A` are flat over a Dedekind domain and `H¹(H, A)` is torsion-free, then for every
+coefficient algebra `S` the invariants of `S ⊗ A` are the image of `S ⊗ A^{co H}`. -/
+theorem range_map_val_coinvariants_eq_of_isTorsionFree :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
       coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
   have := Cohomology.flat_quotient_range_hochschildDifferential_zero.{u, v, w} R H A
   range_map_val_coinvariants_eq.{u, v, w} R H A S
+
+/-- **Invariants commute with every change of coefficients over a Dedekind domain.** If `H` and `A`
+are flat and `H¹(H, A)` is torsion-free, then for every coefficient algebra `S` the canonical map
+from `S ⊗ A^{co H}` to the invariants of `S ⊗ A` is an isomorphism of `S`-algebras. -/
+noncomputable def coinvariantsScalarExtensionEquivOfIsTorsionFree :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    S ⊗[R] coinvariants R H A ≃ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
+  letI := scalarExtension (R := R) (H := H) (A := A) S
+  (AlgEquiv.ofInjective _ (map_val_coinvariants_injective.{u, v, w} R H A S)).trans
+    (Subalgebra.equivOfEq _ _ (range_map_val_coinvariants_eq_of_isTorsionFree.{u, v, w} R H A S))
+
+/-- The isomorphism is the canonical map induced by the inclusion of the invariants. -/
+@[simp]
+theorem coe_coinvariantsScalarExtensionEquivOfIsTorsionFree (z : S ⊗[R] coinvariants R H A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    (coinvariantsScalarExtensionEquivOfIsTorsionFree.{u, v, w} R H A S z : S ⊗[R] A) =
+      Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val z :=
+  (rfl)
+
+end Dedekind
 
 end ComoduleAlgebra
 
