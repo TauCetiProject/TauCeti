@@ -43,6 +43,15 @@ theorem properCostandardSocle_comp_eq_zero_iff [Injective (E j)] (hj : ¬j < i)
   · rintro rfl
     exact Limits.comp_zero
 
+/-- An ambient map preserving the marked images carries the proper costandard
+into the proper costandard at a weakly higher label. -/
+theorem properCostandardι_comp_comp_eq_zero {k : I} {g : E i ⟶ E j} {a : L i ⟶ L j}
+    (hij : i ≤ j) (hg : ι i ≫ g = a ≫ ι j) (hk : ¬k < j) {f : E j ⟶ E k}
+    (hf : ι j ≫ f = 0) : (properCostandardι ι i ≫ g) ≫ f = 0 := by
+  rw [Category.assoc]
+  apply properCostandardι_comp_eq_zero ι i (fun h ↦ hk (lt_of_lt_of_le h hij))
+  rw [← Category.assoc, hg, Category.assoc, hf, Limits.comp_zero]
+
 /-- For `i ≤ j`, every map `L i ⟶ L j` extends to a map of proper costandards
 if the source inclusion is monic and the target ambient object is injective. -/
 theorem exists_properCostandard_hom (hij : i ≤ j) [Mono (ι i)]
@@ -51,12 +60,8 @@ theorem exists_properCostandard_hom (hij : i ≤ j) [Mono (ι i)]
       properCostandardSocle ι i ≫ f = a ≫ properCostandardSocle ι j := by
   let g := Injective.factorThru (a ≫ ι j) (ι i)
   have hg : ι i ≫ g = a ≫ ι j := Injective.comp_factorThru _ _
-  have h (k : I) (hk : ¬k < j) (f : E j ⟶ E k) (hf : ι j ≫ f = 0) :
-      (properCostandardι ι i ≫ g) ≫ f = 0 := by
-    rw [Category.assoc]
-    apply properCostandardι_comp_eq_zero ι i (fun h ↦ hk (lt_of_lt_of_le h hij))
-    rw [← Category.assoc, hg, Category.assoc, hf, Limits.comp_zero]
-  refine ⟨properCostandardLift ι j _ h, ?_⟩
+  refine ⟨properCostandardLift ι j (properCostandardι ι i ≫ g)
+    (fun _ hk _ hf ↦ properCostandardι_comp_comp_eq_zero hij hg hk hf), ?_⟩
   apply (cancel_mono (properCostandardι ι j)).mp
   simp only [Category.assoc, properCostandardLift_ι, properCostandardSocle_ι_assoc,
     properCostandardSocle_ι, hg]

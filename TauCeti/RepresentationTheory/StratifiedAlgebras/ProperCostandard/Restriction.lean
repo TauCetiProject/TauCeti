@@ -46,12 +46,11 @@ theorem existsUnique_properCostandardMap :
   have hu : costandardι E i ≫ u = f ≫ costandardι E j := Injective.comp_factorThru _ _
   have he : properCostandardι ι i ≫ u = g := by
     rw [← properCostandardToCostandard_ι hi, Category.assoc, hu]
-  have ht (k : I) (hk : ¬k < j) (v : E j ⟶ E k) (hv : ι j ≫ v = 0) : g ≫ v = 0 := by
-    rw [← he, Category.assoc]
-    apply properCostandardι_comp_eq_zero ι i (fun h ↦ hk (lt_of_lt_of_le h hij))
-    rw [← properCostandardSocle_ι ι i]
-    simp only [Category.assoc, reassoc_of% he, reassoc_of% hg, hv, Limits.comp_zero]
-  let b := properCostandardLift ι j g ht
+  have huι : ι i ≫ u = a ≫ ι j := by
+    rw [← properCostandardSocle_ι ι i, Category.assoc, he, hg]
+  let b := properCostandardLift ι j g (fun _ hk _ hv ↦ by
+    rw [← he]
+    exact properCostandardι_comp_comp_eq_zero hij huι hk hv)
   have hb : b ≫ properCostandardToCostandard hj = properCostandardToCostandard hi ≫ f := by
     apply (cancel_mono (costandardι E j)).mp
     rw [Category.assoc, properCostandardToCostandard_ι, Category.assoc]

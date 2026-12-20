@@ -69,26 +69,23 @@ theorem forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso
 
 section Maps
 
-variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
-  {ι : ∀ j, L j ⟶ E j} {i j : I}
-  (hi : ∀ k, ¬k ≤ i → ∀ f : E i ⟶ E k, ι i ≫ f = 0)
-  [Simple (L i)] [Simple (L j)] (ej : IsEssentialMono (ι j))
+variable {j : I} [Simple (L i)] [Simple (L j)] (ej : IsEssentialMono (ι j))
 
-include ej hi in
+include ej h in
 /-- A map of costandards carries the distinguished simple into the target socle. -/
 theorem exists_costandard_socle_map (f : costandard E i ⟶ costandard E j) :
-    ∃ a : L i ⟶ L j, costandardLift E i (ι i) hi ≫ f ≫ costandardι E j = a ≫ ι j := by
+    ∃ a : L i ⟶ L j, costandardLift E i (ι i) h ≫ f ≫ costandardι E j = a ≫ ι j := by
   let g := f ≫ costandardι E j
-  exact ⟨ej.simpleSocleHom (costandardLift E i (ι i) hi) g, (ej.simpleSocleHom_comp _ g).symm⟩
+  exact ⟨ej.simpleSocleHom (costandardLift E i (ι i) h) g, (ej.simpleSocleHom_comp _ g).symm⟩
 
 variable [Injective (E j)] (f : costandard E i ⟶ costandard E j)
 
-include hi ej in
+include h ej in
 /-- For a weakly lower target, a map nonzero on the simple socle is invertible. -/
 theorem isIso_of_costandardLift_comp_ne_zero [Injective (E i)]
     (ei : IsEssentialMono (ι i)) (hji : j ≤ i)
-    (hf : costandardLift E i (ι i) hi ≫ f ≠ 0) : IsIso f := by
-  obtain ⟨a, ha⟩ := exists_costandard_socle_map hi ej f
+    (hf : costandardLift E i (ι i) h ≫ f ≠ 0) : IsIso f := by
+  obtain ⟨a, ha⟩ := exists_costandard_socle_map h ej f
   have hn : a ≠ 0 := by
     rintro rfl
     apply hf
@@ -98,7 +95,7 @@ theorem isIso_of_costandardLift_comp_ne_zero [Injective (E i)]
   let g := Injective.factorThru (f ≫ costandardι E j) (costandardι E i)
   have hg : costandardι E i ≫ g = f ≫ costandardι E j := Injective.comp_factorThru _ _
   have he : ι i ≫ g = a ≫ ι j := by
-    rw [← costandardLift_ι E i (ι i) hi, Category.assoc, hg, ha]
+    rw [← costandardLift_ι E i (ι i) h, Category.assoc, hg, ha]
   have := ei.isIso_of_comp_eq ((isEssentialMono_of_isIso a).comp ej) he
   let b := costandardLift E i (costandardι E j ≫ inv g) (fun _ hk ↦
     costandardι_comp_comp_eq_zero hji hk (inv g))
