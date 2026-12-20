@@ -104,9 +104,9 @@ theory of operators extended by finitely many constraints
   (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator`). On a line
   bundle of degree `d`, with index at least `2 (d + 1)`, this applies at every `d + 1` distinct
   points (`TauCeti.IsRealCauchyRiemannOperator.`
-  `incidenceSign_of_isComplexLinearOperator_of_le_index`). Once the normal operator of a line in
-  the complex projective plane is identified with such an operator on its normal bundle, of degree
-  `1`, this is the sign `1` with which the line through two points is to be counted.
+  `incidenceSign_of_isComplexLinearOperator_of_le_index`). For a line of the complex projective
+  plane through two points, whose normal bundle has degree `1`, this is the sign `1` with which the
+  line is counted (`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`).
 * **Families.** Along a path of operators whose realizations depend continuously on the parameter
   and whose incidence operators at the points stay bijective, the incidence sign is constant
   (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_forall_bijective`): orientation
@@ -1196,10 +1196,9 @@ include hd in
 /-- **The incidence sign of a complex-linear operator on a line bundle.** On a compact connected
 Riemann surface, let `D` be a smooth real Cauchy–Riemann operator on a complex line bundle `L` of
 degree `d = c₁(L)[M]`, commuting with multiplication by `i`, whose realization has index at least
-`2 (d + 1)`. Then at `d + 1` distinct points the incidence sign is `1`. The intended application is
-a line in the complex projective plane through two points: once its normal operator is identified
-with a complex-linear operator of this form on its normal bundle, of degree `1`, with index at
-least `4`, this gives the line the sign `1`. -/
+`2 (d + 1)`. Then at `d + 1` distinct points the incidence sign is `1`. For a line of the complex
+projective plane through two points, whose normal bundle has degree `1`, this gives
+`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`. -/
 theorem incidenceSign_of_isComplexLinearOperator_of_le_index (hDc : IsComplexLinearOperator ℂ D)
     (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
