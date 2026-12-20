@@ -820,17 +820,11 @@ theorem le_vertexConnectivity_iff_forall_le_card [Fintype V] [DecidableEq V] [De
     by_contra! hlt
     have hNcard : (N : Set V).encard < k := by
       rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hlt
-    obtain ⟨p⟩ := isVertexReachable_def.1 (hvc.2 u z) hNcard (by simp [N, hu])
+    obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.1 (hvc.2 u z) hNcard (by simp [N, hu])
       (fun h ↦ by obtain ⟨-, -, x, hx, hxz⟩ := mem_filter.1 (mem_coe.1 h); exact hza x hx hxz)
-    have hmem : ∀ {a b : {v : V // v ∉ (N : Set V)}},
-        (G.induce (N : Set V)ᶜ).Walk a b → a.val ∈ F → b.val ∈ F := by
-      intro a b p
-      induction p with
-      | nil => exact id
-      | @cons a c b hac _ ih =>
-        exact fun ha ↦ if hc : c.val ∈ F then ih hc else
-          absurd (mem_coe.2 (mem_filter.2 ⟨mem_univ _, hc, a.val, ha, hac⟩)) c.property
-    exact hz (hmem p hu)
+    obtain ⟨d, hd, hdF, hdF'⟩ := p.exists_boundary_dart (F : Set V) hu hz
+    exact hp d.snd (p.dart_snd_mem_support_of_mem_darts hd)
+      (mem_coe.2 (mem_filter.2 ⟨mem_univ _, hdF', d.fst, hdF, d.adj⟩))
   · rintro ⟨hcard, hmin⟩
     refine isVertexConnected_def.2
       ⟨by rw [ENat.card_eq_coe_fintype_card]; exact_mod_cast hcard,
