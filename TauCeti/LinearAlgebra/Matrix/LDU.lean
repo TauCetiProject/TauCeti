@@ -545,7 +545,7 @@ theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHe
 
 /-- Changing the source and target by block unitriangular matrices preserves
 block triangularity and the diagonal blocks. -/
-theorem BlockUnitriangular.triangular_and_diagonal_of_mul_eq_mul
+theorem BlockUnitriangular.blockTriangular_and_toSquareBlock_eq_of_mul_eq_mul
     {A B G H : Matrix m m R} (hG : G.BlockUnitriangular b) (hH : H.BlockUnitriangular b)
     (hA : A.BlockTriangular b) (he : H * A = B * G) :
     B.BlockTriangular b ∧ ∀ x, B.toSquareBlock b x = A.toSquareBlock b x := by

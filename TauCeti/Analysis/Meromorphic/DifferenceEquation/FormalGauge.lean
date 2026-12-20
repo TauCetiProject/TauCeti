@@ -55,18 +55,9 @@ local notation "K" => meromorphicGerms 𝕜 0
 
 section Transport
 
-/-- Entrywise Laurent expansion at zero maps the meromorphic graded model to the formal graded
-model. -/
-@[simp]
-theorem map_laurentSeries_scaleRowsBySlope (μ : ι → ℤ) (C : Matrix ι ι 𝕜) :
-    (scaleRowsBySlope μ C).map (laurentSeries 0) = LaurentSeries.scaleRowsBySlope μ C :=
-  Matrix.ext fun i j ↦ by
-    rw [Matrix.map_apply, laurentSeries_scaleRowsBySlope_apply,
-      LaurentSeries.scaleRowsBySlope_apply]
-
 /-- A matrix whose diagonal blocks match `scaleRowsBySlope μ C` has entrywise Laurent expansion
 at zero matching `LaurentSeries.scaleRowsBySlope μ C` on those blocks. -/
-theorem map_laurentSeries_apply_of_eq {μ : ι → ℤ} {C : Matrix ι ι 𝕜}
+theorem map_laurentSeries_apply_eq_scaleRowsBySlope {μ : ι → ℤ} {C : Matrix ι ι 𝕜}
     {A : Matrix ι ι K} (hdiag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C i j) :
     ∀ i j, μ i = μ j → A.map (laurentSeries 0) i j = LaurentSeries.scaleRowsBySlope μ C i j :=
   fun i j h ↦ by
@@ -86,14 +77,14 @@ noncomputable def formalGauge (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (h
     {A : Matrix ι ι K} (hA_tri : A.BlockTriangular μ)
     (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) : Matrix ι ι 𝕜⸨X⸩ :=
   LaurentSeries.formalGauge q hC (hA_tri.map (laurentSeries 0))
-    (map_laurentSeries_apply_of_eq hA_diag)
+    (map_laurentSeries_apply_eq_scaleRowsBySlope hA_diag)
 
 theorem formalGauge_def (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C.val.BlockTriangular μ)
     {A : Matrix ι ι K} (hA_tri : A.BlockTriangular μ)
     (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
     formalGauge q hC hA_tri hA_diag =
       LaurentSeries.formalGauge q hC (hA_tri.map (laurentSeries 0))
-        (map_laurentSeries_apply_of_eq hA_diag) := (rfl)
+        (map_laurentSeries_apply_eq_scaleRowsBySlope hA_diag) := (rfl)
 
 /-- The formal gauge is block upper unitriangular. -/
 theorem blockUnitriangular_formalGauge
@@ -102,7 +93,7 @@ theorem blockUnitriangular_formalGauge
     (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
     (formalGauge q hC hA_tri hA_diag).BlockUnitriangular μ :=
   LaurentSeries.blockUnitriangular_formalGauge q hC (hA_tri.map (laurentSeries 0))
-    (map_laurentSeries_apply_of_eq hA_diag)
+    (map_laurentSeries_apply_eq_scaleRowsBySlope hA_diag)
 
 /-- The gauge intertwines the graded model and the Laurent expansion of the system. -/
 theorem formalGauge_map_rescale_mul
@@ -113,7 +104,7 @@ theorem formalGauge_map_rescale_mul
         LaurentSeries.scaleRowsBySlope μ C.val =
       A.map (laurentSeries (0 : 𝕜)) * formalGauge q hC hA_tri hA_diag :=
   LaurentSeries.formalGauge_map_rescale_mul q hC (hA_tri.map (laurentSeries 0))
-    (map_laurentSeries_apply_of_eq hA_diag)
+    (map_laurentSeries_apply_eq_scaleRowsBySlope hA_diag)
 
 /-- The intertwining equation determines the formal gauge among block unitriangular matrices. -/
 theorem eq_formalGauge
@@ -125,7 +116,7 @@ theorem eq_formalGauge
       A.map (laurentSeries (0 : 𝕜)) * F) :
     F = formalGauge q hC hA_tri hA_diag :=
   LaurentSeries.eq_formalGauge q hC (hA_tri.map (laurentSeries 0))
-    (map_laurentSeries_apply_of_eq hA_diag) hF heq
+    (map_laurentSeries_apply_eq_scaleRowsBySlope hA_diag) hF heq
 
 /-- The graded model needs no gauge transformation. -/
 @[simp] theorem formalGauge_scaleRowsBySlope
@@ -153,8 +144,8 @@ theorem map_laurentSeries_eq_formalGauge_mul_inv (q : 𝕜ˣ) {μ : ι → ℤ} 
       A₂.map (laurentSeries 0) * G.map (laurentSeries 0) := by
     rw [← map_laurentSeries_map_rescale, ← Matrix.map_mul, heq, Matrix.map_mul]
   exact LaurentSeries.eq_formalGauge_mul_inv q hC
-    (hA₁_tri.map (laurentSeries 0)) (map_laurentSeries_apply_of_eq hA₁_diag)
-    (hA₂_tri.map (laurentSeries 0)) (map_laurentSeries_apply_of_eq hA₂_diag)
+    (hA₁_tri.map (laurentSeries 0)) (map_laurentSeries_apply_eq_scaleRowsBySlope hA₁_diag)
+    (hA₂_tri.map (laurentSeries 0)) (map_laurentSeries_apply_eq_scaleRowsBySlope hA₂_diag)
     (hG.map (laurentSeries 0)) hmap_eq
 
 /-- From a block upper triangular source with the graded diagonal blocks of a triangular unit,
@@ -166,7 +157,7 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
     (hG₂ : G₂.BlockUnitriangular μ) (heq₂ : G₂.map (rescale q) * A₁ = A₂ * G₂) :
     G₁ = G₂ := by
   obtain ⟨hA₂_tri, hblocks⟩ :=
-    hG₁.triangular_and_diagonal_of_mul_eq_mul (hG₁.map (rescale q)) hA₁_tri heq₁
+    hG₁.blockTriangular_and_toSquareBlock_eq_of_mul_eq_mul (hG₁.map (rescale q)) hA₁_tri heq₁
   have hA₂_diag (i j : ι) (h : μ i = μ j) : A₂ i j = scaleRowsBySlope μ C.val i j :=
     (congrFun (congrFun (hblocks (μ i)) ⟨i, rfl⟩) ⟨j, h.symm⟩).trans (hA₁_diag i j h)
   have he := (map_laurentSeries_eq_formalGauge_mul_inv q hC hA₁_tri hA₁_diag hA₂_tri

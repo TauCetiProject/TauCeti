@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.RowScaling
 import TauCeti.Data.Int.Bounds
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
@@ -67,6 +68,12 @@ def scaleRowsBySlope [Zero R] (μ : ι → ℤ) (C : Matrix ι ι R) : Matrix ι
 theorem scaleRowsBySlope_apply [Zero R] (μ : ι → ℤ) (C : Matrix ι ι R) (i j : ι) :
     scaleRowsBySlope μ C i j = HahnSeries.single (-μ i) (C i j) := (rfl)
 
+theorem scaleRowsBySlope_eq_scaleRowsByWeight [Semiring R] (μ : ι → ℤ) (C : Matrix ι ι R) :
+    scaleRowsBySlope μ C = Matrix.scaleRowsByWeight HahnSeries.C
+      (fun d ↦ HahnSeries.single (-d) (1 : R)) μ C := by
+  ext i j
+  simp only [scaleRowsBySlope_apply, Matrix.scaleRowsByWeight_apply, HahnSeries.C_apply,
+    HahnSeries.single_mul_single, add_zero, one_mul]
 /-- If `C` is block upper triangular for `μ`, then so is `scaleRowsBySlope μ C`. -/
 theorem blockTriangular_scaleRowsBySlope [Zero R] (μ : ι → ℤ) {C : Matrix ι ι R}
     (hC : C.BlockTriangular μ) : (scaleRowsBySlope μ C).BlockTriangular μ := fun i j hij ↦ by
@@ -77,32 +84,28 @@ diagonal block of `C`. -/
 theorem toSquareBlock_scaleRowsBySlope [Semiring R] (μ : ι → ℤ) (C : Matrix ι ι R) (m : ℤ) :
     (scaleRowsBySlope μ C).toSquareBlock μ m =
       HahnSeries.single (-m) (1 : R) • (C.toSquareBlock μ m).map HahnSeries.C := by
-  refine Matrix.ext fun i j ↦ ?_
-  simp only [Matrix.toSquareBlock_def, Matrix.toBlock_apply, scaleRowsBySlope_apply, i.property,
-    Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, HahnSeries.C_apply,
-    HahnSeries.single_mul_single, add_zero, one_mul]
+  rw [scaleRowsBySlope_eq_scaleRowsByWeight]
+  exact Matrix.toSquareBlock_eq_smul_of_eq_scaleRowsByWeight _ _ m (fun _ _ _ ↦ rfl)
 
 /-- Row scaling is multiplication by a diagonal matrix of Laurent monomials. -/
 theorem scaleRowsBySlope_eq_diagonal_mul [Semiring R] [Fintype ι] [DecidableEq ι]
     (μ : ι → ℤ) (C : Matrix ι ι R) :
     scaleRowsBySlope μ C =
       Matrix.diagonal (fun i ↦ HahnSeries.single (-μ i) (1 : R)) * C.map HahnSeries.C := by
-  ext i j
-  simp only [scaleRowsBySlope_apply, Matrix.diagonal_mul, Matrix.map_apply,
-    HahnSeries.C_apply, HahnSeries.single_mul_single, add_zero, one_mul]
+  rw [scaleRowsBySlope_eq_scaleRowsByWeight, Matrix.scaleRowsByWeight_eq_diagonal_mul]
+  rfl
 
 /-- Scaling rows by powers of `X` preserves invertibility of a constant invertible matrix. -/
 theorem isUnit_scaleRowsBySlope [Semiring R] [Fintype ι] [DecidableEq ι] (μ : ι → ℤ)
     (C : GL ι R) : IsUnit (scaleRowsBySlope μ C.val) := by
-  rw [scaleRowsBySlope_eq_diagonal_mul]
-  refine (TauCeti.isUnit_diagonal_iff.mpr (Pi.isUnit_iff.mpr fun i ↦ ?_)).mul
-    (C.isUnit.map (RingHom.mapMatrix (HahnSeries.C (Γ := ℤ) (R := R))))
+  rw [scaleRowsBySlope_eq_scaleRowsByWeight]
+  refine Matrix.isUnit_scaleRowsByWeight _ _ _ _ (fun i ↦ ?_)
   rw [← val_unitX_zpow]
   exact Units.isUnit _
 
 /-- Conjugating `scaleRowsBySlope μ C` by a constant Levi element `D ∈ leviSubgroup μ R`
 conjugates `C` by `D`. -/
-theorem _root_.Matrix.conj_scaleRowsBySlope_of_mem_leviSubgroup
+theorem conj_scaleRowsBySlope_of_mem_leviSubgroup
     [CommRing R] [Fintype ι] [DecidableEq ι]
     {μ : ι → ℤ} (C : Matrix ι ι R) {D : GL ι R} (hD : D ∈ leviSubgroup μ R) :
     D.val.map (algebraMap R R⸨X⸩) * scaleRowsBySlope μ C *
@@ -133,13 +136,14 @@ private theorem toSquareBlock_eq_smul_of_apply_eq {μ : ι → ℤ} {C : Matrix 
 variable {R : Type*} [CommRing R]
 
 /-- Conjugation by a Levi element transports the prescribed graded diagonal blocks. -/
-theorem conj_apply_of_mem_leviSubgroup {μ : ι → ℤ} {C : Matrix ι ι R} {D : GL ι R}
+theorem conj_apply_eq_scaleRowsBySlope_of_mem_leviSubgroup {μ : ι → ℤ} {C : Matrix ι ι R}
+    {D : GL ι R}
     (hD : D ∈ leviSubgroup μ R) {A : Matrix ι ι R⸨X⸩}
     (hA : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C i j)
     (i j : ι) (h : μ i = μ j) :
     (D.val.map (algebraMap R R⸨X⸩) * A * D⁻¹.val.map (algebraMap R R⸨X⸩)) i j =
       scaleRowsBySlope μ (D.val * C * D⁻¹.val) i j := by
-  rw [← Matrix.conj_scaleRowsBySlope_of_mem_leviSubgroup C hD]
+  rw [← conj_scaleRowsBySlope_of_mem_leviSubgroup C hD]
   have hoff {E : GL ι R} (hE : E ∈ leviSubgroup μ R) (a b : ι) (hab : μ a ≠ μ b) :
       E.val.map (algebraMap R R⸨X⸩) a b = 0 := by
     rw [Matrix.map_apply, (mem_leviSubgroup μ).mp hE a b hab, map_zero]
@@ -162,10 +166,8 @@ variable {R α β : Type*} [CommRing R] [Fintype α] [Fintype β]
 `Y ↦ Y(qX) (X^(-n) B) - (X^(-m) A) Y(X)` on `α × β` matrices over `R⸨X⸩`. -/
 def blockDiffOp (q : Rˣ) (m n : ℤ) (A : Matrix α α R) (B : Matrix β β R) :
     Matrix α β R⸨X⸩ →ₗ[R] Matrix α β R⸨X⸩ :=
-  (mulRightLinearMap α R
-      (HahnSeries.single (-n) (1 : R) • B.map HahnSeries.C)).comp
-      (rescale q).toLinearMap.mapMatrix -
-    mulLeftLinearMap β R (HahnSeries.single (-m) (1 : R) • A.map HahnSeries.C)
+  Matrix.weightedBlockDiff HahnSeries.C (rescale q).toLinearMap
+    (fun d ↦ HahnSeries.single (-d) (1 : R)) m n A B
 
 /-- Evaluation of the formal block difference operator. -/
 @[simp]
@@ -173,7 +175,7 @@ theorem blockDiffOp_apply (q : Rˣ) (m n : ℤ) (A : Matrix α α R) (B : Matrix
     (X : Matrix α β R⸨X⸩) :
     blockDiffOp q m n A B X =
       X.map (rescale q) * (HahnSeries.single (-n) (1 : R) • B.map HahnSeries.C) -
-        (HahnSeries.single (-m) (1 : R) • A.map HahnSeries.C) * X := (rfl)
+        (HahnSeries.single (-m) (1 : R) • A.map HahnSeries.C) * X := by rfl
 
 /-- Multiplying the formal block difference operator by `X ^ n` removes the shift on the
 rescaled term and leaves the slope gap `n - m` on the second term. -/
@@ -294,10 +296,7 @@ private theorem toBlock_map_rescale_mul_sub_mul (q : Kˣ) {μ : ι → ℤ} {C :
       blockDiffOp q m n (diagBlock μ m ⟨C, mem_blockTriangularGroup_iff.mpr hC⟩).val
         (diagBlock μ n ⟨C, mem_blockTriangularGroup_iff.mpr hC⟩).val
         (D.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n)) := by
-  simp only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply]
-  simp only [← Matrix.toBlock_def]
-  rw [hA₁_tri.toBlock_map_mul_of_left_support (rescale q) (map_zero _) m n hD,
-    hA₂_tri.toBlock_mul_of_right_support m n hD,
+  rw [Matrix.toBlock_map_mul_sub_mul (rescale q) (map_zero _) m n hA₁_tri hA₂_tri hD,
     toSquareBlock_eq_smul_of_apply_eq n hA₁_diag,
     toSquareBlock_eq_smul_of_apply_eq m hA₂_diag,
     blockDiffOp_apply, BlockTriangularGroup.coe_diagBlock, BlockTriangularGroup.coe_diagBlock]
@@ -564,7 +563,7 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
           (inv_mem (leviSubgroup_le_blockTriangularGroup hD))))
         (RingHom.blockTriangular_map_conj (algebraMap K K⸨X⸩)
           (leviSubgroup_le_blockTriangularGroup hD) hA_tri)
-        (conj_apply_of_mem_leviSubgroup hD hA_diag) =
+        (conj_apply_eq_scaleRowsBySlope_of_mem_leviSubgroup hD hA_diag) =
       D.val.map (algebraMap K K⸨X⸩) * formalGauge q hC hA_tri hA_diag *
         D⁻¹.val.map (algebraMap K K⸨X⸩) := by
   let D' : Matrix ι ι K⸨X⸩ := D.val.map (algebraMap K K⸨X⸩)
@@ -584,7 +583,7 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
           Algebra.algebraMap_self_apply, HahnSeries.C_apply, rescale_single, zpow_zero,
           Units.val_one, one_mul]
       rw [Matrix.map_mul, Matrix.map_mul, hfix, hfix]
-    rw [Units.val_mul, Units.val_mul, ← Matrix.conj_scaleRowsBySlope_of_mem_leviSubgroup C.val hD,
+    rw [Units.val_mul, Units.val_mul, ← conj_scaleRowsBySlope_of_mem_leviSubgroup C.val hD,
       hmap]
     have h := congrArg (Matrix.GeneralLinearGroup.innerAut
       (Matrix.GeneralLinearGroup.map (algebraMap K K⸨X⸩) D))
