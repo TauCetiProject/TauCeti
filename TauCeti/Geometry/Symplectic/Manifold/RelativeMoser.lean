@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family
 import TauCeti.Geometry.Manifold.DifferentialForm.LieDeriv
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 import TauCeti.Geometry.Manifold.Diffeomorph.Extend
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
@@ -369,9 +370,8 @@ private theorem exists_isOpen_isInvertible_flat {σ₀ σ₁ : SmoothTwoForm I M
   have h := huN (mk_mem_prod (hu (projIcc (0 : ℝ) 1 zero_le_one t).property) hx)
   simpa only [O, mem_ofPred_eq, Real.smoothTransition.projIcc] using h
 
-/-- If the path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, is nondegenerate along a set `K`, it stays
-nondegenerate on an open neighbourhood of `K`. No compactness of `K` is needed, since `[0, 1]` is
-compact: each point of `K` has such a neighbourhood. -/
+/-- If the path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, is nondegenerate along a set `K`, compact or
+not, it stays nondegenerate on an open neighbourhood of `K`. -/
 theorem exists_isOpen_forall_nondegenerate {σ₀ σ₁ : SmoothTwoForm I M} {K : Set M}
     (hnd : ∀ x ∈ K, ∀ s ∈ Icc (0 : ℝ) 1, ((σ₀ + s • (σ₁ - σ₀)).bilinFormAt x).Nondegenerate) :
     ∃ N, IsOpen N ∧ K ⊆ N ∧
@@ -817,10 +817,7 @@ embedded submanifold `f : Q → M` agree, and suppose that the path `σ₀ + s (
 `Φ` of `M` whose source and target contain `f(Q)`, which fixes every point of `f(Q)`, and which
 pulls `σ₁` back to `σ₀` at every point of its source. Its differential is the identity at every
 point `f q` at which `σ₁` and `σ₀` agree as bilinear forms on the full ambient tangent space.
-
-Neither `Q` nor `M` need be compact: `Φ` is the time-one map of the uncut Moser flow on a
-neighbourhood of `f(Q)`, defined on the open set of points whose trajectory exists up to time one.
--/
+Neither `Q` nor `M` need be compact. -/
 theorem exists_partialDiffeomorph_fix_embedding_mpullback_eq_of_mpullback_eq
     [SecondCountableTopology M]
     {E' H' Q : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
@@ -963,9 +960,6 @@ theorem exists_diffeomorph_opens_of_eq_along [SecondCountableTopology M]
       (Manifold.mfderiv_apply_of_subtype_val_comp_eq (I' := I)
         (funext Φ.toDiffeomorphSourceTarget_apply_coe) v).trans
         (DFunLike.congr_fun (hΦ1 q (heq q)) v)
-  refine Subtype.ext (funext fun z ↦ ?_)
-  rw [SmoothForm.coe_mpullback_subtype_val_apply, SmoothForm.coe_mpullback,
-    SmoothForm.coe_mpullback, mpullback_toDiffeomorphSourceTarget_apply]
-  exact hΦ z z.property
+  exact (SmoothForm.mpullback_toDiffeomorphSourceTarget_eq_iff Φ).2 hΦ
 
 end TauCeti.SmoothTwoForm

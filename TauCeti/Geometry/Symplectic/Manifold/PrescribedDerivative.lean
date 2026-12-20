@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.TubularNeighborhood.PrescribedDifferential
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Manifold.Opens
@@ -296,10 +297,8 @@ theorem exists_diffeomorph_opens_eq_of_eval₂_mfderiv_eq (f : SmoothEmbedding J
     have hpt : ((Θ ⟨f q, hsrc q⟩ : U) : M) = f q := congrArg Subtype.val (hΘf q).2
     exact DFunLike.congr_fun (mfderiv_congr_point (I := I) (I' := K) (f := Ψ) hpt) v
   · -- At each point of the source, `φ` pulls `σ` back as `Θ` pulls back `Ψ^* σ`, that is to `θ`.
-    refine Subtype.ext (funext fun z ↦ ?_)
-    rw [SmoothForm.coe_mpullback_subtype_val_apply, SmoothForm.coe_mpullback,
-      SmoothForm.coe_mpullback, mpullback_toDiffeomorphSourceTarget_apply]
-    obtain ⟨y, hy, hyz, hpb, -⟩ := hφ z z.property
+    refine (SmoothForm.mpullback_toDiffeomorphSourceTarget_eq_iff φ).2 fun z hz ↦ ?_
+    obtain ⟨y, hy, hyz, hpb, -⟩ := hφ z hz
     rw [hpb σ.val, ← hyz, ← SmoothForm.coe_mpullback _ hΨU, hΘ y hy,
       SmoothForm.coe_mpullback_subtype_val_apply]
 
