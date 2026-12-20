@@ -79,8 +79,9 @@ datum agrees with the datum with output Hamiltonian `H'` off the annulus between
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_eqOn`).
 
 The target is a symplectic vector space. The same step at the moving input ends, whose charts
-`z ↦ c i + a i φ₀(z)` have nonunit scales, and the assembly of the index formula along the
-associativity family are not treated here.
+`z ↦ c i + a i φ₀(z)` have nonunit scales, is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.InputContinuation`; the assembly of the
+index formula along the associativity family is not treated here.
 
 ## Main results
 
