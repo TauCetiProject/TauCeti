@@ -324,6 +324,7 @@ theorem greenFunction_ball (hn : n ≠ 2) {c x y : EuclideanSpace ℝ (Fin n)} {
 /-- **The Green function of a ball on the diagonal**: outside dimensions zero and two,
 `G_{B(c,R)}(x, x) = ⊤` for `x` in the ball, the value `Φ(0) = ⊤` of the fundamental solution
 being corrected by a finite harmonic minorant. -/
+@[simp]
 theorem greenFunction_ball_self (hn : n ≠ 2) (hn0 : n ≠ 0) {c x : EuclideanSpace ℝ (Fin n)}
     {R : ℝ} (hx : x ∈ ball c R) : greenFunction (ball c R) x x = ⊤ := by
   rw [greenFunction_def, greatestHarmonicMinorant_ball hn hn0 hx hx, sub_self,

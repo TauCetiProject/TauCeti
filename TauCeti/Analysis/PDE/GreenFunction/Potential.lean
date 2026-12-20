@@ -262,10 +262,11 @@ private theorem aemeasurable_setLIntegral_greenFunction_ball (hn : n ≠ 2) (hn0
     (greenFunction_ball_eq_ballGreenFunctionAux hn hn0 hx hy).symm
 
 /-- **The super-mean-value inequality for Green potentials of a ball.** Outside dimensions zero
-and two, for an s-finite measure `ν` and a closed ball `closedBall x r ⊆ B(c, R)`, the Green
-potential `p(z) = ∫_{B(c,R)} G(z, y) dν(y)` satisfies `∫_{B(x, r)} p ≤ |B(x, r)| p(x)`. -/
+and two, for a measure `ν` s-finite on `B(c, R)` and a closed ball `closedBall x r ⊆ B(c, R)`,
+the Green potential `p(z) = ∫_{B(c,R)} G(z, y) dν(y)` satisfies `∫_{B(x, r)} p ≤ |B(x, r)| p(x)`.
+-/
 theorem setLIntegral_ball_setLIntegral_greenFunction_ball_le (hn : n ≠ 2) (hn0 : n ≠ 0)
-    {ν : Measure (EuclideanSpace ℝ (Fin n))} [SFinite ν]
+    {ν : Measure (EuclideanSpace ℝ (Fin n))} [SFinite (ν.restrict (ball c R))]
     {x : EuclideanSpace ℝ (Fin n)} {r : ℝ} (hsub : closedBall x r ⊆ ball c R) :
     ∫⁻ z in ball x r, ∫⁻ y in ball c R, greenFunction (ball c R) z y ∂ν ≤
       volume (ball x r) * ∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν := by
@@ -323,12 +324,9 @@ theorem isSuperharmonicOn_setLIntegral_greenFunction_ball (hn : 3 ≤ n)
     refine (ballMean_coe_ennreal_le_setLAverage _).trans
       (EReal.coe_ennreal_le_coe_ennreal_iff.2 ?_)
     have : IsFiniteMeasure (ν.restrict (ball c R)) := isFiniteMeasure_restrict.2 hν
-    -- The potential of `ν` is that of its restriction to the ball, a finite measure.
-    have h := setLIntegral_ball_setLIntegral_greenFunction_ball_le (by omega) (by omega)
-      (ν := ν.restrict (ball c R)) hsub
-    rw [Measure.restrict_restrict_of_subset subset_rfl] at h
     rw [setLAverage_eq]
-    exact ENNReal.div_le_of_le_mul' h
+    exact ENNReal.div_le_of_le_mul'
+      (setLIntegral_ball_setLIntegral_greenFunction_ball_le (by omega) (by omega) hsub)
   exists_ne_top x hx := by
     -- The ball is connected, and the potential is integrable on it.
     rw [(convex_ball c R).isPreconnected.connectedComponentIn hx]
