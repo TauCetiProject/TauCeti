@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.StrictUnit
+import TauCeti.Data.Fin.Cast
 
 /-!
 # The box tensor product of a type `A` module with a type `DA` bimodule over the idempotents
@@ -61,8 +62,6 @@ of `ι s`, the elementary tensors that vanish over the idempotents.
   `M ⊠_I P`.
 * `TauCeti.TypeDAStructure.exists_forall_ge_typeABoxTensorModule_act_eq_zero`: the operations of
   `M ⊠_I P` vanish from some arity on.
-* `TauCeti.TypeDAStructure.blockMatrix_identity_apply_eq_zero`,
-  `TauCeti.TypeDAStructure.blockMatrix_identity_castSucc_succ`: the block matrix of `[I]`.
 * `TauCeti.TypeDAStructure.typeABoxAct_identity_apply`: the operations of `M ⊠ [I]`.
 * `TauCeti.TypeDAStructure.sum_typeABoxAct_identity_apply`: summing the components of the
   operations of `M ⊠_I [I]`.
@@ -184,20 +183,6 @@ variable {d : A →ₗ[R] A} {S : Type*} {ι : S → A} [Fintype S] [DecidableEq
   {Mm : UngradedAInfinityRightModule d M} (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
   (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1)
 
-omit [DecidableEq S] in
-/-- The block matrix of the identity bimodule vanishes off the superdiagonal: its only operation
-`δ¹₂` takes one input. -/
-theorem blockMatrix_identity_apply_eq_zero {n : ℕ} (a : Fin n → A) {x x' : Fin (n + 1)}
-    (h : (x' : ℕ) ≠ x + 1) : (identity ι hd hι hιι hsum).blockMatrix a x x' = 0 :=
-  Matrix.ext fun s t => by simp [blockMatrix_identity_apply, h]
-
-omit [DecidableEq S] in
-/-- The entry of the block matrix of the identity bimodule from `x` to `x + 1` is `δ¹₂(aₓ₊₁)`. -/
-theorem blockMatrix_identity_castSucc_succ {n : ℕ} (a : Fin n → A) (x : Fin n) :
-    (identity ι hd hι hιι hsum).blockMatrix a x.castSucc x.succ =
-      (identity ι hd hι hιι hsum).coeff 1 fun _ => a x :=
-  Matrix.ext fun s t => by simp [blockMatrix_identity_apply]
-
 /-- **The operations of `M ⊠ [I]`.** The block matrix of the identity bimodule only has entries
 from `x` to `x + 1`, the matrices `δ¹₂(aₓ₊₁) = (ι s * aₓ₊₁ * ι t)_{s, t}`, so the only cut of
 `a₁, …, aₙ` contributing to `m_{n+1}(ψ, a₁, …, aₙ)` is the cut into single inputs: the operations
@@ -210,10 +195,9 @@ theorem typeABoxAct_identity_apply {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k =
   -- A path from `0` to `n` taking steps of one is the identity.
   have hpath {k : ℕ} (x : Fin (k + 1) → Fin (n + 1)) (h0 : x 0 = 0)
       (hstep : ∀ t : Fin k, (x t.succ : ℕ) = x t.castSucc + 1) (t : Fin (k + 1)) :
-      (x t : ℕ) = t := by
-    induction t using Fin.induction with
-    | zero => simp [h0]
-    | succ t ih => rw [hstep, ih, Fin.val_castSucc, Fin.val_succ]
+      (x t : ℕ) = t :=
+    (Fin.apply_eq_apply_zero_add_of_succ_eq (x := fun t => (x t : ℕ)) hstep t).trans
+      (by simp only [h0, Fin.val_zero, Nat.zero_add])
   -- Every other path from `0` to `n` meets a vanishing entry.
   have hterm {k : ℕ} (x : Fin (k + 1) → Fin (n + 1)) (hx : x 0 = 0 ∧ x (Fin.last k) = Fin.last n)
       (hne : ¬(k = n ∧ ∀ t, (x t : ℕ) = t)) :

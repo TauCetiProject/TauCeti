@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
+import TauCeti.Data.Fin.Cast
 
 /-!
 # The box tensor product of type `DA` bimodules over the idempotents
@@ -343,14 +344,14 @@ theorem boxTypeDACoeff_identity_right (hdA : IsUngradedDGAlgebra dA) (hι : ∀ 
       P.coeff k (fun t => (identity ιA hdA hι hιι hsum).blockMatrix c (x t.castSucc) (x t.succ)
         (w t.castSucc) (w t.succ)) p.1 q.1 = 0 := by
     obtain ⟨t, ht⟩ := not_forall.mp hx
-    rw [MultilinearMap.map_coord_zero _ t (by simp [blockMatrix_identity_apply, ht]),
+    rw [MultilinearMap.map_coord_zero _ t (by
+        rw [blockMatrix_identity_apply_eq_zero hdA hι hιι hsum c ht, Matrix.zero_apply]),
       Matrix.zero_apply]
   -- A cut into single inputs starting at `0` is the identity of its indices.
   have hval {k : ℕ} {x : Fin (k + 1) → Fin (n + 1)} (h₀ : x 0 = 0)
-      (h : ∀ t : Fin k, (x t.succ : ℕ) = x t.castSucc + 1) (t : Fin (k + 1)) : (x t : ℕ) = t := by
-    induction t using Fin.induction with
-    | zero => simp [h₀]
-    | succ t ih => rw [h t, ih, Fin.val_castSucc, Fin.val_succ]
+      (h : ∀ t : Fin k, (x t.succ : ℕ) = x t.castSucc + 1) (t : Fin (k + 1)) : (x t : ℕ) = t :=
+    (Fin.apply_eq_apply_zero_add_of_succ_eq (x := fun t => (x t : ℕ)) h t).trans
+      (by simp only [h₀, Fin.val_zero, Nat.zero_add])
   -- So only the cut of length `n` into single inputs contributes.
   rw [Finset.sum_eq_single n (fun k _ hk => Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero
       fun w _ => ite_eq_right_iff.mpr fun hxw => hzero x w fun h => hk (by
