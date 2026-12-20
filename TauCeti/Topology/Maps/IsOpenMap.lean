@@ -30,7 +30,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 /-- Every iterate `f^[n]` of an open map `f` is an open map. -/
 theorem IsOpenMap.iterate {f : X → X} (h : IsOpenMap f) (n : ℕ) : IsOpenMap f^[n] :=
-  Nat.recOn n IsOpenMap.id fun _ ihn ↦ ihn.comp h
+  Nat.recOn n IsOpenMap.id fun _ ihn ↦ h.comp ihn
 
 namespace IsOpenMap
 

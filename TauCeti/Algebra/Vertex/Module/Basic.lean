@@ -75,6 +75,14 @@ theorem ext {B C : A.WeakModule M} (h : B.field = C.field) : B = C := by
   cases h
   rfl
 
+/-- Weak-module structures agree when every state mode acts identically on every vector. -/
+theorem ext_ncoeff {B C : A.WeakModule M}
+    (h : ∀ a n x, ((B.field a)[[n]]) x = ((C.field a)[[n]]) x) : B = C := by
+  apply WeakModule.ext
+  apply LinearMap.ext
+  intro a
+  exact VertexOperator.ext_ncoeff fun n ↦ LinearMap.ext (h a n)
+
 /-- The vacuum modes act by the identity at index `-1` and by zero at every other index. -/
 @[simp]
 theorem ncoeff_field_vacuum (n : ℤ) :

@@ -92,7 +92,7 @@ example (X : SpectralObject C EInt) [X.HasSpectralSequence coreE₂Cohomological
 example (X : SpectralObject C EInt) [X.HasSpectralSequence coreE₂Cohomological] (p q : ℤ) :
     (X.spectralSequence coreE₂Cohomological).boundariesSubobject (p, q) 2 le_rfl = ⊥ := by
   rw [X.boundariesSubobject_spectralSequence_eq_imageSubobject_δ coreE₂Cohomological (p, q) 2
-    le_rfl q ((q + 1 : ℤ) : EInt) ((q + 1 : ℤ) : EInt) rfl rfl (by simp; lia) _ rfl]
+    le_rfl q ((q + 1 : ℤ) : EInt) ((q + 1 : ℤ) : EInt) rfl rfl (by simp; lia -filterFacts) _ rfl]
   convert (imageSubobject_zero : imageSubobject
     (0 : _ ⟶ ((X.spectralSequence coreE₂Cohomological).page 2).X (p, q)) = ⊥) using 2
   exact (X.isZero_H_obj_of_isIso _ ⟨⟨𝟙 _, Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩

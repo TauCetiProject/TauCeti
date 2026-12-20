@@ -31,6 +31,8 @@ already satisfies the closure property `IsPrimaryEisenstein.neg_mul`. Its conten
 
 * `IsPrimitiveRoot.isPrimaryEisenstein_add_mul_iff`: `a + b ω` is primary if and only if
   `a ≡ 2` and `b ≡ 0` modulo `3`;
+* `IsPrimitiveRoot.isCoprime_of_isPrimaryEisenstein_of_prime`: a primary prime with nonzero
+  second coordinate has coprime coordinates;
 * `TauCeti.isPrimaryEisenstein_intCast_iff`: a rational integer is primary exactly when it is
   `2` modulo `3`, with versions `TauCeti.isPrimaryEisenstein_natCast_iff` and
   `TauCeti.isPrimaryEisenstein_ofNat_iff` for natural numbers and numerals;
@@ -197,7 +199,7 @@ congruent to `2` modulo `3`. -/
 theorem isPrimaryEisenstein_intCast_iff {K : Type*} [Field K] [NumberField K] {a : ℤ} :
     IsPrimaryEisenstein (a : 𝓞 K) ↔ a ≡ 2 [ZMOD 3] := by
   rw [isPrimaryEisenstein_iff, Int.modEq_comm, Int.modEq_iff_dvd]
-  exact_mod_cast NumberField.RingOfIntegers.intCast_dvd_intCast (K := K) (m := 3) (n := a - 2)
+  exact_mod_cast Int.cast_dvd_cast_iff (S := 𝓞 K) (a := 3) (b := a - 2)
 
 /-- In the ring of integers of a number field, a natural number is primary exactly when it is
 congruent to `2` modulo `3`. -/
@@ -220,7 +222,7 @@ is so in `ℤ`. -/
 theorem isOneModThree_intCast_iff {K : Type*} [Field K] [NumberField K] {a : ℤ} :
     IsOneModThree (a : 𝓞 K) ↔ a ≡ 1 [ZMOD 3] := by
   rw [isOneModThree_iff, Int.modEq_comm, Int.modEq_iff_dvd]
-  exact_mod_cast NumberField.RingOfIntegers.intCast_dvd_intCast (K := K) (m := 3) (n := a - 1)
+  exact_mod_cast Int.cast_dvd_cast_iff (S := 𝓞 K) (a := 3) (b := a - 1)
 
 /-- In the ring of integers of a number field, a natural number is `≡ 1 (mod 3)` exactly when it is
 so in `ℕ`. -/
@@ -276,6 +278,43 @@ theorem isOneModThree_add_mul_iff [CharZero K] {a b : ℤ} :
   omega
 
 variable [NumberField K] [IsCyclotomicExtension {3} ℚ K]
+
+/-- A nonrational primary Eisenstein prime has coprime coordinates. -/
+theorem isCoprime_of_isPrimaryEisenstein_of_prime {a b : ℤ}
+    (hπ : IsPrimaryEisenstein ((a : 𝓞 K) + b * hζ.toInteger))
+    (hp : Prime ((a : 𝓞 K) + b * hζ.toInteger)) (hb0 : b ≠ 0) : IsCoprime a b := by
+  obtain ⟨ha, hb⟩ := hζ.isPrimaryEisenstein_add_mul_iff.mp hπ
+  -- Dividing by a nontrivial common factor would leave a unit.
+  by_contra hc
+  let d : ℤ := Int.gcd a b
+  have hd : ¬ IsUnit (d : 𝓞 K) := by
+    rw [RingOfIntegers.isUnit_intCast, Int.isUnit_iff_natAbs_eq]
+    exact fun h ↦ hc (Int.isCoprime_iff_gcd_eq_one.mpr (by simpa [d] using h))
+  obtain ⟨x, hx⟩ := Int.gcd_dvd_left a b
+  obtain ⟨y, hy⟩ := Int.gcd_dvd_right a b
+  have hfac : (a : 𝓞 K) + b * hζ.toInteger =
+      d * ((x : 𝓞 K) + y * hζ.toInteger) := by
+    calc
+      _ = ((d * x : ℤ) : 𝓞 K) + ((d * y : ℤ) : 𝓞 K) * hζ.toInteger := by
+        rw [← hx, ← hy]
+      _ = _ := by push_cast; ring
+  have hu := (hp.irreducible.isUnit_or_isUnit hfac).resolve_left hd
+  have hn := Int.isUnit_iff_abs_eq.mp (hu.map (Algebra.norm ℤ))
+  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_three] at hn
+  -- Its second coordinate is a nonzero multiple of three, impossible for norm one.
+  have hy0 : y ≠ 0 := fun h ↦ hb0 (by rw [hy, h, mul_zero])
+  have hy3 : (3 : ℤ) ∣ y := by
+    have h := Int.modEq_zero_iff_dvd.mp hb
+    rw [hy] at h
+    exact (Int.prime_three.dvd_mul.mp h).resolve_left (fun hd3 ↦ by
+      have hda := hd3.trans (Int.gcd_dvd_left a b)
+      unfold Int.ModEq at ha
+      omega)
+  have hy2 : 9 ≤ y ^ 2 := by
+    obtain ⟨k, rfl⟩ := hy3
+    have hk : k ≠ 0 := by omega
+    nlinarith [sq_pos_of_ne_zero hk]
+  nlinarith [le_abs_self (x ^ 2 - x * y + y ^ 2), sq_nonneg (2 * x - y)]
 
 /-- Every element of `𝓞 K` not divisible by `ζ - 1` has a primary multiple by a unit. See Xu,
 *Reciprocity Laws*, Proposition 4.5. -/

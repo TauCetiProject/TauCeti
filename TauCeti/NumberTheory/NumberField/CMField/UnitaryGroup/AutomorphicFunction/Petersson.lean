@@ -179,6 +179,17 @@ theorem peterssonForm_self_eq_zero_iff (F : V.BoundedAutomorphicFunction) :
     integral_eq_zero_iff_of_nonneg (fun _ ↦ by positivity) hint]
   simp [Filter.EventuallyEq]
 
+-- `Γ_V` is countable with measurable singletons, so inversion on it is measurable. These are
+-- stated directly, since instance search reaches them only slowly.
+attribute [local instance] OpensMeasurableSpace.toMeasurableSingletonClass
+
+omit [IsFiniteMeasure ν] in
+private theorem measurableInv_rationalPoints [Countable V.rationalPoints] :
+    MeasurableInv V.rationalPoints :=
+  ⟨measurable_of_countable _⟩
+
+attribute [local instance] measurableInv_rationalPoints
+
 /-- Right translation by `G_f` preserves the Petersson product over `Γ_V \ G(s)`: the product
 taken against `ν = Γ_V.cutoffMeasure μ` (`Subgroup.cutoffMeasure`), the measure computing integrals
 over `Γ_V \ G(s)`, for a right invariant `μ` on `G(s)` such that `ν` is finite. -/
