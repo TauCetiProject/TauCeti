@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.CurvatureComparison
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.TransverseFlux
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Calculus.ContDiff.Cutoff
-import TauCeti.Analysis.Calculus.DifferentialForm.Const
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Support.Prod
 import TauCeti.Topology.Discrete
 
 /-!
@@ -71,78 +70,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
   {χ : ℝ → ℝ} {c R : ℝ}
 
 open ContinuousLinearMap in
-/-- **The pairing with a cutoff of a base form.** Let the base `E` be two-dimensional with basis
-`e`. Let `α` be a `C³` section and `b` a `C²` connection form, let the cutoff `χ` be `C²`,
-vanish near `0` and equal `1` on `(c, ∞)`, and let `|α(z, w)|² > c` whenever `‖w‖ > R`. Let `n`
-be the winding number of `α` around the normal circles outside the tube. For a compactly
-supported continuous base two-form `β` and a function `φ` equal to one on the closed disc of
-radius `R`,
-
-`∫ Θ ∧ φ(w) π^*β = 2π n ∫ β`.
-
-Top-degree coefficients are taken on the product frame `(e₀, 0), (e₁, 0), (0, 1), (0, i)` and
-integrated against its Haar measure. -/
-theorem exists_int_integral_cutoffCurrent_wedge_smul_compContinuousLinearMap_fst
-    (e : Module.Basis (Fin 2) ℝ E) {α : E × ℂ → ℂ} {b : E × ℂ → (E × ℂ) [⋀^Fin 1]→L[ℝ] ℝ}
-    (hα : ContDiff ℝ 3 α) (hb : ContDiff ℝ 2 b) (hχ : ContDiff ℝ 2 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
-    (hχc : EqOn χ 1 (Ioi c)) (hR : ∀ z w, R < ‖w‖ → c < normSq (α (z, w)))
-    {β : E → E [⋀^Fin 2]→L[ℝ] ℝ} (hβ : Continuous β) (hβc : HasCompactSupport β) {φ : ℂ → ℝ}
-    (hφ : EqOn φ 1 (Metric.closedBall 0 R)) :
-    ∃ n : ℤ, (∀ z ρ, 0 ≤ ρ → R < ρ →
-        Contour.windingNumber (fun θ ↦ α (z, circleMap 0 ρ θ)) (-π) π 0 = n) ∧
-      ∫ x, (cutoffCurrent χ b α x).wedge
-          (φ x.2 • (β x.1).compContinuousLinearMap (fst ℝ E ℂ))
-          ((e.prod Complex.basisOneI).reindex finSumFinEquiv)
-          ∂((e.prod Complex.basisOneI).reindex finSumFinEquiv).addHaar =
-        2 * π * n * ∫ z, β z e ∂e.addHaar := by
-  have hc := nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχc
-  obtain ⟨n, hwind, hint⟩ :=
-    exists_int_integral_cutoffCurrent_wedge_smul_compContinuousLinearMap_fst_add_extDeriv e hα hb
-      hχ hχ₀ hχc hR hβ hβc (η := fun _ ↦ 0) contDiff_const HasCompactSupport.zero 1
-  refine ⟨n, hwind, ?_⟩
-  rw [mul_one] at hint
-  rw [← hint]
-  congr 1 with ⟨z, w⟩
-  -- On the tube the cutoff `φ` is one, and off it the cutoff current vanishes.
-  by_cases hw : w ∈ Metric.closedBall 0 R
-  · simp [hφ hw, extDeriv_const]
-  · simp [cutoffCurrent_eq_zero_of_notMem_closedBall hc (hα.of_le (by norm_num)) hχc hR z hw]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **The flux is `2π` times the boundary winding.** Let `α` be a `C²` section and `b` a `C¹`
-connection form, let the cutoff `χ` be `C¹`, vanish near `0` and equal `1` on `(c, ∞)`, and let
-`|α(z, w)|² > c` whenever `‖w‖ > R`. If `α` has winding number `m` around one normal circle
-`{z₀} × {‖w‖ = ρ}` with `ρ > R`, then the flux of the cutoff current through every normal fibre
-is `2π m`. -/
-theorem sliceMoment_cutoffCurrent_eq_of_windingNumber_eq {α : E × ℂ → ℂ}
-    {b : E × ℂ → (E × ℂ) [⋀^Fin 1]→L[ℝ] ℝ} (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b)
-    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχc : EqOn χ 1 (Ioi c))
-    (hR : ∀ z w, R < ‖w‖ → c < normSq (α (z, w))) {m : ℤ} {z₀ : E} {ρ : ℝ} (hρ₀ : 0 ≤ ρ)
-    (hρ : R < ρ) (hm : Contour.windingNumber (fun θ ↦ α (z₀, circleMap 0 ρ θ)) (-π) π 0 = m)
-    (z : E) : sliceMoment (cutoffCurrent χ b α) (fun _ ↦ (1 : ℝ)) z = 2 * π * m := by
-  obtain ⟨n, hflux, hn⟩ := exists_int_forall_sliceMoment_cutoffCurrent_eq hα hb hχ hχ₀ hχc hR
-  rw [hflux, Int.cast_inj.1 ((hn z₀ ρ hρ₀ hρ).symm.trans hm)]
-
-/-- An integer whose multiples of `2π I`, `I > 0`, converge to `2π m I` along `l` is eventually
-`m`: if eventually some `n` with `P i n` has `f i = 2π n I`, then eventually `P i m`. -/
-private theorem eventually_of_tendsto_two_pi_mul {ι : Type*} {l : Filter ι} {f : ι → ℝ}
-    {P : ι → ℤ → Prop} {m : ℤ} {I : ℝ} (hI : 0 < I)
-    (hf : Tendsto f l (𝓝 (2 * π * m * I)))
-    (hP : ∀ᶠ i in l, ∃ n : ℤ, P i n ∧ f i = 2 * π * n * I) : ∀ᶠ i in l, P i m := by
-  rcases l.eq_or_neBot with rfl | _
-  · exact eventually_bot
-  have hc : 2 * π * I ≠ 0 := by positivity
-  -- The values eventually equal one multiple `2π n₀ I`, and their limit forces `n₀ = m`.
-  obtain ⟨n₀, hn₀⟩ := hf.exists_eventually_eq_mul_intCast (c := 2 * π * I)
-    (hP.mono fun _ ⟨n, _, hn⟩ ↦ ⟨n, hn.trans (by ring)⟩)
-  have hm : 2 * π * I * m = 2 * π * I * n₀ := by
-    rw [← tendsto_nhds_unique hf (tendsto_const_nhds.congr' (hn₀.mono fun _ h ↦ h.symm))]
-    ring
-  filter_upwards [hP, hn₀] with i ⟨n, hPn, hfn⟩ hfi
-  have hnm : 2 * π * I * n = 2 * π * I * m := by rw [hm, ← hfi, hfn]; ring
-  rwa [← Int.cast_inj.1 (mul_left_cancel₀ hc hnm)]
-
-open ContinuousLinearMap in
 /-- The test form of the boundary winding theorems: for a neighbourhood `U` of a base point and
 `ρ > R`, `ρ > 0`, there are a smooth compactly supported base two-form `β` supported in `U` with
 `∫ β > 0` and a function `φ` equal to one on the closed disc of radius `R` and at `0`, such that
@@ -183,14 +110,7 @@ private theorem exists_cutoff_test_form (e : Module.Basis (Fin 2) ℝ E) {U : Se
   · rw [hζ]
     exact ((hg.comp contDiff_fst).mul (φ.contDiff.comp contDiff_snd)).smul contDiff_const
   · rw [hζ]
-    refine (tsupport_smul_subset_left _ _).trans ?_
-    -- The support of `g(z) φ(w)` lies in `supp g × supp φ`, which is closed.
-    have hsub : Function.support (fun x : E × ℂ ↦ g x.1 * φ x.2) ⊆ tsupport g ×ˢ tsupport φ := by
-      intro x hx
-      rw [Function.mem_support] at hx
-      exact ⟨subset_tsupport _ (left_ne_zero_of_mul hx),
-        subset_tsupport _ (right_ne_zero_of_mul hx)⟩
-    refine (closure_minimal hsub ((isClosed_tsupport _).prod (isClosed_tsupport _))).trans ?_
+    refine ((tsupport_smul_subset_left _ _).trans (tsupport_fst_mul_snd_subset g φ)).trans ?_
     rw [φ.tsupport_eq]
     exact prod_mono hgU subset_rfl
 
@@ -234,11 +154,14 @@ theorem eventually_windingNumber_eq_of_tendsto_integral_cutoffCurrent_wedge
     simp [hφ0]
   rw [hcurve] at hlim'
   -- Its pairing with `Θ_i` is `2π n_i ∫ β`, with `n_i` the boundary winding.
-  refine eventually_of_tendsto_two_pi_mul (P := fun i n ↦ ∀ z ρ, 0 ≤ ρ → R < ρ →
-    Contour.windingNumber (fun θ ↦ α i (z, circleMap 0 ρ θ)) (-π) π 0 = n) hβpos hlim' ?_
+  rw [mul_right_comm] at hlim'
+  refine hlim'.eventually_of_exists_eq_mul_intCast (P := fun i n ↦ ∀ z ρ, 0 ≤ ρ → R < ρ →
+    Contour.windingNumber (fun θ ↦ α i (z, circleMap 0 ρ θ)) (-π) π 0 = n) (by positivity) ?_
   filter_upwards [hα, hb, hR] with i hαi hbi hRi
-  exact exists_int_integral_cutoffCurrent_wedge_smul_compContinuousLinearMap_fst e hαi hbi hχ hχ₀
-    hχc hRi hβ hβc hφ
+  obtain ⟨n, hwind, hint⟩ :=
+    exists_int_integral_cutoffCurrent_wedge_smul_compContinuousLinearMap_fst e hαi hbi hχ hχ₀ hχc
+      hRi hβ hβc hφ
+  exact ⟨n, hwind, hint.trans (mul_right_comm _ _ _)⟩
 
 open ContinuousLinearMap in
 /-- **The multiplicity of the limit of the curvature currents is the boundary winding.** Let the
