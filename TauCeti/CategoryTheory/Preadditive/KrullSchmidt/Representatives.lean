@@ -106,8 +106,8 @@ theorem isBasicObject_biproduct_iff (P : ι → C) (hP : ∀ i, Indecomposable (
     exact ⟨n, P ∘ σ.symm, fun i ↦ hP _, h.comp σ.symm.injective,
       ⟨biproduct.whiskerEquiv σ fun i ↦ eqToIso (by simp)⟩⟩
 
-/-- **Basic representative as a direct summand.** Keep one summand of each isomorphism
-class in a Krull-Schmidt decomposition. -/
+/-- In a Krull-Schmidt category every object has a basic direct summand
+generating the same additive closure. -/
 theorem exists_isBasicObject_retract (X : C) :
     ∃ Y : C, IsBasicObject Y ∧ Nonempty (Retract Y X) ∧ additiveClosure X = additiveClosure Y := by
   obtain ⟨n, P, hP, ⟨e⟩⟩ := IsKrullSchmidt.exists_iso_biproduct X

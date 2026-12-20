@@ -23,6 +23,8 @@ Hence, in a Krull-Schmidt category, an object `X` lies in `add M` exactly when e
 indecomposable direct summand of `X` is a direct summand of `M`
 (`TauCeti.additiveClosure_iff_forall_indecomposable`): `X` is a finite biproduct of indecomposable
 objects, each a direct summand of `X`.
+Thus one can compare additive closures by comparing the sets of isomorphism classes of
+indecomposable summands, ignoring multiplicities.
 
 ## Main results
 
@@ -33,6 +35,11 @@ objects, each a direct summand of `X`.
   up to isomorphism.
 * `TauCeti.additiveClosure_iff_forall_indecomposable`: in a Krull-Schmidt category, `X ∈ add M`
   exactly when every indecomposable direct summand of `X` is a direct summand of `M`.
+* `TauCeti.additiveClosure_eq_iff_forall_indecomposable` characterizes equality of additive
+  closures in a Krull-Schmidt category by equality of the indecomposable summands up to isomorphism.
+* `TauCeti.additiveClosure_biproduct_le_iff_range_subset` compares the additive closures of finite
+  biproducts of objects with local endomorphism rings by inclusion of their sets of isomorphism
+  classes.
 -/
 
 public section
