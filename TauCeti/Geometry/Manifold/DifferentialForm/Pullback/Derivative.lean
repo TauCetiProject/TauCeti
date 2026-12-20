@@ -175,9 +175,7 @@ theorem _root_.ContMDiffAt.contractionAlongMap_curveVelocity_form [IsManifold I 
         (fun z ↦ Manifold.curveVelocity I' (fun u ↦ p u z) t) ω y)) x := by
   -- `C_(p_t, V_t) ω` is the slice at time `t` of the contraction of `P^* ω` with `∂_t`, near `x`.
   have hslice := ContMDiffAt.mpullback_form (f := Prod.mk t) (x := x)
-    (RoughForm.contMDiffAt_interior
-      ((contMDiff_const_prod_field (X := fun _ _ ↦ 0) 1
-        ((contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd)) (t, x))
+    (RoughForm.contMDiffAt_interior (contMDiff_unitTimeField (t, x))
       (ContMDiffAt.mpullback_form (f := fun q : ℝ × M ↦ p q.1 q.2) (x := (t, x)) hω hp hmn))
     ((contMDiff_const.prodMk contMDiff_id : ContMDiff I (𝓘(ℝ, ℝ).prod I) (m + 1)
       (Prod.mk t : M → ℝ × M)).contMDiffAt) le_rfl
@@ -266,8 +264,7 @@ theorem hasDerivAt_mpullback_family {p : ℝ → M → N} {t : ℝ} {x : M}
   have hα := ContMDiffAt.mpullback_form (f := P) (x := (t, x)) hω hp (by norm_num)
   have hT : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent 1
       (fun q ↦ (⟨q, ((1 : ℝ), (0 : E))⟩ : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) :=
-    contMDiff_const_prod_field (X := fun _ _ ↦ 0) 1
-      ((contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd)
+    contMDiff_unitTimeField
   refine (hasDerivAt_mpullback_family_mlieDerivForm hpev
     (hα.mdifferentiableAt one_ne_zero)).congr_deriv ?_
   -- Cartan's formula on `ℝ × M` at `(t, x)`: `L_T (P^* ω) = ι_T d (P^* ω) + d (ι_T P^* ω)`.
@@ -291,6 +288,21 @@ theorem hasDerivAt_mpullback_family {p : ℝ → M → N} {t : ℝ} {x : M}
 
 /-! ### Time-dependent families of forms -/
 
+omit [IsManifold I' 2 N] in
+/-- The velocity of the curve `u ↦ (u, c u)` in `ℝ × N` is `(1, 0) + (0, c' t)`, for `c`
+differentiable at `t`. -/
+private theorem curveVelocity_prodMk {c : ℝ → N} {t : ℝ}
+    (hc : MDifferentiableAt 𝓘(ℝ, ℝ) I' c t) :
+    Manifold.curveVelocity (𝓘(ℝ, ℝ).prod I') (fun u ↦ (u, c u)) t =
+      ((1 : ℝ), (0 : E')) + Prod.mk (α := ℝ) (β := E') 0 (Manifold.curveVelocity I' c t) := by
+  have h := MDifferentiableAt.mfderiv_prodMk_apply (f := id) mdifferentiableAt_id hc (1 : ℝ)
+  rw [Manifold.curveVelocity_apply, Manifold.curveVelocity_apply]
+  refine h.trans ?_
+  rw [mfderiv_id]
+  -- `id 1 = 1` and `0 + v = v`, read in the model `ℝ × E'` of the tangent space.
+  exact Prod.ext (by simp only [Prod.fst_add, add_zero]; rfl)
+    (by simp only [Prod.snd_add]; exact (zero_add _).symm)
+
 omit [IsManifold I 2 M] [I.Boundaryless] [IsManifold I' 2 N] in
 /-- At a point `y` where `p_t` and the curve `u ↦ p u y` are differentiable, the contraction along
 the map `y ↦ (t, p t y)` into `ℝ × N` and its velocity `(1, V_t)` splits into the contraction with
@@ -306,39 +318,24 @@ private theorem contractionAlongMap_prodMk_apply {p : ℝ → M → N} {t : ℝ}
           (β.interior fun _ ↦ ((1 : ℝ), (0 : E'))) y +
         contractionAlongMap I I' (p t) (fun z ↦ Manifold.curveVelocity I' (fun u ↦ p u z) t)
           (mpullback I' (𝓘(ℝ, ℝ).prod I') (Prod.mk t) β) y := by
-  -- The velocity of `u ↦ (u, p u y)` is `(1, V_t y) = (1, 0) + (0, V_t y)`.
-  have hW : Manifold.curveVelocity (𝓘(ℝ, ℝ).prod I') (fun u ↦ (u, p u y)) t =
-      ((1 : ℝ), (0 : E')) +
-        Prod.mk (α := ℝ) (β := E') 0 (Manifold.curveVelocity I' (fun u ↦ p u y) t) := by
-    have h := MDifferentiableAt.mfderiv_prodMk_apply (f := id) mdifferentiableAt_id hc (1 : ℝ)
-    rw [Manifold.curveVelocity_apply, Manifold.curveVelocity_apply]
-    refine h.trans ?_
-    rw [mfderiv_id]
-    -- `id 1 = 1` and `0 + v = v`, read in the model `ℝ × E'` of the tangent space.
-    exact Prod.ext (by simp only [Prod.fst_add, add_zero]; rfl)
-      (by simp only [Prod.snd_add]; exact (zero_add _).symm)
-  -- The differential of `z ↦ (t, p t z)` is `(0, dp_t)`.
-  have hd (v : TangentSpace I y) : mfderiv I (𝓘(ℝ, ℝ).prod I') (fun z ↦ (t, p t z)) y v =
-      ((0 : ℝ), mfderiv I I' (p t) y v) := by
-    rw [MDifferentiableAt.mfderiv_prodMk_apply mdifferentiableAt_const hy, mfderiv_const]
-    -- The zero map sends `v` to `0`.
+  set T : (z : ℝ × N) → TangentSpace (𝓘(ℝ, ℝ).prod I') z := fun _ ↦ ((1 : ℝ), (0 : E'))
+  set V : (z : M) → TangentSpace I' (p t z) := fun z ↦ Manifold.curveVelocity I' (fun u ↦ p u z) t
+  -- At `y`, the velocity `(1, V_t y)` of `u ↦ (u, p u y)` is `(1, 0) + dι_t (V_t y)`.
+  have hsec : contractionAlongMap I (𝓘(ℝ, ℝ).prod I') (fun z ↦ (t, p t z))
+      (fun z ↦ Manifold.curveVelocity (𝓘(ℝ, ℝ).prod I') (fun u ↦ (u, p u z)) t) β y =
+      contractionAlongMap I (𝓘(ℝ, ℝ).prod I') (fun z ↦ (t, p t z))
+        (fun z ↦ T (t, p t z) + mfderiv I' (𝓘(ℝ, ℝ).prod I') (Prod.mk t) (p t z) (V z)) β y := by
+    ext v
+    rw [contractionAlongMap_apply, contractionAlongMap_apply, curveVelocity_prodMk hc,
+      mfderiv_prod_right]
+    -- `inr w = (0, w)` by definition.
     rfl
-  -- The differential of the slice inclusion `ι_t` is `w ↦ (0, w)`.
-  have hsl (v : Fin k → TangentSpace I y) :
-      (fun i ↦ mfderiv I' (𝓘(ℝ, ℝ).prod I') (Prod.mk t) (p t y)
-        (Matrix.vecCons (Manifold.curveVelocity I' (fun u ↦ p u y) t)
-          (fun i ↦ mfderiv I I' (p t) y (v i)) i)) =
-      Matrix.vecCons ((0 : ℝ), Manifold.curveVelocity I' (fun u ↦ p u y) t)
-        (fun i ↦ mfderiv I (𝓘(ℝ, ℝ).prod I') (fun z ↦ (t, p t z)) y (v i)) := by
-    funext i
-    -- `inr w = (0, w)` by definition; its simp lemma does not see through the tangent spaces.
-    cases i using Fin.cases <;>
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_succ, mfderiv_prod_right, hd] <;> rfl
-  ext v
-  rw [add_apply, contractionAlongMap_apply, mpullback_apply,
-    RoughForm.interior_apply (fun _ ↦ ((1 : ℝ), (0 : E'))), contractionAlongMap_apply,
-    mpullback_apply, hsl, hW]
-  exact ContinuousAlternatingMap.vecCons_add (β (t, p t y)) _ _ _
+  rw [hsec, contractionAlongMap_add_section, Pi.add_apply]
+  -- The first summand is `q_t^* (ι_T β)`; the second is `C_(p_t, V_t) (ι_t^* β)` by naturality.
+  exact congrArg₂ (· + ·)
+    (congrFun (contractionAlongMap_eq_mpullback_interior (fun z ↦ (t, p t z)) T β) y)
+    (contractionAlongMap_mpullback_at (q := Prod.mk t) V β hy
+      (mdifferentiableAt_const.prodMk mdifferentiableAt_id)).symm
 
 omit [IsManifold I 2 M] [I.Boundaryless] [IsManifold I' 2 N] in
 /-- The splitting `contractionAlongMap_prodMk_apply` holds near `x` when `P (u, y) = p u y` is
@@ -373,8 +370,7 @@ private theorem mpullback_mpullback_prodMk_mlieDerivForm_apply {p : ℝ → M �
           (mextDeriv (α.interior fun _ ↦ ((1 : ℝ), (0 : E')))) x := by
   have hT : ContMDiff (𝓘(ℝ, ℝ).prod I') (𝓘(ℝ, ℝ).prod I').tangent 1
       (fun z ↦ (⟨z, ((1 : ℝ), (0 : E'))⟩ : TangentBundle (𝓘(ℝ, ℝ).prod I') (ℝ × N))) :=
-    contMDiff_const_prod_field (X := fun _ _ ↦ 0) 1
-      ((contMDiff_zeroSection ℝ (TangentSpace I')).comp contMDiff_snd)
+    contMDiff_unitTimeField
   have hmk : MDifferentiableAt I' (𝓘(ℝ, ℝ).prod I') (Prod.mk t) (p t x) :=
     mdifferentiableAt_const.prodMk mdifferentiableAt_id
   rw [← mpullback_comp_at hp hmk, Function.comp_def, mpullback_apply_eq_compContinuousLinearMapCLM,
@@ -384,14 +380,14 @@ private theorem mpullback_mpullback_prodMk_mlieDerivForm_apply {p : ℝ → M �
 
 omit [IsManifold I 2 M] [I.Boundaryless] [IsManifold I' 2 N] in
 /-- **Cartan's formula for a moving map and a moving form in degree zero.** Let `p : ℝ → M → N`
-be a family of maps such that `P (u, y) = p u y` is differentiable at `(t, x)`, with velocity
+be a family of maps whose curve `u ↦ p u x` is differentiable at `t`, with velocity
 `V_t y = ∂_u p u y |_{u = t}`, and let `f` be a `0`-form on `ℝ × N` whose function is
 differentiable at `(t, p t x)`, representing the family of functions `f_u = ι_u^* f`. Then the
 pullbacks `p_u^* f_u` at `x` have velocity
 `∂_u (p_u^* f_u) |_{u = t} = p_t^* (∂_t f)_t + C_(p_t, V_t) (df_t)` at `x`. This is the chain
 rule, so neither `M` nor `N` needs further regularity. -/
 theorem hasDerivAt_mpullback_family_mpullback_prodMk_zero {p : ℝ → M → N} {t : ℝ} {x : M}
-    (hp : MDifferentiableAt (𝓘(ℝ, ℝ).prod I) I' (fun q : ℝ × M ↦ p q.1 q.2) (t, x))
+    (hc : MDifferentiableAt 𝓘(ℝ, ℝ) I' (fun u ↦ p u x) t)
     {f : RoughForm (𝓘(ℝ, ℝ).prod I') (ℝ × N) F 0}
     (hf : MDifferentiableAt (𝓘(ℝ, ℝ).prod I') 𝓘(ℝ, F) (fun q ↦ f q 0) (t, p t x)) :
     HasDerivAt (F := E [⋀^Fin 0]→L[ℝ] F)
@@ -402,8 +398,6 @@ theorem hasDerivAt_mpullback_family_mpullback_prodMk_zero {p : ℝ → M → N} 
           (mextDeriv (mpullback I' (𝓘(ℝ, ℝ).prod I') (Prod.mk t) f)) x) t := by
   obtain ⟨g, rfl⟩ : ∃ g : ℝ × N → F, f = RoughForm.ofFunction _ g := ⟨_, f.eq_ofFunction⟩
   simp only [RoughForm.ofFunction_apply] at hf
-  have hc := MDifferentiableAt.curry_left (f := p) hp
-  have hpt := MDifferentiableAt.curry_right (f := p) hp
   have hmk : MDifferentiableAt I' (𝓘(ℝ, ℝ).prod I') (Prod.mk t) (p t x) :=
     mdifferentiableAt_const.prodMk mdifferentiableAt_id
   -- The pullbacks of `f_u` along `p_u` are the pullbacks of `f` along `q_u y = (u, p u y)`.
@@ -413,11 +407,18 @@ theorem hasDerivAt_mpullback_family_mpullback_prodMk_zero {p : ℝ → M → N} 
   · simp only [mpullback_ofFunction, Function.comp_def]
     -- The two sides differ only in the domain, `TangentSpace I x`, which is by definition `E`.
     rfl
-  -- Split the contraction along `q_t`; then `L_{∂_t} f = ι_{∂_t} df` and `ι_t^* dg = d (ι_t^* g)`.
-  rw [contractionAlongMap_prodMk_apply hc hpt, ← mpullback_comp_at hpt hmk, Function.comp_def,
-    mlieDerivForm_eq_interior_mextDeriv (fun _ ↦ ((1 : ℝ), (0 : E'))),
-    contractionAlongMap_apply_congr
-      (mpullback_mextDeriv_ofFunction_apply hmk hf), mpullback_ofFunction]
+  -- `L_{∂_t} f = ι_{∂_t} df` and `d (ι_t^* g) = ι_t^* dg` at `p t x`.
+  rw [mlieDerivForm_eq_interior_mextDeriv (fun _ ↦ ((1 : ℝ), (0 : E'))), mpullback_ofFunction,
+    contractionAlongMap_apply_congr (mpullback_mextDeriv_ofFunction_apply hmk hf).symm]
+  -- Both sides are `dg` at `(t, p t x)`, applied to `(1, V_t x) = (1, 0) + (0, V_t x)`.
+  ext v
+  simp only [add_apply, contractionAlongMap_apply, mpullback_apply, mextDeriv_ofFunction,
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply, Matrix.cons_val_zero,
+    curveVelocity_prodMk hc, mfderiv_prod_right]
+  rw [RoughForm.interior_apply (fun _ ↦ ((1 : ℝ), (0 : E'))), mextDeriv_ofFunction,
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply]
+  -- `inr w = (0, w)` by definition, and `dg` is additive.
+  exact map_add _ _ _
 
 /-- **Cartan's formula for a moving map and a moving form.** Let `p : ℝ → M → N` be a family of
 maps such that `P (u, y) = p u y` is `C²` at `(t, x)`, with velocity `V_t y = ∂_u p u y |_{u = t}`
@@ -460,8 +461,7 @@ theorem hasDerivAt_mpullback_family_mpullback_prodMk {p : ℝ → M → N} {t : 
     contMDiff_const.prodMk contMDiff_id
   have hpev := hp.eventually_mdifferentiableAt two_ne_zero
   have hια := RoughForm.contMDiffAt_interior (n := 1) (X := T)
-    (contMDiff_const_prod_field (X := fun _ _ ↦ 0) 1
-      ((contMDiff_zeroSection ℝ (TangentSpace I')).comp contMDiff_snd) (t, p t x)) hα
+    (contMDiff_unitTimeField (t, p t x)) hα
   -- The velocity of `q_u^* α` is Cartan's formula for the moving map `q`.
   refine ((hasDerivAt_mpullback_family hQ hα).congr_of_eventuallyEq ?_).congr_deriv ?_
   · -- For `u` near `t`, `p_u^* α_u = q_u^* α` at `x`.
