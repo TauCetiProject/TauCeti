@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Toric.Algebraic.Fan.Point
 public import TauCeti.Geometry.Toric.Algebraic.Fan.ProjectiveSpace.Basic
 
 /-!
-# Boundary strata of the point, square and projective plane fans
+# Boundary strata of the point, Hirzebruch and projective plane fans
 -/
 
 public section
@@ -23,7 +23,7 @@ namespace TauCeti.Toric
 
 universe u
 
-/-! ### Examples: rank-zero torus, `ℙ¹ × ℙ¹`, and `ℙ²` -/
+/-! ### Examples: rank-zero torus, Hirzebruch fans `H_k` (with `H_0` giving `ℙ¹ × ℙ¹`), and `ℙ²` -/
 
 section Examples
 

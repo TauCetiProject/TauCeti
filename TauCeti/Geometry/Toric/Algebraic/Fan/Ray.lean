@@ -405,6 +405,13 @@ theorem iSup_ray_toCone_eq_of_cone_rays_eq {J : Finset Φ.Ray} {τ : Φ.cones}
   exact iSup_le fun ν ↦ (Fan.Ray.toCone_ofToricRay Φ τ ν).symm.trans_le <|
     le_biSup (fun ρ : Φ.Ray ↦ ρ.toCone.val) ((hτJ _).mp (Fan.Ray.toCone_ofToricRay_le Φ τ ν))
 
+/-- The rays of a cone determine it in any fan. -/
+theorem cone_eq_of_rays_eq {J : Finset Φ.Ray} {σ τ : Φ.cones}
+    (hσ : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ ↔ ρ ∈ J)
+    (hτ : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ ↔ ρ ∈ J) : σ = τ :=
+  Subtype.ext ((Φ.iSup_ray_toCone_eq_of_cone_rays_eq hσ).symm.trans
+    (Φ.iSup_ray_toCone_eq_of_cone_rays_eq hτ))
+
 /-- On a simplicial fan, a finite set `J` of rays lies in a common cone iff `J` is the exact ray set
 of some cone `τ` of `Φ`. -/
 theorem IsSimplicial.exists_cone_forall_le_iff_exists_cone_rays_eq {Φ : Fan i} (hΦ : Φ.IsSimplicial)
@@ -413,6 +420,13 @@ theorem IsSimplicial.exists_cone_forall_le_iff_exists_cone_rays_eq {Φ : Fan i} 
     obtain ⟨τ, _, hτ⟩ :=
       Φ.exists_cone_rays_eq (Fan.isSimplicial_iff.mp hΦ σ.property) hσ
     exact ⟨τ, hτ⟩, fun ⟨τ, hτ⟩ ↦ ⟨τ, fun ρ hρ ↦ (hτ ρ).mpr hρ⟩⟩
+
+/-- Rays lying in a common simplicial cone are the exact rays of a unique cone. -/
+theorem IsSimplicial.existsUnique_cone_rays_eq_of_forall_le {Φ : Fan i} (hΦ : Φ.IsSimplicial)
+    {J : Finset Φ.Ray} (hJ : ∃ σ : Φ.cones, ∀ ρ ∈ J, ρ.toCone ≤ σ) :
+    ∃! τ : Φ.cones, ∀ ρ : Φ.Ray, ρ.toCone ≤ τ ↔ ρ ∈ J := by
+  obtain ⟨τ, hτ⟩ := (hΦ.exists_cone_forall_le_iff_exists_cone_rays_eq J).mp hJ
+  exact ⟨τ, hτ, fun _ h ↦ Φ.cone_eq_of_rays_eq h hτ⟩
 
 /-- On a simplicial fan, a finite ray set lies in a common cone iff they span a cone of `Φ`. -/
 theorem IsSimplicial.exists_cone_forall_le_iff_iSup_mem_cones {Φ : Fan i} (hΦ : Φ.IsSimplicial)
@@ -430,7 +444,7 @@ theorem IsSimplicial.exists_cone_forall_le_iff_iSup_mem_cones {Φ : Fan i} (hΦ 
 supremum belongs to the fan. -/
 theorem IsSimplicial.exists_cone_forall_le_univ_map_iff {Φ : Fan i}
     (hΦ : Φ.IsSimplicial)
-    {J : Type} [Fintype J] (c : J ↪ Φ.Ray) :
+    {J : Type*} [Fintype J] (c : J ↪ Φ.Ray) :
     (∃ σ : Φ.cones, ∀ ρ ∈ Finset.univ.map c, ρ.toCone ≤ σ) ↔
       (⨆ j, (c j).toCone.val) ∈ Φ.cones := by
   rw [hΦ.exists_cone_forall_le_iff_iSup_mem_cones, ← Finset.sup_eq_iSup, Finset.sup_map,

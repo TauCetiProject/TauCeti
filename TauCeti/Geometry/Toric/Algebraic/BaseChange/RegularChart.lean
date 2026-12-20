@@ -29,12 +29,18 @@ ray ideals to coordinate hyperplane ideals.
 
 ## Main definitions
 
+* `TauCeti.Toric.regularChartToAffineSpace`: the étale coordinate map from a regular chart
+  to affine space.
+
 * `TauCeti.Toric.regularChartRingEquiv`: the `R`-algebra equivalence identifying `R[P_σ]` with
   `R[(ToricRay σ →₀ ℕ) × (ι →₀ ℤ)]` induced by an extending lattice basis.
 * `TauCeti.Toric.regularAlgebraicChart`: the relative `SmoothPair.AlgebraicChart` over a field `K`
   on the regular affine chart `Spec K[P_σ]` for the product of the ray ideals.
 
 ## Main theorems
+
+* `TauCeti.Toric.comap_regularChartToAffineSpace_coordHyperplane`: pulling back a coordinate
+  hyperplane along the chart map gives the corresponding ray ideal.
 
 * `TauCeti.Toric.IsRegularCone.smoothOfRelativeDimension_affineChart` and
   `TauCeti.Toric.Fan.IsRegular.smoothOfRelativeDimension_finiteFanSchemeToSpec`: regular toric
@@ -424,12 +430,21 @@ variable {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ 
   {i : N →+ V} (hi : IsIntegralLattice i) (R : Type u) [CommRing R]
 
 /-- The étale coordinate map from a regular toric chart to affine space. -/
-@[expose] noncomputable def regularChartToAffineSpace {σ : PointedCone ℝ V}
+noncomputable def regularChartToAffineSpace {σ : PointedCone ℝ V}
     (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
     (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) :
     affineChart R hi σ ⟶ 𝔸(ULift.{u} (Fin (r + l)); Spec (.of R)) :=
   AffineSpace.homOfAlgebra R (fun j : ULift.{u} (Fin (r + l)) ↦
     regularChartCoord R hi hσ hb e (MvPolynomial.X j.down))
+
+@[reassoc (attr := simp)]
+theorem regularChartToAffineSpace_over {σ : PointedCone ℝ V}
+    (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
+    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) :
+    regularChartToAffineSpace hi R hσ hb e ≫
+      (𝔸(ULift.{u} (Fin (r + l)); Spec (.of R)) ↘ Spec (.of R)) =
+        Spec.algebraMap R (affineChartRing R hi σ) := by
+  rw [regularChartToAffineSpace, Spec.algebraMap, AffineSpace.homOfAlgebra_over]
 
 instance etale_regularChartToAffineSpace {σ : PointedCone ℝ V}
     (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
