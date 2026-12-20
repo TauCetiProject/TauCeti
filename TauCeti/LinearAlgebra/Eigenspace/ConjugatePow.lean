@@ -69,12 +69,6 @@ in `TauCeti.RepresentationTheory.Irreducible.ConjugatePow`.
   `μ ≠ 0`, then `μ ^ (q ^ i - 1) = 1` for some `1 ≤ i ≤ dim V`.
 * `Module.End.HasEigenvalue.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow`: each nonzero
   eigenvalue raised to the common product exponent equals one.
-* `Module.End.pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow`:
-  the common product exponent gives a rank-bounded nilpotence identity for injective `T`.
-* `Module.End.exists_pos_isNilpotent_pow_sub_one_of_mul_eq_mul_pow`: when `1 < q`, there is
-  a positive exponent coprime to `q` for which `T ^ m - 1` is nilpotent.
-* `Module.End.HasEigenvalue.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow`: each nonzero
-  eigenvalue raised to the common product exponent equals one.
 * `Module.End.HasEigenvalue.pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow`: each nonzero
   eigenvalue `μ` satisfies `μ ^ (q ^ (dim V)! - 1) = 1`.
 * `Module.End.pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow`:
@@ -224,61 +218,6 @@ theorem HasEigenvalue.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow
   · simp [h]
   rw [← Nat.sub_add_cancel h, pow_succ] at hμi
   exact (mul_eq_right₀ hμ₀).mp hμi
-
-/-- Every nonzero eigenvalue raised to the product of `q ^ i - 1` for `1 ≤ i ≤ dim V`
-equals one if `T * F = F * T ^ q` and `F` is injective. -/
-theorem HasEigenvalue.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow
-    [FiniteDimensional K V] (hTF : T * F = F * T ^ q) (hF : Injective F) {μ : K}
-    (hμ : T.HasEigenvalue μ) (hμ₀ : μ ≠ 0) :
-    μ ^ (∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)) = 1 := by
-  obtain ⟨i, hi, hpow⟩ := hμ.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF hF hμ₀
-  obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem (fun j ↦ q ^ j - 1) hi
-  rw [hc, pow_mul, hpow, one_pow]
-
-/-- For injective `T` and `F` with `T * F = F * T ^ q`, let `m` be the product of `q ^ i - 1`
-for `1 ≤ i ≤ dim V`. Then `(T ^ m - 1) ^ dim V = 0`. The exponent `m` is positive if `1 < q`. -/
-theorem pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow
-    [FiniteDimensional K V] (T : End K V)
-    (hTF : T * F = F * T ^ q) (hF : Injective F) (hT : Injective T) :
-    (T ^ (∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)) - 1) ^ finrank K V = 0 := by
-  let L := AlgebraicClosure K
-  obtain ⟨hTF', hF'⟩ := baseChange_mul_eq_mul_pow L hTF hF
-  have hT' : Injective (T.baseChange L) := (LinearMap.baseChange_injective_iff K V).mpr hT
-  let m := ∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)
-  have hp : ∀ μ, HasEigenvalue (T.baseChange L) μ →
-      (Polynomial.X ^ m - 1 : Polynomial L).IsRoot μ := by
-    intro μ hμ
-    have hμ₀ : μ ≠ 0 := by
-      rintro rfl
-      have h0 : ¬ HasEigenvalue (T.baseChange L) 0 :=
-        ((LinearMap.not_hasEigenvalue_zero_tfae (T.baseChange L)).out 1 5).mpr
-          (LinearMap.ker_eq_bot.mpr hT')
-      exact h0 hμ
-    have he := hμ.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF' hF' hμ₀
-    have hm : μ ^ m = 1 := by simpa only [m, Module.finrank_baseChange] using he
-    simp [Polynomial.IsRoot, hm]
-  have hzero := LinearMap.aeval_pow_finrank_eq_zero_of_splits (T.baseChange L)
-    (Polynomial.X ^ m - 1) (IsAlgClosed.splits _) hp
-  apply (LinearMap.baseChange_inj K V L).mp
-  simpa only [m, LinearMap.baseChange_pow, LinearMap.baseChange_sub, LinearMap.baseChange_one,
-    LinearMap.baseChange_zero, map_pow, map_sub, map_one, Polynomial.aeval_X,
-    Module.finrank_baseChange] using hzero
-
-/-- If `1 < q` and `T * F = F * T ^ q` with `F` and `T` injective, then `T ^ m - 1`
-is nilpotent for some positive `m` coprime to `q`. -/
-theorem exists_pos_isNilpotent_pow_sub_one_of_mul_eq_mul_pow
-    [FiniteDimensional K V] (T : End K V) (hq : 1 < q)
-    (hTF : T * F = F * T ^ q) (hF : Injective F) (hT : Injective T) :
-    ∃ m, 0 < m ∧ q.Coprime m ∧ IsNilpotent (T ^ m - 1) := by
-  let m := ∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)
-  have hpos : 0 < m := Finset.prod_pos fun i hi ↦ by
-    have hi₀ : 0 < i := (Finset.mem_Icc.mp hi).left
-    exact Nat.sub_pos_of_lt (Nat.one_lt_pow (Nat.ne_of_gt hi₀) hq)
-  have hcop : q.Coprime m := Nat.coprime_prod_right_iff.mpr fun i hi ↦ by
-    have hi₀ : 0 < i := (Finset.mem_Icc.mp hi).left
-    exact Nat.coprime_pow_sub_one (Nat.ne_zero_of_lt hq) hi₀.ne'
-  exact ⟨m, hpos, hcop, finrank K V,
-    pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow T hTF hF hT⟩
 
 /-- Every nonzero eigenvalue raised to the product of `q ^ i - 1` for `1 ≤ i ≤ dim V`
 equals one if `T * F = F * T ^ q` and `F` is injective. -/
