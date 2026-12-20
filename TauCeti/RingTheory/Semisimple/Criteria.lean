@@ -15,9 +15,9 @@ The first criterion compares annihilators. If a module `M` over a ring `R` is se
 finitely generated over `Module.End R M`, then every module whose annihilator contains the
 annihilator of `M` is semisimple.
 
-The second criterion uses direct sums. Let `M` be a module over a `k`-algebra that is
-finite-dimensional over the field `k`. If `M` is isomorphic to `U × (M ⧸ U)` for every submodule
-`U`, then `M` is semisimple.
+The second criterion uses direct sums. Let `M` be a module over a `k`-algebra, with `M`
+finite-dimensional over `k`. If `M` is isomorphic to `U × (M ⧸ U)` for every submodule `U`, then
+`M` is semisimple.
 
 ## Main results
 
