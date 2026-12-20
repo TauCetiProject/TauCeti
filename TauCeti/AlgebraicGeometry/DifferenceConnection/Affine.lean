@@ -109,7 +109,8 @@ section back along `Spec σ` and applies the inverse of the global connection is
 @[simp] theorem affineToFrobeniusModule_obj_frobenius_apply
     (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData))
     (m : moduleSpecΓFunctor.obj E.sheaf.obj) :
-    ((affineToFrobeniusModule σ).obj E).obj.frobenius m =
+    (show moduleSpecΓFunctor.obj E.sheaf.obj →ₛₗ[σ.hom] moduleSpecΓFunctor.obj E.sheaf.obj from
+      ((affineToFrobeniusModule σ).obj E).obj.frobenius) m =
       moduleSpecΓFunctor.map
         (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E.sheaf).symm ≫
           E.globalIso.inv.hom)
@@ -121,6 +122,23 @@ section back along `Spec σ` and applies the inverse of the global connection is
   refine (ModuleCat.comp_apply (σ.moduleSpecΓPullbackIso E.sheaf.obj).hom a _).trans ?_
   exact congrArg a (CommRingCat.Hom.moduleSpecΓPullbackIso_hom_one_tmul σ E.sheaf.obj m)
 
+private lemma forgetFiniteProjective_obj_obj
+    (M : (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory) :
+    ((FrobeniusModuleCat.forgetFiniteProjective σ.hom).obj M).obj = M.obj.carrier :=
+  rfl
+
+private lemma forgetFiniteProjective_comp_finiteProjectiveEquiv_obj_obj
+    (M : (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory) :
+    ((FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙ (finiteProjectiveEquiv R).functor).obj
+      M).obj = (tilde.functor R).obj M.obj.carrier :=
+  rfl
+
+private lemma forgetFiniteProjective_comp_finiteProjectiveEquiv_map_hom
+    {M N : (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory} (φ : M ⟶ N) :
+    ((FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙ (finiteProjectiveEquiv R).functor).map
+      φ).hom = (tilde.functor R).map φ.hom.hom.f :=
+  rfl
+
 -- Exposed so sheaf projections reduce in the equivalence proofs below.
 /-- The quasi-inverse functor sending a finite projective linearized Frobenius module `(M, L)` over
 `(R, σ)` to the associated sheaf `M~` with connection isomorphism induced by `L⁻¹`. -/
@@ -129,21 +147,19 @@ def frobeniusModuleToAffine :
     (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory ⥤
       RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData) where
   obj M :=
-    let E := (FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙
-      (finiteProjectiveEquiv R).functor).obj M
+    let E : FiniteLocallyFreeSheaf (Spec R) :=
+      ⟨(tilde.functor R).obj M.obj.carrier, by
+        rw [← forgetFiniteProjective_comp_finiteProjectiveEquiv_obj_obj σ M]
+        exact ((FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙
+          (finiteProjectiveEquiv R).functor).obj M).property⟩
     ofGlobalIso E <|
       ObjectProperty.isoMk (Scheme.Modules.isFiniteLocallyFree (Spec R))
         ((tilde.functor R).mapIso M.obj.linearization.symm ≪≫
           (tildeFunctorCompPullbackIso σ).symm.app M.obj.carrier ≪≫
           eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E).symm)
   map {M N} φ :=
-    -- Reduce the lifted functor before comparing maps between the underlying tilde sheaves.
-    homMkOfGlobalIso ((FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙
-      (finiteProjectiveEquiv R).functor).map φ) <| by
-      dsimp only [Functor.comp_map, Functor.comp_obj, finiteProjectiveEquiv,
-        ObjectProperty.lift, FrobeniusModuleCat.forgetFiniteProjective,
-        ObjectProperty.homMk_hom, ObjectProperty.ι_map, FrobeniusModuleCat.forget,
-        inducedFunctor, Endofunctor.Algebra.forget, FrobeniusModuleCat.toAlgebra]
+    homMkOfGlobalIso (ObjectProperty.homMk ((FrobeniusModuleCat.forgetFiniteProjective σ.hom ⋙
+      (finiteProjectiveEquiv R).functor).map φ).hom) <| by
       apply ObjectProperty.hom_ext
       have hlin :
           M.obj.linearization.inv ≫ (ModuleCat.extendScalars σ.hom).map φ.hom.hom.f =
@@ -153,10 +169,11 @@ def frobeniusModuleToAffine :
       have hnat := (tildeFunctorCompPullbackIso σ).inv.naturality φ.hom.hom.f
       dsimp only [Functor.comp_map] at hnat
       rw [globalIso_ofGlobalIso, globalIso_ofGlobalIso]
-      dsimp only [Functor.comp_obj, finiteProjectiveEquiv, ObjectProperty.lift,
-        FrobeniusModuleCat.forgetFiniteProjective, ObjectProperty.ι_obj, FrobeniusModuleCat.forget,
-        inducedFunctor, Endofunctor.Algebra.forget, FrobeniusModuleCat.toAlgebra]
-      simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
+      dsimp only
+        [forgetFiniteProjective_comp_finiteProjectiveEquiv_obj_obj σ,
+          ObjectProperty.ι_obj, forgetFiniteProjective_obj_obj σ]
+      simp only [forgetFiniteProjective_comp_finiteProjectiveEquiv_map_hom,
+        ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
         ObjectProperty.isoMk_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Iso.app_hom,
         eqToIso.hom, FiniteLocallyFreeSheaf.pullback_map_hom, Category.assoc,
         eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
@@ -169,7 +186,7 @@ def frobeniusModuleToAffine :
 @[simp]
 lemma affineToFrobeniusModule_obj_carrier
     (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
-    ((affineToFrobeniusModule σ).obj E).obj.carrier = moduleSpecΓFunctor.obj E.sheaf.obj := (rfl)
+    ((affineToFrobeniusModule σ).obj E).obj.carrier = moduleSpecΓFunctor.obj E.sheaf.obj := rfl
 
 @[simp]
 lemma affineToFrobeniusModule_map_hom_hom_f
@@ -180,7 +197,7 @@ lemma affineToFrobeniusModule_map_hom_hom_f
 @[simp]
 lemma frobeniusModuleToAffine_obj_sheaf_obj
     (M : (FrobeniusModuleCat.isFiniteProjective σ.hom).FullSubcategory) :
-    ((frobeniusModuleToAffine σ).obj M).sheaf.obj = (tilde.functor R).obj M.obj.carrier := (rfl)
+    ((frobeniusModuleToAffine σ).obj M).sheaf.obj = (tilde.functor R).obj M.obj.carrier := rfl
 
 @[simp]
 lemma frobeniusModuleToAffine_map_hom_hom_hom
@@ -218,11 +235,9 @@ private lemma affineEquivalence_unitIso_comm
   apply ObjectProperty.hom_ext
   -- The carrier of the inverse linearization and the sheaf of the tilde comparison occur
   -- as dependent endpoints. Normalize both before projecting the underlying morphisms.
-  dsimp only [Functor.comp_obj, affineToFrobeniusModule, frobeniusModuleToAffine,
-    finiteProjectiveEquiv, ObjectProperty.lift, FrobeniusModuleCat.forgetFiniteProjective,
-    ObjectProperty.ι_obj, FrobeniusModuleCat.forget, inducedFunctor, Endofunctor.Algebra.forget,
-    FrobeniusModuleCat.toAlgebra]
-  rw [globalIso_ofGlobalIso]
+  dsimp only [Functor.comp_obj, frobeniusModuleToAffine]
+  rw [globalIso_ofGlobalIso, affineToFrobeniusModule_obj_linearization]
+  dsimp only [affineToFrobeniusModule_obj_carrier σ, ObjectProperty.ι_obj]
   simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
     ObjectProperty.isoMk_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Iso.app_hom,
     affineEquivalenceUnitSymmSheafIso,
@@ -249,22 +264,20 @@ private lemma affineEquivalence_counitIso_comm
       M.obj.linearization.hom ≫ ((tilde.toTildeΓNatIso (R := R)).app M.obj.carrier).hom := by
   -- The affine comparison takes the tilde sheaf with its quasi-coherence instance.
   -- Reduce the composite object before rewriting the linearization.
-  dsimp only [Functor.id_obj, Functor.comp_obj, affineToFrobeniusModule, frobeniusModuleToAffine,
-    finiteProjectiveEquiv, ObjectProperty.lift, FrobeniusModuleCat.forgetFiniteProjective,
-    ObjectProperty.ι_obj, FrobeniusModuleCat.forget, inducedFunctor, Endofunctor.Algebra.forget,
-    FrobeniusModuleCat.toAlgebra]
-  simp only [Iso.app_hom, Iso.trans_hom, CommRingCat.Hom.moduleSpecΓPullbackIso_hom,
-    Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map]
-  rw [globalIso_ofGlobalIso,
+  dsimp only [Functor.id_obj, Functor.comp_obj]
+  rw [affineToFrobeniusModule_obj_linearization]
+  dsimp only [frobeniusModuleToAffine_obj_sheaf_obj σ, frobeniusModuleToAffine]
+  simp only [Iso.app_hom, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map]
+  -- Match the quasi-coherence instance and pullback transports on the underlying tilde sheaf.
+  erw [CommRingCat.Hom.moduleSpecΓPullbackIso_hom, globalIso_ofGlobalIso,
     reassoc_of% (CommRingCat.Hom.extendScalars_toTildeΓNatIso_comp_moduleSpecΓPullback
       σ M.obj.carrier)]
   simp only [ObjectProperty.homMk_hom, ObjectProperty.isoMk_inv, Iso.trans_inv,
-    Iso.symm_inv, Functor.mapIso_inv, Iso.app_inv, eqToIso.hom, Category.assoc]
-  rw [← moduleSpecΓFunctor.map_comp]
+    Iso.symm_inv, Functor.mapIso_inv, Iso.app_inv, Category.assoc]
   -- The transports identify the underlying bundle pullback with the module pullback.
-  -- The finite-projectivity certificate still uses the object of the forgetful functor,
-  -- so match the transports at full transparency and supply their endpoint equality.
-  erw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Iso.inv_hom_id_app_assoc]
+  -- Match the bundle and underlying tilde sheaf endpoints before composing the transports.
+  erw [eqToIso.hom, ← moduleSpecΓFunctor.map_comp,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Iso.inv_hom_id_app_assoc]
   · exact ((tilde.toTildeΓNatIso (R := R)).hom.naturality M.obj.linearization.hom).symm
   · exact FiniteLocallyFreeSheaf.pullback_obj_obj _ _
 
