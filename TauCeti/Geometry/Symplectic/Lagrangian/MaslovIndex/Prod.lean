@@ -98,6 +98,7 @@ theorem prod_map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V']
 /-- **The product axiom.** The Robbin–Salamon index of a pair of product paths of Lagrangian
 subspaces, for the direct-sum form `ω₁ ⊕ ω₂`, is the sum of the indices of the factors:
 `μ(Λ₁ × Λ₂, Λ₁' × Λ₂') = μ(Λ₁, Λ₁') + μ(Λ₂, Λ₂')`. -/
+@[simp]
 theorem pairMaslovIndex_prod (Λ₁ Λ₁' : ω₁.LagrangianPath) (Λ₂ Λ₂' : ω₂.LagrangianPath) :
     (Λ₁.prod Λ₂).pairMaslovIndex (Λ₁'.prod Λ₂') =
       Λ₁.pairMaslovIndex Λ₁' + Λ₂.pairMaslovIndex Λ₂' := by
@@ -132,8 +133,9 @@ theorem pairMaslovIndex_prod (Λ₁ Λ₁' : ω₁.LagrangianPath) (Λ₂ Λ₂'
       (((γ.prod δ).map continuous_sum) t : Matrix _ _ ℂ).realImage =
         (Γ₁.prod Γ₂ t).map
           ((e₁.prodCongr e₂).trans s.symm : V × W →ₗ[ℝ] EuclideanSpace ℂ (Fin m ⊕ Fin k)) := by
-    rw [Path.map_coe, Function.comp_apply, Path.prod_coe, coe_sum, realImage_fromBlocks_diagonal,
-      hγ, hδ, prod_apply, LinearEquiv.coe_trans, Submodule.map_comp, LinearEquiv.coe_prodCongr,
+    simp only [Path.map_coe, Function.comp_apply, Path.prod_coe, coe_sum, prod_apply]
+    rw [realImage_fromBlocks_diagonal, hγ, hδ]
+    simp only [LinearEquiv.coe_trans, Submodule.map_comp, LinearEquiv.coe_prodCongr,
       LinearMap.prodMap_map_prod, hs]
   rw [(Λ₁.prod Λ₂).pairMaslovIndex_eq (Λ₁'.prod Λ₂') _ he _ _ (hframe hγ₁ hγ₂)
       (hframe hδ₁ hδ₂), pairMaslovIndex_sum, Λ₁.pairMaslovIndex_eq Λ₁' e₁ he₁ γ₁ δ₁ hγ₁ hδ₁,
