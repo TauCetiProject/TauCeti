@@ -82,6 +82,7 @@ variable (k n) in
 /-- A **neat embedding** of a manifold `S` modelled on the half-space `𝓡∂ (k + 1)` into a manifold
 `W` modelled on `𝓡∂ (n + 1)`: a smooth embedding of manifolds with boundary which meets the
 boundary of `W` exactly in the boundary of `S`. -/
+@[mk_iff]
 structure IsNeatEmbedding (f : S → W) : Prop where
   /-- A neat embedding is a smooth embedding of manifolds with boundary. -/
   isSmoothEmbedding : IsSmoothEmbedding (𝓡∂ (k + 1)) (𝓡∂ (n + 1)) ∞ f
@@ -178,6 +179,7 @@ end IsNeatEmbedding
 
 /-- Reparametrization by a diffeomorphism of the source neither creates nor destroys a neat
 embedding. -/
+@[simp]
 theorem _root_.Diffeomorph.isNeatEmbedding_comp_diffeomorph_iff
     [IsManifold (𝓡∂ (k + 1)) ∞ S] [IsManifold (𝓡∂ (k + 1)) ∞ S'] {f : S → W}
     (Φ : S' ≃ₘ⟮𝓡∂ (k + 1), 𝓡∂ (k + 1)⟯ S) :
@@ -188,6 +190,7 @@ theorem _root_.Diffeomorph.isNeatEmbedding_comp_diffeomorph_iff
   simp
 
 /-- Transport by a diffeomorphism of the target neither creates nor destroys a neat embedding. -/
+@[simp]
 theorem _root_.Diffeomorph.isNeatEmbedding_diffeomorph_comp_iff
     [IsManifold (𝓡∂ (n + 1)) ∞ W] [IsManifold (𝓡∂ (n + 1)) ∞ W'] {f : S → W}
     (Ψ : W ≃ₘ⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ W') :
@@ -243,27 +246,16 @@ theorem isSmoothEmbedding_restrict_boundary [IsManifold (𝓡∂ (k + 1)) ∞ S]
     contMDiff_iff_comp_subtypeVal_boundary.2 (hcomp ▸ hf.contMDiff.comp_subtypeVal_boundary)
   refine ⟨hg.isImmersion_of_injective_mfderiv (by simp) fun x ↦ ?_,
     (IsEmbedding.subtypeVal.of_comp_iff).1 (hcomp ▸ hf.isEmbedding.comp IsEmbedding.subtypeVal)⟩
-  -- The differential of `val ∘ g = f ∘ val` is injective, as a composite of injective
-  -- differentials, so the first factor `dg` is injective.
-  have hd : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1)) Subtype.val (g x) ∘L
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) g x =
-      mfderiv (𝓡∂ (k + 1)) (𝓡∂ (n + 1)) f x ∘L
-        mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) (𝓡∂ (k + 1)) Subtype.val x := by
-    rw [← mfderiv_comp x ((contMDiff_subtypeVal_boundary (k := ∞)).mdifferentiableAt
-        (by simp)) (hg.mdifferentiableAt (by simp)),
-      ← mfderiv_comp x (hf.contMDiff.mdifferentiableAt (by simp))
-        ((contMDiff_subtypeVal_boundary (k := ∞)).mdifferentiableAt (by simp)), hcomp]
-  have hinj : Injective (mfderiv (𝓡∂ (k + 1)) (𝓡∂ (n + 1)) f x ∘L
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) (𝓡∂ (k + 1)) Subtype.val x) :=
-    (hf.isImmersion.isImmersionAt x |>.mfderiv_injective (by simp)).comp
-      ((isImmersion_subtypeVal_boundary (k := ∞) S).isImmersionAt x |>.mfderiv_injective
+  -- `val ∘ g = f ∘ val` is an immersion in the sense of differentials, as a composite of two, so
+  -- its first factor `g` is one.
+  have hval : IsDiffImmersionAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) (𝓡∂ (n + 1))
+      (Subtype.val ∘ g) x := by
+    rw [hcomp]
+    exact (hf.isImmersion.isImmersionAt x |>.isDiffImmersionAt (by simp)).comp
+      ((isImmersion_subtypeVal_boundary (k := ∞) S).isImmersionAt x |>.isDiffImmersionAt
         (by simp))
-  intro v w hvw
-  apply hinj
-  have hv := congr($hd v)
-  have hw := congr($hd w)
-  simp only [ContinuousLinearMap.comp_apply] at hv hw ⊢
-  exact hv.symm.trans (hvw ▸ hw)
+  exact (hval.of_comp (hg.mdifferentiableAt (by simp))
+    ((contMDiff_subtypeVal_boundary (k := ∞)).mdifferentiableAt (by simp))).mfderiv_injective
 
 end IsNeatEmbedding
 

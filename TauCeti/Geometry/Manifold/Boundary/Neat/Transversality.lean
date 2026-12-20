@@ -117,19 +117,17 @@ normal coordinate of a chart of the maximal atlas of the target at `f x`, pulled
 embedding `f`, has nonzero differential. -/
 theorem mvfderiv_normal_comp_ne_zero (hf : IsNeatEmbedding k n f) {x : S}
     (hx : x ∈ (𝓡∂ (k + 1)).boundary S) {e : OpenPartialHomeomorph W (EuclideanHalfSpace (n + 1))}
-    (he : e ∈ IsManifold.maximalAtlas (𝓡∂ (n + 1)) ∞ W) (hxe : f x ∈ e.source) :
+    (he : e ∈ IsManifold.maximalAtlas (𝓡∂ (n + 1)) 1 W) (hxe : f x ∈ e.source) :
     mvfderiv (𝓡∂ (k + 1)) ((fun z ↦ (e z).val 0) ∘ f) x ≠ 0 := by
   have h := (hf.isImmersion.isImmersionAt x).isImmersionAtOfComplement_complement
-  have he₁ : e ∈ IsManifold.maximalAtlas (𝓡∂ (n + 1)) 1 W :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) he
   have hψ₁ : h.codChart ∈ IsManifold.maximalAtlas (𝓡∂ (n + 1)) 1 W :=
     IsManifold.maximalAtlas_subset_of_le (by simp) h.codChart_mem_maximalAtlas
   -- Compare the normal coordinate of `e` with that of the chart of the immersion normal form.
-  obtain ⟨a, ha, hea⟩ := exists_pos_mvfderiv_normal_eq_smul he₁ hψ₁
+  obtain ⟨a, ha, hea⟩ := exists_pos_mvfderiv_normal_eq_smul he hψ₁
     (hf.mem_boundary_iff.2 hx) hxe h.mem_codChart_source
   have hfd : MDifferentiableAt (𝓡∂ (k + 1)) (𝓡∂ (n + 1)) f x :=
     hf.contMDiff.mdifferentiableAt (by simp)
-  rw [mvfderiv_comp x (mdifferentiableAt_normal he₁ hxe) hfd, hea,
+  rw [mvfderiv_comp x (mdifferentiableAt_normal he hxe) hfd, hea,
     ContinuousLinearMap.smul_comp, ← mvfderiv_comp x
       (mdifferentiableAt_normal hψ₁ h.mem_codChart_source) hfd]
   exact smul_ne_zero ha.ne' (mvfderiv_normal_codChart_comp_ne_zero hf h)
