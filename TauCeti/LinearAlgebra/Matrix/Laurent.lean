@@ -5,6 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finsupp.SMulWithZero
+public import Mathlib.Data.Finsupp.SMul
+public import Mathlib.LinearAlgebra.Matrix.Module
+public import Mathlib.Algebra.Module.Submodule.Defs
 public import TauCeti.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.Data.Finsupp.Laurent
 
@@ -94,3 +98,29 @@ theorem laurentMatrixMul_assoc {p : Type*} [NonUnitalSemiring R] [Fintype n] [Fi
   single_zero_laurentConv _ 1 (fun A ↦ by simp) F
 
 end Finsupp
+
+namespace TauCeti
+
+open Finsupp
+
+variable {K m n : Type*} [CommRing K] [Fintype m] [Fintype n]
+
+/-- The submodule of finitely supported coefficients that intertwine the constant systems
+`A` and `B` in each degree. -/
+def horizontalLaurentSubmodule (q : Kˣ) (A : Matrix n n K) (B : Matrix m m K) :
+    Submodule K (ℤ →₀ Matrix m n K) where
+  carrier := {F | ∀ k : ℤ, ((q ^ k : Kˣ) : K) • (F k * A) = B * F k}
+  zero_mem' := by simp
+  add_mem' {F G} hF hG k := by
+    simp only [add_apply, Matrix.add_mul, Matrix.mul_add, smul_add, hF k, hG k]
+  smul_mem' c F hF k := by
+    simp only [smul_apply, Matrix.smul_mul, Matrix.mul_smul,
+      smul_comm (((q ^ k : Kˣ) : K)) c, hF k]
+
+/-- Membership in the Laurent submodule is the intertwining equation in every degree. -/
+@[simp] theorem mem_horizontalLaurentSubmodule (q : Kˣ) (A : Matrix n n K) (B : Matrix m m K)
+    (F : ℤ →₀ Matrix m n K) :
+    F ∈ horizontalLaurentSubmodule q A B ↔
+      ∀ k : ℤ, ((q ^ k : Kˣ) : K) • (F k * A) = B * F k := (Iff.rfl)
+
+end TauCeti

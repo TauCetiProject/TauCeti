@@ -87,6 +87,12 @@ namespace Fin
   ext
   simp [finProdFinEquiv_apply_val]
 
+@[simp] theorem cast_mul_assoc_finProdFinEquiv {a b c : ℕ} (i : Fin a) (j : Fin b) (k : Fin c) :
+    Fin.cast (Nat.mul_assoc a b c) (finProdFinEquiv (finProdFinEquiv (i, j), k)) =
+      finProdFinEquiv (i, finProdFinEquiv (j, k)) :=
+  (finCongr (Nat.mul_assoc a b c)).eq_symm_apply.mp
+    (Fin.cast_mul_assoc_symm_finProdFinEquiv i j k).symm
+
 end Fin
 
 namespace TauCeti

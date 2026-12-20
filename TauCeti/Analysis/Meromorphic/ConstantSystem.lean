@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Meromorphic.LaurentSeries.Matrix
 public import TauCeti.Analysis.Meromorphic.Rescale
 public import TauCeti.LinearAlgebra.Matrix.Resonance
+public import TauCeti.LinearAlgebra.Matrix.Laurent
 import TauCeti.Analysis.Normed.Field.ZPowers
 
 /-!
@@ -74,24 +75,6 @@ def horizontalSubmodule (q : Kˣ) (A : Matrix n n K) (B : Matrix m m K) :
     H ∈ horizontalSubmodule q A B ↔
       H.map (rescale q) * A.map (algebraMap K _) = B.map (algebraMap K _) * H := (Iff.rfl)
 
-/-- The submodule of finitely supported coefficients that intertwine the constant systems
-`A` and `B` in each degree. -/
-def horizontalLaurentSubmodule (q : Kˣ) (A : Matrix n n K) (B : Matrix m m K) :
-    Submodule K (ℤ →₀ Matrix m n K) where
-  carrier := {F | ∀ k : ℤ, (q : K) ^ k • (F k * A) = B * F k}
-  zero_mem' := by simp
-  add_mem' {F G} hF hG k := by
-    simp only [add_apply, Matrix.add_mul, Matrix.mul_add, smul_add, hF k, hG k]
-  smul_mem' c F hF k := by
-    simp only [smul_apply, Matrix.smul_mul, Matrix.mul_smul,
-      smul_comm ((q : K) ^ k) c, hF k]
-
-/-- Membership in the Laurent submodule is the intertwining equation in every degree. -/
-@[simp] theorem mem_horizontalLaurentSubmodule (q : Kˣ) (A : Matrix n n K) (B : Matrix m m K)
-    (F : ℤ →₀ Matrix m n K) :
-    F ∈ horizontalLaurentSubmodule q A B ↔
-      ∀ k : ℤ, (q : K) ^ k • (F k * A) = B * F k := (Iff.rfl)
-
 variable [DecidableEq m] [DecidableEq n] [IsAlgClosed K]
 
 /-- If a horizontal matrix has a nonzero coefficient at a given degree, that degree is resonant. -/
@@ -116,10 +99,12 @@ def horizontalLaurentEquiv (q : Kˣ) (hq : ¬ IsOfFinOrder q) (A : Matrix n n K)
   toFun H := ⟨Finsupp.ofSupportFinite (meromorphicLaurentCoeff H.val)
       ((Matrix.finite_resonantExponents q hq A hA B).subset fun _ hk ↦
         exists_mul_mem_spectrum_of_meromorphicLaurentCoeff_ne_zero H.property hk),
-      (horizontal_iff_forall_meromorphicLaurentCoeff q A B H.val).mp H.property⟩
+      (mem_horizontalLaurentSubmodule q A B _).mpr fun k ↦ by
+        simpa only [Units.val_zpow_eq_zpow_val] using!
+          (horizontal_iff_forall_meromorphicLaurentCoeff q A B H.val).mp H.property k⟩
   invFun F := ⟨matrixOfLaurentCoeffs F.val,
     (horizontal_iff_forall_meromorphicLaurentCoeff q A B _).mpr (by
-      simpa only [meromorphicLaurentCoeff_matrixOfLaurentCoeffs] using
+      simpa only [meromorphicLaurentCoeff_matrixOfLaurentCoeffs, Units.val_zpow_eq_zpow_val] using
         (mem_horizontalLaurentSubmodule q A B F.val).mp F.property)⟩
   left_inv H := by
     apply Subtype.ext

@@ -55,28 +55,40 @@ namespace ConstantDifferenceSystem
 
 variable {R : Type u} [CommRing R] {q : Rˣ}
 
+/-- The coefficient families intertwining the two systems. -/
+abbrev homSubmodule (A B : ConstantDifferenceSystem q) :=
+  horizontalLaurentSubmodule q A.matrix.val B.matrix.val
+
 /-- Morphisms of constant difference systems: finitely supported Laurent families satisfying
 `q ^ k • (F k * A) = B * F k` in every degree `k : ℤ`. -/
 abbrev Hom (A B : ConstantDifferenceSystem q) :=
-  {F : ℤ →₀ Matrix (Fin B.size) (Fin A.size) R //
-    ∀ k : ℤ, ((q ^ k : Rˣ) : R) • (F k * A.matrix.val) = B.matrix.val * F k}
+  ↥(homSubmodule A B)
+
+theorem Hom.intertwines {A B : ConstantDifferenceSystem q} (f : Hom A B) (k : ℤ) :
+    ((q ^ k : Rˣ) : R) • (f.val k * A.matrix.val) = B.matrix.val * f.val k :=
+  (mem_horizontalLaurentSubmodule _ _ _ _).mp f.property k
+
 instance : Category (ConstantDifferenceSystem q) where
   Hom := Hom
-  id A := ⟨Finsupp.single 0 1, fun k ↦ by by_cases hk : k = 0 <;> [subst hk; skip] <;> simp [*]⟩
-  comp f g := ⟨g.val.laurentMatrixMul f.val, fun k ↦ by
+  id A := ⟨Finsupp.single 0 1, (mem_horizontalLaurentSubmodule _ _ _ _).mpr fun k ↦ by
+    by_cases hk : k = 0 <;> [subst hk; skip] <;> simp [*]⟩
+  comp f g := ⟨g.val.laurentMatrixMul f.val,
+    (mem_horizontalLaurentSubmodule _ _ _ _).mpr fun k ↦ by
     rw [Finsupp.laurentMatrixMul_apply, Matrix.sum_mul, Matrix.mul_sum, Finset.smul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hq : ((q ^ k : Rˣ) : R) = ((q ^ i : Rˣ) : R) * ((q ^ (k - i) : Rˣ) : R) := by
       rw [← Units.val_mul, ← zpow_add, add_sub_cancel]
-    rw [Matrix.mul_assoc, hq, mul_smul, ← Matrix.mul_smul, f.property (k - i), ← Matrix.mul_assoc,
-      ← Matrix.smul_mul, g.property i, Matrix.mul_assoc]⟩
+    rw [Matrix.mul_assoc, hq, mul_smul, ← Matrix.mul_smul, Hom.intertwines f (k - i),
+      ← Matrix.mul_assoc,
+      ← Matrix.smul_mul, Hom.intertwines g i, Matrix.mul_assoc]⟩
   id_comp f := Subtype.ext (Finsupp.laurentMatrixMul_single_zero_one f.val)
   comp_id f := Subtype.ext (Finsupp.single_zero_one_laurentMatrixMul f.val)
   assoc f g h := Subtype.ext (Finsupp.laurentMatrixMul_assoc h.val g.val f.val).symm
 
 /-- Build a `ConstantDifferenceSystem` morphism from a degreewise-intertwining family. -/
 def homMk {A B : ConstantDifferenceSystem q} (F : ℤ →₀ Matrix (Fin B.size) (Fin A.size) R)
-    (h : ∀ k : ℤ, ((q ^ k : Rˣ) : R) • (F k * A.matrix.val) = B.matrix.val * F k) : A ⟶ B := ⟨F, h⟩
+    (h : ∀ k : ℤ, ((q ^ k : Rˣ) : R) • (F k * A.matrix.val) = B.matrix.val * F k) : A ⟶ B :=
+  ⟨F, (mem_horizontalLaurentSubmodule _ _ _ _).mpr h⟩
 @[simp] theorem homMk_val {A B : ConstantDifferenceSystem q}
     (F : ℤ →₀ Matrix (Fin B.size) (Fin A.size) R) (h) :
     (homMk (A := A) (B := B) F h).val = F := (rfl)
@@ -90,7 +102,8 @@ def homMk {A B : ConstantDifferenceSystem q} (F : ℤ →₀ Matrix (Fin B.size)
 /-- A constant intertwining matrix `X * A = B * X` defines a morphism supported in degree zero. -/
 def ofConst {A B : ConstantDifferenceSystem q} (X : Matrix (Fin B.size) (Fin A.size) R)
     (h : X * A.matrix.val = B.matrix.val * X) : A ⟶ B :=
-  homMk (Finsupp.single 0 X) fun k ↦ by by_cases hk : k = 0 <;> [subst hk; skip] <;> simp [*]
+  homMk (Finsupp.single 0 X) fun k ↦ by
+    by_cases hk : k = 0 <;> [subst hk; skip] <;> simp [*]
 @[simp] theorem ofConst_val {A B : ConstantDifferenceSystem q}
     (X : Matrix (Fin B.size) (Fin A.size) R) (h : X * A.matrix.val = B.matrix.val * X) :
     (ofConst X h).val = Finsupp.single 0 X := (rfl)
@@ -113,22 +126,6 @@ def reindexIso {A B : ConstantDifferenceSystem q} (e : Fin A.size ≃ Fin B.size
     (reindexIso e h).inv.val = Finsupp.single (0 : ℤ) e.toPEquiv.toMatrix := (rfl)
 
 section Linear
-
-/-- The `R`-submodule of finitely supported Laurent families satisfying the degreewise
-intertwining equation from `A` to `B`. -/
-def homSubmodule (A B : ConstantDifferenceSystem q) :
-    Submodule R (ℤ →₀ Matrix (Fin B.size) (Fin A.size) R) where
-  carrier := {F | ∀ k : ℤ, ((q ^ k : Rˣ) : R) • (F k * A.matrix.val) = B.matrix.val * F k}
-  zero_mem' _ := by simp
-  add_mem' {F G} hF hG k := by
-    simp only [add_apply, Matrix.add_mul, Matrix.mul_add, smul_add, hF k, hG k]
-  smul_mem' r F hF k := by
-    simp only [smul_apply, Matrix.smul_mul, Matrix.mul_smul, smul_comm ((q ^ k : Rˣ) : R) r, hF k]
-
-@[simp] theorem mem_homSubmodule (A B : ConstantDifferenceSystem q)
-    (F : ℤ →₀ Matrix (Fin B.size) (Fin A.size) R) :
-    F ∈ homSubmodule A B ↔
-      ∀ k : ℤ, ((q ^ k : Rˣ) : R) • (F k * A.matrix.val) = B.matrix.val * F k := Iff.rfl
 
 instance (A B : ConstantDifferenceSystem q) : AddCommGroup (A ⟶ B) :=
   inferInstanceAs (AddCommGroup (homSubmodule A B))
@@ -289,7 +286,8 @@ private theorem reindex_laurentKronecker_intertwine {A₁ A₂ B₁ B₂ : Const
     have hq : ((q ^ k : Rˣ) : R) = ((q ^ i : Rˣ) : R) * ((q ^ (k - i) : Rˣ) : R) := by
       rw [← Units.val_mul, ← zpow_add, add_sub_cancel]
     rw [← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul, hq, mul_smul,
-      ← Matrix.kronecker_smul, g.property (k - i), ← Matrix.smul_kronecker, f.property i]
+      ← Matrix.kronecker_smul, Hom.intertwines g (k - i), ← Matrix.smul_kronecker,
+      Hom.intertwines f i]
   have hk := congrArg (Matrix.reindex finProdFinEquiv finProdFinEquiv) hmul
   rw [reindexHom_apply, Equiv.coe_reindexGL, Equiv.coe_reindexGL,
     Matrix.GeneralLinearGroup.coe_kroneckerHom, Matrix.GeneralLinearGroup.coe_kroneckerHom]
@@ -301,13 +299,16 @@ instance : MonoidalCategoryStruct (ConstantDifferenceSystem q) where
   tensorObj A B := ⟨A.size * B.size, Equiv.reindexGL finProdFinEquiv R
     (Matrix.GeneralLinearGroup.kroneckerHom (A.matrix, B.matrix))⟩
   tensorHom f g := ⟨(f.val.laurentKronecker g.val).mapRange
-    (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by simp), fun k ↦ by
+    (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by simp),
+    (mem_horizontalLaurentSubmodule _ _ _ _).mpr fun k ↦ by
       rw [mapRange_reindex_eq]; exact reindex_laurentKronecker_intertwine f g k⟩
   whiskerLeft A _ _ g := ⟨((𝟙 A : A ⟶ A).val.laurentKronecker g.val).mapRange
-    (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by simp), fun k ↦ by
+    (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by simp),
+    (mem_horizontalLaurentSubmodule _ _ _ _).mpr fun k ↦ by
       rw [mapRange_reindex_eq]; exact reindex_laurentKronecker_intertwine (𝟙 A) g k⟩
   whiskerRight f B := ⟨(f.val.laurentKronecker (𝟙 B : B ⟶ B).val).mapRange
-    (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by simp), fun k ↦ by
+    (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by simp),
+    (mem_horizontalLaurentSubmodule _ _ _ _).mpr fun k ↦ by
       rw [mapRange_reindex_eq]; exact reindex_laurentKronecker_intertwine f (𝟙 B) k⟩
   tensorUnit := ⟨1, 1⟩
   associator A B C := reindexIso (finCongr (Nat.mul_assoc A.size B.size C.size)) <| by
@@ -358,7 +359,8 @@ private theorem reindex_id_kronecker_id (m n : ℕ)
       (Finsupp.single (0 : ℤ) (1 : Matrix (Fin n) (Fin n) R))).mapRange
       (Matrix.reindex finProdFinEquiv finProdFinEquiv) hf =
       Finsupp.single (0 : ℤ) (1 : Matrix (Fin (m * n)) (Fin (m * n)) R) := by
-  rw [mapRange_reindex_eq, Finsupp.laurentKronecker_single_zero_one, reindexHom_single,
+  rw [mapRange_reindex_eq, Finsupp.laurentKronecker_single_single, add_zero,
+    Matrix.one_kronecker_one, reindexHom_single,
     Matrix.reindex_apply, Matrix.submatrix_one_equiv]
 private theorem pentagon_aux (W X Y Z : ConstantDifferenceSystem q) :
     (α_ W X Y).hom ▷ Z ≫ (α_ W (X ⊗ Y) Z).hom ≫ W ◁ (α_ X Y Z).hom =
@@ -374,58 +376,45 @@ private theorem pentagon_aux (W X Y Z : ConstantDifferenceSystem q) :
   simp [Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply, Fin.ext_iff, Nat.mod_add_div,
     mul_assoc]
 
-instance : MonoidalCategory (ConstantDifferenceSystem q) where
-  tensorHom_def _ _ := hom_ext <| by
-    simp only [comp_val, whiskerRight_val, whiskerLeft_val, tensorHom_val, id_val,
-      mapRange_reindex_eq]
-    rw [reindexHom_laurentMatrixMul, Finsupp.laurentMatrixMul_single_zero_one,
-      Finsupp.single_zero_one_laurentMatrixMul]
-  id_tensorHom_id _ _ := hom_ext <| by
-    simp only [tensorHom_val, id_val]; exact reindex_id_kronecker_id _ _ _
-  tensorHom_comp_tensorHom _ _ _ _ := hom_ext <| by
-    simp only [comp_val, tensorHom_val, mapRange_reindex_eq]; exact reindexHom_laurentMatrixMul ..
-  whiskerLeft_id _ _ := hom_ext <| by
-    simp only [whiskerLeft_val, tensorHom_val, id_val]; exact reindex_id_kronecker_id _ _ _
-  id_whiskerRight _ _ := hom_ext <| by
-    simp only [whiskerRight_val, tensorHom_val, id_val]; exact reindex_id_kronecker_id _ _ _
-  associator_naturality _ _ _ := hom_ext <| by
-    simp only [comp_val, tensorHom_val, associator_hom_val, mapRange_reindex_eq]
-    exact reindex_assoc_single_zero _ _ _
-  leftUnitor_naturality f := hom_ext <| by
-    simp only [comp_val, whiskerLeft_val, tensorHom_val, id_val, leftUnitor_hom_val,
-      mapRange_reindex_eq]
-    rw [reindex_equiv_conj (finCongr (Nat.one_mul _)) (finCongr (Nat.one_mul _))]; congr 1
-    induction f.val using Finsupp.induction_linear with
-    | zero => simp | add _ _ hA hB => simp only [Finsupp.laurentKronecker_add, map_add, hA, hB]
-    | single _ _ => simp only [Finsupp.laurentKronecker_single_single, reindexHom_single, zero_add]
-                    congr 1; exact Matrix.reindex_finProdFinEquiv_one_kronecker _
-  rightUnitor_naturality f := hom_ext <| by
-    simp only [comp_val, whiskerRight_val, tensorHom_val, id_val, rightUnitor_hom_val,
-      mapRange_reindex_eq]
-    rw [reindex_equiv_conj (finCongr (Nat.mul_one _)) (finCongr (Nat.mul_one _))]; congr 1
-    induction f.val using Finsupp.induction_linear with
-    | zero => simp | add _ _ hA hB => simp only [Finsupp.add_laurentKronecker, map_add, hA, hB]
-    | single _ _ => simp only [Finsupp.laurentKronecker_single_single, reindexHom_single, add_zero]
-                    congr 1; exact Matrix.reindex_finProdFinEquiv_kronecker_one _
-  pentagon _ _ _ _ := by exact pentagon_aux _ _ _ _
-  triangle _ _ := hom_ext <| by
-    simp only [comp_val, associator_hom_val, whiskerLeft_val, whiskerRight_val, tensorHom_val,
-      id_val, leftUnitor_hom_val, rightUnitor_hom_val, mapRange_reindex_eq,
-      ← PEquiv.toMatrix_refl, ← Equiv.toPEquiv_refl, reindex_kronecker_toPEquiv,
-      Finsupp.laurentMatrixMul_single_single, add_zero, ← PEquiv.toMatrix_trans,
-      ← Equiv.toPEquiv_trans]
-    congr 2; ext x; obtain ⟨⟨x', y⟩, rfl⟩ := finProdFinEquiv.surjective x
-    simp [Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply, Fin.ext_iff]
-
-private theorem finMulCommEquiv_symm_finProd {m n : ℕ} (a : Fin m) (b : Fin n) :
-    (TauCeti.finMulCommEquiv : Fin (n * m) ≃ Fin (m * n)).symm (finProdFinEquiv (a, b)) =
-      finProdFinEquiv (b, a) := by
-  rw [TauCeti.finMulCommEquiv_symm]; exact Fin.finMulCommEquiv_finProdFinEquiv a b
-
-private theorem finCast_finProd_assoc {a b c : ℕ} (i : Fin a) (j : Fin b) (k : Fin c) :
-    Fin.cast (Nat.mul_assoc a b c) (finProdFinEquiv (finProdFinEquiv (i, j), k)) =
-      finProdFinEquiv (i, finProdFinEquiv (j, k)) := by
-  ext; simp; ring
+instance : MonoidalCategory (ConstantDifferenceSystem q) :=
+  MonoidalCategory.ofTensorHom
+    (id_tensorHom := by intros; rfl)
+    (tensorHom_id := by intros; rfl)
+    (id_tensorHom_id := fun _ _ ↦ hom_ext <| by
+      simp only [tensorHom_val, id_val]; exact reindex_id_kronecker_id _ _ _)
+    (tensorHom_comp_tensorHom := fun _ _ _ _ ↦ hom_ext <| by
+      simp only [comp_val, tensorHom_val, mapRange_reindex_eq]
+      exact reindexHom_laurentMatrixMul ..)
+    (associator_naturality := fun _ _ _ ↦ hom_ext <| by
+      simp only [comp_val, tensorHom_val, associator_hom_val, mapRange_reindex_eq]
+      exact reindex_assoc_single_zero _ _ _)
+    (leftUnitor_naturality := fun f ↦ hom_ext <| by
+      simp only [comp_val, tensorHom_val, id_val, leftUnitor_hom_val,
+        mapRange_reindex_eq]
+      rw [reindex_equiv_conj (finCongr (Nat.one_mul _)) (finCongr (Nat.one_mul _))]; congr 1
+      induction f.val using Finsupp.induction_linear with
+      | zero => simp | add _ _ hA hB => simp only [Finsupp.laurentKronecker_add, map_add, hA, hB]
+      | single _ _ =>
+        simp only [Finsupp.laurentKronecker_single_single, reindexHom_single, zero_add]
+        congr 1; exact Matrix.reindex_finProdFinEquiv_one_kronecker _)
+    (rightUnitor_naturality := fun f ↦ hom_ext <| by
+      simp only [comp_val, tensorHom_val, id_val, rightUnitor_hom_val,
+        mapRange_reindex_eq]
+      rw [reindex_equiv_conj (finCongr (Nat.mul_one _)) (finCongr (Nat.mul_one _))]; congr 1
+      induction f.val using Finsupp.induction_linear with
+      | zero => simp | add _ _ hA hB => simp only [Finsupp.add_laurentKronecker, map_add, hA, hB]
+      | single _ _ =>
+        simp only [Finsupp.laurentKronecker_single_single, reindexHom_single, add_zero]
+        congr 1; exact Matrix.reindex_finProdFinEquiv_kronecker_one _)
+    (pentagon := fun _ _ _ _ ↦ by exact pentagon_aux _ _ _ _)
+    (triangle := fun _ _ ↦ hom_ext <| by
+      simp only [comp_val, associator_hom_val, tensorHom_val,
+        id_val, leftUnitor_hom_val, rightUnitor_hom_val, mapRange_reindex_eq,
+        ← PEquiv.toMatrix_refl, ← Equiv.toPEquiv_refl, reindex_kronecker_toPEquiv,
+        Finsupp.laurentMatrixMul_single_single, add_zero, ← PEquiv.toMatrix_trans,
+        ← Equiv.toPEquiv_trans]
+      congr 2; ext x; obtain ⟨⟨x', y⟩, rfl⟩ := finProdFinEquiv.surjective x
+      simp [Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply, Fin.ext_iff])
 
 instance : BraidedCategory (ConstantDifferenceSystem q) where
   braiding A B := reindexIso TauCeti.finMulCommEquiv <| by
@@ -449,10 +438,14 @@ instance : BraidedCategory (ConstantDifferenceSystem q) where
     obtain ⟨⟨z, x'⟩, rfl⟩ := finProdFinEquiv.surjective zx
     simp only [Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply,
       Equiv.symm_apply_apply, finCongr_symm_apply]
-    rw [Fin.cast_mul_assoc_symm_finProdFinEquiv y z x', finMulCommEquiv_symm_finProd _ x',
-      Fin.cast_mul_assoc_symm_finProdFinEquiv x' y z, finMulCommEquiv_symm_finProd z x',
+    rw [Fin.cast_mul_assoc_symm_finProdFinEquiv y z x',
+      TauCeti.finMulCommEquiv_symm, Fin.finMulCommEquiv_finProdFinEquiv _ x',
+      Fin.cast_mul_assoc_symm_finProdFinEquiv x' y z,
+      TauCeti.finMulCommEquiv_symm, TauCeti.finMulCommEquiv_symm,
+      Fin.finMulCommEquiv_finProdFinEquiv z x',
       Fin.cast_mul_assoc_symm_finProdFinEquiv y x' z, Equiv.symm_apply_apply, Prod.map_apply,
-      Equiv.refl_apply, finMulCommEquiv_symm_finProd y x']
+      Equiv.refl_apply,
+      Fin.finMulCommEquiv_finProdFinEquiv y x']
   hexagon_reverse _ _ _ := hom_ext <| by
     simp only [comp_val, associator_inv_val, whiskerRight_val, whiskerLeft_val, tensorHom_val,
       id_val, reindexIso_hom_val, mapRange_reindex_eq (R := R), ← PEquiv.toMatrix_refl,
@@ -464,10 +457,14 @@ instance : BraidedCategory (ConstantDifferenceSystem q) where
     obtain ⟨⟨z, x'⟩, rfl⟩ := finProdFinEquiv.surjective zx
     simp only [Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply,
       Equiv.symm_apply_apply, finCongr_apply]
-    rw [finCast_finProd_assoc z x' y, finMulCommEquiv_symm_finProd z _,
-      finCast_finProd_assoc x' y z, finMulCommEquiv_symm_finProd z x',
-      finCast_finProd_assoc x' z y, Equiv.symm_apply_apply, Prod.map_apply,
-      Equiv.refl_apply, finMulCommEquiv_symm_finProd z y]
+    rw [Fin.cast_mul_assoc_finProdFinEquiv z x' y,
+      TauCeti.finMulCommEquiv_symm, Fin.finMulCommEquiv_finProdFinEquiv z _,
+      Fin.cast_mul_assoc_finProdFinEquiv x' y z,
+      TauCeti.finMulCommEquiv_symm, TauCeti.finMulCommEquiv_symm,
+      Fin.finMulCommEquiv_finProdFinEquiv z x',
+      Fin.cast_mul_assoc_finProdFinEquiv x' z y, Equiv.symm_apply_apply, Prod.map_apply,
+      Equiv.refl_apply,
+      Fin.finMulCommEquiv_finProdFinEquiv z y]
 
 @[simp] theorem braiding_hom_val (A B : ConstantDifferenceSystem q) :
     (β_ A B).hom.val = Finsupp.single (0 : ℤ)

@@ -19,6 +19,9 @@ import Mathlib.CategoryTheory.Monoidal.Functor
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Operations
+import TauCeti.Analysis.Normed.Ring.Finite
+import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.Logic.Equiv.Fin.Basic
 import TauCeti.Logic.Equiv.Fin.ProdFin
 
@@ -58,16 +61,8 @@ theorem horizontal_matrixOfLaurentCoeffs {q : ℂˣ}
   rw [meromorphicGerms.horizontal_iff_forall_meromorphicLaurentCoeff]
   intro k
   simpa only [meromorphicGerms.meromorphicLaurentCoeff_matrixOfLaurentCoeffs,
-    Units.val_zpow_eq_zpow_val] using f.property k
+    Units.val_zpow_eq_zpow_val] using Hom.intertwines f k
 
-/-- Evaluation of a composite morphism in `ConstantDifferenceSystem q` is the product of the
-evaluated meromorphic germ matrices. -/
-theorem matrixOfLaurentCoeffs_comp {q : ℂˣ} {A B C : ConstantDifferenceSystem q}
-    (f : A ⟶ B) (g : B ⟶ C) :
-    meromorphicGerms.matrixOfLaurentCoeffs (f ≫ g).val =
-      meromorphicGerms.matrixOfLaurentCoeffs g.val *
-        meromorphicGerms.matrixOfLaurentCoeffs f.val :=
-  meromorphicGerms.matrixOfLaurentCoeffs_laurentMatrixMul g.val f.val
 /-- The realization functor from constant difference systems to regular singular `q`-difference
 modules over `ℂ({z})`. -/
 @[expose] def toRegularSingular (q : ℂˣ) :
@@ -88,7 +83,8 @@ modules over `ℂ({z})`. -/
     (CategoryTheory.Functor.map_id _ _)
   map_comp {A B C} f g := ObjectProperty.hom_ext _ <|
     (congrArg ((MatrixDifferenceSystem.realization _).map) <| MatrixDifferenceSystem.hom_ext <|
-      (MatrixDifferenceSystem.homMk_val _ _).trans <| (matrixOfLaurentCoeffs_comp f g).trans <| by
+      (MatrixDifferenceSystem.homMk_val _ _).trans <|
+        (meromorphicGerms.matrixOfLaurentCoeffs_laurentMatrixMul g.val f.val).trans <| by
         rw [MatrixDifferenceSystem.comp_val]
         exact congrArg₂ (· * ·)
           (MatrixDifferenceSystem.homMk_val (A := MatrixDifferenceSystem.ofConstant q B.matrix)
@@ -134,8 +130,7 @@ theorem full_toRegularSingular {q : ℂˣ} (hq : ¬ IsOfFinOrder q) :
     let F := meromorphicGerms.horizontalLaurentEquiv q hq A.matrix.val A.matrix.isUnit
       B.matrix.val Hsub
     let f : A ⟶ B := homMk F.val fun k ↦ by
-      simpa only [Units.val_zpow_eq_zpow_val] using
-        (meromorphicGerms.mem_horizontalLaurentSubmodule _ _ _ _).mp F.property k
+      exact (mem_horizontalLaurentSubmodule _ _ _ _).mp F.property k
     refine ⟨f, ObjectProperty.hom_ext _ <| e.injective <| MatrixDifferenceSystem.hom_ext ?_⟩
     have hmat : meromorphicGerms.matrixOfLaurentCoeffs f.val = H.val := by
       rw [show f.val = F.val from homMk_val _ _]
@@ -154,11 +149,7 @@ theorem essSurj_toRegularSingular {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) :
 /-- For `‖q‖ < 1`, `toRegularSingular q` is an equivalence of categories. -/
 theorem isEquivalence_toRegularSingular {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) :
     (toRegularSingular q).IsEquivalence := by
-  have hord : ¬ IsOfFinOrder q := fun h ↦ by
-    obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.mp h
-    have h1 : ‖(q : ℂ)‖ ^ n = 1 := by
-      rw [← norm_pow, ← Units.val_pow_eq_pow_val, hpow, Units.val_one, norm_one]
-    exact (pow_lt_one₀ (norm_nonneg _) hq hn.ne').ne h1
+  have hord := Units.not_isOfFinOrder_of_norm_ne_one hq.ne
   exact ⟨inferInstance, full_toRegularSingular hord, essSurj_toRegularSingular hq⟩
 /-- The equivalence between constant `q`-difference systems and regular singular `q`-difference
 modules over `ℂ({z})` for `0 < ‖q‖ < 1`. -/
@@ -187,8 +178,7 @@ private def basisEquivIso {R : Type*} [CommRing R] {σ : R →+* R}
         ext j i; by_cases hij : φ i = j <;>
           simp [LinearMap.toMatrix_apply, Equiv.toPEquiv_apply, PEquiv.toMatrix_apply,
             hij, eq_comm, Equiv.eq_symm_apply]
-      rw [hmat, show φ.symm.toPEquiv.toMatrix.map σ = φ.symm.toPEquiv.toMatrix by
-          ext j i; simp [PEquiv.toMatrix_apply, Equiv.toPEquiv_apply],
+      rw [hmat, PEquiv.map_toMatrix σ φ.symm.toPEquiv,
         PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv, ← h]
       ext j i; simp [Matrix.reindex_apply]
 
@@ -268,13 +258,11 @@ private theorem basis_map_apply {q : ℂˣ} {A B : ConstantDifferenceSystem q}
     (((toRegularSingular q).map f).hom).hom.f.hom (coordBasis q A j) =
       ∑ i : Fin B.size, meromorphicGerms.matrixOfLaurentCoeffs f.val i j • coordBasis q B i :=
   (DFunLike.congr_fun (toRegularSingular_map_hom_hom_f_hom f) (coordBasis q A j)).trans <|
-    show (meromorphicGerms.matrixOfLaurentCoeffs f.val).mulVecLin
-        (Pi.basisFun (meromorphicGerms ℂ 0) (Fin A.size) j) =
-        ∑ i : Fin B.size, meromorphicGerms.matrixOfLaurentCoeffs f.val i j •
-          Pi.basisFun (meromorphicGerms ℂ 0) (Fin B.size) i from funext fun i ↦ by
-      rw [Matrix.mulVecLin_apply, Pi.basisFun_apply, Matrix.mulVec_single_one,
-        Matrix.col_apply, Finset.sum_apply]
-      simp [Pi.basisFun_apply, Pi.single_apply]
+    by simpa only [Matrix.toLin_eq_toLin', Matrix.toLin'_apply'] using!
+      Matrix.toLin_self (Pi.basisFun (meromorphicGerms ℂ 0) (Fin A.size))
+        (Pi.basisFun (meromorphicGerms ℂ 0) (Fin B.size))
+        (meromorphicGerms.matrixOfLaurentCoeffs f.val) j
+
 private theorem map_perm_apply {q : ℂˣ} {A B : ConstantDifferenceSystem q} (f : A ⟶ B)
     (e : Fin A.size ≃ Fin B.size) (hf : f.val = Finsupp.single 0 e.symm.toPEquiv.toMatrix)
     (j : Fin A.size) :
@@ -290,15 +278,6 @@ private theorem map_tmul_perm {q : ℂˣ} {A B C : ConstantDifferenceSystem q}
       coordBasis q C (e (finProdFinEquiv (a, b))) :=
   (congrArg ((toRegularSingular q).map f).hom.hom.f.hom
     (tensorObjIso_inv_apply q A B a b)).trans (map_perm_apply f e hf _)
-private theorem map_sum_tmul_sum {R M N P ι₁ ι₂ : Type*} [CommSemiring R]
-    [AddCommMonoid M] [AddCommMonoid N] [AddCommMonoid P]
-    [Module R M] [Module R N] [Module R P] [Fintype ι₁] [Fintype ι₂]
-    (L : TensorProduct R M N →ₗ[R] P) (c₁ : ι₁ → R) (c₂ : ι₂ → R) (u : ι₁ → M) (v : ι₂ → N) :
-    L ((∑ i, c₁ i • u i) ⊗ₜ[R] (∑ j, c₂ j • v j)) =
-      ∑ i, ∑ j, (c₁ i * c₂ j) • L (u i ⊗ₜ[R] v j) := by
-  rw [TensorProduct.sum_tmul, map_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [TensorProduct.tmul_sum, map_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ by rw [TensorProduct.smul_tmul_smul, map_smul]
 private theorem tensorObjIso_inv_natural {q : ℂˣ} {A₁ A₂ B₁ B₂ : ConstantDifferenceSystem q}
     (f : A₁ ⟶ A₂) (g : B₁ ⟶ B₂) :
     ((toRegularSingular q).map f ⊗ₘ (toRegularSingular q).map g) ≫ (tensorObjIso q A₂ B₂).inv =
@@ -315,14 +294,18 @@ private theorem tensorObjIso_inv_natural {q : ℂˣ} {A₁ A₂ B₁ B₂ : Cons
             ((toRegularSingular q).map f).hom ⊗ₘ ((toRegularSingular q).map g).hom from rfl,
           FrobeniusModuleCat.tensorHom_hom_f]; rfl
       rw [hmap, basis_map_apply, basis_map_apply, tensorObjIso_inv_apply, basis_map_apply]
-      refine (map_sum_tmul_sum (tensorObjIso q A₂ B₂).inv.hom.hom.f.hom _ _ _ _).trans ?_
-      refine (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_).trans
+      rw [TensorProduct.sum_smul_tmul_sum_smul]
+      erw [map_sum]
+      refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans
         ((Fintype.sum_prod_type fun p : Fin A₂.size × Fin B₂.size ↦
           meromorphicGerms.matrixOfLaurentCoeffs (f ⊗ₘ g).val (finProdFinEquiv p)
             (finProdFinEquiv (a, b)) • coordBasis q (A₂ ⊗ B₂) (finProdFinEquiv p)).symm.trans
           (Equiv.sum_comp finProdFinEquiv fun k ↦
             meromorphicGerms.matrixOfLaurentCoeffs (f ⊗ₘ g).val k
               (finProdFinEquiv (a, b)) • coordBasis q (A₂ ⊗ B₂) k))
+      erw [map_sum]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      erw [map_smul]
       refine (congrArg (fun x ↦ (meromorphicGerms.matrixOfLaurentCoeffs f.val i a *
           meromorphicGerms.matrixOfLaurentCoeffs g.val j b) • x)
         (tensorObjIso_inv_apply q A₂ B₂ i j)).trans ?_
@@ -369,7 +352,7 @@ private theorem toRegularSingular_associativity (q : ℂˣ) (A B C : ConstantDif
           (whiskerR_tmul _ _ _ _).trans <| congrArg (· ⊗ₜ coordBasis q C c)
             (tensorObjIso_inv_apply q A B a b)).trans <|
         (map_tmul_perm (α_ A B C).hom _ (associator_hom_val A B C) _ c).trans
-          (congrArg (coordBasis q (A ⊗ (B ⊗ C))) (by ext; simp; ring))).trans
+          (congrArg (coordBasis q (A ⊗ (B ⊗ C))) (Fin.cast_mul_assoc_finProdFinEquiv a b c))).trans
         ((congrArg (tensorObjIso q A (B ⊗ C)).inv.hom.hom.f.hom <|
           (congrArg ((toRegularSingular q).obj A ◁ (tensorObjIso q B C).inv).hom.hom.f.hom
             hα).trans <| (whiskerL_tmul _ _ _ _).trans <| congrArg (coordBasis q A a ⊗ₜ ·)
@@ -454,17 +437,7 @@ instance equivalenceInverseMonoidal {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) :
     (equivalence hq).inverse.Monoidal := (equivalence hq).inverseMonoidal
 instance equivalenceInverseBraided {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) :
     (equivalence hq).inverse.Braided where
-  braided X Y := (equivalence hq).functor.map_injective <| by
-    let e := equivalence hq
-    rw [← cancel_mono (e.counit.app (Y ⊗ X)), CategoryTheory.Functor.map_comp,
-      CategoryTheory.Functor.map_comp, Category.assoc, Category.assoc]
-    change e.functor.map (Functor.LaxMonoidal.μ e.inverse X Y) ≫
-        (e.inverse ⋙ e.functor).map (β_ X Y).hom ≫ e.counit.app (Y ⊗ X) = _
-    rw [e.counit.naturality (β_ X Y).hom,
-      e.functor_map_μ_inverse_comp_counit_app_tensor_assoc X Y,
-      e.functor_map_μ_inverse_comp_counit_app_tensor Y X,
-      CategoryTheory.Functor.id_map, BraidedCategory.braiding_naturality,
-      CategoryTheory.Functor.map_braiding_assoc, CategoryTheory.Functor.Monoidal.μ_δ_assoc]
+  braided := (equivalence hq).toAdjunction.rightAdjointLaxBraided.braided
 
 end Monoidal
 

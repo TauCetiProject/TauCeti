@@ -103,12 +103,4 @@ theorem laurentKronecker_laurentMatrixMul {l m' n' l' : Type*} [CommSemiring R]
           simp only [laurentKronecker_single_single, laurentMatrixMul_single_single,
             Matrix.mul_kronecker_mul, add_add_add_comm]
 
-/-- The Laurent Kronecker product of the degree-zero identity matrices is the degree-zero identity
-matrix. -/
-theorem laurentKronecker_single_zero_one {m' : Type*} [Semiring R]
-    [DecidableEq m] [DecidableEq m'] :
-    (single (0 : ℤ) (1 : Matrix m m R)).laurentKronecker (single (0 : ℤ) (1 : Matrix m' m' R)) =
-      single 0 1 := by
-  simp
-
 end Finsupp
