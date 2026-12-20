@@ -205,9 +205,11 @@ private theorem hasDerivAt_besselJ_intCast_const_mul (n : ℤ) (a : ℂ) (z : �
     HasDerivAt (fun w => besselJ n (a * algebraMap 𝕜 ℂ w))
       (a / 2 * (besselJ (n - 1) (a * algebraMap 𝕜 ℂ z) -
         besselJ (n + 1) (a * algebraMap 𝕜 ℂ z))) z := by
+  have hid : HasDerivAt (algebraMap 𝕜 ℂ) 1 z := by
+    simpa only [coe_algebraMapCLM, map_one] using (algebraMapCLM 𝕜 ℂ).hasDerivAt (x := z)
   refine ((analyticAt_besselJ_int n _).differentiableAt.hasDerivAt.comp z
-    ((algebraMapCLM 𝕜 ℂ).hasDerivAt.const_mul a)).congr_deriv ?_
-  simp only [algebraMapCLM_apply, map_one, mul_one]
+    (hid.const_mul a)).congr_deriv ?_
+  rw [mul_one]
   linear_combination a / 2 * two_mul_deriv_besselJ_int n (a * algebraMap 𝕜 ℂ z)
 
 /-- The formula `(ν/z) J_ν(az) − a J_{ν+1}(az)` for the derivative of `w ↦ J_ν(aw)` at `z`
@@ -281,8 +283,10 @@ theorem hasDerivAt_besselJ_const_mul_ofReal (ν a : ℂ) {t : ℝ} (ht : t ≠ 0
 `a J_{ν−1}(at) − (ν/t) J_ν(at)` at every `t ≠ 0`. -/
 theorem hasDerivAt_besselJ_const_mul_ofReal' (ν a : ℂ) {t : ℝ} (ht : t ≠ 0) :
     HasDerivAt (fun s : ℝ => besselJ ν (a * s))
-      (a * besselJ (ν - 1) (a * t) - ν / t * besselJ ν (a * t)) t :=
-  hasDerivAt_besselJ_const_mul_of_succ (𝕜 := ℝ) (hasDerivAt_besselJ_const_mul_ofReal ν a ht)
+      (a * besselJ (ν - 1) (a * t) - ν / t * besselJ ν (a * t)) t := by
+  have h := hasDerivAt_besselJ_const_mul_of_succ (𝕜 := ℝ) (ν := ν) (a := a) (z := t)
+  simp only [coe_algebraMap] at h
+  exact h (hasDerivAt_besselJ_const_mul_ofReal ν a ht)
 
 /-! ### Circle-integral representations -/
 
