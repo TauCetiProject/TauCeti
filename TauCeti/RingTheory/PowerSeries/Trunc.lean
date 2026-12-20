@@ -166,6 +166,23 @@ theorem trunc_mul_eq_of_trunc_eq {m : ℕ} {f₁ f₂ g₁ g₂ : R⟦X⟧} (hf 
   rw [coeff_eq_of_trunc_eq hf ((Nat.le_add_right x.1 x.2).trans_lt (hx ▸ hn)),
     coeff_eq_of_trunc_eq hg ((Nat.le_add_left x.2 x.1).trans_lt (hx ▸ hn))]
 
+/-- Equal coefficients through degree `n` give equal coefficients of products in degree `n`. -/
+theorem coeff_mul_eq_of_coeff_eq
+    {C I D : PowerSeries R} (n : ℕ)
+    (h : ∀ k ≤ n, coeff k C = coeff k I) : coeff n (C * D) = coeff n (I * D) := by
+  exact coeff_eq_of_trunc_eq
+    (trunc_mul_eq_of_trunc_eq
+      (trunc_eq_trunc_iff.mpr fun k hk ↦ h k (Nat.lt_succ_iff.mp hk)) rfl)
+    (Nat.lt_succ_self n)
+
+/-- A unit denominator may be cancelled from equality of coefficients through a finite degree. -/
+theorem coeff_eq_of_coeff_mul_eq_of_isUnit
+    {C I D : PowerSeries R} (n : ℕ) (hD : IsUnit D)
+    (h : ∀ k ≤ n, coeff k (C * D) = coeff k (I * D)) : coeff n C = coeff n I := by
+  rcases hD with ⟨u, rfl⟩
+  have hc := coeff_mul_eq_of_coeff_eq (D := (↑u⁻¹ : PowerSeries R)) n h
+  simpa only [mul_assoc, u.mul_inv, mul_one] using hc
+
 /-- The `m`-truncation of a power depends only on the `m`-truncation of the base. -/
 theorem trunc_pow_eq_of_trunc_eq {m : ℕ} {f g : R⟦X⟧} (h : trunc m f = trunc m g) (k : ℕ) :
     trunc m (f ^ k) = trunc m (g ^ k) := by
@@ -513,28 +530,6 @@ theorem trunc_map_sum_mul_eq (Φ : S →+* K⟦X⟧) {x : A}
   · simp
 
 end Expansion
-
-
-/-- Equal coefficients through degree `n` give equal coefficients of products in degree `n`. -/
-theorem coeff_mul_eq_of_coeff_eq {R : Type*} [Semiring R]
-    {C I D : PowerSeries R} (n : ℕ)
-    (h : ∀ k ≤ n, coeff k C = coeff k I) : coeff n (C * D) = coeff n (I * D) := by
-  exact coeff_eq_of_trunc_eq
-    (trunc_mul_eq_of_trunc_eq
-      (trunc_eq_trunc_iff.mpr fun k hk ↦ h k (Nat.lt_succ_iff.mp hk)) rfl)
-    (Nat.lt_succ_self n)
-
-/-- A unit denominator may be cancelled from equality of coefficients through a finite degree. -/
-theorem coeff_eq_of_coeff_mul_eq_of_isUnit {R : Type*} [Semiring R]
-    {C I D : PowerSeries R} (n : ℕ) (hD : IsUnit D)
-    (h : ∀ k ≤ n, coeff k (C * D) = coeff k (I * D)) : coeff n C = coeff n I := by
-  rcases hD with ⟨u, rfl⟩
-  have hc := coeff_mul_eq_of_coeff_eq (D := (↑u⁻¹ : PowerSeries R)) n h
-  simpa only [mul_assoc, u.mul_inv, mul_one] using hc
-
-
-
-
 
 end PowerSeries
 

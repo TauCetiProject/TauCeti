@@ -194,11 +194,10 @@ theorem coeff_map_coloredEulerSeries_mul_finiteEulerDenominator
   have hZ : PowerSeries.coeff n
       ((coloredEulerSeries b).map (Nat.castRingHom ℤ) *
         finiteEulerDenominator ℤ b N) = (if n = 0 then (1 : ℤ) else 0) := by
-    have hdiv : (X : PowerSeries ℤ) ^ (N + 1) ∣
-        (coloredEulerSeries b).map (Nat.castRingHom ℤ) - finiteEulerInverse ℤ b N :=
-      (PowerSeries.hasProd_expand_invOneSubPow_zpow_iff
+    have hdiv := (PowerSeries.hasProd_expand_invOneSubPow_zpow_iff
       (e := fun m ↦ (b m : ℤ)).1
       (hasProd_map_coloredEulerSeries (R := ℤ) b)) N
+    rw [← finiteEulerInverse] at hdiv
     have h := dvd_mul_of_dvd_left hdiv (finiteEulerDenominator ℤ b N)
     rw [sub_mul, finiteEulerInverse_mul_finiteEulerDenominator] at h
     have hc := PowerSeries.X_pow_dvd_iff.1 h n (by omega)

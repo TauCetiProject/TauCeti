@@ -44,15 +44,16 @@ recursion produces integers, this proves the necklace congruence: `m` divides
 the cyclotomic identity of Metropolis and Rota.
 
 For a positive weight `m` and natural exponent `d`, the factor
-`expand m ((1 - X)^(-d))` over any commutative ring has coefficient
-`Nat.multichoose d (n / m)` at multiples of `m`, and zero elsewhere; hence it has natural
-coefficients. In the coefficientwise topology, this factor also equals its multichoose series.
+`expand m ((1 - X)^(-d))` has natural coefficients over every commutative ring. With a
+Hausdorff coefficient topology, it also equals its multichoose series. The coefficient
+calculation in these proofs uses the existing `PowerSeries.coeff_expand` and
+`PowerSeries.mk_multichoose_eq_invOneSubPow` suppliers.
 
 ## Main results
 
-* `PowerSeries.one_add_tsum_eq_expand_invOneSubPow_zpow_natCast`: the same factor equals
-  its multichoose series in the coefficientwise topology, for a commutative ring with
-  a Hausdorff topology.
+* `PowerSeries.one_add_tsum_eq_expand_invOneSubPow_zpow_natCast`:
+  `expand m ((1 - X)^(-d))` equals its multichoose series in the coefficientwise topology,
+  for a commutative ring with a Hausdorff topology.
 * `PowerSeries.hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast`: the positive-weight
   factor with natural exponent `d` has natural coefficients over any commutative ring.
 * `PowerSeries.expand_invOneSubPow_zpow_neg_natCast`,
@@ -138,6 +139,69 @@ theorem X_pow_dvd_expand_invOneSubPow_zpow_sub (r : ℕ) (hr : r ≠ 0) (k : ℤ
     simp [this, coeff_one, hr]
 
 end CommRing
+
+/-- The positive-weight multichoose series equals `expand m ((1 - X)^(-d))`. -/
+theorem one_add_tsum_eq_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
+    [TopologicalSpace R]
+    [T2Space R]
+    (d m : ℕ) (hm : m ≠ 0) :
+    1 + ∑' j, (Nat.multichoose d (j + 1) : R) •
+        (PowerSeries.X : PowerSeries R) ^ (m * (j + 1)) =
+      PowerSeries.expand m hm (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) := by
+  have hs : Summable (fun j => (Nat.multichoose d (j + 1) : R) •
+      (PowerSeries.X : PowerSeries R) ^ (m * (j + 1))) :=
+    Nat.Partition.summable_genFun_term'
+      (fun _ l => (Nat.multichoose d l : R)) hm
+  have hu : (↑(invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
+      ↑(invOneSubPow R d) := by
+    simp only [zpow_natCast, invOneSubPow_eq_inv_one_sub_pow, pow_one]
+  rw [hu]
+  ext n
+  rw [map_add,
+    hs.map_tsum _ (PowerSeries.WithPiTopology.continuous_coeff R n),
+    PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d,
+    PowerSeries.coeff_mk]
+  split_ifs with hmn
+  · rcases hmn with ⟨k, rfl⟩
+    cases k with
+    | zero =>
+        simp [hm]
+    | succ k =>
+        rw [tsum_eq_single k]
+        · simp [hm]
+        · intro j hj
+          have hne : m * (k + 1) ≠ m * (j + 1) := by
+            intro h
+            apply hj
+            have hkj := Nat.mul_left_cancel (Nat.pos_of_ne_zero hm) h.symm
+            omega
+          simp [hne]
+  · have hn : n ≠ 0 := by
+      intro h
+      apply hmn
+      exact h ▸ dvd_zero m
+    have hne (j : ℕ) : n ≠ m * (j + 1) := by
+      intro h
+      apply hmn
+      exact ⟨j + 1, h⟩
+    simp [hn, hne]
+
+/-- The expansion `expand m ((1 - X)^(-d))` over a commutative ring has natural coefficients. -/
+theorem hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
+    (d m : ℕ) (hm : m ≠ 0) :
+    HasNaturalCoefficients (PowerSeries.expand m hm
+      (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R)) := by
+  have hu : (↑(invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
+      ↑(invOneSubPow R d) := by
+    simp only [zpow_natCast, invOneSubPow_eq_inv_one_sub_pow, pow_one]
+  rw [hu]
+  apply (PowerSeries.hasNaturalCoefficients_iff_coeff _).2
+  intro n
+  rw [PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d,
+    PowerSeries.coeff_mk]
+  split_ifs
+  · exact ⟨Nat.multichoose d (n / m), rfl⟩
+  · exact ⟨0, by simp⟩
 
 /-- The unit `(1 - X ^ r)⁻¹ = ∑ X ^ (r * j)` of `ℤ⟦X⟧`. -/
 private noncomputable def invOneSubXPow (r : ℕ+) : ℤ⟦X⟧ˣ :=
@@ -491,69 +555,6 @@ theorem natCast_mul_eq_neg_sum_moebius_mul_pow_of_hasProd {e : ℕ → ℤ} {x :
   simp only [Int.cast_id] at this
   rw [← this, Nat.sum_divisorsAntidiagonal (fun a b ↦ μ a * -x ^ b)]
   simp [mul_neg, sum_neg_distrib]
-
-/-- The positive-weight multichoose series equals `expand m ((1 - X)^(-d))`. -/
-theorem one_add_tsum_eq_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
-    [TopologicalSpace R]
-    [T2Space R]
-    (d m : ℕ) (hm : m ≠ 0) :
-    1 + ∑' j, (Nat.multichoose d (j + 1) : R) •
-        (PowerSeries.X : PowerSeries R) ^ (m * (j + 1)) =
-      PowerSeries.expand m hm (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) := by
-  have hs : Summable (fun j => (Nat.multichoose d (j + 1) : R) •
-      (PowerSeries.X : PowerSeries R) ^ (m * (j + 1))) :=
-    Nat.Partition.summable_genFun_term'
-      (fun _ l => (Nat.multichoose d l : R)) hm
-  have hu : (↑(invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
-      ↑(invOneSubPow R d) := by
-    simp only [zpow_natCast, invOneSubPow_eq_inv_one_sub_pow, pow_one]
-  rw [hu]
-  ext n
-  rw [map_add,
-    hs.map_tsum _ (PowerSeries.WithPiTopology.continuous_coeff R n),
-    PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d,
-    PowerSeries.coeff_mk]
-  split_ifs with hmn
-  · rcases hmn with ⟨k, rfl⟩
-    cases k with
-    | zero =>
-        simp [hm]
-    | succ k =>
-        rw [tsum_eq_single k]
-        · simp [hm]
-        · intro j hj
-          have hne : m * (k + 1) ≠ m * (j + 1) := by
-            intro h
-            apply hj
-            have hkj := Nat.mul_left_cancel (Nat.pos_of_ne_zero hm) h.symm
-            omega
-          simp [hne]
-  · have hn : n ≠ 0 := by
-      intro h
-      apply hmn
-      exact h ▸ dvd_zero m
-    have hne (j : ℕ) : n ≠ m * (j + 1) := by
-      intro h
-      apply hmn
-      exact ⟨j + 1, h⟩
-    simp [hn, hne]
-
-/-- The expansion `expand m ((1 - X)^(-d))` over a commutative ring has natural coefficients. -/
-theorem hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
-    (d m : ℕ) (hm : m ≠ 0) :
-    HasNaturalCoefficients (PowerSeries.expand m hm
-      (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R)) := by
-  have hu : (↑(invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
-      ↑(invOneSubPow R d) := by
-    simp only [zpow_natCast, invOneSubPow_eq_inv_one_sub_pow, pow_one]
-  rw [hu]
-  apply (PowerSeries.hasNaturalCoefficients_iff_coeff _).2
-  intro n
-  rw [PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d,
-    PowerSeries.coeff_mk]
-  split_ifs
-  · exact ⟨Nat.multichoose d (n / m), rfl⟩
-  · exact ⟨0, by simp⟩
 
 /-- **The cyclotomic identity** of Metropolis and Rota, over `ℤ`:
 `1 - x X = ∏_{r ≥ 1} (1 - X ^ r) ^ (M(x, r))`, where `M(x, r) = (1 / r) ∑_{d ∣ r} μ(d) x ^ (r / d)`

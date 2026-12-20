@@ -84,6 +84,23 @@ theorem hasNaturalCoefficients_natCast {R : Type*} [Semiring R] (n : ℕ) :
     HasNaturalCoefficients (n : PowerSeries R) := by
   simpa using hasNaturalCoefficients_map_nat (n : PowerSeries ℕ)
 
+/-- Numeric literal series have natural coefficients. -/
+@[simp]
+theorem hasNaturalCoefficients_ofNat {R : Type*} [Semiring R] (n : ℕ) [n.AtLeastTwo] :
+    HasNaturalCoefficients (ofNat(n) : PowerSeries R) := by
+  simpa only [Nat.cast_ofNat] using
+    hasNaturalCoefficients_natCast (R := R) (ofNat(n) : ℕ)
+
+/-- Coefficient change along a semiring homomorphism preserves natural coefficients. -/
+theorem HasNaturalCoefficients.map {R S : Type*} [Semiring R] [Semiring S]
+    (f : R →+* S) {F : PowerSeries R} (hF : HasNaturalCoefficients F) :
+    HasNaturalCoefficients (F.map f) := by
+  obtain ⟨G, rfl⟩ := (hasNaturalCoefficients_iff F).mp hF
+  apply (hasNaturalCoefficients_iff _).mpr
+  refine ⟨G, ?_⟩
+  have hcomp : f.comp (Nat.castRingHom R) = Nat.castRingHom S := Subsingleton.elim _ _
+  rw [← RingHom.comp_apply, ← PowerSeries.map_comp, hcomp]
+
 /-- A finite sum of series with natural coefficients again has natural coefficients. -/
 theorem HasNaturalCoefficients.sum {R : Type*} [Semiring R] {ι : Type*}
     {s : Finset ι} {F : ι → PowerSeries R} (hF : ∀ i ∈ s, HasNaturalCoefficients (F i)) :
