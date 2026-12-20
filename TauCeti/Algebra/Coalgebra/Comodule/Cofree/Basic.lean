@@ -497,14 +497,10 @@ theorem corestrictCofreeHom_apply (t : V ⊗[R] C) :
     corestrictCofreeHom V f g t = (TensorProduct.assoc R V W D).symm
       ((TensorProduct.map g (f : C →ₗ[R] D) ∘ₗ Coalgebra.comul).lTensor V t) := by
   let _ := Corestrict (M := V ⊗[R] C) f
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => simp only [map_add, hs, ht]
-  | tmul v c =>
-    rw [corestrictCofreeHom_def, Hom.cofreeLift_apply, corestrict_coact_apply,
-      cofree_coact_tmul, LinearMap.lTensor_tmul, LinearMap.comp_apply]
-    induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-    | tmul x y => simp
+  rw [corestrictCofreeHom_def, Hom.cofreeLift_apply, corestrict_coact_apply, cofree_coact,
+    ← LinearMap.lTensor_def, ← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
+    LinearMap.lTensor_comp_apply]
+  exact TensorProduct.map_map_assoc_symm (LinearMap.id (M := V)) g (f : C →ₗ[R] D) _
 
 /-- If `(g ⊗ f) ∘ Δ : C → W ⊗ D` is bijective, then `corestrictCofreeHom` is bijective.
 It identifies the restriction to `D` of the cofree `C`-comodule on `V` with the cofree

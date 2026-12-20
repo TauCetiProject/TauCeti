@@ -35,7 +35,7 @@ variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
 attribute [local instance] cofree
 
 /-- The Hochschild cohomology of a cofree comodule vanishes in positive degrees. -/
-theorem isZero_cohomology_succ_cofree (N : Type (max v w)) [AddCommGroup N] [Module R N] (n : ℕ) :
+theorem isZero_cohomology_succ_cofree (N : Type w) [AddCommGroup N] [Module R N] (n : ℕ) :
     IsZero ((cohomologyFunctor R H (n + 1)).obj (ComoduleCat.cofree R H N)) := by
   -- The bundled cofree comodule carries the additive group structure of a comodule over a ring,
   -- which agrees with that of the tensor product `N ⊗ H` as both have the same addition.
@@ -45,7 +45,7 @@ theorem isZero_cohomology_succ_cofree (N : Type (max v w)) [AddCommGroup N] [Mod
 
 /-- A retract of a cofree comodule has no positive-degree Hochschild cohomology. -/
 theorem isZero_cohomology_succ_of_retract_cofree
-    (X : ComoduleCat.{u, v, max v w} R H) (N : Type (max v w)) [AddCommGroup N] [Module R N]
+    (X : ComoduleCat.{u, v, max v w} R H) (N : Type w) [AddCommGroup N] [Module R N]
     (r : Retract X (ComoduleCat.cofree R H N)) (n : ℕ) :
     IsZero (cohomology R H X (n + 1)) := by
   let F := cohomologyFunctor.{u, v, w} R H (n + 1)
