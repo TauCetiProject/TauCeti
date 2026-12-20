@@ -13,7 +13,7 @@ import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Data.Sym.Card
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.RamificationInertia.Inertia
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Basic
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.ResidueDegrees
 import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
 import TauCeti.NumberTheory.ArithmeticFunction.Zeta
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
@@ -243,22 +243,6 @@ theorem dedekindZetaCoeff_prime_pow_le_choose {p : ℕ} (hp : p.Prime) (a : ℕ)
       rw [Nat.card_eq_fintype_card, Sym.card_sym_eq_choose, Fintype.card_coe]
     _ ≤ (a + (finrank ℚ K - 1)).choose a := Nat.choose_le_choose a (by omega)
     _ = (a + (finrank ℚ K - 1)).choose (finrank ℚ K - 1) := Nat.choose_symm_add
-
-/-- **Prime-power factorization of Dedekind zeta coefficients.** For every `m : ℕ` (including
-`m = 0`, where both sides are `1`), `dedekindZetaCoeff K m` equals the product over the prime
-factors `p` of `m` of `dedekindZetaCoeff K (p ^ m.factorization p)`. -/
-theorem dedekindZetaCoeff_eq_prod_primeFactors (m : ℕ) :
-    dedekindZetaCoeff K m =
-      ∏ p ∈ m.primeFactors, dedekindZetaCoeff K (p ^ m.factorization p) := by
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp
-  apply Nat.cast_injective (R := ℂ)
-  have h := (IdealArithmeticFunction.isMultiplicative_one (K := K)).normCoeff
-    |>.multiplicative_factorization _ hm
-  rw [normCoeff_one_apply, ite_eq_right hm, Nat.prod_factorization_eq_prod_primeFactors] at h
-  rw [h, Nat.cast_prod]
-  refine Finset.prod_congr rfl fun p hp ↦ ?_
-  rw [normCoeff_one_apply, ite_eq_right (pow_ne_zero _ (Nat.prime_of_mem_primeFactors hp).ne_zero)]
 
 /-- **Sharp divisor bound for Dedekind zeta coefficients.** In a number field `K` of degree
 `d = [K : ℚ]`, for every `m ≠ 0` the number `dedekindZetaCoeff K m` of integral ideals of `𝓞 K`
