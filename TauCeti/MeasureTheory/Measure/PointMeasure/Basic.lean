@@ -572,6 +572,15 @@ instance : CoeOut (MarkedPointMeasure S E) (Measure (S × E)) := ⟨toMeasure⟩
 instance (ξ : MarkedPointMeasure S E) : IsFiniteMeasureOnCompacts (ξ : Measure (S × E)).fst :=
   ξ.property.1
 
+/-- A marked point measure is σ-finite when its ground space is σ-compact. -/
+instance [SigmaCompactSpace S] (ξ : MarkedPointMeasure S E) :
+    SigmaFinite (ξ : Measure (S × E)) := by
+  -- The ground measure `Measure.fst` is by definition the image under `Prod.fst`, and it is
+  -- locally finite on the σ-compact space `S`.
+  have h : SigmaFinite (ξ : Measure (S × E)).fst := inferInstance
+  rw [Measure.fst] at h
+  exact SigmaFinite.of_map _ measurable_fst.aemeasurable h
+
 /-- The underlying measure of a marked point measure is integer-valued. -/
 theorem isIntegerValued (ξ : MarkedPointMeasure S E) :
     (ξ : Measure (S × E)).IsIntegerValued :=

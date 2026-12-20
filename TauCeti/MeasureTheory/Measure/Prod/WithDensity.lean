@@ -25,8 +25,13 @@ second marginal is the law of `η + f x`, with density `y ↦ ∫ ρ (y - f x) d
 
 ## Main results
 
+* `MeasureTheory.lintegral_indicator_prodMk`: integrating `W.indicator f` along a vertical line
+  integrates `f` over the vertical section of `W`.
 * `MeasureTheory.Measure.withDensity_prod_apply`, `MeasureTheory.Measure.fst_withDensity_prod`,
   `MeasureTheory.Measure.snd_withDensity_prod`: masses and marginals of a joint density.
+* `MeasureTheory.Measure.fst_withDensity_restrict_prod`,
+  `MeasureTheory.Measure.aemeasurable_setLIntegral_prodMk_preimage`: the first marginal of a joint
+  density restricted to a measurable set.
 * `MeasureTheory.Measure.quasiMeasurePreserving_sub_comp_fst`, `AEMeasurable.comp_sub_comp_fst`:
   `(x, y) ↦ y - f x` is quasi-measure-preserving from `μ.prod ν` to `ν`.
 * `MeasureTheory.Measure.map_skew_add_prod_withDensity`: the joint density `ρ (y - f x)` of the
@@ -40,7 +45,7 @@ public section
 
 open scoped ENNReal
 
-namespace MeasureTheory.Measure
+namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α]
 
@@ -49,15 +54,23 @@ section Marginals
 variable {β : Type*} [MeasurableSpace β] {μ : Measure α} {ν : Measure β} [SFinite ν]
   {f : α × β → ℝ≥0∞}
 
+omit [SFinite ν] in
+/-- Integrating the restriction of `f` to `W` along the vertical line through `x` integrates
+`f` over the vertical section of `W`. -/
+theorem lintegral_indicator_prodMk {W : Set (α × β)} (hW : MeasurableSet W) (x : α) :
+    ∫⁻ y, W.indicator f (x, y) ∂ν = ∫⁻ y in Prod.mk x ⁻¹' W, f (x, y) ∂ν := by
+  rw [← lintegral_indicator (measurable_prodMk_left hW)]
+  exact lintegral_congr fun y ↦ (Set.indicator_comp_right (Prod.mk x) (g := f) (x := y)).symm
+
+namespace Measure
+
 /-- The mass assigned to a measurable set by a joint density is the integral of the
 masses of its vertical sections. -/
 theorem withDensity_prod_apply (hf : AEMeasurable f (μ.prod ν)) {s : Set (α × β)}
     (hs : MeasurableSet s) :
     (μ.prod ν).withDensity f s = ∫⁻ x, ∫⁻ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν ∂μ := by
   rw [withDensity_apply _ hs, ← lintegral_indicator hs, lintegral_prod _ (hf.indicator hs)]
-  refine lintegral_congr fun x ↦ ?_
-  rw [← lintegral_indicator (measurable_prodMk_left hs)]
-  exact lintegral_congr fun y ↦ (Set.indicator_comp_right (Prod.mk x) (g := f) (x := y)).symm
+  exact lintegral_congr fun x ↦ lintegral_indicator_prodMk hs x
 
 /-- Integrating a joint density in the second variable gives a density for the first
 marginal, without a finiteness assumption on the joint law. -/
@@ -79,6 +92,24 @@ theorem snd_withDensity_prod [SFinite μ] (hf : AEMeasurable f (μ.prod ν)) :
   rw [← prod_restrict, restrict_univ] at hfs
   -- `Function.uncurry fun x y ↦ f (x, y)` is `f` up to eta for pairs
   exact lintegral_lintegral_swap (f := fun x y ↦ f (x, y)) hfs
+
+/-- The first marginal of a joint density restricted to a measurable set `W` has as density the
+integral of the joint density over the vertical sections of `W`. -/
+theorem fst_withDensity_restrict_prod {W : Set (α × β)} (hW : MeasurableSet W)
+    (hf : AEMeasurable f ((μ.prod ν).restrict W)) :
+    (((μ.prod ν).restrict W).withDensity f).fst =
+      μ.withDensity fun x ↦ ∫⁻ y in Prod.mk x ⁻¹' W, f (x, y) ∂ν := by
+  rw [← withDensity_indicator hW,
+    fst_withDensity_prod ((aemeasurable_indicator_iff hW).2 hf)]
+  exact congrArg _ (funext fun x ↦ lintegral_indicator_prodMk hW x)
+
+/-- Integrating a joint density restricted to a measurable set `W` over the vertical sections of
+`W` gives an a.e.-measurable function of the first variable. -/
+theorem aemeasurable_setLIntegral_prodMk_preimage {W : Set (α × β)} (hW : MeasurableSet W)
+    (hf : AEMeasurable f ((μ.prod ν).restrict W)) :
+    AEMeasurable (fun x ↦ ∫⁻ y in Prod.mk x ⁻¹' W, f (x, y) ∂ν) μ :=
+  ((aemeasurable_indicator_iff hW).2 hf).lintegral_prod_right'.congr
+    (ae_of_all _ fun x ↦ lintegral_indicator_prodMk hW x)
 
 end Marginals
 
@@ -156,4 +187,6 @@ theorem ae_lintegral_sub_ne_top [MeasurableAdd₂ G] [MeasurableSub₂ G] {μ : 
 
 end Skew
 
-end MeasureTheory.Measure
+end Measure
+
+end MeasureTheory

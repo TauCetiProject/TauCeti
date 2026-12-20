@@ -51,6 +51,8 @@ index.
   `PSL(2, R)` of a subgroup of `SL(2, R)`.
 * `Matrix.SpecialLinearGroup.finiteIndex_map_mk'_center_iff`: that image has finite index exactly
   when the subgroup does.
+* `Matrix.ProjectiveSpecialLinearGroup.isMulTorsionFree_map_toPGL`: a torsion-free subgroup
+  of `PSL(n, R)` has torsion-free image in `PGL(n, R)`.
 
 ## References
 
@@ -341,6 +343,13 @@ theorem finiteIndex_map_mk'_center_iff :
 end Matrix.SpecialLinearGroup
 
 namespace Matrix.ProjectiveSpecialLinearGroup
+
+/-- A torsion-free subgroup of `PSL(n, R)` has torsion-free image in `PGL(n, R)`. -/
+instance isMulTorsionFree_map_toPGL {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    (Γ : Subgroup (ProjectiveSpecialLinearGroup n R))
+    [IsMulTorsionFree Γ] : IsMulTorsionFree (Γ.map toPGL) :=
+  let e := (Γ.equivMapOfInjective toPGL toPGL_injective).symm
+  e.injective.isMulTorsionFree e.toMonoidHom
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {F : Type*} [Field F] [IsAlgClosed F]
 
