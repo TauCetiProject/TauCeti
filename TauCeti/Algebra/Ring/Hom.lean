@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.Commute
 public import Mathlib.Algebra.Ring.Equiv
-public import Mathlib.Algebra.Ring.Subring.Basic
 import Mathlib.Algebra.Ring.Subsemiring.Basic
 import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.Data.Nat.Cast.Basic
@@ -427,21 +426,5 @@ theorem eq_codRestrictOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssoc
     (h : ∀ x, ∃ y, ι y = χ x) (φ : R →+* K) (hφ : ι.comp φ = χ) :
     φ = χ.codRestrictOfInjective ι hι h :=
   (RingHom.cancel_left hι).mp (hφ.trans (codRestrictOfInjective_comp χ ι hι h).symm)
-
-end RingHom
-
-namespace RingHom
-
-variable {R S : Type*} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
-
-/-- Restrict an intertwining homomorphism to the fixed subrings. -/
-abbrev restrictEqLocus₂ (f : R →+* S) (h : f.comp σ = τ.comp f) :
-    σ.eqLocus (RingHom.id R) →+* τ.eqLocus (RingHom.id S) :=
-  f.restrict (σ.eqLocus (RingHom.id R)) (τ.eqLocus (RingHom.id S)) fun x (hx : σ x = x) ↦
-    (RingHom.congr_fun h x).symm.trans (congrArg f hx)
-
-/-- Restriction to fixed subrings acts by the original homomorphism. -/
-@[simp] theorem coe_restrictEqLocus₂ (f : R →+* S) (h : f.comp σ = τ.comp f)
-    (a : σ.eqLocus (RingHom.id R)) : (restrictEqLocus₂ f h a : S) = f a.val := (rfl)
 
 end RingHom

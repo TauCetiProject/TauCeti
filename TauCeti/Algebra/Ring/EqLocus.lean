@@ -138,3 +138,19 @@ theorem coe_algebraMapEqLocus_apply (g : G) (c : k) :
   (rfl)
 
 end MulSemiringAction
+
+namespace RingHom
+
+variable {R S : Type*} [Ring R] [Ring S] {σ : R →+* R} {τ : S →+* S}
+
+/-- Restrict an intertwining homomorphism to the fixed subrings. -/
+def restrictEqLocusOfComm (f : R →+* S) (h : f.comp σ = τ.comp f) :
+    σ.eqLocus (RingHom.id R) →+* τ.eqLocus (RingHom.id S) :=
+  f.restrict (σ.eqLocus (RingHom.id R)) (τ.eqLocus (RingHom.id S)) fun x (hx : σ x = x) ↦
+    (RingHom.congr_fun h x).symm.trans (congrArg f hx)
+
+/-- Restriction to fixed subrings acts by the original homomorphism. -/
+@[simp] theorem coe_restrictEqLocusOfComm (f : R →+* S) (h : f.comp σ = τ.comp f)
+    (a : σ.eqLocus (RingHom.id R)) : (restrictEqLocusOfComm f h a : S) = f a.val := (rfl)
+
+end RingHom

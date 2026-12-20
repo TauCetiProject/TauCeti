@@ -263,15 +263,11 @@ omit [IsGaloisGroup G K L] in
 omit [IsGaloisGroup G K L] in
 private theorem toDescendOfExtendScalarsLinear_injective :
     Function.Injective (toDescendOfExtendScalarsLinear G h M hτ) := by
-  let b := Module.Basis.ofVectorSpace K M.carrier
-  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier
-  intro m₁ m₂ hm
-  have hm' := congrArg (fun v : ((ofExtendScalars G h M hτ).descend h).carrier ↦ e.hom v.val) hm
-  simp only [toDescendOfExtendScalarsLinear_apply_val] at hm'
-  rw [ModuleCat.hom_inv_apply, ModuleCat.hom_inv_apply] at hm'
-  apply b.repr.injective; ext i; apply (algebraMap K L).injective
-  simpa only [Module.Basis.baseChange_repr_tmul, one_mul, Algebra.smul_def, mul_one] using
-    congrArg (fun x ↦ (b.baseChange L).repr x i) hm'
+  intro x y he
+  apply ModuleCat.extendScalars_one_tmul_injective (S := L) M.carrier
+  have heq := congrArg (fun v : ((ofExtendScalars G h M hτ).descend h).carrier ↦ v.val) he
+  simpa only [toDescendOfExtendScalarsLinear_apply_val,
+    ModuleCat.extendScalarsAlgebraMapIso_inv_tmul] using heq
 
 private theorem toDescendOfExtendScalarsLinear_surjective :
     Function.Surjective (toDescendOfExtendScalarsLinear G h M hτ) := by

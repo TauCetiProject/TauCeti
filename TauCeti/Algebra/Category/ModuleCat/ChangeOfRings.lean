@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.LinearAlgebra.Matrix.BaseChange
 public import Mathlib.RingTheory.IsTensorProduct
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
@@ -917,6 +918,18 @@ variable {R S : Type*} [CommRing R] [CommRing S] (e : R ≃+* S) (N : ModuleCat 
 
 noncomputable section
 
+/-- The canonical map into scalar extension is injective for a flat module and a
+faithful scalar action. -/
+theorem extendScalars_one_tmul_injective [Algebra R S] [FaithfulSMul R S] [Module.Flat R N] :
+    Function.Injective (fun m : N ↦ (1 : S) ⊗ₜ[R,algebraMap R S] m) := by
+  intro x y he
+  let i := extendScalarsAlgebraMapIso (R := R) (S := S) N
+  apply Module.Flat.tensorProduct_mk_injective R N S
+  change (1 : S) ⊗ₜ[R] x = (1 : S) ⊗ₜ[R] y
+  apply (ModuleCat.mono_iff_injective i.inv).mp inferInstance
+  rw [extendScalarsAlgebraMapIso_inv_tmul, extendScalarsAlgebraMapIso_inv_tmul]
+  exact he
+
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 /-- For a ring isomorphism `e : R ≃+* S`, the carrier of
 `(extendScalars e).obj N` identifies `e`-semilinearly with `N`. -/
@@ -935,7 +948,7 @@ def extendScalarsRingEquivCarrier :
           rw [map_mul, e.symm_apply_apply, mul_smul] }
   have hinv (s : S) (m : N) : invMap (s ⊗ₜ[R] m) = e.symm s • m :=
     rfl
-  { toFun := fun m ↦ (1 : S) ⊗ₜ[R,(e : R →+* S)] m
+  { ExtendScalars.oneTmul (e : R →+* S) N with
     invFun := invMap
     left_inv := fun m ↦ (hinv 1 m).trans (by rw [map_one, one_smul])
     right_inv := fun (x : S ⊗[R] N) ↦ by
@@ -948,19 +961,13 @@ def extendScalarsRingEquivCarrier :
         exact congrArg (· ⊗ₜ[R,(e : R →+* S)] m) (e.apply_symm_apply s)
       | add x y hx hy =>
         change (1 : S) ⊗ₜ[R,(e : R →+* S)] (invMap (x + y)) = x + y
-        rw [map_add, TensorProduct.tmul_add]; exact congrArg₂ (· + ·) hx hy
-    map_add' := fun m₁ m₂ ↦ TensorProduct.tmul_add (1 : S) m₁ m₂
-    map_smul' := fun r m ↦ by
-      change (1 : S) ⊗ₜ[R,(e : R →+* S)] (r • m) = e r • ((1 : S) ⊗ₜ[R,(e : R →+* S)] m)
-      rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.smul_def,
-        RingHom.algebraMap_toAlgebra, mul_one]
-      exact ((TensorProduct.smul_tmul' (e r) (1 : S) m).trans
-        (by rw [smul_eq_mul, mul_one]; rfl)).symm }
+        rw [map_add, TensorProduct.tmul_add]; exact congrArg₂ (· + ·) hx hy }
 
 /-- `extendScalarsRingEquivCarrier` sends `m` to `1 ⊗ₜ m`. -/
 @[simp]
 theorem extendScalarsRingEquivCarrier_apply (m : N) :
-    extendScalarsRingEquivCarrier e N m = (1 : S) ⊗ₜ[R,(e : R →+* S)] m := (rfl)
+    extendScalarsRingEquivCarrier e N m = (1 : S) ⊗ₜ[R,(e : R →+* S)] m :=
+  ExtendScalars.oneTmul_apply _ _ _
 
 /-- The inverse sends a pure tensor to the vector scaled by the inverse image of its scalar. -/
 @[simp] theorem extendScalarsRingEquivCarrier_symm_tmul (s : S) (m : N) :
