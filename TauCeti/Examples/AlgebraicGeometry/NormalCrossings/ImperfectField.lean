@@ -15,7 +15,7 @@ import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
-import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
+import TauCeti.AlgebraicGeometry.NormalCrossings.AffineLine
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
 import TauCeti.FieldTheory.RatFunc.Valuation
