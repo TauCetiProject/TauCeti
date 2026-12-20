@@ -121,6 +121,20 @@ theorem norm_twistedDivisorSum_le (e : ℕ) {u v : ℕ}
       · exact DirichletCharacter.norm_le_one _ _
     _ = (d : ℝ) ^ e := by ring
 
+/-- A complementary divisor factors a natural power into reciprocal powers over the reals. -/
+theorem natCast_divisor_pow_eq (k n d : ℕ) (hd : d ∈ n.divisors) :
+    (((n / d) ^ k : ℕ) : ℝ) = (n : ℝ) ^ k * ((d : ℝ) ^ k)⁻¹ := by
+  have hd0 : (d : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_of_mem_divisors hd).ne'
+  rw [Nat.cast_pow, Nat.cast_div (Nat.dvd_of_mem_divisors hd) hd0,
+    div_pow, div_eq_mul_inv]
+
+/-- Complementary divisors give the finite reciprocal-power identity in every exponent. -/
+theorem sigma_eq_pow_mul_sum_divisors_inv (k n : ℕ) :
+    (ArithmeticFunction.sigma k n : ℝ) =
+      (n : ℝ) ^ k * ∑ d ∈ n.divisors, ((d : ℝ) ^ k)⁻¹ := by
+  rw [ArithmeticFunction.sigma_eq_sum_div, Nat.cast_sum, Finset.mul_sum]
+  exact Finset.sum_congr rfl (fun d hd ↦ natCast_divisor_pow_eq k n d hd)
+
 /-- For `k ≤ s` and `s > 1`, the divisor sum `σₖ(n)` is bounded by `n^s` times the
 convergent reciprocal-power series. This includes `n = 0`, where the divisor sum is zero. -/
 theorem sigma_le_rpow_mul_tsum (k : ℕ) {s : ℝ} (hk : (k : ℝ) ≤ s) (hs : 1 < s)
@@ -128,9 +142,9 @@ theorem sigma_le_rpow_mul_tsum (k : ℕ) {s : ℝ} (hk : (k : ℝ) ≤ s) (hs : 
     (ArithmeticFunction.sigma k n : ℝ) ≤
       (n : ℝ) ^ s * ∑' d : ℕ, ((d : ℝ) ^ s)⁻¹ := by
   have hsum := Real.summable_nat_rpow_inv.mpr hs
-  rw [ArithmeticFunction.sigma_eq_sum_div, Nat.cast_sum]
+  rw [sigma_eq_pow_mul_sum_divisors_inv, Finset.mul_sum]
   calc
-    (∑ d ∈ n.divisors, (((n / d) ^ k : ℕ) : ℝ)) ≤
+    (∑ d ∈ n.divisors, (n : ℝ) ^ k * ((d : ℝ) ^ k)⁻¹) ≤
         ∑ d ∈ n.divisors, (n : ℝ) ^ s * ((d : ℝ) ^ s)⁻¹ := by
       refine Finset.sum_le_sum fun d hd ↦ ?_
       have hd0 : (d : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_of_mem_divisors hd).ne'
@@ -138,7 +152,7 @@ theorem sigma_le_rpow_mul_tsum (k : ℕ) {s : ℝ} (hk : (k : ℝ) ≤ s) (hs : 
         exact_mod_cast Nat.div_pos (Nat.divisor_le hd) (Nat.pos_of_mem_divisors hd)
       calc
         _ = ((n / d : ℕ) : ℝ) ^ (k : ℝ) := by
-          rw [Nat.cast_pow, Real.rpow_natCast]
+          rw [← natCast_divisor_pow_eq k n d hd, Nat.cast_pow, Real.rpow_natCast]
         _ ≤ ((n / d : ℕ) : ℝ) ^ s := Real.rpow_le_rpow_of_exponent_le hq hk
         _ = (n : ℝ) ^ s * ((d : ℝ) ^ s)⁻¹ := by
           rw [Nat.cast_div (Nat.dvd_of_mem_divisors hd) hd0,
