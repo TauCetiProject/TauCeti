@@ -14,7 +14,6 @@ import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Matrix.Mul
 import TauCeti.Data.Matrix.DotProduct
-import TauCeti.Data.Matrix.Mul
 import TauCeti.InformationTheory.Coding.Krawtchouk.Kernel
 import TauCeti.InformationTheory.Hamming.Ball
 
@@ -53,9 +52,8 @@ positive at a word at distance `s` from a codeword and zero at a word at distanc
 
 * `TauCeti.sum_krawtchouk_eq_zero_of_isPerfect`: **Lloyd's theorem**, the Lloyd polynomial of a
   perfect code of radius `t` vanishes at every `j ≥ 1` with nonzero transform.
-* `TauCeti.le_card_krawtchouk_transform_ne_zero_of_isPerfect`: for `t ≤ n` and `q ≥ 2`, at least
-  `t` indices `1 ≤ j ≤ n` have nonzero transform.
-* `TauCeti.card_lloyd_zeros_of_isPerfect`: hence the Lloyd polynomial has at least `t` zeros
+* `TauCeti.card_lloyd_zeros_of_isPerfect`: for `t ≤ n` and `q ≥ 2`, at least `t` indices
+  `1 ≤ j ≤ n` have nonzero transform, and hence the Lloyd polynomial has at least `t` zeros
   among `1, …, n`.
 
 ## References
@@ -242,11 +240,11 @@ private theorem exists_sum_aeval_adjOne_apply_pos_and_eq_zero [DecidableEq ι] [
       omega
 
 open Matrix Polynomial in
-/-- **Many nonzero transforms for a perfect code.** For a perfect code of radius `t ≤ n` in
-`H(n, q)`, `q ≥ 2`, at least `t` indices `1 ≤ j ≤ n` have nonzero Krawtchouk transform
-`∑_i A_i K_j(i)` of the distance distribution. -/
-theorem le_card_krawtchouk_transform_ne_zero_of_isPerfect [Nontrivial α] {C : Finset (ι → α)}
-    {t : ℕ} (hC : IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C) (ht : t ≤ Fintype.card ι) :
+/-- For a perfect code of radius `t ≤ n` in `H(n, q)`, `q ≥ 2`, at least `t` indices
+`1 ≤ j ≤ n` have nonzero Krawtchouk transform `∑_i A_i K_j(i)` of the distance distribution. -/
+private theorem le_card_krawtchouk_transform_ne_zero_of_isPerfect [Nontrivial α]
+    {C : Finset (ι → α)} {t : ℕ} (hC : IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C)
+    (ht : t ≤ Fintype.card ι) :
     t ≤ #{j ∈ Icc 1 (Fintype.card ι) | ∑ i ∈ range (Fintype.card ι + 1),
         (C.distanceDistribution i : ℤ) * krawtchouk (Fintype.card α) (Fintype.card ι) j i ≠ 0} := by
   classical
