@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
+import Mathlib.CategoryTheory.MorphismProperty.Concrete
 import TauCeti.Algebra.Homology.ModuleCat.ShortExact
 
 /-!
@@ -31,17 +32,15 @@ cohomology of `M / ℓM` as a comodule over `H / ℓH`. This file does not prove
 
 ## Main results
 
-* `TauCeti.Comodule.Cohomology.cohomologyFunctor_map_hom_apply_of_smul`: the multiplication by a
-  scalar on a comodule acts on the cohomology as the multiplication by this scalar.
-* `TauCeti.Comodule.Cohomology.cohomologyFunctor_map_surjective_iff_smul_injective`,
-  `TauCeti.Comodule.Cohomology.smul_surjective_iff_cohomologyFunctor_map_eq_zero`: the action of `r`
-  on the cohomology of `M`, and the reduction map on the cohomology.
-* `TauCeti.Comodule.Cohomology.fixedMap_surjective_iff_smul_injective_cohomology_one`: the lifting
-  of invariants.
-* `TauCeti.Comodule.Cohomology.smul_surjective_cohomology`,
-  `TauCeti.Comodule.Cohomology.smul_injective_cohomology_succ`: the action of `r` on the cohomology.
-* `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_of_pow_smul_eq_zero`: vanishing of the
-  cohomology of `M`.
+The theorems are in the namespace `CategoryTheory.ShortComplex.ShortExact`.
+
+* `cohomologyFunctor_map_surjective_iff_smul_injective`,
+  `smul_surjective_iff_cohomologyFunctor_map_eq_zero`: the action of `r` on the cohomology of `M`,
+  and the reduction map on the cohomology.
+* `fixedMap_surjective_iff_smul_injective_cohomology_one`: the lifting of invariants.
+* `smul_surjective_cohomology`, `smul_injective_cohomology_succ`: the action of `r` on the
+  cohomology.
+* `isZero_cohomology_succ_of_pow_smul_eq_zero`: vanishing of the cohomology of `M`.
 
 ## References
 
@@ -55,27 +54,14 @@ public section
 open CategoryTheory CategoryTheory.Limits
 open scoped TensorProduct
 
-namespace TauCeti.Comodule.Cohomology
+namespace CategoryTheory.ShortComplex.ShortExact
+
+open TauCeti TauCeti.Comodule TauCeti.Comodule.Cohomology
 
 universe u v w
 
 variable {R : Type u} [CommRing R] {H : Type v} [Semiring H] [Bialgebra R H]
-  {M : ComoduleCat.{u, v, max v w} R H} {r : R}
-
-/-- If a comodule morphism is the multiplication by a scalar, then it acts on the Hochschild
-cohomology as the multiplication by this scalar. -/
-theorem cohomologyFunctor_map_hom_apply_of_smul {f : M ⟶ M} (hf : ∀ m : M, f m = r • m) (n : ℕ)
-    (c : cohomology R H M n) : ((cohomologyFunctor R H n).map f).hom c = r • c := by
-  have h : f = r • 𝟙 M := by
-    ext m
-    exact (hf m).trans (ComoduleCat.smul_apply (r := r) (f := 𝟙 M) (m := m)).symm
-  rw [h, Functor.map_smul, CategoryTheory.Functor.map_id, ModuleCat.hom_smul, ModuleCat.hom_id]
-  -- The value of the functor at `M` is `cohomology R H M n` (`cohomologyFunctor_obj`).
-  exact LinearMap.smul_apply r (LinearMap.id (M := (cohomologyFunctor R H n).obj M)) c
-
-section Reduction
-
-variable [Module.Flat R H] {N : ComoduleCat.{u, v, max v w} R H} {f : M ⟶ M} {g : M ⟶ N}
+  [Module.Flat R H] {M N : ComoduleCat.{u, v, max v w} R H} {r : R} {f : M ⟶ M} {g : M ⟶ N}
   {w : f ≫ g = 0} (hX : (ShortComplex.mk f g w).ShortExact) (hf : ∀ m : M, f m = r • m)
 
 include hX hf
@@ -83,7 +69,7 @@ include hX hf
 /-- A cohomology class of `M` is killed by `r` if and only if it comes from a class of the reduction
 of `M` modulo `r` under the connecting map. -/
 theorem smul_eq_zero_iff_mem_range_δ {n : ℕ} (c : cohomology R H M (n + 1)) :
-    r • c = 0 ↔ c ∈ Set.range (δ hX n (n + 1) rfl).hom := by
+    r • c = 0 ↔ c ∈ Set.range (Cohomology.δ hX n (n + 1) rfl).hom := by
   rw [← cohomologyFunctor_map_hom_apply_of_smul hf]
   exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
     (mapShortComplex₁_exact hX rfl) c
@@ -139,15 +125,7 @@ theorem fixedMap_surjective_iff_smul_injective_cohomology_one :
     Function.Surjective (Hom.fixedMap g) ↔
       Function.Injective fun c : cohomology R H M 1 ↦ r • c := by
   rw [← cohomologyFunctor_map_surjective_iff_smul_injective (n := 0) hX hf]
-  have hnat (b : cohomology R H M 0) :
-      (cohomologyZeroIso R H N).hom.hom (((cohomologyFunctor R H 0).map g).hom b) =
-        Hom.fixedMap g ((cohomologyZeroIso R H M).hom.hom b) :=
-    congr(ModuleCat.Hom.hom $(homologyMap_comp_cohomologyZeroIso_hom g) b)
-  have h : (cohomologyZeroIso R H N).toLinearEquiv ∘ ((cohomologyFunctor R H 0).map g).hom =
-      Hom.fixedMap g ∘ (cohomologyZeroIso R H M).toLinearEquiv := funext hnat
-  rw [← (cohomologyZeroIso R H M).toLinearEquiv.surjective.of_comp_iff, ← h]
-  exact (cohomologyZeroIso R H N).toLinearEquiv.toEquiv.comp_surjective _
+  exact (MorphismProperty.surjective (ModuleCat R)).arrow_iso_iff
+    (Arrow.isoOfNatIso (cohomologyFunctorZeroIso R H).symm (Arrow.mk g))
 
-end Reduction
-
-end TauCeti.Comodule.Cohomology
+end CategoryTheory.ShortComplex.ShortExact
