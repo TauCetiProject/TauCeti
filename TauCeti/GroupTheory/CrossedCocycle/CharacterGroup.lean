@@ -18,8 +18,9 @@ public import TauCeti.GroupTheory.PresentedGroup
 Let a group `Γ` act on a commutative group `M`, and let `D(M)` be the diagonalizable group with
 character group `M`, whose points in a commutative algebra `R` are the homomorphisms `M →* Rˣ`. The
 group `Γ` acts on these points by `(γ • χ)(m) = χ(γ⁻¹ • m)`. This file shows that the functor of
-crossed cocycles of `Γ` with values in `D(M)` is again diagonalizable, and it constructs the
-character group.
+crossed cocycles of `Γ` with values in `D(M)` is corepresented by the group algebra `k[X]` of an
+explicit commutative group `X`. So its scheme is the underlying scheme of `D(X)`. The statement is a
+natural bijection of sets: this file defines no group structure on the crossed cocycles.
 
 A crossed cocycle `c` is a family of values `c(γ)(m)` that is multiplicative in `m` and satisfies
 `c(γδ)(m) = c(γ)(m) * c(δ)(γ⁻¹ • m)`. These conditions are linear, so they present a commutative
@@ -181,9 +182,9 @@ variable {k R S : Type*} [CommSemiring k] [CommSemiring R] [Algebra k R] [CommSe
   [Algebra k S]
 
 variable (k R β) in
-/-- **The scheme of crossed cocycles with values in a diagonalizable group is diagonalizable.** The
-group algebra of the character group corepresents the crossed cocycles with values in the points
-`M →* Rˣ` of the diagonalizable group with character group `M`. -/
+/-- **The group algebra of the character group corepresents the crossed cocycles with values in a
+diagonalizable group.** The points of the diagonalizable group with character group `M` are the
+homomorphisms `M →* Rˣ`. The bijection is a bijection of sets. -/
 noncomputable def algHomEquiv :
     (MonoidAlgebra k (CharacterGroup β) →ₐ[k] R) ≃ CrossedCocycle (dualAction β Rˣ) :=
   DiagonalizableGroup.pointEquiv.trans (homEquiv Rˣ β)
