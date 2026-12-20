@@ -124,9 +124,11 @@ end ValuationSubring
 namespace Valuation
 
 /-- An invertible matrix over a valued field lies in the image of the general linear group of
-the valuation subring exactly when its entries are integral and its determinant has valuation one. -/
-theorem mem_range_map_valuationSubring_iff {K Γ n : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ]
-    [Fintype n] [DecidableEq n] (w : Valuation K Γ) (g : GL n K) :
+the valuation subring exactly when its entries are integral and its determinant has valuation one.
+-/
+theorem mem_range_map_valuationSubring_iff {K Γ n : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ] [Fintype n] [DecidableEq n]
+    (w : Valuation K Γ) (g : GL n K) :
     (g ∈ (GeneralLinearGroup.map (algebraMap w.valuationSubring K)).range) ↔
       (∀ i j, w (g i j) ≤ 1) ∧ w g.val.det = 1 := by
   let A := w.valuationSubring
