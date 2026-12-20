@@ -46,7 +46,7 @@ theorem IsReducedGroebnerBasis.map_fiberIdeal [Nontrivial B]
     {φ : A →+* B} (hφ : ψ.comp (algebraMap A p.asIdeal.ResidueField) = φ) :
     m.IsReducedGroebnerBasis (MvPolynomial.map ψ '' G) (I.map (MvPolynomial.map φ)) := by
   rw [← hφ, ← I.map_fiberIdeal]
-  exact h.map ψ.injective
+  exact h.map ψ
 
 /-- The reduced bases at a prime and after extending its residue field have exactly
 the same leading exponents. -/
@@ -57,7 +57,7 @@ theorem IsReducedGroebnerBasis.image_degree_eq_of_fiberIdeal [Nontrivial B]
     {H : Set (MvPolynomial σ B)} (h' : m.IsReducedGroebnerBasis H (I.map (MvPolynomial.map φ))) :
     m.degree '' H = m.degree '' G := by
   rw [← hφ, ← I.map_fiberIdeal] at h'
-  exact h.image_degree_eq_of_map ψ.injective h'
+  exact h.image_degree_eq_of_map ψ h'
 
 /-- Computing the normal form of a specialized polynomial commutes with extension
 from the fibre, independently of the two Gröbner bases used. -/
@@ -70,14 +70,12 @@ theorem IsGroebnerBasis.normalForm_map_fiberIdeal
     h'.normalForm hH (MvPolynomial.map φ f) =
       MvPolynomial.map ψ (h.normalForm (fun _ _ ↦ m.isUnit_leadingCoeff.2)
         (MvPolynomial.map (algebraMap A p.asIdeal.ResidueField) f)) := by
-  rcases subsingleton_or_nontrivial B with _ | _
-  · exact Subsingleton.elim _ _
   subst φ
   -- Rewrite the ideal in the basis proof and its dependent normal form together.
   revert h'
   rw [← MvPolynomial.map_map, ← I.map_fiberIdeal]
   intro h'
-  exact h.normalForm_map ψ.injective (fun _ _ ↦ m.isUnit_leadingCoeff.2) h' hH _
+  exact h.normalForm_map (fun _ _ ↦ m.isUnit_leadingCoeff.2) h' hH _
 
 end
 

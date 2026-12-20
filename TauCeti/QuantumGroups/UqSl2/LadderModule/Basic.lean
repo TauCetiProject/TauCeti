@@ -370,6 +370,17 @@ theorem f_pow_smul_vec (n : ℕ) (j : ℤ) :
 
 /-! ### Simplicity -/
 
+section DegreeZeroSimplicity
+
+variable (q ε)
+
+/-- Every signed degree-zero ladder is simple at every nonzero parameter. -/
+instance isSimpleModule_zero : IsSimpleModule (UqSl2 q) (LadderModule q 0 ε) := by
+  apply (isSimpleModule_iff (UqSl2 q) (LadderModule q 0 ε)).mpr
+  exact is_simple_module_of_finrank_eq_one (K := ℂ)
+    (by simp)
+end DegreeZeroSimplicity
+
 /-- A `UqSl2 q`-submodule of `L_m^ε` containing a nonzero complex multiple of `v_j` contains
 `v_j`. -/
 private theorem vec_mem_of_smul_mem {N : Submodule (UqSl2 q) (LadderModule q m ε)} {c : ℂ}
