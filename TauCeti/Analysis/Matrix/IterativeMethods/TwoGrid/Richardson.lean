@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.Analysis.Matrix.IterativeMethods.Galerkin
 public import TauCeti.Analysis.Matrix.IterativeMethods.Richardson
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Algebra.Ring.Commute
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Sqrt
@@ -25,9 +24,9 @@ In the Galerkin setting of a multigrid hierarchy, with Richardson's smoother `N 
 
 (`TauCeti.LevelHierarchy.energyOpNorm_twoGridMatrix_le_richardson`). With `Q = A⁻¹ − p A_c⁻¹ r`,
 which is positive semidefinite and at most `A⁻¹`, the conjugate `L M^TG L⁻¹` is
-`S^ν₂ L Q L S^ν₁ = X₂ᴴ X₁` with `X = Q^{1/2} L S^ν`, and `‖X‖² = ‖Q^{1/2} A S^{2ν} Q^{1/2}‖ ≤
-‖Q‖ ‖A S^{2ν}‖ ≤ C_A η₀(2ν)` by Richardson's smoothing bound; without post-smoothing the factor
-`L Q^{1/2}` has norm at most `1`, as `0 ≤ L Q L ≤ I`.
+`S^ν₂ L Q L S^ν₁ = X₂ᴴ X₁` with `X = Q^{1/2} L S^ν`, and `‖X‖² ≤ ‖Q‖ ‖A S^{2ν}‖ ≤ C_A η₀(2ν)` by
+`Matrix.l2_opNorm_sqrt_mul_sqrt_mul_sq_le` and Richardson's smoothing bound; without
+post-smoothing the factor `L Q^{1/2}` has norm at most `1`, as `0 ≤ L Q L ≤ I`.
 
 ## References
 
@@ -45,45 +44,6 @@ namespace TauCeti.LevelHierarchy
 open Matrix
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
-
-/-- For a Hermitian `S` commuting with `A^{1/2}`, such as Richardson's iteration matrix,
-`‖Q^{1/2} A^{1/2} S^ν‖² ≤ ‖Q‖ ‖A S^{2ν}‖`. The left side is `0` unless `A` and `Q` are positive
-semidefinite. -/
-private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le (A Q : Matrix n n 𝕜) {S : Matrix n n 𝕜}
-    (hSh : Sᴴ = S) (hLS : Commute (CFC.sqrt A) S) (ν : ℕ) :
-    ‖CFC.sqrt Q * CFC.sqrt A * S ^ ν‖ ^ 2 ≤ ‖Q‖ * ‖A * S ^ (2 * ν)‖ := by
-  by_cases hA : A.PosSemidef
-  swap
-  · rw [CFC.sqrt_of_not_nonneg (a := A) (mt nonneg_iff_posSemidef.1 hA),
-      mul_zero, zero_mul, norm_zero, zero_pow two_ne_zero]
-    positivity
-  by_cases hQ : Q.PosSemidef
-  swap
-  · rw [CFC.sqrt_of_not_nonneg (mt nonneg_iff_posSemidef.1 hQ), zero_mul,
-      zero_mul, norm_zero, zero_pow two_ne_zero]
-    positivity
-  set L := CFC.sqrt A
-  set R := CFC.sqrt Q
-  have hLL : L * L = A := CFC.sqrt_mul_sqrt_self A hA.nonneg
-  have hLh : Lᴴ = L := by
-    simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq
-  have hRh : Rᴴ = R := by
-    simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq
-  replace hLS : Commute L (S ^ ν) := hLS.pow_right ν
-  -- `X Xᴴ = R (A S^{2ν}) R` for `X = R L S^ν`.
-  have hXX : (R * L * S ^ ν) * (R * L * S ^ ν)ᴴ = R * (A * S ^ (2 * ν)) * R := by
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_pow, hSh, hLh, hRh, two_mul, pow_add,
-      ← hLL]
-    simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc (S ^ ν) (S ^ ν), (hLS.symm.mul_left hLS.symm).left_comm,
-      Matrix.mul_assoc (S ^ ν) (S ^ ν)]
-  have hR : ‖R‖ * ‖R‖ = ‖Q‖ := by
-    let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
-    rw [CFC.norm_sqrt Q hQ.nonneg]
-    exact Real.mul_self_sqrt (norm_nonneg Q)
-  rw [sq, ← l2_opNorm_mul_conjTranspose_self, hXX]
-  calc ‖R * (A * S ^ (2 * ν)) * R‖ ≤ ‖R‖ * ‖A * S ^ (2 * ν)‖ * ‖R‖ := norm_mul₃_le
-    _ = ‖Q‖ * ‖A * S ^ (2 * ν)‖ := by rw [mul_right_comm, hR]
 
 variable (H : LevelHierarchy 𝕜)
 
@@ -155,7 +115,8 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
   have hX' (ν : ℕ) : ‖CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν‖ ≤
       √(C_A * richardsonEta (2 * ν)) := by
     refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
-    refine (norm_sqrt_mul_sqrt_mul_pow_sq_le A Q hSh.eq hLS ν).trans ?_
+    refine (l2_opNorm_sqrt_mul_sqrt_mul_sq_le Q A _).trans ?_
+    rw [(hSh.pow ν).eq, ← pow_add, ← two_mul]
     have := (richardsonEta_pos (2 * ν)).le
     have hS := mul_le_mul_of_nonneg_left
       (hpd.posSemidef.norm_mul_one_sub_inv_norm_smul_pow_le (2 * ν)) (norm_nonneg Q)
