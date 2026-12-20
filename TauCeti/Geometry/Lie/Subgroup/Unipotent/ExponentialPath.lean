@@ -14,6 +14,11 @@ import TauCeti.Analysis.Polynomial.UnipotentFlow
 /-!
 # Unipotent elements of a real algebraic subgroup
 
+Each unipotent element of a real algebraic subgroup of the general linear group
+is the time-one value of a continuous unipotent one-parameter subgroup in its
+identity component. Thus it lies in a connected unipotent subgroup of that
+component.
+
 The exponential of the finite logarithm interpolates the nonnegative
 integer powers by a polynomial path. All equations of the subgroup
 therefore hold along this path.
@@ -39,8 +44,8 @@ namespace TauCeti
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {H : Subgroup (GeneralLinearGroup ι ℝ)} {g : GeneralLinearGroup ι ℝ}
 
-/-- The unipotent element lies in a one-parameter unipotent subgroup
-of the identity component. -/
+/-- A unipotent element `g` of a real algebraic subgroup `H` is the time-one value
+of a continuous unipotent one-parameter subgroup in the identity component of `H`. -/
 theorem exists_unipotent_path_of_algebraic
     (hH : IsAlgebraicSet (matrixCoordinates (MonoidHom.id _))
       (H : Set (GeneralLinearGroup ι ℝ))) (hg : g ∈ H) (hn : IsNilpotent (g.val - 1)) :

@@ -37,6 +37,14 @@ variable {G ι : Type*} [Fintype ι] [DecidableEq ι]
 
 namespace Polynomial
 
+/-- A multiplicative path from the real line to a group maps zero to one
+and negation to inversion. -/
+theorem map_zero_and_neg_of_map_add [Group G] {u : ℝ → G}
+    (hm : ∀ s t, u (s + t) = u s * u t) : u 0 = 1 ∧ ∀ t, u (-t) = (u t)⁻¹ := by
+  let ψ := MonoidHom.mk' (fun t : Multiplicative ℝ ↦ u t.toAdd) (fun a b ↦ hm a.toAdd b.toAdd)
+  refine ⟨map_zero_of_map_add_of_isUnit hm (Group.isUnit _), fun t ↦ ?_⟩
+  simpa [ψ] using map_inv ψ (Multiplicative.ofAdd t)
+
 section Representation
 
 variable [MulOne G] {ρ : G →* Matrix.GeneralLinearGroup ι ℝ} {u : ℝ → G}
@@ -79,9 +87,7 @@ theorem isPolynomialPath_matrixCoordinates_conj_of_unipotent_flow [Group G]
     (hn : ∀ s, IsNilpotent ((ρ (u s)).val - 1)) (g : G) :
     IsPolynomialPath (2 * (Fintype.card ι - 1))
       (fun t ↦ matrixCoordinates ρ (u t * g * (u t)⁻¹)) := by
-  have h0 : u 0 = 1 := mul_left_cancel (a := u 0) (by rw [← hm, add_zero, mul_one])
-  have hinv (t : ℝ) : (u t)⁻¹ = u (-t) :=
-    (eq_inv_of_mul_eq_one_left (by rw [← hm, neg_add_cancel, h0])).symm
+  have hinv (t : ℝ) := ((map_zero_and_neg_of_map_add hm).2 t).symm
   simp only [matrixCoordinates_def, hinv, map_mul, Units.val_mul]
   exact isPolynomialPath_uncurry_conj_of_unipotent_flow hc hm hn (ρ g).val
 

@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 /-!
 # One-parameter subgroups through unipotent units
 
-The logarithm of a unipotent unit is nilpotent. Exponentiating its real
-multiples gives a continuous one-parameter group of unipotent units.
+The exponential of the finite logarithm of a unipotent unit recovers that unit.
+Each real multiple of this logarithm exponentiates to a unipotent unit.
 -/
 
 public section
