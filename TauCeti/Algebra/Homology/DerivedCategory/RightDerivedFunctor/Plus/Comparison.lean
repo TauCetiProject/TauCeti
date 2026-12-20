@@ -20,9 +20,9 @@ The comparison is compatible with the maps from the image under `F` of a complex
 derived image, and with shifts. In particular, cohomology of the bounded below derived
 global sections agrees with cohomology of the total derived global sections.
 
-The comparison supports the integration of the bounded below hypercohomology model in
-HodgeConjecture PR 184 with the derived-category hypercohomology already defined in Tau Ceti.
-See the bounded below construction at
+The comparison applies to hypercohomology defined by bounded below derived global sections and
+to hypercohomology represented in the unbounded derived category. For the bounded below
+construction, see
 <https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Definitions/AlgebraicGeometry/Cohomology/Hypercohomology.lean>.
 -/
 
@@ -99,12 +99,12 @@ instance : (DerivedCategory.Plus.ι ⋙ F.rightDerivedFunctor).IsRightDerivedFun
   (HomotopyCategory.Plus.localizerMorphism_derives _).isRightDerivedFunctor_of_isIso _
     (fun K ↦ by
       dsimp [ιCompRightDerivedFunctorUnit]
-      let Y := (InjectiveObject.ι C).mapHomotopyCategoryPlus.obj K
-      obtain ⟨n, hn⟩ := (HomotopyCategory.plus_quotient_obj_iff Y.obj.as).1 Y.property
-      have : CochainComplex.IsStrictlyGE Y.obj.as n := hn
-      have : ∀ i : ℤ, Injective (Y.obj.as.X i) := fun i ↦ inferInstanceAs
-        (Injective (((InjectiveObject.ι C).mapHomotopyCategoryPlus.obj K).obj.as.X i))
-      have : CochainComplex.IsKInjective Y.obj.as := CochainComplex.isKInjective_of_injective _ n
+      obtain ⟨K, rfl⟩ := HomotopyCategory.Plus.quotient_obj_surjective K
+      let Y := (InjectiveObject.ι C).mapHomotopyCategoryPlus.obj
+        ((HomotopyCategory.Plus.quotient _).obj K)
+      have : CochainComplex.IsKInjective Y.obj.as := inferInstanceAs
+        (CochainComplex.IsKInjective
+          (((InjectiveObject.ι C).mapHomologicalComplex (.up ℤ)).obj K.obj))
       have : IsIso (F.rightDerivedFunctorUnith.app Y.obj) := inferInstance
       infer_instance)
 
