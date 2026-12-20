@@ -23,6 +23,10 @@ coefficients are combined, an algebra homomorphism.
 In particular the fixed vectors of the diagonal coaction form a subalgebra of `A ⊗[R] B`
 (`TauCeti.ComoduleAlgebra.coinvariants`): products and powers of invariant tensors are invariant.
 
+For comodules `V` and `W`, the diagonal coaction commutes with the scalar-extension multiplication
+`tmulBaseChange` from `(A ⊗ V) × (A ⊗ W)` to `A ⊗ (V ⊗ W)`. This gives the tensor comparison for
+the contracted product of `V ⊗ W`.
+
 ## Main declarations
 
 * `TauCeti.Comodule.tensorCombine_mul`: the map `(a ⊗ c) ⊗ (b ⊗ d) ↦ (a ⊗ b) ⊗ cd` is
@@ -30,6 +34,7 @@ In particular the fixed vectors of the diagonal coaction form a subalgebra of `A
 * `TauCeti.Comodule.isRightComoduleAlgebra_tensor`: the diagonal coaction on a tensor product of
   comodule algebras is unital and multiplicative.
 * `TauCeti.ComoduleAlgebra.tensor`: the tensor product of two comodule algebras.
+* `TauCeti.Comodule.coact_tmulBaseChange`: scalar-extension multiplication respects coactions.
 -/
 
 public section

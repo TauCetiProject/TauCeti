@@ -166,13 +166,15 @@ theorem contractedProductTensorEquiv_apply (hβ : Function.Bijective (galoisMap 
   rw [contractedProductTensorEquiv, LinearEquiv.ofBijective_apply]
 
 @[simp]
-theorem contractedProductTensorEquiv_symm_hom (hβ : Function.Bijective (galoisMap B hB))
+theorem contractedProductTensorEquiv_symm_apply_apply
+    (hβ : Function.Bijective (galoisMap B hB))
     (z : contractedProduct B V hB ⊗[B] contractedProduct B W hB) :
     (contractedProductTensorEquiv hβ).symm (contractedProductTensorHom V W hB z) = z := by
   rw [← contractedProductTensorEquiv_apply hβ, LinearEquiv.symm_apply_apply]
 
 @[simp]
-theorem contractedProductTensorHom_equiv_symm (hβ : Function.Bijective (galoisMap B hB))
+theorem contractedProductTensorEquiv_apply_symm_apply
+    (hβ : Function.Bijective (galoisMap B hB))
     (y : contractedProduct B (V ⊗[R] W) hB) :
     contractedProductTensorHom V W hB ((contractedProductTensorEquiv hβ).symm y) = y := by
   rw [← contractedProductTensorEquiv_apply hβ, LinearEquiv.apply_symm_apply]
