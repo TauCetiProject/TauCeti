@@ -6,24 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
-public import Mathlib.LinearAlgebra.Dual.Defs
 
 /-!
 # Pairing two direct sums along the diagonal
 
 A family of pairings defines a pairing of direct sums even with infinite support.
 Injectivity on each summand gives injectivity on the sum. Surjectivity needs a
-support condition since the dual of a direct sum is a product. It suffices that
-only finitely many of the target functionals can be nonzero.
+support condition since the dual of a direct sum is a product. Surjectivity on each
+summand suffices when only finitely many target modules are nontrivial.
 -/
 
 public section
 
 open Module
 
-open DirectSum
-
-namespace TauCeti.DirectSum
+namespace DirectSum
 
 noncomputable section
 
@@ -44,18 +41,18 @@ theorem pairing_lof [d : DecidableEq ι] (y : ⨁ i, N i) (i : ι) (x : M i) :
     pairing p y (lof R ι M i x) = p i (y i) x := by
   rw [Subsingleton.elim d (Classical.typeDecidableEq ι)]
   unfold pairing
-  rw [LinearMap.flip_apply, toModule_lof]
-  rfl
+  rw [LinearMap.flip_apply, toModule_lof, LinearMap.flip_apply, LinearMap.comp_apply,
+    ← apply_eq_component]
 
+/-- Injectivity on each summand suffices, even for an infinite index set. -/
 theorem pairing_injective (hp : ∀ i, Function.Injective (p i)) :
     Function.Injective (pairing p) := by
   classical
   intro y z h
-  apply ext_component R
+  apply DirectSum.ext
   intro i
   apply hp i
   ext x
-  change p i (y i) x = p i (z i) x
   simpa only [pairing_lof] using DFunLike.congr_fun h (lof R ι M i x)
 
 /-- A functional belongs to the image precisely when it is represented on each
@@ -85,6 +82,8 @@ theorem mem_range_pairing_iff [DecidableEq ι] (f : Dual R (⨁ i, M i)) :
     · have hzero : f ∘ₗ lof R ι M i = 0 := by simpa using hi
       simp only [z, DFinsupp.mk_of_notMem hi, map_zero, hzero]
 
+/-- Surjectivity on each summand gives surjectivity on the sum when the family of
+nontrivial modules on the functional side has finite support. -/
 theorem pairing_surjective (hp : ∀ i, Function.Surjective (p i))
     (hs : {i | Nontrivial (M i)}.Finite) : Function.Surjective (pairing p) := by
   classical
@@ -99,4 +98,4 @@ theorem pairing_surjective (hp : ∀ i, Function.Surjective (p i))
 
 end
 
-end TauCeti.DirectSum
+end DirectSum

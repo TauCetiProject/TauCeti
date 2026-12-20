@@ -44,15 +44,11 @@ theorem map_path (x : ι) (a : V x j) (b : V i x) :
 @[simp]
 theorem map_id (i j : ι) :
     map (fun u v => LinearMap.id (M := V u v) (R := R)) i j = LinearMap.id := by
-  apply path_ext
-  intros
-  simp
+  simp only [map, TensorProduct.map_id, DirectSum.lmap_id]
 
 theorem map_comp (g : ∀ i j, W i j →ₗ[R] U i j) (i j : ι) :
     map (fun u v => g u v ∘ₗ f u v) i j = map g i j ∘ₗ map f i j := by
-  apply path_ext
-  intros
-  simp
+  simp only [map, TensorProduct.map_comp, DirectSum.lmap_comp]
 
 /-- A map intertwining two multiplications takes relations to relations. -/
 theorem map_relations_le {P Q : Type*} [AddCommMonoid P] [Module R P]
@@ -75,18 +71,18 @@ theorem pairing_map_dualMap (z : Square R (reverseDual R W) j i) (t : Square R V
       (map (V := reverseDual R W) (W := reverseDual R V)
         (fun u v => (f v u).dualMap) j i z) t =
     pairing R W i j z (map f i j t) := by
-  have e : pairing R V i j ∘ₗ
-      map (V := reverseDual R W) (W := reverseDual R V) (fun u v => (f v u).dualMap) j i =
-      (map f i j).dualMap ∘ₗ pairing R W i j := by
+  have e : pairing R V i j
+      (map (V := reverseDual R W) (W := reverseDual R V)
+        (fun u v => (f v u).dualMap) j i z) =
+      pairing R W i j z ∘ₗ map f i j := by
     apply path_ext
     intro x a b
-    apply path_ext
-    intro y c d
-    by_cases h : x = y
-    · subst y
-      simp [LinearMap.dualMap_apply]
-    · simp [LinearMap.dualMap_apply, h]
-  exact DFunLike.congr_fun (DFunLike.congr_fun e z) t
+    rw [LinearMap.comp_apply, map_path, pairing_path, pairing_path, map, lmap_apply,
+      ← TensorProduct.map_comm]
+    simpa only [LinearMap.comp_apply, LinearMap.dualMap_apply, TensorProduct.map_tmul] using
+      congr($(LinearMap.dualDistrib_comp_map_dualMap (f x j) (f i x))
+        (TensorProduct.comm R _ _ (z x)) (a ⊗ₜ[R] b))
+  rw [e, LinearMap.comp_apply]
 
 /-- Evaluate each arrow in its bidual, preserving the original endpoints. -/
 def evalMap (R : Type*) [CommSemiring R] (V : ι → ι → Type*)
@@ -104,12 +100,13 @@ theorem evalMap_path (x : ι) (a : V x j) (b : V i x) :
 even for an infinite set of middle vertices. -/
 theorem evalMap_bijective [∀ x, IsReflexive R (V x j)] [∀ x, IsReflexive R (V i x)] :
     Function.Bijective (evalMap R V i j) := by
-  let e : Square R V i j ≃ₗ[R] Square R (reverseDual R (reverseDual R V)) i j :=
-    congrLinearEquiv (N := fun x => V x j ⊗[R] V i x)
-      (P := fun x => Dual R (Dual R (V x j)) ⊗[R] Dual R (Dual R (V i x)))
-      fun x => TensorProduct.congr (evalEquiv R _) (evalEquiv R _)
-  exact e.bijective
+  have hb (x : ι) := TensorProduct.map_bijective (bijective_dual_eval R (V x j))
+    (bijective_dual_eval R (V i x))
+  unfold evalMap map
+  exact ⟨(lmap_injective _).2 fun x => (hb x).1, (lmap_surjective _).2 fun x => (hb x).2⟩
 
+/-- Evaluating both arrows pulls the reversed pairing back to the transpose
+of the original pairing, without reflexivity assumptions. -/
 theorem pairing_evalMap (t : Square R V i j) (z : Square R (reverseDual R V) j i) :
     pairing R (reverseDual R V) j i (evalMap R V i j t) z = pairing R V i j z t := by
   have e : pairing R (reverseDual R V) j i ∘ₗ evalMap R V i j = (pairing R V i j).flip := by

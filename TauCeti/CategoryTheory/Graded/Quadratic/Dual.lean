@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.CategoryTheory.Graded.Quadratic.Square
 public import TauCeti.LinearAlgebra.DirectSum.Pairing
+public import TauCeti.LinearAlgebra.TensorProduct.Dual
 
 /-!
 # Ordered pairing on composable tensor squares
@@ -16,9 +16,10 @@ Reversing the arrows reverses the order of the tensor factors. The functional
 on the last arrow of the original path is the second factor of the dual path.
 Only paths through the same vertex pair nontrivially.
 
-Only the last arrow spaces need be finite projective. Surjectivity onto the
-full dual needs finite support only for the middle
-vertices between the given endpoints. Its injectivity needs no support bound.
+Freeness of the duals of the first arrows suffices for injectivity, even for arbitrary
+vector spaces. For bijectivity of each block, only the last arrows need be finite projective.
+With finite projective last arrows, finite middle support suffices for surjectivity
+onto the full dual. Injectivity needs no support bound.
 -/
 
 public section
@@ -48,8 +49,8 @@ theorem pairing_path (z : Square R (reverseDual R V) j i) (x : ι)
     pairing R V i j z (path R x a b) =
       dualDistrib R (V x j) (V i x) (TensorProduct.comm R _ _ (z x)) (a ⊗ₜ[R] b) := by
   classical
-  rw [pairing, path_eq_lof, DirectSum.pairing_lof]
-  rfl
+  rw [pairing, path_eq_lof, DirectSum.pairing_lof, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap]
 
 @[simp]
 theorem pairing_path_path (x : ι) (f : Dual R (V i x)) (g : Dual R (V x j))
@@ -67,23 +68,26 @@ theorem pairing_path_path_of_ne {x y : ι} (h : x ≠ y)
     LinearMap.zero_apply]
 
 variable {R}
-  [∀ x, Module.Finite R (V x j)]
-  [∀ x, Projective R (V x j)]
+
+/-- The pairing is injective when the duals of the first arrow spaces are free,
+in particular over a field without dimension or support assumptions. -/
+theorem pairing_injective [∀ x, Module.Free R (Dual R (V i x))] :
+    Function.Injective (pairing R V i j) :=
+  DirectSum.pairing_injective _ fun _ =>
+    dualDistrib_injective.comp (TensorProduct.comm R _ _).injective
+
+variable [∀ x, Module.Finite R (V x j)] [∀ x, Projective R (V x j)]
 
 private theorem block_bijective (x : ι) :
     Function.Bijective (dualDistrib R (V x j) (V i x) ∘ₗ
-      (TensorProduct.comm R (Dual R (V i x)) (Dual R (V x j))).toLinearMap) := by
-  let e := dualTensorHomEquiv R (V x j) (Dual R (V i x)) ≪≫ₗ
-    TensorProduct.lift.equiv (.id R) (V x j) (V i x) R
-  have he : dualDistrib R (V x j) (V i x) = e.toLinearMap := by
-    ext f g a b
-    simp [e, dualDistrib_apply, dualTensorHomEquiv_tmul]
-  rw [he]
-  exact e.bijective.comp (TensorProduct.comm R _ _).bijective
+      (TensorProduct.comm R (Dual R (V i x)) (Dual R (V x j))).toLinearMap) :=
+  dualDistrib_bijective_of_finite_projective_left.comp (TensorProduct.comm R _ _).bijective
 
-theorem pairing_injective : Function.Injective (pairing R V i j) :=
+/-- Finite projectivity of the last arrows suffices for injectivity without a support bound. -/
+theorem pairing_injective_of_finite_projective : Function.Injective (pairing R V i j) :=
   DirectSum.pairing_injective _ fun x => (block_bijective x).1
 
+/-- With finite projective last arrows, finite middle support makes the pairing surjective. -/
 theorem pairing_surjective (h : {x | Nontrivial (V x j ⊗[R] V i x)}.Finite) :
     Function.Surjective (pairing R V i j) :=
   DirectSum.pairing_surjective _ (fun x => (block_bijective x).2) h
@@ -91,7 +95,7 @@ theorem pairing_surjective (h : {x | Nontrivial (V x j ⊗[R] V i x)}.Finite) :
 /-- The order-reversing comparison for a locally finite square. -/
 def pairingEquiv (h : {x | Nontrivial (V x j ⊗[R] V i x)}.Finite) :
     Square R (reverseDual R V) j i ≃ₗ[R] Dual R (Square R V i j) :=
-  LinearEquiv.ofBijective _ ⟨pairing_injective, pairing_surjective h⟩
+  LinearEquiv.ofBijective _ ⟨pairing_injective_of_finite_projective, pairing_surjective h⟩
 
 @[simp]
 theorem pairingEquiv_apply (h : {x | Nontrivial (V x j ⊗[R] V i x)}.Finite)

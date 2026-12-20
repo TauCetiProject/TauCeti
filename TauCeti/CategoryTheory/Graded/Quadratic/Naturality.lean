@@ -31,10 +31,10 @@ variable {R : Type*} [CommRing R] {ι : Type*}
 
 /-- The map of dual degree-two quotients induced by pulling back both arrows. -/
 def dualQuotientMap :
-    (Square R (reverseDual R W) j i ⧸ orthogonal N) →ₗ[R]
-      (Square R (reverseDual R V) j i ⧸ orthogonal L) :=
-  (orthogonal N).mapQ (orthogonal L) _
-    (Submodule.map_le_iff_le_comap.mp (map_dualMap_orthogonal_le L f N hf))
+    (Square R (reverseDual R W) j i ⧸ N.quadraticOrthogonal) →ₗ[R]
+      (Square R (reverseDual R V) j i ⧸ L.quadraticOrthogonal) :=
+  N.quadraticOrthogonal.mapQ L.quadraticOrthogonal _
+    (Submodule.map_le_iff_le_comap.mp (Submodule.map_dualMap_quadraticOrthogonal_le L f N hf))
 
 @[simp]
 theorem dualQuotientMap_mk (z : Square R (reverseDual R W) j i) :
@@ -45,13 +45,14 @@ theorem dualQuotientMap_mk (z : Square R (reverseDual R W) j i) :
 
 /-- Under the restriction comparisons, the induced map is the dual of the
 restriction to relations. -/
-theorem quotientEquivOfSurjective_dualQuotientMap
-    (hL : Function.Surjective (restrictDual L)) (hN : Function.Surjective (restrictDual N))
-    (z : Square R (reverseDual R W) j i ⧸ orthogonal N) :
-    quotientEquivOfSurjective L hL (dualQuotientMap f hf z) =
+theorem quadraticQuotientEquivOfSurjective_dualQuotientMap
+    (hL : Function.Surjective L.quadraticRestrictDual)
+    (hN : Function.Surjective N.quadraticRestrictDual)
+    (z : Square R (reverseDual R W) j i ⧸ N.quadraticOrthogonal) :
+    L.quadraticQuotientEquivOfSurjective hL (dualQuotientMap f hf z) =
       ((map f i j).restrict (p := L) (q := N)
         (fun _ hx => hf (Submodule.mem_map_of_mem hx))).dualMap
-          (quotientEquivOfSurjective N hN z) := by
+          (N.quadraticQuotientEquivOfSurjective hN z) := by
   obtain ⟨t, rfl⟩ := Submodule.Quotient.mk_surjective _ z
   ext r
   simp [pairing_map_dualMap, LinearMap.dualMap_apply]
@@ -60,12 +61,7 @@ theorem quotientEquivOfSurjective_dualQuotientMap
 theorem dualQuotientMap_id (h : L.map (map (fun x y => LinearMap.id (M := V x y)
     (R := R)) i j) ≤ L) :
     dualQuotientMap (fun x y => LinearMap.id (M := V x y) (R := R)) h = LinearMap.id := by
-  apply LinearMap.ext
-  intro z
-  obtain ⟨t, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  rw [dualQuotientMap_mk, LinearMap.id_apply]
-  exact congrArg Submodule.Quotient.mk
-    (DFunLike.congr_fun (map_id (V := reverseDual R V) (R := R) j i) t)
+  simp only [dualQuotientMap, LinearMap.dualMap_id, map_id, Submodule.mapQ_id]
 
 theorem dualQuotientMap_comp {U : ι → ι → Type*}
     [∀ x y, AddCommGroup (U x y)] [∀ x y, Module R (U x y)]
@@ -76,13 +72,8 @@ theorem dualQuotientMap_comp {U : ι → ι → Type*}
           rw [map_comp, Submodule.map_comp]
           exact (Submodule.map_mono hf).trans hg) =
       dualQuotientMap f hf ∘ₗ dualQuotientMap g hg := by
-  apply LinearMap.ext
-  intro z
-  obtain ⟨t, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  rw [LinearMap.comp_apply, dualQuotientMap_mk, dualQuotientMap_mk, dualQuotientMap_mk]
-  exact congrArg Submodule.Quotient.mk (DFunLike.congr_fun
-    (map_comp (V := reverseDual R U) (W := reverseDual R W) (U := reverseDual R V)
-      (fun x y => (g y x).dualMap) (fun x y => (f y x).dualMap) j i) t)
+  simp only [dualQuotientMap, ← LinearMap.dualMap_comp_dualMap, map_comp]
+  rw [← Submodule.mapQ_comp]
 
 end
 

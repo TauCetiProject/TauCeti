@@ -11,7 +11,8 @@ public import TauCeti.CategoryTheory.Graded.Quadratic.Orthogonal
 # Transposed multiplication and the dual relations
 
 Given degree-two multiplication, transpose it into the reversed square using
-the ordered pairing. Its image over a field consists precisely of the dual relations.
+the ordered pairing. Its image consists precisely of the dual relations
+when the multiplication cokernel is projective, in particular over a field.
 The kernel detects the part of degree two missed by products of arrows. In particular
 one can read off generation in degree two without assuming quadraticity.
 -/
@@ -41,13 +42,9 @@ def transpose : Dual R P →ₗ[R] Square R (reverseDual R V) j i :=
 theorem pairing_transpose (φ : Dual R P) :
     pairing R V i j (transpose m h φ) = φ ∘ₗ lift m := by
   rw [← pairingEquiv_apply h, transpose, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply]
-  rfl
+    LinearEquiv.apply_symm_apply, LinearMap.dualMap_apply']
 
-theorem pairing_transpose_path (φ : Dual R P) (x : ι) (a : V x j) (b : V i x) :
-    pairing R V i j (transpose m h φ) (path R x a b) = φ (m x a b) := by
-  simp
-
+/-- Evaluation on composable arrow pairs characterizes the transpose. -/
 theorem transpose_eq_iff (φ : Dual R P) (z : Square R (reverseDual R V) j i) :
     transpose m h φ = z ↔
       ∀ x (a : V x j) (b : V i x), φ (m x a b) = pairing R V i j z (path R x a b) := by
@@ -55,40 +52,44 @@ theorem transpose_eq_iff (φ : Dual R P) (z : Square R (reverseDual R V) j i) :
   · rintro rfl x a b
     simp
   · intro e
-    apply pairing_injective
+    apply pairing_injective_of_finite_projective
     apply path_ext
     intro x a b
     simp [e]
 
+/-- The transpose kills precisely the functionals vanishing on all products.
+This kernel formula already holds over a commutative semiring. -/
 theorem ker_transpose :
     LinearMap.ker (transpose m h) = (LinearMap.range (lift m)).dualAnnihilator := by
-  rw [← LinearMap.ker_dualMap_eq_dualAnnihilator_range]
-  ext φ
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, transpose, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, EmbeddingLike.map_eq_zero_iff]
+  rw [transpose, LinearEquiv.ker_comp, LinearMap.ker_dualMap_eq_dualAnnihilator_range]
 
+/-- Every transposed functional is a dual relation, even over a semiring.
+This inclusion requires no splitting of the multiplication image. -/
 theorem range_transpose_le_orthogonal :
-    LinearMap.range (transpose m h) ≤ orthogonal (relations m) := by
-  rintro _ ⟨φ, rfl⟩
-  apply (mem_orthogonal_iff _ _).2
-  intro t ht
-  rw [pairing_transpose, LinearMap.comp_apply, (mem_relations_iff m _).1 ht, map_zero]
+    LinearMap.range (transpose m h) ≤ (relations m).quadraticOrthogonal := by
+  rw [transpose, LinearMap.range_comp, Submodule.map_equiv_eq_comap_symm,
+    LinearEquiv.symm_symm, Submodule.quadraticOrthogonal_eq_comap_dualAnnihilator,
+    relations_eq_ker]
+  have he : (pairingEquiv h).toLinearMap = pairing R V i j := LinearMap.ext (pairingEquiv_apply h)
+  rw [he]
+  apply Submodule.comap_mono
+  exact LinearMap.range_dualMap_le_dualAnnihilator_ker (lift m)
 
 end Semiring
 
-section Field
+section Ring
 
-variable {k : Type*} [Field k] {ι : Type*}
-  {V : ι → ι → Type*} [∀ i j, AddCommGroup (V i j)] [∀ i j, Module k (V i j)]
-  {i j : ι} {P : Type*} [AddCommGroup P] [Module k P]
-  (m : ∀ x, V x j →ₗ[k] V i x →ₗ[k] P)
+variable {R : Type*} [CommRing R] {ι : Type*}
+  {V : ι → ι → Type*} [∀ i j, AddCommGroup (V i j)] [∀ i j, Module R (V i j)]
+  {i j : ι} {P : Type*} [AddCommGroup P] [Module R P]
+  (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) [Projective R (P ⧸ LinearMap.range (lift m))]
 
-/-- A dual relation is represented on all composable pairs by one functional
+/-- With projective cokernel, a dual relation is represented on composable pairs by a functional
 on the degree-two target, even without finite support or finite dimensions. -/
-theorem mem_orthogonal_relations_iff (z : Square k (reverseDual k V) j i) :
-    z ∈ orthogonal (relations m) ↔
-      ∃ φ : Dual k P, ∀ x (a : V x j) (b : V i x),
-        φ (m x a b) = pairing k V i j z (path k x a b) := by
+theorem mem_orthogonal_relations_iff (z : Square R (reverseDual R V) j i) :
+    z ∈ (relations m).quadraticOrthogonal ↔
+      ∃ φ : Dual R P, ∀ x (a : V x j) (b : V i x),
+        φ (m x a b) = pairing R V i j z (path R x a b) := by
   rw [orthogonal_relations, Submodule.mem_comap, LinearMap.mem_range]
   refine exists_congr fun φ => ⟨fun e x a b => ?_, fun e => ?_⟩
   · rw [← e, LinearMap.dualMap_apply, lift_path]
@@ -96,20 +97,24 @@ theorem mem_orthogonal_relations_iff (z : Square k (reverseDual k V) j i) :
     intro x a b
     rw [LinearMap.dualMap_apply, lift_path, e]
 
-variable [∀ x, FiniteDimensional k (V x j)]
-  (h : {x | Nontrivial (V x j ⊗[k] V i x)}.Finite)
+variable [∀ x, Module.Finite R (V x j)] [∀ x, Projective R (V x j)]
+  (h : {x | Nontrivial (V x j ⊗[R] V i x)}.Finite)
 
+/-- With finite projective last arrows and finite middle support, a projective
+multiplication cokernel ensures every dual relation is a transpose. -/
 theorem range_transpose :
-    LinearMap.range (transpose m h) = orthogonal (relations m) := by
+    LinearMap.range (transpose m h) = (relations m).quadraticOrthogonal := by
   ext z
   simp only [LinearMap.mem_range, transpose_eq_iff, mem_orthogonal_relations_iff]
 
+/-- For projective multiplication cokernel, injectivity of the transpose detects
+generation in degree two because the cokernel dual separates points. -/
 theorem transpose_injective_iff :
     Function.Injective (transpose m h) ↔ Function.Surjective (lift m) := by
   rw [← LinearMap.ker_eq_bot, ker_transpose, Submodule.dualAnnihilator_eq_bot_iff,
     LinearMap.range_eq_top]
 
-end Field
+end Ring
 
 end
 

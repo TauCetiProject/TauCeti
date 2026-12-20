@@ -46,6 +46,38 @@ theorem path_eq_lof [d : DecidableEq ι] (x : ι) (a : V x j) (b : V i x) :
   rw [Subsingleton.elim d (Classical.typeDecidableEq ι)]
   rfl
 
+@[simp]
+theorem path_zero_left (x : ι) (b : V i x) :
+    path R x (0 : V x j) b = 0 := by
+  classical
+  simp only [path_eq_lof, zero_tmul, map_zero]
+
+@[simp]
+theorem path_zero_right (x : ι) (a : V x j) :
+    path R x a (0 : V i x) = 0 := by
+  classical
+  simp only [path_eq_lof, tmul_zero, map_zero]
+
+theorem path_add_left (x : ι) (a a' : V x j) (b : V i x) :
+    path R x (a + a') b = path R x a b + path R x a' b := by
+  classical
+  simp only [path_eq_lof, add_tmul, map_add]
+
+theorem path_add_right (x : ι) (a : V x j) (b b' : V i x) :
+    path R x a (b + b') = path R x a b + path R x a b' := by
+  classical
+  simp only [path_eq_lof, tmul_add, map_add]
+
+theorem path_smul_left (x : ι) (r : R) (a : V x j) (b : V i x) :
+    path R x (r • a) b = r • path R x a b := by
+  classical
+  simp only [path_eq_lof, ← smul_tmul', map_smul]
+
+theorem path_smul_right (x : ι) (r : R) (a : V x j) (b : V i x) :
+    path R x a (r • b) = r • path R x a b := by
+  classical
+  simp only [path_eq_lof, tmul_smul, map_smul]
+
 variable {R} {P : Type*} [AddCommMonoid P] [Module R P]
 
 theorem path_ext {f g : Square R V i j →ₗ[R] P}
@@ -69,30 +101,8 @@ support condition on the family. -/
 def liftEquiv :
     (∀ x, V x j →ₗ[R] V i x →ₗ[R] P) ≃ₗ[R] (Square R V i j →ₗ[R] P) := by
   classical
-  refine
-    { toFun := lift
-      invFun := fun f x => TensorProduct.curry (f ∘ₗ lof R ι (fun x => V x j ⊗[R] V i x) x)
-      left_inv := ?_
-      right_inv := ?_
-      map_add' := ?_
-      map_smul' := ?_ }
-  · intro f g
-    apply path_ext
-    intros
-    simp
-  · intro c f
-    apply path_ext
-    intros
-    simp
-  · intro m
-    funext x
-    ext a b
-    exact lift_path m x a b
-  · intro f
-    apply path_ext
-    intro x a b
-    rw [lift_path]
-    rfl
+  exact LinearEquiv.piCongrRight (fun x =>
+    TensorProduct.lift.equiv (.id R) (V x j) (V i x) P) ≪≫ₗ DFinsupp.lsum R
 
 @[simp]
 theorem liftEquiv_apply (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) :
@@ -111,10 +121,10 @@ def relations (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) : Submodule R (Squa
 theorem relations_eq_ker (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) :
     relations m = LinearMap.ker (lift m) := (rfl)
 
+@[simp]
 theorem mem_relations_iff (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) (t : Square R V i j) :
     t ∈ relations m ↔ lift m t = 0 := LinearMap.mem_ker
 
-@[simp]
 theorem path_mem_relations_iff (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P)
     (x : ι) (a : V x j) (b : V i x) :
     path R x a b ∈ relations m ↔ m x a b = 0 := by
