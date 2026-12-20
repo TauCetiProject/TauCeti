@@ -49,6 +49,8 @@ spans `V` over a field `K` with `B e e ≠ 0`, the dual of the line `R e` is the
 
 * `LinearMap.dualSubmodule_anti`, `LinearMap.dualSubmodule_sup`: dualizing reverses inclusions
   and takes sums to intersections.
+* `LinearMap.le_dualSubmodule_iff`: `N` lies in its dual exactly when `B` is `R`-valued on
+  pairs of vectors of `N`.
 * `LinearMap.smul_dualSubmodule_le_of_smul_le`: conjugate scales reverse direction under duality.
 * `LinearMap.dualSubmodule_map`: the dual of an image under a map with an adjoint is the preimage
   of the dual under the adjoint.
@@ -119,6 +121,13 @@ theorem mem_dualSubmodule {N : Submodule R V} {x : V} :
 /-- Dualizing reverses inclusions. -/
 theorem dualSubmodule_anti : Antitone (B.dualSubmodule hσ) :=
   fun _ _ h _ hx y hy ↦ hx y (h hy)
+
+variable {B hσ} in
+/-- A submodule lies in its own dual exactly when `B` takes values in `R` on pairs of its
+vectors. -/
+theorem le_dualSubmodule_iff {N : Submodule R V} :
+    N ≤ B.dualSubmodule hσ N ↔ ∀ x ∈ N, ∀ y ∈ N, B x y ∈ (1 : Submodule R K) :=
+  Iff.rfl
 
 /-- Every vector lies in the dual of the zero submodule. -/
 @[simp]
