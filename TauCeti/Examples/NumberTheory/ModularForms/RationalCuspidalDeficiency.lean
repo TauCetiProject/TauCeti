@@ -97,23 +97,6 @@ theorem periodic_sqrtTwo_discriminant :
   intro z
   simpa [Function.comp_apply] using congrArg (fun w ↦ (Real.sqrt 2 : ℂ) * w) (hper z)
 
-/-- At every positive period `h` the coefficient of `q ^ h` in the expansion of `√2 · Δ` is the
-period-one coefficient of `q`, namely `√2`. -/
-theorem qExpansion_coeff_sqrtTwo_discriminant {h : ℕ} (hh : 0 < h) :
-    (qExpansion (h : ℝ) ((Real.sqrt 2 : ℂ) • (ModularForm.discriminant : ℍ → ℂ))).coeff h =
-      (Real.sqrt 2 : ℂ) := by
-  have hDelta : AnalyticAt ℂ (cuspFunction 1 (ModularForm.discriminant : ℍ → ℂ)) 0 := by
-    simpa only [CuspForm.coe_discriminant] using
-      ModularFormClass.analyticAt_cuspFunction_zero
-        CuspForm.discriminant one_pos one_mem_strictPeriods_SL
-  have hcast : ((h : ℝ)) = ((h : ℕ) * (1 : ℝ)) := by ring
-  rw [hcast, qExpansion_nat_mul one_ne_zero hh periodic_sqrtTwo_discriminant
-      analyticAt_cuspFunction_zero_sqrtTwo_discriminant]
-  rw [qExpansion_smul hDelta]
-  simpa [ModularForm.discriminant_qExpansion_coeff_one] using
-    PowerSeries.coeff_expand_mul (p := h) (hp := hh.ne')
-      (φ := (Real.sqrt 2 : ℂ) • qExpansion 1 (ModularForm.discriminant : ℍ → ℂ)) 1
-
 /-- The coefficient of `q ^ h` in the period-`h` expansion of `√2 · Δ` is `√2`, so at no period
 is this native expansion defined over `ℚ`, even though it is defined over a field containing
 `√2`. -/
@@ -123,9 +106,24 @@ theorem not_exists_hasCuspidalExpansionOver_rat_sqrtTwo_discriminant (h : ℕ) :
   rintro ⟨a, ha⟩
   refine not_exists_hasCuspidalExpansionOver_of_coeff_notMem_range (Rat.castHom ℂ) _ h 0 h ?_
     ⟨a, ha⟩
+  have hDelta : AnalyticAt ℂ (cuspFunction 1 (ModularForm.discriminant : ℍ → ℂ)) 0 := by
+    simpa only [CuspForm.coe_discriminant] using
+      ModularFormClass.analyticAt_cuspFunction_zero
+        CuspForm.discriminant one_pos one_mem_strictPeriods_SL
+  have hcast : ((h : ℝ)) = ((h : ℕ) * (1 : ℝ)) := by ring
+  -- the period-`h` expansion is the period-one expansion read in `q ^ h`, so its coefficient at
+  -- index `h` is the period-one coefficient at index `1`, namely `√2`
   rw [vectorComponent_fin_one_const
-    (fun tau ↦ (Real.sqrt 2 : ℂ) • ModularForm.discriminant tau) 0, ← Pi.smul_def,
-    qExpansion_coeff_sqrtTwo_discriminant ha.period_pos]
+    (fun tau ↦ (Real.sqrt 2 : ℂ) • ModularForm.discriminant tau) 0, ← Pi.smul_def, hcast,
+    qExpansion_nat_mul one_ne_zero ha.period_pos periodic_sqrtTwo_discriminant
+      analyticAt_cuspFunction_zero_sqrtTwo_discriminant, qExpansion_smul hDelta]
+  have hcoeff : (PowerSeries.expand h ha.period_pos.ne'
+        ((Real.sqrt 2 : ℂ) • qExpansion 1 (ModularForm.discriminant : ℍ → ℂ))).coeff h =
+      (Real.sqrt 2 : ℂ) := by
+    simpa [ModularForm.discriminant_qExpansion_coeff_one] using
+      PowerSeries.coeff_expand_mul (p := h) (hp := ha.period_pos.ne')
+        (φ := (Real.sqrt 2 : ℂ) • qExpansion 1 (ModularForm.discriminant : ℍ → ℂ)) 1
+  rw [hcoeff]
   rintro ⟨q, hq⟩
   apply irrational_sqrt_two
   exact ⟨q, by simpa using congrArg Complex.re hq⟩
