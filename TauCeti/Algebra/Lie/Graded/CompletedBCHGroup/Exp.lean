@@ -103,7 +103,7 @@ theorem completedBCHExp_add_of_lie_eq_zero {x y : d.completedLie ℒ} (h : ⁅x,
     exact BCHGroup.exp_add_of_lie_eq_zero (by rw [← LieHom.map_lie, h, map_zero])
 
 /-- Integer multiples of a completed Lie element exponentiate to integer powers. -/
-theorem completedBCHExp_zsmul (x : d.completedLie ℒ) (n : ℤ) :
+@[simp] theorem completedBCHExp_zsmul (x : d.completedLie ℒ) (n : ℤ) :
     d.completedBCHExp ℒ (n • x) = d.completedBCHExp ℒ x ^ n :=
   CompletedGroup.ext fun k => by
     rw [map_zpow, projection_completedBCHExp, projection_completedBCHExp, map_zsmul]
