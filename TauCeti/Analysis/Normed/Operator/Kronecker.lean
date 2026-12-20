@@ -65,25 +65,6 @@ noncomputable def kroneckerL : ((Fin m → 𝕜) →L[𝕜] (Fin m' → 𝕜)) �
     (g : (Fin n → 𝕜) →L[𝕜] (Fin n' → 𝕜)) : kroneckerL 𝕜 m n m' n' f g = f.kronecker g :=
   (rfl)
 
-section
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-
-/-- The Kronecker product as a homomorphism on pairs of endomorphisms. -/
-noncomputable def kroneckerHom {r s : ℕ} :
-    ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) × ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜) →*
-      ((Fin (r * s) → 𝕜) →L[𝕜] Fin (r * s) → 𝕜) where
-  toFun u := u.1.kronecker u.2
-  map_one' := by simp [one_def, id_kronecker_id]
-  map_mul' u v := by
-    simp [mul_def, kronecker_comp_kronecker]
-
-@[simp] theorem kroneckerHom_apply {r s : ℕ}
-    (u : ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) × ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)) :
-    kroneckerHom u = u.1.kronecker u.2 := by rfl
-
-end
-
 end ContinuousLinearMap
 
 section Continuity

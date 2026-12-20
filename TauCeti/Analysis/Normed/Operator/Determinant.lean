@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-public import Mathlib.Analysis.Normed.Operator.Mul
-public import Mathlib.LinearAlgebra.Determinant
 
 /-!
 # Determinant coordinates and continuity along scalar shifts

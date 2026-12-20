@@ -29,7 +29,9 @@ conjugated by `TauCeti.piTensorEquiv` (`ContinuousLinearMap.toLinearMap_kronecke
 pointwise `ContinuousLinearMap.piTensorEquiv_symm_kronecker_apply`).
 
 The product is functorial (`ContinuousLinearMap.kronecker_comp_kronecker`,
-`ContinuousLinearMap.id_kronecker_id`) and additive and homogeneous in each factor. These are
+`ContinuousLinearMap.id_kronecker_id`), hence gives the multiplicative map
+`ContinuousLinearMap.kroneckerHom` on pairs of endomorphisms. It is also additive and homogeneous
+in each factor. These are
 the transition maps and morphisms of tensor products of vector bundles presented by finite
 coordinate charts. The norm bound and continuity in the two factors are in
 `TauCeti.Analysis.Normed.Operator.Kronecker`.
@@ -165,6 +167,19 @@ theorem kronecker_comp_kronecker (f : (Fin m' → R) →L[R] (Fin m'' → R))
   simp only [Matrix.reindex_apply, Matrix.submatrix_mul_equiv]
   -- What remains is the mixed-product law for matrices.
   rw [Matrix.mul_kronecker_mul]
+
+/-- The Kronecker product as a homomorphism on pairs of endomorphisms. -/
+def kroneckerHom {r s : ℕ} :
+    ((Fin r → R) →L[R] Fin r → R) × ((Fin s → R) →L[R] Fin s → R) →*
+      ((Fin (r * s) → R) →L[R] Fin (r * s) → R) where
+  toFun u := u.1.kronecker u.2
+  map_one' := by simp [one_def, id_kronecker_id]
+  map_mul' u v := by
+    simp [mul_def, kronecker_comp_kronecker]
+
+@[simp] theorem kroneckerHom_apply {r s : ℕ}
+    (u : ((Fin r → R) →L[R] Fin r → R) × ((Fin s → R) →L[R] Fin s → R)) :
+    kroneckerHom u = u.1.kronecker u.2 := (rfl)
 
 @[simp] theorem zero_kronecker (g : (Fin n → R) →L[R] (Fin n' → R)) :
     (0 : (Fin m → R) →L[R] (Fin m' → R)).kronecker g = 0 := by

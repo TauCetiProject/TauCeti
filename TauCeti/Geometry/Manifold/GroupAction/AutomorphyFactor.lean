@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.AutomorphyFactor.ZPowers
 public import TauCeti.Algebra.Group.AutomorphyFactor.Operator
-import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Normed.Operator.ExteriorPowerCoords
 import TauCeti.Geometry.Manifold.ContMDiff.Kronecker
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
@@ -77,13 +77,25 @@ theorem contMDiff_dual [CompleteSpace 𝕜] {r : ℕ}
     fun _ ↦ by simp only [Function.comp_apply, ContinuousLinearMap.piTransposeL_apply, dual_val]
 
 /-- Taking determinants preserves componentwise `C^n` regularity. -/
-theorem contMDiff_det [CompleteSpace 𝕜] {r : ℕ}
+theorem contMDiff_det {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val) :
     ∀ g, ContMDiff IE 𝓘(𝕜, (Fin 1 → 𝕜) →L[𝕜] Fin 1 → 𝕜) n fun y ↦ (J.det g y).val :=
   fun g ↦ by
-    simp only [det_val]
-    exact (ContinuousLinearMap.contDiff_det.contMDiff.comp (hJ g)).smul contMDiff_const
+    -- Read the determinant by applying the top exterior power to 1 at its sole coordinate.
+    let i : Fin (r.choose r) := ⟨0, by rw [Nat.choose_self]; exact Nat.zero_lt_one⟩
+    have hpower := ContinuousLinearMap.contDiff_exteriorPowerCoords (𝕜 := 𝕜) r r r (k := n)
+    have hvec := (hpower.contMDiff.comp (hJ g)).clm_apply
+      (contMDiff_const (c := (fun _ : Fin (r.choose r) ↦ (1 : 𝕜))))
+    have hdet : ContMDiff IE 𝓘(𝕜) n
+        (fun y ↦ LinearMap.det ((J g y).val : (Fin r → 𝕜) →ₗ[𝕜] Fin r → 𝕜)) := by
+      refine ((ContinuousLinearMap.proj i : (Fin (r.choose r) → 𝕜) →L[𝕜] 𝕜).contMDiff.comp
+        hvec).congr fun y ↦ ?_
+      simp only [Function.comp_apply, ContinuousLinearMap.proj_apply,
+        ContinuousLinearMap.exteriorPowerCoords_self, ContinuousLinearMap.det, _root_.smul_apply,
+        ContinuousLinearMap.id_apply, Pi.smul_apply, smul_eq_mul, mul_one]
+    exact (hdet.smul (contMDiff_const (c := ContinuousLinearMap.id 𝕜 (Fin 1 → 𝕜)))).congr
+      (det_val J g)
 
 
 end Monoid

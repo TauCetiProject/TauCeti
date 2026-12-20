@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Group.AutomorphyFactor.Map
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.Analysis.Normed.Operator.Determinant
-public import TauCeti.Analysis.Normed.Operator.Kronecker
 public import TauCeti.Analysis.Normed.Operator.PiTranspose
 public import TauCeti.Topology.Algebra.Module.Equiv.Basic
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Quotient.AutomorphyBundle.Picard
-public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.ExteriorPower
 
 /-!
 # Operations for automorphy bundles
@@ -96,7 +95,7 @@ noncomputable def automorphyContMDiffCoreDualIso [CompleteSpace 𝕜] {r : ℕ}
 
 /-- The determinant line of a `C^n` automorphy bundle is canonically isomorphic to the automorphy
 bundle of the determinant factor. -/
-noncomputable def automorphyContMDiffCoreDetIso [CompleteSpace 𝕜] {r : ℕ}
+noncomputable def automorphyContMDiffCoreDetIso {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val) :
     (hp.automorphyContMDiffCore IB n J hp_diff hJ).det ≅
@@ -177,7 +176,7 @@ noncomputable def automorphyContMDiffCoreDetIso [CompleteSpace 𝕜] {r : ℕ}
     FiniteRankBundleCore.fiberMap_constIso_inv, FiniteRankBundleCore.rankCongr_symm]
 
 /-- The forward fibre map of the determinant comparison transports the coordinate index. -/
-@[simp] theorem automorphyContMDiffCoreDetIso_hom_fiberMap [CompleteSpace 𝕜] {r : ℕ}
+@[simp] theorem automorphyContMDiffCoreDetIso_hom_fiberMap {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val)
     (x : X) :
@@ -191,7 +190,7 @@ noncomputable def automorphyContMDiffCoreDetIso [CompleteSpace 𝕜] {r : ℕ}
     FiniteRankBundleCore.fiberMap_constIso_hom]
 
 /-- The inverse fibre map of the determinant comparison transports the coordinate index. -/
-@[simp] theorem automorphyContMDiffCoreDetIso_inv_fiberMap [CompleteSpace 𝕜] {r : ℕ}
+@[simp] theorem automorphyContMDiffCoreDetIso_inv_fiberMap {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val)
     (x : X) :
