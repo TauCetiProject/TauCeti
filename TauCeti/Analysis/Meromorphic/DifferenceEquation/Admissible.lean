@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.MultiplicativeTheta
 public import TauCeti.LinearAlgebra.Matrix.Resonance
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Admissible directions and admissible domains for q-difference summation
@@ -21,6 +23,8 @@ shifted coefficient operator `-Matrix.sylvesterMap ((c : K)^(μ j - μ i) • C 
 (`TauCeti.isAdmissibleDirection_iff_forall_bijective_neg_sylvesterMap`). When `ι` is finite and
 every `C i` is invertible, the non-admissible classes form a finite subset `forbiddenDirections`
 of `Kˣ / q^ℤ` (`TauCeti.finite_forbiddenDirections`).
+The same finiteness result for a Levi matrix is
+`TauCeti.finite_forbiddenDirections_of_mem_leviSubgroup`.
 
 Over a normed field `𝕜`, `TauCeti.admissibleDomain q c` is `{z : 𝕜 | z ≠ 0 ∧ Θ_q(z / c) ≠ 0}`.
 When `𝕜` is complete, `‖q‖ < 1`, and `c ≠ 0`, this is `𝕜ˣ \ (-c * q^ℤ)`, equivalently the
@@ -196,6 +200,39 @@ theorem finite_forbiddenDirections [Finite ι] [∀ i, Fintype (r i)] [∀ i, De
 
 end Admissible
 
+/-! ### Finiteness of forbidden directions for a Levi matrix -/
+
+section LeviAdmissible
+
+open Matrix TauCeti.BlockTriangularGroup
+
+variable {K m : Type*} [Field K] [Fintype m] [DecidableEq m]
+
+/-- The forbidden directions of a finite-rank Levi matrix `C ∈ leviSubgroup μ K` form a finite
+subset of `Kˣ ⧸ Subgroup.zpowers q`. -/
+theorem finite_forbiddenDirections_of_mem_leviSubgroup (q : Kˣ) (μ : m → ℤ) {C : GL m K}
+    (hC : C ∈ leviSubgroup μ K) :
+    (forbiddenDirections q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val)).Finite := by
+  classical
+  let s := Finset.univ.image μ
+  have hmem (i : ℤ) {α : K} (hα : α ∈ spectrum K (leviDiagBlock hC i).val) : i ∈ s := by
+    by_contra hns
+    have : IsEmpty {x : m // μ x = i} :=
+      ⟨fun ⟨x, hx⟩ ↦ hns (Finset.mem_image.mpr ⟨x, Finset.mem_univ _, hx⟩)⟩
+    exact spectrum.mem_iff.mp hα (isUnit_of_subsingleton _)
+  have hsub : forbiddenDirections q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val) ⊆
+      forbiddenDirections q (Subtype.val : s → ℤ) (fun a ↦ (leviDiagBlock hC a.val).val) := by
+    intro x hx
+    induction x using QuotientGroup.induction_on with
+    | H c =>
+      rw [mk_mem_forbiddenDirections_iff] at hx ⊢
+      exact fun h ↦ hx (isAdmissibleDirection_iff.mpr fun i j hij α hα β hβ k ↦
+        isAdmissibleDirection_iff.mp h ⟨i, hmem i hα⟩ ⟨j, hmem j hβ⟩ hij α hα β hβ k)
+  exact (finite_forbiddenDirections q (Subtype.val : s → ℤ)
+    (fun a ↦ (leviDiagBlock hC a.val).isUnit)).subset hsub
+
+end LeviAdmissible
+
 /-! ### Admissible domains -/
 
 section AdmissibleDomain
@@ -231,6 +268,15 @@ theorem mul_mem_admissibleDomain_iff {q c z : 𝕜} (hq₀ : q ≠ 0) (hc : c �
     exact hθ.2
   · rw [mul_div_assoc, multTheta_mul_left hq₀ (div_ne_zero hz hc), mul_ne_zero_iff]
     exact ⟨inv_ne_zero (div_ne_zero hz hc), hθ⟩
+
+/-- The admissible domain excludes zero. -/
+theorem ne_zero_of_mem_admissibleDomain {q c z : 𝕜} (hz : z ∈ admissibleDomain q c) : z ≠ 0 :=
+  ((mem_admissibleDomain_iff q c z).mp hz).1
+
+/-- Multiplication by `q` preserves `admissibleDomain q c` for units `q` and `c`. -/
+theorem mul_mem_admissibleDomain {q c : 𝕜ˣ} {z : 𝕜}
+    (hz : z ∈ admissibleDomain (q : 𝕜) (c : 𝕜)) : (q : 𝕜) * z ∈ admissibleDomain (q : 𝕜) (c : 𝕜) :=
+  (mul_mem_admissibleDomain_iff q.ne_zero c.ne_zero).mpr hz
 
 /-- The domain `admissibleDomain q c` depends only on the class of `c` in
 `𝕜ˣ ⧸ Subgroup.zpowers q`. -/
@@ -301,6 +347,17 @@ theorem admissibleDomain_mem_nhdsNE {q : ℂ} (hq : ‖q‖ < 1) {c : ℂ} (hc :
     (meromorphicOrderAt_ne_top_iff_eventually_ne_zero hg_ana.meromorphicAt).mp hg_ord]
     with z hz₁ hz₂
   exact ⟨hz₁, hz₂⟩
+
+/-- Continuous maps to a Hausdorff space agreeing on the admissible domain agree
+on the entire punctured plane. -/
+theorem eqOn_of_eqOn_admissibleDomain {q c : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0)
+    {X : Type*} [TopologicalSpace X] [T2Space X] {f g : ℂ → X}
+    (hf : ContinuousOn f {0}ᶜ) (hg : ContinuousOn g {0}ᶜ)
+    (h : EqOn f g (admissibleDomain q c)) : EqOn f g {0}ᶜ := by
+  intro z hz
+  have hn := isOpen_compl_singleton.mem_nhds hz
+  exact (hf.continuousAt hn).eq_of_eventuallyEq_nhdsNE (hg.continuousAt hn)
+    (Filter.mem_of_superset (admissibleDomain_mem_nhdsNE hq hc hz) h)
 
 end Complex
 
