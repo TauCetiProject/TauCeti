@@ -65,18 +65,8 @@ noncomputable def ofEvalDerivation
     (hleib : ∀ (D : Derivation R A A) (a : A) (m : M), cov D (a • m) = a • cov D m + D a • m) :
     ModuleConnection (KaehlerDifferential.D R A) M where
   toAddMonoidHom :=
-    { toFun := fun m ↦ (tensorKaehlerEquivDerivationHom R A M).symm
-        { toFun := fun D ↦ cov D m
-          map_add' := fun D₁ D₂ ↦ by simp
-          map_smul' := fun a D ↦ by simp }
-      map_zero' := by
-        apply (tensorKaehlerEquivDerivationHom R A M).injective
-        ext D
-        simp
-      map_add' := fun m₁ m₂ ↦ by
-        apply (tensorKaehlerEquivDerivationHom R A M).injective
-        ext D
-        simp }
+    ((tensorKaehlerEquivDerivationHom R A M).symm.toLinearMap ∘ₗ
+      cov.lcomp A M).toAddMonoidHom.comp (LinearMap.applyₗ' A)
   leibniz' := fun a m ↦ by
     apply (tensorKaehlerEquivDerivationHom R A M).injective
     ext D
