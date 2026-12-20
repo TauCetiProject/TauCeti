@@ -108,6 +108,9 @@ closed upper half-plane are read in `ℂ` in
   trivialization atlas is `Cᵏ` (`TauCeti.contDiffOn_trivialization_comp_chart_symm_of_contMDiff`).
 * `TauCeti.FiniteBundleAtlas.contMDiff_of_forall_contDiffOn_coord`: conversely, a section whose
   chart expressions are `Cⁿ` on the chart images is `Cⁿ`.
+* `TauCeti.FiniteBundleAtlas.differentiableAt_coordChangeL_apply`: for a `C¹` vector bundle, a
+  coordinate change between two trivializations of the atlas, read in a chart and applied to a
+  fixed vector, is differentiable where both trivializations are defined.
 -/
 
 public section
@@ -1209,6 +1212,28 @@ theorem differentiableAt_coord [IsManifold 𝓘(ℝ, E) 1 M] [ContMDiffVectorBun
   have hc := mdifferentiableAt_atlas_symm (I := 𝓘(ℝ, E)) (chart_mem_atlas E (A.center i))
     ((A.chart i).map_source hsrc)
   exact mdifferentiableAt_iff_differentiableAt.1 (hs.comp _ hc)
+
+omit [IsManifold 𝓘(ℝ, E) k M] [ContMDiffVectorBundle k F V 𝓘(ℝ, E)] in
+/-- **Coordinate changes read in a chart are differentiable.** Read in chart `j`, the coordinate
+change of `V` between two trivializations of `A` applied to a fixed vector `v` is real
+differentiable at every point of the chart target whose preimage lies in both base sets. -/
+theorem differentiableAt_coordChangeL_apply [IsManifold 𝓘(ℝ, E) 1 M]
+    [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] {j a b : Fin A.n} {z : E} (hz : z ∈ (A.chart j).target)
+    (hab : (A.chart j).symm z ∈ (A.triv a).baseSet ∩ (A.triv b).baseSet) (v : F) :
+    DifferentiableAt ℝ (fun y ↦ (A.triv a).coordChangeL ℝ (A.triv b) ((A.chart j).symm y) v) z := by
+  set S := (A.chart j).target ∩ (A.chart j).symm ⁻¹' ((A.triv a).baseSet ∩ (A.triv b).baseSet)
+  have hSo : IsOpen S :=
+    (A.chart j).isOpen_inter_preimage_symm ((A.triv a).open_baseSet.inter (A.triv b).open_baseSet)
+  have hS : S ⊆ (extChartAt 𝓘(ℝ, E) (A.center j)).target := by
+    intro y hy
+    rw [extChartAt_target, modelWithCornersSelf_coe, range_id, inter_univ,
+      modelWithCornersSelf_coe_symm, preimage_id_eq, id_eq]
+    exact hy.1
+  have hcd := Bundle.Trivialization.contDiffOn_coordChangeL_comp_symm (A.triv a) (A.triv b)
+    (I := 𝓘(ℝ, E)) (n := 1) (A.center j) hS (fun y hy ↦ by simpa using hy.2)
+  have hd := ((hcd.clm_apply (contDiffOn_const (c := v))).contDiffAt
+    (hSo.mem_nhds ⟨hz, hab⟩)).differentiableAt one_ne_zero
+  simpa using hd
 
 /-- **The chart coordinates of a `Cᵏ` section are `Cᵏ` on the chart image.** -/
 theorem contDiffOn_coord_image {s : ∀ x, V x}

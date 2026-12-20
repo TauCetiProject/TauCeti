@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.LineBundle
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ChartCoefficients
-public import TauCeti.Geometry.Manifold.FiberBundle.ChartedSpaceProd
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Coefficients
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # The normal model structure on the total space of a line bundle
@@ -21,8 +18,8 @@ modelled on `ℂ`, let `A` be a finite bundle atlas of `V`, and let `D` be a rea
 operator on `V`. In chart `i` of `A`, with holomorphic coordinate `z`, a section `s` reads as
 `sᵢ = A.coord i s` and `D s` as `∂bar sᵢ + Zᵢ sᵢ`
 (`TauCeti.FiniteBundleAtlas.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder`).
-The zeroth-order term takes values in the `(0,1)`-forms, `Zᵢ v ξ = conj ξ * Zᵢ v 1`
-(`TauCeti.FiniteBundleAtlas.chartZeroOrder_apply_apply_eq_conj_mul`), so with the coefficients
+The zeroth-order term takes values in the `(0,1)`-forms, `Zᵢ v ξ = conj ξ • Zᵢ v 1`
+(`TauCeti.FiniteBundleAtlas.chartZeroOrder_apply_apply_eq_conj_smul`), so with the coefficients
 `ν i`, `μ i` of `Zᵢ v 1 = ν i z * v + μ i z * conj v` the operator reads
 `∂bar sᵢ + ν i sᵢ + μ i conj sᵢ`, the form of the normal operator of an embedded curve in a
 holomorphic chart and a frame of its normal line. Such coefficients exist and can be taken smooth
@@ -35,21 +32,21 @@ the charts (`TauCeti.IsNormalModelAtlas.smoothNormalModelStructure`). This file 
 atlas for every line bundle with model fibre `ℂ` and real Cauchy–Riemann operator, and identifies
 the `J_N`-holomorphic graphs with the solutions of `D`.
 
-* **Bundle charts.** `A.totalSpaceChart i (z, w)` is the point with fibre coordinate `w`, in the
+* **Bundle charts.** The bundle chart `A.totalSpaceChart i (z, w)`
+  (`TauCeti.FiniteBundleAtlas.totalSpaceChart`) is the point with fibre coordinate `w`, in the
   trivialization of chart `i`, over the point with coordinate `z` in chart `i`. Over the chart image
   it is the inverse of a chart of the total space
   (`TauCeti.FiniteBundleAtlas.totalSpaceChart_eq_chartAt_symm`), hence a local diffeomorphism
   (`TauCeti.FiniteBundleAtlas.isLocalDiffeomorphAt_totalSpaceChart`). For this the total space is
   charted over the product `ℂ × ℂ` (`TauCeti.chartedSpaceTotalSpaceProd`).
-* **Changes of chart.** Two bundle charts differ by `(z', w') ↦ (τ z', g z' * w')`, where the
-  chart transition `τ` is holomorphic (`TauCeti.FiniteBundleAtlas.hasDerivAt_transition`) and `g`
-  is the coordinate change of `V`, multiplication by a complex number
-  (`Bundle.Trivialization.coordChangeL_apply_eq_mul`). The change of chart of the zeroth-order
-  term (`TauCeti.FiniteBundleAtlas.complexAntilinearPartL_fderiv_coordChangeL_add_chartZeroOrder`),
-  evaluated at `1` and split into its complex linear and antilinear parts in the fibre, is the
+* **Changes of chart.** Two bundle charts differ by `(z', w') ↦ (τ z', g z' * w')`
+  (`TauCeti.FiniteBundleAtlas.totalSpaceChart_transition_coordChangeL`), where the chart transition
+  `τ` is holomorphic (`TauCeti.FiniteBundleAtlas.hasDerivAt_transition`) and `g` is the coordinate
+  change of `V`, multiplication by a complex number
+  (`Bundle.Trivialization.coordChangeL_apply_eq_mul`). The coefficients change by the
   transformation law `g ν_j - ∂bar g = conj τ' (ν_i ∘ τ) g`, `g μ_j = conj τ' (μ_i ∘ τ) conj g` of
-  `TauCeti.IsNormalModelAtlas`, once written for the inverse coordinate change. So the bundle charts
-  with these coefficients form a normal model atlas
+  `TauCeti.IsNormalModelAtlas` (`TauCeti.FiniteBundleAtlas.chartZeroOrder_coeff_change`). So the
+  bundle charts with these coefficients form a normal model atlas
   (`TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`).
 * **Holomorphic graphs.** The graph `y ↦ (y, s y)` of a section differentiable at `x` is
   `J_N`-holomorphic at `x` exactly when `D s` vanishes at `x`
@@ -64,11 +61,6 @@ operator `TauCeti.SmoothEmbedding.normalCauchyRiemannOperator`, this identifies 
 limiting `J_N`-cycle that is the graph of a section with a solution of the normal operator, as in
 Taubes's analysis of curves of multiplicity one. That presentation of the normal line is not
 constructed here.
-
-## Main definitions
-
-* `TauCeti.FiniteBundleAtlas.totalSpaceChart`: the bundle charts of the total space of a line
-  bundle with model fibre `ℂ`.
 
 ## Main results
 
@@ -101,146 +93,6 @@ namespace TauCeti
 
 namespace FiniteBundleAtlas
 
-/-! ### The bundle charts of the total space -/
-
-section Chart
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
-  {V : M → Type*} [TopologicalSpace (TotalSpace ℂ V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, TopologicalSpace (V x)] [FiberBundle ℂ V] (A : FiniteBundleAtlas ℂ M ℂ V)
-
-/-- The `i`th **bundle chart** of the total space of a line bundle `V` with model fibre `ℂ`:
-`(z, w)` is the point with fibre coordinate `w`, in the trivialization of chart `i`, over the
-point with coordinate `z` in chart `i`. -/
-def totalSpaceChart (i : Fin A.n) (p : ℂ × ℂ) : TotalSpace ℂ V :=
-  ⟨(A.chart i).symm p.1, (A.triv i).symm ((A.chart i).symm p.1) p.2⟩
-
-theorem totalSpaceChart_def (i : Fin A.n) (p : ℂ × ℂ) :
-    A.totalSpaceChart i p = ⟨(A.chart i).symm p.1, (A.triv i).symm ((A.chart i).symm p.1) p.2⟩ :=
-  (rfl)
-
-@[simp]
-theorem totalSpaceChart_proj (i : Fin A.n) (p : ℂ × ℂ) :
-    (A.totalSpaceChart i p).proj = (A.chart i).symm p.1 :=
-  (rfl)
-
-/-- Over the chart image, the trivialization of chart `i` reads the point `A.totalSpaceChart i p`
-as `p.2`. -/
-theorem triv_totalSpaceChart {i : Fin A.n} {p : ℂ × ℂ} (hp : p.1 ∈ A.image i) :
-    A.triv i (A.totalSpaceChart i p) = ((A.chart i).symm p.1, p.2) :=
-  (A.triv i).apply_mk_symm (A.dom_subset_baseSet i (A.symm_mem_dom hp)) p.2
-
-/-- Over the chart image, the bundle chart `i` is the inverse of the chart of the total space at
-the zero vector over the centre of chart `i`. -/
-theorem totalSpaceChart_eq_chartAt_symm {i : Fin A.n} {p : ℂ × ℂ} (hp : p.1 ∈ A.image i) :
-    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
-    A.totalSpaceChart i p =
-      (chartAt (ℂ × ℂ) (⟨A.center i, 0⟩ : TotalSpace ℂ V)).symm p := by
-  have hb := A.dom_subset_baseSet i (A.symm_mem_dom hp)
-  rw [chartedSpaceTotalSpaceProd_chartAt]
-  simp only [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.coe_trans,
-    Function.comp_apply]
-  exact (A.triv i).mk_symm hb p.2
-
-/-- The point `p` lies in the target of the chart of the total space at the zero vector over the
-centre of chart `i` when `p.1` lies in the chart image. -/
-theorem mem_chartAt_target_of_mem_image {i : Fin A.n} {p : ℂ × ℂ} (hp : p.1 ∈ A.image i) :
-    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
-    p ∈ (chartAt (ℂ × ℂ) (⟨A.center i, 0⟩ : TotalSpace ℂ V)).target := by
-  have hs := A.image_subset_target_inter_preimage_baseSet i hp
-  rw [chartedSpaceTotalSpaceProd_chartAt]
-  simp only [OpenPartialHomeomorph.trans_target, OpenPartialHomeomorph.prod_target,
-    OpenPartialHomeomorph.refl_target, mem_inter_iff, mem_prod, mem_univ, and_true, mem_preimage,
-    Trivialization.target_eq]
-  exact ⟨hs.1, hs.2⟩
-
-/-- Over the domain of chart `i`, the bundle chart `i` carries the chart coordinate of the base
-point and the fibre coordinate in the trivialization of chart `i` of a point back to that point. -/
-theorem totalSpaceChart_chart_triv {i : Fin A.n} {y : TotalSpace ℂ V} (hy : y.proj ∈ A.dom i) :
-    A.totalSpaceChart i (A.chart i y.proj, (A.triv i y).2) = y := by
-  have hb := A.dom_subset_baseSet i hy
-  have hy' : (A.triv i y).1 = y.proj := (A.triv i).coe_fst' hb
-  rw [totalSpaceChart_def, (A.chart i).left_inv (A.dom_subset_chart_source i hy),
-    (A.triv i).mk_symm hb, ← hy']
-  exact (A.triv i).symm_apply_apply ((A.triv i).mem_source.2 hb)
-
-/-- Over the domain of chart `i`, the bundle chart `i` carries the reading of a section in chart `i`
-back to the section. -/
-theorem totalSpaceChart_chart_coord {s : Π x, V x} {i : Fin A.n} {x : M} (hx : x ∈ A.dom i) :
-    A.totalSpaceChart i (A.chart i x, A.coord i s (A.chart i x)) = ⟨x, s x⟩ := by
-  rw [A.coord_chart s hx]
-  exact A.totalSpaceChart_chart_triv (y := ⟨x, s x⟩) hx
-
-end Chart
-
-section CoordChange
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
-  {V : M → Type*} [TopologicalSpace (TotalSpace ℂ V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, TopologicalSpace (V x)] [FiberBundle ℂ V] (A : FiniteBundleAtlas ℂ M ℂ V)
-  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℝ ℂ V] [VectorBundle ℂ ℂ V]
-
-/-- **Change of bundle chart.** On the overlap of charts `i` and `j`, the bundle chart `j` is the
-bundle chart `i` composed with `(z, w) ↦ (τ z, g z * w)`, for the chart transition `τ` from chart
-`j` to chart `i` and the coordinate change `g` from the trivialization of chart `j` to that of
-chart `i`, read in chart `j`. -/
-theorem totalSpaceChart_transition_mul {i j : Fin A.n} {p : ℂ × ℂ} (hp : p.1 ∈ A.overlap i j) :
-    A.totalSpaceChart i (A.transition i j p.1,
-        (A.triv j).coordChangeL ℝ (A.triv i) ((A.chart j).symm p.1) 1 * p.2) =
-      A.totalSpaceChart j p := by
-  have hx := A.symm_mem_baseSet_inter_of_mem_overlap hp
-  have hsymm : (A.chart i).symm (A.transition i j p.1) = (A.chart j).symm p.1 := by
-    rw [transition_eq_symm_trans, OpenPartialHomeomorph.coe_trans, Function.comp_apply,
-      (A.chart i).left_inv (A.dom_subset_chart_source i (A.symm_mem_dom_of_mem_overlap hp).1)]
-  rw [totalSpaceChart_def, totalSpaceChart_def, hsymm,
-    ← Trivialization.coordChangeL_apply_eq_mul ℝ _ _ ⟨hx.2, hx.1⟩,
-    (A.triv j).coordChangeL_apply (R := ℝ) (A.triv i) ⟨hx.2, hx.1⟩,
-    (A.triv i).symm_apply_apply_mk hx.1]
-
-end CoordChange
-
-section Smooth
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
-  {V : M → Type*} [TopologicalSpace (TotalSpace ℂ V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, TopologicalSpace (V x)] [FiberBundle ℂ V] (A : FiniteBundleAtlas ℂ M ℂ V)
-  [IsManifold 𝓘(ℂ, ℂ) ∞ M] [∀ x, Module ℝ (V x)] [VectorBundle ℝ ℂ V]
-  [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)]
-
-/-- The bundle charts are local diffeomorphisms over the chart images. -/
-theorem isLocalDiffeomorphAt_totalSpaceChart {i : Fin A.n} {p : ℂ × ℂ} (hp : p.1 ∈ A.image i) :
-    letI := chartedSpaceTotalSpaceProd ℂ ℂ V
-    IsLocalDiffeomorphAt 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) ∞ (A.totalSpaceChart i) p := by
-  let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
-  have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
-    (M := TotalSpace ℂ V)
-  have h := OpenPartialHomeomorph.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
-    (chartAt (ℂ × ℂ) (⟨A.center i, 0⟩ : TotalSpace ℂ V)) (I := 𝓘(ℝ, ℂ × ℂ))
-    (n := ∞) (IsManifold.chart_mem_maximalAtlas _) (A.mem_chartAt_target_of_mem_image hp)
-  refine h.congr_of_eventuallyEq ?_
-  filter_upwards [((A.image i).isOpen.prod isOpen_univ).mem_nhds
-    (mem_prod.2 ⟨hp, mem_univ p.2⟩)] with p' hp'
-  exact A.totalSpaceChart_eq_chartAt_symm hp'.1
-
-/-- Read in chart `j` on the overlap of charts `i` and `j`, a coordinate change of the line bundle
-between trivializations whose base sets contain the overlap is real differentiable. -/
-private theorem differentiableAt_coordChangeL_one {i j a b : Fin A.n} {z : ℂ}
-    (hz : z ∈ A.overlap i j)
-    (hab : ∀ y ∈ A.overlap i j, (A.chart j).symm y ∈ (A.triv a).baseSet ∩ (A.triv b).baseSet) :
-    DifferentiableAt ℝ (fun y ↦ (A.triv a).coordChangeL ℝ (A.triv b) ((A.chart j).symm y) 1) z := by
-  have hS : A.overlap i j ⊆ (extChartAt 𝓘(ℝ, ℂ) (A.center j)).target := by
-    intro y hy
-    rw [extChartAt_target, modelWithCornersSelf_coe, range_id, inter_univ,
-      modelWithCornersSelf_coe_symm, preimage_id_eq, id_eq]
-    exact (A.image_subset_target_inter_preimage_baseSet j (A.overlap_subset_image i j hy)).1
-  have hcd := Bundle.Trivialization.contDiffOn_coordChangeL_comp_symm (A.triv a) (A.triv b)
-    (I := 𝓘(ℝ, ℂ)) (n := ∞) (A.center j) hS (fun y hy ↦ by simpa using hab y hy)
-  have hd := ((hcd.clm_apply (contDiffOn_const (c := (1 : ℂ)))).contDiffAt
-    ((A.isOpen_overlap i j).mem_nhds hz)).differentiableAt (by simp)
-  simpa using hd
-
-end Smooth
-
 /-! ### The normal model atlas of a real Cauchy–Riemann operator -/
 
 section CauchyRiemann
@@ -255,116 +107,6 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(
   [FiberBundle ℂ V] [VectorBundle ℝ ℂ V] [VectorBundle ℂ ℂ V]
   [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M ℂ V)
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
-
-/-- **The coefficients change as those of a real Cauchy–Riemann operator**, written with the
-coordinate change `h` from the trivialization of chart `i` to that of chart `j`, read in chart `j`
-on the overlap, and the holomorphic chart transition `τ` from chart `j` to chart `i`:
-`∂bar h + ν_j h = conj τ' (ν_i ∘ τ) h` and `μ_j conj h = conj τ' (μ_i ∘ τ) h`. -/
-private theorem coeff_law (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
-    {ν μ : Fin A.n → ℂ → ℂ}
-    (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
-    {i j : Fin A.n} {z : ℂ} (hz : z ∈ A.overlap i j) :
-    conjWirtingerDeriv (fun y ↦ (A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm y) 1) z 1 +
-        ν j z * (A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm z) 1 =
-      conj (deriv (A.transition i j) z) * ν i (A.transition i j z) *
-        (A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm z) 1 ∧
-    μ j z * conj ((A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm z) 1) =
-      conj (deriv (A.transition i j) z) * μ i (A.transition i j z) *
-        (A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm z) 1 := by
-  set h : ℂ → ℂ := fun y ↦ (A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm y) 1
-  set τ := A.transition i j z
-  set φ' := deriv (A.transition i j) z
-  have hz' : z ∈ A.image j := A.overlap_subset_image i j hz
-  have hτ : τ ∈ A.image i := A.overlap_subset_image j i (A.transition_mem_overlap hz)
-  have hx := A.symm_mem_baseSet_inter_of_mem_overlap hz
-  have hφ : fderiv ℝ (A.transition i j) z 1 = φ' := by
-    rw [((A.hasDerivAt_transition hz).hasFDerivAt.restrictScalars ℝ).fderiv]
-    simp [φ']
-  -- `h z` is the coordinate change at `z`, by the definition of `h`.
-  have hzdef : (A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm z) 1 = h z := rfl
-  -- The chart formula for the coefficients, evaluated at `1`, for the vector `v`.
-  have key (v : ℂ) : conjWirtingerDeriv h z 1 * v + (ν j z * (h z * v) + μ j z * conj (h z * v)) =
-      h z * (conj φ' * (ν i τ * v + μ i τ * conj v)) := by
-    have hev : (fun y ↦ (A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm y) v) =ᶠ[𝓝 z]
-        v • h := by
-      filter_upwards [(A.isOpen_overlap i j).mem_nhds hz] with y hy
-      rw [Pi.smul_apply, smul_eq_mul, mul_comm]
-      exact Trivialization.coordChangeL_apply_eq_mul ℝ _ _
-        (A.symm_mem_baseSet_inter_of_mem_overlap hy) v
-    have hc := congrArg (fun L : ℂ →L[ℝ] ℂ ↦ L 1)
-      (A.complexAntilinearPartL_fderiv_coordChangeL_add_chartZeroOrder hD hz v)
-    simp only [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe] at hc
-    rw [hev.fderiv_eq, ← conjWirtingerDeriv_apply_eq_complexAntilinearPartL,
-      conjWirtingerDeriv_const_smul, smul_apply, smul_eq_mul, hφ,
-      A.chartZeroOrder_apply_apply_eq_conj_mul hD hτ, hZ i τ hτ,
-      Trivialization.coordChangeL_apply_eq_mul ℝ _ _ hx (conj φ' * _),
-      Trivialization.coordChangeL_apply_eq_mul ℝ _ _ hx v, hZ j z hz', hzdef] at hc
-    linear_combination hc
-  have h1 := key 1
-  have h2 := key I
-  simp only [mul_one, map_one, map_mul, conj_I] at h1 h2
-  rw [hzdef]
-  set c := conjWirtingerDeriv h z 1
-  -- `key 1` and `key I` read `L 1 + K 1 = 0` and `I * L 1 - I * K 1 = 0` for the complex linear
-  -- part `L v = (c + ν_j h - h conj τ' ν_i) v` and the antilinear part
-  -- `K v = (μ_j conj h - h conj τ' μ_i) conj v` of `key v`, so `(key 1 - I * key I) / 2` is the
-  -- linear part and `(key 1 + I * key I) / 2` the antilinear one; the `I_sq` terms cancel `I ^ 2`.
-  constructor
-  · linear_combination (1 / 2 : ℂ) * h1 + (-I / 2) * h2 +
-      ((c + ν j z * h z + h z * conj φ' * μ i τ - h z * conj φ' * ν i τ - μ j z * conj (h z)) /
-        2) * I_sq
-  · linear_combination (1 / 2 : ℂ) * h1 + (I / 2) * h2 -
-      ((c + ν j z * h z + h z * conj φ' * μ i τ - h z * conj φ' * ν i τ - μ j z * conj (h z)) /
-        2) * I_sq
-
-/-- **The coefficients change as those of a real Cauchy–Riemann operator**, written with the
-coordinate change `g` from the trivialization of chart `j` to that of chart `i`, read in chart `j`
-on the overlap: `g ν_j - ∂bar g = conj τ' (ν_i ∘ τ) g` and `g μ_j = conj τ' (μ_i ∘ τ) conj g`.
-This is `coeff_law` for the inverse `g = h⁻¹` of the coordinate change `h` there, since
-`g ∂bar h + h ∂bar g = ∂bar (g h) = 0`. -/
-private theorem coeff_law_symm (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
-    {ν μ : Fin A.n → ℂ → ℂ}
-    (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
-    {i j : Fin A.n} {z : ℂ} (hz : z ∈ A.overlap i j) :
-    (A.triv j).coordChangeL ℝ (A.triv i) ((A.chart j).symm z) 1 * ν j z -
-        conjWirtingerDeriv
-          (fun y ↦ (A.triv j).coordChangeL ℝ (A.triv i) ((A.chart j).symm y) 1) z 1 =
-      conj (deriv (A.transition i j) z) * ν i (A.transition i j z) *
-        (A.triv j).coordChangeL ℝ (A.triv i) ((A.chart j).symm z) 1 ∧
-    (A.triv j).coordChangeL ℝ (A.triv i) ((A.chart j).symm z) 1 * μ j z =
-      conj (deriv (A.transition i j) z) * μ i (A.transition i j z) *
-        conj ((A.triv j).coordChangeL ℝ (A.triv i) ((A.chart j).symm z) 1) := by
-  set g : ℂ → ℂ := fun y ↦ (A.triv j).coordChangeL ℝ (A.triv i) ((A.chart j).symm y) 1
-  set h : ℂ → ℂ := fun y ↦ (A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm y) 1
-  have hgd : DifferentiableAt ℝ g z := A.differentiableAt_coordChangeL_one hz fun y hy ↦
-    (A.symm_mem_baseSet_inter_of_mem_overlap hy).symm
-  have hhd : DifferentiableAt ℝ h z :=
-    A.differentiableAt_coordChangeL_one hz fun y hy ↦ A.symm_mem_baseSet_inter_of_mem_overlap hy
-  have hgh (y : ℂ) (hy : y ∈ A.overlap i j) : g y * h y = 1 :=
-    Trivialization.coordChangeL_one_mul_coordChangeL_one ℝ _ _
-      (A.symm_mem_baseSet_inter_of_mem_overlap hy)
-  -- The product `g h` is constant near `z`, so `g ∂bar h + h ∂bar g = 0` there.
-  have hP : g z * conjWirtingerDeriv h z 1 + h z * conjWirtingerDeriv g z 1 = 0 := by
-    have hc : (fun y ↦ g y * h y) =ᶠ[𝓝 z] fun _ ↦ (1 : ℂ) :=
-      Filter.eventually_of_mem ((A.isOpen_overlap i j).mem_nhds hz) hgh
-    have := congrArg (fun L : ℂ →L⋆[ℂ] ℂ ↦ L 1) (conjWirtingerDeriv_fun_mul hgd hhd)
-    simpa only [hc.conjWirtingerDeriv_eq,
-      (differentiableAt_const (1 : ℂ)).conjWirtingerDeriv_eq_zero, zero_apply, add_apply,
-      smul_apply, smul_eq_mul, eq_comm] using this
-  have e1 := hgh z hz
-  have e1c : conj (g z) * conj (h z) = 1 := by rw [← map_mul, e1, map_one]
-  obtain ⟨hl1, hl2⟩ := A.coeff_law hD hZ hz
-  -- `h z` and `g z` are the coordinate changes at `z`, by the definitions of `h` and `g`.
-  have hhz : (A.triv i).coordChangeL ℝ (A.triv j) ((A.chart j).symm z) 1 = h z := rfl
-  have hgz : (A.triv j).coordChangeL ℝ (A.triv i) ((A.chart j).symm z) 1 = g z := rfl
-  rw [hhz] at hl1 hl2
-  rw [hgz]
-  constructor
-  · linear_combination (g z) ^ 2 * hl1 - g z * hP -
-      (g z * ν j z - conjWirtingerDeriv g z 1 -
-        conj (deriv (A.transition i j) z) * ν i (A.transition i j z) * g z) * e1
-  · linear_combination (g z * conj (g z)) * hl2 - g z * μ j z * e1c +
-      conj (deriv (A.transition i j) z) * μ i (A.transition i j z) * conj (g z) * e1
 
 /-- **The total space of a line bundle with a real Cauchy–Riemann operator is a normal model
 atlas.** Let `D` be a real Cauchy–Riemann operator on a line bundle `V` with model fibre `ℂ` over a
@@ -388,24 +130,34 @@ theorem isNormalModelAtlas_totalSpaceChart
       A.totalSpaceChart_chart_triv hi⟩
   · intro i j p p' hp hp' hpp'
     -- Both charts sit over the same base point, which lies over the overlap.
-    have hproj : (A.chart i).symm p.1 = (A.chart j).symm p'.1 := congrArg TotalSpace.proj hpp'
+    have hproj : (A.chart i).symm p.1 = (A.chart j).symm p'.1 := by
+      simpa only [totalSpaceChart_proj] using congrArg TotalSpace.proj hpp'
     have hxi : (A.chart j).symm p'.1 ∈ A.dom i := hproj ▸ A.symm_mem_dom hp.1
     have hz : p'.1 ∈ A.overlap i j := A.mem_overlap.2 ⟨_, ⟨hxi, A.symm_mem_dom hp'.1⟩,
       (A.chart j).right_inv (A.image_subset_target_inter_preimage_baseSet j hp'.1).1⟩
     have hτ : A.transition i j p'.1 = p.1 := by
       rw [transition_eq_symm_trans, OpenPartialHomeomorph.coe_trans, Function.comp_apply, ← hproj,
         (A.chart i).right_inv (A.image_subset_target_inter_preimage_baseSet i hp.1).1]
-    obtain ⟨hl1, hl2⟩ := A.coeff_law_symm hD hZ hz
+    -- On the overlap, the change of bundle chart multiplies the fibre coordinate by the value at
+    -- `1` of the coordinate change.
+    have hmul {p'' : ℂ × ℂ} (hp'' : p''.1 ∈ A.overlap i j) :
+        A.totalSpaceChart i (A.transition i j p''.1,
+          (A.triv j).coordChangeL ℝ (A.triv i) ((A.chart j).symm p''.1) 1 * p''.2) =
+        A.totalSpaceChart j p'' := by
+      have hx := A.symm_mem_baseSet_inter_of_mem_overlap hp''
+      rw [← Trivialization.coordChangeL_apply_eq_mul ℝ _ _ ⟨hx.2, hx.1⟩]
+      exact A.totalSpaceChart_transition_coordChangeL hp''
+    obtain ⟨hl1, hl2⟩ := A.chartZeroOrder_coeff_change hD hZ hz
     refine ⟨A.transition i j, _, _, A.hasDerivAt_transition hz,
-      A.differentiableAt_coordChangeL_one hz fun y hy ↦
-        (A.symm_mem_baseSet_inter_of_mem_overlap hy).symm, Prod.ext hτ ?_, ?_, hl1, hl2⟩
+      A.differentiableAt_coordChangeL_apply
+        (A.image_subset_target_inter_preimage_baseSet j (A.overlap_subset_image i j hz)).1
+        (A.symm_mem_baseSet_inter_of_mem_overlap hz).symm 1, Prod.ext hτ ?_, ?_, hl1, hl2⟩
     · -- The fibre coordinates in chart `i` of the two points agree.
-      have hw := congrArg (fun y ↦ (A.triv i y).2)
-        ((A.totalSpaceChart_transition_mul hz).trans hpp'.symm)
+      have hw := congrArg (fun y ↦ (A.triv i y).2) ((hmul hz).trans hpp'.symm)
       rwa [A.triv_totalSpaceChart (p := (_, _)) (hτ ▸ hp.1), A.triv_totalSpaceChart hp.1] at hw
     · filter_upwards [((A.isOpen_overlap i j).prod isOpen_univ).mem_nhds
         (mem_prod.2 ⟨hz, mem_univ p'.2⟩)] with p'' hp''
-      exact A.totalSpaceChart_transition_mul hp''.1
+      exact hmul hp''.1
 
 /-- **Holomorphic sections in a bundle chart are the solutions of the operator.** Under the
 hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, let `s` be a
@@ -453,7 +205,7 @@ theorem isPseudoholomorphicAt_totalSpaceChart_coord_iff
   rw [← hcoord]
   refine ⟨fun h0 ↦ ?_, fun h0 ↦ by rw [h0, zero_apply]⟩
   ext ξ
-  rw [A.coord_tangentHom_apply_eq_conj_mul hz (hD.isZeroOneForm _ _) ξ, h0, mul_zero, zero_apply]
+  rw [A.coord_tangentHom_apply_eq_conj_smul hz (hD.isZeroOneForm _ _) ξ, h0, smul_zero, zero_apply]
 
 /-- **Holomorphic sections of the total space are the solutions of the operator.** Under the
 hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, the graph
@@ -499,14 +251,14 @@ theorem isPseudoholomorphicAt_section_iff
 
 /-- **Holomorphic sections of the total space are the solutions of the operator**, globally:
 under the hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, the graph
-of a `C¹` section `s` of `V` is a pseudoholomorphic curve for the normal model structure exactly
-when `D s = 0`. -/
+of a differentiable section `s` of `V` is a pseudoholomorphic curve for the normal model structure
+exactly when `D s = 0`. -/
 theorem isPseudoholomorphic_section_iff
     (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D) {ν μ : Fin A.n → ℂ → ℂ}
     (hνμ : ∀ i, ContDiff ℝ ∞ (ν i) ∧ ContDiff ℝ ∞ (μ i))
     (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
     {s : Π x, V x}
-    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 fun x ↦ TotalSpace.mk' ℂ x (s x)) :
+    (hs : MDifferentiable 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) fun x ↦ TotalSpace.mk' ℂ x (s x)) :
     letI := chartedSpaceTotalSpaceProd ℂ ℂ V
     haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
       (M := TotalSpace ℂ V)
@@ -518,14 +270,14 @@ theorem isPseudoholomorphic_section_iff
       (M := TotalSpace ℂ V)
   rw [isPseudoholomorphic_iff, funext_iff]
   exact forall_congr' fun x ↦
-    A.isPseudoholomorphicAt_section_iff hD hνμ hZ ((hs x).mdifferentiableAt one_ne_zero)
+    A.isPseudoholomorphicAt_section_iff hD hνμ hZ (hs x)
 
 /-- **The normal model structure on the total space of a line bundle.** Let `D` be a smooth real
 Cauchy–Riemann operator on a line bundle `V` with model fibre `ℂ` over a Riemann surface, and `A` a
 finite bundle atlas of `V`. There are smooth coefficients `ν i`, `μ i` reading the zeroth-order
 term of `D` in the charts of `A`, they make the bundle charts of `A` a normal model atlas of the
-total space of `V`, and for its normal model structure the graph of a `C¹` section `s` is a
-pseudoholomorphic curve exactly when `D s = 0`. -/
+total space of `V`, and for its normal model structure the graph of a differentiable section `s` is
+a pseudoholomorphic curve exactly when `D s = 0`. -/
 theorem exists_isNormalModelAtlas_totalSpaceChart
     (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
     (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ) :
@@ -536,7 +288,7 @@ theorem exists_isNormalModelAtlas_totalSpaceChart
       (h : IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ),
       (∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v) ∧
       ∀ s : Π x, V x,
-        ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 (fun x ↦ TotalSpace.mk' ℂ x (s x)) →
+        MDifferentiable 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun x ↦ TotalSpace.mk' ℂ x (s x)) →
         (IsPseudoholomorphic (ofComplexManifold ℂ M) h.smoothNormalModelStructure
           (fun y ↦ TotalSpace.mk' ℂ y (s y)) ↔ D s = 0) := by
   obtain ⟨ν, μ, hνμ, hZ⟩ := A.exists_contDiff_chartZeroOrder_apply_one_eq hD hDs

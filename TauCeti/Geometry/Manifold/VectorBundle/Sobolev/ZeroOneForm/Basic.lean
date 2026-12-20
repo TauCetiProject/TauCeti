@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.FiberMap
 public import TauCeti.Topology.VectorBundle.RestrictScalars
-import TauCeti.Analysis.Complex.Wirtinger.Basic
 
 /-!
 # Sobolev `(0,1)`-forms over a complex curve
@@ -55,8 +54,8 @@ which lifts the pointwise `(0,1)`-projection
   `TauCeti.FiniteBundleAtlas.coord_tangentHom_zeroOnePart`: on the image of a chart, a one-form is a
   `(0,1)`-form exactly when its reading is complex antilinear, and its `(0,1)`-part is read as the
   complex antilinear part of its reading.
-* `TauCeti.FiniteBundleAtlas.coord_tangentHom_apply_eq_conj_mul`: for a line bundle with model
-  fibre `ℂ` over a complex curve, the reading of a `(0,1)`-form is `θᵢ ξ = conj ξ * θᵢ 1`.
+* `TauCeti.FiniteBundleAtlas.coord_tangentHom_apply_eq_conj_smul`: over a complex curve, the
+  reading of a `(0,1)`-form is `θᵢ ξ = conj ξ • θᵢ 1`.
 * `TauCeti.FiniteBundleAtlas.complexAntilinearPartL_coordChangeL_comp`: taking the complex
   antilinear part commutes with the one-form coordinate change `η ↦ g ∘ η ∘ dτ` on overlaps.
 * `TauCeti.mem_zeroOneSobolevSections_iff`: membership is complex antilinearity of the chart data
@@ -205,34 +204,26 @@ theorem complexAntilinearPartL_coordChangeL_comp {i i' : Fin A.n} {y : ℂ}
     A.tangentHom.coord_triv_symm L hτ] at h₂
   exact h₂
 
-end TangentHom
-
-section LineBundle
-
-open ComplexConjugate
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
-  {V : M → Type*} [TopologicalSpace (TotalSpace ℂ V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [FiberBundle ℂ V] [VectorBundle ℝ ℂ V] [VectorBundle ℂ ℂ V] (A : FiniteBundleAtlas ℂ M ℂ V)
-
-/-- On the image of chart `i`, the reading of a `(0,1)`-form with values in a line bundle with model
-fibre `ℂ` is complex antilinear: `θᵢ ξ = conj ξ * θᵢ 1`. -/
-theorem coord_tangentHom_apply_eq_conj_mul {θ : Π x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+omit [∀ x, IsScalarTower ℝ ℂ (V x)] in
+open ComplexConjugate in
+/-- On the image of chart `i`, the reading of a `(0,1)`-form is complex antilinear:
+`θᵢ ξ = conj ξ • θᵢ 1`. -/
+theorem coord_tangentHom_apply_eq_conj_smul {θ : Π x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
     {i : Fin A.n} {y : ℂ} (hy : y ∈ A.image i)
     (hθ : (ofComplexManifold ℂ M).IsZeroOneForm (θ ((A.chart i).symm y))) (ξ : ℂ) :
-    A.tangentHom.coord i θ y ξ = conj ξ * A.tangentHom.coord i θ y 1 := by
+    A.tangentHom.coord i θ y ξ = conj ξ • A.tangentHom.coord i θ y 1 := by
   set L := A.tangentHom.coord i θ y
-  have hL : complexAntilinearPartL L = L :=
-    complexAntilinearPartL_eq_self_iff.2 ((A.isZeroOneForm_iff_coord_tangentHom i θ hy).1 hθ)
-  -- For the real linear map `L`, the conjugate Wirtinger derivative at `0` is its antilinear part.
-  have h := conjWirtingerDeriv_apply_eq_conj_smul_apply_one (f := ⇑L) 0 ξ
-  rw [conjWirtingerDeriv_apply_eq_complexAntilinearPartL,
-    conjWirtingerDeriv_apply_eq_complexAntilinearPartL, L.fderiv, hL, smul_eq_mul] at h
-  exact h
+  have h1 : L (Complex.I • 1) = -(Complex.I • L 1) :=
+    (A.isZeroOneForm_iff_coord_tangentHom i θ hy).1 hθ 1
+  -- Expand `ξ = re ξ + im ξ • I` and use `L (I • 1) = -(I • L 1)`.
+  have hξ : ξ = ξ.re • (1 : ℂ) + ξ.im • (Complex.I • 1) := by simp
+  conv_lhs => rw [hξ, map_add, map_smul, map_smul, h1]
+  rw [smul_neg, ← sub_eq_add_neg, RCLike.real_smul_eq_coe_smul (K := ℂ),
+    RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul, ← sub_smul]
+  congr 1
+  apply Complex.ext <;> simp
 
-end LineBundle
+end TangentHom
 
 end FiniteBundleAtlas
 
