@@ -370,13 +370,13 @@ theorem isOpenEmbedding_comp {g : M → P} (h : IsLocallyCollared f) (hg : IsOpe
 
 end IsLocallyCollared
 
-/-- **Local collars are carried along by homeomorphisms.** Let homeomorphisms `e : N ≃ₜ P` and
-`g : M ≃ₜ M'` intertwine `f : N → M` with `f' : P → M'`, in that `f' ∘ e = g ∘ f`. If `f` has a
-local collar near `x` in the sense of `TauCeti.IsLocallyCollared`, an open neighbourhood `U` of `x`
-on which `f` has a collar meeting the image of `f` only at depth `0`, then `f'` has one near `e x`,
-the image of that collar under `g`. -/
+/-- **Local collars are carried along by homeomorphisms.** Let a homeomorphism `e : N ≃ₜ P` and
+an open embedding `g : M → M'` intertwine `f : N → M` with `f' : P → M'`, in that
+`f' ∘ e = g ∘ f`. If `f` has a local collar near `x` in the sense of `TauCeti.IsLocallyCollared`,
+an open neighbourhood `U` of `x` on which `f` has a collar meeting the image of `f` only at
+depth `0`, then `f'` has one near `e x`, the image of that collar under `g`. -/
 theorem exists_isCollar_of_homeomorph {M' : Type*} [TopologicalSpace M'] {f' : P → M'}
-    (e : N ≃ₜ P) (g : M ≃ₜ M') (hfg : ∀ y, f' (e y) = g (f y)) {x : N}
+    (e : N ≃ₜ P) {g : M → M'} (hg : IsOpenEmbedding g) (hfg : ∀ y, f' (e y) = g (f y)) {x : N}
     (h : ∃ U : Set N, IsOpen U ∧ x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M,
       IsCollar (f ∘ ((↑) : U → N)) c ∧ ∀ p, c p ∈ range f → (p.2 : ℝ) = 0) :
     ∃ U : Set P, IsOpen U ∧ e x ∈ U ∧ ∃ c : U × Ico (0 : ℝ) 1 → M',
@@ -388,8 +388,8 @@ theorem exists_isCollar_of_homeomorph {M' : Type*} [TopologicalSpace M'] {f' : P
     funext y
     simp [k, ← hfg]
   refine ⟨e.symm ⁻¹' U, hU.preimage e.symm.continuous, by simpa using hxU, g ∘ c ∘ Prod.map k id,
-    hfk ▸ (hc.comp_homeomorph k).isOpenEmbedding_comp g.isOpenEmbedding,
-    fun p ⟨y, hy⟩ ↦ hc0 (Prod.map k id p) ⟨e.symm y, g.injective ?_⟩⟩
+    hfk ▸ (hc.comp_homeomorph k).isOpenEmbedding_comp hg,
+    fun p ⟨y, hy⟩ ↦ hc0 (Prod.map k id p) ⟨e.symm y, hg.injective ?_⟩⟩
   rw [← hfg, Homeomorph.apply_symm_apply, hy]
   rfl
 

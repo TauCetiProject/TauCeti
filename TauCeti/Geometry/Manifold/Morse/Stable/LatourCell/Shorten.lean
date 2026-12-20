@@ -40,7 +40,8 @@ and longer times moves its end back to `z` along the orbit of the end of `b`, so
 collar of `∂Ū(x)` at `a ⋆ t`, in the sense of Brown's collaring theorem
 (`TauCeti.IsLocallyCollared`), has an open domain, which contains some shortening of `a ⋆ b`, and
 shortening carries it back to a local collar at `a ⋆ b`
-(`IsMorseSmale.exists_isCollar_morseLatourCellComp_of_morseLatourCellBase`). Where
+(`IsMorseSmale.exists_isCollar_morseLatourCellComp_of_exists_isCollar_morseLatourCellComp_morseLatourCellBase`).
+Where
 `ind x = ind z + 1` the local collar at `a ⋆ t` exists
 (`IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase`), so `∂Ū(x)` is locally
 collared at every point of the interior of the face at `z`, in every index
@@ -62,9 +63,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseLatourCellShorten_mem_morseLatourCellBoundary_iff`: it keeps the boundary.
 * `tendsto_morseLatourCellShorten_morseLatourCellComp`: the shortenings of a point of a face
   converge to the half-trajectory stopping at the critical point of the face.
-* `IsMorseSmale.exists_isCollar_morseLatourCellComp_of_morseLatourCellBase`: a local collar at the
-  half-trajectory stopping at the critical point of a face gives local collars on the interior of
-  the face.
+* The reduction theorem
+  `IsMorseSmale.exists_isCollar_morseLatourCellComp_of_exists_isCollar_morseLatourCellComp_morseLatourCellBase`:
+  a local collar at the half-trajectory stopping at the critical point of a face gives local collars
+  on the interior of the face.
 * `IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_add_one`: the
   boundary of a Latour cell is locally collared on the interior of each face of a critical point of
   index one less.
@@ -129,44 +131,6 @@ theorem morseShortenRecord_snd_of_lt {t : ℝ} {yw : M × (ι → M)} {i : ι}
     (hi : f (hX.flow (-t) yw.1) < c i) : (hX.morseShortenRecord c t yw).2 i = yw.2 i := by
   simp [morseShortenRecord, hi.not_ge]
 
-/-- **A recorded point at most as high as the orbit of the end lies on that orbit.** Let `(y, w)`
-record a broken half-trajectory leaving `p`. If some point `φₛ(y)` of the orbit of `y` lies at or
-above the level `max (f y) (c i)` of the recorded point `w i`, then `w i` lies on the orbit of `y`:
-the components of the broken half-trajectory before its last break lie strictly above the last
-critical point of its chain, which lies above the whole orbit of `y`. -/
-theorem exists_flow_eq_snd_apply_of_mem_morseBrokenUnstableRecords {p : M} {yw : M × (ι → M)}
-    (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) {i : ι} {s : ℝ}
-    (hs : max (f yw.1) (c i) ≤ f (hX.flow s yw.1)) : ∃ t, hX.flow t yw.1 = yw.2 i := by
-  obtain ⟨k, x, z, -, -, hxne, hz, hy, hrec⟩ := hX.mem_morseBrokenUnstableRecords.1 hyw
-  refine (hrec i).2.resolve_left fun ⟨j, t, ht⟩ ↦ ?_
-  -- A point of the component `j` lies strictly above `x j.succ`, hence above the orbit of `y`.
-  have hzj := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hxne j)
-    (hX.flow.isInvariant_unstableSet_inter_stableSet _ _ t (hz j))
-  have hchain := hX.antitone_apply_of_chain hz (Fin.le_last j.succ)
-  have hle := hX.apply_flow_le_of_chain hz hy (Fin.last k) s
-  have hwi := (hrec i).1
-  rw [← ht] at hwi
-  linarith [hzj.1]
-
-/-- **The recorded point on the level of a point of the orbit of the end.** Let `(y, w)` record a
-broken half-trajectory leaving `p`, and let the point `φₛ(y)` of the orbit of `y` lie on the level
-`max (f y) (c i)` of the recorded point `w i`. Then `w i = φₛ(y)`. -/
-theorem snd_apply_eq_flow_of_mem_morseBrokenUnstableRecords {p : M} {yw : M × (ι → M)}
-    (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) {i : ι} {s : ℝ}
-    (hs : f (hX.flow s yw.1) = max (f yw.1) (c i)) : yw.2 i = hX.flow s yw.1 := by
-  obtain ⟨t, ht⟩ := exists_flow_eq_snd_apply_of_mem_morseBrokenUnstableRecords hyw hs.ge
-  -- Two points of one orbit on one level are equal.
-  have heq : f (hX.flow (t - s) (hX.flow s yw.1)) = f (hX.flow s yw.1) := by
-    rw [← Flow.map_add, sub_add_cancel, ht, hs,
-      hX.value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords hyw]
-  have := hX.flow_eq_self_of_apply_flow_eq heq
-  rwa [← Flow.map_add, sub_add_cancel, ht] at this
-
-/-- For `t ≥ 0`, moving a point back along the flow for the time `t` does not lower `f`. -/
-private theorem apply_le_apply_flow_neg (hX : IsAdaptedPseudoGradient f X) {t : ℝ} (ht : 0 ≤ t)
-    (y : M) : f y ≤ f (hX.flow (-t) y) := by
-  simpa only [Flow.map_zero_apply] using hX.antitone_flow y (neg_nonpos.2 ht)
-
 /-- **A shortened record records a broken half-trajectory.** For `t ≥ 0`, shortening the record of
 a broken half-trajectory leaving `p` by the time `t` gives the record of a broken half-trajectory
 leaving `p`, with the same chain of critical points. -/
@@ -201,7 +165,7 @@ theorem morseShortenRecord_mem_morseUnstableRecords_iff {p : M} (hcp : ∀ i, c 
     simp only [morseShortenRecord_snd_of_le hi, hX.upperLevelPoint_of_le hi, true_iff]
     obtain ⟨s, hs⟩ := hX.exists_upperLevelPoint_eq_flow (c i) yw.1
     rw [hs]
-    exact snd_apply_eq_flow_of_mem_morseBrokenUnstableRecords hyw
+    exact hX.snd_apply_eq_flow_of_mem_morseBrokenUnstableRecords hyw
       (hs ▸ hX.apply_upperLevelPoint_eq_max hy (hcp i))
   · rw [morseShortenRecord_snd_of_lt hi,
       hX.upperLevelPoint_flow hy (hcp i) (hyt.trans hi.le) hi.le]
@@ -219,12 +183,12 @@ theorem injOn_morseShortenRecord {p : M} {t : ℝ} (ht : 0 ≤ t) :
   refine Prod.ext h₁ (funext fun i ↦ ?_)
   rcases le_or_gt (c i) (f (hX.flow (-t) yw.1)) with hi | hi
   · -- Both recorded points lie on the orbit of the common end, on the level `max (f y) (c i)`.
-    obtain ⟨s, hs⟩ := exists_flow_eq_snd_apply_of_mem_morseBrokenUnstableRecords hyw
+    obtain ⟨s, hs⟩ := hX.exists_flow_eq_snd_apply_of_mem_morseBrokenUnstableRecords hyw
       (max_le (hX.apply_le_apply_flow_neg ht yw.1) hi)
     have hv : f (hX.flow s yw'.1) = max (f yw'.1) (c i) := by
       rw [← h₁, hs]
       exact hX.value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords hyw i
-    rw [← hs, snd_apply_eq_flow_of_mem_morseBrokenUnstableRecords hyw' hv, h₁]
+    rw [← hs, hX.snd_apply_eq_flow_of_mem_morseBrokenUnstableRecords hyw' hv, h₁]
   · have := congrFun (congrArg Prod.snd h) i
     rwa [morseShortenRecord_snd_of_lt hi, morseShortenRecord_snd_of_lt (h₁ ▸ hi)] at this
 
@@ -266,7 +230,7 @@ theorem surjOn_morseShortenRecord {p : M} {t : ℝ} (ht : 0 ≤ t) :
   · rcases le_or_gt (c i) (f (hX.flow (-t) y)) with hi | hi
     · rw [morseShortenRecord_snd_of_le (yw := (y, w)) hi]
       refine hyy.trans ?_
-      rw [snd_apply_eq_flow_of_mem_morseBrokenUnstableRecords hyw (s := 0)
+      rw [hX.snd_apply_eq_flow_of_mem_morseBrokenUnstableRecords hyw (s := 0)
         (by rw [Flow.map_zero_apply, max_eq_left (hyy ▸ hi)]), Flow.map_zero_apply]
     · rw [morseShortenRecord_snd_of_lt (yw := (y, w)) hi]
       simp only [w, (hyy ▸ hi).not_ge, ↓reduceIte]
@@ -298,7 +262,7 @@ noncomputable def morseLatourCellShorten (x : M) (t : ℝ≥0) :
       ((continuous_apply i).comp (continuous_snd.comp continuous_subtypeVal)) continuous_const
       (hX.mdifferentiable.continuous.comp hfl) fun w hw ↦ ?_
     -- On the level of the shortened end, the recorded point is the shortened end.
-    refine (snd_apply_eq_flow_of_mem_morseBrokenUnstableRecords
+    refine (hX.snd_apply_eq_flow_of_mem_morseBrokenUnstableRecords
       (mem_morseLatourCell.1 w.property) ?_).symm
     rw [← hw, max_eq_right]
     exact hw ▸ hX.apply_le_apply_flow_neg t.coe_nonneg _
@@ -374,6 +338,8 @@ theorem tendsto_morseLatourCellShorten_morseLatourCellComp
     exact tendsto_const_nhds.congr' ((hval.eventually (gt_mem_nhds hi)).mono fun t ht ↦
       ((morseShortenRecord_snd_of_lt ht).trans (concatUnstableRecords_of_lt _ _ _ hi)).symm)
 
+namespace IsMorseSmale
+
 /-- **Local collars on a face from the local collar at its critical point.** Let `a` be a broken
 trajectory from `x` to a critical point `z`, and `b` an unbroken half-trajectory leaving `z`. If
 the boundary `∂Ū(x)` of the Latour cell of `x` has a local collar, in the sense of Brown's
@@ -382,8 +348,9 @@ and stops at `z`, then it has one at `a ⋆ b`: an open neighbourhood `U` of `a 
 with a collar, an open embedding `U × [0, 1) → Ū(x)` which is the inclusion at depth `0` and meets
 the boundary only at depth `0`. For a Morse function, a Morse–Smale pseudo-gradient and countably
 many levels avoiding the critical values and dense between `f z` and `f x`. -/
-theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_of_morseLatourCellBase [Countable ι]
-    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+theorem
+    exists_isCollar_morseLatourCellComp_of_exists_isCollar_morseLatourCellComp_morseLatourCellBase
+    [Countable ι] (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) {x z : criticalPoints 𝓘(ℝ, E) f}
     (hdense : Ioo (f z) (f x) ⊆ closure (range c)) (a : hX.morseBrokenTrajectorySpace c x z)
     {b : hX.morseLatourCell c z} (hb : b ∉ hX.morseLatourCellBoundary c z)
@@ -418,7 +385,10 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_of_morseLatourCellBase 
     Θ.subtype fun _ ↦ morseLatourCellShorten_mem_morseLatourCellBoundary_iff.symm
   have hew : e.symm ⟨_, morseLatourCellShorten_mem_morseLatourCellBoundary_iff.2 hw⟩ = ⟨w, hw⟩ :=
     e.symm_apply_apply ⟨w, hw⟩
-  exact hew ▸ exists_isCollar_of_homeomorph e.symm Θ.symm (fun _ ↦ rfl) ⟨U, hU, ht, hcol⟩
+  exact hew ▸ exists_isCollar_of_homeomorph e.symm Θ.symm.isOpenEmbedding (fun _ ↦ rfl)
+    ⟨U, hU, ht, hcol⟩
+
+end IsMorseSmale
 
 /-- **The boundary of a Latour cell is locally collared on the faces of index one less.** Let `a` be
 a trajectory from `x` to a critical point `z` with `ind x = ind z + 1`, and `b` an unbroken
@@ -429,7 +399,7 @@ of `x` has a local collar at `a ⋆ b`, in the sense of Brown's collaring theore
 open embedding `U × [0, 1) → Ū(x)` which is the inclusion at depth `0` and meets the boundary only
 at depth `0`. This holds for the trivial half-trajectory `b` at `z`
 (`IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase`), and so for every `b`
-(`IsMorseSmale.exists_isCollar_morseLatourCellComp_of_morseLatourCellBase`). -/
+(`IsMorseSmale.exists_isCollar_morseLatourCellComp_of_exists_isCollar_morseLatourCellComp_morseLatourCellBase`). -/
 theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_add_one
     [Countable ι] (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
@@ -445,7 +415,8 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_e
         IsCollar (Subtype.val ∘ ((↑) : U → hX.morseLatourCellBoundary c x)) ψ ∧
           ∀ r, ψ r ∈ range (Subtype.val : hX.morseLatourCellBoundary c x → _) →
             (r.2 : ℝ) = 0 :=
-  h.exists_isCollar_morseLatourCellComp_of_morseLatourCellBase hf hc (hdense x z) a hb
+  h.exists_isCollar_morseLatourCellComp_of_exists_isCollar_morseLatourCellComp_morseLatourCellBase
+    hf hc (hdense x z) a hb
     (h.exists_isCollar_morseLatourCellComp_morseLatourCellBase hc hf hdense hxz a)
 
 end Cell
