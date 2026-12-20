@@ -21,8 +21,8 @@ over `R ⧸ I`. Conversely, elements of an ideal `I` of `A` whose images span th
 `f : A →ₐ[R] R`, whose kernel is the augmentation ideal. A square-zero ideal `I` is isomorphic to
 its cotangent space, which makes `I` a module over `R ⧸ I`. For a surjective `A`-algebra map
 `θ : R →ₐ[A] B` and `μ ∈ ker θ`, multiplication by `μ` descends to an additive map
-`B →+ R ⧸ (ker θ)²` compatible with `θ.kerSquareLift`, and when `ker θ = Ideal.span {ξ}` with `ξ`
-regular its fibers are characterized by multiplication by `θ τ`.
+`B →+ R ⧸ (ker θ)²` compatible with `θ.kerSquareLift`, and when `ker θ = Ideal.span {ξ}` and `θ`
+kills the annihilator of `ξ`, its fibers are characterized by multiplication by `θ τ`.
 
 ## Main declarations
 
@@ -39,9 +39,11 @@ regular its fibers are characterized by multiplication by `θ τ`.
 * `AlgHom.kerSquareMul`, `AlgHom.kerSquareMul_apply`, `AlgHom.kerSquareLift_kerSquareMul`,
   `AlgHom.mul_kerSquareMul`: for surjective `θ : R →ₐ[A] B` and `μ ∈ ker θ`, the additive map
   `B →+ R ⧸ (ker θ)²` induced by multiplication by `μ`.
-* `AlgHom.map_mul_eq_zero_of_ker_eq_span`, `AlgHom.mk_mul_eq_mk_mul_iff`,
-  `AlgHom.kerSquareMul_eq_mk_mul_iff`: kernel-generator characterization of `AlgHom.kerSquareMul`
-  when `ker θ = Ideal.span {ξ}` with `ξ` regular.
+* `AlgHom.mk_mul_eq_mk_mul_iff_of_annihilator_le_ker`,
+  `AlgHom.kerSquareMul_eq_mk_mul_iff_of_annihilator_le_ker`: cancellation modulo the kernel
+  when its generator has annihilator contained in the kernel.
+* `AlgHom.map_mul_eq_zero_of_ker_eq_span`: multiples of a kernel generator map to zero.
+* `AlgHom.mk_mul_eq_mk_mul_iff`, `AlgHom.kerSquareMul_eq_mk_mul_iff`: the regular case.
 
 ## References
 
@@ -235,27 +237,54 @@ theorem map_mul_eq_zero_of_ker_eq_span {θ : R →ₐ[A] B} {ξ : R}
   rw [map_mul, ← RingHom.coe_coe θ,
     RingHom.mem_ker.mp (hker.symm ▸ Ideal.mem_span_singleton_self ξ), zero_mul]
 
+/-- When `ker θ = (ξ)` and `θ` kills the annihilator of `ξ`,
+`ξ * x` and `ξ * y` have the same image in
+`R ⧸ (ker θ)²` if and only if `θ x = θ y`. -/
+theorem mk_mul_eq_mk_mul_iff_of_annihilator_le_ker {θ : R →ₐ[A] B} {ξ : R}
+    (hker : RingHom.ker (θ : R →+* B) = Ideal.span {ξ})
+    (hξ : ∀ r, ξ * r = 0 → θ r = 0) (x y : R) :
+    Ideal.Quotient.mk (RingHom.ker (θ : R →+* B) ^ 2) (ξ * x) =
+      Ideal.Quotient.mk _ (ξ * y) ↔ θ x = θ y := by
+  rw [Ideal.Quotient.eq, hker, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
+    pow_two, ← mul_sub, ← sub_eq_zero, ← map_sub]
+  constructor
+  · rintro ⟨z, hz⟩
+    have h := hξ (x - y - ξ * z) (by rw [mul_sub, hz, mul_assoc, sub_self])
+    simpa only [map_sub, map_mul_eq_zero_of_ker_eq_span hker, sub_zero] using h
+  · intro h
+    apply mul_dvd_mul_left
+    rw [← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker]
+    exact h
+
 /-- When `ker θ = (ξ)` with `ξ` regular, `ξ * x` and `ξ * y` have the same image in
 `R ⧸ (ker θ)²` if and only if `θ x = θ y`. -/
 theorem mk_mul_eq_mk_mul_iff {θ : R →ₐ[A] B} {ξ : R}
     (hker : RingHom.ker (θ : R →+* B) = Ideal.span {ξ}) (hξ : IsRegular ξ) (x y : R) :
     Ideal.Quotient.mk (RingHom.ker (θ : R →+* B) ^ 2) (ξ * x) =
-      Ideal.Quotient.mk _ (ξ * y) ↔ θ x = θ y := by
-  have hsub : Ideal.Quotient.mk (RingHom.ker (θ : R →+* B) ^ 2) (ξ * x) =
-      Ideal.Quotient.mk _ (ξ * y) ↔ ξ ∣ x - y := by
-    rw [Ideal.Quotient.eq, hker, Ideal.span_singleton_pow,
-      Ideal.mem_span_singleton, pow_two, ← mul_sub, hξ.left.dvd_cancel_left]
-  rw [hsub, ← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker, map_sub, sub_eq_zero,
-    RingHom.coe_coe]
+      Ideal.Quotient.mk _ (ξ * y) ↔ θ x = θ y :=
+  mk_mul_eq_mk_mul_iff_of_annihilator_le_ker hker
+    (fun r hr ↦ by rw [hξ.left.mul_left_eq_zero_iff.mp hr, map_zero]) x y
+
+/-- When `ker θ = (ξ)` and `θ` kills the annihilator of `ξ`,
+`kerSquareMul` for `ξ * τ` sends `a` to the class of
+`ξ * y` if and only if `θ τ * a = θ y`. -/
+theorem kerSquareMul_eq_mk_mul_iff_of_annihilator_le_ker {θ : R →ₐ[A] B}
+    (hθ : Function.Surjective θ) {ξ τ : R}
+    (hker : RingHom.ker (θ : R →+* B) = Ideal.span {ξ})
+    (hξ : ∀ r, ξ * r = 0 → θ r = 0) (y : R) (a : B) :
+    θ.kerSquareMul hθ (ξ * τ) (θ.map_mul_eq_zero_of_ker_eq_span hker τ) a =
+      Ideal.Quotient.mk _ (ξ * y) ↔ θ τ * a = θ y := by
+  obtain ⟨x, rfl⟩ := hθ a
+  rw [kerSquareMul_apply, mul_assoc, mk_mul_eq_mk_mul_iff_of_annihilator_le_ker hker hξ, map_mul]
 
 /-- When `ker θ = (ξ)` with `ξ` regular, `kerSquareMul` for `ξ * τ` sends `a` to the class of
 `ξ * y` if and only if `θ τ * a = θ y`. -/
 theorem kerSquareMul_eq_mk_mul_iff {θ : R →ₐ[A] B} (hθ : Function.Surjective θ) {ξ τ : R}
     (hker : RingHom.ker (θ : R →+* B) = Ideal.span {ξ}) (hξ : IsRegular ξ) (y : R) (a : B) :
     θ.kerSquareMul hθ (ξ * τ) (θ.map_mul_eq_zero_of_ker_eq_span hker τ) a =
-      Ideal.Quotient.mk _ (ξ * y) ↔ θ τ * a = θ y := by
-  obtain ⟨x, rfl⟩ := hθ a
-  rw [kerSquareMul_apply, mul_assoc, mk_mul_eq_mk_mul_iff hker hξ, map_mul]
+      Ideal.Quotient.mk _ (ξ * y) ↔ θ τ * a = θ y :=
+  kerSquareMul_eq_mk_mul_iff_of_annihilator_le_ker hθ hker
+    (fun r hr ↦ by rw [hξ.left.mul_left_eq_zero_iff.mp hr, map_zero]) y a
 
 end KerSquareMul
 
