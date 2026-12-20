@@ -39,6 +39,9 @@ functions on `K` built from the product of principal minors
   is then a unitary matrix (`TauCeti.Fock.mem_unitarySubgroup_of_signBlocks`).
 * `TauCeti.Fock.mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra`: `K_ε`
   consists of the block diagonal unitary matrices.
+* `TauCeti.Fock.indefiniteUnitaryGroupEquiv_mem_maxCompact_iff`: an element of `U(p, q)` goes
+  into `K_ε` under the sorting isomorphism `TauCeti.Fock.indefiniteUnitaryGroupEquiv` exactly when
+  it is a unitary matrix.
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
   as a homomorphism `(ι → Circle) →* K_ε`.
 * `TauCeti.haarProb (TauCeti.Fock.maxCompact ε)`: the Haar probability measure on `K_ε`.
@@ -102,6 +105,21 @@ theorem mem_maxCompact_iff {g : GL ι ℂ} :
 
 theorem maxCompact_le_unitaryGroup : maxCompact ε ≤ unitaryGroup ε :=
   inf_le_left
+
+variable {ε} in
+/-- An element of `U(p, q)` goes into `K_ε` under `TauCeti.Fock.indefiniteUnitaryGroupEquiv`
+exactly when it is a unitary matrix. -/
+theorem indefiniteUnitaryGroupEquiv_mem_maxCompact_iff
+    {g : TauCeti.Matrix.indefiniteUnitaryGroup {i // ε i = 1} {i // ¬ε i = 1} ℂ} :
+    (indefiniteUnitaryGroupEquiv ε g : GL ι ℂ) ∈ maxCompact ε ↔
+      g.val.val ∈ Matrix.unitaryGroup _ ℂ := by
+  have h : (indefiniteUnitaryGroupEquiv ε g : GL ι ℂ) =
+      (Equiv.sumCompl fun i ↦ ε i = 1).reindexGL ℂ g :=
+    Units.ext ((coe_indefiniteUnitaryGroupEquiv ε g).trans (Equiv.coe_reindexGL _ _ _).symm)
+  rw [mem_maxCompact_iff, and_iff_right (indefiniteUnitaryGroupEquiv ε g).prop, h,
+    ← Equiv.map_reindexGL_unitarySubgroup (Equiv.sumCompl fun i ↦ ε i = 1)]
+  exact (Subgroup.mem_map_iff_mem (EquivLike.injective _)).trans
+    mem_unitarySubgroup_GL_iff_mem_unitaryGroup
 
 /-- **`K_ε` is the block-diagonal part of `U(ε)`.** An element `g` of `U(ε)` lies in `K_ε` if and
 only if it is block diagonal, that is, its matrix commutes with `diag ε`

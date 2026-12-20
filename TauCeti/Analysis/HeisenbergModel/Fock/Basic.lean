@@ -23,6 +23,9 @@ import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 import TauCeti.Analysis.HeisenbergModel.Transport
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # The Fock model of `U(ε)`: datum, vacuum and multiplier
@@ -52,6 +55,8 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 
 * `TauCeti.Fock.unitaryGroup`: the group `U(ε)`, with topological group isomorphism
   `TauCeti.Fock.signMatrixEquiv : U(diag ε)(ℂ) ≃ₜ* U(ε)`.
+* `TauCeti.Fock.indefiniteUnitaryGroupEquiv`: the topological group isomorphism `U(p, q) ≃ₜ* U(ε)`
+  that sorts the indices of `ε` into the positive ones `p` and the others `q`.
 * `TauCeti.Fock.blockDiagonalSubalgebra`: the algebra of block diagonal matrices for the
   sign blocks of `ε`, the centralizer of `signMatrix ε`.
 * `TauCeti.Fock.diagTorus`: the diagonal torus of `U(ε)`, `diag t` for `t : ι → Circle`, with
@@ -214,6 +219,56 @@ variable (ε) in
 theorem coe_signMatrixEquiv_symm (u : unitaryGroup ε) :
     ((signMatrixEquiv ε).symm u : GL ι ℂ) = u :=
   MulEquiv.subgroupCongr_symm_apply (congrArg unitaryGroupOf (signMatrix_eq_diagonal ε)).symm u
+
+omit [Fintype ι] in
+variable (ε) in
+/-- Sorting the indices of `ε` into the positive ones and the others turns `diag ε` into the
+form `diag(1, -1)` of `U(p, q)`. -/
+theorem signMatrix_eq_reindex_indefiniteDiagonal :
+    signMatrix ε = reindex (Equiv.sumCompl fun i ↦ ε i = 1) (Equiv.sumCompl fun i ↦ ε i = 1)
+      (LieAlgebra.Orthogonal.indefiniteDiagonal {i // ε i = 1} {i // ¬ε i = 1} ℂ) := by
+  rw [LieAlgebra.Orthogonal.indefiniteDiagonal, reindex_apply, submatrix_diagonal_equiv,
+    signMatrix_eq_diagonal]
+  congr 1
+  funext i
+  rcases Int.units_eq_one_or (ε i) with hi | hi
+  · simp [Equiv.sumCompl_symm_apply_of_pos (p := fun i ↦ ε i = 1) hi, hi]
+  · have hi' : ¬ε i = 1 := by simp [hi]
+    simp [Equiv.sumCompl_symm_apply_of_neg (p := fun i ↦ ε i = 1) hi', hi]
+
+variable (ε) in
+/-- The topological group isomorphism `U(p, q) ≃ₜ* U(ε)`, where `U(p, q)` is the unitary group of
+`diag(1, -1)` for the positive indices `p` of `ε` and the others `q`, that renumbers rows and
+columns by sorting the indices of `ε` (`TauCeti.Fock.signMatrix_eq_reindex_indefiniteDiagonal`). -/
+def indefiniteUnitaryGroupEquiv :
+    TauCeti.Matrix.indefiniteUnitaryGroup {i // ε i = 1} {i // ¬ε i = 1} ℂ ≃ₜ* unitaryGroup ε :=
+  (GeneralLinearGroup.reindexContinuousMulEquiv ℂ (Equiv.sumCompl fun i ↦ ε i = 1)).ofSubgroups
+    _ _ <| by
+    rw [unitaryGroup, signMatrix_eq_reindex_indefiniteDiagonal,
+      ← Equiv.map_reindexGL_unitaryGroupOf]
+    refine congrArg (fun f ↦ Subgroup.map f _) (MonoidHom.ext fun g ↦ ?_)
+    exact congrFun (GeneralLinearGroup.coe_reindexContinuousMulEquiv _) g
+
+variable (ε) in
+/-- The matrix of the image of `g` under `indefiniteUnitaryGroupEquiv` is the matrix of `g` with
+rows and columns renumbered. -/
+@[simp]
+theorem coe_indefiniteUnitaryGroupEquiv
+    (g : TauCeti.Matrix.indefiniteUnitaryGroup {i // ε i = 1} {i // ¬ε i = 1} ℂ) :
+    ((indefiniteUnitaryGroupEquiv ε g : GL ι ℂ) : Matrix ι ι ℂ) =
+      g.val.val.submatrix (Equiv.sumCompl fun i ↦ ε i = 1).symm
+        (Equiv.sumCompl fun i ↦ ε i = 1).symm := by
+  simp [indefiniteUnitaryGroupEquiv]
+
+variable (ε) in
+/-- The matrix of the image of `g` under `(indefiniteUnitaryGroupEquiv ε).symm` is the matrix of
+`g` with rows and columns renumbered back. -/
+@[simp]
+theorem coe_indefiniteUnitaryGroupEquiv_symm (g : unitaryGroup ε) :
+    ((indefiniteUnitaryGroupEquiv ε).symm g).val.val =
+      ((g : GL ι ℂ) : Matrix ι ι ℂ).submatrix (Equiv.sumCompl fun i ↦ ε i = 1)
+        (Equiv.sumCompl fun i ↦ ε i = 1) := by
+  simp [indefiniteUnitaryGroupEquiv]
 
 /-- `U(ε)` is locally compact, being a closed subset of the matrices. -/
 instance : LocallyCompactSpace (unitaryGroup ε) :=
