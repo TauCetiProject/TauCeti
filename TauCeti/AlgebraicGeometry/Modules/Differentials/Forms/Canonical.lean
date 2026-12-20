@@ -16,6 +16,10 @@ forms and hence induces a map of canonical line bundles. This map is functorial:
 identity it is the identity comparison of line-bundle pullback, and along a composite it is
 the composite of the maps, up to the composition comparison of line-bundle pullback.
 
+The class of the canonical line bundle in the group of line-bundle classes is the class of the
+determinant `det Ω_{X/R}` of the sheaf of relative differentials
+(`TauCeti.AlgebraicGeometry.LineBundleClass.mk_canonicalBundle_eq_mk_det`).
+
 Adapted from [QPainleve (Apache-2.0)][QPainleve].
 
 [QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Modules/Differentials/Canonical.lean
@@ -86,5 +90,15 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.canonicalBundleMap_comp (g : Y ⟶ Z)
     eqToHom_trans_assoc]
   rw [← reassoc_of% nat]
   simp only [eqToHom_refl, Category.id_comp]
+
+/-- On a scheme smooth of relative dimension `n` over `Spec R`, the canonical line bundle and the
+determinant `det Ω_{X/R}` of the sheaf of relative differentials have the same class. -/
+theorem LineBundleClass.mk_canonicalBundle_eq_mk_det :
+    haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
+    LineBundleClass.mk (X.canonicalBundle R n) = LineBundleClass.mk
+      (FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials R X)) :=
+  haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
+  LineBundleClass.mk_eq_mk_iff.2
+    ⟨eqToIso (Scheme.canonicalBundle_obj R X n) ≪≫ differentialFormsIsoDet R X n⟩
 
 end TauCeti.AlgebraicGeometry

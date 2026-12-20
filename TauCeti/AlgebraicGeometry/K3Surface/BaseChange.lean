@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.K3Surface.Basic
-import TauCeti.AlgebraicGeometry.Descent.Proper
-import TauCeti.AlgebraicGeometry.Geometrically.Descent
+import TauCeti.AlgebraicGeometry.Descent.Field
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 
@@ -111,14 +110,10 @@ theorem isK3_iff_of_isPullback
       (Spec.map (CommRingCat.ofHom (algebraMap k K))) := H
   -- Smoothness of relative dimension two, properness and geometric integrality descend along the
   -- flat, surjective, quasi-compact morphism `Spec K ⟶ Spec k`.
-  have hK : (@Surjective ⊓ @Flat ⊓ @QuasiCompact : MorphismProperty Scheme.{u})
-      (Spec.map (CommRingCat.ofHom (algebraMap k K))) :=
-    ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
-  have : SmoothOfRelativeDimension 2 (X ↘ Spec (.of k)) :=
-    MorphismProperty.of_isPullback_of_descendsAlong H.flip hK h.smoothOfRelativeDimension
-  have : IsProper f := MorphismProperty.of_isPullback_of_descendsAlong H.flip hK h.isProper
-  have : GeometricallyIntegral f :=
-    MorphismProperty.of_isPullback_of_descendsAlong H.flip hK.1.1 h.geometricallyIntegral
+  obtain ⟨hs, _, _⟩ :=
+    smoothOfRelativeDimension_and_isProper_and_geometricallyIntegral_of_isPullback H
+      h.smoothOfRelativeDimension h.isProper h.geometricallyIntegral
+  have : SmoothOfRelativeDimension 2 (X ↘ Spec (.of k)) := hs
   have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton f
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
   have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f

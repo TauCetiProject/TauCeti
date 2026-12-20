@@ -7,10 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.BaseChange
 public import TauCeti.AlgebraicGeometry.EnriquesSurface.Basic
-import TauCeti.AlgebraicGeometry.Descent.Proper
-import TauCeti.AlgebraicGeometry.Geometrically.Descent
+import TauCeti.AlgebraicGeometry.Descent.Field
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 
 /-!
 # Descent of Enriques surfaces along field extensions
@@ -20,7 +18,8 @@ is an Enriques surface over `K`, then `X` is an Enriques surface over `k`. Each 
 conditions descends separately.
 
 * Smoothness of relative dimension two, properness and geometric integrality descend along the
-  flat, surjective, quasi-compact morphism `Spec K ⟶ Spec k`.
+  flat, surjective, quasi-compact morphism `Spec K ⟶ Spec k`; see
+  `TauCeti.AlgebraicGeometry.Descent.Field`.
 * Differential forms commute with base change, so the canonical class of `X_K` is the pullback of
   the canonical class of `X`. Pullback along `X_K ⟶ X` preserves surface intersection numbers, so
   numerical triviality of the pulled-back class implies numerical triviality of the original one
@@ -41,6 +40,10 @@ pairing on pulled-back classes, and it is not proved here.
   extension, given as a cartesian square, is an Enriques surface, then so is `X`;
 * `TauCeti.AlgebraicGeometry.isEnriques_iff_of_isIso`: being an Enriques surface is invariant
   under isomorphisms over `k`.
+
+The proofs follow the descent and isomorphism-invariance proofs for K3 surfaces in
+`TauCeti.AlgebraicGeometry.K3Surface.BaseChange` (`TauCeti.AlgebraicGeometry.isK3_iff_of_isPullback`
+and `TauCeti.AlgebraicGeometry.isK3_comp_iff`).
 
 ## References
 
@@ -70,16 +73,9 @@ theorem isEnriques_of_isPullback
     (h : IsEnriques K X') : IsEnriques k X := by
   -- Smoothness of relative dimension two, properness and geometric integrality descend along the
   -- flat, surjective, quasi-compact morphism `Spec K ⟶ Spec k`.
-  have hK : (@Surjective ⊓ @Flat ⊓ @QuasiCompact : MorphismProperty Scheme.{u})
-      (Spec.map (CommRingCat.ofHom (algebraMap k K))) :=
-    ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
   have := h.smoothOfRelativeDimension
-  have : SmoothOfRelativeDimension 2 (X ↘ Spec (.of k)) :=
-    MorphismProperty.of_isPullback_of_descendsAlong H.flip hK h.smoothOfRelativeDimension
-  have : IsProper (X ↘ Spec (.of k)) :=
-    MorphismProperty.of_isPullback_of_descendsAlong H.flip hK h.isProper
-  have : GeometricallyIntegral (X ↘ Spec (.of k)) :=
-    MorphismProperty.of_isPullback_of_descendsAlong H.flip hK.1.1 h.geometricallyIntegral
+  obtain ⟨_, _, _⟩ := smoothOfRelativeDimension_and_isProper_and_geometricallyIntegral_of_isPullback
+    H h.smoothOfRelativeDimension h.isProper h.geometricallyIntegral
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
   have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated (X ↘ Spec (.of k))
   -- The canonical class of `X'` is the pullback of the canonical class of `X`.

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.SmoothRationalCurve
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Canonical
 
 /-!
 # Enriques surfaces over an arbitrary field
@@ -36,6 +37,8 @@ curves, the nodal curves of the surface.
 All in the namespace `TauCeti.AlgebraicGeometry`:
 
 * `IsEnriques k X`: `X` is an Enriques surface over `k`;
+* `isEnriques_iff`: `X` is an Enriques surface exactly when it satisfies the five defining
+  conditions;
 * `isEnriques_of_isOfFinOrder`: a smooth projective geometrically integral surface with torsion
   canonical class and `χ(𝒪_X) = 1` is an Enriques surface;
 * `IsEnriques.isIntegral`: an Enriques surface is integral;
@@ -92,6 +95,17 @@ structure IsEnriques : Prop where
 
 variable {k X}
 
+/-- A scheme over a field is an Enriques surface exactly when it satisfies the five defining
+conditions. The smoothness witness provides the canonical bundle in the fourth condition. -/
+theorem isEnriques_iff :
+    IsEnriques k X ↔ ∃ _ : SmoothOfRelativeDimension 2 (X ↘ Spec (.of k)),
+      IsProper (X ↘ Spec (.of k)) ∧ GeometricallyIntegral (X ↘ Spec (.of k)) ∧
+        NumericallyEquivalent k X (LineBundleClass.mk (X.canonicalBundle k 2)) 1 ∧
+        LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) 3 = 1 :=
+  ⟨fun h ↦ ⟨h.smoothOfRelativeDimension, h.isProper, h.geometricallyIntegral,
+      h.numericallyEquivalent_canonicalBundle_one, h.eulerCharBelow_one⟩,
+    fun ⟨h₁, h₂, h₃, h₄, h₅⟩ ↦ ⟨h₁, h₂, h₃, h₄, h₅⟩⟩
+
 /-- **Surfaces with torsion canonical class.** A smooth projective geometrically integral surface
 over `k` whose canonical class has finite order in the Picard group and whose structure sheaf has
 Euler characteristic one is an Enriques surface. This covers the classical Enriques surfaces,
@@ -118,33 +132,31 @@ theorem isIntegral : IsIntegral X :=
 
 /-- **The canonical class of an Enriques surface is numerically trivial**: `K_X · a = 0` for every
 line-bundle class `a`. -/
-theorem classIntersectionNumber_canonicalBundle_left
-    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] (a : LineBundleClass X) :
+theorem classIntersectionNumber_canonicalBundle_left (a : LineBundleClass X) :
+    haveI := h.smoothOfRelativeDimension
     classIntersectionNumber k X (LineBundleClass.mk (X.canonicalBundle k 2)) a = 0 :=
   numericallyEquivalent_one_right.1 h.numericallyEquivalent_canonicalBundle_one a
 
 /-- **The canonical class of an Enriques surface is numerically trivial**: `a · K_X = 0` for every
 line-bundle class `a`. -/
-theorem classIntersectionNumber_canonicalBundle_right
-    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] (a : LineBundleClass X) :
+theorem classIntersectionNumber_canonicalBundle_right (a : LineBundleClass X) :
+    haveI := h.smoothOfRelativeDimension
     classIntersectionNumber k X a (LineBundleClass.mk (X.canonicalBundle k 2)) = 0 := by
+  have := h.smoothOfRelativeDimension
   rw [classIntersectionNumber_comm, h.classIntersectionNumber_canonicalBundle_left]
 
 /-- The determinant `det Ω_{X/k}` of the sheaf of relative differentials represents the canonical
 class of an Enriques surface, so it meets every class trivially: `a · det Ω_{X/k} = 0`. This is the
 form of the canonical class in the adjunction formulas of
 `TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.SmoothRationalCurve`. -/
-theorem classIntersectionNumber_det_relativeDifferentials_right
-    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] (a : LineBundleClass X) :
+theorem classIntersectionNumber_det_relativeDifferentials_right (a : LineBundleClass X) :
+    haveI := h.smoothOfRelativeDimension
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     classIntersectionNumber k X a (LineBundleClass.mk
       (FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X))) = 0 := by
-  have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-  have hK : LineBundleClass.mk (X.canonicalBundle k 2) = LineBundleClass.mk
-      (FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X)) :=
-    LineBundleClass.mk_eq_mk_iff.2
-      ⟨eqToIso (Scheme.canonicalBundle_obj k X 2) ≪≫ differentialFormsIsoDet k X 2⟩
-  rw [← hK, h.classIntersectionNumber_canonicalBundle_right]
+  have := h.smoothOfRelativeDimension
+  rw [← LineBundleClass.mk_canonicalBundle_eq_mk_det k 2,
+    h.classIntersectionNumber_canonicalBundle_right]
 
 section Curve
 
