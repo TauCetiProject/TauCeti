@@ -281,6 +281,25 @@ theorem dualEval_tmul (φ : Dual R H M) (m : M) :
     dualEval R H M (tmul R H φ m) = (trivialEquiv R H).symm (dualEquiv R H M φ m) :=
   dualEvalAux_tmul R H M φ m
 
+/-- Compatible contragredient coordinates preserve native evaluation under any intertwiner
+ equivalences. Only the transpose identity is needed. -/
+theorem dualEval_tmul_of_dualTranspose_comp
+    {N M' N' : Type*}
+    [AddCommMonoid N] [Module R N] [Module H N] [IsScalarTower R H N]
+    [AddCommMonoid M'] [Module H M']
+    [AddCommMonoid N'] [Module H N']
+    (e : M ≃ₗ[H] N) (s : M' ≃ₗ[H] N')
+    (L : N' ≃ₗ[H] Dual R H M) (Rd : M' ≃ₗ[H] Dual R H N)
+    (h : (dualTranspose R H e.toLinearMap).comp Rd.toLinearMap =
+      L.toLinearMap.comp s.toLinearMap) (x : M') (y : M) :
+    dualEval R H N (tmul R H (Rd x) (e y)) =
+      dualEval R H M (tmul R H (L (s x)) y) := by
+  apply (trivialEquiv R H).injective
+  simp only [dualEval_tmul, LinearEquiv.apply_symm_apply]
+  have hx := LinearMap.congr_fun h x
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    dualEquiv_dualTranspose_apply] using congrArg (fun φ => dualEquiv R H M φ y) hx
+
 end Evaluation
 
 section UnitEvaluation
@@ -438,6 +457,37 @@ theorem tensorMap_comp_dualCoeval
     _ = dualCoeval R H N := by
         rw [← LinearMap.comp_assoc, ← tensorMap_comp, ← dualTranspose_comp]
         simp
+
+/-- Compatible contragredient coordinates preserve native coevaluation under arbitrary
+intertwiner equivalences of finite projective modules. -/
+theorem tensorMap_comp_dualCoeval_of_dualTranspose_comp
+    {N M' N' : Type*}
+    [AddCommMonoid N] [Module R N] [Module H N] [IsScalarTower R H N]
+    [Module.Projective R N] [Module.Finite R N]
+    [AddCommMonoid M'] [Module R M'] [Module H M'] [IsScalarTower R H M']
+    [AddCommMonoid N'] [Module R N'] [Module H N'] [IsScalarTower R H N']
+    (e : M ≃ₗ[H] N) (s : M' ≃ₗ[H] N')
+    (L : N' ≃ₗ[H] Dual R H M) (Rd : M' ≃ₗ[H] Dual R H N)
+    (h : (dualTranspose R H e.toLinearMap).comp Rd.toLinearMap =
+      L.toLinearMap.comp s.toLinearMap) :
+    (tensorMap R H e.toLinearMap s.symm.toLinearMap).comp
+      ((tensorMap R H LinearMap.id L.symm.toLinearMap).comp (dualCoeval R H M)) =
+    (tensorMap R H LinearMap.id Rd.symm.toLinearMap).comp (dualCoeval R H N) := by
+  have hd : s.symm.toLinearMap.comp L.symm.toLinearMap =
+      Rd.symm.toLinearMap.comp (dualTranspose R H e.symm.toLinearMap) := by
+    apply LinearMap.ext
+    intro φ
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    apply Rd.injective
+    simp only [LinearEquiv.apply_symm_apply]
+    apply (dualCongr R H e).injective
+    have hx := LinearMap.congr_fun h (s.symm (L.symm φ))
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply, ← toLinearMap_dualCongr, ← dualCongr_symm] using hx
+  rw [← LinearMap.comp_assoc, ← tensorMap_comp, LinearMap.comp_id, hd]
+  simpa only [← LinearMap.comp_assoc, ← tensorMap_comp, LinearMap.id_comp] using congrArg
+    (fun f => (tensorMap R H LinearMap.id Rd.symm.toLinearMap).comp f)
+    (tensorMap_comp_dualCoeval R H M e)
 
 /-- In any finite basis `b` of `M`, coevaluation sends `r` to the sum `∑ i, (r • b i) ⊗ b^i`. -/
 theorem dualCoeval_apply_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis ι R M)

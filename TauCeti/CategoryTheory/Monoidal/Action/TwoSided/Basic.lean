@@ -121,6 +121,7 @@ instance (X : C) : ((twoSidedTensorBifunctor C).obj X).Additive where
     intro Y Y' f g
     apply NatTrans.ext
     funext Z
+    -- Evaluate the curried component in C, where unmop and whiskering preserve addition.
     change X ◁ (Z ◁ (f + g).unmop) = X ◁ (Z ◁ f.unmop) + X ◁ (Z ◁ g.unmop)
     rw [unmop_add, MonoidalPreadditive.whiskerLeft_add, MonoidalPreadditive.whiskerLeft_add]
 
@@ -129,6 +130,7 @@ instance (X : C) : ((twoSidedTensorBifunctor C).obj X).Linear k where
     intro Y Y' f a
     apply NatTrans.ext
     funext Z
+    -- Evaluate the curried component in C, where unmop and whiskering preserve scalars.
     change X ◁ (Z ◁ (a • f).unmop) = a • X ◁ (Z ◁ f.unmop)
     rw [unmop_smul, MonoidalLinear.whiskerLeft_smul, MonoidalLinear.whiskerLeft_smul]
 
@@ -139,6 +141,7 @@ instance : (twoSidedTensorBifunctor C).Additive where
     funext Y
     apply NatTrans.ext
     funext Z
+    -- The outer curried component is whiskering a generator map on the right.
     change (f + g) ▷ (Z ⊗ unmop Y) = f ▷ (Z ⊗ unmop Y) + g ▷ (Z ⊗ unmop Y)
     exact MonoidalPreadditive.add_whiskerRight _ _
 
@@ -149,6 +152,7 @@ instance : (twoSidedTensorBifunctor C).Linear k where
     funext Y
     apply NatTrans.ext
     funext Z
+    -- The outer curried component is whiskering a scalar multiple on the right.
     change (a • f) ▷ (Z ⊗ unmop Y) = a • f ▷ (Z ⊗ unmop Y)
     exact MonoidalLinear.smul_whiskerRight _ _ _
 

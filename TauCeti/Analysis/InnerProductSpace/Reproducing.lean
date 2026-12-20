@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.Normed.Module.Dual.Interpolation
 
 /-!
 # Scalar reproducing kernels and minimal-norm interpolation
@@ -18,6 +19,10 @@ kernel vector `RKHS.kerFun H x 1` (`RKHS.kernel_self_one_eq_norm_sq`).
 
 Its expansion over an orthonormal or Hilbert basis is Mathlib's `RKHS.sum_outerKernel` and
 `RKHS.hasSum_outerKernel_apply`, evaluated at `1`.
+
+A scalar function `m` is a function of the space of norm at most `M` if and only if
+`|∑ aₓ conj(m x)| ≤ M ‖∑ aₓ K(·, x)‖` for every finite linear combination of the kernel vectors
+(`RKHS.exists_norm_le_and_coe_eq_iff`).
 
 For a real RKHS on a measure space whose kernel vectors `x ↦ RKHS.kerFun H x 1` are Bochner
 integrable, every function of the space is integrable (`RKHS.integrable_apply`), its integral is
@@ -39,6 +44,11 @@ namespace RKHS
 variable {𝕜 H X : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   [CompleteSpace H] [RKHS 𝕜 H X 𝕜]
 
+/-- The inner product of two kernel vectors is the corresponding scalar kernel value. -/
+theorem inner_kerFun_one_kerFun_one (x y : X) :
+    ⟪kerFun H x 1, kerFun H y 1⟫_𝕜 = kernel H x y 1 := by
+  simp only [kerFun_inner, kerFun_apply, RCLike.inner_apply, map_one, mul_one]
+
 /-- **Conjugate symmetry of a scalar reproducing kernel**: `K(x, y) = conj K(y, x)`. -/
 theorem kernel_one_eq_conj (x y : X) : kernel H x y 1 = conj (kernel H y x 1) := by
   simpa only [kerFun_inner, kerFun_apply, RCLike.inner_apply, map_one, one_mul, mul_one] using
@@ -49,6 +59,19 @@ vector at `x`. -/
 theorem kernel_self_one_eq_norm_sq (x : X) : kernel H x x 1 = (‖kerFun H x 1‖ : 𝕜) ^ 2 := by
   simpa only [kerFun_inner, kerFun_apply, RCLike.inner_apply, map_one, one_mul, mul_one] using
     inner_self_eq_norm_sq_to_K (𝕜 := 𝕜) (kerFun H x 1)
+
+/-- **Membership in a reproducing kernel Hilbert space.** For `0 ≤ M`, a scalar function `m` is a
+function of the space `H` of norm at most `M` if and only if
+`‖∑ x, a x * conj (m x)‖ ≤ M * ‖∑ x, a x • kerFun H x 1‖` for all finitely supported scalars
+`a`. -/
+theorem exists_norm_le_and_coe_eq_iff (m : X → 𝕜) {M : ℝ} (hM : 0 ≤ M) :
+    (∃ h : H, ‖h‖ ≤ M ∧ ⇑h = m) ↔
+      ∀ a : X →₀ 𝕜, ‖Finsupp.linearCombination 𝕜 (fun x ↦ conj (m x)) a‖ ≤
+        M * ‖Finsupp.linearCombination 𝕜 (fun x ↦ kerFun H x 1) a‖ := by
+  rw [← TauCeti.exists_strongDual_norm_le_and_forall_apply_eq_iff _ _ hM,
+    (InnerProductSpace.toDual 𝕜 H).surjective.exists]
+  simp [funext_iff, InnerProductSpace.toDual_apply_apply, RCLike.inner_apply,
+    (starRingEnd 𝕜).injective.eq_iff]
 
 end RKHS
 

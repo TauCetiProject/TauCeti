@@ -861,15 +861,16 @@ local instance : HasFiniteBiproducts (Mat_ D ⥤ E) :=
 /-- Extend a separately additive bifunctor isomorphism from pairs of one-term families.
 The resulting comparison is natural in arbitrary matrix morphisms in both variables. -/
 def natIsoOfEmbeddingBifunctor {F G : Mat_ C ⥤ Mat_ D ⥤ E}
-    [F.Additive] [G.Additive] [∀ M, (F.obj M).Additive] [∀ M, (G.obj M).Additive]
+    [F.Additive] [G.Additive] [∀ X, (F.obj ((embedding C).obj X)).Additive]
+    [∀ X, (G.obj ((embedding C).obj X)).Additive]
     (α : embedding C ⋙ F ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D) ≅
       embedding C ⋙ G ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D)) :
     F ≅ G := by
   have (X : C) : ((embedding C ⋙ F).obj X).Additive := by
-    change (F.obj ((embedding C).obj X)).Additive
+    dsimp only [Functor.comp_obj]
     infer_instance
   have (X : C) : ((embedding C ⋙ G).obj X).Additive := by
-    change (G.obj ((embedding C).obj X)).Additive
+    dsimp only [Functor.comp_obj]
     infer_instance
   refine natIsoOfEmbedding (NatIso.ofComponents
     (fun X ↦ natIsoOfEmbedding (α.app X)) ?_)
@@ -883,7 +884,8 @@ def natIsoOfEmbeddingBifunctor {F G : Mat_ C ⥤ Mat_ D ⥤ E}
 @[simp]
 theorem natIsoOfEmbeddingBifunctor_hom_app_embedding_embedding
     {F G : Mat_ C ⥤ Mat_ D ⥤ E}
-    [F.Additive] [G.Additive] [∀ M, (F.obj M).Additive] [∀ M, (G.obj M).Additive]
+    [F.Additive] [G.Additive] [∀ X, (F.obj ((embedding C).obj X)).Additive]
+    [∀ X, (G.obj ((embedding C).obj X)).Additive]
     (α : embedding C ⋙ F ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D) ≅
       embedding C ⋙ G ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D))
     (X : C) (Y : D) :
@@ -896,7 +898,8 @@ theorem natIsoOfEmbeddingBifunctor_hom_app_embedding_embedding
 @[simp]
 theorem natIsoOfEmbeddingBifunctor_inv_app_embedding_embedding
     {F G : Mat_ C ⥤ Mat_ D ⥤ E}
-    [F.Additive] [G.Additive] [∀ M, (F.obj M).Additive] [∀ M, (G.obj M).Additive]
+    [F.Additive] [G.Additive] [∀ X, (F.obj ((embedding C).obj X)).Additive]
+    [∀ X, (G.obj ((embedding C).obj X)).Additive]
     (α : embedding C ⋙ F ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D) ≅
       embedding C ⋙ G ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D))
     (X : C) (Y : D) :

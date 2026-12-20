@@ -31,6 +31,7 @@ conditional probability given `b x` is integrated over `x`.
 * `TauCeti.atomInformation_zero`, `TauCeti.atomInformation_one`, `TauCeti.atomInformation_half`:
   the values `∞`, `0` and `log 2`.
 * `TauCeti.atomInformation_mul`: information is additive on products of probabilities.
+* `TauCeti.atomInformation_pow` gives the information of a natural power of a weight.
 * `TauCeti.continuous_atomInformation_ofReal`: `p ↦ -log p` (with value `∞` for `p ≤ 0`) is
   continuous from `ℝ` to `ℝ≥0∞`.
 * `TauCeti.ofReal_mul_atomInformation_ofReal`: `p * I(p) = negMulLog p` for `p ≥ 0`.
@@ -120,6 +121,20 @@ theorem atomInformation_mul {p q : ℝ≥0∞} (hp : p ≤ 1) (hq : q ≤ 1) :
     ENNReal.ofReal_add (neg_nonneg.2 (log_nonpos hp'.le hp1))
       (neg_nonneg.2 (log_nonpos hq'.le hq1))]
 
+/-- Raising an atom weight to a natural power multiplies its information by that power. -/
+@[simp]
+theorem atomInformation_pow (q : ℝ≥0∞) (n : ℕ) :
+    atomInformation (q ^ n) = atomInformation q * n := by
+  by_cases hq : q = 0
+  · subst q
+    cases n with
+    | zero => simp
+    | succ n =>
+      rw [zero_pow (Nat.succ_ne_zero n), atomInformation_zero, ENNReal.top_mul (by positivity)]
+  rw [atomInformation_of_ne_zero (pow_ne_zero n hq), atomInformation_of_ne_zero hq,
+    mul_comm _ (n : ℝ≥0∞)]
+  simpa using ENNReal.ofReal_mul (q := -log q.toReal) (Nat.cast_nonneg n)
+
 /-- The information `atomInformation` is a measurable function of the probability. -/
 @[fun_prop]
 theorem measurable_atomInformation : Measurable atomInformation :=
@@ -149,6 +164,25 @@ theorem continuous_atomInformation_ofReal :
         ENNReal.ofReal_lt_ofReal_iff_of_nonneg (Nat.cast_nonneg n)]
       rw [← log_lt_iff_lt_exp hq0] at hq
       linarith
+
+open Filter Topology in
+/-- Atom information is continuous, including at mass zero.
+It vanishes on the interval from one to infinity. -/
+theorem continuous_atomInformation : Continuous atomInformation := by
+  refine continuous_iff_continuousAt.mpr fun p ↦ ?_
+  by_cases hp : p = ∞
+  · subst p
+    have hc : ContinuousAt (fun _ : ℝ≥0∞ ↦ (0 : ℝ≥0∞)) ∞ := continuousAt_const
+    apply hc.congr
+    filter_upwards [lt_mem_nhds ENNReal.one_lt_top] with q hq
+    rw [atomInformation_of_ne_zero (zero_lt_one.trans hq).ne']
+    by_cases htop : q = ∞
+    · simp [htop]
+    have h : 1 ≤ q.toReal := by simpa using ENNReal.toReal_mono htop hq.le
+    exact (ENNReal.ofReal_of_nonpos (neg_nonpos.mpr (Real.log_nonneg h))).symm
+  apply (continuous_atomInformation_ofReal.continuousAt.comp (ENNReal.continuousAt_toReal hp)).congr
+  filter_upwards [gt_mem_nhds (lt_top_iff_ne_top.mpr hp)] with q hq
+  exact congrArg atomInformation (ENNReal.ofReal_toReal hq.ne)
 
 /-- For `p ≥ 0`, `p` times the information of `p` is `negMulLog p`. -/
 theorem ofReal_mul_atomInformation_ofReal {p : ℝ} (hp : 0 ≤ p) :
@@ -189,6 +223,11 @@ noncomputable def conditionalLabelEntropy (μ : Measure X) [IsFiniteMeasure μ] 
 theorem conditionalLabelEntropy_def (a : X → Y) (b : X → Z) :
     conditionalLabelEntropy μ a b = ∫⁻ x, atomInformation (condDistrib a b μ (b x) {a x}) ∂μ :=
   (rfl)
+
+/-- Every pair of labels on the empty space has zero conditional entropy. -/
+@[simp] theorem conditionalLabelEntropy_of_isEmpty [IsEmpty X] (a : X → Y) (b : X → Z) :
+    conditionalLabelEntropy μ a b = 0 := by
+  simp [conditionalLabelEntropy_def, Measure.eq_zero_of_isEmpty μ]
 
 /-- The information of the atom `{a x}` under the conditional distribution of `a` given `b = b x`,
 the integrand of `conditionalLabelEntropy`, is almost everywhere measurable in `x`. -/

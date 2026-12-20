@@ -5,21 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
+public import Mathlib.Algebra.BigOperators.Module
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 public import Mathlib.CategoryTheory.Limits.HasLimits
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
-# Linearity of colimits, evaluation, and flipped functors
+# Linearity of evaluation, of `colim` and of flipped functors
 
 For an `R`-linear category `C`, the functor category `J ⥤ C` is `R`-linear with the objectwise
-scalar action (`CategoryTheory.functorCategoryLinear`). This file records three consequences, the
-scalar counterparts of additivity for colimits, evaluation, and flipped functors:
+scalar action (`CategoryTheory.functorCategoryLinear`). This file records four consequences, the
+scalar counterparts of the additivity of evaluation, of `colim` and of `Functor.flip`:
 
+* `CategoryTheory.Limits.biproductFunctor_linear`: a finite biproduct of linear functors is linear;
+* `CategoryTheory.evaluation_obj_linear`: evaluation at an object is an `R`-linear functor;
 * `CategoryTheory.Limits.colim_linear`: taking colimits of shape `J` is an `R`-linear functor
   `(J ⥤ C) ⥤ C`, since a map out of a colimit is determined by its composites with the
   colimit insertions;
-* `CategoryTheory.Functor.evaluation_obj_linear`: evaluation at an object is scalar-linear;
 * `CategoryTheory.Functor.flip_linear`: if `F : C ⥤ D ⥤ E` is objectwise `R`-linear, that is, each
   `F.obj X` is `R`-linear, then `F.flip : D ⥤ C ⥤ E` is `R`-linear.
 -/
@@ -31,6 +35,11 @@ namespace CategoryTheory
 open Limits
 
 variable (R : Type*) [Semiring R]
+
+/-- Evaluation at an object is a linear functor on the category of functors. -/
+instance evaluation_obj_linear {J C : Type*} [Category* J] [Category* C] [Preadditive C]
+    [Linear R C] (j : J) : ((evaluation J C).obj j).Linear R where
+  map_smul _ _ := NatTrans.app_smul _ _ _
 
 /-- **`colim` is linear.** For an `R`-linear category `C` with colimits of shape `J`, taking the
 colimit is an `R`-linear functor `(J ⥤ C) ⥤ C`. -/
@@ -49,9 +58,16 @@ instance Functor.flip_linear {C D E : Type*} [Category* C] [Category* D] [Catego
     ext X
     exact Functor.map_smul (F.obj X) r f
 
-/-- Evaluation of a natural transformation at an object preserves scalar multiplication. -/
-instance Functor.evaluation_obj_linear {J C : Type*} [Category* J] [Category* C]
-    [Preadditive C] [CategoryTheory.Linear R C] (j : J) : ((evaluation J C).obj j).Linear R where
-  map_smul _ _ := rfl
+/-- A finite biproduct of scalar-linear functors is scalar-linear. -/
+instance Limits.biproductFunctor_linear {J C D : Type*} [Finite J]
+    [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+    [CategoryTheory.Linear R C] [CategoryTheory.Linear R D]
+    (P : J → C ⥤ D) [HasBiproduct P] [∀ j, (P j).Linear R] :
+    (⨁ P).Linear R where
+  map_smul := by
+    let := Fintype.ofFinite J
+    intro X Y f a
+    simp only [biproduct_functor_map_eq_sum, Functor.map_smul, Linear.comp_smul,
+      Linear.smul_comp, Finset.smul_sum]
 
 end CategoryTheory

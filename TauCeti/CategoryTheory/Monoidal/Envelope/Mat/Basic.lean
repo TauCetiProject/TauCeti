@@ -414,7 +414,7 @@ theorem embedding_leftUnitality (X : C) :
   have h := Functor.LaxMonoidal.left_unitality (embedding C) X
   have hε : Functor.LaxMonoidal.ε (embedding C) ▷ (embedding C).obj X =
       𝟙 ((embedding C).obj (𝟙_ C) ⊗ (embedding C).obj X) := by
-    change 𝟙 ((embedding C).obj (𝟙_ C)) ▷ (embedding C).obj X = _
+    rw [embedding_ε]
     exact CategoryTheory.MonoidalCategory.id_whiskerRight _ _
   erw [hε, Category.id_comp] at h
   exact h
@@ -426,45 +426,10 @@ theorem embedding_rightUnitality (X : C) :
   have h := Functor.LaxMonoidal.right_unitality (embedding C) X
   have hε : (embedding C).obj X ◁ Functor.LaxMonoidal.ε (embedding C) =
       𝟙 ((embedding C).obj X ⊗ (embedding C).obj (𝟙_ C)) := by
-    change (embedding C).obj X ◁ 𝟙 ((embedding C).obj (𝟙_ C)) = _
+    rw [embedding_ε]
     exact CategoryTheory.MonoidalCategory.whiskerLeft_id _ _
   erw [hε, Category.id_comp] at h
   exact h
-
-/-- The curried tensorator of the strong monoidal one-term embedding. -/
-noncomputable def embeddingTensorNatIso :
-    embedding C ⋙ curriedTensor (Mat_ C) ⋙
-      (Functor.whiskeringLeft C (Mat_ C) (Mat_ C)).obj (embedding C) ≅
-        curriedTensor C ⋙ (Functor.whiskeringRight C C (Mat_ C)).obj (embedding C) :=
-  NatIso.ofComponents
-    (fun X ↦ Functor.Monoidal.commTensorLeft (embedding C) X)
-    (fun f ↦ by
-      apply NatTrans.ext
-      funext Y
-      -- The curried functor maps are the two sides of tensorator naturality.
-      change (embedding C).map f ▷ (embedding C).obj Y ≫
-        Functor.LaxMonoidal.μ (embedding C) _ Y =
-          Functor.LaxMonoidal.μ (embedding C) _ Y ≫ (embedding C).map (f ▷ Y)
-      simpa only [Functor.Monoidal.μIso_hom] using
-        Functor.LaxMonoidal.μ_natural_left (embedding C) f Y)
-
-/-- The curried embedding comparison has the embedding tensorator as its component. -/
-@[simp]
-theorem embeddingTensorNatIso_hom_app_app (X Y : C) :
-    ((embeddingTensorNatIso (C := C)).hom.app X).app Y =
-      Functor.LaxMonoidal.μ (embedding C) X Y := by
-  -- Both layers of natural-isomorphism components are the strong monoidal tensorator.
-  change (Functor.Monoidal.μIso (embedding C) X Y).hom = _
-  simp only [Functor.Monoidal.μIso_hom]
-
-/-- The inverse curried embedding comparison has the inverse tensorator as its component. -/
-@[simp]
-theorem embeddingTensorNatIso_inv_app_app (X Y : C) :
-    ((embeddingTensorNatIso (C := C)).inv.app X).app Y =
-      Functor.OplaxMonoidal.δ (embedding C) X Y := by
-  -- The inverse component uses the same strong monoidal tensorator isomorphism.
-  change (Functor.Monoidal.μIso (embedding C) X Y).inv = _
-  simp only [Functor.Monoidal.μIso_inv]
 
 end CategoryTheory.Mat_
 

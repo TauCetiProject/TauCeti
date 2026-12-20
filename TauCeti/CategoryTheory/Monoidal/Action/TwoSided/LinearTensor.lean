@@ -61,6 +61,11 @@ variable (k : Type w) [CommSemiring k] (C : Type u) [Category.{v} C]
     erw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
     repeat' first | erw [eqToHom_refl] | erw [Category.id_comp] | erw [Category.comp_id]
 
+/-- The two-sided summand acts by tensoring on the left and right. -/
+@[simp]
+theorem twoSidedLinearTensorFunctor_obj_obj (P : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
+    ((twoSidedLinearTensorFunctor k C).obj P).obj Z = P.fst ⊗ (Z ⊗ unmop P.snd) := rfl
+
 @[simp]
 theorem twoSidedLinearTensorFunctor_map_tmul_app
     {X X' : C} {Y Y' : Cᴹᵒᵖ} (f : X ⟶ X') (g : Y ⟶ Y') (Z : C) :
@@ -108,17 +113,14 @@ instance (P : LinearTensor k C Cᴹᵒᵖ) :
     ((twoSidedLinearTensorFunctor k C).obj P).Additive where
   map_add := by
     intro Z Z' f g
-    change P.fst ◁ ((f + g) ▷ unmop P.snd) =
-      P.fst ◁ (f ▷ unmop P.snd) + P.fst ◁ (g ▷ unmop P.snd)
-    simp
+    simp only [twoSidedLinearTensorFunctor_obj_map, MonoidalPreadditive.add_whiskerRight, MonoidalPreadditive.whiskerLeft_add]
 
 /-- Each two-sided tensor summand is scalar-linear in the acted-on object. -/
 instance (P : LinearTensor k C Cᴹᵒᵖ) :
     ((twoSidedLinearTensorFunctor k C).obj P).Linear k where
   map_smul := by
     intro Z Z' f a
-    change P.fst ◁ ((a • f) ▷ unmop P.snd) = a • (P.fst ◁ (f ▷ unmop P.snd))
-    simp
+    simp only [twoSidedLinearTensorFunctor_obj_map, MonoidalLinear.smul_whiskerRight, MonoidalLinear.whiskerLeft_smul]
 
 /-- The total action of pure tensor morphisms is the corresponding threefold tensor. -/
 theorem twoSidedLinearTensorFunctor_actionHom_tmul
