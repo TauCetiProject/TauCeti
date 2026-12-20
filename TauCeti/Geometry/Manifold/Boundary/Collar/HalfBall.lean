@@ -94,12 +94,9 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn {Ξ : L → ℝ × F} {w : L} {
     ∃ (O : Set L) (δ : ℝ) (χ : O ≃ₜ (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F))),
       IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : ℝ × F) = Ξ ρ := by
   -- `Ξ w = 0`: `Ξ (Λ s) = s` tends both to `Ξ w` and to `0`, since the open half-space accumulates
-  -- at `0`, along the points `(t, 0)` with `t > 0`.
+  -- at `0`.
   have : (𝓝[{s : ℝ × F | 0 < s.1}] 0).NeBot :=
-    (tendsto_nhdsWithin_iff.2 ⟨((by fun_prop : Continuous fun t : ℝ ↦ ((t, 0) : ℝ × F)).tendsto' 0 0
-      (by simp)).mono_left nhdsWithin_le_nhds,
-      eventually_nhdsWithin_of_forall fun t (ht : 0 < t) ↦ ht⟩ :
-        Tendsto (fun t : ℝ ↦ ((t, 0) : ℝ × F)) (𝓝[>] 0) _).neBot
+    mem_closure_iff_nhdsWithin_neBot.1 (setOf_nonneg_fst_subset_closure (le_refl (0 : ℝ)))
   have hw0 : Ξ w = 0 :=
     tendsto_nhds_unique (((hcont w (mem_of_mem_nhds hNw)).continuousAt hNw).tendsto.comp hΛ)
       ((tendsto_id.mono_left nhdsWithin_le_nhds).congr' (hΞΛ.mono fun _ h ↦ h.symm))

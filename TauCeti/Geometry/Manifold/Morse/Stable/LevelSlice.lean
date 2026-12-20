@@ -989,6 +989,13 @@ theorem upperLevelPoint_mem_stableSet_iff {q : M} (c : ℝ) (x : M) :
   rw [ht]
   exact Flow.apply_mem_stableSet_iff _ _
 
+/-- **The upper level point of `x` lies in `W^u(p)` exactly when `x` does.** -/
+theorem upperLevelPoint_mem_unstableSet_iff {p : M} (c : ℝ) (x : M) :
+    hX.upperLevelPoint c x ∈ hX.flow.unstableSet p ↔ x ∈ hX.flow.unstableSet p := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  rw [ht]
+  exact Flow.apply_mem_unstableSet_iff _ _
+
 /-- **Moving up to a level through a lower one.** For a point `q` of `W^u(p)` and levels
 `c₁ ≤ c₂ < f p`, the upper level point on `c₂` of the upper level point of `q` on `c₁` is the upper
 level point of `q` on `c₂`. -/
@@ -998,7 +1005,7 @@ theorem upperLevelPoint_upperLevelPoint {p q : M} (hq : q ∈ hX.flow.unstableSe
   obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c₁ q
   obtain ⟨s, hs⟩ := hX.exists_upperLevelPoint_eq_flow c₂ q
   have hu : hX.upperLevelPoint c₁ q ∈ hX.flow.unstableSet p :=
-    ht ▸ (Flow.apply_mem_unstableSet_iff _ t).2 hq
+    (hX.upperLevelPoint_mem_unstableSet_iff _ _).2 hq
   refine hX.upperLevelPoint_eq_of_apply_eq_max hu hc₂ (t := s - t) ?_ ?_
   · rw [ht, ← Flow.map_add, sub_add_cancel, hs]
   · rw [hX.apply_upperLevelPoint_eq_max hq hc₂,

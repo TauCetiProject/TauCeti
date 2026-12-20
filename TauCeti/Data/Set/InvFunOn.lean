@@ -14,7 +14,8 @@ Let `G : α × β → γ` be a map that records the second coordinate of its arg
 `π : γ → β` with `π (G s) = s.2`, as a graph `s ↦ (g s, s.2)` does. A point `e` of the image
 `G '' K` is the image of its preimage `invFunOn G K e` chosen in `K`, and the second coordinate of
 that preimage is `π e`. So two points of `G '' K` with the same image under `π` whose chosen
-preimages have the same first coordinate are equal (`Function.eq_of_fst_invFunOn_eq`).
+preimages have the same first coordinate are equal (`Function.eq_of_fst_invFunOn_eq`), by the
+injectivity of `invFunOn G K` on `G '' K` (Mathlib's `Function.invFunOn_injOn_image`).
 -/
 
 public section
@@ -30,13 +31,9 @@ same first coordinate, are equal. -/
 theorem eq_of_fst_invFunOn_eq {α β γ : Type*} [Nonempty (α × β)] {G : α × β → γ} {π : γ → β}
     (hG : ∀ s, π (G s) = s.2) {K : Set (α × β)} {e e' : γ} (he : e ∈ G '' K)
     (he' : e' ∈ G '' K) (hfst : (invFunOn G K e).1 = (invFunOn G K e').1) (hsnd : π e = π e') :
-    e = e' := by
-  have h := invFunOn_eq he
-  have h' := invFunOn_eq he'
+    e = e' :=
   -- The chosen preimages also have the same second coordinate, `π e = π e'`.
-  calc e = G (invFunOn G K e) := h.symm
-    _ = G (invFunOn G K e') := congrArg G <| Prod.ext hfst <| by
-      rw [← hG (invFunOn G K e), ← hG (invFunOn G K e'), h, h', hsnd]
-    _ = e' := h'
+  invFunOn_injOn_image G K he he' <| Prod.ext hfst <| by
+    rw [← hG (invFunOn G K e), ← hG (invFunOn G K e'), invFunOn_eq he, invFunOn_eq he', hsnd]
 
 end Function

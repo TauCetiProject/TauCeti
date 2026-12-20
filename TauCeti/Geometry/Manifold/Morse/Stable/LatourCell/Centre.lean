@@ -154,17 +154,12 @@ private theorem snd_mem_unstableSet_of_morseLatourCellComp {x z : criticalPoints
     (ρ : M × (c ⁻¹' Iio (f x) → M)).2 j ∈ hX.flow.unstableSet x := by
   rcases hρ with hρ | ⟨a', ha', b, rfl⟩
   · rw [hX.apply_eq_upperLevelPoint_of_notMem_morseLatourCellBoundary hρ j]
-    obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow (c j) (ρ : M × (c ⁻¹' Iio (f x) → M)).1
-    rw [ht]
-    exact (Flow.apply_mem_unstableSet_iff _ t).2
+    exact (hX.upperLevelPoint_mem_unstableSet_iff _ _).2
       (hX.fst_mem_unstableSet_of_notMem_morseLatourCellBoundary hρ)
   · simp only [coe_morseLatourCellComp_apply]
     rw [concatUnstableRecords_of_lt _ _ _ hj]
-    obtain ⟨p', hp', hap'⟩ :=
-      hX.mem_morseTrajectoryRecords.1 (notMem_morseBrokenTrajectorySpaceBoundary.1 ha')
-    obtain ⟨-, t, ht⟩ := hap' ⟨j, hj, j.property⟩
-    rw [← ht]
-    exact (hX.flow.isInvariant_unstableSet_inter_stableSet x z t hp').1
+    exact (hX.apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords
+      (notMem_morseBrokenTrajectorySpaceBoundary.1 ha') ⟨j, hj, j.property⟩).1
 
 include hc in
 /-- **Unbroken half-trajectories converging to the trivial half-trajectory at `z`.** Let `a` be a
@@ -250,7 +245,8 @@ private theorem eq_of_fst_invFunOn_splitEntryTime_upperLevelPoint_eq
   obtain ⟨h₁, h₁0, h₁f, h₁s, h₁st, h₁G⟩ := hq _ (Or.inl rfl)
   obtain ⟨h₂, h₂0, h₂f, h₂s, h₂st, h₂G⟩ := hq _ (Or.inr rfl)
   -- On `W^s(z)` the entry points have `v = 0`, so they agree.
-  have hE := eq_of_fst_invFunOn_eq (π := WithLp.snd) (fun _ ↦ by rfl) h₁G h₂G hS <| by
+  have hE := eq_of_fst_invFunOn_eq (π := WithLp.snd) (fun s ↦ WithLp.toLp_snd (g s, s.2))
+    h₁G h₂G hS <| by
     rw [snd_splitQuadraticFlow_splitEntryTime hε (norm_pos_iff.1 h₁0),
       snd_splitQuadraticFlow_splitEntryTime hε (norm_pos_iff.1 h₂0),
       h₁st.1 (hX.upperLevelPoint_mem_unstableSet_inter_stableSet hm' ℓ).2,
@@ -413,8 +409,9 @@ private theorem injOn_reading {x z : criticalPoints 𝓘(ℝ, E) f} (φ : MorseC
         (φ.splitCoord (φ.coord (φ.toChart (ρ' : M × (c ⁻¹' Iio (f x) → M)).1)))).snd := by
       rw [snd_splitQuadraticFlow_splitEntryTime hε (hint ρ hρ hb),
         snd_splitQuadraticFlow_splitEntryTime hε (hint ρ' hρ' hb'), h₁, h₂]
-    have hE := eq_of_fst_invFunOn_eq (π := WithLp.snd) (fun _ ↦ by rfl) (hSint ρ hρ hb).1
-      (hSint ρ' hρ' hb').1 ((hSint ρ hρ hb).2.symm.trans (hS.trans (hSint ρ' hρ' hb').2)) hsnd
+    have hE := eq_of_fst_invFunOn_eq (π := WithLp.snd) (fun s ↦ WithLp.toLp_snd (g s, s.2))
+      (hSint ρ hρ hb).1 (hSint ρ' hρ' hb').1
+      ((hSint ρ hρ hb).2.symm.trans (hS.trans (hSint ρ' hρ' hb').2)) hsnd
     exact Subtype.ext (hX.injOn_fst_morseUnstableRecords _ _ (notMem_morseLatourCellBoundary.1 hb)
       (notMem_morseLatourCellBoundary.1 hb') (φ.eq_of_splitEntryTime_eq (hsrc _ hρ)
         (hsrc _ hρ') hE h₁))
@@ -644,11 +641,8 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Co
       splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart (P ρ)))))
         (φ.splitCoord (φ.coord (φ.toChart (P ρ)))) ∈ G '' Metric.closedBall 0 δ := by
     obtain ⟨-, -, -, hrec, hrecf, ⟨-, -, -, -, -, hPG⟩⟩ := hO₁P ρ hρ
-    obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow (f (hX.flow T₁ p₁))
-      ((ρ : M × (c ⁻¹' Iio (f x) → M)).2 ⟨jj, jj.property.2⟩)
-    refine hPG ?_ (hX.apply_upperLevelPoint_of_mem_unstableSet hrec hfy₁.2 hrecf)
-    rw [ht]
-    exact (Flow.apply_mem_unstableSet_iff _ t).2 hrec
+    exact hPG ((hX.upperLevelPoint_mem_unstableSet_iff _ _).2 hrec)
+      (hX.apply_upperLevelPoint_of_mem_unstableSet hrec hfy₁.2 hrecf)
   -- The boundary points end on the unstable set of `z`; the others end off it, and enter the box
   -- where their point `P ρ` does.
   have hbd (ρ : hX.morseLatourCell c x) (hρ : ρ ∈ O₁) (hb : ρ ∈ hX.morseLatourCellBoundary c x) :
