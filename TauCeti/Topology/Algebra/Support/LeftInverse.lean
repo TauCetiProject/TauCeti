@@ -13,7 +13,8 @@ public import Mathlib.Topology.Algebra.Support
 Precomposing a function of compact (multiplicative) support with a continuous map `f` that has a
 continuous left inverse `f'` keeps the support compact: the topological support of the pullback
 lies in the compact image under `f'` of the topological support of the function. Unlike Mathlib's
-`HasCompactMulSupport.comp_isClosedEmbedding`, this needs no Hausdorff assumption.
+`HasCompactMulSupport.comp_isClosedEmbedding`, this needs no closed embedding; obtaining one from a
+continuous left inverse by `Function.LeftInverse.isClosedEmbedding` would require `T2Space`.
 
 ## Main results
 
