@@ -9,6 +9,7 @@ public import TauCeti.Statistics.HighDimensional.SparseRecovery.Nullspace
 import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Topology.MetricSpace.MetricSeparated
+import TauCeti.Analysis.Normed.Lp.PiLp.Hamming
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.InformationTheory.Hamming
 import TauCeti.Statistics.HighDimensional.Toolkit.SparsePacking
@@ -43,16 +44,6 @@ namespace Matrix
 
 variable {m N : ℕ}
 
-/-- The `ℓ¹` norm of a multiple `t (c - d)` of the difference of two `{0, 1}`-valued vectors is
-`|t|` times their Hamming distance. -/
-private theorem norm_toLp_smul_sub {c d : Fin N → ℝ} (hc : ∀ i, c i = 0 ∨ c i = 1)
-    (hd : ∀ i, d i = 0 ∨ d i = 1) (t : ℝ) :
-    ‖WithLp.toLp 1 (t • (c - d))‖ = |t| * hammingDist c d := by
-  classical
-  rw [PiLp.norm_eq_of_L1, hammingDist, card_filter, Nat.cast_sum, mul_sum]
-  refine sum_congr rfl fun i _ => ?_
-  rcases hc i with h | h <;> rcases hd i with h' | h' <;> simp [h, h']
-
 /-- If basis pursuit recovers every `2s`-sparse vector and `L` is the measurement map on
 `(ℝᴺ, ‖·‖₁)`, then the quotient norm modulo the kernel of `L` of a `2s`-sparse vector is its `ℓ¹`
 norm. -/
@@ -79,13 +70,17 @@ private theorem norm_mkQ_ker_eq {A : Matrix (Fin m) (Fin N) ℝ} {s : ℕ}
 /-- If basis pursuit recovers every `2s`-sparse vector, then a family of `{0, 1}`-valued vectors
 with `s` ones and pairwise Hamming distance greater than `s` has at most `3 ^ m` members. -/
 private theorem card_le_three_pow_of_forall_isBasisPursuitSolution
-    {A : Matrix (Fin m) (Fin N) ℝ} {s : ℕ} (hs : 0 < s)
+    {A : Matrix (Fin m) (Fin N) ℝ} {s : ℕ}
     (hA : ∀ x : EuclideanSpace ℝ (Fin N), hammingNorm (WithLp.ofLp x) ≤ 2 * s →
       IsBasisPursuitSolution A (Matrix.toEuclideanLin A x) x)
     {C : Finset (Fin N → ℝ)} (hC : ∀ c ∈ C, (∀ i, c i = 0 ∨ c i = 1) ∧ hammingNorm c = s)
     (hsep : (C : Set (Fin N → ℝ)).Pairwise fun c d => s < hammingDist c d) :
     (C.card : ℝ) ≤ 3 ^ m := by
   classical
+  rcases s.eq_zero_or_pos with rfl | hs
+  · -- the only vector without ones is `0`
+    refine (Nat.cast_le_one.2 (card_le_one.2 fun c hc d hd => ?_)).trans (one_le_pow₀ (by norm_num))
+    rw [hammingNorm_eq_zero.1 (hC c hc).2, hammingNorm_eq_zero.1 (hC d hd).2]
   -- the measurement map on `(ℝᴺ, ‖·‖₁)` and the quotient `V ⧸ K` by its kernel
   let V := PiLp 1 fun _ : Fin N => ℝ
   let L : V →ₗ[ℝ] EuclideanSpace ℝ (Fin m) := Matrix.toLpLin 1 2 A
@@ -93,22 +88,22 @@ private theorem card_le_three_pow_of_forall_isBasisPursuitSolution
   have hL (z : V) : L z = Matrix.toEuclideanLin A (WithLp.toLp 2 (WithLp.ofLp z)) := by
     rw [Matrix.toLpLin_apply, Matrix.toLpLin_apply, WithLp.ofLp_toLp]
   let K := LinearMap.ker L
-  have hdim : finrank ℝ (V ⧸ K) ≤ m := by
-    rw [L.quotKerEquivRange.finrank_eq]
-    exact (Submodule.finrank_le _).trans_eq (finrank_euclideanSpace_fin)
+  have hdim : finrank ℝ (V ⧸ K) ≤ m :=
+    (L.quotKerEquivRange.finrank_eq.trans_le (Submodule.finrank_le _)).trans_eq
+      finrank_euclideanSpace_fin
   -- the images `q c` in `V ⧸ K` of the normalized points `1_S / s`
   let q : (Fin N → ℝ) → V ⧸ K := fun c => K.mkQ (WithLp.toLp 1 ((s : ℝ)⁻¹ • c))
   have hs' : (0 : ℝ) < s := Nat.cast_pos.2 hs
   have hq (c d : Fin N → ℝ) (hc : c ∈ C) (hd : d ∈ C) :
       ‖q c - q d‖ = (s : ℝ)⁻¹ * hammingDist c d := by
     rw [← map_sub, ← WithLp.toLp_sub, ← smul_sub, norm_mkQ_ker_eq hA hL,
-      norm_toLp_smul_sub (hC c hc).1 (hC d hd).1, abs_inv, Nat.abs_cast]
+      TauCeti.norm_toLp_one_smul_sub_eq_mul_hammingDist_of_binary (hC c hc).1 (hC d hd).1,
+      abs_inv, Nat.abs_cast]
     refine (hammingNorm_smul_le_hammingNorm (k := (s : ℝ)⁻¹) (x := c - d)).trans ?_
     exact (TauCeti.hammingNorm_sub_le c d).trans_eq (by rw [(hC c hc).2, (hC d hd).2, two_mul])
   have hsep' : (C : Set (Fin N → ℝ)).Pairwise fun c d => 1 < ‖q c - q d‖ := by
     intro c hc d hd hcd
-    rw [hq c d hc hd, inv_mul_eq_div, one_lt_div hs']
-    exact_mod_cast hsep hc hd hcd
+    simpa only [hq c d hc hd, inv_mul_eq_div, one_lt_div hs', Nat.cast_lt] using hsep hc hd hcd
   have hinj : Set.InjOn q C := fun c hc d hd h =>
     by_contra fun hcd => absurd (hsep' hc hd hcd) (by norm_num [h])
   have hT : (C.image q : Set (V ⧸ K)) ⊆ Metric.closedBall 0 (1 : NNReal) := by
@@ -116,9 +111,9 @@ private theorem card_le_three_pow_of_forall_isBasisPursuitSolution
     obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 hx
     rw [Metric.mem_closedBall, dist_zero_right, NNReal.coe_one]
     refine (Submodule.Quotient.norm_mk_le _ _).trans_eq ?_
-    have h1 := norm_toLp_smul_sub (hC c hc).1 (d := 0) (fun _ => Or.inl rfl) (s : ℝ)⁻¹
-    rw [sub_zero, hammingDist_zero_right, (hC c hc).2, abs_inv, Nat.abs_cast] at h1
-    rw [h1, inv_mul_cancel₀ hs'.ne']
+    simpa [(hC c hc).2, hs'.ne'] using
+      TauCeti.norm_toLp_one_smul_sub_eq_mul_hammingDist_of_binary (hC c hc).1 (y := 0)
+        (fun _ => Or.inl rfl) (s : ℝ)⁻¹
   have hTsep : Metric.IsSeparated (1 : NNReal) (C.image q : Set (V ⧸ K)) := by
     rintro _ hx _ hy hxy
     obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 hx
@@ -126,8 +121,8 @@ private theorem card_le_three_pow_of_forall_isBasisPursuitSolution
     rw [edist_dist, dist_eq_norm, ENNReal.coe_one, ENNReal.one_lt_ofReal]
     exact hsep' hc hd fun h => hxy (h ▸ rfl)
   have hcard := TauCeti.card_le_of_isSeparated_of_subset_closedBall one_ne_zero hTsep hT
-  have h3 : 1 + 2 * ((1 : NNReal) : ℝ) / ((1 : NNReal) : ℝ) = 3 := by norm_num
-  rw [Finset.card_image_of_injOn hinj, h3] at hcard
+  rw [Finset.card_image_of_injOn hinj, NNReal.coe_one,
+    show (1 : ℝ) + 2 * 1 / 1 = 3 by norm_num] at hcard
   exact hcard.trans (pow_le_pow_right₀ (by norm_num) hdim)
 
 /-- **Measurements needed for exact `ℓ¹` recovery.** If every `2s`-sparse vector `x` is a basis
@@ -147,7 +142,7 @@ theorem le_of_forall_isBasisPursuitSolution {A : Matrix (Fin m) (Fin N) ℝ} {s 
   · obtain ⟨C, hCne, hC, hsep, hlog⟩ :=
       TauCeti.exists_sparse_packing (ι := Fin N) (D := s) (by simpa using hsN)
     rw [Fintype.card_fin] at hlog
-    have hcard := card_le_three_pow_of_forall_isBasisPursuitSolution hs hA hC hsep
+    have hcard := card_le_three_pow_of_forall_isBasisPursuitSolution hA hC hsep
     have hCpos : (0 : ℝ) < C.card := by exact_mod_cast hCne.card_pos
     -- `log |C| ≤ m log 3`
     have hlogC : Real.log C.card ≤ m * Real.log 3 := by
