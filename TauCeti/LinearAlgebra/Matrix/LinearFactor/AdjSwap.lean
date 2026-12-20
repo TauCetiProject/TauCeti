@@ -236,13 +236,7 @@ theorem adjFactorSwapPresentation_num (d : ℕ) (n R : Type*) [CommRing R] [Fint
       else if p.1 = strandSucc i then (denom • Y - corr) p.2.1 p.2.2
       else denom * MvPolynomial.X p := (rfl)
 
-variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
-
-private theorem eval_sylvesterDet_coordMatrix (i : Fin (d - 1)) (X : Fin d → Matrix n n K)
-    : MvPolynomial.eval (matrixTupleCoords d n K X)
-      (sylvesterDet (coordMatrix d n K (strandSucc i)) (coordMatrix d n K (strand i))) =
-      sylvesterDet (X (strandSucc i)) (X (strand i)) := by
-  rw [RingHom.map_sylvesterDet, map_eval_coordMatrix, map_eval_coordMatrix]
+variable {K n : Type*} [CommRing K] [Fintype n] [DecidableEq n] {d : ℕ}
 
 private theorem eval_det_sylvesterAdj_coordMatrix (i : Fin (d - 1)) (X : Fin d → Matrix n n K)
     : MvPolynomial.eval (matrixTupleCoords d n K X)
@@ -257,21 +251,17 @@ end TauCeti
 
 namespace Fin
 
-variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
+section Evaluation
+
+variable {K n : Type*} [CommRing K] [Fintype n] [DecidableEq n] {d : ℕ}
 
 /-- Evaluating the denominator of `adjFactorSwapPresentation` at `X`. -/
 theorem eval_adjFactorSwapPresentation_denom (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
     MvPolynomial.eval (matrixTupleCoords d n K X) (adjFactorSwapPresentation d n K i).denom =
       sylvesterDet (X (strandSucc i)) (X (strand i)) *
         (sylvesterAdj (X (strandSucc i)) (X (strand i))).det := by
-  simp only [adjFactorSwapPresentation, map_mul, eval_sylvesterDet_coordMatrix,
-    eval_det_sylvesterAdj_coordMatrix]
-
-/-- A tuple `X` lies in the domain of `adjFactorSwapPresentation i` iff `CanAdjFactorSwap i X`. -/
-@[simp] theorem mem_dom_adjFactorSwapPresentation_iff (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
-    matrixTupleCoords d n K X ∈ (adjFactorSwapPresentation d n K i).dom ↔ CanAdjFactorSwap i X := by
-  rw [RationalMapPresentation.mem_dom_iff, eval_adjFactorSwapPresentation_denom, mul_ne_zero_iff,
-    canAdjFactorSwap_iff, canSwap_iff]
+  simp only [adjFactorSwapPresentation, map_mul, RingHom.map_sylvesterDet,
+    map_eval_coordMatrix, eval_det_sylvesterAdj_coordMatrix]
 
 private theorem eval_adjFactorSwapPresentation_adjugate (i : Fin (d - 1)) (X : Fin d → Matrix n n K)
     (a b : n) :
@@ -282,6 +272,16 @@ private theorem eval_adjFactorSwapPresentation_adjugate (i : Fin (d - 1)) (X : F
   have := congrFun (congrFun (RingHom.map_adjugate (MvPolynomial.eval (matrixTupleCoords d n K X))
     (sylvesterAdj (coordMatrix d n K (strandSucc i)) (coordMatrix d n K (strand i)))) a) b
   simpa [RingHom.mapMatrix_apply, RingHom.map_sylvesterAdj, map_eval_coordMatrix] using this
+
+end Evaluation
+
+variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
+
+/-- A tuple `X` lies in the domain of `adjFactorSwapPresentation i` iff `CanAdjFactorSwap i X`. -/
+@[simp] theorem mem_dom_adjFactorSwapPresentation_iff (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
+    matrixTupleCoords d n K X ∈ (adjFactorSwapPresentation d n K i).dom ↔ CanAdjFactorSwap i X := by
+  rw [RationalMapPresentation.mem_dom_iff, eval_adjFactorSwapPresentation_denom, mul_ne_zero_iff,
+    canAdjFactorSwap_iff, canSwap_iff]
 
 private theorem adjFactorSwapPresentation_corr_matrix (i : Fin (d - 1)) {X : Fin d → Matrix n n K}
     (h : CanAdjFactorSwap i X) :

@@ -8,13 +8,15 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.RightDivision
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.Data.Matrix.Block
+import TauCeti.Algebra.BigOperators.Group.List
 
 /-!
 # Ordered products of monic linear matrix factors
 
 For `X : Fin d → Matrix n n R`, `TauCeti.charmatrixProd X` is the ordered product
 `(z I - X 0) ⋯ (z I - X (d - 1))`. We prove basic recursion, determinant, conjugation,
-block-diagonal, diagonal, and adjacent-replacement identities, and establish multi-factor
+block-diagonal and diagonal identities, and establish multi-factor
 uniqueness (`TauCeti.eq_of_charmatrixProd_eq`, `TauCeti.eq_of_charmatrixProd_eq_of_isAlgClosed`)
 when the characteristic polynomials are pairwise coprime (or have pairwise disjoint roots over an
 algebraically closed field).
@@ -87,14 +89,11 @@ theorem charmatrixProd_fromBlocks {d : ℕ} {m : Type*} [Fintype m] [DecidableEq
     (X : Fin d → Matrix n n R) (Y : Fin d → Matrix m m R) :
     charmatrixProd (fun i ↦ fromBlocks (X i) 0 0 (Y i)) =
       fromBlocks (charmatrixProd X) 0 0 (charmatrixProd Y) := by
-  induction d with
-  | zero => simp [fromBlocks_one]
-  | succ d ih =>
-    rw [charmatrixProd_succ, charmatrixProd_succ, charmatrixProd_succ, charmatrix_fromBlocks,
-      Matrix.map_zero _ C_0, neg_zero]
-    have hcomp := ih (X ∘ Fin.succ) (Y ∘ Fin.succ)
-    simp only [Function.comp_def] at hcomp ⊢
-    rw [hcomp, fromBlocks_multiply]; simp
+  have h := map_list_prod (Matrix.fromBlocksRingHom n m R[X])
+    (List.ofFn fun i ↦ ((X i).charmatrix, (Y i).charmatrix))
+  simpa only [charmatrixProd_def, Matrix.fromBlocksRingHom_apply, Prod.fst_list_prod,
+    Prod.snd_list_prod, List.map_ofFn, Function.comp_def, charmatrix_fromBlocks,
+    Matrix.map_zero _ C_0, neg_zero] using h.symm
 
 /-- The ordered product of diagonal linear factors is diagonal with entrywise products. -/
 theorem charmatrixProd_diagonal {d : ℕ} (a : Fin d → n → R) :
@@ -140,7 +139,8 @@ section IsAlgClosed
 variable {K n : Type*} [Field K] [IsAlgClosed K] [Fintype n] [DecidableEq n]
 
 /-- Over an algebraically closed field, pairwise disjoint eigenvalue spectra guarantee uniqueness
-of an ordered product of monic linear matrix factors with prescribed characteristic polynomials. -/
+of an ordered factorization of a fixed matrix polynomial with prescribed characteristic
+polynomials. -/
 theorem eq_of_charmatrixProd_eq_of_isAlgClosed {d : ℕ} {X Y : Fin d → Matrix n n K}
     (hprod : charmatrixProd X = charmatrixProd Y)
     (hchar : ∀ i, (X i).charpoly = (Y i).charpoly)
