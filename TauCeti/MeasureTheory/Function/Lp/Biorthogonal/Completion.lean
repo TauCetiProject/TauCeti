@@ -1,0 +1,153 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
+public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
+public import TauCeti.Analysis.Normed.Operator.Completion
+
+/-!
+# Completion of finite coefficient spaces
+
+Postcomposition by a continuous linear map acts on finite coefficient sums. A dense map
+of vector spaces induces a dense map of coefficient spaces, even at the essential-supremum
+exponent. An isometry preserves the coefficient norm.
+
+For biorthogonal scalar coordinates, completing the vector space therefore completes the
+finite coefficient space isometrically. The target coefficient space is closed by the
+biorthogonal projection. The equivalence `BiorthogonalAt.synthesisCompletionEquiv` works with
+any Banach completion model; taking `UniformSpace.Completion.toComplₗᵢ` gives the canonical
+completion. The image of the original closed coefficient span is dense in the target span.
+These identifications permit finite coefficient duality to be used with incomplete vector
+spaces without changing the norm of any finite sum.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, Proposition 6.3.4 and its proof, pp. 29–33.
+-/
+
+public noncomputable section
+
+open MeasureTheory
+open scoped ENNReal ComplexConjugate Topology
+
+namespace TauCeti
+
+variable {Ω ι 𝕜 X Y : Type*} [MeasurableSpace Ω] [Fintype ι] [RCLike 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {a : ι → Ω → 𝕜} (ha : ∀ i, MemLp (a i) p μ)
+
+/-- The map between finite coefficient spaces induced by a continuous linear map on vectors.
+The spaces carry their inherited Bochner norms. -/
+def synthesisRangeMap (L : X →L[𝕜] Y) :
+    LinearMap.range (synthesisLp ha (X := X)) →L[𝕜]
+      LinearMap.range (synthesisLp ha (X := Y)) :=
+  ((L.compLpL p μ).comp (LinearMap.range (synthesisLp ha (X := X))).subtypeL).codRestrict
+    (LinearMap.range (synthesisLp ha (X := Y))) (by
+      rintro ⟨f, x, rfl⟩
+      exact ⟨fun i ↦ L (x i), (compLp_synthesisLp ha L x).symm⟩)
+
+/-- The induced coefficient-space map sends each class to its postcomposition. -/
+@[simp]
+theorem coe_synthesisRangeMap (L : X →L[𝕜] Y)
+    (f : LinearMap.range (synthesisLp ha (X := X))) :
+    (synthesisRangeMap ha L f : Lp Y p μ) = L.compLp f := (rfl)
+
+/-- Isometric vector maps induce isometric maps of finite coefficient spaces. -/
+theorem isometry_synthesisRangeMap (L : X →L[𝕜] Y) (hL : Isometry L) :
+    Isometry (synthesisRangeMap ha L) := by
+  apply AddMonoidHomClass.isometry_of_norm
+  intro f
+  exact L.norm_compLp_of_isometry hL (f : Lp X p μ)
+
+/-- A dense vector map induces a dense map of finite coefficient spaces. No independence,
+biorthogonality, completeness, or restriction to finite exponents is required. -/
+theorem denseRange_synthesisRangeMap (L : X →L[𝕜] Y) (hL : DenseRange L) :
+    DenseRange (synthesisRangeMap ha L) := by
+  have hpi : DenseRange (fun x : ι → X ↦ fun i ↦ L (x i)) := DenseRange.piMap (fun _ ↦ hL)
+  let S : (ι → Y) → LinearMap.range (synthesisLp ha (X := Y)) :=
+    (synthesisLp ha (X := Y)).rangeRestrict
+  have hS : Continuous S := (continuous_synthesisLp ha).subtype_mk _
+  have hsurj : Function.Surjective S := by
+    rintro ⟨f, x, hx⟩
+    exact ⟨x, Subtype.ext hx⟩
+  have hd := hsurj.denseRange.comp hpi hS
+  refine hd.mono ?_
+  rintro _ ⟨x, rfl⟩
+  exact ⟨⟨synthesisLp ha x, ⟨x, rfl⟩⟩, Subtype.ext (compLp_synthesisLp ha L x)⟩
+
+/-- The image of the closed finite coefficient span is dense in the closed span over the
+new vector space whenever the vector map has dense range. This includes exponent infinity. -/
+theorem closure_image_topologicalClosure_range_synthesisLp
+    (L : X →L[𝕜] Y) (hL : DenseRange L) :
+    closure ((L.compLpL p μ) ''
+      ((LinearMap.range (synthesisLp ha (X := X))).topologicalClosure : Set (Lp X p μ))) =
+      closure (LinearMap.range (synthesisLp ha (X := Y)) : Set (Lp Y p μ)) := by
+  rw [Submodule.topologicalClosure_coe, closure_image_closure (L.compLpL p μ).continuous]
+  have heq : (L.compLpL p μ) '' (LinearMap.range (synthesisLp ha (X := X)) : Set (Lp X p μ)) =
+      synthesisLp ha '' Set.range (fun x : ι → X ↦ fun i ↦ L (x i)) := by
+    ext f
+    constructor
+    · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+      exact ⟨_, ⟨x, rfl⟩, (compLp_synthesisLp ha L x).symm⟩
+    · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+      exact ⟨_, ⟨x, rfl⟩, compLp_synthesisLp ha L x⟩
+  rw [heq]
+  apply le_antisymm
+  · exact closure_mono (Set.image_subset_range _ _)
+  · exact closure_minimal ((continuous_synthesisLp ha).range_subset_closure_image_dense
+      (DenseRange.piMap fun _ ↦ hL)) isClosed_closure
+
+variable [CompleteSpace Y]
+
+/-- Biorthogonal scalar coordinates have closed synthesis range over a Banach target. -/
+theorem BiorthogonalAt.isClosed_range_synthesisLp {b : ι → Ω → 𝕜}
+    (hab : BiorthogonalAt a b p μ) :
+    IsClosed (LinearMap.range (synthesisLp hab.memLp_left (X := Y)) : Set (Lp Y p μ)) := by
+  classical
+  let := NormedSpace.restrictScalars ℝ 𝕜 Y
+  rw [range_synthesisLp]
+  exact isClosed_span_toSpanSingleton_compLp
+    (fun i ↦ (hab.memLp_left i).toLp (a i)) (fun i ↦ (hab.memLp_right i).toLp (b i)) (by
+      intro i j
+      rw [← hab.integral_mul_conj i j]
+      apply integral_congr_ae
+      filter_upwards [(hab.memLp_left i).coeFn_toLp, (hab.memLp_right j).coeFn_toLp] with ω h₁ h₂
+      rw [h₁, h₂])
+
+/-- A dense isometric embedding into a Banach vector space identifies the completion of a
+finite biorthogonal coefficient space with the coefficient space over the Banach target. -/
+def BiorthogonalAt.synthesisCompletionEquiv {b : ι → Ω → 𝕜}
+    (hab : BiorthogonalAt a b p μ) (L : X →ₗᵢ[𝕜] Y) (hL : DenseRange L) :
+    UniformSpace.Completion (LinearMap.range (synthesisLp hab.memLp_left (X := X))) ≃ₗᵢ[𝕜]
+      LinearMap.range (synthesisLp hab.memLp_left (X := Y)) := by
+  letI := NormedSpace.restrictScalars ℝ 𝕜 Y
+  letI : CompleteSpace (LinearMap.range (synthesisLp hab.memLp_left (X := Y))) :=
+    (hab.isClosed_range_synthesisLp).completeSpace_coe
+  let T : LinearMap.range (synthesisLp hab.memLp_left (X := X)) →ₗᵢ[𝕜]
+      LinearMap.range (synthesisLp hab.memLp_left (X := Y)) :=
+    { toLinearMap := (synthesisRangeMap hab.memLp_left L.toContinuousLinearMap).toLinearMap
+      norm_map' := fun f ↦ L.toContinuousLinearMap.norm_compLp_of_isometry
+        L.isometry (f : Lp X p μ) }
+  exact LinearIsometryEquiv.ofSurjective T.fromCompletion
+    (T.fromCompletion_surjective_of_denseRange
+      (denseRange_synthesisRangeMap hab.memLp_left L.toContinuousLinearMap hL))
+
+/-- The completion equivalence agrees with postcomposition on every original coefficient sum. -/
+@[simp]
+theorem BiorthogonalAt.synthesisCompletionEquiv_apply_coe {b : ι → Ω → 𝕜}
+    (hab : BiorthogonalAt a b p μ) (L : X →ₗᵢ[𝕜] Y) (hL : DenseRange L)
+    (f : LinearMap.range (synthesisLp hab.memLp_left (X := X))) :
+    hab.synthesisCompletionEquiv L hL f =
+      synthesisRangeMap hab.memLp_left L.toContinuousLinearMap f := by
+  simp only [BiorthogonalAt.synthesisCompletionEquiv, LinearIsometryEquiv.coe_ofSurjective,
+    LinearIsometry.fromCompletion_apply_coe]
+  rfl
+
+end TauCeti
