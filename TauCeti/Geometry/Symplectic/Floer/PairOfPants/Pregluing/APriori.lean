@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Uniform neck and end bounds near a broken pair of pants
@@ -313,20 +314,15 @@ theorem
     simp only [hr, ↓reduceIte] at h
     exact h.trans (le_max_right _ _)
   have hρA' : ρA ≤ ρ := le_max_left _ _
-  -- A smaller rate and a larger constant weaken an exponential bound at a nonnegative distance.
-  have hmono {C' κ' D : ℝ} (hC' : C' ≤ C) (hκ' : κ ≤ κ') (hD : 0 ≤ D) :
-      C' * exp (-(κ' * D)) ≤ C * exp (-(κ * D)) :=
-    mul_le_mul hC' (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hκ' hD))) (exp_pos _).le
-      hC
   refine ⟨C, κ, hκ, ρ, hρA.trans hρA', ?_, ?_, fun r hr ↦ ?_⟩
   · filter_upwards [hneckA] with k hk s hs t ht
-    exact (hk s (by linarith) t ht).trans (hmono ((le_max_left _ _).trans (le_max_left _ _))
+    exact (hk s (by linarith) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul (le_max_left _ _)
       (min_le_left _ _) (by linarith [abs_nonneg (s - R k)]))
   · filter_upwards [hfarA] with k hk s hs t ht
-    exact (hk s (by linarith) t ht).trans (hmono ((le_max_left _ _).trans (le_max_left _ _))
+    exact (hk s (by linarith) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul (le_max_left _ _)
       (min_le_left _ _) (by linarith))
   · filter_upwards [hB r hr] with k hk s hs t ht
-    exact (hk s ((hρr r hr).trans hs) t ht).trans (hmono (hCr r hr) (hκr r hr)
-      ((hρB r hr).trans ((hρr r hr).trans hs)))
+    exact (hk s ((hρr r hr).trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+      (max_le (hCr r hr) hC) (hκr r hr) ((hρB r hr).trans ((hρr r hr).trans hs)))
 
 end TauCeti.SymplecticForm
