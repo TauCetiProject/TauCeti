@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.PlaneMarking.Basic
+import TauCeti.Data.Rat.Lemmas
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.GroupTheory.Perm.Sign
@@ -45,25 +46,7 @@ public section
 
 namespace TauCeti.IntegralLattice
 
-private theorem carrierEquiv_mul_apply {r : ℕ}
-    (f g : Isometry (planeMarkingLattice r) (planeMarkingLattice r))
-    (x : planeMarkingLattice r) :
-    (f * g).carrierEquiv x = f.carrierEquiv (g.carrierEquiv x) := by
-  rw [Isometry.mul_def, Isometry.carrierEquiv_trans, LinearEquiv.trans_apply]
-
-private theorem carrierEquiv_mul_inv_apply {r : ℕ}
-    (g : Isometry (planeMarkingLattice r) (planeMarkingLattice r))
-    (x : planeMarkingLattice r) :
-    g.carrierEquiv (g⁻¹.carrierEquiv x) = x := by
-  rw [← carrierEquiv_mul_apply, mul_inv_cancel, Isometry.one_def, Isometry.carrierEquiv_refl,
-    LinearEquiv.refl_apply]
-
-private theorem carrierEquiv_inv_mul_apply {r : ℕ}
-    (g : Isometry (planeMarkingLattice r) (planeMarkingLattice r))
-    (x : planeMarkingLattice r) :
-    g⁻¹.carrierEquiv (g.carrierEquiv x) = x := by
-  rw [← carrierEquiv_mul_apply, inv_mul_cancel, Isometry.one_def, Isometry.carrierEquiv_refl,
-    LinearEquiv.refl_apply]
+open _root_.TauCeti.IntegralLattice.Isometry
 
 /-! ## Permutation isometries in `W_r` -/
 
@@ -188,8 +171,8 @@ theorem planeMarkingPermHom_swap {r : ℕ} {i j : Fin r} (hij : i ≠ j) :
     simp [ref, map_sub]
   have hE (k : Fin r) : (planeMarkingPermHom r (Equiv.swap i j)).carrierEquiv (planeMarkingE r k) =
       ref.carrierEquiv (planeMarkingE r k) := by
-    rw [planeMarkingPermHom_carrierEquiv_planeMarkingE, show ref = _ from rfl,
-      negRootReflection_carrierEquiv_apply]
+    dsimp only [ref]
+    rw [planeMarkingPermHom_carrierEquiv_planeMarkingE, negRootReflection_carrierEquiv_apply]
     simp only [map_sub, LinearMap.sub_apply, integralForm_planeMarkingE_planeMarkingE]
     by_cases hki : k = i
     · subst k; simp [hij.symm]
@@ -256,8 +239,13 @@ theorem carrierEquiv_mem_planeMarkingExceptionalVectors_iff {r : ℕ}
     exact g.carrierEquiv_map_integralForm ε (planeMarkingAnticanonical r)
   simp [mem_planeMarkingExceptionalVectors_iff, hnorm, hpair]
 
-/-- For `r ≤ 8`, every exceptional vector has nonnegative `h`-coordinate. -/
-theorem planeMarkingHCoeff_nonneg_of_mem_planeMarkingExceptionalVectors {r : ℕ} (hr : r ≤ 8)
+private theorem sq_sum_le_card_mul_sum_sq_fin {r : ℕ} (d : Fin r → ℤ) :
+    (∑ i, d i) ^ 2 ≤ (r : ℤ) * ∑ i, d i ^ 2 := by
+  simpa only [Finset.card_univ, Fintype.card_fin] using
+    sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin r))) (f := d)
+
+/-- For `r ≤ 9`, every exceptional vector has nonnegative `h`-coordinate. -/
+theorem planeMarkingHCoeff_nonneg_of_mem_planeMarkingExceptionalVectors {r : ℕ} (hr : r ≤ 9)
     {ε : planeMarkingLattice r} (hε : ε ∈ planeMarkingExceptionalVectors r) :
     0 ≤ planeMarkingHCoeff r ε := by
   obtain ⟨hnorm, hanti⟩ := (mem_planeMarkingExceptionalVectors_iff_coords r ε).mp hε
@@ -265,12 +253,10 @@ theorem planeMarkingHCoeff_nonneg_of_mem_planeMarkingExceptionalVectors {r : ℕ
   set d := planeMarkingECoeff r ε
   have hsum : ∑ i, d i = 1 - 3 * c := by linarith
   have hsq : ∑ i, d i ^ 2 = c ^ 2 + 1 := by linarith
-  have hcs : (∑ i, d i) ^ 2 ≤ (r : ℤ) * ∑ i, d i ^ 2 := by
-    simpa only [Finset.card_univ, Fintype.card_fin] using
-      sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin r))) (f := d)
+  have hcs := sq_sum_le_card_mul_sum_sq_fin d
   rw [hsum, hsq] at hcs
   by_contra hc_neg
-  have hrc : (r : ℤ) ≤ 8 := by omega
+  have hrc : (r : ℤ) ≤ 9 := by omega
   by_cases hc1 : c = -1
   · rw [hc1] at hsum hsq
     have hle : ∑ i, d i ≤ ∑ i, d i ^ 2 :=
@@ -369,15 +355,9 @@ theorem isPlaneMarkingExceptionalSeq_two_iff (ε : Fin 2 → planeMarkingLattice
     have h01 := horth 0 1 (by decide)
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h0 h1
     rcases h0 with h0 | h0 | h0 <;> rcases h1 with h1 | h1 | h1
-    · rw [h0, h1] at h01; simp at h01
+    all_goals try solve | rw [h0, h1] at h01; simp [integralForm_planeMarkingLattice] at h01
     · exact Or.inl (funext fun i ↦ by fin_cases i <;> simp [h0, h1])
-    · rw [h0, h1] at h01; simp [integralForm_planeMarkingLattice] at h01
     · exact Or.inr (funext fun i ↦ by fin_cases i <;> simp [h0, h1])
-    · rw [h0, h1] at h01; simp at h01
-    · rw [h0, h1] at h01; simp [integralForm_planeMarkingLattice] at h01
-    · rw [h0, h1] at h01; simp [integralForm_planeMarkingLattice] at h01
-    · rw [h0, h1] at h01; simp [integralForm_planeMarkingLattice] at h01
-    · rw [h0, h1] at h01; simp [integralForm_planeMarkingLattice] at h01
   · rintro (rfl | rfl)
     · exact isPlaneMarkingExceptionalSeq_planeMarkingE 2
     · have h := (isPlaneMarkingExceptionalSeq_comp_carrierEquiv_iff
@@ -387,38 +367,44 @@ theorem isPlaneMarkingExceptionalSeq_two_iff (ε : Fin 2 → planeMarkingLattice
 
 /-! ## The isometry attached to an orthogonal exceptional sequence -/
 
-private theorem rat_exists_int_of_sq_eq_int {q : ℚ} {n : ℤ} (h : q ^ 2 = n) :
-    ∃ m : ℤ, (m : ℚ) = q := by
-  have hden : q.den ^ 2 = 1 := by
-    have := congrArg Rat.den h
-    rwa [Rat.den_pow, Rat.den_intCast] at this
-  have hden1 : q.den = 1 := Nat.eq_one_of_mul_eq_one_right (sq q.den ▸ hden)
-  exact ⟨q.num, Rat.intCast_num_of_den_eq_one hden1⟩
+private theorem IsPlaneMarkingExceptionalSeq.integralForm_anticanonical
+    {r : ℕ} {ε : Fin r → planeMarkingLattice r} (hε : IsPlaneMarkingExceptionalSeq ε)
+    (j : Fin r) :
+    (planeMarkingLattice r).integralForm (planeMarkingAnticanonical r) (ε j) = 1 := by
+  rw [(planeMarkingLattice r).isSymm_integralForm.eq]
+  exact (hε.1 j).2
+
+private theorem IsPlaneMarkingExceptionalSeq.sum_mul_form
+    {r : ℕ} {ε : Fin r → planeMarkingLattice r} (hε : IsPlaneMarkingExceptionalSeq ε)
+    (a : Fin r → ℚ) (j : Fin r) :
+    ∑ i, a i * (planeMarkingLattice r).form (ε i) (ε j) = -a j := by
+  rw [Fintype.sum_eq_single j (fun i hij ↦ by
+    rw [← (planeMarkingLattice r).integralForm_cast, hε.2 i j hij, Int.cast_zero, mul_zero])]
+  rw [← (planeMarkingLattice r).norm_apply, ← (planeMarkingLattice r).integralNorm_cast,
+    (hε.1 j).1]
+  simp
 
 private theorem rat_hVec_props {r : ℕ} {ε : Fin r → planeMarkingLattice r}
-    (hε : IsPlaneMarkingExceptionalSeq ε) :
-    let s : planeMarkingLattice r := planeMarkingAnticanonical r + ∑ i, ε i
-    let h' : ℚ × (Fin r → ℚ) := (3 : ℚ)⁻¹ • (s : ℚ × (Fin r → ℚ))
+    (hε : IsPlaneMarkingExceptionalSeq ε) (h' : ℚ × (Fin r → ℚ))
+    (hh' : h' = (3 : ℚ)⁻¹ • ((planeMarkingAnticanonical r + ∑ i, ε i :
+      planeMarkingLattice r) : ℚ × (Fin r → ℚ))) :
     (∀ j, (planeMarkingLattice r).form h' (ε j) = 0) ∧
       (planeMarkingLattice r).form h' h' = 1 := by
+  subst h'
   let s : planeMarkingLattice r := planeMarkingAnticanonical r + ∑ i, ε i
   have hsum_e (j : Fin r) : (planeMarkingLattice r).integralForm s (ε j) = 0 := by
-    have hj : (planeMarkingLattice r).integralForm (planeMarkingAnticanonical r) (ε j) = 1 := by
-      rw [(planeMarkingLattice r).isSymm_integralForm.eq]; exact (hε.1 j).2
+    have hj := hε.integralForm_anticanonical j
     have hsumj : ∑ i, (planeMarkingLattice r).integralForm (ε i) (ε j) = -1 := by
-      rw [Finset.sum_eq_single j]
-      · simpa only [integralNorm_apply] using (hε.1 j).1
-      · intro i _ hij; exact hε.2 i j hij
-      · intro h; exact absurd (Finset.mem_univ j) h
+      rw [Fintype.sum_eq_single j (fun i hij ↦ hε.2 i j hij)]
+      simpa only [integralNorm_apply] using (hε.1 j).1
     simp [s, map_add, map_sum, hj, hsumj]
   have hs_norm : (planeMarkingLattice r).integralNorm s = 9 := by
-    have hterm (i : Fin r) :
-        (planeMarkingLattice r).integralForm (planeMarkingAnticanonical r) (ε i) = 1 := by
-      rw [(planeMarkingLattice r).isSymm_integralForm.eq]; exact (hε.1 i).2
+    have hterm := hε.integralForm_anticanonical
     have ha_sum : ∑ i, (planeMarkingLattice r).integralForm (planeMarkingAnticanonical r) (ε i) =
         r := by simp [hterm]
     have h1 : (planeMarkingLattice r).integralForm (planeMarkingAnticanonical r) s = 9 := by
-      rw [show s = planeMarkingAnticanonical r + ∑ i, ε i from rfl, map_add, map_sum,
+      dsimp only [s]
+      rw [map_add, map_sum,
         ← integralNorm_apply, integralNorm_planeMarkingAnticanonical, ha_sum]; ring
     have h2 : ∑ i, (planeMarkingLattice r).integralForm (ε i) s = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by
@@ -456,14 +442,8 @@ private theorem rat_hVec_linearIndependent {r : ℕ} {ε : Fin r → planeMarkin
   | some j =>
     rw [Fintype.sum_option] at hpair
     dsimp only [f, Option.elim_none, Option.elim_some] at hpair
-    rw [hh'_e j, mul_zero, zero_add, Finset.sum_eq_single j] at hpair
-    · have hjj : (planeMarkingLattice r).form (ε j) (ε j) = -1 := by
-        rw [← (planeMarkingLattice r).norm_apply, ← (planeMarkingLattice r).integralNorm_cast,
-          (hε.1 j).1]; norm_num
-      rw [hjj] at hpair; linarith
-    · intro i _ hij
-      rw [← (planeMarkingLattice r).integralForm_cast, hε.2 i j hij, Int.cast_zero, mul_zero]
-    · intro h; exact absurd (Finset.mem_univ j) h
+    rw [hh'_e j, mul_zero, zero_add, hε.sum_mul_form] at hpair
+    exact neg_eq_zero.mp hpair
 
 private theorem rat_hVec_decomp {r : ℕ} {ε : Fin r → planeMarkingLattice r}
     (hε : IsPlaneMarkingExceptionalSeq ε) {h' : ℚ × (Fin r → ℚ)}
@@ -497,12 +477,7 @@ private theorem rat_hVec_decomp {r : ℕ} {ε : Fin r → planeMarkingLattice r}
       have hsumj : ∑ i, ((planeMarkingLattice r).integralForm y (ε i) : ℚ) *
           (planeMarkingLattice r).form (ε i) (ε j) =
           -((planeMarkingLattice r).integralForm y (ε j) : ℚ) := by
-        rw [Finset.sum_eq_single j]
-        · rw [← (planeMarkingLattice r).norm_apply, ← (planeMarkingLattice r).integralNorm_cast,
-            (hε.1 j).1]; norm_num
-        · intro i _ hij
-          rw [← (planeMarkingLattice r).integralForm_cast, hε.2 i j hij]; norm_num
-        · intro h; exact absurd (Finset.mem_univ j) h
+        exact hε.sum_mul_form _ j
       simp only [w, f, Option.elim_some, map_sub, map_add, map_sum, map_smul,
         LinearMap.sub_apply, LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply,
         smul_eq_mul, hsumj, hh'_e j]
@@ -528,7 +503,7 @@ private theorem exists_hVec_of_exceptionalSeq {r : ℕ} {ε : Fin r → planeMar
           ∑ i, (planeMarkingLattice r).integralForm y (ε i) • ε i := by
   let s : planeMarkingLattice r := planeMarkingAnticanonical r + ∑ i, ε i
   let h' : ℚ × (Fin r → ℚ) := (3 : ℚ)⁻¹ • (s : ℚ × (Fin r → ℚ))
-  obtain ⟨hh'_e, hh'_self⟩ := rat_hVec_props hε
+  obtain ⟨hh'_e, hh'_self⟩ := rat_hVec_props hε h' rfl
   have hdecomp := rat_hVec_decomp hε hh'_e hh'_self
   have hint_pair (y : planeMarkingLattice r) :
       ∃ m : ℤ, (m : ℚ) = (planeMarkingLattice r).form y h' := by
@@ -551,7 +526,7 @@ private theorem exists_hVec_of_exceptionalSeq {r : ℕ} {ε : Fin r → planeMar
             q * q * (planeMarkingLattice r).form u v := by
         rw [map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, mul_assoc]
       rw [hff, hh'_self, mul_one, sq]
-    exact rat_exists_int_of_sq_eq_int hsq
+    exact Rat.exists_int_of_sq_eq_intCast hsq
   have hh'_mem : h' ∈ (planeMarkingLattice r).carrier := by
     rw [mem_planeMarkingLattice_carrier_iff]
     refine ⟨?_, fun j ↦ ?_⟩
@@ -574,25 +549,53 @@ private theorem exists_hVec_of_exceptionalSeq {r : ℕ} {ε : Fin r → planeMar
     rw [(planeMarkingLattice r).integralForm_cast]
     simpa only [(planeMarkingLattice r).integralForm_cast] using hdecomp y
 
+section ExceptionalMaps
+
+variable {r : ℕ} {ε : Fin r → planeMarkingLattice r}
+
+private noncomputable def exceptionalH (hε : IsPlaneMarkingExceptionalSeq ε) :
+    planeMarkingLattice r :=
+  (exists_hVec_of_exceptionalSeq hε).choose
+
+private theorem exceptionalH_spec (hε : IsPlaneMarkingExceptionalSeq ε) :
+    let hVec := exceptionalH hε
+    (3 : ℤ) • hVec = planeMarkingAnticanonical r + ∑ i, ε i ∧
+    (planeMarkingLattice r).integralNorm hVec = 1 ∧
+    (∀ j, (planeMarkingLattice r).integralForm hVec (ε j) = 0) ∧
+    ∀ y : planeMarkingLattice r,
+      y = (planeMarkingLattice r).integralForm y hVec • hVec -
+        ∑ i, (planeMarkingLattice r).integralForm y (ε i) • ε i :=
+  (exists_hVec_of_exceptionalSeq hε).choose_spec
+
+variable (ε) in
+private noncomputable def exceptionalMap (hVec : planeMarkingLattice r) :
+    planeMarkingLattice r →ₗ[ℤ] planeMarkingLattice r :=
+    (planeMarkingHCoeff r).smulRight hVec +
+      ∑ i, ((LinearMap.proj i).comp (planeMarkingECoeff r)).smulRight (ε i)
+
+variable (ε) in
+private noncomputable def exceptionalInverse (hVec : planeMarkingLattice r) :
+    planeMarkingLattice r →ₗ[ℤ] planeMarkingLattice r :=
+    (planeMarkingCoordsEquiv r).toLinearMap.comp
+      (((planeMarkingLattice r).integralForm.flip hVec).prod
+        (LinearMap.pi fun i ↦ -((planeMarkingLattice r).integralForm.flip (ε i))))
+
+end ExceptionalMaps
+
 /-- Given an orthogonal exceptional sequence `ε : Fin r → P_r`, the unique lattice isometry of
 `P_r` fixing `a` and sending `eᵢ ↦ εᵢ`. -/
 noncomputable def planeMarkingIsometryOfExceptionalSeq {r : ℕ}
     {ε : Fin r → planeMarkingLattice r} (hε : IsPlaneMarkingExceptionalSeq ε) :
     Isometry (planeMarkingLattice r) (planeMarkingLattice r) := by
-  let hVec : planeMarkingLattice r := (exists_hVec_of_exceptionalSeq hε).choose
-  obtain ⟨_, hh_norm, hh_e, hdecomp⟩ := (exists_hVec_of_exceptionalSeq hε).choose_spec
-  let toLin : planeMarkingLattice r →ₗ[ℤ] planeMarkingLattice r :=
-    (planeMarkingHCoeff r).smulRight hVec +
-      ∑ i, ((LinearMap.proj i).comp (planeMarkingECoeff r)).smulRight (ε i)
-  let invLin : planeMarkingLattice r →ₗ[ℤ] planeMarkingLattice r :=
-    (planeMarkingCoordsEquiv r).toLinearMap.comp
-      (((planeMarkingLattice r).integralForm.flip hVec).prod
-        (LinearMap.pi fun i ↦ -((planeMarkingLattice r).integralForm.flip (ε i))))
+  let hVec := exceptionalH hε
+  obtain ⟨_, hh_norm, hh_e, hdecomp⟩ := exceptionalH_spec hε
+  let toLin := exceptionalMap ε hVec
+  let invLin := exceptionalInverse ε hVec
   have hpair_toLin (x v : planeMarkingLattice r) :
       (planeMarkingLattice r).integralForm (toLin x) v =
         planeMarkingHCoeff r x * (planeMarkingLattice r).integralForm hVec v +
           ∑ i, planeMarkingECoeff r x i * (planeMarkingLattice r).integralForm (ε i) v := by
-    simp [toLin]
+    simp [toLin, exceptionalMap]
   have hpair_hVec (x : planeMarkingLattice r) :
       (planeMarkingLattice r).integralForm (toLin x) hVec = planeMarkingHCoeff r x := by
     rw [hpair_toLin, Finset.sum_eq_zero fun i _ ↦ by
@@ -600,14 +603,15 @@ noncomputable def planeMarkingIsometryOfExceptionalSeq {r : ℕ}
       ← integralNorm_apply, hh_norm, mul_one, add_zero]
   have hpair_e (x : planeMarkingLattice r) (j : Fin r) :
       (planeMarkingLattice r).integralForm (toLin x) (ε j) = -planeMarkingECoeff r x j := by
-    rw [hpair_toLin, hh_e j, mul_zero, zero_add, Finset.sum_eq_single j]
-    · rw [← integralNorm_apply, (hε.1 j).1]; ring
-    · intro i _ hij; rw [hε.2 i j hij, mul_zero]
-    · intro h; exact absurd (Finset.mem_univ j) h
+    rw [hpair_toLin, hh_e j, mul_zero, zero_add, Fintype.sum_eq_single j (fun i hij ↦ by
+      rw [hε.2 i j hij, mul_zero]), ← integralNorm_apply, (hε.1 j).1]
+    ring
   have hleft : invLin.comp toLin = LinearMap.id := LinearMap.ext fun x ↦
-    planeMarkingLattice_ext (by simp [invLin, hpair_hVec]) (fun j ↦ by simp [invLin, hpair_e])
+    planeMarkingLattice_ext (by simp [invLin, exceptionalInverse, hpair_hVec])
+      (fun j ↦ by simp [invLin, exceptionalInverse, hpair_e])
   have hright : toLin.comp invLin = LinearMap.id := LinearMap.ext fun y ↦ by
     simp only [LinearMap.comp_apply, LinearMap.id_coe, id_eq, toLin, invLin,
+      exceptionalMap, exceptionalInverse,
       LinearMap.add_apply, LinearMap.smulRight_apply, LinearMap.sum_apply, LinearMap.proj_apply,
       LinearEquiv.coe_toLinearMap, planeMarkingHCoeff_planeMarkingCoordsEquiv,
       planeMarkingECoeff_planeMarkingCoordsEquiv, LinearMap.prod_apply, Function.prod_apply,
@@ -616,7 +620,7 @@ noncomputable def planeMarkingIsometryOfExceptionalSeq {r : ℕ}
     exact (hdecomp y).symm
   refine Isometry.ofCarrierEquiv (LinearEquiv.ofLinearMap toLin invLin hright hleft) fun x y ↦ ?_
   rw [LinearEquiv.coe_ofLinearMap, show (toLin y) = planeMarkingHCoeff r y • hVec +
-    ∑ i, planeMarkingECoeff r y i • ε i by simp [toLin],
+    ∑ i, planeMarkingECoeff r y i • ε i by simp [toLin, exceptionalMap],
     map_add, map_sum, map_smul, smul_eq_mul, hpair_hVec]
   simp_rw [map_smul, smul_eq_mul, hpair_e, mul_neg]
   rw [Finset.sum_neg_distrib, ← sub_eq_add_neg, integralForm_planeMarkingLattice]
@@ -630,7 +634,7 @@ theorem planeMarkingIsometryOfExceptionalSeq_carrierEquiv_planeMarkingE {r : ℕ
     {ε : Fin r → planeMarkingLattice r} (hε : IsPlaneMarkingExceptionalSeq ε) (i : Fin r) :
     (planeMarkingIsometryOfExceptionalSeq hε).carrierEquiv (planeMarkingE r i) = ε i := by
   rw [planeMarkingIsometryOfExceptionalSeq, Isometry.carrierEquiv_ofCarrierEquiv]
-  simp [Pi.single_apply]
+  simp [exceptionalMap, Pi.single_apply]
 
 /-- `planeMarkingIsometryOfExceptionalSeq hε` satisfies `3 g(h) = a + ∑ i, εᵢ`. -/
 theorem three_smul_planeMarkingIsometryOfExceptionalSeq_carrierEquiv_planeMarkingH {r : ℕ}
@@ -638,7 +642,7 @@ theorem three_smul_planeMarkingIsometryOfExceptionalSeq_carrierEquiv_planeMarkin
     (3 : ℤ) • (planeMarkingIsometryOfExceptionalSeq hε).carrierEquiv (planeMarkingH r) =
       planeMarkingAnticanonical r + ∑ i, ε i := by
   rw [planeMarkingIsometryOfExceptionalSeq, Isometry.carrierEquiv_ofCarrierEquiv]
-  simpa using (exists_hVec_of_exceptionalSeq hε).choose_spec.1
+  simpa [exceptionalMap] using (exceptionalH_spec hε).1
 
 /-- `planeMarkingIsometryOfExceptionalSeq hε` fixes the anticanonical vector `a`. -/
 @[simp]
@@ -651,6 +655,13 @@ theorem planeMarkingIsometryOfExceptionalSeq_carrierEquiv_planeMarkingAnticanoni
   simp only [planeMarkingIsometryOfExceptionalSeq_carrierEquiv_planeMarkingE, add_sub_cancel_right,
     ← planeMarkingAnticanonical_def]
 
+private theorem three_smul_sub_sum_of_fixes_anticanonical {r : ℕ}
+    {g : Isometry (planeMarkingLattice r) (planeMarkingLattice r)}
+    (hg : g.carrierEquiv (planeMarkingAnticanonical r) = planeMarkingAnticanonical r) :
+    (3 : ℤ) • g.carrierEquiv (planeMarkingH r) -
+      ∑ i, g.carrierEquiv (planeMarkingE r i) = planeMarkingAnticanonical r := by
+  simpa only [planeMarkingAnticanonical_def, map_sub, map_smul, map_sum] using hg
+
 /-- Two isometries of `P_r` fixing `a` that agree on every `eᵢ` are equal. -/
 theorem isometry_eq_of_carrierEquiv_planeMarkingE_eq {r : ℕ}
     {g₁ g₂ : Isometry (planeMarkingLattice r) (planeMarkingLattice r)}
@@ -660,19 +671,15 @@ theorem isometry_eq_of_carrierEquiv_planeMarkingE_eq {r : ℕ}
     g₁ = g₂ := by
   have h3 : (3 : ℤ) • g₁.carrierEquiv (planeMarkingH r) =
       (3 : ℤ) • g₂.carrierEquiv (planeMarkingH r) := by
-    have ha₁ : (3 : ℤ) • g₁.carrierEquiv (planeMarkingH r) -
-        ∑ i, g₁.carrierEquiv (planeMarkingE r i) = planeMarkingAnticanonical r := by
-      have h := hg₁
-      rw [planeMarkingAnticanonical_def, map_sub, map_smul, map_sum] at h
-      exact h.trans (planeMarkingAnticanonical_def r).symm
-    have ha₂ : (3 : ℤ) • g₂.carrierEquiv (planeMarkingH r) -
-        ∑ i, g₂.carrierEquiv (planeMarkingE r i) = planeMarkingAnticanonical r := by
-      simpa only [planeMarkingAnticanonical_def, map_sub, map_smul, map_sum] using hg₂
+    have ha₁ := three_smul_sub_sum_of_fixes_anticanonical hg₁
+    have ha₂ := three_smul_sub_sum_of_fixes_anticanonical hg₂
     rw [sub_eq_iff_eq_add.mp ha₁, sub_eq_iff_eq_add.mp ha₂]
     simp [hE]
   have hH : g₁.carrierEquiv (planeMarkingH r) = g₂.carrierEquiv (planeMarkingH r) :=
     planeMarkingLattice_ext
-      (by have := congrArg (planeMarkingHCoeff r) h3; simp only [map_smul, smul_eq_mul] at this; omega)
+      (by
+        have := congrArg (planeMarkingHCoeff r) h3
+        simp only [map_smul, smul_eq_mul] at this; omega)
       (fun i ↦ by
         have := congrArg (fun x ↦ planeMarkingECoeff r x i) h3
         simp only [map_smul, Pi.smul_apply, smul_eq_mul] at this; omega)
@@ -702,23 +709,21 @@ private theorem hImage_coords {r : ℕ}
       simp
     rwa [integralForm_planeMarkingAnticanonical_right] at h1
 
-/-- For `r ≤ 8`, any isometry fixing `a` sends `h` to a vector with positive `h`-coordinate. -/
-theorem planeMarkingHCoeff_carrierEquiv_planeMarkingH_pos {r : ℕ} (hr : r ≤ 8)
+/-- For `r ≤ 9`, any isometry fixing `a` sends `h` to a vector with positive `h`-coordinate. -/
+theorem one_le_planeMarkingHCoeff_carrierEquiv_planeMarkingH {r : ℕ} (hr : r ≤ 9)
     {g : Isometry (planeMarkingLattice r) (planeMarkingLattice r)}
     (hg : g.carrierEquiv (planeMarkingAnticanonical r) = planeMarkingAnticanonical r) :
     1 ≤ planeMarkingHCoeff r (g.carrierEquiv (planeMarkingH r)) := by
   obtain ⟨hnorm, hanti⟩ := hImage_coords hg
   set c := planeMarkingHCoeff r (g.carrierEquiv (planeMarkingH r))
   set d := planeMarkingECoeff r (g.carrierEquiv (planeMarkingH r))
-  have hcs : (∑ i, d i) ^ 2 ≤ (r : ℤ) * ∑ i, d i ^ 2 := by
-    simpa only [Finset.card_univ, Fintype.card_fin] using
-      sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin r))) (f := d)
+  have hcs := sq_sum_le_card_mul_sum_sq_fin d
   rw [show ∑ i, d i = 3 - 3 * c by linarith, show ∑ i, d i ^ 2 = c ^ 2 - 1 by linarith] at hcs
   by_contra hc_le
-  nlinarith [show (r : ℤ) ≤ 8 by omega]
+  nlinarith [show (r : ℤ) ≤ 9 by omega]
 
-/-- For `r ≤ 8`, any isometry fixing `a` sends `h` to a vector with nonpositive `e`-coordinates. -/
-theorem planeMarkingECoeff_carrierEquiv_planeMarkingH_nonpos {r : ℕ} (hr : r ≤ 8)
+/-- For `r ≤ 9`, any isometry fixing `a` sends `h` to a vector with nonpositive `e`-coordinates. -/
+theorem planeMarkingECoeff_carrierEquiv_planeMarkingH_nonpos {r : ℕ} (hr : r ≤ 9)
     {g : Isometry (planeMarkingLattice r) (planeMarkingLattice r)}
     (hg : g.carrierEquiv (planeMarkingAnticanonical r) = planeMarkingAnticanonical r)
     (i : Fin r) :
@@ -782,7 +787,8 @@ private theorem exists_eq_planeMarkingE_of_hCoeff_zero {r : ℕ} {y : planeMarki
   rw [hh] at hnorm hanti
   have hsq : ∑ j, d j ^ 2 = 1 := by linarith
   have hsum : ∑ j, d j = 1 := by linarith
-  have hnonneg : ∀ j, 0 ≤ d j ^ 2 - d j := fun j ↦ by rcases le_or_gt (d j) 0 with h | h <;> nlinarith
+  have hnonneg : ∀ j, 0 ≤ d j ^ 2 - d j :=
+    fun j ↦ by rcases le_or_gt (d j) 0 with h | h <;> nlinarith
   have h01 : ∀ j, d j = 0 ∨ d j = 1 := fun j ↦ by
     have hz := (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ hnonneg k).mp
       (by rw [Finset.sum_sub_distrib, hsq, hsum, sub_self]) j (Finset.mem_univ j)
@@ -832,7 +838,8 @@ private theorem mem_planeMarkingWeylGroup_of_carrierEquiv_planeMarkingH_eq {r : 
 
 private theorem cremona_hCoeff_eq {r : ℕ} (hr3 : 3 ≤ r)
     (g₁ : Isometry (planeMarkingLattice r) (planeMarkingLattice r)) :
-    planeMarkingHCoeff r ((planeMarkingCremonaReflection r hr3 * g₁).carrierEquiv (planeMarkingH r)) =
+    planeMarkingHCoeff r
+      ((planeMarkingCremonaReflection r hr3 * g₁).carrierEquiv (planeMarkingH r)) =
       2 * planeMarkingHCoeff r (g₁.carrierEquiv (planeMarkingH r)) +
         planeMarkingECoeff r (g₁.carrierEquiv (planeMarkingH r)) ⟨0, by omega⟩ +
         planeMarkingECoeff r (g₁.carrierEquiv (planeMarkingH r)) ⟨1, by omega⟩ +
@@ -843,7 +850,8 @@ private theorem cremona_hCoeff_eq {r : ℕ} (hr3 : 3 ≤ r)
     ((planeMarkingCremonaReflection r hr3).carrierEquiv y))
     (eq_sum_planeMarkingH_planeMarkingE r x₁)
   have hterm (i : Fin r) :
-      planeMarkingHCoeff r ((planeMarkingCremonaReflection r hr3).carrierEquiv (planeMarkingE r i)) =
+      planeMarkingHCoeff r
+        ((planeMarkingCremonaReflection r hr3).carrierEquiv (planeMarkingE r i)) =
         if i.val < 3 then 1 else 0 := by
     rw [planeMarkingCremonaReflection_carrierEquiv_planeMarkingE]; split_ifs <;> simp
   simp only [map_add, map_sum, map_smul, smul_eq_mul, hterm,
@@ -855,7 +863,7 @@ private theorem cremona_hCoeff_eq {r : ℕ} (hr3 : 3 ≤ r)
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Finset.mem_singleton, S, Fin.ext_iff]; omega
   rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, hfilt] at hstep
-  rw [show ((planeMarkingCremonaReflection r hr3).carrierEquiv x₁) = _ from rfl, hstep]
+  rw [hstep]
   simp only [S, Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
     Fin.ext_iff, zero_ne_one, Nat.reduceEqDiff, not_false_eq_true, or_self]
   ring
@@ -873,13 +881,11 @@ private theorem weyl_step {r : ℕ} (hr : r ≤ 8)
   set c := planeMarkingHCoeff r x
   let m : Fin r → ℤ := fun i ↦ -planeMarkingECoeff r x i
   have hm_nonneg : ∀ i, 0 ≤ m i := fun i ↦
-    neg_nonneg.mpr (planeMarkingECoeff_carrierEquiv_planeMarkingH_nonpos hr hg i)
+    neg_nonneg.mpr (planeMarkingECoeff_carrierEquiv_planeMarkingH_nonpos (by omega) hg i)
   have hm_sum : ∑ i, m i = 3 * c - 3 := by simp [m, Finset.sum_neg_distrib]; linarith
   have hm_sq : ∑ i, m i ^ 2 = c ^ 2 - 1 := by simp [m]; linarith
   have hr3 : 3 ≤ r := by
-    have hcs : (∑ i, m i) ^ 2 ≤ (r : ℤ) * ∑ i, m i ^ 2 := by
-      simpa only [Finset.card_univ, Fintype.card_fin] using
-        sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin r))) (f := m)
+    have hcs := sq_sum_le_card_mul_sum_sq_fin m
     rw [hm_sum, hm_sq] at hcs
     by_contra hlt; nlinarith [show (r : ℤ) ≤ 2 by omega]
   let σ : Equiv.Perm (Fin r) := Tuple.sortDesc m
@@ -915,7 +921,7 @@ theorem mem_planeMarkingWeylGroup_iff {r : ℕ} (hr : r ≤ 8)
   induction n using Nat.strongRecOn with
   | ind n ih =>
     intro g hg hn
-    have hc_pos := planeMarkingHCoeff_carrierEquiv_planeMarkingH_pos hr hg
+    have hc_pos := one_le_planeMarkingHCoeff_carrierEquiv_planeMarkingH (by omega) hg
     by_cases hc1 : planeMarkingHCoeff r (g.carrierEquiv (planeMarkingH r)) = 1
     · obtain ⟨hnorm, _⟩ := hImage_coords hg
       have hsq_zero : ∑ i, planeMarkingECoeff r (g.carrierEquiv (planeMarkingH r)) i ^ 2 = 0 := by
@@ -927,7 +933,7 @@ theorem mem_planeMarkingWeylGroup_iff {r : ℕ} (hr : r ≤ 8)
               (Finset.mem_univ i))
       exact mem_planeMarkingWeylGroup_of_carrierEquiv_planeMarkingH_eq hg hH
     · obtain ⟨w, hw, hwg, hlt⟩ := weyl_step hr hg (by omega)
-      have hpos₂ := planeMarkingHCoeff_carrierEquiv_planeMarkingH_pos hr hwg
+      have hpos₂ := one_le_planeMarkingHCoeff_carrierEquiv_planeMarkingH (by omega) hwg
       have hmem₂ : w * g ∈ planeMarkingWeylGroup r := ih _ (by omega) (w * g) hwg rfl
       rw [show g = w⁻¹ * (w * g) by simp]
       exact Subgroup.mul_mem _ (Subgroup.inv_mem _ hw) hmem₂

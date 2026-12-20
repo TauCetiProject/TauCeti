@@ -53,4 +53,13 @@ theorem intCast_div_intCast_mem_range_iff {m : ℤ} (hm : m ≠ 0) (n : ℤ) :
 theorem den_add_den_pos (x y : ℚ) : (0 : ℚ) < (x.den : ℚ) + y.den :=
   add_pos (Nat.cast_pos.2 x.den_pos) (Nat.cast_pos.2 y.den_pos)
 
+/-- A rational number whose square is an integer is an integer. -/
+theorem exists_int_of_sq_eq_intCast {q : ℚ} {n : ℤ} (h : q ^ 2 = n) :
+    ∃ m : ℤ, (m : ℚ) = q := by
+  have hden : q.den ^ 2 = 1 := by
+    have := congrArg Rat.den h
+    rwa [Rat.den_pow, Rat.den_intCast] at this
+  have hden1 : q.den = 1 := Nat.eq_one_of_mul_eq_one_right (sq q.den ▸ hden)
+  exact ⟨q.num, Rat.intCast_num_of_den_eq_one hden1⟩
+
 end Rat
