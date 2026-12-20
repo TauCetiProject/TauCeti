@@ -56,21 +56,19 @@ open scoped MonoidAlgebra
 
 namespace Module.Basis
 
-variable {k G V ι : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [Fintype ι]
+variable {k G V ι : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V] [Fintype ι]
   [DecidableEq ι] (b : Basis ι k V)
 
 /-- The matrix entries of a family of endomorphisms, as a point of affine space. -/
 def familyCoordinates (φ : G → Module.End k V) : G × ι × ι → k :=
   fun p ↦ LinearMap.toMatrix b b (φ p.1) p.2.1 p.2.2
 
-omit [Monoid G] in
 /-- The coordinate `(g, i, j)` is the matrix entry `(i, j)` of `φ g`. -/
 @[simp]
 theorem familyCoordinates_apply (φ : G → Module.End k V) (g : G) (i j : ι) :
     b.familyCoordinates φ (g, i, j) = LinearMap.toMatrix b b (φ g) i j :=
   (rfl)
 
-omit [Monoid G] in
 /-- Every point of the affine space of matrix entries comes from exactly one family of
 endomorphisms. -/
 theorem familyCoordinates_bijective :
@@ -88,7 +86,9 @@ namespace Representation
 
 open TauCeti
 
-variable {k G V ι : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [Fintype ι]
+section Orbit
+
+variable {k G V ι : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V] [Fintype ι]
   [DecidableEq ι] (b : Module.Basis ι k V) (ρ σ : Representation k G V)
 
 /-- The orbit of a representation under conjugation by `GL(V)`, in matrix coordinates. -/
@@ -123,6 +123,11 @@ theorem familyCoordinates_mem_conjugationOrbit_iff :
     simp only [LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply]
     exact LinearMap.congr_fun (e.isIntertwining' g) w
+
+end Orbit
+
+variable {k G V ι : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [Fintype ι]
+  [DecidableEq ι] (b : Module.Basis ι k V) {ρ σ : Representation k G V}
 
 /-- The matrix whose entries are the coordinate functions that belong to `g`. -/
 private def genericMatrix (k ι : Type*) [CommRing k] {G : Type*} (g : G) :
