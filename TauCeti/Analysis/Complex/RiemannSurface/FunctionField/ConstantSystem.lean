@@ -162,19 +162,12 @@ theorem eq_constantSemisimpleSolution_iff (C : GL n ℂ) (M : Matrix n n 𝓜) :
       ∀ (c : ℂˣ) (v : n → ℂ),
         v ∈ maxGenEigenspace (C : Matrix n n ℂ).mulVecLin (c : ℂ) →
           M *ᵥ (algebraMap ℂ 𝓜 ∘ v) = qCharFun q hq c • (algebraMap ℂ 𝓜 ∘ v) := by
-  rw [coe_constantSemisimpleSolution, GeneralLinearGroup.scalarOn_semisimplePart,
-    Matrix.eq_scalarOn_iff (iSup_maxGenEigenspace_eq_top _)]
-  constructor
-  · intro h c v hv
-    simpa only [qCharOrZero_coe] using h (c : ℂ) v hv
-  · intro h μ v hv
-    by_cases hμ : μ = 0
-    · subst hμ
-      have hv := Matrix.eq_zero_of_mem_maxGenEigenspace_zero_of_isUnit C.isUnit hv
-      subst hv
-      ext i
-      simp
-    · simpa only [← qCharOrZero_coe, Units.val_mk0] using h (Units.mk0 μ hμ) v hv
+  refine ⟨fun h c v hv ↦ h ▸
+    coe_constantSemisimpleSolution_mulVec_of_mem_maxGenEigenspace q hq C hv, fun h ↦ ?_⟩
+  refine Matrix.eq_of_mulVec_comp_eq_of_isUnit C.isUnit
+    (iSup_maxGenEigenspace_eq_top _) fun c v hv ↦ ?_
+  exact (h c v hv).trans
+    (coe_constantSemisimpleSolution_mulVec_of_mem_maxGenEigenspace q hq C (c := c) hv).symm
 
 private theorem isSemisimple_one_mulVecLin :
     IsSemisimple ((1 : GL n ℂ) : Matrix n n ℂ).mulVecLin := by
@@ -528,6 +521,33 @@ theorem constantTensorEllipticFactor_def (C : GL m ℂ) (D : GL n ℂ) :
         (constantSemisimpleSolution q hq (GeneralLinearGroup.kroneckerHom (C, D)))⁻¹ :=
   (rfl)
 
+private theorem kroneckerHom_semisimpleSolutions_mulVec
+    (C : GL m ℂ) (D : GL n ℂ) {c d : ℂˣ} {v : m → ℂ} {w : n → ℂ}
+    (hv : v ∈ maxGenEigenspace (C : Matrix m m ℂ).mulVecLin (c : ℂ))
+    (hw : w ∈ maxGenEigenspace (D : Matrix n n ℂ).mulVecLin (d : ℂ)) :
+    (GeneralLinearGroup.kroneckerHom (constantSemisimpleSolution q hq C,
+      constantSemisimpleSolution q hq D) : Matrix (m × n) (m × n) 𝓜) *ᵥ
+      (fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2)) =
+    (qCharFun q hq c * qCharFun q hq d) • (fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2)) := by
+  rw [GeneralLinearGroup.coe_kroneckerHom, coe_constantSemisimpleSolution,
+    coe_constantSemisimpleSolution, GeneralLinearGroup.scalarOn_semisimplePart,
+    GeneralLinearGroup.scalarOn_semisimplePart,
+    Matrix.kronecker_scalarOn_mulVec (iSup_maxGenEigenspace_eq_top _)
+      (iSup_maxGenEigenspace_eq_top _) _ _ hv hw, qCharOrZero_coe, qCharOrZero_coe]
+
+private theorem semisimpleSolution_kroneckerHom_mulVec
+    (C : GL m ℂ) (D : GL n ℂ) {c d : ℂˣ} {v : m → ℂ} {w : n → ℂ}
+    (hv : v ∈ maxGenEigenspace (C : Matrix m m ℂ).mulVecLin (c : ℂ))
+    (hw : w ∈ maxGenEigenspace (D : Matrix n n ℂ).mulVecLin (d : ℂ)) :
+    (constantSemisimpleSolution q hq (GeneralLinearGroup.kroneckerHom (C, D)) :
+      Matrix (m × n) (m × n) 𝓜) *ᵥ (fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2)) =
+      qCharFun q hq (c * d) • (fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2)) := by
+  rw [coe_constantSemisimpleSolution, GeneralLinearGroup.semisimplePart_kroneckerHom,
+    GeneralLinearGroup.coe_kroneckerHom, ← qCharOrZero_coe q hq (c * d), Units.val_mul]
+  exact Matrix.scalarOn_kronecker_mulVec (iSup_maxGenEigenspace_eq_top _) _
+    (C.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace hv)
+    (D.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace hw)
+
 /-- On the tensor product of generalized `c`- and `d`-eigenvectors of `C` and `D`, the tensor
 elliptic comparison factor acts by `qCharEllipticFactorFun q hq c d`. -/
 theorem coe_constantTensorEllipticFactor_mulVec_of_mem_maxGenEigenspace
@@ -538,27 +558,15 @@ theorem coe_constantTensorEllipticFactor_mulVec_of_mem_maxGenEigenspace
         (fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2)) =
       qCharEllipticFactorFun q hq c d •
         fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2) := by
-  have hv_s : (C.semisimplePart : Matrix m m ℂ) *ᵥ v = (c : ℂ) • v :=
-    C.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace hv
-  have hw_s : (D.semisimplePart : Matrix n n ℂ) *ᵥ w = (d : ℂ) • w :=
-    D.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace hw
-  have hinv : (((constantSemisimpleSolution q hq (GeneralLinearGroup.kroneckerHom (C, D)))⁻¹ :
-      GL (m × n) 𝓜) : Matrix (m × n) (m × n) 𝓜) *ᵥ
-        (fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2)) =
-          (qCharFun q hq (c * d))⁻¹ • fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2) := by
-    rw [constantSemisimpleSolution, Matrix.coe_inv_scalarOnGL,
-      GeneralLinearGroup.semisimplePart_kroneckerHom, GeneralLinearGroup.coe_kroneckerHom,
-      ← qCharOrZero_coe q hq (c * d), Units.val_mul, ← Ring.inverse_eq_inv]
-    exact Matrix.scalarOn_kronecker_mulVec (iSup_maxGenEigenspace_eq_top _)
-      (fun μ ↦ Ring.inverse (qCharOrZero q hq μ)) hv_s hw_s
-  rw [constantTensorEllipticFactor_def, Units.val_mul, ← mulVec_mulVec, hinv, mulVec_smul,
-    GeneralLinearGroup.coe_kroneckerHom, coe_constantSemisimpleSolution,
-    coe_constantSemisimpleSolution,
-    Matrix.kronecker_scalarOn_mulVec (iSup_maxGenEigenspace_eq_top _)
-      (iSup_maxGenEigenspace_eq_top _) _ _
-      ((GeneralLinearGroup.maxGenEigenspace_semisimplePart C _).symm ▸ hv)
-      ((GeneralLinearGroup.maxGenEigenspace_semisimplePart D _).symm ▸ hw),
-    qCharOrZero_coe, qCharOrZero_coe, smul_smul, qCharEllipticFactorFun_def, div_eq_inv_mul]
+  have hkr := semisimpleSolution_kroneckerHom_mulVec q hq C D hv hw
+  have hinv := congrArg (fun u ↦ (qCharFun q hq (c * d))⁻¹ •
+    ((((constantSemisimpleSolution q hq (GeneralLinearGroup.kroneckerHom (C, D)))⁻¹ :
+      GL (m × n) 𝓜) : Matrix (m × n) (m × n) 𝓜) *ᵥ u)) hkr
+  simp only [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec,
+    mulVec_smul, smul_smul, inv_mul_cancel₀ (qCharFun_ne_zero q hq (c * d)), one_smul] at hinv
+  rw [constantTensorEllipticFactor_def, Units.val_mul, ← mulVec_mulVec, ← hinv, mulVec_smul,
+    kroneckerHom_semisimpleSolutions_mulVec q hq C D hv hw, smul_smul,
+    qCharEllipticFactorFun_def, div_eq_inv_mul]
 
 /-- A matrix equals `constantTensorEllipticFactor q hq C D` if and only if it acts by
 `qCharEllipticFactorFun q hq c d` on all tensor products of generalized eigenvectors. -/
@@ -585,24 +593,11 @@ private theorem commute_kronecker_constantSemisimpleSolution (C : GL m ℂ) (D :
         constantSemisimpleSolution q hq D))
       (constantSemisimpleSolution q hq (GeneralLinearGroup.kroneckerHom (C, D))) := by
   apply Units.ext
-  refine Matrix.eq_of_mulVec_kronecker_eq_of_iSup_maxGenEigenspace_eq_top
-    (iSup_maxGenEigenspace_eq_top (C.semisimplePart : Matrix m m ℂ).mulVecLin)
-    (iSup_maxGenEigenspace_eq_top (D.semisimplePart : Matrix n n ℂ).mulVecLin)
-    fun μ ν v hv w hw ↦ ?_
-  have hvs := C.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace
-    ((GeneralLinearGroup.maxGenEigenspace_semisimplePart C μ) ▸ hv :
-      v ∈ maxGenEigenspace (C : Matrix m m ℂ).mulVecLin μ)
-  have hws := D.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace
-    ((GeneralLinearGroup.maxGenEigenspace_semisimplePart D ν) ▸ hw :
-      w ∈ maxGenEigenspace (D : Matrix n n ℂ).mulVecLin ν)
-  have h1 := Matrix.kronecker_scalarOn_mulVec (iSup_maxGenEigenspace_eq_top _)
-    (iSup_maxGenEigenspace_eq_top _) (qCharOrZero q hq) (qCharOrZero q hq) hv hw
-  have h2 := Matrix.scalarOn_kronecker_mulVec
-    (iSup_maxGenEigenspace_eq_top
-      (C.semisimplePart ⊗ₖ D.semisimplePart : Matrix (m × n) (m × n) ℂ).mulVecLin)
-    (qCharOrZero q hq) hvs hws
-  simp only [Units.val_mul, GeneralLinearGroup.coe_kroneckerHom, coe_constantSemisimpleSolution,
-    GeneralLinearGroup.semisimplePart_kroneckerHom]
+  refine Matrix.eq_of_mulVec_kronecker_eq_of_isUnit C.isUnit D.isUnit
+    (iSup_maxGenEigenspace_eq_top _) (iSup_maxGenEigenspace_eq_top _) fun c d v hv w hw ↦ ?_
+  have h1 := kroneckerHom_semisimpleSolutions_mulVec q hq C D hv hw
+  have h2 := semisimpleSolution_kroneckerHom_mulVec q hq C D hv hw
+  simp only [Units.val_mul]
   rw [← mulVec_mulVec, ← mulVec_mulVec, h2, mulVec_smul, h1, mulVec_smul, h2,
     smul_smul, smul_smul, mul_comm]
 
