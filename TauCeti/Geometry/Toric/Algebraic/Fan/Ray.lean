@@ -406,11 +406,11 @@ theorem iSup_ray_toCone_eq_of_cone_rays_eq {J : Finset Φ.Ray} {τ : Φ.cones}
     le_biSup (fun ρ : Φ.Ray ↦ ρ.toCone.val) ((hτJ _).mp (Fan.Ray.toCone_ofToricRay_le Φ τ ν))
 
 /-- The rays of a cone determine it in any fan. -/
-theorem cone_eq_of_rays_eq {J : Finset Φ.Ray} {σ τ : Φ.cones}
-    (hσ : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ ↔ ρ ∈ J)
-    (hτ : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ ↔ ρ ∈ J) : σ = τ :=
-  Subtype.ext ((Φ.iSup_ray_toCone_eq_of_cone_rays_eq hσ).symm.trans
-    (Φ.iSup_ray_toCone_eq_of_cone_rays_eq hτ))
+theorem cone_eq_of_rays_eq {S : Set Φ.Ray} {σ τ : Φ.cones}
+    (hσ : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ ↔ ρ ∈ S)
+    (hτ : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ ↔ ρ ∈ S) : σ = τ :=
+  le_antisymm (Φ.le_iff_forall_ray_le.mpr fun ρ h ↦ (hτ ρ).mpr ((hσ ρ).mp h))
+    (Φ.le_iff_forall_ray_le.mpr fun ρ h ↦ (hσ ρ).mpr ((hτ ρ).mp h))
 
 /-- On a simplicial fan, a finite set `J` of rays lies in a common cone iff `J` is the exact ray set
 of some cone `τ` of `Φ`. -/
@@ -426,7 +426,7 @@ theorem IsSimplicial.existsUnique_cone_rays_eq_of_forall_le {Φ : Fan i} (hΦ : 
     {J : Finset Φ.Ray} (hJ : ∃ σ : Φ.cones, ∀ ρ ∈ J, ρ.toCone ≤ σ) :
     ∃! τ : Φ.cones, ∀ ρ : Φ.Ray, ρ.toCone ≤ τ ↔ ρ ∈ J := by
   obtain ⟨τ, hτ⟩ := (hΦ.exists_cone_forall_le_iff_exists_cone_rays_eq J).mp hJ
-  exact ⟨τ, hτ, fun _ h ↦ Φ.cone_eq_of_rays_eq h hτ⟩
+  exact ⟨τ, hτ, fun _ h ↦ Φ.cone_eq_of_rays_eq (S := (J : Set Φ.Ray)) h hτ⟩
 
 /-- On a simplicial fan, a finite ray set lies in a common cone iff they span a cone of `Φ`. -/
 theorem IsSimplicial.exists_cone_forall_le_iff_iSup_mem_cones {Φ : Fan i} (hΦ : Φ.IsSimplicial)
