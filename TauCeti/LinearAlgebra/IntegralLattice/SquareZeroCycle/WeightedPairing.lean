@@ -53,19 +53,18 @@ local notation "E" => L.isotropicQuotient C.nullClass
 
 /-- The first moment of a character evaluated on the projected components. -/
 noncomputable def dualWeightedPairing :
-    Module.Dual ℤ C.isotropicQuotientCycle →ₗ[ℤ] ZMod n where
-  toFun f := ∑ i : ZMod n, i * ((f ⟨C.isotropicQuotientComp i,
-    C.isotropicQuotientComp_mem_isotropicQuotientCycle i⟩ : ℤ) : ZMod n)
-  map_add' f g := by simp [mul_add, Finset.sum_add_distrib]
-  map_smul' r f := by
-    simp only [LinearMap.smul_apply, smul_eq_mul, Int.cast_mul, zsmul_eq_mul, RingHom.id_apply,
-      Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
+    Module.Dual ℤ C.isotropicQuotientCycle →ₗ[ℤ] ZMod n :=
+  ∑ i : ZMod n, (Module.Dual.eval ℤ C.isotropicQuotientCycle
+    ⟨C.isotropicQuotientComp i, C.isotropicQuotientComp_mem_isotropicQuotientCycle i⟩).smulRight i
 
 /-- Evaluation of the first moment on a character. -/
 theorem dualWeightedPairing_apply (f : Module.Dual ℤ C.isotropicQuotientCycle) :
     C.dualWeightedPairing f = ∑ i : ZMod n, i * ((f ⟨C.isotropicQuotientComp i,
-      C.isotropicQuotientComp_mem_isotropicQuotientCycle i⟩ : ℤ) : ZMod n) := (rfl)
+      C.isotropicQuotientComp_mem_isotropicQuotientCycle i⟩ : ℤ) : ZMod n) := by
+  delta dualWeightedPairing
+  rw [LinearMap.sum_apply]
+  exact Finset.sum_congr rfl fun i _ ↦
+    (LinearMap.smulRight_apply _ i f).trans (zsmul_eq_mul' i _)
 
 /-- The weighted pairing `c : E →ₗ[ℤ] ZMod n`, `c(w) = ∑ i, i * (Dbar_i · w)`. -/
 noncomputable def weightedPairing : E →ₗ[ℤ] ZMod n :=
@@ -209,6 +208,7 @@ theorem ker_dualWeightedPairing_eq_range :
           C.isotropicQuotientComp_mem_isotropicQuotientCycle i⟩ :
             C.isotropicQuotientCycle)) = 0 := Subtype.ext (by simp [C.sum_isotropicQuotientComp])
       simpa [v, ← map_sum] using congrArg f this
+    rw [dualWeightedPairing_apply] at hf
     obtain ⟨u, huM, hu⟩ := C.exists_mem_isotropicQuotientCycle_integralForm_eq v hsum hf
     refine ⟨⟨u, huM⟩, LinearMap.ext_on_range
       ((Submodule.span_range_subtype_eq_top_iff _
@@ -225,11 +225,8 @@ theorem dualWeightedPairing_surjective : Function.Surjective C.dualWeightedPairi
     rw [← Nat.card_congr C.dualWeightedPairing.quotKerEquivRange.toEquiv,
       C.ker_dualWeightedPairing_eq_range, natCard_dual_quotient_range_integralForm_restrict,
       C.discriminant_restrict_isotropicQuotientCycle, Nat.card_zmod]
-  have hb := (Nat.bijective_iff_injective_and_card
-    (LinearMap.range C.dualWeightedPairing).subtype).mpr ⟨Subtype.val_injective, hc⟩
-  intro z
-  obtain ⟨y, rfl⟩ := hb.surjective z
-  exact y.property
+  exact LinearMap.range_eq_top.mp (Submodule.toAddSubgroup_eq_top.mp
+    (AddSubgroup.eq_top_of_card_eq _ hc))
 
 /-- The first moment identifies the discriminant quotient of the projected cycle with
 the cyclic group of order `n`. -/
@@ -387,12 +384,8 @@ noncomputable def dualQuotRangeNegToDualEquivWeightedPairingQuot
     (g := (LinearMap.range C.negToDual).mkQ.comp C.negPairingOnOrthogonal)
     (h := ((C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
       (LinearMap.range C.weightedPairing)).mkQ.comp C.weightedPairing.rangeRestrict)
-    (by
-      intro x; obtain ⟨f, rfl⟩ := Submodule.mkQ_surjective _ x
-      obtain ⟨w, rfl⟩ := hs f; exact ⟨w, rfl⟩)
-    (by
-      intro x; obtain ⟨f, rfl⟩ := Submodule.mkQ_surjective _ x
-      obtain ⟨w, rfl⟩ := LinearMap.surjective_rangeRestrict C.weightedPairing f; exact ⟨w, rfl⟩)
+    ((Submodule.mkQ_surjective _).comp hs)
+    ((Submodule.mkQ_surjective _).comp (LinearMap.surjective_rangeRestrict C.weightedPairing))
     (by
       rw [← C.negPairingOnOrthogonal_comp_subtype]
       exact LinearMap.ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict

@@ -15,6 +15,9 @@ import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
+import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
+
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 
 /-!
@@ -243,12 +246,10 @@ theorem natCard_dual_quotient_range_integralForm (L : IntegralLattice V) :
     Nat.card (Module.Dual ℤ L ⧸ LinearMap.range L.integralForm) = L.discriminant := by
   classical
   let b := Module.Free.chooseBasis ℤ L
-  have hm : LinearMap.toMatrix b b.dualBasis L.integralForm = L.gramMatrix b := by
-    ext i j
-    rw [LinearMap.toMatrix_apply, Module.Basis.dualBasis_repr, gramMatrix_apply]
-    exact L.isSymm_integralForm.eq _ _
   rw [Submodule.natCard_quotient_eq_index,
-    LinearMap.index_range_eq_natAbs_det_toMatrix b b.dualBasis, hm,
+    LinearMap.index_range_eq_natAbs_det_toMatrix b b.dualBasis,
+    Module.Basis.toMatrix_dualBasis_eq_transpose_toMatrix₂, Matrix.det_transpose,
+    ← LinearMap.BilinForm.toMatrix, ← L.gramMatrix_eq_toMatrix b,
     L.discriminant_eq_natAbs_gramDet b, gramDet_def]
 
 /-- The discriminant of a restriction is the index of its pairing in the dual. -/
@@ -262,15 +263,10 @@ theorem natCard_dual_quotient_range_integralForm_restrict {W : Type*} [AddCommGr
     ext t
     exact E'.integralForm_restrictCarrierEquiv S s t
   have hm : (LinearMap.range (E'.restrict S).integralForm).map e.dualMap.toLinearMap =
-      LinearMap.range (E'.integralForm.restrict S) := by
-    ext f
-    rw [Submodule.mem_map, LinearMap.mem_range]
-    constructor
-    · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-      obtain ⟨s, rfl⟩ := e.surjective x
-      exact ⟨s, (he s).symm⟩
-    · rintro ⟨s, rfl⟩
-      exact ⟨_, ⟨e s, rfl⟩, he s⟩
+      LinearMap.range (E'.integralForm.restrict S) :=
+    LinearMap.map_range_eq_range_of_comp_eq _ e.symm.surjective (LinearMap.ext fun x ↦ by
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.apply_symm_apply] using
+        (he (e.symm x)).symm)
   rw [← Nat.card_congr (Submodule.Quotient.equiv _ _ e.dualMap hm).toEquiv,
     natCard_dual_quotient_range_integralForm]
 
@@ -304,8 +300,8 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
   have hreq : LinearMap.range (dw.comp (Submodule.inclusion hMS).dualMap) =
       LinearMap.range (dw.comp ((Submodule.inclusion hMS).dualMap.comp
         (E'.integralForm.compl₂ S.subtype))) := by
-    rw [LinearMap.range_comp, LinearMap.range_comp, LinearMap.range_comp,
-      LinearMap.range_eq_top.mpr hres, Submodule.map_top]
+    rw [← LinearMap.comp_assoc, LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top.mpr hres)]
   have h := (dw.comp (Submodule.inclusion hMS).dualMap).quotKerEquivRange
   rw [LinearMap.ker_comp, hker] at h
   have hidx : Q0.toAddSubgroup.relIndex Qsat.toAddSubgroup * Qsat.toAddSubgroup.index =
@@ -313,8 +309,8 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
     AddSubgroup.relIndex_mul_index hQ0_le
   have hrel : Nat.card (Qsat ⧸ Q0.submoduleOf Qsat) =
       Q0.toAddSubgroup.relIndex Qsat.toAddSubgroup := by
-    rw [Submodule.natCard_quotient_eq_index, Submodule.toAddSubgroup_submoduleOf,
-      AddSubgroup.relIndex]
+    have h := Submodule.natCard_quotient_submoduleOf Q0 Qsat
+    rwa [← AddSubgroup.index_eq_card, ← Submodule.natCard_quotient_eq_index] at h
   rw [← hreq, ← Nat.card_congr h.toEquiv, Submodule.natCard_quotient_eq_index]
   refine hidx.symm.trans ?_
   rw [mul_comm, ← Submodule.natCard_quotient_eq_index Qsat, ← hrel,
