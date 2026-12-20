@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.Basic
 public import TauCeti.CategoryTheory.Monoidal.Opposite.Linear
+public import Mathlib.CategoryTheory.Functor.Trifunctor
 import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 
@@ -42,40 +43,8 @@ variable (k : Type w) [CommSemiring k] (C : Type u) [Category.{v} C]
   [MonoidalPreadditive C] [MonoidalLinear k C]
 
 /-- Tensoring on both sides, with the second factor in the monoidal opposite. -/
-def twoSidedTensorBifunctor : C ⥤ Cᴹᵒᵖ ⥤ C ⥤ C where
-  obj X :=
-    { obj Y := tensorRight (unmop Y) ⋙ tensorLeft X
-      map g :=
-        { app Z := X ◁ (Z ◁ g.unmop)
-          naturality Z Z' h := by
-            dsimp
-            simp only [← whiskerLeft_comp]
-            congr 1
-            exact (whisker_exchange h g.unmop).symm }
-      map_id Y := by ext Z; simp
-      map_comp g h := by ext Z; simp }
-  map f :=
-    { app Y :=
-        { app Z := f ▷ (Z ⊗ unmop Y)
-          naturality Z Z' h := by
-            dsimp
-            exact whisker_exchange f (h ▷ unmop Y) }
-      naturality Y Y' g := by
-        ext Z
-        dsimp
-        exact whisker_exchange f (Z ◁ g.unmop) }
-  map_id X := by
-    apply NatTrans.ext
-    funext Y
-    apply NatTrans.ext
-    funext Z
-    exact id_whiskerRight _ _
-  map_comp f g := by
-    apply NatTrans.ext
-    funext Y
-    apply NatTrans.ext
-    funext Z
-    exact comp_whiskerRight _ _ _
+def twoSidedTensorBifunctor : C ⥤ Cᴹᵒᵖ ⥤ C ⥤ C :=
+  bifunctorComp₂₃ (curriedTensor C) (unmopFunctor C ⋙ (curriedTensor C).flip)
 
 omit [Preadditive C] [MonoidalPreadditive C] in
 /-- The pure two-sided functor is tensoring first on the right, then on the left. -/

@@ -113,18 +113,12 @@ private instance (M : DeligneProduct k C Cᴹᵒᵖ) :
 /-- Restrict the Deligne extension to one-term linear tensor families. -/
 noncomputable def tensorEmbeddingIso :
     Mat_.embedding (LinearTensor k C Cᴹᵒᵖ) ⋙ twoSidedTensorFunctor k C ≅
-      twoSidedLinearTensorFunctor k C := by
-  -- The Deligne functor is the matrix lift of the linear tensor lift.
-  change Mat_.embedding _ ⋙ Mat_.lift (LinearTensor.lift k (twoSidedTensorBifunctor C)) ≅ _
-  refine Mat_.embeddingLiftIso _ ≪≫ NatIso.ofComponents (fun P ↦ ?_) ?_
-  · exact eqToIso (twoSidedTensorBifunctor_obj_obj C P.fst P.snd)
-  · intro P Q f
-    ext Z
-    dsimp only [eqToIso.hom, twoSidedLinearTensorFunctor]
-    -- Evaluate the naturality equation through the semireducible endofunctor carriers.
-    repeat' first | erw [NatTrans.comp_app] | erw [eqToHom_app]
-    erw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    repeat' erw [Category.comp_id]
+      twoSidedLinearTensorFunctor k C :=
+  Mat_.embeddingLiftIso (LinearTensor.lift k (twoSidedTensorBifunctor C)) ≪≫
+    (LinearTensor.lift k (twoSidedTensorBifunctor C)).isoCopyObj
+      (fun P ↦ tensorRight (unmop P.snd) ⋙ tensorLeft P.fst)
+      (fun P ↦ eqToIso ((LinearTensor.lift_obj (k := k) (twoSidedTensorBifunctor C) P).trans
+      (twoSidedTensorBifunctor_obj_obj C P.fst P.snd)))
 
 /-- The restriction comparison projects the one-term biproduct with its object transport. -/
 @[simp]
