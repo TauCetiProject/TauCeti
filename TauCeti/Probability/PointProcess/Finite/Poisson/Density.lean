@@ -175,16 +175,16 @@ theorem poissonConfigLaw_withDensity_eq [MeasurableEq S] (μ : Measure S) {W : S
     Finset.prod_congr rfl hxmk]
 
 /-- **Normalisation of Poisson densities.** For a reference measure `μ` without atoms in the
-window `W`, `μ(W) < ∞`, and a measurable intensity function `ρ` with `∫_W ρ dμ < ∞`, the density
+window `W`, `μ(W) < ∞`, and an intensity `ρ` a.e. measurable on `W` with `∫_W ρ dμ < ∞`, the density
 `poissonConfigDensity μ W ρ` has integral one against `poissonConfigLaw μ W`. -/
 theorem lintegral_poissonConfigDensity_eq_one [MeasurableEq S] (μ : Measure S) {W : Set S}
-    [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) {ρ : S → ℝ≥0} (hρ : Measurable ρ)
-    (hρW : ∫⁻ u in W, ρ u ∂μ ≠ ∞) :
+    [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) {ρ : S → ℝ≥0}
+    (hρ : AEMeasurable ρ (μ.restrict W)) (hρW : ∫⁻ u in W, ρ u ∂μ ≠ ∞) :
     ∫⁻ x, poissonConfigDensity μ W ρ x ∂poissonConfigLaw μ W = 1 := by
   have hν : (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) W ≠ ∞ :=
     (withDensity_apply_of_ne_top _ hW).trans_ne hρW
   have h := (isProbabilityMeasure_poissonConfigLaw _ hν).measure_univ
-  rwa [poissonConfigLaw_withDensity_eq μ hW hρ.aemeasurable, withDensity_apply _ MeasurableSet.univ,
+  rwa [poissonConfigLaw_withDensity_eq μ hW hρ, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ] at h
 
 end TauCeti

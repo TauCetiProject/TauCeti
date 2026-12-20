@@ -134,7 +134,7 @@ theorem lintegral_sqrt_poissonConfigDensity_mul [MeasurableEq S]
           ENNReal.coe_sqrt_mul_le_ofReal_sq_sqrt_sub_sqrt_add (ρ₀ u) (ρ₁ u)
     exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2
       ⟨ENNReal.mul_ne_top ENNReal.ofNat_ne_top hρ₀W, hD⟩) hle
-  rw [lintegral_poissonConfigDensity_eq_one μ hW hg hgW, mul_one]
+  rw [lintegral_poissonConfigDensity_eq_one μ hW hg.aemeasurable hgW, mul_one]
 
 /-- **The Hellinger affinity of two Poisson laws**, for `TauCeti.hellingerAffinity`. For a
 reference measure `μ` with `μ(W) < ∞` and no atoms in the window `W`, and measurable
