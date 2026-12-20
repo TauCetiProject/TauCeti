@@ -212,16 +212,8 @@ theorem coord_tangentHom_apply_eq_conj_smul {θ : Π x, TangentSpace 𝓘(ℝ, �
     {i : Fin A.n} {y : ℂ} (hy : y ∈ A.image i)
     (hθ : (ofComplexManifold ℂ M).IsZeroOneForm (θ ((A.chart i).symm y))) (ξ : ℂ) :
     A.tangentHom.coord i θ y ξ = conj ξ • A.tangentHom.coord i θ y 1 := by
-  set L := A.tangentHom.coord i θ y
-  have h1 : L (Complex.I • 1) = -(Complex.I • L 1) :=
-    (A.isZeroOneForm_iff_coord_tangentHom i θ hy).1 hθ 1
-  -- Expand `ξ = re ξ + im ξ • I` and use `L (I • 1) = -(I • L 1)`.
-  have hξ : ξ = ξ.re • (1 : ℂ) + ξ.im • (Complex.I • 1) := by simp
-  conv_lhs => rw [hξ, map_add, map_smul, map_smul, h1]
-  rw [smul_neg, ← sub_eq_add_neg, RCLike.real_smul_eq_coe_smul (K := ℂ),
-    RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul, ← sub_smul]
-  congr 1
-  apply Complex.ext <;> simp
+  simpa using (A.tangentHom.coord i θ y).toLinearMap.map_smul_eq_conj_smul_of_map_I_smul
+    ((A.isZeroOneForm_iff_coord_tangentHom i θ hy).1 hθ) ξ 1
 
 end TangentHom
 

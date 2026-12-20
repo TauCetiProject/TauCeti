@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Basic
-import TauCeti.Analysis.Calculus.ContDiff.Indicator
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
 
 /-!
@@ -106,38 +105,32 @@ theorem exists_contDiff_chartZeroOrder_apply_one_eq
     ∃ ν μ : Fin A.n → ℂ → ℂ, (∀ i, ContDiff ℝ ∞ (ν i) ∧ ContDiff ℝ ∞ (μ i)) ∧
       ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v := by
   have := A.t2Space
-  -- In each chart, a cutoff equal to `1` near the closure of the chart image, supported where the
-  -- zeroth-order term is smooth.
   have hU (i : Fin A.n) : IsOpen ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :=
     (A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet
-  choose θ hθ hθ1 _ hθs _ using fun i ↦
-    (A.isCompact_closure_image i).exists_contMDiff_one_nhds_tsupport_subset 𝓘(ℝ, ℂ) (hU i)
-      (A.closure_image_subset_target_inter_preimage_baseSet i)
   have hZ (i : Fin A.n) (v : ℂ) : ContDiffOn ℝ ∞ (fun z ↦ A.chartZeroOrder D i z v 1)
       ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :=
     ((A.contDiffOn_chartZeroOrder_of_univ hD hDs i).clm_apply contDiffOn_const).clm_apply
       contDiffOn_const
-  let F (i : Fin A.n) (z : ℂ) : ℂ :=
-    (A.chartZeroOrder D i z 1 1 - I * A.chartZeroOrder D i z I 1) / 2
-  let G (i : Fin A.n) (z : ℂ) : ℂ :=
-    (A.chartZeroOrder D i z 1 1 + I * A.chartZeroOrder D i z I 1) / 2
-  have hcut (i : Fin A.n) {H : ℂ → ℂ}
+  -- In each chart, globally smooth functions agreeing near the closure of the chart image with
+  -- the candidate coefficients, which are smooth where the zeroth-order term is.
+  have hext (i : Fin A.n) {H : ℂ → ℂ}
       (hH : ContDiffOn ℝ ∞ H ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet)) :
-      ContDiff ℝ ∞ fun z ↦ θ i z • H z :=
-    (((contMDiff_iff_contDiff.1 (hθ i)).contDiffOn).smul hH).contDiff_of_tsupport_subset (hU i)
-      ((tsupport_smul_subset_left (θ i) H).trans (hθs i))
-  refine ⟨fun i z ↦ θ i z • F i z, fun i z ↦ θ i z • G i z, fun i ↦ ⟨hcut i ?_, hcut i ?_⟩,
-    fun i z hz v ↦ ?_⟩
-  · exact (((hZ i 1).sub (contDiffOn_const.mul (hZ i I))).div_const 2)
-  · exact (((hZ i 1).add (contDiffOn_const.mul (hZ i I))).div_const 2)
-  · have h1 : θ i z = 1 := (hθ1 i).self_of_nhdsSet z (subset_closure hz)
-    simp only [h1, one_smul, F, G]
-    -- The real linear map `v ↦ Zᵢ v 1` is the sum of its complex linear and antilinear parts.
-    set L := (A.chartZeroOrder D i z).flip 1
-    have hL := congrArg (· v) (fderiv_eq_wirtingerPartsCLM (⇑L) 0)
-    simp only [L.fderiv, wirtingerPartsCLM_apply, wirtingerDeriv_apply, conjWirtingerDeriv_apply,
-      smul_eq_mul, mul_one, L, ContinuousLinearMap.flip_apply] at hL
-    linear_combination hL
+      ∃ H' : ℂ → ℂ, ContDiff ℝ ∞ H' ∧ ∀ z ∈ A.image i, H' z = H z := by
+    obtain ⟨H', hH', -, -, hH'K⟩ := hH.exists_contDiff_eventuallyEq_on_isClosed (n := ⊤)
+      isClosed_closure (hU i) (A.closure_image_subset_target_inter_preimage_baseSet i)
+    exact ⟨H', hH', fun z hz ↦ (hH'K z (subset_closure hz)).eq_of_nhds⟩
+  choose ν hν hνeq using fun i ↦ hext i
+    (((hZ i 1).sub (contDiffOn_const.mul (hZ i I))).div_const 2)
+  choose μ hμ hμeq using fun i ↦ hext i
+    (((hZ i 1).add (contDiffOn_const.mul (hZ i I))).div_const 2)
+  refine ⟨ν, μ, fun i ↦ ⟨hν i, hμ i⟩, fun i z hz v ↦ ?_⟩
+  rw [hνeq i z hz, hμeq i z hz]
+  -- The real linear map `v ↦ Zᵢ v 1` is the sum of its complex linear and antilinear parts.
+  set L := (A.chartZeroOrder D i z).flip 1
+  have hL := congrArg (· v) (fderiv_eq_wirtingerPartsCLM (⇑L) 0)
+  simp only [L.fderiv, wirtingerPartsCLM_apply, wirtingerDeriv_apply, conjWirtingerDeriv_apply,
+    smul_eq_mul, mul_one, L, ContinuousLinearMap.flip_apply] at hL
+  linear_combination hL
 
 /-- **The coefficients change as those of a real Cauchy–Riemann operator**, written with the
 coordinate change `h` from the trivialization of chart `i` to that of chart `j`, read in chart `j`

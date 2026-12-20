@@ -45,10 +45,12 @@ In chart `i` a section `s` is read as the `F`-valued function `A.coord i s` on t
 `A.image i = chart i '' dom i` of the model space. On the overlap `A.overlap i i'` of two charts,
 read in chart `i'`, the coordinates in chart `i'` are the coordinate change of the bundle applied
 to the coordinates in chart `i` composed with the chart transition `A.transition i i'`
-(`TauCeti.FiniteBundleAtlas.coord_eq_coordChange`). For a `Cⁿ` manifold without boundary modelled
-on a real normed space, chart transitions are `Cⁿ` on the overlaps
-(`TauCeti.FiniteBundleAtlas.contDiffOn_transition`); for a `C¹` manifold they are differentiable
-(`TauCeti.FiniteBundleAtlas.differentiableOn_transition`). Charts of manifolds modelled on the
+(`TauCeti.FiniteBundleAtlas.coord_eq_coordChange`). For a `Cⁿ` manifold without boundary with
+model `𝓘(𝕜, E)`, over any field `𝕜` over which `E` is a normed space, chart transitions are `Cⁿ`
+over `𝕜` on the overlaps (`TauCeti.FiniteBundleAtlas.contDiffOn_transition`); for a real `C¹`
+manifold they are differentiable (`TauCeti.FiniteBundleAtlas.differentiableOn_transition`), and
+for a Riemann surface, modelled on `ℂ`, they are holomorphic
+(`TauCeti.FiniteBundleAtlas.hasDerivAt_transition`). Charts of manifolds modelled on the
 closed upper half-plane are read in `ℂ` in
 `TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.HalfPlane`.
 
@@ -91,7 +93,10 @@ closed upper half-plane are read in `ℂ` in
   two different atlases.
 * `TauCeti.FiniteBundleAtlas.exists_continuous_coord_eqOn`: functions continuous on the chart
   images and related by these coordinate changes are the chart expressions of a continuous section.
-* `TauCeti.FiniteBundleAtlas.contDiffOn_transition`: chart transitions of a `Cⁿ` manifold are `Cⁿ`.
+* `TauCeti.FiniteBundleAtlas.contDiffOn_transition`: chart transitions of a `Cⁿ` manifold with
+  model `𝓘(𝕜, E)`, over any field `𝕜`, are `Cⁿ` over `𝕜`.
+* `TauCeti.FiniteBundleAtlas.hasDerivAt_transition`: chart transitions of a Riemann surface are
+  holomorphic.
 * `TauCeti.FiniteBundleAtlas.differentiableOn_transition`: chart transitions are differentiable
   for a `C¹` manifold.
 * `TauCeti.FiniteBundleAtlas.exists_bound_comp_chart_symm`: a `C¹` function read in a chart is
@@ -108,6 +113,8 @@ closed upper half-plane are read in `ℂ` in
   trivialization atlas is `Cᵏ` (`TauCeti.contDiffOn_trivialization_comp_chart_symm_of_contMDiff`).
 * `TauCeti.FiniteBundleAtlas.contMDiff_of_forall_contDiffOn_coord`: conversely, a section whose
   chart expressions are `Cⁿ` on the chart images is `Cⁿ`.
+* `TauCeti.FiniteBundleAtlas.differentiableAt_coord`: the chart coordinates of a section
+  differentiable at a point of a chart domain are differentiable at its chart point.
 * `TauCeti.FiniteBundleAtlas.differentiableAt_coordChangeL_apply`: for a `C¹` vector bundle, a
   coordinate change between two trivializations of the atlas, read in a chart and applied to a
   fixed vector, is differentiable where both trivializations are defined.
