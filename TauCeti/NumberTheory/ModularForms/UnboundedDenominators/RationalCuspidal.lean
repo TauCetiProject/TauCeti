@@ -21,8 +21,8 @@ multiple periods support addition and `K`-linear combinations.
 
 `IsRationalCuspidalVectorForm` collects an actual vector-valued form together with one such
 expansion, `rationalCuspidalFormSubmodule` is the resulting `K`-subspace, and
-`coordinateCuspForm` bundles a coordinate as a genuine `CuspForm` on a finite-index subgroup
-inside the kernel of the representation.  The three nonexistence lemmas at the end are the
+`coordinateCuspForm` bundles a coordinate as a genuine `CuspForm` on any subgroup inside the
+kernel of the representation.  The three nonexistence lemmas at the end are the
 boundaries used by the concrete examples.
 
 ## Main declarations
@@ -32,8 +32,8 @@ boundaries used by the concrete examples.
 * `TauCeti.IsRationalCuspidalVectorForm`, `TauCeti.isRationalCuspidalVectorForm_iff` and
   `TauCeti.rationalCuspidalFormSubmodule`: the predicate, its elimination API and the
   `K`-subspace it cuts out.
-* `TauCeti.coordinateCuspForm`: a coordinate bundled as a `CuspForm` on a finite-index subgroup
-  inside the kernel of the representation.
+* `TauCeti.coordinateCuspForm`: a coordinate bundled as a `CuspForm` on any subgroup inside the
+  kernel of the representation.
 * `TauCeti.not_exists_hasCuspidalExpansionOver_of_coeff_zero_ne`,
   `TauCeti.not_exists_hasCuspidalExpansionOver_of_not_isBoundedAtImInfty` and
   `TauCeti.not_exists_hasCuspidalExpansionOver_of_coeff_notMem_range`: the three boundaries.
@@ -323,14 +323,15 @@ theorem HasCuspidalExpansionOver.slash_isZeroAtImInfty {K : Type*} [Field K] {n 
     tendsto_finsetSum Finset.univ fun x _ ↦
       (ha.isZeroAtImInfty hF.holo x).const_mul (rho gamma j x)
 
-/-- If a finite-index subgroup is independently supplied inside the kernel of `rho`, then each
-coordinate is a genuine native cusp form for that subgroup.  Only triviality of `rho` on the
-subgroup is used, so no congruence condition is required. -/
+/-- If a subgroup is independently supplied inside the kernel of `rho`, then each coordinate is
+a genuine native cusp form for that subgroup.  Only triviality of `rho` on the subgroup is used:
+no congruence, arithmetic or finite-index condition is required, since every cusp of the
+subgroup is a cusp of `SL(2, ℤ)` by `IsCusp.mono`. -/
 def coordinateCuspForm {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
+    (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ))
     (hkernel : ∀ gamma ∈ Γ, rho gamma = 1) (j : Fin n) :
     CuspForm Γ k where
   toFun := vectorComponent F j
@@ -341,8 +342,11 @@ def coordinateCuspForm {K : Type*} [Field K] {n : ℕ}
     rw [hF.slash_eq gamma j, hkernel gamma hgamma]
     simp
   holo' := hF.holo j
-  zero_at_cusps' hc := by
-    rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
+  zero_at_cusps' := by
+    intro c hc
+    replace hc : IsCusp c 𝒮ℒ := hc.mono (fun x hx ↦ by
+      obtain ⟨y, -, rfl⟩ := hx
+      exact ⟨y, rfl⟩)
     rw [OnePoint.isZeroAt_iff_forall_SL2Z hc]
     intro gamma _
     exact ha.slash_isZeroAtImInfty hF gamma j
@@ -352,7 +356,7 @@ theorem coordinateCuspForm_apply {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
+    (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ))
     (hkernel : ∀ gamma ∈ Γ, rho gamma = 1)
     (j : Fin n) (tau : ℍ) :
     coordinateCuspForm ha hF Γ hkernel j tau = F tau j := (rfl)
@@ -362,7 +366,7 @@ theorem coordinateCuspForm_qExpansion_coeff {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
+    (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ))
     (hkernel : ∀ gamma ∈ Γ, rho gamma = 1)
     (j : Fin n) (m : ℕ) :
     (qExpansion (h : ℝ) (coordinateCuspForm ha hF Γ hkernel j)).coeff m =
