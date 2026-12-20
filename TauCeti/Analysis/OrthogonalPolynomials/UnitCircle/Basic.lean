@@ -35,6 +35,9 @@ product is definite on polynomials, since a nonzero polynomial has finitely many
   zero polynomial has norm `0`.
 * `TauCeti.polyInner_X_pow_X_pow`: `polyInner μ (Xʲ) (Xᵏ)` is the moment `circleMoment μ (k - j)`.
 * `TauCeti.polyInner_eq_sum_sum_coeff`: `⟨p, q⟩ = ∑_{j,k} conj pⱼ qₖ circleMoment μ (k - j)`.
+* `TauCeti.polyInner_eq_of_circleMoment_eq`: for finite measures, the moments up to order `n`
+  determine the inner product of the polynomials of degree at most `n`.
+* `TauCeti.monicOP_eq_of_circleMoment_eq`: the moments up to order `n` determine `monicOP μ n`.
 * `TauCeti.monicOP_monic_and_orthogonal`: `monicOP μ n` is monic of degree `n` and orthogonal
   to `1, X, ..., Xⁿ⁻¹`.
 * `TauCeti.polyInner_monicOP_le`: the extremal property, `monicOP μ n` has the least norm in
@@ -220,6 +223,23 @@ theorem polyInner_eq_sum_sum_coeff {p q : ℂ[X]} {n : ℕ} (hp : p.natDegree < 
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [polyInner_C_mul_right, polyInner_X_pow_X_pow]
 
+/-- Two finite measures whose moments agree up to order `n` have the same inner product on the
+polynomials of degree at most `n`. -/
+theorem polyInner_eq_of_circleMoment_eq {ν : Measure Circle} [IsFiniteMeasure ν] {n : ℕ}
+    (h : ∀ k ≤ n, μ.circleMoment k = ν.circleMoment k) {p q : ℂ[X]} (hp : p.natDegree ≤ n)
+    (hq : q.natDegree ≤ n) : polyInner μ p q = polyInner ν p q := by
+  have hmoment : ∀ j ≤ n, ∀ k ≤ n,
+      μ.circleMoment ((k : ℤ) - j) = ν.circleMoment ((k : ℤ) - j) := by
+    intro j hj k hk
+    rcases le_total j k with hjk | hjk
+    · rw [← Nat.cast_sub hjk, h _ ((k.sub_le j).trans hk)]
+    · rw [← neg_sub, ← Nat.cast_sub hjk, Measure.circleMoment_neg, Measure.circleMoment_neg,
+        h _ ((j.sub_le k).trans hj)]
+  rw [polyInner_eq_sum_sum_coeff (Nat.lt_succ_of_le hp) (Nat.lt_succ_of_le hq),
+    polyInner_eq_sum_sum_coeff (Nat.lt_succ_of_le hp) (Nat.lt_succ_of_le hq)]
+  refine Finset.sum_congr rfl fun j hj ↦ Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [hmoment j (Finset.mem_range_succ_iff.1 hj) k (Finset.mem_range_succ_iff.1 hk)]
+
 end PolyInner
 
 /-! ## Nontrivial measures -/
@@ -338,6 +358,33 @@ theorem monicOP_eq_X_pow_of_not_isFiniteMeasure (h : ¬IsFiniteMeasure μ) (n : 
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     rw [ih k k.isLt, polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure h, zero_div, C_0,
       zero_mul]
+
+/-- Two measures whose moments agree up to order `n` have the same monic orthogonal polynomial of
+degree `n`. -/
+theorem monicOP_eq_of_circleMoment_eq {ν : Measure Circle} {n : ℕ}
+    (h : ∀ k ≤ n, μ.circleMoment k = ν.circleMoment k) : monicOP μ n = monicOP ν n := by
+  have hmass : μ.real Set.univ = ν.real Set.univ := by simpa using h 0 n.zero_le
+  by_cases h0 : μ.real Set.univ = 0
+  · -- Both measures are `0` or infinite, so both polynomials are `Xⁿ`.
+    have key {ρ : Measure Circle} (hρ : ρ.real Set.univ = 0) : monicOP ρ n = X ^ n := by
+      by_cases hfin : IsFiniteMeasure ρ
+      · rw [measureReal_eq_zero_iff, Measure.measure_univ_eq_zero] at hρ
+        rw [hρ, monicOP_def]
+        simp [polyInner_def]
+      · exact monicOP_eq_X_pow_of_not_isFiniteMeasure hfin n
+    rw [key h0, key (hmass ▸ h0)]
+  have : IsFiniteMeasure μ := ⟨(ENNReal.toReal_ne_zero.1 h0).2.lt_top⟩
+  rw [hmass] at h0
+  have : IsFiniteMeasure ν := ⟨(ENNReal.toReal_ne_zero.1 h0).2.lt_top⟩
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rw [monicOP_def μ, monicOP_def ν]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have hk : (monicOP ν k).natDegree ≤ n := (natDegree_monicOP ν k).trans_le k.isLt.le
+    rw [ih k k.isLt fun j hj ↦ h j (hj.trans k.isLt.le),
+      polyInner_eq_of_circleMoment_eq h hk (natDegree_X_pow_le n),
+      polyInner_eq_of_circleMoment_eq h hk hk]
 
 /-! ## Orthogonality -/
 
