@@ -69,6 +69,14 @@ def deRhamLieDerivCycle (δ : Derivation k S S)
     (isDGAlgebra R S).cycles →+ (isDGAlgebra R S).cycles :=
   (isDGAlgebra R S).cyclesEnd (δ.deRhamLieDeriv hδ).toAddMonoidHom (extDeriv_deRhamLieDeriv δ hδ)
 
+/-- `deRhamLieDerivCycle` is the restriction of `deRhamLieDeriv` via `IsDGAlgebra.cyclesEnd`. -/
+theorem deRhamLieDerivCycle_eq_cyclesEnd (δ : Derivation k S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
+    δ.deRhamLieDerivCycle hδ =
+      (isDGAlgebra R S).cyclesEnd (δ.deRhamLieDeriv hδ).toAddMonoidHom
+        (extDeriv_deRhamLieDeriv δ hδ) :=
+  (rfl)
+
 /-- The underlying form of `δ.deRhamLieDerivCycle hδ ω` is `δ.deRhamLieDeriv hδ ω.val`. -/
 @[simp]
 theorem coe_deRhamLieDerivCycle (δ : Derivation k S S)
@@ -84,6 +92,15 @@ def deRhamCohomologyLieDeriv (δ : Derivation k S S)
     (isDGAlgebra R S).Cohomology →+ (isDGAlgebra R S).Cohomology :=
   (isDGAlgebra R S).cohomologyEnd (δ.deRhamLieDeriv hδ).toAddMonoidHom
     (extDeriv_deRhamLieDeriv δ hδ)
+
+/-- `deRhamCohomologyLieDeriv` is the cohomology endomorphism induced by `deRhamLieDeriv`
+via `IsDGAlgebra.cohomologyEnd`. -/
+theorem deRhamCohomologyLieDeriv_eq_cohomologyEnd (δ : Derivation k S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
+    δ.deRhamCohomologyLieDeriv hδ =
+      (isDGAlgebra R S).cohomologyEnd (δ.deRhamLieDeriv hδ).toAddMonoidHom
+        (extDeriv_deRhamLieDeriv δ hδ) :=
+  (rfl)
 
 /-- On the cohomology class of a cycle `ω`, `deRhamCohomologyLieDeriv` acts by applying
 `deRhamLieDerivCycle` to `ω`. -/
@@ -220,10 +237,15 @@ theorem smul_deRhamCohomologyLieDeriv (c : k) {δ : Derivation k S S}
     (x : (isDGAlgebra R S).Cohomology) :
     (c • δ).deRhamCohomologyLieDeriv (D_smul_algebraMap_eq_zero c hδ) x =
       (algebraMap k R c) • δ.deRhamCohomologyLieDeriv hδ x := by
-  obtain ⟨ω, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [deRhamCohomologyLieDeriv_mk, deRhamCohomologyLieDeriv_mk, (isDGAlgebra R S).smul_quotientMk]
-  refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
-  simpa [algebraMap_smul R] using LinearMap.congr_fun (smul_deRhamLieDeriv c hδ) ω.val
+  have hsmul : ((c • δ).deRhamLieDeriv (D_smul_algebraMap_eq_zero c hδ)).toAddMonoidHom =
+      algebraMap k R c • (δ.deRhamLieDeriv hδ).toAddMonoidHom :=
+    AddMonoidHom.ext fun a ↦ by
+      simpa [algebraMap_smul R] using LinearMap.congr_fun (smul_deRhamLieDeriv c hδ) a
+  have heq :=
+    ((isDGAlgebra R S).cohomologyEnd_congr
+      (extDeriv_deRhamLieDeriv (c • δ) (D_smul_algebraMap_eq_zero c hδ)) _ hsmul).trans
+    ((isDGAlgebra R S).cohomologyEnd_smul (algebraMap k R c) _ (extDeriv_deRhamLieDeriv δ hδ))
+  exact DFunLike.congr_fun heq x
 
 /-- **Connection Leibniz rule over the base ring**: for a compatible derivation pair
 `P : Derivation.couple k R S`, the induced operator on relative de Rham cohomology satisfies
@@ -234,7 +256,7 @@ theorem Compatible.deRhamCohomologyLieDeriv_smul (P : Derivation.couple k R S) (
       P.val.2 r • x +
         r • P.val.1.deRhamCohomologyLieDeriv (Compatible.D_apply_algebraMap_eq_zero P) x := by
   obtain ⟨ω, rfl⟩ := Ideal.Quotient.mk_surjective x
-  simp only [TauCeti.IsDGAlgebra.smul_quotientMk, deRhamCohomologyLieDeriv_mk, ← map_add]
+  simp only [← TauCeti.IsDGAlgebra.quotientMk_smul, deRhamCohomologyLieDeriv_mk, ← map_add]
   refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
   have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
   simpa [hP, algebraMap_smul S] using

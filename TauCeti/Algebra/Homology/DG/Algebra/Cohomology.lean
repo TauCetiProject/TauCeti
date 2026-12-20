@@ -333,10 +333,10 @@ theorem cohomologyEnd_mk (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d 
 /-- Scalar multiplication by `r : R` commutes with `Ideal.Quotient.mk h.boundaries.asIdeal`
 on DG-algebra cohomology. -/
 @[simp]
-theorem smul_quotientMk (h : IsDGAlgebra 𝒜 d) (r : R) (z : h.cycles) :
-    r • Ideal.Quotient.mk h.boundaries.asIdeal z =
-      Ideal.Quotient.mk h.boundaries.asIdeal (r • z) := by
-  rw [← Ideal.Quotient.mkₐ_eq_mk R, ← _root_.map_smul]
+theorem quotientMk_smul (h : IsDGAlgebra 𝒜 d) (r : R) (z : h.cycles) :
+    Ideal.Quotient.mk h.boundaries.asIdeal (r • z) =
+      r • Ideal.Quotient.mk h.boundaries.asIdeal z := by
+  rw [← Ideal.Quotient.mkₐ_eq_mk R, _root_.map_smul]
 
 /-- Extensionality for additive maps out of `h.Cohomology`: two additive maps agreeing on every
 cycle class `Ideal.Quotient.mk h.boundaries.asIdeal z` are equal. -/
@@ -417,6 +417,23 @@ theorem cohomologyEnd_sub (h : IsDGAlgebra 𝒜 d) (f g : A →+ A)
       h.cohomologyEnd f hf - h.cohomologyEnd g hg :=
   h.cohomology_addMonoidHom_ext fun z ↦ by
     simp only [h.cohomologyEnd_mk, AddMonoidHom.sub_apply, ← map_sub (Ideal.Quotient.mk _)]
+    exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
+
+/-- `h.cohomologyEnd` maps the identity endomorphism to the identity. -/
+@[simp]
+theorem cohomologyEnd_id (h : IsDGAlgebra 𝒜 d) :
+    h.cohomologyEnd (AddMonoidHom.id A) (fun _ ↦ rfl) = AddMonoidHom.id _ :=
+  h.cohomology_addMonoidHom_ext fun z ↦ by
+    simp only [h.cohomologyEnd_mk, AddMonoidHom.id_apply]
+    exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
+
+/-- `h.cohomologyEnd` respects scalar multiplication by `c : R`. -/
+theorem cohomologyEnd_smul (h : IsDGAlgebra 𝒜 d) (c : R) (f : A →+ A)
+    (hf : ∀ a, d (f a) = f (d a)) :
+    h.cohomologyEnd (c • f) (fun a ↦ by simp [map_smul, hf a]) =
+      c • h.cohomologyEnd f hf :=
+  h.cohomology_addMonoidHom_ext fun z ↦ by
+    simp only [h.cohomologyEnd_mk, AddMonoidHom.smul_apply, ← h.quotientMk_smul]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
 
 /-- `h.cohomologyEnd` respects composition of endomorphisms. -/
