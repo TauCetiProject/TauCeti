@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Prestable
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
-import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
+import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 
 /-!
 # Prestable families and the structure sheaf
@@ -20,9 +20,10 @@ base the structure sheaf satisfies `f_* 𝒪_X = 𝒪_S`
 (`Scheme.Hom.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected`).
 
 Conversely, a proper nodal relative curve `f` with `𝒪_{S'} = f'_* 𝒪_{X'}` for its base change
-`f' : X' ⟶ S'` along every morphism `S' ⟶ S` from a locally Noetherian scheme is prestable. The
-base change along a field-valued point `Spec K ⟶ S` has global functions `K`, a local ring, so it
-is connected (`AlgebraicGeometry.Scheme.connectedSpace_of_isLocalRing_Γ`). Both directions together
+`f' : X' ⟶ S'` along every morphism `S' ⟶ S` from a locally Noetherian scheme is prestable. Both
+directions are the case of nodal relative curves, which are flat with geometrically reduced fibres,
+of the structure-sheaf characterization of geometric connectedness
+(`AlgebraicGeometry.Scheme.Hom.geometricallyConnected_iff_forall_isIso_app_pullback_snd`). They
 characterize prestable families among proper nodal relative curves through the structure sheaf.
 
 ## Main results
@@ -54,17 +55,9 @@ theorem prestableFamily_iff_forall_isIso_app_pullback_snd (f : X ⟶ S) [IsPrope
     (hf : AtWorstNodalOfRelativeDimensionOne f) :
     PrestableFamily f ↔ ∀ ⦃S' : Scheme.{u}⦄ [IsLocallyNoetherian S'] (g : S' ⟶ S)
       (V : S'.Opens), IsIso ((pullback.snd f g).app V) := by
-  refine ⟨fun _ S' _ g V ↦
-    (pullback.snd f g).isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected V,
-    fun H ↦ ?_⟩
-  refine { toGeometricallyConnected := ⟨?_⟩, atWorstNodalOfRelativeDimensionOne := hf }
-  rw [geometrically_iff_of_isClosedUnderIsomorphisms]
-  intro K _ y
-  -- The global functions on the fibre over `y` are `K`, a local ring.
-  have : IsIso (pullback.snd f y).appTop := H y ⊤
-  let e : CommRingCat.of K ≅ Γ(pullback f y, ⊤) :=
-    (Scheme.ΓSpecIso (.of K)).symm ≪≫ asIso (pullback.snd f y).appTop
-  have : IsLocalRing Γ(pullback f y, ⊤) := e.commRingCatIsoToRingEquiv.isLocalRing
-  exact Scheme.connectedSpace_of_isLocalRing_Γ _
+  have := hf.syntomic
+  have := hf.geometricallyReduced
+  rw [← f.geometricallyConnected_iff_forall_isIso_app_pullback_snd]
+  exact ⟨fun _ ↦ inferInstance, fun _ ↦ { atWorstNodalOfRelativeDimensionOne := hf }⟩
 
 end TauCeti.AlgebraicGeometry
