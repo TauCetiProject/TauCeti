@@ -26,14 +26,14 @@ zero. Adjoining zero matters for the empty set, since Mathlib's absolutely conve
 of the empty set is empty, whereas a bipolar always contains zero.
 
 The same holds for an arbitrary pairing `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜`, with no separation
-assumption (`LinearMap.flip_polar_polar_of_polynormableSpace`, from Mathlib's
-`LinearMap.flip_polar_polar_eq_closedAbsConvexHull_insert_zero`): when `E` carries a
-polynormable topology whose continuous functionals are the `x ↦ B x y`
+assumption (`LinearMap.flip_polar_polar_eq_closedAbsConvexHull_insert_zero_of_polynormableSpace`,
+from Mathlib's `LinearMap.flip_polar_polar_eq_closedAbsConvexHull_insert_zero`): when `E`
+carries a polynormable topology whose continuous functionals are the `x ↦ B x y`
 (`LinearMap.IsCompatibleDual`), the bipolar
 `B.flip.polar (B.polar s)` is the closed absolutely convex hull of `insert 0 s`. This is the
 case of a locally convex space and its dual. The weak topology `σ(E, F)` (`LinearMap.IsWeak`) is
 such a topology (Mathlib's instance `LinearMap.IsWeak.isCompatibleDual`), which gives
-`LinearMap.IsWeak.flip_polar_polar`.
+`LinearMap.IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero`.
 
 The pairing and both polars are Mathlib's `topDualPairing`, `StrongDual.polar`, and
 `LinearMap.polar`; no separate bipolar carrier is introduced. The separation argument
@@ -170,9 +170,10 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddC
 pairing and let `E` carry a polynormable topology whose continuous linear functionals are exactly
 the `x ↦ B x y` (`LinearMap.IsCompatibleDual`). For `s : Set E`, the bipolar
 `B.flip.polar (B.polar s)` is the closed absolutely convex hull of `insert 0 s`. The pairing need
-not be separating. For the weak topology `σ(E, F)` see `LinearMap.IsWeak.flip_polar_polar`. -/
-theorem flip_polar_polar_of_polynormableSpace [PolynormableSpace 𝕜 E] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜)
-    [B.IsCompatibleDual] (s : Set E) :
+not be separating. For the weak topology `σ(E, F)` see
+`LinearMap.IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero`. -/
+theorem flip_polar_polar_eq_closedAbsConvexHull_insert_zero_of_polynormableSpace
+    [PolynormableSpace 𝕜 E] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsCompatibleDual] (s : Set E) :
     B.flip.polar (B.polar s) = closedAbsConvexHull 𝕜 (insert 0 s) := by
   -- A polynormable space is a locally convex space over `ℝ`, so Mathlib's bipolar theorem applies.
   let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
@@ -186,9 +187,10 @@ theorem flip_polar_polar_of_polynormableSpace [PolynormableSpace 𝕜 E] (B : E 
 carry the weak topology `σ(E, F)` of `B` (`LinearMap.IsWeak`). For `s : Set E`, the bipolar
 `B.flip.polar (B.polar s)` is the closed absolutely convex hull of `insert 0 s`. The pairing need
 not be separating. For an arbitrary pairing `B`, apply this to `WeakBilin.pairing B`. -/
-theorem IsWeak.flip_polar_polar (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsWeak] (s : Set E) :
+theorem IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero
+    (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsWeak] (s : Set E) :
     B.flip.polar (B.polar s) = closedAbsConvexHull 𝕜 (insert 0 s) :=
   have := (IsWeak.withSeminorms B).toPolynormableSpace
-  LinearMap.flip_polar_polar_of_polynormableSpace B s
+  LinearMap.flip_polar_polar_eq_closedAbsConvexHull_insert_zero_of_polynormableSpace B s
 
 end LinearMap

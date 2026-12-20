@@ -51,9 +51,6 @@ variable {α R A : Type*} {l : Filter α}
 theorem algebraMap_eq (r : R) :
     algebraMap R (Germ l A) r = (fun _ : α ↦ algebraMap R A r : Germ l A) := (rfl)
 
-@[simp]
-theorem coeAlgHom_apply (f : α → A) : coeAlgHom (R := R) l f = (f : Germ l A) := (rfl)
-
 /-- Composition of algebra-valued germs along a germ tending to the target filter, as an algebra
 homomorphism. -/
 def compTendsto'AlgHom {β : Type*} {l' : Filter β} (g : Germ l β) (hg : g.Tendsto l') :
