@@ -30,6 +30,8 @@ variable {Γ Λ R V L ι : Type*} [AddCommGroup Γ] [DecidableEq Γ] [AddCommGro
 
 /-- Points avoiding every wall active at any cutoff. -/
 abbrev Point := CommonWallComplement D.levelSupport
+
+/-- Transport off-wall points and admissible segments along an equality of directed diagrams. -/
 def castPoint {D₁ D₂ : DirectedDiagram (d := d) h H ι} (hD : D₁ = D₂) :
     D₁.Point ⥤q D₂.Point := hD ▸ Prefunctor.id D₁.Point
 theorem castPoint_obj_val {D₁ D₂ : DirectedDiagram (d := d) h H ι} (hD : D₁ = D₂)
