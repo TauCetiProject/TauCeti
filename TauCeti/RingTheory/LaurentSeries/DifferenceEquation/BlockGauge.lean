@@ -590,7 +590,8 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
     exact Matrix.map_mul_map_eq_one _ _ D.inv_mul
   have heq : (D' * F * Di').map (rescale q) * scaleRowsBySlope μ (D * C * D⁻¹).val =
       (D' * A * Di') * (D' * F * Di') := by
-    -- The Laurent algebra here factors through power series.
+    -- Package rescale as a K-algebra map to fix both constant conjugating factors.
+    -- Its native scalar action differs definitionally from Algebra.toSMul.
     let ψ : K⸨X⸩ →ₐ[K] K⸨X⸩ :=
       { (rescale q).toRingEquiv.toRingHom with
         commutes' := rescale_algebraMap q }
