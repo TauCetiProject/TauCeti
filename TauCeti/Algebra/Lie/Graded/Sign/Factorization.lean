@@ -26,6 +26,9 @@ and stability conditions*, §3.2 ([arXiv:1603.00416v4](https://arxiv.org/abs/160
 Adapted from `Mei/Algebra/Lie/BCH/Sign/Basic.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+The sign-factor naturality lemmas are adapted from `Mei/Algebra/Lie/BCH/Sign/Map.lean` in the
+same repository at commit `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author of the map lemmas: Codex.
 -/
 
 public section
