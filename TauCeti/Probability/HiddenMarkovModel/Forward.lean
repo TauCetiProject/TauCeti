@@ -143,6 +143,14 @@ theorem likelihood_eq_tsum (y : ℕ → Y) (n : ℕ) :
   conv_rhs => rw [← (Fin.snocEquiv fun _ ↦ S).tsum_eq, tsum_prod']
   simp [likelihood, M.forward_eq_tsum]
 
+/-- With finitely many hidden states the real likelihood is the sum of the real joint
+densities of all hidden paths for the given observations. -/
+theorem toReal_likelihood_eq_sum [Fintype S] (y : ℕ → Y) (n : ℕ) :
+    (M.likelihood y n).toReal = ∑ x : Fin (n + 1) → S,
+      (M.jointDensity (fun i ↦ x (Fin.clamp i n)) y n).toReal := by
+  rw [M.likelihood_eq_tsum, tsum_fintype,
+    ENNReal.toReal_sum (fun _ _ ↦ M.jointDensity_ne_top _ _ _)]
+
 /-! ### Bounds and finiteness -/
 
 /-- At time `0` the forward variable is at most the emission density at the observation. -/
