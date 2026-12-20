@@ -63,8 +63,7 @@ private theorem mul_inv_mul_mem_of_essential {a b y : G}
     (hπ.measurableSet_image_of_isLocallyClosed
       (hclosed.isLocallyClosed.inter isOpen_interior.isLocallyClosed)).nullMeasurableSet
   have : Countable (stabilizer G x) := countable_of_Lindelof_of_discrete
-  have hg := hM.ae_mul_inv_mul_mem_of_quasiMeasurePreserving ha
-    (measurePreserving_smul u ν).quasiMeasurePreserving
+  have hg := (measurePreserving_smul u ν).quasiMeasurePreserving.ae (hM.ae_mul_inv_mul_mem ha)
   obtain ⟨z, ⟨⟨v, ⟨hvM, hvV⟩, hvz⟩, ⟨w, ⟨hwM, hwW⟩, hwz⟩⟩, he, hright⟩ :=
     ((frequently_ae_iff.mpr hu).and_eventually ((ae_mem_essentialLifts π ν M).and hg)).exists
   have := hU.connectedSpace

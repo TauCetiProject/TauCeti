@@ -63,7 +63,7 @@ private theorem mul_inv_mul_flow_mul_mem [ConnectedSpace U] (u : AddChar ℝ G)
     ht.conservative
   have : Countable (stabilizer G x) := countable_of_Lindelof_of_discrete
   have hg := ae_all_iff.mpr fun n : ℕ ↦
-    hM.ae_mul_inv_mul_mem_of_quasiMeasurePreserving ha (ht.iterate n).quasiMeasurePreserving
+    (ht.iterate n).quasiMeasurePreserving.ae (hM.ae_mul_inv_mul_mem ha)
   apply mem_of_ae_of_mem_essentialLifts π ν M
     (S := {b | y * b⁻¹ * u s * b ∈ M}) (hclosed.preimage (by fun_prop)) _ he
   filter_upwards [hr, hg] with z hz hgood a haM haz

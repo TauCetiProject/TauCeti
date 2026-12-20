@@ -41,7 +41,7 @@ include hM ha hs
 /-- There is a point `y` in `Q` for which the following holds in each identity
 neighborhood `V`. The elements of `H ∩ V` that send `y` into `Q` are not contained
 in any algebraic set that fails to contain `H`. -/
-theorem exists_dense_returns {Q : Set X} (hq : ν Q ≠ 0) :
+theorem exists_forall_mem_nhds_exists_return_notMem {Q : Set X} (hq : ν Q ≠ 0) :
     ∃ y ∈ Q ∩ orbit H x, ∀ V ∈ 𝓝 (1 : G), ∀ S, IsAlgebraicSet c S →
       ¬ (H : Set G) ⊆ S → ∃ g ∈ H, g ∈ V ∧ g ∉ S ∧ g • y ∈ Q := by
   let π : G → X := fun g ↦ g • x
@@ -83,7 +83,7 @@ theorem exists_returns_tendsto_one_notMem {Q : Set X} (hq : ν Q ≠ 0) {S : Set
     (hS : IsAlgebraicSet c S) (hn : ¬ (H : Set G) ⊆ S) :
     ∃ y ∈ Q ∩ orbit H x, ∃ g : ℕ → G, Tendsto g atTop (𝓝 1) ∧
       ∀ n, g n ∈ H ∧ g n ∉ S ∧ g n • y ∈ Q := by
-  obtain ⟨y, hy, h⟩ := exists_dense_returns hM ha hs hq
+  obtain ⟨y, hy, h⟩ := exists_forall_mem_nhds_exists_return_notMem hM ha hs hq
   obtain ⟨V, hv⟩ := (𝓝 (1 : G)).exists_antitone_basis
   choose g hg hV h' using fun n ↦ h (V n) (hv.mem n) S hS hn
   exact ⟨y, hy, g, hv.tendsto hV, fun n ↦ ⟨hg n, h' n⟩⟩

@@ -111,15 +111,6 @@ theorem ae_mul_inv_mul_mem [Countable (stabilizer G x)] :
     rw [mem_stabilizer_iff, mul_smul, hbz, ← haz, inv_smul_smul]
   exact hz ⟨_, hg⟩ a hma haz (by simpa using hmb)
 
-/-- A quasi-measure-preserving map pulls back the fiber property of a minimal support
-when the stabilizer is countable. -/
-theorem ae_mul_inv_mul_mem_of_quasiMeasurePreserving [Countable (stabilizer G x)]
-    {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} {T : Y → X}
-    (ht : QuasiMeasurePreserving T μ ν) :
-    ∀ᵐ z ∂μ, ∀ a ∈ M, a • x = T z → ∀ b ∈ M, b • x = T z →
-      ∀ y ∈ M, y * (a⁻¹ * b) ∈ M :=
-  ht.ae (hM.ae_mul_inv_mul_mem ha)
-
 end IsMinimalAlgebraicSupport
 
 end TauCeti
