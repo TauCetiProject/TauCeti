@@ -66,6 +66,8 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
   `PowerSeries.mul_derivative_binomialPow`: `R`-module laws and chain rules for `binomialPow`.
 * `PowerSeries.coeff_one_binomialPow`, `PowerSeries.coeff_two_binomialPow`: the linear and
   quadratic coefficients of `binomialPow`.
+* `PowerSeries.coeff_binomialPow_one_sub_C_mul_X_neg`: the coefficients `(r multichoose n) • aⁿ` of
+  `(1 - aX) ^ (-r)`.
 * `PowerSeries.subst_binomialPow`, `PowerSeries.rescale_binomialPow`,
   `PowerSeries.map_binomialPow`, `PowerSeries.binomialPow_algebraMap`,
   `PowerSeries.binomialPow_left_inj`, `PowerSeries.trunc_binomialPow_eq_trunc_binomialPow_iff`:
@@ -535,6 +537,18 @@ theorem rescale_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) (r
     rescale a (f.binomialPow r) = (rescale a f).binomialPow r := by
   rw [rescale_eq_subst, rescale_eq_subst,
     subst_binomialPow hf (.of_constantCoeff_zero' (by simp))]
+
+/-- The coefficients of the formal binomial power `(1 - aX)^{-r}`: the `n`-th one is
+`(r multichoose n) • aⁿ`. -/
+theorem coeff_binomialPow_one_sub_C_mul_X_neg (a : A) (r : R) (n : ℕ) :
+    coeff n ((1 - C a * X : A⟦X⟧).binomialPow (-r)) = Ring.multichoose r n • a ^ n := by
+  have h : (1 - C a * X : A⟦X⟧) = rescale (-a) (1 + X) := by
+    rw [map_add, map_one, rescale_X, map_neg, neg_mul, ← sub_eq_add_neg]
+  rw [h, ← rescale_binomialPow (by simp), binomialPow_one_add_X, coeff_rescale,
+    binomialSeries_coeff, Ring.choose_neg']
+  rcases n.even_or_odd with hn | hn
+  · simp [hn.neg_pow, Int.negOnePow_even _ ((Int.even_natCast n).2 hn)]
+  · simp [hn.neg_pow, Int.negOnePow_odd _ ((Int.odd_natCast n).2 hn)]
 
 /-- Mapping coefficients along an `R`-algebra homomorphism commutes with `binomialPow`. -/
 @[simp]
