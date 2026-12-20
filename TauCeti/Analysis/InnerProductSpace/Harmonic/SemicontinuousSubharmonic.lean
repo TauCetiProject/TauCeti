@@ -63,9 +63,10 @@ maximum principles for `u`. Upper semicontinuity bounds the sphere means from ab
 centre, so they tend to the value there.
 
 The integral of an upper semicontinuous `u` over a sphere is bounded below by every lower bound
-for the values at the centre of the harmonic majorants of `u` on that sphere
-(`TauCeti.le_erealIntegral_toSphere_of_forall_harmonicOnNhd`): by the mean-value property, those
-values are the integrals of the continuous majorants of `u`, whose infimum is the integral of `u`.
+for the total surface measure of the unit sphere times the values at the centre of the harmonic
+majorants of `u` on that sphere (`TauCeti.le_erealIntegral_toSphere_of_forall_harmonicOnNhd`): by
+the mean-value property, those products are the integrals of the continuous majorants of `u`,
+whose infimum is the integral of `u`.
 With the comparison principle this gives the monotonicity of the sphere means of a subharmonic
 function in the radius: a harmonic majorant of `u` on the sphere of radius `r` dominates `u` on the
 whole closed ball, so the integral of `u` over each smaller sphere is at most the integral of the
@@ -269,9 +270,7 @@ theorem eSubharmonicOn_coe_iff {u : E → ℝ} (hc : ContinuousOn u U) (hU : IsO
 semicontinuous on `sphere x r`, `0 < r`, and never `⊤` there. If `a` is at most the total surface
 measure of the unit sphere times `h x` for every function `h` harmonic on `ball x r` and
 continuous on `closedBall x r` that dominates `u` on the sphere, then `a` is at most the integral
-of `u` over the sphere of radius `r` about `x`. The integral is the infimum of the integrals of the
-continuous majorants of `u` on the sphere, and by the mean-value property each of these is the
-total surface measure times the value at `x` of the harmonic extension of the majorant. -/
+of `u` over the sphere of radius `r` about `x`. -/
 theorem le_erealIntegral_toSphere_of_forall_harmonicOnNhd {x : E} {r : ℝ} (hr : 0 < r)
     (hu : UpperSemicontinuousOn u (sphere x r)) (htop : ∀ y ∈ sphere x r, u y ≠ ⊤) {a : EReal}
     (ha : ∀ h : E → ℝ, HarmonicOnNhd h (ball x r) → ContinuousOn h (closedBall x r) →
