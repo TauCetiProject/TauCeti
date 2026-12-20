@@ -19,7 +19,7 @@ the affine group scheme `Spec H`, and the semidirect product `Spec H ⋊ Γ_R`.
 
 An element `γ` sends a point `n : H →ₐ[R] A` to `n ∘ ρ γ⁻¹`. A point of `Γ_R` in `A` is not always
 an element of `Γ`, since the element can change from one component of `Spec A` to another. So the
-action is defined by one algebra homomorphism `H → O(Γ_R) ⊗ H`. The axioms of an action are then
+action is defined by the coaction `H → O(Γ_R) ⊗ H`. The axioms of an action are then
 proved on the pieces of `Spec A` on which the point of `Γ_R` is constant.
 
 The main example is the L-group of a reductive group over a field. There `Spec H` is the dual group,
@@ -27,7 +27,7 @@ and `Γ` is the Galois group of a finite extension through which the Galois acti
 
 ## Main definitions
 
-* `TauCeti.ConstantGroup.actionAlgHom`: the algebra homomorphism of the action.
+* `TauCeti.ConstantGroup.coaction`: the coaction on the coordinate ring.
 * `TauCeti.ConstantGroup.action`: the action of the constant group scheme.
 * `TauCeti.ConstantGroup.semidirectProductCoordinateHopfAlgebra`:
   the coordinate Hopf algebra of the semidirect product.
@@ -65,22 +65,22 @@ variable {H : _root_.CommHopfAlgCat.{u} R} {A : Type u} [CommRing A] [Algebra R 
 
 variable [Group Γ]
 
-/-- The algebra homomorphism of the action of a finite constant group on an affine group. As a
+/-- The coaction on the coordinate ring of an affine group with a finite group action. As a
 function on `Γ`, the image of `h` is `γ ↦ ρ γ⁻¹ h`. -/
-def actionAlgHom (ρ : Γ →* Aut H) : H →ₐ[R] coordinateRing R Γ ⊗[R] H :=
+def coaction (ρ : Γ →* Aut H) : H →ₐ[R] coordinateRing R Γ ⊗[R] H :=
   (coordinateRingTensorAlgEquiv R Γ H).symm.toAlgHom.comp
     (AlgHom.pi fun γ ↦ ((ρ γ⁻¹).asIso.hom.hom : H →ₐ[R] H))
 
-/-- The algebra homomorphism of the action, as a function on `Γ`. -/
+/-- The coaction, as a function on `Γ`. -/
 @[simp]
-theorem coordinateRingTensorAlgEquiv_actionAlgHom (ρ : Γ →* Aut H) (h : H) (γ : Γ) :
-    coordinateRingTensorAlgEquiv R Γ H (actionAlgHom ρ h) γ = (ρ γ⁻¹).asIso.hom.hom h := by
-  simp [actionAlgHom]
+theorem coordinateRingTensorAlgEquiv_coaction (ρ : Γ →* Aut H) (h : H) (γ : Γ) :
+    coordinateRingTensorAlgEquiv R Γ H (coaction ρ h) γ = (ρ γ⁻¹).asIso.hom.hom h := by
+  simp [coaction]
 
 /-- The action of a point of the constant group on a point of an affine group. -/
 private def pointAct (ρ : Γ →* Aut H) (g : coordinateRing R Γ →ₐ[R] A) (n : H →ₐ[R] A) :
     H →ₐ[R] A :=
-  (Algebra.TensorProduct.lift g n fun _ _ ↦ .all _ _).comp (actionAlgHom ρ)
+  (Algebra.TensorProduct.lift g n fun _ _ ↦ .all _ _).comp (coaction ρ)
 
 private theorem comp_pointAct {B : Type u} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
     (ρ : Γ →* Aut H) (g : coordinateRing R Γ →ₐ[R] A) (n : H →ₐ[R] A) :
@@ -147,7 +147,7 @@ variable [Group Γ] {H : _root_.CommHopfAlgCat.{u} R}
 private theorem unop_hom_lift_comp (ρ : Γ →* Aut H) {X : (CommAlgCat.{u} R)ᵒᵖ}
     (g : X ⟶ CommHopfAlgCat.grpObj (.of R (coordinateRing R Γ)))
     (n : X ⟶ CommHopfAlgCat.grpObj H) :
-    (CartesianMonoidalCategory.lift g n ≫ (CommAlgCat.ofHom (actionAlgHom ρ)).op :
+    (CartesianMonoidalCategory.lift g n ≫ (CommAlgCat.ofHom (coaction ρ)).op :
       X ⟶ CommHopfAlgCat.grpObj H).unop.hom = pointAct ρ g.unop.hom n.unop.hom := by
   rw [unop_comp, CommAlgCat.hom_comp, CommAlgCat.lift_unop_hom, pointAct]
   simp
@@ -158,7 +158,7 @@ scheme of `H`. -/
 def action (ρ : Γ →* Aut H) :
     GrpObj.Action (CommHopfAlgCat.grpObj (.of R (coordinateRing R Γ)))
       (CommHopfAlgCat.grpObj H) where
-  hom := (CommAlgCat.ofHom (actionAlgHom ρ)).op
+  hom := (CommAlgCat.ofHom (coaction ρ)).op
   one_act X n := by
     apply Quiver.Hom.unop_inj
     apply CommAlgCat.hom_ext
@@ -177,10 +177,10 @@ def action (ρ : Γ →* Aut H) :
       CommHopfAlgCat.grpObj_mul_unop_hom, unop_hom_lift_comp,
       unop_hom_lift_comp]
 
-/-- The action morphism is dual to the action on coordinate rings. -/
+/-- The action morphism is dual to the coaction on coordinate rings. -/
 @[simp]
 theorem action_hom (ρ : Γ →* Aut H) :
-    (action ρ).hom = (CommAlgCat.ofHom (actionAlgHom ρ)).op := by
+    (action ρ).hom = (CommAlgCat.ofHom (coaction ρ)).op := by
   simp [action]
 
 /-- **The action of an element.** On points, an element `γ` of `Γ` acts by composition with the
@@ -194,6 +194,8 @@ theorem action_act_eval (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R) (γ : Γ)
       BialgHom.mapDomain (ρ γ⁻¹).asIso.hom.hom n := by
   rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply, CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
     CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, BialgHom.mapDomain_apply, GrpObj.Action.act_def]
+  rw [action_hom, unop_hom_lift_comp]
+  -- Unop cancels the inverse of opEquiv, and the hom of ofHom is the original algebra map.
   exact congrArg toConv (pointAct_eval ρ γ n.ofConv)
 
 /-- The coordinate Hopf algebra of the semidirect product of the affine group scheme of `H` with a
