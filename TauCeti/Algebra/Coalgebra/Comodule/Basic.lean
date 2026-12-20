@@ -433,3 +433,43 @@ theorem coactComponentEndOfCentral_apply (q : C →ₗ[R] R)
   rfl
 
 end LinearMap
+
+open scoped TensorProduct
+
+namespace TauCeti.Comodule
+
+section
+
+variable {R D V W : Type*} [CommSemiring R]
+variable [AddCommMonoid D] [Module R D] [Coalgebra R D]
+variable [AddCommMonoid V] [Module R V] [Comodule R D V]
+variable [AddCommMonoid W] [Module R W]
+
+/-- Coassociativity of `V`, with a factor `W` on the right. -/
+theorem rTensor_coact_assoc (x : V ⊗[R] W) :
+    (coact (R := R) (C := D) (M := V)).rTensor (D ⊗[R] W)
+        (TensorProduct.assoc R V D W ((coact (R := R) (C := D) (M := V)).rTensor W x)) =
+      (TensorProduct.assoc R V D (D ⊗[R] W)).symm
+        (((TensorProduct.assoc R D D W).toLinearMap ∘ₗ
+          (Coalgebra.comul (R := R) (A := D)).rTensor W).lTensor V
+            (TensorProduct.assoc R V D W ((coact (R := R) (C := D) (M := V)).rTensor W x))) := by
+  have hco := congrArg (fun e : V →ₗ[R] (V ⊗[R] D) ⊗[R] D ↦ e.rTensor W x)
+    (coact_coassoc_symm (R := R) (C := D) (M := V))
+  simp only [LinearMap.rTensor_comp_apply] at hco
+  rw [LinearMap.rTensor_tensor]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  rw [← hco, TensorProduct.assoc_tensor]
+  have he := LinearMap.congr_fun
+    (LinearMap.lTensor_rTensor_comp_assoc D (P := V) (Q := W)
+      (Coalgebra.comul (R := R) (A := D)))
+    ((coact (R := R) (C := D) (M := V)).rTensor W x)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at he
+  simp only [LinearEquiv.trans_apply, LinearMap.lTensor_comp_apply, he]
+  rw [← LinearEquiv.coe_rTensor, LinearEquiv.coe_toLinearMap,
+    ← LinearEquiv.symm_rTensor, LinearEquiv.apply_symm_apply]
+  exact congrArg (TensorProduct.assoc R V D (D ⊗[R] W)).symm
+    (DFunLike.congr_fun (LinearEquiv.coe_lTensor V (TensorProduct.assoc R D D W)) _)
+
+end
+
+end TauCeti.Comodule
