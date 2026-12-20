@@ -22,11 +22,12 @@ pairs nontrivially with some fixed vector
 nondegenerate on the left, so is its restriction to the fixed vectors
 (`TauCeti.Representation.IsInvariantForm.separatingLeft_restrict_invariants`).
 
-For an orthogonal representation this says that the fixed vectors form a nondegenerate subspace,
-so that over a field in which `2 ≠ 0` a semisimple orthogonal representation
-with a nonzero fixed vector fixes a nonisotropic one. Semisimplicity cannot be dropped: the
-unipotent matrix with rows `(1, 1)` and `(0, 1)` preserves the nondegenerate form `x₁ y₂ - x₂ y₁`
-on `k²`, and the form vanishes on its line of fixed vectors.
+For an orthogonal representation this says that the fixed vectors form a nondegenerate subspace.
+So a semisimple representation with a nonzero fixed vector that preserves the left-separating
+polar form of a quadratic form `Q` fixes a vector `x` with `Q x ≠ 0`
+(`TauCeti.Representation.IsInvariantForm.exists_mem_invariants_ne_zero`). Semisimplicity cannot
+be dropped: the unipotent matrix with rows `(1, 1)` and `(0, 1)` preserves the nondegenerate form
+`x₁ y₂ - x₂ y₁` on `k²`, and the form vanishes on its line of fixed vectors.
 `TauCeti.SymplecticForm.isSymplectic_invariants_of_isSemisimpleRepresentation` is the same
 statement for real symplectic forms.
 
@@ -39,6 +40,9 @@ statement for real symplectic forms.
 * `TauCeti.Representation.IsInvariantForm.separatingLeft_restrict_invariants`: for a semisimple
   representation, the restriction of a left-separating invariant form to the fixed vectors is
   left-separating.
+* `TauCeti.Representation.IsInvariantForm.exists_mem_invariants_ne_zero`: a semisimple
+  representation with a nonzero fixed vector, preserving the left-separating polar form of a
+  quadratic form `Q`, fixes a vector `x` with `Q x ≠ 0`.
 -/
 
 public section
@@ -92,6 +96,17 @@ theorem IsInvariantForm.separatingLeft_restrict_invariants (hB : IsInvariantForm
   have h : B x ≠ 0 := fun h ↦ hx0 (Subtype.ext (hB' x fun y ↦ by rw [h, LinearMap.zero_apply]))
   obtain ⟨y, hy, hxy⟩ := hB.exists_mem_invariants_apply_ne_zero x.property h
   exact hxy (hx ⟨y, hy⟩)
+
+/-- **A semisimple representation with a nonzero fixed vector fixes a nonisotropic one** for a
+quadratic form whose polar form is invariant and left-separating: if `Q` vanished on the fixed
+vectors, so would the restriction of its polar form. -/
+theorem IsInvariantForm.exists_mem_invariants_ne_zero {Q : QuadraticForm k V}
+    (hQ : IsInvariantForm ρ Q.polarBilin) (hQ' : Q.polarBilin.SeparatingLeft)
+    (h : ρ.invariants ≠ ⊥) : ∃ x ∈ ρ.invariants, Q x ≠ 0 := by
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+  by_contra! hcon
+  refine hx0 (congrArg Subtype.val (hQ.separatingLeft_restrict_invariants hQ' ⟨x, hx⟩ fun y ↦ ?_))
+  simp [QuadraticMap.polar, hcon x hx, hcon y y.property, hcon _ (add_mem hx y.property)]
 
 end Field
 

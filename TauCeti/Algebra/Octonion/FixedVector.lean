@@ -29,9 +29,10 @@ conjugate into it fixes a conjugate of that octonion. Conversely:
   (`TauCeti.Octonion.separatingLeft_polarBilin_restrict_imaginary`).
 * For a semisimple representation the fixed vectors of an invariant nondegenerate form span a
   nondegenerate subspace
-  (`TauCeti.Representation.IsInvariantForm.exists_mem_invariants_apply_ne_zero`).
-  So a nonzero fixed imaginary octonion `x` pairs nontrivially with a fixed imaginary octonion
-  `y`, and one of `x`, `y` and `x + y` has nonzero norm
+  (`TauCeti.Representation.IsInvariantForm.separatingLeft_restrict_invariants`), so the norm
+  cannot vanish on all of them
+  (`TauCeti.Representation.IsInvariantForm.exists_mem_invariants_ne_zero`): a nonzero fixed
+  imaginary octonion gives a fixed imaginary octonion of nonzero norm
   (`TauCeti.Octonion.exists_mem_invariants_imaginaryRep_norm_ne_zero`). Without semisimplicity the
   fixed vectors may all be isotropic, as for a regular unipotent element of `G₂(ℂ)`, whose fixed
   imaginary octonions form an isotropic line.
@@ -40,9 +41,11 @@ conjugate into it fixes a conjugate of that octonion. Conversely:
   `TauCeti.Octonion.specialLinearAut` is injective, so `ρ` is the conjugate of a homomorphism
   into `SL₃(K)` (`TauCeti.Octonion.exists_conj_eq_specialLinearAut_of_forall_map_eq_self`).
 
-Read over `ℂ` for a parameter `φ` of `G₂` with completely reducible `v ∘ φ`, this is the
-dual-group step behind the pole criterion of Gan and Savin: a pole of `L(s, v ∘ φ)` at `s = 0` is
-a nonzero fixed vector of `v ∘ φ`, and puts `φ` inside a conjugate of `j(SL₃)`. It is also the
+Read over `ℂ` for a discrete parameter `φ` of `G₂`, so that `v ∘ φ` is completely reducible, this
+is the dual-group step behind the pole criterion of Gan and Savin: for such `φ` a pole of
+`L(s, v ∘ φ)` at `s = 0` is a nonzero fixed vector of `v ∘ φ`, and this file puts `φ` inside a
+conjugate of the long-root `SL₃`. Identifying `TauCeti.Octonion.specialLinearAut` with the
+embedding `j` of Gan and Savin is not done here. It is also the
 first reduction in Griess's conjugacy theorem: if `v ∘ ρ ≅ v ∘ ρ'` are semisimple and have a
 nonzero fixed vector, then `ρ` and `ρ'` are both conjugate into the long-root `SL₃`.
 
@@ -84,17 +87,15 @@ theorem exists_mem_invariants_imaginaryRep_norm_ne_zero [NeZero (2 : K)] [Group 
     (h : (imaginaryRep ρ).invariants ≠ ⊥) :
     ∃ x ∈ (imaginaryRep ρ).invariants, norm (x : Octonion K) ≠ 0 := by
   let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
-  obtain ⟨y, hy, hxy⟩ :=
-    (isInvariantForm_imaginaryRep_polarBilin_restrict ρ).exists_mem_invariants_apply_ne_zero hx
-      fun h0 => hx0 (separatingLeft_polarBilin_restrict_imaginary x fun y => by
-        rw [h0, LinearMap.zero_apply])
-  -- If `x` and `y` are isotropic then the norm of `x + y` is their nonzero pairing.
-  by_contra! hcon
-  refine hxy ?_
-  simp only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
-    QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar, normQuadraticForm_apply]
-  rw [← Submodule.coe_add, hcon _ (add_mem hx hy), hcon x hx, hcon y hy, sub_zero, sub_zero]
+  -- The norm on the imaginary octonions has the restricted polar form.
+  have hB : ((normQuadraticForm K).comp (imaginary K).subtype).polarBilin =
+      LinearMap.BilinForm.restrict (QuadraticMap.polarBilin (normQuadraticForm K))
+        (imaginary K) := rfl
+  have hρ := isInvariantForm_imaginaryRep_polarBilin_restrict ρ
+  rw [← hB] at hρ
+  obtain ⟨x, hx, hx0⟩ :=
+    hρ.exists_mem_invariants_ne_zero (hB ▸ separatingLeft_polarBilin_restrict_imaginary) h
+  exact ⟨x, hx, by simpa using hx0⟩
 
 /-! ### Conjugation into the long-root `SL₃` -/
 

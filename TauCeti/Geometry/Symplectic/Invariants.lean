@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Coinvariants.Semisimple
 public import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.InvariantForm.Invariants
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
@@ -206,13 +207,10 @@ variable {G : Type*} [Group G] {ρ : Representation ℝ G V}
 /-- For a representation preserving `ω`, every vector `ρ g v - v` is `ω`-orthogonal to the fixed
 vectors: the coinvariant kernel lies in the symplectic complement of the invariants. -/
 theorem coinvariantsKer_le_orthogonal_invariants (hρ : ∀ g u v, ω (ρ g u) (ρ g v) = ω u v) :
-    Representation.Coinvariants.ker ρ ≤ ω.orthogonal ρ.invariants := by
-  refine Submodule.span_le.2 ?_
-  rintro _ ⟨⟨g, v⟩, rfl⟩
-  refine mem_orthogonal_iff.2 fun u hu ↦ ?_
-  have h := hρ g u v
-  rw [(Representation.mem_invariants ρ u).1 hu g] at h
-  simp only [map_sub, h, sub_self]
+    Representation.Coinvariants.ker ρ ≤ ω.orthogonal ρ.invariants :=
+  fun _ hz ↦ mem_orthogonal_iff.2 fun _ hu ↦
+    TauCeti.Representation.IsInvariantForm.apply_eq_zero_of_mem_coinvariantsKer
+      (TauCeti.Representation.isInvariantForm_iff (B := ω.toBilinForm).2 hρ) hu hz
 
 variable [ρ.IsSemisimpleRepresentation]
 

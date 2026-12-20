@@ -948,6 +948,17 @@ theorem mem_imaginary_iff_conj_eq_neg {x : Octonion R} : x ∈ imaginary R ↔ c
 theorem trace_surjective : Function.Surjective (trace : Octonion R →ₗ[R] R) :=
   fun r => ⟨⟨r, 0, 0, 0⟩, by simp⟩
 
+/-- **An imaginary octonion is orthogonal to the scalars** for the polar form of the norm, so
+subtracting a multiple of `1` from `y` does not change its pairing with an imaginary `x`. -/
+theorem polar_sub_smul_one_of_mem_imaginary {x : Octonion R} (hx : x ∈ imaginary R)
+    (y : Octonion R) (c : R) :
+    QuadraticMap.polar (normQuadraticForm R) x (y - c • 1) =
+      QuadraticMap.polar (normQuadraticForm R) x y := by
+  have h1 : QuadraticMap.polar (normQuadraticForm R) x 1 = 0 := by
+    rw [← trace_mul_conj, conj_one, mul_one]
+    exact mem_imaginary.1 hx
+  simp [QuadraticMap.polar_sub_right, QuadraticMap.polar_smul_right, h1]
+
 section Splitting
 
 variable [Invertible (2 : R)]
@@ -1060,16 +1071,11 @@ theorem separatingLeft_polarBilin_restrict_imaginary [Invertible (2 : R)] :
   intro x hx
   refine Submodule.coe_eq_zero.1
     (nondegenerate_associated_normQuadraticForm.1 (x : Octonion R) fun y => ?_)
-  -- The pairing with `y` is the pairing with its imaginary part, since `polar x 1 = trace x = 0`.
-  have h1 : QuadraticMap.polar (normQuadraticForm R) x 1 = 0 := by
-    rw [← trace_mul_conj, conj_one, mul_one]
-    exact mem_imaginary.1 x.property
+  -- The pairing with `y` is the pairing with its imaginary part.
   have h := hx ⟨_, sub_smul_one_mem_imaginary y⟩
   simp only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
-    QuadraticMap.polarBilin_apply_apply] at h
-  rw [associated_normQuadraticForm_apply, trace_mul_conj, ← sub_add_cancel y ((⅟2 * trace y) • 1),
-    QuadraticMap.polar_add_right, QuadraticMap.polar_smul_right, h1, h, smul_zero, add_zero,
-    mul_zero]
+    QuadraticMap.polarBilin_apply_apply, polar_sub_smul_one_of_mem_imaginary x.property] at h
+  rw [associated_normQuadraticForm_apply, trace_mul_conj, h, mul_zero]
 
 /-- **The nucleus of the split octonions is the scalars**: an octonion `c` associates with every
 pair of octonions in the middle position, `(x c) y = x (c y)`, if and only if it is a scalar
