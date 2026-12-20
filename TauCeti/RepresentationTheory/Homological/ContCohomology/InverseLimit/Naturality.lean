@@ -50,6 +50,10 @@ theorem coeffMap_commSq {A B : TopRep.{v} R G} (g : A ⟶ B) (n : ℕ) :
   have h := ShortComplex.mapHomologyIso_inv_naturality
     ((HomologicalComplex.shortComplexFunctor _ _ n).map
       ((ContinuousCohomology.homogeneousCochainsFunctor R G).map g)) U
+  -- `h` matches the goal by definition: `(continuousCohomologyFunctor _ _ n).map g` is the
+  -- `ShortComplex.homologyMap` of `(shortComplexFunctor _ _ n).map` applied to the cochain map of
+  -- `g`, since the functor is a composite with `homologyFunctor` and
+  -- `HomologicalComplex.homologyMap` unfolds to `ShortComplex.homologyMap`.
   exact ⟨h⟩
 
 /-- Forgetting topology before taking cohomology commutes with a change of coefficient

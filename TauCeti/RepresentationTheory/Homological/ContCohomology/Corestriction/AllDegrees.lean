@@ -292,19 +292,12 @@ theorem corestriction_naturality (n : ℕ) :
   -- become the coefficient map of a composite through the trace, and the two composites agree by
   -- naturality of the trace.
   have := isIso_shapiroMap U (U.isClosed_of_isOpen hU) M n
-  refine (cancel_epi (shapiroMap U M n)).1 ?_
-  -- Composed term by term: the middle objects of the composites are `continuousCohomology` on one
-  -- side and the object of `continuousCohomologyFunctor` on the other, which stops `rw` from
-  -- matching `Category.assoc`.
-  exact (Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ _) (shapiroMap_comp_corestriction U M hU n)).trans <|
-    ((continuousCohomologyFunctor ℤ G n).map_comp _ _).symm.trans <|
-    (congrArg (continuousCohomologyFunctor ℤ G n).map (trace_comp_ofDiscreteModuleMap ..)).trans <|
-    ((continuousCohomologyFunctor ℤ G n).map_comp _ _).trans <|
-    (congrArg (_ ≫ ·) (shapiroMap_comp_corestriction U N hU n).symm).trans <|
-    (Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ _) (shapiroMap_naturality U M f.toAddMonoidHom
-      (fun u m => _root_.map_smul f (u : G) m) n)).trans (Category.assoc _ _ _)
+  rw [← cancel_epi (shapiroMap U M n)]
+  -- Present the middle objects as `continuousCohomology`, so that `Category.assoc` matches.
+  dsimp only [continuousCohomologyFunctor_obj]
+  simp only [← Category.assoc, shapiroMap_comp_corestriction, ← Functor.map_comp,
+    trace_comp_ofDiscreteModuleMap, ← shapiroMap_naturality]
+  simp only [Category.assoc, shapiroMap_comp_corestriction, ← Functor.map_comp]
 
 end Naturality
 

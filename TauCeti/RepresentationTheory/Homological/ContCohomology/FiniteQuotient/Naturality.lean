@@ -215,8 +215,8 @@ theorem continuousFiniteQuotientSystemMap_id (n : ℕ) :
   rw [Category.assoc, hs,
     continuousFiniteQuotientCoeffApp_eq_coeffMap,
     continuousFiniteQuotientCoeffMap_id, CategoryTheory.Functor.map_id]
+  dsimp only [continuousCohomologyFunctor_obj]
   simp
-  rfl
 
 /-- System maps preserve composition of equivariant coefficient homomorphisms. -/
 @[simp]

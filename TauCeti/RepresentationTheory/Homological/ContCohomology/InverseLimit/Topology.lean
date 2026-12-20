@@ -104,6 +104,10 @@ theorem hasBasis_nhds_zero_coeffMap_ker [CompactSpace G]
       dsimp only [f, HomologicalComplex.shortComplexFunctor,
         HomologicalComplex.shortComplexFunctor']
       exact homogeneousCochainsFunctor_map_limitπ_f_surjective X hX hπ m _
+    -- By definition, `(continuousCohomologyFunctor R G n).map g` is the homology map
+    -- `ShortComplex.homologyMap` of `(shortComplexFunctor _ _ n).map` applied to the cochain map
+    -- of `g`: the functor is a composite with `homologyFunctor`, and
+    -- `HomologicalComplex.homologyMap` unfolds to `ShortComplex.homologyMap`.
     have hx' : (ShortComplex.homologyMap f).hom x = 0 := hx
     obtain ⟨z, hz, hz₀⟩ := ShortComplex.exists_cycle_of_homologyMap_eq_zero f hf hx'
     have hmiddle : f.τ₂ = (cochainProjection X m).f n := rfl

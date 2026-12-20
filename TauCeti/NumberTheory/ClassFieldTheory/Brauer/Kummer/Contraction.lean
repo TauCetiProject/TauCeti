@@ -263,10 +263,9 @@ theorem nsmul_kummerBrauerClass_pow (a b : Fˣ) :
         nsmul_kummerCupPairing_pow_bil hζ hζk]) 1 1 (kummerClass F hn a) (kummerClass F hn b)
   -- The functor `H²(G_F, ·)` is `ℤ/n`-linear, so it sends `(k : ℤ/n) • 𝟙` to `k • 𝟙`.
   have hk : (continuousCohomologyFunctor _ _ (1 + 1)).map ((k : ZMod n) • 𝟙 (muNRep n F)) =
-      k • 𝟙 (continuousCohomology (1 + 1) (muNRep n F)) := by
-    rw [← Nat.cast_smul_eq_nsmul (ZMod n)]
-    exact ((continuousCohomologyFunctor (ZMod n) (Field.absoluteGaloisGroup F) (1 + 1)).map_smul
-      _ _).trans (congrArg _ ((continuousCohomologyFunctor _ _ (1 + 1)).map_id _))
+      k • 𝟙 (continuousCohomology (1 + 1) (muNRep n F)) :=
+    (ContinuousCohomology.coeffMap_smul_id (muNRep n F) (k : ZMod n) (1 + 1)).trans
+      (Nat.cast_smul_eq_nsmul (ZMod n) k _)
   rw [CategoryTheory.Functor.map_id, CategoryTheory.id_apply, CategoryTheory.id_apply,
     hk] at hcup
   simp only [TopModuleCat.hom_nsmul, smul_apply] at hcup

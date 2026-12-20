@@ -462,16 +462,10 @@ theorem corestriction_trans (hU : IsOpen (U : Set G)) (hV : IsOpen (V : Set G))
   simp only [← Category.assoc]
   rw [← shapiroMap_trans U V hVU M n]
   simp only [Category.assoc, shapiroMap_comp_corestriction]
-  have hnat := shapiroMap_naturality U (DiscreteCoind U (V.subgroupOf U) M)
-    (DiscreteCoind.trace U (V.subgroupOf U) M).toAddMonoidHom
-    (fun u φ => _root_.map_smul (DiscreteCoind.trace U (V.subgroupOf U) M) u φ) n
-  -- Moved through the Shapiro map term by term: its target is `continuousCohomology` and the
-  -- source of the next coefficient map is the object of `continuousCohomologyFunctor`, which stops
-  -- `rw` from matching `Category.assoc`.
-  refine Eq.symm ((congrArg (_ ≫ ·) ((Category.assoc _ _ _).symm.trans
-    ((congrArg (· ≫ _) hnat.symm).trans ((Category.assoc _ _ _).trans
-      (congrArg (_ ≫ ·) (shapiroMap_comp_corestriction U M hU n)))))).trans ?_)
-  rw [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp,
+  -- Present the middle objects as `continuousCohomology`, so that `Category.assoc` matches.
+  dsimp only [continuousCohomologyFunctor_obj]
+  simp only [← Category.assoc, ← shapiroMap_naturality]
+  simp only [Category.assoc, shapiroMap_comp_corestriction, ← Functor.map_comp,
     transIso_inv_comp_trace U V hVU M]
 
 end CorestrictionTrans
