@@ -33,9 +33,11 @@ the tube off the core, comes from a unique class supported on the core itself. C
 on the core are determined by their charges on normal discs, which is how the Euler class of such
 a section is computed from the winding numbers of the section around the core.
 
-The same holds for finitely many framed tubes with pairwise disjoint images
-(`TauCeti.isIso_singularCohomologyComplRestrict_iUnion`), since together they form one framed
-tube around the disjoint union of their cores (`TauCeti.IsFramedTube.sigma`).
+The same holds for finitely many framed tubes with pairwise disjoint images, since together they
+form one framed tube around the disjoint union of their cores (`TauCeti.IsFramedTube.sigma`):
+provided the union of the closed tubes is closed
+(`TauCeti.isIso_singularCohomologyComplRestrict_iUnion_of_isClosed`), as it is for compact cores
+and compact `K` in a Hausdorff space (`TauCeti.isIso_singularCohomologyComplRestrict_iUnion`).
 
 ## References
 
@@ -76,7 +78,7 @@ theorem isIso_singularCohomologyComplRestrict_of_isClosed (h : IsFramedTube f τ
   -- the fibrewise one; the restriction is then the remaining side of a commutative square of
   -- isomorphisms.
   set g : TopCat.of (S × V) ⟶ TopCat.of Y := TopCat.ofHom ⟨τ, h.isOpenEmbedding.continuous⟩
-  have hg (p : S × V) : g p = τ p := rfl
+  have hg (p : S × V) : g p = τ p := TopCat.ofHom_apply _ p
   have hmapsN : MapsTo g (Prod.snd ⁻¹' Kᶜ) (τ '' (Prod.snd ⁻¹' K))ᶜ :=
     fun p hp ⟨q, hq, hqp⟩ ↦ hp (h.isOpenEmbedding.injective (hqp.trans (hg p)) ▸ hq)
   have hmapsZ : MapsTo g (Prod.snd ⁻¹' {0}ᶜ) (range f)ᶜ := fun p hp hpf ↦
@@ -123,34 +125,51 @@ theorem isIso_singularCohomologyComplRestrict [CompactSpace S] [T2Space Y]
 end IsFramedTube
 
 /-- **Classes supported on the cores of disjoint framed tubes are those supported on closed tubes
-about them.** Let `τ i` be finitely many framed tubes around compact cores `f i (S i)` in a
-Hausdorff space, with pairwise disjoint images, and let `K ∋ 0` be compact and star-convex about
-`0`. Then the restriction `Hⁿ(Y, Y ∖ ⋃ i, f i (S i)) ⟶ Hⁿ(Y, Y ∖ ⋃ i, τ i (S i × K))` is an
-isomorphism. -/
+about them.** Let `τ i` be finitely many framed tubes around cores `f i (S i)` with pairwise
+disjoint images, and let `K ∋ 0` be bounded and star-convex about `0`. If the union of the tubes
+`τ i (S i × K)` is closed, the restriction
+`Hⁿ(Y, Y ∖ ⋃ i, f i (S i)) ⟶ Hⁿ(Y, Y ∖ ⋃ i, τ i (S i × K))` is an isomorphism. -/
+theorem isIso_singularCohomologyComplRestrict_iUnion_of_isClosed {ι : Type*} [Finite ι]
+    {S : ι → Type w} [∀ i, TopologicalSpace (S i)] {f : ∀ i, S i → Y} {τ : ∀ i, S i × V → Y}
+    (h : ∀ i, IsFramedTube (f i) (τ i)) (hd : Pairwise (Disjoint on fun i ↦ range (τ i)))
+    (hK : StarConvex ℝ 0 K) (h0 : (0 : V) ∈ K) (hKb : Bornology.IsBounded K)
+    (hN : IsClosed (⋃ i, τ i '' (Prod.snd ⁻¹' K))) (n : ℕ) :
+    IsIso (TopCat.singularCohomologyComplRestrict R k M (X := TopCat.of Y)
+      (iUnion_mono fun i ↦ (h i).range_subset_image_preimage_snd h0) n) := by
+  -- Reindexed by `Fin m`, the tubes form one framed tube on a disjoint union of cores lying in the
+  -- universe of `Y`; its core and its closed tube are the two unions.
+  obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  have hZ : range (fun x : Σ i, S (e.symm i) ↦ f (e.symm x.1) x.2) = ⋃ i, range (f i) :=
+    (range_sigma_eq_iUnion_range _).trans (e.symm.surjective.iUnion_comp fun i ↦ range (f i))
+  have hN' : (fun p : (Σ i, S (e.symm i)) × V ↦ τ (e.symm p.1.1) (p.1.2, p.2)) '' (Prod.snd ⁻¹' K) =
+      ⋃ i, τ i '' (Prod.snd ⁻¹' K) := by
+    refine .trans ?_ (e.symm.surjective.iUnion_comp fun i ↦ τ i '' (Prod.snd ⁻¹' K))
+    ext y
+    simp only [mem_image, mem_preimage, mem_iUnion, Prod.exists, Sigma.exists]
+  have hs := (IsFramedTube.sigma (fun i ↦ h (e.symm i))
+    (hd.comp_of_injective e.symm.injective)).isIso_singularCohomologyComplRestrict_of_isClosed
+      R k M hK h0 hKb (hN' ▸ hN) n
+  have key {A A' T T' : Set (TopCat.of Y)} (hAT : A ⊆ T) (hAT' : A' ⊆ T') (hA : A = A')
+      (hT : T = T') (hi : IsIso (TopCat.singularCohomologyComplRestrict R k M hAT n)) :
+      IsIso (TopCat.singularCohomologyComplRestrict R k M hAT' n) := by
+    subst hA hT
+    exact hi
+  exact key _ _ hZ hN' hs
+
+/-- **Classes supported on the cores of disjoint framed tubes are those supported on closed tubes
+about them**, for compact cores in a Hausdorff space. Let `τ i` be finitely many framed tubes
+around compact cores `f i (S i)` with pairwise disjoint images, and let `K ∋ 0` be compact and
+star-convex about `0`. Then the restriction
+`Hⁿ(Y, Y ∖ ⋃ i, f i (S i)) ⟶ Hⁿ(Y, Y ∖ ⋃ i, τ i (S i × K))` is an isomorphism. -/
 theorem isIso_singularCohomologyComplRestrict_iUnion {ι : Type*} [Finite ι] {S : ι → Type w}
     [∀ i, TopologicalSpace (S i)] [∀ i, CompactSpace (S i)] [T2Space Y] {f : ∀ i, S i → Y}
     {τ : ∀ i, S i × V → Y} (h : ∀ i, IsFramedTube (f i) (τ i))
     (hd : Pairwise (Disjoint on fun i ↦ range (τ i))) (hK : StarConvex ℝ 0 K) (h0 : (0 : V) ∈ K)
     (hKc : IsCompact K) (n : ℕ) :
     IsIso (TopCat.singularCohomologyComplRestrict R k M (X := TopCat.of Y)
-      (iUnion_mono fun i ↦ (h i).range_subset_image_preimage_snd h0) n) := by
-  -- Reindexed by `Fin m`, the tubes form one framed tube on a disjoint union of cores lying in the
-  -- universe of `Y`; its core and its closed tube are the two unions.
-  obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
-  have hs := (IsFramedTube.sigma (fun i ↦ h (e.symm i))
-    (hd.comp_of_injective e.symm.injective)).isIso_singularCohomologyComplRestrict R k M hK h0 hKc n
-  have hZ : range (fun x : Σ i, S (e.symm i) ↦ f (e.symm x.1) x.2) = ⋃ i, range (f i) :=
-    (range_sigma_eq_iUnion_range _).trans (e.symm.surjective.iUnion_comp fun i ↦ range (f i))
-  have hN : (fun p : (Σ i, S (e.symm i)) × V ↦ τ (e.symm p.1.1) (p.1.2, p.2)) '' (Prod.snd ⁻¹' K) =
-      ⋃ i, τ i '' (Prod.snd ⁻¹' K) := by
-    refine .trans ?_ (e.symm.surjective.iUnion_comp fun i ↦ τ i '' (Prod.snd ⁻¹' K))
-    ext y
-    simp only [mem_image, mem_preimage, mem_iUnion, Prod.exists, Sigma.exists]
-  have key {A A' T T' : Set (TopCat.of Y)} (hAT : A ⊆ T) (hAT' : A' ⊆ T') (hA : A = A')
-      (hT : T = T') (hi : IsIso (TopCat.singularCohomologyComplRestrict R k M hAT n)) :
-      IsIso (TopCat.singularCohomologyComplRestrict R k M hAT' n) := by
-    subst hA hT
-    exact hi
-  exact key _ _ hZ hN hs
+      (iUnion_mono fun i ↦ (h i).range_subset_image_preimage_snd h0) n) :=
+  isIso_singularCohomologyComplRestrict_iUnion_of_isClosed R k M h hd hK h0 hKc.isBounded
+    (isClosed_iUnion_of_finite fun i ↦ ((univ_prod (t := K) ▸ isCompact_univ.prod hKc).image
+      (h i).isOpenEmbedding.continuous).isClosed) n
 
 end TauCeti
