@@ -64,8 +64,9 @@ naturally in the DG local system
   `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityIso_inv_naturality` and
   `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityHomologyIso_hom_naturality`: the
   isomorphisms are natural in the DG local system.
-* `TauCeti.IsAdaptedPseudoGradient.homologyπ_dgMorsePoincareDualityHomologyIso_hom`: the
-  isomorphism on homology classes.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityHomologyIso_hom` and
+  `TauCeti.IsAdaptedPseudoGradient.homologyπ_dgMorsePoincareDualityHomologyIso_hom`: the
+  isomorphism on homology, and on homology classes.
 
 ## References
 
@@ -257,6 +258,18 @@ noncomputable def dgMorsePoincareDualityHomologyIso (𝓕 : DGLocalSystem Y y₀
       (hX.dgMorsePoincareDualityIso hf hdense hθ hc S 𝓕) ≪≫
     ((HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftIso
       (Module.finrank ℝ E : ℤ) k _ rfl).app _
+
+/-- Poincaré duality on homology is the map that `dgMorsePoincareDualityIso` induces on homology in
+degree `k`, followed by the identification of the homology of the shifted DG Morse cochain complex
+in degree `k` with its homology in degree `n + k`. -/
+theorem dgMorsePoincareDualityHomologyIso_hom (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ) :
+    (hX.dgMorsePoincareDualityHomologyIso hf hdense hθ hc S 𝓕 k).hom =
+      HomologicalComplex.homologyMap (hX.dgMorsePoincareDualityIso hf hdense hθ hc S 𝓕).hom k ≫
+        ((HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftIso
+          (Module.finrank ℝ E : ℤ) k _ rfl).hom.app
+          (hX.dgMorseCochainComplex hf hdense hθ hc S 𝓕) := by
+  rw [dgMorsePoincareDualityHomologyIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+    HomologicalComplex.homologyFunctor_map]
 
 /-- **Poincaré duality on homology classes.** `dgMorsePoincareDualityHomologyIso` sends the class of
 a cycle in degree `k` of the DG Morse complex of `-f` to the class of its image under
