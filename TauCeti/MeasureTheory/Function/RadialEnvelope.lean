@@ -37,7 +37,7 @@ mass of a radially decreasing majorant of `k` (`TauCeti.lintegral_radialEnvelope
 dominates `∫⁻ ‖k‖ₑ` and equals it when `‖k‖ₑ` is itself radially nonincreasing
 (`TauCeti.lintegral_radialEnvelope_eq_lintegral_eNorm`). Kernels for which this mass is finite
 are exactly those with an integrable radially decreasing majorant. For an additive Haar measure
-`μ` on a finite-dimensional real normed space, convolution of such a kernel with a function `f`
+`μ` on a proper normed additive group, convolution of such a kernel with a function `f`
 whose extended norm `‖f‖ₑ` is almost everywhere measurable is controlled by the maximal function
 of `f` (see
 `TauCeti.lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFunction`).

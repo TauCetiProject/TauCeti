@@ -36,15 +36,16 @@ point at most as far from `x`. Such a set is an open ball, a closed ball or the 
 `x`, and the integral of `‖f‖ₑ` over it is at most its measure times `M f x`
 (`TauCeti.setLIntegral_le_measure_mul_maximalFunction_of_dist_le`).
 
-For an additive Haar measure on a finite-dimensional real normed space the bound takes the
+For an additive Haar measure on a proper normed additive group the bound takes the
 convolution form. If `‖k y‖ₑ ≤ ρ ‖y‖` almost everywhere, then
-`∫⁻ y, ‖k y‖ₑ * ‖f (x - y)‖ₑ ∂μ ≤ (∫⁻ y, ρ ‖y‖ ∂μ) * M f x`. This also holds, with the same
-constant, for every dilation `k_ε y = ε⁻ⁿ k (ε⁻¹ • y)`, `ε > 0`, where `n` is the dimension:
-`k_ε` is dominated by the dilated profile, which has the same mass. Consequently, the convolution
-`(k_ε ⋆ f) x` exists wherever the kernel profile has finite mass and `M f x < ∞`, provided `k`
-and `f` are almost everywhere strongly measurable, and its norm is
-at most `(∫⁻ y, ρ ‖y‖ ∂μ) * M f x`, uniformly in `ε`. Since `M f ≤ M_u f` for the uncentred
-maximal function `TauCeti.uncenteredMaximalFunction`, all bounds also hold with `M_u f`.
+`∫⁻ y, ‖k y‖ₑ * ‖f (x - y)‖ₑ ∂μ ≤ (∫⁻ y, ρ ‖y‖ ∂μ) * M f x`. On a finite-dimensional real
+normed space this also holds, with the same constant, for every dilation
+`k_ε y = ε⁻ⁿ k (ε⁻¹ • y)`, `ε > 0`, where `n` is the dimension: `k_ε` is dominated by the
+dilated profile, which has the same mass. Consequently, the convolution `(k_ε ⋆ f) x` exists
+wherever the kernel profile has finite mass and `M f x < ∞`, provided `k` and `f` are almost
+everywhere strongly measurable, and its norm is at most `(∫⁻ y, ρ ‖y‖ ∂μ) * M f x`, uniformly
+in `ε`. Since `M f ≤ M_u f` for the uncentred maximal function
+`TauCeti.uncenteredMaximalFunction`, all bounds also hold with `M_u f`.
 
 These are the uniform bounds behind the convergence of approximate identities with radially
 decreasing integrable majorants, such as the Gauss–Weierstrass and Poisson kernels.
@@ -198,8 +199,8 @@ end PseudoMetricSpace
 
 section Haar
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] {ρ : ℝ → ℝ≥0∞}
+variable {E F : Type*} [NormedAddCommGroup E] [ProperSpace E] [MeasurableSpace E] [BorelSpace E]
+  {μ : Measure E} [μ.IsAddHaarMeasure] {ρ : ℝ → ℝ≥0∞}
 
 section ENorm
 
@@ -233,8 +234,9 @@ and `‖k y‖ₑ ≤ ρ ‖y‖` almost everywhere, then for every `ε > 0` the
 
 The bound is uniform in `ε`: the dilated profile `s ↦ ε⁻ⁿ ρ (ε⁻¹ s)` dominates `k_ε` and has the
 same mass as `ρ`. -/
-theorem lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction {G : Type*}
-    [NormedAddCommGroup G] [NormedSpace ℝ G] {k : E → G} (hρ : AntitoneOn ρ (Ici 0))
+theorem lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {k : E → G}
+    (hρ : AntitoneOn ρ (Ici 0))
     (hk : ∀ᵐ y ∂μ, ‖k y‖ₑ ≤ ρ ‖y‖) (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) (x : E) {ε : ℝ}
     (hε : 0 < ε) :
     ∫⁻ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ₑ * ‖f (x - y)‖ₑ ∂μ ≤
@@ -277,8 +279,8 @@ end ENorm
 
 section RCLike
 
-variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] {k : E → 𝕜}
-  {f : E → V}
+variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
+  [NormedSpace 𝕜 V] {k : E → 𝕜} {f : E → V}
 
 /-- **The dilated convolutions are bounded by the maximal function.** If `ρ` is nonincreasing on
 `[0, ∞)` and `‖k y‖ₑ ≤ ρ ‖y‖` almost everywhere, then for every `ε > 0` and every point `x`
