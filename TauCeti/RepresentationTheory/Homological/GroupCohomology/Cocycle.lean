@@ -316,6 +316,15 @@ theorem cocycles₁.coe_smul (r : k) (f : cocycles₁ A) : ((r • f : cocycles�
 theorem cocycles₁_map_mul (f : cocycles₁ A) (g h : G) : f (g * h) = A.ρ g (f h) + f g :=
   (mem_cocycles₁_iff (f : G → A)).1 f.property g h
 
+/-- The value of a one-cocycle at a power: `f (g ^ n) = (1 + g + ⋯ + g ^ (n - 1)) (f g)`. -/
+theorem cocycles₁_map_pow (f : cocycles₁ A) (g : G) (n : ℕ) :
+    f (g ^ n) = (∑ i ∈ Finset.range n, A.ρ g ^ i) (f g) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, cocycles₁_map_mul, ih, Finset.sum_range_succ, LinearMap.add_apply, map_pow,
+      add_comm]
+
 /-- Conjugating the argument of a one-cocycle by `k` and then acting by `k` adds
 `ρ m (f k) - f k` to the value at `m`: `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`. -/
 theorem cocycles₁_map_inv_mul_mul (f : cocycles₁ A) (k m : G) :
