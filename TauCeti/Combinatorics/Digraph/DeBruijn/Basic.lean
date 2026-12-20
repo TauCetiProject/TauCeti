@@ -64,6 +64,19 @@ theorem step_def (u : Fin n → α) (a : α) :
       (fun u a ↦ by simpa only [step] using (congrArg Fin.tail (step_succ u a)).symm), ih]
     simpa only [Fin.init_def] using (Fin.snoc_init_self v)
 
+/-- After reading the input `l`, the register holds the last `n` letters of its initial
+contents followed by `l`. -/
+theorem foldl_step_apply (u : Fin n → α) (l : List α) (j : Fin n) :
+    l.foldl step u j = (List.ofFn u ++ l)[l.length + j]'(by simp; omega) := by
+  have hL : l.foldl step u = (List.ofFn u ++ l).foldl step u := by
+    rw [List.foldl_append, foldl_step_ofFn]
+  have hd : (List.ofFn u ++ l).drop l.length =
+      List.ofFn fun i : Fin n ↦ (List.ofFn u ++ l)[l.length + i]'(by simp; omega) := by
+    apply List.ext_getElem <;> simp
+  conv_lhs =>
+    rw [hL, ← List.take_append_drop l.length (List.ofFn u ++ l), List.foldl_append, hd,
+      foldl_step_ofFn]
+
 section Finite
 
 variable [Fintype α] [DecidableEq α]

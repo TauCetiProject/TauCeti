@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # The split hermitian form, levels, floors, and the Bessel subgroups
@@ -30,10 +31,16 @@ products of the frame with its image under `γ`.
 
 * `TauCeti.SplitIndex`, `TauCeti.BesselIndex`, `TauCeti.BesselIndex.z`: the index types for the
   split form and the Bessel basis.
+* `TauCeti.hyperbolicGram`: the Gram matrix of hyperbolic planes indexed by any type and a middle
+  block `T`.
 * `TauCeti.splitGram`, `TauCeti.middleGram`: the split Gram matrix attached to a middle block `T`,
   and the standard middle Gram matrix `diag(1_κ, -N)`.
-* `TauCeti.splitLevel`, `TauCeti.besselFloor`, `TauCeti.besselFrame`: the level, floor, and frame
-  functions on `BesselIndex ϱ κ`.
+* `TauCeti.splitLevel`, `TauCeti.besselFloor`, `TauCeti.splitFloor`, `TauCeti.oppositeSplitIndex`,
+  `TauCeti.besselFrame`: the level, floor, floor-preserving involution, and frame functions on
+  `SplitIndex ϱ μ` and `BesselIndex ϱ κ`.
+* `TauCeti.extend_floor_apply_e`, `TauCeti.extend_floor_apply_eStar`: zero-extension of a vector
+  supported on floors strictly above `a` vanishes at `e_a` and `e*_a`.
+* `TauCeti.besselSubframe`: the indices of the subframe `e₀, …, e_{i-1}, z` in the frame.
 * `Matrix.frameGram`: the frame Gram matrix of a matrix `γ` for the split form of `T`.
 * `TauCeti.besselU`, `TauCeti.frameFixingSubgroup`, `TauCeti.besselU0`,
   `TauCeti.floorFixingSubgroup`: the unipotent Bessel group `U` of isometries that are block
@@ -42,11 +49,25 @@ products of the frame with its image under `γ`.
 
 ## Main results
 
-* `TauCeti.isHermitian_splitGram`: the split form of a hermitian `T` is hermitian.
+* `TauCeti.card_subtype_le_splitFloor`: the number of basis vectors of floor at least `l`.
+* `TauCeti.isHermitian_hyperbolicGram`: the Gram matrix of hyperbolic planes and a hermitian `T`,
+  in particular the split form, is hermitian.
+* `TauCeti.star_dotProduct_splitGram_mulVec`: the value `h(v, v)` of the split form for `ϱ = 1`.
 * `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
 * `TauCeti.isUnit_splitGram`, `TauCeti.isUnit_middleGram`: the split form of an invertible middle
   block is invertible, and `middleGram N` is invertible for a unit `N`.
+* `TauCeti.splitGram_middleGram_one_mul_self`: the split form with middle Gram matrix
+  `diag(1_κ, -1)` is an involution.
+* `TauCeti.splitGram_middleGram_one_mem_unitary`: the split form with middle Gram matrix
+  `diag(1_κ, -1)` is unitary.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
+* `Matrix.frameColumns_gram`, `Matrix.frameColumns_gram_self`: the frame Gram matrices as
+  pairings of selected columns of the identity and their translates.
+* `TauCeti.besselFrame_selfGram`: for the split form of `middleGram N`, the Gram matrix of the
+  standard frame has the single entry `-N`.
+* `TauCeti.mem_frameFixingSubgroup_iff_mul_frameColumns`,
+  `TauCeti.frameGram_mul_of_mem_frameFixingSubgroup`: the frame stabilizer fixes the frame
+  columns and preserves the frame Gram matrix under left and right multiplication.
 * `TauCeti.det_eq_one_of_mem_besselU`: elements of the unipotent Bessel group have determinant `1`.
 * `TauCeti.mem_besselU_iff_forall_le`: membership in the unipotent Bessel group, entry by entry.
 * `TauCeti.splitGram_mul_apply_inl`, `TauCeti.splitGram_mul_apply_eStar`: the Gram matrix of the
@@ -63,6 +84,11 @@ products of the frame with its image under `γ`.
   `TauCeti.le_splitLevel_of_forall_inl`: the other basis vectors have large level.
 * `TauCeti.exists_eq_eStar_of_lt_splitLevel`: the basis vectors of level above `ϱ` are the `e*_a`.
 * `TauCeti.splitLevel_eq_of_le_besselFloor`: the basis vectors of floor at least `ϱ` have level `ϱ`.
+* `TauCeti.splitLevel_le_of_mem_range_besselFrame`,
+  `TauCeti.le_splitLevel_of_notMem_range_besselFrame`: the frame vectors have level at most `ϱ`,
+  the other basis vectors level at least `ϱ`.
+* `TauCeti.mem_range_besselSubframe_iff`, `TauCeti.range_besselSubframe`: the frame indices in the
+  subframe `e₀, …, e_{i-1}, z` are those of the `e_b` with `b < i` and that of `z`.
 * `TauCeti.apply_inl_of_mem_frameFixingSubgroup`, `TauCeti.apply_z_of_mem_frameFixingSubgroup`,
   `TauCeti.apply_middle_middle_of_mem_besselU`: the entries of an element fixed by the frame and
   by the levels.
@@ -72,7 +98,10 @@ products of the frame with its image under `γ`.
   an isometry fixing `e*_a`, respectively `e_a`, has the row `e_a`, respectively `e*_a`, of `1`;
   `TauCeti.apply_inl_row_of_mem_floorFixingSubgroup`,
   `TauCeti.apply_eStar_of_mem_floorFixingSubgroup`: the rows at `e_a` and `e*_a` of an element of
-  `H_l` are those of `1` for `a < l`.
+  `H_l` are those of `1` for `a < l`; `TauCeti.apply_row_of_mem_floorFixingSubgroup`: for
+  `l ≤ ϱ`, so are all its rows of floor below `l`;
+  `TauCeti.apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le`: the `(i, j)` entry vanishes when
+  `splitFloor i < l ≤ splitFloor j`.
 * `TauCeti.mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`,
   `TauCeti.apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`: for `T = diag(1_κ, -N)`, the entry
   at `(z, e*_b)` of a frame-fixing isometry is killed by `N`, and is `0` when `N` is not a zero
@@ -109,48 +138,76 @@ abbrev BesselIndex (ϱ : ℕ) (κ : Type*) : Type _ := SplitIndex ϱ (κ ⊕ Uni
 /-- The index of the vector `z`. -/
 abbrev BesselIndex.z (ϱ : ℕ) (κ : Type*) : BesselIndex ϱ κ := Sum.inr (Sum.inl (Sum.inr ()))
 
-section SplitGram
+section HyperbolicGram
 
-variable {R : Type*} [Zero R] [One R] (ϱ : ℕ) {μ : Type*}
+variable {R : Type*} [Zero R] [One R] (κ : Type*) [DecidableEq κ] {μ : Type*} (T : Matrix μ μ R)
 
-/-- The Gram matrix of `ϱ` hyperbolic planes and a middle block with Gram matrix `T`: identity
-blocks pair the first and the last `ϱ` indices, `T` is the middle block, all else is zero. -/
-def splitGram (T : Matrix μ μ R) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R :=
+/-- The Gram matrix of hyperbolic planes indexed by `κ` and a middle block with Gram matrix `T`:
+identity blocks pair the first and the last `κ`, `T` is the middle block, all else is zero. -/
+def hyperbolicGram : Matrix (κ ⊕ μ ⊕ κ) (κ ⊕ μ ⊕ κ) R :=
   fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (fromBlocks T 0 0 0)
 
-/-- The split Gram matrix as nested block matrices, with the outer identity blocks
+/-- The matrix `hyperbolicGram κ T` as nested block matrices, with the outer identity blocks
 pairing the two isotropic summands. -/
-theorem splitGram_eq_fromBlocks (r : ℕ) (T : Matrix μ μ R) :
-    splitGram r T = fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (fromBlocks T 0 0 0) := (rfl)
+theorem hyperbolicGram_eq_fromBlocks :
+    hyperbolicGram κ T = fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (fromBlocks T 0 0 0) := (rfl)
 
-variable {ϱ} (T : Matrix μ μ R)
+variable {κ}
 
-@[simp] lemma splitGram_inl_inl (a b : Fin ϱ) :
-    splitGram ϱ T (.inl a) (.inl b) = 0 := (rfl)
-@[simp] lemma splitGram_inl_middle (a : Fin ϱ) (j : μ) :
-    splitGram ϱ T (.inl a) (.inr (.inl j)) = 0 := (rfl)
-@[simp] lemma splitGram_middle_inl (i : μ) (b : Fin ϱ) :
-    splitGram ϱ T (.inr (.inl i)) (.inl b) = 0 := (rfl)
-@[simp] lemma splitGram_middle_middle (i j : μ) :
-    splitGram ϱ T (.inr (.inl i)) (.inr (.inl j)) = T i j := (rfl)
-@[simp] lemma splitGram_inl_eStar (a b : Fin ϱ) :
-    splitGram ϱ T (.inl a) (.inr (.inr b)) = (1 : Matrix (Fin ϱ) (Fin ϱ) R) a b := (rfl)
-@[simp] lemma splitGram_eStar_inl (a b : Fin ϱ) :
-    splitGram ϱ T (.inr (.inr a)) (.inl b) = (1 : Matrix (Fin ϱ) (Fin ϱ) R) a b := (rfl)
-@[simp] lemma splitGram_middle_eStar (i : μ) (b : Fin ϱ) :
-    splitGram ϱ T (.inr (.inl i)) (.inr (.inr b)) = 0 := (rfl)
-@[simp] lemma splitGram_eStar_middle (a : Fin ϱ) (j : μ) :
-    splitGram ϱ T (.inr (.inr a)) (.inr (.inl j)) = 0 := (rfl)
-@[simp] lemma splitGram_eStar_eStar (a b : Fin ϱ) :
-    splitGram ϱ T (.inr (.inr a)) (.inr (.inr b)) = 0 := (rfl)
+@[simp] lemma hyperbolicGram_inl_inl (a b : κ) :
+    hyperbolicGram κ T (.inl a) (.inl b) = 0 := (rfl)
+@[simp] lemma hyperbolicGram_inl_middle (a : κ) (j : μ) :
+    hyperbolicGram κ T (.inl a) (.inr (.inl j)) = 0 := (rfl)
+@[simp] lemma hyperbolicGram_middle_inl (i : μ) (b : κ) :
+    hyperbolicGram κ T (.inr (.inl i)) (.inl b) = 0 := (rfl)
+@[simp] lemma hyperbolicGram_middle_middle (i j : μ) :
+    hyperbolicGram κ T (.inr (.inl i)) (.inr (.inl j)) = T i j := (rfl)
+@[simp] lemma hyperbolicGram_inl_eStar (a b : κ) :
+    hyperbolicGram κ T (.inl a) (.inr (.inr b)) = (1 : Matrix κ κ R) a b := (rfl)
+@[simp] lemma hyperbolicGram_eStar_inl (a b : κ) :
+    hyperbolicGram κ T (.inr (.inr a)) (.inl b) = (1 : Matrix κ κ R) a b := (rfl)
+@[simp] lemma hyperbolicGram_middle_eStar (i : μ) (b : κ) :
+    hyperbolicGram κ T (.inr (.inl i)) (.inr (.inr b)) = 0 := (rfl)
+@[simp] lemma hyperbolicGram_eStar_middle (a : κ) (j : μ) :
+    hyperbolicGram κ T (.inr (.inr a)) (.inr (.inl j)) = 0 := (rfl)
+@[simp] lemma hyperbolicGram_eStar_eStar (a b : κ) :
+    hyperbolicGram κ T (.inr (.inr a)) (.inr (.inr b)) = 0 := (rfl)
 
-end SplitGram
+end HyperbolicGram
 
-/-- The split form of a hermitian matrix is hermitian. -/
-theorem isHermitian_splitGram {R : Type*} [NonAssocSemiring R] [StarRing R] {ϱ : ℕ} {μ : Type*}
-    {T : Matrix μ μ R} (hT : T.IsHermitian) : (splitGram ϱ T).IsHermitian := by
+/-- The Gram matrix of hyperbolic planes and a hermitian matrix is hermitian. In particular, the
+split form `splitGram ϱ T` of a hermitian matrix `T` is hermitian. -/
+theorem isHermitian_hyperbolicGram {R : Type*} [NonAssocSemiring R] [StarRing R] {κ : Type*}
+    [DecidableEq κ] {μ : Type*} {T : Matrix μ μ R} (hT : T.IsHermitian) :
+    (hyperbolicGram κ T).IsHermitian := by
   ext (a | i | a) (b | j | b) <;>
-    simp [hT.apply, (isHermitian_one (n := Fin ϱ) (α := R)).apply]
+    simp [hT.apply, (isHermitian_one (n := κ) (α := R)).apply]
+
+/-- The Gram matrix of `ϱ` hyperbolic planes and a middle block with Gram matrix `T`: the matrix
+`hyperbolicGram` for pairs indexed by `Fin ϱ`. -/
+abbrev splitGram {R : Type*} [Zero R] [One R] (ϱ : ℕ) {μ : Type*} (T : Matrix μ μ R) :
+    Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R :=
+  hyperbolicGram (Fin ϱ) T
+
+/-- Mapping a split Gram matrix maps its middle block and leaves the hyperbolic pairs unchanged. -/
+@[simp]
+theorem map_splitGram {R A F : Type*} [Zero R] [One R] [Zero A] [One A] [FunLike F R A]
+    [ZeroHomClass F R A] [OneHomClass F R A] (f : F) (ϱ : ℕ) {μ : Type*}
+    (T : Matrix μ μ R) : (splitGram ϱ T).map f = splitGram ϱ (T.map f) := by
+  have h (a b : Fin ϱ) : f ((1 : Matrix (Fin ϱ) (Fin ϱ) R) a b) =
+      (1 : Matrix (Fin ϱ) (Fin ϱ) A) a b :=
+    congrFun₂ (Matrix.map_one f (map_zero f) (map_one f)) a b
+  ext (a | i | a) (b | j | b) <;> simp [Matrix.map_apply, h]
+
+/-- The value of the split form for `ϱ = 1`, that is of a hyperbolic plane `(e, e')` plus `T`:
+for `v = xe + w + te'`, `h(v, v) = star x * t + star t * x + w*Tw`. -/
+theorem star_dotProduct_splitGram_mulVec {R : Type*} [Semiring R] [StarRing R] {μ : Type*}
+    [Fintype μ] (T : Matrix μ μ R) (v : SplitIndex 1 μ → R) :
+    star v ⬝ᵥ splitGram 1 T *ᵥ v =
+      star (v (.inl 0)) * v (.inr (.inr 0)) + star (v (.inr (.inr 0))) * v (.inl 0) +
+        star (fun i ↦ v (.inr (.inl i))) ⬝ᵥ T *ᵥ fun i ↦ v (.inr (.inl i)) := by
+  simp [dotProduct, mulVec, Fintype.sum_sum_type, Finset.mul_sum]
+  abel
 
 /-- The product of two split Gram matrices is the identity on the hyperbolic summands and
 has middle block `A * B`. -/
@@ -203,6 +260,23 @@ theorem isUnit_middleGram {R : Type*} [Ring R] {κ : Type*} [Fintype κ] [Decida
     by ext (i | ⟨⟩) (j | ⟨⟩) <;> simp [Matrix.mul_apply, Matrix.one_apply],
     by ext (i | ⟨⟩) (j | ⟨⟩) <;> simp [Matrix.mul_apply, Matrix.one_apply]⟩, rfl⟩
 
+/-- The split form with middle Gram matrix `diag(1_κ, -1)` is an involution. -/
+theorem splitGram_middleGram_one_mul_self {R : Type*} [Ring R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
+    [DecidableEq κ] :
+    splitGram ϱ (middleGram (κ := κ) (1 : R)) * splitGram ϱ (middleGram (κ := κ) (1 : R)) = 1 := by
+  rw [splitGram_mul_splitGram]
+  ext (a | (k | u) | a) (b | (l | v) | b) <;>
+    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- The split form of `diag(1_κ, -1)` is unitary: it is hermitian and squares to `1`. -/
+theorem splitGram_middleGram_one_mem_unitary {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ}
+    {κ : Type*} [Fintype κ] [DecidableEq κ] :
+    splitGram ϱ (middleGram (κ := κ) (1 : R)) ∈
+      unitary (Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
+  rw [Unitary.mem_iff, star_eq_conjTranspose,
+    (isHermitian_hyperbolicGram (isHermitian_middleGram (κ := κ) (star_one R))).eq]
+  exact ⟨splitGram_middleGram_one_mul_self, splitGram_middleGram_one_mul_self⟩
+
 section LevelFloorFrame
 
 variable {ϱ : ℕ} {μ κ : Type*}
@@ -233,6 +307,87 @@ def besselFloor : BesselIndex ϱ κ → ℕ :=
 @[simp] lemma besselFloor_z (u : Unit) :
     besselFloor (ϱ := ϱ) (κ := κ) (.inr (.inl (.inr u))) = ϱ := (rfl)
 @[simp] lemma besselFloor_eStar (a : Fin ϱ) : besselFloor (κ := κ) (.inr (.inr a)) = a := (rfl)
+
+/-- The floor of a `SplitIndex ϱ μ` index: `a` for `e_a` and `e*_a`, and `ϱ` on the middle block. -/
+def splitFloor : SplitIndex ϱ μ → ℕ :=
+  Sum.elim (fun a ↦ a) (Sum.elim (fun _ ↦ ϱ) fun a ↦ a)
+
+@[simp] lemma splitFloor_inl (a : Fin ϱ) : splitFloor (μ := μ) (.inl a) = a := (rfl)
+@[simp] lemma splitFloor_middle (i : μ) : splitFloor (ϱ := ϱ) (.inr (.inl i)) = ϱ := (rfl)
+@[simp] lemma splitFloor_eStar (a : Fin ϱ) : splitFloor (μ := μ) (.inr (.inr a)) = a := (rfl)
+
+/-- On `BesselIndex ϱ κ`, `n ≤ splitFloor i` agrees with `n ≤ besselFloor i` for every `n ≤ ϱ`. -/
+theorem le_splitFloor_iff_le_besselFloor {n : ℕ} (hn : n ≤ ϱ) (i : BesselIndex ϱ κ) :
+    n ≤ splitFloor i ↔ n ≤ besselFloor i := by
+  rcases i with b | (k | ⟨⟩) | b
+  · simp
+  · simp only [splitFloor_middle, besselFloor_x]; omega
+  · simp
+  · simp
+
+/-- On `BesselIndex ϱ κ`, `splitFloor i < n` agrees with `besselFloor i < n` for every `n ≤ ϱ`. -/
+theorem splitFloor_lt_iff_besselFloor_lt {n : ℕ} (hn : n ≤ ϱ) (i : BesselIndex ϱ κ) :
+    splitFloor i < n ↔ besselFloor i < n := by
+  rw [← not_le, ← not_le, le_splitFloor_iff_le_besselFloor hn]
+
+/-- For `l ≤ ϱ` there are `#μ + 2 (ϱ - l)` basis vectors of floor at least `l`: the vectors of the
+middle block and the pairs `e_a`, `e*_a` with `l ≤ a`. -/
+theorem card_subtype_le_splitFloor [Fintype μ] {l : ℕ} (hl : l ≤ ϱ) :
+    Fintype.card {i : SplitIndex ϱ μ // l ≤ splitFloor i} = Fintype.card μ + 2 * (ϱ - l) := by
+  have h_pairs : ∑ a : Fin ϱ, (if l ≤ (a : ℕ) then 1 else 0) = ϱ - l := by
+    rw [Fin.sum_univ_eq_sum_range (fun a ↦ if l ≤ a then 1 else 0), ← Finset.card_filter,
+      show (Finset.range ϱ).filter (l ≤ ·) = Finset.Ico l ϱ by ext; simp [and_comm],
+      Nat.card_Ico]
+  rw [Fintype.card_subtype, Finset.card_filter]
+  simp only [Fintype.sum_sum_type, splitFloor_inl, splitFloor_middle, splitFloor_eStar, h_pairs, hl,
+    ↓reduceIte, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one]
+  omega
+
+/-- The floor-preserving involution on `SplitIndex ϱ μ` swapping each hyperbolic pair `e_b` and
+`e*_b` and fixing the middle block `μ`. -/
+def oppositeSplitIndex : SplitIndex ϱ μ → SplitIndex ϱ μ
+  | .inl b => .inr (.inr b)
+  | .inr (.inl j) => .inr (.inl j)
+  | .inr (.inr b) => .inl b
+
+@[simp] lemma oppositeSplitIndex_inl (b : Fin ϱ) :
+    oppositeSplitIndex (μ := μ) (.inl b) = .inr (.inr b) := (rfl)
+@[simp] lemma oppositeSplitIndex_middle (j : μ) :
+    oppositeSplitIndex (ϱ := ϱ) (.inr (.inl j)) = .inr (.inl j) := (rfl)
+@[simp] lemma oppositeSplitIndex_eStar (b : Fin ϱ) :
+    oppositeSplitIndex (μ := μ) (.inr (.inr b)) = .inl b := (rfl)
+
+/-- `TauCeti.oppositeSplitIndex` is an involution. -/
+theorem oppositeSplitIndex_involutive : Function.Involutive (oppositeSplitIndex (ϱ := ϱ) (μ := μ))
+  | .inl _ => rfl
+  | .inr (.inl _) => rfl
+  | .inr (.inr _) => rfl
+
+/-- Applying `TauCeti.oppositeSplitIndex` twice returns the original index. -/
+@[simp]
+theorem oppositeSplitIndex_oppositeSplitIndex (i : SplitIndex ϱ μ) :
+    oppositeSplitIndex (oppositeSplitIndex i) = i :=
+  oppositeSplitIndex_involutive i
+
+/-- `TauCeti.oppositeSplitIndex` preserves `TauCeti.splitFloor`. -/
+@[simp]
+theorem splitFloor_oppositeSplitIndex (i : SplitIndex ϱ μ) :
+    splitFloor (oppositeSplitIndex i) = splitFloor i := by
+  rcases i with _ | _ | _ <;> simp
+
+/-- Zero-extension of a vector supported on floors strictly above `a` vanishes at `e*_a`. -/
+theorem extend_floor_apply_eStar {R : Type*} [Zero R] (a : Fin ϱ)
+    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R) :
+    Function.extend Subtype.val v 0 (.inr (.inr a)) = 0 := by
+  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
+    Pi.zero_apply]
+
+/-- Zero-extension of a vector supported on floors strictly above `a` vanishes at `e_a`. -/
+theorem extend_floor_apply_e {R : Type*} [Zero R] (a : Fin ϱ)
+    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R) :
+    Function.extend Subtype.val v 0 (.inl a) = 0 := by
+  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
+    Pi.zero_apply]
 
 /-- The indices of the frame `(e₀, …, e_{ϱ-1}, z)`. -/
 def besselFrame : Fin (ϱ + 1) → BesselIndex ϱ κ := Fin.snoc Sum.inl (BesselIndex.z ϱ κ)
@@ -280,6 +435,22 @@ theorem splitLevel_eq_of_le_besselFloor {i : BesselIndex ϱ κ} (hi : ϱ ≤ bes
 @[simp]
 theorem splitLevel_besselFrame (b : Fin (ϱ + 1)) : splitLevel (besselFrame (κ := κ) b) = b := by
   induction b using Fin.lastCases <;> simp
+
+/-- The frame vectors `e_b`, `z` have level at most `ϱ`. -/
+theorem splitLevel_le_of_mem_range_besselFrame {j : BesselIndex ϱ κ}
+    (hj : j ∈ Set.range besselFrame) : splitLevel j ≤ ϱ := by
+  obtain ⟨b, rfl⟩ := hj
+  rw [splitLevel_besselFrame]
+  exact Nat.lt_succ_iff.1 b.isLt
+
+/-- The basis vectors off the frame, the `x_i` and the `e*_a`, have level at least `ϱ`. -/
+theorem le_splitLevel_of_notMem_range_besselFrame {j : BesselIndex ϱ κ}
+    (hj : j ∉ Set.range besselFrame) : ϱ ≤ splitLevel j := by
+  rcases j with b | (i | ⟨⟩) | b
+  · exact absurd ⟨b.castSucc, besselFrame_castSucc b⟩ hj
+  · exact (splitLevel_middle _).ge
+  · exact absurd ⟨Fin.last ϱ, besselFrame_last⟩ hj
+  · exact (lt_splitLevel_eStar b).le
 
 /-- The frame vector `f_b` has floor `b`. -/
 @[simp]
@@ -333,6 +504,47 @@ theorem exists_besselFrame_eq_of_besselFloor_lt {j : BesselIndex ϱ κ} {l : ℕ
 
 end Index
 
+/-! ### Subframes of the frame -/
+
+section Subframe
+
+variable {ϱ i : ℕ}
+
+/-- The indices of the subframe `e₀, …, e_{i-1}, z` among those of the frame
+`e₀, …, e_{ϱ-1}, z`. -/
+def besselSubframe (hi : i ≤ ϱ) : Fin (i + 1) → Fin (ϱ + 1) :=
+  Fin.snoc (fun l ↦ (Fin.castLE hi l).castSucc) (Fin.last ϱ)
+
+/-- The subframe index of `l.castSucc` is the index of `e_l` in the frame. -/
+@[simp] lemma besselSubframe_castSucc (hi : i ≤ ϱ) (l : Fin i) :
+    besselSubframe hi l.castSucc = (Fin.castLE hi l).castSucc := by
+  simp [besselSubframe]
+
+/-- The last subframe index is the index of `z` in the frame. -/
+@[simp] lemma besselSubframe_last (hi : i ≤ ϱ) : besselSubframe hi (Fin.last i) = Fin.last ϱ := by
+  simp [besselSubframe]
+
+/-- The indices of the subframe `e₀, …, e_{i-1}, z` are those of the vectors `e_b` with `b < i`
+and that of `z`. -/
+lemma mem_range_besselSubframe_iff (hi : i ≤ ϱ) {b : Fin (ϱ + 1)} :
+    b ∈ Set.range (besselSubframe hi) ↔ (b : ℕ) < i ∨ b = Fin.last ϱ := by
+  constructor
+  · rintro ⟨l, rfl⟩
+    induction l using Fin.lastCases with
+    | last => simp
+    | cast l => simp
+  · rintro (h | rfl)
+    · exact ⟨(⟨b, h⟩ : Fin i).castSucc, (besselSubframe_castSucc hi _).trans (by ext; simp)⟩
+    · exact ⟨Fin.last i, besselSubframe_last hi⟩
+
+/-- The indices of the subframe `e₀, …, e_{i-1}, z`, as a set: those of the vectors `e_b` with
+`b < i` and that of `z`. -/
+@[simp] lemma range_besselSubframe (hi : i ≤ ϱ) :
+    Set.range (besselSubframe hi) = {b : Fin (ϱ + 1) | (b : ℕ) < i ∨ b = Fin.last ϱ} :=
+  Set.ext fun _ ↦ mem_range_besselSubframe_iff hi
+
+end Subframe
+
 /-! ### Rows of the split form -/
 
 section SplitGramRows
@@ -351,26 +563,30 @@ theorem splitGram_apply_eStar [DecidableEq μ] (a : Fin ϱ) (k : SplitIndex ϱ �
       (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (.inl a) k := by
   rcases k with b | j | b <;> simp [Matrix.one_apply]
 
-variable [Fintype μ]
+end SplitGramRows
+
+section SplitGramMulRows
+
+variable {R : Type*} [NonAssocSemiring R] {ϱ : ℕ} {μ : Type*} [Fintype μ] (T : Matrix μ μ R)
 
 /-- The row `e_a` of `J M` is the row `e*_a` of `M`, for the Gram matrix `J` of the split form. -/
-theorem splitGram_mul_apply_inl (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (a : Fin ϱ)
-    (k : SplitIndex ϱ μ) : (splitGram ϱ T * M) (.inl a) k = M (.inr (.inr a)) k := by
+theorem splitGram_mul_apply_inl {ν : Type*} (M : Matrix (SplitIndex ϱ μ) ν R) (a : Fin ϱ)
+    (k : ν) : (splitGram ϱ T * M) (.inl a) k = M (.inr (.inr a)) k := by
   simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
 /-- The row `e*_a` of `J M` is the row `e_a` of `M`, for the Gram matrix `J` of the split form. -/
-theorem splitGram_mul_apply_eStar (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (a : Fin ϱ)
-    (k : SplitIndex ϱ μ) : (splitGram ϱ T * M) (.inr (.inr a)) k = M (.inl a) k := by
+theorem splitGram_mul_apply_eStar {ν : Type*} (M : Matrix (SplitIndex ϱ μ) ν R) (a : Fin ϱ)
+    (k : ν) : (splitGram ϱ T * M) (.inr (.inr a)) k = M (.inl a) k := by
   simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
 /-- A row of the middle block of `J M` is the corresponding combination, by `T`, of the rows of the
 middle block of `M`, for the Gram matrix `J` of the split form. -/
-theorem splitGram_mul_apply_middle (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (i : μ)
-    (k : SplitIndex ϱ μ) :
+theorem splitGram_mul_apply_middle {ν : Type*} (M : Matrix (SplitIndex ϱ μ) ν R) (i : μ)
+    (k : ν) :
     (splitGram ϱ T * M) (.inr (.inl i)) k = ∑ j, T i j * M (.inr (.inl j)) k := by
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
-end SplitGramRows
+end SplitGramMulRows
 
 /-! ### Entries of vectors under the split form -/
 
@@ -466,7 +682,7 @@ open TauCeti
 
 section FrameGram
 
-variable {R : Type*} [Semiring R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
+variable {R : Type*} [NonAssocSemiring R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
   (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R)
   (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
 
@@ -485,11 +701,162 @@ def frameGram : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) R :=
   induction a using Fin.lastCases <;> induction b using Fin.lastCases <;>
     simp [fun i : Fin ϱ ↦ (Fin.castSucc_lt_last i).ne']
 
+/-- The row of `frameGram T γ` indexed by `e_j` reads off the `e*_j` coordinate of each image
+column. -/
+@[simp high] lemma frameGram_apply_castSucc (j : Fin ϱ) (a : Fin (ϱ + 1)) :
+    frameGram T γ j.castSucc a = γ (.inr (.inr j)) (besselFrame a) := by
+  rw [frameGram_apply, besselFrame_castSucc, splitGram_mul_apply_inl]
+
+/-- The row of `frameGram T γ` indexed by `z` pairs the middle coordinates of the image column
+with the `z` row of `T`. -/
+@[simp high] lemma frameGram_apply_last (a : Fin (ϱ + 1)) :
+    frameGram T γ (Fin.last ϱ) a = ∑ i, T (.inr ()) i * γ (.inr (.inl i)) (besselFrame a) := by
+  rw [frameGram_apply, besselFrame_last, BesselIndex.z, splitGram_mul_apply_middle]
+
+/-- Agreement outside the first isotropic block of a frame column implies agreement of the
+corresponding column of `frameGram`, for any middle form `T`. -/
+theorem frameGram_col_congr {δ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
+    (a : Fin (ϱ + 1)) (h : ∀ i, γ (.inr i) (besselFrame a) = δ (.inr i) (besselFrame a))
+    (b : Fin (ϱ + 1)) : frameGram T γ b a = frameGram T δ b a := by
+  induction b using Fin.lastCases with
+  | last => simp only [frameGram_apply_last, h]
+  | cast j => simp only [frameGram_apply_castSucc, h]
+
 end FrameGram
+
+section FrameColumns
+
+variable {R : Type*} [Semiring R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
+  (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R)
+  (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+
+local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  (Equiv.refl _) (besselFrame (ϱ := ϱ) (κ := κ))
+
+variable [DecidableEq κ] [StarRing R]
+
+/-- The frame Gram matrix is the pairing of the selected identity columns with their images
+under `γ`. -/
+theorem frameColumns_gram : Eᴴ * splitGram ϱ T * (γ * E) = frameGram T γ := by
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc (splitGram ϱ T),
+    Matrix.mul_submatrix_one (Equiv.refl _), conjTranspose_submatrix, conjTranspose_one,
+    Matrix.one_submatrix_mul _ (Equiv.refl _)]
+  ext i j
+  simp
+
+/-- The Gram matrix of the standard frame has only the last entry `T z z`. -/
+theorem frameColumns_gram_self :
+    Eᴴ * splitGram ϱ T * E = single (Fin.last ϱ) (Fin.last ϱ) (T (.inr ()) (.inr ())) := by
+  simpa only [Matrix.one_mul, frameGram_one] using frameColumns_gram (ϱ := ϱ) T 1
+
+end FrameColumns
+
+/-- On columns orthogonal to the standard Bessel frame `(e₀, …, e_{ϱ-1}, z)`, the split
+form reduces to the ordinary Gram form of their positive middle coordinates, even when
+`N` is zero or is not self-adjoint.
+
+Adapted from `New.RealPlace.gram_definiteCols_mul_eq` in
+`grh/src/New/Spanning/RemainingTerms/OneRealPlace.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`). -/
+theorem conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal
+    {R : Type*} [Ring R] [StarAddMonoid R] {ϱ : ℕ} {k m : Type*} [Fintype k] [DecidableEq k]
+    {N : R} (D : Matrix (BesselIndex ϱ k) m R)
+    (hD : (splitGram ϱ (middleGram N) * D).submatrix besselFrame id = 0) :
+    let X := D.submatrix (fun i : k ↦ Sum.inr (Sum.inl (Sum.inl i))) id
+    Dᴴ * splitGram ϱ (middleGram N) * D = Xᴴ * X := by
+  intro X
+  let A := D.toRows₁
+  let Z := D.toRows₂.toRows₁.toRows₂
+  let Y := D.toRows₂.toRows₂
+  let M : Matrix Unit Unit R := of fun _ _ ↦ -N
+  have hX : X = D.toRows₂.toRows₁.toRows₁ := by
+    ext i j
+    simp only [X, submatrix_apply, id_eq, toRows₁_apply, toRows₂_apply]
+  have hrows : D = fromRows A (fromRows (fromRows X Z) Y) := by
+    rw [hX]
+    simp only [A, Z, Y, fromRows_toRows]
+  have hJD : splitGram ϱ (middleGram N) * D = fromRows Y (fromRows (fromRows X (M * Z)) A) := by
+    rw [hrows, splitGram, hyperbolicGram_eq_fromBlocks, middleGram]
+    simp [fromBlocks_mul_fromRows, fromCols_mul_fromRows, M]
+  have hY : Y = 0 := by
+    ext a j
+    simpa [hJD] using congrFun (congrFun hD a.castSucc) j
+  have hZ : M * Z = 0 := by
+    ext ⟨⟩ j
+    simpa [hJD, BesselIndex.z] using congrFun (congrFun hD (Fin.last ϱ)) j
+  rw [Matrix.mul_assoc, hJD, hrows, hY, hZ]
+  simp [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows]
 
 end Matrix
 
 namespace TauCeti
+
+section FrameSelfGram
+
+variable {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  (Equiv.refl _) (besselFrame (ϱ := ϱ) (κ := κ))
+
+/-- The self-Gram `Eᴴ J E` of the standard frame `E` for the split form `J` of `middleGram N`:
+its last diagonal entry is `-N` and all others are zero. -/
+theorem besselFrame_selfGram {N : R} :
+    Eᴴ * splitGram ϱ (middleGram N) * E = single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
+  simpa only [middleGram_inr_inr] using frameColumns_gram_self (ϱ := ϱ) (middleGram (κ := κ) N)
+
+end FrameSelfGram
+
+section InclusionMatrix
+
+variable {K : Type*} {ϱ : ℕ} {κ : Type*} [DecidableEq κ]
+
+/-- The standard inclusion of `X₀ = K^κ`: its column at `i` is the basis vector `x_i`. -/
+def besselInclusionMatrix [Zero K] [One K] : Matrix (BesselIndex ϱ κ) κ K :=
+  (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix (Equiv.refl _)
+    fun i ↦ Sum.inr (Sum.inl (Sum.inl i))
+
+/-- The column of the inclusion matrix at `i` is the coordinate vector at `x_i`. -/
+@[simp] theorem besselInclusionMatrix_apply [Zero K] [One K] (a : BesselIndex ϱ κ) (i : κ) :
+    besselInclusionMatrix (K := K) a i = if a = Sum.inr (Sum.inl (Sum.inl i)) then 1 else 0 := by
+  simp [besselInclusionMatrix, Matrix.one_apply]
+
+/-- The inclusion places a vector of `K^κ` in the `x` coordinates and zeros elsewhere: it is the
+zero extension along `i ↦ x_i` (`Matrix.mulVec_extend_zero`). -/
+@[simp] theorem besselInclusionMatrix_mulVec [NonAssocSemiring K] [Fintype κ] (a : κ → K) :
+    besselInclusionMatrix *ᵥ a =
+      (Sum.elim 0 (Sum.elim (Sum.elim a 0) 0) : BesselIndex ϱ κ → K) := by
+  have hc : Function.Injective fun i : κ ↦ (Sum.inr (Sum.inl (Sum.inl i)) : BesselIndex ϱ κ) :=
+    fun _ _ h ↦ by simpa using h
+  rw [besselInclusionMatrix, Equiv.coe_refl, ← mulVec_extend_zero hc, one_mulVec]
+  ext (i | (i | ⟨⟩) | i) <;> simp [hc.extend_apply, Function.extend_apply']
+
+end InclusionMatrix
+
+/-- The self-pairing of a vector orthogonal to the standard Bessel frame is the ordinary
+star dot product of its positive middle coordinates. No nonvanishing or self-adjointness
+assumption on `N` is needed. -/
+theorem star_dotProduct_splitGram_mulVec_of_besselFrame_orthogonal
+    {R κ : Type*} [Ring R] [StarAddMonoid R] [Fintype κ] [DecidableEq κ] {ϱ : ℕ} {N : R}
+    (v : BesselIndex ϱ κ → R)
+    (hv : ∀ b, (splitGram ϱ (middleGram N) *ᵥ v) (besselFrame b) = 0) :
+    let w : κ → R := fun k ↦ v (.inr (.inl (.inl k)))
+    star v ⬝ᵥ (splitGram ϱ (middleGram N) *ᵥ v) = star w ⬝ᵥ w := by
+  intro w
+  let J := splitGram ϱ (middleGram (κ := κ) N)
+  let D := replicateCol Unit v
+  have hD : (J * D).submatrix besselFrame id = 0 := by
+    ext b _
+    simpa only [D, ← replicateCol_mulVec, submatrix_apply, replicateCol_apply, Matrix.zero_apply]
+      using hv b
+  have hX : D.submatrix (fun k : κ ↦ .inr (.inl (.inl k))) id = replicateCol Unit w := by
+    ext k _
+    simp only [D, w, submatrix_apply, replicateCol_apply]
+  have hGram := conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal D hD
+  rw [hX, Matrix.mul_assoc] at hGram
+  simp only [D] at hGram
+  rw [← replicateCol_mulVec] at hGram
+  simpa only [conjTranspose_replicateCol, replicateRow_mul_replicateCol_apply] using
+    congr_fun₂ hGram () ()
 
 /-! ### The Bessel subgroups -/
 
@@ -530,6 +897,44 @@ def frameFixingSubgroup : Subgroup (unitaryGroupOf (splitGram ϱ T)) :=
     Set.notMem_empty, false_implies, implies_true, and_true]
   exact ⟨fun h i j hj ↦ h j hj i, fun h j hj i ↦ h i j hj⟩
 
+section FrameColumns
+
+variable {ϱ T}
+
+local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  (Equiv.refl _) (besselFrame (ϱ := ϱ) (κ := κ))
+local notation "mat" => fun g : unitaryGroupOf (splitGram ϱ T) ↦
+  (g.val : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+
+/-- An isometry fixes the frame pointwise exactly when it fixes the matrix of frame columns. -/
+theorem mem_frameFixingSubgroup_iff_mul_frameColumns {g : unitaryGroupOf (splitGram ϱ T)} :
+    g ∈ frameFixingSubgroup ϱ T ↔ mat g * E = E := by
+  rw [Matrix.mul_submatrix_one (Equiv.refl (BesselIndex ϱ κ)) besselFrame (mat g),
+    mem_frameFixingSubgroup, ← Matrix.ext_iff]
+  simp only [Matrix.submatrix_apply, Equiv.refl_symm, Equiv.coe_refl, Function.id_comp, id_eq]
+  refine ⟨fun h i j ↦ h i (besselFrame j) ⟨j, rfl⟩, ?_⟩
+  rintro h i _ ⟨j, rfl⟩
+  exact h i j
+
+/-- Multiplication on either side by an isometry fixing the frame preserves the frame Gram
+matrix. -/
+theorem frameGram_mul_of_mem_frameFixingSubgroup {a b : unitaryGroupOf (splitGram ϱ T)}
+    (ha : a ∈ frameFixingSubgroup ϱ T) (hb : b ∈ frameFixingSubgroup ϱ T)
+    (g : unitaryGroupOf (splitGram ϱ T)) : frameGram T (mat (a * g * b)) = frameGram T (mat g) := by
+  have hae := mem_frameFixingSubgroup_iff_mul_frameColumns.1 ha
+  have hbe := mem_frameFixingSubgroup_iff_mul_frameColumns.1 hb
+  rw [← frameColumns_gram, ← frameColumns_gram]
+  have hleft : Eᴴ * splitGram ϱ T * mat a = Eᴴ * splitGram ϱ T := by
+    calc
+      Eᴴ * splitGram ϱ T * mat a = (mat a * E)ᴴ * splitGram ϱ T * mat a := by rw [hae]
+      _ = Eᴴ * splitGram ϱ T := by
+        simp only [conjTranspose_mul, ← star_eq_conjTranspose (mat a), Matrix.mul_assoc Eᴴ,
+          mem_unitaryGroupOf_iff.1 a.property]
+  simpa only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, hbe] using
+    congrArg (fun A ↦ A * (mat g * E)) hleft
+
+end FrameColumns
+
 /-- The elements of the unipotent Bessel group `U` that fix each vector of the frame. -/
 def besselU0 : Subgroup (unitaryGroupOf (splitGram ϱ T)) :=
   besselU ϱ T ⊓ frameFixingSubgroup ϱ T
@@ -550,6 +955,52 @@ def floorFixingSubgroup (l : ℕ) : Subgroup (unitaryGroupOf (splitGram ϱ T)) :
   simp only [floorFixingSubgroup, Subgroup.mem_subgroupOf, mem_columnRowFixingSubgroup_iff,
     Set.mem_ofPred_eq, Set.notMem_empty, false_implies, implies_true, and_true]
   exact ⟨fun h i j hj ↦ h j hj i, fun h j hj i ↦ h i j hj⟩
+
+variable {ϱ T} in
+/-- The vector `σ⁻¹ f_b` for a vector `f_b` of the frame `(e_0, …, e_{ϱ-1}, z)`. -/
+def frameOrbitPoint (b : Fin (ϱ + 1)) (σ : unitaryGroupOf (splitGram ϱ T)) :
+    BesselIndex ϱ κ → R :=
+  ((σ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val *ᵥ
+    Pi.single (besselFrame b) 1
+
+variable {ϱ T} in
+/-- `frameOrbitPoint b σ` is `σ⁻¹ f_b`. -/
+theorem frameOrbitPoint_def (b : Fin (ϱ + 1)) (σ : unitaryGroupOf (splitGram ϱ T)) :
+    frameOrbitPoint b σ =
+      ((σ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val *ᵥ
+        Pi.single (besselFrame b) 1 := (rfl)
+
+variable {ϱ T} in
+@[simp]
+theorem frameOrbitPoint_one (b : Fin (ϱ + 1)) :
+    frameOrbitPoint b (1 : unitaryGroupOf (splitGram ϱ T)) = Pi.single (besselFrame b) 1 := by
+  rw [frameOrbitPoint_def, inv_one, Subgroup.coe_one, Units.val_one, one_mulVec]
+
+variable {ϱ T} in
+/-- `(σ τ)⁻¹ f_b = τ⁻¹ (σ⁻¹ f_b)`. -/
+@[simp]
+theorem frameOrbitPoint_mul (b : Fin (ϱ + 1)) (σ τ : unitaryGroupOf (splitGram ϱ T)) :
+    frameOrbitPoint b (σ * τ) =
+      ((τ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val *ᵥ
+        frameOrbitPoint b σ := by
+  rw [frameOrbitPoint_def, frameOrbitPoint_def, _root_.mul_inv_rev, Subgroup.coe_mul,
+    Units.val_mul, ← mulVec_mulVec]
+
+variable {ϱ T} in
+/-- An element `s` of `H_l` fixes the frame vector `f_b` of floor below `l`: `s⁻¹ f_b = f_b`. -/
+theorem frameOrbitPoint_of_mem_floorFixingSubgroup {l : ℕ} {b : Fin (ϱ + 1)}
+    (hb : besselFloor (besselFrame (κ := κ) b) < l) {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorFixingSubgroup ϱ T l) : frameOrbitPoint b s = Pi.single (besselFrame b) 1 :=
+  mulVec_single_one_eq_single_one_iff.2 fun i ↦
+    (mem_floorFixingSubgroup ϱ T).1 (inv_mem hs) i _ hb
+
+variable {ϱ T} in
+/-- For `s ∈ H_l` and a frame vector `f_b` of floor below `l`, `(s σ)⁻¹ f_b = σ⁻¹ f_b`. -/
+theorem frameOrbitPoint_mul_of_mem_floorFixingSubgroup {l : ℕ} {b : Fin (ϱ + 1)}
+    (hb : besselFloor (besselFrame (κ := κ) b) < l) {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorFixingSubgroup ϱ T l) (σ : unitaryGroupOf (splitGram ϱ T)) :
+    frameOrbitPoint b (s * σ) = frameOrbitPoint b σ := by
+  rw [frameOrbitPoint_mul, frameOrbitPoint_of_mem_floorFixingSubgroup hb hs, frameOrbitPoint_def]
 
 theorem besselU0_le_besselU : besselU0 ϱ T ≤ besselU ϱ T := inf_le_left
 
@@ -640,6 +1091,33 @@ theorem apply_inl_row_of_mem_floorFixingSubgroup {l : ℕ} {s : unitaryGroupOf (
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inl a) k :=
   apply_inl_row_of_forall_apply_eStar
     (fun m ↦ (mem_floorFixingSubgroup ϱ T).1 hs m _ (by simpa using ha)) k
+
+/-- For `l ≤ ϱ`, the rows of floor below `l` of an element of `H_l` are those of `1`. -/
+theorem apply_row_of_mem_floorFixingSubgroup {l : ℕ} (hl : l ≤ ϱ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l)
+    {k : BesselIndex ϱ κ} (hk : besselFloor k < l) (j : BesselIndex ϱ κ) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k j =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k j := by
+  rcases k with c | (r | ⟨⟩) | c
+  · exact apply_inl_row_of_mem_floorFixingSubgroup hs (by simpa using hk) j
+  · simp only [besselFloor_x] at hk; omega
+  · simp only [besselFloor_z] at hk; omega
+  · exact apply_eStar_of_mem_floorFixingSubgroup hs (by simpa using hk) j
+
+/-- For an element of `H_l`, the `(i, j)` entry vanishes whenever `¬ l ≤ splitFloor i` and
+`l ≤ splitFloor j`. -/
+theorem apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le {l : ℕ}
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l)
+    {i j : BesselIndex ϱ κ} (hi : ¬ l ≤ splitFloor i) (hj : l ≤ splitFloor j) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j = 0 := by
+  have hl : l ≤ ϱ := hj.trans <| by
+    rcases j with a | _ | a
+    · exact a.isLt.le
+    · exact le_rfl
+    · exact a.isLt.le
+  have hbf : besselFloor i < l := (splitFloor_lt_iff_besselFloor_lt hl i).1 (not_le.1 hi)
+  have hne : i ≠ j := fun h ↦ hi (h ▸ hj)
+  rw [apply_row_of_mem_floorFixingSubgroup hl hs hbf j, Matrix.one_apply_ne hne]
 
 end Entries
 

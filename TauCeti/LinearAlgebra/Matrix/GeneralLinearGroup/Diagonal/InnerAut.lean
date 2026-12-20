@@ -38,15 +38,16 @@ variable {ι K : Type*} [Fintype ι] [DecidableEq ι]
 last diagonal entry equal to one. -/
 theorem innerAut_diagGL_normalize (r : ℕ) {A : Type*} [CommSemiring A]
     (d : Fin (r + 1) → Aˣ) :
-    innerAut (diagGL d) =
+    innerAut (GeneralLinearGroup.diagonal d) =
       innerAut
-        (diagGL (Fin.lastCases 1 (fun i ↦ d i.castSucc / d (Fin.last r)))) := by
+        (GeneralLinearGroup.diagonal (Fin.lastCases 1 (fun i ↦
+            d i.castSucc / d (Fin.last r)))) := by
   have hd : (d / fun _ ↦ d (Fin.last r)) =
       Fin.lastCases 1 (fun i ↦ d i.castSucc / d (Fin.last r)) := by
     funext i
     refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
   simpa only [map_div, diagGL_const, innerAut_scalar, div_one]
-    using congrArg (fun d ↦ innerAut (diagGL d)) hd
+    using congrArg (fun d ↦ innerAut (GeneralLinearGroup.diagonal d)) hd
 
 variable [Field K] [Infinite K]
 
@@ -54,7 +55,7 @@ variable [Field K] [Infinite K]
 is diagonal. Equivalently, the inverse image of the centralizer of the projective diagonal
 torus is the ordinary diagonal torus. -/
 theorem isDiag_of_commute_innerAut_diagGL (g : GL ι K)
-    (hg : ∀ d : ι → Kˣ, Commute (innerAut g) (innerAut (diagGL d))) :
+    (hg : ∀ d : ι → Kˣ, Commute (innerAut g) (innerAut (GeneralLinearGroup.diagonal d))) :
     (g : Matrix ι ι K).IsDiag := by
   classical
   obtain ⟨t, ht⟩ := (Set.toFinite ({0, 1, -1} : Set K)).exists_notMem
@@ -67,7 +68,7 @@ theorem isDiag_of_commute_innerAut_diagGL (g : GL ι K)
   intro i j hij
   by_contra hentry
   let d : ι → Kˣ := Function.update 1 j (Units.mk0 t ht0)
-  let D := diagGL d
+  let D := GeneralLinearGroup.diagonal d
   have hcent : g * D * (D * g)⁻¹ ∈ Subgroup.center (GL ι K) := by
     apply (innerAut_eq_one_iff _).mp
     simp only [map_mul, map_inv, mul_inv_eq_one]
@@ -82,7 +83,7 @@ theorem isDiag_of_commute_innerAut_diagGL (g : GL ι K)
     exact h.symm
   have hentries (a b : ι) : g a b * (d b : K) = c * ((d a : K) * g a b) := by
     have h := congrArg (fun M : Matrix ι ι K ↦ M a b) heq
-    simpa only [D, diagGL_coe, Matrix.mul_diagonal, Matrix.diagonal_mul,
+    simpa only [D, GeneralLinearGroup.coe_diagonal_apply, Matrix.mul_diagonal, Matrix.diagonal_mul,
       Matrix.scalar_apply, Matrix.diagonal_mul] using h
   have hct : c = t := by
     have h := hentries i j

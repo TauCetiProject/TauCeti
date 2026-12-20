@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Monoid
+public import TauCeti.Topology.Homeomorph.Prod
 
 /-!
 # Shear automorphisms and homeomorphisms of a product
@@ -15,8 +16,8 @@ Let `X` be a topological space and `G` a group with continuous inversion acting 
 space `Y`. A continuous map `c : X → G` shears the product `X × Y`: the map
 `(x, y) ↦ (x, c x • y)` is a self-homeomorphism of `X × Y` (`TauCeti.prodSMulHomeomorph`, with
 additive counterpart `TauCeti.prodVAddHomeomorph`), with inverse `(x, y) ↦ (x, (c x)⁻¹ • y)`.
-It requires no algebraic structure on `X`. Its underlying equivalence is Mathlib's
-`Equiv.prodShear` of the permutations `MulAction.toPerm (c x)`. For `G` acting on itself by left
+It requires no algebraic structure on `X`. It is the shear homeomorphism `Homeomorph.prodShear`
+of the permutations `MulAction.toPerm (c x)`. For `G` acting on itself by left
 multiplication it is the left-translation shear `(x, g) ↦ (x, c x * g)`; for a structure group
 acting on the fiber of a trivial bundle it is the change of trivialization given by the transition
 map `c`.
@@ -60,18 +61,18 @@ variable {X G Y : Type*} [TopologicalSpace X] [Group G] [TopologicalSpace G] [Co
 
 /-- The **shear homeomorphism** `(x, y) ↦ (x, c x • y)` of `X × Y` attached to a continuous map
 `c : X → G` into a group with continuous inversion acting continuously on `Y`, with inverse
-`(x, y) ↦ (x, (c x)⁻¹ • y)`. Its underlying equivalence is
-`Equiv.prodShear (Equiv.refl X) (fun x ↦ MulAction.toPerm (c x))`. For `G` acting on itself it is
-the left-translation shear `(x, g) ↦ (x, c x * g)`. -/
+`(x, y) ↦ (x, (c x)⁻¹ • y)`. It is the shear homeomorphism
+`Homeomorph.prodShear (Homeomorph.refl X) (fun x ↦ MulAction.toPerm (c x))`. For `G` acting on
+itself it is the left-translation shear `(x, g) ↦ (x, c x * g)`. -/
 @[to_additive prodVAddHomeomorph /-- The **shear homeomorphism** `(x, y) ↦ (x, c x +ᵥ y)` of
 `X × Y` attached to a continuous map `c : X → G` into an additive group with continuous negation
-acting continuously on `Y`, with inverse `(x, y) ↦ (x, -c x +ᵥ y)`. Its underlying equivalence is
-`Equiv.prodShear (Equiv.refl X) (fun x ↦ AddAction.toPerm (c x))`. For `G` acting on itself it is
-the left-translation shear `(x, g) ↦ (x, c x + g)`. -/]
-def prodSMulHomeomorph (c : X → G) (hc : Continuous c) : X × Y ≃ₜ X × Y where
-  toEquiv := Equiv.prodShear (Equiv.refl X) fun x ↦ MulAction.toPerm (c x)
-  continuous_toFun := continuous_fst.prodMk <| (hc.comp continuous_fst).smul continuous_snd
-  continuous_invFun := continuous_fst.prodMk <| (hc.comp continuous_fst).inv.smul continuous_snd
+acting continuously on `Y`, with inverse `(x, y) ↦ (x, -c x +ᵥ y)`. It is the shear homeomorphism
+`Homeomorph.prodShear (Homeomorph.refl X) (fun x ↦ AddAction.toPerm (c x))`. For `G` acting on
+itself it is the left-translation shear `(x, g) ↦ (x, c x + g)`. -/]
+def prodSMulHomeomorph (c : X → G) (hc : Continuous c) : X × Y ≃ₜ X × Y :=
+  Homeomorph.prodShear (Homeomorph.refl X) (fun x ↦ MulAction.toPerm (c x))
+    ((hc.comp continuous_fst).smul continuous_snd)
+    ((hc.comp continuous_fst).inv.smul continuous_snd)
 
 /-- The shear by `c` sends `(x, y)` to `(x, c x • y)`. -/
 @[to_additive (attr := simp) prodVAddHomeomorph_apply /-- The shear by `c` sends `(x, y)` to

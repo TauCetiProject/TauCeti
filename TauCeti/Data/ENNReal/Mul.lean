@@ -16,10 +16,13 @@ import Mathlib.Basic.ENNReal.Inv
 A bound `L ≤ a * b` in `ℝ≥0∞` holds trivially when one factor is infinite and none vanishes.
 So when `L` vanishes whenever a factor does, it suffices to prove the bound for finite factors.
 This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g‖` with extended norms.
-The file also records how real linear combinations convert to `ℝ≥0∞` via `ENNReal.ofReal`.
+The file also records how real linear combinations convert to `ℝ≥0∞` via `ENNReal.ofReal`, and
+how a strict inequality between two ratios is separated by a rational number.
 
 ## Main declarations
 
+* `ENNReal.exists_rat_mul_lt_of_mul_lt_mul`: a strict inequality `a * d < c * b` with finite `a`
+  and `d` is witnessed by a rational `q` with `a < q * b` and `q * d < c`.
 * `ENNReal.lt_two_mul_of_le`: `a < 2 p` whenever `a ≤ p` with `p` finite and nonzero.
 * `ENNReal.fact_one_le_coe_two_mul`: the instance `Fact (1 ≤ 2 p)` from `Fact (1 ≤ p)`, for
   exponents `p ∈ ℝ≥0`, so that `L^{2p}` and `W^{1,2p}` are normed spaces.
@@ -28,8 +31,12 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
   and `b`.
 * `ENNReal.mul_mul_pow_le_mul_div_pow_mul`: a coefficient bound absorbs division by a finite
   positive factor in a natural power.
+* `ENNReal.one_le_of_le_mul_left`: a factor `a` with `b ≤ a * b` for a finite nonzero `b` is at
+  least `1`.
 * `ENNReal.eq_zero_of_forall_le_mul`: a quantity bounded by a fixed finite multiple of every
   positive `ε` vanishes.
+* `ENNReal.coe_inv_mul_mul_coe_mul`: cancels a nonzero `ℝ≥0` scale across an extended-real
+  factor, including when that factor is infinite.
 * `ENNReal.mul_le_mul_sq_add_inv_mul_sq`: Young's inequality `x y ≤ k x² + k⁻¹ y²` for every
   `k`.
 * `ENNReal.add_le_coe_mul`, `ENNReal.coe_mul_le_coe_mul`, `ENNReal.le_coe_mul_of_le_mul_mul`,
@@ -46,8 +53,12 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
   extended reals, read in `ℝ≥0∞` with coefficients `ENNReal.ofReal c`.
 * `ENNReal.mul_ofReal_mul_add_ofReal_mul_le_ofReal`: conversely, a real upper bound for a finite
   multiple of such a linear combination, read in `ℝ≥0∞`.
+* `ENNReal.add_le_add_one_mul`: if `k ≠ 0`, `A` is at most the share `1 / (k + 1)` of a finite
+  `A + B`, and `B ≤ k P`, then `A + B ≤ (k + 1) P`.
 * `ENNReal.ofReal_mul_add_mul`: `ENNReal.ofReal` distributes over `c * (x + y * z)` for
   nonnegative `x`, `y` and `z`.
+* `ENNReal.ofReal_le_coe_mul_ofReal_iff`: a real bound `a ≤ C b` with `C : ℝ≥0` and `0 ≤ b`,
+  read in `ℝ≥0∞`.
 * `ENNReal.mul_sum_choose_mul_mul_ne_top`: a Leibniz-type bound
   `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` with finite factors is finite.
 
@@ -62,6 +73,28 @@ public section
 open scoped ENNReal NNReal
 
 namespace ENNReal
+
+/-- A strict inequality `a * d < c * b` in `ℝ≥0∞`, with `a` and `d` finite, is witnessed by a
+rational `q` separating the ratios `a / b` and `c / d`, in the cross-multiplied form
+`a < q * b` and `q * d < c`. -/
+theorem exists_rat_mul_lt_of_mul_lt_mul {a b c d : ℝ≥0∞} (ha : a ≠ ∞) (hd : d ≠ ∞)
+    (h : a * d < c * b) : ∃ q : ℚ, a < ENNReal.ofReal q * b ∧ ENNReal.ofReal q * d < c := by
+  have hb0 : b ≠ 0 := by rintro rfl; simp at h
+  have hc0 : c ≠ 0 := by rintro rfl; simp at h
+  have hlt : a / b < c / d := by
+    rcases eq_or_ne b ∞ with rfl | hb
+    · simpa using ENNReal.div_pos hc0 hd
+    rw [ENNReal.div_lt_iff (Or.inl hb0) (Or.inl hb)]
+    rcases eq_or_ne d 0 with rfl | hd0
+    · simpa [ENNReal.div_zero hc0, ENNReal.top_mul hb0] using ha.lt_top
+    · rwa [← ENNReal.mul_div_right_comm, ENNReal.lt_div_iff_mul_lt (Or.inl hd0) (Or.inl hd)]
+  obtain ⟨q, -, hq₁, hq₂⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hlt
+  rw [ENNReal.ofNNReal_toNNReal] at hq₁ hq₂
+  refine ⟨q, ?_, ENNReal.mul_lt_of_lt_div hq₂⟩
+  rcases eq_or_ne b ∞ with rfl | hb
+  · rw [ENNReal.mul_top (pos_of_gt hq₁).ne']
+    exact ha.lt_top
+  · exact (ENNReal.div_lt_iff (Or.inl hb0) (Or.inl hb)).1 hq₁
 
 /-- A finite nonzero `p` is less than `2 p`, and so is everything up to `p`. -/
 theorem lt_two_mul_of_le {a p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞) (h : a ≤ p) : a < 2 * p :=
@@ -118,6 +151,11 @@ theorem mul_mul_pow_le_mul_div_pow_mul (V : ℝ≥0∞) {c a r : ℝ≥0∞} {C 
     _ = (c * (C : ℝ≥0∞) ^ n) * ((r / (C : ℝ≥0∞)) ^ n * V) := by ac_rfl
     _ ≤ _ := mul_le_mul_left hca _
 
+/-- A factor `a` with `b ≤ a * b` for some finite nonzero `b` is at least `1`. -/
+theorem one_le_of_le_mul_left {a b : ℝ≥0∞} (hb₀ : b ≠ 0) (hb : b ≠ ∞) (h : b ≤ a * b) :
+    1 ≤ a :=
+  (ENNReal.mul_le_mul_iff_left hb₀ hb).1 (by rwa [one_mul])
+
 /-- If `x ≤ C * ε` for every nonzero `ε` and a finite constant `C`, then `x = 0`. -/
 theorem eq_zero_of_forall_le_mul {x C : ℝ≥0∞} (hC : C ≠ ∞) (h : ∀ ε ≠ 0, x ≤ C * ε) :
     x = 0 := by
@@ -148,6 +186,11 @@ theorem mul_le_mul_sq_add_inv_mul_sq (k x y : ℝ≥0∞) : x * y ≤ k * x ^ 2 
     calc x * y ≤ x * (k * x) := mul_le_mul_right hy x
       _ = k * x ^ 2 := by ring
       _ ≤ _ := le_self_add
+
+/-- Cancel a nonzero `ℝ≥0` scale across an arbitrary extended-real factor. -/
+theorem coe_inv_mul_mul_coe_mul {b : ℝ≥0} (hb : b ≠ 0) (D : ℝ≥0) (X : ℝ≥0∞) :
+    (b⁻¹ : ℝ≥0) * X * (D * b : ℝ≥0) = D * X := by
+  rw [mul_right_comm, ← ENNReal.coe_mul, mul_comm D b, inv_mul_cancel_left₀ hb]
 
 /-- Adding two linear bounds `x ≤ c A` and `y ≤ d A`, with coefficients in `ℝ≥0`. -/
 theorem add_le_coe_mul {x y A : ℝ≥0∞} {c d : ℝ≥0} (hx : x ≤ c * A) (hy : y ≤ d * A) :
@@ -283,11 +326,31 @@ theorem ofReal_mul_add_mul {c x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0
       (add_nonneg hx (mul_nonneg hy hz))
     rw [ENNReal.ofReal_of_nonpos hle, ENNReal.ofReal_of_nonpos (le_of_not_ge hc), zero_mul]
 
+/-- A real bound `a ≤ C * b` with a coefficient `C : ℝ≥0` and nonnegative `b`, read in `ℝ≥0∞`. -/
+theorem ofReal_le_coe_mul_ofReal_iff {a b : ℝ} {C : ℝ≥0} (hb : 0 ≤ b) :
+    ENNReal.ofReal a ≤ C * ENNReal.ofReal b ↔ a ≤ C * b := by
+  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg,
+    ENNReal.ofReal_le_ofReal_iff (mul_nonneg C.coe_nonneg hb)]
+
 /-- A Leibniz-type bound `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` is finite when `c` and every `s_i`
 and `t_i` are. -/
 theorem mul_sum_choose_mul_mul_ne_top {c : ℝ≥0∞} {s t : ℕ → ℝ≥0∞} (hc : c ≠ ∞)
     (hs : ∀ i, s i ≠ ∞) (ht : ∀ i, t i ≠ ∞) (k : ℕ) :
     c * ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ≥0∞) * s i * t (k - i) ≠ ∞ :=
   mul_ne_top hc (sum_ne_top.2 fun i _ ↦ mul_ne_top (mul_ne_top (natCast_ne_top _) (hs i)) (ht _))
+
+/-- If `(k + 1) A ≤ A + B` with `A + B` finite, and `B ≤ k P` with `k` nonzero, then
+`A + B ≤ (k + 1) P`: for finite `k` the first bound says `k A ≤ B`, so that `A ≤ P`. -/
+theorem add_le_add_one_mul {k A B P : ℝ≥0∞} (hk : k ≠ 0) (hAB : A + B ≠ ∞)
+    (hA : (k + 1) * A ≤ A + B) (hB : B ≤ k * P) : A + B ≤ (k + 1) * P := by
+  obtain ⟨hA', hB'⟩ := ENNReal.add_ne_top.1 hAB
+  have hkA : k * A ≤ B := by
+    rw [add_one_mul, add_comm] at hA
+    exact ENNReal.le_of_add_le_add_left hA' hA
+  have hAP : A ≤ P :=
+    ((ENNReal.le_div_iff_mul_le (Or.inl hk) (Or.inr hB')).2
+      (by rw [mul_comm]; exact hkA)).trans (ENNReal.div_le_of_le_mul' hB)
+  rw [add_one_mul, add_comm]
+  exact add_le_add hB hAP
 
 end ENNReal

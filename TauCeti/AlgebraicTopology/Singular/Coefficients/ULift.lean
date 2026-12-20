@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import TauCeti.Algebra.Category.ModuleCat.ULift
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
+public import TauCeti.AlgebraicTopology.Singular.Reduced
 
 /-!
 # Singular homology with universe-lifted ring coefficients
@@ -45,6 +46,8 @@ the same, naturally in the space (`TauCeti.uliftIntHomologyIso`).
 * `TopCat.isZero_singularHomology_ulift_iff`: vanishing equivalence between the two models.
 * `TauCeti.uliftIntHomologyIso`: singular homology with coefficients in `ULift ℤ` is singular
   homology with coefficients in `ℤ`.
+* `TauCeti.uliftIntHomologyIso_hom_singularHomology₀Section`: reading coefficients `ULift ℤ` as
+  `ℤ` sends the weighted class of a point to the weighted class of the point.
 
 ## References
 
@@ -258,6 +261,20 @@ theorem homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom {X Y : TopCat.{0}}
         ((uliftIntHomologyIso X k).hom.hom x) = 0 := by
   rw [← (uliftIntHomologyIso Y k).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply,
     ← ModuleCat.comp_apply, homologyMap_comp_uliftIntHomologyIso_hom, ModuleCat.comp_apply]
+
+/-- **Changing coefficients from `ULift ℤ` to `ℤ` keeps the class of a point.** The identification
+`H₀(X; ULift ℤ) ≅ H₀(X; ℤ)` sends the class of `z` weighted by `r` to the class of `z` weighted by
+the integer `r.down`. -/
+@[simp]
+theorem uliftIntHomologyIso_hom_singularHomology₀Section (X : TopCat.{0}) (z : X)
+    (r : ULift.{0} ℤ) :
+    (uliftIntHomologyIso X 0).hom
+        (singularHomology₀Section (ModuleCat.of ℤ (ULift.{0} ℤ)) z r) =
+      singularHomology₀Section (ModuleCat.of ℤ ℤ) z r.down := by
+  rw [uliftIntHomologyIso_hom]
+  refine (congr(($(singularHomology₀Section_coefficient_naturality uliftIntIso.hom z)).hom
+    r)).trans ?_
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, uliftIntIso_hom_apply]
 
 end TauCeti
 

@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Group.Measure
@@ -40,7 +41,10 @@ invariance.
 
 For a left-invariant `s`-finite measure `ν` on a group and integrable `A`, `B`, the substitution
 `v = u t` in `∫∫ A(u) B(v) dν(u) dν(v)` gives `(∫ A dν) (∫ B dν) = ∫_t ∫_u A(u) B(u t) dν(u) dν(t)`;
-this is the first step of Tate's proof of the local functional equation.
+this is the first step of Tate's proof of the local functional equation. The same shear gives
+Fubini for a convolution of integrable weights tested against an essentially bounded function.
+The autocorrelation `t ↦ ∫ g, x g * conj (x (t * g))` of a function against a left-invariant
+measure is hermitian.
 
 For a translation-invariant measure, the row and column integrals of a convolution kernel
 `k (ξ - ζ)` with integrable `k ≥ 0` all equal `∫ k`; these are the bounds that Schur's test asks
@@ -77,6 +81,10 @@ need to be measurable.
   translates of an integrable function under a measure-preserving action.
 * `TauCeti.integral_mul_integral_eq_integral_integral_mul`: the product of two integrals against
   a left-invariant measure as an iterated correlation integral.
+* `TauCeti.integral_integral_mul_comp_inv_mul_swap`: Fubini for a convolution of integrable
+  weights tested against an essentially bounded function.
+* `TauCeti.integral_mul_conj_inv_mul`: the autocorrelation `t ↦ ∫ g, x g * conj (x (t * g))` is
+  hermitian for a left-invariant measure.
 * `TauCeti.lintegral_ofReal_sub_left_eq_ofReal_integral`,
   `TauCeti.lintegral_ofReal_sub_right_eq_ofReal_integral`: the row and column integrals of a
   convolution kernel.
@@ -84,9 +92,19 @@ need to be measurable.
   integrability of an invariant integrand over a translated set.
 * `TauCeti.setLIntegral_Ioc_comp_sub_le`: translating by `s ∈ [c, d]` bounds
   `∫⁻ t in Ioc a b, g (t - s) ∂μ` by `∫⁻ u in Icc (a - d) (b - c), g u ∂μ`.
+* `TauCeti.integral_eq_zero_of_sum_comp_mul_right_eq_zero`: if right translations by the `m i`
+  preserve the measure and the right translates of `F` by them add up to zero, `∫ F = 0`.
 * `TauCeti.integral_eq_zero_of_mul_left_eq_smul`, `TauCeti.integral_eq_zero_of_add_left_eq_smul`:
   a function whose left translate by some `g` is `c • f` with `c ≠ 1` has integral `0` against a
   left-invariant measure.
+
+## Attribution
+
+`TauCeti.integral_eq_zero_of_sum_comp_mul_right_eq_zero` is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit
+72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/Lib/Adelic/TraceFormula/CoprimeFactors.lean`, a step of
+`New.integral_indicator_iwasawaSet_eq_zero`.
 -/
 
 public section
@@ -105,6 +123,16 @@ theorem integral_inv_measure {G E : Type*} [MeasurableSpace G] [InvolutiveInv G]
     ∫ x, f x ∂μ.inv = ∫ x, f x⁻¹ ∂μ := by
   rw [Measure.inv_def]
   exact integral_map_equiv (MeasurableEquiv.inv G) f
+
+/-- The integral of a compactly supported continuous function varies continuously
+under right translation of its argument. -/
+theorem continuous_integral_apply_mul {G E : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure G} [IsFiniteMeasureOnCompacts μ]
+    {f : G → E} (hf : Continuous f) (hs : HasCompactSupport f) :
+    Continuous (fun a : G ↦ ∫ x, f (x * a) ∂μ) := by
+  have h := continuous_integral_apply_inv_mul (μ := μ.inv) hf hs
+  simpa only [integral_inv_measure, inv_inv] using h
 
 /-- For a measure invariant under right addition, integrating the translate `y ↦ f (y + a)` over
 `ball x₀ R` is integrating `f` over the translated ball `ball (x₀ + a) R`. No integrability
@@ -264,6 +292,33 @@ theorem integral_mul_integral_eq_integral_integral_mul {G : Type*} [Group G] [Me
   rw [← integral_prod_mul, ← hmp.integral_comp he]
   exact integral_prod_symm _ ((hmp.integrable_comp_emb he).2 hint)
 
+open scoped ComplexConjugate in
+/-- **The autocorrelation is hermitian.** For a left-invariant measure on a group, the
+autocorrelation `K t = ∫ g, x g * conj (x (t * g))` of any function `x` satisfies
+`K t⁻¹ = conj (K t)`: substitute `g ↦ t * g`. No integrability is needed. -/
+theorem integral_mul_conj_inv_mul {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
+    {μ : Measure G} [μ.IsMulLeftInvariant] {L : Type*} [RCLike L] (x : G → L) (t : G) :
+    ∫ g, x g * conj (x (t⁻¹ * g)) ∂μ = conj (∫ g, x g * conj (x (t * g)) ∂μ) := by
+  rw [← integral_conj, ← integral_mul_left_eq_self (fun g => x g * conj (x (t⁻¹ * g))) t]
+  simp [mul_comm]
+
+/-- Fubini for the convolution of two integrable weights, tested against an a.e. strongly
+measurable, essentially bounded function. Only the inner measure must be left invariant. -/
+theorem integral_integral_mul_comp_inv_mul_swap {G 𝕜 : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] [MeasurableInv G] [RCLike 𝕜]
+    {μ ν : Measure G} [SFinite μ] [SFinite ν] [ν.IsMulLeftInvariant]
+    {f k F : G → 𝕜} (hf : Integrable f μ) (hk : Integrable k ν) (hF : AEStronglyMeasurable F ν)
+    {C : ℝ} (hbound : ∀ᵐ z ∂ν, ‖F z‖ ≤ C) :
+    (∫ x, ∫ z, (f x * k (x⁻¹ * z)) * F z ∂ν ∂μ) =
+      ∫ z, (∫ x, f x * k (x⁻¹ * z) ∂μ) * F z ∂ν := by
+  have hmp := measurePreserving_prod_inv_mul (μ := μ) (ν := ν)
+  have hint : Integrable (fun p : G × G ↦ (f p.1 * k (p.1⁻¹ * p.2)) * F p.2) (μ.prod ν) :=
+    (hmp.integrable_comp_of_integrable (hf.mul_prod hk)).mul_bdd
+      (hF.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd)
+      (Measure.quasiMeasurePreserving_snd.ae hbound)
+  rw [integral_integral_swap hint]
+  simp_rw [integral_mul_const]
+
 end Correlation
 
 section ConvolutionKernel
@@ -386,5 +441,29 @@ theorem integral_eq_zero_of_mul_left_eq_smul {f : G → E} {g : G} {c : 𝕜} (h
   exact (smul_eq_zero.mp h').resolve_left (sub_ne_zero.mpr hc.symm)
 
 end TranslationScaling
+
+section RightTranslates
+
+variable {G E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G] [NormedAddCommGroup E]
+  [NormedSpace ℝ E] {μ : Measure G}
+
+/-- If right translation by each `m i` preserves `μ`, and the right translates `g ↦ F (g * m i)`
+of a function `F` add up to zero, then the integral of `F` is zero. -/
+theorem integral_eq_zero_of_sum_comp_mul_right_eq_zero {ι : Type*} [Fintype ι] [Nonempty ι]
+    {m : ι → G} (hpres : ∀ i, MeasurePreserving (· * m i) μ μ) {F : G → E}
+    (hsum : ∀ g, ∑ i, F (g * m i) = 0) : ∫ g, F g ∂μ = 0 := by
+  by_cases hF : Integrable F μ
+  swap
+  · exact integral_undef hF
+  have h : (Fintype.card ι : ℝ) • ∫ g, F g ∂μ = 0 :=
+    calc _ = ∑ i, ∫ g, F (g * m i) ∂μ := by
+          simp [(hpres _).integral_comp (measurableEmbedding_mulRight _) F, Finset.card_univ,
+            Nat.cast_smul_eq_nsmul]
+      _ = ∫ g, ∑ i, F (g * m i) ∂μ :=
+          (integral_finsetSum _ fun i _ ↦ (hpres i).integrable_comp_of_integrable hF).symm
+      _ = 0 := by simp [hsum]
+  exact (smul_eq_zero.mp h).resolve_left (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+
+end RightTranslates
 
 end TauCeti

@@ -25,6 +25,8 @@ the `n`-th cyclotomic field it is the subgroup attached to the maximal real subf
 ## Main statements
 
 * `DirichletCharacter.mem_evenSubgroup_iff`: membership in `evenSubgroup` is evenness.
+* `DirichletCharacter.even_inv_iff`, `DirichletCharacter.odd_inv_iff`: inverting a character
+  preserves its parity.
 * `DirichletCharacter.exists_odd`: above level two there is an odd character, when the values
   have enough roots of unity.
 * `DirichletCharacter.even_of_le_two`: at the levels `1` and `2` every character is even.
@@ -84,6 +86,15 @@ theorem mem_evenSubgroup_iff (χ : DirichletCharacter R n) :
 @[simp]
 theorem even_inv_iff (χ : DirichletCharacter R n) : χ⁻¹.Even ↔ χ.Even :=
   (TauCeti.DirichletCharacter.evenSubgroup R n).inv_mem_iff
+
+/-- An inverse character is odd exactly when the character is: the inverse of `-1` is `-1`. -/
+@[simp]
+theorem odd_inv_iff (χ : DirichletCharacter R n) : χ⁻¹.Odd ↔ χ.Odd := by
+  suffices h : ∀ ψ : DirichletCharacter R n, ψ.Odd → ψ⁻¹.Odd from
+    ⟨fun hχ ↦ inv_inv χ ▸ h _ hχ, h χ⟩
+  intro ψ hψ
+  rw [DirichletCharacter.Odd, MulChar.inv_apply_eq_inv, hψ, ← Units.val_one, ← Units.val_neg,
+    Ring.inverse_unit, inv_neg, inv_one]
 
 /-- Above level two there is an odd Dirichlet character: since `-1 ≠ 1` modulo `n`, some
 character separates them, and its value at `-1` is then `-1`. -/

@@ -29,6 +29,8 @@ over each complex embedding of `F`. This is the fibre count behind sums over the
 * `NumberField.ComplexEmbedding.natCard_extension`: there are `finrank F E` of them.
 * `NumberField.ComplexEmbedding.natCard_comp_algebraMap_eq`: the same count, phrased with the
   complex embeddings of `E` whose restriction to `F` is `σ`.
+* `NumberField.ComplexEmbedding.finite_setOf_comp_algebraMap_eq`: in particular, the set of these
+  embeddings is finite.
 * `NumberField.ComplexEmbedding.card_filter_comp_algebraMap_eq`: the same count for an extension
   `E` that is a number field, phrased with the finite set of all complex embeddings of `E`.
 * `NumberField.ComplexEmbedding.sum_comp_algebraMap`: summing a function of the restriction to `F`
@@ -89,6 +91,15 @@ theorem natCard_comp_algebraMap_eq [FiniteDimensional F E] :
     Nat.card {τ : E →+* ℂ // τ.comp (algebraMap F E) = σ} = finrank F E :=
   (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ liesOver_iff)).symm.trans
     (natCard_extension E σ)
+
+/-- A finite extension `E/F` has only finitely many complex embeddings whose restriction to `F`
+is a given complex embedding `σ`, although it may have infinitely many complex embeddings. -/
+theorem finite_setOf_comp_algebraMap_eq [FiniteDimensional F E] :
+    {τ : E →+* ℂ | τ.comp (algebraMap F E) = σ}.Finite := by
+  have : CharZero F := σ.charZero
+  refine Set.finite_coe_iff.1 (Nat.finite_of_card_ne_zero ?_)
+  rw [Set.coe_ofPred, natCard_comp_algebraMap_eq]
+  exact finrank_pos.ne'
 
 variable {E} [NumberField E]
 

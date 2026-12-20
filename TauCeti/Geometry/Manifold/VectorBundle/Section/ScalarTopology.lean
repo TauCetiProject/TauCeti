@@ -77,7 +77,8 @@ theorem frameJet_smul_ofNormedAlgebra (c : 𝕜') (s : Cₛ^n⟮I; F, V⟯) :
   rw [frameJet_apply, Pi.smul_apply, Pi.smul_apply, Pi.smul_apply, frameJet_apply]
   apply ContinuousMap.ext
   intro z
-  erw [ContinuousMap.smul_apply]
+  erw [show ∀ f : C((extChartAt I x).target, E [×(m : ℕ)]→L[𝕜] F), (c • f) z = c • f z from
+    fun _ ↦ rfl]
   erw [ContMDiffMap.chartIteratedFDeriv_self_target_apply,
     ContMDiffMap.chartIteratedFDeriv_self_target_apply]
   have hf : ((e i).frameCoordinates (hU i) (c • s) : U i → F) ∘

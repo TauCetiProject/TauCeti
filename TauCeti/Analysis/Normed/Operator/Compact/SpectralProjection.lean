@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz
+public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Continuity
 public import TauCeti.Analysis.Normed.Operator.Compact.Decomposition
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
+import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Eigenspace
+import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.Analysis.Normed.Operator.RangePow
 
 /-!
@@ -22,13 +25,29 @@ integral `(2πi)⁻¹ ∫_Γ (z - T)⁻¹ dz` over a small circle `Γ` around `�
 projection of the stable Riesz splitting of `T - μ`
 (`IsCompactOperator.exists_projection_ker_range_pow_sub_smul`). Its range is the stable kernel
 and its kernel is the stable range of the powers of `T - μ`
-(`IsCompactOperator.exists_forall_range_rieszIdempotent_eq_ker_pow`). The proof checks that the
+(`IsCompactOperator.exists_forall_range_rieszIdempotent_eq_ker_pow`), so its range is the
+algebraic eigenspace `maxGenEigenspace T μ`
+(`IsCompactOperator.range_rieszIdempotent_eq_maxGenEigenspace`). The proof checks that the
 coordinate projection `P` satisfies the characterization `TauCeti.rieszIdempotent_eq_iff`:
 `T - μ` is nilpotent on the range of `P` and invertible on its kernel.
+
+Combined with the continuity of Riesz idempotents, this conserves the rank of the spectral
+projection: if a circle around `μ` isolates `μ` in the spectrum, the spectral subspace of every
+operator near `T` for the disc has dimension `finrank (maxGenEigenspace T μ)`. Since this
+dimension is finite (`IsCompactOperator.finiteDimensional_maxGenEigenspace`), the spectral
+subspace of a nearby operator `S` is the sum of its algebraic eigenspaces for its finitely many
+spectral values in the disc (`ContinuousLinearMap.range_rieszIdempotent_eq_iSup_maxGenEigenspace`).
+This conserves algebraic multiplicity
+(`IsCompactOperator.eventually_sum_finrank_maxGenEigenspace_eq`): the algebraic multiplicities of
+the spectral values of `S` in the disc add up to that of `μ`. This is the multiplicity statement
+of the Babuška–Osborn spectral approximation theory for norm-convergent approximations of a
+compact operator.
 
 ## References
 
 * J. B. Conway, *A Course in Functional Analysis*, second edition, VII.4 and VII.7.
+* D. Boffi, *Finite element approximation of eigenvalue problems*, Acta Numerica 19 (2010),
+  1–120, Theorem 9.1.
 -/
 
 public section
@@ -78,5 +97,54 @@ theorem exists_forall_range_rieszIdempotent_eq_ker_pow (hT : IsCompactOperator T
     simpa [← ContinuousLinearMap.toLinearMap_pow] using hx
   rw [hc, neg_mul, spectralRadius_eq_zero_iff_gelfandRadius_eq_zero, gelfandRadius_neg]
   exact IsNilpotent.gelfandRadius_eq_zero ⟨p + 1, hnil⟩
+
+/-- **The range of the Riesz idempotent of a nonzero point of the spectrum of a compact operator**
+is the algebraic eigenspace, the generalized eigenspace `maxGenEigenspace T μ`. -/
+theorem range_rieszIdempotent_eq_maxGenEigenspace (hT : IsCompactOperator T) {μ : ℂ}
+    (hμ : μ ≠ 0) {K : Clopens (spectrum ℂ T)} (hK : ∀ x : spectrum ℂ T, x ∈ K ↔ (x : ℂ) = μ) :
+    (rieszIdempotent T K).range = Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ := by
+  obtain ⟨p, hp⟩ := hT.exists_forall_range_rieszIdempotent_eq_ker_pow hμ hK
+  obtain ⟨q, hq⟩ := hT.exists_forall_maxGenEigenspace_eq_ker_pow hμ
+  exact (hp _ (le_max_left p q)).1.trans (hq _ (le_max_right p q)).symm
+
+open Metric Set in
+/-- **Conservation of the rank of the spectral projection.** Let `μ ≠ 0` be the only point of the
+spectrum of a compact operator `T` in the closed disc `closedBall μ r`. For every operator `S` near
+`T` in norm, the range of the Riesz idempotent of the part of the spectrum of `S` in the open disc
+`ball μ r` has the dimension of the algebraic eigenspace `maxGenEigenspace T μ`. -/
+theorem eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq_finrank_maxGenEigenspace
+    (hT : IsCompactOperator T) {μ : ℂ} (hμ : μ ≠ 0) {r : ℝ} (hr : 0 < r)
+    (hiso : spectrum ℂ T ∩ closedBall μ r = {μ}) :
+    ∀ᶠ S in 𝓝 T, Module.finrank ℂ (rieszIdempotent S (spectrumBallClopens S μ r)).range =
+      Module.finrank ℂ (Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ) := by
+  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ
+    fun _ ↦ mem_spectrumBallClopens_iff_eq_of_inter_closedBall_eq_singleton hr hiso]
+  exact TauCeti.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq
+    (disjoint_sphere_spectrum_of_inter_closedBall_eq_singleton hr hiso)
+
+open Metric Set in
+/-- **Conservation of algebraic multiplicity.** Let `μ ≠ 0` be the only point of the spectrum of a
+compact operator `T` in the closed disc `closedBall μ r`. Every operator `S` near `T` in norm has
+only finitely many spectral values in the open disc `ball μ r`, and the dimensions of their
+algebraic eigenspaces `maxGenEigenspace S ν` add up to that of `maxGenEigenspace T μ`. The
+operators `S` need not be compact. -/
+theorem eventually_sum_finrank_maxGenEigenspace_eq (hT : IsCompactOperator T) {μ : ℂ}
+    (hμ : μ ≠ 0) {r : ℝ} (hr : 0 < r) (hiso : spectrum ℂ T ∩ closedBall μ r = {μ}) :
+    ∀ᶠ S : E →L[ℂ] E in 𝓝 T, (spectrum ℂ S ∩ ball μ r).Finite ∧
+      ∑ᶠ ν ∈ spectrum ℂ S ∩ ball μ r,
+          Module.finrank ℂ (Module.End.maxGenEigenspace (S : E →ₗ[ℂ] E) ν) =
+        Module.finrank ℂ (Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ) := by
+  have h := disjoint_sphere_spectrum_of_inter_closedBall_eq_singleton hr hiso
+  have := hT.finiteDimensional_maxGenEigenspace hμ
+  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ
+    fun _ ↦ mem_spectrumBallClopens_iff_eq_of_inter_closedBall_eq_singleton hr hiso] at this
+  filter_upwards [spectrum.eventually_disjoint_of_isClosed isClosed_sphere h,
+    TauCeti.eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrumBallClopens h,
+    hT.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq_finrank_maxGenEigenspace hμ
+      hr hiso] with S hS ⟨e⟩ hrank
+  have := e.toLinearEquiv.finiteDimensional
+  rw [← image_coe_spectrumBallClopens hS,
+    ← ContinuousLinearMap.finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace, hrank]
+  exact ⟨(ContinuousLinearMap.finite_of_finiteDimensional_range_rieszIdempotent S _).image _, rfl⟩
 
 end IsCompactOperator

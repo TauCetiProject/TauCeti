@@ -58,6 +58,8 @@ such as `(3 s_(2) + 4 s_(1,1)) / 5`.
   orthonormal.
 * `TauCeti.SymmetricFunction.hallInner_apply`: the Hall inner product on `Λ_R` is the sum of the
   Hall inner products of the homogeneous components.
+* `TauCeti.SymmetricFunction.hallInner_of_stableSchur_sum_smul`: pairing `s_μ` with
+  `∑_(κ ∈ s) c_κ s_κ` gives `c_μ` if `μ ∈ s`, and `0` otherwise.
 * `TauCeti.SymmetricFunction.isSymm_hallInner`, `TauCeti.SymmetricFunction.nondegenerate_hallInner`:
   the Hall inner product on `Λ_R` is symmetric and nondegenerate.
 * `TauCeti.posDef_toQuadraticMap_stableHallInner`,
@@ -67,6 +69,10 @@ such as `(3 s_(2) + 4 s_(1,1)) / 5`.
   over `ℤ` the elements of norm one, in degree `n` and in all of `Λ_ℤ`, are the `± s_μ`.
 * `TauCeti.SymmetricFunction.hallInner_injective`: a symmetric function is determined by its Hall
   inner products.
+* `TauCeti.SymmetricFunction.hallInner_of_stableSchur_shapePartition`,
+  `TauCeti.SymmetricFunction.ext_hallInner_of_stableSchur_shapePartition`: the Schur functions of
+  Young diagrams are orthonormal, and a symmetric function is determined by its Hall inner products
+  with them.
 
 ## References
 
@@ -118,7 +124,7 @@ is not a `simp` lemma: `TauCeti.stableHallInner_stableSchur_right` and
 `TauCeti.stableSchurBasis_repr_stableSchur` already prove it. -/
 theorem stableHallInner_stableSchur (μ ν : n.Partition) :
     stableHallInner R n (stableSchur R μ) (stableSchur R ν) = if μ = ν then 1 else 0 := by
-  simp [Finsupp.single_apply]
+  simp [Finsupp.single_apply, eq_comm]
 
 /-- **The Hall inner product is the dot product of Schur coordinates.** -/
 theorem stableHallInner_apply (f g : stableSymmetricSubmodule R n) :
@@ -225,6 +231,21 @@ theorem hallInner_of_of_of_ne {m : ℕ} (h : n ≠ m) (f : stableSymmetricSubmod
     (stableSchurBasis R m).ext fun μ => by simp [lof_eq_of, of_eq_of_ne _ _ _ h.symm]
   exact LinearMap.congr_fun this g
 
+/-- **Pairing a Schur function with a combination of Schur functions of its degree**: the Hall
+inner product of `s_μ` with `∑_(κ ∈ s) c_κ s_κ` is `c_μ` if `μ ∈ s`, and `0` otherwise. -/
+theorem hallInner_of_stableSchur_sum_smul (μ : n.Partition) (s : Finset n.Partition)
+    (c : n.Partition → R) :
+    hallInner R (of _ n (stableSchur R μ)) (∑ κ ∈ s, c κ • of _ n (stableSchur R κ)) =
+      if μ ∈ s then c μ else 0 := by
+  simp [Finsupp.single_apply]
+
+/-- **Pairing a Schur function with a sum of Schur functions of its degree** gives `1` if the sum
+contains it, and `0` otherwise. -/
+theorem hallInner_of_stableSchur_sum (μ : n.Partition) (s : Finset n.Partition) :
+    hallInner R (of _ n (stableSchur R μ)) (∑ κ ∈ s, of _ n (stableSchur R κ)) =
+      if μ ∈ s then 1 else 0 := by
+  simpa only [one_smul] using hallInner_of_stableSchur_sum_smul μ s fun _ => (1 : R)
+
 /-- **Pairing with a symmetric function of degree `n` on the left pairs it with the homogeneous
 component of degree `n`.** -/
 theorem hallInner_of_left (f : stableSymmetricSubmodule R n) (y : SymmetricFunction R) :
@@ -278,6 +299,29 @@ theorem hallInner_self_eq_one_iff (x : SymmetricFunction ℤ) :
       x = of _ n (stableSchur ℤ μ) ∨ x = -of _ n (stableSchur ℤ μ) := by
   rw [hallInner_def]
   simpa only [schurBasis_apply, Sigma.exists] using (schurBasis ℤ).toDual_self_eq_one_iff x
+
+open scoped Classical in
+/-- **The Schur functions of Young diagrams are orthonormal**: for diagrams `μ` and `ν`,
+`⟨s_μ, s_ν⟩` is `1` when `μ = ν` and `0` otherwise. -/
+theorem hallInner_of_stableSchur_shapePartition (μ ν : YoungDiagram) :
+    hallInner R (of _ μ.card (stableSchur R (shapePartition μ)))
+        (of _ ν.card (stableSchur R (shapePartition ν))) = if μ = ν then 1 else 0 := by
+  by_cases h : μ.card = ν.card
+  · rw [← of_stableSchur_toPartition ν h.symm, hallInner_of_of, stableHallInner_stableSchur]
+    refine if_congr ⟨fun e => ?_, fun e => ?_⟩ rfl rfl
+    · simpa [YoungDiagram.ofPartition_toPartition] using congrArg YoungDiagram.ofPartition e
+    · subst e
+      exact (toPartition_eq_shapePartition μ).symm
+  · rw [hallInner_of_of_of_ne h, ite_eq_right fun e : μ = ν => h (congrArg YoungDiagram.card e)]
+
+/-- **A symmetric function is determined by its Hall inner products with the Schur functions of
+all Young diagrams.** -/
+theorem ext_hallInner_of_stableSchur_shapePartition {x y : SymmetricFunction R}
+    (h : ∀ μ : YoungDiagram, hallInner R x (of _ μ.card (stableSchur R (shapePartition μ))) =
+      hallInner R y (of _ μ.card (stableSchur R (shapePartition μ)))) : x = y :=
+  hallInner_injective <| (schurBasis R).ext fun α => by
+    rw [schurBasis_apply, ← of_stableSchur_shapePartition_ofPartition]
+    exact h _
 
 end SymmetricFunction
 

@@ -623,12 +623,8 @@ private theorem natCast_finrank_signTwisted_domRestrict_ker_inf {S : Submodule K
   · obtain ⟨χ, rfl⟩ := hψ
     have hset : {χ' : G →+ ZMod 2 | χ'.domRestrict ι.ker = χ.domRestrict ι.ker} = {χ, χ + ι} := by
       ext χ'
-      have hsub : χ'.domRestrict ι.ker = χ.domRestrict ι.ker ↔
-          (χ' - χ).domRestrict ι.ker = 0 := by
-        rw [← sub_eq_zero]
-        exact Iff.of_eq (congrArg (· = 0) (by ext; simp))
-      simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, hsub,
-        AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι, sub_eq_iff_eq_add', add_zero]
+      rw [Set.mem_ofPred_eq, AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two hι,
+        Set.mem_insert_iff, Set.mem_singleton_iff]
     have hne : χ ≠ χ + ι := fun h ↦ hι (by simpa using h)
     -- The two summands lie in the maps twisted along `ker ι`, so they are finite-dimensional.
     have h₁ : signTwisted K j χ ⊓ S ≤

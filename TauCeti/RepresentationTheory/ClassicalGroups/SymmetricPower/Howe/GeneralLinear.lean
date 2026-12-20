@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Howe.Decomposition
 import TauCeti.RepresentationTheory.ClassicalGroups.Rational.ExternalTensor
+import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Howe.Cauchy
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Rectangular
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rationality
 import TauCeti.RepresentationTheory.Invariants
@@ -19,9 +20,11 @@ On degree-`d` forms on rectangular matrices, the two-sided transpose action
 Schur modules of matching shape. The shapes are the partitions of `d` with at most `min m n`
 rows; the summands are irreducible and pairwise inequivalent.
 
-Each factor acts rationally both on the forms and on the proposed summands. Thus Weyl's
-unitarian trick transports the compact decomposition of
-`TauCeti.nonempty_equiv_rectangularHomogeneousMatrixRep_unitary` to the full groups.
+The decomposition itself is the case `k = ℂ` of the Cauchy decomposition
+`TauCeti.cauchyDecomposition`, which holds over every field of characteristic zero. Irreducibility
+and inequivalence of the summands come from the compact group: each factor acts rationally both
+on the forms and on the summands, so Weyl's unitarian trick transports these properties of the
+compact summands `TauCeti.unitaryHoweSummand` to the full groups.
 
 ## References
 
@@ -31,8 +34,8 @@ unitarian trick transports the compact decomposition of
   Levent Alpöge's Lean formalization of the Riemann hypothesis for Dirichlet L-functions,
   <https://github.com/leanprover-community/riemann-hypothesis>, commit `9c9f665`, in
   `src/Development/AbelianVarietyTheory/PublishedTheorems/TwistedTraceFormula/`
-  `IrreducibleDistinctUnitary.lean`. Here it is obtained from the compact decomposition by Weyl's
-  unitarian trick.
+  `IrreducibleDistinctUnitary.lean`. Here irreducibility and inequivalence are obtained from the
+  compact group by Weyl's unitarian trick.
 -/
 
 public section
@@ -121,22 +124,7 @@ theorem nonempty_equiv_rectangularHomogeneousMatrixRep (m n d : ℕ) :
       (rectangularHomogeneousMatrixRep (m := Fin m) (n := Fin n) (R := ℂ) d)
       (directSum fun μ : {μ : d.Partition // μ.parts.card ≤ min m n} ↦
         generalLinearHoweSummand m n (YoungDiagram.ofPartition μ.val))) := by
-  let σ (μ : {μ : d.Partition // μ.parts.card ≤ min m n}) :=
-    generalLinearHoweSummand m n (YoungDiagram.ofPartition μ.val)
-  let inl := MonoidHom.inl (GL (Fin m) ℂ) (GL (Fin n) ℂ)
-  let inr := MonoidHom.inr (GL (Fin m) ℂ) (GL (Fin n) ℂ)
-  have hl : IsRationalRep ((directSum σ).comp inl) := by
-    rw [directSum_comp]
-    exact IsRationalRep.directSum (σ := fun μ ↦ (σ μ).comp inl)
-      fun μ ↦ isRationalRep_generalLinearHoweSummand_comp_inl m n (YoungDiagram.ofPartition μ.val)
-  have hr : IsRationalRep ((directSum σ).comp inr) := by
-    rw [directSum_comp]
-    exact IsRationalRep.directSum (σ := fun μ ↦ (σ μ).comp inr)
-      fun μ ↦ isRationalRep_generalLinearHoweSummand_comp_inr m n (YoungDiagram.ofPartition μ.val)
-  apply (nonempty_equiv_comp_prodMap_toUnits_iff
-    (isPolynomialRep_rectangularHomogeneousMatrixRep_comp_inl m n d).isRationalRep
-    (isPolynomialRep_rectangularHomogeneousMatrixRep_comp_inr m n d).isRationalRep hl hr).mp
-  simpa only [directSum_comp, generalLinearHoweSummand_comp_prodMap_toUnits, σ] using
-    nonempty_equiv_rectangularHomogeneousMatrixRep_unitary m n d
+  simp only [generalLinearHoweSummand_def]
+  exact ⟨(cauchyDecomposition ℂ m n d).symm⟩
 
 end TauCeti

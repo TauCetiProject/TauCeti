@@ -64,6 +64,12 @@ open TauCeti
 
 variable {m n m' n' : ℕ}
 
+/-- The exchange of the components sends the flattened pair `(i, j)` to the flattened `(j, i)`. -/
+@[simp]
+theorem finMulCommEquiv_finProdFinEquiv (i : Fin m) (j : Fin n) :
+    finMulCommEquiv (finProdFinEquiv (i, j)) = finProdFinEquiv (j, i) := by
+  simp [finMulCommEquiv]
+
 @[simp]
 theorem divNat_finMulCommEquiv (x : Fin (m * n)) : (finMulCommEquiv x).divNat = x.modNat := by
   simp [finMulCommEquiv]

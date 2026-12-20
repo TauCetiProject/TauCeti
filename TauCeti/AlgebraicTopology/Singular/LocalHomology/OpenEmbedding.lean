@@ -46,6 +46,8 @@ restrict to open subsets and are compared along homeomorphisms.
   open embedding.
 * `TauCeti.isZero_localHomology_iff_of_isOpenEmbedding`: excision along an open embedding
   preserves and reflects vanishing of local homology.
+* `TauCeti.isZero_localHomology_of_isOpenEmbedding_of_isCompact`: vanishing of local homology
+  along compact sets above a degree passes along open embeddings.
 * `TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp`: a map whose composite with
   an open embedding is an open embedding, and which separates the image of a point from the
   other points, induces an isomorphism of local homology at that point.
@@ -145,6 +147,17 @@ theorem isZero_localHomology_iff_of_isOpenEmbedding (hj : IsOpenEmbedding j) {S 
     IsZero (localHomology R S k) ↔ IsZero (localHomology R T k) :=
   have := isIso_localHomologyMap R j hj h hT hTj k
   (asIso (localHomologyMap R j h.subset k)).isZero_iff
+
+/-- **Vanishing of local homology along compact sets passes along open embeddings.** If local
+homology along compact subsets of a Hausdorff space `N` vanishes above degree `n`, and `j : M → N`
+is an open embedding, then local homology along compact subsets of `M` vanishes above degree `n`:
+by excision it is the local homology of `N` along the compact image. -/
+theorem isZero_localHomology_of_isOpenEmbedding_of_isCompact [T2Space N] (hj : IsOpenEmbedding j)
+    {n : ℕ} (h : ∀ K : Set N, IsCompact K → ∀ k, n < k → IsZero (localHomology R K k))
+    {K : Set M} (hK : IsCompact K) {k : ℕ} (hk : n < k) : IsZero (localHomology R K k) :=
+  (isZero_localHomology_iff_of_isOpenEmbedding R j hj (hj.injective.preimage_image K)
+    (hK.image j.continuous).isClosed (image_subset_range j K) k).2
+    (h _ (hK.image j.continuous) k hk)
 
 /-- **Excision at a point along an open embedding.** An open embedding `j` into a `T₁` space
 with `j a = b` induces an isomorphism `Hₖ(M, M ∖ {a}) ≅ Hₖ(N, N ∖ {b})`. -/
@@ -252,13 +265,10 @@ open embedding `j : M → N` intertwines self-maps `f` of `M` and `F` of `N`, `F
 lemma localHomologyMap_eq_zsmul_id_iff_of_isOpenEmbedding [T1Space N] {j : M → N}
     (hj : IsOpenEmbedding j) (x : M) {f : C(M, M)} {F : C(N, N)} (hfF : ∀ z, F (j z) = j (f z))
     (hf : f ⁻¹' {x} ⊆ {x}) (hF : F ⁻¹' {j x} ⊆ {j x}) (k : ℕ) (c : ℤ) :
-    localHomologyMap R F hF k = c • 𝟙 _ ↔ localHomologyMap R f hf k = c • 𝟙 _ := by
-  have hcomm :=
-    localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap R hj hj x x hfF hf hF k
-  refine ⟨fun h ↦ (localHomologyIsoOfIsOpenEmbedding R hj x k).symm.eq_zsmul_id_of_zsmul_id_comp_hom
-    c ?_, fun h ↦ (localHomologyIsoOfIsOpenEmbedding R hj x k).eq_zsmul_id_of_zsmul_id_comp_hom
-    c (by rw [hcomm, h])⟩
-  rw [Iso.symm_hom, ← h, Iso.eq_inv_comp, reassoc_of% hcomm, Iso.hom_inv_id, Category.comp_id]
+    localHomologyMap R F hF k = c • 𝟙 _ ↔ localHomologyMap R f hf k = c • 𝟙 _ :=
+  ((localHomologyIsoOfIsOpenEmbedding R hj x k).eq_zsmul_id_iff_of_comp_hom_eq_hom_comp
+    (localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap R hj hj x x hfF hf hF k).symm
+    c).symm
 
 /-- **A map that is an open embedding near a point induces an isomorphism of local homology.**
 Let `j : M → N` be an open embedding and `g : N → P` a map such that `g ∘ j` is an open embedding

@@ -133,6 +133,7 @@ The analogue for paths on the line, the trajectory section of a vector field, is
 
 * `TauCeti.quasilinearSection_apply_ae`: the pointwise formula of the section.
 * `TauCeti.quasilinearSection_zero`: it vanishes at the reference map.
+* `TauCeti.quasilinearSection_congr_ae`: it only depends on the reference data almost everywhere.
 * `TauCeti.quasilinearSection_ae_eq_of_ae_eq_jet`: its value on the jet of a section.
 * `TauCeti.quasilinearSection_add_sum_smul_sub`: the section is affine in the zeroth-order
   coefficient `G`.
@@ -291,6 +292,19 @@ theorem quasilinearSection_zero : quasilinearSection e A G w b 0 = 0 := by
     rw [hz, sectionFun, Submodule.coe_zero, h0]
     simp
   · rfl
+
+/-- **The quasilinear section only sees the reference data almost everywhere.** If `w = w'` and
+`b = b'` almost everywhere, the quasilinear sections around `(w, b)` and `(w', b')` agree. -/
+theorem quasilinearSection_congr_ae {w' b' : ℝ × ℝ → V} (hw : w =ᵐ[μ] w') (hb : b =ᵐ[μ] b') :
+    quasilinearSection e A G w b = quasilinearSection e A G w' b' := by
+  funext x
+  have h : sectionFun e A G w b x =ᵐ[μ] sectionFun e A G w' b' x := by
+    filter_upwards [hw, hb] with z hz hz'
+    simp only [sectionFun, hz, hz']
+  by_cases hm : MemLp (sectionFun e A G w b x) p μ
+  · simp only [quasilinearSection, hm, (memLp_congr_ae h).1 hm, ↓reduceDIte]
+    exact MemLp.toLp_congr hm _ h
+  · simp only [quasilinearSection, hm, mt (memLp_congr_ae h).2 hm, ↓reduceDIte]
 
 /-- **The section on jets of sections.** If an element `x` of `X` is almost everywhere the jet of
 a section `ξ`, the quasilinear section at `x` is computed from the classical derivatives of `ξ`:

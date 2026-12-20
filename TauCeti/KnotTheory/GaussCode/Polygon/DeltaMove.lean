@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Polygon.Subdivision
 public import TauCeti.KnotTheory.GaussCode.Polygon.Basic
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.LinearAlgebra.AffineSpace.Basis
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Triangle.Exit
 import TauCeti.Order.Monotone.Basic
 
@@ -430,39 +431,6 @@ private theorem exists_exit (hs : poly.IsSimple ℝ)
       rw [hβ1, hβ2, β.coord_lineMap, ← hf]
       fin_cases k <;> simp [lineMap_apply_ring'] <;> linarith
 
-/-- A stage of `Polygon.gaussCode_insertVertex_of_crossing`, private to its proof: the linear form
-`L v = det (v, w, d)`, for the direction `w` of edge `j`, vanishes on `y - x` for every point `y`
-over a point of edge `j`, as it vanishes on `d` and on `w`. -/
-private theorem exists_linearMap_det (b : Basis (Fin 3) ℝ V) {i j : Fin n} {r s₀ s₁ : ℝ}
-    (hπx : projAlong ℝ p₀ d (lineMap (poly i) (poly (finRotate n i)) r) =
-      projAlong ℝ p₀ d (poly.edgePath ℝ j s₀)) :
-    ∃ L : V →ₗ[ℝ] ℝ, (∀ v, L v = b.det ![v, poly (finRotate n j) -ᵥ poly j, d]) ∧
-      ∀ y, projAlong ℝ p₀ d y = projAlong ℝ p₀ d (poly.edgePath ℝ j s₁) →
-        L (y -ᵥ lineMap (poly i) (poly (finRotate n i)) r) = 0 := by
-  set w := poly (finRotate n j) -ᵥ poly j
-  obtain ⟨L, hL⟩ : ∃ L : V →ₗ[ℝ] ℝ, ∀ v, L v = b.det ![v, w, d] := by
-    refine ⟨b.det.toMultilinearMap.toLinearMap ![0, w, d] 0, fun v ↦ ?_⟩
-    rw [MultilinearMap.toLinearMap_apply, AlternatingMap.coe_multilinearMap]
-    congr 1
-    funext k
-    fin_cases k <;> rfl
-  have hLw : L w = 0 := by
-    rw [hL]
-    exact b.det.map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide)
-  have hLd : L d = 0 := by
-    rw [hL]
-    exact b.det.map_eq_zero_of_eq _ (i := 0) (j := 2) rfl (by decide)
-  have hLπ {u v : P} (h : projAlong ℝ p₀ d u = projAlong ℝ p₀ d v) : L (u -ᵥ v) = 0 := by
-    obtain ⟨t, ht⟩ := projAlong_eq_projAlong_iff.1 h
-    rw [← ht, map_smul, hLd, smul_zero]
-  refine ⟨L, hL, fun y hy ↦ ?_⟩
-  have hy'x' : L (poly.edgePath ℝ j s₁ -ᵥ poly.edgePath ℝ j s₀) = 0 := by
-    rw [edgePath, lineMap_apply, lineMap_apply, vadd_vsub_vadd_cancel_right, ← sub_smul, map_smul,
-      hLw, smul_zero]
-  rw [← vsub_add_vsub_cancel y (poly.edgePath ℝ j s₁), ← vsub_add_vsub_cancel
-    (poly.edgePath ℝ j s₁) (poly.edgePath ℝ j s₀), map_add, map_add, hLπ hy, hy'x', hLπ hπx.symm,
-    add_zero, add_zero]
-
 /-- A stage of `Polygon.gaussCode_insertVertex_of_crossing`, private to its proof: a point
 `y = a + ρ (c - a)` of the first new edge over `y'`, with `0 < ρ < 1`, lies in `D` and is reached
 at the time `i + ρ` of `q`. The direction `c - a` of `q` there gives a linear form `L` vanishing on
@@ -671,7 +639,17 @@ private theorem exists_slide (hs : poly.IsSimple ℝ)
   obtain ⟨β, hβ0, hβ1, hβ2, hinjD, hmemT⟩ := exists_affineBasis_projAlong hΔ hT hd b
   obtain ⟨s₁, hs₁, hin, huniq, hxN, hside⟩ :=
     exists_exit hs hπ hπ' hΔ hprism hji ha ha' hβ0 hβ1 hβ2 hmemT hr hs₀ hπx
-  obtain ⟨L, hL, hLyx⟩ := exists_linearMap_det b (s₁ := s₁) hπx
+  let L := b.detLinearForm (poly (finRotate n j) -ᵥ poly j) d
+  have hL (v : V) : L v = b.det ![v, poly (finRotate n j) -ᵥ poly j, d] :=
+    Module.Basis.detLinearForm_apply b _ _ v
+  have hLyx (y : P) (hy : projAlong ℝ p₀ d y = projAlong ℝ p₀ d (poly.edgePath ℝ j s₁)) :
+      L (y -ᵥ lineMap (poly i) (poly (finRotate n i)) r) = 0 := by
+    apply L.map_vsub_eq_zero_of_projAlong_lineMap_eq
+      (s₀ := s₀) (s := s₁)
+    · exact b.detLinearForm_self_right _ d
+    · exact b.detLinearForm_self_left _ d
+    · simpa only [edgePath] using hπx
+    · simpa only [edgePath] using hy
   obtain ⟨y, τy, hyD, hyN, hπy, hτy, hbpy, hdiry⟩ := hside.elim
     (fun ⟨ρ, hρ, h⟩ ↦ exists_lift_left hΔ hr hρ h hLyx)
     fun ⟨t, ht, h⟩ ↦ exists_lift_right hΔ hr ht h hLyx
@@ -783,32 +761,25 @@ private theorem natCast_add_mem_crossingTimes (hs : poly.IsSimple ℝ) {i j : Fi
       (∀ t ∈ poly.crossingTimes p₀ d, edgeIndexAt n t = i → t = (i : ℕ) + r) ∧
       ∀ t ∈ poly.crossingTimes p₀ d, t ∈ uIcc (((j : ℕ) : ℝ) + s₀) (((j : ℕ) : ℝ) + s₁) →
         t = (j : ℕ) + s₀ := by
-  have hin {k : Fin n} {u : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1) : ((k : ℕ) : ℝ) + u ∈ Ico (0 : ℝ) n := by
-    have hk : ((k : ℕ) : ℝ) + 1 ≤ n := by exact_mod_cast k.isLt
-    exact ⟨add_nonneg (Nat.cast_nonneg _) hu.1.le, by linarith [hu.2]⟩
-  refine ⟨⟨mem_crossingTimes.2 ⟨hin hr, ?_⟩, mem_crossingTimes.2 ⟨hin hs₀, ?_⟩⟩,
+  refine ⟨⟨(mem_crossingTimes_natCast_add_iff i ⟨hr.1.le, hr.2⟩).2
+    (by simpa only [edgePath] using hxDP),
+    (mem_crossingTimes_natCast_add_iff j ⟨hs₀.1.le, hs₀.2⟩).2 hx'DP⟩,
     fun t ht hti ↦ ?_, fun t ht htu ↦ ?_⟩
-  · rwa [boundaryParam_natCast_add _ _ (Ioo_subset_Icc_self hr)]
-  · rwa [boundaryParam_natCast_add _ _ (Ioo_subset_Icc_self hs₀)]
   · obtain ⟨k, u, hu, rfl⟩ :=
       TauCeti.exists_eq_natCast_add_of_mem_Ico (crossingTimes_subset_Ico ht)
     rw [edgeIndexAt_natCast_add _ hu] at hti
     subst hti
-    have hDP := (mem_crossingTimes.1 ht).2
-    rw [boundaryParam_natCast_add _ _ (Ico_subset_Icc_self hu)] at hDP
-    rw [lineMap_injective ℝ (hs.hasNondegenerateEdges k)
-      (hDPi _ ⟨u, Ico_subset_Icc_self hu, rfl⟩ hDP)]
-  · -- The parameter `t - j` lies between `s₀` and `s₁`.
-    have hsu : t - (j : ℕ) ∈ uIcc s₀ s₁ := by
-      rw [mem_uIcc] at htu ⊢
-      rcases htu with h | h
-      exacts [.inl ⟨by linarith [h.1], by linarith [h.2]⟩,
-        .inr ⟨by linarith [h.1], by linarith [h.2]⟩]
-    have hbp : poly.boundaryParam t = poly.edgePath ℝ j (t - (j : ℕ)) := by
-      conv_lhs => rw [← add_sub_cancel ((j : ℕ) : ℝ) t]
-      exact boundaryParam_natCast_add _ _
-        (uIcc_subset_Icc (Ioo_subset_Icc_self hs₀) (Ioo_subset_Icc_self hs₁) hsu)
-    rw [← hDPj _ hsu (hbp ▸ (mem_crossingTimes.1 ht).2), add_sub_cancel]
+    have hDP := (mem_crossingTimes_natCast_add_iff k hu).1 ht
+    have heq : poly.edgePath ℝ k u = lineMap (poly k) (poly (finRotate n k)) r :=
+      hDPi _ (poly.edgePath_mem_edgeSet k (Ico_subset_Icc_self hu)) hDP
+    have hur : u = r := lineMap_injective ℝ (hs.hasNondegenerateEdges k)
+      (by simpa only [edgePath] using heq)
+    rw [hur]
+  · rw [← Set.image_const_add_uIcc] at htu
+    obtain ⟨s, hsu, rfl⟩ := htu
+    have hu : s ∈ Ico (0 : ℝ) 1 :=
+      Ioo_subset_Ico_self (ordConnected_Ioo.uIcc_subset hs₀ hs₁ hsu)
+    rw [hDPj _ hsu ((mem_crossingTimes_natCast_add_iff j hu).1 ht)]
 
 /-- A stage of `Polygon.gaussCode_insertVertex_of_crossing`, private to its proof: moving the
 crossing time `j + s₀` of `x'` to the time `j + s₁` of `y'` passes no other crossing time, so it is

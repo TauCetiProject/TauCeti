@@ -32,11 +32,16 @@ namespace Module.Flat
 
 variable {R : Type*} [CommSemiring R]
 
+/-- An empty tensor product is flat since it is equivalent to the scalar ring. -/
+instance piTensorProduct_of_isEmpty {ι : Type*} [IsEmpty ι] {M : ι → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] : Flat R (⨂[R] i, M i) :=
+  of_linearEquiv (PiTensorProduct.isEmptyEquiv ι)
+
 /-- A tensor product of flat modules indexed by `Fin n` is flat. -/
 private theorem piTensorProduct_fin :
     ∀ (n : ℕ) (M : Fin n → Type*) [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
       [∀ i, Flat R (M i)], Flat R (⨂[R] i, M i)
-  | 0, _, _, _, _ => of_linearEquiv (PiTensorProduct.isEmptyEquiv (Fin 0))
+  | 0, _, _, _, _ => piTensorProduct_of_isEmpty
   | n + 1, M, _, _, _ =>
     have := piTensorProduct_fin n fun i ↦ M i.castSucc
     of_linearEquiv (PiTensorProduct.finSnocEquiv R M).symm

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.HeatKernel.Generator
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import Mathlib.Topology.Algebra.Module.LinearPMap
 public import TauCeti.Analysis.Fourier.Laplacian.Symbol
-import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.HeatKernel.Smoothing
 import TauCeti.Analysis.Semigroups.Generator.Closed
@@ -99,7 +98,7 @@ private theorem mem_closure_graph_domRestrict_range_ambientToLp (hp : p ≠ ∞)
         (LinearMap.range (TestFunction.ambientToLp ℝ p (volume : Measure E) :
           𝓓((⊤ : Opens E), F) →L[ℝ] Lp F p (volume : Measure E)).toLinearMap)).graph) := by
   have hD := range_ambientToLp_le_domain_generator_heatSemigroup (E := E) (F := F) hp
-  obtain ⟨g, hg, -, -, hlim⟩ :=
+  obtain ⟨g, hg, -, -, hlim, -⟩ :=
     exists_contDiff_hasCompactSupport_approximation_norm_le hp (m := ⊤) hu 2 (by simp) hmem
   let φ (n : ℕ) : 𝓓((⊤ : Opens E), F) := ⟨g n, (hg n).1, (hg n).2, by simp⟩
   have hφ (n : ℕ) : TestFunction.ambientToLp ℝ p volume (φ n) =ᵐ[volume] g n := by
@@ -179,7 +178,8 @@ theorem generator_heatSemigroup_hasCore_range_ambientToLp (hp : p ≠ ∞) :
   refine mem_closure_graph_domRestrict_range_ambientToLp hp (g t) hu (fun i _ => ?_) hfu
   obtain ⟨C, -, hC⟩ :=
     exists_eLpNorm_iteratedFDeriv_le_of_ae_eq_heatSemigroup (E := E) (F := F) i
-  exact (hC hp ht.ne' f hu.continuous hfu).trans_lt
+  exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 <|
+    (hC hp ht.ne' f hu.continuous hfu).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top _))
 
 /-- **The distributional Laplacian on `Lᵖ` is the closure of the Laplacian on test functions.**
@@ -214,19 +214,8 @@ theorem exists_tendsto_toLp_and_tendsto_toLp_laplacian {ψ χ : Lp G 2 (volume :
   have hsub : (((weakLaplacianLp E G 2).domRestrict
       (LinearMap.range (TestFunction.ambientToLp ℝ 2 (volume : Measure E) :
         𝓓((⊤ : Opens E), G) →L[ℝ] Lp G 2 (volume : Measure E)).toLinearMap)).graph :
-          Set (Lp G 2 (volume : Measure E) × Lp G 2 (volume : Measure E))) ⊆ T := by
-    intro q hq
-    obtain ⟨⟨x, ⟨φ, hφ⟩, hx⟩, rfl⟩ := (LinearPMap.mem_graph_iff' _).1 hq
-    set φ' := TestFunction.toSchwartzMapCLM ℝ φ
-    have hφ' : (x : Lp G 2 (volume : Measure E)) =ᵐ[volume] φ' := by
-      rw [← hφ, TestFunction.coe_toSchwartzMapCLM]
-      exact TestFunction.coeFn_ambientToLp φ
-    refine ⟨φ', Prod.ext (Lp.ext (φ'.coeFn_toLp 2 volume |>.trans hφ'.symm)) ?_⟩
-    refine (weakLaplacianLp E G 2).mem_graph_snd_inj
-      (mem_graph_weakLaplacianLp_of_contDiff (φ'.smooth 2) hφ'
-        (((Δ φ').coeFn_toLp 2 volume).trans (ae_of_all _ (SchwartzMap.laplacian_apply φ'))))
-      ((weakLaplacianLp E G 2).mem_graph ⟨x, hx⟩) rfl |>.trans ?_
-    exact (LinearPMap.domRestrict_apply rfl).symm
+          Set (Lp G 2 (volume : Measure E) × Lp G 2 (volume : Measure E))) ⊆ T :=
+    graph_weakLaplacianLp_domRestrict_subset_range_toLp_laplacian
   have hmem := (weakLaplacianLp_hasCore_range_ambientToLp (p := 2)
     ENNReal.ofNat_ne_top).graph_subset_of_isClosed isClosed_closure (hsub.trans subset_closure)
     (mem_graph_weakLaplacianLp_of_laplacian_toTemperedDistribution_eq

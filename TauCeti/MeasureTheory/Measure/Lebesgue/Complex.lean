@@ -57,8 +57,6 @@ about the point with real coordinates `z₀` (`TauCeti.integrableOn_comp_equivRe
 If `a ≤ |w - w₀| - 2r` and `|w - w₀| + 2r ≤ b`, the integral of a nonnegative integrable function
 over the sup-norm ball of radius `r` about the real coordinates of `w` is at most its integral over
 the annulus `a ≤ |z - w₀| ≤ b` (`TauCeti.setIntegral_ball_le_setIntegral_setOf_le_norm_sub_le`).
-Multiplication by a complex number of modulus one is a rotation, so it preserves integrals
-(`Complex.integral_comp_mul_left_of_norm_eq_one`).
 Reflection across the imaginary axis transports integrability and integrals along preimages
 (`Complex.integrableOn_comp_negConj_preimage`, `Complex.setIntegral_preimage_negConj`).
 -/
@@ -269,14 +267,6 @@ theorem setLIntegral_reProdIm_comp_im (s t : Set ℝ) {F : ℝ → ℝ≥0∞} (
   simp only [one_mul, lintegral_const, Measure.restrict_apply_univ] at h2
   rw [← h2, ← h]
   rfl
-
-/-- Multiplication by a complex number of modulus one preserves Lebesgue measure on `ℂ`, so it
-does not change integrals. -/
-theorem integral_comp_mul_left_of_norm_eq_one {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {c : ℂ} (hc : ‖c‖ = 1) (g : ℂ → E) :
-    ∫ z, g (c * z) = ∫ z, g z := by
-  set a : Circle := ⟨c, by simpa [Submonoid.unitSphere] using hc⟩
-  simpa only [rotation_apply] using MeasureTheory.integral_comp (rotation a) g
 
 end Complex
 

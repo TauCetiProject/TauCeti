@@ -43,6 +43,9 @@ counterexamples.
 * **Trapping.** For `r = π ρ` with `ρ` nondecreasing, the relative angle `ψ = θ - π ρ(t)` solves
   `ψ' = 2 δ sin (2 ψ) / (t (1 - t²)) - π ρ'(t)`. When `2 δ > π ρ'(t) t (1 - t²)`, the strip
   `π / 4 ≤ ψ ≤ π / 2` is invariant (`TauCeti.mem_Icc_of_hasDerivWithinAt_circleContinuationSlope`).
+  Its lower edge is a barrier for every slope `w (θ - r t) / (t (1 - t²))`: the relative angle
+  cannot cross a level `c` downwards while `r'(t) t (1 - t²) < w c`
+  (`TauCeti.le_sub_of_hasDerivWithinAt_div_mul_one_sub_sq`).
 * **A non-transverse connection.** For the half-turn `r = π ρ`, where `ρ` is `C¹`,
   nondecreasing, `0` for `t ≤ 1/3` and `1` for `t ≥ 2/3`, some `δ > 0` gives a trajectory of `W`
   from the minimum `(π / 2, 0)` of the source function to the maximum `(π, 1)` of the target
@@ -50,7 +53,9 @@ counterexamples.
   leaving the source minimum ends at angle `π / 2`, while for large `δ` the trapping keeps its
   relative angle at least `π / 4`, so it ends above `π`; the angle at `t = 5/6` depends
   continuously on `δ`
-  (`TauCeti.abs_sub_le_gronwallBound_of_hasDerivWithinAt_circleContinuationSlope`), and the
+  (`TauCeti.abs_sub_le_gronwallBound_of_hasDerivWithinAt_circleContinuationSlope`, from Grönwall's
+  estimate for every slope `w (θ - r t) / (t (1 - t²))`,
+  `TauCeti.abs_sub_le_gronwallBound_of_hasDerivWithinAt_div_mul_one_sub_sq`), and the
   intermediate value theorem gives an exact hit. Both ends are zeros of `W` with a
   one-dimensional unstable manifold: the linearization of `W` is `diag(-4 δ, 1)` at the source
   minimum and `diag(4 δ, -2)` at the target maximum
@@ -174,32 +179,32 @@ private theorem hasDerivWithinAt_sub_of_hasDerivWithinAt_circleContinuationSlope
     (((hρ t (Ico_subset_Icc_self ht)).const_mul π).hasDerivWithinAt (s := Ici t))
   exact h.congr_deriv (by simp [circleContinuationSlope_def])
 
-/-- The lower edge of the trapping strip: at `ψ = π / 4` we have `sin (2 ψ) = 1`, and the
-hypothesis on `δ` makes the relative angle increase. -/
-private theorem pi_div_four_le_sub_of_hasDerivWithinAt_circleContinuationSlope {δ : ℝ}
-    {ρ ρ' Θ : ℝ → ℝ} {a b : ℝ} (ha : 0 < a) (hb : b < 1)
-    (hρ : ∀ t ∈ Icc a b, HasDerivAt ρ (ρ' t) t)
-    (hδ : ∀ t ∈ Icc a b, π * ρ' t * (t * (1 - t ^ 2)) < 2 * δ)
-    (hΘ : ∀ t ∈ Icc a b,
-      HasDerivWithinAt Θ (circleContinuationSlope δ (fun t ↦ π * ρ t) t (Θ t)) (Icc a b) t)
-    (h₀ : π / 4 ≤ Θ a - π * ρ a) :
-    ∀ t ∈ Icc a b, π / 4 ≤ Θ t - π * ρ t := by
-  have hψ := hasDerivWithinAt_sub_of_hasDerivWithinAt_circleContinuationSlope hρ hΘ
-  have hψc : ContinuousOn (fun t ↦ Θ t - π * ρ t) (Icc a b) := fun t ht ↦
-    (hΘ t ht).continuousWithinAt.sub ((hρ t ht).continuousAt.continuousWithinAt.const_mul π)
+/-- **A barrier for the relative angle.** Let `Θ` solve `Θ' = w (Θ - r t) / (t (1 - t²))` on
+`[a, b] ⊆ (0, 1)`, where `r` has derivative `r'`. If `r'(t) t (1 - t²) < w c` on `[a, b]`, then at
+the level `c` the relative angle `Θ - r` increases, so it cannot cross `c` downwards: if it starts
+at least `c`, it stays at least `c`. -/
+theorem le_sub_of_hasDerivWithinAt_div_mul_one_sub_sq {w r r' Θ : ℝ → ℝ} {a b c : ℝ}
+    (ha : 0 < a) (hb : b < 1) (hr : ∀ t ∈ Icc a b, HasDerivAt r (r' t) t)
+    (hw : ∀ t ∈ Icc a b, r' t * (t * (1 - t ^ 2)) < w c)
+    (hΘ : ∀ t ∈ Icc a b, HasDerivWithinAt Θ (w (Θ t - r t) / (t * (1 - t ^ 2))) (Icc a b) t)
+    (h₀ : c ≤ Θ a - r a) :
+    ∀ t ∈ Icc a b, c ≤ Θ t - r t := by
+  have hψ (t : ℝ) (ht : t ∈ Ico a b) : HasDerivWithinAt (fun t ↦ -(Θ t - r t))
+      (-(w (Θ t - r t) / (t * (1 - t ^ 2)) - r' t)) (Ici t) t :=
+    (((hΘ t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)).sub
+      (hr t (Ico_subset_Icc_self ht)).hasDerivWithinAt).neg
+  have hψc : ContinuousOn (fun t ↦ -(Θ t - r t)) (Icc a b) := fun t ht ↦
+    ((hΘ t ht).continuousWithinAt.sub (hr t ht).continuousAt.continuousWithinAt).neg
   intro t ht
-  have key := image_le_of_deriv_right_lt_deriv_boundary' (f := fun t ↦ -(Θ t - π * ρ t))
-    (B := fun _ ↦ -(π / 4)) (B' := fun _ ↦ 0) hψc.neg (fun t ht ↦ (hψ t ht).neg)
-    (neg_le_neg h₀) continuousOn_const (fun t _ ↦ hasDerivWithinAt_const _ _ _)
-    (fun s hs hseq ↦ ?_) ht
+  -- Compare `-(Θ - r)` with the constant barrier `-c`, which it can only reach going down.
+  have key := image_le_of_deriv_right_lt_deriv_boundary' (f := fun t ↦ -(Θ t - r t))
+    (B := fun _ ↦ -c) (B' := fun _ ↦ 0) hψc hψ (neg_le_neg h₀) continuousOn_const
+    (fun t _ ↦ hasDerivWithinAt_const _ _ _) (fun s hs hseq ↦ ?_) ht
   · linarith [key]
   · have hs' := Ico_subset_Icc_self hs
     have hm := baseSpeed_pos (ha.trans_le hs'.1) (hs'.2.trans_lt hb)
-    have hsin : sin (2 * (Θ s - π * ρ s)) = 1 := by
-      rw [show Θ s - π * ρ s = π / 4 by linarith [hseq], show 2 * (π / 4) = π / 2 by ring,
-        sin_pi_div_two]
-    rw [hsin, mul_one, neg_lt_zero, sub_pos, lt_div_iff₀ hm]
-    linarith [hδ s hs']
+    rw [show Θ s - r s = c by linarith [hseq], neg_lt_zero, sub_pos, lt_div_iff₀ hm]
+    exact hw s hs'
 
 /-- The upper edge of the trapping strip: at `ψ = π / 2` we have `sin (2 ψ) = 0`, so the relative
 angle cannot increase. The edge is pushed out by a linearly growing `ε (s - a + 1)`, beyond which
@@ -263,7 +268,13 @@ theorem mem_Icc_of_hasDerivWithinAt_circleContinuationSlope {δ : ℝ} {ρ ρ' �
     have : 0 ≤ π * ρ' a * (a * (1 - a ^ 2)) := mul_nonneg
       (mul_nonneg pi_pos.le (hρ' a (left_mem_Icc.2 hab))) (baseSpeed_pos ha (hab.trans_lt hb)).le
     linarith
-  exact ⟨pi_div_four_le_sub_of_hasDerivWithinAt_circleContinuationSlope ha hb hρ hδ hΘ h₀.1 t ht,
+  -- At the lower edge `ψ = π / 4` of the strip, the slope is `2 δ sin (π / 2) = 2 δ`.
+  have hlo := le_sub_of_hasDerivWithinAt_div_mul_one_sub_sq (w := fun ψ ↦ 2 * δ * sin (2 * ψ))
+    (r := fun t ↦ π * ρ t) (r' := fun t ↦ π * ρ' t) ha hb (fun t ht ↦ (hρ t ht).const_mul π)
+    (fun t ht ↦ by
+      simpa only [show 2 * (π / 4) = π / 2 by ring, sin_pi_div_two, mul_one] using hδ t ht)
+    (fun t ht ↦ by simpa only [circleContinuationSlope_def] using hΘ t ht) h₀.1
+  exact ⟨hlo t ht,
     sub_le_pi_div_two_of_hasDerivWithinAt_circleContinuationSlope ha hb hδ0 hρ hρ' hΘ h₀.2 t ht⟩
 
 /-- The slope is `4 |δ| / (t (1 - t²))`-Lipschitz in the angle. -/
@@ -304,34 +315,44 @@ private theorem lipschitzWith_circleContinuationSlope {δ m₀ t : ℝ} (r : ℝ
   rw [div_eq_mul_inv]
   gcongr
 
-/-- **Continuous dependence on `δ`.** Let `m₀ > 0` bound `t (1 - t²)` below on `[a, b] ⊆ (0, 1)`.
-Two solutions `Θ₁`, `Θ₂` of `Θ' = circleContinuationSlope δᵢ r t (Θ t)` on `[a, b]` stay within the
-Grönwall bound with Lipschitz constant `4 |δ₂| / m₀` and error `2 |δ₁ - δ₂| / m₀`: the trajectories
-depend continuously on the amplitude `δ` and on the initial angle. -/
-theorem abs_sub_le_gronwallBound_of_hasDerivWithinAt_circleContinuationSlope
-    {δ₁ δ₂ m₀ : ℝ} {r Θ₁ Θ₂ : ℝ → ℝ} {a b : ℝ} (ha : 0 < a) (hb : b < 1) (hm₀ : 0 < m₀)
-    (hm : ∀ t ∈ Icc a b, m₀ ≤ t * (1 - t ^ 2))
+/-- **Grönwall's estimate for the slopes `w (θ - r t) / (t (1 - t²))`.** Let `m₀ > 0` bound
+`t (1 - t²)` below on `[a, b]`, let `w₂` be `K`-Lipschitz and let `w₁` differ from `w₂` by at most
+`ε`. Two solutions `Θ₁`, `Θ₂` of `Θ' = wᵢ (Θ - r t) / (t (1 - t²))` on `[a, b]` stay within the
+Grönwall bound with Lipschitz constant `K / m₀` and error `ε / m₀`: the trajectories depend
+continuously on the field `w` and on the initial angle. -/
+theorem abs_sub_le_gronwallBound_of_hasDerivWithinAt_div_mul_one_sub_sq
+    {w₁ w₂ r Θ₁ Θ₂ : ℝ → ℝ} {K : ℝ≥0} {ε m₀ a b : ℝ} (hm₀ : 0 < m₀)
+    (hm : ∀ t ∈ Icc a b, m₀ ≤ t * (1 - t ^ 2)) (hK : LipschitzWith K w₂)
+    (hε : ∀ θ, |w₁ θ - w₂ θ| ≤ ε)
     (hΘ₁ : ∀ t ∈ Icc a b,
-      HasDerivWithinAt Θ₁ (circleContinuationSlope δ₁ r t (Θ₁ t)) (Icc a b) t)
+      HasDerivWithinAt Θ₁ (w₁ (Θ₁ t - r t) / (t * (1 - t ^ 2))) (Icc a b) t)
     (hΘ₂ : ∀ t ∈ Icc a b,
-      HasDerivWithinAt Θ₂ (circleContinuationSlope δ₂ r t (Θ₂ t)) (Icc a b) t) :
+      HasDerivWithinAt Θ₂ (w₂ (Θ₂ t - r t) / (t * (1 - t ^ 2))) (Icc a b) t) :
     ∀ t ∈ Icc a b, |Θ₁ t - Θ₂ t| ≤
-      gronwallBound |Θ₁ a - Θ₂ a| (4 * |δ₂| / m₀) (2 * |δ₁ - δ₂| / m₀) (t - a) := by
-  have hmem : ∀ t ∈ Icc a b, 0 < t ∧ t < 1 := fun t ht ↦ ⟨ha.trans_le ht.1, ht.2.trans_lt hb⟩
-  have hK : ∀ t ∈ Ico a b, LipschitzOnWith _ (circleContinuationSlope δ₂ r t) univ := fun t ht ↦
-    have ht' := Ico_subset_Icc_self ht
-    (lipschitzWith_circleContinuationSlope r hm₀ (hmem t ht').1 (hmem t ht').2
-      (hm t ht')).lipschitzOnWith
-  have hbound : ∀ t ∈ Ico a b, dist (circleContinuationSlope δ₁ r t (Θ₁ t))
-      (circleContinuationSlope δ₂ r t (Θ₁ t)) ≤ 2 * |δ₁ - δ₂| / m₀ := by
-    intro t ht
-    have ht' := Ico_subset_Icc_self ht
-    refine (dist_circleContinuationSlope_sub_le δ₁ δ₂ r (hmem t ht').1 (hmem t ht').2 _).trans ?_
-    rw [div_eq_mul_inv]
-    gcongr
-    exact hm t ht'
-  have key := dist_le_of_approx_trajectories_ODE_of_mem (v := circleContinuationSlope δ₂ r)
-    (s := fun _ ↦ univ) (εg := 0) hK
+      gronwallBound |Θ₁ a - Θ₂ a| (K / m₀) (ε / m₀) (t - a) := by
+  have hpos (t : ℝ) (ht : t ∈ Ico a b) : 0 < t * (1 - t ^ 2) :=
+    hm₀.trans_le (hm t (Ico_subset_Icc_self ht))
+  -- At the time `t` the field is `w₂` shifted by `r t` and scaled by at most `1 / m₀`.
+  have hK' (t : ℝ) (ht : t ∈ Ico a b) : LipschitzOnWith ⟨K / m₀, div_nonneg K.coe_nonneg hm₀.le⟩
+      (fun θ ↦ w₂ (θ - r t) / (t * (1 - t ^ 2))) univ := by
+    refine LipschitzOnWith.of_dist_le_mul fun x _ y _ ↦ ?_
+    -- Unfold the coercion of the `ℝ≥0` Lipschitz constant.
+    change _ ≤ K / m₀ * dist x y
+    have h := hK.dist_le_mul (x - r t) (y - r t)
+    rw [dist_sub_right] at h
+    rw [Real.dist_eq, ← sub_div, abs_div, abs_of_pos (hpos t ht), div_le_iff₀ (hpos t ht),
+      ← Real.dist_eq]
+    calc dist (w₂ (x - r t)) (w₂ (y - r t)) ≤ K * dist x y := h
+      _ = K / m₀ * dist x y * m₀ := by field_simp
+      _ ≤ K / m₀ * dist x y * (t * (1 - t ^ 2)) := by
+        gcongr
+        exact hm t (Ico_subset_Icc_self ht)
+  have hbound (t : ℝ) (ht : t ∈ Ico a b) : dist (w₁ (Θ₁ t - r t) / (t * (1 - t ^ 2)))
+      (w₂ (Θ₁ t - r t) / (t * (1 - t ^ 2))) ≤ ε / m₀ := by
+    rw [Real.dist_eq, ← sub_div, abs_div, abs_of_pos (hpos t ht)]
+    exact div_le_div₀ ((abs_nonneg _).trans (hε 0)) (hε _) hm₀ (hm t (Ico_subset_Icc_self ht))
+  have key := dist_le_of_approx_trajectories_ODE_of_mem
+    (v := fun t θ ↦ w₂ (θ - r t) / (t * (1 - t ^ 2))) (s := fun _ ↦ univ) (εg := 0) hK'
     (fun t ht ↦ (hΘ₁ t ht).continuousWithinAt)
     (fun t ht ↦ (hΘ₁ t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht))
     hbound (fun _ _ ↦ mem_univ _)
@@ -342,6 +363,36 @@ theorem abs_sub_le_gronwallBound_of_hasDerivWithinAt_circleContinuationSlope
   have h := key t ht
   rw [Real.dist_eq, add_zero] at h
   exact h
+
+/-- **Continuous dependence on `δ`.** Let `m₀ > 0` bound `t (1 - t²)` below on `[a, b]`.
+Two solutions `Θ₁`, `Θ₂` of `Θ' = circleContinuationSlope δᵢ r t (Θ t)` on `[a, b]` stay within the
+Grönwall bound with Lipschitz constant `4 |δ₂| / m₀` and error `2 |δ₁ - δ₂| / m₀`: the trajectories
+depend continuously on the amplitude `δ` and on the initial angle. -/
+theorem abs_sub_le_gronwallBound_of_hasDerivWithinAt_circleContinuationSlope
+    {δ₁ δ₂ m₀ : ℝ} {r Θ₁ Θ₂ : ℝ → ℝ} {a b : ℝ} (hm₀ : 0 < m₀)
+    (hm : ∀ t ∈ Icc a b, m₀ ≤ t * (1 - t ^ 2))
+    (hΘ₁ : ∀ t ∈ Icc a b,
+      HasDerivWithinAt Θ₁ (circleContinuationSlope δ₁ r t (Θ₁ t)) (Icc a b) t)
+    (hΘ₂ : ∀ t ∈ Icc a b,
+      HasDerivWithinAt Θ₂ (circleContinuationSlope δ₂ r t (Θ₂ t)) (Icc a b) t) :
+    ∀ t ∈ Icc a b, |Θ₁ t - Θ₂ t| ≤
+      gronwallBound |Θ₁ a - Θ₂ a| (4 * |δ₂| / m₀) (2 * |δ₁ - δ₂| / m₀) (t - a) := by
+  -- The slope is `w (θ - r t) / (t (1 - t²))` for `w ψ = 2 δ sin (2 ψ)`.
+  have hK : LipschitzWith ⟨4 * |δ₂|, by positivity⟩ fun ψ ↦ 2 * δ₂ * sin (2 * ψ) :=
+    LipschitzWith.of_dist_le_mul fun ψ ψ' ↦ by
+      -- Unfold the coercion of the `ℝ≥0` Lipschitz constant.
+      change _ ≤ 4 * |δ₂| * dist ψ ψ'
+      have hs := abs_sin_sub_sin_le (2 * ψ) (2 * ψ')
+      rw [← mul_sub, abs_mul, abs_two] at hs
+      rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, abs_mul, abs_two]
+      calc 2 * |δ₂| * |sin (2 * ψ) - sin (2 * ψ')| ≤ 2 * |δ₂| * (2 * |ψ - ψ'|) := by gcongr
+        _ = 4 * |δ₂| * |ψ - ψ'| := by ring
+  refine abs_sub_le_gronwallBound_of_hasDerivWithinAt_div_mul_one_sub_sq
+    (w₁ := fun ψ ↦ 2 * δ₁ * sin (2 * ψ)) hm₀ hm hK (fun ψ ↦ ?_)
+    (fun t ht ↦ by simpa only [circleContinuationSlope_def] using hΘ₁ t ht)
+    (fun t ht ↦ by simpa only [circleContinuationSlope_def] using hΘ₂ t ht)
+  rw [← sub_mul, ← mul_sub, abs_mul, abs_mul, abs_two]
+  exact mul_le_of_le_one_right (by positivity) (abs_sin_le_one _)
 
 /-! ### Uniqueness and existence on a window -/
 
@@ -409,7 +460,7 @@ theorem exists_eq_forall_mem_Icc_hasDerivWithinAt_circleContinuationSlope {δ a 
     hm.trans_le (mul_one_sub_sq_le ha hb ht)
   set L : ℝ≥0 := ⟨2 * |δ| / (a * (1 - b ^ 2)), div_nonneg (by positivity) hm.le⟩
   have hPL : IsPicardLindelof (circleContinuationSlope δ r) (tmin := a) (tmax := b) ⟨t₀, ht₀⟩ θ₀
-      ⟨2 * |δ| / (a * (1 - b ^ 2)) * (b - a), mul_nonneg L.property (sub_nonneg.2 hab)⟩ 0 L
+      ⟨2 * |δ| / (a * (1 - b ^ 2)) * (b - a), mul_nonneg L.val_nonneg (sub_nonneg.2 hab)⟩ 0 L
       ⟨4 * |δ| / (a * (1 - b ^ 2)), div_nonneg (by positivity) hm.le⟩ := by
     refine ⟨fun t ht ↦ (lipschitzWith_circleContinuationSlope r hm (ha.trans_le ht.1)
         (ht.2.trans_lt hb) (mul_one_sub_sq_le ha hb ht)).lipschitzOnWith,
@@ -532,7 +583,7 @@ private theorem exists_hasDerivWithinAt_circleContinuationSlope_eq_pi {ρ : ℝ 
       gronwallBound 0 (4 * |δ₀| / (1 / 4)) (2 * |δ - δ₀| / (1 / 4)) (5 / 6 - 1 / 3)
     have hb : ∀ δ, dist (Θ δ (5 / 6)) (Θ δ₀ (5 / 6)) ≤ G δ := fun δ ↦ by
       have h := abs_sub_le_gronwallBound_of_hasDerivWithinAt_circleContinuationSlope
-        (by norm_num) (by norm_num) (by norm_num : (0 : ℝ) < 1 / 4)
+        (by norm_num : (0 : ℝ) < 1 / 4)
         (fun t ht ↦ quarter_le_baseSpeed ht.1 ht.2) (hΘ δ) (hΘ δ₀) (5 / 6) ⟨hwin, le_rfl⟩
       rw [hΘ0, hΘ0, sub_self, abs_zero] at h
       rwa [Real.dist_eq]

@@ -184,11 +184,11 @@ private theorem differentiableAt_snd_trivializationAt {b : B}
   -- The inclusion of the fibre over `b`, read in `e`, is differentiable.
   have hσ : MDifferentiableAt 𝓘(ℝ, F) (IB.prod 𝓘(ℝ, F))
       (fun y : F ↦ (⟨b, e.symm b y⟩ : TotalSpace F V)) 0 := by
-    refine (mdifferentiableAt_totalSpace IB _).2 ⟨mdifferentiableAt_const,
+    refine (mdifferentiableAt_totalSpace_iff IB _).2 ⟨mdifferentiableAt_const,
       mdifferentiableAt_id.congr_of_eventuallyEq (Eventually.of_forall fun y ↦ ?_)⟩
     dsimp only [id_eq]
     rw [e.apply_mk_symm hb y]
-  have h := ((mdifferentiableAt_totalSpace IB _).1 (hT.comp_of_eq 0 hσ (e.mk_symm_zero ℝ hb))).2
+  have h := ((mdifferentiableAt_totalSpace_iff IB _).1 (hT.comp_of_eq 0 hσ (e.mk_symm_zero ℝ hb))).2
   rw [comp_apply, e.mk_symm_zero ℝ hb, hT0, zeroSection_proj] at h
   exact h.differentiableAt
 

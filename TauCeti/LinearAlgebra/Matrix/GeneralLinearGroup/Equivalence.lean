@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.LinearAlgebra.Matrix.Reindex
 
 /-!
@@ -19,6 +20,8 @@ semiring.
 
 * `Matrix.GeneralLinearGroup.inv_mul_mul_inv_eq_iff_mul_mul_eq`: inverting a two-sided
   invertible transformation.
+* `Matrix.exists_mul_eq_one_units_mul_units_iff`: a two-sided invertible transformation
+  preserves the existence of a left inverse.
 * `Equiv.reindexGL`: reindexing the rows and columns of a general linear group along an
   equivalence of index types, with identity, inverse, and composition laws, membership in the
   image of a subgroup (`Equiv.mem_map_reindexGL_iff`), and invariance of the determinant over a
@@ -42,9 +45,57 @@ theorem inv_mul_mul_inv_eq_iff_mul_mul_eq {S : Type*} [Semiring S]
   -- reassociating: first to cancel the left factors, then to cancel the right ones
   constructor <;> rintro rfl <;> simp [← Matrix.mul_assoc] <;> simp [Matrix.mul_assoc]
 
+section MulRight
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {A : Type*} [Semiring A]
+  (m R : Type*) [Semiring R] [Module R A] [IsScalarTower R A A]
+
+/-- Right multiplication by an invertible matrix is a linear equivalence on rectangular
+matrices with the same column index. -/
+def mulRightMatrixLinearEquiv (B : GL n A) : Matrix m n A ≃ₗ[R] Matrix m n A :=
+  LinearEquiv.ofLinearMap (f := mulRightLinearMap m R B.val)
+    (g := mulRightLinearMap m R B⁻¹.val)
+    (LinearMap.ext fun X ↦ by simp [Matrix.mul_assoc])
+    (LinearMap.ext fun X ↦ by simp [Matrix.mul_assoc])
+
+/-- The forward map is right multiplication. -/
+@[simp]
+theorem mulRightMatrixLinearEquiv_apply (B : GL n A) (X : Matrix m n A) :
+    mulRightMatrixLinearEquiv m R B X = X * B.val := (rfl)
+
+/-- The inverse map is right multiplication by the inverse matrix. -/
+@[simp]
+theorem mulRightMatrixLinearEquiv_symm_apply (B : GL n A) (X : Matrix m n A) :
+    (mulRightMatrixLinearEquiv m R B).symm X = X * B⁻¹.val := (rfl)
+
+end MulRight
+
 end
 
 end Matrix.GeneralLinearGroup
+
+namespace Matrix
+
+public section
+
+/-- A rectangular matrix has a left inverse in the changed bases exactly when it has one in
+its original bases. -/
+theorem exists_mul_eq_one_units_mul_units_iff {R m n : Type*} [Semiring R]
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] (M : Matrix m n R)
+    (u : GL m R) (v : GL n R) :
+    (∃ L : Matrix n m R, L * (u.val * M * v.val) = 1) ↔ ∃ L : Matrix n m R, L * M = 1 := by
+  constructor
+  · rintro ⟨L, hL⟩
+    have h := congrArg (fun A : Matrix n n R ↦ v.val * A * v⁻¹.val) hL
+    refine ⟨v.val * L * u.val, ?_⟩
+    simpa [Matrix.mul_assoc, ← Matrix.mul_assoc M] using h
+  · rintro ⟨L, hL⟩
+    refine ⟨v⁻¹.val * L * u⁻¹.val, ?_⟩
+    simp [Matrix.mul_assoc, ← Matrix.mul_assoc u⁻¹.val, ← Matrix.mul_assoc L, hL]
+
+end
+
+end Matrix
 
 namespace Equiv
 

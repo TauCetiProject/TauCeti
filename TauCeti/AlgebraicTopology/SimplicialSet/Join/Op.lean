@@ -195,7 +195,8 @@ lemma opFunctor_map_inl_comp_opIso_hom :
   apply homEquiv.injective
   rw [homEquiv_opFunctor_map_comp_opIso_hom]
   refine JoinData.ext ?_ (fun _ _ _ hx ↦ by simp at hx) (fun _ _ _ _ ↦ ?_)
-  · simp
+  · simp only [JoinData.op_p, homEquiv_p, inl_π, inr_π]
+    exact stdSimplex.opFunctor_map_const_comp_opIso_hom 0
   · rw [JoinData.op_right_app, homEquiv_inl_left_app, homEquiv_inr_right_app,
       Equiv.symm_apply_apply]
 
@@ -208,7 +209,8 @@ lemma opFunctor_map_inr_comp_opIso_hom :
   apply homEquiv.injective
   rw [homEquiv_opFunctor_map_comp_opIso_hom]
   refine JoinData.ext ?_ (fun _ _ _ _ ↦ ?_) (fun _ _ _ hx ↦ by simp at hx)
-  · simp
+  · simp only [JoinData.op_p, homEquiv_p, inl_π, inr_π]
+    exact stdSimplex.opFunctor_map_const_comp_opIso_hom 1
   · rw [JoinData.op_left_app, homEquiv_inr_right_app, homEquiv_inl_left_app,
       Equiv.symm_apply_apply]
 

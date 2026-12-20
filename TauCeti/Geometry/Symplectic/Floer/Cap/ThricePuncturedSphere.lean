@@ -78,11 +78,19 @@ homotopies of the members form continuous families of free homotopies of loops
 `TauCeti.Floer.continuous_pairOfPantsOutputHomotopy_family`), whose loops at height `0` move with
 `μ`. Lifting fixed caps of the input loops along the input ends gives caps represented by a
 continuous family of paths of loops
-(`TauCeti.Floer.RawCap.exists_continuous_transportAlong_fromPath_mk`), and so does gluing them side
+(`TauCeti.Floer.RawCap.exists_continuous_transportAlong_fromPath_mk`), and so do gluing them side
 by side at `u μ (1/2)`
-(`TauCeti.Floer.RawCap.exists_continuous_pantsGlue_inv_collaredTransHom`).
-Transport of such a family along the continuous family of output homotopies, which end at the
-fixed loop `γ`, is constant (`TauCeti.Floer.RawCap.transportAlong_fromPath_mk_eq_of_continuous`).
+(`TauCeti.Floer.RawCap.exists_continuous_pantsGlue_inv_collaredTransHom`), also when the input
+loops and their caps move continuously with `μ`
+(`TauCeti.Floer.RawCap.exists_continuous_pantsGlue_transportAlong`), and lifting the result
+along the continuous family of core and output ends; together these steps give
+`TauCeti.Floer.RawCap.exists_continuous_transportAlong_pantsGlue`. This holds whether or not the
+loops at the ends and their caps move with `μ`, as for the receiving halves of the capping and
+associativity families, whose input loop at the plumbed end is the moving neck loop, and for the
+inserted halves of the associativity family, whose output loop is the neck loop. When the output
+loop is a fixed loop `γ`, the glued caps are thus the classes of a continuous family of paths of
+loops with fixed ends, and so do not change with `μ`
+(`TauCeti.Floer.RawCap.transportAlong_pantsGlue_eq_of_continuous`).
 This is the pair-of-pants counterpart of the constancy of the cap of a plane along a continuous
 family of planes (`TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`).
 
@@ -104,10 +112,21 @@ The convergence hypotheses follow from uniform convergence of the end loops to c
 * `TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom`: gluing caps along the seamed pair
   of pants of `u` is lifting them along the input ends, gluing them at `u(1/2)` and lifting the
   result along the core and the output end.
+* `TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom_congr`,
+  `TauCeti.Floer.OrbitCapClass.pantsGlue_pairOfPantsHom_congr`: gluing caps along the seamed
+  pairs of pants of equal maps gives the same result, whatever the proofs of continuity and
+  convergence.
 * `TauCeti.Floer.continuous_pairOfPantsInputLoop_family`,
   `TauCeti.Floer.continuous_pairOfPantsInputHomotopy_family`,
   `TauCeti.Floer.continuous_pairOfPantsOutputHomotopy_family`: the input loops and the input and
   output homotopies of a continuous family of maps form continuous families.
+* `TauCeti.Floer.RawCap.exists_continuous_pantsGlue_transportAlong`: lifting continuous families
+  of caps of moving input loops along the input ends of a continuous family of maps and gluing
+  them at `u μ (1/2)` gives a continuous family of paths of loops.
+* `TauCeti.Floer.RawCap.exists_continuous_transportAlong_pantsGlue`: gluing continuous families of
+  caps along a continuous family of maps gives a continuous family of caps of the output loops.
+* `TauCeti.Floer.RawCap.transportAlong_pantsGlue_eq_of_continuous`: gluing continuous families of
+  caps of moving input loops along a continuous family of maps gives a constant cap of the output.
 * `TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom_eq_of_continuous`,
   `TauCeti.Floer.OrbitCapClass.pantsGlue_pairOfPantsHom_eq_of_continuous`: gluing caps along the
   seamed pair of pants, and so the class of a pair of pants, is constant along a continuous family
@@ -163,12 +182,6 @@ private theorem continuous_apply_endChart_mk_zero_family {Λ : Type*} [Topologic
     ((contDiff_endChart q 0).continuous.comp (by fun_prop))
     fun _ ↦ endChart_mem_thricePuncturedSphereReal (by simp [Puncture.endSign_eq_one hq])
 
-/-- The loop of `u` along the circle of an end at height `0` is continuous. -/
-private theorem continuous_apply_endChart_mk_zero (hu : ContinuousOn u thricePuncturedSphereReal)
-    {q : Puncture} (hq : q ≠ .inf) : Continuous fun t : ℝ ↦ u (endChart q (0, t)) :=
-  (continuous_apply_endChart_mk_zero_family (v := fun _ ↦ u) (continuousOn_unit_family hu)
-    hq).comp (Continuous.prodMk_right ())
-
 /-- The **loop of an input end at height `0`**: for an input end `q` of the pair of pants and a
 map `u` continuous on the pair of pants, the loop `t ↦ u(φ_q(0, t))` of `u` along the circle of
 radius `1/2` about the puncture `q`, based at the image of `1/2`, where the two input circles
@@ -176,7 +189,8 @@ touch. -/
 def pairOfPantsInputLoop (hu : ContinuousOn u thricePuncturedSphereReal) {q : Puncture}
     (hq : q ≠ .inf) : Path (u (1 / 2, 0)) (u (1 / 2, 0)) where
   toFun t := u (endChart q (0, t))
-  continuous_toFun := (continuous_apply_endChart_mk_zero hu hq).comp continuous_subtypeVal
+  continuous_toFun :=
+    (continuous_apply_endChart_of_nonneg hu hq le_rfl).comp continuous_subtypeVal
   source' := by simp [endChart_mk_zero_zero hq]
   target' := by simpa [endChart_mk_zero_zero hq] using congrArg u (endChart_add_one q 0 0)
 
@@ -228,7 +242,7 @@ private theorem tendsto_inputEndMap_atTop (hu : ContinuousOn u thricePuncturedSp
     {q : Puncture} (hq : q ≠ .inf) (t : I) :
     Tendsto (inputEndMap u q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (pairOfPantsInputLoop hu hq t)) :=
   (tendsto_inputEndMap_atTop_family (l := (⊤ : Filter Unit)) (v := fun _ ↦ u)
-    (((continuous_apply_endChart_mk_zero hu hq).tendsto (t : ℝ)).comp tendsto_snd)).comp
+    (((continuous_apply_endChart_of_nonneg hu hq le_rfl).tendsto (t : ℝ)).comp tendsto_snd)).comp
       ((tendsto_top (f := fun _ : ℝ × ℝ ↦ ())).prodMk tendsto_id)
 
 /-- The loops of the half-cylinders of an input end of a family of maps `v z` converge, as
@@ -458,42 +472,47 @@ theorem continuous_pairOfPantsInputLoop_family
     (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
 
 /-- **The input ends of a continuous family of maps** of the pair of pants, whose loops along the
-input end `q` converge to the same loop `γ` locally uniformly in the member, trace a continuous
-family of free homotopies of loops. -/
+input end `q` converge to loops `γ μ`, a continuous family, locally uniformly in the member, trace
+a continuous family of free homotopies of loops. The asymptotic loops may move with the member, as
+for the receiving halves of a family of capped or plumbed maps, whose input loop at the plumbed end
+is the moving neck loop. -/
 theorem continuous_pairOfPantsInputHomotopy_family
     (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
     (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal) {q : Puncture} (hq : q ≠ .inf)
-    {y : X} {γ : Path y y}
-    (hγ : ∀ μ (t : I), Tendsto (u μ ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    {y : Λ → X} {γ : ∀ μ, Path (y μ) (y μ)} (hγc : Continuous fun w : Λ × I ↦ γ w.1 w.2)
+    (hγ : ∀ μ (t : I), Tendsto (u μ ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ μ t)))
     (Hγ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart q z.2))
-      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t))) :
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ μ t))) :
     Continuous fun w : Λ × I × I ↦ pairOfPantsInputHomotopy (hu w.1) hq (hγ w.1) w.2 := by
   have hloop₀ := continuous_apply_endChart_mk_zero_family hU hq
   refine continuous_asymptoticLoopHomotopy_family (w := fun μ ↦ inputEndMap (u μ) q)
-    (γ₀ := fun _ ↦ γ) (γ₁ := fun μ ↦ pairOfPantsInputLoop (hu μ) hq)
+    (γ₀ := γ) (γ₁ := fun μ ↦ pairOfPantsInputLoop (hu μ) hq)
     (fun μ ↦ continuous_inputEndMap (hu μ) hq) (fun μ ↦ inputEndMap_mk_zero (u μ) q)
     (fun μ ↦ tendsto_inputEndMap_atBot (hγ μ)) (fun μ ↦ tendsto_inputEndMap_atTop (hu μ) hq)
-    (continuous_inputEndMap_family hU hq)
-    (γ.continuous.comp continuous_snd)
+    (continuous_inputEndMap_family hU hq) hγc
     (hloop₀.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)))
     (fun μ t ↦ tendsto_inputEndMap_atBot_family (Hγ μ t))
     (fun μ t ↦ tendsto_inputEndMap_atTop_family
       ((hloop₀.tendsto (μ, (t : ℝ))).mono_left nhds_prod_eq.ge))
 
 /-- **The core and output end of a continuous family of maps** of the pair of pants, whose loops
-along the output end converge to the same loop `γ` locally uniformly in the member, trace a
-continuous family of free homotopies of loops. -/
+along the output end converge to loops `γ μ`, a continuous family, locally uniformly in the member,
+trace a continuous family of free homotopies of loops. The output loops may move with the member,
+as for the receiving halves of a family of maps of the pair of pants capped by a plane at its
+output and the inserted halves of a family of plumbed maps, whose output loop is the moving neck
+loop. -/
 theorem continuous_pairOfPantsOutputHomotopy_family
     (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
-    (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal) {y : X} {γ : Path y y}
-    (hγ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal) {y : Λ → X}
+    {γ : ∀ μ, Path (y μ) (y μ)} (hγc : Continuous fun w : Λ × I ↦ γ w.1 w.2)
+    (hγ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ μ t)))
     (Hγ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart .inf z.2))
-      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t))) :
+      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ μ t))) :
     Continuous fun w : Λ × I × I ↦ pairOfPantsOutputHomotopy (hu w.1) (hγ w.1) w.2 := by
   have hcore := continuous_apply_pairOfPantsCoreChart_mk_zero_family hU
   refine continuous_asymptoticLoopHomotopy_family (w := fun μ ↦ u μ ∘ pairOfPantsOutputSweep)
     (γ₀ := fun μ ↦ (pairOfPantsInputLoop (hu μ) (q := .zero) (by decide)).collaredTrans
-      (pairOfPantsInputLoop (hu μ) (q := .one) (by decide))) (γ₁ := fun _ ↦ γ)
+      (pairOfPantsInputLoop (hu μ) (q := .one) (by decide))) (γ₁ := γ)
     (fun μ ↦ (hu μ).comp_continuous continuous_pairOfPantsOutputSweep
       pairOfPantsOutputSweep_mem_thricePuncturedSphereReal)
     (fun μ ↦ apply_pairOfPantsOutputSweep_mk_zero (u μ))
@@ -504,12 +523,156 @@ theorem continuous_pairOfPantsOutputHomotopy_family
       fun z ↦ pairOfPantsOutputSweep_mem_thricePuncturedSphereReal z.2)
     ((hcore.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).congr
       fun z ↦ apply_pairOfPantsCoreChart_mk_zero (hu z.1) z.2)
-    (γ.continuous.comp continuous_snd) (fun μ t ↦ ?_)
-    (fun μ t ↦ tendsto_apply_pairOfPantsOutputSweep_atTop_family (Hγ μ t))
+    hγc (fun μ t ↦ ?_) (fun μ t ↦ tendsto_apply_pairOfPantsOutputSweep_atTop_family (Hγ μ t))
   -- As `s → -∞`, the output sweep runs along the core chart at `s = 0`.
   rw [← apply_pairOfPantsCoreChart_mk_zero (hu μ) t]
   exact tendsto_apply_pairOfPantsOutputSweep_atBot_family
     ((hcore.tendsto (μ, (t : ℝ))).mono_left nhds_prod_eq.ge)
+
+/-- **Gluing continuous families of input caps along a continuous family of maps of the pair of
+pants.** Let `u μ`, for `μ` in a topological space `Λ`, be maps of the pair of pants, continuous
+jointly in `μ` and the point, whose loops along the input ends converge to loops `γ₀ μ` and `γ₁ μ`,
+continuous families, locally uniformly in `μ`. Let `d₀ μ` and `d₁ μ` be raw caps of `γ₀ μ` and
+`γ₁ μ` represented by paths of loops continuous jointly in `μ` and their two variables. Then lifting
+them along the input ends of `u μ` and gluing them side by side at `u μ (1/2)` gives the classes of
+paths of loops from the collared concatenation of the input loops of `u μ` at height `0` which,
+read as loops in `X`, depend continuously on `μ` and on their two variables. -/
+theorem RawCap.exists_continuous_pantsGlue_transportAlong
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal)
+    {y₀ y₁ : Λ → X} {γ₀ : ∀ μ, Path (y₀ μ) (y₀ μ)} {γ₁ : ∀ μ, Path (y₁ μ) (y₁ μ)}
+    (hγ₀c : Continuous fun w : Λ × I ↦ γ₀ w.1 w.2) (hγ₁c : Continuous fun w : Λ × I ↦ γ₁ w.1 w.2)
+    (hγ₀ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ μ t)))
+    (Hγ₀ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart .zero z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₀ μ t)))
+    (hγ₁ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ μ t)))
+    (Hγ₁ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart .one z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₁ μ t)))
+    (d₀ : ∀ μ, Path (γ₀ μ) (Path.refl (y₀ μ)))
+    (hd₀ : Continuous fun q : Λ × I × I ↦ d₀ q.1 q.2.1 q.2.2)
+    (d₁ : ∀ μ, Path (γ₁ μ) (Path.refl (y₁ μ)))
+    (hd₁ : Continuous fun q : Λ × I × I ↦ d₁ q.1 q.2.1 q.2.2) :
+    ∃ f : ∀ μ, Path ((pairOfPantsInputLoop (hu μ) (q := .zero) (by decide)).collaredTrans
+        (pairOfPantsInputLoop (hu μ) (q := .one) (by decide))) (Path.refl (u μ (1 / 2, 0))),
+      (Continuous fun q : Λ × I × I ↦ f q.1 q.2.1 q.2.2) ∧
+      ∀ μ, pantsGlue (Groupoid.inv (Path.collaredTransHom _ _))
+          (transportAlong (pairOfPantsInputHomotopy (hu μ) (q := .zero) (by decide) (hγ₀ μ))
+            (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d₀ μ))))
+          (transportAlong (pairOfPantsInputHomotopy (hu μ) (q := .one) (by decide) (hγ₁ μ))
+            (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d₁ μ)))) =
+        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (f μ)) := by
+  have h₀ : Puncture.zero ≠ .inf := by decide
+  have h₁ : Puncture.one ≠ .inf := by decide
+  -- The caps lifted along the input ends are the classes of continuous families of paths of loops.
+  obtain ⟨e₀, he₀, hE₀⟩ := exists_continuous_transportAlong_fromPath_mk d₀ hd₀
+    (fun μ ↦ pairOfPantsInputHomotopy (hu μ) h₀ (hγ₀ μ))
+    (continuous_pairOfPantsInputHomotopy_family hU hu h₀ hγ₀c hγ₀ Hγ₀)
+  obtain ⟨e₁, he₁, hE₁⟩ := exists_continuous_transportAlong_fromPath_mk d₁ hd₁
+    (fun μ ↦ pairOfPantsInputHomotopy (hu μ) h₁ (hγ₁ μ))
+    (continuous_pairOfPantsInputHomotopy_family hU hu h₁ hγ₁c hγ₁ Hγ₁)
+  -- The cap glued at height `0` is the class of a continuous family of paths of loops.
+  obtain ⟨f, hf, hF⟩ := exists_continuous_pantsGlue_inv_collaredTransHom
+    (ℓ₀ := fun μ ↦ pairOfPantsInputLoop (hu μ) h₀) (ℓ₁ := fun μ ↦ pairOfPantsInputLoop (hu μ) h₁)
+    (continuous_pairOfPantsInputLoop_family hU hu h₀)
+    (continuous_pairOfPantsInputLoop_family hU hu h₁) e₀ he₀ e₁ he₁
+  exact ⟨f, hf, fun μ ↦ (congrArg₂ (pantsGlue _) (hE₀ μ) (hE₁ μ)).trans (hF μ)⟩
+
+/-- **Gluing continuous families of caps along a continuous family of maps of the pair of pants,
+as paths of loops.** Let `u μ`, for `μ` in a topological space `Λ`, be maps of the pair of pants,
+continuous jointly in `μ` and the point, whose loops along the input ends and the output end
+converge to loops `γ₀ μ`, `γ₁ μ` and `γ μ`, continuous families which may move with `μ`, locally
+uniformly in `μ`. Let `d₀ μ` and `d₁ μ` be raw caps of `γ₀ μ` and `γ₁ μ` represented by paths of
+loops continuous jointly in `μ` and their two variables. Then lifting them along the input ends of
+`u μ`, gluing them side by side at `u μ (1/2)` and lifting the result along the core and output end
+of `u μ` gives the classes of paths of loops from `γ μ` to the constant loops which, read as loops
+in `X`, depend continuously on `μ` and on their two variables. -/
+theorem RawCap.exists_continuous_transportAlong_pantsGlue
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal)
+    {y₀ y₁ y : Λ → X} {γ₀ : ∀ μ, Path (y₀ μ) (y₀ μ)} {γ₁ : ∀ μ, Path (y₁ μ) (y₁ μ)}
+    {γ : ∀ μ, Path (y μ) (y μ)} (hγ₀c : Continuous fun w : Λ × I ↦ γ₀ w.1 w.2)
+    (hγ₁c : Continuous fun w : Λ × I ↦ γ₁ w.1 w.2) (hγc : Continuous fun w : Λ × I ↦ γ w.1 w.2)
+    (hγ₀ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ μ t)))
+    (Hγ₀ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart .zero z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₀ μ t)))
+    (hγ₁ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ μ t)))
+    (Hγ₁ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart .one z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₁ μ t)))
+    (hγ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ μ t)))
+    (Hγ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart .inf z.2))
+      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ μ t)))
+    (d₀ : ∀ μ, Path (γ₀ μ) (Path.refl (y₀ μ)))
+    (hd₀ : Continuous fun q : Λ × I × I ↦ d₀ q.1 q.2.1 q.2.2)
+    (d₁ : ∀ μ, Path (γ₁ μ) (Path.refl (y₁ μ)))
+    (hd₁ : Continuous fun q : Λ × I × I ↦ d₁ q.1 q.2.1 q.2.2) :
+    ∃ e : ∀ μ, Path (γ μ) (Path.refl (y μ)),
+      Continuous (↿fun v : Λ × I ↦ e v.1 v.2) ∧
+      ∀ μ, transportAlong (pairOfPantsOutputHomotopy (hu μ) (hγ μ))
+          (pantsGlue (Groupoid.inv (Path.collaredTransHom _ _))
+            (transportAlong (pairOfPantsInputHomotopy (hu μ) (q := .zero) (by decide) (hγ₀ μ))
+              (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d₀ μ))))
+            (transportAlong (pairOfPantsInputHomotopy (hu μ) (q := .one) (by decide) (hγ₁ μ))
+              (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d₁ μ))))) =
+        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (e μ)) := by
+  -- The caps lifted along the input ends and glued at height `0` are the classes of a continuous
+  -- family of paths of loops.
+  obtain ⟨f, hfc, hf⟩ := exists_continuous_pantsGlue_transportAlong hU hu hγ₀c hγ₁c hγ₀ Hγ₀ hγ₁
+    Hγ₁ d₀ hd₀ d₁ hd₁
+  -- And so is its lift along the continuous family of core and output ends.
+  obtain ⟨e, he, hE⟩ := exists_continuous_transportAlong_fromPath_mk f hfc
+    (fun μ ↦ pairOfPantsOutputHomotopy (hu μ) (hγ μ))
+    (continuous_pairOfPantsOutputHomotopy_family hU hu hγc hγ Hγ)
+  refine ⟨e, he, fun μ ↦ ?_⟩
+  rw [hf, hE]
+
+/-- **Gluing continuous families of caps along a continuous family of maps of the pair of
+pants.** Let `u μ`, for `μ ∈ [0, 1]`, be maps of the pair of pants, continuous jointly in `μ` and
+the point, whose loops along the input ends converge to loops `γ₀ μ` and `γ₁ μ`, continuous families
+which may move with `μ`, and whose loops along the output end converge to a fixed loop `γ`, all
+locally uniformly in `μ`. Let `d₀ μ` and `d₁ μ` be raw caps of `γ₀ μ` and `γ₁ μ` represented by
+paths of loops continuous jointly in `μ` and their two variables. Then lifting them along the input
+ends of `u μ`, gluing them side by side at `u μ (1/2)` and lifting the result along the core and
+output end of `u μ` gives the same raw cap of `γ` for `μ = 0` and `μ = 1`. This is the common step
+of the constancy of the classes of pairs of pants and of pairs of pants capped by planes along
+continuous families of maps. -/
+theorem RawCap.transportAlong_pantsGlue_eq_of_continuous {u : I → ℝ × ℝ → X}
+    (hU : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal)
+    {y₀ y₁ : I → X} {γ₀ : ∀ μ, Path (y₀ μ) (y₀ μ)} {γ₁ : ∀ μ, Path (y₁ μ) (y₁ μ)} {y : X}
+    {γ : Path y y} (hγ₀c : Continuous fun w : I × I ↦ γ₀ w.1 w.2)
+    (hγ₁c : Continuous fun w : I × I ↦ γ₁ w.1 w.2)
+    (hγ₀ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ μ t)))
+    (Hγ₀ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart .zero z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₀ μ t)))
+    (hγ₁ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ μ t)))
+    (Hγ₁ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart .one z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₁ μ t)))
+    (hγ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (Hγ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart .inf z.2))
+      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t)))
+    (d₀ : ∀ μ, Path (γ₀ μ) (Path.refl (y₀ μ)))
+    (hd₀ : Continuous fun q : I × I × I ↦ d₀ q.1 q.2.1 q.2.2)
+    (d₁ : ∀ μ, Path (γ₁ μ) (Path.refl (y₁ μ)))
+    (hd₁ : Continuous fun q : I × I × I ↦ d₁ q.1 q.2.1 q.2.2) :
+    transportAlong (pairOfPantsOutputHomotopy (hu 0) (hγ 0))
+        (pantsGlue (Groupoid.inv (Path.collaredTransHom _ _))
+          (transportAlong (pairOfPantsInputHomotopy (hu 0) (q := .zero) (by decide) (hγ₀ 0))
+            (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d₀ 0))))
+          (transportAlong (pairOfPantsInputHomotopy (hu 0) (q := .one) (by decide) (hγ₁ 0))
+            (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d₁ 0))))) =
+      transportAlong (pairOfPantsOutputHomotopy (hu 1) (hγ 1))
+        (pantsGlue (Groupoid.inv (Path.collaredTransHom _ _))
+          (transportAlong (pairOfPantsInputHomotopy (hu 1) (q := .zero) (by decide) (hγ₀ 1))
+            (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d₀ 1))))
+          (transportAlong (pairOfPantsInputHomotopy (hu 1) (q := .one) (by decide) (hγ₁ 1))
+            (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d₁ 1))))) := by
+  -- The glued caps are the classes of a continuous family of paths of loops with fixed ends.
+  obtain ⟨e, he, hE⟩ := exists_continuous_transportAlong_pantsGlue hU hu hγ₀c hγ₁c
+    (γ := fun _ ↦ γ) (γ.continuous.comp continuous_snd) hγ₀ Hγ₀ hγ₁ Hγ₁ hγ Hγ d₀ hd₀ d₁ hd₁
+  rw [hE 0, hE 1]
+  exact congrArg _ (Path.Homotopic.Quotient.eq.2 (Path.homotopic_of_continuous_square _
+    (Path.continuous_uncurry_iff.1 he) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ Path.source _)
+    (fun _ ↦ Path.target _)))
 
 end Family
 
@@ -547,6 +710,26 @@ theorem pantsGlue_pairOfPantsHom (hu : ContinuousOn u thricePuncturedSphereReal)
   -- The seams occur in the types of the cap classes, so `pairOfPantsSeam_def` cannot be used to
   -- rewrite them; unfolding them leaves syntactically equal sides.
   unfold pairOfPantsSeam
+  rfl
+
+/-- Gluing cap classes along the seamed pairs of pants of two equal maps gives the same cap class,
+whatever the proofs of their continuity and convergence. -/
+theorem pantsGlue_pairOfPantsHom_congr {v : ℝ × ℝ → X} (h : u = v)
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hv : ContinuousOn v thricePuncturedSphereReal)
+    (hvγ₀ : ∀ t : I, Tendsto (v ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hvγ₁ : ∀ t : I, Tendsto (v ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hvγ : ∀ t : I, Tendsto (v ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (q₀ : SphericalCapClass ω c γ₀) (q₁ : SphericalCapClass ω c γ₁) :
+    pantsGlue (pairOfPantsHom hu hγ₀ hγ₁ hγ) (transport (pairOfPantsSeam hu (by decide) hγ₀ hγ) q₀)
+        (transport (pairOfPantsSeam hu (by decide) hγ₁ hγ) q₁) =
+      pantsGlue (pairOfPantsHom hv hvγ₀ hvγ₁ hvγ)
+        (transport (pairOfPantsSeam hv (by decide) hvγ₀ hvγ) q₀)
+        (transport (pairOfPantsSeam hv (by decide) hvγ₁ hvγ) q₁) := by
+  subst h
   rfl
 
 /-- **The glued cap class is constant along a continuous family of maps** of the pair of pants with
@@ -597,31 +780,11 @@ theorem pantsGlue_pairOfPantsHom_eq_of_continuous {u : I → ℝ × ℝ → X}
   congr 1
   induction D₀ using Path.Homotopic.Quotient.ind with | mk d₀ =>
   induction D₁ using Path.Homotopic.Quotient.ind with | mk d₁ =>
-  -- The caps lifted along the input ends are the classes of continuous families of paths of loops.
-  obtain ⟨e₀, he₀, hE₀⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk (fun _ ↦ d₀)
-    ((Path.continuous_uncurry_iff.2 d₀.continuous).comp continuous_snd)
-    (fun μ ↦ pairOfPantsInputHomotopy (hu μ) (q := .zero) (by decide) (hγ₀ μ))
-    (continuous_pairOfPantsInputHomotopy_family hU hu (by decide) hγ₀ Hγ₀)
-  obtain ⟨e₁, he₁, hE₁⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk (fun _ ↦ d₁)
+  exact RawCap.transportAlong_pantsGlue_eq_of_continuous hU hu (γ₀ := fun _ ↦ γ₀)
+    (γ₁ := fun _ ↦ γ₁) (γ₀.continuous.comp continuous_snd) (γ₁.continuous.comp continuous_snd)
+    hγ₀ Hγ₀ hγ₁ Hγ₁ hγ Hγ (fun _ ↦ d₀)
+    ((Path.continuous_uncurry_iff.2 d₀.continuous).comp continuous_snd) (fun _ ↦ d₁)
     ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd)
-    (fun μ ↦ pairOfPantsInputHomotopy (hu μ) (q := .one) (by decide) (hγ₁ μ))
-    (continuous_pairOfPantsInputHomotopy_family hU hu (by decide) hγ₁ Hγ₁)
-  -- The cap glued at height `0` is the class of a continuous family of paths of loops.
-  obtain ⟨f, hfc, hf⟩ := RawCap.exists_continuous_pantsGlue_inv_collaredTransHom
-    (ℓ₀ := fun μ ↦ pairOfPantsInputLoop (hu μ) (q := .zero) (by decide))
-    (ℓ₁ := fun μ ↦ pairOfPantsInputLoop (hu μ) (q := .one) (by decide))
-    (continuous_pairOfPantsInputLoop_family hU hu (by decide))
-    (continuous_pairOfPantsInputLoop_family hU hu (by decide))
-    e₀ he₀ e₁ he₁
-  -- Transport along the continuous family of core and output ends does not change it.
-  have h := RawCap.transportAlong_fromPath_mk_eq_of_continuous f hfc
-    (fun μ ↦ pairOfPantsOutputHomotopy (hu μ) (hγ μ))
-    (continuous_pairOfPantsOutputHomotopy_family hU hu hγ Hγ)
-  have hf₀ := hf 0
-  have hf₁ := hf 1
-  rw [← hE₀, ← hE₁] at hf₀ hf₁
-  exact (congrArg (RawCap.transportAlong (pairOfPantsOutputHomotopy (hu 0) (hγ 0))) hf₀).trans
-    (h.trans (congrArg (RawCap.transportAlong (pairOfPantsOutputHomotopy (hu 1) (hγ 1))) hf₁).symm)
 
 end SphericalCapClass
 
@@ -672,6 +835,24 @@ theorem pantsGlue_pairOfPantsHom_eq_of_continuous {u : I → ℝ × ℝ → M}
   rw [toSphericalCapClass_pantsGlue, toSphericalCapClass_pantsGlue]
   exact SphericalCapClass.pantsGlue_pairOfPantsHom_eq_of_continuous hU Hx₀ Hx₁ Hx
     hu₀ h₀x₀ h₀x₁ h₀x hu₁ h₁x₀ h₁x₁ h₁x _ _
+
+/-- The gluing maps of orbit cap classes along the seamed pairs of pants of two equal maps agree,
+whatever the proofs of their continuity and convergence. -/
+theorem pantsGlue_pairOfPantsHom_congr {u v : ℝ × ℝ → M} (h : u = v)
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hx₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₀ t)))
+    (hx₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₁ t)))
+    (hx : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x t)))
+    (hv : ContinuousOn v thricePuncturedSphereReal)
+    (hvx₀ : ∀ t : I, Tendsto (v ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₀ t)))
+    (hvx₁ : ∀ t : I, Tendsto (v ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₁ t)))
+    (hvx : ∀ t : I, Tendsto (v ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x t))) :
+    pantsGlue (ω := ω) (c := c) (pairOfPantsSeam hu (by decide) hx₀ hx)
+        (pairOfPantsSeam hu (by decide) hx₁ hx) (pairOfPantsHom hu hx₀ hx₁ hx) =
+      pantsGlue (pairOfPantsSeam hv (by decide) hvx₀ hvx)
+        (pairOfPantsSeam hv (by decide) hvx₁ hvx) (pairOfPantsHom hv hvx₀ hvx₁ hvx) := by
+  subst h
+  rfl
 
 end OrbitCapClass
 

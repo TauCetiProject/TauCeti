@@ -13,11 +13,11 @@ public import TauCeti.Topology.Sheaves.Cech.LocallyZero
 /-!
 # Locally acyclic complexes have no Čech hypercohomology
 
-On a compact normal space, in particular on a compact Hausdorff space, let `M` be a presheaf of
-complexes of modules whose values all vanish below a common degree. Suppose each cohomology
-presheaf `M ⋙ homologyFunctor q` vanishes on the empty open and has zero sheafification; that is,
-every cocycle of `M` is locally a coboundary, and `M` has no cohomology over the empty open. Then
-`M` has zero cover-colimit Čech hypercohomology in every degree
+On a paracompact normal space, in particular on a compact or a paracompact Hausdorff space, let `M`
+be a presheaf of complexes of modules whose values all vanish below a common degree. Suppose each
+cohomology presheaf `M ⋙ homologyFunctor q` vanishes on the empty open and has zero sheafification;
+that is, every cocycle of `M` is locally a coboundary, and `M` has no cohomology over the empty
+open. Then `M` has zero cover-colimit Čech hypercohomology in every degree
 (`TauCeti.Topology.isZero_cechHypercohomology_obj_of_isZero_sheafify`).
 
 Each cohomology presheaf has zero Čech cohomology by
@@ -42,11 +42,11 @@ universe u
 
 namespace TauCeti.Topology
 
-variable {X : TopCat.{u}} [CompactSpace X] [NormalSpace X] {R : Type u} [Ring R]
+variable {X : TopCat.{u}} [ParacompactSpace X] [NormalSpace X] {R : Type u} [Ring R]
   [HasWeakSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} R)]
   [(Opens.grothendieckTopology X).WEqualsLocallyBijective (ModuleCat.{u} R)]
 
-/-- **Locally acyclic complexes have no Čech hypercohomology.** On a compact normal space, a
+/-- **Locally acyclic complexes have no Čech hypercohomology.** On a paracompact normal space, a
 presheaf of complexes of modules whose values vanish below a common degree `b`, whose cohomology
 presheaves all vanish on the empty open and have zero sheafification, has zero cover-colimit
 Čech hypercohomology in every degree. -/

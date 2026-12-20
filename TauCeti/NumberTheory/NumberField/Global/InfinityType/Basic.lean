@@ -7,6 +7,8 @@ module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.RingTheory.AlgebraicCharacter
+public import TauCeti.NumberTheory.NumberField.Embeddings
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 
 /-!
 # Infinity types of a number field
@@ -315,6 +317,25 @@ theorem coe_embeddingCharacter_apply [NumberField K] (n : AlgebraicInfinityType 
   -- Reindex the product over `ℚ`-algebra maps by the ring embeddings they come from.
   exact Fintype.prod_equiv (RingHom.equivRatAlgHom (R := K) (S := ℂ)).symm _ _ fun _ ↦ rfl
 
+/-- Transporting an infinity type along an embedding of an algebraically closed field into
+`ℂ` identifies its embedding character with the corresponding monomial in that field. -/
+theorem coe_embeddingCharacter_comp_symm [NumberField K] {Ω : Type*}
+    [Field Ω] [CharZero Ω] [IsAlgClosed Ω] (ι : Ω →+* ℂ)
+    (m : (K →+* Ω) → ℤ) (x : Kˣ) :
+    (embeddingCharacter (m ∘ (ι.compLeftEquiv (K := K)).symm) x : ℂ) =
+      ι (∏ τ : K →+* Ω, τ (x : K) ^ m τ) := by
+  rw [coe_embeddingCharacter_apply, map_prod]
+  refine (Fintype.prod_equiv (ι.compLeftEquiv (K := K)) _ _ fun τ ↦ ?_).symm
+  simp [map_zpow₀]
+
+/-- The values of an embedding character are algebraic over `ℚ`: they are monomials in the
+conjugates of an element of `K`. -/
+theorem isAlgebraic_embeddingCharacter_apply [NumberField K] (n : AlgebraicInfinityType K)
+    (x : Kˣ) : _root_.IsAlgebraic ℚ (n.embeddingCharacter x : ℂ) := by
+  rw [coe_embeddingCharacter_apply]
+  refine (IsIntegral.prod _ fun σ _ ↦ ?_).isAlgebraic
+  exact ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ) (x : K)).algHom σ.toRatAlgHom).isIntegral.zpow _
+
 /-- The continuous infinity type associated to an algebraic infinity type.  At a real place the
 integer exponent gives both the modulus exponent and its parity.  At a complex place, exponents
 `a` and `b` at the chosen embedding and its conjugate give modulus exponent `a + b` and angular
@@ -382,6 +403,18 @@ theorem toContinuous_injective : Function.Injective (toContinuous (K := K)) := b
   rcases InfinitePlace.embedding_mk_eq φ with hφ | hφ
   · simpa [hφ] using (key (.mk φ)).1
   · simpa [hφ] using (key (.mk φ)).2
+
+/-- An automorphism `σ` of `ℂ` carries the embedding character of `n` to that of
+`τ ↦ n (σ⁻¹ ∘ τ)`. -/
+@[simp]
+theorem unitsMap_comp_embeddingCharacter [NumberField K] (n : AlgebraicInfinityType K)
+    (σ : ℂ ≃+* ℂ) :
+    (Units.map (σ : ℂ →* ℂ)).comp n.embeddingCharacter =
+      embeddingCharacter fun τ ↦ n ((σ.symm : ℂ →+* ℂ).comp τ) := by
+  have hσ : (σ : ℂ →* ℂ) = ((σ.toRatAlgEquiv : ℂ ≃ₐ[ℚ] ℂ) : ℂ →* ℂ) := by ext; simp
+  rw [embeddingCharacter, embeddingCharacter, hσ, unitsMap_comp_algebraicCharacter]
+  refine congrArg _ (funext fun τ ↦ congrArg n (RingHom.ext fun x ↦ ?_))
+  simp
 
 end AlgebraicInfinityType
 

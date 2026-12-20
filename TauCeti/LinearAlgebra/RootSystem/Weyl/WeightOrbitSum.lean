@@ -195,9 +195,9 @@ theorem isWeylInvariant_sum_single_smul [Fintype P.weylGroup] (x : M) :
     IsWeylInvariant P (∑ w : P.weylGroup, AddMonoidAlgebra.single (w • x) (1 : ℤ)) := by
   classical
   refine (isWeylInvariant_iff P _).mpr fun v y ↦ ?_
-  simp only [AddMonoidAlgebra.coeff_sum, Finset.sum_apply', AddMonoidAlgebra.coeff_single,
+  simp only [AddMonoidAlgebra.coeff_sum, sum_apply, AddMonoidAlgebra.coeff_single,
     Finsupp.single_apply]
-  exact Fintype.sum_equiv (Equiv.mulLeft v⁻¹) _ _ fun w ↦ by simp [mul_smul, inv_smul_eq_iff]
+  exact Fintype.sum_equiv (Equiv.mulLeft v⁻¹) _ _ fun w ↦ by simp [mul_smul, eq_inv_smul_iff]
 
 end RootPairing
 
@@ -236,7 +236,7 @@ theorem IsWeylInvariant.eq_sum_coeff_smul_weightOrbitSum (hf : IsWeylInvariant P
     · obtain ⟨w, rfl⟩ := mem_weylWeightOrbit.mp h
       rw [mul_one, hf.coeff_smul]
     · rw [mul_zero]
-  simp only [AddMonoidAlgebra.coeff_sum, Finset.sum_apply', AddMonoidAlgebra.coeff_smul_apply,
+  simp only [AddMonoidAlgebra.coeff_sum, sum_apply, AddMonoidAlgebra.coeff_smul_apply,
     smul_eq_mul, hterm]
   by_cases hy : f.coeff y = 0
   · simp [hy]

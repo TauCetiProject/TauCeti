@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.EffectiveDomain
+public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Analysis.Convex.Differentiability
+import TauCeti.Analysis.Convex.Separation
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Convex.Continuous
+import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
 
 /-!
 # Compactness of subgradient images of convex functions
@@ -24,9 +26,10 @@ Since `f` is continuous on `D`, its subgradients for the inner product are bound
 compact `K ⊆ D`, and the graph of the subdifferential over a closed `K ⊆ D` is closed. More
 generally, closedness of this graph only needs finiteness and continuity of the real representative
 on `K`. Hence
-the subgradient image `∂f(K) = ⋃ x ∈ K, ∂f(x)` of a compact subset of `D` is compact. The same
-compactness, with Rademacher's theorem, shows that `f` has a subgradient at every point of `D`;
-in particular a real function convex on an open set has a supporting hyperplane at each point.
+the subgradient image `∂f(K) = ⋃ x ∈ K, ∂f(x)` of a compact subset of `D` is compact. Since `f`
+has a subgradient at every point of `D`
+(`TauCeti.nonempty_subdifferential_of_mem_intrinsicInterior`), a real function convex on an open
+set has a supporting hyperplane at each point.
 Combining local nonemptiness of the subdifferential with continuity of local subgradient selections
 at single-valued points yields Rockafellar's differentiability criterion
 (`TauCeti.differentiableAt_toReal_iff_subsingleton_subdifferential`): at `x ∈ D`, the real
@@ -54,6 +57,8 @@ neighbourhood of the subgradient image of `K` under `u` eventually contains that
   bounded in terms of a bound for `|u|` on a ball about `x` inside `Ω`;
 * `TauCeti.exists_norm_le_of_mem_subdifferential` — the subgradients of `f` are bounded over
   compact subsets of `D`;
+* `ConvexOn.exists_norm_le_of_forall_add_inner_le` — the supporting slopes of a real convex
+  function are uniformly bounded on compact subsets of the interior of its domain;
 * `TauCeti.isClosed_setOf_mem_subdifferential` — the graph of the subdifferential over a closed
   set on which the function is finite and its real representative is continuous is closed;
 * `TauCeti.isCompact_setOf_mem_subdifferential` and `TauCeti.isCompact_subgradientImage` — the
@@ -62,12 +67,17 @@ neighbourhood of the subgradient image of `K` under `u` eventually contains that
 * `TauCeti.continuousAt_of_subsingleton_subdifferential` — any local selection of subgradients is
   continuous at an interior point of the effective domain where the subdifferential is a
   subsingleton;
-* `TauCeti.nonempty_subdifferential_of_mem_interior` — the subdifferential is nonempty at every
-  point of `D`, and `TauCeti.eventually_nonempty_subdifferential` at every point near a point
-  around which `f` is finite;
+* `TauCeti.eventually_nonempty_subdifferential` — the subdifferential is nonempty at every point
+  near a point around which `f` is finite;
 * `TauCeti.differentiableAt_toReal_iff_subsingleton_subdifferential` — **Rockafellar's
   differentiability criterion**: on `D`, `(f ·).toReal` is differentiable at `x` if and only if
   `(subdifferential (innerₗ E) f x).Subsingleton`;
+* `TauCeti.nonempty_subdifferential_of_tendsto` — a limit point of a sequence with uniformly
+  bounded subgradients has a subgradient if the function is lower semicontinuous and finite there;
+* `TauCeti.interior_nonempty_of_forall_norm_le_of_mem_subdifferential` — a nonempty effective
+  domain has nonempty interior when all subgradients are bounded;
+* `TauCeti.ne_top_of_forall_norm_le_of_mem_subdifferential` — a lower semicontinuous `f` with
+  bounded subgradients and nonempty effective domain is finite everywhere;
 * `ConvexOn.exists_forall_add_inner_le` — a real function convex on an open set has a subgradient
   relative to that set at each of its points;
 * `TauCeti.exists_forall_add_apply_le_of_forall_frontier` — continuous-linear-functional slopes
@@ -245,46 +255,14 @@ theorem isCompact_subgradientImage {K : Set E} (hK : IsCompact K)
   ext y
   simp
 
-/-- **Subgradients exist in the interior of the domain.** A convex `f : E → EReal` on a
-finite-dimensional real inner product space has a subgradient at every interior point of its
-effective domain. -/
-theorem nonempty_subdifferential_of_mem_interior {x : E} (hx : x ∈ interior {x | f x ≠ ⊤}) :
-    (subdifferential (innerₗ E) f x).Nonempty := by
-  -- On a closed ball `K` about `x` inside the domain, the graph `G` of the subdifferential is
-  -- compact, so the set of points of `K` carrying a subgradient, its first projection, is closed.
-  -- It contains every point of `K` at which the real representative is differentiable, since the
-  -- gradient is a subgradient there, and these points are dense by Rademacher's theorem (for a
-  -- Haar measure on `E` with its Borel σ-algebra).
-  let : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
-  obtain ⟨r, hr, hrD⟩ : ∃ r > 0, closedBall x r ⊆ interior {x | f x ≠ ⊤} :=
-    nhds_basis_closedBall.mem_iff.1 (isOpen_interior.mem_nhds hx)
-  set G := {z : E × E | z.1 ∈ closedBall x r ∧ z.2 ∈ subdifferential (innerₗ E) f z.1}
-  have hcl : x ∈ closure (Prod.fst '' G) := by
-    refine Metric.mem_closure_iff.2 fun ε hε => ?_
-    obtain ⟨z, hz, hdz⟩ := MeasureTheory.Measure.exists_mem_of_measure_ne_zero_of_ae
-      (measure_ball_pos (MeasureTheory.Measure.addHaar : MeasureTheory.Measure E) x
-        (lt_min hε hr)).ne'
-      (MeasureTheory.ae_restrict_of_ae
-        (convexOn_toReal hf hbot).ae_differentiableAt_of_mem_interior)
-    have hzK : z ∈ closedBall x r :=
-      ball_subset_closedBall (ball_subset_ball (min_le_right _ _) hz)
-    refine ⟨z, ⟨(z, _), ⟨hzK, gradient_toReal_mem_subdifferential hf hbot
-      (interior_subset (hrD hzK)) (hdz (hrD hzK))⟩, rfl⟩, ?_⟩
-    rw [dist_comm]
-    exact (mem_ball.1 hz).trans_le (min_le_left _ _)
-  rw [((isCompact_setOf_mem_subdifferential hf hbot (isCompact_closedBall x r) hrD).image
-    continuous_fst).isClosed.closure_eq] at hcl
-  obtain ⟨⟨x₀, y⟩, hz, rfl⟩ := hcl
-  exact ⟨y, hz.2⟩
-
 open scoped Topology in
 /-- If a convex `f : E → EReal` is finite at every point near `x`, then it has a subgradient at
 every point near `x`. -/
 theorem eventually_nonempty_subdifferential {x : E} (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤) :
     ∀ᶠ x' in 𝓝 x, (subdifferential (innerₗ E) f x').Nonempty :=
   Filter.eventually_of_mem (isOpen_interior.mem_nhds (mem_interior_iff_mem_nhds.2 hdom))
-    fun _ hx' => nonempty_subdifferential_of_mem_interior hf hbot hx'
+    fun _ hx' => nonempty_subdifferential_of_mem_intrinsicInterior hf (hbot _)
+      (interior_subset_intrinsicInterior hx')
 
 open scoped Topology in
 /-- **Rockafellar's differentiability criterion** (Rockafellar, *Convex Analysis*, Theorem 25.1).
@@ -308,11 +286,141 @@ theorem differentiableAt_toReal_iff_subsingleton_subdifferential {x : E}
   exact (hasGradientAt_toReal_of_continuousAt_subgradient
     (continuousAt_of_subsingleton_subdifferential hf hbot hx hsub hT) hT).differentiableAt
 
+omit hf in
+open Filter Topology RealInnerProductSpace in
+/-- If `f` is lower semicontinuous and finite at `z`, and the points of a sequence converging to
+`z` admit uniformly bounded subgradients, then `f` has a subgradient at `z`. -/
+theorem nonempty_subdifferential_of_tendsto (hlsc : LowerSemicontinuous f) {z : E}
+    (hz : f z ≠ ⊤) {y q : ℕ → E} (hy : Tendsto y atTop (𝓝 z))
+    (hq : ∀ n, q n ∈ subdifferential (innerₗ E) f (y n)) {R : ℝ} (hR : ∀ n, ‖q n‖ ≤ R) :
+    (subdifferential (innerₗ E) f z).Nonempty := by
+  obtain ⟨q₀, -, φ, hφ, hlim⟩ := (isCompact_closedBall (0 : E) R).tendsto_subseq
+    fun n => mem_closedBall_zero_iff.2 (hR n)
+  refine ⟨q₀, (mem_subdifferential_iff_forall_toReal_add_le (innerₗ E) hbot hz).2 fun x' hx' => ?_⟩
+  rw [innerₗ_apply_apply]
+  by_contra! hlt
+  set ε := ((f z).toReal + ⟪x' - z, q₀⟫ - (f x').toReal) / 2
+  have hε : 0 < ε := half_pos (by linarith)
+  have hyφ := hy.comp hφ.tendsto_atTop
+  -- Eventually `f (y (φ n)) > f z - ε` and `⟪x' - y (φ n), q (φ n)⟫ > ⟪x' - z, q₀⟫ - ε`.
+  have h1 : ∀ᶠ n in atTop, (((f z).toReal - ε : ℝ) : EReal) < f (y (φ n)) :=
+    hyφ.eventually (hlsc z _ ((EReal.coe_lt_coe_iff.2 (sub_lt_self _ hε)).trans_eq
+      (EReal.coe_toReal hz (hbot z))))
+  have h2 : ∀ᶠ n in atTop, ⟪x' - z, q₀⟫ - ε < ⟪x' - y (φ n), q (φ n)⟫ :=
+    ((tendsto_const_nhds.sub hyφ).inner hlim).eventually (lt_mem_nhds (by linarith))
+  obtain ⟨n, hn1, hn2⟩ := (h1.and h2).exists
+  have h3 := toReal_add_le_toReal_of_mem_subdifferential (innerₗ E) (hq (φ n)) hx'
+  rw [innerₗ_apply_apply] at h3
+  rw [← EReal.coe_toReal (ne_top_of_mem_subdifferential (innerₗ E) (hq (φ n))) (hbot _),
+    EReal.coe_lt_coe_iff] at hn1
+  have h4 : 2 * ε = (f z).toReal + ⟪x' - z, q₀⟫ - (f x').toReal := by simp only [ε]; ring
+  linarith
+
+open Topology RealInnerProductSpace in
+omit [FiniteDimensional ℝ E] hf in
+/-- Adding nonnegative multiples of a nonzero outer normal of the effective domain at `z` to a
+subgradient at `z` gives unbounded subgradients. -/
+private lemma false_of_mem_subdifferential_of_inner_sub_nonpos {z q₀ v : E} {R : ℝ}
+    (hq₀ : q₀ ∈ subdifferential (innerₗ E) f z)
+    (hR : ∀ x, ∀ y ∈ subdifferential (innerₗ E) f x, ‖y‖ ≤ R) (hv0 : v ≠ 0)
+    (hv : ∀ x' ∈ closure {x | f x ≠ ⊤}, ⟪x' - z, v⟫ ≤ 0) : False := by
+  have hzt : f z ≠ ⊤ := ne_top_of_mem_subdifferential (innerₗ E) hq₀
+  have hvn : 0 < ‖v‖ := norm_pos_iff.2 hv0
+  have hR0 : 0 ≤ R := (norm_nonneg q₀).trans (hR z q₀ hq₀)
+  set s := (R + ‖q₀‖ + 1) / ‖v‖
+  have hs : 0 < s := by positivity
+  have hsub : q₀ + s • v ∈ subdifferential (innerₗ E) f z := by
+    refine (mem_subdifferential_iff_forall_toReal_add_le (innerₗ E) hbot hzt).2 fun x' hx' => ?_
+    have h1 := toReal_add_le_toReal_of_mem_subdifferential (innerₗ E) hq₀ hx'
+    have h2 := hv x' (subset_closure hx')
+    simp only [innerₗ_apply_apply, inner_add_right, real_inner_smul_right] at h1 ⊢
+    nlinarith [mul_nonneg hs.le (neg_nonneg.2 h2)]
+  have hsv : ‖s • v‖ = R + ‖q₀‖ + 1 := by
+    rw [norm_smul, Real.norm_of_nonneg hs.le, div_mul_cancel₀ _ hvn.ne']
+  have h3 := norm_sub_le (q₀ + s • v) q₀
+  rw [add_sub_cancel_left, hsv] at h3
+  linarith [hR z _ hsub]
+
+open Topology RealInnerProductSpace in
+/-- A convex extended-real function that never takes `⊥`, has nonempty effective domain, and has
+uniformly bounded subgradients has an effective domain with nonempty interior. -/
+theorem interior_nonempty_of_forall_norm_le_of_mem_subdifferential
+    (hS : {x | f x ≠ ⊤}.Nonempty) {R : ℝ}
+    (hR : ∀ x, ∀ y ∈ subdifferential (innerₗ E) f x, ‖y‖ ≤ R) :
+    (interior {x | f x ≠ ⊤}).Nonempty := by
+  have hSc : Convex ℝ {x | f x ≠ ⊤} := convex_setOf_ne_top hf
+  obtain ⟨x₁, hx₁⟩ := hS.intrinsicInterior hSc
+  refine ⟨x₁, ?_⟩
+  by_contra hx₁D
+  obtain ⟨q, hq⟩ := nonempty_subdifferential_of_mem_intrinsicInterior hf (hbot _) hx₁
+  obtain ⟨v, hv0, hv⟩ := hSc.exists_ne_zero_forall_closure_inner_sub_nonpos hS hx₁D
+  exact false_of_mem_subdifferential_of_inner_sub_nonpos hbot hq hR hv0 hv
+
+open Topology RealInnerProductSpace in
+/-- **Convex functions with bounded subgradients are finite.** Let `f : E → EReal`, never `⊥`, have
+convex real epigraph, be lower semicontinuous, and have a nonempty effective domain. If all its
+subgradients have norm at most `R`, then `f` is finite everywhere. -/
+theorem ne_top_of_forall_norm_le_of_mem_subdifferential (hlsc : LowerSemicontinuous f)
+    (hS : {x | f x ≠ ⊤}.Nonempty) {R : ℝ}
+    (hR : ∀ x, ∀ y ∈ subdifferential (innerₗ E) f x, ‖y‖ ≤ R) (x : E) : f x ≠ ⊤ := by
+  set D := interior {x | f x ≠ ⊤}
+  obtain ⟨x₀, hx₀⟩ := interior_nonempty_of_forall_norm_le_of_mem_subdifferential hf hbot hS hR
+  have hx₀t : f x₀ ≠ ⊤ := interior_subset hx₀
+  -- On `D`, `f` grows at most linearly away from `x₀`.
+  have hbd (y : E) (hy : y ∈ D) : (f y).toReal ≤ (f x₀).toReal + R * ‖x₀ - y‖ := by
+    obtain ⟨q, hq⟩ := nonempty_subdifferential_of_mem_intrinsicInterior hf (hbot _)
+      (interior_subset_intrinsicInterior hy)
+    have h := toReal_add_le_toReal_of_mem_subdifferential (innerₗ E) hq hx₀t
+    rw [innerₗ_apply_apply] at h
+    have h2 := neg_le_of_abs_le (abs_real_inner_le_norm (x₀ - y) q)
+    nlinarith [norm_nonneg (x₀ - y), hR y q hq]
+  have hR0 : 0 ≤ R := by
+    obtain ⟨q, hq⟩ := nonempty_subdifferential_of_mem_intrinsicInterior hf (hbot _)
+      (interior_subset_intrinsicInterior hx₀)
+    exact (norm_nonneg q).trans (hR x₀ q hq)
+  have hclosed : IsClosed D := isClosed_of_closure_subset fun z hz => by
+    -- `f` is finite at `z`, by lower semicontinuity.
+    have hzt : f z ≠ ⊤ := by
+      intro hzt
+      have h1 : ∀ᶠ y in 𝓝 z, (((f x₀).toReal + R * (‖x₀ - z‖ + 1) : ℝ) : EReal) < f y :=
+        hlsc z _ (by beta_reduce; rw [hzt]; exact EReal.coe_lt_top _)
+      have h2 : ∀ᶠ y in 𝓝 z, ‖x₀ - y‖ < ‖x₀ - z‖ + 1 :=
+        ((continuous_const.sub continuous_id).norm.tendsto z).eventually
+          (gt_mem_nhds (lt_add_one ‖x₀ - z‖))
+      obtain ⟨y, ⟨hy1, hy2⟩, hyD⟩ := mem_closure_iff_nhds.1 hz _ (h1.and h2)
+      rw [← EReal.coe_toReal (interior_subset hyD) (hbot y), EReal.coe_lt_coe_iff] at hy1
+      nlinarith [hbd y hyD]
+    -- A subgradient `q₀` at `z`, a limit of subgradients at points of `D`.
+    obtain ⟨y, hyD, hyz⟩ := mem_closure_iff_seq_limit.1 hz
+    choose q hq using fun n => nonempty_subdifferential_of_mem_intrinsicInterior hf (hbot _)
+      (interior_subset_intrinsicInterior (hyD n))
+    obtain ⟨q₀, hq₀⟩ := nonempty_subdifferential_of_tendsto hbot hlsc hzt hyz hq
+      fun n => hR _ _ (hq n)
+    by_contra hzD
+    obtain ⟨v, hv0, hv⟩ :=
+      (convex_setOf_ne_top hf).exists_ne_zero_forall_closure_inner_sub_nonpos ⟨x₀, hx₀t⟩ hzD
+    exact false_of_mem_subdifferential_of_inner_sub_nonpos hbot hq₀ hR hv0 hv
+  have huniv : D = univ := IsClopen.eq_univ ⟨hclosed, isOpen_interior⟩ ⟨x₀, hx₀⟩
+  exact interior_subset (show x ∈ D from huniv ▸ mem_univ x)
+
 end FiniteDimensional
 
 section OpenDomain
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- The slopes supporting a convex function on `Ω` are uniformly bounded on every compact
+subset of the interior of `Ω`. -/
+theorem _root_.ConvexOn.exists_norm_le_of_forall_add_inner_le {Ω K : Set E} {u : E → ℝ}
+    (hu : ConvexOn ℝ Ω u) (hK : IsCompact K) (hKΩ : K ⊆ interior Ω) :
+    ∃ L : ℝ, ∀ z ∈ K, ∀ q : E, (∀ y ∈ Ω, u z + inner ℝ (y - z) q ≤ u y) → ‖q‖ ≤ L := by
+  classical
+  obtain ⟨L, hL⟩ := exists_norm_le_of_mem_subdifferential
+    (convexOn_iff_convex_epigraph_ite.1 hu) ite_ne_bot hK
+    (by simpa only [setOf_ite_ne_top] using hKΩ)
+  refine ⟨L, fun z hz q hq => hL z hz q ?_⟩
+  apply (mem_subdifferential_ite_iff (innerₗ E) (interior_subset (hKΩ hz))).2
+  simpa only [innerₗ_apply_apply] using hq
 
 /-- **Supporting hyperplanes of convex functions.** A real function convex on an open subset `Ω`
 of a finite-dimensional real inner product space has a subgradient relative to `Ω` at every point
@@ -321,8 +429,9 @@ theorem _root_.ConvexOn.exists_forall_add_inner_le {Ω : Set E} {u : E → ℝ} 
     (hu : ConvexOn ℝ Ω u) {x : E} (hx : x ∈ Ω) :
     ∃ p : E, ∀ y ∈ Ω, u x + inner ℝ (y - x) p ≤ u y := by
   classical
-  obtain ⟨p, hp⟩ := nonempty_subdifferential_of_mem_interior
-    (convexOn_iff_convex_epigraph_ite.1 hu) ite_ne_bot (by rwa [setOf_ite_ne_top, hΩ.interior_eq])
+  obtain ⟨p, hp⟩ := nonempty_subdifferential_of_mem_intrinsicInterior
+    (f := fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤) (convexOn_iff_convex_epigraph_ite.1 hu)
+    (ite_ne_bot x) (interior_subset_intrinsicInterior (by rwa [setOf_ite_ne_top, hΩ.interior_eq]))
   exact ⟨p, by simpa only [innerₗ_apply_apply] using
     (mem_subdifferential_ite_iff (innerₗ E) hx).1 hp⟩
 

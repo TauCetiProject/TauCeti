@@ -109,13 +109,6 @@ private theorem separation_norm_mul_exp_neg_two_pi_div_two
     mul_le_of_le_one_right (norm_nonneg _) (Real.exp_le_one_iff.mpr (by linarith [pi_pos]))
   exact ⟨fun i j hij ↦ by linarith [hr i, hr j, hsep hij], fun i ↦ by linarith [hr i, hout i]⟩
 
-/-- The truncations `Σ_R` of a sphere with moving input ends, read in real coordinates, exhaust the
-sphere minus its punctures: the points of the plane other than the centers of the input ends. -/
-private theorem iUnion_preimage_puncturedSphereTruncation [Finite ι] (ha : ∀ i, a i ≠ 0) :
-    ⋃ R : ℝ, Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R =
-      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
-  rw [← preimage_iUnion, iUnion_puncturedSphereTruncation ha, preimage_ofPred_eq]
-
 end TauCeti.ThricePuncturedSphere
 
 namespace TauCeti.SmoothTwoForm
@@ -123,7 +116,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {ι : Type*} [Fintype ι] {c a : ι → ℂ} {H : ι → ℝ → M → ℝ} {Hout : ℝ → M → ℝ}
 
 variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
@@ -353,7 +346,7 @@ theorem integrableOn_hamiltonianCurvature_puncturedSpherePerturbation (ω : Smoo
       hsep' hout' hB hBout u)).trans_lt ?_
   simp [ENNReal.sum_lt_top]
 
-omit [IsManifold I ⊤ M] [FiniteDimensional ℝ E] in
+omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] in
 /-- The Hamiltonian terms of the energy identity on the truncation `Σ_R`, along the boundary
 circles of the ends, converge to the Hamiltonian terms at the asymptotic loops as `R → ∞`, by
 dominated convergence. -/

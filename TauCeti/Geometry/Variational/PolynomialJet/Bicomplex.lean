@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
 
 /-!
 # The variational bicomplex of polynomial jets
@@ -51,6 +52,7 @@ to be closed under `d_H`.
 * `TauCeti.PolynomialJet.horizontalForm`, `TauCeti.PolynomialJet.contactForm`: the horizontal
   coframe `dxⁱ` and the contact forms `θᵃ_I`.
 * `TauCeti.PolynomialJet.totalLieDeriv`: the total derivative acting on forms.
+* `TauCeti.PolynomialJet.horizontalVolume`: the horizontal volume form `dx⁰ ∧ ⋯ ∧ dxⁿ⁻¹`.
 * `TauCeti.PolynomialJet.horizontalDiff`, `TauCeti.PolynomialJet.verticalDiff`: the horizontal and
   vertical differentials.
 
@@ -80,6 +82,7 @@ namespace TauCeti
 namespace PolynomialJet
 
 open MvPolynomial KaehlerDeRham CliffordAlgebra
+open TauCeti.ExteriorAlgebra (restrictScalarsIntegerGrading mem_restrictScalarsIntegerGrading_iff)
 
 noncomputable section
 
@@ -126,8 +129,9 @@ theorem horizontalForm_mul_self (i : ι) : horizontalForm R α i * horizontalFor
 
 /-- The horizontal coframe forms have exterior degree one. -/
 theorem horizontalForm_mem_grading (i : ι) :
-    horizontalForm R α i ∈ grading R (PolynomialJet R ι α) 1 :=
-  ι_mem_grading_one _
+    horizontalForm R α i ∈
+      restrictScalarsIntegerGrading R (PolynomialJet R ι α) Ω[PolynomialJet R ι α⁄R] 1 :=
+  ExteriorAlgebra.ι_mem_restrictScalarsIntegerGrading_one _
 
 /-! ### The total derivative on forms -/
 
@@ -172,8 +176,9 @@ theorem totalLieDeriv_comm (i j : ι) (x : Forms R ι α) :
 
 /-- The total derivative on forms preserves the exterior degree. -/
 theorem totalLieDeriv_mem_grading (i : ι) {p : ℤ} {x : Forms R ι α}
-    (hx : x ∈ grading R (PolynomialJet R ι α) p) :
-    totalLieDeriv i x ∈ grading R (PolynomialJet R ι α) p :=
+    (hx : x ∈ restrictScalarsIntegerGrading R (PolynomialJet R ι α) Ω[PolynomialJet R ι α⁄R] p) :
+    totalLieDeriv i x ∈
+      restrictScalarsIntegerGrading R (PolynomialJet R ι α) Ω[PolynomialJet R ι α⁄R] p :=
   Derivation.deRhamLieDeriv_mem_grading _ _ hx
 
 /-- The total derivative annihilates the horizontal coframe, `Dᵢ dxʲ = 0`. -/
@@ -183,6 +188,49 @@ theorem totalLieDeriv_horizontalForm (i j : ι) :
   classical
   rw [horizontalForm, totalLieDeriv_ι_D, totalDeriv_X_base]
   split <;> simp
+
+/-! ### Horizontal volume forms -/
+
+/-- The total derivative annihilates every wedge product `dx^(v 0) ∧ ⋯ ∧ dx^(v (m-1))` of
+horizontal coframe forms. -/
+@[simp]
+theorem totalLieDeriv_ιMulti_D_X_base (i : ι) {m : ℕ} (v : Fin m → ι) :
+    totalLieDeriv i (ExteriorAlgebra.ιMulti (PolynomialJet R ι α) m
+      fun k ↦ KaehlerDifferential.D R _ (X (Sum.inl (v k)))) = 0 := by
+  induction m with
+  | zero => simp [totalLieDeriv]
+  | succ m ih =>
+    rw [ExteriorAlgebra.ιMulti_succ_apply, totalLieDeriv_mul, ι_D_X_base,
+      totalLieDeriv_horizontalForm, zero_mul, zero_add]
+    exact mul_eq_zero_of_right _ (ih (v ∘ Fin.succ))
+
+variable (R α) in
+/-- The horizontal volume form `dx⁰ ∧ ⋯ ∧ dxⁿ⁻¹` on the base coordinates indexed by `Fin n`. -/
+def horizontalVolume (n : ℕ) : Forms R (Fin n) α :=
+  ExteriorAlgebra.ιMulti _ n fun k ↦ KaehlerDifferential.D R _ (X (Sum.inl k))
+
+theorem horizontalVolume_def (n : ℕ) :
+    horizontalVolume R α n =
+      ExteriorAlgebra.ιMulti _ n fun k ↦ KaehlerDifferential.D R _ (X (Sum.inl k)) :=
+  (rfl)
+
+/-- Wedging `dxⁱ` with `dx⁰ ∧ ⋯ ∧ dx^μ-hat ∧ ⋯ ∧ dxⁿ` (the factor `dx^μ` omitted) gives
+`(-1)^μ dx⁰ ∧ ⋯ ∧ dxⁿ` when `i = μ`, and `0` otherwise. -/
+theorem horizontalForm_mul_ιMulti_succAbove {n : ℕ} (i μ : Fin (n + 1)) :
+    horizontalForm R α i * ExteriorAlgebra.ιMulti _ n
+        (fun k ↦ KaehlerDifferential.D R _ (X (Sum.inl (μ.succAbove k)))) =
+      if i = μ then (-1 : R) ^ (μ : ℕ) • horizontalVolume R α (n + 1) else 0 := by
+  let v (k : Fin (n + 1)) : Ω[PolynomialJet R (Fin (n + 1)) α⁄R] :=
+    KaehlerDifferential.D R _ (X (Sum.inl k))
+  have hsucc := ExteriorAlgebra.ι_mul_ιMulti_comp_succAbove (R := PolynomialJet R (Fin (n + 1)) α)
+    v μ
+  have hne := fun h : i ≠ μ ↦ ExteriorAlgebra.ι_mul_ιMulti_comp_succAbove_of_ne
+    (R := PolynomialJet R (Fin (n + 1)) α) v h
+  simp only [v, Function.comp_def] at hsucc hne
+  rw [horizontalForm_def, horizontalVolume_def]
+  split_ifs with h
+  · rw [h, ← algebraMap_smul (PolynomialJet R (Fin (n + 1)) α), map_pow, map_neg, map_one, hsucc]
+  · exact hne h
 
 /-! ### Contact forms -/
 
@@ -220,9 +268,12 @@ theorem contactForm_mul_self (a : α) (I : ι →₀ ℕ) : contactForm R a I * 
 
 /-- Contact forms have exterior degree one. -/
 theorem contactForm_mem_grading (a : α) (I : ι →₀ ℕ) :
-    contactForm R a I ∈ grading R (PolynomialJet R ι α) 1 :=
-  sub_mem (ι_mem_grading_one _) <| Submodule.sum_mem _ fun i _ ↦ mem_grading_iff.mpr <|
-    Submodule.smul_mem _ _ (mem_grading_iff.mp (horizontalForm_mem_grading i))
+    contactForm R a I ∈
+      restrictScalarsIntegerGrading R (PolynomialJet R ι α) Ω[PolynomialJet R ι α⁄R] 1 :=
+  sub_mem (ExteriorAlgebra.ι_mem_restrictScalarsIntegerGrading_one _) <|
+    Submodule.sum_mem _ fun i _ ↦ mem_restrictScalarsIntegerGrading_iff.mpr <|
+      Submodule.smul_mem _ _
+        (mem_restrictScalarsIntegerGrading_iff.mp (horizontalForm_mem_grading i))
 
 /-! ### The horizontal differential -/
 
@@ -276,12 +327,13 @@ theorem horizontalDiff_smul (f : PolynomialJet R ι α) (x : Forms R ι α) :
 
 /-- The horizontal differential raises the exterior degree by one. -/
 theorem horizontalDiff_mem_grading {p : ℤ} {x : Forms R ι α}
-    (hx : x ∈ grading R (PolynomialJet R ι α) p) :
-    horizontalDiff R ι α x ∈ grading R (PolynomialJet R ι α) (p + 1) := by
+    (hx : x ∈ restrictScalarsIntegerGrading R (PolynomialJet R ι α) Ω[PolynomialJet R ι α⁄R] p) :
+    horizontalDiff R ι α x ∈
+      restrictScalarsIntegerGrading R (PolynomialJet R ι α) Ω[PolynomialJet R ι α⁄R] (p + 1) := by
   rw [horizontalDiff_apply]
-  exact Submodule.sum_mem _ fun i _ ↦ mem_grading_iff.mpr <|
+  exact Submodule.sum_mem _ fun i _ ↦ mem_restrictScalarsIntegerGrading_iff.mpr <|
     TauCeti.ExteriorAlgebra.ι_mul_mem_integerGrading _
-      (mem_grading_iff.mp (totalLieDeriv_mem_grading i hx))
+      (mem_restrictScalarsIntegerGrading_iff.mp (totalLieDeriv_mem_grading i hx))
 
 /-- **The horizontal differential squares to zero**: `d_H² = 0`. -/
 @[simp]
@@ -332,8 +384,9 @@ theorem verticalDiff_smul (f : PolynomialJet R ι α) (x : Forms R ι α) :
 
 /-- The vertical differential raises the exterior degree by one. -/
 theorem verticalDiff_mem_grading {p : ℤ} {x : Forms R ι α}
-    (hx : x ∈ grading R (PolynomialJet R ι α) p) :
-    verticalDiff R ι α x ∈ grading R (PolynomialJet R ι α) (p + 1) :=
+    (hx : x ∈ restrictScalarsIntegerGrading R (PolynomialJet R ι α) Ω[PolynomialJet R ι α⁄R] p) :
+    verticalDiff R ι α x ∈
+      restrictScalarsIntegerGrading R (PolynomialJet R ι α) Ω[PolynomialJet R ι α⁄R] (p + 1) :=
   sub_mem (extDeriv_mem_grading hx) (horizontalDiff_mem_grading hx)
 
 /-- **The vertical differential squares to zero**: `d_V² = 0`. -/
@@ -428,18 +481,26 @@ theorem verticalDiff_algebraMap (f : PolynomialJet R ι α) :
 /-- **The horizontal differential makes the forms a differential graded algebra** for the exterior
 degree. -/
 theorem isDGAlgebra_horizontalDiff :
-    TauCeti.IsDGAlgebra (grading R (PolynomialJet R ι α)) (horizontalDiff R ι α) where
+    TauCeti.IsDGAlgebra
+      (restrictScalarsIntegerGrading R (PolynomialJet R ι α) Ω[PolynomialJet R ι α⁄R])
+      (horizontalDiff R ι α) where
   map_mem := horizontalDiff_mem_grading
   sq_zero := horizontalDiff_horizontalDiff
-  leibniz hx y := by rw [horizontalDiff_mul, involute_of_mem_grading hx, smul_mul_assoc]
+  leibniz hx y := by
+    rw [horizontalDiff_mul, ExteriorAlgebra.involute_of_mem_restrictScalarsIntegerGrading hx,
+      smul_mul_assoc]
 
 /-- **The vertical differential makes the forms a differential graded algebra** for the exterior
 degree. -/
 theorem isDGAlgebra_verticalDiff :
-    TauCeti.IsDGAlgebra (grading R (PolynomialJet R ι α)) (verticalDiff R ι α) where
+    TauCeti.IsDGAlgebra
+      (restrictScalarsIntegerGrading R (PolynomialJet R ι α) Ω[PolynomialJet R ι α⁄R])
+      (verticalDiff R ι α) where
   map_mem := verticalDiff_mem_grading
   sq_zero := verticalDiff_verticalDiff
-  leibniz hx y := by rw [verticalDiff_mul, involute_of_mem_grading hx, smul_mul_assoc]
+  leibniz hx y := by
+    rw [verticalDiff_mul, ExteriorAlgebra.involute_of_mem_restrictScalarsIntegerGrading hx,
+      smul_mul_assoc]
 
 end
 

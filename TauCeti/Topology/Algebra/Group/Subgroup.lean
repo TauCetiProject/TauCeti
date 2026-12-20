@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.GroupTheory.Commutator.Basic
+public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -68,9 +70,7 @@ series of a profinite group.
 * `Subgroup.isClosed_center`: the center of a Hausdorff group with separately continuous
   multiplication is closed.
 * `Subgroup.isClosed_subgroupOf`: a closed subgroup read inside another subgroup is closed there.
-* `Subgroup.dense_iff_topologicalClosure_eq_top`: a subgroup is dense exactly when its topological
-  closure is everything; `IsClosed.subgroup_topologicalClosure_eq`: a closed subgroup is its own
-  topological closure.
+* `IsClosed.subgroup_topologicalClosure_eq`: a closed subgroup is its own topological closure.
 * `Subgroup.dense_preimage_val_iff_le_topologicalClosure`: a subgroup `H ≤ K` is dense in `K`
   exactly when `K` lies in the topological closure of `H`.
 * `TauCeti.instNormal_topologicalClosure_normalClosure`: the closure of a normal closure is
@@ -110,7 +110,9 @@ series of a profinite group.
   group.
 * `Subgroup.piContinuousMulEquiv`: a product `Subgroup.pi Set.univ H` of subgroups, with the
   subspace topology of the product group, is the product of the subgroups `H i` with their
-  subspace topologies.
+  subspace topologies; `Subgroup.prodContinuousMulEquiv`: likewise, the product `H₁.prod H₂` of
+  two subgroups is `H₁ × H₂` as a topological group, which is `Subgroup.prodEquiv` with
+  continuity in both directions.
 * `Subgroup.isClosed_of_weaklyLocallyCompactSpace`: a weakly locally compact subgroup of a
   `T0` topological group is closed; the additive version is
   `AddSubgroup.isClosed_of_weaklyLocallyCompactSpace`.
@@ -152,6 +154,23 @@ series of a profinite group.
 
 public section
 
+open Set in
+/-- The orbit under the closure of a subgroup lies in the closure of the orbit. -/
+theorem Subgroup.orbit_topologicalClosure_subset_closure {G X : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [MulAction G X]
+    [ContinuousSMul G X] (H : Subgroup G) (x : X) :
+    MulAction.orbit H.topologicalClosure x ⊆ _root_.closure (MulAction.orbit H x) := by
+  have h : MapsTo (· • x) (H : Set G) (MulAction.orbit H x) :=
+    fun g hg ↦ MulAction.mem_orbit x (⟨g, hg⟩ : H)
+  rintro y ⟨g, he⟩
+  have hg : g.val ∈ _root_.closure (H : Set G) := by
+    rw [← Subgroup.topologicalClosure_coe]
+    exact g.property
+  rw [← he]
+  dsimp only
+  rw [Subgroup.smul_def]
+  exact h.closure (continuous_id.smul continuous_const) hg
+
 namespace TauCeti
 
 /-- The closure of the normal closure of a set is a normal subgroup. -/
@@ -175,6 +194,11 @@ end TauCeti
 namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- A subgroup inherits a countable base for its topology from the ambient group. -/
+instance secondCountableTopology [SecondCountableTopology G] (H : Subgroup G) :
+    SecondCountableTopology H :=
+  inferInstanceAs (SecondCountableTopology (H : Set G))
 
 -- Normalize the action before `subgroupOfContinuousMulEquivOfLe_apply` rewrites the scalar.
 /-- The canonical topological identification of `V.subgroupOf U` with `V` respects every action
@@ -289,7 +313,7 @@ theorem isClosed_of_weaklyLocallyCompactSpace [T0Space G] (K : Subgroup G)
 
 omit [IsTopologicalGroup G] in
 /-- The inclusion of a subgroup into the ambient group, as a group homomorphism, is continuous.
-This is `continuous_subtype_val` stated for `H.subtype`, whose coercion to a function is
+This is `continuous_subtypeVal` stated for `H.subtype`, whose coercion to a function is
 `Subtype.val` only up to unfolding, so that constructions taking a continuous homomorphism can be
 applied to `H.subtype`. -/
 @[fun_prop]
@@ -306,13 +330,6 @@ theorem continuous_inclusion {H K : Subgroup G} (h : H ≤ K) : Continuous (incl
 instance instIsClosedTopologicalClosure (s : Subgroup G) :
     IsClosed (s.topologicalClosure : Set G) :=
   s.isClosed_topologicalClosure
-
-/-- A subgroup is dense exactly when its topological closure is the whole group. -/
-@[to_additive /-- An additive subgroup is dense exactly when its topological closure is the whole
-group. -/]
-theorem dense_iff_topologicalClosure_eq_top {s : Subgroup G} :
-    Dense (s : Set G) ↔ s.topologicalClosure = ⊤ := by
-  rw [SetLike.ext'_iff, topologicalClosure_coe, coe_top, dense_iff_closure_eq]
 
 /-- A closed subgroup is its own topological closure. -/
 @[to_additive /-- A closed additive subgroup is its own topological closure. -/]
@@ -626,6 +643,45 @@ theorem coe_piContinuousMulEquiv_symm_apply {ι : Type*} {G : ι → Type*} [∀
     [∀ i, TopologicalSpace (G i)] (H : ∀ i, Subgroup (G i)) (x : ∀ i, H i) :
     ((piContinuousMulEquiv H).symm x : ∀ i, G i) = fun i ↦ (x i : G i) :=
   Homeomorph.Set.coe_univPi_symm_apply _ x
+
+/-- The product of two subgroups is isomorphic to their product as topological groups:
+`Subgroup.prodEquiv` with continuity in both directions. -/
+@[to_additive /-- The product of two additive subgroups is isomorphic to their product as
+topological additive groups: `AddSubgroup.prodEquiv` with continuity in both directions. -/]
+def prodContinuousMulEquiv {G₁ G₂ : Type*} [Group G₁] [Group G₂] [TopologicalSpace G₁]
+    [TopologicalSpace G₂] (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) : H₁.prod H₂ ≃ₜ* H₁ × H₂ where
+  toMulEquiv := prodEquiv H₁ H₂
+  continuous_toFun :=
+    ((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+      ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)
+  continuous_invFun :=
+    ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
+
+/-- The first component of `Subgroup.prodContinuousMulEquiv H₁ H₂ g` is `g.1`. -/
+@[to_additive (attr := simp)
+  /-- The first component of `AddSubgroup.prodContinuousAddEquiv H₁ H₂ g` is `g.1`. -/]
+theorem coe_prodContinuousMulEquiv_apply_fst {G₁ G₂ : Type*} [Group G₁] [Group G₂]
+    [TopologicalSpace G₁] [TopologicalSpace G₂] {H₁ : Subgroup G₁} {H₂ : Subgroup G₂}
+    (g : H₁.prod H₂) : ((prodContinuousMulEquiv H₁ H₂ g).1 : G₁) = (g : G₁ × G₂).1 :=
+  (rfl)
+
+/-- The second component of `Subgroup.prodContinuousMulEquiv H₁ H₂ g` is `g.2`. -/
+@[to_additive (attr := simp)
+  /-- The second component of `AddSubgroup.prodContinuousAddEquiv H₁ H₂ g` is `g.2`. -/]
+theorem coe_prodContinuousMulEquiv_apply_snd {G₁ G₂ : Type*} [Group G₁] [Group G₂]
+    [TopologicalSpace G₁] [TopologicalSpace G₂] {H₁ : Subgroup G₁} {H₂ : Subgroup G₂}
+    (g : H₁.prod H₂) : ((prodContinuousMulEquiv H₁ H₂ g).2 : G₂) = (g : G₁ × G₂).2 :=
+  (rfl)
+
+/-- `(Subgroup.prodContinuousMulEquiv H₁ H₂).symm x` is the pair `(x.1, x.2)`. -/
+@[to_additive (attr := simp)
+  /-- `(AddSubgroup.prodContinuousAddEquiv H₁ H₂).symm x` is the pair `(x.1, x.2)`. -/]
+theorem coe_prodContinuousMulEquiv_symm_apply {G₁ G₂ : Type*} [Group G₁] [Group G₂]
+    [TopologicalSpace G₁] [TopologicalSpace G₂] {H₁ : Subgroup G₁} {H₂ : Subgroup G₂}
+    (x : H₁ × H₂) :
+    ((prodContinuousMulEquiv H₁ H₂).symm x : G₁ × G₂) = ((x.1 : G₁), (x.2 : G₂)) :=
+  (rfl)
 
 end Subgroup
 

@@ -11,13 +11,15 @@ import Mathlib.RingTheory.AdicCompletion.Exactness
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
 /-!
-# Exactness of the completion functor on an affine noetherian scheme
+# Exactness of the completion functor on a locally noetherian scheme
 
 The completion functor `M ↦ (M ⧸ I ^ (n + 1) M)ₙ` sends finitely presented `𝒪_X`-modules to
 coherent formal modules on the formal completion `X/V(I)`. It is not exact level by level:
 multiplication by `t` on `k[t]` is injective, but its reduction modulo `t` is zero. It is
 nevertheless exact into the abelian category of coherent formal modules when `X` is noetherian
-(Stacks, Lemma 30.23.4). This file proves this for `X = Spec R` with `R` noetherian.
+(Stacks, Lemma 30.23.4). This file proves that the completion functor preserves monomorphisms on
+every locally noetherian scheme, and that it is exact on every affine locally noetherian scheme,
+into the abelian category of coherent formal modules on `X/V(I)`.
 
 Right exactness holds on every scheme, since pullback along the closed immersions
 `V(I ^ (n + 1)) ⟶ X` preserves cokernels and cokernels of coherent formal modules are computed
@@ -29,12 +31,21 @@ the inverse limit of its towers of global sections is injective
 (`formalCompletion.completionFunctorSectionsLimEquiv_limMap`), which is injective for an injective
 map of finite modules over a noetherian ring (`AdicCompletion.map_injective`).
 
+Completion commutes with base change (`formalCompletion.completionFunctorCompPullbackIso`), so the
+case of `Spec R` transports to every affine locally noetherian scheme along `X ≅ Spec Γ(X, ⊤)`.
+On a locally noetherian scheme `X`, the restriction of the completion of a monomorphism `φ` to the
+formal completion of an affine open `U` is the completion of the restriction of `φ` to `U`, which
+is again a monomorphism since restriction to `U` is exact. Monomorphisms of coherent formal
+modules on `X/V(I)` can be checked on an open cover of `X`
+(`formalCompletion.jointlyFaithful_pullback_map_of_isOpenCover`), so the completion of `φ` is a
+monomorphism.
+
 ## Main results
 
-* `AlgebraicGeometry.Scheme.formalCompletion.mono_completionFunctor_map`: on `Spec R` with `R`
-  noetherian, the completion functor preserves monomorphisms.
-* `AlgebraicGeometry.Scheme.formalCompletion.shortExact_completionFunctor`: on `Spec R` with `R`
-  noetherian, the completion functor sends short exact sequences to short exact sequences.
+* `AlgebraicGeometry.Scheme.formalCompletion.mono_completionFunctor_map`: on a locally noetherian
+  scheme, the completion functor preserves monomorphisms.
+* `AlgebraicGeometry.Scheme.formalCompletion.shortExact_completionFunctor`: on an affine locally
+  noetherian scheme, the completion functor sends short exact sequences to short exact sequences.
 
 ## References
 
@@ -52,19 +63,15 @@ namespace AlgebraicGeometry.Scheme.formalCompletion
 
 open IdealSheafData
 
-/-! ### Exactness on an affine noetherian scheme -/
+/-! ### Monomorphisms -/
 
-section Affine
+section Mono
 
-variable {R : Type u} [CommRing R] [IsNoetherianRing R]
-
-/-- **The completion functor preserves monomorphisms on an affine noetherian scheme** (the
-Artin–Rees lemma, Stacks, Lemma 30.23.4): for a noetherian ring `R`, an ideal sheaf `I` on
-`Spec R` and a monomorphism `φ` of finitely presented modules on `Spec R`, the completion of `φ`
-is a monomorphism of coherent formal modules on `Spec R/V(I)`, although its levels
-`M ⧸ I ^ (n + 1) M ⟶ N ⧸ I ^ (n + 1) N` need not be injective. -/
-@[stacks 0881]
-theorem mono_completionFunctor_map (I : (Spec (CommRingCat.of R)).IdealSheafData)
+/-- The completion functor preserves monomorphisms on the spectrum of a noetherian ring `R`: on
+`spf J`, the inverse limit of the sections of the completion of `φ` is the `J`-adic completion of
+the map of global sections of `φ`, which is injective by the Artin–Rees lemma. -/
+private lemma mono_completionFunctor_map_Spec {R : Type u} [CommRing R] [IsNoetherianRing R]
+    (I : (Spec (CommRingCat.of R)).IdealSheafData)
     {M N : FinitelyPresentedSheaf (Spec (CommRingCat.of R))} (φ : M ⟶ N) [Mono φ.hom] :
     Mono ((completionFunctor _ I).map φ) := by
   obtain ⟨J, rfl⟩ := exists_ofIdealTop_eq I
@@ -82,13 +89,75 @@ theorem mono_completionFunctor_map (I : (Spec (CommRingCat.of R)).IdealSheafData
   apply AdicCompletion.map_injective J hφ
   rw [← completionFunctorSectionsLimEquiv_limMap, ← completionFunctorSectionsLimEquiv_limMap, h]
 
-/-- **The completion functor is exact on an affine noetherian scheme** (Stacks, Lemma 30.23.4):
-for a noetherian ring `R` and an ideal sheaf `I` on `Spec R`, the completion of a short exact
-sequence of finitely presented modules on `Spec R` is a short exact sequence in the abelian
-category of coherent formal modules on `Spec R/V(I)`. -/
+/-- If the completion of the pullback `f^* φ` is a monomorphism, so is the pullback of the
+completion of `φ` along the induced morphism of formal completions, these being isomorphic arrows
+(`completionFunctorCompPullbackIso`). -/
+private lemma mono_pullback_map_completionFunctor_map {X Y : Scheme.{u}} {I : X.IdealSheafData}
+    {J : Y.IdealSheafData} (f : X ⟶ Y) (hf : J.comap f ≤ I) {M N : FinitelyPresentedSheaf Y}
+    (φ : M ⟶ N) [Mono ((completionFunctor X I).map ((FinitelyPresentedSheaf.pullback f).map φ))] :
+    Mono ((CoherentFormalModule.pullback (map f hf)).map ((completionFunctor Y J).map φ)) := by
+  have h := (completionFunctorCompPullbackIso f hf).inv.naturality φ
+  simp only [Functor.comp_map] at h
+  rw [← mono_comp_iff_of_isIso ((completionFunctorCompPullbackIso f hf).inv.app M), ← h]
+  infer_instance
+
+/-- The completion functor preserves monomorphisms on an affine locally noetherian scheme, by
+transport along `X ≅ Spec Γ(X, ⊤)` from `mono_completionFunctor_map_Spec`. -/
+private lemma mono_completionFunctor_map_of_isAffine {X : Scheme.{u}} [IsAffine X]
+    [IsLocallyNoetherian X] (I : X.IdealSheafData) {M N : FinitelyPresentedSheaf X} (φ : M ⟶ N)
+    [Mono φ.hom] : Mono ((completionFunctor X I).map φ) := by
+  have : IsNoetherianRing Γ(X, ⊤) :=
+    IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top X⟩
+  -- Pullback along the isomorphism `Spec Γ(X, ⊤)/V(I) ≅ X/V(I)` of formal completions is an
+  -- equivalence, so it reflects monomorphisms, and the pullback of the completion of `φ` is the
+  -- completion on `Spec Γ(X, ⊤)` of the pullback of `φ`, a monomorphism.
+  have : IsIso (map (I := I.comap X.isoSpec.inv) X.isoSpec.inv le_rfl) := by
+    have := (mapIso (I := I.comap X.isoSpec.inv) X.isoSpec.symm rfl).isIso_hom
+    rw [mapIso_hom] at this
+    exact this
+  refine (CoherentFormalModule.pullback (map X.isoSpec.inv le_rfl)).mono_of_mono_map ?_
+  have := FinitelyPresentedSheaf.mono_pullback_map_hom X.isoSpec.inv φ
+  have := mono_completionFunctor_map_Spec (R := Γ(X, ⊤)) (I.comap X.isoSpec.inv)
+    ((FinitelyPresentedSheaf.pullback X.isoSpec.inv).map φ)
+  exact mono_pullback_map_completionFunctor_map X.isoSpec.inv le_rfl φ
+
+/-- **The completion functor preserves monomorphisms on a locally noetherian scheme** (the
+Artin–Rees lemma, Stacks, Lemma 30.23.4): for a locally noetherian scheme `X`, an ideal sheaf `I`
+on `X` and a monomorphism `φ` of finitely presented `𝒪_X`-modules, the completion of `φ` is a
+monomorphism of coherent formal modules on `X/V(I)`, although its levels
+`M ⧸ I ^ (n + 1) M ⟶ N ⧸ I ^ (n + 1) N` need not be injective. -/
 @[stacks 0881]
-theorem shortExact_completionFunctor (I : (Spec (CommRingCat.of R)).IdealSheafData)
-    {S : ShortComplex (FinitelyPresentedSheaf (Spec (CommRingCat.of R)))}
+theorem mono_completionFunctor_map {X : Scheme.{u}} [IsLocallyNoetherian X]
+    (I : X.IdealSheafData) {M N : FinitelyPresentedSheaf X} (φ : M ⟶ N) [Mono φ.hom] :
+    Mono ((completionFunctor X I).map φ) := by
+  -- Monomorphisms of coherent formal modules can be checked on the formal completions of the
+  -- affine opens of `X`, where the restriction of the completion of `φ` is the completion of the
+  -- restriction of `φ`.
+  have hU : TopologicalSpace.IsOpenCover fun U : X.affineOpens ↦ (U : X.Opens) :=
+    iSup_affineOpens_eq_top X
+  have (U : X.affineOpens) : Mono ((CoherentFormalModule.pullback
+      (map (I := I.comap (U : X.Opens).ι) (U : X.Opens).ι le_rfl)).map
+        ((completionFunctor X I).map φ)) := by
+    have : IsAffine U := U.property
+    have := FinitelyPresentedSheaf.mono_pullback_map_hom (U : X.Opens).ι φ
+    have := mono_completionFunctor_map_of_isAffine (I.comap (U : X.Opens).ι)
+      ((FinitelyPresentedSheaf.pullback (U : X.Opens).ι).map φ)
+    exact mono_pullback_map_completionFunctor_map _ le_rfl φ
+  exact (jointlyFaithful_pullback_map_of_isOpenCover X I hU).jointlyReflectMonomorphisms.mono _
+
+end Mono
+
+/-! ### Exactness on an affine locally noetherian scheme -/
+
+section Affine
+
+/-- **The completion functor is exact on an affine locally noetherian scheme** (Stacks,
+Lemma 30.23.4): for an affine locally noetherian scheme `X` and an ideal sheaf `I` on `X`, the
+completion of a short exact sequence of finitely presented `𝒪_X`-modules is a short exact
+sequence in the abelian category of coherent formal modules on `X/V(I)`. -/
+@[stacks 0881]
+theorem shortExact_completionFunctor {X : Scheme.{u}} [IsAffine X] [IsLocallyNoetherian X]
+    (I : X.IdealSheafData) {S : ShortComplex (FinitelyPresentedSheaf X)}
     (hS : (S.map (ObjectProperty.ι _)).ShortExact) :
     (S.map (completionFunctor _ I)).ShortExact := by
   -- Unfolding `ShortComplex.map` and `ObjectProperty.ι` identifies the mapped arrows with

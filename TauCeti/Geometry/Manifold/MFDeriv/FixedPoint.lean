@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Geometry.Manifold.MFDeriv.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Normed.Module.FiniteDimension
@@ -19,6 +20,7 @@ import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Order.Interval.Finset.Nat
@@ -51,7 +53,10 @@ hence compact.
 
 Nondegeneracy is invariant under conjugation by a diffeomorphism
 (`Diffeomorph.isNondegenerateFixedPt_iff_of_semiconj`): if `Φ ∘ f = g ∘ Φ`, the differential of
-`Φ` at `x` identifies the vectors fixed by `df_x` with those fixed by `dg_{Φ x}`.
+`Φ` at `x` identifies the vectors fixed by `df_x` with those fixed by `dg_{Φ x}`. The same holds
+through a partial diffeomorphism `κ`, such as a chart: if `g = κ⁻¹ ∘ G ∘ κ` near `x` and `κ x` is
+a nondegenerate fixed point of `G`, then `x` is one of `g`
+(`PartialDiffeomorph.isNondegenerateFixedPt_of_eventuallyEq_symm_comp`).
 
 At a fixed point the differential of `f^[n]` is `(df_x) ^ n`, so `x` is a nondegenerate fixed point
 of `f^[n]` exactly when `(df_x) ^ n` fixes no nonzero vector. For a periodic point of period `k`,
@@ -123,8 +128,12 @@ with algebraic multiplicity. At a nondegenerate fixed point it is `(-1) ^ i₊`
 
 ## Main results
 
+* `TauCeti.isNondegenerateFixedPt_iff_not_hasEigenvalue_one`: the eigenvalue test at a
+  differentiable fixed point, without a finite-dimensionality assumption.
 * `Diffeomorph.isNondegenerateFixedPt_iff_of_semiconj`: nondegeneracy is invariant under
   conjugation by a diffeomorphism.
+* `PartialDiffeomorph.isNondegenerateFixedPt_of_eventuallyEq_symm_comp`: nondegeneracy of a map
+  read through a partial diffeomorphism.
 * `TauCeti.IsNondegenerateFixedPt.eventually_not_isFixedPt`: on a manifold modelled on a
   finite-dimensional space over a complete field, nondegenerate fixed points are isolated.
 * `TauCeti.IsNondegenerateFixedPt.exists_pos_forall_mem_closedBall_isFixedPt_eq`: on a metric
@@ -163,6 +172,9 @@ with algebraic multiplicity. At a nondegenerate fixed point it is `(-1) ^ i₊`
   space, `det (1 - df_x) ≠ 0` at a nondegenerate fixed point `x`.
 * `TauCeti.isNondegenerateFixedPt_iff_det_id_sub_ne_zero`: in finite dimensions, a fixed point at
   which `f` is differentiable is nondegenerate exactly when `det (1 - df_x) ≠ 0`.
+* `PartialDiffeomorph.isNondegenerateFixedPt_iff_det_id_sub_fderiv_ne_zero`: the same criterion
+  read in a partial diffeomorphism `c` to the model space, with `df_x` replaced by the derivative
+  of `c ∘ f ∘ c⁻¹` at `c x`.
 * `TauCeti.IsNondegenerateUpToPeriod.det_id_sub_fixedPointDerivative_iterate_ne_zero`: so a map
   nondegenerate up to period `N` has `det (1 - d(f^[k])_x) ≠ 0` at every periodic point `x` of
   positive period `k ≤ N`.
@@ -231,6 +243,21 @@ theorem isNondegenerateFixedPt_iff :
         ∀ v : TangentSpace I x, mfderiv I I f x v = v → v = 0 :=
   Iff.rfl
 
+/-- A differentiable fixed point is nondegenerate exactly when the differential
+has no eigenvalue `1`. The two tangent spaces at `x` and `f x` are both modelled on `E`,
+so the differential can be read as an endomorphism of the tangent space at `x`. -/
+theorem isNondegenerateFixedPt_iff_not_hasEigenvalue_one (hx : IsFixedPt f x)
+    (hf : MDifferentiableAt I I f x) :
+    IsNondegenerateFixedPt I f x ↔
+      ¬Module.End.HasEigenvalue (mfderiv I I f x).toLinearMap 1 := by
+  simp only [isNondegenerateFixedPt_iff, hx, hf, true_and]
+  -- The differential targets the tangent space at `f x`. Both tangent spaces unfold to `E`,
+  -- but the eigenspace simp lemmas need an endomorphism with matching base points.
+  let D : TangentSpace I x →L[𝕜] TangentSpace I x := mfderiv I I f x
+  change (∀ v, D v = v → v = 0) ↔ ¬Module.End.HasEigenvalue D.toLinearMap 1
+  simp only [Module.End.hasEigenvalue_iff, not_ne_iff, Submodule.eq_bot_iff,
+    Module.End.mem_eigenspace_iff, one_smul, ContinuousLinearMap.coe_coe]
+
 namespace IsNondegenerateFixedPt
 
 /-- A nondegenerate fixed point is a fixed point. -/
@@ -296,6 +323,44 @@ theorem _root_.Diffeomorph.isNondegenerateFixedPt_iff_of_semiconj {F H' N : Type
     obtain ⟨w, rfl⟩ : ∃ w : E, (mfderiv I J Φ x w : F) = v := ⟨_, hr v⟩
     have hw : (mfderiv I I f x w : E) = w := hinj ((hfg hfx w).symm.trans hv)
     exact (congrArg (mfderiv I J Φ x) (hf w hw)).trans (map_zero _)
+
+/-- **Nondegeneracy read in a partial diffeomorphism.** Let `κ` be a partial diffeomorphism of
+nonzero regularity from `M` to `N`, and `x` a point of its source. If `g` agrees near `x` with
+`κ⁻¹ ∘ G ∘ κ`, and `κ x` is a nondegenerate fixed point of `G`, then `x` is a nondegenerate fixed
+point of `g`: the differential of `κ` at `x` carries the vectors fixed by `dg_x` to vectors fixed
+by `dG_(κ x)`. This is the local form of `Diffeomorph.isNondegenerateFixedPt_iff_of_semiconj`,
+for maps known only through a chart. -/
+theorem _root_.PartialDiffeomorph.isNondegenerateFixedPt_of_eventuallyEq_symm_comp
+    {F H' N : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H']
+    {J : ModelWithCorners 𝕜 F H'} [TopologicalSpace N] [ChartedSpace H' N] {n : ℕ∞ω}
+    (κ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {g : M → M} {G : N → N} (hx : x ∈ κ.source)
+    (hgG : g =ᶠ[𝓝 x] κ.symm ∘ G ∘ κ) (hG : IsNondegenerateFixedPt J G (κ x)) :
+    IsNondegenerateFixedPt I g x := by
+  have hGx : G (κ x) = κ x := hG.isFixedPt
+  have hκx : κ x ∈ κ.target := κ.map_source hx
+  have hs : HasMFDerivAt J I κ.symm (G (κ x)) (mfderiv J I κ.symm (κ x)) := by
+    rw [hGx]
+    exact (κ.symm.mdifferentiableAt hn hκx).hasMFDerivAt
+  have hD : HasMFDerivAt I I (κ.symm ∘ G ∘ κ) x
+      ((mfderiv J I κ.symm (κ x)).comp ((mfderiv J J G (κ x)).comp (mfderiv I J κ x))) :=
+    hs.comp x (hG.mdifferentiableAt.hasMFDerivAt.comp x (κ.mdifferentiableAt hn hx).hasMFDerivAt)
+  have hfix : IsFixedPt (κ.symm ∘ G ∘ κ) x := by
+    rw [IsFixedPt, comp_apply, comp_apply, hGx]
+    exact κ.left_inv hx
+  -- The differential of `κ⁻¹` at `κ x` is injective, with left inverse the differential of `κ`.
+  have hinj : Injective (mfderiv J I κ.symm (κ x)) := fun a b hab ↦ by
+    rw [← κ.mfderiv_apply_mfderiv_symm_apply hn hκx a, hab,
+      κ.mfderiv_apply_mfderiv_symm_apply hn hκx b]
+  refine IsNondegenerateFixedPt.congr_of_eventuallyEq ⟨hfix, hD.mdifferentiableAt, fun v hv ↦ ?_⟩
+    hgG
+  rw [hD.mfderiv] at hv
+  -- `dκ v` is fixed by `dG`, so it vanishes, and so does `v = dκ⁻¹ (dκ v)`. The composite in `hv`
+  -- is applied to `v` without unfolding: `ContinuousLinearMap.comp_apply` does not match through
+  -- the tangent-space synonyms, but the two forms agree by definition.
+  have hw : mfderiv J J G (κ x) (mfderiv I J κ x v) = mfderiv I J κ x v :=
+    hinj (hv.trans (κ.mfderiv_symm_apply_mfderiv_apply hn hx v).symm)
+  rw [← κ.mfderiv_symm_apply_mfderiv_apply hn hx v, hG.eq_zero_of_mfderiv_apply_eq hw]
+  exact map_zero _
 
 namespace IsNondegenerateFixedPt
 
@@ -759,6 +824,37 @@ theorem IsNondegenerateFixedPt.det_one_sub_fderiv_ne_zero [FiniteDimensional �
   rw [det_id_sub_fixedPointDerivative_modelSpace] at hdet
   -- `ContinuousLinearMap.det` is the determinant of the underlying linear map, and `1` is `id`.
   simpa [ContinuousLinearMap.det, Module.End.one_eq_id] using hdet
+
+/-- **Nondegeneracy read in a partial diffeomorphism, by determinants.** Let `c` be a partial
+diffeomorphism of nonzero regularity from `M` to its finite-dimensional model space `E`, and `x` a
+point of its source fixed by a map `f` continuous at `x`. If the expression `c ∘ f ∘ c⁻¹` of `f` is
+differentiable at `c x`, then `x` is a nondegenerate fixed point of `f` exactly when
+`det (1 - D(c ∘ f ∘ c⁻¹)(c x)) ≠ 0`. -/
+theorem _root_.PartialDiffeomorph.isNondegenerateFixedPt_iff_det_id_sub_fderiv_ne_zero
+    [FiniteDimensional 𝕜 E] {n : ℕ∞ω} (c : PartialDiffeomorph I 𝓘(𝕜, E) M E n) (hn : n ≠ 0)
+    (hx : x ∈ c.source) (hf : ContinuousAt f x) (hfx : f x = x)
+    (hd : DifferentiableAt 𝕜 (c ∘ f ∘ c.symm) (c x)) :
+    IsNondegenerateFixedPt I f x ↔
+      (ContinuousLinearMap.id 𝕜 E - fderiv 𝕜 (c ∘ f ∘ c.symm) (c x)).det ≠ 0 := by
+  have hcx : c.symm (c x) = x := c.left_inv hx
+  have hfix : IsFixedPt (c ∘ f ∘ c.symm) (c x) := by
+    rw [IsFixedPt, comp_apply, comp_apply, hcx, hfx]
+  -- Read on the normed space `E`, nondegeneracy is the determinant condition.
+  have hdet : IsNondegenerateFixedPt 𝓘(𝕜, E) (c ∘ f ∘ c.symm) (c x) ↔
+      (ContinuousLinearMap.id 𝕜 E - fderiv 𝕜 (c ∘ f ∘ c.symm) (c x)).det ≠ 0 := by
+    rw [isNondegenerateFixedPt_iff_det_id_sub_ne_zero ⟨c x, hfix⟩ hd.mdifferentiableAt,
+      det_id_sub_fixedPointDerivative_modelSpace]
+    simp [ContinuousLinearMap.det]
+  rw [← hdet]
+  refine ⟨fun h ↦ c.symm.isNondegenerateFixedPt_of_eventuallyEq_symm_comp hn (c.map_source hx)
+    EventuallyEq.rfl (by rwa [hcx]), fun h ↦
+    c.isNondegenerateFixedPt_of_eventuallyEq_symm_comp hn hx ?_ h⟩
+  -- Near `x`, `f` is `c⁻¹ ∘ (c ∘ f ∘ c⁻¹) ∘ c`, since `x` and `f x` lie in the source of `c`.
+  filter_upwards [c.open_source.mem_nhds hx,
+    hf.eventually (c.open_source.mem_nhds (hfx.symm ▸ hx))] with y hy hfy
+  have hcy : c.symm (c y) = y := c.left_inv hy
+  have hcfy : c.symm (c (f y)) = f y := c.left_inv hfy
+  simp only [comp_apply, hcy, hcfy]
 
 /-- On a compact manifold over a complete field (whose model space is then finite-dimensional when
 the manifold is nonempty), a continuous map that is differentiable at its fixed points, with

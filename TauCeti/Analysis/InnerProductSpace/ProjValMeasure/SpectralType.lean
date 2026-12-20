@@ -47,8 +47,11 @@ countably carried, which hold under weaker hypotheses.
 * `TauCeti.ProjValMeasure.atomicPart_diag_add`, `TauCeti.ProjValMeasure.diffusePart_diag_add`:
   for `μ_ξ` with zero singleton masses and `μ_η` carried by a countable set, the atomic and
   diffuse parts of `μ_{ξ + η}` are `μ_η` and `μ_ξ`.
-* `TauCeti.ProjValMeasure.exists_diag_eq_withDensity_rnDeriv`: the absolutely continuous part of
-  every diagonal measure is the diagonal measure of some vector.
+* `TauCeti.ProjValMeasure.exists_diag_eq_withDensity_rnDeriv`,
+  `TauCeti.ProjValMeasure.exists_diag_eq_singularPart`,
+  `TauCeti.ProjValMeasure.exists_diag_eq_singularContinuousPart`: the absolutely continuous,
+  singular and singular continuous parts of every diagonal measure are diagonal measures of
+  vectors.
 * `TauCeti.ProjValMeasure.exists_diag_absolutelyContinuous_sum_restrict_forall_diag_ne_zero`:
   vectors charging countably many pairwise disjoint sets glue to a single vector charging all of
   them, whose diagonal measure is dominated by the pieces of the glued diagonal measures.
@@ -163,6 +166,27 @@ theorem exists_diag_eq_withDensity_rnDeriv (P : ProjValMeasure X H) (ν : Measur
         simpa using hx)]
   · exact ⟨0, by simp [rnDeriv_of_not_haveLebesgueDecomposition hdec]⟩
 
+/-- The singular part of every diagonal measure is itself a diagonal measure: some vector `g` has
+diagonal measure `(P.diag f).singularPart ν`. -/
+theorem exists_diag_eq_singularPart (P : ProjValMeasure X H) (ν : Measure X) (f : H) :
+    ∃ g : H, P.diag g = (P.diag f).singularPart ν := by
+  -- With a Lebesgue decomposition, `g` is the projection of `f` onto the `ν`-null set `Sᶜ`, where
+  -- `S` is not charged by the singular part. Otherwise the singular part vanishes and `g = 0`.
+  by_cases hdec : (P.diag f).HaveLebesgueDecomposition ν
+  · obtain ⟨S, hS, hsS, hνS⟩ := mutuallySingular_singularPart (P.diag f) ν
+    exact ⟨P.proj Sᶜ hS.compl f, by
+      rw [P.diag_proj, singularPart_eq_restrict (by rwa [compl_compl]) hνS]⟩
+  · exact ⟨0, by simp [singularPart_of_not_haveLebesgueDecomposition hdec]⟩
+
+/-- With measurable singletons, the singular continuous part of every diagonal measure is itself a
+diagonal measure: some vector `g` has diagonal measure `singularContinuousPart (P.diag f) ν`. -/
+theorem exists_diag_eq_singularContinuousPart [MeasurableSingletonClass X]
+    (P : ProjValMeasure X H) (ν : Measure X) (f : H) :
+    ∃ g : H, P.diag g = singularContinuousPart (P.diag f) ν := by
+  have hA := (measurableSet_positiveSingletons (P.diag f)).compl
+  obtain ⟨g, hg⟩ := P.exists_diag_eq_singularPart ν (P.proj _ hA f)
+  exact ⟨g, by rw [hg, P.diag_proj, singularContinuousPart_def, diffusePart_def]⟩
+
 open Function in
 /-- Spectrally disjoint vectors glue: if `A i`, for `i` in a countable type, are pairwise disjoint
 measurable sets and each `g i` charges `A i`, then a single vector charges every `A i`, and its
@@ -201,12 +225,16 @@ theorem exists_diag_absolutelyContinuous_sum_restrict_forall_diag_ne_zero
     intro B hB
     rw [ContinuousLinearMap.map_tsum _ hsum]
     simp
-  refine ⟨∑' i, c i • w i, AbsolutelyContinuous.mk fun B hB hB0 ↦ ?_, fun j ↦ ?_⟩
-  · have hzero : ∀ i, P.proj B hB (w i) = 0 := fun i ↦ by
-      rw [← P.diag_apply_eq_zero_iff hB, P.diag_proj]
-      exact Measure.sum_apply_eq_zero.1 hB0 i
-    rw [P.diag_apply_eq_zero_iff hB, hproj]
-    simp [hzero]
+  have hspan : (∑' i, c i • w i) ∈
+      (Submodule.span ℂ (Set.range w)).topologicalClosure := by
+    apply tsum_mem (Submodule.isClosed_topologicalClosure _)
+    intro i
+    exact Submodule.smul_mem _ _
+      (Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨i, rfl⟩))
+  refine ⟨∑' i, c i • w i, ?_, fun j ↦ ?_⟩
+  · simpa only [w, P.diag_proj] using
+      P.absolutelyContinuous_diag_sum_of_mem_topologicalClosure_span w
+        (∑' i, c i • w i) hspan
   · rw [Ne, P.diag_apply_eq_zero_iff (hA j), hproj,
       tsum_eq_single j fun i hij ↦ by simp [hPw, hij], hPw]
     simp [c, hw j]

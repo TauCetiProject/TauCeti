@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.Analysis.Matrix.Polar.Deformation
-public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
+public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.DeformationRetraction
 
 /-!
 # `SL(n, 𝕜)` and `PSL(n, 𝕜)` deformation retract onto `SU(n)` and `PSU(n)`
@@ -26,10 +26,8 @@ special linear group `PSL(n, 𝕜) = SL(n, 𝕜) ⧸ Z`, with its quotient topol
 deformation retraction of `PSL(n, 𝕜)` onto the projective special unitary group `PSU(n)`, the image
 of `SU(n)` (`Matrix.ProjectiveSpecialLinearGroup.polarHomotopy`), and the inclusion
 `PSU(n) → PSL(n, 𝕜)` is a homotopy equivalence
-(`Matrix.ProjectiveSpecialLinearGroup.polarHomotopyEquiv`). Continuity of the descended deformation
-holds because `SL(n, 𝕜) → PSL(n, 𝕜)` is an open quotient map, so that its product with the unit
-interval is again a quotient map. The same argument descends every deformation retraction of
-`SL(n, 𝕜)` onto `SU(n)` which ends at the polar retraction and commutes with the center
+(`Matrix.ProjectiveSpecialLinearGroup.polarHomotopyEquiv`). The descent is the general one of
+deformation retractions of `SL(n, 𝕜)` onto `SU(n)` commuting with the center
 (`Matrix.ProjectiveSpecialLinearGroup.descendHomotopyRel`).
 
 For `n = 2` and `𝕜 = ℂ` this deforms the Möbius group of the Riemann sphere onto its rotation group
@@ -45,9 +43,6 @@ For `n = 2` and `𝕜 = ℂ` this deforms the Möbius group of the Riemann spher
 * `Matrix.ProjectiveSpecialLinearGroup.polarRetraction`,
   `Matrix.ProjectiveSpecialLinearGroup.polarHomotopy`,
   `Matrix.ProjectiveSpecialLinearGroup.polarHomotopyEquiv`: the same for `PSL(n, 𝕜)` and `PSU(n)`.
-* `Matrix.ProjectiveSpecialLinearGroup.descendHomotopyRel`: the deformation retraction of
-  `PSL(n, 𝕜)` onto `PSU(n)` induced by any deformation retraction of `SL(n, 𝕜)` onto `SU(n)`
-  ending at the polar retraction and commuting with the center.
 
 ## Main results
 
@@ -224,121 +219,33 @@ open Matrix.specialUnitaryGroup
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-/-- Two matrices of `SL(n, 𝕜)` with the same class in `PSL(n, 𝕜)` differ by left multiplication
-by a special unitary matrix which is central in `SL(n, 𝕜)`. -/
-private theorem exists_toSL_mul_eq {g g' : SpecialLinearGroup n 𝕜}
-    (h : (g : ProjectiveSpecialLinearGroup n 𝕜) = g') :
-    ∃ k : specialUnitaryGroup n 𝕜, toSL k ∈ Subgroup.center (SpecialLinearGroup n 𝕜) ∧
-      g' = toSL k * g := by
-  have hc := QuotientGroup.eq.mp h
-  obtain ⟨k, hk⟩ := center_le_range_toSL hc
-  refine ⟨k, hk ▸ hc, ?_⟩
-  rw [hk, ← Subgroup.mem_center_iff.mp hc g, mul_inv_cancel_left]
-
 variable (n 𝕜) in
 /-- **The polar retraction** `PSL(n, 𝕜) → PSU(n)`, for `𝕜 = ℝ` or `ℂ`, induced by the polar
 retraction `SL(n, 𝕜) → SU(n)`: the class of `g` goes to the class of its polar unitary factor. -/
 def polarRetraction :
-    C(ProjectiveSpecialLinearGroup n 𝕜, (toPSL : specialUnitaryGroup n 𝕜 →* _).range) where
-  toFun := Quotient.lift (fun g => toPSL.rangeRestrict (SpecialLinearGroup.polarRetraction n 𝕜 g))
-    fun g g' h => by
-      obtain ⟨k, hk, rfl⟩ := exists_toSL_mul_eq (Quotient.sound h)
-      have hk' : toPSL.rangeRestrict k = 1 := Subtype.ext <| by
-        rw [MonoidHom.coe_rangeRestrict, OneMemClass.coe_one, ← MonoidHom.mem_ker, ker_toPSL]
-        exact hk
-      rw [SpecialLinearGroup.polarRetraction_toSL_mul, map_mul, hk', one_mul]
-  continuous_toFun := Continuous.quotient_lift
-    ((continuous_toPSL.comp (SpecialLinearGroup.polarRetraction n 𝕜).continuous).subtype_mk _) _
+    C(ProjectiveSpecialLinearGroup n 𝕜, (toPSL : specialUnitaryGroup n 𝕜 →* _).range) :=
+  descendRetraction (SpecialLinearGroup.polarRetraction n 𝕜)
+    fun k g _ => SpecialLinearGroup.polarRetraction_toSL_mul k g
+
+variable (n 𝕜) in
+/-- The polar retraction of `PSL(n, 𝕜)` is the descent of the polar retraction of `SL(n, 𝕜)`. -/
+theorem polarRetraction_eq_descendRetraction :
+    polarRetraction n 𝕜 = descendRetraction (SpecialLinearGroup.polarRetraction n 𝕜)
+      fun k g _ => SpecialLinearGroup.polarRetraction_toSL_mul k g :=
+  (rfl)
 
 /-- The polar retraction sends the class of `g` to the class of its polar unitary factor. -/
 @[simp]
 theorem polarRetraction_mk (g : SpecialLinearGroup n 𝕜) :
     polarRetraction n 𝕜 (g : ProjectiveSpecialLinearGroup n 𝕜) =
       toPSL.rangeRestrict (SpecialLinearGroup.polarRetraction n 𝕜 g) :=
-  (rfl)
+  descendRetraction_mk _ _ g
 
 /-- The polar retraction fixes `PSU(n)`. -/
 theorem polarRetraction_toPSL (k : specialUnitaryGroup n 𝕜) :
     polarRetraction n 𝕜 (toPSL k) = toPSL.rangeRestrict k := by
-  rw [toPSL_apply, polarRetraction_mk, SpecialLinearGroup.polarRetraction_toSL]
-
-/-- The deformation of `PSL(n, 𝕜)` induced by a deformation `F` of `SL(n, 𝕜)` which commutes with
-the center; it is well defined because the center consists of unitary scalars. -/
-private def descendHomotopyAux
-    (F : (ContinuousMap.id (SpecialLinearGroup n 𝕜)).HomotopyRel
-      ((⟨toSL, continuous_toSL⟩ : C(specialUnitaryGroup n 𝕜, SpecialLinearGroup n 𝕜)).comp
-        (SpecialLinearGroup.polarRetraction n 𝕜))
-      (Set.range toSL))
-    (hF : ∀ (t : I) (k : specialUnitaryGroup n 𝕜) (g : SpecialLinearGroup n 𝕜),
-      toSL k ∈ Subgroup.center (SpecialLinearGroup n 𝕜) → F (t, toSL k * g) = toSL k * F (t, g)) :
-    C(I × ProjectiveSpecialLinearGroup n 𝕜, ProjectiveSpecialLinearGroup n 𝕜) where
-  toFun p := Quotient.lift
-    (fun g => ((F (p.1, g) : SpecialLinearGroup n 𝕜) : ProjectiveSpecialLinearGroup n 𝕜))
-    (fun g g' h => by
-      obtain ⟨k, hk, rfl⟩ := exists_toSL_mul_eq (Quotient.sound h)
-      rw [hF p.1 k g hk, QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr hk, one_mul])
-    p.2
-  -- `I × SL(n, 𝕜) → I × PSL(n, 𝕜)` is an open quotient map, and composed with it this map is the
-  -- class of `F`.
-  continuous_toFun :=
-    (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk).continuous_comp_iff.mp
-      (QuotientGroup.continuous_mk.comp F.continuous)
-
-private theorem descendHomotopyAux_mk
-    (F : (ContinuousMap.id (SpecialLinearGroup n 𝕜)).HomotopyRel
-      ((⟨toSL, continuous_toSL⟩ : C(specialUnitaryGroup n 𝕜, SpecialLinearGroup n 𝕜)).comp
-        (SpecialLinearGroup.polarRetraction n 𝕜))
-      (Set.range toSL))
-    (hF : ∀ (t : I) (k : specialUnitaryGroup n 𝕜) (g : SpecialLinearGroup n 𝕜),
-      toSL k ∈ Subgroup.center (SpecialLinearGroup n 𝕜) → F (t, toSL k * g) = toSL k * F (t, g))
-    (t : I) (g : SpecialLinearGroup n 𝕜) :
-    descendHomotopyAux F hF (t, (g : ProjectiveSpecialLinearGroup n 𝕜)) =
-      (F (t, g) : SpecialLinearGroup n 𝕜) :=
-  (rfl)
-
-/-- **Descent of deformation retractions of `SL(n, 𝕜)` onto `SU(n)`.** A homotopy relative to
-`SU(n)` from the identity of `SL(n, 𝕜)` to the polar retraction, which commutes with left
-multiplication by the central elements of `SL(n, 𝕜)`, induces a homotopy relative to `PSU(n)` from
-the identity of `PSL(n, 𝕜)` to the polar retraction `PSL(n, 𝕜) → PSU(n)`. -/
-def descendHomotopyRel
-    (F : (ContinuousMap.id (SpecialLinearGroup n 𝕜)).HomotopyRel
-      ((⟨toSL, continuous_toSL⟩ : C(specialUnitaryGroup n 𝕜, SpecialLinearGroup n 𝕜)).comp
-        (SpecialLinearGroup.polarRetraction n 𝕜))
-      (Set.range toSL))
-    (hF : ∀ (t : I) (k : specialUnitaryGroup n 𝕜) (g : SpecialLinearGroup n 𝕜),
-      toSL k ∈ Subgroup.center (SpecialLinearGroup n 𝕜) → F (t, toSL k * g) = toSL k * F (t, g)) :
-    (ContinuousMap.id (ProjectiveSpecialLinearGroup n 𝕜)).HomotopyRel
-      ((⟨Subtype.val, continuous_subtypeVal⟩ :
-        C((toPSL : specialUnitaryGroup n 𝕜 →* _).range, ProjectiveSpecialLinearGroup n 𝕜)).comp
-          (polarRetraction n 𝕜))
-      ((toPSL : specialUnitaryGroup n 𝕜 →* ProjectiveSpecialLinearGroup n 𝕜).range) where
-  toFun := descendHomotopyAux F hF
-  continuous_toFun := (descendHomotopyAux F hF).continuous
-  map_zero_left x := by
-    induction x using QuotientGroup.induction_on with | H g => _
-    rw [descendHomotopyAux_mk, F.apply_zero, ContinuousMap.id_apply, ContinuousMap.id_apply]
-  map_one_left x := by
-    induction x using QuotientGroup.induction_on with | H g => _
-    rw [descendHomotopyAux_mk, F.apply_one]
-    simp
-  prop' t := by
-    rintro _ ⟨k, rfl⟩
-    simp only [ContinuousMap.coe_mk, ContinuousMap.id_apply, toPSL_apply]
-    rw [descendHomotopyAux_mk, F.eq_fst t (Set.mem_range_self k), ContinuousMap.id_apply]
-
-/-- The descended homotopy of `PSL(n, 𝕜)` is induced by the homotopy of `SL(n, 𝕜)`. -/
-@[simp]
-theorem descendHomotopyRel_mk
-    (F : (ContinuousMap.id (SpecialLinearGroup n 𝕜)).HomotopyRel
-      ((⟨toSL, continuous_toSL⟩ : C(specialUnitaryGroup n 𝕜, SpecialLinearGroup n 𝕜)).comp
-        (SpecialLinearGroup.polarRetraction n 𝕜))
-      (Set.range toSL))
-    (hF : ∀ (t : I) (k : specialUnitaryGroup n 𝕜) (g : SpecialLinearGroup n 𝕜),
-      toSL k ∈ Subgroup.center (SpecialLinearGroup n 𝕜) → F (t, toSL k * g) = toSL k * F (t, g))
-    (t : I) (g : SpecialLinearGroup n 𝕜) :
-    descendHomotopyRel F hF (t, (g : ProjectiveSpecialLinearGroup n 𝕜)) =
-      (F (t, g) : SpecialLinearGroup n 𝕜) :=
-  descendHomotopyAux_mk F hF t g
+  rw [polarRetraction_eq_descendRetraction]
+  exact descendRetraction_toPSL _ _ SpecialLinearGroup.polarRetraction_toSL k
 
 variable (n 𝕜) in
 /-- **`PSL(n, 𝕜)` deformation retracts onto `PSU(n)`**, for `𝕜 = ℝ` or `ℂ`: the homotopy

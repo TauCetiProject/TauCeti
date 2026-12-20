@@ -152,6 +152,12 @@ theorem size_def (f : PlaneForest α) : f.size = (f.map PlaneTree.size).sum := (
     size (t :: f) = t.size + size f := by
   simp [size]
 
+/-- Replacing the first tree of a forest by the subtrees of its root's children removes the root,
+so it lowers the number of nodes. -/
+theorem size_append_lt_size_node_cons (a : α) (ts f : PlaneForest α) :
+    size (ts ++ f) < size (.node a ts :: f) := by
+  simp [size_def]
+
 end PlaneForest
 
 end TauCeti

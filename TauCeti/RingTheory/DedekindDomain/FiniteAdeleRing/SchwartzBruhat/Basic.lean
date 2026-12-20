@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.CosetDecomposition
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 import Mathlib.Data.Set.Pointwise.Support
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.Topology.Algebra.Group.Neighborhood
 
@@ -31,7 +33,8 @@ the kernel of the projection. The coefficients are values at distinct representa
 support. Taking the subgroup to be a scaled integral box gives the box-coset expansion.
 Translates, and products with locally constant functions depending only on the projection, are
 again Schwartz–Bruhat above `S` (`IsSchwartzBruhatAbove.comp_add`,
-`IsSchwartzBruhatAbove.mul_left`).
+`IsSchwartzBruhatAbove.mul_left`), and the product of Schwartz–Bruhat functions above `S` and
+above `T` is Schwartz–Bruhat above `S ∪ T` (`IsSchwartzBruhatAbove.mul`).
 
 Consequently such a function lies in every subspace that contains the indicators of the cosets
 `z + t B_S`, `t` an integral finite idele, that are small after projection onto `S`
@@ -39,7 +42,8 @@ Consequently such a function lies in every subspace that contains the indicators
 compactness
 of the projected support make one integral `t` work for the whole support, by the Lebesgue number
 lemma (`IsCompact.lebesgue_number_lemma_nhds_zero`). Points of `t B_S` project onto `S` as `t`
-times integral vectors (`exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox`), so for each
+times integral vectors (`exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox`); for integral `t`
+the scaled box lies in the box (`TauCeti.scaledIntegralBox_le_integralBox`). So for each
 prescribed neighbourhood of zero one can choose an integral `t` whose scaled box projects into it.
 
 Cutting off a function whose `S`-projected support is contained in a compact set (in particular, any
@@ -48,7 +52,11 @@ compactly supported function on the whole adelic vector space whenever the local
 outside `S` are compact (`hasCompactSupport_indicator_integralBox_compl`). The two
 complementary boxes `integralBox S` and `integralBox Sᶜ` intersect in the integral lattice
 `piIntegralAdeles R K ι` (`coe_integralBox_inter_coe_integralBox_compl`), and `projectPlaces S`
-maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl`).
+maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl`). A matrix with entries in the
+integral finite adeles maps `integralBox S` into itself (`Matrix.mulVec_mem_integralBox`), and
+`g ∈ GL_ι(Ô)` preserves it in both directions
+(`Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff`,
+`Matrix.GeneralLinearGroup.indicator_integralBox_map_mulVec`).
 
 The definitions, expansion and criterion follow `New.IsSchwartzBruhat`, `New.integralBox`,
 `New.IsSchwartzBruhat.eq_sum_cosetIndicator` and `New.IsSchwartzBruhat.mem_of_cosets`, while the
@@ -105,6 +113,69 @@ theorem mem_integralBox_iff_forall_mem (S : Set (HeightOneSpectrum R))
   · simpa [hv] using h v hv
   · simp [hv]
 
+/-- A matrix with entries in the integral finite adeles keeps the vectors integral at `S`. -/
+theorem _root_.Matrix.mulVec_mem_integralBox {m : Type*} [Finite m] [Fintype ι]
+    {M : Matrix m ι (FiniteAdeleRing R K)} (hM : ∀ i j, M i j ∈ integralAdeles R K)
+    {S : Set (HeightOneSpectrum R)} {x : ι → FiniteAdeleRing R K} (hx : x ∈ integralBox S) :
+    M.mulVec x ∈ integralBox S := by
+  rw [mem_integralBox_iff, projectPlaces_eq_smul] at hx ⊢
+  intro i
+  rw [← Matrix.mulVec_smul]
+  exact Matrix.mulVec_apply_mem hM hx i
+
+open Matrix in
+/-- `g ∈ GL_ι(Ô)` preserves the box `B_S` in both directions. -/
+theorem _root_.Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff [Fintype ι]
+    [DecidableEq ι] (g : GL ι (integralAdeles R K)) {S : Set (HeightOneSpectrum R)}
+    {x : ι → FiniteAdeleRing R K} :
+    (g : Matrix ι ι (integralAdeles R K)).map (integralAdeles R K).val.toRingHom *ᵥ x ∈
+      integralBox S ↔ x ∈ integralBox S := by
+  have hM (M : Matrix ι ι (integralAdeles R K)) (i j : ι) :
+      M.map (integralAdeles R K).val.toRingHom i j ∈ integralAdeles R K :=
+    (M i j).property
+  refine ⟨fun h ↦ ?_, Matrix.mulVec_mem_integralBox (hM _)⟩
+  rw [← GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec (integralAdeles R K).val.toRingHom g x]
+  exact Matrix.mulVec_mem_integralBox (hM _) h
+
+open Matrix in
+/-- For `g ∈ GL_ι(Ô)`, the indicator of `B_S` at `g x` is the indicator of `B_S` of `f ∘ g` at
+`x`. -/
+theorem _root_.Matrix.GeneralLinearGroup.indicator_integralBox_map_mulVec [Fintype ι]
+    [DecidableEq ι] {M : Type*} [Zero M] (g : GL ι (integralAdeles R K))
+    {S : Set (HeightOneSpectrum R)} (f : (ι → FiniteAdeleRing R K) → M)
+    (x : ι → FiniteAdeleRing R K) :
+    (integralBox (K := K) (ι := ι) S : Set (ι → FiniteAdeleRing R K)).indicator f
+        ((g : Matrix ι ι (integralAdeles R K)).map (integralAdeles R K).val.toRingHom *ᵥ x) =
+      (integralBox (K := K) (ι := ι) S : Set _).indicator
+        (fun y ↦ f ((g : Matrix ι ι _).map (integralAdeles R K).val.toRingHom *ᵥ y)) x := by
+  have hiff := GeneralLinearGroup.map_mulVec_mem_integralBox_iff g (S := S) (x := x)
+  by_cases hx : x ∈ integralBox S
+  · rw [Set.indicator_of_mem (hiff.2 hx), Set.indicator_of_mem hx]
+  · rw [Set.indicator_of_notMem (hiff.not.2 hx), Set.indicator_of_notMem hx]
+
+/-- Membership in a box splits along `e : ι₁ ⊕ ι₂ ≃ ι`. -/
+theorem mem_integralBox_iff_comp_inl_and_comp_inr {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂]
+    {e : ι₁ ⊕ ι₂ ≃ ι} (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K) :
+    x ∈ integralBox S ↔ x ∘ e ∘ Sum.inl ∈ integralBox S ∧ x ∘ e ∘ Sum.inr ∈ integralBox S := by
+  simp only [mem_integralBox_iff, projectPlaces_eq_smul, Pi.smul_apply, Function.comp_apply]
+  rw [← e.forall_congr_right, Sum.forall]
+
+/-- The indicator of the box `B_S` in `𝔸_f^ι` is the product of the indicators of the boxes
+in the parts along `e : ι₁ ⊕ ι₂ ≃ ι`. -/
+theorem indicator_integralBox_comp {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂] {e : ι₁ ⊕ ι₂ ≃ ι}
+    {M : Type*} [MulZeroOneClass M] (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) :
+    (integralBox (K := K) (ι := ι₁) S : Set (ι₁ → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ (1 : M)) (x ∘ e ∘ Sum.inl) *
+      (integralBox (K := K) (ι := ι₂) S : Set (ι₂ → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ 1) (x ∘ e ∘ Sum.inr) =
+      (integralBox (K := K) (ι := ι) S : Set (ι → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ 1) x := by
+  classical
+  simp only [Set.indicator_apply, SetLike.mem_coe,
+    mem_integralBox_iff_comp_inl_and_comp_inr (e := e) S x]
+  split_ifs <;> simp_all
+
 /-- The integral box over the empty set of places is the whole space. -/
 @[simp]
 theorem coe_integralBox_empty :
@@ -132,6 +203,11 @@ theorem coe_integralBox_univ :
 theorem mem_integralBox_univ (x : ι → FiniteAdeleRing R K) :
     x ∈ integralBox (Set.univ : Set (HeightOneSpectrum R)) ↔ x ∈ piIntegralAdeles R K ι := by
   simp [mem_integralBox_iff, mem_piIntegralAdeles, projectPlaces_eq_smul]
+
+/-- A vector of integral adeles lies in the box `B_S`. -/
+theorem coe_mem_integralBox (S : Set (HeightOneSpectrum R)) (z : ι → integralAdeles R K) :
+    (fun i ↦ (z i : FiniteAdeleRing R K)) ∈ integralBox S :=
+  (mem_integralBox_iff_forall_mem _ _).2 fun i v _ ↦ mem_integralAdeles.1 (z i).property v
 
 /-- Projecting onto `S` lands in `integralBox T` if and only if the vector lies in
 `integralBox (S ∩ T)`. -/
@@ -216,6 +292,12 @@ theorem mem_integralBox_of_projectPlaces_eq_zero {S : Set (HeightOneSpectrum R)}
     {x : ι → FiniteAdeleRing R K} (hx : projectPlaces S x = 0) : x ∈ integralBox S := by
   simp [mem_integralBox_iff, hx]
 
+/-- Removing the projection onto `S` leaves a vector in the integral box of `S`. -/
+theorem sub_projectPlaces_mem_integralBox (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) : x - projectPlaces S x ∈ integralBox S :=
+  mem_integralBox_of_projectPlaces_eq_zero (by
+    rw [projectPlaces_sub, projectPlaces_projectPlaces, sub_self])
+
 /-- The box scaled by a finite idele `t`, namely the vectors `x` with `t⁻¹ x` integral
 at every place in `S`. -/
 def scaledIntegralBox (S : Set (HeightOneSpectrum R)) (t : (FiniteAdeleRing R K)ˣ) :
@@ -243,6 +325,20 @@ theorem exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox {S : Set (HeightOn
   rw [mem_scaledIntegralBox] at hx
   exact ⟨projectPlaces S (t⁻¹ • x), (mem_integralBox_iff _ _).1 hx, by
     rw [projectPlaces_smul, ← Units.smul_def, smul_inv_smul]⟩
+
+/-- A finite idele `t` that is integral at the places of `S` scales the box into itself:
+`t B_S ≤ B_S`. -/
+theorem _root_.TauCeti.scaledIntegralBox_le_integralBox {S : Set (HeightOneSpectrum R)}
+    {t : (FiniteAdeleRing R K)ˣ}
+    (ht : ∀ v ∈ S, (t : FiniteAdeleRing R K) v ∈ v.adicCompletionIntegers K) :
+    scaledIntegralBox (K := K) (ι := ι) S t ≤ integralBox S := by
+  intro x hx
+  obtain ⟨u, hu, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hx
+  refine (mem_integralBox_iff S x).mpr fun i ↦ mem_integralAdeles.mpr fun w ↦ ?_
+  by_cases hw : w ∈ S
+  · rw [hpr, Pi.smul_apply, smul_eq_mul, mul_apply]
+    exact mul_mem (ht w hw) (mem_integralAdeles.mp (hu i) w)
+  · simp [hw]
 
 open Topology in
 /-- For every neighbourhood `V` of `0` there is an integral finite idele `t` such that the scaled
@@ -356,6 +452,34 @@ theorem mul_left (hf : IsSchwartzBruhatAbove S f) {φ : (ι → FiniteAdeleRing 
   isSchwartzBruhatAbove_iff.2 ⟨hφ.mul hf.isLocallyConstant,
     fun x ↦ by simp only [hφS, hf.project_eq], _, hf.isCompact_image_support,
     image_mono fun _ hx ↦ right_ne_zero_of_mul hx⟩
+
+/-- A Schwartz–Bruhat function above `S` is unchanged by projecting onto any set of places
+containing `S`. -/
+theorem project_eq_of_subset {U : Set (HeightOneSpectrum R)} (hf : IsSchwartzBruhatAbove S f)
+    (h : S ⊆ U) (x : ι → FiniteAdeleRing R K) : f (projectPlaces U x) = f x := by
+  rw [← hf.project_eq (projectPlaces U x), projectPlaces_projectPlaces_eq_inter, inter_eq_left.2 h,
+    hf.project_eq]
+
+/-- The product of a Schwartz–Bruhat function above `S` and a Schwartz–Bruhat function above `T`
+is Schwartz–Bruhat above `S ∪ T`. -/
+theorem mul {T : Set (HeightOneSpectrum R)} (hf : IsSchwartzBruhatAbove S f)
+    (hg : IsSchwartzBruhatAbove T g) : IsSchwartzBruhatAbove (S ∪ T) (f * g) := by
+  classical
+  -- The projection onto `S ∪ T` is determined by the projections onto `S` and onto `T`.
+  have hST (x : ι → FiniteAdeleRing R K) : projectPlaces (S ∪ T) x =
+      projectPlaces S x + projectPlaces (T \ S) (projectPlaces T x) := by
+    ext i v
+    by_cases hS : v ∈ S <;> by_cases hT : v ∈ T <;> simp [hS, hT]
+  refine isSchwartzBruhatAbove_iff.2 ⟨hf.isLocallyConstant.mul hg.isLocallyConstant, fun x ↦ ?_,
+    (fun p : (ι → FiniteAdeleRing R K) × (ι → FiniteAdeleRing R K) ↦
+      p.1 + projectPlaces (T \ S) p.2) '' ((projectPlaces S '' support f) ×ˢ
+        (projectPlaces T '' support g)),
+    (hf.isCompact_image_support.prod hg.isCompact_image_support).image (by fun_prop), ?_⟩
+  · simp only [Pi.mul_apply, hf.project_eq_of_subset subset_union_left,
+      hg.project_eq_of_subset subset_union_right]
+  · rintro _ ⟨x, hx, rfl⟩
+    exact ⟨(projectPlaces S x, projectPlaces T x),
+      ⟨⟨x, left_ne_zero_of_mul hx, rfl⟩, ⟨x, right_ne_zero_of_mul hx, rfl⟩⟩, (hST x).symm⟩
 
 open Classical in
 /-- A Schwartz–Bruhat function above `S` has a finite expansion in cosets of any open additive

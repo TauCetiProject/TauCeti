@@ -21,7 +21,8 @@ read in the chart at `x`. These tangent vectors converge to `u` at `x₀` in the
 fibre coordinates are eventually constant, equal to `u`.
 
 The tangent coordinate changes in the two directions between two charts are inverse to each other,
-so their determinants have product one
+so their product is the identity (`TauCeti.tangentCoordChange_mul_tangentCoordChange`) and
+their determinants have product one
 (`TauCeti.det_tangentCoordChange_mul_det_tangentCoordChange`).
 If `c` and `c'` agree with the preferred charts at `α` and at `α'` on their sources, the derivative
 of the change of charts `κ = c ∘ c'⁻¹` at `y` is the tangent coordinate change from the chart at
@@ -81,6 +82,24 @@ theorem continuousOn_mk_tangentCoordChange (x₀ : M) (u : E) :
 end TangentBundle
 
 namespace TauCeti
+
+/-! ### Products of tangent coordinate changes -/
+
+section CoordChange
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+
+/-- The tangent coordinate change from the chart at `y` to the chart at `x`, at a point `z` of
+both chart sources, inverts the change in the opposite direction. -/
+theorem tangentCoordChange_mul_tangentCoordChange {x y z : M} (hx : z ∈ (extChartAt I x).source)
+    (hy : z ∈ (extChartAt I y).source) :
+    tangentCoordChange I y x z * tangentCoordChange I x y z = 1 :=
+  ContinuousLinearMap.ext (tangentCoordChange_tangentCoordChange hx hy)
+
+end CoordChange
 
 /-! ### Determinants of tangent coordinate changes and the Jacobian of a change of charts -/
 

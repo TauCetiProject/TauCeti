@@ -11,7 +11,7 @@ public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Logic.Embedding.Basic
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Logic.Equiv.Fin.Rotate
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Tactic.Abel
@@ -47,8 +47,6 @@ two- or three-variable object can rewrite rather than unfold them.
   sending the outer left summand to `0` and the two inner ones to `1` and `2`.
 * `TauCeti.sumEquivProdFinTwo`: the equivalence `ι ⊕ ι ≃ ι × Fin 2`, sending `Sum.inl i` to
   `(i, 0)` and `Sum.inr i` to `(i, 1)`.
-* `TauCeti.finSumFinEquivInterleave`: the equivalence `Fin n ⊕ Fin n ≃ Fin (n + n)` sending
-  `Sum.inl i` to `2 i` and `Sum.inr i` to `2 i + 1`.
 * `TauCeti.finSumFinEquivTwoMul`: the equivalence `Fin n ⊕ Fin n ≃ Fin (2 * n)` sending the left
   summand to the first `n` indices and the right summand to the last `n`, with its evaluation
   lemmas in both directions.
@@ -71,10 +69,10 @@ two- or three-variable object can rewrite rather than unfold them.
 
 The constructions are implementation details: `Mathlib.Data.Fintype.BigOperators` and
 `Mathlib.Data.Fintype.EquivFin` are imported privately rather than re-exported, as is
-`TauCeti.Data.Fin.Basic`, which supplies the value formula for `finRotate`. Only the finite sum,
-finiteness, equivalence, rotation and embedding interfaces needed by the declaration types are
-public; `Mathlib.Logic.Equiv.Fin.Basic`, which provides `finSumFinEquiv`, is re-exported through
-`Mathlib.Logic.Equiv.Fin.Rotate`.
+`TauCeti.Logic.Equiv.Fin.Rotate`, which supplies the value formula for `finRotate`. Only the
+finite sum, finiteness, equivalence, rotation and embedding interfaces needed by the declaration
+types are public; `Mathlib.Logic.Equiv.Fin.Basic`, which provides `finSumFinEquiv`, is
+re-exported through `Mathlib.Logic.Equiv.Fin.Rotate`.
 -/
 
 public section
@@ -176,24 +174,6 @@ theorem sumEquivProdFinTwo_symm_zero (i : ι) : (sumEquivProdFinTwo ι).symm (i,
 theorem sumEquivProdFinTwo_symm_one (i : ι) : (sumEquivProdFinTwo ι).symm (i, 1) = .inr i := by
   simp [sumEquivProdFinTwo]
 
-/-- The interleaving of two copies of `Fin n` into `Fin (n + n)`: the first copy goes to the even
-positions and the second copy to the odd positions, `Sum.inl i ↦ 2 i` and `Sum.inr i ↦ 2 i + 1`
-(`TauCeti.val_finSumFinEquivInterleave_inl`, `TauCeti.val_finSumFinEquivInterleave_inr`). It is
-`TauCeti.sumEquivProdFinTwo` followed by `finProdFinEquiv`, which lists the pairs `(i, 0)` and
-`(i, 1)` consecutively. -/
-def finSumFinEquivInterleave (n : ℕ) : Fin n ⊕ Fin n ≃ Fin (n + n) :=
-  (sumEquivProdFinTwo (Fin n)).trans (finProdFinEquiv.trans (finCongr (Nat.mul_two n)))
-
-@[simp]
-theorem val_finSumFinEquivInterleave_inl {n : ℕ} (i : Fin n) :
-    (finSumFinEquivInterleave n (.inl i) : ℕ) = 2 * i := by
-  simp [finSumFinEquivInterleave]
-
-@[simp]
-theorem val_finSumFinEquivInterleave_inr {n : ℕ} (i : Fin n) :
-    (finSumFinEquivInterleave n (.inr i) : ℕ) = 2 * i + 1 := by
-  simp [finSumFinEquivInterleave, Nat.add_comm]
-
 /-- A sigma type of finite sets whose cardinalities add up to `n` is equivalent to `Fin n`. -/
 theorem nonempty_sigmaFinEquiv {ι : Type*} [Fintype ι] {m : ι → ℕ} {n : ℕ}
     (hn : ∑ i, m i = n) : Nonempty ((Σ i, Fin (m i)) ≃ Fin n) :=
@@ -238,6 +218,16 @@ theorem val_finSumFinInterleaveEquiv_inl {k : ℕ} (t : Fin k) :
 @[simp]
 theorem val_finSumFinInterleaveEquiv_inr {k : ℕ} (t : Fin k) :
     (finSumFinInterleaveEquiv k (.inr t) : ℕ) = 2 * t + 1 :=
+  (rfl)
+
+/-- The left summand occupies the even positions of the interleaving. -/
+theorem finSumFinInterleaveEquiv_inl_eq {k : ℕ} (t : Fin k) :
+    finSumFinInterleaveEquiv k (.inl t) = ⟨2 * t, by omega⟩ :=
+  (rfl)
+
+/-- The right summand occupies the odd positions of the interleaving. -/
+theorem finSumFinInterleaveEquiv_inr_eq {k : ℕ} (t : Fin k) :
+    finSumFinInterleaveEquiv k (.inr t) = ⟨2 * t + 1, by omega⟩ :=
   (rfl)
 
 /-- The step after the even position `2 * t` is the odd position `2 * t + 1`. -/
@@ -346,6 +336,23 @@ theorem _root_.Fin.finSumFinEquiv_inl_ne_inr {m n : ℕ} (i : Fin m) (j : Fin n)
 theorem _root_.Fin.finSumFinEquiv_inr_ne_inl {m n : ℕ} (i : Fin n) (j : Fin m) :
     finSumFinEquiv (Sum.inr i) ≠ finSumFinEquiv (Sum.inl j) :=
   finSumFinEquiv.injective.ne Sum.inr_ne_inl
+
+/-- Exchanging two blocks twice returns each index to its original position. -/
+@[simp] theorem finAddFlip_finAddFlip {m n : ℕ} (i : Fin (m + n)) :
+    finAddFlip (finAddFlip i) = i := by
+  refine Fin.addCases ?_ ?_ i <;> intro j <;>
+    simp only [finAddFlip_apply_castAdd, finAddFlip_apply_natAdd]
+
+/-- Exchanging two equal blocks has no fixed index. -/
+@[simp] theorem finAddFlip_ne_self {m : ℕ} (i : Fin (m + m)) : finAddFlip i ≠ i := by
+  obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
+  cases i with
+  | inl j =>
+    rw [finSumFinEquiv_apply_left, finAddFlip_apply_castAdd]
+    exact Fin.finSumFinEquiv_inr_ne_inl j j
+  | inr j =>
+    rw [finSumFinEquiv_apply_right, finAddFlip_apply_natAdd]
+    exact Fin.finSumFinEquiv_inl_ne_inr j j
 
 end TauCeti
 

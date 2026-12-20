@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+public import Mathlib.Probability.Moments.Variance
+import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
-# A Gaussian bound for a characteristic function near the origin
+# Taylor bounds for characteristic functions
 
 Let `X` be a real random variable with mean `0` and second moment `1`, and `φ` the characteristic
 function of its law. Mathlib's second-order Taylor expansion `taylor_charFun_two` says that
@@ -19,16 +23,43 @@ This bound dominates the powers `φ(u / √n)ⁿ` by the integrable function `ex
 window `|u| ≤ δ √n`, which is how the Fourier-analytic proofs of local limit theorems control
 the frequencies between a fixed bound and a small multiple of `√n`.
 
+For any centred law with finite second moment, the difference between its characteristic function
+and `1 - t² E[X²] / 2` is also written exactly as the integral of the quadratic Taylor remainder.
+This identity isolates the expectation calculation from pointwise bounds on that remainder.
+
+For a centred law with finite third moment, integrating the pointwise cubic Taylor bound against
+this identity gives `‖φ(t) - (1 - t² E[X²] / 2)‖ ≤ |t|³ E|X|³ / 6` for every real `t`. For a
+general law with finite third moment, removing the mean phase gives the same error bound with
+`1 - t² Var[X] / 2` and the third absolute central moment. Thus a uniform bound on the rows'
+third absolute central moments makes this expansion uniform over the rows of a triangular array.
+
 ## Main results
 
 * `MeasureTheory.eventually_norm_charFun_le_exp_neg_sq_div_four`: for `X` with `P[X] = 0` and
   `P[X ^ 2] = 1`, eventually near `0`, `‖φ(t)‖ ≤ exp (-(t² / 4))`.
 * `MeasureTheory.exists_norm_charFun_mul_le_exp`: the same bound for the rescaled function
   `t ↦ φ(σ t)`, on an explicit window: `‖φ(σ t)‖ ≤ exp (-(σ² / 4) t²)` for `|t| ≤ δ`.
+* `MeasureTheory.MemLp.charFun_sub_one_sub_eq_integral`: the characteristic function of a
+  centred law with finite second moment minus its quadratic approximation is the integral of the
+  quadratic Taylor remainder.
+* `MeasureTheory.MemLp.norm_charFun_sub_le_cube`: for a centred probability law with a finite
+  third moment, `‖φ(t) - (1 - t² E[X²] / 2)‖ ≤ |t|³ E|X|³ / 6` for every real `t`.
+* `MeasureTheory.MemLp.norm_charFun_mul_exp_neg_sub_le_cube`: for a probability law with a
+  finite third moment, removing the mean phase leaves `1 - t² Var[X] / 2` with error at most
+  `|t|³ E|X - E[X]|³ / 6` for every real `t`.
+* `MeasureTheory.hasDerivAt_charFun_zero`: for a law on `ℝ` with a first moment, `φ'(0)` is `I`
+  times the mean.
+* `MeasureTheory.deriv_deriv_charFun`: for a law on `ℝ` with a second moment,
+  `φ''(t) = -∫ x, x ^ 2 * exp (t x i) ∂μ`.
 
 ## References
 
+* P. Billingsley, *Probability and Measure*, 3rd ed., Wiley, 1995, Section 26, (26.5) with
+  n = 2, p. 343.
 * R. Durrett, *Probability: Theory and Examples*, fifth edition, the proof of Theorem 3.5.3.
+* S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
+  condensation*, Probab. Surveys 9 (2012), 103–252, the expansion (14.3) in the proof of
+  Lemma 14.1, p. 158.
 -/
 
 public section
@@ -75,5 +106,94 @@ theorem exists_norm_charFun_mul_le_exp (hX : AEMeasurable X P) (h0 : P[X] = 0)
         gcongr
         linarith
     _ < ε := by field_simp; linarith
+
+/-- For a centred law with finite second moment, the error in the quadratic approximation of
+its characteristic function is the integral of the quadratic Taylor remainder. -/
+theorem MemLp.charFun_sub_one_sub_eq_integral {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : MemLp id 2 μ) (h0 : ∫ x, x ∂μ = 0) (t : ℝ) :
+    charFun μ t - (1 - t ^ 2 * (∫ x, x ^ 2 ∂μ) / 2) =
+      ∫ x, (cexp (↑(t * x) * I) - (1 + ↑(t * x) * I - ↑(t * x) ^ 2 / 2)) ∂μ := by
+  have h1 : Integrable (fun x : ℝ ↦ (x : ℂ)) μ := (hμ.integrable one_le_two).ofReal
+  have h2 : Integrable (fun x : ℝ ↦ ((x ^ 2 : ℝ) : ℂ)) μ := hμ.integrable_sq.ofReal
+  have hexp : Integrable (fun x : ℝ ↦ cexp ((t : ℂ) * (x : ℂ) * I)) μ :=
+    (TauCeti.integrable_exp_inner_mul_I (μ := μ) t).congr
+      (ae_of_all _ fun x ↦ by simp [RCLike.inner_apply, mul_comm])
+  have hP1 : Integrable (fun x : ℝ ↦ 1 + (t * I) * x) μ :=
+    (integrable_const _).add (h1.const_mul _)
+  have hP2 : Integrable (fun x : ℝ ↦ (t ^ 2 / 2 : ℂ) * ((x ^ 2 : ℝ) : ℂ)) μ :=
+    h2.const_mul _
+  have hP : Integrable (fun x : ℝ ↦ 1 + (t * I) * x - (t ^ 2 / 2 : ℂ) * ((x ^ 2 : ℝ) : ℂ)) μ :=
+    hP1.sub hP2
+  have hE : ∫ x, (1 + (t * I) * x - (t ^ 2 / 2 : ℂ) * ((x ^ 2 : ℝ) : ℂ)) ∂μ =
+      1 - t ^ 2 * (∫ x, x ^ 2 ∂μ) / 2 := by
+    rw [integral_sub hP1 hP2, integral_add (integrable_const _) (h1.const_mul _),
+      integral_const_mul, integral_const_mul,
+      integral_complex_ofReal, integral_complex_ofReal, h0]
+    simp
+    ring
+  rw [charFun_apply_real, ← hE, ← integral_sub hexp hP]
+  exact integral_congr_ae (ae_of_all _ fun x ↦ by push_cast; ring)
+
+/-- For a centred probability law `μ` on `ℝ` with a finite third moment, the characteristic
+function agrees with `1 - t² ∫ x² ∂μ / 2` up to `|t|³ ∫ |x|³ ∂μ / 6`. -/
+theorem MemLp.norm_charFun_sub_le_cube {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : MemLp id 3 μ) (h0 : ∫ x, x ∂μ = 0) (t : ℝ) :
+    ‖charFun μ t - (1 - t ^ 2 * (∫ x, x ^ 2 ∂μ) / 2)‖ ≤
+      |t| ^ 3 * (∫ x, |x| ^ 3 ∂μ) / 6 := by
+  have h3 : Integrable (fun x : ℝ ↦ |x| ^ 3) μ := by
+    simpa only [id_eq, Real.norm_eq_abs] using hμ.integrable_norm_pow' (p := 3)
+  rw [(hμ.mono_exponent (by norm_num)).charFun_sub_one_sub_eq_integral h0 t,
+    mul_div_right_comm, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (h3.const_mul _) (ae_of_all _ fun x ↦ ?_)
+  have h := TauCeti.norm_exp_ofReal_mul_I_sub_le_cube (t * x)
+  rwa [abs_mul, mul_pow, mul_div_right_comm] at h
+
+/-- For a probability law `μ` on `ℝ` with a finite third moment, removing its mean phase from the
+characteristic function leaves the quadratic approximation `1 - t² Var[id; μ] / 2`, with error at
+most `|t|³` times its third absolute central moment divided by `6`. The phase-adjusted function
+`charFun μ t * cexp (-(t * ∫ x, x ∂μ) * I)` is the characteristic function of the pushforward
+`μ.map (fun x ↦ x - ∫ y, y ∂μ)`, the law of `X - E[X]` for a random variable `X` with law `μ`. -/
+theorem MemLp.norm_charFun_mul_exp_neg_sub_le_cube {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : MemLp id 3 μ) (t : ℝ) :
+    ‖charFun μ t * cexp (-(t * ∫ x, x ∂μ) * I) - (1 - t ^ 2 * Var[id; μ] / 2)‖ ≤
+      |t| ^ 3 * (∫ x, |x - ∫ y, y ∂μ| ^ 3 ∂μ) / 6 := by
+  set m : ℝ := ∫ x, x ∂μ with hm_def
+  have hm : AEMeasurable (fun x : ℝ ↦ x - m) μ := by fun_prop
+  have hν : MemLp id 3 (μ.map (fun x ↦ x - m)) := (hμ.sub (memLp_const m)).id_map
+  have hmean : ∫ x, x ∂μ.map (fun x ↦ x - m) = 0 := by
+    rw [integral_map hm (by fun_prop)]
+    simpa only [average_eq_integral, id_eq, ← hm_def] using integral_sub_average μ id
+  have hphase : (inner ℝ (-m) t : ℂ) * I = -(t * m) * I := by
+    simp only [RCLike.inner_apply, conj_trivial, Complex.ofReal_neg, Complex.ofReal_mul]
+    ring
+  have hchar : charFun (μ.map (fun x ↦ x - m)) t =
+      charFun μ t * cexp (-(t * m) * I) := by
+    simpa only [sub_eq_add_neg, hphase] using charFun_map_add_const (μ := μ) (-m) t
+  have hvar : (∫ x, x ^ 2 ∂μ.map (fun x ↦ x - m)) = Var[id; μ] := by
+    rw [integral_map hm (by fun_prop), ProbabilityTheory.variance_eq_integral (by fun_prop)]
+    simp only [id_eq, ← hm_def]
+  have hthird : (∫ x, |x| ^ 3 ∂μ.map (fun x ↦ x - m)) =
+      ∫ x, |x - m| ^ 3 ∂μ := by
+    rw [integral_map hm (by fun_prop)]
+  rw [← hchar, ← hvar, ← hthird]
+  exact hν.norm_charFun_sub_le_cube hmean t
+
+/-- The characteristic function of a finite measure `μ` on `ℝ` with integrable identity has
+derivative `I * ∫ x, x ∂μ` at `0`. -/
+theorem hasDerivAt_charFun_zero {μ : Measure ℝ} [IsFiniteMeasure μ] (hμ : Integrable id μ) :
+    HasDerivAt (charFun μ) (I * ∫ x, x ∂μ) 0 := by
+  have hmem : MemLp id ((1 : ℕ) : ENNReal) μ := by
+    rwa [Nat.cast_one, memLp_one_iff_integrable]
+  have hd := ((contDiff_charFun hmem).differentiable (by norm_num) 0).hasDerivAt
+  rw [← iteratedDeriv_one, iteratedDeriv_charFun_zero hmem] at hd
+  simpa only [pow_one] using hd
+
+/-- The characteristic function of a finite measure `μ` on `ℝ` with a second moment has second
+derivative `-∫ x, x ^ 2 * exp (t x i) ∂μ` at `t`. -/
+theorem deriv_deriv_charFun {μ : Measure ℝ} [IsFiniteMeasure μ] (hμ : MemLp id 2 μ) (t : ℝ) :
+    deriv (deriv (charFun μ)) t = -∫ x, (x : ℂ) ^ 2 * cexp (t * x * I) ∂μ := by
+  rw [← iteratedDeriv_one (f := charFun μ), ← iteratedDeriv_succ,
+    iteratedDeriv_charFun (by simpa using hμ : MemLp id ((2 : ℕ) : ENNReal) μ)]
+  simp [I_sq]
 
 end MeasureTheory

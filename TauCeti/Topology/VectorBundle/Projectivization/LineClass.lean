@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 public import TauCeti.Topology.VectorBundle.Projectivization.Tautological
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.LinearAlgebra.Projectivization.Basic
+import TauCeti.Topology.VectorBundle.Projectivization.NonzeroVector
 
 /-!
 # The line class of a real projective bundle
@@ -102,14 +103,11 @@ private def fiberHomeomorphRealProjectiveSpace {N : ℕ} (hN : finrank ℝ F = N
     (RealProjectiveSpace.homeomorphProjectivizationOfFinrankEq
       ((Fact.out : finrank ℝ V = finrank ℝ F).trans hN)).symm
 
-/-- The fibres of the projectivization of a bundle of rank zero are empty: a zero vector space
-has no lines. -/
+/-- The fibres of the projectivization of a bundle of rank zero are empty. -/
 private theorem isEmpty_fiber (hF : finrank ℝ F = 0) (x : B) :
-    IsEmpty ((projHom ℝ F E V).fiber x) := by
-  have : Subsingleton V := Module.finrank_zero_iff.1 ((Fact.out : finrank ℝ V = _).trans hF)
-  exact ⟨fun y ↦ ((trivializationAt (ℙ ℝ V) (ProjectiveBundle ℝ F E V)
-    x).preimageSingletonHomeomorph (FiberBundle.mem_baseSet_trivializationAt' x)
-      y).rep_ne_zero (Subsingleton.elim _ _)⟩
+    IsEmpty ((projHom ℝ F E V).fiber x) :=
+  have := isEmpty_totalSpace_of_finrank_eq_zero (E := E) (V := V) hF
+  ⟨fun y ↦ isEmptyElim (α := TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V)) y.val⟩
 
 /-! ### The nonzero vectors of the tautological line over a fibre -/
 
@@ -126,7 +124,7 @@ private theorem ofHom_fiberVal (x : B) :
 
 /-- The point of the fibre of `P(E)` over `x` given by the line of a nonzero vector of `E x`. -/
 private def fiberPoint (x : B) (v : {v : E x // v ≠ 0}) : (projHom ℝ F E V).fiber x :=
-  ⟨⟨x, (fiberHomeomorph x).symm (Projectivization.mk ℝ v.val v.property)⟩, rfl⟩
+  ⟨lineOf V (⟨x, v.val⟩ : TotalSpace F E) v.property, rfl⟩
 
 private theorem continuous_fiberPoint (x : B) :
     Continuous (fiberPoint (F := F) (E := E) (V := V) x) :=
@@ -135,9 +133,8 @@ private theorem continuous_fiberPoint (x : B) :
 
 private theorem mem_pullbackTautologicalLine_fiberPoint (x : B) (v : {v : E x // v ≠ 0}) :
     v.val ∈ pullbackTautologicalLine ℝ F E V
-      ⟨x, (fiberHomeomorph x).symm (Projectivization.mk ℝ v.val v.property)⟩ := by
-  rw [mem_pullbackTautologicalLine_iff, tautologicalLine_fiberHomeomorph_symm,
-    Projectivization.submodule_mk]
+      (lineOf V (⟨x, v.val⟩ : TotalSpace F E) v.property) := by
+  rw [mem_pullbackTautologicalLine_iff, tautologicalLine_lineOf]
   exact Submodule.mem_span_singleton_self _
 
 /-- A nonzero vector `v` of `E x`, as a nonzero vector of the tautological line bundle pulled back

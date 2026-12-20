@@ -12,10 +12,12 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.ConstMulAction
+public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Sets.Opens
+public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.LocallyFinite
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 
@@ -69,7 +71,11 @@ injective, the orbit projection is an open partial homeomorphism onto its image.
   points whose whole orbit lies in an open set form an open set.
 * `TopologicalSpace.Opens.invariantCore`: the largest invariant open subset of an open set, under
   a continuous action of a compact monoid, together with the restricted action on it.
+* `TauCeti.exists_isOpen_forall_smul_mem_subset`: under a continuous action of a compact monoid,
+  every neighbourhood of a fixed point contains an invariant open neighbourhood.
 * `TauCeti.isCompact_orbit`: every orbit of a continuous action of a compact monoid is compact.
+* `TauCeti.isClosed_orbit_of_isLocallyClosed_of_forall_mem_closure`: a locally closed orbit is
+  closed if its point lies in the closure of the orbit of each point of its closure.
 * `TauCeti.isClosed_stabilizer`: the stabilizer of a point with continuous orbit map in a `T₁`
   space is closed.
 * `TauCeti.isClosed_orbit_of_forall_isOpen_orbit`: if every orbit of a group action is open,
@@ -162,6 +168,13 @@ theorem isCompact_orbit {G X : Type*} [Monoid G] [MulAction G X] [TopologicalSpa
     IsCompact (MulAction.orbit G x) :=
   isCompact_range (continuous_id.smul continuous_const)
 
+/-- An orbit of a σ-compact monoid is σ-compact if the orbit map is continuous. -/
+theorem isSigmaCompact_orbit {G X : Type*} [Monoid G] [MulAction G X] [TopologicalSpace G]
+    [SigmaCompactSpace G] [TopologicalSpace X] {x : X} (hx : Continuous fun g : G ↦ g • x) :
+    IsSigmaCompact (MulAction.orbit G x) := by
+  rw [MulAction.orbit]
+  exact isSigmaCompact_range hx
+
 /-- If every orbit of a group action is open, then every orbit is also closed: its complement is
 the union of the other orbits. -/
 @[to_additive isClosed_addOrbit_of_forall_isOpen_addOrbit]
@@ -180,6 +193,23 @@ theorem orbit_eq_univ_of_forall_isOpen_orbit {G X : Type*} [Group G] [MulAction 
     (x : X) : MulAction.orbit G x = Set.univ :=
   IsClopen.eq_univ ⟨isClosed_orbit_of_forall_isOpen_orbit h x, h x⟩
     (MulAction.nonempty_orbit x)
+
+/-- A locally closed orbit of a group is closed if the closure of the orbit through each point of
+its closure contains the starting point. -/
+theorem isClosed_orbit_of_isLocallyClosed_of_forall_mem_closure {G X : Type*} [Group G]
+    [MulAction G X] [TopologicalSpace X] [ContinuousConstSMul G X] {x : X}
+    (hx : IsLocallyClosed (MulAction.orbit G x))
+    (h : ∀ y ∈ closure (MulAction.orbit G x), x ∈ closure (MulAction.orbit G y)) :
+    IsClosed (MulAction.orbit G x) := by
+  have hB : IsClosed (closure (MulAction.orbit G x) \ MulAction.orbit G x) := by
+    simpa only [coborder, isOpen_compl_iff] using hx.isOpen_coborder
+  refine isClosed_of_closure_subset fun y hy ↦ by_contra fun hyx ↦ ?_
+  -- The orbit of `y` lies in the closed set `closure (G • x) \ G • x`, and so does `x`.
+  have hsub : MulAction.orbit G y ⊆ closure (MulAction.orbit G x) \ MulAction.orbit G x := by
+    rintro _ ⟨g, rfl⟩
+    refine ⟨smul_closure_orbit_subset g x (Set.smul_mem_smul_set hy), fun hg ↦ hyx ?_⟩
+    simpa only [inv_smul_smul] using MulAction.mem_orbit_of_mem_orbit g⁻¹ hg
+  exact (closure_minimal hsub hB (h y hy)).2 (MulAction.mem_orbit_self x)
 
 /-- If a set `s` meets only finitely many orbits of a group action, and the orbits of its points
 are closed, then every orbit is open and closed in `s`: inside `s`, its complement is the union
@@ -694,3 +724,23 @@ theorem coe_smul_invariantCore (U : Opens X) (g : G) (x : U.invariantCore G) :
   rfl
 
 end TopologicalSpace.Opens
+
+namespace TauCeti
+
+open scoped Topology in
+/-- **Invariant neighbourhoods of fixed points.** Under a jointly continuous action of a compact
+monoid, every neighbourhood `s` of a fixed point `x` contains an invariant open neighbourhood of
+`x`: the invariant core of the interior of `s`. -/
+theorem exists_isOpen_forall_smul_mem_subset {G X : Type*} [Monoid G] [MulAction G X]
+    [TopologicalSpace G] [CompactSpace G] [TopologicalSpace X] [ContinuousSMul G X] {x : X}
+    (hx : ∀ g : G, g • x = x) {s : Set X} (hs : s ∈ 𝓝 x) :
+    ∃ W : Set X, IsOpen W ∧ x ∈ W ∧ (∀ g : G, ∀ y ∈ W, g • y ∈ W) ∧ W ⊆ s := by
+  let U : TopologicalSpace.Opens X := ⟨interior s, isOpen_interior⟩
+  refine ⟨U.invariantCore G, (U.invariantCore G).isOpen,
+    TopologicalSpace.Opens.mem_invariantCore.2 fun g ↦ ?_,
+    fun g _ hy ↦ TopologicalSpace.Opens.smul_mem_invariantCore hy g,
+    fun _ hy ↦ interior_subset (TopologicalSpace.Opens.invariantCore_le G U hy)⟩
+  rw [hx g]
+  exact mem_interior_iff_mem_nhds.2 hs
+
+end TauCeti

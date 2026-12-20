@@ -183,21 +183,23 @@ private noncomputable def laurentCoverGeMap (f : A) :
         isWeightFamily_one_weight (fun _ ↦ subset_rfl)
 
 private theorem laurentCoverLeIdeal_le_ker (f : A) :
-    laurentCoverLeIdeal A f ≤ RingHom.ker (laurentCoverLeMap A f) := by
+    laurentCoverLeIdeal A f ≤
+      RingHom.ker (laurentCoverLeMap A f : R₁ →+* laurentCoverOverlap A f) := by
   rw [laurentCoverLeIdeal, Ideal.span_le]
   rintro _ rfl
   apply (RingHom.mem_ker).2
-  simp only [laurentCoverLeMap, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+  simp only [laurentCoverLeMap, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
     weightedRenameAlgHom_apply, map_sub, weightedRename_weightedC, weightedRename_weightedX]
   rw [Fin.castSuccEmb_apply, Fin.castSucc_zero,
     mk_weightedC_eq_mk_weightedX_in_laurentCoverOverlap, sub_self]
 
 private theorem laurentCoverGeIdeal_le_ker (f : A) :
-    laurentCoverGeIdeal A f ≤ RingHom.ker (laurentCoverGeMap A f) := by
+    laurentCoverGeIdeal A f ≤
+      RingHom.ker (laurentCoverGeMap A f : R₁ →+* laurentCoverOverlap A f) := by
   rw [laurentCoverGeIdeal, Ideal.span_le]
   rintro _ rfl
   apply (RingHom.mem_ker).2
-  simp only [laurentCoverGeMap, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+  simp only [laurentCoverGeMap, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
     weightedRenameAlgHom_apply, map_sub, map_one, map_mul, weightedRename_weightedC,
     weightedRename_weightedX]
   rw [Fin.coe_succEmb, Fin.succ_zero_eq_one',

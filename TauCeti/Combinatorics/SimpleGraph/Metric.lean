@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Metric
+public import Mathlib.Data.Nat.Dist
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
@@ -22,10 +23,22 @@ step further away.
 Removing a leaf preserves distances between the remaining vertices, and distances from the leaf
 are one more than distances from its neighbour. These facts support leaf-removal arguments.
 
+If every vertex has finitely many neighbours, then every ball of finite radius is finite: a vertex
+of the ball of radius `n + 1` is the centre or a neighbour of a vertex of the ball of radius `n`.
+The same holds in every subgraph of such a graph.
+
+If the connected component of `x` is infinite and the ball of radius `n` around `x` is finite, then
+a shortest path from `x` to a vertex outside this ball has length at least `n`, and its first `n`
+steps form a path of length `n`.
+
 ## Main results
 
+* `SimpleGraph.Walk.dist_getVert_eq`: distances along a shortest walk equal the distances
+  between the vertex indices.
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
+* `SimpleGraph.Adj.dist_le_two`: two vertices joined by a walk of two edges are at distance at
+  most `2`.
 * `SimpleGraph.card_adj_dist_add_card_add_card_eq_degree`: the degree of `y` is the number of its
   neighbours `z` with `dist x z + 1 = dist x y` (one step closer to `x`), `dist x z = dist x y`
   and `dist x z = dist x y + 1` (one step further away).
@@ -51,6 +64,17 @@ are one more than distances from its neighbour. These facts support leaf-removal
   more than distances from its neighbour.
 * `SimpleGraph.Preconnected.dist_induce_compl_singleton_of_degree_eq_one`: deleting a leaf
   preserves distances between the remaining vertices.
+* `SimpleGraph.finite_ball`: if every vertex has finitely many neighbours, then every ball of
+  finite radius is finite.
+* `SimpleGraph.finite_ball_of_le`: in a subgraph of a graph whose vertices have finitely many
+  neighbours, every ball of finite radius is finite.
+* `SimpleGraph.exists_isPath_length_eq_of_infinite_supp`: if the connected component of `x` is
+  infinite and the ball of radius `n` around `x` is finite, then some path of length `n` starts
+  at `x`.
+* `SimpleGraph.disjoint_ball_of_add_le_edist_add_one`: open balls whose radii sum to at most one
+  more than the extended distance between their centres are disjoint.
+* `SimpleGraph.not_adj_of_add_le_edist_of_mem_ball`: no edge joins open balls whose radii sum
+  to at most the extended distance between their centres.
 
 The leaf-distance lemmas are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean`, and the distance-`0` and distance-`1`
@@ -64,6 +88,18 @@ public section
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
+
+/-- Distances between vertices of a shortest walk are the distances between their indices. -/
+theorem Walk.dist_getVert_eq {u v : V} {p : G.Walk u v}
+    (hp : p.length = G.dist u v) {i j : ℕ} (hi : i ≤ p.length) (hj : j ≤ p.length) :
+    G.dist (p.getVert i) (p.getVert j) = Nat.dist i j := by
+  wlog hij : i ≤ j generalizing i j
+  · rw [dist_comm, Nat.dist_comm]
+    exact this hj hi (by omega)
+  have hshort := length_eq_dist_of_subwalk hp
+    (((p.drop i).isSubwalk_take (j - i)).trans (p.isSubwalk_drop i))
+  simpa only [Walk.take_length, Walk.drop_length, inf_eq_left.mpr (Nat.sub_le_sub_right hj i),
+    Walk.drop_getVert, Nat.add_sub_of_le hij, Nat.dist_eq_sub_of_le hij] using hshort.symm
 
 /-- A vertex at positive distance from `x` has a neighbour one step closer to `x`. -/
 theorem exists_adj_dist_add_one_eq {x v : V} (h : G.dist x v ≠ 0) :
@@ -86,6 +122,10 @@ theorem exists_adj_dist_eq {x y : V} {i : ℕ} (h : G.dist x y = i + 1) :
   have h1 := dist_comm (G := G) (u := y) (v := x)
   have h2 := dist_comm (G := G) (u := y) (v := u)
   exact ⟨u, hu.symm, by omega⟩
+
+/-- Two vertices joined by a walk of two edges are at distance at most `2`. -/
+theorem Adj.dist_le_two {a b c : V} (hab : G.Adj a b) (hbc : G.Adj b c) : G.dist a c ≤ 2 :=
+  G.dist_le (.cons hab (.cons hbc .nil))
 
 /-- If `y` is the only neighbour of `x`, then every vertex `b ≠ x` reachable from `x` is one step
 farther from `x` than from `y`. -/
@@ -119,6 +159,77 @@ theorem Preconnected.dist_induce_compl_singleton_of_degree_eq_one (hG : G.Precon
   · exact ((G.induce ({x}ᶜ : Set V)).dist_le (p.induce _ hsub)).trans_eq
       ((Walk.length_induce hsub).trans hlen)
   · exact (G.dist_le (r.map (Embedding.induce _).toHom)).trans_eq ((r.length_map _).trans hr)
+
+/-- If every vertex has finitely many neighbours, then every ball of finite radius is finite. -/
+theorem finite_ball (hfin : ∀ v, (G.neighborSet v).Finite) (x : V) (n : ℕ) :
+    (G.ball x n).Finite := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    refine ((ih.biUnion fun u _ => hfin u).insert x).subset fun v hv => ?_
+    obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp (mem_ball.mp hv).ne_top
+    obtain ⟨p, hp⟩ := exists_walk_of_edist_eq_coe hk.symm
+    cases p with
+    | nil => exact Set.mem_insert _ _
+    | cons h q =>
+      refine Set.mem_insert_of_mem _ (Set.mem_biUnion (mem_ball.mpr ?_) h.symm)
+      have hv' := mem_ball.mp hv
+      rw [← hk, ← hp, Walk.length_cons] at hv'
+      have hlt : q.length < n := by simpa using hv'
+      exact (edist_le q).trans_lt (by exact_mod_cast hlt)
+
+/-- If every vertex of `H` has finitely many neighbours, then in every subgraph `G ≤ H` every
+ball of finite radius is finite. -/
+theorem finite_ball_of_le {H : SimpleGraph V} (hfin : ∀ v, (H.neighborSet v).Finite)
+    (hle : G ≤ H) (x : V) (n : ℕ) : (G.ball x n).Finite :=
+  finite_ball (fun v => (hfin v).subset (neighborSet_mono hle v)) x n
+
+/-- If the connected component of `x` is infinite and the ball of radius `n` around `x` is
+finite, then some path of length `n` starts at `x`. -/
+theorem exists_isPath_length_eq_of_infinite_supp {x : V} {n : ℕ}
+    (hball : (G.ball x n).Finite) (h : (G.connectedComponentMk x).supp.Infinite) :
+    ∃ q : Σ y, G.Walk x y, q.2.IsPath ∧ q.2.length = n := by
+  obtain ⟨v, hv, hvb⟩ := (h.sdiff hball).nonempty
+  have hr : G.Reachable x v := by
+    simpa [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq, reachable_comm] using hv
+  obtain ⟨p, hp, hlen⟩ := hr.exists_path_of_dist
+  rw [mem_ball, not_lt, edist_comm, ← hr.coe_dist_eq_edist] at hvb
+  have hn : n ≤ G.dist x v := by exact_mod_cast hvb
+  exact ⟨⟨_, p.take n⟩, hp.take n, by simp only [Walk.take_length]; omega⟩
+
+/-- Open balls whose radii sum to at most one more than the extended distance between their
+centres are disjoint. Infinite radii and centres in different components are allowed. -/
+theorem disjoint_ball_of_add_le_edist_add_one {a b : V} {r s : ℕ∞}
+    (h : r + s ≤ G.edist a b + 1) : Disjoint (G.ball a r) (G.ball b s) := by
+  refine Set.disjoint_left.mpr fun x hx hy ↦ ?_
+  rw [mem_ball] at hx hy
+  obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_lt hx)
+  obtain ⟨e, he⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_lt hy)
+  have htri : G.edist a b ≤ d + e := by
+    rw [hd, he]
+    exact (G.edist_triangle (v := x)).trans_eq (by rw [edist_comm])
+  obtain ⟨f, hf⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_le_ne_top (by simp) htri)
+  have hle : ((d + 1 + (e + 1) : ℕ) : ℕ∞) ≤ f + 1 := by
+    push_cast
+    exact (add_le_add (Order.add_one_le_of_lt (hd ▸ hx)) (Order.add_one_le_of_lt (he ▸ hy))).trans
+      (hf ▸ h)
+  rw [← hf] at htri
+  norm_cast at hle htri
+  omega
+
+/-- No edge joins open balls whose radii sum to at most the extended distance between their
+centres. -/
+theorem not_adj_of_add_le_edist_of_mem_ball {a b x y : V} {r s : ℕ∞}
+    (h : r + s ≤ G.edist a b) (hx : x ∈ G.ball a r) (hy : y ∈ G.ball b s) : ¬G.Adj x y := by
+  intro hxy
+  have hy' : x ∈ G.ball b (s + 1) := by
+    rw [mem_ball] at hy ⊢
+    calc G.edist x b ≤ G.edist x y + G.edist y b := G.edist_triangle
+      _ = G.edist y b + 1 := by rw [edist_eq_one_iff_adj.mpr hxy, add_comm]
+      _ < s + 1 := ENat.add_lt_add_iff_right ENat.one_ne_top |>.mpr hy
+  have hdisj := disjoint_ball_of_add_le_edist_add_one (G := G) (r := r) (s := s + 1)
+    (by rw [← add_assoc]; gcongr)
+  exact Set.disjoint_left.mp hdisj hx hy'
 
 section Count
 
@@ -251,5 +362,16 @@ theorem card_adj_eq_of_mul_card_le {x : V} {i m : ℕ}
       (by simpa using hw)).symm
 
 end Count
+
+/-- Two vertices at distance `2` have a common neighbour. -/
+theorem exists_adj_of_dist_eq_two {p q : V} (h : G.dist p q = 2) : ∃ L, G.Adj p L ∧ G.Adj q L := by
+  obtain ⟨L, hpL, hLq⟩ := exists_adj_dist_eq (i := 1) h
+  exact ⟨L, hpL, (dist_eq_one_iff_adj.1 hLq).symm⟩
+
+/-- Two distinct non-adjacent vertices with a common neighbour are at distance `2`. -/
+theorem dist_eq_two_of_adj_of_not_adj {p q L : V} (hpq : p ≠ q) (h : ¬G.Adj p q)
+    (hpL : G.Adj p L) (hqL : G.Adj q L) : G.dist p q = 2 := by
+  have he : G.edist p q = 2 := edist_eq_two_iff.2 ⟨hpq, h, ⟨L, hpL, hqL⟩⟩
+  simp [dist, he]
 
 end SimpleGraph

@@ -138,7 +138,7 @@ theorem exists_contMDiffCovariantDerivative_derivBilinearTensor_symplecticNormal
     (f.contMDiff_symplecticNormalSpaceFlat h hn hm _ hr) (fun x v w ↦ ?_)
     (fun x ↦ ContinuousLinearMap.isInvertible_of_injective
       (f.symplecticNormalSpaceFlat_injective h x hn))
-  simpa using ((f.symplecticNormalSpaceForm h x hn).neg_eq w v).symm
+  simpa using f.symplecticNormalSpaceFlat_swap hσ x hn v w
 
 end Smooth
 

@@ -13,7 +13,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.AlgebraicGeometry.Limits
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import Mathlib.FieldTheory.Finite.GaloisField
-import TauCeti.AlgebraicGeometry.RationalPoint.Finite
+import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.EulerFactor
 import TauCeti.Analysis.PSeries
 

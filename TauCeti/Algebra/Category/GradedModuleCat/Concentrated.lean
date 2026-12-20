@@ -42,14 +42,8 @@ variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
 
 /-- A graded module concentrated in degree `p` is its own degree-`p` piece. -/
 theorem piece_eq_top_of_concentrated {N : GradedModuleCat.{v} 𝒜} {p : ℤ}
-    (hN : ∀ q, q ≠ p → N.grading.piece q = ⊥) : N.grading.piece p = ⊤ := by
-  refine top_unique ?_
-  rw [← N.grading.isInternal.submodule_iSup_eq_top]
-  refine iSup_le fun q => ?_
-  rcases eq_or_ne q p with rfl | hq
-  · exact le_rfl
-  · rw [hN q hq]
-    exact bot_le
+    (hN : ∀ q, q ≠ p → N.grading.piece q = ⊥) : N.grading.piece p = ⊤ :=
+  N.grading.isInternal.submodule_eq_top_of_forall_ne hN
 
 /-- The shift `N{j}` of a graded module concentrated in degree `p` is concentrated in degree
 `p + j`. -/
@@ -68,15 +62,20 @@ theorem hom_eq_zero_of_isGeneratedInDegree {P N : GradedModuleCat.{v} 𝒜} {d :
   exact P.grading.linearMap_eq_zero_of_isGeneratedInDegree hP f.isHomogeneous
     (by simpa only [add_zero] using hN)
 
+/-- Maps out of a module generated in degree `d` are unique if the target misses degree `d`. -/
+theorem subsingleton_hom_of_isGeneratedInDegree {P N : GradedModuleCat.{v} 𝒜} {d : ℤ}
+    (hP : P.grading.IsGeneratedInDegree A d) (hN : N.grading.piece d = ⊥) :
+    Subsingleton (P ⟶ N) :=
+  subsingleton_of_forall_eq 0 (hom_eq_zero_of_isGeneratedInDegree hP hN)
+
 /-- A graded module generated in degree `d` has no nonzero graded maps into `N{j}` for `j ≠ d`
 when `N` is concentrated in degree zero. -/
 theorem subsingleton_hom_shiftObj_of_isGeneratedInDegree {P N : GradedModuleCat.{v} 𝒜}
     {d j : ℤ} (hP : P.grading.IsGeneratedInDegree A d)
     (hN : ∀ p, p ≠ 0 → N.grading.piece p = ⊥) (hj : j ≠ d) :
     Subsingleton (P ⟶ N.shiftObj j) :=
-  subsingleton_of_forall_eq 0 fun f =>
-    hom_eq_zero_of_isGeneratedInDegree hP
-      (shiftObj_piece_eq_bot_of_concentrated hN j d (by omega)) f
+  subsingleton_hom_of_isGeneratedInDegree hP
+    (shiftObj_piece_eq_bot_of_concentrated hN j d (by omega))
 
 /-- Positive-degree scalars annihilate any module concentrated in one internal degree. -/
 theorem positive_smul_top_eq_bot_of_concentrated (N : GradedModuleCat.{v} 𝒜) (p : ℤ)

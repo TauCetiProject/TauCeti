@@ -42,6 +42,8 @@ rather than a class.
   construction; `TauCeti.PreLambdaStructure.equivTotalHom` identifies the two descriptions.
 * `TauCeti.PreLambdaStructure.IsLine`: line elements, those with `λ_t l = 1 + l t`.
 * `TauCeti.PreLambdaHom`: ring homomorphisms commuting with every `λⁿ`.
+* `TauCeti.PreLambdaStructure.map`: the structure transported along a ring isomorphism, and
+  `TauCeti.PreLambdaStructure.mapHom`, the isomorphism as a morphism of pre-λ structures.
 * `TauCeti.PreLambdaStructure.IsLambdaIdeal`: ideals stable under the positive operations, and
   `TauCeti.PreLambdaStructure.quotient`, the induced structure on the quotient ring, with
   `TauCeti.PreLambdaStructure.quotientLift`, its universal property.
@@ -407,6 +409,15 @@ theorem coe_ofClosure (f : R →+* S) {s : Set R} (hs : AddSubgroup.closure s = 
     ⇑(ofClosure f hs h) = f :=
   (rfl)
 
+/-- Two morphisms of pre-λ structures that agree on a set `s` agree everywhere, if the elements
+`λⁿ x`, for `x ∈ s`, generate `R` as a ring. -/
+theorem ext_of_closure_lambda {f g : PreLambdaHom Λ Λ'} {s : Set R}
+    (hs : Subring.closure (⋃ n, Λ.lambda n '' s) = ⊤) (h : Set.EqOn f g s) : f = g := by
+  have hfg : (f : R →+* S) = g := RingHom.eq_of_eqOn_set_dense hs fun y hy => by
+    obtain ⟨n, x, hx, rfl⟩ := Set.mem_iUnion.1 hy
+    simp [h hx]
+  exact ext fun x => RingHom.congr_fun hfg x
+
 theorem map_isLine (f : PreLambdaHom Λ Λ') {l : R} (h : Λ.IsLine l) : Λ'.IsLine (f l) :=
   fun n hn => by rw [← map_lambda, h n hn, map_zero]
 
@@ -475,6 +486,50 @@ namespace PreLambdaStructure
 variable {R S : Type*} [CommRing R] [CommRing S]
 variable (Λ : PreLambdaStructure R) {Λ' : PreLambdaStructure S}
 
+/-! ### Transport along ring isomorphisms -/
+
+/-- The pre-λ structure transported along a ring isomorphism `e : R ≃+* S`:
+`λⁿ y = e (λⁿ (e.symm y))`. -/
+def map (e : R ≃+* S) : PreLambdaStructure S where
+  lambda n y := e (Λ.lambda n (e.symm y))
+  lambda_zero y := by simp
+  lambda_one y := by simp
+  lambda_add n x y := by simp [Λ.lambda_add]
+
+@[simp]
+theorem map_lambda (e : R ≃+* S) (n : ℕ) (y : S) :
+    (Λ.map e).lambda n y = e (Λ.lambda n (e.symm y)) :=
+  (rfl)
+
+@[simp]
+theorem map_refl : Λ.map (RingEquiv.refl R) = Λ := by
+  ext
+  simp
+
+@[simp]
+theorem map_trans {T : Type*} [CommRing T] (e : R ≃+* S) (e' : S ≃+* T) :
+    Λ.map (e.trans e') = (Λ.map e).map e' := by
+  ext
+  simp
+
+theorem totalSeries_map (e : R ≃+* S) (y : S) :
+    (Λ.map e).totalSeries y = PowerSeries.map (e : R →+* S) (Λ.totalSeries (e.symm y)) := by
+  ext n
+  simp
+
+theorem isLine_map_iff (e : R ≃+* S) {y : S} : (Λ.map e).IsLine y ↔ Λ.IsLine (e.symm y) := by
+  simp [isLine_iff]
+
+/-- A ring isomorphism `e : R ≃+* S`, as a morphism from a pre-λ structure to its transport
+along `e`. -/
+def mapHom (e : R ≃+* S) : PreLambdaHom Λ (Λ.map e) where
+  __ := (e : R →+* S)
+  map_lambda' n x := by simp
+
+@[simp]
+theorem coe_mapHom (e : R ≃+* S) : ⇑(Λ.mapHom e) = e :=
+  (rfl)
+
 /-! ### λ-ideals and quotients -/
 
 /-- A λ-ideal: an ideal stable under every positive λ-operation. -/
@@ -503,13 +558,13 @@ variable {Λ} in
 theorem IsLambdaIdeal.comap {J : Ideal S} (hJ : Λ'.IsLambdaIdeal J) (f : PreLambdaHom Λ Λ') :
     Λ.IsLambdaIdeal (J.comap f) := by
   intro n hn x hx
-  rw [Ideal.mem_comap, PreLambdaHom.map_lambda]
+  rw [Ideal.mem_comap, RingHom.coe_coe, PreLambdaHom.map_lambda]
   exact hJ hn _ hx
 
 variable {Λ} in
 /-- The kernel of a morphism is a λ-ideal. -/
 theorem _root_.TauCeti.PreLambdaHom.isLambdaIdeal_ker (f : PreLambdaHom Λ Λ') :
-    Λ.IsLambdaIdeal (RingHom.ker f) := by
+    Λ.IsLambdaIdeal (RingHom.ker (f : R →+* S)) := by
   rw [RingHom.ker_eq_comap_bot]
   exact Λ'.isLambdaIdeal_bot.comap f
 

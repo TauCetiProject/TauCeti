@@ -171,15 +171,8 @@ theorem finrank_kernel_homologyMap_directMap_constContractibleLoop_mooreSpace_ze
   have : PathConnectedSpace mooreSpace :=
     have := simplyConnectedSpace_mooreSpace
     inferInstance
-  refine finrank_eq_of_rank_eq ?_
-  rw [BrownModel.rank_kernel_homologyMap_directMap_constContractibleLoop_zero _ x M N ν hk_mem hk]
-  let e := Additive.ofMul.trans (homotopyGroupTwoAddEquiv x).toEquiv
-  have h : {a : π_ 2 mooreSpace x // a ≠ 1} ≃ {z : ZMod 3 // z ≠ 0} :=
-    e.subtypeEquiv fun a ↦ by
-      rw [ne_eq, ne_eq, not_iff_not]
-      exact ((homotopyGroupTwoAddEquiv x).map_eq_zero_iff.trans ofMul_eq_zero).symm
-  rw [Cardinal.mk_congr h, Cardinal.mk_fintype]
-  exact_mod_cast (by decide : Fintype.card {z : ZMod 3 // z ≠ 0} = 2)
+  rw [BrownModel.finrank_kernel_homologyMap_directMap_constContractibleLoop_zero _ x M N ν hk_mem
+    hk, Nat.card_congr (Additive.ofMul.trans (homotopyGroupTwoAddEquiv x).toEquiv), Nat.card_zmod]
 
 end MooreSpace
 

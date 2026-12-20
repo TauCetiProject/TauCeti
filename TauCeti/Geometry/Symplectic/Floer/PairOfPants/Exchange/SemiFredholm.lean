@@ -177,7 +177,7 @@ private theorem lintegral_le_mul_setLIntegral_image_positiveEndChart_inf_add (hc
   -- Translating by `a` costs a factor `8` in the weight, and nothing in the derivatives.
   have htr (v : ℝ × ℝ) : W ξ (v + a) ≤ 8 * W (fun z ↦ ξ (z + a)) v := by
     by_cases hv : v ∈ tsupport fun z ↦ ξ (z + a)
-    · have hρ := cylindricalWeight_add_le hc₀ hc₁ (hR v hv)
+    · have hρ := cylindricalWeight_add_le hc₀ hc₁ (by linarith [hR v hv])
       simp only [W, fderiv_comp_add_right]
       rw [← ENNReal.ofReal_ofNat 8, ← ENNReal.ofReal_mul (by norm_num)]
       refine ENNReal.ofReal_le_ofReal ?_
@@ -309,6 +309,24 @@ private theorem fst_positiveEndCoord_positiveEndChart_inf_add_add_le (hc₀ : 0 
 theorem contDiff_positiveEndChart_inf_add_add (c : ℝ) {n : WithTop ℕ∞} :
     ContDiff ℝ n fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0) :=
   ((contDiff_positiveEndChart inf n).comp (contDiff_id.add contDiff_const)).add contDiff_const
+
+/-- The end charts in which the energy along the input-exchange family is measured: the positive
+end charts `φ'_p` on the input ends, and the shifted recentred chart `ψ(ζ) = φ'_∞(ζ + 1) + (c, 0)`
+on the output end, for `0 ≤ c ≤ 1`. Each is `C²` and reaches at least as far out on its end as the
+positive end chart. -/
+theorem contDiff_and_le_fst_positiveEndCoord_update (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    (q : Puncture) :
+    ContDiff ℝ 2
+        ((update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) q) ∧
+      ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ζ.1 ≤ (positiveEndCoord q
+        ((update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) q
+          ζ)).1 := by
+  rcases eq_or_ne q inf with rfl | hq
+  · simp only [update_self]
+    exact ⟨contDiff_positiveEndChart_inf_add_add c,
+      fun ζ hζ ↦ le_fst_positiveEndCoord_positiveEndChart_inf_add_add hc₀ hc₁ hζ⟩
+  · simp only [update_of_ne hq]
+    exact ⟨contDiff_positiveEndChart q 2, fun ζ _ ↦ (fst_positiveEndCoord_positiveEndChart q ζ).ge⟩
 
 /-- The derivative of the shifted recentred chart of the output end at `ζ` is that of `φ'_∞` at
 `ζ + 1`. -/
@@ -1086,15 +1104,8 @@ theorem exists_forall_le_mul_integral_floerLinearizationAdjoint_add_of_recentere
     ω hJ hKs hKt hu hc (fun z ↦ inv_nonneg.2 (cylindricalWeight_nonneg z))
     continuousOn_inv_cylindricalWeight (fun z hz ↦ inv_pos.2 (isWeight_cylindricalWeight.pos z hz))
     (fun q ↦ ?_) (fun q ζ hζ ↦ ?_) hend
-  · by_cases hq : q = inf
-    · subst hq
-      simpa only [φ, update_self] using contDiff_positiveEndChart_inf_add_add c
-    · simpa only [φ, update_of_ne hq] using contDiff_positiveEndChart q 2
-  · by_cases hq : q = inf
-    · subst hq
-      simpa only [φ, update_self] using
-        le_fst_positiveEndCoord_positiveEndChart_inf_add_add hc₀ hc₁ hζ
-    · simpa only [φ, update_of_ne hq] using (fst_positiveEndCoord_positiveEndChart q ζ).ge
+  · exact (contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ q).1
+  · exact (contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ q).2 ζ hζ
 
 /-- **The semi-Fredholm estimate of the formal adjoint along the input-exchange family.** Let `H_q`
 be jointly `C²` period-one Hamiltonians on the three ends of `S = ℂ ∖ {0, 1}`, whose positive end

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Algebra.GroupWithZero.Action.Pointwise.Finset
 
 /-!
 # Spherical codes and kissing configurations
@@ -33,6 +34,8 @@ is not strict. A finite set `C` is a kissing configuration exactly when the halv
 
 * `TauCeti.IsSphericalCode.card_le_one_of_lt_neg_one`: for `s < -1` a spherical code has at most
   one point.
+* `TauCeti.IsSphericalCode.sum_sum_inner_le`: a function nonpositive on `[-1, s]` sums over ordered
+  pairs of a spherical code to at most its value at `1` times the number of points.
 * `TauCeti.isKissingConfiguration_iff_isSphericalCode_image`: `C` is a kissing configuration
   exactly when the halved points `x / 2`, `x ∈ C`, form a spherical code with bound `1 / 2`.
 
@@ -78,6 +81,12 @@ theorem IsSphericalCode.inner_le (hC : IsSphericalCode C s) (hx : x ∈ C) (hy :
     (hxy : x ≠ y) : ⟪x, y⟫_ℝ ≤ s :=
   (isSphericalCode_iff.mp hC).2 x hx y hy hxy
 
+/-- The inner product of distinct points of a spherical code with bound `s` lies in `[-1, s]`. -/
+theorem IsSphericalCode.inner_mem_Icc (hC : IsSphericalCode C s) (hx : x ∈ C) (hy : y ∈ C)
+    (hxy : x ≠ y) : ⟪x, y⟫_ℝ ∈ Set.Icc (-1) s :=
+  Set.mem_Icc.mpr ⟨neg_one_le_real_inner_of_norm_eq_one (hC.norm_eq_one hx) (hC.norm_eq_one hy),
+    hC.inner_le hx hy hxy⟩
+
 /-- The empty set is a spherical code for every bound. -/
 @[simp]
 theorem isSphericalCode_empty (s : ℝ) :
@@ -92,6 +101,20 @@ theorem IsSphericalCode.card_le_one_of_lt_neg_one (hC : IsSphericalCode C s) (hs
   by_contra hxy
   have := neg_one_le_real_inner_of_norm_eq_one (hC.norm_eq_one hx) (hC.norm_eq_one hy)
   linarith [hC.inner_le hx hy hxy]
+
+open Finset in
+/-- For a function nonpositive on the permitted inner products of distinct points,
+the diagonal contributions bound the sum over all ordered pairs from above. -/
+theorem IsSphericalCode.sum_sum_inner_le {f : ℝ → ℝ} (hC : IsSphericalCode C s)
+    (hneg : ∀ t ∈ Set.Icc (-1 : ℝ) s, f t ≤ 0) :
+    ∑ x ∈ C, ∑ y ∈ C, f ⟪x, y⟫_ℝ ≤ C.card * f 1 := by
+  rw [← nsmul_eq_mul]
+  refine sum_le_card_nsmul _ _ _ fun x hx ↦ ?_
+  calc
+    _ ≤ ∑ y ∈ {x}, f ⟪x, y⟫_ℝ := by
+      refine sum_le_sum_of_subset_of_nonpos (singleton_subset_iff.mpr hx) fun y hy hyx ↦ ?_
+      exact hneg _ (hC.inner_mem_Icc hx hy (ne_of_mem_of_not_mem (mem_singleton_self x) hyx))
+    _ = _ := by simp [hC.norm_eq_one hx]
 
 /-! ### Kissing configurations -/
 
@@ -140,5 +163,19 @@ theorem isKissingConfiguration_iff_isSphericalCode_image :
   refine and_congr_right fun h ↦ ?_
   exact forall₂_congr fun x hx ↦ forall₂_congr fun y hy ↦
     imp_congr_right fun _ ↦ (inner_inv_two_smul_le_iff (h x hx) (h y hy)).symm
+
+open scoped Pointwise in
+/-- A kissing configuration of a given size exists exactly when a spherical code
+of that size with inner-product bound `1 / 2` exists in the same dimension. -/
+theorem exists_isKissingConfiguration_card_iff (n k : ℕ) :
+    (∃ S : Finset (EuclideanSpace ℝ (Fin n)), IsKissingConfiguration S ∧ S.card = k) ↔
+    ∃ S : Finset (EuclideanSpace ℝ (Fin n)), IsSphericalCode S (1 / 2) ∧ S.card = k := by
+  classical
+  have h := MulAction.surjective₀ (α := Finset (EuclideanSpace ℝ (Fin n)))
+    (two_ne_zero : (2 : ℝ) ≠ 0)
+  rw [h.exists]
+  exact exists_congr fun S ↦ by
+    rw [isKissingConfiguration_iff_isSphericalCode_image, Finset.image_smul,
+      inv_smul_smul₀ two_ne_zero, Finset.card_smul_finset₀ two_ne_zero]
 
 end TauCeti

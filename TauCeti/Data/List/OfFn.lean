@@ -5,23 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fintype.Card
-public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Fin.Tuple.Take
 import TauCeti.Data.Fin.Tuple.Basic
-import Mathlib.Data.List.OfFn
+import Mathlib.Data.List.FinRange
 
 /-!
-# Letter counts, duplicates, and permutations in `List.ofFn`
+# Letter counts, block indexing, duplicates, and permutations in `List.ofFn`
 
 The number of occurrences of a letter `s` among the first `j` letters of the word
 `f 0, …, f (k - 1)` is the number of positions `a < j` with `f a = s`
 (`List.count_take_ofFn`). This is the occurrence-count form of `List.sum_take_ofFn`.
 
+The lemma `List.take_succ_ofFn` extends a prefix by the next entry. For consecutive blocks
+of possibly different lengths, `List.val_finSigmaFinEquiv_eq_sum_take_ofFn` computes the index
+of an entry as the sum of the preceding block lengths plus its offset in the current block.
+Then `List.getElem?_flatten_ofFn` reads that entry in the flattened list.
+
 The concatenation `List.ofFn f ++ List.ofFn g` of the lists of two tuples has no duplicates if and
 only if the map `Sum.elim f g` out of the sum of their index types is injective
 (`List.nodup_ofFn_append_ofFn`), and similarly for three tuples
 (`List.nodup_ofFn_append_ofFn_append_ofFn`). Inserting an element via `Fin.insertNth` yields a
-permutation of `a :: List.ofFn f` (`List.ofFn_insertNth_perm`).
+permutation of `a :: List.ofFn f` (`List.ofFn_insertNth_perm`). The first `m` elements of
+`Fin (m + n)` followed by the last `n` are all of them in order
+(`List.ofFn_castAdd_append_ofFn_natAdd`).
 
 The list operation `List.contractNth l op`, which combines the entries `l` and `l + 1` of a list
 with `op`, is the list analogue of `Fin.contractNth`: `List.ofFn (Fin.contractNth l op a)` is
@@ -67,6 +74,36 @@ theorem count_take_ofFn {α : Type*} [DecidableEq α] {k : ℕ} (f : Fin k → �
 
 variable {α : Type*} {l m n : ℕ}
 
+/-- The prefix of `List.ofFn f` through position `i` ends in `f i`. -/
+theorem take_succ_ofFn (f : Fin n → α) (i : Fin n) :
+    (ofFn f).take (i.val + 1) = (ofFn f).take i.val ++ [f i] := by
+  simp [take_add_one]
+
+/-- The index of a block entry is the total length of the preceding blocks plus its offset. -/
+theorem val_finSigmaFinEquiv_eq_sum_take_ofFn {k : Fin n → ℕ} (i : Fin n) (j : Fin (k i)) :
+    (finSigmaFinEquiv (n := k) ⟨i, j⟩).val = ((ofFn k).take i).sum + j := by
+  simp only [← Fin.ofFn_take_eq_take_ofFn i.isLt.le, sum_ofFn, finSigmaFinEquiv_apply, Fin.take]
+
+/-- Read position `j` of block `i` in the concatenation of a family of tuples.
+The block lengths may vary and empty blocks contribute no positions. -/
+theorem getElem?_flatten_ofFn {k : Fin n → ℕ} (g : ∀ i, Fin (k i) → α)
+    (i : Fin n) (j : Fin (k i)) :
+    (ofFn fun p ↦ ofFn (g p)).flatten[(finSigmaFinEquiv (n := k) ⟨i, j⟩).val]? =
+      some (g i j) := by
+  set L := ofFn fun p ↦ ofFn (g p)
+  have idx : (finSigmaFinEquiv (n := k) ⟨i, j⟩).val = ((L.map length).take i).sum + j := by
+    simpa only [L, map_ofFn, Function.comp_def, length_ofFn] using
+      val_finSigmaFinEquiv_eq_sum_take_ofFn i j
+  have hi : i.val < L.length := by simp [L]
+  simp only [idx, ← getElem?_drop, drop_sum_flatten, drop_eq_getElem_cons hi]
+  simp [L, getElem?_append]
+
+/-- Reversing the list of a tuple reads the tuple in reverse index order. -/
+theorem reverse_ofFn (f : Fin n → α) : (ofFn f).reverse = ofFn (f ∘ Fin.rev) := by
+  apply ext_getElem (by simp)
+  intro i hi hj
+  simp [getElem_reverse, Fin.rev, Nat.sub_sub, Nat.add_comm]
+
 /-- The concatenation of the lists of two tuples `f` and `g` has no duplicates if and only if the
 map `Sum.elim f g` is injective. -/
 theorem nodup_ofFn_append_ofFn {f : Fin m → α} {g : Fin n → α} :
@@ -80,6 +117,13 @@ theorem nodup_ofFn_append_ofFn_append_ofFn {f : Fin l → α} {g : Fin m → α}
   rw [nodup_append, nodup_ofFn_append_ofFn, nodup_ofFn, Sum.elim_injective]
   simp [mem_ofFn, Sum.forall, or_imp, forall_and]
 
+/-- The first `m` elements of `Fin (m + n)` followed by the last `n` elements list all of
+`Fin (m + n)` in order. -/
+theorem ofFn_castAdd_append_ofFn_natAdd :
+    ofFn (Fin.castAdd n) ++ ofFn (Fin.natAdd m) = finRange (m + n) := by
+  rw [← ofFn_id, ofFn_add]
+  rfl
+
 /-- Inserting `a` at any position `p` of `f : Fin j → α` via `Fin.insertNth` yields a permutation
 of `a :: List.ofFn f`. -/
 theorem ofFn_insertNth_perm :
@@ -91,6 +135,13 @@ theorem ofFn_insertNth_perm :
       conv_rhs => rw [← Fin.cons_self_tail f, ofFn_succ]
       simpa only [Fin.cons_zero, Fin.cons_succ] using
         ((ofFn_insertNth_perm q a (Fin.tail f)).cons (f 0)).trans (Perm.swap a (f 0) _)
+
+/-- Move the entry at `i` to the front of the list of entries of a tuple, leaving the other
+entries in their original order. -/
+theorem ofFn_perm_cons_succAbove {n : ℕ} (f : Fin (n + 1) → α) (i : Fin (n + 1)) :
+    (ofFn f).Perm (f i :: ofFn (f ∘ i.succAbove)) := by
+  have h : i.insertNth (f i) (f ∘ i.succAbove) = f := Fin.insertNth_eq_iff.mpr ⟨rfl, rfl⟩
+  simpa only [h] using ofFn_insertNth_perm i (f i) (f ∘ i.succAbove)
 
 /-- Combine the entries `l` and `l + 1` of a list with `op`, leaving the list unchanged when it has
 no entry `l + 1`. This is the list analogue of `Fin.contractNth`. -/

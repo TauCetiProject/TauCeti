@@ -42,7 +42,7 @@ omit [CompleteSpace K] in
 private theorem polynomial_span_le (π : O) :
     Ideal.span {algebraMap O P π} ≤
       (Ideal.span {algebraMap O W π}).comap (intWashnitzerAlgebra.ofMvPolynomial σ K) := by
-  simp only [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, AlgHom.commutes]
+  simp only [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes]
   exact Ideal.mem_span_singleton_self _
 
 omit [CompleteSpace K] in
@@ -59,8 +59,9 @@ private theorem polynomial_quotient_bijective {π : O} (hπ : π ≠ 0) (n : ℕ
         AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hp
     have hk : p ∈ RingHom.ker ((Ideal.Quotient.mkₐ O
         (Ideal.span {algebraMap O W (π ^ n)})).comp
-        (intWashnitzerAlgebra.ofMvPolynomial σ K)) := by
-      simpa only [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+        (intWashnitzerAlgebra.ofMvPolynomial σ K) :
+          P →+* W ⧸ Ideal.span {algebraMap O W (π ^ n)}) := by
+      simpa only [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
         Ideal.Quotient.eq_zero_iff_mem] using hm
     rw [intWashnitzerAlgebra.ker_mkₐ_comp_ofMvPolynomial] at hk
     simpa only [Ideal.span_singleton_pow, MvPolynomial.algebraMap_eq, map_pow] using hk

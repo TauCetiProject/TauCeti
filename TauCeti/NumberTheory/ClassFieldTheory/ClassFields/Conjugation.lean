@@ -69,23 +69,16 @@ private theorem apply_mem_hilbertClassField_of_mem (ρ : SeparableClosure K ≃+
       ρ (algebraMap K (SeparableClosure K) x) = algebraMap K (SeparableClosure K) (σ x))
     {x : SeparableClosure K} (hx : x ∈ hilbertClassField K) : ρ x ∈ hilbertClassField K := by
   let H := hilbertClassField K
-  -- The image of `H` under `ρ`, an intermediate field over `K` because `σ` is onto.
-  let M : IntermediateField K (SeparableClosure K) :=
-    { H.toSubfield.map (ρ : SeparableClosure K →+* SeparableClosure K) with
-      algebraMap_mem' := fun c ↦
-        ⟨algebraMap K _ (σ.symm c), H.algebraMap_mem _, by
-          rw [RingHom.coe_coe, hρ, RingEquiv.apply_symm_apply]⟩ }
-  let g : H ≃+* M := ρ.restrict H M fun y ↦
-    ⟨fun hy ↦ ⟨y, hy, rfl⟩, fun ⟨z, hz, hzy⟩ ↦ ρ.injective hzy ▸ hz⟩
+  let M : IntermediateField K (SeparableClosure K) := ρ.mapIntermediateField σ hρ H
+  let g : H ≃+* M := ρ.intermediateFieldMap σ hρ H
   have hcomp : (algebraMap K M).comp (σ : K →+* K) = (g : H →+* M).comp (algebraMap K H) :=
-    RingHom.ext fun c ↦ Subtype.ext (hρ c).symm
+    RingHom.ext fun c ↦ (ρ.intermediateFieldMap_algebraMap σ hρ H c).symm
   have : NumberField M := .of_ringEquiv _ _ g
-  have : IsAbelianGalois K M := IsAbelianGalois.of_equiv_equiv σ g hcomp
   have hle := (fieldRange_le_hilbertClassField_iff M.val).2
     ⟨(RingEquiv.forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff σ g hcomp).1
         (isUnramifiedAt_hilbertClassField K),
       IsUnramifiedAtInfinitePlaces.of_equiv_equiv σ g hcomp⟩
-  exact hle ⟨g ⟨x, hx⟩, rfl⟩
+  exact hle ⟨g ⟨x, hx⟩, ρ.coe_intermediateFieldMap σ hρ H ⟨x, hx⟩⟩
 
 /-- **The Hilbert class field is stable under automorphisms of `Kˢ` preserving `K`.** If a ring
 automorphism `ρ` of `Kˢ` restricts on `K` to a ring automorphism `σ` of `K`, then `ρ` maps the
@@ -96,10 +89,8 @@ theorem apply_mem_hilbertClassField_iff (ρ : SeparableClosure K ≃+* Separable
       ρ (algebraMap K (SeparableClosure K) x) = algebraMap K (SeparableClosure K) (σ x))
     {x : SeparableClosure K} : ρ x ∈ hilbertClassField K ↔ x ∈ hilbertClassField K := by
   refine ⟨fun hx ↦ ?_, apply_mem_hilbertClassField_of_mem ρ σ hρ⟩
-  have hρ' (y : K) : ρ.symm (algebraMap K (SeparableClosure K) y) =
-      algebraMap K (SeparableClosure K) (σ.symm y) :=
-    ρ.symm_apply_eq.2 (by rw [hρ, RingEquiv.apply_symm_apply])
-  simpa using apply_mem_hilbertClassField_of_mem ρ.symm σ.symm hρ' hx
+  simpa using
+    apply_mem_hilbertClassField_of_mem ρ.symm σ.symm (symm_apply_algebraMap_of_compat hρ) hx
 
 /-- **Automorphisms extend to the Hilbert class field** (Sharifi, Proposition 1.3.1). Every ring
 automorphism `σ` of a number field `K` extends to a ring automorphism `τ` of the Hilbert class
@@ -136,10 +127,11 @@ private theorem hilbertClassArtinEquiv_conj_classGroupMk
   have := v.isMaximal
   obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 (hilbertClassField K))))
   -- The prime `τ Q` lies over `σ v`, and `Hilbert / K` is unramified there.
-  let Q' := Q.comap (RingOfIntegers.mapRingEquiv τ).symm
-  have hQ' : Q'.LiesOver (v.asIdeal.map (RingOfIntegers.mapRingEquiv σ)) :=
+  let Q' := Q.comap ((RingOfIntegers.mapRingEquiv τ).symm :
+    𝓞 (hilbertClassField K) →+* 𝓞 (hilbertClassField K))
+  have hQ' : Q'.LiesOver (v.asIdeal.map (RingOfIntegers.mapRingEquiv σ : 𝓞 K →+* 𝓞 K)) :=
     ⟨by rw [RingEquiv.under_comap_mapRingEquiv_symm σ τ hτ, ← Ideal.over_def Q v.asIdeal]⟩
-  have hσv : v.asIdeal.map (RingOfIntegers.mapRingEquiv σ) ≠ ⊥ :=
+  have hσv : v.asIdeal.map (RingOfIntegers.mapRingEquiv σ : 𝓞 K →+* 𝓞 K) ≠ ⊥ :=
     (Ideal.map_eq_bot_iff_of_injective (RingEquiv.injective _)).not.2 v.ne_bot
   have : Algebra.IsUnramifiedAt (𝓞 K) Q' :=
     isUnramifiedAt_hilbertClassField K

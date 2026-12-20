@@ -38,6 +38,10 @@ For the Lefschetz zeta function of a surface map of degree one, whose numerator
 
 * `TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one`:
   `(∑ aⁿ Xⁿ) * (1 - a X) = 1`.
+* `TauCeti.powerSeries_prod_mk_pow_mul_prod_one_sub_C_mul_X_eq_one`: over a commutative ring,
+  `(∏ᵢ ∑ aᵢⁿ Xⁿ) * ∏ᵢ (1 - aᵢ X) = 1` for a finite family `a`.
+* `TauCeti.powerSeries_eq_mk_pow_mul_mk_pow_of_mul_eq_one`: an inverse of `(1 - a X) * (1 - b X)`
+  is `(∑ aⁿ Xⁿ) * (∑ bⁿ Xⁿ)`.
 * `TauCeti.powerSeries_X_mul_derivative_mk_pow`: the logarithmic derivative of the geometric
   series, `X g' = g · a X g` for `g = ∑ aⁿ Xⁿ`.
 * `TauCeti.powerSeries_one_sub_C_mul_X_mul_mk_sum_smul_pow`,
@@ -45,6 +49,8 @@ For the Lefschetz zeta function of a surface map of degree one, whose numerator
   ring `R` and an element `a` of an `R`-algebra, multiplying the series with coefficients
   `∑ k ∈ range (m + 1), c k • a ^ (m - k)` by `1 - a X`, on either side, gives `∑ c k Xᵏ`.
   This series is the product of `∑ c k Xᵏ` with the geometric series `∑ aⁿ Xⁿ`.
+* `PowerSeries.map_mk_one`: a ring homomorphism maps the geometric series `∑ Xⁿ` to the
+  geometric series.
 * `PowerSeries.mk_one_sq`: `(∑ Xⁿ) ^ 2 = ∑ (n + 1) Xⁿ`.
 * `Polynomial.coeff_coe_mul_mk_one_sq_eq_sum_range`: the `a`-th coefficient of `p / (1 - X) ^ 2`
   is `∑ pᵢ (a + 1 - i)₊`.
@@ -69,6 +75,29 @@ theorem powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one {R : Type*} [Ring R] (a : 
   cases n with
   | zero => simp
   | succ n => simp [pow_succ]
+
+/-- **Inverting a finite product of linear factors.** Over a commutative ring, the product of the
+geometric series `∑ aᵢⁿ Xⁿ` over a finite set `s` is a multiplicative inverse of
+`∏ i ∈ s, (1 - aᵢ X)`. -/
+theorem powerSeries_prod_mk_pow_mul_prod_one_sub_C_mul_X_eq_one {ι R : Type*} [CommRing R]
+    (s : Finset ι) (a : ι → R) :
+    (∏ i ∈ s, PowerSeries.mk fun n => a i ^ n) *
+        ∏ i ∈ s, (1 - PowerSeries.C (a i) * PowerSeries.X) = 1 := by
+  rw [← Finset.prod_mul_distrib]
+  exact Finset.prod_eq_one fun i _ => powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (a i)
+
+/-- **Inverting a product of two linear factors.** A power series `f` with
+`f * ((1 - a X) * (1 - b X)) = 1` is the product `(∑ aⁿ Xⁿ) * (∑ bⁿ Xⁿ)` of the two geometric
+series; its `n`-th coefficient is therefore `∑_{i + j = n} aⁱ bʲ`. -/
+theorem powerSeries_eq_mk_pow_mul_mk_pow_of_mul_eq_one {R : Type*} [CommRing R]
+    {f : PowerSeries R} {a b : R}
+    (h : f * ((1 - PowerSeries.C a * PowerSeries.X) * (1 - PowerSeries.C b * PowerSeries.X)) = 1) :
+    f = PowerSeries.mk (fun n => a ^ n) * PowerSeries.mk (fun n => b ^ n) := by
+  have hab : PowerSeries.mk (fun n => a ^ n) * PowerSeries.mk (fun n => b ^ n) *
+      ((1 - PowerSeries.C a * PowerSeries.X) * (1 - PowerSeries.C b * PowerSeries.X)) = 1 := by
+    rw [mul_mul_mul_comm, powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one,
+      powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one, one_mul]
+  exact left_inv_eq_right_inv h ((mul_comm _ _).trans hab)
 
 /-- **The logarithmic derivative of the geometric series** `g = ∑ aⁿ Xⁿ = (1 - a X)⁻¹`:
 `X g' = g · a X g`, that is `X g' / g = a X / (1 - a X)`. -/
@@ -120,6 +149,13 @@ theorem powerSeries_mk_sum_smul_pow_mul_one_sub_C_mul_X {R A : Type*} [CommSemir
   · simp [Algebra.algebraMap_eq_smul_one]
   · simp [mul_sub, ← mul_assoc, PowerSeries.coeff_succ_mul_X, sum_range_succ_smul_pow_sub',
       Algebra.algebraMap_eq_smul_one]
+
+/-- A ring homomorphism maps the geometric series `∑ Xⁿ` to the geometric series. -/
+@[simp]
+theorem _root_.PowerSeries.map_mk_one {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S) :
+    PowerSeries.map f (PowerSeries.mk 1) = PowerSeries.mk 1 := by
+  ext n
+  simp
 
 /-- The square of the geometric series: `(∑ Xⁿ) ^ 2 = ∑ (n + 1) Xⁿ`. -/
 theorem _root_.PowerSeries.mk_one_sq (R : Type*) [CommRing R] :

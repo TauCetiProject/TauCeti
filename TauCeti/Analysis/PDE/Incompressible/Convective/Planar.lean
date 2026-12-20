@@ -5,10 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
 public import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Analysis.InnerProductSpace.TwoDim
+import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 
@@ -39,11 +46,29 @@ For `b = u` Ladyzhenskaya's inequality turns the last term into `32 ν⁻³ ‖u
 the bound behind the global `H¹` estimate of the two-dimensional Navier–Stokes equations, and it
 applies equally to a mollified transporting field `b = ρ ⋆ u`, since `‖ρ ⋆ u‖₄ ≤ ‖ρ‖₁ ‖u‖₄`.
 
+For the convective term of a divergence-free field `u ∈ H²` itself the nonlinear term vanishes
+(`TauCeti.IsSolenoidalOn.integral_inner_apply_sum_apply_apply_eq_zero_of_finrank_eq_two`):
+
+`∫ ⟪(u · ∇) u, Δu⟫ = 0`.
+
+The field `x ↦ ∑ᵢ ⟪(u · ∇) u, ∂ᵢu⟫ eᵢ` is integrable with integrable weak divergence
+`∑ᵢ ⟪∂ᵢ((u · ∇) u), ∂ᵢu⟫ + ⟪(u · ∇) u, Δu⟫`, so the integral of that divergence vanishes
+(`TauCeti.HasWeakDivergenceOn.integral_eq_zero`). By the symmetry of the Hessian,
+`∂ᵢ((u · ∇) u) = (u · ∇) ∂ᵢu + ∇u (∂ᵢu)`. The terms `⟪(u · ∇) ∂ᵢu, ∂ᵢu⟫` integrate to zero
+because `u` is divergence-free (`TauCeti.IsSolenoidalOn.integral_inner_apply_self_eq_zero`), and
+the terms `⟪∇u (∂ᵢu), ∂ᵢu⟫` add up to `trace ((∇u)⋆ (∇u)²)`, which vanishes pointwise for the
+trace-free operator `∇u` of a plane
+(`ContinuousLinearMap.sum_inner_apply_apply_eq_zero_of_trace_eq_zero`). This is
+the cancellation behind the `H¹` energy identity of the two-dimensional Navier–Stokes equations,
+in which the enstrophy `‖∇u‖₂²` decreases.
+
 ## Main statements
 
 * `TauCeti.eLpNorm_apply_sq_le_of_finrank_eq_two`: the `L²` bound of the convective term.
 * `TauCeti.two_mul_abs_integral_inner_apply_le_of_finrank_eq_two`: the convective term against
   the Laplacian, absorbed into the dissipation.
+* `TauCeti.IsSolenoidalOn.integral_inner_apply_sum_apply_apply_eq_zero_of_finrank_eq_two`: for a
+  divergence-free field the convective term is orthogonal to the Laplacian.
 
 ## References
 
@@ -51,6 +76,9 @@ applies equally to a mollified transporting field `b = ρ ⋆ u`, since `‖ρ �
   Breach, 1969, Chapter 1, §1, Lemma 1, and Chapter 6, §4.
 * J. C. Robinson, J. L. Rodrigo, W. Sadowski, *The Three-Dimensional Navier–Stokes Equations*,
   Cambridge University Press, 2016, §6.1.
+* R. Temam, *Infinite-Dimensional Dynamical Systems in Mechanics and Physics*, 2nd ed., Springer,
+  1997, Chapter III (the orthogonality `b(u, u, Au) = 0` for space-periodic flows in two
+  dimensions).
 -/
 
 public section
@@ -135,5 +163,129 @@ theorem two_mul_abs_integral_inner_apply_le_of_finrank_eq_two [FiniteDimensional
     (A := 4 * (eLpNorm b 4 volume).toReal ^ 2 * (eLpNorm U 2 volume).toReal)
     (hN.trans_eq (by ring))).trans_eq ?_
   ring
+
+/-! ### Orthogonality of the convective term and the Laplacian -/
+
+section Cancellation
+
+variable {u : E → E} {U : E → E →L[ℝ] E} {V : E → E →L[ℝ] E →L[ℝ] E}
+
+/-- The weak derivative along `e` of `x ↦ ⟪U x (u x), U x e⟫`, for a field `u ∈ L⁴` with
+derivative `U ∈ L⁴` and Hessian `V ∈ L²`. -/
+private theorem hasWeakLineDerivOn_inner_apply (hu : HasWeakFDerivOn volume ⊤ u U)
+    (hU : HasWeakFDerivOn volume ⊤ U V) (hu4 : MemLp u 4) (hU4 : MemLp U 4) (hV2 : MemLp V 2)
+    (e : E) :
+    HasWeakLineDerivOn volume ⊤ (fun x ↦ ⟪U x (u x), U x e⟫_ℝ)
+      (fun x ↦ ⟪V x e (u x) + U x (U x e), U x e⟫_ℝ + ⟪U x (u x), V x e e⟫_ℝ) e := by
+  set r : ℝ≥0∞ := (4⁻¹ + 2⁻¹)⁻¹
+  have : ENNReal.HolderTriple 2 4 r := by
+    rw [show r = (2⁻¹ + 4⁻¹)⁻¹ by rw [add_comm]]
+    exact .of 2 4
+  have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨by norm_num⟩
+  have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
+  have h44 : (4 : ℝ≥0∞)⁻¹ + 4⁻¹ ≤ 1 := by
+    rw [ENNReal.inv_four_add_inv_four]
+    exact ENNReal.inv_le_one.2 (by norm_num)
+  have h24 : (2 : ℝ≥0∞)⁻¹ + 4⁻¹ ≤ 1 := calc
+    (2 : ℝ≥0∞)⁻¹ + 4⁻¹ ≤ 2⁻¹ + 2⁻¹ := add_le_add_right (ENNReal.inv_le_inv.2 (by norm_num)) _
+    _ = 1 := ENNReal.inv_two_add_inv_two
+  set A := ContinuousLinearMap.id ℝ (E →L[ℝ] E)
+  have hVe : MemLp (fun x ↦ V x e) 2 := hV2.apply e
+  have hUe : MemLp (fun x ↦ U x e) 4 := (ContinuousLinearMap.apply ℝ E e).comp_memLp' hU4
+  -- The derivative of `U (u)` along `e` is `V e (u) + U (U e)`, in `Lʳ` with `1/r = 1/4 + 1/2`
+  -- on compact sets.
+  have hy := (hU.hasWeakLineDerivOn e).bilin_of_memLp A (p := 4) (p' := 2) (q := 4) (q' := 4)
+    (by simp) (by simp) (by simp) (by simp) h44 h24 h44 (hu.hasWeakLineDerivOn e)
+    (fun K _ _ ↦ hU4.restrict K) (fun K _ _ ↦ hVe.restrict K) (fun K _ _ ↦ hu4.restrict K)
+    (fun K _ _ ↦ hUe.restrict K)
+  have hY (K : Set E) (hK : IsCompact K) :
+      MemLp (fun x ↦ A (V x e) (u x) + A (U x) (U x e)) r (volume.restrict K) := by
+    have : IsFiniteMeasure (volume.restrict K) := isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
+    exact ((A.memLp_of_bilin r hVe hu4).restrict K).add
+      (((A.memLp_of_bilin 2 hU4 hUe).restrict K).mono_exponent (ENNReal.HolderTriple.le 2 4 r))
+  have hψ := hy.bilin_of_memLp (innerSL ℝ) (p := 2) (p' := r) (q := 4) (q' := 2) (by simp)
+    (by simp [r]) (by simp) (by simp) h24 (ENNReal.HolderConjugate.inv_add_inv_eq_one r 4).le
+    ENNReal.inv_two_add_inv_two.le
+    ((hU.hasWeakLineDerivOn e).clm_comp (ContinuousLinearMap.apply ℝ E e))
+    (fun K _ _ ↦ (A.memLp_of_bilin 2 hU4 hu4).restrict K) (fun K hK _ ↦ hY K hK)
+    (fun K _ _ ↦ hUe.restrict K) (fun K _ _ ↦ (hV2.apply_apply e e).restrict K)
+  have hB (a b : E) : innerSL ℝ a b = ⟪a, b⟫_ℝ := innerSL_apply_apply (𝕜 := ℝ) a b
+  simpa only [hB, inner_add_left, A, ContinuousLinearMap.id_apply, ContinuousLinearMap.apply_apply]
+    using hψ
+
+/-- For a divergence-free field `u`, `∫ ⟪V e (u), U e⟫ = 0`: by the symmetry of the Hessian
+`V e (u) = V (u) e` is the convective derivative of the column `U e`, and the convective form
+vanishes on its diagonal. -/
+private theorem integral_inner_apply_apply_eq_zero (hdiv : IsSolenoidalOn volume ⊤ u)
+    (hu : HasWeakFDerivOn volume ⊤ u U) (hU : HasWeakFDerivOn volume ⊤ U V) (hu4 : MemLp u 4)
+    (hU2 : MemLp U 2) (hU4 : MemLp U 4) (hV2 : MemLp V 2) (e : E) :
+    ∫ x, ⟪V x e (u x), U x e⟫_ℝ = 0 := by
+  have hsym : ∀ᵐ x ∂volume, (V x).flip = V x := by simpa using hu.ae_flip_eq hU
+  set L := ContinuousLinearMap.apply ℝ E e
+  have h := hdiv.integral_inner_apply_self_eq_zero (hU.clm_comp L) hu4 (L.comp_memLp' hU2)
+    (L.comp_memLp' hU4) (hV2.const_clm_comp L)
+  rw [← h]
+  refine integral_congr_ae ?_
+  filter_upwards [hsym] with x hx
+  simp only [L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
+  -- The symmetry of the Hessian: `V e (u) = V (u) e`.
+  rw [← ContinuousLinearMap.flip_apply (V x) (u x) e, hx]
+
+/-- **The convective term is orthogonal to the Laplacian in the plane.** Let `E` have dimension
+two, and let a divergence-free field `u ∈ L²(E; E)` have a weak derivative `U ∈ L²` with a weak
+derivative `V ∈ L²`, so that `Δu = ∑ᵢ V (eᵢ) (eᵢ)` in an orthonormal basis `(eᵢ)`. Then
+
+`∫ ⟪(u · ∇) u, Δu⟫ = 0`.
+
+This is the cancellation behind the `H¹` energy identity of the two-dimensional Navier–Stokes
+equations: integrating by parts, `∫ ⟪(u · ∇) u, Δu⟫ = -∑ᵢ ∫ ⟪(u · ∇) ∂ᵢu, ∂ᵢu⟫ -
+∫ tr ((∇u)⋆ (∇u)²)`, where the first term vanishes because `u` is divergence-free and the second
+pointwise because `∇u` is a trace-free operator of a plane
+(`ContinuousLinearMap.trace_star_mul_mul_eq_zero`). Ladyzhenskaya's inequality puts `u` and `U`
+in `L⁴`, which makes every term integrable. -/
+theorem IsSolenoidalOn.integral_inner_apply_sum_apply_apply_eq_zero_of_finrank_eq_two
+    (hdiv : IsSolenoidalOn volume ⊤ u) (hE : finrank ℝ E = 2) (hu : HasWeakFDerivOn volume ⊤ u U)
+    (hU : HasWeakFDerivOn volume ⊤ U V) (hu2 : MemLp u 2) (hU2 : MemLp U 2) (hV2 : MemLp V 2)
+    (e : OrthonormalBasis ι ℝ E) :
+    ∫ x, ⟪U x (u x), ∑ i, V x (e i) (e i)⟫_ℝ = 0 := by
+  have hu4 : MemLp u 4 := hu.memLp_four (by rw [hE]; norm_num) hu2 hU2
+  have hU4 : MemLp U 4 := hU.memLp_four_of_finrank_eq_two hE hU2 hV2
+  have htr : ∀ᵐ x ∂volume, LinearMap.trace ℝ E (U x) = 0 := by
+    have h := hu.hasWeakDivergenceOn.ae_eq (isSolenoidalOn_iff_hasWeakDivergenceOn.1 hdiv)
+    rw [TopologicalSpace.Opens.coe_top, Measure.restrict_univ] at h
+    filter_upwards [h] with x hx using hx
+  have : ENNReal.HolderTriple 2 4 (4⁻¹ + 2⁻¹)⁻¹ := by
+    rw [show ((4 : ℝ≥0∞)⁻¹ + 2⁻¹)⁻¹ = (2⁻¹ + 4⁻¹)⁻¹ by rw [add_comm]]
+    exact .of 2 4
+  set A := ContinuousLinearMap.id ℝ (E →L[ℝ] E)
+  -- The field `∑ᵢ ⟪U (u), U eᵢ⟫ eᵢ` is integrable, with divergence `G`.
+  set G := fun x ↦ ∑ i, (⟪V x (e i) (u x) + U x (U x (e i)), U x (e i)⟫_ℝ +
+    ⟪U x (u x), V x (e i) (e i)⟫_ℝ)
+  have hΨ : HasWeakDivergenceOn volume ⊤ (fun x ↦ ∑ i, ⟪U x (u x), U x (e i)⟫_ℝ • e i) G := by
+    simpa only [Finset.sum_fn] using HasWeakDivergenceOn.sum Finset.univ fun i _ ↦
+      (hasWeakLineDerivOn_inner_apply hu hU hu4 hU4 hV2 (e i)).hasWeakDivergenceOn_smul_const
+  have hy2 : MemLp (fun x ↦ U x (u x)) 2 := A.memLp_of_bilin 2 hU4 hu4
+  have hψ (i : ι) : Integrable (fun x ↦ ⟪U x (u x), U x (e i)⟫_ℝ) :=
+    hy2.integrable_inner ((ContinuousLinearMap.apply ℝ E (e i)).comp_memLp' hU2)
+  have hΨi : Integrable (fun x ↦ ∑ i, ⟪U x (u x), U x (e i)⟫_ℝ • e i) :=
+    integrable_finsetSum _ fun i _ ↦ (hψ i).smul_const (e i)
+  have h₁ (i : ι) : Integrable (fun x ↦ ⟪V x (e i) (u x), U x (e i)⟫_ℝ) :=
+    (A.memLp_of_bilin (4⁻¹ + 2⁻¹)⁻¹ (hV2.apply (e i)) hu4).integrable_inner_of_holderConjugate
+      ((ContinuousLinearMap.apply ℝ E (e i)).comp_memLp' hU4)
+  have h₂ : Integrable (fun x ↦ ⟪U x (u x), ∑ i, V x (e i) (e i)⟫_ℝ) :=
+    hy2.integrable_inner (hV2.sum_apply_apply e)
+  -- Pointwise, the cubic terms `⟪U (U eᵢ), U eᵢ⟫` add up to `0`, since `U` is trace-free.
+  have hG : G =ᵐ[volume] fun x ↦ ∑ i, ⟪V x (e i) (u x), U x (e i)⟫_ℝ +
+      ⟪U x (u x), ∑ i, V x (e i) (e i)⟫_ℝ := by
+    filter_upwards [htr] with x hx
+    simp only [G, inner_add_left, Finset.sum_add_distrib, inner_sum,
+      ContinuousLinearMap.sum_inner_apply_apply_eq_zero_of_trace_eq_zero hE hx e, add_zero]
+  have key := hΨ.integral_eq_zero hΨi
+    (((integrable_finsetSum _ fun i _ ↦ h₁ i).add h₂).congr hG.symm)
+  rw [integral_congr_ae hG, integral_add (integrable_finsetSum _ fun i _ ↦ h₁ i) h₂,
+    integral_finsetSum _ fun i _ ↦ h₁ i] at key
+  simpa [integral_inner_apply_apply_eq_zero hdiv hu hU hu4 hU2 hU4 hV2] using key
+
+end Cancellation
 
 end TauCeti

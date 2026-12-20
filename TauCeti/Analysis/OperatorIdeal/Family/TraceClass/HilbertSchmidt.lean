@@ -51,6 +51,8 @@ Hilbert–Schmidt pairing, and `Tr (T† T) = ‖T‖_HS²`.
 * `ContinuousLinearMap.hasSum_inner_apply_apply_trace_adjoint_comp`: the Hilbert–Schmidt pairing
   `Tr (S† T) = ∑ⱼ ⟪S eⱼ, T eⱼ⟫`, and `ContinuousLinearMap.trace_adjoint_comp_self`:
   `Tr (T† T) = ‖T‖_HS²`.
+* `ContinuousLinearMap.nuclearENorm_adjoint_comp_self`: `‖T† T‖₁ = ‖T‖_HS²`, in `ℝ≥0∞`, with no
+  finiteness hypothesis.
 
 ## References
 
@@ -317,5 +319,36 @@ theorem trace_adjoint_comp_self
   have hsum := T.hasSum_sq_norm_apply b ((mem_finiteSubmodule_hilbertSchmidt_iff T b).1 hT)
   refine (hasSum_inner_apply_apply_trace_adjoint_comp hT hT b).unique ?_
   simpa [inner_self_eq_norm_sq_to_K] using hsum.mapL (RCLike.ofRealCLM (K := 𝕜))
+
+/-! ### The trace norm of a Gram operator -/
+
+/-- **The diagonal entries of a Gram operator**, truncated in `ℝ≥0∞`: the real part of
+`⟪x, A† A x⟫` is `‖A x‖²`. -/
+theorem ofReal_re_inner_adjoint_comp_self_apply (A : E →L[𝕜] F) (x : E) :
+    ENNReal.ofReal (RCLike.re ⟪x, (adjoint A ∘L A) x⟫_𝕜) = ‖A x‖ₑ ^ 2 := by
+  rw [← apply_norm_sq_eq_inner_adjoint_right, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+/-- **The trace norm of a Gram operator** is the Hilbert–Schmidt energy: `‖A† A‖₁ = ‖A‖_HS²`, as
+an identity in `ℝ≥0∞` with no finiteness hypothesis. -/
+theorem nuclearENorm_adjoint_comp_self (A : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) :
+    (adjoint A ∘L A).nuclearENorm = A.hilbertSchmidtEnergy b := by
+  obtain ⟨_, c, -⟩ := exists_hilbertBasis 𝕜 F
+  refine le_antisymm ?_ ?_
+  · -- `‖A† A‖₁ ≤ E_c(A†)^(1/2) E_b(A)^(1/2) = E_b(A)`.
+    refine (nuclearENorm_comp_le (adjoint A) A b c).trans_eq ?_
+    rw [hilbertSchmidtEnergy_adjoint A b c, ← ENNReal.rpow_add_of_nonneg _ _ (by norm_num)
+      (by norm_num)]
+    norm_num
+  · -- For trace-class `A† A`, `E_b(A) = ∑ ‖A bᵢ‖² = re Tr (A† A) ≤ ‖Tr (A† A)‖ ≤ ‖A† A‖₁`.
+    by_cases hA : adjoint A ∘L A ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule
+    · have hsum := RCLike.hasSum_re _ (hasSum_inner_apply_trace b hA)
+      simp only [hilbertSchmidtEnergy_def, ← ofReal_re_inner_adjoint_comp_self_apply]
+      rw [← ENNReal.ofReal_tsum_of_nonneg
+        (fun i ↦ (isPositive_adjoint_comp_self A).re_inner_nonneg_right (b i)) hsum.summable,
+        hsum.tsum_eq]
+      exact (ENNReal.ofReal_le_ofReal (RCLike.re_le_norm _)).trans
+        ((ofReal_norm _).trans_le (enorm_trace_le _))
+    · rw [not_ne_iff.1 ((mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top _).not.1 hA)]
+      exact le_top
 
 end ContinuousLinearMap

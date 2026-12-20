@@ -156,7 +156,7 @@ lemma expAd_apply_self (x : L) (hx : ∀ y, ∃ k, ((ad K L x) ^ k) y = 0) : exp
 @[simp]
 theorem expAd_symm (x : L) (hx : ∀ y, ∃ k, ((ad K L x) ^ k) y = 0) :
     (expAd x hx).symm =
-      expAd (-x) fun y ↦ (hx y).imp fun _ ↦ ad_neg_pow_apply_eq_zero := by
+      expAd (-x) fun y ↦ (hx y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr := by
   ext y
   simp only [expAd, LieDerivation.taylorExp_symm, map_neg]
 
@@ -269,8 +269,8 @@ theorem exp_mul_exp_eq_exp_mul_exp_mul_of_lie_eq_of_commute {x y z : A}
   by_cases hy : IsNilpotent y
   case neg => simp only [IsNilpotent.exp_eq_zero_of_not_isNilpotent hy, zero_mul, mul_zero]
   let : Algebra ℚ A := .ofModule smul_mul_assoc mul_smul_comm
-  have hz : IsNilpotent z :=
-    Associative.isNilpotent_of_commutator_eq (by rw [← hxy, Ring.lie_def]; abel) hxz hyz hx
+  let : HasUniqueDiv A := .of_module_rat A
+  have hz := Associative.isNilpotent_of_commutator_eq (lie_eq_iff_mul_eq_mul_add.mp hxy) hyz hx
   have hconj : IsNilpotent.exp x * IsNilpotent.exp y * IsNilpotent.exp (-x) =
       IsNilpotent.exp y * IsNilpotent.exp z := by
     rw [exp_mul_exp_mul_exp_neg_eq_exp_expAd (K := ℚ) hx,

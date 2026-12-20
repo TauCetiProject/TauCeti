@@ -95,8 +95,8 @@ theorem mem_weakSignCell_iff_rows {g : ι → (V →ᴬ[ℝ] ℝ)} {σ : ι → 
       simp only [weakSignCellRows, h, Bool.false_eq_true, ↓reduceIte,
         ContinuousAffineMap.neg_apply, neg_nonpos] at h₁ h₂
       simpa using le_antisymm h₁ h₂
-    | neg => simpa [weakSignCellRows, h] using h₁
-    | pos => simpa [weakSignCellRows, h] using h₁
+    | neg_one => simpa [weakSignCellRows, h] using h₁
+    | one => simpa [weakSignCellRows, h] using h₁
 
 /-- The weak cell agrees as a carrier with the finite-inequality presentation. -/
 theorem weakSignCell_eq_setOf_rows (g : ι → (V →ᴬ[ℝ] ℝ)) (σ : ι → SignType) :
@@ -111,8 +111,8 @@ theorem signCell_subset_weakSignCell (g : ι → (V →ᴬ[ℝ] ℝ)) (σ : ι �
   have hj := hx j
   cases h : σ j with
   | zero => exact sign_eq_zero_iff.mp (by simpa [h] using hj)
-  | neg => exact (sign_eq_neg_one_iff.mp (by simpa [h] using hj)).le
-  | pos => exact (sign_eq_one_iff.mp (by simpa [h] using hj)).le
+  | neg_one => exact (sign_eq_neg_one_iff.mp (by simpa [h] using hj)).le
+  | one => exact (sign_eq_one_iff.mp (by simpa [h] using hj)).le
 
 /-- The weak sign cell is closed, including for an infinite family. -/
 theorem isClosed_weakSignCell (g : ι → (V →ᴬ[ℝ] ℝ)) (σ : ι → SignType) :
@@ -140,10 +140,10 @@ theorem isOpen_signCell [Finite ι] {g : ι → (V →ᴬ[ℝ] ℝ)} {σ : ι �
   intro j
   cases hs : σ j with
   | zero => exact (hσ j hs).elim
-  | neg =>
+  | neg_one =>
     simpa only [SignType.neg_eq_neg_one, sign_eq_neg_one_iff] using
       (isOpen_lt (g j).continuous continuous_const : IsOpen {x | g j x < 0})
-  | pos =>
+  | one =>
     simpa only [SignType.pos_eq_one, sign_eq_one_iff] using
       (isOpen_lt continuous_const (g j).continuous : IsOpen {x | 0 < g j x})
 
@@ -154,8 +154,8 @@ theorem nonneg_or_nonpos_of_subset_weakSignCell
     (∀ x ∈ S, 0 ≤ g j x) ∨ ∀ x ∈ S, g j x ≤ 0 := by
   cases hs : σ j with
   | zero => exact Or.inr fun x hx => ((mem_weakSignCell.mp (hS hx) j).1 hs).le
-  | neg => exact Or.inr fun x hx => (mem_weakSignCell.mp (hS hx) j).2.1 hs
-  | pos => exact Or.inl fun x hx => (mem_weakSignCell.mp (hS hx) j).2.2 hs
+  | neg_one => exact Or.inr fun x hx => (mem_weakSignCell.mp (hS hx) j).2.1 hs
+  | one => exact Or.inl fun x hx => (mem_weakSignCell.mp (hS hx) j).2.2 hs
 
 /-- Moving from a weak solution towards a strict solution makes every prescribed
 nonzero sign strict while retaining all equality rows. -/
@@ -173,13 +173,13 @@ theorem openSegment_subset_signCell {g : ι → (V →ᴬ[ℝ] ℝ)} {σ : ι �
     have hpx : g j p = 0 := sign_eq_zero_iff.mp (by simpa [h] using hpj)
     simp only [h] at hxj
     simp [hxj, hpx]
-  | neg =>
+  | neg_one =>
     apply sign_eq_neg_one_iff.mpr
     have hpp : g j p < 0 := sign_eq_neg_one_iff.mp (by simpa [h] using hpj)
     simp only [h] at hxj
     exact add_neg_of_nonpos_of_neg (mul_nonpos_of_nonneg_of_nonpos ha.le hxj)
       (mul_neg_of_pos_of_neg hb hpp)
-  | pos =>
+  | one =>
     apply sign_eq_one_iff.mpr
     have hpp : 0 < g j p := sign_eq_one_iff.mp (by simpa [h] using hpj)
     simp only [h] at hxj
@@ -224,19 +224,19 @@ theorem convex_signCell (g : ι → (V →ᴬ[ℝ] ℝ)) (σ : ι → SignType) 
   intro j
   cases σ j with
   | zero =>
-    have he : {x : V | SignType.sign (g j x) = .zero} = (g j) ⁻¹' {0} := by
+    have he : {x : V | SignType.sign (g j x) = 0} = (g j) ⁻¹' {0} := by
       ext x
       simp
     rw [he]
     exact _root_.Convex.affine_preimage (g j).toAffineMap (convex_singleton 0)
-  | neg =>
-    have he : {x : V | SignType.sign (g j x) = .neg} = (g j) ⁻¹' Set.Iio 0 := by
+  | neg_one =>
+    have he : {x : V | SignType.sign (g j x) = -1} = (g j) ⁻¹' Set.Iio 0 := by
       ext x
       simp [sign_eq_neg_one_iff]
     rw [he]
     exact _root_.Convex.affine_preimage (g j).toAffineMap (convex_Iio 0)
-  | pos =>
-    have he : {x : V | SignType.sign (g j x) = .pos} = (g j) ⁻¹' Set.Ioi 0 := by
+  | one =>
+    have he : {x : V | SignType.sign (g j x) = 1} = (g j) ⁻¹' Set.Ioi 0 := by
       ext x
       simp [sign_eq_one_iff]
     rw [he]
@@ -255,11 +255,11 @@ theorem convex_weakSignCell (g : ι → (V →ᴬ[ℝ] ℝ)) (σ : ι → SignTy
   | zero =>
     simp only [h] at hxj hyj
     simp [hxj, hyj]
-  | neg =>
+  | neg_one =>
     simp only [h] at hxj hyj
     exact add_nonpos (mul_nonpos_of_nonneg_of_nonpos ha hxj)
       (mul_nonpos_of_nonneg_of_nonpos hb hyj)
-  | pos =>
+  | one =>
     simp only [h] at hxj hyj
     exact add_nonneg (mul_nonneg ha hxj) (mul_nonneg hb hyj)
 
@@ -277,8 +277,8 @@ def weakSignCellCone (g : ι → (V →L[ℝ] ℝ)) (σ : ι → SignType) : Poi
     have hxj := hx j
     cases h : σ j <;> simp only [h, ContinuousLinearMap.coe_toContinuousAffineMap,
       ← Nonneg.coe_smul, map_smul, smul_eq_mul] at hxj ⊢
-    exacts [by simp [hxj], mul_nonpos_of_nonneg_of_nonpos c.property hxj,
-      mul_nonneg c.property hxj]
+    exacts [by simp [hxj], mul_nonpos_of_nonneg_of_nonpos c.val_nonneg hxj,
+      mul_nonneg c.val_nonneg hxj]
 
 /-- The carrier of the cone of linear rows is the weak sign cell. -/
 @[simp]
@@ -294,11 +294,11 @@ theorem mem_weakSignCell_iff_specializes {g : ι → (V →ᴬ[ℝ] ℝ)} {σ : 
   intro j
   cases σ j with
   | zero => simp [sign_eq_zero_iff]
-  | neg =>
-    simp only [SignType.neg_eq_neg_one, sign_eq_zero_iff, sign_eq_neg_one_iff]
+  | neg_one =>
+    simp only [sign_eq_zero_iff, sign_eq_neg_one_iff]
     exact le_iff_eq_or_lt
-  | pos =>
-    simp only [SignType.pos_eq_one, sign_eq_zero_iff, sign_eq_one_iff]
+  | one =>
+    simp only [sign_eq_zero_iff, sign_eq_one_iff]
     exact le_iff_eq_or_lt'
 
 /-- A weak sign cell is the disjoint union of the strict cells obtained by zero specialization. -/
@@ -368,13 +368,13 @@ theorem isExtreme_weakSignCell_of_specializes {g : ι → (V →ᴬ[ℝ] ℝ)}
     have hyj := hy j
     cases hs : σ j with
     | zero => simpa only [hs] using hxj
-    | neg =>
+    | neg_one =>
       simp only [hs] at hxj hyj
       have hax := mul_nonpos_of_nonneg_of_nonpos ha.le hxj
       have hby := mul_nonpos_of_nonneg_of_nonpos hb.le hyj
       have haz : a * g j x = 0 := by linarith
       exact (mul_eq_zero.mp haz).resolve_left ha.ne'
-    | pos =>
+    | one =>
       simp only [hs] at hxj hyj
       have hax := mul_nonneg ha.le hxj
       have hby := mul_nonneg hb.le hyj

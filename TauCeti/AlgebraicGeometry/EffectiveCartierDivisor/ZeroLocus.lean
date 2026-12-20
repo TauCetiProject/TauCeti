@@ -15,7 +15,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.FinitePresentation
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
+import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
+import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
 
 /-!
 # Effective Cartier divisors from nonzero sections
@@ -38,7 +40,8 @@ linear system of `L`, as in Hartshorne, Proposition II.7.7.
 
 More generally, if a map `φ : L₁ ⟶ L₂` of line bundles, twisted by the dual of `L₂` into the
 structure sheaf, has an effective Cartier image ideal `I`, then `L₁ ⊗ L₂^∨ ≅ I` and
-`L₂ ≅ L₁ ⊗ I^∨`.
+`L₂ ≅ L₁ ⊗ I^∨`. Conversely, an isomorphism `L₁ ⊗ L₂^∨ ≅ I` produces a map with
+twisted image ideal `I` (`InvertibleSheaf.exists_imageIdealSheaf_twistedToUnit_eq_of_iso`).
 
 ## References
 
@@ -135,6 +138,25 @@ def isoTensorProductDualOfImageIdealSheaf (hI : I.IsEffectiveCartier)
 
 end TwistedToUnit
 
+/-- If the tensor product of `A` and the dual of `B` is isomorphic to the ideal sheaf of `I`,
+some map from `A` to `B` has twisted image ideal `I`. -/
+theorem exists_imageIdealSheaf_twistedToUnit_eq_of_iso (A B : InvertibleSheaf X)
+    {I : X.IdealSheafData} (e : (A.tensorProduct B.dual).obj ≅ I.sheaf) :
+    ∃ ψ : A.obj ⟶ B.obj, (A.twistedToUnit B ψ).imageIdealSheaf = I := by
+  let c := tensorProductObjIso A B.dual
+  let v := evaluationDualIso B
+  let q : (tensorRight B.dual.obj).obj A.obj ⟶ (tensorRight B.dual.obj).obj B.obj :=
+    c.inv ≫ e.hom ≫ I.sheafιUnit ≫ v.inv
+  let ψ := (tensorRight B.dual.obj).preimage q
+  have hq : (tensorRight B.dual.obj).map ψ = q := Functor.map_preimage _ _
+  have heq : A.twistedToUnit B ψ = e.hom ≫ I.sheafιUnit := by
+    calc
+      A.twistedToUnit B ψ = c.hom ≫ (tensorRight B.dual.obj).map ψ ≫ v.hom :=
+        twistedToUnit_def A B ψ
+      _ = e.hom ≫ I.sheafιUnit := by rw [hq]; simp [q]
+  exact ⟨ψ, by rw [heq, Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ e,
+    Scheme.IdealSheafData.sheafιUnit_def, Scheme.IdealSheafData.imageIdealSheaf_sheafι]⟩
+
 /-- Every effective Cartier ideal `I` whose ideal sheaf, the line bundle `𝒪_X(-D)` of the divisor
 `D` it cuts out, has class `L⁻¹` is the zero ideal sheaf of a section of `L`. No integrality is
 needed. -/
@@ -205,5 +227,25 @@ theorem exists_ne_zero_zeroIdealSheaf_eq_iff (I : X.IdealSheafData) :
   exact hI.stalkIdeal_ne_bot x (Scheme.IdealSheafData.stalkIdeal_bot x)
 
 end
+
+/-- The image ideal of a line-bundle functional pulls back to an effective Cartier divisor
+if the pulled-back functional is monic. -/
+theorem isEffectiveCartier_comap_imageIdealSheaf {X Y : Scheme.{u}}
+    (L : InvertibleSheaf Y) (j : X ⟶ Y) (φ : L.obj ⟶ 𝟙_ Y.Modules)
+    [Mono ((Scheme.Modules.pullback j).map φ)] :
+    (φ.imageIdealSheaf.comap j).IsEffectiveCartier := by
+  rw [← Scheme.Modules.Hom.imageIdealSheaf_pullback φ j]
+  let L' : InvertibleSheaf X := ⟨(Scheme.Modules.pullback j).obj L.obj, inferInstance⟩
+  let a := (Scheme.Modules.pullback j).map φ ≫ (Scheme.Modules.pullbackObjUnitIso j).hom
+  exact L'.isEffectiveCartier_imageIdealSheaf a
+
+/-- The zero ideal of a line-bundle morphism pulls back to an effective Cartier divisor
+when the pulled-back morphism is monic. -/
+theorem isEffectiveCartier_comap_imageIdealSheaf_twistedToUnit {X Y : Scheme.{u}}
+    (A : InvertibleSheaf Y) (j : X ⟶ Y) (B : InvertibleSheaf Y)
+    (a : A.obj ⟶ B.obj) [ha : Mono ((Scheme.Modules.pullback j).map a)] :
+    ((twistedToUnit A B a).imageIdealSheaf.comap j).IsEffectiveCartier := by
+  have := A.mono_pullback_map_twistedToUnit j B a
+  exact (tensorProduct A B.dual).isEffectiveCartier_comap_imageIdealSheaf j (twistedToUnit A B a)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

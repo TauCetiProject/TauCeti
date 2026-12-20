@@ -60,6 +60,24 @@ theorem directionIndex_mk (x : V → ℤ) (S : Finset V) (v : V) :
       (S.filter (· ≤ v)).card :=
   (rfl)
 
+/-- The position of a direction is one more than the number of directions below it. -/
+theorem directionIndex_eq_card_filter_lt_add_one (C : PlumbingCube V) {v : V}
+    (hv : v ∈ C.directions) :
+    C.directionIndex v = ((C.directions.erase v).filter (· < v)).card + 1 := by
+  rw [directionIndex_def,
+    ← Finset.card_insert_of_notMem (s := (C.directions.erase v).filter (· < v)) (a := v) (by simp)]
+  congr 1
+  ext b
+  simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_erase]
+  constructor
+  · rintro ⟨hb, hbv⟩
+    rcases hbv.eq_or_lt with rfl | hlt
+    · exact Or.inl rfl
+    · exact Or.inr ⟨⟨hlt.ne, hb⟩, hlt⟩
+  · rintro (rfl | ⟨⟨-, hb⟩, hlt⟩)
+    · exact ⟨hv, le_rfl⟩
+    · exact ⟨hb, hlt.le⟩
+
 /-- The position of a direction depends only on the direction set, so it is the same in the lower
 face and in the raw lower cube. -/
 @[simp]

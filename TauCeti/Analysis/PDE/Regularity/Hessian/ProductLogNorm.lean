@@ -94,9 +94,6 @@ private theorem G_sq (r : ℝ) : G (r ^ 2) = Real.log r := by
   push_cast
   ring
 
-private theorem hasDerivAt_G {s : ℝ} (hs : s ≠ 0) : HasDerivAt G (1 / (2 * s)) s :=
-  ((Real.hasDerivAt_log hs).div_const 2).congr_deriv (by field_simp)
-
 private theorem deriv_G (s : ℝ) : deriv G s = 1 / (2 * s) := by
   unfold G
   rw [deriv_div_const, Real.deriv_log]

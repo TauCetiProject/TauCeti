@@ -252,6 +252,14 @@ theorem repIso_cons_cons {a b c d : O} (p : Edge (pathCategory O H) a b)
         R.mulIso (R.rep (@Quiver.Path.cons O H a b c p g)) f :=
   R.foldIso_cons _ (@Quiver.Path.nil O H c) f
 
+/-- Transport a recursive path comparison along an equality of horizontal paths. -/
+theorem repIso_congr {a b : O} {p q : Edge (pathCategory O H) a b} (h : p = q) :
+    R.repIso p = eqToIso (congrArg HorizontalGlobular.mk h) ≪≫ R.repIso q ≪≫
+      eqToIso (congrArg (fun x ↦ (⟨@Quiver.Hom.toPath O H a b x⟩ : D.HorizontalGlobular a b))
+        (congrArg R.rep h).symm) := by
+  subst h
+  simp
+
 /-- The comparison of a two-generator path is the chosen binary comparison. -/
 theorem repIso_cons_cons_nil {a b c : O} (f : @Quiver.Hom O H a b)
     (g : @Quiver.Hom O H b c) :
@@ -280,6 +288,15 @@ def rightReductionIso {a b c d : O} (f : @Quiver.Hom O H a b)
       (@Quiver.Hom.toPath O H _ _ (R.mul f (R.mul g h))) :=
   (D.hWhiskerLeft (@Quiver.Hom.toPath O H _ _ f)).mapIso (R.mulIso g h) ≪≫
     R.mulIso f (R.mul g h)
+
+/-- The right-associated reduction of three generators whiskers the binary comparison of the
+last two generators on the left and then applies the outer binary comparison. -/
+theorem rightReductionIso_def {a b c d : O} (f : @Quiver.Hom O H a b)
+    (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
+    R.rightReductionIso f g h =
+      (D.hWhiskerLeft (@Quiver.Hom.toPath O H _ _ f)).mapIso (R.mulIso g h) ≪≫
+        R.mulIso f (R.mul g h) :=
+  (rfl)
 
 @[simp]
 theorem rightReductionIso_hom {a b c d : O} (f : @Quiver.Hom O H a b)

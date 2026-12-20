@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.ComponentCount
+public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.ContractedMarks
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Incidence
 
 /-!
@@ -36,6 +37,39 @@ the Riemann sphere when it is compactified.
   the stable maps with contracted components are exactly those whose evaluation at the marks is
   not injective. For three marks, the stable maps with a single component are the marked lines
   (`TauCeti.ComplexProjectiveSpace.existsUnique_mem_markedLineSpace_of_normalizationClass_eq`).
+
+When `u` also takes the same value at the two points of every node, the marks of shared image are
+the ones that bubble off on contracted components.
+
+* A mark lies on the line `i₀` exactly when no other mark has the same image
+  (`TauCeti.ComplexProjectiveSpace.point_fst_eq_iff_forall_ne_apply_ne_of_normalizationClass_eq`).
+  A mark on a contracted component shares its image with another mark, by the stability of the
+  contracted components (`TauCeti.NodalGluing.Marking.exists_ne_apply_eq_of_isTree`). Conversely
+  a mark on the line is not a flag point, and `u` is injective on the line, while the contracted
+  components sit at flag points of the line
+  (`TauCeti.NodalGluing.exists_flagPoint_fst_eq_and_apply_eq`).
+* So when the marks do not have pairwise distinct images, the number of components and the number
+  of marks of unshared image add up to at most the number of marks
+  (`natCard_add_encard_le_of_not_injective_of_normalizationClass_eq`).
+
+For three marks this describes the two boundary strata. If exactly two marks have the same image,
+the third mark lies on the line and the two others do not, and the curve has exactly two components
+(`natCard_eq_two_of_not_injective_of_forall_ne_apply_ne_of_normalizationClass_eq`): the two marks
+lie on one contracted component, attached to the line at the point of their common image. If all
+three marks have the same image, none of them lies on the line.
+
+## Main results
+
+* `TauCeti.ComplexProjectiveSpace.natCard_le_max_of_normalizationClass_eq`: a line-class stable map
+  has a single component or at most as many components as marks.
+* `TauCeti.ComplexProjectiveSpace.injective_comp_point_iff_subsingleton_of_normalizationClass_eq`:
+  it is irreducible exactly when its marks have pairwise distinct images.
+* `TauCeti.ComplexProjectiveSpace.point_fst_eq_iff_forall_ne_apply_ne_of_normalizationClass_eq`:
+  a mark lies on the line exactly when no other mark has the same image.
+* `TauCeti.ComplexProjectiveSpace.natCard_add_encard_le_of_not_injective_of_normalizationClass_eq`:
+  on the boundary, the components and the marks of unshared image number at most the marks.
+* `natCard_eq_two_of_not_injective_of_forall_ne_apply_ne_of_normalizationClass_eq`:
+  a three-pointed stable map with exactly one mark of unshared image has exactly two components.
 
 ## References
 
@@ -68,6 +102,16 @@ variable {n : ℕ} {ι : Type} {Flag : Type*} {C : ι → Type} [∀ i, Topologi
   (h : normalizationClass u = (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
     Complex.finrank_real_complex v)
   (hT : (serreGraph d).IsTree) {L : Type*} {m : Marking d L}
+
+omit [∀ i, ChartedSpace ℂ (C i)] [∀ i, T2Space (C i)] [∀ i, IsManifold 𝓘(ℂ, ℂ) 1 (C i)]
+  [∀ i, CompactSpace (C i)] [Finite ι] in
+/-- Two points with the same image of a component on which `u` is injective are equal. -/
+private theorem eq_of_apply_eq_of_injective {i₀ : ι} (hinj : Injective fun z : C i₀ ↦ u ⟨i₀, z⟩)
+    {σ τ : Σ i, C i} (hσ : σ.1 = i₀) (hτ : τ.1 = i₀) (hστ : u σ = u τ) : σ = τ := by
+  obtain ⟨_, z⟩ := σ
+  obtain ⟨_, z'⟩ := τ
+  subst hσ hτ
+  exact congrArg _ (hinj hστ)
 
 include e hu hv h hT in
 /-- **Stable maps in the line class have at most as many components as marks.** Let `u` be a
@@ -104,11 +148,88 @@ theorem injective_comp_point_iff_subsingleton_of_normalizationClass_eq
     exact ⟨fun i j ↦ (hall i).trans (hall j).symm⟩
   · -- All marks lie on the single component, on which `u` is injective.
     obtain ⟨i₀, hinj, -⟩ := exists_injective_and_forall_eq_of_normalizationClass_eq e hu hv h
-    have key : ∀ σ τ : Σ i, C i, u σ = u τ → σ = τ := by
-      rintro ⟨i, z⟩ ⟨j, z'⟩ hzz'
-      obtain rfl := Subsingleton.elim i i₀
-      obtain rfl := Subsingleton.elim j i
-      exact congrArg _ (hinj hzz')
-    exact fun l l' hll' ↦ m.point_injective (key _ _ hll')
+    exact fun l l' hll' ↦ m.point_injective
+      (eq_of_apply_eq_of_injective hinj (Subsingleton.elim _ _) (Subsingleton.elim _ _) hll')
+
+include e hu hv h hT in
+/-- **A mark lies on the line exactly when its image is not shared.** Let `u` be a genus-zero
+stable map to `CPⁿ⁺¹` in the class `v_*[S²]` of a sphere `v` of Fubini–Study area `1`, as in
+`TauCeti.ComplexProjectiveSpace.natCard_le_max_of_normalizationClass_eq`, taking the same value at
+the two points of every node, and let `i₀` be its component on which it is not constant, the line.
+Then a mark `l` lies on `i₀` exactly when no other mark has the same image as `l`. -/
+theorem point_fst_eq_iff_forall_ne_apply_ne_of_normalizationClass_eq
+    (hstab : ∀ i, (∀ z z' : C i, u ⟨i, z⟩ = u ⟨i, z'⟩) → 2 < (m.specialPoints i).encard)
+    (hnode : ∀ f, u (fstPoint d f) = u (sndPoint d f)) {i₀ : ι}
+    (hi₀ : ¬ ∀ z z' : C i₀, u ⟨i₀, z⟩ = u ⟨i₀, z'⟩) (l : L) :
+    (m.point l).1 = i₀ ↔ ∀ l' ≠ l, u (m.point l') ≠ u (m.point l) := by
+  obtain ⟨i₁, hinj, hconst⟩ := exists_injective_and_forall_eq_of_normalizationClass_eq e hu hv h
+  obtain rfl : i₀ = i₁ := by_contra fun hne ↦ hi₀ (hconst i₀ hne)
+  refine ⟨fun hl l' hl' heq ↦ ?_, fun hl ↦ ?_⟩
+  · by_cases hl'₀ : (m.point l').1 = i₀
+    · exact hl' (m.point_injective (eq_of_apply_eq_of_injective hinj hl'₀ hl heq))
+    · -- The other mark lies on a contracted component, which sits at a flag point of the line,
+      -- so the mark `l` would be that flag point.
+      obtain ⟨p, hp, hp'⟩ :=
+        exists_flagPoint_fst_eq_and_apply_eq
+          ((serreGraph d).connected_iff.1 hT.connected).2 hnode hconst hl'₀
+      refine m.point_notMem_flagPointSet l ?_
+      rw [flagPointSet_eq_range]
+      exact ⟨p, eq_of_apply_eq_of_injective hinj hp hl (hp'.symm.trans heq)⟩
+  · by_contra hl₀
+    obtain ⟨l', hne, heq⟩ := m.exists_ne_apply_eq_of_isTree hT hnode hconst
+      (fun i hi ↦ hstab i (hconst i hi)) hl₀
+    exact hl l' hne heq
+
+include e hu hv h hT in
+/-- **Components and marks of unshared image on the boundary.** Let `u` be a genus-zero stable map
+to `CPⁿ⁺¹` in the line class, as in
+`TauCeti.ComplexProjectiveSpace.point_fst_eq_iff_forall_ne_apply_ne_of_normalizationClass_eq`,
+whose marks do not have pairwise distinct images. Then the number of components and the number of
+marks whose image no other mark shares add up to at most the number of marks. -/
+theorem natCard_add_encard_le_of_not_injective_of_normalizationClass_eq
+    (hstab : ∀ i, (∀ z z' : C i, u ⟨i, z⟩ = u ⟨i, z'⟩) → 2 < (m.specialPoints i).encard)
+    (hnode : ∀ f, u (fstPoint d f) = u (sndPoint d f)) (hm : ¬ Injective (u ∘ m.point)) :
+    (Nat.card ι : ℕ∞) + {l | ∀ l' ≠ l, u (m.point l') ≠ u (m.point l)}.encard ≤
+      ENat.card L := by
+  obtain ⟨i₀, hi₀, huniq⟩ := existsUnique_not_forall_eq_of_normalizationClass_eq e hu hv h
+  -- The curve is not irreducible, so it has a component other than the line.
+  obtain ⟨j, hj⟩ : ∃ j, j ≠ i₀ := by
+    by_contra! hall
+    exact hm ((injective_comp_point_iff_subsingleton_of_normalizationClass_eq e hu hv h hT
+      hstab).2 ⟨fun a b ↦ (hall a).trans (hall b).symm⟩)
+  have hset : {l | ∀ l' ≠ l, u (m.point l') ≠ u (m.point l)} = {l | (m.point l).1 = i₀} :=
+    Set.ext fun l ↦
+      (point_fst_eq_iff_forall_ne_apply_ne_of_normalizationClass_eq e hu hv h hT hstab hnode hi₀
+        l).symm
+  rw [hset]
+  exact m.natCard_add_encard_le_of_ne hT hj fun i hi ↦
+    hstab i (not_not.1 fun hnc ↦ hi (huniq i hnc))
+
+include e hu hv h hT in
+/-- **The boundary stratum of three-pointed stable maps with two marks of equal image.** Let `u` be
+a genus-zero stable map to `CPⁿ⁺¹` in the line class with three marks, as in
+`TauCeti.ComplexProjectiveSpace.point_fst_eq_iff_forall_ne_apply_ne_of_normalizationClass_eq`,
+whose marks do not have pairwise distinct images. If some mark has an image that no other mark
+shares, then the curve has exactly two components. By
+`TauCeti.ComplexProjectiveSpace.point_fst_eq_iff_forall_ne_apply_ne_of_normalizationClass_eq`, that
+mark lies on the line and the two marks of equal image on the other, contracted, component. -/
+theorem natCard_eq_two_of_not_injective_of_forall_ne_apply_ne_of_normalizationClass_eq
+    {m : Marking d (Fin 3)}
+    (hstab : ∀ i, (∀ z z' : C i, u ⟨i, z⟩ = u ⟨i, z'⟩) → 2 < (m.specialPoints i).encard)
+    (hnode : ∀ f, u (fstPoint d f) = u (sndPoint d f)) (hm : ¬ Injective (u ∘ m.point)) {l : Fin 3}
+    (hl : ∀ l' ≠ l, u (m.point l') ≠ u (m.point l)) : Nat.card ι = 2 := by
+  have hle :=
+    natCard_add_encard_le_of_not_injective_of_normalizationClass_eq e hu hv h hT hstab hnode hm
+  have h1 : 1 ≤ {l | ∀ l' ≠ l, u (m.point l') ≠ u (m.point l)}.encard :=
+    Set.one_le_encard_iff_nonempty.2 ⟨l, hl⟩
+  have h3 : (Nat.card ι : ℕ∞) + 1 ≤ 3 :=
+    (add_le_add_right h1 _).trans (hle.trans_eq (by simp))
+  -- The curve is not irreducible, so it has at least two components.
+  have h2 : 1 < Nat.card ι := by
+    rw [Finite.one_lt_card_iff_nontrivial, ← not_subsingleton_iff_nontrivial]
+    exact fun hs ↦ hm ((injective_comp_point_iff_subsingleton_of_normalizationClass_eq e hu hv h
+      hT hstab).2 hs)
+  have : Nat.card ι + 1 ≤ 3 := by exact_mod_cast h3
+  omega
 
 end TauCeti.ComplexProjectiveSpace

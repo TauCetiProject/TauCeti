@@ -35,6 +35,11 @@ theorem face_le_iff {ι S : Type*} [_root_.SetLike S (Finset ι)] {K : S} {σ τ
     σ ≤ τ ↔ (σ : Finset ι) ⊆ τ :=
   Iff.rfl
 
+/-- The strict order on bundled faces is strict inclusion of their underlying finite sets. -/
+theorem face_lt_iff {ι S : Type*} [_root_.SetLike S (Finset ι)] {K : S} {σ τ : Face K} :
+    σ < τ ↔ (σ : Finset ι) ⊂ τ :=
+  Iff.rfl
+
 end TauCeti.SetLike
 
 namespace AbstractSimplicialComplex
@@ -373,5 +378,19 @@ theorem eq_bot_iff_surjective_singleton {ι : Type*} (K : AbstractSimplicialComp
     exact ⟨v, rfl⟩
   · obtain ⟨i, hi⟩ := h ⟨σ, hσ⟩
     exact TauCeti.AbstractSimplicialComplex.mem_bot.mpr ⟨i, (congrArg Subtype.val hi).symm⟩
+
+/-- In a strictly increasing chain of faces, the face of index `i` has at least `i + 1`
+vertices. -/
+theorem add_one_le_card_of_strictMono {ι : Type*} {K : AbstractSimplicialComplex ι} {m : ℕ}
+    {τ : Fin (m + 1) → TauCeti.SetLike.Face K} (hτ : StrictMono τ) (i : Fin (m + 1)) :
+    (i : ℕ) + 1 ≤ (τ i).val.card := by
+  induction i using Fin.induction with
+  | zero => simpa using (K.isRelLowerSet_faces.prop_of_mem (τ 0).property).card_pos
+  | succ i ih =>
+    have h : (τ i.castSucc).val ⊂ (τ i.succ).val :=
+      TauCeti.SetLike.face_lt_iff.mp (hτ Fin.castSucc_lt_succ)
+    have := Finset.card_lt_card h
+    simp only [Fin.val_castSucc, Fin.val_succ] at ih ⊢
+    omega
 
 end AbstractSimplicialComplex

@@ -61,8 +61,14 @@ contribute to the principal symbol at `x`.
 * `TauCeti.sectionClassicalPrincipalSymbol_smul_left`,
   `TauCeti.sectionClassicalPrincipalSymbol_comp_smul`: multiplying an operator by a smooth function
   `g` on either side multiplies its principal symbol at `x` by `g(x)`.
+* `TauCeti.sectionClassicalPrincipalSymbol_smul_comp_smul_inv`,
+  `TauCeti.isSectionClassicalElliptic_smul_comp_smul_inv_iff`: conjugating an operator by a nowhere
+  vanishing smooth function `g`, `s ↦ g P (g⁻¹ s)`, changes neither its principal symbol nor its
+  ellipticity.
 * `TauCeti.sectionClassicalPrincipalSymbol_comp`: the principal symbol of a composition is the
   composition of the principal symbols.
+* `TauCeti.sectionClassicalPrincipalSymbol_pow`: the principal symbol of a power is the power of
+  the principal symbol.
 * `TauCeti.IsSectionClassicalEllipticAt.comp`, `TauCeti.IsSectionClassicalElliptic.comp`: a
   composition of elliptic operators is elliptic.
 * `TauCeti.sum_comp_comp_mem_sectionClassicalPseudodifferentialOperators`,
@@ -126,10 +132,9 @@ private theorem sectionClassicalPrincipalSymbol_eq_smul_of_forall
     sectionClassicalPrincipalSymbol m Q x ξ = c • sectionClassicalPrincipalSymbol m P x ξ := by
   set t := trivializationAt V E x
   set t' := trivializationAt W F x
-  obtain ⟨ρ, hρ, hρx⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-    (inter_mem (t.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt V E x))
-      (t'.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt W F x)))
+  obtain ⟨ρ, hρ, hρx⟩ :=
+    ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+      (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) V E W F x
   have hρ1 : ρ x = 1 := hρx.self_of_nhds
   refine (sectionClassicalPrincipalSymbol_eq_iff hQ t ρ (hρ.trans inter_subset_left) t' ρ
     (hρ.trans inter_subset_right) (by simp [hρ1]) (by simp [hρ1]) ξ _).2 fun v ℓ ↦ ?_
@@ -166,6 +171,37 @@ theorem sectionClassicalPrincipalSymbol_comp_smul
   -- The entries of `P g` are those of `P` composed with the multiplication by `g`.
   rw [sectionEntry_comp_smul, classicalPrincipalSymbol_comp_mulLeft
     ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 t ψ hψ v t' χ hχ ℓ), mul_comm]
+
+/-- **Conjugation by a nowhere vanishing function.** For a unit `g` of the ring of complex smooth
+functions, the conjugate `s ↦ g P (g⁻¹ s)` has the principal symbol of `P`. -/
+theorem sectionClassicalPrincipalSymbol_smul_comp_smul_inv
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m ((g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) •
+        (P ∘ₗ (((g⁻¹ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
+          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • LinearMap.id))) x ξ =
+      sectionClassicalPrincipalSymbol m P x ξ := by
+  have hg : (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) x *
+      ((g⁻¹ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
+        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) x = 1 :=
+    congr($(g.mul_inv) x)
+  rw [sectionClassicalPrincipalSymbol_smul_left
+      (comp_smul_mem_sectionClassicalPseudodifferentialOperators hP _),
+    sectionClassicalPrincipalSymbol_comp_smul hP, smul_smul, hg, one_smul]
+
+/-- **Conjugation by a nowhere vanishing function preserves ellipticity.** For a unit `g` of the
+ring of complex smooth functions, the conjugate `s ↦ g P (g⁻¹ s)` is elliptic exactly when `P`
+is. -/
+theorem isSectionClassicalElliptic_smul_comp_smul_inv_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
+    IsSectionClassicalElliptic m ((g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) •
+        (P ∘ₗ (((g⁻¹ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
+          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • LinearMap.id))) ↔
+      IsSectionClassicalElliptic m P := by
+  simp only [isSectionClassicalElliptic_iff, isSectionClassicalEllipticAt_iff,
+    sectionClassicalPrincipalSymbol_smul_comp_smul_inv hP g]
 
 /-! ### Composition -/
 
@@ -345,6 +381,27 @@ theorem sectionClassicalPrincipalSymbol_comp_comp {U' : Type*} [NormedAddCommGro
     (comp_mem_sectionClassicalPseudodifferentialOperators hP hB) x ξ
   rw [sectionClassicalPrincipalSymbol_comp hP hB, add_zero, zero_add] at h
   exact h
+
+omit [FiniteDimensional ℂ W] in
+/-- **The principal symbol of a power** is the power of the principal symbol:
+`σ_{k m}(P ^ k)(x, ξ) = σ_m(P)(x, ξ) ^ k` for a classical pseudodifferential operator
+`P : Γ(E) → Γ(E)` of order `m` and a nonzero covector `ξ`. The covector must be nonzero for
+`k = 0`, since the principal symbol of the identity vanishes at the zero covector. -/
+theorem sectionClassicalPrincipalSymbol_pow
+    {P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (k : ℕ) (x : M)
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    sectionClassicalPrincipalSymbol (k * m) (P ^ k) x ξ =
+      sectionClassicalPrincipalSymbol m P x ξ ^ k := by
+  induction k with
+  | zero =>
+    rw [pow_zero, pow_zero, Nat.cast_zero, zero_mul, Module.End.one_eq_id,
+      sectionClassicalPrincipalSymbol_id x hξ, Module.End.one_eq_id]
+  | succ k ih =>
+    rw [pow_succ', Module.End.mul_eq_comp, Nat.cast_succ, add_one_mul, add_comm,
+      sectionClassicalPrincipalSymbol_comp hP
+        (pow_mem_sectionClassicalPseudodifferentialOperators hP k), ih, pow_succ',
+      Module.End.mul_eq_comp]
 
 /-! ### Ellipticity -/
 

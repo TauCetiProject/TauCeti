@@ -368,6 +368,19 @@ theorem adjointComodule_endOfPoint_eq_adjointActionHom
     rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
   rw [ht, (Comodule.endOfPoint V g.ofConv).map_smul, ((adjointActionHom A g).val).map_smul, hone]
 
+/-- A point acts on the corestricted adjoint comodule by the adjoint action of its
+precomposition with the bialgebra morphism. -/
+theorem adjointComodule_endOfPoint_corestrict_eq_adjointActionHom
+    {L : Type x} [CommSemiring L] [Bialgebra R L] (φ : H →ₐc[R] L)
+    (A : CommAlgCat.{w} R) (g : L →ₐ[R] A)
+    (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    (letI := adjointComodule (R := R) (H := H)
+     letI := Comodule.Corestrict (M := Module.Dual R (Bialgebra.CotangentSpace R H)) φ.toCoalgHom
+     Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g z) =
+      (adjointActionHom A (toConv (g.comp φ.toAlgHom))).val z := by
+  let := adjointComodule (R := R) (H := H)
+  rw [Comodule.endOfPoint_corestrict φ, adjointComodule_endOfPoint_eq_adjointActionHom]
+
 /-- The point action of the adjoint comodule is convolution conjugation after the canonical
 scalar-extension identification of tangent vectors. -/
 theorem tangentScalarExtensionEquiv_adjointComodule_endOfPoint

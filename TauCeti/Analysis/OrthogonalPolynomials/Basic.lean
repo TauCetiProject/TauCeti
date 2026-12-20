@@ -57,6 +57,9 @@ Laguerre and Hermite polynomials are the monic orthogonal polynomials of particu
   an orthogonality measure.
 * `isOrthogonalityMeasure_iff_pairing_self_pos`: a measure with finite moments is an
   orthogonality measure iff its pairing is positive definite on `ℝ[X]`.
+* `pairing_withDensity_abs_eval`, `IsOrthogonalityMeasure.withDensity_abs_eval`: the pairing of
+  `|r(x)| dμ(x)` for a polynomial `r`, and for an orthogonality measure `μ` and `r ≠ 0` it is
+  again an orthogonality measure.
 * `monic_monic`, `natDegree_monic`: `monic μ n` is monic of degree `n`, for every `μ`.
 * `pairing_monic_eq_zero`: `monic μ n` is orthogonal to every polynomial of degree `< n`.
 * `eq_monic_iff`: `monic μ n` is the only monic polynomial of degree `n` with this property.
@@ -174,6 +177,11 @@ theorem integrable_eval_mul_eval (p q : ℝ[X]) :
   simpa only [eval_mul, id] using
     TauCeti.integrable_eval_of_forall_integrable_pow (g := id) hint (p * q)
 
+/-- With finite moments, every polynomial lies in `Lᵖ(μ)` for every finite exponent `p`. -/
+theorem memLp_eval {p : ENNReal} (hp : p ≠ ⊤) (q : ℝ[X]) : MemLp (fun x => q.eval x) p μ :=
+  TauCeti.memLp_eval_of_forall_integrable_pow (g := id) (fun x _ _ => norm_pow x _)
+    hp hint q
+
 theorem pairing_add_left (p q r : ℝ[X]) :
     pairing μ (p + q) r = pairing μ p r + pairing μ q r := by
   simp only [pairing_def, eval_add, add_mul]
@@ -241,6 +249,15 @@ theorem pairing_self_eq_zero_iff : pairing μ q q = 0 ↔ ∀ x ∈ μ.support, 
       continuous_zero]
   simp [Set.EqOn]
 
+/-- With finite moments, a polynomial `q` with `⟨q, q⟩ = 0` vanishes `μ`-almost everywhere, so
+`∫ f q dμ = 0` for every function `f`. -/
+theorem integral_mul_eval_eq_zero_of_pairing_self_eq_zero
+    (h : pairing μ q q = 0) (f : ℝ → ℝ) :
+    ∫ x, f x * q.eval x ∂μ = 0 := by
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [Measure.support_mem_ae] with x hx
+  simp [(pairing_self_eq_zero_iff hint).1 h x hx]
+
 /-- **Positivity of the pairing.** For finite moments, `⟨q, q⟩ > 0` for every nonzero `q` whose
 degree is less than the number of points of the support of `μ`. -/
 theorem pairing_self_pos_of_natDegree_lt (hq : q ≠ 0)
@@ -280,8 +297,7 @@ theorem integrable_eval (q : ℝ[X]) : Integrable (fun x => q.eval x) μ :=
 /-- Every polynomial lies in `Lᵖ` of an orthogonality measure, for every finite exponent `p`; in
 particular in `L²`. -/
 theorem memLp_eval {p : ENNReal} (hp : p ≠ ⊤) (q : ℝ[X]) : MemLp (fun x => q.eval x) p μ :=
-  TauCeti.memLp_eval_of_forall_integrable_pow (g := id) (fun x _ _ => norm_pow x _)
-    hp hμ.integrable_pow q
+  OrthogonalPolynomials.memLp_eval hμ.integrable_pow hp q
 
 /-- For an orthogonality measure, the product of two polynomials is integrable. -/
 theorem integrable_eval_mul_eval (p q : ℝ[X]) :
@@ -303,6 +319,40 @@ theorem isOrthogonalityMeasure_iff_pairing_self_pos :
   refine ⟨fun hμ => ⟨hμ.integrable_pow, fun q hq => hμ.pairing_self_pos hq⟩,
     fun ⟨hint, hpos⟩ => ⟨hint, fun hfin => ?_⟩⟩
   exact (hpos _ Lagrange.nodal_ne_zero).ne' (pairing_nodal_eq_zero hfin _)
+
+/-- The pairing of the measure `|r(x)| dμ(x)` is `∫ |r(x)| p(x) q(x) dμ(x)`. -/
+theorem pairing_withDensity_abs_eval (μ : Measure ℝ) (r p q : ℝ[X]) :
+    pairing (μ.withDensity fun x ↦ ENNReal.ofReal |r.eval x|) p q =
+      ∫ x, |r.eval x| * (p.eval x * q.eval x) ∂μ := by
+  rw [pairing_def, integral_withDensity_eq_integral_toReal_smul
+    r.continuous.abs.measurable.ennreal_ofReal (by simp)]
+  simp only [ENNReal.toReal_ofReal (abs_nonneg _), smul_eq_mul]
+
+/-- For an orthogonality measure `μ` and a nonzero polynomial `r`, the measure `|r(x)| dμ(x)` is an
+orthogonality measure. -/
+theorem IsOrthogonalityMeasure.withDensity_abs_eval (hμ : IsOrthogonalityMeasure μ) {r : ℝ[X]}
+    (hr : r ≠ 0) :
+    IsOrthogonalityMeasure (μ.withDensity fun x ↦ ENNReal.ofReal |r.eval x|) := by
+  have hint (q : ℝ[X]) : Integrable (fun x ↦ |r.eval x| * q.eval x) μ := by
+    refine (hμ.integrable_eval_mul_eval r q).mono
+      (r.continuous.abs.mul q.continuous).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+    rw [norm_mul, norm_mul, Real.norm_eq_abs |_|, abs_abs, Real.norm_eq_abs (eval x r)]
+  refine isOrthogonalityMeasure_iff_pairing_self_pos.2 ⟨fun n ↦ ?_, fun q hq ↦ ?_⟩
+  · rw [integrable_withDensity_iff_integrable_smul' r.continuous.abs.measurable.ennreal_ofReal
+      (by simp)]
+    simpa [ENNReal.toReal_ofReal] using hint (X ^ n)
+  · have h0 (x : ℝ) : 0 ≤ |r.eval x| * (q.eval x * q.eval x) :=
+      mul_nonneg (abs_nonneg _) (mul_self_nonneg _)
+    rw [pairing_withDensity_abs_eval]
+    refine (integral_nonneg h0).lt_of_ne' fun h ↦ ?_
+    -- otherwise `r q` vanishes almost everywhere
+    have hae := (integral_eq_zero_iff_of_nonneg h0 (by simpa using hint (q * q))).1 h
+    refine (hμ.pairing_self_pos (mul_ne_zero hr hq)).ne' ?_
+    rw [pairing_def]
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [hae] with x hx
+    simp only [Pi.zero_apply, mul_eq_zero, abs_eq_zero, or_self] at hx
+    simpa [mul_eq_zero] using hx
 
 /-! ## The monic orthogonal polynomials -/
 
