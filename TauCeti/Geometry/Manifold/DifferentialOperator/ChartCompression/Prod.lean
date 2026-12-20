@@ -28,7 +28,10 @@ family of product cutoffs whose pullbacks add up to `1` on `M × N`
 (`OpenPartialHomeomorph.sum_cutoffPullback_prodEuclideanCutoff_one_apply`), and the chart reading
 `z ↦ θ z · u (e.prodEuclidean e')⁻¹ z` of a product function `u (x, y) = f x g y` through a
 product cutoff is the tensor product of the readings of `f` and `g`, read through `Φ⁻¹`
-(`OpenPartialHomeomorph.cutoffPushforwardSchwartz_prodEuclideanCutoff_apply`).
+(`OpenPartialHomeomorph.cutoffPushforwardSchwartz_prodEuclideanCutoff_apply`). Conversely, a
+function `z ↦ f z₁ g z₂` on `ℝⁿ⁺ᵐ` pulled back to `M × N` through a product cutoff is the product
+of the pullbacks of `f` through `ψ` and of `g` through `φ`
+(`OpenPartialHomeomorph.complexCutoffPullback_prodEuclideanCutoff_apply`).
 
 These are the chart data, cutoffs and readings in which operators on `M` and on `N`, read in
 charts of the factors, are compared with operators on `M × N`, such as the external products
@@ -120,6 +123,33 @@ theorem cutoffPullback_prodEuclideanCutoff_one_apply (ψ : 𝓓(⟨e.target, e.o
     rcases not_and_or.1 (mem_prod.not.1 hp) with h | h
     · rw [cutoffPullback_apply_of_notMem he _ _ h, zero_mul]
     · rw [cutoffPullback_apply_of_notMem he' _ _ h, mul_zero]
+
+/-- **Pulled back through a product cutoff, a tensor product of functions is the product of the
+pullbacks.** If `u (z) = f z₁ g z₂` on `ℝⁿ⁺ᵐ`, with `(z₁, z₂) = EuclideanSpace.finAddEquivProd z`,
+then the function `(ψ ⊠ φ) u` read on `M × N` through the product chart `e.prodEuclidean e'` is
+`(x, y) ↦ ((ψ f) ∘ e) x · ((φ g) ∘ e') y`, each factor extended by `0` off its chart source. -/
+theorem complexCutoffPullback_prodEuclideanCutoff_apply (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (φ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace m), CoordinateSpace m; 𝓘(ℝ, ℂ), ℂ⟯)
+    (u : C^∞⟮𝓘(ℝ, CoordinateSpace (n + m)), CoordinateSpace (n + m); 𝓘(ℝ, ℂ), ℂ⟯)
+    (hu : ∀ z,
+      u z = f (EuclideanSpace.finAddEquivProd z).1 * g (EuclideanSpace.finAddEquivProd z).2)
+    (p : M × N) :
+    (e.prodEuclidean e').complexCutoffPullback (prodEuclidean_mem_maximalAtlas he he')
+        (e.prodEuclideanCutoff e' ψ φ) u p =
+      e.complexCutoffPullback he ψ f p.1 * e'.complexCutoffPullback he' φ g p.2 := by
+  by_cases hp : p ∈ e.source ×ˢ e'.source
+  · rw [complexCutoffPullback_apply_of_mem _ _ _ (by simpa using hp),
+      complexCutoffPullback_apply_of_mem he _ _ hp.1,
+      complexCutoffPullback_apply_of_mem he' _ _ hp.2]
+    simp only [prodEuclideanCutoff_apply, prodEuclidean_apply, hu,
+      ContinuousLinearEquiv.apply_symm_apply, Complex.real_smul, Complex.ofReal_mul]
+    ring
+  · rw [complexCutoffPullback_apply_of_notMem _ _ _ (by simpa using hp)]
+    rcases not_and_or.1 (mem_prod.not.1 hp) with h | h
+    · rw [complexCutoffPullback_apply_of_notMem he _ _ h, zero_mul]
+    · rw [complexCutoffPullback_apply_of_notMem he' _ _ h, mul_zero]
 
 /-- **Products of partitions of unity.** If the pullbacks of the cutoffs `ψ i` in charts `e i` of
 `M` add up to `1`, and those of the cutoffs `φ j` in charts `e' j` of `N` do too, then the
