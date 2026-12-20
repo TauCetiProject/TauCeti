@@ -71,25 +71,6 @@ theorem poissonKernel_le_of_le_dist {c w y : ℂ} {R d : ℝ}
   gcongr
   exact mem_closedBall_iff_norm.1 hw
 
-/-- **Harnack's lower bound for the Poisson kernel.** For a pole `w` in the open disk of radius
-`|R|` about `c` and a point `y` on its boundary circle, the Poisson kernel is at least
-`(|R| - ‖w - c‖) / (|R| + ‖w - c‖)`, a positive constant depending only on `‖w - c‖`. -/
-theorem div_le_poissonKernel {c w y : ℂ} {R : ℝ} (hw : w ∈ ball c |R|) (hy : y ∈ sphere c |R|) :
-    (|R| - ‖w - c‖) / (|R| + ‖w - c‖) ≤ poissonKernel c w y := by
-  have hw' : ‖w - c‖ < |R| := mem_ball_iff_norm.1 hw
-  have hy' : ‖y - c‖ = |R| := mem_sphere_iff_norm.1 hy
-  have hyw : 0 < ‖y - w‖ := norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ by
-    rw [h] at hy'
-    exact hw'.ne hy')
-  have hyw' : ‖y - w‖ ≤ |R| + ‖w - c‖ := by
-    rw [← hy']
-    simpa [sub_add_sub_cancel] using norm_add_le (y - c) (c - w) |>.trans_eq (by
-      rw [norm_sub_rev c w])
-  rw [poissonKernel_def, sub_sub_sub_cancel_right, hy']
-  have hpos : 0 < |R| + ‖w - c‖ := by linarith [norm_nonneg (w - c)]
-  rw [div_le_div_iff₀ hpos (by positivity)]
-  nlinarith [mul_nonneg (sub_nonneg.2 hw'.le) (sub_nonneg.2 (pow_le_pow_left₀ hyw.le hyw' 2))]
-
 open scoped ComplexConjugate in
 /-- On the unit circle the Poisson kernel of the unit disk is twice the real part of the
 Cauchy–Szegő kernel `(1 - w * conj z)⁻¹`, minus one. -/

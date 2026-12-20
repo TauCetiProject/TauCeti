@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Poisson.Integral
 public import Mathlib.Data.EReal.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
 # Planar Poisson integrals of approximations from above
@@ -27,9 +27,10 @@ integrable (`TauCeti.circleIntegrable_toReal_of_tendsto`), and the Poisson integ
 `P[w k](x) → P[g](x)` at every point `x` off the circle
 (`TauCeti.tendsto_planarPoissonIntegral_of_le_of_tendsto`). Integrability comes from Fatou's lemma
 for the nonnegative functions `K(x₀, ·)(M - w k)`, whose integrals are `2π (M - P[w k](x₀))`,
-together with Harnack's lower bound for the Poisson kernel `K` on the circle
-(`TauCeti.div_le_poissonKernel`); the convergence is then dominated convergence with the bound
-`|K(x, ·)| (|g| + |M|)`.
+together with Harnack's lower bound `(|R| - ‖x₀ - c‖) / (|R| + ‖x₀ - c‖) ≤ K` on the circle
+(`le_re_herglotzRieszKernel`, as `K` is the real part of the Herglotz–Riesz kernel by
+`poissonKernel_eq_re_herglotzRieszKernel`); the convergence is then dominated convergence with the
+bound `|K(x, ·)| (|g| + |M|)`.
 
 In the Riesz representation of a subharmonic function `u` on a disk, Green's representation of the
 mollifications gives `P[w k](x₀) = w k (x₀) + (a Green potential)`, which converges at almost every
@@ -72,17 +73,24 @@ private theorem integral_poissonKernel_mul_sub_eq {f : ℂ → ℝ} (hf : Circle
   simp_rw [show ∀ a b : ℝ, a * (M - b) = -(a * (b - M)) from fun a b ↦ by ring]
   rw [intervalIntegral.integral_neg, h', neg_mul_eq_mul_neg, neg_sub]
 
-/-- If real numbers `a k` converge to `b` in `EReal`, then `(M - a k)⁺` converges to `(M - b)⁺` in
-`[0, ∞]`, also when `b = ⊥`. -/
-private theorem tendsto_ofReal_sub {a : ℕ → ℝ} {b : EReal}
-    (h : Tendsto (fun k ↦ (a k : EReal)) atTop (𝓝 b)) :
-    Tendsto (fun k ↦ ENNReal.ofReal (M - a k)) atTop (𝓝 ((M : EReal) - b).toENNReal) := by
-  have hsub : Tendsto (fun k ↦ (M : EReal) - a k) atTop (𝓝 ((M : EReal) - b)) := by
-    simp only [sub_eq_add_neg]
-    exact (EReal.continuousAt_add (.inl (EReal.coe_ne_top M))
-      (.inl (EReal.coe_ne_bot M))).tendsto.comp (tendsto_const_nhds.prodMk_nhds h.neg)
-  simpa only [Function.comp_def, ← EReal.coe_sub, EReal.real_coe_toENNReal] using
-    EReal.continuous_toENNReal.tendsto _ |>.comp hsub
+/-- By Harnack's lower bound `(|R| - ‖x₀ - c‖) / (|R| + ‖x₀ - c‖) ≤ K(x₀, ·)` on the circle, for
+`x₀` in the open disk, a function `f ≥ 0` along the circle has finite integral once `K(x₀, ·) f`
+does. -/
+private theorem lintegral_ne_top_of_lintegral_poissonKernel_mul_ne_top {f : ℝ → ℝ≥0∞}
+    (hx₀ : x₀ ∈ ball c |R|)
+    (h : ∫⁻ θ in Ι 0 (2 * π), ENNReal.ofReal (poissonKernel c x₀ (circleMap c R θ)) * f θ ≠ ∞) :
+    ∫⁻ θ in Ι 0 (2 * π), f θ ≠ ∞ := by
+  have hκ : 0 < (|R| - ‖x₀ - c‖) / (|R| + ‖x₀ - c‖) := by
+    have := mem_ball_iff_norm.1 hx₀
+    exact div_pos (by linarith) (by linarith [norm_nonneg (x₀ - c)])
+  have hle : ENNReal.ofReal ((|R| - ‖x₀ - c‖) / (|R| + ‖x₀ - c‖)) * ∫⁻ θ in Ι 0 (2 * π), f θ ≤
+      ∫⁻ θ in Ι 0 (2 * π), ENNReal.ofReal (poissonKernel c x₀ (circleMap c R θ)) * f θ := by
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine lintegral_mono fun θ ↦ mul_le_mul_of_nonneg_right (ENNReal.ofReal_le_ofReal ?_) zero_le
+    simpa only [poissonKernel_eq_re_herglotzRieszKernel, Function.comp_apply,
+      herglotzRieszKernel_def] using le_re_herglotzRieszKernel (circleMap_mem_sphere' c R θ) hx₀
+  exact (ENNReal.lt_top_of_mul_ne_top_right (hle.trans_lt h.lt_top).ne
+    (ENNReal.ofReal_pos.2 hκ).ne').ne
 
 /-- The core estimate, for approximations satisfying their bounds at every index: `g` is
 measurable along the circle and `∫ (M - g) < ∞` there, by Fatou's lemma. -/
@@ -117,8 +125,11 @@ private theorem aemeasurable_and_lintegral_toENNReal_sub_ne_top_of_forall
       (.of_forall fun θ ↦ mul_nonneg (hK0 θ) (sub_nonneg.2 (hM k _ (circleMap_mem_sphere' c R θ))))]
   set G : ℝ → ℝ≥0∞ := fun θ ↦ ENNReal.ofReal (K θ) * ((M : EReal) - g (circleMap c R θ)).toENNReal
   have hFG (θ : ℝ) : Tendsto (fun k ↦ ENNReal.ofReal (F k θ)) atTop (𝓝 (G θ)) := by
-    simpa only [F, ENNReal.ofReal_mul (hK0 θ)] using ENNReal.Tendsto.const_mul
-      (tendsto_ofReal_sub (hlim _ (circleMap_mem_sphere' c R θ))) (.inr ENNReal.ofReal_ne_top)
+    have h := ((EReal.continuous_toENNReal.comp (EReal.continuous_coe_sub M)).tendsto _).comp
+      (hlim _ (circleMap_mem_sphere' c R θ))
+    simp only [Function.comp_def, ← EReal.coe_sub, EReal.real_coe_toENNReal] at h
+    simpa only [F, ENNReal.ofReal_mul (hK0 θ)] using
+      ENNReal.Tendsto.const_mul h (.inr ENNReal.ofReal_ne_top)
   -- Fatou's lemma bounds `∫ K (M - g)` by `2π (M - C)`.
   have hfatou : ∫⁻ θ in Ι 0 (2 * π), G θ ≤ ENNReal.ofReal (2 * π * (M - C)) := by
     calc ∫⁻ θ in Ι 0 (2 * π), G θ
@@ -130,18 +141,9 @@ private theorem aemeasurable_and_lintegral_toENNReal_sub_ne_top_of_forall
           simp only [hFl]
           refine liminf_le_of_frequently_le' (hC.mono fun k hk ↦ ?_)
           gcongr
-  -- Harnack's lower bound `κ ≤ K` turns this into a bound for `∫ (M - g)`.
-  have hκ : 0 < (|R| - ‖x₀ - c‖) / (|R| + ‖x₀ - c‖) := by
-    have := mem_ball_iff_norm.1 hx₀
-    exact div_pos (by linarith) (by linarith [norm_nonneg (x₀ - c)])
-  have hle : ENNReal.ofReal ((|R| - ‖x₀ - c‖) / (|R| + ‖x₀ - c‖)) *
-      ∫⁻ θ in Ι 0 (2 * π), ((M : EReal) - g (circleMap c R θ)).toENNReal ≤
-        ∫⁻ θ in Ι 0 (2 * π), G θ := by
-    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    exact lintegral_mono fun θ ↦ mul_le_mul_of_nonneg_right
-      (ENNReal.ofReal_le_ofReal (div_le_poissonKernel hx₀ (circleMap_mem_sphere' c R θ))) zero_le
-  exact (ENNReal.lt_top_of_mul_ne_top_right ((hle.trans hfatou).trans_lt ENNReal.ofReal_lt_top).ne
-    (ENNReal.ofReal_pos.2 hκ).ne').ne
+  -- Harnack's lower bound for `K` turns this into a bound for `∫ (M - g)`.
+  exact lintegral_ne_top_of_lintegral_poissonKernel_mul_ne_top hx₀
+    (hfatou.trans_lt ENNReal.ofReal_lt_top).ne
 
 /-- The core estimate of `TauCeti.aemeasurable_and_lintegral_toENNReal_sub_ne_top_of_forall`, for
 approximations satisfying their bounds from some index on. -/

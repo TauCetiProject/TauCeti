@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.GreenFunction.Disk
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.PDE.GreenFunction.PoleContinuity
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Jensen
+import TauCeti.MeasureTheory.Integral.Bochner.L1
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 
 /-!
@@ -313,6 +314,23 @@ private theorem coeFn_integral_planarGreenKernelDiskL1_subtype (hΩ : closedBall
   rw [hx, setIntegral_map measurableSet_ball
     (measurable_planarGreenKernelDisk c R).of_uncurry_right.aestronglyMeasurable hval]
 
+/-- Once the supports of the kernels `ρ i` are small, the `L¹(D)`-valued integrals
+`∫ Δ(ρ i ⋆ u)(y) 1_D(y) G(y, ·) dy` are the Green potentials `x ↦ ∫_D G(y, x) Δ(ρ i ⋆ u)(y) dy`,
+almost everywhere on `D`. -/
+private theorem eventually_coeFn_integral_laplacian_convolution_smul_planarGreenKernelDiskL1
+    (hu : LocallyIntegrableOn u Ω) (hΩ : closedBall c R ⊆ Ω) (hρd : ∀ᶠ i in l, ContDiff ℝ ∞ (ρ i))
+    (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets) :
+    ∀ᶠ i in l, ⇑(∫ y, Δ (ρ i ⋆[lsmul ℝ ℝ, volume] u) y • planarGreenKernelDiskL1 c R y)
+      =ᵐ[volume.restrict (ball c R)] fun x ↦
+        ∫ y in ball c R, planarGreenKernelDisk c R y x * Δ (ρ i ⋆[lsmul ℝ ℝ, volume] u) y := by
+  -- The Laplacian of the mollification is eventually continuous on the closed disc, so it is
+  -- integrable on the disc.
+  filter_upwards [eventually_continuousOn_laplacian_convolution Ω.isOpen hu
+    (isCompact_closedBall c R) hΩ (hρd.mono fun i hi ↦ hi.of_le (by simp)) hρs] with i hi
+  exact coeFn_integral_smul_planarGreenKernelDiskL1
+    ((hi.integrableOn_compact (μ := volume) (isCompact_closedBall c R)).mono_set
+      ball_subset_closedBall)
+
 /-- **The Green potentials of the mollified Riesz measures converge in `L¹` of a disc.** Let `u` be
 locally integrable on an open `Ω` containing the closed disc `closedBall c R`, with distributional
 Laplacian a measure `ν` on `Ω` that is finite on compact sets. If `ρ i` are smooth nonnegative
@@ -328,21 +346,10 @@ theorem tendsto_setIntegral_abs_setIntegral_planarGreenKernelDisk_mul_laplacian_
     Tendsto (fun i ↦ ∫ x in ball c R, |(∫ y in ball c R, planarGreenKernelDisk c R y x *
         Δ (ρ i ⋆[lsmul ℝ ℝ, volume] u) y) -
         ∫ t in ((↑) : Ω → ℂ) ⁻¹' ball c R, planarGreenKernelDisk c R t x ∂ν|) l (𝓝 0) := by
-  have h := tendsto_iff_dist_tendsto_zero.1
-    (tendsto_integral_laplacian_convolution_smul_planarGreenKernelDiskL1 hu huν hΩ hρd hρ0 hρ1
-      hρs)
-  refine h.congr' ?_
-  -- Once the supports are small, the Laplacian of the mollification is continuous on the closed
-  -- disc, so it is integrable on the disc.
-  filter_upwards [eventually_continuousOn_laplacian_convolution Ω.isOpen hu
-    (isCompact_closedBall c R) hΩ (hρd.mono fun i hi ↦ hi.of_le (by simp)) hρs] with i hi
-  rw [L1.dist_eq_integral_dist]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_integral_smul_planarGreenKernelDiskL1
-      ((hi.integrableOn_compact (μ := volume) (isCompact_closedBall c R)).mono_set
-        ball_subset_closedBall),
-    coeFn_integral_planarGreenKernelDiskL1_subtype (ν := ν) hΩ] with x h₁ h₂
-  rw [h₁, h₂, Real.dist_eq]
+  simpa only [Real.norm_eq_abs] using tendsto_integral_norm_sub_of_tendsto_L1
+    (tendsto_integral_laplacian_convolution_smul_planarGreenKernelDiskL1 hu huν hΩ hρd hρ0 hρ1 hρs)
+    (eventually_coeFn_integral_laplacian_convolution_smul_planarGreenKernelDiskL1 hu hΩ hρd hρs)
+    (coeFn_integral_planarGreenKernelDiskL1_subtype hΩ)
 
 /-- **The Green potentials of the mollified Riesz measures converge almost everywhere along a
 subsequence.** Let `u` be locally integrable on an open `Ω` containing the closed disc
@@ -359,32 +366,13 @@ theorem exists_seq_tendsto_ae_setIntegral_planarGreenKernelDisk_mul_laplacian_co
     ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂volume.restrict (ball c R),
       Tendsto (fun j ↦ ∫ y in ball c R, planarGreenKernelDisk c R y x *
           Δ (ρ (ns j) ⋆[lsmul ℝ ℝ, volume] u) y) atTop
-        (𝓝 (∫ t in ((↑) : Ω → ℂ) ⁻¹' ball c R, planarGreenKernelDisk c R t x ∂ν)) := by
+        (𝓝 (∫ t in ((↑) : Ω → ℂ) ⁻¹' ball c R, planarGreenKernelDisk c R t x ∂ν)) :=
   -- Convergence in `L¹(D)` gives almost everywhere convergence along a subsequence.
-  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp
+  ((tendstoInMeasure_of_tendsto_Lp
     (tendsto_integral_laplacian_convolution_smul_planarGreenKernelDiskL1 hu huν hΩ hρd hρ0 hρ1
-      hρs)).exists_seq_tendsto_ae
-  -- Once the Laplacians are continuous on the closed disc, the `L¹(D)`-valued integrals are the
-  -- Green potentials.
-  obtain ⟨K, hK⟩ := eventually_atTop.1 (eventually_continuousOn_laplacian_convolution Ω.isOpen hu
-    (isCompact_closedBall c R) hΩ (hρd.mono fun k hk ↦ hk.of_le (by simp)) hρs)
-  have hid : ∀ᵐ x ∂volume.restrict (ball c R), ∀ k, K ≤ k →
-      (∫ y, Δ (ρ k ⋆[lsmul ℝ ℝ, volume] u) y • planarGreenKernelDiskL1 c R y) x =
-        ∫ y in ball c R, planarGreenKernelDisk c R y x * Δ (ρ k ⋆[lsmul ℝ ℝ, volume] u) y := by
-    refine ae_all_iff.2 fun k ↦ ?_
-    by_cases hk : K ≤ k
-    · filter_upwards [coeFn_integral_smul_planarGreenKernelDiskL1
-        (((hK k hk).integrableOn_compact (μ := volume) (isCompact_closedBall c R)).mono_set
-          ball_subset_closedBall)] with x hx _
-      exact hx
-    · exact .of_forall fun x h ↦ absurd h hk
-  refine ⟨ns, hns, ?_⟩
-  filter_upwards [hae, hid, coeFn_integral_planarGreenKernelDiskL1_subtype (ν := ν) hΩ]
-    with x hx hxk hxG
-  rw [← hxG]
-  refine hx.congr' ?_
-  filter_upwards [hns.tendsto_atTop.eventually (eventually_ge_atTop K)] with j hj
-  exact hxk _ hj
+      hρs)).congr'
+    (eventually_coeFn_integral_laplacian_convolution_smul_planarGreenKernelDiskL1 hu hΩ hρd hρs)
+    (coeFn_integral_planarGreenKernelDiskL1_subtype hΩ)).exists_seq_tendsto_ae
 
 end Mollification
 
