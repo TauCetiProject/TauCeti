@@ -54,22 +54,6 @@ namespace ProbabilityTheory.IsBrownianReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
 
-/-- Along nondecreasing grids from `a` to `b` whose mesh tends to zero, the Brownian quadratic
-sums `Σ (B_{tᵢ₊₁} - B_{tᵢ})²` converge in probability to the elapsed time `b - a`. -/
-private theorem tendstoInMeasure_sum_range_sq (hB : IsBrownianReal B P)
-    {N : ℕ → ℕ} {grid : ℕ → ℕ → ℝ≥0} {a b : ℝ≥0} {δ : ℕ → ℝ}
-    (hgrid : ∀ k, MonotoneOn (grid k) (Iic (N k)))
-    (ha : ∀ k, grid k 0 = a) (hb : ∀ k, grid k (N k) = b)
-    (hmesh : ∀ k, ∀ i < N k, (grid k (i + 1) : ℝ) - grid k i ≤ δ k)
-    (hδ : Tendsto δ atTop (𝓝 0)) :
-    TendstoInMeasure P (fun k ω ↦ ∑ i ∈ Finset.range (N k),
-      (B (grid k (i + 1)) ω - B (grid k i) ω) ^ 2) atTop (fun _ ↦ (b : ℝ) - a) := by
-  simpa only [TauCeti.Probability.quadraticSum_def, Fin.val_succ, Fin.val_castSucc,
-    Finset.sum_range] using hB.toIsPreBrownianReal.tendstoInMeasure_quadraticSum
-      (grid := fun k (i : Fin (N k + 1)) ↦ grid k i) (a := a) (b := b)
-      (fun k i j hij ↦ hgrid k (by simpa using i.isLt) (by simpa using j.isLt) hij)
-      (by simp [ha]) (by simp [hb]) (fun k i ↦ by simpa using hmesh k i i.isLt) hδ
-
 /-- **Brownian Stratonovich symmetric sums.** For a `C¹` function `h` with primitive `H`, along
 nondecreasing grids from `a` to `b` whose mesh tends to zero, the symmetric-endpoint sums
 `Σ (h(B_{tᵢ}) + h(B_{tᵢ₊₁})) / 2 * (B_{tᵢ₊₁} - B_{tᵢ})` converge in probability to
@@ -93,7 +77,7 @@ theorem tendstoInMeasure_stratonovich_symmetric_sum (hB : IsBrownianReal B P)
     (hB.cont.mono fun _ hω ↦ hω.continuousOn) hh hH
     (fun _ _ _ ↦ (hB.aemeasurable _).aestronglyMeasurable) hmem ha hb
     (fun k _ hi ↦ NNReal.dist_succ_le_of_monotoneOn (hgrid k) (hmesh k) hi) hδ
-    (tendstoInMeasure_sum_range_sq hB hgrid ha hb hmesh hδ)
+    (hB.toIsPreBrownianReal.tendstoInMeasure_sum_range_sub_sq hgrid ha hb hmesh hδ)
 
 /-- Refining a grid by the midpoints of its cells splits the temporal-midpoint sums into the
 symmetric-endpoint sums of the refined grid, half the alternating sum of the first-order residuals
@@ -144,8 +128,9 @@ private theorem tendstoInMeasure_sum_neg_one_pow_mul_residual (hB : IsBrownianRe
       ((hBm _).prodMk (hBm _))) _).aestronglyMeasurable).2 fun φ hφ ↦ ?_
   -- On a further subsequence the quadratic sums converge almost surely, hence are eventually
   -- bounded pathwise, and the residuals are uniformly `o` of the squared increments.
-  obtain ⟨ψ, hψ, hQae⟩ := ((tendstoInMeasure_sum_range_sq hB hs ha hb hmesh hδ).comp
-    hφ.tendsto_atTop).exists_seq_tendsto_ae
+  obtain ⟨ψ, hψ, hQae⟩ :=
+    ((hB.toIsPreBrownianReal.tendstoInMeasure_sum_range_sub_sq hs ha hb hmesh hδ).comp
+      hφ.tendsto_atTop).exists_seq_tendsto_ae
   refine ⟨ψ, hψ, ?_⟩
   filter_upwards [hB.cont, hQae] with ω hc hQω
   have hk : Tendsto (fun j ↦ φ (ψ j)) atTop atTop := hφ.tendsto_atTop.comp hψ.tendsto_atTop

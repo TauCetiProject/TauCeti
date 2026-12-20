@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.Pseudo.Constructions
 public import Mathlib.Basic.NNReal.Basic
-import Mathlib.Algebra.Group.Nat.Even
+import Mathlib.Algebra.Ring.Parity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
