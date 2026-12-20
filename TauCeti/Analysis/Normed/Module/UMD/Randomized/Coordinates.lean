@@ -85,9 +85,9 @@ theorem RandomBound.eLpNorm_sum_smul_le_of_isRelativeCondExp [SigmaFiniteFiltrat
   have h := hC.rademacherELpNorm_le_of_isRelativeCondExp hp hp_top (hmem ha) hb'
   rwa [hnorm ha, hnorm (fun i ↦ (hb i).memLp hp (ha i))] at h
 
-/-- On a probability space, conditioning the scalar coefficients of a sign-invariant
+/-- On a finite measure space, conditioning the scalar coefficients of a sign-invariant
 finite family obeys the same `Lᵖ` bound as randomized Stein's inequality. -/
-theorem RandomBound.eLpNorm_sum_condExp_smul_le [IsProbabilityMeasure μ]
+theorem RandomBound.eLpNorm_sum_condExp_smul_le [IsFiniteMeasure μ]
     (hC : RandomBound E true p C) (hp : 1 ≤ p) (hp_top : p ≠ ∞)
     {a : Fin n → Ω → 𝕜} (ha : ∀ i, MemLp (a i) p μ) :
     eLpNorm (fun ω ↦ ∑ i : Fin n, μ[a i | F i.val] ω • x i) p μ ≤
