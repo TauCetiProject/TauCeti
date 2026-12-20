@@ -524,6 +524,14 @@ theorem blockDiagonalPart_apply [Zero S] [DecidableEq α] (M : Matrix m m S) (b 
     M.blockDiagonalPart b i j = if b i = b j then M i j else 0 :=
   (rfl)
 
+/-- Taking the block diagonal part fixes a matrix whose off-block entries vanish. -/
+theorem blockDiagonalPart_eq_self [Zero S] [DecidableEq α] {M : Matrix m m S} {b : m → α}
+    (h : ∀ i j, b i ≠ b j → M i j = 0) : M.blockDiagonalPart b = M := by
+  ext i j
+  by_cases hij : b i = b j
+  · simp [hij]
+  · simp [hij, h i j hij]
+
 @[simp]
 theorem blockDiagonalPart_map [Zero S] [DecidableEq α] {T : Type*} [Zero T] (M : Matrix m m S)
     (b : m → α) {f : S → T} (hf : f 0 = 0) :

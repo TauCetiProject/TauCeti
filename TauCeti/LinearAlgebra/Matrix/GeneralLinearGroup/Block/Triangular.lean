@@ -312,15 +312,6 @@ theorem blockTriangular_of_mem_leviSubgroup [LinearOrder α] {g : GL n R}
   mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hg)
 
 variable {τ} in
-/-- Taking the block diagonal part fixes a Levi element. -/
-theorem blockDiagonalPart_eq_self_of_mem_leviSubgroup [DecidableEq α] {g : GL n R}
-    (hg : g ∈ leviSubgroup τ R) : g.val.blockDiagonalPart τ = g.val := by
-  ext i j
-  by_cases h : τ i = τ j
-  · simp [Matrix.blockDiagonalPart_apply, h]
-  · simp [Matrix.blockDiagonalPart_apply, h, (mem_leviSubgroup τ).mp hg i j h]
-
-variable {τ} in
 /-- A block-diagonal element of `blockTriangularGroup R b` for the labelling `τ` lies in
 `blockTriangularGroup R b'` for every ranking `b'` whose strict inequalities between indices with
 the same label are strict inequalities of `b`. -/

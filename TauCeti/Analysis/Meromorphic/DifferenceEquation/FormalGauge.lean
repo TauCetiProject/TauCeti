@@ -20,7 +20,7 @@ For an invertible block upper triangular constant matrix `C`, every block upper 
 meromorphic system `A` with diagonal blocks
 `scaleRowsBySlope μ C.val` (in particular every Birkhoff–Guenther normal form) admits a unique
 upper block unipotent formal gauge `F̂` over `𝕜⸨X⸩` from the graded model to `A`
-(`existsUnique_blockUnitriangular_map_rescale_mul_eq`). Any meromorphic block upper unitriangular
+(`formalGauge`). Any meromorphic block upper unitriangular
 gauge between two such systems expands to the ratio `F̂₂ * F̂₁⁻¹`
 (`map_laurentSeries_eq_formalGauge_mul_inv`), and passing to the Birkhoff–Guenther normal form
 multiplies `F̂` on the left by the expansion of `birkhoffGuentherGauge`
@@ -79,21 +79,56 @@ section FormalTrivialization
 
 variable [Fintype ι] [DecidableEq ι]
 
-/-- **Formal upper block unipotent trivialization of triangular systems.** For any
-unit dilation `q : 𝕜ˣ`, any block upper triangular invertible constant matrix `C`, and any
-block triangular system `A` with graded part `(μ, C.val)`, there is a unique block upper
-unitriangular formal matrix `F` over `𝕜⸨X⸩` satisfying
-`F(qX) * scaleRowsBySlope μ C.val = A * F(X)` after entrywise Laurent expansion at zero. -/
-theorem existsUnique_blockUnitriangular_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜}
-    (hC : C.val.BlockTriangular μ) {A : Matrix ι ι K} (hA_tri : A.BlockTriangular μ)
+section Gauge
+
+/-- The formal gauge from the graded model to the Laurent expansion of a meromorphic system. -/
+noncomputable def formalGauge (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C.val.BlockTriangular μ)
+    {A : Matrix ι ι K} (hA_tri : A.BlockTriangular μ)
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) : Matrix ι ι 𝕜⸨X⸩ :=
+  LaurentSeries.formalGauge q hC (hA_tri.map (laurentSeries 0))
+    (map_laurentSeries_apply_of_eq hA_diag)
+
+/-- The formal gauge is block upper unitriangular. -/
+theorem blockUnitriangular_formalGauge
+    (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C.val.BlockTriangular μ)
+    {A : Matrix ι ι K} (hA_tri : A.BlockTriangular μ)
     (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
-    ∃! F : Matrix ι ι 𝕜⸨X⸩,
-      F.BlockUnitriangular μ ∧
-        F.map (LaurentSeries.rescale q) * LaurentSeries.scaleRowsBySlope μ C.val =
-          A.map (laurentSeries 0) * F :=
-  LaurentSeries.existsUnique_blockUnitriangular_map_rescale_mul_eq q hC
-    (LaurentSeries.blockTriangular_scaleRowsBySlope μ hC) (fun _ _ _ ↦ rfl)
-    (hA_tri.map (laurentSeries 0)) (map_laurentSeries_apply_of_eq hA_diag)
+    (formalGauge q hC hA_tri hA_diag).BlockUnitriangular μ :=
+  LaurentSeries.blockUnitriangular_formalGauge q hC (hA_tri.map (laurentSeries 0))
+    (map_laurentSeries_apply_of_eq hA_diag)
+
+/-- The gauge intertwines the graded model and the Laurent expansion of the system. -/
+theorem formalGauge_map_rescale_mul
+    (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C.val.BlockTriangular μ)
+    {A : Matrix ι ι K} (hA_tri : A.BlockTriangular μ)
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
+    (formalGauge q hC hA_tri hA_diag).map (LaurentSeries.rescale q) *
+        LaurentSeries.scaleRowsBySlope μ C.val =
+      A.map (laurentSeries (0 : 𝕜)) * formalGauge q hC hA_tri hA_diag :=
+  LaurentSeries.formalGauge_map_rescale_mul q hC (hA_tri.map (laurentSeries 0))
+    (map_laurentSeries_apply_of_eq hA_diag)
+
+/-- The intertwining equation determines the formal gauge among block unitriangular matrices. -/
+theorem eq_formalGauge
+    (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C.val.BlockTriangular μ)
+    {A : Matrix ι ι K} (hA_tri : A.BlockTriangular μ)
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j)
+    {F : Matrix ι ι 𝕜⸨X⸩} (hF : F.BlockUnitriangular μ)
+    (heq : F.map (LaurentSeries.rescale q) * LaurentSeries.scaleRowsBySlope μ C.val =
+      A.map (laurentSeries (0 : 𝕜)) * F) :
+    F = formalGauge q hC hA_tri hA_diag :=
+  LaurentSeries.eq_formalGauge q hC (hA_tri.map (laurentSeries 0))
+    (map_laurentSeries_apply_of_eq hA_diag) hF heq
+
+/-- The graded model needs no gauge transformation. -/
+@[simp] theorem formalGauge_scaleRowsBySlope
+    (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C.val.BlockTriangular μ) :
+    formalGauge q hC (blockTriangular_scaleRowsBySlope μ hC) (fun _ _ _ ↦ rfl) = 1 := by
+  unfold formalGauge
+  convert LaurentSeries.formalGauge_scaleRowsBySlope q hC using 2
+  exact map_laurentSeries_scaleRowsBySlope μ C.val
+
+end Gauge
 
 /-- Any meromorphic block upper unitriangular gauge `G` between two systems sharing the diagonal
 blocks of `scaleRowsBySlope μ C.val` has Laurent expansion `F̂₂ * F̂₁⁻¹`. -/
@@ -105,10 +140,7 @@ theorem map_laurentSeries_eq_formalGauge_mul_inv (q : 𝕜ˣ) {μ : ι → ℤ} 
     (hA₂_diag : ∀ i j, μ i = μ j → A₂ i j = scaleRowsBySlope μ C.val i j)
     (hG : G.BlockUnitriangular μ) (heq : G.map (rescale q) * A₁ = A₂ * G) :
     G.map (laurentSeries 0) =
-      LaurentSeries.formalGauge q hC (hA₂_tri.map (laurentSeries 0))
-          (map_laurentSeries_apply_of_eq hA₂_diag) *
-        (LaurentSeries.formalGauge q hC (hA₁_tri.map (laurentSeries 0))
-          (map_laurentSeries_apply_of_eq hA₁_diag))⁻¹ := by
+      formalGauge q hC hA₂_tri hA₂_diag * (formalGauge q hC hA₁_tri hA₁_diag)⁻¹ := by
   have hmap_eq : (G.map (laurentSeries 0)).map (LaurentSeries.rescale q) *
         A₁.map (laurentSeries 0) =
       A₂.map (laurentSeries 0) * G.map (laurentSeries 0) := by
@@ -152,15 +184,12 @@ theorem formalGauge_birkhoffGuentherForm [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq :
     {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A : Matrix ι ι K}
     (hA_tri : A.BlockTriangular μ)
     (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
-    LaurentSeries.formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
-        ((isBirkhoffGuenther_birkhoffGuentherForm q hq hC hA_tri hA_diag).blockTriangular.map
-          (laurentSeries 0))
-        (map_laurentSeries_apply_of_eq fun _ _ h ↦
+    formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
+        (isBirkhoffGuenther_birkhoffGuentherForm q hq hC hA_tri hA_diag).blockTriangular
+        (fun _ _ h ↦
           (isBirkhoffGuenther_birkhoffGuentherForm q hq hC hA_tri hA_diag).apply_of_eq h) =
       (birkhoffGuentherGauge q hq hC hA_tri hA_diag).map (laurentSeries 0) *
-        LaurentSeries.formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
-          (hA_tri.map (laurentSeries 0))
-          (map_laurentSeries_apply_of_eq hA_diag) := by
+        formalGauge q (blockTriangular_of_mem_leviSubgroup hC) hA_tri hA_diag := by
   have hC_tri := blockTriangular_of_mem_leviSubgroup hC
   have hBG := isBirkhoffGuenther_birkhoffGuentherForm q hq hC hA_tri hA_diag
   have hmap_eq :
@@ -170,6 +199,7 @@ theorem formalGauge_birkhoffGuentherForm [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq :
           (birkhoffGuentherGauge q hq hC hA_tri hA_diag).map (laurentSeries 0) := by
     rw [← map_laurentSeries_map_rescale, ← Matrix.map_mul,
       birkhoffGuentherGauge_map_rescale_mul q hq hC hA_tri hA_diag, Matrix.map_mul]
+  unfold formalGauge
   exact LaurentSeries.formalGauge_eq_mul_of_gauge q hC_tri
     (hA_tri.map (laurentSeries 0)) (map_laurentSeries_apply_of_eq hA_diag)
     (hBG.blockTriangular.map (laurentSeries 0))
@@ -186,33 +216,34 @@ theorem exists_map_laurentSeries_eq_formalGauge_mul_inv_iff_of_isBirkhoffGuenthe
     (hA₁ : IsBirkhoffGuenther μ C.val A₁) (hA₂ : IsBirkhoffGuenther μ C.val A₂) :
     (∃ G : Matrix ι ι K,
       G.map (laurentSeries 0) =
-        LaurentSeries.formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
-          (hA₂.blockTriangular.map (laurentSeries 0))
-            (map_laurentSeries_apply_of_eq fun _ _ h ↦ hA₂.apply_of_eq h) *
-          (LaurentSeries.formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
-          (hA₁.blockTriangular.map (laurentSeries 0))
-            (map_laurentSeries_apply_of_eq fun _ _ h ↦ hA₁.apply_of_eq h))⁻¹) ↔
+        formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
+          hA₂.blockTriangular
+          (fun _ _ h ↦ hA₂.apply_of_eq h) *
+          (formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
+            hA₁.blockTriangular
+            (fun _ _ h ↦ hA₁.apply_of_eq h))⁻¹) ↔
       A₁ = A₂ := by
   have hC_tri := blockTriangular_of_mem_leviSubgroup hC
   constructor
   · rintro ⟨G, hG⟩
     have hG_uni : G.BlockUnitriangular μ := by
       rw [← Matrix.blockUnitriangular_map_iff (laurentSeries (0 : 𝕜)) laurentSeries_injective, hG]
-      exact (LaurentSeries.blockUnitriangular_formalGauge q hC_tri _ _).mul
-        (LaurentSeries.blockUnitriangular_formalGauge q hC_tri _ _).inv
+      exact (blockUnitriangular_formalGauge q hC_tri _ _).mul
+        (blockUnitriangular_formalGauge q hC_tri _ _).inv
     have hmap : (G.map (rescale q) * A₁).map (laurentSeries 0) =
         (A₂ * G).map (laurentSeries 0) := by
       rw [Matrix.map_mul, map_laurentSeries_map_rescale, Matrix.map_mul, hG]
+      unfold formalGauge
       exact LaurentSeries.formalGauge_mul_inv_map_rescale_mul q hC_tri _ _ _ _
     have hG_eq : G.map (rescale q) * A₁ = A₂ * G :=
       Matrix.map_injective (laurentSeries_injective (a := 0)) hmap
     exact (eq_one_and_eq_of_isBirkhoffGuenther q hq hC hA₁ hA₂ hG_uni hG_eq).2
   · rintro rfl
     refine ⟨1, ?_⟩
-    have hdet : IsUnit (LaurentSeries.formalGauge q hC_tri
-        (hA₁.blockTriangular.map (laurentSeries 0))
-        (map_laurentSeries_apply_of_eq fun _ _ h ↦ hA₁.apply_of_eq h)).det :=
-      (LaurentSeries.blockUnitriangular_formalGauge q hC_tri _ _).isUnit_det
+    have hdet : IsUnit (formalGauge q hC_tri
+          hA₁.blockTriangular
+          (fun _ _ h ↦ hA₁.apply_of_eq h)).det :=
+      (blockUnitriangular_formalGauge q hC_tri _ _).isUnit_det
     rw [Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_nonsing_inv _ hdet]
 
 /-- The formal trivialization of a Birkhoff–Guenther normal form with Levi graded part
@@ -224,18 +255,18 @@ theorem exists_map_laurentSeries_eq_formalGauge_iff_of_isBirkhoffGuenther
     (hA : IsBirkhoffGuenther μ C.val A) :
     (∃ G : Matrix ι ι K,
       G.map (laurentSeries 0) =
-        LaurentSeries.formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
-          (hA.blockTriangular.map (laurentSeries 0))
-          (map_laurentSeries_apply_of_eq fun _ _ h ↦ hA.apply_of_eq h)) ↔
+        formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
+          hA.blockTriangular
+          (fun _ _ h ↦ hA.apply_of_eq h)) ↔
       A = scaleRowsBySlope μ C.val := by
   have hC_tri := blockTriangular_of_mem_leviSubgroup hC
   have hC_upper : ∀ i j, μ i < μ j → C.val i j = 0 :=
     fun i j hij ↦ (mem_leviSubgroup μ).mp hC i j hij.ne
   have hA₀ := isBirkhoffGuenther_scaleRowsBySlope μ hC_tri hC_upper
-  have hF₀ : LaurentSeries.formalGauge q hC_tri (hA₀.blockTriangular.map (laurentSeries 0))
-      (map_laurentSeries_apply_of_eq fun _ _ h ↦ hA₀.apply_of_eq h) = 1 := by
-    convert LaurentSeries.formalGauge_scaleRowsBySlope q hC_tri using 2
-    exact map_laurentSeries_scaleRowsBySlope μ C.val
+  have hF₀ : formalGauge q hC_tri
+          hA₀.blockTriangular
+          (fun _ _ h ↦ hA₀.apply_of_eq h) = 1 := by
+    exact formalGauge_scaleRowsBySlope q hC_tri
   have hiff := exists_map_laurentSeries_eq_formalGauge_mul_inv_iff_of_isBirkhoffGuenther
     q hq hC hA₀ hA
   rwa [hF₀, inv_one, Matrix.mul_one, eq_comm (a := scaleRowsBySlope μ C.val)] at hiff
@@ -249,13 +280,11 @@ theorem exists_map_laurentSeries_eq_formalGauge_birkhoffGuentherMatrix_iff
     (u : BirkhoffGuentherParam μ 𝕜) :
     (∃ G : Matrix ι ι K,
       G.map (laurentSeries 0) =
-        LaurentSeries.formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
-          ((isBirkhoffGuenther_birkhoffGuentherMatrix μ C.val u).blockTriangular.map
-            (laurentSeries 0))
-          (map_laurentSeries_apply_of_eq fun _ _ h ↦
-            (isBirkhoffGuenther_birkhoffGuentherMatrix μ C.val u).apply_of_eq h)) ↔
+        formalGauge q (blockTriangular_of_mem_leviSubgroup hC)
+          (isBirkhoffGuenther_birkhoffGuentherMatrix μ C.val u).blockTriangular
+          (fun _ _ h ↦ (isBirkhoffGuenther_birkhoffGuentherMatrix μ C.val u).apply_of_eq h)) ↔
       u = 0 := by
-  have hdiag := blockDiagonalPart_eq_self_of_mem_leviSubgroup hC
+  have hdiag := Matrix.blockDiagonalPart_eq_self ((mem_leviSubgroup μ).mp hC)
   have hzero : birkhoffGuentherMatrix μ C.val 0 = scaleRowsBySlope μ C.val := by
     rw [birkhoffGuentherMatrix_zero, hdiag]
   have hiff := exists_map_laurentSeries_eq_formalGauge_iff_of_isBirkhoffGuenther q hq hC
