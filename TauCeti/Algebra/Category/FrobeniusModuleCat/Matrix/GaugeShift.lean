@@ -32,7 +32,7 @@ variable {K : Type*} [Field K]
 
 /-- For `q ∈ Kˣ` and `σ(f)(X) = f(qX)`, gauging the system with matrix `M(X) (X I - B)`
 by `I - X⁻¹ B` gives `(X I - q⁻¹ B) M(X)`. -/
-theorem matrix_gauge_rightFactorGaugeGL {m : ℕ} (q : Kˣ) (M : Matrix (Fin m) (Fin m) K[X])
+theorem gauge_rightFactorGaugeGL_matrix_val {m : ℕ} (q : Kˣ) (M : Matrix (Fin m) (Fin m) K[X])
     (B : Matrix (Fin m) (Fin m) K) (A : GL (Fin m) (RatFunc K))
     (hA : (A : Matrix (Fin m) (Fin m) (RatFunc K)) =
       (M * charmatrix B).map (algebraMap K[X] (RatFunc K))) :

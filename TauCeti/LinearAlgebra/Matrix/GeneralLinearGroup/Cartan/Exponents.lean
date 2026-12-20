@@ -215,7 +215,8 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
   set a := g.cartanExponents R with ha_def
   obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map hϖ hπ g
   rw [← ha_def] at hg
-  refine ⟨fun hnn i j ↦ ?_, fun hent i ↦ nonneg_of_diagonal_zpow_of_mem_range hent hϖ hπ hg i⟩
+  refine ⟨fun hnn i j ↦ ?_,
+    fun hent i ↦ nonneg_of_mem_range_of_eq_map_mul_diagonal_zpow_mul_map hent hϖ hπ hg i⟩
   let D : Matrix (Fin n) (Fin n) R := Matrix.diagonal fun k ↦ ϖ ^ (a k).toNat
   have hD : D.map (algebraMap R K) =
       ((GeneralLinearGroup.diagonal fun k ↦ π ^ a k : GL (Fin n) K) :

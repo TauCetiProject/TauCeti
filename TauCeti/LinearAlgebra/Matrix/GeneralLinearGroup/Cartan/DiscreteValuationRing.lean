@@ -230,14 +230,12 @@ theorem exists_conj_diagGL_mem_conjAct (g : GL (Fin n) K) :
         rw [hc.inv_mul_cancel]
     _ = _ := by group
 
-end TauCeti
-
-namespace Matrix.GeneralLinearGroup
-
+open Matrix.GeneralLinearGroup in
 /-- If integral changes of basis carry a diagonal of uniformizer powers to an integral
 matrix, every exponent is nonnegative. -/
-theorem nonneg_of_diagonal_zpow_of_mem_range {R K ι : Type*} [CommRing R] [Field K]
-    [Algebra R K] [IsFractionRing R K] [Fintype ι] [DecidableEq ι] {ϖ : R} {π : Kˣ} {g : GL ι K}
+theorem nonneg_of_mem_range_of_eq_map_mul_diagonal_zpow_mul_map
+    {R K ι : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [Fintype ι] [DecidableEq ι] {ϖ : R} {π : Kˣ} {g : GL ι K}
     (hent : ∀ i j, (g : Matrix ι ι K) i j ∈ Set.range (algebraMap R K))
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {a : ι → ℤ} {x y : GL ι R}
     (hg : g = map (algebraMap R K) x * GeneralLinearGroup.diagonal (fun k ↦ π ^ a k) *
@@ -263,11 +261,11 @@ theorem nonneg_of_diagonal_zpow_of_mem_range {R K ι : Type*} [CommRing R] [Fiel
       (hS.sum_mem fun l _ ↦ hS.mul_mem (RingHom.mem_range_self _ _) (hent l k))
       (RingHom.mem_range_self _ _)
   obtain ⟨r, hr⟩ := hmem
-  rw [hdiag, coe_diagonal_apply, Matrix.diagonal_apply_eq, hma, Units.val_zpow_eq_zpow_val,
-    _root_.zpow_neg, zpow_natCast] at hr
+  have hr' : algebraMap R K r = ((π : K) ^ m)⁻¹ := by
+    simpa [hdiag, coe_diagonal_apply, hma, Units.val_zpow_eq_zpow_val] using hr
   have hmul : algebraMap R K (ϖ ^ m * r) = algebraMap R K 1 := by
-    rw [map_mul, map_one, hr, map_pow, hπ, mul_inv_cancel₀ (pow_ne_zero m π.ne_zero)]
+    rw [map_mul, map_one, hr', map_pow, hπ, mul_inv_cancel₀ (pow_ne_zero m π.ne_zero)]
   exact hϖ.not_isUnit ((isUnit_pow_iff hmpos.ne').mp
     (isUnit_iff_exists_inv.mpr ⟨r, IsFractionRing.injective R K hmul⟩))
 
-end Matrix.GeneralLinearGroup
+end TauCeti

@@ -156,8 +156,7 @@ theorem det_rightFactorGaugeRatFunc [Fintype n] (B : Matrix n n K) :
     (rightFactorGaugeRatFunc B).det =
       (RatFunc.X : RatFunc K)⁻¹ ^ Fintype.card n *
         algebraMap K[X] (RatFunc K) B.charpoly := by
-  rw [rightFactorGaugeRatFunc_eq_inv_X_smul_charmatrix, det_smul, ← RingHom.mapMatrix_apply,
-    ← RingHom.map_det, ← Matrix.charpoly]
+  rw [rightFactorGaugeRatFunc_eq_inv_X_smul_charmatrix, det_smul, det_map_charmatrix_ratFunc]
 
 /-- The rational gauge `I - X⁻¹ B` has nonzero determinant. -/
 theorem det_rightFactorGaugeRatFunc_ne_zero [Fintype n] (B : Matrix n n K) :

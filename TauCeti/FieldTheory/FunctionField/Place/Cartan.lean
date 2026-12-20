@@ -18,11 +18,18 @@ of the determinant forces every exponent to vanish.
 
 public noncomputable section
 
-open TauCeti
+open Matrix
 
-namespace Matrix.GeneralLinearGroup
+namespace TauCeti.Place
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F] {n : ℕ}
+
+/-- A uniformizer in the field lifts to an irreducible element of the place's valuation ring. -/
+theorem exists_irreducible_algebraMap_eq_mk0_of_isUniformizer (P : Place K F) {t : F}
+    (ht : P.valuation.IsUniformizer t) :
+    ∃ ϖ : P.integers, Irreducible ϖ ∧ algebraMap P.integers F ϖ = Units.mk0 t ht.ne_zero := by
+  let ϖ : P.integers := ⟨t, P.mem_integers_iff.mpr ht.val_lt_one.le⟩
+  exact ⟨ϖ, P.irreducible_of_isUniformizer ht, rfl⟩
 
 /-- The sum of the Cartan exponents at a place is the order of the determinant. -/
 theorem sum_cartanExponents_eq_ord_det (P : Place K F) (g : GL (Fin n) F) :
@@ -30,18 +37,14 @@ theorem sum_cartanExponents_eq_ord_det (P : Place K F) (g : GL (Fin n) F) :
   obtain ⟨t, ht⟩ := P.exists_isUniformizer
   have ht1 : P.ord t = 1 := P.isUniformizer_iff_ord_eq_one.mp ht
   have ht0 := ht.ne_zero
-  let ϖ : P.integers := ⟨t, P.mem_integers_iff.mpr ht.val_lt_one.le⟩
-  obtain ⟨u, hu⟩ :=
-    Matrix.GeneralLinearGroup.exists_unit_det_eq_mul_zpow_sum_cartanExponents (R := P.integers)
-      (ϖ := ϖ) (π := Units.mk0 t ht.ne_zero) (P.irreducible_of_isUniformizer ht)
-      (by rw [ValuationSubring.algebraMap_apply, Units.val_mk0]) g
+  obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
+  obtain ⟨u, hu⟩ := g.exists_unit_det_eq_mul_zpow_sum_cartanExponents hϖ hπ
   have hu_ne : ((u : P.integers) : F) ≠ 0 := fun h ↦ u.ne_zero (Subtype.ext h)
   have hu0 : P.ord ((u : P.integers) : F) = 0 :=
     (P.isUnit_iff_ord_eq_zero hu_ne).mp u.isUnit
-  have hu_eq : algebraMap P.integers F u = ((u : P.integers) : F) := by
-    rw [ValuationSubring.algebraMap_apply]
-  rw [hu, hu_eq, Units.val_mk0, P.ord_mul hu_ne (zpow_ne_zero _ ht0), hu0, zero_add, P.ord_zpow,
-    ht1, mul_one]
+  rw [hu]
+  simp [ValuationSubring.algebraMap_apply, P.ord_mul hu_ne (zpow_ne_zero _ ht0),
+    hu0, P.ord_zpow, ht1]
 
 /-- An integral matrix with unit determinant has trivial Cartan exponents at the place. -/
 theorem cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
@@ -56,4 +59,4 @@ theorem cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
   let d : P.integers := ⟨g.val.det, P.mem_integers_iff_ord_nonneg.mpr hord.ge⟩
   exact (P.integers.valuation_eq_one_iff d).mp ((P.isUnit_iff_ord_eq_zero hne).mpr hord)
 
-end Matrix.GeneralLinearGroup
+end TauCeti.Place
