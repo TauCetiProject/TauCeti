@@ -23,14 +23,17 @@ namespace MvPolynomial
 variable {σ R : Type*} [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
   [MeasurableSpace (σ → R)] [OpensMeasurableSpace (σ → R)]
 
+@[simp, measurability]
 theorem measurableSet_posSet [LinearOrder R] [OrderClosedTopology R] (f : MvPolynomial σ R) :
     MeasurableSet (posSet f) :=
   (isOpen_posSet f).measurableSet
 
+@[simp, measurability]
 theorem measurableSet_negSet [LinearOrder R] [OrderClosedTopology R] (f : MvPolynomial σ R) :
     MeasurableSet (negSet f) :=
   (isOpen_negSet f).measurableSet
 
+@[simp, measurability]
 theorem measurableSet_zeroSet [T1Space R] (f : MvPolynomial σ R) : MeasurableSet (zeroSet f) :=
   (isClosed_zeroSet f).measurableSet
 
