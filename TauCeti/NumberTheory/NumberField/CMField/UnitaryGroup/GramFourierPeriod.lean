@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.Matrix.Countable
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalFramePeriod
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.MatrixQuotient
 
@@ -13,8 +14,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.MatrixQuoti
 
 For an integrated expansion indexed by rational frames, extract a matrix character and unfold
 the resulting Gram fibre. Absolute summability in the original quotient supplies integrability
-on the stabilizer quotient. The frequency may be an injective relabelling of the Gram matrix,
-allowing a change of character convention.
+on the stabilizer quotient. The frequency need only distinguish the selected Gram fibre
+from its complement.
 
 For the prior formalization see `New.Space.Splitting.centreCoeff_eq_integral_ratStabilizer`
 in lsernau/grh-lean, `grh/src/Lib/Weil/Periods/DescentVanishing.lean` at `72fead1`.
@@ -42,7 +43,9 @@ theorem gramFourierCoeff_eq_integral_rationalFrameStabilizer
     [ν.IsAddLeftInvariant] [IsProbabilityMeasure ν]
     {μ : Measure (adelicUnitaryGroup E s)} [μ.IsHaarMeasure]
     (X : Matrix ι b E) (hX : IsUnit (Xᴴ * V.gram * X))
-    {L : Matrix b b E → Matrix b b E} (hL : Function.Injective L)
+    {L : Matrix b b E → Matrix b b E}
+    (hL : ∀ Z : Matrix ι b E, L (Zᴴ * V.gram * Z) = L (Xᴴ * V.gram * X) →
+      Zᴴ * V.gram * Z = Xᴴ * V.gram * X)
     (k : Matrix ι b E → adelicUnitaryGroup E s → ℂ)
     (hk : Measurable (k X))
     (heq : ∀ (γ : unitaryGroupOf V.gram) Z, Zᴴ * V.gram * Z = Xᴴ * V.gram * X →
@@ -55,11 +58,10 @@ theorem gramFourierCoeff_eq_integral_rationalFrameStabilizer
         ∂V.rationalPoints.cutoffMeasure μ) ∂ν) =
       ∫ h, k X h ∂(V.rationalFrameStabilizer X).cutoffMeasure μ := by
   classical
-  let : Countable (Matrix ι b E) := inferInstanceAs (Countable (ι → b → E))
   rw [integral_inv_mul_integral_tsum_adeleMatrixQuotientChar_mul
     (fun Z : Matrix ι b E ↦ L (Zᴴ * V.gram * Z)) _ k hi hs]
   rw [show {Z : Matrix ι b E | L (Zᴴ * V.gram * Z) = L (Xᴴ * V.gram * X)} =
-      {Z | Zᴴ * V.gram * Z = Xᴴ * V.gram * X} from Set.ext fun _ ↦ hL.eq_iff]
+      {Z | Zᴴ * V.gram * Z = Xᴴ * V.gram * X} from Set.ext fun Z ↦ ⟨hL Z, congrArg L⟩]
   apply V.tsum_integral_gramFiber_eq_integral_rationalFrameStabilizer X hX k hk heq
   left
   let S := {Z : Matrix ι b E | Zᴴ * V.gram * Z = Xᴴ * V.gram * X}
