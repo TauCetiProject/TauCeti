@@ -157,12 +157,10 @@ theorem tensorCoact_endOfPoint [Comodule R H' V] {π : H' →ₐ[R] H}
   simp only [Comodule.pointsRepresentation_apply, AlgHom.mapValue_apply] at h
   apply (TensorProduct.rightComm R A V H).injective
   rw [Comodule.rightComm_rTensor_endOfPoint, rightComm_tensorCoact, rightComm_tensorCoact, hπ]
-  have hc : coact (R := R) (C := H) (M := A) = (coactAlgHom R H A).toLinearMap :=
-    LinearMap.ext fun a ↦ (coactAlgHom_apply a).symm
   have hn := LinearMap.congr_fun (Comodule.rTensor_comp_endOfPoint (V := V) (coactAlgHom R H A)
     x.ofConv) z
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at hn
-  rw [hc, hn]
+  rw [← toLinearMap_coactAlgHom R H A, hn]
   exact LinearMap.congr_fun h _
 
 /-- An equivariant point preserves the coinvariants of `A ⊗[R] V`, that is, the sections of the
