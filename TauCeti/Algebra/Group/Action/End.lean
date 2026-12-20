@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.End
-public import Mathlib.Algebra.Group.Equiv.Basic
 
 /-!
 # Actions of `MulAut`: conjugation laws, coordinates of `mulAutArrow` and the dual action

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.Abelianization.Defs
-public import Mathlib.GroupTheory.PresentedGroup
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
@@ -18,12 +16,12 @@ public import TauCeti.GroupTheory.PresentedGroup
 
 Let a monoid `Γ` act by automorphisms on a commutative group `M`, and let `D(M)` be the
 diagonalizable group with character group `M`, whose points in a commutative algebra `R` are the
-homomorphisms `M →* Rˣ`. The monoid `Γ` acts on these points by `(γ • χ)(m) = χ(γ⁻¹ • m)`, where
-`γ⁻¹ •` is the inverse of the automorphism `γ •` (`MulAut.dualAction`). This file shows that the
-functor of crossed cocycles of `Γ` with values in `D(M)` is corepresented by the group algebra
-`k[X]` of an explicit commutative group `X`. So its scheme is the underlying scheme of `D(X)`. The
-statement is a natural bijection of sets: this file defines no group structure on the crossed
-cocycles.
+homomorphisms `M →* Rˣ`. (The construction uses only that `M` is a monoid.) The monoid `Γ` acts on
+these points by `(γ • χ)(m) = χ(γ⁻¹ • m)`, where `γ⁻¹ •` is the inverse of the automorphism `γ •`
+(`MulAut.dualAction`). This file shows that the functor of crossed cocycles of `Γ` with values in
+`D(M)` is corepresented by the group algebra `k[X]` of an explicit commutative group `X`. So its
+scheme is the underlying scheme of `D(X)`. The statement is a natural bijection of sets: this file
+defines no group structure on the crossed cocycles.
 
 A crossed cocycle `c` is a family of values `c(γ)(m)` that is multiplicative in `m` and satisfies
 `c(γδ)(m) = c(γ)(m) * c(δ)(γ⁻¹ • m)`. These conditions are linear, so they present a commutative
@@ -60,7 +58,7 @@ public section
 
 namespace TauCeti.CrossedCocycle
 
-variable {Γ M A B : Type*} [Monoid Γ] [CommGroup M] [CommGroup A] [CommGroup B]
+variable {Γ M A B : Type*} [Monoid Γ] [Monoid M] [CommGroup A] [CommGroup B]
 
 variable (β : Γ →* MulAut M)
 
@@ -110,8 +108,8 @@ theorem mk_mul (γ δ : Γ) (m : M) : mk β (γ * δ) m = mk β γ m * mk β δ 
 
 /-- Homomorphisms from the character group are determined by their values on the generators. -/
 @[ext]
-theorem hom_ext {f g : CharacterGroup β →* A} (h : ∀ γ, f.comp (mk β γ) = g.comp (mk β γ)) :
-    f = g := by
+theorem hom_ext {A : Type*} [Group A] {f g : CharacterGroup β →* A}
+    (h : ∀ γ, f.comp (mk β γ) = g.comp (mk β γ)) : f = g := by
   refine Group.Abelianization.hom_ext _ _ (PresentedGroup.ext fun ⟨γ, m⟩ ↦ ?_)
   exact DFunLike.congr_fun (h γ) m
 
@@ -177,8 +175,8 @@ variable {k R S : Type*} [CommSemiring k] [CommSemiring R] [Algebra k R] [CommSe
 
 variable (k R β) in
 /-- **The group algebra of the character group corepresents the crossed cocycles with values in a
-diagonalizable group.** The points of the diagonalizable group with character group `M` are the
-homomorphisms `M →* Rˣ`. The bijection is a bijection of sets. -/
+diagonalizable group.** For a commutative group `M`, the homomorphisms `M →* Rˣ` are the points of
+the diagonalizable group with character group `M`. The bijection is a bijection of sets. -/
 noncomputable def algHomEquiv :
     (MonoidAlgebra k (CharacterGroup β) →ₐ[k] R) ≃ CrossedCocycle (MulAut.dualAction β Rˣ) :=
   DiagonalizableGroup.pointEquiv.trans (homEquiv Rˣ β)
