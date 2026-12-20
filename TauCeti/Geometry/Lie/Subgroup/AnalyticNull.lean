@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Polynomial.Matrix.Flow
 public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Analytic.Lines
+import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Topology.Algebra.MvPolynomial
 
 /-!
@@ -32,18 +33,6 @@ namespace Subgroup
 
 variable {k : ℕ} {G ι : Type*}
 
-private theorem analyticAt_eval {f : ℝ → ι → ℝ} {t : ℝ}
-    (h : ∀ i, AnalyticAt ℝ (fun r ↦ f r i) t) (p : MvPolynomial ι ℝ) :
-    AnalyticAt ℝ (fun r ↦ eval (f r) p) t := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simpa only [eval_C] using (analyticAt_const (𝕜 := ℝ) (x := t) (v := a))
-  | add p q hp hq =>
-    simp only [map_add]
-    exact hp.add hq
-  | mul_X p i hp =>
-    simp only [map_mul, eval_X]
-    exact hp.mul (h i)
-
 variable [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [Fintype ι] [DecidableEq ι] {ρ : G →* Matrix.GeneralLinearGroup ι ℝ}
   (hρ : IsClosedEmbedding ρ) {N : Subgroup G}
@@ -63,7 +52,7 @@ theorem IsTangentFrame.ae_mul_notMem_algebraic {S : Set G}
   have he : eval (F 0) p ≠ 0 := by simpa [F, linearExp_zero hρ.injective] using hn
   have ha (u) (t : ℝ) (_ : t ∈ univ) :
       AnalyticAt ℝ (fun r : ℝ ↦ eval (F (r • u)) p) t := by
-    apply analyticAt_eval
+    refine AnalyticAt.aeval_mvPolynomial (f := fun r : ℝ ↦ F (r • u)) ?_ p
     rintro ⟨i, j⟩
     have hb : AnalyticAt ℝ (fun r : ℝ ↦ r • B u) t := analyticAt_id.smul analyticAt_const
     have hd : AnalyticAt ℝ (fun r : ℝ ↦ exp (r • B u) * (ρ g).val) t :=
