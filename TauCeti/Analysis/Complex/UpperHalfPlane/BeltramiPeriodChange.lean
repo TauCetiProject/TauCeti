@@ -67,8 +67,8 @@ theorem det_pos_of_apply_period (h₁ : A 1 ≠ 0) (hperiod : A τ = A 1 * σ) :
   have ha : A.complexCoeff ≠ 0 := by
     intro hzero
     apply h₁
-    rw [A.eq_wirtingerPartsCLM, hb, hzero, mul_zero, wirtingerPartsCLM_zero]
-    rfl
+    rw [A.eq_wirtingerPartsCLM, hb, hzero, mul_zero, wirtingerPartsCLM_zero,
+      ContinuousLinearMap.toLinearMap_zero, LinearMap.zero_apply]
   rw [A.eq_wirtingerPartsCLM, det_wirtingerPartsCLM_pos_iff, hb, norm_mul, norm_neg]
   exact mul_lt_of_lt_one_left (norm_pos_iff.mpr ha) (norm_discCoordinate_lt_one τ σ)
 
