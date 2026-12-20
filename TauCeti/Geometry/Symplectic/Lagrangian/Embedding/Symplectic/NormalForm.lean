@@ -24,10 +24,10 @@ import TauCeti.Topology.FiberBundle.Countable
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
-# The minimal coupling normal form near a compact symplectic submanifold
+# The minimal coupling normal form near a symplectic submanifold
 
 Let `θ` be a closed nondegenerate two-form on a Hausdorff, second-countable boundaryless manifold
-`M`, and let `i : Q → M` be an embedding of a compact boundaryless manifold with symplectic tangent
+`M`, and let `i : Q → M` be an embedding of a boundaryless manifold with symplectic tangent
 images, so that `σ = i^* θ` is a symplectic form on `Q`. The symplectic normal bundle
 `TQ^θ → Q`, whose fibre at `q` is the `θ`-orthogonal of `di_q(T_q Q)`
 (`TauCeti.SmoothEmbedding.symplecticNormalSpace`), is a smooth vector bundle of rank
@@ -48,7 +48,8 @@ identification
 `T_(0_q)(TQ^θ) ≅ T_q Q × T_q Q^θ → T_(i q) M`,  `ξ ↦ di_q (dπ ξ) + K ξ`,
 
 where `K ξ`, the connector of `∇` at the zero vector, is the fibre component of `ξ` in the
-canonical splitting `TauCeti.Bundle.zeroSectionTangentEquiv`. Such `∇` and `U` exist
+canonical splitting `TauCeti.Bundle.zeroSectionTangentEquiv`. This needs no compactness of `Q`.
+When `Q` is compact, such `∇` and `U` exist
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_minimalCouplingForm`), so every compact
 symplectic submanifold has a neighbourhood symplectomorphic to the explicit model built from the
 symplectic manifold `(Q, σ)`, the symplectic vector bundle `(TQ^θ, Ω)` and a connection on it.
@@ -94,7 +95,7 @@ zero section.
 * `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_minimalCouplingForm_of_isNondegenerate`: for
   every smooth connection on the symplectic normal bundle and every neighbourhood of the zero
   section on which its minimal coupling form is nondegenerate, a neighbourhood of the zero section
-  is symplectomorphic to a neighbourhood of the compact symplectic submanifold, the zero section
+  is symplectomorphic to a neighbourhood of the symplectic submanifold, the zero section
   going to the submanifold with the canonical differential.
 * `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_minimalCouplingForm`: a compact symplectic
   submanifold has a neighbourhood symplectomorphic to a neighbourhood of the zero section of its
@@ -434,10 +435,10 @@ private theorem symplecticNormalExtension_modelNormalMap_apply (q : Q) (ξ) :
 
 end Model
 
-/-- **The minimal coupling normal form near a compact symplectic submanifold.** Let `θ` be a
+/-- **The minimal coupling normal form near a symplectic submanifold.** Let `θ` be a
 closed nondegenerate two-form on a Hausdorff, second-countable boundaryless manifold `M`, and let
-`i : Q → M` be an embedding of a compact nonempty boundaryless manifold with symplectic tangent
-images, of codimension `r`. Let `∇` be a smooth connection on the symplectic normal bundle
+`i : Q → M` be an embedding of a nonempty boundaryless manifold, compact or not, with symplectic
+tangent images, of codimension `r`. Let `∇` be a smooth connection on the symplectic normal bundle
 `TQ^θ`, and `U` an open neighbourhood of its zero section on which the minimal coupling form
 `ω_∇` of `∇`, of the fibre forms `Ω = θ|TQ^θ` and of `σ = i^* θ` is nondegenerate. Then a
 neighbourhood `U₀ ⊆ U` of the zero section is symplectomorphic to a neighbourhood `U₁` of `i(Q)`
@@ -445,7 +446,7 @@ by a diffeomorphism `φ : U₀ → U₁` with `φ^* θ = ω_∇`, sending the ze
 whose differential there is `ξ ↦ di_q (dπ ξ) + K ξ`, for the canonical splitting
 `ξ ↦ (dπ ξ, K ξ)` of `T_(0_q)(TQ^θ)` (`TauCeti.Bundle.zeroSectionTangentEquiv`). -/
 theorem exists_diffeomorph_opens_minimalCouplingForm_of_isNondegenerate [I.Boundaryless]
-    [J.Boundaryless] [CompactSpace Q] [Nonempty Q] [T2Space M] [SecondCountableTopology M]
+    [J.Boundaryless] [Nonempty Q] [T2Space M] [SecondCountableTopology M]
     (hθc : θ.IsClosed) (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.HasSymplecticTangentImages I i)
     (hn : (∞ : ℕ∞ω) ≠ 0) (hr : finrank ℝ V = finrank ℝ E + r) :
     haveI : T2Space Q := i.isEmbedding.t2Space
