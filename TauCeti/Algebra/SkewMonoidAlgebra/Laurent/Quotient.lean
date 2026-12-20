@@ -87,6 +87,14 @@ private def quotientSpanFunEquiv {P : D} {n : ℕ}
       Submodule.Quotient.mk_add,
       (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton'.mpr ⟨q, rfl⟩), zero_add]⟩
 
+private theorem quotientSpanFunEquiv_apply {P : D} {n : ℕ}
+    (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : IsUnit (P.coeff 1))
+    (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) (c : Fin n → K) :
+    quotientSpanFunEquiv hmonic hP0 hP c =
+      Submodule.Quotient.mk (∑ i : Fin n, single (ofAdd (i.val : ℤ)) (c i)) := by
+  unfold quotientSpanFunEquiv
+  exact linearCombination_monomialClasses c
+
 /-- The standard `K`-basis `1, Φ, …, Φ^(n - 1)` of `D ⧸ Ideal.span {P}` for a monic operator `P`
 supported in `[0, n]` with invertible constant term. -/
 def quotientSpanBasis {P : D} {n : ℕ}
@@ -102,9 +110,11 @@ theorem quotientSpanBasis_apply {P : D} {n : ℕ}
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) (i : Fin n) :
     quotientSpanBasis hmonic hP0 hP i = Submodule.Quotient.mk (single (ofAdd (i.val : ℤ)) 1) := by
   rw [quotientSpanBasis, Module.Basis.map_apply, Pi.basisFun_apply]
-  exact (Fintype.linearCombination_apply_single K
-    (fun j : Fin n ↦ (Submodule.Quotient.mk (single (ofAdd (j.val : ℤ)) 1) : D ⧸ Ideal.span {P}))
-    i 1).trans (one_smul _ _)
+  rw [quotientSpanFunEquiv_apply, Finset.sum_eq_single i]
+  · simp
+  · intro j _ hji
+    simp [Pi.single_eq_of_ne hji]
+  · simp
 
 /-- The basis coordinates of a representative in the degree window are its coefficients. -/
 @[simp]
@@ -116,7 +126,7 @@ theorem quotientSpanBasis_repr_mk {P : D} {n : ℕ}
       r.coeff (ofAdd (i.val : ℤ)) := by
   let c : Fin n → K := fun j ↦ r.coeff (ofAdd (j.val : ℤ))
   have hc : quotientSpanFunEquiv hmonic hP0 hP c = Submodule.Quotient.mk r := by
-    refine (linearCombination_monomialClasses (P := P) c).trans ?_
+    rw [quotientSpanFunEquiv_apply]
     exact congrArg (fun x : D ↦ (Submodule.Quotient.mk x : D ⧸ Ideal.span {P}))
       (sum_single_coeff_of_window r hr)
   rw [← hc, quotientSpanBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,

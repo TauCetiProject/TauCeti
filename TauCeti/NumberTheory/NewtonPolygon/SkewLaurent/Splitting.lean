@@ -50,15 +50,12 @@ variable {K : Type*} [DivisionRing K] [MulSemiringAction (Multiplicative ℤ) K]
 local notation "D" => SkewMonoidAlgebra K (Multiplicative ℤ)
 
 omit [MulSemiringAction (Multiplicative ℤ) K] in
-private theorem ne_zero_of_monic {P : D} {n : ℕ} (h : P.coeff (ofAdd (n : ℤ)) = 1) : P ≠ 0 :=
-  fun h0 ↦ by rw [h0, coeff_zero] at h; exact zero_ne_one h
-
-omit [MulSemiringAction (Multiplicative ℤ) K] in
 private theorem card_newtonSlopes_of_monic {v : AddValuation K (WithTop ℝ)} {P : D} {n : ℕ}
     (hm : P.coeff (ofAdd (n : ℤ)) = 1) (h0 : P.coeff (ofAdd 0) ≠ 0)
     (hs : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) :
     (P.newtonSlopes v).card = n := by
-  simpa using card_newtonSlopes_of_window (v := v) (Int.natCast_nonneg n) hs
+  simpa using card_newtonSlopes_of_window (v := v) (fun _ ↦ v.top_iff.mp)
+     (Int.natCast_nonneg n) hs
     h0 (by rw [hm]; exact one_ne_zero)
 
 /-! ### Hom-orthogonality and bilateral direct-sum splitting -/
@@ -84,7 +81,8 @@ private theorem eq_zero_of_newtonSlopes_add_eq_of_disjoint
     by_contra h0
     exact hane (by ext x; rw [← ofAdd_toAdd x]; exact ha x.toAdd (by omega))
   have hcard_a : (a.newtonSlopes v).card ≤ m - 1 := by
-    have := card_newtonSlopes_le_of_window (v := v) (a := 0) (b := (m : ℤ) - 1)
+    have := card_newtonSlopes_le_of_window (v := v) (fun _ ↦ v.top_iff.mp)
+      (a := 0) (b := (m : ℤ) - 1)
       fun i hi ↦ ha i (by omega)
     omega
   have hcard_le := Multiset.card_le_card hle
@@ -120,7 +118,7 @@ theorem subsingleton_linearMap_quotientSpan_of_disjoint_newtonSlopes
       (B := P₁) (C := b) fun hane ↦ by
       have hbne : b ≠ 0 := fun h0 ↦ mul_ne_zero hP₁ hane (by rw [← hb, h0, zero_mul])
       rw [add_comm, ← newtonSlopes_mul hv hP₁ hane, ← hb,
-        newtonSlopes_mul hv hbne (ne_zero_of_monic hmonic₂)]
+        newtonSlopes_mul hv hbne (ne_zero_of_coeff_eq_one hmonic₂)]
     refine LinearMap.ext fun x ↦ ?_
     obtain ⟨d, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     have h1 : φ (d • Submodule.Quotient.mk 1) = 0 := by
@@ -164,9 +162,9 @@ def quotientSpanProdEquiv {v : AddValuation K (WithTop ℝ)}
     have hr0 : r = 0 := eq_zero_of_newtonSlopes_add_eq_of_disjoint hQ'm hQ'0 hQ's hr hdisj
       (B := R) (C := b - s * R') fun hrne ↦ by
       have hcne : b - s * R' ≠ 0 := fun h0 ↦
-        mul_ne_zero hrne (ne_zero_of_monic hRd) (by rw [hrQ', h0, zero_mul])
-      rw [← newtonSlopes_mul hv hrne (ne_zero_of_monic hRd), hrQ',
-        newtonSlopes_mul hv hcne (ne_zero_of_monic hQ'm)]
+        mul_ne_zero hrne (ne_zero_of_coeff_eq_one hRd) (by rw [hrQ', h0, zero_mul])
+      rw [← newtonSlopes_mul hv hrne (ne_zero_of_coeff_eq_one hRd), hrQ',
+        newtonSlopes_mul hv hcne (ne_zero_of_coeff_eq_one hQ'm)]
     exact (Submodule.Quotient.mk_eq_zero _).mpr
       (Ideal.mem_span_singleton'.mpr ⟨s, by rw [← ha, hsr, hr0, add_zero, mul_assoc, hQR]⟩)
   have hsurj : Function.Surjective φ := by
@@ -218,7 +216,7 @@ private theorem threshold_face {v : AddValuation K (WithTop ℝ)} {P : D} {n : �
     Multiset.card_le_card (Multiset.filter_le _ _)
   have hface : P.newtonFace v γ = {(d : ℤ)} := by
     simpa only [zero_add] using newtonFace_eq_singleton_of_notMem_newtonSlopes
-      (fun i hi ↦ hP i (.inl hi)) hP0 hγ
+      (v := v) (fun _ ↦ v.top_iff.mp) (fun i hi ↦ hP i (.inl hi)) hP0 hγ
   exact ⟨hd_le, hface⟩
 
 section Complete
@@ -353,10 +351,12 @@ theorem exists_quotientSpan_prodEquiv_of_notMem_newtonSlopes {P : D} {n : ℕ} {
   have hdisj : Disjoint (R.newtonSlopes v) (Q'.newtonSlopes v) :=
     Multiset.disjoint_left.mpr fun h1 h2 ↦ (hRsl _ h1).not_gt (hQ'sl _ h2)
   have hR_eq : R.newtonSlopes v = (P.newtonSlopes v).filter (· < γ) := by
-    exact filter_newtonSlopes_mul hv hQR (ne_zero_of_monic hQt) (ne_zero_of_monic hRd)
+    exact filter_newtonSlopes_mul hv hQR
+      (ne_zero_of_coeff_eq_one hQt) (ne_zero_of_coeff_eq_one hRd)
       (· < γ) (fun σ hσ ↦ (hQsl σ hσ).not_gt) hRsl
   have hQ'_eq : Q'.newtonSlopes v = (P.newtonSlopes v).filter (γ < ·) := by
-    exact filter_newtonSlopes_mul hv hR'Q' (ne_zero_of_monic hR'd) (ne_zero_of_monic hQ't)
+    exact filter_newtonSlopes_mul hv hR'Q'
+      (ne_zero_of_coeff_eq_one hR'd) (ne_zero_of_coeff_eq_one hQ't)
       (γ < ·) (fun σ hσ ↦ (hR'sl σ hσ).not_gt) hQ'sl
   exact ⟨R, Q', hRd, hR0, hRs, hR_eq, hQ't, hQ'0, hQ's, hQ'_eq,
     ⟨quotientSpanProdEquiv hv hQR hR'Q' hQt hQ0 hQs hRd hR0 hRs hQ't hQ'0 hQ's hdisj⟩⟩
