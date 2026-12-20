@@ -159,17 +159,17 @@ theorem mapRecord_id (c₀ c₁ : ℝ) : hX₀.mapRecord id hX₁ c₀ c₁ = hX
 pair. -/
 theorem sourceBrokenMapRecords_id (p r : M) (c₀ c₁ : ℝ) :
     hX₀.sourceBrokenMapRecords id hX₁ p r c₀ c₁ = hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ := by
+  -- Along `id`, the preimage of `W^s_{X₁}` and the image of the middle point are unchanged.
   ext w
-  rw [mem_sourceBrokenMapRecords_iff]
-  rfl
+  simp only [mem_sourceBrokenMapRecords_iff, sourceBrokenRecords, mem_ofPred_eq, preimage_id, id_eq]
 
 /-- The records of the configurations along the identity broken at the target are those of the
 pair. -/
 theorem targetBrokenMapRecords_id (p r : M) (c₀ c₁ : ℝ) :
     hX₀.targetBrokenMapRecords id hX₁ p r c₀ c₁ = hX₀.targetBrokenRecords hX₁ p r c₀ c₁ := by
+  -- Along `id`, the preimage of `W^s_{X₁}(b)` is unchanged.
   ext w
-  rw [mem_targetBrokenMapRecords_iff]
-  rfl
+  simp only [mem_targetBrokenMapRecords_iff, targetBrokenRecords, mem_ofPred_eq, preimage_id]
 
 /-- No configuration breaks both at the source and at the target. -/
 theorem disjoint_sourceBrokenRecords_targetBrokenRecords (p r : M) (c₀ c₁ : ℝ) :

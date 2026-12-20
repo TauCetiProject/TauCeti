@@ -502,17 +502,17 @@ theorem exists_homeomorph_Ico_image_of_homeomorph_Ico {Y W : Type*} [Topological
 half-open chart among the points of `insert a T`, and `b ∉ P` a point of `Z`. Let `κ : Y → Z` and
 `ρ : Z → Y` be continuous on `T` and on `P`, with `κ` sending `T` into `P`, and inverse to each
 other near `a` and `b`: `ρ ∘ κ` is the identity on `T` near `a`, and the points of `P` near `b` are
-`κ (ρ q)` with `ρ q ∈ T`. If `κ` tends to `b` at `a` and `ρ` tends to `a` at `b`, and the closure of
-`P` adds finitely many points to `P`, then `b` lies in the closure of `P` and has a half-open chart
-there. -/
+`κ (ρ q)` with `ρ q ∈ T`. If `κ` tends to `b` at `a` and `ρ` tends to `a` at `b`, and near `b` the
+closure of `P` adds no point other than `b` to `P`, then `b` lies in the closure of `P` and has a
+half-open chart there. -/
 theorem exists_homeomorph_Ico_closure_of_tendsto {Y Z : Type*} [TopologicalSpace Y]
     [TopologicalSpace Z] [T1Space Y] [T1Space Z] {T : Set Y} {P : Set Z} {a : Y} {b : Z}
     (κ : Y → Z) (ρ : Z → Y) {U : Set Y} (hU : U ∈ 𝓝 a) (haT : a ∉ T) (hbP : b ∉ P)
     (hκ : ContinuousOn κ T) (hκT : MapsTo κ T P) (hκa : Tendsto κ (𝓝[T] a) (𝓝 b))
     (hρ : ContinuousOn ρ P) (hρa : Tendsto ρ (𝓝[P] b) (𝓝 a))
     (hρκ : ∀ v ∈ T ∩ U, ρ (κ v) = v) (hcov : ∀ᶠ q in 𝓝[P] b, ρ q ∈ T ∧ κ (ρ q) = q)
-    (hcl : (closure P \ P).Finite) {N : Set Y} {δ : ℝ} (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N)
-    (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : Y) = a) (hNR : N ⊆ insert a T)
+    (hcl : ∀ᶠ q in 𝓝[closure P] b, q = b ∨ q ∈ P) {N : Set Y} {δ : ℝ} (hδ : 0 < δ)
+    (e : Ico (0 : ℝ) δ ≃ₜ N) (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : Y) = a) (hNR : N ⊆ insert a T)
     (hN : N ∈ 𝓝[insert a T] a) :
     ∃ hb : b ∈ closure P, ∃ N' ∈ 𝓝 (⟨b, hb⟩ : closure P), ∃ (δ' : ℝ) (hδ' : 0 < δ')
       (e' : Ico (0 : ℝ) δ' ≃ₜ N'), (e' ⟨0, left_mem_Ico.2 hδ'⟩ : closure P) = ⟨b, hb⟩ := by
@@ -557,7 +557,7 @@ theorem exists_homeomorph_Ico_closure_of_tendsto {Y Z : Type*} [TopologicalSpace
       refine ⟨⟨a, ⟨mem_insert _ _, mem_of_mem_nhds hU⟩, hκ'a⟩, ?_⟩
       filter_upwards [hcov, hρa hU] with q hq hqU
       exact ⟨ρ q, ⟨Or.inr hq.1, hqU⟩, (hκ'T hq.1).trans hq.2⟩
-    filter_upwards [nhdsWithin_closure_le_nhdsWithin_insert hcl b hev] with q hq
+    filter_upwards [nhdsWithin_le_of_mem hcl hev] with q hq
     exact ⟨hq, rfl⟩
 
 /-- **A half-open chart from a line in a chart.** Let `q` be a chart around `z` and `φ` a linear

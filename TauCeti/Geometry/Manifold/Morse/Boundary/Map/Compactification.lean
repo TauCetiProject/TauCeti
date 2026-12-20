@@ -537,7 +537,8 @@ private theorem exists_homeomorph_Ico_closure_mapRecords_of_chart (hφ : Continu
     (fun q ↦ (PX.upperLevelPoint (f₀ z.1 - f₁ z.2) (q.2.1, φ q.2.1), q.2.1))
     ((isOpen_lt (hgap.comp continuous_snd) continuous_const).mem_nhds hyz) ?_ hbP ?_ ?_ hκ ?_
     ((tendsto_upperLevelPoint_prod_neg_of_forall_seq hf₁ hρ).prodMk_nhds
-      ((hq₂.tendsto _).mono_left nhdsWithin_le_nhds)) ?_ ?_ hcl hδ e he hNR hN
+      ((hq₂.tendsto _).mono_left nhdsWithin_le_nhds)) ?_ ?_
+    (nhdsWithin_closure_le_nhdsWithin_insert hcl _ self_mem_nhdsWithin) hδ e he hNR hN
   · exact fun hv ↦ hyS hv.1
   · exact hrec.comp continuous_snd.continuousOn fun v hv ↦ hv.1
   · exact fun v hv ↦ mem_image_of_mem _ hv.1
@@ -563,32 +564,33 @@ private theorem exists_homeomorph_Ico_closure_mapRecords_of_chart (hφ : Continu
     exact PX.apply_upperLevelPoint_of_mem_unstableSet (hS x hx) hcp
       (by rwa [comp_fst_add_comp_snd_neg_apply])
 
-/-- **Upper level points near a configuration broken at the source.** Let `a₁` be a point on the
-level `c₀` of a trajectory of `X₀` from `p` to `a`, and `y` a point of `W^u_{X₀}(a)`. If points
-`u i` tend to `a₁` and points `x i` of `W^u_{X₀}(p)` on their orbits tend to `y`, then the upper
-level points of the `x i` on `c₀` tend to `a₁`. -/
-private theorem tendsto_upperLevelPoint_of_flow_eq {a a₁ y : M} (hpa : p ≠ a)
-    (ha₁ : a₁ ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a) (ha₁c : f₀ a₁ = c₀)
-    (hy : y ∈ hX₀.flow.unstableSet a) {ι : Type*} {l : Filter ι} {u x : ι → M}
+/-- **Upper level points near a configuration broken at a critical point.** Let `a₁` be a point on
+the level `c` of a trajectory of an adapted pseudo-gradient `X` from `p` to `a`, and `y` a point of
+`W^u_X(a)`. If points `u i` tend to `a₁` and points `x i` of `W^u_X(p)` on their orbits tend to
+`y`, then the upper level points of the `x i` on `c` tend to `a₁`. -/
+private theorem tendsto_upperLevelPoint_of_flow_eq {f : M → ℝ}
+    {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hX : IsAdaptedPseudoGradient f X) {p a a₁ y : M}
+    {c : ℝ} (hpa : p ≠ a) (ha₁ : a₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet a)
+    (ha₁c : f a₁ = c) (hy : y ∈ hX.flow.unstableSet a) {ι : Type*} {l : Filter ι} {u x : ι → M}
     (hu : Tendsto u l (𝓝 a₁)) (hx : Tendsto x l (𝓝 y))
-    (hux : ∀ᶠ i in l, x i ∈ hX₀.flow.unstableSet p ∧ ∃ t, hX₀.flow t (u i) = x i) :
-    Tendsto (fun i ↦ hX₀.upperLevelPoint c₀ (x i)) l (𝓝 a₁) := by
+    (hux : ∀ᶠ i in l, x i ∈ hX.flow.unstableSet p ∧ ∃ t, hX.flow t (u i) = x i) :
+    Tendsto (fun i ↦ hX.upperLevelPoint c (x i)) l (𝓝 a₁) := by
   classical
-  have hIa := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa ha₁
-  have hac : f₀ a < c₀ := ha₁c ▸ hIa.1
-  have hcp : c₀ < f₀ p := ha₁c ▸ hIa.2
-  have hya : f₀ y < c₀ := (Flow.le_of_mem_unstableSet_of_antitone hy
-    hX₀.mdifferentiable.continuous.continuousAt (hX₀.antitone_flow y)).trans_lt hac
+  have hIa := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa ha₁
+  have hac : f a < c := ha₁c ▸ hIa.1
+  have hcp : c < f p := ha₁c ▸ hIa.2
+  have hya : f y < c := (Flow.le_of_mem_unstableSet_of_antitone hy
+    hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow y)).trans_lt hac
   -- The orbits of the `x i` pass through the `u i`, which tend to the point `a₁` on the level.
-  refine hX₀.tendsto_upperLevelPoint_of_tendsto_flow ha₁ hac hcp hcp (Flow.map_zero_apply _ _)
+  refine hX.tendsto_upperLevelPoint_of_tendsto_flow ha₁ hac hcp hcp (Flow.map_zero_apply _ _)
     ha₁c (hux.mono fun i hi ↦ hi.1)
-    (s := fun i ↦ if hi : ∃ t, hX₀.flow t (u i) = x i then -hi.choose else 0)
+    (s := fun i ↦ if hi : ∃ t, hX.flow t (u i) = x i then -hi.choose else 0)
     (hu.congr' (hux.mono fun i hi ↦ ?_))
-    (hx.eventually ((hX₀.mdifferentiable.continuous.tendsto y).eventually (gt_mem_nhds hya)))
+    (hx.eventually ((hX.mdifferentiable.continuous.tendsto y).eventually (gt_mem_nhds hya)))
   dsimp only
   rw [dite_eq_left hi.2]
-  exact (hX₀.flow.map_neg_apply_map _ _).symm.trans
-    (congrArg (hX₀.flow (-hi.2.choose)) hi.2.choose_spec)
+  exact (hX.flow.map_neg_apply_map _ _).symm.trans
+    (congrArg (hX.flow (-hi.2.choose)) hi.2.choose_spec)
 
 include hf₁ in
 /-- **Lower level points near a configuration broken at the target.** Let `a₂` be a point on the
@@ -601,29 +603,18 @@ private theorem tendsto_lowerLevelPoint_of_flow_eq {b a₂ y : M'} (hbr : b ≠ 
     (hu : Tendsto u l (𝓝 a₂)) (hx : Tendsto x l (𝓝 y))
     (hux : ∀ᶠ i in l, x i ∈ hX₁.flow.stableSet r ∧ ∃ t, hX₁.flow t (u i) = x i) :
     Tendsto (fun i ↦ hX₁.lowerLevelPoint c₁ (x i)) l (𝓝 a₂) := by
-  classical
-  have hIb := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr ha₂
-  have hrc : f₁ r < c₁ := ha₂c ▸ hIb.1
-  have hcb : c₁ < f₁ b := ha₂c ▸ hIb.2
-  have hyb : c₁ < f₁ y := hcb.trans_le (Flow.le_of_mem_stableSet_of_antitone hy
-    hX₁.mdifferentiable.continuous.continuousAt (hX₁.antitone_flow y))
-  -- Reversing `X₁`, these are the upper level points for `-X₁` on the level `-c₁`, along orbits
-  -- of `-X₁` from the `x i` through the `u i`.
+  have hrc : f₁ r < c₁ := ha₂c ▸ (hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr ha₂).1
+  -- Reversing `X₁`, these are the upper level points for `-X₁` on the level `-c₁`, along a
+  -- trajectory of `-X₁` from `r` to `b`, and orbits of `-X₁` from the `x i` through the `u i`.
   have ha₂' : a₂ ∈ (hX₁.neg hf₁).flow.unstableSet r ∩ (hX₁.neg hf₁).flow.stableSet b := by
     rw [← hX₁.stableSet_eq_unstableSet_neg hf₁, ← hX₁.unstableSet_eq_stableSet_neg hf₁]
     exact ⟨ha₂.2, ha₂.1⟩
-  have hc : (-f₁) a₂ = -c₁ := by rw [Pi.neg_apply, ha₂c]
-  refine ((hX₁.neg hf₁).tendsto_upperLevelPoint_of_tendsto_flow ha₂' (neg_lt_neg hcb)
-    (neg_lt_neg hrc) (neg_lt_neg hrc) (Flow.map_zero_apply _ _) hc
-    (hux.mono fun i hi ↦ hX₁.stableSet_eq_unstableSet_neg hf₁ r ▸ hi.1)
-    (s := fun i ↦ if hi : ∃ t, hX₁.flow t (u i) = x i then hi.choose else 0)
-    (hu.congr' (hux.mono fun i hi ↦ ?_)) ((hx.eventually ((hX₁.mdifferentiable.continuous.tendsto
-      y).eventually (lt_mem_nhds hyb))).mono fun i hi ↦ neg_lt_neg hi)).congr'
+  refine (tendsto_upperLevelPoint_of_flow_eq (hX₁.neg hf₁) hbr.symm ha₂'
+    (by rw [Pi.neg_apply, ha₂c]) (hX₁.stableSet_eq_unstableSet_neg hf₁ b ▸ hy) hu hx
+    (hux.mono fun i hi ↦ ⟨hX₁.stableSet_eq_unstableSet_neg hf₁ r ▸ hi.1, ?_⟩)).congr'
     (hux.mono fun i hi ↦ (hX₁.lowerLevelPoint_eq_upperLevelPoint_neg hf₁ hi.1 hrc).symm)
-  dsimp only
-  rw [hX₁.neg_flow hf₁, Flow.reverse_apply, dite_eq_left hi.2]
-  exact (hX₁.flow.map_neg_apply_map _ _).symm.trans
-    (congrArg (hX₁.flow (-hi.2.choose)) hi.2.choose_spec)
+  obtain ⟨t, ht⟩ := hi.2
+  exact ⟨-t, by rw [hX₁.neg_flow hf₁, Flow.reverse_apply, neg_neg, ht]⟩
 
 include hf₁ hc₁ in
 /-- **The records tend to a configuration broken at the source.** As the points of the half-open
@@ -637,7 +628,7 @@ private theorem tendsto_mapRecord_of_source (hφ : Continuous φ) {a a₁ y : M}
     Tendsto (fun v : (M × M') × M ↦ hX₀.mapRecord φ hX₁ c₀ c₁ v.2) (𝓝[T] ((a₁, r), y))
       (𝓝 (a₁, y, hX₁.lowerLevelPoint c₁ (φ y))) := by
   have hy₂ := (continuous_snd.tendsto ((a₁, r), y)).mono_left (nhdsWithin_le_nhds (s := T))
-  exact (tendsto_upperLevelPoint_of_flow_eq hpa ha₁ ha₁c hy.1
+  exact (tendsto_upperLevelPoint_of_flow_eq hX₀ hpa ha₁ ha₁c hy.1
     (((continuous_fst.comp continuous_fst).tendsto _).mono_left nhdsWithin_le_nhds) hy₂
     (eventually_nhdsWithin_of_forall fun v hv ↦
       ⟨(hT v hv).1.1, _, (hT v hv).2.choose_spec.1⟩)).prodMk_nhds (hy₂.prodMk_nhds
@@ -674,7 +665,7 @@ private theorem eq_of_tendsto_upperLevelPoint_prod_neg_of_source (hφ : Continuo
   -- On the first factor, the level points of the limit and of the records agree.
   have hW (n : ℕ) := hX₀.exists_flow_upperLevelPoint_prod_neg_eq hX₁ hf₁ (f₀ a₁ - f₁ r)
     (x n, φ (x n))
-  have hlp := tendsto_upperLevelPoint_of_flow_eq hpa' hw₁ hw₁c hy.1
+  have hlp := tendsto_upperLevelPoint_of_flow_eq hX₀ hpa' hw₁ hw₁c hy.1
     ((continuous_fst.tendsto w).comp hw) hx
     (.of_forall fun n ↦ ⟨(hxS n).1, _, (hW n).choose_spec.1⟩)
   exact Prod.ext (tendsto_nhds_unique hlp ((continuous_fst.tendsto _).comp hxb)) hw₂r

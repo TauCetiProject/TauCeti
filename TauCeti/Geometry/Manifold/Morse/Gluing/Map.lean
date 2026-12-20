@@ -73,9 +73,9 @@ exactly when `ind a = ind b`. The flattened part of the graph contains all its p
 point `x` is recorded by `x` and the point of the orbit of `(x, φ x)` on the level of the
 trajectory through which the configuration breaks. This gives the half-open charts at a break at
 the source (`IsMorseSmaleMap.exists_homeomorph_Ico_of_source`) and at the target
-(`IsMorseSmaleMap.exists_homeomorph_Ico_of_target`). For the identity, the latter is the gluing
-at the source for the reversed fields (`IsMorseSmalePair.exists_homeomorph_Ico_of_target`), but a
-general `φ` has no inverse to reverse along. These are the local models at the boundary of the
+(`IsMorseSmaleMap.exists_homeomorph_Ico_of_target`). For the identity, the latter could be
+obtained as the gluing at the source for the reversed fields, but a general `φ` has no inverse to
+reverse along. These are the local models at the boundary of the
 compactified one-dimensional intersections along `φ`, whose collars are the input in dimension
 one of the representing continuation chain systems along `φ`.
 
@@ -427,8 +427,8 @@ product field `(X₀, -X₁)` with `f₀ w.1 - f₁ w.2 = f₀ p - f₁ a₂`, a
 at the target by `((p, a₂), y)`. Then `((p, a₂), y)` has a neighbourhood among these records
 homeomorphic to a half-open interval `[0, δ)`, with `((p, a₂), y)` corresponding to `0`.
 
-Unlike the case of the identity (`IsMorseSmalePair.exists_homeomorph_Ico_of_target`), this is not
-the gluing at the source for reversed fields: `φ` need not be invertible. -/
+Unlike the case of the identity, this is not the gluing at the source for reversed fields: `φ`
+need not be invertible. -/
 theorem exists_homeomorph_Ico_of_target (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale)
     (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
     (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ φ)
