@@ -84,14 +84,15 @@ theorem sum_neg_one_pow_mul_pPolynomial_mul_qPolynomial (u v : W) :
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
   have h := congrArg (fun f : IncidenceAlgebra ℤ[X] W => f u v)
-    (congrArg (signTwist cs.length) cs.pIncidenceAlgebra_mul_pIncidenceInverse)
-  rw [map_mul, map_one, IncidenceAlgebra.mul_apply, cs.bruhatLocallyFiniteOrder_Icc] at h
-  convert h using 1
-  · apply Finset.sum_congr rfl
-    intro x hx
-    have hux := ((Set.Finite.mem_toFinset _).mp hx).1
-    rw [cs.signTwist_pIncidenceAlgebra_apply hux]
-    rw [cs.qPolynomial_def, signTwist_apply]
+    (map_mul_eq_one (signTwist cs.length) cs.pIncidenceAlgebra_mul_pIncidenceInverse)
+  rw [IncidenceAlgebra.mul_apply, cs.bruhatLocallyFiniteOrder_Icc,
+    IncidenceAlgebra.one_apply] at h
+  refine Eq.trans ?_ h
+  apply Finset.sum_congr rfl
+  intro x hx
+  have hux := ((Set.Finite.mem_toFinset _).mp hx).1
+  rw [cs.signTwist_pIncidenceAlgebra_apply hux]
+  rw [cs.qPolynomial_def, signTwist_apply]
 
 /-- The convolution of Q with the signed KL family is also the delta function. -/
 theorem sum_qPolynomial_mul_neg_one_pow_mul_pPolynomial (u v : W) :
@@ -101,14 +102,15 @@ theorem sum_qPolynomial_mul_neg_one_pow_mul_pPolynomial (u v : W) :
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
   have h := congrArg (fun f : IncidenceAlgebra ℤ[X] W => f u v)
-    (congrArg (signTwist cs.length) cs.pIncidenceInverse_mul_pIncidenceAlgebra)
-  rw [map_mul, map_one, IncidenceAlgebra.mul_apply, cs.bruhatLocallyFiniteOrder_Icc] at h
-  convert h using 1
-  · apply Finset.sum_congr rfl
-    intro x hx
-    have hxv := ((Set.Finite.mem_toFinset _).mp hx).2
-    rw [cs.signTwist_pIncidenceAlgebra_apply hxv]
-    rw [cs.qPolynomial_def, signTwist_apply]
+    (map_mul_eq_one (signTwist cs.length) cs.pIncidenceInverse_mul_pIncidenceAlgebra)
+  rw [IncidenceAlgebra.mul_apply, cs.bruhatLocallyFiniteOrder_Icc,
+    IncidenceAlgebra.one_apply] at h
+  refine Eq.trans ?_ h
+  apply Finset.sum_congr rfl
+  intro x hx
+  have hxv := ((Set.Finite.mem_toFinset _).mp hx).2
+  rw [cs.signTwist_pIncidenceAlgebra_apply hxv]
+  rw [cs.qPolynomial_def, signTwist_apply]
 
 /-- The lower endpoint recursion for inverse KL polynomials. -/
 theorem qPolynomial_eq_neg_sum_erase_left {u v : W} (huv : cs.BruhatLE u v)
@@ -163,20 +165,50 @@ theorem eq_qPolynomial_of_right_inverse {Q : W → W → ℤ[X]}
   have hr : signTwist cs.length cs.pIncidenceAlgebra * f = 1 := by
     apply IncidenceAlgebra.ext
     intro u v _
-    rw [IncidenceAlgebra.mul_apply, cs.bruhatLocallyFiniteOrder_Icc]
-    convert hinv u v using 1
+    rw [IncidenceAlgebra.mul_apply, cs.bruhatLocallyFiniteOrder_Icc,
+      IncidenceAlgebra.one_apply]
+    refine Eq.trans ?_ (hinv u v)
     apply Finset.sum_congr rfl
     intro x hx
     have hux := ((Set.Finite.mem_toFinset _).mp hx).1
     simp only [cs.signTwist_pIncidenceAlgebra_apply hux, f, coe_mk]
   have hl : signTwist cs.length cs.pIncidenceInverse *
-      signTwist cs.length cs.pIncidenceAlgebra = 1 := by
-    rw [← map_mul, cs.pIncidenceInverse_mul_pIncidenceAlgebra, map_one]
+      signTwist cs.length cs.pIncidenceAlgebra = 1 :=
+    map_mul_eq_one (signTwist cs.length) cs.pIncidenceInverse_mul_pIncidenceAlgebra
   have heq := left_inv_eq_right_inv hl hr
   funext u v
   rw [cs.qPolynomial_def]
   simpa only [signTwist_apply, f, coe_mk] using
     (congrArg (fun g : IncidenceAlgebra ℤ[X] W => g u v) heq).symm
+
+/-- A Bruhat-supported left convolution inverse of the signed KL family is Q. -/
+theorem eq_qPolynomial_of_left_inverse {Q : W → W → ℤ[X]}
+    (hzero : ∀ u v, ¬cs.BruhatLE u v → Q u v = 0)
+    (hinv : ∀ u v, ∑ x ∈ (cs.interval_finite u v).toFinset,
+      Q u x * ((-1 : ℤ[X]) ^ (cs.length v - cs.length x) * cs.pPolynomial x v) =
+        if u = v then 1 else 0) : Q = cs.qPolynomial := by
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  let f : IncidenceAlgebra ℤ[X] W :=
+    ⟨Q, fun u v h => hzero u v (by rwa [← cs.bruhatPartialOrder_le])⟩
+  have hl : f * signTwist cs.length cs.pIncidenceAlgebra = 1 := by
+    apply IncidenceAlgebra.ext
+    intro u v _
+    rw [IncidenceAlgebra.mul_apply, cs.bruhatLocallyFiniteOrder_Icc,
+      IncidenceAlgebra.one_apply]
+    refine Eq.trans ?_ (hinv u v)
+    apply Finset.sum_congr rfl
+    intro x hx
+    have hxv := ((Set.Finite.mem_toFinset _).mp hx).2
+    simp only [cs.signTwist_pIncidenceAlgebra_apply hxv, f, coe_mk]
+  have hr : signTwist cs.length cs.pIncidenceAlgebra *
+      signTwist cs.length cs.pIncidenceInverse = 1 :=
+    map_mul_eq_one (signTwist cs.length) cs.pIncidenceAlgebra_mul_pIncidenceInverse
+  have heq := left_inv_eq_right_inv hl hr
+  funext u v
+  rw [cs.qPolynomial_def]
+  simpa only [signTwist_apply, f, coe_mk] using
+    (congrArg (fun g : IncidenceAlgebra ℤ[X] W => g u v) heq)
 
 end CoxeterSystem
 

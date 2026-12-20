@@ -21,7 +21,7 @@ public section
 
 namespace IncidenceAlgebra
 
-variable {R α : Type*} [Ring R] [PartialOrder α] [LocallyFiniteOrder α]
+variable {R α : Type*} [Ring R] [Preorder α] [LocallyFiniteOrder α]
 
 /-- The involutive automorphism multiplying each entry by the signs of its endpoints.
 No monotonicity of the labelling function is required. -/
@@ -62,8 +62,7 @@ theorem signTwist_apply (ρ : α → ℕ) (f : IncidenceAlgebra R α) (a b : α)
 @[simp]
 theorem signTwist_signTwist (ρ : α → ℕ) (f : IncidenceAlgebra R α) :
     signTwist ρ (signTwist ρ f) = f := by
-  ext a b
-  simp only [signTwist_apply, TauCeti.neg_one_pow_mul_neg_one_pow_mul]
+  exact (signTwist ρ).symm_apply_apply f
 
 /-- Sign twisting is its own inverse automorphism. -/
 @[simp]
