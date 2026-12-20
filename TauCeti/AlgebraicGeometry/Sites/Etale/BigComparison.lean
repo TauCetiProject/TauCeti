@@ -236,6 +236,10 @@ theorem piXPullbackObjIso_hom (F : Sheaf (smallEtaleTopology X) A) :
       ((piXPullback X A).obj F).obj.map
           (Over.homMk (𝟙 T) : Over.mk (𝟙 T ≫ f) ⟶ Over.mk f).op ≫
         ((piXPullbackRestrictIso A f).hom.app F).hom.app (op (Etale.mk (𝟙 T))) := by
+  -- Definitional: `(Over.isoMk (Iso.refl T) _).op.hom` is `(Over.homMk (𝟙 T)).op`, the `hom` of
+  -- `(sheafToPresheaf _ _).mapIso _` evaluated at `𝟙 T` is the component of the `hom`, and
+  -- `(Over.map f).obj ((Etale.forget T).obj (Etale.mk (𝟙 T)))` is `Over.mk (𝟙 T ≫ f)` by structure
+  -- eta. Mathlib has no lemma equating these `Over` objects, so `simp` cannot cross the last step.
   rw [piXPullbackObjIso]; rfl
 
 /-- The inverse of `piXPullbackObjIso` is the inverse of the component of
@@ -246,6 +250,7 @@ theorem piXPullbackObjIso_inv (F : Sheaf (smallEtaleTopology X) A) :
       ((piXPullbackRestrictIso A f).inv.app F).hom.app (op (Etale.mk (𝟙 T))) ≫
         ((piXPullback X A).obj F).obj.map
           (Over.homMk (𝟙 T) : Over.mk f ⟶ Over.mk (𝟙 T ≫ f)).op := by
+  -- Definitional, by the same unfoldings as in `piXPullbackObjIso_hom`.
   rw [piXPullbackObjIso]; rfl
 
 /-- `piXPullbackObjIso` is natural in the étale sheaf `F`. -/
