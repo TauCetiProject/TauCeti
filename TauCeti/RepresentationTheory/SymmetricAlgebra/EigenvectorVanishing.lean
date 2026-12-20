@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.OrbitSeparation
 import TauCeti.LinearAlgebra.End.Basic
 
@@ -19,16 +18,16 @@ vanishes at every eigenvector `v` of `g` with eigenvalue `a` such that `a ^ d - 
 divisor. The reason is that the value of `p` at `g v = a v` equals its value at `v`, and it is also
 `a ^ d` times its value at `v`.
 
-If `K` is a domain and only a power `g ^ n` with `n > 0` fixes `p`, the same holds when `a` has
-infinite order and `d` is positive, since `v` is an eigenvector of `g ^ n` with eigenvalue `a ^ n`.
+If only a power `g ^ n` fixes `p`, the same holds when `a ^ (n * d) - 1` is not a zero divisor,
+since `v` is an eigenvector of `g ^ n` with eigenvalue `a ^ n`.
 
 ## Main results
 
 * `Representation.lift_eval_eq_zero_of_apply_eq_smul`: a homogeneous polynomial function of degree
   `d` fixed by `g` vanishes at an eigenvector of `g` with eigenvalue `a` when `a ^ d - 1` is not a
   zero divisor.
-* `Representation.lift_eval_eq_zero_of_pow_fixed`: over a domain, the same when only a positive
-  power of `g` fixes the polynomial function, for an eigenvalue of infinite order and `d > 0`.
+* `Representation.lift_eval_eq_zero_of_pow_fixed`: the same when only `g ^ n` fixes the polynomial
+  function and `a ^ (n * d) - 1` is not a zero divisor.
 
 ## References
 
@@ -61,18 +60,15 @@ theorem lift_eval_eq_zero_of_apply_eq_smul {p : SymmetricAlgebra K (Module.Dual 
     linear_combination h
   exact (mul_left_mem_nonZeroDivisors_eq_zero_iff ha).1 h'
 
-/-- **Homogeneous invariants vanish at an eigenvector of a root of a fixing element.** Let `K` be a
-domain and `p` a homogeneous polynomial function of positive degree `d` on `V` that is fixed by
-`g ^ n` with `n > 0`. If `g` sends `v` to `a • v` with `a` of infinite order, then `p` vanishes at
-`v`. -/
-theorem lift_eval_eq_zero_of_pow_fixed [IsDomain K] {p : SymmetricAlgebra K (Module.Dual K V)}
-    {g : G} {n : ℕ} (hn : 0 < n) (hg : ρ.dual.symmetricAlgebra (g ^ n) p = p) {v : V} {a : K}
-    (hv : ρ g v = a • v) {d : ℕ} (hd : 0 < d)
-    (hp : p ∈ homogeneousSubmodule K (Module.Dual K V) d) (ha : ¬ IsOfFinOrder a) :
-    SymmetricAlgebra.lift (Module.Dual.eval K V v) p = 0 := by
-  refine ρ.lift_eval_eq_zero_of_apply_eq_smul hg
-    (by rw [map_pow]; exact Module.End.pow_apply_of_eq_smul hv n) hp
-    (mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.2 fun h ↦ ha ?_))
-  exact isOfFinOrder_iff_pow_eq_one.2 ⟨n * d, Nat.mul_pos hn hd, by rw [pow_mul, h]⟩
+/-- **Homogeneous invariants vanish at an eigenvector of a root of a fixing element.** Let `p` be a
+homogeneous polynomial function of degree `d` on `V` that is fixed by `g ^ n`. If `g` sends `v` to
+`a • v` with `a ^ (n * d) - 1` not a zero divisor, then `p` vanishes at `v`. -/
+theorem lift_eval_eq_zero_of_pow_fixed {p : SymmetricAlgebra K (Module.Dual K V)} {g : G} {n : ℕ}
+    (hg : ρ.dual.symmetricAlgebra (g ^ n) p = p) {v : V} {a : K} (hv : ρ g v = a • v) {d : ℕ}
+    (hp : p ∈ homogeneousSubmodule K (Module.Dual K V) d)
+    (ha : a ^ (n * d) - 1 ∈ nonZeroDivisors K) :
+    SymmetricAlgebra.lift (Module.Dual.eval K V v) p = 0 :=
+  ρ.lift_eval_eq_zero_of_apply_eq_smul hg
+    (by rw [map_pow]; exact Module.End.pow_apply_of_eq_smul hv n) hp (by rwa [← pow_mul])
 
 end Representation
