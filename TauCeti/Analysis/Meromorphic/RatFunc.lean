@@ -18,9 +18,10 @@ that coordinate is the usual formal expansion of the rational function at zero.
 At the origin this factors the equivariant embedding of rational functions into Laurent
 series through the field of meromorphic germs.
 
-Restricting along `TauCeti.laurentToRatFunc` yields an equivariant embedding
+Restricting along `TauCeti.laurentToRatFunc` yields an embedding
 `ofLaurentPolynomial` of Laurent polynomials `𝕜[T;T⁻¹]` into `meromorphicGerms 𝕜 a`, whose
 image consists precisely of the germs with finite Laurent support.
+At the origin it intertwines `LaurentPolynomial.rescaleEquiv` and rescaling of germs.
 -/
 
 public noncomputable section

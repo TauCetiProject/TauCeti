@@ -75,6 +75,8 @@ theorem orbitOp_apply (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+*
   by
     unfold orbitOp
     dsimp only
+    -- The evaluation lemma uses the underlying module, while the statement uses the
+    -- restricted carrier. Its additive equivalence is the identity on elements.
     erw [ModuleCat.restrictScalarsLinearMap_apply, LinearMap.smul_apply,
       LinearMap.semilinearIterate_apply]
     rfl
@@ -162,14 +164,14 @@ private def orbitAddSubmonoid
     AddSubmonoid M.carrier :=
   let T := orbitOp M r a
   let e := RestrictScalars.addEquiv 𝕜 K M.carrier
-  Module.End.orbitAddSubmonoidOfEquiv T e
+  T.finiteOrbitSubmodule.toAddSubmonoid.comap e.symm.toAddMonoidHom
 
 private theorem mem_orbitAddSubmonoid_iff
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) (v : M.carrier) :
     v ∈ orbitAddSubmonoid M r a ↔
       Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦
         (orbitOp M r a)^[n] ((RestrictScalars.addEquiv 𝕜 K M.carrier).symm v))) :=
-  Module.End.mem_orbitAddSubmonoidOfEquiv_iff (orbitOp M r a) (RestrictScalars.addEquiv 𝕜 K _) v
+  Module.End.mem_finiteOrbitSubmodule (orbitOp M r a) _
 
 -- Both scalar actions are induced by evaluation of the same Laurent polynomial.
 private theorem restrict_laurent_smul
@@ -200,7 +202,7 @@ def finiteOrbitSubmodule (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K �
       let g := RestrictScalars.lsmul 𝕜 K M.carrier (algebraMap 𝕜 K c * coordinate (0 : 𝕜) ^ m)
       apply (mem_orbitAddSubmonoid_iff M r a _).mpr
       rw [restrict_laurent_smul, map_mul, AlgHom.apply_laurentPolynomial_C, ofLaurentPolynomial_T]
-      exact Module.End.finite_span_range_iterate_of_map_apply_eq_smul
+      exact LinearMap.finite_span_range_iterate_of_map_apply_eq_smul
         (T := orbitOp M r a) g (orbitOp_lsmul_C_mul_zpow M r a m c)
         ((mem_orbitAddSubmonoid_iff M r a v).mp hv)
 
@@ -244,11 +246,12 @@ theorem mem_finiteOrbitSubmodule_of_intertwining
       g x = e.symm (f (RestrictScalars.addEquiv 𝕜 K M.carrier x)) :=
     ModuleCat.restrictScalarsLinearMap_apply _ _ f hf x
   rw [mem_finiteOrbitSubmodule_iff N]
-  have h := Module.End.finite_span_range_iterate_of_map_apply_eq_smul
+  have h := LinearMap.finite_span_range_iterate_of_map_apply_eq_smul
       (T := orbitOp M r a) (U := orbitOp N r a)
       (v := (RestrictScalars.addEquiv 𝕜 K M.carrier).symm v) g (c := b)
     (fun w ↦ e.injective <| by
       rw [RestrictScalars.addEquiv_map_smul]
+      -- The argument of hg is presented through RestrictScalars.addEquiv in this goal.
       erw [hg, hg, AddEquiv.apply_symm_apply]
       exact hinter w) ((mem_finiteOrbitSubmodule_iff M r a v).mp hv)
   rw [hg, AddEquiv.apply_symm_apply] at h
@@ -325,15 +328,21 @@ theorem finiteOrbitModule_frobenius_val
   erw [FrobeniusModuleCat.frobeniusEquiv_ofFrobenius]
   exact FrobeniusModuleCat.coe_restrictFrobeniusEquiv_symm_apply _ _ _ _ _ _
 
-private theorem restrictMap_val (r : ℕ) (a : ℤ)
+/-- The induced morphism on finite orbit modules after restricting scalars. -/
+def finiteOrbitMap (r : ℕ) (a : ℤ)
+    {M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)} (φ : M ⟶ N) :
+    (finiteOrbitModule M r a).carrier ⟶ (finiteOrbitModule N r a).carrier :=
+    (ModuleCat.ofHom (X := (finiteOrbitModule M r a).carrier)
+      (Y := (finiteOrbitModule N r a).carrier)
+      (LinearMap.restrict
+        ((ModuleCat.restrictScalars (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom).map φ.hom.f).hom
+        (p := finiteOrbitSubmodule M r a) (q := finiteOrbitSubmodule N r a)
+        (fun _ hv ↦ map_mem_finiteOrbitSubmodule φ r a hv)))
+
+@[simp] theorem finiteOrbitMap_val (r : ℕ) (a : ℤ)
     {M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)} (φ : M ⟶ N)
-    (v : (finiteOrbitModule M r a).carrier) :
-    ((ModuleCat.ofHom (X := (finiteOrbitModule M r a).carrier)
-        (Y := (finiteOrbitModule N r a).carrier)
-        (LinearMap.restrict
-          ((ModuleCat.restrictScalars (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom).map φ.hom.f).hom
-          (p := finiteOrbitSubmodule M r a) (q := finiteOrbitSubmodule N r a)
-          (fun _ hv ↦ map_mem_finiteOrbitSubmodule φ r a hv))) v).val = φ.hom.f v.val := by
+    (v : (finiteOrbitModule M r a).carrier) : (finiteOrbitMap r a φ v).val = φ.hom.f v.val := by
+  unfold finiteOrbitMap
   -- The module objects here reduce to the two finite-orbit subtypes.
   erw [ModuleCat.ofHom_apply, LinearMap.coe_restrict_apply]
   exact ModuleCat.restrictScalars.map_apply (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
@@ -346,27 +355,18 @@ private theorem restrictMap_val (r : ℕ) (a : ℤ)
 def finiteOrbitFunctor (q : 𝕜ˣ) (r : ℕ) (a : ℤ) :
     FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K) ⥤
       FrobeniusModuleCat ((LaurentPolynomial.rescaleEquiv q).toRingEquiv : 𝕜[T;T⁻¹] →+* _) :=
-  let map {M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)} (φ : M ⟶ N) :
-      (finiteOrbitModule M r a).carrier ⟶ (finiteOrbitModule N r a).carrier :=
-      (ModuleCat.ofHom (X := (finiteOrbitModule M r a).carrier)
-        (Y := (finiteOrbitModule N r a).carrier)
-        (LinearMap.restrict
-          ((ModuleCat.restrictScalars (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom).map φ.hom.f).hom
-          (p := finiteOrbitSubmodule M r a) (q := finiteOrbitSubmodule N r a)
-          (fun _ hv ↦ map_mem_finiteOrbitSubmodule φ r a hv)))
-  have hmap {M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)} (φ : M ⟶ N)
-      (v : (finiteOrbitModule M r a).carrier) : (map φ v).val = φ.hom.f v.val := by
-    exact restrictMap_val r a φ v
   { obj M := finiteOrbitModule M r a
-    map {M N} φ := FrobeniusModuleCat.homMkOfFrobenius (map φ) fun v ↦ by
+    map {M N} φ := FrobeniusModuleCat.homMkOfFrobenius (finiteOrbitMap r a φ) fun v ↦ by
       apply Subtype.ext
-      rw [hmap, finiteOrbitModule_frobenius_val, finiteOrbitModule_frobenius_val, hmap]
+      rw [finiteOrbitMap_val, finiteOrbitModule_frobenius_val, finiteOrbitModule_frobenius_val,
+        finiteOrbitMap_val]
       exact FrobeniusModuleCat.map_frobenius φ v.val
     map_id M := by
       apply FrobeniusModuleCat.hom_ext
       rw [FrobeniusModuleCat.homMkOfFrobenius_hom_f, FrobeniusModuleCat.id_hom_f]
       apply ModuleCat.hom_ext
-      exact LinearMap.ext fun v ↦ Subtype.ext (by rw [hmap, FrobeniusModuleCat.id_hom_f]; rfl)
+      exact LinearMap.ext fun v ↦ Subtype.ext (by
+        rw [finiteOrbitMap_val, FrobeniusModuleCat.id_hom_f]; rfl)
     map_comp {X Y Z} φ ψ := by
       apply FrobeniusModuleCat.hom_ext
       simp only [FrobeniusModuleCat.comp_hom_f, FrobeniusModuleCat.homMkOfFrobenius_hom_f]
@@ -392,7 +392,7 @@ theorem finiteOrbitFunctor_obj (q : 𝕜ˣ) (r : ℕ) (a : ℤ)
     dsimp only
     -- The functor object reduces to the finite-orbit carrier in the hom equation.
     erw [FrobeniusModuleCat.homMkOfFrobenius_hom_f]
-    exact restrictMap_val r a φ v
+    exact finiteOrbitMap_val r a φ v
 
 /-- The finite-orbit submodule included in the restriction of the original carrier. -/
 def finiteOrbitInclusion (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
@@ -418,6 +418,14 @@ private def finiteOrbitLift
     (congrArg e (finiteOrbitModule_frobenius_val M r a v)).trans
       (restrictScalarsCompForgetIso_inv_app_frobenius f h M v.val).symm
 
+private theorem finiteOrbitLift_hom_f
+    (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) :
+    (finiteOrbitLift M r a).hom.f = finiteOrbitInclusion M r a ≫
+      (FrobeniusModuleCat.restrictScalarsCompForgetIso
+        (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
+        (ofLaurentPolynomial_comp_rescale q)).inv.app M :=
+  FrobeniusModuleCat.homMkOfFrobenius_hom_f _ _
+
 /-- The canonical comparison morphism from the scalar extension of `finiteOrbitModule M r a`
 to `M`, sending `g ⊗ v` to `g • v`. -/
 def finiteOrbitComparison (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
@@ -439,11 +447,12 @@ theorem finiteOrbitComparison_tmul (M : FrobeniusModuleCat ((rescale q).toRingEq
   have hv := FrobeniusModuleCat.extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul
     f h _ M (finiteOrbitLift M r a) v
   unfold finiteOrbitComparison
+  -- The adjunction uses the extension functor carrier for the tensor product.
   erw [← ModuleCat.ExtendScalars.smul_one_tmul f g v, map_smul, hv]
   congr 1
-  unfold finiteOrbitLift
-  dsimp only
-  erw [FrobeniusModuleCat.homMkOfFrobenius_hom_f, ModuleCat.comp_apply]
+  rw [finiteOrbitLift_hom_f]
+  -- The composition has the carrier of the restriction functor as codomain.
+  erw [ModuleCat.comp_apply]
   exact ConcreteCategory.congr_hom e.inv_hom_id v.val
 
 /-- Naturality of `finiteOrbitComparison`. -/
@@ -457,12 +466,10 @@ theorem finiteOrbitComparison_naturality (r : ℕ) (a : ℤ)
   apply ((FrobeniusModuleCat.extendRestrictScalarsAdj f h).homEquiv_naturality_right_square_iff
     _ (finiteOrbitLift N r a) (finiteOrbitLift M r a) φ).mpr
   apply FrobeniusModuleCat.hom_ext
+  -- The adjunction square presents the same composition through restricted carriers.
   erw [FrobeniusModuleCat.comp_hom_f, FrobeniusModuleCat.comp_hom_f]
-  have lift (P : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) :
-      (finiteOrbitLift P r a).hom.f = finiteOrbitInclusion P r a ≫
-        (FrobeniusModuleCat.restrictScalarsCompForgetIso f h).inv.app P :=
-    FrobeniusModuleCat.homMkOfFrobenius_hom_f _ _
-  erw [lift M, lift N]
+  rw [finiteOrbitLift_hom_f, finiteOrbitLift_hom_f]
+  -- Naturality uses the composite forgetful functor on the restricted objects.
   erw [Category.assoc, ← (FrobeniusModuleCat.restrictScalarsCompForgetIso f h).inv.naturality φ,
     ← Category.assoc, ← Category.assoc]
   congr 1
