@@ -297,16 +297,24 @@ theorem mem_rationalCuspidalFormSubmodule_iff {K : Type*} [Field K] [Algebra K �
 
 /-! ## Vanishing at every cusp and native cusp forms -/
 
-/-- A component with a rational cuspidal expansion tends to zero at `i∞`. -/
+/-- A component with a rational cuspidal expansion tends to zero at `i∞`.  No holomorphy
+hypothesis is needed: the expansion's own analyticity of the cusp function at the origin, its
+periodicity and its vanishing constant coefficient already give the limit. -/
 theorem HasCuspidalExpansionOver.isZeroAtImInfty {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
-    (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : ∀ j, MDiff (vectorComponent F j)) (j : Fin n) :
+    (ha : HasCuspidalExpansionOver iota F h a) (j : Fin n) :
     IsZeroAtImInfty (vectorComponent F j) := by
-  have ht := tendsto_atImInfty_of_hasSum_qExpansion (show 0 < (h : ℝ) by exact_mod_cast
-    ha.period_pos) (fun tau ↦ hasSum_qExpansion (show 0 < (h : ℝ) by exact_mod_cast
-      ha.period_pos) (ha.periodic j) (hF j) (ha.bounded j) tau)
-  rw [ha.qExpansion_coeff_zero j] at ht
+  have hpos : (0 : ℝ) < (h : ℝ) := by exact_mod_cast ha.period_pos
+  have hzero : cuspFunction (h : ℝ) (vectorComponent F j) 0 = 0 := by
+    rw [cuspFunction_apply_zero hpos (ha.analytic j) (ha.periodic j),
+      ← UpperHalfPlane.qExpansion_coeff_zero hpos (ha.analytic j) (ha.periodic j),
+      ha.qExpansion_coeff_zero j]
+  have heq : (cuspFunction (h : ℝ) (vectorComponent F j) ∘
+      fun tau : ℍ ↦ Periodic.qParam (h : ℝ) tau) = vectorComponent F j := by
+    funext tau
+    simpa using eq_cuspFunction tau hpos.ne' (ha.periodic j)
+  have ht := (ha.analytic j).continuousAt.tendsto.comp (qParam_tendsto_atImInfty hpos)
+  rw [heq, hzero] at ht
   exact ht
 
 /-- The representation law turns every translated coordinate into a finite linear combination
@@ -321,7 +329,7 @@ theorem HasCuspidalExpansionOver.slash_isZeroAtImInfty {K : Type*} [Field K] {n 
   rw [hF.slash_eq gamma j]
   simpa [IsZeroAtImInfty, Filter.ZeroAtFilter, Matrix.mulVec, dotProduct, vectorComponent] using
     tendsto_finsetSum Finset.univ fun x _ ↦
-      (ha.isZeroAtImInfty hF.holo x).const_mul (rho gamma j x)
+      (ha.isZeroAtImInfty x).const_mul (rho gamma j x)
 
 /-- If a subgroup is independently supplied inside the kernel of `rho`, then each coordinate is
 a genuine native cusp form for that subgroup.  Only triviality of `rho` on the subgroup is used:
