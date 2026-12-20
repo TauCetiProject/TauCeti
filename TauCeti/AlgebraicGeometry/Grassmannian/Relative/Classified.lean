@@ -44,10 +44,17 @@ along `g` (`AlgebraicGeometry.Scheme.Hom.isPullback_pullbackGrassmannianHom`), s
 classified by a morphism `f : T ⟶ G(k, E)` over `g`
 (`AlgebraicGeometry.Scheme.Hom.grassmannianClassifiedQuotient`) and the morphism classifying a
 quotient of `g^* E` (`AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifyingHom`), again
-mutually inverse. This is the universal property of the relative Grassmannian (EGA I, 9.7), in
-the quotient convention. The **universal quotient**
-(`AlgebraicGeometry.Scheme.Modules.grassmannianUniversalQuotient`) is the quotient of `π^* E`
+mutually inverse. So, for each fixed `g : T ⟶ X`, morphisms `T ⟶ G(k, E)` over `g` correspond
+bijectively to the finite locally free rank-`k` quotients of `g^* E`, up to isomorphism under
+`g^* E` (compare EGA I, 9.7, in the quotient convention). The **universal quotient**
+(`AlgebraicGeometry.Scheme.Modules.grassmannianUniversalQuotient`), with its kernel
+(`AlgebraicGeometry.Scheme.Modules.grassmannianUniversalKernel`), is the quotient of `π^* E`
 classified by the identity of `G(k, E)`, where `π : G(k, E) ⟶ X` is the structure morphism.
+
+This file does not prove that the correspondence is compatible with base change in `T`, that is,
+it does not identify the quotient classified by `f : T ⟶ G(k, E)` with the pullback along `f` of
+the universal quotient; that identification is what makes `G(k, E)` represent the functor of
+quotients.
 
 ## Main definitions
 
@@ -63,11 +70,14 @@ classified by the identity of `G(k, E)`, where `π : G(k, E) ⟶ X` is the struc
 * `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianSectionQuotientIso p hk`: the isomorphism of
   the quotient classified by the section of `p` with the target of `p`.
 * `AlgebraicGeometry.Scheme.Hom.grassmannianClassifiedQuotient g f hf`: the quotient of `g^* E`
-  classified by a morphism `f : T ⟶ G(k, E)` over `g`.
+  classified by a morphism `f : T ⟶ G(k, E)` over `g`, the cokernel
+  (`AlgebraicGeometry.Scheme.Hom.isColimitGrassmannianClassifiedQuotient`) of the inclusion
+  `AlgebraicGeometry.Scheme.Hom.grassmannianClassifiedKernelι g f hf` of its kernel
+  `AlgebraicGeometry.Scheme.Hom.grassmannianClassifiedKernel g f hf`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifyingHom q hk`: the morphism
   `T ⟶ G(k, E)` over `g` classifying a quotient `q` of `g^* E`.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianUniversalQuotient E k`: the universal quotient
-  on `G(k, E)`.
+  on `G(k, E)`, with kernel `AlgebraicGeometry.Scheme.Modules.grassmannianUniversalKernel E k`.
 
 ## Main results
 
@@ -78,13 +88,18 @@ classified by the identity of `G(k, E)`, where `π : G(k, E) ⟶ X` is the struc
 * `AlgebraicGeometry.Scheme.Modules.rank_grassmannianSectionQuotient`: the classified quotient has
   constant rank `k`.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianSection_grassmannianSectionQuotientπ` and
-  `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianSectionPoint_grassmannianSection`: the two
+  `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianSectionQuotientIso`, compatible with the
+  projections by `Hom.grassmannianSectionQuotientπ_grassmannianSectionQuotientIso_hom`: the two
   constructions are mutually inverse.
+* `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianSectionPoint_grassmannianSection`: over an
+  affine open, the point classified by the section of a quotient `p` is the kernel of `p`.
+* `AlgebraicGeometry.Scheme.Hom.ker_appₗ_grassmannianClassifiedQuotientπ`: over an affine open,
+  the kernel of the quotient classified by `f`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifyingHom_grassmannianClassifiedQuotientπ`
-  and `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifiedQuotientIso`: **the universal
-  property** of the relative Grassmannian over an arbitrary base;
-  `AlgebraicGeometry.Scheme.Modules.Hom.eq_grassmannianClassifyingHom_iff` characterises the
-  classifying morphism by kernels.
+  and `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifiedQuotientIso`: for each
+  `g : T ⟶ X`, morphisms `T ⟶ G(k, E)` over `g` correspond bijectively to rank-`k` quotients of
+  `g^* E`; `AlgebraicGeometry.Scheme.Modules.Hom.eq_grassmannianClassifyingHom_iff`
+  characterises the classifying morphism by kernels.
 
 ## References
 
@@ -129,8 +144,7 @@ private theorem grassmannianSectionChart_toSpec (U : X.affineOpens) :
     grassmannianSectionChart s hs U ≫ toSpec Γ(X, U.val) Γ(E, U.val) k =
       Spec.map (CommRingCat.ofHom (algebraMap Γ(X, U.val) Γ(X, U.val))) := by
   refine ((isPullback_grassmannianι_fromSpec E k U).lift_fst _ _ _).trans ?_
-  rw [Algebra.algebraMap_self]
-  exact (Spec.map_id _).symm
+  simp only [Algebra.algebraMap_self, CommRingCat.ofHom_id, CommRingCat.of_carrier, Spec.map_id]
 
 /-- The point `N_U` of `G(k, Γ(E, U); Γ(X, U))` classified by the restriction of a section `s` of
 `G(k, E) ⟶ X` to an affine open `U`: a submodule of `Γ(E, U)` whose quotient is finite projective
@@ -267,8 +281,26 @@ def grassmannianSectionQuotient : FiniteLocallyFreeSheaf X :=
 def grassmannianSectionQuotientπ : E ⟶ (grassmannianSectionQuotient s hs).obj :=
   (grassmannianSectionKernelData s hs).π
 
+/-- The quotient classified by `s` is, as a module, the quotient of `E` by
+`AlgebraicGeometry.Scheme.Modules.grassmannianSectionKernelData s hs`. -/
+theorem grassmannianSectionQuotient_obj :
+    (grassmannianSectionQuotient s hs).obj = (grassmannianSectionKernelData s hs).quotient :=
+  (rfl)
+
 instance : Epi (grassmannianSectionQuotientπ s hs) :=
   inferInstanceAs (Epi (grassmannianSectionKernelData s hs).π)
+
+/-- On any open `W`, the projection onto the quotient classified by `s` kills exactly the sections
+of `AlgebraicGeometry.Scheme.Modules.grassmannianSectionKernelData s hs`: this is
+`AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.π_app_eq_zero_iff`, since
+`AlgebraicGeometry.Scheme.Modules.grassmannianSectionQuotientπ` is defined as the projection
+onto the quotient by that data. The rest of the file reaches that data only through this lemma,
+`AlgebraicGeometry.Scheme.Modules.grassmannianSectionQuotient_obj` and
+`AlgebraicGeometry.Scheme.Modules.grassmannianSectionKernelData_submodule`. -/
+private theorem grassmannianSectionQuotientπ_app_eq_zero_iff_mem (W : X.Opens) (t : Γ(E, W)) :
+    (grassmannianSectionQuotientπ s hs).app W t = 0 ↔
+      t ∈ (grassmannianSectionKernelData s hs).sections W :=
+  (grassmannianSectionKernelData s hs).π_app_eq_zero_iff W t
 
 @[reassoc (attr := simp)]
 theorem grassmannianSectionKernelι_grassmannianSectionQuotientπ :
@@ -288,10 +320,8 @@ theorem ker_appₗ_grassmannianSectionQuotientπ (U : X.affineOpens) :
     LinearMap.ker ((grassmannianSectionQuotientπ s hs).appₗ U) =
       (grassmannianSectionPoint s hs U).toSubmodule := by
   ext t
-  rw [LinearMap.mem_ker, Hom.appₗ_apply]
-  exact ((grassmannianSectionKernelData s hs).π_app_eq_zero_iff _ t).trans
-    (by rw [(grassmannianSectionKernelData s hs).sections_eq,
-      grassmannianSectionKernelData_submodule])
+  rw [LinearMap.mem_ker, Hom.appₗ_apply, grassmannianSectionQuotientπ_app_eq_zero_iff_mem,
+    AffineSubmoduleData.sections_eq, grassmannianSectionKernelData_submodule]
 
 /-- **The quotient classified by a section has rank `k`.** -/
 @[simp]
@@ -299,10 +329,9 @@ theorem rank_grassmannianSectionQuotient (x : X) :
     (grassmannianSectionQuotient s hs).rank x = k := by
   refine ((grassmannianSectionQuotient s hs).forall_rankAtStalk_sections_iff
     (P := (· = k))).1 (fun U p ↦ ?_) x
-  let e : Γ((grassmannianSectionQuotient s hs).obj, U.val) ≃ₗ[Γ(X, U.val)]
-      Γ(E, U.val) ⧸ (grassmannianSectionPoint s hs U).toSubmodule :=
-    (grassmannianSectionKernelData s hs).sectionsQuotientEquiv U
-  rw [Module.rankAtStalk_eq_of_equiv e]
+  rw [grassmannianSectionQuotient_obj,
+    Module.rankAtStalk_eq_of_equiv ((grassmannianSectionKernelData s hs).sectionsQuotientEquiv U),
+    grassmannianSectionKernelData_submodule]
   exact (grassmannianSectionPoint s hs U).rankAtStalk_eq p
 
 /-- **The section defined by the quotient classified by `s` is `s`.** -/
@@ -354,9 +383,9 @@ private theorem grassmannianSectionKernelData_ι_comp :
   ext t
   have hmem := (grassmannianSectionKernelData s hs).ι_app_mem_submodule ⟨W, hW⟩ t
   rw [← (grassmannianSectionKernelData s hs).sections_eq ⟨W, hW⟩,
-    ← (grassmannianSectionKernelData s hs).π_app_eq_zero_iff] at hmem
-  have := (grassmannianSectionQuotientπ_app_eq_zero_iff hs h ⟨W, hW⟩ _).1 hmem
-  simpa using this
+    ← grassmannianSectionQuotientπ_app_eq_zero_iff_mem] at hmem
+  rw [Hom.comp_app, ConcreteCategory.comp_apply, Hom.zero_app, AddCommGrpCat.zero_apply]
+  exact (grassmannianSectionQuotientπ_app_eq_zero_iff hs h ⟨W, hW⟩ _).1 hmem
 
 /-- The morphism from the quotient classified by the section of `p` to the target of `p`. -/
 private def grassmannianSectionQuotientHom : (grassmannianSectionQuotient s hs).obj ⟶ Q.obj :=
@@ -366,20 +395,15 @@ private theorem grassmannianSectionQuotientπ_grassmannianSectionQuotientHom :
     grassmannianSectionQuotientπ s hs ≫ grassmannianSectionQuotientHom hs h = p :=
   (grassmannianSectionKernelData s hs).π_desc p _
 
+/-- The kernel of `p` over every affine open lies in the kernel of the quotient classified by `s`,
+so the factorization of `p` through that quotient is an isomorphism. -/
 private theorem isIso_grassmannianSectionQuotientHom :
-    IsIso (grassmannianSectionQuotientHom hs h) := by
-  refine isIso_of_bijective_app _ (U := fun U : X.affineOpens ↦ U.val) (fun U ↦ U.property)
-    (iSup_affineOpens_eq_top X) fun U ↦ ?_
-  have hcomp (t : Γ(E, U.val)) : (grassmannianSectionQuotientHom hs h).app U.val
-      ((grassmannianSectionQuotientπ s hs).app U.val t) = p.app U.val t := by
-    rw [← ConcreteCategory.comp_apply, ← Hom.comp_app,
-      grassmannianSectionQuotientπ_grassmannianSectionQuotientHom]
-  refine ⟨(injective_iff_map_eq_zero _).2 fun a ha ↦ ?_, fun b ↦ ?_⟩
-  · obtain ⟨t, rfl⟩ := (grassmannianSectionQuotientπ s hs).app_surjective_of_epi_of_isAffineOpen
-      U.val U.property a
-    exact (grassmannianSectionQuotientπ_app_eq_zero_iff hs h U t).2 ((hcomp t).symm.trans ha)
-  · obtain ⟨t, rfl⟩ := p.app_surjective_of_epi_of_isAffineOpen U.val U.property b
-    exact ⟨_, hcomp t⟩
+    IsIso (grassmannianSectionQuotientHom hs h) :=
+  (grassmannianSectionKernelData s hs).isIso_desc p (grassmannianSectionKernelData_ι_comp hs h)
+    (fun U : X.affineOpens ↦ U.property) (iSup_affineOpens_eq_top X) fun U t ht ↦
+      ((grassmannianSectionKernelData s hs).sections_eq U).le
+        ((grassmannianSectionQuotientπ_app_eq_zero_iff_mem s hs _ t).1
+          ((grassmannianSectionQuotientπ_app_eq_zero_iff hs h U t).2 ht))
 
 /-- The isomorphism from the quotient classified by a section equal to the section of `p` to the
 target of `p`. -/
@@ -459,6 +483,46 @@ instance : Epi (g.grassmannianClassifiedQuotientπ f hf) :=
 theorem rank_grassmannianClassifiedQuotient (x : T) :
     (g.grassmannianClassifiedQuotient f hf).rank x = k :=
   rank_grassmannianSectionQuotient _ _ x
+
+/-- Over an affine open `U` of `T`, the kernel of the projection onto the quotient classified by
+`f` is the point classified by the restriction to `U` of the section of `G(k, g^* E) ⟶ T`
+corresponding to `f`. -/
+@[simp]
+theorem ker_appₗ_grassmannianClassifiedQuotientπ (U : T.affineOpens) :
+    LinearMap.ker ((g.grassmannianClassifiedQuotientπ f hf).appₗ U) =
+      (grassmannianSectionPoint (g.grassmannianPullbackSection f hf)
+        (g.grassmannianPullbackSection_toBase f hf) U).toSubmodule :=
+  ker_appₗ_grassmannianSectionQuotientπ _ _ U
+
+/-- The **kernel of the quotient classified by a morphism** `f : T ⟶ G(k, E)` over `g : T ⟶ X`:
+the quasi-coherent submodule of `g^* E` whose sections over each affine open `U` of `T` are the
+kernel computed by `AlgebraicGeometry.Scheme.Hom.ker_appₗ_grassmannianClassifiedQuotientπ`. -/
+def grassmannianClassifiedKernel : T.Modules :=
+  grassmannianSectionKernel (g.grassmannianPullbackSection f hf)
+    (g.grassmannianPullbackSection_toBase f hf)
+
+/-- The inclusion of the kernel of the quotient classified by `f` into `g^* E`. -/
+def grassmannianClassifiedKernelι :
+    g.grassmannianClassifiedKernel f hf ⟶ (Modules.pullback g).obj E :=
+  grassmannianSectionKernelι _ _
+
+instance : Mono (g.grassmannianClassifiedKernelι f hf) :=
+  inferInstanceAs (Mono (grassmannianSectionKernelι _ _))
+
+instance : (g.grassmannianClassifiedKernel f hf).IsQuasicoherent :=
+  inferInstanceAs (grassmannianSectionKernel (g.grassmannianPullbackSection f hf)
+    (g.grassmannianPullbackSection_toBase f hf)).IsQuasicoherent
+
+@[reassoc (attr := simp)]
+theorem grassmannianClassifiedKernelι_grassmannianClassifiedQuotientπ :
+    g.grassmannianClassifiedKernelι f hf ≫ g.grassmannianClassifiedQuotientπ f hf = 0 :=
+  grassmannianSectionKernelι_grassmannianSectionQuotientπ _ _
+
+/-- **The quotient classified by `f` is the cokernel of the classified kernel.** -/
+def isColimitGrassmannianClassifiedQuotient :
+    IsColimit (CokernelCofork.ofπ (g.grassmannianClassifiedQuotientπ f hf)
+      (g.grassmannianClassifiedKernelι_grassmannianClassifiedQuotientπ f hf)) :=
+  isColimitGrassmannianSectionQuotient _ _
 
 end Hom
 
@@ -557,6 +621,17 @@ abbrev grassmannianUniversalQuotient : FiniteLocallyFreeSheaf (grassmannian E k)
 abbrev grassmannianUniversalQuotientπ :
     (pullback (grassmannianToBase E k)).obj E ⟶ (grassmannianUniversalQuotient E k).obj :=
   (grassmannianToBase E k).grassmannianClassifiedQuotientπ (𝟙 _) (Category.id_comp _)
+
+/-- The **kernel of the universal quotient** on `G(k, E)`: the quasi-coherent submodule of `π^* E`
+classified by the identity of `G(k, E)`, the kernel of the projection onto the universal quotient
+(`AlgebraicGeometry.Scheme.Hom.isColimitGrassmannianClassifiedQuotient`). -/
+abbrev grassmannianUniversalKernel : (grassmannian E k).Modules :=
+  (grassmannianToBase E k).grassmannianClassifiedKernel (𝟙 _) (Category.id_comp _)
+
+/-- The inclusion of the kernel of the universal quotient into `π^* E`. -/
+abbrev grassmannianUniversalKernelι :
+    grassmannianUniversalKernel E k ⟶ (pullback (grassmannianToBase E k)).obj E :=
+  (grassmannianToBase E k).grassmannianClassifiedKernelι (𝟙 _) (Category.id_comp _)
 
 /-- The universal quotient has rank `k`. -/
 theorem rank_grassmannianUniversalQuotient (x : grassmannian E k) :
