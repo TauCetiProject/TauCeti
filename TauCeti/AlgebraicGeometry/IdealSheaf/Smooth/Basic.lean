@@ -27,17 +27,6 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {k : Type u} [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
-private theorem germ_stalkMap_baseRing (I : X.IdealSheafData)
-    [I.subscheme.Over (Spec (.of k))] [I.subschemeι.IsOver (Spec (.of k))]
-    (y : I.subscheme) (a : k) :
-    I.subschemeι.stalkMap y (Scheme.baseRingToStalk k X (I.subschemeι y) a) =
-      Scheme.baseRingToStalk k I.subscheme y a := by
-  rw [Scheme.baseRingToStalk_apply, Scheme.baseRingToStalk_apply]
-  exact (ConcreteCategory.congr_hom (I.subschemeι.germ_stalkMap ⊤ y trivial)
-    (Scheme.Modules.baseRingToGlobalSections k X a)).trans
-    (congrArg (I.subscheme.presheaf.germ ⊤ y trivial)
-      (Scheme.Hom.appTop_baseRingToGlobalSections (R := k) I.subschemeι a))
-
 /-- The quotient identification respects the scalar action from the base scheme. -/
 theorem stalkQuotientStalkIdealEquiv_algebraMap (I : X.IdealSheafData)
     [I.subscheme.Over (Spec (.of k))] [I.subschemeι.IsOver (Spec (.of k))]
@@ -46,10 +35,8 @@ theorem stalkQuotientStalkIdealEquiv_algebraMap (I : X.IdealSheafData)
       (algebraMap k (X.presheaf.stalk (I.subschemeι y) ⧸ I.stalkIdeal (I.subschemeι y)) a) =
       algebraMap k (I.subscheme.presheaf.stalk y) a := by
   rw [IsScalarTower.algebraMap_apply k (X.presheaf.stalk (I.subschemeι y)),
-    Ideal.Quotient.algebraMap_eq, I.stalkQuotientStalkIdealEquiv_mk,
-    Scheme.algebraMap_stalk_eq_baseRingToStalk, Scheme.algebraMap_stalk_eq_baseRingToStalk]
-  -- The inclusion takes the base section to the same section on the closed subscheme.
-  exact germ_stalkMap_baseRing I y a
+    Ideal.Quotient.algebraMap_eq, I.stalkQuotientStalkIdealEquiv_mk]
+  exact Scheme.Hom.stalkMap_algebraMap k I.subschemeι y a
 
 /-- The stalk quotient defining a smooth closed subscheme is formally smooth. -/
 theorem formallySmooth_stalkQuotient_of_smooth_subscheme

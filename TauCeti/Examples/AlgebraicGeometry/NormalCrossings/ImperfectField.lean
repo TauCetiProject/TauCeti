@@ -124,7 +124,7 @@ theorem not_isReduced_baseChange_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a
   have : CharP (AdjoinRoot P) p := charP_of_injective_ringHom (AdjoinRoot.of P).injective p
   have : Fact p.Prime := ⟨hp⟩; have : IsDomain (AdjoinRoot P) := hfield.isDomain
   have hroot : AdjoinRoot.root P ^ p = AdjoinRoot.of P a :=
-    sub_eq_zero.mp (by simpa [P] using AdjoinRoot.eval₂_root P)
+    root_X_pow_sub_C_pow p a
   have hfac : P.map (AdjoinRoot.of P) = (Polynomial.X - Polynomial.C (AdjoinRoot.root P)) ^ p := by
     rw [sub_pow_char]; simp [P, ← map_pow, hroot]
   have hmem : Polynomial.X - Polynomial.C (AdjoinRoot.root P) ∈ J :=

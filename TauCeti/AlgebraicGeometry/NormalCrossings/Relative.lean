@@ -458,24 +458,18 @@ private theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X 
     have : Smooth (I.subschemeι ≫ f) := by
       rw [show I.subschemeι ≫ f = inv g ≫ I'.subschemeι ≫ Sigma.ι X p₀.1 ≫ f by
         rw [← hcomp, IsIso.inv_hom_id_assoc]]; infer_instance
-    refine I.isSmoothOfRelativeCodimension_of_local_dimensions f fun y U₁ V₁ n m hy₁ hy₂ _ _ ↦ ?_
+    refine I.isSmoothOfRelativeCodimension_of_local_dimensions f fun y U₁ V₁ n m hy₁ hy₂ hn hm ↦ ?_
     let y' := inv g y; have hy : g y' = y := by rw [← Scheme.Hom.comp_apply, IsIso.inv_hom_id]; simp
     obtain ⟨U', n', m', hyU', hn', hm', hnm'⟩ := hdim' y'
     -- Compare the two local relative dimensions after pulling back to that summand.
-    have := SmoothOfRelativeDimension.preimage_comp (Sigma.ι X p₀.1) U₁ f n
-    have := SmoothOfRelativeDimension.preimage_comp g V₁ (I.subschemeι ≫ f) m; rw [hcomp] at this
     have h₁ : I'.subschemeι y' ∈ Sigma.ι X p₀.1 ⁻¹ᵁ U₁ := by
       rw [Scheme.Hom.mem_preimage, ← subschemeMap_apply_subschemeι
         (le_map_iff_comap_le.mpr hcomap.le), hy]; exact hy₁
-    let f₀ := Sigma.ι X p₀.1 ≫ f
-    have : Smooth (U'.ι ≫ f₀) := SmoothOfRelativeDimension.smooth n' _
-    have : Smooth ((Sigma.ι X p₀.1 ⁻¹ᵁ U₁).ι ≫ f₀) := SmoothOfRelativeDimension.smooth n _
-    have : Smooth ((I'.subschemeι ⁻¹ᵁ U').ι ≫ I'.subschemeι ≫ f₀) :=
-      SmoothOfRelativeDimension.smooth m' _
-    have : Smooth ((g ⁻¹ᵁ V₁).ι ≫ I'.subschemeι ≫ f₀) := SmoothOfRelativeDimension.smooth m _
-    have := f₀.relativeDimension_eq_of_mem (n₁ := n) (n₂ := n') h₁ hyU'
-    have := (I'.subschemeι ≫ f₀).relativeDimension_eq_of_mem (n₁ := m) (n₂ := m')
-      (by rwa [Scheme.Hom.mem_preimage, hy]) (I'.subschemeι.mem_preimage.mpr hyU'); omega
+    have := Scheme.Hom.relativeDimension_eq_of_etale (Sigma.ι X p₀.1) f hn hn' hyU' h₁
+    rw [← hcomp] at hm'
+    have := Scheme.Hom.relativeDimension_eq_of_etale g (I.subschemeι ≫ f) hm hm'
+      (I'.subschemeι.mem_preimage.mpr hyU') (by rwa [hy])
+    omega
 
 /-- **Finite disjoint unions of relative strict normal crossings divisors are relatively strict
 normal crossings.** -/

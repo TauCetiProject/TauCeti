@@ -209,20 +209,3 @@ instance descendsAlong_surjective_inf_flat_inf_quasiCompact (n : ℕ) :
     ⟨inferInstance, inferInstance⟩
 
 end AlgebraicGeometry.SmoothOfRelativeDimension
-
-namespace AlgebraicGeometry.SmoothOfRelativeDimension
-
-/-- Restricting along an open immersion preserves the relative dimension on an open set. -/
-theorem preimage_comp {S : Scheme.{u}} {Y Z : Scheme.{u}}
-    (j : Y ⟶ Z) [IsOpenImmersion j] (U : Z.Opens) (h : Z ⟶ S) (d : ℕ)
-    [SmoothOfRelativeDimension d (U.ι ≫ h)] :
-    SmoothOfRelativeDimension d ((j ⁻¹ᵁ U).ι ≫ j ≫ h) := by
-  have heq : (j ⁻¹ᵁ U).ι ≫ j ≫ h = (j.resLE U _ le_rfl) ≫ U.ι ≫ h := by
-    rw [Scheme.Hom.resLE_comp_ι_assoc]
-  have : IsOpenImmersion (j.resLE U _ le_rfl) :=
-    MorphismProperty.of_isPullback (j.isPullback_resLE_of_eq U rfl).flip inferInstance
-  rw [heq]
-  simpa only [zero_add] using
-    (inferInstance : SmoothOfRelativeDimension (0 + d) ((j.resLE U _ le_rfl) ≫ U.ι ≫ h))
-
-end AlgebraicGeometry.SmoothOfRelativeDimension
