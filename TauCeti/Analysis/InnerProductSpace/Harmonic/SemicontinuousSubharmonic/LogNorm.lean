@@ -28,8 +28,9 @@ this into the inequality on every sphere, including those that enclose the pole.
 This function is the basic example of a subharmonic function taking the value `-∞`. Its integral
 over the sphere of radius `r` about the pole is the surface measure of the unit sphere times
 `log r`: its means there are `log r`, nondecreasing in `r` and tending to its value `-∞` at the
-pole as `r → 0`. It is nevertheless integrable on compact sets: there its extended-real integral is
-the finite Lebesgue integral of `log ‖x - a‖`, the pole being a null set.
+pole as `r → 0`. It is nevertheless locally integrable (`TauCeti.locallyIntegrable_log_norm_sub`),
+and over a compact set its extended-real integral is the finite Bochner integral of
+`log ‖x - a‖`, the pole being a null set.
 
 In dimension one `log |x|` is concave on each half-line and is not subharmonic, so the hypothesis
 `2 ≤ n` is needed.
@@ -46,7 +47,8 @@ In dimension one `log |x|` is concave on each half-line and is not subharmonic, 
   `TauCeti.tendsto_erealIntegral_toSphere_log_eNorm_sub`: these sphere integrals are nondecreasing
   in the radius and tend to `-∞` as the radius tends to `0`.
 * `TauCeti.erealIntegral_restrict_log_eNorm_sub`: its extended-real integral over a compact set is
-  the finite Lebesgue integral of `log ‖x - a‖`.
+  the Bochner integral of `log ‖x - a‖`, which is integrable there by
+  `TauCeti.locallyIntegrable_log_norm_sub`.
 
 ## References
 
@@ -131,7 +133,7 @@ the pole, as the radius tends to `0`. -/
 theorem tendsto_erealIntegral_toSphere_log_eNorm_sub [Nontrivial E] (a : E) :
     Tendsto (fun r : ℝ ↦
       erealIntegral (volume : Measure E).toSphere fun θ ↦ ENNReal.log ‖a + r • (θ : E) - a‖ₑ)
-      (𝓝[>] 0) (𝓝 ⊥) := by
+      (𝓝 0) (𝓝 ⊥) := by
   set σ : ℝ := (volume : Measure E).toSphere.real univ
   have hσ : 0 < σ := (volume : Measure E).toSphere_real_univ_pos
   -- `log |r| → -∞` as `r → 0`, and multiplication by `σ > 0` is continuous at `-∞`.
@@ -144,11 +146,12 @@ theorem tendsto_erealIntegral_toSphere_log_eNorm_sub [Nontrivial E] (a : E) :
       (.inl (EReal.coe_ne_top σ))).comp (by fun_prop)
   simp_rw [erealIntegral_toSphere_log_eNorm_sub]
   rw [← EReal.coe_mul_bot_of_pos hσ]
-  exact (hmul.tendsto.comp hlog).mono_left nhdsWithin_le_nhds
+  exact hmul.tendsto.comp hlog
 
-/-- **The logarithm of the norm is integrable.** In positive dimension, over every compact set `K`
-the extended-real integral of `x ↦ log ‖x - a‖ₑ` is the finite Lebesgue integral of
-`log ‖x - a‖`: although the function equals `-∞` at `a`, a single point is a null set. -/
+/-- **The extended-real integral of the logarithm of the norm is its Bochner integral.** In
+positive dimension, over every compact set `K` the extended-real integral of `x ↦ log ‖x - a‖ₑ` is
+the Bochner integral of `log ‖x - a‖`: although the function equals `-∞` at `a`, a single point is
+a null set, and `log ‖x - a‖` is integrable on `K` by `TauCeti.locallyIntegrable_log_norm_sub`. -/
 theorem erealIntegral_restrict_log_eNorm_sub [Nontrivial E] {μ : Measure E} [μ.IsAddHaarMeasure]
     {K : Set E} (hK : IsCompact K) (a : E) :
     erealIntegral (μ.restrict K) (fun x ↦ ENNReal.log ‖x - a‖ₑ) =
