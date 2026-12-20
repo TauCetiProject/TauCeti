@@ -85,6 +85,7 @@ section Rational
 
 variable [Algebra ℚ R]
 
+/-- The rational scalar action on the Fock algebra is induced by the scalar tower. -/
 local instance : Algebra ℚ (HeisenbergFockSpace R H) :=
   ((algebraMap R (HeisenbergFockSpace R H)).comp (algebraMap ℚ R)).toAlgebra
 
