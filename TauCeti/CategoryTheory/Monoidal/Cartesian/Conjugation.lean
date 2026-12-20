@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Stabilizer.Basic
+import Mathlib.Algebra.Group.Conj
+
+/-!
+# The conjugation action of a group object
+
+A group object `G` of a cartesian monoidal category acts on itself by conjugation, through the
+morphism `(g, x) ↦ g * x * g⁻¹` of `CategoryTheory.GrpObj.conj`. This file records the action as a
+module object. The space on which `G` acts is a copy `TauCeti.ConjSpace G` of `G`. The copy is
+necessary because the generalized points of `G` also act on themselves by left multiplication.
+
+A morphism that commutes with conjugation on generalized points is equivariant. In particular the
+power maps `x ↦ x ^ n` are equivariant.
+
+The stabilizer of a global point `x` is its centralizer: a generalized point of `G` stabilizes `x`
+exactly when it commutes with `x`. The fiber of the orbit morphism of `x` over a global point `y` is
+the object of elements that conjugate `x` to `y`. For `y = x ^ q` it is the object of Frobenius
+elements `g` with `g * x * g⁻¹ = x ^ q` for a given tame generator `x`.
+
+## Main declarations
+
+* `TauCeti.ConjSpace`: the copy of a group object on which it acts by conjugation.
+* `TauCeti.ConjSpace.smul_iso_hom`: on generalized points the action is `g • x = g * x * g⁻¹`.
+* `TauCeti.ConjSpace.pow`: the power maps, which are equivariant.
+* `TauCeti.ConjSpace.mem_stabilizerPoints_iff`: stabilizers are centralizers.
+* `TauCeti.ConjSpace.exists_orbitFiber_lift_iff`: orbit fibers are transporters for conjugation.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  Lemma VIII.1.4.
+-/
+
+public section
+
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj ModObj
+
+namespace TauCeti
+
+universe u v
+
+variable {C : Type u} [Category.{v} C]
+
+/-- The copy of a group object `G` on which `G` acts by conjugation. -/
+def ConjSpace (G : C) : C :=
+  G
+
+namespace ConjSpace
+
+/-- The identification of the space of the conjugation action with the group object. -/
+def iso (G : C) : ConjSpace G ≅ G :=
+  Iso.refl G
+
+variable [CartesianMonoidalCategory C] (G : C) [GrpObj G]
+
+/-- **The conjugation action** of a group object on itself, `(g, x) ↦ g * x * g⁻¹`. -/
+instance : ModObj G (ConjSpace G) where
+  smul := G ◁ (iso G).hom ≫ GrpObj.conj G ≫ (iso G).inv
+  one_smul := by
+    have h : fst (𝟙_ C) (ConjSpace G) ≫ η[G] = 1 := by
+      rw [Hom.one_def, toUnit_unique (fst _ _) (toUnit _)]
+    rw [← cancel_mono (iso G).hom]
+    simp [GrpObj.conj, comp_mul, GrpObj.comp_inv, h, leftUnitor_hom]
+  mul_smul := by
+    have h : fst (G ⊗ G) (ConjSpace G) ≫ μ[G] =
+        (fst (G ⊗ G) (ConjSpace G) ≫ fst G G) * (fst (G ⊗ G) (ConjSpace G) ≫ snd G G) := by
+      rw [← comp_mul, Hom.mul_def, lift_fst_snd, Category.id_comp]
+    rw [← cancel_mono (iso G).hom]
+    simp [GrpObj.conj, comp_mul, GrpObj.comp_inv, h, _root_.mul_assoc]
+
+variable {G}
+
+/-- The conjugation action on generalized points. -/
+@[reassoc (attr := simp)]
+theorem smul_iso_hom {T : C} (g : T ⟶ G) (x : T ⟶ ConjSpace G) :
+    (g • x) ≫ (iso G).hom = g * (x ≫ (iso G).hom) * g⁻¹ := by
+  rw [← GrpObj.lift_conj_eq_mul_mul_inv, Hom.smul_def, Category.assoc]
+  -- The action morphism is by definition this composite.
+  change lift g x ≫ (G ◁ (iso G).hom ≫ GrpObj.conj G ≫ (iso G).inv) ≫ (iso G).hom = _
+  simp
+
+/-- A morphism of the space is equivariant if it commutes with conjugation on generalized points. -/
+theorem isModHom_of_comp (f : ConjSpace G ⟶ ConjSpace G)
+    (hf : ∀ {T : C} (g : T ⟶ G) (x : T ⟶ ConjSpace G), (g • x) ≫ f = g • (x ≫ f)) :
+    IsModHom G f where
+  smul_hom := by
+    have h : lift (fst G (ConjSpace G)) (snd G (ConjSpace G) ≫ f) = G ◁ f :=
+      CartesianMonoidalCategory.hom_ext _ _ (by simp) (by simp)
+    simpa [Hom.smul_def, h] using hf (fst G (ConjSpace G)) (snd G (ConjSpace G))
+
+variable (G) in
+/-- The power map `x ↦ x ^ n` on the space of the conjugation action. -/
+def pow (n : ℕ) : ConjSpace G ⟶ ConjSpace G :=
+  ((iso G).hom ^ n) ≫ (iso G).inv
+
+@[reassoc (attr := simp)]
+theorem pow_iso_hom (n : ℕ) : pow G n ≫ (iso G).hom = (iso G).hom ^ n := by
+  rw [pow, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- **The power maps are equivariant for conjugation.** -/
+instance isModHom_pow (n : ℕ) : IsModHom G (pow G n) :=
+  isModHom_of_comp _ fun g x ↦ by
+    rw [← cancel_mono (iso G).hom, smul_iso_hom, Category.assoc, Category.assoc, pow_iso_hom,
+      comp_pow, comp_pow, smul_iso_hom, conj_pow]
+
+section Global
+
+/-- **Stabilizers for conjugation are centralizers.** A generalized point of `G` stabilizes the
+global point `x` exactly when it commutes with `x`. -/
+theorem mem_stabilizerPoints_iff (x : 𝟙_ C ⟶ ConjSpace G) {T : C} (g : T ⟶ G) :
+    g ∈ stabilizerPoints G x T ↔ Commute g (toUnit T ≫ x ≫ (iso G).hom) := by
+  rw [MulAction.mem_stabilizer_iff, ← cancel_mono (iso G).hom, smul_iso_hom, mul_inv_eq_iff_eq_mul,
+    Category.assoc]
+  exact Iff.rfl
+
+/-- **Orbit fibers for conjugation are transporters.** A generalized point `g` of `G` lies in the
+fiber of the orbit morphism of `x` over `y` exactly when `g * x * g⁻¹ = y`. -/
+theorem exists_orbitFiber_lift_iff (x y : 𝟙_ C ⟶ ConjSpace G) [HasPullback (orbitMap G x) y]
+    {T : C} (g : T ⟶ G) :
+    (∃ s : T ⟶ orbitFiber G x y, s ≫ orbitFiber.incl G x y = g) ↔
+      g * (toUnit T ≫ x ≫ (iso G).hom) * g⁻¹ = toUnit T ≫ y ≫ (iso G).hom := by
+  rw [orbitFiber.exists_lift_iff, comp_orbitMap, ← cancel_mono (iso G).hom, smul_iso_hom,
+    Category.assoc, Category.assoc]
+
+end Global
+
+end ConjSpace
+
+end TauCeti
