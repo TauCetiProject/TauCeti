@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
-public import TauCeti.GroupTheory.QuotientGroup.Map
+public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.Topology.Algebra.Group.Basic
-public import TauCeti.GroupTheory.CrossedCocycle.Basic
+public import Mathlib.Topology.Algebra.Group.Subgroup
+public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 
 import Mathlib.Tactic.Group
 
@@ -28,18 +29,19 @@ continuous homomorphisms are the continuous crossed cocycles.
 * `MonoidHom.continuousLiftEquiv` classifies the continuous lifts of a prescribed
   homomorphism along any group homomorphism once one continuous lift is given.
 
-* `Subgroup.ratioEquiv`: crossed cocycles for conjugation through `φ` with values
+* `Subgroup.liftEquiv`: crossed cocycles for conjugation through `φ` with values
   in `K` are the homomorphisms `ψ : Γ →* E` that agree with `φ` modulo `K`.
 
 ## Main results
 
-* `Subgroup.mk'_comp_eq_mk'_comp_iff`: two homomorphisms agree modulo a normal subgroup `K` exactly
+* `Subgroup.quotientGroupMk'_comp_eq_quotientGroupMk'_comp_iff`: two homomorphisms agree modulo
+  a normal subgroup `K` exactly
   when `ψ γ * (φ γ)⁻¹ ∈ K` for all `γ`.
-* `Subgroup.coe_ratioEquiv_apply` and
-  `Subgroup.coe_ratioEquiv_symm_apply`: the two directions of `ratioEquiv`.
-* `Subgroup.ratioEquiv_one`: the unit crossed cocycle corresponds to `φ` itself.
-* `Subgroup.coe_ratioEquiv_smul`: gauge by `k` is conjugation by `k`.
-* `Subgroup.continuous_ratioEquiv_iff`: for a continuous `φ`, the homomorphism is
+* `Subgroup.coe_liftEquiv_apply` and
+  `Subgroup.coe_liftEquiv_symm_apply`: the two directions of `liftEquiv`.
+* `Subgroup.coe_liftEquiv_one`: the unit crossed cocycle corresponds to `φ` itself.
+* `Subgroup.coe_liftEquiv_smul`: gauge by `k` is conjugation by `k`.
+* `Subgroup.continuous_liftEquiv_iff`: for a continuous `φ`, the homomorphism is
   continuous exactly when the crossed cocycle is.
 
 ## References
@@ -51,6 +53,27 @@ public section
 
 open TauCeti TauCeti.CrossedCocycle
 
+
+namespace Subgroup
+
+variable {Γ E : Type*} [MulOneClass Γ] [Group E] (K : Subgroup E) [K.Normal]
+
+/-- Two homomorphisms agree modulo (K) exactly when their pointwise differences lie in (K). -/
+theorem quotientGroupMk'_comp_eq_quotientGroupMk'_comp_iff {φ ψ : Γ →* E} :
+    (QuotientGroup.mk' K).comp ψ = (QuotientGroup.mk' K).comp φ ↔ ∀ γ, ψ γ * (φ γ)⁻¹ ∈ K := by
+  simp only [DFunLike.ext_iff, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+    QuotientGroup.eq_iff_div_mem, div_eq_mul_inv]
+
+end Subgroup
+
+/-- Agreement modulo the kernel is equivalent to agreement after composition. -/
+theorem MonoidHom.quotientGroupMk'_ker_comp_eq_iff {Γ E Q : Type*} [MulOneClass Γ]
+    [Group E] [MulOneClass Q] (α : E →* Q) {φ ψ : Γ →* E} :
+    (QuotientGroup.mk' α.ker).comp ψ = (QuotientGroup.mk' α.ker).comp φ ↔
+      α.comp ψ = α.comp φ := by
+  simp only [DFunLike.ext_iff, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+    QuotientGroup.eq_iff_div_mem, MonoidHom.div_mem_ker_iff]
+
 namespace Subgroup
 
 variable {Γ E : Type*} [Monoid Γ] [Group E] (K : Subgroup E) [K.Normal]
@@ -59,7 +82,7 @@ variable (φ : Γ →* E)
 /-- The homomorphisms `ψ : Γ →* E` that agree with `φ` modulo the normal subgroup `K` are
 equivalent to the crossed cocycles of `Γ` with values in `K` for the action by conjugation through
 `φ`. A crossed cocycle `c` gives `γ ↦ c γ * φ γ`, and `ψ` gives `γ ↦ ψ γ * (φ γ)⁻¹`. -/
-def ratioEquiv :
+def liftEquiv :
     CrossedCocycle ((MulAut.conjNormal : E →* MulAut K).comp φ) ≃
       {ψ : Γ →* E // (QuotientGroup.mk' K).comp ψ = (QuotientGroup.mk' K).comp φ} where
   toFun c :=
@@ -67,9 +90,10 @@ def ratioEquiv :
         simp only [c.apply_mul, Subgroup.coe_mul, map_mul, MonoidHom.comp_apply,
           MulAut.conjNormal_apply]
         group,
-      (mk'_comp_eq_mk'_comp_iff K).2 fun γ ↦ by simp⟩
+      (quotientGroupMk'_comp_eq_quotientGroupMk'_comp_iff K).2 fun γ ↦ by simp⟩
   invFun s :=
-    ⟨fun γ ↦ ⟨s.val γ * (φ γ)⁻¹, (mk'_comp_eq_mk'_comp_iff K).1 s.property γ⟩, fun γ δ ↦
+    ⟨fun γ ↦ ⟨s.val γ * (φ γ)⁻¹,
+      (quotientGroupMk'_comp_eq_quotientGroupMk'_comp_iff K).1 s.property γ⟩, fun γ δ ↦
       Subtype.ext <| by
         simp only [Subgroup.coe_mul, map_mul, MonoidHom.comp_apply,
           MulAut.conjNormal_apply, mul_inv_rev]
@@ -79,45 +103,83 @@ def ratioEquiv :
 
 /-- The homomorphism attached to a crossed cocycle `c` is `γ ↦ c γ * φ γ`. -/
 @[simp]
-theorem coe_ratioEquiv_apply
+theorem coe_liftEquiv_apply
     (c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut K).comp φ)) (γ : Γ) :
-    (ratioEquiv K φ c).val γ = ((c γ : K) : E) * φ γ :=
+    (liftEquiv K φ c).val γ = ((c γ : K) : E) * φ γ :=
   (rfl)
 
 /-- The crossed cocycle attached to a homomorphism `ψ` that agrees with `φ` modulo `K` is
 `γ ↦ ψ γ * (φ γ)⁻¹`. -/
 @[simp]
-theorem coe_ratioEquiv_symm_apply
+theorem coe_liftEquiv_symm_apply
     (ψ : {ψ : Γ →* E // (QuotientGroup.mk' K).comp ψ = (QuotientGroup.mk' K).comp φ}) (γ : Γ) :
-    ((((ratioEquiv K φ).symm ψ) γ : K) : E) = ψ.val γ * (φ γ)⁻¹ :=
+    ((((liftEquiv K φ).symm ψ) γ : K) : E) = ψ.val γ * (φ γ)⁻¹ :=
   (rfl)
 
 /-- The unit crossed cocycle corresponds to `φ` itself. -/
 @[simp]
-theorem ratioEquiv_one : (ratioEquiv K φ 1).val = φ :=
+theorem coe_liftEquiv_one : (liftEquiv K φ 1).val = φ :=
   MonoidHom.ext fun γ ↦ by
-    rw [coe_ratioEquiv_apply, CrossedCocycle.one_apply, Subgroup.coe_one, one_mul]
+    rw [coe_liftEquiv_apply, CrossedCocycle.one_apply, Subgroup.coe_one, one_mul]
 
 /-- Gauge of the crossed cocycle by `k ∈ K` is conjugation of the homomorphism by `k`. -/
-theorem coe_ratioEquiv_smul (k : K)
+theorem coe_liftEquiv_smul (k : K)
     (c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut K).comp φ)) :
-    (ratioEquiv K φ (k • c)).val = (MulAut.conj (k : E)).toMonoidHom.comp (ratioEquiv K φ c).val :=
+    (liftEquiv K φ (k • c)).val = (MulAut.conj (k : E)).toMonoidHom.comp (liftEquiv K φ c).val :=
   MonoidHom.ext fun γ ↦ by
-    simp only [coe_ratioEquiv_apply, CrossedCocycle.smul_apply, Subgroup.coe_mul,
+    simp only [coe_liftEquiv_apply, CrossedCocycle.smul_apply, Subgroup.coe_mul,
       Subgroup.coe_inv, MonoidHom.comp_apply, MulAut.conjNormal_apply,
       MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
     group
 
 /-- For a continuous `φ`, the homomorphism attached to a crossed cocycle is continuous exactly when
 the crossed cocycle is continuous. -/
-theorem continuous_ratioEquiv_iff [TopologicalSpace Γ] [TopologicalSpace E] [IsTopologicalGroup E]
+theorem continuous_liftEquiv_iff [TopologicalSpace Γ] [TopologicalSpace E] [IsTopologicalGroup E]
     (hφ : Continuous φ) (c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut K).comp φ)) :
-    Continuous (ratioEquiv K φ c).val ↔ Continuous c := by
+    Continuous (liftEquiv K φ c).val ↔ Continuous c := by
   refine ⟨fun h ↦ continuous_induced_rng.2 ((h.mul hφ.inv).congr fun γ ↦ ?_), fun h ↦
     ((continuous_subtypeVal.comp h).mul hφ).congr fun γ ↦ ?_⟩
-  · simp only [Pi.mul_apply, Pi.inv_apply, coe_ratioEquiv_apply, mul_inv_cancel_right,
+  · simp only [Pi.mul_apply, Pi.inv_apply, coe_liftEquiv_apply, mul_inv_cancel_right,
       Function.comp_apply]
-  · simp only [Pi.mul_apply, coe_ratioEquiv_apply, Function.comp_apply]
+  · simp only [Pi.mul_apply, coe_liftEquiv_apply, Function.comp_apply]
+
+variable [TopologicalSpace Γ] [TopologicalSpace E] [IsTopologicalGroup E]
+
+/-- Continuous crossed cocycles correspond to continuous lifts modulo (K). -/
+def continuousLiftEquiv (hφ : Continuous φ) :
+    {c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut K).comp φ) // Continuous c} ≃
+      {ψ : Γ →* E //
+        (QuotientGroup.mk' K).comp ψ = (QuotientGroup.mk' K).comp φ ∧ Continuous ψ} where
+  toFun c := ⟨(liftEquiv K φ c.val).val, (liftEquiv K φ c.val).property,
+    (continuous_liftEquiv_iff K φ hφ c.val).mpr c.property⟩
+  invFun ψ := ⟨(liftEquiv K φ).symm ⟨ψ.val, ψ.property.1⟩,
+    (continuous_liftEquiv_iff K φ hφ _).mp (by
+      simpa only [Equiv.apply_symm_apply] using ψ.property.2)⟩
+  left_inv c := Subtype.ext ((liftEquiv K φ).symm_apply_apply c.val)
+  right_inv ψ := by
+    have h := (liftEquiv K φ).apply_symm_apply ⟨ψ.val, ψ.property.1⟩
+    have hh := congrArg Subtype.val h
+    exact Subtype.ext hh
+
+/-- The unit continuous cocycle gives the chosen lift. -/
+@[simp]
+theorem coe_continuousLiftEquiv_one (hφ : Continuous φ) :
+    (continuousLiftEquiv K φ hφ ⟨1, continuous_const⟩).val = φ :=
+  coe_liftEquiv_one K φ
+
+/-- Gauge by an element of (K) conjugates the associated continuous lift. -/
+theorem coe_continuousLiftEquiv_smul (hφ : Continuous φ) (k : K)
+    (c : {c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut K).comp φ) // Continuous c}) :
+    let hk : Continuous (k • c.val : CrossedCocycle _) := by
+      apply CrossedCocycle.continuous_smul c.property
+      apply continuous_induced_rng.2
+      simpa only [Function.comp_def, MonoidHom.comp_apply, MulAut.conjNormal_apply,
+        Subgroup.coe_mul, Subgroup.coe_inv] using
+        (show Continuous (fun γ : Γ ↦ φ γ * (k : E) * (φ γ)⁻¹) from
+          (hφ.mul continuous_const).mul hφ.inv)
+    (continuousLiftEquiv K φ hφ ⟨k • c.val, hk⟩).val =
+      (MulAut.conj (k : E)).toMonoidHom.comp (continuousLiftEquiv K φ hφ c).val :=
+  coe_liftEquiv_smul K φ k c.val
 
 end Subgroup
 
@@ -129,44 +191,39 @@ variable {Γ E Q : Type*} [Monoid Γ] [Group E] [MulOneClass Q]
 variable [TopologicalSpace Γ] [TopologicalSpace E] [IsTopologicalGroup E]
 variable (φ : Γ →* E) (α : E →* Q) (π : Γ →* Q)
 
-/-- Choosing a continuous lift identifies continuous lifts of `π` with continuous crossed
-cocycles in the kernel. Neither `π` nor the chosen lift has to be surjective. -/
+
+/-- Choosing a continuous lift identifies continuous lifts of `π` with kernel-valued
+crossed cocycles. Neither `π` nor the chosen lift has to be surjective. -/
 def continuousLiftEquiv (hφ : Continuous φ) (hπ : α.comp φ = π) :
     {c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut α.ker).comp φ) // Continuous c} ≃
-      {ψ : Γ →* E // α.comp ψ = π ∧ Continuous ψ} := by
-  subst π
-  have he (ψ : Γ →* E) := mk'_ker_comp_eq_iff α (φ := φ) (ψ := ψ)
-  let e := ratioEquiv α.ker φ
-  refine ⟨fun c ↦ ⟨(e c.val).val, (he _).mp (e c.val).property,
-    (continuous_ratioEquiv_iff α.ker φ hφ c.val).mpr c.property⟩,
-    fun ψ ↦ ⟨e.symm ⟨ψ.val, (he _).mpr ψ.property.1⟩, ?_⟩, ?_, ?_⟩
-  · apply (continuous_ratioEquiv_iff α.ker φ hφ _).mp
-    simp only [e, Equiv.apply_symm_apply]
-    exact ψ.property.2
-  · intro c
-    exact Subtype.ext (e.symm_apply_apply c.val)
-  · intro ψ
-    have H := e.apply_symm_apply ⟨ψ.val, (he _).mpr ψ.property.1⟩
-    have hval := congrArg Subtype.val H
-    exact Subtype.ext hval
+      {ψ : Γ →* E // α.comp ψ = π ∧ Continuous ψ} :=
+  (Subgroup.continuousLiftEquiv α.ker φ hφ).trans <|
+    Equiv.subtypeEquivRight fun ψ ↦ and_congr
+      ((MonoidHom.quotientGroupMk'_ker_comp_eq_iff α).trans (by rw [hπ])) Iff.rfl
 
 variable (hφ : Continuous φ) (hπ : α.comp φ = π)
 
 /-- Evaluate the continuous lift associated to a cocycle. -/
 @[simp]
-theorem continuousLiftEquiv_apply
+theorem coe_continuousLiftEquiv_apply
     (c : {c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut α.ker).comp φ) // Continuous c})
     (γ : Γ) :
     (continuousLiftEquiv φ α π hφ hπ c).val γ = (c.val γ : E) * φ γ := by
-  subst π
-  rfl
+  exact coe_liftEquiv_apply α.ker φ c.val γ
 
 /-- Evaluate the ratio of a continuous lift and the chosen lift. -/
 @[simp]
-theorem continuousLiftEquiv_symm_apply
+theorem coe_continuousLiftEquiv_symm_apply
     (ψ : {ψ : Γ →* E // α.comp ψ = π ∧ Continuous ψ}) (γ : Γ) :
     (((continuousLiftEquiv φ α π hφ hπ).symm ψ).val γ : E) = ψ.val γ * (φ γ)⁻¹ := by
-  subst π
-  rfl
+  exact coe_liftEquiv_symm_apply α.ker φ ⟨ψ.val,
+    (MonoidHom.quotientGroupMk'_ker_comp_eq_iff α).2 (ψ.property.1.trans hπ.symm)⟩ γ
+
+/-- The unit cocycle gives the chosen continuous lift. -/
+@[simp]
+theorem coe_continuousLiftEquiv_one :
+    (continuousLiftEquiv φ α π hφ hπ ⟨1, continuous_const⟩).val = φ :=
+  Subgroup.coe_continuousLiftEquiv_one α.ker φ hφ
+
 
 end MonoidHom
