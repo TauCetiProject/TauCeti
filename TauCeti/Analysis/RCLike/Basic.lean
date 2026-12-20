@@ -14,6 +14,7 @@ public import Mathlib.Analysis.RCLike.Basic
 
 * `RCLike.norm_natCast_inv_lt_one`: for a natural number `n > 1`, `‖(n : K)⁻¹‖ < 1`.
 * `RCLike.re_eq_self_of_im_eq_zero`: a scalar with zero imaginary part equals its real part.
+* `RCLike.re_mul_star_pos`: `re (z * star z) > 0` for a nonzero scalar `z`.
 * `RCLike.re_eq_self_of_nonneg`: a nonnegative scalar equals its real part.
 * `RCLike.re_eq_norm`: a scalar has real part equal to its norm exactly when it is nonnegative.
 * `RCLike.exists_ofReal_mul_self_eq_of_pos`: a positive scalar is the square of a positive real.
@@ -101,6 +102,11 @@ theorem norm_natCast_inv_lt_one {n : ℕ} (hn : 1 < n) : ‖(n : K)⁻¹‖ < 1 
 /-- A scalar with zero imaginary part is the image of its real part. -/
 theorem re_eq_self_of_im_eq_zero {z : K} (h : im z = 0) : (re z : K) = z :=
   conj_eq_iff_re.mp (conj_eq_iff_im.mpr h)
+
+/-- The real part of `z * star z` is positive for a nonzero scalar `z`. -/
+theorem re_mul_star_pos {z : K} (hz : z ≠ 0) : 0 < re (z * star z) := by
+  rw [star_def, mul_conj, ← ofReal_pow, ofReal_re]
+  exact pow_pos (norm_pos_iff.mpr hz) 2
 
 section ComplexOrder
 

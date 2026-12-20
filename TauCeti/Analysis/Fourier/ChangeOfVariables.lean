@@ -78,6 +78,7 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   Fourier transform by `-c`.
 * `TauCeti.fourier_smul_const`: the Fourier transform of `f · • v` is `𝓕 f · • v`, and
   `TauCeti.fourier_sum_smul_const` its form for finite sums of integrable functions.
+  `TauCeti.fourierInv_smul_const` is the inverse-transform identity.
 * `Real.conj_fourier_apply`: conjugating the Fourier transform of a scalar function reflects
   and conjugates its input. `Real.star_fourierInv_apply` gives the inverse-transform identity
   for values in any complex normed space with a continuous conjugate-linear involution.
@@ -421,6 +422,12 @@ theorem fourier_smul_const [CompleteSpace F] (f : E → ℂ) (v : F) (w : E) :
     𝓕 (fun z ↦ f z • v) w = 𝓕 f w • v := by
   simp only [Real.fourier_eq, ← smul_assoc]
   exact integral_smul_const _ v
+
+/-- The inverse Fourier transform of a scalar function times a constant vector:
+`𝓕⁻ (f · • v) x = 𝓕⁻ f x • v`. -/
+theorem fourierInv_smul_const [CompleteSpace F] (f : E → ℂ) (v : F) (x : E) :
+    𝓕⁻ (fun ξ ↦ f ξ • v) x = 𝓕⁻ f x • v := by
+  simpa only [Real.fourierInv_eq_fourier_neg] using fourier_smul_const f v (-x)
 
 /-- The Fourier transform of a finite sum `∑ i ∈ s, f i · • v i` of integrable scalar functions
 times constant vectors: `𝓕 (∑ i ∈ s, f i · • v i) w = ∑ i ∈ s, 𝓕 (f i) w • v i`. -/

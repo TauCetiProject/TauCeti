@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.RingTheory.Iwasawa.LevelCoordinate
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.PowerSeries
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Tower
+import Mathlib.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 
 /-!
@@ -60,6 +65,11 @@ needs no topology on `O`. A change of generator `γ ↦ γ ^ u` is the substitut
 * `TauCeti.completedGroupAlgebra.isDomain_of_continuousMulEquiv`: over a complete noetherian local
   domain `O` in which `p` is not a unit, the completed group algebra of a copy of `ℤ_p` is a
   domain.
+* `TauCeti.completedGroupAlgebra.infinite_of_continuousMulEquiv`: over a complete noetherian local
+  ring `O` in which `p` is not a unit, the completed group algebra of a copy of `ℤ_p` is infinite.
+* `TauCeti.completedGroupAlgebra.hasFiniteQuotients_of_continuousMulEquiv`: over a finite field
+  `k` of characteristic `p`, the completed group algebra `k[[U]] ≅ k⟦T⟧` of a copy `U` of `ℤ_p`
+  has finite quotients by its nonzero ideals.
 * `TauCeti.Iwasawa.completedCoordinate_eq_powerSeriesCoordinate`,
   `TauCeti.Iwasawa.completedCoordinateEquiv_eq_powerSeriesCoordinate`: over `ℤ_p` it is the
   power-series coordinate attached to `γ`, as a map and as an isomorphism.
@@ -224,5 +234,24 @@ theorem isDomain_of_continuousMulEquiv (hp : (p : O) ∈ maximalIdeal O) {U : Ty
     [TopologicalSpace U] (e : Multiplicative ℤ_[p] ≃ₜ* U) : IsDomain (completedGroupAlgebra O U) :=
   ((Iwasawa.completedCoordinateEquiv hp).trans (domCongr O e)).symm.toRingEquiv.toMulEquiv
     |>.isDomain _
+
+omit [IsDomain O] in
+/-- **The completed group algebra of a copy of `ℤ_p` is infinite**, over a complete noetherian
+local ring `O` in which `p` is not a unit. -/
+theorem infinite_of_continuousMulEquiv (hp : (p : O) ∈ maximalIdeal O) {U : Type*} [Group U]
+    [TopologicalSpace U] (e : Multiplicative ℤ_[p] ≃ₜ* U) : Infinite (completedGroupAlgebra O U) :=
+  .of_injective _ (((Iwasawa.completedCoordinateEquiv hp).trans (domCongr O e)).injective.comp
+    (Polynomial.coe_injective O))
+
+/-- **Finite quotients of `k[[ℤ_p]]`.** Over a finite field `k` of characteristic `p`, the
+completed group algebra of a copy `U` of `ℤ_p`, which is isomorphic to `k⟦T⟧`, has finite
+quotients: `k[[U]] ⧸ I` is finite for every nonzero ideal `I`. -/
+theorem hasFiniteQuotients_of_continuousMulEquiv {k : Type*} [Field k] [Finite k] [CharP k p]
+    {U : Type*} [Group U] [TopologicalSpace U] [IsMulCommutative U]
+    (e : Multiplicative ℤ_[p] ≃ₜ* U) : Ring.HasFiniteQuotients (completedGroupAlgebra k U) :=
+  have hp : (p : k) ∈ maximalIdeal k := by simp
+  have : Finite (ResidueField k) := .of_surjective _ residue_surjective
+  let φ := (Iwasawa.completedCoordinateEquiv hp).trans (domCongr k e)
+  .of_surjective φ.toRingEquiv.toRingHom φ.surjective
 
 end TauCeti.completedGroupAlgebra

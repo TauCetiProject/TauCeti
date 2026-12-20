@@ -92,6 +92,27 @@ namespace IsLocalHomeomorph
 
 variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
 
+/-- The inverse branch through a chosen lift of `x` contains `x` in its domain. -/
+theorem mem_localInverseAt_surjInv_source {p : E → B} (hp : IsLocalHomeomorph p)
+    (hs : Function.Surjective p) (x : B) :
+    x ∈ (hp.localInverseAt (Function.surjInv hs x)).source := by
+  simpa only [Function.surjInv_eq hs x] using
+    hp.apply_self_mem_localInverseAt_source (x := Function.surjInv hs x)
+
+/-- The inverse branch through a chosen lift of `x` sends `x` to that lift. -/
+theorem localInverseAt_surjInv_apply_self {p : E → B} (hp : IsLocalHomeomorph p)
+    (hs : Function.Surjective p) (x : B) :
+    hp.localInverseAt (Function.surjInv hs x) x = Function.surjInv hs x := by
+  simpa only [Function.surjInv_eq hs x] using
+    hp.localInverseAt_apply_self (x := Function.surjInv hs x)
+
+/-- If an inverse branch is defined at `x`, so is the branch through its value at `x`. -/
+theorem mem_localInverseAt_localInverseAt_source {p : E → B} (hp : IsLocalHomeomorph p)
+    {e : E} {x : B} (hx : x ∈ (hp.localInverseAt e).source) :
+    x ∈ (hp.localInverseAt (hp.localInverseAt e x)).source := by
+  simpa only [hp.apply_localInverseAt_of_mem hx] using
+    hp.apply_self_mem_localInverseAt_source (x := hp.localInverseAt e x)
+
 /-- The image of an open set under a local homeomorphism on that set is open. -/
 theorem _root_.IsLocalHomeomorphOn.isOpen_image {f : E → B} {s : Set E}
     (hf : IsLocalHomeomorphOn f s) (hs : IsOpen s) : IsOpen (f '' s) :=

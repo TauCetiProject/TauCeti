@@ -36,7 +36,7 @@ linking `L2.Structure` to standard arithmetic operations (paralleling Mathlib's
 
 public section
 
-universe u' u'' v' w
+universe u' u'' v' v'' w
 
 namespace TauCeti.SecondOrderArithmetic
 
@@ -261,6 +261,62 @@ lifting `σ` via `Term.liftSubst` into the body and substituting `σ` into the b
     (exLtN t φ).substBoundN σ =
       exLtN (t.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
         (φ.substBoundN (Term.liftSubst σ)) := by
+  simp [exLtN_def]
+
+/-- Relabelling free variables commutes with `ltFormula`. -/
+@[simp] theorem relabel_ltFormula {α : Type u'} {α' : Type u''} {β : Type v'} {β' : Type v''}
+    {n s : ℕ} (f : α → α') (g : β → β') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (ltFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).relabel f g =
+      ltFormula (t₁.relabel (Sum.map f id)) (t₂.relabel (Sum.map f id)) := by
+  simp only [ltFormula_def, SecondOrder.BoundedFormula.relabel_rel]
+  exact congrArg _ (Matrix.comp_vec2 (fun t : L2.Term (α ⊕ Fin n) => t.relabel (Sum.map f id))
+    t₁ t₂)
+
+/-- Relabelling free variables commutes with `leFormula`. -/
+@[simp] theorem relabel_leFormula {α : Type u'} {α' : Type u''} {β : Type v'} {β' : Type v''}
+    {n s : ℕ} (f : α → α') (g : β → β') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (leFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).relabel f g =
+      leFormula (t₁.relabel (Sum.map f id)) (t₂.relabel (Sum.map f id)) := by
+  simp [leFormula_def]
+
+/-- Relabelling free variables commutes with the bounded universal quantifier `allLtN`. -/
+@[simp] theorem relabel_allLtN {α : Type u'} {α' : Type u''} {β : Type v'} {β' : Type v''}
+    {n s : ℕ} (f : α → α') (g : β → β') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 1) s) :
+    (allLtN t φ).relabel f g = allLtN (t.relabel (Sum.map f id)) (φ.relabel f g) := by
+  simp [allLtN_def, Term.liftAt_one_self, Sum.map_comp_map]
+
+/-- Relabelling free variables commutes with the bounded existential quantifier `exLtN`. -/
+@[simp] theorem relabel_exLtN {α : Type u'} {α' : Type u''} {β : Type v'} {β' : Type v''}
+    {n s : ℕ} (f : α → α') (g : β → β') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 1) s) :
+    (exLtN t φ).relabel f g = exLtN (t.relabel (Sum.map f id)) (φ.relabel f g) := by
+  simp [exLtN_def]
+
+/-- Renaming bound set variables leaves `ltFormula` unchanged. -/
+@[simp] theorem renameS_ltFormula {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (ltFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).renameS τ = ltFormula t₁ t₂ := by
+  simp [ltFormula_def]
+
+/-- Renaming bound set variables leaves `leFormula` unchanged. -/
+@[simp] theorem renameS_leFormula {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (leFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).renameS τ = leFormula t₁ t₂ := by
+  simp [leFormula_def]
+
+/-- Renaming bound set variables commutes with `allLtN`. -/
+@[simp] theorem renameS_allLtN {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 1) s) :
+    (allLtN t φ).renameS τ = allLtN t (φ.renameS τ) := by
+  simp [allLtN_def]
+
+/-- Renaming bound set variables commutes with `exLtN`. -/
+@[simp] theorem renameS_exLtN {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 1) s) :
+    (exLtN t φ).renameS τ = exLtN t (φ.renameS τ) := by
   simp [exLtN_def]
 
 /-- Zero element `0` interpreted by an `L2.Structure`. -/

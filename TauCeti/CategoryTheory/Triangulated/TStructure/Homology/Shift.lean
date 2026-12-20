@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Int.Interval
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Basic
 
@@ -21,7 +22,8 @@ abelian and `t.homologyZero` is homological (`TStructure.isHomological_homologyZ
 and long exact sequence, without a second implementation.
 
 The vanishing and detection results proved here hold for any pretriangulated `C`.
-Cohomology vanishes outside the t-bounds of an object. Conversely, for an object bounded above,
+Cohomology vanishes outside the t-bounds of an object, so a bounded object has cohomology in only
+finitely many degrees. Conversely, for an object bounded above,
 vanishing in degrees above `n` characterizes the aisle `t.le n`; the dual statement holds for
 objects bounded below. In particular, cohomology detects zero objects among bounded objects.
 No nondegeneracy assumption on the t-structure is required.
@@ -67,6 +69,13 @@ lemma isZero_homologyZero_shift_obj_of_isGE (X : C) (a n : ℤ) [t.IsGE X a]
     (t.isZero_homologyZero_obj_iff Y).mpr
       ((t.truncGE 0).map_isZero (t.isZero_truncLE_obj_of_isGE 0 1 (by omega) Y))) X (a := a)
     (by omega)
+
+/-- An object which is both `≤ a` and `≥ a` has cohomology only in degree `a`. -/
+lemma isZero_homologyZero_shift_obj_of_ne (X : C) (a n : ℤ) [t.IsLE X a] [t.IsGE X a]
+    (h : n ≠ a) : IsZero ((t.homologyZero.shift n).obj X) := by
+  rcases lt_or_gt_of_ne h with h | h
+  · exact t.isZero_homologyZero_shift_obj_of_isGE X a n h
+  · exact t.isZero_homologyZero_shift_obj_of_isLE X a n h
 
 /-- For an object bounded above by `n`, vanishing in degree `n` lowers that bound by one. -/
 lemma isLE_of_isZero_homologyZero_shift_obj (X : C) (n : ℤ) [t.IsLE X n]
@@ -132,5 +141,15 @@ lemma isZero_iff_isZero_homologyZero_shift_obj (X : C) (hX : t.bounded X) :
   have := (t.isLE_iff_isZero_homologyZero_shift_obj X hX.2 (b - 1)).mpr
     (fun n _ ↦ h n)
   exact t.isZero X (b - 1) b
+
+/-- A bounded object has cohomology in only finitely many degrees. -/
+lemma exists_finset_isZero_homologyZero_shift_obj (X : C) (hX : t.bounded X) :
+    ∃ s : Finset ℤ, ∀ n ∉ s, IsZero ((t.homologyZero.shift n).obj X) := by
+  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := hX
+  refine ⟨Finset.Icc a b, fun n hn ↦ ?_⟩
+  rw [Finset.mem_Icc, not_and_or, not_le, not_le] at hn
+  rcases hn with hn | hn
+  · exact t.isZero_homologyZero_shift_obj_of_isGE X a n hn
+  · exact t.isZero_homologyZero_shift_obj_of_isLE X b n hn
 
 end CategoryTheory.Triangulated.TStructure

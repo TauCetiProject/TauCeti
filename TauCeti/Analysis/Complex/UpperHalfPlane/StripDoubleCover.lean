@@ -34,7 +34,13 @@ holomorphically into the strip `0 < z.im < 1`, and:
   of `b = q + √((q - p) * (r - q)) * I`, which has exactly one
   (`TauCeti.ncard_inter_preimage_log_sub_mul_sub_div_sub_div_pi`). The preimages of `ζ` are the
   two roots of the quadratic `(w - p) * (w - r) = exp (π ζ) * (w - q)`; both lie in the upper
-  half-plane, and they coincide exactly at the critical point `b` of `G`.
+  half-plane, and they coincide exactly at the critical point `b` of `G`;
+* every point `ζ` of a boundary line of the strip has exactly two preimages in the closed upper
+  half-plane with `p`, `q` and `r` removed
+  (`TauCeti.exists_inter_preimage_log_sub_mul_sub_div_sub_div_pi_eq_pair`). They are the two real
+  roots of the same quadratic, now with `exp (π ζ)` real, one on the side of `p` and one on the side
+  of `r`: for `exp (π ζ) > 0`, with `p < q < r`, they lie in `(p, q)` and `(r, ∞)`, and for
+  `exp (π ζ) < 0` in `(-∞, p)` and `(q, r)`.
 
 So `Λ` is a branched double cover of the strip by the upper half-plane, with one branch point. It
 is the upper half-plane model of the holomorphic strips of Heegaard Floer homology whose domain
@@ -375,5 +381,143 @@ theorem ncard_inter_preimage_log_sub_mul_sub_div_sub_div_pi {p q r : ℝ}
   split_ifs with h
   · rw [← hiff.mpr h, pair_eq_singleton, ncard_singleton]
   · exact ncard_pair fun h' => h (hiff.mp h')
+
+/-! ### The fibres over the boundary lines -/
+
+/-- Over a point `ζ` of a boundary line of the strip, the fibre of
+`w ↦ log ((w - p) * (w - r) / (w - q)) / π` in the closed upper half-plane with `p`, `q` and `r`
+removed consists of the real roots `t` of `(t - p) * (t - r) = η * (t - q)`, where
+`η = exp (π Re ζ) cos (π Im ζ)` is the real number `exp (π ζ)`: the open upper half-plane is sent
+into the open strip. -/
+private theorem inter_preimage_log_sub_mul_sub_div_sub_div_pi_boundary {p q r : ℝ}
+    (hq : 0 < (q - p) * (r - q)) {ζ : ℂ} (hζ : ζ.im = 0 ∨ ζ.im = 1) :
+    ({w : ℂ | 0 ≤ w.im} \ {(p : ℂ), (q : ℂ), (r : ℂ)}) ∩
+        (fun w : ℂ => log ((w - p) * (w - r) / (w - q)) / π) ⁻¹' {ζ} =
+      ((↑) : ℝ → ℂ) '' {t : ℝ | (t - p) * (t - r) =
+        Real.exp (π * ζ.re) * Real.cos (π * ζ.im) * (t - q)} := by
+  set η : ℝ := Real.exp (π * ζ.re) * Real.cos (π * ζ.im)
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  have hπζ : (π * ζ).im = π * ζ.im := by simp
+  have hη : cexp (π * ζ) = η := by
+    have hsin : Real.sin (π * ζ.im) = 0 := by rcases hζ with h | h <;> simp [h]
+    apply Complex.ext <;> simp only [exp_re, exp_im, re_ofReal_mul, im_ofReal_mul, ofReal_re,
+      ofReal_im, hsin, mul_zero, η]
+  have hlog : log (η : ℂ) = π * ζ := by
+    rw [← hη, log_exp] <;> rw [hπζ] <;> rcases hζ with h | h <;>
+      simp only [h, mul_zero, mul_one] <;> linarith [Real.pi_pos]
+  have hpq : p ≠ q := fun h => by simp [h] at hq
+  have hqr : q ≠ r := fun h => by simp [h] at hq
+  have hη0 : η ≠ 0 :=
+    mul_ne_zero (Real.exp_pos _).ne' (by rcases hζ with h | h <;> simp [h])
+  ext w
+  simp only [mem_inter_iff, Set.mem_sdiff, mem_ofPred_eq, mem_insert_iff, mem_singleton_iff, not_or,
+    mem_preimage, mem_image]
+  constructor
+  · rintro ⟨⟨hw, hwp, hwq, hwr⟩, hΛ⟩
+    -- `w` is real, since the open upper half-plane is sent into the open strip
+    have hwim : w.im = 0 := by
+      refine le_antisymm (not_lt.1 fun hpos => ?_) hw
+      have := mapsTo_log_sub_mul_sub_div_sub_div_pi hq (mem_ofPred_eq.mpr hpos)
+      simp only [mem_ofPred_eq, hΛ] at this
+      rcases hζ with h | h <;> simp [h] at this
+    have hwre : (w.re : ℂ) = w := RCLike.re_eq_self_of_im_eq_zero hwim
+    have hG : (w - p) * (w - r) / (w - q) = η := by
+      rw [← exp_log (sub_mul_sub_div_sub_ne_zero hwp hwq hwr), ← exp_log (ofReal_ne_zero.2 hη0),
+        hlog]
+      congr 1
+      linear_combination (div_eq_iff hπ).1 hΛ
+    rw [div_eq_iff (sub_ne_zero.2 hwq), ← hwre] at hG
+    exact ⟨w.re, by exact_mod_cast hG, hwre⟩
+  · rintro ⟨t, ht, rfl⟩
+    have htq : (t : ℂ) ≠ q := fun h => by
+      rw [ofReal_inj.1 h] at ht
+      exact (mul_ne_zero (sub_ne_zero.2 hpq.symm) (sub_ne_zero.2 hqr)) (by simpa using ht)
+    have htp : (t : ℂ) ≠ p := fun h => by
+      rw [ofReal_inj.1 h] at ht
+      exact (mul_ne_zero hη0 (sub_ne_zero.2 hpq)) (by simpa using ht.symm)
+    have htr : (t : ℂ) ≠ r := fun h => by
+      rw [ofReal_inj.1 h] at ht
+      exact (mul_ne_zero hη0 (sub_ne_zero.2 hqr.symm)) (by simpa using ht.symm)
+    refine ⟨⟨by simp, htp, htq, htr⟩, ?_⟩
+    rw [div_eq_of_eq_mul (sub_ne_zero.2 htq)
+      (show ((t : ℂ) - p) * ((t : ℂ) - r) = (η : ℂ) * ((t : ℂ) - q) by exact_mod_cast ht), hlog,
+      mul_div_cancel_left₀ _ hπ]
+
+/-- For `p < q < r` and `η ≠ 0`, the equation `(t - p) * (t - r) = η * (t - q)` has exactly two
+real roots `t₁` and `t₂`, the interval between `p` and `t₁` avoiding `q` and `r` and the interval
+between `r` and `t₂` avoiding `p` and `q`: for `η > 0` they lie in `(p, q)` and `(r, ∞)`, for
+`η < 0` in `(-∞, p)` and `(q, r)`. -/
+private theorem exists_setOf_sub_mul_sub_eq_mul_sub_eq_pair {p q r η : ℝ} (hpq : p < q)
+    (hqr : q < r) (hη : η ≠ 0) :
+    ∃ t₁ t₂ : ℝ, t₁ ≠ t₂ ∧ q ∉ uIcc p t₁ ∧ r ∉ uIcc p t₁ ∧ p ∉ uIcc r t₂ ∧ q ∉ uIcc r t₂ ∧
+      {t : ℝ | (t - p) * (t - r) = η * (t - q)} = {t₁, t₂} := by
+  set Q : ℝ → ℝ := fun t => (t - p) * (t - r) - η * (t - q)
+  have hQc : ContinuousOn Q univ := by fun_prop
+  have hQ (t : ℝ) : Q t = 0 ↔ (t - p) * (t - r) = η * (t - q) := sub_eq_zero
+  -- the roots `s` and `t` of the quadratic `Q` satisfy `t = s` or `t = p + r + η - s`
+  have hroot {s t : ℝ} (hs : Q s = 0) (ht : Q t = 0) : t = s ∨ t = p + r + η - s := by
+    have : (t - s) * (t - (p + r + η - s)) = 0 := by
+      simp only [Q] at hs ht
+      linear_combination ht - hs
+    exact (mul_eq_zero.1 this).imp sub_eq_zero.1 sub_eq_zero.1
+  have hpair {t₁ t₂ : ℝ} (h₁ : Q t₁ = 0) (h₂ : Q t₂ = 0) (hne : t₁ ≠ t₂) :
+      {t : ℝ | (t - p) * (t - r) = η * (t - q)} = {t₁, t₂} := by
+    ext t
+    simp only [mem_ofPred_eq, mem_insert_iff, mem_singleton_iff, ← hQ]
+    refine ⟨fun ht => (hroot h₁ ht).imp_right fun h => ?_, by rintro (rfl | rfl) <;> assumption⟩
+    exact h.trans ((hroot h₁ h₂).resolve_left hne.symm).symm
+  have hnot {a b c : ℝ} (h : ¬(a ≤ b ∧ b ≤ c) ∧ ¬(c ≤ b ∧ b ≤ a)) : b ∉ uIcc a c := by
+    rw [mem_uIcc]
+    tauto
+  rcases hη.lt_or_gt with hη | hη
+  · -- for `η < 0` the roots lie in `(p + η, p)` and `(q, r)`
+    obtain ⟨t₁, ⟨-, h₁'⟩, hQ₁⟩ := intermediate_value_Ioo' (show p + η ≤ p by linarith)
+      (hQc.mono (subset_univ _)) (show (0 : ℝ) ∈ Ioo (Q p) (Q (p + η)) by
+        constructor <;> simp only [Q] <;> nlinarith)
+    obtain ⟨t₂, ⟨h₂, h₂'⟩, hQ₂⟩ := intermediate_value_Ioo hqr.le (hQc.mono (subset_univ _))
+      (show (0 : ℝ) ∈ Ioo (Q q) (Q r) by constructor <;> simp only [Q] <;> nlinarith)
+    exact ⟨t₁, t₂, by linarith, hnot (by constructor <;> intro <;> linarith),
+      hnot (by constructor <;> intro <;> linarith), hnot (by constructor <;> intro <;> linarith),
+      hnot (by constructor <;> intro <;> linarith), hpair hQ₁ hQ₂ (by linarith)⟩
+  · -- for `η > 0` the roots lie in `(p, q)` and `(r, r + η)`
+    obtain ⟨t₁, ⟨h₁, h₁'⟩, hQ₁⟩ := intermediate_value_Ioo' hpq.le (hQc.mono (subset_univ _))
+      (show (0 : ℝ) ∈ Ioo (Q q) (Q p) by constructor <;> simp only [Q] <;> nlinarith)
+    obtain ⟨t₂, ⟨h₂, -⟩, hQ₂⟩ := intermediate_value_Ioo (show r ≤ r + η by linarith)
+      (hQc.mono (subset_univ _)) (show (0 : ℝ) ∈ Ioo (Q r) (Q (r + η)) by
+        constructor <;> simp only [Q] <;> nlinarith)
+    exact ⟨t₁, t₂, by linarith, hnot (by constructor <;> intro <;> linarith),
+      hnot (by constructor <;> intro <;> linarith), hnot (by constructor <;> intro <;> linarith),
+      hnot (by constructor <;> intro <;> linarith), hpair hQ₁ hQ₂ (by linarith)⟩
+
+/-- **The fibres over the boundary lines.** Let `q` lie strictly between `p` and `r`, and let
+`Λ w = log ((w - p) * (w - r) / (w - q)) / π`. Every point `ζ` of one of the two boundary lines of
+the strip `0 ≤ z.im ≤ 1` has exactly two preimages under `Λ` in the closed upper half-plane with
+`p`, `q` and `r` removed. They are real and distinct; one of them, `t₁`, lies on the side of `p`:
+the interval between `p` and `t₁` contains neither `q` nor `r`; the other, `t₂`, lies on the side
+of `r`: the interval between `r` and `t₂` contains neither `p` nor `q`. -/
+theorem exists_inter_preimage_log_sub_mul_sub_div_sub_div_pi_eq_pair {p q r : ℝ}
+    (hq : 0 < (q - p) * (r - q)) {ζ : ℂ} (hζ : ζ.im = 0 ∨ ζ.im = 1) :
+    ∃ t₁ t₂ : ℝ, t₁ ≠ t₂ ∧ q ∉ uIcc p t₁ ∧ r ∉ uIcc p t₁ ∧ p ∉ uIcc r t₂ ∧ q ∉ uIcc r t₂ ∧
+      ({w : ℂ | 0 ≤ w.im} \ {(p : ℂ), (q : ℂ), (r : ℂ)}) ∩
+          (fun w : ℂ => log ((w - p) * (w - r) / (w - q)) / π) ⁻¹' {ζ} =
+        {(t₁ : ℂ), (t₂ : ℂ)} := by
+  rw [inter_preimage_log_sub_mul_sub_div_sub_div_pi_boundary hq hζ]
+  have hη : Real.exp (π * ζ.re) * Real.cos (π * ζ.im) ≠ 0 :=
+    mul_ne_zero (Real.exp_pos _).ne' (by rcases hζ with h | h <;> simp [h])
+  rcases mul_pos_iff.1 hq with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+  · obtain ⟨t₁, t₂, hne, h₁, h₂, h₃, h₄, hset⟩ :=
+      exists_setOf_sub_mul_sub_eq_mul_sub_eq_pair (p := p) (q := q) (r := r) (by linarith)
+        (by linarith) hη
+    exact ⟨t₁, t₂, hne, h₁, h₂, h₃, h₄, by rw [hset, image_pair]⟩
+  · -- for `r < q < p` exchange the roles of `p` and `r`
+    obtain ⟨t₂, t₁, hne, h₁, h₂, h₃, h₄, hset⟩ :=
+      exists_setOf_sub_mul_sub_eq_mul_sub_eq_pair (p := r) (q := q) (r := p) (by linarith)
+        (by linarith) hη
+    refine ⟨t₁, t₂, hne.symm, h₄, h₃, h₂, h₁, ?_⟩
+    have hswap : {t : ℝ | (t - p) * (t - r) = Real.exp (π * ζ.re) * Real.cos (π * ζ.im) * (t - q)} =
+        {t : ℝ | (t - r) * (t - p) = Real.exp (π * ζ.re) * Real.cos (π * ζ.im) * (t - q)} := by
+      ext t
+      simp only [mem_ofPred_eq, mul_comm (t - p)]
+    rw [hswap, hset, image_pair, pair_comm]
 
 end TauCeti
