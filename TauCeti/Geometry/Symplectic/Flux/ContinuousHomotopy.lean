@@ -391,7 +391,7 @@ theorem flux_eq_of_homotopicRel {Φ Ψ : Diffeotopy J ∞ M} (β : closedForms J
     rw [ContinuousMap.coe_mk, ContinuousMap.coe_mk, cylinderMap_apply, cylinderMap_apply,
       trans_apply]
   · refine (G.apply_one _).trans ?_
-    rw [ContinuousMap.coe_mk, cylinderMap_apply, apply_symm_apply_mk, ContinuousMap.fst_apply]
+    rw [ContinuousMap.coe_mk, cylinderMap_apply, apply_mk_symm_apply, ContinuousMap.fst_apply]
   · refine (G.eq_fst r (x := (Ψ.symm (p.2, p.1), p.2)) hp).trans ?_
     rw [ContinuousMap.coe_mk, ContinuousMap.coe_mk, cylinderMap_apply, cylinderMap_apply,
       trans_apply]
