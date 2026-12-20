@@ -13,8 +13,9 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
 
 A Cartan datum `D` records only the simple roots `αᵢ ∈ X` and simple coroots `hᵢ ∈ Y`. It is of
 **finite type** when its Cartan matrix `aᵢⱼ = ⟨αⱼ, hᵢ⟩` is a finite-type Cartan matrix in the sense
-of Mathlib's `Matrix.IsFiniteCartan`; this is the root datum of a split connected reductive group
-(Lusztig, §2.2), with full lattices `X` and `Y` and a Cartan matrix that may be decomposable.
+of Mathlib's `Matrix.IsFiniteCartan`. When `X` and `Y` are free of finite rank, this is the root
+datum of a split connected reductive group (Lusztig, §2.2), with full lattices `X` and `Y` and a
+Cartan matrix that may be decomposable.
 
 The simple roots and coroots of a datum of finite type are then a realisation of the transposed
 Cartan matrix in Mathlib's sense (`CartanMatrix.Realisation`, whose matrix is `⟨αᵢ, hⱼ⟩`), on the
@@ -42,8 +43,11 @@ group of the realisation, which Mathlib proves finite.
   `TauCeti.CartanDatum.IsFiniteType.pairing_toRealisation`: the simple roots, simple coroots and
   pairing of the realisation are those of the datum, so `simp` computes the simple roots and
   coroots of the base and the pairing of the root pairing.
-* `TauCeti.CartanDatum.IsFiniteType.baseIndex_mem_support`: the roots `αᵢ` are the simple roots of
-  the base.
+* `TauCeti.CartanDatum.IsFiniteType.mem_support_base_iff`: the simple roots of the base are the
+  roots `αᵢ`.
+* `TauCeti.CartanDatum.IsFiniteType.reflection_toRealisation`,
+  `TauCeti.CartanDatum.IsFiniteType.coreflection_toRealisation`: the simple reflections of the
+  realisation are those of the datum.
 * `TauCeti.CartanDatum.IsFiniteType.map_snd_weylGroup_toRealisation`: the Weyl group of the datum
   is the image of the Weyl group of the realisation.
 * `TauCeti.CartanDatum.IsFiniteType.finite_weylGroup`: the Weyl group of a datum of finite type is
@@ -68,8 +72,11 @@ variable {ι X Y : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup X] [AddCom
 
 /-- A Cartan datum is **of finite type** when its Cartan matrix `aᵢⱼ = ⟨αⱼ, hᵢ⟩` is a finite-type
 Cartan matrix. -/
-@[expose] def IsFiniteType : Prop :=
+def IsFiniteType : Prop :=
   D.cartan.IsFiniteCartan
+
+theorem isFiniteType_iff : D.IsFiniteType ↔ D.cartan.IsFiniteCartan :=
+  Iff.rfl
 
 variable {D}
 
@@ -79,7 +86,7 @@ variable (hD : D.IsFiniteType)
 
 /-- The simple roots and coroots of a datum of finite type realise the transposed Cartan matrix
 `⟨αᵢ, hⱼ⟩` on the full lattices `X` and `Y`. -/
-@[expose] def toRealisation : CartanMatrix.Realisation ι ℤ X Y where
+def toRealisation : CartanMatrix.Realisation ι ℤ X Y where
   sRoot := D.root
   sCoroot := D.coroot
   matrix := D.cartan.transpose
@@ -99,45 +106,64 @@ abbrev base : hD.toRootPairing.Base :=
   hD.toRealisation.rootPairingBase
 
 /-- The root index of the simple root `αᵢ`. -/
-abbrev baseIndex (i : ι) : hD.toRealisation.idx :=
+abbrev baseIdx (i : ι) : hD.toRealisation.idx :=
   hD.toRealisation.baseIdx i
 
 @[simp]
 theorem sRoot_toRealisation : hD.toRealisation.sRoot = D.root :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem sCoroot_toRealisation : hD.toRealisation.sCoroot = D.coroot :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem pairing_toRealisation : hD.toRealisation.pairing = D.pairing :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem matrix_toRealisation : hD.toRealisation.matrix = D.cartan.transpose :=
-  rfl
+  (rfl)
 
-/-- The simple indices of the base are the root indices of the simple roots `αᵢ`. -/
-theorem baseIndex_mem_support (i : ι) : hD.baseIndex i ∈ hD.base.support := by
+/-- The root index of each simple root `αᵢ` lies in the support of the base. -/
+theorem baseIdx_mem_support (i : ι) : hD.baseIdx i ∈ hD.base.support := by
   have h := (hD.toRealisation.rootPairingBaseEquiv i).property
   rwa [CartanMatrix.Realisation.val_rootPairingBaseEquiv_apply,
     ← CartanMatrix.Realisation.baseIdx_apply] at h
 
+/-- **The simple roots of the base are the `αᵢ`**: a root index lies in the support of the base
+exactly when it is the root index of some `αᵢ`. -/
+theorem mem_support_base_iff {j : hD.toRealisation.idx} :
+    j ∈ hD.base.support ↔ ∃ i, hD.baseIdx i = j := by
+  refine ⟨fun hj ↦ ⟨hD.toRealisation.rootPairingBaseEquiv.symm ⟨j, hj⟩, ?_⟩, ?_⟩
+  · have h := congrArg Subtype.val
+      (hD.toRealisation.rootPairingBaseEquiv.apply_symm_apply ⟨j, hj⟩)
+    rw [CartanMatrix.Realisation.val_rootPairingBaseEquiv_apply,
+      ← CartanMatrix.Realisation.baseIdx_apply] at h
+    exact h
+  · rintro ⟨i, rfl⟩
+    exact hD.baseIdx_mem_support i
+
+/-- The simple reflections of the realisation on `X` are those of the datum. -/
+@[simp]
+theorem reflection_toRealisation (i : ι) :
+    hD.toRealisation.reflection i = D.reflection i := by
+  ext x
+  simp [CartanMatrix.Realisation.reflection_apply, reflection_apply]
+
 /-- The simple reflections of the realisation on `Y` are those of the datum. -/
+@[simp]
 theorem coreflection_toRealisation (i : ι) :
     hD.toRealisation.coreflection i = D.coreflection i := by
   ext y
-  rw [CartanMatrix.Realisation.coreflection_apply, coreflection_apply]
-  rfl
+  simp [CartanMatrix.Realisation.coreflection_apply, coreflection_apply]
 
 /-- The Weyl group of a datum of finite type is the image of the Weyl group of its realisation
-under the projection to the action on `Y`.
-
-Mathlib does not expose `CartanMatrix.Realisation.weylGroup` as a closure, so the proof goes
-through `CartanMatrix.Realisation.weylGroup.induction` and `CartanMatrix.Realisation.mem_weyl`. -/
+under the projection to the action on `Y`. -/
 theorem map_snd_weylGroup_toRealisation :
     hD.toRealisation.weylGroup.map (MonoidHom.snd _ _) = D.weylGroup := by
+  -- Mathlib does not expose `CartanMatrix.Realisation.weylGroup` as a closure, so the proof goes
+  -- through `CartanMatrix.Realisation.weylGroup.induction` and `CartanMatrix.Realisation.mem_weyl`.
   refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun w hw ↦ ?_) ?_
   · induction hw using CartanMatrix.Realisation.weylGroup.induction with
     | mem i =>
