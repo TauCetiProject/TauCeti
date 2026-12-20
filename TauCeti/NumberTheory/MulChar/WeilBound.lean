@@ -305,9 +305,7 @@ theorem norm_sum_prod_apply_sub_le [Fintype F] (χ : MulChar F ℂ) (hχ : χ �
   have hord : 1 < orderOf χ :=
     lt_of_le_of_ne (orderOf_pos χ) (Ne.symm (mt orderOf_eq_one_iff.1 hχ))
   let f : F[X] := ∏ a ∈ T, (X - C a)
-  have hdeg : f.natDegree = #T := by
-    rw [natDegree_prod_of_monic _ _ fun a _ ↦ monic_X_sub_C a]
-    simp
+  have hdeg : f.natDegree = #T := natDegree_finsetProd_X_sub_C_eq_card T id
   have hsq : Squarefree f :=
     (separable_prod_X_sub_C_iff' (f := id).mpr fun _ _ _ _ h ↦ h).squarefree
   have hweil := χ.norm_sum_apply_eval_le (f := f) fun ⟨c, h, hEq⟩ ↦
