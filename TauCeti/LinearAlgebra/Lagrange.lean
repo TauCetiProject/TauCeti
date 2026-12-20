@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Tactic.ComputeDegree
+import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Order.Ring.Abs
@@ -116,6 +118,13 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   for `j < #s`, and its coefficients `Lagrange.sum_coeff_basis_mul_pow`: the coefficients of the
   Lagrange basis invert the Vandermonde matrix of the nodes, on both sides
   (`Lagrange.sum_range_coeff_basis_mul_pow`).
+* `Lagrange.sum_prod_mul_sub_div_sub_eq_geom_sum`: for distinct nodes, the coefficients
+  `∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)` of Macdonald's first difference operator sum to
+  `∑_{n < #s} tⁿ`.
+* `Lagrange.prod_sub_mul_div_one_sub_mul`: for distinct `y j` and `w yⱼ ≠ 1`, the partial
+  fraction expansion
+  `∏ⱼ (t - w yⱼ) / (1 - w yⱼ) = t ^ #u + (t - 1) ∑ⱼ A_j(y; t) w yⱼ / (1 - w yⱼ)` with
+  `A_j(y; t) = ∏_{k ≠ j} (t yⱼ - y_k) / (yⱼ - y_k)`.
 * `Lagrange.coeff_basis_card_sub_one` and `Lagrange.coeff_interpolate_card_sub_one`: the
   coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight, and that of
   the interpolant is `∑ i ∈ s, r i * nodalWeight s v i`; no injectivity of the nodes is needed.
@@ -664,6 +673,74 @@ theorem sum_range_coeff_basis_mul_pow {ι K : Type*} [DecidableEq ι] [Field K] 
   · exact eval_basis_of_ne (Ne.symm hij) hi
 
 end Aeval
+
+section MacdonaldCoefficients
+
+variable {ι κ K : Type*} [Field K] [DecidableEq ι] [DecidableEq κ]
+
+/-- For distinct nodes `x i`, `i ∈ s`, the coefficients `∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)` of
+Macdonald's first difference operator sum to `1 + t + ⋯ + t^{#s - 1}`. -/
+theorem sum_prod_mul_sub_div_sub_eq_geom_sum {s : Finset ι} {x : ι → K} (hx : Set.InjOn x s)
+    (t : K) :
+    ∑ i ∈ s, ∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k) = ∑ n ∈ range #s, t ^ n := by
+  have h (i : ι) (hi : i ∈ s) : ∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k) =
+      ∑ n ∈ range #s, t ^ n * ((Lagrange.basis s x i).coeff n * x i ^ n) := by
+    rw [← eval_basis, eval_eq_sum_range' (n := #s)]
+    · exact sum_congr rfl fun n _ ↦ by ring
+    · rw [natDegree_basis hx hi]
+      exact Nat.sub_lt (card_pos.2 ⟨i, hi⟩) one_pos
+  rw [sum_congr rfl h, sum_comm]
+  refine sum_congr rfl fun n hn ↦ ?_
+  rw [← mul_sum, sum_coeff_basis_mul_pow hx (mem_range.1 hn)]
+  simp
+
+/-- **Partial fractions for Macdonald's kernel.** For distinct `y j`, `j ∈ u`, and `w` with
+`w yⱼ ≠ 1`, the rational function `∏ⱼ (t - w yⱼ) / (1 - w yⱼ)` of `w` is
+`t ^ #u + (t - 1) ∑ⱼ A_j(y; t) w yⱼ / (1 - w yⱼ)`, where
+`A_j(y; t) = ∏_{k ≠ j} (t yⱼ - y_k) / (yⱼ - y_k)`. -/
+theorem prod_sub_mul_div_one_sub_mul {u : Finset κ} {y : κ → K} (hy : Set.InjOn y u) (t : K)
+    {w : K} (hw : ∀ j ∈ u, w * y j ≠ 1) :
+    ∏ j ∈ u, (t - w * y j) / (1 - w * y j) = t ^ #u + (t - 1) *
+      ∑ j ∈ u, (∏ k ∈ u.erase j, (t * y j - y k) / (y j - y k)) * (w * y j / (1 - w * y j)) := by
+  rcases eq_or_ne w 0 with rfl | hw0
+  · simp
+  have hw' (j : κ) (hj : j ∈ u) : 1 - w * y j ≠ 0 := sub_ne_zero.2 (hw j hj).symm
+  have hc (j : κ) (hj : j ∈ u) : w⁻¹ ≠ y j := fun h ↦
+    hw j hj (by rw [← h, mul_inv_cancel₀ hw0])
+  have hc' (j : κ) (hj : j ∈ u) : w⁻¹ - y j ≠ 0 := sub_ne_zero.2 (hc j hj)
+  have hp : (nodal u y).eval w⁻¹ ≠ 0 := eval_nodal_not_at_node hc
+  have hdeg : (∏ k ∈ u, (C t * X - C (y k)) - C (t ^ #u) * nodal u y).degree < #u := by
+    have h := degree_prod_sub_C_prod_coeff_mul_nodal_lt (s := u) (v := y)
+      (f := fun k ↦ C t * X - C (y k)) (fun k _ ↦ by compute_degree) rfl
+    beta_reduce at h
+    rwa [show ∏ k ∈ u, (C t * X - C (y k) : K[X]).coeff 1 = t ^ #u by simp] at h
+  have key := sum_eval_div_sub_mul_eval_derivative_nodal hy hc hdeg
+  -- The left side is the value of `∏ₖ (t X - y k) / ∏ₖ (X - y k)` at `w⁻¹`.
+  have hprod : ∏ j ∈ u, (t - w * y j) / (1 - w * y j) =
+      (∏ k ∈ u, (C t * X - C (y k)) - C (t ^ #u) * nodal u y).eval w⁻¹ /
+        (nodal u y).eval w⁻¹ + t ^ #u := by
+    simp only [eval_sub, eval_mul, eval_C, eval_X, eval_prod, eval_nodal] at hp ⊢
+    rw [sub_div, mul_div_cancel_right₀ _ hp, sub_add_cancel, ← prod_div_distrib]
+    refine prod_congr rfl fun j hj ↦ ?_
+    have := hc' j hj
+    have := hw' j hj
+    field_simp
+  rw [hprod, ← neg_neg (_ / _), ← key, ← sum_neg_distrib, add_comm, mul_sum]
+  congr 1
+  refine sum_congr rfl fun j hj ↦ ?_
+  -- Each residue is `(t - 1) yⱼ / (yⱼ - w⁻¹)` times `A_j(y; t)`.
+  have hd : ∏ k ∈ u.erase j, (y j - y k) ≠ 0 := by
+    simpa only [eval_nodal] using eval_nodal_erase_ne_zero fun k hk hkj ↦ hy.ne hj hk hkj.symm
+  have := hc' j hj
+  have := hw' j hj
+  simp only [eval_sub, eval_mul, eval_C, eval_nodal_at_node hj, mul_zero, sub_zero]
+  simp only [eval_nodal_derivative_eval_node_eq hj, eval_nodal, eval_prod, eval_sub, eval_mul,
+    eval_C, eval_X]
+  rw [← mul_prod_erase u _ hj, prod_div_distrib,
+    show y j - w⁻¹ = -((1 - w * y j) / w) by field_simp; ring]
+  field_simp
+
+end MacdonaldCoefficients
 
 section NodalWeight
 
