@@ -62,8 +62,12 @@ Grassmannian.
   flag scheme of `Γ(E, V)` is the part of the flag scheme of `Γ(E, U)` over `V`.
 * `AlgebraicGeometry.Scheme.Modules.isPullback_flagBundleι_fromSpec`: over an affine open `U`, the
   flag bundle is the flag scheme of `Γ(E, U)` over `Spec Γ(X, U)`.
+* `AlgebraicGeometry.Scheme.Modules.flagBundleToBase_preimage`: the preimage of an affine
+  open is the image of its chart.
 * `AlgebraicGeometry.Scheme.Modules.isIso_flagBundleι_top`: over an affine scheme the part over
   `⊤` is the whole flag bundle.
+* `AlgebraicGeometry.Scheme.Hom.flagBundle_hom_ext_of_affinePairs`: for `f : Y ⟶ X`, it
+  suffices to test equality on the parts over affine opens of `Y` mapping into affine opens of `X`.
 * `AlgebraicGeometry.Scheme.Modules.flagBundle_hom_ext` and
   `AlgebraicGeometry.Scheme.Modules.flagBundleι_glueMorphismsOfLocallyDirected`: morphisms out of
   the flag bundle are determined by, and glued from, their restrictions to the parts over the
@@ -285,6 +289,12 @@ theorem flagBundleι_toBase (U : X.affineOpens) :
       (flagScheme Γ(X, U.val) Γ(E, U.val) q).hom ≫ U.property.fromSpec :=
   (isPullback_flagBundleι_fromSpec E q U).w.symm
 
+/-- The preimage of an affine open under the structure morphism is the image of the
+corresponding chart. -/
+theorem flagBundleToBase_preimage (U : X.affineOpens) :
+    flagBundleToBase E q ⁻¹ᵁ U.val = (flagBundleι E q U).opensRange := by
+  rw [← U.val.opensRange_ι, Scheme.preimage_opensRange_of_isPullback (isPullback_flagBundleι E q U)]
+
 /-- Over an affine scheme `X`, the part of the flag bundle over the affine open `⊤` is all of it,
 because `Spec Γ(X, ⊤) ⟶ X` is an isomorphism. -/
 instance isIso_flagBundleι_top [IsAffine X] :
@@ -480,3 +490,17 @@ instance isIso_flagBundleπ_singleton (q : Fin 1 → ℕ) : IsIso (flagBundleπ 
         (MorphismProperty.isomorphisms.iff _).mpr (isIso_flagSchemeπ_singleton _ _ q)⟩
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- For a morphism `f : Y ⟶ X`, two maps out of the flag bundle over `Y` agree
+if they agree on the charts over affine opens `V` contained in the preimage of some affine
+open `U` of `X`. -/
+theorem flagBundle_hom_ext_of_affinePairs {X Y : Scheme.{u}} (f : Y ⟶ X)
+    {n : ℕ} {q : Fin n → ℕ} {F : Y.Modules} [F.IsQuasicoherent]
+    {Z : Scheme.{u}} {a b : F.flagBundle q ⟶ Z}
+    (h : ∀ (V : Y.affineOpens) (U : X.affineOpens), V.val ≤ f ⁻¹ᵁ U.val →
+      F.flagBundleι q V ≫ a = F.flagBundleι q V ≫ b) : a = b :=
+  (Modules.flagBundleGluingData F q).hom_ext_of_affinePairs f h
+
+end AlgebraicGeometry.Scheme.Hom
