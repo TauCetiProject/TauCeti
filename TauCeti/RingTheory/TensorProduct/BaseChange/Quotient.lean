@@ -7,14 +7,15 @@ module
 
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeRightExact
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Quotients by the image of a module under scalar extension
 
 For a lattice `M` over a domain `R` with fraction field `A`, the discrete module attached to
 the lattice is `(A ⊗[R] M) / M`. When extending coefficients to `S` with fraction field `B`,
-one must divide by the image of the extended lattice. The resulting quotient is the base
-change of the original discrete module.
+one must divide by the image of the extended lattice. If the canonical map `S ⊗[R] A → B` is
+an isomorphism, the resulting quotient is the base change of the original discrete module.
 
 The construction works for any pushout of commutative rings `B = S ⊗[R] A`. In the fraction
 field case, import `Mathlib.RingTheory.Algebraic.Integral` for the pushout instance for a
@@ -72,15 +73,13 @@ variable (S A B)
 modules. It sends the class of `a ⊗ m` to the class of `a ⊗ f m` over the new coefficients. -/
 def map (f : M →ₗ[R] N) :
     baseChangeQuotient R A M →ₗ[R] baseChangeQuotient S B N :=
-  (range (TensorProduct.mk R A M 1)).liftQ
-    (((range (TensorProduct.mk S B N 1)).mkQ.restrictScalars R) ∘ₗ
-      mapOfCompatibleSMul S R R B N ∘ₗ
-        TensorProduct.map (IsScalarTower.toAlgHom R A B).toLinearMap f) <| by
-    rintro _ ⟨m, rfl⟩
-    simp only [mem_ker, comp_apply, restrictScalars_apply, TensorProduct.mk_apply,
-      TensorProduct.map_tmul, AlgHom.toLinearMap_apply, map_one, mapOfCompatibleSMul_tmul,
-      Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact ⟨f m, rfl⟩
+  (Submodule.Quotient.restrictScalarsEquiv R (range (TensorProduct.mk S B N 1))).toLinearMap ∘ₗ
+    (range (TensorProduct.mk R A M 1)).mapQ
+      ((range (TensorProduct.mk S B N 1)).restrictScalars R)
+      (mapOfCompatibleSMul S R R B N ∘ₗ
+        TensorProduct.map (IsScalarTower.toAlgHom R A B).toLinearMap f) (by
+        rw [← range_restrictScalars]
+        exact range_le_comap_range_of_comp_eq (f := f) (by ext m; simp))
 
 @[simp]
 theorem map_mk_tmul (f : M →ₗ[R] N) (a : A) (m : M) :
@@ -114,25 +113,6 @@ section Tensor
 
 variable [h : Algebra.IsPushout R S A B]
 
-/-- Under `N ⊗[R] A ≃ B ⊗[S] N`, the tensors with second factor in the image of `R`
-generate exactly the image of `N`. -/
-private theorem map_range_lTensor :
-    (range (AlgebraTensorModule.lTensor S N
-      ((range (Algebra.linearMap R A)).subtype.restrictScalars R))).map
-        ((h.out.cancelBaseChange S N).symm.trans (TensorProduct.comm S N B)).toLinearMap =
-      range (TensorProduct.mk S B N 1) := by
-  have hr : range (AlgebraTensorModule.lTensor S N
-      ((range (Algebra.linearMap R A)).subtype.restrictScalars R)) =
-      range (AlgebraTensorModule.lTensor S N (Algebra.linearMap R A)) := by
-    apply Submodule.restrictScalars_injective R
-    rw [← range_restrictScalars, ← range_restrictScalars,
-      AlgebraTensorModule.restrictScalars_lTensor, AlgebraTensorModule.restrictScalars_lTensor]
-    exact (LinearMap.lTensor_range (Q := N) (g := Algebra.linearMap R A)).symm
-  rw [hr, ← range_comp, ← (AlgebraTensorModule.rid R S N).symm.range_comp]
-  congr 1
-  ext n
-  simp
-
 variable (R S A B N)
 
 /-- For a pushout `B = S ⊗[R] A`, tensoring an `S`-module with `A/R` over `R` gives
@@ -140,7 +120,7 @@ variable (R S A B N)
 def tensorEquiv :
     N ⊗[R] (A ⧸ range (Algebra.linearMap R A)) ≃ₗ[S] baseChangeQuotient S B N :=
   AlgebraTensorModule.tensorQuotientEquiv S R N (range (Algebra.linearMap R A)) ≪≫ₗ
-    Submodule.Quotient.equiv _ _ _ (map_range_lTensor (h := h))
+    Submodule.Quotient.equiv _ _ _ h.map_range_lTensor
 
 @[simp]
 theorem tensorEquiv_tmul_mk (n : N) (a : A) :
