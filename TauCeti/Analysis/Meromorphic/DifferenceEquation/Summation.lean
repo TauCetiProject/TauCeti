@@ -867,6 +867,48 @@ theorem eqOn_birkhoffGuentherSummationGauge_mul_inv
       (admissibleDomain (q : ℂ) (c : ℂ)) :=
   eqOn_summationGauge_mul_inv hq c hC hc _ _ _ _ _ _ hG hGeq
 
+/-- Off the admissible domain the normal form gauge is the identity. -/
+@[simp] theorem birkhoffGuentherSummationGauge_of_notMem
+    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) {z : ℂ}
+    (hz : z ∉ admissibleDomain (q : ℂ) (c : ℂ)) :
+    birkhoffGuentherSummationGauge hq c hC hc u z = 1 :=
+  summationGauge_of_notMem hq c hC hc _ _ _ hz
+
+/-- Global uniqueness of the normalized normal form gauge. -/
+theorem eq_birkhoffGuentherSummationGauge
+    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) {F : ℂ → Matrix m m ℂ}
+    (hF : HasSlopePoleBound q μ c F)
+    (heq : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ),
+      F ((q : ℂ) * z) * scaleRowsBySlopeEval μ C.val z = birkhoffGuentherEval μ C.val u z * F z)
+    (hoff : ∀ z ∉ admissibleDomain (q : ℂ) (c : ℂ), F z = 1) :
+    F = birkhoffGuentherSummationGauge hq c hC hc u :=
+  eq_summationGauge hq c hC hc _ _ _ hF heq hoff
+
+/-- The normal form gauge depends only on the class of its direction. -/
+theorem birkhoffGuentherSummationGauge_eq_of_quotientGroup_mk_eq
+    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) {c' : ℂˣ}
+    (hmk : QuotientGroup.mk (s := Subgroup.zpowers q) c = QuotientGroup.mk c') :
+    birkhoffGuentherSummationGauge hq c hC hc u =
+      birkhoffGuentherSummationGauge hq c' hC
+        ((isAdmissibleDirection_iff_of_quotientGroup_mk_eq hmk).mp hc) u := by
+  unfold birkhoffGuentherSummationGauge
+  apply summationGauge_eq_of_quotientGroup_mk_eq
+  exact hmk
+
+/-- The normal form with zero parameters has identity gauge. -/
+@[simp] theorem birkhoffGuentherSummationGauge_zero :
+    birkhoffGuentherSummationGauge hq c hC hc 0 = fun _ ↦ 1 := by
+  have hdiag : C.val.blockDiagonalPart μ = C.val := by
+    ext i j
+    by_cases h : μ i = μ j
+    · simp [Matrix.blockDiagonalPart_apply, h]
+    · simp [Matrix.blockDiagonalPart_apply, h, (mem_leviSubgroup μ).mp hC i j h]
+  symm
+  apply eq_birkhoffGuentherSummationGauge hq c hC hc 0 (hasSlopePoleBound_one q μ c)
+  · intro z _
+    simp [hdiag]
+  · exact fun _ _ ↦ rfl
+
 end BirkhoffGuenther
 
 end TauCeti
