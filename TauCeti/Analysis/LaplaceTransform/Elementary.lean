@@ -13,8 +13,9 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 # Elementary one-sided Laplace transforms
 
 This file evaluates the one-sided Laplace transform `TauCeti.HasLaplace` on elementary functions
-(constants, step functions, exponentials, monomials, and exponentially damped monomials) and
-records non-convergence of exponential functions on `Re s ≤ Re c`.
+(constants, step functions, exponentials, monomials, exponentially damped monomials, and the
+hyperbolic and trigonometric functions `cosh`, `sinh`, `cos`, `sin`) and records non-convergence
+of exponential functions on `Re s ≤ Re c`.
 
 ## Main results
 
@@ -49,7 +50,7 @@ adapted from B. Braams, `lean-SFIT`, `SFIT/Laplace/Pairs.lean`
 * Jiří Lebl, *Notes on Diffy Qs: Differential Equations for Engineers*, version 6.11 (2026),
   Table 6.2, for elementary Laplace transforms.
 * F. Oberhettinger and L. Badii, *Tables of Laplace Transforms*, Springer, 1973, 7.1–7.2, p. 54,
-  for the trigonometric and hyperbolic pairs.
+  for the sine and cosine pairs.
 * G. Doetsch, *Introduction to the Theory and Application of the Laplace Transformation*,
   Springer, 1974, table, p. 319.
 -/
