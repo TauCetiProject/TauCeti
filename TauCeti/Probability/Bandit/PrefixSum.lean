@@ -173,8 +173,8 @@ private lemma dependsOn_prefixWeight (a : ι) (m s : ℕ) (i : ι) :
 
 private lemma sum_sq_prefixWeight_le (a : ι) (m n : ℕ) (ω : ℕ → ι × ℝ) :
     ∑ s ∈ range n, prefixWeight a m s ω (ω s).1 ^ 2 ≤ (m : ℝ) := by
-  simp only [prefixWeight, ite_pow, one_pow, zero_pow (by decide : 2 ≠ 0), ← sum_filter,
-    sum_const, nsmul_eq_mul, mul_one, card_filter_pullCount_lt]
+  simp only [prefixWeight, ite_pow, one_pow, zero_pow (by decide : 2 ≠ 0), Finset.sum_boole,
+    card_filter_pullCount_lt]
   exact_mod_cast min_le_left _ _
 
 private lemma prefixNoise_eq_sum_weightedNoise (ν : ι → ProbabilityMeasure ℝ) (a : ι)
