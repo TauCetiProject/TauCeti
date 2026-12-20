@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.Matrix.JordanBlock.JordanForm
 
 /-!
@@ -51,8 +52,8 @@ private theorem exists_isConj_entries (A : Matrix ι ι L) :
     exact (hm k).trans_le (Finset.le_sup (f := m) (by simp))
   refine ⟨Matrix.reindex e e (blockDiagonal' fun k ↦ TauCeti.jordanBlock (m k) (μ k)),
     ⟨hZ.unit, ?_⟩, fun i j ↦ ?_⟩
-  · have h : Z⁻¹ * Z = 1 := nonsing_inv_mul Z ((isUnit_iff_isUnit_det Z).mp hZ)
-    rw [IsUnit.unit_spec, SemiconjBy, hA, Matrix.mul_assoc _ Z⁻¹ Z, h, Matrix.mul_one]
+  · rw [IsUnit.unit_spec, SemiconjBy, hA,
+      nonsing_inv_mul_cancel_right _ _ ((isUnit_iff_isUnit_det Z).mp hZ)]
   · rw [Matrix.reindex_apply, submatrix_apply, blockDiagonal'_apply]
     split_ifs with h
     · rw [TauCeti.jordanBlock_apply]
@@ -82,14 +83,16 @@ classes** in the general linear group. -/
 theorem GeneralLinearGroup.finite_conjClasses_of_spectrum_subset {S : Set L} (hS : S.Finite) :
     {c : ConjClasses (GL ι L) | ∃ u : GL ι L, spectrum L u.val ⊆ S ∧
       ConjClasses.mk u = c}.Finite := by
+  -- The map of classes is a quotient lift, so it computes on the class of an element.
+  have hmap (u : GL ι L) : ConjClasses.map (Units.coeHom (Matrix ι ι L)) (ConjClasses.mk u) =
+      ConjClasses.mk u.val := rfl
   -- The classes of invertible matrices inject into the classes of all matrices.
   have hinj : Function.Injective (ConjClasses.map (Units.coeHom (Matrix ι ι L))) := by
     refine ConjClasses.forall_isConj.mpr fun u ↦ ConjClasses.forall_isConj.mpr fun v h ↦ ?_
-    obtain ⟨c, hc⟩ := ConjClasses.mk_eq_mk_iff_isConj.mp h
-    exact ConjClasses.mk_eq_mk_iff_isConj.mpr (isConj_iff.mpr ⟨c, mul_inv_eq_iff_eq_mul.mpr
-      (Units.ext hc)⟩)
+    rw [hmap, hmap, ConjClasses.mk_eq_mk_iff_isConj] at h
+    exact ConjClasses.mk_eq_mk_iff_isConj.mpr (IsConj.units_val_iff.mp h)
   refine ((Matrix.finite_conjClasses_of_spectrum_subset hS).preimage hinj.injOn).subset ?_
   rintro _ ⟨u, hu, rfl⟩
-  exact ⟨u.val, hu, rfl⟩
+  exact ⟨u.val, hu, (hmap u).symm⟩
 
 end Matrix
