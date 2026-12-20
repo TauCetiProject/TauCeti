@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.QuotientGroup.Map
+public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 
@@ -123,16 +123,27 @@ theorem continuous_liftEquiv_iff [TopologicalSpace Γ] [TopologicalSpace E] [IsT
 
 variable [TopologicalSpace Γ] [TopologicalSpace E] [IsTopologicalGroup E]
 
+/-- The orbit map of any element of a normal subgroup under continuous conjugation
+is continuous. -/
+theorem continuous_conjNormal_comp (hφ : Continuous φ) (k : K) :
+    Continuous fun γ ↦ ((MulAut.conjNormal : E →* MulAut K).comp φ) γ k := by
+  apply continuous_induced_rng.2
+  exact (hφ.mul (continuous_const (y := (k : E)))).mul hφ.inv
+
 /-- Continuous crossed cocycles correspond to continuous lifts modulo (K). -/
 def continuousLiftEquiv (hφ : Continuous φ) :
-    {c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut K).comp φ) // Continuous c} ≃
+    CrossedCocycle.continuousSubMulAction
+      ((MulAut.conjNormal : E →* MulAut K).comp φ)
+      (Subgroup.continuous_conjNormal_comp K φ hφ) ≃
       {ψ : Γ →* E //
         (QuotientGroup.mk' K).comp ψ = (QuotientGroup.mk' K).comp φ ∧ Continuous ψ} where
   toFun c := ⟨(liftEquiv K φ c.val).val, (liftEquiv K φ c.val).property,
-    (continuous_liftEquiv_iff K φ hφ c.val).mpr c.property⟩
+    (continuous_liftEquiv_iff K φ hφ c.val).mpr
+      ((CrossedCocycle.mem_continuousSubMulAction _).mp c.property)⟩
   invFun ψ := ⟨(liftEquiv K φ).symm ⟨ψ.val, ψ.property.1⟩,
-    (continuous_liftEquiv_iff K φ hφ _).mp (by
-      simpa only [Equiv.apply_symm_apply] using ψ.property.2)⟩
+    (CrossedCocycle.mem_continuousSubMulAction _).mpr <|
+      (continuous_liftEquiv_iff K φ hφ _).mp (by
+        simpa only [Equiv.apply_symm_apply] using ψ.property.2)⟩
   left_inv c := Subtype.ext ((liftEquiv K φ).symm_apply_apply c.val)
   right_inv ψ := by
     have h := (liftEquiv K φ).apply_symm_apply ⟨ψ.val, ψ.property.1⟩
@@ -142,7 +153,9 @@ def continuousLiftEquiv (hφ : Continuous φ) :
 /-- Evaluate the continuous lift on an element of the source. -/
 @[simp]
 theorem coe_continuousLiftEquiv_apply (hφ : Continuous φ)
-    (c : {c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut K).comp φ) // Continuous c})
+    (c : CrossedCocycle.continuousSubMulAction
+      ((MulAut.conjNormal : E →* MulAut K).comp φ)
+      (Subgroup.continuous_conjNormal_comp K φ hφ))
     (γ : Γ) : (continuousLiftEquiv K φ hφ c).val γ = (c.val γ : E) * φ γ :=
   coe_liftEquiv_apply K φ c.val γ
 
@@ -157,20 +170,16 @@ theorem coe_continuousLiftEquiv_symm_apply (hφ : Continuous φ)
 /-- The unit continuous cocycle gives the chosen lift. -/
 @[simp]
 theorem coe_continuousLiftEquiv_one (hφ : Continuous φ) :
-    (continuousLiftEquiv K φ hφ ⟨1, continuous_const⟩).val = φ :=
+    (continuousLiftEquiv K φ hφ
+      ⟨1, (CrossedCocycle.mem_continuousSubMulAction _).mpr continuous_const⟩).val = φ :=
   coe_liftEquiv_one K φ
 
 /-- Gauge by an element of (K) conjugates the associated continuous lift. -/
 theorem coe_continuousLiftEquiv_smul (hφ : Continuous φ) (k : K)
-    (c : {c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut K).comp φ) // Continuous c}) :
-    let hk : Continuous (k • c.val : CrossedCocycle _) := by
-      apply CrossedCocycle.continuous_smul c.property
-      apply continuous_induced_rng.2
-      simpa only [Function.comp_def, MonoidHom.comp_apply, MulAut.conjNormal_apply,
-        Subgroup.coe_mul, Subgroup.coe_inv] using
-        (show Continuous (fun γ : Γ ↦ φ γ * (k : E) * (φ γ)⁻¹) from
-          (hφ.mul continuous_const).mul hφ.inv)
-    (continuousLiftEquiv K φ hφ ⟨k • c.val, hk⟩).val =
+    (c : CrossedCocycle.continuousSubMulAction
+      ((MulAut.conjNormal : E →* MulAut K).comp φ)
+      (Subgroup.continuous_conjNormal_comp K φ hφ)) :
+    (continuousLiftEquiv K φ hφ (k • c)).val =
       (MulAut.conj (k : E)).toMonoidHom.comp (continuousLiftEquiv K φ hφ c).val :=
   coe_liftEquiv_smul K φ k c.val
 
@@ -188,7 +197,9 @@ variable (φ : Γ →* E) (α : E →* Q) (π : Γ →* Q)
 /-- Choosing a continuous lift identifies continuous lifts of `π` with kernel-valued
 crossed cocycles. Neither `π` nor the chosen lift has to be surjective. -/
 def continuousLiftEquiv (hφ : Continuous φ) (hπ : α.comp φ = π) :
-    {c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut α.ker).comp φ) // Continuous c} ≃
+    CrossedCocycle.continuousSubMulAction
+      ((MulAut.conjNormal : E →* MulAut α.ker).comp φ)
+      (Subgroup.continuous_conjNormal_comp α.ker φ hφ) ≃
       {ψ : Γ →* E // α.comp ψ = π ∧ Continuous ψ} :=
   (Subgroup.continuousLiftEquiv α.ker φ hφ).trans <|
     Equiv.subtypeEquivRight fun ψ ↦ and_congr
@@ -199,7 +210,9 @@ variable (hφ : Continuous φ) (hπ : α.comp φ = π)
 /-- Evaluate the continuous lift associated to a cocycle. -/
 @[simp]
 theorem coe_continuousLiftEquiv_apply
-    (c : {c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut α.ker).comp φ) // Continuous c})
+    (c : CrossedCocycle.continuousSubMulAction
+      ((MulAut.conjNormal : E →* MulAut α.ker).comp φ)
+      (Subgroup.continuous_conjNormal_comp α.ker φ hφ))
     (γ : Γ) :
     (continuousLiftEquiv φ α π hφ hπ c).val γ = (c.val γ : E) * φ γ := by
   exact coe_liftEquiv_apply α.ker φ c.val γ
@@ -215,14 +228,16 @@ theorem coe_continuousLiftEquiv_symm_apply
 /-- The unit cocycle gives the chosen continuous lift. -/
 @[simp]
 theorem coe_continuousLiftEquiv_one :
-    (continuousLiftEquiv φ α π hφ hπ ⟨1, continuous_const⟩).val = φ :=
+    (continuousLiftEquiv φ α π hφ hπ
+      ⟨1, (CrossedCocycle.mem_continuousSubMulAction _).mpr continuous_const⟩).val = φ :=
   Subgroup.coe_continuousLiftEquiv_one α.ker φ hφ
 
 /-- Gauge by a kernel element conjugates a continuous lift of the prescribed map. -/
 theorem coe_continuousLiftEquiv_smul (k : α.ker)
-    (c : {c : CrossedCocycle ((MulAut.conjNormal : E →* MulAut α.ker).comp φ) // Continuous c})
-    (hk : Continuous (k • c.val : CrossedCocycle _)) :
-    (continuousLiftEquiv φ α π hφ hπ ⟨k • c.val, hk⟩).val =
+    (c : CrossedCocycle.continuousSubMulAction
+      ((MulAut.conjNormal : E →* MulAut α.ker).comp φ)
+      (Subgroup.continuous_conjNormal_comp α.ker φ hφ)) :
+    (continuousLiftEquiv φ α π hφ hπ (k • c)).val =
       (MulAut.conj (k : E)).toMonoidHom.comp (continuousLiftEquiv φ α π hφ hπ c).val :=
   Subgroup.coe_continuousLiftEquiv_smul α.ker φ hφ k c
 

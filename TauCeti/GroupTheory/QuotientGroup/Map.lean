@@ -146,24 +146,3 @@ theorem ker_mapOfLE [U.Normal] [V.Normal] (hVU : V ≤ U) :
 end QuotientGroup
 
 end TauCeti
-
-namespace Subgroup
-
-variable {Γ E : Type*} [MulOne Γ] [Group E] (K : Subgroup E) [K.Normal]
-
-/-- Two homomorphisms `ψ, φ : Γ →* E` have the same composite with the quotient map `E → E ⧸ K`
-exactly when `ψ γ * (φ γ)⁻¹ ∈ K` for all `γ`. -/
-theorem mk'_comp_eq_mk'_comp_iff {φ ψ : Γ →* E} :
-    (QuotientGroup.mk' K).comp ψ = (QuotientGroup.mk' K).comp φ ↔ ∀ γ, ψ γ * (φ γ)⁻¹ ∈ K := by
-  simp only [DFunLike.ext_iff, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-    QuotientGroup.eq_iff_div_mem, div_eq_mul_inv]
-
-end Subgroup
-
-/-- Two homomorphisms agree modulo a kernel exactly when their composites agree. -/
-theorem MonoidHom.mk'_ker_comp_eq_iff {Γ E Q : Type*} [MulOne Γ] [Group E] [MulOneClass Q]
-    (α : E →* Q) {φ ψ : Γ →* E} :
-    (QuotientGroup.mk' α.ker).comp ψ = (QuotientGroup.mk' α.ker).comp φ ↔
-      α.comp ψ = α.comp φ := by
-  simp only [DFunLike.ext_iff, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-    QuotientGroup.eq_iff_div_mem, MonoidHom.div_mem_ker_iff]
