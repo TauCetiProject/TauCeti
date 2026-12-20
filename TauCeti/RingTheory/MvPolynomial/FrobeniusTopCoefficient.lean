@@ -108,10 +108,8 @@ private theorem coeff_linearSubst_of_monomial {g : Matrix σ σ R}
       refine mem_ideal_span_range_X_pow_iff_coeff_eq_zero.mp
         (linearSubst_mem_ideal_span_range_X_pow p r g ?_) _
         (Finsupp.equivFunOnFinite_symm_sub_one_lt (pow_ne_zero r (Fact.out : p.Prime).ne_zero))
-      have hle : Finsupp.single i (p ^ r) ≤ a := Finsupp.single_le_iff.mpr (by omega)
-      rw [← tsub_add_cancel_of_le hle, ← mul_one (1 : R), ← monomial_mul_monomial,
-        ← X_pow_eq_monomial]
-      exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, rfl⟩)
+      have hle : p ^ r ≤ a i := by omega
+      exact monomial_mem_ideal_span_range_X_pow (n := fun _ ↦ p ^ r) hle 1
 
 omit [CharP R p] [Fact p.Prime] in
 /-- The formula for the top monomial and a transvection. The transvection sends `i` to the variable

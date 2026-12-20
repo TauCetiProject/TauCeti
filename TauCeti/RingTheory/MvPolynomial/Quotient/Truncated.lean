@@ -66,14 +66,6 @@ private theorem prod_X_pow_eq_monomial_truncatedExponent (e : σ → Fin q) :
   rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
   rfl
 
-omit [Fintype σ] in
-/-- A monomial with some exponent at least `q` lies in the ideal `(X_i ^ q)`. -/
-private theorem monomial_mem_span_X_pow {d : σ →₀ ℕ} {i : σ} (hi : q ≤ d i) :
-    monomial d (1 : R) ∈ Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)) := by
-  refine mem_ideal_span_range_X_pow.mpr fun d' hd' ↦ ⟨i, ?_⟩
-  obtain rfl := Finset.mem_singleton.mp (support_monomial_subset hd')
-  exact hi
-
 /-- The classes of the monomials whose exponents are all below `q` are linearly independent
 modulo `(X_i ^ q)`. -/
 private theorem linearIndependent_mk_prod_X_pow :
@@ -114,7 +106,8 @@ private theorem top_le_span_mk_prod_X_pow :
   · push Not at h
     obtain ⟨i, hi⟩ := h
     beta_reduce
-    rw [SetLike.mem_coe, Ideal.Quotient.eq_zero_iff_mem.mpr (monomial_mem_span_X_pow q hi)]
+    rw [SetLike.mem_coe, Ideal.Quotient.eq_zero_iff_mem.mpr (
+      monomial_mem_ideal_span_range_X_pow (n := fun _ ↦ q) hi 1)]
     exact zero_mem _
 
 variable (σ R)
