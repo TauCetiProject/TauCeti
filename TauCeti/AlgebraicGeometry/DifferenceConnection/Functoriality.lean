@@ -17,9 +17,8 @@ compatible in the following ways.
 * `enlargeId` and `enlargeComp` show that enlarging along the identity inclusion or composing
   two enlargements agrees with the identity and composite enlargement functors.
 * `enlargeEquivOfComplEq` turns two ideal sheaves with the same open complement into an
-  equivalence of categories; `enlargeMulSelfEquiv` and `enlargePowEquiv` specialize this to
-  `I * I` and `I ^ n` (`n ≠ 0`), reflecting that thickening a pole divisor does not change the
-  localization away from its support.
+  equivalence of categories. This applies in particular to thickening a pole divisor,
+  since positive powers of an ideal sheaf have the same support.
 * `enlargePullbackIso` commutes divisor enlargement with equivariant pullback.
 * `pullbackCongr` and `pullbackId` give the congruence and identity comparisons for equivariant
   pullback.
@@ -312,27 +311,6 @@ def enlargeEquivOfComplEq {I J : X.IdealSheafData} (h : I.support.compl = J.supp
   simp only [enlargeEquivOfComplEq, Iso.trans_inv, NatTrans.comp_app,
     ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
     enlargeId_inv_app_hom_hom, enlargeComp_inv_app_hom_hom, eqToHom_trans]
-
-/-- Doubling the pole ideal sheaf (`I * I`, corresponding to `2D`) yields an equivalent category
-of relative difference connections. -/
-def enlargeMulSelfEquiv (I : X.IdealSheafData) :
-    RelativeDifferenceConnection σ I ≌ RelativeDifferenceConnection σ (I * I) :=
-  enlargeEquivOfComplEq σ (by rw [Scheme.IdealSheafData.compl_support_mul, inf_idem])
-
-/-- Raising the pole ideal sheaf to any positive power yields an equivalent category of relative
-difference connections. -/
-def enlargePowEquiv (I : X.IdealSheafData) (n : ℕ) (hn : n ≠ 0) :
-    RelativeDifferenceConnection σ I ≌ RelativeDifferenceConnection σ (I ^ n) :=
-  enlargeEquivOfComplEq σ (by rw [I.support_pow n hn])
-
-@[simp] theorem enlargePowEquiv_eq (I : X.IdealSheafData) (n : ℕ) (hn : n ≠ 0) :
-    enlargePowEquiv σ I n hn =
-      enlargeEquivOfComplEq σ (by rw [I.support_pow n hn]) := (rfl)
-
-@[simp] theorem enlargeMulSelfEquiv_eq (I : X.IdealSheafData) :
-    enlargeMulSelfEquiv σ I =
-      enlargeEquivOfComplEq σ (by rw [Scheme.IdealSheafData.compl_support_mul, inf_idem]) :=
-  (rfl)
 
 end Enlargement
 
