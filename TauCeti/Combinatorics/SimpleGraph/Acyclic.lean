@@ -73,6 +73,8 @@ its finite subgraphs are.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
+* `SimpleGraph.IsAcyclic.injective_of_injOn_neighborSet`: a homomorphism from a preconnected graph
+  to an acyclic graph that is injective on every neighbourhood is injective.
 
 The distance lemmas for trees are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean` of the project lean-ASGT
@@ -558,5 +560,29 @@ theorem isAcyclic_fromEdgeSet_iff_forall_finite {V : Type*} {I : Set (Sym2 V)} :
     (hc.transfer _)
   rw [edgeSet_fromEdgeSet]
   exact ⟨he, (edgeSet_fromEdgeSet I ▸ hsub e he).2⟩
+
+/-- A homomorphism from a preconnected graph to an acyclic graph that is injective on the
+neighbourhood of every vertex is injective. -/
+theorem IsAcyclic.injective_of_injOn_neighborSet {V W : Type*} {G : SimpleGraph V}
+    {H : SimpleGraph W} (hH : H.IsAcyclic) (hG : G.Preconnected) (f : G →g H)
+    (hf : ∀ v, Set.InjOn f (G.neighborSet v)) : Function.Injective f := by
+  -- the image of a path does not turn back, so it is a path
+  have key {a b : V} (p : G.Walk a b) (hp : p.IsPath) :
+      List.IsChain (· ≠ ·) (p.map f).edges := by
+    induction p with
+    | nil => simp
+    | cons h p ih =>
+      obtain ⟨hp, ha⟩ := (Walk.cons_isPath_iff h p).1 hp
+      cases p with
+      | nil => simp
+      | cons h' p =>
+        simp only [Walk.map_cons, Walk.edges_cons] at ih ⊢
+        refine List.isChain_cons_cons.2 ⟨fun he ↦ ?_, ih hp⟩
+        rw [Sym2.eq_swap, Sym2.congr_right] at he
+        exact ha (by simp [hf _ h.symm h' he])
+  intro a b hab
+  obtain ⟨p, hp⟩ := (hG a b).exists_isPath
+  have hnil := ((hH.isPath_iff_isChain _).2 (key p hp)).nil_iff_eq.2 hab
+  exact hp.nil_iff_eq.1 ((Walk.nil_map_iff f).1 hnil)
 
 end SimpleGraph

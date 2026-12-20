@@ -29,6 +29,7 @@ of a covering have the same size, and coverings compose.
 * `SimpleGraph.Hom.IsCovering`: `f : G →g H` is a covering.
 * `SimpleGraph.Hom.IsCovering.fiberEquivOfAdj`: the bijection between the fibres of a covering
   over adjacent vertices.
+* `SimpleGraph.Hom.IsCovering.isoOfInjective`: the isomorphism given by an injective covering.
 
 ## Main results
 
@@ -48,6 +49,8 @@ of a covering have the same size, and coverings compose.
   of constant size.
 * `SimpleGraph.Hom.IsCovering.comp`: coverings compose.
 * `SimpleGraph.Iso.isCovering_toHom`: graph isomorphisms are coverings.
+* `SimpleGraph.Hom.isCovering_of_bijOn_neighborSet`: over a preconnected base, surjectivity of a
+  covering follows from the condition on neighbourhoods.
 
 The definition and the results other than the divisibility and the last one are adapted from
 `ASGT/ExpanderGraphs/Lifts.lean` (`IsCovering`, `IsCovering.adjMatrix_mulVec_comp`,
@@ -220,7 +223,34 @@ theorem exists_card_fiber_eq (hf : f.IsCovering) (hH : H.Preconnected) :
     obtain ⟨x⟩ := h
     exact ⟨Nat.card (f ⁻¹' {x}), fun y ↦ hf.card_fiber_eq_of_reachable (hH y x)⟩
 
+/-- An injective covering is an isomorphism. -/
+noncomputable def isoOfInjective (hf : f.IsCovering) (hi : Function.Injective f) : G ≃g H where
+  toEquiv := Equiv.ofBijective f ⟨hi, hf.surjective⟩
+  map_rel_iff' {a b} := by
+    refine ⟨fun h ↦ ?_, fun h ↦ f.map_adj h⟩
+    obtain ⟨b', hb', he⟩ := hf.exists_adj_of_adj h rfl
+    exact hi he ▸ hb'
+
+/-- The isomorphism given by an injective covering `f` is `f` on vertices. -/
+@[simp]
+theorem isoOfInjective_apply (hf : f.IsCovering) (hi : Function.Injective f) (a : V) :
+    hf.isoOfInjective hi a = f a := (rfl)
+
 end IsCovering
+
+/-- A homomorphism from a nonempty graph to a preconnected graph that maps the neighbourhood of
+every vertex bijectively onto the neighbourhood of its image is a covering. -/
+theorem isCovering_of_bijOn_neighborSet [Nonempty V] {f : G →g H} (hH : H.Preconnected)
+    (h : ∀ x, Set.BijOn f (G.neighborSet x) (H.neighborSet (f x))) : f.IsCovering := by
+  refine ⟨fun y ↦ ?_, h⟩
+  have hy := hH (f (Classical.arbitrary V)) y
+  rw [reachable_iff_reflTransGen] at hy
+  induction hy with
+  | refl => exact ⟨_, rfl⟩
+  | tail _ hyz ih =>
+    obtain ⟨a, rfl⟩ := ih
+    obtain ⟨b, -, hb⟩ := (h a).surjOn hyz
+    exact ⟨b, hb⟩
 
 /-- The identity homomorphism is a covering. -/
 @[simp]
