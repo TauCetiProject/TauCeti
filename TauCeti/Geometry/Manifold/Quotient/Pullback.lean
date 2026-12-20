@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Covering.Equivariant
-public import TauCeti.Geometry.Manifold.Instances.Comap
+public import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 
 /-!
 # Manifold comparison with the pullback of an orbit space

@@ -53,6 +53,9 @@ dim S_k(N, 1)ⁿᵉʷ  = ∑_{M ∣ N} (μ * μ)(N / M) · dim S_k(Γ₀(M)).
   dimension formula for `S_k(N, χ)ⁿᵉʷ`.
 * `TauCeti.natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors`: the
   Möbius-inverted dimension formula for the trivial-nebentypus (`Γ₀(N)`) newspace.
+* `TauCeti.natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_prime_pow_add_two`: at level
+  `p^(n+2)` the trivial-character new dimension is the second difference of the full cusp
+  dimensions at levels `p^n`, `p^(n+1)` and `p^(n+2)`.
 * `TauCeti.card_newform_eq_newDimension`: the weight-two newforms of trivial character at level
   `N` are counted by `newDimension N`.
 * `TauCeti.newDimension`: the dimension `g⁺(N)` of the weight-two trivial-nebentypus newspace,
@@ -284,6 +287,35 @@ theorem natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors {
     simp [DirichletCharacter.conductor_one]
   rw [dite_eq_left hdvd, DirichletCharacter.changeLevel_primitiveCharacter_ofUnitHom_one_toUnitHom,
     (cuspFormCharSpaceOneEquiv M k).finrank_eq]
+
+/-- At a prime power of exponent at least two, the trivial-character new dimension is
+the second difference of the three consecutive full cusp dimensions. Only the quotients
+`1`, `p` and `p²` contribute to the divisor formula. -/
+theorem natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_prime_pow_add_two
+    {p : ℕ} (hp : p.Prime) (n : ℕ) (k : ℤ) :
+    letI : NeZero p := ⟨hp.ne_zero⟩
+    (Module.finrank ℂ ↥(cuspFormsNew (p ^ (n + 2)) k ⊓
+      cuspFormCharSpace k (1 : (ZMod (p ^ (n + 2)))ˣ →* ℂˣ)) : ℤ) =
+      (Module.finrank ℂ (CuspForm ((Gamma0 (p ^ (n + 2))).map (mapGL ℝ)) k) : ℤ) -
+      2 * Module.finrank ℂ (CuspForm ((Gamma0 (p ^ (n + 1))).map (mapGL ℝ)) k) +
+      Module.finrank ℂ (CuspForm ((Gamma0 (p ^ n)).map (mapGL ℝ)) k) := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  rw [natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors,
+    Nat.sum_divisors_prime_pow hp, Finset.sum_range_succ, Finset.sum_range_succ,
+    Finset.sum_range_succ]
+  have hzero : ∀ j < n, (μ * μ) (p ^ (n + 2) / p ^ j) = 0 := by
+    intro j hj
+    rw [Nat.pow_div (by omega : j ≤ n + 2) hp.pos, moebius_mul_moebius_apply_prime_pow hp]
+    split_ifs <;> omega
+  rw [Finset.sum_eq_zero fun j hj ↦ by
+    rw [hzero j (Finset.mem_range.mp hj), zero_mul]]
+  rw [Nat.pow_div (by omega : n ≤ n + 2) hp.pos,
+    Nat.pow_div (by omega : n + 1 ≤ n + 2) hp.pos,
+    Nat.pow_div (le_refl (n + 2)) hp.pos]
+  simp only [moebius_mul_moebius_apply_prime_pow hp, Nat.add_sub_cancel_left,
+    Nat.sub_self, show n + 2 - (n + 1) = 1 by omega]
+  norm_num
+  ring
 
 /-! ### The weight-two trivial-nebentypus newspace dimension -/
 

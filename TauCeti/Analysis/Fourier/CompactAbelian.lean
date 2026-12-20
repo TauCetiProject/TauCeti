@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 public import TauCeti.Topology.Algebra.AddChar
 
 import Mathlib.Analysis.Normed.Module.Dual
@@ -20,6 +19,7 @@ import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Integral.AddChar
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.ContinuousMap.StoneWeierstrass
 
 /-!
 # Fourier analysis for separating character families on compact abelian groups
@@ -88,33 +88,21 @@ theorem dense_span_range_addCharContinuousMap [CompactSpace G] [AddGroup I]
     (χ : AddChar I (AddChar G Circle)) (hcont : ∀ i : I, Continuous (χ i))
     (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) :
     Dense (span ℂ (range (addCharContinuousMap χ hcont)) : Set C(G, ℂ)) := by
-  let c := addCharContinuousMap χ hcont
-  have hstar : star (range c) ⊆ range c := by
-    rintro f ⟨i, hi⟩
-    refine ⟨-i, ?_⟩
-    have hci : c (-i) = star (c i) := (star_addCharContinuousMap χ hcont i).symm
-    rw [hci, hi, star_star]
+  set c := addCharContinuousMap χ hcont
   have hrange : range c = range c.toMonoidHom := by
     ext f
     exact ⟨fun ⟨i, hi⟩ ↦ ⟨Multiplicative.ofAdd i, hi⟩,
       fun ⟨i, hi⟩ ↦ ⟨Multiplicative.toAdd i, hi⟩⟩
-  have hsep_alg : (StarAlgebra.adjoin ℂ (range c)).SeparatesPoints := by
-    intro x y hxy
+  rw [hrange, ← MonoidHom.coe_mrange]
+  apply Submonoid.dense_span_of_separatesPoints
+  · rintro _ ⟨i, rfl⟩
+    refine ⟨Multiplicative.ofAdd (-i.toAdd), ?_⟩
+    rw [AddChar.toMonoidHom_apply, AddChar.toMonoidHom_apply, toAdd_ofAdd]
+    exact (star_addCharContinuousMap χ hcont i.toAdd).symm
+  · intro x y hxy
     obtain ⟨i, hi⟩ := AddChar.exists_ne_of_separates hsep hxy
-    exact ⟨c i, ⟨c i, StarAlgebra.subset_adjoin ℂ _ ⟨i, rfl⟩, rfl⟩,
-      fun h ↦ hi (Circle.ext (by simpa [c] using h))⟩
-  have htop : (StarAlgebra.adjoin ℂ (range c)).topologicalClosure = ⊤ :=
-    starSubalgebra_topologicalClosure_eq_top_of_separatesPoints _ hsep_alg
-  intro f
-  have hmem : f ∈ closure (StarAlgebra.adjoin ℂ (range c) : Set C(G, ℂ)) := by
-    rw [← StarSubalgebra.topologicalClosure_coe, htop]
-    trivial
-  have hcoe : (StarAlgebra.adjoin ℂ (range c) : Set C(G, ℂ)) =
-      (span ℂ (range (addCharContinuousMap χ hcont)) : Set C(G, ℂ)) := by
-    rw [← StarSubalgebra.coe_toSubalgebra, ← Subalgebra.coe_toSubmodule,
-      StarAlgebra.adjoin_eq_span, Set.union_eq_self_of_subset_right hstar]
-    rw [hrange, MonoidHom.mclosure_range, MonoidHom.coe_mrange, ← hrange]
-  rwa [hcoe] at hmem
+    refine ⟨c i, ⟨Multiplicative.ofAdd i, ?_⟩, fun h ↦ hi (Circle.ext (by simpa [c] using h))⟩
+    rw [AddChar.toMonoidHom_apply, toAdd_ofAdd]
 
 /-! ### Quasi-period vanishing and Fourier inversion -/
 

@@ -399,4 +399,3 @@ instance : (equivalence P S hS).functor.Linear R := by
 end Reconstruction
 
 end TauCeti.FSymbols
-

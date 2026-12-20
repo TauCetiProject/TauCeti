@@ -24,10 +24,10 @@ import TauCeti.Topology.FiberBundle.Countable
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
-# The minimal coupling normal form near a compact symplectic submanifold
+# The minimal coupling normal form near a symplectic submanifold
 
 Let `θ` be a closed nondegenerate two-form on a Hausdorff, second-countable boundaryless manifold
-`M`, and let `i : Q → M` be an embedding of a compact boundaryless manifold with symplectic tangent
+`M`, and let `i : Q → M` be an embedding of a boundaryless manifold with symplectic tangent
 images, so that `σ = i^* θ` is a symplectic form on `Q`. The symplectic normal bundle
 `TQ^θ → Q`, whose fibre at `q` is the `θ`-orthogonal of `di_q(T_q Q)`
 (`TauCeti.SmoothEmbedding.symplecticNormalSpace`), is a smooth vector bundle of rank
@@ -49,9 +49,9 @@ identification
 
 where `K ξ`, the connector of `∇` at the zero vector, is the fibre component of `ξ` in the
 canonical splitting `TauCeti.Bundle.zeroSectionTangentEquiv`. Such `∇` and `U` exist
-(`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_minimalCouplingForm`), so every compact
-symplectic submanifold has a neighbourhood symplectomorphic to the explicit model built from the
-symplectic manifold `(Q, σ)`, the symplectic vector bundle `(TQ^θ, Ω)` and a connection on it.
+(`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_minimalCouplingForm`), so every symplectic
+submanifold, compact or not, has a neighbourhood symplectomorphic to the explicit model built from
+the symplectic manifold `(Q, σ)`, the symplectic vector bundle `(TQ^θ, Ω)` and a connection on it.
 
 The zero section is a symplectic submanifold of `(U, ω_∇)`, with induced form `σ`, because along
 the zero section `ω_∇` is `σ` on base components plus `Ω` on fibre components
@@ -70,11 +70,11 @@ preserving `θ` and fixing `i(Q)` pointwise, and act on `Q` so that `i` is equiv
 trivially. The differentials of the action form the isotropy action `Φ` of `Γ` on `TQ^θ`
 (`TauCeti.SmoothEmbedding.symplecticNormalAction`), under which `g⁻¹` acts on the total space by
 `a_g : v ↦ (Φ g (π v))⁻¹ v` (`TauCeti.LinearBundleAction.totalSpaceMulAction`). The Haar average
-of a smooth connection is a smooth connection invariant under `Φ`; the averaging integrals are
-taken in the fibres of `TQ^θ` normed as subspaces of the model space of `M`. Its minimal coupling
-form is invariant under the action on the total space, since the connection, the fibre forms and
-`σ` are; and its connector `K` intertwines the differentials of the actions along the zero
-section, so that the identification `[ξ] ↦ [K ξ]` of normal spaces intertwines the isotropy
+of a smooth connection is a smooth connection invariant under `Φ`
+(`TauCeti.SmoothEmbedding.exists_contMDiffCovariantDerivative_symplecticNormalAction`). Its minimal
+coupling form is invariant under the action on the total space, since the connection, the fibre
+forms and `σ` are; and its connector `K` intertwines the differentials of the actions along the
+zero section, so that the identification `[ξ] ↦ [K ξ]` of normal spaces intertwines the isotropy
 representations. Replacing `U` by its invariant core, the largest invariant open subset, the
 equivariant symplectic neighbourhood theorem
 (`exists_equivariant_diffeomorph_opens_mfderiv_eq_symplecticNormalExtension`, in the namespace
@@ -94,9 +94,9 @@ zero section.
 * `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_minimalCouplingForm_of_isNondegenerate`: for
   every smooth connection on the symplectic normal bundle and every neighbourhood of the zero
   section on which its minimal coupling form is nondegenerate, a neighbourhood of the zero section
-  is symplectomorphic to a neighbourhood of the compact symplectic submanifold, the zero section
+  is symplectomorphic to a neighbourhood of the symplectic submanifold, the zero section
   going to the submanifold with the canonical differential.
-* `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_minimalCouplingForm`: a compact symplectic
+* `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_minimalCouplingForm`: a symplectic
   submanifold has a neighbourhood symplectomorphic to a neighbourhood of the zero section of its
   symplectic normal bundle with a minimal coupling form.
 * `TauCeti.SmoothEmbedding.exists_equivariant_diffeomorph_opens_minimalCouplingForm`: for a
@@ -434,10 +434,10 @@ private theorem symplecticNormalExtension_modelNormalMap_apply (q : Q) (ξ) :
 
 end Model
 
-/-- **The minimal coupling normal form near a compact symplectic submanifold.** Let `θ` be a
+/-- **The minimal coupling normal form near a symplectic submanifold.** Let `θ` be a
 closed nondegenerate two-form on a Hausdorff, second-countable boundaryless manifold `M`, and let
-`i : Q → M` be an embedding of a compact nonempty boundaryless manifold with symplectic tangent
-images, of codimension `r`. Let `∇` be a smooth connection on the symplectic normal bundle
+`i : Q → M` be an embedding of a nonempty boundaryless manifold, compact or not, with symplectic
+tangent images, of codimension `r`. Let `∇` be a smooth connection on the symplectic normal bundle
 `TQ^θ`, and `U` an open neighbourhood of its zero section on which the minimal coupling form
 `ω_∇` of `∇`, of the fibre forms `Ω = θ|TQ^θ` and of `σ = i^* θ` is nondegenerate. Then a
 neighbourhood `U₀ ⊆ U` of the zero section is symplectomorphic to a neighbourhood `U₁` of `i(Q)`
@@ -445,7 +445,7 @@ by a diffeomorphism `φ : U₀ → U₁` with `φ^* θ = ω_∇`, sending the ze
 whose differential there is `ξ ↦ di_q (dπ ξ) + K ξ`, for the canonical splitting
 `ξ ↦ (dπ ξ, K ξ)` of `T_(0_q)(TQ^θ)` (`TauCeti.Bundle.zeroSectionTangentEquiv`). -/
 theorem exists_diffeomorph_opens_minimalCouplingForm_of_isNondegenerate [I.Boundaryless]
-    [J.Boundaryless] [CompactSpace Q] [Nonempty Q] [T2Space M] [SecondCountableTopology M]
+    [J.Boundaryless] [Nonempty Q] [T2Space M] [SecondCountableTopology M]
     (hθc : θ.IsClosed) (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.HasSymplecticTangentImages I i)
     (hn : (∞ : ℕ∞ω) ≠ 0) (hr : finrank ℝ V = finrank ℝ E + r) :
     haveI : T2Space Q := i.isEmbedding.t2Space
@@ -502,18 +502,18 @@ theorem exists_diffeomorph_opens_minimalCouplingForm_of_isNondegenerate [I.Bound
   exact ⟨h, hφq, fun ξ ↦
     (hdφ ξ).trans (symplecticNormalExtension_modelNormalMap_apply hi hζU hU q ξ)⟩
 
-/-- **A neighbourhood of a compact symplectic submanifold is a minimal coupling model.** Let `θ` be
+/-- **A neighbourhood of a symplectic submanifold is a minimal coupling model.** Let `θ` be
 a closed nondegenerate two-form on a Hausdorff, second-countable boundaryless manifold `M`, and let
-`i : Q → M` be an embedding of a compact nonempty boundaryless manifold with symplectic tangent
-images, of codimension `r`. Then the symplectic normal bundle `TQ^θ` carries a smooth connection
-`∇`, and its zero section an open neighbourhood `U` on which the minimal coupling form `ω_∇` of
-`∇`, of the fibre forms `Ω = θ|TQ^θ` and of `σ = i^* θ` is symplectic, such that a neighbourhood
-`U₀ ⊆ U` of the zero section is symplectomorphic to a neighbourhood `U₁` of `i(Q)` by a
-diffeomorphism `φ : U₀ → U₁` sending the zero vector over `q` to `i q`, with differential
+`i : Q → M` be an embedding of a nonempty boundaryless manifold, compact or not, with symplectic
+tangent images, of codimension `r`. Then the symplectic normal bundle `TQ^θ` carries a smooth
+connection `∇`, and its zero section an open neighbourhood `U` on which the minimal coupling form
+`ω_∇` of `∇`, of the fibre forms `Ω = θ|TQ^θ` and of `σ = i^* θ` is symplectic, such that a
+neighbourhood `U₀ ⊆ U` of the zero section is symplectomorphic to a neighbourhood `U₁` of `i(Q)`
+by a diffeomorphism `φ : U₀ → U₁` sending the zero vector over `q` to `i q`, with differential
 `ξ ↦ di_q (dπ ξ) + K ξ` there. Every such `∇` and `U` will do
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_minimalCouplingForm_of_isNondegenerate`). -/
 theorem exists_diffeomorph_opens_minimalCouplingForm [I.Boundaryless]
-    [J.Boundaryless] [CompactSpace Q] [Nonempty Q] [T2Space M] [SecondCountableTopology M]
+    [J.Boundaryless] [Nonempty Q] [T2Space M] [SecondCountableTopology M]
     (hθc : θ.IsClosed) (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.HasSymplecticTangentImages I i)
     (hn : (∞ : ℕ∞ω) ≠ 0) (hr : finrank ℝ V = finrank ℝ E + r) :
     haveI : T2Space Q := i.isEmbedding.t2Space
@@ -547,6 +547,10 @@ theorem exists_diffeomorph_opens_minimalCouplingForm [I.Boundaryless]
   let := i.symplecticNormalFiberBundle hi hn (m := ∞) (by simp) (by simp) hr
   let := i.symplecticNormalVectorBundle hi hn (m := ∞) (by simp) (by simp) hr
   have := i.symplecticNormalContMDiffVectorBundle hi hn (m := ∞) (by simp) (by simp) hr
+  -- `Q` is σ-compact, being second countable and locally compact.
+  have : SecondCountableTopology Q := i.isEmbedding.secondCountableTopology
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace Q := ChartedSpace.locallyCompactSpace H Q
   -- A smooth connection exists, and its minimal coupling form is nondegenerate near the zero
   -- section.
   obtain ⟨cov, _, -⟩ :=
@@ -580,49 +584,6 @@ variable [I.Boundaryless] [T2Space Q] {EΓ HΓ Γ : Type*} [NormedAddCommGroup E
   {hf : ∀ (g : Γ) q, i (g • q) = g • i q}
   {hθΓ : ∀ g : Γ, SmoothForm.mpullback (fun x : M ↦ g • x)
     (ContMDiffSMul.contMDiff_const_smul (I := IΓ) g) θ = θ}
-
-omit [I.Boundaryless] in
-include hf in
-/-- **Smooth invariant connections on the symplectic normal bundle.** For a compact Lie group
-`Γ` acting on `M` and on `Q`, preserving `θ`, with `i` equivariant, the symplectic normal bundle
-`TQ^θ` carries a smooth connection invariant under the isotropy action
-(`TauCeti.SmoothEmbedding.symplecticNormalAction`): the Haar average of any smooth connection. The
-averaging integrals are taken in the fibres normed as subspaces of the model space `V` of `M`. -/
-private theorem exists_invariant_contMDiffCovariantDerivative [CompactSpace Q] [CompactSpace Γ]
-    [T2Space Γ] (hi : hθ.HasSymplecticTangentImages I i) (hr : finrank ℝ V = finrank ℝ E + r) :
-    letI := i.symplecticNormalFiberBundle hi hn (m := ∞) ENat.coe_top_add_one.le
-      ENat.coe_top_add_one.le hr
-    letI := i.symplecticNormalVectorBundle hi hn (m := ∞) ENat.coe_top_add_one.le
-      ENat.coe_top_add_one.le hr
-    haveI := i.symplecticNormalContMDiffVectorBundle hi hn (m := ∞) ENat.coe_top_add_one.le
-      ENat.coe_top_add_one.le hr
-    ∃ cov : CovariantDerivative I (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn),
-      CovariantDerivative.ContMDiffCovariantDerivative cov ∞ ∧
-      ∀ (g : Γ) {s : ∀ q, i.symplecticNormalSpace hθ q hn} {y : Q},
-        MDifferentiableAt I (I.prod 𝓘(ℝ, Fin r → ℝ)) (fun z ↦ TotalSpace.mk' (Fin r → ℝ)
-          (E := fun q ↦ i.symplecticNormalSpace hθ q hn) z (s z)) (g⁻¹ • y) →
-        cov (fun z ↦ i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g z (s (g⁻¹ • z))) y =
-          (i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g y :
-            i.symplecticNormalSpace hθ (g⁻¹ • y) hn →L[ℝ] i.symplecticNormalSpace hθ y hn) ∘L
-            cov s (g⁻¹ • y) ∘L mfderiv I I (fun z : Q ↦ g⁻¹ • z) y := by
-  -- The fibres of `TQ^θ` are normed as subspaces of `V`, and the bundle structures are restated
-  -- for these norms, which induce the same topologies.
-  let _ : ∀ q, NormedAddCommGroup (i.symplecticNormalSpace hθ q hn) := fun q ↦
-    inferInstanceAs
-      (NormedAddCommGroup (@_root_.id (Submodule ℝ V) (i.symplecticNormalSpace hθ q hn)))
-  let _ : ∀ q, NormedSpace ℝ (i.symplecticNormalSpace hθ q hn) := fun q ↦
-    inferInstanceAs (NormedSpace ℝ (@_root_.id (Submodule ℝ V) (i.symplecticNormalSpace hθ q hn)))
-  let _ : FiberBundle (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn :=
-    i.symplecticNormalFiberBundle hi hn (m := ∞) (by simp) (by simp) hr
-  let _ : VectorBundle ℝ (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn :=
-    i.symplecticNormalVectorBundle hi hn (m := ∞) (by simp) (by simp) hr
-  have : ContMDiffVectorBundle ∞ (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) I :=
-    i.symplecticNormalContMDiffVectorBundle hi hn (m := ∞) (by simp) (by simp) hr
-  let Φ : LinearBundleAction ℝ (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) Γ :=
-    i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn
-  exact Φ.exists_contMDiffCovariantDerivative_smul_section (IG := IΓ)
-    (i.contMDiff_symplecticNormalAction_symm (IΓ := IΓ) hi hf hθΓ hn (m := ∞) (by simp) (by simp)
-      hr)
 
 variable [FiberBundle (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn]
   [VectorBundle ℝ (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn]
@@ -850,10 +811,12 @@ trivially). The differentials of the action form the isotropy action `Φ` of `Γ
 normal bundle `TQ^θ` (`TauCeti.SmoothEmbedding.symplecticNormalAction`), and `g⁻¹` acts on its
 total space by `a_g : v ↦ (Φ g (π v))⁻¹ v`.
 
-Then `TQ^θ` carries a smooth connection `∇`, and its zero section a neighbourhood `U` invariant
-under every `a_g`, on which the minimal coupling form `ω_∇` of `∇`, of the fibre forms
-`Ω = θ|TQ^θ` and of `σ = i^* θ` is symplectic, such that a neighbourhood `U₀ ⊆ U` of the zero
-section is symplectomorphic to a neighbourhood `U₁` of `i(Q)` by a diffeomorphism `φ : U₀ → U₁`
+Then `TQ^θ` carries a smooth connection `∇` invariant under `Φ`, so that
+`∇ (g • s) y = Φ g y ∘ ∇ s (g⁻¹ • y) ∘ d(g⁻¹ •)_y` for every section `s` differentiable at
+`g⁻¹ • y`, and its zero section a neighbourhood `U` invariant under every `a_g`, on which the
+minimal coupling form `ω_∇` of `∇`, of the fibre forms `Ω = θ|TQ^θ` and of `σ = i^* θ` is
+symplectic, such that a neighbourhood `U₀ ⊆ U` of the zero section is symplectomorphic to a
+neighbourhood `U₁` of `i(Q)` by a diffeomorphism `φ : U₀ → U₁`
 sending the zero vector over `q` to `i q`, with differential `ξ ↦ di_q (dπ ξ) + K ξ` there, which is
 moreover equivariant: `U₀` is invariant under every `a_g`, and `φ (a_g x) = g⁻¹ • φ x`. So near a
 compact symplectic submanifold of fixed points, a symplectic action of a compact Lie group is
@@ -876,6 +839,13 @@ theorem exists_equivariant_diffeomorph_opens_minimalCouplingForm [I.Boundaryless
       (_ : CovariantDerivative.ContMDiffCovariantDerivative cov ∞)
       (U : Opens (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn))
       (hζU : ∀ q, zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q ∈ U),
+      (∀ (g : Γ) {s : Π q : Q, i.symplecticNormalSpace hθ q hn} {y : Q},
+        MDifferentiableAt I (I.prod 𝓘(ℝ, Fin r → ℝ)) (fun x ↦ TotalSpace.mk' (Fin r → ℝ)
+          (E := fun q ↦ i.symplecticNormalSpace hθ q hn) x (s x)) (g⁻¹ • y) →
+        cov (fun z ↦ i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g z (s (g⁻¹ • z))) y =
+          (i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g y :
+              i.symplecticNormalSpace hθ (g⁻¹ • y) hn →L[ℝ] i.symplecticNormalSpace hθ y hn) ∘L
+            cov s (g⁻¹ • y) ∘L mfderiv I I (fun z : Q ↦ g⁻¹ • z) y) ∧
       (∀ (g : Γ) v, v ∈ U →
         TotalSpace.mk' (Fin r → ℝ) (E := fun q ↦ i.symplecticNormalSpace hθ q hn) (g⁻¹ • v.proj)
           ((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g v.proj).symm v.snd) ∈ U) ∧
@@ -916,7 +886,7 @@ theorem exists_equivariant_diffeomorph_opens_minimalCouplingForm [I.Boundaryless
   -- A smooth invariant connection, and the action of `Γ` on the total space, `g` acting by
   -- `a_(g⁻¹)`.
   obtain ⟨cov, hcov, hinv⟩ :=
-    exists_invariant_contMDiffCovariantDerivative (IΓ := IΓ) (hf := hf) (hθΓ := hθΓ) hi hr
+    exists_contMDiffCovariantDerivative_symplecticNormalAction (IΓ := IΓ) hi hf hθΓ hn hr
   let Φ := i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn
   let _ := Φ.totalSpaceMulAction
   have := Φ.continuousSMul_totalSpaceMulAction
@@ -945,7 +915,8 @@ theorem exists_equivariant_diffeomorph_opens_minimalCouplingForm [I.Boundaryless
       (contMDiff_modelNormalMap hi hζU hU
         (i.contMDiff_symplecticNormalSpace_inclusion hi hn (m := ∞) (by simp) (by simp) hr)
         (by simp [Module.finrank_prod]) (by rw [Module.finrank_fin_fun]; omega))
-  refine ⟨cov, hcov, _, hζU, fun g v hv ↦ (hsmul g v).symm ▸ Opens.smul_mem_invariantCore hv g⁻¹,
+  refine ⟨cov, hcov, _, hζU, hinv,
+    fun g v hv ↦ (hsmul g v).symm ▸ Opens.smul_mem_invariantCore hv g⁻¹,
     ⟨(cov.isClosed_minimalCouplingForm _ (hθc.mpullback _ _)).mpullback _ _, hU⟩, U₀, U₁, φ,
     fun q ↦ ?_, fun g x ↦ ?_, hpull⟩
   · obtain ⟨h, hφq, hdφ⟩ := modelZeroSection_apply hζU q ▸ hφ q

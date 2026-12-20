@@ -22,6 +22,9 @@ For a scalar function `f` and a nonzero vector `c`, the function `x ↦ f x • 
 exactly when `f` does (`MeasureTheory.memLp_smul_const_iff`). This is the `Lᵖ` analogue of
 Mathlib's `MeasureTheory.integrable_smul_const`. It shows, for instance, that a path equal to
 `f • c` with `f` outside `Lᵖ` can only be in `Lᵖ` when `c = 0`.
+
+A finite multiple `x ↦ c * f x` of an `[0, ∞]`-valued function `f` of finite `Lᵖ` seminorm has
+finite `Lᵖ` seminorm (`MeasureTheory.eLpNorm_const_mul_lt_top`).
 -/
 
 public section
@@ -76,5 +79,12 @@ theorem memLp_smul_const_iff {f : α → 𝕜} {c : E} (hc : c ≠ 0) :
     exact (memLp_norm_iff hf).1 hnorm
   · refine h.of_le_mul (c := ‖c‖) (h.aestronglyMeasurable.smul_const c) (.of_forall fun x ↦ ?_)
     rw [norm_smul, mul_comm]
+
+/-- A finite multiple of an `[0, ∞]`-valued function of finite `Lᵖ` seminorm has finite `Lᵖ`
+seminorm. -/
+theorem eLpNorm_const_mul_lt_top {f : α → ℝ≥0∞} (hf : eLpNorm f p μ < ∞) {c : ℝ≥0∞}
+    (hc : c ≠ ∞) : eLpNorm (fun x ↦ c * f x) p μ < ∞ :=
+  (eLpNorm_const_mul_ennreal (aestronglyMeasurable_of_eLpNorm_lt_top hf)).trans_lt
+    (ENNReal.mul_lt_top hc.lt_top hf)
 
 end MeasureTheory

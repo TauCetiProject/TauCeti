@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.IntegralClosure.IsIntegral.Regular
 public import TauCeti.RingTheory.Iwasawa.CompletedCoordinate
 public import TauCeti.Topology.Algebra.Group.Profinite.CentralPadicInt
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.CosetBasis
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.Algebra.Module.Torsion.Localization
 
 /-!
@@ -42,6 +43,15 @@ For `O = 𝔽_p` this is the left-right symmetry of Coates, Fukaya, Kato, Sujath
 criteria for membership in the canonical Ore set, which they derive from the finite-dimensional
 algebra `V(G/J) = R(Π) ⊗_{Ω(Π)} Ω(G/J)`.
 
+Over a finite field `k` of characteristic `p`, the algebra `k[[Π]] ≅ k⟦T⟧` is moreover an infinite
+domain with finite quotients
+(`TauCeti.completedGroupAlgebra.hasFiniteQuotients_of_continuousMulEquiv`), so a finitely
+generated `k[[Π]]`-module is torsion exactly when it is finite. Hence an element `x` of
+`k[[G ⧸ J]]` is right regular exactly when the cyclic left module `k[[G ⧸ J]] ⧸ k[[G ⧸ J]] x` is
+finite, and left regular exactly when the cyclic right module `k[[G ⧸ J]] ⧸ x k[[G ⧸ J]]` is. For
+`k = 𝔽_p` and `x = ψ_J(f)`, the image of `f ∈ Λ(G)` in `Ω(G/J)`, these are the equivalences
+(iii) ⇔ (iv) of CFKSV's Lemma 2.1 and the corresponding right-handed criteria of their Lemma 2.2.
+
 ## Main results
 
 * `TauCeti.completedGroupAlgebra.isLeftRegular_iff_exists_mul_eq_map`,
@@ -56,6 +66,14 @@ algebra `V(G/J) = R(Π) ⊗_{Ω(Π)} Ω(G/J)`.
   becomes a unit of `K ⊗[R[[P]]] R[[Γ]]` exactly when it is regular.
 * `TauCeti.completedGroupAlgebra.isLeftRegular_iff_isRightRegular_quotient`: left and right
   regularity agree in `O[[G ⧸ J]]` for a finite-by-`ℤ_p` quotient `G ⧸ J`.
+* `TauCeti.completedGroupAlgebra.isLeftRegular_iff_finite_quotient_of_le_center`,
+  `TauCeti.completedGroupAlgebra.isRightRegular_iff_finite_quotient_of_le_center`: when `R[[P]]` is
+  moreover infinite with finite quotients, regularity in `R[[Γ]]` is finiteness of a cyclic
+  quotient.
+* `TauCeti.completedGroupAlgebra.isRightRegular_iff_finite_quotient_span_quotient`,
+  `TauCeti.completedGroupAlgebra.isLeftRegular_iff_finite_quotient_span_op_quotient`: over a finite
+  field `k` of characteristic `p`, `k[[G ⧸ J]] ⧸ k[[G ⧸ J]] x` is finite exactly when `x` is right
+  regular, and `k[[G ⧸ J]] ⧸ x k[[G ⧸ J]]` exactly when `x` is left regular.
 
 ## References
 
@@ -174,6 +192,38 @@ theorem isUnit_includeRight_iff_isRightRegular (hP : IsOpen (P : Set Γ)) [P.Fin
   exact ((isIntegral_algebraOfLeCenter R hP hc).isIntegral x).isUnit_includeRight_iff_isRightRegular
     K
 
+/-- **Left regularity and finite cyclic quotients.** Let `P` be an open central subgroup of finite
+index of `Γ` whose completed group algebra `R[[P]]` is an infinite domain with finite quotients,
+such as `𝔽_q[[ℤ_p]] ≅ 𝔽_q⟦T⟧`. An element `x` of `R[[Γ]]` is left regular exactly when the cyclic
+left module `R[[Γ]] ⧸ R[[Γ]] x` is finite. -/
+theorem isLeftRegular_iff_finite_quotient_of_le_center (hP : IsOpen (P : Set Γ)) [P.FiniteIndex]
+    [IsMulCommutative P] (hc : P ≤ Subgroup.center Γ) [IsDomain (completedGroupAlgebra R P)]
+    [Infinite (completedGroupAlgebra R P)] [Ring.HasFiniteQuotients (completedGroupAlgebra R P)]
+    (x : completedGroupAlgebra R Γ) :
+    IsLeftRegular x ↔
+      Finite (completedGroupAlgebra R Γ ⧸ Submodule.span (completedGroupAlgebra R Γ) {x}) := by
+  let := algebraOfLeCenter R hc
+  have := isTorsionFree_algebraOfLeCenter R hP hc
+  have : Module.Finite (completedGroupAlgebra R P) (completedGroupAlgebra R Γ) :=
+    finite_of_isOpen R hP
+  exact isLeftRegular_iff_finite_quotient (completedGroupAlgebra R P) x
+
+/-- **Right regularity and finite cyclic quotients.** Let `P` be an open central subgroup of
+finite index of `Γ` whose completed group algebra `R[[P]]` is an infinite domain with finite
+quotients, such as `𝔽_q[[ℤ_p]] ≅ 𝔽_q⟦T⟧`. An element `x` of `R[[Γ]]` is right regular exactly when
+the cyclic right module `R[[Γ]] ⧸ x R[[Γ]]` is finite. -/
+theorem isRightRegular_iff_finite_quotient_of_le_center (hP : IsOpen (P : Set Γ)) [P.FiniteIndex]
+    [IsMulCommutative P] (hc : P ≤ Subgroup.center Γ) [IsDomain (completedGroupAlgebra R P)]
+    [Infinite (completedGroupAlgebra R P)] [Ring.HasFiniteQuotients (completedGroupAlgebra R P)]
+    (x : completedGroupAlgebra R Γ) :
+    IsRightRegular x ↔
+      Finite (completedGroupAlgebra R Γ ⧸ Submodule.span (completedGroupAlgebra R Γ)ᵐᵒᵖ {x}) := by
+  let := algebraOfLeCenter R hc
+  have := isTorsionFree_algebraOfLeCenter R hP hc
+  have : Module.Finite (completedGroupAlgebra R P) (completedGroupAlgebra R Γ) :=
+    finite_of_isOpen R hP
+  exact isRightRegular_iff_finite_quotient (completedGroupAlgebra R P) x
+
 end Central
 
 section PadicInt
@@ -196,5 +246,57 @@ theorem isLeftRegular_iff_isRightRegular_quotient (hp : (p : O) ∈ maximalIdeal
   exact isLeftRegular_iff_isRightRegular_of_le_center P.isOpen hc x
 
 end PadicInt
+
+section FiniteField
+
+variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [Finite k] [CharP k p] {G : Type*} [Group G]
+  [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
+  {H : Subgroup G} [H.Normal] {J : Subgroup G} [J.Normal]
+
+/-- The finite-by-`ℤ_p` quotient `G ⧸ J` has an open central subgroup `P` of finite index whose
+completed group algebra `k[[P]] ≅ k⟦T⟧` over the finite field `k` is an infinite domain with
+finite quotients: the hypotheses of `isLeftRegular_iff_finite_quotient_of_le_center`. -/
+private theorem exists_le_center_hasFiniteQuotients (e : G ⧸ H ≃ₜ* Multiplicative ℤ_[p])
+    (hJH : J ≤ H) (hJ : IsOpen (J.subgroupOf H : Set H)) :
+    ∃ P : OpenSubgroup (G ⧸ J), P.toSubgroup ≤ Subgroup.center (G ⧸ J) ∧
+      ∃ _ : IsMulCommutative P.toSubgroup, IsDomain (completedGroupAlgebra k P) ∧
+        Infinite (completedGroupAlgebra k P) ∧
+          Ring.HasFiniteQuotients (completedGroupAlgebra k P) := by
+  obtain ⟨P, -, e', hc, -⟩ := exists_openSubgroup_quotient_le_center e hJH hJ
+  have : IsMulCommutative P.toSubgroup :=
+    .of_setLike_mul_comm fun a _ b hb ↦ (Subgroup.mem_center_iff.mp (hc hb) a)
+  have hp : (p : k) ∈ maximalIdeal k := by simp
+  exact ⟨P, hc, this, isDomain_of_continuousMulEquiv hp e', infinite_of_continuousMulEquiv hp e',
+    hasFiniteQuotients_of_continuousMulEquiv e'⟩
+
+/-- **Finite cyclic quotients of `Ω(G ⧸ J)`, on the left.** Let `G` be a profinite group, `H` a
+normal subgroup with `G ⧸ H ≅ ℤ_p`, and `J ≤ H` a normal subgroup of `G` that is open in `H`. Over
+a finite field `k` of characteristic `p`, the cyclic left module `k[[G ⧸ J]] ⧸ k[[G ⧸ J]] x` is
+finite exactly when right multiplication by `x` is injective. For `k = 𝔽_p` this is the
+equivalence (iii) ⇔ (iv) of Coates–Fukaya–Kato–Sujatha–Venjakob's criterion for membership in the
+canonical Ore set, applied to `x = ψ_J(f)`. -/
+theorem isRightRegular_iff_finite_quotient_span_quotient (e : G ⧸ H ≃ₜ* Multiplicative ℤ_[p])
+    (hJH : J ≤ H) (hJ : IsOpen (J.subgroupOf H : Set H)) (x : completedGroupAlgebra k (G ⧸ J)) :
+    IsRightRegular x ↔ Finite (completedGroupAlgebra k (G ⧸ J) ⧸
+      Submodule.span (completedGroupAlgebra k (G ⧸ J)) {x}) := by
+  obtain ⟨P, hc, _, _, _, _⟩ := exists_le_center_hasFiniteQuotients (k := k) e hJH hJ
+  rw [← isLeftRegular_iff_isRightRegular_of_le_center P.isOpen hc]
+  exact isLeftRegular_iff_finite_quotient_of_le_center P.isOpen hc x
+
+/-- **Finite cyclic quotients of `Ω(G ⧸ J)`, on the right.** Let `G` be a profinite group, `H` a
+normal subgroup with `G ⧸ H ≅ ℤ_p`, and `J ≤ H` a normal subgroup of `G` that is open in `H`. Over
+a finite field `k` of characteristic `p`, the cyclic right module `k[[G ⧸ J]] ⧸ x k[[G ⧸ J]]` is
+finite exactly when left multiplication by `x` is injective. For `k = 𝔽_p` this is the
+right-handed criterion of Coates–Fukaya–Kato–Sujatha–Venjakob for membership in the canonical Ore
+set, applied to `x = ψ_J(f)`. -/
+theorem isLeftRegular_iff_finite_quotient_span_op_quotient (e : G ⧸ H ≃ₜ* Multiplicative ℤ_[p])
+    (hJH : J ≤ H) (hJ : IsOpen (J.subgroupOf H : Set H)) (x : completedGroupAlgebra k (G ⧸ J)) :
+    IsLeftRegular x ↔ Finite (completedGroupAlgebra k (G ⧸ J) ⧸
+      Submodule.span (completedGroupAlgebra k (G ⧸ J))ᵐᵒᵖ {x}) := by
+  obtain ⟨P, hc, _, _, _, _⟩ := exists_le_center_hasFiniteQuotients (k := k) e hJH hJ
+  rw [isLeftRegular_iff_isRightRegular_of_le_center P.isOpen hc]
+  exact isRightRegular_iff_finite_quotient_of_le_center P.isOpen hc x
+
+end FiniteField
 
 end TauCeti.completedGroupAlgebra

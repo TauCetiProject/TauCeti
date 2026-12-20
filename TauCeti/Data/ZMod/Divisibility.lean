@@ -50,6 +50,8 @@ form a coset representative indexed by `Fin n` needs.
   along `d ∣ N` have `ZMod.val`s congruent modulo `d`, as integers.
 * `ZMod.intCast_eq_intCast_lcm_iff`: two integers agree modulo `lcm a b` if and only if they agree
   modulo both `a` and `b`.
+* `ZMod.eq_of_castHom_eq_of_castHom_eq`: a residue modulo `lcm a b` is determined by its
+  reductions modulo `a` and `b`.
 * `ZMod.eq_of_forall_cast_eq_of_prime_pow_dvd`: a residue modulo `n` is determined by its
   reductions modulo the prime powers dividing `n`.
 * `ZMod.units_eq_of_forall_unitsMap_eq_of_prime_pow_dvd`: the same for units, through
@@ -150,6 +152,18 @@ theorem intCast_eq_intCast_lcm_iff {a b : ℕ} {x y : ℤ} :
   rw [intCast_eq_intCast_iff, intCast_eq_intCast_iff, intCast_eq_intCast_iff,
     Int.modEq_and_modEq_iff_modEq_lcm]
   simp [Int.lcm]
+
+/-- **A residue modulo `lcm a b` is determined by its reductions modulo `a` and `b`.** Two residues
+modulo `N = lcm a b` that agree modulo `a` and modulo `b` are equal. The modulus is any `N` with
+`a ∣ N`, `b ∣ N` and `N ∣ lcm a b`, so it need not be syntactically `Nat.lcm a b`. -/
+theorem eq_of_castHom_eq_of_castHom_eq {N a b : ℕ} (ha : a ∣ N) (hb : b ∣ N)
+    (hN : N ∣ Nat.lcm a b) {x y : ZMod N} (hxa : castHom ha (ZMod a) x = castHom ha (ZMod a) y)
+    (hxb : castHom hb (ZMod b) x = castHom hb (ZMod b) y) : x = y := by
+  obtain ⟨x, rfl⟩ := intCast_surjective x
+  obtain ⟨y, rfl⟩ := intCast_surjective y
+  rw [map_intCast, map_intCast] at hxa hxb
+  have h := congrArg (castHom hN (ZMod N)) (intCast_eq_intCast_lcm_iff.mpr ⟨hxa, hxb⟩)
+  rwa [map_intCast, map_intCast] at h
 
 /-- **A residue is determined by its reductions modulo prime powers.** Two residues modulo `n`
 whose reductions modulo every prime power `p ^ k` dividing `n` agree are equal: the Chinese

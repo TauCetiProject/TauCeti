@@ -27,17 +27,17 @@ that map also requires the separate global theorem that a nonzero rational funct
 order at only finitely many codimension-one points; no finiteness assumption is hidden here.
 
 Elementary facts about `Scheme.ord` itself are recorded first, alongside Mathlib's
-`Scheme.ord_one` and `Scheme.ord_inv`: orders are invariant under dominant morphisms inducing an
-isomorphism of local rings at the point
-(`AlgebraicGeometry.Scheme.Hom.ord_functionFieldMap_of_isIso_stalkMap`), in particular under
-dominant open immersions and isomorphisms.
+`Scheme.ord_one` and `Scheme.ord_inv`: orders are invariant under compatible stalk isomorphisms
+(`AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv`), in particular under dominant morphisms
+inducing an isomorphism of local rings at the point
+(`AlgebraicGeometry.Scheme.Hom.ord_functionFieldMap_of_isIso_stalkMap`), such as dominant open
+immersions and isomorphisms.
 A rational function that restricts to a unit on an affine open has order zero there
 (`AlgebraicGeometry.Scheme.Hom.ord_eq_zero_of_functionFieldMap_eq_algebraMap`).
-A function regular on `U` has nonnegative order at every point of `U`
-(`Scheme.ord_germToFunctionField_nonneg`), that
-is, it has no poles where it is defined. On an
-element of the local ring at a codimension-one point, the order is the length `Ring.ord` of its
-quotient (`Scheme.ord_algebraMap_stalk`). More generally, at a codimension-one generization `η`
+A function regular on `U` has no poles there, so its order at every point of `U` is nonnegative
+(`Scheme.ord_germToFunctionField_nonneg`). On an element of the local ring at a codimension-one
+point, the order is the length `Ring.ord` of its quotient (`Scheme.ord_algebraMap_stalk`).
+More generally, at a codimension-one generization `η`
 of a point `x`, the order of a germ at `x` is the `Ring.ord` of its image in `𝒪_{X,η}`
 (`Scheme.ord_algebraMap_stalk_of_specializes`), and in particular it is nonnegative
 (`Scheme.ord_algebraMap_stalk_nonneg`). It vanishes exactly when the germ lies outside the prime
@@ -68,6 +68,32 @@ noncomputable section
 
 namespace Scheme
 
+/-- **Orders of vanishing are invariant under compatible stalk isomorphisms.** For points
+`x : X` and `y : Y` of locally Noetherian integral schemes, a ring isomorphism
+`σ : 𝒪_{X,x} ≃+* 𝒪_{Y,y}` compatible with a ring homomorphism `τ : K(X) →+* K(Y)` preserves
+orders of vanishing (`TauCeti.Ring.ordFrac_map_of_ringEquiv`). -/
+theorem _root_.AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv {Y : Scheme.{u}}
+    [IsIntegral Y] [IsLocallyNoetherian Y] {x : X} {y : Y}
+    (σ : X.presheaf.stalk x ≃+* Y.presheaf.stalk y) (τ : X.functionField →+* Y.functionField)
+    (hcompat : ∀ a : X.presheaf.stalk x,
+      τ (algebraMap (X.presheaf.stalk x) X.functionField a) =
+        algebraMap (Y.presheaf.stalk y) Y.functionField (σ a))
+    (g : X.functionField) :
+    Y.ord (τ g) y = X.ord g x := by
+  have hco : Order.coheight x = Order.coheight y := WithBot.coe_injective <| by
+    rw [← ringKrullDim_stalk_eq_coheight, ← ringKrullDim_stalk_eq_coheight,
+      ringKrullDim_eq_of_ringEquiv σ]
+  by_cases hx : Order.coheight x = 1
+  · have hy : Order.coheight y = 1 := hco.symm.trans hx
+    rw [AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hy,
+      AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hx]
+    congr 2
+    have := krullDimLE_of_coheight_le hx.le
+    have := krullDimLE_of_coheight_le hy.le
+    exact TauCeti.Ring.ordFrac_map_of_ringEquiv σ τ hcompat g
+  · rw [AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one (hco ▸ hx),
+      AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hx]
+
 open CategoryTheory in
 /-- **Orders of vanishing are local.** Let `f : W ⟶ X` be a dominant morphism of locally
 Noetherian integral schemes inducing an isomorphism of local rings `𝒪_{X,f w} ⟶ 𝒪_{W,w}` at a
@@ -79,24 +105,10 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.ord_functionFieldMap_of_isIso_stalkMap
     {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (f : W ⟶ X) [IsDominant f]
     {w : W} [IsIso (f.stalkMap w)]
     (g : X.functionField) :
-    W.ord (f.functionFieldMap g) w = X.ord g (f w) := by
-  let e := (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv
-  -- Isomorphic local rings have the same dimension, so `w` and `f w` have the same codimension.
-  have hco : Order.coheight w = Order.coheight (f w) := by
-    have h := ringKrullDim_eq_of_ringEquiv e
-    rw [ringKrullDim_stalk_eq_coheight, ringKrullDim_stalk_eq_coheight] at h
-    exact_mod_cast h.symm
-  by_cases hw : Order.coheight w = 1
-  · have hfw : Order.coheight (f w) = 1 := hco.symm.trans hw
-    rw [AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hw,
-      AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hfw]
-    congr 2
-    have := krullDimLE_of_coheight_le hw.le
-    have := krullDimLE_of_coheight_le hfw.le
-    exact TauCeti.Ring.ordFrac_map_of_ringEquiv e f.functionFieldMap.hom
-      (f.functionFieldMap_algebraMap_stalk w) g
-  · rw [AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hw,
-      AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one (by rwa [← hco])]
+    W.ord (f.functionFieldMap g) w = X.ord g (f w) :=
+  _root_.AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv
+    (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv
+    f.functionFieldMap.hom (f.functionFieldMap_algebraMap_stalk w) g
 
 open CategoryTheory in
 /-- A rational function whose pullback to an affine open is a unit of its coordinate ring has

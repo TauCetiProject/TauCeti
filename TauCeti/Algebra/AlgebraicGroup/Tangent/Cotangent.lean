@@ -188,14 +188,24 @@ theorem _root_.BialgHom.map_augmentationIdeal_le {k H K : Type*} [CommRing k] [C
     (TauCeti.Bialgebra.AugmentationIdeal k H).map f ≤ TauCeti.Bialgebra.AugmentationIdeal k K :=
   Ideal.map_le_iff_le_comap.2 f.comap_augmentationIdeal.ge
 
+/-- A morphism of algebras `f : H → K` between bialgebras that commutes with the counits maps
+each power of the augmentation ideal into the same power of the augmentation ideal. Besides
+morphisms of bialgebras, this applies to the antipode of a commutative Hopf algebra. -/
+theorem _root_.AlgHom.apply_mem_augmentationIdeal_pow {k H K : Type*} [CommRing k]
+    [CommRing H] [CommRing K] [Bialgebra k H] [Bialgebra k K] (f : H →ₐ[k] K)
+    (hf : (_root_.Bialgebra.counitAlgHom k K).comp f = _root_.Bialgebra.counitAlgHom k H)
+    {n : ℕ} {x : H} (hx : x ∈ TauCeti.Bialgebra.AugmentationIdeal k H ^ n) :
+    f x ∈ TauCeti.Bialgebra.AugmentationIdeal k K ^ n := by
+  refine Ideal.le_comap_pow _ n (Ideal.pow_right_mono (fun y hy ↦ ?_) n hx)
+  simpa [RingHom.mem_ker] using congr($hf y).trans hy
+
 /-- A morphism of bialgebras maps each power of the augmentation ideal into the same power of
 the augmentation ideal. -/
 theorem _root_.BialgHom.apply_mem_augmentationIdeal_pow {k H K : Type*} [CommRing k]
     [CommRing H] [CommRing K] [Bialgebra k H] [Bialgebra k K] (f : H →ₐc[k] K) {n : ℕ} {x : H}
     (hx : x ∈ TauCeti.Bialgebra.AugmentationIdeal k H ^ n) :
-    f x ∈ TauCeti.Bialgebra.AugmentationIdeal k K ^ n := by
-  rw [← f.comap_augmentationIdeal] at hx
-  exact Ideal.le_comap_pow _ n hx
+    f x ∈ TauCeti.Bialgebra.AugmentationIdeal k K ^ n :=
+  (f : H →ₐ[k] K).apply_mem_augmentationIdeal_pow f.counitAlgHom_comp hx
 
 section Map
 

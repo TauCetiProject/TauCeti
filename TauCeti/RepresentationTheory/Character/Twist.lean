@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
@@ -555,5 +556,19 @@ theorem lsmul_equivariant_of_smul_twist {ρ_μ : Representation F G R}
   simp [hμ, hρ', hρR]
 
 end ScalarTwist
+
+section Generator
+
+variable [Monoid G] [AddCommGroup V]
+
+/-- Removing the unit factor from the twisted difference preserves its image. -/
+theorem range_charTwist_sub_one [CommSemiring k] [Module k V]
+    (χ : G →* kˣ) (ρ : Representation k G V) (g : G) :
+    LinearMap.range (charTwist χ ρ g - 1) =
+      LinearMap.range (ρ g - (↑(χ g)⁻¹ : k) • 1) := by
+  rw [← LinearMap.range_smul_of_isUnit (ρ g - (↑(χ g)⁻¹ : k) • 1) (χ g).isUnit,
+    smul_sub, smul_smul, Units.mul_inv, one_smul, charTwist_apply]
+
+end Generator
 
 end Representation

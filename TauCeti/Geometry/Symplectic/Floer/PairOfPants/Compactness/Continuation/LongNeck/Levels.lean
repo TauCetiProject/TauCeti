@@ -88,7 +88,7 @@ open Floer
 
 variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace X] {I : ModelWithCorners ℝ E X} [TopologicalSpace M] [ChartedSpace X M]
-  [IsManifold I ⊤ M] {G H : Puncture → ℝ → M → ℝ} {σ : SmoothTwoForm I M}
+  [IsManifold I (⊤ : ℕ∞) M] {G H : Puncture → ℝ → M → ℝ} {σ : SmoothTwoForm I M}
   {J₀ : SmoothAlmostComplexStructure I M}
 
 /-! ### Between the pair of pants and the necks -/

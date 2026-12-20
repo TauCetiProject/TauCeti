@@ -18,13 +18,14 @@ The scalar tower `k → R → S` of a single morphism is Mathlib's `IsScalarTowe
 
 It also records that the forgetful functor from commutative `k`-algebras in any universe to
 commutative rings reflects isomorphisms. Mathlib's `CommAlgCat.reflectsIsomorphisms_forget` covers
-only algebras in the universe of `k`.
+only algebras in the universe of `k`. The forgetful functor to algebras is full.
 
 ## Main statements
 
 * `CommAlgCat.isScalarTower_toAlgebra_of_comp`: the scalar tower `R → S → T`.
 * `CommAlgCat.reflectsIsomorphisms_forget₂CommRingCat`: the forgetful functor to commutative rings
   reflects isomorphisms.
+* `TauCeti.CommAlgCat.full_forget₂AlgCat`: the forgetful functor to algebras is full.
 * `CommAlgCat.ofHom_isoEquivAlgEquiv` recovers the morphism of an isomorphism of algebras.
 * `CommAlgCat.Hom.toRingHom_comp`: the ring map of a composite is the composite of the ring maps.
 * `CommAlgCat.forgetSMul`: scaling by `l ∈ k`, a natural endomorphism of `forget (CommAlgCat k)`.
@@ -91,3 +92,13 @@ theorem forgetSMul_app (l : k) (A : CommAlgCat.{v} k) :
   ext a; simp [forgetSMul]
 
 end CommAlgCat
+
+namespace TauCeti.CommAlgCat
+
+variable {k : Type u} [CommRing k]
+
+/-- The forgetful functor from commutative algebras to algebras is full. -/
+instance full_forget₂AlgCat : (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)).Full where
+  map_surjective f := ⟨CommAlgCat.ofHom f.hom, rfl⟩
+
+end TauCeti.CommAlgCat

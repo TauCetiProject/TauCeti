@@ -33,6 +33,8 @@ allowed, so the result applies both to embeddings and to possibly singular proje
 * `TauCeti.Probability.map_affine_multivariateGaussian`: the affine pushforward formula for a
   multivariate
   Gaussian measure.
+* `Matrix.map_toEuclideanLin_stdGaussian`: a matrix `L` carries the standard Gaussian to
+  `N(0, L Lᵀ)`, and its integral form `Matrix.integral_comp_toEuclideanLin_stdGaussian`.
 * `TauCeti.Probability.map_add_smul_multivariateGaussian`: scaling by a real number followed by
   a translation.
 * `TauCeti.Probability.map_const_add_multivariateGaussian`: a translation alone, for any
@@ -184,6 +186,24 @@ theorem map_affine_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix 
     · fun_prop
     · fun_prop
   · exact covarianceBilin_map_affine_multivariateGaussian m hS L c
+
+/-- The image of a standard Gaussian vector under a matrix `L` is the centred Gaussian with
+covariance `L Lᵀ`. -/
+theorem _root_.Matrix.map_toEuclideanLin_stdGaussian (L : Matrix κ ι ℝ) :
+    (stdGaussian (EuclideanSpace ℝ ι)).map L.toEuclideanLin =
+      multivariateGaussian 0 (L * L.transpose) := by
+  simpa [multivariateGaussian_zero_one] using
+    map_affine_multivariateGaussian 0 Matrix.PosSemidef.one L 0
+
+/-- Integrating `f` along the image of a standard Gaussian vector under a matrix `L` is
+integrating `f` against the centred Gaussian with covariance `L Lᵀ`. -/
+theorem _root_.Matrix.integral_comp_toEuclideanLin_stdGaussian {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (L : Matrix κ ι ℝ) {f : EuclideanSpace ℝ κ → E}
+    (hf : AEStronglyMeasurable f (multivariateGaussian 0 (L * L.transpose))) :
+    ∫ z, f (L.toEuclideanLin z) ∂stdGaussian (EuclideanSpace ℝ ι) =
+      ∫ y, f y ∂multivariateGaussian 0 (L * L.transpose) := by
+  rw [← L.map_toEuclideanLin_stdGaussian] at hf ⊢
+  exact (integral_map (by fun_prop) hf).symm
 
 /-- Scaling a multivariate Gaussian vector by `c` and then translating it by `m` gives the
 multivariate Gaussian with mean `m + c • m₀` and covariance `c ^ 2 • S`. -/

@@ -64,6 +64,7 @@ the sum of the entries `N a (t a)`.
   matrices is fixed by `star`.
 * `Matrix.sum_map_mul_comm`: the trace property for rectangular matrices over a possibly
   noncommutative ring, through an additive map `f` with `f (a * b) = f (b * a)`.
+* `Matrix.map_trace_mul_comm`: `f (trace (u * v)) = f (trace (v * u))` for such an `f`.
 * `Matrix.trace_submatrix_mul_mul_eq_sum`: if `Z * w = 1` and `Y * v = w * N`, then
   `trace (v.submatrix id t * Z * Y) = ∑ a, N a (t a)`.
 -/
@@ -214,6 +215,14 @@ theorem sum_map_mul_comm {R M F : Type*} [AddCommMonoid R] [Mul R] [AddCommMonoi
   simp only [Matrix.mul_apply, map_sum]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ hf _ _
+
+/-- **Trace property through a cyclic map.** If an additive map `f` satisfies
+`f (a * b) = f (b * a)`, then `f (trace (u * v)) = f (trace (v * u))` for `u : Matrix m n R` and
+`v : Matrix n m R`. -/
+theorem map_trace_mul_comm {R M F : Type*} [AddCommMonoid R] [Mul R] [AddCommMonoid M]
+    [FunLike F R M] [AddMonoidHomClass F R M] (f : F) (hf : ∀ a b, f (a * b) = f (b * a))
+    (u : Matrix m n R) (v : Matrix n m R) : f (trace (u * v)) = f (trace (v * u)) := by
+  simpa only [trace, diag, map_sum] using sum_map_mul_comm f hf u v
 
 /-- If `Z` is a left inverse of `w` and `Y` maps the columns of `v` into the span of the columns
 of `w` with matrix `N`, then `tr (v_t Z Y) = ∑ N_{a, t a}` for the columns

@@ -59,13 +59,7 @@ theorem exists_seq_lipschitzWith_le_tendsto (f : E →ᵇ ℝ) :
     exact ⟨hlow n x, (hle n x).trans (f.apply_le_norm x)⟩
   refine ⟨fun n ↦ ofNormedAddCommGroup (h n) (hlip n).continuous ‖f‖ (hbound n), hlip,
     hle, hlow, fun x ↦ ?_⟩
-  have ht : Tendsto (fun n ↦ ENNReal.ofReal (lscApproxAux F n x)) atTop (𝓝 (F x)) := by
-    rw [← iSup_ofReal_lscApproxAux (hF.lowerSemicontinuous x)]
-    exact tendsto_atTop_iSup (fun _ _ hmn ↦
-      ENNReal.ofReal_le_ofReal (monotone_lscApproxAux F x hmn))
-  have ht' := (ENNReal.tendsto_toReal (a := F x) ENNReal.ofReal_ne_top).comp ht
-  simpa only [coe_ofNormedAddCommGroup, h, Function.comp_apply,
-    ENNReal.toReal_ofReal (lscApproxAux_nonneg F _ x), hreal, add_sub_cancel_right]
-    using ht'.sub_const ‖f‖
+  simpa only [coe_ofNormedAddCommGroup, h, hreal, add_sub_cancel_right] using
+    (tendsto_lscApproxAux (hF.lowerSemicontinuous x) ENNReal.ofReal_ne_top).sub_const ‖f‖
 
 end BoundedContinuousFunction

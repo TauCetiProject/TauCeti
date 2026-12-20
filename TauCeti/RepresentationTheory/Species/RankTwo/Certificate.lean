@@ -187,9 +187,11 @@ theorem sinkOrbit_def (X : Arrow) (k : ℕ) (v : ℤ × ℤ) :
 theorem sinkOrbit_succ (X : Arrow) (k : ℕ) (v : ℤ × ℤ) :
     X.sinkOrbit (k + 1) v =
       X.leftDual.sinkOrbit k (sinkReflection (Module.finrank X.rightᵐᵒᵖ X.carrier) v) := by
-  -- The tail at index i uses the defining equation f^[i+1] X = f^[i] (f X).
+  -- The tail at index i uses `Function.iterate_succ_apply` (f^[i+1] X = f^[i] (f X)).
   rw [sinkOrbit_def, List.ofFn_succ, sinkReflections_cons, sinkOrbit_def]
-  rfl
+  congr 2
+  funext i
+  rw [Fin.val_succ, Function.iterate_succ_apply]
 
 /-- Semilinear isomorphisms preserve the numerical action, including the
 coefficients encountered after the initial arrow has been reversed. -/

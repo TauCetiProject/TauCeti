@@ -1,0 +1,118 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
+public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Basic
+
+/-!
+# Continuous surjections of abelian profinite groups onto `ℤ_p ^ X` split
+
+Let `A` be a commutative profinite group and `X` a finite type. Every continuous surjective
+homomorphism `f : A → ℤ_p ^ X` has a continuous homomorphic section
+(`ContinuousMonoidHom.exists_continuousMonoidHom_comp_eq_id_pi_padicInt`). Consequently every
+quotient `A ⧸ T ≃ₜ* ℤ_p ^ X` splits: `A` is topologically isomorphic to `T × ℤ_p ^ X`, by an
+isomorphism that is the inclusion on `T` and the quotient map on the second coordinate
+(`ContinuousMulEquiv.exists_continuousMulEquiv_prod_pi_padicInt_of_quotient`, through the
+splitting `ContinuousMulEquiv.kerProdOfRightInverse` along the section). Applied to the
+torsion subgroup `T` of `A`, it chooses a complement `Γ ≅ ℤ_p ^ X` of the torsion. When moreover
+`T` is finite and `O` is a commutative `ℤ_p`-algebra that is finite and free over `ℤ_p`, this is how
+the Iwasawa algebra `O[[A]]` acquires a presentation `O[T]⟦X₁, …, X_r⟧` once `A ⧸ T` is known to be
+`ℤ_p ^ r`.
+
+The group `A` need not be pro-`p`, so the `p`-adic powers of `A` are not available. They are
+replaced by the powers `a ^ z` with exponents `z` in the profinite integers `ℤ̂`
+(`TauCeti.zHat.lift`), restricted to the `p`-adic factor of `ℤ̂ = ∏_ℓ ℤ_ℓ`
+(`TauCeti.zHat.ringEquivPiPadicInt`). If `f aₓ` is the coordinate vector `eₓ`, then
+`f (aₓ ^ z) = z_p • eₓ` for the `p`-adic component `z_p` of `z`, so `t ↦ ∏ₓ aₓ ^ ι(tₓ)`, for the
+inclusion `ι : ℤ_p → ℤ̂` of the `p`-adic factor (`TauCeti.zHat.ofPadicInt`), is the section.
+
+## Main results
+
+* `ContinuousMonoidHom.exists_continuousMonoidHom_comp_eq_id_pi_padicInt`: a continuous
+  surjection from a commutative profinite group onto `ℤ_p ^ X` has a continuous homomorphic section.
+* `ContinuousMulEquiv.exists_continuousMulEquiv_prod_pi_padicInt_of_quotient`: if
+  `A ⧸ T ≃ₜ* ℤ_p ^ X`, then `A ≃ₜ* T × ℤ_p ^ X`, compatibly with the inclusion of `T` and the
+  quotient map.
+
+## References
+
+* L. Ribes and P. Zalesskii, *Profinite Groups*, 2nd ed., Sections 2.3 and 7.6.
+-/
+
+public section
+
+open Additive Multiplicative
+
+open TauCeti
+
+variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommGroup A] [TopologicalSpace A]
+  [IsTopologicalGroup A] [CompactSpace A] [TotallyDisconnectedSpace A] {X : Type*} [Finite X]
+
+namespace ContinuousMonoidHom
+
+/-- **Continuous surjections onto `ℤ_p ^ X` split.** Let `A` be a commutative compact totally
+disconnected group and `X` a finite type. Every continuous surjective homomorphism
+`f : A → ℤ_p ^ X` has a continuous homomorphic section. -/
+theorem exists_continuousMonoidHom_comp_eq_id_pi_padicInt (f : A →ₜ* Multiplicative (X → ℤ_[p]))
+    (hf : Function.Surjective f) :
+    ∃ s : Multiplicative (X → ℤ_[p]) →ₜ* A, f.comp s = ContinuousMonoidHom.id _ := by
+  classical
+  have := Fintype.ofFinite X
+  -- Lifts `a x` of the coordinate vectors, and the values of `f` on the powers `a x ^ z`, `z ∈ ℤ̂`.
+  choose a ha using fun x : X ↦ hf (ofAdd (Pi.single x 1))
+  have hlift (x : X) (z : zHat.{0}) :
+      f (zHat.lift (a x) z) = ofAdd (zHat.component p (ofMul z) • Pi.single x 1) := by
+    rw [zHat.map_lift, ha, ← toMul_ofMul z, ← zpowHat_def,
+      zpowHat_eq_padicPow_component (isProP_multiplicative_pi_padicInt p X),
+      IsProP.padicPow_ofAdd_pi, toMul_ofMul]
+  -- The section `t ↦ ∏ₓ (a x) ^ ι(tₓ)`, for the inclusion `ι = zHat.ofPadicInt p` of the
+  -- `p`-adic factor.
+  let s : Multiplicative (X → ℤ_[p]) →ₜ* A :=
+    { toFun t := ∏ x, zHat.lift (a x) (toMul (zHat.ofPadicInt p (t.toAdd x)))
+      map_one' := by simp
+      map_mul' t t' := by
+        simp only [toAdd_mul, Pi.add_apply, map_add, toMul_add, map_mul, Finset.prod_mul_distrib]
+      continuous_toFun := continuous_finsetProd _ fun x _ ↦ (zHat.lift (a x)).continuous.comp
+        (continuous_toMul.comp ((zHat.continuous_ofPadicInt p).comp
+          ((continuous_apply x).comp continuous_toAdd))) }
+  have hs_apply (t) : s t = ∏ x, zHat.lift (a x) (toMul (zHat.ofPadicInt p (t.toAdd x))) := rfl
+  refine ⟨s, continuousMonoidHom_ext_multiplicative_pi_padicInt p X fun x ↦ ?_⟩
+  have hs : s (ofAdd (Pi.single x 1)) = zHat.lift (a x) (toMul (zHat.ofPadicInt p 1)) := by
+    rw [hs_apply, toAdd_ofAdd,
+      Finset.prod_eq_single x (fun y _ hyx ↦ by simp [Pi.single_eq_of_ne hyx]) (by simp),
+      Pi.single_eq_same]
+  rw [coe_comp, Function.comp_apply, hs, hlift, ofMul_toMul, zHat.component_ofPadicInt, one_smul,
+    coe_id, id_eq]
+
+end ContinuousMonoidHom
+
+namespace ContinuousMulEquiv
+
+/-- **A quotient `A ⧸ T ≅ ℤ_p ^ X` splits off.** Let `A` be a commutative compact totally
+disconnected group, and `T` a subgroup with
+`e : A ⧸ T ≃ₜ* ℤ_p ^ X` for a finite type `X`. Then `A` is topologically isomorphic to
+`T × ℤ_p ^ X`, by an isomorphism that is the inclusion on `T` and `e` composed with the quotient
+map on the second coordinate. -/
+theorem exists_continuousMulEquiv_prod_pi_padicInt_of_quotient {T : Subgroup A}
+    (e : A ⧸ T ≃ₜ* Multiplicative (X → ℤ_[p])) :
+    ∃ g : A ≃ₜ* T × Multiplicative (X → ℤ_[p]),
+      (∀ t : T, g t = (t, 1)) ∧ ∀ a, (g a).2 = e a := by
+  let f : A →ₜ* Multiplicative (X → ℤ_[p]) :=
+    e.toContinuousMonoidHom.comp ⟨QuotientGroup.mk' T, QuotientGroup.continuous_mk⟩
+  have hf (a : A) : f a = e a := rfl
+  have hfT (a : A) : f a = 1 ↔ a ∈ T := by
+    rw [hf, map_eq_one_iff e e.injective, QuotientGroup.eq_one_iff]
+  obtain ⟨s, hs⟩ := f.exists_continuousMonoidHom_comp_eq_id_pi_padicInt
+    (e.surjective.comp (QuotientGroup.mk'_surjective T))
+  have hfs (t : Multiplicative (X → ℤ_[p])) : f (s t) = t := DFunLike.congr_fun hs t
+  refine ⟨kerProdOfRightInverse f s hfs fun a ↦ (hfT a).symm, fun t ↦ ?_, fun a ↦ ?_⟩
+  · have ht : f t = 1 := (hfT t).mpr t.property
+    ext <;> simp [ht]
+  · rw [kerProdOfRightInverse_apply_snd, hf]
+
+end ContinuousMulEquiv

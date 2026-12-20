@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.LinearAlgebra.Quotient.Prod
 
 /-!
@@ -39,6 +40,12 @@ trees of a fixed length. Then
   map followed by the quotient by the product of the tangent spaces is then onto between spaces of
   the same dimension, hence injective; so `x` is not an accumulation point of the trees near it
   (`TauCeti.IsTreeTransverseAt.not_accPt`).
+
+With a fixed length, the tree map of `Prod.snd` is transverse at `x` exactly when the tangent spaces
+of the four sets at `v` are in general position. This is preserved by rotating the last three sets
+(`TauCeti.IsTreeTransverseAt.snd_bot_rotate`), and it makes the tree map of any `Φ` with
+`Φ x = v`, whose derivative at `x` is the identity on `0 × T_v M`, transverse with a moving length
+(`TauCeti.IsTreeTransverseAt.of_snd_bot`).
 
 **The Morse–Smale condition for trees.** The data are **Morse–Smale for trees**
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree`) when at every point `(t, v)` of every tree
@@ -78,8 +85,9 @@ pseudo-gradients adapted to Morse functions, with the triples of both bracketing
 which makes the rigid tree slices finite, and the limits at infinite length of the one-dimensional
 tree slices are trees broken along their internal edge. That every broken tree of
 `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Basic` is the limit of exactly one
-end of a one-dimensional tree slice needs the gluing of trees with long internal edges, and is not
-treated here.
+end of a one-dimensional tree slice needs the gluing of trees with long internal edges, which is
+not treated here; its local existence and uniqueness are
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Gluing`.
 
 The arguments follow those for a one-parameter family of pairs in
 `TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic`, with the tree map in place of the
@@ -91,6 +99,8 @@ family of maps.
   `TauCeti.IsTreeTransverseAt.finrank_quotient_add_le`,
   `TauCeti.IsTreeTransverseAt.eq_zero_of_mem_mtangentConeAt` and
   `TauCeti.IsTreeTransverseAt.not_accPt`.
+* `TauCeti.IsTreeTransverseAt.of_snd_bot` and `TauCeti.IsTreeTransverseAt.snd_bot_rotate`:
+  transversality at a four-valent vertex.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
@@ -165,6 +175,64 @@ theorem isTreeTransverseAt_iff :
             ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C (Φ x))).prod
               (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' (Φ x))))) = ⊤ :=
   Iff.rfl
+
+/-- **The derivative of a tree map on `(0, w)`.** If the derivative of `Ψ` at `x` is the identity
+on `0 × E`, then the derivative `(τ, w) ↦ (w, w, dΨ (τ, w), dΨ (τ, w))` of the tree map of `Ψ` at
+`x` sends `(0, w)` to `(w, w, w, w)`. -/
+theorem snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk {Ψ : ℝ × M → M}
+    (hΨ : ∀ w : E, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w) = w) (w : E) :
+    ((LinearMap.snd ℝ ℝ E).prod ((LinearMap.snd ℝ ℝ E).prod
+      ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap.prod
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap))) ((0 : ℝ), w) = (w, w, w, w) := by
+  -- By definition of `LinearMap.prod`, the left side is `(w, w, dΨ (0, w), dΨ (0, w))`. Its last
+  -- two components lie in the tangent space at `Ψ x`, which is `E` only by definition, so `hΨ`
+  -- can be rewritten only once the tuple is restated in `E × E × E × E`.
+  change ((w, w, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w),
+    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w)) : E × E × E × E) = (w, w, w, w)
+  rw [hΨ]
+
+/-- **Transversality at a four-valent vertex for a tree map extending it.** If the tree map of
+`Prod.snd` is transverse at `x` to `A × B × C × C'` with a fixed length, so that the tangent spaces
+of the four sets at `x.2` are in general position, then the tree map of any `Φ : ℝ × M → M` with
+`Φ x = x.2` whose derivative at `x` is the identity on `0 × E` is transverse at `x` with a moving
+length. -/
+theorem IsTreeTransverseAt.of_snd_bot (h : IsTreeTransverseAt E Prod.snd ⊥ A B C C' x)
+    (hΦx : Φ x = x.2)
+    (hdΦ : ∀ w : E, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x ((0 : ℝ), w) = w) :
+    IsTreeTransverseAt E Φ ⊤ A B C C' x := by
+  rw [isTreeTransverseAt_iff] at h ⊢
+  have hT (S : Set M) : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) S (Φ x)) =
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) S x.2) := by
+    rw [hΦx]
+  rw [hT C, hT C']
+  refine eq_top_iff.2 (h.symm.le.trans (sup_le_sup_right ?_ _))
+  rintro _ ⟨v, hv, rfl⟩
+  obtain ⟨t, w⟩ := v
+  obtain rfl : t = 0 := by simpa using hv.1
+  refine ⟨((0 : ℝ), w), ⟨trivial, trivial⟩, ?_⟩
+  exact (snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk hdΦ w).trans
+    (snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk (Ψ := Prod.snd)
+      (fun w ↦ mfderiv_snd_apply x ((0 : ℝ), w)) w).symm
+
+/-- **Rotating the last three sets preserves general position.** Transversality of the tree map of
+`Prod.snd` with a fixed length to `A × B × C × C'` gives it to `A × C' × B × C`. -/
+theorem IsTreeTransverseAt.snd_bot_rotate (h : IsTreeTransverseAt E Prod.snd ⊥ A B C C' x) :
+    IsTreeTransverseAt E Prod.snd ⊥ A C' B C x := by
+  have hsnd := snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk (E := E) (Ψ := Prod.snd)
+    (fun w ↦ mfderiv_snd_apply x ((0 : ℝ), w))
+  rw [isTreeTransverseAt_iff, eq_top_iff] at h ⊢
+  rintro ⟨a, b, c, d⟩ -
+  obtain ⟨_, ⟨⟨t, w⟩, hv, rfl⟩, z, hz, hyz⟩ :=
+    Submodule.mem_sup.1 (h (Submodule.mem_top (x := (a, c, d, b))))
+  obtain rfl : t = 0 := by simpa using hv.1
+  replace hyz : ((w, w, w, w) : E × E × E × E) + z = (a, c, d, b) :=
+    (congrArg (· + z) (hsnd w)).symm.trans hyz
+  obtain ⟨z₁, z₂, z₃, z₄⟩ := z
+  simp only [Prod.mk_add_mk, Prod.mk.injEq] at hyz
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := hyz
+  refine Submodule.mem_sup.2 ⟨_, ⟨((0 : ℝ), w), hv, rfl⟩, (z₁, z₄, z₂, z₃),
+    ⟨hz.1, hz.2.2.2, hz.2.1, hz.2.2.1⟩, ?_⟩
+  exact congrArg (· + (z₁, z₄, z₂, z₃)) (hsnd w)
 
 variable [FiniteDimensional ℝ E]
 

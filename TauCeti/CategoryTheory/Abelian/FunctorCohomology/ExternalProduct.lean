@@ -126,7 +126,7 @@ lemma neg_externalProduct [M.HasFlatValues] [G.HasFlatValues] (μ : ((T).obj F).
     (x : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :
     externalProduct μ (-x) y h = -externalProduct μ x y h := by
   have := DFunLike.congr_fun ((externalProductAddHom μ h).map_neg x) y
-  rwa [AddMonoidHom.neg_apply, externalProductAddHom_apply_apply,
+  rwa [neg_apply, externalProductAddHom_apply_apply,
     externalProductAddHom_apply_apply] at this
 
 @[simp]
@@ -139,7 +139,7 @@ lemma sub_externalProduct [M.HasFlatValues] [G.HasFlatValues] (μ : ((T).obj F).
     (x x' : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :
     externalProduct μ (x - x') y h = externalProduct μ x y h - externalProduct μ x' y h := by
   have := DFunLike.congr_fun ((externalProductAddHom μ h).map_sub x x') y
-  rwa [AddMonoidHom.sub_apply, externalProductAddHom_apply_apply,
+  rwa [sub_apply, externalProductAddHom_apply_apply,
     externalProductAddHom_apply_apply, externalProductAddHom_apply_apply] at this
 
 lemma externalProduct_sub [M.HasFlatValues] [G.HasFlatValues] (μ : ((T).obj F).obj G ⟶ K)

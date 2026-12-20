@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Tor
 public import TauCeti.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
@@ -53,6 +54,9 @@ every `X ⊗ P`. In particular every `Torₙ(X, Y)` vanishes when `X` does
 Through a projective resolution `P` of `Y`, the map `Torₙ(f, Y)` is the map induced on the
 homology of `X ⊗ P` by `f ▷ P`
 (`CategoryTheory.ProjectiveResolution.Tor_map_app_comp_isoLeftDerivedObj_hom`).
+
+`Torₙ(X, -)` is additive, and `R`-linear when the tensor product is `R`-linear, as a left derived
+functor of `X ⊗ -`.
 
 When colimits of shape `J` are exact and preserved by tensoring on the right, `Torₙ(-, Y)`
 preserves colimits of shape `J` (`CategoryTheory.preservesColimitsOfShape_Tor_flip_obj`), and in
@@ -169,6 +173,13 @@ lemma isZero_Tor_of_isZero_left {X : C} (hX : IsZero X) (Y : C) (n : ℕ) :
 /-- `Tor` is additive in its second variable, the one that is derived. -/
 instance (X : C) (n : ℕ) : ((Tor C n).obj X).Additive :=
   inferInstanceAs (((tensoringLeft C).obj X).leftDerived n).Additive
+
+/-- `Tor` is `R`-linear in its second variable, the one that is derived, when the tensor product is
+`R`-linear (for instance in `ModuleCat R` over a commutative ring `R`): `Torₙ(X, -)` is a left
+derived functor of the `R`-linear functor `X ⊗ -`. -/
+instance (R : Type*) [Semiring R] [Linear R C] [MonoidalLinear R C] (X : C) (n : ℕ) :
+    ((Tor C n).obj X).Linear R :=
+  inferInstanceAs ((((tensoringLeft C).obj X).leftDerived n).Linear R)
 
 /-- `Tor'` is additive in its second variable, the one that is not derived. -/
 instance (X : C) (n : ℕ) : ((Tor' C n).obj X).Additive where

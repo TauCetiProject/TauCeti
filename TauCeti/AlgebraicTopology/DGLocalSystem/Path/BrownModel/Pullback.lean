@@ -91,6 +91,8 @@ space `Q` with coefficients pulled back along the constant loops `Q → 𝓛₀Q
 * `TauCeti.BrownModel.homologyMap_directMap_pullbackFibrationComparisonHomologyMap`: the direct map
   with pulled-back coefficients is the map of homotopy pullbacks under the fibration comparisons,
   with no connectivity.
+* `TauCeti.BrownModel.mono_pullbackFibrationComparisonHomologyMap`: the fibration comparison with
+  pulled-back coefficients is injective over every base.
 
 ## References
 
@@ -291,6 +293,19 @@ theorem pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap (
     Iso.symm_hom, isoOfQuasiIsoAt_hom, Category.assoc]
   exact congrArg (_ ≫ _ ≫ ·) (M.fibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap
     (TopCat.pullbackFst (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))).hom n)
+
+/-- **The fibration comparison with pulled-back coefficients is injective**, whether or not `B` is
+path connected. It is Brown's isomorphism over the path component of `b` followed by the inclusion
+of the part of `B ×_{B'} E'_q` over that path component
+(`TauCeti.BrownModel.pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap`), a
+union of path components, whose homology is a direct summand of that of `B ×_{B'} E'_q`. -/
+instance mono_pullbackFibrationComparisonHomologyMap (n : ℕ) :
+    Mono (M.pullbackFibrationComparisonHomologyMap φ hφ q n) := by
+  rw [← pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap]
+  exact mono_comp' inferInstance (mono_homologyMap_normalizedCubicalChainComplex_map_subtypeVal R
+    (S := (TopCat.pullbackFst (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))).hom ⁻¹'
+      pathComponent b) (fun _ _ hyz hy ↦ Joined.mem_pathComponent (hyz.map
+        (TopCat.pullbackFst (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))).hom.continuous) hy) n)
 
 end PathComponent
 

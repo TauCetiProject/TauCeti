@@ -358,6 +358,20 @@ theorem endRadius_lt_half {q : Puncture} (hq : q ≠ inf) {x : ℝ} (hx : 0 < x)
     q.endRadius x < 1 / 2 :=
   ((q.endRadius_lt_endRadius_iff).2 hx).trans_eq (by simp [endRadius_of_ne_inf hq])
 
+/-- On the part `s ≥ 1` of a finite end, the end lift stays within distance
+`exp (-2π) / 2 ≤ 1 / 4` of the center of the end. -/
+theorem norm_cylindricalEndLift_sub_endCenter_le_quarter {q : Puncture} (hq : q ≠ inf) {z : ℂ}
+    (hz : 1 ≤ z.re) : ‖q.cylindricalEndLift z - q.endCenter‖ ≤ 1 / 4 := by
+  have hexp : 2 ≤ Real.exp (2 * π) := by
+    linarith [Real.add_one_le_exp (2 * π), Real.two_le_pi]
+  have hinv := inv_anti₀ (by norm_num) hexp
+  calc ‖q.cylindricalEndLift z - q.endCenter‖ = q.endRadius z.re :=
+        q.norm_cylindricalEndLift_sub_endCenter z
+    _ ≤ q.endRadius 1 := (q.endRadius_le_endRadius_iff).2 hz
+    _ ≤ 1 / 4 := by
+        rw [endRadius_of_ne_inf hq, mul_one, Real.exp_neg]
+        linarith
+
 /-- On the part `s ≤ 0` of the output end, the circles have radius at least `2`. -/
 theorem two_le_endRadius_inf {x : ℝ} (hx : x ≤ 0) : 2 ≤ inf.endRadius x :=
   (by simp : (2 : ℝ) = inf.endRadius 0).trans_le ((inf.endRadius_le_endRadius_iff).2 hx)

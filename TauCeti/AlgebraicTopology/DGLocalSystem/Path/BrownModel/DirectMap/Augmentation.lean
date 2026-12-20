@@ -246,6 +246,30 @@ theorem homologyMap_directMap_id_of_augmentation_eq (M : BrownModel B b H R P in
   obtain ⟨k, hk_mem, hk⟩ := M.exists_homotopy_of_augmentation_eq M ν hε
   exact M.homologyMap_directMap_id ν hk_mem hk 𝓕 n
 
+/-- **A lift of the identity preserving augmentations is joined to the identity cocycle.** For a
+Brown model `M` at `b` and a continuation cocycle `ν` from the image of `m_M` along the identity to
+`m_M` which preserves the augmentations of the generators of index zero, there is a parametrized
+cocycle from `ν` to a continuation cocycle with the rows of the identity continuation cocycle of
+`m_M`. Unlike the equality of direct maps in homology, a parametrized cocycle can be transposed,
+which gives the identity law of the dual constructions on cochains. -/
+theorem exists_rowFiniteParametrizedCocycle_refl_of_augmentation_eq (M : BrownModel B b H R P ind)
+    (ν : RowFiniteContinuationCocycle
+      (M.cocycle.map (loopChainMap R (.id B) (ContinuousMap.id_apply b))) M.cocycle)
+    (hε : ∀ x, ind x = 0 →
+      cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) =
+        cubicalChainModuleAugmentation (MoorePathFrom B b) H R
+          (linearCombination (loopChainAlgebra B b R) M.comparison (ν.ν x))) :
+    ∃ ν' : RowFiniteContinuationCocycle
+        (M.cocycle.map (loopChainMap R (.id B) (ContinuousMap.id_apply b))) M.cocycle,
+      ν'.ν = (RowFiniteContinuationCocycle.refl M.cocycle (loopChain_isDGAlgebra B b R)).ν ∧
+        Nonempty (RowFiniteParametrizedCocycle ν ν') := by
+  obtain ⟨k, hk_mem, hk⟩ := M.exists_homotopy_of_augmentation_eq M ν hε
+  -- The direct-map clause of the lift is not used; its universe of coefficients is fixed to `0`.
+  obtain ⟨ν', k', hk'_mem, hk', hν', -⟩ :=
+    exists_rowFiniteContinuationCocycle_map_homotopy_id.{_, 0} M
+  exact ⟨ν', hν', M.nonempty_rowFiniteParametrizedCocycle_of_map_homotopy M ν ν' hk_mem hk hk'_mem
+    hk'⟩
+
 /-- **Direct maps preserving augmentations compose in homology.** For Brown models `M`, `N`, `O` at
 `b`, `b'`, `b''`, maps `φ : B → B'` and `ψ : B' → B''` with `φ b = b'` and `ψ b' = b''`, and
 continuation cocycles `νφ`, `νψ` and `ν` along `φ`, `ψ` and `ψ ∘ φ` which preserve the

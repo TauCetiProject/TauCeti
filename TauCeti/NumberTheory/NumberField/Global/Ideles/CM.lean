@@ -58,13 +58,9 @@ the coordinate of `x` at the conjugate place `conj w`. -/
 theorem _root_.IsDedekindDomain.HeightOneSpectrum.valued_ideleFiniteCoord_complexConj_smul
     (w : HeightOneSpectrum (𝓞 E)) (x : IdeleGroup (𝓞 E) E) :
     Valued.v (w.ideleFiniteCoord (complexConj E • x) : w.adicCompletion E) =
-      Valued.v (w.conjPlace.ideleFiniteCoord x : w.conjPlace.adicCompletion E) := by
-  have h : (IdeleGroup.toFiniteIdele (𝓞 E) E (complexConj E • x) : FiniteAdeleRing (𝓞 E) E) =
-      star (IdeleGroup.toFiniteIdele (𝓞 E) E x : FiniteAdeleRing (𝓞 E) E) := by
-    simp [toFiniteIdele_smul]
-  rw [HeightOneSpectrum.coe_ideleFiniteCoord, HeightOneSpectrum.coe_ideleFiniteCoord,
-    ← IdeleGroup.coe_toFiniteIdele, ← IdeleGroup.coe_toFiniteIdele, h,
-    FiniteAdeleRing.valued_star_apply]
+      Valued.v (w.conjPlace.ideleFiniteCoord x : w.conjPlace.adicCompletion E) :=
+  HeightOneSpectrum.valued_ideleFiniteCoord_smul (complexConj E)
+    (fun a ↦ by simpa using w.conjPlace.valuation_conjPlace a) x
 
 /-- **Conjugating a local idele.** Complex conjugation sends the idele concentrated at a finite
 place `v` with coordinate `u` to the idele concentrated at the conjugate place `conj v`, with
@@ -76,23 +72,8 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.complexConj_smul_ofAdicComplet
     complexConj E • IdeleGroup.ofAdicCompletion (𝓞 E) E v u =
       IdeleGroup.ofAdicCompletion (𝓞 E) E v.conjPlace
         (Units.map (v.adicCompletionCongr v.conjPlace (complexConj E).toRingEquiv
-          v.valuation_conjPlace).toMonoidHom u) := by
-  classical
-  rw [v.ofAdicCompletion_eq_ofFiniteIdele, v.conjPlace.ofAdicCompletion_eq_ofFiniteIdele,
-    ← ofFiniteIdele_map_finiteAdeleGaloisAction]
-  congr 1
-  ext w
-  obtain ⟨w, rfl⟩ : ∃ w', w'.conjPlace = w := ⟨w.conjPlace, w.conjPlace_conjPlace⟩
-  rw [Units.coe_map, MonoidHom.coe_ofClass, finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def,
-    finiteAdeleConj_apply, FiniteAdeleRing.star_apply_conjPlace,
-    FiniteAdeleRing.coe_unitsOfAdicCompletion_apply,
-    FiniteAdeleRing.coe_unitsOfAdicCompletion_apply]
-  by_cases hw : w = v
-  · subst w
-    simp [FiniteAdeleRing.ofAdicCompletion_apply_self]
-  · rw [FiniteAdeleRing.ofAdicCompletion_apply_of_ne E hw,
-      FiniteAdeleRing.ofAdicCompletion_apply_of_ne E ((Function.Involutive.injective
-        HeightOneSpectrum.conjPlace_conjPlace).ne hw), map_one]
+          v.valuation_conjPlace).toMonoidHom u) :=
+  HeightOneSpectrum.smul_ofAdicCompletion (complexConj E) v.valuation_conjPlace u
 
 open HeightOneSpectrum in
 /-- **Ideles at a place fixed by conjugation.** Let `w` be a finite place of the CM field `E` with

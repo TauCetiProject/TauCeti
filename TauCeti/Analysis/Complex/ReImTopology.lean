@@ -17,11 +17,12 @@ import TauCeti.Topology.Sets.Opens
 # Upper halves of open planar sets
 
 The open upper half `W ∩ {0 < im}` of an open set `W ⊆ ℂ` is packaged as an open set,
-`TopologicalSpace.Opens.upperHalf`. A closed half-plane `{a ≤ im}` is closed
-(`Complex.isClosed_setOfPred_le_im`), so its trace on an open set is locally closed
-(`IsOpen.isLocallyClosed_inter_setOfPred_le_im`), and it is a neighbourhood of each point of the
-open half-plane `{a < im}` (`TauCeti.setOfPred_le_im_mem_nhds`). A relatively open subset
-`Ω ∩ {0 ≤ im}` of the closed upper half-plane has interior `Ω ∩ {0 < im}`
+`TopologicalSpace.Opens.upperHalf`. A closed half-plane `{a ≤ im}` or `{im ≤ a}` is closed
+(`Complex.isClosed_setOfPred_le_im`, `Complex.isClosed_setOfPred_im_le`), and the two cover the
+plane (`Complex.setOfPred_le_im_union_setOfPred_im_le`). The trace of `{a ≤ im}` on an open set is
+locally closed (`IsOpen.isLocallyClosed_inter_setOfPred_le_im`), and `{a ≤ im}` is a neighbourhood
+of each point of the open half-plane `{a < im}` (`TauCeti.setOfPred_le_im_mem_nhds`). A relatively
+open subset `Ω ∩ {0 ≤ im}` of the closed upper half-plane has interior `Ω ∩ {0 < im}`
 (`TauCeti.interior_inter_setOf_im_nonneg`), which as an open set is the upper half of `Ω`
 (`TopologicalSpace.Opens.interior_inter_setOf_im_nonneg_eq_upperHalf`), and every point of
 `Ω ∩ {0 ≤ im}` is a limit of interior points
@@ -82,6 +83,16 @@ theorem TopologicalSpace.Opens.coe_upperHalf_subset (W : Opens ℂ) :
 /-- A closed half-plane `{a ≤ im}` is closed. -/
 theorem Complex.isClosed_setOfPred_le_im (a : ℝ) : IsClosed {z : ℂ | a ≤ z.im} :=
   isClosed_le continuous_const Complex.continuous_im
+
+/-- A closed half-plane `{im ≤ a}` is closed. -/
+theorem Complex.isClosed_setOfPred_im_le (a : ℝ) : IsClosed {z : ℂ | z.im ≤ a} :=
+  isClosed_le Complex.continuous_im continuous_const
+
+/-- The closed half-planes `{a ≤ im}` and `{im ≤ a}` cover the plane. -/
+@[simp]
+theorem Complex.setOfPred_le_im_union_setOfPred_im_le (a : ℝ) :
+    {z : ℂ | a ≤ z.im} ∪ {z : ℂ | z.im ≤ a} = Set.univ :=
+  Set.eq_univ_of_forall fun z ↦ le_total a z.im
 
 /-- The trace `Ω ∩ {a ≤ im}` of a closed half-plane on an open set is locally closed. -/
 theorem IsOpen.isLocallyClosed_inter_setOfPred_le_im {Ω : Set ℂ} (hΩ : IsOpen Ω) (a : ℝ) :

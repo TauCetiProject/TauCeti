@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Artinian.Defs
+public import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.RingTheory.HopkinsLevitzki
@@ -26,6 +27,9 @@ Over any commutative ring, if `A ⧸ I` is Artinian, its Jacobson radical is nil
 of the Jacobson radical of `I` lies in `I`
 (`Ideal.exists_jacobson_pow_le_of_isArtinianRing_quotient`). For a local ring and a proper ideal
 `I`, this is Mathlib's `IsLocalRing.exists_maximalIdeal_pow_le_of_isArtinianRing_quotient`.
+
+Every prime containing `I` is then minimal over `I`, since primes of an Artinian ring are
+both minimal and maximal.
 
 ## Main results
 
@@ -50,6 +54,13 @@ public section
 namespace Ideal
 
 variable {A : Type*} [CommRing A]
+
+/-- If `A ⧸ I` is Artinian, every prime containing `I` is minimal over `I`. -/
+theorem mem_minimalPrimes_of_isArtinianRing_quotient {I p : Ideal A}
+    [IsArtinianRing (A ⧸ I)] [p.IsPrime] (hIp : I ≤ p) : p ∈ I.minimalPrimes := by
+  have : (p.map (Quotient.mk I)).IsPrime := isPrime_map_quotientMk_of_isPrime hIp
+  rw [minimalPrimes_eq_comap]
+  exact ⟨p.map (Quotient.mk I), IsArtinianRing.mem_minimalPrimes bot_le, comap_map_mk hIp⟩
 
 /-- If `A ⧸ I` is an Artinian ring, then some power of the Jacobson radical of `I` lies in `I`: the
 Jacobson radical of an Artinian ring is nilpotent. -/

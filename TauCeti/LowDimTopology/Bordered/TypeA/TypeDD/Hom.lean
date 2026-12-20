@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.LTensor
 public import TauCeti.LowDimTopology.Bordered.TypeA.Invariance
 public import TauCeti.LowDimTopology.Bordered.TypeA.TypeDD
 public import TauCeti.LowDimTopology.Bordered.TypeA.TypeDD.RowMatrix
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded.ConeHom
 
 /-!
 # Morphisms of type `A` modules on the box tensor product with a type `DD` structure
@@ -192,12 +193,12 @@ theorem typeABoxHomotopy_lTensor_smul_of_act_eq_zero
   -- of `(id, B ⊗ h)` vanish from arity `K + 1` on.
   have hM₁ := Mm.lTensor_act_eq_zero_of_le hB hM
   have hcone (n : ℕ) (hn : K + 1 ≤ n) : (f.lTensor hB + g.lTensor hB).cone.act n = 0 :=
-    cone_act_eq_zero _ (hM₁ n hn) (Mm'.lTensor_act_eq_zero_of_le hB hM' n hn) <| by
-      rw [add_map, lTensor_map_eq_zero hB (hf n (by omega)),
-        lTensor_map_eq_zero hB (hg n (by omega)), add_zero]
-  have hΦ (n : ℕ) (hn : K + 1 ≤ n) : (H.lTensor hB).toConeHom.map n = 0 := by
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.one_le_of_lt hn)
-    ext a m <;> simp [hH (n + 1) (by omega)]
+    cone_act_eq_zero _ (hM₁ n hn) (Mm'.lTensor_act_eq_zero_of_le hB hM' n hn) <|
+      add_map_eq_zero (lTensor_map_eq_zero hB (hf n (by omega)))
+        (lTensor_map_eq_zero hB (hg n (by omega)))
+  have hΦ (n : ℕ) (hn : K + 1 ≤ n) : (H.lTensor hB).toConeHom.map n = 0 :=
+    (H.lTensor hB).toConeHom_map_eq_zero (by omega)
+      (Homotopy.lTensor_map_eq_zero hB (hH n (by omega)))
   exact typeABoxHomotopy_lTensor_smul_of_bound hB N H
     (N.cone_matrixAct_eq_zero_of_act_eq_zero hM₁ hcone hΦ) b φ
 

@@ -36,6 +36,8 @@ inversion on `G` is (`TauCeti.LinearBundleAction.continuousSMul_totalSpaceMulAct
   `g⁻¹⁻¹ • y`.
 * `TauCeti.LinearBundleAction.totalSpaceMk_symm_eq_inv_smul`: `g⁻¹` acts by
   `v ↦ (Φ g (π v))⁻¹ v`.
+* `TauCeti.LinearBundleAction.smul_totalSpaceMk`: `g` sends a vector `u` over `g⁻¹ • y` to
+  `Φ g y u` over `y`.
 * `TauCeti.LinearBundleAction.proj_smul_totalSpaceMulAction`: the action covers the action on
   the base.
 * `TauCeti.LinearBundleAction.smul_zeroSection`: the action maps the zero section to itself.
@@ -85,6 +87,13 @@ theorem totalSpaceMk_symm_eq_inv_smul (g : G) (v : TotalSpace F E) :
     letI := Φ.totalSpaceMulAction
     TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd) = g⁻¹ • v := by
   rw [totalSpaceMulAction_smul, inv_inv g]
+
+/-- The action on the total space sends a vector `u` over `g⁻¹ • y` to `Φ g y u` over `y`. -/
+@[simp]
+theorem smul_totalSpaceMk (g : G) (y : M) (u : E (g⁻¹ • y)) :
+    letI := Φ.totalSpaceMulAction
+    g • TotalSpace.mk' F (g⁻¹ • y) u = TotalSpace.mk' F y (Φ g y u) :=
+  (Φ.totalSpaceMk_apply g y u).symm
 
 /-- The action on the total space covers the action on the base. -/
 @[simp]

@@ -152,6 +152,19 @@ theorem haarProjectionFamily_partialSum_ae_eq (s : Finset ℕ)
     ae_all_iff.mpr (fun n ↦ haarProjection_ae_eq (𝕜 := 𝕜) n f)] with x hx h
   exact hx.trans (Finset.sum_congr rfl fun n _ ↦ h n)
 
+/-- A finite scalar-weighted Haar projection sum is represented by the corresponding
+weighted coefficient sum. The scalar coefficients are arbitrary. -/
+theorem haarProjectionFamily_sum_smul_component_ae_eq (s : Finset ℕ)
+    (f : Lp E p (volume : Measure I)) (a : ℕ → 𝕜) :
+    (∑ k ∈ s, a k • (haarProjectionFamily 𝕜 E p).component k f) =ᵐ[volume]
+      fun x ↦ ∑ k ∈ s, haarFun k x • a k • haarCoeff f k := by
+  refine (Lp.coeFn_fun_finsetSum s _).trans ?_
+  filter_upwards [ae_all_iff.mpr fun k ↦
+    Lp.coeFn_smul_ae_eq_of_ae_eq (a k) (haarProjection_ae_eq (𝕜 := 𝕜) k f)] with x hx
+  exact Finset.sum_congr rfl fun k _ ↦ by
+    simpa only [Pi.smul_apply, haarProjectionFamily_component,
+      smul_comm (a k) (_ : ℝ)] using hx k
+
 /-- Ordered Haar projection sums, including the mean component, are contractive
 in Bochner `Lᵖ` for `p ≥ 1`. -/
 theorem norm_haarProjectionFamily_partialSum_range_le

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
+public import TauCeti.RingTheory.Isocrystal.Equiv
 public import TauCeti.RingTheory.WittVector.FractionRing
 
 /-!
@@ -20,6 +21,10 @@ of it. So the general results on Newton slopes of `TauCeti.RingTheory.Isocrystal
 
 * `WittVector.hasNewtonSlopes_standardOneDimIsocrystal_iff`: the rank-one isocrystal
   `WittVector.StandardOneDimIsocrystal p k m` has the single Newton slope `m` and no other.
+* `WittVector.nonempty_standardOneDimIsocrystal_equiv_iff`: the standard rank-one isocrystals of
+  slopes `m` and `m'` are isomorphic only for `m = m'`.
+* `WittVector.existsUnique_nonempty_standardOneDimIsocrystal_equiv`: over an algebraically closed
+  field, a one-dimensional isocrystal is isomorphic to exactly one standard isocrystal.
 * `WittVector.isNewtonVector_iff_antitone_and_exists_bijective_hasNewtonSlopes`: the Newton
   vectors of height `n` are exactly the decreasing tuples of Newton slopes, with respect to `p`,
   of bijective Frobenius-semilinear maps on `K(p, k) ^ n`.
@@ -56,6 +61,28 @@ theorem hasNewtonSlopes_standardOneDimIsocrystal_iff (m : ℤ) (s : ℚ) :
     (map_natCast _ p) hm s
   by_contra hs
   simp [Ne.symm hs] at this
+
+variable {p k} in
+/-- Over a perfect field, the standard rank-one isocrystals of slopes `m` and `m'` are isomorphic
+exactly when `m = m'`. -/
+@[simp]
+theorem nonempty_standardOneDimIsocrystal_equiv_iff {m m' : ℤ} :
+    Nonempty (StandardOneDimIsocrystal p k m ≃ᶠⁱ[p, k] StandardOneDimIsocrystal p k m') ↔
+      m = m' := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, fun h ↦ h ▸ ⟨.refl p k _⟩⟩
+  -- The isomorphism moves the Newton slope `m` to the standard isocrystal of slope `m'`.
+  have h := ((hasNewtonSlopes_standardOneDimIsocrystal_iff p k m m).2 rfl).of_linearEquiv
+    e.toLinearEquiv fun x ↦ (e.frob_equivariant x).symm
+  exact_mod_cast (hasNewtonSlopes_standardOneDimIsocrystal_iff p k m' m).1 h
+
+/-- Over an algebraically closed field, a one-dimensional isocrystal is isomorphic to exactly one
+standard isocrystal. So its slope is a well-defined integer that determines it. -/
+theorem existsUnique_nonempty_standardOneDimIsocrystal_equiv (p : ℕ) [Fact p.Prime] (k : Type*)
+    [Field k] [IsAlgClosed k] [CharP k p] (V : Type*) [AddCommGroup V] [Isocrystal p k V]
+    (hV : Module.finrank K(p, k) V = 1) :
+    ∃! m : ℤ, Nonempty (StandardOneDimIsocrystal p k m ≃ᶠⁱ[p, k] V) := by
+  obtain ⟨m, ⟨e⟩⟩ := isocrystal_classification p k V hV
+  exact ⟨m, ⟨e⟩, fun m' ⟨e'⟩ ↦ nonempty_standardOneDimIsocrystal_equiv_iff.1 ⟨e'.trans e.symm⟩⟩
 
 /-- **Newton vectors of isocrystals over Witt vectors.** Over the fraction field `K(p, k)` of the
 Witt vectors of a perfect field, a tuple `ν` of rationals of length `n` is a Newton vector exactly

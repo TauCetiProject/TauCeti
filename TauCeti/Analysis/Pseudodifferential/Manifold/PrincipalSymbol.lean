@@ -100,8 +100,11 @@ depends on the cutoffs only through their values at the point.
   degrees `m` and `m'` is smooth and homogeneous of degree `m + m'`.
 * `TauCeti.chartCotangentSymbol_eq_chartCotangentSymbol_trans`: the readings of a function on
   the cotangent bundle in two charts differ by the change of variables `(z, η) ↦ (τ z, (dτ_z⁻¹)† η)`
-  for the transition `τ`, so smoothness in one chart of the maximal atlas around each point
-  suffices for membership in `TauCeti.homogeneousCotangentSymbols`
+  for the transition `τ`, which is smooth for charts of the smooth maximal atlas
+  (`TauCeti.chartCotangentSymbol_eventuallyEq_chartCotangentSymbol_trans`,
+  `TauCeti.contDiffAt_symm_trans_prodMk_adjoint_ringInverse_fderiv`), so smoothness in one chart
+  of the maximal atlas around each point suffices for membership in
+  `TauCeti.homogeneousCotangentSymbols`
   (`TauCeti.mem_homogeneousCotangentSymbols_of_forall_exists`).
 * `TauCeti.continuousOn_chartCotangentSymbol_of_pos`: a smooth homogeneous function of positive
   degree is continuous in every chart up to the zero covector.
@@ -452,6 +455,41 @@ theorem chartCotangentSymbol_eq_chartCotangentSymbol_trans
     e'.left_inv hx, innerSL_adjoint_ringInverse_comp_mvfderiv he he' hz]
 
 omit [T2Space M] in
+/-- **Changing the chart near a point.** For charts `e`, `e'` of the `C¹` maximal atlas and `p`
+with `p.1` in the source of the transition `τ = e' ∘ e⁻¹`, near `p` the reading of `s` in `e` is
+its reading in `e'` after the change of variables `(z, η) ↦ (τ z, (dτ_z⁻¹)† η)`. For charts of
+the smooth maximal atlas this change of variables is smooth at `p`
+(`TauCeti.contDiffAt_symm_trans_prodMk_adjoint_ringInverse_fderiv`). -/
+theorem chartCotangentSymbol_eventuallyEq_chartCotangentSymbol_trans
+    (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ)
+    {e e' : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
+    {p : CoordinateSpace n × CoordinateSpace n} (hz : p.1 ∈ (e.symm.trans e').source) :
+    chartCotangentSymbol s e =ᶠ[𝓝 p] fun q ↦ chartCotangentSymbol s e' ((e.symm.trans e') q.1,
+      ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (e.symm.trans e') q.1)) q.2) := by
+  filter_upwards [((e.symm.trans e').open_source.prod isOpen_univ).mem_nhds
+    (mk_mem_prod hz (mem_univ p.2))] with q hq
+  exact chartCotangentSymbol_eq_chartCotangentSymbol_trans s he he' hq.1 q.2
+
+omit [T2Space M] in
+/-- **The change of variables between two chart readings is smooth.** For charts `e`, `e'` of the
+maximal atlas and `p` with `p.1` in the source of the transition `τ = e' ∘ e⁻¹`, the change of
+variables `(z, η) ↦ (τ z, (dτ_z⁻¹)† η)` relating the readings of a function on the cotangent bundle
+in `e` and `e'` (`TauCeti.chartCotangentSymbol_eq_chartCotangentSymbol_trans`) is smooth at
+`p`. -/
+theorem contDiffAt_symm_trans_prodMk_adjoint_ringInverse_fderiv
+    {e e' : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {p : CoordinateSpace n × CoordinateSpace n} (hz : p.1 ∈ (e.symm.trans e').source) :
+    ContDiffAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦ ((e.symm.trans e') q.1,
+      ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (e.symm.trans e') q.1)) q.2)) p :=
+  ((contDiffAt_symm_trans_of_mem_maximalAtlas he he' hz).comp p contDiffAt_fst).prodMk
+    (((contDiffAt_ringInverse_fderiv_symm_trans (m := ∞) (by simp) he he' hz).adjoint.comp p
+      contDiffAt_fst).clm_apply contDiffAt_snd)
+
+omit [T2Space M] in
 /-- **Smoothness in one chart around each point suffices.** A function `s` on the cotangent bundle
 which vanishes at the zero covectors and is positively homogeneous of degree `m` is a smooth
 positively homogeneous function of degree `m` as soon as every point lies in the source of a chart
@@ -473,10 +511,7 @@ theorem mem_homogeneousCotangentSymbols_of_forall_exists
   -- Near `p` the reading in `e` is the reading in `e'` after the change of variables `Φ`.
   set Φ : CoordinateSpace n × CoordinateSpace n → CoordinateSpace n × CoordinateSpace n :=
     fun q ↦ (τ q.1, ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ τ q.1)) q.2)
-  have hΦ : ContDiffAt ℝ ∞ Φ p :=
-    ((contDiffAt_symm_trans_of_mem_maximalAtlas he he' hz).comp p contDiffAt_fst).prodMk
-      (((contDiffAt_ringInverse_fderiv_symm_trans (m := ∞) (by simp) he he' hz).adjoint.comp p
-        contDiffAt_fst).clm_apply contDiffAt_snd)
+  have hΦ : ContDiffAt ℝ ∞ Φ p := contDiffAt_symm_trans_prodMk_adjoint_ringInverse_fderiv he he' hz
   -- `Φ p` is a nonzero frequency over the target of `e'`.
   have hΦp : Φ p ∈ e'.target ×ˢ {η | η ≠ 0} := by
     refine ⟨(τ.map_source hz).1, fun h ↦ hp.2 ?_⟩
@@ -484,10 +519,8 @@ theorem mem_homogeneousCotangentSymbols_of_forall_exists
     dsimp only [Φ] at h
     rw [h, map_zero, ContinuousLinearMap.zero_comp] at hc
     exact (innerSL_comp_mvfderiv_eq_zero_iff he₁ (e.map_target hp.1)).1 hc.symm
-  have hev : chartCotangentSymbol s e =ᶠ[𝓝 p] chartCotangentSymbol s e' ∘ Φ := by
-    filter_upwards [(τ.open_source.prod isOpen_univ).mem_nhds (mk_mem_prod hz (mem_univ p.2))]
-      with q hq
-    exact chartCotangentSymbol_eq_chartCotangentSymbol_trans s he₁ he₁' hq.1 q.2
+  have hev : chartCotangentSymbol s e =ᶠ[𝓝 p] chartCotangentSymbol s e' ∘ Φ :=
+    chartCotangentSymbol_eventuallyEq_chartCotangentSymbol_trans s he₁ he₁' hz
   exact (((hs'.contDiffAt ((e'.open_target.prod isOpen_ne).mem_nhds hΦp)).comp p
     hΦ).congr_of_eventuallyEq hev).contDiffWithinAt
 

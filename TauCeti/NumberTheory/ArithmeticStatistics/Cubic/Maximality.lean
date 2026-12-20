@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CubicAlgebra.IndexForm
+public import TauCeti.Algebra.CubicAlgebra.Index.Form
 public import TauCeti.NumberTheory.ArithmeticStatistics.DavenportHeilbronn.Basic
 public import TauCeti.RingTheory.IntegralOrder.LocalMaximality
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 
 /-!
 # Davenport–Heilbronn sets and local cubic maximality
@@ -67,12 +66,6 @@ private theorem exists_repr_mul_eq (hmul : J * J ≤ Ideal.span {(p : A)} * J) {
 variable {c} (hc : c 0 = 1)
 include hc
 
-/-- `Module.Basis.algebraMap_repr_add_smul_add_smul` with integer casts in place of scalar
-actions, the form used with `linear_combination` below. -/
-private theorem eq_intCast_add (x : A) :
-    x = (c.repr x 0 : A) + (c.repr x 1 : A) * c 1 + (c.repr x 2 : A) * c 2 := by
-  simpa [zsmul_eq_mul] using (c.algebraMap_repr_add_smul_add_smul hc x).symm
-
 /-- If `J * J ⊆ p J` and `J` contains `c 1` and `c 2`, then `p` divides the index form of `c`:
 every product of `c 1` and `c 2` lies in `p A`. -/
 private theorem dvd_indexForm_of_mem (hmul : J * J ≤ Ideal.span {(p : A)} * J) (h1 : c 1 ∈ J)
@@ -100,7 +93,7 @@ private theorem dvd_indexForm_of_not_dvd (hp : p.Prime) (hpJ : (p : A) ∈ J)
     have key : c 2 + ((v * c.repr y 0 : ℤ) : A) =
         v * y - (v * c.repr y 1 : ℤ) * c 1 + u * c 2 * p := by
       linear_combination (norm := (push_cast; ring1))
-        (-(v : A)) * eq_intCast_add hc y - c 2 * congrArg (Int.cast : ℤ → A) huv
+        (-(v : A)) * c.eq_intCast_add_mul hc y - c 2 * congrArg (Int.cast : ℤ → A) huv
     rw [key]
     exact J.add_mem (J.sub_mem (J.mul_mem_left _ hy) (J.mul_mem_left _ h1))
       (J.mul_mem_left _ hpJ)
@@ -127,42 +120,7 @@ private theorem dvd_indexForm_or (hp : p.Prime) (hpJ : (p : A) ∈ J)
   by_cases hq2 : (p : ℤ) ∣ c.repr (c 1 * c 2) 2
   swap
   · exact .inl (dvd_indexForm_of_not_dvd hc hp hpJ hmul h1 hq hq2)
-  have e₁ := c.repr_smul' 1 (p : ℤ) t
-  have e₂ := c.repr_smul' 2 (p : ℤ) t
-  rw [map_natCast, htJ] at e₁ e₂
-  obtain ⟨k, hk⟩ := ht2
-  obtain ⟨l, hl⟩ := hq2
-  rw [c.indexForm_eq_neg_cubicForm hc]
-  simp only [dvd_neg, cubicForm_a, cubicForm_b]
-  exact .inr ⟨⟨k, by rw [e₂, hk]; ring⟩, ⟨c.repr t 1 - 2 * l, by linear_combination e₁ - 2 * hl⟩⟩
-
-/-- If `J ∋ p` satisfies `J * J ⊆ p J`, an element `u ∈ J` outside `p A` has a coordinate along
-`c 1` or `c 2` prime to `p`: otherwise `J` would contain an integer prime to `p`, hence `1`. -/
-private theorem not_dvd_and_dvd_of_notMem (hp : p.Prime) (hpJ : (p : A) ∈ J)
-    (hmul : J * J ≤ Ideal.span {(p : A)} * J) {u : A} (huJ : u ∈ J)
-    (hu : u ∉ Ideal.span {(p : A)}) : ¬ ((p : ℤ) ∣ c.repr u 1 ∧ (p : ℤ) ∣ c.repr u 2) := by
-  rintro ⟨⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩⟩
-  have hexp := eq_intCast_add hc u
-  rw [hk₁, hk₂] at hexp
-  push_cast at hexp
-  -- the scalar coordinate `u₀` is prime to `p`
-  have h0 : ¬ (p : ℤ) ∣ c.repr u 0 := by
-    rintro ⟨k₀, hk₀⟩
-    refine hu (Ideal.mem_span_singleton'.2 ⟨k₀ + k₁ * c 1 + k₂ * c 2, ?_⟩)
-    rw [hexp, hk₀]
-    push_cast
-    ring
-  obtain ⟨a, b, hab⟩ := (Nat.prime_iff_prime_int.1 hp).coprime_iff_not_dvd.2 h0
-  have h1J : (1 : A) ∈ J := by
-    have : (1 : A) = a * p + b * u - b * p * (k₁ * c 1 + k₂ * c 2) := by
-      linear_combination (norm := (push_cast; ring1))
-        -congrArg (Int.cast : ℤ → A) hab - (b : A) * hexp
-    rw [this]
-    exact J.sub_mem (J.add_mem (J.mul_mem_left _ hpJ) (J.mul_mem_left _ huJ))
-      (J.mul_mem_right _ (J.mul_mem_left _ hpJ))
-  refine c.notMem_span_algebraMap_of_repr_eq_one (Nat.prime_iff_prime_int.1 hp).not_isUnit
-    (x := 1) (i := 0) (by rw [← hc, repr_self, Finsupp.single_eq_same]) ?_
-  simpa using Ideal.mul_le_left (hmul (Ideal.mul_mem_mul h1J h1J))
+  exact .inr (sq_dvd_indexForm_a_and_dvd_b_of_mul_self_eq hc htJ ht2 hq2)
 
 /-- An ideal `J ⊋ p A` with `J * J ⊆ p J` forces the index form of `c` out of `Uₚ`: a vector of `J`
 outside `p A` becomes the second vector of a new basis, to which `dvd_indexForm_or` applies. -/
@@ -171,20 +129,9 @@ private theorem indexForm_notMem_davenportHeilbronnSet (hp : p.Prime)
     (hne : J ≠ Ideal.span {(p : A)}) : c.indexForm ∉ davenportHeilbronnSet p := by
   obtain ⟨u, huJ, hu⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne hJ (Ne.symm hne))
   have hp' : (p : A) ∈ J := hJ (Ideal.mem_span_singleton_self _)
-  have hexp := eq_intCast_add hc u
-  have h12 := not_dvd_and_dvd_of_notMem hc hp hp' hmul huJ hu
   -- move `u` to the second vector of a new basis
-  obtain ⟨g, α, ⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩⟩ := Matrix.GeneralLinearGroup.exists_dvd_mul_sub_row_zero
-    (Nat.prime_iff_prime_int.1 hp).irreducible h12
-  obtain ⟨c', hc'0, hc'1, -, hI⟩ := c.exists_basis_indexForm_eq_smul hc g (α * c.repr u 0) 0
+  obtain ⟨g, c', -, hc'0, -, h1, hI⟩ := exists_basis_apply_one_mem hc hp hp' hmul huJ hu
   rw [← smul_mem_davenportHeilbronnSet_iff g, ← hI]
-  have h1 : c' 1 ∈ J := by
-    have : c' 1 = α * u - p * (k₁ * c 1 + k₂ * c 2) := by
-      rw [hc'1, eq_intCast, zsmul_eq_mul, zsmul_eq_mul]
-      linear_combination (norm := (push_cast; ring1)) (-(α : A)) * hexp -
-        c 1 * congrArg (Int.cast : ℤ → A) hk₁ - c 2 * congrArg (Int.cast : ℤ → A) hk₂
-    rw [this]
-    exact J.sub_mem (J.mul_mem_left _ huJ) (J.mul_mem_right _ hp')
   intro hmem
   rcases dvd_indexForm_or hc'0 hp hp' hmul h1 with h | h
   · exact (mem_davenportHeilbronnSet_iff.1 hmem).1 h
@@ -203,29 +150,11 @@ theorem exists_ideal_mul_self_le_span_mul_of_sq_dvd_a_of_dvd_b (Q : Cubic ℤ) (
     (ha : (p : ℤ) ^ 2 ∣ Q.a) (hb : (p : ℤ) ∣ Q.b) :
     ∃ J : Ideal Q.CubicAlgebra, Ideal.span {(p : Q.CubicAlgebra)} ≤ J ∧
       J * J ≤ Ideal.span {(p : Q.CubicAlgebra)} * J ∧ J ≠ Ideal.span {(p : Q.CubicAlgebra)} := by
-  obtain ⟨a, ha⟩ := ha
-  obtain ⟨b, hb⟩ := hb
-  set J := Ideal.span {(p : Q.CubicAlgebra), ω Q}
-  have hmem (x y : Q.CubicAlgebra) : x * p + y * ω Q ∈ J := Ideal.mem_span_pair.2 ⟨x, y, rfl⟩
-  refine ⟨J, Ideal.span_mono (by simp), ?_, fun h ↦ ?_⟩
-  · rw [Ideal.span_mul_span]
-    refine Ideal.span_le.2 ?_
-    rintro _ ⟨x, hx, y, hy, rfl⟩
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
-    refine Ideal.mem_span_singleton_mul.2 ?_
-    rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> beta_reduce
-    · exact ⟨_, by simpa using hmem 1 0, by ring⟩
-    · exact ⟨_, by simpa using hmem 0 1, by ring⟩
-    · exact ⟨_, by simpa using hmem 0 1, by ring⟩
-    · refine ⟨_, hmem (-(a * Q.c : ℤ) - a * θ Q) b, ?_⟩
-      rw [omega_mul_omega, ha, hb]
-      simp only [algebraMap_int_eq, eq_intCast, zsmul_eq_mul]
-      push_cast
-      ring
-  · refine (basis Q).notMem_span_algebraMap_of_repr_eq_one (Nat.prime_iff_prime_int.1 hp).not_isUnit
-      (x := ω Q) (i := 1) (by simp [basis_repr]) ?_
-    rw [map_natCast, ← h]
-    exact Ideal.subset_span (by simp)
+  obtain ⟨J, -, hJ, hmul, hrel⟩ := exists_ideal_of_sq_dvd_a_of_dvd_b (p := p) (d := basis Q)
+    basis_zero (by rw [basis_one, basis_two, omega_mul_theta]) (by rwa [cubicForm_basis])
+    (by rwa [cubicForm_basis])
+  refine ⟨J, hJ, hmul, fun h ↦ hp.one_lt.ne' ?_⟩
+  rw [← hrel, h, AddSubgroup.relIndex_self]
 
 open Module.Basis in
 /-- If `p` divides every coefficient, the ideal `(p, ω, θ)` of `R(f)` lies strictly above `p R(f)`

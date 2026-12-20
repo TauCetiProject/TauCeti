@@ -1,0 +1,45 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.JordanChevalley.Matrix
+public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.ScalarOn
+
+/-!
+# Generalized-eigenspace evaluation and the multiplicative Jordan decomposition
+
+Over a perfect field, an invertible matrix and its semisimple part share the same maximal
+generalized eigenspaces (`Matrix.GeneralLinearGroup.maxGenEigenspace_semisimplePart`). Hence
+`Matrix.scalarOn` takes the same value on both.
+-/
+
+public section
+
+namespace Matrix.GeneralLinearGroup
+open Module.End
+
+/-- Evaluating a function on the generalized eigenspaces of the semisimple part of an
+invertible matrix agrees with evaluating it on those of the matrix itself. -/
+@[simp]
+theorem scalarOn_semisimplePart {K R n : Type*} [Field K] [PerfectField K] [CommSemiring R]
+    [Algebra K R] [Fintype n] [DecidableEq n] (C : GL n K) (φ : K → R) :
+    (semisimplePart C : Matrix n n K).scalarOn φ = (C : Matrix n n K).scalarOn φ := by
+  have hspan :
+      (⨆ μ, Module.End.maxGenEigenspace (semisimplePart C : Matrix n n K).mulVecLin μ) =
+        ⨆ μ, Module.End.maxGenEigenspace (C : Matrix n n K).mulVecLin μ := by
+    simp_rw [maxGenEigenspace_semisimplePart]
+  by_cases hC : ⨆ μ, Module.End.maxGenEigenspace (C : Matrix n n K).mulVecLin μ = ⊤
+  · have hCs : ⨆ μ, Module.End.maxGenEigenspace (semisimplePart C : Matrix n n K).mulVecLin μ =
+        ⊤ := hspan.trans hC
+    rw [Matrix.eq_scalarOn_iff hC]
+    intro μ v hv
+    exact Matrix.scalarOn_mulVec_of_mem_maxGenEigenspace hCs φ
+      ((maxGenEigenspace_semisimplePart C μ).symm ▸ hv)
+  · have hCs : ⨆ μ, Module.End.maxGenEigenspace (semisimplePart C : Matrix n n K).mulVecLin μ ≠
+        ⊤ := by rwa [hspan]
+    rw [Matrix.scalarOn_eq_zero hCs, Matrix.scalarOn_eq_zero hC]
+
+end Matrix.GeneralLinearGroup
