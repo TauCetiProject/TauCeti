@@ -87,22 +87,6 @@ variable (P) [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsR
 
 variable (b : P.Base)
 
-omit [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced] in
-private lemma ofIdx_reflectionPerm_eq (i j : ι) :
-    RootPairing.weylGroup.ofIdx P (P.reflectionPerm j i) =
-      RootPairing.weylGroup.ofIdx P j * RootPairing.weylGroup.ofIdx P i *
-        RootPairing.weylGroup.ofIdx P j := by
-  apply Subtype.ext
-  have hreflection :
-      RootPairing.Equiv.reflection P (P.reflectionPerm j i) =
-        RootPairing.Equiv.reflection P j * RootPairing.Equiv.reflection P i *
-          RootPairing.Equiv.reflection P j := by
-    apply RootPairing.Equiv.weightHom_injective P
-    simpa only [map_mul, RootPairing.Equiv.weightHom_apply,
-      RootPairing.Equiv.reflection_weightEquiv] using
-      P.reflection_reflectionPerm
-  exact hreflection
-
 private lemma ofIdx_mem_closure_simple (i : ι) :
     RootPairing.weylGroup.ofIdx P i ∈
       Subgroup.closure (range fun j : b.support =>
@@ -114,7 +98,8 @@ private lemma ofIdx_mem_closure_simple (i : ι) :
   · intro j hj
     exact Subgroup.subset_closure ⟨⟨j, hj⟩, rfl⟩
   · intro j k hj hk
-    rw [ofIdx_reflectionPerm_eq P j k]
+    rw [← RootPairing.weylGroupToPerm_ofIdx_apply P k j,
+      RootPairing.weylGroup.ofIdx_weylGroupToPerm_eq_conj, RootPairing.weylGroup.ofIdx_inv_eq]
     exact mul_mem (mul_mem (Subgroup.subset_closure ⟨⟨k, hk⟩, rfl⟩) hj)
       (Subgroup.subset_closure ⟨⟨k, hk⟩, rfl⟩)
 
