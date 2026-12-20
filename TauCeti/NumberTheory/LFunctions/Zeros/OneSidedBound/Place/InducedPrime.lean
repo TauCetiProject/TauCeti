@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.FrobeniusOrbit
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Galois
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InertCongruence
 import TauCeti.RingTheory.Frobenius
 
@@ -128,13 +129,10 @@ theorem hostPadicPrime_eq_or_conjPlace_iff (P : Parameters) (s : ℕ) (ι : ℂ 
   let v := InfinitePlace.mk (P.hostField s).val.toRingHom
   have hv : v.IsRamified ℚ :=
     InfinitePlace.isRamified_iff.mpr ⟨IsTotallyComplex.isComplex _, IsTotallyReal.isReal _⟩
-  have hc : TauCeti.NumberField.complexConjugationAt ℚ v hv = (complexConj E).restrictScalars ℚ :=
-    (TauCeti.NumberField.eq_complexConjugationAt ℚ hv (isConj_complexConj E v.embedding)).symm
   have hconj : TauCeti.NumberField.complexConjugationAt ℚ v hv • Q =
       (P.hostPadicPrime s p ι τ).conjPlace.asIdeal := by
-    rw [hc, asIdeal_conjPlace]
-    -- `restrictScalars ℚ` acts on ideals via the same underlying ring automorphism
-    rfl
+    rw [TauCeti.NumberField.complexConjugationAt_eq_restrictScalars_complexConj,
+      conjPlace_eq_restrictScalars_smul, asIdeal_smul]
   have hshift : (P.hostPadicPrime s p ι σ).asIdeal = e.symm (τ / σ) • Q := by
     have hinv : e.symm (τ / σ) = (e.symm (σ / τ))⁻¹ := by rw [← map_inv, inv_div]
     rw [hinv]

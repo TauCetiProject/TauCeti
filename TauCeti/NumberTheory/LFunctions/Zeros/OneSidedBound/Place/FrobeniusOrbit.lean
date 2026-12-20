@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.MarkedPrimeOrder
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.NumberTheory.NumberField.Cyclotomic.PrimeDecomposition
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Kernel
 import TauCeti.Data.ZMod.Pow
@@ -157,16 +158,13 @@ theorem conjPlace_ne_of_even_orderOf_placeOfInt (P : Parameters) {s p : ℕ}
   let v := InfinitePlace.mk (P.hostField s).val.toRingHom
   have hv : v.IsRamified ℚ := InfinitePlace.isRamified_iff.mpr
     ⟨IsTotallyComplex.isComplex _, IsTotallyReal.isReal _⟩
-  have hc : complexConjugationAt ℚ v hv =
-      (NumberField.IsCMField.complexConj (P.hostField s)).restrictScalars ℚ :=
-    (TauCeti.NumberField.eq_complexConjugationAt ℚ hv
-      (NumberField.IsCMField.isConj_complexConj (P.hostField s) v.embedding)).symm
   have hsmul : (autEquivPow (P.hostField s)
       (P.irreducible_cyclotomic_baseField s)).symm 1 • w.asIdeal =
       (complexConjugationAt ℚ v hv) ^ 1 • w.asIdeal := by
-    rw [map_one, one_smul, pow_one, hc]
-    exact (congrArg IsDedekindDomain.HeightOneSpectrum.asIdeal heq).symm.trans
-      (by rw [w.asIdeal_conjPlace]; rfl)
+    rw [map_one, one_smul, pow_one,
+      TauCeti.NumberField.complexConjugationAt_eq_restrictScalars_complexConj,
+      ← IsDedekindDomain.HeightOneSpectrum.asIdeal_smul,
+      ← IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_restrictScalars_smul, heq]
   obtain ⟨j, hj_odd, hj_eq⟩ :=
     (P.smul_eq_complexConjugationAt_pow_smul_iff w.asIdeal hinert v hv 1 1).mp hsmul
   have hdvd : 2 ∣ j :=

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.Scaling
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Collision.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SourceForms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
+import TauCeti.GroupTheory.OrderOfElement.MarkedFibers
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.FrobeniusOrbit
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.SmallPrimeDisjointness
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.PrincipalLevel
@@ -91,10 +92,7 @@ theorem exists_isFullMark (D : AdmissibleData P vacuumBound x) (ι : ℂ →+* F
       refine mem_image.mpr ⟨_, hpartner_mem, ?_⟩
       rw [P.hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (22 * D.e) ι τ
         h.legendreSym_eq_neg_one h.odd_o₀]
-      refine HeightOneSpectrum.ext ?_
-      rw [HeightOneSpectrum.asIdeal_smul, HeightOneSpectrum.asIdeal_conjPlace]
-      -- `restrictScalars ℚ` acts on ideals via the same underlying ring automorphism
-      rfl
+      exact (HeightOneSpectrum.conjPlace_eq_restrictScalars_smul _).symm
     rcases lt_or_gt_of_ne hne.symm with hlt | hlt
     · exact Or.inl (mem_filter.mpr ⟨mem_image_of_mem _ hτ, hlt⟩)
     · exact Or.inr (mem_filter.mpr ⟨hconj_img, by rwa [HeightOneSpectrum.conjPlace_conjPlace]⟩)
@@ -113,13 +111,7 @@ theorem IsFullMark.collisionSum_placesInducing_eq_zero (h : D.IsFullMark p ι Λ
     have hcast : -((p : ℤ) ^ e) = -((p ^ e : ℕ) : ℤ) := by push_cast; rfl
     rw [hcast, P.hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (22 * D.e) ι τ
       h.isExceptional.legendreSym_eq_neg_one hc.odd]
-    have heq : (NumberField.IsCMField.complexConj (P.hostField (22 * D.e))).restrictScalars ℚ •
-        P.hostPadicPrime (22 * D.e) p ι τ = (P.hostPadicPrime (22 * D.e) p ι τ).conjPlace := by
-      refine HeightOneSpectrum.ext ?_
-      rw [HeightOneSpectrum.asIdeal_smul, HeightOneSpectrum.asIdeal_conjPlace]
-      -- `restrictScalars ℚ` acts on ideals via the same underlying ring automorphism
-      rfl
-    rwa [heq]
+    rwa [← HeightOneSpectrum.conjPlace_eq_restrictScalars_smul]
   exact (mem_sdiff.mp hpartner_sdiff).2 hpartner
 
 /-- A cyclotomic label whose induced prime or its conjugate lies in a marked set is not a
@@ -128,32 +120,22 @@ theorem IsMarked.notMem_bPlaces (h : D.IsMarked p ι Λ) {σ : (ZMod (P.q₁ (22
     (hσ : P.hostPadicPrime (22 * D.e) p ι σ ∈ Λ ∨
       (P.hostPadicPrime (22 * D.e) p ι σ).conjPlace ∈ Λ) :
     σ ∉ D.bPlaces := by
-  intro hb
-  obtain ⟨τ, hτ_a, hτ_eq⟩ : ∃ τ ∈ D.aPlaces,
-      P.hostPadicPrime (22 * D.e) p ι τ = P.hostPadicPrime (22 * D.e) p ι σ ∨
-        P.hostPadicPrime (22 * D.e) p ι τ = (P.hostPadicPrime (22 * D.e) p ι σ).conjPlace := by
-    rcases hσ with hmem | hmem
-    · obtain ⟨τ, hτ, heq⟩ := h.exists_mem_aPlaces _ hmem
-      exact ⟨τ, hτ, Or.inl heq⟩
-    · obtain ⟨τ, hτ, heq⟩ := h.exists_mem_aPlaces _ hmem
-      exact ⟨τ, hτ, Or.inr heq⟩
-  obtain ⟨i, rfl⟩ :=
-    (P.hostPadicPrime_eq_or_conjPlace_iff (22 * D.e) ι h.isExceptional.legendreSym_eq_neg_one τ
-      σ).mp hτ_eq
-  let red := ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e))
-  let c := red (P.placeOfInt (22 * D.e) (-(p : ℤ)))
-  have hneg : -(c ^ i) = 1 := by
-    have ha := D.mem_aPlaces.mp hτ_a
-    rw [map_mul, map_pow, D.bPlaces_class σ hb, mul_neg, mul_one] at ha
-    exact ha
-  have hord : c ^ P.o₀ p = 1 := by
-    rw [P.o₀_eq_orderOf_unitsMap_placeOfInt (22 * D.e) p]
-    exact pow_orderOf_eq_one c
-  have h1 : (1 : (ZMod P.q₀)ˣ) = -1 := by
-    calc (1 : (ZMod P.q₀)ˣ) = (-(c ^ i)) ^ P.o₀ p := by rw [hneg, one_pow]
-      _ = -((c ^ P.o₀ p) ^ i) := by rw [h.isExceptional.odd_o₀.neg_pow, pow_right_comm]
-      _ = -1 := by rw [hord, one_pow]
-  exact P.units_q₀_neg_one_ne_one h1.symm
+  -- Each marked prime is induced by an a-place `τ`, whose `u(-p)`-orbit holds every label
+  -- inducing that prime or its conjugate.
+  have horbit : ∀ l ∈ Λ, ∃ τ, ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1 ∧
+      ∀ v, P.hostPadicPrime (22 * D.e) p ι v = l ∨
+        (P.hostPadicPrime (22 * D.e) p ι v).conjPlace = l →
+          ∃ i : ℕ, v = P.placeOfInt (22 * D.e) (-(p : ℤ)) ^ i * τ := by
+    intro l hl
+    obtain ⟨τ, hτ, rfl⟩ := h.exists_mem_aPlaces l hl
+    refine ⟨τ, D.mem_aPlaces.mp hτ, fun v hv ↦ ?_⟩
+    refine (P.hostPadicPrime_eq_or_conjPlace_iff (22 * D.e) ι
+      h.isExceptional.legendreSym_eq_neg_one v τ).mp (hv.imp_right fun hc ↦ ?_)
+    rw [← hc, HeightOneSpectrum.conjPlace_conjPlace]
+  exact (ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e))).notMem_of_induced_mem_marked
+    (g := P.placeOfInt (22 * D.e) (-(p : ℤ))) P.units_q₀_neg_one_ne_one
+    (by rw [← P.o₀_eq_orderOf_unitsMap_placeOfInt (22 * D.e) p]; exact h.isExceptional.odd_o₀)
+    (fun v hv ↦ D.bPlaces_class v hv) horbit hσ
 
 /-- At a cyclotomic label whose induced prime or its conjugate lies in a marked set, the cutoff
 weight is `x * D.b / D.x₁`. -/
@@ -163,13 +145,14 @@ theorem IsMarked.cutoffWeight_eq (h : D.IsMarked p ι Λ) {σ : (ZMod (P.q₁ (2
     D.cutoffWeight σ = x * D.b / D.x₁ := by
   rw [D.cutoffWeight_def, ite_eq_right (h.notMem_bPlaces hσ)]
 
-/-- The spherical subgroup at any prime of a marked set lies in `D.sourceLevel`: `p < D.x₁`
-divides none of the level primes `p₀, p₁, N`, so neither `l` nor `l.conjPlace` contains the
-product `D.auxiliaryLevelFactor * D.πN`. -/
+/-- For a marked set `Λ` at `p`, the spherical subgroup at any `l ∈ Λ` lies in
+`D.sourceLevel`. -/
 theorem IsMarked.sphericalSubgroup_le_sourceLevel (h : D.IsMarked p ι Λ)
     {l : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))} (hl : l ∈ Λ) :
     sphericalSubgroup (P.hostField (22 * D.e)) (Fin (3 ^ D.e' + 1 - 2 ^ D.e)) l
       (h.conjPlace_ne hl) ≤ D.sourceLevel := by
+  -- `p < D.x₁` divides none of the level primes `p₀, p₁, N`, so neither `l` nor `l.conjPlace`
+  -- contains `D.auxiliaryLevelFactor * D.πN`.
   have hp_le : p ≤ D.x₁ :=
     (TauCeti.OneSidedBound.mem_smallNonsplitPrimes.mp h.mem_smallNonsplitPrimes).1.le
   have hp_mem : (p : 𝓞 (P.hostField (22 * D.e))) ∈ l.asIdeal := by

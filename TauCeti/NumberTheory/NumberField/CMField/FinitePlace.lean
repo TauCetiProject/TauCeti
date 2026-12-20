@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import Mathlib.RingTheory.DedekindDomain.Factorization
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
@@ -33,7 +34,9 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
 * `IsDedekindDomain.HeightOneSpectrum.valuation_conjPlace`: `|conj x|_{conj w} = |x|_w`.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_smul`: `conj w` is `complexConj E • w`; so a
   set of places disjoint from its conjugate set contains no conjugate of its places
-  (`IsDedekindDomain.HeightOneSpectrum.conjPlace_notMem_of_disjoint`).
+  (`IsDedekindDomain.HeightOneSpectrum.conjPlace_notMem_of_disjoint`);
+  `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_restrictScalars_smul` is the same with the
+  scalars of `complexConj E` restricted to `ℚ`.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_complexConj`: `|conj x|_w = |x|_{conj w}`, and
   `IsDedekindDomain.HeightOneSpectrum.valuation_complexConj_of_conjPlace_eq`: conjugation preserves
   the valuation of a place fixed by conjugation.
@@ -223,6 +226,12 @@ theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
 /-- The conjugate of a finite place is its image under the action of `complexConj E`. -/
 theorem conjPlace_eq_smul (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace = complexConj E • w :=
   HeightOneSpectrum.ext (by rw [asIdeal_conjPlace, asIdeal_smul])
+
+/-- `conj w` is `complexConj E`, with its scalars restricted to `ℚ`, acting on `w`. -/
+theorem conjPlace_eq_restrictScalars_smul (w : HeightOneSpectrum (𝓞 E)) :
+    w.conjPlace = (complexConj E).restrictScalars ℚ • w :=
+  HeightOneSpectrum.ext (by
+    rw [asIdeal_conjPlace, asIdeal_smul, AlgEquiv.restrictScalars_smul_ideal])
 
 /-- If a set `Q` of finite places is disjoint from its image under `complexConj E`, the conjugate
 of a place of `Q` is not in `Q`. -/
