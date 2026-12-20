@@ -36,8 +36,8 @@ A series `q` with constant term `1` that satisfies the functional equation `q(ω
 
 A series `f` satisfies the eigen-equation `f(c X) = a f(X)` exactly when `c ^ n = a` for each
 index `n` at which `f` has a nonzero coefficient, provided nonzero elements cancel. Over a
-commutative normed ring with multiplicative norm, with `a = c`, `c ≠ 0` and `‖c‖ ≠ 1`, only the
-index `n = 1` remains, so `f` is a multiple of `X`.
+commutative normed ring with multiplicative norm, with `a = c ^ k`, `c ≠ 0` and `‖c‖ ≠ 1`, only the
+index `n = k` remains, so `f` is a multiple of `X ^ k`.
 
 ## Main results
 
@@ -61,12 +61,13 @@ index `n = 1` remains, so `f` is a multiple of `X`.
   `n ≠ 0`.
 * `PowerSeries.rescale_eq_smul_iff`: over a commutative semiring in which nonzero elements
   cancel, `f(c X) = a • f(X)` if and only if `c ^ n = a` whenever `coeff n f ≠ 0`.
-* `PowerSeries.rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_self_imp`: over a commutative
-  semiring in which nonzero elements cancel, if `c ^ n = c` holds only for `n = 1`, then
-  `f(c X) = c • f(X)` if and only if `f = (coeff 1 f) X`.
-* `PowerSeries.rescale_eq_smul_iff_eq_C_mul_X`: in a commutative normed ring with multiplicative
-  norm, with `c ≠ 0` and `‖c‖ ≠ 1`, `f(c X) = c • f(X)` if and only if `f = (coeff 1 f) X`, by
-  `TauCeti.pow_eq_self_iff_of_norm_ne_one`.
+* `PowerSeries.rescale_eq_pow_smul_iff_eq_C_mul_X_pow`: over a commutative semiring in which
+  nonzero elements cancel, if `c ^ n = c ^ k` holds only for `n = k`, then
+  `f(c X) = c ^ k • f(X)` if and only if `f = (coeff k f) X ^ k`. The case `k = 1` is
+  `PowerSeries.rescale_eq_smul_iff_eq_C_mul_X`.
+* `PowerSeries.rescale_eq_pow_smul_iff_eq_C_mul_X_pow_of_norm_ne_one`: the same statement in a
+  commutative normed ring with multiplicative norm, for `c ≠ 0` and `‖c‖ ≠ 1`. The case `k = 1` is
+  `PowerSeries.rescale_eq_smul_iff_eq_C_mul_X_of_norm_ne_one`.
 
 ## Provenance
 
@@ -238,36 +239,47 @@ theorem rescale_eq_smul_iff {R : Type*} [CommSemiring R] [IsCancelMulZero R] (f 
   · simp [hn]
   · rw [h hn]
 
+/-- Over a commutative semiring in which nonzero elements cancel, if `c ^ n = c ^ k` holds only for
+`n = k`, then rescaling the variable of `f` by `c` equals multiplying `f` by `c ^ k` if and only if
+`f` is a multiple `a X ^ k` of `X ^ k`, namely with `a` the coefficient of `X ^ k`. -/
+theorem rescale_eq_pow_smul_iff_eq_C_mul_X_pow {R : Type*} [CommSemiring R] [IsCancelMulZero R]
+    (f : R⟦X⟧) {c : R} {k : ℕ} (hc : ∀ n : ℕ, c ^ n = c ^ k → n = k) :
+    rescale c f = c ^ k • f ↔ f = C (coeff k f) * X ^ k := by
+  rw [rescale_eq_smul_iff]
+  refine ⟨fun h ↦ ?_, fun h n hn ↦ ?_⟩
+  · ext n
+    rw [coeff_C_mul_X_pow]
+    split_ifs with hnk
+    · rw [hnk]
+    · by_contra hne
+      exact hnk (hc n (h n hne))
+  · rw [h, coeff_C_mul_X_pow] at hn
+    rw [(ite_ne_right_iff.1 hn).1]
+
 /-- Over a commutative semiring in which nonzero elements cancel, if `c ^ n = c` holds only for
 `n = 1`, then rescaling the variable of `f` by `c` equals multiplying `f` by `c` if and only if
 `f` is a multiple `a X` of `X`, namely with `a` the coefficient of `X`. -/
-theorem rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_self_imp {R : Type*} [CommSemiring R]
-    [IsCancelMulZero R] (f : R⟦X⟧) {c : R} (hc : ∀ n : ℕ, c ^ n = c → n = 1) :
+theorem rescale_eq_smul_iff_eq_C_mul_X {R : Type*} [CommSemiring R] [IsCancelMulZero R]
+    (f : R⟦X⟧) {c : R} (hc : ∀ n : ℕ, c ^ n = c → n = 1) :
     rescale c f = c • f ↔ f = C (coeff 1 f) * X := by
-  rw [rescale_eq_smul_iff]
-  constructor
-  · intro h
-    ext n
-    rw [coeff_C_mul, coeff_X]
-    by_cases hn : n = 1
-    · simp [hn]
-    · have hf : coeff n f = 0 := by
-        by_contra hne
-        exact hn (hc n (h n hne))
-      simp [hn, hf]
-  · intro h n hn
-    rw [h, coeff_C_mul, coeff_X] at hn
-    have hn1 : n = 1 := by
-      by_contra hn1
-      exact hn (by simp [hn1])
-    rw [hn1, pow_one]
+  simpa only [pow_one] using
+    rescale_eq_pow_smul_iff_eq_C_mul_X_pow f (c := c) (k := 1) (by simpa only [pow_one] using hc)
+
+/-- Over a commutative normed ring with multiplicative norm, for `c ≠ 0` with `‖c‖ ≠ 1`, rescaling
+the variable of `f` by `c` equals multiplying `f` by `c ^ k` if and only if `f` is a multiple
+`a X ^ k` of `X ^ k`, namely with `a` the coefficient of `X ^ k`. -/
+theorem rescale_eq_pow_smul_iff_eq_C_mul_X_pow_of_norm_ne_one {K : Type*} [NormedCommRing K]
+    [NormMulClass K] (f : K⟦X⟧) {c : K} (h0 : c ≠ 0) (h1 : ‖c‖ ≠ 1) (k : ℕ) :
+    rescale c f = c ^ k • f ↔ f = C (coeff k f) * X ^ k :=
+  rescale_eq_pow_smul_iff_eq_C_mul_X_pow f fun _ ↦
+    (TauCeti.pow_right_inj_of_norm_ne_one (norm_pos_iff.2 h0) h1).1
 
 /-- Over a commutative normed ring with multiplicative norm, for `c ≠ 0` with `‖c‖ ≠ 1`, rescaling
 the variable of `f` by `c` equals multiplying `f` by `c` if and only if `f` is a multiple `a X` of
 `X`, namely with `a` the coefficient of `X`. -/
-theorem rescale_eq_smul_iff_eq_C_mul_X {K : Type*} [NormedCommRing K] [NormMulClass K]
-    (f : K⟦X⟧) {c : K} (h0 : c ≠ 0) (h1 : ‖c‖ ≠ 1) : rescale c f = c • f ↔ f = C (coeff 1 f) * X :=
-  rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_self_imp f fun _ ↦
-    (TauCeti.pow_eq_self_iff_of_norm_ne_one h0 h1).1
+theorem rescale_eq_smul_iff_eq_C_mul_X_of_norm_ne_one {K : Type*} [NormedCommRing K]
+    [NormMulClass K] (f : K⟦X⟧) {c : K} (h0 : c ≠ 0) (h1 : ‖c‖ ≠ 1) :
+    rescale c f = c • f ↔ f = C (coeff 1 f) * X := by
+  simpa only [pow_one] using rescale_eq_pow_smul_iff_eq_C_mul_X_pow_of_norm_ne_one f h0 h1 1
 
 end PowerSeries
