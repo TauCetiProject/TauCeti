@@ -450,15 +450,11 @@ theorem range_toSubmodule (f : Hom R C M N) :
 
 /-- The range of a comodule morphism out of a finitely generated module is finitely generated
 as an `R`-module. -/
-theorem range_finite (f : Hom R C M N) [Module.Finite R M] :
-    Module.Finite R (range (R := R) (C := C) f).toSubmodule := by
-  rw [range_toSubmodule]
+instance range_finite (f : Hom R C M N) [Module.Finite R M] :
+    Module.Finite R (Hom.range (R := R) (C := C) f) := by
+  change Module.Finite R (Hom.range (R := R) (C := C) f).toSubmodule
+  rw [Hom.range_toSubmodule]
   infer_instance
-
-/-- The range of a comodule morphism out of a finite module is a finite module. -/
-instance (f : Hom R C M N) [Module.Finite R M] :
-    Module.Finite R (range (R := R) (C := C) f) :=
-  range_finite f
 
 @[simp]
 theorem mem_range {f : Hom R C M N} {n : N} :

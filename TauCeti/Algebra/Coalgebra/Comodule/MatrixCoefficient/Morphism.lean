@@ -98,16 +98,6 @@ theorem counit_comp_matrixCoefficientHom {V : Type*} [AddCommMonoid V] [Module R
   rw [LinearMap.comp_apply, Hom.coe_toLinearMap, matrixCoefficientHom_apply,
     counit_matrixCoefficient]
 
-/-- The counit on the range of a matrix coefficient morphism pulls back to its functional. -/
-theorem counit_comp_subtype_comp_codRestrict_matrixCoefficientHom {V : Type*}
-    [AddCommMonoid V] [Module R V] [Comodule R C V] [Module.Flat R C] (φ : Module.Dual R V) :
-    Coalgebra.counit (R := R) (A := C) ∘ₗ
-        (Hom.range (matrixCoefficientHom (C := C) φ)).subtype.toLinearMap ∘ₗ
-          ((matrixCoefficientHom (C := C) φ).codRestrict _ (Hom.mem_range_self _)).toLinearMap =
-      φ := by
-  rw [← Hom.comp_toLinearMap, Hom.subtype_comp_codRestrict]
-  exact counit_comp_matrixCoefficientHom φ
-
 /-- The zero functional gives the zero matrix-coefficient morphism. -/
 @[simp]
 theorem matrixCoefficientHom_zero :

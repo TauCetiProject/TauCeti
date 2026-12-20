@@ -103,7 +103,8 @@ theorem pairing_eq_pairing_range [Module.Flat R C]
           Hom.map_mem_semiInvariants _ m.property⟩
         ⟨_, counit_comp_subtype_mem_semiInvariantFunctionals φ.property⟩ := by
   refine Eq.symm ((Φ.naturality hV _ _ m _).trans (congrArg _ (Subtype.ext ?_)))
-  exact counit_comp_subtype_comp_codRestrict_matrixCoefficientHom φ.val
+  simp only [LinearMap.comp_assoc]
+  rw [← Hom.comp_toLinearMap, Hom.subtype_comp_codRestrict, counit_comp_matrixCoefficientHom]
 
 /-- A semi-invariant functional of a finite comodule gives a finite range in the universe of the
 source. Every pairing reached through that functional is computed on this common range. -/
@@ -138,7 +139,7 @@ theorem exists_pairing_eq_pairing_shrink_range [Module.Flat R C]
   have hε : ε.val ∘ₗ q.toLinearMap = χ.val := by
     simp only [ε, q, Hom.comp_toLinearMap, transportInvHom_toLinearMap, transportToHom_toLinearMap,
       LinearMap.comp_assoc, LinearEquiv.symm_comp_assoc]
-    exact counit_comp_subtype_comp_codRestrict_matrixCoefficientHom (C := C) χ.val
+    rw [← Hom.comp_toLinearMap, Hom.subtype_comp_codRestrict, counit_comp_matrixCoefficientHom]
   refine ⟨U, hU, q, ε, ?_, ?_⟩
   · intro x y hxy
     have heq : r x = r y := Subtype.ext (by rw [hr, hr, hxy])
@@ -166,21 +167,13 @@ theorem pairing_eq_of_matrixCoefficient_eq [Module.Flat R C]
   let i : Hom R C V VW := prodInl
   let j : Hom R C W VW := prodInr
   let χ : Module.Dual R VW := φ.val.coprod ψ.val
-  have hχl : χ ∘ₗ LinearMap.inl R V W = φ.val := LinearMap.coprod_inl _ _
-  have hχr : χ ∘ₗ LinearMap.inr R V W = ψ.val := LinearMap.coprod_inr _ _
-  have hχi : χ ∘ₗ i.toLinearMap = φ.val := (congrArg (χ ∘ₗ ·) prodInl_toLinearMap).trans hχl
-  have hχj : χ ∘ₗ j.toLinearMap = ψ.val := (congrArg (χ ∘ₗ ·) prodInr_toLinearMap).trans hχr
+  have hχi : χ ∘ₗ i.toLinearMap = φ.val := LinearMap.coprod_inl _ _
+  have hχj : χ ∘ₗ j.toLinearMap = ψ.val := LinearMap.coprod_inr _ _
   have hχ : χ ∈ f.semiInvariantFunctionals h VW := by
-    have hadd := add_mem (Hom.comp_mem_semiInvariantFunctionals (prodFst : Hom R C VW V) φ.property)
+    -- The coproduct is the sum of the two composites, and the projections have underlying
+    -- linear maps LinearMap.fst and LinearMap.snd by definition.
+    exact add_mem (Hom.comp_mem_semiInvariantFunctionals (prodFst : Hom R C VW V) φ.property)
       (Hom.comp_mem_semiInvariantFunctionals (prodSnd : Hom R C VW W) ψ.property)
-    have hsum : φ.val.coprod ψ.val = φ.val ∘ₗ (prodFst : Hom R C (V × W) V).toLinearMap +
-        ψ.val ∘ₗ (prodSnd : Hom R C (V × W) W).toLinearMap := by
-      apply LinearMap.ext
-      intro x
-      simp only [LinearMap.coprod_apply, LinearMap.add_apply, LinearMap.comp_apply,
-        Hom.coe_toLinearMap, prodFst_apply, prodSnd_apply]
-    rw [show χ = φ.val.coprod ψ.val from rfl, hsum]
-    exact hadd
   obtain ⟨U, hU, q, ε, hq, hp⟩ := Φ.exists_pairing_eq_pairing_shrink_range hC VW ⟨χ, hχ⟩
   have hqij : (q.comp i) m = (q.comp j) n := by
     apply hq
