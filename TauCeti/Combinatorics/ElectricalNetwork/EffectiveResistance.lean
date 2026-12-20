@@ -602,12 +602,14 @@ private theorem isUnit_det_laplacian_submatrix_compl (hB : ∀ v, ∃ b ∈ B, N
 
 /-- If every vertex can reach `B`, the Green function outside `B` is a right inverse of the
 restricted Laplacian. -/
+@[simp]
 theorem laplacian_submatrix_mul_dirichletGreen (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) :
     N.laplacian.submatrix Subtype.val Subtype.val * N.dirichletGreen B = 1 :=
   mul_nonsing_inv _ (isUnit_det_laplacian_submatrix_compl hB)
 
 /-- If every vertex can reach `B`, the Green function outside `B` is a left inverse of the
 restricted Laplacian. -/
+@[simp]
 theorem dirichletGreen_mul_laplacian_submatrix (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) :
     N.dirichletGreen B * N.laplacian.submatrix Subtype.val Subtype.val = 1 :=
   nonsing_inv_mul _ (isUnit_det_laplacian_submatrix_compl hB)
@@ -615,6 +617,7 @@ theorem dirichletGreen_mul_laplacian_submatrix (hB : ∀ v, ∃ b ∈ B, N.graph
 /-- **The Green function solves the Dirichlet problem.** If every vertex can reach `B`, a potential
 `f` vanishing on `B` is recovered outside `B` from its Laplacian there:
 `f x = ∑_{y ∉ B} g_B x y (L f) y` for every `x ∉ B`. -/
+@[simp]
 theorem dirichletGreen_mulVec_laplacian_mulVec (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
     {f : V → ℝ} (hf : ∀ x ∈ B, f x = 0) :
     N.dirichletGreen B *ᵥ ((N.laplacian *ᵥ f) ∘ Subtype.val) = f ∘ Subtype.val := by
