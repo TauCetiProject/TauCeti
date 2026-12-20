@@ -112,21 +112,13 @@ theorem one_le_natDenominator_pow_mul_house_pow_mul_norm_of_mem_rootSet {z : K} 
     (hz : IsAlgebraic ℚ z) (hz0 : z ≠ 0) (hw : w ∈ (minpoly ℚ z).rootSet ℂ) :
     1 ≤ (Algebra.natDenominator z : ℝ) ^ (minpoly ℚ z).natDegree *
       house z ^ ((minpoly ℚ z).natDegree - 1) * ‖w‖ := by
-  have h := one_le_leadingCoeff_primitiveMinpoly_mul_house_pow_mul_norm hz hz0 hw
-  have hD : ((primitiveMinpoly z).leadingCoeff : ℝ) ≤
-      (Algebra.natDenominator z : ℝ) ^ (minpoly ℚ z).natDegree := by
-    have hZ := leadingCoeff_primitiveMinpoly_le_natDenominator_pow z
-    have hcast : ((primitiveMinpoly z).leadingCoeff : ℝ) ≤
-        ((Algebra.natDenominator z : ℤ) : ℝ) ^ (minpoly ℚ z).natDegree := by
-      exact_mod_cast hZ
-    simpa using hcast
-  calc (1 : ℝ) ≤ ((primitiveMinpoly z).leadingCoeff : ℝ) *
-        house z ^ ((minpoly ℚ z).natDegree - 1) * ‖w‖ := h
-    _ ≤ (Algebra.natDenominator z : ℝ) ^ (minpoly ℚ z).natDegree *
-          house z ^ ((minpoly ℚ z).natDegree - 1) * ‖w‖ := by
-        have hH : (0 : ℝ) ≤ house z ^ ((minpoly ℚ z).natDegree - 1) :=
-          pow_nonneg (house_nonneg z) _
-        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hD hH) (norm_nonneg w)
+  have hw0 : w ≠ 0 := by
+    rintro rfl
+    have h := (mem_rootSet.1 hw).2
+    rw [← coeff_zero_eq_aeval_zero'] at h
+    exact minpoly.coeff_zero_ne_zero hz.isIntegral hz0 (by simpa using h)
+  exact (inv_le_iff_one_le_mul₀ (norm_pos_iff.2 hw0)).1
+    (inv_norm_le_natDenominator_pow_mul_house_pow_of_mem_rootSet hz0 hw)
 
 /-- **Evertse's lower bound.** A nonzero algebraic number `z ∈ ℂ` of degree `d` satisfies
 `den(z) ^ d * house(z) ^ (d - 1) * ‖z‖ ≥ 1`. -/
