@@ -22,7 +22,7 @@ For a square-zero cycle `C : SquareZeroCycle L n`, let `E = L.isotropicQuotient 
 `[M^sat : M]` before projection. For nondegenerate `L` this equals `[Mbar^sat : Mbar]`.
 This file defines the weighted pairing `c : E →ₗ[ℤ] ZMod n` given
 by `c(w) = ∑ i, i * (Dbar_i · w)`, the restriction map `E →ₗ[ℤ] R^*` given by `w ↦ (κ ↦ -(w · κ))`,
-and the map `b : R →ₗ[ℤ] R^*` given by `b(η)(κ) = -(κ · η)`.
+and the map `b : R →ₗ[ℤ] R^*` given by `b(η)(κ) = -(η · κ)`.
 
 The kernel of `w ↦ (-(w · -)|_R, c(w))` is `Mbar`. When `L` is nondegenerate, the image of
 `Mbar^sat` under `c` is `(n / s)ℤ / nℤ`. If `E` is also unimodular, `E → R^*` is surjective and
@@ -138,7 +138,7 @@ noncomputable def negPairingOnOrthogonal :
 theorem negPairingOnOrthogonal_apply (w : E) (κ : C.isotropicQuotientOrthogonal) :
     C.negPairingOnOrthogonal w κ = -(E).integralForm w κ := (rfl)
 
-/-- The map `b : R →ₗ[ℤ] R^*`, `b(η)(κ) = -(κ · η)`. -/
+/-- The map `b : R →ₗ[ℤ] R^*`, `b(η)(κ) = -(η · κ)`. -/
 noncomputable def negToDual :
     C.isotropicQuotientOrthogonal →ₗ[ℤ] Module.Dual ℤ C.isotropicQuotientOrthogonal :=
   -((E).integralForm.restrict C.isotropicQuotientOrthogonal)
@@ -147,14 +147,12 @@ noncomputable def negToDual :
 /-- Evaluation of `negToDual`. -/
 @[simp]
 theorem negToDual_apply (η κ : C.isotropicQuotientOrthogonal) :
-    C.negToDual η κ = -(E).integralForm κ η := by
-  unfold negToDual
-  rw [LinearMap.neg_apply, LinearMap.neg_apply, LinearMap.BilinForm.restrict_apply,
-    LinearMap.domRestrict_apply, (E).isSymm_integralForm.eq η.val]
+    C.negToDual η κ = -(E).integralForm η κ := (rfl)
+
 @[simp] theorem negPairingOnOrthogonal_coe (η : C.isotropicQuotientOrthogonal) :
     C.negPairingOnOrthogonal (η : E) = C.negToDual η := by
   ext κ
-  rw [negPairingOnOrthogonal_apply, negToDual_apply, (E).isSymm_integralForm.eq]
+  rw [negPairingOnOrthogonal_apply, negToDual_apply]
 
 theorem negPairingOnOrthogonal_comp_subtype :
     C.negPairingOnOrthogonal.comp C.isotropicQuotientOrthogonal.subtype = C.negToDual := by
@@ -425,13 +423,29 @@ noncomputable def dualQuotRangeNegToDualEquivSpanQuot [L.IsNondegenerate]
       ((ℤ ∙ (C.saturationIndex : ZMod n)) ⧸
         (ℤ ∙ ((n / C.saturationIndex : ℕ) : ZMod n)).submoduleOf
           (ℤ ∙ (C.saturationIndex : ZMod n))) := by
-  rw [← C.range_weightedPairing_eq_span
-    (C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE)]
-  exact (C.dualQuotRangeNegToDualEquivWeightedPairingQuot
-    (C.negPairingOnOrthogonal_surjective hE)).trans
-      (Submodule.quotEquivOfEq _ _ (by
-        rw [C.map_isotropicQuotientSaturation_weightedPairing_eq_span]))
+  let e := LinearEquiv.ofEq _ _ (C.range_weightedPairing_eq_span
+    (C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE))
+  refine (C.dualQuotRangeNegToDualEquivWeightedPairingQuot
+    (C.negPairingOnOrthogonal_surjective hE)).trans (Submodule.Quotient.equiv _ _ e ?_)
+  rw [Submodule.map_equiv_eq_comap_symm, C.map_isotropicQuotientSaturation_weightedPairing_eq_span]
+  ext x
+  simp only [Submodule.mem_comap, Submodule.mem_submoduleOf, e, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofEq_apply]
 
+/-- The discriminant group comparison sends the negative pairing with `w` to the residue
+class of its weighted pairing in the cyclic quotient. -/
+@[simp] theorem dualQuotRangeNegToDualEquivSpanQuot_mk [L.IsNondegenerate]
+    (hE : (E).IsUnimodular) (w : E) :
+    C.dualQuotRangeNegToDualEquivSpanQuot hE
+      (Submodule.Quotient.mk (C.negPairingOnOrthogonal w)) =
+      Submodule.Quotient.mk ⟨C.weightedPairing w, by
+        rw [← C.range_weightedPairing_eq_span
+          (C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE)]
+        exact LinearMap.mem_range_self _ w⟩ := by
+  unfold dualQuotRangeNegToDualEquivSpanQuot
+  simp only [LinearEquiv.trans_apply, dualQuotRangeNegToDualEquivWeightedPairingQuot_mk,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
+  rfl
 
 /-- For nondegenerate `L` and unimodular `E`, `[R^* : b(R)] = n / s ^ 2`. -/
 theorem natCard_dual_quotient_range_negToDual [L.IsNondegenerate]
