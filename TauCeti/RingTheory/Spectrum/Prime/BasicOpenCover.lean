@@ -6,19 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
-# Basic opens subordinate to an open cover of a prime spectrum
+# Basic open covers of a prime spectrum
 
 For an open cover `V` of the prime spectrum of a commutative ring `A`, the elements `a` of `A`
 whose basic open `D(a)` lies in a member of `V` generate the unit ideal. So finitely many basic
 opens `D(aₖ)`, each inside a member of `V`, cover `Spec A`, with `aₖ` generating the unit ideal.
 
+Conversely, for any generating family, each prime lifts to a prime in one of the localizations.
+
 ## Main results
 
 * `PrimeSpectrum.span_setOf_basicOpen_subset_eq_top`: the elements whose basic open lies in a
   member of an open cover generate the unit ideal.
+* `PrimeSpectrum.exists_comap_away_of_span_eq_top` lifts a prime to a chart of a principal cover.
 -/
 
 public section
@@ -50,15 +52,3 @@ theorem exists_comap_away_of_span_eq_top {R : Type*} [CommSemiring R] (p : Prime
   exact fun hf ↦ Set.disjoint_left.mp hd hf (Submonoid.mem_powers f)
 
 end PrimeSpectrum
-
-/-- The local ring at a prime can be computed on a member of any principal open cover. -/
-theorem Ideal.exists_atPrime_equiv_away_of_span_eq_top {R : Type*} [CommSemiring R]
-    (p : Ideal R) [hp : p.IsPrime] {s : Set R} (hs : Ideal.span s = ⊤) :
-    ∃ f ∈ s, ∃ q : PrimeSpectrum (Localization.Away f),
-      Nonempty (Localization.AtPrime q.asIdeal ≃+* Localization.AtPrime p) := by
-  obtain ⟨f, hf, q, he⟩ := (⟨p, hp⟩ : PrimeSpectrum R).exists_comap_away_of_span_eq_top hs
-  have he' := congrArg PrimeSpectrum.asIdeal he
-  simp only [PrimeSpectrum.comap_asIdeal] at he'
-  subst p
-  exact ⟨f, hf, q, ⟨(IsLocalization.algEquiv (q.asIdeal.comap (algebraMap R _)).primeCompl
-    (Localization.AtPrime q.asIdeal) _).toRingEquiv⟩⟩

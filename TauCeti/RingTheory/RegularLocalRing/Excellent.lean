@@ -126,6 +126,18 @@ namespace TauCeti.Excellence
 
 variable {R : Type u} [CommRing R]
 
+/-- Quasi-excellence can be checked on a principal open cover. -/
+theorem isQuasiExcellentRing_iff_of_span_eq_top {s : Set R} (hs : Ideal.span s = ⊤) :
+    IsQuasiExcellentRing R ↔ ∀ f ∈ s, IsQuasiExcellentRing (Localization.Away f) := by
+  simp only [isQuasiExcellentRing_iff, isGRing_iff_of_span_eq_top hs,
+    isJ2_iff_of_span_eq_top hs, forall_and]
+
+/-- Excellence can be checked on a principal open cover. -/
+theorem isExcellentRing_iff_of_span_eq_top {s : Set R} (hs : Ideal.span s = ⊤) :
+    IsExcellentRing R ↔ ∀ f ∈ s, IsExcellentRing (Localization.Away f) := by
+  simp only [isExcellentRing_iff, isQuasiExcellentRing_iff_of_span_eq_top hs,
+    isUniversallyCatenary_iff_of_span_eq_top hs, forall_and]
+
 /-! ### Checks -/
 
 /-- The rationals are excellent. -/

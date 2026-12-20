@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
-public import TauCeti.RingTheory.RegularLocalRing.Locality
+public import TauCeti.RingTheory.RegularLocalRing.Excellent
 import TauCeti.AlgebraicGeometry.Scheme.LocalProperty
 
 /-!
@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Scheme.LocalProperty
 
 A scheme is quasi-excellent, excellent or universally catenary if every point has an affine
 neighbourhood whose coordinate ring has the corresponding property. Each condition can
-equivalently be tested on all affine opens, so it passes to open subschemes and recovers
+be tested on any affine open cover or any open cover. It passes to open subschemes and recovers
 the ring condition on spectra. In particular, excellence amounts to quasi-excellence
 together with universal catenarity, even when the two conditions are initially known on
 different covers.
@@ -60,27 +60,50 @@ instance IsQuasiExcellentScheme.isLocallyNoetherian [IsQuasiExcellentScheme X] :
 /-- An open immersion into a quasi-excellent scheme has quasi-excellent source. -/
 theorem isQuasiExcellentScheme_of_isOpenImmersion (f : X ⟶ Y) [IsOpenImmersion f]
     [IsQuasiExcellentScheme Y] : IsQuasiExcellentScheme X := by
-  refine isQuasiExcellentScheme_iff_forall_affineOpens.mpr fun U ↦ ?_
-  have : IsQuasiExcellentRing Γ(Y, f ''ᵁ U.val) :=
-    IsQuasiExcellentScheme.component ⟨_, U.property.image_of_isOpenImmersion f⟩
-  exact (f.appIso U).commRingCatIsoToRingEquiv.isQuasiExcellentRing
+  apply isQuasiExcellentScheme_iff_forall_affineOpens.mpr
+  exact Scheme.forall_affineOpens_of_isOpenImmersion IsQuasiExcellentRing
+    (fun e _ ↦ e.isQuasiExcellentRing) f IsQuasiExcellentScheme.component
 
 instance IsQuasiExcellentScheme.opens [IsQuasiExcellentScheme X] (U : X.Opens) :
     IsQuasiExcellentScheme U :=
   isQuasiExcellentScheme_of_isOpenImmersion U.ι
 
-/-- The spectrum of a quasi-excellent ring is quasi-excellent. -/
-instance isQuasiExcellentScheme_Spec (R : CommRingCat.{u}) [IsQuasiExcellentRing R] :
-    IsQuasiExcellentScheme (Spec R) where
-  exists_affine x := ⟨⟨⊤, isAffineOpen_top _⟩, TopologicalSpace.Opens.mem_top x,
-    (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv.isQuasiExcellentRing⟩
+/-- Quasi-excellence can be tested on any affine open cover. -/
+theorem isQuasiExcellentScheme_iff_of_iSup_eq_top {ι : Type*} (U : ι → X.affineOpens)
+    (hU : (⨆ i, U i : X.Opens) = ⊤) :
+    IsQuasiExcellentScheme X ↔ ∀ i, IsQuasiExcellentRing Γ(X, U i) :=
+  isQuasiExcellentScheme_iff_forall_affineOpens.trans
+    (Scheme.forall_affineOpens_iff_of_iSup_eq_top IsQuasiExcellentRing
+      (fun e _ ↦ e.isQuasiExcellentRing) (fun _ _ ↦ inferInstance)
+      (fun hs h ↦ (isQuasiExcellentRing_iff_of_span_eq_top hs).mpr fun f hf ↦ h ⟨f, hf⟩)
+      U hU)
+
+/-- Quasi-excellence passes to members of an open cover. -/
+instance IsQuasiExcellentScheme.openCover [IsQuasiExcellentScheme X]
+    (𝒰 : X.OpenCover) (i : 𝒰.I₀) :
+    IsQuasiExcellentScheme (𝒰.X i) :=
+  isQuasiExcellentScheme_of_isOpenImmersion (𝒰.f i)
+
+/-- Quasi-excellence can be tested on any open cover. -/
+theorem isQuasiExcellentScheme_iff_openCover (𝒰 : X.OpenCover) :
+    IsQuasiExcellentScheme X ↔ ∀ i, IsQuasiExcellentScheme (𝒰.X i) :=
+  ⟨fun _ _ ↦ inferInstance, fun h ↦
+    ⟨Scheme.forall_exists_affineOpen_of_openCover IsQuasiExcellentRing
+      (fun e _ ↦ e.isQuasiExcellentRing) 𝒰 (fun i ↦ (h i).exists_affine)⟩⟩
 
 /-- The spectrum is quasi-excellent exactly when its coordinate ring is. -/
 @[simp] theorem isQuasiExcellentScheme_Spec_iff (R : CommRingCat.{u}) :
-    IsQuasiExcellentScheme (Spec R) ↔ IsQuasiExcellentRing R := by
-  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
-  have := IsQuasiExcellentScheme.component ⟨⊤, isAffineOpen_top (Spec R)⟩
-  exact (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv.isQuasiExcellentRing
+    IsQuasiExcellentScheme (Spec R) ↔ IsQuasiExcellentRing R :=
+  isQuasiExcellentScheme_iff_forall_affineOpens.trans
+    (Scheme.forall_affineOpens_Spec_iff IsQuasiExcellentRing
+      (fun e _ ↦ e.isQuasiExcellentRing) (fun _ _ ↦ inferInstance)
+      (fun hs h ↦ (isQuasiExcellentRing_iff_of_span_eq_top hs).mpr fun f hf ↦ h ⟨f, hf⟩)
+      R)
+
+/-- The spectrum of a quasi-excellent ring is quasi-excellent. -/
+instance isQuasiExcellentScheme_Spec (R : CommRingCat.{u}) [IsQuasiExcellentRing R] :
+    IsQuasiExcellentScheme (Spec R) :=
+  (isQuasiExcellentScheme_Spec_iff R).mpr inferInstance
 
 /-- A scheme is universally catenary if every point has an affine neighbourhood
 with universally catenary coordinate ring. -/
@@ -110,27 +133,50 @@ instance IsUniversallyCatenaryScheme.isLocallyNoetherian [IsUniversallyCatenaryS
 /-- An open immersion into a universally catenary scheme has universally catenary source. -/
 theorem isUniversallyCatenaryScheme_of_isOpenImmersion (f : X ⟶ Y) [IsOpenImmersion f]
     [IsUniversallyCatenaryScheme Y] : IsUniversallyCatenaryScheme X := by
-  refine isUniversallyCatenaryScheme_iff_forall_affineOpens.mpr fun U ↦ ?_
-  have : IsUniversallyCatenary Γ(Y, f ''ᵁ U.val) :=
-    IsUniversallyCatenaryScheme.component ⟨_, U.property.image_of_isOpenImmersion f⟩
-  exact (f.appIso U).commRingCatIsoToRingEquiv.isUniversallyCatenary
+  apply isUniversallyCatenaryScheme_iff_forall_affineOpens.mpr
+  exact Scheme.forall_affineOpens_of_isOpenImmersion IsUniversallyCatenary
+    (fun e _ ↦ e.isUniversallyCatenary) f IsUniversallyCatenaryScheme.component
 
 instance IsUniversallyCatenaryScheme.opens [IsUniversallyCatenaryScheme X] (U : X.Opens) :
     IsUniversallyCatenaryScheme U :=
   isUniversallyCatenaryScheme_of_isOpenImmersion U.ι
 
-/-- The spectrum of a universally catenary ring is universally catenary. -/
-instance isUniversallyCatenaryScheme_Spec (R : CommRingCat.{u}) [IsUniversallyCatenary R] :
-    IsUniversallyCatenaryScheme (Spec R) where
-  exists_affine x := ⟨⟨⊤, isAffineOpen_top _⟩, TopologicalSpace.Opens.mem_top x,
-    (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv.isUniversallyCatenary⟩
+/-- Universal catenarity can be tested on any affine open cover. -/
+theorem isUniversallyCatenaryScheme_iff_of_iSup_eq_top {ι : Type*} (U : ι → X.affineOpens)
+    (hU : (⨆ i, U i : X.Opens) = ⊤) :
+    IsUniversallyCatenaryScheme X ↔ ∀ i, IsUniversallyCatenary Γ(X, U i) :=
+  isUniversallyCatenaryScheme_iff_forall_affineOpens.trans
+    (Scheme.forall_affineOpens_iff_of_iSup_eq_top IsUniversallyCatenary
+      (fun e _ ↦ e.isUniversallyCatenary) (fun _ _ ↦ inferInstance)
+      (fun hs h ↦ (isUniversallyCatenary_iff_of_span_eq_top hs).mpr fun f hf ↦ h ⟨f, hf⟩)
+      U hU)
+
+/-- Universal catenarity passes to members of an open cover. -/
+instance IsUniversallyCatenaryScheme.openCover [IsUniversallyCatenaryScheme X]
+    (𝒰 : X.OpenCover) (i : 𝒰.I₀) :
+    IsUniversallyCatenaryScheme (𝒰.X i) :=
+  isUniversallyCatenaryScheme_of_isOpenImmersion (𝒰.f i)
+
+/-- Universal catenarity can be tested on any open cover. -/
+theorem isUniversallyCatenaryScheme_iff_openCover (𝒰 : X.OpenCover) :
+    IsUniversallyCatenaryScheme X ↔ ∀ i, IsUniversallyCatenaryScheme (𝒰.X i) :=
+  ⟨fun _ _ ↦ inferInstance, fun h ↦
+    ⟨Scheme.forall_exists_affineOpen_of_openCover IsUniversallyCatenary
+      (fun e _ ↦ e.isUniversallyCatenary) 𝒰 (fun i ↦ (h i).exists_affine)⟩⟩
 
 /-- The spectrum is universally catenary exactly when its coordinate ring is. -/
 @[simp] theorem isUniversallyCatenaryScheme_Spec_iff (R : CommRingCat.{u}) :
-    IsUniversallyCatenaryScheme (Spec R) ↔ IsUniversallyCatenary R := by
-  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
-  have := IsUniversallyCatenaryScheme.component ⟨⊤, isAffineOpen_top (Spec R)⟩
-  exact (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv.isUniversallyCatenary
+    IsUniversallyCatenaryScheme (Spec R) ↔ IsUniversallyCatenary R :=
+  isUniversallyCatenaryScheme_iff_forall_affineOpens.trans
+    (Scheme.forall_affineOpens_Spec_iff IsUniversallyCatenary
+      (fun e _ ↦ e.isUniversallyCatenary) (fun _ _ ↦ inferInstance)
+      (fun hs h ↦ (isUniversallyCatenary_iff_of_span_eq_top hs).mpr fun f hf ↦ h ⟨f, hf⟩)
+      R)
+
+/-- The spectrum of a universally catenary ring is universally catenary. -/
+instance isUniversallyCatenaryScheme_Spec (R : CommRingCat.{u}) [IsUniversallyCatenary R] :
+    IsUniversallyCatenaryScheme (Spec R) :=
+  (isUniversallyCatenaryScheme_Spec_iff R).mpr inferInstance
 
 /-- A scheme is excellent if every point has an affine neighbourhood
 with excellent coordinate ring. -/
@@ -155,27 +201,50 @@ instance IsExcellentScheme.component [IsExcellentScheme X] (U : X.affineOpens) :
 /-- An open immersion into an excellent scheme has excellent source. -/
 theorem isExcellentScheme_of_isOpenImmersion (f : X ⟶ Y) [IsOpenImmersion f]
     [IsExcellentScheme Y] : IsExcellentScheme X := by
-  refine isExcellentScheme_iff_forall_affineOpens.mpr fun U ↦ ?_
-  have : IsExcellentRing Γ(Y, f ''ᵁ U.val) :=
-    IsExcellentScheme.component ⟨_, U.property.image_of_isOpenImmersion f⟩
-  exact (f.appIso U).commRingCatIsoToRingEquiv.isExcellentRing
+  apply isExcellentScheme_iff_forall_affineOpens.mpr
+  exact Scheme.forall_affineOpens_of_isOpenImmersion IsExcellentRing
+    (fun e _ ↦ e.isExcellentRing) f IsExcellentScheme.component
 
 instance IsExcellentScheme.opens [IsExcellentScheme X] (U : X.Opens) :
     IsExcellentScheme U :=
   isExcellentScheme_of_isOpenImmersion U.ι
 
-/-- The spectrum of an excellent ring is excellent. -/
-instance isExcellentScheme_Spec (R : CommRingCat.{u}) [IsExcellentRing R] :
-    IsExcellentScheme (Spec R) where
-  exists_affine x := ⟨⟨⊤, isAffineOpen_top _⟩, TopologicalSpace.Opens.mem_top x,
-    (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv.isExcellentRing⟩
+/-- Excellence can be tested on any affine open cover. -/
+theorem isExcellentScheme_iff_of_iSup_eq_top {ι : Type*} (U : ι → X.affineOpens)
+    (hU : (⨆ i, U i : X.Opens) = ⊤) :
+    IsExcellentScheme X ↔ ∀ i, IsExcellentRing Γ(X, U i) :=
+  isExcellentScheme_iff_forall_affineOpens.trans
+    (Scheme.forall_affineOpens_iff_of_iSup_eq_top IsExcellentRing
+      (fun e _ ↦ e.isExcellentRing) (fun _ _ ↦ inferInstance)
+      (fun hs h ↦ (isExcellentRing_iff_of_span_eq_top hs).mpr fun f hf ↦ h ⟨f, hf⟩)
+      U hU)
+
+/-- Excellence passes to members of an open cover. -/
+instance IsExcellentScheme.openCover [IsExcellentScheme X]
+    (𝒰 : X.OpenCover) (i : 𝒰.I₀) :
+    IsExcellentScheme (𝒰.X i) :=
+  isExcellentScheme_of_isOpenImmersion (𝒰.f i)
+
+/-- Excellence can be tested on any open cover. -/
+theorem isExcellentScheme_iff_openCover (𝒰 : X.OpenCover) :
+    IsExcellentScheme X ↔ ∀ i, IsExcellentScheme (𝒰.X i) :=
+  ⟨fun _ _ ↦ inferInstance, fun h ↦
+    ⟨Scheme.forall_exists_affineOpen_of_openCover IsExcellentRing
+      (fun e _ ↦ e.isExcellentRing) 𝒰 (fun i ↦ (h i).exists_affine)⟩⟩
 
 /-- The spectrum is excellent exactly when its coordinate ring is. -/
 @[simp] theorem isExcellentScheme_Spec_iff (R : CommRingCat.{u}) :
-    IsExcellentScheme (Spec R) ↔ IsExcellentRing R := by
-  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
-  have := IsExcellentScheme.component ⟨⊤, isAffineOpen_top (Spec R)⟩
-  exact (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv.isExcellentRing
+    IsExcellentScheme (Spec R) ↔ IsExcellentRing R :=
+  isExcellentScheme_iff_forall_affineOpens.trans
+    (Scheme.forall_affineOpens_Spec_iff IsExcellentRing
+      (fun e _ ↦ e.isExcellentRing) (fun _ _ ↦ inferInstance)
+      (fun hs h ↦ (isExcellentRing_iff_of_span_eq_top hs).mpr fun f hf ↦ h ⟨f, hf⟩)
+      R)
+
+/-- The spectrum of an excellent ring is excellent. -/
+instance isExcellentScheme_Spec (R : CommRingCat.{u}) [IsExcellentRing R] :
+    IsExcellentScheme (Spec R) :=
+  (isExcellentScheme_Spec_iff R).mpr inferInstance
 
 /-- A scheme is excellent precisely when it is quasi-excellent and universally catenary. -/
 theorem isExcellentScheme_iff :

@@ -12,6 +12,9 @@ public import TauCeti.RingTheory.Catenary
 
 import Mathlib.RingTheory.Localization.Submodule
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.RingTheory.Noetherian.Localization
+import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
+import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
 # Universally catenary rings
@@ -222,5 +225,21 @@ theorem isUniversallyCatenary_iff_forall_isPrime {R : Type u} [CommRing R] [IsNo
       ∀ (q : Ideal R) [q.IsPrime], IsUniversallyCatenary (Localization.AtPrime q) :=
   ⟨fun _ _ _ => inferInstance,
     fun h => isUniversallyCatenary_iff_forall_isMaximal.2 fun m _ => h m⟩
+
+/-- Universal catenarity can be checked on a principal open cover. -/
+theorem isUniversallyCatenary_iff_of_span_eq_top {R : Type u} [CommRing R] {s : Set R}
+    (hs : Ideal.span s = ⊤) :
+    IsUniversallyCatenary R ↔ ∀ f ∈ s, IsUniversallyCatenary (Localization.Away f) := by
+  refine ⟨fun _ _ _ ↦ inferInstance, fun h ↦ ?_⟩
+  have := isNoetherianRing_of_span_eq_top hs fun f hf ↦ (h f hf).isNoetherianRing
+  refine isUniversallyCatenary_iff_forall_isPrime.mpr fun p hp ↦ ?_
+  obtain ⟨f, hf, q, he⟩ := (⟨p, hp⟩ : PrimeSpectrum R).exists_comap_away_of_span_eq_top hs
+  have he' := congrArg PrimeSpectrum.asIdeal he
+  simp only [PrimeSpectrum.comap_asIdeal] at he'
+  subst p
+  let e := (IsLocalization.localizationLocalizationAtPrimeIsoLocalization
+    (Submonoid.powers f) q.asIdeal).symm.toRingEquiv
+  have := h f hf
+  exact e.isUniversallyCatenary
 
 end TauCeti.Excellence

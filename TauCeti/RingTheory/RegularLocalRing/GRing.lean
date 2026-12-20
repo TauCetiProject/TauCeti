@@ -11,6 +11,9 @@ import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+import TauCeti.RingTheory.Noetherian.Localization
+import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
+import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
 # G-rings
@@ -126,6 +129,23 @@ theorem of_isAdicComplete [IsLocalRing R] [IsNoetherianRing R] [Ring.KrullDimLE 
         |>.regularAlgebraMap_adicCompletion (map_ringEquiv_maximalIdeal _)
 
 end IsGRing
+
+/-- The G-ring condition can be checked on a principal open cover. -/
+theorem isGRing_iff_of_span_eq_top {R : Type u} [CommRing R] {s : Set R}
+    (hs : Ideal.span s = ⊤) :
+    IsGRing R ↔ ∀ f ∈ s, IsGRing (Localization.Away f) := by
+  refine ⟨fun _ _ _ ↦ inferInstance, fun h ↦
+    ⟨isNoetherianRing_of_span_eq_top hs fun f hf ↦ (h f hf).isNoetherianRing, ?_⟩⟩
+  intro p hp
+  obtain ⟨f, hf, q, he⟩ := (⟨p, hp⟩ : PrimeSpectrum R).exists_comap_away_of_span_eq_top hs
+  have he' := congrArg PrimeSpectrum.asIdeal he
+  simp only [PrimeSpectrum.comap_asIdeal] at he'
+  subst p
+  let e := (IsLocalization.localizationLocalizationAtPrimeIsoLocalization
+    (Submonoid.powers f) q.asIdeal).symm.toRingEquiv
+  have := h f hf
+  exact e.regularAlgebraMap_adicCompletion
+    (map_ringEquiv_maximalIdeal _)
 
 /-! ### Checks -/
 
