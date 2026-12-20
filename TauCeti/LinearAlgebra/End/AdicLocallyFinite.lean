@@ -12,8 +12,6 @@ public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.Module.Submodule.Finite
 public import TauCeti.LinearAlgebra.End.Basic
-import Mathlib.Algebra.Polynomial.FieldDivision
-import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.LinearAlgebra.End.OrbitSpan
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 

@@ -69,8 +69,7 @@ theorem finite_span_range_iterate_iff_exists_aeval_eq_zero {V : Type*} [AddCommM
           conv_lhs => rw [← EuclideanDomain.mod_add_div (Polynomial.X ^ n) P]
           rw [mul_comm P, map_add, map_mul, LinearMap.add_apply, mul_apply_eq_comp]
         simpa [φ, hPv, Polynomial.aeval_X_pow, pow_apply_eq_iterate] using hk.symm
-    have : Module.Finite 𝕜 U :=
-      Module.Finite.iff_fg.mpr ((Module.Finite.iff_fg.mp inferInstance).map φ)
+    have : Module.Finite 𝕜 U := Module.Finite.map _ φ
     exact Submodule.finiteDimensional_of_le hle
 
 /-- A finite orbit span is equivalent to polynomial torsion for the given endomorphism. -/

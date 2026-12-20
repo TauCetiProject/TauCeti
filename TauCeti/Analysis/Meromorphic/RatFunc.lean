@@ -123,9 +123,12 @@ theorem rescale_ofLaurentPolynomial (q : 𝕜ˣ) (p : 𝕜[T;T⁻¹]) :
 /-- As ring homomorphisms, `ofLaurentPolynomial 0` intertwines `LaurentPolynomial.rescale 𝕜 q`
 and `meromorphicGerms.rescale q`. -/
 theorem ofLaurentPolynomial_comp_rescale (q : 𝕜ˣ) :
-    (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom.comp (LaurentPolynomial.rescale 𝕜 q).toRingHom =
+    (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom.comp
+      ((LaurentPolynomial.rescaleEquiv q).toRingEquiv : 𝕜[T;T⁻¹] →+* _) =
       ((rescale q).toRingEquiv : meromorphicGerms 𝕜 0 →+* meromorphicGerms 𝕜 0).comp
         (ofLaurentPolynomial 0).toRingHom :=
-  RingHom.ext fun p ↦ (rescale_ofLaurentPolynomial q p).symm
+  RingHom.ext fun p ↦ by
+    exact (congrArg (ofLaurentPolynomial 0) (LaurentPolynomial.rescaleEquiv_apply q p)).trans
+      (rescale_ofLaurentPolynomial q p).symm
 
 end TauCeti.meromorphicGerms

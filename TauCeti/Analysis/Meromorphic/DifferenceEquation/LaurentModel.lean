@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.InvariantLattice
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Algebra.RestrictScalars
 public import TauCeti.Analysis.Meromorphic.RatFunc
 public import TauCeti.LinearAlgebra.End.OrbitSpan
@@ -70,7 +69,7 @@ theorem orbitOp_apply (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+*
     (v : RestrictScalars 𝕜 K M.carrier) :
     RestrictScalars.addEquiv 𝕜 K M.carrier (orbitOp M r a v) =
       coordinate (0 : 𝕜) ^ (-a) • M.frobenius^[r] (RestrictScalars.addEquiv 𝕜 K M.carrier v) :=
-  (rfl)
+  by simp only [orbitOp, LinearMap.coe_mk, AddHom.coe_mk, AddEquiv.apply_symm_apply]
 
 /-- Multiplying by `z^m` multiplies `orbitOp M r a` by the constant `q^(r * m)`. -/
 theorem orbitOp_smul_coordinate_zpow (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
@@ -144,12 +143,9 @@ private theorem orbitOp_lsmul_C_mul_zpow
     let g := RestrictScalars.lsmul 𝕜 K M.carrier (algebraMap 𝕜 K c * coordinate (0 : 𝕜) ^ m)
     orbitOp M r a (g w) = (q : 𝕜) ^ ((r : ℤ) * m) • g (orbitOp M r a w) := by
   intro g
-  let e := RestrictScalars.addEquiv 𝕜 K M.carrier
   have hgeq : g = c • RestrictScalars.lsmul 𝕜 K M.carrier (coordinate (0 : 𝕜) ^ m) := by
-    ext x; apply e.injective
-    change (algebraMap 𝕜 K c * coordinate (0 : 𝕜) ^ m) • e x =
-      algebraMap 𝕜 K c • (coordinate (0 : 𝕜) ^ m • e x)
-    rw [mul_smul]
+    unfold g
+    rw [← Algebra.smul_def, map_smul]
   rw [hgeq, LinearMap.smul_apply, map_smul, orbitOp_smul_coordinate_zpow, smul_comm,
     LinearMap.smul_apply]
 
@@ -176,7 +172,9 @@ private theorem restrict_laurent_smul
       (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom).obj M.carrier) :
     (RestrictScalars.addEquiv 𝕜 K M.carrier).symm (p • v) =
       RestrictScalars.lsmul 𝕜 K M.carrier (ofLaurentPolynomial 0 p)
-        ((RestrictScalars.addEquiv 𝕜 K M.carrier).symm v) := (rfl)
+        ((RestrictScalars.addEquiv 𝕜 K M.carrier).symm v) := by
+  erw [ModuleCat.restrictScalars.smul_def, RestrictScalars.lsmul_apply_apply,
+    AddEquiv.apply_symm_apply (RestrictScalars.addEquiv 𝕜 K M.carrier)]
 /-- The intrinsic *finite-orbit submodule* of a local `q`-difference module for slope `a / r`:
 the `𝕜[T;T⁻¹]`-submodule of vectors whose orbit under `z^(-a) Φ^r` spans a finite-dimensional
 `𝕜`-vector space. -/
@@ -280,7 +278,7 @@ def finiteOrbitModule (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+*
   let e := (LaurentPolynomial.rescaleEquiv q).toRingEquiv
   let N := ModuleCat.of 𝕜[T;T⁻¹] (finiteOrbitSubmodule M r a)
   let F : N ≃ₛₗ[(e : 𝕜[T;T⁻¹] →+* 𝕜[T;T⁻¹])] N := M.restrictFrobeniusEquiv (ρ := e)
-    (fun p ↦ (rescale_ofLaurentPolynomial q p).symm) (finiteOrbitSubmodule M r a)
+    (DFunLike.congr_fun (ofLaurentPolynomial_comp_rescale q)) (finiteOrbitSubmodule M r a)
     (fun _ hv ↦ frobenius_mem_finiteOrbitSubmodule M r a hv)
     (fun _ hv ↦ frobeniusEquiv_symm_mem_finiteOrbitSubmodule M r a hv)
   have := ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap e
@@ -301,6 +299,32 @@ theorem finiteOrbitModule_frobenius_val
   dsimp only [finiteOrbitModule]
   rw [FrobeniusModuleCat.frobenius_ofFrobenius]
   exact FrobeniusModuleCat.coe_restrictFrobeniusEquiv_apply _ _ _ _ _ _
+
+/-- The inverse Frobenius restricts to the finite-orbit module. -/
+@[simp] theorem finiteOrbitModule_frobeniusEquiv_symm_val
+    (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
+    (r : ℕ) (a : ℤ) (v : (finiteOrbitModule M r a).carrier) :
+    ((finiteOrbitModule M r a).frobeniusEquiv.symm v).val = M.frobeniusEquiv.symm v.val := by
+  apply (LinearEquiv.eq_symm_apply _).mpr
+  let N := finiteOrbitModule M r a
+  exact (M.frobeniusEquiv_apply _).trans <|
+    (finiteOrbitModule_frobenius_val M r a (N.frobeniusEquiv.symm v)).symm.trans <|
+      congrArg Subtype.val ((N.frobeniusEquiv_apply _).symm.trans
+        (N.frobeniusEquiv.apply_symm_apply v))
+
+/-- The underlying restricted map acts by the original morphism on vectors. -/
+theorem finiteOrbitMap_val (r : ℕ) (a : ℤ)
+    {M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)} (φ : M ⟶ N)
+    (v : (finiteOrbitModule M r a).carrier) :
+    ((ModuleCat.ofHom (X := (finiteOrbitModule M r a).carrier)
+        (Y := (finiteOrbitModule N r a).carrier)
+        (LinearMap.restrict
+          ((ModuleCat.restrictScalars (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom).map φ.hom.f).hom
+          (p := finiteOrbitSubmodule M r a) (q := finiteOrbitSubmodule N r a)
+          (fun _ hv ↦ map_mem_finiteOrbitSubmodule φ r a hv))) v).val =
+        φ.hom.f v.val := by
+  exact ModuleCat.restrictScalars.map_apply (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
+    φ.hom.f v.val
 
 /-- The functor sending a local `q`-difference module to its intrinsic finite-orbit
 `𝕜[T;T⁻¹]`-module for slope `a / r`. -/
@@ -325,14 +349,22 @@ def finiteOrbitFunctor (q : 𝕜ˣ) (r : ℕ) (a : ℤ) :
               map_mem_finiteOrbitSubmodule φ r a v.property⟩).symm))
   map_id M := FrobeniusModuleCat.hom_ext <|
     (FrobeniusModuleCat.homMkOfFrobenius_hom_f _ _).trans
-      ((ModuleCat.hom_ext <| LinearMap.ext fun _ ↦ rfl).trans
+      ((ModuleCat.hom_ext <| LinearMap.ext fun v ↦ Subtype.ext <|
+        (finiteOrbitMap_val r a (𝟙 M) v).trans
+          (congrArg (fun f : M.carrier ⟶ M.carrier ↦ f v.val)
+            (FrobeniusModuleCat.id_hom_f M))).trans
         (FrobeniusModuleCat.id_hom_f (finiteOrbitModule M r a)).symm)
-  map_comp _ _ := FrobeniusModuleCat.hom_ext <|
+  map_comp {X _Y Z} φ ψ := FrobeniusModuleCat.hom_ext <|
     (FrobeniusModuleCat.homMkOfFrobenius_hom_f _ _).trans <|
       Eq.symm <| (FrobeniusModuleCat.comp_hom_f _ _).trans <|
         (congrArg₂ (· ≫ ·) (FrobeniusModuleCat.homMkOfFrobenius_hom_f _ _)
           (FrobeniusModuleCat.homMkOfFrobenius_hom_f _ _)).trans <|
-          ModuleCat.hom_ext <| LinearMap.ext fun _ ↦ rfl
+          ModuleCat.hom_ext <| LinearMap.ext fun v ↦ Subtype.ext <|
+            (finiteOrbitMap_val r a ψ _).trans <|
+              (congrArg ψ.hom.f (finiteOrbitMap_val r a φ v)).trans <|
+                (congrArg (fun f : X.carrier ⟶ Z.carrier ↦ f v.val)
+                  (FrobeniusModuleCat.comp_hom_f φ ψ).symm).trans
+                    (finiteOrbitMap_val r a (φ ≫ ψ) v).symm
 
 @[simp]
 theorem finiteOrbitFunctor_obj (q : 𝕜ˣ) (r : ℕ) (a : ℤ)
@@ -365,15 +397,16 @@ def finiteOrbitComparison (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K �
     (r : ℕ) (a : ℤ) :
     (FrobeniusModuleCat.extendScalars (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
       (ofLaurentPolynomial_comp_rescale q)).obj (finiteOrbitModule M r a) ⟶ M :=
-  let incl := finiteOrbitInclusion M r a
+  let incl := (ModuleCat.semilinearMapAddEquiv (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
+    (finiteOrbitModule M r a).carrier M.carrier).symm (finiteOrbitInclusion M r a)
   let fK : ((FrobeniusModuleCat.extendScalars (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
       (ofLaurentPolynomial_comp_rescale q)).obj (finiteOrbitModule M r a)).carrier ⟶ M.carrier :=
-    ((ModuleCat.extendRestrictScalarsAdj (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom).homEquiv
+    (ModuleCat.extendScalarsHomEquivSemilinearMap (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
       _ _).symm incl
   FrobeniusModuleCat.homMkOfFrobenius fK fun x ↦
     FrobeniusModuleCat.map_extendScalars_frobenius (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
       (ofLaurentPolynomial_comp_rescale q) fK (fun v ↦ by
-        have hv := ModuleCat.extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul
+        have hv := ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_one_tmul
           (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom incl
         exact (hv ((finiteOrbitModule M r a).frobenius v)).trans
           ((finiteOrbitModule_frobenius_val M r a v).trans (congrArg M.frobenius (hv v).symm))) x
@@ -381,9 +414,13 @@ def finiteOrbitComparison (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K �
 theorem finiteOrbitComparison_hom_f
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) :
     (finiteOrbitComparison M r a).hom.f =
-      ((ModuleCat.extendRestrictScalarsAdj (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom).homEquiv
-        _ _).symm (finiteOrbitInclusion M r a) := by
-    rw [finiteOrbitComparison]; exact FrobeniusModuleCat.homMkOfFrobenius_hom_f _ _
+      (ModuleCat.extendScalarsHomEquivSemilinearMap
+      (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom _ M.carrier).symm
+        ((ModuleCat.semilinearMapAddEquiv (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
+          (finiteOrbitModule M r a).carrier M.carrier).symm (finiteOrbitInclusion M r a)) := by
+  unfold finiteOrbitComparison
+  dsimp only
+  erw [FrobeniusModuleCat.homMkOfFrobenius_hom_f]
 
 /-- Action of `finiteOrbitComparison` on pure tensors. -/
 @[simp↓]
@@ -391,13 +428,11 @@ theorem finiteOrbitComparison_tmul (M : FrobeniusModuleCat ((rescale q).toRingEq
     (r : ℕ) (a : ℤ) (g : K) (v : (finiteOrbitModule M r a).carrier) :
     (finiteOrbitComparison M r a).hom.f
       (g ⊗ₜ[𝕜[T;T⁻¹], (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom] v) = g • v.val := by
-  let incl := finiteOrbitInclusion M r a
   rw [finiteOrbitComparison_hom_f]
-  exact (congrArg _ (ModuleCat.ExtendScalars.smul_one_tmul
-    (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom g v).symm).trans
-    ((map_smul _ g _).trans (congrArg (g • ·)
-      (ModuleCat.extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul
-        (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom incl v)))
+  exact ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_tmul
+    (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
+    ((ModuleCat.semilinearMapAddEquiv (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
+          (finiteOrbitModule M r a).carrier M.carrier).symm (finiteOrbitInclusion M r a)) g v
 
 /-- Naturality of `finiteOrbitComparison`. -/
 theorem finiteOrbitComparison_naturality (r : ℕ) (a : ℤ)
@@ -408,11 +443,10 @@ theorem finiteOrbitComparison_naturality (r : ℕ) (a : ℤ)
   apply FrobeniusModuleCat.hom_ext
   erw [FrobeniusModuleCat.comp_hom_f, FrobeniusModuleCat.extendScalars_map_hom_f,
     FrobeniusModuleCat.comp_hom_f]
-  refine ModuleCat.ExtendScalars.hom_ext fun v ↦ ?_
-  erw [ModuleCat.comp_apply (finiteOrbitComparison M r a).hom.f φ.hom.f,
-    ModuleCat.comp_apply, ModuleCat.ExtendScalars.map_tmul,
-    finiteOrbitComparison_tmul, finiteOrbitComparison_tmul, one_smul, one_smul,
-    finiteOrbitFunctor_map_val]
+  erw [finiteOrbitComparison_hom_f, finiteOrbitComparison_hom_f,
+    ModuleCat.extendScalars_map_comp_extendScalarsHomEquivSemilinearMap_symm_eq_iff]
+  intro v
+  exact (finiteOrbitFunctor_map_val r a φ v).symm
 
 /-- Extension of the finite-orbit module maps naturally to the original local module. -/
 def finiteOrbitComparisonNatTrans (q : 𝕜ˣ) (r : ℕ) (a : ℤ) :
