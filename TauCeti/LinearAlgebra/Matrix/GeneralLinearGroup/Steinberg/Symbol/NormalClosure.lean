@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl.Basic
 import Mathlib.GroupTheory.NoncommPiCoprod
 
 /-!

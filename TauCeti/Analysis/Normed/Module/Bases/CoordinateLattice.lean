@@ -85,7 +85,7 @@ theorem norm_det_le_one_of_preserves_coordinateIntegralLattice {Œπ : Type u} {ù
   have hcoordmap (i) : z.coord i = (b.coord (a i)).comp Z.subtype := by
     apply z.ext
     intro k
-    simp [Module.Basis.coord_apply, hdual, Finsupp.single_apply, eq_comm]
+    simp [Module.Basis.coord_apply, hdual, Finsupp.single_apply]
   have hcoord (i k) : z.repr (T (z k)) i = b.repr ((T (z k) : Z) : E) (a i) := by
     have h := DFunLike.congr_fun (hcoordmap i) (T (z k))
     simpa only [Module.Basis.coord_apply, LinearMap.comp_apply, Submodule.coe_subtype] using h

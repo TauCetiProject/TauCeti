@@ -40,6 +40,7 @@ The same grouping applies to the complex embeddings of a single number field: an
 ## Main results
 
 * `NumberField.InfinitePlace.mem_placesOver`: `w ∈ v.placesOver L ↔ w.LiesOver v`.
+* `NumberField.InfinitePlace.mult_dvd_mult_of_liesOver`: `m_v ∣ m_w` for `w ∣ v`.
 * `NumberField.InfinitePlace.prod_placesOver_pow_mult_eq_apply_norm`:
   `∏_{w ∣ v} w(y) ^ m_w = v(N_{L/K} y) ^ m_v`.
 * `NumberField.InfinitePlace.sum_mult_eq_mult_mul_finrank`: `∑_{w ∣ v} m_w = m_v [L : K]`.
@@ -70,6 +71,21 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 theorem mem_placesOver {v : InfinitePlace K} {w : InfinitePlace L} :
     w ∈ v.placesOver L ↔ w.LiesOver v :=
   Iff.rfl
+
+/-- The multiplicity of an infinite place divides the multiplicity of every infinite place above
+it: a complex place has only complex places above it. -/
+theorem mult_dvd_mult_of_liesOver (w : InfinitePlace L) (v : InfinitePlace K) [w.LiesOver v] :
+    v.mult ∣ w.mult := by
+  rcases v.isReal_or_isComplex with hv | hv
+  · rw [hv.mult_eq_one]
+    exact one_dvd _
+  · rw [hv.mult_eq_two, (LiesOver.isComplex_of_isComplex_under w hv).mult_eq_two]
+
+/-- The local degree `m_w / m_v` of an infinite place `w` over `v` recovers `m_w` when multiplied
+by `m_v`. -/
+theorem mult_mul_div_mult_of_liesOver (w : InfinitePlace L) (v : InfinitePlace K)
+    [w.LiesOver v] : v.mult * (w.mult / v.mult) = w.mult :=
+  Nat.mul_div_cancel' (mult_dvd_mult_of_liesOver w v)
 
 /-! ### Infinite places above a place of an arbitrary field -/
 
@@ -186,6 +202,8 @@ theorem prod_placesAbove_pow_mult {M : Type*} [CommMonoid M] (S : Finset (Infini
 /-- Grouping the complex embeddings of a number field by their infinite place: since the place `w`
 comes from exactly `m_w` embeddings, a product over the embeddings `φ` of `g (w_φ)` is the
 product over the infinite places `w` of `g w ^ m_w`. -/
+@[to_additive /-- Group a sum over complex embeddings by infinite place, weighting each
+summand by the multiplicity of its place. -/]
 theorem prod_comp_mk {M : Type*} [CommMonoid M] (g : InfinitePlace K → M) :
     ∏ φ : K →+* ℂ, g (mk φ) = ∏ w : InfinitePlace K, g w ^ w.mult := by
   classical

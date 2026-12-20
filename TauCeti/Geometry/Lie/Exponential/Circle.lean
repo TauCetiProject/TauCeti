@@ -30,6 +30,9 @@ generator to `1`; under that identification, the abstract Lie-group exponential 
 * `lieExp_circle`: under this identification, the abstract exponential is `Circle.exp`.
 * `leftInvariantDerivationLinearIsometryEquivModelVectorSpace_circleLieAlgebraEquiv_symm`: read in
   the model space, the element with coordinate `t` is the velocity of `Circle.exp` at `0` at `t`.
+* `TauCeti.circleGroupLieAlgebraEquiv`: the same identification read on the model space
+  `EuclideanSpace ℝ (Fin 1)`, whose inverse is the derivative of `Circle.exp` at `0`
+  (`TauCeti.coe_circleGroupLieAlgebraEquiv_symm`).
 * `TauCeti.two_pi_smul_circleExpGenerator_mem_lieExpLattice`: the period `2π` of the circle
   exponential lies in the exponential lattice.
 -/
@@ -148,3 +151,39 @@ theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_circleLieAlge
       EuclideanSpace ℝ (Fin 1))
   rw [leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply, ← map_smul, ← map_smul,
     smul_eq_mul, mul_one]
+
+/-- **The Lie algebra of the circle is the real line, read on the model space.** The normalized
+identification `circleLieAlgebraEquiv`, transported to the model space `EuclideanSpace ℝ (Fin 1)`
+of the Lie algebra of the circle by `leftInvariantDerivationLinearIsometryEquivModelVectorSpace`.
+Its inverse is `t ↦ t ξ₀` for the generator `ξ₀` of `t ↦ exp (t i)`, the derivative at `0` of
+`Circle.exp` (`TauCeti.coe_circleGroupLieAlgebraEquiv_symm`). The model space carries the normed
+instances, so this equivalence can change the coefficients of Lie-algebra-valued forms. -/
+noncomputable def TauCeti.circleGroupLieAlgebraEquiv : EuclideanSpace ℝ (Fin 1) ≃L[ℝ] ℝ :=
+  LinearEquiv.toContinuousLinearEquiv
+    ((leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := 𝓡 1)
+      (G := Circle)).symm.toLinearEquiv.trans circleLieAlgebraEquiv)
+
+/-- The coordinate of an element of the model space of the Lie algebra of the circle is the
+normalized coordinate of the corresponding left-invariant derivation. -/
+theorem TauCeti.circleGroupLieAlgebraEquiv_apply (v : EuclideanSpace ℝ (Fin 1)) :
+    TauCeti.circleGroupLieAlgebraEquiv v =
+      circleLieAlgebraEquiv
+        ((leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := 𝓡 1)
+          (G := Circle)).symm v) :=
+  (rfl)
+
+/-- The element of the Lie algebra of the circle with coordinate `t` is the velocity of
+`Circle.exp` at `0` applied to `t`, that is `t ξ₀` for the generator `ξ₀` of `t ↦ exp (t i)`. -/
+@[simp]
+theorem TauCeti.circleGroupLieAlgebraEquiv_symm_apply (t : ℝ) :
+    TauCeti.circleGroupLieAlgebraEquiv.symm t = mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t :=
+  leftInvariantDerivationLinearIsometryEquivModelVectorSpace_circleLieAlgebraEquiv_symm t
+
+/-- As a continuous linear map, the inverse of the coordinate of the Lie algebra of the circle is
+the derivative of `Circle.exp` at `0`. The tangent space of `ℝ` at `0` is `ℝ`, and the tangent
+space of the circle at `exp 0 = 1` is the model space `EuclideanSpace ℝ (Fin 1)`, both by
+definition, which is what lets the two sides be compared. -/
+theorem TauCeti.coe_circleGroupLieAlgebraEquiv_symm :
+    (TauCeti.circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) =
+      mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 :=
+  ContinuousLinearMap.ext TauCeti.circleGroupLieAlgebraEquiv_symm_apply

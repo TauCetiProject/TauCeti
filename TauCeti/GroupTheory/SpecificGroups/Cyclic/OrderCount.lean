@@ -292,7 +292,7 @@ theorem le_card_filter_dvd_orderOf {r : ℕ} (hr : 1 ≤ r) (hfr : f ^ r ∣ Fin
       hprime.factorization_pos_of_dvd hf0 (Nat.dvd_of_mem_primeFactors hp)
     have hle : r * f.factorization p ≤ (Fintype.card α).factorization p := by
       have := (Nat.factorization_le_iff_dvd (pow_ne_zero r hf0) Fintype.card_ne_zero).mpr hfr p
-      rwa [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at this
+      rwa [Nat.factorization_pow, smul_apply, smul_eq_mul] at this
     have hre : r ≤ (Fintype.card α).factorization p - f.factorization p + 1 := by
       have h1 : r - 1 ≤ (r - 1) * f.factorization p := Nat.le_mul_of_pos_right _ hpos
       have h2 : (r - 1) * f.factorization p + f.factorization p = r * f.factorization p := by

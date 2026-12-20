@@ -254,7 +254,7 @@ theorem finrank_emptyCoefficientFamily :
 
 /-- Its empty coefficient key is injective, including the zero-dimensional edge case. -/
 theorem emptyCoefficientKey_injective (K : Type*) : Function.Injective
-    (fun F : (⊥ : Submodule ℂ (ℍ → Empty → ℂ)) ↦ fun _ : Empty × K ↦ F.1) := by
+    (fun F : (⊥ : Submodule ℂ (ℍ → Empty → ℂ)) ↦ fun _ : Empty × K ↦ F.val) := by
   intro F G _
   exact Subsingleton.elim F G
 
@@ -440,7 +440,7 @@ theorem zeroAndMFunction_degree_M_is_needed {M : ℕ} {U : ℤ} (hU : U < M) :
         (zeroAndMFunction M ![0, 1]) ())).coeff M = 1 := by
   rw [laurentQExpansion_zeroAndMFunction]
   constructor
-  · intro n hn hnu
+  · intro n _hn hnu
     have hne : n ≠ (M : ℤ) := by omega
     simp [HahnSeries.coeff_add, HahnSeries.coeff_smul, hne]
   · simp [HahnSeries.coeff_add, HahnSeries.coeff_smul]
@@ -456,7 +456,7 @@ theorem zeroAndM_degree_M_is_needed {M : ℕ} {U : ℤ} (hU : U < M) :
         (zeroAndMShiftedFunction M ![0, 1]) ())).coeff M = 1 := by
   rw [laurentQExpansion_zeroAndMShiftedFunction]
   constructor
-  · intro n hn hnu
+  · intro n _hn hnu
     have hne : n ≠ (M : ℤ) := by omega
     simp [HahnSeries.coeff_add, HahnSeries.coeff_smul, hne]
   · simp [HahnSeries.coeff_add, HahnSeries.coeff_smul]
@@ -473,7 +473,7 @@ theorem twoTerm_degree_M_is_needed {M : ℕ} {U : ℤ} (hU : U < M) :
         (twoTermShiftedFunction M ![0, 1]) ())).coeff M = 1 := by
   rw [laurentQExpansion_twoTermShiftedFunction]
   constructor
-  · intro n hn hnu
+  · intro n _hn hnu
     simp [HahnSeries.coeff_add, HahnSeries.coeff_smul, HahnSeries.coeff_single]
     omega
   · simp

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.OfTriangular
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Order.Preorder.Finite
 
@@ -72,7 +73,7 @@ private theorem repr_eq_zero_of_block_zero_left {ι : Type*} [Fintype ι] [Decid
     rw [Fintype.sum_of_injective Subtype.val Subtype.val_injective _
       (fun r ↦ e.repr (b j) r * b.repr (e r) l)
       (fun r hr ↦ by rw [h j r j.property fun hpr ↦ hr ⟨⟨r, hpr⟩, rfl⟩, zero_mul]) (fun _ ↦ rfl)]
-    simpa [repr_self, Finsupp.single_apply] using b.sum_repr_mul_repr' e (b j) l
+    simpa [repr_self, Finsupp.single_apply, eq_comm] using b.sum_repr_mul_repr' e (b j) l
   let A : Matrix P P K := .of fun j r ↦ e.repr (b j) r
   let B : Matrix P P K := .of fun r l ↦ b.repr (e r) l
   have hBA : B * A = 1 := mul_eq_one_comm.1 <| by
@@ -98,7 +99,7 @@ private theorem repr_eq_zero_of_block_zero_right {ι : Type*} [Fintype ι] [Deci
       (fun r ↦ b.repr (e j) r * e.repr (b r) l)
       (fun r hr ↦ by rw [h r l (not_not.1 fun hpr ↦ hr ⟨⟨r, hpr⟩, rfl⟩) l.property, mul_zero])
       (fun _ ↦ rfl)]
-    simpa [repr_self, Finsupp.single_apply] using e.sum_repr_mul_repr' b (e j) l
+    simpa [repr_self, Finsupp.single_apply, eq_comm] using e.sum_repr_mul_repr' b (e j) l
   let D : Matrix S S K := .of fun r l ↦ e.repr (b r) l
   let W : Matrix S S K := .of fun j r ↦ b.repr (e j) r
   have hDW : D * W = 1 := mul_eq_one_comm.1 <| by
@@ -158,7 +159,7 @@ theorem flag_eq_of_triangular [IsDedekindFiniteMonoid K] (b : Basis (Fin n) K E)
       b.repr (e j) i * e.repr (b i) i = if j = i then 1 else 0 := by
     have h := e.sum_repr_mul_repr' b (e j) i
     rw [Finset.sum_eq_single i (fun m _ hmi ↦ ?_) (by simp)] at h
-    · simpa [repr_self, Finsupp.single_apply] using h
+    · simpa [repr_self, Finsupp.single_apply, eq_comm] using h
     rcases hmi.lt_or_gt with hmi | hmi
     · rw [htri m i hmi, mul_zero]
     · rw [ih m hmi j (hji.trans_lt hmi), zero_mul]
@@ -182,12 +183,8 @@ theorem det_eq_prod_of_sub_smul_mem_span_image_apply_lt [Preorder α] (b : Basis
     (f : ι → α) {v : ι → M} {c : ι → R}
     (hv : ∀ i, v i - c i • b i ∈ span R (b '' {j | f j < f i})) : b.det v = ∏ i, c i := by
   -- The coordinates of `v i` at the indices `j` with `¬f j < f i` are those of `c i • b i`.
-  have hrepr (i j : ι) (hij : ¬f j < f i) : b.repr (v i) j = c i * Finsupp.single i 1 j := by
-    have h0 : b.repr (v i - c i • b i) j = 0 := by
-      by_contra h
-      exact hij (b.mem_span_image.1 (hv i) (Finsupp.mem_support_iff.2 h))
-    rwa [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, repr_self, smul_eq_mul,
-      sub_eq_zero] at h0
+  have hrepr (i j : ι) (hij : ¬f j < f i) : b.repr (v i) j = c i * Finsupp.single i 1 j :=
+    b.repr_apply_of_sub_smul_mem_span_image_apply_lt f hij (hv i)
   -- The matrix of `v` in `b` is block triangular for an injective ranking refining `f`.
   obtain ⟨g, hg_inj, hlt⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt f
   have htri : (b.toMatrix v).BlockTriangular g := by
@@ -223,7 +220,7 @@ private theorem linearMap_toMatrix_apply_of_sub_smul_mem_flag
     LinearMap.toMatrix b b f i j = c j * Finsupp.single j 1 i := by
   have h0 := b.mem_flag_iff_repr_eq_zero.1 (h j) i (Fin.castSucc_le_castSucc_iff.2 hji)
   rw [LinearMap.toMatrix_apply]
-  rwa [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, repr_self, smul_eq_mul,
+  rwa [map_sub, map_smul, sub_apply, smul_apply, repr_self, smul_eq_mul,
     sub_eq_zero] at h0
 
 /-- The matrix of an endomorphism `f` in a basis `b` is upper triangular when each `f (b j)` is a

@@ -157,11 +157,7 @@ theorem coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol
           ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x)) (t.symm x v)) := by
   -- A function `ρ` on `M`, supported in the chart source, equal to `1` over the supports of `φ`
   -- and `ψ`, cuts off the frames of `E` and `F`.
-  obtain ⟨χ, hχ⟩ := TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union φ ψ
-  obtain ⟨ρ, hρs, hρχ⟩ := e.exists_tsupport_subset_eq_one he χ e.open_source
-    (image_subset_iff.2 fun y hy ↦ e.map_target (χ.tsupport_subset hy))
-  have hρ (y : CoordinateSpace n) (hy : y ∈ tsupport φ ∪ tsupport ψ) : ρ (e.symm y) = 1 :=
-    hρχ y (subset_tsupport _ (by simp [hχ.self_of_nhdsSet y hy]))
+  obtain ⟨ρ, hρs, hρ⟩ := e.exists_tsupport_subset_source_and_eq_one he φ ψ
   set ξ := (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x)
   -- It suffices to compare the scalar entries `ℓ ∘ a_m ∘ v`.
   suffices h : ∀ ℓ : W →L[ℂ] ℂ, ℓ (a.principal.coefficient (e x, η) v) =
@@ -279,9 +275,8 @@ theorem IsSectionClassicalEllipticAt.eventually {x : M}
   obtain ⟨e, he, hx, hE, hF⟩ :=
     exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x
   -- A cutoff `χ` equal to `1` near `e x`, and the symbol `a` of the compression by `χ`, `χ`.
-  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (Ω := ⟨e.target, e.open_target⟩)
-    isCompact_singleton (singleton_subset_iff.2 (e.map_source hx))
-  rw [nhdsSet_singleton] at hχ
+  obtain ⟨χ, hχ⟩ := TestFunction.exists_eventually_eq_one_nhds
+    (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) (e.map_source hx)
   obtain ⟨a, ha⟩ := exists_quantizeSchwartzValue_eq_apply_chartCutoffSection he _ hE hP _ hF χ χ
   have hinv := (isSectionClassicalEllipticAt_iff_forall_isInvertible hP hF ha hx
     (by simp [hχ.self_of_nhds])).1 hPx

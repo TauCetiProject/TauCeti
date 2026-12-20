@@ -90,7 +90,7 @@ private theorem repr_integerComplex_d_integerComplexBasis (hψ₀ : ψ = 0) (n n
   · subst h
     rw [integerComplex_d_basis, Basis.repr_sum_self]
   rw [(integerComplex ψ g deg D hg hD hDD).shape n n' h, ModuleCat.hom_zero,
-    LinearMap.zero_apply, map_zero, Finsupp.coe_zero, Pi.zero_apply, eq_comm]
+    LinearMap.zero_apply, map_zero, FunLike.coe_zero, Pi.zero_apply, eq_comm]
   by_contra hne
   have hik := deg_eq_add_one_of_parityMatrix_ne_zero_of_eq_zero hψ₀ hD i k hne
   have hi := (dvd_sub_iff_of_eq_zero hψ₀).1 i.property
