@@ -105,17 +105,16 @@ theorem finite_range_of_isOpen_ker [CompactSpace G] [MulOneClass A] (χ : G →*
     (hχ : IsOpen (χ.ker : Set G)) : (Set.range χ).Finite :=
   (χ.isLocallyConstant_of_isOpen_ker hχ).range_finite
 
-omit [SeparatelyContinuousMul G] in
-/-- Let `I` be a compact subgroup of a group with continuous multiplication. If the kernel of a
-homomorphism is open relative to `I`, then the image of `I` is finite. -/
-@[to_additive /-- Let `I` be a compact additive subgroup of an additive group with continuous
-addition. If the kernel of an additive homomorphism is open relative to `I`, then the image of `I`
-is finite. -/]
-theorem finite_image_of_isOpen_preimage_ker [ContinuousMul G] [MulOneClass A] (χ : G →* A)
+/-- Let `I` be a compact subgroup of a group with separately continuous multiplication. If the
+kernel of a homomorphism is open relative to `I`, then the image of `I` is finite. -/
+@[to_additive /-- Let `I` be a compact additive subgroup of an additive group with separately
+continuous addition. If the kernel of an additive homomorphism is open relative to `I`, then the
+image of `I` is finite. -/]
+theorem finite_image_of_isOpen_preimage_ker [MulOneClass A] (χ : G →* A)
     {I : Subgroup G} (hI : IsCompact (I : Set G))
     (hχ : IsOpen (((↑) : I → G) ⁻¹' (χ.ker : Set G))) : (χ '' (I : Set G)).Finite := by
   have : CompactSpace I := isCompact_iff_compactSpace.1 hI
-  have : ContinuousMul I := I.toSubmonoid.continuousMul
+  have : SeparatelyContinuousMul I := I.toSubmonoid.separatelyContinuousMul
   have hker : IsOpen ((χ.domRestrict I).ker : Set I) := by
     rwa [ker_domRestrict, Subgroup.coe_subgroupOf, Subgroup.coe_subtype]
   refine ((χ.domRestrict I).finite_range_of_isOpen_ker hker).subset ?_
