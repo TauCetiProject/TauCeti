@@ -54,6 +54,9 @@ over the sphere is the infimum of the integrals of those majorants
 * `UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_ball`: the
   sub-mean-value inequality on the balls of arbitrarily small radius about each interior point
   suffices for subharmonicity.
+* `TauCeti.IsSuperharmonicOn.eSubharmonicOn_neg`: the negative of a superharmonic function in the
+  sense of `TauCeti.IsSuperharmonicOn` is subharmonic, the converse of
+  `TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`.
 
 ## References
 
@@ -245,5 +248,36 @@ theorem _root_.UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIn
       (fun y hy ↦ htop y (hxr (ball_subset_closedBall hy)))
       (fun y hy ↦ hmean y (interior_maximal (ball_subset_closedBall.trans hxr) isOpen_ball hy))
       hh hhc hle x (mem_closedBall_self hr.le)
+
+/-- **Superharmonic and subharmonic functions.** If `s` is superharmonic on the open set `U` in
+the sense of `TauCeti.IsSuperharmonicOn`, then `-s` is subharmonic on `U`. This is the converse of
+`TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`, which needs `u` finite somewhere on each connected
+component of `U`, as `-s` always is. -/
+theorem IsSuperharmonicOn.eSubharmonicOn_neg {s : E → EReal} (hs : IsSuperharmonicOn s U)
+    (hU : IsOpen U) : ESubharmonicOn (-s) U := by
+  refine UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_ball
+    (continuous_neg.comp_lowerSemicontinuousOn_antitone hs.lowerSemicontinuousOn
+      fun _ _ h ↦ EReal.neg_le_neg_iff.2 h)
+    (fun x hx ↦ by simpa [EReal.neg_eq_top_iff] using hs.ne_bot x hx) fun x hx ↦ ?_
+  rw [hU.interior_eq] at hx
+  refine Eventually.frequently ?_
+  filter_upwards [self_mem_nhdsWithin,
+    nhdsWithin_le_nhds (eventually_closedBall_subset (hU.mem_nhds hx))] with r hr hsub
+  -- On the ball, `-s` is almost everywhere the coercion of the integrable function `-s.toReal`.
+  have hint : IntegrableOn (fun y ↦ (s y).toReal) (ball x r) :=
+    ((hs.locallyIntegrableOn hU).integrableOn_compact_subset hsub
+      (isCompact_closedBall x r)).mono_set ball_subset_closedBall
+  have hae : (-s) =ᵐ[(volume : Measure E).restrict (ball x r)]
+      fun y ↦ ((-(s y).toReal : ℝ) : EReal) := by
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hsub)
+      (hs.ae_ne_top hU), ae_restrict_mem measurableSet_ball] with y hy hyB
+    rw [Pi.neg_apply, EReal.coe_neg,
+      EReal.coe_toReal hy (hs.ne_bot y (hsub (ball_subset_closedBall hyB)))]
+  rw [erealIntegral_congr_ae hae, erealIntegral_coe (f := fun y ↦ -(s y).toReal) hint.neg,
+    integral_neg,
+    ← measure_smul_setAverage _ measure_ball_lt_top.ne, smul_eq_mul, ← mul_neg, EReal.coe_mul]
+  refine mul_le_mul_of_nonneg_left ?_ (EReal.coe_nonneg.2 measureReal_nonneg)
+  rw [Pi.neg_apply, EReal.coe_neg, EReal.neg_le_neg_iff]
+  exact hs.setAverage_toReal_le hU hr hsub
 
 end TauCeti
