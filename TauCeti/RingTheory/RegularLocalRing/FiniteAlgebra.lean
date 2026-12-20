@@ -23,7 +23,7 @@ over its ring of invariants, one can test regularity of the quotient by computin
 module of the covering ring over the invariants. This step in the regularity criterion
 for invariant rings works in mixed characteristic and requires no tameness assumption.
 
-The forward implication only needs a Cohen–Macaulay target. It uses miracle flatness
+The forward implication only needs a Cohen–Macaulay local target. It uses miracle flatness
 (Stacks Project, Tag 00R4) with a zero-dimensional closed fibre. The converse uses
 faithfully flat descent of regularity.
 
