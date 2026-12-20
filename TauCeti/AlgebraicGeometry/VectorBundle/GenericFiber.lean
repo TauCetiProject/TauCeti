@@ -351,6 +351,8 @@ private lemma genericFiberCompιIso_hom_tensor (Z : Scheme.{u}) [IsIntegral Z]
     CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_id,
     Category.assoc, eqToHom_map, eqToHom_trans, eqToHom_refl, Category.comp_id]
   rw [← Functor.LaxMonoidal.μ_natural_assoc, eqToHom_map, eqToHom_map]
+  -- Both tensor factors transport along the images of pullback_obj_obj, which are
+  -- exactly the object identifications used by genericFiberCompιIso.
   rfl
 
 section Comparisons
@@ -367,11 +369,9 @@ the image of the pullback unit. -/
         moduleSpecΓFunctor.map
           (Scheme.Modules.pullbackObjUnitIso (Z.fromSpecStalk (genericPoint Z))).inv ≫
         eqToHom (genericFiber_obj_obj (𝟙_ (FiniteLocallyFreeSheaf Z))).symm := by
-  have h := genericFiberCompιIso_hom_unit Z
-  simp only [comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map, Category.id_comp,
-    genericFiberCompιIso_hom_app, Scheme.Modules.pullback_ε] at h
-  erw [CategoryTheory.Functor.map_id, Category.comp_id] at h
-  rw [← Category.assoc, ← h, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+  rw [genericFiber_ε_hom_aux, CategoryTheory.Functor.map_comp, eqToHom_map]
+  -- Mapping pullback_obj_obj for the unit gives the transport along genericFiber_obj_obj.
+  rfl
 
 /-- The tensor comparison uses the same object identifications as `genericFiber_map_hom`. -/
 @[simp] theorem genericFiber_μ_hom (E F : FiniteLocallyFreeSheaf Z) :
@@ -383,42 +383,10 @@ the image of the pullback unit. -/
         moduleSpecΓFunctor.map
           (μ (Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z))) E.obj F.obj) ≫
         eqToHom (genericFiber_obj_obj (E ⊗ F)).symm := by
-  have h := genericFiberCompιIso_hom_tensor Z E F
-  simp only [comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map, ObjectProperty.ι_obj,
-    genericFiberCompιIso_hom_app] at h
-  erw [Category.id_comp, CategoryTheory.Functor.map_id, Category.comp_id] at h
-  rw [← Category.assoc] at h
-  rw [← Category.assoc, ← Category.assoc, ← h, Category.assoc, eqToHom_trans, eqToHom_refl,
-    Category.comp_id]
-
-/-- The inverse unit comparison reverses the transported global sections comparison. -/
-@[simp] theorem genericFiber_η_hom :
-    (η (genericFiber Z)).hom =
-      let u := ε (moduleSpecΓFunctor (R := Z.functionField)) ≫
-        moduleSpecΓFunctor.map
-          (Scheme.Modules.pullbackObjUnitIso (Z.fromSpecStalk (genericPoint Z))).inv ≫
-        eqToHom (genericFiber_obj_obj (𝟙_ (FiniteLocallyFreeSheaf Z))).symm
-      have : IsIso u := by unfold u; rw [← genericFiber_ε_hom Z]; infer_instance
-      inv u := by
-  rw [← Functor.Monoidal.inv_ε, ObjectProperty.hom_inv]
-  congr 1
-  exact genericFiber_ε_hom Z
-
-/-- The inverse tensor comparison reverses the transported global sections comparison. -/
-@[simp] theorem genericFiber_δ_hom (E F : FiniteLocallyFreeSheaf Z) :
-    (δ (genericFiber Z) E F).hom =
-      let u := (eqToHom (genericFiber_obj_obj E) ⊗ₘ eqToHom (genericFiber_obj_obj F)) ≫
-        μ (moduleSpecΓFunctor (R := Z.functionField))
-          ((Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z))).obj E.obj)
-          ((Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z))).obj F.obj) ≫
-        moduleSpecΓFunctor.map
-          (μ (Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z))) E.obj F.obj) ≫
-        eqToHom (genericFiber_obj_obj (E ⊗ F)).symm
-      have : IsIso u := by unfold u; rw [← genericFiber_μ_hom Z E F]; infer_instance
-      inv u := by
-  rw [← Functor.Monoidal.inv_μ, ObjectProperty.hom_inv]
-  congr 1
-  exact genericFiber_μ_hom Z E F
+  rw [genericFiber_μ_hom_aux, CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
+    eqToHom_map, ← Functor.LaxMonoidal.μ_natural_assoc, eqToHom_map, eqToHom_map]
+  -- The images of pullback_obj_obj on E, F and their tensor give genericFiber_obj_obj.
+  rfl
 
 end Comparisons
 
