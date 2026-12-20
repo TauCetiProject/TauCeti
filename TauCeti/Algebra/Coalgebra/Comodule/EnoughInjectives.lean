@@ -54,23 +54,28 @@ section Retractions
 
 attribute [local instance] Comodule.cofree
 
-variable {k : Type u} [CommRing k]
+variable {k : Type u} [CommSemiring k]
 variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
 
 /-- An injective comodule admits a retraction of its coaction. -/
 theorem exists_retraction_of_injective (V : ComoduleCat.{u, v, max v w} k C) [Injective V] :
     ∃ r : Comodule.Hom k C (V ⊗[k] C) V,
       ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x := by
-  let η : V ⟶ cofree k C (ModuleCat.of k V) :=
+  let η : V ⟶ cofree k C V :=
     ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V)
   refine ⟨ComoduleCat.hom k C (Injective.factorThru (𝟙 V) η), fun x ↦ ?_⟩
   have h := congrArg (fun g : V ⟶ V ↦ g x) (Injective.comp_factorThru (𝟙 V) η)
   rw [ComoduleCat.comp_apply, ComoduleCat.id_apply] at h
+  have hη : η x = Comodule.coact (R := k) (C := C) x := by
+    dsimp only [η]
+    rw [ComoduleCat.ofHom_apply, Comodule.Hom.cofreeUnit_apply]
+  rw [hη] at h
   exact h
 
 /-- Over a flat coalgebra, a comodule whose underlying module is injective and whose
 coaction has a comodule retraction is injective. -/
-theorem injective_of_exists_retraction [Module.Flat k C]
+theorem injective_of_exists_retraction {k : Type u} [CommRing k]
+    {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C] [Module.Flat k C]
     (V : ComoduleCat.{u, v, max v w} k C) [Injective (ModuleCat.of k V)]
     (h : ∃ r : Comodule.Hom k C (V ⊗[k] C) V,
       ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x) : Injective V := by

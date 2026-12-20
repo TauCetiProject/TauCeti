@@ -42,7 +42,7 @@ private noncomputable def directSumCofreeToDirectSum :
     refine DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun t ↦ ?_
     dsimp only [f, e]
     rw [LinearMap.comp_apply, LinearMap.comp_apply, Hom.coe_toLinearMap, directSumDesc_lof,
-      Hom.cofreeMap_apply, LinearEquiv.coe_toLinearMap]
+      Hom.cofreeMap_apply, LinearEquiv.coe_toLinearMap, DirectSum.lof_eq_of]
     exact (TensorProduct.directSumLeft_symm_of R R t).symm
   exact ⟨e.toLinearMap, Hom.map_coact_of_comp_eq_id f
     (by rw [hf]; exact e.comp_symm) (by rw [hf]; exact e.symm_comp)⟩
@@ -70,8 +70,11 @@ theorem directSumCofree_hom_ext {f g : Hom R C ((⨁ i, M i) ⊗[R] C) N}
       g ((DirectSum.lof R ι M i).rTensor C t)) : f = g := by
   apply Hom.toLinearMap_injective
   apply TensorProduct.ext
-  exact DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun m ↦
-    LinearMap.ext fun c ↦ h i (m ⊗ₜ[R] c)
+  refine DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun m ↦ LinearMap.ext fun c ↦ ?_
+  have hi := h i (m ⊗ₜ[R] c)
+  rw [LinearMap.rTensor_tmul] at hi
+  simpa only [LinearMap.comp_apply, LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply,
+    Hom.coe_toLinearMap] using hi
 
 /-- The underlying linear map of the cofree direct-sum descendent. -/
 @[simp]

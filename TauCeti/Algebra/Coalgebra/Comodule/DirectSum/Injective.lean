@@ -63,7 +63,9 @@ theorem injective_directSum {ι : Type w} [DecidableEq ι]
     rw [Comodule.directSumCofreeDesc_rTensor_lof, Comodule.Hom.comp_apply,
       Comodule.directSumLof_apply, hr]
   exact (injective_iff_exists_retraction.{u, v, max w x} (of k C (⨁ i, V i))).mpr
-    ⟨s, fun m ↦ DFunLike.congr_fun hs m⟩
+    ⟨s, fun m ↦ by
+      simpa only [Comodule.Hom.comp_apply, Comodule.Hom.cofreeUnit_apply,
+        Comodule.Hom.id_apply] using DFunLike.congr_fun hs m⟩
 
 end ComoduleCat
 
