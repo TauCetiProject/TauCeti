@@ -218,6 +218,7 @@ def realizedSimpleTensorBasis (a b c : ι) :
 
 omit [MonoidalCategory C] in
 /-- Realization uses the actual functor map and simple-object identification. -/
+@[simp]
 theorem realizedSimpleTensorBasis_apply (a b c : ι) (i : Fin (N.N a b c)) :
     realizedSimpleTensorBasis P S hEnd hOrth a b c i =
       (functor P S).map (Model.simpleTensorBasis a b c i) ≫ (simpleIso P S c).hom := by
@@ -657,7 +658,7 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
   [HasFiniteBiproducts C] [MonoidalCategory C]
   (S : ι → C) (φ : FusionBasis R S N)
 /-- The unit comparison realizes the chosen simple-family unit isomorphism. -/
-@[reassoc]
+@[simp↓, reassoc (attr := simp↓)]
 theorem unitComparisonIso_hom_comp_simpleIso_hom :
     (unitComparisonIso P S φ).hom ≫ (simpleIso P S N.unit).hom = φ.unitIso.hom := by
   simp only [unitComparisonIso, Iso.trans_hom, Iso.symm_hom,

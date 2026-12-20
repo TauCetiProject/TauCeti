@@ -719,6 +719,7 @@ def simpleTensorBasis (a b c : ι) :
       (homSimpleEquiv (tensorObj (simple P a) (simple P b)) c).symm
 
 /-- A canonical simple tensor basis vector is a native coordinate vector. -/
+@[simp↓]
 theorem homSimpleEquiv_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
     homSimpleEquiv (tensorObj (simple P a) (simple P b)) c (simpleTensorBasis a b c i) =
       Pi.single (simpleTensorIndexEquiv a b c i) (1 : R) := by
