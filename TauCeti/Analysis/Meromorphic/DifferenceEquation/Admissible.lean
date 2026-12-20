@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Resonance
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Admissible directions and admissible domains for q-difference summation
@@ -355,10 +356,8 @@ theorem eqOn_of_eqOn_admissibleDomain {q c : ℂ} (hq : ‖q‖ < 1) (hc : c ≠
     (h : EqOn f g (admissibleDomain q c)) : EqOn f g {0}ᶜ := by
   intro z hz
   have hn := isOpen_compl_singleton.mem_nhds hz
-  exact tendsto_nhds_unique
-    ((hf.continuousAt hn).tendsto.mono_left (nhdsWithin_le_nhds (s := {z}ᶜ)))
-    (((hg.continuousAt hn).tendsto.mono_left nhdsWithin_le_nhds).congr'
-      (Filter.mem_of_superset (admissibleDomain_mem_nhdsNE hq hc hz) fun _ hw ↦ (h hw).symm))
+  exact (hf.continuousAt hn).eq_of_eventuallyEq_nhdsNE (hg.continuousAt hn)
+    (Filter.mem_of_superset (admissibleDomain_mem_nhdsNE hq hc hz) h)
 
 end Complex
 

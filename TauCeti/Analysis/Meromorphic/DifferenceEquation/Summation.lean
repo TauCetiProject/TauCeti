@@ -474,7 +474,7 @@ variable (hA_tri : ∀ z ≠ 0, (A z).BlockTriangular μ)
 variable (hA_diag : ∀ z ≠ 0, ∀ i j, μ i = μ j → A z i j = scaleRowsBySlopeEval μ C.val z i j)
 
 /-- The canonical meromorphic summation gauge `F_c` from `scaleRowsBySlopeEval μ C.val` to `A`
-along an admissible direction `c`, unique on `admissibleDomain q c`. -/
+along an admissible direction `c`, extended by the identity off `admissibleDomain q c`. -/
 def summationGauge : ℂ → Matrix m m ℂ :=
   fun z ↦ by
     classical
@@ -570,14 +570,6 @@ variable (hA₂_diff : ∀ i j, DifferentiableOn ℂ (fun z ↦ A₂ z i j) {0}�
 variable (hA₂_tri : ∀ z ≠ 0, (A₂ z).BlockTriangular μ)
 variable (hA₂_diag : ∀ z ≠ 0, ∀ i j, μ i = μ j → A₂ z i j = scaleRowsBySlopeEval μ C.val z i j)
 
-/-- For two systems `A₁` and `A₂` sharing the same graded model, `F₂ * F₁⁻¹` satisfies the slope
-pole bound. -/
-theorem hasSlopePoleBound_summationGauge_mul_inv :
-    HasSlopePoleBound q μ c (fun z ↦
-      summationGauge hq c hC hc hA₂_diff hA₂_tri hA₂_diag z *
-        (summationGauge hq c hC hc hA₁_diff hA₁_tri hA₁_diag z)⁻¹) :=
-  (hasSlopePoleBound_summationGauge hq c hC hc hA₂_diff hA₂_tri hA₂_diag).mul
-    (hasSlopePoleBound_summationGauge hq c hC hc hA₁_diff hA₁_tri hA₁_diag).inv
 
 /-- For two systems `A₁` and `A₂` sharing the same graded model, `F₂ * F₁⁻¹` gauges `A₁` to `A₂`
 on `admissibleDomain q c`. -/
@@ -632,90 +624,14 @@ variable (hC : C ∈ leviSubgroup μ ℂ)
 variable (hc : IsAdmissibleDirection q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val) c)
 
 /-- The canonical meromorphic summation gauge for a Birkhoff–Guenther normal form with
-coordinates `u` along an admissible direction `c`, unique on `admissibleDomain q c`. -/
+coordinates `u` along an admissible direction `c`, extended by the identity off
+`admissibleDomain q c`. -/
 def birkhoffGuentherSummationGauge (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
     ℂ → Matrix m m ℂ :=
   summationGauge hq c hC hc (differentiableOn_birkhoffGuentherEval μ C.val u)
     (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
     (fun z _ i j h ↦ (birkhoffGuentherEval_apply_of_eq μ C.val u z h).trans
       (scaleRowsBySlopeEval_apply μ C.val z i j).symm)
-
-/-- The normal form gauge is the general summation gauge of its evaluated matrix. -/
-theorem birkhoffGuentherSummationGauge_eq_summationGauge
-    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
-    birkhoffGuentherSummationGauge hq c hC hc u =
-      summationGauge (A := birkhoffGuentherEval μ C.val u) hq c hC hc
-        (differentiableOn_birkhoffGuentherEval μ C.val u)
-        (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
-        (fun z _ i j h ↦ (birkhoffGuentherEval_apply_of_eq μ C.val u z h).trans
-          (scaleRowsBySlopeEval_apply μ C.val z i j).symm) := (rfl)
-
-/-- The canonical Birkhoff–Guenther summation gauge satisfies `HasSlopePoleBound`. -/
-theorem hasSlopePoleBound_birkhoffGuentherSummationGauge
-    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
-    HasSlopePoleBound q μ c (birkhoffGuentherSummationGauge hq c hC hc u) :=
-  hasSlopePoleBound_summationGauge hq c hC hc _ _ _
-
-/-- The canonical Birkhoff–Guenther summation gauge conjugates the graded model to
-`birkhoffGuentherEval μ C.val u` on `admissibleDomain q c`. -/
-theorem birkhoffGuentherSummationGauge_rescale_mul
-    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) {z : ℂ}
-    (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)) :
-    birkhoffGuentherSummationGauge hq c hC hc u ((q : ℂ) * z) *
-        scaleRowsBySlopeEval μ C.val z =
-      birkhoffGuentherEval μ C.val u z * birkhoffGuentherSummationGauge hq c hC hc u z :=
-  summationGauge_rescale_mul hq c hC hc _ _ _ hz
-
-/-- A pole-bounded gauge to a normal form agrees with its canonical summation gauge. -/
-theorem eqOn_birkhoffGuentherSummationGauge
-    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) {G : ℂ → Matrix m m ℂ}
-    (hG : HasSlopePoleBound q μ c G)
-    (hGeq : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ),
-      G ((q : ℂ) * z) * scaleRowsBySlopeEval μ C.val z = birkhoffGuentherEval μ C.val u z * G z) :
-    Set.EqOn G (birkhoffGuentherSummationGauge hq c hC hc u) (admissibleDomain (q : ℂ) (c : ℂ)) :=
-  eqOn_summationGauge hq c hC hc _ _ _ hG hGeq
-
-/-- Between two Birkhoff–Guenther normal forms `u` and `v` with the same graded part `(μ, C)`,
-any pole-bounded gauge agrees with `F_{v, c} * F_{u, c}⁻¹` on `admissibleDomain q c`. -/
-theorem eqOn_birkhoffGuentherSummationGauge_mul_inv
-    (u v : meromorphicGerms.BirkhoffGuentherParam μ ℂ) {G : ℂ → Matrix m m ℂ}
-    (hG : HasSlopePoleBound q μ c G)
-    (hGeq : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ),
-      G ((q : ℂ) * z) * birkhoffGuentherEval μ C.val u z =
-        birkhoffGuentherEval μ C.val v z * G z) :
-    Set.EqOn G (fun z ↦
-      birkhoffGuentherSummationGauge hq c hC hc v z *
-        (birkhoffGuentherSummationGauge hq c hC hc u z)⁻¹)
-      (admissibleDomain (q : ℂ) (c : ℂ)) :=
-  eqOn_summationGauge_mul_inv hq c hC hc _ _ _ _ _ _ hG hGeq
-
-/-- Off the admissible domain the normal form gauge is the identity. -/
-@[simp] theorem birkhoffGuentherSummationGauge_of_notMem
-    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) {z : ℂ}
-    (hz : z ∉ admissibleDomain (q : ℂ) (c : ℂ)) :
-    birkhoffGuentherSummationGauge hq c hC hc u z = 1 :=
-  summationGauge_of_notMem hq c hC hc _ _ _ hz
-
-/-- Global uniqueness of the normalized normal form gauge. -/
-theorem eq_birkhoffGuentherSummationGauge
-    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) {F : ℂ → Matrix m m ℂ}
-    (hF : HasSlopePoleBound q μ c F)
-    (heq : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ),
-      F ((q : ℂ) * z) * scaleRowsBySlopeEval μ C.val z = birkhoffGuentherEval μ C.val u z * F z)
-    (hoff : ∀ z ∉ admissibleDomain (q : ℂ) (c : ℂ), F z = 1) :
-    F = birkhoffGuentherSummationGauge hq c hC hc u :=
-  eq_summationGauge hq c hC hc _ _ _ hF heq hoff
-
-/-- The normal form gauge depends only on the class of its direction. -/
-theorem birkhoffGuentherSummationGauge_eq_of_quotientGroup_mk_eq
-    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) {c' : ℂˣ}
-    (hmk : QuotientGroup.mk (s := Subgroup.zpowers q) c = QuotientGroup.mk c') :
-    birkhoffGuentherSummationGauge hq c hC hc u =
-      birkhoffGuentherSummationGauge hq c' hC
-        ((isAdmissibleDirection_iff_of_quotientGroup_mk_eq hmk).mp hc) u := by
-  unfold birkhoffGuentherSummationGauge
-  apply summationGauge_eq_of_quotientGroup_mk_eq
-  exact hmk
 
 /-- The normal form with zero parameters has identity gauge. -/
 @[simp] theorem birkhoffGuentherSummationGauge_zero :
@@ -726,7 +642,8 @@ theorem birkhoffGuentherSummationGauge_eq_of_quotientGroup_mk_eq
     · simp [Matrix.blockDiagonalPart_apply, h]
     · simp [Matrix.blockDiagonalPart_apply, h, (mem_leviSubgroup μ).mp hC i j h]
   symm
-  apply eq_birkhoffGuentherSummationGauge hq c hC hc 0 (hasSlopePoleBound_one q μ c)
+  unfold birkhoffGuentherSummationGauge
+  apply eq_summationGauge hq c hC hc _ _ _ (hasSlopePoleBound_one q μ c)
   · intro z _
     simp [hdiag]
   · exact fun _ _ ↦ rfl
