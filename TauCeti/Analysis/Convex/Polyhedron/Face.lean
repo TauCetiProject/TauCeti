@@ -114,30 +114,25 @@ theorem exists_active_of_isLeast_lineMap [Finite ι] (g : ι → V →ᵃ[ℝ] �
   have htpos : 0 < t := by
     refine lt_of_le_of_ne ht.1.1.1 fun heq => hx ?_
     simpa only [← heq, mem_preimage, AffineMap.lineMap_apply_zero] using ht.1.2
-  let U := ⋃ j : {j // 0 < g j x}, {s : ℝ | 0 ≤ g j.val (φ s)}
-  have hclosed : IsClosed U :=
-    isClosed_iUnion_of_finite fun j =>
-      isClosed_le continuous_const ((g j.val).comp φ).continuous_of_finiteDimensional
-  have hsub : Ioo (0 : ℝ) t ⊆ U := by
-    intro s hs
-    have hsout : φ s ∉ P := fun hp =>
-      hs.2.not_ge (ht.2 ⟨⟨hs.1.le, hs.2.le.trans ht.1.1.2⟩, hp⟩)
-    obtain ⟨j, hj⟩ := not_forall.mp (fun h => hsout ((hmem _).mpr h))
-    have hg (u : ℝ) : g j (φ u) = u * (g j y - g j x) + g j x := by
-      rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_ring']
-    have hgt := (hmem _).mp ht.1.2 j
-    rw [hg] at hj hgt
-    have hslope : g j y - g j x < 0 := by
-      by_contra! h
-      exact hj (hgt.trans' (by linarith [mul_nonneg (sub_nonneg.mpr hs.2.le) h]))
-    have hjx : 0 < g j x := by
-      linarith [mul_nonpos_of_nonneg_of_nonpos hs.1.le hslope.le]
-    exact mem_iUnion.mpr ⟨⟨j, hjx⟩, (by simpa only [mem_ofPred_eq, hg] using (lt_of_not_ge hj).le)⟩
-  have htU : t ∈ U := (hclosed.closure_subset_iff.mpr hsub) <| by
-    rw [closure_Ioo htpos.ne]
-    exact right_mem_Icc.mpr htpos.le
-  obtain ⟨j, hj⟩ := mem_iUnion.mp htU
-  exact ⟨j.val, j.property, le_antisymm ((hmem _).mp ht.1.2 j.val) hj⟩
+  by_contra hnot
+  let G : Option ι → ℝ →ᵃ[ℝ] ℝ
+    | none => -AffineMap.id ℝ ℝ
+    | some j => (g j).comp φ
+  have hG : ∀ j, G j t ≤ 0
+    | none => neg_nonpos.mpr htpos.le
+    | some j => (hmem _).mp ht.1.2 j
+  have hv : ∀ j, G j t = 0 → (G j).linear (0 - t) ≤ 0 := by
+    rintro (_ | j) hj
+    · exact (htpos.ne (neg_eq_zero.mp hj).symm).elim
+    · have hzero : G (some j) 0 ≤ 0 := by
+        simpa [G, φ] using (le_of_not_gt fun h => hnot ⟨j, h, hj⟩ : g j x ≤ 0)
+      rw [← vsub_eq_sub, AffineMap.linear_apply_vsub, vsub_eq_sub, hj, sub_zero]
+      exact hzero
+  obtain ⟨ε, hε, he⟩ := exists_pos_smul_add_forall_le G hG hv
+  have hlt : ε • (0 - t) + t < t :=
+    add_lt_of_neg_left t (smul_neg_of_pos_of_neg hε (sub_neg.mpr htpos))
+  exact hlt.not_ge (ht.2 ⟨⟨neg_nonpos.mp (he none), hlt.le.trans ht.1.1.2⟩,
+    (hmem _).mpr fun j => he (some j)⟩)
 
 end TauCeti
 

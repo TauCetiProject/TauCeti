@@ -13,7 +13,6 @@ import TauCeti.Analysis.Convex.Between
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Face
 import TauCeti.Analysis.Convex.Polyhedron.Facet
-import TauCeti.LinearAlgebra.Alternating.Contraction
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -50,9 +49,9 @@ private theorem enters_unique (σ : OrientedCell h 0) {x y : V}
     (htrans : ∀ τ ∈ σ.boundaryFacets, τ.IsTransverse ![x, y])
     {τ υ : σ.boundaryFacets} (hτ : σ.Enters τ x y) (hυ : σ.Enters υ x y) : τ = υ := by
   obtain ⟨t, ht, hpt, l, hl, hlt⟩ := hτ
-  obtain ⟨s, hs, hps, m, hm, hms⟩ := hυ
-  have hts := (l.isLeast_of_lineMap_mem_toExposed ht (hl ▸ hpt) hlt).unique
-    (m.isLeast_of_lineMap_mem_toExposed hs (hm ▸ hps) hms)
+  obtain ⟨s, -, hps, m, hm, hms⟩ := hυ
+  have hts := (l.isLeast_of_lineMap_mem_toExposed (hl ▸ hpt) hlt).unique
+    (m.isLeast_of_lineMap_mem_toExposed (hm ▸ hps) hms)
   subst s
   have hp : AffineMap.lineMap x y t ∈ convexHull ℝ (range ![x, y]) := by
     rw [convexHull_range_pair]
@@ -65,9 +64,8 @@ private theorem Enters.notMem_carrier {σ : OrientedCell h 0} {τ : σ.boundaryF
     (he : σ.Enters τ x y) (hx : x ∉ τ.val.carrier) : x ∉ σ.carrier := by
   obtain ⟨t, ht, hp, l, hl, hlt⟩ := he
   intro hxσ
-  have h0 := (l.isLeast_of_lineMap_mem_toExposed ht (hl ▸ hp) hlt).2
-    (show (0 : ℝ) ∈ Icc (0 : ℝ) 1 ∩ (AffineMap.lineMap x y) ⁻¹' σ.carrier from
-      ⟨by simp, by simpa only [mem_preimage, AffineMap.lineMap_apply_zero] using hxσ⟩)
+  have h0 := (l.isLeast_of_lineMap_mem_toExposed (hl ▸ hp) hlt).2
+    (show (0 : ℝ) ∈ (AffineMap.lineMap x y) ⁻¹' σ.carrier by simpa using hxσ)
   have heq : t = 0 := h0.antisymm ht.1
   exact hx (by simpa only [heq, AffineMap.lineMap_apply_zero] using hp)
 
@@ -158,7 +156,7 @@ private theorem enters_or_enters_reverse (σ : OrientedCell h 0) (τ : σ.bounda
   obtain ⟨t, ht, rfl⟩ := hp
   rcases hne.lt_or_gt with hneg | hpos
   · exact Or.inl ⟨t, ht, hpτ, l, hl, hneg⟩
-  · refine Or.inr ⟨1 - t, ⟨by linarith [ht.2], by linarith [ht.1]⟩, ?_, l, hl, ?_⟩
+  · refine Or.inr ⟨1 - t, Set.Icc.one_sub_mem ht, ?_, l, hl, ?_⟩
     · simpa only [AffineMap.lineMap_apply_one_sub] using hpτ
     · rw [← neg_sub y x, map_neg]
       exact neg_neg_of_pos hpos
