@@ -30,9 +30,11 @@ involutive with `secondEigenvalue H ≤ 1 / 4`, every `G_n` is an involutive rot
 
 * O. Reingold, S. Vadhan and A. Wigderson, *Entropy waves, the zig-zag graph product, and new
   constant-degree expanders*, Annals of Mathematics 155 (2002), Theorem 1.4, p. 161.
+  Their variant assumes a bound of `1 / 5` on `H` and gives `2 / 5` for the family.
   [arXiv:math/0406038](https://arxiv.org/abs/math/0406038)
 * S. Hoory, N. Linial and A. Wigderson, *Expander graphs and their applications*, Bulletin of the
-  American Mathematical Society 43 (2006), Section 9.2 and Proposition 9.2, p. 509.
+  American Mathematical Society 43 (2006), Proposition 9.2, p. 509. Both papers start at
+  `G₁ = H²`, so their `G_{n+1}` is `zigZagFamily H e n`.
 -/
 
 public section
@@ -99,8 +101,8 @@ theorem secondEigenvalue_zigZagFamily_le {W : Type u} {Q : Type v} [Fintype W] [
         secondEigenvalue_rotationPower (zigZagFamily_involutive hH e n) two_ne_zero]
     nlinarith [secondEigenvalue_nonneg (zigZagFamily H e n)]
 
-/-- **Explicit expander family specification** (Hoory–Linial–Wigderson, Proposition 9.2;
-Reingold–Vadhan–Wigderson, Theorem 1.4): if `H` is an involutive rotation map with
+/-- **Explicit expander family specification** (Hoory–Linial–Wigderson, Proposition 9.2,
+with their `G_{n+1}` indexed here by `n`). If `H` is an involutive rotation map with
 `secondEigenvalue H ≤ 1 / 4` and `e : (Fin 2 → Q × Q) ≃ W`, then for every `n` the rotation map
 `zigZagFamily H e n` is involutive, has
 `(Fintype.card W) ^ (n + 1) = (Fintype.card Q) ^ (4 * (n + 1))`
