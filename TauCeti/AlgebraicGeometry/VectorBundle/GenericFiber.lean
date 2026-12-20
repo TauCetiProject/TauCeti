@@ -26,9 +26,11 @@ Its dimension equals the rank of `E` at the generic point, and on a free sheaf `
 canonically isomorphic to `I →₀ k(X)`. Along a dominant morphism `g : Y ⟶ X` of integral schemes,
 extending scalars along `g^* : k(X) ⟶ k(Y)` identifies `k(Y) ⊗_{k(X)} E_η` with the generic fiber
 of `g^* E`, naturally in `E`, and induces the pullback `pullbackGenericMap g` on rational
-generic-fiber morphisms. Sections on every nonempty open inject into the generic fiber by the
-sheaf property and the affine case (`sectionsToGenericFiber_injective`). On a nonempty affine
-open this map exhibits the generic fiber as the base change
+generic-fiber morphisms. The map `pullbackGenericSemilinear` sends a generic vector to its
+pullback and is semilinear over `g^*`. It commutes with pulling back sections.
+Sections on any nonempty open inject into `E_η` (`sectionsToGenericFiber_injective`), so the
+generic-fiber functor is faithful (`genericFiber_faithful`). On a nonempty affine open this
+map exhibits the generic fiber as the base change
 `k(X) ⊗_{Γ(X, U)} Γ(E, U)` (`isBaseChange_sectionsToGenericFiber`).
 -/
 

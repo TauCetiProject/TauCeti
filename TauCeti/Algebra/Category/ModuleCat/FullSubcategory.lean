@@ -10,6 +10,10 @@ public import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Isomorphisms in full subcategories of modules
+
+An isomorphism in a full subcategory of `ModuleCat K` transports one `R`-submodule to another
+exactly when its forward and inverse maps preserve membership. This criterion is used to compare
+local lattices after restricting scalars.
 -/
 
 public section
@@ -20,7 +24,7 @@ namespace ModuleCat
 
 variable {K : Type*} [Ring K] {C : ObjectProperty (ModuleCat K)} {P Q : C.FullSubcategory}
 
-/-- An isomorphism identifies submodules over a smaller ring precisely when both maps
+/-- An isomorphism identifies submodules after restricting scalars precisely when both maps
 preserve membership. -/
 theorem fullSubcategory_map_submodule_eq_iff (e : P ≅ Q) {R : Type*} [Semiring R]
     [SMul R K] [Module R P.obj] [Module R Q.obj] [IsScalarTower R K P.obj]
