@@ -148,10 +148,8 @@ theorem mem_arcedPeriodicGradings_iff {a : StrandGradingGroup (Fin (l + r))} :
 /-- The periodic domains of the arced diagram are periodic domains of the drilled diagram, so
 their gradings are among the periodic gradings of the drilled diagram. -/
 theorem arcedPeriodicGradings_le_periodicGradings (x : H.Generator) :
-    H.arcedPeriodicGradings χ x ≤ H.periodicGradings χ x := by
-  intro a ha
-  obtain ⟨P, hP, rfl⟩ := (mem_arcedPeriodicGradings_iff χ).1 ha
-  exact mem_periodicGradings_iff.2 ⟨P, H.arcedPeriodicDomains_le_periodicDomains hP, rfl⟩
+    H.arcedPeriodicGradings χ x ≤ H.periodicGradings χ x :=
+  periodicGradingsOf_mono H.arcedPeriodicDomains_le_periodicDomains x
 
 /-- **The periodic gradings of an arced diagram lie in `G'(l) ×_λ G'(r)`.** -/
 theorem arcedPeriodicGradings_le_range_append (x : H.Generator) :

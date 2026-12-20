@@ -86,7 +86,7 @@ which is exactly the correction term `L` in the product of `TauCeti.StrandGradin
   `TauCeti.BorderedHeegaardRegionSystem.periodicGradings`: the grading of periodic domains at a
   generator, as a homomorphism, and its image `P(x)`.
 * `TauCeti.BorderedHeegaardRegionSystem.periodicGradingsOf`: the image `P_S(x)` of a subgroup `S`
-  of the periodic domains.
+  of the periodic domains, monotone in `S` (`periodicGradingsOf_mono`).
 
 ## Main results
 
@@ -537,6 +537,13 @@ theorem mem_periodicGradingsOf_iff {χ : Region → ℤ} {S : AddSubgroup (Regio
     AddMonoidHom.toMultiplicative_apply_apply, periodicGrading_apply, toAdd_ofAdd,
     AddSubgroup.coe_inclusion]
   exact ⟨fun ⟨P, hP⟩ => ⟨_, P.toAdd.property, hP⟩, fun ⟨P, hP, h⟩ => ⟨.ofAdd ⟨P, hP⟩, h⟩⟩
+
+/-- The gradings `P_S(x)` grow with the subgroup `S` of periodic domains. -/
+theorem periodicGradingsOf_mono {χ : Region → ℤ} {S T : AddSubgroup (Region → ℤ)}
+    {hS : S ≤ H.periodicDomains} {hT : T ≤ H.periodicDomains} (hST : S ≤ T) (x : H.Generator) :
+    H.periodicGradingsOf χ S hS x ≤ H.periodicGradingsOf χ T hT x := fun _ ha =>
+  have ⟨P, hP, h⟩ := mem_periodicGradingsOf_iff.1 ha
+  mem_periodicGradingsOf_iff.2 ⟨P, hST hP, h⟩
 
 variable (H) in
 /-- The subgroup `P(x)` of the grading group formed by the gradings of the periodic domains at
