@@ -10,10 +10,10 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
-import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 
 /-!
 # `f_* 𝒪_X = 𝒪_S` for proper flat families with geometrically reduced connected fibres

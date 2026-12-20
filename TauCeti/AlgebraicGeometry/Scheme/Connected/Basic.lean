@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Scheme
 import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.AlgebraicGeometry.Limits
 import Mathlib.Topology.Sheaves.SheafCondition.PairwiseIntersections
@@ -18,10 +18,6 @@ A scheme whose ring of global functions is local is connected
 functions of the empty scheme form the zero ring, and a decomposition into two disjoint nonempty
 open subsets would split the global functions as a product of two nonzero rings, which is not
 local.
-
-Consequently a morphism `f : X ⟶ S` is geometrically connected as soon as the global functions of
-each base change `X ×_S Spec K` along a field-valued point `Spec K ⟶ S` are `K`
-(`AlgebraicGeometry.GeometricallyConnected.of_forall_isIso_appTop_pullback_snd`).
 -/
 
 public section
@@ -60,21 +56,3 @@ theorem connectedSpace_of_isLocalRing_Γ (X : Scheme.{u}) [IsLocalRing Γ(X, ⊤
   · exact not_isUnit_zero (Prod.isUnit_iff.mp (by simpa using h.map φ)).1
 
 end AlgebraicGeometry.Scheme
-
-namespace AlgebraicGeometry
-
-/-- A morphism `f : X ⟶ S` is geometrically connected if, for every field-valued point
-`y : Spec K ⟶ S`, the base change `X ×_S Spec K ⟶ Spec K` is an isomorphism on global functions:
-then the global functions of `X ×_S Spec K` are `K`, a local ring, so it is connected. -/
-theorem GeometricallyConnected.of_forall_isIso_appTop_pullback_snd {X S : Scheme.{u}}
-    {f : X ⟶ S}
-    (H : ∀ (K : Type u) [Field K] (y : Spec (.of K) ⟶ S), IsIso (pullback.snd f y).appTop) :
-    GeometricallyConnected f := by
-  refine ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩
-  have := H K y
-  let e : CommRingCat.of K ≅ Γ(pullback f y, ⊤) :=
-    (Scheme.ΓSpecIso (.of K)).symm ≪≫ asIso (pullback.snd f y).appTop
-  have : IsLocalRing Γ(pullback f y, ⊤) := e.commRingCatIsoToRingEquiv.isLocalRing
-  exact Scheme.connectedSpace_of_isLocalRing_Γ _
-
-end AlgebraicGeometry
