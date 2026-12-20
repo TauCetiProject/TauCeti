@@ -36,7 +36,7 @@ function `u` with Riesz measure `μ_u`, obtained from Green's representation
 `ρ_ε ⋆ u`. Let `u` be locally integrable on an open `Ω ⊇ closedBall c R` with distributional
 Laplacian a measure `ν` on `Ω`, finite on compact sets. The Laplacians of the mollifications
 converge to `ν` against continuous `L¹(D)`-valued functions with compact support in `Ω`
-(`TauCeti.tendsto_integral_laplacian_normed_convolution_smul`), so the Green potentials
+(`TauCeti.tendsto_integral_laplacian_convolution_smul`), so the Green potentials
 `x ↦ ∫_D G(y, x) Δ(ρ_ε ⋆ u)(y) dy` converge in `L¹(D)` to the Green potential
 `x ↦ ∫_D G(y, x) dν(y)` of `ν` on `D`
 (`TauCeti.tendsto_setIntegral_abs_setIntegral_planarGreenKernelDisk_mul_laplacian_convolution_sub`).
@@ -277,9 +277,11 @@ theorem tendsto_integral_laplacian_normed_convolution_smul_planarGreenKernelDisk
     (hΩ : closedBall c R ⊆ Ω) (hρ : Tendsto (fun i ↦ (ρ i).rOut) l (𝓝 0)) :
     Tendsto (fun i ↦ ∫ y, Δ ((ρ i).normed volume ⋆[lsmul ℝ ℝ, volume] u) y •
       planarGreenKernelDiskL1 c R y) l (𝓝 (∫ t, planarGreenKernelDiskL1 c R t ∂ν)) :=
-  tendsto_integral_laplacian_normed_convolution_smul hu huν (continuous_planarGreenKernelDiskL1 c R)
+  tendsto_integral_laplacian_convolution_smul hu huν (continuous_planarGreenKernelDiskL1 c R)
     (hasCompactSupport_planarGreenKernelDiskL1 c R)
-    ((tsupport_planarGreenKernelDiskL1_subset c R).trans hΩ) hρ
+    ((tsupport_planarGreenKernelDiskL1_subset c R).trans hΩ)
+    (.of_forall fun i ↦ (ρ i).contDiff_normed) (.of_forall fun i ↦ (ρ i).nonneg_normed)
+    (.of_forall fun i ↦ (ρ i).integral_normed) (ContDiffBump.tendsto_support_normed_smallSets hρ)
 
 /-- **The Green potentials of the mollified Riesz measures converge in `L¹` of a disc.** Let `u` be
 locally integrable on an open `Ω` containing the closed disc `closedBall c R`, with distributional
