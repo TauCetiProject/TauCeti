@@ -225,6 +225,48 @@ theorem ι_reindex (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N �
     ι N φ hφ q γ (reindex N φ hφ g f) = ι N φ hφ q (γ ∘ g) f :=
   (ι_comp_eq γ g f _ fun _ _ _ ↦ rfl).symm
 
+/-- A homomorphism of groups commutes with the evaluation of words. -/
+private theorem map_freeGroupLift {α G G' : Type*} [Group G] [Group G'] (ψ : G →* G') (x : α → G)
+    (w : FreeGroup α) : ψ (FreeGroup.lift x w) = FreeGroup.lift (ψ ∘ x) w :=
+  DFunLike.congr_fun (FreeGroup.ext_hom (ψ.comp (FreeGroup.lift x)) _ fun i ↦ by simp) w
+
+/-- The pullback of invariant functions along a substitution of words, as a homomorphism of
+algebras: the value at a tuple `x` is the value of the function at the words `t` in `x`. -/
+def substitute (t : Fin m → FreeGroup (Fin n)) :
+    invariants N φ hφ m →ₐ[k] invariants N φ hφ n where
+  toFun f := ⟨fun R x ↦ f.val R (FreeGroup.lift x ∘ t),
+    fun a x ↦ (f.property.1 a _).trans <| congrArg (f.val _) <| funext fun i ↦
+      map_freeGroupLift ((points N φ hφ).map a).hom x (t i),
+    fun R g x ↦ (congrArg (f.val R) <| funext fun i ↦ (map_freeGroupLift
+      (MulAut.conj (SemidirectProduct.inl g)).toMonoidHom x (t i)).symm).trans
+        (f.property.2 R g _)⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  map_zero' := rfl
+  map_add' _ _ := rfl
+  commutes' _ := rfl
+
+@[simp]
+theorem substitute_apply (t : Fin m → FreeGroup (Fin n)) (f : invariants N φ hφ m)
+    (R : CommAlgCat.{a} k) (x : Fin n → (points N φ hφ).obj R) :
+    (substitute N φ hφ t f).val R x = f.val R (FreeGroup.lift x ∘ t) :=
+  (rfl)
+
+/-- The class of the pullback of `f` along the words `t` at `γ` is the class of `f` at the values
+of the words in `γ`. -/
+@[simp]
+theorem ι_substitute (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n)) (f : invariants N φ hφ m) :
+    ι N φ hφ q γ (substitute N φ hφ t f) = ι N φ hφ q (FreeGroup.lift γ ∘ t) f :=
+  (ι_freeGroupLift_comp_eq γ t f _ fun _ _ _ ↦ rfl).symm
+
+/-- The substitution of generators is the reindexing of the coordinates. -/
+@[simp]
+theorem substitute_of_comp (g : Fin m → Fin n) :
+    substitute N φ hφ (FreeGroup.of ∘ g) = reindex N φ hφ g := by
+  ext f R x
+  rw [substitute_apply, reindex_apply]
+  exact congrArg (f.val R) (funext fun i ↦ FreeGroup.lift_apply_of)
+
 /-- Two classes have the form `ι γ f` and `ι γ f'` with one common tuple `γ`. -/
 private theorem exists_ι_eq_ι {n₁ n₂ : ℕ} (γ₁ : Fin n₁ → Γ) (γ₂ : Fin n₂ → Γ)
     (f₁ : invariants N φ hφ n₁) (f₂ : invariants N φ hφ n₂) :
