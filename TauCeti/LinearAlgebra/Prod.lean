@@ -40,6 +40,9 @@ quadratic forms with the subgroup preserving both summands.
 
 ## Main results
 
+* `LinearMap.snd_apply_inr_leftInverse`: if `B ∘ A = id` and `B` maps `E' × 0` into `E × 0`,
+  the normal block of `B` is a left inverse of the normal block of `A`.
+
 * `LinearEquiv.complementExchange`: exchange the two complements of a common factor
   after taking products with the opposite splitting targets.
 * `LinearEquiv.prodAssoc_symm_apply`: the inverse of the reassociation of a triple product
@@ -872,7 +875,7 @@ variable {𝕜 E N E' N' : Type*} [Semiring 𝕜]
 left inverse sends the first factor into the first factor.
 
 Adapted from [HodgeConjecture, HolomorphicNormalTransition](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean). -/
-theorem snd_block_leftInverse {A : (E × N) →ₗ[𝕜] (E' × N')}
+theorem snd_apply_inr_leftInverse {A : (E × N) →ₗ[𝕜] (E' × N')}
     {B : (E' × N') →ₗ[𝕜] (E × N)}
     (hBA : B.comp A = LinearMap.id)
     (hBT : ∀ v : E', (B (v, 0)).2 = 0) :

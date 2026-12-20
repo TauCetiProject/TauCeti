@@ -13,12 +13,14 @@ import TauCeti.LinearAlgebra.Prod
 /-!
 # Normal derivative of a plane-preserving change of coordinates
 
-For a differentiable coordinate change between products preserving the zero-normal planes near
-the base point, the tangent-to-normal block of the derivative vanishes. Differentiating the
-local inverse identities shows that the normal blocks of the derivative and inverse derivative
-are inverse continuous linear maps. In particular, when the inverse change of coordinates is
-differentiable at the image of the point, the derivative of the normal-coordinate function on a
-transverse slice is a continuous linear equivalence.
+Let `e` be a coordinate change between products, with `(a, 0) ∈ e.source`, and assume
+that `e` and `e.symm` are differentiable at `(a, 0)` and `e (a, 0)`, respectively.
+If `e` identifies the zero-normal planes near the base point, differentiating the local inverse
+identities shows that the normal blocks of the derivative and inverse derivative are inverse
+continuous linear maps. Thus the derivative of the normal-coordinate function on a transverse
+slice is a continuous linear equivalence. The proof uses the vanishing tangent-to-normal block
+lemma `HasFDerivAt.snd_apply_inl_eq_zero_of_eventuallyEq_const` from
+`TauCeti.Analysis.Calculus.FDeriv.Prod`.
 
 This is the differential input for comparing positively oriented normal fibres across
 holomorphic coordinate charts.
@@ -44,9 +46,10 @@ variable (e : OpenPartialHomeomorph (E × N) (E' × N')) {a : E}
   (hplane : ∀ᶠ p in 𝓝 (a, 0), (e p).2 = 0 ↔ p.2 = 0)
   (he : DifferentiableAt 𝕜 e (a, 0)) (hei : DifferentiableAt 𝕜 e.symm (e (a, 0)))
 
-/-- The normal derivative of a differentiable change of coordinates preserving the zero-normal
-plane near the base point is a continuous linear equivalence if the inverse change of coordinates
-is differentiable. -/
+/-- The continuous linear equivalence `N ≃L[𝕜] N'` given by
+`v ↦ (fderiv 𝕜 e (a, 0) (0, v)).2`, with inverse
+`w ↦ (fderiv 𝕜 e.symm (e (a, 0)) (0, w)).2`, for a coordinate change identifying the
+zero-normal planes near a point of its source and differentiable in both directions there. -/
 noncomputable def normalFDerivEquiv : N ≃L[𝕜] N' := by
   let A := fderiv 𝕜 e (a, 0)
   let B := fderiv 𝕜 e.symm (e (a, 0))
@@ -76,9 +79,9 @@ noncomputable def normalFDerivEquiv : N ≃L[𝕜] N' := by
   let C := (ContinuousLinearMap.snd 𝕜 E' N').comp (A.comp (ContinuousLinearMap.inr 𝕜 E N))
   let D := (ContinuousLinearMap.snd 𝕜 E N).comp (B.comp (ContinuousLinearMap.inr 𝕜 E' N'))
   exact ContinuousLinearEquiv.ofContinuousLinearMap C D
-    (ContinuousLinearMap.ext (LinearMap.snd_block_leftInverse
+    (ContinuousLinearMap.ext (LinearMap.snd_apply_inr_leftInverse
       (congrArg ContinuousLinearMap.toLinearMap hAB : A.toLinearMap.comp B.toLinearMap = _) hA))
-    (ContinuousLinearMap.ext (LinearMap.snd_block_leftInverse
+    (ContinuousLinearMap.ext (LinearMap.snd_apply_inr_leftInverse
       (congrArg ContinuousLinearMap.toLinearMap hBA : B.toLinearMap.comp A.toLinearMap = _) hB))
 
 /-- The normal derivative equivalence is the normal component of the full derivative on a normal
@@ -98,7 +101,7 @@ derivative. -/
 
 /-- The normal component of the coordinate transition restricted to a normal slice has derivative
 given by the normal derivative equivalence. -/
-theorem hasFDerivAt_normalFDerivEquiv :
+theorem hasFDerivAt_snd_apply_prodMk_right :
     HasFDerivAt (fun v : N ↦ (e (a, v)).2)
       (e.normalFDerivEquiv ha hplane he hei).toContinuousLinearMap 0 := by
   have h := (ContinuousLinearMap.snd 𝕜 E' N').hasFDerivAt.comp (0 : N)

@@ -74,6 +74,9 @@ submanifold is compared with the normal coordinate of a chart flattening it.
 
 ## Main declarations
 
+* `HasFDerivAt.snd_apply_inl_eq_zero_of_eventuallyEq_const`: if the normal component is locally
+  constant on `E × {0}` near `(a, 0)`, the tangent-to-normal block `v ↦ (A (v, 0)).2` vanishes.
+
 * `HasFDerivAt.comp_fst_add_comp_snd`: the derivative of a separated sum is the coproduct of the
   derivatives of its summands.
 * `TauCeti.hasDerivAt_prodMk_left`, `TauCeti.hasDerivAt_prodMk_right`: the coordinate lines
