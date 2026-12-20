@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.DividedPowers.Associative
 public import Mathlib.RingTheory.Nilpotent.Exp
 import Mathlib.Algebra.Ring.Action.ConjAct
-import Mathlib.Tactic.Group
 import TauCeti.RingTheory.Nilpotent.Pi
 
 /-!
@@ -56,13 +55,14 @@ the exponentials above preserve an integral lattice. The application to the Kost
   of `x`.
 * `TauCeti.exp_zsmul_smul_mem`: `exp (t • x)` preserves an additive subgroup that the divided
   powers of `x` preserve.
-* `Commute.nilpotentExp_right`: an element that commutes with `x` commutes with `exp x`.
 * `TauCeti.nilpotentExpUnit`: the exponential of a nilpotent element as a unit, with its powers
   (`TauCeti.nilpotentExpUnit_pow`) and its conjugates (`Units.conj_nilpotentExpUnit`).
 * `TauCeti.expSMulHom`: the homomorphism from the additive monoid of a commutative scalar semiring
   to the units, `t ↦ exp (t • x)`; the one-parameter group when the scalars form a ring.
 * `TauCeti.expZSMulAddAut`: the induced action by additive automorphisms on an additive subgroup
   preserved by the divided powers of `x`.
+* `Commute.nilpotentExp_right`: commutation is preserved by taking the finite exponential on the
+  right.
 
 ## References
 
@@ -186,12 +186,6 @@ theorem exists_commute_mul_eq_exp_sub_one {a : A} (ha : IsNilpotent a) :
 
 end IsNilpotent
 
-/-- An element that commutes with `b` commutes with the finite exponential of `b`. -/
-theorem Commute.nilpotentExp_right {A : Type*} [Ring A] [Module ℚ A] {a b : A} (h : Commute a b) :
-    Commute a (IsNilpotent.exp b) := by
-  rw [IsNilpotent.exp]
-  exact Commute.sum_right _ _ _ fun i _ ↦ (h.pow_right i).smul_right _
-
 namespace TauCeti
 
 open IsNilpotent
@@ -303,20 +297,6 @@ theorem _root_.Units.conj_nilpotentExpUnit_eq_pow (v : Aˣ) {x : A} (hx : IsNilp
     (h : v * x * (v⁻¹ : Aˣ) = q • x) :
     v * nilpotentExpUnit hx * v⁻¹ = nilpotentExpUnit hx ^ q := by
   rw [nilpotentExpUnit_pow, v.conj_nilpotentExpUnit hx (hx.smul q) h]
-
-/-- A unit that commutes with `x` commutes with the unit `exp x`. -/
-theorem commute_nilpotentExpUnit {u : Aˣ} {x : A} (hx : IsNilpotent x) (h : Commute (u : A) x) :
-    Commute u (nilpotentExpUnit hx) :=
-  Commute.units_of_val (by simpa only [coe_nilpotentExpUnit] using h.nilpotentExp_right)
-
-/-- If `v` satisfies the tame relation and `F * x * F⁻¹ = q • x`, where the nilpotent element `x`
-commutes with `v`, then `v * exp x` satisfies the tame relation. -/
-theorem _root_.Units.conj_mul_exp_of_conj_eq_pow {v F : Aˣ} {x : A} (hx : IsNilpotent x)
-    (hc : Commute (v : A) x) {q : ℕ} (h : F * v * F⁻¹ = v ^ q)
-    (hF : F * x * (F⁻¹ : Aˣ) = q • x) :
-    F * (v * nilpotentExpUnit hx) * F⁻¹ = (v * nilpotentExpUnit hx) ^ q := by
-  rw [(commute_nilpotentExpUnit hx hc).mul_pow, ← F.conj_nilpotentExpUnit_eq_pow hx hF, ← h]
-  exact _root_.conj_mul.symm
 
 end TauCeti
 
@@ -465,5 +445,22 @@ theorem coe_expZSMulAddAut {x : A} (hx : IsNilpotent x)
       exp ((Multiplicative.toAdd t : ℤ) • x) • (v : V) := by
   simp only [expZSMulAddAut, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd, coe_expZSMulAddEquiv,
     Units.smul_def, coe_expSMulHom]
+
+end TauCeti
+
+/-- Commutation is preserved by taking the finite exponential on the right. -/
+theorem Commute.nilpotentExp_right {A : Type*} [Ring A] [Module ℚ A] {a b : A}
+    (h : Commute a b) : Commute a (IsNilpotent.exp b) := by
+  rw [IsNilpotent.exp]
+  exact Commute.sum_right _ _ _ fun i _ ↦ (h.pow_right i).smul_right _
+
+namespace TauCeti
+
+variable {A : Type*} [Ring A] [Module ℚ A]
+
+/-- A unit that commutes with `x` commutes with the unit `exp x`. -/
+theorem commute_nilpotentExpUnit {u : Aˣ} {x : A} (hx : IsNilpotent x) (h : Commute (u : A) x) :
+    Commute u (nilpotentExpUnit hx) :=
+  Commute.units_of_val (by simpa only [coe_nilpotentExpUnit] using h.nilpotentExp_right)
 
 end TauCeti

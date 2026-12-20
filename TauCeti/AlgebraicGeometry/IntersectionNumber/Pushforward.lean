@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveCone
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Pullback
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 public import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Functoriality
-import TauCeti.AlgebraicGeometry.Curves.Image
+import TauCeti.AlgebraicGeometry.Curves.Image.Basic
 import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveImage
 
 /-!

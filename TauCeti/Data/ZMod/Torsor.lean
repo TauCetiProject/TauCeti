@@ -17,7 +17,8 @@ A torsor under `ZMod n` is finite exactly when `n ≠ 0`. Every point is reachab
 in either direction, so a function invariant under shifting by `1` is constant. Products and sums
 over a finite `ZMod n`-torsor can be reindexed along `i ↦ i +ᵥ i₀` to `Finset.range n`
 (`TauCeti.prod_eq_prod_range_zmod_vadd`, `TauCeti.sum_eq_sum_range_zmod_vadd`), and on a finite
-torsor, a family with sum zero admits a cyclic antiderivative.
+torsor, a family with sum zero admits a cyclic antiderivative. Cutting the cycle at `i₀` in the
+clockwise direction yields `TauCeti.zmodTorsorClockwiseEquiv i₀ : Fin n ≃ ι`.
 -/
 
 public section
@@ -83,5 +84,25 @@ theorem exists_forall_vadd_one_eq_add {n : ℕ} {ι M : Type*} [AddCommMonoid M]
   · have heq : x.val + 1 = n := le_antisymm x.val_lt hge
     rw [← hstep, heq, Nat.mod_self, Finset.range_zero, Finset.sum_empty,
       ← sum_eq_sum_range_zmod_vadd g i₀, hg]
+
+/-- The clockwise enumeration `p ↦ -(p : ZMod n) +ᵥ i₀` of a `ZMod n`-torsor cut at `i₀`. -/
+def zmodTorsorClockwiseEquiv {n : ℕ} [NeZero n] {ι : Type*} [AddTorsor (ZMod n) ι] (i₀ : ι) :
+    Fin n ≃ ι :=
+  ((ZMod.finEquiv n).toEquiv.trans (Equiv.neg (ZMod n))).trans (Equiv.vaddConst i₀)
+
+/-- Evaluating `zmodTorsorClockwiseEquiv i₀` at `p : Fin n` gives `-(p : ZMod n) +ᵥ i₀`. -/
+@[simp]
+theorem zmodTorsorClockwiseEquiv_apply {n : ℕ} [NeZero n] {ι : Type*} [AddTorsor (ZMod n) ι]
+    (i₀ : ι) (p : Fin n) :
+    zmodTorsorClockwiseEquiv i₀ p = -((p : ℕ) : ZMod n) +ᵥ i₀ := by
+  simp [zmodTorsorClockwiseEquiv]
+
+/-- The inverse of `zmodTorsorClockwiseEquiv i₀` sends `j : ι` to the canonical `Fin n`
+representative of `-(j -ᵥ i₀)`. -/
+@[simp]
+theorem zmodTorsorClockwiseEquiv_symm_apply {n : ℕ} [NeZero n] {ι : Type*} [AddTorsor (ZMod n) ι]
+    (i₀ j : ι) :
+    (zmodTorsorClockwiseEquiv i₀).symm j = (ZMod.finEquiv n).symm (-(j -ᵥ i₀)) := by
+  simp [zmodTorsorClockwiseEquiv]
 
 end TauCeti

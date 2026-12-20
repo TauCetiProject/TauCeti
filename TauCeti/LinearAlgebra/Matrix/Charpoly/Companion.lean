@@ -268,7 +268,8 @@ theorem rank_reindex_companion_sub_companion_eq_one [IsDomain R] {q : R[X]}
   let B : Matrix (Fin 1) (Fin 1) R := (Q - p.companion).submatrix (fun _ ↦ i) (fun _ ↦ j)
   have hB : B.det ≠ 0 := (det_fin_one B).trans_ne hij
   have hrank : B.rank = 1 := by rw [rank_of_det_ne_zero hB, Fintype.card_fin]
-  exact hrank ▸ rank_submatrix_le (Q - p.companion) (fun _ : Fin 1 ↦ i) (fun _ : Fin 1 ↦ j)
+  exact hrank ▸
+    rank_submatrix_le_of_finite_width (Q - p.companion) (fun _ : Fin 1 ↦ i) (fun _ : Fin 1 ↦ j)
 
 /-- Multiplying the reindexed companion of `q` by the inverse of the companion of `p`
 gives the identity outside the first column, provided the latter companion is invertible. -/

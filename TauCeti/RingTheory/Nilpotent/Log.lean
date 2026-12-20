@@ -303,6 +303,11 @@ theorem log_zpow {A : Type*} [Ring A] [Algebra ℚ A]
     IsNilpotent.log ((u ^ n : Aˣ) : A) = n • IsNilpotent.log (u : A) := by
   rw [← exp_zsmul_log u hu n, IsNilpotent.log_exp ((IsNilpotent.isNilpotent_log hu).smul n)]
 
+/-- The finite logarithm of the inverse of a unipotent unit is the negative logarithm. -/
+theorem log_inv {A : Type*} [Ring A] [Algebra ℚ A] (u : Aˣ) (hu : IsNilpotent ((u : A) - 1)) :
+    IsNilpotent.log ((u⁻¹ : Aˣ) : A) = -IsNilpotent.log (u : A) := by
+  simpa only [_root_.zpow_neg_one, neg_one_zsmul] using log_zpow u hu (-1)
+
 /-- The finite logarithm of a power of a unipotent unit is the corresponding multiple of its
 logarithm. -/
 theorem log_pow {A : Type*} [Ring A] [Algebra ℚ A]

@@ -57,13 +57,14 @@ noncomputable def tamePairEquiv (q : ℕ) :
     isNilpotent_monodromy _, commute_finitePart_monodromy _,
     conj_monodromy_of_conj_eq_pow z.property.1⟩
   invFun z := ⟨(z.val.1.1 * nilpotentExpUnit z.property.2.1, z.val.1.2),
-    conj_mul_exp_of_conj_eq_pow z.property.2.1 z.property.2.2.1 z.property.1.1 z.property.2.2.2,
-    isQuasiUnipotent_mul_exp z.property.1.2 z.property.2.1 z.property.2.2.1⟩
-  left_inv z := Subtype.ext (Prod.ext (finitePart_mul_exp_monodromy _) rfl)
+    conj_mul_nilpotentExpUnit_of_conj_eq_pow
+      z.property.2.1 z.property.2.2.1 z.property.1.1 z.property.2.2.2,
+    isQuasiUnipotent_mul_nilpotentExpUnit z.property.1.2 z.property.2.1 z.property.2.2.1⟩
+  left_inv z := Subtype.ext (Prod.ext (finitePart_mul_nilpotentExpUnit_monodromy _) rfl)
   right_inv z := by
     obtain ⟨⟨⟨v, F⟩, x⟩, ⟨h, hv⟩, hx, hc, hF⟩ := z
-    exact Subtype.ext (Prod.ext (Prod.ext (finitePart_mul_exp hv hx hc) rfl)
-      (monodromy_mul_exp hv hx hc))
+    exact Subtype.ext (Prod.ext (Prod.ext (finitePart_mul_nilpotentExpUnit hv hx hc) rfl)
+      (monodromy_mul_nilpotentExpUnit hv hx hc))
 
 /-- The Weil–Deligne data of a pair: the part of finite order, `F` and the monodromy operator. -/
 @[simp]
