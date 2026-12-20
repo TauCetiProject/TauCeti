@@ -15,6 +15,9 @@ projections out of the apex induce the same morphism to `S`.
 The boundary of two vertically stacked squares also commutes when their composite sides
 are given by equal morphisms. Conversely, the top square commutes when the boundary does and the
 vertical sides of the bottom square are isomorphisms.
+
+`CategoryTheory.CommSq.comp_eq_comp_of_epi` compares retractions across a commuting
+square whose top arrow is an epimorphism.
 -/
 
 public section
@@ -53,7 +56,8 @@ theorem snd_comp_eq_of_fst_comp_eq (h : CommSq p₁ p₂ g₁ g₂) (hg₁ : g�
     (hg₂ : g₂ ≫ fZ = fY) (hp₁ : p₁ ≫ fX = fP) : p₂ ≫ fY = fP := by
   rw [← hp₁, ← hg₁, ← hg₂, h.w_assoc]
 
-/-- A diagram with inverse comparisons and a compatible square gives an equality of composites. -/
+/-- If `t` is epi, the square commutes, and `z` and `z'` retract `t ≫ r.hom` and
+`t' ≫ r'.hom` respectively, then `(r'.symm ≪≫ p.symm ≪≫ r).hom ≫ z = z' ≫ e.hom`. -/
 theorem comp_eq_comp_of_epi {A : Type*} [Category* A]
     {X X' Y Y' Z Z' : A} {t : X ⟶ Y} [Epi t] {t' : X' ⟶ Y'} {p : Y ≅ Y'} {e : X' ≅ X}
     (hp : CommSq t e.inv p.hom t') (r : Y ≅ Z) (r' : Y' ≅ Z') (z : Z ⟶ X) (z' : Z' ⟶ X')

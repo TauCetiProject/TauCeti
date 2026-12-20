@@ -15,8 +15,7 @@ public import TauCeti.CategoryTheory.Abelian.RightDerived
 # Shapiro's lemma for rational cohomology
 
 For a morphism of flat bialgebras `f : C → D`, exact induction gives
-`Hⁿ(C, Ind_f V) ≅ Hⁿ(D, V)`. For a closed subgroup `H ⊆ G` with affine quotient
-`G/H` over a field, induction is exact.
+`Hⁿ(C, Ind_f V) ≅ Hⁿ(D, V)`.
 
 ## References
 
@@ -40,6 +39,21 @@ variable (V : ComoduleCat.{u, w, max u v w y} R D)
 
 attribute [local instance] Comodule.cofree
 
+/-- For exact induction, the derived functors of invariants on `D`-comodules agree naturally
+with induction followed by the derived functors of invariants on `C`-comodules. -/
+noncomputable def rightDerivedInducedFixedIso
+    [(ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom).PreservesEpimorphisms]
+    (n : ℕ) :=
+  -- Instance search cannot infer the remaining universe from a maximum.
+  let := ComoduleCat.instEnoughInjectivesOfFlat.{u, v, max w y} R C
+  let := ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} R D
+  let := CoalgHom.preservesInjectiveObjects_inducedFunctor.{u, v, w, max u w y} f.toCoalgHom
+  let := CoalgHom.preservesHomology_inducedFunctor.{u, v, w, max u w y} f.toCoalgHom
+  Functor.rightDerivedPrecompIso (ComoduleCat.fixedFunctor R D)
+    (ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom)
+    (ComoduleCat.fixedFunctor R C)
+    (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).symm n
+
 /-- **Shapiro's lemma for rational cohomology.** Let `f : C → D` be a morphism of flat bialgebras
 such that induction along `f` is exact. Then the cohomology of `C` with coefficients in `Ind_f V`
 is the cohomology of `D` with coefficients in `V`. -/
@@ -48,43 +62,24 @@ noncomputable def cohomologyInducedIso
     (n : ℕ) :
     cohomology.{u, v, max u v w y} R C ((ComoduleCat.inducedFunctor f.toCoalgHom).obj V) n ≅
       cohomology.{u, w, max u v w y} R D V n :=
-  letI : EnoughInjectives (ComoduleCat.{u, v, max u v w y} R C) :=
-    ComoduleCat.instEnoughInjectivesOfFlat.{u, v, max w y} R C
-  letI : EnoughInjectives (ComoduleCat.{u, w, max u v w y} R D) :=
-    ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} R D
-  letI F := ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom
-  haveI : F.PreservesHomology := f.toCoalgHom.preservesHomology_inducedFunctor.{u, v, w, max u w y}
-  haveI : F.PreservesInjectiveObjects :=
-    f.toCoalgHom.preservesInjectiveObjects_inducedFunctor.{u, v, w, max u w y}
   (rightDerivedFixedFunctorIso.{u, v, max w y} R C
       ((ComoduleCat.inducedFunctor f.toCoalgHom).obj V) n).symm ≪≫
-    ((Functor.rightDerivedPrecompIso (ComoduleCat.fixedFunctor R D) F (ComoduleCat.fixedFunctor R C)
-      (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).symm n).app V).symm ≪≫
+    ((f.rightDerivedInducedFixedIso.{u, v, w, y} n).app V).symm ≪≫
     rightDerivedFixedFunctorIso.{u, w, max v y} R D V n
 
 /-- The Shapiro map in each degree is the derived comparison transported to cohomology. -/
 theorem cohomologyInducedIso_hom
     [(ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom).PreservesEpimorphisms]
     (n : ℕ) :
-    haveI : EnoughInjectives (ComoduleCat.{u, v, max u v w y} R C) :=
-      ComoduleCat.instEnoughInjectivesOfFlat.{u, v, max w y} R C
-    haveI : EnoughInjectives (ComoduleCat.{u, w, max u v w y} R D) :=
-      ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} R D
-    letI F := ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom
-    haveI : F.PreservesHomology :=
-      f.toCoalgHom.preservesHomology_inducedFunctor.{u, v, w, max u w y}
-    haveI : F.PreservesInjectiveObjects :=
-      f.toCoalgHom.preservesInjectiveObjects_inducedFunctor.{u, v, w, max u w y}
     (cohomologyInducedIso.{u, v, w, y} f V n).hom =
       (rightDerivedFixedFunctorIso.{u, v, max w y} R C
         ((ComoduleCat.inducedFunctor f.toCoalgHom).obj V) n).inv ≫
-      (Functor.rightDerivedPrecompIso (ComoduleCat.fixedFunctor R D) F
-        (ComoduleCat.fixedFunctor R C)
-        (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).symm n).inv.app V ≫
+      (f.rightDerivedInducedFixedIso.{u, v, w, y} n).inv.app V ≫
       (rightDerivedFixedFunctorIso.{u, w, max v y} R D V n).hom := (rfl)
 
 /-- **Shapiro's lemma in degree zero.** On invariants, the isomorphism of Shapiro's lemma is
 evaluation at the identity. -/
+@[reassoc]
 theorem cohomologyInducedIso_zero_hom_comp_cohomologyZeroIso_hom
     [(ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom).PreservesEpimorphisms] :
     (cohomologyInducedIso.{u, v, w, y} f V 0).hom ≫
@@ -92,21 +87,19 @@ theorem cohomologyInducedIso_zero_hom_comp_cohomologyZeroIso_hom
       (cohomologyZeroIso.{u, v, max u v w y} R C
           ((ComoduleCat.inducedFunctor f.toCoalgHom).obj V)).hom ≫
         (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).hom.app V := by
-  let : EnoughInjectives (ComoduleCat.{u, v, max u v w y} R C) :=
-    ComoduleCat.instEnoughInjectivesOfFlat.{u, v, max w y} R C
-  let : EnoughInjectives (ComoduleCat.{u, w, max u v w y} R D) :=
-    ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} R D
-  let F := ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom
-  have : F.PreservesHomology := f.toCoalgHom.preservesHomology_inducedFunctor.{u, v, w, max u w y}
-  have : F.PreservesInjectiveObjects :=
-    f.toCoalgHom.preservesInjectiveObjects_inducedFunctor.{u, v, w, max u w y}
+  let := ComoduleCat.instEnoughInjectivesOfFlat.{u, v, max w y} R C
+  let := ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} R D
+  let := CoalgHom.preservesInjectiveObjects_inducedFunctor.{u, v, w, max u w y} f.toCoalgHom
+  let := CoalgHom.preservesHomology_inducedFunctor.{u, v, w, max u w y} f.toCoalgHom
   have hC := toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom_comp_cohomologyZeroIso_hom.{
     u, v, max w y} R C ((ComoduleCat.inducedFunctor f.toCoalgHom).obj V)
   have hD := toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom_comp_cohomologyZeroIso_hom.{
     u, w, max v y} R D V
   have hP := Functor.toRightDerivedZero_app_comp_rightDerivedPrecompIso_hom_app
-    (ComoduleCat.fixedFunctor R D) F (ComoduleCat.fixedFunctor R C)
-      (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).symm V
+    (ComoduleCat.fixedFunctor R D)
+    (ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom)
+    (ComoduleCat.fixedFunctor R C)
+    (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).symm V
   exact CategoryTheory.CommSq.comp_eq_comp_of_epi
     (e := (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).app V)
     ⟨hP⟩ _ _ _ _ hD hC

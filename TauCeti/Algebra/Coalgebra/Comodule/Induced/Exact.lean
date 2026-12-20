@@ -36,7 +36,7 @@ local instance :
     ((forget₂ _ (ModuleCat.{y} R)).map_mono g)
 
 /-- Induction preserves injective comodules, because corestriction preserves monomorphisms. -/
-theorem preservesInjectiveObjects_inducedFunctor :
+instance preservesInjectiveObjects_inducedFunctor :
     (TauCeti.ComoduleCat.inducedFunctor.{u, v, w, max v y} f).PreservesInjectiveObjects :=
   Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
     (TauCeti.ComoduleCat.inducedAdjunction f)
@@ -44,7 +44,7 @@ theorem preservesInjectiveObjects_inducedFunctor :
 variable [Module.Flat R D]
 
 /-- Induction is exact if it preserves epimorphisms. -/
-theorem preservesHomology_inducedFunctor
+instance preservesHomology_inducedFunctor
     [(TauCeti.ComoduleCat.inducedFunctor.{u, v, w, max v y} f).PreservesEpimorphisms] :
     (TauCeti.ComoduleCat.inducedFunctor.{u, v, w, max v y} f).PreservesHomology := by
   have : PreservesLimitsOfSize.{0, 0} (TauCeti.ComoduleCat.inducedFunctor.{u, v, w, max v y} f) :=

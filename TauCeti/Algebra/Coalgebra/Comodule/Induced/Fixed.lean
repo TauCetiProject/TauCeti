@@ -12,7 +12,10 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.MonoidAlgebra
 
 /-!
-# Induction to the trivial group is the invariant submodule
+# Invariants and induction
+
+For a bialgebra map `f : C → D`, the invariants of the induced comodule `Ind_f V`
+are naturally isomorphic to the invariants of `V`.
 
 Let `R` be a commutative ring, regarded as a coalgebra over itself: the coordinate ring of the
 trivial group. A coalgebra morphism `f : R →ₗc[R] D` is determined by the group-like element
@@ -32,6 +35,9 @@ comodule over a monoid algebra `R[G]` all of whose vectors have one weight `g �
 weight-one line of the multiplicative group, whose coordinate ring is `R[ℤ]`, it is zero.
 
 ## Main declarations
+
+* `BialgHom.fixedInducedEquiv` identifies the invariants of `Ind_f V` with those of `V`.
+* `BialgHom.inducedCompFixedFunctorIso` gives this identification as a natural isomorphism.
 
 * `TauCeti.Comodule.mem_induced_iff_coact_rid`: membership in `Ind_f M` for a coalgebra morphism
   `f` out of the base ring.
@@ -328,6 +334,9 @@ noncomputable def inducedCompFixedFunctorIso :
     rw [Comodule.inducedEval_apply, Comodule.inducedEval_apply] at h
     have h' := TauCeti.ComoduleCat.coe_fixedFunctor_map_hom_apply R C
       ((TauCeti.ComoduleCat.inducedFunctor f.toCoalgHom).map g) t
+    -- Unfolding NatIso.ofComponents and Functor.comp_map gives the composite in ModuleCat.
+    -- Its underlying linear map evaluates the fixed vector by the cofree counit on both
+    -- sides, by LinearEquiv.toModuleIso and the definition of fixedInducedEquiv.
     refine (congrArg (fun z : Comodule.induced f.toCoalgHom V' ↦ Comodule.cofreeCounit R C V' z)
       h').trans ?_
     exact h.trans
