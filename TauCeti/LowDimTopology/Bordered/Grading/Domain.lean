@@ -98,8 +98,10 @@ which is exactly the correction term `L` in the product of `TauCeti.StrandGradin
 * `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.domainGrading_add`: the grading is
   multiplicative under juxtaposition, and
   `TauCeti.BorderedHeegaardRegionSystem.domainGrading_neg`: reversing a domain inverts its grading.
-* `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.periodicGradings_eq`: a domain `D` from
-  `x` to `y` conjugates `P(x)` into `P(y)`, `P(y) = g'(D)⁻¹ P(x) g'(D)`.
+* `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.domainGrading_eq_inv_mul_mul` and
+  `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.periodicGradings_eq`: a domain `D` from
+  `x` to `y` conjugates the grading of a periodic domain at `x` into its grading at `y`, and so
+  `P(x)` into `P(y)`, `P(y) = g'(D)⁻¹ P(x) g'(D)`.
 * `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.rightRel_domainGrading`: two domains from
   `x₀` to `x` with the same basepoint multiplicity have gradings in the same coset of `P(x₀)`.
 * `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.domainGrading_mem_gPrime`: the grading
@@ -523,18 +525,23 @@ theorem mem_periodicGradings_iff {χ : Region → ℤ} {x : H.Generator}
   simp only [periodicGradings, MonoidHom.mem_range, periodicGrading_apply]
   exact ⟨fun ⟨P, hP⟩ => ⟨_, P.toAdd.property, hP⟩, fun ⟨P, hP, h⟩ => ⟨.ofAdd ⟨P, hP⟩, h⟩⟩
 
+/-- For a domain `D` from `x` to `y`, the grading of a periodic domain `P` at `y` is its grading
+at `x` conjugated by `g'(D)`: `P` is the juxtaposition `-D + P + D` through `x`. -/
+theorem IsDomainBetween.domainGrading_eq_inv_mul_mul (χ : Region → ℤ)
+    (hD : H.IsDomainBetween x y D) {P : Region → ℤ} (hP : P ∈ H.periodicDomains) :
+    H.domainGrading χ y y P =
+      (H.domainGrading χ x y D)⁻¹ * H.domainGrading χ x x P * H.domainGrading χ x y D := by
+  rw [← domainGrading_neg, ← hD.neg.domainGrading_add χ (isDomainBetween_self_iff.mpr hP).1,
+    ← (hD.neg.add (isDomainBetween_self_iff.mpr hP).1).domainGrading_add χ hD,
+    neg_add_cancel_comm]
+
 /-- **Changing the generator conjugates the periodic gradings.** For a domain `D` from `x` to
 `y`, the grading of a periodic domain at `y` is that at `x` conjugated by `g'(D)`, so
 `P(y) = g'(D)⁻¹ P(x) g'(D)`. -/
 theorem IsDomainBetween.periodicGradings_eq (χ : Region → ℤ) (hD : H.IsDomainBetween x y D) :
     H.periodicGradings χ y = MulAut.conj (H.domainGrading χ x y D)⁻¹ • H.periodicGradings χ x := by
-  -- A periodic domain `P` at `y` is the juxtaposition `-D + P + D` through `x`.
-  have hconj {P : Region → ℤ} (hP : P ∈ H.periodicDomains) :
-      H.domainGrading χ y y P =
-        (H.domainGrading χ x y D)⁻¹ * H.domainGrading χ x x P * H.domainGrading χ x y D := by
-    rw [← domainGrading_neg, ← hD.neg.domainGrading_add χ (isDomainBetween_self_iff.mpr hP).1,
-      ← (hD.neg.add (isDomainBetween_self_iff.mpr hP).1).domainGrading_add χ hD,
-      neg_add_cancel_comm]
+  have hconj {P : Region → ℤ} (hP : P ∈ H.periodicDomains) :=
+    hD.domainGrading_eq_inv_mul_mul χ hP
   ext a
   rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, inv_inv, MulAut.smul_def,
     MulAut.conj_apply, mem_periodicGradings_iff, mem_periodicGradings_iff]
