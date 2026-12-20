@@ -198,11 +198,7 @@ theorem isStrictlyUnital_typeABoxTensorModule (hMm : Mm.IsStrictlyUnital ιB)
     (hι : ∀ s, dB (ιB s) = 0) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (hPu : P.IsStrictlyUnital ιA idemA) :
     (P.typeABoxTensorModule hMm hι hM).IsStrictlyUnital ιA :=
-  (UngradedAInfinityRightModule.isStrictlyUnital_iff _).2 fun _ hn _ _ _ hi =>
-    LinearMap.ext fun ψ => Subtype.ext <| by
-      rw [coe_typeABoxTensorModule_act_apply, ← typeABoxModule_act P Mm hM,
-        (P.isStrictlyUnital_typeABoxModule Mm hMm hPu hM).act_eq_zero hn hi]
-      rfl
+  (P.isStrictlyUnital_typeABoxModule Mm hMm hPu hM).restrict _ _
 
 /-- **The operation `m₂(·, ιA s)` of `M ⊠_I P`** keeps the components of a row vector at the
 generators with right idempotent `s` and kills the others, for `M` strictly unital for the units
