@@ -120,9 +120,11 @@ theorem BijOn.insert_exchange {t : Set β} {a b : α} (h : BijOn f (Insert.inser
     · exact ⟨b, mem_insert b s, hf⟩
     · exact ⟨x, mem_insert_of_mem b hx, rfl⟩
 
-/-- Functions that agree on `s` and both vanish off `s` are equal. -/
-theorem EqOn.eq_of_notMem [Zero β] {g : α → β} (hfg : EqOn f g s) (hf : ∀ x ∉ s, f x = 0)
-    (hg : ∀ x ∉ s, g x = 0) : f = g :=
+/-- Functions that agree on `s` and are both one off `s` are equal. -/
+@[to_additive EqOn.eq_of_notMem
+  /-- Functions that agree on `s` and both vanish off `s` are equal. -/]
+theorem EqOn.eq_of_one_off [One β] {g : α → β} (hfg : EqOn f g s) (hf : ∀ x ∉ s, f x = 1)
+    (hg : ∀ x ∉ s, g x = 1) : f = g :=
   funext fun x ↦ by
     by_cases hx : x ∈ s
     · exact hfg hx
