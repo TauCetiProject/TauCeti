@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 For a coefficient action preserving the valuation, the Newton slope multiplicities
 of skew Laurent operators are independent of their cyclic presentations
 (`newtonSlopeMultiplicity_eq_of_quotientEquiv`) and additive in short exact sequences
+when the middle term is presented by a nonzero operator
 (`newtonSlopeMultiplicity_eq_add_of_exact`). The proof reduces the image of the cyclic
 generator by division and uses `Submodule.quotSpanSingletonEquivOfMulEq` to descend
 on support width.
@@ -82,7 +83,8 @@ theorem newtonSlopeMultiplicity_eq_of_quotientEquiv
       omega
 
 /-- Newton slope multiplicities of cyclic skew Laurent presentations are additive in short
-exact sequences when the action preserves the valuation. -/
+exact sequences when the action preserves the valuation and the middle term is presented by
+a nonzero operator. -/
 theorem newtonSlopeMultiplicity_eq_add_of_exact
     {v : AddValuation K (WithTop ℝ)}
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
