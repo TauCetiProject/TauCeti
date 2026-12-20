@@ -123,6 +123,12 @@ theorem coe_leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) :
     (leviDiagBlock hC a).val = C.val.toSquareBlock b a := by
   rw [leviDiagBlock, coe_diagBlock]
 
+/-- Scaling a Levi diagonal block by any integer power of a unit preserves invertibility. -/
+theorem isUnit_zpow_smul_leviDiagBlock (c : Rˣ) {C : GL m R}
+    (hC : C ∈ leviSubgroup b R) (d : ℤ) (a : α) :
+    IsUnit (((c ^ d : Rˣ) : R) • (leviDiagBlock hC a).val) :=
+  IsUnit.smul (c ^ d) (leviDiagBlock hC a).isUnit
+
 /-- Entries of a Levi diagonal block are the corresponding entries of the original matrix. -/
 @[simp↓]
 theorem leviDiagBlock_val_apply {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α)

@@ -29,7 +29,7 @@ whose diagonal blocks agree with `scaleRowsBySlopeEval μ C.val`, this file cons
 pole-bounded block upper-unitriangular meromorphic gauge `F_c = summationGauge` satisfying
 `F_c (q * z) * scaleRowsBySlopeEval μ C.val z = A z * F_c z` on `admissibleDomain q c`
 (`exists_hasSlopePoleBound_rescale_mul_eq`, `eqOn_of_hasSlopePoleBound_of_rescale_mul_eq`), proves
-independence of the representative `c` modulo `q^ℤ` (`summationGauge_eqOn_of_quotientGroup_mk_eq`),
+independence of the representative `c` modulo `q^ℤ` (`summationGauge_eq_of_quotientGroup_mk_eq`),
 and proves uniqueness on `admissibleDomain q c`, also for `F₂ * F₁⁻¹` between systems with the same
 graded model (`summationGauge_mul_inv_rescale_mul`, `eqOn_summationGauge_mul_inv`). Specializations
 to Birkhoff–Guenther normal forms conclude the file.
@@ -392,12 +392,6 @@ private theorem toBlock_thetaConj_diff (q : ℂˣ) {μ : m → ℤ} {c : ℂˣ} 
   simp only [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, smul_smul,
     ← zpow_add₀ (Units.ne_zero c), sub_eq_add_neg, coe_leviDiagBlock hC b]
 
-private theorem isUnit_zpow_smul_leviDiagBlock (c : ℂˣ) {μ : m → ℤ} {C : GL m ℂ}
-    (hC : C ∈ leviSubgroup μ ℂ) (d a : ℤ) : IsUnit ((c : ℂ) ^ d • (leviDiagBlock hC a).val) := by
-  rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_smul]
-  exact ((isUnit_iff_ne_zero.mpr (zpow_ne_zero d (Units.ne_zero c))).pow _).mul
-    ((Matrix.isUnit_iff_isUnit_det _).mp (leviDiagBlock hC a).isUnit)
-
 private theorem eq_of_thetaConj_gauge_eq {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {c : ℂˣ} {μ : m → ℤ}
     {C : GL m ℂ} (hC : C ∈ leviSubgroup μ ℂ)
     (hc : IsAdmissibleDirection q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val) c)
@@ -426,7 +420,7 @@ private theorem eq_of_thetaConj_gauge_eq {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) 
         X ((q : ℂ) * w) * (leviDiagBlock hC b).val -
           ((c : ℂ) ^ (b - a) • (leviDiagBlock hC a).val) * X w = 0 := by
       ext r s; rw [Matrix.zero_apply]
-      refine eqOn_compl_zero_of_eqOn_admissibleDomain hq (c := c)
+      refine eq_zero_of_ne_zero_of_forall_mem_admissibleDomain_eq_zero hq (c := c)
         (f := fun u ↦
           (X ((q : ℂ) * u) * (leviDiagBlock hC b).val -
             ((c : ℂ) ^ (b - a) • (leviDiagBlock hC a).val) * X u) r s) ?_ ?_ w hw
@@ -544,9 +538,13 @@ private theorem step_holomorphic_thetaConj_upto {q : ℂˣ} (hq : ‖(q : ℂ)�
       (differentiableOn_matrix_mul_apply (N := fun _ ↦ C.val)
         (differentiableOn_matrix_apply_const_mul q hH_diff)
         (fun _ _ ↦ differentiableOn_const _) i j)
+  have hunit (a : ℤ) : IsUnit ((c : ℂ) ^ (a + (N + 1 : ℤ) - a) •
+      (leviDiagBlock hC a).val) := by
+    simpa only [Units.val_zpow_eq_zpow_val] using
+      isUnit_zpow_smul_leviDiagBlock c hC (a + (N + 1 : ℤ) - a) a
   choose X hX_diff hX_eq using fun a : ℤ ↦
     exists_differentiableOn_rescale_mul_sub_mul_eq hq
-      (isUnit_zpow_smul_leviDiagBlock c hC (a + (N + 1 : ℤ) - a) a)
+      (hunit a)
       (leviDiagBlock hC (a + (N + 1 : ℤ))).isUnit (hc.nonresonant (by dsimp; omega))
       (Y := fun z ↦ (R z).toBlock (fun i ↦ μ i = a) (fun j ↦ μ j = a + (N + 1 : ℤ)))
       (fun r s ↦ hR_diff r.val s.val)
@@ -727,20 +725,21 @@ theorem eq_summationGauge {F : ℂ → Matrix m m ℂ} (hF : HasSlopePoleBound q
   (eq_summationGauge hq c hC hc _ _ _ (hasSlopePoleBound_one q μ c)
     (fun _ _ ↦ by simp) (fun _ _ ↦ rfl)).symm
 
-/-- On `admissibleDomain q c₁`, `summationGauge` depends only on the class of `c` modulo `q^ℤ`. -/
-theorem summationGauge_eqOn_of_quotientGroup_mk_eq {c₁ c₂ : ℂˣ}
+/-- `summationGauge` depends only on the class of `c` modulo `q^ℤ`. -/
+theorem summationGauge_eq_of_quotientGroup_mk_eq {c₁ c₂ : ℂˣ}
     (hmk : QuotientGroup.mk (s := Subgroup.zpowers q) c₁ = QuotientGroup.mk c₂)
     (hc₁ : IsAdmissibleDirection q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val) c₁) :
-    Set.EqOn (summationGauge hq c₁ hC hc₁ hA_diff hA_tri hA_diag)
-      (summationGauge hq c₂ hC
-        ((isAdmissibleDirection_iff_of_quotientGroup_mk_eq hmk).mp hc₁) hA_diff hA_tri hA_diag)
-      (admissibleDomain (q : ℂ) (c₁ : ℂ)) :=
-  (eqOn_summationGauge hq c₁ hC hc₁ hA_diff hA_tri hA_diag
+    summationGauge hq c₁ hC hc₁ hA_diff hA_tri hA_diag =
+      summationGauge hq c₂ hC
+        ((isAdmissibleDirection_iff_of_quotientGroup_mk_eq hmk).mp hc₁) hA_diff hA_tri hA_diag :=
+  (eq_summationGauge hq c₁ hC hc₁ hA_diff hA_tri hA_diag
     ((hasSlopePoleBound_iff_of_quotientGroup_mk_eq μ hmk _).mpr
       (hasSlopePoleBound_summationGauge hq c₂ hC
         ((isAdmissibleDirection_iff_of_quotientGroup_mk_eq hmk).mp hc₁) hA_diff hA_tri hA_diag))
     (fun _ hz ↦ summationGauge_rescale_mul hq c₂ hC
         ((isAdmissibleDirection_iff_of_quotientGroup_mk_eq hmk).mp hc₁) hA_diff hA_tri hA_diag
+      (admissibleDomain_eq_of_quotientGroup_mk_eq hmk ▸ hz))
+    (fun _ hz ↦ summationGauge_of_notMem _ _ _ _ _ _ _
       (admissibleDomain_eq_of_quotientGroup_mk_eq hmk ▸ hz))).symm
 
 variable (hA₁_diff : ∀ i j, DifferentiableOn ℂ (fun z ↦ A₁ z i j) {0}ᶜ)

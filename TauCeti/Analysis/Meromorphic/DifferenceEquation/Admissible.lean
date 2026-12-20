@@ -284,17 +284,17 @@ theorem val_mem_admissibleDomain_iff_mk_ne_mk_neg {q c z : 𝕜ˣ} (hq : ‖(q :
 
 end CompleteSpace
 
-end NormedField
-
-section Complex
-
 /-- Rescaling the theta argument separates the character and coordinate powers. -/
-theorem multTheta_mul_left_div_zpow_neg {q : ℂˣ} {c : ℂˣ} {z : ℂ} (hz0 : z ≠ 0) (k : ℤ) :
-    multTheta (q : ℂ) ((q : ℂ) * z / c) ^ (-k) =
-      (c : ℂ) ^ (-k) * z ^ k * multTheta (q : ℂ) (z / c) ^ (-k) := by
+theorem multTheta_mul_left_div_zpow_neg {q : 𝕜ˣ} {c : 𝕜ˣ} {z : 𝕜} (hz0 : z ≠ 0) (k : ℤ) :
+    multTheta (q : 𝕜) ((q : 𝕜) * z / c) ^ (-k) =
+      (c : 𝕜) ^ (-k) * z ^ k * multTheta (q : 𝕜) (z / c) ^ (-k) := by
   rw [mul_div_assoc, multTheta_mul_left (Units.ne_zero q) (div_ne_zero hz0 (Units.ne_zero c)),
     inv_div]
   simp only [div_eq_mul_inv, mul_zpow, _root_.inv_zpow, _root_.zpow_neg, mul_inv, inv_inv]
+
+end NormedField
+
+section Complex
 
 /-- For `‖q‖ < 1` and `c ≠ 0` over `ℂ`, `admissibleDomain q c` is open. -/
 theorem isOpen_admissibleDomain {q c : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0) :
@@ -320,7 +320,8 @@ theorem admissibleDomain_mem_nhdsNE {q : ℂ} (hq : ‖q‖ < 1) {c : ℂ} (hc :
   exact ⟨hz₁, hz₂⟩
 
 /-- Vanishing on the admissible domain implies vanishing on the punctured plane. -/
-theorem eqOn_compl_zero_of_eqOn_admissibleDomain {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {c : ℂˣ}
+theorem eq_zero_of_ne_zero_of_forall_mem_admissibleDomain_eq_zero {q : ℂˣ}
+    (hq : ‖(q : ℂ)‖ < 1) {c : ℂˣ}
     {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f {0}ᶜ)
     (h0 : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), f z = 0) : ∀ z ≠ 0, f z = 0 := fun z hz ↦
   tendsto_nhds_unique
