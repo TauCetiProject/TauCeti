@@ -31,7 +31,9 @@ it on the pieces cut out by previous polynomials.
 * `MvPolynomial.bisects_iff_measure_posSet_eq_measure_negSet`: for a finite measure that does not
   charge the zero set, bisecting means that the two open sides have equal measure.
 * `MvPolynomial.Bisects.neg`, `MvPolynomial.Bisects.smul`, `MvPolynomial.bisects_zero`: bisection
-  is preserved by nonzero scalars, and the zero polynomial bisects every measure.
+  is preserved by nonzero scalars, and the zero polynomial bisects every measure; likewise
+  `MvPolynomial.BisectsFinset.neg`, `MvPolynomial.BisectsFinset.smul` and
+  `MvPolynomial.bisectsFinset_zero` for finite sets.
 
 ## References
 
@@ -126,6 +128,15 @@ theorem Bisects.neg (h : Bisects f μ) : Bisects (-f) μ :=
 theorem bisects_neg_iff : Bisects (-f) μ ↔ Bisects f μ :=
   ⟨fun h => by simpa using h.neg, Bisects.neg⟩
 
+theorem BisectsFinset.neg [DecidableLT R] {S : Finset (σ → R)} (h : BisectsFinset f S) :
+    BisectsFinset (-f) S :=
+  ⟨by simpa using h.two_mul_card_neg_le, by simpa using h.two_mul_card_pos_le⟩
+
+@[simp]
+theorem bisectsFinset_neg_iff [DecidableLT R] {S : Finset (σ → R)} :
+    BisectsFinset (-f) S ↔ BisectsFinset f S :=
+  ⟨fun h => by simpa using h.neg, BisectsFinset.neg⟩
+
 end PartialOrder
 
 variable [LinearOrder R] [IsStrictOrderedRing R] {c : R}
@@ -137,6 +148,16 @@ theorem bisects_smul_iff (hc : c ≠ 0) : Bisects (c • f) μ ↔ Bisects f μ 
 
 theorem Bisects.smul (h : Bisects f μ) (hc : c ≠ 0) : Bisects (c • f) μ :=
   (bisects_smul_iff hc).2 h
+
+theorem bisectsFinset_smul_iff [DecidableLT R] {S : Finset (σ → R)} (hc : c ≠ 0) :
+    BisectsFinset (c • f) S ↔ BisectsFinset f S := by
+  rcases hc.lt_or_gt with hc | hc
+  · simp [bisectsFinset_iff, smul_eval, mul_pos_iff, mul_neg_iff, hc, hc.not_gt, and_comm]
+  · simp [bisectsFinset_iff, smul_eval, mul_neg_iff, hc, hc.not_gt]
+
+theorem BisectsFinset.smul [DecidableLT R] {S : Finset (σ → R)} (h : BisectsFinset f S)
+    (hc : c ≠ 0) : BisectsFinset (c • f) S :=
+  (bisectsFinset_smul_iff hc).2 h
 
 end Ring
 

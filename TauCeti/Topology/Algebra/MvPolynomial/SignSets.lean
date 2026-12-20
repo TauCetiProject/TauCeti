@@ -11,8 +11,8 @@ public import TauCeti.Algebra.MvPolynomial.SignSets
 /-!
 # Topology of the sign sets and zero sets of multivariate polynomials
 
-Over a topological ring with the order topology, the sign sets `MvPolynomial.posSet f` and
-`MvPolynomial.negSet f` of a multivariate polynomial `f` are open
+Over a linearly ordered topological ring whose order is closed (`OrderClosedTopology`), the sign
+sets `MvPolynomial.posSet f` and `MvPolynomial.negSet f` of a multivariate polynomial `f` are open
 (`MvPolynomial.isOpen_posSet`, `MvPolynomial.isOpen_negSet`), and over any topological ring in
 which points are closed its zero set `MvPolynomial.zeroSet f` is closed
 (`MvPolynomial.isClosed_zeroSet`).
@@ -26,14 +26,13 @@ variable {σ R : Type*} [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemi
 
 theorem isOpen_posSet [LinearOrder R] [OrderClosedTopology R] (f : MvPolynomial σ R) :
     IsOpen (posSet f) :=
-  isOpen_lt continuous_const (continuous_eval f)
+  posSet_def f ▸ isOpen_lt continuous_const (continuous_eval f)
 
 theorem isOpen_negSet [LinearOrder R] [OrderClosedTopology R] (f : MvPolynomial σ R) :
     IsOpen (negSet f) :=
-  isOpen_lt (continuous_eval f) continuous_const
+  negSet_def f ▸ isOpen_lt (continuous_eval f) continuous_const
 
-theorem isClosed_zeroSet [T1Space R] (f : MvPolynomial σ R) : IsClosed (zeroSet f) := by
-  have : zeroSet f = (fun x => eval x f) ⁻¹' {0} := by ext; simp
-  exact this ▸ isClosed_singleton.preimage (continuous_eval f)
+theorem isClosed_zeroSet [T1Space R] (f : MvPolynomial σ R) : IsClosed (zeroSet f) :=
+  zeroSet_eq_preimage f ▸ isClosed_singleton.preimage (continuous_eval f)
 
 end MvPolynomial

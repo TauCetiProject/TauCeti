@@ -59,6 +59,19 @@ def negSet [LT R] (f : MvPolynomial σ R) : Set (σ → R) :=
 def zeroSet (f : MvPolynomial σ R) : Set (σ → R) :=
   {x | eval x f = 0}
 
+theorem posSet_def [LT R] (f : MvPolynomial σ R) : posSet f = {x | 0 < eval x f} :=
+  (rfl)
+
+theorem negSet_def [LT R] (f : MvPolynomial σ R) : negSet f = {x | eval x f < 0} :=
+  (rfl)
+
+theorem zeroSet_def (f : MvPolynomial σ R) : zeroSet f = {x | eval x f = 0} :=
+  (rfl)
+
+/-- The zero set of `f` is the preimage of `0` under evaluation of `f`. -/
+theorem zeroSet_eq_preimage (f : MvPolynomial σ R) : zeroSet f = (fun x => eval x f) ⁻¹' {0} :=
+  (rfl)
+
 @[simp]
 theorem mem_posSet [LT R] {f : MvPolynomial σ R} {x : σ → R} : x ∈ posSet f ↔ 0 < eval x f :=
   Iff.rfl
