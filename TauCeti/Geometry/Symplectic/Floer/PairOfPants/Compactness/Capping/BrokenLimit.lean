@@ -71,17 +71,16 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {Hb : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
 
 /-- **Solutions of the capping family converge to a broken configuration.** Let `ω` be a
-nondegenerate two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for
-`⊤ : ℕ∞ω`), and let `K_L` be the datum obtained by plumbing the negative plane with Hamiltonian
-`Hb 1` into the input end at `1` of the pair of pants with Hamiltonians `Hb`, along a neck of length
-`L`, on the capped plane `S₀ = ℂ ∖ {0}` (in real coordinates). Suppose the hypotheses of the
-compactness theorem of the capping family with its end orbits,
-`exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_capping_ne_zero`: the
+nondegenerate two-form on a closed smooth manifold `M`, and let `K_L` be the datum obtained by
+plumbing the negative plane with Hamiltonian `Hb 1` into the input end at `1` of the pair of pants
+with Hamiltonians `Hb`, along a neck of length `L`, on the capped plane `S₀ = ℂ ∖ {0}` (in real
+coordinates). Suppose the hypotheses of the compactness theorem of the capping family with its end
+orbits, `exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_capping_ne_zero`: the
 Hamiltonians `Hb r` are `C⁴`, of period one and bounded by `Bb r`, the structures `J_L(z, x)` are
 `C³` in the charts of `M` jointly in `(L, z)` on an open `W ⊇ C × S₀` for a compact window
 `C ⊆ (4, ∞)` of neck lengths, tamed by `ω` and uniformly tame with respect to `e` over compact parts

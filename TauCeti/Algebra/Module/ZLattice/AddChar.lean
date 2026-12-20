@@ -42,14 +42,15 @@ theorem AddChar.exists_continuousLinearMap_forall_apply_eq_circleExp {E : Type*}
   refine ⟨LinearMap.toContinuousLinearMap (B.constr ℝ θ), fun γ ↦ ?_⟩
   -- The two characters, as `ℤ`-linear maps into `Additive Circle`, agree on the basis `b`.
   have key : ψ.toAddMonoidHom.toIntLinearMap =
-      (Circle.expHom.comp ((B.constr ℝ θ).toAddMonoidHom.comp
+      (Real.probChar.toAddMonoidHom.comp ((B.constr ℝ θ).toAddMonoidHom.comp
         L.subtype.toAddMonoidHom)).toIntLinearMap :=
     b.ext fun i ↦ by
       have h : B.constr ℝ θ (b i) = θ i := by
         rw [← Basis.ofZLatticeBasis_apply ℝ L b i, Basis.constr_basis]
-      simp [h, hθ]
+      simp [h, hθ, Real.probChar_apply']
   -- Evaluate both sides at `γ` and unfold the wrappers through their `simp` API.
   simpa only [AddMonoidHom.coe_toIntLinearMap, AddChar.toAddMonoidHom_apply,
-    AddMonoidHom.coe_comp, Function.comp_apply, Circle.expHom_apply, LinearMap.toAddMonoidHom_coe,
+    AddMonoidHom.coe_comp, Function.comp_apply, AddChar.toAddMonoidHom_apply, Real.probChar_apply',
+    LinearMap.toAddMonoidHom_coe,
     Submodule.subtype_apply, toMul_ofMul, LinearMap.coe_toContinuousLinearMap'] using
     congr(Additive.toMul ($key γ))

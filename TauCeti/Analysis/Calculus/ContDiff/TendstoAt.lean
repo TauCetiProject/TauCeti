@@ -346,13 +346,13 @@ theorem tendstoLocallyUniformly_iteratedFDeriv_comp
       (Eventually.of_forall hf) hf₀ hg.contDiffOn hconv k hk)
 
 /-- **`C¹` convergence read through a fixed map, uniformly on a compact set.** If `f i → f₀` in
-`C¹` locally uniformly on an open set `s`, with `f₀` and every `f i` of class `C¹` on `s`, and `g`
+`C¹` locally uniformly on an open set `s`, with `f₀` and every `f i` differentiable on `s`, and `g`
 is a `C¹` map sending a compact set `K` into `s`, then `f i ∘ g → f₀ ∘ g` in `C¹` uniformly on `K`:
 for every `ε > 0`, eventually `‖f i (g x) - f₀ (g x)‖ + ‖D(f i ∘ g)(x) - D(f₀ ∘ g)(x)‖ ≤ ε` for
 all `x ∈ K`. -/
 theorem eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le {f : ι → F → G}
-    {f₀ : F → G} {g : E → F} {s : Set F} (hs : IsOpen s) (hf : ∀ i, ContDiffOn 𝕜 1 (f i) s)
-    (hf₀ : ContDiffOn 𝕜 1 f₀ s) (hg : ContDiff 𝕜 1 g)
+    {f₀ : F → G} {g : E → F} {s : Set F} (hs : IsOpen s) (hf : ∀ i, DifferentiableOn 𝕜 (f i) s)
+    (hf₀ : DifferentiableOn 𝕜 f₀ s) (hg : ContDiff 𝕜 1 g)
     (hff₀ : TendstoLocallyUniformlyOn f f₀ l s)
     (hdff₀ : TendstoLocallyUniformlyOn (fun i ↦ fderiv 𝕜 (f i)) (fderiv 𝕜 f₀) l s)
     {K : Set E} (hK : IsCompact K) (hKs : MapsTo g K s) {ε : ℝ} (hε : 0 < ε) :
@@ -365,8 +365,8 @@ theorem eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le {f : ι → 
   have hη : 0 < ε / 2 / (M' + 1) := by positivity
   filter_upwards [hff₀.eventually_forall_dist_lt hgK hKs.image_subset (half_pos hε),
     hdff₀.eventually_forall_dist_lt hgK hKs.image_subset hη] with i h₁ h₂ x hx
-  have hd {h : F → G} (hh : ContDiffOn 𝕜 1 h s) : DifferentiableAt 𝕜 h (g x) :=
-    (hh.contDiffAt (hs.mem_nhds (hKs hx))).differentiableAt one_ne_zero
+  have hd {h : F → G} (hh : DifferentiableOn 𝕜 h s) : DifferentiableAt 𝕜 h (g x) :=
+    hh.differentiableAt (hs.mem_nhds (hKs hx))
   have hA := h₁ _ (mem_image_of_mem _ hx)
   have hB := h₂ _ (mem_image_of_mem _ hx)
   rw [dist_eq_norm] at hA hB
