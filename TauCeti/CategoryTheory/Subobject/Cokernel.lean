@@ -60,4 +60,12 @@ noncomputable def cokernelBotTopIso (X : C) [HasCokernel (ofLE (⊥ : Subobject 
   cokernelIsoOfEq (zero_of_source_iso_zero _ botCoeIsoZero) ≪≫ cokernelZeroIsoTarget ≪≫
     asIso (⊤ : Subobject X).arrow
 
+variable [HasZeroObject C] in
+/-- The isomorphism `CategoryTheory.Subobject.cokernelBotTopIso` identifies the cokernel of the
+zero morphism `⊥ ⟶ ⊤` with `⊤`, and `⊤` with `X` by its arrow. -/
+theorem cokernelBotTopIso_def (X : C) [HasCokernel (ofLE (⊥ : Subobject X) ⊤ bot_le)] :
+    cokernelBotTopIso X = cokernelIsoOfEq (zero_of_source_iso_zero _ botCoeIsoZero) ≪≫
+      cokernelZeroIsoTarget ≪≫ asIso (⊤ : Subobject X).arrow :=
+  (rfl)
+
 end CategoryTheory.Subobject
