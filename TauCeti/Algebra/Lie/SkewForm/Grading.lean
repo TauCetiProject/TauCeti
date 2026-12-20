@@ -154,9 +154,10 @@ instance : SetLike.GradedBracket (positiveGrading β hβ d) (positiveGrading β 
 
 /-- Restriction to positive support retains the internal direct-sum decomposition. -/
 instance [DecidableEq Γ] : GradedLieAlgebra (positiveGrading β hβ d) :=
-  -- Transport the decomposition across the public equation for the opaque grading.
-  positiveGrading_def β hβ d ▸ (positiveLieAlgebra β hβ d).gradedLieAlgebra (grading β hβ)
+  letI := (positiveLieAlgebra β hβ d).gradedLieAlgebra (grading β hβ)
     (isHomogeneous_positiveLieAlgebra β hβ d)
+  inferInstanceAs (GradedLieAlgebra
+    (fun n => (grading β hβ n).comap (positiveLieAlgebra β hβ d).incl.toLinearMap))
 
 /-- The restricted pieces vanish at zero and outside the positive monoid. -/
 instance : IsPositiveGrading d (positiveGrading β hβ d) where
