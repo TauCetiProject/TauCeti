@@ -55,6 +55,8 @@ group, for instance `ℤ/2`-torsors.
   functions `U ↦ LocallyConstant U M`, as a functor of `M`.
 * `AlgebraicGeometry.Scheme.etaleLocallyConstantGrpSheaf S M`: for a group `M`, the étale sheaf of
   groups `U ↦ LocallyConstant U M`.
+* `AlgebraicGeometry.Scheme.constantSheafAbIsoEtaleLocallyConstantAbSheaf`: the comparison
+  of the constant abelian sheaf with `etaleLocallyConstantAbSheaf S A`.
 * `AlgebraicGeometry.Scheme.constantSheafAbIsoEtaleLocallyConstantGrpSheaf`: the comparison
   for the underlying group sheaf of a constant abelian sheaf.
 * `AlgebraicGeometry.Scheme.constToEtaleLocallyConstantPresheaf S`: the map from the constant
@@ -449,7 +451,14 @@ theorem etaleConstantSheafSectionsEquiv_symm_naturality {M M' : Type u} (φ : M 
       (etaleConstantSheafSectionsEquiv S M' U).symm (g.map φ) := by
   rw [Equiv.eq_symm_apply, etaleConstantSheafSectionsEquiv_naturality, Equiv.apply_symm_apply]
 
-private def locallyConstantAbSheaf (A : Type u) [AddCommGroup A] :
+section Ab
+
+variable (A : Type u) [AddCommGroup A]
+
+/-- The étale sheaf of locally constant functions with values in the abelian group `A`,
+with pointwise addition. -/
+@[expose, implicit_reducible]
+def etaleLocallyConstantAbSheaf :
     Sheaf S.smallEtaleTopology AddCommGrpCat.{u} :=
   let P : S.Etaleᵒᵖ ⥤ AddCommGrpCat.{u} :=
     { obj U := AddCommGrpCat.of (LocallyConstant U.unop.left A)
@@ -457,45 +466,143 @@ private def locallyConstantAbSheaf (A : Type u) [AddCommGroup A] :
   ⟨P, Presheaf.isSheaf_of_isSheaf_comp _ _ (CategoryTheory.forget AddCommGrpCat)
     (isSheaf_etaleLocallyConstantPresheaf S A)⟩
 
-private def constToLocallyConstantAb (A : Type u) [AddCommGroup A] :
-    (Functor.const _).obj (AddCommGrpCat.of A) ⟶ (locallyConstantAbSheaf S A).obj :=
+/-- Sections over `U` are locally constant functions on its underlying space. -/
+@[simp]
+theorem etaleLocallyConstantAbSheaf_obj_obj (U : S.Etaleᵒᵖ) :
+    (etaleLocallyConstantAbSheaf S A).obj.obj U =
+      AddCommGrpCat.of (LocallyConstant U.unop.left A) :=
+  (rfl)
+
+/-- Restriction of abelian sections is precomposition. -/
+@[simp]
+theorem etaleLocallyConstantAbSheaf_obj_map_apply {U V : S.Etaleᵒᵖ} (f : U ⟶ V)
+    (z : LocallyConstant U.unop.left A) :
+    (etaleLocallyConstantAbSheaf S A).obj.map f z = z.comap f.unop.left.base.hom :=
+  (rfl)
+
+/-- Send a constant presheaf section to the corresponding locally constant function. -/
+def constToEtaleLocallyConstantAbPresheaf :
+    (Functor.const _).obj (AddCommGrpCat.of A) ⟶ (etaleLocallyConstantAbSheaf S A).obj :=
   { app U := AddCommGrpCat.ofHom (LocallyConstant.constAddMonoidHom (X := U.unop.left)) }
+
+/-- The constant-section map takes `a` to the function with constant value `a`. -/
+@[simp]
+theorem constToEtaleLocallyConstantAbPresheaf_app_apply (U : S.Etaleᵒᵖ) (a : A) :
+    (dsimp% (constToEtaleLocallyConstantAbPresheaf S A).app U a) =
+      LocallyConstant.const U.unop.left a :=
+  (rfl)
+
+/-- Forgetting addition gives the set-valued constant-section map. -/
+theorem whiskerRight_constToEtaleLocallyConstantAbPresheaf_forget :
+    Functor.whiskerRight (constToEtaleLocallyConstantAbPresheaf S A)
+      (CategoryTheory.forget AddCommGrpCat) = (constToEtaleLocallyConstantPresheaf S).app A :=
+  (rfl)
+
+/-- The constant abelian étale sheaf is the sheaf of locally constant `A`-valued functions. -/
+noncomputable def constantSheafAbIsoEtaleLocallyConstantAbSheaf :
+    (constantSheaf S.smallEtaleTopology AddCommGrpCat).obj (.of A) ≅
+      etaleLocallyConstantAbSheaf S A := by
+  let φ := constToEtaleLocallyConstantAbPresheaf S A
+  -- After rewriting the map, the implicit presheaves still involve composition with
+  -- the forgetful functor. Specify their set-valued presentations for instance search.
+  have : Presheaf.IsLocallyInjective S.smallEtaleTopology φ := by
+    apply (Presheaf.isLocallyInjective_forget_iff _ _).mp
+    rw [whiskerRight_constToEtaleLocallyConstantAbPresheaf_forget]
+    exact inferInstanceAs (Presheaf.IsLocallyInjective S.smallEtaleTopology
+      ((constToEtaleLocallyConstantPresheaf S).app A))
+  have : Presheaf.IsLocallySurjective S.smallEtaleTopology φ := by
+    apply (Presheaf.isLocallySurjective_iff_whisker_forget _ _).mpr
+    rw [whiskerRight_constToEtaleLocallyConstantAbPresheaf_forget]
+    exact inferInstanceAs (Presheaf.IsLocallySurjective S.smallEtaleTopology
+      ((constToEtaleLocallyConstantPresheaf S).app A))
+  haveI := isIso_homMk_sheafifyLift (F := etaleLocallyConstantAbSheaf S A) _ φ
+  exact asIso (ObjectProperty.homMk (sheafifyLift _ φ (etaleLocallyConstantAbSheaf S A).property))
+
+/-- The abelian comparison sends the class of `a` to the constant function with value `a`. -/
+@[simp]
+theorem constantSheafAbIsoEtaleLocallyConstantAbSheaf_hom_toSheafify
+    (U : S.Etaleᵒᵖ) (a : A) :
+    (dsimp% (constantSheafAbIsoEtaleLocallyConstantAbSheaf S A).hom.hom.app U
+      ((toSheafify S.smallEtaleTopology ((Functor.const _).obj (AddCommGrpCat.of A))).app U a)) =
+      LocallyConstant.const U.unop.left a :=
+  congr($(toSheafify_sheafifyLift S.smallEtaleTopology (constToEtaleLocallyConstantAbPresheaf S A)
+    (etaleLocallyConstantAbSheaf S A).property).app U a)
+
+/-- The inverse abelian comparison takes the constant function at `a` to the class of `a`. -/
+@[simp]
+theorem constantSheafAbIsoEtaleLocallyConstantAbSheaf_inv_const (U : S.Etaleᵒᵖ) (a : A) :
+    (constantSheafAbIsoEtaleLocallyConstantAbSheaf S A).inv.hom.app U
+      (LocallyConstant.const U.unop.left a) =
+      (toSheafify S.smallEtaleTopology ((Functor.const _).obj (AddCommGrpCat.of A))).app U a := by
+  rw [← constantSheafAbIsoEtaleLocallyConstantAbSheaf_hom_toSheafify]
+  exact ConcreteCategory.congr_hom
+    (congr($((constantSheafAbIsoEtaleLocallyConstantAbSheaf S A).hom_inv_id).hom.app U)) _
+
+/-- Writing the pointwise addition of sections multiplicatively amounts to writing each
+value multiplicatively. -/
+def etaleLocallyConstantAbSheafToGrpSheafIso :
+    (abelianSheafToGrpSheaf S.smallEtaleTopology).obj (etaleLocallyConstantAbSheaf S A) ≅
+      etaleLocallyConstantGrpSheaf S (Multiplicative A) :=
+  ObjectProperty.isoMk _ (NatIso.ofComponents (fun U ↦
+    ((abelianSheafToGrpSheafObjEquiv (etaleLocallyConstantAbSheaf S A) U).symm.trans
+      { toFun f := f.toAdd.map Multiplicative.ofAdd
+        invFun f := .ofAdd (f.map Multiplicative.toAdd)
+        left_inv _ := rfl
+        right_inv _ := rfl
+        map_mul' _ _ := rfl }).toGrpIso) (fun _ ↦ rfl))
+
+/-- The underlying group comparison applies `ofAdd` pointwise. -/
+@[simp]
+theorem etaleLocallyConstantAbSheafToGrpSheafIso_hom_app (U : S.Etaleᵒᵖ)
+    (f : LocallyConstant U.unop.left A) :
+    (etaleLocallyConstantAbSheafToGrpSheafIso S A).hom.hom.app U
+      (abelianSheafToGrpSheafObjEquiv _ U (.ofAdd f)) = f.map Multiplicative.ofAdd :=
+  (rfl)
+
+/-- The inverse underlying group comparison applies `toAdd` pointwise. -/
+@[simp]
+theorem etaleLocallyConstantAbSheafToGrpSheafIso_inv_app (U : S.Etaleᵒᵖ)
+    (f : LocallyConstant U.unop.left (Multiplicative A)) :
+    (etaleLocallyConstantAbSheafToGrpSheafIso S A).inv.hom.app U f =
+      abelianSheafToGrpSheafObjEquiv _ U (.ofAdd (f.map Multiplicative.toAdd)) :=
+  (rfl)
 
 /-- The group sheaf underlying the constant abelian étale sheaf with value `A` is the
 sheaf of locally constant functions with values in `Multiplicative A`. This allows the
 classification of torsors under constant groups to compute first abelian sheaf cohomology. -/
-noncomputable def constantSheafAbIsoEtaleLocallyConstantGrpSheaf (A : Type u) [AddCommGroup A] :
+noncomputable def constantSheafAbIsoEtaleLocallyConstantGrpSheaf :
     (abelianSheafToGrpSheaf S.smallEtaleTopology).obj
       ((constantSheaf S.smallEtaleTopology AddCommGrpCat).obj (.of A)) ≅
-    etaleLocallyConstantGrpSheaf S (Multiplicative A) := by
-  -- Sheafify in abelian groups first. Both local conditions can be checked on sets.
-  let F := locallyConstantAbSheaf S A
-  let φ := constToLocallyConstantAb S A
-  have : Presheaf.IsLocallyInjective S.smallEtaleTopology φ :=
-    (Presheaf.isLocallyInjective_forget_iff _ _).mp
-      (inferInstanceAs (Presheaf.IsLocallyInjective S.smallEtaleTopology
-        ((constToEtaleLocallyConstantPresheaf S).app A)))
-  have : Presheaf.IsLocallySurjective S.smallEtaleTopology φ :=
-    (Presheaf.isLocallySurjective_iff_whisker_forget _ _).mpr
-      (inferInstanceAs (Presheaf.IsLocallySurjective S.smallEtaleTopology
-        ((constToEtaleLocallyConstantPresheaf S).app A)))
-  haveI := isIso_homMk_sheafifyLift (F := F) _ φ
-  let e : (constantSheaf S.smallEtaleTopology AddCommGrpCat).obj (.of A) ≅ F :=
-    asIso (ObjectProperty.homMk (sheafifyLift _ φ F.property))
-  -- Both presentations use the pointwise group law and precomposition for restriction.
-  exact (abelianSheafToGrpSheaf S.smallEtaleTopology).mapIso e
+    etaleLocallyConstantGrpSheaf S (Multiplicative A) :=
+  (abelianSheafToGrpSheaf _).mapIso (constantSheafAbIsoEtaleLocallyConstantAbSheaf S A) ≪≫
+    etaleLocallyConstantAbSheafToGrpSheafIso S A
 
 /-- The comparison takes a constant presheaf section to the corresponding constant function. -/
 @[simp]
 theorem constantSheafAbIsoEtaleLocallyConstantGrpSheaf_hom_toSheafify
-    (A : Type u) [AddCommGroup A] (U : S.Etaleᵒᵖ) (a : A) :
-    (constantSheafAbIsoEtaleLocallyConstantGrpSheaf S A).hom.hom.app U
+    (U : S.Etaleᵒᵖ) (a : A) :
+    (dsimp% (constantSheafAbIsoEtaleLocallyConstantGrpSheaf S A).hom.hom.app U
       (abelianSheafToGrpSheafObjEquiv _ U (.ofAdd
-        (ConcreteCategory.hom (X := AddCommGrpCat.of A)
-          ((toSheafify S.smallEtaleTopology ((Functor.const _).obj (AddCommGrpCat.of A))).app U)
-          a))) =
-      LocallyConstant.const U.unop.left (Multiplicative.ofAdd a) :=
-  congr($(toSheafify_sheafifyLift S.smallEtaleTopology (constToLocallyConstantAb S A)
-    (locallyConstantAbSheaf S A).property).app U a)
+        ((toSheafify S.smallEtaleTopology ((Functor.const _).obj (AddCommGrpCat.of A))).app U
+          a)))) =
+      LocallyConstant.const U.unop.left (Multiplicative.ofAdd a) := by
+  simp [constantSheafAbIsoEtaleLocallyConstantGrpSheaf]
+  -- Mapping a constant function is definitionally constant at the mapped value.
+  rfl
+
+/-- The inverse comparison sends the constant function with value `ofAdd a` to the class
+of `a` in the underlying group sheaf. -/
+@[simp]
+theorem constantSheafAbIsoEtaleLocallyConstantGrpSheaf_inv_const (U : S.Etaleᵒᵖ) (a : A) :
+    (constantSheafAbIsoEtaleLocallyConstantGrpSheaf S A).inv.hom.app U
+      (LocallyConstant.const U.unop.left (Multiplicative.ofAdd a)) =
+      abelianSheafToGrpSheafObjEquiv _ U (.ofAdd
+        ((toSheafify S.smallEtaleTopology ((Functor.const _).obj (AddCommGrpCat.of A))).app U
+          a)) := by
+  rw [← constantSheafAbIsoEtaleLocallyConstantGrpSheaf_hom_toSheafify]
+  exact ConcreteCategory.congr_hom
+    (congr($((constantSheafAbIsoEtaleLocallyConstantGrpSheaf S A).hom_inv_id).hom.app U)) _
+
+end Ab
 
 end AlgebraicGeometry.Scheme

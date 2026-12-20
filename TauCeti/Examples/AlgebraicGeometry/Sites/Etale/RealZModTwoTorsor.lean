@@ -55,7 +55,8 @@ theorem natCard_nonabelianH1 :
     (c.trans (e.monoidHomCongrLeftEquiv.trans AddMonoidHom.toMultiplicative.symm))]
   rw [natCard_addMonoidHom_zmod (ZModModule.char_nsmul_eq_zero 2), Nat.card_zmod]
 
-/-- The two torsor classes correspond to two classes in abelian étale cohomology. -/
+/-- The first étale cohomology group of `Spec ℝ` with constant coefficients `ℤ/2`
+has exactly two elements. -/
 theorem natCard_sheafH :
     Nat.card (Sheaf.H.{0} ((constantSheaf (Spec (.of ℝ)).smallEtaleTopology
       AddCommGrpCat.{0}).obj (.of (ZMod 2))) 1) = 2 := by
