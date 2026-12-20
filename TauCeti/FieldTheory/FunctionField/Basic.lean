@@ -176,6 +176,17 @@ theorem isFunctionField_iff_trdeg_eq_one [Algebra.EssFiniteType k F] :
   let : Algebra.IsAlgebraic k⟮x⟯ F := trdeg_eq_zero_iff.mp hzero
   exact ⟨x, hx, Algebra.finite_of_essFiniteType_of_isAlgebraic⟩
 
+/-- A finitely generated field extension `F / k` with a transcendental element is an algebraic
+function field as soon as it embeds into a `k`-algebra of transcendence degree one. -/
+theorem IsFunctionField.of_injective_of_trdeg_eq_one [Algebra.EssFiniteType k F] {A : Type*}
+    [CommRing A] [Algebra k A] (f : F →ₐ[k] A) (hf : Function.Injective f)
+    (hA : Algebra.trdeg k A = 1) {x : F} (hx : Transcendental k x) : IsFunctionField k F := by
+  rw [isFunctionField_iff_trdeg_eq_one]
+  have hle := lift_trdeg_le_of_injective f hf
+  rw [hA, Cardinal.lift_one, Cardinal.lift_le_one_iff] at hle
+  exact le_antisymm hle (Cardinal.one_le_iff_ne_zero.mpr (trdeg_ne_zero_iff.mpr
+      (Algebra.transcendental_def.mpr ⟨_, hx⟩)))
+
 /-- An algebraic extension of an algebraic function field still has transcendence degree one over
 the base field, whether or not it is again finitely generated. -/
 theorem IsFunctionField.trdeg_eq_one_of_isAlgebraic {E : Type*} [Field E] [Algebra k E]
@@ -195,7 +206,6 @@ theorem _root_.Transcendental.isFunctionField_adjoin_of_forall_isAlgebraic {L E 
     (hxT : x ∈ T) (halg : ∀ y ∈ T, IsAlgebraic L⟮x⟯ y) :
     TauCeti.IsFunctionField L (adjoin L T) := by
   have : Algebra.EssFiniteType L (adjoin L T) := essFiniteType_iff.mpr (fg_adjoin_of_finite hT)
-  rw [TauCeti.isFunctionField_iff_trdeg_eq_one]
   -- `L(T)` lies in the relative algebraic closure `A` of `L⟮x⟯` in `E`, of transcendence degree
   -- one over `L`; `x` gives the lower bound.
   let A := algebraicClosure L⟮x⟯ E
@@ -214,10 +224,7 @@ theorem _root_.Transcendental.isFunctionField_adjoin_of_forall_isAlgebraic {L E 
     hx.isFunctionField_adjoin.trdeg_eq_one_of_isAlgebraic
   have hx' : Transcendental L (⟨x, subset_adjoin L T hxT⟩ : adjoin L T) :=
     (transcendental_algebraMap_iff (algebraMap (adjoin L T) E).injective).mp hx
-  exact le_antisymm
-    (hA ▸ trdeg_le_of_injective ι ι.toRingHom.injective)
-    (Cardinal.one_le_iff_ne_zero.mpr (trdeg_ne_zero_iff.mpr
-      (Algebra.transcendental_def.mpr ⟨_, hx'⟩)))
+  exact .of_injective_of_trdeg_eq_one ι ι.toRingHom.injective hA hx'
 
 /-- A finite extension of an algebraic function field is an algebraic function field over the
 same base field. No separability hypothesis is needed. -/
