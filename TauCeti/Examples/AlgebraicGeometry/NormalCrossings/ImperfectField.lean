@@ -10,7 +10,6 @@ public import Mathlib.FieldTheory.RatFunc.Degree
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.NormalCrossings.AlgebraicChart
-import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.Algebra.Polynomial.XPow.SubC
