@@ -229,7 +229,7 @@ variable {Γ R L : Type*} [AddCommMonoid Γ] [DecidableEq Γ] [CommRing R] [LieR
 /-- Coarsening a nonnegatively supported Lie grading along `n ↦ (d n).toNat` gives an
 `ℕ`-graded Lie algebra. -/
 @[instance_reducible]
-noncomputable def gradedLieAlgebra_coarsen :
+noncomputable def gradedLieAlgebraCoarsen :
     GradedLieAlgebra (TauCeti.coarsenGrading ℒ fun n => (d n).toNat) where
   toDecomposition := inferInstance
   bracket_mem {i j x y} hx hy := by
@@ -251,11 +251,11 @@ noncomputable def gradedLieAlgebra_coarsen :
 /-- Coarsening a nonnegatively supported Lie grading along `n ↦ (d n).toNat` preserves the
 enveloping degree filtration identically. -/
 theorem degreeFiltration_eq_coarsen :
-    let _ := gradedLieAlgebra_coarsen ℒ d hneg
+    let _ := gradedLieAlgebraCoarsen ℒ d hneg
     degreeFiltration ℒ d hneg =
       degreeFiltration (TauCeti.coarsenGrading ℒ fun n => (d n).toNat)
         (Nat.castAddMonoidHom ℤ) (fun _ hn => absurd hn (by simp)) := by
-  let _ := gradedLieAlgebra_coarsen ℒ d hneg
+  let _ := gradedLieAlgebraCoarsen ℒ d hneg
   let ℒₙ := TauCeti.coarsenGrading ℒ fun n => (d n).toNat
   let Fₙ := degreeFiltration ℒₙ (Nat.castAddMonoidHom ℤ) (fun _ hn => absurd hn (by simp))
   have hword₁ : ∀ m : List (Σ i, ℒ i),
@@ -299,7 +299,7 @@ theorem degreeFiltration_ideal_le_comap_comul_of_nonneg (k : ℕ) :
     (degreeFiltration ℒ d hneg).ideal k ≤
       (((degreeFiltration ℒ d hneg).tensorProduct R (degreeFiltration ℒ d hneg)).ideal k).comap
         (Bialgebra.comulAlgHom R (_root_.UniversalEnvelopingAlgebra R L)) := by
-  let _ := gradedLieAlgebra_coarsen ℒ d hneg
+  let _ := gradedLieAlgebraCoarsen ℒ d hneg
   rw [degreeFiltration_eq_coarsen ℒ d hneg]
   exact degreeFiltration_ideal_le_comap_comul (TauCeti.coarsenGrading ℒ fun n => (d n).toNat) k
 
