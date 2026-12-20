@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.UnitRandomization
-import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.RandomSums.Norm.Endpoints
 
@@ -120,7 +120,8 @@ theorem eLpNorm_one_mul_lawNorm_le (hμ : IsUnitLaw μ)
           (Measure.pi fun _ : ι ↦ ν)) p (Measure.pi fun _ : ι ↦ μ) :=
         eLpNorm_mono_eNorm (by fun_prop : Continuous fun u : ι → 𝕜 ↦
           ∑ i, (u i * (c : 𝕜)) • x i).aestronglyMeasurable fun u ↦ by
-          simpa using TauCeti.eNorm_sum_mul_integral_smul_le (measurePreserving_eval _) hν₁ hp u x
+          simpa only [smul_smul, mul_comm (RCLike.ofReal _), eNorm_eq_self] using
+            TauCeti.eNorm_sum_integral_smul_le (measurePreserving_eval _) hν₁ hp (fun i ↦ u i • x i)
     _ = eLpNorm (fun z : ι → 𝕜 ↦ lawNorm μ p (z • x)) p (Measure.pi fun _ : ι ↦ ν) := by
         rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hG,
           TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hG]

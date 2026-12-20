@@ -10,8 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Marginal
-import TauCeti.MeasureTheory.Integral.Bochner.Finset
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -690,27 +688,5 @@ theorem norm_integral_pi_sub_integral_pi_le_of_ae_slice_le
   simpa [F, ρ] using h univ
 
 end Replacement
-
-/-- Jensen's inequality in the coefficients: replacing the moduli of coefficients with a common
-marginal law `ν` by their mean does not increase the `Lᵖ` norm of a frozen sum, for `1 ≤ p ≤ ∞`. -/
-theorem eNorm_sum_mul_integral_smul_le {𝕜 E ι : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] {ν : Measure 𝕜}
-    {ρ : Measure (ι → 𝕜)} [IsProbabilityMeasure ρ]
-    (hρ : ∀ i, MeasurePreserving (Function.eval i) ρ ν) (hν₁ : Integrable id ν)
-    {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (u : ι → 𝕜) (x : ι → E) :
-    ‖∑ i, (u i * ((∫ z, ‖z‖ ∂ν : ℝ) : 𝕜)) • x i‖ₑ ≤
-      eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, (u i * (‖z i‖ : 𝕜)) • x i) p ρ := by
-  have hw (i : ι) : Integrable (fun z : ι → 𝕜 ↦ ‖z i‖) ρ :=
-    (hρ i).integrable_comp_of_integrable hν₁.norm
-  have hF : Integrable (fun z : ι → 𝕜 ↦ ∑ i, (u i * (‖z i‖ : 𝕜)) • x i) ρ :=
-    integrable_finsetSum _ fun i _ ↦ ((hw i).ofReal.const_mul (u i)).smul_const (x i)
-  have hmarg (i : ι) : ∫ z, ‖z i‖ ∂ρ = ∫ z, ‖z‖ ∂ν := by
-    rw [← (hρ i).map_eq, integral_map (hρ i).measurable.aemeasurable (by fun_prop)]
-  have h := norm_sum_integral_smul_le_integral_norm (𝕜 := 𝕜) hw (fun i ↦ u i • x i)
-  simp_rw [hmarg, smul_smul, mul_comm (RCLike.ofReal _)] at h
-  refine le_trans ?_ (eLpNorm_le_eLpNorm_of_exponent_le hp)
-  rw [hF.eLpNorm_one_eq_ofReal_integral_norm, ← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal h
 
 end TauCeti

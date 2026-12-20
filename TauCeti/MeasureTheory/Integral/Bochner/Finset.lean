@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Module.Dual.Basic
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Order.BigOperators.Indicator
 
@@ -28,7 +29,9 @@ probability measure the lower layer-cake step function `a + ∑_{j < k} h μ(a +
 an integrable `g ≥ a` is at most `∫ g dμ`.
 For integrable real weights `wᵢ` and vectors `yᵢ` in a normed space over `ℝ` or `ℂ`, the norm of
 `∑ (∫ wᵢ) • yᵢ` is at most the integral of the norm of `∑ wᵢ • yᵢ`; the space need not be
-complete.
+complete. The coefficient-law form `TauCeti.eNorm_sum_integral_smul_le` bounds the extended
+`Lᵖ` norm, for `1 ≤ p ≤ ∞`, below by the norm obtained by replacing coefficient moduli with their
+common mean; it requires neither symmetry nor independence of the coordinates.
 -/
 
 public section
@@ -197,3 +200,32 @@ theorem norm_sum_integral_smul_le_integral_norm {Ω ι 𝕜 E : Type*} [Measurab
         exact StrongDual.re_apply_le_norm_of_norm_le_one hg _
 
 end MeasureTheory
+
+open MeasureTheory
+open scoped ENNReal
+
+namespace TauCeti
+
+/-- Jensen's inequality in the coefficients: replacing the moduli of coefficients with a common
+marginal law `ν` by their mean does not increase the `Lᵖ` norm of a frozen sum, for `1 ≤ p ≤ ∞`.
+The joint law need not have independent coordinates, and the vector space need not be complete. -/
+theorem eNorm_sum_integral_smul_le {𝕜 E ι : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] {ν : Measure 𝕜}
+    {ρ : Measure (ι → 𝕜)} [IsProbabilityMeasure ρ]
+    (hρ : ∀ i, MeasurePreserving (Function.eval i) ρ ν) (hν₁ : Integrable id ν)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (x : ι → E) :
+    ‖∑ i, ((∫ z, ‖z‖ ∂ν : ℝ) : 𝕜) • x i‖ₑ ≤
+      eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, (‖z i‖ : 𝕜) • x i) p ρ := by
+  have hw (i : ι) : Integrable (fun z : ι → 𝕜 ↦ ‖z i‖) ρ :=
+    (hρ i).integrable_comp_of_integrable hν₁.norm
+  have hF : Integrable (fun z : ι → 𝕜 ↦ ∑ i, (‖z i‖ : 𝕜) • x i) ρ :=
+    integrable_finsetSum _ fun i _ ↦ (hw i).ofReal.smul_const (x i)
+  have hmarg (i : ι) : ∫ z, ‖z i‖ ∂ρ = ∫ z, ‖z‖ ∂ν := by
+    rw [← (hρ i).map_eq, integral_map (hρ i).measurable.aemeasurable (by fun_prop)]
+  have h := norm_sum_integral_smul_le_integral_norm (𝕜 := 𝕜) hw x
+  simp_rw [hmarg] at h
+  refine le_trans ?_ (eLpNorm_le_eLpNorm_of_exponent_le hp)
+  rw [hF.eLpNorm_one_eq_ofReal_integral_norm, ← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal h
+
+end TauCeti
