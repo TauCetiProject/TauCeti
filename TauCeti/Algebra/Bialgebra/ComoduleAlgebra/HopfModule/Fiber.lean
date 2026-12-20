@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.PointHom
+public import TauCeti.Algebra.Coalgebra.Comodule.EvalBaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.EvalBaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -56,7 +57,7 @@ open WithConv Algebra.TensorProduct
 
 namespace TauCeti.IsRelativeHopfModule
 
-open Comodule (coact)
+open Comodule (coact evalBaseChange_one_coact)
 open ComoduleAlgebra (PointHom)
 open TauCeti.TensorProduct (evalBaseChange evalBaseChange_tmul evalBaseChange_comp
   baseChange_evalBaseChange)
@@ -104,17 +105,6 @@ theorem fiberMap_tmul (x : PointHom R H A S T) (s : S) (n : N) :
     fiberMap N x (s ⊗ₜ n) =
       x.toAlgHom s • evalBaseChange A N x.point.toLinearMap (coact (R := R) (C := H) n) :=
   LinearMap.liftBaseChangeSemilinear_tmul _ _ _
-
-omit [ComoduleAlgebra R H A] [IsRelativeHopfModule R H A N] in
-/-- The unit of the monoid of points acts as the identity: `∑ ε (n₁) ⊗ n₀ = 1 ⊗ n`. -/
-theorem evalBaseChange_one_coact (n : N) :
-    evalBaseChange A N (1 : WithConv (H →ₐ[R] T)).ofConv.toLinearMap (coact (R := R) (C := H) n) =
-      1 ⊗ₜ n := by
-  have h : (1 : WithConv (H →ₐ[R] T)).ofConv.toLinearMap =
-      Algebra.linearMap R T ∘ₗ Coalgebra.counit :=
-    LinearMap.ext AlgHom.convOne_apply
-  rw [h, evalBaseChange_comp, Comodule.lTensor_counit_coact]
-  simp
 
 /-- The identity arrow acts as the identity. -/
 @[simp]
