@@ -38,9 +38,9 @@ group of the realisation, which Mathlib proves finite.
 
 ## Main results
 
-* `TauCeti.CartanDatum.IsFiniteType.sRoot_toRealisation`,
-  `TauCeti.CartanDatum.IsFiniteType.sCoroot_toRealisation`,
-  `TauCeti.CartanDatum.IsFiniteType.pairing_toRealisation`: the simple roots, simple coroots and
+* `TauCeti.CartanDatum.IsFiniteType.toRealisation_sRoot`,
+  `TauCeti.CartanDatum.IsFiniteType.toRealisation_sCoroot`,
+  `TauCeti.CartanDatum.IsFiniteType.toRealisation_pairing`: the simple roots, simple coroots and
   pairing of the realisation are those of the datum, so `simp` computes the simple roots and
   coroots of the base and the pairing of the root pairing.
 * `TauCeti.CartanDatum.IsFiniteType.mem_support_base_iff`: the simple roots of the base are the
@@ -110,19 +110,19 @@ abbrev baseIdx (i : ι) : hD.toRealisation.idx :=
   hD.toRealisation.baseIdx i
 
 @[simp]
-theorem sRoot_toRealisation : hD.toRealisation.sRoot = D.root :=
+theorem toRealisation_sRoot : hD.toRealisation.sRoot = D.root :=
   (rfl)
 
 @[simp]
-theorem sCoroot_toRealisation : hD.toRealisation.sCoroot = D.coroot :=
+theorem toRealisation_sCoroot : hD.toRealisation.sCoroot = D.coroot :=
   (rfl)
 
 @[simp]
-theorem pairing_toRealisation : hD.toRealisation.pairing = D.pairing :=
+theorem toRealisation_pairing : hD.toRealisation.pairing = D.pairing :=
   (rfl)
 
 @[simp]
-theorem matrix_toRealisation : hD.toRealisation.matrix = D.cartan.transpose :=
+theorem toRealisation_matrix : hD.toRealisation.matrix = D.cartan.transpose :=
   (rfl)
 
 /-- The root index of each simple root `αᵢ` lies in the support of the base. -/
