@@ -150,6 +150,13 @@ theorem IsAcyclic.det_adjMatrix {R : Type*} [CommRing R] (hG : G.IsAcyclic) :
   rw [← G.adjMatrix_map (Int.castRingHom R), ← RingHom.mapMatrix_apply, ← RingHom.map_det, hZ]
   split_ifs <;> simp
 
+/-- The adjacency characteristic polynomial of a finite forest over any commutative ring is the
+image of its matching polynomial. -/
+theorem IsAcyclic.charpoly_adjMatrix_eq_map_matchingPolynomial {R : Type*} [CommRing R]
+    (hG : G.IsAcyclic) :
+    (G.adjMatrix R).charpoly = G.matchingPolynomial.map (Int.castRingHom R) := by
+  rw [← hG.charpoly_adjMatrix_eq_matchingPolynomial, ← Matrix.charpoly_map, adjMatrix_map]
+
 omit [DecidableEq V] in
 /-- **The root bound for forests.** If every vertex of a finite forest has degree at most `d` and
 `d ≥ 2`, every root `x` of its matching polynomial in a normed field satisfies
@@ -160,17 +167,10 @@ theorem IsAcyclic.norm_le_of_isRoot_matchingPolynomial {𝕜 : Type*} [NormedFie
     (hx : (G.matchingPolynomial.map (Int.castRingHom 𝕜)).IsRoot x) :
     ‖x‖ ≤ 2 * √((d : ℝ) - 1) := by
   classical
-  rw [← hG.charpoly_adjMatrix_eq_matchingPolynomial, ← Matrix.charpoly_map, adjMatrix_map,
+  rw [← hG.charpoly_adjMatrix_eq_map_matchingPolynomial,
     Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul] at hx
   obtain ⟨z, hz, hAz⟩ := hx
   exact hG.norm_le_of_adjMatrix_mulVec_eq_smul hd hdeg hz hAz
-
-/-- The adjacency characteristic polynomial of a finite forest over any commutative ring is the
-image of its matching polynomial. -/
-theorem IsAcyclic.charpoly_adjMatrix_eq_map_matchingPolynomial {R : Type*} [CommRing R]
-    (hG : G.IsAcyclic) :
-    (G.adjMatrix R).charpoly = G.matchingPolynomial.map (Int.castRingHom R) := by
-  rw [← hG.charpoly_adjMatrix_eq_matchingPolynomial, ← Matrix.charpoly_map, adjMatrix_map]
 
 end Fintype
 

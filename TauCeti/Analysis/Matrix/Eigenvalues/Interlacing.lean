@@ -117,13 +117,6 @@ theorem interlaces_eigenvalues₀_submatrix (hA : A.IsHermitian) (f : m ↪ n) :
         (i.addNat (Fintype.card n - Fintype.card m)) := Fin.ext hj
     exact hA.eigenvalues₀_le_eigenvalues₀_submatrix f i
 
-/-- For a real symmetric matrix, the number of roots of the characteristic polynomial at least
-`a`, counted with multiplicity, is the number of sorted eigenvalues at least `a`. -/
-private theorem countP_roots_charpoly_eq_card {B : Matrix n n ℝ} (hB : B.IsHermitian) (a : ℝ) :
-    B.charpoly.roots.countP (a ≤ ·) = (Finset.univ.filter (a ≤ hB.eigenvalues₀ ·)).card := by
-  rw [hB.roots_charpoly_eq_eigenvalues₀, Multiset.countP_map, Finset.card_def, Finset.filter_val]
-  simp
-
 /-- **Cauchy interlacing for characteristic polynomials.** The sorted roots of the characteristic
 polynomial of a principal submatrix of a real symmetric matrix interlace those of the
 characteristic polynomial of the matrix. -/
@@ -134,7 +127,7 @@ theorem interlaces_sortedRoots_charpoly_submatrix {A : Matrix n n ℝ} (hA : A.I
   rw [TauCeti.interlaces_iff_card_le (hA.submatrix f).eigenvalues₀_antitone
     hA.eigenvalues₀_antitone] at h
   rw [Polynomial.interlaces_sortedRoots_iff]
-  simpa [countP_roots_charpoly_eq_card hA, countP_roots_charpoly_eq_card (hA.submatrix f),
+  simpa [hA.countP_roots_charpoly_eq_card, (hA.submatrix f).countP_roots_charpoly_eq_card,
     hA.roots_charpoly_eq_eigenvalues₀, (hA.submatrix f).roots_charpoly_eq_eigenvalues₀] using h
 
 variable {S : Matrix n m 𝕜}
