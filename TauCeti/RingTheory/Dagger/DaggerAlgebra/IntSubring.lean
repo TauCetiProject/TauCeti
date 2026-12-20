@@ -127,7 +127,8 @@ theorem mem_intSubring_of_isNilpotent {a : A} (ha : IsNilpotent a) : a ∈ intSu
 variable (K A) in
 /-- The integral subring `A^int` as a `K°`-subalgebra of `A`, for the unit ball
 `K° = Subring.unitClosedBall K`: scalars of norm at most one lie in `A^int`
-(`algebraMap_mem_intSubring`). Its fibre over the residue field of `K°` is the reduction of `A`. -/
+(`algebraMap_mem_intSubring`). Its fibre over the residue field of `K°` is the special fibre of
+`A`. -/
 noncomputable def intSubalgebra : Subalgebra (Subring.unitClosedBall K) A where
   __ := (intSubring K A).toSubsemiring
   algebraMap_mem' c := algebraMap_mem_intSubring (Subring.mem_unitClosedBall.1 c.property)

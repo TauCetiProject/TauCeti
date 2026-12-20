@@ -18,8 +18,7 @@ import TauCeti.RingTheory.RegularLocalRing.Basic
 
 Let `K` be a complete nontrivially normed ultrametric field with unit ball `K°`, maximal ideal
 `𝔪 ⊆ K°` and residue field `k = K° ⧸ 𝔪`, and let `A` be a `K`-dagger algebra with integral subring
-`A^int = {a | |a|sup ≤ 1}`, a `K°`-algebra. The *special fibre* (or reduction) of `A` is the
-`k`-algebra
+`A^int = {a | |a|sup ≤ 1}`, a `K°`-algebra. The *special fibre* of `A` is the `k`-algebra
 
 ```text
 A^int ⧸ 𝔪 A^int  =  k ⊗[K°] A^int;
@@ -39,11 +38,11 @@ subring is the integral Monsky–Washnitzer algebra `K°⟨X⟩†`, and reducin
 overconvergent series with integral coefficients to a polynomial, since all but finitely many of
 its coefficients lie in `𝔪`. So the special fibre of `W` is the polynomial ring `k[X₁, …, Xₙ]`.
 
-Kedlaya defines the reduction of `A` instead as `A^int ⧸ {a | |a|sup < 1}`, the quotient by the
-open unit ball ideal. Always `𝔪 A^int ⊆ {|·|sup < 1}`, and the two ideals agree exactly when the
+The *reduction* of `A` in Kedlaya's sense is `A^int ⧸ {a | |a|sup < 1}`, the quotient by the open
+unit ball ideal. Always `𝔪 A^int ⊆ {|·|sup < 1}`, and the two ideals agree exactly when the
 special fibre is reduced: if `|a|sup < 1` then `|a ^ n|sup ≤ |ϖ|` for a nonzero scalar `ϖ` of norm
 `< 1` and some `n`, so `a ^ n ∈ ϖ A^int ⊆ 𝔪 A^int`. A smooth algebra over a field is reduced, so for
-`A` of MW-type both definitions of the reduction agree. Without MW-type they differ: if `K` is
+`A` of MW-type the special fibre is the reduction. Without MW-type they can differ: if `K` is
 discretely valued with uniformiser `π` and `t ^ 2 = π` in `A`, as in `K(√π)⟨X⟩†`, then
 `|t|sup = |π| ^ (1 / 2) < 1` but `t ∉ π A^int`.
 
@@ -66,11 +65,14 @@ discretely valued with uniformiser `π` and `t ^ 2 = π` in `A`, as in `K(√π)
   `A^int ⧸ {|·|sup < 1}`.
 * `TauCeti.Dagger.IsMWType.isReduced_specialFiber`, `TauCeti.Dagger.IsMWType.map_maximalIdeal_eq`:
   for `A` of MW-type the special fibre is reduced, so it is the reduction `A^int ⧸ {|·|sup < 1}`.
+* `TauCeti.Dagger.map_maximalIdeal_ne_intUnitBallIdeal_of_norm_lt_supSeminorm`,
+  `TauCeti.Dagger.not_isMWType_of_norm_lt_supSeminorm`: over a discretely valued `K` with
+  uniformiser `π`, a dagger algebra with an element `t` such that `|π| < |t|sup < 1` has
+  non-reduced special fibre, so it is not of MW-type.
 * `TauCeti.Dagger.map_maximalIdeal_ne_intUnitBallIdeal_of_pow_eq`,
-  `TauCeti.Dagger.not_isMWType_of_pow_eq`: over a discretely valued `K`, a nonzero dagger algebra
-  containing an `n`-th root (`n ≥ 2`) of a uniformiser has non-reduced special fibre, so it is not
-  of MW-type; for instance `K⟨X⟩†[Y] ⧸ (Y ^ 2 - π)`
-  (`TauCeti.Dagger.not_isMWType_of_algEquiv_adjoinRoot_X_sq_sub_C`).
+  `TauCeti.Dagger.not_isMWType_of_pow_eq`: the special case of an `n`-th root (`n ≥ 2`) of `π` in a
+  nonzero dagger algebra; for instance `K⟨X⟩†[Y] ⧸ (Y ^ n - π)`
+  (`TauCeti.Dagger.not_isMWType_of_algEquiv_adjoinRoot_X_pow_sub_C`).
 * `TauCeti.Dagger.algebraMap_specialFiber_bijective`: if every element of a nonzero dagger algebra
   is a scalar plus a nilpotent, its special fibre is `k`.
 * `TauCeti.Dagger.IsMWType.isReduced`: dagger algebras of MW-type are reduced.
@@ -103,8 +105,8 @@ section Defs
 variable (K : Type*) [NormedField K] [IsUltrametricDist K]
   (A : Type*) [CommRing A] [Algebra K A] [IsDaggerAlgebra K A]
 
-/-- The **special fibre** `A^int ⧸ 𝔪 A^int` of a dagger algebra `A`, the reduction of its integral
-subalgebra `A^int` modulo the maximal ideal `𝔪` of the unit ball `K°` of `K`. It is an algebra over
+/-- The **special fibre** `A^int ⧸ 𝔪 A^int` of a dagger algebra `A`, the quotient of its integral
+subalgebra `A^int` by the maximal ideal `𝔪` of the unit ball `K°` of `K`. It is an algebra over
 the residue field `K° ⧸ 𝔪` of `K°`, the base change of `A^int` to the residue field. For a
 uniformiser `π` of a discretely valued `K` it is `A^int ⧸ π A^int`. -/
 abbrev specialFiber : Type _ :=
@@ -202,8 +204,8 @@ theorem map_maximalIdeal_le_intUnitBallIdeal :
   rw [mem_intUnitBallIdeal, Subalgebra.coe_smul, Subring.smul_def, supSeminorm_smul]
   exact (mul_le_of_le_one_right (norm_nonneg _) hb).trans_lt hc
 
-/-- **Elements of `A^int` divisible by a small scalar lie in `𝔪 A^int`.** If `|a|sup ≤ ‖c‖` for a
-nonzero scalar `c` of norm `< 1`, then `a = c * (c⁻¹ • a)` with `c⁻¹ • a ∈ A^int` and `c ∈ 𝔪`. -/
+/-- **Elements of `A^int` bounded by a small scalar lie in `𝔪 A^int`.** An element `a` of `A^int`
+with `|a|sup ≤ ‖c‖` for some nonzero scalar `c` with `‖c‖ < 1` lies in `𝔪 A^int`. -/
 theorem mem_map_maximalIdeal_of_supSeminorm_le {a : intSubalgebra K A} {c : K} (hc0 : c ≠ 0)
     (hc1 : ‖c‖ < 1) (ha : supSeminorm K (a : A) ≤ ‖c‖) :
     a ∈ (maximalIdeal (Subring.unitClosedBall K)).map
@@ -520,29 +522,30 @@ theorem not_isMWType_of_algEquiv_quotient_X_sq
   have hnil := hX.map e.symm
   exact mk_X_ne_zero_quotient_X_sq ((map_eq_zero_iff _ e.symm.injective).1 hnil.eq_zero)
 
-/-- **`K⟨X⟩†[Y] ⧸ (Y ^ 2 - π)` is not of MW-type** for a generator `π` of the maximal ideal of `K°`:
-the class of `Y` is a square root of `π` (`not_isMWType_of_pow_eq`), so the special fibre is not
-reduced. This dagger algebra (`TauCeti.Dagger.IsDaggerAlgebra.adjoinRoot`) is `K(√π)⟨X⟩†`, finite
-over `K⟨X⟩†`. Stated for any dagger algebra `A` isomorphic to `K⟨X⟩†[Y] ⧸ (Y ^ 2 - π)`. -/
-theorem not_isMWType_of_algEquiv_adjoinRoot_X_sq_sub_C {π : Subring.unitClosedBall K}
-    (hπ : maximalIdeal (Subring.unitClosedBall K) = Ideal.span {π})
-    (e : A ≃ₐ[K] AdjoinRoot (Polynomial.X ^ 2 -
-      Polynomial.C (algebraMap K (washnitzerAlgebra (Fin 1) K) π))) :
+/-- **`K⟨X⟩†[Y] ⧸ (Y ^ n - π)` is not of MW-type** for a generator `π` of the maximal ideal of `K°`
+and `n ≥ 2`: the class of `Y` is an `n`-th root of `π` (`not_isMWType_of_pow_eq`), so the special
+fibre is not reduced. This dagger algebra (`TauCeti.Dagger.IsDaggerAlgebra.adjoinRoot`) is
+`K(π ^ (1 / n))⟨X⟩†`, finite over `K⟨X⟩†`; for one variable and `n = 2` it is `K(√π)⟨X⟩†`. Stated
+for any dagger algebra `A` isomorphic to `K⟨X⟩†[Y] ⧸ (Y ^ n - π)`. -/
+theorem not_isMWType_of_algEquiv_adjoinRoot_X_pow_sub_C {σ : Type*} {π : Subring.unitClosedBall K}
+    (hπ : maximalIdeal (Subring.unitClosedBall K) = Ideal.span {π}) {n : ℕ} (hn : 2 ≤ n)
+    (e : A ≃ₐ[K] AdjoinRoot (Polynomial.X ^ n -
+      Polynomial.C (algebraMap K (washnitzerAlgebra σ K) π))) :
     ¬ IsMWType K A := by
   have hm := Polynomial.monic_X_pow_sub_C
-    (algebraMap K (washnitzerAlgebra (Fin 1) K) π) two_ne_zero
-  have : Nontrivial (AdjoinRoot (Polynomial.X ^ 2 -
-      Polynomial.C (algebraMap K (washnitzerAlgebra (Fin 1) K) π))) :=
+    (algebraMap K (washnitzerAlgebra σ K) π) (n := n) (by omega)
+  have : Nontrivial (AdjoinRoot (Polynomial.X ^ n -
+      Polynomial.C (algebraMap K (washnitzerAlgebra σ K) π))) :=
     (AdjoinRoot.nontrivial_iff_of_monic hm).2 (by
-      rw [Polynomial.degree_X_pow_sub_C two_pos]
-      exact two_pos)
+      rw [Polynomial.degree_X_pow_sub_C (by omega)]
+      exact_mod_cast (by omega : 0 < n))
   have : Nontrivial A := e.symm.injective.nontrivial
-  refine not_isMWType_of_pow_eq hπ le_rfl (t := e.symm (AdjoinRoot.root _)) ?_
-  have hroot := AdjoinRoot.eval₂_root (Polynomial.X ^ 2 -
-    Polynomial.C (algebraMap K (washnitzerAlgebra (Fin 1) K) π))
+  refine not_isMWType_of_pow_eq hπ hn (t := e.symm (AdjoinRoot.root _)) ?_
+  have hroot := AdjoinRoot.eval₂_root (Polynomial.X ^ n -
+    Polynomial.C (algebraMap K (washnitzerAlgebra σ K) π))
   rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C, sub_eq_zero] at hroot
   rw [← AdjoinRoot.algebraMap_eq] at hroot
   rw [← map_pow, hroot, IsScalarTower.algebraMap_apply _ K A π, ← e.symm.commutes]
-  exact congrArg e.symm (IsScalarTower.algebraMap_apply K (washnitzerAlgebra (Fin 1) K) _ _).symm
+  exact congrArg e.symm (IsScalarTower.algebraMap_apply K (washnitzerAlgebra σ K) _ _).symm
 
 end TauCeti.Dagger
