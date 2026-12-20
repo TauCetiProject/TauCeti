@@ -88,7 +88,7 @@ theorem map_detLiftObstruction_eq_cohomologyClass (q : G →* PGL(ι, R)) {V : T
     exact congrArg q ((S.pullback_rightHom_apply q (σ g)).symm.trans (σ.rightHom_section g))
   rw [hρσ.cohomologyClass_eq_of_toPGL_eq h b (hq.trans htoPGL.symm),
     IsProjectiveRep.cohomologyClass_def, detLiftObstruction_def,
-    GroupExtension.liftObstruction_eq_cohomologyClass_factorSet S hS q σ hσ,
+    S.liftObstruction_eq_cohomologyClass_factorSet q (S.inducesAction_pullback hS q) σ hσ,
     ← FactorSet.cohomologyClass_map]
   congr 1
   ext p

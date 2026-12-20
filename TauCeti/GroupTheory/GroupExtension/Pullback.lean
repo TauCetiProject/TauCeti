@@ -36,6 +36,7 @@ into the question whether an extension of `G` splits. If `S` is central, so is i
 * `GroupExtension.pullbackSplittingEquiv`: splittings of the pullback are the homomorphisms
   `ℓ : G →* E` with `S.rightHom ∘ ℓ = q`.
 * `GroupExtension.nonempty_splitting_pullback_iff`: the pullback splits exactly when `q` lifts.
+* `GroupExtension.InducesAction.pullback`: the pullback induces the action through `q`.
 * `GroupExtension.range_pullback_inl_le_center`: the pullback of a central extension is central.
 -/
 
@@ -125,6 +126,25 @@ theorem coe_pullbackSubgroupProdInl {N' E' : Type*} [Group N'] [Group E']
     (T : GroupExtension N' E' Q) (p : N' × N) :
     (S.pullbackSubgroupProdInl T p : E' × E) = (T.inl p.1, S.inl p.2) :=
   (rfl)
+
+/-- If an extension induces an action of `Q` on its kernel, then its pullback along `q : G →* Q`
+induces the action of `G` through `q`. -/
+theorem InducesAction.pullback {S : GroupExtension N E Q} [MulDistribMulAction Q N]
+    (hact : S.InducesAction) (q : G →* Q) :
+    letI := MulDistribMulAction.compHom N q
+    (S.pullback q).InducesAction := by
+  let := MulDistribMulAction.compHom N q
+  rw [inducesAction_iff]
+  intro x n
+  -- The element `g` of `G` acts as `q g`, by the definition of `MulDistribMulAction.compHom`.
+  have h : (S.pullback q).rightHom x • n = S.conjAct x.val.2 n :=
+    (congrArg (· • n) ((S.mem_pullbackSubgroup q).1 x.property)).trans
+      (S.inducesAction_iff.1 hact _ n).symm
+  apply (S.pullback q).inl_injective
+  rw [inl_conjAct_comm, h]
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · simp
+  · simp [inl_conjAct_comm]
 
 section Comparison
 

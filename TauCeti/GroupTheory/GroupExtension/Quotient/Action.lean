@@ -15,6 +15,8 @@ If `N` is abelian and normal in `G`, conjugation on `N` factors through `G ⧸ N
 instance. The quotient extension induces precisely this action, so its normalized sections
 have factor sets with coefficients in this conjugation module.
 
+`Subgroup.conjugationActionOf` is the action of a group `Γ` through a homomorphism `Γ →* G ⧸ N`.
+
 The construction descends Mathlib's `MulAut.conjNormal` along the quotient homomorphism.
 -/
 
@@ -55,5 +57,19 @@ theorem quotientExtension_inducesAction :
   have h := GroupExtension.inl_conjAct_comm N.quotientExtension (e := g) (n := n)
   simpa only [quotientExtension_inl, quotientExtension_rightHom, subtype_apply,
     QuotientGroup.mk'_apply, quotientConjugationAction_mk_smul, MulAut.conjNormal_apply] using h
+
+/-- The action of `Γ` on an abelian normal subgroup `N` of `G` through `q : Γ →* G ⧸ N` and
+conjugation. Use `letI := N.conjugationActionOf q` to install it locally. -/
+@[instance_reducible]
+def conjugationActionOf {Γ : Type*} [Group Γ] (q : Γ →* G ⧸ N) : MulDistribMulAction Γ N :=
+  MulDistribMulAction.compHom N q
+
+/-- If `g` represents `q γ`, then `γ` acts on `N` by conjugation with `g`. -/
+theorem conjugationActionOf_smul {Γ : Type*} [Group Γ] (q : Γ →* G ⧸ N) {γ : Γ} {g : G}
+    (h : q γ = g) (n : N) :
+    (letI := N.conjugationActionOf q; γ • n) = MulAut.conjNormal g n := by
+  rw [← quotientConjugationAction_mk_smul, ← h]
+  -- The action of `γ` is the action of `q γ`, by the definition of `MulDistribMulAction.compHom`.
+  rfl
 
 end Subgroup
