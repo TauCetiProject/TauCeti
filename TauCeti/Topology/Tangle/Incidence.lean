@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Perm.InsertCopies
 public import TauCeti.Logic.Equiv.Set
-public import TauCeti.Logic.Equiv.Sum
 public import TauCeti.Logic.Equiv.Trace
 public import Mathlib.Logic.Embedding.Set
 public import Mathlib.SetTheory.Cardinal.Finite
-import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Incidence of finite directed tangle diagrams
@@ -364,26 +363,6 @@ section Cut
 
 variable (D : TangleIncidence S T) (E : Set D.Tail)
 
-open scoped Classical in
-/-- Exchange the selected sources with their new copies, fixing all uncut sources. -/
-noncomputable def cutSwap : Equiv.Perm (D.Tail ⊕ E) :=
-  let e := (Equiv.sumComm _ _).trans (Equiv.Set.sumCompl E)
-  ((e.symm.sumCongr (Equiv.refl E)).trans (Equiv.sumRightComm _ _ _)).trans
-    (e.sumCongr (Equiv.refl E))
-
-@[simp] theorem cutSwap_inl_of_mem {x : D.Tail} (hx : x ∈ E) :
-    D.cutSwap E (.inl x) = .inr ⟨x, hx⟩ := by
-  classical
-  simp [cutSwap, Equiv.Set.sumCompl_symm_apply_of_mem hx]
-
-@[simp] theorem cutSwap_inl_of_notMem {x : D.Tail} (hx : x ∉ E) :
-    D.cutSwap E (.inl x) = .inl x := by
-  classical
-  simp [cutSwap, Equiv.Set.sumCompl_symm_apply_of_notMem hx]
-
-@[simp] theorem cutSwap_inr (x : E) : D.cutSwap E (.inr x) = .inl x.val := by
-  simp [cutSwap]
-
 /-- Open the diagram at one interior point on each of the chosen intervals. Each cut
 gives a new boundary target for the first piece and a new source for the second. -/
 @[expose, implicit_reducible, simps Coupon Circle inputs outputs]
@@ -392,28 +371,33 @@ noncomputable def cut : TangleIncidence (S ⊕ E) (T ⊕ E) where
   Circle := D.Circle
   inputs := D.inputs
   outputs := D.outputs
-  next := (((Equiv.sumAssoc _ _ _).symm.trans (D.cutSwap E)).trans
+  next := (((Equiv.sumAssoc _ _ _).symm.trans
+    (Equiv.Perm.copySwap (· ∈ E) (fun _ => True))).trans
     (D.next.sumCongr (Equiv.refl E))).trans (Equiv.sumAssoc _ _ _)
 
 private theorem cut_glueEquiv_apply (x : D.Tail ⊕ E) :
-    (D.cut E).glueEquiv x = Sum.map D.next id (D.cutSwap E x) := by
+    (D.cut E).glueEquiv x =
+      Sum.map D.next id (Equiv.Perm.copySwap (· ∈ E) (fun _ => True) x) := by
   rw [glueEquiv_apply]
   simp [cut]
 
 /-- The first piece of a cut interval ends at its new target. -/
 @[simp↓] theorem cut_glueEquiv_inl_of_mem {x : D.Tail} (hx : x ∈ E) :
     (D.cut E).glueEquiv (.inl x) = .inr ⟨x, hx⟩ := by
-  rw [cut_glueEquiv_apply, D.cutSwap_inl_of_mem E hx, Sum.map_inr, id_eq]
+  rw [cut_glueEquiv_apply]
+  simp [hx]
 
 /-- An uncut interval retains both endpoints. -/
 @[simp↓] theorem cut_glueEquiv_inl_of_notMem {x : D.Tail} (hx : x ∉ E) :
     (D.cut E).glueEquiv (.inl x) = .inl (D.next x) := by
-  rw [cut_glueEquiv_apply, D.cutSwap_inl_of_notMem E hx, Sum.map_inl]
+  rw [cut_glueEquiv_apply]
+  simp [hx]
 
 /-- The second piece of a cut interval ends at the original target. -/
 @[simp↓] theorem cut_glueEquiv_inr (x : E) :
     (D.cut E).glueEquiv (.inr x) = .inl (D.next x.val) := by
-  rw [cut_glueEquiv_apply, cutSwap_inr, Sum.map_inl]
+  rw [cut_glueEquiv_apply]
+  simp
 
 /-- Suppressing the subdivisions recovers the wiring on every interval. -/
 @[simp high] theorem glue_cut_next : (D.cut E).glue.next = D.next := by
