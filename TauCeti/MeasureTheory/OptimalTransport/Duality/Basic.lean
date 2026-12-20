@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.EReal.Operations
 public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+import TauCeti.Algebra.Order.Group.MinMax
 
 /-!
 # Kantorovich dual feasibility and weak duality
@@ -213,6 +214,28 @@ theorem kantorovichDualValue_eq_integral (hπ : IsCoupling π μ ν) (hφ : Inte
     integral_add (hπ.integrable_comp_fst hφ) (hπ.integrable_comp_snd hψ),
     hπ.integral_comp_fst hφ.aestronglyMeasurable,
     hπ.integral_comp_snd hψ.aestronglyMeasurable]
+
+/-- Clamping both potentials to `[-n, n]` makes their split sum integrable against any
+coupling of finite marginals, with integral equal to the clamped dual value. -/
+theorem IsCoupling.integrable_add_split_max_neg_min_and_kantorovichDualValue_eq_integral
+    [IsFiniteMeasure μ] (hπ : IsCoupling π μ ν)
+    (hφ : AEMeasurable φ μ) (hψ : AEMeasurable ψ ν) (n : ℕ) :
+    let T := fun a : ℝ ↦ max (-(n : ℝ)) (min a n)
+    Integrable (fun z ↦ T (φ z.1) + T (ψ z.2)) π ∧
+      kantorovichDualValue μ ν (fun x ↦ T (φ x)) (fun y ↦ T (ψ y)) =
+        ∫ z, T (φ z.1) + T (ψ z.2) ∂π := by
+  intro T
+  have : IsFiniteMeasure ν := ⟨hπ.measure_univ_eq ▸ measure_lt_top μ Set.univ⟩
+  have hb (a : ℝ) : ‖T a‖ ≤ n := by
+    simpa only [T, Real.norm_eq_abs, min_comm a, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) n)]
+      using abs_max_min_le (n : ℝ) a
+  have hf : Integrable (T ∘ φ) μ := .of_bound
+    (aemeasurable_const.max (hφ.min aemeasurable_const)).aestronglyMeasurable n
+    (ae_of_all _ fun x ↦ hb (φ x))
+  have hg : Integrable (T ∘ ψ) ν := .of_bound
+    (aemeasurable_const.max (hψ.min aemeasurable_const)).aestronglyMeasurable n
+    (ae_of_all _ fun y ↦ hb (ψ y))
+  exact ⟨hπ.integrable_add_split hf hg, kantorovichDualValue_eq_integral hπ hf hg⟩
 
 section WeakDuality
 
