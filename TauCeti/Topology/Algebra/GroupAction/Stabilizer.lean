@@ -7,8 +7,6 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.Algebra.Group.Subgroup
-public import Mathlib.Topology.Algebra.MulAction
-import Mathlib.Topology.Compactness.Lindelof
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -23,20 +21,6 @@ public section
 open Set Topology Filter MulAction
 
 namespace TauCeti
-
-/-- A discrete stabilizer in a second countable group is countable. -/
-theorem countable_stabilizer_of_discrete {G X : Type*} [Group G] [TopologicalSpace G]
-    [SecondCountableTopology G] [MulAction G X] (x : X) [DiscreteTopology (stabilizer G x)] :
-    Countable (stabilizer G x) := by
-  have : SecondCountableTopology (stabilizer G x) :=
-    inferInstanceAs (SecondCountableTopology (stabilizer G x : Set G))
-  exact countable_of_Lindelof_of_discrete
-
-/-- Each orbit map of a continuous action is continuous. -/
-theorem continuous_smul_const {G X : Type*} [SMul G X] [TopologicalSpace G]
-    [TopologicalSpace X] [ContinuousSMul G X] (x : X) :
-    Continuous (fun g : G ↦ g • x) :=
-  continuous_id.smul continuous_const
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
 

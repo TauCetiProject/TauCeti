@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.Basic
 public import TauCeti.MeasureTheory.Group.Action.Overlap
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.LocallyClosed
-public import TauCeti.Topology.Algebra.GroupAction.Stabilizer
+import TauCeti.Topology.Algebra.MulAction.Basic
 public import TauCeti.MeasureTheory.Measure.Support.Projected
 import TauCeti.Topology.Algebra.GroupAction.Covering
 import Mathlib.Algebra.Pointwise.Stabilizer
@@ -48,11 +48,11 @@ variable {G X ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 include hM ha hc
 
 /-- Small elements of the acting group preserve the minimal support. -/
-theorem eventually_mapsTo : ∀ᶠ u : U in 𝓝 1, MapsTo (fun y ↦ u.val * y) M M := by
+private theorem eventually_mapsTo : ∀ᶠ u : U in 𝓝 1, MapsTo (fun y ↦ u.val * y) M M := by
   let π : G → X := fun g ↦ g • x
   have hπ : Continuous π := TauCeti.continuous_smul_const x
   obtain ⟨a, h⟩ :=
-    essentialLifts_nonempty π ν M (HereditarilyLindelofSpace.isLindelof _) hM.positive
+    essentialLifts_nonempty π ν M (HereditarilyLindelofSpace.isLindelof _) hM.measure_ne_zero
   obtain ⟨W, hw, hi⟩ := isLocallyInjective_iff_nhds.mp
     (TauCeti.isLocallyInjective_smul_const (H := G) (y := x)) a
   have hf : Continuous (fun p : U × G ↦ p.1.val * p.2) := by fun_prop
@@ -67,16 +67,18 @@ theorem eventually_mapsTo : ∀ᶠ u : U in 𝓝 1, MapsTo (fun y ↦ u.val * y)
     ((hM.algebraic.isClosed hc).isLocallyClosed.inter isOpen_interior.isLocallyClosed)
   have hp : ν S ≠ 0 :=
     ((mem_essentialLifts_iff π ν M).mp h).2 _ (interior_mem_nhds.mpr hv)
-  filter_upwards [hd, eventually_measure_inter_preimage_ne_zero U hS.nullMeasurableSet hp]
+  filter_upwards [hd, eventually_measure_inter_preimage_ne_zero U hS.nullMeasurableSet hp
+    (measure_ne_top _ _)]
     with u hu hpos
   have hr : ν (π '' (M ∩ (fun y ↦ u.val * y * 1) ⁻¹' M)) ≠ 0 := by
     apply mt (measure_mono_null _)
     · exact hpos
     rintro _ ⟨⟨b, ⟨hb, hbV⟩, rfl⟩, ⟨z, ⟨hz, hzV⟩, hz'⟩⟩
+    simp only [π, Subgroup.smul_def] at hz'
     have he : z = u.val * b := hi (hvw hzV) (hs' u hu b hbV)
-      (show z • x = (u.val * b) • x by rw [mul_smul]; exact hz')
+      (by simpa only [mul_smul] using hz')
     exact ⟨b, ⟨hb, show u.val * b * 1 ∈ M by rw [mul_one, ← he]; exact hz⟩, rfl⟩
-  simpa only [mul_one] using hM.mapsTo_of_positive ha u.val 1 hr
+  simpa only [mul_one] using hM.mapsTo_of_measure_ne_zero ha u.val 1 hr
 
 /-- Every element of the connected group `U` preserves the minimal support
 by left multiplication. -/

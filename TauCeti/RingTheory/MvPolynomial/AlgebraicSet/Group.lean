@@ -25,22 +25,6 @@ variable {G ι R : Type*} [Group G] [CommSemiring R] {c : G → ι → R}
 
 include hM ha
 
-/-- A right translation has algebraic preimages of algebraic sets. -/
-theorem preimage_mul_right (b : G) : IsAlgebraicSet c ((· * b) ⁻¹' M) := by
-  simpa only [one_mul] using TauCeti.hasAlgebraicTranslates_iff.mp ha _ hM 1 b
-
-/-- Left translation preserves algebraic sets. -/
-theorem image_mul_left (a : G) : IsAlgebraicSet c ((a * ·) '' M) := by
-  have he : (a * ·) '' M = (fun y ↦ a⁻¹ * y * 1) ⁻¹' M := by
-    ext y
-    constructor
-    · rintro ⟨b, hb, rfl⟩
-      simpa using hb
-    · intro hy
-      exact ⟨_, hy, by simp⟩
-  rw [he]
-  exact TauCeti.hasAlgebraicTranslates_iff.mp ha _ hM _ _
-
 /-- A left translate of an algebraic set contained in that set is equal
 to it when the polynomial ring is Noetherian. -/
 theorem image_mul_left_eq_of_mapsTo [IsNoetherianRing (MvPolynomial ι R)] {g : G}

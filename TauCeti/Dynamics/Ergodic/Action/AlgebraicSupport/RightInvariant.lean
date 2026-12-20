@@ -8,14 +8,17 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.LeftInvariant
 public import TauCeti.Topology.Algebra.Group.Generation.Flows
 import TauCeti.Dynamics.Ergodic.Conservative
+public import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet.Return
 import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet
+import TauCeti.Topology.Algebra.MulAction.Basic
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 /-!
 # The right symmetries of a minimal support
 
-The polynomial recurrence argument applies at almost every lift.
-Continuity extends the resulting right symmetries to all essential lifts.
-The generation hypothesis then extends the conclusion to the whole group.
+For an essential lift `m` in a minimal algebraic support, right translation
+by each element of the conjugate subgroup `m⁻¹ U m` preserves the support
+when the generating flows have polynomial translates.
 
 ## References
 
@@ -42,29 +45,27 @@ include hM ha hc
 
 /-- The conjugate of each generating flow at any essential lift is a
 right symmetry of the minimal set. -/
-theorem mul_flow_mem {u : ℝ → G} (hp : HasPolynomialTranslates c u)
-    (hm : ∀ s t, u (s + t) = u s * u t)
+private theorem mul_flow_mem (u : AddChar ℝ G) (hp : HasPolynomialTranslates c u)
     (hu : ∀ t, u t ∈ U) {m : G} (he : m ∈ essentialLifts (fun g : G ↦ g • x) ν M)
     {y : G} (hy : y ∈ M) (s : ℝ) : y * m⁻¹ * u s * m ∈ M := by
   let π : G → X := fun g ↦ g • x
-  let φ := MonoidHom.mk' (fun t : Multiplicative ℝ ↦ u t.toAdd) (fun a b ↦ hm a.toAdd b.toAdd)
-  have h0 : u 0 = 1 := map_one φ
   let T : X → X := (u 1 • ·)
-  have ht : MeasurePreserving T ν ν := measurePreserving_smul (⟨_, hu 1⟩ : U) ν
+  have ht : MeasurePreserving T ν ν := by
+    simpa only [T, Subgroup.smul_def] using measurePreserving_smul (⟨_, hu 1⟩ : U) ν
   have hit (n : ℕ) (z : X) : T^[n] z = u n • z := by
     induction n with
-    | zero => simp [h0]
+    | zero => simp
     | succ n ih =>
-      rw [Function.iterate_succ_apply', ih, Nat.cast_succ, add_comm, hm, mul_smul]
+      rw [Function.iterate_succ_apply', ih, Nat.cast_succ, add_comm, u.map_add_eq_mul, mul_smul]
   have hπ : Continuous π := TauCeti.continuous_smul_const x
   have hclosed := hM.algebraic.isClosed hc
   have hr := Conservative.ae_exists_lift_return (π := π) (M := M)
     (fun _ hV ↦ (hπ.measurableSet_image_of_isLocallyClosed
       (hclosed.isLocallyClosed.inter hV.isLocallyClosed)).nullMeasurableSet)
     ht.conservative
-  have := countable_stabilizer_of_discrete (G := G) x
+  have := (stabilizer G x).countable_of_secondCountableTopology
   have hg := ae_all_iff.mpr fun n : ℕ ↦
-    (ht.iterate n).quasiMeasurePreserving.ae (hM.ae_mul_right ha)
+    (ht.iterate n).quasiMeasurePreserving.ae (hM.ae_mul_inv_mul_mem ha)
   apply mem_of_ae_of_mem_essentialLifts π ν M
     (S := {b | y * b⁻¹ * u s * b ∈ M}) (hclosed.preimage (by fun_prop)) _ he
   filter_upwards [hr, hg] with z hz hgood a haM haz
@@ -76,7 +77,7 @@ theorem mul_flow_mem {u : ℝ → G} (hp : HasPolynomialTranslates c u)
     have heq : (u (n i) * a) • x = T^[n i] z := by rw [hit, mul_smul, haz]
     simpa only [γ, mul_inv_rev, inv_inv] using
       hgood (n i) (b i) (hmem i).1 (hmem i).2 _ hua heq w hw
-  apply hM.algebraic.mul_mem_of_return hc hp hm
+  apply hM.algebraic.mul_mem_of_return (u := u) hc hp
     (tendsto_natCast_atTop_atTop.comp hn) hγ _ hy
   simpa only [γ, Function.comp_apply, mul_inv_cancel_left] using hb
 
@@ -98,15 +99,15 @@ theorem mul_group_mem {P : G → Prop} (hU : GeneratedByFlows U P)
   have hle : U ≤ H := by
     apply hU.le
     intro u hcu h0 hm hu t z
-    have hu' {w : G} (hw : w ∈ M) := hM.mul_flow_mem ha hc
-      (hp u hcu h0 hm (fun r ↦ (hu r).2)) hm (fun r ↦ (hu r).1) he hw
+    let ψ : AddChar ℝ G := ⟨u, h0, hm⟩
+    have hu' {w : G} (hw : w ∈ M) := hM.mul_flow_mem ha hc ψ
+      (hp u hcu h0 hm (fun r ↦ (hu r).2)) (fun r ↦ (hu r).1) he hw
     constructor
     · exact fun hz ↦ hu' hz t
     · intro hz
-      let φ := MonoidHom.mk' (fun t : Multiplicative ℝ ↦ u t.toAdd)
-        (fun a b ↦ hm a.toAdd b.toAdd)
-      have hinv : u (-t) = (u t)⁻¹ := map_inv φ (Multiplicative.ofAdd t)
-      simpa [mul_assoc, hinv] using hu' hz (-t)
+      have hzt := hu' hz (-t)
+      rw [ψ.map_neg_eq_inv] at hzt
+      simpa [mul_assoc, ψ] using hzt
   exact (hle hg y).mp hy
 
 end TauCeti.IsMinimalAlgebraicSupport

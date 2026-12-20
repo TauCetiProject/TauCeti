@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.Minimal
+public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.Basic
+public import TauCeti.MeasureTheory.Measure.Support.Projected
+import Mathlib.Topology.Algebra.Group.Subgroup
+import Mathlib.Topology.Compactness.Lindelof
 
 /-!
 # Transverse returns inside algebraic support
 
-Take a set of positive measure. There is a single base point in the
-set for which the small returns are Zariski dense. In particular, one
-can avoid a prescribed proper algebraic set when taking a sequence of
-returns to the identity. The base point stays fixed along the sequence.
+For a minimal algebraic support `H` of full projected measure, every positive
+set contains a point with arbitrarily small returns outside any algebraic
+set that fails to contain `H`.
 
 ## References
 
@@ -36,9 +38,9 @@ variable {G X ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 include hM ha hs
 
-/-- The returns of a suitable point to a positive set are Zariski dense
-in every neighborhood of the identity. No measurability of the test set
-is necessary. -/
+/-- There is a point `y` in `Q` for which the following holds in each identity
+neighborhood `V`. The elements of `H ∩ V` that send `y` into `Q` are not contained
+in any algebraic set that fails to contain `H`. -/
 theorem exists_dense_returns {Q : Set X} (hq : ν Q ≠ 0) :
     ∃ y ∈ Q ∩ orbit H x, ∀ V ∈ 𝓝 (1 : G), ∀ S, IsAlgebraicSet c S →
       ¬ (H : Set G) ⊆ S → ∃ g ∈ H, g ∈ V ∧ g ∉ S ∧ g • y ∈ Q := by
@@ -51,10 +53,10 @@ theorem exists_dense_returns {Q : Set X} (hq : ν Q ≠ 0) :
     filter_upwards [show ∀ᵐ z ∂ν, z ∈ orbit H x from hs,
       measure_eq_zero_iff_ae_notMem.mp hn] with _ hz hx'
     obtain ⟨b, rfl⟩ := hz
-    exact fun h ↦ hx' ⟨b.val, ⟨b.property, h⟩, rfl⟩
+    exact fun h ↦ hx' ⟨b.val, ⟨b.property, h⟩, (Subgroup.smul_def b x).symm⟩
   obtain ⟨a, h⟩ := essentialLifts_nonempty π ν M (HereditarilyLindelofSpace.isLindelof _) hp
   obtain ⟨⟨haH, haQ⟩, h⟩ := (mem_essentialLifts_iff π ν M).mp h
-  refine ⟨a • x, ⟨haQ, ⟨⟨a, haH⟩, rfl⟩⟩, fun V hv S hS hn ↦ ?_⟩
+  refine ⟨a • x, ⟨haQ, ⟨⟨a, haH⟩, Subgroup.smul_def _ _⟩⟩, fun V hv S hS hn ↦ ?_⟩
   let W := (· * a⁻¹) ⁻¹' V
   have hw : W ∈ 𝓝 a := (continuous_mul_const a⁻¹).continuousAt
     (by simpa using hv)

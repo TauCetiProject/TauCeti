@@ -24,20 +24,20 @@ namespace MeasureTheory
 
 variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace G]
 
-variable [TopologicalSpace X] [ContinuousSMul G X] [T2Space X]
+variable [TopologicalSpace X] [ContinuousSMul G X] [R1Space X]
   [MeasurableSpace X] [BorelSpace X] {ν : Measure X}
-  [IsFiniteMeasure ν] [ν.InnerRegularCompactLTTop] [SMulInvariantMeasure G X ν]
+  [IsLocallyFiniteMeasure ν] [ν.InnerRegularCompactLTTop] [SMulInvariantMeasure G X ν]
 
 variable (G) in
-/-- All sufficiently small translates of a positive set overlap that set
+/-- All sufficiently small translates of a set of positive finite measure overlap that set
 in positive measure. -/
 theorem eventually_measure_inter_preimage_ne_zero
-    {S : Set X} (hS : NullMeasurableSet S ν) (hp : ν S ≠ 0) :
+    {S : Set X} (hS : NullMeasurableSet S ν) (hp : ν S ≠ 0) (hfin : ν S ≠ ⊤) :
     ∀ᶠ u : G in 𝓝 1, ν (S ∩ (fun x ↦ u • x) ⁻¹' S) ≠ 0 := by
   let F : C(G, C(X, X)) := (⟨fun p : G × X ↦ p.1 • p.2, continuous_smul⟩ : C(G × X, X)).curry
   have hf (g : G) : MeasurePreserving (F g) ν ν := measurePreserving_smul g ν
   have ht := tendsto_measure_symmDiff_preimage_nhds_zero (F.continuous.tendsto 1)
-    (.of_forall hf) (hf 1) hS (measure_ne_top ν S)
+    (.of_forall hf) (hf 1) hS hfin
   filter_upwards [ht.eventually (gt_mem_nhds (pos_iff_ne_zero.mpr hp))] with g hg
   intro he
   apply hg.not_ge
