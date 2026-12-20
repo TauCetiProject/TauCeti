@@ -111,6 +111,14 @@ theorem exists_periodPair_lattice_eq (hK : Module.finrank ℚ K = 2) {σ : K →
   simpa [Set.image_pair] using
     congrArg SetLike.coe (Submodule.map_span σ.toIntAlgHom.toLinearMap {b' 0, b' 1}).symm
 
+/-- The ideal inclusion `𝔫 J ⊆ J` induces an inclusion of the corresponding period lattices. -/
+theorem lattice_le_of_eq_ideal_mul {σ : K →+* ℂ} {L M : PeriodPair}
+    {J : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K} {𝔫 : Ideal O.toSubalgebra}
+    (hL : (L.lattice : Set ℂ) = σ '' I) (hM : (M.lattice : Set ℂ) = σ '' J)
+    (hIJ : I = ↑𝔫 * J) : L.lattice ≤ M.lattice := by
+  rw [← SetLike.coe_subset_coe, hL, hM, hIJ]
+  exact Set.image_mono (mul_le_of_le_one_left' coeIdeal_le_one)
+
 /-- As a `ℤ`-module, a lattice `σ(I)` is the image of `I` under `σ`. -/
 theorem lattice_eq_map_of_coe_lattice_eq {σ : K →+* ℂ} {L : PeriodPair}
     (hL : (L.lattice : Set ℂ) = σ '' I) :
@@ -269,6 +277,15 @@ lemma lattice_smul_eq_image_spanSingleton_mul {σ : K →+* ℂ} {L : PeriodPair
     exact ⟨x * y, ⟨y, hy, rfl⟩, by simp⟩
   · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
     exact ⟨σ y, ⟨y, hy, rfl⟩, by simp⟩
+
+/-- A principal rescaling of fractional ideals gives the same rescaling of their lattices. -/
+theorem lattice_eq_smul_of_spanSingleton_mul {σ : K →+* ℂ} {L M : PeriodPair}
+    {J : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K}
+    (hL : (L.lattice : Set ℂ) = σ '' I) (hM : (M.lattice : Set ℂ) = σ '' J) (x : Kˣ)
+    (hx : spanSingleton (nonZeroDivisors O.toSubalgebra) (x : K) * I = J) :
+    M.lattice = (Units.map σ.toMonoidHom x • L).lattice := by
+  apply SetLike.coe_injective
+  rw [hM, lattice_smul_eq_image_spanSingleton_mul hL, hx]
 
 variable (O) in
 /-- The `j`-invariant of the curve `ℂ / σ(I)` of a nonzero fractional ideal `I`. -/

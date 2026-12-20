@@ -8,21 +8,20 @@ module
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ArrowEnd
 public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Endomorphism
+public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Homothety
 public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Isogeny
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
-import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
-import TauCeti.NumberTheory.ComplexMultiplication.LatticeClass
 
 /-!
 # Isogeny diagrams of CM ideals
 
 For fractional ideals `I = 𝔫 J` of a number field order `O`, with periods chosen for
 their images in ℂ, `idealPair` is the algebraic isogeny induced by the identity on ℂ.
-Its map on points is `idealIsogeny`. In particular the residue-ring test for cyclicity
-applies to the algebraic isogeny.
+Its map on points is `idealIsogeny`. When the target ideal `J` is invertible, the
+residue-ring test for cyclicity applies to the algebraic isogeny.
 
-When `I` is invertible, `orderEquivHom` identifies the source endomorphisms with `O`.
-Every one of them extends uniquely across the isogeny. Thus the endomorphism ring of
+When `J` is proper, `orderEquivHom` identifies the target endomorphisms with `O`.
+Each lifts uniquely to the source. Thus the endomorphism ring of
 the diagram is again `O`, and its automorphisms are precisely the units acting at both
 ends. This retains the extra automorphisms at the Gaussian and Eisenstein points of
 the modular curve, even at level one.
@@ -51,16 +50,20 @@ variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
 
 /-- The isogeny of Weierstrass curves attached to the inclusion `𝔫 J ⊆ J`. -/
 def idealPair : TauCeti.Isogeny L.weierstrassCurve.toAffine M.weierstrassCurve.toAffine :=
-  PeriodPair.scalarIsogeny 1 fun z hz ↦ by
-    rw [Units.val_one, one_mul, ← PeriodPair.weierstrassPoint_eq_zero_iff,
-      ← idealIsogeny_weierstrassPoint hL hM hIJ, L.weierstrassPoint_of_mem hz, map_zero]
+  PeriodPair.scalarIsogeny 1 fun _ hz ↦ by simpa using lattice_le_of_eq_ideal_mul hL hM hIJ hz
+
+/-- The inclusion of ideal lattices induces the scalar isogeny with scalar one. -/
+theorem idealPair_def :
+    idealPair hL hM hIJ = PeriodPair.scalarIsogeny 1
+      (fun _ hz ↦ by simpa using lattice_le_of_eq_ideal_mul hL hM hIJ hz) :=
+  (rfl)
 
 /-- The algebraic isogeny realizes the analytic ideal map. -/
 @[simp]
 theorem toPointHom_idealPair : (idealPair hL hM hIJ).toPointHom = idealIsogeny hL hM hIJ := by
   apply L.pointHom_ext
   intro z
-  simp [idealPair]
+  simp [idealPair_def]
 
 /-- The level ideal's index is the algebraic degree when the target is invertible. -/
 theorem degree_idealPair (hJ : IsUnit J) :
@@ -68,7 +71,8 @@ theorem degree_idealPair (hJ : IsUnit J) :
   rw [← TauCeti.Isogeny.card_ker_toPointHom_eq_degree, toPointHom_idealPair,
     natCard_ker_idealIsogeny hL hM hIJ hJ]
 
-/-- The Γ₀(N) condition on the isogeny is equivalent to the cyclic residue-ring condition. -/
+/-- When the target ideal `J` is invertible, the Γ₀(N) condition on the isogeny is
+equivalent to the cyclic residue-ring condition. -/
 theorem isAddCyclic_ker_idealPair_and_degree_eq_iff (hJ : IsUnit J) (N : ℕ) :
     IsAddCyclic (idealPair hL hM hIJ).ker ∧ (idealPair hL hM hIJ).degree = N ↔
       Nonempty (O.toSubalgebra ⧸ 𝔫 ≃+* ZMod N) := by
@@ -85,59 +89,61 @@ theorem idealPair_top :
   PeriodPair.scalarIsogeny_one
 
 /-- Multiplication by the same order element on both curves commutes with the isogeny. -/
-theorem idealPair_comp_orderEquivHom (hI : O.IsProperFractionalIdeal I)
-    (hJ : O.IsProperFractionalIdeal J) (x : O.toSubalgebra) :
-    (Hom.ofIsogeny (idealPair hL hM hIJ)).comp (orderEquivHom hI hL x) =
-      (orderEquivHom hJ hM x).comp (Hom.ofIsogeny (idealPair hL hM hIJ)) := by
+theorem idealPair_comp_leftOrderEquivHom (x : O.toSubalgebra) :
+    (Hom.ofIsogeny (idealPair hL hM hIJ)).comp
+        (L.leftOrderEquivHom ⟨σ x, map_mem_leftOrder_lattice hL x⟩) =
+      (M.leftOrderEquivHom ⟨σ x, map_mem_leftOrder_lattice hM x⟩).comp
+        (Hom.ofIsogeny (idealPair hL hM hIJ)) := by
   refine Hom.ext_pointMap fun P ↦ ?_
-  rw [Hom.comp_pointMap, Hom.comp_pointMap]
-  simp only [← Hom.pointMapHom_apply, Hom.pointMapHom_ofIsogeny_eq_toPointHom,
-    toPointHom_idealPair, pointMapHom_orderEquivHom]
-  exact idealIsogeny_orderEndRingHom hL hM hIJ x P
+  obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
+  simp [idealPair_def]
 
-variable (hI : IsUnit I)
+variable (hJ : O.IsProperFractionalIdeal J)
 
-/-- **The endomorphism ring of the CM diagram.** Both components are given by the
-same order element in their respective full endomorphism rings. -/
+/-- **The endomorphism ring of the CM diagram.** When the target ideal is proper, each
+diagram endomorphism acts through the same order element at both ends. -/
 def orderEquivArrowEnd :
     O.toSubalgebra ≃+* (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEnd := by
-  let hJ := O.isProperFractionalIdeal_of_isUnit (isUnit_of_mul_isUnit_right (hIJ ▸ hI))
-  let e := orderEquivHom (O.isProperFractionalIdeal_of_isUnit hI) hL
+  let e := L.leftOrderEquivHom.toRingHom.comp
+    ((σ.toIntAlgHom.comp O.toSubalgebra.val).codRestrict L.lattice.leftOrder
+      (map_mem_leftOrder_lattice hL) : O.toSubalgebra →+* L.lattice.leftOrder)
   let g := orderEquivHom hJ hM
-  let d := (e.toRingHom.prod g.toRingHom).codRestrict
-    (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEnd
-    (fun x ↦ Hom.mem_arrowEnd_iff.mpr (idealPair_comp_orderEquivHom hL hM hIJ
-      (O.isProperFractionalIdeal_of_isUnit hI) hJ x))
-  refine RingEquiv.ofBijective d ⟨fun x y h ↦ e.injective ?_, fun p ↦ ?_⟩
-  · exact congrArg (fun q ↦ q.val.1) h
-  · exact ⟨e.symm p.val.1, Hom.arrowEnd_ext (Hom.ofIsogeny_ne_zero _) (e.apply_symm_apply _)⟩
+  let d := (e.prod g.toRingHom).codRestrict
+    (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEnd fun x ↦ by
+      apply Hom.mem_arrowEnd_iff.mpr
+      have hx : leftOrderEquiv hJ hM x = ⟨σ x, map_mem_leftOrder_lattice hM x⟩ :=
+        Subtype.ext (coe_leftOrderEquiv hJ hM x)
+      simp only [RingHom.prod_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, g,
+        orderEquivHom_apply, hx]
+      exact idealPair_comp_leftOrderEquivHom hL hM hIJ x
+  refine RingEquiv.ofBijective d ⟨fun x y h ↦ g.injective ?_, fun p ↦ ?_⟩
+  · exact congrArg (fun q ↦ q.val.2) h
+  · exact ⟨g.symm p.val.2, Hom.arrowEnd_ext (Hom.ofIsogeny_ne_zero _) (g.apply_symm_apply _)⟩
 
 /-- The source and target components of the endomorphism attached to `x`. -/
 @[simp]
 theorem coe_orderEquivArrowEnd (x : O.toSubalgebra) :
-    (orderEquivArrowEnd hL hM hIJ hI x).val =
-      (orderEquivHom (O.isProperFractionalIdeal_of_isUnit hI) hL x,
-        orderEquivHom (O.isProperFractionalIdeal_of_isUnit
-          (isUnit_of_mul_isUnit_right (hIJ ▸ hI))) hM x) :=
+    (orderEquivArrowEnd hL hM hIJ hJ x).val =
+      (L.leftOrderEquivHom ⟨σ x, map_mem_leftOrder_lattice hL x⟩, orderEquivHom hJ hM x) :=
   (rfl)
 
 /-- **The full stabilizer of the CM pair** is the unit group of the order. -/
 def unitsEquivIdealPairAut :
     O.toSubalgebraˣ ≃* (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEndˣ :=
-  Units.mapEquiv (orderEquivArrowEnd hL hM hIJ hI).toMulEquiv
+  Units.mapEquiv (orderEquivArrowEnd hL hM hIJ hJ).toMulEquiv
 
 /-- A unit acts at the two endpoints through its image in the diagram endomorphism ring. -/
 @[simp]
 theorem coe_unitsEquivIdealPairAut (u : O.toSubalgebraˣ) :
-    (unitsEquivIdealPairAut hL hM hIJ hI u).val = orderEquivArrowEnd hL hM hIJ hI u :=
+    (unitsEquivIdealPairAut hL hM hIJ hJ u).val = orderEquivArrowEnd hL hM hIJ hJ u :=
   Units.coe_mapEquiv _ _
 
-include hI in
+include hJ in
 /-- The effective stabilizer has order `#Oˣ / 2` after removing simultaneous negation. -/
 theorem card_idealPairAut_quotient_zpowers_neg_one :
     Nat.card ((Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEndˣ ⧸ Subgroup.zpowers (-1)) =
       Nat.card O.toSubalgebraˣ / 2 := by
-  let e := unitsEquivIdealPairAut hL hM hIJ hI
+  let e := unitsEquivIdealPairAut hL hM hIJ hJ
   have hne : (-1 : (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEndˣ) ≠ 1 := by
     intro h
     have := congrArg (fun u ↦ u.val.val.1) h
@@ -146,75 +152,6 @@ theorem card_idealPairAut_quotient_zpowers_neg_one :
     Subgroup.card_zpowers_neg_one_of_neg_one_ne_one hne]
 
 /-! ### Isomorphisms and the oriented level ideal -/
-
-section Homothety
-
-variable (x : Kˣ) (hx : spanSingleton (nonZeroDivisors O.toSubalgebra) (x : K) * I = J)
-
-include hL hM hx in
-private theorem lattice_eq_smul_of_spanSingleton_mul :
-    M.lattice = (Units.map σ.toMonoidHom x • L).lattice := by
-  apply SetLike.coe_injective
-  rw [hM, lattice_smul_eq_image_spanSingleton_mul hL, hx]
-
-/-- The canonical isomorphism of ideal curves induced by a principal rescaling `J = x I`. -/
-def idealHomothety : TauCeti.Isogeny L.weierstrassCurve.toAffine M.weierstrassCurve.toAffine :=
-  PeriodPair.scalarIsogeny (Units.map σ.toMonoidHom x) fun z hz ↦ by
-    rwa [lattice_eq_smul_of_spanSingleton_mul hL hM x hx, PeriodPair.mul_mem_lattice_smul_iff]
-
-/-- On uniformizing parameters the isomorphism is multiplication by `σ x`. -/
-@[simp]
-theorem toPointHom_idealHomothety_weierstrassPoint (z : ℂ) :
-    (idealHomothety hL hM x hx).toPointHom (L.weierstrassPoint z) =
-      M.weierstrassPoint (σ x * z) := by
-  simp [idealHomothety]
-
-/-- A principal rescaling is an isomorphism. -/
-@[simp]
-theorem degree_idealHomothety : (idealHomothety hL hM x hx).degree = 1 := by
-  rw [idealHomothety, PeriodPair.degree_scalarIsogeny,
-    lattice_eq_smul_of_spanSingleton_mul hL hM x hx, AddSubgroup.relIndex_self]
-
-/-- Rescaling by one on the same lattice presentation is the identity. -/
-@[simp]
-theorem idealHomothety_one :
-    idealHomothety hL hL 1 (by simp) = TauCeti.Isogeny.id L.weierstrassCurve.toAffine := by
-  simp [idealHomothety]
-
-/-- Composition of principal rescalings multiplies the two generators. -/
-@[simp]
-theorem idealHomothety_comp {P : PeriodPair}
-    {A : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K}
-    (hP : (P.lattice : Set ℂ) = σ '' A) (y : Kˣ)
-    (hy : spanSingleton (nonZeroDivisors O.toSubalgebra) (y : K) * J = A) :
-    (idealHomothety hM hP y hy).comp (idealHomothety hL hM x hx) =
-      idealHomothety hL hP (y * x) (by rw [Units.val_mul, map_mul, mul_assoc, hx, hy]) := by
-  simp [idealHomothety]
-
-/-- Principal rescalings between fixed ideal curves determine their generators. -/
-@[simp]
-theorem idealHomothety_inj {y : Kˣ}
-    (hy : spanSingleton (nonZeroDivisors O.toSubalgebra) (y : K) * I = J) :
-    idealHomothety hL hM x hx = idealHomothety hL hM y hy ↔ x = y := by
-  rw [idealHomothety, idealHomothety, PeriodPair.scalarIsogeny_inj]
-  exact (Units.map_injective (f := σ.toMonoidHom) σ.injective).eq_iff
-
-/-- **Isomorphisms of ideal curves are principal rescalings.** The two lattices are
-oriented by the same embedding, so the rescaling comes from the field. -/
-theorem exists_idealHomothety_eq_of_degree_eq_one
-    (f : TauCeti.Isogeny L.weierstrassCurve.toAffine M.weierstrassCurve.toAffine)
-    (hf : f.degree = 1) :
-    ∃ (a : Kˣ) (ha : spanSingleton (nonZeroDivisors O.toSubalgebra) (a : K) * I = J),
-      idealHomothety hL hM a ha = f := by
-  obtain ⟨C, hC, rfl⟩ := exists_variableChangeIsogeny_eq_of_degree_eq_one f hf
-  obtain ⟨a, ha, hIJ⟩ := exists_eq_spanSingleton_mul_of_lattice_eq_smul hL hM C.u
-    (PeriodPair.lattice_eq_smul_of_variableChange_smul_eq hC)
-  refine ⟨a, hIJ, ?_⟩
-  rw [idealHomothety, PeriodPair.variableChangeIsogeny_eq_scalarIsogeny hC,
-    PeriodPair.scalarIsogeny_inj]
-  exact Units.ext ha
-
-end Homothety
 
 variable {I' J' : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K}
   {𝔫' : Ideal O.toSubalgebra} {L' M' : PeriodPair}
@@ -229,7 +166,7 @@ theorem idealPair_comp_idealHomothety_eq_iff {x y : Kˣ}
     (hy : spanSingleton (nonZeroDivisors O.toSubalgebra) (y : K) * J = J') :
     (idealPair hL' hM' hIJ').comp (idealHomothety hL hL' x hx) =
       (idealHomothety hM hM' y hy).comp (idealPair hL hM hIJ) ↔ x = y := by
-  simp only [idealPair, idealHomothety, PeriodPair.scalarIsogeny_comp,
+  simp only [idealPair_def, idealHomothety_def, PeriodPair.scalarIsogeny_comp,
     PeriodPair.scalarIsogeny_inj, one_mul, mul_one]
   exact (Units.map_injective (f := σ.toMonoidHom) σ.injective).eq_iff
 
@@ -251,6 +188,8 @@ theorem exists_idealPair_iso_iff :
   · rintro ⟨x, hx, hy⟩
     exact ⟨_, _, degree_idealHomothety hL hL' x hx, degree_idealHomothety hM hM' x hy,
       (idealPair_comp_idealHomothety_eq_iff hL hM hIJ hL' hM' hIJ' hx hy).mpr rfl⟩
+
+variable (hI : IsUnit I)
 
 include hI in
 /-- **The source ideal class and the oriented level ideal classify invertible pairs.**
