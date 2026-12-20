@@ -56,15 +56,13 @@ at `M₁`. -/
 theorem Function.Exact.of_exists_pow_smul_mem_of_forall_mem (hef : f ∘ₗ e = 0) (hfg : g ∘ₗ f = 0)
     (hr : IsSMulRegular M₁ r) (hgen : ∀ x, g x = 0 → ∃ n : ℕ, r ^ n • x ∈ LinearMap.range f)
     (hspec : ∀ y x, f y = r • x → ∃ z w, y = e z + r • w) : Function.Exact f g := by
-  refine fun x ↦ ⟨fun hx ↦ ?_, ?_⟩
-  · obtain ⟨n, hn⟩ := hgen x hx
-    refine (Submodule.forall_pow_smul_mem_iff_forall_smul_mem (LinearMap.range f) r).mpr ?_ n x hn
-    rintro x ⟨y, hy⟩
-    obtain ⟨z, w, rfl⟩ := hspec y x hy
-    refine ⟨w, hr ?_⟩
-    simpa [← LinearMap.comp_apply, hef] using hy
-  · rintro ⟨y, rfl⟩
-    exact LinearMap.congr_fun hfg y
+  refine LinearMap.exact_of_comp_of_mem_range hfg fun x hx ↦ ?_
+  obtain ⟨n, hn⟩ := hgen x hx
+  refine (Submodule.forall_pow_smul_mem_iff_forall_smul_mem (LinearMap.range f) r).mpr ?_ n x hn
+  rintro x ⟨y, hy⟩
+  obtain ⟨z, w, rfl⟩ := hspec y x hy
+  refine ⟨w, hr ?_⟩
+  simpa [← LinearMap.comp_apply, hef] using hy
 
 end Elements
 
