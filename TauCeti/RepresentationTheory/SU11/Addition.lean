@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import TauCeti.RepresentationTheory.SU11.MatrixElement
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CoshLaw
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -210,64 +209,6 @@ theorem boostMatrixElement_zero_zero_mul_boostMatrixElement_zero_zero (τ : ℂ)
     real_smul]
   push_cast
   field_simp
-
-/-- The substitution `cosh s = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ` for `t₁, t₂ > 0`, which maps
-`φ ∈ (0, π)` decreasingly onto the boost parameters `s ∈ (|t₁ - t₂|, t₁ + t₂)` of the product
-`b_{t₁} g(φ, t₂, 0)`. -/
-private theorem integral_Ioo_comp_cosh_law (G : ℝ → ℂ) {t₁ t₂ : ℝ} (h₁ : 0 < t₁) (h₂ : 0 < t₂) :
-    ∫ φ in Ioo 0 π, G (Real.cosh t₁ * Real.cosh t₂ + Real.sinh t₁ * Real.sinh t₂ * Real.cos φ) =
-      ∫ s in Ioo |t₁ - t₂| (t₁ + t₂), G (Real.cosh s) *
-        ((Real.sinh s / Real.sqrt ((Real.cosh (t₁ + t₂) - Real.cosh s) *
-          (Real.cosh s - Real.cosh (t₁ - t₂))) : ℝ) : ℂ) := by
-  set A := Real.cosh t₁ * Real.cosh t₂
-  set B := Real.sinh t₁ * Real.sinh t₂
-  set x : ℝ → ℝ := fun φ ↦ A + B * Real.cos φ
-  set w : ℝ → ℝ := fun u ↦ (Real.sqrt ((A + B - u) * (u - (A - B))))⁻¹
-  set H : ℝ → ℂ := fun u ↦ G u * (w u : ℂ)
-  have hB : 0 < B := mul_pos (Real.sinh_pos_iff.mpr h₁) (Real.sinh_pos_iff.mpr h₂)
-  have ha : Real.cosh |t₁ - t₂| = A - B := by rw [Real.cosh_abs, Real.cosh_sub]
-  have hb : Real.cosh (t₁ + t₂) = A + B := Real.cosh_add t₁ t₂
-  -- first substitution: `u = x φ` on `(0, π)`
-  have hxa : StrictAntiOn x (Icc 0 π) := fun u hu v hv huv ↦
-    add_lt_add_right (mul_lt_mul_of_pos_left (Real.strictAntiOn_cos hu hv huv) hB) A
-  have hximage : x '' Ioo 0 π = Ioo (A - B) (A + B) := by
-    rw [(by fun_prop : Continuous x).continuousOn.image_Ioo_of_strictAntiOn Real.pi_pos.le hxa]
-    simp [x, sub_eq_add_neg]
-  have hdx (φ : ℝ) : HasDerivAt x (-(B * Real.sin φ)) φ := by
-    simpa only [x, mul_neg] using ((Real.hasDerivAt_cos φ).const_mul B).const_add A
-  have hchange₁ := integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
-    (fun φ _ ↦ (hdx φ).hasDerivWithinAt) (hxa.injOn.mono Ioo_subset_Icc_self) H
-  rw [hximage] at hchange₁
-  have hφ : (∫ φ in Ioo (0 : ℝ) π, G (x φ)) = ∫ u in Ioo (A - B) (A + B), H u := by
-    rw [hchange₁]
-    refine setIntegral_congr_fun measurableSet_Ioo fun φ hφ ↦ ?_
-    have hpos := mul_pos hB (Real.sin_pos_of_pos_of_lt_pi hφ.1 hφ.2)
-    have hwp : Real.sqrt ((A + B - x φ) * (x φ - (A - B))) = B * Real.sin φ := by
-      rw [← Real.sqrt_sq hpos.le]
-      congr 1
-      linear_combination -(B ^ 2) * (Real.sin_sq_add_cos_sq φ)
-    rw [abs_neg, abs_of_pos hpos, real_smul]
-    simp only [H, w]
-    rw [hwp, ofReal_inv]
-    have hposC : ((B * Real.sin φ : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr hpos.ne'
-    field_simp
-  -- second substitution: `u = cosh s` on `(|t₁ - t₂|, t₁ + t₂)`
-  have hab : |t₁ - t₂| ≤ t₁ + t₂ := abs_le.mpr ⟨by linarith, by linarith⟩
-  have hsmono : StrictMonoOn Real.cosh (Icc |t₁ - t₂| (t₁ + t₂)) :=
-    Real.cosh_strictMonoOn.mono fun s hs ↦ le_trans (abs_nonneg _) hs.1
-  have hsimage : Real.cosh '' Ioo |t₁ - t₂| (t₁ + t₂) = Ioo (A - B) (A + B) := by
-    rw [Real.continuous_cosh.continuousOn.image_Ioo_of_strictMonoOn hab hsmono, ha, hb]
-  have hchange₂ := integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
-    (fun s _ ↦ (Real.hasDerivAt_cosh s).hasDerivWithinAt)
-    (hsmono.injOn.mono Ioo_subset_Icc_self) H
-  rw [hsimage] at hchange₂
-  rw [hφ, hchange₂]
-  refine setIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
-  have hsinh : 0 ≤ Real.sinh s := Real.sinh_nonneg_iff.mpr ((abs_nonneg _).trans hs.1.le)
-  rw [abs_of_nonneg hsinh, real_smul]
-  simp only [H, w]
-  rw [← hb, ← ha, Real.cosh_abs, ofReal_inv, ofReal_div]
-  ring
 
 /-- **Product formula with the triangle kernel** (Vilenkin–Klimyk, Vol. 1, §6.6.3). For
 `t₁, t₂ > 0` and every degree `τ ∈ ℂ`,
