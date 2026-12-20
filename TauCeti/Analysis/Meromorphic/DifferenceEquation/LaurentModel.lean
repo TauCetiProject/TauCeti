@@ -307,6 +307,13 @@ theorem finiteOrbitModule_carrier
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) :
     (finiteOrbitModule M r a).carrier =
       ModuleCat.of 𝕜[T;T⁻¹] (finiteOrbitSubmodule M r a) := (rfl)
+
+/-- The Laurent action is the restriction of the scalar action on the ambient module. -/
+@[simp] theorem finiteOrbitModule_smul_val
+    (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
+    (r : ℕ) (a : ℤ) (p : 𝕜[T;T⁻¹]) (v : (finiteOrbitModule M r a).carrier) :
+    (p • v).val = ofLaurentPolynomial 0 p • v.val := (rfl)
+
 /-- Action of the Frobenius operator on `finiteOrbitModule M r a`. -/
 @[simp]
 theorem finiteOrbitModule_frobenius_val
@@ -442,17 +449,17 @@ private theorem finiteOrbitLift_hom_f
 
 /-- The canonical comparison morphism from the scalar extension of `finiteOrbitModule M r a`
 to `M`, sending `g ⊗ v` to `g • v`. -/
-def finiteOrbitComparison (M : FrobeniusModuleCat (rescale q : K →+* K))
+def finiteOrbitComparison (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
     (r : ℕ) (a : ℤ) :
-    (FrobeniusModuleCat.extendScalars (σ := LaurentPolynomial.rescaleEquiv q)
-      (σ' := rescale q) (ofLaurentPolynomial (𝕜 := 𝕜) 0 : 𝕜[T;T⁻¹] →+* K)
+    (FrobeniusModuleCat.extendScalars
+      (ofLaurentPolynomial (𝕜 := 𝕜) 0 : 𝕜[T;T⁻¹] →+* K)
       (ofLaurentPolynomial_comp_rescale q)).obj (finiteOrbitModule M r a) ⟶ M :=
   ((FrobeniusModuleCat.extendRestrictScalarsAdj (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
     (ofLaurentPolynomial_comp_rescale q)).homEquiv _ M).symm (finiteOrbitLift M r a)
 
 /-- Action of `finiteOrbitComparison` on pure tensors. -/
 @[simp]
-theorem finiteOrbitComparison_tmul (M : FrobeniusModuleCat (rescale q : K →+* K))
+theorem finiteOrbitComparison_tmul (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
     (r : ℕ) (a : ℤ) (g : K) (v : (finiteOrbitModule M r a).carrier) :
     (finiteOrbitComparison M r a).hom.f
       (g ⊗ₜ[𝕜[T;T⁻¹], (ofLaurentPolynomial (𝕜 := 𝕜) 0 : 𝕜[T;T⁻¹] →+* K)] v) = g • v.val := by
@@ -474,7 +481,8 @@ theorem finiteOrbitComparison_tmul (M : FrobeniusModuleCat (rescale q : K →+* 
 /-- Naturality of `finiteOrbitComparison`. -/
 theorem finiteOrbitComparison_naturality (r : ℕ) (a : ℤ)
     {M N : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)} (φ : M ⟶ N) :
-    (FrobeniusModuleCat.extendScalars (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
+    (FrobeniusModuleCat.extendScalars
+      (ofLaurentPolynomial (𝕜 := 𝕜) 0 : 𝕜[T;T⁻¹] →+* K)
       (ofLaurentPolynomial_comp_rescale q)).map ((finiteOrbitFunctor q r a).map φ) ≫
       finiteOrbitComparison N r a = finiteOrbitComparison M r a ≫ φ := by
   let f := (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom
@@ -497,7 +505,8 @@ theorem finiteOrbitComparison_naturality (r : ℕ) (a : ℤ)
 /-- Extension of the finite-orbit module maps naturally to the original local module. -/
 def finiteOrbitComparisonNatTrans (q : 𝕜ˣ) (r : ℕ) (a : ℤ) :
     finiteOrbitFunctor q r a ⋙ FrobeniusModuleCat.extendScalars
-      (ofLaurentPolynomial (𝕜 := 𝕜) 0).toRingHom (ofLaurentPolynomial_comp_rescale q) ⟶ 𝟭 _ where
+      (ofLaurentPolynomial (𝕜 := 𝕜) 0 : 𝕜[T;T⁻¹] →+* K)
+      (ofLaurentPolynomial_comp_rescale q) ⟶ 𝟭 _ where
   app M := finiteOrbitComparison M r a
   naturality _ _ φ := finiteOrbitComparison_naturality r a φ
 
