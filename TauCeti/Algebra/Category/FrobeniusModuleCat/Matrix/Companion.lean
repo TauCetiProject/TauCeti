@@ -203,8 +203,8 @@ theorem existsUnique_iso_ofCompanion_iff (h₀ : IsUnit (p.coeff 0)) :
       rw [← he e.hom he₀ (n + 1), hrel, map_sum]
       simp only [map_smul, he_basis e.hom he₀]
     rw [hsum, Basis.repr_sum_self]
-  · refine (he_companion hc 0).trans ?_
-    exact h.basis_apply 0
+  · exact (he_companion hc 0).trans
+      (by simpa only [Fin.val_zero, Function.iterate_zero, id_eq] using h.basis_apply 0)
   · intro e he₀
     apply Iso.ext
     apply hom_ext
