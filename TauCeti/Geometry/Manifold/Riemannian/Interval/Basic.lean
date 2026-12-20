@@ -207,7 +207,6 @@ theorem norm_tangentSpace (x : Icc a b) (v : TangentSpace (𝓡∂ (0 + 1)) x) :
 
 /-- The differential of the inclusion of `[a, b]` into `ℝ`, for the charts
 `instChartedSpaceIccZeroAddOne`, sends the unit tangent vector `1` to `1 ∈ ℝ`. -/
--- Priority `high` for the same reason as `mvfderiv_subtypeVal_Icc_one`.
 @[scoped simp high]
 theorem mvfderiv_subtypeVal_one (x : Icc a b) :
     mvfderiv (𝓡∂ (0 + 1)) (Subtype.val : Icc a b → ℝ) x 1 = 1 :=

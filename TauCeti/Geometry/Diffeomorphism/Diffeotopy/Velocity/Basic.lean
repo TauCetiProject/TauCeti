@@ -63,8 +63,8 @@ The trajectory and composition formulas below assume positive order.
 * `TauCeti.Diffeotopy.velocity_refl`: the constant diffeotopy has zero velocity.
 * `TauCeti.Diffeotopy.velocity_eq_zero_of_forall_apply_eq`: the velocity field vanishes at the
   points the motion fixes, even for a continuous diffeotopy.
-* `TauCeti.Diffeotopy.apply_eq_self_of_velocity_eq_zero`: for a diffeotopy of positive order,
-  a point where the velocity field vanishes at every time is fixed throughout the motion.
+* `TauCeti.Diffeotopy.apply_eq_self_of_velocity_eq_zero`: a positive-order diffeotopy of a
+  `C¹` manifold fixes any point where the velocity field vanishes at every time.
 * `TauCeti.Diffeotopy.mfderiv_timeSlice_mfderiv_cylinderMap_symm`: the velocity of the inverse
   diffeotopy, `dφ_t (∂ₜ (φ_t⁻¹ x)) = -X_t x`.
 * `TauCeti.Diffeotopy.velocity_trans`: the product velocity identity `X_(ψ φ) = X_ψ + (ψ_t)_* X_φ`.
@@ -220,10 +220,10 @@ theorem mfderiv_timeSlice_mfderiv_cylinderMap_symm (hn : 1 ≤ n) (t : I) (x : M
   have hinl := Φ.mfderiv_cylinderMap_inl hn (Φ.symm.cylinderMap (x, t), t) V
   exact eq_neg_of_add_eq_zero_left ((congrArg (· + _) hinl).symm.trans hsum)
 
-/-- **A diffeotopy fixes any point where its velocity vanishes at every time.** The inverse
-trajectory through that point has zero derivative, so it is constant on the whole interval.
-At positive order this is the converse of
-`TauCeti.Diffeotopy.velocity_eq_zero_of_forall_apply_eq`. -/
+/-- **A positive-order diffeotopy of a `C¹` manifold fixes any point where its velocity
+vanishes at every time.** The inverse trajectory through that point has zero derivative, so it is
+constant on the whole interval. This gives the converse of
+`TauCeti.Diffeotopy.velocity_eq_zero_of_forall_apply_eq` at positive order. -/
 theorem apply_eq_self_of_velocity_eq_zero [IsManifold J 1 M] (hn : 1 ≤ n)
     {x : M} (hX : ∀ t, Φ.velocity t x = 0) (t : I) : Φ (t, x) = x := by
   have hn₀ : n ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
