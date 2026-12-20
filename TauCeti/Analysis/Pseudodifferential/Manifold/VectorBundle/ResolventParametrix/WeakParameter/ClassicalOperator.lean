@@ -396,7 +396,12 @@ private theorem exists_expansion_of_re_inner_pos
   have : IsContinuousRiemannianBundle V E := ContinuousFiberNorm.isContinuousRiemannianBundle
   -- The real parts of the Hermitian inner products are invariant under `i`, and the symmetry and
   -- positivity of the principal symbol are read in them.
-  obtain ⟨hI, hsym', hpos'⟩ := inner_I_smul_and_isSymmetric_and_pos_of_re_inner_pos hsym hpos
+  have hI x (u w : E x) := real_inner_smul_smul_of_norm_eq_one Complex.norm_I u w
+  have hsym' x ξ := LinearMap.IsSymmetric.restrictScalars (hsym x ξ)
+  have hpos' x ξ (hξ : ξ ≠ 0) (v : E x) (hv : v ≠ 0) :
+      0 < ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℝ := by
+    rw [real_inner_eq_re_inner ℂ]
+    exact hpos x ξ hξ v hv
   choose a ha using fun i ↦
     exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he i) (t i) (hE i) hP (t i) (hE i)
       (θ i) (θ i)

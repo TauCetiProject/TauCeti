@@ -762,33 +762,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (hE : ∀ i, (e i).source ⊆ (t i).baseSet)
   {φ ψ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
 
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [ContinuousFiberNorm V E] in
-/-- **A Hermitian positive principal symbol, read in the real parts of the inner products.** With
-the real inner products `re ⟪u, w⟫` on the fibres of `E` (`InnerProductSpace.rclikeToReal`),
-multiplication by `i` preserves them, and a principal symbol `σ_d(P)(x, ξ)` that is Hermitian and
-positive definite at every nonzero covector is symmetric and positive definite for them. These are
-the hypotheses on the fibre metric and on `σ_d(P)` of the weakly parametric chart expansions
-(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`). -/
-theorem inner_I_smul_and_isSymmetric_and_pos_of_re_inner_pos
-    (hsym : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (v w : E x),
-      ⟪sectionClassicalPrincipalSymbol d P x ξ v, w⟫_ℂ =
-        ⟪v, sectionClassicalPrincipalSymbol d P x ξ w⟫_ℂ)
-    (hpos : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
-      ∀ v : E x, v ≠ 0 → 0 < RCLike.re ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℂ) :
-    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-    (∀ x (u w : E x), ⟪Complex.I • u, Complex.I • w⟫_ℝ = ⟪u, w⟫_ℝ) ∧
-      (∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ),
-        ((sectionClassicalPrincipalSymbol d P x ξ).restrictScalars ℝ).IsSymmetric) ∧
-      ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
-        ∀ v : E x, v ≠ 0 → 0 < ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℝ := by
-  let _ : ∀ x, InnerProductSpace ℝ (E x) := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  refine ⟨fun x u w ↦ ?_, fun x ξ ↦ LinearMap.IsSymmetric.restrictScalars (hsym x ξ),
-    fun x ξ hξ v hv ↦ ?_⟩
-  · simp [real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right, ← mul_assoc]
-  · rw [real_inner_eq_re_inner ℂ]
-    exact hpos x ξ hξ v hv
-
 /-- **Negative powers of a positive elliptic operator on a bundle from the weakly parametric
 parametrix.** Let `E` carry a Hermitian metric with continuous fibre norms, and let
 `P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order `d ≥ 0` whose principal
@@ -863,7 +836,12 @@ theorem exists_negPow_eq_integral_Ioi_sectionChartSobolevResolventParametrix_add
   have : IsContinuousRiemannianBundle V E := ContinuousFiberNorm.isContinuousRiemannianBundle
   -- The real parts of the Hermitian inner products are invariant under `i`, and the symmetry and
   -- positivity of the principal symbol are read in them.
-  obtain ⟨hI, hsym', hpos'⟩ := inner_I_smul_and_isSymmetric_and_pos_of_re_inner_pos hsym hpos
+  have hI x (u w : E x) := real_inner_smul_smul_of_norm_eq_one Complex.norm_I u w
+  have hsym' x ξ := LinearMap.IsSymmetric.restrictScalars (hsym x ξ)
+  have hpos' x ξ (hξ : ξ ≠ 0) (v : E x) (hv : v ≠ 0) :
+      0 < ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℝ := by
+    rw [real_inner_eq_re_inner ℂ]
+    exact hpos x ξ hξ v hv
   -- A positive definite principal symbol is invertible at nonzero covectors.
   have hPe := isSectionClassicalElliptic_of_re_inner_apply_self_pos hpos
   have hsd : d ≤ (s + 1) * d := le_mul_of_one_le_left hd (by linarith [s.coe_nonneg])
