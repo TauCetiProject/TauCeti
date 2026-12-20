@@ -196,6 +196,26 @@ theorem plethysm_toGradedCompletion {g : gradedCompletion ℬ} (hg : coeff 0 (g 
       SymmetricFunction.plethysm R (isDegreeLocal_of_lambda_mem ℬ hΛ).gradedCompletion g x :=
   eq_of_forall_jet_eq fun _ => jet_plethysm hΛ hg rfl
 
+/-- **Plethysm with an element of degree one preserves degrees**: if `a ∈ B` is homogeneous of
+degree `1`, the term of degree `d` of `f[a]` is the plethysm `f_d[a]` of the component `f_d` of
+degree `d` of `f`. -/
+theorem coeff_plethysm_toGradedCompletion_of_mem_one {a : B} (ha : a ∈ ℬ 1)
+    (hg : coeff 0 (toGradedCompletion ℬ a : PowerSeries B) = 0)
+    (f : CompletedSymmetricFunction R) (d : ℕ) :
+    coeff d (plethysm hΛ (toGradedCompletion ℬ a) hg f : PowerSeries B) =
+      SymmetricFunction.plethysm R Λ a (coeff d (f : PowerSeries (SymmetricFunction R))) := by
+  classical
+  have hmem (n : ℕ) :
+      SymmetricFunction.plethysm R Λ a (coeff n (f : PowerSeries (SymmetricFunction R))) ∈ ℬ n := by
+    simpa using SymmetricFunction.plethysm_mem_graded ℬ (i := 1)
+      (fun k hk => by simpa using hΛ k hk 1 a ha) ((mem_gradedCompletion_iff _).1 f.property n)
+  rw [coeff_plethysm, SymmetricFunction.plethysm_gradedCompletion_toGradedCompletion,
+    coeff_toGradedCompletion, trunc_apply, map_sum, decompose_sum, DirectSum.sum_apply,
+    AddSubmonoidClass.coe_finsetSum,
+    Finset.sum_eq_single_of_mem d (Finset.mem_range.2 d.lt_succ_self) fun n _ hn =>
+      decompose_of_mem_ne ℬ (hmem n) hn]
+  exact decompose_of_mem_same ℬ (hmem d)
+
 /-- **The plethystic exponential** `Ω[g] = Σₙ hₙ[g]` of an element `g` of the completion of `B`
 without term of degree `0`, the plethysm of `Ω = Σₙ hₙ` with `g`. -/
 def plethysticExp (g : gradedCompletion ℬ) (hg : coeff 0 (g : PowerSeries B) = 0) :
@@ -226,6 +246,13 @@ theorem coeff_zero_toGradedCompletion_stablePsum_one :
     coeff 0 ((toGradedCompletion _ (of _ 1 (stablePsum A one_ne_zero)) :
       CompletedSymmetricFunction A) : PowerSeries (SymmetricFunction A)) = 0 := by
   rw [coeff_toGradedCompletion, decompose_of_mem_ne _ (of_mem_summand 1 _) one_ne_zero]
+
+/-- For `c ∈ A`, the image of `c X = c p₁` in the completion has no term of degree `0`. -/
+theorem coeff_zero_toGradedCompletion_smul_stablePsum_one (c : A) :
+    coeff 0 ((toGradedCompletion _ (c • of _ 1 (stablePsum A one_ne_zero)) :
+      CompletedSymmetricFunction A) : PowerSeries (SymmetricFunction A)) = 0 := by
+  rw [coeff_toGradedCompletion,
+    decompose_of_mem_ne _ (Submodule.smul_mem _ c (of_mem_summand 1 _)) one_ne_zero]
 
 /-- **Plethysm with `X = p₁` is the identity** of the completion, if `1` is a line element of the
 coefficients. -/
