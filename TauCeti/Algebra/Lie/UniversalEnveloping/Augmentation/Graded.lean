@@ -28,26 +28,6 @@ variable {Γ R L : Type*} [AddCommMonoid Γ] [CommRing R] [LieRing L] [LieAlgebr
 
 local notation "J" => HopfIdeal.toIdeal (HopfIdeal.augmentation R (UniversalEnvelopingAlgebra R L))
 
-/-- A bound on the degrees of nonzero Lie components gives a linear bound for the
-degree cutoff needed to reach each augmentation power. -/
-theorem degreeFiltration_le_augmentation_pow_of_bounded (k : ℕ)
-    (hb : ∀ n, (k : ℤ) < d n → ℒ n = ⊥) (j : ℕ) :
-    (degreeFiltration ℒ d hneg).ideal (k * (j - 1) + 1) ≤ J ^ j := by
-  let S := Σ n : {n // d n ≤ k}, ℒ n
-  let e : S → L := fun s => s.2
-  refine degreeFiltration_le_augmentation_pow ℒ d hneg e (fun s => s.1.val) ?_
-    (fun s => s.2.property) k (fun s => s.1.property) j
-  apply LieSubalgebra.toSubmodule_injective
-  apply top_unique
-  rw [← (DirectSum.Decomposition.isInternal ℒ).submodule_iSup_eq_top]
-  refine iSup_le fun n => ?_
-  rcases le_or_gt (d n) k with hn | hn
-  · intro x hx
-    exact LieSubalgebra.subset_lieSpan (R := R) (L := L) (s := Set.range e)
-      ⟨⟨⟨n, hn⟩, ⟨x, hx⟩⟩, rfl⟩
-  · rw [hb n hn]
-    exact bot_le
-
 variable [IsLieAbelian L]
 
 /-- For an abelian Lie algebra, filtration order strictly above `k` lies in the
