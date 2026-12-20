@@ -65,7 +65,11 @@ universe u v w
 namespace DiagonalizableGroup
 
 variable {R : Type u} {A : Type v} {G : Type w}
-variable [CommSemiring R] [CommSemiring A] [Algebra R A] [CommGroup G]
+variable [CommSemiring R] [CommGroup G]
+
+section PointCharacter
+
+variable [Semiring A] [Algebra R A]
 
 /-- The character of `G` read off from an `R[G]`-point: it sends `g` to the unit
 `f (single g 1)` of `A`, whose inverse is `f (single g⁻¹ 1)`. It is the monoid hom
@@ -105,7 +109,10 @@ theorem point_charOfPoint (f : MonoidAlgebra R G →ₐ[R] A) :
 
 /-- Algebra maps out of `R[G]` are the same as characters `G →* Aˣ` of `G`. -/
 @[expose] noncomputable def pointEquiv : (MonoidAlgebra R G →ₐ[R] A) ≃ (G →* Aˣ) :=
-  (MonoidAlgebra.lift R A G).symm.trans MonoidHom.toHomUnitsMulEquiv.toEquiv
+  { toFun := charOfPoint
+    invFun := point
+    left_inv := point_charOfPoint
+    right_inv := charOfPoint_point }
 
 /-- The equivalence sends a point to the character read off from it. -/
 @[simp]
@@ -118,6 +125,10 @@ theorem pointEquiv_apply (f : MonoidAlgebra R G →ₐ[R] A) :
 theorem pointEquiv_symm_apply (χ : G →* Aˣ) :
     (pointEquiv (R := R) (A := A) (G := G)).symm χ = point χ :=
   (pointEquiv (R := R) (A := A) (G := G)).symm_apply_eq.mpr (charOfPoint_point χ).symm
+
+end PointCharacter
+
+variable [CommSemiring A] [Algebra R A]
 
 /-- Reading off characters turns the convolution product of points into the pointwise
 product of characters. -/

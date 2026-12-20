@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.GroupTheory.Divisible
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
-import Mathlib.Algebra.Category.Grp.Injective
-import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 import TauCeti.Algebra.MonoidAlgebra.Finite
 import TauCeti.FieldTheory.IsAlgClosed.Units
@@ -54,11 +53,13 @@ the power `q`. The hypothesis `q ^ m ≠ 1` is necessary: for `F = 1` and `q = 1
 * `TauCeti.DiagonalizableGroup.fiberIdeal_eq_span`, `TauCeti.DiagonalizableGroup.fiberIdeal_le_iff`:
   the generators of the ideal of the fibre.
 * `TauCeti.DiagonalizableGroup.free_quotient_fiberIdeal`,
-  `TauCeti.DiagonalizableGroup.finite_quotient_fiberIdeal` and
+  `TauCeti.DiagonalizableGroup.moduleFinite_quotient_fiberIdeal` and
   `TauCeti.DiagonalizableGroup.finrank_quotient_fiberIdeal`: the fibre of an isogeny is finite and
   free, and its rank is the order of the cokernel on characters.
-* `TauCeti.DiagonalizableGroup.exists_map_eq_zpow_mul_of_isAlgClosed`: the equation
-  `F(t) = t ^ q u` has a solution in an algebraically closed field.
+* TauCeti.DiagonalizableGroup.exists_map_eq_zpow_mul_of_isRootableBy and
+  TauCeti.DiagonalizableGroup.exists_map_eq_zpow_mul_of_isAlgClosed: the equation
+  `F(t) = t ^ q u` has a solution in a divisible commutative group, in particular in units of an
+  algebraically closed field.
 
 ## References
 
@@ -141,7 +142,7 @@ theorem mk_mapDomain_fiberIdeal (x : MonoidAlgebra R G) :
   have h : (Ideal.Quotient.mkₐ R (fiberIdeal p u)).comp (mapDomainAlgHom R R p) =
       (Algebra.ofId R _).comp (point u) :=
     AlgHom.comp_eq_ofId_comp_iff_map_ker_le.mpr (by rw [Ideal.Quotient.mkₐ_ker]; exact le_rfl)
-  exact DFunLike.congr_fun h x
+  simpa using DFunLike.congr_fun h x
 
 /-- In the coordinate ring of the fibre over `u`, the class of a monomial `p g` is the scalar
 `u g`. -/
@@ -158,20 +159,22 @@ noncomputable def fiberPointsEquiv (S : Type*) [Semiring S] [Algebra R S] :
     (MonoidAlgebra R H ⧸ fiberIdeal p u →ₐ[R] S) ≃
       {t : H →* Sˣ // ∀ g, t (p g) = Units.map (algebraMap R S : R →* S) (u g)} :=
   (Ideal.Quotient.liftₐEquiv R (fiberIdeal p u)).symm.trans
-    { toFun φ := ⟨((MonoidAlgebra.lift R S H).symm φ.val).toHomUnits, fun g ↦ Units.ext <| by
-        simpa using fiberIdeal_le_ker_iff.mp φ.property g⟩
-      invFun t := ⟨MonoidAlgebra.lift R S H ((Units.coeHom S).comp t.val),
-        fiberIdeal_le_ker_iff.mpr fun g ↦ by simp [t.property g]⟩
-      left_inv φ := Subtype.ext <| by ext x; simp
-      right_inv t := Subtype.ext <| by ext x; simp }
+    ((pointEquiv (R := R) (A := S) (G := H)).subtypeEquiv fun φ ↦
+      fiberIdeal_le_ker_iff.trans <| forall_congr' fun g ↦ by
+        constructor
+        · intro h
+          apply Units.ext
+          simpa [pointEquiv_apply, charOfPoint_apply_coe, Units.coe_map] using h
+        · intro h
+          simpa [pointEquiv_apply, charOfPoint_apply_coe, Units.coe_map] using
+            congrArg (fun z : Sˣ => (z : S)) h)
 
 /-- The value of the point of a homomorphism of algebras. -/
 @[simp]
 theorem coe_fiberPointsEquiv_apply {S : Type*} [Semiring S] [Algebra R S]
     (φ : MonoidAlgebra R H ⧸ fiberIdeal p u →ₐ[R] S) (x : H) :
-    ((fiberPointsEquiv p u S φ).val x : S) = φ (Ideal.Quotient.mk _ (single x 1)) :=
-  congrArg (fun ψ : MonoidAlgebra R H →ₐ[R] S ↦ ψ (single x 1))
-    (Ideal.Quotient.liftₐEquiv_symm_apply R (fiberIdeal p u) φ)
+    ((fiberPointsEquiv p u S φ).val x : S) = φ (Ideal.Quotient.mk _ (single x 1)) := by
+  simp [fiberPointsEquiv, Ideal.Quotient.liftₐEquiv_symm_apply]
 
 /-- The homomorphism of algebras of a point `t` is the evaluation at `t`. -/
 @[simp]
@@ -199,7 +202,7 @@ theorem free_quotient_fiberIdeal (hp : Function.Injective p) :
 
 /-- The coordinate ring of each fibre of `D(H) → D(G)` is finite over the base if the homomorphism
 on characters has a finite cokernel. -/
-theorem finite_quotient_fiberIdeal [Finite (H ⧸ p.range)] :
+theorem moduleFinite_quotient_fiberIdeal [Finite (H ⧸ p.range)] :
     Module.Finite R (MonoidAlgebra R H ⧸ fiberIdeal p u) := by
   exact AlgHom.Finite.finite_quotient_map_ker (f := mapDomainAlgHom R R p)
     (TauCeti.MonoidAlgebra.mapDomainRingHom_finite_of_finite_quotient R p) (point u)
@@ -212,15 +215,23 @@ theorem finrank_quotient_fiberIdeal [Nontrivial R] (hp : Function.Injective p) :
 
 end Fiber
 
+/-- The tame torus equation has a solution in a divisible character target, if `F ^ m = 1`
+and `q ^ m ≠ 1`. -/
+theorem exists_map_eq_zpow_mul_of_isRootableBy {G : Type*} [CommGroup G] [IsMulTorsionFree G]
+    {F : G →* G} {m : ℕ} {q : ℤ} {A : Type*} [CommGroup A] [IsRootableBy A ℕ]
+    (hF : ∀ x, F^[m] x = x) (hq : q ^ m ≠ 1) (u : G →* A) :
+    ∃ t : G →* A, ∀ x, t (F x) = t x ^ q * u x := by
+  obtain ⟨t, ht⟩ := MonoidHom.exists_comp_eq_of_injective_of_isRootableBy
+    (F.injective_div_zpowGroupHom hF hq) u
+  refine ⟨t, fun x ↦ ?_⟩
+  rw [← ht]
+  simp
+
 /-- **The tame torus isogeny on geometric points.** In an algebraically closed field, the equation
 `F(t) = t ^ q u` on the torus `D(G)` has a solution for each `u`, if `F ^ m = 1` and `q ^ m ≠ 1`. -/
 theorem exists_map_eq_zpow_mul_of_isAlgClosed {G : Type*} [CommGroup G] [IsMulTorsionFree G]
     {F : G →* G} {m : ℕ} {q : ℤ} {K : Type*} [Field K] [IsAlgClosed K] (hF : ∀ x, F^[m] x = x)
-    (hq : q ^ m ≠ 1) (u : G →* Kˣ) : ∃ t : G →* Kˣ, ∀ x, t (F x) = t x ^ q * u x := by
-  obtain ⟨t, ht⟩ := MonoidHom.exists_comp_eq_of_injective_of_isRootableBy
-    (F.injective_div_zpowGroupHom hF hq) u
-  refine ⟨t, fun x ↦ ?_⟩
-  rw [← ht, MonoidHom.comp_apply, MonoidHom.div_apply, zpowGroupHom_apply, map_div, map_zpow,
-    mul_div_cancel]
+    (hq : q ^ m ≠ 1) (u : G →* Kˣ) : ∃ t : G →* Kˣ, ∀ x, t (F x) = t x ^ q * u x :=
+  exists_map_eq_zpow_mul_of_isRootableBy hF hq u
 
 end TauCeti.DiagonalizableGroup
