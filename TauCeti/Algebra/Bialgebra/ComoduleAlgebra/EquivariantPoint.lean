@@ -34,9 +34,10 @@ So the equivariant points act on the bundle on `X / G` which `V` defines, and on
 ## Main results
 
 * `TauCeti.ComoduleAlgebra.mem_equivariantPoints_iff_forall`: the description on points.
-* `TauCeti.ComoduleAlgebra.tensorCoact_endOfPoint`: an equivariant point acts on `A ⊗[R] V` by
-  an endomorphism that respects the coaction.
-* `TauCeti.ComoduleAlgebra.tensorCoact_endOfPoint_eq_tmul_one`: it preserves the coinvariants.
+* `TauCeti.ComoduleAlgebra.tensorCoact_endOfPoint_of_mem_equivariantPoints`: an
+  equivariant point acts on `A ⊗[R] V` by an endomorphism that respects the coaction.
+* `TauCeti.ComoduleAlgebra.tensorCoact_endOfPoint_eq_tmul_one_of_mem_equivariantPoints`: it
+  preserves the coinvariants.
 
 ## References
 
@@ -120,30 +121,11 @@ section Action
 
 variable {R H' H A V : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
   [Semiring H'] [Bialgebra R H'] [CommSemiring A] [Algebra R A]
-  [AddCommMonoid V] [Module R V] [Comodule R H V]
-
-/-- The diagonal coaction on `A ⊗[R] V`, read in `(A ⊗[R] H) ⊗[R] V`: apply the coaction of `A`,
-then act with the universal point of `Spec H`. -/
-theorem rightComm_tensorCoact [Comodule R H A] (z : A ⊗[R] V) :
-    TensorProduct.rightComm R A V H (tensorCoact (R := R) (C := H) z) =
-      endOfPoint V (includeRight : H →ₐ[R] A ⊗[R] H)
-        ((coact (R := R) (C := H) (M := A)).rTensor V z) := by
-  induction z with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a v =>
-    rw [LinearMap.rTensor_tmul, Comodule.endOfPoint_tmul, Comodule.tensorCoact_tmul]
-    induction coact (R := R) (C := H) a with
-    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, add_smul, hx, hy]
-    | tmul a h =>
-      induction coact (R := R) (C := H) v with
-      | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, smul_add, hx, hy]
-      | tmul v h' => simp [TensorProduct.smul_tmul']
-
-variable [ComoduleAlgebra R H A]
+  [AddCommMonoid V] [Module R V] [Comodule R H V] [ComoduleAlgebra R H A]
 
 /-- **An equivariant point respects the coaction of `A ⊗[R] V`.** Here `V` is a comodule over `H'`,
 and `H` coacts on `V` through `π : H' → H`, which is the hypothesis `hV`. -/
-theorem tensorCoact_endOfPoint [Comodule R H' V] {π : H' →ₐ[R] H}
+theorem tensorCoact_endOfPoint_of_mem_equivariantPoints [Comodule R H' V] {π : H' →ₐ[R] H}
     (hV : ∀ v : V, coact (R := R) (C := H) v =
       π.toLinearMap.lTensor V (coact (R := R) (C := H') v))
     {x : WithConv (H' →ₐ[R] A)} (hx : x ∈ equivariantPoints π) (z : A ⊗[R] V) :
@@ -156,7 +138,8 @@ theorem tensorCoact_endOfPoint [Comodule R H' V] {π : H' →ₐ[R] H}
   have h := (SemiconjBy.map hx (Comodule.pointsRepresentation V)).eq
   simp only [Comodule.pointsRepresentation_apply, AlgHom.mapValue_apply] at h
   apply (TensorProduct.rightComm R A V H).injective
-  rw [Comodule.rightComm_rTensor_endOfPoint, rightComm_tensorCoact, rightComm_tensorCoact, hπ]
+  rw [Comodule.rightComm_rTensor_endOfPoint, Comodule.rightComm_tensorCoact,
+    Comodule.rightComm_tensorCoact, hπ]
   have hn := LinearMap.congr_fun (Comodule.rTensor_comp_endOfPoint (V := V) (coactAlgHom R H A)
     x.ofConv) z
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at hn
@@ -165,14 +148,16 @@ theorem tensorCoact_endOfPoint [Comodule R H' V] {π : H' →ₐ[R] H}
 
 /-- An equivariant point preserves the coinvariants of `A ⊗[R] V`, that is, the sections of the
 bundle on the quotient. -/
-theorem tensorCoact_endOfPoint_eq_tmul_one [Comodule R H' V] {π : H' →ₐ[R] H}
+theorem tensorCoact_endOfPoint_eq_tmul_one_of_mem_equivariantPoints [Comodule R H' V]
+    {π : H' →ₐ[R] H}
     (hV : ∀ v : V, coact (R := R) (C := H) v =
       π.toLinearMap.lTensor V (coact (R := R) (C := H') v))
     {x : WithConv (H' →ₐ[R] A)} (hx : x ∈ equivariantPoints π) {z : A ⊗[R] V}
     (hz : tensorCoact (R := R) (C := H) z = z ⊗ₜ[R] 1) :
     tensorCoact (R := R) (C := H) (endOfPoint V x.ofConv z) =
       endOfPoint V x.ofConv z ⊗ₜ[R] 1 := by
-  rw [tensorCoact_endOfPoint hV hx, hz, LinearMap.rTensor_tmul, LinearMap.restrictScalars_apply]
+  rw [tensorCoact_endOfPoint_of_mem_equivariantPoints hV hx, hz, LinearMap.rTensor_tmul,
+    LinearMap.restrictScalars_apply]
 
 end Action
 

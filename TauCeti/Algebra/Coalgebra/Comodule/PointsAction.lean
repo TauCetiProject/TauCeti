@@ -843,6 +843,31 @@ theorem _root_.WithConv.points_smul_def (g : WithConv (H →ₐ[R] A))
 
 end Bialgebra
 
+section DiagonalCoaction
+
+variable {R H V A : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+  [CommSemiring A] [Algebra R A] [Comodule R H A]
+
+/-- The diagonal coaction on `A ⊗[R] V`, read in `(A ⊗[R] H) ⊗[R] V`: apply the coaction of `A`,
+then act with the universal point of `Spec H`. -/
+theorem rightComm_tensorCoact (z : A ⊗[R] V) :
+    TensorProduct.rightComm R A V H (tensorCoact (R := R) (C := H) z) =
+      endOfPoint V (Algebra.TensorProduct.includeRight : H →ₐ[R] A ⊗[R] H)
+        ((coact (R := R) (C := H) (M := A)).rTensor V z) := by
+  induction z with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a v =>
+    rw [LinearMap.rTensor_tmul, endOfPoint_tmul, tensorCoact_tmul]
+    induction coact (R := R) (C := H) a with
+    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, add_smul, hx, hy]
+    | tmul a h =>
+      induction coact (R := R) (C := H) v with
+      | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, smul_add, hx, hy]
+      | tmul v h' => simp [TensorProduct.smul_tmul']
+
+end DiagonalCoaction
+
 section HopfAlgebra
 
 variable {R H V A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
