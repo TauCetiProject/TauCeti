@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Combinatorics.Quiver.Vertices
+
 public import TauCeti.Geometry.ScatteringDiagram.KS.Path
 import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
 import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
@@ -143,10 +145,7 @@ theorem equivalent_iff_pathProduct_toPath_eq :
         simp at hl
       | @cons u' v' q f =>
         simp only [Quiver.Path.vertices_cons, List.map_concat, List.concat_inj] at hpq
-        have hu : u.val = u'.val := by
-          have hlast := congrArg List.getLast? hpq.1
-          simpa [List.getLast?_eq_some_getLast p.vertices_ne_nil,
-            List.getLast?_eq_some_getLast q.vertices_ne_nil] using hlast
+        have hu := Quiver.Path.map_end_eq_of_map_vertices_eq hpq.1
         rw [← Quiver.Path.comp_toPath_eq_cons, ← Quiver.Path.comp_toPath_eq_cons,
           pathProduct_comp, pathProduct_comp, hseg e f hu hpq.2, ih q hpq.1]
 
