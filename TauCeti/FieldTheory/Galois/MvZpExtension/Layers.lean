@@ -23,6 +23,8 @@ and is contained in the layer indexed by the exponent of its degree, irrespectiv
 
 The constructions use `IntermediateField.fixingSubgroupContinuousMulEquiv`,
 `TauCeti.quotientFixingSubgroupEquiv` and `TauCeti.padicIntPiQuotientEquiv`.
+The relative-degree proof is adapted from `ZpExtension.relfinrank_layer` in
+`TauCeti.FieldTheory.Galois.ZpExtension`.
 -/
 
 public section
@@ -42,7 +44,7 @@ noncomputable def layerSubgroupEquiv (n : ℕ) :
   (E.layer n).fixingSubgroupContinuousMulEquiv.symm.trans <|
     (ContinuousMulEquiv.refl Gal(L/K)).ofSubgroups _ _ (by
       have hid : (ContinuousMulEquiv.refl Gal(L/K)).toMulEquiv.toMonoidHom =
-          MonoidHom.id _ := rfl
+          MonoidHom.id _ := MonoidHom.ext fun σ ↦ by simp
       rw [hid, Subgroup.map_id, E.fixingSubgroup_layer])
 
 /-- The identification with the layer subgroup is restriction of scalars on automorphisms. -/
@@ -110,9 +112,9 @@ instance finiteDimensional_layer [Finite ι] (n : ℕ) : FiniteDimensional K (E.
 @[simp]
 theorem finrank_layer [Finite ι] (n : ℕ) :
     Module.finrank K (E.layer n) = p ^ (n * Nat.card ι) := by
-  rw [← IsGalois.card_aut_eq_finrank, Nat.card_congr
-    ((E.layerGaloisEquiv n).toEquiv.trans Multiplicative.toAdd)]
-  simp [Nat.card_fun, pow_mul]
+  have := E.isGalois
+  rw [finrank_eq_fixingSubgroup_index, E.fixingSubgroup_layer, E.layerSubgroup_toSubgroup,
+    Subgroup.index_comap_of_surjective _ E.galEquiv.surjective, index_padicIntPiPowSubgroup]
 
 /-- In finite rank the relative degree between uniform layers is the power corresponding
 to the difference of indices. If the second layer is smaller, the relative degree over the
@@ -132,13 +134,11 @@ theorem relfinrank_layer [Finite ι] (n m : ℕ) :
 base. -/
 theorem not_finiteDimensional_layer [Infinite ι] {n : ℕ} (hn : n ≠ 0) :
     ¬ FiniteDimensional K (E.layer n) := by
-  intro h
-  have : Nontrivial (ZMod (p ^ n)) :=
-    ZMod.nontrivial_iff.mpr (Nat.one_lt_pow hn (Fact.out : p.Prime).one_lt).ne'
-  have : Infinite (ι → ZMod (p ^ n)) := Function.infinite_of_left
-  have : Finite (ι → ZMod (p ^ n)) := Finite.of_equiv _
-    ((E.layerGaloisEquiv n).toEquiv.trans Multiplicative.toAdd)
-  exact not_finite (ι → ZMod (p ^ n))
+  have := E.isGalois
+  rw [← InfiniteGalois.isOpen_iff_finite, E.fixingSubgroup_layer, E.layerSubgroup_toSubgroup]
+  intro hopen
+  exact not_isOpen_padicIntPiPowSubgroup_of_infinite p ι n hn
+    (E.galEquiv.toHomeomorph.isOpen_preimage.mp hopen)
 
 /-! ## Finite intermediate fields -/
 
@@ -159,19 +159,12 @@ theorem exists_finrank_eq_pow (M : IntermediateField K L) [FiniteDimensional K M
 theorem le_layer_of_finrank_eq_pow (M : IntermediateField K L) {a : ℕ}
     (h : Module.finrank K M = p ^ a) : M ≤ E.layer a := by
   have := E.isAbelianGalois
-  have : FiniteDimensional K M := Module.finite_of_finrank_pos (by
-    rw [h]
-    exact pow_pos (Fact.out : p.Prime).pos _)
+  rw [finrank_eq_fixingSubgroup_index] at h
   intro x hx
   rw [E.mem_layer_iff]
   intro σ
-  have hpow : (AlgEquiv.restrictNormalHom M σ) ^ p ^ a = 1 := by
-    rw [← h, ← IsGalois.card_aut_eq_finrank]
-    exact pow_card_eq_one'
-  have he := congrArg (fun g : Gal(M/K) ↦ g ⟨x, hx⟩) hpow
-  rw [← map_pow (AlgEquiv.restrictNormalHom M)] at he
-  simpa only [AlgEquiv.restrictNormalHom_apply, AlgEquiv.one_apply] using
-    congrArg Subtype.val he
+  rw [← h]
+  exact (M.mem_fixingSubgroup_iff _).mp (M.fixingSubgroup.pow_index_mem σ) x hx
 
 /-- Every finite intermediate field is contained in a uniform layer, including in infinite
 rank. -/
