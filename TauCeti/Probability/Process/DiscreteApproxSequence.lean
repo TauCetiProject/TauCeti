@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Probability.Process.Stopping
 public import TauCeti.Topology.Order.DenseSet
+import TauCeti.Data.Set.Countable
+import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppingApproximation
 
 /-!
@@ -17,17 +18,13 @@ Rounding a stopping time `τ` up to a finite set `D` of times gives a stopping t
 with finite range. On a second-countable linear order `ι` with the order topology and a least
 element (for example `ℕ`, `ℝ≥0`, a closed interval of `ℝ` or a finite chain), rounding up to the
 finite sets `TauCeti.denseFinset ι n` gives stopping times with finite range which decrease to `τ`
-at every point. This replaces the dyadic rounding, which only exists on `ℝ≥0`, and lets results
-proved for stopping times with countable range, such as optional sampling, pass to arbitrary
-stopping times at every such index.
+at every point. This lets results proved for stopping times with countable range, such as optional
+sampling, pass to arbitrary stopping times at every such index.
 
 A `TauCeti.DiscreteApproxSequence 𝓕 τ μ` is such a sequence of stopping times with countable range,
 nonincreasing and converging to `τ` from above `μ`-almost surely, and `TauCeti.Approximable 𝓕 μ`
 says that every stopping time has one. Along any such sequence, the stopped values of a process
 with right-continuous paths converge to its value at `τ`.
-
-The same reduction to a countable set of times shows that the supremum over the times `t < τ` of a
-process with right-continuous paths and measurable values is measurable.
 
 ## Main definitions
 
@@ -39,25 +36,16 @@ process with right-continuous paths and measurable values is measurable.
 
 ## Main statements
 
-* `MeasureTheory.IsStoppingTime.ceil`: the ceiling of a stopping time in a finite set is a
-  stopping time.
 * `TauCeti.approximable_of_secondCountableTopology`: a second-countable index with a least
   element is approximable, for every filtration and every measure.
 * `TauCeti.DiscreteApproxSequence.inf`: approximations of `τ` and `σ` give an approximation of
   `τ ⊓ σ`; the approximations of a fixed `τ` form a meet-semilattice.
 * `TauCeti.DiscreteApproxSequence.tendsto_stoppedValue`: for a process with almost surely
   right-continuous paths, `X_{τₙ} → X_τ` almost surely.
-* `TauCeti.measurable_iSup_lt`, `TauCeti.aemeasurable_iSup_lt`: the supremum over `t < τ` of a
-  process with (almost surely) right-continuous paths is (almost everywhere) measurable.
 
 ## Provenance
 
-`MeasureTheory.IsStoppingTime.ceil`, `TauCeti.measurable_iSup_denseSet_lt`,
-`TauCeti.measurable_iSup_lt` and `TauCeti.aemeasurable_iSup_lt` are adapted from brownian-motion
-(https://github.com/RemyDegenne/brownian-motion), commit
-`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
-file `BrownianMotion/Auxiliary/DenseCountable.lean` by Rémy Degenne. The definitions
-`DiscreteApproxSequence` and `Approximable` are those of the brownian-motion file
+The definitions `DiscreteApproxSequence` and `Approximable` are those of the brownian-motion file
 `BrownianMotion/StochasticIntegral/ApproxSeq.lean` by Kexing Ying; the constructions and proofs
 about them here are written independently.
 -/
@@ -65,63 +53,9 @@ about them here are written independently.
 public section
 
 open Filter MeasureTheory Set
-open scoped Topology ENNReal
-
-/-- The ceiling of a stopping time in a finite set is a stopping time. -/
-lemma MeasureTheory.IsStoppingTime.ceil {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
-    {𝓕 : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) (D : Finset ι) :
-    IsStoppingTime 𝓕 (D.ceil ∘ τ) := by
-  intro t
-  have h_eq : {ω | (D.ceil ∘ τ) ω ≤ t} = ⋃ u ∈ {u ∈ D | u ≤ t}, {ω | τ ω ≤ u} := by
-    ext ω
-    simp [Finset.ceil_le_coe_iff, and_assoc]
-  rw [h_eq]
-  exact Finset.measurableSet_biUnion _ fun u hu ↦ 𝓕.mono (Finset.mem_filter.1 hu).2 _ (hτ u)
+open scoped Topology
 
 namespace TauCeti
-
-/-! ### Suprema over the times before a stopping time -/
-
-section SupBefore
-
-variable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
-
-/-- The supremum over the times `t < τ` in the countable set `denseSet ι` of a process with
-measurable values is measurable, for a stopping time `τ`. -/
-lemma measurable_iSup_denseSet_lt {f : ι → Ω → ℝ≥0∞} (hf : ∀ t, Measurable (f t))
-    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) :
-    Measurable fun ω ↦ ⨆ (t : ι) (_ : t ∈ denseSet ι) (_ : (t : WithTop ι) < τ ω), f t ω := by
-  refine Measurable.biSup _ (denseSet_countable ι) fun t _ ↦ ?_
-  have h_eq : (fun ω ↦ ⨆ (_ : (t : WithTop ι) < τ ω), f t ω) =
-      {ω | (t : WithTop ι) < τ ω}.indicator (f t) := by
-    ext ω
-    by_cases h : (t : WithTop ι) < τ ω <;> simp [h]
-  rw [h_eq]
-  refine (hf t).indicator ?_
-  have := (hτ.measurableSet_le t).compl
-  simp only [compl_ofPred, not_le] at this
-  exact 𝓕.le t _ this
-
-/-- The supremum over the times `t < τ` of a process with right-continuous paths and measurable
-values is measurable, for a stopping time `τ`. -/
-lemma measurable_iSup_lt {f : ι → Ω → ℝ≥0∞} (hf_rc : ∀ ω, IsRightContinuous (f · ω))
-    (hf : ∀ t, Measurable (f t)) {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) :
-    Measurable fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), f t ω := by
-  simp_rw [iSup_coe_lt_eq_iSup_denseSet (hf_rc _)]
-  exact measurable_iSup_denseSet_lt hf hτ
-
-/-- The supremum over the times `t < τ` of a process with almost surely right-continuous paths and
-measurable values is almost everywhere measurable, for a stopping time `τ`. -/
-lemma aemeasurable_iSup_lt {P : Measure Ω} {f : ι → Ω → ℝ≥0∞}
-    (hf_rc : ∀ᵐ ω ∂P, IsRightContinuous (f · ω)) (hf : ∀ t, Measurable (f t))
-    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) :
-    AEMeasurable (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), f t ω) P :=
-  (measurable_iSup_denseSet_lt hf hτ).aemeasurable.congr <| by
-    filter_upwards [hf_rc] with ω hω
-    exact (iSup_coe_lt_eq_iSup_denseSet hω _).symm
-
-end SupBefore
 
 /-! ### Discrete approximation sequences -/
 
@@ -191,8 +125,7 @@ def inf (τn : DiscreteApproxSequence 𝓕 τ μ) (σn : DiscreteApproxSequence 
     DiscreteApproxSequence 𝓕 (τ ⊓ σ) μ where
   seq n ω := min (τn.seq n ω) (σn.seq n ω)
   isStoppingTime n := (τn.isStoppingTime n).min (σn.isStoppingTime n)
-  countable n := ((τn.countable n).image2 (σn.countable n) min).mono <|
-    range_subset_iff.2 fun ω ↦ mem_image2_of_mem (mem_range_self ω) (mem_range_self ω)
+  countable n := (τn.countable n).range_comp₂ (σn.countable n) min
   antitone _ _ hmn ω := min_le_min (τn.antitone hmn ω) (σn.antitone hmn ω)
   le n ω := min_le_min (τn.le n ω) (σn.le n ω)
   tendsto := by

@@ -80,6 +80,10 @@ lemma ceil_eq_top_iff : D.ceil t = ⊤ ↔ ∀ u ∈ D, ¬ t ≤ u := by
   exact h v (mem_of_ceil_eq_coe hv.symm) (hv ▸ le_ceil D t)
 
 @[simp]
+lemma ceil_empty (t : WithTop ι) : (∅ : Finset ι).ceil t = ⊤ :=
+  ceil_eq_top_iff.2 fun _ hu ↦ absurd hu (Finset.notMem_empty _)
+
+@[simp]
 lemma ceil_top (D : Finset ι) : D.ceil ⊤ = ⊤ :=
   top_le_iff.1 (le_ceil D ⊤)
 

@@ -8,7 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
+public import TauCeti.Data.Finset.Ceil
 public import TauCeti.Topology.Order.Cadlag
+public import TauCeti.Topology.Order.DenseSet
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
@@ -54,6 +56,21 @@ bound `T : ℝ≥0` yields an integrable finite approximation
 the event that its partial sums up to time `j` are at most a `𝒢 j`-measurable threshold lies in
 `𝒢 j` (`TauCeti.MeasureTheory.measurableSet_sum_range_le`), so stopping before these partial sums
 first exceed the threshold is predictable.
+
+Rounding a stopping time up to a finite set of times gives a stopping time
+(`MeasureTheory.IsStoppingTime.ceil`). On a second-countable linear order, the supremum over the
+times `t < τ` of a process with (almost surely) right-continuous paths and measurable values is
+(almost everywhere) measurable (`TauCeti.measurable_iSup_lt`, `TauCeti.aemeasurable_iSup_lt`),
+since it is a supremum over the countable set of times of `TauCeti.denseSet ι` before `τ`
+(`TauCeti.measurable_iSup_denseSet_lt`).
+
+## Provenance
+
+`MeasureTheory.IsStoppingTime.ceil`, `TauCeti.measurable_iSup_denseSet_lt`,
+`TauCeti.measurable_iSup_lt` and `TauCeti.aemeasurable_iSup_lt` are adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
+file `BrownianMotion/Auxiliary/DenseCountable.lean` by Rémy Degenne.
 -/
 
 public section
@@ -141,6 +158,17 @@ theorem forall_le_or_forall_not_le_of_eq_bot {ι Ω : Type*} [Preorder ι] {mΩ 
   rcases h with h | h
   · exact Or.inr (Set.eq_empty_iff_forall_notMem.1 h)
   · exact Or.inl (Set.eq_univ_iff_forall.1 h)
+
+/-- The ceiling of a stopping time in a finite set is a stopping time. -/
+lemma ceil {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) (D : Finset ι) :
+    IsStoppingTime 𝓕 (D.ceil ∘ τ) := by
+  intro t
+  have h_eq : {ω | (D.ceil ∘ τ) ω ≤ t} = ⋃ u ∈ {u ∈ D | u ≤ t}, {ω | τ ω ≤ u} := by
+    ext ω
+    simp [Finset.ceil_le_coe_iff, and_assoc]
+  rw [h_eq]
+  exact Finset.measurableSet_biUnion _ fun u hu ↦ 𝓕.mono (Finset.mem_filter.1 hu).2 _ (hτ u)
 
 end IsStoppingTime
 
@@ -440,3 +468,46 @@ theorem stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
   simp only [MeasureTheory.stoppedProcess_apply, hω]
 
 end ProbabilityTheory.Indistinguishable
+
+/-! ### Suprema over the times before a stopping time -/
+
+namespace TauCeti
+
+open Filter _root_.MeasureTheory
+open scoped ENNReal
+
+variable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
+
+/-- The supremum over the times `t < τ` in the countable set `denseSet ι` of a process with
+measurable values is measurable, for a stopping time `τ`. -/
+lemma measurable_iSup_denseSet_lt {f : ι → Ω → ℝ≥0∞} (hf : ∀ t, Measurable (f t))
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) :
+    Measurable fun ω ↦ ⨆ (t : ι) (_ : t ∈ denseSet ι) (_ : (t : WithTop ι) < τ ω), f t ω := by
+  refine Measurable.biSup _ (denseSet_countable ι) fun t _ ↦ ?_
+  have h_eq : (fun ω ↦ ⨆ (_ : (t : WithTop ι) < τ ω), f t ω) =
+      {ω | (t : WithTop ι) < τ ω}.indicator (f t) := by
+    ext ω
+    by_cases h : (t : WithTop ι) < τ ω <;> simp [h]
+  rw [h_eq]
+  exact (hf t).indicator (𝓕.le t _ (hτ.measurableSet_gt t))
+
+/-- The supremum over the times `t < τ` of a process with right-continuous paths and measurable
+values is measurable, for a stopping time `τ`. -/
+lemma measurable_iSup_lt {f : ι → Ω → ℝ≥0∞} (hf_rc : ∀ ω, IsRightContinuous (f · ω))
+    (hf : ∀ t, Measurable (f t)) {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) :
+    Measurable fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), f t ω := by
+  simp_rw [(hf_rc _).iSup_coe_lt_eq_iSup_denseSet]
+  exact measurable_iSup_denseSet_lt hf hτ
+
+/-- The supremum over the times `t < τ` of a process with almost surely right-continuous paths and
+measurable values is almost everywhere measurable, for a stopping time `τ`. -/
+lemma aemeasurable_iSup_lt {P : Measure Ω} {f : ι → Ω → ℝ≥0∞}
+    (hf_rc : ∀ᵐ ω ∂P, IsRightContinuous (f · ω)) (hf : ∀ t, Measurable (f t))
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) :
+    AEMeasurable (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), f t ω) P :=
+  (measurable_iSup_denseSet_lt hf hτ).aemeasurable.congr <| by
+    filter_upwards [hf_rc] with ω hω
+    exact (hω.iSup_coe_lt_eq_iSup_denseSet _).symm
+
+end TauCeti

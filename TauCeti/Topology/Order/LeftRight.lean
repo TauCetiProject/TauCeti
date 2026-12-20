@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Topology.Closure
 
@@ -26,6 +27,9 @@ together with nontriviality of `𝓝[>] u` puts `f x ∈ U` at a dense point `x 
 densely ordered linear order with the order topology, this implies that a function right-continuous
 on `[a, t)` visits an open set `U` somewhere in `[a, t]` if and only if either `f t ∈ U` or `f`
 visits `U` at some point of `D ∩ [a, t]`.
+
+A right-continuous function is determined by its values on a dense set `D` which contains the
+points isolated on the right, and it is monotone as soon as it is monotone on such a set.
 
 ## Main declarations
 
@@ -51,6 +55,16 @@ visits `U` at some point of `D ∩ [a, t]`.
   lower rays admits a sequence with dense, cofinal range.
 * `TauCeti.le_of_forall_rat_add_le`: a function right-continuous at `t + h` that does not
   increase along rational increments from `t` does not increase along the real increment `h`.
+* `Dense.eq_of_isRightContinuous`, `Dense.monotone_of_isRightContinuous`: right-continuous
+  functions are determined by their values on a dense set containing the points isolated on the
+  right, and are monotone if they are monotone on it.
+
+## Provenance
+
+`Dense.eq_of_isRightContinuous` and `Dense.monotone_of_isRightContinuous` are adapted from
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
+file `BrownianMotion/Auxiliary/DenseCountable.lean` by Rémy Degenne.
 -/
 
 public section
@@ -264,3 +278,49 @@ theorem TauCeti.le_of_forall_rat_add_le {β : Type*} [Preorder β] [TopologicalS
   exact hanti (r n) (by exact_mod_cast (hh.trans (hr n).le))
 
 end Rational
+
+section IsRightContinuous
+
+open Filter
+open scoped Topology
+
+variable {α β : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α] [TopologicalSpace β]
+  {D : Set α}
+
+/-- Two right-continuous functions which agree on a dense set containing the points isolated on
+their right (for example `⊤`) are equal. Right-continuity gives no information at those points. -/
+theorem Dense.eq_of_isRightContinuous [T2Space β] {f g : α → β} (hD : Dense D)
+    (hD_iso : ∀ a, 𝓝[>] a = ⊥ → a ∈ D) (h : ∀ d ∈ D, f d = g d)
+    (hf : IsRightContinuous f) (hg : IsRightContinuous g) :
+    f = g := by
+  ext a
+  rcases eq_or_neBot (𝓝[>] a) with ha | ha
+  · exact h a (hD_iso a ha)
+  · have : (𝓝[>] a ⊓ 𝓟 D).NeBot :=
+      frequently_mem_iff_neBot.1 (hD.frequently_mem_nhdsWithin isOpen_Ioi)
+    exact tendsto_nhds_unique_of_eventuallyEq ((hf a).mono_left inf_le_left)
+      ((hg a).mono_left inf_le_left) (eventually_inf_principal.2 (.of_forall h))
+
+/-- If `f` is right continuous and is monotone on a dense set `D` which contains the points that
+are isolated from the right, then `f` is monotone. The assumption on `D` is necessary since
+right-continuity gives no information at the points that are isolated from the right, for example
+at a top element. -/
+theorem Dense.monotone_of_isRightContinuous [Preorder β] [OrderClosedTopology β] {f : α → β}
+    (hD : Dense D) (hiso : ∀ t, 𝓝[>] t = ⊥ → t ∈ D) (hm : Monotone (f ∘ (↑) : D → β))
+    (hf : IsRightContinuous f) :
+    Monotone f := by
+  -- we first compare `f a` to the values of `f` at the points of `D` after `a`
+  have key {a d : α} (hd : d ∈ D) (had : a < d) : f a ≤ f d := by
+    rcases eq_or_neBot (𝓝[>] a) with ha | ha
+    · exact hm (a := ⟨a, hiso a ha⟩) (b := ⟨d, hd⟩) had.le
+    · exact isClosed_Iic.mem_of_frequently_of_tendsto
+        (((hD.frequently_mem_nhdsWithin isOpen_Ioi).and_eventually (Ioo_mem_nhdsGT had)).mono
+          fun z hz ↦ hm (a := ⟨z, hz.1⟩) (b := ⟨d, hd⟩) hz.2.2.le) (hf a)
+  refine monotone_iff_forall_lt.2 fun a b hab ↦ ?_
+  rcases eq_or_neBot (𝓝[>] b) with hb | hb
+  · exact key (hiso b hb) hab
+  · exact isClosed_Ici.mem_of_frequently_of_tendsto
+      (((hD.frequently_mem_nhdsWithin isOpen_Ioi).and_eventually self_mem_nhdsWithin).mono
+        fun z hz ↦ key hz.1 (hab.trans hz.2)) (hf b)
+
+end IsRightContinuous

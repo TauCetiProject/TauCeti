@@ -36,6 +36,15 @@ of a preconnected space from second-countable pieces with countably many neighbo
   open sets has cardinality at most that of any dense-range index type.
 * `countable_setOf_eventually_nhdsNE_of_asymm`: a countable basis bounds the number of
   points where an asymmetric relation holds against all sufficiently close distinct points.
+* `TauCeti.denseCountable T`: a countable dense subset of a separable space, chosen once and for
+  all.
+
+## Provenance
+
+`TauCeti.denseCountable`, `TauCeti.dense_denseCountable` and `TauCeti.countable_denseCountable` are
+adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
+file `BrownianMotion/Auxiliary/DenseCountable.lean` by Rémy Degenne.
 
 ## References
 
@@ -225,5 +234,17 @@ theorem _root_.WellFounded.countable_range_min_of_isOpen_cover {X ι : Type*} [T
   · exact wf.not_lt_min {i | x.val ∈ V i} ((wf.prop_min (p := fun i ↦ b ⊆ Subtype.val ⁻¹' V i)
       ⟨j, hbj⟩) hxb)
   · exact wf.not_lt_min {i | b ⊆ Subtype.val ⁻¹' V i} hbj
+
+/-- A countable dense subset of a separable topological space, chosen once and for all. -/
+noncomputable def denseCountable (T : Type*) [TopologicalSpace T] [SeparableSpace T] : Set T :=
+  (exists_countable_dense T).choose
+
+lemma dense_denseCountable (T : Type*) [TopologicalSpace T] [SeparableSpace T] :
+    Dense (denseCountable T) :=
+  (exists_countable_dense T).choose_spec.2
+
+lemma countable_denseCountable (T : Type*) [TopologicalSpace T] [SeparableSpace T] :
+    (denseCountable T).Countable :=
+  (exists_countable_dense T).choose_spec.1
 
 end TauCeti
