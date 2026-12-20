@@ -196,6 +196,12 @@ noncomputable def completedConjugationAction :
       ((positiveFiltration d u Λ).completion ≃ₐ[R] (positiveFiltration d u Λ).completion) :=
   (positiveFiltration d u Λ).completedBCHAction d (strictlyPositiveGrading d u Λ)
 
+/-- The completed conjugation action is the BCH action for the positive filtration. -/
+theorem completedConjugationAction_eq_completedBCHAction :
+    completedConjugationAction d u Λ =
+      (positiveFiltration d u Λ).completedBCHAction d (strictlyPositiveGrading d u Λ) :=
+  by unfold completedConjugationAction; rfl
+
 /-- At order `k`, the completed conjugation action is the truncated BCH action of the order-`k`
 projection of the group element on the order-`k` projection. -/
 @[simp]
