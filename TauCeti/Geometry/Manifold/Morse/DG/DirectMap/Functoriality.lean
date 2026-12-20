@@ -58,8 +58,9 @@ Over a coefficient ring whose only unit is `1`, as `ZMod 2`, the condition on au
 when the continuation chain systems represent fundamental classes of the continuation spaces and
 the cell chain systems on the Latour cells represent classes that are fundamental at the minima
 (`IsAdaptedPseudoGradient.IsMorseSmaleMap.augment_chain_eq_sum_augment_mul_of_isRepresenting`).
-The three laws are restated in that form. For chains of integral fundamental classes the condition
-is a compatibility of the signs of the points that the chains at the minima represent.
+The three laws are restated in that form. When the maps are Morse–Smale and the chains are of
+integral fundamental classes, the condition is a compatibility of the signs of the points that the
+chains at the minima represent.
 
 ## Main results
 
