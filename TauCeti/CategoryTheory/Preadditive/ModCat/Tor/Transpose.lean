@@ -86,7 +86,7 @@ noncomputable section
 
 open CategoryTheory Limits Opposite
 
-universe v u
+universe w v u
 
 namespace TauCeti.ModCat
 
@@ -210,9 +210,31 @@ theorem projectiveStableFunctor_map_transposeMap_eq_iff
   have h := ofPresentationFunctor_map_projDualArrow_map_eq_zero_iff (a - b).op
   rw [op_sub, Functor.map_sub, Functor.map_sub, sub_eq_zero, unop_sub, Functor.map_sub,
     sub_eq_zero] at h
-  rw [transposeMap_def, transposeMap_def]
-  exact (StableFP.ofPresentationFunctor_map_eq_iff _ _).symm.trans
-    (h.trans (StableFP.ofPresentationFunctor_map_eq_iff a b))
+  rw [StableFP.ofPresentationFunctor_eq, StableFP.ofPresentationFunctor_eq, Functor.comp_map,
+    Functor.comp_map, Functor.comp_map, Functor.comp_map, stableFPFunctor_map_eq_iff,
+    stableFPFunctor_map_eq_iff] at h
+  rwa [transposeMap_def, transposeMap_def]
+
+section StableMaps
+
+variable [EssentiallySmall.{w} C]
+
+/-- **`Tor` in positive degrees is defined on stable maps of right modules.** Two morphisms of
+right modules with the same class in the projective stable category induce the same map on
+`Tor_{n+1}(-, N)`, since their difference factors through a projective module. -/
+theorem tor_map_eq_of_projectiveStableFunctor_map_eq {G G' : ModCat.{w} Cᵒᵖ} {x y : G ⟶ G'}
+    (h : (ExactStructure.abelian (ModCat.{w} Cᵒᵖ)).projectiveStableFunctor.map x =
+      (ExactStructure.abelian (ModCat.{w} Cᵒᵖ)).projectiveStableFunctor.map y) (n : ℕ) :
+    (tor (C := C) (n + 1)).map x = (tor (n + 1)).map y := by
+  rw [MorphismIdeal.quotientFunctor_map_eq_iff, ExactStructure.mem_projectiveStableIdeal_iff,
+    ObjectProperty.factorsThrough_iff] at h
+  obtain ⟨Q, hQ, i, p, hip⟩ := h
+  have := (ExactStructure.abelian_isProjective_iff Q).1 hQ
+  rw [← sub_eq_zero, ← Functor.map_sub, hip, Functor.map_comp,
+    (Functor.isZero _ fun N ↦ isZero_tor_succ_of_projective_right Q N n).eq_zero_of_tgt
+      ((tor (n + 1)).map i), zero_comp]
+
+end StableMaps
 
 section Formula
 
@@ -420,21 +442,6 @@ theorem stableHomAddEquivTorTranspose_naturality_left {f g : Arrow (proj C).Full
       (a.left.hom ≫ connectingKer f.hom hS φ)
       (by rw [Category.assoc, connectingKer_comp, reassoc_of% hw]),
     hn, hf, transposeTensorObjAddEquiv_transposeMap_symm_mk]
-
-/-- **`Tor` in positive degrees is defined on stable maps of right modules.** Two morphisms of
-right modules with the same class in the projective stable category induce the same map on
-`Tor_{n+1}(-, N)`, since their difference factors through a projective module. -/
-theorem tor_map_eq_of_projectiveStableFunctor_map_eq {G G' : ModCat.{v} Cᵒᵖ} {x y : G ⟶ G'}
-    (h : (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor.map x =
-      (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor.map y) (n : ℕ) :
-    (tor (C := C) (n + 1)).map x = (tor (n + 1)).map y := by
-  rw [MorphismIdeal.quotientFunctor_map_eq_iff, ExactStructure.mem_projectiveStableIdeal_iff,
-    ObjectProperty.factorsThrough_iff] at h
-  obtain ⟨Q, hQ, i, p, hip⟩ := h
-  have := (ExactStructure.abelian_isProjective_iff Q).1 hQ
-  rw [← sub_eq_zero, ← Functor.map_sub, hip, Functor.map_comp,
-    (Functor.isZero _ fun N ↦ isZero_tor_succ_of_projective_right Q N n).eq_zero_of_tgt
-      ((tor (n + 1)).map i), zero_comp]
 
 /-- **`Tor` of the transpose is well defined on stable maps.** If two morphisms of presentations
 `a b : g ⟶ f` induce maps `u u' : coker g ⟶ coker f` with the same class in the projective stable

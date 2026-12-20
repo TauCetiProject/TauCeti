@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Dual
 import Mathlib.Algebra.Category.Grp.Colimits
+import TauCeti.CategoryTheory.Linear.FullSubcategory
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Adjunction
 
 /-!
@@ -85,6 +86,30 @@ theorem transposeMap_id (f : Arrow (proj C).FullSubcategory) : transposeMap (�
 theorem transposeMap_comp {f g h : Arrow (proj C).FullSubcategory} (a : h ⟶ g) (b : g ⟶ f) :
     transposeMap (a ≫ b) = transposeMap b ≫ transposeMap a :=
   coequalizer.hom_ext (by simp)
+
+/-- The zero morphism of presentations induces the zero map of transposes. -/
+@[simp]
+theorem transposeMap_zero (f g : Arrow (proj C).FullSubcategory) :
+    transposeMap (0 : g ⟶ f) = 0 :=
+  coequalizer.hom_ext (by simp)
+
+/-- The map of transposes is additive in the morphism of presentations. -/
+@[simp]
+theorem transposeMap_add {f g : Arrow (proj C).FullSubcategory} (a b : g ⟶ f) :
+    transposeMap (a + b) = transposeMap a + transposeMap b :=
+  coequalizer.hom_ext (by simp [Preadditive.comp_add, Preadditive.add_comp])
+
+/-- The map of transposes commutes with negation of morphisms of presentations. -/
+@[simp]
+theorem transposeMap_neg {f g : Arrow (proj C).FullSubcategory} (a : g ⟶ f) :
+    transposeMap (-a) = -transposeMap a :=
+  coequalizer.hom_ext (by simp)
+
+/-- The map of transposes commutes with subtraction of morphisms of presentations. -/
+@[simp]
+theorem transposeMap_sub {f g : Arrow (proj C).FullSubcategory} (a b : g ⟶ f) :
+    transposeMap (a - b) = transposeMap a - transposeMap b :=
+  coequalizer.hom_ext (by simp [Preadditive.comp_sub, Preadditive.sub_comp])
 
 variable {P₁ P₀ : (proj C).FullSubcategory} (f : P₁ ⟶ P₀)
 

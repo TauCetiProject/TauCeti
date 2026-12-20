@@ -103,6 +103,19 @@ theorem projInMod_factorIdeal_eq_comap :
     exact E.isDeflation_comp _ _ (E.deflations.of_isIso e.hom)
       ((ExactStructure.abelian_isDeflation_iff p).2 hp)
 
+variable {C} in
+/-- Two morphisms of finitely presented modules agree in the finite stable category exactly when
+they agree in the projective stable category of all modules. -/
+theorem stableFPFunctor_map_eq_iff {X Y : (isFinitelyPresentedFunctor C).FullSubcategory}
+    (a b : X ⟶ Y) :
+    (stableFPFunctor C).map a = (stableFPFunctor C).map b ↔
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map
+          ((ofFinitelyPresented C).map a) =
+        (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map
+          ((ofFinitelyPresented C).map b) := by
+  rw [MorphismIdeal.quotientFunctor_map_eq_iff, MorphismIdeal.quotientFunctor_map_eq_iff,
+    projInMod_factorIdeal_eq_comap, MorphismIdeal.mem_comap_hom, Functor.map_sub]
+
 /-- The inclusion of finitely presented functors induces a functor to the projective stable
 category of `ModCat.{v} C`, where the module value universe `v` is the hom universe of `C`. -/
 def stableFPToProjectiveStable :
@@ -297,18 +310,6 @@ theorem ofPresentationFunctor_map_eq_zero_iff {f g : Arrow (proj C).FullSubcateg
       simp [m, ψ, Preadditive.sub_comp]
     exact ObjectProperty.hom_ext _
       (congrArg (fun φ : cokernel f.hom.hom ⟶ cokernel g.hom.hom ↦ φ.hom) h)
-
-/-- Two morphisms of presentations agree in the finite stable category exactly when the maps of
-cokernels they induce agree in the projective stable category of all modules. -/
-theorem ofPresentationFunctor_map_eq_iff {f g : Arrow (proj C).FullSubcategory} (a b : f ⟶ g) :
-    (ofPresentationFunctor C).map a = (ofPresentationFunctor C).map b ↔
-      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map
-          ((ofFinitelyPresented C).map ((presentationCokernel C).map a)) =
-        (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map
-          ((ofFinitelyPresented C).map ((presentationCokernel C).map b)) := by
-  rw [ofPresentationFunctor_eq, Functor.comp_map, Functor.comp_map,
-    MorphismIdeal.quotientFunctor_map_eq_iff, MorphismIdeal.quotientFunctor_map_eq_iff,
-    projInMod_factorIdeal_eq_comap, MorphismIdeal.mem_comap_hom, Functor.map_sub]
 
 end StableFP
 
