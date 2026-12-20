@@ -444,14 +444,6 @@ theorem contDiffAt_comp_symm (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) {
     ((ψ.symm.contMDiffOn.contMDiffAt (ψ.open_target.mem_nhds (ψ.map_source hx))).of_le hmn)
     (ψ.left_inv hx)
 
-/-- A coordinate expression of class `C^m` retains that regularity when viewed as a map
-of an extra parameter and the coordinates. -/
-theorem contDiffAt_comp_symm_snd (φ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n)
-    {m : WithTop ℕ∞} (hmn : m ≤ n) {f : M → G} {x : M} (hx : x ∈ φ.source)
-    (hf : ContMDiffAt I 𝓘(𝕜, G) m f x) (s : G'') :
-    ContDiffAt 𝕜 m (fun z : G'' × G' ↦ f (φ.symm z.2)) (s, φ x) :=
-  (φ.contDiffAt_comp_symm hmn hx hf).comp (f := Prod.snd) (s, φ x) contDiffAt_snd
-
 /-- A map `f` which is critical at a point `x` of the source of a partial diffeomorphism `ψ` of
 nonzero regularity into a normed space has a coordinate expression `f ∘ ψ⁻¹` which is critical at
 `ψ x`. -/

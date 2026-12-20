@@ -14,7 +14,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Jet.Basic
 
 For a trivial bundle over a normed space, `TauCeti.FiberJetBundle.trivialEquiv`
 identifies a section jet with a jet of a map between the model spaces. The equivalence
-preserves the derivative tuple and takes the jet of a section to the jet of its fibre map.
+preserves the derivative tuple and commutes with truncation. For a section smooth at the
+base point, it takes the section jet to the jet of the fibre map.
 -/
 
 public section
@@ -47,7 +48,21 @@ def trivialEquiv (r : ℕ) (t : D) :
   JetAt.coordinates_coordinatesEquiv_symm
     ⟨SymmetricJet.toJets 𝕜 D E r A, SymmetricJet.toJets_mem A⟩
 
-/-- The jet of a smooth section corresponds to the jet of the map into its fibre. -/
+/-- The inverse equivalence reads the derivative tuple of a map jet. -/
+@[simp] theorem toJets_trivialEquiv_symm (j : JetAt 𝕜 E r t) :
+    SymmetricJet.toJets 𝕜 D E r ((trivialEquiv 𝕜 E r t).symm j) = j.coordinates := by
+  rw [← coordinates_trivialEquiv, Equiv.apply_symm_apply]
+
+/-- Identifying section jets with map jets commutes with forgetting higher derivatives. -/
+theorem trivialEquiv_truncate {m : ℕ} (hm : m ≤ r)
+    (A : FiberJetBundle 𝓘(𝕜, D) E (Bundle.Trivial D E) r t) :
+    trivialEquiv 𝕜 E m t (truncate hm t A) = (trivialEquiv 𝕜 E r t A).truncate hm := by
+  apply JetAt.coordinates_injective
+  rw [coordinates_trivialEquiv, truncate_def, SymmetricJet.toJets_truncate hm A]
+  funext i
+  rw [JetAt.coordinates_truncate, jetTruncate_apply, coordinates_trivialEquiv]
+
+/-- The jet of a section smooth at `t` corresponds to the jet of its fibre map at `t`. -/
 theorem trivialEquiv_jet {q : D → E} (hq : ContDiffAt 𝕜 ∞ q t) :
     trivialEquiv 𝕜 E r t (jet 𝓘(𝕜, D) E r (V := Bundle.Trivial D E) q t) =
       JetAt.mk q hq := by
