@@ -39,9 +39,9 @@ to the category of equivariant vector bundles `V ⊗ 𝒪`.
 ## Implementation notes
 
 `LinearScalarExtension φ C` is a structure with one field. The linear tensor product has a
-`k`-linear structure, and for `E = k` and an endomorphism `φ` the `E`-linear structure is a
-different one. The algebra structure `φ.toAlgebra` occurs only in the definitions and in `homEquiv`,
-and it is not an instance. The lemmas about pure tensors state the ones of
+`k`-linear structure. For `E = k` and an endomorphism `φ`, the `E`-linear structure can differ
+from it. We install `φ.toAlgebra` locally wherever needed, including in the `homEquiv` lemmas.
+The lemmas about pure tensors state the ones of
 `LinearTensor` for a scalar of `E` in place of a morphism of `SingleObj E`.
 
 ## Main declarations
@@ -401,13 +401,9 @@ instance : (lift F hF).Additive where
   -- on the morphisms from `X` to `Y`, `lift F hF` is an additive homomorphism by definition
   map_add {_ _} t t' := by exact AddMonoidHom.map_add _ t t'
 
-private theorem lift_map_smul {X Y : C} (t : (mk X : LinearScalarExtension φ C) ⟶ mk Y) (a : E) :
-    (lift F hF).map (a • t) = a • (lift F hF).map t :=
-  (liftHom F hF X Y).map_smul a t
-
 instance : (lift F hF).Linear E where
   -- an object `X` is `mk X.obj` by definition, see `mk_obj`
-  map_smul {X Y} t a := by exact lift_map_smul F hF (X := X.obj) (Y := Y.obj) t a
+  map_smul {X Y} t a := by exact (liftHom F hF X.obj Y.obj).map_smul a t
 
 instance [F.EssSurj] : (lift F hF).EssSurj where
   mem_essImage Y := ⟨mk (F.objPreimage Y), ⟨F.objObjPreimageIso Y⟩⟩
@@ -435,14 +431,13 @@ end Lift
 variable {G G' : LinearScalarExtension φ C ⥤ D} [G.Additive] [G.Linear E] [G'.Additive]
   [G'.Linear E]
 
-/-- The components are the variables `αX` and `αY`, because the types of `α.app X` and `α.app Y`
-contain `(incl φ C ⋙ G).obj X`. This object is `G.obj (mk X)` only by definition, and the rewrite
-rules for a composite need the same expression on both sides. -/
+/-- Naturality extends to every morphism from `mk X` to `mk Y` after scalar extension. -/
 private theorem naturality_mk (α : incl φ C ⋙ G ⟶ incl φ C ⋙ G') {X Y : C}
     (t : (mk X : LinearScalarExtension φ C) ⟶ mk Y) (αX : G.obj (mk X) ⟶ G'.obj (mk X))
     (αY : G.obj (mk Y) ⟶ G'.obj (mk Y)) (hX : α.app X = αX) (hY : α.app Y = αY) :
     G.map t ≫ αY = αX ≫ G'.map t := by
   let := φ.toAlgebra
+  -- Use the components at `mk X` and `mk Y` so that composition rewrites match directly.
   let A := (Linear.rightComp E (G.obj (mk X)) αY).comp (G.mapLinearMap E)
   let B := (Linear.leftComp E (G'.obj (mk Y)) αX).comp (G'.mapLinearMap E)
   let e := (homEquiv (φ := φ) (mk X) (mk Y)).symm
@@ -508,12 +503,8 @@ isomorphic. By `natTrans_ext` this isomorphism is the only one with the given re
 def ext (α : incl φ C ⋙ G ≅ incl φ C ⋙ G') : G ≅ G' where
   hom := natTransExt α.hom
   inv := natTransExt α.inv
-  hom_inv_id := natTrans_ext <| by
-    rw [Functor.whiskerLeft_comp, whiskerLeft_natTransExt, whiskerLeft_natTransExt, α.hom_inv_id,
-      Functor.whiskerLeft_id']
-  inv_hom_id := natTrans_ext <| by
-    rw [Functor.whiskerLeft_comp, whiskerLeft_natTransExt, whiskerLeft_natTransExt, α.inv_hom_id,
-      Functor.whiskerLeft_id']
+  hom_inv_id := by rw [← natTransExt_comp, α.hom_inv_id, natTransExt_id]
+  inv_hom_id := by rw [← natTransExt_comp, α.inv_hom_id, natTransExt_id]
 
 @[simp]
 theorem ext_hom (α : incl φ C ⋙ G ≅ incl φ C ⋙ G') : (ext α).hom = natTransExt α.hom :=
