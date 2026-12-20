@@ -397,14 +397,10 @@ section Simplicial
 
 variable (Φ : Fan i)
 
-/-- A fan is simplicial when all its cones are simplicial. -/
-def IsSimplicial : Prop := ∀ σ : Φ.cones, σ.val.IsSimplicial
-
-theorem isSimplicial_iff {Φ : Fan i} : Φ.IsSimplicial ↔ ∀ σ : Φ.cones, σ.val.IsSimplicial :=
-  Iff.rfl
-
-theorem IsRegular.isSimplicial {Φ : Fan i} (hΦ : Φ.IsRegular) : Φ.IsSimplicial :=
-  fun σ ↦ (Fan.isRegular_iff.mp hΦ σ.val σ.property).isSimplicial Φ.lattice
+lemma iSup_mem_map_univ {Φ : Fan i} {J : Type} [Fintype J] (c : J ↪ Φ.Ray) :
+    (⨆ ρ ∈ Finset.univ.map c, ρ.toCone.val) = ⨆ j : J, (c j).toCone.val := by
+  simp only [Finset.mem_map, Finset.mem_univ, true_and, iSup_exists]
+  rw [iSup_comm]; simp only [iSup_iSup_eq_right]
 
 /-- If `τ` is a cone whose rays are exactly `J`, then `τ` is their supremum. -/
 theorem iSup_ray_toCone_eq_of_cone_rays_eq {J : Finset Φ.Ray} {τ : Φ.cones}
@@ -420,7 +416,7 @@ theorem IsSimplicial.exists_cone_forall_le_iff_exists_cone_rays_eq {Φ : Fan i} 
     (J : Finset Φ.Ray) : (∃ σ : Φ.cones, ∀ ρ ∈ J, ρ.toCone ≤ σ) ↔
       ∃ τ : Φ.cones, ∀ ρ : Φ.Ray, ρ.toCone ≤ τ ↔ ρ ∈ J := ⟨fun ⟨σ, hσ⟩ ↦ by
     obtain ⟨τ, _, hτ⟩ :=
-      Φ.exists_cone_rays_eq (hΦ σ) hσ
+      Φ.exists_cone_rays_eq (Fan.isSimplicial_iff.mp hΦ σ) hσ
     exact ⟨τ, hτ⟩, fun ⟨τ, hτ⟩ ↦ ⟨τ, fun ρ hρ ↦ (hτ ρ).mpr hρ⟩⟩
 
 /-- On a simplicial fan, a finite ray set lies in a common cone iff they span a cone of `Φ`. -/
@@ -435,14 +431,14 @@ theorem IsSimplicial.exists_cone_forall_le_iff_iSup_mem_cones {Φ : Fan i} (hΦ 
     let τ : Φ.cones := ⟨_, h⟩
     exact ⟨τ, fun ρ hρ ↦ Subtype.mk_le_mk.mpr (le_biSup (fun r : Φ.Ray ↦ r.toCone.val) hρ)⟩
 
-theorem IsSimplicial.card_le_finrank_of_forall_le {Φ : Fan i}
-    (hΦ : Φ.IsSimplicial) {J : Finset Φ.Ray}
-    {σ : Φ.cones} (hle : ∀ ρ ∈ J, ρ.toCone ≤ σ) : J.card ≤ Module.finrank ℤ N := by
+theorem card_le_finrank_of_forall_le {Φ : Fan i} {J : Finset Φ.Ray}
+    {σ : Φ.cones} (hσ : σ.val.IsSimplicial) (hle : ∀ ρ ∈ J, ρ.toCone ≤ σ) :
+    J.card ≤ Module.finrank ℤ N := by
   have := Φ.lattice.finiteDimensional
   rw [← Φ.card_raySlice hle, Φ.lattice.finrank_eq]
   have := ToricRay.finite_of_fg (Φ.isToricCone σ.property).fg
   refine (Finset.card_le_natCard _).trans ?_
-  have h := finrank_span_face_eq_card_rays_of_isSimplicial ((Fan.isSimplicial_iff.mp hΦ) σ)
+  have h := finrank_span_face_eq_card_rays_of_isSimplicial hσ
     ⟨σ.val, PointedCone.IsFaceOf.refl _⟩
   exact h.ge.trans (Submodule.finrank_le _)
 

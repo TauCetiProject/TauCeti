@@ -393,21 +393,21 @@ end Fan
 
 variable (hi : IsIntegralLattice i)
 
-/-- The ray of the square fan `Fan.hirzebruch b 0 hi` corresponding to index `j : Fin 4`. -/
-noncomputable def hirzebruchZeroRay (b : Module.Basis (Fin 2) ℤ N) (j : Fin 4) :
-    (Fan.hirzebruch b 0 hi).Ray :=
-  have hmem : hirzebruchCone b 0 i {j} ∈ (Fan.hirzebruch b 0 hi).cones :=
-    (Fan.mem_hirzebruch_cones b 0 hi).mpr
+/-- The ray of the Hirzebruch fan `Fan.hirzebruch b k hi` corresponding to index `j : Fin 4`. -/
+noncomputable def hirzebruchRay (b : Module.Basis (Fin 2) ℤ N) (k : ℤ) (j : Fin 4) :
+    (Fan.hirzebruch b k hi).Ray :=
+  have hmem : hirzebruchCone b k i {j} ∈ (Fan.hirzebruch b k hi).cones :=
+    (Fan.mem_hirzebruch_cones b k hi).mpr
       ⟨{j}, by fin_cases j <;> simp [hirzebruchAdmissible_iff], rfl⟩
-  Fan.Ray.ofHullSingleton (Φ := Fan.hirzebruch b 0 hi) hmem
-    (v := i (hirzebruchGenerator b 0 j)) (by
-      have hli := hi.linearIndependent_basis b
-      fin_cases j <;> simpa [hirzebruchGenerator_zero, hirzebruchGenerator_one,
-        hirzebruchGenerator_two, hirzebruchGenerator_three] using hli.ne_zero _)
+  Fan.Ray.ofHullSingleton (Φ := Fan.hirzebruch b k hi) hmem
+    (v := i (hirzebruchGenerator b k j)) (by
+      exact (linearIndepOn_hirzebruchGenerator b k (hi.linearIndependent_basis b)
+        (S := {j}) (by fin_cases j <;> simp [hirzebruchAdmissible_iff])).ne_zero
+          (Set.mem_singleton j))
     (by simp [hirzebruchCone_def])
 
-@[simp] theorem hirzebruchZeroRay_toCone_val (b : Module.Basis (Fin 2) ℤ N) (j : Fin 4) :
-    (hirzebruchZeroRay hi b j).toCone.val = hirzebruchCone b 0 i {j} := by
-  unfold hirzebruchZeroRay; exact Fan.Ray.toCone_ofHullSingleton _ _ _
+@[simp] theorem hirzebruchRay_toCone_val (b : Module.Basis (Fin 2) ℤ N) (k : ℤ) (j : Fin 4) :
+    (hirzebruchRay hi b k j).toCone.val = hirzebruchCone b k i {j} := by
+  unfold hirzebruchRay; exact Fan.Ray.toCone_ofHullSingleton _ _ _
 
 end TauCeti.Toric

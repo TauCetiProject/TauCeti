@@ -177,6 +177,11 @@ theorem IsToricCone.isPrime_biSup_rayChartIdeal [NoZeroDivisors R] [Nontrivial R
   rw [biSup_rayChartIdeal_eq_faceIdeal]
   exact AddSubmonoid.faceIdeal_isPrime _ (addSaturated_biInf_rayCharacterFace hi hσ J)
 
+theorem IsToricCone.isRadical_biSup_rayChartIdeal (S : Type*) [CommRing S] [IsReduced S]
+    (J : Set (ToricRay σ)) : (⨆ ρ ∈ J, rayChartIdeal hi hσ S ρ).IsRadical := by
+  rw [biSup_rayChartIdeal_eq_faceIdeal]
+  exact AddSubmonoid.faceIdeal_isRadical _ (addSaturated_biInf_rayCharacterFace hi hσ J)
+
 /-- Pulling a sum of ray ideals back along a face map gives the sum for the embedded rays.
 This generalizes the coefficient proof of comap_faceAffineChartRingMap_rayChartIdeal below. -/
 lemma comap_faceAffineChartRingMap_biSup_rayChartIdeal (hτσ : τ.IsFaceOf σ)
@@ -186,14 +191,15 @@ lemma comap_faceAffineChartRingMap_biSup_rayChartIdeal (hτσ : τ.IsFaceOf σ)
   classical
   set ι := AddSubmonoid.inclusion (dualSemigroup_anti hi hτσ.le)
   have hmap : faceAffineChartRingMap R hi hτσ = mapDomainAlgHom R R ι := by
-    apply AlgHom.toLinearMap_injective; ext m : 2; simp [faceAffineChartRingMap_single, ι]
+    exact AlgHom.toRingHom_injective (faceAffineChartRingMap_toRingHom R hi hτσ)
   have hcoeff (f : affineChartRing R hi σ) (m : dualSemigroup hi σ) :
       (mapDomainAlgHom R R ι f).coeff (ι m) = f.coeff m := by
     rw [mapDomainAlgHom_apply, mapDomain, coeff_ofCoeff]
     exact Finsupp.mapDomain_apply_of_injective (AddSubmonoid.inclusion_injective _) _ _
   have hsatτ := addSaturated_biInf_rayCharacterFace hi (hσ.of_isFaceOf hτσ) S
   have hsatσ : (⨅ ρ ∈ S, rayCharacterFace hi hσ (ToricRay.faceEmbedding hτσ ρ)).AddSaturated :=
-    .iInf fun ρ ↦ .iInf fun _ ↦ addSaturated_rayCharacterFace hi hσ (ToricRay.faceEmbedding hτσ ρ)
+    by simpa only [iInf_image] using
+      addSaturated_biInf_rayCharacterFace hi hσ (ToricRay.faceEmbedding hτσ '' S)
   have hface_eq : (⨆ ρ ∈ S, rayChartIdeal hi hσ R (ToricRay.faceEmbedding hτσ ρ)) =
       (⨅ ρ ∈ S, rayCharacterFace hi hσ (ToricRay.faceEmbedding hτσ ρ)).faceIdeal R := by
     simpa only [iSup_image, iInf_image] using

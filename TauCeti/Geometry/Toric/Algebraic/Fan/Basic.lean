@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Convex.Cone.Simplicial
 public import Mathlib.GroupTheory.CosetCover
 public import Mathlib.Order.Preorder.Finite
 public import TauCeti.Geometry.Convex.Cone.Face.Basic
@@ -362,6 +363,12 @@ theorem ofCone_eq_subfan (hσ : σ ∈ Φ.cones) :
     ofCone Φ.lattice (Φ.isToricCone hσ) =
       Φ.subfan {τ | τ.IsFaceOf σ} (Φ.isFaceOf_subset_cones hσ) fun _ _ hτ hυ ↦ hυ.trans hτ :=
   Fan.ext rfl
+
+/-- A fan is simplicial when all its cones are simplicial. -/
+def IsSimplicial : Prop := ∀ σ : Φ.cones, σ.val.IsSimplicial
+
+theorem isSimplicial_iff {Φ : Fan i} : Φ.IsSimplicial ↔ ∀ σ : Φ.cones, σ.val.IsSimplicial :=
+  Iff.rfl
 
 end Fan
 
