@@ -65,6 +65,9 @@ def interiorHomotopyEquivOfSigmaCompact :
 theorem coe_interiorHomotopyEquivOfSigmaCompact :
     ⇑(interiorHomotopyEquivOfSigmaCompact (n := n) (M := M)) = Subtype.val := by
   funext x
+  -- `trans` composes the forward maps; the collar equivalence's forward map is `Subtype.val`,
+  -- and the forward map of `Homeomorph.setCongr` only retypes the subtype, so the remaining
+  -- goal is the same point of `M` on both sides.
   simp only [interiorHomotopyEquivOfSigmaCompact, ContinuousMap.HomotopyEquiv.trans_apply,
     IsCollar.coe_complHomotopyEquivOfClosedRange]
   rfl
