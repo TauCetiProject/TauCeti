@@ -91,9 +91,9 @@ connected: for an element `a` with `a ^ q = a`, each `a - c` with `c` in `K` is 
 the product of all `a - c` is `a ^ q - a = 0`. In this form the criterion is the input to Drinfeld's
 lemma for the partial Frobenius (V. Lafforgue, *Chtoucas pour les groupes réductifs et
 paramétrisation de Langlands globale*, J. Amer. Math. Soc. 31 (2018), Section 8). The case of a
-domain covers polynomial rings over `K`,
-and the coordinate ring of an integral affine curve such as a Weierstrass curve, as well as field
-extensions. Nor need `L` be algebraically closed, which is the only case the source states.
+domain covers polynomial rings over `K`, and the coordinate ring of an integral affine curve such as
+a Weierstrass curve, as well as field extensions. Nor need `L` be algebraically closed, which is the
+only case the source states.
 
 This is the elementary field-theoretic input to the Silverman V.1 route to the Hasse bound: it says
 that the `K`-rational coordinates are exactly the Frobenius-fixed ones.
@@ -214,7 +214,8 @@ variable [IsReduced L]
 
 /-- **The `q`-th power of an element outside the base field is again outside it**, for any reduced
 commutative algebra `L` over a finite field `K` with `q` elements; no quadratic hypothesis on `L` is
-needed, and the spectrum of `L` need not be connected. -/
+needed, and the spectrum of `L` need not be connected. A reduced `L` is necessary: in the dual
+numbers `K[ε]` the element `ε` is not in `K`, but `ε ^ q = 0` is. -/
 theorem pow_natCard_notMem_range_algebraMap {a : L}
     (ha : a ∉ Set.range (algebraMap K L)) : a ^ Nat.card K ∉ Set.range (algebraMap K L) := by
   -- If `a ^ q = c` with `c` in `K`, then `c ^ q = c`, so `a` and `c` have the same `q`-th power;
