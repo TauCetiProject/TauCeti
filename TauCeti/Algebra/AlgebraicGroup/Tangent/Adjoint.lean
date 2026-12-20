@@ -242,18 +242,18 @@ theorem snd_conjugate_tangentPoint
       (dualNumberConstantPoint R A B g)⁻¹).ofConv a) =
       Derivation.adDerivation B g d a := by
   let C := Bialgebra.CounitAlgebra R A B
-  let q := AlgHom.mapValue (H := A) (inlAlgHom R C C)
+  let q := dualNumberConstantPoint R A B
   let p := (derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val
   let F := (fstHom R C C).toLinearMap
   let S := (sndHom C C).restrictScalars R
   have hF (g : WithConv (A →ₐ[R] C)) :
       F ∘ₗ (q g).ofConv.toLinearMap = g.ofConv.toLinearMap := by
     ext x
-    simp [F, q, AlgHom.mapValue_apply]
+    simp [F, q, dualNumberConstantPoint_apply]
   have hS (g : WithConv (A →ₐ[R] C)) :
       S ∘ₗ (q g).ofConv.toLinearMap = 0 := by
     ext x
-    simp [S, q, AlgHom.mapValue_apply]
+    simp [S, q, dualNumberConstantPoint_apply]
   have hp : S ∘ₗ p.ofConv.toLinearMap = d.toLinearMap := by
     ext x
     exact derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd d) x
@@ -335,7 +335,12 @@ theorem adDerivation_eq_self_of_isCentralPoint
   let C := Bialgebra.CounitAlgebra R H B
   let p := (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val
   rw [HopfAlgebra.isCentralPoint_def] at hg
-  exact (adDerivation_eq_self_iff_commute_tangentPoint d g).mpr
-    (hg (inlAlgHom R C C) p)
+  have h : dualNumberConstantPoint R H B g = AlgHom.mapValue (inlAlgHom R C C) g := by
+    apply ofConv_injective
+    apply AlgHom.ext
+    intro x
+    simp [dualNumberConstantPoint_apply, AlgHom.mapValue_apply]
+  rw [adDerivation_eq_self_iff_commute_tangentPoint, h]
+  exact hg (inlAlgHom R C C) p
 
 end Derivation

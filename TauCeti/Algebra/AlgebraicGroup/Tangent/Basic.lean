@@ -482,24 +482,30 @@ lemma dualNumberReduction_apply
 
 /-- The inclusion of the points into the dual-number points, as a homomorphism of convolution
 monoids: postcomposition with `B → B[ε]`. It is a section of `dualNumberReduction`. -/
-noncomputable abbrev dualNumberConstantPoint :
+noncomputable def dualNumberConstantPoint :
     WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B) →*
       WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)) :=
   AlgHom.mapValue (TrivSqZeroExt.inlAlgHom R (Bialgebra.CounitAlgebra R A B)
     (Bialgebra.CounitAlgebra R A B))
 
+@[simp]
 lemma dualNumberConstantPoint_apply (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B))
     (x : A) :
     (dualNumberConstantPoint R A B g).ofConv x = TrivSqZeroExt.inl (g.ofConv x) := by
-  simp [AlgHom.mapValue_apply]
+  simp [dualNumberConstantPoint, AlgHom.mapValue_apply]
 
-@[simp↓]
+@[simp]
 lemma dualNumberReduction_dualNumberConstantPoint
     (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
     dualNumberReduction R A B (dualNumberConstantPoint R A B g) = g := by
   apply WithConv.ofConv_injective
   ext x
-  simp [AlgHom.mapValue_apply]
+  simp
+
+@[simp]
+lemma dualNumberReduction_comp_dualNumberConstantPoint :
+    (dualNumberReduction R A B).comp (dualNumberConstantPoint R A B) = MonoidHom.id _ :=
+  MonoidHom.ext (dualNumberReduction_dualNumberConstantPoint R A B)
 
 end BialgebraCommTarget
 

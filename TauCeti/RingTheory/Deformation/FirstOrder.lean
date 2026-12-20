@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.CocycleOrbit
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.InnerConjugation
 
 import TauCeti.Algebra.Lie.GeneralLinear.Basic
@@ -284,24 +285,20 @@ theorem cocycleFun_firstOrderMatrix_smul (σ : DualNumberLift ρ) (Y : Matrix n 
   simp only [mul_neg, neg_mul]
   abel
 
+private theorem firstOrderMatrix_surjective :
+    Function.Surjective (fun Y : Matrix n n A ↦
+      (⟨firstOrderMatrix 1 Y, firstOrderMatrix_one_mem_glDualNumberKernel _⟩ :
+        glDualNumberKernel n A)) := by
+  rintro ⟨β, hβ⟩
+  obtain ⟨Y, rfl⟩ := (mem_glDualNumberKernel_iff β).1 hβ
+  exact ⟨Y, rfl⟩
+
 /-- Two lifts are equivalent exactly when their cocycles differ by a coboundary. -/
 theorem orbitRel_iff (σ τ : DualNumberLift ρ) :
     MulAction.orbitRel (glDualNumberKernel n A) (DualNumberLift ρ) σ τ ↔
       σ.cocycleFun - τ.cocycleFun ∈ coboundaries₁ (Rep.of (adRepresentation ρ)) := by
-  constructor
-  · rintro ⟨⟨β, hβ⟩, rfl⟩
-    obtain ⟨Y, rfl⟩ := (mem_glDualNumberKernel_iff β).1 hβ
-    rw [cocycleFun_firstOrderMatrix_smul, sub_sub_cancel_left]
-    exact ⟨-Y, by simp⟩
-  · rintro ⟨Y, hY⟩
-    refine ⟨⟨firstOrderMatrix 1 (-Y), firstOrderMatrix_one_mem_glDualNumberKernel _⟩,
-      (cocycleEquiv ρ).symm.injective (cocycles₁_ext fun g ↦ ?_)⟩
-    have := congr_fun hY g
-    rw [cocycleEquiv_symm_apply, cocycleEquiv_symm_apply, cocycleFun_firstOrderMatrix_smul,
-      map_neg]
-    simp only [Pi.sub_apply, Pi.neg_apply] at this ⊢
-    rw [this]
-    abel
+  exact (orbitRel_iff_H1π_eq (cocycleEquiv ρ) _ firstOrderMatrix_surjective
+    cocycleFun_firstOrderMatrix_smul σ τ).trans (H1π_eq_iff _ _)
 
 /-- The restriction `σ ∘ f` of a lift along a group homomorphism `f : G' →* G`. -/
 def restrict (f : G' →* G) (σ : DualNumberLift ρ) : DualNumberLift (ρ.comp f) :=
@@ -429,30 +426,16 @@ open DualNumberLift
 
 variable (ρ : G →* GL n A)
 
-/-- The class in `H¹(G, ad ρ)` of a first-order deformation. -/
-private noncomputable def toH1 : DualNumberDeformation ρ → H1 (Rep.of (adRepresentation ρ)) :=
-  Quotient.lift (fun σ ↦ H1π _ ((cocycleEquiv ρ).symm σ)) fun σ τ h ↦
-    (H1π_eq_iff _ _).2 ((orbitRel_iff σ τ).1 h)
-
-private theorem toH1_bijective : Function.Bijective (toH1 ρ) := by
-  refine ⟨fun x y h ↦ ?_, fun c ↦ ?_⟩
-  · induction x using Quotient.inductionOn
-    induction y using Quotient.inductionOn
-    exact Quotient.sound ((orbitRel_iff _ _).2 ((H1π_eq_iff _ _).1 h))
-  · induction c using H1_induction_on with
-    | h X => exact ⟨Quotient.mk'' (cocycleEquiv ρ X),
-        congr_arg (H1π _) ((cocycleEquiv ρ).symm_apply_apply X)⟩
-
 /-- **First-order deformations and `H¹`.** The first-order deformations of `ρ : G →* GL n A`
 are in bijection with `H¹(G, ad ρ)`, the class of `g ↦ (1 + ε X(g)) ρ(g)` going to the class
 of `X`. -/
 noncomputable def equivH1 : DualNumberDeformation ρ ≃ H1 (Rep.of (adRepresentation ρ)) :=
-  Equiv.ofBijective _ (toH1_bijective ρ)
+  orbitEquivH1 (cocycleEquiv ρ) _ firstOrderMatrix_surjective cocycleFun_firstOrderMatrix_smul
 
 @[simp]
 theorem equivH1_mk (σ : DualNumberLift ρ) :
     equivH1 ρ (Quotient.mk'' σ) = H1π _ ((cocycleEquiv ρ).symm σ) :=
-  (rfl)
+  orbitEquivH1_mk (cocycleEquiv ρ) _ firstOrderMatrix_surjective cocycleFun_firstOrderMatrix_smul σ
 
 @[simp]
 theorem equivH1_symm_H1π (X : cocycles₁ (Rep.of (adRepresentation ρ))) :

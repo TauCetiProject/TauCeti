@@ -93,10 +93,12 @@ private theorem snd_tangentPoint_conjugate {B : Type*} [CommRing B] [Algebra R B
     (Bialgebra.CounitAlgebra R H B)).restrictScalars R
   let D := toConv (↑d : H →ₗ[R] Bialgebra.CounitAlgebra R H B)
   let G := toConv g.ofConv.toLinearMap
-  have hqF := WithConv.fstHom_comp_mapValue_inlAlgHom (R := R) (A := H)
-    (C := Bialgebra.CounitAlgebra R H B) g
-  have hqS := WithConv.sndHom_comp_mapValue_inlAlgHom (R := R) (A := H)
-    (C := Bialgebra.CounitAlgebra R H B) g
+  have hqF : F ∘ₗ q.ofConv.toLinearMap = g.ofConv.toLinearMap := by
+    ext x
+    simp [F, q, dualNumberConstantPoint_apply]
+  have hqS : S ∘ₗ q.ofConv.toLinearMap = 0 := by
+    ext x
+    simp [S, q, dualNumberConstantPoint_apply]
   have hpF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := H) (B := B) d
   have hpS := Derivation.sndHom_comp_derivationMulEquivTangentKer (R := R) (A := H) (B := B) d
   have hpinv : p⁻¹ = (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd (-d))).val := by
@@ -190,8 +192,7 @@ private theorem lid_map_conjugationAlgHom (d : Derivation R H (Bialgebra.CounitA
   let d' := Derivation.mapValue (Algebra.ofId R A) d
   let p := Derivation.pointInCounitAlgebra A (toConv π.toAlgHom)
   let T := (derivationMulEquivTangentKer R H A (Multiplicative.ofAdd d')).val
-  let Q := AlgHom.mapValue (H := H)
-    (inlAlgHom R (Bialgebra.CounitAlgebra R H A) (Bialgebra.CounitAlgebra R H A)) p
+  let Q := dualNumberConstantPoint R H A p
   have hconj := AlgHom.congr_fun
     (HopfAlgebra.productMap_comp_conjugationAlgHom (R := R) (H := H) T Q) h
   rw [AlgHom.comp_apply] at hconj
