@@ -19,7 +19,8 @@ for instance of the bases of a family of relative CW complexes, with the coprodu
 A function on a product `(Σ i, X i) × B` is continuous as soon as it is continuous on each
 `X i × B` (`continuous_sigma_prod`), and likewise for `B × (Σ i, X i)` (`continuous_prod_sigma`):
 Mathlib's `Homeomorph.sigmaProdDistrib` identifies the product with the disjoint union of the
-products `X i × B`.
+products `X i × B`. In the same way, open embeddings of the products `X i × B` with pairwise
+disjoint ranges assemble into an open embedding of `(Σ i, X i) × B` (`isOpenEmbedding_sigma_prod`).
 
 ## Main definitions
 
@@ -70,3 +71,21 @@ theorem continuous_prod_sigma {B Z : Type*} [TopologicalSpace B] [TopologicalSpa
     Continuous F :=
   ((continuous_sigma_prod (F := F ∘ Prod.swap) fun i ↦ (h i).comp continuous_swap).comp
     continuous_swap).congr fun _ ↦ rfl
+
+open Function in
+/-- Open embeddings `τ i : X i × B → Z` with pairwise disjoint ranges assemble into the open
+embedding `((i, x), b) ↦ τ i (x, b)` of `(Σ i, X i) × B`. -/
+theorem isOpenEmbedding_sigma_prod {B Z : Type*} [TopologicalSpace B] [TopologicalSpace Z]
+    {τ : ∀ i, X i × B → Z} (h : ∀ i, IsOpenEmbedding (τ i))
+    (hd : Pairwise (Disjoint on fun i ↦ range (τ i))) :
+    IsOpenEmbedding fun p : (Σ i, X i) × B ↦ τ p.1.1 (p.1.2, p.2) := by
+  -- Points of different summands have different images, by disjointness.
+  have hinj : Injective fun q : Σ i, X i × B ↦ τ q.1 q.2 := by
+    rintro ⟨i, a⟩ ⟨j, b⟩ hab
+    obtain rfl : i = j := by
+      by_contra hij
+      exact (hd hij).ne_of_mem (mem_range_self a) (mem_range_self b) hab
+    exact congrArg (Sigma.mk i) ((h i).injective hab)
+  exact (IsOpenEmbedding.of_continuous_injective_isOpenMap
+    (continuous_sigma fun i ↦ (h i).continuous) hinj
+    (isOpenMap_sigma.2 fun i ↦ (h i).isOpenMap)).comp Homeomorph.sigmaProdDistrib.isOpenEmbedding

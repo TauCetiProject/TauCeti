@@ -63,49 +63,23 @@ theorem isIso_singularCohomologyMap_preimage_snd_compl_of_starConvex (hK : StarC
         (B' := Prod.snd ⁻¹' {y}ᶜ)
         (preimage_mono (compl_subset_compl.2 (singleton_subset_iff.2 hy)))) n) := by
   -- Both `B × (F ∖ K)` and `B × (F ∖ {y})` deformation retract onto `B × S`, for a sphere `S`
-  -- about `y` containing `K` in its interior, so the inclusion is an isomorphism on the cohomology
-  -- of the subspaces, and the five lemma concludes.
+  -- about `y` containing `K` in its interior; both homotopy equivalences are the inclusion of
+  -- `B × S`.
   obtain ⟨r, hKr⟩ := (isBounded_iff_subset_ball y).1 hKb
+  have hyr := singleton_subset_iff.2 (hKr hy)
   let e₁ : ContinuousMap.HomotopyEquiv (B × sphere y r) ↥(Prod.snd ⁻¹' Kᶜ : Set (B × F)) :=
     ((ContinuousMap.HomotopyEquiv.refl B).prodCongr (hK.complSphereHomotopyEquiv hy hKr)).trans
       (Homeomorph.Set.preimageSnd Kᶜ).symm.toHomotopyEquiv
   let e₂ : ContinuousMap.HomotopyEquiv (B × sphere y r)
       ↥(Prod.snd ⁻¹' {y}ᶜ : Set (B × F)) :=
     ((ContinuousMap.HomotopyEquiv.refl B).prodCongr
-        ((starConvex_singleton y).complSphereHomotopyEquiv rfl
-          (singleton_subset_iff.2 (hKr hy)))).trans
+        ((starConvex_singleton y).complSphereHomotopyEquiv rfl hyr)).trans
       (Homeomorph.Set.preimageSnd {y}ᶜ).symm.toHomotopyEquiv
-  set f := TopPair.ofSubsetMap (𝟙 (TopCat.of (B × F))) (B := Prod.snd ⁻¹' Kᶜ)
-    (B' := Prod.snd ⁻¹' {y}ᶜ) (preimage_mono (compl_subset_compl.2 (singleton_subset_iff.2 hy)))
-  refine TopPair.isIso_singularCohomologyMap_of_forall_isIso f (fun m ↦ ?_) (fun m ↦ ?_) n
-  · -- The ambient map is the identity of `B × F`, an isomorphism.
-    have : IsIso (TopPair.Hom.fst f) := by
-      rw [show TopPair.Hom.fst f = 𝟙 (TopCat.of (B × F)) from TopPair.ofSubsetMap_fst _ _]
-      exact IsIso.id (TopCat.of (B × F))
-    exact (singularCohomologyFunctor R k M m).map_isIso (TopPair.Hom.fst f).op
-  · -- The inclusion of `B × S` into `B × (F ∖ K)`, followed by the inclusion into
-    -- `B × (F ∖ {y})`, is the inclusion of `B × S` into `B × (F ∖ {y})`.
-    let g₁ : TopCat.of (B × sphere y r) ⟶
-        (TopPair.ofSubset (Prod.snd ⁻¹' Kᶜ : Set (TopCat.of (B × F)))).snd :=
-      TopCat.ofHom e₁.toFun
-    let g₂ : TopCat.of (B × sphere y r) ⟶
-        (TopPair.ofSubset (Prod.snd ⁻¹' {y}ᶜ : Set (TopCat.of (B × F)))).snd :=
-      TopCat.ofHom e₂.toFun
-    -- Each of `e₁` and `e₂` is the inclusion `(b, z) ↦ (b, z)` of `B × S`.
-    have he₁ (x : B × sphere y r) : (e₁ x : B × F) = (x.1, (x.2 : F)) :=
-      Prod.ext rfl (hK.coe_complSphereHomotopyEquiv_apply hy hKr x.2)
-    have he₂ (x : B × sphere y r) : (e₂ x : B × F) = (x.1, (x.2 : F)) :=
-      Prod.ext rfl ((starConvex_singleton y).coe_complSphereHomotopyEquiv_apply rfl
-        (singleton_subset_iff.2 (hKr hy)) x.2)
-    have hfac : g₁ ≫ TopPair.Hom.snd f = g₂ := by
-      ext x
-      exact Subtype.ext <| (TopPair.ofSubsetMap_snd_apply _ _ _).trans <| (he₁ x).trans (he₂ x).symm
-    have h₁ : IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) g₁ m) :=
-      e₁.isIso_singularCohomologyMap R k M m
-    have h₂ : IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M)
-        (TopPair.Hom.snd f) m ≫ TopCat.singularCohomologyMap g₁ m) := by
-      rw [← TopCat.singularCohomologyMap_comp, hfac]
-      exact e₂.isIso_singularCohomologyMap R k M m
-    exact IsIso.of_isIso_comp_right _ (TopCat.singularCohomologyMap g₁ m)
+  have he₁ (x : B × sphere y r) : (e₁ x : B × F) = (x.1, (x.2 : F)) :=
+    Prod.ext rfl (hK.coe_complSphereHomotopyEquiv_apply hy hKr x.2)
+  have he₂ (x : B × sphere y r) : (e₂ x : B × F) = (x.1, (x.2 : F)) :=
+    Prod.ext rfl ((starConvex_singleton y).coe_complSphereHomotopyEquiv_apply rfl hyr x.2)
+  exact TopPair.isIso_singularCohomologyMap_ofSubsetMap_id_of_homotopyEquiv _ e₁ e₂
+    (fun x ↦ (he₁ x).trans (he₂ x).symm) R k M n
 
 end TauCeti

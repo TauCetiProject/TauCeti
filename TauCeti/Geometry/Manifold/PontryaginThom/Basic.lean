@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Module.ProdUnitsHomeomorph
 public import TauCeti.Topology.Compactification.OnePoint.Collapse
 public import TauCeti.Topology.Compactification.OnePoint.Sphere
 public import TauCeti.Topology.IsLocalHomeomorph.Basic
+import TauCeti.Topology.Homeomorph.Sigma
 import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
@@ -247,12 +248,34 @@ theorem range_subset_range (h : IsFramedTube f τ) : range f ⊆ range τ := by
   rintro _ ⟨x, rfl⟩
   exact ⟨(x, 0), h.apply_zero x⟩
 
+/-- The core of a framed tube lies in the image `τ(S × K)` of the tube over any `K ∋ 0`. -/
+theorem range_subset_image_preimage_snd (h : IsFramedTube f τ) {K : Set V} (h0 : (0 : V) ∈ K) :
+    range f ⊆ τ '' (Prod.snd ⁻¹' K) := by
+  rintro _ ⟨x, rfl⟩
+  exact ⟨(x, 0), h0, h.apply_zero x⟩
+
 /-- A point `τ (x, v)` of a framed tube lies on the core exactly when `v = 0`. -/
 theorem apply_mem_range_iff (h : IsFramedTube f τ) {x : S} {v : V} :
     τ (x, v) ∈ range f ↔ v = 0 := by
   refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun hv ↦ ⟨x, by rw [hv, h.apply_zero]⟩⟩
   rw [← h.apply_zero] at hy
   exact (congrArg Prod.snd (h.isOpenEmbedding.injective hy)).symm
+
+/-- The core of a framed tube is closed as soon as the image `τ(S × K)` of the tube over some
+`K ∋ 0` is closed: the core `τ(S × {0})` is closed in the tube, so it is the trace on `τ(S × K)` of
+a closed set. -/
+theorem isClosed_range_of_isClosed_image_preimage_snd [T1Space V] (h : IsFramedTube f τ)
+    {K : Set V} (h0 : (0 : V) ∈ K) (hN : IsClosed (τ '' (Prod.snd ⁻¹' K))) :
+    IsClosed (range f) := by
+  obtain ⟨T, hT, hTτ⟩ := h.isOpenEmbedding.isInducing.isClosed_iff.1
+    (isClosed_singleton.preimage continuous_snd : IsClosed (Prod.snd ⁻¹' ({0} : Set V)))
+  suffices range f = τ '' (Prod.snd ⁻¹' K) ∩ T from this ▸ hN.inter hT
+  refine Subset.antisymm (fun _ hy ↦ ⟨h.range_subset_image_preimage_snd h0 hy, ?_⟩) ?_
+  · obtain ⟨x, rfl⟩ := hy
+    have hx : (x, (0 : V)) ∈ τ ⁻¹' T := hTτ ▸ rfl
+    rwa [mem_preimage, h.apply_zero] at hx
+  · rintro _ ⟨⟨p, -, rfl⟩, hp⟩
+    exact h.apply_mem_range_iff.2 (hTτ ▸ hp : p ∈ Prod.snd ⁻¹' {0})
 
 /-- The core `f = τ ∘ (·, 0)` of a framed tube is an embedding. -/
 theorem isEmbedding (h : IsFramedTube f τ) : IsEmbedding f := by
@@ -361,6 +384,16 @@ theorem pairwise_disjoint_range_of_isFramedTube {ι : Type*} {S : ι → Type*}
     (hd : Pairwise (Disjoint on fun i ↦ range (τ i))) :
     Pairwise (Disjoint on fun i ↦ range (f i)) := fun _ _ hij ↦
   (hd hij).mono (h _).range_subset_range (h _).range_subset_range
+
+/-- **Disjoint framed tubes form one framed tube.** Framed tubes `τ i` around `f i` with pairwise
+disjoint images give the framed tube `((i, x), v) ↦ τ i (x, v)` around the disjoint union of the
+cores. -/
+theorem IsFramedTube.sigma {ι : Type*} {S : ι → Type*} [∀ i, TopologicalSpace (S i)]
+    [TopologicalSpace M] [TopologicalSpace V] [Zero V] {f : ∀ i, S i → M}
+    {τ : ∀ i, S i × V → M} (h : ∀ i, IsFramedTube (f i) (τ i))
+    (hd : Pairwise (Disjoint on fun i ↦ range (τ i))) :
+    IsFramedTube (fun x : Σ i, S i ↦ f x.1 x.2) fun p : (Σ i, S i) × V ↦ τ p.1.1 (p.1.2, p.2) :=
+  ⟨isOpenEmbedding_sigma_prod (fun i ↦ (h i).isOpenEmbedding) hd, fun x ↦ (h x.1).apply_zero x.2⟩
 
 /-- The union of the cores of finitely many framed tubes around compact spaces, in a Hausdorff
 space, is closed. -/
