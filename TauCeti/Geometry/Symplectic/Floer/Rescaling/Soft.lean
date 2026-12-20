@@ -113,15 +113,6 @@ private theorem mul_le_div_four_of_le_min {ε ρ R : ℝ} (hR : 0 < R)
   have h := (le_div_iff₀ (by positivity : (0 : ℝ) < 4 * R)).1 (hε.trans (min_le_right _ _))
   linarith
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- The Hamiltonian vector field of the rescaled Hamiltonian `ε K(c + ε w)`, for `|ε| ≤ 1`, has a
-pushforward through `e` no larger than the bound `B` for `K` at `c + ε w`. -/
-private theorem norm_mvfderiv_hamiltonianVectorField_rescale_le {e : M → F} {K : ℝ × ℝ → M → ℝ}
-    {c w : ℝ × ℝ} {ε B : ℝ} (hε : |ε| ≤ 1) (x : M)
-    (hB : ‖mvfderiv I e x (ω.hamiltonianVectorField (K (c + ε • w)) x)‖ ≤ B) :
-    ‖mvfderiv I e x (ω.hamiltonianVectorField (fun x ↦ ε * K (c + ε • w) x) x)‖ ≤ B :=
-  ω.norm_mvfderiv_hamiltonianVectorField_const_mul_le hε hB
-
 section Energy
 
 variable {Ks Kt : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -308,9 +299,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_fins
     (isCompact_closedBall _ _) hCW' hJ' hXs' hXt'
     (fun q hq z hz x ↦ hJt _ (hr₀C hq.1.1) _ (hmem q hq z hz) x) hc
     (fun q hq z hz x v ↦ hJc _ (hr₀C hq.1.1) _ (hmem q hq z hz) x v)
-    (fun q hq z hz x ↦ norm_mvfderiv_hamiltonianVectorField_rescale_le (hη1 q hq) x
+    (fun q hq z hz x ↦ ω.norm_mvfderiv_hamiltonianVectorField_const_mul_le (hη1 q hq)
       (hBs _ (hr₀C hq.1.1) _ (hmem q hq z hz) x))
-    (fun q hq z hz x ↦ norm_mvfderiv_hamiltonianVectorField_rescale_le (hη1 q hq) x
+    (fun q hq z hz x ↦ ω.norm_mvfderiv_hamiltonianVectorField_const_mul_le (hη1 q hq)
       (hBt _ (hr₀C hq.1.1) _ (hmem q hq z hz) x))
   refine ⟨δ, hδ, fun p u ε s A hu hfl hint hA hp hε hs ↦ ?_⟩
   -- Far along the sequence the parameters `((pₙ, sₙ), εₙ)` lie in `C'`; the sequence is shifted
