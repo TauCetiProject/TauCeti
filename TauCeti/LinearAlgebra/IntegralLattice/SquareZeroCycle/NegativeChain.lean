@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
+import TauCeti.LinearAlgebra.Matrix.NormTwoShell.TypeA
+import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Tactic.Linarith
@@ -23,22 +25,26 @@ Its saturation index can be detected in the span of the chain.
 
 public section
 
-open Module Submodule TensorProduct
+open Matrix Module Submodule TensorProduct
 
 namespace TauCeti.IntegralLattice.SquareZeroCycle
 
 variable {W : Type*} [AddCommGroup W] [Module ℚ W]
 
 /-- A family whose Gram matrix is the Cartan matrix of type A. -/
-@[expose] def IsAChain (M : IntegralLattice W) {m : ℕ} (β : Fin m → M) : Prop :=
+def IsAChain (M : IntegralLattice W) {m : ℕ} (β : Fin m → M) : Prop :=
   ∀ i j : Fin m, M.integralForm (β i) (β j) = CartanMatrix.A m i j
 
+/-- A family is a type-A chain exactly when its pairings are the type-A Cartan entries. -/
+theorem isAChain_iff {M : IntegralLattice W} {m : ℕ} {β : Fin m → M} :
+    IsAChain M β ↔ ∀ i j : Fin m, M.integralForm (β i) (β j) = CartanMatrix.A m i j :=
+  Iff.rfl
 
 private theorem chain_sum_pair {M : IntegralLattice W} {m : ℕ} {β : Fin m → M}
     (hβ : IsAChain M β) (k : Fin m) : M.integralForm (β k) (∑ l : Fin m, β l) =
       2 - (if k.val + 1 < m then 1 else 0) - (if 0 < k.val then 1 else 0) := by
   rw [map_sum]
-  simp_rw [hβ k, ← TauCeti.chainEntry_eq_cartanMatrix_A]
+  simp_rw [isAChain_iff.mp hβ k, ← TauCeti.chainEntry_eq_cartanMatrix_A]
   rw [Fin.sum_univ_eq_sum_range (fun j ↦ TauCeti.chainEntry k.val j)]
   have hs := TauCeti.sum_range_chainEntry_mul k.isLt (fun _ ↦ (1 : ℤ))
   simp only [mul_one, Int.cast_id] at hs
@@ -48,20 +54,22 @@ private theorem chain_sum_pair {M : IntegralLattice W} {m : ℕ} {β : Fin m →
 private theorem chain_sum_self {M : IntegralLattice W} {m : ℕ} {β : Fin m → M}
     (hβ : IsAChain M β) :
     M.integralForm (∑ k : Fin m, β k) (∑ k : Fin m, β k) = if m = 0 then 0 else 2 := by
-  rw [map_sum]
-  simp_rw [show ∀ k : Fin m, M.integralForm (∑ l, β l) (β k) = M.integralForm (β k) (∑ l, β l) from
-    fun _ ↦ M.isSymm_integralForm.eq _ _, chain_sum_pair hβ, Finset.sum_sub_distrib]
   by_cases hm : m = 0
-  · subst hm; simp
-  · have hcnt (p : Fin m → Prop) [DecidablePred p] (k₀ : Fin m) (hp : ∀ k, p k ↔ k ≠ k₀) :
-        ∑ k : Fin m, (if p k then (1 : ℤ) else 0) = (m : ℤ) - 1 := by
-      simp_rw [show ∀ k, (if p k then (1 : ℤ) else 0) = if k = k₀ then 0 else 1 from
-        fun k ↦ by by_cases h : k = k₀ <;> simp [hp, h]]
-      simp [Finset.sum_ite, Finset.filter_ne', Finset.card_erase_of_mem]; omega
-    rw [hcnt _ ⟨m - 1, by omega⟩ fun k ↦ by have := k.isLt; simp [Fin.ext_iff]; omega,
-      hcnt _ ⟨0, by omega⟩ fun k ↦ by simp [Fin.ext_iff]; omega]
-    simp only [hm, ↓reduceIte, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    ring
+  · subst m
+    simp
+  · have hroot : TauCeti.typeAPairRoot m 0 (Fin.last m) = fun _ ↦ 1 := by
+      funext k
+      simp [TauCeti.typeAPairRoot_apply, not_le.mpr k.castSucc_lt_last]
+    have hne : (0 : Fin (m + 1)) ≠ Fin.last m := fun h ↦ hm (congrArg Fin.val h).symm
+    have h := TauCeti.typeAPairRoot_dotProduct_cartanMatrix_A_mulVec m 0 (Fin.last m) 0 (Fin.last m)
+    rw [hroot] at h
+    simp only [dotProduct, mulVec, mul_one, one_mul, hne, Ne.symm hne,
+      ↓reduceIte] at h
+    rw [map_sum]
+    simp_rw [LinearMap.BilinForm.sum_left, isAChain_iff.mp hβ]
+    rw [Finset.sum_comm]
+    simpa [hm] using h
+
 private noncomputable def negChainComp (M : IntegralLattice W) (n : ℕ)
     (β : Fin (n - 1) → M) (i : ZMod n) : hyperbolicPlane.orthogonalSum (-M) :=
   if h : i.val < n - 1 then orthogonalSumInr hyperbolicPlane (-M) (β ⟨i.val, h⟩)
@@ -75,27 +83,28 @@ private theorem negChainComp_integralForm_lt_last {M : IntegralLattice W} {n : �
         (if j = i - 1 then 1 else 0) := by
   have hn : 1 ≤ n := NeZero.pos n; have := i.val_lt; have := j.val_lt
   have hsucc (a b : ZMod n) (ha : a.val < n - 1) : b = a + 1 ↔ b.val = a.val + 1 := by
-    rw [← (ZMod.val_injective n).eq_iff, ZMod.val_add, ZMod.val_one_eq_one_mod,
-      Nat.mod_eq_of_lt (by omega : 1 < n), Nat.mod_eq_of_lt (by omega : a.val + 1 < n)]
+    rw [← (ZMod.val_injective n).eq_iff, ZMod.val_add_one_of_lt (by omega)]
   by_cases hj : j.val < n - 1
   · simp only [negChainComp, hi, hj, ↓reduceDIte, integralForm_orthogonalSum, orthogonalSumFst_inr,
-      orthogonalSumSnd_inr, map_zero, zero_add, integralForm_neg_apply, hβ ⟨i.val, hi⟩ ⟨j.val, hj⟩,
+      orthogonalSumSnd_inr, map_zero, zero_add, integralForm_neg_apply,
+      isAChain_iff.mp hβ ⟨i.val, hi⟩ ⟨j.val, hj⟩,
       CartanMatrix.A, Matrix.of_apply,
       show (⟨i.val, hi⟩ : Fin (n - 1)) = ⟨j.val, hj⟩ ↔ i = j by
         rw [Fin.ext_iff, (ZMod.val_injective n).eq_iff],
       hsucc i j hi, show j = i - 1 ↔ i.val = j.val + 1 by
         rw [eq_sub_iff_add_eq, eq_comm]; exact hsucc j i hj]
     by_cases h1 : i = j <;> simp only [h1, ↓reduceIte] <;> split_ifs <;> omega
-  · have hmod : (n - 1 + 1 % n) % n = 0 := by
-      rw [Nat.mod_eq_of_lt (by omega : 1 < n), Nat.sub_add_cancel hn, Nat.mod_self]
+  · have hlast : j = (n - 1 : ℕ) := ZMod.val_injective n (by
+      rw [ZMod.val_natCast_of_lt (by omega)]
+      omega)
+    have hwrap : j + 1 = 0 := hlast ▸ ZMod.natCast_sub_one_add_one (NeZero.pos n)
     simp only [negChainComp, hi, hj, ↓reduceDIte, integralForm_orthogonalSum, map_add,
       orthogonalSumFst_inl, orthogonalSumFst_inr, orthogonalSumSnd_inl, orthogonalSumSnd_inr,
       add_zero, zero_add, map_zero, LinearMap.zero_apply, map_neg, integralForm_neg_apply, neg_neg,
       chain_sum_pair hβ, show i ≠ j from fun h ↦ by subst h; omega, ↓reduceIte,
       show j = i + 1 ↔ i.val + 1 = n - 1 by rw [hsucc i j hi, show j.val = n - 1 by omega, eq_comm],
       show j = i - 1 ↔ i.val = 0 by
-        rw [eq_sub_iff_add_eq, ← (ZMod.val_injective n).eq_iff, ZMod.val_add,
-          show j.val = n - 1 by omega, ZMod.val_one_eq_one_mod, hmod, eq_comm]]
+        rw [eq_sub_iff_add_eq, hwrap, eq_comm, ← (ZMod.val_injective n).eq_iff, ZMod.val_zero]]
     split_ifs <;> omega
 
 private theorem negChainComp_integralForm {M : IntegralLattice W} {n : ℕ} [NeZero n]
@@ -125,34 +134,36 @@ private theorem negChainComp_integralForm {M : IntegralLattice W} {n : ℕ} [NeZ
       · subst h1; have hp : i = i + 1 := Subsingleton.elim _ _
         have hm : i = i - 1 := Subsingleton.elim _ _
         simp only [Nat.sub_self, ↓reduceIte, ← hp, ← hm]; norm_num
-      · have hne1 : (1 : ZMod n) ≠ 0 := fun h ↦ by
-          have hv := congrArg ZMod.val h
-          rw [ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (by omega), ZMod.val_zero] at hv; omega
+      · have hne1 : (1 : ZMod n) ≠ 0 := ZMod.one_eq_zero_iff.not.mpr h1
         simp [show n - 1 ≠ 0 by omega,
           show i ≠ i + 1 from fun h ↦ hne1 (by simpa using congrArg (· - i) h.symm),
           show i ≠ i - 1 from fun h ↦ hne1 (by simpa using congrArg (i - ·) h.symm)]
 
+private theorem sum_negChainComp (M : IntegralLattice W) (n : ℕ) [NeZero n]
+    (β : Fin (n - 1) → M) :
+    ∑ i : ZMod n, negChainComp M n β i =
+      orthogonalSumInl hyperbolicPlane (-M) (hyperbolicPlaneBasis 0) := by
+  have hn : 1 ≤ n := NeZero.pos n
+  have hcast : n = (n - 1) + 1 := (Nat.sub_add_cancel hn).symm
+  rw [← (ZMod.finEquiv n).toEquiv.sum_comp]
+  simp only [RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv]
+  rw [(Equiv.sum_comp (finCongr hcast.symm) _).symm]
+  simp only [finCongr_apply]
+  rw [Fin.sum_univ_castSucc, show ∑ k : Fin (n - 1),
+      negChainComp M n β (ZMod.finEquiv n (Fin.cast hcast.symm k.castSucc)) =
+      orthogonalSumInr hyperbolicPlane (-M) (∑ k : Fin (n - 1), β k) by
+    rw [map_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have hv : (ZMod.finEquiv n (Fin.cast hcast.symm k.castSucc)).val = k.val := by
+      simpa using ZMod.val_natCast_of_lt (a := k.val) (n := n) (by have := k.isLt; omega)
+    simp only [negChainComp, hv, k.isLt, ↓reduceDIte]]
+  have hlast : (ZMod.finEquiv n (Fin.cast hcast.symm (Fin.last (n - 1)))).val = n - 1 := by
+    simp
+  simp only [negChainComp, hlast, lt_self_iff_false, ↓reduceDIte, map_neg]; abel
+
 private theorem negChainComp_isPrimitive_sum (M : IntegralLattice W) (n : ℕ) [NeZero n]
     (β : Fin (n - 1) → M) : IsPrimitive (∑ i : ZMod n, negChainComp M n β i) := by
-  have hn : 1 ≤ n := NeZero.pos n; have hcast : n = (n - 1) + 1 := (Nat.sub_add_cancel hn).symm
-  have hsum : ∑ i : ZMod n, negChainComp M n β i =
-      orthogonalSumInl hyperbolicPlane (-M) (hyperbolicPlaneBasis 0) := by
-    rw [← (ZMod.finEquiv n).toEquiv.sum_comp]
-    change ∑ i : Fin n, negChainComp M n β (ZMod.finEquiv n i) = _
-    rw [(Equiv.sum_comp (finCongr hcast.symm) _).symm]
-    change ∑ k : Fin ((n - 1) + 1),
-      negChainComp M n β (ZMod.finEquiv n (Fin.cast hcast.symm k)) = _
-    rw [Fin.sum_univ_castSucc, show ∑ k : Fin (n - 1),
-        negChainComp M n β (ZMod.finEquiv n (Fin.cast hcast.symm k.castSucc)) =
-        orthogonalSumInr hyperbolicPlane (-M) (∑ k : Fin (n - 1), β k) by
-      rw [map_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hv : (ZMod.finEquiv n (Fin.cast hcast.symm k.castSucc)).val = k.val := by
-        simpa using ZMod.val_natCast_of_lt (a := k.val) (n := n) (by have := k.isLt; omega)
-      simp only [negChainComp, hv, k.isLt, ↓reduceDIte]]
-    have hlast : (ZMod.finEquiv n (Fin.cast hcast.symm (Fin.last (n - 1)))).val = n - 1 := by
-      simp
-    simp only [negChainComp, hlast, lt_self_iff_false, ↓reduceDIte, map_neg]; abel
-  rw [hsum]; exact isPrimitive_def.mpr
+  rw [sum_negChainComp]
+  exact isPrimitive_def.mpr
     ⟨(hyperbolicPlaneBasis.coord 0).comp (orthogonalSumFst hyperbolicPlane (-M)), by
       simp [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_eq_same]⟩
 
@@ -162,29 +173,58 @@ noncomputable def ofNegativeChain {M : IntegralLattice W} {n : ℕ} [NeZero n]
     SquareZeroCycle (hyperbolicPlane.orthogonalSum (-M)) n :=
   ⟨negChainComp M n β, negChainComp_integralForm hβ, negChainComp_isPrimitive_sum M n β⟩
 
+/-- The components indexed by the chain are its images in the negative summand. -/
+@[simp]
+theorem ofNegativeChain_comp_natCast {M : IntegralLattice W} {n : ℕ} [NeZero n]
+    {β : Fin (n - 1) → M} (hβ : IsAChain M β) (k : Fin (n - 1)) :
+    (ofNegativeChain hβ).comp (k.val : ZMod n) = orthogonalSumInr hyperbolicPlane (-M) (β k) := by
+  have hk := k.isLt
+  simp [ofNegativeChain, negChainComp, ZMod.val_natCast_of_lt (by omega : k.val < n), hk]
+
+/-- The closing component is the first hyperbolic basis vector minus the sum of the chain. -/
+@[simp]
+theorem ofNegativeChain_comp_last {M : IntegralLattice W} {n : ℕ} [NeZero n]
+    {β : Fin (n - 1) → M} (hβ : IsAChain M β) :
+    (ofNegativeChain hβ).comp (↑(n - 1) : ZMod n) =
+      orthogonalSumInl hyperbolicPlane (-M) (hyperbolicPlaneBasis 0) +
+        orthogonalSumInr hyperbolicPlane (-M) (-(∑ k, β k)) := by
+  have hn := NeZero.pos n
+  simp [ofNegativeChain, negChainComp, ZMod.val_natCast_of_lt (by omega : n - 1 < n)]
+
+/-- The null class of the completed chain is the first hyperbolic basis vector. -/
+@[simp]
+theorem ofNegativeChain_nullClass {M : IntegralLattice W} {n : ℕ} [NeZero n]
+    {β : Fin (n - 1) → M} (hβ : IsAChain M β) :
+    (ofNegativeChain hβ).nullClass =
+      orthogonalSumInl hyperbolicPlane (-M) (hyperbolicPlaneBasis 0) := by
+  simpa only [nullClass_def, ofNegativeChain] using sum_negChainComp M n β
+
 private theorem mem_spanSubmodule_ofNegativeChain_mp {M : IntegralLattice W} {n : ℕ} [NeZero n]
     {β : Fin (n - 1) → M} (hβ : IsAChain M β)
     {x : hyperbolicPlane.orthogonalSum (-M)} (hx : x ∈ (ofNegativeChain hβ).spanSubmodule) :
     (hyperbolicPlaneBasis.coord 1) (orthogonalSumFst hyperbolicPlane (-M) x) = 0 ∧
       (orthogonalSumSnd hyperbolicPlane (-M) x : W) ∈
         (Submodule.span ℤ (Set.range β)).map M.carrier.subtype := by
-  refine Submodule.span_induction
-    (p := fun a _ ↦ (hyperbolicPlaneBasis.coord 1) (orthogonalSumFst hyperbolicPlane (-M) a) = 0 ∧
-      (orthogonalSumSnd hyperbolicPlane (-M) a : W) ∈
-        (Submodule.span ℤ (Set.range β)).map M.carrier.subtype) ?_ ⟨by simp, by simp⟩
-    (fun _ _ _ _ ha hb ↦ ⟨by rw [map_add, map_add, ha.1, hb.1, add_zero],
-      by rw [map_add, Submodule.coe_add]; exact add_mem ha.2 hb.2⟩)
-    (fun r _ _ ha ↦ ⟨by rw [map_zsmul, map_zsmul, ha.1, smul_zero],
-      by rw [map_zsmul, Submodule.coe_smul]; exact Submodule.smul_mem _ r ha.2⟩)
-    (spanSubmodule_def (ofNegativeChain hβ) ▸ hx)
-  rintro _ ⟨i, rfl⟩; dsimp only [ofNegativeChain, negChainComp]
+  let f := (hyperbolicPlaneBasis.coord 1).comp (orthogonalSumFst hyperbolicPlane (-M))
+  let g := (-M).carrier.subtype.comp (orthogonalSumSnd hyperbolicPlane (-M))
+  let S := (Submodule.span ℤ (Set.range β)).map M.carrier.subtype
+  suffices (ofNegativeChain hβ).spanSubmodule ≤ LinearMap.ker f ⊓ S.comap g from this hx
+  apply (ofNegativeChain hβ).spanSubmodule_le_iff.mpr
+  intro i
+  simp only [Submodule.mem_inf, LinearMap.mem_ker, Submodule.mem_comap]
   by_cases hi : i.val < n - 1
-  · simp only [hi, ↓reduceDIte, orthogonalSumFst_inr, map_zero, orthogonalSumSnd_inr, true_and]
-    exact ⟨β ⟨i.val, hi⟩, Submodule.subset_span ⟨⟨i.val, hi⟩, rfl⟩, rfl⟩
-  · simp only [hi, ↓reduceDIte, map_add, orthogonalSumFst_inl, orthogonalSumFst_inr,
-      orthogonalSumSnd_inl, orthogonalSumSnd_inr, add_zero, zero_add, Module.Basis.coord_apply,
-      Module.Basis.repr_self, Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0), true_and]
-    exact ⟨-(∑ k, β k), neg_mem (Submodule.sum_mem _ fun k _ ↦ Submodule.subset_span ⟨k, rfl⟩), rfl⟩
+  · rw [← ZMod.natCast_zmod_val i, ofNegativeChain_comp_natCast hβ ⟨i.val, hi⟩]
+    exact ⟨by simp [f], ⟨β ⟨i.val, hi⟩, Submodule.subset_span ⟨⟨i.val, hi⟩, rfl⟩,
+      by simp [g]⟩⟩
+  · have hv := i.val_lt
+    rw [← ZMod.natCast_zmod_val i, show i.val = n - 1 by omega, ofNegativeChain_comp_last]
+    exact ⟨by simp only [f, LinearMap.comp_apply, map_add, orthogonalSumFst_inl,
+        orthogonalSumFst_inr, Module.Basis.coord_apply, Module.Basis.repr_self, map_zero,
+        add_zero,
+        Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0)],
+      ⟨-(∑ k, β k), neg_mem (Submodule.sum_mem _ fun k _ ↦ Submodule.subset_span ⟨k, rfl⟩),
+        by simp only [g, LinearMap.comp_apply, map_add, orthogonalSumSnd_inl,
+          orthogonalSumSnd_inr, Submodule.subtype_apply, Submodule.coe_zero, zero_add]⟩⟩
 
 private theorem mem_spanSubmodule_ofNegativeChain_mpr {M : IntegralLattice W} {n : ℕ} [NeZero n]
     {β : Fin (n - 1) → M} (hβ : IsAChain M β) {x : hyperbolicPlane.orthogonalSum (-M)}
@@ -192,46 +232,29 @@ private theorem mem_spanSubmodule_ofNegativeChain_mpr {M : IntegralLattice W} {n
     (h2 : (orthogonalSumSnd hyperbolicPlane (-M) x : W) ∈
       (Submodule.span ℤ (Set.range β)).map M.carrier.subtype) :
     x ∈ (ofNegativeChain hβ).spanSubmodule := by
-  have hn : 1 ≤ n := NeZero.pos n; let last : ZMod n := (n - 1 : ℕ)
-  have hlast : last.val = n - 1 := ZMod.val_natCast_of_lt (by omega)
+  let C := ofNegativeChain hβ
   let c0 := (hyperbolicPlaneBasis.coord 0) (orthogonalSumFst hyperbolicPlane (-M) x)
   have hfst : orthogonalSumFst hyperbolicPlane (-M) x = c0 • hyperbolicPlaneBasis 0 := by
     have h := hyperbolicPlaneBasis.sum_repr (orthogonalSumFst hyperbolicPlane (-M) x)
     rw [Fin.sum_univ_two, show hyperbolicPlaneBasis.repr (orthogonalSumFst _ _ x) 1 = 0 by
       simpa [Module.Basis.coord_apply] using h1, zero_smul, add_zero] at h
     simpa [c0, Module.Basis.coord_apply] using h.symm
-  obtain ⟨y, hy, hyx⟩ := h2; obtain ⟨b, hb⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp hy
-  have hx_eq : x = c0 • (ofNegativeChain hβ).comp last +
-      ∑ k : Fin (n - 1), (b k + c0) • (ofNegativeChain hβ).comp (k.val : ZMod n) := by
-    apply (orthogonalSumCarrierEquiv hyperbolicPlane (-M)).injective
-    refine Prod.ext ?_ (Subtype.ext ?_)
-    · rw [← orthogonalSumFst_apply hyperbolicPlane (-M) x,
-        ← orthogonalSumFst_apply hyperbolicPlane (-M)]
-      simp only [map_add, map_zsmul, map_sum, ofNegativeChain, negChainComp, hlast,
-        lt_self_iff_false, ↓reduceDIte, orthogonalSumFst_inl, orthogonalSumFst_inr, add_zero, hfst]
-      rw [Finset.sum_eq_zero fun k _ ↦ by
-        simp [ZMod.val_natCast_of_lt (by omega : k.val < n), k.isLt], add_zero]
-    · rw [← orthogonalSumSnd_apply hyperbolicPlane (-M) x,
-        ← orthogonalSumSnd_apply hyperbolicPlane (-M)]
-      have hcomp (k : Fin (n - 1)) : (orthogonalSumSnd hyperbolicPlane (-M)
-          ((ofNegativeChain hβ).comp (k.val : ZMod n)) : W) = (β k : W) := by
-        simp [ofNegativeChain, negChainComp, ZMod.val_natCast_of_lt (by omega : k.val < n), k.isLt]
-      have hbW : ∑ k : Fin (n - 1), b k • (β k : W) =
-          (orthogonalSumSnd hyperbolicPlane (-M) x : W) := by
-        have := congrArg Subtype.val hb
-        simp only [Submodule.coe_sum, Submodule.coe_smul] at this; exact this.trans hyx
-      simp only [map_add, map_zsmul, map_sum, Submodule.coe_add, Submodule.coe_smul,
-        Submodule.coe_sum]; simp_rw [hcomp]
-      rw [show (ofNegativeChain hβ).comp last =
-        orthogonalSumInl hyperbolicPlane (-M) (hyperbolicPlaneBasis 0) +
-          orthogonalSumInr hyperbolicPlane (-M) (-(∑ k : Fin (n - 1), β k)) by
-          simp only [ofNegativeChain, negChainComp, hlast, lt_self_iff_false, ↓reduceDIte]]
-      simp only [map_add, orthogonalSumSnd_inl, orthogonalSumSnd_inr, zero_add, Submodule.coe_neg,
-        Submodule.coe_sum, smul_neg, ← hbW]
-      simp_rw [add_smul, Finset.sum_add_distrib, ← Finset.smul_sum]; abel
-  exact hx_eq ▸ add_mem (Submodule.smul_mem _ _ (comp_mem_spanSubmodule _ _))
-    (Submodule.sum_mem _ fun _ _ ↦ Submodule.smul_mem _ _ (comp_mem_spanSubmodule _ _))
-
+  have hinl : orthogonalSumInl hyperbolicPlane (-M) (orthogonalSumFst hyperbolicPlane (-M) x) ∈
+      C.spanSubmodule := by
+    rw [hfst, map_smul, ← ofNegativeChain_nullClass hβ]
+    exact Submodule.smul_mem _ _ C.nullClass_mem_spanSubmodule
+  obtain ⟨y, hy, hyx⟩ := h2
+  have hmap : (Submodule.span ℤ (Set.range β)).map (orthogonalSumInr hyperbolicPlane (-M)) ≤
+      C.spanSubmodule := by
+    rw [Submodule.map_span_le]
+    rintro _ ⟨k, rfl⟩
+    rw [← ofNegativeChain_comp_natCast hβ k]
+    exact C.comp_mem_spanSubmodule _
+  have hinr : orthogonalSumInr hyperbolicPlane (-M) (orthogonalSumSnd hyperbolicPlane (-M) x) ∈
+      C.spanSubmodule := hmap ⟨y, hy, congrArg (orthogonalSumInr hyperbolicPlane (-M))
+        (Subtype.ext hyx)⟩
+  rw [← orthogonalSumInl_fst_add_inr_snd_eq hyperbolicPlane (-M) x]
+  exact add_mem hinl hinr
 
 /-- The cycle span consists of vectors with vanishing second hyperbolic coordinate and
 lattice projection in the span of the given chain. -/
@@ -244,6 +267,7 @@ theorem mem_spanSubmodule_ofNegativeChain_iff {M : IntegralLattice W} {n : ℕ} 
   ⟨mem_spanSubmodule_ofNegativeChain_mp hβ,
     fun h ↦ mem_spanSubmodule_ofNegativeChain_mpr hβ h.1 h.2⟩
 
+/-- Completing a chain with saturated span gives a cycle of saturation index one. -/
 theorem saturationIndex_ofNegativeChain_eq_one {M : IntegralLattice W} {n : ℕ} [NeZero n]
     {β : Fin (n - 1) → M} (hβ : IsAChain M β)
     (hsat : ∀ (k : ℤ) (y : M), k ≠ 0 → k • y ∈ Submodule.span ℤ (Set.range β) →
@@ -261,6 +285,7 @@ theorem saturationIndex_ofNegativeChain_eq_one {M : IntegralLattice W} {n : ℕ}
     exact ⟨y, hsat k y hk (hky ▸ hz), rfl⟩) C.spanSubmodule_le_saturationSubmodule
   rw [C.saturationIndex_eq_relIndex, heq, AddSubgroup.relIndex_self]
 
+/-- For `n < 9`, a vector outside the chain span whose double belongs to it gives index two. -/
 theorem saturationIndex_ofNegativeChain_eq_two {M : IntegralLattice W} {n : ℕ} [NeZero n]
     {β : Fin (n - 1) → M} (hβ : IsAChain M β) (hn : n < 9) {y : M}
     (hy : y ∉ Submodule.span ℤ (Set.range β)) (h2y : (2 : ℤ) • y ∈ Submodule.span ℤ (Set.range β)) :

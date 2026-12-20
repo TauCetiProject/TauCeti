@@ -131,12 +131,14 @@ noncomputable def spanPairBasis :
         (L.isSymm_integralForm.restrict (span ℤ (Set.range ![v, w])))) :=
   (Basis.span (L.linearIndependent_pair hv hvw)).map (ofIntegralForm.carrierEquiv _ _)
 
+@[simp]
 theorem coe_spanPairBasis (i : Fin 2) :
     (spanPairBasis L hv hvw i : ℚ ⊗[ℤ] span ℤ (Set.range ![v, w])) =
       1 ⊗ₜ[ℤ] (⟨![v, w] i, subset_span (Set.mem_range_self i)⟩ : span ℤ (Set.range ![v, w])) := by
   simp only [spanPairBasis, Basis.map_apply, Basis.span_apply,
     ofIntegralForm.coe_carrierEquiv_apply]
 
+@[simp]
 theorem gramMatrix_spanPairBasis :
     (ofIntegralForm (L.integralForm.restrict (span ℤ (Set.range ![v, w])))
       (L.isSymm_integralForm.restrict (span ℤ (Set.range ![v, w])))).gramMatrix

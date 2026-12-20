@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Enriques.NumericalLattice
-public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Signature
-public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Quotient
+public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Rank
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.NegativeChain
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
 
@@ -16,9 +15,11 @@ import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import TauCeti.NumberTheory.IntegralLattice.Dyadic.Unimodular
-import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
-import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Splitting
 import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
+import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
+import TauCeti.LinearAlgebra.Matrix.Cartan.EChainOrder
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E7.Basic
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E8.Basic
 
 /-!
 # Numerical classification of square-zero cycles in rank-ten lattices
@@ -49,146 +50,11 @@ universe u
 variable {V : Type u} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
   {n : ℕ} [NeZero n] (C : SquareZeroCycle L n)
 
-/-! ## Ranks, evenness, and definiteness of cycle sublattices -/
-
-/-- In a nondegenerate lattice, `δ^⊥` has rank one less than `L`. -/
-theorem finrank_nullOrthogonal_add_one [L.IsNondegenerate] :
-    Module.finrank ℤ C.nullOrthogonal + 1 = Module.finrank ℤ L :=
-  C.nullOrthogonal_def ▸ L.finrank_orthogonal_span_singleton_add_one C.nullClass fun h ↦
-    C.nullClass_ne_zero <| ((nondegenerate_integralForm_iff L).mpr L.form_nondegenerate).1
-      C.nullClass fun y ↦ by simpa using DFunLike.congr_fun h y
-
-/-- In a nondegenerate lattice, `rank K + n = rank L`. -/
-theorem finrank_cycleOrthogonal_add [L.IsNondegenerate] :
-    Module.finrank ℤ C.cycleOrthogonal + n = Module.finrank ℤ L := by
-  rw [C.cycleOrthogonal_def]
-  simpa only [C.finrank_spanSubmodule] using L.finrank_orthogonal_add C.spanSubmodule
-
-/-- In a nondegenerate lattice, the projected cycle sublattice `C.isotropicQuotientCycle` in `E`
-has rank `n - 1`. -/
-@[simp]
-theorem finrank_isotropicQuotientCycle [L.IsNondegenerate] :
-    Module.finrank ℤ C.isotropicQuotientCycle = n - 1 := by
-  let P := L.integralForm.orthogonal (ℤ ∙ C.nullClass)
-  have he := (L.isotropicQuotientQuotEquiv C.isPrimitive_nullClass C.spanSubmodule
-    C.nullClass_mem_spanSubmodule).finrank_eq
-  have hle : C.spanSubmodule ≤ P := by
-    dsimp only [P]; rw [← C.nullOrthogonal_def]; exact C.spanSubmodule_le_nullOrthogonal
-  have hM := (Submodule.submoduleOfEquivOfLe hle).finrank_eq
-  rw [C.finrank_spanSubmodule] at hM
-  have h₁ := (C.spanSubmodule.submoduleOf P).finrank_quotient_add_finrank
-  have h₂ := C.isotropicQuotientCycle.finrank_quotient_add_finrank
-  -- The quotient equivalence uses submoduleOf, which reduces to comap along the subtype.
-  erw [← C.isotropicQuotientCycle_eq_map] at he
-  have hP := C.finrank_nullOrthogonal_add_one
-  rw [C.nullOrthogonal_def] at hP
-  rw [hM, he] at h₁
-  have := L.finrank_isotropicQuotient_add_two C.nullClass_ne_zero C.integralForm_nullClass_self
-  dsimp only [P] at h₁
-  omega
-
-/-- In a nondegenerate lattice, `rank R + (n - 1) = rank E`. -/
-theorem finrank_isotropicQuotientOrthogonal_add [L.IsNondegenerate] :
-    Module.finrank ℤ C.isotropicQuotientOrthogonal + (n - 1) =
-      Module.finrank ℤ (L.isotropicQuotient C.nullClass) := by
-  rw [C.isotropicQuotientOrthogonal_eq_orthogonal, ← C.finrank_isotropicQuotientCycle]
-  exact (L.isotropicQuotient C.nullClass).finrank_orthogonal_add _
-
-/-- In a nondegenerate lattice, `rank R + n + 1 = rank L`. -/
-theorem finrank_isotropicQuotientOrthogonal_add_succ [L.IsNondegenerate] :
-    Module.finrank ℤ C.isotropicQuotientOrthogonal + n + 1 = Module.finrank ℤ L := by
-  have := C.finrank_isotropicQuotientOrthogonal_add
-  have := L.finrank_isotropicQuotient_add_two C.nullClass_ne_zero C.integralForm_nullClass_self
-  have : 1 ≤ n := NeZero.pos n; omega
-
-include C in
-/-- A square-zero cycle of length `n` in a nondegenerate lattice forces `n + 1 ≤ rank L`. -/
-theorem add_one_le_finrank [L.IsNondegenerate] : n + 1 ≤ Module.finrank ℤ L := by
-  have := C.finrank_isotropicQuotientOrthogonal_add_succ; omega
-
 include C in
 /-- A square-zero cycle in a nondegenerate lattice of rank `10` has length at most `9`. -/
 theorem le_nine_of_finrank_eq_ten [L.IsNondegenerate] (hrank : Module.finrank ℤ L = 10) :
     n ≤ 9 := by
   have := C.add_one_le_finrank; omega
-
-/-- If `E = L.isotropicQuotient δ` is even, then `M^sat / ℤδ` is even. -/
-theorem isEven_saturatedCycleQuotientLattice_of_isEven_isotropicQuotient
-    (heven : (L.isotropicQuotient C.nullClass).IsEven) :
-    C.saturatedCycleQuotientLattice.IsEven := by
-  refine ((L.isEven_restrict_iff C.saturationSubmodule).mpr fun x ↦ ?_).radicalQuotient
-  have hx : (x : L) ∈ L.integralForm.orthogonal (ℤ ∙ C.nullClass) :=
-    C.nullOrthogonal_def ▸ C.saturationSubmodule_le_nullOrthogonal x.property
-  rw [show L.integralNorm (x : L) = (L.isotropicQuotient C.nullClass).integralNorm
-    (L.isotropicQuotientMap C.nullClass ⟨x.val, hx⟩) by
-    rw [integralNorm_apply, integralNorm_apply, L.integralForm_restrictRadicalQuotientMap]]
-  exact ((L.isotropicQuotient C.nullClass).even_integralNorm_iff _).mpr
-    (heven.exists_norm_eq_two_mul _)
-
-/-- If `E = L.isotropicQuotient δ` is even, then the restricted orthogonal complement `R` is
-even. -/
-theorem isEven_restrict_isotropicQuotientOrthogonal
-    (heven : (L.isotropicQuotient C.nullClass).IsEven) :
-    ((L.isotropicQuotient C.nullClass).restrict C.isotropicQuotientOrthogonal).IsEven :=
-  ((L.isotropicQuotient C.nullClass).isEven_restrict_iff _).mpr fun x ↦
-    ((L.isotropicQuotient C.nullClass).even_integralNorm_iff x.val).mpr
-      (heven.exists_norm_eq_two_mul x.val)
-
-/-- In a unimodular lattice of positive index `1`, the restricted orthogonal complement `R` is
-negative definite. -/
-theorem isNegDef_restrict_isotropicQuotientOrthogonal (hL : L.IsUnimodular)
-    (hsig : L.sigPos = 1) :
-    ((L.isotropicQuotient C.nullClass).restrict C.isotropicQuotientOrthogonal).IsNegDef :=
-  (L.isNegDef_isotropicQuotient_of_sigPos_eq_one hL hsig
-    C.nullClass_ne_zero C.integralForm_nullClass_self).restrict _
-/-! ## Full-rank saturation (`n + 1 = rank L`) -/
-/-- In a nondegenerate lattice with `n + 1 = rank L`, `R` is trivial. -/
-theorem isotropicQuotientOrthogonal_eq_bot_of_finrank_eq [L.IsNondegenerate]
-    (h : n + 1 = Module.finrank ℤ L) : C.isotropicQuotientOrthogonal = ⊥ := by
-  have hr : Module.finrank ℤ C.isotropicQuotientOrthogonal = 0 := by
-    have := C.finrank_isotropicQuotientOrthogonal_add_succ; omega
-  have := (Module.finrank_eq_zero_iff_of_free ℤ C.isotropicQuotientOrthogonal).mp hr
-  exact eq_bot_iff.mpr fun x hx ↦
-    congrArg Subtype.val (Subsingleton.elim (⟨x, hx⟩ : C.isotropicQuotientOrthogonal) 0)
-
-/-- In a nondegenerate lattice with `n + 1 = rank L`, `K = ℤδ`. -/
-theorem cycleOrthogonal_eq_span_nullClass_of_finrank_eq [L.IsNondegenerate]
-    (h : n + 1 = Module.finrank ℤ L) : C.cycleOrthogonal = ℤ ∙ C.nullClass := by
-  refine le_antisymm (fun x hx ↦ ?_)
-    ((Submodule.span_singleton_le_iff_mem _ _).mpr C.nullClass_mem_cycleOrthogonal)
-  have hxP : x ∈ L.integralForm.orthogonal (ℤ ∙ C.nullClass) :=
-    C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal hx
-  have hmem : L.isotropicQuotientMap C.nullClass ⟨x, hxP⟩ ∈ C.isotropicQuotientOrthogonal :=
-    C.isotropicQuotientOrthogonal_eq_map ▸ ⟨⟨x, hxP⟩, hx, rfl⟩
-  rw [C.isotropicQuotientOrthogonal_eq_bot_of_finrank_eq h, Submodule.mem_bot] at hmem
-  exact (L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_nullClass ⟨x, hxP⟩).mp hmem
-
-/-- In a nondegenerate lattice with `n + 1 = rank L`, `M^sat` equals `δ^⊥`. -/
-theorem saturationSubmodule_eq_nullOrthogonal_of_finrank_eq [L.IsNondegenerate]
-    (h : n + 1 = Module.finrank ℤ L) : C.saturationSubmodule = C.nullOrthogonal := by
-  rw [C.saturationSubmodule_def, ← L.orthogonal_orthogonal_eq_saturation,
-    ← C.cycleOrthogonal_def, C.cycleOrthogonal_eq_span_nullClass_of_finrank_eq h,
-    C.nullOrthogonal_def]
-
-private theorem isUnimodular_radicalQuotient_restrict_of_eq {S T : Submodule ℤ L} (h : S = T)
-    (hT : (L.restrict T).radicalQuotient.IsUnimodular) :
-    (L.restrict S).radicalQuotient.IsUnimodular := h ▸ hT
-
-/-- When `L` is unimodular and `n + 1 = rank L`, `M^sat / ℤδ` is unimodular. -/
-theorem isUnimodular_saturatedCycleQuotientLattice_of_finrank_eq (hL : L.IsUnimodular)
-    (h : n + 1 = Module.finrank ℤ L) : C.saturatedCycleQuotientLattice.IsUnimodular := by
-  have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
-  exact isUnimodular_radicalQuotient_restrict_of_eq
-    ((C.saturationSubmodule_eq_nullOrthogonal_of_finrank_eq h).trans C.nullOrthogonal_def)
-    (L.isUnimodular_isotropicQuotient hL C.integralForm_nullClass_self)
-
-/-- When `L` is unimodular and `n + 1 = rank L`, the saturation index satisfies `s ^ 2 = n`. -/
-theorem saturationIndex_sq_eq_of_finrank_eq (hL : L.IsUnimodular)
-    (h : n + 1 = Module.finrank ℤ L) : C.saturationIndex ^ 2 = n := by
-  have hdisc := C.saturatedCycleQuotientLattice.isUnimodular_iff_discriminant_eq_one.mp
-    (C.isUnimodular_saturatedCycleQuotientLattice_of_finrank_eq hL h)
-  have hmul := C.discriminant_saturatedCycleQuotientLattice_mul_saturationIndex_sq
-  rwa [hdisc, one_mul] at hmul
 
 /-- A square-zero cycle of length `9` in a unimodular rank-ten lattice has `s = 3`. -/
 theorem saturationIndex_eq_three_of_nine {C : SquareZeroCycle L 9} (hL : L.IsUnimodular)
@@ -287,59 +153,78 @@ theorem mem_multiplicativeNumericalPairs_of_isCharacteristicVector (hL : L.IsUni
 
 section Realization
 
-private def e8ChainIdx : Fin 7 → Fin 8 := ![0, 2, 3, 4, 5, 6, 7]
+private def e8ChainIdx (i : Fin 7) : Fin 8 := CartanMatrix.eChainEquiv 8 i.castSucc
 private theorem e8Chain_pairing (i j : Fin 7) :
     CartanMatrix.E 8 (e8ChainIdx i) (e8ChainIdx j) = CartanMatrix.A 7 i j := by
-  simp only [CartanMatrix.A, Matrix.of_apply]
-  revert i j; decide
+  rw [e8ChainIdx, e8ChainIdx, CartanMatrix.E_eChainEquiv_apply, CartanMatrix.eChain_apply,
+    ← TauCeti.chainEntry_eq_cartanMatrix_A, TauCeti.chainEntry_def]
+  simp only [Fin.ext_iff, Fin.val_castSucc]
+  have hi := i.isLt
+  have hj := j.isLt
+  split_ifs <;> omega
+
 private theorem exists_enriques_cycle_one (n : ℕ) [NeZero n] (hn : n ≤ 8) :
     ∃ C : SquareZeroCycle enriquesNumericalLattice n, C.saturationIndex = 1 := by
   rw [enriquesNumericalLattice_def]
   let β : Fin (n - 1) → typeE₈RootLattice :=
     fun k ↦ typeE₈SimpleRootBasis (e8ChainIdx ⟨k.val, by omega⟩)
-  have hβ : IsAChain typeE₈RootLattice β := fun i j ↦ by
-    simp only [β, integralForm_typeE₈SimpleRootBasis]
-    rw [e8Chain_pairing ⟨i.val, by omega⟩ ⟨j.val, by omega⟩]
-    simp only [CartanMatrix.A, Matrix.of_apply]
-    by_cases h : i = j
-    · subst h; simp
-    · simp [h, show (⟨i.val, by omega⟩ : Fin 7) ≠ ⟨j.val, by omega⟩ from
-        fun e ↦ h (Fin.ext (congrArg (Fin.val (n := 7)) e))]
+  have hβ : IsAChain typeE₈RootLattice β := isAChain_iff.mpr fun i j ↦ by
+    simp only [β, integralForm_typeE₈SimpleRootBasis, e8Chain_pairing,
+      ← TauCeti.chainEntry_eq_cartanMatrix_A]
   refine ⟨ofNegativeChain hβ, saturationIndex_ofNegativeChain_eq_one hβ fun k y hk hky ↦ ?_⟩
   let g : Fin (n - 1) → Fin 8 := fun i ↦ e8ChainIdx ⟨i.val, by omega⟩
   have he : Set.range β = typeE₈SimpleRootBasis '' Set.range g :=
     Set.range_comp' typeE₈SimpleRootBasis g
   rw [he, typeE₈SimpleRootBasis.mem_span_image] at hky ⊢
-  intro j hj
-  apply hky
-  simpa [Finsupp.mem_support_iff, map_zsmul, smul_eq_mul, hk] using
-    (Finsupp.mem_support_iff.mp hj)
+  rw [map_smul, Finsupp.support_smul_eq hk] at hky
+  exact hky
+
+private theorem e8ChainIdx_eq (i : Fin 7) :
+    e8ChainIdx i = ⟨if i.val = 0 then 0 else i.val + 1, by
+      have := i.isLt
+      split_ifs <;> omega⟩ := by
+  have hi := i.isLt
+  simp only [e8ChainIdx, Fin.ext_iff, CartanMatrix.eChainEquiv_apply_val, Fin.val_castSucc]
+  split_ifs <;> omega
 
 private def a7PrimeE8Coords : Fin 7 → Fin 8 → ℤ :=
-  ![![-2, -2, -3, -4, -3, -2, -1, 0], ![1, 0, 0, 0, 0, 0, 0, 0], ![0, 0, 1, 0, 0, 0, 0, 0],
-    ![0, 0, 0, 1, 0, 0, 0, 0], ![0, 0, 0, 0, 1, 0, 0, 0], ![0, 0, 0, 0, 0, 1, 0, 0],
-    ![0, 0, 0, 0, 0, 0, 1, 0]]
+  Fin.cons (Fin.snoc (-DynkinType.e7Coroot 62) 0)
+    (fun k : Fin 6 ↦ Pi.single (e8ChainIdx k.castSucc) 1)
+
 private def a8E8Coords : Fin 8 → Fin 8 → ℤ :=
-  ![![1, 0, 0, 0, 0, 0, 0, 0], ![0, 0, 1, 0, 0, 0, 0, 0], ![0, 0, 0, 1, 0, 0, 0, 0],
-    ![0, 0, 0, 0, 1, 0, 0, 0], ![0, 0, 0, 0, 0, 1, 0, 0], ![0, 0, 0, 0, 0, 0, 1, 0],
-    ![0, 0, 0, 0, 0, 0, 0, 1], ![-2, -3, -4, -6, -5, -4, -3, -2]]
+  Fin.snoc (fun k ↦ Pi.single (e8ChainIdx k) 1) (-DynkinType.e8Coroot 119)
+
 private theorem exists_enriques_cycle_eight_two :
     ∃ C : SquareZeroCycle enriquesNumericalLattice 8, C.saturationIndex = 2 := by
   rw [enriquesNumericalLattice_def]
   let β : Fin 7 → typeE₈RootLattice := fun k ↦ typeE₈CoordinateEquiv (a7PrimeE8Coords k)
-  have hβ : IsAChain typeE₈RootLattice β := fun i j ↦ by
-    simp only [β, integralForm_typeE₈CoordinateEquiv, CartanMatrix.A, Matrix.of_apply]
-    revert i j; decide
+  have hβ : IsAChain typeE₈RootLattice β := isAChain_iff.mpr fun i j ↦ by
+    simp only [β, integralForm_typeE₈CoordinateEquiv, CartanMatrix.A, Matrix.of_apply,
+      a7PrimeE8Coords, DynkinType.e7Coroot_apply_62, e8ChainIdx_eq]
+    revert i j
+    decide
   let y : typeE₈RootLattice := typeE₈CoordinateEquiv (Pi.single 1 1)
   refine ⟨ofNegativeChain hβ, saturationIndex_ofNegativeChain_eq_two hβ (by decide) (y := y)
     (fun hy ↦ ?_) ((Submodule.mem_span_range_iff_exists_fun ℤ).mpr ⟨![-1, -2, -3, -4, -3, -2, -1],
       by apply typeE₈CoordinateEquiv.symm.injective; ext j
-         simp only [map_sum, map_zsmul, β, LinearEquiv.symm_apply_apply, y]; revert j; decide⟩)⟩
+         simp only [map_sum, map_zsmul, β, LinearEquiv.symm_apply_apply, y,
+           a7PrimeE8Coords, DynkinType.e7Coroot_apply_62, e8ChainIdx_eq]
+         revert j
+         decide⟩)⟩
   obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp hy
   have h := congrArg (fun z ↦ typeE₈CoordinateEquiv.symm z 1) hc
   simp only [map_sum, map_zsmul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
     β, LinearEquiv.symm_apply_apply, y] at h
-  norm_num [Fin.sum_univ_succ, Fin.sum_univ_zero, a7PrimeE8Coords, Pi.single_apply] at h; omega
+  have h0 : a7PrimeE8Coords 0 1 = -2 := by
+    simp only [a7PrimeE8Coords, DynkinType.e7Coroot_apply_62]
+    decide
+  have hs : ∀ k : Fin 6, a7PrimeE8Coords k.succ 1 = 0 := by
+    simp only [a7PrimeE8Coords, Fin.cons_succ, e8ChainIdx_eq]
+    decide
+  simp only [Fin.sum_univ_succ, h0, hs, mul_zero, Finset.sum_const_zero, add_zero,
+    Pi.single_eq_same] at h
+  omega
+
 private theorem exists_enriques_cycle_nine_three :
     ∃ C : SquareZeroCycle enriquesNumericalLattice 9, C.saturationIndex = 3 := by
   have hU : (hyperbolicPlane.orthogonalSum (-typeE₈RootLattice)).IsUnimodular :=
@@ -348,9 +233,11 @@ private theorem exists_enriques_cycle_nine_three :
     enriquesNumericalLattice_def ▸ finrank_enriquesNumericalLattice
   rw [enriquesNumericalLattice_def]
   have hβ : IsAChain typeE₈RootLattice (fun k : Fin 8 ↦ typeE₈CoordinateEquiv (a8E8Coords k)) :=
-    fun i j ↦ by
-      simp only [integralForm_typeE₈CoordinateEquiv, CartanMatrix.A, Matrix.of_apply]
-      revert i j; decide
+    isAChain_iff.mpr fun i j ↦ by
+      simp only [integralForm_typeE₈CoordinateEquiv, CartanMatrix.A, Matrix.of_apply,
+        a8E8Coords, DynkinType.e8Coroot_apply_last_positive, e8ChainIdx_eq]
+      revert i j
+      decide
   exact ⟨ofNegativeChain hβ, saturationIndex_eq_three_of_nine hU hrank⟩
 
 /-- Every pair `(n, s) ∈ multiplicativeNumericalPairs` is realized by a square-zero cycle in the
@@ -402,7 +289,7 @@ theorem exists_four_saturationIndex_two_unimodular_rank_ten :
     simp only [signature, Prod.mk.injEq] at hsig; omega
   let β : Fin 3 → unitLattice (Fin 8) :=
     fun k ↦ unitLatticeCarrierEquiv (Fin 8) (oddFourTwoCoords k)
-  have hβ : IsAChain (unitLattice (Fin 8)) β := fun i j ↦ by
+  have hβ : IsAChain (unitLattice (Fin 8)) β := isAChain_iff.mpr fun i j ↦ by
     simp only [β, integralForm_unitLatticeCarrierEquiv, CartanMatrix.A, Matrix.of_apply]
     revert i j; decide
   let y : unitLattice (Fin 8) := unitLatticeCarrierEquiv (Fin 8) (Pi.single 0 1)

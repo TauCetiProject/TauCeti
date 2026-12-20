@@ -19,9 +19,8 @@ import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 Given an integral lattice `L` and a nonzero isotropic vector `δ : L`, this file records how
 evenness and signature behave under restriction and passage to `L.isotropicQuotient δ`:
 evenness from `L` even or `δ` characteristic, signature `(1, 0, 1)` for a plane spanned by `δ` and
-a partner pairing to `1`, the drop of `sigPos` and `sigNeg` by `1` for a nondegenerate lattice
-with such a partner or for a unimodular lattice,
-and negative definiteness of `L.isotropicQuotient δ` when `L` is unimodular with `L.sigPos = 1`.
+a partner pairing to `1`, the drop of `sigPos` and `sigNeg` by `1` for a nondegenerate lattice,
+and negative definiteness of `L.isotropicQuotient δ` when `L` is nondegenerate with `L.sigPos = 1`.
 
 ## References
 
@@ -79,72 +78,87 @@ theorem signature_restrict_span_pair (L : IntegralLattice V) {v w : L}
     interval_cases (L.restrict S).sigNeg <;> norm_num at hsign; rfl
   exact Prod.ext (show (L.restrict S).sigPos = 1 by omega) (Prod.ext hnull hneg)
 
-private theorem sig_isotropicQuotient_add_one_of_integralForm_eq_one (L : IntegralLattice V)
-    [L.IsNondegenerate] {δ e : L} (h0 : L.integralForm δ δ = 0) (he : L.integralForm δ e = 1) :
+private theorem sig_isotropicQuotient_add_one (L : IntegralLattice V) [L.IsNondegenerate]
+    {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
     (L.isotropicQuotient δ).sigPos + 1 = L.sigPos ∧
       (L.isotropicQuotient δ).sigNeg + 1 = L.sigNeg := by
-  let S := Submodule.span ℤ (Set.range ![δ, e])
-  have hsplit := L.orthogonalSplittingIsometry S (L.bijective_restrict_span_pair h0 he)
-  have hQ := L.orthogonalSpanPairIsometryIsotropicQuotient h0 he
-  have hP : (ofIntegralForm (L.integralForm.restrict S)
-      (L.isSymm_integralForm.restrict S)).signature = (1, 0, 1) := by
-    rw [← L.restrict_def S]; exact L.signature_restrict_span_pair h0 he
-  have hsigPos : L.sigPos = (ofIntegralForm (L.integralForm.restrict S)
-      (L.isSymm_integralForm.restrict S)).sigPos + (L.isotropicQuotient δ).sigPos := by
-    rw [← hsplit.sigPos_eq, sigPos_orthogonalSum, hQ.sigPos_eq]
-  have hsigNeg : L.sigNeg = (ofIntegralForm (L.integralForm.restrict S)
-      (L.isSymm_integralForm.restrict S)).sigNeg + (L.isotropicQuotient δ).sigNeg := by
-    rw [← hsplit.sigNeg_eq, sigNeg_orthogonalSum, hQ.sigNeg_eq]
-  simp only [signature, Prod.mk.injEq] at hP; exact ⟨by omega, by omega⟩
+  have := L.finiteDimensional
+  let S := L.integralForm.orthogonal (ℤ ∙ δ)
+  let W := LinearMap.range (L.restrictMap S)
+  let Q := L.form.toQuadraticMap
+  have hW : finrank ℚ W + 1 = finrank ℚ V := by
+    rw [L.finrank_range_restrictMap S, ← L.finrank_carrier]
+    exact L.finrank_orthogonal_span_singleton_add_one δ fun h ↦
+      hδ <| ((nondegenerate_integralForm_iff L).mpr L.form_nondegenerate).1
+        δ fun y ↦ by simpa using DFunLike.congr_fun h y
+  have hQ : (Q.restrict W).comp (L.restrictMap S).rangeRestrict =
+      (L.restrict S).form.toQuadraticMap := by
+    ext x
+    exact L.form_restrictMap S x x
+  have hp := QuadraticForm.sigPos_le_sigPos_restrict_add Q W
+  have hn := QuadraticForm.sigNeg_le_sigNeg_restrict_add Q W
+  rw [← QuadraticForm.sigPos_comp_of_surjective _ (L.restrictMap S).surjective_rangeRestrict,
+    hQ] at hp
+  rw [← QuadraticForm.sigNeg_comp_of_surjective _ (L.restrictMap S).surjective_rangeRestrict,
+    hQ] at hn
+  have hL := L.signature_sum_eq_finrank
+  have hE := (L.isotropicQuotient δ).signature_sum_eq_finrank
+  have hr := L.finrank_isotropicQuotient_add_two hδ h0
+  rw [finrank_carrier, finrank_carrier] at hr
+  have hz : L.sigNull = 0 := by
+    by_contra hnz
+    exact (L.isDegenerate_iff_not_nondegenerate.mp
+      (L.isDegenerate_iff_sigNull_pos.mpr (Nat.pos_of_ne_zero hnz))) L.form_nondegenerate
+  have he := (L.isotropicQuotient δ).radical_eq_bot_iff_sigNull_eq_zero.mp
+    (L.restrict S).radical_radicalQuotient_eq_bot
+  rw [show (L.isotropicQuotient δ).sigPos = (L.restrict S).sigPos from
+    (L.restrict S).sigPos_radicalQuotient, show (L.isotropicQuotient δ).sigNeg =
+    (L.restrict S).sigNeg from (L.restrict S).sigNeg_radicalQuotient] at hE ⊢
+  change L.sigPos ≤ (L.restrict S).sigPos + (finrank ℚ V - finrank ℚ W) at hp
+  change L.sigNeg ≤ (L.restrict S).sigNeg + (finrank ℚ V - finrank ℚ W) at hn
+  omega
+
+/-- In a nondegenerate lattice, forming `L.isotropicQuotient δ` for a nonzero isotropic vector `δ`
+decreases the positive index of inertia by `1`. -/
+theorem sigPos_isotropicQuotient_add_one (L : IntegralLattice V) [L.IsNondegenerate]
+    {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
+    (L.isotropicQuotient δ).sigPos + 1 = L.sigPos :=
+  (L.sig_isotropicQuotient_add_one hδ h0).1
+
+/-- In a nondegenerate lattice, forming `L.isotropicQuotient δ` for a nonzero isotropic vector `δ`
+decreases the negative index of inertia by `1`. -/
+theorem sigNeg_isotropicQuotient_add_one (L : IntegralLattice V) [L.IsNondegenerate]
+    {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
+    (L.isotropicQuotient δ).sigNeg + 1 = L.sigNeg :=
+  (L.sig_isotropicQuotient_add_one hδ h0).2
+
+/-- In a nondegenerate lattice of positive index `1`, the quotient by any nonzero isotropic
+vector is negative definite. -/
+theorem isNegDef_isotropicQuotient_of_sigPos_eq_one (L : IntegralLattice V) [L.IsNondegenerate]
+    (hsig : L.sigPos = 1) {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
+    (L.isotropicQuotient δ).IsNegDef := by
+  have hpos := L.sigPos_isotropicQuotient_add_one hδ h0
+  rw [isNegDef_iff_sigPos_eq_zero_and_sigNull_eq_zero]
+  refine ⟨by omega, ?_⟩
+  exact (L.isotropicQuotient δ).radical_eq_bot_iff_sigNull_eq_zero.mp
+    (L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radical_radicalQuotient_eq_bot
 
 /-- In a nondegenerate lattice, an isotropic vector `δ` with a partner `e` satisfying `δ · e = 1`
 has `(L.isotropicQuotient δ).sigPos + 1 = L.sigPos`. -/
 theorem sigPos_isotropicQuotient_add_one_of_integralForm_eq_one (L : IntegralLattice V)
     [L.IsNondegenerate] {δ e : L} (h0 : L.integralForm δ δ = 0) (he : L.integralForm δ e = 1) :
-    (L.isotropicQuotient δ).sigPos + 1 = L.sigPos :=
-  (L.sig_isotropicQuotient_add_one_of_integralForm_eq_one h0 he).1
+    (L.isotropicQuotient δ).sigPos + 1 = L.sigPos := by
+  apply L.sigPos_isotropicQuotient_add_one _ h0
+  rintro rfl
+  simp at he
 
 /-- In a nondegenerate lattice, an isotropic vector `δ` with a partner `e` satisfying `δ · e = 1`
 has `(L.isotropicQuotient δ).sigNeg + 1 = L.sigNeg`. -/
 theorem sigNeg_isotropicQuotient_add_one_of_integralForm_eq_one (L : IntegralLattice V)
     [L.IsNondegenerate] {δ e : L} (h0 : L.integralForm δ δ = 0) (he : L.integralForm δ e = 1) :
-    (L.isotropicQuotient δ).sigNeg + 1 = L.sigNeg :=
-  (L.sig_isotropicQuotient_add_one_of_integralForm_eq_one h0 he).2
-
-private theorem sig_isotropicQuotient_add_one (L : IntegralLattice V) (hL : L.IsUnimodular)
-    {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
-    (L.isotropicQuotient δ).sigPos + 1 = L.sigPos ∧
-      (L.isotropicQuotient δ).sigNeg + 1 = L.sigNeg := by
-  have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
-  obtain ⟨p, hp, hp0, hperp⟩ := L.exists_isPrimitive_isotropic_orthogonal_eq hδ h0
-  obtain ⟨e, he⟩ := hL.exists_integralForm_eq_one hp
-  -- The radical quotient depends only on the orthogonal submodule.
-  rw [isotropicQuotient, hperp]
-  exact L.sig_isotropicQuotient_add_one_of_integralForm_eq_one hp0 he
-
-/-- In a unimodular lattice, passing to `L.isotropicQuotient δ` for a nonzero isotropic vector `δ`
-decreases the positive index of inertia by `1`. -/
-theorem sigPos_isotropicQuotient_add_one (L : IntegralLattice V) (hL : L.IsUnimodular)
-    {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
-    (L.isotropicQuotient δ).sigPos + 1 = L.sigPos :=
-  (L.sig_isotropicQuotient_add_one hL hδ h0).1
-
-/-- In a unimodular lattice, passing to `L.isotropicQuotient δ` for a nonzero isotropic vector `δ`
-decreases the negative index of inertia by `1`. -/
-theorem sigNeg_isotropicQuotient_add_one (L : IntegralLattice V) (hL : L.IsUnimodular)
-    {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
-    (L.isotropicQuotient δ).sigNeg + 1 = L.sigNeg :=
-  (L.sig_isotropicQuotient_add_one hL hδ h0).2
-
-/-- In a unimodular lattice of positive index `1`, the isotropic quotient of any nonzero isotropic
-vector is negative definite. -/
-theorem isNegDef_isotropicQuotient_of_sigPos_eq_one (L : IntegralLattice V) (hL : L.IsUnimodular)
-    (hsig : L.sigPos = 1) {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
-    (L.isotropicQuotient δ).IsNegDef := by
-  have hpos := L.sigPos_isotropicQuotient_add_one hL hδ h0
-  rw [isNegDef_iff_sigPos_eq_zero_and_sigNull_eq_zero]
-  refine ⟨by omega, ?_⟩
-  exact (L.isotropicQuotient δ).radical_eq_bot_iff_sigNull_eq_zero.mp
-    (L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radical_radicalQuotient_eq_bot
+    (L.isotropicQuotient δ).sigNeg + 1 = L.sigNeg := by
+  apply L.sigNeg_isotropicQuotient_add_one _ h0
+  rintro rfl
+  simp at he
 
 end TauCeti.IntegralLattice
