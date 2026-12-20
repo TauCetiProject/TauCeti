@@ -12,6 +12,7 @@ public import Mathlib.Logic.Equiv.Bool
 public import TauCeti.Combinatorics.SimpleGraph.Sum
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.Metric
 import TauCeti.Data.Fin.Parity
 
 /-!
@@ -582,16 +583,13 @@ theorem Coloring.eq_of_even_dist {G : SimpleGraph V} (c : G.Coloring Bool) {u v 
 
 /-- Two distinct neighbours of a vertex in a graph coloured by `Bool` are at distance `2`. -/
 theorem Coloring.dist_eq_two_of_adj {G : SimpleGraph V} (c : G.Coloring Bool) {p q L : V}
-    (hpq : p ≠ q)
-    (hpL : G.Adj p L)
-    (hqL : G.Adj q L) : G.dist p q = 2 := by
-  have h : G.edist p q = 2 := edist_eq_two_iff.2 ⟨hpq, fun h ↦ by
-    have h1 := c.valid h
-    have h2 := c.valid hpL
-    have h3 := c.valid hqL
-    revert h1 h2 h3
-    cases c p <;> cases c q <;> cases c L <;> simp, ⟨L, hpL, hqL⟩⟩
-  simp [dist, h]
+    (hpq : p ≠ q) (hpL : G.Adj p L) (hqL : G.Adj q L) : G.dist p q = 2 := by
+  refine dist_eq_two_of_adj_of_not_adj hpq (fun h ↦ ?_) hpL hqL
+  have h1 := c.valid h
+  have h2 := c.valid hpL
+  have h3 := c.valid hqL
+  revert h1 h2 h3
+  cases c p <;> cases c q <;> cases c L <;> simp
 
 /-- In a graph coloured by `Bool`, two vertices at distance `2` have the same colour. -/
 theorem Coloring.eq_of_dist_eq_two {G : SimpleGraph V} (c : G.Coloring Bool) {p q : V}
