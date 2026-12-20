@@ -92,14 +92,16 @@ noncomputable instance isLeftAdjoint_sheafCompose_restrictScalars
     hasSheafCompose_of_preservesLimitsOfSize _
   exact (restrictCoextendScalarsAdj J f).isLeftAdjoint
 
-/-- Restriction of coefficients leaves the underlying additive sheaf unchanged. -/
-lemma sheafCompose_restrictScalars_comp_forget₂
+/-- Restriction of coefficients leaves the underlying additive sheaf unchanged,
+with identity components. -/
+@[expose, simps! hom_app inv_app]
+noncomputable def sheafComposeRestrictScalarsCompForget₂Iso
     {R : Type u₁} {S : Type u₂} [Ring R] [Ring S] (f : R →+* S)
     [J.HasSheafCompose (ModuleCat.restrictScalars.{max u₂ t} f)]
     [J.HasSheafCompose (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t})]
     [J.HasSheafCompose (forget₂ (ModuleCat.{max u₂ t} S) AddCommGrpCat.{max u₂ t})] :
     sheafCompose J (ModuleCat.restrictScalars.{max u₂ t} f) ⋙
-        sheafCompose J (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t}) =
-      sheafCompose J (forget₂ (ModuleCat.{max u₂ t} S) AddCommGrpCat.{max u₂ t}) := rfl
+        sheafCompose J (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t}) ≅
+      sheafCompose J (forget₂ (ModuleCat.{max u₂ t} S) AddCommGrpCat.{max u₂ t}) := Iso.refl _
 
 end CategoryTheory.GrothendieckTopology
