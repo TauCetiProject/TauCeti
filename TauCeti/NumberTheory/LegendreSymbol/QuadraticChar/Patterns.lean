@@ -7,11 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
-import Mathlib.FieldTheory.Separable
-import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.BigOperators.Finset.Powerset
-import TauCeti.Algebra.Polynomial.Squarefree.Basic
-import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.MulChar.WeilBound
 
 /-!
@@ -26,9 +22,8 @@ Let `F` be a finite field of odd characteristic with `q` elements, `A ⊆ F` a f
 
 Expanding the indicator product `∏_{a ∈ A} (1 + ε a * η(x - a))` over all `x` gives `2 ^ #A * N`,
 plus a boundary contribution from `x ∈ A` in `[0, #A * 2 ^ (#A - 1)]`, and equals `q` plus a sum
-over nonempty subsets `T ⊆ A` of the character sums `∑_x η(∏_{a ∈ T} (x - a))`. Each polynomial
-`∏_{a ∈ T} (X - a)` is squarefree of positive degree, hence not a constant times a square
-(`Squarefree.ne_C_mul_pow`), so Weil's bound gives at most `(#T - 1) √q` per subset; summing over
+over nonempty subsets `T ⊆ A` of the character sums `∑_x η(∏_{a ∈ T} (x - a))`. Each of these is
+at most `(#T - 1) √q` in absolute value (`TauCeti.abs_sum_prod_quadraticChar_sub_le`); summing over
 the subsets uses `Finset.sum_powerset_card`.
 
 ## Main results
@@ -78,34 +73,6 @@ private theorem sum_prod_one_add_mul_quadraticChar_bounds {A : Finset F} {ε : F
   refine ⟨sum_nonneg fun x hx ↦ (hpt x hx).1, ?_⟩
   have h := sum_le_card_nsmul A _ _ fun x hx ↦ (hpt x hx).2
   rwa [nsmul_eq_mul] at h
-
--- proof-specific: Weil bound for one nonempty subset term of the subset expansion below.
-/-- In odd characteristic, for a nonempty finite set `T ⊆ F`,
-`|∑_x ∏_{a ∈ T} η(x - a)| ≤ (#T - 1) √q`. -/
-private theorem abs_sum_prod_quadraticChar_sub_le (hF : ringChar F ≠ 2) {T : Finset F}
-    (hT : T.Nonempty) :
-    |((∑ x : F, ∏ a ∈ T, quadraticChar F (x - a) : ℤ) : ℝ)| ≤ ((#T : ℝ) - 1) * √(Nat.card F) := by
-  classical
-  let ηC : MulChar F ℂ := (quadraticChar F).ringHomComp (Int.castRingHom ℂ)
-  have hord : orderOf ηC = 2 := orderOf_eq_prime
-    ((quadraticChar_isQuadratic F).comp (Int.castRingHom ℂ)).sq_eq_one
-    (quadraticChar_ringHomComp_ne_one hF (by simp))
-  let f : F[X] := ∏ a ∈ T, (X - C a)
-  have hdeg : f.natDegree = #T := by
-    rw [natDegree_prod_of_monic _ _ fun a _ ↦ monic_X_sub_C a]
-    simp
-  have hsq : Squarefree f :=
-    (separable_prod_X_sub_C_iff' (f := id).mpr fun _ _ _ _ h ↦ h).squarefree
-  have hweil := MulChar.norm_sum_apply_eval_le ηC (f := f) fun ⟨c, h, hEq⟩ ↦
-    hsq.ne_C_mul_pow (by rw [hdeg]; exact hT.card_pos) c h (by omega) hEq
-  have hsum : ∑ x : F, ηC (f.eval x) = ((∑ x : F, ∏ a ∈ T, quadraticChar F (x - a) : ℤ) : ℂ) := by
-    push_cast
-    exact sum_congr rfl fun x _ ↦ by simp [f, ηC, eval_prod, map_prod]
-  rw [hsum, ← Complex.ofReal_intCast, Complex.norm_real, Real.norm_eq_abs] at hweil
-  refine hweil.trans (mul_le_mul_of_nonneg_right (sub_le_sub_right ?_ 1) (Real.sqrt_nonneg _))
-  -- The number of distinct roots is at most the degree `#T`.
-  exact_mod_cast (Multiset.toFinset_card_le _).trans
-    ((card_roots' _).trans (natDegree_map_le.trans hdeg.le))
 
 -- proof-specific: evaluation of the indicator product outside A for abs_two_pow_mul_card_sub_le.
 /-- For signs `ε a = ±1` on `A` and `x ∉ A`, the indicator product
@@ -164,8 +131,9 @@ private theorem abs_sum_prod_one_add_sub_card_le (hF : ringChar F ≠ 2) (A : Fi
         have hcard : ∑ T ∈ A.powerset, (#T : ℝ) = (#A : ℝ) * 2 ^ (#A - 1) := by
           exact_mod_cast A.sum_powerset_card
         have hfull : ∑ T ∈ A.powerset, ((#T : ℝ) - 1) = (#A : ℝ) * 2 ^ (#A - 1) - 2 ^ #A := by
-          rw [sum_sub_distrib, hcard, sum_const, card_powerset, nsmul_eq_mul,
-            mul_one, Nat.cast_pow, Nat.cast_ofNat]
+          rw [sum_sub_distrib, hcard, sum_const, card_powerset]
+          -- It remains to read the `ℕ`-scalar `2 ^ #A • (1 : ℝ)` as the real number `2 ^ #A`.
+          simp
         have hsplit := add_sum_erase A.powerset (fun T ↦ (#T : ℝ) - 1) (empty_mem_powerset A)
         simp only [card_empty, Nat.cast_zero, zero_sub] at hsplit
         linarith
