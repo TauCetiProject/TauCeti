@@ -154,13 +154,8 @@ private theorem insert_mem_chainsBetween {a b y : P} (hy : y < b) {D : Finset P}
     · exact mem_Icc.2 ⟨hay.trans hy.le, le_rfl⟩
     · obtain ⟨h1, h2⟩ := mem_Icc.1 (hsub hz)
       exact mem_Icc.2 ⟨h1, h2.trans hy.le⟩
-  · intro u hu v hv huv
-    simp only [coe_insert, Set.mem_insert_iff, mem_coe] at hu hv
-    rcases hu with rfl | hu <;> rcases hv with rfl | hv
-    · exact absurd rfl huv
-    · exact Or.inr ((mem_Icc.1 (hsub hv)).2.trans hy.le)
-    · exact Or.inl ((mem_Icc.1 (hsub hu)).2.trans hy.le)
-    · exact hch hu hv huv
+  · rw [coe_insert]
+    exact hch.insert fun z hz _ => Or.inr ((mem_Icc.1 (hsub hz)).2.trans hy.le)
 
 private theorem erase_insert_of_mem_chainsBetween {a b y : P} (hy : y < b) {D : Finset P}
     (hD : D ∈ chainsBetween a y) : (insert b D).erase b = D := by

@@ -80,18 +80,8 @@ private theorem insert_insert_mem_chainsBetween [LocallyFiniteOrder P] {D : Fins
   obtain ⟨hch, -⟩ := mem_openChains.1 hD
   refine mem_chainsBetween.2 ⟨fun y _ => mem_Icc.2 ⟨bot_le, le_top⟩, ?_,
     mem_insert_self _ _, mem_insert_of_mem (mem_insert_self _ _)⟩
-  intro a ha b hb hab
-  simp only [coe_insert, Set.mem_insert_iff, mem_coe] at ha hb
-  rcases ha with rfl | rfl | ha <;> rcases hb with rfl | rfl | hb
-  · exact absurd rfl hab
-  · exact Or.inl bot_le
-  · exact Or.inl bot_le
-  · exact Or.inr bot_le
-  · exact absurd rfl hab
-  · exact Or.inr le_top
-  · exact Or.inr bot_le
-  · exact Or.inl le_top
-  · exact hch ha hb hab
+  rw [coe_insert, coe_insert]
+  exact (hch.insert fun _ _ _ => Or.inr le_top).insert fun _ _ _ => Or.inl bot_le
 
 omit [Fintype P] in
 private theorem insert_insert_erase_erase_of_mem_chainsBetween [LocallyFiniteOrder P]
