@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.GlobalDim
 public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 public import TauCeti.CategoryTheory.Semisimple.Basic
@@ -153,27 +152,18 @@ theorem doubleDualTrace_scalar_whiskerRight_comp {X : C}
     (a : 𝟙_ C ⟶ 𝟙_ C) (f : X ⟶ (Xᘁ : C)ᘁ) :
     doubleDualTrace ((λ_ X).inv ≫ a ▷ X ≫ (λ_ X).hom ≫ f) =
       a ≫ doubleDualTrace f := by
-  have h : η_ X Xᘁ ≫ ((λ_ X).inv ≫ a ▷ X ≫ (λ_ X).hom ≫ f) ▷ (Xᘁ : C) =
-      a ≫ η_ X Xᘁ ≫ f ▷ (Xᘁ : C) := by
-    calc
-      _ = (η_ X Xᘁ ≫ (λ_ (X ⊗ (Xᘁ : C))).inv) ≫ a ▷ (X ⊗ (Xᘁ : C)) ≫
-          (λ_ (X ⊗ (Xᘁ : C))).hom ≫ f ▷ (Xᘁ : C) := by monoidal
-      _ = _ := by rw [comp_scalar_whiskerRight_assoc]; simp
-  rw [doubleDualTrace_def, doubleDualTrace_def, reassoc_of% h]
+  rw [doubleDualTrace_def, doubleDualTrace_def]
+  simpa only [comp_whiskerRight, Category.assoc] using
+    comp_leftScalar_whiskerRight_assoc a (η_ X Xᘁ)
+      (f ▷ (Xᘁ : C) ≫ ε_ (Xᘁ : C) ((Xᘁ : C)ᘁ : C))
 
 /-- A unit endomorphism acting from the right factors out of the inverse double-dual trace. -/
 theorem doubleDualTrace_rightAdjointMate_comp_whiskerLeft_scalar {X : C}
     (g : (Xᘁ : C)ᘁ ⟶ X) (a : 𝟙_ C ⟶ 𝟙_ C) :
     doubleDualTrace ((g ≫ (ρ_ X).inv ≫ X ◁ a ≫ (ρ_ X).hom)ᘁ) =
       doubleDualTrace (gᘁ) ≫ a := by
-  have h : (Xᘁ : C) ◁ ((ρ_ X).inv ≫ X ◁ a ≫ (ρ_ X).hom) ≫ ε_ X Xᘁ =
-      ε_ X Xᘁ ≫ a := by
-    calc
-      _ = (ρ_ ((Xᘁ : C) ⊗ X)).inv ≫ ((Xᘁ : C) ⊗ X) ◁ a ≫
-          ((ρ_ ((Xᘁ : C) ⊗ X)).hom ≫ ε_ X Xᘁ) := by monoidal
-      _ = _ := by rw [whiskerLeft_scalar_comp]; simp
   rw [doubleDualTrace_rightAdjointMate, doubleDualTrace_rightAdjointMate,
-    whiskerLeft_comp, Category.assoc, h]
+    whiskerLeft_comp, Category.assoc, whiskerLeft_rightScalar_comp]
   simp only [Category.assoc]
 
 /-- Compatible double-dual inverse maps have the same trace on isomorphic objects. -/
