@@ -42,16 +42,13 @@ def augmentationProjection (x₀ : X) : MonoidAlgebra R X →ₗ[R]
 theorem coe_augmentationProjection (x₀ : X) (v : MonoidAlgebra R X) :
     (augmentationProjection R G X x₀ v : MonoidAlgebra R X) =
       v - (MonoidAlgebra.basis X R).sumCoords v • MonoidAlgebra.single x₀ 1 := by
-  let z : MonoidAlgebra R X := (MonoidAlgebra.basis X R).sumCoords v • MonoidAlgebra.single x₀ 1
-  have hz : z ∈ Submodule.span R {MonoidAlgebra.single x₀ (1 : R)} :=
-    Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-  have hv : v - z ∈ (augmentationSubrepresentation R G X).toSubmodule := by
-    rw [toSubmodule_augmentationSubrepresentation, LinearMap.mem_ker, map_sub]
-    simp only [z, map_smul]
-    simp
-  have h := Submodule.projectionOnto_apply_of_mem_left (isCompl_augmentation_single R G X x₀) hv
-  rw [map_sub, Submodule.projectionOnto_apply_of_mem_right _ hz, sub_zero] at h
-  simpa only [augmentationProjection, z] using congrArg Subtype.val h
+  unfold augmentationProjection
+  generalize_proofs h
+  revert h
+  rw [toSubmodule_augmentationSubrepresentation]
+  intro _
+  exact LinearMap.projectionOnto_ker_apply (f := (MonoidAlgebra.basis X R).sumCoords)
+    (v := MonoidAlgebra.single x₀ 1) (by simp) v
 
 /-- The sum-zero projection is a retraction of the augmentation inclusion. -/
 @[simp]
