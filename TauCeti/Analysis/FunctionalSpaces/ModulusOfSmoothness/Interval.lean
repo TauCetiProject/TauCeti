@@ -49,6 +49,8 @@ and `f ∈ Lᵖ[a, b]` it tends to zero with `t`.
   step `h ≥ 0` has `‖Δ_h^k g‖_{Lᵖ[a, c - k h]} ^ ρ ≤ 2 ^ k ‖g‖_{Lᵖ[a, c]} ^ ρ`.
 * `TauCeti.aestronglyMeasurable_fwdDiff_iter_restrict_Icc`: the iterated difference `Δ_h^k g`,
   `h ≥ 0`, is almost everywhere strongly measurable on `[a, c - k h]` when `g` is on `[a, c]`.
+* `TauCeti.fwdDiff_iter_ae_eq_restrict_Icc`: the iterated differences `Δ_h^k f` and `Δ_h^k g`,
+  `h ≥ 0`, agree almost everywhere on `[a, c - k h]` when `f` and `g` agree on `[a, c]`.
 * `TauCeti.intervalModulus_congr_ae`: the modulus only depends on `f` almost everywhere on `[a, b]`.
 * `TauCeti.intervalModulus_add_rpow_min_le`: `ρ`-subadditivity in `f`.
 * `TauCeti.intervalModulus_order_add_rpow_min_le`,
@@ -92,6 +94,19 @@ theorem aestronglyMeasurable_fwdDiff_iter_restrict_Icc {g : ℝ → F} {a c : �
     have hc : c - ((k + 1 : ℕ) : ℝ) * h + h = c - k * h := by push_cast; ring
     exact (ih.comp_add_right_restrict_of_mapsTo (mapsTo_add_const_Icc hh hc.le)).sub
       (ih.mono_measure (Measure.restrict_mono (Icc_subset_Icc le_rfl (by linarith)) le_rfl))
+
+/-- Iterated differences of order `k` with step `h ≥ 0` of functions equal almost everywhere on
+`[a, c]` are equal almost everywhere on `[a, c - k h]`. -/
+theorem fwdDiff_iter_ae_eq_restrict_Icc {G : Type*} [AddCommGroup G] {f g : ℝ → G} {a c : ℝ}
+    (hfg : f =ᵐ[volume.restrict (Icc a c)] g) {h : ℝ} (hh : 0 ≤ h) (k : ℕ) :
+    Δ_[h]^[k] f =ᵐ[volume.restrict (Icc a (c - k * h))] Δ_[h]^[k] g := by
+  induction k with
+  | zero => simpa using hfg
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+    have hc : c - ((k + 1 : ℕ) : ℝ) * h + h = c - k * h := by push_cast; ring
+    exact (ih.comp_add_right_restrict_of_mapsTo (mapsTo_add_const_Icc hh hc.le)).sub
+      (ae_restrict_of_ae_restrict_of_subset (Icc_subset_Icc le_rfl (by linarith)) ih)
 
 /-- A forward difference with step `h ≥ 0` at most doubles the `ρ`-th power, `ρ = min 1 p`, of the
 `Lᵖ` seminorm, from `[a, c]` to `[a, c - h]`:
@@ -201,17 +216,9 @@ theorem intervalModulus_of_div_le (hr : r ≠ 0) (ht : (b - a) / r ≤ t) :
 `Δ_h^k f`, `h ≥ 0`, only see `f` on `[a, b]` from `[a, b - k h]`. -/
 theorem intervalModulus_congr_ae {g : ℝ → F} (hfg : f =ᵐ[volume.restrict (Icc a b)] g) (t : ℝ) :
     intervalModulus p r a b f t = intervalModulus p r a b g t := by
-  have hdiff {h : ℝ} (hh : 0 ≤ h) (k : ℕ) :
-      Δ_[h]^[k] f =ᵐ[volume.restrict (Icc a (b - k * h))] Δ_[h]^[k] g := by
-    induction k with
-    | zero => simpa using hfg
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-      have hc : b - ((k + 1 : ℕ) : ℝ) * h + h = b - k * h := by push_cast; ring
-      exact (ih.comp_add_right_restrict_of_mapsTo (mapsTo_add_const_Icc hh hc.le)).sub
-        (ae_restrict_of_ae_restrict_of_subset (Icc_subset_Icc le_rfl (by linarith)) ih)
   simp only [intervalModulus_def]
-  exact iSup_congr fun h ↦ iSup_congr fun hh ↦ eLpNorm_congr_ae (hdiff hh.1.le r)
+  exact iSup_congr fun h ↦ iSup_congr fun hh ↦
+    eLpNorm_congr_ae (fwdDiff_iter_ae_eq_restrict_Icc hfg hh.1.le r)
 
 variable (f) in
 /-- **`ρ`-subadditivity of the modulus**, `ρ = min 1 p`:
