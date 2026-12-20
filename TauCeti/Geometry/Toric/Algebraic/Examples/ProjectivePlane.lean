@@ -20,7 +20,8 @@ This file constructs the ray cycle `TauCeti.Toric.RayCycle.projectivePlane` of `
 primitive ray generators `u_0 = (1, 0)`, `u_1 = (0, 1)`, `u_2 = (-1, -1)` indexed by `ZMod 3`,
 and checks its wall coefficients, boundary intersection degrees, counterclockwise and clockwise
 area identities, and an example showing that the area sum can depend on the cut when
-`∑ s_j u_j ≠ 0`.
+`∑ s_j u_j ≠ 0`. Blowing up one point on each side sends `(1, 1, 1) ∈ ker V` to the class
+`h - E₁ - E₂ - E₃` of square `-2` and ordered-form value `2`.
 -/
 
 public section
@@ -101,8 +102,8 @@ theorem projectivePlane_counterclockwiseAreaSum_single_add_single :
       vadd_eq_add]
 
 /-- Blowing up one smooth point on each side of the triangle of `ℙ²`, ordered clockwise as
-`(2, 1, 0)`, sends `x = (1, 1, 1) ∈ ker V` to `κ = h - E₁ - E₂ - E₃` of square `-2`, and its
-ordered form value is `2`. -/
+`(2, 1, 0)`, sends `x = (1, 1, 1) ∈ ker V` to the class `h - E₁ - E₂ - E₃`, where
+`h = rayDivisorClass 0`, of square `-2` and ordered-form value `2`. -/
 theorem projectivePlane_three_centers_check :
     let j : Fin 3 → ZMod 3 := ![2, 1, 0]
     let x : Fin 3 → ℤ := ![1, 1, 1]
@@ -130,24 +131,20 @@ theorem projectivePlane_three_centers_check :
     rw [LinearMap.mem_ker, Fintype.linearCombination_apply, Fin.sum_univ_three]
     ext t
     fin_cases t <;> simp [j, x]
-  have hinv :
-      ((projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j).symm ⟨x, hx⟩).val =
-        (projectivePlane.rayDivisorClass 0, ![-1, -1, -1]) := by
-    apply Prod.ext
-    · apply projectivePlane.classDegree_injective (Module.finrank_fin_fun ℤ)
-      ext c
-      rw [projectivePlane.classDegree_toricCoordEquiv_symm_fst (Module.finrank_fin_fun ℤ),
-        projectivePlane_classDegree_rayDivisorClass]
-      obtain ⟨c, rfl⟩ := (ZMod.finEquiv 3).surjective c
-      fin_cases c <;> simp +decide [Finset.sum_filter, Fin.sum_univ_three, j, x]
+  set p := (projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j).symm ⟨x, hx⟩
+  have hinv : p.val = (projectivePlane.rayDivisorClass 0, ![-1, -1, -1]) := by
+    refine (projectivePlane.toricCoordEquiv_symm_eq_iff (Module.finrank_fin_fun ℤ) j
+      ⟨x, hx⟩ _ _).mpr ⟨?_, fun c ↦ ?_⟩
     · ext i
       fin_cases i <;> simp [x]
+    · rw [projectivePlane_classDegree_rayDivisorClass]
+      obtain ⟨c, rfl⟩ := (ZMod.finEquiv 3).surjective c
+      fin_cases c <;> simp +decide [Finset.sum_filter, Fin.sum_univ_three, j, x]
   refine ⟨hmono, hx, hinv, ?_, ?_⟩
   · rw [hinv, blowupIntersectionForm_apply, classIntersectionForm_rayDivisorClass_self,
       projectivePlane_wallCoeff]
     simp [Fin.sum_univ_three]
-  · let p := (projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j).symm ⟨x, hx⟩
-    have hpx : (projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j p : Fin 3 → ℤ) = x :=
+  · have hpx : (projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j p : Fin 3 → ℤ) = x :=
       congrArg Subtype.val
         ((projectivePlane.toricCoordEquiv (Module.finrank_fin_fun ℤ) j).apply_symm_apply ⟨x, hx⟩)
     rw [← hpx,

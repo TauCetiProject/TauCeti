@@ -171,11 +171,9 @@ theorem strictBoundaryClass_eq_sub_sum (u : RayCycle ω n ι) {κ : Type*} [Fint
     u.strictBoundaryClass j c =
       (u.rayDivisorClass c, 0) -
         ∑ i ∈ Finset.univ.filter (fun i ↦ j i = c), ((0 : ClassGroup u.ray), Pi.single i 1) := by
-  ext
+  refine Prod.ext ?_ (funext fun i ↦ ?_)
   · simp [strictBoundaryClass_def, Prod.fst_sum]
-  · rename_i i
-    simp [strictBoundaryClass_def, Prod.snd_sum, Pi.single_apply]
-    split_ifs <;> simp
+  · by_cases hi : j i = c <;> simp [strictBoundaryClass_def, Prod.snd_sum, Pi.single_apply, hi]
 
 /-- The sum of the strict boundary classes equals the anticanonical class
 `-K_Y = π^*(-K_Y₀) - ∑ E_i`. -/
@@ -330,6 +328,22 @@ theorem classDegree_toricCoordEquiv_symm_fst (u : RayCycle ω n ι) [Fintype ι]
           (Fintype.sum_fiber_mem_ker_linearCombination_iff u.ray j _).mpr x.property⟩
   exact congrFun h c
 
+/-- The exceptional coefficients and all boundary degrees determine the inverse image. -/
+theorem toricCoordEquiv_symm_eq_iff (u : RayCycle ω n ι) [Fintype ι] [DecidableEq ι]
+    [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) (j : κ → ι)
+    (x : LinearMap.ker (Fintype.linearCombination ℤ (u ∘ j))) (H : ClassGroup u.ray) (a : κ → ℤ) :
+    ((u.toricCoordEquiv hN j).symm x).val = (H, a) ↔
+      a = -x.val ∧ ∀ c, u.classDegree hN H c =
+        ∑ i ∈ Finset.univ.filter (fun i ↦ j i = c), x.val i := by
+  constructor
+  · intro he
+    exact ⟨(congrArg Prod.snd he).symm.trans (u.toricCoordEquiv_symm_snd hN j x),
+      fun c ↦ by
+        rw [← u.classDegree_toricCoordEquiv_symm_fst hN j x, he]⟩
+  · rintro ⟨rfl, hdeg⟩
+    refine Prod.ext (u.classDegree_injective hN ?_) (u.toricCoordEquiv_symm_snd hN j x)
+    exact funext fun c ↦ (u.classDegree_toricCoordEquiv_symm_fst hN j x c).trans (hdeg c).symm
+
 /-- The rank of `D^⊥` equals the rank of `ker V`. -/
 theorem finrank_boundaryOrthogonal_eq_finrank_ker (u : RayCycle ω n ι) [Fintype ι] [DecidableEq ι]
     [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) (j : κ → ι) :
@@ -416,7 +430,7 @@ theorem orderedForm_toricCoordEquiv_self (u : RayCycle ω n ι) [Fintype ι] [De
     rw [hfib a, hfib c]
     simp only [e, TauCeti.zmodTorsorClockwiseEquiv_apply, Function.comp_apply, smul_eq_mul,
       MultilinearMap.toBilinMap_apply]
-    -- The bilinear map evaluates the alternating form on the same pair of rays.
+    -- Evaluating ω.toMultilinearMap unfolds to evaluating ω on the same pair of rays.
     rfl
   rw [harea, u.clockwiseAreaSum_classDegree hN i₀ p.val.1, coe_toricCoordEquiv_apply,
     blowupIntersectionForm_apply]
@@ -605,8 +619,9 @@ theorem isPrimitiveEmbedding_boundaryOrthogonalLattice (u : RayCycle ω n ι) [F
     obtain ⟨p, hp⟩ := (u.blowupLatticeCarrierEquiv hN κ).surjective ⟨y, hy⟩
     have hval : (u.blowupLatticeCarrierEquiv hN κ (k • p)).val = s.val.val := by
       rw [map_smul]
-      simpa only [Submodule.coe_smul_of_tower, hp, LinearMap.restrictScalars_apply,
-        IntegralLattice.restrictMap_tmul, one_smul] using hxy.symm
+      rw [hp, Submodule.coe_smul_of_tower]
+      rw [LinearMap.restrictScalars_apply, IntegralLattice.restrictMap_tmul, one_smul] at hxy
+      exact hxy.symm
     have hkp : k • p ∈ u.boundaryOrthogonal hN j := by
       have hs := s.property
       rw [← show u.blowupLatticeCarrierEquiv hN κ (k • p) = s.val from Subtype.ext hval,
@@ -703,16 +718,14 @@ theorem two_centers_same_component_check (u : RayCycle ω n ι) [Fintype ι] [De
   have hx : x ∈ LinearMap.ker (Fintype.linearCombination ℤ (u ∘ j)) := by
     rw [LinearMap.mem_ker, Fintype.linearCombination_apply, Fin.sum_univ_two]
     simp [x, j]
-  have hinv : ((u.toricCoordEquiv hN j).symm ⟨x, hx⟩).val = (0, ![-1, 1]) := by
-    apply Prod.ext
-    · apply u.classDegree_injective hN
-      ext d
-      rw [u.classDegree_toricCoordEquiv_symm_fst hN, map_zero, Pi.zero_apply]
-      by_cases hcd : c = d
-      · subst hcd; simp [j, x, Fin.sum_univ_two]
-      · simp [j, hcd]
+  set p := (u.toricCoordEquiv hN j).symm ⟨x, hx⟩
+  have hinv : p.val = (0, ![-1, 1]) := by
+    refine (u.toricCoordEquiv_symm_eq_iff hN j ⟨x, hx⟩ _ _).mpr ⟨?_, fun d ↦ ?_⟩
     · ext i
       fin_cases i <;> simp [x]
+    · by_cases hcd : c = d
+      · subst hcd; simp [j, x, Fin.sum_univ_two]
+      · simp [j, hcd]
   refine ⟨hx, hinv, ?_, ?_, ?_, ?_⟩
   · rw [hinv]; simp [Fin.sum_univ_two]
   · rw [LinearMap.BilinForm.orderedForm_apply]
