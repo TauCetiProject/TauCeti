@@ -76,7 +76,7 @@ theorem ker_periodMatrixArtinHom_cmPointRingEquiv_of_discr_lt_neg_four
     (periodMatrixArtinHom (cmPointRingEquiv hK hD0 φ) N).ker = Subgroup.zpowers (-1) := by
   rw [ker_periodMatrixArtinHom, unitPeriodMatrixSubgroup_eq_zpowers_neg_one]
   rwa [discr_neg_cmNormCoeff_neg_cmTraceCoeff
-    (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K)]
+    (NumberField.discr_emod_four_eq_zero_or_one K)]
 
 /-- **The kernel exceeds `{±1}` exactly at `D = -3, -4`.** For an imaginary quadratic field of
 discriminant `D` and a level `N ≥ 2`, the kernel of the multiplication-matrix action on `K_(N)`
@@ -88,7 +88,7 @@ theorem zpowers_neg_one_lt_ker_periodMatrixArtinHom_cmPointRingEquiv_iff
     Subgroup.zpowers (-1) < (periodMatrixArtinHom (cmPointRingEquiv hK hD0 φ) N).ker ↔
       -4 ≤ discr K := by
   have hd := discr_neg_cmNormCoeff_neg_cmTraceCoeff
-    (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K)
+    (NumberField.discr_emod_four_eq_zero_or_one K)
   rw [ker_periodMatrixArtinHom,
     zpowers_neg_one_lt_unitPeriodMatrixSubgroup_iff (hd.symm ▸ hD0) hN, hd]
 
@@ -161,7 +161,7 @@ theorem modularFunctionFieldGLAction_apply_ofQuotient_cmPoint_eq_of_periodMatrix
         MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ (cmPoint (discr K) hD0))) := by
   refine modularFunctionFieldGLAction_apply_ofQuotient_eq_of_mk_eq
-    (cmPoint_quadratic hD0 (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K))
+    (cmPoint_quadratic hD0 (NumberField.discr_emod_four_eq_zero_or_one K))
     (QuotientGroup.eq.mpr ?_) F
   rw [← ker_periodMatrixArtinHom (cmPointRingEquiv hK hD0 φ) N, MonoidHom.mem_ker, map_mul,
     map_inv, h, inv_mul_cancel]
@@ -189,7 +189,7 @@ theorem unop_modularFunctionFieldGLAction_frickeModularFunction_apply_cmPoint
             (φ x * (((a 0).val * (cmPoint (discr K) hD0 : ℂ) + (a 1).val) / N))) /
         (2 * π * Complex.I) ^ 2 : ℂ) : OnePoint ℂ) := by
   rw [unop_modularFunctionFieldGLAction_frickeModularFunction_apply_ofQuotient_of_quadratic
-    (cmPoint_quadratic hD0 (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K)) _ hM,
+    (cmPoint_quadratic hD0 (NumberField.discr_emod_four_eq_zero_or_one K)) _ hM,
     ← (cmPointRingEquiv_apply_eq_iff hK hD0 φ).mp rfl]
 
 /-- **The Fricke values at `τ_D` see exactly the Artin kernel, for `D < -4`.** For an imaginary
@@ -211,7 +211,7 @@ theorem forall_frickeModularFunction_apply_cmPoint_eq_iff_mem_ker_periodMatrixAr
           MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
           (ofQuotient (Quotient.mk _ (cmPoint (discr K) hD0)))) ↔
       M ∈ (periodMatrixArtinHom (cmPointRingEquiv hK hD0 φ) N).ker := by
-  have hmod := TauCeti.NumberField.discr_emod_four_eq_zero_or_one K
+  have hmod := NumberField.discr_emod_four_eq_zero_or_one K
   have h₄ : _root_.ModularForm.E₄ (cmPoint (discr K) hD0) ≠ 0 := by
     rw [Ne, ← ModularForm.j_eq_zero_iff, j_cmPoint_eq_zero_iff hD0 hmod]
     omega
@@ -232,7 +232,7 @@ theorem frickeModularFunction_apply_cmPoint_of_neg_four_le (hD0 : discr K < 0)
     (frickeModularFunction a :
         MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ (cmPoint (discr K) hD0))) = ((0 : ℂ) : OnePoint ℂ) := by
-  have hmod := TauCeti.NumberField.discr_emod_four_eq_zero_or_one K
+  have hmod := NumberField.discr_emod_four_eq_zero_or_one K
   rw [coe_frickeModularFunction, frickeMeromorphicFunction_ofQuotient_mk,
     frickeFunction_apply_eq_zero_of_E₄_mul_E₆_eq_zero]
   rw [mul_eq_zero, ← ModularForm.j_eq_zero_iff, ← ModularForm.j_eq_1728_iff,

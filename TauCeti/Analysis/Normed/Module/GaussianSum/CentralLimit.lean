@@ -11,7 +11,8 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.Probability.CentralLimitTheorem
 import Mathlib.Probability.Independence.InfinitePi
-import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
+import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -57,7 +58,8 @@ multivariate central limit theorem, in the form
 `ProbabilityTheory.tendstoInDistribution_inv_sqrt_smul_sum_stdGaussian`, gives weak convergence of
 the normalized row sums. The realization identity
 `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_eq_ofReal_rademacherMoment` identifies their moments
-with `TauCeti.rademacherMoment`, and `TauCeti.tendsto_lintegral_of_rpow_bound` turns the uniform
+with `TauCeti.rademacherMoment`, and
+`MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_bound` turns the uniform
 moment bound from Kahane's inequality `TauCeti.rademacherMoment_le_kahaneConst_mul` into
 convergence of moments. The circular case reduces to the real one through the identity in law
 `TauCeti.identDistrib_complexGaussianSum_real` with the real Gaussian sum of
@@ -187,14 +189,8 @@ private theorem rademacherMoment_block_le [DecidableEq ι] (x : ι → E) (n : �
     (gaussianSumCLM x).le_opNorm _).trans ?_
   gcongr
   rw [rademacherSecondMoment_eq_norm_toLp_two ℝ, PiLp.norm_eq_of_L2]
-  refine Real.sqrt_le_sqrt ?_
-  simp only [norm_smul, (EuclideanSpace.basisFun ι ℝ).orthonormal.1, mul_one, norm_inv,
-    Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _), inv_pow, Real.sq_sqrt (Nat.cast_nonneg n),
-    Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, nsmul_eq_mul,
-    Nat.cast_mul]
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  · rw [mul_assoc, mul_inv_cancel₀ (by positivity), mul_one]
+  refine Real.sqrt_le_sqrt ((sum_norm_inv_sqrt_smul_sq_le _ n).trans_eq ?_)
+  simp
 
 /-! ### Convergence of moments -/
 
@@ -207,50 +203,14 @@ theorem tendsto_ofReal_rademacherMoment_inv_sqrt_smul [DecidableEq ι] (x : ι �
     Tendsto (fun n : ℕ ↦
         ENNReal.ofReal (rademacherMoment p fun j : ι × Fin n ↦ (√(n : ℝ))⁻¹ • x j.1)) atTop
       (𝓝 (eLpNorm (gaussianSumCLM x) (.ofReal p) (stdGaussian (EuclideanSpace ℝ ι)))) := by
-  set R : ℝ → ℕ → ℝ := fun q n ↦
-    rademacherMoment q fun j : ι × Fin n ↦ (√(n : ℝ))⁻¹ • x j.1
-  have hG : Continuous fun v ↦ ‖gaussianSumCLM x v‖ₑ := (gaussianSumCLM x).continuous.eNorm
-  have hrow (n : ℕ) : Measurable (rowSum (ι := ι) n) := by fun_prop
-  -- The `q`-th moments of the Gaussian sum under the laws of the row sums are Rademacher moments.
-  have hlint (n : ℕ) {q : ℝ} (hq : 0 < q) :
-      ∫⁻ v, ‖gaussianSumCLM x v‖ₑ ^ q ∂(signArray ι).map (rowSum n) =
-        ENNReal.ofReal (R q n) ^ q := by
-    have hmeas : Measurable fun v ↦ ‖gaussianSumCLM x v‖ₑ ^ q :=
-      (ENNReal.continuous_rpow_const.comp hG).measurable
-    rw [lintegral_map hmeas (hrow n), ← eLpNorm_rowSum x n hq,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hq).ne' ENNReal.ofReal_ne_top
-        ((gaussianSumCLM x).continuous.comp_aestronglyMeasurable (hrow n).aestronglyMeasurable),
-      ENNReal.toReal_ofReal hq.le, ← ENNReal.rpow_mul, one_div_mul_cancel hq.ne', ENNReal.rpow_one]
-  let g : EuclideanSpace ℝ ι → ℝ≥0 := fun v ↦ ‖gaussianSumCLM x v‖₊ ^ p
-  have hg : Continuous g :=
-    (NNReal.continuous_rpow_const hp.le).comp (gaussianSumCLM x).continuous.nnNorm
-  have hgp (v : EuclideanSpace ℝ ι) : (g v : ℝ≥0∞) = ‖gaussianSumCLM x v‖ₑ ^ p := by
-    rw [ENNReal.coe_rpow_of_nonneg _ hp.le, ← eNorm_eq_nnNorm]
-  -- The laws of the row sums converge weakly to the standard Gaussian measure.
-  have hlaw := (ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1
-    (by simpa only [Measure.map_id] using (tendstoInDistribution_rowSum (ι := ι)).tendsto)
-  -- The moments of order `2 p` are bounded uniformly, by Kahane's inequality.
   set M : ℝ≥0 := kahaneConst 2 (2 * p) * (‖gaussianSumCLM x‖₊ * NNReal.sqrt (Fintype.card ι))
-  have hbound (n : ℕ) :
-      ∫⁻ v, (g v : ℝ≥0∞) ^ (2 : ℝ) ∂(signArray ι).map (rowSum n) ≤ (M : ℝ≥0∞) ^ (2 * p) := by
-    simp_rw [hgp, ← ENNReal.rpow_mul, mul_comm p 2]
-    rw [hlint n (by positivity)]
-    refine ENNReal.rpow_le_rpow (ENNReal.ofReal_le_of_le_toReal ?_) (by positivity)
-    simpa [M, R] using rademacherMoment_block_le x n (q := 2 * p) (by positivity)
-  have key := tendsto_lintegral_of_rpow_bound hg hlaw one_lt_two (C := M ^ (2 * p))
+  have hlim := tendstoInDistribution_rowSum.tendsto_eLpNorm_comp_of_bound
+    (gaussianSumCLM x).continuous hp (q := 2 * p) (by linarith) (M := M)
     (Eventually.of_forall fun n ↦ by
-      simpa [ENNReal.coe_rpow_of_nonneg _ (by positivity : (0 : ℝ) ≤ 2 * p)] using hbound n)
-  have hconv : Tendsto (fun n ↦ ENNReal.ofReal (R p n) ^ p) atTop
-      (𝓝 (∫⁻ v, ‖gaussianSumCLM x v‖ₑ ^ p ∂stdGaussian (EuclideanSpace ℝ ι))) := by
-    convert key using 2 with n
-    · rw [← hlint n hp]
-      exact lintegral_congr fun v ↦ (hgp v).symm
-    · exact lintegral_congr fun v ↦ (hgp v).symm
-  -- Take `p`-th roots.
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
-    (gaussianSumCLM x).continuous.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le, one_div]
-  refine ((ENNReal.continuous_rpow_const (y := p⁻¹)).tendsto _ |>.comp hconv).congr fun n ↦ ?_
-  exact ENNReal.rpow_rpow_inv hp.ne' _
+      rw [Function.comp_def, eLpNorm_rowSum x n (by positivity)]
+      refine ENNReal.ofReal_le_of_le_toReal ?_
+      simpa [M] using rademacherMoment_block_le x n (q := 2 * p) (by positivity))
+  simpa only [Function.comp_id, Function.comp_def, eLpNorm_rowSum x _ hp, id] using hlim
 
 /-! ### Transfer of moment comparisons -/
 
