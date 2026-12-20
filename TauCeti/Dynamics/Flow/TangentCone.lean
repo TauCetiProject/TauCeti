@@ -67,4 +67,18 @@ theorem span_tangentConeAt_sup_span_tangentConeAt_apply_eq_top_iff {S T : Set E}
     ← hA]
   exact Submodule.map_eq_top_iff
 
+/-- **Transversality of a map propagates along a flow.** When the time-`t` map is differentiable at
+`x` and the time-`(-t)` map at `ϕ t x`, the image of a linear map `A` under `Dϕ_t(x)` spans `E`
+together with the tangent space at `ϕ t x` of a flow-invariant set if and only if `A` spans `E`
+together with its tangent space at `x`. -/
+theorem range_comp_sup_span_tangentConeAt_apply_eq_top_iff {W : Type*} [AddCommGroup W]
+    [Module ℝ W] {S : Set E} (hS : IsInvariant ϕ S) (hs : DifferentiableAt ℝ (ϕ (-t)) (ϕ t x))
+    (ht : DifferentiableAt ℝ (ϕ t) x) {A : W →ₗ[ℝ] E} :
+    LinearMap.range ((fderiv ℝ (ϕ t) x : E →ₗ[ℝ] E) ∘ₗ A) ⊔
+        Submodule.span ℝ (tangentConeAt ℝ S (ϕ t x)) = ⊤ ↔
+      LinearMap.range A ⊔ Submodule.span ℝ (tangentConeAt ℝ S x) = ⊤ := by
+  obtain ⟨B, hB⟩ := ϕ.isInvertible_fderiv hs ht
+  rw [span_tangentConeAt_apply hS hs ht, LinearMap.range_comp, ← Submodule.map_sup, ← hB]
+  exact Submodule.map_eq_top_iff
+
 end Flow

@@ -280,7 +280,8 @@ private theorem ae_range_fderiv_comp_sup_span_tangentConeAt_perturb_eq_top_of_is
 omit [FiniteDimensional ℝ N] in
 /-- Transversality at the time-`T` point `φ^{f_s}_T (g n)` of a set invariant under the flow of
 `f_s` is transversality of `g` at `n`: `Dφ^{f_s}_T` is invertible and carries the tangent space
-of the invariant set at `g n` onto that at `φ^{f_s}_T (g n)`. -/
+of the invariant set at `g n` onto that at `φ^{f_s}_T (g n)`
+(`Flow.range_comp_sup_span_tangentConeAt_apply_eq_top_iff`). -/
 private theorem range_fderiv_sup_span_tangentConeAt_eq_top_of_comp (hfs : ContDiff ℝ 2 f)
     (hh : ∀ i, ContDiff ℝ 2 (h i)) {s : EuclideanSpace ℝ ι} {K' : ℝ≥0}
     (hf' : LipschitzWith K' (∇ (perturb f h s))) {S : Set E}
@@ -295,10 +296,8 @@ private theorem range_fderiv_sup_span_tangentConeAt_eq_top_of_comp (hfs : ContDi
   have hφs : ContDiff ℝ 2 (perturb f h s) := contDiff_perturb hfs hh s
   have hdT := differentiable_negativeGradientFlow_apply _ hf' hφs T (g n)
   have hdT' := differentiable_negativeGradientFlow_apply _ hf' hφs (-T) (φ T (g n))
-  obtain ⟨A, hA⟩ := φ.isInvertible_fderiv hdT' hdT
-  rw [Flow.span_tangentConeAt_apply hS hdT' hdT, ContinuousLinearMap.toLinearMap_comp,
-    LinearMap.range_comp, ← Submodule.map_sup, ← hA] at key
-  exact Submodule.map_eq_top_iff.1 key
+  rw [ContinuousLinearMap.toLinearMap_comp] at key
+  exact (Flow.range_comp_sup_span_tangentConeAt_apply_eq_top_iff hS hdT' hdT).1 key
 
 omit [FiniteDimensional ℝ N] [ν.IsAddHaarMeasure] in
 /-- Transversality of `g` at the time-`T` points, for almost every perturbation, to sets `Sp s hf'`
