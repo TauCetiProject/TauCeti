@@ -231,6 +231,13 @@ theorem completionProjection_completionMk (y : ∀ k, L ⧸ I k) (hy) (k : ℕ) 
   rw [completionMk, completionProjection_lift]
   exact one_smul R (y k)
 
+/-- Reassembling the projections of a completed element recovers it. -/
+@[simp]
+theorem completionMk_completionProjection (x : completion I hI) :
+    completionMk I hI (fun k => completionProjection I hI k x)
+      (fun k => factor_completionProjection I hI (Nat.le_succ k) x) = x :=
+  completion_ext I hI fun k => completionProjection_completionMk I hI _ _ k
+
 end
 
 /-- A compatible lift is uniquely determined by its projections. -/
