@@ -102,6 +102,10 @@ attribute [coe] toFun
 
 instance : CoeFun ω.LagrangianPath fun _ ↦ I → Submodule ℝ V := ⟨toFun⟩
 
+@[simp]
+theorem coe_mk (f : I → Submodule ℝ V) (h) : ⇑(⟨f, h⟩ : ω.LagrangianPath) = f :=
+  rfl
+
 @[ext]
 theorem ext {Λ Λ' : ω.LagrangianPath} (h : ∀ t, Λ t = Λ' t) : Λ = Λ' := by
   cases Λ
