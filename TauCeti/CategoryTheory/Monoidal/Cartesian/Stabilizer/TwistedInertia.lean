@@ -88,8 +88,7 @@ theorem incl_smul : incl G φ ≫ γ[G,X] = toSpace G φ ≫ φ := by
 
 /-- The equation of the twisted inertia, at its universal point. -/
 theorem toGroup_smul_toSpace : toGroup G φ • toSpace G φ = toSpace G φ ≫ φ := by
-  rw [Hom.smul_def, ← incl_fst, ← incl_snd, ← comp_lift, lift_fst_snd, Category.comp_id, incl_smul,
-    incl_snd]
+  rw [Hom.smul_def, ← incl_fst, ← incl_snd, lift_comp_fst_snd, incl_smul, incl_snd]
 
 /-- Morphisms to the twisted inertia are equal if their two components are equal. -/
 @[ext]
@@ -153,8 +152,7 @@ noncomputable def ofOrbit : G ⊗ orbitFiber G x (x ≫ φ) ⟶ twistedInertia G
   lift G φ (fst _ _ * (snd _ _ ≫ orbitFiber.incl G x (x ≫ φ)) * (fst _ _)⁻¹)
     (fst _ _ ≫ orbitMap G x) (by
       have h := congrArg (snd G (orbitFiber G x (x ≫ φ)) ≫ ·) (orbitFiber.incl_smul G x (x ≫ φ))
-      simp only [comp_smul, ← Category.assoc, toUnit_unique (snd _ _ ≫ toUnit _) (toUnit _)] at h
-      rw [Category.assoc] at h
+      simp only [comp_smul, comp_toUnit_assoc] at h
       rw [comp_orbitMap, IsModHom.map_smul, Category.assoc, ← h,
         ← SemigroupAction.mul_smul, ← SemigroupAction.mul_smul, inv_mul_cancel_right])
 

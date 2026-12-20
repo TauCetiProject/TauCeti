@@ -54,7 +54,7 @@ theorem topologicalKrullDim_fiber_toOrbit (y : orbitScheme G x) :
   obtain ⟨g, rfl⟩ := (toOrbit G x).surjective y
   let H := stabilizer G x
   have : LocallyOfFiniteType H.hom :=
-    MorphismProperty.of_isPullback (isPullback_toOrbit_stabilizer G x) inferInstance
+    locallyOfFiniteType_orbitFiber G x x
   calc
     _ = topologicalKrullDim ((fst G H).left.fiber g) :=
       (TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback

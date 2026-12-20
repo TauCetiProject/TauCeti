@@ -13,7 +13,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 
 A finite-type scheme over a base is a scheme with a quasi-compact morphism to the base that is
 locally of finite type. The category inherits all morphisms over the base.
-These morphisms are locally of finite type (`CategoryTheory.Over.locallyOfFiniteType_left`).
 
 A morphism over the base between schemes over it is locally of finite type when its source is
 (`AlgebraicGeometry.Scheme.Hom.locallyOfFiniteType_of_isOver`). Conversely, a locally finite-type
@@ -45,16 +44,6 @@ instance : MorphismProperty.IsStableUnderComposition
   .inf (P := @LocallyOfFiniteType) (Q := @QuasiCompact)
 
 end TauCeti
-
-/-- A morphism `f : X ⟶ Y` in the category of schemes over `S` is locally of finite type when `X`
-is locally of finite type over `S`. -/
-lemma CategoryTheory.Over.locallyOfFiniteType_left {S : AlgebraicGeometry.Scheme.{u}} {X Y : Over S}
-    (f : X ⟶ Y) [AlgebraicGeometry.LocallyOfFiniteType X.hom] :
-    AlgebraicGeometry.LocallyOfFiniteType f.left := by
-  have : AlgebraicGeometry.LocallyOfFiniteType (f.left ≫ Y.hom) := by
-    rw [Over.w]
-    infer_instance
-  exact AlgebraicGeometry.locallyOfFiniteType_of_comp f.left Y.hom
 
 namespace AlgebraicGeometry.Scheme
 

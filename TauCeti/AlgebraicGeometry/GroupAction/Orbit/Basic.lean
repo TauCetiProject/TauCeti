@@ -74,7 +74,8 @@ theorem orbit_def (x : 𝟙_ (Over S) ⟶ X) :
 /-- The orbit morphism is locally of finite type when the acting monoid is. -/
 instance locallyOfFiniteType_orbitMap [LocallyOfFiniteType G.hom] (x : 𝟙_ (Over S) ⟶ X) :
     LocallyOfFiniteType (orbitMap G x).left :=
-  Over.locallyOfFiniteType_left _
+  have : LocallyOfFiniteType (G.left ↘ S) := ‹LocallyOfFiniteType G.hom›
+  (orbitMap G x).left.locallyOfFiniteType_of_isOver S
 
 /-- The orbit morphism sends a section `g` of `G` to the translate `g • x`, as a morphism of
 underlying schemes. -/

@@ -59,8 +59,9 @@ scheme are. -/
 instance locallyOfFiniteType_twistedInertia {S : Scheme.{u}} (G : Over S) {X : Over S} [MonObj G]
     [ModObj G X] (φ : X ⟶ X) [LocallyOfFiniteType G.hom] [LocallyOfFiniteType X.hom] :
     LocallyOfFiniteType (twistedInertia G φ).hom := by
+  have : LocallyOfFiniteType (X.left ↘ S) := ‹LocallyOfFiniteType X.hom›
   have hd : LocallyOfFiniteType (prod.lift (𝟙 X) (𝟙 X)).left :=
-    Over.locallyOfFiniteType_left _
+    (prod.lift (𝟙 X) (𝟙 X)).left.locallyOfFiniteType_of_isOver S
   have he : LocallyOfFiniteType (equalizer.ι γ[G,X] (snd G X ≫ φ)).left :=
     MorphismProperty.of_isPullback
       ((isPullback_equalizer_prod γ[G,X] (snd G X ≫ φ)).map (Over.forget _)).flip hd
@@ -82,19 +83,14 @@ theorem topologicalKrullDim_twistedInertia_le (φ : X ⟶ X) [IsModHom G φ] {I 
     (x : I → (𝟙_ (Over (Spec (.of k))) ⟶ X))
     (hx : ∀ p ∈ Set.range (twistedInertia.toSpace G φ).left, ∃ i, p ∈ orbit G (x i)) :
     topologicalKrullDim (twistedInertia G φ).left ≤ topologicalKrullDim G.left := by
-  let : G.left.Over (Spec (.of k)) := ⟨G.hom⟩
-  let : X.left.Over (Spec (.of k)) := ⟨X.hom⟩
-  let : (twistedInertia G φ).left.Over (Spec (.of k)) := ⟨(twistedInertia G φ).hom⟩
   have : LocallyOfFiniteType (G.left ↘ Spec (.of k)) := ‹LocallyOfFiniteType G.hom›
   have : LocallyOfFiniteType (X.left ↘ Spec (.of k)) := ‹LocallyOfFiniteType X.hom›
   have : LocallyOfFiniteType ((twistedInertia G φ).left ↘ Spec (.of k)) :=
     locallyOfFiniteType_twistedInertia G φ
-  have : (twistedInertia.toSpace G φ).left.IsOver (Spec (.of k)) := ⟨Over.w _⟩
   rw [(twistedInertia.toSpace G φ).left.topologicalKrullDim_eq_iSup_height_add_fiber k]
   refine iSup_le fun p ↦ ?_
   by_cases hp : p ∈ Set.range (twistedInertia.toSpace G φ).left
   · obtain ⟨i, hi⟩ := hx p hp
-    have : (orbitMap G (x i)).left.IsOver (Spec (.of k)) := ⟨Over.w _⟩
     rw [(orbitMap G (x i)).left.topologicalKrullDim_eq_iSup_height_add_fiber k]
     refine le_trans ?_ (le_iSup (fun p : X.left ↦ (Order.height p : WithBot ℕ∞) +
       topologicalKrullDim ((orbitMap G (x i)).left.fiber p)) p)
@@ -107,7 +103,7 @@ theorem topologicalKrullDim_twistedInertia_le (φ : X ⟶ X) [IsModHom G φ] {I 
       simpa only [Over.forget_obj, Over.forget_map] using
         (twistedInertia.isPullback_orbitMap G φ (x i)).map (Over.forget _)
     have : LocallyOfFiniteType (twistedInertia.toSpace G φ).left :=
-      Over.locallyOfFiniteType_left _
+      (twistedInertia.toSpace G φ).left.locallyOfFiniteType_of_isOver (Spec (.of k))
     rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback hs g, Over.fst_left,
       TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_pullback_fst_of_field]
     exact topologicalKrullDim_orbitFiber_le G _ _

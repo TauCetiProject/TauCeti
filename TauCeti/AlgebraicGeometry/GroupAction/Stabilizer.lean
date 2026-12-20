@@ -68,9 +68,7 @@ instance locallyOfFiniteType_orbitFiber [LocallyOfFiniteType G.hom] :
   have : LocallyOfFiniteType (toUnit (orbitFiber G x y)).left :=
     MorphismProperty.of_isPullback ((orbitFiber.isPullback G x y).map (Over.forget S))
       (locallyOfFiniteType_orbitMap G x)
-  rw [← Over.w (toUnit (orbitFiber G x y))]
-  -- The structure morphism of the unit object is the identity of `S`.
-  exact MorphismProperty.comp_mem _ _ _ this (inferInstanceAs (LocallyOfFiniteType (𝟙 S)))
+  simpa only [Over.toUnit_left] using this
 
 end Fibers
 
