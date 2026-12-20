@@ -52,12 +52,22 @@ theorem gamma1QuotientScale_mk (z : ℍ) :
     gamma1QuotientFricke_mk, h, frickeGL_smul_frickeGL_smul]
 
 /-- Fricke at the higher level followed by scaling is forgetting followed by Fricke. -/
-theorem gamma1QuotientScale_fricke (q : orbitRel.Quotient (Gamma1 (N * M)) ℍ) :
+@[simp]
+theorem gamma1QuotientScale_gamma1QuotientFricke (q : orbitRel.Quotient (Gamma1 (N * M)) ℍ) :
     gamma1QuotientScale N M (gamma1QuotientFricke (N * M) q) =
       gamma1QuotientFricke N (Setoid.map_of_le
         (MulAction.orbitRel_le_of_subgroup_le (Gamma1_le_Gamma1_of_dvd (dvd_mul_right N M)))
         q) := by
   rw [gamma1QuotientScale, gamma1QuotientFricke_gamma1QuotientFricke]
+
+/-- Scaling followed by Fricke at the lower level is Fricke followed by forgetting. -/
+@[simp]
+theorem gamma1QuotientFricke_gamma1QuotientScale (q : orbitRel.Quotient (Gamma1 (N * M)) ℍ) :
+    gamma1QuotientFricke N (gamma1QuotientScale N M q) =
+      Setoid.map_of_le
+        (MulAction.orbitRel_le_of_subgroup_le (Gamma1_le_Gamma1_of_dvd (dvd_mul_right N M)))
+        (gamma1QuotientFricke (N * M) q) := by
+  rw [gamma1QuotientScale_def, gamma1QuotientFricke_gamma1QuotientFricke]
 
 /-- Scaling intertwines the diamonds via reduction of the index modulo `N`. -/
 @[simp↓]
