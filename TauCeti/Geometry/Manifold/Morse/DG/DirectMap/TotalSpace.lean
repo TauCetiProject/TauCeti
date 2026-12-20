@@ -14,10 +14,12 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 /-!
 # The DG Morse direct map is the map of total spaces
 
-Let `φ : M → M'` be a Morse–Smale map between compact boundaryless manifolds carrying Morse
+Let `φ : M → M'` be a continuous map between compact boundaryless manifolds carrying Morse
 functions `f₀`, `f₁` with Morse–Smale adapted pseudo-gradients, whose trajectories are evaluated
 into the Moore loops of `(Y₀, x₀)` through `θ₀ : M → Y₀` and of `(Y, y₀)` through `θ : M' → Y`.
-Let `g : (Y₀, x₀) → (Y, y₀)` be a based map with a homotopy `H` from `g ∘ θ₀` to `θ ∘ φ`. Under the
+Let `g : (Y₀, x₀) → (Y, y₀)` be a based map with a homotopy `H` from `g ∘ θ₀` to `θ ∘ φ`. The
+Morse–Smale condition on `φ` is used only for the corollaries in the namespace
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, over rings whose only unit is `1`. Under the
 identifications of the DG Morse complexes with row-finite twisted complexes, the DG Morse direct
 map (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom`) is the direct map of the row-finite
 continuation cocycle `TauCeti.IsAdaptedPseudoGradient.rowFiniteMorseDirectCocycle`. Read between

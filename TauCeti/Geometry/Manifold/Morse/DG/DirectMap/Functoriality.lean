@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
 /-!
 # Functoriality of the DG Morse direct maps in homology
 
-Let `φ : M → M'` be a Morse–Smale map between compact boundaryless manifolds carrying Morse
+Let `φ : M → M'` be a continuous map between compact boundaryless manifolds carrying Morse
 functions with Morse–Smale adapted pseudo-gradients, whose trajectories are evaluated into the
 Moore loops of `(Y₀, x₀)` and of `(Y, y₀)`, and let `g : (Y₀, x₀) → (Y, y₀)` be a based map with a
 homotopy `H` comparing the two collapse maps. With a marked homotopy `Tm` and a continuation chain
@@ -55,8 +55,9 @@ Brown models in homology are independent of the lift and functorial
 `TauCeti.BrownModel.homologyMap_directMap_comp_of_augmentation_eq`).
 
 Over a coefficient ring whose only unit is `1`, as `ZMod 2`, the condition on augmentations holds
-when the continuation chain systems represent fundamental classes of the continuation spaces and
-the cell chain systems on the Latour cells represent classes that are fundamental at the minima
+when the maps are Morse–Smale, the continuation chain systems represent fundamental classes of
+the continuation spaces and the cell chain systems on the Latour cells represent classes that are
+fundamental at the minima
 (`IsAdaptedPseudoGradient.IsMorseSmaleMap.augment_chain_eq_sum_augment_mul_of_isRepresenting`).
 The three laws are restated in that form. When the maps are Morse–Smale and the chains are of
 integral fundamental classes, the condition is a compatibility of the signs of the points that the
@@ -73,8 +74,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`, over any coeffi
 * `homologyMap_dgMorseComplexDirectMap_comp_of_augment_eq`: the direct map of a composite is the
   composite of the direct maps in homology.
 
-Over a coefficient ring whose only unit is `1`, for chains of fundamental classes:
-`homologyMap_dgMorseComplexDirectHom_eq_of_subsingleton_units`,
+Over a coefficient ring whose only unit is `1`, for Morse–Smale maps and chains of fundamental
+classes: `homologyMap_dgMorseComplexDirectHom_eq_of_subsingleton_units`,
 `homologyMap_dgMorseComplexDirectMap_id` and `homologyMap_dgMorseComplexDirectMap_comp`.
 
 ## Implementation notes
