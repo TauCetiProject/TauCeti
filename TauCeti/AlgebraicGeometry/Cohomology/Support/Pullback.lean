@@ -29,8 +29,8 @@ to the underlying abelian sheaf of the module pullback
 `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback` on the cohomology of opens.
 
 The pullback is natural in `M`, semilinear for the action of global functions along
-`g^♯ : Γ(X, 𝒪_X) ⟶ Γ(Y, 𝒪_Y)`, and is the pullback of sections in degree zero. It maps the long
-exact sequence of supports
+`g^♯ : Γ(X, 𝒪_X) ⟶ Γ(Y, 𝒪_Y)`, and, in degree zero on global sections (`W = ⊤`), is the
+pullback of sections supported in `Z`. It maps the long exact sequence of supports
 
 `⋯ ⟶ H^q_Z(W, M) ⟶ H^q(W, M) ⟶ H^q(W ∖ Z, M) ⟶ H^{q+1}_Z(W, M) ⟶ ⋯`
 

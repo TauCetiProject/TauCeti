@@ -67,16 +67,6 @@ variable {C : Type u₁} [Category.{v} C] {J : GrothendieckTopology C}
 
 noncomputable section
 
-/-- The comparison `ℤ[U'] ⟶ ℤ[u(U)] ⟶ pb ℤ[U]` followed by `pb ℤ[i]` is `ℤ[i']` followed by the
-comparison `ℤ[V'] ⟶ ℤ[u(V)] ⟶ pb ℤ[V]`, for a commutative square `i' ≫ b = a ≫ u(i)`. -/
-@[reassoc]
-private lemma freeYonedaSheafFunctor_map_comp_app_comp_map (w : i' ≫ b = a ≫ u.map i) :
-    ((freeYonedaSheafFunctor K).map a ≫ c.app U) ≫ pb.map ((freeYonedaSheafFunctor J).map i) =
-      (freeYonedaSheafFunctor K).map i' ≫ (freeYonedaSheafFunctor K).map b ≫ c.app V := by
-  have h := c.naturality i
-  dsimp only [Functor.comp_map] at h
-  rw [Category.assoc, ← h, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc, w]
-
 variable [pb.PreservesZeroMorphisms]
 
 /-- The comparison `ℤ_{V',U'} ⟶ pb ℤ_{V,U}` of relative free sheaves induced by a commutative
@@ -84,7 +74,7 @@ square `i' ≫ b = a ≫ u(i)`: the map of cokernels induced by `ℤ[b] ≫ c_V 
 def relativeFreeYonedaSheafToPullback (w : i' ≫ b = a ≫ u.map i) :
     relativeFreeYonedaSheaf K i' ⟶ pb.obj (relativeFreeYonedaSheaf J i) :=
   cokernel.desc _ ((freeYonedaSheafFunctor K).map b ≫ c.app V ≫ pb.map (cokernel.π _)) <| by
-    rw [← freeYonedaSheafFunctor_map_comp_app_comp_map_assoc pb c i i' a b w, ← pb.map_comp,
+    rw [← Sheaf.H'.map_comp_app_comp_map_of_comm_assoc pb c a b i i' w, ← pb.map_comp,
       cokernel.condition, pb.map_zero, comp_zero, comp_zero]
 
 variable (w : i' ≫ b = a ≫ u.map i)
@@ -105,7 +95,7 @@ private def relativeFreeYonedaSequenceToPullback :
   τ₁ := (freeYonedaSheafFunctor K).map a ≫ c.app U
   τ₂ := (freeYonedaSheafFunctor K).map b ≫ c.app V
   τ₃ := relativeFreeYonedaSheafToPullback pb c i i' a b w
-  comm₁₂ := freeYonedaSheafFunctor_map_comp_app_comp_map pb c i i' a b w
+  comm₁₂ := Sheaf.H'.map_comp_app_comp_map_of_comm pb c a b i i' w
   comm₂₃ := (Category.assoc _ _ _).trans
     (cokernel_π_relativeFreeYonedaSheafToPullback pb c i i' a b w).symm
 
