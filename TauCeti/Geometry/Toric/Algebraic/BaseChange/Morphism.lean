@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Separated
 public import TauCeti.Geometry.Toric.Algebraic.Fan.LeastCone
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -42,6 +43,10 @@ locally of finite type over every commutative ring `R`.
 * `TauCeti.Toric.FanHom.locallyOfFiniteType_finiteFanSchemeMap`: local finite type.
   Separatedness and quasi-compactness follow from the general scheme instances.
 
+The affine maps generalize the complex-coefficient constructions of
+`TauCeti/Geometry/Toric/Algebraic/AffineScheme.lean` and
+`TauCeti/Geometry/Toric/Algebraic/FaceLocalization.lean`. The construction by gluing
+generalizes `TauCeti/Geometry/Toric/Algebraic/Fan/Scheme.lean` to arbitrary commutative rings.
 ## References
 
 * W. Fulton, *Introduction to Toric Varieties*, §1.4 and §3.3.
@@ -115,11 +120,12 @@ theorem faceAffineChartRingMap_eq_coneChartRingMap (hi : IsIntegralLattice i)
         (show Set.MapsTo (LinearMap.id : V →ₗ[ℝ] V) (τ : Set V) (σ : Set V) from
           fun _ hx ↦ hτσ.le hx) := by
   apply AlgHom.toRingHom_injective
-  apply AddMonoidAlgebra.ringHom_ext
-  · intro r; simp
-  · intro m
-    simp only [RingHom.coe_coe, faceAffineChartRingMap_single, coneChartRingMap_single]
-    exact congrArg (fun x : dualSemigroup hi τ ↦ single x (1 : R)) (Subtype.ext (by ext n; simp))
+  refine (faceAffineChartRingMap_toRingHom R hi hτσ).trans ?_
+  have h : Set.MapsTo (LinearMap.id : V →ₗ[ℝ] V) (τ : Set V) (σ : Set V) :=
+    fun _ hx ↦ hτσ.le hx
+  exact congrArg (mapDomainRingHom R) (show AddSubmonoid.inclusion (dualSemigroup_anti hi hτσ.le) =
+      dualSemigroupMap hi hi (AddMonoidHom.id N) LinearMap.id (fun _ ↦ rfl) h from
+    AddMonoidHom.ext fun m ↦ Subtype.ext (coe_dualSemigroupMap_id hi h m).symm)
 
 /-- Changing coefficients commutes with the cone chart ring map. -/
 theorem coneChartRingMap_comp_algebraMap (S : Type*) [CommSemiring S] [Algebra R S]
@@ -186,9 +192,7 @@ theorem coneChartMap_comp_specMap_algebraMap (hi : IsIntegralLattice i)
     coneChartMap R hi hi' f g hfg hστ ≫
         Spec.map (CommRingCat.ofHom (algebraMap R (affineChartRing R hi' τ))) =
       Spec.map (CommRingCat.ofHom (algebraMap R (affineChartRing R hi σ))) := by
-  rw [coneChartMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  exact congrArg (fun h ↦ Spec.map (CommRingCat.ofHom h))
-    (coneChartRingMap R hi hi' f g hfg hστ).comp_algebraMap
+  exact Spec.map_algHom_comp_map_algebraMap (coneChartRingMap R hi hi' f g hfg hστ)
 
 /-- Face chart morphisms are the special case of `coneChartMap` for the identity lattice map. -/
 theorem faceAffineChartMap_eq_coneChartMap (hi : IsIntegralLattice i)
@@ -236,8 +240,7 @@ noncomputable def affineChartMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R] (�
     affineChart R Φ.lattice σ ⟶
       affineChart R Ψ.lattice (f.leastCone σ.property) :=
   coneChartMap R Φ.lattice Ψ.lattice f.latticeMap f.realMap f.map_lattice
-    (show Set.MapsTo f.realMap (σ.val : Set V) (f.leastCone σ.property : Set V') from
-      fun x hx ↦ f.map_le_leastCone σ.property ⟨x, hx, rfl⟩)
+    (f.mapsTo_leastCone σ.property)
 
 /-- The chart maps induced by a fan morphism commute with face inclusions. -/
 @[reassoc (attr := simp)]
@@ -296,7 +299,7 @@ theorem affineChartι_comp_finiteFanSchemeMap_of_mapsTo (f : FanHom Φ Ψ) (R : 
         Ψ.affineChartι R τ := by
   have hface : (f.leastCone σ.property).IsFaceOf τ.val :=
     Ψ.isFaceOf_of_le τ.property (f.leastCone_mem σ.property)
-      (f.leastCone_le σ.property τ.property fun x ⟨y, hy, hyx⟩ ↦ hyx ▸ hmaps hy)
+      (f.leastCone_le σ.property τ.property hmaps.image_subset)
   have hcompat := Ψ.faceAffineChartMap_comp_affineChartι R
     (τ := ⟨f.leastCone σ.property, f.leastCone_mem σ.property⟩) (σ := τ) hface
   rw [f.affineChartι_comp_finiteFanSchemeMap R σ, ← hcompat, ← Category.assoc]
@@ -338,9 +341,9 @@ theorem finiteFanSchemeMap_comp (g : FanHom Ψ Ω) (f : FanHom Φ Ψ) (R : Type 
   let τ : Ψ.cones := ⟨f.leastCone σ.property, f.leastCone_mem σ.property⟩
   let υ : Ω.cones := ⟨g.leastCone τ.property, g.leastCone_mem τ.property⟩
   have hmaps_f : Set.MapsTo f.realMap (σ.val : Set V) (τ.val : Set V') :=
-    fun x hx ↦ f.map_le_leastCone σ.property ⟨x, hx, rfl⟩
+    f.mapsTo_leastCone σ.property
   have hmaps_g : Set.MapsTo g.realMap (τ.val : Set V') (υ.val : Set V'') :=
-    fun x hx ↦ g.map_le_leastCone τ.property ⟨x, hx, rfl⟩
+    g.mapsTo_leastCone τ.property
   have hmaps_gf : Set.MapsTo (g.comp f).realMap (σ.val : Set V) (υ.val : Set V'') := by
     rw [comp_realMap]
     exact hmaps_g.comp hmaps_f

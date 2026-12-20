@@ -165,11 +165,15 @@ instance isSeparated_finiteFanSchemeToSpec (Φ : Fan i) (R : Type u) [CommRing R
     · simp only [targetIso, Iso.trans_inv, Category.assoc, pullbackSpecIso_inv_fst,
         pullback.congrHom_inv, liftIso, limit.lift_π, PullbackCone.mk_pt, PullbackCone.mk_π_app,
         faceAffineChartMap_def, ← Spec.map_comp, Category.comp_id]
-      exact congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext fun _ ↦ by simp))
+      exact congrArg (fun h ↦ Spec.map (CommRingCat.ofHom h.toRingHom))
+        (Algebra.TensorProduct.lift_comp_includeLeft (faceAffineChartRingMap R Φ.lattice hL)
+          (faceAffineChartRingMap R Φ.lattice hR) fun _ _ ↦ .all _ _).symm
     · simp only [targetIso, Iso.trans_inv, Category.assoc, pullbackSpecIso_inv_snd,
         pullback.congrHom_inv, liftIso, limit.lift_π, PullbackCone.mk_pt, PullbackCone.mk_π_app,
         faceAffineChartMap_def, ← Spec.map_comp, Category.comp_id]
-      exact congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext fun _ ↦ by simp))
+      exact congrArg (fun h ↦ Spec.map (CommRingCat.ofHom h.toRingHom))
+        (Algebra.TensorProduct.lift_comp_includeRight' (faceAffineChartRingMap R Φ.lattice hL)
+          (faceAffineChartRingMap R Φ.lattice hR) fun _ _ ↦ .all _ _).symm
   rw [heq]
   exact IsClosedImmersion.spec_of_surjective _
     (Φ.surjective_tensorProduct_lift_faceAffineChartRingMap R σ τ)
