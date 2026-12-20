@@ -34,7 +34,9 @@ theorem TauCeti.IsGaloisGroup.baseChange [Module.FaithfullyFlat R S] [h : IsGalo
     IsGaloisGroup G S (S ⊗[R] B) := by
   have := h.isInvariant
   have := h.faithful
-  let ι : B →[G] (S ⊗[R] B) := ⟨fun b ↦ 1 ⊗ₜ[R] b, fun _ _ ↦ by simp⟩
+  let ι : B →[G] (S ⊗[R] B) :=
+    { toFun := TensorProduct.mk R S B 1
+      map_smul' := fun _ _ ↦ by simp }
   refine ⟨FaithfulSMul.of_injective ι ?_, inferInstance,
     TauCeti.Algebra.IsInvariant.baseChange G R B S⟩
   exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := S) B
