@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fintype.Card
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Finset.Density
@@ -19,6 +20,8 @@ import Mathlib.Data.Rat.Cast.Order
 /-!
 # Cardinality bounds for finsets
 
+* `Finset.sum_map_card_le_of_forall_indicator`: a pointwise inequality between the membership
+  counts of two lists of finsets bounds their sums of cardinalities.
 * `Finset.card_div_fintype_card_mem_Icc`: the normalized cardinality of a finset is in
   the unit interval, by the density bounds in `Mathlib.Data.Finset.Density`.
 * `Finset.card_compl_of_card_eq`: in a finite type with `m + n` elements, the complement of an
@@ -403,6 +406,33 @@ theorem exists_inl_notMem_and_inr_notMem_of_card_lt {α ι : Type*} [Fintype ι]
       split_ifs at hrr' <;> simpa using p.injective hrr'
   rw [card_univ] at this
   omega
+
+/-- A pointwise inequality on indicator functions yields the corresponding sum-of-cardinalities
+inequality. -/
+theorem sum_map_card_le_of_forall_indicator {V : Type*} [DecidableEq V]
+    (l₁ l₂ : List (Finset V))
+    (h : ∀ v, (l₁.map fun s ↦ if v ∈ s then 1 else 0).sum ≤
+      (l₂.map fun s ↦ if v ∈ s then 1 else 0).sum) :
+    (l₁.map card).sum ≤ (l₂.map card).sum := by
+  let U : Finset V := l₁.foldr (· ∪ ·) ∅ ∪ l₂.foldr (· ∪ ·) ∅
+  have hcard (l : List (Finset V)) (hl : ∀ s ∈ l, s ⊆ U) :
+      (l.map card).sum = ∑ v ∈ U, (l.map fun s ↦ if v ∈ s then 1 else 0).sum := by
+    induction l with
+    | nil => simp
+    | cons s l ih =>
+      simp only [List.map_cons, List.sum_cons, ih fun t ht ↦ hl t (List.mem_cons_of_mem _ ht),
+        ← sum_add_distrib, Finset.card_eq_sum_ite (hl s List.mem_cons_self)]
+  have hsub (l : List (Finset V)) : ∀ s ∈ l, s ⊆ l.foldr (· ∪ ·) ∅ := by
+    induction l with
+    | nil => simp
+    | cons t l ih =>
+      intro s hs
+      rcases List.mem_cons.1 hs with rfl | hs
+      · exact subset_union_left
+      · exact (ih s hs).trans subset_union_right
+  rw [hcard l₁ fun s hs ↦ (hsub l₁ s hs).trans subset_union_left,
+    hcard l₂ fun s hs ↦ (hsub l₂ s hs).trans subset_union_right]
+  exact sum_le_sum fun v _ ↦ h v
 
 end Finset
 

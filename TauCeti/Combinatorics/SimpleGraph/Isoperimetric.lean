@@ -58,6 +58,8 @@ whose isoperimetric constants are bounded away from `0` is a family of expanders
   `|∂S| ≤ Δ(G) |T|`.
 * `SimpleGraph.isoperimetricConstant_top`: `h(Kₙ) = ⌈n/2⌉` for `n ≥ 2`.
 * `SimpleGraph.isoperimetricConstant_cycleGraph`: `h(Cₙ) = 2/⌊n/2⌋` for `n ≥ 3`.
+* `SimpleGraph.Iso.mem_finset_image_iff`: membership in the image of a finset under a graph
+  isomorphism.
 * `SimpleGraph.Iso.card_edgeBoundary_image`: graph isomorphisms preserve `|∂S|`.
 * `SimpleGraph.le_card_edgeBoundary_of_forall_le_degree`: a nonempty set whose vertices all
   have degree at least `k` and each have a neighbour outside has `|∂A| ≥ k`.
@@ -484,18 +486,23 @@ theorem isoperimetricConstant_spec (hV : 2 ≤ Fintype.card V) :
 
 variable {G}
 
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+/-- A vertex lies in the image of a finset under a graph isomorphism exactly when its preimage
+lies in the finset. -/
+theorem Iso.mem_finset_image_iff {W : Type*} [DecidableEq W] {H : SimpleGraph W} (e : G ≃g H)
+    {s : Finset V} {x : W} : x ∈ s.image e ↔ e.symm x ∈ s := by
+  rw [← e.apply_symm_apply x, e.injective.mem_finset_image, e.symm_apply_apply]
+
 /-- A graph isomorphism preserves the number of edge-boundary pairs: the image of `S` has as many
 boundary pairs as `S`. -/
 @[simp]
 theorem Iso.card_edgeBoundary_image {W : Type*} [Fintype W] [DecidableEq W] {H : SimpleGraph W}
     [DecidableRel H.Adj] (e : G ≃g H) (S : Finset V) :
     #(H.edgeBoundary (S.image e)) = #(G.edgeBoundary S) := by
-  have hmem (x : W) : x ∈ S.image e ↔ e.symm x ∈ S := by
-    rw [show S.image e = S.image e.toEquiv from rfl, Equiv.image_eq_preimage_symm_of_finset,
-      Finset.mem_preimage]; rfl
   refine card_nbij' (fun p ↦ (e.symm p.1, e.symm p.2)) (fun p ↦ (e p.1, e p.2)) ?_ ?_ ?_ ?_ <;>
     rintro ⟨a, b⟩ h <;>
-    simp_all [-Finset.mem_image, mem_edgeBoundary, ← e.symm.map_adj_iff]
+    simp_all [-Finset.mem_image, e.mem_finset_image_iff, mem_edgeBoundary,
+      ← e.symm.map_adj_iff]
 
 /-- In a finite graph, a nonempty vertex set `A` whose vertices all have degree at least `k` and
 each have a neighbour outside `A` has at least `k` pairs in its edge boundary. -/

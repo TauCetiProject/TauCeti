@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeBoundary
+import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Max
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
 public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
@@ -205,33 +206,6 @@ private theorem nbhd_far_inter_subset {B F : Finset V} :
   simp only [mem_union, mem_inter, mem_far_iff] at hy ⊢
   tauto
 
-omit [Fintype V] in
-/-- A pointwise inequality on indicator functions yields the corresponding sum-of-cardinalities
-inequality. -/
-private theorem card_sum_le_of_forall (l₁ l₂ : List (Finset V))
-    (h : ∀ v, (l₁.map fun s ↦ if v ∈ s then 1 else 0).sum ≤
-      (l₂.map fun s ↦ if v ∈ s then 1 else 0).sum) :
-    (l₁.map card).sum ≤ (l₂.map card).sum := by
-  let U : Finset V := l₁.foldr (· ∪ ·) ∅ ∪ l₂.foldr (· ∪ ·) ∅
-  have hcard (l : List (Finset V)) (hl : ∀ s ∈ l, s ⊆ U) :
-      (l.map card).sum = ∑ v ∈ U, (l.map fun s ↦ if v ∈ s then 1 else 0).sum := by
-    induction l with
-    | nil => simp
-    | cons s l ih =>
-      simp only [List.map_cons, List.sum_cons, ih fun t ht ↦ hl t (List.mem_cons_of_mem _ ht),
-        ← sum_add_distrib, Finset.card_eq_sum_ite (hl s List.mem_cons_self)]
-  have hsub (l : List (Finset V)) : ∀ s ∈ l, s ⊆ l.foldr (· ∪ ·) ∅ := by
-    induction l with
-    | nil => simp
-    | cons t l ih =>
-      intro s hs
-      rcases List.mem_cons.1 hs with rfl | hs
-      · exact subset_union_left
-      · exact (ih s hs).trans subset_union_right
-  rw [hcard l₁ fun s hs ↦ (hsub l₁ s hs).trans subset_union_left,
-    hcard l₂ fun s hs ↦ (hsub l₂ s hs).trans subset_union_right]
-  exact sum_le_sum fun v _ ↦ h v
-
 /-- Counting the cells of the partitions `B, N(B), far B` and `F, N(F), far F`: the two corners
 around `B ∩ F` and around `far B ∩ far F` have together at most `|N(B)| + |N(F)|` vertices. -/
 private theorem card_corner_add_card_corner_le {B F : Finset V} :
@@ -239,7 +213,7 @@ private theorem card_corner_add_card_corner_le {B F : Finset V} :
       #(G.far B ∩ G.nbhd F ∪ G.nbhd B ∩ G.far F ∪ G.nbhd B ∩ G.nbhd F) ≤
       #(G.nbhd B) + #(G.nbhd F) := by
   simpa only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] using
-    card_sum_le_of_forall
+    Finset.sum_map_card_le_of_forall_indicator
       [B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F,
        G.far B ∩ G.nbhd F ∪ G.nbhd B ∩ G.far F ∪ G.nbhd B ∩ G.nbhd F]
       [G.nbhd B, G.nbhd F] fun v ↦ by
@@ -256,7 +230,7 @@ private theorem card_corner_add_card_far_add_card_inter {B F : Finset V} :
     #(B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F) + #(G.far F) + #(B ∩ F) ≤
       #(G.nbhd B) + #B + #(G.far B ∩ G.far F) := by
   simpa only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, add_assoc] using
-    card_sum_le_of_forall
+    Finset.sum_map_card_le_of_forall_indicator
       [B ∩ G.nbhd F ∪ G.nbhd B ∩ F ∪ G.nbhd B ∩ G.nbhd F, G.far F, B ∩ F]
       [G.nbhd B, B, G.far B ∩ G.far F] fun v ↦ by
         have := notMem_nbhd_self (G := G) (A := B) (y := v)
@@ -304,12 +278,8 @@ private theorem subset_of_inter_nonempty {κ a : ℕ}
 
 private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
     G.nbhd (A.image φ) = (G.nbhd A).image φ := by
-  have hmem (s : Finset V) (x : V) : x ∈ s.image φ ↔ φ.symm x ∈ s :=
-    by
-    rw [show s.image φ = s.image φ.toEquiv from rfl, Equiv.image_eq_preimage_symm_of_finset,
-      Finset.mem_preimage]; rfl
   ext y
-  simp only [hmem, mem_nbhd]
+  simp only [φ.mem_finset_image_iff, mem_nbhd]
   constructor
   · rintro ⟨h, x, hx, hxy⟩
     exact ⟨h, φ.symm x, hx, φ.symm.map_adj_iff.2 hxy⟩
@@ -318,12 +288,8 @@ private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
 
 private theorem far_image (φ : G ≃g G) (A : Finset V) :
     G.far (A.image φ) = (G.far A).image φ := by
-  have hmem (s : Finset V) (x : V) : x ∈ s.image φ ↔ φ.symm x ∈ s :=
-    by
-    rw [show s.image φ = s.image φ.toEquiv from rfl, Equiv.image_eq_preimage_symm_of_finset,
-      Finset.mem_preimage]; rfl
   ext y
-  simp only [mem_far_iff, nbhd_image, hmem]
+  simp only [mem_far_iff, nbhd_image, φ.mem_finset_image_iff]
 
 /-- If every nonempty vertex set `F` with a nonempty far side has at least `κ` neighbours outside
 it, and there are more than `κ` vertices, then `G` is `κ`-vertex-connected. -/
