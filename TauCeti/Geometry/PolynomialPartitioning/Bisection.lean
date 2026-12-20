@@ -5,9 +5,8 @@ Authors: Claude
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
-public import TauCeti.Topology.Algebra.MvPolynomial.SignSets
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.MvPolynomial
 
 /-!
 # Bisection of measures and finite sets by polynomials
@@ -145,15 +144,6 @@ section Measure
 
 variable [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R] [LinearOrder R]
   [OrderClosedTopology R] [MeasurableSpace (σ → R)] [OpensMeasurableSpace (σ → R)]
-
-theorem measurableSet_posSet (f : MvPolynomial σ R) : MeasurableSet (posSet f) :=
-  (isOpen_posSet f).measurableSet
-
-theorem measurableSet_negSet (f : MvPolynomial σ R) : MeasurableSet (negSet f) :=
-  (isOpen_negSet f).measurableSet
-
-theorem measurableSet_zeroSet (f : MvPolynomial σ R) : MeasurableSet (zeroSet f) :=
-  (isClosed_zeroSet f).measurableSet
 
 /-- If a finite measure does not charge the zero set of `f`, then `f` bisects it exactly when its
 two open sides have equal measure. -/
