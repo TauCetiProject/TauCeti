@@ -14,7 +14,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 
-import TauCeti.LinearAlgebra.Submodule.Primitive
 
 /-!
 # Unimodular integral lattices

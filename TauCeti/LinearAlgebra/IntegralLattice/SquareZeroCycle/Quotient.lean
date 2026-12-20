@@ -235,6 +235,7 @@ theorem isotropicQuotientSaturation_def :
       Submodule.saturation (nonZeroDivisors ℤ) C.isotropicQuotientCycle := (rfl)
 
 /-- Membership in the saturation means that some nonzero multiple lies in the cycle. -/
+@[simp]
 theorem mem_isotropicQuotientSaturation_iff (w : E) :
     w ∈ C.isotropicQuotientSaturation ↔ ∃ k : ℤ, k ≠ 0 ∧ k • w ∈ C.isotropicQuotientCycle := by
   simp only [isotropicQuotientSaturation_def, Submodule.mem_saturation_iff,

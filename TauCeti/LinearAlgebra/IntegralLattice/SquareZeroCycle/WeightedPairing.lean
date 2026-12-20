@@ -141,6 +141,9 @@ noncomputable def negToDual :
     C.isotropicQuotientOrthogonal →ₗ[ℤ] Module.Dual ℤ C.isotropicQuotientOrthogonal :=
   C.negPairingOnOrthogonal.comp C.isotropicQuotientOrthogonal.subtype
 
+@[simp] theorem negPairingOnOrthogonal_coe (η : C.isotropicQuotientOrthogonal) :
+    C.negPairingOnOrthogonal (η : E) = C.negToDual η := (rfl)
+
 /-- Evaluation of `negToDual`. -/
 @[simp]
 theorem negToDual_apply (η κ : C.isotropicQuotientOrthogonal) :
@@ -215,6 +218,29 @@ theorem ker_dualWeightedPairing_eq_range :
   · rintro ⟨⟨u, huM⟩, rfl⟩
     rw [dualWeightedPairing_restrict]
     exact LinearMap.mem_ker.mp (C.isotropicQuotientCycle_le_ker_weightedPairing huM)
+
+/-- Every residue class occurs as the first moment of an integral character. -/
+theorem dualWeightedPairing_surjective : Function.Surjective C.dualWeightedPairing := by
+  have hc : Nat.card (LinearMap.range C.dualWeightedPairing) = Nat.card (ZMod n) := by
+    rw [← Nat.card_congr C.dualWeightedPairing.quotKerEquivRange.toEquiv,
+      C.ker_dualWeightedPairing_eq_range, natCard_dual_quotient_range_integralForm_restrict,
+      C.discriminant_restrict_isotropicQuotientCycle, Nat.card_zmod]
+  have hb := (Nat.bijective_iff_injective_and_card
+    (LinearMap.range C.dualWeightedPairing).subtype).mpr ⟨Subtype.val_injective, hc⟩
+  intro z
+  obtain ⟨y, rfl⟩ := hb.surjective z
+  exact y.property
+
+/-- The first moment identifies the discriminant quotient of the projected cycle with
+the cyclic group of order `n`. -/
+noncomputable def dualWeightedPairingEquiv :
+    (Module.Dual ℤ C.isotropicQuotientCycle ⧸
+      LinearMap.range ((E).integralForm.restrict C.isotropicQuotientCycle)) ≃ₗ[ℤ] ZMod n :=
+  (Submodule.quotEquivOfEq _ _ C.ker_dualWeightedPairing_eq_range.symm).trans
+    (C.dualWeightedPairing.quotKerEquivOfSurjective C.dualWeightedPairing_surjective)
+
+@[simp] theorem dualWeightedPairingEquiv_mk (f : Module.Dual ℤ C.isotropicQuotientCycle) :
+    C.dualWeightedPairingEquiv (Submodule.Quotient.mk f) = C.dualWeightedPairing f := (rfl)
 
 /-- A vector `w ∈ E` with `c(w) = 0` differs from a vector of `Mbar` by an element of `R`. -/
 theorem exists_mem_isotropicQuotientCycle_sub_mem_orthogonal {w : E}
@@ -306,7 +332,7 @@ theorem weightedPairing_eq_comp_dualMap :
   exact LinearMap.ext fun x ↦ congrArg C.dualWeightedPairing (LinearMap.ext fun _ ↦ rfl)
 
 /-- Unimodularity gives every integral character of the saturated projected cycle. -/
-theorem integralForm_compl₂_isotropicQuotientSaturation_surjective [L.IsNondegenerate]
+theorem integralForm_compl₂_isotropicQuotientSaturation_surjective
     (hE : (E).IsUnimodular) :
     Function.Surjective ((E).integralForm.compl₂ C.isotropicQuotientSaturation.subtype) :=
   hE.integralForm_compl₂_surjective C.isotropicQuotientSaturation (by
