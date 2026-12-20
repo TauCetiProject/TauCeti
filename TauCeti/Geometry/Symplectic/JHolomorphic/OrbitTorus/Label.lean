@@ -20,6 +20,7 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.ModelIndex
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
+import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
@@ -31,7 +32,9 @@ trivialization of its normal line the normal operator of `C` is `∂s + i ∂t +
 `d`-periodic loop `S` of symmetric real-linear maps of `ℂ`, that is the operator
 `2 (∂bar + ν + μ conj)` with `S (Im z) w = 2 (ν z w + μ z conj w)`; every smooth periodic loop has
 such smooth coefficients on `ℂ ⧸ Λ` (`TauCeti.exists_contMDiff_apply_im_eq_two_mul`), and they are
-unique (`TauCeti.eq_and_eq_of_apply_im_eq_two_mul`). The linearized return map of `γ` is
+unique (`TauCeti.eq_and_eq_of_apply_im_eq_two_mul`). Conversely a loop with smooth coefficients on
+`ℂ ⧸ Λ` is smooth (`TauCeti.contDiff_of_apply_im_eq_two_mul`), and `d`-periodic when `d i` is a
+period (`TauCeti.periodic_of_apply_im_eq_two_mul`). The linearized return map of `γ` is
 `P = Ψ(d)`, for the propagator `Ψ` of `w' = i S(t) w`.
 Taubes's label `(σ, i)` of `C` is read off the four determinant signs of the normal operator twisted
 by the sign characters of `Λ` (`TauCeti.torusTwistSign`); Ionel and Parker read it off the signs of
@@ -185,12 +188,14 @@ theorem eq_and_eq_of_apply_im_eq_two_mul {ν μ ν' μ' : ℂ ⧸ Λ → ℂ}
   · exact (key z).1
   · exact (key z).2
 
-/-- A loop with smooth coefficients `S (Im z) w = 2 (ν z w + μ z conj w)` on `ℂ ⧸ Λ` is smooth. -/
-private theorem contDiff_of_apply_im_eq_two_mul {ν μ : ℂ ⧸ Λ → ℂ}
-    (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
-    (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w)) : ContDiff ℝ ∞ S := by
-  have hc {f : ℂ ⧸ Λ → ℂ} (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ f) :
-      ContDiff ℝ ∞ fun t : ℝ ↦ 2 * f (t * I : ℂ) :=
+/-- **A loop with `Cⁿ` coefficients is `Cⁿ`.** A loop written
+`S (Im z) w = 2 (ν z w + μ z conj w)` with `Cⁿ` coefficients `ν`, `μ` on `ℂ ⧸ Λ` is `Cⁿ`: the
+converse of `TauCeti.exists_contMDiff_apply_im_eq_two_mul`. -/
+theorem contDiff_of_apply_im_eq_two_mul {n : ℕ∞ω} {ν μ : ℂ ⧸ Λ → ℂ}
+    (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n μ)
+    (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w)) : ContDiff ℝ n S := by
+  have hc {f : ℂ ⧸ Λ → ℂ} (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n f) :
+      ContDiff ℝ n fun t : ℝ ↦ 2 * f (t * I : ℂ) :=
     contDiff_const.mul ((contMDiff_iff_contDiff.1
       ((Λ.contMDiff_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ω) le_top f).1 hf)).comp
         (Complex.ofRealCLM.contDiff.mul contDiff_const))
@@ -208,9 +213,10 @@ private theorem contDiff_of_apply_im_eq_two_mul {ν μ : ℂ ⧸ Λ → ℂ}
   exact ((hc hν).smul contDiff_const).add ((hc hμ).smul contDiff_const)
 
 omit [DiscreteTopology Λ] in
-/-- A loop with coefficients `S (Im z) w = 2 (ν z w + μ z conj w)` on `ℂ ⧸ Λ` is `d`-periodic when
+/-- **A loop with coefficients on the torus is periodic.** A loop written
+`S (Im z) w = 2 (ν z w + μ z conj w)` with coefficients `ν`, `μ` on `ℂ ⧸ Λ` is `d`-periodic when
 `d i` is a period. -/
-private theorem periodic_of_apply_im_eq_two_mul {ν μ : ℂ ⧸ Λ → ℂ} (hdΛ : (d * I : ℂ) ∈ Λ)
+theorem periodic_of_apply_im_eq_two_mul {ν μ : ℂ ⧸ Λ → ℂ} (hdΛ : (d * I : ℂ) ∈ Λ)
     (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w)) : Periodic S d := fun t ↦ by
   have hz : (((t + d : ℝ) * I : ℂ) : ℂ ⧸ Λ) = ((t * I : ℂ) : ℂ ⧸ Λ) := by
     rw [ofReal_add, add_mul]
@@ -237,13 +243,11 @@ unit. -/
 private theorem exists_pos_forall_isUnit {Ψ : ℝ → ℂ →L[ℝ] ℂ} (hΨ : Continuous Ψ)
     (hdet : ∀ t, (Ψ t).det = 1) (d : ℝ) :
     ∃ δ > 0, ∀ t ∈ Icc 0 d, ∀ y, ‖y - Ψ t‖ < δ → IsUnit y := by
-  have hKU : Ψ '' Icc 0 d ⊆ {x | IsUnit x} := by
-    rintro _ ⟨t, -, rfl⟩
-    exact ContinuousLinearMap.isInvertible_iff_isUnit.1
-      (ContinuousLinearMap.isInvertible_iff_det_ne_zero.2 (by rw [hdet]; exact one_ne_zero))
-  obtain ⟨δ, hδ, hsub⟩ := (isCompact_Icc.image hΨ).exists_thickening_subset_open Units.isOpen hKU
-  refine ⟨δ, hδ, fun t ht y hy ↦ hsub ?_⟩
-  exact Metric.mem_thickening_iff.2 ⟨Ψ t, mem_image_of_mem Ψ ht, by rwa [dist_eq_norm]⟩
+  obtain ⟨δ, hδ, h⟩ := IsCompact.exists_pos_forall_dist_lt_normalizeDet
+    (isCompact_Icc.image hΨ) (by rintro _ ⟨t, -, rfl⟩; exact hdet t) one_pos
+  refine ⟨δ, hδ, fun t ht y hy ↦ ContinuousLinearMap.isInvertible_iff_isUnit.1
+    (ContinuousLinearMap.isInvertible_iff_det_ne_zero.2 ?_)⟩
+  exact (h y _ (mem_image_of_mem Ψ ht) (by rwa [dist_eq_norm])).1.ne'
 
 private theorem norm_add_smul_sub_sub_self_le {a b : ℂ →L[ℝ] ℂ} {τ : ℝ} (hτ : τ ∈ Icc (0 : ℝ) 1) :
     ‖a + τ • (b - a) - a‖ ≤ ‖b - a‖ := by
@@ -339,27 +343,26 @@ private theorem unrotateLoop_apply_im {ν μ : ℂ → ℂ}
   push_cast
   linear_combination (2 * ν z * w) * h + (2 * μ z * conj w) * hsq
 
-/-- Read in the frame rotating by `e^(-π t i / d)`, the return map at time `d` changes sign. -/
-private theorem prop_eq_neg_prop_unrotateLoop (hS : ContDiff ℝ ∞ S) (hd : d ≠ 0) :
-    dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d =
-      -dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L unrotateLoop S (Real.pi / d) t)
-        d := by
-  have hU : Continuous (unrotateLoop S (Real.pi / d)) := (contDiff_unrotateLoop hS _).continuous
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  have h := dysonSeriesLeft_apply_of_rotate
-    (M := fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L unrotateLoop S (Real.pi / d) t)
-    (M' := fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) (continuous_const.clm_comp hU)
-    (continuous_const.clm_comp hS.continuous) (θ := Real.pi / d) (fun t w ↦ by
-      simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
-        ContinuousLinearMap.id_apply, smul_eq_mul, unrotateLoop_apply]
-      have h := cexp_mul_cexp_neg (Real.pi / d) t
-      linear_combination (-(I * S t (cexp (((Real.pi / d : ℝ) : ℂ) * t * I) * w))) * h) d v
-  have hπ : ((Real.pi / d : ℝ) : ℂ) * d * I = Real.pi * I := by
-    have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+/-- The coefficients of `S` are those of the loop `S₁` read in the frame rotating by
+`e^(-π t i / d)`, read back in the frame rotating by `e^(π t i / d)`: `ν = ν₁ + π / (2 d)` and
+`μ = μ₁ e^(2 π i Im z / d)`, the hypotheses of
+`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_rotate` for `k = 1`. -/
+private theorem coeff_eq_of_unrotateLoop {Λ : AddSubgroup ℂ} {ν μ ν₁ μ₁ : ℂ ⧸ Λ → ℂ}
+    (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w))
+    (hνμ₁ : ∀ (z : ℂ) w,
+      unrotateLoop S (Real.pi / d) z.im w = 2 * (ν₁ z * w + μ₁ z * conj w)) (z : ℂ) :
+    ν z = ν₁ z + (((1 : ℤ) : ℝ) * Real.pi / (2 * d) : ℝ) ∧
+      μ z = μ₁ z * cexp (2 * ((1 : ℤ) : ℂ) * Real.pi * I * z.im / d) := by
+  have hc := coeff_eq_of_two_mul_eq (hνμ₁ z)
+    (unrotateLoop_apply_im (ν := fun z : ℂ ↦ ν z) (μ := fun z : ℂ ↦ μ z) hνμ (Real.pi / d) z)
+  refine ⟨?_, ?_⟩
+  · rw [hc.1]
     push_cast
-    field_simp
-  rw [hπ, Complex.exp_pi_mul_I, neg_one_smul] at h
-  exact h
+    ring
+  · rw [hc.2, mul_assoc, ← Complex.exp_add,
+      show -(2 * ((Real.pi / d : ℝ) : ℂ) * z.im * I) + 2 * ((1 : ℤ) : ℂ) * Real.pi * I * z.im / d =
+        0 by push_cast; ring,
+      Complex.exp_zero, mul_one]
 
 end Loops
 
@@ -603,9 +606,15 @@ private theorem torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit (hp
   have hS₁sym : ∀ t v w, ⟪S₁ t v, w⟫ = ⟪v, S₁ t w⟫ := inner_unrotateLoop hsym _
   obtain ⟨ν₁, μ₁, hν₁, hμ₁, hνμ₁⟩ :=
     exists_contMDiff_apply_im_eq_two_mul (exists_im_eq_intCast_mul he₁ he₂) hS₁ hS₁per
-  have hc (z : ℂ) := coeff_eq_of_two_mul_eq (hνμ₁ z)
-    (unrotateLoop_apply_im (ν := fun z : ℂ ↦ ν z) (μ := fun z : ℂ ↦ μ z) hνμ (Real.pi / d) z)
-  have hP := prop_eq_neg_prop_unrotateLoop hS hd.ne'
+  -- `S` is `S₁` read in the frame rotating by `e^(π t i / d)`.
+  have hνν₁ (z : ℂ) := (coeff_eq_of_unrotateLoop hνμ hνμ₁ z).1
+  have hμμ₁ (z : ℂ) := (coeff_eq_of_unrotateLoop hνμ hνμ₁ z).2
+  have hP : dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d =
+      -dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S₁ t) d :=
+    ContinuousLinearMap.ext fun z ↦ by
+      rw [dysonSeriesLeft_apply_eq_cexp_mul_of_rotate hd.ne' 1 hνν₁ hμμ₁ hS₁.continuous
+        hS.continuous hνμ₁ hνμ, Int.cast_one, one_mul, Complex.exp_pi_mul_I, neg_one_mul,
+        FunLike.coe_neg, Pi.neg_apply]
   have hdet : (1 - LinearMap.toMatrix basisOneI basisOneI
       ((prop S₁ d : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ)).det ≠ 0 := by
     have h := hχ
@@ -622,19 +631,12 @@ private theorem torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit (hp
       (by simp [h₁₀, prodIntAddMonoidHomEquiv_apply])
       (by simp [h₀₁', prodIntAddMonoidHomEquiv_apply, CharTwo.add_self_eq_zero])
   have h := torusTwistSign_eq_orbitTorusTwistSign_of_rotate A hν₁ hμ₁ hp hp_top hd.ne' (q := 1)
-    (n := 1) 0 e he₁' he₂' 1 hν hμ (fun z ↦ ?_) (fun z ↦ ?_) hS₁.continuous hS.continuous hνμ₁ hνμ
+    (n := 1) 0 e he₁' he₂' 1 hν hμ hνν₁ hμμ₁ hS₁.continuous hS.continuous hνμ₁ hνμ
     (χ := χ) (by
       rw [hι, pow_one]
       exact torusTwistSign_zero_eq_of_det_ne_zero A hp hp_top hℓ hd he₁ he₂ hS₁ hS₁per hS₁sym hν₁
         hμ₁ hνμ₁ hdet)
-  · rwa [pow_one] at h
-  · rw [(hc z).1]
-    push_cast
-    ring
-  · rw [(hc z).2, mul_assoc, ← Complex.exp_add,
-      show -(2 * ((Real.pi / d : ℝ) : ℂ) * z.im * I) + 2 * ((1 : ℤ) : ℂ) * Real.pi * I * z.im / d =
-        0 by push_cast; ring,
-      Complex.exp_zero, mul_one]
+  rwa [pow_one] at h
 
 /-- **The twisted signs of an orbit torus are the signs of its return map.** Let `ℂ ⧸ Λ` be the
 orbit torus with periods `e (1, 0) = ℓ` and `e (0, 1) = d i`, and let its normal operator

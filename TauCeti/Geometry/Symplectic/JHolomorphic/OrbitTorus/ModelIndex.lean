@@ -213,30 +213,30 @@ theorem exists_path_followsPropagator (hS : Continuous S)
     ∃ (B : GLSymplectic (Fin 1) ℝ) (γ : Path 1 B), FollowsPropagator S d γ := by
   set Ψ := dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s)
   -- `Ψ(t)` has determinant one, so it is a symplectic matrix.
-  have hmem (t : ℝ) : (Ψ t).toMatrixBasisOneI ∈ symplecticGroup (Fin 1) ℝ :=
+  have hmem (t : ℝ) :
+      ContinuousLinearMap.toMatrixCLM basisOneISum (Ψ t) ∈ symplecticGroup (Fin 1) ℝ :=
     mem_symplecticGroup_iff_det_eq_one.2
-      (((Ψ t).det_toMatrixBasisOneI).trans (det_dysonSeriesLeft_eq_one hS hsym t))
+      ((ContinuousLinearMap.det_toMatrixCLM _ _).trans (det_dysonSeriesLeft_eq_one hS hsym t))
   set G : ℝ → GLSymplectic (Fin 1) ℝ := fun t ↦
-    GLSymplectic.symplecticGroupContinuousMulEquiv (Fin 1) ℝ ⟨(Ψ t).toMatrixBasisOneI, hmem t⟩
+    GLSymplectic.symplecticGroupContinuousMulEquiv (Fin 1) ℝ
+      ⟨ContinuousLinearMap.toMatrixCLM basisOneISum (Ψ t), hmem t⟩
   have hG (t : ℝ) : ((G t : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
-      (Ψ t).toMatrixBasisOneI := by
+      ContinuousLinearMap.toMatrixCLM basisOneISum (Ψ t) := by
     simp only [G, GLSymplectic.coe_symplecticGroupContinuousMulEquiv,
       GLSymplectic.coe_ofSymplecticGroup]
   refine ⟨G d,
     { toFun := fun t ↦ G (t * d)
       continuous_toFun := (GLSymplectic.symplecticGroupContinuousMulEquiv _ _).continuous.comp
-        (Continuous.subtype_mk (ContinuousLinearMap.continuous_toMatrixBasisOneI.comp
+        (Continuous.subtype_mk ((ContinuousLinearMap.toMatrixCLM basisOneISum).continuous.comp
           ((continuous_dysonSeriesLeft (continuous_const.clm_comp hS)).comp
             (continuous_subtypeVal.mul continuous_const))) _)
       source' := Subtype.ext (Units.ext (by
         rw [hG, Set.Icc.coe_zero, zero_mul]
         simp only [Ψ, dysonSeriesLeft_zero, OneMemClass.coe_one, Units.val_one]
-        refine (reindex finSumFinEquiv finSumFinEquiv).injective ?_
-        rw [ContinuousLinearMap.reindex_toMatrixBasisOneI, ContinuousLinearMap.one_def,
-          ContinuousLinearMap.coe_id, LinearMap.toMatrix_id, reindex_apply, submatrix_one_equiv]))
+        rw [← Matrix.toCLMBasisOneI_one, ContinuousLinearMap.toMatrixCLM_toCLMBasisOneI]))
       target' := by rw [Set.Icc.coe_one, one_mul] },
     followsPropagator_iff.2 fun t ↦ ?_⟩
-  rw [Path.coe_mk_mk, hG, ContinuousLinearMap.reindex_toMatrixBasisOneI]
+  rw [Path.coe_mk_mk, hG, ContinuousLinearMap.reindex_toMatrixCLM_basisOneI]
 
 /-- A path following the propagator of `S` is the propagator, read as real-linear maps of `ℂ`. -/
 theorem FollowsPropagator.toCLMBasisOneI_eq {d : ℝ} {A B : GLSymplectic (Fin 1) ℝ}
