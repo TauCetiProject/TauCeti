@@ -145,7 +145,7 @@ theorem isDeterminedByAdjSpectrum_of_isCompleteMultipartite_compl
     exact fun i ↦ hmem _ (H.adjSpectrum_def ▸ Multiset.mem_map_of_mem _ (mem_univ_val i))
   obtain ⟨σ, hσ⟩ := Function.exists_equiv_of_map_univ_eq <|
     (map_card_component_eq_filter hH).trans (h ▸ (map_card_component_eq_filter hG).symm)
-  exact nonempty_iso_of_card_component_eq hH hG σ fun c ↦
+  exact nonempty_iso_of_isCompleteMultipartite_compl_of_card_component_eq hH hG σ fun c ↦
     Nat.cast_injective (R := ℝ) (congrFun hσ c)
 
 end SimpleGraph

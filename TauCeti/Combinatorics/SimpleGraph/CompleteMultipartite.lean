@@ -13,16 +13,22 @@ import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.Set.Card
 
 /-!
-# Common neighbours and adjacency matrices of complete multipartite graphs
+# Complete multipartite graphs and disjoint unions of complete graphs
 
 For a map `f : V → ι`, the graph `SimpleGraph.comap f ⊤` is the complete multipartite graph whose
 parts are the fibres of `f`: two vertices are adjacent when `f` takes different values on them.
-Its complement is the disjoint union of the complete graphs on the fibres. This file describes
-the common neighbours in both graphs and the degrees of the complement. Mathlib's complete
-equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is the case
+Its complement is the disjoint union of the complete graphs on the fibres. The first part of this
+file describes the common neighbours in both graphs and the degrees of the complement. Mathlib's
+complete equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is the case
 `f = Prod.fst` on `Fin m × Fin a`, and its complement `m K_a` is regular of degree `a - 1`.
 The adjacency matrix of `K_{m × a}` is the Kronecker product of the adjacency matrix of `K_m` with
 the all-ones matrix of size `a`.
+
+The second part is about the graphs `G` whose complement is complete multipartite
+(`Gᶜ.IsCompleteMultipartite`), which are the disjoint unions of complete graphs. They are the graphs
+with transitive adjacency on distinct vertices, two of their vertices are adjacent exactly when they
+are distinct and in the same connected component, and a finite one is determined up to isomorphism
+by the sizes of its components.
 
 ## Main results
 
@@ -39,8 +45,12 @@ the all-ones matrix of size `a`.
   vertex of part `i` has degree `n - |Pᵢ|`, with `n` the number of vertices.
 * `SimpleGraph.isCompleteMultipartite_compl_iff`: the complement of `G` is complete multipartite
   exactly when adjacency in `G` is transitive on distinct vertices.
-* `SimpleGraph.adj_iff_ne_and_reachable_of_isCompleteMultipartite_compl`: distinct reachable
-  vertices are adjacent when the complement is complete multipartite.
+* `SimpleGraph.adj_iff_ne_and_reachable_of_isCompleteMultipartite_compl`: if the complement of `G`
+  is complete multipartite, two vertices of `G` are adjacent exactly when they are distinct and
+  reachable from each other.
+* `SimpleGraph.nonempty_iso_of_isCompleteMultipartite_compl_of_card_component_eq`: two disjoint
+  unions of complete graphs, the first of them finite, are isomorphic when a bijection of their
+  connected components preserves the sizes.
 
 The degree formula for `completeMultipartiteGraph` is adapted from
 `ASGT/GraphSpectra/Families.lean` (`degree_completeMultipartiteGraph`) of B. Braams, `lean-ASGT`
@@ -145,7 +155,7 @@ variable {W : Type*} {H : SimpleGraph W}
 
 /-- Two disjoint unions of complete graphs are isomorphic when their components correspond with
 equal sizes. Only the first graph is assumed finite; the second is then finite as well. -/
-theorem nonempty_iso_of_card_component_eq [Finite V]
+theorem nonempty_iso_of_isCompleteMultipartite_compl_of_card_component_eq [Finite V]
     (hG : Gᶜ.IsCompleteMultipartite) (hH : Hᶜ.IsCompleteMultipartite)
     (σ : G.ConnectedComponent ≃ H.ConnectedComponent)
     (hσ : ∀ c, Nat.card {w // H.connectedComponentMk w = σ c} =
