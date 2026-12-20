@@ -92,27 +92,30 @@ private theorem mk_of (x : Γ × M) :
     PresentedGroup.mk {w | CharacterRel β w} (FreeGroup.of x) = PresentedGroup.of x :=
   rfl
 
+/-- The projection from the presented group to its abelianization, with values in the type
+`CharacterGroup β`. -/
+private def of : PresentedGroup {w | CharacterRel β w} →* CharacterGroup β :=
+  Group.Abelianization.of
+
 private theorem of_eq {x y : FreeGroup (Γ × M)} (h : CharacterRel β (x * y⁻¹)) :
-    Group.Abelianization.of (PresentedGroup.mk {w | CharacterRel β w} x) =
-      Group.Abelianization.of (PresentedGroup.mk {w | CharacterRel β w} y) := by
+    of β (PresentedGroup.mk {w | CharacterRel β w} x) =
+      of β (PresentedGroup.mk {w | CharacterRel β w} y) := by
   have h1 := PresentedGroup.one_of_mem (rels := {w | CharacterRel β w}) h
   rw [map_mul, map_inv, mul_inv_eq_one] at h1
   rw [h1]
 
 /-- The generators of the character group at an element of `Γ`. -/
 def mk (γ : Γ) : M →* CharacterGroup β :=
-  MonoidHom.mk' (fun m ↦ Group.Abelianization.of (PresentedGroup.of (γ, m))) fun m n ↦
-    (of_eq β (.mul γ m n)).trans <| by
-      rw [map_mul, map_mul, mk_of, mk_of]
-      -- the product of `CharacterGroup β` is by definition the one of the abelianization
-      rfl
+  MonoidHom.mk' (fun m ↦ of β (PresentedGroup.of (γ, m))) fun m n ↦
+    (of_eq β (.mul γ m n)).trans <| by rw [map_mul, map_mul, mk_of, mk_of]
+
+private theorem mk_apply (γ : Γ) (m : M) : mk β γ m = of β (PresentedGroup.of (γ, m)) :=
+  rfl
 
 /-- The crossed cocycle identity between the generators. -/
 theorem mk_mul (γ δ : Γ) (m : M) : mk β (γ * δ) m = mk β γ m * mk β δ (β γ⁻¹ m) :=
   (of_eq β (.cocycle γ δ m)).trans <| by
-    rw [map_mul, map_mul, mk_of, mk_of]
-    -- the product of `CharacterGroup β` is by definition the one of the abelianization
-    rfl
+    rw [map_mul, map_mul, mk_of, mk_of, mk_apply, mk_apply]
 
 /-- Homomorphisms from the character group are determined by their values on the generators. -/
 @[ext]

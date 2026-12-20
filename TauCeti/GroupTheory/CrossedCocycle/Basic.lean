@@ -52,7 +52,7 @@ Related files:
 
 ## Main results
 
-* `TauCeti.CrossedCocycle.map_apply_eq_pow_of_mul_eq_pow_mul`: the tame relation, for commutative
+* `TauCeti.CrossedCocycle.action_apply_eq_pow_of_mul_eq_pow_mul`: the tame relation, for commutative
   values.
 * `TauCeti.CrossedCocycle.map_smul`: change of coefficients commutes with gauge.
 * `TauCeti.CrossedCocycle.map_id` and `TauCeti.CrossedCocycle.map_map`: change of coefficients
@@ -127,7 +127,7 @@ theorem apply_pow_of_eq_one (c : CrossedCocycle α) {τ : Γ} (hτ : α τ = 1) 
 trivially. Then the action of `F` on the value at `τ` is the `q`-th power. For the trivial action
 this says that the value is killed by `q - 1`, and for the inversion that it is killed by `q + 1`.
 -/
-theorem map_apply_eq_pow_of_mul_eq_pow_mul {H : Type*} [CommGroup H] {α : Γ →* MulAut H}
+theorem action_apply_eq_pow_of_mul_eq_pow_mul {H : Type*} [CommGroup H] {α : Γ →* MulAut H}
     (c : CrossedCocycle α) {F τ : Γ} {q : ℕ} (h : F * τ = τ ^ q * F) (hτ : α τ = 1) :
     α F (c τ) = c τ ^ q := by
   have h1 := congrArg c h
