@@ -277,11 +277,15 @@ theorem isSemisimpleRepresentation_of_zeroLocus_vanishingIdeal_eq [Infinite k]
     ρ.IsSemisimpleRepresentation := by
   rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
   have : FiniteDimensional k V := .of_basis b
-  have : FiniteDimensional k ρ.asModule := ρ.asModuleEquiv.symm.finiteDimensional
   refine .of_forall_nonempty_linearEquiv_prod_quotient k fun U ↦ ?_
-  let U' : Submodule k V := U.restrictScalars k
-  have hU (g : G) {v : V} (hv : v ∈ U') : ρ g v ∈ U' :=
-    (Subrepresentation.ofSubmodule' U).apply_mem_toSubmodule g hv
+  -- `E` carries the action of `k[G]` on `ρ.asModule` to the operators `ρ g` on `V`.
+  let E : ρ.asModule ≃ₗ[k] V := ρ.asModuleEquiv
+  have hs (g : G) (w : ρ.asModule) : E (MonoidAlgebra.single g (1 : k) • w) = ρ g (E w) := by
+    rw [ρ.asModuleEquiv_map_smul, ρ.asAlgebraHom_single_one]
+  let U' : Submodule k V := (U.restrictScalars k).map E.toLinearMap
+  have hU (g : G) {v : V} (hv : v ∈ U') : ρ g v ∈ U' := by
+    obtain ⟨w, hw, rfl⟩ := hv
+    exact ⟨_, U.smul_mem (MonoidAlgebra.single g 1) hw, hs g w⟩
   obtain ⟨W, hW⟩ := U'.exists_isCompl
   let p : Module.End k V := U'.projection W hW
   have mem (v : V) : p v ∈ U' := (U'.projectionOnto W hW v).property
@@ -295,14 +299,14 @@ theorem isSemisimpleRepresentation_of_zeroLocus_vanishingIdeal_eq [Infinite k]
   have he (g : G) (v : V) : e (ρ g v) = ρ g (e v) - p (ρ g (e v)) + ρ g (p (e v)) := by
     simpa using
       LinearMap.congr_fun (congrFun (b.familyCoordinates_bijective.injective he) g) (e v)
-  -- `ρ.asModule` is the type `V` with the action of `k[G]` through `ρ`, and `ρ.asModuleEquiv`
-  -- is the identity. So `p`, `e` and their equations on `V` are used below as data on `ρ.asModule`.
-  have hs (g : G) (v : ρ.asModule) : MonoidAlgebra.single g (1 : k) • v = ρ g v :=
-    (ρ.single_smul 1 g v).trans (one_smul k _)
-  refine nonempty_linearEquiv_prod_quotient (M := ρ.asModule) U (p := p) mem (fun v hv ↦ fix hv) e
-    fun g v ↦ ?_
-  rw [hs, hs, hs]
-  exact he g v
+  refine nonempty_linearEquiv_prod_quotient U (p := E.symm.toLinearMap ∘ₗ p ∘ₗ E.toLinearMap)
+    (fun v ↦ ?_) (fun v hv ↦ E.injective ?_) (E.trans (e.trans E.symm)) fun g v ↦ E.injective ?_
+  · obtain ⟨w, hw, h⟩ := mem (E v)
+    exact (E.symm_apply_eq.mpr h.symm : E.symm (p (E v)) = w) ▸ hw
+  · simpa using fix (Submodule.mem_map_of_mem hv)
+  · simp only [hs, map_add, map_sub, LinearEquiv.trans_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, E.apply_symm_apply]
+    exact he g (E v)
 
 /-- The conjugation orbit of a semisimple representation is closed, over any field. -/
 theorem zeroLocus_vanishingIdeal_conjugationOrbit_eq [ρ.IsSemisimpleRepresentation] :
@@ -311,7 +315,6 @@ theorem zeroLocus_vanishingIdeal_conjugationOrbit_eq [ρ.IsSemisimpleRepresentat
   have : FiniteDimensional k V := .of_basis b
   obtain ⟨σ, rfl, hker, hchar⟩ := exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit b hx
   have hs := ρ.isSemisimpleRepresentation_iff_isSemisimpleModule_asModule.mp ‹_›
-  have : Module.Finite k ρ.asModule := ρ.asModuleEquiv.symm.finiteDimensional
   have : Module.Finite (Module.End k[G] ρ.asModule) ρ.asModule :=
     .of_restrictScalars_finite k _ _
   have : σ.IsSemisimpleRepresentation := by
