@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -225,19 +226,14 @@ theorem ι_reindex (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N �
     ι N φ hφ q γ (reindex N φ hφ g f) = ι N φ hφ q (γ ∘ g) f :=
   (ι_comp_eq γ g f _ fun _ _ _ ↦ rfl).symm
 
-/-- A homomorphism of groups commutes with the evaluation of words. -/
-private theorem map_freeGroupLift {α G G' : Type*} [Group G] [Group G'] (ψ : G →* G') (x : α → G)
-    (w : FreeGroup α) : ψ (FreeGroup.lift x w) = FreeGroup.lift (ψ ∘ x) w :=
-  DFunLike.congr_fun (FreeGroup.ext_hom (ψ.comp (FreeGroup.lift x)) _ fun i ↦ by simp) w
-
 /-- The pullback of invariant functions along a substitution of words, as a homomorphism of
 algebras: the value at a tuple `x` is the value of the function at the words `t` in `x`. -/
 def substitute (t : Fin m → FreeGroup (Fin n)) :
     invariants N φ hφ m →ₐ[k] invariants N φ hφ n where
   toFun f := ⟨fun R x ↦ f.val R (FreeGroup.lift x ∘ t),
     fun a x ↦ (f.property.1 a _).trans <| congrArg (f.val _) <| funext fun i ↦
-      map_freeGroupLift ((points N φ hφ).map a).hom x (t i),
-    fun R g x ↦ (congrArg (f.val R) <| funext fun i ↦ (map_freeGroupLift
+      FreeGroup.map_lift ((points N φ hφ).map a).hom x (t i),
+    fun R g x ↦ (congrArg (f.val R) <| funext fun i ↦ (FreeGroup.map_lift
       (MulAut.conj (SemidirectProduct.inl g)).toMonoidHom x (t i)).symm).trans
         (f.property.2 R g _)⟩
   map_one' := rfl
