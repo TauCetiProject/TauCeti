@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Eigenbasis
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Count
 public import TauCeti.LinearAlgebra.LinearPMap.PointSpectralSubspace
@@ -47,6 +48,11 @@ whose smooth members the quadratic form of `Δ_t` is `∫_M ⟨Δ_t α, α⟩ vo
 
 ## Main results
 
+* `TauCeti.L2Form.pointSpectralSubspace_wittenLaplacian_eq_map`: the `L²` spectral subspaces of
+  `Δ_t` are the classes of the smooth ones, since `L²` eigenforms are smooth; so they have the same
+  dimension (`TauCeti.L2Form.finrank_pointSpectralSubspace_wittenLaplacian`).
+* `TauCeti.finiteDimensional_pointSpectralSubspace_wittenLaplacian`: the smooth spectral subspaces
+  of `Δ_t` below a level are finite-dimensional.
 * `TauCeti.L2Form.finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot`: the
   spectral count from the count for the quadratic form, for a fixed `t`.
 * `TauCeti.L2Form.eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot`
@@ -115,11 +121,43 @@ private abbrev smoothFormToL2Form [CompactSpace M] :
     SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k →ₗ[ℝ] L2Form 𝓘(ℝ, CoordinateSpace n) M k :=
   toL2Form 𝓘(ℝ, CoordinateSpace n) M k ∘ₗ (ofCompactSpace _ M k).toLinearMap
 
-omit [T2Space M] in
-/-- Taking `L²` classes of smooth forms on a closed manifold is injective. -/
-private theorem smoothFormToL2Form_injective [CompactSpace M] :
-    Function.Injective (smoothFormToL2Form (n := n) (M := M) (k := k)) :=
-  toL2Form_injective.comp (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k).injective
+/-- **The spectral subspaces of the Witten Laplacian on `L²` forms are smooth.** On a compact
+oriented Riemannian manifold without boundary, the span of the eigenforms of the self-adjoint
+Witten Laplacian on `L²Ωᵏ(M)` with eigenvalues in `Ω` consists of the `L²` classes of the sums of
+smooth eigenforms of `Δ_t` with eigenvalues in `Ω`. -/
+theorem pointSpectralSubspace_wittenLaplacian_eq_map [CompactSpace M] (hkl : k + l = m)
+    (Ω : Set ℝ) :
+    (wittenLaplacian o f t hkl).pointSpectralSubspace Ω =
+      (Module.End.pointSpectralSubspace (TauCeti.wittenLaplacian o f t hkl) Ω).map
+        (toL2Form _ M k ∘ₗ (ofCompactSpace _ M k).toLinearMap) := by
+  refine le_antisymm (LinearPMap.pointSpectralSubspace_le_iff.2 fun μ hμ u hu ↦ ?_) ?_
+  · -- An `L²` eigenform is the class of a smooth eigenform.
+    have hud := LinearPMap.mem_domain_of_mem_graph hu
+    obtain ⟨α, hα, hΔα⟩ := exists_toL2Form_eq_of_wittenLaplacian_eq_smul o f t hkl
+      (u := ⟨u, hud⟩) (μ := μ) (by simpa using ((LinearPMap.image_iff hud).2 hu).symm)
+    exact ⟨α, Module.End.eigenspace_le_pointSpectralSubspace hμ (by simpa using hΔα), hα⟩
+  rw [Submodule.map_le_iff_le_comap]
+  refine Module.End.pointSpectralSubspace_le_iff.2 fun μ hμ α hα ↦ ?_
+  -- The class of a smooth eigenform is an `L²` eigenform.
+  have hΔα : TauCeti.wittenLaplacian o f t hkl α = μ • α := by
+    simpa using Module.End.mem_eigenspace_iff.1 hα
+  have heq : compactlySupportedForms.wittenLaplacian o f t hkl (ofCompactSpace _ M k α) =
+      μ • ofCompactSpace _ M k α :=
+    Subtype.ext (by simp [hΔα])
+  have h := toL2Form_mem_graph_wittenLaplacian o f t hkl (ofCompactSpace _ M k α)
+  rw [heq, map_smul] at h
+  exact LinearPMap.mem_pointSpectralSubspace_of_mem_graph hμ (by simpa using h)
+
+/-- On a compact oriented Riemannian manifold without boundary, the span of the eigenforms of the
+Witten Laplacian on `L²Ωᵏ(M)` with eigenvalues in `Ω` has the dimension of the span of the smooth
+eigenforms of `Δ_t` with eigenvalues in `Ω`. -/
+theorem finrank_pointSpectralSubspace_wittenLaplacian [CompactSpace M] (hkl : k + l = m)
+    (Ω : Set ℝ) :
+    finrank ℝ ((wittenLaplacian o f t hkl).pointSpectralSubspace Ω) =
+      finrank ℝ (Module.End.pointSpectralSubspace (TauCeti.wittenLaplacian o f t hkl) Ω) := by
+  rw [pointSpectralSubspace_wittenLaplacian_eq_map]
+  exact (LinearEquiv.finrank_eq
+    (Submodule.equivMapOfInjective _ toL2Form_comp_ofCompactSpace_injective _)).symm
 
 /-- **Test forms give low eigenvalues.** Let `Δ_t` be the Witten Laplacian on `L²Ωᵏ(M)` of a
 compact oriented Riemannian manifold without boundary. If `W` is a space of smooth `k`-forms on
@@ -142,7 +180,7 @@ theorem finrank_le_finrank_pointSpectralSubspace_wittenLaplacian_Iic [CompactSpa
     toL2Form_mem_domain_wittenLaplacian o f t hkl _
   rw [hA.finrank_pointSpectralSubspace_of_hilbertBasis b hb]
   refine finrank_le_of_rank_le ?_
-  rw [← rank_map_eq smoothFormToL2Form_injective W]
+  rw [← rank_map_eq toL2Form_comp_ofCompactSpace_injective W]
   refine hA.rank_le_ncard_of_hilbertBasis b hb (hfin ε) hWA ?_
   rintro _ ⟨α, hα, rfl⟩
   have h := hW α hα
@@ -169,14 +207,11 @@ theorem exists_finrank_eq_finrank_pointSpectralSubspace_wittenLaplacian_Iic [Com
   have hA : A.IsFormalAdjoint A := (isSelfAdjoint_wittenLaplacian o f t hkl).isFormalAdjoint
   -- Every eigenform is the class of a smooth form.
   have hle : A.pointSpectralSubspace (Iic Λ) ≤ LinearMap.range smoothFormToL2Form :=
-    LinearPMap.pointSpectralSubspace_le_iff.2 fun μ _ u hu ↦ by
-      have hud := LinearPMap.mem_domain_of_mem_graph hu
-      obtain ⟨β, hβ⟩ := mem_range_toL2Form_of_wittenLaplacian_eq_smul o f t hkl (u := ⟨u, hud⟩)
-        (by simpa using ((LinearPMap.image_iff hud).2 hu).symm)
-      exact ⟨β, by simpa using hβ⟩
+    (pointSpectralSubspace_wittenLaplacian_eq_map o f t hkl (Iic Λ)).le.trans
+      LinearMap.map_le_range
   refine ⟨(A.pointSpectralSubspace (Iic Λ)).comap smoothFormToL2Form, ?_, fun α hα ↦ ?_⟩
   · rw [LinearEquiv.finrank_eq
-      (Submodule.equivMapOfInjective _ smoothFormToL2Form_injective _),
+      (Submodule.equivMapOfInjective _ toL2Form_comp_ofCompactSpace_injective _),
       Submodule.map_comap_eq_of_le hle]
   rw [integralTopForm_inner_wittenLaplacian_eq,
     integralTopForm_inner_self_smul_riemannianVolumeForm_eq_norm_toL2Form_sq]
@@ -253,5 +288,28 @@ theorem eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_
   exact finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot o f t hkl hεt hlow hup
 
 end L2Form
+
+omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] in
+/-- **The spectral subspaces of the Witten Laplacian below a level are finite-dimensional.** On a
+compact oriented Riemannian manifold without boundary, the smooth eigenforms of `Δ_t` with
+eigenvalues in a set `Ω` bounded above span a finite-dimensional space. -/
+theorem finiteDimensional_pointSpectralSubspace_wittenLaplacian [CompactSpace M] {m l : ℕ}
+    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m))
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (t : ℝ) (hkl : k + l = m) {Ω : Set ℝ}
+    (hΩ : BddAbove Ω) :
+    FiniteDimensional ℝ (Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl) Ω) := by
+  borelize M
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+  obtain ⟨C, hC⟩ := hΩ
+  obtain ⟨s, b, lam, -, hb, -, hfin, -⟩ :=
+    L2Form.exists_hilbertBasis_wittenLaplacian_eq_smul o f t hkl
+  have hfinΩ : {i | lam i ∈ Ω}.Finite := (hfin C).subset fun i hi ↦ hC hi
+  have hL2 : FiniteDimensional ℝ ((L2Form.wittenLaplacian o f t hkl).pointSpectralSubspace Ω) := by
+    rw [(L2Form.isSelfAdjoint_wittenLaplacian o f t hkl).isFormalAdjoint
+      |>.pointSpectralSubspace_eq_span_image_of_hilbertBasis b hb hfinΩ]
+    exact FiniteDimensional.span_of_finite ℝ (hfinΩ.image b)
+  rw [L2Form.pointSpectralSubspace_wittenLaplacian_eq_map] at hL2
+  exact Module.Finite.equiv (Submodule.equivMapOfInjective _
+    compactlySupportedForms.toL2Form_comp_ofCompactSpace_injective _).symm
 
 end TauCeti

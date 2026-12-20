@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Count
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Hodge
-import TauCeti.Algebra.BigOperators.AlternatingSum
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.MinMax
 
 /-!
 # Witten's small complex and the strong Morse inequalities
@@ -55,15 +53,17 @@ the low-lying eigenvalues on `L²` forms.
 
 **Strong Morse inequalities.** Writing `b_k` for the dimension of the `k`-th de Rham cohomology and
 `q_k` for the rank of `d_t` on the small complex in degree `k`, rank–nullity and the description of
-the cohomology give `c_k = b_k + q_k + q_{k-1}`. The alternating sums
+the cohomology give `c_k = b_k + q_k + q_{k-1}`
+(`TauCeti.finrank_pointSpectralSubspace_wittenLaplacian_succ_eq_add`). The alternating sums
 `c_N - c_{N-1} + ⋯ ± c₀` and `b_N - b_{N-1} + ⋯ ± b₀` therefore differ by `q_N ≥ 0`, which are
 Witten's strong Morse inequalities
-(`TauCeti.sum_range_neg_one_pow_mul_finrank_deRhamCohomology_le`). The weak inequalities `b_k ≤ c_k`
-are `TauCeti.finrank_deRhamCohomology_le_ncard_criticalPoints`. The strong inequalities for
-singular homology, proved by attaching handles along the sublevel sets of a Morse function, are
-`TauCeti.IsMorse.sum_range_neg_one_pow_mul_finrank_singularHomology_le`; here they come out of the
-spectral analysis of `Δ_t`, through the same small complex that `I_t` compares with the Morse
-complex.
+(`TauCeti.sum_range_neg_one_pow_mul_finrank_deRhamCohomology_le`, in
+`TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.MorseInequalities`). The weak inequalities
+`b_k ≤ c_k` are `TauCeti.finrank_deRhamCohomology_le_ncard_criticalPoints`. The strong
+inequalities for singular homology, proved by attaching handles along the sublevel sets of a Morse
+function, are `TauCeti.IsMorse.sum_range_neg_one_pow_mul_finrank_singularHomology_le`; here they
+come out of the spectral analysis of `Δ_t`, through the same small complex that `I_t` compares
+with the Morse complex.
 
 The same subcomplex for a Hilbert complex on `L²` forms is
 `TauCeti.Analysis.InnerProductSpace.LinearPMap.HilbertComplex.SpectralSubcomplex`; working with
@@ -87,14 +87,11 @@ smooth eigenforms avoids comparing the weak and strong closed extensions of `d_t
   `TauCeti.wittenSpectralCocycles.toDeRhamCohomology_eq_zero_iff`,
   `TauCeti.wittenSpectralCocycles.toDeRhamCohomology_injective_zero`: for `0 ∈ Ω`, the spectral
   subcomplex computes de Rham cohomology.
-* `TauCeti.L2Form.pointSpectralSubspace_wittenLaplacian_eq_map`: the `L²` spectral subspaces are the
-  classes of the smooth ones.
-* `TauCeti.finiteDimensional_pointSpectralSubspace_wittenLaplacian`: spectral subspaces below a
-  level are finite-dimensional.
+* `TauCeti.finrank_pointSpectralSubspace_wittenLaplacian_zero_eq_add`,
+  `TauCeti.finrank_pointSpectralSubspace_wittenLaplacian_succ_eq_add`: for `0 ∈ Ω`, a
+  finite-dimensional spectral subspace in degree `k` has dimension `b_k + q_{k-1} + q_k`.
 * `TauCeti.eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq`: for large `t` the small
   complex has dimension `c_k` in degree `k`.
-* `TauCeti.sum_range_neg_one_pow_mul_finrank_deRhamCohomology_le`: Witten's strong Morse
-  inequalities.
 
 ## References
 
@@ -198,13 +195,6 @@ theorem wittenSpectralCocycles.toDeRhamCohomology_apply (hkl : k + l = m)
           ((mem_wittenSpectralCocycles o f t hkl α.val).1 α.property).2⟩ :=
   (rfl)
 
-/-- The Witten Laplacian in degree `k` does not depend on the proof that `k + l = m`, nor on how
-`l` is written. -/
-private theorem wittenLaplacian_congr {l₁ l₂ : ℕ} (h₁ : k + l₁ = m) (h₂ : k + l₂ = m) :
-    wittenLaplacian o f t h₁ = wittenLaplacian o f t h₂ := by
-  obtain rfl : l₁ = l₂ := by omega
-  rfl
-
 /-- **Rank–nullity for the spectral subcomplex.** The dimension of a finite-dimensional spectral
 subspace of `Δ_t` is that of its `d_t`-closed part plus that of its image under `d_t`. -/
 private theorem finrank_pointSpectralSubspace_eq_add (hkl : k + l = m)
@@ -282,10 +272,8 @@ theorem exists_mem_pointSpectralSubspace_wittenExtDerivₗ_eq_of_notMem (hkl : k
         (wittenExtDerivₗ_mem_pointSpectralSubspace_wittenLaplacian o f t hkl'' hkl hvS), rfl⟩
   obtain ⟨_, ⟨β, hβ, rfl⟩, _, ⟨γ, -, rfl⟩, rfl⟩ := Submodule.mem_sup.1 (hle hα)
   -- `d_t (d_t^* γ) = d_t α = 0`, so `d_t^* γ = 0`.
-  have hdd := LinearMap.congr_fun (wittenExtDerivₗ_comp_wittenExtDerivₗ f t k) β
-  rw [LinearMap.comp_apply, LinearMap.zero_apply] at hdd
   have hγ : wittenExtDerivₗ f t (k + 1) (wittenCodifferential o f t hkl'' γ) = 0 := by
-    rwa [map_add, hdd, zero_add] at hdα
+    rwa [map_add, wittenExtDerivₗ_wittenExtDerivₗ, zero_add] at hdα
   rw [wittenCodifferential_eq_zero_of_wittenExtDerivₗ_wittenCodifferential_eq_zero o f t hkl'' hγ,
     add_zero]
   exact ⟨β, hβ, rfl⟩
@@ -368,82 +356,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m))
   (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (t : ℝ) {Ω : Set ℝ}
 
-/-- The Riemannian volume and the `L²` metric need only a continuous metric. -/
-local instance instIsContinuousRiemannianBundleTangentSpaceWittenSmallComplex :
-    IsContinuousRiemannianBundle (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := CoordinateSpace n)
-    (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
-
-omit [T2Space M] in
-/-- Taking `L²` classes of smooth forms on a closed manifold is injective. -/
-private theorem injective_toL2Form_comp_ofCompactSpace [MeasurableSpace M] [BorelSpace M]
-    [SecondCountableTopology M] :
-    Function.Injective (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k ∘ₗ
-      (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k).toLinearMap) :=
-  compactlySupportedForms.toL2Form_injective.comp
-    (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k).injective
-
-open compactlySupportedForms in
-/-- **The spectral subspaces of the Witten Laplacian on `L²` forms are smooth.** On a compact
-oriented Riemannian manifold without boundary, the span of the eigenforms of the self-adjoint
-Witten Laplacian on `L²Ωᵏ(M)` with eigenvalues in `Ω` consists of the `L²` classes of the sums of
-smooth eigenforms of `Δ_t` with eigenvalues in `Ω`. -/
-theorem L2Form.pointSpectralSubspace_wittenLaplacian_eq_map [MeasurableSpace M] [BorelSpace M]
-    [SecondCountableTopology M] (hkl : k + l = m) (Ω : Set ℝ) :
-    (L2Form.wittenLaplacian o f t hkl).pointSpectralSubspace Ω =
-      (Module.End.pointSpectralSubspace (TauCeti.wittenLaplacian o f t hkl) Ω).map
-        (toL2Form _ M k ∘ₗ (ofCompactSpace _ M k).toLinearMap) := by
-  refine le_antisymm (LinearPMap.pointSpectralSubspace_le_iff.2 fun μ hμ u hu ↦ ?_) ?_
-  · -- An `L²` eigenform is the class of a smooth eigenform.
-    have hud := LinearPMap.mem_domain_of_mem_graph hu
-    obtain ⟨α, hα, hΔα⟩ := L2Form.exists_toL2Form_eq_of_wittenLaplacian_eq_smul o f t hkl
-      (u := ⟨u, hud⟩) (μ := μ) (by simpa using ((LinearPMap.image_iff hud).2 hu).symm)
-    exact ⟨α, Module.End.eigenspace_le_pointSpectralSubspace hμ (by simpa using hΔα), hα⟩
-  rw [Submodule.map_le_iff_le_comap]
-  refine Module.End.pointSpectralSubspace_le_iff.2 fun μ hμ α hα ↦ ?_
-  -- The class of a smooth eigenform is an `L²` eigenform.
-  have hΔα : TauCeti.wittenLaplacian o f t hkl α = μ • α := by
-    simpa using Module.End.mem_eigenspace_iff.1 hα
-  have heq : compactlySupportedForms.wittenLaplacian o f t hkl (ofCompactSpace _ M k α) =
-      μ • ofCompactSpace _ M k α :=
-    Subtype.ext (by simp [hΔα])
-  have h := L2Form.toL2Form_mem_graph_wittenLaplacian o f t hkl (ofCompactSpace _ M k α)
-  rw [heq, map_smul] at h
-  exact LinearPMap.mem_pointSpectralSubspace_of_mem_graph hμ (by simpa using h)
-
-/-- On a compact oriented Riemannian manifold without boundary, the span of the eigenforms of the
-Witten Laplacian on `L²Ωᵏ(M)` with eigenvalues in `Ω` has the dimension of the span of the smooth
-eigenforms of `Δ_t` with eigenvalues in `Ω`. -/
-theorem L2Form.finrank_pointSpectralSubspace_wittenLaplacian [MeasurableSpace M] [BorelSpace M]
-    [SecondCountableTopology M] (hkl : k + l = m) (Ω : Set ℝ) :
-    finrank ℝ ((L2Form.wittenLaplacian o f t hkl).pointSpectralSubspace Ω) =
-      finrank ℝ (Module.End.pointSpectralSubspace (TauCeti.wittenLaplacian o f t hkl) Ω) := by
-  rw [L2Form.pointSpectralSubspace_wittenLaplacian_eq_map]
-  exact (LinearEquiv.finrank_eq
-    (Submodule.equivMapOfInjective _ injective_toL2Form_comp_ofCompactSpace _)).symm
-
-/-- **The spectral subspaces of the Witten Laplacian below a level are finite-dimensional.** On a
-compact oriented Riemannian manifold without boundary, the smooth eigenforms of `Δ_t` with
-eigenvalues in a set `Ω` bounded above span a finite-dimensional space. -/
-theorem finiteDimensional_pointSpectralSubspace_wittenLaplacian (hkl : k + l = m)
-    (hΩ : BddAbove Ω) :
-    FiniteDimensional ℝ (Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl) Ω) := by
-  borelize M
-  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  obtain ⟨C, hC⟩ := hΩ
-  obtain ⟨s, b, lam, -, hb, -, hfin, -⟩ :=
-    L2Form.exists_hilbertBasis_wittenLaplacian_eq_smul o f t hkl
-  have hfinΩ : {i | lam i ∈ Ω}.Finite := (hfin C).subset fun i hi ↦ hC hi
-  have hL2 : FiniteDimensional ℝ ((L2Form.wittenLaplacian o f t hkl).pointSpectralSubspace Ω) := by
-    rw [(L2Form.isSelfAdjoint_wittenLaplacian o f t hkl).isFormalAdjoint
-      |>.pointSpectralSubspace_eq_span_image_of_hilbertBasis b hb hfinΩ]
-    exact FiniteDimensional.span_of_finite ℝ (hfinΩ.image b)
-  rw [L2Form.pointSpectralSubspace_wittenLaplacian_eq_map] at hL2
-  exact Module.Finite.equiv
-    (Submodule.equivMapOfInjective _ injective_toL2Form_comp_ofCompactSpace _).symm
-
 /-- **The cohomology of the spectral subcomplex is onto de Rham cohomology.** On a compact oriented
 Riemannian manifold without boundary, let `0 ∈ Ω`. Every de Rham class is the class of `e^{t f} α`
 for a `d_t`-closed form `α` that is a sum of eigenforms of `Δ_t` with eigenvalues in `Ω`: a
@@ -475,7 +387,7 @@ private theorem finrank_wittenSpectralCocycles_eq_add (hkl : k + l = m) (hΩ : 0
 /-- **The Euler data of the spectral subcomplex in degree `0`.** If the spectral subspace of
 `Δ_t` on functions selected by a set containing `0` is finite-dimensional, its dimension is
 `b₀ + q₀`, with `b₀` the dimension of de Rham cohomology and `q₀` that of its image under `d_t`. -/
-private theorem finrank_pointSpectralSubspace_zero_eq (hl : 0 + l = m) (hΩ : 0 ∈ Ω)
+theorem finrank_pointSpectralSubspace_wittenLaplacian_zero_eq_add (hl : 0 + l = m) (hΩ : 0 ∈ Ω)
     [FiniteDimensional ℝ (Module.End.pointSpectralSubspace (wittenLaplacian o f t hl) Ω)] :
     finrank ℝ (Module.End.pointSpectralSubspace (wittenLaplacian o f t hl) Ω) =
       finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0) +
@@ -491,7 +403,7 @@ private theorem finrank_pointSpectralSubspace_zero_eq (hl : 0 + l = m) (hΩ : 0 
 `Δ_t` on `(k + 1)`-forms selected by a set containing `0` is finite-dimensional, its dimension is
 `b_{k+1} + q_k + q_{k+1}`, with `b_{k+1}` the dimension of de Rham cohomology and `q_j` that of the
 image under `d_t` of the spectral subspace in degree `j`. -/
-private theorem finrank_pointSpectralSubspace_succ_eq (hkl : k + 1 + l = m)
+theorem finrank_pointSpectralSubspace_wittenLaplacian_succ_eq_add (hkl : k + 1 + l = m)
     (hkl' : k + (l + 1) = m) (hΩ : 0 ∈ Ω)
     [FiniteDimensional ℝ (Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl) Ω)] :
     finrank ℝ (Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl) Ω) =
@@ -508,24 +420,23 @@ private theorem finrank_pointSpectralSubspace_succ_eq (hkl : k + 1 + l = m)
   have hB : B ≤ wittenSpectralCocycles o f t hkl Ω := by
     rintro _ ⟨β, hβ, rfl⟩
     exact (mem_wittenSpectralCocycles o f t hkl _).2
-      ⟨wittenExtDerivₗ_mem_pointSpectralSubspace_wittenLaplacian o f t hkl hkl' hβ, by
-        have h := LinearMap.congr_fun (wittenExtDerivₗ_comp_wittenExtDerivₗ f t k) β
-        rwa [LinearMap.comp_apply, LinearMap.zero_apply] at h⟩
+      ⟨wittenExtDerivₗ_mem_pointSpectralSubspace_wittenLaplacian o f t hkl hkl' hβ,
+        wittenExtDerivₗ_wittenExtDerivₗ f t k β⟩
   have hker : LinearMap.ker (wittenSpectralCocycles.toDeRhamCohomology o f t hkl Ω) =
       B.comap (wittenSpectralCocycles o f t hkl Ω).subtype := by
     ext α
     rw [LinearMap.mem_ker,
-      wittenSpectralCocycles.toDeRhamCohomology_eq_zero_iff o f t hkl hkl' hΩ]
-    rfl
+      wittenSpectralCocycles.toDeRhamCohomology_eq_zero_iff o f t hkl hkl' hΩ,
+      Submodule.mem_comap, Submodule.subtype_apply, Submodule.mem_map]
   rw [finrank_pointSpectralSubspace_eq_add o f t hkl,
     finrank_wittenSpectralCocycles_eq_add o f t hkl hΩ, hker,
     (Submodule.comapSubtypeEquivOfLe hB).finrank_eq]
 
 end Closed
 
-/-! ### Witten's strong Morse inequalities -/
+/-! ### The dimension of the small complex -/
 
-section MorseInequalities
+section Count
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -563,77 +474,6 @@ theorem eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq {k l : �
       o f hkl hfin φ hφ hdisj hε] with t ht
   rw [← L2Form.finrank_pointSpectralSubspace_wittenLaplacian, ht.1]
 
-include o in
-/-- **Witten's strong Morse inequalities.** Let `f` be a smooth function with finitely many
-critical points on a compact, oriented, Hausdorff Riemannian manifold `M` of positive dimension
-`n`, modelled on `ℝⁿ`, and suppose that the metric is Euclidean near the critical points, in Morse
-charts with disjoint images. Write `bᵢ` for the dimension of the `i`-th de Rham cohomology of `M`
-and `cᵢ` for the number of critical points of `f` of Morse index `i`. Then for every `N ≤ n`,
-`b_N - b_{N-1} + ⋯ ± b₀ ≤ c_N - c_{N-1} + ⋯ ± c₀`.
-
-For large `t` the small complex of the Witten Laplacian, its eigenforms with eigenvalue at most
-`1` with the differential `d_t`, has dimension `cᵢ` in degree `i`
-(`TauCeti.eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq`) and cohomology of
-dimension `bᵢ` (`TauCeti.wittenSpectralCocycles.toDeRhamCohomology_surjective`,
-`TauCeti.wittenSpectralCocycles.toDeRhamCohomology_eq_zero_iff`), so `cᵢ = bᵢ + qᵢ + qᵢ₋₁` with
-`qᵢ` the rank of `d_t` in degree `i`, and the alternating sums differ by `q_N ≥ 0`. -/
-theorem sum_range_neg_one_pow_mul_finrank_deRhamCohomology_le {N : ℕ}
-    (hN : N ≤ finrank ℝ (CoordinateSpace n)) :
-    ∑ i ∈ Finset.range (N + 1), (-1 : ℤ) ^ (N - i) *
-        finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M i) ≤
-      ∑ i ∈ Finset.range (N + 1), (-1 : ℤ) ^ (N - i) *
-        {x ∈ criticalPoints 𝓘(ℝ, CoordinateSpace n) f |
-          manifoldMorseIndex 𝓘(ℝ, CoordinateSpace n) f x = i}.ncard := by
-  -- Choose `t` so large that the small complex has dimension `cᵢ` in every degree `i ≤ N`.
-  have hev : ∀ i ∈ Finset.range (N + 1), ∀ᶠ t in atTop,
-      ∀ h : i + (finrank ℝ (CoordinateSpace n) - i) = finrank ℝ (CoordinateSpace n),
-        finrank ℝ (Module.End.pointSpectralSubspace (wittenLaplacian o f t h) (Iic 1)) =
-          {x ∈ criticalPoints 𝓘(ℝ, CoordinateSpace n) f |
-            manifoldMorseIndex 𝓘(ℝ, CoordinateSpace n) f x = i}.ncard := fun i hi ↦
-    (eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq o f hfin φ hφ hdisj
-      (show i + (finrank ℝ (CoordinateSpace n) - i) = finrank ℝ (CoordinateSpace n) by
-        rw [Finset.mem_range] at hi; omega) one_pos).mono fun _ ht _ ↦ ht
-  obtain ⟨t, ht⟩ := ((Filter.eventually_all_finset (Finset.range (N + 1))).2 hev).exists
-  have h0 : (0 : ℝ) ∈ Iic 1 := by simp
-  -- The alternating sums through degree `j` differ by the rank `q_j` of `d_t` in degree `j`.
-  have key : ∀ j (hj : j ≤ N),
-      ∑ i ∈ Finset.range (j + 1), (-1 : ℤ) ^ (j - i) *
-          {x ∈ criticalPoints 𝓘(ℝ, CoordinateSpace n) f |
-            manifoldMorseIndex 𝓘(ℝ, CoordinateSpace n) f x = i}.ncard =
-        ∑ i ∈ Finset.range (j + 1), (-1 : ℤ) ^ (j - i) *
-            finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M i) +
-          finrank ℝ ((Module.End.pointSpectralSubspace (wittenLaplacian o f t
-            (show j + (finrank ℝ (CoordinateSpace n) - j) = finrank ℝ (CoordinateSpace n) by
-              omega)) (Iic 1)).map (wittenExtDerivₗ f t j)) := by
-    intro j hj
-    induction j with
-    | zero =>
-      have := finiteDimensional_pointSpectralSubspace_wittenLaplacian o f t
-        (show 0 + (finrank ℝ (CoordinateSpace n) - 0) = finrank ℝ (CoordinateSpace n) by omega)
-        bddAbove_Iic (Ω := Iic 1)
-      rw [Finset.sum_range_one, Finset.sum_range_one, Nat.sub_self, pow_zero, one_mul, one_mul,
-        ← ht 0 (by simp) (by omega), finrank_pointSpectralSubspace_zero_eq o f t _ h0]
-      -- The two sides differ only in the proofs of `0 + (n - 0) = n` indexing `Δ_t`.
-      push_cast
-      rfl
-    | succ j ih =>
-      have hkl : j + 1 + (finrank ℝ (CoordinateSpace n) - (j + 1)) =
-          finrank ℝ (CoordinateSpace n) := by omega
-      have hkl' : j + (finrank ℝ (CoordinateSpace n) - (j + 1) + 1) =
-          finrank ℝ (CoordinateSpace n) := by omega
-      have := finiteDimensional_pointSpectralSubspace_wittenLaplacian o f t hkl bddAbove_Iic
-        (Ω := Iic 1)
-      have hrank := finrank_pointSpectralSubspace_succ_eq o f t hkl hkl' h0
-      rw [wittenLaplacian_congr o f t hkl'
-        (show j + (finrank ℝ (CoordinateSpace n) - j) = finrank ℝ (CoordinateSpace n) by omega),
-        ht (j + 1) (by simp; omega) hkl] at hrank
-      rw [sum_range_succ_neg_one_pow_sub_mul, sum_range_succ_neg_one_pow_sub_mul, ih (by omega),
-        hrank]
-      push_cast
-      ring
-  have := key N le_rfl
-  omega
-
-end MorseInequalities
+end Count
 
 end TauCeti

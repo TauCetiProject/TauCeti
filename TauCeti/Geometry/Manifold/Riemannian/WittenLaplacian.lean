@@ -344,8 +344,7 @@ theorem wittenLaplacian_wittenExtDerivₗ (o : Manifold.Orientation I M (Fin m))
     (α : SmoothForm I M ℝ k) :
     wittenLaplacian o f t hkl (wittenExtDerivₗ f t k α) =
       wittenExtDerivₗ f t k (wittenLaplacian o f t hkl' α) :=
-  SmoothForm.laplacian_D
-    (fun k α ↦ LinearMap.congr_fun (wittenExtDerivₗ_comp_wittenExtDerivₗ f t k) α) hkl hkl' α
+  SmoothForm.laplacian_D (wittenExtDerivₗ_wittenExtDerivₗ f t) hkl hkl' α
 
 /-- **The Witten Laplacian commutes with the Witten codifferential**:
 `Δ_t (d_t^* β) = d_t^* (Δ_t β)`, both sides being `d_t^* d_t d_t^* β`. -/
