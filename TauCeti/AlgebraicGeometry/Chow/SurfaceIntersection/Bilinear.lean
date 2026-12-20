@@ -93,7 +93,7 @@ private lemma primeDivisorSubscheme_relativeDimensionLE
     (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
     let I := vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X)
     RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
-  (relativeDimensionLE_iff_of_subsingleton _).mpr
+  (relativeDimensionLE_iff_of_field _).mpr
     (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η)
 
 variable [X.IsProjectiveOver k] [IsIntegral X]

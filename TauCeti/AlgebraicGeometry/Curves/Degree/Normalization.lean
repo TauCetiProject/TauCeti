@@ -63,7 +63,7 @@ theorem eulerDegree_pullback_fromNormalization (a : LineBundleClass X) :
   have := isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType
     (X ↘ Spec (.of k))
   have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).mpr
+    (relativeDimensionLE_iff_of_field _).mpr
       (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
   exact eulerDegree_pullback_of_isModification k _ a
 

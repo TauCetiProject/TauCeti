@@ -44,7 +44,7 @@ private theorem classIntersectionNumber_mul_inv_mk_toInvertibleSheaf (a b : Line
   have : I.subscheme.IsProjectiveOver k :=
     Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).mpr hdim
+    (relativeDimensionLE_iff_of_field _).mpr hdim
   have hd : topologicalKrullDim I.subscheme < (2 : ℕ) := hdim.trans_lt (by decide)
   have h₁ := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k hd b⁻¹
   have h₂ := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k hd (a⁻¹ * b⁻¹)

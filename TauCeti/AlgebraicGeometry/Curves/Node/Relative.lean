@@ -303,8 +303,7 @@ theorem _root_.AlgebraicGeometry.Scheme.topologicalKrullDim_le_one_of_atWorstNod
     (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) :
     topologicalKrullDim X ≤ 1 := by
   have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of K)) := hnodal.syntomic
-  exact_mod_cast
-    (relativeDimensionLE_iff_of_subsingleton (d := 1) (X ↘ Spec (.of K))).mp inferInstance
+  exact_mod_cast (relativeDimensionLE_iff_of_field (d := 1) (X ↘ Spec (.of K))).mp inferInstance
 
 /-- An étale neighbourhood of a nodal relative curve is a nodal relative curve. -/
 theorem AtWorstNodalOfRelativeDimensionOne.comp_of_etale

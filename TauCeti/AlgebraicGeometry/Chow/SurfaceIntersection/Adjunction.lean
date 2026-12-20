@@ -208,7 +208,7 @@ theorem two_mul_genus_sub_two_eq_classIntersectionNumber :
   have hD := (topologicalKrullDim_eq_of_smoothOfRelativeDimension
     (I.subscheme ↘ Spec (.of k)) (n := 1)).le
   have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).mpr hD
+    (relativeDimensionLE_iff_of_field _).mpr hD
   let L := hI.isRegularImmersion_subschemeι.adjunctionLineBundle k
   let K := LineBundleClass.mk ω
   have hclass : LineBundleClass.mk L = LineBundleClass.pullback I.subschemeι (a * K) := by

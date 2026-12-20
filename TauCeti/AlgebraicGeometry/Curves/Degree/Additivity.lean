@@ -129,7 +129,7 @@ theorem eulerDegree_eq_finsum_intersectionNumber
   have := h.isReduced
   have := h.syntomic
   exact LineBundleClass.eulerDegree_eq_finsum_intersectionNumber k
-    ((relativeDimensionLE_iff_of_subsingleton (X ↘ Spec (.of k))).mp inferInstance) a
+    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance) a
 
 end AtWorstNodalOfRelativeDimensionOne
 

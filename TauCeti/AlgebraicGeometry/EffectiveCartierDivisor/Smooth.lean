@@ -217,7 +217,7 @@ theorem IsRelativeEffectiveCartier.smoothOfRelativeDimension_succ
     have := hF s
     infer_instance
   rw [pureRelativeDimension_iff_relativeDimensionLE_and_isPureDimensional_fiber]
-  exact ⟨⟨fun s ↦ (relativeDimensionLE_iff_of_subsingleton (f.fiberToSpecResidueField s)).mp
+  exact ⟨⟨fun s ↦ (relativeDimensionLE_iff_of_field (f.fiberToSpecResidueField s)).mp
     ((pureRelativeDimension_iff_of_field (f.fiberToSpecResidueField s)).mp (hP s)).1⟩,
     fun s ↦ ((pureRelativeDimension_iff_of_field (f.fiberToSpecResidueField s)).mp (hP s)).2⟩
 

@@ -64,15 +64,12 @@ over the field `κ(z)`, so the inequality bounds its dimension by `e + d`.
   `TauCeti.AlgebraicGeometry.RelativeDimensionLE.isZariskiLocalAtTarget`: locality.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback`: for `f` locally of finite
   type, the fibres of a base change of `f` have the dimensions of the corresponding fibres of `f`.
-* `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_subsingleton` and
-  `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_pullback_fst_of_subsingleton`: the fibres of
-  a scheme over a base with at most one point, for example over a field, and of a projection of a
-  product over such a base.
 * `TauCeti.AlgebraicGeometry.RelativeDimensionLE.of_isPullback`: stability under base change of
   morphisms locally of finite type.
-* `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_subsingleton`: over a base with at most one
-  point, the condition bounds the Krull dimension of the source. Over a field it hence bounds the
-  coheight of every point
+* `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_subsingleton`: the fibre of a morphism to
+  a scheme with one point has the Krull dimension of the source
+* `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_field`: over a field, the condition bounds
+  the Krull dimension of the source, hence the coheight of every point
   (`TauCeti.AlgebraicGeometry.coheight_le_of_relativeDimensionLE_of_field`).
 * `TauCeti.AlgebraicGeometry.relativeDimensionLE_SpecMap_iff`: for `Spec S ⟶ Spec R`, the
   condition bounds the Krull dimensions of the fibre rings `κ(p) ⊗[R] S`.
@@ -407,31 +404,25 @@ theorem topologicalKrullDim_fiber_of_subsingleton {S : Scheme.{u}} [Subsingleton
   rw [(f.fiberHomeo y).isHomeomorph.topologicalKrullDim_eq, hy]
   exact (Homeomorph.Set.univ X).isHomeomorph.topologicalKrullDim_eq
 
-/-- Over a base with one point, for example a field, the fibres of the first projection of a product
-have the Krull dimension of the second factor, when the second factor is locally of finite type over
-the base. -/
-theorem topologicalKrullDim_fiber_pullback_fst_of_subsingleton {S : Scheme.{u}} [Subsingleton S]
-    (f : X ⟶ S) (g : Y ⟶ S) [LocallyOfFiniteType g] (x : X) :
-    topologicalKrullDim ((pullback.fst f g).fiber x) = topologicalKrullDim Y :=
-  (topologicalKrullDim_fiber_of_isPullback (IsPullback.of_hasPullback f g).flip x).trans
-    (topologicalKrullDim_fiber_of_subsingleton g (f x))
-
-/-- A scheme over a base with at most one point, for example a field, has relative dimension at most
-`d` over it if and only if its Krull dimension is at most `d`. -/
-theorem relativeDimensionLE_iff_of_subsingleton {S : Scheme.{u}} [Subsingleton S] (f : X ⟶ S) :
+/-- A scheme over a field has relative dimension at most `d` over it if and only if its Krull
+dimension is at most `d`. -/
+theorem relativeDimensionLE_iff_of_field {K : Type u} [Field K] (f : X ⟶ Spec (.of K)) :
     RelativeDimensionLE d f ↔ topologicalKrullDim X ≤ d := by
-  refine ⟨fun h ↦ ?_,
-    fun h ↦ ⟨fun y ↦ (topologicalKrullDim_fiber_of_subsingleton f y).trans_le h⟩⟩
-  rcases isEmpty_or_nonempty X with hX | ⟨⟨x⟩⟩
-  · exact (topologicalKrullDim_eq_bot_iff.mpr hX).trans_le bot_le
-  · exact topologicalKrullDim_fiber_of_subsingleton f (f x) ▸ h.topologicalKrullDim_fiber_le (f x)
+  have hpre (y : Spec (.of K)) : f ⁻¹' {y} = Set.univ :=
+    Set.eq_univ_of_forall fun x ↦ Subsingleton.elim (α := PrimeSpectrum K) _ _
+  have hdim (y : Spec (.of K)) : topologicalKrullDim (f ⁻¹' {y}) = topologicalKrullDim X := by
+    rw [hpre]
+    exact (Homeomorph.Set.univ X).isHomeomorph.topologicalKrullDim_eq
+  simp_rw [relativeDimensionLE_iff_topologicalKrullDim_preimage_le, hdim]
+  obtain ⟨y⟩ : Nonempty (PrimeSpectrum K) := inferInstance
+  exact ⟨fun h ↦ h y, fun h _ ↦ h⟩
 
 /-- Every point of a scheme of relative dimension at most `d` over a field has coheight at most
 `d`. -/
 theorem coheight_le_of_relativeDimensionLE_of_field {K : Type u} [Field K]
     (f : X ⟶ Spec (.of K)) [RelativeDimensionLE d f] (x : X) : Order.coheight x ≤ d := by
   exact_mod_cast (coheight_le_topologicalKrullDim x).trans
-    ((relativeDimensionLE_iff_of_subsingleton f).mp inferInstance)
+    ((relativeDimensionLE_iff_of_field f).mp inferInstance)
 
 /-- A codimension-one point of a scheme of dimension at most one over a field is closed. -/
 theorem CodimensionOnePoint.isClosed_singleton_of_relativeDimensionLE {K : Type u} [Field K]

@@ -117,7 +117,7 @@ theorem mem_support_multiplicities_iff {I : X.IdealSheafData} (hI : I.IsEffectiv
 theorem idealSheafOfMultiplicities_multiplicities {I : X.IdealSheafData}
     (hI : I.IsEffectiveCartier) : idealSheafOfMultiplicities (multiplicities f hI) = I := by
   have hdim : topologicalKrullDim X ≤ 1 :=
-    (relativeDimensionLE_iff_of_subsingleton f).mp inferInstance
+    (relativeDimensionLE_iff_of_field f).mp inferInstance
   have hstalk (x : X) :
       (idealSheafOfMultiplicities (multiplicities f hI)).stalkIdeal x = I.stalkIdeal x := by
     by_cases hx : coheight x = 1

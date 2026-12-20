@@ -218,7 +218,7 @@ theorem IsEffectiveCartier.finite_support_of_relativeDimensionLE_one
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
   have : IsNoetherian X := ⟨⟩
   have hdim : topologicalKrullDim X ≤ 1 :=
-    (relativeDimensionLE_iff_of_subsingleton f).mp inferInstance
+    (relativeDimensionLE_iff_of_field f).mp inferInstance
   exact I.support.isClosed.finite_of_subset_closedPoints fun _ hx ↦
     hI.isClosed_singleton_of_mem_support hdim hx
 

@@ -71,7 +71,7 @@ arbitrary. -/
 theorem isAmple_of_eulerDegree_pos {a : LineBundleClass X} (ha : 0 < eulerDegree k a) :
     a.IsAmple := by
   have hdim : topologicalKrullDim X ≤ 1 :=
-    (relativeDimensionLE_iff_of_subsingleton (X ↘ Spec (.of k))).mp inferInstance
+    (relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hdim
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   -- An ample, globally generated `B` with `H¹(X, B) = 0`.

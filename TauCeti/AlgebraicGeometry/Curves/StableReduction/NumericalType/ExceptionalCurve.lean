@@ -68,10 +68,9 @@ theorem isMinusOneIndex_specialFiberNumericalType_iff
   let := subschemeOverResidueField hF
   have : IsProper (E.subscheme ↘ Spec (.of (ResidueField R))) :=
     isProper_subschemeOverResidueField hF
-  have hdim :=
-    (relativeDimensionLE_iff_of_subsingleton (E.subscheme ↘ Spec (.of (ResidueField R)))).mp
-      (toBase.relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton hX
-        (coheight_ne_zero.mp (x.property.trans_ne one_ne_zero)) hc)
+  have hdim := (relativeDimensionLE_iff_of_field (E.subscheme ↘ Spec (.of (ResidueField R)))).mp
+    (toBase.relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton hX
+      (coheight_ne_zero.mp (x.property.trans_ne one_ne_zero)) hc)
   let hE : E.IsEffectiveCartier :=
     Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton x.property
   have hdiag : T.intersection i i = LineBundleClass.intersectionNumber (ResidueField R)
