@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.Basic
-public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.FiniteType
 import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.RingTheory.Kaehler.Conormal
 import TauCeti.RingTheory.Kaehler.FormallyEtale
 import TauCeti.RingTheory.Kaehler.Localization
 import TauCeti.RingTheory.Localization.Ideal

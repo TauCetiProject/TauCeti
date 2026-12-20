@@ -193,8 +193,9 @@ theorem isClosedImmersion_sigmaDesc {ι : Type v} [Small.{u} ι]
   obtain ⟨i, rfl⟩ := e.symm.surjective i
   simp [f']
 
-/-- Reindex a finite coproduct in the universe of its schemes, preserving the injections. -/
-theorem exists_fintype_sigma_iso_reindex {ι : Type*} [Finite ι] (X : ι → Scheme.{u}) :
+/-- Reindex a finite coproduct in a specified index universe, preserving the injections. -/
+theorem exists_fintype_sigma_iso_reindex {C : Type*} [Category* C] [HasFiniteCoproducts C]
+    {ι : Type*} [Finite ι] (X : ι → C) :
     ∃ (κ : Type u) (_ : Fintype κ) (e : κ ≃ ι) (iso : ∐ (X ∘ e) ≅ ∐ X),
       ∀ j, Sigma.ι (X ∘ e) j ≫ iso.hom = Sigma.ι X (e j) := by
   let e := equivShrink.{u} ι

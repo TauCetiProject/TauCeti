@@ -14,13 +14,14 @@ public import TauCeti.AlgebraicGeometry.NormalCrossings.AlgebraicChart
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.FieldTheory.KummerPolynomial
-import Mathlib.RingTheory.DedekindDomain.Dvr
 import Mathlib.RingTheory.PolynomialAlgebra
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import TauCeti.Algebra.Polynomial.XPow.SubC
+import TauCeti.AlgebraicGeometry.AffineSpace.Line
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
@@ -60,23 +61,18 @@ theorem isStrictNormalCrossings_powSubC {p : ℕ} (hp : p.Prime) {a : k}
   have hirr := irreducible_X_pow_sub_C_of_prime hp ha
   have hmax : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hirr
   let pt : Spec (.of (Polynomial k)) := (⟨I, hmax.isPrime⟩ : PrimeSpectrum (Polynomial k))
-  have hI_ne : I ≠ ⊥ := by simpa [I, Ideal.span_singleton_eq_bot] using hirr.ne_zero
   have hD : powSubCDivisor p a =
       vanishingIdeal (X := Spec (.of (Polynomial k))) ⟨closure {pt}, isClosed_closure⟩ :=
     (vanishingIdeal_closure_singleton_eq_ofIdealTop (R := .of (Polynomial k)) pt).symm
   have hclosed : IsClosed ({pt} : Set (Spec (.of (Polynomial k)))) :=
     (PrimeSpectrum.isClosed_singleton_iff_isMaximal pt).mpr hmax
   have hpt : ∀ x ∈ (powSubCDivisor p a).support, x = pt := fun x hx ↦ by
-    rw [← SetLike.mem_coe, hD, coe_support_vanishingIdeal] at hx
-    change x ∈ closure {pt} at hx
-    rw [hclosed.closure_eq] at hx
+    rw [← SetLike.mem_coe, hD, coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_mk,
+      hclosed.closure_eq] at hx
     exact Set.mem_singleton_iff.mp hx
   have hstalk : (powSubCDivisor p a).stalkIdeal pt =
       IsLocalRing.maximalIdeal ((Spec (.of (Polynomial k))).presheaf.stalk pt) := by
     rw [hD, stalkIdeal_vanishingIdeal_closure_singleton_self]
-  have := IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain (Polynomial k) hI_ne
-    (Localization.AtPrime I)
-  let e_st := (Spec.stalkIso (.of (Polynomial k)) pt).commRingCatIsoToRingEquiv
   have hsub_pt (y : (powSubCDivisor p a).subscheme) : (powSubCDivisor p a).subschemeι y = pt :=
     hpt _ (by rw [← SetLike.mem_coe, ← (powSubCDivisor p a).range_subschemeι]; exact ⟨y, rfl⟩)
   have hsub_field (y : (powSubCDivisor p a).subscheme) :
@@ -87,11 +83,10 @@ theorem isStrictNormalCrossings_powSubC {p : ℕ} (hp : p.Prime) {a : k}
   have := LocallyOfFiniteType.isLocallyNoetherian (powSubCDivisor p a).subschemeι
   have : TauCeti.AlgebraicGeometry.IsRegular (powSubCDivisor p a).subscheme :=
     ⟨fun y ↦ by let := (hsub_field y).toField; infer_instance⟩
-  exact isStrictNormalCrossings_of_isRegular
-    (fun x hx ↦ hpt x hx ▸ IsRegularLocalRing.of_ringEquiv e_st.symm) fun y ↦ by
-      rw [hsub_pt y, (ringKrullDim_eq_of_ringEquiv e_st).trans
-        (IsDiscreteValuationRing.ringKrullDim_eq_one _),
-        ringKrullDim_eq_zero_of_isField (hsub_field y), zero_add]
+  have hdim := ((TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_ringKrullDim_stalk_eq
+    (Spec.algebraMap k k[X]) 1).mp inferInstance).2 pt hclosed
+  exact isStrictNormalCrossings_of_isRegular (fun _ _ ↦ inferInstance) fun y ↦ by
+    rw [hsub_pt y, hdim, Nat.cast_one, ringKrullDim_eq_zero_of_isField (hsub_field y), zero_add]
 
 /-- In characteristic `p`, `d(X^p - a) = 0` in `Ω¹_{k[X]/k}`. -/
 theorem D_X_pow_sub_C_eq_zero {k : Type u} [CommRing k] {p : ℕ} [CharP k p] (a : k) :
@@ -130,8 +125,8 @@ theorem not_isReduced_baseChange_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a
     Polynomial.map_X_pow_sub_C_eq_X_sub_C_pow p hroot
   have hmem : Polynomial.X - Polynomial.C b ∈ J :=
     hJrad ⟨p, by rw [← hfac]; exact Ideal.subset_span rfl⟩
-  rw [show J = Ideal.span {P.map (algebraMap k L)} from rfl,
-    Ideal.mem_span_singleton, hfac] at hmem
+  dsimp only [J] at hmem
+  rw [Ideal.mem_span_singleton, hfac] at hmem
   have hle := Polynomial.natDegree_le_of_dvd hmem (Polynomial.X_sub_C_ne_zero _)
   rw [Polynomial.natDegree_pow, Polynomial.natDegree_X_sub_C, mul_one] at hle
   exact not_lt_of_ge hle hp.one_lt

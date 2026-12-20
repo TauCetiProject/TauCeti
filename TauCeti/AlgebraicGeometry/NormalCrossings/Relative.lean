@@ -330,10 +330,9 @@ theorem IsRelativeTransverse.baseChange {S' : Scheme.{u}} {C : X.SNCData} {f : X
   exact MorphismProperty.of_isPullback hpb_Z hm
 
 /-- **Étale descent of relative transversality.** If `u : Y ⟶ X` is étale and surjective,
-`f : X ⟶ S` is smooth, and `C.comap u` is relatively transverse over `S`, then `C` is relatively
-transverse over `S`. -/
+and `C.comap u` is relatively transverse over `S`, then `C` is relatively transverse over `S`. -/
 theorem IsRelativeTransverse.of_etale_surjective {Y : Scheme.{u}} {C : X.SNCData} {f : X ⟶ S}
-    (u : Y ⟶ X) [Etale u] [Surjective u] [Smooth f]
+    (u : Y ⟶ X) [Etale u] [Surjective u]
     (hC : (C.comap u).IsRelativeTransverse (u ≫ f)) : C.IsRelativeTransverse f := by
   intro J hJ
   let I := C.stratum J
@@ -424,10 +423,9 @@ variable {S : Scheme.{u}}
 
 section Coproduct
 
-/-- Relative transversality is preserved under finite disjoint unions when the ambient
-scheme is smooth over the base. -/
+/-- Relative transversality is preserved under finite disjoint unions. -/
 theorem isRelativeTransverse_sigma {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
-    (C : ∀ i, (X i).SNCData) {f : (∐ X) ⟶ S} [Smooth f]
+    (C : ∀ i, (X i).SNCData) {f : (∐ X) ⟶ S}
     (hC : ∀ i, (C i).IsRelativeTransverse (Sigma.ι X i ≫ f)) :
     (sigma X C).IsRelativeTransverse f := by
   intro J hJ

@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
@@ -76,7 +77,7 @@ theorem isSmoothOfRelativeCodimension_of_local_dimensions {X S : Scheme.{u}}
 /-- Relative codimension descends through a commuting square with an étale map of
 ambient schemes and a surjective étale map of closed subschemes. -/
 theorem isSmoothOfRelativeCodimension_of_etale
-    {Y : Scheme.{u}} (I : X.IdealSheafData) {J : Y.IdealSheafData} {f : X ⟶ S} [Smooth f]
+    {Y : Scheme.{u}} (I : X.IdealSheafData) {J : Y.IdealSheafData} {f : X ⟶ S}
     {n : ℕ} (u : Y ⟶ X) [Etale u] (v : J.subscheme ⟶ I.subscheme) [Etale v] [Surjective v]
     (hw : J.subschemeι ≫ u = v ≫ I.subschemeι)
     (hI : J.IsSmoothOfRelativeCodimension (u ≫ f) n) :
@@ -88,14 +89,43 @@ theorem isSmoothOfRelativeCodimension_of_etale
   have : LocallyOfFinitePresentation (I.subschemeι ≫ f) :=
     LocallyOfFinitePresentation.of_comp_surjective v (I.subschemeι ≫ f)
   have : Smooth (I.subschemeι ≫ f) := Smooth.of_comp_surjective v (I.subschemeι ≫ f)
-  refine I.isSmoothOfRelativeCodimension_of_local_dimensions f
-    fun y U₁ V₁ n₁ m₁ hyU₁ hyV₁ hn₁ hm₁ ↦ ?_
+  refine ⟨‹Smooth (I.subschemeι ≫ f)›, fun y ↦ ?_⟩
   obtain ⟨y', rfl⟩ := v.surjective y
-  obtain ⟨W₂, n₂, m₂, hyW₂, hn₂, hm₂, hnm₂⟩ := hdim y'
-  have hn : n₁ = n₂ := u.relativeDimension_eq_of_etale f hn₁ hn₂ hyW₂ (by
-    rwa [← Scheme.Hom.comp_apply, hw, Scheme.Hom.comp_apply])
-  have hm : m₁ = m₂ := v.relativeDimension_eq_of_etale (I.subschemeι ≫ f)
-    hm₁ (hcomp ▸ hm₂) ((J.subschemeι.mem_preimage).mpr hyW₂) hyV₁
-  omega
+  obtain ⟨W, d, m, hyW, hdW, hmW, hdm⟩ := hdim y'
+  let g := W.ι ≫ u
+  have : Etale g := inferInstanceAs (Etale (W.ι ≫ u))
+  let U : X.Opens := ⟨Set.range g, g.isOpenMap.isOpen_range⟩
+  have hU : Set.range g ⊆ Set.range U.ι := U.range_ι.ge
+  let p := IsOpenImmersion.lift U.ι g hU
+  have hp : p ≫ U.ι = g := IsOpenImmersion.lift_fac U.ι g hU
+  have : Etale (p ≫ U.ι) := hp.symm ▸ ‹Etale g›
+  have : Etale p := Etale.of_comp p U.ι
+  have : Surjective p := ⟨fun z ↦ by
+    obtain ⟨w, hw⟩ : z.val ∈ Set.range g := z.property
+    refine ⟨w, U.ι.isOpenEmbedding.injective ?_⟩
+    rw [← Scheme.Hom.comp_apply, hp, hw]
+    exact (U.ι_apply z).symm⟩
+  have hd : SmoothOfRelativeDimension d (p ≫ U.ι ≫ f) := by
+    rw [← Category.assoc, hp, Category.assoc]
+    exact hdW
+  have : Smooth (p ≫ U.ι ≫ f) := SmoothOfRelativeDimension.smooth d _
+  have : LocallyOfFinitePresentation (U.ι ≫ f) :=
+    LocallyOfFinitePresentation.of_comp_surjective p (U.ι ≫ f)
+  have hdU : SmoothOfRelativeDimension d (U.ι ≫ f) := by
+    have : SmoothOfRelativeDimension (0 + d) (p ≫ U.ι ≫ f) := by rwa [zero_add]
+    exact SmoothOfRelativeDimension.of_comp_surjective (m := 0) p (U.ι ≫ f)
+  have hyU : I.subschemeι (v y') ∈ U := by
+    refine ⟨⟨J.subschemeι y', hyW⟩, ?_⟩
+    exact congrFun (congrArg (fun q : J.subscheme ⟶ X ↦ (q : J.subscheme → X)) hw) y'
+  obtain ⟨V, m', hyV, hmV⟩ :=
+    (I.subschemeι ≫ f).exists_smoothOfRelativeDimension_ι_comp_of_smooth (v y')
+  have hm : m' = m := v.relativeDimension_eq_of_etale (I.subschemeι ≫ f)
+    hmV (hcomp ▸ hmW) ((J.subschemeι.mem_preimage).mpr hyW) hyV
+  obtain ⟨U's, hU'o, hU'pre⟩ := I.subschemeι.isClosedEmbedding.isInducing.isOpen_iff.mp V.isOpen
+  let U' : X.Opens := ⟨U's, hU'o⟩
+  have hyU' : I.subschemeι (v y') ∈ U' := (Set.ext_iff.mp hU'pre (v y')).mpr hyV
+  have hle : I.subschemeι ⁻¹ᵁ (U ⊓ U') ≤ V := fun z hz ↦ (Set.ext_iff.mp hU'pre z).mp hz.right
+  exact ⟨U ⊓ U', d, m', ⟨hyU, hyU'⟩, IsZariskiLocalAtSource.ι_comp_of_le hdU inf_le_left,
+    IsZariskiLocalAtSource.ι_comp_of_le hmV hle, hm.symm ▸ hdm⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData

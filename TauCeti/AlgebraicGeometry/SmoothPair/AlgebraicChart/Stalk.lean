@@ -61,7 +61,7 @@ theorem exists_algebraicChart_of_exists_stalkIdeal_eq_span_prod
       ((X.baseRingToStructurePresheaf k).app (op (X.basicOpen h))).hom := by
     rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp,
       ← NatTrans.naturality]; simp
-  rw [show (D.ideal U).map (algebraMap Γ(X, U.val) Γ(X, X.basicOpen h)) =
-      D.ideal (X.affineBasicOpen (U := U) h) from D.map_ideal_basicOpen U h, hσ] at c; exact ⟨c⟩
+  rw [hσ, Scheme.algebraMap_section_basicOpen h, D.map_ideal_basicOpen U h] at c
+  exact ⟨c⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData
