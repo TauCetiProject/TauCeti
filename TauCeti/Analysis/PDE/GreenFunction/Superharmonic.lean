@@ -9,9 +9,9 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.Analysis.PDE.GreenFunction.Greenian
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Superharmonic
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Average.Ball
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
@@ -143,11 +143,6 @@ private theorem harmonicOnNhd_rescaledBallGreenCorrector_left (hy : ‖y - c‖ 
   rw [h]
   exact harmonicOnNhd_rescaledBallGreenCorrector hy
 
-private theorem integrableOn_ball_newtonianKernel_sub (x y : EuclideanSpace ℝ (Fin n)) (r : ℝ) :
-    IntegrableOn (fun z ↦ newtonianKernel n (y - z)) (ball x r) :=
-  (LocallyIntegrable.comp_sub_left (locallyIntegrable_newtonianKernel n) y
-    |>.integrableOn_isCompact (isCompact_closedBall x r)).mono_set ball_subset_closedBall
-
 private theorem integrableOn_ball_rescaledBallGreenCorrector (hxr : closedBall x r ⊆ ball c R)
     (hy : y ∈ ball c R) :
     IntegrableOn (fun z ↦ rescaledBallGreenCorrector n c R z y) (ball x r) :=
@@ -168,7 +163,7 @@ theorem setAverage_ball_rescaledBallGreenKernel_le (hn : n ≠ 2) (hr : 0 < r)
     simp_rw [fundamentalSolutionKernel_of_ne_two hn, newtonianKernel_sub_comm n _ y] at h
     exact h
   simp_rw [rescaledBallGreenKernel_def]
-  rw [setAverage_fun_sub (integrableOn_ball_newtonianKernel_sub x y r)
+  rw [setAverage_fun_sub (integrableOn_ball_newtonianKernel_sub y x r)
       (integrableOn_ball_rescaledBallGreenCorrector hxr hy),
     ((harmonicOnNhd_rescaledBallGreenCorrector_left (mem_ball_iff_norm.1 hy).le).mono
       hxr).setAverage_ball_eq hr]
@@ -202,7 +197,7 @@ theorem setLIntegral_ball_greenFunction_ball_le (hn : 3 ≤ n)
       (Ne.symm hzy)).le
   have hint : IntegrableOn (fun z ↦ rescaledBallGreenKernel n c R z y) (ball x r) := by
     simp_rw [rescaledBallGreenKernel_def]
-    exact (integrableOn_ball_newtonianKernel_sub x y r).sub
+    exact (integrableOn_ball_newtonianKernel_sub y x r).sub
       (integrableOn_ball_rescaledBallGreenCorrector hxr hy)
   rw [lintegral_congr_ae (hae.mono fun _ h ↦ h.1),
     ← ofReal_integral_eq_lintegral_ofReal hint (hae.mono fun _ h ↦ h.2),
