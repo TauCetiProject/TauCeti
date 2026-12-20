@@ -28,23 +28,6 @@ variable {𝕜 V W T : Type*} [NontriviallyNormedField 𝕜]
 
 /-! ## Infinite sums under continuous bilinear maps -/
 
-/-- A continuous bilinear map takes two independent vector-valued sums to their genuine double
-series.  Tensor coordinates below are an instance of this general result; formulating the analytic
-lemma this way avoids imposing a second, non-definitional module structure on the native algebraic
-tensor product. -/
-theorem map₂_of_summable
-    [NormedAddCommGroup V] [NormedSpace 𝕜 V]
-    [NormedAddCommGroup W] [NormedSpace 𝕜 W]
-    [NormedAddCommGroup T] [NormedSpace 𝕜 T]
-    {ι κ : Type*} {f : ι → V} {g : κ → W} {x : V} {y : W}
-    (B : V →L[𝕜] W →L[𝕜] T)
-    (hf : HasSum f x) (hg : HasSum g y)
-    (hfg : Summable (fun z : ι × κ ↦ B (f z.1) (g z.2))) :
-    HasSum (fun z : ι × κ ↦ B (f z.1) (g z.2)) (B x y) := by
-  have hfiber := HasSum.prod_fiberwise hfg.hasSum (fun i ↦ (B (f i)).hasSum hg)
-  have houter := (ContinuousLinearMap.apply 𝕜 T y).hasSum (B.hasSum hf)
-  exact (houter.unique hfiber).symm ▸ hfg.hasSum
-
 /-- Two genuine sums with summable norms can be paired continuously without completeness
 of the target space. Finite rectangular sums converge to the paired input limits. -/
 theorem map₂_of_summable_norm
@@ -80,40 +63,27 @@ variable {V W V' W' T : Type*}
 
 /-! ## Shifted Laurent coefficients with a rational shift denominator -/
 
-/-- A rational shift representative whose half-open range condition implies that its integral
-denominator is positive. -/
-structure RationalShift (h : ℕ) where
-  /-- The integral numerator of the shift. -/
-  val : ℕ
-  /-- The representative lies in `[0,h)`. -/
-  isLt : val < h
-
 /-- The integer carry produced when two shift representatives are added and renormalised. -/
-def shiftCarry {h : ℕ} (a b : RationalShift h) : ℕ := (a.val + b.val) / h
-
-/-- The renormalised representative of the sum of two shifts. -/
-def addShift {h : ℕ} (a b : RationalShift h) : RationalShift h where
-  val := (a.val + b.val) % h
-  isLt := Nat.mod_lt _ (lt_of_le_of_lt (Nat.zero_le a.val) a.isLt)
+def shiftCarry {h : ℕ} (a b : Fin h) : ℕ := (a.val + b.val) / h
 
 /-- Adding two shifted exponents produces the renormalised shift together with an explicit
 integer carry. -/
-theorem shiftCarry_add_addShift {h : ℕ} (a b : RationalShift h) :
-    shiftCarry a b * h + (addShift a b).val = a.val + b.val := by
-  simpa [shiftCarry, addShift, Nat.mul_comm] using Nat.div_add_mod (a.val + b.val) h
+theorem shiftCarry_mul_add_val_add {h : ℕ} (a b : Fin h) :
+    shiftCarry a b * h + (a + b).val = a.val + b.val := by
+  simpa [shiftCarry, Fin.val_add, Nat.mul_comm] using Nat.div_add_mod (a.val + b.val) h
 
 /-- The frequency multiplying a Laurent coefficient after one ordinary normalised derivative. -/
-def shiftedFrequency (h : ℕ) (a : RationalShift h) (m : ℤ) : ℂ :=
+def shiftedFrequency (h : ℕ) (a : Fin h) (m : ℤ) : ℂ :=
   (m : ℂ) + (a.val : ℂ) / (h : ℂ)
 
 /-- Shift renormalisation preserves the sum of frequencies, with the carry translated into the
 integer coefficient index. -/
-theorem shiftedFrequency_add {h : ℕ} (a b : RationalShift h) (m q : ℤ) :
+theorem shiftedFrequency_add {h : ℕ} (a b : Fin h) (m q : ℤ) :
     shiftedFrequency h a m + shiftedFrequency h b q =
-      shiftedFrequency h (addShift a b) (m + q + shiftCarry a b) := by
-  have hh : 0 < h := lt_of_le_of_lt (Nat.zero_le a.val) a.isLt
+      shiftedFrequency h (a + b) (m + q + shiftCarry a b) := by
+  have hh : 0 < h := a.pos
   have hhℂ : (h : ℂ) ≠ 0 := by exact_mod_cast hh.ne'
-  have hcarry := congrArg (fun x : ℕ ↦ (x : ℂ)) (shiftCarry_add_addShift a b)
+  have hcarry := congrArg (fun x : ℕ ↦ (x : ℂ)) (shiftCarry_mul_add_val_add a b)
   push_cast at hcarry
   rw [shiftedFrequency, shiftedFrequency, shiftedFrequency]
   push_cast
@@ -121,18 +91,18 @@ theorem shiftedFrequency_add {h : ℕ} (a b : RationalShift h) (m q : ℤ) :
   linear_combination -hcarry
 
 /-- Ordinary normalized frequency in the strict-width cusp coordinate. -/
-def cuspFrequency (w h : ℕ) (a : RationalShift h) (m : ℤ) : ℂ :=
+def cuspFrequency (w h : ℕ) (a : Fin h) (m : ℤ) : ℂ :=
   shiftedFrequency h a m / (w : ℂ)
 
 /-- Shift carry is unchanged by passing to the strict-width coordinate. -/
-theorem cuspFrequency_add (w : ℕ) {h : ℕ} (a b : RationalShift h) (m q : ℤ) :
+theorem cuspFrequency_add (w : ℕ) {h : ℕ} (a b : Fin h) (m q : ℤ) :
     cuspFrequency w h a m + cuspFrequency w h b q =
-      cuspFrequency w h (addShift a b) (m + q + shiftCarry a b) := by
+      cuspFrequency w h (a + b) (m + q + shiftCarry a b) := by
   simp only [cuspFrequency, ← add_div, shiftedFrequency_add]
 
 /-- The exponential monomial with strict-width frequency `(m+a/h)/w`. -/
 def shiftedLaurentTerm [NormedAddCommGroup V] [NormedSpace ℂ V]
-    (w : ℕ) {h : ℕ} (a : RationalShift h) (A : ℤ → V) (m : ℤ) : ℍ → V :=
+    (w : ℕ) {h : ℕ} (a : Fin h) (A : ℤ → V) (m : ℤ) : ℍ → V :=
   fun τ ↦ Complex.exp (2 * (Real.pi : ℂ) * I * cuspFrequency w h a m * (τ : ℂ)) • A m
 
 /-- Independently supplied shifted Laurent data, including genuine normal convergence on every
@@ -141,7 +111,7 @@ positive strict width `w`; the statements also admit the totalized-division exte
 The shift denominator is positive because its representative lies in `[0,h)`. -/
 structure HasNormallyConvergentShiftedLaurentExpansion
     [NormedAddCommGroup V] [NormedSpace ℂ V]
-    (w h : ℕ) (a : RationalShift h) (n₀ : ℤ) (A : ℤ → V) (F : ℍ → V) : Prop where
+    (w h : ℕ) (a : Fin h) (n₀ : ℤ) (A : ℤ → V) (F : ℍ → V) : Prop where
   /-- Coefficients vanish below the independently supplied lower cutoff. -/
   coeff_eq_zero_of_lt : ∀ m < n₀, A m = 0
   /-- Every ordinary jet is represented by the frequency-weighted shifted series. -/
@@ -153,9 +123,6 @@ structure HasNormallyConvergentShiftedLaurentExpansion
       ‖cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ‖) '' K))
 
 /-! ## Building normal expansions from actual sums at positive width -/
-
-/-- The integral reference shift used only in the normal-convergence proof. -/
-private def normalZeroShift : RationalShift 1 := ⟨0, by decide⟩
 
 /-- The positive-width coordinate is a genuine point of the upper half-plane. -/
 private noncomputable def scaleDown (w : ℕ) (hw : 0 < w) (τ : ℍ) : ℍ :=
@@ -179,14 +146,14 @@ private theorem continuous_scaleDown (w : ℕ) (hw : 0 < w) : Continuous (scaleD
   fun_prop
 
 /-- The rational shift contributes a common nonzero scalar factor. -/
-private noncomputable def shiftFactor (w : ℕ) {h : ℕ} (a : RationalShift h) (τ : ℍ) : ℂ :=
+private noncomputable def shiftFactor (w : ℕ) {h : ℕ} (a : Fin h) (τ : ℍ) : ℂ :=
   Complex.exp (2 * (Real.pi : ℂ) * I * ((a.val : ℂ) / h / w) * τ)
 
-@[simp] private theorem shiftFactor_ne_zero (w : ℕ) {h : ℕ} (a : RationalShift h) (τ : ℍ) :
+@[simp] private theorem shiftFactor_ne_zero (w : ℕ) {h : ℕ} (a : Fin h) (τ : ℍ) :
     shiftFactor w a τ ≠ 0 := Complex.exp_ne_zero _
 
 /-- The common factor is continuous on the actual upper-half-plane source. -/
-private theorem continuous_shiftFactor (w : ℕ) {h : ℕ} (a : RationalShift h) :
+private theorem continuous_shiftFactor (w : ℕ) {h : ℕ} (a : Fin h) :
     Continuous (shiftFactor w a) := by
   unfold shiftFactor
   fun_prop
@@ -197,7 +164,7 @@ variable [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 
 /-- The actual shifted terms are continuous even in incomplete target spaces. -/
-private theorem continuous_term (w : ℕ) {h : ℕ} (a : RationalShift h) (A : ℤ → V) (m : ℤ) :
+private theorem continuous_term (w : ℕ) {h : ℕ} (a : Fin h) (A : ℤ → V) (m : ℤ) :
     Continuous (shiftedLaurentTerm w a A m) := by
   unfold shiftedLaurentTerm
   fun_prop
@@ -213,16 +180,16 @@ private theorem nonneg_sup_norm {f : ℍ → V} (ht : Continuous f)
 
 /-- Unit-width zero-shift modes have their exact exponential norm. -/
 private theorem norm_term (A : ℤ → V) (m : ℤ) (τ : ℍ) :
-    ‖shiftedLaurentTerm 1 normalZeroShift A m τ‖ =
+    ‖shiftedLaurentTerm 1 (0 : Fin 1) A m τ‖ =
       Real.exp (-2 * Real.pi * m * τ.im) * ‖A m‖ := by
   simp only [shiftedLaurentTerm, norm_smul, Complex.norm_exp]
   congr 2
-  simp [cuspFrequency, shiftedFrequency, normalZeroShift, Complex.mul_re, Complex.mul_im]
+  simp [cuspFrequency, shiftedFrequency, Complex.mul_re, Complex.mul_im]
 
 /-- Convergence at one point bounds the norms of all Laurent terms there. -/
 private theorem bounded_terms_of_hasSum (A : ℤ → V) (τ₀ : ℍ) {v : V}
-    (hs : HasSum (fun m ↦ shiftedLaurentTerm 1 normalZeroShift A m τ₀) v) :
-    ∃ C > 0, ∀ m, ‖shiftedLaurentTerm 1 normalZeroShift A m τ₀‖ ≤ C := by
+    (hs : HasSum (fun m ↦ shiftedLaurentTerm 1 (0 : Fin 1) A m τ₀) v) :
+    ∃ C > 0, ∀ m, ‖shiftedLaurentTerm 1 (0 : Fin 1) A m τ₀‖ ≤ C := by
   obtain ⟨C, hC, hbound⟩ :=
     (Metric.isBounded_range_of_tendsto_cofinite
       hs.summable.tendsto_cofinite_zero).exists_pos_norm_le
@@ -230,8 +197,8 @@ private theorem bounded_terms_of_hasSum (A : ℤ → V) (τ₀ : ℍ) {v : V}
 
 /-- Raising the imaginary part multiplies every nonnegative mode by a geometric decay factor. -/
 private theorem norm_term_height (A : ℤ → V) (m : ℤ) (τ τ₀ : ℍ) :
-    ‖shiftedLaurentTerm 1 normalZeroShift A m τ‖ =
-      ‖shiftedLaurentTerm 1 normalZeroShift A m τ₀‖ *
+    ‖shiftedLaurentTerm 1 (0 : Fin 1) A m τ‖ =
+      ‖shiftedLaurentTerm 1 (0 : Fin 1) A m τ₀‖ *
         Real.exp (-2 * Real.pi * m * (τ.im - τ₀.im)) := by
   rw [norm_term, norm_term]
   calc
@@ -247,9 +214,9 @@ private theorem norm_term_height (A : ℤ → V) (m : ℤ) (τ τ₀ : ℍ) :
 private theorem normal_zero_at_lower_height (A : ℤ → V) (n₀ : ℤ)
     (hcut : ∀ m < n₀, A m = 0) {K : Set ℍ} (hK : K.Nonempty) (hc : IsCompact K)
     (τ₀ : ℍ) (B : ℝ) (hB : τ₀.im < B) (hheight : ∀ τ ∈ K, B ≤ τ.im)
-    {v : V} (hs : HasSum (fun m ↦ shiftedLaurentTerm 1 normalZeroShift A m τ₀) v) :
+    {v : V} (hs : HasSum (fun m ↦ shiftedLaurentTerm 1 (0 : Fin 1) A m τ₀) v) :
     Summable (fun m : ℤ ↦ sSup ((fun τ : ℍ ↦
-      ‖shiftedLaurentTerm 1 normalZeroShift A m τ‖) '' K)) := by
+      ‖shiftedLaurentTerm 1 (0 : Fin 1) A m τ‖) '' K)) := by
   obtain ⟨C, hC, hb⟩ := bounded_terms_of_hasSum A τ₀ hs
   let q := Real.exp (-2 * Real.pi * (B - τ₀.im))
   have hq₀ : 0 ≤ q := (Real.exp_pos _).le
@@ -257,7 +224,7 @@ private theorem normal_zero_at_lower_height (A : ℤ → V) (n₀ : ℤ)
   apply summable_int_iff_summable_nat_and_neg.mpr
   constructor
   · apply Summable.of_nonneg_of_le
-      (fun n : ℕ ↦ nonneg_sup_norm (continuous_term 1 normalZeroShift A n) hK hc) _
+      (fun n : ℕ ↦ nonneg_sup_norm (continuous_term 1 (0 : Fin 1) A n) hK hc) _
       ((summable_geometric_of_lt_one hq₀ hq₁).mul_left C)
     intro n
     apply csSup_le (hK.image _)
@@ -289,10 +256,10 @@ private theorem normal_zero_at_lower_height (A : ℤ → V) (n₀ : ℤ)
 /-- Pointwise convergence at all heights supplies the compact normal convergence at order zero. -/
 private theorem normal_zero_of_hasSum (A : ℤ → V) (n₀ : ℤ)
     (hcut : ∀ m < n₀, A m = 0) (F : ℍ → V)
-    (hs : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm 1 normalZeroShift A m τ) (F τ))
+    (hs : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm 1 (0 : Fin 1) A m τ) (F τ))
     {K : Set ℍ} (hK : K.Nonempty) (hc : IsCompact K) :
     Summable (fun m : ℤ ↦ sSup ((fun τ : ℍ ↦
-      ‖shiftedLaurentTerm 1 normalZeroShift A m τ‖) '' K)) := by
+      ‖shiftedLaurentTerm 1 (0 : Fin 1) A m τ‖) '' K)) := by
   obtain ⟨B, hB, hh⟩ := hc.exists_forall_le' continuous_im.continuousOn
     (fun τ _ ↦ τ.im_pos)
   let τ₀ : ℍ := ⟨(B / 2 : ℂ) * I, by simp; linarith⟩
@@ -302,20 +269,20 @@ private theorem normal_zero_of_hasSum (A : ℤ → V) (n₀ : ℤ)
 
 /-- Actual positive-width Laurent terms become unit-width terms under the coordinate change. -/
 private theorem term_scaleDown (w : ℕ) (hw : 0 < w) (A : ℤ → V) (m : ℤ) (τ : ℍ) :
-    shiftedLaurentTerm w normalZeroShift A m τ =
-      shiftedLaurentTerm 1 normalZeroShift A m (scaleDown w hw τ) := by
-  simp [shiftedLaurentTerm, cuspFrequency, shiftedFrequency, normalZeroShift, scaleDown]
+    shiftedLaurentTerm w (0 : Fin 1) A m τ =
+      shiftedLaurentTerm 1 (0 : Fin 1) A m (scaleDown w hw τ) := by
+  simp [shiftedLaurentTerm, cuspFrequency, shiftedFrequency, scaleDown]
   congr 2
   ring
 
 /-- Normal convergence at order zero follows from actual pointwise sums at positive width. -/
 private theorem normal_zero_of_positive_width (w : ℕ) (hw : 0 < w)
     (A : ℤ → V) (n₀ : ℤ) (hcut : ∀ m < n₀, A m = 0) (F : ℍ → V)
-    (hs : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w normalZeroShift A m τ) (F τ))
+    (hs : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w (0 : Fin 1) A m τ) (F τ))
     {K : Set ℍ} (hK : K.Nonempty) (hc : IsCompact K) :
     Summable (fun m : ℤ ↦ sSup ((fun τ : ℍ ↦
-      ‖shiftedLaurentTerm w normalZeroShift A m τ‖) '' K)) := by
-  have hs' : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm 1 normalZeroShift A m τ)
+      ‖shiftedLaurentTerm w (0 : Fin 1) A m τ‖) '' K)) := by
+  have hs' : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm 1 (0 : Fin 1) A m τ)
       (F (scaleUp w hw τ)) := by
     intro τ
     simpa only [term_scaleDown w hw, scaleDown_up] using hs (scaleUp w hw τ)
@@ -324,27 +291,27 @@ private theorem normal_zero_of_positive_width (w : ℕ) (hw : 0 < w)
   simpa only [Set.image_image, Function.comp_def, ← term_scaleDown w hw] using hn
 
 /-- Factoring out the shift leaves the actual unshifted term at the same strict width. -/
-private theorem term_shiftFactor (w : ℕ) {h : ℕ} (a : RationalShift h)
+private theorem term_shiftFactor (w : ℕ) {h : ℕ} (a : Fin h)
     (A : ℤ → V) (m : ℤ) (τ : ℍ) :
     shiftedLaurentTerm w a A m τ =
-      shiftFactor w a τ • shiftedLaurentTerm w normalZeroShift A m τ := by
+      shiftFactor w a τ • shiftedLaurentTerm w (0 : Fin 1) A m τ := by
   simp only [shiftedLaurentTerm, shiftFactor, smul_smul]
   congr 1
   rw [← Complex.exp_add]
   congr 1
-  simp [cuspFrequency, shiftedFrequency, normalZeroShift]
+  simp [cuspFrequency, shiftedFrequency]
   ring
 
 /-- Actual shifted sums give actual unshifted sums by a fixed scalar inverse. -/
-private theorem unshifted_hasSum (w : ℕ) {h : ℕ} (a : RationalShift h)
+private theorem unshifted_hasSum (w : ℕ) {h : ℕ} (a : Fin h)
     (A : ℤ → V) (τ : ℍ) {v : V}
     (hs : HasSum (fun m ↦ shiftedLaurentTerm w a A m τ) v) :
-    HasSum (fun m ↦ shiftedLaurentTerm w normalZeroShift A m τ) ((shiftFactor w a τ)⁻¹ • v) := by
+    HasSum (fun m ↦ shiftedLaurentTerm w (0 : Fin 1) A m τ) ((shiftFactor w a τ)⁻¹ • v) := by
   simpa only [term_shiftFactor w a, smul_smul, inv_mul_cancel₀ (shiftFactor_ne_zero w a τ),
     one_smul] using hs.const_smul ((shiftFactor w a τ)⁻¹)
 
 /-- A bounded common factor transfers compact normal summability to shifted Laurent terms. -/
-private theorem normal_zero_shifted (w : ℕ) (hw : 0 < w) {h : ℕ} (a : RationalShift h)
+private theorem normal_zero_shifted (w : ℕ) (hw : 0 < w) {h : ℕ} (a : Fin h)
     (A : ℤ → V) (n₀ : ℤ) (hcut : ∀ m < n₀, A m = 0) (F : ℍ → V)
     (hs : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w a A m τ) (F τ))
     {K : Set ℍ} (hK : K.Nonempty) (hc : IsCompact K) : Summable
@@ -359,9 +326,9 @@ private theorem normal_zero_shifted (w : ℕ) (hw : 0 < w) {h : ℕ} (a : Ration
   rintro _ ⟨τ, hτ, rfl⟩
   dsimp only
   rw [term_shiftFactor, norm_smul]
-  have hu : ‖shiftedLaurentTerm w normalZeroShift A m τ‖ ≤
-      sSup ((fun τ : ℍ ↦ ‖shiftedLaurentTerm w normalZeroShift A m τ‖) '' K) :=
-    le_csSup (hc.bddAbove_image (continuous_term w normalZeroShift A m).norm.continuousOn)
+  have hu : ‖shiftedLaurentTerm w (0 : Fin 1) A m τ‖ ≤
+      sSup ((fun τ : ℍ ↦ ‖shiftedLaurentTerm w (0 : Fin 1) A m τ‖) '' K) :=
+    le_csSup (hc.bddAbove_image (continuous_term w (0 : Fin 1) A m).norm.continuousOn)
       (Set.mem_image_of_mem _ hτ)
   exact mul_le_mul (hb _ (Set.mem_image_of_mem _ hτ)) hu (norm_nonneg _)
     hC.le
@@ -370,7 +337,7 @@ private theorem normal_zero_shifted (w : ℕ) (hw : 0 < w) {h : ℕ} (a : Ration
 already imply compact normal convergence. This constructs the existing expansion predicate without
 an independently supplied normal-convergence hypothesis, also for incomplete target spaces. -/
 theorem HasNormallyConvergentShiftedLaurentExpansion.of_hasSum_jet
-    {w h : ℕ} {a : RationalShift h} {n₀ : ℤ} {A : ℤ → V} {F : ℍ → V}
+    {w h : ℕ} {a : Fin h} {n₀ : ℤ} {A : ℤ → V} {F : ℍ → V}
     (hw : 0 < w) (hcut : ∀ m < n₀, A m = 0)
     (hs : ∀ r τ, HasSum (fun m ↦ cuspFrequency w h a m ^ r •
       shiftedLaurentTerm w a A m τ) (jet r F τ)) :
@@ -390,28 +357,11 @@ end NormalConvergenceSupplier
 /-- Normal convergence on compact sets gives absolute summability at each individual point. -/
 theorem HasNormallyConvergentShiftedLaurentExpansion.summable_norm_jetTerm
     [NormedAddCommGroup V] [NormedSpace ℂ V]
-    {w h : ℕ} {a : RationalShift h} {n₀ : ℤ} {A : ℤ → V} {F : ℍ → V}
+    {w h : ℕ} {a : Fin h} {n₀ : ℤ} {A : ℤ → V} {F : ℍ → V}
     (H : HasNormallyConvergentShiftedLaurentExpansion w h a n₀ A F)
     (r : ℕ) (τ : ℍ) : Summable (fun m : ℤ ↦
       ‖cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ‖) := by
   simpa using H.normal_summable r {τ} (Set.singleton_nonempty τ) isCompact_singleton
-
-/-- Two independently supplied normally convergent jet expansions stay absolutely summable after
-any continuous bilinear pairing.  Applying this to tensor-basis coordinate pairings gives the
-native tensor coefficient formula without choosing a second module structure on the tensor. -/
-theorem HasNormallyConvergentShiftedLaurentExpansion.summable_map₂_jetTerm
-    [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W]
-    [NormedAddCommGroup T] [NormedSpace ℂ T]
-    {w h : ℕ} {a b : RationalShift h} {nF nG : ℤ}
-    {A : ℤ → V} {B : ℤ → W} {F : ℍ → V} {G : ℍ → W}
-    (HF : HasNormallyConvergentShiftedLaurentExpansion w h a nF A F)
-    (HG : HasNormallyConvergentShiftedLaurentExpansion w h b nG B G)
-    (B₂ : V →L[ℂ] W →L[ℂ] T) (r s : ℕ) (τ : ℍ) : Summable (fun z : ℤ × ℤ ↦
-      B₂ (cuspFrequency w h a z.1 ^ r • shiftedLaurentTerm w a A z.1 τ)
-        (cuspFrequency w h b z.2 ^ s • shiftedLaurentTerm w b B z.2 τ)) := by
-  exact (HasSum.map₂_of_summable_norm B₂ (HF.hasSum_jet r τ) (HG.hasSum_jet s τ)
-    (HF.summable_norm_jetTerm r τ) (HG.summable_norm_jetTerm s τ)).summable
 
 /-- On every nonempty compact set, the paired jet terms admit a summable uniform majorant
 constructed from the two input normal-convergence majorants. -/
@@ -419,7 +369,7 @@ theorem HasNormallyConvergentShiftedLaurentExpansion.exists_compactMajorant_map�
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [NormedAddCommGroup T] [NormedSpace ℂ T]
-    {w h : ℕ} {a b : RationalShift h} {nF nG : ℤ}
+    {w h : ℕ} {a b : Fin h} {nF nG : ℤ}
     {A : ℤ → V} {B : ℤ → W} {F : ℍ → V} {G : ℍ → W}
     (HF : HasNormallyConvergentShiftedLaurentExpansion w h a nF A F)
     (HG : HasNormallyConvergentShiftedLaurentExpansion w h b nG B G)
@@ -434,21 +384,17 @@ theorem HasNormallyConvergentShiftedLaurentExpansion.exists_compactMajorant_map�
     ‖cuspFrequency w h b q ^ s • shiftedLaurentTerm w b B q τ‖) '' K)
   let M : ℤ × ℤ → ℝ := fun z ↦ ‖B₂‖ * MF z.1 * MG z.2
   have hMFcont (m : ℤ) : Continuous (fun τ : ℍ ↦
-      ‖cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ‖) := by
-    simp only [shiftedLaurentTerm, norm_smul]
-    fun_prop
+      ‖cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ‖) :=
+    ((continuous_term w a A m).const_smul _).norm
   have hMGcont (q : ℤ) : Continuous (fun τ : ℍ ↦
-      ‖cuspFrequency w h b q ^ s • shiftedLaurentTerm w b B q τ‖) := by
-    simp only [shiftedLaurentTerm, norm_smul]
-    fun_prop
-  have hMF_nonneg (m : ℤ) : 0 ≤ MF m := by
-    obtain ⟨τ, hτ⟩ := hKne
-    exact (norm_nonneg _).trans (le_csSup
-      (hK.image (hMFcont m)).bddAbove ⟨τ, hτ, rfl⟩)
-  have hMG_nonneg (q : ℤ) : 0 ≤ MG q := by
-    obtain ⟨τ, hτ⟩ := hKne
-    exact (norm_nonneg _).trans (le_csSup
-      (hK.image (hMGcont q)).bddAbove ⟨τ, hτ, rfl⟩)
+      ‖cuspFrequency w h b q ^ s • shiftedLaurentTerm w b B q τ‖) :=
+    ((continuous_term w b B q).const_smul _).norm
+  have hMF_nonneg (m : ℤ) : 0 ≤ MF m :=
+    nonneg_sup_norm
+      ((continuous_term w a A m).const_smul _) hKne hK
+  have hMG_nonneg (q : ℤ) : 0 ≤ MG q :=
+    nonneg_sup_norm
+      ((continuous_term w b B q).const_smul _) hKne hK
   refine ⟨M, ?_, fun z τ hτ ↦ ?_⟩
   · simpa only [M, MF, MG, mul_assoc] using
       ((HF.normal_summable r K hKne hK).mul_of_nonneg
@@ -469,22 +415,11 @@ theorem HasNormallyConvergentShiftedLaurentExpansion.exists_compactMajorant_map�
         exact mul_le_mul_of_nonneg_left hGle (mul_nonneg (norm_nonneg B₂) (hMF_nonneg z.1))
       _ = M z := rfl
 
-/-- The unnormalised lower cutoff adds before the shift carry is introduced. -/
-theorem add_lowerCutoff {nF nG mF mG : ℤ} (hF : nF ≤ mF) (hG : nG ≤ mG) :
-    nF + nG ≤ mF + mG := by
-  omega
-
-/-- After shift renormalisation, the output cutoff is translated by the same explicit carry. -/
-theorem add_lowerCutoff_withCarry {h : ℕ} (a b : RationalShift h) {nF nG mF mG : ℤ}
-    (hF : nF ≤ mF) (hG : nG ≤ mG) :
-    nF + nG + shiftCarry a b ≤ mF + mG + shiftCarry a b := by
-  omega
-
 /-- The contribution of input index `m` to output index `p` in the shifted Laurent coefficient
 of the order-`n` bracket.  The second input index contains the integer carry explicitly. -/
 def shiftedLaurentSummand [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
-    (w : ℕ) {h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    (w : ℕ) {h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (p m : ℤ) : V ⊗[ℂ] W :=
   ∑ r ∈ Finset.range (n + 1),
     (coefficient k l n r * cuspFrequency w h a m ^ r *
@@ -496,7 +431,7 @@ def shiftedLaurentPairedSummand
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [AddCommMonoid T] [Module ℂ T]
-    (w : ℕ) {h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    (w : ℕ) {h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (B₂ : V →ₗ[ℂ] W →ₗ[ℂ] T) (p m : ℤ) : T :=
   ∑ r ∈ Finset.range (n + 1),
     (coefficient k l n r * cuspFrequency w h a m ^ r *
@@ -510,7 +445,7 @@ theorem lift_shiftedLaurentSummand
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [AddCommMonoid T] [Module ℂ T]
-    {w h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    {w h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (B₂ : V →ₗ[ℂ] W →ₗ[ℂ] T) (p m : ℤ) :
     TensorProduct.lift B₂ (shiftedLaurentSummand w a b k l n A B p m) =
       shiftedLaurentPairedSummand w a b k l n A B B₂ p m := by
@@ -522,7 +457,7 @@ output index `p`, both input cutoffs force the first input index into the finite
 topology or completion. -/
 def shiftedLaurentCoefficient [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
-    (w : ℕ) {h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    (w : ℕ) {h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (nF nG p : ℤ) : V ⊗[ℂ] W :=
   ∑ m ∈ Finset.Icc nF (p - shiftCarry a b - nG),
     shiftedLaurentSummand w a b k l n A B p m
@@ -533,7 +468,7 @@ def shiftedLaurentPairedCoefficient
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [AddCommMonoid T] [Module ℂ T]
-    (w : ℕ) {h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    (w : ℕ) {h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (B₂ : V →ₗ[ℂ] W →ₗ[ℂ] T) (nF nG p : ℤ) : T :=
   ∑ m ∈ Finset.Icc nF (p - shiftCarry a b - nG),
     shiftedLaurentPairedSummand w a b k l n A B B₂ p m
@@ -544,7 +479,7 @@ theorem lift_shiftedLaurentCoefficient
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [AddCommMonoid T] [Module ℂ T]
-    {w h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    {w h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (B₂ : V →ₗ[ℂ] W →ₗ[ℂ] T) (nF nG p : ℤ) :
     TensorProduct.lift B₂ (shiftedLaurentCoefficient w a b k l n A B nF nG p) =
       shiftedLaurentPairedCoefficient w a b k l n A B B₂ nF nG p := by
@@ -556,7 +491,7 @@ theorem shiftedLaurentPairedSummand_eq_zero_of_not_mem
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [AddCommMonoid T] [Module ℂ T]
-    {w h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    {w h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (B₂ : V →ₗ[ℂ] W →ₗ[ℂ] T) {nF nG p m : ℤ}
     (hA : ∀ i < nF, A i = 0) (hB : ∀ i < nG, B i = 0)
     (hm : m ∉ Finset.Icc nF (p - shiftCarry a b - nG)) :
@@ -578,7 +513,7 @@ theorem tsum_shiftedLaurentPairedSummand_eq_coefficient
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [AddCommMonoid T] [Module ℂ T] [TopologicalSpace T]
-    {w h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    {w h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (B₂ : V →ₗ[ℂ] W →ₗ[ℂ] T) (nF nG p : ℤ)
     (hA : ∀ i < nF, A i = 0) (hB : ∀ i < nG, B i = 0) :
     ∑' m : ℤ, shiftedLaurentPairedSummand w a b k l n A B B₂ p m =
@@ -593,7 +528,7 @@ algebraic-tensor coefficient. -/
 theorem shiftedLaurentSummand_eq_zero_of_not_mem
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
-    {w h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    {w h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     {nF nG p m : ℤ} (hA : ∀ i < nF, A i = 0) (hB : ∀ i < nG, B i = 0)
     (hm : m ∉ Finset.Icc nF (p - shiftCarry a b - nG)) :
     shiftedLaurentSummand w a b k l n A B p m = 0 := by
@@ -610,23 +545,13 @@ def carriedPairEquiv (c : ℤ) : ℤ × ℤ ≃ ℤ × ℤ where
   left_inv z := by ext <;> simp
   right_inv z := by ext <;> simp
 
-/-- Forget continuity in both variables of a continuous bilinear map. -/
-def continuousBilinearToLinear
-    [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W]
-    [NormedAddCommGroup T] [NormedSpace ℂ T]
-    (B₂ : V →L[ℂ] W →L[ℂ] T) : V →ₗ[ℂ] W →ₗ[ℂ] T where
-  toFun v := (B₂ v).toLinearMap
-  map_add' x y := by ext z; simp
-  map_smul' c x := by ext z; simp
-
 /-- The double input series whose sum is an actual continuous bilinear coordinate of the
 Rankin–Cohen bracket. -/
 def shiftedLaurentPairedDoubleTerm
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [NormedAddCommGroup T] [NormedSpace ℂ T]
-    (w : ℕ) {h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    (w : ℕ) {h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (B₂ : V →L[ℂ] W →L[ℂ] T) (z : ℤ × ℤ) (τ : ℍ) : T :=
   ∑ r ∈ Finset.range (n + 1), coefficient k l n r •
     B₂ (cuspFrequency w h a z.1 ^ r • shiftedLaurentTerm w a A z.1 τ)
@@ -639,7 +564,7 @@ theorem exists_compactMajorant_shiftedLaurentPairedDoubleTerm
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [NormedAddCommGroup T] [NormedSpace ℂ T]
-    {w h : ℕ} {a b : RationalShift h} {nF nG : ℤ}
+    {w h : ℕ} {a b : Fin h} {nF nG : ℤ}
     {A : ℤ → V} {B : ℤ → W} {F : ℍ → V} {G : ℍ → W}
     (HF : HasNormallyConvergentShiftedLaurentExpansion w h a nF A F)
     (HG : HasNormallyConvergentShiftedLaurentExpansion w h b nG B G)
@@ -652,13 +577,7 @@ theorem exists_compactMajorant_shiftedLaurentPairedDoubleTerm
   let M : ℤ × ℤ → ℝ := fun z ↦
     ∑ r ∈ Finset.range (n + 1), ‖coefficient k l n r‖ * Mr r z
   refine ⟨M, ?_, fun z τ hτ ↦ ?_⟩
-  · let S := Finset.range (n + 1)
-    change Summable (fun z ↦ ∑ r ∈ S, ‖coefficient k l n r‖ * Mr r z)
-    induction S using Finset.induction_on with
-    | empty => simp
-    | @insert r S hr ih =>
-      simp only [Finset.sum_insert hr]
-      exact ((hMr r).mul_left ‖coefficient k l n r‖).add ih
+  · exact summable_sum fun r _ ↦ (hMr r).mul_left ‖coefficient k l n r‖
   · rw [shiftedLaurentPairedDoubleTerm]
     calc
       ‖∑ r ∈ Finset.range (n + 1), coefficient k l n r •
@@ -682,7 +601,7 @@ theorem exists_compactMajorant_shiftedLaurentPairedCarriedTerm
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [NormedAddCommGroup T] [NormedSpace ℂ T]
-    {w h : ℕ} {a b : RationalShift h} {nF nG : ℤ}
+    {w h : ℕ} {a b : Fin h} {nF nG : ℤ}
     {A : ℤ → V} {B : ℤ → W} {F : ℍ → V} {G : ℍ → W}
     (HF : HasNormallyConvergentShiftedLaurentExpansion w h a nF A F)
     (HG : HasNormallyConvergentShiftedLaurentExpansion w h b nG B G)
@@ -703,11 +622,11 @@ def shiftedLaurentPairedOutputTerm
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [NormedAddCommGroup T] [NormedSpace ℂ T]
-    (w : ℕ) {h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    (w : ℕ) {h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (B₂ : V →L[ℂ] W →L[ℂ] T) (nF nG p : ℤ) (τ : ℍ) : T :=
-  shiftedLaurentTerm w (addShift a b)
+  shiftedLaurentTerm w (a + b)
     (shiftedLaurentPairedCoefficient w a b k l n A B
-      (continuousBilinearToLinear B₂) nF nG) p τ
+      (B₂.toLinearMap₁₂) nF nG) p τ
 
 /-- At fixed output and first-input indices, the reindexed double series is exactly the carried
 shifted Laurent monomial multiplying the paired convolution summand. -/
@@ -715,13 +634,13 @@ theorem shiftedLaurentPairedDoubleTerm_reindex
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [NormedAddCommGroup T] [NormedSpace ℂ T]
-    {w h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    {w h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (B₂ : V →L[ℂ] W →L[ℂ] T) (p m : ℤ) (τ : ℍ) :
     shiftedLaurentPairedDoubleTerm w a b k l n A B B₂
         (m, p - shiftCarry a b - m) τ =
-      shiftedLaurentTerm w (addShift a b)
+      shiftedLaurentTerm w (a + b)
         (fun q ↦ shiftedLaurentPairedSummand w a b k l n A B
-          (continuousBilinearToLinear B₂) q m) p τ := by
+          (B₂.toLinearMap₁₂) q m) p τ := by
   have hfreq := cuspFrequency_add w a b m (p - shiftCarry a b - m)
   have hindex : m + (p - shiftCarry a b - m) + shiftCarry a b = p := by ring
   rw [hindex] at hfreq
@@ -730,13 +649,13 @@ theorem shiftedLaurentPairedDoubleTerm_reindex
         Complex.exp (2 * (Real.pi : ℂ) * I *
           cuspFrequency w h b (p - shiftCarry a b - m) * (τ : ℂ)) =
         Complex.exp (2 * (Real.pi : ℂ) * I *
-          cuspFrequency w h (addShift a b) p * (τ : ℂ)) := by
+          cuspFrequency w h (a + b) p * (τ : ℂ)) := by
     rw [← Complex.exp_add]
     congr 1
     rw [← hfreq]
     ring
   simp only [shiftedLaurentPairedDoubleTerm, shiftedLaurentTerm,
-    shiftedLaurentPairedSummand, continuousBilinearToLinear, Finset.smul_sum]
+    shiftedLaurentPairedSummand, Finset.smul_sum]
   apply Finset.sum_congr rfl
   intro r _hr
   simp only [ContinuousLinearMap.map_smul, smul_smul, ← hexp]
@@ -750,22 +669,22 @@ theorem hasSum_shiftedLaurentPairedDoubleTerm
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [NormedAddCommGroup T] [NormedSpace ℂ T]
-    {w h : ℕ} {a b : RationalShift h} {nF nG : ℤ}
+    {w h : ℕ} {a b : Fin h} {nF nG : ℤ}
     {A : ℤ → V} {B : ℤ → W} {F : ℍ → V} {G : ℍ → W}
     (HF : HasNormallyConvergentShiftedLaurentExpansion w h a nF A F)
     (HG : HasNormallyConvergentShiftedLaurentExpansion w h b nG B G)
     (B₂ : V →L[ℂ] W →L[ℂ] T) (k l n : ℕ) (τ : ℍ) :
     HasSum (fun z : ℤ × ℤ ↦ shiftedLaurentPairedDoubleTerm w a b k l n A B B₂ z τ)
-      (TensorProduct.lift (continuousBilinearToLinear B₂) (bracket k l n F G τ)) := by
+      (TensorProduct.lift (B₂.toLinearMap₁₂) (bracket k l n F G τ)) := by
   have hr : ∀ r ∈ Finset.range (n + 1), HasSum
       (fun z : ℤ × ℤ ↦ coefficient k l n r •
         B₂ (cuspFrequency w h a z.1 ^ r • shiftedLaurentTerm w a A z.1 τ)
           (cuspFrequency w h b z.2 ^ (n - r) • shiftedLaurentTerm w b B z.2 τ))
       (coefficient k l n r • B₂ (jet r F τ) (jet (n - r) G τ)) := by
     intro r _hr
-    exact (HasSum.map₂_of_summable B₂ (HF.hasSum_jet r τ) (HG.hasSum_jet (n - r) τ)
-      (HF.summable_map₂_jetTerm HG B₂ r (n - r) τ)).const_smul _
-  simpa [shiftedLaurentPairedDoubleTerm, bracket, continuousBilinearToLinear] using
+    exact (HasSum.map₂_of_summable_norm B₂ (HF.hasSum_jet r τ) (HG.hasSum_jet (n - r) τ)
+      (HF.summable_norm_jetTerm r τ) (HG.summable_norm_jetTerm (n - r) τ)).const_smul _
+  simpa [shiftedLaurentPairedDoubleTerm, bracket] using
     hasSum_sum hr
 
 /-- The carried coefficient series is an actual expansion of every continuous bilinear
@@ -774,43 +693,43 @@ theorem hasSum_shiftedLaurentPairedOutputTerm
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [NormedAddCommGroup T] [NormedSpace ℂ T]
-    {w h : ℕ} {a b : RationalShift h} {nF nG : ℤ}
+    {w h : ℕ} {a b : Fin h} {nF nG : ℤ}
     {A : ℤ → V} {B : ℤ → W} {F : ℍ → V} {G : ℍ → W}
     (HF : HasNormallyConvergentShiftedLaurentExpansion w h a nF A F)
     (HG : HasNormallyConvergentShiftedLaurentExpansion w h b nG B G)
     (B₂ : V →L[ℂ] W →L[ℂ] T) (k l n : ℕ) (τ : ℍ) :
     HasSum (fun p : ℤ ↦ shiftedLaurentPairedOutputTerm w a b k l n A B B₂ nF nG p τ)
-      (TensorProduct.lift (continuousBilinearToLinear B₂) (bracket k l n F G τ)) := by
+      (TensorProduct.lift (B₂.toLinearMap₁₂) (bracket k l n F G τ)) := by
   have hall := hasSum_shiftedLaurentPairedDoubleTerm HF HG B₂ k l n τ
   have hreindexed : HasSum (fun z : ℤ × ℤ ↦
       shiftedLaurentPairedDoubleTerm w a b k l n A B B₂
         (z.2, z.1 - shiftCarry a b - z.2) τ)
-      (TensorProduct.lift (continuousBilinearToLinear B₂) (bracket k l n F G τ)) := by
+      (TensorProduct.lift (B₂.toLinearMap₁₂) (bracket k l n F G τ)) := by
     change HasSum ((fun z : ℤ × ℤ ↦
       shiftedLaurentPairedDoubleTerm w a b k l n A B B₂ z τ) ∘
         (carriedPairEquiv (shiftCarry a b)).symm)
-      (TensorProduct.lift (continuousBilinearToLinear B₂) (bracket k l n F G τ))
+      (TensorProduct.lift (B₂.toLinearMap₁₂) (bracket k l n F G τ))
     exact (carriedPairEquiv (shiftCarry a b)).symm.hasSum_iff.mpr hall
   apply hreindexed.prod_fiberwise
   intro p
-  have hfiber : HasSum (fun m : ℤ ↦ shiftedLaurentTerm w (addShift a b)
+  have hfiber : HasSum (fun m : ℤ ↦ shiftedLaurentTerm w (a + b)
       (fun q ↦ shiftedLaurentPairedSummand w a b k l n A B
-        (continuousBilinearToLinear B₂) q m) p τ)
+        (B₂.toLinearMap₁₂) q m) p τ)
       (∑ m ∈ Finset.Icc nF (p - shiftCarry a b - nG),
-        shiftedLaurentTerm w (addShift a b)
+        shiftedLaurentTerm w (a + b)
           (fun q ↦ shiftedLaurentPairedSummand w a b k l n A B
-            (continuousBilinearToLinear B₂) q m) p τ) :=
+            (B₂.toLinearMap₁₂) q m) p τ) :=
     hasSum_sum_of_ne_finset_zero fun m hm ↦ by
       rw [shiftedLaurentTerm,
         shiftedLaurentPairedSummand_eq_zero_of_not_mem a b k l n A B
-          (continuousBilinearToLinear B₂) HF.coeff_eq_zero_of_lt
+          (B₂.toLinearMap₁₂) HF.coeff_eq_zero_of_lt
           HG.coeff_eq_zero_of_lt hm]
       simp
   rw [show shiftedLaurentPairedOutputTerm w a b k l n A B B₂ nF nG p τ =
       ∑ m ∈ Finset.Icc nF (p - shiftCarry a b - nG),
-        shiftedLaurentTerm w (addShift a b)
+        shiftedLaurentTerm w (a + b)
           (fun q ↦ shiftedLaurentPairedSummand w a b k l n A B
-            (continuousBilinearToLinear B₂) q m) p τ by
+            (B₂.toLinearMap₁₂) q m) p τ by
     simp [shiftedLaurentPairedOutputTerm, shiftedLaurentTerm,
       shiftedLaurentPairedCoefficient, Finset.smul_sum]]
   exact HasSum.congr_fun hfiber fun m ↦
@@ -823,7 +742,7 @@ theorem exists_compactMajorant_shiftedLaurentPairedOutputTerm
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [NormedAddCommGroup T] [NormedSpace ℂ T]
-    {w h : ℕ} {a b : RationalShift h} {nF nG : ℤ}
+    {w h : ℕ} {a b : Fin h} {nF nG : ℤ}
     {A : ℤ → V} {B : ℤ → W} {F : ℍ → V} {G : ℍ → W}
     (HF : HasNormallyConvergentShiftedLaurentExpansion w h a nF A F)
     (HG : HasNormallyConvergentShiftedLaurentExpansion w h b nG B G)
@@ -836,23 +755,17 @@ theorem exists_compactMajorant_shiftedLaurentPairedOutputTerm
   have hM_nonneg (z : ℤ × ℤ) : 0 ≤ M z := by
     obtain ⟨τ, hτ⟩ := hKne
     exact (norm_nonneg _).trans (hM_bound z.1 z.2 τ hτ)
-  have hM_fiber (p : ℤ) : Summable (fun m : ℤ ↦ M (p, m)) :=
-    hM.comp_injective fun m q hmq ↦ congrArg Prod.snd hmq
   let N : ℤ → ℝ := fun p ↦ ∑' m : ℤ, M (p, m)
-  have hN_hasSum : HasSum N (∑' z : ℤ × ℤ, M z) := by
-    apply hM.hasSum.prod_fiberwise
-    intro p
-    exact (hM_fiber p).hasSum
-  refine ⟨N, hN_hasSum.summable, fun p τ hτ ↦ ?_⟩
+  refine ⟨N, hM.prod, fun p τ hτ ↦ ?_⟩
   have hout : shiftedLaurentPairedOutputTerm w a b k l n A B B₂ nF nG p τ =
       ∑ m ∈ Finset.Icc nF (p - shiftCarry a b - nG),
         shiftedLaurentPairedDoubleTerm w a b k l n A B B₂
           (m, p - shiftCarry a b - m) τ := by
     rw [show shiftedLaurentPairedOutputTerm w a b k l n A B B₂ nF nG p τ =
         ∑ m ∈ Finset.Icc nF (p - shiftCarry a b - nG),
-          shiftedLaurentTerm w (addShift a b)
+          shiftedLaurentTerm w (a + b)
             (fun q ↦ shiftedLaurentPairedSummand w a b k l n A B
-              (continuousBilinearToLinear B₂) q m) p τ by
+              (B₂.toLinearMap₁₂) q m) p τ by
       simp [shiftedLaurentPairedOutputTerm, shiftedLaurentTerm,
         shiftedLaurentPairedCoefficient, Finset.smul_sum]]
     apply Finset.sum_congr rfl
@@ -869,7 +782,7 @@ theorem exists_compactMajorant_shiftedLaurentPairedOutputTerm
       intro m _hm
       exact hM_bound p m τ hτ
     _ ≤ ∑' m : ℤ, M (p, m) :=
-      (hM_fiber p).sum_le_tsum _ fun m _hm ↦ hM_nonneg (p, m)
+      (hM.prod_factor p).sum_le_tsum _ fun m _hm ↦ hM_nonneg (p, m)
     _ = N p := rfl
 
 /-- The convolution has the explicit unnormalised lower cutoff `n₀,F+n₀,G`; after
@@ -877,7 +790,7 @@ renormalising the shift, the same formula acquires the integer carry. -/
 theorem shiftedLaurentCoefficient_eq_zero_of_lt_cutoff
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
-    {w h : ℕ} (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    {w h : ℕ} (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     {nF nG p : ℤ} (hp : p < nF + nG + shiftCarry a b) :
     shiftedLaurentCoefficient w a b k l n A B nF nG p = 0 := by
   apply Finset.sum_eq_zero
@@ -896,7 +809,7 @@ finite principal-part cutoffs, and insert the width factor in every derivative o
 /-- Every actual Laurent term is holomorphic, including its totalized-width value at zero. -/
 theorem mdifferentiable_shiftedLaurentTerm
     [NormedAddCommGroup V] [NormedSpace ℂ V]
-    (w h : ℕ) (a : RationalShift h) (A : ℤ → V) (m : ℤ) :
+    (w h : ℕ) (a : Fin h) (A : ℤ → V) (m : ℤ) :
     MDiff (shiftedLaurentTerm w a A m) := by
   apply mdifferentiable_vector_iff.mpr
   have hM : DifferentiableOn ℂ
@@ -909,7 +822,7 @@ theorem mdifferentiable_shiftedLaurentTerm
 /-- On the actual upper half-plane, one ordinary normalized derivative of a scalar Laurent
 term with coefficient one multiplies it by the strict-width frequency. -/
 theorem normalizedDerivOfComplex_shiftedLaurentTerm_one
-    (w h : ℕ) (a : RationalShift h) (m : ℤ) :
+    (w h : ℕ) (a : Fin h) (m : ℤ) :
     Derivative.normalizedDerivOfComplex (shiftedLaurentTerm w a (fun _ ↦ (1 : ℂ)) m) =
       fun τ : ℍ ↦ cuspFrequency w h a m * shiftedLaurentTerm w a (fun _ ↦ (1 : ℂ)) m τ := by
   funext τ
@@ -933,7 +846,7 @@ theorem normalizedDerivOfComplex_shiftedLaurentTerm_one
 
 /-- Every ordinary jet of the actual scalar Laurent term with coefficient one carries the
 corresponding power of its strict-width frequency. -/
-theorem jet_shiftedLaurentTerm_one (w h : ℕ) (a : RationalShift h) (m : ℤ) (r : ℕ) :
+theorem jet_shiftedLaurentTerm_one (w h : ℕ) (a : Fin h) (m : ℤ) (r : ℕ) :
     jet r (shiftedLaurentTerm w a (fun _ ↦ (1 : ℂ)) m) =
       fun τ : ℍ ↦ cuspFrequency w h a m ^ r * shiftedLaurentTerm w a (fun _ ↦ (1 : ℂ)) m τ := by
   have hF := mdifferentiable_shiftedLaurentTerm w h a (fun _ ↦ (1 : ℂ)) m
@@ -952,7 +865,7 @@ theorem jet_shiftedLaurentTerm_one (w h : ℕ) (a : RationalShift h) (m : ℤ) (
 /-- Every actual vector-valued Laurent term has the frequency-weighted ordinary jets used by
 normal-convergence suppliers. No completeness of its target space is needed. -/
 theorem jet_shiftedLaurentTerm [NormedAddCommGroup V] [NormedSpace ℂ V]
-    (w h : ℕ) (a : RationalShift h) (A : ℤ → V) (m : ℤ) (r : ℕ) :
+    (w h : ℕ) (a : Fin h) (A : ℤ → V) (m : ℤ) (r : ℕ) :
     jet r (shiftedLaurentTerm w a A m) =
       fun τ : ℍ ↦ cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ := by
   let L : ℂ →L[ℂ] V := (ContinuousLinearMap.id ℂ ℂ).smulRight (A m)
@@ -1015,12 +928,12 @@ private theorem hasSum_normalizedDeriv (f : ℤ → ℍ → V) (F : ℍ → V)
     ext s
     exact (deriv_fun_sum fun m _ ↦ (mdifferentiable_vector_iff.mp (hf m)).differentiableAt
       (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)).symm
-  simpa only [normalizedDeriv, fderiv_apply_one_eq_deriv] using
+  simpa only [normalizedDeriv] using
     hd'.const_smul ((2 * (Real.pi : ℂ) * I)⁻¹)
 
 omit [CompleteSpace V] in
 /-- Every weighted actual Laurent term has the next ordinary normalized jet. -/
-private theorem normalizedDeriv_weighted (w h : ℕ) (a : RationalShift h) (A : ℤ → V)
+private theorem normalizedDeriv_weighted (w h : ℕ) (a : Fin h) (A : ℤ → V)
     (m : ℤ) (r : ℕ) :
     normalizedDeriv (fun τ ↦ cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ) =
       fun τ ↦ cuspFrequency w h a m ^ (r + 1) • shiftedLaurentTerm w a A m τ := by
@@ -1028,7 +941,7 @@ private theorem normalizedDeriv_weighted (w h : ℕ) (a : RationalShift h) (A : 
     jet_shiftedLaurentTerm]
 
 /-- In a complete target, actual order-zero sums imply every ordinary jet sum. -/
-private theorem hasSum_all_jets (w : ℕ) (hw : 0 < w) {h : ℕ} (a : RationalShift h)
+private theorem hasSum_all_jets (w : ℕ) (hw : 0 < w) {h : ℕ} (a : Fin h)
     (A : ℤ → V) (n₀ : ℤ) (hcut : ∀ m < n₀, A m = 0) (F : ℍ → V)
     (hs : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w a A m τ) (F τ)) :
     ∀ r τ, HasSum (fun m ↦ cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ)
@@ -1063,7 +976,7 @@ private theorem hasSum_all_jets (w : ℕ) (hw : 0 < w) {h : ℕ} (a : RationalSh
 all ordinary jet sums and compact normal convergence.
 Finite-dimensional targets infer completeness. -/
 theorem HasNormallyConvergentShiftedLaurentExpansion.of_hasSum
-    {w h : ℕ} {a : RationalShift h} {n₀ : ℤ} {A : ℤ → V} {F : ℍ → V}
+    {w h : ℕ} {a : Fin h} {n₀ : ℤ} {A : ℤ → V} {F : ℍ → V}
     (hw : 0 < w) (hcut : ∀ m < n₀, A m = 0)
     (hs : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w a A m τ) (F τ)) :
     HasNormallyConvergentShiftedLaurentExpansion w h a n₀ A F := by
@@ -1073,7 +986,7 @@ theorem HasNormallyConvergentShiftedLaurentExpansion.of_hasSum
 end CompleteNormalConvergenceSupplier
 
 /-- Every summand of an order-`n` bracket has the same strict-width factor `w⁻ⁿ`. -/
-theorem cuspFrequency_weight (w h k l n r : ℕ) (a b : RationalShift h)
+theorem cuspFrequency_weight (w h k l n r : ℕ) (a b : Fin h)
     (m q : ℤ) (hr : r ≤ n) :
     coefficient k l n r * cuspFrequency w h a m ^ r *
       cuspFrequency w h b q ^ (n - r) =
@@ -1094,7 +1007,7 @@ theorem shiftedLaurentPairedSummand_width_eq_smul
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [AddCommMonoid T] [Module ℂ T]
-    {h : ℕ} (w : ℕ) (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    {h : ℕ} (w : ℕ) (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (B₂ : V →ₗ[ℂ] W →ₗ[ℂ] T) (p m : ℤ) :
     shiftedLaurentPairedSummand w a b k l n A B B₂ p m =
       (w : ℂ)⁻¹ ^ n • shiftedLaurentPairedSummand 1 a b k l n A B B₂ p m := by
@@ -1110,7 +1023,7 @@ theorem shiftedLaurentPairedCoefficient_width_eq_smul
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [AddCommMonoid T] [Module ℂ T]
-    {h : ℕ} (w : ℕ) (a b : RationalShift h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
+    {h : ℕ} (w : ℕ) (a b : Fin h) (k l n : ℕ) (A : ℤ → V) (B : ℤ → W)
     (B₂ : V →ₗ[ℂ] W →ₗ[ℂ] T) (nF nG p : ℤ) :
     shiftedLaurentPairedCoefficient w a b k l n A B B₂ nF nG p =
       (w : ℂ)⁻¹ ^ n • shiftedLaurentPairedCoefficient 1 a b k l n A B B₂ nF nG p := by

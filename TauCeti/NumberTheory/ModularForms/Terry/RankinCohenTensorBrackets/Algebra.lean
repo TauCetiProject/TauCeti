@@ -416,15 +416,6 @@ theorem slash_scalarBracket_eq_expansions_slash (k l n : ℕ)
   rw [slash_jet_eq_jetSlashExpansion_slash k r γ hF,
     slash_jet_eq_jetSlashExpansion_slash l (n - r) γ hG]
 
-/-- Invariant scalar inputs give expansions in their own jets. -/
-theorem slash_scalarBracket_eq_expansions (k l n : ℕ)
-    (γ : SL(2, ℤ)) {F G : ℍ → ℂ} (hF : MDiff F) (hG : MDiff G)
-    (hslashF : slash (k : ℤ) γ F = F) (hslashG : slash (l : ℤ) γ G = G) :
-    slash ((k + l + 2 * n : ℕ) : ℤ) γ (scalarBracket k l n F G) =
-      ∑ r ∈ Finset.range (n + 1), coefficient k l n r •
-        (jetSlashExpansion k r γ F * jetSlashExpansion l (n - r) γ G) := by
-  rw [slash_scalarBracket_eq_expansions_slash k l n γ hF hG, hslashF, hslashG]
-
 /-- The collected double sum has support only on `i+j=n`, where it is the original scalar
 Rankin–Cohen bracket. -/
 theorem sum_totalAnomalyCoefficient_eq_scalarBracket_apply (k l n : ℕ)
@@ -454,24 +445,6 @@ theorem sum_totalAnomalyCoefficient_eq_scalarBracket_apply (k l n : ℕ)
       rw [totalAnomalyCoefficient_diagonal k l n i hin]
       simp
 
-/-- Scalar Rankin–Cohen covariance, proved from the all-order ordinary-derivative expansion and
-the cancellation of every positive anomaly degree. -/
-theorem slash_scalarBracket_eq_self (k l n : ℕ) (γ : SL(2, ℤ))
-    {F G : ℍ → ℂ} (hF : MDiff F) (hG : MDiff G)
-    (hslashF : slash (k : ℤ) γ F = F) (hslashG : slash (l : ℤ) γ G = G) :
-    slash ((k + l + 2 * n : ℕ) : ℤ) γ (scalarBracket k l n F G) =
-      scalarBracket k l n F G := by
-  rw [slash_scalarBracket_eq_expansions k l n γ hF hG hslashF hslashG]
-  funext τ
-  simp only [Finset.sum_apply, Pi.smul_apply, Pi.mul_apply, smul_eq_mul]
-  calc
-    _ = ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1),
-        totalAnomalyCoefficient k l n i j * slashAnomaly γ τ ^ (n - i - j) *
-          jet i F τ * jet j G τ := by
-      simpa only [mul_assoc] using sum_expansions_eq_sum_totalAnomalyCoefficient k l n γ F G τ
-    _ = scalarBracket k l n F G τ :=
-      sum_totalAnomalyCoefficient_eq_scalarBracket_apply k l n γ F G τ
-
 /-- Scalar all-order covariance is natural: the bracket of the two original slashes is exactly
 the slash of the bracket. -/
 theorem slash_scalarBracket_eq_bracket_slashes (k l n : ℕ) (γ : SL(2, ℤ))
@@ -490,6 +463,15 @@ theorem slash_scalarBracket_eq_bracket_slashes (k l n : ℕ) (γ : SL(2, ℤ))
     _ = scalarBracket k l n (slash (k : ℤ) γ F) (slash (l : ℤ) γ G) τ :=
       sum_totalAnomalyCoefficient_eq_scalarBracket_apply k l n γ
         (slash (k : ℤ) γ F) (slash (l : ℤ) γ G) τ
+
+/-- Scalar Rankin–Cohen covariance, proved from the all-order ordinary-derivative expansion and
+the cancellation of every positive anomaly degree. -/
+theorem slash_scalarBracket_eq_self (k l n : ℕ) (γ : SL(2, ℤ))
+    {F G : ℍ → ℂ} (hF : MDiff F) (hG : MDiff G)
+    (hslashF : slash (k : ℤ) γ F = F) (hslashG : slash (l : ℤ) γ G = G) :
+    slash ((k + l + 2 * n : ℕ) : ℤ) γ (scalarBracket k l n F G) =
+      scalarBracket k l n F G := by
+  rw [slash_scalarBracket_eq_bracket_slashes k l n γ hF hG, hslashF, hslashG]
 
 /-- Native tensor-valued all-order covariance: slashing the bracket is the bracket of the two
 slashed inputs. -/
@@ -565,9 +547,9 @@ theorem scalarBracket_one_self (k : ℕ) (F : ℍ → ℂ) :
 theorem normalizedDeriv_const_smul [NormedAddCommGroup V] [NormedSpace ℂ V]
     (c : ℂ) (F : ℍ → V) : normalizedDeriv (c • F) = c • normalizedDeriv F := by
   funext τ
-  have h := congrFun (fderiv_const_smul_field (𝕜 := ℂ) (f := F ∘ ofComplex) c) (τ : ℂ)
   simp only [normalizedDeriv, Pi.smul_apply]
-  rw [show (c • F) ∘ ofComplex = c • (F ∘ ofComplex) by rfl, h]
+  rw [show (c • F) ∘ ofComplex = c • (F ∘ ofComplex) by rfl,
+    deriv_const_smul_field c (F ∘ ofComplex)]
   simp [smul_smul, mul_comm]
 
 

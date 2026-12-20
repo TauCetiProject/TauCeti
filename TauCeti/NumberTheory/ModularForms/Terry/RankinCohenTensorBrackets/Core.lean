@@ -48,7 +48,7 @@ variable {V W V' W' T : Type*}
 function.  For scalar-valued functions this is the coordinate-free counterpart of
 `Derivative.normalizedDerivOfComplex`. -/
 def normalizedDeriv [NormedAddCommGroup V] [NormedSpace ℂ V] (F : ℍ → V) : ℍ → V :=
-  fun τ ↦ (2 * (Real.pi : ℂ) * I)⁻¹ • (fderiv ℂ (F ∘ ofComplex) (τ : ℂ)) 1
+  fun τ ↦ (2 * (Real.pi : ℂ) * I)⁻¹ • deriv (F ∘ ofComplex) (τ : ℂ)
 
 /-- On scalar functions, the coordinate-free definition is the existing native normalised
 derivative. -/
@@ -56,7 +56,6 @@ theorem normalizedDeriv_complex (F : ℍ → ℂ) :
     normalizedDeriv F = Derivative.normalizedDerivOfComplex F := by
   funext τ
   simp only [normalizedDeriv, Derivative.normalizedDerivOfComplex, smul_eq_mul]
-  rw [fderiv_apply_one_eq_deriv]
 
 /-- The ordinary normalized derivative is additive on actual differentiable vector-valued
 functions. -/
@@ -72,7 +71,7 @@ theorem normalizedDeriv_add [NormedAddCommGroup V] [NormedSpace ℂ V]
     (hG τ τ.im_pos).differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)
   simp only [normalizedDeriv, Pi.add_apply]
   rw [show (F + G) ∘ ofComplex = (F ∘ ofComplex) + (G ∘ ofComplex) by rfl,
-    fderiv_add hFτ hGτ]
+    deriv_add hFτ hGτ]
   simp
 
 /-- Upper-half-plane manifold differentiability into a normed complex vector space is the
@@ -100,15 +99,10 @@ theorem normalizedDeriv_differentiableOn [NormedAddCommGroup V] [NormedSpace ℂ
     [CompleteSpace V] {F : ℍ → V}
     (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) :
     DifferentiableOn ℂ (normalizedDeriv F ∘ ofComplex) upperHalfPlaneSet := by
-  have hfd : DifferentiableOn ℂ (fderiv ℂ (F ∘ ofComplex)) upperHalfPlaneSet :=
-    (hF.analyticOnNhd isOpen_upperHalfPlaneSet).fderiv.differentiableOn
-  have happ : DifferentiableOn ℂ
-      ((ContinuousLinearMap.apply ℂ V (1 : ℂ)) ∘ fderiv ℂ (F ∘ ofComplex))
-      upperHalfPlaneSet :=
-    (ContinuousLinearMap.apply ℂ V (1 : ℂ)).comp_differentiableOn hfd
-  refine (happ.const_smul ((2 * (Real.pi : ℂ) * I)⁻¹)).congr ?_
+  refine ((hF.deriv isOpen_upperHalfPlaneSet).const_smul
+    ((2 * (Real.pi : ℂ) * I)⁻¹)).congr ?_
   intro z hz
-  simp [normalizedDeriv, Function.comp_def, ofComplex_apply_of_im_pos hz]
+  simp only [normalizedDeriv, Function.comp_def, ofComplex_apply_of_im_pos hz, Pi.smul_apply]
 
 /-- The ordinary normalized derivative commutes with a continuous complex-linear map. -/
 theorem normalizedDeriv_comp_continuousLinearMap
@@ -120,11 +114,11 @@ theorem normalizedDeriv_comp_continuousLinearMap
   funext τ
   have hτ : DifferentiableAt ℂ (F ∘ ofComplex) (τ : ℂ) :=
     (hF τ τ.im_pos).differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)
-  rw [normalizedDeriv, normalizedDeriv]
-  change (2 * (Real.pi : ℂ) * I)⁻¹ • fderiv ℂ (L ∘ (F ∘ ofComplex)) (τ : ℂ) 1 =
-    L ((2 * (Real.pi : ℂ) * I)⁻¹ • fderiv ℂ (F ∘ ofComplex) (τ : ℂ) 1)
-  rw [L.fderiv_comp_left hτ]
-  simp
+  simp only [normalizedDeriv]
+  change (2 * (Real.pi : ℂ) * I)⁻¹ • deriv (L ∘ (F ∘ ofComplex)) (τ : ℂ) =
+    L ((2 * (Real.pi : ℂ) * I)⁻¹ • deriv (F ∘ ofComplex) (τ : ℂ))
+  rw [(L.hasFDerivAt.comp_hasDerivAt _ hτ.hasDerivAt).deriv]
+  simp only [map_smul]
 
 /-- The scalar defect appearing when an ordinary normalized derivative is moved through an
 `SL₂(ℤ)` slash action. -/
@@ -277,7 +271,7 @@ private theorem completion_normalizedDeriv_selection
     (hG τ τ.im_pos).differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)
   have hsel := completion_deriv_selection (f := F ∘ ofComplex) hd
     (Eventually.of_forall fun z ↦ hs (ofComplex z))
-  simp only [normalizedDeriv, fderiv_apply_one_eq_deriv, UniformSpace.Completion.coe_smul]
+  simp only [normalizedDeriv, UniformSpace.Completion.coe_smul]
   rcases hsel with h | h
   · left
     rw [h, smul_zero]
@@ -321,11 +315,7 @@ theorem jet_comp_continuousLinearMap
 
 /-- Every ordinary scalar jet of a holomorphic function remains holomorphic. -/
 theorem jet_complex_mdifferentiable {F : ℍ → ℂ} (hF : MDiff F) (r : ℕ) : MDiff (jet r F) := by
-  induction r with
-  | zero => simpa using hF
-  | succ r ihr =>
-      simpa only [jet_succ, normalizedDeriv_complex] using
-        Derivative.normalizedDerivOfComplex_mdifferentiable ihr
+  exact mdifferentiable_iff.mpr (jet_differentiableOn (mdifferentiable_iff.mp hF) r)
 
 /-- Weight-`k` slash of a vector-valued function, before applying a representation. -/
 def slash [AddCommMonoid V] [Module ℂ V]

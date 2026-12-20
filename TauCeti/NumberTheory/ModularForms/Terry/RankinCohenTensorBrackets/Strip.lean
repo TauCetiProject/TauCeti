@@ -65,7 +65,7 @@ private theorem norm_deriv_le_on_strip {F : ℍ → ℂ}
     · change z.im ≤ τ.im + 1; linarith [(abs_le.mp hi).2]
   have hd := Complex.norm_deriv_le_of_forall_mem_sphere_norm_le zero_lt_one
     (hF.diffContOnCl_ball hball) hboundary
-  simpa only [normalizedDeriv, fderiv_apply_one_eq_deriv, norm_smul, div_one] using
+  simpa only [normalizedDeriv, norm_smul, div_one] using
     mul_le_mul_of_nonneg_left hd (norm_nonneg ((2 * (Real.pi : ℂ) * I)⁻¹))
 
 /-- Boundedness on every fixed real strip is preserved by ordinary normalized differentiation. -/
@@ -116,11 +116,8 @@ theorem normalizedDeriv_exp_on_strips {F : ℍ → ℂ}
   obtain ⟨C, hC⟩ := hE (a - 1) (b + 1)
   let C' := max C 0
   have hC' : F =O[atImInftyOnStrip (a - 1) (b + 1)]
-      fun τ ↦ Real.exp (C' * τ.im) := hC.trans (IsBigO.of_bound 1
-        (Eventually.of_forall fun τ ↦ by
-          simp only [Real.norm_eq_abs, Real.abs_exp, one_mul]
-          exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right
-            (le_max_left C 0) τ.im_pos.le)))
+      fun τ ↦ Real.exp (C' * τ.im) :=
+    TauCeti.UpperHalfPlane.isBigO_exp_mul_im_of_le (le_max_left C 0) hC
   obtain ⟨c, hc0, hc⟩ := isBigO_iff'.mp hC'
   obtain ⟨A, hA⟩ := (eventually_strip_iff _ _ _).mp hc
   refine ⟨C', IsBigO.of_bound (‖(2 * (Real.pi : ℂ) * I)⁻¹‖ * c * Real.exp C') ?_⟩
@@ -192,10 +189,8 @@ theorem scalarBracket_exp_on_strips (k l n : ℕ) {F G : ℍ → ℂ}
   have hp' : (jet r F * jet (n - r) G) =O[atImInftyOnStrip a b]
       fun τ ↦ Real.exp ((A r + B (n - r)) * τ.im) :=
     hp.congr_right fun τ ↦ by rw [← Real.exp_add, add_mul]
-  exact (hp'.trans (IsBigO.of_bound 1 (Eventually.of_forall fun τ ↦ by
-    simp only [Real.norm_eq_abs, Real.abs_exp, one_mul]
-    exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hrC τ.im_pos.le)))).const_smul_left
-      (coefficient k l n r)
+  exact (TauCeti.UpperHalfPlane.isBigO_exp_mul_im_of_le hrC hp').const_smul_left
+    (coefficient k l n r)
 
 /-- The all-order scalar bracket of strip-bounded inputs is strip-bounded. -/
 theorem scalarBracket_bounded_on_strips (k l n : ℕ) {F G : ℍ → ℂ}
