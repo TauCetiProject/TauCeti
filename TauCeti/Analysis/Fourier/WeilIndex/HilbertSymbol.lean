@@ -114,6 +114,7 @@ theorem normalizedWeilIndex_mul_left (c a b : ℝˣ) :
       mul_pos_iff, mul_neg_iff, ha, hb, hc, ha.not_gt, hb.not_gt, hc.not_gt]
 
 /-- The square of the normalized index is the real Hilbert symbol `(-1,a)`. -/
+@[simp]
 theorem normalizedWeilIndex_sq (c a : ℝˣ) :
     normalizedWeilIndex c a ^ 2 = (TauCeti.hilbertSymbol (-1) a : ℤ) := by
   rcases a.ne_zero.lt_or_gt with ha | ha <;> rcases c.ne_zero.lt_or_gt with hc | hc <;>
