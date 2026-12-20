@@ -78,11 +78,15 @@ noncomputable def normalFDerivEquiv : N ≃L[𝕜] N' := by
     e.fderiv_comp_fderiv_symm_of_mem_source ha he hei
   let C := (ContinuousLinearMap.snd 𝕜 E' N').comp (A.comp (ContinuousLinearMap.inr 𝕜 E N))
   let D := (ContinuousLinearMap.snd 𝕜 E N).comp (B.comp (ContinuousLinearMap.inr 𝕜 E' N'))
+  have hAB' : A.toLinearMap.comp B.toLinearMap = LinearMap.id := by
+    simpa using congrArg ContinuousLinearMap.toLinearMap hAB
+  have hBA' : B.toLinearMap.comp A.toLinearMap = LinearMap.id := by
+    simpa using congrArg ContinuousLinearMap.toLinearMap hBA
   exact ContinuousLinearEquiv.ofContinuousLinearMap C D
-    (ContinuousLinearMap.ext (LinearMap.snd_apply_inr_leftInverse
-      (congrArg ContinuousLinearMap.toLinearMap hAB : A.toLinearMap.comp B.toLinearMap = _) hA))
-    (ContinuousLinearMap.ext (LinearMap.snd_apply_inr_leftInverse
-      (congrArg ContinuousLinearMap.toLinearMap hBA : B.toLinearMap.comp A.toLinearMap = _) hB))
+    (ContinuousLinearMap.ext fun x ↦ by
+      simpa [C, D] using LinearMap.snd_apply_inr_leftInverse hAB' hA x)
+    (ContinuousLinearMap.ext fun x ↦ by
+      simpa [C, D] using LinearMap.snd_apply_inr_leftInverse hBA' hB x)
 
 /-- The normal derivative equivalence is the normal component of the full derivative on a normal
 vector. -/
