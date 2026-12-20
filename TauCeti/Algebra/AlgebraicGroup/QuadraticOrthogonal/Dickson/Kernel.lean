@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order

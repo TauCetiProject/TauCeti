@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DicksonKernel
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Kernel
 
 /-!
 # Examples of the Dickson invariant and the special orthogonal group of the split form
