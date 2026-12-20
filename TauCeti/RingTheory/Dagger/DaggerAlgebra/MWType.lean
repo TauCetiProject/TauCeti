@@ -258,8 +258,7 @@ theorem algebraMap_specialFiber_bijective [Nontrivial A]
 
 /-- **The special fibre is reduced exactly when `𝔪 A^int` is the open unit ball ideal**
 `{a ∈ A^int | |a|sup < 1}`. Then the special fibre `A^int ⧸ 𝔪 A^int` is the reduction
-`A^int ⧸ {|·|sup < 1}`. Conversely, if `|a|sup < 1` then `|a ^ n|sup ≤ |ϖ|` for a pseudouniformiser
-`ϖ` and some `n`, so `a ^ n ∈ ϖ A^int ⊆ 𝔪 A^int`, and reducedness gives `a ∈ 𝔪 A^int`. -/
+`A^int ⧸ {|·|sup < 1}` (`specialFiberAlgEquivOfIsReduced`). -/
 theorem isReduced_specialFiber_iff :
     IsReduced (specialFiber K A) ↔ (maximalIdeal (Subring.unitClosedBall K)).map
       (algebraMap (Subring.unitClosedBall K) (intSubalgebra K A)) = intUnitBallIdeal K A := by
@@ -312,11 +311,46 @@ theorem map_maximalIdeal_eq (h : IsMWType K A) :
 
 end IsMWType
 
+/-- **An element of supremum seminorm strictly between `|π|` and `1` makes `𝔪 A^int` smaller than
+the open unit ball ideal.** Let `π` generate the maximal ideal `𝔪` of `K°`, so that `K` is
+discretely valued with uniformiser `π`, and let `|π| < |t|sup < 1`. Then `t` lies in the open unit
+ball ideal but `t ∉ π A^int = 𝔪 A^int`, since every element of `π A^int` has supremum seminorm at
+most `|π|`. So the special fibre of `A` is not reduced (`isReduced_specialFiber_iff`). -/
+theorem map_maximalIdeal_ne_intUnitBallIdeal_of_norm_lt_supSeminorm {π : Subring.unitClosedBall K}
+    (hπ : maximalIdeal (Subring.unitClosedBall K) = Ideal.span {π}) {t : A}
+    (h1 : ‖(π : K)‖ < supSeminorm K t) (h2 : supSeminorm K t < 1) :
+    (maximalIdeal (Subring.unitClosedBall K)).map
+      (algebraMap (Subring.unitClosedBall K) (intSubalgebra K A)) ≠ intUnitBallIdeal K A := by
+  have hπA : algebraMap (Subring.unitClosedBall K) A π = algebraMap K A π :=
+    IsScalarTower.algebraMap_apply _ K A π
+  let t₀ : intSubalgebra K A :=
+    ⟨t, mem_intSubalgebra.2 (mem_intSubring_iff_supSeminorm_le_one.2 h2.le)⟩
+  intro h
+  have ht₀ : t₀ ∈ (maximalIdeal (Subring.unitClosedBall K)).map
+      (algebraMap (Subring.unitClosedBall K) (intSubalgebra K A)) :=
+    h ▸ mem_intUnitBallIdeal.2 h2
+  rw [hπ, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton'] at ht₀
+  obtain ⟨b, hb⟩ := ht₀
+  -- From `t = b π` with `|b|sup ≤ 1`: `|t|sup ≤ |π|`.
+  have hbt : (b : A) * algebraMap K A π = t := by
+    simpa [t₀, hπA] using congrArg Subtype.val hb
+  refine h1.not_ge ?_
+  rw [← hbt, mul_comm, ← Algebra.smul_def, supSeminorm_smul]
+  exact mul_le_of_le_one_right (norm_nonneg _)
+    (mem_intSubring_iff_supSeminorm_le_one.1 (mem_intSubalgebra.1 b.property))
+
+/-- **A dagger algebra with an element of supremum seminorm strictly between `|π|` and `1` is not of
+MW-type**, for a generator `π` of the maximal ideal of `K°`: its special fibre is not reduced
+(`map_maximalIdeal_ne_intUnitBallIdeal_of_norm_lt_supSeminorm`). -/
+theorem not_isMWType_of_norm_lt_supSeminorm {π : Subring.unitClosedBall K}
+    (hπ : maximalIdeal (Subring.unitClosedBall K) = Ideal.span {π}) {t : A}
+    (h1 : ‖(π : K)‖ < supSeminorm K t) (h2 : supSeminorm K t < 1) : ¬ IsMWType K A :=
+  fun h ↦ map_maximalIdeal_ne_intUnitBallIdeal_of_norm_lt_supSeminorm hπ h1 h2 h.map_maximalIdeal_eq
+
 /-- **A root of a uniformiser makes `𝔪 A^int` smaller than the open unit ball ideal.** Let `π`
-generate the maximal ideal `𝔪` of `K°`, so that `K` is discretely valued with uniformiser `π`, and
-let `t ^ n = π` in a nonzero dagger algebra `A` for some `n ≥ 2`. Then `|t|sup = |π| ^ (1 / n) < 1`,
-but `t ∉ π A^int = 𝔪 A^int`, since every element of `π A^int` has supremum seminorm at most
-`|π| < |π| ^ (1 / n)`. So the special fibre of `A` is not reduced (`isReduced_specialFiber_iff`). -/
+generate the maximal ideal `𝔪` of `K°` and let `t ^ n = π` in a nonzero dagger algebra `A` for
+some `n ≥ 2`. Then `|π| < |t|sup = |π| ^ (1 / n) < 1`
+(`map_maximalIdeal_ne_intUnitBallIdeal_of_norm_lt_supSeminorm`). -/
 theorem map_maximalIdeal_ne_intUnitBallIdeal_of_pow_eq [Nontrivial A] {π : Subring.unitClosedBall K}
     (hπ : maximalIdeal (Subring.unitClosedBall K) = Ideal.span {π}) {n : ℕ} (hn : 2 ≤ n) {t : A}
     (ht : t ^ n = algebraMap (Subring.unitClosedBall K) A π) :
@@ -345,23 +379,9 @@ theorem map_maximalIdeal_ne_intUnitBallIdeal_of_pow_eq [Nontrivial A] {π : Subr
     (pow_lt_one_iff_of_nonneg (supSeminorm_nonneg _) hn0).1 (hs ▸ hπ1)
   have hs0 : 0 < supSeminorm K t :=
     (supSeminorm_nonneg _).lt_of_ne fun h ↦ hπ0.ne (by rw [← hs, ← h, zero_pow hn0])
-  let t₀ : intSubalgebra K A :=
-    ⟨t, mem_intSubalgebra.2 (mem_intSubring_iff_supSeminorm_le_one.2 hs1.le)⟩
-  intro h
-  have ht₀ : t₀ ∈ (maximalIdeal (Subring.unitClosedBall K)).map
-      (algebraMap (Subring.unitClosedBall K) (intSubalgebra K A)) :=
-    h ▸ mem_intUnitBallIdeal.2 hs1
-  rw [hπ, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton'] at ht₀
-  obtain ⟨b, hb⟩ := ht₀
-  -- From `t = b π` with `|b|sup ≤ 1`: `|t|sup ≤ |π| = |t|sup ^ n < |t|sup`.
-  have hle : supSeminorm K t ≤ ‖(π : K)‖ := by
-    have hbt : (b : A) * algebraMap K A π = t := by
-      simpa [t₀, hπA] using congrArg Subtype.val hb
-    rw [← hbt, mul_comm, ← Algebra.smul_def, supSeminorm_smul]
-    exact mul_le_of_le_one_right (norm_nonneg _)
-      (mem_intSubring_iff_supSeminorm_le_one.1 (mem_intSubalgebra.1 b.property))
-  rw [← hs] at hle
-  exact (pow_lt_self_of_lt_one₀ hs0 hs1 (by omega)).not_ge hle
+  refine map_maximalIdeal_ne_intUnitBallIdeal_of_norm_lt_supSeminorm hπ ?_ hs1
+  rw [← hs]
+  exact pow_lt_self_of_lt_one₀ hs0 hs1 (by omega)
 
 /-- **A dagger algebra containing a root of a uniformiser is not of MW-type.** If `π` generates the
 maximal ideal of `K°` and `t ^ n = π` in a nonzero dagger algebra `A` for some `n ≥ 2`, then the
@@ -521,6 +541,7 @@ theorem not_isMWType_of_algEquiv_adjoinRoot_X_sq_sub_C {π : Subring.unitClosedB
   have hroot := AdjoinRoot.eval₂_root (Polynomial.X ^ 2 -
     Polynomial.C (algebraMap K (washnitzerAlgebra (Fin 1) K) π))
   rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C, sub_eq_zero] at hroot
+  rw [← AdjoinRoot.algebraMap_eq] at hroot
   rw [← map_pow, hroot, IsScalarTower.algebraMap_apply _ K A π, ← e.symm.commutes]
   exact congrArg e.symm (IsScalarTower.algebraMap_apply K (washnitzerAlgebra (Fin 1) K) _ _).symm
 
