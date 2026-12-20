@@ -16,7 +16,7 @@ scales `ψ` by `c`, then a homogeneous invariant polynomial function `p` of degr
 `p(ψ) = c ^ n * p(ψ)`. So `p(ψ) = 0` if `c ^ n - 1` is left regular, that is, if multiplication by
 `c ^ n - 1` is injective on `A`. If this holds for the degrees of a set of homogeneous generators of
 the invariants, then `ψ` lies on the coadjoint nilpotent cone. The argument for a general comodule
-is `TauCeti.ComoduleAlgebra.symmetricAlgebraHilbertIdeal_le_ker_lift_of_endOfPoint_eq_mul`.
+is `ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_endOfPoint_eq_mul`.
 
 This is the argument for the nilpotence of the fibres of the singularity stack of the stack of
 Langlands parameters. There a covector of the fibre is fixed by
@@ -72,7 +72,8 @@ theorem coadjointNilpotentConeIdeal_le_ker_lift_of_endOfPoint_eq_mul {A : Type*}
       RingHom.ker (SymmetricAlgebra.lift ψ : _ →+* A) := by
   rw [coadjointInvariantPolynomials_def] at hs
   rw [coadjointNilpotentConeIdeal_def, coadjointInvariantPolynomials_def]
-  exact ComoduleAlgebra.symmetricAlgebraHilbertIdeal_le_ker_lift_of_endOfPoint_eq_mul hg hs hc
+  exact ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_endOfPoint_eq_mul
+    hg hs hc
 
 /-- **The criterion for an operator with a power in the group.** Let `T` be an operator on `A ⊗ 𝔤`
 that scales the covector `ψ` by `c`, and let `T ^ m` be the action of a point `g` of `Spec H`. An

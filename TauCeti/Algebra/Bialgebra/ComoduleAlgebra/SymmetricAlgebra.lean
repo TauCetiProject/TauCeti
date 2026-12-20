@@ -54,7 +54,7 @@ lies on the zero fibre.
 * `TauCeti.ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_endOfPoint`:
   a point scaled by a cocharacter lies on the zero fibre of the quotient map.
 * `TauCeti.ComoduleAlgebra.lift_eq_zero_of_endOfPoint_eq_mul` and
-  `TauCeti.ComoduleAlgebra.symmetricAlgebraHilbertIdeal_le_ker_lift_of_endOfPoint_eq_mul`: the
+  `ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_endOfPoint_eq_mul`: the
   vanishing of homogeneous coinvariants at a point scaled by `c`, and the criterion for such a point
   to lie on the zero fibre.
 * `TauCeti.Comodule.Hom.map_symmetricAlgebraHilbertIdeal_le` and
@@ -325,7 +325,7 @@ theorem lift_eq_zero_of_endOfPoint_eq_mul
 /-- **Scaled points lie on the zero fibre.** Suppose that a point `g` of `Spec H` scales the point
 `ψ` by `c`. If `c ^ n - 1` is left regular for the degree `n` of each element of a set of
 homogeneous generators of the invariants, then `ψ` lies on the zero fibre of the quotient map. -/
-theorem symmetricAlgebraHilbertIdeal_le_ker_lift_of_endOfPoint_eq_mul
+theorem symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_endOfPoint_eq_mul
     (hg : ∀ x : M, LinearMap.liftBaseChange A ψ (Comodule.endOfPoint M g (1 ⊗ₜ[R] x)) = c * ψ x)
     {s : Set (SymmetricAlgebra R M)}
     (hs : Algebra.adjoin R s = coinvariants R H (SymmetricAlgebra R M))
