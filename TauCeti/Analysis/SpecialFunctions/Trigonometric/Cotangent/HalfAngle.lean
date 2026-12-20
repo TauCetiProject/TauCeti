@@ -24,6 +24,8 @@ estimates for the Hilbert transform.
 ## Main statements
 
 * `Real.cot_half`: `cot (x / 2) = sin x / (1 - cos x)`.
+* `Real.one_div_sin_add_cot`, `Real.one_div_sin_sub_cot`: `1 / sin x + cot x = cot (x / 2)` and
+  `1 / sin x - cot x = cot ((π - x) / 2)`, for every real `x`.
 * `Real.cot_half_eq_cot_add_sqrt`: `cot (x / 2) = cot x + √(cot x ^ 2 + 1)` for `sin x > 0`.
 -/
 
@@ -44,15 +46,23 @@ theorem cot_half (x : ℝ) : cot (x / 2) = sin x / (1 - cos x) := by
   · simp [h]
   · rw [mul_div_mul_left _ _ two_ne_zero, sq, mul_div_mul_left _ _ h]
 
+/-- The half-angle identity `1 / sin x + cot x = cot (x / 2)`, valid for every real `x`. -/
+theorem one_div_sin_add_cot (x : ℝ) : 1 / sin x + cot x = cot (x / 2) := by
+  have h : 1 / sin (2 * (x / 2)) = cot (x / 2) - cot (2 * (x / 2)) := by
+    exact_mod_cast Complex.one_div_sin_two_mul ((x / 2 : ℝ) : ℂ)
+  rw [mul_div_cancel₀ x two_ne_zero] at h
+  linarith
+
+/-- The half-angle identity `1 / sin x - cot x = cot ((π - x) / 2)`, valid for every real `x`. -/
+theorem one_div_sin_sub_cot (x : ℝ) : 1 / sin x - cot x = cot ((π - x) / 2) := by
+  rw [← one_div_sin_add_cot, sin_pi_sub, cot_pi_sub, sub_eq_add_neg]
+
 /-- Where `sin x > 0`, halving the angle adds the cosecant `√(cot x ^ 2 + 1)` to the cotangent:
 `cot (x / 2) = cot x + √(cot x ^ 2 + 1)`. -/
 theorem cot_half_eq_cot_add_sqrt {x : ℝ} (hs : 0 < sin x) :
     cot (x / 2) = cot x + √(cot x ^ 2 + 1) := by
   -- The cosecant is the difference `cot (x / 2) - cot x`, and its square is `1 + cot x ^ 2`.
-  have hcsc : 1 / sin x = cot (x / 2) - cot x := by
-    have h := Complex.one_div_sin_two_mul (x / 2 : ℝ)
-    rw [← Complex.ofReal_ofNat, ← Complex.ofReal_mul, mul_div_cancel₀ x two_ne_zero] at h
-    exact_mod_cast h
+  have hcsc : 1 / sin x = cot (x / 2) - cot x := eq_sub_of_add_eq (one_div_sin_add_cot x)
   rw [add_comm (cot x ^ 2), ← inv_sin_sq_eq_one_add_cot_sq hs.ne', sqrt_inv, sqrt_sq hs.le,
     ← one_div, hcsc, add_sub_cancel]
 

@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Ideal.Int
 import TauCeti.Algebra.CharZero.ModuleFinite
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.Data.Int.Cast.Basic
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.Norm.Congruence
 import TauCeti.RingTheory.Ideal.Operations
 import Mathlib.Algebra.FiniteSupport.Basic
@@ -110,6 +111,10 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   `Nat.Prime.count_normalizedFactors_le_factorization`: in a Dedekind domain that is infinite and
   finite over `ℤ`, a prime factor of an ideal `I` lies over a prime factor `p` of the norm of `I`,
   with multiplicity at most the exponent of `p` in the norm.
+* `Ideal.mem_primesOverFinset_of_mem_normalizedFactors_of_absNorm_dvd_pow`,
+  `Ideal.sum_primesOverFinset_inertiaDeg_mul_count_normalizedFactors_eq`: for a rational prime `p`,
+  if `absNorm I ∣ p ^ a`, the prime factors of `I` lie over `p`; if `absNorm I = p ^ a`, then
+  `∑_{P ∣ p} f(P) · v_P(I) = a`.
 * `Ideal.ne_bot_of_prime_absNorm`, `Ideal.isMaximal_of_prime_absNorm`,
   `Ideal.liesOver_span_absNorm_of_prime`, `Ideal.inertiaDeg_int_eq_one_of_prime_absNorm`: in a
   Dedekind domain, an ideal of prime absolute norm `p` is a nonzero maximal ideal over `p` of
@@ -505,8 +510,8 @@ theorem _root_.Nat.Prime.count_normalizedFactors_le_factorization [DecidableEq (
   have hp0 : span {(p : ℤ)} ≠ ⊥ := by simpa using hp.ne_zero
   have : (span {(p : ℤ)}).IsMaximal :=
     PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp hp).irreducible
-  obtain ⟨hPprime, hPover⟩ := (mem_primesOverFinset_iff hp0 _).1 hP
-  have hPmax : P.IsMaximal := hPprime.isMaximal (ne_bot_of_liesOver_of_ne_bot hp0 P)
+  obtain ⟨-, hPover⟩ := (mem_primesOverFinset_iff hp0 _).1 hP
+  have hPmax : P.IsMaximal := isMaximal_of_mem_primesOverFinset hP
   -- `I = P ^ c * Q` for the multiplicity `c` of `P`, so `p ^ (f c) ∣ absNorm I` for the inertia
   -- degree `f ≥ 1`.
   obtain ⟨Q, -, hQ⟩ := Ideal.eq_prime_pow_mul_coprime hI0 P
@@ -518,6 +523,53 @@ theorem _root_.Nat.Prime.count_normalizedFactors_le_factorization [DecidableEq (
   rw [← pow_inertiaDeg p P, ← pow_mul] at hnorm
   exact (Nat.le_mul_of_pos_left _ (inertiaDeg_pos P ℤ)).trans
     ((hp.pow_dvd_iff_le_factorization hn).1 hnorm)
+
+open _root_.IsDedekindDomain UniqueFactorizationMonoid in
+/-- In a Dedekind domain `S` that is infinite and finite over `ℤ`, if the absolute norm of an ideal
+`I` divides a power `p ^ a` of a rational prime `p`, then every prime factor `Q` of `I` lies over
+`p`. -/
+theorem mem_primesOverFinset_of_mem_normalizedFactors_of_absNorm_dvd_pow {p a : ℕ}
+    (hp : p.Prime) {I Q : Ideal S} (hI : absNorm I ∣ p ^ a) (hQ : Q ∈ normalizedFactors I) :
+    Q ∈ primesOverFinset (span {(p : ℤ)}) S := by
+  obtain ⟨q, hq, hQq⟩ := exists_mem_primesOverFinset_of_mem_normalizedFactors hQ
+  have hqp : q = p :=
+    (Nat.prime_dvd_prime_iff_eq (Nat.prime_of_mem_primeFactors hq) hp).mp
+      ((Nat.prime_of_mem_primeFactors hq).dvd_of_dvd_pow
+        ((Nat.dvd_of_mem_primeFactors hq).trans hI))
+  rwa [← hqp]
+
+open _root_.IsDedekindDomain UniqueFactorizationMonoid in
+/-- In a Dedekind domain `S` that is infinite and finite over `ℤ`, if an ideal `I` has prime-power
+absolute norm `p ^ a` for a rational prime `p`, then the residue-degree-weighted multiplicity sum
+over the primes of `S` above `p` equals `a`: `∑_{P ∣ p} f(P) · v_P(I) = a`. -/
+theorem sum_primesOverFinset_inertiaDeg_mul_count_normalizedFactors_eq {p a : ℕ}
+    (hp : p.Prime) {I : Ideal S} (hI : absNorm I = p ^ a) :
+    ∑ P ∈ primesOverFinset (span {(p : ℤ)}) S,
+      P.inertiaDeg ℤ * (normalizedFactors I).count P = a := by
+  classical
+  have := TauCeti.charZero_of_infinite_of_moduleFinite_int S
+  have : Ring.HasFiniteQuotients S := .of_module_finite ℤ S
+  have hI0 : I ≠ ⊥ := mt absNorm_eq_zero_iff.2 (hI.trans_ne (pow_ne_zero a hp.ne_zero))
+  have hp0 : span {(p : ℤ)} ≠ ⊥ := by simpa using hp.ne_zero
+  have : (span {(p : ℤ)}).IsMaximal :=
+    PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp hp).irreducible
+  -- Factor `I` into its prime factors, all of which lie over `p`, and take norms.
+  have hnorm_prod : absNorm I =
+      ∏ P ∈ primesOverFinset (span {(p : ℤ)}) S, absNorm P ^ (normalizedFactors I).count P := by
+    conv_lhs => rw [← Ideal.prod_normalizedFactors_eq_self hI0]
+    rw [Finset.prod_multiset_count_of_subset (normalizedFactors I)
+      (primesOverFinset (span {(p : ℤ)}) S)
+      (fun Q hQ ↦ mem_primesOverFinset_of_mem_normalizedFactors_of_absNorm_dvd_pow hp hI.dvd
+        (Multiset.mem_toFinset.mp hQ)), map_prod]
+    exact Finset.prod_congr rfl fun P _ ↦ map_pow _ _ _
+  have hpow : p ^ a = p ^ ∑ P ∈ primesOverFinset (span {(p : ℤ)}) S,
+      P.inertiaDeg ℤ * (normalizedFactors I).count P := by
+    rw [← hI, hnorm_prod, ← Finset.prod_pow_eq_pow_sum]
+    refine Finset.prod_congr rfl fun P hP ↦ ?_
+    have := isMaximal_of_mem_primesOverFinset hP
+    obtain ⟨-, hPover⟩ := (mem_primesOverFinset_iff hp0 _).mp hP
+    rw [← pow_inertiaDeg p P, ← pow_mul]
+  exact (Nat.pow_right_injective hp.two_le hpow).symm
 
 end Ideal
 

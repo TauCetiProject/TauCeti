@@ -18,7 +18,8 @@ finite limits when the module scalar-extension functors along both Frobenius end
 the ring map do. For example, this holds when the endomorphisms are automorphisms and the ring
 map is flat. Faithful flatness gives faithfulness and reflection of isomorphisms, and with the
 finite-limit assumptions on the Frobenius endomorphisms it gives preservation and reflection of
-short exact sequences.
+short exact sequences. For a projective quotient carrier the underlying module sequence
+splits, so extension along any commuting ring map preserves that short exact sequence.
 -/
 
 public section
@@ -101,6 +102,24 @@ theorem shortExact_map_extendScalars_iff
     ModuleCat.preservesFiniteLimits_extendScalars_of_flat hf.flat
   have : (extendScalars f h).Faithful := faithful_extendScalars_of_faithfullyFlat f h hf
   exact CategoryTheory.ShortExact.shortExact_map_iff (extendScalars f h)
+
+/-- Scalar extension preserves a short exact sequence of linearized Frobenius modules whose
+quotient term is projective over the base ring, because the underlying module sequence splits. -/
+theorem shortExact_map_extendScalars_of_projective
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)]
+    {S₀ : ShortComplex (FrobeniusModuleCat σ)} (hS : S₀.ShortExact)
+    [Module.Projective R S₀.X₃.carrier] :
+    (S₀.map (extendScalars f h)).ShortExact := by
+  have : (extendScalars f h).Additive := additive_extendScalars f h
+  let hsplit := hS.splittingMapFrobeniusModuleCatForgetOfProjective
+  let e : (S₀.map (extendScalars f h)).map (forget τ) ≅
+      (S₀.map (forget σ)).map (ModuleCat.extendScalars f) :=
+    ShortComplex.mapNatIso S₀
+      ((extendScalarsCompForgetIso f h) :
+        extendScalars f h ⋙ forget τ ≅ forget σ ⋙ ModuleCat.extendScalars f)
+  exact (CategoryTheory.ShortExact.shortExact_map_iff (forget τ)).mp
+    (((hsplit.map (ModuleCat.extendScalars f)).ofIso e.symm).shortExact)
 
 end TauCeti.FrobeniusModuleCat
 
