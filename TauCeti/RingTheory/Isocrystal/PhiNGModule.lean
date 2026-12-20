@@ -13,7 +13,7 @@ import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Group.Submonoid.MulAction
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Group.Action.MulDistribMulAction
-public import TauCeti.RepresentationTheory.Coinduced.Semilinear
+public import TauCeti.RepresentationTheory.Coinduced.Semilinear.Basic
 
 /-!
 # `(φ, N, G)`-modules and their endomorphism algebras
