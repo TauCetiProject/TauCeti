@@ -58,20 +58,18 @@ instance finiteProjectiveEquivFunctorBraided : (finiteProjectiveEquiv R).functor
 @[simp]
 theorem finiteProjectiveEquiv_functor_ε_hom :
     (ε (finiteProjectiveEquiv R).functor).hom = ε (tilde.functor R) := by
-  unfold finiteProjectiveEquiv
-  dsimp only [finiteProjectiveEquivFunctorBraided, ObjectProperty.braidedLift_toMonoidal]
-  -- The monoidal structure underlying braidedLift is definitionally monoidalLift.
-  erw [ObjectProperty.lift_ι_comp_ε_hom]
+  exact ObjectProperty.lift_ι_comp_ε_hom (Scheme.Modules.isFiniteLocallyFree (Spec R))
+    (finiteProjectiveModules R) (tilde.functor R) fun M ↦
+      (isFiniteLocallyFree_tilde_iff M.obj).mpr (finiteProjectiveModules_iff.mp M.property)
 
 /-- The underlying tensor comparison is that of the associated-sheaf functor. -/
 @[simp]
 theorem finiteProjectiveEquiv_functor_μ_hom
     (M N : (finiteProjectiveModules R).FullSubcategory) :
     (μ (finiteProjectiveEquiv R).functor M N).hom = μ (tilde.functor R) M.obj N.obj := by
-  unfold finiteProjectiveEquiv
-  dsimp only [finiteProjectiveEquivFunctorBraided, ObjectProperty.braidedLift_toMonoidal]
-  -- The monoidal structure underlying braidedLift is definitionally monoidalLift.
-  erw [ObjectProperty.lift_ι_comp_μ_hom]
+  exact ObjectProperty.lift_ι_comp_μ_hom (Scheme.Modules.isFiniteLocallyFree (Spec R))
+    (finiteProjectiveModules R) (tilde.functor R) (fun P ↦
+      (isFiniteLocallyFree_tilde_iff P.obj).mpr (finiteProjectiveModules_iff.mp P.property)) M N
 
 /-- The underlying oplax unit comparison is that of the associated-sheaf functor. -/
 @[simp]
@@ -135,6 +133,7 @@ instance isMonoidal_finiteProjectiveEquivInverseCompιIso_hom :
     simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
       ObjectProperty.ι_obj, finiteProjectiveEquiv_inverse_μ_hom,
       CategoryTheory.Functor.map_id, Category.comp_id]
+    -- The inverse functor takes a finite locally free sheaf to its module of global sections.
     simp [finiteProjectiveEquivInverseCompιIso_hom_app, finiteProjectiveEquiv]
 
 

@@ -173,13 +173,8 @@ private def genericFiberCompιIso (Z : Scheme.{u}) [IsIntegral Z] :
 private lemma genericFiberCompιIso_hom_app (Z : Scheme.{u}) [IsIntegral Z]
     (E : FiniteLocallyFreeSheaf Z) :
     (genericFiberCompιIso Z).hom.app E = eqToHom (genericFiber_obj_obj E) := by
-  simp only [genericFiber, Functor.comp_obj, ObjectProperty.ι_obj, genericFiberCompιIso,
-    Iso.trans_hom, Functor.isoWhiskerLeft_hom, Iso.symm_hom, Functor.isoWhiskerRight_hom,
-    NatTrans.comp_app, Functor.associator_hom_app, Functor.whiskerLeft_app,
-    finiteProjectiveEquivInverseCompιIso_hom_app, Functor.associator_inv_app,
-    Functor.whiskerRight_app, pullbackCompιIso_hom_app, eqToHom_map, Category.comp_id,
-    pullback_obj_obj, eqToHom_naturality, Category.id_comp]
-  -- The associator contributes the identity on the global sections of the pullback.
+  conv_lhs => simp [genericFiberCompιIso, genericFiber, eqToHom_map]
+  -- The left associator acts by the identity on the global sections of the pullback.
   exact Category.id_comp _
 
 private lemma genericFiberCompιIso_inv_app (Z : Scheme.{u}) [IsIntegral Z]
