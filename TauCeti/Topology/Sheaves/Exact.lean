@@ -84,8 +84,7 @@ theorem stalkFunctor_map_exact_of_locally_exact {X : TopCat.{u}}
   obtain ⟨W, iWU, hxW, hW⟩ :=
     (germ_eq_zero_iff (F := S.X₃) (S.g.app (Opposite.op U) s) hxU).mp hz
   have hWs : S.g.app (Opposite.op W) (S.X₂.map iWU.op s) = 0 := by
-    rw [← ConcreteCategory.comp_apply, S.g.naturality, ConcreteCategory.comp_apply]
-    exact hW
+    exact (S.g.naturality_apply iWU.op s).trans hW
   obtain ⟨V, hxV, iVW, t, ht⟩ := hlocal W hxW (S.X₂.map iWU.op s) hWs
   refine ⟨S.X₁.germ V x hxV t, ?_⟩
   rw [stalkFunctor_map_germ_apply, ht, S.X₂.germ_res_apply iVW x hxV,
@@ -118,8 +117,7 @@ theorem exact_of_isBasis (hB : Opens.IsBasis B)
   change S.g.hom.app (op U) s = 0 at hs
   obtain ⟨V, hV, hxV, hVU⟩ := (Opens.isBasis_iff_nbhd.1 hB) hxU
   obtain ⟨t, ht⟩ := h V hV (S.X₂.obj.map (homOfLE hVU).op s) <| by
-    rw [← ConcreteCategory.comp_apply, S.g.hom.naturality, ConcreteCategory.comp_apply, hs,
-      map_zero]
+    rw [S.g.hom.naturality_apply, hs, map_zero]
   exact ⟨V, hxV, homOfLE hVU, t, ht⟩
 
 /-- In an exact sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups whose first map is a
