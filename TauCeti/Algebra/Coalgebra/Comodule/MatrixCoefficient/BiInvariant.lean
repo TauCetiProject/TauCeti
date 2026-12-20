@@ -12,6 +12,8 @@ import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.Algebra.Coalgebra.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
 
 /-!
 # The finite projective presentation of a bi-invariant coefficient function
@@ -26,17 +28,15 @@ This file proves that such an element `c` is the matrix coefficient of an invari
 invariant functional on a finite projective comodule, over a Dedekind domain and for projective `C`
 and flat `D`. The comodule is a subcomodule of `C`, the vector is `c` itself, and the functional is
 the counit, which is the evaluation of functions at the unit. For this the comodule must consist of
-elements that are invariant on the left. These elements form a subcomodule, because the right
-coaction commutes with the left translations.
+elements that are invariant on the left. These elements form the subcomodule
+`TauCeti.Comodule.leftSemiInvariants`, because the right coaction commutes with the left
+translations.
 
 Fargues and Scholze use this presentation to define the excursion operator of a function: `c` is the
 coefficient of an excursion datum with `α_c = c` and `β_c` the evaluation at the unit.
 
 ## Main declarations
 
-* `TauCeti.Comodule.leftSemiInvariants`: the subcomodule of the left semi-invariant elements.
-* `TauCeti.Comodule.map_eq_counit_smul_of_rTensor_comul_eq`: the counit is a semi-invariant
-  functional on the left semi-invariant elements.
 * `TauCeti.Comodule.exists_finite_projective_subcomodule_matrixCoefficient_eq`: the finite
   projective presentation.
 
@@ -53,59 +53,7 @@ open TensorProduct Coalgebra
 namespace TauCeti.Comodule
 
 variable {R C D : Type*} [CommRing R] [AddCommGroup C] [Module R C] [Coalgebra R C]
-  [AddCommGroup D] [Module R D] (f : C →ₗ[R] D) (h : D)
-
-/-- The linear map `c ↦ (f ⊗ id)(Δ c) - h ⊗ c`. Its kernel is the module of left semi-invariants. -/
-private noncomputable def leftDefect : C →ₗ[R] D ⊗[R] C :=
-  f.rTensor C ∘ₗ comul - TensorProduct.mk R D C h
-
-/-- The map `(f ⊗ id) ∘ Δ` on the first factor of `Δ c` is, by coassociativity, the map `id ⊗ Δ`
-after `(f ⊗ id) ∘ Δ`. -/
-private theorem rTensor_comp_comul_rTensor_comul (c : C) :
-    (f.rTensor C ∘ₗ comul).rTensor C (comul c) =
-      (TensorProduct.assoc R D C C).symm (comul.lTensor D (f.rTensor C (comul (R := R) c))) := by
-  have h₁ : (f.rTensor C).rTensor C ∘ₗ (TensorProduct.assoc R C C C).symm.toLinearMap =
-      (TensorProduct.assoc R D C C).symm.toLinearMap ∘ₗ f.rTensor (C ⊗[R] C) := by
-    ext x y z
-    simp
-  have h₂ := LinearMap.congr_fun h₁ (comul.lTensor C (comul c))
-  rw [LinearMap.rTensor_comp, LinearMap.comp_apply, ← Coalgebra.coassoc_symm_apply]
-  exact h₂.trans (congrArg (TensorProduct.assoc R D C C).symm (LinearMap.congr_fun
-    ((LinearMap.rTensor_comp_lTensor ..).trans (LinearMap.lTensor_comp_rTensor ..).symm) _))
-
-private theorem rTensor_leftDefect_comul {c : C} (hc : leftDefect f h c = 0) :
-    (leftDefect f h).rTensor C (comul c) = 0 := by
-  have hc' : f.rTensor C (comul c) = h ⊗ₜ[R] c := sub_eq_zero.1 hc
-  have hmk : (TensorProduct.mk R D C h).rTensor C =
-      (TensorProduct.assoc R D C C).symm.toLinearMap ∘ₗ TensorProduct.mk R D (C ⊗[R] C) h := by
-    ext x y
-    simp
-  rw [leftDefect, LinearMap.rTensor_sub, LinearMap.sub_apply, sub_eq_zero,
-    rTensor_comp_comul_rTensor_comul, hc', hmk]
-  simp
-
-/-- The elements `c` of `C` with `(f ⊗ id)(Δ c) = h ⊗ c` form a subcomodule of the regular
-comodule. For a function on a group this says that the function is semi-invariant under the left
-translations by a subgroup, and the coaction is the right translation. -/
-noncomputable def leftSemiInvariants [Module.Flat R C] : Subcomodule R C C :=
-  .ofSubmodule (LinearMap.ker (leftDefect f h)) fun _ hc ↦
-    (Module.Flat.rTensor_exact C (LinearMap.exact_subtype_ker_map (leftDefect f h)) _).1
-      (rTensor_leftDefect_comul f h hc)
-
-variable {f h}
-
-@[simp]
-theorem mem_leftSemiInvariants [Module.Flat R C] {c : C} :
-    c ∈ leftSemiInvariants f h ↔ f.rTensor C (comul c) = h ⊗ₜ[R] c :=
-  sub_eq_zero (b := TensorProduct.mk R D C h c)
-
-/-- The value of `f` at a left semi-invariant element `c` is `ε(c) h`, for the counit `ε`. -/
-theorem map_eq_counit_smul_of_rTensor_comul_eq {c : C}
-    (hc : f.rTensor C (comul c) = h ⊗ₜ[R] c) : f c = counit (R := R) c • h := by
-  have h₁ := congrArg (TensorProduct.rid R D) (congrArg ((counit (R := R) (A := C)).lTensor D) hc)
-  rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
-    LinearMap.comp_apply, lTensor_counit_comul] at h₁
-  simpa using h₁
+  [AddCommGroup D] [Module R D] {f : C →ₗ[R] D} {h : D}
 
 /-- **The finite presentation of a bi-invariant coefficient function.** Let `c` be an element of a
 projective coalgebra over a Dedekind domain, with `(f ⊗ id)(Δ c) = h ⊗ c` and
@@ -134,11 +82,12 @@ theorem exists_finite_projective_subcomodule_matrixCoefficient_eq [IsDedekindDom
   · apply Module.Flat.rTensor_preserves_injective_linearMap (M := D) W.subtype.toLinearMap
       W.subtype_injective
     have h₁ := W.subtype.map_coact_apply ⟨c, hcW⟩
+    rw [← LinearMap.rTensor_def] at h₁
     rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
-      LinearMap.comp_apply]
-    refine (congrArg (f.lTensor C) h₁).trans ?_
+      LinearMap.comp_apply, h₁]
     simpa using hr
   · rw [hφ]
-    exact map_eq_counit_smul_of_rTensor_comul_eq (mem_leftSemiInvariants.1 (hW w.property))
+    exact TauCeti.Coalgebra.apply_eq_counit_smul_of_rTensor_comul_eq_tmul
+      (mem_leftSemiInvariants.1 (hW w.property))
 
 end TauCeti.Comodule
