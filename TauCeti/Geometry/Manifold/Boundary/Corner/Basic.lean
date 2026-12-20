@@ -153,18 +153,18 @@ theorem quadrantHomeomorphHalfPlane_apply (p : ℝ≥0 × ℝ≥0) :
     quadrantHomeomorphHalfPlane p = (2 * p.1 * p.2, (p.1 : ℝ) ^ 2 - (p.2 : ℝ) ^ 2) :=
   (rfl)
 
-/-- The first factor of the inverse of `TauCeti.quadrantHomeomorphHalfPlane` is
-`√((r + w) / 2)`, with `r = √(u² + w²)`. -/
+/-- The first factor of the inverse of `TauCeti.quadrantHomeomorphHalfPlane` is the first factor
+of `TauCeti.halfPlaneSqrt`, namely `√((r + w) / 2)` with `r = √(u² + w²)`. -/
 @[simp]
 theorem coe_quadrantHomeomorphHalfPlane_symm_apply_fst (q : ℝ≥0 × ℝ) :
-    ((quadrantHomeomorphHalfPlane.symm q).1 : ℝ) = √((√((q.1 : ℝ) ^ 2 + q.2 ^ 2) + q.2) / 2) :=
+    ((quadrantHomeomorphHalfPlane.symm q).1 : ℝ) = (halfPlaneSqrt (q.1, q.2)).1 :=
   (rfl)
 
-/-- The second factor of the inverse of `TauCeti.quadrantHomeomorphHalfPlane` is
-`√((r - w) / 2)`, with `r = √(u² + w²)`. -/
+/-- The second factor of the inverse of `TauCeti.quadrantHomeomorphHalfPlane` is the second factor
+of `TauCeti.halfPlaneSqrt`, namely `√((r - w) / 2)` with `r = √(u² + w²)`. -/
 @[simp]
 theorem coe_quadrantHomeomorphHalfPlane_symm_apply_snd (q : ℝ≥0 × ℝ) :
-    ((quadrantHomeomorphHalfPlane.symm q).2 : ℝ) = √((√((q.1 : ℝ) ^ 2 + q.2 ^ 2) - q.2) / 2) :=
+    ((quadrantHomeomorphHalfPlane.symm q).2 : ℝ) = (halfPlaneSqrt (q.1, q.2)).2 :=
   (rfl)
 
 /-- `TauCeti.quadrantHomeomorphHalfPlane` is complex squaring `TauCeti.quadrantSq` on the
