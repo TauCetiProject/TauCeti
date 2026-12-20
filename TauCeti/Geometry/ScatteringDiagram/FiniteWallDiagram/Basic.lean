@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Convex.PolyhedralComplex.Map
+public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Affine
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.JointMeridian
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
-import TauCeti.Geometry.ScatteringDiagram.Path.Affine
 import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
 
 /-!
@@ -35,95 +34,6 @@ public section
 noncomputable section
 
 open Set
-
-namespace TauCeti.FinitePolyhedralComplex
-
-variable {N N' V V' : Type*} [AddCommGroup N] [AddCommGroup N']
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup V'] [NormedSpace ℝ V']
-  {i : N →+ V} {i' : N' →+ V'}
-  {h : Toric.IsIntegralLattice i} {h' : Toric.IsIntegralLattice i'}
-  (C : FinitePolyhedralComplex h) (e : Toric.IntegralAffineEquiv h h')
-
-/-- An integral affine equivalence identifies the walls of a complex with those of its image. -/
-def wallImageEquiv : C.walls ≃ (C.image e).walls where
-  toFun P := ⟨e '' (P : Set V), (C.mem_cellsOfCodimension_image e 1 _).mpr ⟨P.val, P.property, rfl⟩⟩
-  invFun Q := ⟨e.symm '' (Q : Set V'), by
-    have hm := ((C.image e).mem_cellsOfCodimension_image e.symm 1 _).mpr ⟨Q.val, Q.property, rfl⟩
-    rwa [C.image_symm_image e] at hm⟩
-  left_inv P := Subtype.ext (e.symm_image_image _)
-  right_inv Q := Subtype.ext (e.image_symm_image _)
-
-@[simp] theorem wallImageEquiv_coe (P : C.walls) :
-    ((C.wallImageEquiv e P : (C.image e).walls) : Set V') = e '' (P : Set V) := (rfl)
-
-private def wallMapPrefunctor {V₁ V₂ ι₁ ι₂ : Type*}
-    [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [NormedAddCommGroup V₂] [NormedSpace ℝ V₂]
-    {W₁ : ι₁ → Set V₁} {W₂ : ι₂ → Set V₂} (f : V₁ ≃ᴬ[ℝ] V₂) (r : ι₁ ≃ ι₂)
-    (hW : ∀ a, W₂ (r a) = f '' W₁ a) : WallComplement W₁ ⥤q WallComplement W₂ :=
-  f.wallComplementPrefunctor.comp <| WallComplement.coarsenPrefunctor
-    (le_of_eq ((f.singularSupport_image r hW).trans
-      (f.singularSupport_image (W := W₁) (Equiv.refl ι₁) (fun _ => rfl)).symm))
-    (fun b _ hx => ⟨r.symm b, by rwa [← hW (r.symm b), Equiv.apply_symm_apply],
-      by rw [← hW (r.symm b), Equiv.apply_symm_apply]⟩)
-
-/-- Transport allowed vertices and admissible segments to the image complex. -/
-def pathImage : WallComplement (fun P : C.walls => (P : Set V)) ⥤q
-    WallComplement (fun Q : (C.image e).walls => (Q : Set V')) :=
-  wallMapPrefunctor e.toContinuousAffineEquiv (C.wallImageEquiv e) (fun _ => by simp)
-/-- Pull allowed vertices and admissible segments back from the image complex. -/
-def pathPreimage : WallComplement (fun Q : (C.image e).walls => (Q : Set V')) ⥤q
-    WallComplement (fun P : C.walls => (P : Set V)) :=
-  wallMapPrefunctor e.symm.toContinuousAffineEquiv (C.wallImageEquiv e).symm (fun _ => by
-    simp [wallImageEquiv])
-@[simp] theorem pathImage_obj_val (x : WallComplement (fun P : C.walls => (P : Set V))) :
-    ((C.pathImage e).obj x).val = e x.val := by simp [pathImage, wallMapPrefunctor]
-@[simp] theorem pathPreimage_obj_val
-    (x : WallComplement (fun Q : (C.image e).walls => (Q : Set V'))) :
-    ((C.pathPreimage e).obj x).val = e.symm x.val := by simp [pathPreimage, wallMapPrefunctor]
-theorem vertices_pathImage {x y : WallComplement (fun P : C.walls => (P : Set V))}
-    (p : AdmissiblePLPath x y) : ((C.pathImage e).mapPath p).vertices.map WallComplement.val =
-      (p.vertices.map WallComplement.val).map e := by
-  simp only [Prefunctor.vertices_mapPath, List.map_map, Function.comp_def, pathImage_obj_val]
-theorem vertices_pathPreimage {x y : WallComplement (fun Q : (C.image e).walls => (Q : Set V'))}
-    (p : AdmissiblePLPath x y) : ((C.pathPreimage e).mapPath p).vertices.map WallComplement.val =
-      (p.vertices.map WallComplement.val).map e.symm := by
-  simp only [Prefunctor.vertices_mapPath, List.map_map, Function.comp_def, pathPreimage_obj_val]
-
-/-- Transporting a polygonal path transforms its crossing word by the induced free-group map. -/
-theorem crossingWord_pathImage {x y : WallComplement (fun P : C.walls => (P : Set V))}
-    (p : AdmissiblePLPath x y) (ν : C.walls → V →ₗ[ℝ] ℝ) (ν' : (C.image e).walls → V' →ₗ[ℝ] ℝ)
-    (hν : ∀ P, (ν' (C.wallImageEquiv e P)).comp e.toAffineEquiv.linear.toLinearMap = ν P) :
-    ((C.pathImage e).mapPath p).crossingWord ν' =
-      FreeGroup.map (C.wallImageEquiv e) (p.crossingWord ν) := by
-  have hseg {u v : WallComplement (fun P : C.walls => (P : Set V))} (a : u ⟶ v) :
-      (C.image e).segmentCrossingWord ν' ((C.pathImage e).map a) =
-        FreeGroup.map (C.wallImageEquiv e) (C.segmentCrossingWord ν a) := by
-    have hord : (C.image e).orderedCrossings ((C.pathImage e).map a) =
-        (C.orderedCrossings a).map fun b => (C.wallImageEquiv e b.1, b.2) := by
-      refine ((C.image e).orderedCrossings_eq_iff _ _).mpr
-        ⟨List.pairwise_map.mpr (C.pairwise_orderedCrossings a), fun ⟨Q, t⟩ => ?_⟩
-      obtain ⟨P, rfl⟩ := (C.wallImageEquiv e).surjective Q
-      have hcr : (C.wallImageEquiv e P, t) ∈ WallComplement.crossings ((C.pathImage e).obj u)
-          ((C.pathImage e).obj v) ↔ (P, t) ∈ WallComplement.crossings u v := by
-        simp only [WallComplement.mem_crossings, pathImage_obj_val, wallImageEquiv_coe]
-        rw [← e.toAffineEquiv.apply_lineMap u.val v.val t, e.toAffineEquiv.injective.mem_set_image]
-      exact hcr.trans ((List.mem_map_of_injective ((C.wallImageEquiv e).injective.prodMap
-        Function.injective_id) (a := (P, t))).trans (C.mem_orderedCrossings a _)).symm |>.symm
-    have hlet (P : C.walls) : (C.image e).crossingLetter ν' ((C.pathImage e).obj u)
-        ((C.pathImage e).obj v) (C.wallImageEquiv e P) =
-        FreeGroup.map (C.wallImageEquiv e) (C.crossingLetter ν u v P) := by
-      have hv : e.toAffineEquiv.linear (v.val - u.val) = e v.val - e u.val :=
-        e.toAffineEquiv.toAffineMap.linear_apply_vsub v.val u.val
-      have hn := congrArg (fun f : V →ₗ[ℝ] ℝ => f (v.val - u.val)) (hν P)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hn
-      simp only [crossingLetter_def, pathImage_obj_val, ← hv, hn]; split <;> simp
-    simp only [segmentCrossingWord_def, hord, List.map_reverse, List.map_map, Function.comp_def,
-      hlet, map_list_prod]
-  induction p with
-  | nil => simp
-  | cons p a ih => simp [hseg, ih]
-
-end TauCeti.FinitePolyhedralComplex
 
 namespace TauCeti
 
@@ -184,6 +94,60 @@ def image {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace
     rw [hmap, Submodule.map_equiv_eq_comap_symm]
   label Q := D.label ((C.wallImageEquiv e).symm Q)
 
+@[simp] theorem rescale_normal
+    (r : C.walls → ℝ) (hr : ∀ P, 0 < r P) (P : C.walls) :
+    (D.rescale r hr).normal P =
+      r P • D.normal P := (rfl)
+
+@[simp] theorem rescale_label
+    (r : C.walls → ℝ) (hr : ∀ P, 0 < r P) (P : C.walls) :
+    (D.rescale r hr).label P =
+      D.label P := (rfl)
+
+@[simp] theorem reorient_normal
+    [Inv H] (s : C.walls → Bool) (P : C.walls) :
+    (D.reorient s).normal P =
+      if s P then -D.normal P else D.normal P := (rfl)
+
+@[simp] theorem reorient_label
+    [Inv H] (s : C.walls → Bool) (P : C.walls) :
+    (D.reorient s).label P =
+      if s P then (D.label P)⁻¹ else D.label P := (rfl)
+
+@[simp] theorem restrict_normal
+    (hW : C'.walls ⊆ C.walls) (P : C'.walls) :
+    (D.restrict hW).normal P =
+      D.normal ⟨P.val, hW P.property⟩ := (rfl)
+
+@[simp] theorem restrict_label
+    (hW : C'.walls ⊆ C.walls) (P : C'.walls) :
+    (D.restrict hW).label P =
+      D.label ⟨P.val, hW P.property⟩ := (rfl)
+
+@[simp] theorem relabel_normal
+    [MulOneClass H] [MulOneClass K] (f : H →* K) (P : C.walls) :
+    (D.relabel f).normal P =
+      D.normal P := (rfl)
+
+@[simp] theorem relabel_label
+    [MulOneClass H] [MulOneClass K] (f : H →* K) (P : C.walls) :
+    (D.relabel f).label P =
+      f (D.label P) := (rfl)
+
+@[simp] theorem image_normal
+    {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace ℝ V']
+    {i' : N' →+ V'} {h' : Toric.IsIntegralLattice i'} (e : Toric.IntegralAffineEquiv h h')
+    (P : (C.image e).walls) :
+    (D.image e).normal P =
+      (D.normal ((C.wallImageEquiv e).symm P)).comp e.toAffineEquiv.linear.symm.toLinearMap := (rfl)
+
+@[simp] theorem image_label
+    {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace ℝ V']
+    {i' : N' →+ V'} {h' : Toric.IsIntegralLattice i'} (e : Toric.IntegralAffineEquiv h h')
+    (P : (C.image e).walls) :
+    (D.image e).label P =
+      D.label ((C.wallImageEquiv e).symm P) := (rfl)
+
 end Operations
 
 section PathProduct
@@ -208,10 +172,12 @@ theorem pathProduct_def (p : AdmissiblePLPath x y) :
     D.pathProduct p.reverse = (D.pathProduct p)⁻¹ := by
   simp [pathProduct_def, p.crossingWord_reverse D.normal fun P => (D.ker_normal P).le]
 
+/-- Subdividing a path preserves its product. -/
 theorem pathProduct_eq_of_isSubdivision {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
     D.pathProduct q = D.pathProduct p := by
   rw [pathProduct_def, pathProduct_def, hpq.crossingWord_eq]
 
+/-- Splitting a segment gives the product of its two parts in reverse order. -/
 theorem pathProduct_subdivide {a : WallComplement (fun P : C.walls => (P : Set V))}
     (e : x ⟶ y) (e₁ : x ⟶ a) (e₂ : a ⟶ y) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
     (ha : a.val = AffineMap.lineMap x.val y.val t) :
@@ -219,6 +185,7 @@ theorem pathProduct_subdivide {a : WallComplement (fun P : C.walls => (P : Set V
   simp only [pathProduct_def, Quiver.Path.crossingWord_toPath]
   rw [C.segmentCrossingWord_subdivide D.normal e e₁ e₂ ht ha, map_mul]
 
+/-- A segment crossing one wall contributes its signed label. -/
 theorem pathProduct_toPath_eq_of_crossings_eq_singleton (e : x ⟶ y) {P : C.walls} {t : ℝ}
     (he : WallComplement.crossings x y = {(P, t)}) : D.pathProduct e.toPath =
       if 0 < D.normal P (y.val - x.val) then (D.label P)⁻¹ else D.label P := by
@@ -228,6 +195,7 @@ theorem pathProduct_toPath_eq_of_crossings_eq_singleton (e : x ⟶ y) {P : C.wal
     List.reverse_singleton, List.map_singleton, List.prod_singleton, C.crossingLetter_def]
   split_ifs <;> simp
 
+/-- The grouped product agrees when labels on walls of equal affine span commute. -/
 theorem pathProduct_eq_wallPathProduct
     (hcomm : ∀ P Q : C.walls, affineSpan ℝ (P : Set V) = affineSpan ℝ (Q : Set V) →
       Commute (D.label P) (D.label Q)) (p : AdmissiblePLPath x y) :
@@ -277,10 +245,12 @@ def IsConsistent : Prop :=
   ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄ (p q : AdmissiblePLPath x y),
     D.pathProduct p = D.pathProduct q
 
+/-- Consistency means that only the endpoints determine transport. -/
 theorem isConsistent_iff : D.IsConsistent ↔
     ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄ (p q : AdmissiblePLPath x y),
       D.pathProduct p = D.pathProduct q := Iff.rfl
 
+/-- Consistency is equivalent to trivial transport around every loop. -/
 theorem isConsistent_iff_loops : D.IsConsistent ↔
     ∀ (x : WallComplement (fun P : C.walls => (P : Set V))) (p : AdmissiblePLPath x x),
       D.pathProduct p = 1 := by
@@ -288,6 +258,7 @@ theorem isConsistent_iff_loops : D.IsConsistent ↔
   have he := hloops x (p.comp q.reverse)
   exact (inv_mul_eq_one.mp (by simpa only [pathProduct_comp, pathProduct_reverse] using he)).symm
 
+/-- It suffices to test loops based at a single allowed vertex. -/
 theorem isConsistent_iff_loops_at (b : WallComplement (fun P : C.walls => (P : Set V))) :
     D.IsConsistent ↔ ∀ p : AdmissiblePLPath b b, D.pathProduct p = 1 := by
   rw [isConsistent_iff_loops]

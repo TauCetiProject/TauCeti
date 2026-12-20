@@ -184,3 +184,33 @@ theorem mem_cellsOfCodimension_image (C : FinitePolyhedralComplex h)
 end FinitePolyhedralComplex
 
 end TauCeti
+
+noncomputable section
+
+open Set
+
+namespace TauCeti.FinitePolyhedralComplex
+
+variable {N N' V V' : Type*} [AddCommGroup N] [AddCommGroup N']
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup V'] [NormedSpace ℝ V']
+  {i : N →+ V} {i' : N' →+ V'}
+  {h : Toric.IsIntegralLattice i} {h' : Toric.IsIntegralLattice i'}
+  (C : FinitePolyhedralComplex h) (e : Toric.IntegralAffineEquiv h h')
+
+/-- An integral affine equivalence identifies the walls of a complex with those of its image. -/
+def wallImageEquiv : C.walls ≃ (C.image e).walls where
+  toFun P := ⟨e '' (P : Set V), (C.mem_cellsOfCodimension_image e 1 _).mpr ⟨P.val, P.property, rfl⟩⟩
+  invFun Q := ⟨e.symm '' (Q : Set V'), by
+    have hm := ((C.image e).mem_cellsOfCodimension_image e.symm 1 _).mpr ⟨Q.val, Q.property, rfl⟩
+    rwa [C.image_symm_image e] at hm⟩
+  left_inv P := Subtype.ext (e.symm_image_image _)
+  right_inv Q := Subtype.ext (e.image_symm_image _)
+
+@[simp] theorem wallImageEquiv_coe (P : C.walls) :
+    ((C.wallImageEquiv e P : (C.image e).walls) : Set V') = e '' (P : Set V) := (rfl)
+
+/-- The inverse wall correspondence takes the preimage under the affine equivalence. -/
+@[simp] theorem wallImageEquiv_symm_coe (Q : (C.image e).walls) :
+    (((C.wallImageEquiv e).symm Q : C.walls) : Set V) = e.symm '' (Q : Set V') := (rfl)
+
+end TauCeti.FinitePolyhedralComplex

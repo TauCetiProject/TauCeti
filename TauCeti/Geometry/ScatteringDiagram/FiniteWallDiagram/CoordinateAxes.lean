@@ -35,8 +35,8 @@ open Set TauCeti.WallComplement
 
 namespace TauCeti.FiniteWallDiagram
 
-/-- Coordinate functionals of `ℝ × ℝ`: `false` is the first coordinate (vertical axis) and `true`
-is the second coordinate (horizontal axis). -/
+/-- Coordinate functionals of `ℝ × ℝ`: `false` selects the first coordinate, whose zero set
+is the vertical axis. The second coordinate (`true`) vanishes on the horizontal axis. -/
 def axisRow (j : Bool) : (ℝ × ℝ) →L[ℝ] ℝ :=
   bif j then ContinuousLinearMap.snd ℝ ℝ ℝ else ContinuousLinearMap.fst ℝ ℝ ℝ
 
@@ -103,7 +103,8 @@ open Classical in
 def coordinateAxesWallAxis (P : (coordinateAxesComplex h).walls) : Bool :=
   decide ((P : Set (ℝ × ℝ)) ⊆ {v | axisRow true v = 0})
 
-private theorem subset_wallAxis (P : (coordinateAxesComplex h).walls) :
+/-- A wall lies in the kernel of its coordinate functional. -/
+theorem coordinateAxesWallAxis_spec (P : (coordinateAxesComplex h).walls) :
     (P : Set (ℝ × ℝ)) ⊆ {v | axisRow (coordinateAxesWallAxis h P) v = 0} := by
   classical
   by_cases ht : (P : Set (ℝ × ℝ)) ⊆ {v | axisRow true v = 0}
@@ -112,13 +113,15 @@ private theorem subset_wallAxis (P : (coordinateAxesComplex h).walls) :
     obtain ⟨j, hj⟩ := FinitePolyhedralComplex.exists_subset_zeroLocus_of_mem_ofArrangement_walls
       (fun j => (axisRow j).toContinuousAffineMap) (isRationalFunctional_axisRow h) P.property
     cases j; exacts [hj, (ht hj).elim]
-private theorem wallAxis_eq_of_subset {P : (coordinateAxesComplex h).walls} {j : Bool}
+/-- The containing axis determines the coordinate functional of a wall. -/
+theorem coordinateAxesWallAxis_eq_of_subset {P : (coordinateAxesComplex h).walls} {j : Bool}
     (hPj : (P : Set (ℝ × ℝ)) ⊆ {v | axisRow j v = 0}) : coordinateAxesWallAxis h P = j := by
   by_contra hne
-  have h1 := direction_eq_ker h (subset_wallAxis h P); have h2 := direction_eq_ker h hPj
+  have h1 := direction_eq_ker h (coordinateAxesWallAxis_spec h P); have h2 := direction_eq_ker h hPj
   cases hk : coordinateAxesWallAxis h P <;> cases j <;>
     simp_all [ker_axisRow_true_ne, ker_axisRow_true_ne.symm]
-private theorem exists_wall {j : Bool} {v : ℝ × ℝ} (hv : axisRow j v = 0) :
+/-- Every point on a coordinate axis belongs to a wall along that axis. -/
+theorem exists_coordinateAxesComplex_wall {j : Bool} {v : ℝ × ℝ} (hv : axisRow j v = 0) :
     ∃ P : (coordinateAxesComplex h).walls, v ∈ (P : Set (ℝ × ℝ)) ∧
       (P : Set (ℝ × ℝ)) ⊆ {w | axisRow j w = 0} := by
   obtain ⟨P, hP, hvP, hsub⟩ :=
@@ -144,21 +147,24 @@ private theorem exists_wall {j : Bool} {v : ℝ × ℝ} (hv : axisRow j v = 0) :
       (subset_affineSpan ℝ _ h0)
     rw [hbot, Submodule.mem_bot, vsub_eq_sub, sub_zero] at hm; exact hm
   · rintro _ rfl
-    obtain ⟨P, hP0, hPt⟩ := exists_wall h (j := true) (v := 0) rfl
-    obtain ⟨Q, hQ0, hQf⟩ := exists_wall h (j := false) (v := 0) rfl
+    obtain ⟨P, hP0, hPt⟩ := exists_coordinateAxesComplex_wall h (j := true) (v := 0) rfl
+    obtain ⟨Q, hQ0, hQf⟩ := exists_coordinateAxesComplex_wall h (j := false) (v := 0) rfl
     refine mem_singularSupport.mpr (Or.inr ⟨P, Q, ?_, hP0, hQ0⟩)
     rw [direction_eq_ker h hPt, direction_eq_ker h hQf]; exact ker_axisRow_true_ne
 
 private theorem axisRow_val_ne_zero
     (x : WallComplement (fun P : (coordinateAxesComplex h).walls => (P : Set (ℝ × ℝ)))) (j : Bool) :
-    axisRow j x.val ≠ 0 := fun hj => let ⟨P, hxP, _⟩ := exists_wall h hj; x.notMem P hxP
+    axisRow j x.val ≠ 0 := fun hj => by
+      obtain ⟨P, hxP, _⟩ := exists_coordinateAxesComplex_wall h hj
+      exact x.notMem P hxP
 
 /-- A point of `ℝ × ℝ` with both coordinates nonzero lies off every wall of the coordinate axes. -/
 def offAxisPoint (v : ℝ × ℝ) (h₁ : v.1 ≠ 0) (h₂ : v.2 ≠ 0) :
     WallComplement (fun P : (coordinateAxesComplex h).walls => (P : Set (ℝ × ℝ))) where
   val := v
   notMem P hv := by
-    have hz := subset_wallAxis h P hv; cases hk : coordinateAxesWallAxis h P <;> simp_all
+    have hz := coordinateAxesWallAxis_spec h P hv
+    cases hk : coordinateAxesWallAxis h P <;> simp_all
 /-- A segment whose endpoints have the same strict sign in one coordinate is admissible. -/
 theorem admissibleSegment_coordinateAxes_of_mul_pos
     {x y : WallComplement (fun P : (coordinateAxesComplex h).walls => (P : Set (ℝ × ℝ)))} {j : Bool}
@@ -190,8 +196,18 @@ def coordinateAxesSquareLoop :
 coordinate) and vertical half-axes carry `b` (cooriented by the first coordinate). -/
 def coordinateAxes {H : Type*} (a b : H) : FiniteWallDiagram (coordinateAxesComplex h) H where
   normal P := (axisRow (coordinateAxesWallAxis h P)).toLinearMap
-  ker_normal P := (direction_eq_ker h (subset_wallAxis h P)).symm
+  ker_normal P := (direction_eq_ker h (coordinateAxesWallAxis_spec h P)).symm
   label P := cond (coordinateAxesWallAxis h P) a b
+
+@[simp] theorem offAxisPoint_val (v : ℝ × ℝ) (h₁ : v.1 ≠ 0) (h₂ : v.2 ≠ 0) :
+    (offAxisPoint h v h₁ h₂).val = v := (rfl)
+
+@[simp] theorem coordinateAxes_normal {H : Type*} (a b : H) (P : (coordinateAxesComplex h).walls) :
+    (coordinateAxes h a b).normal P =
+      (axisRow (coordinateAxesWallAxis h P)).toLinearMap := (rfl)
+
+@[simp] theorem coordinateAxes_label {H : Type*} (a b : H) (P : (coordinateAxesComplex h).walls) :
+    (coordinateAxes h a b).label P = cond (coordinateAxesWallAxis h P) a b := (rfl)
 
 private def axisFactor {H : Type*} [Inv H] [One H] (a b : H) (j : Bool) (v : ℝ × ℝ) : H :=
   if 0 < axisRow j v then (cond j a b)⁻¹ else 1
@@ -220,16 +236,16 @@ private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
   have hx := axisRow_val_ne_zero h x j; have hy : axisRow j y.val = -axisRow j x.val := by linarith
   have hz : axisRow j (AffineMap.lineMap x.val y.val (1 / 2 : ℝ)) = 0 := by
     simp only [AffineMap.lineMap_apply_module', map_add, map_sub, map_smul, smul_eq_mul]; linarith
-  obtain ⟨P, hPmem, hPsub⟩ := exists_wall h hz
+  obtain ⟨P, hPmem, hPsub⟩ := exists_coordinateAxesComplex_wall h hz
   have hsingle : crossings x y = {(P, (1 / 2 : ℝ))} := by
     ext ⟨Q, s⟩; simp only [mem_singleton_iff, Prod.mk.injEq]
     refine ⟨fun hs => ?_,
       fun ⟨hQ, ht⟩ => hQ ▸ ht ▸ (mem_crossings _ _ _ _).mpr ⟨by norm_num, hPmem⟩⟩
     have hjQ : coordinateAxesWallAxis h Q = j := by
-      by_contra hne; have hz' := subset_wallAxis h Q ((mem_crossings _ _ _ _).mp hs).2
+      by_contra hne; have hz' := coordinateAxesWallAxis_spec h Q ((mem_crossings _ _ _ _).mp hs).2
       rw [Bool.eq_not.mpr hne] at hz'
       exact axisRow_lineMap_ne_zero hxy ((mem_crossings _ _ _ _).mp hs).1 hz'
-    have hzs := hjQ ▸ subset_wallAxis h Q ((mem_crossings _ _ _ _).mp hs).2
+    have hzs := hjQ ▸ coordinateAxesWallAxis_spec h Q ((mem_crossings _ _ _ _).mp hs).2
     have hs' : s = 1 / 2 := by
       simp only [mem_ofPred_eq, AffineMap.lineMap_apply_module', map_add, map_sub, map_smul,
         smul_eq_mul, hy] at hzs
@@ -240,7 +256,8 @@ private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
     rw [singularSupport_coordinateAxesComplex, mem_singleton_iff]
     intro h0; exact axisRow_lineMap_ne_zero hxy (t := 1 / 2) (by norm_num) (by rw [h0, map_zero])
   rw [(coordinateAxes h a b).pathProduct_toPath_eq_of_crossings_eq_singleton e hsingle]
-  simp only [coordinateAxes, wallAxis_eq_of_subset h hPsub, ContinuousLinearMap.coe_coe]
+  simp only [coordinateAxes, coordinateAxesWallAxis_eq_of_subset h hPsub,
+    ContinuousLinearMap.coe_coe]
 
 /-- The counterclockwise square loop around the origin has path product `a⁻¹ * b⁻¹ * a * b`. -/
 @[simp] theorem pathProduct_coordinateAxes_squareLoop {H : Type*} [Group H] (a b : H) :
@@ -262,12 +279,14 @@ private theorem coordinateAxes_pathProduct_of_commute {H : Type*} [Group H] {a b
   refine p.lift_crossingWord_eq_mul_inv_of_local (coordinateAxes h a b).normal
     (coordinateAxes h a b).label (F := fun v => axisFactor a b true v * axisFactor a b false v)
     (fun θ hθ => ?_) (fun P θ hθP hθ => ?_)
-  · have hθ' (k : Bool) : axisRow k θ ≠ 0 := fun hk => let ⟨P, hP, _⟩ := exists_wall h hk; hθ P hP
+  · have hθ' (k : Bool) : axisRow k θ ≠ 0 := fun hk => by
+      obtain ⟨P, hP, _⟩ := exists_coordinateAxesComplex_wall h hk
+      exact hθ P hP
     filter_upwards [Metric.ball_mem_nhds θ (abs_pos.mpr (hθ' true)),
       Metric.ball_mem_nhds θ (abs_pos.mpr (hθ' false))] with v ht hf
     simp only [axisFactor_eq_of_mul_pos a b (axisRow_mul_pos_of_dist_lt ht),
       axisFactor_eq_of_mul_pos a b (axisRow_mul_pos_of_dist_lt hf)]
-  · have hθj : axisRow (coordinateAxesWallAxis h P) θ = 0 := subset_wallAxis h P hθP
+  · have hθj : axisRow (coordinateAxesWallAxis h P) θ = 0 := coordinateAxesWallAxis_spec h P hθP
     generalize hj : coordinateAxesWallAxis h P = j at hθj
     have hθn : axisRow (!j) θ ≠ 0 := fun hn => by
       rw [singularSupport_coordinateAxesComplex, mem_singleton_iff] at hθ
@@ -280,7 +299,7 @@ private theorem coordinateAxes_pathProduct_of_commute {H : Type*} [Group H] {a b
       (lt_or_gt_of_ne (mul_ne_zero (axisRow_val_ne_zero h u j)
         (axisRow_val_ne_zero h v j))).resolve_right fun hpos =>
         axisRow_lineMap_ne_zero hpos ((mem_crossings _ _ _ _).mp ht).1
-          (hj ▸ subset_wallAxis h P ((mem_crossings _ _ _ _).mp ht).2)
+          (hj ▸ coordinateAxesWallAxis_spec h P ((mem_crossings _ _ _ _).mp ht).2)
     have hsame := axisFactor_eq_of_mul_pos a b hkeep
     have hcomm (v w : ℝ × ℝ) : Commute (axisFactor a b true v) (axisFactor a b false w) := by
       simp only [axisFactor]; split_ifs <;> simp [hab.inv_inv]
@@ -301,6 +320,7 @@ commute. -/
       coordinateAxes_pathProduct_of_commute h hab q]⟩
   have hloop := (coordinateAxes h a b).isConsistent_iff_loops.mp hc _ (coordinateAxesSquareLoop h)
   rw [pathProduct_coordinateAxes_squareLoop] at hloop
-  rw [← Commute.inv_inv_iff, ← commutatorElement_eq_one_iff_commute, commutatorElement_def,
-    inv_inv, inv_inv]; exact hloop
+  apply Commute.inv_inv_iff.mp
+  apply commutatorElement_eq_one_iff_commute.mp
+  simpa only [commutatorElement_def, inv_inv] using hloop
 end TauCeti.FiniteWallDiagram

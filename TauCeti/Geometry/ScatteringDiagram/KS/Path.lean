@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.KS.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
-import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Perturbation
+public import TauCeti.Geometry.ScatteringDiagram.FiniteWallDiagram.Equivalence
 
 /-!
 # Path products of KS complexes
@@ -64,15 +64,23 @@ def negDegreePoint : WallComplement (fun P : C.walls => (P : Set V)) :=
 @[simp]
 theorem negDegreePoint_val : D.negDegreePoint.val = -s.degreePoint d := (rfl)
 
+/-- Forget the grading and retain the coorientations and group labels. -/
+def toFiniteWallDiagram : FiniteWallDiagram C (BCHGroup (d.truncatedLie ℒ k)) :=
+  ⟨fun P => s.normal (D.degree P), D.ker_normal, D.label⟩
+
 /-- The product obtained by evaluating a path's signed crossing word in the order-`k`
 BCH group. The first crossing contributes the rightmost factor. -/
 def pathProduct (p : AdmissiblePLPath x y) : BCHGroup (d.truncatedLie ℒ k) :=
-  FreeGroup.lift D.label (p.crossingWord fun P => s.normal (D.degree P))
+  D.toFiniteWallDiagram.pathProduct p
+
+/-- Forgetting the grading preserves path products. -/
+@[simp] theorem toFiniteWallDiagram_pathProduct (p : AdmissiblePLPath x y) :
+    D.toFiniteWallDiagram.pathProduct p = D.pathProduct p := (rfl)
 
 /-- The path product is the free-group evaluation on the given labels and coorientations. -/
 theorem pathProduct_def (p : AdmissiblePLPath x y) :
     D.pathProduct p = FreeGroup.lift D.label (p.crossingWord fun P => s.normal (D.degree P)) :=
-  (rfl)
+  D.toFiniteWallDiagram.pathProduct_def p
 
 /-- The product along a single admissible segment evaluates its crossing letters in reverse
 time order. -/
@@ -84,26 +92,25 @@ theorem pathProduct_toPath (e : x ⟶ y) :
 
 /-- Constant paths have trivial product. -/
 @[simp]
-theorem pathProduct_nil : D.pathProduct (Quiver.Path.nil : AdmissiblePLPath x x) = 1 := by
-  simp [pathProduct_def]
+theorem pathProduct_nil : D.pathProduct (Quiver.Path.nil : AdmissiblePLPath x x) = 1 :=
+  D.toFiniteWallDiagram.pathProduct_nil
 
 /-- Concatenation multiplies path products, with the later path on the left. -/
 @[simp]
 theorem pathProduct_comp (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
-    D.pathProduct (p.comp q) = D.pathProduct q * D.pathProduct p := by
-  simp [pathProduct_def]
+    D.pathProduct (p.comp q) = D.pathProduct q * D.pathProduct p :=
+  D.toFiniteWallDiagram.pathProduct_comp p q
 
 /-- Reversal inverts path products. -/
 @[simp]
 theorem pathProduct_reverse (p : AdmissiblePLPath x y) :
-    D.pathProduct p.reverse = (D.pathProduct p)⁻¹ := by
-  have hn (P : C.walls) := (D.ker_normal P).le
-  simp [pathProduct_def, Quiver.Path.crossingWord_reverse _ _ hn]
+    D.pathProduct p.reverse = (D.pathProduct p)⁻¹ :=
+  D.toFiniteWallDiagram.pathProduct_reverse p
 
 /-- Subdividing an admissible path does not change its product. -/
 theorem pathProduct_eq_of_isSubdivision {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
-    D.pathProduct q = D.pathProduct p := by
-  rw [pathProduct_def, pathProduct_def, hpq.crossingWord_eq]
+    D.pathProduct q = D.pathProduct p :=
+  D.toFiniteWallDiagram.pathProduct_eq_of_isSubdivision hpq
 
 /-- Sufficiently small changes to the vertices preserve the finite KS product if the new
 vertex list is also admissible. -/
@@ -111,11 +118,8 @@ theorem exists_pos_pathProduct_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x y
     ∃ ε > 0, ∀ {x' y' : WallComplement (fun P : C.walls => (P : Set V))}
       (q : AdmissiblePLPath x' y'),
       List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
-        (q.vertices.map WallComplement.val) → D.pathProduct q = D.pathProduct p := by
-  obtain ⟨ε, hε, hq⟩ := p.exists_pos_crossingWord_eq_of_forall₂_dist_lt
-    (fun P => s.normal (D.degree P)) (fun P => (D.ker_normal P).le)
-  refine ⟨ε, hε, fun q hdist => ?_⟩
-  rw [pathProduct_def, pathProduct_def, hq q hdist]
+        (q.vertices.map WallComplement.val) → D.pathProduct q = D.pathProduct p :=
+  D.toFiniteWallDiagram.exists_pos_pathProduct_eq_of_forall₂_dist_lt p
 
 /-- Truncating a diagram projects its path products by the BCH transition homomorphism. -/
 @[simp]
@@ -144,13 +148,8 @@ theorem IsConsistent.pathProduct_eq {D : KSComplex s d ℒ C k}
 theorem isConsistent_iff_pathProduct_eq_one :
     D.IsConsistent ↔ ∀ (x : WallComplement (fun P : C.walls => (P : Set V)))
       (p : AdmissiblePLPath x x), D.pathProduct p = 1 := by
-  constructor
-  · intro hD x p
-    simpa using hD.pathProduct_eq p Quiver.Path.nil
-  · intro hloops x y p q
-    have he := hloops x (p.comp q.reverse)
-    rw [pathProduct_comp, pathProduct_reverse] at he
-    exact (eq_of_inv_mul_eq_one he).symm
+  exact D.toFiniteWallDiagram.isConsistent_iff.symm.trans
+    D.toFiniteWallDiagram.isConsistent_iff_loops
 
 /-- A consistent KS complex remains consistent after truncation. -/
 theorem IsConsistent.truncate {D : KSComplex s d ℒ C l}

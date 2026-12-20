@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.KS.Path
-import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
 import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
 
 /-!
@@ -70,51 +69,27 @@ theorem Equivalent.pathProduct_eq (he : D.Equivalent D')
     D.pathProduct p = D'.pathProduct q :=
   he p q hpq
 
+/-- Equivalence depends only on the underlying labeled wall diagrams. -/
+theorem equivalent_iff_toFiniteWallDiagram :
+    D.Equivalent D' ↔ D.toFiniteWallDiagram.Equivalent D'.toFiniteWallDiagram := by
+  simp only [Equivalent, FiniteWallDiagram.equivalent_iff, toFiniteWallDiagram_pathProduct]
+
 /-- A diagram is equivalent to itself. -/
 @[refl]
-theorem Equivalent.refl (D : KSComplex s d ℒ C k) : D.Equivalent D := by
-  intro x y x' y' p q hpq
-  obtain ⟨ε, hε, hclose⟩ := D.exists_pos_pathProduct_eq_of_forall₂_dist_lt p
-  refine (hclose q ?_).symm
-  rw [← hpq]
-  exact List.forall₂_same.mpr fun _ _ => by simpa using hε
+theorem Equivalent.refl (D : KSComplex s d ℒ C k) : D.Equivalent D :=
+  equivalent_iff_toFiniteWallDiagram.mpr (FiniteWallDiagram.Equivalent.refl _)
 
 /-- Equivalence of diagrams is symmetric. -/
 @[symm]
 theorem Equivalent.symm (he : D.Equivalent D') : D'.Equivalent D :=
-  fun {_ _ _ _} p q hpq => (he.pathProduct_eq q p hpq.symm).symm
+  equivalent_iff_toFiniteWallDiagram.mpr (equivalent_iff_toFiniteWallDiagram.mp he).symm
 
 /-- Equivalence of diagrams is transitive. -/
 @[trans]
 theorem Equivalent.trans (h₁ : D.Equivalent D') (h₂ : D'.Equivalent D'') :
-    D.Equivalent D'' := by
-  intro x y x' y' p q hpq
-  let := h.finiteDimensional
-  let A : Fin 3 → FinitePolyhedralComplex h := ![C, E, F]
-  obtain ⟨ε, hε, hp⟩ := D.exists_pos_pathProduct_eq_of_forall₂_dist_lt p
-  obtain ⟨η, hη, hq⟩ := D''.exists_pos_pathProduct_eq_of_forall₂_dist_lt q
-  obtain ⟨n, v, hv, hr⟩ := WallComplement.exists_admissibleChains_forall₂_dist_lt
-    (fun j (P : (A j).walls) => (P : Set V))
-    (fun j P => (A j).isConvexPolyhedron
-      (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1)
-    (fun _ P => (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2)
-    (l := p.vertices.map WallComplement.val) (by simpa using p.vertices_ne_nil)
-    (lt_min hε hη)
-  have hvC : v ∈ admissibleChains (fun P : C.walls => (P : Set V)) n := by
-    simpa [A] using hv 0
-  have hvE : v ∈ admissibleChains (fun P : E.walls => (P : Set V)) n := by
-    simpa [A] using hv 1
-  have hvF : v ∈ admissibleChains (fun P : F.walls => (P : Set V)) n := by
-    simpa [A] using hv 2
-  obtain ⟨_, _, r₀, hv₀⟩ := WallComplement.exists_path_of_mem_admissibleChains hvC
-  obtain ⟨_, _, r₁, hv₁⟩ := WallComplement.exists_path_of_mem_admissibleChains hvE
-  obtain ⟨_, _, r₂, hv₂⟩ := WallComplement.exists_path_of_mem_admissibleChains hvF
-  have hp₀ := hr.imp fun _ _ ht => ht.trans_le (min_le_left ε η)
-  have hq₂ := hr.imp fun _ _ ht => ht.trans_le (min_le_right ε η)
-  rw [← hv₀] at hp₀
-  rw [hpq, ← hv₂] at hq₂
-  exact (hp r₀ hp₀).symm.trans <| (h₁.pathProduct_eq r₀ r₁ (hv₀.trans hv₁.symm)).trans <|
-    (h₂.pathProduct_eq r₁ r₂ (hv₁.trans hv₂.symm)).trans (hq r₂ hq₂)
+    D.Equivalent D'' :=
+  equivalent_iff_toFiniteWallDiagram.mpr
+    ((equivalent_iff_toFiniteWallDiagram.mp h₁).trans (equivalent_iff_toFiniteWallDiagram.mp h₂))
 
 /-- Equivalence can be tested on single affine segments admissible for both complexes. -/
 theorem equivalent_iff_pathProduct_toPath_eq :
