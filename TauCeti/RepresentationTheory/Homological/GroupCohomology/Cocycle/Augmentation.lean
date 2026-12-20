@@ -145,7 +145,8 @@ theorem cocycles₁LinearEquivAugmentationIdealHom_hom_apply (f : cocycles₁ A)
     (y : augmentationIdeal k G) :
     (cocycles₁LinearEquivAugmentationIdealHom A f).hom y =
       ((augmentationι k G).hom y).coeff.sum fun g a ↦ a • f g :=
-  (MonoidAlgebra.basis G k).constr_apply k f _
+  (toAugmentationIdealHom_hom_apply f y).trans <| by
+    rw [Module.Basis.constr_apply, MonoidAlgebra.basis_repr]
 
 /-- The homomorphism `φ_c` of a one-cocycle `c` sends `a [g] - a [1]` to `a • c g`. -/
 @[simp]
