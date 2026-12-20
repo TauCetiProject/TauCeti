@@ -37,11 +37,11 @@ locally constant Shapiro map with the one of algebraic coinduction in the same w
 
 ## Main results
 
-* `TauCeti.ContinuousCohomology.coeffMap_coindTopRepIsoCoind_hom_comp`: the locally constant Shapiro
-  map `shapiroMapTopRep` is the coefficient isomorphism followed by the continuous-coinduction
-  Shapiro map `ContinuousCohomology.map ι (TopRep.coindEvalOne ι A.obj)`;
-  `TauCeti.ContinuousCohomology.map_coindEvalOne_eq_coeffMap_inv_comp` is the same statement solved
-  for the continuous-coinduction Shapiro map.
+* `TauCeti.ContinuousCohomology.coeffMap_coindTopRepIsoCoind_hom_comp_map_coindEvalOne`: the
+  locally constant Shapiro map `shapiroMapTopRep` is the coefficient isomorphism followed by the
+  continuous-coinduction Shapiro map `ContinuousCohomology.map ι (TopRep.coindEvalOne ι A.obj)`;
+  `TauCeti.ContinuousCohomology.map_coindEvalOne_eq_coeffMap_inv_comp_shapiroMapTopRep` is the same
+  statement solved for the continuous-coinduction Shapiro map.
 
 ## References
 
@@ -68,7 +68,7 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
 of continuous coinduction, `ContinuousCohomology.map ι (TopRep.coindEvalOne ι A.obj)` for the
 inclusion `ι : U → G`. -/
 @[reassoc]
-theorem coeffMap_coindTopRepIsoCoind_hom_comp (n : ℕ) :
+theorem coeffMap_coindTopRepIsoCoind_hom_comp_map_coindEvalOne (n : ℕ) :
     coeffMap (coindTopRepIsoCoind U A).hom n ≫
       _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U)
         (TopRep.coindEvalOne (ContinuousMonoidHom.subgroupSubtype U) A.obj) n =
@@ -83,11 +83,11 @@ theorem coeffMap_coindTopRepIsoCoind_hom_comp (n : ℕ) :
 
 /-- The Shapiro map of continuous coinduction is the inverse coefficient isomorphism
 `coindTopRepIsoCoind` followed by the locally constant Shapiro map `shapiroMapTopRep`. -/
-theorem map_coindEvalOne_eq_coeffMap_inv_comp (n : ℕ) :
+theorem map_coindEvalOne_eq_coeffMap_inv_comp_shapiroMapTopRep (n : ℕ) :
     _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U)
         (TopRep.coindEvalOne (ContinuousMonoidHom.subgroupSubtype U) A.obj) n =
       coeffMap (coindTopRepIsoCoind U A).inv n ≫ shapiroMapTopRep U A n := by
-  rw [← coeffMap_coindTopRepIsoCoind_hom_comp, ← coeffMap_comp_assoc, Iso.inv_hom_id, coeffMap_id,
-    Category.id_comp]
+  rw [← coeffMap_coindTopRepIsoCoind_hom_comp_map_coindEvalOne, ← coeffMap_comp_assoc,
+    Iso.inv_hom_id, coeffMap_id, Category.id_comp]
 
 end TauCeti.ContinuousCohomology
