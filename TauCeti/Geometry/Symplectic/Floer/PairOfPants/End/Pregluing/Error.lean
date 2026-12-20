@@ -251,16 +251,6 @@ private noncomputable def movedEndError (ω : SymplecticForm V) (q : Puncture) (
   ‖a‖⁻¹ • (a.re • scaledEndError ω q Je He W ζ +
     a.im • Je ζ.2 (W ζ) (scaledEndError ω q Je He W ζ))
 
-/-- The derivative of the moved chart `A ∘ φ'_q` along `(1, 0)` is `a` times that of `φ'_q`, read as
-complex numbers. -/
-private theorem fderiv_realChart_add_mul_comp_positiveEndChart_one_zero (q : Puncture) (c a : ℂ)
-    (ζ : ℝ × ℝ) :
-    fderiv ℝ (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ (1, 0) =
-      Complex.equivRealProdCLM
-        (a * Complex.equivRealProdCLM.symm (fderiv ℝ (positiveEndChart q) ζ (1, 0))) := by
-  rw [fderiv_realChart_add_mul_comp_positiveEndChart, ContinuousLinearMap.comp_apply,
-    fderiv_realChart_apply ((hasDerivAt_const_mul a).const_add c)]
-
 /-- **The Floer operator at a point of a moved end, from its reading in the chart.** At a point
 `ζ` beyond the height `T₀` of the end `q` moved by `A(w) = c + a w`, where the structures are
 `J_q(t)` and the moved datum is `H_q(t) dt`, the conformal scale `|a| λ` of the moved chart times
