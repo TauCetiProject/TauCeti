@@ -532,3 +532,47 @@ theorem specialize_comp {t : K} {p q : (RatFunc K)[X]}
   simp only [← map_comp, specialize_map_subtype]
 
 end TauCeti.RationalSpecialization
+
+namespace RatFunc
+
+open TauCeti.RationalSpecialization
+
+variable {K : Type*} [Field K]
+
+/-! ### Pole finiteness and vanishing on infinite sets -/
+
+/-- Every rational function has only finitely many poles in `K`. -/
+theorem finite_setOf_notMem_regularSubring (f : RatFunc K) :
+    {t : K | f ∉ regularSubring t}.Finite := by
+  simpa only [mem_regularSubring_iff, not_not, Polynomial.IsRoot.def] using
+    Polynomial.finite_setOfPred_isRoot f.denom_ne_zero
+
+/-- A rational function vanishing on an infinite set is zero, even allowing poles. -/
+theorem eq_zero_of_infinite_regular_eval_eq_zero {f : RatFunc K} {S : Set K}
+    (hS : S.Infinite)
+    (heval : ∀ t ∈ S, _root_.RatFunc.eval (RingHom.id K) t f = 0) : f = 0 := by
+  by_contra hf
+  apply hS.sdiff f.finite_setOf_notMem_regularSubring
+  refine (Polynomial.finite_setOfPred_isRoot (RatFunc.num_ne_zero hf)).subset ?_
+  rintro t ⟨ht, ht'⟩
+  have hdiv := heval t ht
+  rw [RatFunc.eval_id_eq_div, div_eq_zero_iff] at hdiv
+  exact hdiv.resolve_right (mem_regularSubring_iff.mp (not_not.mp ht'))
+
+/-- Total evaluations on an infinite set determine a rational function. -/
+theorem eq_of_infinite_regular_eval_eq {f g : RatFunc K} {S : Set K}
+    (hS : S.Infinite)
+    (heval : ∀ t ∈ S,
+      _root_.RatFunc.eval (RingHom.id K) t f = _root_.RatFunc.eval (RingHom.id K) t g) :
+    f = g := by
+  apply sub_eq_zero.mp
+  apply eq_zero_of_infinite_regular_eval_eq_zero (hS.sdiff
+    (f.finite_setOf_notMem_regularSubring.union g.finite_setOf_notMem_regularSubring))
+  rintro t ⟨ht, ht'⟩
+  have hf : f ∈ regularSubring t := not_not.mp fun h ↦ ht' (Or.inl h)
+  have hg : g ∈ regularSubring t := not_not.mp fun h ↦ ht' (Or.inr h)
+  have hsub := map_sub (regularEval t) ⟨f, hf⟩ ⟨g, hg⟩
+  simp only [regularEval_apply, AddSubgroupClass.coe_sub] at hsub
+  rw [hsub, heval t ht, sub_self]
+
+end RatFunc
