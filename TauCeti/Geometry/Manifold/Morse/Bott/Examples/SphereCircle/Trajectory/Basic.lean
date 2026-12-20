@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Sphere.LinearIsometry
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sphere.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Prod
-import TauCeti.Geometry.Manifold.Morse.Trajectory
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Geometry.Manifold.Morse.Sphere.Meridian
 
 /-!
@@ -168,7 +168,7 @@ theorem _root_.IsMIntegralCurve.eq_neg_one_of_neg_mgradient_mul_sphereHeight_one
     (hlim : Tendsto w atBot (𝓝 (-1))) (s : ℝ) : w s = -1 := by
   have hg := contMDiff_mul_sphereHeight_one (m := 1) ε
   -- The function does not increase along `w` and is already minimal at `-∞`.
-  have hanti := hw.antitone_comp_neg_mgradient (hg.mdifferentiable one_ne_zero)
+  have hanti := hw.antitone_comp_neg_mgradient (fun _ ↦ hg.mdifferentiableAt one_ne_zero)
   have hle : ε * sphereHeight 1 (w s) ≤ ε * sphereHeight 1 (-1) :=
     ge_of_tendsto ((hg.continuous.tendsto _).comp hlim)
       ((eventually_le_atBot s).mono fun t ht ↦ hanti ht)
@@ -423,8 +423,8 @@ theorem exists_isMIntegralCurve_neg_mgradient_sphereCircleHeight_sphereCircleSli
       rw [mem_criticalPoints, mvfderiv_scalar_comp (φ := fun x ↦ ε * x)
         ((contMDiff_sphereHeight (m := 1) 1).mdifferentiableAt one_ne_zero) (by fun_prop),
         (mvfderiv_sphereHeight_eq_zero_iff 1 _).2 (.inr (by rw [hγ0])), smul_zero]
-    rw [hγ₂.apply_eq_of_mem_criticalPoints_neg_mgradient (contMDiff_mul_sphereHeight_one ε)
-      hcrit s, hγ0]
+    rw [hγ₂.apply_eq_of_mem_criticalPoints_neg_mgradient
+      (contMDiff_mul_sphereHeight_one ε _) hcrit s, hγ0]
   · rw [hγ0, sphereHeight_apply]
     simp [hju z]
 
