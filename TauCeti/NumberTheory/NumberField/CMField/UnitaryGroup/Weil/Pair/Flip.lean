@@ -10,7 +10,10 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
+public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Flip
 import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 
 /-!
 # The flip of a dual pair
@@ -55,47 +58,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   [DecidableEq (InfinitePlace E)]
   {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
   (t : m → ℤˣ) (s : n → ℤˣ)
-
-/-- The real part of the flip: `y ↦ ((w, (i, j)) ↦ s_i t_j conj y_{w, (j, i)})`. -/
-def flipRealEquiv : (InfinitePlace E × (m × n) → ℂ) ≃ₜ+ (InfinitePlace E × (n × m) → ℂ) :=
-  ContinuousAddEquiv.mk'
-    { toFun := fun y p ↦ ((s p.2.1 * t p.2.2 : ℤˣ) : ℂ) * conj (y (p.1, p.2.swap))
-      invFun := fun y p ↦ ((s p.2.2 * t p.2.1 : ℤˣ) : ℂ) * conj (y (p.1, p.2.swap))
-      left_inv := fun y ↦ funext fun p ↦ by
-        simp only [Prod.fst_swap, Prod.snd_swap, map_mul, map_intCast, Prod.mk.eta,
-          Prod.swap_swap, Complex.conj_conj, ← mul_assoc, Int.cast_units_mul_self, one_mul]
-      right_inv := fun y ↦ funext fun p ↦ by
-        simp only [Prod.fst_swap, Prod.snd_swap, map_mul, map_intCast, Prod.mk.eta,
-          Prod.swap_swap, Complex.conj_conj, ← mul_assoc, Int.cast_units_mul_self, one_mul]
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
-    fun x y ↦ funext fun p ↦ by simp [mul_add]
-
-omit [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)] [Fintype m] [DecidableEq m]
-  [Fintype n] [DecidableEq n] in
-@[simp]
-theorem flipRealEquiv_apply (y : InfinitePlace E × (m × n) → ℂ) (p : InfinitePlace E × (n × m)) :
-    flipRealEquiv t s y p = ((s p.2.1 * t p.2.2 : ℤˣ) : ℂ) * conj (y (p.1, p.2.swap)) :=
-  (rfl)
-
-omit [IsCMField E] in
-/-- The real part of the flip reverses the Fock pairing:
-`(A y)* ε (A x) = -(x* ε' y)`, for the signs `ε(i, j) = s_i t_j` and `ε'(j, i) = -t_j s_i`. -/
-theorem star_flipRealEquiv_dotProduct (x y : InfinitePlace E × (m × n) → ℂ) :
-    star (flipRealEquiv t s y) ⬝ᵥ
-        Fock.signMatrix (Fock.blockSign (InfinitePlace E) (pairSigns s t)) *ᵥ flipRealEquiv t s x =
-      -(star x ⬝ᵥ Fock.signMatrix (Fock.blockSign (InfinitePlace E) (pairSigns (-t) s)) *ᵥ y) := by
-  simp only [Fock.signMatrix_eq_diagonal, mulVec_diagonal, dotProduct, ← Finset.sum_neg_distrib]
-  refine Fintype.sum_equiv ((Equiv.refl _).prodCongr (Equiv.prodComm _ _)) _ _ fun p ↦ ?_
-  obtain ⟨w, j, i⟩ := p
-  have ha := Int.cast_units_mul_self (R := ℂ) (s j)
-  have hb := Int.cast_units_mul_self (R := ℂ) (t i)
-  simp only [Pi.star_apply, RCLike.star_def, flipRealEquiv_apply, Equiv.prodCongr_apply,
-    Equiv.coe_refl, Prod.map_apply, id_eq, Equiv.prodComm_apply, Prod.swap_prod_mk, map_mul,
-    map_intCast, Complex.conj_conj, Fock.blockSign, pairSigns_apply, Pi.neg_apply, Units.val_mul,
-    Units.val_neg, Int.cast_mul, Int.cast_neg]
-  linear_combination ((s j : ℤ) * (t i : ℤ) * y (w, i, j) * conj (x (w, i, j)) : ℂ) *
-    (((t i : ℤ) : ℂ) * (t i : ℤ) * ha + hb)
 
 omit [DecidableEq m] [DecidableEq n] in
 /-- **The adjoint intertwines the actions on maps.** Over a commutative star ring, let `δ` and `ε`
@@ -154,35 +116,19 @@ variable (hcO : c ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
 
 /-- **The flip** of a dual pair, as a change of coordinates. -/
 def flipCoordChange : W.CoordChange (pairSigns (-t) s) (pairSigns s t) (RingHom.id ℂ) where
-  realEquiv := flipRealEquiv t s
+  realEquiv := Fock.pairFlipCoords s t (InfinitePlace E)
   finEquiv := flipFinEquiv hc
-  map_heisenbergDatum_realEquiv x y := by
-    simp only [RingHom.id_apply, Fock.heisenbergDatum_apply, star_flipRealEquiv_dotProduct]
-    ring_nf
-  gaussian_realEquiv x := by
-    simp only [Fock.gaussian_apply]
-    congr 3
-    refine Fintype.sum_equiv ((Equiv.refl _).prodCongr (Equiv.prodComm _ _)).symm _ _ fun p ↦ ?_
-    have hu (u : ℤˣ) : ‖((u : ℤ) : ℂ)‖ = 1 := by
-      rcases Int.units_eq_one_or u with rfl | rfl <;> simp
-    simp only [flipRealEquiv_apply, Units.val_mul, Int.cast_mul, norm_mul, hu, Complex.norm_conj,
-      one_mul]
-    -- The two sums agree term by term after reindexing.
-    rfl
+  map_heisenbergDatum_realEquiv x y := Fock.heisenbergDatum_pairFlipCoords s t x y
+  gaussian_realEquiv x := Fock.gaussian_pairFlipCoords s t x
   map_finiteDatum_finEquiv x y := by
-    -- `½` is fixed by conjugation, being the inverse of `2`.
-    have h2 : (algebraMap E 𝔸ᶠ[E] 2⁻¹) * 2 = 1 := by
-      rw [← map_ofNat (algebraMap E 𝔸ᶠ[E]) 2, ← map_mul, inv_mul_cancel₀ two_ne_zero, map_one]
     have h2' : star (algebraMap E 𝔸ᶠ[E] 2⁻¹) = algebraMap E 𝔸ᶠ[E] 2⁻¹ := by
-      have h := congrArg star h2
-      rw [star_mul, star_ofNat, star_one] at h
-      linear_combination (algebraMap E 𝔸ᶠ[E] 2⁻¹) * h - star (algebraMap E 𝔸ᶠ[E] 2⁻¹) * h2
+      rw [← algebraMap_star_comm, star_inv₀, star_ofNat]
     rw [RingHom.id_apply, finiteDatum_apply, finiteDatum_apply, star_flipFinEquiv_dotProduct,
       mul_neg, ← W.selfDualAddChar_star, star_mul, star_star, h2', mul_comm]
   finiteVacuum_finEquiv z := by
     refine W.finiteVacuum_apply_eq_of_star_dotProduct_eq_neg _ (fun x ↦ ?_) (fun x ↦ ?_) z
     · rw [star_flipFinEquiv_dotProduct, neg_inj]
-      simp only [dotProduct, star_sum, Pi.star_apply, star_mul, star_star, mul_comm]
+      exact (Matrix.star_dotProduct x x).symm
     · simp only [IsDedekindDomain.FiniteAdeleRing.mem_piIntegralAdeles, flipFinEquiv_apply]
       refine ⟨fun h q ↦ ?_, fun h p ↦
         mul_mem hcO (NumberField.IsCMField.star_mem_integralAdeles_iff.2 (h _))⟩
@@ -201,8 +147,8 @@ theorem flipCoordChange_equiv (x : (m × n → InfiniteAdeleRing E) × (m × n �
   simp only [coordEquiv_symm_apply, coordEquiv_apply, flipCoordChange]
   refine Prod.ext (funext fun p ↦ funext fun w ↦ ?_) (funext fun p ↦ ?_)
   · simp only [realCoord_apply]
-    rw [RingEquiv.symm_apply_eq, CMType.completionRingEquiv_apply, flipRealEquiv_apply,
-      realCoord_symm_apply]
+    rw [RingEquiv.symm_apply_eq, CMType.completionRingEquiv_apply, Fock.pairFlipCoords_apply,
+      pairSigns_apply, realCoord_symm_apply]
     have hκ : (W.realScale w : ℂ) ≠ 0 := W.ofReal_realScale_ne_zero w
     -- `E_∞` is the product of the completions, so its operations are computed placewise.
     have h_w : ((((s p.1 * t p.2 : ℤˣ) : ℤ) : InfiniteAdeleRing E) * star (x.1 p.swap)) w =
@@ -241,18 +187,10 @@ theorem flipCoordChange_equiv_onHom_smul (g : adelicUnitaryGroup E t) (h : adeli
         star ((((h : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1⁻¹ : GL n _) : Matrix n n _) l a) =
           ((h : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) a l *
             ((s l : ℤ) : InfiniteAdeleRing E) := by
-      have := congrFun₂
-        (mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (inv_mem h.property).1) a l
-      simp only [diagonal_mul, mul_diagonal, Matrix.star_apply, Prod.fst_inv,
-        inv_inv] at this
-      have hs := Int.cast_units_mul_self (R := InfiniteAdeleRing E) (s a)
-      have hs' := Int.cast_units_mul_self (R := InfiniteAdeleRing E) (s l)
-      linear_combination (-(((s a : ℤ) : InfiniteAdeleRing E) * (s l : ℤ))) * this +
-        (((h : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) a l *
-          ((s l : ℤ) : InfiniteAdeleRing E)) * hs -
-        (((s a : ℤ) : InfiniteAdeleRing E) *
-          star ((((h : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1⁻¹ : GL n _) : Matrix n n _) l a))
-          * hs'
+      have := congrFun₂ (mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf
+        ((star_mem_unitaryGroupOf_iff_of_mul_self_eq_one
+          (diagonal_intCast_units_mul_self s)).2 h.property.1)) a l
+      simpa [diagonal_mul, mul_diagonal, Matrix.star_apply] using this
     exact Matrix.signedAdjoint_kronecker_mulVec hg₁ hh₁ x.1
   · set u := (W.α : 𝔸ᶠ[E]) * c * star (↑W.α⁻¹ : 𝔸ᶠ[E])
     have hg₂ (k b : m) :
@@ -285,16 +223,20 @@ theorem weilMultiplier_eq_of_transpose {n₁ n₂ : Type*} [Fintype n₁] [Decid
   rw [weilMultiplier_def, weilMultiplier_def]
   congr 1
   · refine Finset.prod_congr rfl fun w _ ↦ congrArg conj ?_
-    let e' : {i // σ₁ i = -1} ≃ {j // σ₂ j = -1} := e.subtypeEquiv fun i ↦ by rw [hσ]
-    have h_block : Fock.negBlock σ₂ ((Φ.unitaryAt w σ₂ (adelicUnitaryGroup.infinitePart E σ₂ k₂) :
+    obtain rfl : σ₂ = σ₁ ∘ e.symm :=
+      funext fun j ↦ by rw [Function.comp_apply, ← hσ, e.apply_symm_apply]
+    have h_mat : ((Φ.unitaryAt w (σ₁ ∘ e.symm) (adelicUnitaryGroup.infinitePart E _ k₂) :
           GL n₂ ℂ) : Matrix n₂ n₂ ℂ) =
-        (Fock.negBlock σ₁ ((Φ.unitaryAt w σ₁ (adelicUnitaryGroup.infinitePart E σ₁ k₁) :
-          GL n₁ ℂ) : Matrix n₁ n₁ ℂ))ᵀ.submatrix e'.symm e'.symm := by
+        (((Φ.unitaryAt w σ₁ (adelicUnitaryGroup.infinitePart E σ₁ k₁) :
+          GL n₁ ℂ) : Matrix n₁ n₁ ℂ))ᵀ.submatrix e.symm e.symm := by
       ext x y
-      obtain ⟨x, rfl⟩ := e'.surjective x
-      obtain ⟨y, rfl⟩ := e'.surjective y
-      simp [e', Fock.negBlock_apply, h_inf]
-    rw [h_block, det_submatrix_equiv_self, det_transpose]
+      obtain ⟨x, rfl⟩ := e.surjective x
+      obtain ⟨y, rfl⟩ := e.surjective y
+      simp [h_inf]
+    rw [h_mat, Fock.det_negBlock_submatrix]
+    refine (congrArg det ?_).trans (det_transpose _)
+    ext x y
+    simp [Fock.negBlock_apply]
   · have h_gl : (adelicUnitaryGroup.finitePart E σ₂ k₂ : GL n₂ 𝔸ᶠ[E]) =
         e.reindexGL 𝔸ᶠ[E] (GeneralLinearGroup.transposeMulEquiv n₁
           (adelicUnitaryGroup.finitePart E σ₁ k₁ : GL n₁ 𝔸ᶠ[E])).unop := by
@@ -315,11 +257,8 @@ theorem _root_.TauCeti.FramedHermitianSpace.inv_frame_fst_mul_inv_gram_map :
       diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
         star (S.frame.1 : Matrix n n (InfiniteAdeleRing E)) := by
   have h := S.inv_frame_fst_mul_inv_gram_map_mul_inv_star
-  have hdet : IsUnit (star (S.frame.1 : Matrix n n (InfiniteAdeleRing E))).det := by
-    rw [star_eq_conjTranspose, det_conjTranspose]
-    exact (isUnits_det_units S.frame.1).star
-  rw [← h, Matrix.mul_assoc _ _ (star _), Matrix.nonsing_inv_mul _ hdet, Matrix.mul_one,
-    Matrix.coe_units_inv]
+  rw [← Units.coe_star, ← Matrix.coe_units_inv, ← Matrix.coe_units_inv] at h
+  rw [← h, ← Units.coe_star, Units.inv_mul_cancel_right]
 
 omit [DecidableEq (InfinitePlace E)] in
 /-- At the finite places, `x⁻¹ J⁻¹ = x*`. -/
@@ -327,11 +266,9 @@ theorem _root_.TauCeti.FramedHermitianSpace.inv_frame_snd_mul_inv_gram_map :
     ((S.frame.2⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n _) * S.gram⁻¹.map (algebraMap E _) =
       star (S.frame.2 : Matrix n n 𝔸ᶠ[E]) := by
   have h := S.inv_frame_snd_mul_inv_gram_map_mul_inv_star
-  have hdet : IsUnit (star (S.frame.2 : Matrix n n 𝔸ᶠ[E])).det := by
-    rw [star_eq_conjTranspose, det_conjTranspose]
-    exact (isUnits_det_units S.frame.2).star
-  rw [← Matrix.one_mul (star _), ← h, Matrix.mul_assoc _ _ (star _), Matrix.nonsing_inv_mul _ hdet,
-    Matrix.mul_one, Matrix.coe_units_inv]
+  rw [← Units.coe_star, ← Matrix.coe_units_inv, ← Matrix.coe_units_inv] at h
+  rw [← Units.coe_star, ← Matrix.one_mul ((star S.frame.2 : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]),
+    ← h, Units.inv_mul_cancel_right]
 
 omit [DecidableEq (InfinitePlace E)] in
 /-- The infinite part of the flip of a rational vector of `Hom(S, V')`, where `V'` has the
@@ -498,13 +435,9 @@ theorem exists_norm_eq_one_theta_flipCoordChange_map {V' : FramedHermitianSpace 
   have h := hθ'.transport (σ := RingHom.id ℂ) (T := D.map)
     (a := D.equiv.symm.toAddEquiv.toAddMonoidHom) (W.isSelfDualLattice_rationalVectors _) ν
     D.equiv.symm.continuous ?_ ?_ ?_ ?_ (θ' := θ' ∘L D.map) (fun _ ↦ rfl)
-  · obtain ⟨z, hz, h_eq⟩ := (h.isThetaFunctional_iff_exists_smul
-      (W.isSelfDualLattice_rationalVectors _)).mp hθ
-    have hz₀ : z ≠ 0 := by rintro rfl; simp at hz
-    refine ⟨z⁻¹, by rw [norm_inv, hz, inv_one], fun f ↦ ?_⟩
-    rw [h_eq, _root_.smul_apply, smul_eq_mul, inv_mul_cancel_left₀ hz₀]
-    -- `θ' ∘L D.map` applied to `f` is `θ' (D.map f)` by definition of composition.
-    rfl
+  · obtain ⟨z, hz, h_eq⟩ := (hθ.isThetaFunctional_iff_exists_smul
+      (W.isSelfDualLattice_rationalVectors _)).mp h
+    exact ⟨z, hz, fun f ↦ by simpa using congrArg (fun L ↦ L f) h_eq⟩
   · intro q
     obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
     exact ⟨D.equiv x, by simp⟩
