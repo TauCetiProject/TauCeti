@@ -93,7 +93,8 @@ theorem subsingleton_continuousCohomology_of_commute (hz : ∀ g, Commute z g) (
   have : IsIso ((continuousCohomologyFunctor _ _ n).map e) := by
     exact Functor.map_isIso _ e
   exact ⟨fun x y => (ConcreteCategory.bijective_of_isIso
-    ((continuousCohomologyFunctor _ _ n).map e)).1 (by rw [h0]; rfl)⟩
+    ((continuousCohomologyFunctor _ _ n).map e)).1
+    (by rw [h0, TopModuleCat.hom_zero_apply, TopModuleCat.hom_zero_apply])⟩
 
 end Ring
 

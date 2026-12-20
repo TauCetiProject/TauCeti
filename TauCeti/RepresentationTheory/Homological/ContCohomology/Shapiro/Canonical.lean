@@ -159,6 +159,10 @@ theorem shapiroMap_eq_res_comp_coeffMap (n : ℕ) :
             (ofDiscreteModuleMap (DiscreteCoind.eval G U A).toIntLinearMap fun u f =>
                 DiscreteCoind.eval_smul u f) := by
   rw [res_def]
+  -- `erw`: the goal is type correct only up to unfolding, so `rw` rejects the motive. The
+  -- equivariance proof passed to `ofDiscreteModuleMap` is stated for `DiscreteCoind.eval` rather
+  -- than its `toIntLinearMap`, and `res_def` gives an identity on `TopRep.res U.subtype _` where
+  -- `resMap` expects the restriction along `ContinuousMonoidHom.subgroupSubtype U`.
   erw [continuousCohomologyFunctor_map]
   -- The composite of the two compatible pairs is the pair of the inclusion and the counit: both
   -- act on a coinduced function by evaluation at `1`.
