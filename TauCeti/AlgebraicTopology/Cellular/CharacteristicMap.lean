@@ -282,12 +282,14 @@ private lemma excisive_sigmaOpenShellPairToShellPair :
     rw [TopPair.range_ofSubset_map]
     obtain ⟨i, y⟩ := x
     -- Both shells are cut out by the norm of the coordinate, which the inclusion of the open
-    -- balls into the disks leaves unchanged.
+    -- balls into the disks leaves unchanged. The shells are set-builder sets in the carrier of a
+    -- `TopCat.of`, where `mem_ofPred_eq` does not match syntactically, so `change` unfolds both
+    -- memberships to the defining norm inequalities.
     rw [Sigma.map_mk] at hx
     change 2⁻¹ < ‖((inclusion ball_subset_closedBall y : closedBall (0 : Fin n → ℝ) 1) :
       Fin n → ℝ)‖ at hx
-    rw [coe_inclusion] at hx
-    exact hx
+    change 2⁻¹ < ‖(y : Fin n → ℝ)‖
+    rwa [coe_inclusion] at hx
   · rw [TopPair.range_ofSubset_map]
     exact isOpen_lt continuous_const (continuous_norm_sigma_snd ι n)
   · rw [range_fst_sigmaOpenShellPairToShellPair, TopPair.range_ofSubset_map]
@@ -296,28 +298,13 @@ private lemma excisive_sigmaOpenShellPairToShellPair :
     · exact Or.inl h
     · exact Or.inr (show 2⁻¹ < ‖(p.2 : Fin n → ℝ)‖ by linarith)
 
-/-- **Excision along an open embedding** for relative singular homology, in the form of
-`TopPair.isIso_directCohomologyMap_of_isOpenEmbedding`: the image of `f` and the subspace of `Q`
-are the open cover of `TopPair.isIso_singularHomologyMap_of_open_cover`. -/
-private lemma isIso_singularHomologyMap_of_isOpenEmbedding {A : Type u} [Category.{v} A]
-    [HasCoproducts.{w} A] [Abelian A] (R : A) {P Q : TopPair.{w}} (f : P ⟶ Q)
-    (hf : IsOpenEmbedding (TopPair.Hom.fst f))
-    (hsnd : ∀ x, TopPair.Hom.fst f x ∈ Set.range Q.map → x ∈ Set.range P.map)
-    (hB : IsOpen (Set.range Q.map))
-    (hcov : Set.range (TopPair.Hom.fst f) ∪ Set.range Q.map = univ) (k : ℕ) :
-    IsIso (P.singularHomologyMap f R k) :=
-  TopPair.isIso_singularHomologyMap_of_open_cover R f hf.isEmbedding hsnd
-    (fun b ↦ cond b (Set.range (TopPair.Hom.fst f)) (Set.range Q.map))
-    (Bool.forall_bool.2 ⟨hB, hf.isOpen_range⟩) (union_eq_iUnion.symm.trans hcov)
-    (Bool.forall_bool.2 ⟨Or.inl subset_rfl, Or.inr subset_rfl⟩) k
-
 /-- **Excision of the boundary spheres** from `∐ᵢ (Dⁿ, shell)`. -/
 private lemma isIso_singularHomologyMap_sigmaOpenShellPairToShellPair
     {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A) (k : ℕ) :
     IsIso ((sigmaOpenShellPair ι n).singularHomologyMap
       (sigmaOpenShellPairToShellPair ι n) R k) :=
   have ⟨hf, hsnd, hB, hcov⟩ := excisive_sigmaOpenShellPairToShellPair ι n
-  isIso_singularHomologyMap_of_isOpenEmbedding R _ hf hsnd hB hcov k
+  TopPair.isIso_singularHomologyMap_of_isOpenEmbedding R _ hf hsnd hB hcov k
 
 end DiskPair
 
@@ -444,7 +431,7 @@ private lemma isIso_singularHomologyMap_sigmaOpenShellPairToOpenNeighborhoodPair
       (sigmaOpenShellPairToShellPair (cell C n) n ≫ sigmaShellPairToOpenNeighborhoodPair C n)
       R k) :=
   have ⟨hf, hsnd, hB, hcov⟩ := excisive_sigmaOpenShellPairToOpenNeighborhoodPair C n
-  isIso_singularHomologyMap_of_isOpenEmbedding R _ hf hsnd hB hcov k
+  TopPair.isIso_singularHomologyMap_of_isOpenEmbedding R _ hf hsnd hB hcov k
 
 /-- The square of pairs comparing the characteristic maps with their thickened versions: the
 characteristic maps followed by the thickening of the skeletal pair are the thickening of the disk
@@ -525,21 +512,6 @@ open LocalCoefficientSystem
 
 variable {R : Type u} [Ring R]
 
-/-- **Excision along an open embedding** for relative homology with local coefficients, in the
-form of `TopPair.isIso_directCohomologyMap_of_isOpenEmbedding`: the image of `f` and the subspace
-of `Q` are the open cover of `TopPair.isIso_twistedHomologyMap_of_open_cover`. -/
-private lemma isIso_twistedHomologyMap_of_isOpenEmbedding {P Q : TopPair.{w}} (f : P ⟶ Q)
-    (L : LocalCoefficientSystem.{u, w, max w v} R Q.fst)
-    (hf : IsOpenEmbedding (TopPair.Hom.fst f))
-    (hsnd : ∀ x, TopPair.Hom.fst f x ∈ Set.range Q.map → x ∈ Set.range P.map)
-    (hB : IsOpen (Set.range Q.map))
-    (hcov : Set.range (TopPair.Hom.fst f) ∪ Set.range Q.map = univ) (k : ℕ) :
-    IsIso (TopPair.twistedHomologyMap f L k) :=
-  TopPair.isIso_twistedHomologyMap_of_open_cover f L hf.isEmbedding hsnd
-    (fun b ↦ cond b (Set.range (TopPair.Hom.fst f)) (Set.range Q.map))
-    (Bool.forall_bool.2 ⟨hB, hf.isOpen_range⟩) (union_eq_iUnion.symm.trans hcov)
-    (Bool.forall_bool.2 ⟨Or.inl subset_rfl, Or.inr subset_rfl⟩) k
-
 /-- The thickening `∐ᵢ (Dⁿ, Sⁿ⁻¹) ⟶ ∐ᵢ (Dⁿ, shell)` induces isomorphisms on relative homology with
 local coefficients: the radial deformation supplies a homotopy inverse. -/
 private lemma isIso_twistedHomologyMap_sigmaDiskPairToShellPair (ι : Type w) (n k : ℕ)
@@ -553,7 +525,7 @@ private lemma isIso_twistedHomologyMap_sigmaOpenShellPairToShellPair (ι : Type 
     (L : LocalCoefficientSystem.{u, w, max w v} R (sigmaShellPair ι n).fst) :
     IsIso (TopPair.twistedHomologyMap (sigmaOpenShellPairToShellPair ι n) L k) :=
   have ⟨hf, hsnd, hB, hcov⟩ := excisive_sigmaOpenShellPairToShellPair ι n
-  isIso_twistedHomologyMap_of_isOpenEmbedding _ L hf hsnd hB hcov k
+  TopPair.isIso_twistedHomologyMap_of_isOpenEmbedding _ L hf hsnd hB hcov k
 
 /-- **Excision of `Xⁿ⁻¹`** from `(Xⁿ, TauCeti.skeletonOpenNeighborhood C n)`, read through the
 characteristic maps of the open `n`-cells, with local coefficients. -/
@@ -563,7 +535,7 @@ private lemma isIso_twistedHomologyMap_sigmaOpenShellPairToOpenNeighborhoodPair 
       (sigmaOpenShellPairToShellPair (cell C n) n ≫ sigmaShellPairToOpenNeighborhoodPair C n)
       L k) :=
   have ⟨hf, hsnd, hB, hcov⟩ := excisive_sigmaOpenShellPairToOpenNeighborhoodPair C n
-  isIso_twistedHomologyMap_of_isOpenEmbedding _ L hf hsnd hB hcov k
+  TopPair.isIso_twistedHomologyMap_of_isOpenEmbedding _ L hf hsnd hB hcov k
 
 /-- **The characteristic maps of the `n`-cells induce isomorphisms on relative homology with local
 coefficients**: for every local coefficient system `L` on the `n`-skeleton `Xⁿ`, the map

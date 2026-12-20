@@ -382,24 +382,17 @@ private def toInterPair : P ⟶ interPair (Set.range (Hom.fst f)) (Set.range Q.m
       (((Hom.fst f).hom.continuous.comp P.map.hom.continuous).subtype_mk _).subtype_mk _⟩)
     (by ext; rfl)
 
+private lemma toInterPair_fst_apply (x : P.fst) :
+    (Hom.fst (toInterPair f) x).val = Hom.fst f x :=
+  rfl
+
 private lemma toInterPair_comp_excisionMap_comp_isoOfSubsetRange_inv :
-    toInterPair f ≫ excisionMap _ _ ≫ (isoOfSubsetRange Q).inv = f :=
-  hom_ext_of_fst _ (by ext x; exact isoOfSubsetRange_inv_fst_apply Q _)
+    toInterPair f ≫ excisionMap _ _ ≫ (isoOfSubsetRange Q).inv = f := by
+  refine hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
+  rw [Hom.fst_comp, Hom.fst_comp, TopCat.comp_app, TopCat.comp_app, isoOfSubsetRange_inv_fst_apply,
+    excisionMap_fst_apply, toInterPair_fst_apply]
 
 variable {f}
-
-/-- When `f` is an embedding on ambient spaces, the map from `P` to the pair `(A, A ∩ B)` of the
-image `A` of the ambient component of `f` and of the image `B` of the subspace of `Q` is an
-embedding on subspaces. -/
-private lemma isEmbedding_snd_toInterPair (hf : IsEmbedding (Hom.fst f)) :
-    IsEmbedding (Hom.snd (toInterPair f)) := by
-  refine IsEmbedding.of_comp (Hom.snd (toInterPair f)).hom.continuous
-    (continuous_subtypeVal.comp continuous_subtypeVal) ?_
-  -- By the definition of `toInterPair`, the subspace component followed by the two inclusions
-  -- is the ambient component of `f` on the subspace of `P`.
-  have h : (Subtype.val ∘ Subtype.val) ∘ Hom.snd (toInterPair f) = Hom.fst f ∘ P.map := rfl
-  rw [h]
-  exact hf.comp P.isEmbedding_map
 
 /-- When the subspace of `P` is the full preimage of that of `Q`, the map from `P` to `(A, A ∩ B)`
 is surjective on subspaces. -/
@@ -431,13 +424,19 @@ theorem quasiIso_directCochainComplexMap_of_isOpenEmbedding (hf : IsOpenEmbeddin
       (excisionMap (Set.range (Hom.fst f)) (Set.range Q.map) ≫ (isoOfSubsetRange Q).inv) L) := by
     rw [directCochainComplexMap_comp]
     infer_instance
-  have h₄ := quasiIso_directCochainComplexMap_of_homotopyEquiv.{u, v, max u w} (toInterPair f)
-    ((LocalCoefficientSystem.pullback
-      (Hom.fst (excisionMap (Set.range (Hom.fst f)) (Set.range Q.map) ≫
-        (isoOfSubsetRange Q).inv)).hom).obj L)
-    hf.isEmbedding.toHomeomorph.toHomotopyEquiv
-    ((isEmbedding_snd_toInterPair hf.isEmbedding).toHomeomorphOfSurjective
-      (surjective_snd_toInterPair hsnd)).toHomotopyEquiv rfl rfl
+  -- The ambient component of `toInterPair f` is the corestriction of `Hom.fst f` to its range,
+  -- which is the homeomorphism onto the range of the embedding `Hom.fst f` by definition.
+  have : IsIso (Hom.fst (toInterPair f)) :=
+    (TopCat.isoOfHomeo (X := P.fst) (Y := TopCat.of (Set.range (Hom.fst f)))
+      hf.isEmbedding.toHomeomorph).isIso_hom
+  have : IsIso (toInterPair f) :=
+    isIso_of_isIso_fst_of_surjective_snd _ (surjective_snd_toInterPair hsnd)
+  have h₄ : QuasiIso (directCochainComplexMap.{u, v, max u w} (toInterPair f)
+      ((LocalCoefficientSystem.pullback
+        (Hom.fst (excisionMap (Set.range (Hom.fst f)) (Set.range Q.map) ≫
+          (isoOfSubsetRange Q).inv)).hom).obj L)) :=
+    ⟨fun k ↦ (quasiIsoAt_iff_isIso_homologyMap _ k).2
+      (isIso_directCohomologyMap.{u, v, max u w} _ _ k)⟩
   rw [← toInterPair_comp_excisionMap_comp_isoOfSubsetRange_inv f, directCochainComplexMap_comp]
   infer_instance
 
