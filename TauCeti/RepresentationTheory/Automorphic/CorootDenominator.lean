@@ -147,6 +147,30 @@ end Invariant
     b.arthurTheta b.addHaar ξ = ∏ i, ξ (b i) := by
   simp [arthurTheta_def]
 
+/-- Moving a subspace of `V` into the ambient space preserves the coroot denominator
+when the Haar measure is pushed forward and the same linear form is restricted. -/
+theorem arthurTheta_map_subtype {V : Submodule ℝ E} {U : Submodule ℝ V}
+    (a : Basis ι ℝ (U.map V.subtype)) (ν : Measure U) [ν.IsAddHaarMeasure]
+    (ξ : E →ₗ[ℝ] K) :
+    let e := equivMapOfInjective V.subtype V.subtype_injective U
+    letI := (a.map e.symm).finiteDimensional_of_finite
+    (a.map e.symm).arthurTheta ν ((ξ.comp V.subtype).comp U.subtype) =
+      a.arthurTheta (ν.map e) (ξ.comp (U.map V.subtype).subtype) := by
+  intro e
+  have := (a.map e.symm).finiteDimensional_of_finite
+  have := a.finiteDimensional_of_finite
+  have he (w : U.map V.subtype) : ((e.symm w : V) : E) = w :=
+    map_equivMapOfInjective_symm_apply V.subtype V.subtype_injective _ w
+  have ha : ((a.map e.symm).addHaar.map e) = a.addHaar := by
+    have hab : (a.map e.symm).map e = a := by ext i; simp
+    exact ((a.map e.symm).map_addHaar e.toContinuousLinearEquiv).trans
+      (congrArg (fun c ↦ c.addHaar) hab)
+  have hν : ν.map e = ν.addHaarScalarFactor (a.map e.symm).addHaar • a.addHaar := by
+    conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul ν (a.map e.symm).addHaar]
+    have hm : Measurable e := e.toContinuousLinearEquiv.continuous.measurable
+    rw [Measure.map_smul _ hm.aemeasurable, ha]
+  simp [arthurTheta_def, hν, Measure.addHaarScalarFactor_smul, he]
+
 /-- The denominator for the concatenated basis of a direct sum is the product of the
 denominators for the restricted parameters divided by the splitting coefficient. -/
 theorem arthurTheta_map_prodEquivOfIsCompl [Fintype κ] {p q : Submodule ℝ E}
