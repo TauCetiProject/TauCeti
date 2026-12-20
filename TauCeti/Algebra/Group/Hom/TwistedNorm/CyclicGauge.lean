@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Logic.Function.Iterate
 import Mathlib.Data.Fin.Basic
+import Mathlib.Tactic.Group
 import TauCeti.Algebra.BigOperators.Group.List
 
 /-!
@@ -89,9 +90,11 @@ theorem existsUnique_cyclicGauge (σ : H →* H) {n : ℕ} (b : Fin (n + 1) → 
     rw [hgs i, map_inv, inv_inv]
     by_cases hi : i = 0
     · subst hi
-      have h0 : T 0 = b 0 * σ (T (((0 : Fin (n + 1)) : ℕ) + 1)) := hTs 0
-      rw [ite_eq_left rfl, hg0, one_mul, ← hT0, h0]
-    · rw [ite_eq_right hi, hgne i hi, hTs i, mul_inv_rev, inv_mul_cancel_right, inv_mul_cancel]
+      have h0 := hTs 0
+      rw [Fin.val_zero] at h0
+      rw [ite_eq_left rfl, hg0, one_mul, Fin.val_zero, ← hT0, h0]
+    · rw [ite_eq_right hi, hgne i hi, hTs i]
+      group
   refine ⟨g, ⟨hg0, hgauge⟩, ?_⟩
   rintro g' ⟨hg0', hgauge'⟩
   exact eq_of_cyclicGauge σ b _ (hg0'.trans hg0.symm) hgauge hgauge'
