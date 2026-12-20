@@ -337,8 +337,8 @@ theorem abs_det_eq_one_iff_exists_permMatrix_of_mem_rowStochastic {R : Type*} [C
   have hnn (i j : S) : 0 ≤ P i j := Matrix.nonneg_of_mem_rowStochastic hP
   have hperm : P.permanent = 1 :=
     le_antisymm (permanent_le_one_of_mem_rowStochastic hP) (hdet ▸ abs_det_le_permanent hnn)
-  have hperm_eq : ∑ σ : Equiv.Perm S, ∏ x, P x (σ x) = 1 := by
-    simpa [Matrix.permanent] using (Matrix.permanent_transpose P).trans hperm
+  have hperm_eq : ∑ σ : Equiv.Perm S, ∏ x, P x (σ x) = 1 :=
+    (Matrix.permanent_apply' P).symm.trans hperm
   obtain ⟨σ, hσpos⟩ : ∃ σ : Equiv.Perm S, 0 < ∏ x, P x (σ x) := by
     by_contra! hle
     linarith [Finset.sum_nonpos fun σ (_ : σ ∈ Finset.univ) ↦ hle σ]

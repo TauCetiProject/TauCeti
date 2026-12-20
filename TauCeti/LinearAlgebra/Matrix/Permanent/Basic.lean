@@ -25,7 +25,8 @@ and `Matrix.det_succ_column` in `Mathlib/LinearAlgebra/Matrix/Determinant/Basic.
 with the alternating signs omitted.
 
 For an entrywise nonnegative matrix over a linearly ordered commutative ring,
-`|P.det| ≤ P.permanent` (`Matrix.abs_det_le_permanent`). Over any commutative semiring,
+`|P.det| ≤ P.permanent` (`Matrix.abs_det_le_permanent`). The row-indexed expansion
+`M.permanent = ∑ σ, ∏ i, M i (σ i)` is `Matrix.permanent_apply'`. Over any commutative semiring,
 `∑ f : S → S, ∏ x, P x (f x)` splits into `P.permanent` plus the sum over non-bijective
 functions (`Matrix.sum_fun_prod_eq_permanent_add`).
 -/
@@ -114,12 +115,18 @@ theorem permanent_submatrix_mul_compl_eq_sum_perm_preserving {V R : Type*}
   rw [← Fintype.prod_subtype_mul_prod_subtype p (fun x => A ((σ.subtypeCongr τ) x) x)]
   simp only [Perm.subtypeCongr.left_apply_subtype, Perm.subtypeCongr.right_apply_subtype]
 
+/-- Row-indexed expansion of the permanent: `M.permanent = ∑ σ, ∏ i, M i (σ i)`. -/
+theorem permanent_apply' {S R : Type*} [Fintype S] [DecidableEq S] [CommSemiring R]
+    (M : Matrix S S R) : M.permanent = ∑ σ : Equiv.Perm S, ∏ i, M i (σ i) := by
+  rw [← Matrix.permanent_transpose, Matrix.permanent]
+  simp only [Matrix.transpose_apply]
+
 /-- The absolute value of the determinant of an entrywise nonnegative matrix over a linearly
 ordered commutative ring is at most its permanent. -/
 theorem abs_det_le_permanent {S R : Type*} [Fintype S] [DecidableEq S]
     [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
     {P : Matrix S S R} (hP : ∀ i j, 0 ≤ P i j) : |P.det| ≤ P.permanent := by
-  rw [← Matrix.det_transpose, Matrix.det_apply, ← Matrix.permanent_transpose, Matrix.permanent]
+  rw [← Matrix.det_transpose, Matrix.det_apply, Matrix.permanent_apply']
   calc |∑ σ : Equiv.Perm S, Equiv.Perm.sign σ • ∏ x, P x (σ x)|
       ≤ ∑ σ : Equiv.Perm S, |Equiv.Perm.sign σ • ∏ x, P x (σ x)| :=
         Finset.abs_sum_le_sum_abs _ _
@@ -138,7 +145,6 @@ theorem sum_fun_prod_eq_permanent_add {S R : Type*} [Fintype S] [DecidableEq S]
   rw [← Finset.sum_sdiff (Finset.subset_univ
       (Finset.univ.image (DFunLike.coe : Equiv.Perm S → S → S))),
     Finset.sum_image (fun _ _ _ _ h ↦ DFunLike.coe_injective h),
-    add_comm, ← Matrix.permanent_transpose, Matrix.permanent]
-  simp only [Matrix.transpose_apply]
+    add_comm, Matrix.permanent_apply']
 
 end Matrix
