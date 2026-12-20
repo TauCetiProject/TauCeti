@@ -20,8 +20,9 @@ over `O` exactly when the coefficients of its characteristic polynomial are inte
 ## Main results
 
 * `Matrix.isIntegral_iff_isIntegral_charpoly_coeff`: the criterion.
-* `Matrix.isIntegral_inv_of_charpoly_coeff`: the inverse of an invertible matrix is integral if the
-  coefficients of the characteristic polynomial and the determinant of the inverse are integral.
+* `Matrix.isIntegral_inv_of_isIntegral_charpoly_coeff`: the inverse of a matrix is
+  integral if the coefficients of the characteristic polynomial and the determinant of the inverse
+  are integral.
 -/
 
 public section
@@ -42,7 +43,7 @@ theorem isIntegral_charpoly_coeff (M : Matrix n n A) (hM : IsIntegral O M) (i : 
 
 /-- A matrix is integral if the coefficients of its characteristic polynomial are
 integral. -/
-theorem isIntegral_of_charpoly_coeff (M : Matrix n n A)
+theorem isIntegral_of_isIntegral_charpoly_coeff (M : Matrix n n A)
     (hM : ∀ i, IsIntegral O (M.charpoly.coeff i)) : IsIntegral O M := by
   obtain ⟨q, hq, -, hmonic⟩ :=
     lifts_and_natDegree_eq_and_monic (p := M.charpoly) (f := algebraMap (integralClosure O A) A)
@@ -56,14 +57,18 @@ theorem isIntegral_of_charpoly_coeff (M : Matrix n n A)
 are integral. -/
 theorem isIntegral_iff_isIntegral_charpoly_coeff {M : Matrix n n A} :
     IsIntegral O M ↔ ∀ i, IsIntegral O (M.charpoly.coeff i) :=
-  ⟨M.isIntegral_charpoly_coeff, M.isIntegral_of_charpoly_coeff⟩
+  ⟨M.isIntegral_charpoly_coeff, M.isIntegral_of_isIntegral_charpoly_coeff⟩
 
-/-- The inverse of an invertible matrix is integral if the coefficients of the
-characteristic polynomial and the determinant of the inverse are integral. -/
-theorem isIntegral_inv_of_charpoly_coeff (M : Matrix n n A) (hM' : IsUnit M)
+/-- The inverse of a matrix is integral if the coefficients of the characteristic polynomial and the
+determinant of the inverse are integral. If the matrix is not invertible, then `M⁻¹ = 0`. -/
+theorem isIntegral_inv_of_isIntegral_charpoly_coeff (M : Matrix n n A)
     (hM : ∀ i, IsIntegral O (M.charpoly.coeff i)) (hdet : IsIntegral O M⁻¹.det) :
     IsIntegral O M⁻¹ := by
-  refine M⁻¹.isIntegral_of_charpoly_coeff fun i ↦ ?_
+  by_cases hM' : IsUnit M
+  swap
+  · rw [nonsing_inv_apply_not_isUnit _ (mt M.isUnit_iff_isUnit_det.mpr hM')]
+    exact isIntegral_zero
+  refine M⁻¹.isIntegral_of_isIntegral_charpoly_coeff fun i ↦ ?_
   have hC : (-1 : A[X]) ^ Fintype.card n * C M⁻¹.det = C ((-1) ^ Fintype.card n * M⁻¹.det) := by
     simp
   rw [charpoly_inv M hM', ← reverse_charpoly, ← det_nonsing_inv, hC, coeff_C_mul, coeff_reverse]

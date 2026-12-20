@@ -111,8 +111,8 @@ theorem _root_.MonoidHom.isIntegral_charpoly_coeff_of_generator {Γ : Type*} [Gr
   have hinv : ρ σ⁻¹ = (ρ σ)⁻¹ :=
     (Matrix.inv_eq_left_inv (by rw [← map_mul, inv_mul_cancel, map_one])).symm
   have := ρ.finite_adjoin_range_of_isIntegral N hN σ hσ
-    ((ρ σ).isIntegral_of_charpoly_coeff h)
-    (hinv ▸ (ρ σ).isIntegral_inv_of_charpoly_coeff ((Group.isUnit σ).map ρ) h (hinv ▸ hdet))
+    ((ρ σ).isIntegral_of_isIntegral_charpoly_coeff h)
+    (hinv ▸ (ρ σ).isIntegral_inv_of_isIntegral_charpoly_coeff h (hinv ▸ hdet))
   exact (ρ γ).isIntegral_charpoly_coeff (.of_mem_of_fg _ (Module.Finite.iff_fg.mp this) _
     (Algebra.subset_adjoin (Set.mem_range_self γ))) i
 
