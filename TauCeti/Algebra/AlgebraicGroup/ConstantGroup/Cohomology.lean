@@ -349,15 +349,47 @@ theorem cohomologyIsoGroupCohomologyOfComodule_inv (n : ℕ) :
 
 end ComoduleComparison
 
+section Trivial
+
+variable (R G V : Type u) [CommRing R] [Group G] [Finite G] [AddCommGroup V] [Module R V]
+
+/-- Evaluation on group elements identifies the complexes for trivial coefficients. -/
+def hochschildComplexIsoTrivial :
+    letI := Comodule.trivial (R := R) (C := coordinateRing R G) (M := V)
+    hochschildComplex.{u, u, u} R (coordinateRing R G) V ≅
+      groupCohomology.inhomogeneousCochains (Rep.trivial R G V) :=
+  letI := Fintype.ofFinite G
+  comparisonIso (Rep.trivial R G V)
+    (s := Comodule.trivial (R := R) (C := coordinateRing R G) (M := V))
+    (representationComodule_trivial R G V)
+
+@[simp]
+theorem hochschildComplexIsoTrivial_hom_f (n : ℕ) :
+    (hochschildComplexIsoTrivial R G V).hom.f n =
+      ModuleCat.ofHom (evalCochains R G V n).toLinearMap := (rfl)
+
+@[simp]
+theorem hochschildComplexIsoTrivial_inv_f (n : ℕ) :
+    (hochschildComplexIsoTrivial R G V).inv.f n =
+      ModuleCat.ofHom (evalCochains R G V n).symm.toLinearMap := (rfl)
+
 /-- Cohomology of the trivial comodule agrees with group cohomology with trivial coefficients. -/
-noncomputable def cohomologyIsoGroupCohomologyTrivial (R G V : Type u) [CommRing R] [Group G]
-    [Fintype G] [AddCommGroup V] [Module R V] (i : ℕ) :
+def cohomologyIsoGroupCohomologyTrivial (i : ℕ) :
     letI := Comodule.trivial (R := R) (C := coordinateRing R G) (M := V)
     cohomology.{u, u, u} R (coordinateRing R G) V i ≅ groupCohomology (Rep.trivial R G V) i :=
-  HomologicalComplex.homologyMapIso
-    (comparisonIso (Rep.trivial R G V)
-      (s := Comodule.trivial (R := R) (C := coordinateRing R G) (M := V))
-      (representationComodule_trivial R G V)) i
+  HomologicalComplex.homologyMapIso (hochschildComplexIsoTrivial R G V) i
+
+@[simp]
+theorem cohomologyIsoGroupCohomologyTrivial_hom (i : ℕ) :
+    (cohomologyIsoGroupCohomologyTrivial R G V i).hom =
+      HomologicalComplex.homologyMap (hochschildComplexIsoTrivial R G V).hom i := (rfl)
+
+@[simp]
+theorem cohomologyIsoGroupCohomologyTrivial_inv (i : ℕ) :
+    (cohomologyIsoGroupCohomologyTrivial R G V i).inv =
+      HomologicalComplex.homologyMap (hochschildComplexIsoTrivial R G V).inv i := (rfl)
+
+end Trivial
 
 section Cyclic
 

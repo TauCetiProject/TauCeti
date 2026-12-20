@@ -125,7 +125,9 @@ theorem representationComodule_trivial [Group G] :
   apply LinearMap.ext
   intro v
   rw [representationComodule_coact_apply, Comodule.trivial_coact_apply]
-  simp only [Representation.trivial_apply, ← TensorProduct.tmul_sum, sum_delta]
+  have hsum : ∑ g : G, delta R G g = 1 := by
+    simpa using (eq_sum_smul_delta R G 1).symm
+  simp only [Representation.trivial_apply, ← TensorProduct.tmul_sum, hsum]
 
 end Indicators
 
@@ -147,7 +149,8 @@ theorem representationComodule_basePointsRepresentation :
   rw [representationComodule_coact_apply]
   refine (Finset.sum_congr rfl fun g _ ↦ ?_).trans
     (LinearMap.sum_tensorComponent_tmul (delta R G) (fun g ↦ (eval R G g).toLinearMap)
-      (sum_eval_smul_delta R G)
+      (fun x ↦ by
+        simpa only [AlgHom.toLinearMap_apply, eval_apply] using (eq_sum_smul_delta R G x).symm)
       (Comodule.coact (R := R) (C := coordinateRing R G) m))
   congr 1
   simpa only [MonoidHom.comp_apply, toPoints_apply] using
