@@ -109,8 +109,8 @@ theorem subset_ker_or_subset_ker_of_mem_stageComplex_false_walls {s : KSSpace h}
   simpa only [normalCLM_apply] using
     subset_ker_or_subset_ker_of_mem_hyperplanePairComplex_walls _ _ hP
 
-/-- Every point of the kernel of the second normal belongs to a wall of the two-hyperplane
-stage contained in that kernel. -/
+/-- When `s.normal b ≠ 0`, every point of `ker (s.normal b)` belongs to a wall of the
+two-hyperplane stage contained in `ker (s.normal b)`. -/
 theorem exists_mem_stageComplex_false_walls_subset_ker {s : KSSpace h} {a b : N}
     (hb : s.normal b ≠ 0) {θ : V} (hθ : s.evaluation θ b = 0) :
     ∃ P ∈ (stageComplex s a b false).walls, θ ∈ P ∧ P ⊆ {v | s.evaluation v b = 0} := by

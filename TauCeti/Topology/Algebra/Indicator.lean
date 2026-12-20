@@ -26,6 +26,9 @@ indicator of `[0, c]` when only finitely many spectral values lie in `[-c, c]`.
 
 ## Main results
 
+* `ContinuousAt.eventually_mulIndicator_neg_eq`: the multiplicative indicator of a constant on
+  `{v | f v < 0}` is locally constant near a point where `f` is continuous and nonzero.
+
 * `ContinuousAt.mulIndicator`, `ContinuousAt.indicator`: the indicator `s.indicator f` is
   continuous at a point where `f` is continuous, provided `f` vanishes there if it lies on the
   frontier of `s`.
