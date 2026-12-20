@@ -93,8 +93,12 @@ theorem pairing_eq_pairing_range [Module.Flat R C]
     {P : FGComoduleCat.{u, v, v} R C → Prop} (Φ : f.SemiInvariantPairing g h M P)
     {V : FGComoduleCat.{u, v, v} R C} (hV : P V)
     (m : f.semiInvariants g V) (φ : f.semiInvariantFunctionals h V)
-    (hE : P (FGComoduleCat.of (R := R) (C := C)
+    (hE : letI : Module.Finite R (Hom.range (matrixCoefficientHom (C := C) φ.val)) :=
+        Hom.range_finite _
+      P (FGComoduleCat.of (R := R) (C := C)
       (Hom.range (matrixCoefficientHom (C := C) φ.val)))) :
+    letI : Module.Finite R (Hom.range (matrixCoefficientHom (C := C) φ.val)) :=
+      Hom.range_finite _
     Φ.pairing V hV m φ =
       Φ.pairing (FGComoduleCat.of (R := R) (C := C)
           (Hom.range (matrixCoefficientHom (C := C) φ.val)))
@@ -138,6 +142,7 @@ theorem pairing_eq_of_matrixCoefficient_eq [Module.Flat R C]
     fun _ hx ↦ Hom.mem_range.mp hx
   let e : E ≃ₗ[R] Shrink.{w} E := (Shrink.linearEquiv R E).symm
   let : Comodule R C (Shrink.{w} E) := Transport (R := R) (C := C) e
+  have : Module.Finite R E := Hom.range_finite (matrixCoefficientHom (C := C) χ)
   have : Module.Finite R (Shrink.{w} E) := Module.Finite.equiv e
   let U := FGComoduleCat.of (R := R) (C := C) (Shrink.{w} E)
   have hU : P U := hC U (E.subtype.comp (transportInvHom (R := R) (C := C) e))
