@@ -28,13 +28,11 @@ generalises the field case in @jizhi-de-jichi's
 theorem IsRelPrime.reverse {R : Type*} [Semiring R] [NoZeroDivisors R] {p q : R[X]}
     (h : IsRelPrime p q) : IsRelPrime p.reverse q.reverse := by
   let e : R[X] ≃* R[X] :=
-    { toFun := mirror
-      invFun := mirror
-      left_inv := mirror_mirror
-      right_inv := mirror_mirror
+    { toEquiv := Function.Involutive.toPerm _ mirror_involutive
       map_mul' := fun p q ↦ mirror_mul_of_domain p q }
   have hm : IsRelPrime p.mirror q.mirror := by
     apply IsRelPrime.of_map e
-    simpa only [e, MulEquiv.coe_mk, Equiv.coe_fn_mk, mirror_mirror] using h
+    simpa only [e, MulEquiv.coe_mk, Function.Involutive.toPerm, Equiv.coe_fn_mk,
+      mirror_mirror] using h
   rw [mirror, mirror] at hm
   exact fun _ hp hq ↦ hm (dvd_mul_of_dvd_left hp _) (dvd_mul_of_dvd_left hq _)
