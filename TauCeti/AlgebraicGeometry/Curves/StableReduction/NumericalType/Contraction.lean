@@ -7,12 +7,13 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.NumericalType.Minimal
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
-import TauCeti.AlgebraicGeometry.Curves.StableReduction.Picard.Basic
+import Mathlib.Tactic.Ring
 
 /-!
 # Contracting a `(-1)`-index of a numerical type
