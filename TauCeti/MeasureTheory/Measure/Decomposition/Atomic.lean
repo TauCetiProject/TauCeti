@@ -61,6 +61,8 @@ finite atoms and an atomless remainder.
   of a σ-finite measure has no atoms.
 * `MeasureTheory.Measure.exists_countable_isAtom_noAtoms_restrict_compl`: an s-finite measure has a
   countable family of pairwise disjoint atoms off whose union it has no atoms.
+* `MeasureTheory.Measure.localConfig_map`: local configurations are transported by measurable
+  embeddings.
 
 ## References
 
@@ -425,6 +427,15 @@ theorem localConfig_eq_empty_of_infinite (h : (Δ ∩ μ.positiveSingletons).Inf
   simp only [Set.Infinite] at h
   simp [localConfig, h]
 
+/-- The local configuration in `Δ` depends only on which points of `Δ` have positive mass. -/
+theorem localConfig_congr {ν : Measure X} (h : ∀ a ∈ Δ, μ {a} = 0 ↔ ν {a} = 0) :
+    μ.localConfig Δ = ν.localConfig Δ := by
+  have hΔ : Δ ∩ μ.positiveSingletons = Δ ∩ ν.positiveSingletons := by
+    ext a
+    simp only [mem_inter_iff, mem_positiveSingletons_iff]
+    exact and_congr_right fun ha ↦ not_congr (h a ha)
+  rw [localConfig, localConfig, hΔ]
+
 /-- A measure whose singletons are null, such as Lebesgue measure, has empty local configuration
 in every set, whatever its mass there. -/
 @[simp]
@@ -446,6 +457,32 @@ theorem localConfig_smul {c : ℝ≥0∞} (hc : c ≠ 0) (μ : Measure X) (Δ : 
     ext a
     simp [hc]
   rw [localConfig, localConfig, h]
+
+/-- The local configuration in `Δ` of the image of `μ` under a measurable embedding `f` is the
+image of the local configuration of `μ` in `f ⁻¹' Δ`. -/
+theorem localConfig_map {Y : Type*} [MeasurableSpace Y] {f : X → Y} (hf : MeasurableEmbedding f)
+    (μ : Measure X) (Δ : Set Y) :
+    (μ.map f).localConfig Δ = (μ.localConfig (f ⁻¹' Δ)).map ⟨f, hf.injective⟩ := by
+  have hpre (a : X) : f ⁻¹' {f a} = {a} := by
+    rw [← image_singleton, hf.injective.preimage_image]
+  have himg : Δ ∩ (μ.map f).positiveSingletons = f '' ((f ⁻¹' Δ) ∩ μ.positiveSingletons) := by
+    ext b
+    simp only [mem_inter_iff, mem_positiveSingletons_iff, hf.map_apply, mem_image, mem_preimage]
+    constructor
+    · rintro ⟨hb, hμ⟩
+      obtain ⟨a, rfl⟩ : b ∈ range f := by
+        by_contra h
+        exact hμ (by rw [preimage_singleton_eq_empty.2 h, measure_empty])
+      rw [hpre] at hμ
+      exact ⟨a, ⟨hb, hμ⟩, rfl⟩
+    · rintro ⟨a, ⟨ha, hμ⟩, rfl⟩
+      exact ⟨ha, by rwa [hpre]⟩
+  by_cases hfin : ((f ⁻¹' Δ) ∩ μ.positiveSingletons).Finite
+  · refine Finset.coe_injective ?_
+    rw [coe_localConfig (himg ▸ hfin.image f), Finset.coe_map, coe_localConfig hfin, himg,
+      Function.Embedding.coeFn_mk]
+  · rw [localConfig_eq_empty_of_infinite hfin, Finset.map_empty,
+      localConfig_eq_empty_of_infinite (himg ▸ Set.Infinite.image hf.injective.injOn hfin)]
 
 /-- For measurable singletons, the local configuration of a Dirac mass is its point, if it lies
 in the window. -/
