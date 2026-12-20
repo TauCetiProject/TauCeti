@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Coefficients
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import TauCeti.Analysis.SpecialFunctions.Airy.Zeta
 public import TauCeti.Analysis.SpecialFunctions.SchlafliIntegral.Amplitude
-import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.LaplaceTransform.BinomialKernel
 import TauCeti.Analysis.SpecialFunctions.Airy.LaplaceIntegral
@@ -199,15 +198,10 @@ theorem isBigO_airyAi_sub_sum_of_lt_two_pi_div_three {θ : ℝ} (hθ : θ < 2 * 
   have hsum (ζ : ℂ) : ∑ k ∈ Finset.range N, (-1) ^ k * (airyU k : ℂ) / ζ ^ k =
       (Complex.Gamma (5 / 6))⁻¹ * ∑ k ∈ Finset.range N,
         Ring.choose (-(1 / 6) : ℂ) k * Complex.Gamma (5 / 6 + k) * (2 * ζ)⁻¹ ^ k := by
-    have hΓ : Complex.Gamma (5 / 6) ≠ 0 := Complex.Gamma_ne_zero_of_re_pos (by norm_num)
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have h := ringChoose_sub_half_mul_Gamma_add_half_add (ν := 1 / 3)
-      (ne_neg_natCast_of_re_pos (by norm_num)) k
-    rw [hankelCoeff_one_third] at h
-    norm_num at h
-    rw [h, inv_pow, mul_pow, div_eq_mul_inv]
-    field_simp
+    have e₁ : (1 / 3 : ℂ) - 1 / 2 = -(1 / 6) := by norm_num
+    have e₂ : (1 / 3 : ℂ) + 1 / 2 = 5 / 6 := by norm_num
+    simp_rw [← hankelCoeff_one_third]
+    rw [sum_hankelCoeff_div_pow_eq (ne_neg_natCast_of_re_pos (by norm_num)), e₁, e₂]
   refine (hpre.mul (hint.trans hpow)).congr' ?_
     (Eventually.of_forall fun z ↦ (div_eq_mul_inv _ _).symm)
   filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ)),
@@ -222,12 +216,9 @@ theorem isBigO_airyAi_sub_sum_of_lt_two_pi_div_three {θ : ℝ} (hθ : θ < 2 * 
 `Ai(x) ∼ e^{-ζ} / (2√π x^{1/4})` with `ζ = (2/3) x^{3/2}`. -/
 theorem _root_.Real.isEquivalent_airyAi :
     Real.airyAi ~[atTop] fun x ↦ Real.exp (-Real.airyZeta x) / (2 * √π * x ^ (1 / 4 : ℝ)) := by
-  have hreal : Tendsto (fun x : ℝ ↦ (x : ℂ)) atTop (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 0}) := by
-    refine tendsto_inf.2 ⟨RCLike.tendsto_ofReal_atTop_cobounded ℂ, tendsto_principal.2 ?_⟩
-    filter_upwards [eventually_ge_atTop 0] with x hx
-    simp [arg_ofReal_of_nonneg hx]
-  have h := ((isBigO_airyAi_sub_sum_of_lt_two_pi_div_three (θ := 0) (by positivity) 1).comp_tendsto
-    hreal).norm_left
+  have h := ((isBigO_airyAi_sub_sum_of_lt_two_pi_div_three (θ := π - π)
+    (by linarith [Real.pi_pos]) 1).comp_tendsto
+      (tendsto_ofReal_atTop_cobounded_sector le_rfl)).norm_left
   -- on the positive axis every term of the expansion is real
   have hζ (x : ℝ) (hx : 0 < x) : (2 / 3 : ℂ) * (x : ℂ) ^ (3 / 2 : ℂ) = Real.airyZeta x :=
     (Real.ofReal_airyZeta hx.le).symm
