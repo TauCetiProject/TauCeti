@@ -20,8 +20,8 @@ import TauCeti.Geometry.Manifold.Riemannian.Distance
 
 Let `γ : ℝ → M` be a curve in a Riemannian manifold and `V` a tangent field along `γ`. The
 **exponential variation** `TauCeti.Manifold.exponentialVariation I γ V` is the two-parameter
-family `(s, t) ↦ exp_(γ t) (s • V t)`. Its central curve is `γ`, even for a manifold with boundary
-or without a Hausdorff assumption.
+family `(s, t) ↦ exp_(γ t) (s • V t)`. On a `C³` manifold with a `C²` metric its central curve
+is `γ`, even with boundary or without a Hausdorff assumption.
 
 For the variation field, regularity and transverse geodesic results, assume that `M` is
 boundaryless and Hausdorff. The variation field is then `V`. The family is jointly `C^n`
@@ -119,10 +119,14 @@ namespace TauCeti.Manifold
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   (γ : ℝ → M) (V : ∀ t, TangentSpace I (γ t))
+
+section
+
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 variable (I) in
 /-- The exponential variation `(s, t) ↦ exp_(γ t) (s • V t)` of the curve `γ` along the tangent
@@ -136,12 +140,6 @@ theorem exponentialVariation_apply (s t : ℝ) :
     exponentialVariation I γ V s t = riemannianExp I M (γ t) (s • V t) :=
   (rfl)
 
-/-- The central curve of the exponential variation is the original curve. -/
-@[simp]
-theorem exponentialVariation_zero : exponentialVariation I γ V 0 = γ := by
-  funext t
-  simp only [exponentialVariation_apply, zero_smul, riemannianExp_zero]
-
 /-- Replacing the field `V` by `-V` reverses the variation parameter of the exponential
 variation. -/
 @[simp]
@@ -149,6 +147,19 @@ theorem exponentialVariation_neg (s : ℝ) :
     exponentialVariation I γ (-V) s = exponentialVariation I γ V (-s) := by
   funext t
   simp only [exponentialVariation_apply, Pi.neg_apply, smul_neg, neg_smul]
+
+end
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] in
+/-- The central curve of the exponential variation is the original curve. -/
+@[simp]
+theorem exponentialVariation_zero : exponentialVariation I γ V 0 = γ := by
+  funext t
+  rw [exponentialVariation_apply, riemannianExp_zero_smul]
+
+variable [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 variable [I.Boundaryless] [T2Space M]
 

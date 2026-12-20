@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Symplectic.Annulus.Gradient
 public import TauCeti.Geometry.Symplectic.Annulus.TwistBand
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
 # The compact block of the cyclic action and its cut-off gradient flow
@@ -52,13 +50,9 @@ flow `TauCeti.globalFlow` is a complete flow whose trajectories are negative gra
 of `W` while they stay near `K`; in particular its rest points in `K` are the critical points of
 `W` there.
 
-The Lyapunov property only needs `V` to be `C¹` at its zeros and a nonnegative multiple of
-`-grad W` everywhere. Where `V` is nonzero, `W` has nonzero differential and hence is
-differentiable. Thus `W` never increases along an integral curve of `V`
-(`TauCeti.antitone_quotientCyclicAction_comp`), and it strictly decreases
-along a trajectory after any time at which `V` does not vanish
-(`TauCeti.quotientCyclicAction_lt_of_ne_zero`). Thus `W` strictly decreases along every
-nonconstant trajectory.
+This field satisfies the hypotheses of `TauCeti.antitone_quotientCyclicAction_comp` and
+`TauCeti.quotientCyclicAction_lt_of_ne_zero`, so `W` decreases strictly along its nonconstant
+trajectories.
 
 ## Main definitions
 
@@ -72,8 +66,6 @@ nonconstant trajectory.
   bands of lifts of annulus maps is compact.
 * `TauCeti.exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction`: the
   complete cut-off negative gradient field.
-* `TauCeti.antitone_quotientCyclicAction_comp`, `TauCeti.quotientCyclicAction_lt_of_ne_zero`: the
-  cyclic action is a Lyapunov function for the cut-off flow.
 
 ## References
 
@@ -239,37 +231,6 @@ theorem exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAc
     exact (contMDiffAt_neg_mgradient_quotientCyclicAction hS fun i ↦
       (hSU i).contDiffAt ((hU i).mem_nhds (mem_cyclicBlock.1 hq i))).contMDiffWithinAt
   exact hK.exists_isCompleteVectorField_eventuallyEq hn (isOpen_quotientCyclicBlock hU) hgrad hKU
-
-variable {V : (y : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)) →
-  TangentSpace 𝓘(ℝ, ZMod N → ℝ) y}
-
-variable (hV : ∀ y, V y = 0 → ContMDiffAt 𝓘(ℝ, ZMod N → ℝ) 𝓘(ℝ, ZMod N → ℝ).tangent 1
-    (fun z ↦ (⟨z, V z⟩ : TangentBundle 𝓘(ℝ, ZMod N → ℝ) _)) y)
-  (hVc : letI := diagonalQuotientRiemannianBundle (ZMod N)
-    ∀ y, ∃ c : ℝ, 0 ≤ c ∧ V y = c • -mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y)
-  {γ : ℝ → (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)}
-
-include hV hVc
-
-/-- **The cyclic action is a Lyapunov function.** If `V` is a nonnegative multiple of the
-negative gradient of the descended cyclic action `W` and is `C¹` at its zeros, then `W` never
-increases along an integral curve of `V`. -/
-theorem antitone_quotientCyclicAction_comp (hγ : IsMIntegralCurve γ V) :
-    Antitone (quotientCyclicAction hS ∘ γ) :=
-  letI := diagonalQuotientRiemannianBundle (ZMod N)
-  have h y := mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient (hVc y)
-  hγ.antitone_comp_of_ne_zero hV (fun y hy ↦ (h y hy).1) fun y hy ↦ (h y hy).2.le
-
-/-- **The cyclic action strictly decreases along nonconstant trajectories.**
-Under the hypotheses of `TauCeti.antitone_quotientCyclicAction_comp`, if `V` does not vanish at the
-point `γ s` of an integral curve `γ` of `V`, then `W(γ t) < W(γ s)` for every `t > s`. -/
-theorem quotientCyclicAction_lt_of_ne_zero (hγ : IsMIntegralCurve γ V)
-    {s t : ℝ} (hs : V (γ s) ≠ 0) (hst : s < t) :
-    quotientCyclicAction hS (γ t) < quotientCyclicAction hS (γ s) :=
-  letI := diagonalQuotientRiemannianBundle (ZMod N)
-  have h y := mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient (hVc y)
-  hγ.lt_of_mvfderiv_apply_lt_zero_of_ne_zero hV (fun y hy ↦ (h y hy).1)
-    (fun y hy ↦ (h y hy).2.le) (h _ hs).2 hst
 
 end Flow
 

@@ -370,7 +370,7 @@ theorem two_le_encard_setOf_mem_and_mvfderiv_quotientCyclicAction_eq_zero :
       (t : ℝ) (ht : 0 < t) (hty : φ t y ≠ y) :
       quotientCyclicAction hS (φ t y) < quotientCyclicAction hS y :=
     quotientCyclicAction_globalFlow_lt hS hV hVc
-      (fun y ↦ (hVg y).imp fun _ hc ↦ ⟨hc.1.1, hc.2⟩) ht hty
+      (fun s ↦ (hVg (φ s y)).imp fun _ hc ↦ ⟨hc.1.1, hc.2⟩) ht hty
   -- The count of Conley and Zehnder; rest points of the flow in the block are critical points.
   refine (Flow.two_le_encard_setOf_mem_and_forall_apply_eq_of_angleClass_ne_zero hKc
     ⟨_, (Φ.invFun (0, 0)).property⟩ hτ hL u (fun j ↦ (hu j).2.injective) hWc hW hf).trans

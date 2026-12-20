@@ -225,7 +225,7 @@ theorem two_le_encard_setOf_mem_quotientCyclicBlock_and_mvfderiv_eq_zero :
   have hW (x) (_ : ∀ t, ϕ t x ∈ quotientCyclicBlock W) (t : ℝ) (ht : 0 < t) (hxt : ϕ t x ≠ x) :
       quotientCyclicAction hS (ϕ t x) < quotientCyclicAction hS x :=
     quotientCyclicAction_globalFlow_lt hS hV hVc
-      (fun y ↦ (hVmul y).imp fun _ hc ↦ ⟨hc.1.1, hc.2⟩) ht hxt
+      (fun s ↦ (hVmul (ϕ s x)).imp fun _ hc ↦ ⟨hc.1.1, hc.2⟩) ht hxt
   -- the rest points of the flow in the block are critical points of the descended action
   refine (Flow.two_le_encard_setOf_mem_and_forall_apply_eq_of_angleClass_ne_zero (R := ℝ) hKc hne
     hτ hL u (fun j ↦ (hu j).2.injective) hWc hW

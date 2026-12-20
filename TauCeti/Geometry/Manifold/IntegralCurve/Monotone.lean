@@ -71,7 +71,7 @@ chord is shown to stay out of a region on which its Hamiltonian vector fields va
   at which `df(v) < 0`.
 * `IsMIntegralCurve.antitone_comp_of_ne_zero`,
   `IsMIntegralCurve.lt_of_mvfderiv_apply_lt_zero_of_ne_zero`: the same when the field is
-  `C¹` at its zeros and `f` is differentiable with `df(v) ≤ 0` wherever `v ≠ 0`.
+  `C¹` at its zeros on `γ` and `f` is differentiable with `df(v) ≤ 0` elsewhere on `γ`.
 * `IsMIntegralCurveOn.strictAntiOn_comp`: `f` strictly decreases along an integral curve on a
   convex set of times when `df(v) < 0` along `γ` at its interior times.
 * `IsMIntegralCurveOn.apply_eq_add_smul_of_mvfderiv_apply_eq`: a map `g` into a normed space
@@ -145,15 +145,14 @@ theorem apply_eq_of_forall_eq_zero [IsManifold I 1 M] (hγ : IsMIntegralCurve γ
       rfl) t s
 
 /-- **Monotonicity along an integral curve, away from the zeros of the field.** Let `v` be
-`C¹` at its zeros and `f` a real function differentiable with
-`df(v) ≤ 0` at every point where `v` does not vanish. Then `f` is antitone along every integral
-curve of `v`: an integral curve through a zero of `v` is constant, and any other one stays where
-`v ≠ 0`. Nothing is assumed of `f` at the zeros of `v`. -/
+`C¹` at the zeros it has on its integral curve `γ`. If `f` is differentiable with `df(v) ≤ 0`
+elsewhere on `γ`, then `f` is antitone along `γ`. A curve through a zero is constant, so
+nothing is assumed of `f` at the zeros of `v`. -/
 theorem antitone_comp_of_ne_zero [IsManifold I 1 M]
-    (hv : ∀ x, v x = 0 → CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) x)
+    (hv : ∀ t, v (γ t) = 0 → CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
     (hγ : IsMIntegralCurve γ v)
-    (hf : ∀ x, v x ≠ 0 → MDifferentiableAt I 𝓘(ℝ) f x)
-    (hvf : ∀ x, v x ≠ 0 → mvfderiv I f x (v x) ≤ 0) : Antitone (f ∘ γ) := by
+    (hf : ∀ t, v (γ t) ≠ 0 → MDifferentiableAt I 𝓘(ℝ) f (γ t))
+    (hvf : ∀ t, v (γ t) ≠ 0 → mvfderiv I f (γ t) (v (γ t)) ≤ 0) : Antitone (f ∘ γ) := by
   by_cases h : ∃ u, v (γ u) = 0
   · -- the curve passes through a zero of `v`, so it is constant
     obtain ⟨u, hu⟩ := h
@@ -163,14 +162,13 @@ theorem antitone_comp_of_ne_zero [IsManifold I 1 M]
   · exact hγ.antitone_comp (fun u ↦ hf _ (not_exists.1 h u)) fun u ↦ hvf _ (not_exists.1 h u)
 
 /-- **Strict decrease along an integral curve, away from the zeros of the field.** Let `v` be
-`C¹` at its zeros and `f` a real function differentiable with
-`df(v) ≤ 0` at every point where `v` does not vanish. If `df(v) < 0` at `γ s` for an integral
-curve `γ` of `v`, then `f (γ t) < f (γ s)` for every `t > s`. -/
+`C¹` at the zeros it has on its integral curve `γ`. Suppose `f` is differentiable with `df(v) ≤ 0`
+elsewhere on `γ`. If `df(v) < 0` at `γ s`, then `f (γ t) < f (γ s)` for every `t > s`. -/
 theorem lt_of_mvfderiv_apply_lt_zero_of_ne_zero [IsManifold I 1 M]
-    (hv : ∀ x, v x = 0 → CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) x)
+    (hv : ∀ t, v (γ t) = 0 → CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
     (hγ : IsMIntegralCurve γ v)
-    (hf : ∀ x, v x ≠ 0 → MDifferentiableAt I 𝓘(ℝ) f x)
-    (hvf : ∀ x, v x ≠ 0 → mvfderiv I f x (v x) ≤ 0) {s t : ℝ}
+    (hf : ∀ t, v (γ t) ≠ 0 → MDifferentiableAt I 𝓘(ℝ) f (γ t))
+    (hvf : ∀ t, v (γ t) ≠ 0 → mvfderiv I f (γ t) (v (γ t)) ≤ 0) {s t : ℝ}
     (hs : mvfderiv I f (γ s) (v (γ s)) < 0) (hst : s < t) : f (γ t) < f (γ s) := by
   -- `v` does not vanish at `γ s`, so the curve is not constant and avoids the zeros of `v`
   have hvs : v (γ s) ≠ 0 := fun h ↦ lt_irrefl (0 : ℝ) (by rwa [h, map_zero] at hs)

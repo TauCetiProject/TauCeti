@@ -44,10 +44,10 @@ variable {E V H G M N P : Type*}
   [TopologicalSpace M] [ChartedSpace H M]
   [TopologicalSpace N] [ChartedSpace G N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsManifold J ∞ N]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
   {n : ℕ∞ω}
 
+variable [IsManifold J 3 N]
+  [IsContMDiffRiemannianBundle J 2 V (fun y : N ↦ TangentSpace J y)] in
 /-- The normal exponential sends the zero orthogonal normal vector at `x` to `f x`. -/
 theorem normalExp_fiber_zero (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
     f.normalExp (P := P) hn
@@ -56,7 +56,8 @@ theorem normalExp_fiber_zero (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x :
   rw [Submodule.coe_zero, map_zero]
   exact f.normalExp_zeroSection (P := P) hn x
 
-variable [J.Boundaryless] [T2Space N]
+variable [IsManifold J ∞ N]
+  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] [J.Boundaryless] [T2Space N]
 
 /-- The natural domain in a fixed orthogonal normal fibre is open. -/
 theorem isOpen_normalExpDomain_fiber

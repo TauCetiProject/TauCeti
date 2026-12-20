@@ -11,10 +11,12 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 /-!
 # The maximal geodesic with prescribed initial data
 
-This file turns the maximal-interval description of geodesic existence into a canonical curve.
+This file chooses a total curve for each initial position and velocity.
 The maximal geodesic through `p` with initial velocity `v` is the base projection of the maximal
-integral curve of the geodesic spray through `(p, v)`. With zero initial velocity it is constant,
-even on manifolds with boundary or without the Hausdorff property. For a boundaryless model,
+integral curve of the geodesic spray through `(p, v)`. The choice is made separately at each
+time and only requires a `C²` manifold with a `C¹` metric. On a `C³` manifold with a `C²` metric
+the spray is `C¹`, so with zero initial velocity this curve is constant even on manifolds with
+boundary or without the Hausdorff property. For a smooth boundaryless model and smooth metric,
 the integral-curve domain is exactly `geodesicInterval I M p v`. On a Hausdorff manifold with
 this model the projected curve is a geodesic with the prescribed initial data on that interval.
 
@@ -72,12 +74,16 @@ variable
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
 variable [FiniteDimensional ℝ E]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+section Definition
+
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 variable (I M) in
-/-- The maximal geodesic through `p` with initial velocity `v`, junk-valued at `p` outside its
-maximal interval. -/
+/-- The projection of the chosen maximal integral curve of the geodesic spray from `(p, v)`.
+At times with no integral-curve witness it takes the value `p`. -/
 def maximalGeodesic (p : M) (v : TangentSpace I p) (t : ℝ) : M :=
   (maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p v) t).proj
 
@@ -101,6 +107,13 @@ theorem maximalGeodesic_congr {q p : M} (h : q = p) {w : TangentSpace I q}
     maximalGeodesic I M p v 0 = p := by
   rw [maximalGeodesic_def, maximalIntegralCurve_zero]
 
+end Definition
+
+section Stationary
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+
 /-- The maximal geodesic with zero initial velocity is the constant curve. -/
 @[simp] theorem maximalGeodesic_zero_velocity (p : M) :
     maximalGeodesic I M p (0 : TangentSpace I p) = fun _ ↦ p := by
@@ -108,7 +121,10 @@ theorem maximalGeodesic_congr {q p : M} (h : q = p) {w : TangentSpace I q}
   rw [maximalGeodesic_def, maximalIntegralCurve_eq_const_of_eq_zero
     contMDiff_one_geodesicSpray.contMDiffAt (geodesicSpray_zero p)]
 
-variable [I.Boundaryless]
+end Stationary
+
+variable [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless]
 
 /-- The maximal integral-curve domain of the geodesic spray through `(p, v)` is the maximal
 geodesic interval with initial data `(p, v)`. -/

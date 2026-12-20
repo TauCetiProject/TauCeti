@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.Riemannian.DotProduct
 public import TauCeti.Geometry.Symplectic.Annulus.DiagonalQuotient
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
 # The negative gradient of the cyclic action on the diagonal quotient
@@ -58,6 +60,11 @@ negative gradient is a `C^n` vector field on the quotient
   derivatives of the generating functions.
 * `TauCeti.isMIntegralCurve_mk_comp_neg_mgradient_quotientCyclicAction`: solutions of
   `dx_i / dt = y_i - Y_(i-1)` project to negative gradient trajectories on the quotient.
+* `TauCeti.antitone_quotientCyclicAction_comp` and `TauCeti.quotientCyclicAction_lt_of_ne_zero`
+  give descent along trajectories where the field is a nonnegative multiple of the negative
+  gradient and is `C¹` at its zeros.
+* `TauCeti.quotientCyclicAction_globalFlow_lt` gives strict descent on a nonconstant orbit
+  of a complete `C¹` field satisfying the same multiple condition along that orbit.
 
 ## References
 
@@ -196,5 +203,67 @@ theorem isMIntegralCurve_mk_comp_neg_mgradient_quotientCyclicAction {γ : ℝ �
   -- the differential of the projection is the identity of the tangent spaces, which Mathlib
   -- identifies with `ZMod N → ℝ` by definition, so its composite with the map is the map itself
   exact congrArg (ContinuousLinearMap.toSpanSingleton ℝ) hv
+
+/-! ### The cyclic action as a Lyapunov function -/
+
+variable {V : (y : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)) →
+  TangentSpace 𝓘(ℝ, ZMod N → ℝ) y}
+
+section Trajectory
+
+variable {γ : ℝ → (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)}
+  (hV : ∀ t, V (γ t) = 0 → ContMDiffAt 𝓘(ℝ, ZMod N → ℝ) 𝓘(ℝ, ZMod N → ℝ).tangent 1
+    (fun z ↦ (⟨z, V z⟩ : TangentBundle 𝓘(ℝ, ZMod N → ℝ) _)) (γ t))
+  (hVc : letI := diagonalQuotientRiemannianBundle (ZMod N)
+    ∀ t, ∃ c : ℝ, 0 ≤ c ∧
+      V (γ t) = c • -mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) (γ t))
+
+include hV hVc
+
+/-- **The cyclic action is a Lyapunov function.** Let `γ` be an integral curve of `V`.
+If along `γ` the field is a nonnegative multiple of the negative gradient of the descended
+cyclic action `W` and is `C¹` at its zeros there, then `W` never increases along `γ`. -/
+theorem antitone_quotientCyclicAction_comp (hγ : IsMIntegralCurve γ V) :
+    Antitone (quotientCyclicAction hS ∘ γ) :=
+  letI := diagonalQuotientRiemannianBundle (ZMod N)
+  have h t := mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient (hVc t)
+  hγ.antitone_comp_of_ne_zero hV (fun u hu ↦ (h u hu).1) fun u hu ↦ (h u hu).2.le
+
+/-- **The cyclic action strictly decreases along nonconstant trajectories.**
+Under the hypotheses of `TauCeti.antitone_quotientCyclicAction_comp`, if `V` does not vanish at the
+point `γ s` of an integral curve `γ` of `V`, then `W(γ t) < W(γ s)` for every `t > s`. -/
+theorem quotientCyclicAction_lt_of_ne_zero (hγ : IsMIntegralCurve γ V)
+    {s t : ℝ} (hs : V (γ s) ≠ 0) (hst : s < t) :
+    quotientCyclicAction hS (γ t) < quotientCyclicAction hS (γ s) :=
+  letI := diagonalQuotientRiemannianBundle (ZMod N)
+  have h t := mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient (hVc t)
+  hγ.lt_of_mvfderiv_apply_lt_zero_of_ne_zero hV (fun u hu ↦ (h u hu).1)
+    (fun u hu ↦ (h u hu).2.le) (h _ hs).2 hst
+
+end Trajectory
+
+variable (hV : ContMDiff 𝓘(ℝ, ZMod N → ℝ) 𝓘(ℝ, ZMod N → ℝ).tangent 1
+    (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, ZMod N → ℝ) _)))
+  (hVc : IsCompleteVectorField V)
+
+/-- **The cyclic action strictly decreases along nonconstant orbits.** Let `V` be a complete
+`C¹` vector field on the diagonal quotient which is a nonnegative multiple of the negative
+gradient of the descended cyclic action `W` along the orbit of `y`. If the global flow
+of `V` moves `y` by a positive time `t`, then `W` is strictly smaller at the moved point. -/
+theorem quotientCyclicAction_globalFlow_lt
+    {y : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)}
+    (hVg : letI := diagonalQuotientRiemannianBundle (ZMod N)
+      ∀ s, ∃ c : ℝ, 0 ≤ c ∧ V (globalFlow V hV hVc s y) =
+        c • -mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) (globalFlow V hV hVc s y))
+    {t : ℝ} (ht : 0 < t)
+    (hty : globalFlow V hV hVc t y ≠ y) :
+    quotientCyclicAction hS (globalFlow V hV hVc t y) < quotientCyclicAction hS y := by
+  -- the field does not vanish at `y`, since otherwise `y` would be a rest point
+  have hy : V (globalFlow V hV hVc 0 y) ≠ 0 := by
+    rw [Flow.map_zero_apply]
+    exact fun h ↦ hty ((forall_globalFlow_eq_self_iff hV hVc y).2 h t)
+  have h := quotientCyclicAction_lt_of_ne_zero hS
+    (fun s _ ↦ hV (globalFlow V hV hVc s y)) hVg (isMIntegralCurve_globalFlow hV hVc y) hy ht
+  rwa [Flow.map_zero_apply] at h
 
 end TauCeti

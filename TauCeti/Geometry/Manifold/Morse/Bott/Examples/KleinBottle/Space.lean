@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Dynamics.Flow.LevelCrossing
 public import TauCeti.Dynamics.Flow.Stable
 import TauCeti.Geometry.Manifold.Flow.Complete
-import TauCeti.Geometry.Manifold.Morse.Trajectory
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!

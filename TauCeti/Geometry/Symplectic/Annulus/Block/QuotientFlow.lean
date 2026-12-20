@@ -25,7 +25,8 @@ counted inside `K` by the cup-length count of Conley and Zehnder
 (`Flow.two_le_encard_setOf_mem_and_forall_apply_eq_of_angleClass_ne_zero`). That count asks the
 flow for three properties on the block: its exit time from `K` is continuous on `K`, its exit set
 is the set of points of exit time zero, and a Lyapunov function strictly decreases along its
-nonconstant orbits. This file proves them for the global flow `φ` of such a vector field `V`.
+nonconstant orbits. This file proves the first two properties for the
+global flow `φ` of such a vector field `V`.
 
 The exit time was computed on the configuration space `ℤ/N → ℝ`
 (`TauCeti.exitTime_eq_zero_iff_exists_stripGeneratingSource_snd_mem`,
@@ -41,17 +42,15 @@ the exit time of `φ` from `K` at `[q]` (`Flow.exitTime_preimage`), so:
 * for closed `K` the exit time is continuous on `K`
   (`TauCeti.continuousOn_exitTime_globalFlow`), since the projection is an open quotient map.
 
-Finally, when `V` is a nonnegative multiple of `-grad W` everywhere, `W` strictly decreases along
-every nonconstant orbit of `φ` (`TauCeti.quotientCyclicAction_globalFlow_lt`). This applies to
-the cut-off flow regardless of its support.
+The Lyapunov property is independent of the block. The result
+`TauCeti.quotientCyclicAction_globalFlow_lt` in `TauCeti.Geometry.Symplectic.Annulus.Gradient`
+applies to the cut-off field.
 
 ## Main results
 
 * `TauCeti.exitTime_globalFlow_coe_eq_zero_iff`: the exit set of the block of the diagonal
   quotient.
 * `TauCeti.continuousOn_exitTime_globalFlow`: continuity of the exit time on the block.
-* `TauCeti.quotientCyclicAction_globalFlow_lt`: the cyclic action strictly decreases along the
-  nonconstant orbits of the flow.
 
 ## References
 
@@ -160,25 +159,5 @@ theorem continuousOn_exitTime_globalFlow (hKc : IsClosed K) :
   exact (QuotientAddGroup.isOpenQuotientMap_mk).continuousOn_comp_iff.1 h
 
 end ExitTime
-
-/-! ### The cyclic action as a Lyapunov function -/
-
-/-- **The cyclic action strictly decreases along nonconstant orbits.** Let `V` be a complete
-`C¹` vector field on the diagonal quotient which is a nonnegative multiple of the negative
-gradient of the descended cyclic action `W` at every point. If the global flow of `V` moves `y`
-by a positive time `t`, then `W` is strictly smaller at the moved point. -/
-theorem quotientCyclicAction_globalFlow_lt
-    (hVg : letI := diagonalQuotientRiemannianBundle (ZMod N)
-      ∀ y, ∃ c : ℝ, 0 ≤ c ∧ V y = c • -mgradient 𝓘(ℝ, ZMod N → ℝ) (quotientCyclicAction hS) y)
-    {y : (ZMod N → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod N → ℝ)} {t : ℝ} (ht : 0 < t)
-    (hty : globalFlow V hV hVc t y ≠ y) :
-    quotientCyclicAction hS (globalFlow V hV hVc t y) < quotientCyclicAction hS y := by
-  -- the field does not vanish at `y`, since otherwise `y` would be a rest point
-  have hy : V (globalFlow V hV hVc 0 y) ≠ 0 := by
-    rw [Flow.map_zero_apply]
-    exact fun h ↦ hty ((forall_globalFlow_eq_self_iff hV hVc y).2 h t)
-  have h := quotientCyclicAction_lt_of_ne_zero hS (fun z _ ↦ hV z) hVg
-    (isMIntegralCurve_globalFlow hV hVc y) hy ht
-  rwa [Flow.map_zero_apply] at h
 
 end TauCeti

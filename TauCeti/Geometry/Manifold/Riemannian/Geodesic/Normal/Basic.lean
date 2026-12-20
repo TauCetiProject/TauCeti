@@ -114,7 +114,11 @@ variable
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
 variable [FiniteDimensional ℝ E]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+section NormalDomains
+
+variable [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-! ### Normal domains -/
@@ -437,7 +441,14 @@ theorem exists_isNormalDomain_ball_with_isCompact_riemannianExp_image_closedBall
 
 end
 
+end NormalDomains
+
 /-! ### The Riemannian logarithm -/
+
+section
+
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 variable (I M) in
 /-- The **Riemannian logarithm** at `p` relative to a set `U` of tangent vectors, defined as the
@@ -451,8 +462,6 @@ def riemannianLog (p : M) (U : Set (TangentSpace I p)) : M → TangentSpace I p 
 theorem riemannianLog_def (p : M) (U : Set (TangentSpace I p)) :
     riemannianLog I M p U = invFunOn (riemannianExp I M p) U := by
   rfl
-
-section
 
 variable {p : M} {U : Set (TangentSpace I p)} {q : M}
 
@@ -469,6 +478,11 @@ theorem riemannianLog_mem (hq : q ∈ riemannianExp I M p '' U) :
   exact invFunOn_eq hq
 
 end
+
+section
+
+variable [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 namespace IsNormalDomain
 
@@ -666,23 +680,16 @@ theorem mvfderiv_comp_riemannianLog_self (h : IsNormalDomain I M p U)
 
 end IsNormalDomain
 
+end
+
 /-! ### Radial geodesic homotopy on a normal domain -/
 
 section RadialHomotopy
 
-variable (I M) in
-/-- The natural domain of the raw radial geodesic homotopy centered at `q` on a tangent set `U`:
-pairs `(s, x) ∈ ℝ × M` with `x ∈ exp_q '' U` and `s • log_q x ∈ expDomain`. -/
-def radialGeodesicHomotopyDomain (q : M) (U : Set (TangentSpace I q)) : Set (ℝ × M) :=
-  {p : ℝ × M | p.2 ∈ riemannianExp I M q '' U ∧
-    p.1 • riemannianLog I M q U p.2 ∈ expDomain I M q}
+section
 
-@[simp]
-theorem mem_radialGeodesicHomotopyDomain_iff {q : M} {U : Set (TangentSpace I q)} {p : ℝ × M} :
-    p ∈ radialGeodesicHomotopyDomain I M q U ↔
-      p.2 ∈ riemannianExp I M q '' U ∧ p.1 • riemannianLog I M q U p.2 ∈ expDomain I M q := by
-  rw [radialGeodesicHomotopyDomain]
-  rfl
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 variable (I M) in
 /-- The raw radial geodesic contraction `H(s, x) = exp_q (s • log_q x)` centered at `q` using a
@@ -699,6 +706,33 @@ theorem radialGeodesicHomotopy_one_left {q : M} {U : Set (TangentSpace I q)} {x 
     (hx : x ∈ riemannianExp I M q '' U) :
     radialGeodesicHomotopy I M q U (1, x) = x := by
   simp [radialGeodesicHomotopy, riemannianExp_riemannianLog hx]
+
+end
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] in
+/-- The radial homotopy starts at its centre. -/
+@[simp]
+theorem radialGeodesicHomotopy_zero_left (q : M) (U : Set (TangentSpace I q)) (x : M) :
+    radialGeodesicHomotopy I M q U (0, x) = q := by
+  simp [radialGeodesicHomotopy]
+
+variable [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+variable (I M) in
+/-- The natural domain of the raw radial geodesic homotopy centered at `q` on a tangent set `U`:
+pairs `(s, x) ∈ ℝ × M` with `x ∈ exp_q '' U` and `s • log_q x ∈ expDomain`. -/
+def radialGeodesicHomotopyDomain (q : M) (U : Set (TangentSpace I q)) : Set (ℝ × M) :=
+  {p : ℝ × M | p.2 ∈ riemannianExp I M q '' U ∧
+    p.1 • riemannianLog I M q U p.2 ∈ expDomain I M q}
+
+@[simp]
+theorem mem_radialGeodesicHomotopyDomain_iff {q : M} {U : Set (TangentSpace I q)} {p : ℝ × M} :
+    p ∈ radialGeodesicHomotopyDomain I M q U ↔
+      p.2 ∈ riemannianExp I M q '' U ∧ p.1 • riemannianLog I M q U p.2 ∈ expDomain I M q := by
+  rw [radialGeodesicHomotopyDomain]
+  rfl
 
 /-- The raw radial geodesic homotopy does not depend on the normal domain: on the normal
 neighbourhood of a smaller set `V ⊆ U`, the homotopies relative to `V` and `U` agree. -/
@@ -739,12 +773,6 @@ theorem IsNormalDomain.mapsTo_radialGeodesicHomotopy {q : M} {U : Set (TangentSp
       (riemannianExp I M q '' U) := by
   rintro ⟨s, x⟩ ⟨hs, hx⟩
   exact ⟨s • riemannianLog I M q U x, hq.smul_mem (riemannianLog_mem hx) hs.1 hs.2, rfl⟩
-
-/-- The radial homotopy starts at its centre. -/
-@[simp]
-theorem radialGeodesicHomotopy_zero_left (q : M) (U : Set (TangentSpace I q)) (x : M) :
-    radialGeodesicHomotopy I M q U (0, x) = q := by
-  simp [radialGeodesicHomotopy]
 
 /-- The radial homotopy fixes the centre of a normal neighbourhood. -/
 @[simp]

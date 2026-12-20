@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Sphere.LinearIsometry
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sphere.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Prod
-import TauCeti.Geometry.Manifold.Morse.Trajectory
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Geometry.Manifold.Morse.Sphere.Meridian
 
 /-!

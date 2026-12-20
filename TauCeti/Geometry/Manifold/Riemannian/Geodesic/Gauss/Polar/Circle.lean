@@ -63,10 +63,13 @@ variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {p : M} (b : ℂ →ₗᵢ[ℝ] TangentSpace I p) {r θ : ℝ}
+
+section
+
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The geodesic circle of radius `r` about `p` in the tangent plane framed by the linear isometry
 `b : ℂ →ₗᵢ[ℝ] T_p M`, parametrized by the angle: the curve `θ ↦ exp_p (r • b (circleMap 0 1 θ))`.
@@ -79,14 +82,21 @@ plane. -/
 theorem geodesicCircle_def (r θ : ℝ) :
     geodesicCircle b r θ = riemannianExp I M p (r • b (circleMap 0 1 θ)) := by rfl
 
-/-- The geodesic circle of radius zero is constant at the centre. -/
-@[simp] theorem geodesicCircle_zero (θ : ℝ) :
-    geodesicCircle b 0 θ = p := by
-  rw [geodesicCircle_def, zero_smul, riemannianExp_zero]
-
 /-- A geodesic circle is `2π`-periodic in the angle. -/
 theorem periodic_geodesicCircle (r : ℝ) : Periodic (geodesicCircle b r) (2 * π) := fun θ ↦ by
   rw [geodesicCircle_def, geodesicCircle_def, periodic_circleMap 0 1 θ]
+
+end
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] in
+/-- The geodesic circle of radius zero is constant at the centre. -/
+@[simp] theorem geodesicCircle_zero (θ : ℝ) :
+    geodesicCircle b 0 θ = p := by
+  rw [geodesicCircle_def, riemannianExp_zero_smul]
+
+variable [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-- A geodesic circle is smooth on any set of angles at which it stays in the domain of the
 exponential map. -/

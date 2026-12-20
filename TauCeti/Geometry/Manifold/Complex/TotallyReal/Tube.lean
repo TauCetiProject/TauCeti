@@ -73,12 +73,15 @@ variable {E H M F H' N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ F H'} [TopologicalSpace N] [ChartedSpace H' N]
   {n : ℕ∞} (J : ContMDiffAlmostComplexStructure I n M) (ι : N → M)
 
 /-! ### The tube map and its domain -/
+
+section
+
+variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The **`J`-normal exponential** of a map `ι : N → M`: the tangent vector `v` at `y` goes to
 `exp_{ι y} (J dι_y v)`, the ambient exponential of its image under `J ∘ dι_y`. For a totally real
@@ -94,6 +97,32 @@ theorem normalExp_apply (p : TangentBundle I' N) :
     J.normalExp ι p =
       Manifold.riemannianExp I M (ι p.proj) (J (ι p.proj) (mfderiv I' I ι p.proj p.snd)) :=
   (rfl)
+
+end
+
+section
+
+variable [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+
+/-- **The tube sends the zero section to the submanifold.** -/
+@[simp]
+theorem normalExp_zeroSection (y : N) :
+    J.normalExp ι (zeroSection F (TangentSpace I' (M := N)) y) = ι y := by
+  rw [normalExp_apply]
+  exact Bundle.riemannianExp_fiberwise_zeroSection
+    (fun y ↦ (J.toEndomorphism (ι y)).comp (mfderiv I' I ι y)) y
+
+/-- The tube composed with the zero section is the map itself. -/
+@[simp]
+theorem normalExp_comp_zeroSection :
+    J.normalExp ι ∘ zeroSection F (TangentSpace I' (M := N)) = ι :=
+  funext (J.normalExp_zeroSection ι)
+
+end
+
+section Smooth
+
+variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-- The natural domain of the `J`-normal exponential: the tangent vectors `v` at `y` for which
 `J dι_y v` lies in the domain of the ambient exponential at `ι y`. -/
@@ -111,19 +140,6 @@ theorem mem_normalExpDomain (p : TangentBundle I' N) :
 theorem zeroSection_mem_normalExpDomain (y : N) :
     zeroSection F (TangentSpace I' (M := N)) y ∈ J.normalExpDomain ι := by
   simp only [mem_normalExpDomain, zeroSection_snd, map_zero, Manifold.zero_mem_expDomain]
-
-/-- **The tube sends the zero section to the submanifold.** -/
-@[simp]
-theorem normalExp_zeroSection (y : N) :
-    J.normalExp ι (zeroSection F (TangentSpace I' (M := N)) y) = ι y := by
-  simp only [normalExp_apply, zeroSection_snd, map_zero, Manifold.riemannianExp_zero]
-  rw [zeroSection_proj]
-
-/-- The tube composed with the zero section is the map itself. -/
-@[simp]
-theorem normalExp_comp_zeroSection :
-    J.normalExp ι ∘ zeroSection F (TangentSpace I' (M := N)) = ι :=
-  funext (J.normalExp_zeroSection ι)
 
 /-! ### Regularity -/
 
@@ -290,11 +306,13 @@ theorem exists_partialDiffeomorph_normalExp_norm_lt_subset {m : ℕ∞} [SecondC
 
 end Coordinates
 
+end Smooth
+
 /-! ### The orthogonal realization -/
 
 section Orthogonal
 
-variable {k : ℕ∞ω}
+variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] {k : ℕ∞ω}
 
 /-- **The tube is the orthogonal normal exponential.** Suppose the metric of `M` makes `J df (T N)`
 orthogonal to the tangent image `df (T N)` of an embedding `f`, as the metrics of
