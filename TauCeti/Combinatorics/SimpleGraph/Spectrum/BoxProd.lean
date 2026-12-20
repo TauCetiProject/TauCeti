@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Prod
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.BoxProd
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Complement
+import TauCeti.Data.Multiset.Product
 import TauCeti.LinearAlgebra.Matrix.Kronecker.KroneckerSum
 
 /-!
@@ -68,13 +69,7 @@ theorem adjSpectrum_boxProd_top [Nonempty W] [DecidableRel (G □ (⊤ : SimpleG
       G.adjSpectrum.map (· + ((Fintype.card W : ℝ) - 1)) +
         (Fintype.card W - 1) • G.adjSpectrum.map (· - 1) := by
   rw [adjSpectrum_boxProd, adjSpectrum_top, Multiset.product_cons, Multiset.map_add,
-    Multiset.map_map]
-  congr 1
-  induction Fintype.card W - 1 with
-  | zero => simp
-  | succ k ih =>
-    rw [Multiset.replicate_succ, Multiset.product_cons, Multiset.map_add, Multiset.map_map, ih,
-      succ_nsmul']
-    simp [sub_eq_add_neg]
+    Multiset.map_map, Multiset.product_replicate, Multiset.map_nsmul, Multiset.map_map]
+  simp [sub_eq_add_neg]
 
 end SimpleGraph
