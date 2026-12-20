@@ -58,6 +58,8 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
 * `TauCeti.IsotropicSplitting.apply_dataHeisenbergRep_zeroTerm_of_exists`,
   `TauCeti.IsotropicSplitting.zeroTerm_eq_zero_of_not_exists`: for any `θ`, `θ₀` and `μ`, `ev_D`
   has the stated theta values whenever some bounded map has them, and is `0` otherwise.
+* `TauCeti.IsotropicSplitting.zeroTerm_evalCLM_zero`: over the zero space, for a finite `μ` and
+  evaluation at the point, the zero term is `f ↦ ℓ_D(f) · vac`.
 * `TauCeti.IsotropicSplitting.apply_zeroTerm_dataHeisenbergRep_kVec_add_coreVec`: for any
   `μ` and `θ₀` and lattice-invariant `θ`, the value `θ₀(ev_D f)` is invariant under rational
   translations in the span of `k` and the core.
@@ -361,6 +363,23 @@ theorem kMean_dataHeisenbergRep_kVec [μ.IsAddRightInvariant]
     (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     D.kMean W μ hθ (W.dataHeisenbergRep s (D.kVec b) f) = D.kMean W μ hθ f :=
   HeisenbergDatum.Representation.isotropicMean_apply_map _ _ _ _ b f
+
+/-- **Over the zero space the zero term is the mean along `k`**: when the core `V₀` is the zero
+space (`n₀` empty), for a finite measure `μ`, a form `θ` invariant under the rational vectors of
+`V`, and evaluation at the point as the form on `𝒮(V₀)`, the zero term is
+`ev_D f = ℓ_D(f) · vac`. -/
+theorem zeroTerm_evalCLM_zero [IsEmpty n₀] :
+    D.zeroTerm W μ θ (evalCLM 0) = (D.kMean W μ hθ).smulRight (W.dataVacuum s₀) := by
+  have hL : D.HasZeroTermValues W μ θ (evalCLM 0)
+      ((D.kMean W μ hθ).smulRight (W.dataVacuum s₀)) :=
+    (hasZeroTermValues_iff _ _ _).2 fun f y ↦ by
+      simp only [Subsingleton.elim y 0, map_zero, zero_add,
+        HeisenbergDatum.Representation.zero_apply, ContinuousLinearMap.smulRight_apply, map_smul,
+        evalCLM_apply, dataVacuum_eq, vacuum_apply_zero, smul_eq_mul, mul_one, kMean_apply]
+  ext f x
+  rw [Subsingleton.elim x 0]
+  simpa only [HeisenbergDatum.Representation.zero_apply, evalCLM_apply] using
+    (D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ ⟨_, hL⟩ f 0).trans (hL f 0).symm
 
 /-! ### Uniqueness of the zero term and its transformation laws -/
 

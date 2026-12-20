@@ -12,14 +12,17 @@ import TauCeti.LinearAlgebra.Matrix.Range
 /-!
 # Zero terms along Lagrangians
 
-Let `V` be a framed hermitian space of signs `s` on `n` over a CM field `E` and `T` a framed
-hermitian space of signs `s′` on `n′`. A complete splitting `P` of the Gram matrix of `V`
-(`Matrix.CompleteSplitting`) is a splitting of `V` over the standard space of rank zero, so the
-matrix slices `f ↦ f[X]` of `Hom(V, T)` (`TauCeti.IsotropicSplitting.homSlice`) take values in the
-data of the rank-zero space `Hom(0, T)`, functions on a point. Evaluating there gives the value
+Let `V = (J, x)` be a framed hermitian space of signs `s` on `n` over a CM field `E`, with Gram
+matrix `J` and adelic frame `x`, and `T` a framed hermitian space of signs `s′` on `n′`; write
+`x_H` for the adelic frame of the space of maps `Hom(V, T)`. A complete splitting `P` of `J`
+(`Matrix.CompleteSplitting`), with frames `P.k`, `P.l` and coordinates `P.kCoord`, `P.lCoord`, is
+a splitting of `V` over the standard space of rank zero. It induces a splitting of `Hom(V, T)`
+over the rank-zero space `Hom(0, T)` (`TauCeti.IsotropicSplitting.homSource`), whose frame `k`
+we write `k_H`. The matrix slices `f ↦ f[X]` of `Hom(V, T)` (`TauCeti.IsotropicSplitting.homSlice`)
+take values in the data of `Hom(0, T)`, functions on a point. Evaluating there gives the value
 `f[X](0)` of `f` at `X` in the Schrödinger model of `P`. For a finite measure `μ` and a form `θ`
 invariant under the rational vectors of `Hom(V, T)`, the value at `X = 0` is the mean
-`∫ θ(ϱ(x⁻¹ k b) f) dμ(b)` along the frame `k` of the induced splitting of `Hom(V, T)`.
+`∫ θ(ϱ(x_H⁻¹ k_H b) f) dμ(b)` along `k_H`.
 
 The **zero term along a Lagrangian** `L` of `V` is the value at `0` for the complete splitting
 chosen for `L` (`Matrix.IsLagrangian.chosenSplitting`) and the Haar probability measure. For a
@@ -35,11 +38,11 @@ probability measure.
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.range_homSource_k_le`: the span of the frame `k_H` induced on
+  `Hom(V, T)` grows with the span of the frame `k` of `V`, for splittings over any cores.
 * `Matrix.CompleteSplitting.mixedValue_apply`: the value at `X` is the value at `0` of the
-  translate `ϱ(X kCoord x) f`.
-* `Matrix.CompleteSplitting.isThetaFunctional_evalCLM_zero`: in rank zero, evaluation at the
-  point is a theta functional of `Hom(0, T)`.
-* `Matrix.CompleteSplitting.mixedValue_zero_apply`: the value at `0` is the mean along `k`.
+  translate `ϱ(X · P.kCoord · x) f`.
+* `Matrix.CompleteSplitting.mixedValue_zero_apply`: the value at `0` is the mean along `k_H`.
 * `Matrix.CompleteSplitting.mixedValue_zero_eq_of_lagrangian_eq`: complete splittings with the
   same Lagrangian have the same value at `0`.
 * `Matrix.IsLagrangian.zeroTerm_eq_mixedValue_zero`: the zero term along `L` is the value at `0`
@@ -70,6 +73,28 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' p q : Type*} [
   [DecidableEq q] {s : n → ℤˣ} {s' : n' → ℤˣ} {V : FramedHermitianSpace E s}
   (T : FramedHermitianSpace E s') {Φ : CMType E} (W : WeilData Φ)
 
+namespace TauCeti.IsotropicSplitting
+
+/-- **The induced frame grows with the frame**: for splittings `D` and `D'` of `V` over any cores
+`V₀` and `V₀'`, along `p` and `q`, if the span of the frame `k'` of `D'` lies in the span of the
+frame `k` of `D`, the span of the frame induced by `D'` on `Hom(V, T)` lies in the span of the frame
+induced by `D`. -/
+theorem range_homSource_k_le {n₀ n₀' : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype n₀']
+    [DecidableEq n₀'] {s₀ : n₀ → ℤˣ} {s₀' : n₀' → ℤˣ} {V₀ : FramedHermitianSpace E s₀}
+    {V₀' : FramedHermitianSpace E s₀'} {D : IsotropicSplitting V.gram V₀.gram p}
+    {D' : IsotropicSplitting V.gram V₀'.gram q}
+    (h : LinearMap.range D'.k.mulVecLin ≤ LinearMap.range D.k.mulVecLin) :
+    LinearMap.range (D'.homSource T).k.mulVecLin ≤ LinearMap.range (D.homSource T).k.mulVecLin := by
+  obtain ⟨C, hC⟩ := exists_mul_eq_of_range_le fun j ↦ h (col_mem_range_mulVecLin D'.k j)
+  -- `k_H' = (J_T⁻¹ ⊗ (Cᴴ kᴴ J)ᵀ) = k_H (1 ⊗ Cᴴᵀ)`.
+  have hk : (D'.homSource T).k = (D.homSource T).k * (1 ⊗ₖ (Cᴴ)ᵀ) := by
+    rw [homSource_k, homSource_k, ← mul_kronecker_mul, Matrix.mul_one, ← transpose_mul,
+      lCoord_def, lCoord_def, ← Matrix.mul_assoc, ← conjTranspose_mul, hC]
+  rw [hk, mulVecLin_mul]
+  exact LinearMap.range_comp_le_range _ _
+
+end TauCeti.IsotropicSplitting
+
 namespace Matrix.CompleteSplitting
 
 variable (P : CompleteSplitting V.gram p)
@@ -90,7 +115,8 @@ theorem mixedValue_def (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p �
       evalCLM 0 ∘L (P.copy rfl gram_standard).homSlice T W μ θ (evalCLM 0) X :=
   (rfl)
 
-/-- The value at `X` is the value at `0` of the translate `ϱ(X kCoord x) f`. -/
+/-- The value at `X` is the value at `0` of the translate `ϱ(X · P.kCoord · x) f`, by the adelic
+`n′ × n` matrix `X · P.kCoord · x` read as a vector of `Hom(V, T)`, `x` being the frame of `V`. -/
 theorem mixedValue_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
     (f : W.spaceOfData (pairSigns s' s)) :
     P.mixedValue T W μ θ X f = P.mixedValue T W μ θ 0 (W.dataHeisenbergRep (pairSigns s' s)
@@ -100,49 +126,20 @@ theorem mixedValue_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p �
     ContinuousLinearMap.comp_apply, IsotropicSplitting.homSlice_apply,
     IsotropicSplitting.homSlice_zero, IsotropicSplitting.copy_kCoord]
 
-omit P in
-/-- In rank zero, evaluation at the point is a theta functional of `Hom(0, T)` for every
-probability measure. -/
-theorem isThetaFunctional_evalCLM_zero
-    (ν : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
-      ((standard E Empty).hom T).rationalVectors.range)) [IsProbabilityMeasure ν] :
-    IsThetaFunctional ((standard E Empty).hom T).rationalVectors ν
-      (evalCLM 0 : W.spaceOfData (pairSigns s' (1 : Empty → ℤˣ)) →L[ℂ] ℂ) where
-  isLatticeInvariant := isLatticeInvariant_iff.2 fun γ v ↦ by
-    rw [Subsingleton.elim (((standard E Empty).hom T).rationalVectors γ) 0,
-      HeisenbergDatum.Representation.zero_apply]
-  integral_norm_sq_eq_one := by
-    simp only [Subsingleton.elim (Quotient.out _) (0 : (n' × Empty → InfiniteAdeleRing E) ×
-      (n' × Empty → 𝔸ᶠ[E])), HeisenbergDatum.Representation.zero_apply, evalCLM_apply,
-      vacuum_apply, (W.isVacuum_adelicVacuum (1 : n' × Empty → ℤˣ)).apply_zero, norm_one,
-      one_pow, integral_const, probReal_univ, one_smul]
-
 variable [IsFiniteMeasure μ] {θ} (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
 
 include hθ in
-/-- In rank zero the zero term exists: `f ↦ ℓ(f) · vac`, for the mean `ℓ` along `k`, has its theta
-values for the evaluation at the point. -/
-private theorem exists_hasZeroTermValues :
-    ∃ L, ((P.copy rfl gram_standard).homSource T).HasZeroTermValues W μ θ (evalCLM 0) L := by
-  refine ⟨(((P.copy rfl gram_standard).homSource T).kMean W μ hθ).smulRight vacuum,
-    (IsotropicSplitting.hasZeroTermValues_iff _ _ _).2 fun f y ↦ ?_⟩
-  simp only [Subsingleton.elim y 0, map_zero, zero_add, HeisenbergDatum.Representation.zero_apply,
-    ContinuousLinearMap.smulRight_apply, map_smul, evalCLM_apply, vacuum_apply,
-    (W.isVacuum_adelicVacuum (1 : n' × Empty → ℤˣ)).apply_zero, smul_eq_mul, mul_one,
-    IsotropicSplitting.kMean_apply]
-
-include hθ in
-/-- **The value at `0` is the mean along `k`**: for a finite measure `μ` and a form `θ` invariant
-under the rational vectors of `Hom(V, T)`, the value of `f` at `0` is `∫ θ(ϱ(x⁻¹ k b) f) dμ(b)`,
-the integral running over `b ∈ 𝔸^{n′ × p} / E^{n′ × p}` and `k` being the frame of the induced
-splitting of `Hom(V, T)`. -/
+/-- **The value at `0` is the mean along `k_H`**: for a finite measure `μ` and a form `θ`
+invariant under the rational vectors of `Hom(V, T)`, the value of `f` at `0` is
+`∫ θ(ϱ(x_H⁻¹ k_H b) f) dμ(b)`, the integral running over `b ∈ 𝔸^{n′ × p} / E^{n′ × p}`, with `x_H`
+the frame of `Hom(V, T)` and `k_H` the frame of the splitting of `Hom(V, T)` induced by `P`. -/
 theorem mixedValue_zero_apply (f : W.spaceOfData (pairSigns s' s)) :
     P.mixedValue T W μ θ 0 f = ∫ r, θ (W.dataHeisenbergRep (pairSigns s' s)
       (((P.copy rfl gram_standard).homSource T).kVec (Quotient.out r)) f) ∂μ := by
-  have h := ((P.copy rfl gram_standard).homSource T).apply_dataHeisenbergRep_zeroTerm_of_exists
-    W μ (P.exists_hasZeroTermValues T W μ hθ) f 0
-  simp only [HeisenbergDatum.Representation.zero_apply, map_zero, zero_add] at h
-  rwa [← IsotropicSplitting.homSlice_zero, ← ContinuousLinearMap.comp_apply, ← mixedValue_def] at h
+  rw [mixedValue_def, ContinuousLinearMap.comp_apply, IsotropicSplitting.homSlice_zero,
+    IsotropicSplitting.zeroTerm_evalCLM_zero _ W μ hθ, ContinuousLinearMap.smulRight_apply,
+    evalCLM_apply, ReproducingModel.smul_apply, dataVacuum_eq, vacuum_apply_zero, mul_one,
+    IsotropicSplitting.kMean_apply]
 
 omit [IsFiniteMeasure μ] in
 include hθ in
@@ -156,21 +153,18 @@ theorem mixedValue_zero_eq_of_lagrangian_eq [IsProbabilityMeasure μ] [μ.IsAddR
       (FramedHermitianSpace.standard E (n' × q)).rationalVectors.range))
     [IsProbabilityMeasure μ'] [μ'.IsAddRightInvariant] :
     P.mixedValue T W μ θ 0 = P'.mixedValue T W μ' θ 0 := by
-  -- The frame `k` of `P` spans the Lagrangian of `P'`, the orthogonal of its frame `k`.
-  have hk : P'.lCoord * P.k = 0 := by
-    rw [mul_eq_zero_iff_range_mulVecLin_le_ker, IsotropicSplitting.lCoord_def,
-      ← orthogonalBilin_range_mulVecLin, ← P.lagrangian_def, ← P'.lagrangian_def, h]
-    exact (isLagrangian_def.1 P'.isLagrangian_lagrangian).ge
+  have hk : LinearMap.range (P'.copy rfl gram_standard).k.mulVecLin =
+      LinearMap.range (P.copy rfl gram_standard).k.mulVecLin := by
+    rw [IsotropicSplitting.copy_k, IsotropicSplitting.copy_k, ← P.lagrangian_def,
+      ← P'.lagrangian_def, h]
+  have hH : LinearMap.range ((P'.copy rfl gram_standard).homSource T).k.mulVecLin =
+      LinearMap.range ((P.copy rfl gram_standard).homSource T).k.mulVecLin :=
+    le_antisymm (IsotropicSplitting.range_homSource_k_le T hk.le)
+      (IsotropicSplitting.range_homSource_k_le T hk.ge)
   ext1 f
-  rw [P.mixedValue_zero_apply T W μ hθ, P'.mixedValue_zero_apply T W μ' hθ]
-  -- The induced frames are `1 ⊗ kᵀ` and `J_T⁻¹ ⊗ lCoord′ᵀ`, orthogonal by `hk`.
-  simpa using (((P.copy rfl gram_standard).homSource T)
-    |>.integral_apply_dataHeisenbergRep_coreVec_add_kVec_eq_of_ι_eq W μ μ' hθ f 0
-      (D' := (P'.copy rfl gram_standard).homSource T) (Subsingleton.elim _ _) (by
-        rw [← IsotropicSplitting.lCoord_def, IsotropicSplitting.homSource_lCoord,
-          IsotropicSplitting.homSource_k, IsotropicSplitting.copy_k,
-          IsotropicSplitting.copy_lCoord, ← mul_kronecker_mul, ← transpose_mul, hk,
-          transpose_zero, kronecker_zero])).symm
+  rw [P.mixedValue_zero_apply T W μ hθ, P'.mixedValue_zero_apply T W μ' hθ,
+    ← IsotropicSplitting.kMean_apply _ W μ hθ, ← IsotropicSplitting.kMean_apply _ W μ' hθ,
+    IsotropicSplitting.kMean_eq_of_range_k_eq W μ μ' hθ _ hH]
 
 end Matrix.CompleteSplitting
 

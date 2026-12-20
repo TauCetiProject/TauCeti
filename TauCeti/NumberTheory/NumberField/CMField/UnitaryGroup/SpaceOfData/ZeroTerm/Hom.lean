@@ -43,6 +43,8 @@ The splitting also induces a splitting of `Hom(T, V)` over `Hom(T, V₀)`
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.homSlice_zero`: the matrix slice at `0` is the zero term of the
+  induced splitting.
 * `TauCeti.IsotropicSplitting.homSlice_eq_slice_adelicMulVec`: the matrix slice at `X` is the
   slice of the induced splitting at `t^{-*} X`, where `t = (x_T⁻¹)* ⊗ 1` is the point to which the
   induced splitting of a base-adapted `D` is adapted.
