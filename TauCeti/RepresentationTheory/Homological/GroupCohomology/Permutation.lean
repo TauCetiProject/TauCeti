@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Coinduced.Permutation
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
+import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
 # Cohomology with coefficients in the maps out of a transitive permutation representation
@@ -89,8 +90,9 @@ theorem map_ihom_map_comp_map_stabilizerEvalHom (x : X) {M N : Rep.{u} k G} (f :
         map (MonoidHom.id (stabilizer G x)) (resMap (stabilizer G x).subtype f) n := by
   rw [← map_comp, ← map_comp]
   exact map_congr rfl (LinearMap.ext fun (ℓ : MonoidAlgebra k X →ₗ[k] M) ↦
-    (stabilizerEvalHom_hom_apply x N (f.hom.toLinearMap ∘ₗ ℓ)).trans
-      (congrArg f.hom (stabilizerEvalHom_hom_apply x M ℓ)).symm) n
+    (congrArg (stabilizerEvalHom x N).hom (Rep.ihom_map_hom_apply _ f ℓ)).trans <|
+      (stabilizerEvalHom_hom_apply x N _).trans
+        (congrArg f.hom (stabilizerEvalHom_hom_apply x M ℓ)).symm) n
 
 /-- **Naturality in the permutation representation.** Let `x : X` and `y : Y` be points such that
 the stabilizer of `x` lies in that of `y`, and let the morphism

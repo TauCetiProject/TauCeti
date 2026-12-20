@@ -53,7 +53,8 @@ theorem resCoindToHom_stabilizerEvalHom_hom_apply (x : X) (M : Rep.{u} k G)
     ((Rep.resCoindToHom (stabilizer G x).subtype _ _ (stabilizerEvalHom x M)).hom F).val g =
       M.ρ g (F (MonoidAlgebra.single (g⁻¹ • x) 1)) :=
   (Rep.resCoindToHom_hom_apply_coe _ _ _ _ F g).trans
-    ((stabilizerEvalHom_hom_apply x M _).trans (linHom_ofMulAction_apply_single M.ρ g F x))
+    ((stabilizerEvalHom_hom_apply x M _).trans
+      (Representation.linHom_ofMulAction_apply_single M.ρ g F x))
 
 /-- **The maps out of a transitive permutation representation are coinduced.** For a transitive
 action, the adjunct `Hom(k[X], M) ⟶ Coind_{Stab x}^G Res M` of the evaluation at `x` is an
@@ -68,7 +69,8 @@ instance isIso_resCoindToHom_stabilizerEvalHom [IsPretransitive G X] (x : X) (M 
     simp [e, Module.Basis.constr]
   have hb := resCoindToHom_bijective_of_transport (p := (id : X → X)) (w := x)
     (fun g _ _ _ ↦ Equiv.ofBijective _ (M.ρ.apply_bijective g)) (stabilizerEvalHom x M) e
-    (fun g F i j h ↦ (he _ j).trans <| (linHom_ofMulAction_apply_single M.ρ g F j).trans <| by
+    (fun g F i j h ↦ (he _ j).trans <|
+      (Representation.linHom_ofMulAction_apply_single M.ρ g F j).trans <| by
       rw [show g⁻¹ • j = i from inv_smul_eq_iff.mpr h]
       exact congrArg (M.ρ g) (he F i).symm)
     (Equiv.refl M) (fun F ↦ (stabilizerEvalHom_hom_apply x M F).trans (he F x).symm)

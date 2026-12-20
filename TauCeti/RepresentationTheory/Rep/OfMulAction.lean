@@ -13,6 +13,7 @@ public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 public import TauCeti.RepresentationTheory.FreeOfBasis
 import TauCeti.GroupTheory.GroupAction.Free
+import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
 # Maps and equivalences of permutation representations
@@ -375,7 +376,9 @@ noncomputable def stabilizerSingleHom (x : X) :
     { toLinearMap := MonoidAlgebra.lsingle x
       isIntertwining' g := by
         ext
-        simp [Representation.ofMulAction_single, mem_stabilizer_iff.mp g.prop] }
+        -- Keep the action of `G`, where `g` fixes `x` by `mem_stabilizer_iff`.
+        simp [-Representation.ofMulAction_comp_subtype, Representation.ofMulAction_single,
+          mem_stabilizer_iff.mp g.prop] }
 
 @[simp]
 theorem stabilizerSingleHom_hom_toLinearMap (x : X) :
@@ -398,7 +401,9 @@ noncomputable def stabilizerSingleTensorHom (x : X) (M : Rep.{u} k G) :
     { toLinearMap := TensorProduct.mk k _ _ (MonoidAlgebra.single x 1)
       isIntertwining' g := by
         ext
-        simp [Representation.ofMulAction_single, mem_stabilizer_iff.mp g.prop] }
+        -- Keep the action of `G`, where `g` fixes `x` by `mem_stabilizer_iff`.
+        simp [-Representation.ofMulAction_comp_subtype, Representation.ofMulAction_single,
+          mem_stabilizer_iff.mp g.prop] }
 
 @[simp]
 theorem stabilizerSingleTensorHom_hom_toLinearMap (x : X) (M : Rep.{u} k G) :
@@ -412,14 +417,6 @@ theorem stabilizerSingleTensorHom_hom_apply (x : X) (M : Rep.{u} k G) (m : M) :
     (stabilizerSingleTensorHom x M).hom m = MonoidAlgebra.single x (1 : k) ⊗ₜ[k] m := by
   simp [stabilizerSingleTensorHom]
 
-/-- The action of `g` on a linear map `F : k[X] → V`, evaluated at a basis vector: the value at
-`[x]` is `g • F [g⁻¹ • x]`. -/
-theorem linHom_ofMulAction_apply_single {V : Type*} [AddCommGroup V] [Module k V]
-    (ρ : Representation k G V) (g : G) (F : MonoidAlgebra k X →ₗ[k] V) (x : X) :
-    (Representation.ofMulAction k G X).linHom ρ g F (MonoidAlgebra.single x 1) =
-      ρ g (F (MonoidAlgebra.single (g⁻¹ • x) 1)) := by
-  simp [Representation.linHom_apply, Representation.ofMulAction_single]
-
 /-- For a point `x` of a `G`-set `X` and a representation `M` of `G`, the morphism of
 representations of the stabilizer of `x` from `Hom(k[X], M)` to `M`, sending `F` to `F [x]`. -/
 noncomputable def stabilizerEvalHom (x : X) (M : Rep.{u} k G) :
@@ -429,9 +426,12 @@ noncomputable def stabilizerEvalHom (x : X) (M : Rep.{u} k G) :
     { toLinearMap := LinearMap.applyₗ (MonoidAlgebra.single x (1 : k))
       isIntertwining' g := LinearMap.ext fun (F : MonoidAlgebra k X →ₗ[k] M) ↦ by
         have hx : (g : G)⁻¹ • x = x := mem_stabilizer_iff.mp (inv_mem g.prop)
-        have h := linHom_ofMulAction_apply_single M.ρ g F x
-        rw [hx] at h
-        exact h }
+        -- The carrier of `(Rep.ihom _).obj M` is `k[X] →ₗ[k] M` only up to unfolding `Rep.ihom`, so
+        -- `Rep.ihom_obj_ρ_apply` does not rewrite here; this states the action as
+        -- `Representation.linHom`, which it is by definition of `Rep.ihom`.
+        change (Representation.ofMulAction k G X).linHom M.ρ g F (MonoidAlgebra.single x 1) =
+          M.ρ g (F (MonoidAlgebra.single x 1))
+        rw [Representation.linHom_ofMulAction_apply_single, hx] }
 
 /-- `TauCeti.stabilizerEvalHom` sends `F` to `F [x]`. -/
 @[simp]
