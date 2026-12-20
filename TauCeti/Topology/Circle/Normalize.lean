@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.Path
 
@@ -39,6 +40,8 @@ multiplicative and sends `1` to `1`.
 * `ContinuousMap.exists_path_eq_div_norm`: normalization on the unit interval with equal
   endpoint directions gives a loop in `Circle`.
 * `Circle.ne_zero_of_coe_eq_div_norm`: a point of the circle equal to `w / ‖w‖` forces `w ≠ 0`.
+* `Complex.normalize_mul`: the direction `NormedSpace.normalize` of complex numbers is
+  multiplicative.
 -/
 
 public section
@@ -119,5 +122,16 @@ theorem ne_zero_of_coe_eq_div_norm {z : Circle} {w : ℂ} (h : (z : ℂ) = w / �
   simp at h
 
 end Circle
+
+namespace Complex
+
+/-- The direction of a product of complex numbers is the product of their directions. -/
+theorem normalize_mul (z w : ℂ) :
+    NormedSpace.normalize (z * w) = NormedSpace.normalize z * NormedSpace.normalize w := by
+  simp only [NormedSpace.normalize, norm_mul, mul_inv, real_smul]
+  push_cast
+  ring
+
+end Complex
 
 end
