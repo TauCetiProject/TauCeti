@@ -128,7 +128,10 @@ vanishes exactly when the component of `α` at the maximum does
 (`TauCeti.IsAdaptedPseudoGradient.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq`),
 provided the maximum is the only critical point of top index with a nonzero entry of the
 continuation cocycle into the point, and the class of that entry in `H₀(Ω_{y₀} Y; R)` is a unit.
-These hypotheses are not discharged there, and bases with boundary are not treated.
+Both hypotheses hold along a Morse–Smale map, for a continuation chain system representing
+fundamental classes of the continuation spaces, in
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.Representing`. Bases with boundary are not
+treated.
 
 ## Main definitions
 
