@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.CurveHomology
 public import TauCeti.LowDimTopology.Bordered.Grading.Domain
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # The gradings of the generators of a bordered Heegaard diagram
@@ -141,24 +142,31 @@ noncomputable def generatorGrading (x₀ x : H.Generator) (h : H.epsilon x₀ x 
     Quotient (QuotientGroup.rightRel (H.periodicGradings χ x₀)) :=
   H.generatorGradingOf χ H.periodicDomains le_rfl
     (Pi.evalAddMonoidHom (fun _ => ℤ) (H.borderRegion 0)).ker x₀ x
-    (have ⟨B, hB, hB₀⟩ := (epsilon_eq_zero_iff_exists_basepoint_eq 0).mp h; ⟨B, hB₀, hB⟩)
+    (have ⟨B, hB, hB₀⟩ := (epsilon_eq_zero_iff_exists_basepoint_eq 0).mp h
+     ⟨B, AddMonoidHom.mem_ker_evalAddMonoidHom.mpr hB₀, hB⟩)
 
 variable {H} {x₀ x y : H.Generator} {D B : Region → ℤ}
+
+omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
+/-- A domain from a generator to itself with basepoint multiplicity zero is periodic. -/
+private theorem mem_periodicDomains_of_mem_ker [Finite Point] :
+    ∀ P ∈ (Pi.evalAddMonoidHom (fun _ => ℤ) (H.borderRegion 0)).ker,
+      H.IsDomainBetween x₀ x₀ P → P ∈ H.periodicDomains :=
+  fun _ hP hPx => isDomainBetween_self_iff.mp ⟨hPx, AddMonoidHom.mem_ker_evalAddMonoidHom.mp hP⟩
 
 /-- **The grading of a generator is the class of the grading of any domain** from the base
 generator to it with basepoint multiplicity zero. -/
 theorem IsDomainBetween.generatorGrading_eq (hD : H.IsDomainBetween x₀ x D)
     (h₀ : D (H.borderRegion 0) = 0) (h : H.epsilon x₀ x = 0) :
     H.generatorGrading χ x₀ x h = Quotient.mk _ (H.domainGrading χ x₀ x D) :=
-  hD.generatorGradingOf_eq (hS := le_rfl) χ
-    (fun _ hP hPx => isDomainBetween_self_iff.mp ⟨hPx, hP⟩) h₀ _
+  hD.generatorGradingOf_eq (hS := le_rfl) χ mem_periodicDomains_of_mem_ker
+    (AddMonoidHom.mem_ker_evalAddMonoidHom.mpr h₀) _
 
 /-- The base generator has the grading of the trivial coset. -/
 @[simp]
 theorem generatorGrading_self (x₀ : H.Generator) (h : H.epsilon x₀ x₀ = 0) :
     H.generatorGrading χ x₀ x₀ h = Quotient.mk _ 1 :=
-  generatorGradingOf_self (hS := le_rfl) χ
-    (fun _ hP hPx => isDomainBetween_self_iff.mp ⟨hPx, hP⟩) _
+  generatorGradingOf_self (hS := le_rfl) χ mem_periodicDomains_of_mem_ker _
 
 /-- **A domain multiplies the grading by its own grading.** If `B` connects `x` to `y` with
 basepoint multiplicity zero, then `gr(y) = gr(x) g'(B)` for the gradings relative to any base
@@ -168,8 +176,8 @@ theorem IsDomainBetween.generatorGrading_eq_mk_mul (hB : H.IsDomainBetween x y B
     (h₀ : B (H.borderRegion 0) = 0) {hx : H.epsilon x₀ x = 0} {a : StrandGradingGroup (Fin n)}
     (ha : H.generatorGrading χ x₀ x hx = Quotient.mk _ a) (hy : H.epsilon x₀ y = 0) :
     H.generatorGrading χ x₀ y hy = Quotient.mk _ (a * H.domainGrading χ x y B) :=
-  hB.generatorGradingOf_eq_mk_mul (hS := le_rfl) χ
-    (fun _ hP hPx => isDomainBetween_self_iff.mp ⟨hPx, hP⟩) h₀ ha _
+  hB.generatorGradingOf_eq_mk_mul (hS := le_rfl) χ mem_periodicDomains_of_mem_ker
+    (AddMonoidHom.mem_ker_evalAddMonoidHom.mpr h₀) ha _
 
 end BorderedHeegaardRegionSystem
 

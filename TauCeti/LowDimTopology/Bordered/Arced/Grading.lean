@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.Arced.Domain
 public import TauCeti.LowDimTopology.Bordered.Grading.Generator
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Append
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # The gradings of domains of arced bordered Heegaard diagrams
@@ -184,6 +185,16 @@ end Periodic
 
 section Generator
 
+omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
+/-- A domain lies in the kernels of evaluation at both basepoints exactly when it avoids both
+basepoints. -/
+private theorem mem_ker_inf_ker_iff {P : Region → ℤ} :
+    P ∈ (Pi.evalAddMonoidHom (fun _ => ℤ) (H.borderRegion 0)).ker ⊓
+      (Pi.evalAddMonoidHom (fun _ => ℤ) H.junctionRegion).ker ↔
+      P (H.borderRegion 0) = 0 ∧ P H.junctionRegion = 0 := by
+  rw [AddSubgroup.mem_inf, AddMonoidHom.mem_ker_evalAddMonoidHom,
+    AddMonoidHom.mem_ker_evalAddMonoidHom]
+
 variable (H) in
 /-- The **grading of a generator** `x` of an arced diagram joined to the base generator `x₀` by a
 domain avoiding both basepoints: the right coset `P(x₀) g'(B)` of the grading of such a domain `B`
@@ -197,7 +208,7 @@ noncomputable def arcedGeneratorGrading (x₀ x : H.Generator)
   H.generatorGradingOf χ H.arcedPeriodicDomains H.arcedPeriodicDomains_le_periodicDomains
     ((Pi.evalAddMonoidHom (fun _ => ℤ) (H.borderRegion 0)).ker ⊓
       (Pi.evalAddMonoidHom (fun _ => ℤ) H.junctionRegion).ker) x₀ x
-    (have ⟨B, hB, hB₀, hB₁⟩ := h; ⟨B, ⟨hB₀, hB₁⟩, hB⟩)
+    (have ⟨B, hB, hB₀, hB₁⟩ := h; ⟨B, mem_ker_inf_ker_iff.mpr ⟨hB₀, hB₁⟩, hB⟩)
 
 variable {x₀ x y : H.Generator} {D B : Region → ℤ}
 
@@ -209,7 +220,8 @@ private theorem mem_arcedPeriodicDomains_of_mem_ker_inf_ker [Finite Point] :
       (Pi.evalAddMonoidHom (fun _ => ℤ) H.junctionRegion).ker,
       H.IsDomainBetween x₀ x₀ P → P ∈ H.arcedPeriodicDomains :=
   fun _ hP hPx =>
-    H.mem_arcedPeriodicDomains_iff.mpr ⟨isDomainBetween_self_iff.mp ⟨hPx, hP.1⟩, hP.2⟩
+    have ⟨hP₀, hP₁⟩ := mem_ker_inf_ker_iff.mp hP
+    H.mem_arcedPeriodicDomains_iff.mpr ⟨isDomainBetween_self_iff.mp ⟨hPx, hP₀⟩, hP₁⟩
 
 /-- **The grading of a generator of an arced diagram is the class of the grading of any domain**
 from the base generator to it avoiding both basepoints. -/
@@ -218,7 +230,8 @@ theorem IsDomainBetween.arcedGeneratorGrading_eq (hD : H.IsDomainBetween x₀ x 
     (h : ∃ B, H.IsDomainBetween x₀ x B ∧ B (H.borderRegion 0) = 0 ∧ B H.junctionRegion = 0) :
     H.arcedGeneratorGrading χ x₀ x h = Quotient.mk _ (H.domainGrading χ x₀ x D) := by
   unfold arcedGeneratorGrading
-  exact hD.generatorGradingOf_eq χ mem_arcedPeriodicDomains_of_mem_ker_inf_ker ⟨h₀, h₁⟩ _
+  exact hD.generatorGradingOf_eq χ mem_arcedPeriodicDomains_of_mem_ker_inf_ker
+    (mem_ker_inf_ker_iff.mpr ⟨h₀, h₁⟩) _
 
 /-- The base generator has the grading of the trivial coset. -/
 @[simp]
@@ -239,7 +252,8 @@ theorem IsDomainBetween.arcedGeneratorGrading_eq_mk_mul (hB : H.IsDomainBetween 
     (hy : ∃ D, H.IsDomainBetween x₀ y D ∧ D (H.borderRegion 0) = 0 ∧ D H.junctionRegion = 0) :
     H.arcedGeneratorGrading χ x₀ y hy = Quotient.mk _ (a * H.domainGrading χ x y B) := by
   unfold arcedGeneratorGrading at ha ⊢
-  exact hB.generatorGradingOf_eq_mk_mul χ mem_arcedPeriodicDomains_of_mem_ker_inf_ker ⟨h₀, h₁⟩ ha _
+  exact hB.generatorGradingOf_eq_mk_mul χ mem_arcedPeriodicDomains_of_mem_ker_inf_ker
+    (mem_ker_inf_ker_iff.mpr ⟨h₀, h₁⟩) ha _
 
 end Generator
 
