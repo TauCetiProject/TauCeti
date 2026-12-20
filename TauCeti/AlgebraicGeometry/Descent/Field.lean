@@ -27,9 +27,6 @@ In the namespace `TauCeti.AlgebraicGeometry`:
 
 * `smoothOfRelativeDimension_and_isProper_and_geometricallyIntegral_of_isPullback`: the three
   properties descend along a field extension, given as a cartesian square.
-* `isPullback_of_isIso_of_algebraMap_self`: an isomorphism of schemes over `Spec R` is a cartesian
-  square over the identity extension `R → R`, so the descent statements specialise to invariance
-  under isomorphisms over the base.
 -/
 
 public section
@@ -58,14 +55,5 @@ theorem smoothOfRelativeDimension_and_isProper_and_geometricallyIntegral_of_isPu
   exact ⟨MorphismProperty.of_isPullback_of_descendsAlong H.flip hK hs,
     MorphismProperty.of_isPullback_of_descendsAlong H.flip hK hp,
     MorphismProperty.of_isPullback_of_descendsAlong H.flip hK.1.1 hg⟩
-
-/-- **An isomorphism over the base is a base change along the identity.** For an isomorphism
-`e : X' ⟶ X` and `f : X ⟶ Spec R`, the square with sides `e`, `e ≫ f`, `f` and
-`Spec R ⟶ Spec R` induced by `algebraMap R R` is cartesian. -/
-theorem isPullback_of_isIso_of_algebraMap_self {R : Type u} [CommRing R] (e : X' ⟶ X) [IsIso e]
-    (f : X ⟶ Spec (.of R)) :
-    IsPullback e (e ≫ f) f (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
-  rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-  exact IsPullback.of_horiz_isIso ⟨by simp⟩
 
 end TauCeti.AlgebraicGeometry

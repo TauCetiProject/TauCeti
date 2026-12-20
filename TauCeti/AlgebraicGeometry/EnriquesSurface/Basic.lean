@@ -42,8 +42,8 @@ All in the namespace `TauCeti.AlgebraicGeometry`:
 * `isEnriques_of_isOfFinOrder`: a smooth projective geometrically integral surface with torsion
   canonical class and `χ(𝒪_X) = 1` is an Enriques surface;
 * `IsEnriques.isIntegral`: an Enriques surface is integral;
-* `IsEnriques.classIntersectionNumber_canonicalBundle_left`: the canonical class meets every class
-  trivially, `K_X · a = 0`;
+* `IsEnriques.classIntersectionNumber_canonicalBundle_left_eq_zero`: the canonical class meets
+  every class trivially, `K_X · a = 0`;
 * `IsEnriques.classIntersectionNumber_self_eq_two_mul_genus_sub_two`: a smooth geometrically
   connected curve on a projective Enriques surface has `C · C = 2g(C) - 2`;
 * `IsEnriques.classIntersectionNumber_self_eq_neg_two`: a smooth rational curve `C ≅ ℙ¹_k` has
@@ -132,31 +132,31 @@ theorem isIntegral : IsIntegral X :=
 
 /-- **The canonical class of an Enriques surface is numerically trivial**: `K_X · a = 0` for every
 line-bundle class `a`. -/
-theorem classIntersectionNumber_canonicalBundle_left (a : LineBundleClass X) :
+theorem classIntersectionNumber_canonicalBundle_left_eq_zero (a : LineBundleClass X) :
     haveI := h.smoothOfRelativeDimension
     classIntersectionNumber k X (LineBundleClass.mk (X.canonicalBundle k 2)) a = 0 :=
   numericallyEquivalent_one_right.1 h.numericallyEquivalent_canonicalBundle_one a
 
 /-- **The canonical class of an Enriques surface is numerically trivial**: `a · K_X = 0` for every
 line-bundle class `a`. -/
-theorem classIntersectionNumber_canonicalBundle_right (a : LineBundleClass X) :
+theorem classIntersectionNumber_canonicalBundle_right_eq_zero (a : LineBundleClass X) :
     haveI := h.smoothOfRelativeDimension
     classIntersectionNumber k X a (LineBundleClass.mk (X.canonicalBundle k 2)) = 0 := by
   have := h.smoothOfRelativeDimension
-  rw [classIntersectionNumber_comm, h.classIntersectionNumber_canonicalBundle_left]
+  rw [classIntersectionNumber_comm, h.classIntersectionNumber_canonicalBundle_left_eq_zero]
 
 /-- The determinant `det Ω_{X/k}` of the sheaf of relative differentials represents the canonical
 class of an Enriques surface, so it meets every class trivially: `a · det Ω_{X/k} = 0`. This is the
 form of the canonical class in the adjunction formulas of
 `TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.SmoothRationalCurve`. -/
-theorem classIntersectionNumber_det_relativeDifferentials_right (a : LineBundleClass X) :
+theorem classIntersectionNumber_mk_det_relativeDifferentials_right_eq_zero (a : LineBundleClass X) :
     haveI := h.smoothOfRelativeDimension
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     classIntersectionNumber k X a (LineBundleClass.mk
       (FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X))) = 0 := by
   have := h.smoothOfRelativeDimension
   rw [← LineBundleClass.mk_canonicalBundle_eq_mk_det k 2,
-    h.classIntersectionNumber_canonicalBundle_right]
+    h.classIntersectionNumber_canonicalBundle_right_eq_zero]
 
 section Curve
 
@@ -172,7 +172,7 @@ theorem classIntersectionNumber_self_eq_neg_two (e : I.subscheme ≅ projectiveL
       (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ = -2 := by
   have := h.smoothOfRelativeDimension
   exact hI.classIntersectionNumber_self_eq_neg_two e
-    (h.classIntersectionNumber_det_relativeDifferentials_right _)
+    (h.classIntersectionNumber_mk_det_relativeDifferentials_right_eq_zero _)
 
 variable [SmoothOfRelativeDimension 1 (I.subscheme ↘ Spec (.of k))]
   [GeometricallyConnected (I.subscheme ↘ Spec (.of k))]
@@ -185,7 +185,7 @@ theorem classIntersectionNumber_self_eq_two_mul_genus_sub_two :
       (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ = 2 * (I.subscheme.genus k : ℤ) - 2 := by
   have := h.smoothOfRelativeDimension
   exact hI.classIntersectionNumber_self_eq_two_mul_genus_sub_two
-    (h.classIntersectionNumber_det_relativeDifferentials_right _)
+    (h.classIntersectionNumber_mk_det_relativeDifferentials_right_eq_zero _)
 
 /-- **Nodal curves on an Enriques surface.** Over an algebraically closed field `k`, a smooth
 connected effective Cartier curve `C` on a projective Enriques surface has negative square exactly
@@ -197,7 +197,7 @@ theorem classIntersectionNumber_self_neg_iff_exists_iso_projectiveLine [IsAlgClo
       ∃ e : I.subscheme ≅ projectiveLine k, e.hom.IsOver (Spec (.of k)) := by
   have := h.smoothOfRelativeDimension
   exact hI.classIntersectionNumber_self_neg_iff_exists_iso_projectiveLine
-    (h.classIntersectionNumber_det_relativeDifferentials_right _)
+    (h.classIntersectionNumber_mk_det_relativeDifferentials_right_eq_zero _)
 
 end Curve
 

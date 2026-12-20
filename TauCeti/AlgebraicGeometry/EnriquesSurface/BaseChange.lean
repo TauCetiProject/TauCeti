@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EnriquesSurface.Basic
 import TauCeti.AlgebraicGeometry.Descent.Field
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Canonical
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Descent of Enriques surfaces along field extensions
@@ -92,9 +93,8 @@ theorem isEnriques_iff_of_isIso [X'.Over (Spec (.of k))] (e : X' ⟶ X) [IsIso e
     [e.IsOver (Spec (.of k))] : IsEnriques k X' ↔ IsEnriques k X := by
   -- A commutative square over the identity of `Spec k` whose top side is an isomorphism is
   -- cartesian, so `isEnriques_of_isPullback` applies with `K = k`, in both directions.
-  refine ⟨isEnriques_of_isPullback (g := e) ?_, isEnriques_of_isPullback (g := inv e) ?_⟩
-  · simpa using isPullback_of_isIso_of_algebraMap_self e (X ↘ Spec (.of k))
-  · simpa [IsIso.inv_comp_eq] using
-      isPullback_of_isIso_of_algebraMap_self (inv e) (X' ↘ Spec (.of k))
+  have : (inv e).IsOver (Spec (.of k)) := inferInstanceAs ((asIso e).inv.IsOver _)
+  exact ⟨isEnriques_of_isPullback (e.isPullback_specMap_algebraMap_self k),
+    isEnriques_of_isPullback ((inv e).isPullback_specMap_algebraMap_self k)⟩
 
 end TauCeti.AlgebraicGeometry

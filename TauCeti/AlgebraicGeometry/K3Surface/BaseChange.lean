@@ -9,7 +9,9 @@ public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.K3Surface.Basic
 import TauCeti.AlgebraicGeometry.Descent.Field
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Canonical
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Base change of K3 surfaces
@@ -121,13 +123,14 @@ theorem isK3_iff_of_isPullback
     (subsingleton_cohomology_unit_iff_of_isPullback H' 1).1 h.subsingleton_cohomology_one⟩
   -- The invertible sheaf `Ω²_{X/k}` becomes trivial over `K`, so it is trivial: line-bundle
   -- classes on the proper integral `k`-scheme `X` are detected after extension of the base field.
-  let L : InvertibleSheaf X := ⟨differentialForms k (X ↘ Spec (.of k)) 2,
-    isInvertible_differentialForms k (X := X) 2⟩
+  have : SmoothOfRelativeDimension 2 (X' ↘ Spec (.of K)) := h.smoothOfRelativeDimension
   obtain ⟨e'⟩ := h.nonempty_differentialFormsIso
-  have hL : LineBundleClass.pullback g (LineBundleClass.mk L) = LineBundleClass.pullback g 1 := by
-    rw [LineBundleClass.pullback_mk, LineBundleClass.pullback_one, LineBundleClass.mk_eq_one_iff]
-    exact ⟨differentialFormsBaseChangeIso H' 2 ≪≫ e'⟩
-  exact LineBundleClass.mk_eq_one_iff.1 (LineBundleClass.pullback_injective H hL)
+  have hL : LineBundleClass.pullback g (LineBundleClass.mk (X.canonicalBundle k 2)) =
+      LineBundleClass.pullback g 1 := by
+    rw [LineBundleClass.pullback_mk_canonicalBundle H', LineBundleClass.pullback_one]
+    exact LineBundleClass.mk_eq_one_iff.2 ⟨eqToIso (Scheme.canonicalBundle_obj K X' 2) ≪≫ e'⟩
+  obtain ⟨e⟩ := LineBundleClass.mk_eq_one_iff.1 (LineBundleClass.pullback_injective H hL)
+  exact ⟨eqToIso (Scheme.canonicalBundle_obj k X 2).symm ≪≫ e⟩
 
 /-- **A K3 surface stays a K3 surface after extension of the base field**, for the fibre product
 `X ×_{Spec k} Spec K` with its second projection to `Spec K`. -/
@@ -143,8 +146,12 @@ theorem isK3_comp_iff (e : X' ⟶ X) [IsIso e] (f : X ⟶ Spec (.of k)) :
   -- A commutative square over the identity of `Spec k` whose top side is an isomorphism is
   -- cartesian, so `IsK3.of_isPullback` applies with `K = k`.
   have key {Y Y' : Scheme.{u}} (e : Y' ⟶ Y) [IsIso e] (f : Y ⟶ Spec (.of k)) (h : IsK3 k f) :
-      IsK3 k (e ≫ f) :=
-    h.of_isPullback (isPullback_of_isIso_of_algebraMap_self e f)
+      IsK3 k (e ≫ f) := by
+    -- With `f` and `e ≫ f` as structure morphisms, `e` is a morphism over `Spec k`.
+    let : Y.Over (Spec (.of k)) := ⟨f⟩
+    let : Y'.Over (Spec (.of k)) := ⟨e ≫ f⟩
+    have : e.IsOver (Spec (.of k)) := ⟨rfl⟩
+    exact h.of_isPullback (e.isPullback_specMap_algebraMap_self k)
   refine ⟨fun h ↦ ?_, key e f⟩
   simpa using key (inv e) _ h
 
