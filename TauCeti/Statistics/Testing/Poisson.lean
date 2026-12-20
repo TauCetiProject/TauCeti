@@ -147,7 +147,12 @@ private lemma poissonPair_umpu (hγ : ∀ n, γ n ∈ Icc 0 1)
   simp only [ν, T, S, N, Function.comp_apply, poissonPair_family] at h
   apply h
   have hz (i : Fin 2) : ![(0 : ℝ), 0] i = 0 := by fin_cases i <;> rfl
-  simpa [hz] using condExp_conditionalBinomialTest 1 hγ hsize
+  have hzero : (Measure.pi fun i : Fin 2 ↦
+      poissonMeasure (Real.exp (![(0 : ℝ) + 0, 0] i)).toNNReal) = ν := by
+    simp only [zero_add, hz, Real.exp_zero, Real.toNNReal_one, ν]
+  simp only [WithLp.ofLp_zero, Prod.fst_zero, Prod.snd_zero]
+  rw [hzero]
+  exact condExp_conditionalBinomialTest 1 hγ hsize
 
 /-- **Conditional binomial test for two Poisson rates** (Schervish, Theorem 4.124).
 An upper threshold calibrated to size `α` under `Bin(n, 1/2)` for each `n` is uniformly most
@@ -177,9 +182,9 @@ theorem isUniformlyMostPowerfulUnbiasedTest_conditionalBinomialTest
     simp [Real.exp_nonneg]
   have hlt (p) : rates p 1 < rates p 0 ↔ 0 < p.val.ofLp.1 := by
     simp only [← not_le, hle]
-  -- Surjectivity transports every power comparison, including the ones for competitors.
-  simpa only [isUniformlyMostPowerfulUnbiasedTest_iff, hasTestLevel_iff, hs.forall,
-    mem_ofPred_eq, hle, hlt, testPower_def, rates] using poissonPair_umpu hγ hsize
+  refine IsUniformlyMostPowerfulUnbiasedTest.of_comp_surjective ?_ hs
+  simp only [Set.preimage_ofPred_eq, hle, hlt, Function.comp_def, rates]
+  exact poissonPair_umpu hγ hsize
 
 /-- For every interior level there is a UMPU conditional binomial test with critical
 values given by fair binomial quantiles. The randomization at each total attains the
