@@ -51,6 +51,7 @@ two slice presentations of the same orbit space.
 ## Main declarations
 
 * `CategoryTheory.ActionCategory.map`: the functor induced by an equivariant map.
+* `CategoryTheory.ActionCategory.map_congr`: it depends only on the homomorphism and the map.
 * `CategoryTheory.ActionCategory.map_id`, `CategoryTheory.ActionCategory.map_comp`: it preserves
   identities and composites.
 * `CategoryTheory.ActionCategory.faithful_map_iff`, `CategoryTheory.ActionCategory.faithful_map`:
@@ -108,6 +109,12 @@ def map (φ : M →* N) (f : X →ₑ[φ] Y) : ActionCategory M X ⥤ ActionCate
     ((map_smulₛₗ f g.hom a.back).symm.trans (congrArg f g.map_val))
   map_id _ := Functor.Elements.hom_ext (map_one φ)
   map_comp g g' := Functor.Elements.hom_ext (map_mul φ g'.hom g.hom)
+
+/-- Equal homomorphisms and equal equivariant maps induce equal functors. -/
+theorem map_congr {φ φ' : M →* N} {f : X →ₑ[φ] Y} {f' : X →ₑ[φ'] Y} (hφ : φ = φ')
+    (hf : ∀ x, f x = f' x) : map φ f = map φ' f' := by
+  subst hφ
+  rw [MulActionHom.ext hf]
 
 variable (φ : M →* N) (f : X →ₑ[φ] Y)
 
