@@ -196,9 +196,7 @@ variable [LieModule R L M] [Algebra ℚ R]
   (F : ℕ → Submodule R M) (hF : Antitone F) (hF0 : F 0 = ⊤)
   [IsFiltrationRaising d ℒ F]
 
-/-- The coefficient quotient inherits rational scalars from the scalar ring. -/
-private local instance quotientRatModule (k : ℕ) : Module ℚ (M ⧸ F (k + 1)) :=
-  Module.compHom (M ⧸ F (k + 1)) (algebraMap ℚ R)
+attribute [local instance] PositiveDegrees.quotientRatModule
 
 /-- Finite wall exponentials fix tangent homogeneous coefficients in every module quotient. -/
 theorem truncatedExpLieAction_mk_eq_self_of_normal_apply_eq_zero
