@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Adjunction
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -54,32 +55,19 @@ attribute [local instance] Comodule.cofree
 variable {R : Type u} [CommRing R] {H : Type v} [Ring H] [Bialgebra R H] [Module.Flat R H]
 variable (V : ComoduleCat.{u, v, max v w} R H)
 
-/-- The coaction `V → V ⊗ H`, as a morphism into the cofree comodule on `V`. -/
-noncomputable def toCofree : V ⟶ cofree R H (ModuleCat.of R V) :=
-  ofHom (R := R) (C := H) (Comodule.Hom.cofreeUnit (R := R) (C := H) V)
-
-instance : Mono (toCofree V) := (forget₂ _ (ModuleCat.{max v w} R)).mono_of_mono_map
-  ((ModuleCat.mono_iff_injective _).2
-    (by exact Comodule.coact_injective (R := R) (C := H) (M := V)))
-
-omit [Module.Flat R H] in
-/-- The morphism `toCofree V` is the coaction of `V`. -/
-theorem toCofree_apply (x : V) : toCofree V x = coact (R := R) (C := H) x :=
-  (rfl)
-
 /-- The cokernel `(V ⊗ H) / V` of the coaction `V → V ⊗ H`. -/
 -- Expose the definition, because `cosyzygySequence` uses the projection to the cokernel.
 @[expose]
-noncomputable def cosyzygy : ComoduleCat.{u, v, max v w} R H := cokernel (toCofree V)
+noncomputable def cosyzygy : ComoduleCat.{u, v, max v w} R H :=
+  cokernel ((cofreeAdjunction R H).unit.app V)
 
 /-- The sequence `0 → V → V ⊗ H → cosyzygy V → 0`. -/
 noncomputable abbrev cosyzygySequence : ShortComplex (ComoduleCat.{u, v, max v w} R H) :=
-  ShortComplex.mk (X₃ := cosyzygy V) (toCofree V) (cokernel.π (toCofree V))
-    (cokernel.condition (toCofree V))
+  ShortComplex.cokernelSequence ((cofreeAdjunction R H).unit.app V)
 
 /-- The sequence `0 → V → V ⊗ H → cosyzygy V → 0` is exact. -/
 theorem shortExact_cosyzygySequence : (cosyzygySequence V).ShortExact :=
-  cokernelSequence_shortExact (toCofree V)
+  cokernelSequence_shortExact ((cofreeAdjunction R H).unit.app V)
 
 /-- **Dimension shifting**: the connecting map `Hⁿ⁺¹(H, cosyzygy V) ≅ Hⁿ⁺²(H, V)` of the sequence
 `0 → V → V ⊗ H → cosyzygy V → 0` is an isomorphism. -/
