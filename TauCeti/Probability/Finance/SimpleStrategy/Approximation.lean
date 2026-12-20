@@ -166,8 +166,8 @@ theorem exists_simpleHolding_eLpNorm_sub_lt_timeMeasure
   refine ⟨n, τ, a, C, hτ₀, hτ, ha, hb, ?_⟩
   have hp := isStronglyPredictable_simpleHolding (ℱ := ℱ) ha
   have hs : StronglyMeasurable[ℱ.predictable]
-      (fun p ↦ simpleHolding τ n a p.1 p.2 - H p.1 p.2) := by
-    simpa only [Pi.sub_def, Function.uncurry_def] using hp.sub hH
+      (fun p ↦ simpleHolding τ n a p.1 p.2 - H p.1 p.2) :=
+    hp.sub hH
   rwa [ℱ.predictableMeasure_def, eLpNorm_trim ℱ.predictable_le_prod hs] at herr
 
 end MeasureTheory.Filtration
