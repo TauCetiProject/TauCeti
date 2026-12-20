@@ -18,18 +18,21 @@ Let `E` be a finite-dimensional real inner product space with its volume measure
 (`TauCeti.forall_eventually_lt_or_exists_strictMono_eSubharmonicOn_limsup_le`) says that
 
 * either `u k → -∞` uniformly on each compact subset of `Ω`,
-* or a subsequence `u (φ j)` converges in `L¹_loc(Ω)` to a subharmonic function `v`, finite
-  somewhere on `Ω`, and `limsup_j u (φ j) x ≤ v x` at every point `x ∈ Ω`.
+* or a subsequence `u (φ j)`, none of whose members is identically `-∞` on `Ω`, converges in
+  `L¹_loc(Ω)` to a subharmonic function `v`, finite somewhere on `Ω`, and
+  `limsup_j u (φ j) x ≤ v x` at every point `x ∈ Ω`.
 
 Convergence in `L¹_loc(Ω)` means that the real parts of the `u (φ j)` converge to that of `v` in
-`L¹(K)` for every compact `K ⊆ Ω`. The `limsup` inequality can be strict, even on a dense set, so
-`L¹_loc` convergence does not give pointwise convergence. The subsequence cannot be avoided: for the
-constants `0, -1, 0, -2, 0, -3, …` neither alternative holds for the whole sequence
+`L¹(K)` for every compact `K ⊆ Ω`. A member identically `-∞` has real part `0`, so the clause
+that every member is finite somewhere on `Ω` keeps such members out of the subsequence. The
+`limsup` inequality can be strict, even on a dense set, so `L¹_loc` convergence does not give
+pointwise convergence. The subsequence cannot be avoided: for the constants
+`0, -1, 0, -2, 0, -3, …` neither alternative holds for the whole sequence
 (`TauCeti.Examples.HartogsConstants`, in the superharmonic sign convention).
 
-The members identically `-∞` are harmless: if the first alternative fails, some compact set `K`
-and real `M` have infinitely many `u k` reaching `M` on `K`, and along those `k` the negatives
-`-u k` are superharmonic in the sense of `TauCeti.IsSuperharmonicOn`
+Members of the sequence identically `-∞` are harmless: if the first alternative fails, some
+compact set `K` and real `M` have infinitely many `u k` reaching `M` on `K`, and along those `k`
+the negatives `-u k` are superharmonic in the sense of `TauCeti.IsSuperharmonicOn`
 (`TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`). Hartogs' lemma for superharmonic functions
 (`TauCeti.forall_eventually_lt_or_exists_strictMono_isSuperharmonicOn_le_liminf`) applies to
 them; its first alternative is excluded by the choice of `K` and `M`, and the negative of its
@@ -52,16 +55,17 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **Hartogs' lemma.** Let `u k` be subharmonic on a connected open set `Ω` and uniformly bounded
 above on each compact subset of `Ω`. Either `u k → -∞` uniformly on each compact subset of `Ω`, or
-there are a subsequence `u (φ j)` and a function `v` subharmonic on `Ω` and finite somewhere on it
-such that the real parts of the `u (φ j)` converge to that of `v` in `L¹(K)` for every compact
-`K ⊆ Ω`, and `limsup_j u (φ j) x ≤ v x` at every point `x ∈ Ω`. -/
+there are a subsequence `u (φ j)`, each member finite somewhere on `Ω`, and a function `v`
+subharmonic on `Ω` and finite somewhere on it such that the real parts of the `u (φ j)` converge
+to that of `v` in `L¹(K)` for every compact `K ⊆ Ω`, and `limsup_j u (φ j) x ≤ v x` at every
+point `x ∈ Ω`. -/
 theorem forall_eventually_lt_or_exists_strictMono_eSubharmonicOn_limsup_le
     {u : ℕ → E → EReal} {Ω : Set E} (hu : ∀ k, ESubharmonicOn (u k) Ω) (hΩ : IsOpen Ω)
     (hconn : IsPreconnected Ω)
     (hbdd : ∀ K ⊆ Ω, IsCompact K → ∃ C : ℝ, ∀ k, ∀ x ∈ K, u k x ≤ C) :
     (∀ K ⊆ Ω, IsCompact K → ∀ M : ℝ, ∀ᶠ k in atTop, ∀ x ∈ K, u k x < M) ∨
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : E → EReal, ESubharmonicOn v Ω ∧
-        (∃ x ∈ Ω, v x ≠ ⊥) ∧
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ (∀ j, ∃ x ∈ Ω, u (φ j) x ≠ ⊥) ∧
+        ∃ v : E → EReal, ESubharmonicOn v Ω ∧ (∃ x ∈ Ω, v x ≠ ⊥) ∧
         (∀ K ⊆ Ω, IsCompact K →
           Tendsto (fun j ↦ ∫⁻ x in K, ‖(u (φ j) x).toReal - (v x).toReal‖ₑ) atTop (𝓝 0)) ∧
         ∀ x ∈ Ω, limsup (fun j ↦ u (φ j) x) atTop ≤ v x := by
@@ -85,7 +89,9 @@ theorem forall_eventually_lt_or_exists_strictMono_eSubharmonicOn_limsup_le
     have h := hj (x j) (hxK j)
     rw [Pi.neg_apply, EReal.coe_neg, EReal.neg_lt_neg_iff] at h
     exact absurd (hxM j) h.not_ge
-  refine ⟨ψ ∘ φ, hψ.comp hφ, -t, ht.eSubharmonicOn_neg hΩ, ?_, fun L hLΩ hL ↦ ?_, fun y hy ↦ ?_⟩
+  refine ⟨ψ ∘ φ, hψ.comp hφ, fun j ↦ ⟨x (φ j), hKΩ (hxK (φ j)),
+    ne_bot_of_le_ne_bot (EReal.coe_ne_bot M) (hxM (φ j))⟩, -t, ht.eSubharmonicOn_neg hΩ, ?_,
+    fun L hLΩ hL ↦ ?_, fun y hy ↦ ?_⟩
   · obtain ⟨z, hz, hzt⟩ := ht.exists_ne_top _ (hKΩ (hxK 0))
     exact ⟨z, connectedComponentIn_subset _ _ hz, by simpa [EReal.neg_eq_bot_iff] using hzt⟩
   · refine (hconv L hLΩ hL).congr fun j ↦ lintegral_congr fun z ↦ ?_
