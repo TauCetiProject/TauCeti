@@ -516,12 +516,7 @@ theorem isLocallyFinite_bot_iff_locallyFiniteSubmodule_eq_top :
     have hle : Submodule.span K (Set.range fun n : ℕ ↦ f^[n] v) ≤ P := by
       refine Submodule.span_le.mpr ?_
       rintro _ ⟨n, rfl⟩
-      induction n with
-      | zero => exact hv
-      | succ n ih =>
-        dsimp only
-        rw [Function.iterate_succ_apply']
-        exact (mem_invtSubmodule f).mp hP ih
+      exact ((mem_invtSubmodule_iff_mapsTo f).mp hP).iterate n hv
     exact Submodule.finiteDimensional_of_le hle
   · intro h
     exact ⟨_, (mem_invtSubmodule f).mpr (fun w hw ↦ mapsTo_span_range_iterate f v w hw),
