@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Quotient
 import TauCeti.LinearAlgebra.Submodule.Quotient
-import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 
@@ -85,6 +84,21 @@ theorem isotropicQuotientComp_def (i : ZMod n) :
       (C.isotropicQuotientComp i) (C.isotropicQuotientComp j) =
       L.integralForm (C.comp i) (C.comp j) :=
   L.integralForm_restrictRadicalQuotientMap P _ _
+
+/-- Pairing with a cycle component gives the cyclic second difference of the coefficients. -/
+theorem integralForm_isotropicQuotientComp_sum (a : ZMod n → ℤ) (j : ZMod n) :
+    (E).integralForm (C.isotropicQuotientComp j) (∑ k, a k • C.isotropicQuotientComp k) =
+      a (j - 1) - 2 * a j + a (j + 1) := by
+  rw [map_sum]
+  simp only [map_zsmul, smul_eq_mul, C.integralForm_isotropicQuotientComp, C.integralForm_comp]
+  have hterm (k : ZMod n) :
+      a k * (-2 * (if j = k then 1 else 0) + (if k = j + 1 then 1 else 0) +
+        (if k = j - 1 then 1 else 0)) =
+      (if j = k then -2 * a k else 0) + (if k = j + 1 then a k else 0) +
+        (if k = j - 1 then a k else 0) := by split_ifs <;> ring
+  simp only [hterm, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq',
+    Finset.mem_univ, ↓reduceIte]
+  ring
 
 /-- The sublattice `Mbar = ∑ ℤ Dbar_i` inside `E`. -/
 noncomputable def isotropicQuotientCycle : Submodule ℤ E :=
@@ -271,80 +285,17 @@ instance instIsNondegenerateRestrictIsotropicQuotientSaturation :
   exact ((E).isNondegenerate_restrict_orthogonal_iff C.isotropicQuotientOrthogonal).mpr
     C.instIsNondegenerateRestrictIsotropicQuotientOrthogonal
 
-private noncomputable def restrictQuotientMap {S : Submodule ℤ L} (hSP : S ≤ P)
-    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap C.nullClass)) :
-    S →ₗ[ℤ] T :=
-  LinearMap.codRestrict T
-    ((L.isotropicQuotientMap C.nullClass).comp (Submodule.inclusion hSP)) fun x ↦ by
-      rw [hT]; exact ⟨Submodule.inclusion hSP x, x.property, rfl⟩
-
-@[simp] private theorem restrictQuotientMap_apply {S : Submodule ℤ L} (hSP : S ≤ P)
-    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap C.nullClass))
-    (x : S) : (C.restrictQuotientMap hSP hT x : E) =
-      L.isotropicQuotientMap C.nullClass (Submodule.inclusion hSP x) := rfl
-
-private theorem restrictQuotientMap_surjective {S : Submodule ℤ L} (hSP : S ≤ P)
-    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap C.nullClass)) :
-    Function.Surjective (C.restrictQuotientMap hSP hT) := fun ⟨_, hw⟩ ↦ by
-  rw [hT] at hw; obtain ⟨⟨x, _⟩, hxS, rfl⟩ := hw; exact ⟨⟨x, hxS⟩, Subtype.ext rfl⟩
-
-private theorem ker_restrictQuotientMap [L.IsNondegenerate] {S : Submodule ℤ L} (hSP : S ≤ P)
-    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap C.nullClass))
-    (hker : LinearMap.ker (L.restrictRadicalQuotientMap S) =
-      (ℤ ∙ C.nullClass).comap S.subtype) :
-    LinearMap.ker (C.restrictQuotientMap hSP hT) =
-      LinearMap.ker (L.restrictRadicalQuotientMap S) := by
-  rw [hker]; ext ⟨x, hxS⟩
-  have h : C.restrictQuotientMap hSP hT ⟨x, hxS⟩ = 0 ↔
-      L.isotropicQuotientMap C.nullClass (Submodule.inclusion hSP ⟨x, hxS⟩) = 0 :=
-    Subtype.ext_iff
-  rw [LinearMap.mem_ker, h, Submodule.mem_comap, Submodule.coe_subtype]
-  exact L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_nullClass
-    (Submodule.inclusion hSP ⟨x, hxS⟩)
-
-private noncomputable def radicalQuotientIsometryRestrictOfLe [L.IsNondegenerate]
-    {S : Submodule ℤ L} (hSP : S ≤ P)
-    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap C.nullClass))
-    (hker : LinearMap.ker (L.restrictRadicalQuotientMap S) =
-      (ℤ ∙ C.nullClass).comap S.subtype) :
-    Isometry (L.restrict S).radicalQuotient ((E).restrict T) :=
-  Isometry.ofCarrierEquiv
-    ((LinearMap.equivOfSurjectiveOfKerEq _ _ (L.restrictRadicalQuotientMap_surjective S)
-      (C.restrictQuotientMap_surjective hSP hT)
-      (C.ker_restrictQuotientMap hSP hT hker).symm).trans ((E).restrictCarrierEquiv T))
-    fun a b ↦ by
-      obtain ⟨x, rfl⟩ := L.restrictRadicalQuotientMap_surjective S a
-      obtain ⟨y, rfl⟩ := L.restrictRadicalQuotientMap_surjective S b
-      rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-        LinearMap.equivOfSurjectiveOfKerEq_apply, LinearMap.equivOfSurjectiveOfKerEq_apply,
-        integralForm_restrictCarrierEquiv]
-      exact (L.integralForm_restrictRadicalQuotientMap P _ _).trans
-        (L.integralForm_restrictRadicalQuotientMap S x y).symm
-
-@[simp] private theorem radicalQuotientIsometryRestrictOfLe_apply [L.IsNondegenerate]
-    {S : Submodule ℤ L} (hSP : S ≤ P)
-    {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap C.nullClass))
-    (hker : LinearMap.ker (L.restrictRadicalQuotientMap S) =
-      (ℤ ∙ C.nullClass).comap S.subtype) (x : S) :
-    (((E).restrictCarrierEquiv T).symm
-      ((C.radicalQuotientIsometryRestrictOfLe hSP hT hker).carrierEquiv
-        (L.restrictRadicalQuotientMap S x)) : E) =
-      L.isotropicQuotientMap C.nullClass (Submodule.inclusion hSP x) := by
-  delta radicalQuotientIsometryRestrictOfLe
-  rw [Isometry.carrierEquiv_ofCarrierEquiv,
-    LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
-    LinearMap.equivOfSurjectiveOfKerEq_apply, restrictQuotientMap_apply]
-
 /-- Isometry identifying `M / ℤδ` with `Mbar ⊆ E`. -/
 noncomputable def cycleQuotientIsometryRestrict [L.IsNondegenerate] :
     Isometry C.cycleQuotientLattice ((E).restrict C.isotropicQuotientCycle) :=
-  C.radicalQuotientIsometryRestrictOfLe (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal)
+  L.radicalQuotientIsometryRestrictOfLe C.isPrimitive_nullClass
+    (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal)
     C.isotropicQuotientCycle_eq_map C.ker_toCycleQuotient
 
 /-- Isometry identifying `M^sat / ℤδ` with `Mbar^sat ⊆ E`. -/
 noncomputable def saturatedCycleQuotientIsometryRestrict [L.IsNondegenerate] :
     Isometry C.saturatedCycleQuotientLattice ((E).restrict C.isotropicQuotientSaturation) :=
-  C.radicalQuotientIsometryRestrictOfLe
+  L.radicalQuotientIsometryRestrictOfLe C.isPrimitive_nullClass
     (C.nullOrthogonal_def ▸ C.saturationSubmodule_le_nullOrthogonal)
     C.isotropicQuotientSaturation_eq_map C.ker_toSaturatedCycleQuotient
 
@@ -355,7 +306,7 @@ noncomputable def saturatedCycleQuotientIsometryRestrict [L.IsNondegenerate] :
       (C.saturatedCycleQuotientIsometryRestrict.carrierEquiv (C.toSaturatedCycleQuotient x)) : E) =
       L.isotropicQuotientMap C.nullClass
         (Submodule.inclusion (C.nullOrthogonal_def ▸ C.saturationSubmodule_le_nullOrthogonal) x) :=
-  C.radicalQuotientIsometryRestrictOfLe_apply
+  L.radicalQuotientIsometryRestrictOfLe_apply C.isPrimitive_nullClass
     (C.nullOrthogonal_def ▸ C.saturationSubmodule_le_nullOrthogonal)
     C.isotropicQuotientSaturation_eq_map C.ker_toSaturatedCycleQuotient x
 
@@ -366,7 +317,7 @@ noncomputable def saturatedCycleQuotientIsometryRestrict [L.IsNondegenerate] :
       (C.cycleQuotientIsometryRestrict.carrierEquiv (C.toCycleQuotient x)) : E) =
       L.isotropicQuotientMap C.nullClass
         (Submodule.inclusion (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal) x) :=
-  C.radicalQuotientIsometryRestrictOfLe_apply
+  L.radicalQuotientIsometryRestrictOfLe_apply C.isPrimitive_nullClass
     (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal)
     C.isotropicQuotientCycle_eq_map C.ker_toCycleQuotient x
 

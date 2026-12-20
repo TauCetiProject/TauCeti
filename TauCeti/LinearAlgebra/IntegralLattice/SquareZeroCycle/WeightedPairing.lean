@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Quotient
-public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Cardinality
-import Mathlib.LinearAlgebra.Quotient.Card
 public import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 import TauCeti.Data.ZMod.Cyclic
 import TauCeti.Data.ZMod.Torsor
-import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # The weighted pairing and discriminant quotient of a square-zero cycle
@@ -110,21 +107,6 @@ theorem isotropicQuotientOrthogonal_le_ker_weightedPairing :
   rw [LinearMap.mem_ker, weightedPairing_apply]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [(C.mem_isotropicQuotientOrthogonal_iff w).mp hw i]; simp
-
-/-- Pairing with a cycle component gives the cyclic second difference of the coefficients. -/
-theorem integralForm_isotropicQuotientComp_sum (a : ZMod n → ℤ) (j : ZMod n) :
-    (E).integralForm (C.isotropicQuotientComp j) (∑ k, a k • C.isotropicQuotientComp k) =
-      a (j - 1) - 2 * a j + a (j + 1) := by
-  rw [map_sum]
-  simp only [map_zsmul, smul_eq_mul, C.integralForm_isotropicQuotientComp, C.integralForm_comp]
-  have hterm (k : ZMod n) :
-      a k * (-2 * (if j = k then 1 else 0) + (if k = j + 1 then 1 else 0) +
-        (if k = j - 1 then 1 else 0)) =
-      (if j = k then -2 * a k else 0) + (if k = j + 1 then a k else 0) +
-        (if k = j - 1 then a k else 0) := by split_ifs <;> ring
-  simp only [hterm, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq',
-    Finset.mem_univ, ↓reduceIte]
-  ring
 
 /-- Every vector `v : ZMod n → ℤ` with sum `0` and weighted sum `0` modulo `n` is realized as
 `j ↦ Dbar_j · u` for some `u ∈ Mbar`. -/
