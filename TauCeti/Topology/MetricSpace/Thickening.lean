@@ -291,7 +291,7 @@ theorem forall_mem_tsupport_eq_one_of_cthickening {X β γ δ : Type*} [PseudoEM
 
 /-- If `ρ` is supported in `ball 0 δ`, then `x - t` lies in the closed `δ`-neighbourhood of `s`
 for every `x ∈ s` and every `t` in the closed support of `ρ`. -/
-theorem sub_mem_cthickening_of_mem_tsupport {G M : Type*} [NormedAddCommGroup G] [Zero M]
+theorem sub_mem_cthickening_of_mem_tsupport {G M : Type*} [SeminormedAddCommGroup G] [Zero M]
     {ρ : G → M} {δ : ℝ} (hρ : support ρ ⊆ ball 0 δ) {s : Set G} {x t : G} (hx : x ∈ s)
     (ht : t ∈ tsupport ρ) : x - t ∈ cthickening δ s := by
   refine mem_cthickening_of_dist_le _ x _ _ hx ?_

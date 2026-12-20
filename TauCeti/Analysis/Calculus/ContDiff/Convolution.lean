@@ -351,6 +351,19 @@ theorem _root_.HasCompactSupport.lipschitzWith_convolution_left_of_integrable [�
   simpa only [opNorm_flip, mul_right_comm] using
     hcf.lipschitzWith_convolution_right_of_integrable L.flip hg hf
 
+omit [SFinite μ] in
+/-- **Smoothing a function locally integrable on an open set.** Let `f` be `C^n` with compact
+support and `g` locally integrable on the open set `U`. Then `f ⋆ g` is `C^n` at every point `x`
+such that `x - t ∈ U` for every `t` in the support of `f`: near `x` it only reads `g` on a compact
+subset of `U`. -/
+theorem _root_.HasCompactSupport.contDiffAt_convolution_left_of_locallyIntegrableOn
+    [μ.IsNegInvariant] [ProperSpace G] (hfc : HasCompactSupport f) {n : ℕ∞} (hf : ContDiff 𝕜 n f)
+    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
+    (hx : ∀ t ∈ tsupport f, x - t ∈ U) :
+    ContDiffAt 𝕜 n (f ⋆[L, μ] g) x := by
+  obtain ⟨δ, hw, heq⟩ := hfc.exists_convolution_eventuallyEq_indicator_cthickening L hU hg hx
+  exact (hfc.contDiff_convolution_left L hf hw).contDiffAt.congr_of_eventuallyEq heq
+
 end RCLike
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -523,19 +536,6 @@ theorem _root_.HasCompactSupport.iteratedFDeriv_convolution_left_apply [μ.IsNeg
   simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply,
     compContinuousMultilinearMapL_apply, ContinuousLinearMap.compContinuousMultilinearMap_coe,
     Function.comp_apply]
-
-omit [SFinite μ] in
-/-- **Smoothing a function locally integrable on an open set.** Let `f` be `C^n` with compact
-support and `g` locally integrable on the open set `U`. Then `f ⋆ g` is `C^n` at every point `x`
-such that `x - t ∈ U` for every `t` in the support of `f`: near `x` it only reads `g` on a compact
-subset of `U`. -/
-theorem _root_.HasCompactSupport.contDiffAt_convolution_left_of_locallyIntegrableOn
-    [μ.IsNegInvariant] [ProperSpace G] (hfc : HasCompactSupport f) {n : ℕ∞} (hf : ContDiff ℝ n f)
-    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
-    (hx : ∀ t ∈ tsupport f, x - t ∈ U) :
-    ContDiffAt ℝ n (f ⋆[L, μ] g) x := by
-  obtain ⟨δ, hw, heq⟩ := hfc.exists_convolution_eventuallyEq_indicator_cthickening L hU hg hx
-  exact (hfc.contDiff_convolution_left L hf hw).contDiffAt.congr_of_eventuallyEq heq
 
 section Mollifier
 
