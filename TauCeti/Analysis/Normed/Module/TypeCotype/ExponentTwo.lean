@@ -23,12 +23,13 @@ optimal constants of `TauCeti.TypeCotype.typeAt` and `TauCeti.TypeCotype.cotypeA
   exponent and moment two is `‖ξ‖₂` and the cotype constant is `‖ξ‖₂⁻¹`, at every positive length
   and uniformly (`TauCeti.TypeCotype.tau_two_two`, `TauCeti.TypeCotype.cot_two_two`). For a law of
   unit second moment, such as uniform signs or phases or a standard Gaussian, both are one.
-* **Repetition.** On every nonzero normed space, repeating one vector `n` times gives
-  `‖ξ‖₂ n ^ (1/2 - 1/p) ≤ typeAt E ν p s n` for moments `s ≥ 2` and
-  `n ^ (1/q - 1/2) ‖ξ‖₂⁻¹ ≤ cotypeAt E ν q s n` for moments `s ≤ 2`. Hence the optimal type
-  constant is infinite for `p > 2` when the law is nonzero, and the optimal cotype constant is
-  infinite for `q < 2` (`TauCeti.TypeCotype.tau_eq_top_of_two_lt`,
-  `TauCeti.TypeCotype.cot_eq_top_of_lt_two`). The case `p = ∞` is included, with `1 / ∞ = 0`.
+* **Repetition.** On every nonzero normed space, repeating one vector `n ≠ 0` times gives
+  `‖ξ‖₂ n ^ (1/2 - 1/p) ≤ typeAt E ν p s n` for `1 ≤ p` and moments `s ≥ 2`, and
+  `n ^ (1/q - 1/2) ‖ξ‖₂⁻¹ ≤ cotypeAt E ν q s n` for `1 ≤ q` and moments `s ≤ 2`. Hence the
+  optimal type constant at moments `s ≥ 2` is infinite for `p > 2` when the law is nonzero, and
+  the optimal cotype constant at moments `s ≤ 2` is infinite for `1 ≤ q < 2`
+  (`TauCeti.TypeCotype.tau_eq_top_of_two_lt`, `TauCeti.TypeCotype.cot_eq_top_of_lt_two`). The
+  case `p = ∞` is included, with `1 / ∞ = 0`.
 
 ## References
 
@@ -69,8 +70,9 @@ private theorem lawNorm_two_const_eq (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν 
     ← ENNReal.ofReal_natCast, ENNReal.ofReal_rpow_of_pos hpos, ← ENNReal.ofReal_mul
     (Real.rpow_nonneg hpos.le _), ← mul_assoc, ← Real.rpow_add hpos, sub_add_cancel]
 
-/-- **Repetition bound for type.** On a nonzero normed space, a repeated vector forces the
-fixed-length type constant at every moment `s ≥ 2` to be at least `‖ξ‖₂ n ^ (1/2 - 1/p)`. -/
+/-- **Repetition bound for type.** On a nonzero normed space, for a sequence exponent `1 ≤ p`,
+a repeated vector forces the type constant at every positive length `n` and every moment `s ≥ 2`
+to be at least `‖ξ‖₂ n ^ (1/2 - 1/p)`. -/
 theorem eLpNorm_mul_rpow_le_typeAt [Nontrivial E] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
     (hp : 1 ≤ p) (hs : 2 ≤ s) (hn : n ≠ 0) :
     eLpNorm id 2 ν * (n : ℝ≥0∞) ^ ((2 : ℝ)⁻¹ - p.toReal⁻¹) ≤ typeAt E ν p s n := by
@@ -83,8 +85,9 @@ theorem eLpNorm_mul_rpow_le_typeAt [Nontrivial E] (hν : MemLp id 2 ν) (h0 : �
     (div_le_typeAt (fun _ : Fin n ↦ v)))
   rw [lawNorm_two_const_eq hν h0 hp hn, ENNReal.mul_div_cancel_right hA ENNReal.ofReal_ne_top]
 
-/-- **Repetition bound for cotype.** On a nonzero normed space, a repeated vector forces the
-fixed-length cotype constant at every moment `s ≤ 2` to be at least `n ^ (1/q - 1/2) ‖ξ‖₂⁻¹`. -/
+/-- **Repetition bound for cotype.** On a nonzero normed space, for a sequence exponent `1 ≤ q`,
+a repeated vector forces the cotype constant at every positive length `n` and every moment
+`s ≤ 2` to be at least `n ^ (1/q - 1/2) ‖ξ‖₂⁻¹`. -/
 theorem rpow_mul_inv_eLpNorm_le_cotypeAt [Nontrivial E] (hν : MemLp id 2 ν)
     (h0 : ∫ z, z ∂ν = 0) (hq : 1 ≤ q) (hs : s ≤ 2) (hn : n ≠ 0) :
     (n : ℝ≥0∞) ^ (q.toReal⁻¹ - (2 : ℝ)⁻¹) * (eLpNorm id 2 ν)⁻¹ ≤ cotypeAt E ν q s n := by
