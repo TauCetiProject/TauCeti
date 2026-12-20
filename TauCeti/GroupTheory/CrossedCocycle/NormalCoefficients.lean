@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 public import Mathlib.Topology.Algebra.Group.Subgroup
+public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 
 import Mathlib.Tactic.Group
@@ -122,13 +123,6 @@ theorem continuous_liftEquiv_iff [TopologicalSpace Γ] [TopologicalSpace E] [IsT
   · simp only [Pi.mul_apply, coe_liftEquiv_apply, Function.comp_apply]
 
 variable [TopologicalSpace Γ] [TopologicalSpace E] [IsTopologicalGroup E]
-
-/-- The orbit map of any element of a normal subgroup under continuous conjugation
-is continuous. -/
-theorem continuous_conjNormal_comp (hφ : Continuous φ) (k : K) :
-    Continuous fun γ ↦ ((MulAut.conjNormal : E →* MulAut K).comp φ) γ k := by
-  apply continuous_induced_rng.2
-  exact (hφ.mul (continuous_const (y := (k : E)))).mul hφ.inv
 
 /-- Continuous crossed cocycles correspond to continuous lifts modulo (K). -/
 def continuousLiftEquiv (hφ : Continuous φ) :
