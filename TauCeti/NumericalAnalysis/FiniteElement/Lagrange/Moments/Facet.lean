@@ -61,9 +61,8 @@ theorem exists_polynomial_facet_moment_functional
           ∀ u ∈ w1p0Submodule μ Ω p, L (W1p.restrictL hK u) = 0 := by
   let F : Simplex ℝ (EuclideanSpace ℝ ι) n := K.faceOpposite i
   let T := K.facetTrace (μ := μ) hF hp i
-  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   have hm := F.exists_polynomial_moment_functional k ha _
-      (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero n) p p.conjExponent
+      (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero n) p
   rw [← Measure.euclideanHausdorffMeasure_def] at hm
   obtain ⟨g, hg, L, hL, hmoment⟩ := hm
   refine ⟨g, hg, L.comp T, fun u ↦ ?_, fun f hf u hu ↦ ?_, fun _ hK hface u hu ↦ ?_⟩

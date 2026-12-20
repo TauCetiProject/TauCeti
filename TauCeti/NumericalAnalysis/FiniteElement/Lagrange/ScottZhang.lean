@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Facet
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The averaged Lagrange projection

@@ -98,6 +98,11 @@ points of `T` the volume of the balls of the same radius in `EuclideanSpace ℝ 
 them measure zero (`Submodule.euclideanHausdorffMeasure_restrict_apply_sphere`), and determines `T`
 (`Submodule.eq_of_euclideanHausdorffMeasure_restrict_eq`).
 
+The intrinsic Lᵖ seminorm comparisons for Lipschitz images and inverse-Lipschitz pullbacks
+use `μHE[n]` and the factor `(K ^ n) ^ (1 / p).toReal`, where `K` is the corresponding
+Lipschitz constant (`LipschitzOnWith.eLpNorm_restrict_image_euclideanHausdorffMeasure_le`
+and `AntilipschitzWith.eLpNorm_comp_restrict_euclideanHausdorffMeasure_le`).
+
 ## References
 
 * L. C. Evans, R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, revised edition,

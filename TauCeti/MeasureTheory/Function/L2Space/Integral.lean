@@ -61,6 +61,25 @@ theorem memLp_two_indicator {g : α → ℝ} {s : Set α} (hs : MeasurableSet s)
   exact (memLp_indicator_iff_restrict hs.nullMeasurableSet).2
     (MemLp.of_bound hg.restrict C (ae_restrict_of_forall_mem hs hC))
 
+/-- Suppose the square of a real function at every point of a set is bounded by `C`
+times the integral of its square over that set. If this integral equals the function's
+value at a point of the set, its absolute value is at most `C` at every point of the set. -/
+theorem abs_apply_le_of_setIntegral_sq_eq {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {s : Set X} {g : X → ℝ} {C : ℝ} (hC : 0 ≤ C)
+    (hbound : ∀ x ∈ s, (g x) ^ 2 ≤ C * ∫ y in s, (g y) ^ 2 ∂μ)
+    {a : X} (ha : a ∈ s) (hrep : (∫ x in s, (g x) ^ 2 ∂μ) = g a)
+    {x : X} (hx : x ∈ s) : |g x| ≤ C := by
+  have ha' := hbound a ha
+  have hga := mul_le_mul_of_nonneg_left (le_abs_self (g a)) hC
+  rw [hrep, ← sq_abs] at ha'
+  have haC : |g a| ≤ C := by nlinarith [abs_nonneg (g a)]
+  apply (sq_le_sq₀ (abs_nonneg _) hC).mp
+  rw [sq_abs]
+  calc
+    (g x) ^ 2 ≤ C * g a := hrep ▸ hbound x hx
+    _ ≤ C * |g a| := hga
+    _ ≤ C ^ 2 := by rw [pow_two]; exact mul_le_mul_of_nonneg_left haC hC
+
 end TauCeti
 
 open RCLike in

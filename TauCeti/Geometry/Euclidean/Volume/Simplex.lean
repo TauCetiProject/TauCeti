@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
+public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Topology.MetricSpace.HausdorffDimension
+import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.LinearAlgebra.AffineSpace.Basis
 
 /-!
@@ -21,7 +24,8 @@ vertices. This affine subspace has dimension at most `n - 2`, so it is null for 
 (`Affine.Simplex.euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero`). Since the
 closed facet opposite a vertex `vᵢ` lies where the `i`-th coordinate vanishes, two distinct closed
 facets meet in an `Hⁿ⁻¹`-null set, which is what makes the boundary integral over a simplex the sum
-of its facet integrals.
+of its facet integrals. For a full-dimensional simplex, normalized Hausdorff measure
+restricted to the closed simplex agrees with volume restricted to its interior.
 -/
 
 public section
@@ -75,5 +79,17 @@ theorem euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero {i j : F
   have h0 := hausdorffMeasure_of_dimH_lt hdim
   rw [NNReal.coe_natCast] at h0
   rw [Measure.euclideanHausdorffMeasure_def, smul_apply, measure_mono_null hsub h0, smul_zero]
+
+/-- On a full-dimensional simplex in a real inner product space, normalized Hausdorff
+measure on the closed simplex equals volume restricted to the open cell. -/
+@[simp]
+theorem restrict_euclideanHausdorffMeasure_closedInterior_eq_restrict_volume_cellOpen
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    [MeasurableSpace F] [BorelSpace F] {n : ℕ} (K : Simplex ℝ F n) (hF : finrank ℝ F = n) :
+    (μHE[n] : Measure F).restrict K.closedInterior = volume.restrict (K.cellOpen : Set F) := by
+  have hvol : (μHE[n] : Measure F) = volume := by
+    simpa only [hF] using (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := F))
+  rw [hvol, K.coe_cellOpen]
+  exact K.convex_closedInterior.restrict_eq_restrict_interior volume
 
 end Affine.Simplex
