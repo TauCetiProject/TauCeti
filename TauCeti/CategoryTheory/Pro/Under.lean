@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Pro.ConstHom
+public import TauCeti.CategoryTheory.Pro.Const.Hom
 public import TauCeti.CategoryTheory.Pro.Map
 
 /-!

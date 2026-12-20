@@ -69,7 +69,10 @@ private theorem modelEquiv_apply {G : Type u} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (y : continuousCohomology 2 (ofDiscreteModule ℤ G (trivialF2 G).V)) :
     modelEquiv G y =
       (eqToHom (congrArg (continuousCohomology 2) (ofDiscreteModule_trivialF2 G))).hom y :=
-  (rfl)
+  -- Unfold `modelEquiv` first: a bare `rfl` makes the kernel unfold the recursion defining the
+  -- coinduced resolution inside `continuousCohomology 2`. After unfolding, both sides apply the
+  -- same `eqToIso` component.
+  by simp only [modelEquiv]; rfl
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   {H : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]

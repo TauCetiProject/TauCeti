@@ -32,6 +32,8 @@ argument for geodesic completeness.
 * `TauCeti.Manifold.pathELength_riemannianExp_smul_of_mem_geodesicInterval`: the radial
   exponential curve has the same directed length formula whenever `s` and `t` belong to
   `geodesicInterval`.
+* `TauCeti.Manifold.riemannianEDist_riemannianExp_smul_le`: the intrinsic distance along
+  a radial geodesic is bounded by its speed times the elapsed time.
 
 ## References
 
@@ -128,7 +130,7 @@ end Velocity
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [EMetricSpace M] [ChartedSpace H M]
+  {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M]
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
@@ -162,6 +164,17 @@ theorem pathELength_riemannianExp_smul_of_mem_geodesicInterval {s t : ℝ}
     pathELength I (fun u : ℝ ↦ riemannianExp I M p (u • v)) s t =
       ‖v‖ₑ * ENNReal.ofReal (t - s) := by
   rw [funext (riemannianExp_smul p v), pathELength_maximalGeodesic hs ht]
+
+/-- Intrinsic distance along a radial geodesic is at most its speed times elapsed time. -/
+theorem riemannianEDist_riemannianExp_smul_le {s t : ℝ} (hst : s ≤ t)
+    (hs : s ∈ geodesicInterval I M p v) (ht : t ∈ geodesicInterval I M p v) :
+    riemannianEDist I (riemannianExp I M p (s • v)) (riemannianExp I M p (t • v)) ≤
+      ‖v‖ₑ * ENNReal.ofReal (t - s) := by
+  have h := (isGeodesicCurveOnFrom_riemannianExp_smul p v).isGeodesicCurveOn
+  have hsmooth : CMDiff[Icc s t] 1 (fun u : ℝ ↦ riemannianExp I M p (u • v)) :=
+    (h.contMDiffOn.mono (ordConnected_geodesicInterval.out hs ht)).of_le (by norm_num)
+  exact (riemannianEDist_le_pathELength hsmooth rfl rfl hst).trans_eq
+    (pathELength_riemannianExp_smul_of_mem_geodesicInterval hs ht)
 
 end TauCeti.Manifold
 

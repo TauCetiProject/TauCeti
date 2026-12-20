@@ -92,6 +92,13 @@ theorem relImage_relComp (C : Submodule R (M × N)) (D : Submodule R (N × P))
   apply SetLike.coe_injective
   simp only [coe_relImage, coe_relComp, SetRel.image_comp]
 
+/-- The order homomorphism of a composite acts in traversal order. -/
+theorem relImageHom_relComp (A : Submodule R (M × N)) (B : Submodule R (N × P)) :
+    (A.relComp B).relImageHom = B.relImageHom.comp A.relImageHom := by
+  apply OrderHom.ext
+  funext U
+  simp only [OrderHom.comp_coe, Function.comp_apply, relImageHom_apply, relImage_relComp]
+
 /-- A graph acts on submodules by direct image. -/
 @[simp]
 theorem _root_.LinearMap.relImage_graph (f : M →ₗ[R] N) (U : Submodule R M) :

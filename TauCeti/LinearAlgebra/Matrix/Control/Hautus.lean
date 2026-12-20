@@ -47,6 +47,8 @@ relates the spectrum of a closed loop to the spectrum of a quotient on which the
   eigenvector conditions characterize observability and controllability.
 * `Matrix.isControllable_iff_forall_rank_fromCols`: controllability is equivalent to full row
   rank of `[c I − A, B]` for every scalar `c` in an algebraically closed extension.
+* `Matrix.rank_fromRows_smul_one_sub_eq_rank_fromCols_transpose` identifies the rank of the
+  vertical Hautus matrix over a field with the horizontal rank for the transposed pair.
 * `Matrix.isObservable_iff_forall_rank_fromRows`: observability is equivalent to full column rank
   of the vertical block with entries `c I − A` and `C` for every scalar `c` in an algebraically
   closed extension.
@@ -200,6 +202,16 @@ theorem isObservable_iff_forall_rank_fromRows_of_isAlgClosed {C : Matrix p n K} 
 
 end IsAlgClosed
 
+omit [Fintype n] in
+/-- Over a field, the vertical Hautus matrix for `(A, C)` and the horizontal Hautus matrix
+for `(Aᵀ, Cᵀ)` have the same rank at each scalar `c`. -/
+theorem rank_fromRows_smul_one_sub_eq_rank_fromCols_transpose
+    {L : Type*} [Field L] [Finite n] [Finite p]
+    (A : Matrix n n L) (C : Matrix p n L) (c : L) :
+    (fromRows (c • 1 - A) C).rank = (fromCols (c • 1 - Aᵀ) Cᵀ).rank := by
+  rw [← rank_transpose]
+  simp only [transpose_fromRows, transpose_sub, transpose_smul, transpose_one]
+
 section Field
 
 variable [Field K] {A : Matrix n n K} {L : Type*} [Field L] [Algebra K L] [IsAlgClosed L]
@@ -224,9 +236,7 @@ theorem isObservable_iff_forall_rank_fromRows [Finite p] {C : Matrix p n K} :
         Fintype.card n := by
   let := Fintype.ofFinite p
   rw [isObservable_iff_isControllable_transpose, isControllable_iff_forall_rank_fromCols (L := L)]
-  refine forall_congr' fun c => ?_
-  conv_rhs => rw [← rank_transpose]
-  simp only [transpose_fromRows, transpose_sub, transpose_smul, transpose_one, transpose_map]
+  simp only [rank_fromRows_smul_one_sub_eq_rank_fromCols_transpose, transpose_map]
 
 end Field
 

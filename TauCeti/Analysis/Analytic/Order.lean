@@ -43,6 +43,7 @@ cannot decrease the analytic order.
 * `AnalyticAt.analyticOrderAt_le_clm_apply`: an analytic family of continuous linear maps
   cannot decrease the order of a vector-valued germ.
 * `TauCeti.analyticOrderAt_prod`: the order of `∏ i ∈ s, F i` is `∑ i ∈ s`, of the orders.
+* `TauCeti.analyticOrderAt_sub_pow_smul`: multiplication by `(· - z₀) ^ n` adds `n` to the order.
 * `TauCeti.analyticOrderAt_prod_sub_pow`: the polynomial `∏ a ∈ s, (z - a) ^ m a` has order `m z`
   at each `z ∈ s` and order `0` elsewhere.
 * `TauCeti.analyticOrderAt_prod_sub_of_injOn`: a product of linear factors `∏ i ∈ s, (z - r i)`
@@ -150,6 +151,13 @@ theorem analyticOrderAt_prod {ι : Type*} {s : Finset ι} {F : ι → 𝕜 → �
       analyticOrderAt_mul (hF a (Finset.mem_cons_self a s))
         (Finset.analyticAt_prod _ fun i hi ↦ hF i (Finset.mem_cons_of_mem hi)),
       ih fun i hi ↦ hF i (Finset.mem_cons_of_mem hi)]
+
+/-- Multiplication by a centered monomial adds its degree to the order of an analytic germ,
+including when the germ vanishes identically. -/
+theorem analyticOrderAt_sub_pow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {z₀ : 𝕜} (n : ℕ) {f : 𝕜 → E} (hf : AnalyticAt 𝕜 f z₀) :
+    analyticOrderAt (𝕜 := 𝕜) ((· - z₀) ^ n • f) z₀ = ↑n + analyticOrderAt f z₀ := by
+  rw [analyticOrderAt_smul (by fun_prop) hf, analyticOrderAt_centeredMonomial]
 
 /-- The analytic order of the polynomial `∏ a ∈ s, (z - a) ^ m a` at `z` is `m z` if `z ∈ s`, and
 `0` otherwise. -/

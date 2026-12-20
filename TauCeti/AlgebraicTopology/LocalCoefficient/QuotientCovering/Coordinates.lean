@@ -302,6 +302,24 @@ theorem associatedLocalSystemTrivialIso_hom_naturality_over
     (trivialCoordinates k M) (hH.trivialCoordinates_smul k M) (hH.trivialCoordinates_map k M) _
     fun _ ↦ by rw [LocalCoefficientSystem.pullbackConstantIso_hom_app]; exact Category.id_comp _
 
+/-- The inverse form of `associatedLocalSystemTrivialIso_hom_naturality_over`: the identification
+of the constant system `M` on `B` with the local system of the trivial representation is
+`b^* M = M`, followed by the pullback of the identification on `C` and by the inverse of the
+pullback isomorphism of associated local systems. -/
+@[reassoc]
+theorem associatedLocalSystemTrivialIso_inv_naturality_over
+    {F C : TopCat.{u}} {q : F ⟶ C} {H : Type u} [Group H] [MulAction H F]
+    (hH : IsQuotientCoveringMap q H) {φ : G →* H}
+    (f : E ⟶ F) (hf : ∀ g e, f (g • e) = φ g • f e) (b : B ⟶ C) (hb : p ≫ b = f ≫ q) :
+    (LocalCoefficientSystem.pullbackConstantIso b.hom (ModuleCat.of k M)).inv ≫
+        (LocalCoefficientSystem.pullback b.hom).map (hH.associatedLocalSystemTrivialIso k M).inv ≫
+        (hG.associatedLocalSystemBaseChangeIso k hH f hf b hb (Rep.trivial k H M)).inv =
+      (hG.associatedLocalSystemTrivialIso k M).inv :=
+  (Iso.inv_ext (by
+    rw [← hG.associatedLocalSystemTrivialIso_hom_naturality_over k M hH f hf b hb]
+    simp only [Category.assoc, Iso.hom_inv_id_assoc, ← Functor.map_comp_assoc, Iso.hom_inv_id,
+      CategoryTheory.Functor.map_id, Category.id_comp])).symm
+
 end Trivial
 
 end IsQuotientCoveringMap

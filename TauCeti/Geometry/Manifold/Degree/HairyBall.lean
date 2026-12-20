@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Degree.Global
-public import TauCeti.Geometry.Manifold.Orientation.Sphere
+public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 public import Mathlib.Topology.Homotopy.Basic
 import Mathlib.Topology.Homotopy.Path
 import TauCeti.AlgebraicTopology.Sphere.Zero
