@@ -35,7 +35,7 @@ variable {R K L A : Type*} [CommSemiring R] [Semiring K] [Bialgebra R K] [Semiri
 
 /-- Two commuting module algebra structures over `K` and `L` give a module algebra structure
 over `K ⊗ L`, with `(k ⊗ l) · a = k · (l · a)`. -/
-@[expose] noncomputable def tensor (μ : LeftModuleAlgebra R K A) (ν : LeftModuleAlgebra R L A)
+noncomputable def tensor (μ : LeftModuleAlgebra R K A) (ν : LeftModuleAlgebra R L A)
     (h : ∀ k l, Commute (μ.action k) (ν.action l)) : LeftModuleAlgebra R (K ⊗[R] L) A where
   action := Algebra.TensorProduct.lift μ.action ν.action h
   action_one x := by
@@ -61,7 +61,7 @@ over `K ⊗ L`, with `(k ⊗ l) · a = k · (l · a)`. -/
 theorem tensor_action_tmul (μ : LeftModuleAlgebra R K A) (ν : LeftModuleAlgebra R L A)
     (h : ∀ k l, Commute (μ.action k) (ν.action l)) (k : K) (l : L) (a : A) :
     (μ.tensor ν h).action (k ⊗ₜ[R] l) a = μ.action k (ν.action l a) :=
-  rfl
+  (rfl)
 
 end LeftModuleAlgebra
 

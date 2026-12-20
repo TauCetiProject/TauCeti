@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Bialgebra.Coop
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.TensorProduct
 public import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.Algebra.Coalgebra.Basic
+import TauCeti.Algebra.Coalgebra.Contraction
 
 /-!
 # Skew-Hopf pairings
@@ -84,14 +85,34 @@ end
 
 namespace SkewHopfPairing
 
-/-- Reversing the order of a triple sum. -/
-private theorem sum_sum_sum_rev {α β γ M : Type*} [AddCommMonoid M] (s : Finset α)
-    (t : Finset β) (u : Finset γ) (f : α → β → γ → M) :
-    ∑ x ∈ s, ∑ y ∈ t, ∑ z ∈ u, f x y z = ∑ z ∈ u, ∑ y ∈ t, ∑ x ∈ s, f x y z :=
-  calc ∑ x ∈ s, ∑ y ∈ t, ∑ z ∈ u, f x y z = ∑ x ∈ s, ∑ z ∈ u, ∑ y ∈ t, f x y z :=
-        Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-    _ = ∑ z ∈ u, ∑ x ∈ s, ∑ y ∈ t, f x y z := Finset.sum_comm
-    _ = ∑ z ∈ u, ∑ y ∈ t, ∑ x ∈ s, f x y z := Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+/-- Shared `action_mul` step for both contractions: if `act` contracts one leg of `Δ` against
+coefficients `c` that split products via `Δ h`, then `act` satisfies the module-algebra product
+law at `h`. -/
+private theorem action_mul_of_contraction {R A H ι ι' κ : Type*}
+    [CommSemiring R] [Semiring A] [Algebra R A] [Semiring H] [Bialgebra R H]
+    (act : H →ₐ[R] Module.End R A) (c : A → H → R)
+    {h : H} (rh : Repr R h κ) {a a' : A}
+    {s : Finset ι} {t : Finset ι'} (f g : ι → A) (f' g' : ι' → A)
+    (hprod : act h (a * a') = ∑ i ∈ s, ∑ j ∈ t, c (g i * g' j) h • (f i * f' j))
+    (ha : ∀ y, act y a = ∑ i ∈ s, c (g i) y • f i)
+    (ha' : ∀ y, act y a' = ∑ j ∈ t, c (g' j) y • f' j)
+    (hmul : ∀ x x', c (x * x') h = ∑ k ∈ rh.index, c x' (rh.right k) * c x (rh.left k)) :
+    act h (a * a') = LinearMap.mul' R A
+      (((Module.endTensorEndAlgHom (R := R) (S := R) (A := R)).comp
+        (Algebra.TensorProduct.map act act)).comp
+          (Bialgebra.comulAlgHom R H) h (a ⊗ₜ[R] a')) := by
+  have hrhs : LinearMap.mul' R A
+      (((Module.endTensorEndAlgHom (R := R) (S := R) (A := R)).comp
+        (Algebra.TensorProduct.map act act)).comp
+          (Bialgebra.comulAlgHom R H) h (a ⊗ₜ[R] a')) =
+      ∑ k ∈ rh.index, act (rh.left k) a * act (rh.right k) a' := by
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, ← rh.eq]
+    simp [Module.endTensorEndAlgHom_apply]
+  rw [hrhs, hprod]
+  simp_rw [hmul, Finset.sum_smul, ha, ha', Finset.sum_mul, Finset.mul_sum, smul_mul_smul_comm]
+  rw [Finset.sum_comm_cycle]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
+    Finset.sum_congr rfl fun _ _ ↦ by rw [mul_comm]
 
 section Bialgebra
 
@@ -153,22 +174,17 @@ private theorem contractRightₗ_apply {a : A} {ι : Type*} (r : Repr R a ι) (b
 
 private theorem contractRightₗ_mul (b b' : B) :
     φ.contractRightₗ (b * b') = φ.contractRightₗ b * φ.contractRightₗ b' := by
+  have hco := LinearMap.comp_rid_lTensor_of_coassoc (comul (R := R) (A := A))
+    (Coalgebra.coassoc_apply (R := R)) (φ.toLinearMap.flip b')
+  have hcomp : φ.toLinearMap.flip b ∘ₗ φ.contractRightₗ b' = φ.toLinearMap.flip (b * b') := by
+    ext a
+    simp [φ.contractRightₗ_apply (ℛ R a), φ.apply_mul_right (ℛ R a), map_sum, mul_comm]
   ext a
-  let r := ℛ R a
-  let r₁ := fun i ↦ ℛ R (r.left i)
-  let r₂ := fun i ↦ ℛ R (r.right i)
-  let Φ : A ⊗[R] (A ⊗[R] A) →ₗ[R] A := TensorProduct.rid R A ∘ₗ
-    (LinearMap.mul' R R ∘ₗ TensorProduct.map (φ.toLinearMap.flip b)
-      (φ.toLinearMap.flip b')).lTensor A
-  have hco := congrArg Φ (Coalgebra.sum_tmul_tmul_eq r r₁ r₂)
-  simp only [Φ, map_sum, LinearMap.comp_apply, LinearMap.lTensor_tmul, TensorProduct.map_tmul,
-    LinearMap.mul'_apply, LinearMap.flip_apply, toLinearMap_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.rid_tmul] at hco
-  rw [mul_apply_eq_comp, φ.contractRightₗ_apply r, φ.contractRightₗ_apply r, map_sum]
-  simp only [φ.apply_mul_right (r₂ _), map_smul, φ.contractRightₗ_apply (r₁ _), Finset.sum_smul,
-    Finset.smul_sum, smul_smul]
-  rw [← hco]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm]
+  have hca : comul (R := R) (φ.contractRightₗ b' a) =
+      (φ.contractRightₗ b').lTensor A (comul a) := LinearMap.congr_fun hco a
+  change TensorProduct.rid R A ((φ.toLinearMap.flip (b * b')).lTensor A (comul a)) =
+    TensorProduct.rid R A ((φ.toLinearMap.flip b).lTensor A (comul (φ.contractRightₗ b' a)))
+  rw [hca, ← LinearMap.lTensor_comp_apply, hcomp]
 
 private theorem contractRightₗ_one : φ.contractRightₗ 1 = 1 := by
   ext a
@@ -182,18 +198,14 @@ noncomputable def contractRight : LeftModuleAlgebra R (Coop B) A where
     simp [contractRightₗ, Bialgebra.comul_one, Algebra.TensorProduct.one_def, Coop.counit_apply]
   action_mul b a a' := by
     induction b with | mk b =>
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, ← ((ℛ R b).coop).eq]
-    simp only [map_sum, Algebra.TensorProduct.map_tmul, Module.endTensorEndAlgHom_apply,
-      LinearMap.sum_apply, TensorProduct.AlgebraTensorModule.map_tmul, LinearMap.mul'_apply,
-      Repr.coop_index, Repr.coop_left, Repr.coop_right, AlgHom.ofLinearMap_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coop.linearEquiv_apply,
-      φ.contractRightₗ_apply ((ℛ R a).mul (ℛ R a')),
-      φ.contractRightₗ_apply (ℛ R a), φ.contractRightₗ_apply (ℛ R a'), Repr.mul_index,
-      Repr.mul_left, Repr.mul_right, φ.apply_mul_left (ℛ R b), Finset.sum_smul, Finset.sum_mul,
-      Finset.mul_sum, smul_mul_smul_comm, Finset.sum_product]
-    rw [sum_sum_sum_rev]
-    exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
-      Finset.sum_congr rfl fun _ _ ↦ by rw [mul_comm]
+    let ra := ℛ R a
+    let ra' := ℛ R a'
+    refine action_mul_of_contraction _ (fun x y ↦ φ x y.val) (ℛ R b).coop
+      (s := ra.index) (t := ra'.index) ra.left ra.right ra'.left ra'.right ?_ ?_ ?_ (fun x x' ↦ ?_)
+    · simpa [Finset.sum_product] using φ.contractRightₗ_apply (ra.mul ra') b
+    · intro y; simpa using φ.contractRightₗ_apply ra y.val
+    · intro y; simpa using φ.contractRightₗ_apply ra' y.val
+    · simpa using φ.apply_mul_left (ℛ R b) x x'
 
 /-- `b ⇀ a = Σ a₁ φ(a₂, b)` in any representation of `Δ a`. -/
 theorem contractRight_action {a : A} {ι : Type*} (r : Repr R a ι) (b : B) :
@@ -249,22 +261,21 @@ private theorem contractLeftₗ_apply {a : A} {ι : Type*} (r : Repr R a ι) (b 
 
 private theorem contractLeftₗ_mul (b b' : B) :
     φ.contractLeftₗ (b * b') = φ.contractLeftₗ b * φ.contractLeftₗ b' := by
+  have hco := LinearMap.comp_lid_rTensor_of_coassoc (comul (R := R) (A := A))
+    (Coalgebra.coassoc_apply (R := R)) (φ.toLinearMap.flip (HopfAlgebra.antipode R b'))
+  have hcomp : φ.toLinearMap.flip (HopfAlgebra.antipode R b) ∘ₗ φ.contractLeftₗ b' =
+      φ.toLinearMap.flip (HopfAlgebra.antipode R (b * b')) := by
+    ext a
+    simp [φ.contractLeftₗ_apply (ℛ R a), HopfAlgebra.antipode_mul_antidistrib,
+      φ.apply_mul_right (ℛ R a), map_sum]
   ext a
-  let r := ℛ R a
-  let r₁ := fun i ↦ ℛ R (r.left i)
-  let r₂ := fun i ↦ ℛ R (r.right i)
-  let Φ : A ⊗[R] (A ⊗[R] A) →ₗ[R] A := (TensorProduct.lid R A).toLinearMap ∘ₗ
-    TensorProduct.map (φ.toLinearMap.flip (HopfAlgebra.antipode R b'))
-      ((TensorProduct.lid R A).toLinearMap ∘ₗ
-        (φ.toLinearMap.flip (HopfAlgebra.antipode R b)).rTensor A)
-  have hco := congrArg Φ (Coalgebra.sum_tmul_tmul_eq r r₁ r₂)
-  simp only [Φ, map_sum, LinearMap.comp_apply, LinearMap.rTensor_tmul, TensorProduct.map_tmul,
-    LinearMap.flip_apply, toLinearMap_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.lid_tmul, smul_smul] at hco
-  rw [mul_apply_eq_comp, φ.contractLeftₗ_apply r, φ.contractLeftₗ_apply r, map_sum]
-  simp only [HopfAlgebra.antipode_mul_antidistrib, φ.apply_mul_right (r₁ _), map_smul,
-    φ.contractLeftₗ_apply (r₂ _), Finset.sum_smul, Finset.smul_sum, smul_smul]
-  exact hco
+  have hca : comul (R := R) (φ.contractLeftₗ b' a) =
+      (φ.contractLeftₗ b').rTensor A (comul a) := LinearMap.congr_fun hco a
+  change TensorProduct.lid R A
+      ((φ.toLinearMap.flip (HopfAlgebra.antipode R (b * b'))).rTensor A (comul a)) =
+    TensorProduct.lid R A
+      ((φ.toLinearMap.flip (HopfAlgebra.antipode R b)).rTensor A (comul (φ.contractLeftₗ b' a)))
+  rw [hca, ← LinearMap.rTensor_comp_apply, hcomp]
 
 private theorem contractLeftₗ_one : φ.contractLeftₗ 1 = 1 := by
   ext a
@@ -276,17 +287,14 @@ noncomputable def contractLeft : LeftModuleAlgebra R B A where
   action_one b := by
     simp [contractLeftₗ, Bialgebra.comul_one, Algebra.TensorProduct.one_def]
   action_mul b a a' := by
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, ← (ℛ R b).eq]
-    simp only [map_sum, Algebra.TensorProduct.map_tmul, Module.endTensorEndAlgHom_apply,
-      LinearMap.sum_apply, TensorProduct.AlgebraTensorModule.map_tmul, LinearMap.mul'_apply,
-      AlgHom.ofLinearMap_apply, φ.contractLeftₗ_apply ((ℛ R a).mul (ℛ R a')),
-      φ.contractLeftₗ_apply (ℛ R a), φ.contractLeftₗ_apply (ℛ R a'), Repr.mul_index,
-      Repr.mul_left, Repr.mul_right, φ.apply_mul_left (ℛ R b).antipode, Repr.antipode_index,
-      Repr.antipode_left, Repr.antipode_right, Finset.sum_smul, Finset.sum_mul,
-      Finset.mul_sum, smul_mul_smul_comm, Finset.sum_product]
-    rw [sum_sum_sum_rev]
-    exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
-      Finset.sum_congr rfl fun _ _ ↦ by rw [mul_comm]
+    let ra := ℛ R a
+    let ra' := ℛ R a'
+    refine action_mul_of_contraction _ (fun x y ↦ φ x (HopfAlgebra.antipode R y)) (ℛ R b)
+      (s := ra.index) (t := ra'.index) ra.right ra.left ra'.right ra'.left ?_ ?_ ?_ (fun x x' ↦ ?_)
+    · simpa [Finset.sum_product] using φ.contractLeftₗ_apply (ra.mul ra') b
+    · intro y; exact φ.contractLeftₗ_apply ra y
+    · intro y; exact φ.contractLeftₗ_apply ra' y
+    · simpa using φ.apply_mul_left (ℛ R b).antipode x x'
 
 /-- `b · a = Σ φ(a₁, S b) a₂` in any representation of `Δ a`. -/
 theorem contractLeft_action {a : A} {ι : Type*} (r : Repr R a ι) (b : B) :
@@ -298,23 +306,19 @@ theorem contractLeft_action {a : A} {ι : Type*} (r : Repr R a ι) (b : B) :
 theorem commute_contractLeft_contractRight (x : B) (z : Coop B) :
     Commute (φ.contractLeft.action x) (φ.contractRight.action z) := by
   induction z with | mk z =>
+  have hco := LinearMap.comp_rid_lTensor_of_coassoc (comul (R := R) (A := A))
+    (Coalgebra.coassoc_apply (R := R)) (φ.toLinearMap.flip z)
   refine LinearMap.ext fun a ↦ ?_
-  let r := ℛ R a
-  let r₁ := fun i ↦ ℛ R (r.left i)
-  let r₂ := fun i ↦ ℛ R (r.right i)
-  let Φ : A ⊗[R] (A ⊗[R] A) →ₗ[R] A := (TensorProduct.lid R A).toLinearMap ∘ₗ
-    TensorProduct.map (φ.toLinearMap.flip (HopfAlgebra.antipode R x))
-      ((TensorProduct.rid R A).toLinearMap ∘ₗ (φ.toLinearMap.flip z).lTensor A)
-  have hco := congrArg Φ (Coalgebra.sum_tmul_tmul_eq r r₁ r₂)
-  simp only [Φ, map_sum, LinearMap.comp_apply, LinearMap.lTensor_tmul, TensorProduct.map_tmul,
-    LinearMap.flip_apply, toLinearMap_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.lid_tmul, TensorProduct.rid_tmul, smul_smul] at hco
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, φ.contractRight_action r, φ.contractLeft_action r,
-    map_sum, map_sum]
-  simp only [map_smul, φ.contractLeft_action (r₁ _), φ.contractRight_action (r₂ _),
-    Finset.smul_sum, smul_smul]
-  refine (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_).trans hco
-  rw [mul_comm]
+  have hca : comul (R := R) (φ.contractRightₗ z a) =
+      (φ.contractRightₗ z).lTensor A (comul a) := LinearMap.congr_fun hco a
+  simp only [mul_apply_eq_comp, contractLeft, contractRight, AlgHom.ofLinearMap_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coop.linearEquiv_apply]
+  change TensorProduct.lid R A
+      ((φ.toLinearMap.flip (HopfAlgebra.antipode R x)).rTensor A
+        (comul (φ.contractRightₗ z a))) =
+    φ.contractRightₗ z (TensorProduct.lid R A
+      ((φ.toLinearMap.flip (HopfAlgebra.antipode R x)).rTensor A (comul a)))
+  rw [hca, ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply]
 
 /-- The module algebra structure on `A` over `B ⊗ Bᶜᵒᵖ` combining the two contractions:
 `(x ⊗ z) · a = Σ φ(a₁, S x) a₂ φ(a₃, z)`. -/
