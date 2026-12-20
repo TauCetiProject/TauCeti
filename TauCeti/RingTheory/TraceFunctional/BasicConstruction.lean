@@ -419,14 +419,12 @@ theorem exists_sum_mul_traceExpectation_mul_eq_of_le [IsSemisimpleRing A]
       ∀ c ∈ C, ∑ i, u i * A.traceExpectation τ (v i * c) = c := by
   -- Take a quasi-basis of `A` inside `C`, for the restriction of `τ` to `C`.
   have : IsSemisimpleRing (A.comap C.val) :=
-    RingHom.isSemisimpleRing_of_surjective
-      ((inclusion hAC).codRestrict (A.comap C.val) fun a ↦ a.property).toRingHom
-      fun a ↦ ⟨⟨a, a.property⟩, rfl⟩
+    (comapValEquivOfLe A hAC).symm.toRingEquiv.isSemisimpleRing
   obtain ⟨n, u, v, huv⟩ := exists_sum_mul_traceExpectation_mul_eq
     ((nondegenerate_comap_val_iff hAC).mpr hA) (nondegenerate_comp_val_iff.mpr hC)
   refine ⟨n, fun i ↦ u i, fun i ↦ v i, fun i ↦ (u i).property, fun i ↦ (v i).property,
     fun c hc ↦ ?_⟩
-  simpa only [Subtype.ext_iff, AddSubmonoidClass.coe_finsetSum, MulMemClass.coe_mul,
-    traceExpectation_comap_val hAC] using huv ⟨c, hc⟩
+  simpa only [huv, Subtype.coe_mk] using
+    (coe_sum_mul_traceExpectation_comap_val (τ := τ) hAC u v ⟨c, hc⟩).symm
 
 end Subalgebra

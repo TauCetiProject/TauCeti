@@ -62,8 +62,12 @@ depend on the quasi-basis.
   for the restriction of `τ` to `D`.
 * `Subalgebra.nondegenerate_comap_val_iff`: for `C ≤ D`, nondegeneracy of the trace pairing on `C`
   is the same inside `D`, for the restriction of `τ` to `D`.
+* `Subalgebra.comapValEquivOfLe`: for `C ≤ D`, `C` viewed as a subalgebra of `D` is isomorphic to
+  `C`.
 * `Subalgebra.traceExpectation_comap_val`: for `C ≤ D`, the expectation onto `C` computed inside `D`
   is the restriction of the expectation onto `C`.
+* `Subalgebra.coe_sum_mul_traceExpectation_comap_val`: for `C ≤ D`, quasi-basis sums for the
+  expectation onto `C` computed inside `D` are the quasi-basis sums for the expectation onto `C`.
 * `Subalgebra.sum_traceExpectation_mul_mul_eq`,
   `Subalgebra.sum_mul_eq_sum_mul_of_sum_mul_traceExpectation_mul_eq`: for a tracial `τ`
   nondegenerate on `C` and on `A`, a quasi-basis `uᵢ, vᵢ` of `E_C` (with `z = ∑ᵢ uᵢ E_C (vᵢ z)`)
@@ -345,13 +349,19 @@ theorem nondegenerate_comap_val_iff (hCD : C ≤ D) :
   exact ⟨fun h x hx hxy ↦ h x (hCD hx) hx fun y _ hy ↦ hxy y hy,
     fun h x _ hx hxy ↦ h x hx fun y hy ↦ hxy y (hCD hy) hy⟩
 
+variable (C) in
+/-- For subalgebras `C ≤ D`, the subalgebra `C`, viewed as a subalgebra of `D` through
+`Subalgebra.comap`, is isomorphic to `C`. -/
+noncomputable def comapValEquivOfLe (hCD : C ≤ D) : C.comap D.val ≃ₐ[K] C :=
+  ((C.comap D.val).equivMapOfInjective D.val Subtype.val_injective).trans
+    (equivOfEq _ _ (map_comap_eq_self (by rwa [range_val])))
+
 /-- For subalgebras `C ≤ D`, the expectation onto `C` computed inside `D`, for the restriction of
 `τ` to `D`, is the restriction to `D` of the expectation onto `C`. -/
 theorem traceExpectation_comap_val (hCD : C ≤ D) (x : D) :
     ((C.comap D.val).traceExpectation (τ ∘ₗ D.val.toLinearMap) x : A) =
       C.traceExpectation τ x := by
-  let e : C.comap D.val ≃ₗ[K] C :=
-    Submodule.comapSubtypeEquivOfLe (p := toSubmodule C) (q := toSubmodule D) hCD
+  let e := (comapValEquivOfLe C hCD).toLinearEquiv
   have hfd : FiniteDimensional K (C.comap D.val) ↔ FiniteDimensional K C :=
     ⟨fun _ ↦ e.finiteDimensional, fun _ ↦ e.symm.finiteDimensional⟩
   have hnd := nondegenerate_comap_val_iff (τ := τ) hCD
@@ -359,12 +369,20 @@ theorem traceExpectation_comap_val (hCD : C ≤ D) (x : D) :
   · obtain ⟨_, hC⟩ := hC
     have : FiniteDimensional K (C.comap D.val) := hfd.mpr inferInstance
     have hmem : (⟨C.traceExpectation τ x, hCD (traceExpectation_mem _)⟩ : D) ∈ C.comap D.val :=
-      traceExpectation_mem (x : A)
+      (mem_comap _ _ _).mpr (traceExpectation_mem _)
     rw [(traceExpectation_eq_iff (hnd.mpr hC) hmem).mpr fun y hy ↦ by
       rw [comp_val_apply_mul]
       exact apply_traceExpectation_mul hC (x : A) hy]
   · rw [traceExpectation_of_not hC, traceExpectation_of_not (by rwa [hfd, hnd]),
       LinearMap.zero_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero]
+
+/-- For subalgebras `C ≤ D`, a quasi-basis sum `∑ᵢ uᵢ E_C (vᵢ x)` with `uᵢ, vᵢ, x ∈ D`, computed
+inside `D` for the restriction of `τ` to `D`, is the same sum computed in `A`. -/
+theorem coe_sum_mul_traceExpectation_comap_val (hCD : C ≤ D) {ι : Type*} [Fintype ι]
+    (u v : ι → D) (x : D) :
+    ((∑ i, u i * (C.comap D.val).traceExpectation (τ ∘ₗ D.val.toLinearMap) (v i * x) : D) : A) =
+      ∑ i, (u i : A) * C.traceExpectation τ (v i * x) := by
+  simp only [AddSubmonoidClass.coe_finsetSum, MulMemClass.coe_mul, traceExpectation_comap_val hCD]
 
 /-! ### Quasi-bases -/
 

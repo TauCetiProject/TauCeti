@@ -140,13 +140,15 @@ theorem IsCommutingSquare.isMarkovTrace_vertical_iff (hAB : A₀ ≤ B₀)
   obtain ⟨n, u, v, hu, hv, huv, huv'⟩ := h.exists_sum_mul_traceExpectation_mul_eq h₀ hB hAB hspan
   rw [isMarkovTrace_iff_smul_sum_mul_eq_one h₁ hτ hA huv']
   -- The same quasi-basis, read inside `B₀`.
-  rw [isMarkovTrace_iff_smul_sum_mul_eq_one (u := fun i ↦ ⟨u i, hu i⟩) (v := fun i ↦ ⟨v i, hv i⟩)
-    ((nondegenerate_comap_val_iff hAB).mpr h₀)
+  have huvB (z : B₀) : ∑ i, (⟨u i, hu i⟩ : B₀) * (A₀.comap B₀.val).traceExpectation
+      (τ ∘ₗ B₀.val.toLinearMap) (⟨v i, hv i⟩ * z) = z := by
+    refine Subtype.ext ?_
+    rw [coe_sum_mul_traceExpectation_comap_val hAB]
+    simpa only [Subtype.coe_mk] using huv z z.property
+  rw [isMarkovTrace_iff_smul_sum_mul_eq_one ((nondegenerate_comap_val_iff hAB).mpr h₀)
     (fun a b ↦ by rw [comp_val_apply_mul, comp_val_apply_mul, hτ])
-    (nondegenerate_comp_val_iff.mpr hB)
-    (fun z ↦ Subtype.ext ?_), Subtype.ext_iff]
-  · simp
-  · simpa [traceExpectation_comap_val hAB] using huv z z.property
+    (nondegenerate_comp_val_iff.mpr hB) huvB, Subtype.ext_iff]
+  simp
 
 include h₀ h₁ hB hτ hA in
 /-- **The horizontal Markov parameters of a symmetric commuting square are equal.** For a tracial
