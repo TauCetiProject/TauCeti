@@ -32,7 +32,7 @@ public section
 
 namespace TauCeti
 
-variable {R ι M N : Type*} [CommRing R] [IsNoetherianRing R]
+variable {R ι M N : Type*} [Ring R] [IsNoetherianRing R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
 /-- For a family of linear maps `T`, the vectors whose images span a finitely generated

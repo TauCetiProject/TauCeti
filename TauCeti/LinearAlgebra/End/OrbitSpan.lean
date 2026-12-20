@@ -47,7 +47,7 @@ theorem mapsTo_span_range_iterate {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
 
 section NoetherianRing
 
-variable {R : Type*} [CommRing R] [IsNoetherianRing R]
+variable {R : Type*} [Ring R] [IsNoetherianRing R]
 
 /-- The submodule of vectors with finitely generated forward orbit span. -/
 noncomputable def locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module R V]

@@ -85,7 +85,7 @@ theorem orbitOp_apply (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+*
     LinearMap.semilinearIterate_apply]
 
 /-- `orbitOp M r a` commutes with multiplication by `z^m` up to the constant `q^(r * m)`. -/
-theorem orbitOp_smul_coordinate_zpow (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
+theorem orbitOp_coordinate_zpow_smul (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
     (r : ℕ) (a m : ℤ) (v : (restrictBase).obj M.carrier) :
     orbitOp M r a (coordinate (0 : 𝕜) ^ m • v) =
       (q : 𝕜) ^ ((r : ℤ) * m) • (coordinate (0 : 𝕜) ^ m • orbitOp M r a v) := by
@@ -163,7 +163,7 @@ private theorem orbitOp_lsmul_C_mul_zpow
       c • Algebra.lsmul 𝕜 𝕜 ((restrictBase).obj M.carrier) (coordinate (0 : 𝕜) ^ m) := by
     unfold g
     rw [← Algebra.smul_def, map_smul]
-  rw [hgeq, LinearMap.smul_apply, map_smul, Algebra.lsmul_apply, orbitOp_smul_coordinate_zpow,
+  rw [hgeq, LinearMap.smul_apply, map_smul, Algebra.lsmul_apply, orbitOp_coordinate_zpow_smul,
     smul_comm, LinearMap.smul_apply, Algebra.lsmul_apply]
 
 private def orbitAddSubmonoid
@@ -285,16 +285,10 @@ theorem map_mem_laurentModelSubmodule
 def laurentModelModule (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
     (r : ℕ) (a : ℤ) :
     FrobeniusModuleCat ((LaurentPolynomial.rescaleEquiv q).toRingEquiv : 𝕜[T;T⁻¹] →+* _) :=
-  letI : Algebra 𝕜[T;T⁻¹] K := RingHom.toAlgebra laurentScalarMap
-  let e := (LaurentPolynomial.rescaleEquiv q).toRingEquiv
-  let N := ModuleCat.of 𝕜[T;T⁻¹] (laurentModelSubmodule M r a)
-  let F : N ≃ₛₗ[(e : 𝕜[T;T⁻¹] →+* 𝕜[T;T⁻¹])] N := M.restrictFrobeniusEquiv (ρ := e)
-    (DFunLike.congr_fun (ofLaurentPolynomial_comp_rescale q)) (laurentModelSubmodule M r a)
+  M.restrictToSubmodule laurentScalarMap (ofLaurentPolynomial_comp_rescale q)
+    (laurentModelSubmodule M r a)
     (fun _ hv ↦ frobenius_mem_laurentModelSubmodule M r a hv)
     (fun _ hv ↦ frobeniusEquiv_symm_mem_laurentModelSubmodule M r a hv)
-  have := ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap e
-    (M := N) (N := N) F
-  FrobeniusModuleCat.ofFrobenius N F.toLinearMap
 
 theorem laurentModelModule_carrier
     (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) :
@@ -308,28 +302,6 @@ theorem laurentModelModule_carrier
     (p • v).val = ofLaurentPolynomial 0 p • v.val := by
   -- The carrier is the submodule, whose scalar action is inherited from the restricted module.
   exact ModuleCat.restrictScalars.smul_def laurentScalarMap p v.val
-
-/-- Action of the Frobenius operator on `laurentModelModule M r a`. -/
-@[simp]
-theorem laurentModelModule_frobenius_val
-    (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
-    (r : ℕ) (a : ℤ) (v : (laurentModelModule M r a).carrier) :
-    ((laurentModelModule M r a).frobenius v).val = M.frobenius v.val := by
-  let : Algebra 𝕜[T;T⁻¹] K := RingHom.toAlgebra laurentScalarMap
-  dsimp only [laurentModelModule]
-  rw [FrobeniusModuleCat.frobenius_ofFrobenius]
-  exact FrobeniusModuleCat.coe_restrictFrobeniusEquiv_apply _ _ _ _ _ _
-
-/-- The inverse Frobenius restricts to the locally finite module. -/
-@[simp] theorem laurentModelModule_frobeniusEquiv_symm_val
-    (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
-    (r : ℕ) (a : ℤ) (v : (laurentModelModule M r a).carrier) :
-    ((laurentModelModule M r a).frobeniusEquiv.symm v).val = M.frobeniusEquiv.symm v.val := by
-  let : Algebra 𝕜[T;T⁻¹] K := RingHom.toAlgebra laurentScalarMap
-  dsimp only [laurentModelModule]
-  refine (congrArg (fun F ↦ (F.symm v).val)
-    (FrobeniusModuleCat.frobeniusEquiv_ofFrobenius _ _)).trans ?_
-  exact FrobeniusModuleCat.coe_restrictFrobeniusEquiv_symm_apply _ _ _ _ _ _
 
 /-- Restrict a morphism to the two locally finite Laurent submodules. -/
 def laurentModelMap (r : ℕ) (a : ℤ)
@@ -372,8 +344,11 @@ def laurentModelFunctor (q : 𝕜ˣ) (r : ℕ) (a : ℤ) :
     map {M N} φ := FrobeniusModuleCat.homMkOfFrobenius
       (laurentModelMap r a φ) fun v ↦ by
       apply Subtype.ext
-      rw [laurentModelMap_val, laurentModelModule_frobenius_val, laurentModelModule_frobenius_val,
-        laurentModelMap_val]
+      rw [laurentModelMap_val]
+      dsimp only [laurentModelModule]
+      -- Restricting scalars preserves the underlying carrier.
+      erw [FrobeniusModuleCat.restrictToSubmodule_frobenius_val,
+        FrobeniusModuleCat.restrictToSubmodule_frobenius_val, laurentModelMap_val]
       exact FrobeniusModuleCat.map_frobenius φ v.val
     map_id M := by
       apply FrobeniusModuleCat.hom_ext
@@ -446,7 +421,9 @@ private def laurentModelLift
   let e := (restrictScalarsCompForgetIso f h).inv.app M
   homMkOfFrobenius (laurentModelInclusion M r a ≫ e) fun v ↦
     (laurentModelInclusion_comp_apply M r a e ((laurentModelModule M r a).frobenius v)).trans <|
-      (congrArg e (laurentModelModule_frobenius_val M r a v)).trans <|
+      (congrArg e (by
+        dsimp only [laurentModelModule]
+        exact restrictToSubmodule_frobenius_val _ _ _ _ _ _ _)).trans <|
       (restrictScalarsCompForgetIso_inv_app_frobenius f h M v.val).symm.trans <|
       congrArg ((restrictScalars f h).obj M).frobenius
         (laurentModelInclusion_comp_apply M r a e v).symm

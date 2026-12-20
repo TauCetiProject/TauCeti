@@ -127,4 +127,53 @@ theorem coe_restrictFrobeniusEquiv_symm_apply (L : Submodule R M.carrier)
     ((M.restrictFrobeniusEquiv hρ L hF hFinv).symm x : M.carrier) = M.frobeniusEquiv.symm x :=
   (rfl)
 
+variable (M) in
+/-- The difference module over `R` carried by a submodule preserved by the Frobenius and its
+inverse. -/
+-- Expose the definition so the carrier reduces to the submodule.
+@[expose]
+def restrictToSubmodule (f : R →+* K) (hf : f.comp (ρ : R →+* R) = (τ : K →+* K).comp f)
+    (L : Submodule R ((ModuleCat.restrictScalars f).obj M.carrier))
+    (hF : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobenius v ∈ L)
+    (hFinv : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobeniusEquiv.symm v ∈ L) :
+    FrobeniusModuleCat (ρ : R →+* R) :=
+  letI : Algebra R K := f.toAlgebra
+  let F : ModuleCat.of R L ≃ₛₗ[(ρ : R →+* R)] ModuleCat.of R L :=
+    M.restrictFrobeniusEquiv (DFunLike.congr_fun hf) L hF hFinv
+  have := ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap ρ
+    (M := ModuleCat.of R L) (N := ModuleCat.of R L) F
+  ofFrobenius (ModuleCat.of R L) F.toLinearMap
+
+variable (M) in
+omit [Algebra R K] in
+/-- The Frobenius of a stable submodule is the restriction of the ambient Frobenius. -/
+@[simp] theorem restrictToSubmodule_frobenius_val
+    (f : R →+* K) (hf : f.comp (ρ : R →+* R) = (τ : K →+* K).comp f)
+    (L : Submodule R ((ModuleCat.restrictScalars f).obj M.carrier))
+    (hF : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobenius v ∈ L)
+    (hFinv : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobeniusEquiv.symm v ∈ L)
+    (v : (M.restrictToSubmodule f hf L hF hFinv).carrier) :
+    ((M.restrictToSubmodule f hf L hF hFinv).frobenius v).val = M.frobenius v.val := by
+  let : Algebra R K := f.toAlgebra
+  simp only [restrictToSubmodule, frobenius_ofFrobenius]
+  exact coe_restrictFrobeniusEquiv_apply M (DFunLike.congr_fun hf) L hF hFinv v
+
+variable (M) in
+omit [Algebra R K] in
+/-- The inverse Frobenius of a stable submodule is the restriction of the ambient inverse. -/
+@[simp] theorem restrictToSubmodule_frobeniusEquiv_symm_val
+    (f : R →+* K) (hf : f.comp (ρ : R →+* R) = (τ : K →+* K).comp f)
+    (L : Submodule R ((ModuleCat.restrictScalars f).obj M.carrier))
+    (hF : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobenius v ∈ L)
+    (hFinv : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobeniusEquiv.symm v ∈ L)
+    (v : (M.restrictToSubmodule f hf L hF hFinv).carrier) :
+    ((M.restrictToSubmodule f hf L hF hFinv).frobeniusEquiv.symm v).val =
+      M.frobeniusEquiv.symm v.val := by
+  let : Algebra R K := f.toAlgebra
+  dsimp only [restrictToSubmodule]
+  have hρ' : Semiconj f ρ τ := DFunLike.congr_fun hf
+  exact (congrArg (fun F ↦ (F.symm v).val)
+    (frobeniusEquiv_ofFrobenius (ModuleCat.of R L) (M.restrictFrobeniusEquiv hρ' L hF hFinv))).trans
+      (coe_restrictFrobeniusEquiv_symm_apply M hρ' L hF hFinv v)
+
 end TauCeti.FrobeniusModuleCat
