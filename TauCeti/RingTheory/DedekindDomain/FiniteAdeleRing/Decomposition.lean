@@ -370,16 +370,30 @@ theorem awayEquiv_apply_fst_eq_restrictAt (x : FiniteAdeleRing R K) :
   funext fun v ↦ awayEquiv_apply_fst R K hS x v
 
 /-- Extension by zero `∏_{v ∈ S} K_v → 𝔸_f` from a finite set `S`,
-`y ↦ (awayEquiv R K hS).symm (y, 0)`, as an additive map. -/
-def extendByZeroAt : (∀ v : S, v.val.adicCompletion K) →+ FiniteAdeleRing R K :=
-  AddMonoidHom.mk' (fun y ↦ (awayEquiv R K hS).symm (y, 0)) fun y z ↦ by
-    rw [← map_add, Prod.mk_add_mk, add_zero]
+`y ↦ (awayEquiv R K hS).symm (y, 0)`, as a non-unital ring homomorphism. -/
+def extendByZeroAt : (∀ v : S, v.val.adicCompletion K) →ₙ+* FiniteAdeleRing R K where
+  toFun y := (awayEquiv R K hS).symm (y, 0)
+  map_mul' y z := by rw [← map_mul, Prod.mk_mul_mk, zero_mul]
+  map_zero' := by rw [Prod.mk_zero_zero, map_zero]
+  map_add' y z := by rw [← map_add, Prod.mk_add_mk, add_zero]
 
 /-- The defining formula `extendByZeroAt hS y = (awayEquiv R K hS).symm (y, 0)`. -/
 @[simp]
 theorem extendByZeroAt_apply (y : ∀ v : S, v.val.adicCompletion K) :
-    extendByZeroAt hS y = (awayEquiv R K hS).symm (y, 0) := by
-  rw [extendByZeroAt, AddMonoidHom.mk'_apply]
+    extendByZeroAt hS y = (awayEquiv R K hS).symm (y, 0) :=
+  (rfl)
+
+/-- At a place `v ∈ S`, the extension by zero of `y` has the component of `y`. -/
+theorem extendByZeroAt_apply_of_mem (y : ∀ v : S, v.val.adicCompletion K)
+    {v : HeightOneSpectrum R} (hv : v ∈ S) :
+    extendByZeroAt hS y v = y ⟨v, hv⟩ :=
+  awayEquiv_symm_apply_of_mem R K hS _ v hv
+
+/-- At a place `v ∉ S`, the extension by zero of `y` has component `0`. -/
+theorem extendByZeroAt_apply_of_notMem (y : ∀ v : S, v.val.adicCompletion K)
+    {v : HeightOneSpectrum R} (hv : v ∉ S) :
+    extendByZeroAt hS y v = 0 :=
+  awayEquiv_symm_apply_of_notMem R K hS _ v hv
 
 /-- Extension by zero from `S` is continuous. -/
 @[fun_prop]

@@ -394,7 +394,7 @@ theorem readsAt_restrictAt : ReadsAt (piIntegers K S) S (restrictAt K S) where
     rw [mem_piIntegers, indicatorOne_mul_mem_integralAdeles_iff]
     simp
   continuous := continuous_restrictAt K S
-  exists_section := ⟨extendByZeroAt hS, continuous_extendByZeroAt hS,
+  exists_section := ⟨(extendByZeroAt hS).toAddMonoidHom, continuous_extendByZeroAt hS,
     restrictAt_extendByZeroAt hS, extendByZeroAt_restrictAt hS⟩
 
 include hS in
