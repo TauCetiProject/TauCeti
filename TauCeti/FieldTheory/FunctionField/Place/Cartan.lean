@@ -24,13 +24,6 @@ namespace TauCeti.Place
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F] {n : ℕ}
 
-/-- A uniformizer in the field lifts to an irreducible element of the place's valuation ring. -/
-theorem exists_irreducible_algebraMap_eq_mk0_of_isUniformizer (P : Place K F) {t : F}
-    (ht : P.valuation.IsUniformizer t) :
-    ∃ ϖ : P.integers, Irreducible ϖ ∧ algebraMap P.integers F ϖ = Units.mk0 t ht.ne_zero := by
-  let ϖ : P.integers := ⟨t, P.mem_integers_iff.mpr ht.val_lt_one.le⟩
-  exact ⟨ϖ, P.irreducible_of_isUniformizer ht, rfl⟩
-
 /-- The sum of the Cartan exponents at a place is the order of the determinant. -/
 theorem sum_cartanExponents_eq_ord_det (P : Place K F) (g : GL (Fin n) F) :
     ∑ i, g.cartanExponents P.integers i = P.ord (g : Matrix (Fin n) (Fin n) F).det := by

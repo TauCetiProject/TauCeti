@@ -182,8 +182,9 @@ theorem principal_det_rightFactorGaugeRatFunc (B : Matrix n n K) {a : n → K}
     Divisor.principal_X, neg_smul, smul_sub]
   abel
 
-/-- The principal divisor of `det (A' / A)` under a right-factor gauge shift is
-`∑ j, ([q⁻¹ aⱼ] - [aⱼ])`. -/
+/-- Let `A = M (X I - B)` and `A' = (X I - q⁻¹ B) M`. If `det M ≠ 0` and
+`B.charpoly = ∏ j, (X - C (a j))`, then the principal divisor of `det A' / det A` in `K(X)`
+is `∑ j, ([q⁻¹ aⱼ] - [aⱼ])`. -/
 theorem principal_det_charmatrix_mul_div_det_mul_charmatrix (q : Kˣ)
     (M : Matrix n n K[X]) (B : Matrix n n K)
     {a : n → K} (hB : B.charpoly = ∏ j, (X - C (a j))) (hM : M.det ≠ 0) :
