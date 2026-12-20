@@ -81,28 +81,26 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one [Partia
     p ≤ properCostandardSubmodule ι i ↔ jordanHolderMultiplicity R p (L i) = 1 := by
   have hsup := (le_range_costandardι_iff_jordanHolderMultiplicity i hL
     (ι := fun j _ ↦ ι j) hι p).mp hs
+  have hsplit (j : I) (hj : ¬j < i) : j = i ∨ ¬j ≤ i :=
+    or_iff_not_imp_left.mpr fun hne hji ↦ hj (lt_of_le_of_ne hji hne)
   have h₁ : ∀ j, ¬j < i → Simple (L j) := by
     intro j hj
-    by_cases h : j = i
-    · subst j
-      infer_instance
-    exact hL j (fun hji ↦ hj (lt_of_le_of_ne hji h))
+    rcases hsplit j hj with rfl | hn
+    · infer_instance
+    · exact hL j hn
   have h₂ : ∀ j, ¬j < i → IsInjectiveEnvelope (ι j).hom := by
     intro j hj
-    by_cases h : j = i
-    · subst j
-      exact hi
-    exact hι j (fun hji ↦ hj (lt_of_le_of_ne hji h))
+    rcases hsplit j hj with rfl | hn
+    · exact hi
+    · exact hι j hn
   rw [le_properCostandardSubmodule_iff_multiplicity_eq i p hp hi h₁ h₂]
   have hone := jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv
     (L i) (LinearEquiv.refl R (L i))
   constructor
   · exact fun h ↦ (h i (lt_irrefl i)).trans hone
   intro h j hj
-  by_cases he : j = i
-  · subst j
-    exact h.trans hone.symm
-  have hn : ¬j ≤ i := fun hji ↦ hj (lt_of_le_of_ne hji he)
+  rcases hsplit j hj with rfl | hn
+  · exact h.trans hone.symm
   have hz : jordanHolderMultiplicity R p (L j) = 0 :=
     by_contra fun hne ↦ hn (hsup j hne)
   have hempty : IsEmpty (L i ≃ₗ[R] L j) := by

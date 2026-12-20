@@ -143,6 +143,13 @@ theorem costandardHomEquiv_symm_apply (g : M ⟶ E i) :
       costandardLift E i g (fun j hj f ↦ hM j hj (g ≫ f)) := by
   rw [costandardHomEquiv, Module.cotraceHomEquiv_symm_apply, costandardLift]
 
+/-- Every map from the ambient module to an excluded label kills the costandard. -/
+theorem costandardι_comp_eq_zero {k : I} (hk : ¬k ≤ i) (f : E i ⟶ E k) :
+    costandardι E i ≫ f = 0 :=
+  (Module.range_le_cotraceFamily_iff_comp_eq_zero
+    (fun j : {j // ¬j ≤ i} ↦ E j) (E i) _ (costandardι E i)).mp
+    (by simp only [costandardι_hom, Submodule.range_subtype, le_refl]) ⟨k, hk⟩ f
+
 /-- A map into the ambient module factors through the costandard precisely when all
 its composites to the excluded family vanish. -/
 theorem existsUnique_comp_costandardι_iff (g : M ⟶ E i) :

@@ -28,14 +28,6 @@ namespace TauCeti.StratifiedAlgebras
 
 universe u v w
 
-/-- Every map from the ambient module to an excluded label kills the costandard. -/
-theorem costandardι_comp_eq_zero {R : Type u} [Ring R] {I : Type w} [LE I]
-    (E : I → ModuleCat.{v} R) (i : I) {k : I} (hk : ¬k ≤ i) (f : E i ⟶ E k) :
-    costandardι E i ≫ f = 0 :=
-  (Module.range_le_cotraceFamily_iff_comp_eq_zero
-    (fun j : {j // ¬j ≤ i} ↦ E j) (E i) _ (costandardι E i)).mp
-    (by simp only [costandardι_hom, Submodule.range_subtype, le_refl]) ⟨k, hk⟩ f
-
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
   {ι : ∀ j, L j ⟶ E j} {i : I}
   (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
@@ -80,9 +72,7 @@ section Maps
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
   {ι : ∀ j, L j ⟶ E j} {i j : I}
   (hi : ∀ k, ¬k ≤ i → ∀ f : E i ⟶ E k, ι i ≫ f = 0)
-  (hj : ∀ k, ¬k ≤ j → ∀ f : E j ⟶ E k, ι j ≫ f = 0)
   [Simple (L i)] [Simple (L j)] (ej : IsEssentialMono (ι j))
-  (hij : i ≤ j)
 
 include ej hi in
 /-- A map of costandards carries the distinguished simple into the target socle. -/

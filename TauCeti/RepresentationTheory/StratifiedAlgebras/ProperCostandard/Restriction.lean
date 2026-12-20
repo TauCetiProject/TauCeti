@@ -107,9 +107,7 @@ theorem properCostandardMap_surjective :
     costandardι_comp_comp_eq_zero hij hk u), ?_⟩
   apply (cancel_mono (properCostandardToCostandard hj)).mp
   apply (cancel_mono (costandardι E j)).mp
-  rw [properCostandardMap_toCostandard, Category.assoc, costandardLift_ι,
-    properCostandardToCostandard_ι_assoc, hb,
-    Category.assoc, properCostandardToCostandard_ι]
+  simp [hb]
 
 /-- Restriction detects precisely the action on the marked source image. -/
 theorem properCostandardMap_eq_zero_iff :
