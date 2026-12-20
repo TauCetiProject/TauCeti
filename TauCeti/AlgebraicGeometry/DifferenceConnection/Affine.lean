@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcategory
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.PoleFree
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
@@ -76,9 +75,7 @@ def affineToFrobeniusModule :
             F.globalIso.inv.hom := by
         have h : E.globalIso.inv ≫ f.hom.hom =
             (FiniteLocallyFreeSheaf.pullback (Spec.map σ)).map f.hom.hom ≫ F.globalIso.inv := by
-          rw [← cancel_epi E.globalIso.hom, ← cancel_mono F.globalIso.hom]
-          simpa only [Category.assoc, Iso.hom_inv_id_assoc, Iso.inv_hom_id,
-            Category.comp_id] using (comm_globalIso f).symm
+          exact (CommSq.mk (comm_globalIso f)).horiz_inv.w
         exact congrArg
           (fun k : (FiniteLocallyFreeSheaf.pullback (Spec.map σ)).obj E.sheaf ⟶ F.sheaf ↦ k.hom) h
       simp only [CommRingCat.Hom.moduleSpecΓPullbackIso_hom]
@@ -94,6 +91,15 @@ def affineToFrobeniusModule :
         rw [ObjectProperty.FullSubcategory.comp_hom, FrobeniusModuleCat.comp_hom_f,
           ObjectProperty.homMk_hom, ObjectProperty.homMk_hom,
           FrobeniusModuleCat.homMk_hom_f, FrobeniusModuleCat.homMk_hom_f])
+
+@[simp]
+lemma affineToFrobeniusModule_obj_linearization
+    (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
+    ((affineToFrobeniusModule σ).obj E).obj.linearization =
+      σ.moduleSpecΓPullbackIso E.sheaf.obj ≪≫
+        moduleSpecΓFunctor.mapIso
+          (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E.sheaf).symm ≪≫
+            (Scheme.Modules.isFiniteLocallyFree (Spec R)).ι.mapIso E.globalIso.symm) := (rfl)
 
 /-- Action of the Frobenius operator on `(affineToFrobeniusModule σ).obj E`: it pulls a global
 section back along `Spec σ` and applies the inverse of the global connection isomorphism. -/
@@ -134,10 +140,8 @@ def frobeniusModuleToAffine :
       have hlin :
           M.obj.linearization.inv ≫ (ModuleCat.extendScalars σ.hom).map φ.hom.hom.f =
             φ.hom.hom.f ≫ N.obj.linearization.inv := by
-        apply (cancel_epi M.obj.linearization.hom).mp
-        apply (cancel_mono N.obj.linearization.hom).mp
-        simpa only [Category.assoc, Iso.hom_inv_id_assoc, Iso.inv_hom_id, Category.comp_id] using
-          FrobeniusModuleCat.map_hom_f_comp_linearization_hom φ.hom
+        exact (CommSq.mk
+          (FrobeniusModuleCat.map_hom_f_comp_linearization_hom φ.hom)).vert_inv.w.symm
       have hnat := (tildeFunctorCompPullbackIso σ).inv.naturality φ.hom.hom.f
       dsimp only [Functor.comp_map] at hnat
       rw [globalIso_ofGlobalIso, globalIso_ofGlobalIso]
@@ -184,91 +188,40 @@ lemma frobeniusModuleToAffine_obj_globalIso
   exact globalIso_ofGlobalIso _ _
 
 /-- The counit with the source of the composite functor for dependent rewriting. -/
-def affineEquivalenceUnitSheafIso
+def affineEquivalenceUnitSymmSheafIso
     (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
     ((affineToFrobeniusModule σ ⋙ frobeniusModuleToAffine σ).obj E).sheaf ≅ E.sheaf :=
   (finiteProjectiveEquiv R).counitIso.app E.sheaf
 
-private lemma affineEquivalenceUnitSheafIso_hom_hom
+private lemma affineEquivalenceUnitSymmSheafIso_hom_hom
     (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
-    (affineEquivalenceUnitSheafIso σ E).hom.hom =
+    (affineEquivalenceUnitSymmSheafIso σ E).hom.hom =
       (tilde.adjunction (R := R)).counit.app E.sheaf.obj := by
   exact finiteProjectiveEquiv_counitIso_hom_app_hom E.sheaf
-
-
-private lemma counit_comp_unitSheafIso_inv
-    (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
-    (tilde.adjunction (R := R)).counit.app E.sheaf.obj ≫
-        (affineEquivalenceUnitSheafIso σ E).inv.hom =
-      𝟙 ((affineToFrobeniusModule σ ⋙ frobeniusModuleToAffine σ).obj E).sheaf.obj := by
-  rw [← affineEquivalenceUnitSheafIso_hom_hom σ E]
-  exact congrArg (fun k ↦ k.hom) (affineEquivalenceUnitSheafIso σ E).hom_inv_id
-
-/-- Expansion of the global sections of the left-hand side of `affineEquivalence_unitIso_comm`. -/
-lemma affineEquivalence_unitIso_comm_lhs
-    (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
-    moduleSpecΓFunctor.map
-        (((affineToFrobeniusModule σ ⋙ frobeniusModuleToAffine σ).obj E).globalIso.hom ≫
-          (FiniteLocallyFreeSheaf.pullback (Spec.map σ)).map
-            (affineEquivalenceUnitSheafIso σ E).hom).hom =
-      moduleSpecΓFunctor.map ((tilde.functor R).map
-          (moduleSpecΓFunctor.map
-              (E.globalIso.hom.hom ≫
-                eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E.sheaf)) ≫
-            (σ.moduleSpecΓPullbackIso E.sheaf.obj).inv)) ≫
-        moduleSpecΓFunctor.map
-          ((tildeFunctorCompPullbackIso σ).inv.app (moduleSpecΓFunctor.obj E.sheaf.obj)) ≫
-        moduleSpecΓFunctor.map
-          ((Scheme.Modules.pullback (Spec.map σ)).map
-            ((tilde.adjunction (R := R)).counit.app E.sheaf.obj)) ≫
-        moduleSpecΓFunctor.map
-          (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E.sheaf).symm) := by
-  dsimp only [Functor.comp_obj, affineToFrobeniusModule, frobeniusModuleToAffine]
-  rw [globalIso_ofGlobalIso]
-  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
-    ObjectProperty.isoMk_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Iso.app_hom,
-    eqToIso.hom, FiniteLocallyFreeSheaf.pullback_map_hom,
-    affineEquivalenceUnitSheafIso_hom_hom,
-    Iso.trans_inv, Functor.mapIso_inv, Iso.symm_inv, eqToIso.inv, ObjectProperty.ι_map,
-    ← moduleSpecΓFunctor.map_comp, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
-    Category.id_comp]
 
 /-- Compatibility of the counit of `tilde.adjunction` with global connection isomorphisms. -/
 lemma affineEquivalence_unitIso_comm
     (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData)) :
     ((affineToFrobeniusModule σ ⋙ frobeniusModuleToAffine σ).obj E).globalIso.hom ≫
         (FiniteLocallyFreeSheaf.pullback (Spec.map σ)).map
-          (affineEquivalenceUnitSheafIso σ E).hom =
-      (affineEquivalenceUnitSheafIso σ E).hom ≫ E.globalIso.hom := by
-  let g₁ := (σ.moduleSpecΓPullbackIso E.sheaf.obj).inv
-  let g₂ := moduleSpecΓFunctor.map
-    (E.globalIso.hom.hom ≫ eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E.sheaf))
-  have hnat := (tilde.adjunction (R := R)).unit.naturality (g₂ ≫ g₁)
-  dsimp only [Functor.comp_map, Functor.id_map] at hnat
-  have hinv : g₁ ≫ σ.moduleSpecΓPullback.app E.sheaf.obj = 𝟙 _ := by
-    dsimp only [g₁]
-    rw [← CommRingCat.Hom.moduleSpecΓPullbackIso_hom]
-    exact Iso.inv_hom_id _
+          (affineEquivalenceUnitSymmSheafIso σ E).hom =
+      (affineEquivalenceUnitSymmSheafIso σ E).hom ≫ E.globalIso.hom := by
+  have hm := mateEquiv_counit (tilde.adjunction (R := R)) (tilde.adjunction (R := R))
+    (tildeFunctorCompPullbackIso σ).inv E.sheaf.obj
+  rw [← CommRingCat.Hom.moduleSpecΓPullback_eq_mate,
+    ← CommRingCat.Hom.moduleSpecΓPullbackIso_hom] at hm
   apply ObjectProperty.hom_ext
-  apply ((tilde.adjunction (R := R)).homEquiv (moduleSpecΓFunctor.obj E.sheaf.obj) _).injective
-  refine (Adjunction.homEquiv_unit _ _ _ _).trans ?_
-  refine Eq.trans ?_ (Adjunction.homEquiv_unit _ _ _ _).symm
-  refine (congrArg ((tilde.adjunction (R := R)).unit.app (moduleSpecΓFunctor.obj E.sheaf.obj) ≫ ·)
-    (affineEquivalence_unitIso_comm_lhs σ E)).trans ?_
-  rw [← Category.assoc, ← hnat]
-  simp only [Category.assoc]
-  rw [tilde.adjunction_unit_app,
-    ← reassoc_of% (CommRingCat.Hom.moduleSpecΓPullback_app σ E.sheaf.obj),
-    reassoc_of% hinv]
-  dsimp only [g₂]
-  rw [← moduleSpecΓFunctor.map_comp, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-  exact (Category.id_comp _).symm.trans <|
-    (congrArg (· ≫ moduleSpecΓFunctor.map E.globalIso.hom.hom)
-      ((tilde.adjunction (R := R)).right_triangle_components E.sheaf.obj).symm).trans <|
-    (Category.assoc _ _ _).trans <|
-    congrArg ((tilde.adjunction (R := R)).unit.app (moduleSpecΓFunctor.obj E.sheaf.obj) ≫ ·)
-      ((moduleSpecΓFunctor.map_comp _ _).symm.trans (by
-        rw [← affineEquivalenceUnitSheafIso_hom_hom σ E]; rfl))
+  dsimp only [Functor.comp_obj, affineToFrobeniusModule, frobeniusModuleToAffine]
+  rw [globalIso_ofGlobalIso]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
+    ObjectProperty.isoMk_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Iso.app_hom,
+    eqToIso.hom, FiniteLocallyFreeSheaf.pullback_map_hom,
+    affineEquivalenceUnitSymmSheafIso_hom_hom,
+    Iso.trans_inv, Functor.mapIso_inv, Iso.symm_inv, eqToIso.inv, ObjectProperty.ι_map,
+    Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  rw [← reassoc_of% hm, ← Functor.map_comp_assoc, Category.assoc, Iso.inv_hom_id,
+    Category.comp_id, (tilde.adjunction (R := R)).counit_naturality_assoc]
+  simp
 
 /-- Compatibility of `tilde.toTildeΓNatIso` with Frobenius module linearizations. -/
 lemma affineEquivalence_counitIso_comm
@@ -298,26 +251,18 @@ def affineEquivalence :
   functor := affineToFrobeniusModule σ
   inverse := frobeniusModuleToAffine σ
   unitIso := NatIso.ofComponents
-    (fun E ↦ (isoMkOfGlobalIso (affineEquivalenceUnitSheafIso σ E)
+    (fun E ↦ (isoMkOfGlobalIso (affineEquivalenceUnitSymmSheafIso σ E)
       (affineEquivalence_unitIso_comm σ E)).symm)
     fun {E F} f ↦ hom_ext <| ObjectProperty.hom_ext _ <| by
-      let ε := (tilde.adjunction (R := R)).counit
-      have hn := ε.naturality f.hom.hom.hom
-      dsimp only [Functor.comp_map, Functor.id_map] at hn
-      have hcancelL := counit_comp_unitSheafIso_inv σ
-      have : IsIso (ε.app E.sheaf.obj) :=
-        Scheme.Modules.isIso_fromTildeΓ_of_isQuasicoherent E.sheaf.obj
+      have hn := (finiteProjectiveEquiv R).counitIso.inv.naturality f.hom.hom
       have hmap : ((frobeniusModuleToAffine σ).map
           ((affineToFrobeniusModule σ).map f)).hom.hom.hom =
           (tilde.functor R).map (moduleSpecΓFunctor.map f.hom.hom.hom) :=
         congrArg (tilde.functor R).map (FrobeniusModuleCat.homMk_hom_f _ _)
-      apply (cancel_epi (ε.app E.sheaf.obj)).mp
       simp only [Functor.comp_map, Functor.id_map, Iso.symm_hom,
         ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom]
       rw [isoMkOfGlobalIso_inv_hom_hom, isoMkOfGlobalIso_inv_hom_hom, hmap]
-      -- The counit identities are stated on the composite functor’s sheaf projection.
-      erw [← Category.assoc, ← hn, Category.assoc, hcancelL F, Category.comp_id,
-        ← Category.assoc, hcancelL E, Category.id_comp]
+      exact congrArg (fun k ↦ k.hom) hn
   counitIso := NatIso.ofComponents
     (fun M ↦ (ObjectProperty.isoMk _ <| FrobeniusModuleCat.isoMk
       (M := M.obj)
@@ -340,31 +285,14 @@ def affineEquivalence :
         (((tilde.toTildeΓNatIso (R := R)).inv.naturality φ.hom.hom.f).trans
           (congrArg (fun k ↦ k ≫ _) (hinv M _).symm))
   functor_unitIso_comp E := ObjectProperty.hom_ext _ <| FrobeniusModuleCat.hom_ext <| by
-    let ε := (tilde.adjunction (R := R)).counit.app E.sheaf.obj
-    have hrt : (tilde.toTildeΓNatIso (R := R)).hom.app (moduleSpecΓFunctor.obj E.sheaf.obj) ≫
-        moduleSpecΓFunctor.map ε = 𝟙 _ :=
-      (tilde.adjunction (R := R)).right_triangle_components E.sheaf.obj
-    have hhi := counit_comp_unitSheafIso_inv σ E
     simp only [affineToFrobeniusModule, frobeniusModuleToAffine, NatIso.ofComponents_hom_app,
       ObjectProperty.FullSubcategory.comp_hom, FrobeniusModuleCat.comp_hom_f,
       ObjectProperty.homMk_hom, FrobeniusModuleCat.homMk_hom_f, Iso.symm_hom,
       ObjectProperty.FullSubcategory.id_hom, FrobeniusModuleCat.id_hom_f]
     refine (congrArg (fun k ↦ _ ≫ k) (FrobeniusModuleCat.isoMk_inv_hom_f _ _)).trans ?_
-    have hcomp : moduleSpecΓFunctor.map ε ≫
-        moduleSpecΓFunctor.map (isoMkOfGlobalIso (affineEquivalenceUnitSheafIso σ E)
-          (affineEquivalence_unitIso_comm σ E)).inv.hom.hom.hom =
-        𝟙 (moduleSpecΓFunctor.obj
-          ((affineToFrobeniusModule σ ⋙ frobeniusModuleToAffine σ).obj E).sheaf.obj) := by
-      rw [isoMkOfGlobalIso_inv_hom_hom, ← moduleSpecΓFunctor.map_comp, hhi]
-      exact moduleSpecΓFunctor.map_id _
-    have : IsIso ε := Scheme.Modules.isIso_fromTildeΓ_of_isQuasicoherent E.sheaf.obj
-    apply (cancel_epi (moduleSpecΓFunctor.map ε)).mp
-    -- The source of the unit is the underlying module of the composite functor.
-    erw [← Category.assoc, hcomp, Category.id_comp]
-    apply (cancel_epi ((tilde.toTildeΓNatIso (R := R)).hom.app
-      (moduleSpecΓFunctor.obj E.sheaf.obj))).mp
-    rw [Iso.app_inv, Iso.hom_inv_id_app]
-    exact hrt.symm
+    erw [isoMkOfGlobalIso_inv_hom_hom]
+    exact congrArg (fun k ↦ k.hom)
+      ((finiteProjectiveEquiv R).symm.functor_unitIso_comp E.sheaf)
 
 @[simp]
 lemma affineEquivalence_functor :
@@ -380,7 +308,7 @@ lemma affineEquivalence_unitIso_inv_app_hom_hom_hom
     ((affineEquivalence σ).unitIso.inv.app E).hom.hom.hom =
         (tilde.adjunction (R := R)).counit.app E.sheaf.obj := by
   simp only [affineEquivalence, NatIso.ofComponents_inv_app, Iso.symm_inv,
-    isoMkOfGlobalIso_hom_hom_hom, affineEquivalenceUnitSheafIso_hom_hom]
+    isoMkOfGlobalIso_hom_hom_hom, affineEquivalenceUnitSymmSheafIso_hom_hom]
   rfl
 
 @[simp]

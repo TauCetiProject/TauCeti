@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import Mathlib.CategoryTheory.Adjunction.Mates
 
 /-!
 # Affine base change of global sections
@@ -88,6 +89,15 @@ lemma moduleSpecΓPullback_app (M : (Spec R).Modules) :
         (moduleSpecΓFunctor (R := S)).map
           ((pullback (Spec.map φ)).map ((tilde.adjunction (R := R)).counit.app M)) := by
   simp [moduleSpecΓPullback]
+
+/-- The comparison is the mate of the tilde pullback isomorphism. -/
+lemma moduleSpecΓPullback_eq_mate :
+    φ.moduleSpecΓPullback =
+      mateEquiv (tilde.adjunction (R := R)) (tilde.adjunction (R := S))
+        (tildeFunctorCompPullbackIso φ).inv := by
+  apply NatTrans.ext
+  funext M
+  simp [moduleSpecΓPullback_app, mateEquiv, tilde.adjunction_unit_app]
 
 private lemma moduleSpecΓPullback_app_aux (M : (Spec R).Modules) :
     (tilde.adjunction (R := R)).unit.app (moduleSpecΓFunctor.obj M) ≫
@@ -180,21 +190,9 @@ lemma extendScalars_toTildeΓ_comp_moduleSpecΓPullback (M : ModuleCat.{u} R) :
         φ.moduleSpecΓPullback.app ((tilde.functor R).obj M) =
       (tilde.toTildeΓNatIso (R := S)).hom.app ((ModuleCat.extendScalars φ.hom).obj M) ≫
         moduleSpecΓFunctor.map ((tildeFunctorCompPullbackIso φ).inv.app M) := by
-  rw [CommRingCat.Hom.moduleSpecΓPullback_app]
-  have hn1 := (tilde.toTildeΓNatIso (R := S)).hom.naturality
-    ((ModuleCat.extendScalars φ.hom).map ((tilde.toTildeΓNatIso (R := R)).hom.app M))
-  have hn2 := (tildeFunctorCompPullbackIso φ).inv.naturality
-    ((tilde.toTildeΓNatIso (R := R)).hom.app M)
-  have hlt := (tilde.adjunction (R := R)).left_triangle_components M
-  dsimp only [Functor.id_map, Functor.comp_map, Functor.comp_obj] at hn1 hn2 hlt
-  rw [reassoc_of% hn1, ← Functor.map_comp_assoc, hn2, Functor.map_comp_assoc,
-    ← Functor.map_comp, ← (Scheme.Modules.pullback (Spec.map φ)).map_comp,
-    ← tilde.adjunction_unit_app M, hlt]
-  erw [(Scheme.Modules.pullback (Spec.map φ)).map_id ((tilde.functor R).obj M)]
-  erw [moduleSpecΓFunctor.map_id ((Scheme.Modules.pullback (Spec.map φ)).obj
-    ((tilde.functor R).obj M))]
-  exact congrArg (tilde.toTildeΓNatIso.hom.app ((ModuleCat.extendScalars φ.hom).obj M) ≫ ·)
-    (Category.comp_id _)
+  rw [moduleSpecΓPullback_eq_mate]
+  exact unit_mateEquiv (tilde.adjunction (R := R)) (tilde.adjunction (R := S))
+    (tildeFunctorCompPullbackIso φ).inv M
 
 /-- The base-change isomorphism sends an elementary tensor with coefficient one to pullback. -/
 lemma moduleSpecΓPullbackIso_hom_one_tmul {A B : CommRingCat.{u}} (φ : A ⟶ B)
