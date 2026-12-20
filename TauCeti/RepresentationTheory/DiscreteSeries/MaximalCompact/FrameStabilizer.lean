@@ -46,15 +46,6 @@ namespace TauCeti.Fock
 
 variable {R : Type*} [Fintype R] [DecidableEq R] {ε : R → ℤˣ}
 
-/-- Sorting the indices of `ε` turns a Gram matrix for `diag ε` into one for `diag(1, -1)`. -/
-private theorem conjTranspose_submatrix_mul_signMatrix_mul_submatrix {b : Type*}
-    (X : Matrix ({i // ε i = 1} ⊕ {i // ¬ε i = 1}) b ℂ) :
-    (X.submatrix (Equiv.sumCompl fun i ↦ ε i = 1).symm id)ᴴ * signMatrix ε *
-        X.submatrix (Equiv.sumCompl fun i ↦ ε i = 1).symm id =
-      Xᴴ * indefiniteDiagonal {i // ε i = 1} {i // ¬ε i = 1} ℂ * X := by
-  rw [signMatrix_eq_reindex_indefiniteDiagonal, reindex_apply, conjTranspose_submatrix,
-    submatrix_mul_equiv, submatrix_mul_equiv, submatrix_id_id]
-
 /-- Let `X` be a frame whose Gram matrix `Xᴴ diag(ε) X` is not negative semidefinite, and let the
 negative signs of `ε` be at least as many as the columns of `X` and of a test matrix together.
 Then there is `u ∈ U(ε)` such that for every test matrix `Y` some matrix `D`, supported on the

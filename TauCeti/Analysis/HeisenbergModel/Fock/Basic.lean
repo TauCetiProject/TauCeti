@@ -235,6 +235,15 @@ theorem signMatrix_eq_reindex_indefiniteDiagonal :
   · have hi' : ¬ε i = 1 := by simp [hi]
     simp [Equiv.sumCompl_symm_apply_of_neg (p := fun i ↦ ε i = 1) hi', hi]
 
+/-- Sorting the indices of `ε` turns a Gram matrix for `diag ε` into one for `diag(1, -1)`. -/
+theorem conjTranspose_submatrix_mul_signMatrix_mul_submatrix {b : Type*}
+    (X : Matrix ({i // ε i = 1} ⊕ {i // ¬ε i = 1}) b ℂ) :
+    (X.submatrix (Equiv.sumCompl fun i ↦ ε i = 1).symm id)ᴴ * signMatrix ε *
+        X.submatrix (Equiv.sumCompl fun i ↦ ε i = 1).symm id =
+      Xᴴ * LieAlgebra.Orthogonal.indefiniteDiagonal {i // ε i = 1} {i // ¬ε i = 1} ℂ * X := by
+  rw [signMatrix_eq_reindex_indefiniteDiagonal ε, reindex_apply, conjTranspose_submatrix,
+    submatrix_mul_equiv, submatrix_mul_equiv, submatrix_id_id]
+
 variable (ε) in
 /-- The topological group isomorphism `U(p, q) ≃ₜ* U(ε)`, where `U(p, q)` is the unitary group of
 `diag(1, -1)` for the positive indices `p` of `ε` and the others `q`, that renumbers rows and
@@ -312,6 +321,21 @@ theorem mem_blockDiagonalSubalgebra_iff_apply_eq_zero {ε : ι → ℤˣ} {x : M
     exact h i j (fun hceq ↦ hij (Units.ext (Int.cast_injective hceq)))
   · intro h i j hcast
     exact h i j (fun heq ↦ hcast (by rw [heq]))
+
+/-- An element of `U(ε)` that agrees with the identity outside the negative block is a unitary
+matrix. -/
+theorem mem_unitarySubgroup_of_negRows (g : unitaryGroup ε)
+    (hg : ∀ i j, ε i ≠ -1 ∨ ε j ≠ -1 → g.val.val i j = (1 : Matrix ι ι ℂ) i j) :
+    g.val ∈ unitarySubgroup (GL ι ℂ) := by
+  apply mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2
+  apply (Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix g.property).2
+  apply mem_blockDiagonalSubalgebra.1
+  refine mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 fun i j hij ↦ ?_
+  have hpos : ε i ≠ -1 ∨ ε j ≠ -1 := by
+    by_cases hi : ε i = -1
+    · exact Or.inr (fun hj ↦ hij (hi.trans hj.symm))
+    · exact Or.inl hi
+  rw [hg i j hpos, Matrix.one_apply_ne (fun h ↦ hij (congrArg ε h))]
 
 /-- A matrix is block diagonal for `ε` if and only if it is `diag(a, b)` for a matrix `a` on the
 indices of sign `1` and a matrix `b` on the other indices, those of sign `-1`. -/
