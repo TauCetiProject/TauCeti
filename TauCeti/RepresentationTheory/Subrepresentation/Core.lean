@@ -44,13 +44,19 @@ namespace Subrepresentation
 
 variable {A G W : Type*} [Semiring A] [Monoid G] [AddCommMonoid W] [Module A W]
 
+/-- The operator `ρ g`, as an element of the monoid of operators of `ρ`, acts as `ρ g`. -/
+private theorem mrange_smul (ρ : Representation A G W) (g : G) (v : W) :
+    (⟨ρ g, g, rfl⟩ : MonoidHom.mrange ρ) • v = ρ g v := by
+  rw [Submonoid.smul_def, Module.End.smul_def]
+
 /-- The **core** of a submodule `N` for a representation `ρ`: the largest subrepresentation of `ρ`
 contained in `N`. It is the invariant core of `N` under the operators `ρ g`, so its vectors are the
 `v` with `ρ g v ∈ N` for every `g`. -/
 def core (ρ : Representation A G W) (N : Submodule A W) : Subrepresentation ρ where
   toSubmodule := N.invariantCore (MonoidHom.mrange ρ)
-  apply_mem_toSubmodule g _ hv :=
-    Submodule.smul_mem_invariantCore (⟨ρ g, g, rfl⟩ : MonoidHom.mrange ρ) hv
+  apply_mem_toSubmodule g v hv := by
+    rw [← mrange_smul ρ g v]
+    exact Submodule.smul_mem_invariantCore _ hv
 
 variable {ρ : Representation A G W} {N : Submodule A W} {v : W}
 
@@ -59,9 +65,9 @@ variable {ρ : Representation A G W} {N : Submodule A W} {v : W}
 theorem mem_core : v ∈ core ρ N ↔ ∀ g, ρ g v ∈ N := by
   rw [← Subrepresentation.mem_toSubmodule]
   refine (Submodule.mem_invariantCore (Γ := MonoidHom.mrange ρ)).trans
-    ⟨fun h g ↦ h ⟨ρ g, g, rfl⟩, ?_⟩
+    ⟨fun h g ↦ by simpa only [mrange_smul] using h ⟨ρ g, g, rfl⟩, ?_⟩
   rintro h ⟨_, g, rfl⟩
-  exact h g
+  simpa only [mrange_smul] using h g
 
 /-- The core of a submodule is contained in it. -/
 theorem toSubmodule_core_le : (core ρ N).toSubmodule ≤ N := fun _ hv ↦ by
