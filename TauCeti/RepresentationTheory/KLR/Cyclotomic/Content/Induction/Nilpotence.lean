@@ -15,8 +15,8 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Vanishing
 For each initial content `β` and colour `i`, a single bound kills induction along
 `mαᵢ` for every `m` above that bound and every input module. In particular, the iterated
 one-strand functors `Fᵢ^m` are zero functors, and block induction induces the zero map
-on graded projective Grothendieck groups. This supplies local nilpotence of the
-lowering operations in the cyclotomic highest-weight representation.
+on graded projective Grothendieck groups. These results provide categorical input
+for local nilpotence of the lowering operations in the cyclotomic representation.
 
 The bound comes from vanishing of the target cyclotomic content algebras. Identifying
 iterated one-strand induction with block induction transfers it to the actual iterates.
@@ -43,20 +43,27 @@ universe u₁ u₂ v
 variable {I : Type u₁} {k : Type u₂} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ) (β : I →₀ ℕ) (i : I)
 
+private theorem exists_forall_isZero_moduleCat :
+    ∃ N, ∀ m, N ≤ m → ∀ M : ModuleCat.{v}
+      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+        (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
+        (β + Finsupp.single i m)).Corner, IsZero M := by
+  obtain ⟨N, hN⟩ := exists_forall_subsingleton_corner P Λ β i
+  refine ⟨N, fun m hm M => ?_⟩
+  have := hN m hm (β.degree + (Finsupp.single i m).degree)
+  have := Module.subsingleton
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+      (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ) (β + Finsupp.single i m)).Corner M
+  exact ModuleCat.isZero_of_subsingleton M
+
 /-- Cyclotomic block induction along a colour eventually vanishes as a functor.
 The bound is uniform over all input modules and requires no homogeneity assumption. -/
 theorem exists_forall_isZero_inductionFunctor :
     ∃ N, ∀ m, N ≤ m → IsZero (inductionFunctor.{u₁, u₂, v} P Λ β (Finsupp.single i m)) := by
-  obtain ⟨N, hN⟩ := exists_forall_subsingleton_corner P Λ β i
+  obtain ⟨N, hN⟩ := exists_forall_isZero_moduleCat.{u₁, u₂, max u₁ u₂ v} P Λ β i
   refine ⟨N, fun m hm => ?_⟩
-  have := hN m hm (β.degree + (Finsupp.single i m).degree)
   rw [Functor.isZero_iff]
-  intro M
-  have := Module.subsingleton
-    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
-      (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ) (β + Finsupp.single i m)).Corner
-    ((inductionFunctor P Λ β (Finsupp.single i m)).obj M)
-  exact ModuleCat.isZero_of_subsingleton _
+  exact fun M => hN m hm _
 
 variable [Fact P.IsHomogeneous]
 
@@ -65,16 +72,15 @@ content and colour, all sufficiently long iterates are zero functors. The bound 
 simultaneously for all graded input modules, without any finiteness assumption on them. -/
 theorem exists_forall_isZero_gradedColorInductionPow :
     ∃ N, ∀ m, N ≤ m → IsZero (gradedColorInductionPow.{u₁, u₂, v} P Λ β i m) := by
-  obtain ⟨N, hN⟩ := exists_forall_subsingleton_corner P Λ β i
+  obtain ⟨N, hN⟩ := exists_forall_isZero_moduleCat.{u₁, u₂, max u₁ u₂ v} P Λ β i
   refine ⟨N, fun m hm => ?_⟩
-  have := hN m hm (β.degree + (Finsupp.single i m).degree)
   rw [Functor.isZero_iff]
   intro M
   apply ((gradedColorInductionPowIso P Λ β i m).app M).isZero_iff.mpr
-  have := Module.subsingleton
-    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
-      (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ) (β + Finsupp.single i m)).Corner
-    ((gradedInductionFunctor P Λ β (Finsupp.single i m)).obj M)
+  have : Subsingleton ((gradedInductionFunctor P Λ β (Finsupp.single i m)).obj M) :=
+    ModuleCat.isZero_iff_subsingleton.mp
+      (hN m hm (GradedModuleCat.toModuleCat.obj
+        ((gradedInductionFunctor P Λ β (Finsupp.single i m)).obj M)))
   exact GradedModuleCat.isZero_of_subsingleton _
 
 /-- The maps on graded projective classes given by cyclotomic induction along `mαᵢ`
@@ -82,9 +88,8 @@ eventually vanish. The bound depends only on the initial content and colour, so 
 annihilates every class in the initial block simultaneously. -/
 theorem exists_forall_gradedInductionK0_eq_zero :
     ∃ N, ∀ m, N ≤ m → gradedInductionK0 P Λ β (Finsupp.single i m) = 0 := by
-  obtain ⟨N, hN⟩ := exists_forall_subsingleton_corner P Λ β i
+  obtain ⟨N, hN⟩ := exists_forall_isZero_gradedColorInductionPow P Λ β i
   refine ⟨N, fun m hm => ?_⟩
-  have := hN m hm (β.degree + (Finsupp.single i m).degree)
   apply LaurentK0.hom_ext
   intro M
   rw [gradedInductionK0, IsIdempotentElem.gradedFiniteProjectiveModulesK0Induction_of,
@@ -93,14 +98,7 @@ theorem exists_forall_gradedInductionK0_eq_zero :
   apply IsZero.of_full_of_faithful_of_isZero (gradedFiniteProjectiveModules _).ι
   rw [ObjectProperty.ι_obj,
     IsIdempotentElem.gradedFiniteProjectiveModulesInduction_obj_obj]
-  have := Module.subsingleton
-    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
-      (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ) (β + Finsupp.single i m)).Corner
-    ((isIdempotentElem_contentConcatIdempotent P Λ β.degree (Finsupp.single i m).degree β
-      (Finsupp.single i m)).gradedInductionObj
-        (contentConcatIdempotent_mem_contentGradedPiece P Λ β (Finsupp.single i m))
-        (contentInductionMap P Λ β.degree (Finsupp.single i m).degree β (Finsupp.single i m))
-        (fun _ _ hx => contentInductionMap_mem_grading P Λ β (Finsupp.single i m) hx) M.obj)
-  exact GradedModuleCat.isZero_of_subsingleton _
+  exact ((gradedColorInductionPowIso P Λ β i m).app M.obj).isZero_iff.mp
+    ((hN m hm).obj M.obj)
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
