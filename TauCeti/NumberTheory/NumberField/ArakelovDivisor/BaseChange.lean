@@ -88,6 +88,13 @@ def baseChange : ArakelovDivisor K →+ ArakelovDivisor L where
       FractionalIdeal (𝓞 K)⁰ K →+* FractionalIdeal (𝓞 L)⁰ L).toMonoidHom D.finitePart :=
   (rfl)
 
+/-- The fractional ideal underlying the finite part of `D_L` is the extension to `𝓞 L` of that of
+`D`. -/
+theorem coe_finitePart_baseChange (D : ArakelovDivisor K) :
+    ((baseChange L D).finitePart : FractionalIdeal (𝓞 L)⁰ L) =
+      extendedHom L (𝓞 L) (D.finitePart : FractionalIdeal (𝓞 K)⁰ K) :=
+  (rfl)
+
 @[simp] theorem infinitePart_baseChange (D : ArakelovDivisor K) (w : InfinitePlace L) :
     (baseChange L D).infinitePart w =
       w.mult * (D.infinitePart (w.comap (algebraMap K L)) / (w.comap (algebraMap K L)).mult) :=
@@ -125,9 +132,8 @@ image of `f ∈ Kˣ` in `L`. The extension of `f 𝓞 K` is `f 𝓞 L`, and `|f|
         algebraMap K L :=
       IsLocalization.ringHom_ext (𝓞 K)⁰ <| RingHom.ext fun a ↦ by
         simp [IsFractionRing.map, ← IsScalarTower.algebraMap_apply]
-    rw [finitePart_baseChange, finitePart_principal, finitePart_principal, Units.coe_map,
-      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, coe_toPrincipalIdeal,
-      coe_toPrincipalIdeal, extendedHom_spanSingleton, hmap]
+    rw [coe_finitePart_baseChange, finitePart_principal, finitePart_principal,
+      coe_toPrincipalIdeal, coe_toPrincipalIdeal, extendedHom_spanSingleton, hmap]
     simp
   · ext w
     rw [infinitePart_baseChange, infinitePart_principal_div_mult, infinitePart_principal,
@@ -174,9 +180,8 @@ place `w` of `M` both sides keep the normalized coefficient of `D` at the place 
     baseChange M (baseChange L D) = baseChange M D := by
   ext1
   · refine Units.ext ?_
-    simp only [finitePart_baseChange, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-      MonoidHom.coe_ofClass]
-    rw [extendedHom'_apply, extendedHom'_apply, extendedHom'_apply, extended_extended]
+    rw [coe_finitePart_baseChange, coe_finitePart_baseChange, coe_finitePart_baseChange,
+      extendedHom'_apply, extendedHom'_apply, extendedHom'_apply, extended_extended]
     -- The two extensions are along `𝓞 K → 𝓞 L → 𝓞 M` and `𝓞 K → 𝓞 M`.
     congr 1
     exact (IsScalarTower.algebraMap_eq _ _ _).symm
@@ -190,10 +195,8 @@ place `w` of `M` both sides keep the normalized coefficient of `D` at the place 
 @[simp] theorem baseChange_self (D : ArakelovDivisor K) : baseChange K D = D := by
   ext1
   · refine Units.ext ?_
-    simp only [finitePart_baseChange, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-      MonoidHom.coe_ofClass]
-    rw [← coeToSubmodule_inj, coeToSubmodule_extendedHom_eq_span, Algebra.algebraMap_self,
-      RingHom.coe_id, Set.image_id]
+    rw [coe_finitePart_baseChange, ← coeToSubmodule_inj, coeToSubmodule_extendedHom_eq_span,
+      Algebra.algebraMap_self, RingHom.coe_id, Set.image_id]
     -- `span_eq` applies once the `𝓞 K`-module structure that `K / K` puts on `K` is unfolded.
     exact Submodule.span_eq _
   · ext w
