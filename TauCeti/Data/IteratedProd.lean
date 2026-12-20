@@ -54,6 +54,8 @@ instance instDecidableEq [DecidableEq M] : (n : ℕ) → DecidableEq (IteratedPr
 `Fintype.card M ^ (n + 1)` elements. -/
 @[simp] theorem card [Fintype M] (n : ℕ) :
     Fintype.card (IteratedProd M n) = Fintype.card M ^ (n + 1) := by
+  -- At zero, instFintype reduces to the instance on M. At a successor it reduces to
+  -- the product instance on IteratedProd M n × M, so Fintype.card_prod applies directly.
   induction n with
   | zero => exact (pow_one _).symm
   | succ n ih => exact (Fintype.card_prod _ _).trans (by rw [ih, ← pow_succ])

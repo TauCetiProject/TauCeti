@@ -21,9 +21,10 @@ involutive with `secondEigenvalue H ≤ 1 / 4`, every `G_n` is an involutive rot
 
 ## Main results
 
-* `TauCeti.card_iteratedProd_of_equiv`: the vertex count `(Fintype.card Q) ^ (4 * (n + 1))`.
-* `TauCeti.zigZagFamily_spec`: involutivity, vertex count, degree and the bound `λ(G_n) ≤ 1 / 2`, by
-  induction on `n` from `secondEigenvalue_rotationPower` and `secondEigenvalue_zigZag_le_add`.
+* `TauCeti.zigZagFamily_spec`: involutivity, both vertex counts, degree and the bound
+  `λ(G_n) ≤ 1 / 2`. The spectral estimate follows by induction on `n` in
+  `TauCeti.secondEigenvalue_zigZagFamily_le` from `TauCeti.secondEigenvalue_rotationPower`
+  and `TauCeti.secondEigenvalue_zigZag_le_add`.
 
 ## References
 
@@ -41,16 +42,6 @@ namespace TauCeti
 section ZigZagFamily
 
 universe u v
-
-/-- When `e : (Fin 2 → Q × Q) ≃ W`, `IteratedProd W n` has `d ^ (4 * (n + 1))` elements,
-where `d = Fintype.card Q`. -/
-theorem card_iteratedProd_of_equiv {W : Type u} {Q : Type v} [Fintype W] [Fintype Q]
-    (e : (Fin 2 → Q × Q) ≃ W) (n : ℕ) :
-    Fintype.card (IteratedProd W n) = Fintype.card Q ^ (4 * (n + 1)) := by
-  have hW : Fintype.card W = Fintype.card Q ^ 4 := by
-    rw [← Fintype.card_congr e, Fintype.card_fun, Fintype.card_prod, Fintype.card_fin,
-      ← sq, ← pow_mul]
-  rw [IteratedProd.card, hW, ← pow_mul]
 
 /-- The Reingold–Vadhan–Wigderson expander family `G₀ = H²`, `G_{n + 1} = zigZag (G_n²) H`: the
 ports of `H²` are relabeled to `Q × Q` via `piFinTwoEquiv`, and the ports of `G_n²` are relabeled
@@ -91,8 +82,8 @@ theorem secondEigenvalue_zigZagFamily_le {W : Type u} {Q : Type v} [Fintype W] [
     secondEigenvalue (zigZagFamily H e n) ≤ 1 / 2 := by
   induction n with
   | zero =>
-    -- `IteratedProd W 0` unfolds to `W` only up to definitional unfolding, so the relabeling
-    -- lemma is applied by unification at `V := W` rather than by rewriting.
+    -- At zero, the recursion gives the relabeled square of `H`. Unification at `V := W`
+    -- reduces `IteratedProd W 0` to `W` and its instances to those on `W`.
     refine (secondEigenvalue_relabelPorts (V := W) _ (rotationPower H 2)).trans_le ?_
     rw [secondEigenvalue_rotationPower hH two_ne_zero]
     nlinarith [secondEigenvalue_nonneg H]
@@ -111,17 +102,24 @@ theorem secondEigenvalue_zigZagFamily_le {W : Type u} {Q : Type v} [Fintype W] [
 /-- **Explicit expander family specification** (Hoory–Linial–Wigderson, Proposition 9.2;
 Reingold–Vadhan–Wigderson, Theorem 1.4): if `H` is an involutive rotation map with
 `secondEigenvalue H ≤ 1 / 4` and `e : (Fin 2 → Q × Q) ≃ W`, then for every `n` the rotation map
-`zigZagFamily H e n` is involutive, has `(Fintype.card W) ^ (n + 1)` vertices (and degree
-`(Fintype.card Q) ^ 2`), and satisfies `secondEigenvalue (zigZagFamily H e n) ≤ 1 / 2`. -/
+`zigZagFamily H e n` is involutive, has
+`(Fintype.card W) ^ (n + 1) = (Fintype.card Q) ^ (4 * (n + 1))`
+vertices and degree `(Fintype.card Q) ^ 2`, and satisfies
+`secondEigenvalue (zigZagFamily H e n) ≤ 1 / 2`. -/
 theorem zigZagFamily_spec {W : Type u} {Q : Type v} [Fintype W] [DecidableEq W] [Fintype Q]
     (H : W × Q → W × Q) (hH : Function.Involutive H)
     (e : (Fin 2 → Q × Q) ≃ W) (hHquarter : secondEigenvalue H ≤ 1 / 4) (n : ℕ) :
     Function.Involutive (zigZagFamily H e n) ∧
       Fintype.card (IteratedProd W n) = Fintype.card W ^ (n + 1) ∧
+      Fintype.card (IteratedProd W n) = Fintype.card Q ^ (4 * (n + 1)) ∧
       Fintype.card (Q × Q) = Fintype.card Q ^ 2 ∧
-      secondEigenvalue (zigZagFamily H e n) ≤ 1 / 2 :=
-  ⟨zigZagFamily_involutive hH e n, IteratedProd.card n, by rw [Fintype.card_prod, sq],
+      secondEigenvalue (zigZagFamily H e n) ≤ 1 / 2 := by
+  refine ⟨zigZagFamily_involutive hH e n, IteratedProd.card n, ?_, by rw [Fintype.card_prod, sq],
     secondEigenvalue_zigZagFamily_le hH e hHquarter n⟩
+  have hW : Fintype.card W = Fintype.card Q ^ 4 := by
+    rw [← Fintype.card_congr e, Fintype.card_fun, Fintype.card_prod, Fintype.card_fin,
+      ← sq, ← pow_mul]
+  rw [IteratedProd.card, hW, ← pow_mul]
 
 end ZigZagFamily
 
