@@ -8,7 +8,9 @@ module
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.RingTheory.Filtration
+import Mathlib.Topology.Algebra.Field
 import Mathlib.Topology.Algebra.Module.Compact
+import Mathlib.Topology.Algebra.Ring.Ideal
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -34,6 +36,8 @@ residue field, being constant on the open cosets of the maximal ideal.
   its `m`-adic topology.
 * `IsLocalRing.continuous_residue`: the residue map of a local ring with continuous translations
   and open maximal ideal is continuous for every topology on its residue field.
+* `RingHom.finite_of_surjective_of_isClosed_ker`: a field that is the quotient of a compact ring
+  by a closed ideal is finite.
 -/
 
 public section
@@ -69,3 +73,22 @@ theorem continuous_residue {S : Type*} [CommRing S] [IsLocalRing S] [Topological
     simp
 
 end IsLocalRing
+
+/-- **A field quotient of a compact ring by a closed ideal is finite.** If `φ : R →+* k` is a
+surjection from a compact topological ring onto a field and its kernel is closed, then `k` is
+finite: it is the compact Hausdorff field `R ⧸ ker φ`. For instance the residue field of a compact
+local ring with closed maximal ideal is finite. -/
+theorem RingHom.finite_of_surjective_of_isClosed_ker {R k : Type*} [CommRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] [Field k] (φ : R →+* k)
+    (hφ : Function.Surjective φ) (hφc : IsClosed (RingHom.ker φ : Set R)) : _root_.Finite k := by
+  have := RingHom.ker_isMaximal_of_surjective φ hφ
+  let := Ideal.Quotient.field (RingHom.ker φ)
+  -- The fibres of `R → R ⧸ ker φ` are translates of the closed kernel.
+  have : T1Space (R ⧸ RingHom.ker φ) := ⟨fun q ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
+    rw [← (QuotientRing.isOpenQuotientMap_mk (RingHom.ker φ)).isQuotientMap.isClosed_preimage]
+    convert hφc.preimage (continuous_sub_right a) using 1
+    ext x
+    simp [Ideal.Quotient.eq]⟩
+  have : _root_.Finite (R ⧸ RingHom.ker φ) := DivisionRing.finite_of_compactSpace_of_t2Space
+  exact _root_.Finite.of_equiv _ (RingHom.quotientKerEquivOfSurjective hφ).toEquiv

@@ -50,6 +50,8 @@ algebras.
   `f γ`.
 * `TauCeti.completedGroupAlgebra.map_id`, `TauCeti.completedGroupAlgebra.map_comp`: the functor
   laws.
+* `TauCeti.completedGroupAlgebra.map_apply_of_forall_eq_one`: a trivial homomorphism induces the
+  augmentation followed by the scalars.
 * `TauCeti.completedGroupAlgebra.range_map_le_center`: the completed group algebra of a central
   subgroup is central.
 * `TauCeti.completedGroupAlgebra.algebraMap_algebraOfLeCenter`: under `algebraOfLeCenter`, an
@@ -152,6 +154,22 @@ theorem proj_map_eq_zero_iff (V : OpenNormalSubgroup Δ) (x : completedGroupAlge
 theorem map_of (γ : Γ) : map R f hf (of R Γ γ) = of R Δ (f γ) :=
   ext fun V ↦ by
     rw [proj_map, proj_of, proj_of, MonoidAlgebra.mapDomain_single, QuotientGroup.map_mk]
+
+/-- **A trivial homomorphism induces the augmentation.** If `f` sends every element of `Γ` to
+`1`, the induced map sends `x` to the scalar `augmentation R Γ x`. -/
+theorem map_apply_of_forall_eq_one (h : ∀ γ, f γ = 1) (x : completedGroupAlgebra R Γ) :
+    map R f hf x = algebraMap R (completedGroupAlgebra R Δ) (augmentation R Γ x) := by
+  refine ext fun V ↦ ?_
+  have hle : (⊤ : OpenNormalSubgroup Γ).toSubgroup ≤ V.toSubgroup.comap f := fun γ _ ↦ by
+    simp [h γ]
+  rw [proj_map_of_le R f hf ⊤ V hle, AlgHom.commutes, ← augmentation_proj ⊤ x]
+  -- Every element of `Γ ⧸ Γ` is sent to `1`, so the image is the coefficient sum at `1`.
+  induction proj R Γ ⊤ x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => rw [MonoidAlgebra.mapDomain_add, ha, hb, map_add, map_add]
+  | single g r =>
+    obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective g
+    simp [h γ]
 
 /-- The map induced by the identity is the identity. -/
 @[simp]
