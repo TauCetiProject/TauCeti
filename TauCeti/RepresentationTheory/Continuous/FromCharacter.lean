@@ -89,8 +89,12 @@ theorem continuous_linearMap_apply_of_continuous_character_of_nondegenerate
     Continuous fun g ↦ φ (ρ g) := by
   obtain ⟨c, hc⟩ := ρ.exists_forall_apply_eq_sum_character_of_nondegenerate hρ φ
   simp only [hc, Finsupp.sum]
-  exact continuous_finsetSum _ fun h _ ↦
-    (hχ.comp (continuous_const_smul (MulOpposite.op h))).const_smul (c h)
+  refine continuous_finsetSum _ fun h _ ↦ ?_
+  have hmul : Continuous (fun g : G ↦ g * h) := by
+    simpa only [op_smul_eq_mul] using
+      (continuous_const_smul (MulOpposite.op h) : Continuous (fun x : G ↦ MulOpposite.op h • x))
+  refine ((hχ.comp hmul).const_smul (c h)).congr fun g ↦ ?_
+  rw [Pi.smul_apply, Function.comp_apply, smul_eq_mul]
 
 /-- **The linear functionals of a semisimple representation are as continuous as its character.**
 Over a topological field of characteristic zero, if `ρ` is a finite-dimensional semisimple
