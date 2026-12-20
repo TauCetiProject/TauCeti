@@ -12,6 +12,7 @@ import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Algebra.Order.Field
+import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -868,27 +869,30 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton
       (∀ x v, J p₀ z x v = J₀ x v) ∧ ∃ η > 0,
         IsBubbleTree ω (fun n ↦ Ks (p (φ n))) (fun n ↦ Kt (p (φ n))) J₀ e η (u ∘ φ) (fun _ ↦ 0)
           (fun _ ↦ 1) z (m z) := by
-  -- An open neighbourhood `V` of `Z` whose closure is a compact subset of `U`.
-  obtain ⟨r, hr, hrU⟩ := Z.finite_toSet.isCompact.exists_cthickening_subset_open hU hZU
-  set V := thickening r (Z : Set (ℝ × ℝ))
-  have hVU : V ⊆ U := (thickening_subset_cthickening r _).trans hrU
-  -- By the tube lemma, a compact neighbourhood `C` of `p₀` has `C × V ⊆ W`.
-  obtain ⟨A, V', hA, -, hpA, hKV, hAV⟩ := generalized_tube_lemma isCompact_singleton
-    Z.finite_toSet.isCompact.cthickening hW ((prod_mono subset_rfl hrU).trans hp₀U)
-  obtain ⟨C, hC, hCA, hCc⟩ := local_compact_nhds (hA.mem_nhds (hpA rfl))
-  have hCV : C ×ˢ V ⊆ W := fun q hq ↦
-    hAV ⟨hCA hq.1, hKV (thickening_subset_cthickening r _ hq.2)⟩
+  -- By the tube lemma with compact neighbourhoods, a compact neighbourhood `C` of `p₀` and a
+  -- compact neighbourhood `Q` of `Z` within `U` have `C × Q ⊆ W`; `Q` contains an open
+  -- neighbourhood `V` of `Z` inside `U`.
+  have := isOpen_univ.locallyCompactSpace (X := P)
+  have := hU.locallyCompactSpace
+  obtain ⟨C, hC, Q, hQ, hCc, -, -, -, hCQ⟩ := exists_mem_nhdsSetWithin_isCompact_prod_subset
+    isCompact_singleton Z.finite_toSet.isCompact (subset_univ _) hZU
+    (mem_nhdsSetWithin.2 ⟨W, hW, (prod_mono subset_rfl hZU).trans hp₀U, inter_subset_left⟩)
+  rw [nhdsSetWithin_univ, nhdsSet_singleton] at hC
+  obtain ⟨O, hO, hZO, hOQ⟩ := mem_nhdsSetWithin.1 hQ
+  set V := O ∩ U
+  have hVU : V ⊆ U := inter_subset_right
+  have hCV : C ×ˢ V ⊆ W := (prod_mono subset_rfl hOQ).trans hCQ
   have hCD {D : Set (ℝ × ℝ)} (hD : IsCompact D) (hDV : D ⊆ V) :
       IsCompact (C ×ˢ D) ∧ C ×ˢ D ⊆ W ∧ ∀ q ∈ C ×ˢ D, q.2 ∈ U :=
     ⟨hCc.prod hD, (prod_mono subset_rfl hDV).trans hCV, fun q hq ↦ hVU (hDV hq.2)⟩
   exact hω.exists_strictMono_forall_mem_exists_isBubbleTree_parametric he he_inj hW hC
-    isOpen_thickening hCV hJ hXs hXt (fun p hp z hz ↦ hJt (p, z) (hCV ⟨hp, hz⟩) (hVU hz))
+    (hO.inter hU) hCV hJ hXs hXt (fun p hp z hz ↦ hJt (p, z) (hCV ⟨hp, hz⟩) (hVU hz))
     (fun D hD hDV ↦ (hJc _ (hCD hD hDV).1 (hCD hD hDV).2.1 (hCD hD hDV).2.2).imp
       fun _ h ↦ ⟨h.1, fun p hp z hz ↦ h.2 (p, z) (mk_mem_prod hp hz)⟩)
     (fun D hD hDV ↦ (hB _ (hCD hD hDV).1 (hCD hD hDV).2.1 (hCD hD hDV).2.2).imp
       fun _ h p hp z hz ↦ h (p, z) (mk_mem_prod hp hz))
     hp (fun n ↦ (hu n).mono hVU) (fun n y hy ↦ hfl n y (hVU hy)) (fun n ↦ (hint n).mono_set hVU)
-    (self_subset_thickening hr _) hJ₀ (hf.mono_set (sdiff_subset_sdiff_left hVU)) hm hm₀
+    (subset_inter hZO hZU) hJ₀ (hf.mono_set (sdiff_subset_sdiff_left hVU)) hm hm₀
 
 end Parametric
 
