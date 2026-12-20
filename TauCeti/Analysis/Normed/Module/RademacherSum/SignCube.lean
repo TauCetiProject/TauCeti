@@ -39,7 +39,7 @@ namespace TauCeti
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Every angular absolute projection sum is at most the largest complex sign sum. -/
-theorem sum_abs_re_mul_le_norm_sum_units_smul (z : ι → ℂ) (u : Circle) :
+theorem sum_abs_re_mul_le_pi_norm_sum_units_smul (z : ι → ℂ) (u : Circle) :
     (∑ i, |((u : ℂ) * z i).re|) ≤ ‖fun ε : ι → ℤˣ ↦ ∑ i, ε i • z i‖ := by
   let ε : ι → ℤˣ := fun i ↦ if 0 ≤ ((u : ℂ) * z i).re then 1 else -1
   have heq : ∑ i, |((u : ℂ) * z i).re| = ((u : ℂ) * ∑ i, ε i • z i).re := by
@@ -59,7 +59,7 @@ theorem sum_abs_re_mul_le_norm_sum_units_smul (z : ι → ℂ) (u : Circle) :
       norm_le_pi_norm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • z i) ε
 
 /-- Some angular projection attains the largest norm of a complex sign sum. -/
-theorem exists_sum_abs_re_mul_eq_norm_sum_units_smul (z : ι → ℂ) :
+theorem exists_sum_abs_re_mul_eq_pi_norm_sum_units_smul (z : ι → ℂ) :
     ∃ u : Circle, (∑ i, |((u : ℂ) * z i).re|) =
       ‖fun ε : ι → ℤˣ ↦ ∑ i, ε i • z i‖ := by
   obtain ⟨ε, hε⟩ := Pi.exists_norm_apply_eq_norm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • z i)
@@ -70,7 +70,7 @@ theorem exists_sum_abs_re_mul_eq_norm_sum_units_smul (z : ι → ℂ) :
     conv_lhs => arg 2; rw [← Complex.norm_mul_exp_arg_mul_I w]
     rw [mul_left_comm, ← Complex.exp_add]
     simp
-  refine ⟨u, le_antisymm (sum_abs_re_mul_le_norm_sum_units_smul z u) ?_⟩
+  refine ⟨u, le_antisymm (sum_abs_re_mul_le_pi_norm_sum_units_smul z u) ?_⟩
   rw [← hε]
   have hre : ‖w‖ = ∑ i, (((ε i : ℤ) : ℝ) * ((u : ℂ) * z i).re) := by
     rw [← Complex.ofReal_re ‖w‖, ← hrot]
@@ -87,19 +87,31 @@ theorem exists_sum_abs_re_mul_eq_norm_sum_units_smul (z : ι → ℂ) :
 
 /-- The supremum norm of the complex sign-cube synthesis is the angular supremum of the
 sum of the absolute real projections of its coefficients. -/
-theorem norm_sum_units_smul_eq_iSup_sum_abs_re_mul (z : ι → ℂ) :
+theorem pi_norm_sum_units_smul_eq_iSup_sum_abs_re_mul (z : ι → ℂ) :
     ‖fun ε : ι → ℤˣ ↦ ∑ i, ε i • z i‖ =
       ⨆ u : Circle, ∑ i, |((u : ℂ) * z i).re| := by
   have hb : BddAbove (Set.range fun u : Circle ↦ ∑ i, |((u : ℂ) * z i).re|) :=
-    ⟨_, by rintro _ ⟨u, rfl⟩; exact sum_abs_re_mul_le_norm_sum_units_smul z u⟩
+    ⟨_, by rintro _ ⟨u, rfl⟩; exact sum_abs_re_mul_le_pi_norm_sum_units_smul z u⟩
   apply le_antisymm
-  · obtain ⟨u, hu⟩ := exists_sum_abs_re_mul_eq_norm_sum_units_smul z
+  · obtain ⟨u, hu⟩ := exists_sum_abs_re_mul_eq_pi_norm_sum_units_smul z
     exact hu ▸ le_ciSup hb u
-  · exact ciSup_le fun u ↦ sum_abs_re_mul_le_norm_sum_units_smul z u
+  · exact ciSup_le fun u ↦ sum_abs_re_mul_le_pi_norm_sum_units_smul z u
+
+/-- The norm of the complex coordinate-sign synthesis is the angular supremum of the
+sum of the absolute real projections of its coefficients. -/
+theorem norm_sum_smul_intCast_apply_eq_iSup_sum_abs_re_mul (z : ι → ℂ) :
+    ‖∑ i, z i • (fun ε : ι → ℤˣ ↦ ((ε i : ℤ) : ℂ))‖ =
+      ⨆ u : Circle, ∑ i, |((u : ℂ) * z i).re| := by
+  have hs : (∑ i, z i • (fun ε : ι → ℤˣ ↦ ((ε i : ℤ) : ℂ))) =
+      (fun ε : ι → ℤˣ ↦ ∑ i, ε i • z i) := by
+    ext ε
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Int.units_smul_eq_cast_mul,
+      mul_comm]
+  rw [hs, pi_norm_sum_units_smul_eq_iSup_sum_abs_re_mul]
 
 /-- Every signed sum of the complex coordinate-sign family in the supremum-norm space
 of functions on its sign cube has norm equal to the number of coordinates. -/
-@[simp] theorem norm_sum_units_smul_signCube (η : ι → ℤˣ) :
+@[simp] theorem norm_sum_units_smul_intCast_apply_eq_card (η : ι → ℤˣ) :
     ‖∑ i, η i • (fun ε : ι → ℤˣ ↦ (((ε i : ℤ) : ℂ)))‖ = Fintype.card ι := by
   apply le_antisymm
   · calc
@@ -117,10 +129,10 @@ of functions on its sign cube has norm equal to the number of coordinates. -/
 
 /-- Every Rademacher moment at a nonzero exponent of the complex coordinate-sign family
 equals the number of coordinates. -/
-@[simp] theorem rademacherMoment_signCube {p : ℝ} (hp : p ≠ 0) :
+@[simp] theorem rademacherMoment_intCast_apply_eq_card {p : ℝ} (hp : p ≠ 0) :
     rademacherMoment p (fun i (ε : ι → ℤˣ) ↦ (((ε i : ℤ) : ℂ))) = Fintype.card ι := by
   rw [rademacherMoment_def]
-  simp_rw [norm_sum_units_smul_signCube]
+  simp_rw [norm_sum_units_smul_intCast_apply_eq_card]
   rw [Fintype.expect_const]
   rw [← Real.rpow_mul (Nat.cast_nonneg _), mul_one_div_cancel hp, Real.rpow_one]
 
