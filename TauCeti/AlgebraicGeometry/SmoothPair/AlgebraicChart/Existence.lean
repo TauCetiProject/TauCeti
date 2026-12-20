@@ -81,7 +81,7 @@ theorem exists_algebraicChart_of_linearIndependent_tmul_D [Algebra.FiniteType K 
   have : Algebra.EssFiniteType A L := .of_isLocalization L q.primeCompl
   have : Algebra.EssFiniteType K L := .comp K A L
   -- Lift the local equations to A and complete their differentials to a basis.
-  obtain ⟨b, hbli, u, hu, hbu⟩ := exists_lift_linearIndependent_tmul_D q f hli
+  obtain ⟨b, hbli, u, hu, hbu⟩ := exists_lift_linearIndependent_tmul_D q.primeCompl f hli
   obtain ⟨n, hrn, a, ha, hali, haspan⟩ :=
     exists_castLE_eq_and_basis_tmul_D_of_linearIndependent (R := K) q.primeCompl b hbli
   obtain ⟨d, hd, het⟩ :=

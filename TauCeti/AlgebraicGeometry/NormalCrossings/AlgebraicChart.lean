@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.Basic
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced

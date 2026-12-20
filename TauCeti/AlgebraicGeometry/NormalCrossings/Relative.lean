@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Smooth.RelativeCodimension
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Basic
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
-import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
@@ -647,7 +646,8 @@ theorem isRelativeNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData} 
       Etale u ∧ (x : X) ∈ Set.range u ∧ (D.comap u).IsRelativeNormalCrossings (u ≫ f)) :
     D.IsRelativeNormalCrossings f := by
   choose U u huE hxu huNC using hD
-  obtain ⟨s, hs⟩ := exists_finset_cover_support hcomp u hxu
+  obtain ⟨s, hs⟩ := exists_finset_cover_support hcomp u
+    (fun x ↦ (u x).isOpenMap.isOpen_range) hxu
   exact isRelativeNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ u i.val) hs
     fun i ↦ huNC i.val
 

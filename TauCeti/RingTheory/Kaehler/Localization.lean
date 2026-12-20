@@ -35,7 +35,13 @@ of it: if `Ω[A⁄R]` is finite projective and the classes of `D xᵢ` form a ba
 `Ω[A⁄R] ⧸ J • Ω[A⁄R]` over `A ⧸ J`, then the `D xᵢ` form a basis of `Ω[A[1/g]⁄R]` for some
 `g ≡ 1 (mod J)`. This is Nakayama's lemma for the map `Aⁿ → Ω[A⁄R]` they define.
 
+For a local ring `L` obtained by localizing `A`, clearing denominators lifts a finite family in
+its maximal ideal to `A` while preserving linear independence of its differentials in the
+cotangent fibre over the residue field and the product up to a unit of `L`.
+
 ## Main results
+* `KaehlerDifferential.exists_lift_linearIndependent_tmul_D`: lift a family with independent
+  differentials from a local ring to the original ring.
 
 * `TauCeti.KaehlerDifferential.range_map_eq_localized₀_range`: localization of differentials
   localizes their image in the target differential module.
@@ -200,9 +206,10 @@ section Lift
 variable {K A L : Type*} [CommRing K] [CommRing A] [CommRing L] [Algebra A L]
   [Algebra K L] [IsLocalRing L]
 
+variable (K) in
 /-- In the cotangent fibre, differentiating a multiple of an element of the maximal
 ideal only retains the term differentiating that element. -/
-theorem tmul_D_mul_of_mem_maximalIdeal (K : Type*) [CommRing K] [Algebra K L]
+theorem tmul_D_mul_of_mem_maximalIdeal
     (s : L) (f : maximalIdeal L) :
     (1 : ResidueField L) ⊗ₜ[L] D K L ((f : L) * s) =
       residue L s • ((1 : ResidueField L) ⊗ₜ[L] D K L (f : L)) := by
@@ -213,15 +220,15 @@ theorem tmul_D_mul_of_mem_maximalIdeal (K : Type*) [CommRing K] [Algebra K L]
 /-- Clear denominators in a finite family in `maximalIdeal L` whose differentials `1 ⊗ d fᵢ`
 are `κ`-linearly independent in `κ ⊗[L] Ω[L⁄K]`, preserving independence and the product up to a
 unit. -/
-theorem exists_lift_linearIndependent_tmul_D (q : Ideal A) [q.IsPrime]
-    [IsLocalization.AtPrime L q] {ι : Type*} [Fintype ι] (f : ι → maximalIdeal L)
+theorem exists_lift_linearIndependent_tmul_D (M : Submonoid A)
+    [IsLocalization M L] {ι : Type*} [Fintype ι] (f : ι → maximalIdeal L)
     (hli : LinearIndependent (ResidueField L)
       fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (f i : L)) :
     ∃ b : ι → A,
       LinearIndependent (ResidueField L)
         (fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (algebraMap A L (b i))) ∧
       ∃ u : L, IsUnit u ∧ algebraMap A L (∏ i, b i) = (∏ i, (f i : L)) * u := by
-  choose s b hb using fun i ↦ IsLocalization.exists_integer_multiple' q.primeCompl (f i : L)
+  choose s b hb using fun i ↦ IsLocalization.exists_integer_multiple' M (f i : L)
   have hus (i : ι) : IsUnit (algebraMap A L (s i)) := IsLocalization.map_units L (s i)
   refine ⟨b, ?_, ∏ i, algebraMap A L (s i), IsUnit.prod_univ_iff.mpr hus, ?_⟩
   · let w (i : ι) : (ResidueField L)ˣ := (hus i).unit.map (residue L)

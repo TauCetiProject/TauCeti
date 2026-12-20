@@ -161,13 +161,14 @@ theorem iUnion_range_option_eq_univ {ι : Type*} {V : Option ι → Scheme.{u}}
   rw [Set.iUnion_option, h₀, ← Set.compl_union_self (D.support : Set X)]
   exact Set.union_subset_union_right _ hc
 
-/-- A pointwise étale cover of a compact support has a finite subcover. -/
+/-- A pointwise cover by open images of a compact support has a finite subcover. -/
 theorem exists_finset_cover_support {D : X.IdealSheafData} (hcomp : IsCompact (D.support : Set X))
-    {U : D.support → Scheme.{u}} (f : ∀ x, U x ⟶ X) [∀ x, Etale (f x)]
+    {U : D.support → Scheme.{u}} (f : ∀ x, U x ⟶ X)
+    (hopen : ∀ x, IsOpen (Set.range (f x)))
     (hx : ∀ x : D.support, (x : X) ∈ Set.range (f x)) :
     ∃ s : Finset D.support, (D.support : Set X) ⊆ ⋃ i : s, Set.range (f i.val) := by
   obtain ⟨s, hs⟩ := hcomp.elim_finite_subcover (fun x ↦ Set.range (f x))
-    (fun x ↦ (f x).isOpenMap.isOpen_range) fun x h ↦ Set.mem_iUnion.mpr ⟨⟨x, h⟩, hx ⟨x, h⟩⟩
+    hopen fun x h ↦ Set.mem_iUnion.mpr ⟨⟨x, h⟩, hx ⟨x, h⟩⟩
   refine ⟨s, fun x h ↦ ?_⟩
   obtain ⟨y, hy, hyx⟩ := Set.mem_iUnion₂.mp (hs h)
   exact Set.mem_iUnion.mpr ⟨⟨y, hy⟩, hyx⟩
@@ -228,7 +229,8 @@ theorem isNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData}
       Etale f ∧ (x : X) ∈ Set.range f ∧ (D.comap f).IsNormalCrossings) :
     D.IsNormalCrossings := by
   choose U f hfE hxf hfNC using hD
-  obtain ⟨s, hs⟩ := exists_finset_cover_support hcomp f hxf
+  obtain ⟨s, hs⟩ := exists_finset_cover_support hcomp f
+    (fun x ↦ (f x).isOpenMap.isOpen_range) hxf
   exact isNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ f i.val) hs
     fun i ↦ hfNC i.val
 

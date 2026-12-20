@@ -177,6 +177,7 @@ theorem linearIndependent_tmul_D_of_linearIndependent_toCotangent {k A ι : Type
     (ht : LinearIndependent (ResidueField A) fun i ↦ (maximalIdeal A).toCotangent (t i)) :
     LinearIndependent (ResidueField A)
       (fun i ↦ (1 : ResidueField A) ⊗ₜ[A] KaehlerDifferential.D k A (t i)) := by
+  -- ResidueField A is the quotient by maximalIdeal A with its induced algebra structure.
   have : Algebra.FormallySmooth k (A ⧸ maximalIdeal A) :=
     ‹Algebra.FormallySmooth k (ResidueField A)›
   exact linearIndependent_tmul_D_of_formallySmooth_quotient (maximalIdeal A) le_rfl (t := t) ht
