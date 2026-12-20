@@ -135,7 +135,7 @@ private theorem eval_comp_glue :
     eval U ⋙ glue hU (inclusion U) (compat U) = functor (Rel U) := by
   refine Paths.ext_functor ?_ ?_
   · funext a
-    obtain ⟨i, hi⟩ := hU (show _root_.FundamentalGroupoid X from a).as
+    obtain ⟨i, hi⟩ := hU ((eval U).obj a).as
     exact glue_obj_mk hU (inclusion U) (compat U) i (mem_of_mem_nhds hi)
   · intro a b e
     cases e with
