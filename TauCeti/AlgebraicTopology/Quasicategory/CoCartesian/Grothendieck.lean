@@ -80,20 +80,6 @@ theorem isCoCartesian_map_of_natTrans {H : C ⥤ Cat.{v, u}} (α : G ⟶ H)
   exact ((isCoCartesian_edgeMk_iff_isIso_fiber _).2 h).of_edge_eq
     (nerveMap_app_mk₁ (map α) f).symm
 
-/-- Reindexing a diagram preserves and reflects coCartesian edges of its total nerve. -/
-theorem isCoCartesian_map_pre_iff {D : Type u} [Category.{v} D] (L : D ⥤ C)
-    {x y : (nerve (Grothendieck (L ⋙ G))) _⦋0⦌} (e : Edge x y) :
-    (e.map (nerveMap (pre G L))).IsCoCartesian (nerveMap (forget G)) ↔
-      e.IsCoCartesian (nerveMap (forget (L ⋙ G))) := by
-  obtain ⟨X, rfl⟩ := nerveEquiv.symm.surjective x
-  obtain ⟨Y, rfl⟩ := nerveEquiv.symm.surjective y
-  obtain ⟨f, rfl⟩ := edgeMk_surjective e
-  have h := nerveMap_app_mk₁ (pre G L) f
-  rw [isCoCartesian_edgeMk_iff_isIso_fiber]
-  exact ⟨fun he ↦ (isCoCartesian_edgeMk_iff_isIso_fiber ((pre G L).map f)).1
-      (he.of_edge_eq h),
-    fun he ↦ ((isCoCartesian_edgeMk_iff_isIso_fiber ((pre G L).map f)).2 he).of_edge_eq h.symm⟩
-
 /-- The Grothendieck construction commutes strictly with base change on nerves. -/
 theorem isPullback_nerveMap_pre {D : Type u} [Category.{v} D] (L : D ⥤ C)
     (G : C ⥤ Cat.{v, u}) :
@@ -109,6 +95,20 @@ theorem isPullback_nerveMap_pre {D : Type u} [Category.{v} D] (L : D ⥤ C)
     refine ⟨liftFunctor (T ⋙ L) S h ⋙ pre (L ⋙ G) T, ?_, ?_⟩
     · exact liftFunctor_comp_pre (T ⋙ L) S h
     · exact congrArg (· ⋙ T) (liftFunctor_comp_forget (T ⋙ L) S h)
+
+/-- Reindexing a diagram preserves and reflects coCartesian edges of its total nerve. -/
+theorem isCoCartesian_map_pre_iff {D : Type u} [Category.{v} D] (L : D ⥤ C)
+    {x y : (nerve (Grothendieck (L ⋙ G))) _⦋0⦌} (e : Edge x y) :
+    (e.map (nerveMap (pre G L))).IsCoCartesian (nerveMap (forget G)) ↔
+      e.IsCoCartesian (nerveMap (forget (L ⋙ G))) := by
+  refine ⟨Edge.IsCoCartesian.of_isPullback (isPullback_nerveMap_pre L G), ?_⟩
+  obtain ⟨X, rfl⟩ := nerveEquiv.symm.surjective x
+  obtain ⟨Y, rfl⟩ := nerveEquiv.symm.surjective y
+  obtain ⟨f, rfl⟩ := edgeMk_surjective e
+  have h := nerveMap_app_mk₁ (pre G L) f
+  rw [isCoCartesian_edgeMk_iff_isIso_fiber]
+  intro he
+  exact ((isCoCartesian_edgeMk_iff_isIso_fiber ((pre G L).map f)).2 he).of_edge_eq h.symm
 
 /-- The simplicial fiber of the total nerve over a vertex is the nerve of the corresponding
 category in the diagram. -/
@@ -128,6 +128,7 @@ lemma nerveFiberIso_hom_ι (G : C ⥤ Cat.{v, u}) (c : C) :
     (nerveFiberIso G c).hom ≫ (SSet.fiber (nerveMap (forget G)) (nerveEquiv.symm c)).ι =
       nerveMap (ι G c) := by
   rw [nerveFiberIso, Iso.trans_hom, Category.assoc, nerve.fiberIso_hom_ι]
-  exact congrArg nerveMap (toFiber_comp_fiberInclusion G c)
+  exact congrArg nerveMap
+    (Fiber.inducedFunctor_comp (F := ι G c) (p := forget G) (S := c) rfl)
 
 end CategoryTheory.Grothendieck

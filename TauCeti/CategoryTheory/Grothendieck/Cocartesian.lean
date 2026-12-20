@@ -61,15 +61,10 @@ theorem exists_ι_map_iff {c : C} {x y : F.obj c}
 abbrev toFiber (F : C ⥤ Cat.{w, z}) (c : C) : F.obj c ⥤ (forget F).Fiber c :=
   Fiber.inducedFunctor (F := ι F c) (p := forget F) (S := c) rfl
 
-/-- Forgetting the strict fiber condition recovers the original inclusion. -/
-@[simp]
-lemma toFiber_comp_fiberInclusion (F : C ⥤ Cat.{w, z}) (c : C) :
-    toFiber F c ⋙ Fiber.fiberInclusion = ι F c :=
-  Fiber.inducedFunctor_comp _
-
 /-- Each diagram value is isomorphic as a category to the corresponding strict fiber. -/
 instance isIso_toFiber (F : C ⥤ Cat.{w, z}) (c : C) : (toFiber F c).IsIso where
-  faithful := Functor.Faithful.of_comp_eq (toFiber_comp_fiberInclusion F c)
+  faithful := Functor.Faithful.of_comp_eq
+    (Fiber.inducedFunctor_comp (F := ι F c) (p := forget F) (S := c) rfl)
   full := by
     constructor
     intro x y g
@@ -94,7 +89,7 @@ instance isIso_toFiber (F : C ⥤ Cat.{w, z}) (c : C) : (toFiber F c).IsIso wher
 /-- Although it need not be full, the inclusion of a fiber reflects isomorphisms. -/
 instance reflectsIsomorphisms_ι (F : C ⥤ Cat.{w, z}) (c : C) :
     (ι F c).ReflectsIsomorphisms := by
-  rw [← toFiber_comp_fiberInclusion]
+  rw [← Fiber.inducedFunctor_comp (F := ι F c) (p := forget F) (S := c) rfl]
   infer_instance
 
 /-- Precomposing with transport only changes the source of the fiber map by
