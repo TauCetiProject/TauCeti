@@ -17,7 +17,6 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.SqrtLog
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.PosSemidef
-import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
 /-!
 # Parametric Poisson experiments and their Fisher information
@@ -109,9 +108,7 @@ theorem isProbabilityMeasure_poissonExperiment_iff :
     IsProbabilityMeasure (poissonExperiment μ W ρ ϑ) ↔
       (μ.withDensity fun u ↦ (ρ ϑ u : ℝ≥0∞)) W ≠ ∞ := by
   rw [poissonExperiment_def]
-  refine ⟨fun h htop ↦ ?_, isProbabilityMeasure_poissonConfigLaw _⟩
-  rw [poissonConfigLaw_eq_zero_of_measure_eq_top _ htop] at h
-  exact h.ne_zero _ rfl
+  exact isProbabilityMeasure_poissonConfigLaw_iff _ _
 
 /-- An intensity with finite integral over the window gives a probability measure. -/
 theorem isProbabilityMeasure_poissonExperiment [SFinite μ] (hρW : ∫⁻ u in W, ρ ϑ u ∂μ ≠ ∞) :
@@ -129,20 +126,8 @@ Poisson law of `μ` on `W`. -/
 theorem poissonExperiment_eq_withDensity [MeasurableEq S] [NullSingletonClass (μ.restrict W)]
     (hW : μ W ≠ ∞) (hρ : AEMeasurable (ρ ϑ) (μ.restrict W)) :
     poissonExperiment μ W ρ ϑ =
-      (poissonConfigLaw μ W).withDensity (poissonConfigDensity μ W (ρ ϑ)) := by
-  -- replace `ρ ϑ` by a measurable intensity that agrees with it almost everywhere on `W`
-  have hmk : (fun u ↦ (ρ ϑ u : ℝ≥0∞)) =ᵐ[μ.restrict W] fun u ↦ (hρ.mk _ u : ℝ≥0∞) :=
-    hρ.ae_eq_mk.fun_comp _
-  have hrestrict : (μ.withDensity fun u ↦ (ρ ϑ u : ℝ≥0∞)).restrict W =
-      (μ.withDensity fun u ↦ (hρ.mk _ u : ℝ≥0∞)).restrict W := by
-    rw [restrict_withDensity_of_ne_top _ hW, restrict_withDensity_of_ne_top _ hW,
-      withDensity_congr_ae hmk]
-  rw [poissonExperiment_def, poissonConfigLaw_congr hrestrict,
-    poissonConfigLaw_withDensity_eq μ hW hρ.measurable_mk]
-  refine withDensity_congr_ae ?_
-  filter_upwards [ae_forall_mem_poissonConfigLaw μ W hmk] with x hxmk
-  rw [poissonConfigDensity_def, poissonConfigDensity_def, lintegral_congr_ae hmk,
-    Finset.prod_congr rfl hxmk]
+      (poissonConfigLaw μ W).withDensity (poissonConfigDensity μ W (ρ ϑ)) :=
+  poissonConfigLaw_withDensity_eq μ hW hρ
 
 /-- The Poisson log-likelihood `∑_{u ∈ x} log ρ(ϑ, u) - ∫_W (ρ(ϑ, ·) - 1) dμ` of the
 configuration `x` against the Poisson law of `μ` on `W`. The integral is a Bochner integral, so
@@ -248,8 +233,8 @@ theorem psiDot_eq (ρ : V → S → ℝ≥0) (v ϑ : V) (x : S) :
     ext w
     rw [Real.sqrt_div' _ (NNReal.coe_nonneg _), Pi.smul_apply, smul_eq_mul]
     ring
-  rw [psiDot_def, hfun, gradient_const_smul, gradient_sqrt, smul_smul,
-    Real.sqrt_mul (NNReal.coe_nonneg _), starRingEnd_apply, star_trivial, mul_inv, mul_inv]
+  rw [psiDot_def, hfun, gradient_const_smul, gradient_sqrt]
+  simp only [smul_smul, conj_trivial, Real.sqrt_mul (NNReal.coe_nonneg _), mul_inv]
   congr 1
   ring
 
@@ -306,8 +291,8 @@ theorem poissonFisherInformation_apply_eq_integral_gradient (μ : Measure S) (W 
 theorem isSymm_poissonFisherInformation (μ : Measure S) (W : Set S)
     (ρ : EuclideanSpace ℝ ι → S → ℝ≥0) (ϑ : EuclideanSpace ℝ ι) :
     (poissonFisherInformation μ W ρ ϑ).IsSymm := by
-  ext i j
-  simp only [Matrix.transpose_apply, poissonFisherInformation_apply, mul_comm (psiDot ρ ϑ ϑ _ i)]
+  refine Matrix.IsSymm.ext fun i j ↦ ?_
+  simp only [poissonFisherInformation_apply, mul_comm (psiDot ρ ϑ ϑ _ i)]
 
 /-- **The Fisher information is positive semidefinite**, as soon as its entries are genuine
 integrals: it is the integral over `W` of the positive semidefinite matrices

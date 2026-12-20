@@ -152,8 +152,9 @@ theorem hellingerAffinity_poissonConfigLaw [MeasurableEq S]
     (W := W) ((withDensity_apply_of_ne_top _ hW).trans_ne hρ₀W)
   have := isProbabilityMeasure_poissonConfigLaw (μ.withDensity fun u ↦ (ρ₁ u : ℝ≥0∞))
     (W := W) ((withDensity_apply_of_ne_top _ hW).trans_ne hρ₁W)
-  rw [hellingerAffinity_eq_integral_of_eq_withDensity (poissonConfigLaw_withDensity_eq μ hW hρ₀)
-    (poissonConfigLaw_withDensity_eq μ hW hρ₁) (by fun_prop) (by fun_prop),
+  rw [hellingerAffinity_eq_integral_of_eq_withDensity
+    (poissonConfigLaw_withDensity_eq μ hW hρ₀.aemeasurable)
+    (poissonConfigLaw_withDensity_eq μ hW hρ₁.aemeasurable) (by fun_prop) (by fun_prop),
     integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Real.sqrt_nonneg _) (by fun_prop)]
   -- Both densities are finite, so `√(f₀ f₁)` agrees with its `ℝ≥0∞`-valued counterpart.
   have hcongr (x : Finset S) :
