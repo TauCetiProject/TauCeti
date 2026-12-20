@@ -165,6 +165,10 @@ grid. -/
   simp only [midpointRefinement, show (2 * i + 1) / 2 = i by omega,
     show (2 * i + 1 + 1) / 2 = i + 1 by omega]
 
+/-- The midpoint refinement starts at the start point of the original grid. -/
+@[simp] theorem midpointRefinement_zero (t : ℕ → ℝ≥0) : midpointRefinement t 0 = t 0 := by
+  simpa using midpointRefinement_two_mul t 0
+
 /-- The midpoint refinement of a grid nondecreasing up to index `n` is nondecreasing up to index
 `2 * n`. -/
 theorem monotoneOn_midpointRefinement {t : ℕ → ℝ≥0} {n : ℕ}

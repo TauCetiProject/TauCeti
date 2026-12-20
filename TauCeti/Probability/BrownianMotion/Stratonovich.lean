@@ -212,8 +212,7 @@ private theorem tendstoInMeasure_stratonovich_midpoint_sum_of_stronglyMeasurable
   let s (k : ℕ) := NNReal.midpointRefinement (grid k)
   have hsmono (k : ℕ) : MonotoneOn (s k) (Iic (2 * N k)) :=
     NNReal.monotoneOn_midpointRefinement (hgrid k)
-  have hsa (k : ℕ) : s k 0 = a := by
-    simpa only [mul_zero, ha] using NNReal.midpointRefinement_two_mul (grid k) 0
+  have hsa (k : ℕ) : s k 0 = a := by simp [s, ha]
   have hsb (k : ℕ) : s k (2 * N k) = b := (NNReal.midpointRefinement_two_mul _ _).trans (hb k)
   have hsmesh (k j : ℕ) (hj : j < 2 * N k) : (s k (j + 1) : ℝ) - s k j ≤ δ k / 2 :=
     NNReal.midpointRefinement_succ_sub_le (hmesh k) hj
