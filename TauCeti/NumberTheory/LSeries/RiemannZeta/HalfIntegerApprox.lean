@@ -18,7 +18,7 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.EulerMaclaurin
 Letting the upper endpoint in the finite Dirichlet estimate tend to infinity gives
 `TauCeti.riemannZeta_eq_partialSum_halfInteger` for `s ≠ 1` with `0 ≤ Re s`, by continuity
 at fixed imaginary part on the boundary. The correction vanishes on the real axis
-(`TauCeti.norm_riemannZeta_sub_partialSum_halfInteger_le_of_real`).
+(`TauCeti.norm_riemannZeta_ofReal_sub_partialSum_halfInteger_le`).
 
 ## References
 
@@ -150,7 +150,7 @@ theorem riemannZeta_eq_partialSum_halfInteger {s : ℂ} (hσ : 0 ≤ s.re) (hs�
   rwa [add_im, ofReal_im, add_zero] at h
 
 /-- On the real axis the correction vanishes and the error constant is `σ / 6`. -/
-theorem norm_riemannZeta_sub_partialSum_halfInteger_le_of_real {σ : ℝ} (hσ : 0 ≤ σ) (hσ₁ : σ ≠ 1)
+theorem norm_riemannZeta_ofReal_sub_partialSum_halfInteger_le {σ : ℝ} (hσ : 0 ≤ σ) (hσ₁ : σ ≠ 1)
     (N : ℕ) :
     ‖riemannZeta (σ : ℂ) - (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-(σ : ℂ)) +
         ((N + 1 / 2 : ℝ) : ℂ) ^ (1 - (σ : ℂ)) / ((σ : ℂ) - 1))‖ ≤
