@@ -532,7 +532,7 @@ theorem tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_bulk_notMem {Ω 
   refine (tendsto_measureReal_gueMeasure_particleCount_bulk_eq_zero hA hAb).congr fun n ↦ ?_
   have hF : Measurable fun x : Fin (n + 1) → ℝ ↦ particleCount (fun i ↦ (n + 1) / π * x i) A :=
     (measurable_particleCount hA).comp (by fun_prop)
-  have h := measureReal_comp_eigenvalues_gaussianEnsemble_mem (hG n) hF
+  have h := (hG n).measureReal_comp_eigenvalues_gaussianEnsemble_mem hF
     (fun σ x ↦ particleCount_comp_equiv σ (fun i ↦ (n + 1) / π * x i) A)
     (measurableSet_singleton 0)
   simp only [mem_singleton_iff, particleCount_eq_zero_iff] at h ⊢

@@ -54,10 +54,10 @@ distribution function of the rescaled largest eigenvalue `c (λ_max - a)`, which
   probability of the rescaled eigenvalues as a Fredholm series.
 * `measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_eq_zero_eq_fredholmDet`: the
   gap probability of any measurable set, also of infinite measure, as a Fredholm determinant.
-* `TauCeti.Probability.measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_eq_fredholmDet`
-  and `TauCeti.Probability.measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_eq_fredholmDet`:
-  the distribution function of the rescaled largest eigenvalue, for the GUE measure and for GUE
-  matrices in Gaussian coordinates.
+* `TauCeti.Probability.measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_eq_fredholmDet`:
+  the distribution function of the rescaled largest eigenvalue for the GUE measure, and
+  `ProbabilityTheory.HasLaw.measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_eq_fredholmDet`
+  for GUE matrices in Gaussian coordinates.
 
 ## References
 
@@ -299,6 +299,13 @@ theorem measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_eq_fredholmD
   ext H
   simp only [mem_ofPred_eq, particleCount_eq_zero_iff, mem_Ioi, not_lt]
 
+end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti TauCeti.Probability
+
+variable {n : ℕ}
 
 /-- **The distribution function of the rescaled largest GUE eigenvalue, in Gaussian
 coordinates.** Let `G` have independent standard Gaussian coordinates, so that
@@ -308,7 +315,7 @@ that its largest eigenvalue `λ_max` satisfies `c (λ_max - a) ≤ s` is the Fre
 `K'(y, z) = c⁻¹ K_N(a + c⁻¹ y, a + c⁻¹ z)`. At the soft edge, `a = 2` and `c = N ^ (2/3)`. -/
 theorem measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_eq_fredholmDet {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
-    (hG : ProbabilityTheory.HasLaw G (Measure.pi fun _ ↦ ProbabilityTheory.gaussianReal 0 1) P)
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P)
     {c : ℝ} (hc : 0 < c) (a s : ℝ) :
     P.real {ω | c * ((⨆ i, (isHermitian_gaussianEnsemble 2 (n + 1) (G ω)).eigenvalues i) - a) ≤ s} =
       fredholmDet (fun y z ↦ c⁻¹ * hermiteKernel (n + 1) (a + c⁻¹ * y) (a + c⁻¹ * z))
@@ -316,7 +323,7 @@ theorem measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_eq_fredholmDet 
   rw [← measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_eq_fredholmDet hc a s]
   have hF : Measurable fun x : Fin (n + 1) → ℝ ↦ particleCount (fun i ↦ c * (x i - a)) (Ioi s) :=
     (measurable_particleCount measurableSet_Ioi).comp (by fun_prop)
-  have h := measureReal_comp_eigenvalues_gaussianEnsemble_mem hG hF
+  have h := hG.measureReal_comp_eigenvalues_gaussianEnsemble_mem hF
     (fun σ x ↦ particleCount_comp_equiv σ (fun i ↦ c * (x i - a)) (Ioi s))
     (measurableSet_singleton 0)
   simp only [mem_singleton_iff, particleCount_eq_zero_iff, mem_Ioi, not_lt] at h
@@ -327,4 +334,4 @@ theorem measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_eq_fredholmDet 
   simp only [mem_ofPred_eq, ← le_div_iff₀' hc, sub_le_iff_le_add]
   exact ciSup_le_iff (Finite.bddAbove_range _)
 
-end TauCeti.Probability
+end ProbabilityTheory.HasLaw

@@ -39,8 +39,6 @@ on the diagonal `K_Ai(x, x) = Ai′(x)² - x Ai(x)²`, and this is positive. Sin
 * `TauCeti.continuous_airyKernel`: the kernel is jointly continuous.
 * `TauCeti.integrableOn_airyKernel_self_Ioi`: the diagonal is integrable on every half-line
   `(s, ∞)`, so the Airy kernel has finite trace there.
-* `TauCeti.lintegral_Ioi_toNNReal_exp_neg_sq_ne_top`: the weight `e^{-x}` of the exponential
-  bounds is square-integrable on every half-line `(s, ∞)`.
 
 ## References
 
@@ -55,7 +53,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set
-open scoped ENNReal Topology
+open scoped Topology
 
 namespace TauCeti
 
@@ -251,20 +249,5 @@ theorem integrableOn_airyKernel_self_Ioi (s : ℝ) :
     ((ae_restrict_mem measurableSet_Ioi).mono fun x hx ↦ ?_)
   rw [Real.norm_eq_abs, show -2 * x = -x - x by ring]
   exact hC x x (le_of_lt hx) (le_of_lt hx)
-
-/-- **The weight of the exponential bounds is square-integrable on half-lines**: the weight
-`w(x) = e^{-x}` of `TauCeti.exists_abs_airyKernel_le`, which bounds the Airy kernel by
-`C w(x) w(y)` on `[s, ∞) × [s, ∞)`, satisfies `∫_{(s, ∞)} w(x)² dx < ∞`. This is the
-integrability hypothesis of weighted bounds on Fredholm determinants. -/
-theorem lintegral_Ioi_toNNReal_exp_neg_sq_ne_top (s : ℝ) :
-    ∫⁻ x in Ioi s, ((Real.exp (-x)).toNNReal : ℝ≥0∞) ^ 2 ≠ ∞ := by
-  have h (x : ℝ) : ((Real.exp (-x)).toNNReal : ℝ≥0∞) ^ 2 = ENNReal.ofReal (Real.exp (-2 * x)) := by
-    rw [← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal _ (Real.exp_pos _).le,
-      ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
-    congr 2
-    push_cast
-    ring
-  simp_rw [h]
-  exact (exp_neg_integrableOn_Ioi s two_pos).lintegral_lt_top.ne
 
 end TauCeti

@@ -78,13 +78,13 @@ finiteness of `μ` from the convergence and continuity results above, at the pri
 `‖K x y‖ ≤ c w(x) w(y)` on a set carrying a σ-finite `μ`, with `∫ w² dμ < ∞`, then
 `K x y / (w x w y)` is bounded by `|c|` and has the same Fredholm series with respect to the
 finite measure `w² μ`. So the Fredholm series of `K` converges
-(`TauCeti.hasSum_fredholmDet_of_norm_le_mul`) and the Fredholm determinant is continuous under
-weighted domination (`TauCeti.tendsto_fredholmDet_of_norm_le_mul`). Through the cut-off kernels,
-it is also continuous in the domain: if sets `Aᵢ` converge to `A` pointwise almost everywhere, the
-Fredholm determinants on `L²(Aᵢ)` converge to that on `L²(A)`
-(`TauCeti.tendsto_fredholmDet_restrict_of_norm_le_mul`). This covers kernels on half-lines such as
-the Airy kernel, and finite-rank kernels `∑ₖ φₖ(x) conj(φₖ(y))` with square-integrable `φₖ`, for
-the weight `w(x) = K(x, x) ^ (1/2)`.
+(`TauCeti.hasSum_fredholmDet_of_norm_le_mul`) and, along countably generated filters, the Fredholm
+determinant is continuous under weighted domination (`TauCeti.tendsto_fredholmDet_of_norm_le_mul`).
+Through the cut-off kernels, it is also continuous in the domain: if sets `Aᵢ` converge to `A`
+pointwise almost everywhere along a countably generated filter, the Fredholm determinants on
+`L²(Aᵢ)` converge to that on `L²(A)` (`TauCeti.tendsto_fredholmDet_restrict_of_norm_le_mul`).
+This covers kernels on half-lines such as the Airy kernel, and finite-rank kernels
+`∑ₖ φₖ(x) conj(φₖ(y))` with square-integrable `φₖ`, for the weight `w(x) = K(x, x) ^ (1/2)`.
 
 ## Main definitions
 
@@ -116,9 +116,10 @@ the weight `w(x) = K(x, x) ^ (1/2)`.
   `TauCeti.fredholmDet_restrict_eq_indicator`: change of reference measure, and restriction as a
   cut-off of the kernel.
 * `TauCeti.hasSum_fredholmDet_of_norm_le_mul`, `TauCeti.tendsto_fredholmDet_of_norm_le_mul`:
-  convergence of the series and continuity under a weighted bound, for σ-finite measures.
+  convergence of the series and continuity under a weighted bound, for σ-finite measures and
+  countably generated filters.
 * `TauCeti.tendsto_fredholmDet_restrict_of_norm_le_mul`: continuity in the domain under a weighted
-  bound, for sets converging pointwise almost everywhere.
+  bound, for sets converging pointwise almost everywhere along a countably generated filter.
 
 ## References
 
@@ -580,8 +581,9 @@ theorem hasSum_fredholmDet_of_norm_le_mul [SigmaFinite μ] (hw : AEMeasurable w 
 
 /-- **Continuity of the Fredholm determinant under weighted domination.** Let `μ` be σ-finite
 and carried by `s`, let `w ≥ 0` be almost everywhere measurable with `∫ w² dμ < ∞`, and let
-measurable kernels `Kᵢ` satisfy eventually `‖Kᵢ x y‖ ≤ c * w x * w y` on `s × s` and converge
-pointwise on `s × s` to `K`. Then `det(I - Kᵢ) → det(I - K)`. -/
+measurable kernels `Kᵢ`, indexed along a countably generated filter, satisfy eventually
+`‖Kᵢ x y‖ ≤ c * w x * w y` on `s × s` and converge pointwise on `s × s` to `K`. Then
+`det(I - Kᵢ) → det(I - K)`. -/
 theorem tendsto_fredholmDet_of_norm_le_mul {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
     [SigmaFinite μ] {Kᵢ : ι → S → S → 𝕜} (hw : AEMeasurable w μ)
     (hw2 : ∫⁻ x, (w x : ℝ≥0∞) ^ 2 ∂μ ≠ ∞) (hs : ∀ᵐ x ∂μ, x ∈ s)
@@ -619,9 +621,9 @@ theorem tendsto_fredholmDet_of_norm_le_mul {ι : Type*} {l : Filter ι} [l.IsCou
 /-- **Continuity of the Fredholm determinant in the domain.** Let `μ` be σ-finite and carried by
 `s`, and let `K` be measurable with `‖K x y‖ ≤ c * w x * w y` on `s × s` for an almost everywhere
 measurable weight `w ≥ 0` with `∫ w² dμ < ∞`. If sets `Aᵢ`, measurable for `i` eventually along
-the filter, converge to a measurable set `A` pointwise almost everywhere, in the sense that for
-`μ`-almost every `x` eventually `x ∈ Aᵢ ↔ x ∈ A`, then `det(I - K)` on `L²(Aᵢ, μ)` tends to
-`det(I - K)` on `L²(A, μ)`. -/
+a countably generated filter, converge to a measurable set `A` pointwise almost everywhere, in the
+sense that for `μ`-almost every `x` eventually `x ∈ Aᵢ ↔ x ∈ A`, then `det(I - K)` on
+`L²(Aᵢ, μ)` tends to `det(I - K)` on `L²(A, μ)`. -/
 theorem tendsto_fredholmDet_restrict_of_norm_le_mul {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] [SigmaFinite μ] {A : ι → Set S} {A₀ : Set S}
     (hA : ∀ᶠ i in l, MeasurableSet (A i)) (hA₀ : MeasurableSet A₀) (hKm : Measurable (uncurry K))

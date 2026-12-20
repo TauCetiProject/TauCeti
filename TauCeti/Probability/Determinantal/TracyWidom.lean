@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Kernel
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
+import TauCeti.MeasureTheory.Integral.Exp.TailL2
 
 /-!
 # The Tracy–Widom distribution function `F₂`
@@ -29,8 +30,8 @@ quadrant `x, y ≥ t` (`TauCeti.exists_abs_airyKernel_le`). A weighted bound
 `‖K(x, y)‖ ≤ c w(x) w(y)` with `∫ w² < ∞` gives the convergence of Fredholm's series
 (`TauCeti.hasSum_fredholmDet_of_norm_le_mul`) and the continuity of the Fredholm determinant in
 the domain (`TauCeti.tendsto_fredholmDet_restrict_of_norm_le_mul`). With `w(x) = e^{-x}`, which is
-square-integrable on every half-line (`TauCeti.lintegral_Ioi_toNNReal_exp_neg_sq_ne_top`), this
-gives:
+square-integrable on every half-line (`TauCeti.lintegral_Ioi_toNNReal_exp_neg_mul_sq_ne_top`),
+this gives:
 
 * the diagonal `K_Ai(x, x)` is integrable on `(s, ∞)`, so the Airy kernel has finite trace there
   (`TauCeti.integrableOn_airyKernel_self_Ioi`);
@@ -99,7 +100,8 @@ theorem hasSum_tracyWidomTwo (s : ℝ) :
   obtain ⟨C, hC⟩ := exists_norm_airyKernel_le_mul s
   rw [tracyWidomTwo_def]
   simpa only [Measure.restrict_pi_pi] using hasSum_fredholmDet_of_norm_le_mul (by fun_prop)
-    (lintegral_Ioi_toNNReal_exp_neg_sq_ne_top s) (ae_restrict_mem measurableSet_Ioi) hC
+    (by simpa only [neg_mul, one_mul] using lintegral_Ioi_toNNReal_exp_neg_mul_sq_ne_top one_pos s)
+    (ae_restrict_mem measurableSet_Ioi) hC
 
 /-- For `t ≤ s`, `F₂(s)` is the Fredholm determinant of the Airy kernel on `(s, ∞)` with respect to
 Lebesgue measure restricted to `(t, ∞)`. -/
@@ -124,7 +126,9 @@ theorem continuous_tracyWidomTwo : Continuous tracyWidomTwo := by
       exact iff_of_true hs hx
   have h := tendsto_fredholmDet_restrict_of_norm_le_mul (.of_forall fun s ↦ measurableSet_Ioi)
     measurableSet_Ioi continuous_airyKernel.measurable (by fun_prop)
-    (lintegral_Ioi_toNNReal_exp_neg_sq_ne_top _) (ae_restrict_mem measurableSet_Ioi) hC hlim
+    (by simpa only [neg_mul, one_mul] using
+      lintegral_Ioi_toNNReal_exp_neg_mul_sq_ne_top one_pos (s₀ - 1))
+    (ae_restrict_mem measurableSet_Ioi) hC hlim
   rw [ContinuousAt, tracyWidomTwo_eq_fredholmDet_restrict_Ioi ht.le]
   exact h.congr' ((eventually_gt_nhds ht).mono fun s hs ↦
     (tracyWidomTwo_eq_fredholmDet_restrict_Ioi hs.le).symm)
@@ -138,7 +142,8 @@ theorem tendsto_tracyWidomTwo_atTop : Tendsto tracyWidomTwo atTop (𝓝 1) := by
       iff_of_false (notMem_Ioi.2 hs) (notMem_empty x)
   have h := tendsto_fredholmDet_restrict_of_norm_le_mul (.of_forall fun s ↦ measurableSet_Ioi)
     MeasurableSet.empty continuous_airyKernel.measurable (by fun_prop)
-    (lintegral_Ioi_toNNReal_exp_neg_sq_ne_top 0) (ae_restrict_mem measurableSet_Ioi) hC hlim
+    (by simpa only [neg_mul, one_mul] using lintegral_Ioi_toNNReal_exp_neg_mul_sq_ne_top one_pos 0)
+    (ae_restrict_mem measurableSet_Ioi) hC hlim
   rw [Measure.restrict_empty, fredholmDet_zero_measure] at h
   exact h.congr' ((eventually_ge_atTop 0).mono fun s hs ↦
     (tracyWidomTwo_eq_fredholmDet_restrict_Ioi hs).symm)
