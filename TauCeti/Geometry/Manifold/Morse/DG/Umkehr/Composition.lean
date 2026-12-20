@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.TwistedPullback
+public import TauCeti.CategoryTheory.Shift.Conjugate
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 
@@ -52,7 +53,8 @@ homotopy joins the cochain pullbacks, once the identifications of restricted coe
 `continuationHom_ofEq_comp_twistedCochainComplexRestrictScalarsObjIso_inv_comp_inv`).
 Conjugating by the chain-level Poincaré dualities, whose naturality in the coefficients moves the
 identification `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` past the duality of `M`, and using the associativity of
-the shift isomorphisms, gives the Umkehr statement.
+the shift isomorphisms (`TauCeti.shiftedConjugate_comp_shift_map`,
+`TauCeti.shiftedConjugate_comp_shift_shiftedConjugate`), gives the Umkehr statement.
 
 ## Main results
 
@@ -275,22 +277,6 @@ private theorem barraudCorneaCocycle_comp_comp_eq_map :
         (comp_apply_criticalPoints_eq hθ₀ g hg) hc₀ S₀).map (loopChainMap R g' hg') := by
   rw [map_loopChainMap_barraudCorneaCocycle]
 
-/-- The Kronecker continuation cocycle between equal twisting cocycles, transposed and carried
-back by the reversal of loops, is the identity matrix. -/
-private theorem map_transpose_ofEq_ν_apply {P : Type*} [Fintype P] [DecidableEq P] {ind : P → ℤ}
-    {mP m : TwistingCocycle (R := R) (A := loopChainAlgebra Y₂ z₀ R)
-      (cubicalChainGrading (MooreLoopSpace Y₂ z₀) R)
-      (cubicalChainDifferential (MooreLoopSpace Y₂ z₀) R) P ind} (hm : mP = m) (y x : P) :
-    (((ContinuationCocycle.ofEq (loopChain_isDGAlgebra Y₂ z₀ R).map_one_eq_zero hm).transpose
-      (G := cubicalChainInternalGrading (MooreLoopSpace Y₂ z₀) R)).map
-        (loopChainOpReversal Y₂ z₀ R)).ν y x = if y = x then 1 else 0 := by
-  rw [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, ContinuationCocycle.ofEq_ν,
-    Matrix.one_apply]
-  by_cases hxy : x = y
-  · subst hxy
-    simp [GradedOpposite.op_one]
-  · simp [hxy, Ne.symm hxy, GradedOpposite.op_zero]
-
 omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 /-- The image of the Barraud–Cornea cochain cocycle of `S₀` along `C_*(Ω(g' ∘ g))` is its image
 along `C_*(Ωg)`, then along `C_*(Ωg')`. -/
@@ -300,47 +286,6 @@ private theorem barraudCorneaCochainCocycle_map_comp :
       ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map (loopChainMap R g hg)).map
         (loopChainMap R g' hg') := by
   rw [TwistingCocycle.map_map, loopChainMap_comp]
-
-/-- The left side of the composition law of Umkehr maps, in a category with a shift: an Umkehr-type
-composite `D₂ ≫ r⟦d₂⟧ ≫ D₀'⁻¹⟦d₂ - d₀⟧`, followed by a morphism `b` intertwined by the dualities
-with `a`, is `D₂ ≫ (r ≫ a)⟦d₂⟧` followed by the common tail. -/
-private theorem shift_umkehr_comp_left {C : Type*} [Category C] [HasShift C ℤ] {d₀ d₂ : ℤ} (d₁ : ℤ)
-    {Y₂ X₂ Y₀' X₀' Y₀ X₀ : C} (D₂ : Y₂ ≅ X₂⟦d₂⟧) (D₀' : Y₀' ≅ X₀'⟦d₀⟧) (D₀ : Y₀ ≅ X₀⟦d₀⟧)
-    (r : X₂ ⟶ X₀') (a : X₀' ⟶ X₀) (b : Y₀' ⟶ Y₀) (hab : a⟦d₀⟧' ≫ D₀.inv = D₀'.inv ≫ b) :
-    (D₂.hom ≫ r⟦d₂⟧' ≫ (shiftFunctorAdd' C d₀ (d₂ - d₀) d₂ (add_sub_cancel _ _)).hom.app X₀' ≫
-        D₀'.inv⟦d₂ - d₀⟧') ≫ b⟦d₂ - d₀⟧' ≫
-      (shiftFunctorAdd' C (d₁ - d₀) (d₂ - d₁) (d₂ - d₀) (by abel)).hom.app Y₀ =
-    D₂.hom ≫ (r ≫ a)⟦d₂⟧' ≫ (shiftFunctorAdd' C d₀ (d₂ - d₀) d₂ (add_sub_cancel _ _)).hom.app X₀ ≫
-      D₀.inv⟦d₂ - d₀⟧' ≫
-        (shiftFunctorAdd' C (d₁ - d₀) (d₂ - d₁) (d₂ - d₀) (by abel)).hom.app Y₀ := by
-  simp only [Category.assoc, CategoryTheory.Functor.map_comp]
-  rw [← CategoryTheory.Functor.map_comp_assoc (shiftFunctor C (d₂ - d₀)) D₀'.inv b, ← hab,
-    CategoryTheory.Functor.map_comp_assoc]
-  congr 2
-  exact ((shiftFunctorAdd' C d₀ (d₂ - d₀) d₂ (add_sub_cancel _ _)).hom.naturality_assoc a _).symm
-
-/-- The right side of the composition law of Umkehr maps, in a category with a shift: the composite
-of the Umkehr-type composites of `p` and of `q`, shifted by `d₂ - d₁`, is `D₂ ≫ (p ≫ q)⟦d₂⟧`
-followed by the common tail, by the associativity of the shift isomorphisms. -/
-private theorem shift_umkehr_comp_right {C : Type*} [Category C] [HasShift C ℤ] {d₀ d₁ d₂ : ℤ}
-    {Y₂ X₂ Y₁ X₁ Y₀ X₀ : C} (D₂ : Y₂ ≅ X₂⟦d₂⟧) (D₁ : Y₁ ≅ X₁⟦d₁⟧) (D₀ : Y₀ ≅ X₀⟦d₀⟧)
-    (p : X₂ ⟶ X₁) (q : X₁ ⟶ X₀) :
-    (D₂.hom ≫ p⟦d₂⟧' ≫ (shiftFunctorAdd' C d₁ (d₂ - d₁) d₂ (add_sub_cancel _ _)).hom.app X₁ ≫
-        D₁.inv⟦d₂ - d₁⟧') ≫
-      (D₁.hom ≫ q⟦d₁⟧' ≫ (shiftFunctorAdd' C d₀ (d₁ - d₀) d₁ (add_sub_cancel _ _)).hom.app X₀ ≫
-        D₀.inv⟦d₁ - d₀⟧')⟦d₂ - d₁⟧' =
-    D₂.hom ≫ (p ≫ q)⟦d₂⟧' ≫ (shiftFunctorAdd' C d₀ (d₂ - d₀) d₂ (add_sub_cancel _ _)).hom.app X₀ ≫
-      D₀.inv⟦d₂ - d₀⟧' ≫
-        (shiftFunctorAdd' C (d₁ - d₀) (d₂ - d₁) (d₂ - d₀) (by abel)).hom.app Y₀ := by
-  simp only [Category.assoc, CategoryTheory.Functor.map_comp]
-  rw [← CategoryTheory.Functor.map_comp_assoc (shiftFunctor C (d₂ - d₁)) D₁.inv D₁.hom,
-    Iso.inv_hom_id, CategoryTheory.Functor.map_id, Category.id_comp]
-  congr 2
-  rw [(shiftFunctorAdd' C (d₁ - d₀) (d₂ - d₁) (d₂ - d₀) (by abel)).hom.naturality D₀.inv,
-    ← shiftFunctorAdd'_assoc_hom_app_assoc d₀ (d₁ - d₀) (d₂ - d₁) d₁ (d₂ - d₀) d₂
-      (add_sub_cancel _ _) (by abel) (by abel),
-    (shiftFunctorAdd' C d₁ (d₂ - d₁) d₂ (add_sub_cancel _ _)).hom.naturality_assoc q,
-    CategoryTheory.Functor.comp_map, CategoryTheory.Functor.comp_map]
 
 /-- The composite of the direct cocycles along `φ` and `g` and along `ψ` and `g'`, a continuation
 cocycle from the Barraud–Cornea cocycle of `S₀` for `(g' ∘ g) ∘ θ₀` to that of `S₂` for `θ₂`: the
@@ -528,8 +473,9 @@ private theorem nonempty_parametrizedCocycle_morseDirectCochainCocycle_comp [Sub
       loopChainOpReversal_op]
   · rw [morseDirectCocycleComp]
     simp only [ContinuationCocycle.transpose_comp, ContinuationCocycle.map_comp,
-      ContinuationCocycle.comp_ν_apply, map_transpose_ofEq_ν_apply, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+      ContinuationCocycle.comp_ν_apply, ContinuationCocycle.transpose_ofEq,
+      ContinuationCocycle.map_ofEq, ContinuationCocycle.ofEq_ν, Matrix.one_apply, mul_ite, mul_one,
+      mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     refine Finset.sum_congr rfl fun y _ ↦ congrArg₂ (· * ·) ?_ ?_
     · simp only [morseDirectCochainCocycle_ν, ContinuationCocycle.map_ν,
         ContinuationCocycle.transpose_ν, map_zsmul_unit, loopChainOpReversal_op]
@@ -766,11 +712,11 @@ theorem homologyMap_dgMorseComplexUmkehrHom_comp [Subsingleton Rˣ]
     dgMorseComplexUmkehrHom_def (hθφ := hθφ)]
   -- Both sides are the Poincaré duality of `M''`, a shifted cochain map and a common tail; the
   -- naturality of the Poincaré duality of `M` moves the identification of coefficients past it.
-  refine (congrArg (homologyMap · k) (shift_umkehr_comp_left (Module.finrank ℝ E' : ℤ) _ _ _ _ _ _
+  refine (congrArg (homologyMap · k) (shiftedConjugate_comp_shift_map _ _ _ _ _ _
     (hX₀.dgMorsePoincareDualityIso_inv_naturality hf₀ hdense₀ hθ₀ hc₀ S₀
-      ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)))).trans
+      ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) _)).trans
     (((((hP.shift (Module.finrank ℝ E'' : ℤ)).compRight _).compLeft _).homologyMap_eq k).trans
-      (congrArg (homologyMap · k) (shift_umkehr_comp_right _ _ _ _ _).symm))
+      (congrArg (homologyMap · k) (shiftedConjugate_comp_shift_shiftedConjugate _ _ _ _ _).symm))
 
 end IsMorseSmale
 

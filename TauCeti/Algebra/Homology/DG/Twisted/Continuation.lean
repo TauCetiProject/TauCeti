@@ -610,8 +610,7 @@ it applies to nested composites one at a time, without wrapping a matrix product
 theorem comp_ν_apply (h : IsDGAlgebra 𝒜 d) (ν₁ : ContinuationCocycle mP mQ)
     (ν₂ : ContinuationCocycle mQ mS) (x : P) (y : S) :
     (ν₁.comp h ν₂).ν x y = ∑ z, ν₁.ν x z * ν₂.ν z y := by
-  rw [comp_ν, Matrix.mul_apply]
-  rfl
+  simp only [comp_ν, Matrix.mul_apply, Matrix.of_apply]
 
 /-- The Kronecker continuation cocycle is a left identity for the composition. -/
 @[simp]

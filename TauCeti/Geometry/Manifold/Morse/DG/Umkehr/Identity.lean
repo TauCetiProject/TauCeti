@@ -209,30 +209,23 @@ private noncomputable def morseDirectCochainParametrizedCocycleId
         (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T)
       (ContinuationCocycle.ofEq (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
         (by rw [loopChainMap_id, TwistingCocycle.map_id])) :=
-  let η' := (η.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
-    (loopChainOpReversal Y y₀ R)
-  { h := η'.h
-    mem_graded := η'.mem_graded
-    parametrized := fun z x ↦ by
-      have h' := η'.parametrized z x
+  ((η.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
+    (loopChainOpReversal Y y₀ R)).copy (barraudCorneaCochainCocycle_def ..).symm
+    -- After the rewrites, the Barraud–Cornea cocycles for `id ∘ θ` and `θ` agree by definition.
+    (by rw [loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def]; rfl)
+    (fun z x ↦ by
       simp only [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, map_zsmul_unit,
-        loopChainOpReversal_op] at h'
-      -- The transposed identity matrix, read through the reversal of loops, is the identity matrix.
-      have hκ : loopChainOpReversal Y y₀ R
-          (((ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
-            (hX.barraudCorneaCocycle hf hdense hθ hc S)).transpose
-              (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).ν z x) =
-          (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) z x := by
-        rw [ContinuationCocycle.transpose_ν, ContinuationCocycle.refl_ν, map_zsmul_unit,
-          loopChainOpReversal_op, Matrix.one_apply, Matrix.one_apply]
-        by_cases hxz : x = z
-        · subst hxz
-          simp
-        · simp [hxz, Ne.symm hxz]
-      rw [hX.morseDirectCochainCocycle_ν (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ
-        hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T z x, ContinuationCocycle.ofEq_ν,
-        loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def, ← hκ]
-      exact h' }
+        loopChainOpReversal_op]
+      exact (morseDirectCochainCocycle_ν ..).symm)
+    (fun z x ↦ by
+      -- The identity cocycle is read from the Barraud–Cornea cocycle for `θ`, which the one for
+      -- `id ∘ θ` is by definition.
+      change (((ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
+        (hX.barraudCorneaCocycle hf hdense hθ hc S)).transpose
+          (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
+            (loopChainOpReversal Y y₀ R)).ν z x = _
+      rw [ContinuationCocycle.transpose_refl, ContinuationCocycle.map_refl,
+        ContinuationCocycle.refl_ν, ContinuationCocycle.ofEq_ν])
 
 include K Γ hε in
 /-- **The DG Morse cochain pullback along the identity is homotopic to the identity.** Over a
