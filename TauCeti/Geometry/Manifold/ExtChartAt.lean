@@ -115,7 +115,8 @@ applies even when the manifold has boundary.
 * `TauCeti.exists_finite_compact_chart_cover` and
   `TauCeti.exists_finite_compact_chart_cover_of_opens_cover`: a compact manifold modelled on a
   locally compact space is covered by the relative interiors of finitely many compact coordinate
-  sets, subordinate to any given open cover.
+  sets, subordinate to any given open cover; more generally, so is any compact subset
+  (`TauCeti.exists_finite_compact_chart_cover_of_isCompact`).
 * `TauCeti.CompactChartAtlas`: a finite family of compact coordinate sets whose relative interiors
   cover `M`; `TauCeti.CompactChartAtlas.instNonempty` provides one on a compact manifold modelled
   on a locally compact space, and conversely a nonempty manifold with one is modelled on a locally
@@ -1006,23 +1007,24 @@ theorem exists_finite_compact_chart_cover [CompactSpace M] [LocallyCompactSpace 
   obtain ⟨i, hyi⟩ := Set.mem_iUnion.mp (hs (Set.mem_univ y))
   exact ⟨i, hK i y hyi⟩
 
-/-- **Existence of finite compact chart covers subordinate to an open cover.** On a compact
-manifold modelled on a locally compact space `H`, any open cover `U` of `M` admits a finite
-refinement by inherited extended charts at points `c i : U (r i)` with compact coordinate pieces
-`K i` whose relative interiors cover `M`, including boundary and corner charts. -/
-theorem exists_finite_compact_chart_cover_of_opens_cover [CompactSpace M] [LocallyCompactSpace H]
-    {κ : Type*} (U : κ → TopologicalSpace.Opens M) (hcover : ∀ y : M, ∃ j, y ∈ U j) :
+/-- **Finite compact chart covers of a compact set subordinate to an open cover.** On a manifold
+modelled on a locally compact space `H`, a compact set `s` covered by open sets `U j` is covered by
+the relative interiors of compact coordinate pieces `K i` in the inherited extended charts at
+finitely many points `c i : U (r i)`, including boundary and corner charts. -/
+theorem exists_finite_compact_chart_cover_of_isCompact [LocallyCompactSpace H] {s : Set M}
+    (hs : IsCompact s) {κ : Type*} (U : κ → TopologicalSpace.Opens M)
+    (hcover : ∀ y ∈ s, ∃ j, y ∈ U j) :
     ∃ (N : ℕ) (r : Fin N → κ) (c : ∀ i, U (r i))
       (K : ∀ i, TopologicalSpace.Compacts (extChartAt I (c i)).target),
-      ∀ y : M, ∃ i, ∃ hyU : y ∈ U (r i),
+      ∀ y ∈ s, ∃ i, ∃ hyU : y ∈ U (r i),
         ∃ hy : (⟨y, hyU⟩ : U (r i)) ∈ (extChartAt I (c i)).source,
           (⟨extChartAt I (c i) ⟨y, hyU⟩, (extChartAt I (c i)).map_source hy⟩ :
             (extChartAt I (c i)).target) ∈
             interior (K i : Set (extChartAt I (c i)).target) := by
-  obtain ⟨N, r, α, u, b, h, hs⟩ := exists_finite_precompact_chart_cover_of_isOpen_cover (I := I)
-    (isCompact_univ : IsCompact (Set.univ : Set M)) (fun j ↦ (U j).isOpen)
-    (fun y _ ↦ Set.mem_iUnion.mpr (hcover y))
+  obtain ⟨N, r, α, u, b, h, hsu⟩ := exists_finite_precompact_chart_cover_of_isOpen_cover (I := I)
+    hs (fun j ↦ (U j).isOpen) (fun y hy ↦ Set.mem_iUnion.mpr (hcover y hy))
   let c : ∀ i, U (r i) := fun i ↦ ⟨α i, (h i).1⟩
+  -- The compact coordinate bound `b i` of the chart at `α i` is read in the chart of `U (r i)`.
   choose K hK using fun i ↦ exists_compacts_extChartAt_target_of_precompact (I := I) (x := c i)
     (u := Subtype.val ⁻¹' u i) (b := b i)
     ((h i).2.1.preimage continuous_subtypeVal)
@@ -1035,10 +1037,28 @@ theorem exists_finite_compact_chart_cover_of_opens_cover [CompactSpace M] [Local
       rintro _ ⟨q, hq, rfl⟩
       rw [(U (r i)).extChartAt_apply (c i) q]
       exact (h i).2.2.2.2.2.2.2 (Set.mem_image_of_mem _ hq))
-  refine ⟨N, r, c, K, fun y ↦ ?_⟩
-  obtain ⟨i, hyi⟩ := Set.mem_iUnion.mp (hs (Set.mem_univ y))
+  refine ⟨N, r, c, K, fun y hy ↦ ?_⟩
+  obtain ⟨i, hyi⟩ := Set.mem_iUnion.mp (hsu hy)
   have hyU : y ∈ U (r i) := (h i).2.2.1 hyi
   exact ⟨i, hyU, hK i ⟨y, hyU⟩ hyi⟩
+
+/-- **Existence of finite compact chart covers subordinate to an open cover.** On a compact
+manifold modelled on a locally compact space `H`, any open cover `U` of `M` admits a finite
+refinement by inherited extended charts at points `c i : U (r i)` with compact coordinate pieces
+`K i` whose relative interiors cover `M`, including boundary and corner charts. This is the case
+`s = univ` of `TauCeti.exists_finite_compact_chart_cover_of_isCompact`. -/
+theorem exists_finite_compact_chart_cover_of_opens_cover [CompactSpace M] [LocallyCompactSpace H]
+    {κ : Type*} (U : κ → TopologicalSpace.Opens M) (hcover : ∀ y : M, ∃ j, y ∈ U j) :
+    ∃ (N : ℕ) (r : Fin N → κ) (c : ∀ i, U (r i))
+      (K : ∀ i, TopologicalSpace.Compacts (extChartAt I (c i)).target),
+      ∀ y : M, ∃ i, ∃ hyU : y ∈ U (r i),
+        ∃ hy : (⟨y, hyU⟩ : U (r i)) ∈ (extChartAt I (c i)).source,
+          (⟨extChartAt I (c i) ⟨y, hyU⟩, (extChartAt I (c i)).map_source hy⟩ :
+            (extChartAt I (c i)).target) ∈
+            interior (K i : Set (extChartAt I (c i)).target) := by
+  obtain ⟨N, r, c, K, hK⟩ :=
+    exists_finite_compact_chart_cover_of_isCompact (I := I) isCompact_univ U fun y _ ↦ hcover y
+  exact ⟨N, r, c, K, fun y ↦ hK y (Set.mem_univ y)⟩
 
 /-- If every point of `M` has coordinates in some set `S i` of an inherited extended chart at
 `c i : U i`, then the open sets `U i` cover `M`. -/
