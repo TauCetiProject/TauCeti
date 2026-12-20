@@ -17,7 +17,7 @@ The estimate `exists_inner_oscillation`
 bounds the variation of their coordinates on translates of a smaller word ball.
 The bound holds for every correction on the right by the acting subgroup.
 
-The theorem `mem_normalizer_of_tendsto_displacements` applies this estimate
+The theorem `forall_apply_mul_eq_of_tendsto_displacements` applies this estimate
 to convergent displacements.
 It gives a normalizing element when only the normalizer represents fixed cosets.
 
@@ -82,19 +82,16 @@ variable [TopologicalSpace G] [IsTopologicalGroup G] [ConnectedSpace U]
 
 /-- Suppose the radii tend to infinity and the balls of radius `4 * R i` at `g i`
 have representatives in W with bounded coordinate image. If displacements from the balls of radius
-`2 * R i` converge to b, then b normalizes U, provided that fixed cosets come
-from the normalizer. -/
-theorem mem_normalizer_of_tendsto_displacements [Finite J]
+`2 * R i` converge to b, then q takes the value q b along the entire left U-orbit of b. -/
+theorem forall_apply_mul_eq_of_tendsto_displacements [Finite J]
     (h : WordInterpolation B q c d) (hq : Continuous q)
     (hs : ∀ x y : G, x⁻¹ * y ∈ U → q x = q y)
-    (hfix : ∀ b : G, (∀ u : U, q (u.val * b) = q b) → b ∈ Subgroup.normalizer (U : Set G))
     (hb : B ∈ 𝓝 1) (hw : Bornology.IsBounded (q '' W)) {R : ℕ → ℕ} {g f : ℕ → G} {b : G}
     (hr : Tendsto R atTop atTop)
     (hsmall : ∀ᶠ i in atTop, ∀ u ∈ B ^ (4 * R i), u.val * g i ∈ W * (U : Set G))
     (hf : ∀ᶠ i in atTop, f i ∈ displacements (B ^ (2 * R i)) (g i))
-    (ht : Tendsto f atTop (𝓝 b)) : b ∈ Subgroup.normalizer (U : Set G) := by
+    (ht : Tendsto f atTop (𝓝 b)) : ∀ u : U, q (u.val * b) = q b := by
   let := Fintype.ofFinite J
-  apply hfix
   intro u
   obtain ⟨n, hn, hu⟩ :=
     (isCompact_singleton (x := u)).exists_subset_interior_pow_of_mem_nhds_one hb
@@ -108,5 +105,18 @@ theorem mem_normalizer_of_tendsto_displacements [Finite J]
   apply le_of_tendsto ht'
   filter_upwards [hr.eventually (eventually_ge_atTop (L * n)), hsmall, hf] with i hi hi' hi''
   exact (hl (R i) (g i) hi' n hn hi _ hi'' u (interior_subset (hu rfl))).le
+
+/-- If fixed cosets come from the normalizer, the limit of the displacements
+belongs to the normalizer. -/
+theorem mem_normalizer_of_tendsto_displacements [Finite J]
+    (h : WordInterpolation B q c d) (hq : Continuous q)
+    (hs : ∀ x y : G, x⁻¹ * y ∈ U → q x = q y)
+    (hfix : ∀ b : G, (∀ u : U, q (u.val * b) = q b) → b ∈ Subgroup.normalizer (U : Set G))
+    (hb : B ∈ 𝓝 1) (hw : Bornology.IsBounded (q '' W)) {R : ℕ → ℕ} {g f : ℕ → G} {b : G}
+    (hr : Tendsto R atTop atTop)
+    (hsmall : ∀ᶠ i in atTop, ∀ u ∈ B ^ (4 * R i), u.val * g i ∈ W * (U : Set G))
+    (hf : ∀ᶠ i in atTop, f i ∈ displacements (B ^ (2 * R i)) (g i))
+    (ht : Tendsto f atTop (𝓝 b)) : b ∈ Subgroup.normalizer (U : Set G) := by
+  exact hfix b (forall_apply_mul_eq_of_tendsto_displacements h hq hs hb hw hr hsmall hf ht)
 
 end TauCeti.Shearing
