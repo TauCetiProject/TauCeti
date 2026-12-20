@@ -47,6 +47,9 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   that basis on both sides.
 * `Module.Basis.toMatrixAlgEquiv_eq_single_of_apply_basis`: an endomorphism with one matrix-unit
   coordinate action has the corresponding single-entry matrix.
+* `LinearMap.toMatrix_eq_fromBlocks_iff`: for bases indexed by sums, a linear map has a given
+  block matrix exactly when its values on the two halves of the source basis are given by the
+  columns of the blocks.
 * `LinearMap.vecMul_toMatrixRight'` and `LinearMap.isIdempotentElem_toMatrixRight'_iff`: over a
   possibly noncommutative semiring, linear maps of coordinate vectors are matrices acting on row
   vectors, and idempotent endomorphisms correspond to idempotent matrices.
@@ -367,6 +370,25 @@ theorem toMatrixAlgEquiv_eq_toMatrix {R M n : Type*} [CommSemiring R] [AddCommMo
     [Module R M] [Fintype n] [DecidableEq n] (b : Module.Basis n R M) (f : M →ₗ[R] M) :
     toMatrixAlgEquiv b f = toMatrix b b f :=
   rfl
+
+/-- **Block matrices of a linear map.** For bases `e₁` and `e₂` indexed by sums, a linear map has
+the block matrix `[[A, B], [C, D]]` exactly when its values on the two halves of `e₁` are given by
+the columns of the blocks. -/
+theorem toMatrix_eq_fromBlocks_iff {R M₁ M₂ n o p q : Type*} [CommSemiring R] [AddCommMonoid M₁]
+    [Module R M₁] [AddCommMonoid M₂] [Module R M₂] [Fintype n] [Fintype o] [Fintype p]
+    [Fintype q] [DecidableEq n] [DecidableEq o] (e₁ : Module.Basis (n ⊕ o) R M₁)
+    (e₂ : Module.Basis (p ⊕ q) R M₂) (f : M₁ →ₗ[R] M₂) (A : Matrix p n R) (B : Matrix p o R)
+    (C : Matrix q n R) (D : Matrix q o R) :
+    toMatrix e₁ e₂ f = fromBlocks A B C D ↔
+      (∀ k, f (e₁ (.inl k)) = ∑ i, A i k • e₂ (.inl i) + ∑ i, C i k • e₂ (.inr i)) ∧
+        ∀ k, f (e₁ (.inr k)) = ∑ i, B i k • e₂ (.inl i) + ∑ i, D i k • e₂ (.inr i) := by
+  -- Both sides say that `f` agrees with `toLin e₁ e₂ (fromBlocks A B C D)` on the basis `e₁`.
+  rw [← toMatrix_toLin e₁ e₂ (fromBlocks A B C D), (toMatrix e₁ e₂).injective.eq_iff,
+    show f = toLin e₁ e₂ (fromBlocks A B C D) ↔
+      ∀ x, f (e₁ x) = toLin e₁ e₂ (fromBlocks A B C D) (e₁ x) from ⟨fun h _ ↦ h ▸ rfl, e₁.ext⟩,
+    Sum.forall]
+  simp only [Matrix.toLin_self, Fintype.sum_sum_type, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
+    fromBlocks_apply₂₁, fromBlocks_apply₂₂]
 
 /-- **A linear map of coordinate vectors is a matrix.** Over a commutative semiring, a linear
 map `f` of coordinate vectors is left multiplication of column vectors by the matrix with entries

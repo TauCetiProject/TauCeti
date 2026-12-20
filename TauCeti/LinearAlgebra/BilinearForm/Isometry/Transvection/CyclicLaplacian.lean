@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection.Multitwist
 public import TauCeti.LinearAlgebra.Matrix.CyclicLaplacian
-import TauCeti.LinearAlgebra.Matrix.Block.ToLin
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Multitwists along the adjacent differences of a cyclic family
@@ -30,11 +30,14 @@ T x = x + c ∑_i (L f)_i a_i,      (L f)_i = 2 f_i - f_{i-1} - f_{i+1}
 orthogonal to all `a_j`, and so every `a_j` when `a` is isotropic.
 
 Now let `e` be a basis of `M` indexed by `ℤ/m ⊕ ℤ/m` in which `B` has the standard symplectic Gram
-matrix `Matrix.J`, with `a_i = e (inl i)` and `b_i = e (inr i)`, so `B(b_i, a_j) = δ_{ij}`. The
-multitwist along the differences `a_i - a_{i+1}` with multiplicity `c` fixes each `a_j` and sends
-`b_j` to `b_j + c (2 a_j - a_{j-1} - a_{j+1})`; the multitwist along the differences
-`b_i - b_{i+1}` with multiplicity `d` fixes each `b_j` and sends `a_j` to
-`a_j - d (2 b_j - b_{j-1} - b_{j+1})`. So their matrices in `e` are the block unipotents
+matrix `Matrix.J`, with `a_i = e (inl i)` and `b_i = e (inr i)`, so `B(b_i, a_j) = δ_{ij}`
+(`LinearMap.BilinForm.apply_basis_eq_J`). The adjacent differences of either half of `e` are then
+pairwise orthogonal (`LinearMap.BilinForm.pairwise_apply_sub_apply_add_one_eq_zero_inl` and
+`LinearMap.BilinForm.pairwise_apply_sub_apply_add_one_eq_zero_inr`), so the two multitwists below
+are defined from the Gram matrix alone. The multitwist along the differences `a_i - a_{i+1}` with
+multiplicity `c` fixes each `a_j` and sends `b_j` to `b_j + c (2 a_j - a_{j-1} - a_{j+1})`; the
+multitwist along the differences `b_i - b_{i+1}` with multiplicity `d` fixes each `b_j` and sends
+`a_j` to `a_j - d (2 b_j - b_{j-1} - b_{j+1})`. So their matrices in `e` are the block unipotents
 
 ```text
 [[1, c L], [0, 1]]   and   [[1, 0], [-d L, 1]]
@@ -43,7 +46,7 @@ multitwist along the differences `a_i - a_{i+1}` with multiplicity `c` fixes eac
 (`LinearMap.BilinForm.IsAlt.toMatrix_multitwist_sub_add_one_inl` and
 `LinearMap.BilinForm.IsAlt.toMatrix_multitwist_sub_add_one_inr`), and every word in the two
 multitwists has the corresponding word in these blocks as its matrix
-(`LinearMap.BilinForm.IsAlt.toMatrix_multitwist_mul_multitwist_pow`).
+(`LinearMap.BilinForm.IsAlt.toMatrix_multitwist_sub_add_one_inl_mul_inr_pow`).
 
 This is the linear algebra that turns Picard–Lefschetz into the common-basis form of the two
 monodromies of a cyclic cover of degree `m` of an elliptic curve with two branch points. Its
@@ -74,6 +77,31 @@ theorem pairwise_apply_sub_apply_add_one_eq_zero {a : ZMod m → M}
     (ha : ∀ i j, B (a i) (a j) = 0) :
     Pairwise fun i j ↦ B (a i - a (i + 1)) (a j - a (j + 1)) = 0 :=
   fun i j _ ↦ by simp only [map_sub, LinearMap.sub_apply, ha, sub_zero]
+
+section Basis
+
+variable [NeZero m] {e : Module.Basis (ZMod m ⊕ ZMod m) R M} (he : B.toMatrix e = J (ZMod m) R)
+
+include he in
+/-- The values of `B` on a basis in which it has Gram matrix `J`. -/
+theorem apply_basis_eq_J (x y : ZMod m ⊕ ZMod m) : B (e x) (e y) = J (ZMod m) R x y := by
+  rw [← he, LinearMap.BilinForm.toMatrix_apply]
+
+include he in
+/-- If `B` has Gram matrix `J` in the basis `e`, the adjacent differences
+`e (inl i) - e (inl (i + 1))` of the first half of `e` are pairwise orthogonal. -/
+theorem pairwise_apply_sub_apply_add_one_eq_zero_inl :
+    Pairwise fun i j ↦ B (e (.inl i) - e (.inl (i + 1))) (e (.inl j) - e (.inl (j + 1))) = 0 :=
+  pairwise_apply_sub_apply_add_one_eq_zero fun i j ↦ by simp [apply_basis_eq_J he, J]
+
+include he in
+/-- If `B` has Gram matrix `J` in the basis `e`, the adjacent differences
+`e (inr i) - e (inr (i + 1))` of the second half of `e` are pairwise orthogonal. -/
+theorem pairwise_apply_sub_apply_add_one_eq_zero_inr :
+    Pairwise fun i j ↦ B (e (.inr i) - e (.inr (i + 1))) (e (.inr j) - e (.inr (j + 1))) = 0 :=
+  pairwise_apply_sub_apply_add_one_eq_zero fun i j ↦ by simp [apply_basis_eq_J he, J]
+
+end Basis
 
 namespace IsAlt
 
@@ -116,33 +144,26 @@ theorem multitwist_sub_add_one_apply_of_apply_eq_single {a : ZMod m → M}
       x + (c * r) • ∑ i, cyclicLaplacian m R i k • a i := by
   rw [hB.multitwist_sub_add_one_apply, Finset.smul_sum, Finset.smul_sum]
   refine congrArg (x + ·) (Finset.sum_congr rfl fun i _ ↦ ?_)
-  rw [smul_smul, show (fun j ↦ B x (a j)) = Pi.single k r from funext hx]
-  simp only [mulVec, dotProduct, Pi.single_apply, mul_ite, mul_zero, Finset.sum_ite_eq',
-    Finset.mem_univ, ite_true]
-  rw [smul_smul, mul_assoc, mul_comm r]
+  rw [show (fun j ↦ B x (a j)) = Pi.single k r from funext hx, mulVec_single]
+  simp only [Pi.smul_apply, col_apply, op_smul_eq_smul, smul_eq_mul, smul_smul]
+  ring_nf
 
 section Basis
 
 variable {e : Module.Basis (ZMod m ⊕ ZMod m) R M} (he : B.toMatrix e = J (ZMod m) R)
 
 include he in
-/-- The values of `B` on a basis in which it has Gram matrix `J`. -/
-private theorem apply_basis_eq_J (x y : ZMod m ⊕ ZMod m) : B (e x) (e y) = J (ZMod m) R x y := by
-  rw [← he, LinearMap.BilinForm.toMatrix_apply]
-
-include he in
 /-- **The multitwist along the differences of the first half of a symplectic basis**: if `B` has
 Gram matrix `J` in the basis `e`, the multitwist along the differences
 `e (inl i) - e (inl (i + 1))`, with all multiplicities `c`, has matrix `[[1, c L], [0, 1]]` in `e`,
 for `L` the cyclic Laplacian. -/
-theorem toMatrix_multitwist_sub_add_one_inl
-    (hu : Pairwise fun i j ↦
-      B (e (.inl i) - e (.inl (i + 1))) (e (.inl j) - e (.inl (j + 1))) = 0) (c : R) :
-    LinearMap.toMatrix e e
-        (hB.multitwist (fun i ↦ e (.inl i) - e (.inl (i + 1))) hu fun _ ↦ c).val.toLinearMap =
+theorem toMatrix_multitwist_sub_add_one_inl (c : R) :
+    LinearMap.toMatrix e e (hB.multitwist (fun i ↦ e (.inl i) - e (.inl (i + 1)))
+        (pairwise_apply_sub_apply_add_one_eq_zero_inl he) fun _ ↦ c).val.toLinearMap =
       fromBlocks 1 (c • cyclicLaplacian m R) 0 1 := by
   classical
-  refine (LinearMap.toMatrix_eq_fromBlocks_iff e _ _ _ _ _).2 ⟨fun k ↦ ?_, fun k ↦ ?_⟩
+  have hu := pairwise_apply_sub_apply_add_one_eq_zero_inl he
+  refine (LinearMap.toMatrix_eq_fromBlocks_iff e e _ _ _ _ _).2 ⟨fun k ↦ ?_, fun k ↦ ?_⟩
   · rw [LinearEquiv.coe_toLinearMap, hB.multitwist_sub_add_one_apply_eq_self hu c fun j ↦ by
       simp [apply_basis_eq_J he, J]]
     simp [Matrix.one_apply]
@@ -156,14 +177,13 @@ include he in
 Gram matrix `J` in the basis `e`, the multitwist along the differences
 `e (inr i) - e (inr (i + 1))`, with all multiplicities `d`, has matrix `[[1, 0], [-d L, 1]]` in
 `e`, for `L` the cyclic Laplacian. -/
-theorem toMatrix_multitwist_sub_add_one_inr
-    (hu : Pairwise fun i j ↦
-      B (e (.inr i) - e (.inr (i + 1))) (e (.inr j) - e (.inr (j + 1))) = 0) (d : R) :
-    LinearMap.toMatrix e e
-        (hB.multitwist (fun i ↦ e (.inr i) - e (.inr (i + 1))) hu fun _ ↦ d).val.toLinearMap =
+theorem toMatrix_multitwist_sub_add_one_inr (d : R) :
+    LinearMap.toMatrix e e (hB.multitwist (fun i ↦ e (.inr i) - e (.inr (i + 1)))
+        (pairwise_apply_sub_apply_add_one_eq_zero_inr he) fun _ ↦ d).val.toLinearMap =
       fromBlocks 1 0 (-d • cyclicLaplacian m R) 1 := by
   classical
-  refine (LinearMap.toMatrix_eq_fromBlocks_iff e _ _ _ _ _).2 ⟨fun k ↦ ?_, fun k ↦ ?_⟩
+  have hu := pairwise_apply_sub_apply_add_one_eq_zero_inr he
+  refine (LinearMap.toMatrix_eq_fromBlocks_iff e e _ _ _ _ _).2 ⟨fun k ↦ ?_, fun k ↦ ?_⟩
   · rw [LinearEquiv.coe_toLinearMap, hB.multitwist_sub_add_one_apply_of_apply_eq_single hu d
       (k := k) (r := -1) fun j ↦ by
         simp only [apply_basis_eq_J he, J, fromBlocks_apply₁₂, Pi.single_apply, eq_comm (a := j)]
@@ -179,15 +199,12 @@ in the basis `e`, let `T_a` be the multitwist along the differences `e (inl i) -
 with multiplicities `c`, and `T_b` the multitwist along the differences
 `e (inr i) - e (inr (i + 1))` with multiplicities `d`. Then `T_a T_bᵏ` has matrix
 `[[1, c L], [0, 1]] [[1, 0], [-d L, 1]]ᵏ` in `e`, for `L` the cyclic Laplacian. -/
-theorem toMatrix_multitwist_mul_multitwist_pow
-    (hu₁ : Pairwise fun i j ↦
-      B (e (.inl i) - e (.inl (i + 1))) (e (.inl j) - e (.inl (j + 1))) = 0)
-    (hu₂ : Pairwise fun i j ↦
-      B (e (.inr i) - e (.inr (i + 1))) (e (.inr j) - e (.inr (j + 1))) = 0) (c d : R) (k : ℕ) :
+theorem toMatrix_multitwist_sub_add_one_inl_mul_inr_pow (c d : R) (k : ℕ) :
     LinearMap.toMatrix e e
-        (hB.multitwist (fun i ↦ e (.inl i) - e (.inl (i + 1))) hu₁ (fun _ ↦ c) *
-          hB.multitwist (fun i ↦ e (.inr i) - e (.inr (i + 1))) hu₂ (fun _ ↦ d) ^ k
-          ).val.toLinearMap =
+        (hB.multitwist (fun i ↦ e (.inl i) - e (.inl (i + 1)))
+            (pairwise_apply_sub_apply_add_one_eq_zero_inl he) (fun _ ↦ c) *
+          hB.multitwist (fun i ↦ e (.inr i) - e (.inr (i + 1)))
+            (pairwise_apply_sub_apply_add_one_eq_zero_inr he) (fun _ ↦ d) ^ k).val.toLinearMap =
       fromBlocks 1 (c • cyclicLaplacian m R) 0 1 *
         fromBlocks 1 0 (-d • cyclicLaplacian m R) 1 ^ k := by
   -- Passing from an isometry to its underlying linear map is a monoid homomorphism, by

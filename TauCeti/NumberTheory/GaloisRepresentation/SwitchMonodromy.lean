@@ -367,18 +367,16 @@ and coefficient `2 - ψ 1 - ψ (-1)`. -/
 theorem blockFrame_mul_switchMonodromyWord_eq_toMatrix_multitwist {R M : Type*} [CommRing R]
     [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M} (hB : B.IsAlt)
     {e : Module.Basis (ZMod m ⊕ ZMod m) R M} (he : B.toMatrix e = J (ZMod m) R)
-    (hu₁ : Pairwise fun i j ↦
-      B (e (.inl i) - e (.inl (i + 1))) (e (.inl j) - e (.inl (j + 1))) = 0)
-    (hu₂ : Pairwise fun i j ↦
-      B (e (.inr i) - e (.inr (i + 1))) (e (.inr j) - e (.inr (j + 1))) = 0)
     (c d : R) (k : ℕ) (ψ : AddChar (ZMod m) R) :
     blockFrame ⇑ψ * switchMonodromyWord (2 - ψ 1 - ψ (-1)) c (-d) k =
       LinearMap.toMatrix e e
-          (hB.multitwist (fun i ↦ e (.inl i) - e (.inl (i + 1))) hu₁ (fun _ ↦ c) *
-            hB.multitwist (fun i ↦ e (.inr i) - e (.inr (i + 1))) hu₂ (fun _ ↦ d) ^ k
+          (hB.multitwist (fun i ↦ e (.inl i) - e (.inl (i + 1)))
+              (LinearMap.BilinForm.pairwise_apply_sub_apply_add_one_eq_zero_inl he) (fun _ ↦ c) *
+            hB.multitwist (fun i ↦ e (.inr i) - e (.inr (i + 1)))
+              (LinearMap.BilinForm.pairwise_apply_sub_apply_add_one_eq_zero_inr he) (fun _ ↦ d) ^ k
             ).val.toLinearMap *
         blockFrame ⇑ψ := by
-  rw [hB.toMatrix_multitwist_mul_multitwist_pow he]
+  rw [hB.toMatrix_multitwist_sub_add_one_inl_mul_inr_pow he]
   exact blockFrame_mul_switchMonodromyWord c (-d) k ψ
 
 end Character
