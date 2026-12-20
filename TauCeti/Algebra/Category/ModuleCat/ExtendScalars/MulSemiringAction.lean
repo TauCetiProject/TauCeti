@@ -67,21 +67,6 @@ theorem extendScalarsRepEnd_apply (g : G)
     AlgHom.toLinearMap_apply,
     MulSemiringAction.toAlgHom_apply, LinearMap.id_apply]
 
-/-- Prove a predicate on a scalar extension by addition and pure tensors. -/
-@[elab_as_elim] theorem extendScalars_induction
-    {motive : (ModuleCat.extendScalars (algebraMap K L)).obj N → Prop}
-    (hadd : ∀ x y, motive x → motive y → motive (x + y))
-    (htmul : ∀ (a : L) (m : N),
-      motive ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (a ⊗ₜ[K] m)))
-    (v : (ModuleCat.extendScalars (algebraMap K L)).obj N) : motive v := by
-  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
-  have ht : ∀ x : L ⊗[K] N, motive (e.inv x) := fun x ↦ by
-    induction x using TensorProduct.inductionOn with
-    | tmul a m => exact htmul a m
-    | add x y hx hy => rw [map_add]; exact hadd _ _ hx hy
-  have hback : e.inv (e.hom v) = v := ModuleCat.inv_hom_apply e v
-  exact hback ▸ ht (e.hom v)
-
 theorem extendScalarsRepEnd_map_smul (g : G) (a : L)
     (v : (ModuleCat.extendScalars (algebraMap K L)).obj N) :
     extendScalarsRepEnd (L := L) G N g (a • v) =

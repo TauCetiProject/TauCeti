@@ -296,6 +296,21 @@ theorem extendScalarsAlgebraMapIso_inv_tmul (M : ModuleCat.{w} R) (s : S) (m : M
   unfold extendScalarsAlgebraMapIso
   rfl
 
+/-- Prove a predicate on a scalar extension by addition and pure tensors. -/
+@[elab_as_elim] theorem extendScalars_induction (N : ModuleCat.{w} R)
+    {motive : (ModuleCat.extendScalars (algebraMap R S)).obj N → Prop}
+    (hadd : ∀ x y, motive x → motive y → motive (x + y))
+    (htmul : ∀ (a : S) (m : N),
+      motive ((ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) N).inv (a ⊗ₜ[R] m)))
+    (v : (ModuleCat.extendScalars (algebraMap R S)).obj N) : motive v := by
+  let e := ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) N
+  have ht : ∀ x : S ⊗[R] N, motive (e.inv x) := fun x ↦ by
+    induction x using TensorProduct.inductionOn with
+    | tmul a m => exact htmul a m
+    | add x y hx hy => rw [map_add]; exact hadd _ _ hx hy
+  have hback : e.inv (e.hom v) = v := ModuleCat.inv_hom_apply e v
+  exact hback ▸ ht (e.hom v)
+
 /-- `extendScalarsAlgebraMapIso` is natural in the module: it identifies the base change
 `S ⊗[R] g` of an `R`-linear map `g` with the extension of scalars of `g`. -/
 @[reassoc]
