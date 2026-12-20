@@ -47,14 +47,6 @@ theorem LineDifferentiableWithinAt.eventually_norm_sub_le_mul
     simpa using hsub (a := t) ⟨htW, hU⟩
   exact hb.trans (mul_le_mul_of_nonneg_right hn (norm_nonneg _))
 
-/-- Along a differentiable direction, every sufficiently large natural number bounds
-the difference quotients for parameter increments of at most its reciprocal in magnitude. -/
-theorem LineDifferentiableAt.eventually_norm_sub_le_mul (h : LineDifferentiableAt 𝕜 f x v) :
-    ∀ᶠ n : ℕ in atTop, ∀ t : 𝕜, ‖t‖ ≤ (n : ℝ)⁻¹ →
-      ‖f (x + t • v) - f x‖ ≤ n * ‖t‖ := by
-  exact (lineDifferentiableWithinAt_univ.mpr h).eventually_norm_sub_le_mul.mono
-    fun _ hn t ht => hn t ht (mem_univ _)
-
 omit [NormedSpace 𝕜 F] in
 /-- The points of a subspace satisfying a uniform directional increment estimate form
 a closed set in that subspace. Only increments ending in the open domain are tested. -/
