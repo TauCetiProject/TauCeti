@@ -58,9 +58,7 @@ theorem diskToStrip_mem_verticalStrip (hθ : θ ∈ Ioo 0 1) (hw : w ∈ ball (0
     TauCeti.exp_pi_mul_I_mul_im_pos (by simpa using hθ)⟩
   let v : Complex.UnitDisc := .mk w (mem_ball_zero_iff.1 hw)
   have him : 0 < (((a : ℂ) - conj (a : ℂ) * w) / (1 - w)).im := by
-    simpa only [← UpperHalfPlane.coe_im,
-      UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply, v, Complex.UnitDisc.coe_mk] using
-      ((UpperHalfPlane.discCoordinateHomeomorph a).symm v).im_pos
+    simpa only [v, Complex.UnitDisc.coe_mk] using UpperHalfPlane.im_discCoordinateInv_pos a v
   have hlog := TauCeti.bijOn_log_upperHalfPlaneSet.mapsTo him
   rw [mem_verticalStrip_iff, diskToStrip_def]
   -- Division by `π i` rotates the logarithm's imaginary part into the real part.
@@ -69,19 +67,13 @@ theorem diskToStrip_mem_verticalStrip (hθ : θ ∈ Ioo 0 1) (hw : w ∈ ball (0
   rw [hre]
   exact ⟨div_pos hlog.1 Real.pi_pos, (div_lt_one Real.pi_pos).2 hlog.2⟩
 
-/-- Exponentiation recovers the inverse half-plane coordinate. -/
-theorem exp_pi_mul_I_mul_diskToStrip (hθ : θ ∈ Ioo 0 1) (hw : w ∈ ball (0 : ℂ) 1) :
+/-- Exponentiation recovers the inverse half-plane coordinate whenever it is nonzero. -/
+theorem exp_pi_mul_I_mul_diskToStrip
+    (hw : (exp (π * I * θ) - conj (exp (π * I * θ)) * w) / (1 - w) ≠ 0) :
     exp (π * I * diskToStrip θ w) =
       (exp (π * I * θ) - conj (exp (π * I * θ)) * w) / (1 - w) := by
-  let a : UpperHalfPlane := ⟨exp (π * I * θ),
-    TauCeti.exp_pi_mul_I_mul_im_pos (by simpa using hθ)⟩
-  let v : Complex.UnitDisc := .mk w (mem_ball_zero_iff.1 hw)
-  have him : 0 < (((a : ℂ) - conj (a : ℂ) * w) / (1 - w)).im := by
-    simpa only [← UpperHalfPlane.coe_im,
-      UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply, v, Complex.UnitDisc.coe_mk] using
-      ((UpperHalfPlane.discCoordinateHomeomorph a).symm v).im_pos
   rw [diskToStrip_def, mul_div_cancel₀ _ (mul_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero)
-    I_ne_zero), exp_log (ne_of_apply_ne Complex.im him.ne')]
+    I_ne_zero), exp_log hw]
 
 /-- The strip-to-disc coordinate is left inverse to the logarithmic coordinate on the disc. -/
 @[simp]
@@ -90,7 +82,9 @@ theorem stripToDisk_diskToStrip (hθ : θ ∈ Ioo 0 1) (hw : w ∈ ball (0 : ℂ
   let a : UpperHalfPlane := ⟨exp (π * I * θ),
     TauCeti.exp_pi_mul_I_mul_im_pos (by simpa using hθ)⟩
   let v : Complex.UnitDisc := .mk w (mem_ball_zero_iff.1 hw)
-  rw [stripToDisk_def, exp_pi_mul_I_mul_diskToStrip hθ hw]
+  have him : 0 < (((a : ℂ) - conj (a : ℂ) * w) / (1 - w)).im := by
+    simpa only [v, Complex.UnitDisc.coe_mk] using UpperHalfPlane.im_discCoordinateInv_pos a v
+  rw [stripToDisk_def, exp_pi_mul_I_mul_diskToStrip (ne_of_apply_ne Complex.im him.ne')]
   simpa only [UpperHalfPlane.discCoordinate_def,
     UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply, a, v, Complex.UnitDisc.coe_mk] using
     UpperHalfPlane.discCoordinate_discCoordinateHomeomorph_symm a v
@@ -109,10 +103,10 @@ theorem diskToStrip_stripToDisk (hθ : θ ∈ Ioo 0 1) (hz : z ∈ verticalStrip
     UpperHalfPlane.coe_discCoordinateHomeomorph_apply, UpperHalfPlane.discCoordinate_def]
     at hinv
   rw [diskToStrip_def, stripToDisk_def, hinv]
-  have him : (π * I * z : ℂ).im = π * z.re := by simp
-  rw [log_exp (by rw [him]; nlinarith [(mem_verticalStrip_iff.1 hz).1, Real.pi_pos])
-    (by rw [him]; nlinarith [(mem_verticalStrip_iff.1 hz).2, Real.pi_pos])]
-  exact mul_div_cancel_left₀ z (mul_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero) I_ne_zero)
+  have hlog := (TauCeti.invOn_log_sub_div_pi_exp_pi_mul_add_strip 0).1
+    (show (I * z).im ∈ Ioo 0 1 by simpa only [I_mul_im] using mem_verticalStrip_iff.1 hz)
+  simpa only [ofReal_zero, add_zero, sub_zero, ← mul_assoc, div_mul_eq_div_div,
+    mul_div_cancel_left₀ z I_ne_zero] using congrArg (fun u : ℂ ↦ u / I) hlog
 
 /-- The centre of the disc is sent to the base point of the strip coordinate. -/
 @[simp]
@@ -128,9 +122,7 @@ theorem differentiableOn_diskToStrip (hθ : θ ∈ Ioo 0 1) :
   intro w hw
   let v : Complex.UnitDisc := .mk w (mem_ball_zero_iff.1 hw)
   have him : 0 < (((a : ℂ) - conj (a : ℂ) * w) / (1 - w)).im := by
-    simpa only [← UpperHalfPlane.coe_im,
-      UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply, v, Complex.UnitDisc.coe_mk] using
-      ((UpperHalfPlane.discCoordinateHomeomorph a).symm v).im_pos
+    simpa only [v, Complex.UnitDisc.coe_mk] using UpperHalfPlane.im_discCoordinateInv_pos a v
   rw [funext (diskToStrip_def θ)]
   exact (((UpperHalfPlane.analyticOnNhd_discCoordinateHomeomorph_symm a w hw).differentiableAt
     |>.clog (mem_slitPlane_iff.2 (.inr him.ne'))).div_const _).differentiableWithinAt
