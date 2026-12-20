@@ -41,8 +41,6 @@ the submodule.
 * `TauCeti.UniversalEnvelopingAlgebra.mem_generalizedCharacter_iff_mem_primaryComponent`: for a
   `U(L)`-module structure compatible with the Lie action, `M_χ` is the `ker χ`-primary component of
   `M` as a module over the centre.
-* `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.ker_le_annihilator`: on a module
-  with infinitesimal character `χ`, the ideal `ker χ` of the centre acts by zero.
 * `TauCeti.UniversalEnvelopingAlgebra.iSupIndep_generalizedCharacter`: over a domain, the
   generalized eigenspaces of the centre in a torsion-free module are independent.
 * `TauCeti.UniversalEnvelopingAlgebra.isInternal_generalizedCharacter`: over a domain, if they span
@@ -84,7 +82,7 @@ variable [CommRing R] [LieRing L] [LieAlgebra R L]
 
 local notation "U" => _root_.UniversalEnvelopingAlgebra R L
 
-/-! ### Modules over the centre -/
+/-! ### Primary components -/
 
 /-- **A generalized eigenspace of the centre is a primary component.** For a `U(L)`-module structure
 on `M` compatible with the `R`-structure and with the Lie action, the generalized `χ`-eigenspace is
@@ -98,21 +96,6 @@ theorem mem_generalizedCharacter_iff_mem_primaryComponent
       m ∈ (RingHom.ker (χ : Subalgebra.center R U →+* R)).primaryComponent M := by
   simp [Ideal.primaryComponent_mem, Submodule.mem_torsionBySet_iff, Subalgebra.smul_def,
     representation_apply_eq_smul hcompat]
-
-/-- **The kernel of an infinitesimal character kills the module.** For a `U(L)`-module structure on
-`M` compatible with the `R`-structure and with the Lie action, if `M` has infinitesimal character
-`χ`, then `ker χ` lies in the annihilator of `M` as a module over the centre. -/
-theorem HasInfinitesimalCharacter.ker_le_annihilator
-    [Module (_root_.UniversalEnvelopingAlgebra R L) M]
-    [IsScalarTower R (_root_.UniversalEnvelopingAlgebra R L) M]
-    (hcompat : ∀ (x : L) (m : M), _root_.UniversalEnvelopingAlgebra.ι R x • m = ⁅x, m⁆)
-    {χ : Subalgebra.center R U →ₐ[R] R} (h : HasInfinitesimalCharacter R L M χ) :
-    RingHom.ker (χ : Subalgebra.center R U →+* R) ≤
-      Module.annihilator (Subalgebra.center R U) M := fun z hz ↦
-  Module.mem_annihilator.mpr fun m ↦ by
-    rw [RingHom.mem_ker, RingHom.coe_coe] at hz
-    rw [Subalgebra.smul_def, ← representation_apply_eq_smul hcompat, ← centralAction_apply,
-      h.apply, hz, zero_smul]
 
 /-! ### Independence -/
 

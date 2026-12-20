@@ -367,11 +367,13 @@ compatible with the `R`-structure and with the Lie action,
 theorem representation_apply_eq_smul [LieModule R L M]
     (hcompat : ∀ (x : L) (m : M), ι R x • m = ⁅x, m⁆) (u : U) (m : M) :
     representation R L M u m = u • m := by
-  induction u using induction_ι generalizing m with
-  | ι x => rw [representation_ι_apply, hcompat]
-  | algebraMap r => rw [AlgHom.commutes, Module.algebraMap_end_apply, algebraMap_smul]
-  | add u w hu hw => rw [map_add, LinearMap.add_apply, hu, hw, add_smul]
-  | mul u w hu hw => rw [map_mul, mul_apply_eq_comp, hw, hu, mul_smul]
+  -- Both are algebra maps `U(L) → End R M` extending the Lie action, so they are equal by the
+  -- universal property of `U(L)`.
+  have h : (Algebra.lsmul R R M : U →ₐ[R] Module.End R M) =
+      _root_.UniversalEnvelopingAlgebra.lift R (LieModule.toEnd R L M) :=
+    (_root_.UniversalEnvelopingAlgebra.lift_unique R _ _).mp
+      (funext fun x ↦ LinearMap.ext (hcompat x))
+  rw [representation_def, ← h, Algebra.lsmul_apply]
 
 section Hom
 
