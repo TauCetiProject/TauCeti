@@ -135,22 +135,21 @@ private theorem liouvilleMeasure_inter_inter_preimage_eq [T2Space M] [Measurable
     fun_prop
   have hμ : Measurable fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) :=
     h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous.measurable
-  rw [h.liouvilleMeasure_inter_eq_lintegral B hU hs hμs hfree hinj hexp hRB hper hlat hN
-    (hY.inter (hμ hA)) fun g x hx ↦ ⟨hYG g x hx.1, by simpa [h.apply_smul_eq] using hx.2⟩]
+  have hL : Measurable fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ ∑ j, q.1 j • B j := by
+    fun_prop
+  -- Evaluate the Duistermaat–Heckman measure of the piece in `Y` at `A`.
+  rw [← inter_assoc, inter_comm, ← Measure.restrict_apply (hμ hA), ← Measure.map_apply hμ hA,
+    h.map_liouvilleMeasure_restrict_inter_eq B hU hs hμs hfree hinj hexp hRB hper hlat hN hY hYG,
+    smul_apply, Measure.map_apply hL hA, withDensity_apply _ (hL hA),
+    Measure.restrict_restrict (hL hA), smul_eq_mul]
   congr 1
+  -- Integrate over the slice parameters first.
   set S := {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
     (∑ j, q.1 j • B j, q.2) ∈ U ∧ s (∑ j, q.1 j • B j, q.2) ∈ Y}
   have hS : MeasurableSet S := hs.continuousOn.measurableSet_setOf_mem_and_mem hU hY hK
-  -- On `U`, the section lies over `A` exactly when its value coordinate does.
-  have hset : {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) | (∑ j, q.1 j • B j, q.2) ∈ U ∧
-      s (∑ j, q.1 j • B j, q.2) ∈ Y ∩ (fun x ↦
-        (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' A} =
-      S ∩ (((fun a : Fin n → ℝ ↦ ∑ j, a j • B j) ⁻¹' A) ×ˢ univ) := by
-    ext q
-    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_prod, mem_univ, and_true, S]
-    exact ⟨fun hq ↦ ⟨⟨hq.1, hq.2.1⟩, by simpa [hμs _ hq.1] using hq.2.2⟩,
-      fun hq ↦ ⟨hq.1.1, hq.1.2, by simpa [hμs _ hq.1.1] using hq.2⟩⟩
-  rw [hset, ← setLIntegral_indicator hS, Measure.volume_eq_prod, ← Measure.prod_restrict,
+  rw [inter_comm, show (fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ ∑ j, q.1 j • B j) ⁻¹' A =
+      ((fun a : Fin n → ℝ ↦ ∑ j, a j • B j) ⁻¹' A) ×ˢ univ by rw [prod_univ]; rfl,
+    ← setLIntegral_indicator hS, Measure.volume_eq_prod, ← Measure.prod_restrict,
     Measure.restrict_univ, lintegral_prod _ ((σ.aemeasurable_indicator_fiberVolumeDensity B hU
       (hs.of_le (by simp)) hY).mono_measure (Measure.prod_mono Measure.restrict_le_self le_rfl))]
   exact lintegral_congr (σ.lintegral_indicator_fiberVolumeDensity B hU hs.continuousOn hY)
