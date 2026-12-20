@@ -123,12 +123,9 @@ theorem _root_.ZLattice.IsUnimodular.fourier_diracComb {L : Submodule ℤ V}
 Fourier transform. -/
 theorem fourier_diracComb_span_orthonormalBasis {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ V) :
-    𝓕 (diracComb (Submodule.span ℤ (Set.range b.toBasis))) =
-      diracComb (Submodule.span ℤ (Set.range b.toBasis)) := by
-  have hb : IsUnimodular (Submodule.span ℤ (Set.range b.toBasis)) := by
-    rw [b.coe_toBasis]
-    exact isUnimodular_span_orthonormalBasis b
-  exact hb.fourier_diracComb
+    𝓕 (diracComb (Submodule.span ℤ (Set.range b))) =
+      diracComb (Submodule.span ℤ (Set.range b)) :=
+  (isUnimodular_span_orthonormalBasis b).fourier_diracComb
 
 /-- The Dirac comb of `ℤ` in `ℝ` is its own Fourier transform. -/
 theorem fourier_diracComb_span_one :
