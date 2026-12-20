@@ -163,8 +163,9 @@ theorem visibleLaw_addHidden_real_singleton [DecidableEq ι] (θ : Params ι κ)
         ∑ v', (visibleLaw θ).real {v'} * (1 + exp (c + ∑ j, w j * bit v' j)) := by
   have hF (v : ι → Bool) : exp (-(1 * freeEnergy (addHidden θ w c) v)) =
       exp (-(1 * freeEnergy θ v)) * (1 + exp (c + ∑ j, w j * bit v j)) := by
-    rw [freeEnergy_addHidden, one_mul, one_mul, neg_sub, sub_eq_neg_add, exp_add,
-      exp_log (by positivity)]
+    rw [freeEnergy_addHidden]
+    simp [exp_sub, exp_neg, exp_log (by positivity : 0 < 1 + exp (c + ∑ j, w j * bit v j)),
+      div_eq_inv_mul]
   have hZ : 0 < ∑ v', exp (-(1 * freeEnergy θ v')) := Finset.sum_pos (fun _ _ ↦ exp_pos _)
     Finset.univ_nonempty
   simp only [visibleLaw_eq_gibbs_freeEnergy, gibbs_real_singleton, hF, div_mul_eq_mul_div,

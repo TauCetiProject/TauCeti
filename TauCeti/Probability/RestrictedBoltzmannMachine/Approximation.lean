@@ -8,12 +8,12 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Probability.RestrictedBoltzmannMachine.Laws
 
-import Mathlib.Probability.ConditionalProbability
 import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.Topology.Sequences
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Combinatorics.Optimization.QuadraticBinary.Exp
 import TauCeti.InformationTheory.KullbackLeibler.Finite
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.RestrictedBoltzmannMachine.AddHidden
 
@@ -298,11 +298,7 @@ private theorem mem_closure_massSet_of_mem_closure_cond_compl {q : Measure (ι �
   -- The law of total probability writes `q` as a mixture of its two conditional laws.
   have hdecomp (v : ι → Bool) :
       q.real {v} = (1 - q.real E) * q[|Eᶜ].real {v} + q.real E * q[|E].real {v} := by
-    have h := congrArg ENNReal.toReal (cond_add_cond_compl_eq hE q (t := {v}))
-    rw [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul,
-      ENNReal.toReal_mul] at h
-    rw [← probReal_compl_eq_one_sub hE, measureReal_def, ← h]
-    simp only [measureReal_def]
+    rw [← cond_real_add_cond_compl_real_eq hE q {v}, probReal_compl_eq_one_sub hE]
     ring
   by_cases hE0 : q E = 0
   · have hq_eq : (fun v ↦ q.real {v}) = fun v ↦ q[|Eᶜ].real {v} := by
@@ -447,8 +443,7 @@ theorem ofReal_log_two_le_klDiv_visibleLaw_of_isEmpty [IsEmpty κ] (θ : Params 
       Probability.measureReal_pi_bernoulliMeasure_singleton]
     simp [x, unitInterval.coe_sigmoid]
   rw [klDiv_eq_ofReal_sum_log_singleton (absolutelyContinuous_of_forall_singleton_ne_zero
-    fun v ↦ (visibleLaw_singleton_pos θ v).ne'), probReal_univ, probReal_univ,
-    add_sub_cancel_right,
+    fun v ↦ (visibleLaw_singleton_pos θ v).ne'),
     Finset.sum_eq_add_of_mem a b (Finset.mem_univ a) (Finset.mem_univ b) hab
       fun v _ hv ↦ by simp [hq, hv.1, hv.2]]
   refine ENNReal.ofReal_le_ofReal ?_
@@ -472,7 +467,7 @@ theorem ofReal_log_two_le_klDiv_visibleLaw_of_isEmpty [IsEmpty κ] (θ : Params 
     nlinarith
   have h4 : Real.log 4 = 2 * Real.log 2 := by
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow, Nat.cast_ofNat]
-  simp only [hq, hA, hB, ↓reduceIte, hab, hab.symm, add_zero, zero_add]
+  simp only [hq, hA, hB, ↓reduceIte, hab, hab.symm, add_zero, zero_add, probReal_univ]
   linarith
 
 end TauCeti.RestrictedBoltzmannMachine

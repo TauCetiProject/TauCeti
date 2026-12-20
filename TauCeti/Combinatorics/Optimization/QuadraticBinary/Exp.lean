@@ -35,6 +35,9 @@ limits at the two points of the edge.
 * `TauCeti.exists_sum_sub_mul_exp_sum_mul_bit_neg`: if `p v₀ < q v₀` for a probability vector
   `p` and a nonnegative vector `q`, some weights `exp (∑ j, w j * bit v j)` have a smaller mean
   under `p` than under `q`.
+* `TauCeti.exists_tendsto_exp_add_sum_mul_bit`: exponentials of affine forms
+  `c n + ∑ j, w n j * bit v j` converge to any nonnegative function of `v l` on the edge
+  `{v | ∀ j ≠ l, v j = y j}` and to `0` off it.
 -/
 
 public section
