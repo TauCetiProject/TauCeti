@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.Geometry.Lie.AutomaticSmoothness
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 public import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 public import TauCeti.Geometry.Lie.Submersion
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.UnitaryGroup
@@ -35,8 +36,7 @@ It is a closed normal subgroup, so `U(n) ⧸ SU(n)` is a Lie group, with the cha
 unitary group of the matrices with the `ℓ²` operator norm. This file identifies it with the circle.
 
 * **The determinant as a smooth homomorphism.** The determinant `U(n) → U(1)` is a smooth
-  homomorphism (`Matrix.UnitaryGroup.detCircleSmoothHom`), in particular a continuous character
-  (`Matrix.UnitaryGroup.detCircleContinuousHom`). For an index `i`, the diagonal matrices
+  homomorphism (`Matrix.UnitaryGroup.detCircleSmoothHom`). For an index `i`, the diagonal matrices
   `diag(1, …, z, …, 1)` with `z` in position `i` form a smooth homomorphism `U(1) → U(n)`
   (`Matrix.UnitaryGroup.diagonalCircleSmoothHom`), built from the diagonal torus
   `TauCeti.unitaryTorusHom`, whose composite with the determinant is the identity
@@ -59,7 +59,10 @@ unitary group of the matrices with the `ℓ²` operator norm. This file identifi
   `U(n)` with the skew-Hermitian matrices `𝔲(n)`, it sends `X` to `trace X`
   (`Matrix.UnitaryGroup.mfderiv_coe_detCircle_one`), an imaginary number
   (`TauCeti.re_trace_coe_unitaryLieAlgebra`). This is Jacobi's formula at the identity. So the
-  kernel of this differential consists of the trace-free skew-Hermitian matrices, `𝔰𝔲(n)`.
+  kernel of this differential consists of the trace-free skew-Hermitian matrices, `𝔰𝔲(n)`, and
+  the real weight `ξ ↦ Im (ι_* (d det ξ))` of the determinant, as a continuous character
+  (`ContinuousMonoidHom.groupLieAlgebraWeight`), sends `X` to `Im (trace X)`
+  (`Matrix.UnitaryGroup.groupLieAlgebraWeight_ofClass_detCircleSmoothHom`).
 
 * **The determinant as an orbit projection.** `SU(n)` acts on `U(n)` by left multiplication,
   smoothly, freely and properly, and the fibres of the determinant are its orbits
@@ -94,6 +97,8 @@ All declarations are in the namespace `Matrix.UnitaryGroup`.
 * `quotientKerDetCircleDiffeomorph_mk`, `quotientKerDetCircleDiffeomorph_symm_detCircle`: it sends
   the class of `U` to `det U`.
 * `mfderiv_coe_detCircle_one`: the differential of the determinant at the identity is the trace.
+* `groupLieAlgebraWeight_ofClass_detCircleSmoothHom`: the real weight of the determinant is the
+  imaginary part of the trace.
 * `finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one`: the kernel `SU(n)` of the determinant
   has dimension `n² - 1`.
 * `surjective_groupLieAlgebraMap_detCircle`, `range_groupLieAlgebraMap_subtype_ker_detCircle`: the
@@ -150,23 +155,6 @@ theorem coe_detCircleSmoothHom :
 theorem toMonoidHom_detCircleSmoothHom :
     (detCircleSmoothHom : ContMDiffMonoidMorphism (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞
       (unitaryGroup n ℂ) Circle).toMonoidHom = detCircle :=
-  (rfl)
-
-/-- **The determinant of `U(n)` as a continuous homomorphism** to the circle `U(1)`, a continuous
-character of `U(n)`. -/
-def detCircleContinuousHom : unitaryGroup n ℂ →ₜ* Circle where
-  toMonoidHom := detCircle
-  continuous_toFun := contMDiff_detCircle.continuous
-
-@[simp]
-theorem coe_detCircleContinuousHom :
-    ⇑(detCircleContinuousHom : unitaryGroup n ℂ →ₜ* Circle) = detCircle :=
-  (rfl)
-
-@[simp]
-theorem coe_toMonoidHom_detCircleContinuousHom :
-    ((detCircleContinuousHom : unitaryGroup n ℂ →ₜ* Circle) : unitaryGroup n ℂ →* Circle) =
-      detCircle :=
   (rfl)
 
 /-! ### A smooth section of the determinant -/
@@ -430,6 +418,33 @@ theorem mfderiv_coe_detCircle_one
   simp only [OneMemClass.coe_one, hdet.fderiv]
   -- The tangent spaces of the matrices are the matrices: both sides are the trace of the same
   -- matrix, up to the identity casts `NormedSpace.fromTangentSpace` and `tangentSpaceCastModel`.
+  rfl
+
+/-- **The real weight of the determinant is the imaginary part of the trace.** Under the
+identification `TauCeti.unitaryLieAlgebraEquiv` of the Lie algebra of `U(n)` with the
+skew-Hermitian matrices `𝔲(n)`, the real weight `ξ ↦ Im (ι_* (d det ξ))` of the determinant
+`U(n) → U(1)` (`ContinuousMonoidHom.groupLieAlgebraWeight`) sends `X` to `Im (trace X)`. As
+`trace X` is imaginary, this is the trace read as a real number. -/
+theorem groupLieAlgebraWeight_ofClass_detCircleSmoothHom
+    (ξ : GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ))) :
+    (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n))).groupLieAlgebraWeight
+        (Unitary.model (Matrix n n ℂ)) ξ =
+      (trace (TauCeti.unitaryLieAlgebraEquiv n ξ : Matrix n n ℂ)).im := by
+  -- The circle-valued determinant read in `ℂ` is the inclusion `Circle → ℂ` after `detCircle`.
+  have hcoe : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) 1 :=
+    (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
+  have hdet : MDifferentiableAt (Unitary.model (Matrix n n ℂ)) (𝓡 1)
+      (detCircle : unitaryGroup n ℂ → Circle) 1 :=
+    contMDiff_detCircle.mdifferentiableAt (by simp)
+  have hχ : ((ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)) :
+      unitaryGroup n ℂ →ₜ* Circle) : unitaryGroup n ℂ →* Circle) = detCircle :=
+    (rfl)
+  rw [ContinuousMonoidHom.groupLieAlgebraWeight_apply, TauCeti.imCircleLieAlgebra_apply,
+    MonoidHom.groupLieAlgebraMap_apply, hχ,
+    ← mvfderiv_comp_apply_of_eq (1 : unitaryGroup n ℂ) hcoe hdet (map_one _),
+    ← mfderiv_coe_detCircle_one]
+  -- `mvfderiv` of a map into `ℂ` is its `mfderiv`, read through the identity cast
+  -- `NormedSpace.fromTangentSpace`.
   rfl
 
 end Matrix.UnitaryGroup

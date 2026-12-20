@@ -415,7 +415,7 @@ theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_
     contMDiffVectorBundle IG
   exact integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass
     (J₀ := ContinuousLinearMap.lsmul ℝ ℂ Complex.I) (fun g w ↦ (smul_comm g Complex.I w).symm)
-    (CharacterLine.finrank_real_eq_two χ) CharacterLine.inner_I_smul_left
+    (CharacterLine.finrank_real_eq_two χ) CharacterLine.real_inner_I_smul_left
     (fun a ↦ by simp [smul_smul])
     hβ hA (fun ξ w ↦ CharacterLine.fundamentalLinearMap_apply ξ w) hX oN o hJo g
 
@@ -441,7 +441,7 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_charac
     contMDiffVectorBundle IG
   exact evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero
     (J₀ := ContinuousLinearMap.lsmul ℝ ℂ Complex.I) (fun g w ↦ (smul_comm g Complex.I w).symm)
-    (CharacterLine.finrank_real_eq_two χ) CharacterLine.inner_I_smul_left
+    (CharacterLine.finrank_real_eq_two χ) CharacterLine.real_inner_I_smul_left
     (fun a ↦ by simp [smul_smul])
     hβ hA hflat (fun ξ w ↦ CharacterLine.fundamentalLinearMap_apply ξ w) hX oN o hJo g
 

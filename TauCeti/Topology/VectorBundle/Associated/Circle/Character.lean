@@ -31,7 +31,7 @@ finite models `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι` of Tau Ceti these classes are co
 
 The line of a character is also a real inner product plane, with the inner product of `ℂ`, on
 which `G` acts by isometries (`TauCeti.CharacterLine.instIsIsometricSMul`) and multiplication by
-`i` is skew-adjoint (`TauCeti.CharacterLine.inner_I_smul_left`): the data of a Hermitian line.
+`i` is skew-adjoint (`TauCeti.CharacterLine.real_inner_I_smul_left`): the data of a Hermitian line.
 
 This file shows that the first Chern class of the line of a character is additive in the
 character:
@@ -78,8 +78,8 @@ So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same clas
 
 ## Main results
 
-* `TauCeti.CharacterLine.inner_I_smul_left`: multiplication by `i` on the line of a character is
-  skew-adjoint.
+* `TauCeti.CharacterLine.real_inner_I_smul_left`: multiplication by `i` on the line of a character
+  is skew-adjoint.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_eq_extend`: the line of `χ` is the line of the
   extension of `P` along `χ`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_mul`: `c₁` is additive in the character.
@@ -179,7 +179,7 @@ instance instInnerProductSpaceReal : InnerProductSpace ℝ (CharacterLine χ) :=
 
 variable {χ} in
 /-- Multiplication by `i` on the line of a character is skew-adjoint for its real inner product. -/
-theorem inner_I_smul_left (w w' : CharacterLine χ) :
+theorem real_inner_I_smul_left (w w' : CharacterLine χ) :
     inner ℝ (Complex.I • w) w' = -inner ℝ w (Complex.I • w') :=
   Complex.real_inner_I_mul_left w w'
 

@@ -28,16 +28,12 @@ identity and `ι_* η ∈ ℂ` is the image of an element `η` of the Lie algebr
 derivative of the inclusion `ι : Circle → ℂ`, read as a real number by
 `TauCeti.imCircleLieAlgebra`. So the infinitesimal action is `L(ξ) J₀` for the complex structure
 `J₀ = i` and the *real weight* `L(ξ) = Im (ι_* (dχ ξ))` of `χ`
-(`ContinuousMonoidHom.groupLieAlgebraWeight`), which is therefore invariant under the adjoint
-action (`ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`). These are the
-hypotheses under which a connection on a principal `G`-bundle `P` induces a Hermitian connection on
-the line bundle `P ×_G ℂ_χ`, whose curvature is the image of the curvature of the connection under
-`L`.
-
-## Main definitions
-
-* `ContinuousMonoidHom.groupLieAlgebraWeight`: the real weight `ξ ↦ Im (ι_* (dχ ξ))` of a
-  character on the tangent Lie algebra.
+(`ContinuousMonoidHom.groupLieAlgebraWeight`, defined in
+`TauCeti.Geometry.Lie.FundamentalVectorField.Circle`), which is therefore invariant under the
+adjoint action (`ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`). These are
+the hypotheses under which a connection on a principal `G`-bundle `P` induces a Hermitian
+connection on the line bundle `P ×_G ℂ_χ`, whose curvature is the image of the curvature of the
+connection under `L`.
 
 ## Main results
 
@@ -64,28 +60,6 @@ attribute [local instance] finrank_real_complex_fact'
 
 variable {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG]
   {IG : ModelWithCorners ℝ EG HG} {G : Type} [TopologicalSpace G] [ChartedSpace HG G] [Group G]
-
-namespace ContinuousMonoidHom
-
-open TauCeti
-
-variable (IG) in
-/-- The **real weight** `ξ ↦ Im (ι_* (dχ ξ))` of a continuous character `χ : G → U(1)` on the
-tangent Lie algebra of `G`: the differential of `χ` at the identity, followed by the functional
-`TauCeti.imCircleLieAlgebra` that reads the Lie algebra of the circle as `ℝ`, with value `1` on
-the generator of `t ↦ exp (t i)`. On the left-invariant derivations the same functional is
-`ContinuousMonoidHom.lieWeight`. -/
-def groupLieAlgebraWeight (χ : G →ₜ* Circle) : EG →L[ℝ] ℝ :=
-  LinearMap.toContinuousLinearMap imCircleLieAlgebra ∘L
-    (χ : G →* Circle).groupLieAlgebraMap IG (𝓡 1)
-
-/-- The real weight of `χ` is the imaginary part of `ι_* (dχ ξ)`. -/
-theorem groupLieAlgebraWeight_apply (χ : G →ₜ* Circle) (ξ : GroupLieAlgebra IG G) :
-    χ.groupLieAlgebraWeight IG ξ =
-      imCircleLieAlgebra ((χ : G →* Circle).groupLieAlgebraMap IG (𝓡 1) ξ) :=
-  (rfl)
-
-end ContinuousMonoidHom
 
 namespace TauCeti.CharacterLine
 

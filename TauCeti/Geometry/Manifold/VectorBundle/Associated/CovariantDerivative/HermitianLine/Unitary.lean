@@ -14,9 +14,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 Let `P → B` be a smooth principal `U(n)`-bundle, `U(n) = Matrix.unitaryGroup n ℂ` with its Lie
 group structure as the unitary group of the matrices with the `ℓ²` operator norm. Its
 **determinant line** is the complex line bundle `det P = P ×_{U(n)} ℂ_det` of the determinant
-character `det : U(n) → U(1)` (`Matrix.UnitaryGroup.detCircleContinuousHom`), and the degree of
-`P` over a closed oriented surface is the degree of its determinant line: the Euler number of
-`det P`, oriented as a complex line, evaluated on the fundamental class.
+character `det : U(n) → U(1)` (`Matrix.UnitaryGroup.detCircleSmoothHom`, a continuous character
+by `ContinuousMonoidHom.ofClass`), and the degree of `P` over a closed oriented surface is the
+degree of its determinant line: the Euler number of `det P`, oriented as a complex line, evaluated
+on the fundamental class.
 
 This file proves that a principal `U(n)`-bundle carrying a flat connection has determinant line of
 degree zero on every closed oriented surface mapped into the base
@@ -28,15 +29,13 @@ formula for the line of a character
 same namespace). For the determinant, the real weight `ξ ↦ Im (ι_* (d det ξ))` whose central
 curvature form enters that formula is the trace read as a real number: on the skew-Hermitian
 matrices it is `X ↦ Im (trace X)`
-(`Matrix.UnitaryGroup.groupLieAlgebraWeight_detCircleContinuousHom`).
+(`Matrix.UnitaryGroup.groupLieAlgebraWeight_ofClass_detCircleSmoothHom`).
 
 As in `TauCeti.Geometry.Lie.Subgroup.Unitary.Determinant`, the statements are made with
 `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNormedAlgebraReal`.
 
 ## Main results
 
-* `Matrix.UnitaryGroup.groupLieAlgebraWeight_detCircleContinuousHom`: the real weight of the
-  determinant is the imaginary part of the trace.
 * `evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_unitary`, in the namespace
   `TauCeti.AssociatedBundle`: a principal `U(n)`-bundle with a flat connection has determinant line
   of degree zero on every closed oriented surface.
@@ -55,41 +54,11 @@ public section
 noncomputable section
 
 open Bundle Module
+open Matrix.UnitaryGroup (detCircleSmoothHom)
 open scoped ContDiff Manifold Matrix.Norms.L2Operator
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
   LieGroup.minSmoothness_of_isRCLikeNormedField finrank_real_complex_fact'
-
-namespace Matrix.UnitaryGroup
-
-variable {n : Type} [Fintype n] [DecidableEq n]
-
-/-- **The real weight of the determinant is the imaginary part of the trace.** Under the
-identification `TauCeti.unitaryLieAlgebraEquiv` of the Lie algebra of `U(n)` with the
-skew-Hermitian matrices `𝔲(n)`, the real weight `ξ ↦ Im (ι_* (d det ξ))` of the determinant
-`U(n) → U(1)` (`ContinuousMonoidHom.groupLieAlgebraWeight`) sends `X` to `Im (trace X)`. As
-`trace X` is imaginary, this is the trace read as a real number. -/
-theorem groupLieAlgebraWeight_detCircleContinuousHom
-    (ξ : GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ))) :
-    (detCircleContinuousHom : unitaryGroup n ℂ →ₜ* Circle).groupLieAlgebraWeight
-        (Unitary.model (Matrix n n ℂ)) ξ =
-      (trace (TauCeti.unitaryLieAlgebraEquiv n ξ : Matrix n n ℂ)).im := by
-  -- The circle-valued determinant read in `ℂ` is the inclusion `Circle → ℂ` after `detCircle`.
-  have hcoe : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) 1 :=
-    (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
-  have hdet : MDifferentiableAt (Unitary.model (Matrix n n ℂ)) (𝓡 1)
-      (detCircle : unitaryGroup n ℂ → Circle) 1 :=
-    contMDiff_detCircle.mdifferentiableAt (by simp)
-  rw [ContinuousMonoidHom.groupLieAlgebraWeight_apply, TauCeti.imCircleLieAlgebra_apply,
-    MonoidHom.groupLieAlgebraMap_apply]
-  rw [coe_toMonoidHom_detCircleContinuousHom,
-    ← mvfderiv_comp_apply_of_eq (1 : unitaryGroup n ℂ) hcoe hdet (map_one _),
-    ← mfderiv_coe_detCircle_one]
-  -- `mvfderiv` of a map into `ℂ` is its `mfderiv`, read through the identity cast
-  -- `NormedSpace.fromTangentSpace`.
-  rfl
-
-end Matrix.UnitaryGroup
 
 namespace TauCeti.AssociatedBundle
 
@@ -123,11 +92,12 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_unitar
     (hA : PrincipalBundle.IsConnectionForm A) (hflat : gaugeCurvature β A = 0)
     (hX : finrank ℝ X = 2) (oN : Manifold.Orientation 𝓘(ℝ, X) N (Fin 2))
     (o : VectorBundleOrientation
-      (CharacterLine (Matrix.UnitaryGroup.detCircleContinuousHom (n := n)))
+      (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n))))
       (AssociatedBundle (Matrix.unitaryGroup n ℂ) P
-        (CharacterLine (Matrix.UnitaryGroup.detCircleContinuousHom (n := n)))) (Fin 2))
+        (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)))))
+      (Fin 2))
     (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle (Matrix.unitaryGroup n ℂ) P
-        (CharacterLine (Matrix.UnitaryGroup.detCircleContinuousHom (n := n))) x),
+        (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)))) x),
       b.toBasis.orientation = o x ∧
         continuousLinearMap (P := P) (ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
           (fun g w ↦ (smul_comm g Complex.I w).symm) x (b 0) = b 1)
