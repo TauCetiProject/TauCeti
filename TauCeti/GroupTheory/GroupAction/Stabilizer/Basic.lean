@@ -53,6 +53,9 @@ subgroup quotiented out.
 Over a single point the stabiliser also counts the group elements carrying a base point into a
 subset of its orbit: each target point is reached by exactly one coset of the stabiliser.
 
+The stabilizer of a point for the action of a subgroup `H` is, inside the ambient group, the
+intersection of `H` with the ambient stabilizer (`Subgroup.map_subtype_stabilizer`).
+
 A set is stabilized by a group element exactly when the element and its inverse both map the set
 into itself; this is how stabilizers of sets are compared with monoids of maps preserving a set.
 
@@ -216,6 +219,15 @@ theorem eq_top_of_stabilizer_le {G X : Type*} [Group G] [MulAction G X] {H : Sub
   have hfix : k⁻¹ * g ∈ stabilizer G x := by
     rw [mem_stabilizer_iff, mul_smul, ← hkg, inv_smul_smul]
   simpa using H.mul_mem hk (hH hfix)
+
+/-- The stabilizer of a point for the action of a subgroup `H`, viewed as a subgroup of the
+ambient group, is the intersection of `H` with the stabilizer of the point. -/
+@[to_additive (attr := simp) /-- The stabilizer of a point for the action of an additive subgroup
+`H`, viewed as a subgroup of the ambient group, is the intersection of `H` with the stabilizer of
+the point. -/]
+theorem map_subtype_stabilizer (H : Subgroup G) (x : X) :
+    (stabilizer H x).map H.subtype = H ⊓ stabilizer G x := by
+  rw [← stabilizer_subgroupOf, subgroupOf_map_subtype, inf_comm]
 
 end Subgroup
 

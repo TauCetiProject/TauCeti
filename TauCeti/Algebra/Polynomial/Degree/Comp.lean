@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.Algebra.Polynomial.Degree.PrimeQuotient
 
 /-!
@@ -27,6 +28,12 @@ are used to move linear changes of variable across decompositions `f = g.comp h`
 If `m.comp l = X`, then `f ↦ (l.comp f).comp m` is the conjugation by `l`. It respects composition
 and is injective, and over a domain it preserves the degree when `l.comp m = X`.
 
+An `R`-algebra endomorphism `φ` of `R[X]` is substitution of `φ X` (Mathlib's
+`Polynomial.eval_unique`), so composition of endomorphisms is composition of their values at `X`.
+Hence over a domain the degree of the value at `X` is multiplicative, and over a reduced ring every
+automorphism of `R[X]` sends `X` to `a X + b` with `a` a unit, since its value at `X` has a
+compositional inverse.
+
 ## Main results
 
 * `Polynomial.natDegree_map_mk_eq_one_of_comp_eq_X`: over any commutative ring, `p.comp q = X`
@@ -36,6 +43,10 @@ and is injective, and over a domain it preserves the degree when `l.comp m = X`.
 * `Polynomial.natDegree_le_one_of_comp_eq_X_left`: over a reduced ring, `p.comp q = X` forces
   `p.natDegree ≤ 1`.
 * `Polynomial.natDegree_le_one_of_comp_eq_X_right`: under the same hypothesis, `q.natDegree ≤ 1`.
+* `AlgHom.natDegree_comp_apply_X`: over a domain, the values at `X` of endomorphisms of `R[X]`
+  multiply degrees under composition.
+* `AlgEquiv.exists_apply_X_eq_C_mul_X_add_C`: over a reduced ring every `R`-algebra automorphism
+  of `R[X]` is `X ↦ a X + b` with `a` a unit.
 * `Polynomial.exists_comp_eq_X_of_natDegree_eq_one`: over a field, a polynomial of degree one has
   a two-sided compositional inverse of degree one.
 * `Polynomial.comp_right_cancel`: over a domain, `p.comp h = q.comp h` with `h` nonconstant
@@ -119,6 +130,27 @@ theorem exists_comp_eq_X_of_natDegree_eq_one {K : Type*} [Field K] {l : K[X]}
   refine ⟨_, ?_, h₁, h₂⟩
   have hdeg := congrArg natDegree h₂
   rwa [natDegree_comp, hl, mul_one, natDegree_X] at hdeg
+
+/-- Over a domain, the degree of the value at `X` is multiplicative under composition of
+`R`-algebra endomorphisms of `R[X]`. -/
+theorem _root_.AlgHom.natDegree_comp_apply_X {S : Type*} [CommSemiring S] [NoZeroDivisors S]
+    (φ ψ : S[X] →ₐ[S] S[X]) :
+    ((φ.comp ψ) X).natDegree = (φ X).natDegree * (ψ X).natDegree := by
+  rw [AlgHom.comp_apply, eval_unique φ, ← aeval_def, ← comp_eq_aeval, natDegree_comp, mul_comm]
+
+/-- **Automorphisms of the polynomial ring in one variable.** Over a reduced commutative ring,
+every `R`-algebra automorphism of `R[X]` sends `X` to `a X + b` with `a` a unit. Reducedness is
+needed: over `ℤ[ε]/(ε²)` the substitution `X ↦ X + ε X²` is an automorphism, with inverse
+`X ↦ X - ε X²`. -/
+theorem _root_.AlgEquiv.exists_apply_X_eq_C_mul_X_add_C [IsReduced R] (e : R[X] ≃ₐ[R] R[X]) :
+    ∃ (a : Rˣ) (b : R), e X = C (a : R) * X + C b := by
+  have h₁ : (e.symm X).comp (e X) = X := by
+    simpa [comp_eq_aeval, aeval_def] using (eval_unique (e : R[X] →ₐ[R] R[X]) (e.symm X)).symm
+  have he := eq_X_add_C_of_natDegree_le_one (natDegree_le_one_of_comp_eq_X_right h₁)
+  rw [eq_X_add_C_of_natDegree_le_one (natDegree_le_one_of_comp_eq_X_left h₁), he] at h₁
+  have hunit : (e.symm X).coeff 1 * (e X).coeff 1 = 1 := by
+    simpa [mul_add, coeff_C] using congrArg (fun q ↦ q.coeff 1) h₁
+  exact ⟨(IsUnit.of_mul_eq_one_right _ hunit).unit, (e X).coeff 0, he⟩
 
 /-- Every nonconstant polynomial over a field becomes monic with value `0` at `0` after
 composition on the left with a suitable polynomial of degree one. -/

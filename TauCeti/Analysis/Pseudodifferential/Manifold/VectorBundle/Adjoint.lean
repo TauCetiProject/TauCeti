@@ -145,8 +145,10 @@ with the Hermitian metrics in place of the complex-bilinear pairings.
   formal adjoint of an elliptic classical pseudodifferential operator of order `m` is an elliptic
   classical pseudodifferential operator of order `m`.
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq`,
-  `TauCeti.isSectionClassicalElliptic_iff_of_forall_integral_inner_eq`: the same on a compact
-  manifold for bundles with Hermitian metrics and a formal adjoint for them.
+  `TauCeti.isSectionClassicalElliptic_iff_of_forall_integral_inner_eq`,
+  `TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq`: the same on a
+  compact manifold for bundles with Hermitian metrics and a formal adjoint for them; the principal
+  symbol of the formal adjoint is then the Hermitian adjoint of that of `P`.
 * `TauCeti.isFormalAdjoint_of_forall_isCompact_integral_inner_eq`: for properly supported
   operators, the adjoint identity on compactly supported sections makes them formal adjoints.
 * `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint`: on a
@@ -895,6 +897,39 @@ theorem isSectionClassicalElliptic_iff_of_forall_integral_inner_eq
     (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I)
     (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I) hP
     (IsSectionProperlySupported.of_compactSpace Q) hPQ'
+
+/-- **The principal symbol of a formal adjoint for Hermitian metrics is the Hermitian adjoint.**
+Under the hypotheses of
+`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq`, at every
+covector `ξ ∈ T*ₓM` the principal symbol `σ_m(Q)(x, ξ) : G'_x → G_x` is the adjoint of
+`σ_m(P)(x, ξ) : G_x → G'_x` for the Hermitian inner products of the fibres:
+`⟪σ_m(P)(x, ξ) u, w⟫_ℂ = ⟪u, σ_m(Q)(x, ξ) w⟫_ℂ`. For `Q = P` this says that the principal symbols of
+an operator which is formally self-adjoint for a Hermitian metric are Hermitian. -/
+theorem inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hG' : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (u : G x) (w : G' x) :
+    ⟪sectionClassicalPrincipalSymbol m P x ξ u, w⟫_ℂ =
+      ⟪u, sectionClassicalPrincipalSymbol m Q x ξ w⟫_ℂ := by
+  have hPQ' := (LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hG hG').2 hPQ
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G := hG
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G' := hG'
+  -- The adjoint identity for the real parts `Re ⟪·, ·⟫_ℂ` of the Hermitian metrics.
+  have h (u : G x) (w : G' x) := inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint hμ
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I)
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I) hP
+    (IsSectionProperlySupported.of_compactSpace Q) hPQ' x ξ u w
+  -- The imaginary parts are the real parts at `i u`, since `σ_m(P)(x, ξ)` is complex-linear.
+  apply Complex.ext
+  · simpa only [inner_real_eq_re_inner ℂ, RCLike.re_to_complex] using h u w
+  · rw [im_inner_eq_real_inner_I_smul, im_inner_eq_real_inner_I_smul, ← map_smul, h]
 
 end Hermitian
 
