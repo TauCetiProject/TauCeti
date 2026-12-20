@@ -34,8 +34,8 @@ finite product of seminormed groups, the decay weight `(1 + ‖s‖) ^ (-k |ι|)
 product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights (`Pi.inv_one_add_norm_pow_le_prod`).
 Pointwise norm domination bounds every power of the sup norm of a sampled quotient by one
 (`TauCeti.norm_sampled_div_pow_le_one`).
-In a finite product the sum of the squared coordinate norms is at most `|ι| ‖v‖²`
-(`Pi.sum_norm_sq_le_card_mul_norm_sq`). For a real vector, the dot product `x ⬝ᵥ x` is therefore
+In a finite product the sum of the `p`-th powers of the coordinate norms is at most `|ι| ‖v‖ ^ p`
+(`Pi.sum_norm_pow_le_card_mul_norm_pow`). For a real vector, the dot product `x ⬝ᵥ x` is therefore
 at most `|ι| ‖x‖²` (`TauCeti.dotProduct_self_le_card_mul_sq_norm`); conversely each coordinate
 satisfies `x i ^ 2 ≤ x ⬝ᵥ x`, so `x ⬝ᵥ x ≤ B ^ 2` with `0 ≤ B` gives `‖x‖ ≤ B`
 (`TauCeti.norm_le_of_dotProduct_self_le_sq`). Over a seminormed ring, the map
@@ -64,15 +64,15 @@ theorem Pi.norm_pow_le_sum_norm_pow {ι : Type*} [Fintype ι] {E : ι → Type*}
   exact Finset.single_le_sum (f := fun i ↦ ‖f i‖ ^ n) (fun _ _ ↦ by positivity)
     (Finset.mem_univ i)
 
-/-- The sum of the squared coordinate norms on a finite product is at most the number of
-coordinates times the square of the norm. -/
-theorem Pi.sum_norm_sq_le_card_mul_norm_sq {ι : Type*} [Fintype ι] {E : ι → Type*}
-    [∀ i, SeminormedAddGroup (E i)] (f : ∀ i, E i) :
-    ∑ i, ‖f i‖ ^ 2 ≤ Fintype.card ι * ‖f‖ ^ 2 := by
-  calc ∑ i, ‖f i‖ ^ 2 ≤ ∑ _i : ι, ‖f‖ ^ 2 := by
+/-- The sum of the `p`-th powers of the coordinate norms on a finite product is at most the number
+of coordinates times the `p`-th power of the norm. -/
+theorem Pi.sum_norm_pow_le_card_mul_norm_pow {ι : Type*} [Fintype ι] {E : ι → Type*}
+    [∀ i, SeminormedAddGroup (E i)] (f : ∀ i, E i) (p : ℕ) :
+    ∑ i, ‖f i‖ ^ p ≤ Fintype.card ι * ‖f‖ ^ p := by
+  calc ∑ i, ‖f i‖ ^ p ≤ ∑ _i : ι, ‖f‖ ^ p := by
         gcongr with i
         exact norm_le_pi_norm f i
-    _ = Fintype.card ι * ‖f‖ ^ 2 := by simp
+    _ = Fintype.card ι * ‖f‖ ^ p := by simp
 
 /-- On a nonempty finite product of seminormed rings with multiplicative norms, the sup norm of a
 power is the power of the sup norm. -/
@@ -156,7 +156,7 @@ theorem TauCeti.norm_sampled_div_pow_le_one {α ι 𝕜 : Type*} [Fintype ι] [N
 square of its sup norm. -/
 theorem TauCeti.dotProduct_self_le_card_mul_sq_norm {ι : Type*} [Fintype ι] (x : ι → ℝ) :
     x ⬝ᵥ x ≤ Fintype.card ι * ‖x‖ ^ 2 := by
-  simpa [dotProduct, sq] using Pi.sum_norm_sq_le_card_mul_norm_sq x
+  simpa [dotProduct, sq] using Pi.sum_norm_pow_le_card_mul_norm_pow x 2
 
 /-- A real vector whose Euclidean length is at most `B` has sup norm at most `B`:
 `x ⬝ᵥ x ≤ B ^ 2` and `0 ≤ B` give `‖x‖ ≤ B`. This is a converse of

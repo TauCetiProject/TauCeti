@@ -82,7 +82,7 @@ theorem energyNorm_le_sqrt_mul_card_mul_norm {H : Matrix n n 𝕜} {M : ℝ}
     exact Real.sqrt_le_sqrt <|
       (re_star_dotProduct_mulVec_le_mul_sum_norm_sq hM v).trans <|
         by simpa [mul_assoc] using
-          mul_le_mul_of_nonneg_left (Pi.sum_norm_sq_le_card_mul_norm_sq v) hM0
+          mul_le_mul_of_nonneg_left (Pi.sum_norm_pow_le_card_mul_norm_pow v 2) hM0
   · have hq : re (star v ⬝ᵥ (H *ᵥ v)) ≤ 0 :=
       (re_star_dotProduct_mulVec_le_mul_sum_norm_sq hM v).trans <|
         mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hM0)
