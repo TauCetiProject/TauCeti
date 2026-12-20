@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Group.Continuity
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 import Mathlib.Topology.OpenPartialHomeomorph.Continuity
 import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -51,7 +52,10 @@ Uniform and locally uniform convergence along a filter `l` pass to any family of
 to `l`, for instance to a subsequence (`TendstoUniformlyOn.comp_tendsto`,
 `TendstoLocallyUniformlyOn.comp_tendsto`, `TendstoLocallyUniformly.comp_tendsto`); along an image
 filter `map g q` locally uniform convergence is convergence of the reindexed family along `q`
-(`TauCeti.tendstoLocallyUniformlyOn_map_iff`). On a locally closed subset of a locally compact
+(`TauCeti.tendstoLocallyUniformlyOn_map_iff`). On a first-countable domain with a countably
+generated index filter, uniform convergence on all compact subsets gives locally uniform
+convergence (`TauCeti.tendstoLocallyUniformlyOn_of_forall_isCompact`).
+On a locally closed subset of a locally compact
 space, a sequence converges locally uniformly when every subsequence has a further subsequence
 converging to the same limit (`TauCeti.tendstoLocallyUniformlyOn_of_forall_exists_subseq`). A
 family that does not depend on its index converges locally uniformly to its constant value
@@ -409,6 +413,26 @@ theorem tendstoLocallyUniformlyOn_map_iff {ι' γ : Type*} [UniformSpace γ] {F 
     TendstoLocallyUniformlyOn F f (map g q) s ↔ TendstoLocallyUniformlyOn (F ∘ g) f q s :=
   ⟨fun h ↦ h.comp_tendsto tendsto_map, fun h u hu x hx ↦
     (h u hu x hx).imp fun _ ⟨ht, hev⟩ ↦ ⟨ht, eventually_map.2 hev⟩⟩
+
+/-- For a countably generated index filter on a first-countable domain, uniform
+convergence on compact subsets implies locally uniform convergence. -/
+theorem tendstoLocallyUniformlyOn_of_forall_isCompact
+    {ι X Y : Type*} [TopologicalSpace X] [FirstCountableTopology X] [UniformSpace Y]
+    {l : Filter ι} [l.IsCountablyGenerated] {U : Set X} {g : ι → X → Y} {p : X → Y}
+    (h : ∀ K, IsCompact K → K ⊆ U → TendstoUniformlyOn g p l K) :
+    TendstoLocallyUniformlyOn g p l U := by
+  refine tendstoLocallyUniformlyOn_iff_filter.mpr fun x hx V hV ↦ ?_
+  refine eventually_iff_seq_eventually.mpr fun z hz ↦ ?_
+  have hxz : Tendsto (fun n ↦ (z n).2) atTop (𝓝[U] x) := tendsto_snd.comp hz
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hxz.eventually self_mem_nhdsWithin)
+  -- The limit and the tail contained in `U` form a compact test set.
+  let K := insert x (range fun n : ℕ ↦ (z (n + N)).2)
+  have htail : Tendsto (fun n : ℕ ↦ (z (n + N)).2) atTop (𝓝 x) :=
+    (hxz.mono_right nhdsWithin_le_nhds).comp (tendsto_add_atTop_nat N)
+  have hKU : K ⊆ U := insert_subset hx (range_subset_iff.mpr fun n ↦ hN (n + N) (by omega))
+  filter_upwards [(tendsto_fst.comp hz).eventually (h K htail.isCompact_insert_range hKU V hV),
+    eventually_ge_atTop N] with n hn hnN
+  exact hn (z n).2 (mem_insert_of_mem _ ⟨n - N, by simp only [Nat.sub_add_cancel hnN]⟩)
 
 /-- **Subsequence principle for locally uniform convergence.** On a locally closed subset of a
 locally compact space, for instance an open or a closed subset, a sequence converges locally

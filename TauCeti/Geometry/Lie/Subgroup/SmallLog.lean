@@ -122,10 +122,7 @@ theorem add_mem_logSet (hx : x ∈ logSet ρ Γ) (hy : y ∈ logSet ρ Γ) (hc :
 theorem neg_mem_logSet (hx : x ∈ logSet ρ Γ) : -x ∈ logSet ρ Γ := by
   obtain ⟨a, ha, ha'⟩ := mem_logSet_iff.mp hx
   refine mem_logSet_iff.mpr ⟨a⁻¹, Γ.inv_mem ha, ?_⟩
-  rw [map_inv]
-  symm
-  apply Units.eq_inv_of_mul_eq_one_right
-  rw [ha', ← exp_add_of_commute (Commute.refl x).neg_left, neg_add_cancel, exp_zero]
+  rw [map_inv, ← Ring.inverse_exp, ← ha', Ring.inverse_unit]
 
 /-- Conjugation carries logarithms to logarithms of the conjugated group. -/
 theorem conj_mem_logSet {Γ' : Subgroup G} (g : G) (h : ∀ a ∈ Γ, g * a * g⁻¹ ∈ Γ')

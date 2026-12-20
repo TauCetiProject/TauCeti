@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Height.LocalLattice.Commuting
 import Mathlib.Algebra.Algebra.Subalgebra.Centralizer
 import Mathlib.Algebra.Group.Commute.Hom
 public import TauCeti.Algebra.Algebra.Unipotent
+public import TauCeti.RepresentationTheory.Intertwining.Transport
 
 import TauCeti.Analysis.Normed.Algebra.Basic
 
@@ -35,29 +36,6 @@ open MulAction Subgroup Polynomial TauCeti.Polynomial
 namespace MonoidHom
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
-
-section
-
-variable {ι G R : Type*} [Group G] [Semiring R] [Algebra ℝ R]
-  (ρ : G →* Rˣ) (e : R ≃ₗ[ℝ] (ι → ℝ))
-
-/-- Conjugation expressed in the same linear coordinates. -/
-noncomputable def logConj (g : G) : (ι → ℝ) →ₗ[ℝ] (ι → ℝ) :=
-  e.toLinearMap ∘ₗ Units.conjLinear ℝ (ρ g) ∘ₗ e.symm.toLinearMap
-
-theorem logConj_apply (g : G) (x : ι → ℝ) :
-    logConj ρ e g x = e (Units.conjLinear ℝ (ρ g) (e.symm x)) := (rfl)
-
-@[simp] theorem logConj_inv (g : G) (x : ι → ℝ) :
-    logConj ρ e g⁻¹ (logConj ρ e g x) = x := by
-  simp only [logConj_apply, LinearEquiv.symm_apply_apply]
-  rw [← mul_apply_eq_comp, ← map_mul, ← map_mul, inv_mul_cancel, map_one, map_one]
-  exact e.apply_symm_apply x
-
-theorem logConj_injective (g : G) : Function.Injective (logConj ρ e g) :=
-  Function.LeftInverse.injective (logConj_inv ρ e g)
-
-end
 
 variable {ι G R : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R]
   [CompleteSpace R] (ρ : G →* Rˣ) (Γ : Subgroup G) (e : R ≃ₗ[ℝ] (ι → ℝ))
@@ -100,9 +78,10 @@ variable {X : Type*} [MulAction G X]
 /-- Conjugation maps a stabilizer logarithm to a logarithm at the new point. -/
 theorem logConj_mem_vectors (g : G) (y : X) {x : ι → ℝ}
     (hx : x ∈ (logFamily ρ (MulAction.stabilizer G y) e).vectors) :
-    logConj ρ e g x ∈ (logFamily ρ (MulAction.stabilizer G (g • y)) e).vectors := by
+    Representation.transport ((Units.conjLinear ℝ).comp ρ) e g x ∈
+      (logFamily ρ (MulAction.stabilizer G (g • y)) e).vectors := by
   rw [mem_logFamily_vectors] at hx ⊢
-  rw [logConj_apply, LinearEquiv.symm_apply_apply]
+  rw [Representation.transport_apply, MonoidHom.comp_apply, LinearEquiv.symm_apply_apply]
   rw [Units.conjLinear_apply]
   refine conj_mem_logSet g (Γ := MulAction.stabilizer G y) ?_ hx
   intro a ha
@@ -113,12 +92,14 @@ theorem logConj_mem_vectors (g : G) (y : X) {x : ι → ℝ}
 of the original stabilizer. -/
 theorem exists_logConj_eq (g : G) (y : X) {x : R}
     (hx : x ∈ logSet ρ (MulAction.stabilizer G (g • y))) :
-    ∃ z ∈ (logFamily ρ (MulAction.stabilizer G y) e).vectors, logConj ρ e g z = e x := by
+    ∃ z ∈ (logFamily ρ (MulAction.stabilizer G y) e).vectors,
+      Representation.transport ((Units.conjLinear ℝ).comp ρ) e g z = e x := by
   have hm : e x ∈ (logFamily ρ (MulAction.stabilizer G (g • y)) e).vectors := by
     rwa [mem_logFamily_vectors, LinearEquiv.symm_apply_apply]
   have h := logConj_mem_vectors ρ e g⁻¹ (g • y) hm
   rw [inv_smul_smul] at h
-  exact ⟨_, h, by simpa only [inv_inv] using logConj_inv ρ e g⁻¹ (e x)⟩
+  exact ⟨_, h, Representation.self_inv_apply
+    (Representation.transport ((Units.conjLinear ℝ).comp ρ) e) g (e x)⟩
 
 /-- A short logarithm commuting with every short logarithm gives a vector
 with the same properties under the conjugation map. -/
@@ -127,8 +108,9 @@ theorem exists_short_central_vector [Fintype ι] (g : G) (y : X) {α r : ℝ}
     (hne : x ≠ 0) (hs : ‖e x‖ < α)
     (hc : ∀ z ∈ logSet ρ (MulAction.stabilizer G (g • y)), ‖e z‖ ≤ r → Commute z x) :
     ∃ v ∈ (logFamily ρ (MulAction.stabilizer G y) e).vectors,
-      v ≠ 0 ∧ ‖logConj ρ e g v‖ < α ∧
-      ∀ w ∈ (logFamily ρ (MulAction.stabilizer G y) e).vectors, ‖logConj ρ e g w‖ ≤ r →
+      v ≠ 0 ∧ ‖Representation.transport ((Units.conjLinear ℝ).comp ρ) e g v‖ < α ∧
+      ∀ w ∈ (logFamily ρ (MulAction.stabilizer G y) e).vectors,
+        ‖Representation.transport ((Units.conjLinear ℝ).comp ρ) e g w‖ ≤ r →
         w ∈ (logFamily ρ (MulAction.stabilizer G y) e).centralizer v := by
   obtain ⟨v, hv, he⟩ := exists_logConj_eq ρ e g y hx
   refine ⟨v, hv, ?_, he.symm ▸ hs, ?_⟩
@@ -137,13 +119,15 @@ theorem exists_short_central_vector [Fintype ι] (g : G) (y : X) {α r : ℝ}
     apply e.injective
     rw [← he, hv0, map_zero, map_zero]
   intro w hw hh
-  have hm : e.symm (logConj ρ e g w) ∈ logSet ρ (MulAction.stabilizer G (g • y)) :=
+  have hm : e.symm (Representation.transport ((Units.conjLinear ℝ).comp ρ) e g w) ∈
+      logSet ρ (MulAction.stabilizer G (g • y)) :=
     (mem_logFamily_vectors _ _ _).mp (logConj_mem_vectors ρ e g y hw)
   have h := hc _ hm (by rwa [LinearEquiv.apply_symm_apply])
-  rw [logConj_apply, LinearEquiv.symm_apply_apply] at h
+  rw [Representation.transport_apply, MonoidHom.comp_apply, LinearEquiv.symm_apply_apply] at h
   rw [mem_logFamily_centralizer]
   have hv' : Units.conjLinear ℝ (ρ g) (e.symm v) = x := e.injective (by
-    rwa [← logConj_apply])
+    rw [Representation.transport_apply, MonoidHom.comp_apply] at he
+    exact he)
   rw [← hv'] at h
   simp only [Units.conjLinear_apply] at h
   exact Commute.of_map

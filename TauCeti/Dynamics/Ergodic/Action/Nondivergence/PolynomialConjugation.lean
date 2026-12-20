@@ -54,16 +54,18 @@ private theorem norm_logConj_ge_of_notMem_thinPart {ι X : Type*} [Fintype ι] [
     (hU : ∀ Γ : Subgroup G, (∀ a ∈ Γ, a ∈ V → a = 1) →
       ∀ x ∈ logSet ρ Γ, ‖e x‖ < r → x = 0) :
     ∀ x ∈ (logFamily ρ (MulAction.stabilizer G y) e).vectors, x ≠ 0 →
-      r ≤ ‖logConj ρ e g x‖ := by
+      r ≤ ‖Representation.transport ((Units.conjLinear ℝ).comp ρ) e g x‖ := by
   intro x hx hne
   by_contra! hsmall
   have hstab (a) (ha : a ∈ MulAction.stabilizer G (g • y)) (hav : a ∈ V) : a = 1 :=
     mem_compl_thinPart_iff.mp hthick a hav ha
-  have hm : e.symm (logConj ρ e g x) ∈ logSet ρ (MulAction.stabilizer G (g • y)) :=
+  have hm : e.symm (Representation.transport ((Units.conjLinear ℝ).comp ρ) e g x) ∈
+      logSet ρ (MulAction.stabilizer G (g • y)) :=
     (mem_logFamily_vectors _ _ _).mp (logConj_mem_vectors ρ e g y hx)
   have hz := hU _ hstab _ hm (by rwa [LinearEquiv.apply_symm_apply])
   apply hne
-  apply logConj_injective ρ e g
+  apply (Representation.apply_bijective
+    (Representation.transport ((Units.conjLinear ℝ).comp ρ) e) g).injective
   rw [map_zero]
   exact e.symm.injective (hz.trans (map_zero e.symm).symm)
 
@@ -99,16 +101,18 @@ theorem exists_volume_thinPart_bound_of_polynomial_conjugation (hρ : IsEmbeddin
       exact bot_le)
   have hab := lt_of_not_ge hba
   let A := logFamily ρ (MulAction.stabilizer G y) e
-  let Q (t : ℝ) := logConj ρ e (u t)
+  let Q (t : ℝ) := Representation.transport ((Units.conjLinear ℝ).comp ρ) e (u t)
   have hQ (x) : IsPolynomialPath d (fun t ↦ Q t x) := by
     refine ⟨fun i ↦ ?_⟩
-    simp only [Q, logConj_apply]
+    simp only [Q, Representation.transport_apply, MonoidHom.comp_apply]
     exact hp (e.symm x) (LinearMap.proj i ∘ₗ e.toLinearMap)
   have hinit := norm_logConj_ge_of_notMem_thinPart ρ e (r := r) hthick
     (fun Γ hΓ x hx hnorm ↦ hU Γ hΓ _ hx (by simpa using hr' (mem_ball_zero_iff.mpr hnorm)))
   have := hρ.isInducing.isTopologicalGroup ρ
   have := discreteTopology_stabilizer_of_notMem_thinPart hV hthick
-  apply (measure_mono _).trans (hh A Q (fun t ↦ logConj_injective ρ e (u t)) hQ hab ⟨s, hs, hinit⟩)
+  have hi (t : ℝ) : Function.Injective (Q t) :=
+    (Representation.apply_bijective (Representation.transport _ e) (u t)).injective
+  apply (measure_mono _).trans (hh A Q hi hQ hab ⟨s, hs, hinit⟩)
   rintro t ⟨ht, hthin⟩
   obtain ⟨g, hg, hne, hfix⟩ := mem_thinPart_iff.mp hthin
   have := discreteTopology_stabilizer_of_mem_orbit (G := G) (x := u s • y) (y := u t • y)
