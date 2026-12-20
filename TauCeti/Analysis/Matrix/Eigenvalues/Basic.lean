@@ -83,7 +83,9 @@ sorted eigenvalues are positive (nonnegative), and the shift `c • 1 - A` is po
 (semidefinite) exactly when every eigenvalue of `A` is below (at most) `c`
 (`Matrix.IsHermitian.posDef_smul_one_sub_iff`, `Matrix.IsHermitian.posSemidef_smul_one_sub_iff`),
 since its sorted eigenvalues are `c - λ` in reverse order
-(`Matrix.IsHermitian.eigenvalues₀_neg_add_smul_one`).
+(`Matrix.IsHermitian.eigenvalues₀_neg_add_smul_one`). Likewise `A - c • 1` is positive
+semidefinite exactly when every eigenvalue of `A` is at least `c`
+(`Matrix.IsHermitian.posSemidef_sub_smul_one_iff`).
 Arbitrary finite index types, including empty ones, are allowed.
 
 The perturbation estimate combines the operator Weyl inequality in
@@ -602,6 +604,11 @@ theorem PosSemidef.eigenvalues₀_fromBlocks_zero₁₁_zero₁₂_zero₂₁ {m
   · exact Finset.prod_congr rfl fun j _ ↦ by simp [hg]
   · simp [hg]
 
+/-- A Hermitian matrix with a positive lower bound on its eigenvalues is positive definite. -/
+theorem IsHermitian.posDef_of_le_eigenvalues (hA : A.IsHermitian) {c : ℝ} (hc : 0 < c)
+    (hle : ∀ i, c ≤ hA.eigenvalues i) : A.PosDef :=
+  hA.posDef_iff_eigenvalues_pos.mpr fun i ↦ hc.trans_le (hle i)
+
 /-- A Hermitian matrix is positive definite exactly when all its sorted eigenvalues are
 positive. -/
 theorem IsHermitian.posDef_iff_eigenvalues₀_pos (hA : A.IsHermitian) :
@@ -644,6 +651,17 @@ theorem IsHermitian.posSemidef_smul_one_sub_iff (hA : A.IsHermitian) (c : ℝ) :
   rw [← neg_add_eq_sub, hB.posSemidef_iff_eigenvalues₀_nonneg]
   simp only [hA.eigenvalues₀_neg_add_smul_one c hB, sub_nonneg]
   exact (Fin.rev_surjective.forall (p := fun i ↦ hA.eigenvalues₀ i ≤ c)).symm
+
+/-- **Shifted positive semidefiniteness from below.** For a Hermitian matrix `A` and a real `c`,
+the matrix `A - c • 1` is positive semidefinite, that is `c • 1 ≤ A` in the Loewner order, exactly
+when every eigenvalue of `A` is at least `c`. -/
+theorem IsHermitian.posSemidef_sub_smul_one_iff (hA : A.IsHermitian) (c : ℝ) :
+    (A - c • (1 : Matrix ι ι 𝕜)).PosSemidef ↔ ∀ i, c ≤ hA.eigenvalues₀ i := by
+  have hB : (A + (-c) • (1 : Matrix ι ι 𝕜)).IsHermitian :=
+    hA.add (isHermitian_one.smul (IsSelfAdjoint.all _))
+  rw [sub_eq_add_neg, ← neg_smul, hB.posSemidef_iff_eigenvalues₀_nonneg,
+    hA.eigenvalues₀_add_smul_one (-c) hB]
+  simp only [Pi.add_apply, ← sub_eq_add_neg, sub_nonneg]
 
 open scoped InnerProductSpace in
 /-- **The second smallest eigenvalue bounds the quadratic form below off a kernel vector.** For a

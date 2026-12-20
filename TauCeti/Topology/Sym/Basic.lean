@@ -98,6 +98,12 @@ instance instTopologicalSpace : TopologicalSpace (Sym α n) :=
 theorem continuous_ofFn : Continuous (ofFn : (Fin n → α) → Sym α n) :=
   continuous_coinduced_rng
 
+/-- The diagonal map, sending a point to the unordered tuple of `n` copies of it, is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_replicate : Continuous (fun a : α => replicate n a) := by
+  simp_rw [← ofFn_const]
+  exact continuous_ofFn.comp (continuous_pi fun _ => continuous_id)
+
 /-- `Sym.ofFn` presents `Sym α n` as a topological quotient of `Fin n → α`. -/
 theorem isQuotientMap_ofFn : IsQuotientMap (ofFn : (Fin n → α) → Sym α n) :=
   ⟨⟨rfl⟩, ofFn_surjective⟩

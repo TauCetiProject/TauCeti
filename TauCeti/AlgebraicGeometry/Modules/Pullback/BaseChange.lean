@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Localization
@@ -75,6 +76,8 @@ scalars gives a map of presheaves of `R'`-modules `R' ⊗_R Γ(M, -) ⟶ Γ(g^* 
   affine open, along any base-ring map.
 * `AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSectionsLE`: for affine opens `U` and
   `V ≤ g⁻¹ U`, sections over `V` of the pullback are the base change along `Γ(X, U) → Γ(Y, V)`;
+  `AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSectionsLE_appLE` takes both scalar actions
+  through `g.appLE`, with the linear map given by pulling back sections.
   `AlgebraicGeometry.Scheme.Hom.isBaseChange_app_pullbackSectionsLE_of_isIso` transports this
   along a morphism `g^* M ⟶ N` inducing an isomorphism on sections over `V`.
 * `AlgebraicGeometry.Scheme.Hom.flat_sectionsBase_pullback`: flatness of the sections over an
@@ -319,6 +322,17 @@ lemma pullbackSectionsBaseLinear_apply
       ∀ s : Γ(M, U), g.pullbackSectionsBaseLinear M U C s = g.pullbackSections M U s := by
   intro _ _ _ _ _ _ s
   rfl
+
+/-- Pullback along a structure morphism respects the base-ring action on global sections. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackSectionsLE_ΓSpecIso_inv_smul
+    {A : Type u} [CommRing A] {Z : Scheme.{u}} [Z.Over (Spec (.of A))]
+    (F : (Spec (.of A)).Modules) (r : A) (s : Γ(F, ⊤)) :
+    (Z ↘ Spec (.of A)).pullbackSectionsLE F ⊤ ⊤ (Z ↘ Spec (.of A)).preimage_top.ge
+        ((Scheme.ΓSpecIso (.of A)).inv r • s) =
+      r • (Z ↘ Spec (.of A)).pullbackSectionsLE F ⊤ ⊤ (Z ↘ Spec (.of A)).preimage_top.ge s := by
+  rw [map_smulₛₗ, base_smul_globalSections_eq_baseRingToStructurePresheaf_smul,
+    Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.comp_apply]
+
 /-- Affine base change of quasicoherent sections over the original base ring. No flatness,
 finiteness, or Noetherian hypothesis is needed. Caller-supplied module structures are retained. -/
 theorem isBaseChange_pullbackSections [M.IsQuasicoherent]
@@ -905,6 +919,21 @@ theorem isBaseChange_pullbackSectionsLE {U : X.Opens} (hU : IsAffineOpen U) {V :
       fun r s ↦ by rw [RingHom.algebraMap_toAlgebra, appLE_eq_id_of_eq_id rfl _ le_rfl]; rfl) _
   convert h using 1
   exact LinearMap.ext hφ
+
+/-- Pullback of sections over an affine pair exhibits `Γ(g^* M, V)` as the base change of
+`Γ(M, U)`, with the scalar actions on both `Γ(Y, V)` and `Γ(g^* M, V)` induced by `g.appLE`.
+The linear map is `pullbackSectionsLE` with scalars restricted along this ring map. -/
+theorem isBaseChange_pullbackSectionsLE_appLE {U : X.Opens} (hU : IsAffineOpen U)
+    {V : Y.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) :
+    let := (g.appLE U V hVU).hom.toAlgebra
+    let := Module.compHom Γ((pullback g).obj M, V) (g.appLE U V hVU).hom
+    let := IsScalarTower.of_compHom Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)
+    IsBaseChange Γ(Y, V)
+      ((g.pullbackSectionsLE M U V hVU).toLinearMapOfCompHom fun _ _ ↦ rfl) := by
+  intro _ _ _
+  refine g.isBaseChange_pullbackSectionsLE M hU hV hVU (fun _ ↦ rfl) _ ?_
+  intro s
+  rw [LinearMap.coe_toLinearMapOfCompHom]
 
 /-- Pullback of sections to affine opens `U` and `V ≤ g⁻¹ U` is injective whenever the scalar-unit
 map `m ↦ 1 ⊗ m` into `Γ(Y, V) ⊗[Γ(X, U)] Γ(M, U)` is injective. -/
