@@ -9,6 +9,7 @@ public import TauCeti.Algebra.MvPolynomial.Monomial
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
+import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Data.Fintype.Fiber
 
 /-!
@@ -58,6 +59,10 @@ exactly as the Schur polynomial itself vanishes for such a shape
   `⟨s.degree, weightPartition s rfl⟩ : Σ n, n.Partition` of a monomial, which renaming the letters
   injectively does not change (`TauCeti.sigma_mk_weightPartition_mapDomain`,
   `TauCeti.sigma_mk_weightPartition_embDomain`).
+* `TauCeti.weightPartition_dominates_of_min_le`: moving a pair of exponents of a monomial closer
+  together, keeping their sum, lowers the partition of its exponents in the dominance order.
+  `TauCeti.sym2_eq_of_weightPartition_eq`: if the partition does not change, the pair is only
+  exchanged.
 * `TauCeti.coeff_msymm`: a monomial symmetric polynomial has coefficient `1` at the monomials of
   its shape and `0` at every other monomial.
   `TauCeti.coeff_msymm_eq_ite` states this with no hypothesis on the degree, using
@@ -182,6 +187,58 @@ theorem prod_map_weightPartition_parts {M : Type*} [CommMonoid M] {φ : ℕ → 
     ((weightPartition d h).parts.map φ).prod = ∏ x, φ (d x) := by
   rw [weightPartition_parts, Multiset.map_map]
   exact Finsupp.prod_fintype d (fun _ k => φ k) fun _ => hφ
+
+omit [Fintype σ] in
+/-- The number of boxes in the first `k` columns of the partition of the exponents of `d` is
+`∑ₗ min k dₗ`, summed over any finite set of letters containing those occurring in `d`. -/
+private theorem sum_map_min_weightPartition_parts {s : Finset σ} (d : σ →₀ ℕ)
+    (hd : d.degree = n) (hs : d.support ⊆ s) (k : ℕ) :
+    ((weightPartition d hd).parts.map (min k)).sum = ∑ l ∈ s, min k (d l) := by
+  rw [weightPartition_parts, Multiset.map_map]
+  exact Finset.sum_subset hs fun l _ hl ↦ by simp [Finsupp.notMem_support_iff.1 hl]
+
+omit [Fintype σ] in
+/-- Two exponent vectors agreeing away from `i ≠ j` have numbers of boxes in their first `k`
+columns differing only by the contributions of `i` and `j`. -/
+private theorem sum_map_min_weightPartition_parts_add {a e : σ →₀ ℕ} (ha : a.degree = n)
+    (he : e.degree = n) {i j : σ} (hij : i ≠ j) (hl : ∀ l, l ≠ i → l ≠ j → e l = a l) (k : ℕ) :
+    ((weightPartition e he).parts.map (min k)).sum + (min k (a i) + min k (a j)) =
+      ((weightPartition a ha).parts.map (min k)).sum + (min k (e i) + min k (e j)) := by
+  set s := a.support ∪ e.support ∪ {i, j}
+  rw [sum_map_min_weightPartition_parts e he (s := s) (by intro l; simp +contextual [s]),
+    sum_map_min_weightPartition_parts a ha (s := s) (by intro l; simp +contextual [s])]
+  exact Finset.sum_add_add_eq_sum_add_add_of_eq_outside_two (s := s)
+    (f := fun l ↦ min k (e l)) (g := fun l ↦ min k (a l)) (by simp [s]) (by simp [s]) hij
+    fun l _ hi hj ↦ by rw [hl l hi hj]
+
+omit [Fintype σ] in
+/-- **Moving a pair of exponents closer together lowers the partition of the exponents** in the
+dominance order: if `e` agrees with `a` away from `i ≠ j`, with `eᵢ + eⱼ = aᵢ + aⱼ` and
+`min aᵢ aⱼ ≤ min eᵢ eⱼ`, then the partition of the exponents of `a` dominates that of `e`. -/
+theorem weightPartition_dominates_of_min_le {a e : σ →₀ ℕ} (ha : a.degree = n)
+    (he : e.degree = n) {i j : σ} (hij : i ≠ j) (hl : ∀ l, l ≠ i → l ≠ j → e l = a l)
+    (hs : e i + e j = a i + a j) (hm : min (a i) (a j) ≤ min (e i) (e j)) :
+    (weightPartition a ha).Dominates (weightPartition e he) := by
+  refine Nat.Partition.dominates_iff_forall_sum_map_min_le.2 fun k ↦ ?_
+  have := sum_map_min_weightPartition_parts_add ha he hij hl k
+  omega
+
+omit [Fintype σ] in
+/-- **Two monomials of the same shape that agree away from `i ≠ j` have the same pair of exponents
+at `i` and `j`**, possibly exchanged. -/
+theorem sym2_eq_of_weightPartition_eq {a b : σ →₀ ℕ} (ha : a.degree = n) (hb : b.degree = n)
+    (h : weightPartition a ha = weightPartition b hb) {i j : σ} (hij : i ≠ j)
+    (hl : ∀ l, l ≠ i → l ≠ j → b l = a l) : s(b i, b j) = s(a i, a j) := by
+  -- The numbers of boxes in the first `k` columns agree, so the contributions of `i` and `j` do.
+  have hcol (k : ℕ) : min k (a i) + min k (a j) = min k (b i) + min k (b j) := by
+    have := sum_map_min_weightPartition_parts_add ha hb hij hl k
+    rw [h] at this
+    omega
+  have := hcol (min (a i) (a j))
+  have := hcol (min (b i) (b j))
+  have := hcol (a i + a j + b i + b j)
+  rw [Sym2.eq_iff]
+  omega
 
 omit [Fintype σ] in
 /-- **Renaming the letters injectively does not change the partition of the exponents** of a
