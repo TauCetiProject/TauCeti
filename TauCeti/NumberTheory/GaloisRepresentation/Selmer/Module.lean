@@ -37,6 +37,9 @@ records the consequences of the properties of `I_T` for the dependence on `S`.
   over a finite place outside `S`.
 * `TauCeti.GaloisRep.cocycleSelmerModule_inertiaAbove_compl_mono`: enlarging `S` and dropping
   relations enlarges the Selmer module.
+* `TauCeti.GaloisRep.mem_cocycleSelmerModule_inertiaAbove_compl_of_eq_zero_on_inertiaAbove`: a
+  member for `(S, L)` lies in the Selmer module for `(T, L')` whenever `L' ⊆ L` and it vanishes on
+  inertia above every place in `S \ T`.
 -/
 
 public section
@@ -66,5 +69,20 @@ theorem cocycleSelmerModule_inertiaAbove_compl_mono {S' : Set (HeightOneSpectrum
     cocycleSelmerModule O V ρ (inertiaAbove E Ω Sᶜ) L ≤
       cocycleSelmerModule O V ρ (inertiaAbove E Ω S'ᶜ) L' :=
   cocycleSelmerModule_anti (inertiaAbove_mono (Set.compl_subset_compl.mpr hS)) hL
+
+/-- **Shrinking the ramification set by vanishing on `S \ T`**: a member of the Selmer module for
+`(S, L)` belongs to the Selmer module for `(T, L')` whenever `L' ⊆ L` and it vanishes on inertia
+above every place in `S \ T`. -/
+theorem mem_cocycleSelmerModule_inertiaAbove_compl_of_eq_zero_on_inertiaAbove
+    {T : Set (HeightOneSpectrum (𝓞 E))} {L' : Set ((Ω ≃ₐ[E] Ω) →₀ Λ)} {c : (Ω ≃ₐ[E] Ω) → V}
+    (hc : c ∈ cocycleSelmerModule O V ρ (inertiaAbove E Ω Sᶜ) L) (hL : L' ⊆ L)
+    (hunr : ∀ v ∈ S \ T, ∀ g ∈ inertiaAbove E Ω {v}, c g = 0) :
+    c ∈ cocycleSelmerModule O V ρ (inertiaAbove E Ω Tᶜ) L' := by
+  obtain ⟨hlc, hcoc, hI, hrel⟩ := mem_cocycleSelmerModule_iff.mp hc
+  refine mem_cocycleSelmerModule_iff.mpr ⟨hlc, hcoc, fun g hg ↦ ?_, fun R hR ↦ hrel R (hL hR)⟩
+  obtain ⟨v, hvT, A, hA, hgA⟩ := mem_inertiaAbove_iff.mp hg
+  by_cases hvS : v ∈ S
+  · exact hunr v ⟨hvS, hvT⟩ g (map_inertiaSubgroup_subset_inertiaAbove rfl hA hgA)
+  · exact hI g (map_inertiaSubgroup_subset_inertiaAbove hvS hA hgA)
 
 end TauCeti.GaloisRep

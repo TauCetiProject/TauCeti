@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import TauCeti.RingTheory.Valuation.Center
+import TauCeti.RingTheory.Valuation.Ramification.Group
 
 /-!
 # Tame generators of inertia at a place of `Ω`
@@ -38,6 +39,8 @@ unity. The uniformiser and the root may depend on `n`, and the primitive root is
   tame generator is not the identity.
 * `ValuationSubring.IsTameGeneratorAt.inv`, `ValuationSubring.isTameGeneratorAt_inv_iff`: tame
   generators are stable under inversion.
+* `ValuationSubring.IsTameGeneratorAt.of_semiconj`: tame generators transport along a ring
+  automorphism of `Ω` restricting to a valuation-preserving automorphism of `K`.
 
 ## Implementation notes
 
@@ -74,6 +77,7 @@ of `Gal(Ω/K)`, for any field extension `Ω` of `K`.
 public section
 
 open IsDedekindDomain
+open scoped Pointwise
 
 namespace ValuationSubring
 
@@ -128,6 +132,25 @@ theorem inv (h : A.IsTameGeneratorAt v γ) : A.IsTameGeneratorAt v γ⁻¹ where
     obtain ⟨π, hπ, y, hy, hprim⟩ := h.exists_root n hn
     refine ⟨π, hπ, γ y, by rw [← map_pow, hy, AlgEquiv.commutes], ?_⟩
     simpa only [AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply, inv_div] using hprim.inv
+
+/-- **Tame generators transport along a ring automorphism.** Let `c` be a ring automorphism of `Ω`
+restricting to `τ` on `K`, and let `w` be a finite place with
+`w.valuation K (τ x) = v.valuation K x` and the same residue characteristic as `v`. If
+`c ∘ γ = γ' ∘ c` and `γ` is a tame generator at `A` above `v`, then `γ'` is a tame generator at
+`c • A` above `w`. -/
+theorem of_semiconj (h : A.IsTameGeneratorAt v γ) {c : Ω ≃+* Ω} {τ : K ≃+* K}
+    (hc : ∀ x, c (algebraMap K Ω x) = algebraMap K Ω (τ x)) {w : HeightOneSpectrum R}
+    (hval : ∀ x : K, w.valuation K (τ x) = v.valuation K x)
+    (hchar : ∀ n : ℕ, (n : R) ∈ w.asIdeal ↔ (n : R) ∈ v.asIdeal)
+    {γ' : Ω ≃ₐ[K] Ω} (hsem : Function.Semiconj c γ γ') :
+    (c • A).IsTameGeneratorAt w γ' where
+  mem_inertia := (mem_map_inertiaSubgroup_smul_iff_of_semiconj hsem A).mpr h.mem_inertia
+  exists_root n hn := by
+    obtain ⟨π, hπ, y, hy, hprim⟩ := h.exists_root n ((hchar n).not.mp hn)
+    refine ⟨τ π, (hval π).trans hπ, c y, by rw [← map_pow, hy, hc], ?_⟩
+    have hdiv : γ' (c y) / c y = c (γ y / y) := by rw [map_div₀, hsem y]
+    rw [hdiv]
+    exact hprim.map_of_injective c.injective
 
 end IsTameGeneratorAt
 

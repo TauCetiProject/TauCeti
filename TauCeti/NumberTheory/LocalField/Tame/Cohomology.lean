@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Length
 public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.AffineAction
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Cocycle
 
 /-!
@@ -46,6 +48,9 @@ through the tame quotient `toTameQuotient K`. Consequently:
 * `TauCeti.TameCohomology.smul_apply_eq_natCard_smul_of_isArithFrobeniusLift_of_mem_inertiaSubgroup`
   : when `I_K` acts trivially on `M`, `σ • c τ = Nat.card 𝓀[K] • c τ` for any arithmetic Frobenius
   lift `σ` and `τ ∈ I_K`.
+* `TauCeti.TameCohomology.length_le_add_length_ker_sub_id`: for any `R`-submodule `Z` of continuous
+  `1`-cocycles with discrete `p`-torsion-free coefficients and trivial `P_K`-action, and any
+  `γ ∈ I_K`, `Module.length R Z ≤ Module.length R M + Module.length R (ker (γ - 1))`.
 
 ## References
 
@@ -179,5 +184,32 @@ theorem smul_apply_eq_natCard_smul_of_isArithFrobeniusLift_of_mem_inertiaSubgrou
     map_pow_of_smul_eq_self_of_mem_Z1 c.property (hI τ hτ),
     add_comm ((c : Field.absoluteGaloisGroup K → M) σ)] at heq
   exact add_right_cancel heq
+
+/-- **Tame cocycle length bound.** Let `M` be a discrete `p`-torsion-free `R`-module with an
+`R`-linear action of `G_K` that is trivial on wild inertia `P_K`. Then every `R`-submodule `Z` of
+continuous `1`-cocycles `G_K → M` has length at most `Module.length R M + Module.length R
+(ker (γ - 1))` for every `γ ∈ I_K`. -/
+theorem length_le_add_length_ker_sub_id {R : Type*} [Ring R] [Module R M]
+    [SMulCommClass (Field.absoluteGaloisGroup K) R M]
+    (hP : ∀ g ∈ wildInertiaSubgroup K, ∀ m : M, g • m = m)
+    (hM : ∀ m : M, ringChar 𝓀[K] • m = 0 → m = 0)
+    {Z : Submodule R (Field.absoluteGaloisGroup K → M)}
+    (hZ : ∀ c ∈ Z, c ∈ Z1 (Field.absoluteGaloisGroup K) M)
+    {γ : Field.absoluteGaloisGroup K} (hγ : γ ∈ inertiaSubgroup K) :
+    Module.length R Z ≤
+      Module.length R M +
+        Module.length R (LinearMap.ker (DistribSMul.toLinearMap R M γ - LinearMap.id)) := by
+  obtain ⟨σ, hσ⟩ := exists_isArithFrobeniusLift K
+  obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
+  refine IsCocycle₁.length_le_add_length_ker_sub_id
+    (fun c hc ↦ (mem_Z1_iff.mp (hZ c hc)).2) (t := τ) (γ := γ) (φ := σ)
+    (fun c hc hct ↦
+      apply_eq_zero_of_mem_inertiaSubgroup_of_tameGenerator hP hM ⟨c, hZ c hc⟩ τ hτ hct hγ)
+    (fun c hc hct ↦
+      apply_eq_zero_of_mem_inertiaSubgroup_of_tameGenerator hP hM ⟨c, hZ c hc⟩ τ hτ hct
+        (Subgroup.Normal.conj_mem' inferInstance γ hγ σ))
+    (fun c hc hct hcσ ↦ congrArg Subtype.val
+      (eq_zero_of_isArithFrobeniusLift_of_apply_tameGenerator_eq_zero hP hM ⟨c, hZ c hc⟩ hσ τ hτ
+        hcσ hct))
 
 end TauCeti.TameCohomology
