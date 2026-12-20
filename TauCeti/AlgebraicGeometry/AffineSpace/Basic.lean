@@ -318,7 +318,11 @@ theorem specMvPolynomialIsoAffineSpaceULift_inv_left :
     overSpecIsoOfAlgEquiv_inv_left, Over.mk_left, Category.assoc]
   exact congrArg ((AffineSpace.SpecIso (ULift.{u} ι) (.of R)).hom ≫ ·) (Category.id_comp _)
 
+instance : IsIso (specMvPolynomialIsoAffineSpaceULift R ι).hom.left :=
+  (Over.forget _).map_isIso (specMvPolynomialIsoAffineSpaceULift R ι).hom
+
 /-- The comparison with polynomial spectrum commutes with the projections to the base. -/
+@[reassoc, simp]
 theorem specMvPolynomialIsoAffineSpaceULift_hom_left_over :
     (specMvPolynomialIsoAffineSpaceULift R ι).hom.left ≫
       𝔸(ULift.{u} ι; Spec (.of R)) ↘ Spec (.of R) =

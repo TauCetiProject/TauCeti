@@ -40,7 +40,7 @@ theorem isRelativeStrictNormalCrossings_ofIdealTop_span_prod_X (n r : ℕ) (hr :
     (Fin.castLEEmb hr).trans Equiv.ulift.symm.toEmbedding
   let e := AffineSpace.specMvPolynomialIsoAffineSpaceULift K (Fin n)
   let η : Spec (.of (MvPolynomial (Fin n) K)) ⟶ 𝔸(ULift.{u} (Fin n); Spec (.of K)) := e.hom.left
-  have : IsIso η := (Over.forget _).map_isIso e.hom
+  have : IsIso η := inferInstanceAs (IsIso e.hom.left)
   have hw : η ≫ 𝔸(ULift.{u} (Fin n); Spec (.of K)) ↘ Spec (.of K) =
       Spec.algebraMap K (MvPolynomial (Fin n) K) :=
     specMvPolynomialIsoAffineSpaceULift_hom_left_over K (Fin n)

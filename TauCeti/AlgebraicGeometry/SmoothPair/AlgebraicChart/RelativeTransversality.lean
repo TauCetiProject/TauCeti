@@ -50,16 +50,17 @@ noncomputable def coordMor :
 theorem coordMor_over :
     coordMor c ≫ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) ↘ Spec (.of K) =
       Spec.map (CommRingCat.ofHom σ) := by
-  erw [coordMor, Category.assoc, AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_over,
+  unfold coordMor
+  erw [Category.assoc, AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_over,
     Spec.algebraMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
     MvPolynomial.algebraMap_eq, c.coord_comp_C]
 
 instance : Etale c.coordMor := by
   have : Etale (Spec.map (CommRingCat.ofHom c.coord)) :=
     (HasRingHomProperty.Spec_iff (P := @Etale.{u})).mpr c.etale
-  let η : Spec (.of (MvPolynomial (Fin c.n) K)) ⟶ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) :=
-    (AffineSpace.specMvPolynomialIsoAffineSpaceULift K (Fin c.n)).hom.left
-  have : IsIso η := (Over.forget _).map_isIso _
+  let e := AffineSpace.specMvPolynomialIsoAffineSpaceULift K (Fin c.n)
+  let η : Spec (.of (MvPolynomial (Fin c.n) K)) ⟶ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) := e.hom.left
+  have : IsIso η := inferInstanceAs (IsIso e.hom.left)
   exact (inferInstance : Etale (Spec.map (CommRingCat.ofHom c.coord) ≫ η))
 
 include c in
@@ -73,7 +74,8 @@ theorem smooth_spec_map : Smooth (Spec.map (CommRingCat.ofHom σ)) := by
 theorem coordMor_appTop_coord (j : Fin c.n) :
     c.coordMor.appTop (AffineSpace.coord (Spec (.of K)) (ULift.up j)) =
       (Scheme.ΓSpecIso R).inv (c.coord (MvPolynomial.X j)) := by
-  erw [coordMor, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
+  unfold coordMor
+  erw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
     AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord,
     Spec.map_appTop_ΓSpecIso_inv]
   simp
@@ -87,11 +89,9 @@ theorem isRelativeTransverse_sncData :
   have hrel := (AffineSpace.isRelativeTransverse_coordHyperplaneSNCData (Spec (.of K)) Kset).comap
     (coordMor c)
   rw [coordMor_over c, SNCData.isRelativeTransverse_iff] at hrel
-  let e : c.sncData.ι ≃ Kset :=
-    Equiv.ofBijective
-      (fun i ↦ ⟨emb i.down, Finset.mem_map_of_mem emb (Finset.mem_univ _)⟩)
-      ⟨fun _ _ h ↦ congrArg ULift.up (emb.injective (congrArg Subtype.val h)),
-       fun ⟨_, hj⟩ ↦ let ⟨i, _, hi⟩ := Finset.mem_map.mp hj; ⟨ULift.up i, Subtype.ext hi⟩⟩
+  let e : c.sncData.ι ↪ Kset :=
+    ⟨fun i ↦ ⟨emb i.down, Finset.mem_map_of_mem emb (Finset.mem_univ _)⟩,
+      fun _ _ h ↦ congrArg ULift.up (emb.injective (congrArg Subtype.val h))⟩
   have hcomp (i : c.sncData.ι) :
       ((AffineSpace.coordHyperplaneSNCData (Spec (.of K)) Kset).comap (coordMor c)).comp (e i) =
         c.sncData.comp i := by
@@ -105,10 +105,10 @@ theorem isRelativeTransverse_sncData :
   rw [SNCData.isRelativeTransverse_iff]
   intro J hJ
   have hstr : ((AffineSpace.coordHyperplaneSNCData (Spec (.of K)) Kset).comap (coordMor c)).stratum
-      (J.map e.toEmbedding) = c.sncData.stratum J := by
+      (J.map e) = c.sncData.stratum J := by
     rw [SNCData.stratum_def, SNCData.stratum_def, Finset.map_eq_image, Finset.iSup_finset_image]
     exact iSup_congr fun i ↦ iSup_congr fun _ ↦ hcomp i
-  have h := hrel (J.map e.toEmbedding) hJ.map
+  have h := hrel (J.map e) hJ.map
   rwa [hstr, Finset.card_map] at h
 
 end AlgebraicChart
