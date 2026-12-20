@@ -254,6 +254,52 @@ theorem symm_apply_apply (e : GradedPairEquiv P Q) (v : S.Carrier) : e.symm (e v
 theorem apply_symm_apply (e : GradedPairEquiv P Q) (w : T.Carrier) : e (e.symm w) = w :=
   e.toLinearEquiv.apply_symm_apply w
 
+@[simp]
+theorem toLinearEquiv_refl : (refl P).toLinearEquiv = LinearEquiv.refl ℂ S.Carrier :=
+  (rfl)
+
+@[simp]
+theorem toLinearEquiv_trans (e : GradedPairEquiv P Q) (f : GradedPairEquiv Q R) :
+    (e.trans f).toLinearEquiv = e.toLinearEquiv.trans f.toLinearEquiv :=
+  (rfl)
+
+/-- The inverse of the identity graded equivalence is the identity. -/
+@[simp]
+theorem refl_symm : (refl P).symm = refl P :=
+  (rfl)
+
+/-- The inverse of a composite is the composite of the inverses, in the opposite order. -/
+@[simp]
+theorem trans_symm (e : GradedPairEquiv P Q) (f : GradedPairEquiv Q R) :
+    (e.trans f).symm = f.symm.trans e.symm :=
+  (rfl)
+
+/-- The identity graded equivalence is a left unit for composition. -/
+@[simp]
+theorem refl_trans (e : GradedPairEquiv P Q) : (refl P).trans e = e :=
+  (rfl)
+
+/-- The identity graded equivalence is a right unit for composition. -/
+@[simp]
+theorem trans_refl (e : GradedPairEquiv P Q) : e.trans (refl Q) = e :=
+  (rfl)
+
+/-- Composition of graded equivalences of pairs is associative. -/
+theorem trans_assoc {V : GradedCoordSpace} {W : GradedPair V d} (e : GradedPairEquiv P Q)
+    (f : GradedPairEquiv Q R) (g : GradedPairEquiv R W) :
+    (e.trans f).trans g = e.trans (f.trans g) :=
+  (rfl)
+
+/-- A graded equivalence followed by its inverse is the identity. -/
+@[simp]
+theorem self_trans_symm (e : GradedPairEquiv P Q) : e.trans e.symm = refl P :=
+  ext e.symm_apply_apply
+
+/-- The inverse of a graded equivalence followed by the equivalence is the identity. -/
+@[simp]
+theorem symm_trans_self (e : GradedPairEquiv P Q) : e.symm.trans e = refl Q :=
+  ext e.apply_symm_apply
+
 /-- A graded equivalence of pairs maps each grade onto the corresponding grade. -/
 theorem map_grade (e : GradedPairEquiv P Q) (a : ℤ) :
     (S.grade a).map (e.toLinearEquiv : S.Carrier →ₗ[ℂ] T.Carrier) = T.grade a :=
