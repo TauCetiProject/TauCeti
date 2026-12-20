@@ -257,31 +257,29 @@ end MulAction
 
 namespace MulActionHom
 
-variable {G X : Type*} [Group G] [MulAction G X]
+variable {G X : Type*} [Group G] [MulAction G X] {σ : G → G}
 
 /-- The pairs `(x, g)` with `g • x = p x` are in bijection with the pairs of an element `g` and a
 point that `g` fixes and that `p` moves inside its orbit. The bijection does not change `x`. -/
-private noncomputable def transporterPairsEquivSigmaFixedBy (p : X →[G] X) :
+private noncomputable def transporterPairsEquivSigmaFixedBy (p : X →ₑ[σ] X) :
     {z : X × G // z.2 • z.1 = p z.1} ≃ Σ g : G, fixedBy p.movedInOrbit g :=
   calc
     {z : X × G // z.2 • z.1 = p z.1}
       ≃ Σ x : p.movedInOrbit, {g : G // g • (x : X) = p x} :=
-        { toFun z := ⟨⟨z.val.1, mem_movedInOrbit_iff.mpr ⟨z.val.2, z.property⟩⟩,
-            z.val.2, z.property⟩
-          invFun z := ⟨(z.1, z.2), z.2.property⟩
-          left_inv _ := rfl
-          right_inv _ := rfl }
+        (Equiv.subtypeProdEquivSigmaSubtype fun x g ↦ g • x = p x).trans
+          (Equiv.sigmaSubtypeEquivOfSubset (fun x ↦ {g : G // g • x = p x}) (· ∈ p.movedInOrbit)
+            fun _ g ↦ ⟨g.val, g.property⟩).symm
     _ ≃ Σ x : p.movedInOrbit, stabilizer G x :=
         Equiv.sigmaCongrRight fun x ↦
           (stabilizerEquivTransporter (mem_movedInOrbit_iff.mp x.property).choose_spec).symm.trans
             (Equiv.subtypeEquivRight fun g ↦ by simp [mem_stabilizer_iff, Subtype.ext_iff])
     _ ≃ Σ g : G, fixedBy p.movedInOrbit g :=
-        { toFun z := ⟨z.2, z.1, mem_fixedBy.mpr (mem_stabilizer_iff.mp z.2.property)⟩
-          invFun z := ⟨z.2, z.1, mem_stabilizer_iff.mpr (mem_fixedBy.mp z.2.property)⟩
-          left_inv _ := rfl
-          right_inv _ := rfl }
+        -- Both sides are the pairs `(x, g)` with `g • x = x`, sorted by `x` and by `g`.
+        (Equiv.subtypeProdEquivSigmaSubtype fun (x : p.movedInOrbit) (g : G) ↦ g • x = x).symm.trans
+          (((Equiv.prodComm _ _).subtypeEquiv fun _ ↦ Iff.rfl).trans
+            (Equiv.subtypeProdEquivSigmaSubtype fun (g : G) (x : p.movedInOrbit) ↦ g • x = x))
 
-private theorem coe_transporterPairsEquivSigmaFixedBy_snd (p : X →[G] X)
+private theorem coe_transporterPairsEquivSigmaFixedBy_snd (p : X →ₑ[σ] X)
     (z : {z : X × G // z.2 • z.1 = p z.1}) :
     ((p.transporterPairsEquivSigmaFixedBy z).2.val : X) = z.val.1 :=
   (rfl)
@@ -290,7 +288,7 @@ private theorem coe_transporterPairsEquivSigmaFixedBy_snd (p : X →[G] X)
 itself. The pairs `(x, g)` with `g • x = p x` are in bijection with the pairs of an orbit that `p`
 maps to itself and an element of `G`. For the identity map this is Burnside's lemma. Only the first
 component is canonical: it is the orbit of `x`. -/
-noncomputable def transporterPairsEquiv (p : X →[G] X) :
+noncomputable def transporterPairsEquiv (p : X →ₑ[σ] X) :
     {z : X × G // z.2 • z.1 = p z.1} ≃
       {ω : orbitRel.Quotient G X // p.orbitRelQuotientMap ω = ω} × G :=
   p.transporterPairsEquivSigmaFixedBy.trans <|
@@ -299,7 +297,7 @@ noncomputable def transporterPairsEquiv (p : X →[G] X) :
 
 /-- The first component of `transporterPairsEquiv` at `(x, g)` is the orbit of `x`. -/
 @[simp]
-theorem coe_transporterPairsEquiv_fst (p : X →[G] X) (z : {z : X × G // z.2 • z.1 = p z.1}) :
+theorem coe_transporterPairsEquiv_fst (p : X →ₑ[σ] X) (z : {z : X × G // z.2 • z.1 = p z.1}) :
     ((p.transporterPairsEquiv z).1 : orbitRel.Quotient G X) =
       Quotient.mk (orbitRel G X) z.val.1 := by
   rw [transporterPairsEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.prodCongr_apply,

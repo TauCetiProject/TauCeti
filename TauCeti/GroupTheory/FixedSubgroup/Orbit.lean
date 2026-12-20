@@ -211,13 +211,6 @@ theorem isPretransitive_fixedPoints [IsPretransitive H X] {x : X} (hx : φ x = x
 
 /-! ### Fixed orbits and orbits of fixed points -/
 
-/-- The orbit of `x` is fixed by the map that `φ` induces on orbits exactly when `φ x` lies in
-the orbit of `x`. -/
-theorem mk_mem_fixedPoints_orbitRelQuotientMap_iff {x : X} :
-    Quotient.mk (orbitRel H X) x ∈ Function.fixedPoints φ.orbitRelQuotientMap ↔
-      φ x ∈ orbit H x := by
-  rw [Function.mem_fixedPoints_iff, orbitRelQuotientMap_mk, Quotient.eq, orbitRel_apply]
-
 /-- The orbit of `x` is the orbit of a point fixed by `φ` exactly when a translate of `x` is
 fixed by `φ`. -/
 theorem mk_mem_range_orbitRelQuotientMap_fixedPoints_iff {x : X} :
