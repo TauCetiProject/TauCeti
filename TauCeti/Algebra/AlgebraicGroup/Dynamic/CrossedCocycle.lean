@@ -84,40 +84,18 @@ theorem limit_parabolicAction (γ : Γ) (p : parabolic A l) :
 
 variable (hlim : ∀ γ (p : parabolic A l), limit A l (parabolicAction α hP γ p) = α γ (limit A l p))
 
-/-- Degenerate a parabolic crossed cocycle along the fixed cocharacter. -/
-noncomputable def limitCocycle (c : CrossedCocycle (parabolicAction α hP)) :
-    CrossedCocycle α :=
-  c.map (limit A l) hlim
-
 variable (c : CrossedCocycle (parabolicAction α hP))
 
-/-- The limit cocycle evaluates to the dynamic limit. -/
-@[simp]
-theorem limitCocycle_apply (γ : Γ) :
-    limitCocycle α hP hlim c γ = limit A l (c γ) :=
-  CrossedCocycle.map_apply _ hlim c γ
-
-/-- The limit of the trivial cocycle is trivial. -/
-@[simp]
-theorem limitCocycle_one : limitCocycle α hP hlim 1 = 1 :=
-  CrossedCocycle.map_one _ hlim
-
 /-- The limit cocycle takes values in the Levi subgroup. -/
-theorem limitCocycle_mem_levi (γ : Γ) : limitCocycle α hP hlim c γ ∈ levi A l := by
-  rw [limitCocycle_apply]
+theorem limitCocycle_mem_levi (γ : Γ) : c.map (limit A l) hlim γ ∈ levi A l := by
+  rw [CrossedCocycle.map_apply]
   exact limit_mem_levi (c γ)
 
 /-- The limit fixes each value that belongs to the Levi subgroup. -/
 theorem limitCocycle_of_mem_levi (γ : Γ) (hc : (c γ).val ∈ levi A l) :
-    limitCocycle α hP hlim c γ = (c γ).val := by
-  rw [limitCocycle_apply]
+    c.map (limit A l) hlim γ = (c γ).val := by
+  rw [CrossedCocycle.map_apply]
   exact limit_of_mem_levi hc
-
-/-- Gauge by a parabolic point `p` changes the limit by gauge with its Levi limit. -/
-@[simp]
-theorem limitCocycle_smul (p : parabolic A l) :
-    limitCocycle α hP hlim (p • c) = (limit A l p) • limitCocycle α hP hlim c :=
-  CrossedCocycle.map_smul _ hlim p c
 
 end MonoidHom
 
