@@ -176,6 +176,16 @@ def restrict (h : V ≤ U) : StokesSection μ B U →* StokesSection μ B V wher
 @[simp] theorem val_restrict (h : V ≤ U) (S : StokesSection μ B U) (hz : z ∈ stokesDomain V) :
     (restrict h S).val z = S.val z := ite_eq_left hz
 
+@[simp] theorem restrict_rfl (S : StokesSection μ B U) : restrict le_rfl S = S :=
+  ext fun _ hz ↦ val_restrict le_rfl S hz
+
+@[simp] theorem restrict_restrict {W : Opens (ℂˣ ⧸ Subgroup.zpowers q)}
+    (h : V ≤ U) (h' : W ≤ V) (S : StokesSection μ B U) :
+    restrict h' (restrict h S) = restrict (h'.trans h) S := by
+  apply ext
+  intro z hz
+  rw [val_restrict _ _ hz, val_restrict _ _ hz, val_restrict _ _ (stokesDomain_mono h' hz)]
+
 end StokesSection
 
 /-- Presheaf of holomorphic horizontal block unitriangular matrices. The object part is
@@ -187,14 +197,11 @@ exposed so that restriction maps have source and target the groups of sections. 
   map_id U := by
     apply GrpCat.ext
     intro S
-    exact StokesSection.ext fun z hz ↦ StokesSection.val_restrict le_rfl S hz
+    exact StokesSection.restrict_rfl S
   map_comp f g := by
     apply GrpCat.ext
     intro S
-    refine StokesSection.ext fun z hz ↦ ?_
-    exact (StokesSection.val_restrict (g.unop.le.trans f.unop.le) S hz).trans
-      ((StokesSection.val_restrict g.unop.le (StokesSection.restrict f.unop.le S) hz).trans
-        (StokesSection.val_restrict f.unop.le S (stokesDomain_mono g.unop.le hz))).symm
+    exact (StokesSection.restrict_restrict f.unop.le g.unop.le S).symm
 
 @[simp] theorem stokesPresheaf_obj (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
@@ -362,7 +369,7 @@ def transition (F : StokesGauge q μ A B c) (G : StokesGauge q μ A B d)
     val_transition _ _ _ _ hz]
 
 /-- On any triple overlap the transition sections satisfy the nonabelian cocycle law. -/
-theorem transition_cocycle (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d)
+@[simp] theorem transition_cocycle (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d)
     (he : U ≤ stokesOpen hq e) :
     transition F G hc hd * transition G H hd he = transition F H hc he := by
   apply ext
