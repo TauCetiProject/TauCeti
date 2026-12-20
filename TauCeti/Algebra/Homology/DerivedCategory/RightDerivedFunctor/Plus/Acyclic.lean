@@ -35,7 +35,9 @@ So right acyclic objects form a class adapted to a left exact functor in the sen
 lemma** (`CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic`): for a
 left exact `F` and a bounded below complex `L` of right acyclic objects, the map
 `F(L) ⟶ RF(L)` is an isomorphism in the bounded below derived category of `D`. Thus such
-complexes compute the right derived functor, as injective complexes do. Conversely, for a left
+complexes compute the right derived functor, as injective complexes do. Consequently, a left exact
+functor preserves quasi-isomorphisms between bounded below complexes of right acyclic objects
+(`CategoryTheory.Functor.quasiIso_mapCochainComplexPlus_of_isRightAcyclic`). Conversely, for a left
 exact `F`, an object `B` is right acyclic exactly when `F(B[0]) ⟶ RF(B[0])` is an isomorphism
 (`CategoryTheory.Functor.isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single`).
 

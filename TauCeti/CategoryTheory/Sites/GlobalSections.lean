@@ -19,7 +19,9 @@ public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 Global sections are additive for abelian coefficients: constant sheaves are additive and
 additivity passes to the right adjoint (`CategoryTheory.Sheaf.additive_Γ`). The canonical
 identification with sections at a terminal object is the actual global-section restriction map,
-with its inverse cancellation formula.
+with its inverse cancellation formula. Global sections preserve a short exact sequence whose
+last map is epimorphic on sections at a terminal object
+(`CategoryTheory.ShortComplex.ShortExact.map_Γ_of_epi_sections`).
 
 For a linear category `A` of coefficients, the category of `A`-valued sheaves on a site is linear,
 as a full subcategory of the linear category of presheaves. On a site with a terminal object `T`,

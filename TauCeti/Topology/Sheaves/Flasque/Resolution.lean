@@ -23,7 +23,8 @@ cokernel of a monomorphism between flasque sheaves is flasque, and `Γ` keeps a 
 flasque resolution `0 ⟶ F ⟶ K⁰ ⟶ K¹ ⟶ ⋯` computes the right derived functors of `Γ`:
 `RⁿΓ(F) ≅ Hⁿ(Γ(K))`. More generally, a bounded below complex `K` of flasque sheaves computes the
 bounded below right derived functor of `Γ`: the natural map `Γ(K) ⟶ RΓ(K)` is an isomorphism in
-the bounded below derived category of `R`-modules. As a result, global sections take
+the bounded below derived category of `R`-modules, and likewise for sheaves of abelian groups.
+As a result, global sections take
 quasi-isomorphisms of bounded below complexes of flasque sheaves to quasi-isomorphisms, for both
 sheaves of modules over any ring and sheaves of abelian groups. No hypothesis is made on `X`.
 
@@ -44,6 +45,13 @@ existence of the derived categories are kept as instance arguments.
   flasque resolution.
 * `CategoryTheory.Sheaf.isIso_rightDerivedFunctorPlusUnit_app_Γ_of_isFlasque`: for a bounded below
   complex `K` of flasque sheaves, `Γ(K) ⟶ RΓ(K)` is an isomorphism in `D⁺(R)`.
+
+* `CategoryTheory.Sheaf.isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque`:
+  a bounded below complex of flasque abelian sheaves computes derived global sections.
+* `CategoryTheory.Sheaf.quasiIso_map_Γ_addCommGrpCat_of_boundedBelow_isFlasque`:
+  global sections preserve quasi-isomorphisms between bounded below flasque abelian complexes.
+* `CategoryTheory.Sheaf.quasiIso_map_Γ_of_boundedBelow_isFlasque`: the corresponding
+  preservation result for sheaves of modules over any ring.
 
 ## References
 
