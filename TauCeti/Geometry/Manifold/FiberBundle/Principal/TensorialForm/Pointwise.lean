@@ -182,6 +182,19 @@ theorem baseFormSMul_sub_left (c c' : SmoothForm IB B ℝ l) (ξ : adTensorialFo
     simp only [baseFormSMul_apply, Submodule.coe_sub, Pi.sub_apply,
       sub_apply, sub_smul]
 
+/-- The product `(π^* c) ξ` vanishes for the zero form `c`. -/
+@[simp]
+theorem baseFormSMul_zero_left (ξ : adTensorialForms G P IB IG 0) :
+    baseFormSMul (0 : SmoothForm IB B ℝ l) ξ = 0 :=
+  adTensorialForms_ext fun x v ↦ by
+    simp only [baseFormSMul_apply, Submodule.coe_zero, Pi.zero_apply, zero_apply, zero_smul]
+
+/-- The product `(π^* c) ξ` commutes with negation in the form `c`. -/
+theorem baseFormSMul_neg_left (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :
+    baseFormSMul (-c) ξ = -baseFormSMul c ξ :=
+  adTensorialForms_ext fun x v ↦ by
+    simp only [baseFormSMul_apply, Submodule.coe_neg, Pi.neg_apply, neg_apply, neg_smul]
+
 /-- The product `(π^* c) ξ` is additive in the section `ξ`. -/
 theorem baseFormSMul_add_right (c : SmoothForm IB B ℝ l) (ξ ξ' : adTensorialForms G P IB IG 0) :
     baseFormSMul c (ξ + ξ') = baseFormSMul c ξ + baseFormSMul c ξ' :=
@@ -196,6 +209,25 @@ theorem baseFormSMul_smul_right (c : SmoothForm IB B ℝ l) (a : ℝ)
   adTensorialForms_ext fun x v ↦ by
     simp only [baseFormSMul_apply, Submodule.coe_smul, Pi.smul_apply,
       smul_apply, smul_comm a]
+
+/-- The product `(π^* c) ξ` vanishes for the zero section `ξ`. -/
+@[simp]
+theorem baseFormSMul_zero_right (c : SmoothForm IB B ℝ l) :
+    baseFormSMul c (0 : adTensorialForms G P IB IG 0) = 0 :=
+  adTensorialForms_ext fun x v ↦ by
+    simp only [baseFormSMul_apply, Submodule.coe_zero, Pi.zero_apply, zero_apply, smul_zero]
+
+/-- The product `(π^* c) ξ` commutes with negation in the section `ξ`. -/
+theorem baseFormSMul_neg_right (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :
+    baseFormSMul c (-ξ) = -baseFormSMul c ξ :=
+  adTensorialForms_ext fun x v ↦ by
+    simp only [baseFormSMul_apply, Submodule.coe_neg, Pi.neg_apply, neg_apply, smul_neg]
+
+/-- The product `(π^* c) ξ` commutes with subtraction in the section `ξ`. -/
+theorem baseFormSMul_sub_right (c : SmoothForm IB B ℝ l) (ξ ξ' : adTensorialForms G P IB IG 0) :
+    baseFormSMul c (ξ - ξ') = baseFormSMul c ξ - baseFormSMul c ξ' :=
+  adTensorialForms_ext fun x v ↦ by
+    simp only [baseFormSMul_apply, Submodule.coe_sub, Pi.sub_apply, sub_apply, smul_sub]
 
 /-! ### Sections of the adjoint bundle with a prescribed value -/
 

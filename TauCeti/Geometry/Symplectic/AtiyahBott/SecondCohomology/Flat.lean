@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivativ
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Localization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
 
 /-!
 # Duality `H²_A ≃ (H⁰_A)*` for a flat connection over a closed connected surface
@@ -110,22 +111,6 @@ private theorem nondegenerate_toBilinForm (hκ' : ∀ u, (∀ z, κ u z = 0) →
     κ.toBilinForm.Nondegenerate :=
   κ.nondegenerate_toBilinForm_iff_injective.2
     ((injective_iff_map_eq_zero κ).2 fun u hu ↦ hκ' u fun z ↦ by rw [hu, zero_apply])
-
-omit [IsManifold IB ∞ B] [IB.Boundaryless] [FiniteDimensional ℝ EB] [CompactSpace B]
-  [T2Space B] in
-/-- **Averaging over a partition of unity.** If `f_i = y` whenever `ρ_i(b) ≠ 0`, then
-`Σ_i ρ_i(b) f_i = y`. -/
-private theorem sum_smul_eq_of_ne_zero {ι M : Type*} [Fintype ι] [AddCommGroup M] [Module ℝ M]
-    (ρ : SmoothPartitionOfUnity ι IB B) (b : B) {y : M} {f : ι → M}
-    (hf : ∀ i, ρ i b ≠ 0 → f i = y) : ∑ i, ρ i b • f i = y := by
-  classical
-  calc ∑ i, ρ i b • f i = ∑ i, ρ i b • y :=
-        Finset.sum_congr rfl fun i _ ↦ by
-          by_cases h : ρ i b = 0
-          · rw [h, zero_smul, zero_smul]
-          · rw [hf i h]
-    _ = y := by
-        rw [← Finset.sum_smul, ρ.sum_finsupport' b (mem_univ b) (Finset.subset_univ _), one_smul]
 
 /-- A **parallel chart** of a connection form `A`: an open set `U` of the base diffeomorphic to
 the model space, with a frame `v ↦ ζ_v` of the adjoint bundle whose sections are parallel at every
@@ -356,7 +341,8 @@ private theorem exists_mem_ker_forall_apply_eq (hA : IsConnectionForm A) {ι : T
       (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
         ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
     rw [sum_baseFormSMul_ofFunction_apply]
-    exact sum_smul_eq_of_ne_zero ρ _ fun j h ↦ hcompat j i x (hρ j (subset_tsupport _ h)) hx
+    exact ρ.sum_smul_eq_of_forall_eq (mem_univ _) fun j h ↦
+      hcompat j i x (hρ j (subset_tsupport _ h)) hx
   refine ⟨ξ, (mem_ker_adCovariantDeriv_iff hβ hA).2 (Subtype.ext (funext fun x ↦ ?_)), hloc⟩
   obtain ⟨i, hi⟩ := hcover (proj G P x)
   -- Near `x` the section `ξ` is `ζ^i_{w_i}`, which is parallel at `x`.
@@ -400,7 +386,7 @@ private theorem eq_sum_sum_baseFormSMul (hκs : ∀ u v, κ u v = κ v u) {ι : 
     simp only [ev, LinearMap.coe_mk, AddHom.coe_mk, baseFormSMul_apply, SmoothForm.coe_funSMulₗ]
     rw [smul_apply, adPairing_apply_mfderiv, SmoothForm.wedgeWith_apply_zero_right, smul_assoc]
   simp only [hval, ← Finset.smul_sum]
-  refine (sum_smul_eq_of_ne_zero ρ _ fun i h ↦ ?_).symm
+  refine (ρ.sum_smul_eq_of_forall_eq (mem_univ _) fun i h ↦ ?_).symm
   obtain ⟨g, hg⟩ := (C i).frame x (hρ i (subset_tsupport _ h))
   simp only [hg]
   exact sum_apply_smul_adjoint_eq hκ e hκs he' g _
@@ -450,7 +436,7 @@ private theorem adPairing_eq_sum_sum {ι : Type*}
       simp only [map_smul, he']
     rw [hξ i x (hρ i (subset_tsupport _ h)), ← evalAdTensorialForms_apply, hZ, map_sum]
     simp only [map_smul, evalAdTensorialForms_apply, map_sum, smul_eq_mul]
-  refine (sum_smul_eq_of_ne_zero ρ _ hξi).symm.trans ?_
+  refine (ρ.sum_smul_eq_of_forall_eq (mem_univ _) hξi).symm.trans ?_
   simp only [smul_eq_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 

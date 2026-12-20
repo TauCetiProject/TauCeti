@@ -50,7 +50,9 @@ invariant under gauge transformations
 
 For a flat connection the pairing is injective for every structure group, which is twisted
 Poincaré duality in top degree for the local system `ad P`
-(`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`).
+(`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`). Twisted Poincaré duality only
+needs the connection that `A` induces on `ad P` to be flat; injectivity under that weaker
+hypothesis, for instance at a nonzero central constant-curvature level, is not proved here.
 
 ## Main definitions
 
