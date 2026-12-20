@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.NumberTheory.LSeries.RiemannZeta.DirichletCutoff
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.MellinTransform.Sawtooth
 import TauCeti.NumberTheory.LSeries.RiemannZeta.EulerMaclaurin
 
@@ -55,8 +56,8 @@ private theorem norm_riemannZeta_sub_halfIntegerApprox_le_add {s : ℂ} (hσ : 0
   have hfin := norm_dirichletSum_sub_cutoffApprox_le hσ.le hs₁ hab ⟨N, by simp [a]⟩
     ⟨M + N, by simp [b]⟩ (by rwa [abs_div, abs_of_pos Real.two_pi_pos])
   have hint := norm_integral_sawtooth_mul_cpow_le (by positivity : 0 < b) hσ
-  have hfl (k : ℕ) : ⌊(k : ℝ) + 1 / 2⌋₊ = k :=
-    (Nat.floor_eq_iff (by positivity)).mpr ⟨by linarith, by linarith⟩
+  have hfl (k : ℕ) : ⌊(k : ℝ) + 1 / 2⌋₊ = k := by
+    rw [one_div, natFloor_natCast_add_inv_two]
   -- `a` and `b` unfold to `N + 1 / 2` and `M + N + 1 / 2`, whose floors are `N` and `M + N`
   rw [show ⌊a⌋₊ = N from hfl N, show ⌊b⌋₊ = M + N from hfl (M + N)] at hfin
   -- Euler–Maclaurin at `b` minus the approximation at `a`, split at the two cutoffs
