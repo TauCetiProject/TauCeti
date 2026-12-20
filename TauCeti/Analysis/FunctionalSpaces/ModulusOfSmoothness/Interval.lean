@@ -47,9 +47,9 @@ and `f ∈ Lᵖ[a, b]` it tends to zero with `t`.
 * `TauCeti.intervalModulus`: the modulus of smoothness `ω_r(f, t)_{p,[a,b]}` on `[a, b]`.
 * `TauCeti.eLpNorm_fwdDiff_iter_restrict_Icc_rpow_min_le`: an iterated difference of order `k` with
   step `h ≥ 0` has `‖Δ_h^k g‖_{Lᵖ[a, c - k h]} ^ ρ ≤ 2 ^ k ‖g‖_{Lᵖ[a, c]} ^ ρ`.
-* `TauCeti.aestronglyMeasurable_fwdDiff_iter_restrict_Icc`: the iterated difference `Δ_h^k g`,
+* `MeasureTheory.AEStronglyMeasurable.fwdDiff_iter_restrict_Icc`: the iterated difference `Δ_h^k g`,
   `h ≥ 0`, is almost everywhere strongly measurable on `[a, c - k h]` when `g` is on `[a, c]`.
-* `TauCeti.fwdDiff_iter_ae_eq_restrict_Icc`: the iterated differences `Δ_h^k f` and `Δ_h^k g`,
+* `Filter.EventuallyEq.fwdDiff_iter_restrict_Icc`: the iterated differences `Δ_h^k f` and `Δ_h^k g`,
   `h ≥ 0`, agree almost everywhere on `[a, c - k h]` when `f` and `g` agree on `[a, c]`.
 * `TauCeti.intervalModulus_congr_ae`: the modulus only depends on `f` almost everywhere on `[a, b]`.
 * `TauCeti.intervalModulus_add_rpow_min_le`: `ρ`-subadditivity in `f`.
@@ -84,7 +84,7 @@ section Differences
 
 /-- An iterated difference of order `k` with step `h ≥ 0` of a function almost everywhere strongly
 measurable on `[a, c]` is almost everywhere strongly measurable on `[a, c - k h]`. -/
-theorem aestronglyMeasurable_fwdDiff_iter_restrict_Icc {g : ℝ → F} {a c : ℝ}
+theorem _root_.MeasureTheory.AEStronglyMeasurable.fwdDiff_iter_restrict_Icc {g : ℝ → F} {a c : ℝ}
     (hg : AEStronglyMeasurable g (volume.restrict (Icc a c))) {h : ℝ} (hh : 0 ≤ h) (k : ℕ) :
     AEStronglyMeasurable (Δ_[h]^[k] g) (volume.restrict (Icc a (c - k * h))) := by
   induction k with
@@ -97,7 +97,8 @@ theorem aestronglyMeasurable_fwdDiff_iter_restrict_Icc {g : ℝ → F} {a c : �
 
 /-- Iterated differences of order `k` with step `h ≥ 0` of functions equal almost everywhere on
 `[a, c]` are equal almost everywhere on `[a, c - k h]`. -/
-theorem fwdDiff_iter_ae_eq_restrict_Icc {G : Type*} [AddCommGroup G] {f g : ℝ → G} {a c : ℝ}
+theorem _root_.Filter.EventuallyEq.fwdDiff_iter_restrict_Icc {G : Type*} [AddCommGroup G]
+    {f g : ℝ → G} {a c : ℝ}
     (hfg : f =ᵐ[volume.restrict (Icc a c)] g) {h : ℝ} (hh : 0 ≤ h) (k : ℕ) :
     Δ_[h]^[k] f =ᵐ[volume.restrict (Icc a (c - k * h))] Δ_[h]^[k] g := by
   induction k with
@@ -218,7 +219,7 @@ theorem intervalModulus_congr_ae {g : ℝ → F} (hfg : f =ᵐ[volume.restrict (
     intervalModulus p r a b f t = intervalModulus p r a b g t := by
   simp only [intervalModulus_def]
   exact iSup_congr fun h ↦ iSup_congr fun hh ↦
-    eLpNorm_congr_ae (fwdDiff_iter_ae_eq_restrict_Icc hfg hh.1.le r)
+    eLpNorm_congr_ae (hfg.fwdDiff_iter_restrict_Icc hh.1.le r)
 
 variable (f) in
 /-- **`ρ`-subadditivity of the modulus**, `ρ = min 1 p`:
@@ -291,7 +292,7 @@ theorem intervalModulus_order_add_le (r k : ℕ) (t : ℝ) :
     by_cases hm : AEStronglyMeasurable (Δ_[h]^[r] f) (volume.restrict (Icc a (b - r * h)))
     · have hc : b - ((r + k : ℕ) : ℝ) * h = b - r * h - k * h := by push_cast; ring
       rw [add_comm r k, Function.iterate_add_apply, add_comm k r, hc,
-        eLpNorm_exponent_zero (aestronglyMeasurable_fwdDiff_iter_restrict_Icc hm hh.1.le k)]
+        eLpNorm_exponent_zero (hm.fwdDiff_iter_restrict_Icc hh.1.le k)]
       exact bot_le
     · exact (eLpNorm_of_not_aestronglyMeasurable hm).symm.trans_le
         (eLpNorm_fwdDiff_iter_le_intervalModulus hh) |>.trans' le_top
@@ -311,7 +312,7 @@ theorem intervalModulus_le_two_pow_rpow_inv_mul (r : ℕ) (t : ℝ) :
     by_cases hm : AEStronglyMeasurable f (volume.restrict (Icc a b))
     · refine ((intervalModulus_le_iff (c := 0)).2 fun h hh ↦ ?_).trans bot_le
       exact (eLpNorm_exponent_zero
-        (aestronglyMeasurable_fwdDiff_iter_restrict_Icc hm hh.1.le r)).le
+        (hm.fwdDiff_iter_restrict_Icc hh.1.le r)).le
     · rw [eLpNorm_of_not_aestronglyMeasurable hm]
       exact le_top
   exact ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow (ENNReal.toReal_min_one_pos hp)
