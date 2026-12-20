@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.RealClosure.Root
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
+import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 
 /-!
 # In even positive dimension, `PSL(n, R)` has index two in `PGL(n, R)` over a real closed field
@@ -45,6 +46,8 @@ orientation-reversing ones.
 * `Matrix.ProjectiveSpecialLinearGroup.finiteIndex_range_toPGL`: in every dimension, the image of
   `PSL(n, R)` has finite index in `PGL(n, R)`, hence also finite index relative to any subgroup
   (`Matrix.ProjectiveSpecialLinearGroup.isFiniteRelIndex_range_toPGL`).
+* `Subgroup.inf_range_toPGL_relIndex_le_two`: the intersection with the image of `PSL(n, R)` has
+  relative index at most two in any subgroup of `PGL(n, R)`.
 
 ## References
 
@@ -179,3 +182,26 @@ instance isFiniteRelIndex_range_toPGL (K : Subgroup PGL(n, R)) :
   Subgroup.isFiniteRelIndex_of_finiteIndex
 
 end Matrix.ProjectiveSpecialLinearGroup
+
+namespace Subgroup
+
+open Matrix.ProjectiveSpecialLinearGroup Matrix.ProjGenLinGroup
+
+/-- Over a real closed field, the intersection of any subgroup of `PGL(n, R)` with
+the image of `PSL(n, R)` has relative index at most two. -/
+theorem inf_range_toPGL_relIndex_le_two (K : Subgroup PGL(n, R)) :
+    (K ⊓ (toPGL (n := n) (R := R)).range).relIndex K ≤ 2 := by
+  obtain ⟨o, ho⟩ := IsSemireal.exists_linearOrder (K := R)
+  let := o
+  have : IsStrictOrderedRing R := ho
+  rcases Nat.even_or_odd (Fintype.card n) with heven | hodd
+  · have : Fact (Even (Fintype.card n)) := ⟨heven⟩
+    rw [inf_comm, inf_relIndex_right, ← ker_signDet, relIndex_ker]
+    calc
+      _ ≤ Nat.card SignTypeˣ :=
+        Nat.card_le_card_of_injective _ (K.map (signDet (n := n) (R := R))).subtype_injective
+      _ = 2 := by rw [Nat.card_eq_fintype_card]; decide
+  · rw [MonoidHom.range_eq_top.mpr (toPGL_surj_of_odd hodd), inf_top_eq, relIndex_self]
+    norm_num
+
+end Subgroup

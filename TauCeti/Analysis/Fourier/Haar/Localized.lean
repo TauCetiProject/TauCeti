@@ -72,11 +72,13 @@ theorem FourierMultiplierBound.localized_inv_fourier_shiftCorrelation_haarStep
   have hd {ξ : ℝ} (hξ : ξ ∈ Icc (1 / 2 : ℝ) 1) :=
     differentiableAt_inv_fourier_shiftCorrelation_haarStep hξ
   have hb := FourierMultiplierBound.localized_of_deriv_le
-    (fun t ↦ h.intervalProjection_of_hilbert hp (1 / 2) t) hp (by norm_num : (1 / 2 : ℝ) ≤ 1)
+    (fun t ↦ h.intervalProjection_of_hilbert hp (1 / 2) t) hp
+    (by norm_num : (1 / 2 : ℝ) ≤ 1) countable_empty
     (fun ξ hξ ↦ (hd hξ).continuousAt.continuousWithinAt)
-    (fun ξ hξ ↦ hd (mem_Icc_of_Ioo hξ))
+    (fun ξ hξ ↦ hd (mem_Icc_of_Ioo hξ.1))
     (M := M) (K := K) (norm_inv_fourier_shiftCorrelation_haarStep_le (by norm_num))
-    (fun ξ hξ ↦ norm_deriv_inv_fourier_shiftCorrelation_haarStep_le hξ)
+    (ae_restrict_of_forall_mem measurableSet_Icc
+      (fun ξ hξ ↦ norm_deriv_inv_fourier_shiftCorrelation_haarStep_le hξ))
   apply hb.mono
   apply mul_le_mul_of_nonneg_right _ (by positivity)
   have hnum : Real.pi ^ 2 / 4 + (1 - 1 / 2) * (2 * Real.pi) ≤ 9 := by
