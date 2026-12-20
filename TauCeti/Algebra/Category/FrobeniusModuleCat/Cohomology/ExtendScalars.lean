@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.SemilinearEquiv
+public import TauCeti.Algebra.Ring.Subring.EqLocus
 
 /-!
 # Scalar extension of difference cohomology
@@ -65,32 +66,19 @@ variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+*
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
-/-- The isomorphism of fixed rings induced by an intertwining ring isomorphism. -/
-def fixedRingEquivOfRingEquiv :
-    σ.eqLocus (RingHom.id R) ≃+* τ.eqLocus (RingHom.id S) :=
-  (e.subringMap (s := σ.eqLocus (RingHom.id R))).trans (RingEquiv.subringCongr (by
-    ext y
-    obtain ⟨x, rfl⟩ := e.surjective y
-    have he : e (σ x) = τ (e x) := DFunLike.congr_fun h x
-    refine (Subring.mem_map_equiv (f := e) (K := σ.eqLocus (RingHom.id R)) (x := e x)).trans ?_
-    rw [RingEquiv.symm_apply_apply, RingHom.mem_eqLocus, RingHom.mem_eqLocus,
-      RingHom.id_apply, RingHom.id_apply, ← he, e.injective.eq_iff]))
-
-@[simp] theorem fixedRingEquivOfRingEquiv_apply (r : σ.eqLocus (RingHom.id R)) :
-    (fixedRingEquivOfRingEquiv e h r).val = e r.val := (rfl)
-
 /-- Extension of scalars viewed over the corresponding fixed rings. -/
 def extendScalarsFixedRingEquiv :
-    M.carrier ≃ₛₗ[(fixedRingEquivOfRingEquiv e h :
+    M.carrier ≃ₛₗ[(
+      (e : R →+* S).eqLocusIdEquivOfRangeSubset e.injective h.symm (fun y _ ↦ e.surjective y) :
       σ.eqLocus (RingHom.id R) →+* τ.eqLocus (RingHom.id S))]
       ((extendScalars (e : R →+* S) h).obj M).carrier where
   toAddEquiv := (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).toAddEquiv
   map_smul' r m := by
     change ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier (r.val • m) =
-      (fixedRingEquivOfRingEquiv e h r).val •
+      ((e : R →+* S).eqLocusIdEquivOfRangeSubset e.injective h.symm
+        (fun y _ ↦ e.surjective y) r).val •
         ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier m
-    rw [fixedRingEquivOfRingEquiv_apply, map_smulₛₗ]
-    rfl
+    erw [RingHom.coe_eqLocusIdEquivOfRangeSubset_apply, map_smulₛₗ]
 
 @[simp] theorem extendScalarsFixedRingEquiv_apply (m : M.carrier) :
     extendScalarsFixedRingEquiv e h M m =
@@ -107,7 +95,8 @@ theorem extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne (m : M.carrier) 
 
 /-- Transport the fixed vectors along an intertwining change of rings. -/
 def kerEquivOfRingEquiv :
-    LinearMap.ker M.frobeniusSubOne ≃ₛₗ[(fixedRingEquivOfRingEquiv e h :
+    LinearMap.ker M.frobeniusSubOne ≃ₛₗ[(
+      (e : R →+* S).eqLocusIdEquivOfRangeSubset e.injective h.symm (fun y _ ↦ e.surjective y) :
       σ.eqLocus (RingHom.id R) →+* τ.eqLocus (RingHom.id S))]
       LinearMap.ker ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne :=
   (extendScalarsFixedRingEquiv e h M).ofSubmodules _ _ (by
@@ -126,7 +115,8 @@ def kerEquivOfRingEquiv :
 
 /-- Transport the quotient by the image of Frobenius minus the identity. -/
 def cokerEquivOfRingEquiv :
-    (M.carrier ⧸ LinearMap.range M.frobeniusSubOne) ≃ₛₗ[(fixedRingEquivOfRingEquiv e h :
+    (M.carrier ⧸ LinearMap.range M.frobeniusSubOne) ≃ₛₗ[(
+      (e : R →+* S).eqLocusIdEquivOfRangeSubset e.injective h.symm (fun y _ ↦ e.surjective y) :
       σ.eqLocus (RingHom.id R) →+* τ.eqLocus (RingHom.id S))]
       (((extendScalars (e : R →+* S) h).obj M).carrier ⧸
         LinearMap.range ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne) :=
