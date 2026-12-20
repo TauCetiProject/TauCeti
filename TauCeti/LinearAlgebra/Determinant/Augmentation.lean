@@ -42,7 +42,8 @@ counted.
 * `LinearMap.detLineFstEquiv`: the determinant line of the projection `N × V → N` is `det V`.
 * `LinearMap.detLineEquivProd`: the isomorphism `det f ≃ det (f.prod g) ⊗ det V`.
 * `LinearMap.detLineEquivOfBijectiveProd`: for bijective `f.prod g`, the isomorphism
-  `det f ≃ det V`, with its value `LinearMap.coe_detLineEquivOfBijectiveProd_tmul`, its
+  `det f ≃ det V`, with its value `LinearMap.coe_detLineEquivOfBijectiveProd_tmul`, its value on
+  the composition law (`LinearMap.detLineEquivOfBijectiveProd_detLineCompEquiv_symm_tmul`), its
   factorization through the kernel of `f`
   (`LinearMap.detLineEquivOfBijectiveProd_eq_detLineEquivOfSurjective_trans`) and its
   naturality in `g` (`LinearMap.detLineEquivOfBijectiveProd_eq_trans_detLineCongr`).
@@ -115,7 +116,7 @@ theorem coe_detLineFstEquiv_tmul (w : Fin (finrank K (ker (fst K N V))) → ker 
   rw [detLineFstEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul, TensorProduct.rid_tmul,
     LinearEquiv.detLineCongr_ιMulti, SetLike.val_smul, exteriorPower.ιMulti_apply_coe,
     ← Function.comp_assoc, TauCeti.ExteriorAlgebra.ιMulti_comp_cast, he]
-  simp [ringLmapEquivSelf_apply, Function.comp_def]
+  simp [ringLmapEquivSelf_apply, Function.comp_def, -LinearMap.ker_fst]
 
 end Fst
 
@@ -200,7 +201,9 @@ private theorem coe_lid_detLineCompEquiv_fst_tmul (F : M →ₗ[K] N × V) [Fini
   have hcf : finrank K (N ⧸ range (fst K N V ∘ₗ F)) = 0 :=
     finrank_quotient_range_eq_zero_of_surjective (Prod.fst_surjective.comp h.2)
   have hv : finrank K (range (F.kerCompToKer (fst K N V))) = finrank K (ker (fst K N V ∘ₗ F)) :=
-    finrank_range_of_inj fun x y hxy ↦ Subtype.ext (h.1 (by simpa using congrArg Subtype.val hxy))
+    finrank_range_of_inj fun x y hxy ↦ Subtype.ext (h.1 (by
+      rw [← coe_kerCompToKer_apply F (fst K N V) x, ← coe_kerCompToKer_apply F (fst K N V) y]
+      exact congrArg Subtype.val hxy))
   have hw : finrank K (range (F.kerToCoker (fst K N V))) = 0 :=
     Nat.le_zero.mp ((Submodule.finrank_le _).trans_eq hcoker)
   have hx : finrank K (range (F.cokerToCokerComp (fst K N V))) = 0 :=
@@ -262,6 +265,27 @@ theorem coe_detLineEquivOfBijectiveProd_tmul (h : Function.Bijective (f.prod g))
   -- `fst ∘ₗ f.prod g` is `f` by definition (`LinearMap.fst_comp_prod` is proved by `rfl`), and
   -- `((f.prod g) x).2` is `g x`.
   coe_lid_detLineCompEquiv_fst_tmul (f.prod g) h u φ e
+
+/-- **`LinearMap.detLineEquivOfBijectiveProd` on the composition law.** Through the composition law
+for `f = fst ∘ (f.prod g)`, an element `z ⊗ w` of `det (f.prod g) ⊗ det fst` goes to the value of
+`z` under the trivialization of the determinant line of the bijective map `f.prod g`
+(`LinearMap.detLineEquivOfBijective`) times the image of `w` in `det V`
+(`LinearMap.detLineFstEquiv`). -/
+theorem detLineEquivOfBijectiveProd_detLineCompEquiv_symm_tmul (h : Function.Bijective (f.prod g))
+    [FiniteDimensional K (ker f)] [FiniteDimensional K (N ⧸ range f)] (z : (f.prod g).detLine)
+    (w : (fst K N V).detLine) :
+    f.detLineEquivOfBijectiveProd g h (((f.prod g).detLineCompEquiv (fst K N V)).symm (z ⊗ₜ w)) =
+      detLineEquivOfBijective h z • detLineFstEquiv K N V w := by
+  -- `detLineEquivOfBijectiveProd` is `detLineCompEquiv` followed by the two identifications. Its
+  -- definition builds the finiteness instances of `f.prod g` with `have`, so the composite of
+  -- `LinearEquiv.trans` does not match `LinearEquiv.trans_apply` syntactically; restate it with the
+  -- instances in scope.
+  change TensorProduct.lid K _ (TensorProduct.congr (detLineEquivOfBijective h)
+    (LinearEquiv.refl K _) (TensorProduct.congr (LinearEquiv.refl K _) (detLineFstEquiv K N V)
+      ((f.prod g).detLineCompEquiv (fst K N V)
+        (((f.prod g).detLineCompEquiv (fst K N V)).symm (z ⊗ₜ w))))) = _
+  rw [LinearEquiv.apply_symm_apply]
+  simp only [TensorProduct.congr_tmul, LinearEquiv.refl_apply, TensorProduct.lid_tmul]
 
 /-- **`LinearMap.detLineEquivOfBijectiveProd` through the kernel.** For bijective `f.prod g`, the
 map `f` is onto, so its determinant line is that of its kernel

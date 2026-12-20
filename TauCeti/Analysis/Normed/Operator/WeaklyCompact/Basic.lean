@@ -285,7 +285,7 @@ theorem IsWeaklyCompact.of_precomp [CompleteSpace F] {T : E →L[𝕜] F}
     LinearMap.range (inclusionInDoubleDual 𝕜 F).toLinearMap
   have hS : IsClosed (S : Set (StrongDual 𝕜 (StrongDual 𝕜 F))) := by
     rw [LinearMap.coe_range]
-    exact (inclusionInDoubleDualLi 𝕜 (E := F)).isometry.isUniformInducing.isComplete_range.isClosed
+    exact isClosed_range_inclusionInDoubleDual 𝕜 F
   by_contra hΦ
   obtain ⟨ψ, hψS, hψ⟩ := Submodule.exists_dual_forall_mem_eq_zero_eq_one (𝕜 := 𝕜) hS
     (x := ContinuousLinearMap.precomp 𝕜 (ContinuousLinearMap.precomp 𝕜 T) Φ)

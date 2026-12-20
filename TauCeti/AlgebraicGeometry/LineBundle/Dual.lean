@@ -79,10 +79,9 @@ lemma dual_obj (L : InvertibleSheaf X) :
 
 /-- The sheaf isomorphism underlying transport through duality. -/
 def dualCongrIso {L K : InvertibleSheaf X} (e : L ≅ K) :
-    @Iso (SheafOfModules X.ringCatSheaf) _ (dual L).obj (dual K).obj :=
+    @Iso X.Modules _ (dual L).obj (dual K).obj :=
   eqToIso (dual_obj L) ≪≫
-    SheafOfModules.dualIso (R := X.sheaf)
-      ((SheafOfModules.isInvertible X).ι.mapIso e) ≪≫
+    ((SheafOfModules.isInvertible X).ι.mapIso e).ihomCongrLeft.app (𝟙_ X.Modules) ≪≫
     (eqToIso (dual_obj K)).symm
 
 /-- The forward map of `dualCongrIso` is the internal-Hom map induced by precomposition with the
@@ -90,8 +89,7 @@ inverse isomorphism, transported to the underlying sheaves of the dual line bund
 lemma dualCongrIso_hom {L K : InvertibleSheaf X} (e : L ≅ K) :
     (dualCongrIso e).hom =
       (eqToIso (dual_obj L)).hom ≫
-        (SheafOfModules.dualIso (R := X.sheaf)
-          ((SheafOfModules.isInvertible X).ι.mapIso e)).hom ≫
+        (((SheafOfModules.isInvertible X).ι.mapIso e).ihomCongrLeft.app (𝟙_ X.Modules)).hom ≫
         (eqToIso (dual_obj K)).inv :=
   (rfl)
 
@@ -100,8 +98,7 @@ forward isomorphism, transported to the underlying sheaves of the dual line bund
 lemma dualCongrIso_inv {L K : InvertibleSheaf X} (e : L ≅ K) :
     (dualCongrIso e).inv =
       (eqToIso (dual_obj K)).hom ≫
-        (SheafOfModules.dualIso (R := X.sheaf)
-          ((SheafOfModules.isInvertible X).ι.mapIso e)).inv ≫
+        (((SheafOfModules.isInvertible X).ι.mapIso e).ihomCongrLeft.app (𝟙_ X.Modules)).inv ≫
         (eqToIso (dual_obj L)).inv :=
   (rfl)
 
@@ -125,9 +122,8 @@ lemma dualCongr_refl (L : InvertibleSheaf X) :
     dualCongr (Iso.refl L) = Iso.refl L.dual := by
   apply Iso.ext
   apply ObjectProperty.hom_ext
-  simp only [dualCongr_hom_hom, dualCongrIso_hom]
-  -- The two sheaf presentations of `X.Modules` agree only after unfolding.
-  erw [_root_.SheafOfModules.dualIso_refl (R := X.sheaf)]
+  simp only [dualCongr_hom_hom, dualCongrIso_hom, Functor.mapIso_refl, Iso.ihomCongrLeft_refl]
+  -- The transports along `dual_obj` are identities by the definition of the dual bundle.
   rfl
 
 /-- Transport through duality preserves composition of isomorphisms. -/
@@ -137,9 +133,9 @@ lemma dualCongr_trans {L K M : InvertibleSheaf X} (e : L ≅ K) (e' : K ≅ M) :
   apply Iso.ext
   apply ObjectProperty.hom_ext
   simp only [dualCongr_hom_hom, dualCongrIso_hom, Iso.trans_hom,
-    ObjectProperty.FullSubcategory.comp_hom]
-  -- First compose isomorphisms in the sheaf presentation, before forgetting their types.
-  erw [Functor.mapIso_trans, _root_.SheafOfModules.dualIso_trans (R := X.sheaf)]
+    ObjectProperty.FullSubcategory.comp_hom, Functor.mapIso_trans,
+    Iso.ihomCongrLeft_trans, NatIso.trans_app]
+  -- The transports along `dual_obj` are identities by the definition of the dual bundle.
   rfl
 
 /-- Evaluation of a line bundle against its internal-Hom dual, as an isomorphism of sheaves. -/

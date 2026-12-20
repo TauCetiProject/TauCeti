@@ -29,6 +29,8 @@ the trace and determinant of `f` are the images of `m • trace g` and `(det g) 
 ## Main results
 
 * `LinearMap.trace_eq_neg_charpoly_nextCoeff`: `trace f = -f.charpoly.nextCoeff`.
+* `LinearMap.nextCoeff_charpoly_mul_prod_X_sub_C`:
+  `(f.charpoly * ∏ l ∈ s, (X - C (a l))).nextCoeff = -trace f - ∑ l ∈ s, a l`.
 * `LinearMap.sum_nsmul_trace_eq_neg_nextCoeff_prod`:
   `∑ i, c i • trace (f i) = -(∏ i, (f i).charpoly ^ c i).nextCoeff`.
 * `LinearMap.trace_eq_of_charpoly_eq`, `LinearMap.det_eq_of_charpoly_eq`: endomorphisms with the
@@ -49,6 +51,25 @@ theorem trace_eq_neg_charpoly_nextCoeff {R M : Type*} [CommRing R]
     LinearMap.trace R M f = -f.charpoly.nextCoeff := by
   rw [LinearMap.trace_eq_matrix_trace R (Module.Free.chooseBasis R M),
     Matrix.trace_eq_neg_charpoly_nextCoeff, LinearMap.charpoly_toMatrix]
+
+/-- The next coefficient of `f.charpoly * ∏ l ∈ s, (X - C (a l))` is `-trace f - ∑ l ∈ s, a l`. -/
+theorem nextCoeff_charpoly_mul_prod_X_sub_C {R M ι : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [Module.Free R M] [Module.Finite R M] (f : Module.End R M) (s : Finset ι)
+    (a : ι → R) :
+    (f.charpoly * ∏ l ∈ s, (Polynomial.X - Polynomial.C (a l))).nextCoeff =
+      -LinearMap.trace R M f - ∑ l ∈ s, a l := by
+  rw [f.charpoly_monic.nextCoeff_mul (Polynomial.monic_prod_X_sub_C _ _),
+    Polynomial.prod_X_sub_C_nextCoeff, trace_eq_neg_charpoly_nextCoeff, neg_neg, sub_eq_add_neg]
+
+/-- The trace of an endomorphism of a finite free module of positive rank over a nontrivial
+commutative ring is minus the `(Module.finrank R M - 1)`-th coefficient of its characteristic
+polynomial. -/
+theorem trace_eq_neg_charpoly_coeff_finrank_sub_one {R M : Type*} [CommRing R] [Nontrivial R]
+    [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
+    (hpos : 0 < Module.finrank R M) (f : Module.End R M) :
+    LinearMap.trace R M f = -f.charpoly.coeff (Module.finrank R M - 1) := by
+  rw [trace_eq_neg_charpoly_nextCoeff,
+    Polynomial.nextCoeff_of_natDegree_pos (f.charpoly_natDegree ▸ hpos), f.charpoly_natDegree]
 
 /-- For finitely many endomorphisms `f i` of finite free modules and multiplicities `c i`, the
 weighted trace `∑ i, c i • trace (f i)` is minus the next coefficient of

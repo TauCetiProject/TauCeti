@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LocalProperties.Fiber
-import Mathlib.RingTheory.LocalProperties.Projective
+import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.Algebra.Exact.Split
 import TauCeti.LinearAlgebra.Finsupp.Supported
-import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 
 /-!
 # Fibrewise splitting into projective modules
@@ -35,51 +35,23 @@ namespace LinearMap
 variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
 
-/-- For a finite projective target, descend the splitting by checking injectivity and
-cokernel projectivity at the maximal localizations. -/
+/-- For a finite projective target, the cokernel is finitely presented, and flat by the fibrewise
+criterion, hence projective, so the injection splits. -/
 private theorem exists_leftInverse_of_finite_of_residueField
     [Module.Finite R M] [Module.Finite R N] [Module.Projective R N]
     (f : M →ₗ[R] N)
     (hf : ∀ (I : Ideal R) [I.IsMaximal], Function.Injective (f.lTensor I.ResidueField)) :
     ∃ r : N →ₗ[R] M, r ∘ₗ f = .id := by
-  have hlocal (I : Ideal R) [I.IsMaximal] :
-      ∃ r, r ∘ₗ f.baseChange (Localization.AtPrime I) = .id := by
-    let A := Localization.AtPrime I
-    have : Module.Free A (A ⊗[R] N) := Module.free_of_flat_of_isLocalRing
-    exact (IsLocalRing.split_injective_iff_lTensor_residueField_injective (f.baseChange A)).2
-      ((f.injective_lTensor_baseChange_iff A I.ResidueField).2 (hf I))
-  have hinj : Function.Injective f := by
-    intro x y hxy
-    refine Module.eq_of_localization_maximal
-      (fun I _ ↦ Localization.AtPrime I ⊗[R] M)
-      (fun I _ ↦ TensorProduct.mk R (Localization.AtPrime I) M 1) x y fun I _ ↦ ?_
-    obtain ⟨r, hr⟩ := hlocal I
-    apply injective_of_comp_eq_id _ _ hr
-    simpa only [TensorProduct.mk_apply, baseChange_tmul] using
-      congrArg (TensorProduct.mk R (Localization.AtPrime I) N 1) hxy
-  -- The cokernel is finitely presented and locally a direct summand of the target.
-  let q := (range f).mkQ
+  have := f.flat_quotient_range_of_forall_lTensor_residueField_injective hf
   have : Module.FinitePresentation R N := Module.finitePresentation_of_projective R N
   have : Module.FinitePresentation R (N ⧸ range f) :=
-    Module.finitePresentation_of_surjective q (Submodule.mkQ_surjective _) (by
-      simpa only [q, Submodule.ker_mkQ, ← range_eq_map] using
+    Module.finitePresentation_of_surjective (range f).mkQ (Submodule.mkQ_surjective _) (by
+      simpa only [Submodule.ker_mkQ, ← range_eq_map] using
         (Module.Finite.fg_top (R := R) (M := M)).map f)
-  have : Module.Projective R (N ⧸ range f) := by
-    apply Module.projective_of_localization_maximal
-    intro I hI
-    let A := Localization.AtPrime I
-    have hq := Submodule.mkQ_surjective (range f)
-    have hex : Function.Exact (f.baseChange A) (q.baseChange A) :=
-      _root_.lTensor_exact A f.exact_map_mkQ_range hq
-    have hsplit : Function.Injective (f.baseChange A) ∧ ∃ s, q.baseChange A ∘ₗ s = .id :=
-      ((hex.split_tfae').out 2 1).mp (And.intro (lTensor_surjective A hq) (hlocal I))
-    obtain ⟨s, hs⟩ := hsplit.2
-    have : Module.Projective A (A ⊗[R] (N ⧸ range f)) := Module.Projective.of_split _ _ hs
-    exact Module.Projective.of_equiv
-      (IsLocalizedModule.isBaseChange I.primeCompl A
-        (LocalizedModule.mkLinearMap I.primeCompl (N ⧸ range f))).equiv
-  exact ((f.exact_map_mkQ_range.split_tfae hinj (Submodule.mkQ_surjective _)).out 1 2).mp
-    (Module.projective_lifting_property q LinearMap.id (Submodule.mkQ_surjective _))
+  have : Module.Projective R (N ⧸ range f) := Module.Flat.projective_of_finitePresentation
+  exact ((f.exact_map_mkQ_range.split_tfae (f.injective_of_forall_lTensor_residueField_injective hf)
+    (Submodule.mkQ_surjective _)).out 1 2).mp
+    (Module.projective_lifting_property (range f).mkQ LinearMap.id (Submodule.mkQ_surjective _))
 
 /-- A map from a finite module into a projective module has a left inverse if and only if
 it is injective on the residue-field fibres at all maximal ideals. -/
@@ -139,18 +111,8 @@ theorem exists_leftInverse_and_comp_add_comp_eq_id_of_residueField
   have he (x : N) : e x = (r x, q x) := by
     simp [e]
   have hei (x : N ⧸ range f) : e (i x) = (0, x) := e.apply_symm_apply (0, x)
-  obtain ⟨s, hs⟩ := (d.exists_leftInverse_iff_forall_injective_lTensor_residueField).2 (fun I _ ↦ by
-    let k := I.ResidueField
-    apply ker_eq_bot.mp
-    rw [Submodule.eq_bot_iff]
-    intro z hz
-    obtain ⟨x, rfl⟩ := lTensor_surjective k (Submodule.mkQ_surjective _) z
-    have hx : x ∈ ker (g.lTensor k) := by
-      rwa [mem_ker, ← hd, lTensor_comp, comp_apply]
-    obtain ⟨y, rfl⟩ := (h I).linearMap_ker_eq ▸ hx
-    -- Keep the quotient map in its named form so its composite with `f` rewrites.
-    change (q.lTensor k) ((f.lTensor k) y) = 0
-    rw [← comp_apply, ← lTensor_comp, hq, lTensor_zero, LinearMap.zero_apply])
+  obtain ⟨s, hs⟩ := (d.exists_leftInverse_iff_forall_injective_lTensor_residueField).2
+    fun I _ ↦ (exact_lTensor_iff_injective_lTensor_liftQ I.ResidueField _).mp (h I)
   refine ⟨r, i ∘ₗ s, hr, ?_⟩
   have hsg : (i ∘ₗ s) ∘ₗ g = i ∘ₗ q := by
     rw [← hd]

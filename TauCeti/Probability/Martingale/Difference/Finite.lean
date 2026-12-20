@@ -77,6 +77,16 @@ theorem LpDifferences.map [CompleteSpace G] (hd : LpDifferences μ F p d)
   refine ⟨T.integrable_comp hint, ?_⟩
   rw [T.integral_comp_comm hint, hzero, map_zero]
 
+/-- Multiplying each term by a fixed real scalar preserves finite Lᵖ difference sequences
+at every exponent. -/
+theorem LpDifferences.smul (hd : LpDifferences μ F p d) (c : Fin n → ℝ) :
+    LpDifferences μ F p (fun i ω ↦ c i • d i ω) := by
+  let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
+  rw [lpDifferences_iff]
+  intro i
+  simpa only [smul_apply, ContinuousLinearMap.id_apply] using
+    (lpDifferences_iff.mp (hd.map (c i • ContinuousLinearMap.id ℝ E))) i
+
 /-- The first `n` increments of a martingale form an Lᵖ difference sequence whenever its
 levels through time `n` belong to Lᵖ and its filtration is sigma-finite. -/
 theorem _root_.MeasureTheory.Martingale.lpDifferences [SigmaFiniteFiltration μ F]

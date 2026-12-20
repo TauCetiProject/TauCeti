@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.AlgebraicTopology.Singular.EquivariantChains
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Representation
 public import TauCeti.CategoryTheory.Limits.Shapes.SingleObj
+import TauCeti.RepresentationTheory.SignDet
 
 /-!
 # Invariant local chains with coefficients in the dual orientation line
@@ -79,21 +80,11 @@ every degree `i`. -/
 theorem homologyMap_complZeroPairChains_map_eq_id (g : G) (i : ℕ) :
     HomologicalComplex.homologyMap ((σ.complZeroPairChains k).map
       (X := SingleObj.star _) (Y := SingleObj.star _) g) i = 𝟙 _ := by
-  set ε : ℤ := (SignType.sign (LinearMap.det (σ g)) : ℤ) with hε_def
-  -- `σ g` is invertible, so its determinant is nonzero and `ε = ±1`.
-  have hε : ε * ε = 1 := by
-    have hdet : LinearMap.det (σ g) ≠ 0 :=
-      (LinearMap.isUnit_det _ ((Group.isUnit g).map σ)).ne_zero
-    have hpos : 0 < LinearMap.det (σ g) * LinearMap.det (σ g) := mul_self_pos.2 hdet
-    rw [← SignType.coe_mul, ← sign_mul, sign_pos hpos, SignType.coe_one]
+  set ε : ℤ := (SignType.sign (LinearMap.det (σ g)) : ℤ)
+  have hε : ε * ε = 1 := σ.sign_det_mul_self g
   have hg : (σ.dualOrientationLine k).map (X := SingleObj.star _) (Y := SingleObj.star _) g =
-      ε • 𝟙 _ := ModuleCat.hom_ext <| by
-    rw [dualOrientationLine_map, dual_baseChange_orientation_eq_sign_det_smul,
-      ModuleCat.hom_zsmul, ModuleCat.hom_id, ← hε_def]
-    -- The sides differ only in the module they act on: the value `(σ.dualOrientationLine k).obj _`
-    -- is `ModuleCat.of k (Dual k _)`, whose carrier and module structure are by definition those
-    -- of the dual line, so the two identities `LinearMap.id` and the two `ℤ`-actions agree.
-    rfl
+      ε • 𝟙 _ :=
+    dualOrientationLine_map_eq_sign_det_smul k σ g
   have hP : HomologicalComplex.homologyMap (TopPair.singularChainComplexMap
       (σ.complZeroPairAction.map (X := SingleObj.star _) (Y := SingleObj.star _) g)
         ((σ.dualOrientationLine k).obj (SingleObj.star _))) i = ε • 𝟙 _ :=

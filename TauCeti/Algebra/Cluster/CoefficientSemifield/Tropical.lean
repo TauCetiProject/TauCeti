@@ -195,7 +195,7 @@ theorem generator_add_generator {i j : J} (h : i ≠ j) : generator i + generato
   apply InfTropical.ext
   simp only [InfTropical.toAdd_add, InfTropical.toAdd_one, toAdd_generator]
   ext k
-  simp only [Finsupp.zero_apply, Finsupp.inf_apply]
+  simp only [zero_apply, Finsupp.inf_apply]
   by_cases hi : i = k <;> by_cases hj : j = k <;> simp_all
 
 /-- The normalization factor for a generator is the multiplicative identity. -/

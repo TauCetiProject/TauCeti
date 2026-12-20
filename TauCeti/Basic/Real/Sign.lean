@@ -18,8 +18,11 @@ For `a < b`, the function `t ↦ (sign (b - t) - sign (a - t)) / 2` is the indic
 interval `(a, b)` with half weight at each endpoint (`Real.sign_sub_sub_sign_sub_div_two`). The
 sign itself is bounded by one in absolute value (`Real.abs_sign_le_one`), as are its powers
 (`Real.abs_sign_pow_le_one`), with absolute value one away from zero (`Real.abs_sign_of_ne_zero`),
-and `|r| sign r = r` (`Real.abs_mul_sign`). For a finite family `w` of nonzero reals, `∑ sign wᵢ`
-is the number of positive `wᵢ` minus the number of negative ones
+and `|r| sign r = r` (`Real.abs_mul_sign`), while `r sign r = |r|` (`Real.self_mul_sign`).
+Multiplying or dividing by a positive number does not change the sign (`Real.sign_mul_of_pos`,
+`Real.sign_div_of_pos`).
+For a finite family `w` of nonzero reals, `∑ sign wᵢ` is the number of positive `wᵢ` minus
+the number of negative ones
 (`Real.sum_sign_eq_ncard_pos_sub_ncard_neg`).
 
 The subgradients of `λ |·|` (for `λ ≥ 0`) are computed by
@@ -58,6 +61,23 @@ theorem abs_mul_sign (r : ℝ) : |r| * sign r = r := by
     ring
   · simp
   · rw [abs_of_pos h, sign_of_pos h, mul_one]
+
+/-- A real number times its sign is its absolute value. -/
+@[simp]
+theorem self_mul_sign (r : ℝ) : r * sign r = |r| := by
+  rcases lt_trichotomy r 0 with h | rfl | h <;>
+    simp [sign_of_neg, sign_of_pos, abs_of_neg, abs_of_pos, *]
+
+/-- Multiplying by a positive number does not change the real sign. -/
+theorem sign_mul_of_pos {c : ℝ} (hc : 0 < c) (r : ℝ) : sign (c * r) = sign r := by
+  rcases lt_trichotomy r 0 with h | rfl | h
+  · rw [sign_of_neg h, sign_of_neg (mul_neg_of_pos_of_neg hc h)]
+  · rw [mul_zero]
+  · rw [sign_of_pos h, sign_of_pos (mul_pos hc h)]
+
+/-- Dividing by a positive number does not change the real sign. -/
+theorem sign_div_of_pos {c : ℝ} (hc : 0 < c) (r : ℝ) : sign (r / c) = sign r := by
+  rw [div_eq_inv_mul, sign_mul_of_pos (inv_pos.2 hc)]
 
 /-- For a finite family `w` of nonzero reals, `∑ sign wᵢ` is the number of positive `wᵢ` minus
 the number of negative ones. -/
@@ -133,6 +153,30 @@ theorem sign_sub_sub_sign_sub_div_two {a b : ℝ} (hab : a < b) (t : ℝ) :
   · simp [sign_of_pos (sub_pos.2 h'), sign_of_neg (sub_neg.2 h), h, h', h.ne', h'.ne]
   · simp [sign_of_neg (sub_neg.2 h), hab.ne']
   · simp [sign_of_neg (sub_neg.2 h'), sign_of_neg (sub_neg.2 h), h.ne', h'.ne', h'.not_gt]
+
+/-- Peeling a level `m` off two reals `a` and `b` whose nonzero absolute values are at least
+`m`: `|a + b| = |(a - m sign a) + (b - m sign b)| + m |sign a + sign b|`. -/
+theorem abs_add_eq_abs_add_sub_sign {a b m : ℝ} (ha : a ≠ 0 → m ≤ |a|)
+    (hb : b ≠ 0 → m ≤ |b|) :
+    |a + b| = |a - m * sign a + (b - m * sign b)| + m * |sign a + sign b| := by
+  have key {c : ℝ} (hc : c ≠ 0 → m ≤ |c|) : (sign c = -1 ∧ c < 0 ∧ m ≤ -c) ∨
+      (sign c = 0 ∧ c = 0) ∨ (sign c = 1 ∧ 0 < c ∧ m ≤ c) := by
+    rcases lt_trichotomy c 0 with h | rfl | h
+    · exact .inl ⟨sign_of_neg h, h, abs_of_neg h ▸ hc h.ne⟩
+    · exact .inr (.inl ⟨sign_zero, rfl⟩)
+    · exact .inr (.inr ⟨sign_of_pos h, h, abs_of_pos h ▸ hc h.ne'⟩)
+  have hsa := key ha
+  have hsb := key hb
+  -- Resolve the three absolute values, then substitute the signs: every case is linear.
+  rcases abs_cases (a + b) with ⟨h₁, h₁'⟩ | ⟨h₁, h₁'⟩ <;>
+  rcases abs_cases (a - m * sign a + (b - m * sign b)) with ⟨h₂, h₂'⟩ | ⟨h₂, h₂'⟩ <;>
+  rcases abs_cases (sign a + sign b) with ⟨h₃, h₃'⟩ | ⟨h₃, h₃'⟩ <;>
+  rw [h₁, h₂, h₃] <;>
+  generalize sign a = s at * <;>
+  generalize sign b = t at * <;>
+  rcases hsa with ⟨rfl, ha₁, ha₂⟩ | ⟨rfl, ha₁⟩ | ⟨rfl, ha₁, ha₂⟩ <;>
+  rcases hsb with ⟨rfl, hb₁, hb₂⟩ | ⟨rfl, hb₁⟩ | ⟨rfl, hb₁, hb₂⟩ <;>
+  linarith
 
 end Real
 

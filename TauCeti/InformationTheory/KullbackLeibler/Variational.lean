@@ -555,8 +555,8 @@ theorem lowerSemicontinuous_klDiv_finiteMeasure :
       constructor <;> linarith [exp_pos (f x), one_le_exp (norm_nonneg f)], fun _ ↦ rfl⟩
   simp_rw [← he]
   exact ENNReal.continuous_ofReal.comp
-    (((FiniteMeasure.continuous_integral_boundedContinuousFunction f).comp continuous_fst).sub
-      ((FiniteMeasure.continuous_integral_boundedContinuousFunction e).comp continuous_snd))
+    (((FiniteMeasure.continuous_integral f).comp continuous_fst).sub
+      ((FiniteMeasure.continuous_integral e).comp continuous_snd))
 
 /-- **Lower semicontinuity of relative entropy**: `(μ, ν) ↦ klDiv μ ν` is jointly lower
 semicontinuous for the weak topology on pairs of probability measures. -/

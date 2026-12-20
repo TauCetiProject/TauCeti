@@ -39,7 +39,8 @@ a family of nullhomotopic loops gives the width of the family.
   Dirichlet energy of every filling.
 * `TauCeti.fillingArea_const`: a constant map has filling area zero.
 * `TauCeti.fillingArea_comp_linearIsometryEquiv`: the filling area is invariant under
-  reparametrization by a linear isometry of `F`, such as a rotation or reflection of the plane.
+  reparametrization by a linear isometry `G ≃ₗᵢ[ℝ] F`, for example when transferring a
+  filling from `ℂ` to `EuclideanSpace ℝ (Fin 2)`.
 * `TauCeti.fillingArea_le_add_parametricAreaOn`: the annulus inequality: if a Lipschitz annulus
   joins `γ₀` to `γ₁`, then the filling area of `γ₁` is at most that of `γ₀` plus the area of the
   annulus.
@@ -86,15 +87,23 @@ theorem isLipschitzFilling_const (p : M) :
     IsLipschitzFilling (fun _ : sphere (0 : F) 1 ↦ p) (fun _ : F ↦ p) :=
   ⟨⟨0, (LipschitzWith.const p).lipschitzOnWith⟩, fun _ ↦ rfl⟩
 
-/-- Reparametrizing a filling by a linear isometry gives a filling of the reparametrized map. -/
-theorem IsLipschitzFilling.comp_linearIsometryEquiv [NormedSpace ℝ F] {γ : sphere (0 : F) 1 → M}
-    {g : F → M}
-    (hg : IsLipschitzFilling γ g) (A : F ≃ₗᵢ[ℝ] F) :
-    IsLipschitzFilling (fun x : sphere (0 : F) 1 ↦ γ ⟨A x, by simp⟩) (g ∘ A) := by
+/-- A linear isometry between the parameter spaces transports a Lipschitz filling. -/
+theorem IsLipschitzFilling.comp_linearIsometryEquiv {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℝ F] {γ : sphere (0 : F) 1 → M}
+    {g : F → M} (hg : IsLipschitzFilling γ g) (A : G ≃ₗᵢ[ℝ] F) :
+    IsLipschitzFilling (fun x : sphere (0 : G) 1 ↦ γ ⟨A x, by simp⟩) (g ∘ A) := by
   obtain ⟨K, hK⟩ := hg.exists_lipschitzOnWith
   refine ⟨⟨K * 1, hK.comp A.lipschitzWith.lipschitzOnWith fun x hx ↦ ?_⟩,
     fun x ↦ hg.apply_eq ⟨A x, _⟩⟩
   simpa using hx
+
+/-- A map Lipschitz on a filling's image sends it to a Lipschitz filling of the image boundary. -/
+theorem IsLipschitzFilling.postcomp {N : Type*} [PseudoEMetricSpace N]
+    {γ : sphere (0 : F) 1 → M} {f : F → M} (hf : IsLipschitzFilling γ f)
+    {g : M → N} {K : ℝ≥0} (hg : LipschitzOnWith K g (f '' closedBall 0 1)) :
+    IsLipschitzFilling (g ∘ γ) (g ∘ f) := by
+  obtain ⟨L, hL⟩ := hf.exists_lipschitzOnWith
+  exact ⟨⟨K * L, hg.comp hL (mapsTo_image _ _)⟩, fun x ↦ congrArg g (hf.apply_eq x)⟩
 
 end Filling
 
@@ -153,25 +162,30 @@ theorem fillingArea_le_mapDirichletEnergyOn (hF : finrank ℝ F = 2) {γ : spher
   nonpos_iff_eq_zero.1 <| (fillingArea_le (isLipschitzFilling_const p)).trans_eq
     (parametricAreaOn_const p _)
 
-/-- The filling area is invariant under reparametrization by a linear isometry of `F`. -/
-theorem fillingArea_comp_linearIsometryEquiv (γ : sphere (0 : F) 1 → M) (A : F ≃ₗᵢ[ℝ] F) :
-    fillingArea I (fun x : sphere (0 : F) 1 ↦ γ ⟨A x, by simp⟩) = fillingArea I γ := by
-  -- Precomposition with `A` maps fillings of `γ` to fillings of the reparametrized map, with the
-  -- same area; applied to `A.symm`, it gives the reverse inequality.
-  have key (γ : sphere (0 : F) 1 → M) (A : F ≃ₗᵢ[ℝ] F) :
-      fillingArea I (fun x : sphere (0 : F) 1 ↦ γ ⟨A x, by simp⟩) ≤ fillingArea I γ := by
-    refine le_fillingArea_iff.2 fun g hg ↦ (fillingArea_le (hg.comp_linearIsometryEquiv A)).trans ?_
-    have h := parametricAreaOn_comp_continuousLinearEquiv (I := I) A.toContinuousLinearEquiv g
-      (closedBall 0 1)
-    rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.preimage_closedBall,
-      map_zero] at h
-    exact h.le
-  refine le_antisymm (key γ A) ?_
+/-- Transporting each competitor across the parameter isometry bounds the new infimum. -/
+private theorem fillingArea_comp_linearIsometryEquiv_le {G : Type*}
+    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
+    [MeasurableSpace G] [BorelSpace G] (γ : sphere (0 : F) 1 → M) (A : G ≃ₗᵢ[ℝ] F) :
+    fillingArea I (fun x : sphere (0 : G) 1 ↦ γ ⟨A x, by simp⟩) ≤ fillingArea I γ := by
+  refine le_fillingArea_iff.2 fun g hg ↦ (fillingArea_le (hg.comp_linearIsometryEquiv A)).trans ?_
+  have h := parametricAreaOn_comp_continuousLinearEquiv (I := I) A.toContinuousLinearEquiv g
+    (closedBall 0 1)
+  rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.preimage_closedBall,
+    map_zero] at h
+  exact h.le
+
+/-- The filling area is invariant under a linear isometry between the parameter spaces. -/
+theorem fillingArea_comp_linearIsometryEquiv {G : Type*}
+    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
+    [MeasurableSpace G] [BorelSpace G] (γ : sphere (0 : F) 1 → M) (A : G ≃ₗᵢ[ℝ] F) :
+    fillingArea I (fun x : sphere (0 : G) 1 ↦ γ ⟨A x, by simp⟩) = fillingArea I γ := by
+  refine le_antisymm (fillingArea_comp_linearIsometryEquiv_le γ A) ?_
   calc fillingArea I γ
       = fillingArea I (fun x : sphere (0 : F) 1 ↦
-          (fun y : sphere (0 : F) 1 ↦ γ ⟨A y, by simp⟩) ⟨A.symm x, by simp⟩) := by
+          (fun y : sphere (0 : G) 1 ↦ γ ⟨A y, by simp⟩) ⟨A.symm x, by simp⟩) := by
         simp
-    _ ≤ _ := key (fun y : sphere (0 : F) 1 ↦ γ ⟨A y, by simp⟩) A.symm
+    _ ≤ _ :=
+      fillingArea_comp_linearIsometryEquiv_le (fun y : sphere (0 : G) 1 ↦ γ ⟨A y, by simp⟩) A.symm
 
 /-- A map on the unit ball that is a disk `f` rescaled by `r⁻¹` on the ball of radius `r`, and an
 annulus map `a` where `r ≤ ‖x‖`, has at most the area of `f` plus the area of `a` on the annulus. -/

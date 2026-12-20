@@ -1,0 +1,207 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
+import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Borel.Reduction
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Reduction
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.BaseChange
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
+
+/-!
+# Borel subgroups under an extension of algebraically closed fields
+
+Let `k ⊆ K` be algebraically closed fields, let `G` be an affine group of finite type over `k`
+and let `B` be a Borel subgroup of `G`. Then the base change `B_K` is a Borel subgroup of `G_K`.
+Consequently, over an arbitrary field the two notions of Borel subgroup in Tau Ceti agree: a
+Borel subgroup in the sense of `TauCeti.HopfIdeal.IsBorel`, which tests only the base change to
+an algebraic closure, is a Borel subgroup over the base in the sense of
+`TauCeti.HopfIdeal.IsBorelOver`, which tests every geometric fiber.
+
+The proof uses the completeness of `G/B`. For reduced `G`, Chevalley's coset criterion gives a
+vector `m` of a finite-dimensional representation whose projective orbit scheme represents `G/B`
+(`TauCeti.Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints`). This orbit is proper, so
+it is closed in projective space. The coset criterion survives extension of scalars
+(`TauCeti.Comodule.coset_baseChangeHopfIdeal_eq_iff_exists_units_matrixCoefficient`), so the orbit
+of `1 ⊗ m` represents `G_K/B_K`, and the orbit morphism of `1 ⊗ m` is the base change of that of
+`m` (`TauCeti.Comodule.isPullback_projectiveOrbitMap_baseChange`), so its image is closed as well.
+Hence `G_K/B_K` is proper, and `B_K` contains a Borel subgroup `B'` of `G_K`
+(`TauCeti.HopfIdeal.exists_le_isBorelOverAlgClosed_of_isProper_projectiveOrbitToSpec`). As `B_K`
+is smooth, connected and solvable (`TauCeti.HopfIdeal.IsBorelCandidate.baseChange`), the
+maximality of `B'` gives `B_K = B'`.
+
+A group that is not reduced has the same Borel subgroups as its reduction
+(`TauCeti.HopfIdeal.isBorelOverAlgClosed_comapOfSurjective_iff`), and over an algebraically
+closed field the reduction of `G` stays reduced after any extension of scalars.
+
+## Main declarations
+
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.baseChange`: a Borel subgroup over an algebraically
+  closed field stays a Borel subgroup over every algebraically closed extension.
+* `TauCeti.HopfIdeal.isBorelOverAlgClosed_baseChangeHopfIdeal_iff`: a closed subgroup over an
+  algebraically closed field is a Borel subgroup exactly when its base change is.
+* `TauCeti.HopfIdeal.IsBorel.isBorelOver` and `TauCeti.HopfIdeal.isBorelOver_iff_isBorel`: over a
+  field, the Borel subgroups over the base are the Borel subgroups.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), Section 17.a and Theorem 17.16.
+* A. Borel, *Linear Algebraic Groups*, 2nd ed. (1991), Corollary 11.2.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry
+open scoped TensorProduct
+
+namespace TauCeti.HopfIdeal
+
+universe u
+
+attribute [local instance] Comodule.exteriorPower
+
+section AlgClosed
+
+variable {k K : Type u} [Field k] [Field K] [Algebra k K] [IsAlgClosed K]
+
+/-- The base change of a Borel subgroup of a reduced group, along an extension of algebraically
+closed fields, is a Borel subgroup. The general case reduces to this one. -/
+private theorem IsBorelOverAlgClosed.baseChange_of_isReduced
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} [_root_.IsReduced H] {I : HopfIdeal k H}
+    (hI : IsBorelOverAlgClosed k H I) :
+    IsBorelOverAlgClosed K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) := by
+  obtain ⟨_, hmin⟩ := (isBorelOverAlgClosed_iff k H I).mp hI
+  have := Algebra.FiniteType.isNoetherianRing k H
+  -- Chevalley's coset criterion: a line whose orbit represents `G/B`.
+  obtain ⟨V, n, hV, m, hm, hcoset⟩ :=
+    I.exists_finite_subcomodule_exteriorPower_coset_matrixCoefficient.{u, u, u}
+      (IsNoetherian.noetherian I.toIdeal)
+  let : Module.Finite k V := hV
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
+  let : AddCommGroup (⋀[k]^n V) := Module.addCommMonoidToAddCommGroup k
+  let e := Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m hm hcoset
+  -- `G/B` is proper, so the orbit of `m` is closed, and so is the orbit of `1 ⊗ m` over `K`.
+  have : IsProper (Comodule.projectiveOrbitToSpec (H := H) m hm) :=
+    hI.isProper_projectiveOrbitToSpec_of_le le_rfl e
+  have hclosed := Comodule.isClosed_range_projectiveOrbitMap_of_isProper (H := H) m hm
+  let := Comodule.baseChange (R := k) (H := H) (M := ⋀[k]^n V) K
+  have hclosedK := Comodule.isClosed_range_projectiveOrbitMap_baseChange (S := K) m hm hclosed
+  let HK := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
+  have : IsProper (Comodule.projectiveOrbitToSpec (H := HK) ((1 : K) ⊗ₜ[k] m) hm.one_tmul) :=
+    (Comodule.isProper_projectiveOrbitToSpec_iff_isClosed _ _).mpr hclosedK
+  -- The orbit of `1 ⊗ m` represents `G_K/B_K`, which is therefore proper.
+  let eK := Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints (H := HK.obj)
+    (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) ((1 : K) ⊗ₜ[k] m) hm.one_tmul
+    (Comodule.coset_baseChangeHopfIdeal_eq_iff_exists_units_matrixCoefficient I m hcoset)
+  obtain ⟨B, hB, hle⟩ := exists_le_isBorelOverAlgClosed_of_isProper_projectiveOrbitToSpec _ eK
+  -- `B_K` is a Borel candidate containing the Borel subgroup `B`, so it is `B`.
+  have hcand : IsBorelCandidate K HK (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) :=
+    hmin.prop.baseChange
+  rwa [((isBorelOverAlgClosed_iff _ _ _).mp hB).2.eq_of_le hcand hle]
+
+/-- **A Borel subgroup stays a Borel subgroup after an extension of algebraically closed
+fields.** If `I` cuts out a Borel subgroup `B` of a finite-type affine group `G` over an
+algebraically closed field `k`, and `K` is an algebraically closed field containing `k`, then
+the base change of `I` cuts out a Borel subgroup `B_K` of `G_K`. -/
+theorem IsBorelOverAlgClosed.baseChange {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {I : HopfIdeal k H} (hI : IsBorelOverAlgClosed k H I) :
+    IsBorelOverAlgClosed K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) := by
+  obtain ⟨_, hmin⟩ := (isBorelOverAlgClosed_iff k H I).mp hI
+  -- Pass to the reduction `G_red` of `G`, which contains every Borel candidate.
+  let R := reduction k H
+  have hRI : R ≤ I := by
+    have : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H I) :=
+      (smoothCommHopfAlgProperty_iff _).mp hmin.prop.smooth
+    have : _root_.IsReduced (H ⧸ I.toIdeal) := isReduced_of_smooth k _
+    exact reduction_le_of_isReduced_quotient k H I
+  have hred := (hI.map_of_le hRI).baseChange_of_isReduced (K := K)
+  -- Over `K`, the base change of `G_red` still contains every Borel candidate of `G_K`.
+  let qK :=
+    FiniteTypeCommHopfAlgCat.baseChangeMap (K := K) (FiniteTypeCommHopfAlgCat.mkQuotient H R)
+  have hqK : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom qK) :=
+    CommHopfAlgCat.baseChangeMap_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _)
+  have hcomap := CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective (K := K)
+    (I.map (Bialgebra.Quotient.mkBialgHom R.toIdeal)) (CommHopfAlgCat.mkQuotient H.obj R)
+    (CommHopfAlgCat.mkQuotient_surjective _ _)
+  simp only [CommHopfAlgCat.hom_mkQuotient, comapOfSurjective_map_mkBialgHom hRI] at hcomap
+  -- `toBialgHom qK` is the base change of the quotient map `H ⟶ H ⧸ R`, so `I_K` is the
+  -- pullback along `qK` of the base change of the image of `I` in the reduction.
+  rw [hcomap]
+  refine (isBorelOverAlgClosed_comapOfSurjective_iff qK hqK (fun J hJ ↦ ?_) _).mpr hred
+  -- A Borel candidate is smooth, hence reduced, so it is contained in the base change of `G_red`.
+  have : Algebra.Smooth K (FiniteTypeCommHopfAlgCat.quotient _ J) :=
+    (smoothCommHopfAlgProperty_iff _).mp hJ.smooth
+  have : _root_.IsReduced ((K ⊗[k] H) ⧸ J.toIdeal) := isReduced_of_smooth K _
+  have hker : kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom qK) hqK =
+      CommHopfAlgCat.baseChangeHopfIdeal (K := K) R := by
+    ext x
+    rw [mem_kerOfSurjective, CommHopfAlgCat.mem_baseChangeHopfIdeal_iff]
+    -- Both sides apply the base change of the quotient map `H ⟶ H ⧸ R`, once bundled in
+    -- `FiniteTypeCommHopfAlgCat` and once in `CommHopfAlgCat`.
+    rfl
+  rw [hker]
+  exact CommHopfAlgCat.baseChangeHopfIdeal_reduction_le_of_isReduced_quotient J
+
+variable [IsAlgClosed k]
+
+/-- **Borel subgroups and extensions of algebraically closed fields.** For an extension `K` of an
+algebraically closed field `k` that is itself algebraically closed, a closed subgroup of a
+finite-type affine group over `k` is a Borel subgroup exactly when its base change to `K` is. -/
+theorem isBorelOverAlgClosed_baseChangeHopfIdeal_iff {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (I : HopfIdeal k H) :
+    IsBorelOverAlgClosed K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) ↔
+      IsBorelOverAlgClosed k H I := by
+  refine ⟨fun hI ↦ ?_, IsBorelOverAlgClosed.baseChange⟩
+  obtain ⟨_, hmin⟩ := (isBorelOverAlgClosed_iff _ _ _).mp hI
+  refine (isBorelOverAlgClosed_iff k H I).mpr
+    ⟨inferInstance, hmin.prop.of_baseChange, fun J hJ hJI ↦ ?_⟩
+  rw [← CommHopfAlgCat.baseChangeHopfIdeal_le_iff_of_faithfullyFlat (K := K)] at hJI ⊢
+  exact hmin.le_of_le hJ.baseChange hJI
+
+end AlgClosed
+
+section Field
+
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  {I : HopfIdeal k H}
+
+/-- **A Borel subgroup over a field is a Borel subgroup over the base.** If the base change of `I`
+to an algebraic closure of `k` is a Borel subgroup, then `I` cuts out a smooth closed subgroup
+whose base change to every algebraically closed field over `k` is a Borel subgroup. This is the
+converse of `TauCeti.HopfIdeal.IsBorelOver.isBorel`. -/
+theorem IsBorel.isBorelOver (hI : IsBorel k H I) : IsBorelOver k H I := by
+  refine IsBorelOver.mk ((smoothCommHopfAlgProperty_iff _).mp hI.isBorelCandidate.smooth)
+    fun K _ _ _ ↦ ?_
+  -- Embed the algebraic closure into `K` and change the base in two steps.
+  let φ : AlgebraicClosure k →ₐ[k] K := IsAlgClosed.lift
+  let : Algebra (AlgebraicClosure k) K := φ.toAlgebra
+  have : IsScalarTower k (AlgebraicClosure k) K :=
+    IsScalarTower.of_algebraMap_eq fun x ↦ (φ.commutes x).symm
+  let H' : FiniteTypeCommHopfAlgCat.{u, u} k :=
+    ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
+  let e := FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := AlgebraicClosure k) k K H'
+  have h := ((isBorel_iff_isBorelOverAlgClosed_baseChange k H I).mp hI).baseChange (K := K)
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal] at h
+  convert h.comapOfIso e.symm using 1
+  -- The two tower comparisons are those of `H` and of `H'`, whose underlying Hopf algebra is `H`.
+  simp only [e, Iso.symm_hom, FiniteTypeCommHopfAlgCat.toBialgHom,
+    FiniteTypeCommHopfAlgCat.baseChangeTowerIso_inv_hom]
+  exact (CommHopfAlgCat.comapOfSurjective_inv_hom
+    (CommHopfAlgCat.baseChangeTowerIso (E := AlgebraicClosure k) k K H).symm _).symm
+
+/-- Over a field, a closed subgroup is a Borel subgroup over the base exactly when it is a Borel
+subgroup, that is, exactly when its base change to an algebraic closure is a Borel subgroup. -/
+theorem isBorelOver_iff_isBorel : IsBorelOver k H I ↔ IsBorel k H I :=
+  ⟨IsBorelOver.isBorel, IsBorel.isBorelOver⟩
+
+end Field
+
+end TauCeti.HopfIdeal

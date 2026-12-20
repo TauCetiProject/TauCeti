@@ -141,6 +141,17 @@ theorem fullColumnsEquiv_symm_apply_val (hμ : μ.colLen 0 ≤ N) (hν : ν.colL
       if j < d then (if i < N then i else 0) else U.val i (j - d) :=
   (rfl)
 
+/-- Deleting `d` full columns of height `N` carries the highest-weight tableau of `ν` to that of
+`μ`. -/
+@[simp]
+theorem fullColumnsEquiv_highestWeight (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N)
+    (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) :
+    fullColumnsEquiv hμ hν h (highestWeight ν hν) = highestWeight μ hμ := by
+  refine Subtype.ext (SemistandardYoungTableau.ext fun i j ↦ ?_)
+  rw [fullColumnsEquiv_apply_val, val_highestWeight, val_highestWeight,
+    SemistandardYoungTableau.highestWeight_apply, SemistandardYoungTableau.highestWeight_apply]
+  exact if_congr (add_mem_iff_of_rowLen_eq_add hμ hν h) rfl rfl
+
 end BoundedSSYT
 
 end TauCeti

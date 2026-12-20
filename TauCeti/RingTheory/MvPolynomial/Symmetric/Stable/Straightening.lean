@@ -53,6 +53,8 @@ Swapping two adjacent entries of `β` gives the relation
 
 * `TauCeti.SymmetricFunction.schurInt_rowLen`: for a diagram with at most `l` rows, `s_α` is the
   Schur function.
+* `TauCeti.SymmetricFunction.linearMap_ext_schurInt`: linear maps out of `Λ_R` agreeing on every
+  `s_α` are equal.
 * `TauCeti.SymmetricFunction.schurInt_perm`: permuting the shifted sequence `β` multiplies `s_α`
   by the sign.
 * `TauCeti.SymmetricFunction.schurInt_eq_zero_of_neg`,
@@ -121,6 +123,15 @@ theorem schurInt_rowLen (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ l) :
     schurInt R (fun i : Fin l => (μ.rowLen i : ℤ)) =
       DirectSum.of _ μ.card (stableSchur R (shapePartition μ)) :=
   (of_stableSchur_shapePartition_eq_det_hsymmInt μ hμ).symm
+
+/-- **Extensionality on Jacobi--Trudi determinants**: two `R`-linear maps out of `Λ_R` are equal
+once they agree on every `s_α`, since the Schur functions, which form a basis, are among them. -/
+theorem linearMap_ext_schurInt {M : Type*} [AddCommMonoid M] [Module R M]
+    {f g : SymmetricFunction R →ₗ[R] M}
+    (h : ∀ (l : ℕ) (α : Fin l → ℤ), f (schurInt R α) = g (schurInt R α)) : f = g :=
+  (schurBasis R).ext fun μ => by
+    rw [schurBasis_apply, of_stableSchur_eq_det_hsymmInt μ.2 le_rfl, ← schurInt_def]
+    exact h _ _
 
 /-- **Permuting the shifted sequence.** Write `βᵢ = αᵢ + l - 1 - i`. Replacing `β` by `β ∘ σ`,
 that is `α` by `i ↦ α (σ i) - σ i + i`, multiplies the Jacobi--Trudi determinant by the sign of
