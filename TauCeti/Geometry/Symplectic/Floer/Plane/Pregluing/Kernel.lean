@@ -129,11 +129,10 @@ theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V)
         Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker =
       (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) Hv v).ker := by
-  obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHv hJe hv hvB
-  rw [floerSobolevOperator_def]
-  exact ker_jetOperator_comp_comp hRot hFv
-    (.of_forall fun ζ ↦ Function.LeftInverse.injective
-      (DFunLike.congr_fun (endRotation_neg_comp_endRotation _ ζ.2))) _
+  simp only [endRotation_def]
+  exact ω.ker_jetOperator_rotation_comp_floerJetCoeff hHv hJe hv
+    (c := fun ζ ↦ (Real.cos (2 * Real.pi * ζ.2), Real.sin (2 * Real.pi * ζ.2))) (by fun_prop)
+    (fun _ ↦ Real.cos_sq_add_sin_sq _) hvB
 
 /-- If `D_v` has a finite-dimensional kernel, so has the operator of the cylinder piece read in the
 end lift. -/

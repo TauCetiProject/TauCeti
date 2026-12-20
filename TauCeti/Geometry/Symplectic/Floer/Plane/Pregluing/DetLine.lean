@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.JetOperator.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Kernel
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing.DetLine
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.Gluing
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.BandChart.DetLine
 import TauCeti.Analysis.Fredholm.DeterminantLine.Surjective
 import TauCeti.Analysis.Fredholm.DeterminantLine.SurjectiveGluing
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -129,16 +129,11 @@ theorem surjective_jetOperator_endRotation_comp_floerJetCoeff_coprod_zero
         (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           Hv v ζ)).comp
             (CylinderSobolev.H1 V).subtypeL).coprod
-        (0 : Unit →L[ℝ] Lp V 2 stripMeasure)) := fun y ↦ by
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHv hJe hv hvB
-  -- Multiplication by the inverse rotation followed by the rotation is the identity.
-  have hinv := Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id (p := 2)
-    hRot' hRot (.of_forall fun _ ↦ endRotation_comp_endRotation_neg _ _)
-  obtain ⟨ξ, hξ⟩ := hDv (Lp.operatorMultiplication 2 (hRot'.toLp _) y)
-  rw [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hξ
-  refine ⟨(ξ, ()), ?_⟩
-  simpa [jetOperator_comp_eq_operatorMultiplication_comp hRot hFv, hξ] using
-    DFunLike.congr_fun hinv y
+        (0 : Unit →L[ℝ] Lp V 2 stripMeasure)) := by
+  simp only [endRotation_def]
+  exact ω.surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero hHv hJe hv
+    (c := fun ζ ↦ (Real.cos (2 * Real.pi * ζ.2), Real.sin (2 * Real.pi * ζ.2))) (by fun_prop)
+    (fun _ ↦ Real.cos_sq_add_sin_sq _) hvB hDv
 
 section Stabilizer
 
@@ -875,13 +870,13 @@ theorem bijective_endGluingKerMap_preglueEnd (ω : SymplecticForm V)
         (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           Hv v ζ))
       (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω endLiftBandChart R hQ)) := by
-  have hker := ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB
-  generalize rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω endLiftBandChart R hQ = hQ'
-  revert hQ' hQ h
-  rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
-  exact fun hQ h hQ' ↦
-    (ConformalBandChart.bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue
-      endLiftBandChart R hQ hQ').2 h
+  rw [show (fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp (ω.floerJetCoeff _ _ Hv v ζ)) =
+      fun ζ ↦ ((Je ζ.2 (v ζ)).rotation (Real.cos (2 * Real.pi * ζ.2),
+        Real.sin (2 * Real.pi * ζ.2))).comp (ω.floerJetCoeff _ _ Hv v ζ) from
+    funext fun ζ ↦ by rw [endRotation_def]]
+  exact ω.bijective_endGluingKerMap_rotation_comp_floerJetCoeff hHv hJe
+    (c := fun ζ ↦ (Real.cos (2 * Real.pi * ζ.2), Real.sin (2 * Real.pi * ζ.2))) (by fun_prop)
+    (fun _ ↦ Real.cos_sq_add_sin_sq _) endLiftBandChart farEndTransfer hv hvB R hQ h
 
 /-- **The determinant-line isomorphism along the pre-glued PSS plane.** Let `D_u` be the
 linearized operator of a map `u` of the plane for the cylindrical weight, and `D_v` that of a

@@ -1057,6 +1057,41 @@ theorem memLp_rotation_and_floerJetCoeff (ω : SymplecticForm V) {Hv : ℝ × �
     simp only [AlmostComplexStructure.neg_toLinearMap, map_neg, norm_neg]
   exacts [hJv.neg, hJb]
 
+/-- **The rotated cylinder operator has the kernel of `D_v`.** Under the hypotheses of
+`TauCeti.SymplecticForm.memLp_rotation_and_floerJetCoeff`, the operator on `W^{1,2}` of the
+coefficient field of `D_v` followed by the rotation of `J_t(v)` by the unit vectors `c`, which is
+invertible, has the kernel of `D_v`. -/
+theorem ker_jetOperator_rotation_comp_floerJetCoeff (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ}
+    (hHv : ContDiff ℝ 2 (uncurry Hv)) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hv : ContDiff ℝ 1 v) {c : ℝ × ℝ → ℝ × ℝ} (hcc : Continuous c)
+    (hc : ∀ ζ, (c ζ).1 ^ 2 + (c ζ).2 ^ 2 = 1) {Bv : ℝ}
+    (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
+    ((jetOperator 2 stripMeasure fun ζ ↦ ((Jq ζ.2 (v ζ)).rotation (c ζ)).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          Hv v ζ)).comp (H1 V).subtypeL).ker =
+      (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) Hv v).ker := by
+  obtain ⟨hRot, -, hFv⟩ := ω.memLp_rotation_and_floerJetCoeff hHv hJq hv hcc hc hvB
+  rw [floerSobolevOperator_def]
+  exact ker_jetOperator_comp_comp hRot hFv (.of_forall fun ζ ↦ Function.LeftInverse.injective
+    (DFunLike.congr_fun ((Jq ζ.2 (v ζ)).rotation_neg_comp_rotation (hc ζ)))) _
+
+/-- If `D_v` has a finite-dimensional kernel, so has the rotated cylinder operator by `c`. -/
+theorem finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff (ω : SymplecticForm V)
+    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv)) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hv : ContDiff ℝ 1 v) {c : ℝ × ℝ → ℝ × ℝ} (hcc : Continuous c)
+    (hc : ∀ ζ, (c ζ).1 ^ 2 + (c ζ).2 ^ 2 = 1) {Bv : ℝ}
+    (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v).ker] :
+    FiniteDimensional ℝ ((jetOperator 2 stripMeasure fun ζ ↦ ((Jq ζ.2 (v ζ)).rotation (c ζ)).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          Hv v ζ)).comp (H1 V).subtypeL).ker :=
+  (ω.ker_jetOperator_rotation_comp_floerJetCoeff hHv hJq hv hcc hc hvB).symm ▸ inferInstance
+
 /-! ### Domain-dependent data that are cylindrical near the glued ends -/
 
 /-- Translation by `(R, 0)` moves only the first coordinate. -/
