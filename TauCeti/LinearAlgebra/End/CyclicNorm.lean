@@ -19,14 +19,14 @@ cyclic norm `∑ j < n, f ^ j` is the image of `1 - f`, and the latter splits of
 the fixed submodule. For a commuting family the simultaneous norm kernels are thus
 exactly the image of the product of the differences.
 
+This is the cyclic averaging argument used to identify ramified vectors in
+`New.Data.ramifiedSourceForms_eq_range` in lsernau/grh-lean, revision `72fead1`,
+`grh/src/New/UpperBound/Size/ShortColumns.lean`.
+
 The quotient of the module by the image of `1 - f` is the module of coinvariants of `f`. On it the
 norm is multiplication by `n`, for every `n`. If the module is torsion free, `f ^ n = 1` and `n ≠
 0`, the norm of `x` vanishes exactly when the class of `x` in the coinvariants is a torsion class
 (`Module.End.sum_pow_apply_eq_zero_iff_isOfFinAddOrder_mk`). No invertibility of `n` is needed.
-
-This is the cyclic averaging argument used to identify ramified vectors in
-`New.Data.ramifiedSourceForms_eq_range` in lsernau/grh-lean, revision `72fead1`,
-`grh/src/New/UpperBound/Size/ShortColumns.lean`.
 -/
 
 public section
