@@ -9,12 +9,23 @@ public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
 # Spaces with separating dual
+
+A family of continuous linear functionals `h v` with `h v v ≠ 0` for every `v ≠ 0` gives a
+separating dual (`SeparatingDual.of_apply_self_ne_zero`).
+
+Let `A` be a Hausdorff ring with a continuous real module action satisfying
+`(r • a) * b = r • (a * b)`. If the continuous `A`-linear functionals on a module separate
+points, any continuous real module action on it satisfies `(r • a) • v = r • (a • v)`
+(`SeparatingDual.isScalarTower_real`). If `A` is a finite-dimensional real algebra with
+continuous addition and the module carries its real module topology, the `A`-action is
+jointly continuous (`SeparatingDual.continuousSMul_of_isModuleTopology`).
 
 On any topological vector space `E` over a topological field `𝕜` with separating dual
 (`SeparatingDual 𝕜 E`), Mathlib's `Algebra.IsCentral.instContinuousLinearMap` establishes that
@@ -72,6 +83,41 @@ end
 end ContinuousLinearMap
 
 namespace SeparatingDual
+
+/-- A family of continuous linear functionals separates points if each nonzero vector
+`v` has nonzero image under its assigned functional `h v`. -/
+theorem of_apply_self_ne_zero {K V : Type*} [Ring K] [TopologicalSpace K]
+    [TopologicalSpace V] [AddCommGroup V] [Module K V] (h : V → StrongDual K V)
+    (hp : ∀ v, v ≠ 0 → h v v ≠ 0) : SeparatingDual K V :=
+  ⟨fun v hv ↦ ⟨h v, hp v hv⟩⟩
+
+section Real
+
+variable {A V : Type*} [Ring A] [TopologicalSpace A] [T2Space A]
+  [TopologicalSpace V] [AddCommGroup V] [Module A V] [Module ℝ V] [SeparatingDual A V]
+
+/-- If real scaling on a Hausdorff ring commutes with right multiplication, a separating
+dual transfers this associativity to the module whenever both real actions are continuous. -/
+theorem isScalarTower_real [Module ℝ A] [IsScalarTower ℝ A A] [ContinuousSMul ℝ A]
+    [ContinuousSMul ℝ V] : IsScalarTower ℝ A V :=
+  ⟨fun r a v ↦ (eq_iff_forall_dual_eq (R := A)).2 fun f ↦ by
+    simp only [map_real_smul f f.continuous, map_smul, smul_assoc]⟩
+
+variable [Algebra ℝ A] [ContinuousSMul ℝ A]
+
+/-- A finite-dimensional Hausdorff real algebra with continuous addition and real scaling acts
+continuously on any module with the real module topology and separating dual over the algebra. -/
+theorem continuousSMul_of_isModuleTopology [FiniteDimensional ℝ A] [ContinuousAdd A]
+    [IsModuleTopology ℝ V] : ContinuousSMul A V := by
+  have : IsScalarTower ℝ A V := isScalarTower_real
+  have : IsTopologicalAddGroup A := { toContinuousNeg := .of_continuousConstSMul ℝ A }
+  have : IsModuleTopology ℝ A := isModuleTopologyOfFiniteDimensional
+  constructor
+  simpa only [AlgHom.toLinearMap_apply, Algebra.lsmul_apply] using
+    IsModuleTopology.continuous_bilinear_of_finite_left
+      (Algebra.lsmul ℝ (A := A) ℝ V).toLinearMap
+
+end Real
 
 variable {𝕜 E : Type*} [Field 𝕜] [Invertible (2 : 𝕜)] [AddCommGroup E] [TopologicalSpace 𝕜]
   [TopologicalSpace E] [IsTopologicalRing 𝕜] [Module 𝕜 E] [SeparatingDual 𝕜 E]
