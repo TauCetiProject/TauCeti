@@ -181,6 +181,7 @@ def preimageSkeletonPairSubcomplexMap (S : Subcomplex C) (k : ℕ) :
 
 /-- The inclusion of the preimages of the skeleta of `S` into those of `C` is the identity on
 points. -/
+@[simp]
 lemma coe_preimageSkeletonPairSubcomplexMap_fst_apply (S : Subcomplex C) (k : ℕ)
     (y : (preimageSkeletonPair p (S : Set B) k).fst) :
     (TopPair.Hom.fst (preimageSkeletonPairSubcomplexMap p S k) y).val = y.val := by

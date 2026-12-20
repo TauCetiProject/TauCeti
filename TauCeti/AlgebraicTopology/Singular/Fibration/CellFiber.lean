@@ -564,6 +564,7 @@ def cellDiskPullbackPairSubcomplexIso (S : Subcomplex C) (k : ℕ)
 
 /-- The identification of the pullbacks along a cell of `S` and along the same cell of `C` is the
 identity on points. -/
+@[simp]
 lemma coe_cellDiskPullbackPairSubcomplexIso_hom_fst_apply (S : Subcomplex C) (k : ℕ)
     (j : cell (S : Set B) k) (x : (cellDiskPullbackPair p (S : Set B) k j).fst) :
     (TopPair.Hom.fst (cellDiskPullbackPairSubcomplexIso p S k j).hom x).val = x.val :=
