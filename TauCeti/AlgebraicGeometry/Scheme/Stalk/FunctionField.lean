@@ -221,7 +221,9 @@ section
 
 variable {Y : Scheme.{u}} [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
 
-/-- The stalk image of a local domain is a domain. -/
+/-- The stalk image of a local domain is a domain. The base is only irreducible here,
+so its generic stalk need not be a field. Transport the domain structure from the given
+local domain instead of assuming that the ambient ring is a domain. -/
 instance (y : Y) [IsDomain (Y.presheaf.stalk y)] : IsDomain (p.stalkSubringOver y) :=
   (p.stalkEquivStalkSubringOver y).symm.injective.isDomain (p.stalkEquivStalkSubringOver y).symm
 
