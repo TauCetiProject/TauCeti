@@ -53,6 +53,8 @@ primitive `n`-th root of unity over a field where `Φ_n` is irreducible is `Φ_n
 * `IsPrimitiveRoot.minpoly_eq_X_pow_sub_C_of_dvd`,
   `IsPrimitiveRoot.minpoly_mul_X_sub_C_of_not_dvd`: the minimal polynomial of `ζ_{mℓ}` over
   `F(μ_m)`.
+* `TauCeti.minpoly_primitiveRoot_succ_of_irreducible`: the p-power specialization for generated
+  intermediate fields.
 * `IsCyclotomicExtension.finrank_eq_of_dvd`,
   `IsCyclotomicExtension.finrank_eq_of_prime_not_dvd`: `[F(μ_{mℓ}) : F(μ_m)]`.
 * `TauCeti.irreducible_cyclotomic_of_dvd`: if `Φ_n` is irreducible over `F` with `n ≠ 0` in `F`,
@@ -304,6 +306,49 @@ theorem irreducible_cyclotomic_of_dvd {m n : ℕ} [hn : NeZero (n : F)]
       ⟨left_ne_zero_of_mul (b := (p : F)) (by exact_mod_cast NeZero.ne (((m * a) * p : ℕ) : F))⟩
     have : NeZero (m * a) := ⟨fun h ↦ NeZero.ne ((m * a : ℕ) : F) (by simp [h])⟩
     exact ih (irreducible_cyclotomic_of_mul_prime (by rwa [mul_assoc, mul_comm a p]))
+
+open IntermediateField in
+/-- At each step with full cyclotomic degree, the minimal polynomial of a primitive
+p-power root over the preceding level is X^p minus its p-th power. -/
+theorem minpoly_primitiveRoot_succ_of_irreducible (p : ℕ) [Fact p.Prime]
+    (K L : Type*) [Field K] [Field L] [Algebra K L]
+    (hirr : ∀ n : ℕ, Irreducible (cyclotomic (p ^ n) K)) {n : ℕ} {ζ : L}
+    (hζ : IsPrimitiveRoot ζ (p ^ (n + 2))) :
+    minpoly K⟮ζ ^ p⟯ ζ =
+      X ^ p - C (⟨ζ ^ p, mem_adjoin_simple_self K (ζ ^ p)⟩ : K⟮ζ ^ p⟯) := by
+  let E := K⟮ζ ^ p⟯
+  let M := K⟮ζ⟯
+  have hEM : E ≤ M := adjoin_simple_le_iff.mpr (pow_mem (mem_adjoin_simple_self K ζ) p)
+  let : Algebra E M := (inclusion hEM).toAlgebra
+  have : IsScalarTower K E M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower E M L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : NeZero (p ^ (n + 1)) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
+  have : NeZero (p ^ (n + 1) * p) :=
+    ⟨mul_ne_zero (NeZero.ne _) (Fact.out : p.Prime).ne_zero⟩
+  have hμ := hζ.pow_prime_of_succ
+  have hζmul : IsPrimitiveRoot ζ (p ^ (n + 1) * p) := by
+    rw [← pow_succ]
+    exact hζ
+  have : IsCyclotomicExtension {p ^ (n + 1)} K E :=
+    hμ.intermediateField_adjoin_isCyclotomicExtension K
+  have : IsCyclotomicExtension {p ^ (n + 1) * p} K M :=
+    hζmul.intermediateField_adjoin_isCyclotomicExtension K
+  let ζM : M := ⟨ζ, mem_adjoin_simple_self K ζ⟩
+  let η : E := ⟨ζ ^ p, mem_adjoin_simple_self K (ζ ^ p)⟩
+  have hζM : IsPrimitiveRoot ζM (p ^ (n + 1) * p) :=
+    IsPrimitiveRoot.coe_submonoidClass_iff.mp hζmul
+  have hη : algebraMap E M η = ζM ^ p := by
+    -- Both sides have ambient value ζ ^ p under the inclusion of M.
+    apply Subtype.ext
+    rfl
+  have hirr_mul : Irreducible (cyclotomic (p ^ (n + 1) * p) K) := by
+    rw [← pow_succ]
+    exact hirr (n + 2)
+  calc
+    minpoly E ζ = minpoly E ζM :=
+      minpoly.algebraMap_eq (B' := L) (algebraMap M L).injective ζM
+    _ = X ^ p - C η := hζM.minpoly_eq_X_pow_sub_C_of_dvd (F := K)
+      (m := p ^ (n + 1)) (ℓ := p) hirr_mul hη (dvd_pow_self p (Nat.succ_ne_zero n))
 
 end TauCeti
 

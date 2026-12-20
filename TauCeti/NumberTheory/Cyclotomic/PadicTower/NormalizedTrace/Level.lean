@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 
+import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.NumberTheory.Cyclotomic.NormalizedTrace.Unramified
 
 /-!
@@ -137,8 +138,8 @@ theorem norm_normalizedTrace_le_of_mem (n : ℕ) {m : ℕ} {x : Ω} (hx : x ∈ 
   have h := norm_normalizedTrace_adjoin_pow_eq_one_le_of_isUniformizer p ℚ_[p] Ω
     (Padic.isUniformizer_p_normedFieldValuation p) n
     ((mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨m, hx⟩)
-  rw [adjoin_pow_eq_one_eq_adjoin_primitiveRoot ℚ_[p] Ω
-    (isPrimitiveRoot_compatibleCyclotomicRoot n), Padic.norm_p, inv_inv] at h
+  rw [← (isPrimitiveRoot_compatibleCyclotomicRoot n).adjoin_singleton_eq_adjoin_nth_roots,
+    Padic.norm_p, inv_inv] at h
   rw [← padicCyclotomicField_def] at h
   exact h
 

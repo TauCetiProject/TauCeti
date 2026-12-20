@@ -9,8 +9,6 @@ public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.FieldTheory.IntermediateField.ScalarTower
-import TauCeti.FieldTheory.Minpoly
 import Mathlib.FieldTheory.LinearDisjoint
 import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
@@ -29,9 +27,8 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
 
 * `TauCeti.irreducible_cyclotomic_prime_pow_of_isUniformizer`: p-power cyclotomic polynomials
   are irreducible when p is a uniformizer.
-* `TauCeti.finrank_adjoin_primitiveRoot_of_irreducible` and
-  `TauCeti.minpoly_primitiveRoot_succ_of_irreducible`: full degrees and relative
-  minimal polynomials.
+* `TauCeti.finrank_adjoin_primitiveRoot_of_irreducible`: full degrees of generated cyclotomic
+  fields.
 
 * `IsPrimitiveRoot.finrank_eq_natDegree_minpoly`: `[L : K]` is the degree of the minimal
   polynomial of any primitive `n`-th root of unity of `L`.
@@ -225,46 +222,10 @@ is irreducible. -/
 theorem finrank_adjoin_primitiveRoot_of_irreducible {n : ℕ} {ζ : L}
     (hζ : IsPrimitiveRoot ζ (p ^ (n + 1))) :
     Module.finrank K K⟮ζ⟯ = (p ^ (n + 1)).totient := by
-  have hint : IsIntegral K ζ := ⟨X ^ (p ^ (n + 1)) - 1,
-    monic_X_pow_sub_C 1 (pow_ne_zero _ (Fact.out : p.Prime).ne_zero), by simp [hζ.pow_eq_one]⟩
-  rw [IntermediateField.adjoin.finrank hint,
-    ← hζ.minpoly_eq_cyclotomic_of_irreducible (hirr _), natDegree_cyclotomic]
-
-/-- At each step with full cyclotomic degree, the minimal polynomial of a primitive
-p-power root over the preceding level is X^p minus its p-th power. -/
-theorem minpoly_primitiveRoot_succ_of_irreducible {n : ℕ} {ζ : L}
-    (hζ : IsPrimitiveRoot ζ (p ^ (n + 2))) :
-    minpoly K⟮ζ ^ p⟯ ζ =
-      X ^ p - C (⟨ζ ^ p, mem_adjoin_simple_self K (ζ ^ p)⟩ : K⟮ζ ^ p⟯) := by
-  let E := K⟮ζ ^ p⟯
-  let F := K⟮ζ⟯
-  have hEF : E ≤ F := adjoin_simple_le_iff.mpr (pow_mem (mem_adjoin_simple_self K ζ) p)
-  let M := extendScalars hEF
-  have hM : M = E⟮ζ⟯ := by
-    apply restrictScalars_injective K
-    rw [extendScalars_restrictScalars, restrictScalars_adjoin_eq_sup]
-    exact (sup_eq_right.mpr hEF).symm
-  have hμ := hζ.pow_prime_of_succ
-  have he : Module.finrank K E = (p ^ (n + 1)).totient :=
-    finrank_adjoin_primitiveRoot_of_irreducible p K L hirr hμ
-  have hf : Module.finrank K F = (p ^ (n + 2)).totient :=
-    finrank_adjoin_primitiveRoot_of_irreducible p K L hirr hζ
-  have hint : IsIntegral K ζ := ⟨X ^ (p ^ (n + 2)) - 1,
-    monic_X_pow_sub_C 1 (pow_ne_zero _ (Fact.out : p.Prime).ne_zero), by simp [hζ.pow_eq_one]⟩
-  have : FiniteDimensional K F := IntermediateField.adjoin.finiteDimensional hint
-  have hmul := Module.finrank_mul_finrank K E M
-  have hKM : Module.finrank K M = Module.finrank K F := by
-    have h := (restrictScalarsAlgEquiv K M).toLinearEquiv.finrank_eq
-    rwa [extendScalars_restrictScalars] at h
-  rw [he, hKM, hf, Nat.totient_prime_pow_succ (Fact.out : p.Prime),
-    Nat.totient_prime_pow_succ (Fact.out : p.Prime)] at hmul
-  have hpos : 0 < p ^ n * (p - 1) :=
-    Nat.mul_pos (pow_pos (Fact.out : p.Prime).pos _) (Nat.sub_pos_of_lt (Fact.out : p.Prime).one_lt)
-  have hdeg : Module.finrank E M = p :=
-    Nat.eq_of_mul_eq_mul_left hpos (by rw [hmul]; ring)
-  rw [hM, IntermediateField.adjoin.finrank (hint.tower_top (A := E))] at hdeg
-  exact Algebra.minpoly_eq_X_pow_sub_C_of_pow_eq_of_natDegree_eq
-    (Fact.out : p.Prime).ne_zero rfl hdeg
+  have : NeZero (p ^ (n + 1)) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
+  have : IsCyclotomicExtension {p ^ (n + 1)} K K⟮ζ⟯ :=
+    hζ.intermediateField_adjoin_isCyclotomicExtension K
+  exact IsCyclotomicExtension.finrank K⟮ζ⟯ (hirr (n + 1))
 
 end PrimePowDegree
 

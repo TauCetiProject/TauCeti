@@ -118,14 +118,9 @@ field is an integral power of the norm of its uniformizer. -/
 theorem exists_norm_pow_finrank_eq_zpow_of_isUniformizer (L : Type*) [NormedField L]
     [NormedAlgebra K L] [CompleteSpace K] [FiniteDimensional K L] {x : L} (hx : x ≠ 0) :
     ∃ k : ℤ, ‖x‖ ^ Module.finrank K L = ‖ϖ‖ ^ k := by
-  have hint : IsIntegral K x := .of_finite K x
-  obtain ⟨k, hk⟩ := minpoly.degree_dvd hint
-  refine ⟨Valuation.ord (NormedField.valuation (K := K)).discreteNormalization
-    ((minpoly K x).coeff 0) * k, ?_⟩
-  rw [hk, pow_mul,
-    NormedAlgebra.norm_pow_natDegree_minpoly_eq_norm_coeff_zero K hint.isAlgebraic,
-    norm_eq_zpow_ord_of_isUniformizer hϖ (minpoly.coeff_zero_ne_zero hint hx),
-    zpow_mul, zpow_natCast]
+  rw [TauCeti.norm_eq_spectralNorm K (IsIntegral.of_finite K x).isAlgebraic,
+    TauCeti.spectralNorm_pow_finrank_eq_norm_norm]
+  exact ⟨_, norm_eq_zpow_ord_of_isUniformizer hϖ (Algebra.norm_ne_zero_iff.mpr hx)⟩
 
 end Uniformizer
 
