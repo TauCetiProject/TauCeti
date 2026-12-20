@@ -27,6 +27,8 @@ representations, the isomorphism computes the cohomology of this internal hom.
 * `MonoidHom.indHomCoindLEquiv`: the isomorphism as a `k`-linear equivalence.
 * `MonoidHom.indHomCoindEquiv`: the isomorphism as an equivalence of representations.
 * `MonoidHom.indHomCoindIso`: the isomorphism in `Rep k H`.
+* `MonoidHom.indHomEval`: the morphism `Res_φ Hom(Ind_φ A, B) ⟶ Hom(A, Res_φ B)` that sends `F` to
+  `a ↦ F ⟦1 ⊗ₜ a⟧`. Its adjunct is the isomorphism above.
 
 ## Main results
 
@@ -142,6 +144,24 @@ theorem indHomCoindIso_inv_hom_apply (X : Rep.{max u v' w} k G) (Y : Rep.{max u 
     (f : coindV φ (linHom X.ρ (Y.ρ.comp φ))) :
     (indHomCoindIso φ X Y).inv.hom f = (indHomCoindLEquiv φ X.ρ Y.ρ).symm f :=
   (rfl)
+
+/-- The morphism `Res_φ Hom(Ind_φ X, Y) ⟶ Hom(X, Res_φ Y)` of representations of `G` that sends `F`
+to `x ↦ F ⟦1 ⊗ₜ x⟧`. -/
+noncomputable def indHomEval (X : Rep.{max u v' w} k G) (Y : Rep.{max u v' w} k H) :
+    Rep.res φ ((Rep.ihom (Rep.ind φ X)).obj Y) ⟶ (Rep.ihom X).obj (Rep.res φ Y) :=
+  (Rep.resCoindHomEquiv.{max u w, u, v, v'} φ _ _).symm (indHomCoindIso φ X Y).hom
+
+/-- The value of `MonoidHom.indHomEval`. -/
+theorem indHomEval_hom_apply (X : Rep.{max u v' w} k G) (Y : Rep.{max u v' w} k H)
+    (F : IndV φ X.ρ →ₗ[k] Y) (x : X) :
+    DFunLike.coe (F := X →ₗ[k] Y) ((indHomEval φ X Y).hom F) x = F (IndV.mk φ X.ρ 1 x) :=
+  (indHomCoindLEquiv_apply_coe φ X.ρ Y.ρ F 1 x).trans (by rw [map_one]; rfl)
+
+/-- The adjunct of `MonoidHom.indHomEval` for restriction and coinduction is
+`MonoidHom.indHomCoindIso`. -/
+theorem resCoindToHom_indHomEval (X : Rep.{max u v' w} k G) (Y : Rep.{max u v' w} k H) :
+    Rep.resCoindToHom.{u, v, v', max u w} φ _ _ (indHomEval φ X Y) = (indHomCoindIso φ X Y).hom :=
+  (Rep.resCoindHomEquiv.{max u w, u, v, v'} φ _ _).apply_symm_apply _
 
 end Rep
 
