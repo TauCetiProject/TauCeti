@@ -208,8 +208,6 @@ octahedral axiom is not necessary. -/
 theorem FactorsThrough.of_comp_of_trW [P.IsTriangulatedClosed₂] [P.IsStableUnderShiftBy (-1 : ℤ)]
     {W X Y : C} {g : W ⟶ X} {f : X ⟶ Y} (h : P.FactorsThrough (g ≫ f)) (hf : P.trW f) :
     P.FactorsThrough g := by
-  have : P.IsTriangulatedClosed₁ := ⟨fun _ hT h₂ h₃ ↦
-    P.ext_of_isTriangulatedClosed₂' _ (inv_rot_of_distTriang _ hT) (P.le_shift (-1) _ h₃) h₂⟩
   obtain ⟨A, hA, u, v, huv⟩ := (P.factorsThrough_iff _).1 h
   obtain ⟨K, a, b, hT, hK⟩ := hf
   -- The fibre `B` of `v ≫ a : A ⟶ K` is in `P`. The morphisms `u` and `B ⟶ A ⟶ Y` lift to it and

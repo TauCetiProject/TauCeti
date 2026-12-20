@@ -26,6 +26,8 @@ hypothesis weakened to `IsTriangulatedClosed₂`.
 
 * `CategoryTheory.ObjectProperty.isClosedUnderBinaryProducts_of_isTriangulatedClosed₂`
 * `CategoryTheory.ObjectProperty.isClosedUnderFiniteProducts_of_isTriangulatedClosed₂`
+* `CategoryTheory.ObjectProperty.isTriangulatedClosed₁_of_isTriangulatedClosed₂`: stability under
+  the shift by `-1` gives the property for the first vertex of a distinguished triangle.
 -/
 
 public section
@@ -56,5 +58,12 @@ instance (priority := 100) isClosedUnderFiniteProducts_of_isTriangulatedClosed�
     [P.IsTriangulatedClosed₂] [P.IsClosedUnderIsomorphisms] [P.ContainsZero] :
     P.IsClosedUnderFiniteProducts :=
   .mk'
+
+/-- If `P` is closed under extensions and under the shift by `-1`, then the first vertex of a
+distinguished triangle is in `P` up to isomorphism when the other two vertices are in `P`. -/
+instance (priority := 100) isTriangulatedClosed₁_of_isTriangulatedClosed₂
+    [P.IsTriangulatedClosed₂] [P.IsStableUnderShiftBy (-1 : ℤ)] : P.IsTriangulatedClosed₁ where
+  ext₁' _ hT h₂ h₃ :=
+    P.ext_of_isTriangulatedClosed₂' _ (inv_rot_of_distTriang _ hT) (P.le_shift (-1) _ h₃) h₂
 
 end CategoryTheory.ObjectProperty
