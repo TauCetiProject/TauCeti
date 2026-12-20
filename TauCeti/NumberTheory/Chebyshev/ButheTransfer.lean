@@ -22,10 +22,10 @@ A bound `c ≤ (t - θ(t)) / √t ≤ C` on `[a, x]` puts the integral between `
 `C J(a, x)`, where `J(a, x) = ∫ t in a..x, (√t log² t)⁻¹`. When `c ≤ 0 ≤ C`, a majorant
 `J(a, x) ≤ (2 √x / log² x) (1 + κ / log x)` turns these terms into `(2 c / log x) (1 + κ / log x)`
 and `(2 C / log x) (1 + κ / log x)`. This is the general form of the transfer in Büthe's Lemma 3
-(§6): the lemma itself is the case of the majorants with `κ = 8` for `x ≥ 10⁷` and `κ = 5` for
-`x ≥ 10¹⁵`, which are not proved in this file. Büthe's printed statement differs from the corrected
-form here in two places: it has `+ A(a) log x / √x` in place of `- A(a) log x / √x`, and it uses the
-factor `1 + 5 / log x` on the integral term already from `x = 10⁷`, where `1 + 8 / log x` is needed.
+(§6), which assumes `12 < a`. The explicit majorants for `a ≥ 12` use `κ = 8` for `x ≥ 10⁷` and
+`κ = 5` for `x ≥ 10¹⁵`. This file takes a majorant as a hypothesis.
+Büthe's printed statement has `+ A(a) log x / √x` in place of `- A(a) log x / √x` and uses
+`1 + 5 / log x` on the integral term already from `x = 10⁷`, where `1 + 8 / log x` is needed.
 
 ## Main results
 
