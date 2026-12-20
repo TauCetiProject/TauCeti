@@ -65,6 +65,8 @@ closed under extensions in every heart of `t`, for `C` pretriangulated.
 ## References
 
 * [Beilinson, Bernstein, Deligne, Gabber, *Faisceaux pervers*][bbd-1982], 1.3.4–1.3.6
+* Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
+  Lemma 3.2 (`CategoryTheory.Triangulated.TStructure.hom_eq_zero_of_heart`).
 -/
 
 @[expose] public section
@@ -131,6 +133,16 @@ theorem eq_zero_of_hom_ιHeart_obj_shift_neg ⦃X Y : H⦄ ⦃n : ℤ⦄
     (f : t.ιHeart.obj X ⟶ (t.ιHeart.obj Y)⟦n⟧) (hn : n < 0) : f = 0 :=
   have := t.isGE_shift (t.ιHeart.obj Y) 0 n (-n)
   t.zero f 0 (-n)
+
+/-- Bridgeland's condition (a) of Lemma 3.2 for the heart of a t-structure: there are no nonzero
+morphisms `X⟦k₁⟧ ⟶ Y⟦k₂⟧` for `X` and `Y` in the heart and integers `k₁ > k₂`. -/
+lemma hom_eq_zero_of_heart ⦃k₁ k₂ : ℤ⦄ (h : k₂ < k₁) ⦃X Y : C⦄ (hX : t.heart X)
+    (hY : t.heart Y) (f : X⟦k₁⟧ ⟶ Y⟦k₂⟧) : f = 0 := by
+  obtain ⟨_, _⟩ := (t.mem_heart_iff X).1 hX
+  obtain ⟨_, _⟩ := (t.mem_heart_iff Y).1 hY
+  have := t.isLE_shift X 0 k₁ (-k₁)
+  have := t.isGE_shift Y 0 k₂ (-k₂)
+  exact t.zero f (-k₁) (-k₂) (neg_lt_neg h)
 
 /-- A cone of a morphism of the heart is `≤ 0` and `≥ -1`. -/
 theorem isLE_isGE_of_distTriang {X₁ X₂ : H} {f₁ : X₁ ⟶ X₂} {S : C}
