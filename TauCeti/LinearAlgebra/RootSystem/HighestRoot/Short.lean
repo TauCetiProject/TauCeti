@@ -49,8 +49,6 @@ condition that `0` lie in that alcove reads `ℓ ≥ m h^∨` or `ℓ ≥ h`, wi
 * `RootPairing.Base.isPos_highestShortRoot`: `θ_s` is a positive root.
 * `RootPairing.Base.coroot'_le_coroot'_highestShortRoot`: `θ_s^∨` is the largest coroot at a
   weight where the simple coroots are nonnegative.
-* `RootPairing.Base.coroot'_le_coroot'_highestRoot`: at such a weight, `θ^∨` dominates every simple
-  coroot.
 * `RootPairing.Base.lacingNumber_eq_one_of_support_eq_singleton`: in rank one, `θ = θ_s = α` and
   `m = 1`.
 * `RootPairing.opposition_highestShortRoot`: the opposition involution `-w₀` fixes `θ_s`.
@@ -167,28 +165,6 @@ theorem coroot'_le_coroot'_highestShortRoot [Preorder R] [IsOrderedAddMonoid R] 
   have h := root'_le_root'_highestRoot (b := b.flip) (x := y)
     (fun i hi ↦ by rw [flip_root']; exact hy i (by rwa [flip_support] at hi)) j
   rwa [flip_root', flip_root', ← highestShortRoot_def] at h
-
-/-- **The coroot of the highest root dominates the simple coroots** at a weight where every simple
-coroot is nonnegative: `θ^∨` is a dominant positive root of the flipped pairing, so every simple
-coroot occurs in it with a positive coefficient. -/
-theorem coroot'_le_coroot'_highestRoot [PartialOrder R] [IsOrderedAddMonoid R] {y : M}
-    (hy : ∀ i ∈ b.support, 0 ≤ P.coroot' i y) {k : ι} (hk : k ∈ b.support) :
-    P.coroot' k y ≤ P.coroot' b.highestRoot y := by
-  have := P.flip_isReduced
-  obtain ⟨f, hf, hθ⟩ := b.flip.exists_root_eq_sum_nat_of_pairingIn_nonneg
-    ((b.isPos_flip_iff P _).mpr b.isPos_highestRoot) fun j hj ↦ by
-      rw [pairingIn_flip]
-      exact b.pairingIn_highestRoot_right_nonneg
-        (b.isPos_of_mem_support (by rwa [flip_support] at hj))
-  simp only [flip_root, flip_support] at hf hθ
-  calc P.coroot' k y = 1 • P.coroot' k y := (one_nsmul _).symm
-    _ ≤ f k • P.coroot' k y := nsmul_le_nsmul_left (hy k hk) (hf k hk)
-    _ ≤ ∑ j ∈ b.support, f j • P.coroot' j y :=
-      Finset.single_le_sum (fun j hj ↦ nsmul_nonneg (hy j hj) _) hk
-    _ = P.coroot' b.highestRoot y := by
-      simp only [coroot', LinearMap.flip_apply]
-      rw [hθ, map_sum]
-      simp only [map_nsmul]
 
 end Order
 
