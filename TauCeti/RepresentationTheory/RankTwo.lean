@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Basic
-import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.Charpoly.Finrank.Two
 
 /-!
 # Trace and determinant of a rank-two representation

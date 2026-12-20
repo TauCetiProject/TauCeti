@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.FrobeniusRecognition
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.RankTwo
-import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.Charpoly.Finrank.Two
 import TauCeti.RepresentationTheory.BrauerNesbitt
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 

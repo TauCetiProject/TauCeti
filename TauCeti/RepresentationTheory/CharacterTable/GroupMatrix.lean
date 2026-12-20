@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
+import TauCeti.LinearAlgebra.Charpoly.Finrank.One
 import TauCeti.LinearAlgebra.Charpoly.MulLeft
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.Charpoly.Pi
@@ -51,6 +52,32 @@ public section
 
 open Matrix Module Polynomial
 open scoped MonoidAlgebra
+
+namespace Representation
+
+/-! ### The blocks of degree one -/
+
+/-- The block of a representation of degree one with character `χ` has the single eigenvalue
+`∑_{s ∈ S} χ(s)`. -/
+theorem charpoly_sum_of_finrank_eq_one {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V]
+    [Module k V] [Module.Free k V] [Module.Finite k V]
+    (ρ : Representation k G V) (h : finrank k V = 1) (S : Finset G) :
+    (∑ s ∈ S, ρ s).charpoly = X - C (∑ s ∈ S, ρ.character s) := by
+  rw [LinearMap.charpoly_of_finrank_eq_one h, map_sum]
+  simp only [Representation.character]
+
+/-- The block of the trivial representation on `k` has the single eigenvalue `|S|`. -/
+theorem charpoly_sum_trivial {k G : Type*} [CommRing k] [Monoid G] (S : Finset G) :
+    (∑ s ∈ S, Representation.trivial k G k s).charpoly = X - C (S.card : k) := by
+  nontriviality k
+  rw [(Representation.trivial k G k).charpoly_sum_of_finrank_eq_one (finrank_self k)]
+  have h (s : G) : (Representation.trivial k G k).character s = 1 := by
+    have hid : Representation.trivial k G k s = LinearMap.id :=
+      LinearMap.ext fun v ↦ by simp
+    rw [Representation.character, hid, LinearMap.trace_id, finrank_self, Nat.cast_one]
+  simp [h]
+
+end Representation
 
 namespace TauCeti
 

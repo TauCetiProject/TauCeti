@@ -144,9 +144,8 @@ theorem adjSpectrum_eq_roots :
 is the multiset of roots of the characteristic polynomial of the adjacency matrix over `R`. -/
 theorem map_adjSpectrum_eq_roots {R : Type*} [CommRing R] [IsDomain R] (f : ℝ →+* R) :
     G.adjSpectrum.map f = (G.adjMatrix R).charpoly.roots := by
-  rw [← G.adjMatrix_map f, charpoly_map, charpoly_adjMatrix_eq_prod, Polynomial.map_multiset_prod,
-    Multiset.map_map, ← roots_multiset_prod_X_sub_C (G.adjSpectrum.map f), Multiset.map_map]
-  simp
+  rw [← G.adjMatrix_map f, charpoly_map, adjSpectrum_eq_roots_charpoly]
+  exact ((G.isHermitian_adjMatrix ℝ).splits_charpoly.roots_map_of_injective f.injective).symm
 
 /-- The multiplicity of `θ` in the adjacency spectrum is the dimension of the eigenspace of `A`
 at `θ`. -/
