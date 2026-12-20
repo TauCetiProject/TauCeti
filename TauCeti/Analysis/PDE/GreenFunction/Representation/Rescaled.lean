@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Green's representation formula on a ball of any centre and radius
@@ -54,6 +55,16 @@ For `c = 0` and `R = 1` these are the statements of
 `TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic` for `TauCeti.ballGreenKernel`
 (`TauCeti.rescaledBallGreenKernel_zero_one`).
 
+The Green potential on `B(c, R)` is `R²` times the Green potential on the unit ball read in the
+coordinates `w ↦ c + R • w`,
+
+`∫_{B(c,R)} G(x, y) g(y) dy = R² ∫_{B(0,1)} G₁(R⁻¹ • (x - c), w) g(c + R • w) dw`,
+
+with `G₁ = TauCeti.ballGreenKernel n`
+(`TauCeti.setIntegral_rescaledBallGreenKernel_mul_eq_sq_mul_setIntegral_ballGreenKernel_mul`), by
+the homogeneity of the kernel and the change of variables `y = c + R • w`. This carries statements
+about Green potentials on the unit ball to every ball.
+
 ## References
 
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., Section 2.2.4 (Green's function, and
@@ -85,6 +96,39 @@ theorem integrable_rescaledBallGreenKernel_mul {c : EuclideanSpace ℝ (Fin (n +
   exact (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
     measurableSet_ball isBounded_ball
     (measurable_rescaledBallGreenKernel _ c R).aestronglyMeasurable hC hg
+
+/-- **The Green potential of `B(c, R)` in the coordinates of the unit ball.** For `R > 0` and any
+function `g`, the Green potential of `g` on `B(c, R)` at `x` is `R²` times the Green potential on
+the unit ball `B` of `w ↦ g(c + R • w)` at `R⁻¹ • (x - c)`:
+
+`∫_{B(c,R)} G_{c,R}(x, y) g(y) dy = R² ∫_B G(R⁻¹ • (x - c), w) g(c + R • w) dw`.
+
+No integrability of `g` is needed. -/
+theorem setIntegral_rescaledBallGreenKernel_mul_eq_sq_mul_setIntegral_ballGreenKernel_mul
+    (c : EuclideanSpace ℝ (Fin n)) {R : ℝ} (hR : 0 < R) (g : EuclideanSpace ℝ (Fin n) → ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    ∫ y in ball c R, rescaledBallGreenKernel n c R x y * g y =
+      R ^ 2 * ∫ w in ball 0 1, ballGreenKernel n (R⁻¹ • (x - c)) w * g (c + R • w) := by
+  have hpre : (fun w ↦ c + R • w) ⁻¹' ball c R = ball (0 : EuclideanSpace ℝ (Fin n)) 1 := by
+    ext w
+    simp only [mem_preimage, mem_ball, dist_eq_norm, add_sub_cancel_left, sub_zero, norm_smul,
+      Real.norm_of_nonneg hR.le]
+    exact mul_lt_iff_lt_one_right hR
+  -- In the variable `y = c + R • w`, the kernel is `R ^ (2 - n)` times the unit-ball kernel.
+  have hker (w : EuclideanSpace ℝ (Fin n)) :
+      rescaledBallGreenKernel n c R x (c + R • w) * g (c + R • w) =
+        R ^ (2 - (n : ℝ)) * (ballGreenKernel n (R⁻¹ • (x - c)) w * g (c + R • w)) := by
+    rw [rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel c hR, add_sub_cancel_left,
+      inv_smul_smul₀ hR.ne', mul_assoc]
+  have hcov := Measure.setIntegral_comp_add_smul volume
+    (fun y ↦ rescaledBallGreenKernel n c R x y * g y) c hR.ne' (ball c R)
+  simp only [hpre, hker, integral_const_mul, finrank_euclideanSpace_fin,
+    abs_of_pos (inv_pos.2 (pow_pos hR n)), smul_eq_mul] at hcov
+  -- The Jacobian `Rⁿ` and the kernel factor `R ^ (2 - n)` combine to `R²`.
+  have hexp : R ^ n * R ^ (2 - (n : ℝ)) = R ^ 2 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_add hR, add_sub_cancel, Real.rpow_two]
+  rw [eq_inv_mul_iff_mul_eq₀ (pow_pos hR n).ne', ← mul_assoc, hexp] at hcov
+  exact hcov.symm
 
 end Integrals
 
