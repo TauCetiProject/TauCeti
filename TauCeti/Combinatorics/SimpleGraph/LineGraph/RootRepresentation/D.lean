@@ -53,6 +53,10 @@ isomorphic graphs.
   Theorem 3.4.5, p. 62.
 * P. J. Cameron, J.-M. Goethals, J. J. Seidel and E. E. Shult, *Line graphs, root systems, and
   elliptic geometry*, J. Algebra 43 (1976), 305–327.
+* B. Braams, `lean-ASGT`, file `ASGT/LineSystemsAndSwitching/RootSystems.lean`,
+  <https://github.com/bjbraams/lean-ASGT>: the statement of
+  `SimpleGraph.exists_rootRepresentation_rootsD_iff` follows the one there, which has no proof; no
+  proof is adapted from it.
 -/
 
 public section
@@ -366,12 +370,8 @@ private theorem exists_glgRep_eq_apply (x : V) : ∃ u, glgRep hN u = r x := by
       apply_eq_one_of_not_isMixed hi hs0, apply_eq_one_of_not_isMixed hj ht0]
     norm_num
 
-/-- Under the sign condition `hN`, `G` is isomorphic to the generalized line graph `L(H; a)` on
-the coordinates that are not mixed. -/
-private theorem exists_iso_of_forall :
-    ∃ (W : Type) (_ : Fintype W) (H : SimpleGraph W) (a : W → ℕ),
-      Nonempty (G ≃g H.generalizedLineGraph a) := by
-  refine ⟨Coord r, inferInstance, coordGraph, petalCount hN, ⟨r.isoOfRangeEq (glgRep hN) ?_⟩⟩
+/-- Under the sign condition `hN`, the vectors of `r` are those of `L(H; a)`. -/
+private theorem range_eq_range_glgRep : Set.range r = Set.range (glgRep hN) := by
   ext v
   constructor
   · rintro ⟨x, rfl⟩
@@ -407,11 +407,11 @@ theorem exists_iso_generalizedLineGraph {n : ℕ} (r : G.RootRepresentation (roo
       exact ⟨y, by simp only [show ∃ y, r y k = 1 from ⟨y, hy⟩, ↓reduceIte, hy, one_mul]⟩
     · simp only [h, ↓reduceIte] at hx
       exact (h ⟨x, by linarith⟩).elim
-  obtain ⟨W, _, H, a, ⟨e⟩⟩ := exists_iso_of_forall hN
+  let e := r'.isoOfRangeEq (glgRep hN) (range_eq_range_glgRep hN)
   -- Number the vertices of `H`.
-  let f := (Fintype.equivFin W).symm
-  exact ⟨_, H.comap f, a ∘ Iso.comap f H,
-    ⟨e.trans ((Iso.comap f H).generalizedLineGraph a).symm⟩⟩
+  let f := (Fintype.equivFin (Coord r')).symm
+  exact ⟨_, coordGraph.comap f, petalCount hN ∘ Iso.comap f coordGraph,
+    ⟨e.trans ((Iso.comap f coordGraph).generalizedLineGraph (petalCount hN)).symm⟩⟩
 
 end RootRepresentation
 
