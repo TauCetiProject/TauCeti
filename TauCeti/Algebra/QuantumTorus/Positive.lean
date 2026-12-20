@@ -773,6 +773,16 @@ theorem mem_positiveGrading_iff (p : L) (a : positiveSubalgebra P u β) :
     a ∈ positiveGrading P u β p ↔ (a.val : QuantumTorus R L u β) ∈ grade R L u β p :=
   Iff.rfl
 
+/-- The positive subalgebra inherits graded multiplication from the quantum torus. -/
+instance : SetLike.GradedMonoid (positiveGrading P u β) where
+  one_mem := by
+    rw [mem_positiveGrading_iff, Subalgebra.coe_one]
+    exact SetLike.one_mem_graded (grade R L u β)
+  mul_mem _ _ _ _ ha hb := by
+    rw [mem_positiveGrading_iff, Subalgebra.coe_mul]
+    exact SetLike.mul_mem_graded ((mem_positiveGrading_iff _ _).mp ha)
+      ((mem_positiveGrading_iff _ _).mp hb)
+
 /-- Every positive monomial lies in the homogeneous piece of its exponent. -/
 theorem positiveMonomial_mem_positiveGrading {p : L} (hp : p ∈ P) :
     positiveMonomial P u β p hp ∈ positiveGrading P u β p := by
@@ -791,6 +801,9 @@ instance instDecompositionPositiveGrading [DecidableEq L] :
       have hq' : q = p ∧ q ∈ ((basis u β).repr a.val).support := by
         simpa [basis_repr_decompose_grade] using hq
       exact (mem_positiveSubalgebra_iff a.val).mp a.property q hq'.2
+
+/-- The homogeneous pieces and multiplication give a graded algebra. -/
+instance [DecidableEq L] : GradedAlgebra (positiveGrading P u β) := {}
 
 end PositiveGrading
 
