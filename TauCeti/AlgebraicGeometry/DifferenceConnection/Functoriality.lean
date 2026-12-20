@@ -445,22 +445,16 @@ private lemma enlargePullbackIso_hom_eq {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' 
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
   rw [reassoc_of% hcore]
 
-lemma compl_support_comap_mono {X X' : Scheme.{u}} (h : X' ⟶ X)
-    {I' I : X.IdealSheafData} (hle : I'.support.compl ≤ I.support.compl) :
-    (I'.comap h).support.compl ≤ (I.comap h).support.compl := by
-  rw [Scheme.IdealSheafData.compl_support_comap, Scheme.IdealSheafData.compl_support_comap]
-  exact fun _ hx ↦ hle hx
-
 /-- Divisor enlargement commutes up to canonical natural isomorphism with equivariant pullback. -/
 def enlargePullbackIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
     (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) {I' I : X.IdealSheafData}
     (hle : I'.support.compl ≤ I.support.compl) :
     enlarge σ hle ⋙ pullback h hcomm I' ≅
-      pullback h hcomm I ⋙ enlarge σ' (compl_support_comap_mono h hle) :=
+      pullback h hcomm I ⋙ enlarge σ' (Scheme.IdealSheafData.compl_support_comap_mono hle h) :=
   isoOfSheafEq (fun E ↦ by simp only [Functor.comp_obj, enlarge_obj_sheaf, pullback_obj_sheaf])
     (fun E ↦ by
         have hc := enlargePullbackIso_hom_eq h hcomm hle
-          (compl_support_comap_mono h hle) E
+          (Scheme.IdealSheafData.compl_support_comap_mono hle h) E
         dsimp only [Functor.comp_obj]
         rw [pullback_obj_iso, enlarge_obj_iso, hc]
         exact eq_conj_eqToHom _)
