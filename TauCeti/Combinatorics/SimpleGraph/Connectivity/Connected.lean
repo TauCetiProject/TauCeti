@@ -35,6 +35,11 @@ the removed edges, or to the old base point.
 The functions on the connected components are the functions on the vertices that are constant
 along the edges; with finitely many components they number `Nat.card β` raised to the number of
 components.
+A preconnected graph with no edges has at most one vertex. Small connected graphs are pinned down
+up to isomorphism by their edges: connected graphs without edges are isomorphic, as are
+preconnected graphs with a unique edge, and a preconnected graph whose edges are the three sides
+of a triangle is a triangle. Such isomorphisms are built by `SimpleGraph.isoOfFin` from
+adjacency-preserving bijective enumerations by `Fin n`.
 
 ## Main results
 
@@ -501,6 +506,15 @@ noncomputable def isoOfFin {n : ℕ} {V W : Type*} {G : SimpleGraph V} {H : Simp
     obtain ⟨i, rfl⟩ := hf.2 x
     obtain ⟨j, rfl⟩ := hf.2 y
     simpa using hadj i j
+
+/-- `isoOfFin f g` sends `f i` to `g i`. -/
+@[simp]
+theorem isoOfFin_apply {n : ℕ} {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    (f : Fin n → V) (g : Fin n → W)
+    (hf : Function.Bijective f) (hg : Function.Bijective g)
+    (hadj : ∀ i j : Fin n, H.Adj (g i) (g j) ↔ G.Adj (f i) (f j)) (i : Fin n) :
+    isoOfFin f g hf hg hadj (f i) = g i := by
+  simp [isoOfFin]
 
 /-- A preconnected graph whose edges are exactly the three sides of a triangle is isomorphic to
 `K₃`. -/

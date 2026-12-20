@@ -21,6 +21,7 @@ whose line graphs are both `K₃`.
 
 ## Main results
 
+* `SimpleGraph.sym2Map_ofStarPreserving`: `Iso.ofStarPreserving` induces `φ` on edges.
 * `SimpleGraph.Iso.ofStarPreserving`: the graph isomorphism `G ≃g H` induced by a star-preserving
   line-graph isomorphism whose inverse is also star-preserving.
 * `SimpleGraph.nonempty_iso_of_lineGraph_iso`: Whitney's line graph isomorphism theorem for all
@@ -924,6 +925,27 @@ theorem incidenceSetEdges_ofStarPreserving (hG : G.Preconnected) (hH : H.Preconn
     H.incidenceSetEdges (Iso.ofStarPreserving hG hH φ hφ hφs hE v) =
       (⇑φ) '' G.incidenceSetEdges v :=
   (existsUnique_image_incidenceSetEdges_eq hG hH φ hφ hφs hE v).exists.choose_spec.symm
+
+/-- `Iso.ofStarPreserving` induces `φ` on edges: it maps the endpoints of each edge `e` of `G` to
+the endpoints of `φ e`. -/
+@[simp]
+theorem sym2Map_ofStarPreserving (hG : G.Preconnected) (hH : H.Preconnected)
+    (φ : G.lineGraph ≃g H.lineGraph) (hφ : StarPreserving φ) (hφs : StarPreserving φ.symm)
+    (hE : ∃ e f : G.edgeSet, e ≠ f) (e : G.edgeSet) :
+    Sym2.map (Iso.ofStarPreserving hG hH φ hφ hφs hE) (e : Sym2 V) = (φ e : Sym2 W) := by
+  set ψ := Iso.ofStarPreserving hG hH φ hφ hφs hE
+  obtain ⟨e, he⟩ := e
+  induction e using Sym2.ind with
+  | _ x y =>
+  have hmem : ∀ z ∈ s(x, y), ψ z ∈ ((φ ⟨s(x, y), he⟩ : H.edgeSet) : Sym2 W) := fun z hz => by
+    have : φ ⟨s(x, y), he⟩ ∈ H.incidenceSetEdges (ψ z) := by
+      rw [incidenceSetEdges_ofStarPreserving]
+      exact ⟨_, mem_incidenceSetEdges.2 hz, rfl⟩
+    exact mem_incidenceSetEdges.1 this
+  have hxy : H.Adj (ψ x) (ψ y) := ψ.map_adj_iff.2 ((mem_edgeSet G).1 he)
+  change s(ψ x, ψ y) = _
+  exact ((Sym2.mem_and_mem_iff hxy.ne).1
+    ⟨hmem x (Sym2.mem_mk_left _ _), hmem y (Sym2.mem_mk_right _ _)⟩).symm
 
 /-- **Whitney's isomorphism theorem.** Connected simple graphs (finite or infinite) with isomorphic
 line graphs are isomorphic, except for the pair `K₃` and `K_{1,3}`.
