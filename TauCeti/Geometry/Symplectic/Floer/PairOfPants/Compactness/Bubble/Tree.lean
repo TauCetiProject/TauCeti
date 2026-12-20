@@ -37,11 +37,11 @@ the point that meets `Z` only there, and found along a single subsequence
 `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree`).
 
 The same construction applies on an open subset `Ω` of `S`, for the pair-of-pants perturbation of
-fixed Hamiltonians and structures tame over `Ω` with uniform constants: given the masses at a
-finite set of bubbling points in `Ω`, a subsequence carries a bubble tree of the mass at each of
-them (`exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation`). This is
-the form used on the pieces of families that break into pairs of pants, such as plumbed
-four-punctured spheres.
+fixed Hamiltonians and structures tame over `Ω` with constants on every compact subset of `Ω`:
+given the masses at a finite set of bubbling points in `Ω`, a subsequence carries a bubble tree of
+the mass at each of them
+(`exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation`). This is the form used
+on the pieces of families that break into pairs of pants, such as plumbed four-punctured spheres.
 
 The data are fixed, as for the moduli spaces of pairs of pants that define the product. Bubble
 trees along families of data over a window of parameters, at the bubbling points of the Floer
@@ -72,11 +72,12 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 
 /-- **Bubble trees of Floer pairs of pants on an open set.** Let `wₙ` be smooth Floer pairs of pants
 of period-one `C³` Hamiltonians `H` on an open subset `Ω` of the pair of pants `S`, for structures
-`J` that are `C²` on `Ω`, tamed by `ω` and uniformly tame with respect to `e` over `Ω`, with
-integrable energy densities on `Ω`. If the energies of `wₙ` over small discs about the points of a
-finite set `Z ⊆ Ω` converge to positive masses `m z` plus the integrals of an integrable function
-`f`, and every frozen structure `J(z, ·)`, `z ∈ Z`, is smooth, then a subsequence carries a bubble
-tree of mass `m z` at every `z ∈ Z`. -/
+`J` that are `C²` on `Ω` and tamed by `ω`, uniformly tame with respect to `e` and with bounded
+Hamiltonian vector fields over every compact subset of `Ω`, with integrable energy densities on
+`Ω`. If the energies of `wₙ` over small discs about the points of a finite set `Z ⊆ Ω` converge
+to positive masses `m z` plus the integrals of an integrable function `f`, and every frozen
+structure `J(z, ·)`, `z ∈ Z`, is smooth, then a subsequence carries a bubble tree of mass `m z` at
+every `z ∈ Z`. -/
 theorem exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ r, Periodic (H r) 1)
     (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H r)))
@@ -84,10 +85,10 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation
     (hΩ : IsOpen Ω) (hΩS : Ω ⊆ thricePuncturedSphereReal)
     (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J) (Ω ×ˢ (extChartAt I α).target))
     (hJt : ∀ z ∈ Ω, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c B : ℝ}
-    (hc : 0 < c)
-    (hJc : ∀ z ∈ Ω, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
-    (hB : ∀ z ∈ Ω, ∀ x,
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e)
+    (hJc : ∀ D, IsCompact D → D ⊆ Ω → ∃ c > 0, ∀ z ∈ D, ∀ x v,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    (hB : ∀ D, IsCompact D → D ⊆ Ω → ∃ B, ∀ z ∈ D, ∀ x,
       ‖mvfderiv I e x (ω.hamiltonianVectorField
         (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y 1) x)‖ ≤ B ∧
       ‖mvfderiv I e x (ω.hamiltonianVectorField
@@ -118,8 +119,7 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation
       α).mono (prod_mono hΩS subset_rfl))
     (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs
       Complex.I α).mono (prod_mono hΩS subset_rfl))
-    hJt (fun _ _ hD ↦ ⟨c, hc, fun z hz ↦ hJc z (hD hz)⟩) (fun _ _ hD ↦ ⟨B, fun z hz ↦ hB z (hD hz)⟩)
-    hw hfl hint hZ hJ₀ hf hm hm₀
+    hJt hJc hB hw hfl hint hZ hJ₀ hf hm hm₀
 
 /-- **Gromov–Floer compactness for Floer pairs of pants in a closed manifold, with a bubble tree at
 every bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, and let `K`,

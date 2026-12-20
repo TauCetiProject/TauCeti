@@ -240,15 +240,17 @@ theorem exists_pos_forall_exists_isBubbleTree_and_setIntegral_add_sum_le_plumbed
   -- The trees on the receiving pair of pants, along a further subsequence `χ`.
   obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation
     hω hHb hHbs hΩ hΩS (fun α ↦ (hJ α).mono (prod_mono hΩS subset_rfl))
-    (fun z hz ↦ hJt z (hΩT hz)) he he_inj hc (fun z hz ↦ hJc z (hΩT hz))
-    (fun z hz ↦ hBb z (hΩT hz)) (w := u ∘ σ) (fun n ↦ (hb (σ n)).1)
+    (fun z hz ↦ hJt z (hΩT hz)) he he_inj
+    (fun _ _ hD ↦ ⟨c, hc, fun z hz ↦ hJc z (hΩT (hD hz))⟩)
+    (fun _ _ hD ↦ ⟨B, fun z hz ↦ hBb z (hΩT (hD hz))⟩) (w := u ∘ σ) (fun n ↦ (hb (σ n)).1)
     (fun n y hy ↦ hJΩ (σ n) y hy ▸ (hb (σ n)).2.1 y hy) (fun n ↦ (hb (σ n)).2.2.1) hZΩ
     (fun z hz ↦ hJ₀ z (hΩT (hZΩ hz))) hvint hm fun z hz ↦ hδ.trans_le (hδm z hz)
   -- The trees on the inserted pair of pants, along a further subsequence `χ'`.
   obtain ⟨χ', hχ', htree'⟩ :=
     exists_strictMono_forall_mem_exists_isBubbleTree_pairOfPantsPerturbation hω hHa hHas hΩ' hΩ'S
       (fun α ↦ (hJ' α).mono (prod_mono hΩ'S subset_rfl)) (fun z hz ↦ hJ't z (hΩ'T hz)) he he_inj
-      hc (fun z hz ↦ hJ'c z (hΩ'T hz)) (fun z hz ↦ hBa z (hΩ'T hz))
+      (fun _ _ hD ↦ ⟨c, hc, fun z hz ↦ hJ'c z (hΩ'T (hD hz))⟩)
+      (fun _ _ hD ↦ ⟨B, fun z hz ↦ hBa z (hΩ'T (hD hz))⟩)
       (w := fun n ↦ u (σ (χ n)) ∘ realChart (q.plumbingMap (L (σ (χ n)))))
       (fun n ↦ (ha (σ (χ n))).1)
       (fun n y hy ↦ hJΩ' (σ (χ n)) y hy ▸ (ha (σ (χ n))).2.1 y hy)
