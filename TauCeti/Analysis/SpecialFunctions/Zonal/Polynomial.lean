@@ -55,7 +55,7 @@ and `4` it is the Chebyshev polynomial `T_l`, the Legendre polynomial `P_l = P_l
 * `TauCeti.zonalPolynomial_ode`: the differential equation
   `(1 - t²) ω'' - (n - 1) t ω' + l(l + n - 2) ω = 0` for `n ≠ 1`.
 * `TauCeti.zonalPolynomial_eq_C_mul_jacobi`: `ω_{n,l} = (l! / ((n-1)/2)_l) P_l^{(α,α)}` with
-  `α = (n - 3)/2`.
+  `α = (n - 3)/2`, for `n ≠ 1`.
 * `TauCeti.zonalPolynomial_two`, `TauCeti.zonalPolynomial_three`,
   `TauCeti.zonalPolynomial_four`: `ω_{2,l} = T_l`, `ω_{3,l} = P_l^{(0,0)}` and
   `(l + 1) ω_{4,l} = U_l`.
@@ -315,25 +315,24 @@ theorem zonalPolynomial_four (l : ℕ) :
   · simp
   · congr 2 <;> push_cast <;> ring
 
-/-- The zonal polynomial is a multiple of a Jacobi polynomial with equal parameters: for `n ≥ 2`,
-`ω_{n,l} = (l! / ((n - 1)/2)_l) P_l^{(α,α)}` with `α = (n - 3)/2`. -/
-theorem zonalPolynomial_eq_C_mul_jacobi {n : ℕ} (hn : 2 ≤ n) (l : ℕ) :
+/-- The zonal polynomial is a multiple of a Jacobi polynomial with equal parameters: for `n ≠ 1`,
+`ω_{n,l} = (l! / ((n - 1)/2)_l) P_l^{(α,α)}` with `α = (n - 3)/2`. At `n = 0`, where the zonal
+polynomial has no spherical interpretation, this is an algebraic identity. -/
+theorem zonalPolynomial_eq_C_mul_jacobi {n : ℕ} (hn : n ≠ 1) (l : ℕ) :
     zonalPolynomial n l = C (l ! / (ascPochhammer ℝ l).eval (((n : ℝ) - 1) / 2)) *
       jacobi (((n : ℝ) - 3) / 2) (((n : ℝ) - 3) / 2) l := by
   induction l generalizing n with
   | zero => simp
   | succ l ih =>
-    have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
-    have hpos (k : ℕ) (x : ℝ) (hx : 0 < x) : (ascPochhammer ℝ k).eval x ≠ 0 :=
-      (ascPochhammer_pos k x hx).ne'
+    have h₅ : (n : ℝ) - 1 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hn)
+    have h₃ : (ascPochhammer ℝ (l + 1)).eval (((n : ℝ) - 1) / 2) =
+        ((n : ℝ) - 1) / 2 * (ascPochhammer ℝ l).eval (((n : ℝ) - 1) / 2 + 1) := by
+      rw [ascPochhammer_succ_eval, ascPochhammer_eval_succ]
+    have h₄ : (ascPochhammer ℝ l).eval (((n : ℝ) - 1) / 2 + 1) ≠ 0 :=
+      (ascPochhammer_pos l _ (by linarith [n.cast_nonneg (α := ℝ)])).ne'
     refine eq_of_derivative_eq_of_eval_eq 1 ?_ ?_
     · have h₁ : (((n + 2 : ℕ) : ℝ) - 3) / 2 = ((n : ℝ) - 3) / 2 + 1 := by push_cast; ring
       have h₂ : (((n + 2 : ℕ) : ℝ) - 1) / 2 = ((n : ℝ) - 1) / 2 + 1 := by push_cast; ring
-      have h₃ : (ascPochhammer ℝ (l + 1)).eval (((n : ℝ) - 1) / 2) =
-          ((n : ℝ) - 1) / 2 * (ascPochhammer ℝ l).eval (((n : ℝ) - 1) / 2 + 1) := by
-        rw [ascPochhammer_succ_eval, ascPochhammer_eval_succ]
-      have := hpos l (((n : ℝ) - 1) / 2 + 1) (by linarith)
-      have h₅ : (n : ℝ) - 1 ≠ 0 := by linarith
       rw [derivative_zonalPolynomial, derivative_C_mul, derivative_jacobi, ih (by omega), h₁, h₂,
         h₃]
       simp only [← Rat.cast_smul_eq_qsmul ℝ, smul_eq_C_mul, ← mul_assoc, ← C_mul]
@@ -343,8 +342,9 @@ theorem zonalPolynomial_eq_C_mul_jacobi {n : ℕ} (hn : 2 ≤ n) (l : ℕ) :
       field_simp
       ring
     · have h₁ : ((n : ℝ) - 3) / 2 + 1 = ((n : ℝ) - 1) / 2 := by ring
-      have h₂ := hpos (l + 1) (((n : ℝ) - 1) / 2) (by linarith)
-      have h₃ : ((l + 1)! : ℝ) ≠ 0 := by positivity
+      have h₂ : (ascPochhammer ℝ (l + 1)).eval (((n : ℝ) - 1) / 2) ≠ 0 :=
+        h₃ ▸ mul_ne_zero (div_ne_zero h₅ two_ne_zero) h₄
+      have h₆ : ((l + 1)! : ℝ) ≠ 0 := by positivity
       rw [zonalPolynomial_eval_one, eval_mul, eval_C, eval_one_jacobi, h₁, Rat.smul_def,
         ← eval_eq_smeval]
       push_cast

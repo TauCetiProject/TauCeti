@@ -65,7 +65,13 @@ private theorem mul_sq_mul_jacobiNormSq {n : ℕ} (hn : 2 ≤ n) (l : ℕ) :
           jacobiNormSq (((n : ℝ) - 3) / 2) (((n : ℝ) - 3) / 2) l) =
       1 / (Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin n) ℝ l) : ℝ) := by
   have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  have hdup := Gamma_sub_one_div_two_mul_Gamma_div_two n
+  -- Legendre's duplication formula at `(n - 1)/2`
+  have hdup : (2 : ℝ) ^ ((n : ℝ) - 2) * (Gamma (((n : ℝ) - 1) / 2) * Gamma ((n : ℝ) / 2)) =
+      Gamma ((n : ℝ) - 1) * √π := by
+    rw [show (n : ℝ) / 2 = (n - 1) / 2 + 1 / 2 by ring, Real.Gamma_mul_Gamma_add_half,
+      show 1 - 2 * (((n : ℝ) - 1) / 2) = -(n - 2) by ring, mul_div_cancel₀ _ two_ne_zero,
+      rpow_neg zero_le_two]
+    field_simp
   have hα : ((n : ℝ) - 3) / 2 + ((n : ℝ) - 3) / 2 + 1 = n - 2 := by ring
   have : Gamma (((n : ℝ) - 1) / 2) ≠ 0 := (Gamma_pos_of_pos (by linarith)).ne'
   have hG₁ : Gamma ((n : ℝ) - 1) ≠ 0 := (Gamma_pos_of_pos (by linarith)).ne'
@@ -81,7 +87,7 @@ private theorem mul_sq_mul_jacobiNormSq {n : ℕ} (hn : 2 ≤ n) (l : ℕ) :
     linear_combination hdup
   · have hl₁ : 1 ≤ l := Nat.one_le_iff_ne_zero.2 hl
     have hl' : (1 : ℝ) ≤ l := by exact_mod_cast hl₁
-    have hdim := MvPolynomial.finrank_harmonicSubmodule_mul_factorial
+    have hdim := MvPolynomial.finrank_harmonicSubmodule_mul_of_ne_zero
       (σ := Fin n) (K := ℝ) (by simpa) hl
     rw [Fintype.card_fin] at hdim
     have hd := congrArg (Nat.cast (R := ℝ)) hdim
@@ -127,8 +133,8 @@ theorem integral_zonalPolynomial_mul_zonalPolynomial {n : ℕ} (hn : 2 ≤ n) (l
       v l * v l' * ∫ t, (jacobi α α l).eval t * (jacobi α α l').eval t ∂jacobiMeasure α α := by
     rw [integral_jacobiMeasure, ← integral_const_mul]
     refine setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
-    simp only [zonalPolynomial_eq_C_mul_jacobi hn, ← hαdef, eval_mul, eval_C, smul_eq_mul, v,
-      ← mul_rpow (sub_nonneg.2 ht.2.le) (neg_le_iff_add_nonneg'.1 ht.1.le)]
+    simp only [zonalPolynomial_eq_C_mul_jacobi (by omega : n ≠ 1), ← hαdef, eval_mul, eval_C,
+      smul_eq_mul, v, ← mul_rpow (sub_nonneg.2 ht.2.le) (neg_le_iff_add_nonneg'.1 ht.1.le)]
     rw [show (1 - t) * (1 + t) = 1 - t ^ 2 by ring]
     ring
   rw [hint, integral_jacobi_mul_jacobi_jacobiMeasure hα hα]

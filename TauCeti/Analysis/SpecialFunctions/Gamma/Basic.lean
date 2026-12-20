@@ -70,8 +70,6 @@ These bounds control the growth of hypergeometric coefficients.
 * `Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul` — `Γ(x + k) = (x)ₖ Γ(x)` off the poles.
 * `Real.prod_range_add_mul_Gamma` — `s (s + 1) ⋯ (s + n - 1) Γ s = Γ(s + n)` for positive `s`.
 * `Real.Gamma_le_one_of_mem_Icc` — `Γ s ≤ 1` for `s ∈ [1, 2]`.
-* `Real.Gamma_sub_one_div_two_mul_Gamma_div_two` — Legendre's duplication formula at `(s - 1)/2`,
-  `2 ^ (s - 2) Γ((s - 1)/2) Γ(s/2) = Γ(s - 1) √π`.
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
 * `Real.Gamma_three_halves`, `Complex.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
@@ -263,16 +261,6 @@ theorem prod_range_add_mul_Gamma {s : ℝ} (hs : 0 < s) (n : ℕ) :
 theorem Gamma_le_one_of_mem_Icc {s : ℝ} (hs : s ∈ Set.Icc (1 : ℝ) 2) : Gamma s ≤ 1 := by
   simpa [Gamma_one, Gamma_two] using
     convexOn_Gamma.le_max_of_mem_Icc (by norm_num : (1 : ℝ) ∈ Set.Ioi 0) (by norm_num) hs
-
-/-- Legendre's duplication formula at `(s - 1)/2`:
-`2 ^ (s - 2) Γ((s - 1)/2) Γ(s/2) = Γ(s - 1) √π` for every real `s`. -/
-theorem Gamma_sub_one_div_two_mul_Gamma_div_two (s : ℝ) :
-    2 ^ (s - 2) * (Gamma ((s - 1) / 2) * Gamma (s / 2)) = Gamma (s - 1) * √π := by
-  have h := Real.Gamma_mul_Gamma_add_half ((s - 1) / 2)
-  rw [show (s - 1) / 2 + 1 / 2 = s / 2 by ring, show 2 * ((s - 1) / 2) = s - 1 by ring,
-    show 1 - (s - 1) = -(s - 2) by ring, rpow_neg zero_le_two] at h
-  rw [h]
-  field_simp
 
 /-- The half-integer value `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`, the factorial form of
 `Real.Gamma_nat_add_half`, obtained from Legendre's duplication formula at `n + 1 / 2`. -/
