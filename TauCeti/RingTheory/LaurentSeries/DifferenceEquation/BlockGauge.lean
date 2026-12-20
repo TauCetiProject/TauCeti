@@ -15,8 +15,6 @@ import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 
 /-!
@@ -176,10 +174,9 @@ theorem single_smul_blockDiffOp (q : Rˣ) (m n : ℤ) (A : Matrix α α R) (B : 
     HahnSeries.single n (1 : R) • blockDiffOp q m n A B X =
       X.map (rescale q) * B.map HahnSeries.C -
         (HahnSeries.single (n - m) (1 : R) • A.map HahnSeries.C) * X := by
-  have hcancel : (HahnSeries.single n (1 : R) : R⸨X⸩) * HahnSeries.single (-n) (1 : R) = 1 := by
-    rw [HahnSeries.single_mul_single, add_neg_cancel, mul_one, HahnSeries.single_zero_one]
-  rw [blockDiffOp_apply, Matrix.mul_smul, Matrix.smul_mul, smul_sub, smul_smul, smul_smul,
-    hcancel, one_smul, HahnSeries.single_mul_single, mul_one, ← sub_eq_add_neg, Matrix.smul_mul]
+  simp only [blockDiffOp_apply, Matrix.mul_smul, Matrix.smul_mul, sub_eq_add_neg, smul_add,
+    smul_neg, smul_smul, HahnSeries.single_mul_single, mul_one, add_neg_cancel,
+    HahnSeries.single_zero_one, one_smul]
 
 /-- If `Y_ℓ` is the coefficient matrix of the input in degree `ℓ`, the degree-`k` coefficient
 of the output is `q ^ (k + n) Y_{k + n} B - A Y_{k + m}`. This gives a forward recurrence
@@ -197,10 +194,9 @@ theorem coeff_blockDiffOp_apply (q : Rˣ) (m n : ℤ) (A : Matrix α α R) (B : 
   have h2 : ((HahnSeries.single (-m) (1 : R) • A.map (HahnSeries.C (Γ := ℤ) (R := R))) * X) i j =
       HahnSeries.single (-m) (1 : R) * (A.map (HahnSeries.C (Γ := ℤ) (R := R)) * X) i j := by
     rw [Matrix.smul_mul, Matrix.smul_apply, smul_eq_mul]
-  rw [blockDiffOp_apply, Matrix.sub_apply, h1, h2, HahnSeries.coeff_sub,
-    HahnSeries.coeff_single_mul, HahnSeries.coeff_single_mul, one_mul, one_mul,
-    sub_neg_eq_add, sub_neg_eq_add]
-  simp only [Matrix.mul_apply, Matrix.map_apply, HahnSeries.coeff_sum, HahnSeries.C_apply,
+  simp only [blockDiffOp_apply, Matrix.sub_apply, h1, h2, HahnSeries.coeff_sub,
+    HahnSeries.coeff_single_mul, one_mul, sub_neg_eq_add, Matrix.mul_apply, Matrix.map_apply,
+    HahnSeries.coeff_sum, HahnSeries.C_apply,
     HahnSeries.coeff_mul_single_zero, HahnSeries.single_zero_mul_eq_smul, HahnSeries.coeff_smul,
     coeff_rescale, smul_eq_mul, Finset.mul_sum, mul_assoc]
 
@@ -578,14 +574,16 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
         ((mem_leviSubgroup μ).mp (inv_mem hD)),
       ← conj_scaleRowsBySlope_of_mem_leviSubgroup (C.val.blockDiagonalPart μ) hD,
       hmap]
-    have h := congrArg (Matrix.GeneralLinearGroup.innerAut
-      (Matrix.GeneralLinearGroup.map (algebraMap K K⸨X⸩) D))
-      (formalGauge_map_rescale_mul q hC hA_tri hA_diag)
-    rw [map_mul, map_mul, Matrix.GeneralLinearGroup.innerAut_apply,
-      Matrix.GeneralLinearGroup.innerAut_apply, Matrix.GeneralLinearGroup.innerAut_apply,
-      Matrix.GeneralLinearGroup.innerAut_apply, ← map_inv] at h
-    simp only [Matrix.GeneralLinearGroup.val_map_apply] at h
-    simpa only [D', Di'] using h
+    change (D' * F.map (rescale q) * Di') *
+      (D' * scaleRowsBySlope μ (C.val.blockDiagonalPart μ) * Di') = _
+    have hDiD : Di' * D' = 1 :=
+      Matrix.map_mul_map_eq_one _ (algebraMap K K⸨X⸩) D.inv_mul
+    have hF : F.map (rescale q) * scaleRowsBySlope μ (C.val.blockDiagonalPart μ) = A * F :=
+      formalGauge_map_rescale_mul q hC hA_tri hA_diag
+    simp only [Matrix.mul_assoc]
+    simp only [← Matrix.mul_assoc Di' D', hDiD, Matrix.one_mul,
+      ← Matrix.mul_assoc (F.map (rescale q)) (scaleRowsBySlope μ (C.val.blockDiagonalPart μ)),
+      ← Matrix.mul_assoc A F, hF]
   exact (eq_formalGauge q _ _ _ hDFD_uni heq).symm
 
 end FormalGauge

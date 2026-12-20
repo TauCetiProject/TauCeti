@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -123,40 +122,3 @@ def weightedBlockDiff [Fintype α] [Fintype β] (ρ : L →ₗ[K] L) (w : δ →
 end Difference
 
 end LinearMap
-
-namespace Matrix
-
-section SmulMulRightInv
-
-variable {K L β : Type*} [CommRing K] [Field L] [Algebra K L] [Fintype β] [DecidableEq β]
-
-/-- The `K`-linear equivalence `X ↦ z • X * B⁻¹.val.map (algebraMap K L)` for a nonzero
-scalar `z` in `L` and an invertible matrix `B` over `K`. -/
-def smulMulRightInvLinearEquiv (α : Type*) (z : L) (hz : z ≠ 0)
-    (B : GeneralLinearGroup β K) :
-    Matrix α β L ≃ₗ[K] Matrix α β L :=
-  ((LinearEquiv.smulOfNeZero L (Matrix α β L) z hz).restrictScalars K).trans
-    ((B⁻¹.map (algebraMap K L)).mulRightMatrixLinearEquiv α K)
-
-variable {α : Type*}
-
-@[simp] theorem smulMulRightInvLinearEquiv_apply (z : L) (hz : z ≠ 0) (B : GeneralLinearGroup β K)
-    (X : Matrix α β L) :
-    smulMulRightInvLinearEquiv α z hz B X = z • X * B⁻¹.val.map (algebraMap K L) := by
-  simp only [smulMulRightInvLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
-    LinearEquiv.smulOfNeZero_apply, GeneralLinearGroup.mulRightMatrixLinearEquiv_apply,
-    GeneralLinearGroup.val_map_apply]
-
-/-- The inverse multiplies on the right by the image of `B` and scales by `z⁻¹`. -/
-@[simp] theorem smulMulRightInvLinearEquiv_symm_apply (z : L) (hz : z ≠ 0)
-    (B : GeneralLinearGroup β K) (Y : Matrix α β L) :
-    (smulMulRightInvLinearEquiv α z hz B).symm Y = z⁻¹ • (Y * B.val.map (algebraMap K L)) := by
-  simp only [smulMulRightInvLinearEquiv, LinearEquiv.symm_trans_apply,
-    LinearEquiv.restrictScalars_symm_apply, LinearEquiv.smulOfNeZero_symm_apply,
-    GeneralLinearGroup.mulRightMatrixLinearEquiv_symm_apply, ← GeneralLinearGroup.map_inv,
-    inv_inv, GeneralLinearGroup.val_map_apply, Units.smul_def, Units.val_inv_eq_inv_val,
-    Units.val_mk0]
-
-end SmulMulRightInv
-
-end Matrix
