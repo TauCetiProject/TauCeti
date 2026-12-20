@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Distribution.TestFunction.Dilation
 import TauCeti.Analysis.Distribution.TestFunction.Translation
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Hölder–Besov distributions of negative regularity
@@ -41,6 +42,9 @@ and the two are not compared here.
 * `TauCeti.testBall_anti`, `TauCeti.zero_mem_testBall`: the classes `𝓑_r` decrease with `r` and
   contain `0`.
 * `TauCeti.exists_isRescaled`, `TauCeti.IsRescaled.eq`: the rescaling exists and is unique.
+* `TauCeti.IsRescaled.trans`, `TauCeti.IsRescaled.smul_mem_testBall`: rescalings compose, and a
+  rescaling supported in the unit ball has a multiple, depending only on `m`, `r` and the scale,
+  in `𝓑_r`.
 * `TauCeti.IsHolderBesov.mono`: `𝒞^α ⊆ 𝒞^β` for `β ≤ α`.
 * `TauCeti.isHolderBesov_delta_iff`: the Dirac mass at a point of `ℝ^m` belongs to `𝒞^α` exactly
   when `α ≤ -m`.
@@ -52,6 +56,10 @@ and the two are not compared here.
 * `TauCeti.IsRescaled.abs_integral_mul_sub_le`,
   `TauCeti.exists_forall_abs_integral_mul_sub_le_of_holderOnWith`: a locally `α`-Hölder function
   `f` satisfies the scaling bound `|∫ (f - f x) φ^l_x| ≤ C l^α`, locally uniformly in `x`.
+* `TauCeti.exists_holderOnWith_of_forall_abs_integral_mul_sub_le`,
+  `TauCeti.forall_exists_holderOnWith_iff_forall_abs_integral_mul_sub_le`: conversely, a locally
+  integrable function satisfying this scaling bound is locally `α`-Hölder, so for such functions the
+  two properties are equivalent.
 
 ## References
 
@@ -123,15 +131,23 @@ theorem exists_pos_smul_mem_testBall (hφ : tsupport φ ⊆ closedBall 0 1) (r :
         (inv_pos.2 hM).le, inv_mul_le_one₀ hM]
     exact ((hC k y).trans (le_abs_self _)).trans hk'
 
-/-- Every class `𝓑_r` on `ℝ^m` contains a test function that is positive at the origin. -/
-theorem exists_mem_testBall_apply_zero_pos (m r : ℕ) : ∃ φ ∈ testBall m r, 0 < φ 0 := by
+/-- Every class `𝓑_r` on `ℝ^m` contains a nonnegative test function that is positive at the
+origin. -/
+theorem exists_mem_testBall_nonneg_apply_zero_pos (m r : ℕ) :
+    ∃ φ ∈ testBall m r, (∀ y, 0 ≤ φ y) ∧ 0 < φ 0 := by
   let f : ContDiffBump (0 : EuclideanSpace ℝ (Fin m)) := ⟨2⁻¹, 1, by norm_num, by norm_num⟩
   let φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ) :=
     ⟨f, f.contDiff, f.hasCompactSupport, fun _ _ ↦ Opens.mem_top _⟩
   obtain ⟨c, hc, hmem⟩ := exists_pos_smul_mem_testBall (φ := φ) f.tsupport_eq.subset r
-  refine ⟨c • φ, hmem, ?_⟩
-  rw [smul_apply, smul_eq_mul]
-  exact mul_pos hc (f.pos_of_mem_ball (mem_ball_self f.rOut_pos))
+  refine ⟨c • φ, hmem, fun y ↦ ?_, ?_⟩ <;> rw [smul_apply, smul_eq_mul]
+  · exact mul_nonneg hc.le f.nonneg
+  · exact mul_pos hc (f.pos_of_mem_ball (mem_ball_self f.rOut_pos))
+
+/-- Every class `𝓑_r` on `ℝ^m` contains a test function with positive integral. -/
+theorem exists_mem_testBall_integral_pos (m r : ℕ) : ∃ φ ∈ testBall m r, 0 < ∫ y, φ y := by
+  obtain ⟨φ, hφ, hnonneg, h0⟩ := exists_mem_testBall_nonneg_apply_zero_pos m r
+  exact ⟨φ, hφ, φ.contDiff.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero
+    φ.hasCompactSupport hnonneg h0.ne'⟩
 
 /-! ### Rescaling -/
 
@@ -187,6 +203,19 @@ theorem exists_isRescaled (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))),
     fun y ↦ ?_⟩
   rw [smul_apply, translateTestFunction_apply, dilateTestFunction_apply, smul_eq_mul]
 
+/-- Rescaling is transitive: if `φ'` is the rescaling of `φ` around `x` at scale `s`, then the
+rescaling of `φ'` around `y` at scale `l` is that of `φ` around `y + l • x` at scale `l * s`. -/
+theorem IsRescaled.trans {φ' : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ)}
+    {y : EuclideanSpace ℝ (Fin m)} {s : ℝ} (h : IsRescaled φ φ' x s) (h' : IsRescaled φ' ψ y l) :
+    IsRescaled φ ψ (y + l • x) (l * s) := fun z ↦ by
+  rw [h' z, h _, ← mul_assoc]
+  simp only [Real.rpow_neg_natCast, mul_zpow]
+  rcases eq_or_ne l 0 with rfl | hl
+  · rcases Nat.eq_zero_or_pos m with rfl | hm
+    · rw [Subsingleton.elim (s⁻¹ • ((0 : ℝ)⁻¹ • (z - y) - x))]
+    · simp [hm.ne']
+  · rw [mul_inv_rev, mul_smul, ← sub_sub, smul_sub l⁻¹ (z - y), inv_smul_smul₀ hl]
+
 /-- The rescaling at scale `l ≥ 0` of a test function in a class `𝓑_r` is bounded by `l ^ (-m)`. -/
 theorem IsRescaled.abs_apply_le (h : IsRescaled φ ψ x l) (hφ : φ ∈ testBall m r) (hl : 0 ≤ l)
     (y : EuclideanSpace ℝ (Fin m)) : |ψ y| ≤ l ^ (-(m : ℝ)) := by
@@ -204,6 +233,40 @@ theorem IsRescaled.apply_eq_zero (h : IsRescaled φ ψ x l) (hφ : φ ∈ testBa
   rw [h y, apply_eq_zero_of_mem_testBall hφ, mul_zero]
   rw [norm_smul, norm_inv, Real.norm_of_nonneg hl.le, ← dist_eq_norm]
   exact (lt_inv_mul_iff₀ hl).2 (by simpa using hy)
+
+/-- If the closed ball of radius `l ≥ 0` around `x` lies in the closed unit ball, in the sense that
+`‖x‖ + l ≤ 1`, then the rescaling `φ^l_x` of a test function `φ` in the class `𝓑_r`, multiplied by
+`l ^ (m + r)`, is again in `𝓑_r`. -/
+theorem IsRescaled.smul_mem_testBall (h : IsRescaled φ ψ x l) (hφ : φ ∈ testBall m r)
+    (hl : 0 ≤ l) (hx : ‖x‖ + l ≤ 1) : l ^ (m + r) • ψ ∈ testBall m r := by
+  rcases hl.eq_or_lt with rfl | hl'
+  · rcases Nat.eq_zero_or_pos (m + r) with hmr | hmr
+    · obtain ⟨rfl, rfl⟩ := Nat.add_eq_zero_iff.1 hmr
+      have : ψ = φ := TestFunction.ext fun y ↦ by
+        rw [h y, Subsingleton.elim ((0 : ℝ)⁻¹ • (y - x)) y]
+        simp
+      simpa [this] using hφ
+    · simp [zero_pow hmr.ne']
+  have hl1 : l ≤ 1 := (le_add_of_nonneg_left (norm_nonneg x)).trans hx
+  have hcoe : ⇑(l ^ (m + r) • ψ) = l ^ r • fun y ↦ φ (l⁻¹ • (y - x)) := by
+    ext y
+    rw [Pi.smul_apply, smul_apply, h y, Real.rpow_neg_natCast, zpow_neg, zpow_natCast,
+      pow_add, smul_eq_mul, smul_eq_mul]
+    field_simp
+  refine ⟨closure_minimal (fun y hy ↦ ?_) isClosed_closedBall, fun k hk y ↦ ?_⟩
+  · have hψ : ψ y ≠ 0 := fun h0 ↦ hy (by rw [smul_apply, h0, smul_zero])
+    have hdist : dist y x ≤ l := not_lt.1 fun hlt ↦ hψ (h.apply_eq_zero hφ hl hlt)
+    rw [mem_closedBall_zero_iff]
+    rw [dist_eq_norm] at hdist
+    linarith [norm_le_norm_add_norm_sub' y x]
+  · have hcd : ContDiff ℝ k φ := φ.contDiff.of_le (mod_cast le_top)
+    have hcd' : ContDiff ℝ k fun y ↦ φ (l⁻¹ • (y - x)) := by fun_prop
+    rw [hcoe, iteratedFDeriv_const_smul_apply hcd'.contDiffAt,
+      iteratedFDeriv_comp_sub (f := fun z ↦ φ (l⁻¹ • z)), iteratedFDeriv_comp_const_smul _ hcd,
+      norm_smul, norm_smul, norm_pow, norm_pow, norm_inv, Real.norm_of_nonneg hl, ← mul_assoc]
+    refine (mul_le_of_le_one_left (norm_nonneg _) ?_).trans (hφ.2 k hk _)
+    rw [inv_pow]
+    exact mul_inv_le_one_of_le₀ (pow_le_pow_of_le_one hl hl1 hk) (pow_nonneg hl k)
 
 /-- A rescaling at a positive scale has the same integral as the original test function. -/
 theorem IsRescaled.integral_eq (h : IsRescaled φ ψ x l) (hl : 0 < l) :
@@ -269,6 +332,141 @@ theorem exists_forall_abs_integral_mul_sub_le_of_holderOnWith
   refine ⟨H * volume.real (closedBall (0 : EuclideanSpace ℝ (Fin m)) 1),
     fun x hx l hl φ hφ ψ hψ ↦ hψ.abs_integral_mul_sub_le hφ hl.1.le (hH.mono ?_)⟩
   exact (closedBall_subset_closedBall hl.2).trans (closedBall_subset_cthickening hx 1)
+
+/-! ### The scaling bound characterizes local Hölder continuity -/
+
+/-- For a locally integrable `f`, testing `f - c` against a test function `ψ` subtracts `c` times
+the integral of `ψ`. -/
+private theorem integral_mul_sub_const {f : EuclideanSpace ℝ (Fin m) → ℝ}
+    (hf : LocallyIntegrable f) (ψ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ)) (c : ℝ) :
+    ∫ y, ψ y * (f y - c) = (∫ y, ψ y * f y) - (∫ y, ψ y) * c := by
+  have hcont := ψ.contDiff.continuous
+  have hint : Integrable fun y ↦ ψ y * f y := by
+    simpa only [smul_eq_mul] using
+      hf.integrable_smul_left_of_hasCompactSupport hcont ψ.hasCompactSupport
+  simp only [mul_sub]
+  rw [integral_sub hint ((hcont.integrable_of_hasCompactSupport ψ.hasCompactSupport).mul_const c),
+    integral_mul_const]
+
+/-- The scaling bounds at two points `x` and `y`, at the scales `dist x y` and `2 * dist x y`,
+bound the increment of `f` from `x` to `y`. -/
+private theorem abs_sub_mul_integral_le {f : EuclideanSpace ℝ (Fin m) → ℝ}
+    (hf : LocallyIntegrable f) (hφ : φ ∈ testBall m r) {y : EuclideanSpace ℝ (Fin m)} {A B : ℝ}
+    (hA : ∀ φ ∈ testBall m r, ∀ ψ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ),
+      IsRescaled φ ψ x (dist x y) → |∫ z, ψ z * (f z - f x)| ≤ A)
+    (hB : ∀ φ ∈ testBall m r, ∀ ψ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ),
+      IsRescaled φ ψ y (2 * dist x y) → |∫ z, ψ z * (f z - f y)| ≤ B) :
+    |f x - f y| * |∫ z, φ z| ≤ A + 2 ^ (m + r) * B := by
+  rcases eq_or_ne x y with rfl | hxy
+  · have hA0 : 0 ≤ A := by simpa using hA 0 (zero_mem_testBall m r) 0 (isRescaled_zero _ _)
+    have hB0 : 0 ≤ B := by simpa using hB 0 (zero_mem_testBall m r) 0 (isRescaled_zero _ _)
+    rw [sub_self, abs_zero, zero_mul]
+    positivity
+  have hd : 0 < dist x y := dist_pos.2 hxy
+  have hd2 : 2 * dist x y ≠ 0 := by positivity
+  -- `φ^d_x` is also a rescaling around `y` at scale `2 d`, of the function `φ'` below.
+  set w := (2 * dist x y)⁻¹ • (x - y) with hw
+  obtain ⟨φ', hφ'⟩ := exists_isRescaled φ w 2⁻¹
+  obtain ⟨ψ, hψ⟩ := exists_isRescaled φ' y (2 * dist x y)
+  have hψx : IsRescaled φ ψ x (dist x y) := by
+    have htrans := hφ'.trans hψ
+    rwa [hw, smul_inv_smul₀ hd2, add_sub_cancel, mul_right_comm, mul_inv_cancel₀ two_ne_zero,
+      one_mul] at htrans
+  have hwnorm : ‖w‖ + 2⁻¹ ≤ 1 := by
+    rw [hw, norm_smul, norm_inv, Real.norm_of_nonneg (by positivity), ← dist_eq_norm, mul_inv,
+      inv_mul_cancel_right₀ hd.ne']
+    norm_num
+  have h1 := hA φ hφ ψ hψx
+  have h2 := hB _ (hφ'.smul_mem_testBall hφ (by norm_num) hwnorm) _ (hψ.smul _)
+  simp only [smul_apply, smul_eq_mul, mul_assoc, integral_const_mul] at h2
+  rw [abs_mul, abs_of_pos (by positivity), inv_pow, inv_mul_le_iff₀ (by positivity)] at h2
+  calc |f x - f y| * |∫ z, φ z|
+      = |(∫ z, ψ z * (f z - f y)) - ∫ z, ψ z * (f z - f x)| := by
+        rw [integral_mul_sub_const hf, integral_mul_sub_const hf, sub_sub_sub_cancel_left,
+          ← mul_sub, abs_mul, hψx.integral_eq hd, mul_comm]
+    _ ≤ |∫ z, ψ z * (f z - f y)| + |∫ z, ψ z * (f z - f x)| := abs_sub _ _
+    _ ≤ 2 ^ (m + r) * B + A := add_le_add h2 h1
+    _ = A + 2 ^ (m + r) * B := add_comm _ _
+
+/-- A locally integrable function satisfying the scaling bound at scale `1`, uniformly on a compact
+set `K`, is bounded on `K`. -/
+private theorem exists_forall_abs_le_of_forall_abs_integral_mul_sub_le
+    {f : EuclideanSpace ℝ (Fin m) → ℝ} (hf : LocallyIntegrable f)
+    {K : Set (EuclideanSpace ℝ (Fin m))} (hK : IsCompact K) {C : ℝ}
+    (hC : ∀ x ∈ K, ∀ φ ∈ testBall m r,
+      ∀ ψ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ), IsRescaled φ ψ x 1 →
+        |∫ y, ψ y * (f y - f x)| ≤ C) :
+    ∃ B, ∀ x ∈ K, |f x| ≤ B := by
+  obtain ⟨φ, hφ, hI⟩ := exists_mem_testBall_integral_pos m r
+  have hint : IntegrableOn (fun y ↦ |f y|) (cthickening 1 K) :=
+    (hf.integrableOn_isCompact hK.cthickening).abs
+  refine ⟨((∫ y in cthickening 1 K, |f y|) + C) / ∫ y, φ y, fun x hx ↦ (le_div_iff₀ hI).2 ?_⟩
+  obtain ⟨ψ, hψ⟩ := exists_isRescaled φ x 1
+  have hle : |∫ y, ψ y * f y| ≤ ∫ y in cthickening 1 K, |f y| := by
+    rw [← integral_indicator hK.cthickening.measurableSet, ← Real.norm_eq_abs]
+    refine norm_integral_le_of_norm_le (hint.integrable_indicator hK.cthickening.measurableSet)
+      (.of_forall fun y ↦ ?_)
+    by_cases hy : y ∈ cthickening 1 K
+    · rw [indicator_of_mem hy, norm_mul]
+      exact mul_le_of_le_one_left (abs_nonneg _) (by simpa using hψ.abs_apply_le hφ zero_le_one y)
+    · have hdist : 1 < dist y x := not_le.1 fun h ↦ hy (closedBall_subset_cthickening hx 1 h)
+      rw [indicator_of_notMem hy, hψ.apply_eq_zero hφ zero_le_one hdist, zero_mul, norm_zero]
+  have hb := hC x hx φ hφ ψ hψ
+  rw [integral_mul_sub_const hf, hψ.integral_eq one_pos] at hb
+  calc |f x| * ∫ y, φ y = |(∫ y, φ y) * f x| := by rw [abs_mul, abs_of_pos hI, mul_comm]
+    _ ≤ |∫ y, ψ y * f y| + |(∫ y, ψ y * f y) - (∫ y, φ y) * f x| := by
+      rw [abs_sub_comm (∫ y, ψ y * f y)]
+      linarith [abs_sub_abs_le_abs_sub ((∫ y, φ y) * f x) (∫ y, ψ y * f y)]
+    _ ≤ _ := add_le_add hle hb
+
+/-- **The scaling bound implies Hölder continuity.** Let `f` be locally integrable on `ℝ^m`, for
+instance continuous. If for every compact `K` there is a constant `C` with
+`|∫ φ^l_x (y) (f y - f x) dy| ≤ C l ^ α` for all `x ∈ K`, all scales `l ∈ (0, 1]` and all `φ` in
+the class `𝓑_r`, then `f` is `α`-Hölder on every compact set. The case of interest is `0 < α < 1`.
+For `α = 0` the conclusion says that `f` is locally bounded, and for `α > 1` that it is constant. -/
+theorem exists_holderOnWith_of_forall_abs_integral_mul_sub_le
+    {f : EuclideanSpace ℝ (Fin m) → ℝ} {α : ℝ≥0} (hf : LocallyIntegrable f)
+    (h : ∀ K : Set (EuclideanSpace ℝ (Fin m)), IsCompact K → ∃ C, ∀ x ∈ K, ∀ l ∈ Ioc (0 : ℝ) 1,
+      ∀ φ ∈ testBall m r, ∀ ψ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ),
+        IsRescaled φ ψ x l → |∫ y, ψ y * (f y - f x)| ≤ C * l ^ (α : ℝ))
+    {K : Set (EuclideanSpace ℝ (Fin m))} (hK : IsCompact K) : ∃ H : ℝ≥0, HolderOnWith H α f K := by
+  obtain ⟨C, hC⟩ := h K hK
+  obtain ⟨B, hB⟩ := exists_forall_abs_le_of_forall_abs_integral_mul_sub_le (C := C) hf hK
+    fun x hx φ hφ ψ hψ ↦ by simpa using hC x hx 1 (right_mem_Ioc.2 one_pos) φ hφ ψ hψ
+  obtain ⟨φ, hφ, hI⟩ := exists_mem_testBall_integral_pos m r
+  -- The bounds at the scales `d` and `2 d` for points at distance `d < 1 / 2`.
+  set M := (C + 2 ^ (m + r) * (C * 2 ^ (α : ℝ))) / ∫ z, φ z with hM
+  refine ⟨_, HolderOnWith.of_dist_lt_of_dist_le (K := M.toNNReal) (D := (B + B).toNNReal)
+    (δ := 2⁻¹) (by positivity) (fun x hx y hy hxy ↦ ?_) fun x hx y hy ↦ ?_⟩
+  · rcases eq_or_ne x y with rfl | hne
+    · rw [dist_self]
+      positivity
+    have hd : 0 < dist x y := dist_pos.2 hne
+    have hd2 : dist x y < 2⁻¹ := by simpa using hxy
+    have key := abs_sub_mul_integral_le hf hφ
+      (hC x hx (dist x y) ⟨hd, by linarith⟩) (hC y hy (2 * dist x y) ⟨by positivity, by linarith⟩)
+    rw [abs_of_pos hI, ← le_div_iff₀ hI, Real.mul_rpow zero_le_two hd.le] at key
+    calc dist (f x) (f y) ≤ M * dist x y ^ (α : ℝ) := by
+          rw [Real.dist_eq]
+          refine key.trans_eq ?_
+          rw [hM]
+          ring
+      _ ≤ M.toNNReal * dist x y ^ (α : ℝ) := by gcongr; exact Real.le_coe_toNNReal M
+  · rw [Real.dist_eq]
+    exact ((abs_sub _ _).trans (add_le_add (hB x hx) (hB y hy))).trans (Real.le_coe_toNNReal _)
+
+/-- **Characterization of local Hölder continuity by scaling.** A locally integrable function `f`
+on `ℝ^m` is `α`-Hölder on every compact set if and only if for every compact `K` there is a constant
+`C` with `|∫ φ^l_x (y) (f y - f x) dy| ≤ C l ^ α` for all `x ∈ K`, all scales `l ∈ (0, 1]` and
+all `φ` in the class `𝓑_r`. The number `r` of controlled derivatives is arbitrary. -/
+theorem forall_exists_holderOnWith_iff_forall_abs_integral_mul_sub_le
+    {f : EuclideanSpace ℝ (Fin m) → ℝ} {α : ℝ≥0} (hf : LocallyIntegrable f) (r : ℕ) :
+    (∀ K : Set (EuclideanSpace ℝ (Fin m)), IsCompact K → ∃ H : ℝ≥0, HolderOnWith H α f K) ↔
+      ∀ K : Set (EuclideanSpace ℝ (Fin m)), IsCompact K → ∃ C, ∀ x ∈ K, ∀ l ∈ Ioc (0 : ℝ) 1,
+        ∀ φ ∈ testBall m r, ∀ ψ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin m))), ℝ),
+          IsRescaled φ ψ x l → |∫ y, ψ y * (f y - f x)| ≤ C * l ^ (α : ℝ) :=
+  ⟨fun h _ hK ↦ exists_forall_abs_integral_mul_sub_le_of_holderOnWith h hK r,
+    fun h _ hK ↦ exists_holderOnWith_of_forall_abs_integral_mul_sub_le hf h hK⟩
 
 /-! ### The Hölder–Besov spaces -/
 
@@ -386,7 +584,7 @@ theorem isHolderBesov_delta_iff (a : EuclideanSpace ℝ (Fin m)) :
   refine ⟨fun h ↦ ?_, (isHolderBesov_delta a).mono⟩
   by_contra! hα
   obtain ⟨C, hC⟩ := h {a} isCompact_singleton
-  obtain ⟨φ, hφ, hφ0⟩ := exists_mem_testBall_apply_zero_pos m (⌊-α⌋₊ + 1)
+  obtain ⟨φ, hφ, -, hφ0⟩ := exists_mem_testBall_nonneg_apply_zero_pos m (⌊-α⌋₊ + 1)
   -- For small `l`, the bound `l ^ (-m) φ(0) ≤ C l ^ α` fails, since `α + m > 0`.
   have hs : 0 < α + m := by linarith
   have htend : Filter.Tendsto (fun l : ℝ ↦ C * l ^ (α + m)) (nhdsWithin 0 (Ioi 0))
