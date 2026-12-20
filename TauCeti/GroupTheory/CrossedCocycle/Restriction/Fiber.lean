@@ -115,28 +115,24 @@ centralizer of this restriction. -/
 theorem mul_inv_mem_restrictionCentralizer {N : Subgroup Γ} [N.Normal] {c c' : CrossedCocycle α}
     (h : ∀ n ∈ N, c' n = c n) (γ : Γ) : c' γ * (c γ)⁻¹ ∈ c.restrictionCentralizer N := by
   refine mem_restrictionCentralizer.mpr fun n hn ↦ ?_
-  have hconj : γ⁻¹ * n * γ ∈ N := Subgroup.Normal.conj_mem' ‹_› n hn γ
-  have key (d : CrossedCocycle α) : d n * α n (d γ) = d γ * α γ (d (γ⁻¹ * n * γ)) := by
-    rw [← d.apply_mul, ← d.apply_mul]
-    simp [mul_assoc]
-  have h1 := key c
-  have h2 := key c'
-  rw [h n hn, h _ hconj] at h2
-  rw [twistAction_apply, map_mul, map_inv, ← mul_assoc, h2, mul_assoc, ← mul_inv_rev, h1]
-  simp [mul_assoc]
+  rw [← twistEquiv_symm_apply]
+  exact map_apply_of_mem_normal (fun m hm ↦ by rw [twistEquiv_symm_apply, h m hm, mul_inv_cancel])
+    γ hn
 
 /-- The quotient `γ ↦ c' γ * (c γ)⁻¹` of two crossed cocycles with the same restriction to `N`, as a
 crossed cocycle with values in the centralizer of this restriction. -/
 private def toStable (c' : {c' : CrossedCocycle α // ∀ n ∈ N, c' n = c n}) :
     CrossedCocycle (c.stableAction N) where
-  toFun γ := ⟨c'.val γ * (c γ)⁻¹, mul_inv_mem_restrictionCentralizer c'.property γ⟩
+  toFun γ := ⟨c.twistEquiv.symm c'.val γ, by
+    rw [twistEquiv_symm_apply]
+    exact mul_inv_mem_restrictionCentralizer c'.property γ⟩
   map_mul' γ δ := Subtype.ext <| by
     rw [Subgroup.coe_mul, coe_stableAction_apply]
-    simp [apply_mul, mul_assoc]
+    exact (c.twistEquiv.symm c'.val).apply_mul γ δ
 
 private theorem coe_toStable_apply (c' : {c' : CrossedCocycle α // ∀ n ∈ N, c' n = c n}) (γ : Γ) :
     (c.toStable N c' γ : H) = c'.val γ * (c γ)⁻¹ := by
-  rw [toStable, coe_mk]
+  simp only [toStable, coe_mk, twistEquiv_symm_apply]
 
 /-- **Crossed cocycles with a given restriction to a normal subgroup.** The crossed cocycles `d` of
 `Γ ⧸ N` with values in the centralizer of the restriction of `c` correspond to the crossed cocycles
