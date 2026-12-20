@@ -741,7 +741,9 @@ private def FixedCarrierMarked.toMarkedFilteredModule (x : FixedCarrierMarked P)
   step k := ⟨(splitStepAux P k.val (Nat.le_of_lt_succ k.isLt)).carrier, x.linearization k⟩
   isZero_zero :=
     (forget σ).isZero_of_isZero_obj
-      (by have h := (forget σ).map_isZero (split P).isZero_zero; exact h)
+      -- Forgetting the linearization leaves precisely the carrier of split step zero.
+      (show IsZero ((forget σ).obj ((split P).step 0)) from
+        (forget σ).map_isZero (split P).isZero_zero)
   incl := x.incl
   proj := x.proj
   incl_proj := x.incl_proj
@@ -1069,12 +1071,15 @@ def splitIsoOfShortExactSection [Balanced (FrobeniusModuleCat σ)]
         | ⟨0, _⟩ => 𝟙 0
         | ⟨1, _⟩ => biprod.snd
         | ⟨2, _⟩ => biprod.desc (biprod.snd ≫ i) s
-      comm_incl := fun i ↦ by
-        fin_cases i
+      comm_incl := fun j ↦ by
+        fin_cases j
+        -- At j = 0 the source is zero. At j = 1 the inclusion is inl and step two is desc.
         · exact (Limits.isZero_zero _).eq_of_src _ _
         · exact biprod.inl_desc _ _
-      comm_proj := fun i ↦ by
-        fin_cases i
+      comm_proj := fun j ↦ by
+        fin_cases j
+        -- The projections at 0 and 1 reduce to the identity and p respectively.
+        -- The split middle step is 0 ⊞ P₀, so the first summand in hdesc is zero.
         · exact Category.comp_id _
         · exact hdesc 0 }
   asIso f
@@ -1096,9 +1101,11 @@ theorem nonempty_iso_ofShortExact_iff {E' : FrobeniusModuleCat σ}
         e.hom.τ₁ = 𝟙 P₀ ∧ e.hom.τ₃ = 𝟙 P₁ := by
   constructor
   · rintro ⟨e⟩
+    -- At index zero, succ is 1 and both ofShortExact projections are identities.
     have h₁ : e.hom.stepMap 1 = 𝟙 P₀ :=
       (Category.comp_id _).symm.trans
         (e.hom.comm_proj 0)
+    -- At index one, castSucc and succ select steps 1 and 2, with maps i and p.
     exact ⟨ShortComplex.isoMk (Iso.refl P₀)
       (MarkedFilteredModule.stepIso e 2)
       (Iso.refl P₁)
@@ -1111,12 +1118,15 @@ theorem nonempty_iso_ofShortExact_iff {E' : FrobeniusModuleCat σ}
         | ⟨0, _⟩ => Iso.refl 0
         | ⟨1, _⟩ => Iso.refl P₀
         | ⟨2, _⟩ => ShortComplex.π₂.mapIso e) ?_ ?_⟩
-    · intro i; fin_cases i
+    -- The two inclusions reduce to the map from zero and i (respectively i′).
+    -- At step two the hom of the mapped iso is e.hom.τ₂.
+    · intro j; fin_cases j
       · exact (Limits.isZero_zero _).eq_of_src _ _
       · have hi := e.hom.comm₁₂.symm
         rw [h₁] at hi
         exact hi
-    · intro i; fin_cases i
+    -- Step one is the identity. At step two the projections reduce to p and p′.
+    · intro j; fin_cases j
       · exact Category.id_comp _
       · have hp := e.hom.comm₂₃
         rw [h₃, Category.comp_id] at hp
