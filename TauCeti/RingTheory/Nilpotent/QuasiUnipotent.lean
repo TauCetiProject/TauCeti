@@ -92,6 +92,7 @@ theorem isQuasiUnipotent_one : IsQuasiUnipotent (1 : Aˣ) :=
   IsOfFinOrder.one.isQuasiUnipotent
 
 /-- A nonzero power of a unit is quasi-unipotent if and only if the unit is quasi-unipotent. -/
+@[simp]
 theorem isQuasiUnipotent_pow_iff {u : Aˣ} {q : ℕ} (hq : q ≠ 0) :
     IsQuasiUnipotent (u ^ q) ↔ IsQuasiUnipotent u := by
   simp only [isQuasiUnipotent_iff]
