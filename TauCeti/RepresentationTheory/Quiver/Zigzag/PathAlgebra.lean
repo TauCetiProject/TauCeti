@@ -241,16 +241,14 @@ theorem ofArrow_mul_ofArrow_of_ne {i j a b : V} (h : G.Adj i j) (h' : G.Adj a b)
 /-- The vertex idempotent at the target of an oriented edge is a left unit for it. -/
 theorem vertexIdempotent_mul_ofArrow {i j : V} (h : G.Adj i j) :
     vertexIdempotent k (vertex G j) * ofArrow (arrow G h)
-      = (ofArrow (arrow G h) : pathAlgebra k (DoubledQuiver G)) := by
-  rw [ofArrow_eq_ofPath_arrowPath]
-  exact vertexIdempotent_mul_ofPath _
+      = (ofArrow (arrow G h) : pathAlgebra k (DoubledQuiver G)) :=
+  vertexIdempotent_mul_ofArrow_self (arrow G h)
 
 /-- The vertex idempotent at the source of an oriented edge is a right unit for it. -/
 theorem ofArrow_mul_vertexIdempotent {i j : V} (h : G.Adj i j) :
     ofArrow (arrow G h) * vertexIdempotent k (vertex G i)
-      = (ofArrow (arrow G h) : pathAlgebra k (DoubledQuiver G)) := by
-  rw [ofArrow_eq_ofPath_arrowPath]
-  exact ofPath_mul_vertexIdempotent _
+      = (ofArrow (arrow G h) : pathAlgebra k (DoubledQuiver G)) :=
+  ofArrow_mul_vertexIdempotent_self (arrow G h)
 
 /-- A vertex idempotent away from the target of an oriented edge annihilates it on the left. -/
 theorem vertexIdempotent_mul_ofArrow_of_ne {i j v : V} (h : G.Adj i j) (hv : v ≠ j) :
