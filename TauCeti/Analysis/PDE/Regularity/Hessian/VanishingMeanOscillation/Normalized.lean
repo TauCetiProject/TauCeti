@@ -148,49 +148,6 @@ end LowerOrder
 
 section Interior
 
-/-- **The interior Calderón–Zygmund estimate for coefficients of vanishing mean oscillation,
-normalized by the ellipticity constant.** Let `1 < p < ∞` and `ratio ∈ ℝ`. There are constants
-`C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property. Let
-`0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, neither symmetric nor
-continuous in general, whose operators `a(x)` are locally integrable, uniformly elliptic with the
-constants `λ, Λ` on `B(x₀, 2 R)`, and of VMO modulus `η_a(16 R) ≤ λ δ`. Let `r < R` with
-`B(x₀, R) ⊆ Ω`. Then every `u ∈ W^{2,p}(Ω)` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere on
-`B_R = B(x₀, R)` satisfies
-
-`(R - r)² ‖D²u‖_{Lᵖ(B_r)} ≤ C (R² ‖f‖_{Lᵖ(B_R)} / λ + ‖u‖_{Lᵖ(B_R)})`.
-
-This is `TauCeti.PDE.exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le` with constants
-uniform in `λ`. -/
-theorem exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le_of_le_mul (hp : 1 < p)
-    (hp_top : p ≠ ⊤) (ratio : ℝ) :
-    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
-      ∀ {lam Lam : ℝ}
-        {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-        {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ},
-        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam → Lam ≤ ratio * lam →
-        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * R) ≤
-          ENNReal.ofReal (lam * δ) →
-      ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}, ball x₀ R ⊆ Omega →
-      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2)
-        (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ),
-        (∀ᵐ x ∂(volume.restrict (ball x₀ R)),
-          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
-            EuclideanSpace.single j 1⟫_ℝ = f x) →
-      ∀ {r : ℝ}, r < R →
-        (R - r) ^ 2 * lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball x₀ r)) ≤
-          C * (R ^ 2 * (lpNorm f p (volume.restrict (ball x₀ R)) / lam) +
-            lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R))) := by
-  obtain ⟨C, δ, hδ, H⟩ :=
-    exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le (n := n) hp hp_top 1 ratio
-  refine ⟨C, δ, hδ, fun {lam Lam a x₀ R} hloc hell hratio hη {Omega} hR u f heq {r} hrR => ?_⟩
-  have hlam : 0 < lam := hell.pos
-  have h := H (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
-    (hell.inv_smul_of_le_mul hratio) (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) hR u
-    (lam⁻¹ • f) (heq.mono fun x hx => by
-      rw [sum_inv_smul_mul_eq, hx, Pi.smul_apply, smul_eq_mul]) hrR
-  rwa [lpNorm_const_smul_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div] at h
-
 /-- **The interior Calderón–Zygmund estimate with lower-order terms for coefficients of vanishing
 mean oscillation, normalized by the ellipticity constant.** Let `1 < p < ∞` and `ratio ∈ ℝ`. There
 are constants `C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property.
@@ -253,6 +210,46 @@ theorem
             smul_eq_mul]
           ring) hrR
       rwa [lpNorm_const_smul_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div] at h⟩
+
+/-- **The interior Calderón–Zygmund estimate for coefficients of vanishing mean oscillation,
+normalized by the ellipticity constant.** Let `1 < p < ∞` and `ratio ∈ ℝ`. There are constants
+`C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property. Let
+`0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, neither symmetric nor
+continuous in general, whose operators `a(x)` are locally integrable, uniformly elliptic with the
+constants `λ, Λ` on `B(x₀, 2 R)`, and of VMO modulus `η_a(16 R) ≤ λ δ`. Let `r < R` with
+`B(x₀, R) ⊆ Ω`. Then every `u ∈ W^{2,p}(Ω)` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere on
+`B_R = B(x₀, R)` satisfies
+
+`(R - r)² ‖D²u‖_{Lᵖ(B_r)} ≤ C (R² ‖f‖_{Lᵖ(B_R)} / λ + ‖u‖_{Lᵖ(B_R)})`.
+
+This is `TauCeti.PDE.exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le` with constants
+uniform in `λ`. -/
+theorem exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le_of_le_mul (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {lam Lam : ℝ}
+        {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ},
+        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam → Lam ≤ ratio * lam →
+        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * R) ≤
+          ENNReal.ofReal (lam * δ) →
+      ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}, ball x₀ R ⊆ Omega →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2)
+        (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ),
+        (∀ᵐ x ∂(volume.restrict (ball x₀ R)),
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ = f x) →
+      ∀ {r : ℝ}, r < R →
+        (R - r) ^ 2 * lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball x₀ r)) ≤
+          C * (R ^ 2 * (lpNorm f p (volume.restrict (ball x₀ R)) / lam) +
+            lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R))) :=
+  exists_mul_lpNorm_iteratedGradient_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul
+      (n := n) hp hp_top ratio |>.elim fun C ⟨δ, hδ, hmain⟩ =>
+    ⟨C, δ, hδ, fun {lam Lam a x₀ R} hloc hell hratio hη {Omega} hR u f heq {r} hrR => by
+      simpa using hmain (b := 0) (c := 0) (β := 0) (γ := 0) hloc hell hratio hη
+        aestronglyMeasurable_const (ae_of_all _ fun _ _ => by simp) aestronglyMeasurable_const
+        (ae_of_all _ fun _ _ => by simp) hR u f (heq.mono fun x hx => by simpa using hx) hrR⟩
 
 /-- **The interior Calderón–Zygmund estimate for coefficients of vanishing mean oscillation, below
 a radius `r₀`, normalized by the ellipticity constant.** Let `1 < p < ∞` and `ratio ∈ ℝ`. There is
