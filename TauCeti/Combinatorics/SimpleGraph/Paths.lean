@@ -52,8 +52,11 @@ This file collects general facts about paths and cycles in a simple graph, compl
   `SimpleGraph.Walk.IsPath.isCycle_append_reverse_of_inter`, and
   `SimpleGraph.Walk.IsPath.start_notMem_support_dropUntil`: path concatenation, interior vertex,
   and drop-until lemmas.
-* `SimpleGraph.exists_isPath_between_sets_avoiding`: a shortest path between two vertex sets
-  avoiding a forbidden set has all internal vertices outside both sets.
+* `SimpleGraph.Walk.length_takeUntil_add_length_dropUntil`: splitting a walk at an intermediate
+  vertex preserves its total length.
+* `SimpleGraph.exists_isPath_between_sets_avoiding`: any walk between two vertex sets avoiding a
+  forbidden set yields a path between them avoiding the forbidden set whose internal vertices lie
+  outside both sets.
 -/
 
 public section
@@ -453,6 +456,12 @@ theorem IsCycle.isPath_dropUntil [DecidableEq V] {u v : V} {c : G.Walk u u} (hc 
     rwa [take_spec]
   exact hc'.isPath_of_append_right (not_nil_of_ne huv)
 
+/-- Splitting a walk at an intermediate vertex preserves its total length. -/
+theorem length_takeUntil_add_length_dropUntil [DecidableEq V] {u v w : V}
+    (p : G.Walk u v) (hw : w ∈ p.support) :
+    (p.takeUntil w hw).length + (p.dropUntil w hw).length = p.length := by
+  rw [← length_append, take_spec]
+
 /-- A cycle through two distinct vertices splits into two paths between them whose lengths add up
 to the length of the cycle, and which together contain every vertex of the cycle. -/
 theorem IsCycle.exists_two_paths {u x y : V} {c : G.Walk u u} (hc : c.IsCycle)
@@ -468,7 +477,7 @@ theorem IsCycle.exists_two_paths {u x y : V} {c : G.Walk u u} (hc : c.IsCycle)
   have hlen : c'.length = c.length := length_rotate c x hx
   refine ⟨c'.takeUntil y hy', (c'.dropUntil y hy').reverse, hc'.isPath_takeUntil hy',
     (isPath_reverse_iff _).2 (hc'.isPath_dropUntil hy' hxy), ?_, ?_, ?_, ?_, ?_⟩
-  · rw [length_reverse, ← length_append, take_spec, hlen]
+  · rw [length_reverse, length_takeUntil_add_length_dropUntil, hlen]
   · intro z hz
     exact (mem_support_rotate_iff c x hx).1 (support_takeUntil_subset_support c' hy' hz)
   · intro z hz
@@ -602,31 +611,26 @@ theorem exists_isPath_between_sets_avoiding {A B X : Set V}
     rw [hqlen]
     exact hmin q.bypass hxA hyB (fun w hw ↦ hqX w (Walk.support_bypass_subset_support q hw))
   have hqpath : q.IsPath := ((Walk.length_le_bypass_length_iff q).1 hle) ▸ q.bypass_isPath
-  let p := q
-  have hpX : ∀ w ∈ p.support, w ∉ X := hqX
-  have hplen : p.length = n := hqlen
-  refine ⟨x, y, p, hqpath, hxA, hyB, hpX, fun w hw hwA ↦ ?_, fun w hw hwB ↦ ?_⟩
+  refine ⟨x, y, q, hqpath, hxA, hyB, hqX, fun w hw hwA ↦ ?_, fun w hw hwB ↦ ?_⟩
   · by_contra hwx
-    have hdrop : ∀ z ∈ (p.dropUntil w hw).support, z ∉ X :=
-      fun z hz ↦ hpX z (Walk.support_dropUntil_subset_support p hw hz)
-    have hlt : (p.dropUntil w hw).length < p.length := by
-      have h1 : 1 ≤ (p.takeUntil w hw).length :=
-        Nat.pos_of_ne_zero fun h0 ↦ hwx (Walk.eq_of_length_eq_zero h0).symm
-      have hsum : (p.takeUntil w hw).length + (p.dropUntil w hw).length = p.length := by
-        rw [← Walk.length_append, Walk.take_spec]
+    have hdrop : ∀ z ∈ (q.dropUntil w hw).support, z ∉ X :=
+      fun z hz ↦ hqX z (Walk.support_dropUntil_subset_support q hw hz)
+    have hlt : (q.dropUntil w hw).length < q.length := by
+      have h1 : 0 < (q.takeUntil w hw).length :=
+        Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne (Ne.symm hwx))
+      have hsum := Walk.length_takeUntil_add_length_dropUntil q hw
       omega
-    have := hmin (p.dropUntil w hw) hwA hyB hdrop
+    have := hmin (q.dropUntil w hw) hwA hyB hdrop
     omega
   · by_contra hwy
-    have htake : ∀ z ∈ (p.takeUntil w hw).support, z ∉ X :=
-      fun z hz ↦ hpX z (Walk.support_takeUntil_subset_support p hw hz)
-    have hlt : (p.takeUntil w hw).length < p.length := by
-      have h1 : 1 ≤ (p.dropUntil w hw).length :=
-        Nat.pos_of_ne_zero fun h0 ↦ hwy (Walk.eq_of_length_eq_zero h0)
-      have hsum : (p.takeUntil w hw).length + (p.dropUntil w hw).length = p.length := by
-        rw [← Walk.length_append, Walk.take_spec]
+    have htake : ∀ z ∈ (q.takeUntil w hw).support, z ∉ X :=
+      fun z hz ↦ hqX z (Walk.support_takeUntil_subset_support q hw hz)
+    have hlt : (q.takeUntil w hw).length < q.length := by
+      have h1 : 0 < (q.dropUntil w hw).length :=
+        Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hwy)
+      have hsum := Walk.length_takeUntil_add_length_dropUntil q hw
       omega
-    have := hmin (p.takeUntil w hw) hxA hwB htake
+    have := hmin (q.takeUntil w hw) hxA hwB htake
     omega
 
 end SimpleGraph

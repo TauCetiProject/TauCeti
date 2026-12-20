@@ -161,9 +161,10 @@ two connecting paths and the longer arcs of each cycle give a longer cycle. -/
 theorem not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVertexConnected 2)
     {u w : V} {c : G.Walk u u} {d : G.Walk w w} (hc : c.IsCycle) (hd : d.IsCycle)
     (hmax : ∀ (z : V) (e : G.Walk z z), e.IsCycle → e.length ≤ c.length)
-    (hmax' : ∀ (z : V) (e : G.Walk z z), e.IsCycle → e.length ≤ d.length)
-    (hdisj : c.support.Disjoint d.support) : False := by
+    (hmax' : ∀ (z : V) (e : G.Walk z z), e.IsCycle → e.length ≤ d.length) :
+    ¬ c.support.Disjoint d.support := by
   classical
+  intro hdisj
   obtain ⟨a, b, P, ha, hb, hP, hint, hdisjP⟩ :=
     exists_two_disjoint_paths_between_cycles hG hc hd
   have ha01 : a 0 ≠ a 1 := by
@@ -245,14 +246,12 @@ theorem not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVertexConnected 2)
       · exact (hnd hzd).elim
       · exact (hcd _ (h ▸ ha 0) hzd).elim
       · exact h
-  have hP0 : 1 ≤ (P 0).length :=
-    Nat.pos_of_ne_zero fun h ↦ hcd (a 0) (ha 0) ((Walk.eq_of_length_eq_zero h) ▸ hb 0)
-  have hP1 : 1 ≤ (P 1).length :=
-    Nat.pos_of_ne_zero fun h ↦ hcd (a 1) (ha 1) ((Walk.eq_of_length_eq_zero h) ▸ hb 1)
-  have hC1pos : 1 ≤ C₁.length :=
-    Nat.pos_of_ne_zero fun h ↦ ha01 (Walk.eq_of_length_eq_zero h)
-  have hD1pos : 1 ≤ D₁.length :=
-    Nat.pos_of_ne_zero fun h ↦ hb01 (Walk.eq_of_length_eq_zero h)
+  have hP0 : 0 < (P 0).length :=
+    Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne fun h ↦ hcd (a 0) (ha 0) (h ▸ hb 0))
+  have hP1 : 0 < (P 1).length :=
+    Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne fun h ↦ hcd (a 1) (ha 1) (h ▸ hb 1))
+  have hC1pos : 0 < C₁.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne ha01)
+  have hD1pos : 0 < D₁.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hb01)
   have hcycle : ((C₁.append (P 1)).append ((P 0).append D₁).reverse).IsCycle :=
     hApath.isCycle_append_reverse_of_inter hBpath (Walk.internallyDisjoint_def.2 hAB) (by
       simp only [Walk.length_append]
@@ -266,9 +265,10 @@ theorem not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVertexConnected 2)
 theorem not_inter_eq_singleton_of_longest_cycles
     (hG : G.IsVertexConnected 2) {x : V} {c d : G.Walk x x} (hc : c.IsCycle) (hd : d.IsCycle)
     (hmax : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ c.length)
-    (hmax' : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ d.length)
-    (hinter : ∀ z ∈ c.support, z ∈ d.support → z = x) : False := by
+    (hmax' : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ d.length) :
+    ¬ ∀ z ∈ c.support, z ∈ d.support → z = x := by
   classical
+  intro hinter
   have hcx : ∃ y ∈ c.support, y ≠ x := by
     obtain ⟨y, hy, hyx⟩ := hc.exists_mem_support_notMem (X := {x}) (by
       have := hc.three_le_length
@@ -322,31 +322,29 @@ theorem not_inter_eq_singleton_of_longest_cycles
     · rw [Walk.support_reverse, List.mem_reverse] at hwc
       exact .inl (hinter w (Walk.support_dropUntil_subset_support c hy hwc) hwd)
     · exact .inr (hpd w hwp hwd)
-  have hp1 : 1 ≤ p.length :=
-    Nat.pos_of_ne_zero fun h ↦ hyx (hinter y hy ((Walk.eq_of_length_eq_zero h) ▸ hz))
+  have hp1 : 0 < p.length :=
+    Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne fun h ↦ hyx (hinter y hy (h ▸ hz)))
   have hcycU : (U₁.append U₂.reverse).IsCycle := by
     refine hU₁.isCycle_append_reverse_of_inter hU₂ (Walk.internallyDisjoint_def.2 hintU) ?_
     simp only [U₁, U₂, Walk.length_append, Walk.length_reverse]
-    have h1 : 1 ≤ (c.takeUntil y hy).length :=
-      Nat.pos_of_ne_zero fun h ↦ hyx (Walk.eq_of_length_eq_zero h).symm
-    have h2 : 1 ≤ (d.dropUntil z hz).length :=
-      Nat.pos_of_ne_zero fun h ↦ hzx (Walk.eq_of_length_eq_zero h)
+    have h1 : 0 < (c.takeUntil y hy).length :=
+      Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyx.symm)
+    have h2 : 0 < (d.dropUntil z hz).length :=
+      Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hzx)
     omega
   have hcycW : (W₁.append W₂.reverse).IsCycle := by
     refine hW₁.isCycle_append_reverse_of_inter hW₂ (Walk.internallyDisjoint_def.2 hintW) ?_
     simp only [W₁, W₂, Walk.length_append, Walk.length_reverse]
-    have h1 : 1 ≤ (c.dropUntil y hy).length :=
-      Nat.pos_of_ne_zero fun h ↦ hyx (Walk.eq_of_length_eq_zero h)
-    have h2 : 1 ≤ (d.takeUntil z hz).length :=
-      Nat.pos_of_ne_zero fun h ↦ hzx (Walk.eq_of_length_eq_zero h).symm
+    have h1 : 0 < (c.dropUntil y hy).length :=
+      Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyx)
+    have h2 : 0 < (d.takeUntil z hz).length :=
+      Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hzx.symm)
     omega
   have hleU := hmax _ _ hcycU
   have hleW := hmax' _ _ hcycW
   simp only [U₁, U₂, W₁, W₂, Walk.length_append, Walk.length_reverse] at hleU hleW
-  have hcs : (c.takeUntil y hy).length + (c.dropUntil y hy).length = c.length := by
-    rw [← Walk.length_append, Walk.take_spec]
-  have hds : (d.takeUntil z hz).length + (d.dropUntil z hz).length = d.length := by
-    rw [← Walk.length_append, Walk.take_spec]
+  have hcs := Walk.length_takeUntil_add_length_dropUntil c hy
+  have hds := Walk.length_takeUntil_add_length_dropUntil d hz
   omega
 
 /-! ### Longest cycles meeting in two vertices -/
@@ -368,16 +366,14 @@ private theorem length_eq_of_longest_cycles_inter_two {u v : V} {P Q R S : G.Wal
     have h1 : P.length = 0 := (Walk.isPath_iff_nil.1 hP).length_eq_zero
     have h2 : Q.length = 0 := (Walk.isPath_iff_nil.1 hQ).length_eq_zero
     omega
-  have hpos : ∀ {a b : V} (T : G.Walk a b), a ≠ b → 1 ≤ T.length := fun T h ↦
-    Nat.pos_of_ne_zero fun h0 ↦ h (Walk.eq_of_length_eq_zero h0)
   have hpair : ∀ {A B : G.Walk u v}, A.IsPath → B.IsPath →
       A.InternallyDisjoint B → A.length + B.length ≤ L := by
     intro A B hA hB hint
     by_cases h3 : 3 ≤ A.length + B.length
     · have := hmax _ _ (hA.isCycle_append_reverse_of_inter hB hint h3)
       simpa only [Walk.length_append, Walk.length_reverse] using this
-    · have := hpos A huv
-      have := hpos B huv
+    · have : 0 < A.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne huv)
+      have : 0 < B.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne huv)
       omega
   have cPR := hpair hP hR hPR
   have cPS := hpair hP hS hPS
@@ -439,10 +435,9 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
   rw [Walk.internallyDisjoint_def] at hPQ hPR hPS hQR hRS
   obtain ⟨hxP, hxu, hxv⟩ := Walk.mem_interior.1 hx
   obtain ⟨hyR, hyu, hyv⟩ := Walk.mem_interior.1 hy
-  have hp1 : 1 ≤ p.length :=
-    Nat.pos_of_ne_zero fun h ↦ by
-      have hxy : x = y := Walk.eq_of_length_eq_zero h
-      exact (hPR x hxP (hxy ▸ hyR)).elim hxu hxv
+  have hp1 : 0 < p.length :=
+    Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne fun hxy ↦
+      (hPR x hxP (hxy ▸ hyR)).elim hxu hxv)
   -- Cycle 1: `x --(P.dropUntil x)--> v --(S⁻)--> u --(R.takeUntil y)--> y --(p⁻)--> x`.
   have hcyc1 := isCycle_of_bridge_arcs
     (hP.dropUntil hxP) hS (hR.takeUntil hyR) hp
@@ -457,9 +452,9 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
       · exact .inl (Walk.support_dropUntil_subset_support P hxP hw)
       · exact .inr (.inr (.inr hw))
       · exact .inr (.inr (.inl (Walk.support_takeUntil_subset_support R hyR hw))))
-    (Nat.pos_of_ne_zero fun h ↦ hxv (Walk.eq_of_length_eq_zero h))
+    (Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hxv))
     hSlen
-    (Nat.pos_of_ne_zero fun h ↦ hyu (Walk.eq_of_length_eq_zero h).symm)
+    (Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyu.symm))
   -- Cycle 2: `x --((P.takeUntil x)⁻)--> u --(Q)--> v --((R.dropUntil y)⁻)--> y --(p⁻)--> x`.
   have hcyc2 := isCycle_of_bridge_arcs
     ((Walk.isPath_reverse_iff _).2 (hP.takeUntil hxP))
@@ -489,18 +484,16 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
       · exact .inr (.inr (.inl (Walk.support_dropUntil_subset_support R hyR hw))))
     (by
       rw [Walk.length_reverse]
-      exact Nat.pos_of_ne_zero fun h ↦ hxu (Walk.eq_of_length_eq_zero h).symm)
+      exact Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hxu.symm))
     (by simpa [Walk.length_reverse] using hQlen)
     (by
       rw [Walk.length_reverse]
-      exact Nat.pos_of_ne_zero fun h ↦ hyv (Walk.eq_of_length_eq_zero h))
+      exact Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyv))
   have hle1 := hmax _ _ hcyc1
   have hle2 := hmax _ _ hcyc2
   simp only [Walk.length_append, Walk.length_reverse] at hle1 hle2
-  have hsP : (P.takeUntil x hxP).length + (P.dropUntil x hxP).length = P.length := by
-    rw [← Walk.length_append, Walk.take_spec]
-  have hsR : (R.takeUntil y hyR).length + (R.dropUntil y hyR).length = R.length := by
-    rw [← Walk.length_append, Walk.take_spec]
+  have hsP := Walk.length_takeUntil_add_length_dropUntil P hxP
+  have hsR := Walk.length_takeUntil_add_length_dropUntil R hyR
   omega
 
 /-- **Two longest cycles meeting in exactly two vertices.** If two longest cycles meet exactly in
