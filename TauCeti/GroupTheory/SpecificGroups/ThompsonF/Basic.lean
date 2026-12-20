@@ -54,8 +54,8 @@ Multiplication is composition, `(f * g) t = f (g t)`.
 * `TauCeti.IsDyadicPL.comp`: the composition of dyadic piecewise linear maps is dyadic piecewise
   linear when the inner map is an order automorphism fixing `0` and `1`.
 * `TauCeti.IsDyadicPL.of_finset`, `TauCeti.IsDyadicPLWith.exists_zpow_affine`: a map that is
-  affine with slope a power of `2` between consecutive points in `[0, 1]` of a finite set
-  containing `0` and `1`, whose points in `[0, 1]` are dyadic, is dyadic piecewise linear;
+  affine with slope a power of `2` between any two consecutive points of a finite set containing
+  `0` and `1`, whose points in `[0, 1]` are dyadic, is dyadic piecewise linear;
   conversely, a dyadic piecewise linear map is affine with slope a power of `2` on every interval
   free of subdivision points.
 * `TauCeti.IsDyadicPLWith.symm`: the subdivision points of the inverse of a dyadic piecewise
@@ -256,8 +256,9 @@ theorem symm {f : ℝ ≃o ℝ} (h : IsDyadicPL f) (h0 : f 0 = 0) (h1 : f 1 = 1)
   obtain ⟨n, p, k, h⟩ := h
   exact (h.symm h0 h1).isDyadicPL
 
-/-- A map that is affine with slope a power of `2` on each gap in `[0, 1]` of a finite set `S`
-containing `0` and `1`, whose points in `[0, 1]` are dyadic, is dyadic piecewise linear. -/
+/-- A map that is affine with slope a power of `2` on each gap `[a, b]` between consecutive points
+of a finite set `S` containing `0` and `1`, whose points in `[0, 1]` are dyadic, is dyadic piecewise
+linear. -/
 theorem of_finset (S : Finset ℝ) (hS : ∀ x ∈ S, x ∈ Icc (0 : ℝ) 1 → x.IsDyadic)
     (h0 : 0 ∈ S) (h1 : 1 ∈ S)
     (hf : ∀ a ∈ S, ∀ b ∈ S, a < b → (∀ x ∈ S, x ∉ Ioo a b) →
