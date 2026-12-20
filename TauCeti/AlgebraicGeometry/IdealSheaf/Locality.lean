@@ -187,4 +187,12 @@ theorem IdealSheafData.comap_le_ker_of_le_ker {X' Y Y' : Scheme.{u}} {D : Y.Idea
   rw [← le_map_iff_comap_le, map_ker, w]
   exact hD.trans (Hom.le_ker_comp _ _)
 
+/-- The kernel of a quasi-compact morphism out of a coproduct of schemes is the intersection of the
+kernels on the summands. -/
+theorem Hom.ker_sigmaDesc {ι : Type*} [Small.{u} ι] {Y : ι → Scheme.{u}} {Z : Scheme.{u}}
+    (f : ∀ i, Y i ⟶ Z) [QuasiCompact (Sigma.desc f)] :
+    (Sigma.desc f).ker = ⨅ i, (f i).ker := by
+  rw [← (Sigma.desc f).iInf_ker_openCover_map_comp (sigmaOpenCover Y)]
+  exact iInf_congr fun i ↦ congrArg Scheme.Hom.ker (Sigma.ι_comp_desc f i)
+
 end AlgebraicGeometry.Scheme
