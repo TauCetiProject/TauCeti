@@ -132,6 +132,15 @@ theorem sectionsToGenericFiber_mem_localLattice (E : FiniteLocallyFreeSheaf X) {
     sectionsToGenericFiber E U s ∈ localLattice E x :=
   ⟨E.obj.presheaf.germ U x hx s, stalkToGenericFiber_germ E x U hx s⟩
 
+/-- A generic vector comes from a section on a nonempty open `U` iff it lies in the local
+lattice at every point of `U`. -/
+theorem mem_range_sectionsToGenericFiber_iff (E : FiniteLocallyFreeSheaf X) (U : X.Opens)
+    [Nonempty U] (v : ((genericFiber X).obj E).obj) :
+    v ∈ Set.range (sectionsToGenericFiber E U) ↔ ∀ x ∈ U, v ∈ localLattice E x :=
+  E.obj.mem_range_sections_iff_forall_mem_range_stalk
+    (fun V _ ↦ sectionsToGenericFiber E V) (fun x ↦ stalkToGenericFiber E x)
+    (fun V _ ↦ sectionsToGenericFiber_injective E V) (stalkToGenericFiber_germ E) v
+
 /-- Every local lattice of a finite locally free sheaf is a full lattice in the generic fiber. -/
 instance isFullLattice_localLattice (E : FiniteLocallyFreeSheaf X) (x : X) :
     (localLattice E x).IsFullLattice X.functionField := by
@@ -197,9 +206,7 @@ private lemma exists_section_of_forall_maps_localLattice {E F : FiniteLocallyFre
     (hf : ∀ x : X, ∀ v ∈ localLattice E x, f.hom v ∈ localLattice F x)
     {U : X.Opens} [Nonempty U] (s : Γ(E.obj, U)) :
     ∃ t : Γ(F.obj, U), sectionsToGenericFiber F U t = f.hom (sectionsToGenericFiber E U s) := by
-  apply (F.obj.mem_range_sections_iff_forall_mem_range_stalk
-    (fun V _ ↦ sectionsToGenericFiber F V) (fun x ↦ stalkToGenericFiber F x)
-    (fun V _ ↦ sectionsToGenericFiber_injective F V) (stalkToGenericFiber_germ F) _).mpr
+  apply (mem_range_sectionsToGenericFiber_iff F U _).mpr
   exact fun x hx ↦ hf x _ (sectionsToGenericFiber_mem_localLattice E hx s)
 
 private lemma exists_hom_of_genericFiberMap {E F : FiniteLocallyFreeSheaf X}

@@ -228,7 +228,7 @@ theorem toFrobeniusModule_frobenius_apply (E : RationalDifferenceConnection σ)
     (E.genericLinearization_hom_tmul v)
 
 /-- The semilinear operator `Φ` of `E.toFrobeniusModule` is `A⁻¹ ∘ pullbackGenericSemilinear`. -/
-theorem toFrobeniusModule_frobenius_apply_eq_pullbackGenericSemilinear
+theorem toFrobeniusModule_frobenius_apply_eq_connectionIso_inv_pullbackGenericSemilinear
     (E : RationalDifferenceConnection σ)
     (v : ((genericFiber X).obj E.bundle).obj) :
     E.toFrobeniusModule.obj.frobenius v =

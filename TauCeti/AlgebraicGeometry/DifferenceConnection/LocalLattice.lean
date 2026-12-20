@@ -96,7 +96,7 @@ private theorem localLattice_pullback_set (E : RationalDifferenceConnection σ) 
 private theorem frobenius_eq_comp (E : RationalDifferenceConnection σ) :
     ⇑E.toFrobeniusModule.obj.frobenius =
       E.connectionIso.inv.hom ∘ pullbackGenericSemilinear σ.hom E.bundle :=
-  funext (toFrobeniusModule_frobenius_apply_eq_pullbackGenericSemilinear E)
+  funext (toFrobeniusModule_frobenius_apply_eq_connectionIso_inv_pullbackGenericSemilinear E)
 
 /-- `A⁻¹` preserves local lattices iff `Φ` sends `localLattice (σ x)` into `localLattice x`. -/
 theorem mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius
