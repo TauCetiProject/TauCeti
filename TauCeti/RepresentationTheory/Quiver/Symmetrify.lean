@@ -39,7 +39,7 @@ Reversing the included path gives weight equal to its original length.
 * `Quiver.Path.addWeight_reverseArrowWeight_eq_zero_iff`: weight zero characterizes original paths.
 * `Quiver.Path.exists_eq_comp_of_le_reverseArrowWeight`: split a path at any reverse-arrow count.
 * `Quiver.Symmetrify.of_mapPath_injective`: the inclusion distinguishes paths.
-* `Quiver.Path.isInfix_mapPath_iff`: the inclusion preserves and reflects infixes.
+* `Quiver.Symmetrify.isInfix_of_mapPath_iff`: the inclusion preserves and reflects infixes.
 * `Quiver.Path.addWeight_reverseArrowWeight_reverse_mapPath`: reversal counts every arrow.
 -/
 
@@ -231,7 +231,7 @@ theorem IsInfix.addWeight_reverseArrowWeight_eq_zero {x y : Symmetrify Q}
 /-- An occurrence of a directed path in another directed path in the double
 is already an occurrence in the original quiver. -/
 @[simp]
-theorem isInfix_mapPath_iff (q : Path i j) (p : Path a b) :
+theorem _root_.Quiver.Symmetrify.isInfix_of_mapPath_iff (q : Path i j) (p : Path a b) :
     IsInfix (Symmetrify.of.mapPath q) (Symmetrify.of.mapPath p) ↔ IsInfix q p := by
   rw [isInfix_def, isInfix_def]
   constructor

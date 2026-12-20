@@ -24,8 +24,9 @@ and applications to string algebras* (1987), §3.
 public section
 
 open _root_.Quiver
-open _root_.Quiver.Path (IsInfix isInfix_def isInfix_mapPath_iff
+open _root_.Quiver.Path (IsInfix isInfix_def
   addWeight_reverseArrowWeight_reverse_mapPath)
+open _root_.Quiver.Symmetrify (isInfix_of_mapPath_iff)
 
 universe u v w
 
@@ -42,14 +43,14 @@ theorem isString_mapPath_iff_forall_factor (I : Ideal (pathAlgebra k Q)) (p : Pa
         (ofPath ⟨i, j, q⟩ : pathAlgebra k Q) ∉ I := by
   constructor
   · intro h i j q hn hq
-    exact h.direct q hn ((isInfix_mapPath_iff q p).mpr hq)
+    exact h.direct q hn ((isInfix_of_mapPath_iff q p).mpr hq)
   intro h
   constructor
   · intro x y e he
     have hw := he.addWeight_reverseArrowWeight_eq_zero
     cases e <;> simp [Path.addWeight_cons] at hw
   · intro x y q hn hq
-    exact h q hn ((isInfix_mapPath_iff q p).mp hq)
+    exact h q hn ((isInfix_of_mapPath_iff q p).mp hq)
   · intro x y q hq he
     have hw := he.addWeight_reverseArrowWeight_eq_zero
     exact (hq ((addWeight_reverseArrowWeight_reverse_mapPath q).symm.trans hw)).elim
