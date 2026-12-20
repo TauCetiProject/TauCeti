@@ -57,8 +57,7 @@ theorem isProper_iff_isIso_of_torus (hG : torusCommHopfAlgProperty k G) :
 field is the point. Conversely the point is projective. -/
 theorem isProjectiveOver_iff_isIso_of_torus (hG : torusCommHopfAlgProperty k G) :
     X.IsProjectiveOver k ↔ IsIso (X ↘ Spec (CommRingCat.of k)) := by
-  have := (smoothCommHopfAlgProperty_iff _).mp hG.smooth
-  let : IsReduced G := isReduced_of_smooth k G
+  let : IsReduced G := isReduced_of_smoothCommHopfAlgProperty hG.smooth
   constructor
   · intro hprojective
     exact (isProper_iff_isIso_of_torus G x htrans hG).mp inferInstance
