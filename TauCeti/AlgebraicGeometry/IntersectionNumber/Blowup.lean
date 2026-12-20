@@ -135,14 +135,8 @@ theorem pullback_blowupToBase_inv_mk_toInvertibleSheaf_eq_pow_mul {D : X.IdealSh
       (mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf)⁻¹ ^ (D.stalkOrder p).toNat *
         (mk (hD.isEffectiveCartier_ker_blowupMap_of_isClosed hp).toInvertibleSheaf)⁻¹ := by
   intro I
-  have hE := I.isEffectiveCartier_comap_blowupToBase
-  have hD' := hD.isEffectiveCartier_ker_blowupMap_of_isClosed hp
-  rw [pullback_inv, hD.pullback_mk_toInvertibleSheaf (hD.comap_blowupToBase I),
-    mk_toInvertibleSheaf_congr _
-      (TauCeti.isEffectiveCartier_mul (TauCeti.isEffectiveCartier_pow hE _) hD')
-      (hD.comap_blowupToBase_ker_fromSpecResidueField_eq_pow_mul_ker_blowupMap hp),
-    mk_toInvertibleSheaf_mul (TauCeti.isEffectiveCartier_pow hE _) hD',
-    mk_toInvertibleSheaf_pow, mul_inv, inv_pow]
+  rw [pullback_inv, hD.pullback_mk_toInvertibleSheaf_eq_pow_mul
+    (hD.comap_blowupToBase_ker_fromSpecResidueField_eq_pow_mul_ker_blowupMap hp), mul_inv, inv_pow]
 
 /-- **Strict transforms meet curves on the blowup.** Let `π` be the blowup of `X` at a closed
 point `p` with regular local ring, `E` its exceptional divisor and `D′` the strict transform of an
