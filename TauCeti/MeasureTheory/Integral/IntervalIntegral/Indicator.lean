@@ -102,7 +102,7 @@ theorem integral_indicator_Ici_of_le {E : Type*} [NormedAddCommGroup E] [NormedS
   · -- The reversed interval may include the cutoff itself when `a = n`.
     rw [indicator_of_notMem hx]
     refine _root_.intervalIntegral.integral_zero_ae ?_
-    have hne : ∀ᵐ t ∂μ, t ≠ n := by simpa only [ae_iff, ne_eq, not_not] using! hn
+    have hne : ∀ᵐ t ∂μ, t ≠ n := measure_eq_zero_iff_ae_notMem.mp hn
     filter_upwards [hne] with t htn ht
     have hlt : t < n := lt_of_le_of_ne (ht.2.trans (max_le han (le_of_not_ge hx))) htn
     exact indicator_of_notMem (not_le_of_gt hlt) _

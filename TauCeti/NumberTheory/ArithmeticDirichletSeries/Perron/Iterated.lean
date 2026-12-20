@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 /-!
@@ -115,7 +116,7 @@ theorem iteratedPerronSum_succ_eq_integral (a : ℕ → E) (j : ℕ) (x : ℝ) :
     refine Finset.sum_congr rfl fun n _ ↦ ?_
     simp only [indicator_smul_const, intervalIntegral.integral_smul_const,
       intervalIntegral.integral_indicator_Ici_const_sub_pow_div_factorial_of_le (Nat.cast_nonneg n)]
-  · simp only [iteratedPerronSum_succ, _root_.intervalIntegral,
-      integral_of_not_completeSpace hcomp, sub_self]
+  · simp only [iteratedPerronSum_succ,
+      _root_.intervalIntegral.integral_of_not_completeSpace hcomp]
 
 end TauCeti
