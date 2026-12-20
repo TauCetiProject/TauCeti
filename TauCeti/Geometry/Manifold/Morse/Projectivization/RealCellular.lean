@@ -130,7 +130,7 @@ All in the namespace `TauCeti.RealProjectiveSpace`:
   homological sublevel spectral sequence lives on the row `q = 0` and degenerates at `E²`.
 * `nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_projectiveMomentFunction`,
   `filteredSpaceHomologicalSpectralSequence_page_one_d_projectiveMomentFunction_eq_zero_of_even` and
-  `exists_linearEquiv_filteredSpaceHomologicalSpectralSequence_page_one_d_projectiveMomentFunction`:
+  `exists_filteredSpaceHomologicalSpectralSequence_page_one_d_projectiveMomentFunction_eq_two_mul`:
   its first page is `R` at each critical point, with differentials `0` out of `(k + 1, 0)` for even
   `k` and `2` for odd `k < n`.
 * `nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_zero_projectiveMomentFunction`,
@@ -815,7 +815,7 @@ theorem filteredSpaceHomologicalSpectralSequence_page_one_d_projectiveMomentFunc
 sublevels of the moment function are both `R`, in coordinates in which the differential `d¹` between
 them is multiplication by `2`, for every ring `R`. -/
 theorem
-    exists_linearEquiv_filteredSpaceHomologicalSpectralSequence_page_one_d_projectiveMomentFunction
+    exists_filteredSpaceHomologicalSpectralSequence_page_one_d_projectiveMomentFunction_eq_two_mul
     {k : ℕ} (hk : Odd k) (hkn : k + 1 ≤ n) :
     ∃ (φ : ((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
           (ModuleCat.of R R)
