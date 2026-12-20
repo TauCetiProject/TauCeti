@@ -1,0 +1,104 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.ChargeCarrier
+public import TauCeti.Algebra.MonoidAlgebra.WeightDerivation
+
+/-!
+# Charge-dependent zero modes on the Fock tensor carrier
+
+The existing monoid-algebra weight derivation is transported through its coefficient
+linear equivalence and lifted to the Fock tensor carrier.
+An additive charge functional suffices: no finite rank or integral lattice assumption is needed.
+Its tensor lift acts only
+on the charge factor, whereas the nonzero modes retain the existing oscillator action.
+
+Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4, §3.3, printed
+page 875-13 defines the complex rank-one highest-weight condition `b₀ 1_μ = μ 1_μ`
+and the shift direction `S_λ : π_μ → π_(μ+λ)`. Together these give the positive
+commutator `b₀ S_λ - S_λ b₀ = λ S_λ`. The latter is derived here on all tensor states;
+it is not quoted as an explicit formula on that page. This is a zero-mode construction,
+not a full Heisenberg representation or a charged field or lattice cocycle construction.
+-/
+
+public section
+
+noncomputable section
+
+open scoped TensorProduct
+
+namespace TauCeti.HeisenbergFockSpace
+
+variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H] [AddCommGroup L]
+
+/-- The zero mode is the existing weight derivation in charge-coefficient coordinates,
+lifted to the Fock tensor carrier. -/
+def chargeZeroMode (q : L →+ R) : Module.End R (ChargeCarrier R H L) :=
+  ((AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap.comp
+    ((AddMonoidAlgebra.weightDerivation q : Module.End R (AddMonoidAlgebra R L)).comp
+      (AddMonoidAlgebra.coeffLinearEquiv R).symm.toLinearMap)).lTensor
+        (HeisenbergFockSpace R H)
+
+/-- On a simple tensor the zero mode applies the canonical weight derivation
+to the charge coefficients. -/
+@[simp]
+theorem chargeZeroMode_tmul (q : L →+ R) (p : HeisenbergFockSpace R H) (c : L →₀ R) :
+    chargeZeroMode q (p ⊗ₜ[R] c) =
+      p ⊗ₜ[R] (AddMonoidAlgebra.weightDerivation q (AddMonoidAlgebra.ofCoeff c)).coeff := by
+  rfl
+
+/-- Every oscillator state of charge `mu` has zero-mode eigenvalue `q mu`. -/
+theorem chargeZeroMode_charge (q : L →+ R) (mu : L) (p : HeisenbergFockSpace R H)
+    (r : R) :
+    chargeZeroMode q (p ⊗ₜ[R] Finsupp.single mu r) =
+      q mu • (p ⊗ₜ[R] Finsupp.single mu r) := by
+  rw [chargeZeroMode_tmul]
+  change p ⊗ₜ[R] (AddMonoidAlgebra.weightDerivation q (AddMonoidAlgebra.single mu r)).coeff = _
+  rw [AddMonoidAlgebra.weightDerivation_single]
+  change p ⊗ₜ[R] Finsupp.single mu (q mu * r) = _
+  rw [← smul_eq_mul, ← Finsupp.smul_single, TensorProduct.tmul_smul]
+
+/-- The charge vacuum satisfies the source's zero-mode highest-weight condition. -/
+theorem chargeZeroMode_vacuum (q : L →+ R) (mu : L) :
+    chargeZeroMode (H := H) q (1 ⊗ₜ[R] Finsupp.single mu 1) =
+      q mu • (1 ⊗ₜ[R] Finsupp.single mu 1) :=
+  chargeZeroMode_charge q mu 1 1
+
+/-- The shift increases the zero-mode eigenvalue by the charge of the shift. -/
+theorem chargeZeroMode_shift (q : L →+ R) (lam : L) (x : ChargeCarrier R H L) :
+    chargeZeroMode q (carrierShift lam x) =
+      carrierShift lam (chargeZeroMode q x) + q lam • carrierShift lam x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul p c =>
+    induction c using Finsupp.induction_linear with
+    | zero => simp
+    | add c d hc hd =>
+      simp only [TensorProduct.tmul_add, map_add, hc, hd, smul_add]
+      abel
+    | single mu r =>
+      simp only [carrierShift_tmul, chargeShift_single, chargeZeroMode_charge,
+        map_add, map_smul, add_smul]
+  | add x y hx hy =>
+    simp only [map_add, hx, hy, smul_add]
+    abel
+
+/-- The all-state commutator has the positive sign dictated by `mu ↦ mu + lam`. -/
+theorem chargeZeroMode_shift_commutator (q : L →+ R) (lam : L)
+    (x : ChargeCarrier R H L) :
+    chargeZeroMode q (carrierShift lam x) - carrierShift lam (chargeZeroMode q x) =
+      q lam • carrierShift lam x := by
+  rw [chargeZeroMode_shift, add_sub_cancel_left]
+
+/-- The zero mode commutes with every operator acting only on the oscillator factor. -/
+theorem chargeZeroMode_commutes (q : L →+ R)
+    (A : Module.End R (HeisenbergFockSpace R H)) :
+    (chargeZeroMode q).comp (A.rTensor (L →₀ R)) =
+      (A.rTensor (L →₀ R)).comp (chargeZeroMode q) := by
+  unfold chargeZeroMode
+  rw [LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
+
+end TauCeti.HeisenbergFockSpace
