@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.MeromorphicSection
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 import TauCeti.NumberTheory.ModularForms.BoundedAtCusp

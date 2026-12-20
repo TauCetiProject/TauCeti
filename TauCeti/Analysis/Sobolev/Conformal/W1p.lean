@@ -52,6 +52,10 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   area is finite, so `C¹` convergence there gives convergence of the orthonormal jets in
   `Lᵖ(ρ ds dt)` over it
   (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`).
+* **Comparing two surfaces.** On a set where two weights agree, their area measures agree, even
+  for different open sets `U` and `U'` containing it almost everywhere
+  (`TauCeti.ConformalSobolev.restrict_areaMeasure_congr`): so `Lᵖ` norms over that set may be
+  computed on either surface, as for the pair of pants and its capped surfaces off their caps.
 * **Bounded geometry.** The weight has bounded geometry
   (`TauCeti.ConformalSobolev.HasBoundedGeometry`) when for some `c > 0` and `C` the ball of radius
   `c / √(ρ z)` about every point `z` of `U` lies in `U` and `ρ` stays within the factor `C` of `ρ z`
@@ -231,6 +235,13 @@ theorem continuousOn_orthonormalJet (hρ : IsWeight U ρ) (hξ : ContDiffOn ℝ 
     hρ.continuousOn.sqrt.inv₀ fun z hz ↦ (Real.sqrt_pos.2 (hρ.pos z hz)).ne'
   exact hξ.continuousOn.prodMk ((hs.smul (hd.clm_apply continuousOn_const)).prodMk
     (hs.smul (hd.clm_apply continuousOn_const)))
+
+/-- The orthonormal jet of a map that is `C¹` on `U` is almost everywhere strongly measurable for
+the area measure. -/
+theorem aestronglyMeasurable_orthonormalJet (hρ : IsWeight U ρ) (hξ : ContDiffOn ℝ 1 ξ U) :
+    AEStronglyMeasurable (orthonormalJet ρ ξ) (areaMeasure U ρ) :=
+  ((continuousOn_orthonormalJet hρ hξ).aestronglyMeasurable hρ.isOpen.measurableSet).mono_ac
+    areaMeasure_absolutelyContinuous
 
 /-- The orthonormal jet of a test section is continuous. -/
 theorem continuous_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U) :
@@ -439,6 +450,21 @@ theorem restrict_areaMeasure_le_smul_volume {K : Set (ℝ × ℝ)} (hK : Measura
     _ = ENNReal.ofReal b • (volume.restrict U).restrict K := withDensity_const _
     _ ≤ ENNReal.ofReal b • (volume : Measure (ℝ × ℝ)) :=
         by gcongr; exact Measure.restrict_le_self.trans Measure.restrict_le_self
+
+/-- **Area measures agree where their weights agree.** On a measurable set `E` which lies almost
+everywhere in both `U` and `U'`, and on which the weights `ρ` and `ρ'` agree, the area measures of
+`ρ` on `U` and of `ρ'` on `U'` agree: both are `ρ ds dt` on `E`. -/
+theorem restrict_areaMeasure_congr {U' : Set (ℝ × ℝ)} {ρ' : ℝ × ℝ → ℝ} {E : Set (ℝ × ℝ)}
+    (hE : MeasurableSet E) (hU : ∀ᵐ z ∂volume.restrict E, z ∈ U)
+    (hU' : ∀ᵐ z ∂volume.restrict E, z ∈ U') (hρ : EqOn ρ ρ' E) :
+    (areaMeasure U ρ).restrict E = (areaMeasure U' ρ').restrict E := by
+  have key {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} (hU : ∀ᵐ z ∂volume.restrict E, z ∈ U) :
+      (areaMeasure U ρ).restrict E =
+        (volume.restrict E).withDensity fun z ↦ ENNReal.ofReal (ρ z) := by
+    rw [areaMeasure_def, restrict_withDensity hE, Measure.restrict_comm hE,
+      Measure.restrict_eq_self_of_ae_mem hU]
+  rw [key hU, key hU']
+  exact withDensity_congr_ae ((ae_restrict_mem hE).mono fun z hz ↦ by simp only [hρ hz])
 
 /-- On a measurable subset `B` of `U` on which `ρ ≥ a > 0`, the `Lᵖ` norm for Lebesgue measure is
 at most `a ^ (-1 / p)` times the `Lᵖ` norm for the area measure, `p < ∞`. -/

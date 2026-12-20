@@ -283,6 +283,8 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
   have hL (x) : x ∈ L ↔ x ∈ Ôⁿ := SetLike.ext_iff.mp toAddSubgroup_range_compLeft_algebraLinearMap x
   set M := cocyclePairs g s
   set N := (L.prod L ⊓ M).submoduleOf M
+  -- Name the scalar action on `M ⧸ N`; searching for it through the subring instances is slow.
+  let : SMul Ô (M ⧸ N) := Submodule.Quotient.instSMul N
   set F : (n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]) → 𝔸ᶠ[E] :=
     fun p ↦ algebraMap E 𝔸ᶠ[E] (star W.traceOne) * (star p.2 ⬝ᵥ p.1)
   have hM := isCompact_cocyclePairs g s
