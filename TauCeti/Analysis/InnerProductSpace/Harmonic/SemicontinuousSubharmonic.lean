@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import Mathlib.Topology.TietzeExtension
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MinimumPrinciple
 import TauCeti.Analysis.Normed.MulAction
@@ -18,6 +19,7 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.SuperMeanValue
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -59,7 +61,9 @@ a closed ball, gives the sub-mean-value inequality on balls. For the extended-re
 follows because, on the compact closed ball, that integral is the infimum of the integrals of the
 continuous majorants. Tested against continuous minorants of `-u`, it says that `-u` satisfies the
 super-mean-value inequality of `TauCeti.IsSuperharmonicOn`, whose minimum principles then give the
-maximum principles for `u`. Upper semicontinuity bounds the sphere means from above near the
+maximum principles for `u`. The strong maximum principle needs a preconnected domain: on two
+disjoint open sets, the function equal to `0` on one and to `-1` on the other is harmonic, attains
+its maximum and is not constant. Upper semicontinuity bounds the sphere means from above near the
 centre, so they tend to the value there.
 
 ## Main declarations
@@ -95,6 +99,8 @@ centre, so they tend to the value there.
   component of `U`, then `-u` is a `TauCeti.IsSuperharmonicOn` function.
 * `TauCeti.ESubharmonicOn.eqOn_const_of_isMaxOn` and `TauCeti.ESubharmonicOn.le_of_limsup_le`: the
   strong and weak maximum principles.
+* `IsOpen.isPreconnected_iff_forall_eSubharmonicOn_isMaxOn_eqOn_const`: the strong maximum
+  principle holds on an open set exactly when it is preconnected.
 
 ## References
 
@@ -540,6 +546,26 @@ theorem ESubharmonicOn.eqOn_const_of_isMaxOn (hu : ESubharmonicOn u U) (hU : IsO
     ⟨a, hconn.subset_connectedComponentIn hx subset_rfl ha, hbot⟩
   have h := hs.eqOn_const_of_isMinOn hU hconn ha fun y hy ↦ EReal.neg_le_neg_iff.2 (hmax hy)
   exact fun y hy ↦ neg_injective (h hy)
+
+/-- The strong maximum principle characterizes preconnected open sets: an open set is
+preconnected exactly when every subharmonic function on it that attains its maximum is constant
+there. On an open set that is not preconnected, the function equal to `0` on one of two separating
+open sets and to `-1` on the other is harmonic, attains its maximum and is not constant. -/
+theorem _root_.IsOpen.isPreconnected_iff_forall_eSubharmonicOn_isMaxOn_eqOn_const
+    (hU : IsOpen U) :
+    IsPreconnected U ↔ ∀ u : E → EReal, ESubharmonicOn u U → ∀ a ∈ U,
+      IsMaxOn u U a → EqOn u (Function.const E (u a)) U := by
+  refine ⟨fun hconn u hu a ha hmax ↦ hu.eqOn_const_of_isMaxOn hU hconn ha hmax, fun h ↦ ?_⟩
+  by_contra hnot
+  obtain ⟨V, W, hV, hW, ⟨a, haV⟩, ⟨b, hbW⟩, hVW, rfl⟩ := hU.not_isPreconnected_iff.1 hnot
+  let f : E → ℝ := W.indicator fun _ ↦ -1
+  have hu : ESubharmonicOn (fun x ↦ (f x : EReal)) (V ∪ W) :=
+    (harmonicOnNhd_indicator_const hV hW hVW (-1)).subharmonicOn.eSubharmonicOn
+  have hfa : f a = 0 := indicator_of_notMem (hVW.notMem_of_mem_left haV) _
+  have hmax : IsMaxOn (fun x ↦ (f x : EReal)) (V ∪ W) a := fun x _ ↦
+    EReal.coe_le_coe_iff.2 (hfa ▸ indicator_nonpos (fun _ _ ↦ neg_nonpos.2 zero_le_one) x)
+  have hb := h _ hu a (.inl haV) hmax (.inr hbW)
+  simp [f, hbW, hfa] at hb
 
 /-- **Weak maximum principle.** On an open subset `U` of a nontrivial space, a subharmonic
 function is bounded above by any common upper bound for its upper limits along `U` at the

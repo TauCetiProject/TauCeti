@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
@@ -366,17 +367,9 @@ theorem _root_.IsOpen.isPreconnected_iff_forall_isSuperharmonicOn_isMinOn_eqOn_c
   -- attains its minimum without being constant. On two disjoint balls it is `0` on one and `1`
   -- on the other.
   obtain ⟨u, v, hu, hv, ⟨a, hau⟩, ⟨b, hbv⟩, huv, rfl⟩ := hΩ.not_isPreconnected_iff.1 hnot
-  let f : E → ℝ := v.indicator 1
-  have hf : HarmonicOnNhd f (u ∪ v) := by
-    intro x hx
-    by_cases hxv : x ∈ v
-    · refine (harmonicAt_congr_nhds (f₂ := fun _ ↦ (1 : ℝ)) ?_).2 (harmonicAt_const _)
-      filter_upwards [hv.mem_nhds hxv] with y hy
-      simp [f, hy]
-    · refine (harmonicAt_congr_nhds (f₂ := fun _ ↦ (0 : ℝ)) ?_).2 (harmonicAt_const _)
-      filter_upwards [hu.mem_nhds (hx.resolve_right hxv)] with y hy
-      simp [f, disjoint_left.1 huv hy]
-  have hs : IsSuperharmonicOn (fun x ↦ (f x : EReal)) (u ∪ v) μ := hf.isSuperharmonicOn
+  let f : E → ℝ := v.indicator fun _ ↦ 1
+  have hs : IsSuperharmonicOn (fun x ↦ (f x : EReal)) (u ∪ v) μ :=
+    (harmonicOnNhd_indicator_const hu hv huv 1).isSuperharmonicOn
   have hfa : f a = 0 := by simp [f, disjoint_left.1 huv hau]
   have hmin : IsMinOn (fun x ↦ (f x : EReal)) (u ∪ v) a := fun x _ ↦
     EReal.coe_le_coe_iff.2 (hfa ▸ indicator_nonneg (fun _ _ ↦ zero_le_one) x)
