@@ -42,7 +42,8 @@ coordinate derivative identities `∂ᵢ D A = D (insert i A)` for `i ∉ A` at 
 (`TauCeti.IsMihlinFamily`).
 
 The class is preserved by sums, complex multiples and pointwise operator composition, with
-bounds `B + B'`, `‖c‖ B` and `B₂ * B₁`, respectively. Composition uses the mixed-derivative
+bounds `B + B'`, `‖c‖ B` and `B₂ * B₁`, respectively; sums and composition require `1 ≤ p`.
+Composition uses the mixed-derivative
 Leibniz formula; summing the bounds counts only disjoint pairs of coordinate sets, giving the
 product bound without a dimension-dependent loss.
 Precomposition with a common dyadic dilation and
@@ -282,8 +283,9 @@ private theorem radBound_mihlin_comp (hp : 1 ≤ p) (hE : IsMihlinFamily p cuts 
   rw [Finset.smul_sum]
   exact Set.finsetSum_mem_finsetSum _ family _ fun S _ ↦ ⟨k, hk, rfl⟩
 
-/-- The Leibniz family for pointwise operator composition is a Mihlin family. Each mixed
-derivative has the sum of the products of the bounds over complementary coordinate sets. -/
+/-- For `1 ≤ p`, the Leibniz family for pointwise operator composition of two Mihlin families
+with the same coordinate cuts is a Mihlin family with those cuts. Each mixed derivative has
+the sum of the products of the bounds over complementary coordinate sets. -/
 theorem IsMihlinFamily.comp (hp : 1 ≤ p) (hE : IsMihlinFamily p cuts E K)
     (hD : IsMihlinFamily p cuts D C) :
     IsMihlinFamily p cuts
@@ -294,8 +296,8 @@ theorem IsMihlinFamily.comp (hp : 1 ≤ p) (hE : IsMihlinFamily p cuts E K)
   hasDerivAt := hasDerivAt_mihlin_comp hE hD
   radBound := radBound_mihlin_comp hp hE hD
 
-/-- Composable operator-valued symbols with Mihlin bounds `B₂` and `B₁` have Mihlin bound
-`B₂ * B₁`. The symbols may have different coordinate cuts. -/
+/-- For `1 ≤ p`, the pointwise composition of composable operator-valued symbols with Mihlin
+bounds `B₂` and `B₁` has Mihlin bound `B₂ * B₁`. The symbols may have different coordinate cuts. -/
 theorem MihlinBound.comp {m : EuclideanSpace ℝ ι → X →L[ℂ] Y}
     {n : EuclideanSpace ℝ ι → Y →L[ℂ] Z} {B₁ B₂ : ℝ≥0} (hp : 1 ≤ p)
     (hn : MihlinBound p n B₂) (hm : MihlinBound p m B₁) :
@@ -329,6 +331,8 @@ theorem MihlinBound.comp {m : EuclideanSpace ℝ ι → X →L[ℂ] Y}
     _ ≤ B₂ * B₁ := mul_le_mul' hK hC
 
 end Composition
+
+/-! ### Sign and constant symbols -/
 
 /-- **Sign symbols.** A symbol which, at the points with nonzero coordinates, only depends on the
 signs of the coordinates and is bounded by `B`, such as a tensor product of directional Hilbert
