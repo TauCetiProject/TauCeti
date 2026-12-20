@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 public import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
+import TauCeti.Geometry.Symplectic.CompatibleMetric
 
 /-!
 # Rotating a Lagrangian subspace off another one
@@ -59,8 +60,8 @@ theorem apply_rotation_rotation (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (a b : �
   have h₁ : ω v (J w) = ⟪v, w⟫ := hg v w
   have h₂ : ω (J v) w = -⟪v, w⟫ := by
     rw [← ω.neg_eq, hg, real_inner_comm]
-  have h₃ : ω (J v) (J w) = ω v w := by
-    rw [hg, real_inner_comm, ← hg, J.apply_apply, ω.apply_neg, ω.neg_eq]
+  have h₃ : ω (J v) (J w) = ω v w :=
+    (ω.invariant_iff J).1 (ω.invariant_of_apply_apply_eq_inner hg) v w
   simp only [AlmostComplexStructure.rotation_apply, map_add, map_smul, LinearMap.add_apply,
     LinearMap.smul_apply, smul_eq_mul] at h₁ h₂ h₃ ⊢
   rw [h₁, h₂, h₃, cos_sub, sin_sub]
