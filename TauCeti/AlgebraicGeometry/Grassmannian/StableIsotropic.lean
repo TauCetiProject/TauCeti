@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Unramified.Finite
-public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic
+public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic.Basic
 public import TauCeti.RingTheory.Grassmannian.StableIsotropic.Field
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 

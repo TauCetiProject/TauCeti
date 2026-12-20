@@ -101,10 +101,6 @@ weights.
   when its component maps have different source and target modules.
 * `LinearMap.det_piMap`: the determinant of a coordinatewise endomorphism `LinearMap.piMap f` of a
   finite dependent product is the product of the determinants of its components.
-* `LinearMap.consLinearEquiv_symm_piMap_apply` and `LinearMap.piCongrLeft_symm_piMap_apply`:
-  splitting off the first coordinate, or reindexing along an equivalence, turns the value of a
-  coordinatewise linear map `LinearMap.piMap g` into the value of the correspondingly split or
-  reindexed coordinatewise map.
 * `LinearMap.det_funLeft_perm`: permuting the coordinates of `ι → M` by `σ`, for a finite free
   module `M`, has determinant `sign σ ^ finrank M`.
 * `Module.Basis.det_pi`: the determinant of a change between product bases is the product of the
@@ -645,33 +641,6 @@ public theorem det_piMap {R ι : Type*} [CommRing R] [Fintype ι] {M : ι → Ty
   let b (i : ι) := Module.Free.chooseBasis R (M i)
   rw [← det_toMatrix (Pi.basis b), toMatrix_piMap b b, Matrix.det_blockDiagonal']
   exact Finset.prod_congr rfl fun i _ ↦ det_toMatrix (b i) (f i)
-
-/-- Splitting off the first coordinate turns the value of a coordinatewise linear map
-`LinearMap.piMap g` into the value of the binary product of its first factor with the
-coordinatewise map of the remaining ones. The target may be split over any scalars `S`, for
-instance over `ℂ` for real-linear maps into complex spaces. -/
-public theorem consLinearEquiv_symm_piMap_apply {R S : Type*} [Semiring R] [Semiring S] {n : ℕ}
-    {E W : Fin (n + 1) → Type*} [∀ i, AddCommMonoid (E i)] [∀ i, Module R (E i)]
-    [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)] [∀ i, Module S (W i)]
-    (g : ∀ i, E i →ₗ[R] W i) (x : ∀ i, E i) :
-    (Fin.consLinearEquiv S W).symm (piMap g x) =
-      ((g 0).prodMap (piMap fun i : Fin n ↦ g i.succ)) ((Fin.consLinearEquiv R E).symm x) := by
-  ext i
-  · simp
-  · simp [Fin.tail]
-
-/-- Reindexing along `e : ι' ≃ ι` turns the value of a coordinatewise linear map
-`LinearMap.piMap g` into the value of the coordinatewise map of the reindexed family. The target
-may be reindexed over any scalars `S`, for instance over `ℂ` for real-linear maps into complex
-spaces. -/
-public theorem piCongrLeft_symm_piMap_apply {R S : Type*} [Semiring R] [Semiring S]
-    {ι ι' : Type*} {E W : ι → Type*} [∀ i, AddCommMonoid (E i)] [∀ i, Module R (E i)]
-    [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)] [∀ i, Module S (W i)] (e : ι' ≃ ι)
-    (g : ∀ i, E i →ₗ[R] W i) (x : ∀ i, E i) :
-    (LinearEquiv.piCongrLeft S W e).symm (piMap g x) =
-      piMap (fun i' ↦ g (e i')) ((LinearEquiv.piCongrLeft R E e).symm x) := by
-  ext i'
-  simp
 
 /-- **Permuting coordinates.** The map `u ↦ u ∘ σ` on `ι → M`, for a permutation `σ` of a finite
 type `ι` and a finite free module `M`, has determinant `sign σ ^ finrank M`. -/

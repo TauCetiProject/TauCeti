@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
+import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
 import TauCeti.Analysis.Normed.Module.Basic
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.Order.Field.GeomSum
 
 /-!
-# Rademacher type from power growth on the unit ball
+# Rademacher type and cotype from power growth
 
 A dimension bound `R₂(x) ≤ C n^γ` for unit-ball vectors implies type `s` whenever
 `0 ≤ γ`, `1 < s` and `s γ < 1`. The type constant is independent of the number of vectors.
@@ -23,10 +24,16 @@ band `k` by `2 ^ ((k + 1) s)`. Its Rademacher second moment is therefore at most
 `s γ < 1`. This converts an improvement of the unit-ball growth exponent below one
 into nontrivial Rademacher type when `0 ≤ γ`.
 
+Dually, a bound `‖x‖₂ ≤ C n ^ (1 / 2 - δ) R₂(x)` for families of `n` vectors, with `0 < δ`,
+implies cotype `q` whenever `1 < q δ`. In a family with `R₂(x) ≤ 1`, every vector has norm at
+most one. The vectors with norm in `(2 ^ -(k + 1), 2 ^ -k]` form a subfamily of Rademacher
+second moment at most one, so the bound limits their number to `(2 C 2 ^ k) ^ (1 / δ)`.
+Their `q`-th powers therefore sum to a geometric term with ratio `2 ^ (1 / δ - q) < 1`.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, Theorem 7.3.8.
+  Springer, 2017, Theorem 7.3.8 and §7.3, Theorems 7.3.19–7.3.20.
 -/
 
 public noncomputable section
@@ -237,5 +244,182 @@ theorem exists_nontrivialType_of_power_growth (hγ : 0 ≤ γ) (hγ1 : γ < 1)
     rw [div_mul_eq_mul_div, div_lt_iff₀ hden]
     linarith
   exact ⟨_, hs, hs2, exists_hasType_of_power_growth hγ hs hγs h⟩
+
+/-! ### Cotype from power growth -/
+
+section Cotype
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {C δ q : ℝ}
+
+omit [NormedSpace ℝ E] in
+private theorem cotypeGrowth_fintype
+    (h : ∀ (n : ℕ) (x : Fin n → E),
+      ‖WithLp.toLp 2 x‖ ≤ C * (n : ℝ) ^ (1 / 2 - δ) * rademacherSecondMoment x)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → E) :
+    ‖WithLp.toLp 2 x‖ ≤ C * (Fintype.card ι : ℝ) ^ (1 / 2 - δ) * rademacherSecondMoment x := by
+  have hx := h _ (x ∘ (Fintype.equivFin ι).symm)
+  rwa [rademacherSecondMoment_comp_equiv, PiLp.norm_toLp_comp_equiv] at hx
+
+/-- A band of vectors with norms above `2 ^ -(k + 1)` in a family of Rademacher second moment
+at most one has at most `(2 C) ^ δ⁻¹ (2 ^ δ⁻¹) ^ k` members. -/
+private theorem cotypeGrowth_card_le (hC : 0 ≤ C) (hδ : 0 < δ)
+    (h : ∀ (n : ℕ) (x : Fin n → E),
+      ‖WithLp.toLp 2 x‖ ≤ C * (n : ℝ) ^ (1 / 2 - δ) * rademacherSecondMoment x)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (y : ι → E) (hy : rademacherSecondMoment y ≤ 1)
+    (t : Finset ι) (k : ℕ) (hlo : ∀ i ∈ t, (1 / 2 : ℝ) ^ (k + 1) < ‖y i‖) :
+    (t.card : ℝ) ≤ (2 * C) ^ δ⁻¹ * ((2 : ℝ) ^ δ⁻¹) ^ k := by
+  rcases Nat.eq_zero_or_pos t.card with ht | ht
+  · rw [ht, Nat.cast_zero]
+    positivity
+  set m : ℝ := (t.card : ℝ) with hm_def
+  have hm : 0 < m := Nat.cast_pos.mpr ht
+  set a : ℝ := (1 / 2 : ℝ) ^ (k + 1) with ha_def
+  have ha : 0 < a := by positivity
+  have hR : rademacherSecondMoment (fun i : t ↦ y i) ≤ 1 := by
+    simpa only [rademacherMoment_two] using
+      (rademacherMoment_subtype_le one_le_two t y).trans (by rwa [rademacherMoment_two])
+  have hup : ‖WithLp.toLp 2 (fun i : t ↦ y i)‖ ≤ C * m ^ (1 / 2 - δ) := by
+    have := cotypeGrowth_fintype h (fun i : t ↦ y i)
+    rw [Fintype.card_coe] at this
+    exact this.trans (mul_le_of_le_one_right (by positivity) hR)
+  have hlow : m * a ^ 2 ≤ ‖WithLp.toLp 2 (fun i : t ↦ y i)‖ ^ 2 := by
+    rw [PiLp.norm_sq_eq_of_L2]
+    calc
+      m * a ^ 2 = ∑ _i : t, a ^ 2 := by simp [hm_def]
+      _ ≤ ∑ i : t, ‖y i‖ ^ 2 := Finset.sum_le_sum fun i _ ↦
+        pow_le_pow_left₀ ha.le (hlo i i.property).le 2
+  have hsplit : m = (m ^ δ) ^ 2 * (m ^ (1 / 2 - δ)) ^ 2 := by
+    rw [← mul_pow, ← Real.rpow_add hm, add_sub_cancel, ← Real.sqrt_eq_rpow,
+      Real.sq_sqrt hm.le]
+  have hpow : m ^ δ * a ≤ C := by
+    have hsq : (m ^ δ * a) ^ 2 * (m ^ (1 / 2 - δ)) ^ 2 ≤ C ^ 2 * (m ^ (1 / 2 - δ)) ^ 2 := by
+      calc
+        (m ^ δ * a) ^ 2 * (m ^ (1 / 2 - δ)) ^ 2 =
+            (m ^ δ) ^ 2 * (m ^ (1 / 2 - δ)) ^ 2 * a ^ 2 := by ring
+        _ = m * a ^ 2 := by rw [← hsplit]
+        _ ≤ (C * m ^ (1 / 2 - δ)) ^ 2 :=
+          hlow.trans (pow_le_pow_left₀ (norm_nonneg _) hup 2)
+        _ = C ^ 2 * (m ^ (1 / 2 - δ)) ^ 2 := mul_pow _ _ _
+    exact (pow_le_pow_iff_left₀ (by positivity) hC two_ne_zero).mp
+      (le_of_mul_le_mul_right hsq (by positivity))
+  have hmδ : m ^ δ ≤ 2 * C * 2 ^ k := by
+    rw [← le_div_iff₀ ha] at hpow
+    refine hpow.trans_eq ?_
+    rw [ha_def, one_div, inv_pow, div_inv_eq_mul, pow_succ]
+    ring
+  calc
+    m = (m ^ δ) ^ δ⁻¹ := (Real.rpow_rpow_inv hm.le hδ.ne').symm
+    _ ≤ (2 * C * 2 ^ k) ^ δ⁻¹ := by gcongr
+    _ = (2 * C) ^ δ⁻¹ * ((2 : ℝ) ^ δ⁻¹) ^ k := by
+      rw [Real.mul_rpow (by positivity) (by positivity), Real.rpow_pow_comm zero_le_two]
+
+/-- The `q`-th powers of the norms in one band sum to at most a geometric term. -/
+private theorem cotypeGrowth_band_le (hC : 0 ≤ C) (hδ : 0 < δ) (hq : 0 < q)
+    (h : ∀ (n : ℕ) (x : Fin n → E),
+      ‖WithLp.toLp 2 x‖ ≤ C * (n : ℝ) ^ (1 / 2 - δ) * rademacherSecondMoment x)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (y : ι → E) (hy : rademacherSecondMoment y ≤ 1)
+    (t : Finset ι) (k : ℕ) (hlo : ∀ i ∈ t, (1 / 2 : ℝ) ^ (k + 1) < ‖y i‖)
+    (hhi : ∀ i ∈ t, ‖y i‖ ≤ (1 / 2 : ℝ) ^ k) :
+    ∑ i ∈ t, ‖y i‖ ^ q ≤ (2 * C) ^ δ⁻¹ * ((2 : ℝ) ^ δ⁻¹ * (1 / 2 : ℝ) ^ q) ^ k := by
+  calc
+    ∑ i ∈ t, ‖y i‖ ^ q ≤ ∑ _i ∈ t, ((1 / 2 : ℝ) ^ k) ^ q :=
+      Finset.sum_le_sum fun i hi ↦ Real.rpow_le_rpow (norm_nonneg _) (hhi i hi) hq.le
+    _ = t.card * ((1 / 2 : ℝ) ^ q) ^ k := by
+      rw [Finset.sum_const, nsmul_eq_mul, Real.rpow_pow_comm (by norm_num)]
+    _ ≤ (2 * C) ^ δ⁻¹ * ((2 : ℝ) ^ δ⁻¹) ^ k * ((1 / 2 : ℝ) ^ q) ^ k := by
+      gcongr
+      exact cotypeGrowth_card_le hC hδ h y hy t k hlo
+    _ = _ := by rw [mul_pow, mul_assoc]
+
+/-- Summing the bands bounds the `q`-th powers of the norms of a family of Rademacher second
+moment at most one. -/
+private theorem cotypeGrowth_sum_le (hC : 0 ≤ C) (hδ : 0 < δ) (hq : 0 < q)
+    (hr : (2 : ℝ) ^ δ⁻¹ * (1 / 2 : ℝ) ^ q < 1)
+    (h : ∀ (n : ℕ) (x : Fin n → E),
+      ‖WithLp.toLp 2 x‖ ≤ C * (n : ℝ) ^ (1 / 2 - δ) * rademacherSecondMoment x)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (y : ι → E) (hy : rademacherSecondMoment y ≤ 1) :
+    ∑ i, ‖y i‖ ^ q ≤ (2 * C) ^ δ⁻¹ / (1 - (2 : ℝ) ^ δ⁻¹ * (1 / 2 : ℝ) ^ q) := by
+  classical
+  set ρ : ℝ := (2 : ℝ) ^ δ⁻¹ * (1 / 2 : ℝ) ^ q
+  have hex (i : ι) : ∃ k : ℕ, ‖y i‖ ≠ 0 →
+      (1 / 2 : ℝ) ^ (k + 1) < ‖y i‖ ∧ ‖y i‖ ≤ (1 / 2 : ℝ) ^ k := by
+    by_cases hi : ‖y i‖ = 0
+    · exact ⟨0, fun h ↦ (h hi).elim⟩
+    · obtain ⟨k, hk⟩ := exists_nat_pow_near_of_lt_one
+        (lt_of_le_of_ne (norm_nonneg _) (Ne.symm hi))
+        ((norm_le_rademacherSecondMoment y i).trans hy) (by norm_num : (0 : ℝ) < 1 / 2)
+        (by norm_num)
+      exact ⟨k, fun _ ↦ hk⟩
+  choose κ hκ using hex
+  let s := univ.filter fun i ↦ ‖y i‖ ≠ 0
+  let N := univ.sup κ + 1
+  have hs : ∑ i ∈ s, ‖y i‖ ^ q = ∑ i, ‖y i‖ ^ q :=
+    sum_filter_of_ne fun i _ hi h0 ↦ hi (by rw [h0, Real.zero_rpow hq.ne'])
+  have hmaps : ∀ i ∈ s, κ i ∈ range N := fun i _ ↦
+    mem_range.mpr ((le_sup (f := κ) (mem_univ i)).trans_lt (Nat.lt_succ_self _))
+  have hρ0 : 0 ≤ ρ := by positivity
+  calc
+    ∑ i, ‖y i‖ ^ q = ∑ k ∈ range N, ∑ i ∈ s with κ i = k, ‖y i‖ ^ q := by
+      rw [← hs, sum_fiberwise_of_maps_to hmaps]
+    _ ≤ ∑ k ∈ range N, (2 * C) ^ δ⁻¹ * ρ ^ k := by
+      refine sum_le_sum fun k _ ↦ cotypeGrowth_band_le hC hδ hq h y hy _ k ?_ ?_
+      · intro i hi
+        obtain ⟨hi0, hik⟩ := mem_filter.mp hi
+        simpa only [hik] using (hκ i (mem_filter.mp hi0).2).1
+      · intro i hi
+        obtain ⟨hi0, hik⟩ := mem_filter.mp hi
+        simpa only [hik] using (hκ i (mem_filter.mp hi0).2).2
+    _ = (2 * C) ^ δ⁻¹ * ∑ k ∈ range N, ρ ^ k := by rw [mul_sum]
+    _ ≤ (2 * C) ^ δ⁻¹ * (1 - ρ)⁻¹ := by
+      have hg := geom_sum_Ico_le_of_lt_one hρ0 hr (m := 0) (n := N)
+      simp only [pow_zero, Nat.Ico_zero_eq_range] at hg
+      exact mul_le_mul_of_nonneg_left (by simpa only [one_div] using hg) (by positivity)
+    _ = _ := (div_eq_mul_inv _ _).symm
+
+/-- A power-growth bound `‖x‖₂ ≤ C n ^ (1 / 2 - δ) R₂(x)` for all families of `n` vectors,
+with `0 < δ`, gives Rademacher cotype `q` for every `q` with `1 < q δ`. The resulting
+constant is uniform over all finite families, and the space need not be complete or
+separated. -/
+theorem exists_hasCotype_of_power_growth (hδ : 0 < δ) (hqδ : 1 < q * δ)
+    (h : ∀ (n : ℕ) (x : Fin n → E),
+      ‖WithLp.toLp 2 x‖ ≤ C * (n : ℝ) ^ (1 / 2 - δ) * rademacherSecondMoment x) :
+    ∃ K : ℝ≥0, HasCotype E (.ofReal q) K := by
+  have hq : 0 < q := pos_of_mul_pos_left (one_pos.trans hqδ) hδ.le
+  have h' (n : ℕ) (x : Fin n → E) :
+      ‖WithLp.toLp 2 x‖ ≤ max C 0 * (n : ℝ) ^ (1 / 2 - δ) * rademacherSecondMoment x :=
+    (h n x).trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (le_max_left C 0) (by positivity))
+      (rademacherSecondMoment_nonneg x))
+  have hr : (2 : ℝ) ^ δ⁻¹ * (1 / 2 : ℝ) ^ q < 1 := by
+    rw [one_div, Real.inv_rpow zero_le_two, ← div_eq_mul_inv,
+      div_lt_one (by positivity)]
+    exact Real.rpow_lt_rpow_of_exponent_lt one_lt_two
+      (by rwa [inv_lt_iff_one_lt_mul₀ hδ])
+  set B : ℝ := (2 * max C 0) ^ δ⁻¹ / (1 - (2 : ℝ) ^ δ⁻¹ * (1 / 2 : ℝ) ^ q)
+  have hB : 0 ≤ B := div_nonneg (by positivity) (sub_pos.mpr hr).le
+  refine ⟨⟨B ^ q⁻¹, by positivity⟩, hasCotype_iff.mpr fun n y ↦ ?_⟩
+  have hqr : 0 < (ENNReal.ofReal q).toReal := by rwa [ENNReal.toReal_ofReal hq.le]
+  rcases (rademacherSecondMoment_nonneg y).eq_or_lt with hr0 | hr0
+  · rw [← hr0, mul_zero]
+    exact (PiLp.norm_eq_zero_of_forall_norm_eq_zero fun i ↦
+      le_antisymm ((norm_le_rademacherSecondMoment y i).trans_eq hr0.symm)
+        (norm_nonneg _)).le
+  set r := rademacherSecondMoment y
+  have hy : rademacherSecondMoment (fun i ↦ r⁻¹ • y i) ≤ 1 := by
+    rw [rademacherSecondMoment_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr0.le),
+      inv_mul_cancel₀ hr0.ne']
+  have hsum := cotypeGrowth_sum_le (le_max_right C 0) hδ hq hr h' _ hy
+  simp only [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr0.le),
+    Real.mul_rpow (inv_nonneg.mpr hr0.le) (norm_nonneg _), ← mul_sum,
+    Real.inv_rpow hr0.le] at hsum
+  have hpow : ‖WithLp.toLp (.ofReal q) y‖ ^ q ≤ (B ^ q⁻¹ * r) ^ q := by
+    have heq := PiLp.norm_rpow_eq_sum hqr (WithLp.toLp (.ofReal q) y)
+    rw [ENNReal.toReal_ofReal hq.le] at heq
+    rw [heq, Real.mul_rpow (by positivity) hr0.le, Real.rpow_inv_rpow hB hq.ne', mul_comm]
+    simpa only [WithLp.ofLp_toLp] using (inv_mul_le_iff₀ (by positivity)).mp hsum
+  exact (Real.rpow_le_rpow_iff (PiLp.norm_nonneg' _)
+    (mul_nonneg (Real.rpow_nonneg hB _) hr0.le) hq).mp hpow
+
+end Cotype
 
 end TauCeti

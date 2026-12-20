@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
-# Scalar reproducing kernels
+# Scalar reproducing kernels and minimal-norm interpolation
 
 The scalar reproducing kernel `RKHS.kernel H x y 1` of a real or complex RKHS is conjugate
 symmetric (`RKHS.kernel_one_eq_conj`), and its diagonal value at `x` is the squared norm of the
@@ -23,6 +23,11 @@ For a real RKHS on a measure space whose kernel vectors `x ↦ RKHS.kerFun H x 1
 integrable, every function of the space is integrable (`RKHS.integrable_apply`), its integral is
 its inner product with the integral of the kernel vectors (`RKHS.inner_integral_kerFun`), and that
 integral is the function `y ↦ ∫ K(y, x) dx` (`RKHS.integral_kerFun_apply`).
+
+For an RKHS `H` of functions `X → V` with values in any Hilbert space `V`, among the functions of
+`H` with prescribed values at finitely many points, a combination
+`∑ᵢ K_{xᵢ} bᵢ` of kernel vectors at these points has the least norm, and it is the only one of that
+norm (`RKHS.norm_sum_kerFun_le`, `RKHS.eq_sum_kerFun_of_norm_le`).
 -/
 
 public section
@@ -48,6 +53,46 @@ theorem kernel_self_one_eq_norm_sq (x : X) : kernel H x x 1 = (‖kerFun H x 1�
 end RKHS
 
 namespace RKHS
+
+section MinimalNorm
+
+variable {𝕜 H X V ι : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+  [CompleteSpace V] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+  [RKHS 𝕜 H X V] [Fintype ι] {x : ι → X} {b : ι → V} {h : H}
+
+/-- **Pythagoras for interpolation.** If `h` takes the same values as the combination of kernel
+vectors `g = ∑ᵢ K_{xᵢ} bᵢ` at the points `xᵢ`, then `‖h‖² = ‖g‖² + ‖h - g‖²`: the difference
+`h - g` vanishes at the `xᵢ`, hence is orthogonal to the kernel vectors there. -/
+theorem norm_sq_eq_norm_sum_kerFun_sq_add
+    (hb : ∀ i, h (x i) = (∑ j, kerFun H (x j) (b j)) (x i)) :
+    ‖h‖ ^ 2 = ‖∑ j, kerFun H (x j) (b j)‖ ^ 2 + ‖h - ∑ j, kerFun H (x j) (b j)‖ ^ 2 := by
+  have horth : ⟪∑ j, kerFun H (x j) (b j), h - ∑ j, kerFun H (x j) (b j)⟫_𝕜 = 0 := by
+    rw [sum_inner]
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    rw [kerFun_inner, coe_sub, Pi.sub_apply, hb i, sub_self, inner_zero_right]
+  simpa only [add_sub_cancel, sq] using norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero
+    (𝕜 := 𝕜) _ _ horth
+
+/-- **Minimal-norm interpolation.** Among the functions of a reproducing kernel Hilbert space with
+given values at the points `xᵢ`, a combination `∑ᵢ K_{xᵢ} bᵢ` of the kernel vectors at these points
+has the least norm. -/
+theorem norm_sum_kerFun_le (hb : ∀ i, h (x i) = (∑ j, kerFun H (x j) (b j)) (x i)) :
+    ‖∑ j, kerFun H (x j) (b j)‖ ≤ ‖h‖ := by
+  refine le_of_sq_le_sq ?_ (norm_nonneg _)
+  rw [norm_sq_eq_norm_sum_kerFun_sq_add hb]
+  exact le_add_of_nonneg_right (sq_nonneg _)
+
+/-- **Uniqueness of the minimal-norm interpolant**: a function with the same values as
+`∑ᵢ K_{xᵢ} bᵢ` at the points `xᵢ`, and of at most the same norm, is equal to it. -/
+theorem eq_sum_kerFun_of_norm_le (hb : ∀ i, h (x i) = (∑ j, kerFun H (x j) (b j)) (x i))
+    (hle : ‖h‖ ≤ ‖∑ j, kerFun H (x j) (b j)‖) : h = ∑ j, kerFun H (x j) (b j) := by
+  have hsq := norm_sq_eq_norm_sum_kerFun_sq_add hb
+  have h' : ‖h‖ ^ 2 ≤ ‖∑ j, kerFun H (x j) (b j)‖ ^ 2 := by gcongr
+  have h0 : ‖h - ∑ j, kerFun H (x j) (b j)‖ ^ 2 = 0 := by
+    linarith [sq_nonneg ‖h - ∑ j, kerFun H (x j) (b j)‖]
+  exact sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h0))
+
+end MinimalNorm
 
 section Integral
 

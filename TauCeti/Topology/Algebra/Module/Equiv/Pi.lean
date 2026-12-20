@@ -26,10 +26,8 @@ The construction combines `LinearEquiv.piOptionEquivProd` with
 
 For Mathlib's `ContinuousLinearEquiv.piCongrLeft` and `ContinuousLinearEquiv.sumPiEquivProdPi`,
 `@[simp]` lemmas evaluate the equivalences and their inverses and record reflexivity of
-`piCongrLeft`, `ContinuousLinearEquiv.toLinearEquiv_piCongrLeft` identifies the underlying linear
-equivalence of `piCongrLeft` with `LinearEquiv.piCongrLeft`, and
-`ContinuousLinearEquiv.piProdEquivPiSumUnique` identifies `(σ → M) × M` with `σ ⊕ τ → M` for any
-unique index type `τ`.
+`piCongrLeft`, and `ContinuousLinearEquiv.piProdEquivPiSumUnique` identifies `(σ → M) × M` with
+`σ ⊕ τ → M` for any unique index type `τ`.
 A coordinatewise continuous linear equivalence `ContinuousLinearEquiv.piCongrRight` has the
 coordinatewise linear equivalence as its underlying linear equivalence
 (`ContinuousLinearEquiv.toLinearEquiv_piCongrRight`).
@@ -123,12 +121,6 @@ coordinate. -/
 @[simp] theorem piCongrLeft_apply_apply (e : ι' ≃ ι) (f : (i' : ι') → φ (e i')) (i' : ι') :
     piCongrLeft R φ e f (e i') = f i' :=
   Equiv.piCongrLeft_apply_apply φ e f i'
-
-/-- `ContinuousLinearEquiv.piCongrLeft`, read as a linear equivalence, is
-`LinearEquiv.piCongrLeft`. -/
-theorem toLinearEquiv_piCongrLeft (e : ι' ≃ ι) :
-    (piCongrLeft R φ e).toLinearEquiv = LinearEquiv.piCongrLeft R φ e :=
-  (rfl)
 
 end PiCongrLeft
 

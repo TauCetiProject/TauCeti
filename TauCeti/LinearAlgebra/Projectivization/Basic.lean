@@ -43,9 +43,10 @@ The projectivization of a vector space has at most one point exactly when the sp
 at most one, as for `Projectivization K (Fin 1 → K)`
 (`TauCeti.projectivization_subsingleton_iff_rank_le_one`), and two nonzero vectors of a subspace of
 dimension at most one give the same point (`Projectivization.mk_eq_mk_of_mem_of_rank_le_one`).
-So a nonzero singular `2 × 2` matrix has rank one: it kills exactly the vectors of one line and
-sends every other vector into a single line
-(`Projectivization.exists_mk_eq_and_mk_mulVec_eq_of_det_eq_zero`).
+In particular a linear map on `K²` which is not injective sends all vectors at which it does not
+vanish to the same point (`Projectivization.mk_eq_mk_of_not_injective`). So a nonzero singular
+`2 × 2` matrix has rank one: it kills exactly the vectors of one line and sends every other vector
+into a single line (`Projectivization.exists_mk_eq_and_mk_mulVec_eq_of_det_eq_zero`).
 
 The file also records `Projectivization.submodule_map`: the line of the image of a projective point
 under an injective semilinear map is the image of its line. So the image of the induced map consists
@@ -132,6 +133,22 @@ theorem mk_eq_mk_of_mem_of_rank_le_one {S : Submodule K V} (hS : Module.rank K S
   have h := Subsingleton.elim (mk K (⟨v, hv⟩ : S) (by simpa using hv0))
     (mk K (⟨w, hw⟩ : S) (by simpa using hw0))
   simpa [map_mk] using congrArg (map S.subtype S.injective_subtype) h
+
+variable {K} in
+/-- **A non-injective linear map on `K²` has a single projective value.** If `A : K² → V` is not
+injective, its range has dimension at most one, so any two vectors at which `A` does not vanish
+are sent to the same point of `ℙ(V)`. -/
+theorem mk_eq_mk_of_not_injective {A : (Fin 2 → K) →ₗ[K] V} (hA : ¬Function.Injective A)
+    {t t' : Fin 2 → K} (ht : A t ≠ 0) (ht' : A t' ≠ 0) : mk K (A t) ht = mk K (A t') ht' := by
+  -- By rank-nullity, the nonzero kernel leaves the range of dimension at most one.
+  have h := LinearMap.finrank_range_add_finrank_ker A
+  have hker : 0 < Module.finrank K (LinearMap.ker A) :=
+    Nat.pos_of_ne_zero fun h ↦ hA (LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 h))
+  rw [Module.finrank_fin_fun] at h
+  refine mk_eq_mk_of_mem_of_rank_le_one (S := LinearMap.range A) ?_
+    (LinearMap.mem_range_self A t) (LinearMap.mem_range_self A t') ht ht'
+  rw [← Module.finrank_eq_rank]
+  exact_mod_cast (by omega : Module.finrank K (LinearMap.range A) ≤ 1)
 
 variable {K} in
 /-- The line of a nonzero vector `v` lies in a submodule exactly when `v` does. -/

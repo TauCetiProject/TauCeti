@@ -26,8 +26,7 @@ as needed for product charts.
 For a family of operators over `Fin (n + 1)`, splitting off the first coordinate with
 `Fin.consEquivL` turns the product operator `ContinuousLinearMap.piMap T` into the binary product
 of its first factor with the product of the remaining ones
-(`ContinuousLinearMap.consEquivL_symm_comp_piMap`); the underlying linear equivalence of
-`Fin.consEquivL` is `Fin.consLinearEquiv` (`Fin.toLinearEquiv_consEquivL`).
+(`ContinuousLinearMap.consEquivL_symm_comp_piMap`).
 
 The constructions combine Mathlib's `ContinuousLinearEquiv.piCongrLeft`,
 `sumPiEquivProdPi`, and `prodProdProdComm` with finite-index equivalences.
@@ -247,16 +246,6 @@ theorem consEquivL_symm_comp_piMap (T : ∀ i, E i →L[R] F i) :
   ext x <;> simp [Fin.tail]
 
 end ContinuousLinearMap
-
-namespace Fin
-
-/-- `Fin.consEquivL`, read as a linear equivalence, is `Fin.consLinearEquiv`. -/
-theorem toLinearEquiv_consEquivL (R : Type*) [Semiring R] {n : ℕ} (M : Fin (n + 1) → Type*)
-    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, TopologicalSpace (M i)] :
-    (consEquivL R M).toLinearEquiv = consLinearEquiv R M :=
-  (rfl)
-
-end Fin
 
 namespace ContinuousLinearEquiv
 
