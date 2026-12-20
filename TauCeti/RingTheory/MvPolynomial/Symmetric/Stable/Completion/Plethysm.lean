@@ -46,8 +46,10 @@ element of `A`, `Ω[X] = Ω` in `Λ̂_A`.
   are those of `x[g]`, for any symmetric function `x` with the same terms as `f` in these degrees.
 * `TauCeti.CompletedSymmetricFunction.plethysm_toGradedCompletion`: the plethysm of `Λ̂_R` extends
   the plethysm of symmetric functions.
-* `TauCeti.CompletedSymmetricFunction.coeff_plethysm_toGradedCompletion_of_mem_one`: for `a ∈ B`
-  homogeneous of degree `1`, the term of degree `d` of `f[a]` is `f_d[a]`.
+* `TauCeti.CompletedSymmetricFunction.coeff_plethysm_toGradedCompletion_of_mem`,
+  `TauCeti.CompletedSymmetricFunction.coeff_plethysm_toGradedCompletion_of_mem_one`: for `a ∈ B`
+  homogeneous of degree `i ≠ 0`, the term of degree `d * i` of `f[a]` is `f_d[a]`; in particular,
+  for `i = 1`, the term of degree `d` of `f[a]` is `f_d[a]`.
 * `TauCeti.CompletedSymmetricFunction.coeff_plethysticExp`: the term of degree `d` of `Ω[g]` is
   the sum over `n ≤ d` of the terms of degree `d` of `hₙ[g]`.
 * `TauCeti.CompletedSymmetricFunction.plethysm_stablePsum_one`,
@@ -198,6 +200,29 @@ theorem plethysm_toGradedCompletion {g : gradedCompletion ℬ} (hg : coeff 0 (g 
       SymmetricFunction.plethysm R (isDegreeLocal_of_lambda_mem ℬ hΛ).gradedCompletion g x :=
   eq_of_forall_jet_eq fun _ => jet_plethysm hΛ hg rfl
 
+/-- **Plethysm with a homogeneous element of positive degree scales degrees**: if `a ∈ B` is
+homogeneous of degree `i ≠ 0`, the term of degree `d * i` of `f[a]` is the plethysm `f_d[a]` of the
+component `f_d` of degree `d` of `f`. -/
+theorem coeff_plethysm_toGradedCompletion_of_mem {i : ℕ} {a : B} (ha : a ∈ ℬ i) (hi : i ≠ 0)
+    (f : CompletedSymmetricFunction R) (d : ℕ) :
+    coeff (d * i) (plethysm hΛ (toGradedCompletion ℬ a)
+      (coeff_toGradedCompletion_of_mem_ne ha hi) f : PowerSeries B) =
+      SymmetricFunction.plethysm R Λ a (coeff d (f : PowerSeries (SymmetricFunction R))) := by
+  classical
+  -- plethysm with `a` maps the symmetric functions of degree `n` into `ℬ (n * i)`, so it commutes
+  -- with the homogeneous projections
+  have hmem (n : ℕ) (x : SymmetricFunction R)
+      (hx : x ∈ summand R (fun k => stableSymmetricSubmodule R k) n) :
+      (SymmetricFunction.plethysm R Λ a : SymmetricFunction R →+ B) x ∈ ℬ (n * i) := by
+    simpa using SymmetricFunction.plethysm_mem_graded ℬ (i := i)
+      (fun k hk => by simpa using hΛ k hk i a ha) hx
+  have h := DirectSum.map_decompose_shift _ ℬ _ (· * i) (mul_left_injective₀ hi) hmem d
+    (trunc _ (d * i + 1) f)
+  rw [AddMonoidHom.coe_ofClass] at h
+  rw [coeff_plethysm, SymmetricFunction.plethysm_gradedCompletion_toGradedCompletion,
+    coeff_toGradedCompletion, ← h, gradedCompletion.coe_decompose_trunc,
+    ite_eq_left (Nat.lt_succ_of_le (Nat.le_mul_of_pos_right d (Nat.pos_of_ne_zero hi)))]
+
 /-- **Plethysm with an element of degree one preserves degrees**: if `a ∈ B` is homogeneous of
 degree `1`, the term of degree `d` of `f[a]` is the plethysm `f_d[a]` of the component `f_d` of
 degree `d` of `f`. -/
@@ -206,19 +231,7 @@ theorem coeff_plethysm_toGradedCompletion_of_mem_one {a : B} (ha : a ∈ ℬ 1)
     coeff d (plethysm hΛ (toGradedCompletion ℬ a)
       (coeff_toGradedCompletion_of_mem_ne ha one_ne_zero) f : PowerSeries B) =
       SymmetricFunction.plethysm R Λ a (coeff d (f : PowerSeries (SymmetricFunction R))) := by
-  classical
-  -- plethysm with `a` maps the symmetric functions of degree `n` into `ℬ n`, so it commutes with
-  -- the homogeneous projections
-  have hmem (n : ℕ) (x : SymmetricFunction R)
-      (hx : x ∈ summand R (fun k => stableSymmetricSubmodule R k) n) :
-      (SymmetricFunction.plethysm R Λ a : SymmetricFunction R →+ B) x ∈ ℬ (id n) := by
-    simpa using SymmetricFunction.plethysm_mem_graded ℬ (i := 1)
-      (fun k hk => by simpa using hΛ k hk 1 a ha) hx
-  have h := DirectSum.map_decompose_shift _ ℬ _ id Function.injective_id hmem d (trunc _ (d + 1) f)
-  rw [AddMonoidHom.coe_ofClass, id_eq] at h
-  rw [coeff_plethysm, SymmetricFunction.plethysm_gradedCompletion_toGradedCompletion,
-    coeff_toGradedCompletion, ← h, gradedCompletion.coe_decompose_trunc,
-    ite_eq_left d.lt_succ_self]
+  simpa only [mul_one] using coeff_plethysm_toGradedCompletion_of_mem hΛ ha one_ne_zero f d
 
 /-- **The plethystic exponential** `Ω[g] = Σₙ hₙ[g]` of an element `g` of the completion of `B`
 without term of degree `0`, the plethysm of `Ω = Σₙ hₙ` with `g`. -/
@@ -243,7 +256,9 @@ theorem coeff_plethysticExp {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerS
 
 end GradedCompletion
 
-variable {A : Type*} [CommRing A] {Λ : PreLambdaStructure A}
+section CoeffZero
+
+variable {A : Type*} [CommSemiring A]
 
 /-- The image of `X = p₁` in the completion has no term of degree `0`. -/
 theorem coeff_zero_toGradedCompletion_stablePsum_one :
@@ -256,6 +271,10 @@ theorem coeff_zero_toGradedCompletion_smul_stablePsum_one (c : A) :
     coeff 0 ((toGradedCompletion _ (c • of _ 1 (stablePsum A one_ne_zero)) :
       CompletedSymmetricFunction A) : PowerSeries (SymmetricFunction A)) = 0 :=
   coeff_toGradedCompletion_of_mem_ne (Submodule.smul_mem _ c (of_mem_summand 1 _)) one_ne_zero
+
+end CoeffZero
+
+variable {A : Type*} [CommRing A] {Λ : PreLambdaStructure A}
 
 /-- **Plethysm with `X = p₁` is the identity** of the completion, if `1` is a line element of the
 coefficients. -/
