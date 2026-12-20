@@ -16,7 +16,7 @@ public import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 # Colored Euler factors and finite denominators
 
 `coloredEulerSeries b ∈ ℕ⟦X⟧` is the colored-partition generating function. For a commutative
-ring `R` equipped with a Hausdorff topology, its image under `map (Nat.castRingHom R)` is the
+ring `R` equipped with any topology, its image under `map (Nat.castRingHom R)` is the
 coefficientwise product, indexed by `r : ℕ+`, of
 `expand r _ ↑(invOneSubPow R 1 ^ (b r : ℤ))`. Each mapped factor has multichoose coefficients.
 The file also proves finite-denominator inverse identities through every inclusive prefix;
@@ -57,24 +57,36 @@ theorem map_coloredEulerSeries {R : Type*} [CommSemiring R] (b : ℕ → ℕ) :
   ext n
   simp [coeff_coloredEulerSeries]
 
-/-- The native partition image is the canonical EulerTransform product. -/
+/-- The native partition image is the canonical EulerTransform product for any
+coefficient topology; no separation assumption is required. -/
 theorem hasProd_map_coloredEulerSeries {R : Type*} [CommRing R] [TopologicalSpace R]
-    [T2Space R] (b : ℕ → ℕ) :
+    (b : ℕ → ℕ) :
     HasProd (fun r : ℕ+ ↦ PowerSeries.expand r r.ne_zero
       (↑(PowerSeries.invOneSubPow R 1 ^ (b r : ℤ)) : PowerSeries R))
       ((coloredEulerSeries b).map (Nat.castRingHom R)) := by
-  have h : HasProd (fun i : ℕ ↦ PowerSeries.expand (i + 1) i.succ_ne_zero
-      (↑(PowerSeries.invOneSubPow R 1 ^ (b (i + 1) : ℤ)) : PowerSeries R))
-      ((coloredEulerSeries b).map (Nat.castRingHom R)) := by
-    rw [map_coloredEulerSeries]
-    convert (Nat.Partition.hasProd_genFun
-      fun m l => (Nat.multichoose (b m) l : R)) using 1
-    funext i
-    exact (one_add_tsum_eq_expand_invOneSubPow_zpow_natCast R
-      (b (i + 1)) (i + 1) (Nat.succ_ne_zero i)).symm
-  apply (Equiv.pnatEquivNat.symm.hasProd_iff).mp
-  simpa only [Function.comp_def, Equiv.pnatEquivNat_symm_apply, Nat.succPNat_coe,
-    Nat.succ_eq_add_one] using h
+  have hZ : HasProd (fun r : ℕ+ ↦ PowerSeries.expand r r.ne_zero
+      (↑(PowerSeries.invOneSubPow ℤ 1 ^ (b r : ℤ)) : PowerSeries ℤ))
+      ((coloredEulerSeries b).map (Nat.castRingHom ℤ)) := by
+    have h : HasProd (fun i : ℕ ↦ PowerSeries.expand (i + 1) i.succ_ne_zero
+        (↑(PowerSeries.invOneSubPow ℤ 1 ^ (b (i + 1) : ℤ)) : PowerSeries ℤ))
+        ((coloredEulerSeries b).map (Nat.castRingHom ℤ)) := by
+      rw [map_coloredEulerSeries]
+      convert (Nat.Partition.hasProd_genFun
+        fun m l => (Nat.multichoose (b m) l : ℤ)) using 1
+      funext i
+      exact (one_add_tsum_eq_expand_invOneSubPow_zpow_natCast ℤ
+        (b (i + 1)) (i + 1) (Nat.succ_ne_zero i)).symm
+    apply (Equiv.pnatEquivNat.symm.hasProd_iff).mp
+    simpa only [Function.comp_def, Equiv.pnatEquivNat_symm_apply, Nat.succPNat_coe,
+      Nat.succ_eq_add_one] using h
+  have hg : ((coloredEulerSeries b).map (Nat.castRingHom ℤ)).map
+      (Int.castRingHom R) = (coloredEulerSeries b).map (Nat.castRingHom R) := by
+    ext n
+    simp
+  simpa only [Function.comp_def, map_expand, map_invOneSubPow_zpow, hg] using
+    hZ.map (PowerSeries.map (Int.castRingHom R))
+      (PowerSeries.WithPiTopology.continuous_map (φ := Int.castRingHom R)
+        continuous_of_discreteTopology)
 
 /-- The finite denominator over a commutative ring at positive weights `1` through `N`. -/
 def finiteEulerDenominator (R : Type*) [CommRing R]
