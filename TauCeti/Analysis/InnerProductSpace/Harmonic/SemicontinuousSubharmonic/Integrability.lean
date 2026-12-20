@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Mollification
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -40,8 +41,22 @@ somewhere on it, then
   in particular it is finite;
 * `TauCeti.ESubharmonicOn.tendsto_setAverage_toReal`: the ball averages tend to `u x` as the radius
   tends to `0`, also when `u x = ⊥`.
+* `TauCeti.ESubharmonicOn.erealIntegral_toSphere_ne_bot`: the extended-real integral of `u` over a
+  sphere `S(x, R)` whose closed ball lies in `U` is not `⊥`, and
+  `TauCeti.ESubharmonicOn.erealIntegral_toSphere_eq_integral_toReal`,
+  `TauCeti.ESubharmonicOn.ae_ne_bot_toSphere` and
+  `TauCeti.ESubharmonicOn.integrable_toReal_toSphere`: so `u` is finite almost everywhere on the
+  sphere, its real part is integrable there, and the sphere integral is the Lebesgue integral of
+  that real part. This is what makes the Poisson integral of the values of `u` on a sphere
+  meaningful.
 
-All of these come from the superharmonic function `-u`
+The sphere statements follow from those on the ball by integration in polar coordinates: the
+sphere integrals are nondecreasing in the radius
+(`TauCeti.ESubharmonicOn.erealIntegral_toSphere_le_erealIntegral_toSphere`), so if the one over
+`S(x, R)` were `⊥`, so would be those over every smaller sphere about `x`, and the negative part of
+`u` would have infinite integral over the ball `B(x, R)`.
+
+All of the ball statements come from the superharmonic function `-u`
 (`TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`), applied on each connected component of `U`
 where `u` is finite somewhere; on the other components `u` is `⊥` and its real part vanishes.
 Local integrability, finiteness almost everywhere and the limit of the ball means are those of
@@ -67,6 +82,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory Metric Set Filter Topology
+open scoped ENNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {u : E → EReal} {U : Set E} {x : E} {r R : ℝ}
@@ -245,5 +261,118 @@ theorem ESubharmonicOn.tendsto_setAverage_toReal (hu : ESubharmonicOn u U) (hU :
   filter_upwards [nhdsWithin_le_nhds (eventually_closedBall_subset hC)] with s hsub
   rw [Function.comp_apply, hs.ballMean_eq_setAverage_toReal hU.connectedComponentIn hsub]
   simp [EReal.toReal_neg_eq, setAverage_eq]
+
+/-! ### Integrability on spheres -/
+
+/-- On the unit sphere, `θ ↦ u (x + R • θ)` is upper semicontinuous when `closedBall x R ⊆ U`. -/
+private theorem ESubharmonicOn.upperSemicontinuous_comp_sphere (hu : ESubharmonicOn u U)
+    (hR : 0 ≤ R) (hxR : closedBall x R ⊆ U) :
+    UpperSemicontinuous fun θ : sphere (0 : E) 1 ↦ u (x + R • (θ : E)) :=
+  upperSemicontinuousOn_univ_iff.1 ((hu.upperSemicontinuousOn.mono hxR).comp (by fun_prop)
+    fun θ _ ↦ by simp [norm_smul, abs_of_nonneg hR])
+
+/-- The integral of a subharmonic function over a sphere `S(x, R)` whose closed ball lies in `U` is
+not `⊤`, since the function is bounded above on the closed ball. -/
+private theorem ESubharmonicOn.erealIntegral_toSphere_ne_top (hu : ESubharmonicOn u U)
+    (hR : 0 ≤ R) (hxR : closedBall x R ⊆ U) :
+    erealIntegral (volume : Measure E).toSphere (fun θ ↦ u (x + R • (θ : E))) ≠ ⊤ := by
+  obtain ⟨M, hM⟩ := (hu.upperSemicontinuousOn.mono hxR).exists_forall_le_coe
+    (isCompact_closedBall x R) fun y hy ↦ hu.ne_top y (hxR hy)
+  refine ne_top_of_le_ne_top ?_ (erealIntegral_mono (μ := (volume : Measure E).toSphere)
+    fun θ ↦ hM _ (by simp [norm_smul, abs_of_nonneg hR]))
+  rw [erealIntegral_const, ← EReal.coe_mul]
+  exact EReal.coe_ne_top _
+
+/-- **The sphere integrals are not `-∞`.** Let `u` be subharmonic on the open set `U` and finite
+somewhere on the connected component of `x` in `U`. Then on every sphere `S(x, R)`, `0 < R`, whose
+closed ball lies in `U`, the extended-real integral of `u` is not `⊥`: the negative part of `u` has
+finite integral on the sphere. -/
+theorem ESubharmonicOn.erealIntegral_toSphere_ne_bot (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hfin : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) (hR : 0 < R)
+    (hxR : closedBall x R ⊆ U) :
+    erealIntegral (volume : Measure E).toSphere (fun θ ↦ u (x + R • (θ : E))) ≠ ⊥ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [Measure.eq_zero_of_isEmpty]
+  intro hbot
+  -- The negative part of `u` has finite integral over the ball `B(x, R)`.
+  have hball : ∫⁻ y in ball x R, (-u y).toENNReal ≠ ∞ := by
+    rw [Ne, ← erealIntegral_eq_bot_iff, hu.erealIntegral_ball_eq_setIntegral_toReal hU hfin hxR]
+    exact EReal.coe_ne_bot _
+  -- The sphere integrals are nondecreasing in the radius, so the negative part of `u` also has
+  -- infinite integral on every smaller sphere about `x`.
+  have hr (r : ℝ) (hr : r ∈ Ioo 0 R) :
+      ∫⁻ θ, (-u (x + r • (θ : E))).toENNReal ∂(volume : Measure E).toSphere = ∞ :=
+    erealIntegral_eq_bot_iff.1 (le_bot_iff.1 (hbot ▸
+      hu.erealIntegral_toSphere_le_erealIntegral_toSphere hr.1.le hr.2.le hxR))
+  -- A measurable function equal to the negative part of `u` on the closed ball.
+  classical
+  let g : E → ℝ≥0∞ := fun y ↦ ((closedBall x R).piecewise (-u) ⊤ y).toENNReal
+  have hg : Measurable g :=
+    ((hu.upperSemicontinuousOn.mono hxR).ereal_neg.lowerSemicontinuous_piecewise_top
+      isClosed_closedBall).measurable.ereal_toENNReal
+  have hgK {y : E} (hy : y ∈ closedBall x R) : g y = (-u y).toENNReal := by
+    simp [g, piecewise_eq_of_mem _ _ _ hy]
+  have hf : Measurable ((ball x R).indicator g) := hg.indicator measurableSet_ball
+  -- In polar coordinates about `x`, the integral over the ball is infinite.
+  refine hball (eq_top_iff.2 ?_)
+  rw [← lintegral_indicator measurableSet_ball,
+    indicator_congr fun y hy ↦ (hgK (ball_subset_closedBall hy)).symm,
+    ← lintegral_add_left_eq_self _ x,
+    lintegral_eq_lintegral_toSphere_lintegral_Ioi (f := fun y ↦ (ball x R).indicator g (x + y))
+      (hf.comp (measurable_const_add x))]
+  calc ⊤ = ∫⁻ r in Ioo 0 R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) *
+        ∫⁻ θ, (-u (x + r • (θ : E))).toENNReal ∂(volume : Measure E).toSphere := by
+        rw [setLIntegral_congr_fun measurableSet_Ioo fun r hr' ↦ by
+          rw [hr r hr', ENNReal.mul_top (ENNReal.ofReal_pos.2 (pow_pos hr'.1 _)).ne'],
+          setLIntegral_const, Real.volume_Ioo, ENNReal.top_mul (by simpa using hR)]
+    _ = ∫⁻ r in Ioo 0 R, ∫⁻ θ, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) *
+          (ball x R).indicator g (x + r • (θ : E)) ∂(volume : Measure E).toSphere := by
+        refine setLIntegral_congr_fun measurableSet_Ioo fun r hr' ↦ ?_
+        rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        refine lintegral_congr fun θ ↦ ?_
+        have hmem : x + r • (θ : E) ∈ ball x R := by
+          simpa [norm_smul, abs_of_pos hr'.1] using hr'.2
+        rw [indicator_of_mem hmem, hgK (ball_subset_closedBall hmem)]
+    _ = ∫⁻ θ, (∫⁻ r in Ioo 0 R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) *
+          (ball x R).indicator g (x + r • (θ : E))) ∂(volume : Measure E).toSphere :=
+        (lintegral_lintegral_swap (by fun_prop)).symm
+    _ ≤ _ := lintegral_mono fun θ ↦ lintegral_mono_set Ioo_subset_Ioi_self
+
+/-- **Sphere integrals of subharmonic functions are Lebesgue integrals.** Let `u` be subharmonic
+on the open set `U` and finite somewhere on the connected component of `x` in `U`. On every sphere
+`S(x, R)`, `0 < R`, whose closed ball lies in `U`, the extended-real integral of `u` is the Lebesgue
+integral of its real part; in particular it is finite. -/
+theorem ESubharmonicOn.erealIntegral_toSphere_eq_integral_toReal (hu : ESubharmonicOn u U)
+    (hU : IsOpen U) (hfin : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) (hR : 0 < R)
+    (hxR : closedBall x R ⊆ U) :
+    erealIntegral (volume : Measure E).toSphere (fun θ ↦ u (x + R • (θ : E))) =
+      ((∫ θ, (u (x + R • (θ : E))).toReal ∂(volume : Measure E).toSphere : ℝ) : EReal) :=
+  erealIntegral_eq_integral_toReal
+    (hu.upperSemicontinuous_comp_sphere hR.le hxR).measurable.aemeasurable
+    (hu.erealIntegral_toSphere_ne_bot hU hfin hR hxR) (hu.erealIntegral_toSphere_ne_top hR.le hxR)
+
+/-- **A subharmonic function is finite almost everywhere on spheres.** Let `u` be subharmonic on
+the open set `U` and finite somewhere on the connected component of `x` in `U`. On every sphere
+`S(x, R)`, `0 < R`, whose closed ball lies in `U`, `u` is almost everywhere not `⊥`. -/
+theorem ESubharmonicOn.ae_ne_bot_toSphere (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hfin : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) (hR : 0 < R)
+    (hxR : closedBall x R ⊆ U) :
+    ∀ᵐ θ : sphere (0 : E) 1 ∂(volume : Measure E).toSphere, u (x + R • (θ : E)) ≠ ⊥ :=
+  ae_ne_bot_of_erealIntegral_ne_bot
+    (hu.upperSemicontinuous_comp_sphere hR.le hxR).measurable.aemeasurable
+    (hu.erealIntegral_toSphere_ne_bot hU hfin hR hxR)
+
+/-- **A subharmonic function is integrable on spheres.** Let `u` be subharmonic on the open set
+`U` and finite somewhere on the connected component of `x` in `U`. On every sphere `S(x, R)`,
+`0 < R`, whose closed ball lies in `U`, the real part of `u` is integrable for the surface
+measure. -/
+theorem ESubharmonicOn.integrable_toReal_toSphere (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hfin : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) (hR : 0 < R)
+    (hxR : closedBall x R ⊆ U) :
+    Integrable (fun θ : sphere (0 : E) 1 ↦ (u (x + R • (θ : E))).toReal)
+      (volume : Measure E).toSphere :=
+  integrable_toReal_of_erealIntegral_ne_bot_of_ne_top
+    (hu.upperSemicontinuous_comp_sphere hR.le hxR).measurable.aemeasurable
+    (hu.erealIntegral_toSphere_ne_bot hU hfin hR hxR) (hu.erealIntegral_toSphere_ne_top hR.le hxR)
 
 end TauCeti
