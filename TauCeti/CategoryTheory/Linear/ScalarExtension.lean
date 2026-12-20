@@ -49,7 +49,7 @@ and it is not an instance. The lemmas about pure tensors state the ones of
 
 * `TauCeti.LinearScalarExtension`: the extension of scalars, with its `Preadditive` and `Linear E`
   instances, the pure tensors `LinearScalarExtension.tmul`, and the induction principle
-  `LinearScalarExtension.tmul_induction`.
+  `LinearScalarExtension.hom_induction_on`.
 * `TauCeti.LinearScalarExtension.homEquiv`: the morphism modules.
 * `TauCeti.LinearScalarExtension.incl`: the semilinear functor from `C`.
 * `TauCeti.LinearScalarExtension.lift`, `TauCeti.LinearScalarExtension.inclCompLiftIso`,
@@ -195,7 +195,7 @@ theorem tmul_sum {X Y : C} {ι : Type*} (a : E) (s : Finset ι) (f : ι → (X �
 /-- Induction on morphisms of the extension of scalars: a property which holds for pure tensors and
 is stable under addition holds for all morphisms. -/
 @[elab_as_elim]
-theorem tmul_induction {X Y : C} {motive : ((mk X : LinearScalarExtension φ C) ⟶ mk Y) → Prop}
+theorem hom_induction_on {X Y : C} {motive : ((mk X : LinearScalarExtension φ C) ⟶ mk Y) → Prop}
     (t : (mk X : LinearScalarExtension φ C) ⟶ mk Y)
     (tmul : ∀ (a : E) (f : X ⟶ Y), motive (tmul a f))
     (add : ∀ t t', motive t → motive t' → motive (t + t')) : motive t :=
@@ -253,7 +253,7 @@ theorem tmul_smul {X Y : C} (r : k) (a : E) (f : X ⟶ Y) :
 /-- Induction on a pair of composable morphisms: a property which holds for pure tensors and is
 stable under addition in each argument holds for all pairs. -/
 @[elab_as_elim]
-private theorem tmul_induction₂ {X Y Z : C}
+private theorem hom_induction_on₂ {X Y Z : C}
     {motive : ((mk X : LinearScalarExtension φ C) ⟶ mk Y) →
       ((mk Y : LinearScalarExtension φ C) ⟶ mk Z) → Prop}
     (t : (mk X : LinearScalarExtension φ C) ⟶ mk Y)
@@ -261,23 +261,23 @@ private theorem tmul_induction₂ {X Y Z : C}
     (tmul : ∀ (a : E) (f : X ⟶ Y) (b : E) (g : Y ⟶ Z), motive (tmul a f) (tmul b g))
     (add_left : ∀ t₁ t₂ t', motive t₁ t' → motive t₂ t' → motive (t₁ + t₂) t')
     (add_right : ∀ t t₁ t₂, motive t t₁ → motive t t₂ → motive t (t₁ + t₂)) : motive t t' := by
-  induction t using tmul_induction with
+  induction t using hom_induction_on with
   | add t₁ t₂ h₁ h₂ => exact add_left t₁ t₂ t' h₁ h₂
   | tmul a f =>
-    induction t' using tmul_induction with
+    induction t' using hom_induction_on with
     | add t₁ t₂ h₁ h₂ => exact add_right _ t₁ t₂ h₁ h₂
     | tmul b g => exact tmul a f b g
 
 private theorem smul_comp_mk {X Y Z : C} (r : E) (t : (mk X : LinearScalarExtension φ C) ⟶ mk Y)
     (t' : (mk Y : LinearScalarExtension φ C) ⟶ mk Z) : (r • t) ≫ t' = r • t ≫ t' := by
-  induction t, t' using tmul_induction₂ with
+  induction t, t' using hom_induction_on₂ with
   | tmul a f b g => rw [smul_tmul', tmul_comp_tmul, tmul_comp_tmul, smul_tmul', mul_assoc]
   | add_left t₁ t₂ t' h₁ h₂ => simp only [smul_add, Preadditive.add_comp, h₁, h₂]
   | add_right t t₁ t₂ h₁ h₂ => simp only [smul_add, Preadditive.comp_add, h₁, h₂]
 
 private theorem comp_smul_mk {X Y Z : C} (t : (mk X : LinearScalarExtension φ C) ⟶ mk Y) (r : E)
     (t' : (mk Y : LinearScalarExtension φ C) ⟶ mk Z) : t ≫ (r • t') = r • t ≫ t' := by
-  induction t, t' using tmul_induction₂ with
+  induction t, t' using hom_induction_on₂ with
   | tmul a f b g => rw [smul_tmul', tmul_comp_tmul, tmul_comp_tmul, smul_tmul', mul_left_comm]
   | add_left t₁ t₂ t' h₁ h₂ => simp only [smul_add, Preadditive.add_comp, h₁, h₂]
   | add_right t t₁ t₂ h₁ h₂ => simp only [smul_add, Preadditive.comp_add, h₁, h₂]
@@ -344,7 +344,7 @@ private theorem map_comp_of_tmul
     (t : (mk X : LinearScalarExtension φ C) ⟶ mk Y)
     (t' : (mk Y : LinearScalarExtension φ C) ⟶ mk Z) :
     ψ X Z (t ≫ t') = ψ X Y t ≫ ψ Y Z t' := by
-  induction t, t' using tmul_induction₂ with
+  induction t, t' using hom_induction_on₂ with
   | tmul a f b g =>
     rw [tmul_comp_tmul, hψ, hψ, hψ, F.map_comp]
     rw [Linear.smul_comp, Linear.comp_smul, mul_smul]
@@ -390,7 +390,7 @@ instance : (lift F hF).Additive where
 
 private theorem lift_map_smul {X Y : C} (t : (mk X : LinearScalarExtension φ C) ⟶ mk Y) (a : E) :
     (lift F hF).map (a • t) = a • (lift F hF).map t := by
-  induction t using tmul_induction with
+  induction t using hom_induction_on with
   | add t₁ t₂ h₁ h₂ => simp only [smul_add, Functor.map_add, h₁, h₂]
   | tmul b f =>
     rw [smul_tmul']
@@ -434,7 +434,7 @@ private theorem naturality_mk (α : incl φ C ⋙ G ⟶ incl φ C ⋙ G') {X Y :
     (t : (mk X : LinearScalarExtension φ C) ⟶ mk Y) (αX : G.obj (mk X) ⟶ G'.obj (mk X))
     (αY : G.obj (mk Y) ⟶ G'.obj (mk Y)) (hX : α.app X = αX) (hY : α.app Y = αY) :
     G.map t ≫ αY = αX ≫ G'.map t := by
-  induction t using tmul_induction with
+  induction t using hom_induction_on with
   | add t₁ t₂ h₁ h₂ =>
     simp only [Functor.map_add, Preadditive.add_comp, Preadditive.comp_add, h₁, h₂]
   | tmul a f =>
