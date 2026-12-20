@@ -204,12 +204,41 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
   (f : ∀ k, (𝒜 k 0)ˣ)
   (hf : WallFunctionCompatible F 𝒜 f)
 
-private def wallTransition {k l : ℕ} (h : k ≤ l) : 𝒜 l →+*ᵍ 𝒜 k :=
+/-- The factor map between two filtered quotients, bundled as a graded ring homomorphism. -/
+def gradedQuotientFactor {k l : ℕ} (h : k ≤ l) : 𝒜 l →+*ᵍ 𝒜 k :=
   { Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) with
     map_mem := h𝒜 h }
 
+omit [∀ k, GradedAlgebra (𝒜 k)] in
+@[simp] theorem gradedQuotientFactor_apply {k l : ℕ} (h : k ≤ l) (a : A ⧸ F.ideal (l + 1)) :
+    gradedQuotientFactor F 𝒜 h𝒜 h a =
+      Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) a := (rfl)
+
+include h𝒜 in
+/-- Wall actions commute with quotient maps whenever the two labels agree after projection. -/
+theorem factor_functionWallAction_of_eq {k l : ℕ} (h : k ≤ l)
+    (u : (𝒜 l 0)ˣ) (v : (𝒜 k 0)ˣ)
+    (huv : Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) u.val.val = v.val.val)
+    (a : A ⧸ F.ideal (l + 1)) :
+    Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) (functionWallAction (𝒜 l) u a) =
+      functionWallAction (𝒜 k) v
+        (Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) a) := by
+  have he : Units.map (gradedQuotientFactor F 𝒜 h𝒜 h).gradedZeroRingHom.toMonoidHom u = v :=
+    Units.ext (Subtype.ext huv)
+  subst v
+  exact map_functionWallAction (𝒜 l) (𝒜 k) (gradedQuotientFactor F 𝒜 h𝒜 h) u a
+
+include h𝒜 hf in
+/-- Projection intertwines the wall actions of a compatible family at any two orders. -/
+theorem factor_functionWallAction {k l : ℕ} (h : k ≤ l) (a : A ⧸ F.ideal (l + 1)) :
+    Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1))
+        (functionWallAction (𝒜 l) (f l) a) =
+      functionWallAction (𝒜 k) (f k)
+        (Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) a) :=
+  factor_functionWallAction_of_eq F 𝒜 h𝒜 h _ _ (hf h) a
+
 private def wallGroupMap {k l : ℕ} (h : k ≤ l) : (𝒜 l 0)ˣ →* (𝒜 k 0)ˣ :=
-  Units.map (wallTransition F 𝒜 h𝒜 h).gradedZeroRingHom.toMonoidHom
+  Units.map (gradedQuotientFactor F 𝒜 h𝒜 h).gradedZeroRingHom.toMonoidHom
 
 private theorem wallGroupMap_val {k l : ℕ} (h : k ≤ l) (u : (𝒜 l 0)ˣ) :
     (wallGroupMap F 𝒜 h𝒜 h u).val.val =
@@ -272,7 +301,8 @@ private theorem wallRepresentation_compatible {k l : ℕ} (h : k ≤ l)
         (Ideal.Quotient.factor (F.antitone (Nat.add_le_add_right h 1)) a) := by
   rw [wallRepresentation_apply F 𝒜 h𝒜 l u a,
     wallRepresentation_apply F 𝒜 h𝒜 k ((wallGroupDiagram F 𝒜 h𝒜).map (homOfLE h).op u) _]
-  exact map_functionWallAction (𝒜 l) (𝒜 k) (wallTransition F 𝒜 h𝒜 h) u a
+  exact factor_functionWallAction_of_eq F 𝒜 h𝒜 h u _ rfl a
+
 
 /-- The algebra automorphism of the coefficient completion defined by compatible weight-zero
 function walls on its quotients. -/
