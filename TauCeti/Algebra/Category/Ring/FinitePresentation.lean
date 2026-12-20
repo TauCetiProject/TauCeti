@@ -19,11 +19,18 @@ of a finitely presented algebra over one stage. Lift the finitely many coefficie
 native algebra presentation to a common stage, then use its model and tensor equivalence.
 This is the affine object-descent step for finitely presented schemes.
 
+A property of ring maps stable under base change spreads out of small filtered colimits
+if every map with the property admits a model with the property over a finite type ℤ-algebra.
+For a model `A₀ → B₀`, only the source `A₀` must be of finite type over ℤ.
+No finiteness over ℤ is required of `B₀`.
+
 ## Main results
 
 * `TauCeti.CommRingCat.exists_isPushout_of_finitePresentation`: descent to a stage, with
   independently sized indexing categories.
 * `RingHom.FinitePresentation.preIndSpreads`: the instance for morphism-property consumers.
+* `RingHom.IsStableUnderBaseChange.preIndSpreads_of_exists_finiteType`: the model criterion
+  used for smooth and étale maps.
 -/
 
 public section
@@ -95,5 +102,48 @@ instance FinitePresentation.preIndSpreads :
     obtain ⟨j, B, f', hf', g, h⟩ :=
       TauCeti.CommRingCat.exists_isPushout_of_finitePresentation D c hc f hf
     exact ⟨j, B, f', g, h, hf'⟩
+
+open scoped TensorProduct
+
+/-- A property of ring maps stable under base change spreads out of small filtered colimits
+if every algebra with the property is a base change of one with the property over a finite
+type ℤ-algebra. The map from this ring of definition to the base need not be injective. -/
+theorem IsStableUnderBaseChange.preIndSpreads_of_exists_finiteType
+    {P : ∀ {R S : Type ringUniverse} [CommRing R] [CommRing S], (R →+* S) → Prop}
+    (hP : IsStableUnderBaseChange P)
+    (hmodel : ∀ (A B : Type ringUniverse) [CommRing A] [CommRing B] [Algebra A B],
+      P (algebraMap A B) →
+        ∃ (A₀ B₀ : Type ringUniverse) (_ : CommRing A₀) (_ : CommRing B₀)
+          (_ : Algebra A₀ A) (_ : Algebra A₀ B₀),
+          Algebra.FiniteType ℤ A₀ ∧ P (algebraMap A₀ B₀) ∧ Nonempty (B ≃ₐ[A] A ⊗[A₀] B₀)) :
+    MorphismProperty.PreIndSpreads.{ringUniverse} (toMorphismProperty P) where
+  exists_isPushout {J} _ _ {D} {c} hc {T} f hf := by
+    -- The proof follows the plan of `Ring.DirectLimit.exists_etale_finite_algEquiv_tensorProduct`
+    -- for finite étale algebras. We factor the map from the ring of definition to the colimit
+    -- through a stage, then use pasting of pushout squares to recover the original algebra.
+    let := f.hom.toAlgebra
+    obtain ⟨A₀, B₀, _, _, _, _, hft, hb, ⟨e⟩⟩ := hmodel c.pt T
+      (by simpa [toMorphismProperty, algebraMap_toAlgebra] using hf)
+    -- The initial ring in the diagram's universe is ULift ℤ. Transport finite presentation
+    -- along its equivalence with ℤ to factor A₀ → colim D through a stage.
+    obtain ⟨i, a, -, ha⟩ := EssFiniteType.exists_eq_comp_ι_app_of_isColimit _ D
+      ((Functor.isInitialConst J CommRingCat.isInitial).to D)
+      (CommRingCat.ofHom ((algebraMap ℤ A₀).comp (ULift.ringEquiv (R := ℤ)).toRingHom)) c hc
+      ((finitePresentation_algebraMap.mpr (Algebra.FinitePresentation.of_finiteType.mp hft)).comp
+        (FinitePresentation.of_bijective ULift.ringEquiv.bijective))
+      (CommRingCat.ofHom (algebraMap A₀ c.pt)) fun _ ↦ CommRingCat.isInitial.hom_ext _ _
+    -- Push the model out along a and cancel this square from the outer tensor product square.
+    let b := CommRingCat.ofHom (algebraMap A₀ B₀)
+    let E := e.symm.toRingEquiv.toCommRingCatIso
+    have : (toMorphismProperty P).IsStableUnderCobaseChange :=
+      isStableUnderCobaseChange_toMorphismProperty_iff.mpr hP
+    refine ⟨i, _, pushout.inl a b, _, IsPushout.of_left'
+      (h₂₃ := CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom ≫ E.hom)
+      ?_ (.of_hasPushout a b), (toMorphismProperty P).pushout_inl a b hb⟩
+    refine (CommRingCat.isPushout_tensorProduct A₀ c.pt B₀).of_iso
+      (Iso.refl _) (Iso.refl _) (Iso.refl _) E (by simpa using ha) (by simp [b]) ?_ (by simp)
+    -- The algebra equivalence sends the left inclusion to the original map f.
+    ext x
+    simpa [E, algebraMap_toAlgebra] using e.symm.commutes x
 
 end RingHom
