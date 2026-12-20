@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Relative
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Slant
 public import TauCeti.Topology.VectorBundle.ZeroSection
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Point and loop slants of a first Chern class are supported on incidence loci
@@ -56,8 +57,6 @@ local intersection numbers of the divisors with the constraints, is not proved h
 
 ## Main results
 
-* `TauCeti.singularCohomologyMap_firstChernClass_eq_zero_of_forall_ne_zero`: `h^* c₁(D) = 0` when
-  a section of the line `D` does not vanish on the image of `h`.
 * `TauCeti.singularCohomologyMap_singularSlant_firstChernClass_eq_zero_of_forall_ne_zero`: the
   slant `c₁(D) / f_* x'` restricts to zero along maps avoiding the incidence locus.
 * `TauCeti.singularSlant_firstChernClass_mem_range_singularCohomologyπ`: `c₁(D) / f_* x'` comes
@@ -85,32 +84,6 @@ open Bundle CategoryTheory MonoidalCategory Module AlgebraicTopology
 namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
-
-section Restriction
-
-variable {B : Type} [TopologicalSpace B] {E : B → Type} [∀ b, AddCommGroup (E b)]
-  [∀ b, Module ℂ (E b)] [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
-  [FiberBundle F E] [VectorBundle ℂ F E]
-
-/-- **The first Chern class of a line vanishes along maps into the nonvanishing locus of a
-section.** If `α` is a continuous section of a complex line bundle `E` over `B` and `h : B' → B` is
-a continuous map with `α (h b') ≠ 0` for every `b'`, then `h^* c₁(E) = 0`: the section
-`b' ↦ α (h b')` of `h^* E` vanishes nowhere. -/
-theorem singularCohomologyMap_firstChernClass_eq_zero_of_forall_ne_zero
-    (hF : finrank ℂ F = 1) {B' : Type} [TopologicalSpace B'] (h : C(B', B)) {α : ∀ b, E b}
-    (hα : Continuous fun b ↦ TotalSpace.mk' F b (α b)) (hne : ∀ b', α (h b') ≠ 0) :
-    TopCat.singularCohomologyMap (TopCat.ofHom h) 2 (firstChernClass F E) = 0 := by
-  rw [← firstChernClass_pullback]
-  have : Subsingleton (Fin (finrank ℂ F)) := by
-    rw [hF]
-    infer_instance
-  refine firstChernClass_eq_zero_of_linearIndependent
-    (s := fun _ b' ↦ (α (h b') : ((⇑h) *ᵖ E) b')) (fun _ ↦ ?_) fun b' ↦
-      (linearIndependent_subsingleton_index_iff _).2 fun _ ↦ hne b'
-  exact (inducing_pullbackTotalSpaceEmbedding F E h).continuous_iff.2
-    (continuous_id.prodMk (hα.comp h.continuous))
-
-end Restriction
 
 /- Slant products are stated over an arbitrary commutative ring, so for `ℤ` they carry the
 `ℤ`-linear structure `ModuleCat.instLinear` of a category of modules; instance search would
@@ -199,27 +172,6 @@ theorem singularSlant_firstChernClass_eq_zero_of_forall_ne_zero
     (Set.eq_univ_of_forall fun y k ↦ hne k y)
     (singularSlant_firstChernClass_mem_range_singularCohomologyπ hF f u h x hα)
 
-omit [FiniteDimensional ℂ F] in
-/-- **Parameters whose section avoids a compact constraint form an open set.** For a continuous
-section `α` of a complex vector bundle `D` over `X × Y` and a continuous map `f : K → X` from a
-compact space, the set of `y` with `α (f k, y) ≠ 0` for every `k` is open: it is the complement of
-the projection to `Y` of the closed set `{(k, y) | α (f k, y) = 0}`, and the projection along a
-compact factor is closed. -/
-theorem isOpen_setOf_forall_ne_zero [CompactSpace K] (f : C(K, X)) {α : ∀ z, D z}
-    (hα : Continuous fun z ↦ TotalSpace.mk' F z (α z)) :
-    IsOpen {y | ∀ k, α (f k, y) ≠ 0} := by
-  -- The nonvanishing locus of a section is open in any real vector bundle, so view `D` as one.
-  let := VectorBundle.restrictScalars ℝ ℂ F D
-  -- The pairs `(k, y)` with `α (f k, y) = 0` form a closed subset of `K × Y`.
-  have hZ : IsClosed {q : K × Y | α (f q.1, q.2) = 0} := by
-    convert (hα.isOpen_setOf_ne_zero.preimage (f.continuous.prodMap continuous_id)).isClosed_compl
-      using 1
-    ext
-    simp [Prod.map]
-  convert (isClosedMap_snd_of_compactSpace (X := K) (Y := Y) _ hZ).isOpen_compl using 1
-  ext y
-  simp
-
 /-- **The cup product of two slant products of `c₁(D)` is supported where both constraints are
 met.** Let `α` be a continuous section of a complex line bundle `D` over `X × Y`, and let the
 classes `f₁_* x₁` and `f₂_* x₂` be carried by continuous maps `f₁ : K₁ → X` and `f₂ : K₂ → X` from
@@ -256,13 +208,16 @@ theorem singularCup_singularSlant_firstChernClass_mem_range_singularCohomologyπ
             (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
             (firstChernClass F D))) ∈
       Set.range ((TopPair.ofSubset ({y : TopCat.of Y | ∀ k, α (f₁ k, y) ≠ 0} ∪
-        {y : TopCat.of Y | ∀ k, α (f₂ k, y) ≠ 0})).singularCohomologyπ T ℤ L n) :=
-  -- The complements of the incidence loci are open, so they form an excisive couple and the
-  -- relative cup product applies.
-  TopCat.singularCup_mem_range_singularCohomologyπ ℤ u μ
+        {y : TopCat.of Y | ∀ k, α (f₂ k, y) ≠ 0})).singularCohomologyπ T ℤ L n) := by
+  -- The nonvanishing locus of `α` is open, as in any real vector bundle, so by the tube lemma the
+  -- complements of the incidence loci of compact constraints are open.
+  let := VectorBundle.restrictScalars ℝ ℂ F D
+  have hA : IsOpen {z : Y × X | α z.swap ≠ 0} := hα.isOpen_setOf_ne_zero.preimage continuous_swap
+  -- So they form an excisive couple and the relative cup product applies.
+  exact TopCat.singularCup_mem_range_singularCohomologyπ ℤ u μ
     (TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion T ℤ L _ _
-      ((isOpen_setOf_forall_ne_zero f₁ hα).preimage continuous_subtypeVal)
-      ((isOpen_setOf_forall_ne_zero f₂ hα).preimage continuous_subtypeVal)) h
+      ((isOpen_forall_prodMk_mem f₁.continuous hA).preimage continuous_subtypeVal)
+      ((isOpen_forall_prodMk_mem f₂.continuous hA).preimage continuous_subtypeVal)) h
     (singularSlant_firstChernClass_mem_range_singularCohomologyπ hF f₁ u₁ h₁ x₁ hα)
     (singularSlant_firstChernClass_mem_range_singularCohomologyπ hF f₂ u₂ h₂ x₂ hα)
 
