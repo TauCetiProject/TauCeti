@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.PointHom
 public import TauCeti.Algebra.Coalgebra.Comodule.EvalBaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.EvalBaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
-import TauCeti.Algebra.Bialgebra.Convolution
 
 /-!
 # The action of arrows on the fibres of a relative Hopf module
@@ -58,10 +57,9 @@ open WithConv Algebra.TensorProduct
 
 namespace TauCeti.IsRelativeHopfModule
 
-open Comodule (coact evalBaseChange_one_coact)
+open Comodule (coact evalBaseChange_one_coact evalBaseChange_convMul)
 open ComoduleAlgebra (PointHom)
-open TauCeti.TensorProduct (evalBaseChange evalBaseChange_tmul evalBaseChange_comp
-  baseChange_evalBaseChange)
+open TauCeti.TensorProduct (evalBaseChange evalBaseChange_tmul baseChange_evalBaseChange)
 
 variable {R H A S T U : Type*} [CommSemiring R]
 
@@ -124,7 +122,8 @@ theorem fiberMap_evalBaseChange_coact (y : PointHom R H A T U) (g : H →ₐ[R] 
       evalBaseChange A N (toConv y.point * toConv (y.toAlgHom.comp g)).ofConv.toLinearMap
         (coact (R := R) (C := H) n) := by
   have h₁ (w : N ⊗[R] H) : fiberMap N y (evalBaseChange A N g.toLinearMap w) =
-      evalBaseChange A N (productMap y.point (y.toAlgHom.comp g)).toLinearMap
+      evalBaseChange A N
+        (Algebra.TensorProduct.lift y.point (y.toAlgHom.comp g) fun _ _ ↦ .all _ _).toLinearMap
         (TensorProduct.assoc R N H H ((coact (R := R) (C := H)).rTensor H w)) := by
     induction w with
     | add x y hx hy => simp only [map_add, hx, hy]
@@ -133,12 +132,7 @@ theorem fiberMap_evalBaseChange_coact (y : PointHom R H A T U) (g : H →ₐ[R] 
       induction coact (R := R) (C := H) n with
       | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, smul_add, hx, hy]
       | tmul n' h' => simp [TensorProduct.smul_tmul', mul_comm]
-  have h₂ : (toConv y.point * toConv (y.toAlgHom.comp g)).ofConv.toLinearMap =
-      (productMap y.point (y.toAlgHom.comp g)).toLinearMap ∘ₗ Coalgebra.comul :=
-    LinearMap.ext fun h ↦ by
-      rw [AlgHom.toLinearMap_apply, AlgHom.ofConv_convMul_apply, ofConv_toConv, ofConv_toConv,
-        LinearMap.comp_apply, AlgHom.toLinearMap_apply]
-  rw [h₁, h₂, evalBaseChange_comp]
+  rw [h₁, evalBaseChange_convMul, ofConv_toConv, ofConv_toConv]
   exact congrArg _ (LinearMap.congr_fun (Comodule.coassoc (R := R) (C := H) (M := N)) n)
 
 /-- **The action respects composition.** The composite of two arrows acts as the composite of their

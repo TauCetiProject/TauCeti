@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+public import TauCeti.Algebra.Coalgebra.Comodule.EvalBaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
@@ -124,20 +125,23 @@ variable [Semiring H] [Algebra R H] [AddCommMonoid V] [Module R V]
 
 variable (V) in
 /-- The value at an `A`-point `g` of a regular one-cochain `b : V ⊗[R] H`: the `H`-factor of `b`
-is pushed through `g`, and the result is read in the scalar extension `A ⊗[R] V`. -/
+is pushed through `g`, and the result is read in the scalar extension `A ⊗[R] V`. This is
+`TauCeti.TensorProduct.evalBaseChange` over the base ring `R`. -/
 noncomputable def pointCochain (g : H →ₐ[R] A) : V ⊗[R] H →ₗ[R] A ⊗[R] V :=
-  (TensorProduct.comm R V A).toLinearMap ∘ₗ LinearMap.lTensor V g.toLinearMap
+  TensorProduct.evalBaseChange R V g.toLinearMap
 
 variable (V) in
 theorem pointCochain_apply (g : H →ₐ[R] A) (b : V ⊗[R] H) :
-    pointCochain V g b = TensorProduct.comm R V A (LinearMap.lTensor V g.toLinearMap b) :=
-  (rfl)
+    pointCochain V g b = TensorProduct.comm R V A (LinearMap.lTensor V g.toLinearMap b) := by
+  induction b using TensorProduct.inductionOn with
+  | tmul v h => simp [pointCochain]
+  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
 
 variable (V) in
 @[simp]
 theorem pointCochain_tmul (g : H →ₐ[R] A) (v : V) (h : H) :
-    pointCochain V g (v ⊗ₜ[R] h) = g h ⊗ₜ[R] v := by
-  simp [pointCochain]
+    pointCochain V g (v ⊗ₜ[R] h) = g h ⊗ₜ[R] v :=
+  TensorProduct.evalBaseChange_tmul g.toLinearMap v h
 
 variable (V) in
 /-- Evaluating the cochain of `x : H ⊗[R] V` at a point `g` pushes the `H`-factor of `x` through
@@ -165,9 +169,8 @@ variable (V) in
 theorem pointCochain_rTensor {W : Type*} [AddCommMonoid W] [Module R W] (u : V →ₗ[R] W)
     (g : H →ₐ[R] A) (b : V ⊗[R] H) :
     pointCochain W g (u.rTensor H b) = u.baseChange A (pointCochain V g b) := by
-  induction b using TensorProduct.inductionOn with
-  | tmul v h => simp
-  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+  rw [pointCochain, pointCochain, TensorProduct.baseChange_evalBaseChange,
+    LinearMap.restrictScalars_self]
 
 end Cochain
 
@@ -461,11 +464,8 @@ variable (V) in
 theorem pointCochain_convMul (g h : WithConv (H →ₐ[R] A)) (b : V ⊗[R] H) :
     pointCochain V (g * h).ofConv b =
       pointCochain V (Algebra.TensorProduct.lift g.ofConv h.ofConv fun _ _ ↦ .all _ _)
-        ((comul (R := R) (A := H)).lTensor V b) := by
-  induction b using TensorProduct.inductionOn with
-  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-  | tmul v x =>
-    rw [pointCochain_tmul, LinearMap.lTensor_tmul, pointCochain_tmul, AlgHom.convMul_apply]
+        ((comul (R := R) (A := H)).lTensor V b) :=
+  evalBaseChange_convMul g h b
 
 end CochainConvolution
 
@@ -654,20 +654,9 @@ lemma endOfPoint_convOne :
     endOfPoint V ((1 : WithConv (H →ₐ[R] A)).ofConv) = LinearMap.id := by
   apply LinearMap.restrictScalars_injective R
   refine TensorProduct.ext' fun a v => ?_
-  have hlin : ((1 : WithConv (H →ₐ[R] A)).ofConv).toLinearMap =
-      Algebra.linearMap R A ∘ₗ counit := by
-    have h := AlgHom.toLinearMap_convOne (R := R) (C := H) (A := A)
-    rw [LinearMap.convOne_def] at h
-    exact toConv_injective h
-  have hcomp : LinearMap.lTensor V ((1 : WithConv (H →ₐ[R] A)).ofConv).toLinearMap ∘ₗ
-      coact (R := R) (C := H) =
-      LinearMap.lTensor V (Algebra.linearMap R A) ∘ₗ (TensorProduct.mk R V R).flip 1 := by
-    rw [hlin, LinearMap.lTensor_comp, LinearMap.comp_assoc, lTensor_counit_comp_coact]
-  have hv := DFunLike.congr_fun hcomp v
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.flip_apply,
-    TensorProduct.mk_apply, LinearMap.lTensor_tmul, Algebra.linearMap_apply,
-    map_one] at hv
-  simp [endOfPoint_tmul, hv, TensorProduct.smul_tmul', smul_eq_mul]
+  rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, LinearMap.id_apply,
+    ← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, endOfPoint_one_tmul,
+    pointCochain, evalBaseChange_one_coact]
 
 omit [Comodule R H V] in
 /-- The coact-free shuffle underlying `endOfPoint_convMul`: with the two coaction

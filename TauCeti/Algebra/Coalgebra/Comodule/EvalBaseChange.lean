@@ -16,19 +16,23 @@ Let `N` be a right comodule over an `R`-coalgebra `C`, with an action of an `R`-
 `T` be an `A`-algebra. A linear map `l : C → T` gives the map `N → T ⊗[A] N`, `n ↦ ∑ l (n₁) ⊗ n₀`,
 which is `TauCeti.TensorProduct.evalBaseChange` after the coaction. This file proves that the counit
 gives the map `n ↦ 1 ⊗ n`. No compatibility between the coaction and the action of `A` is necessary.
+It also computes the evaluation at a convolution product of points of a bialgebra.
+
+For `A = R` and a point `g` of a bialgebra, the evaluation is `TauCeti.Comodule.pointCochain`.
 
 ## Main results
 
 * `TauCeti.Comodule.evalBaseChange_counit_coact`: the statement for the counit of a coalgebra.
 * `TauCeti.Comodule.evalBaseChange_one_coact`: the statement for the unit of the monoid of points of
   a bialgebra.
+* `TauCeti.Comodule.evalBaseChange_convMul`: the evaluation at a convolution product of points.
 -/
 
 public section
 
 open scoped TensorProduct
 open WithConv
-open TauCeti.TensorProduct (evalBaseChange evalBaseChange_comp)
+open TauCeti.TensorProduct (evalBaseChange evalBaseChange_tmul evalBaseChange_comp)
 
 namespace TauCeti.Comodule
 
@@ -53,5 +57,20 @@ theorem evalBaseChange_one_coact {H : Type*} [Semiring H] [Bialgebra R H] [Comod
       Algebra.linearMap R T ∘ₗ Coalgebra.counit :=
     LinearMap.ext AlgHom.convOne_apply
   rw [h, evalBaseChange_counit_coact]
+
+/-- The evaluation of `w` at a convolution product `g * h` of points is the evaluation of
+`(id ⊗ Δ) w` at the pair `(g, h)`, a point of `H ⊗[R] H`. -/
+theorem evalBaseChange_convMul {H : Type*} [Semiring H] [Bialgebra R H]
+    [CommSemiring T] [Algebra R T] [Algebra A T] [IsScalarTower R A T]
+    (g h : WithConv (H →ₐ[R] T)) (w : N ⊗[R] H) :
+    evalBaseChange A N (g * h).ofConv.toLinearMap w =
+      evalBaseChange A N
+        (Algebra.TensorProduct.lift g.ofConv h.ofConv fun _ _ ↦ .all _ _).toLinearMap
+        ((Coalgebra.comul (R := R) (A := H)).lTensor N w) := by
+  have hgh : (g * h).ofConv.toLinearMap =
+      (Algebra.TensorProduct.lift g.ofConv h.ofConv fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
+        Coalgebra.comul :=
+    LinearMap.ext (AlgHom.convMul_apply g h)
+  rw [hgh, evalBaseChange_comp]
 
 end TauCeti.Comodule

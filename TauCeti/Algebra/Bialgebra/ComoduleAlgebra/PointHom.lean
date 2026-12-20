@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
-import TauCeti.Algebra.Bialgebra.Convolution
 
 /-!
 # Arrows between the points of a comodule algebra
@@ -64,7 +63,7 @@ theorem productMap_productMap_comp_coact (q : A →ₐ[R] T) (g k : H →ₐ[R] 
       productMap q (toConv g * toConv k).ofConv (coact (R := R) (C := H) a) := by
   have h₁ (z : A ⊗[R] H) :
       productMap ((productMap q g).comp (coactAlgHom R H A)) k z =
-        productMap q (productMap g k)
+        productMap q (Algebra.TensorProduct.lift g k fun _ _ ↦ .all _ _)
           (TensorProduct.assoc R A H H ((coact (R := R) (C := H)).rTensor H z)) := by
     induction z with
     | add x y hx hy => simp only [map_add, hx, hy]
@@ -75,15 +74,16 @@ theorem productMap_productMap_comp_coact (q : A →ₐ[R] T) (g k : H →ₐ[R] 
       | add x y hx hy => simp only [map_add, add_mul, TensorProduct.add_tmul, hx, hy]
       | tmul a' h' => simp [mul_assoc]
   have h₂ (z : A ⊗[R] H) :
-      productMap q (productMap g k) ((Coalgebra.comul (R := R) (A := H)).lTensor A z) =
+      productMap q (Algebra.TensorProduct.lift g k fun _ _ ↦ .all _ _)
+          ((Coalgebra.comul (R := R) (A := H)).lTensor A z) =
         productMap q (toConv g * toConv k).ofConv z := by
     induction z with
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul a h =>
       rw [LinearMap.lTensor_tmul, productMap_apply_tmul, productMap_apply_tmul,
-        AlgHom.ofConv_convMul_apply, ofConv_toConv, ofConv_toConv]
+        AlgHom.convMul_apply, ofConv_toConv, ofConv_toConv]
   rw [h₁, ← h₂]
-  exact congrArg (productMap q (productMap g k))
+  exact congrArg (productMap q (Algebra.TensorProduct.lift g k fun _ _ ↦ .all _ _))
     (LinearMap.congr_fun (Comodule.coassoc (R := R) (C := H) (M := A)) a)
 
 /-- The unit of the monoid of points fixes each point: `∑ a₀ * ε (a₁) = a`. -/
