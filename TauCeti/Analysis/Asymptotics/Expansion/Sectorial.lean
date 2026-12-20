@@ -22,7 +22,8 @@ constant for all `u ∈ U` (Loday-Richaud, Definition 1.1.1).
 
 ## Main results
 
-* `TauCeti.hasBasis_logSubsectorFilter`, `TauCeti.logSubsectorFilter_eq_bot_iff`,
+* `TauCeti.hasBasis_logSubsectorFilter`, `TauCeti.mem_logSubsectorFilter_iff`,
+  `TauCeti.logSubsectorFilter_eq_bot_iff`,
   `TauCeti.logSubsectorFilter_neBot`, `TauCeti.logSubsectorFilter_mono`,
   `TauCeti.tendsto_re_logSubsectorFilter` and `TauCeti.tendsto_ofReal_add_mul_I_logSubsectorFilter`:
   the filter of a closed subsector;
@@ -66,6 +67,12 @@ theorem hasBasis_logSubsectorFilter (a b : ℝ) :
   convert (atBot_basis.comap re).inf_principal {ζ : ℂ | ζ.im ∈ Icc a b} using 1
   ext X ζ
   simp
+
+/-- A set belongs to `logSubsectorFilter a b` exactly when it contains every `ζ` with
+`a ≤ im ζ ≤ b` and `re ζ` small enough. -/
+theorem mem_logSubsectorFilter_iff {a b : ℝ} {s : Set ℂ} :
+    s ∈ logSubsectorFilter a b ↔ ∃ X : ℝ, ∀ ζ : ℂ, ζ.re ≤ X → ζ.im ∈ Icc a b → ζ ∈ s := by
+  simp [(hasBasis_logSubsectorFilter a b).mem_iff, subset_def]
 
 /-- Along `logSubsectorFilter a b`, `re ζ → -∞`. -/
 theorem tendsto_re_logSubsectorFilter (a b : ℝ) :
@@ -188,8 +195,8 @@ private lemma isBigO_cexp_of_re_le {r c : ℝ} (hr : 0 < r) (hc : 0 < c) {a μ :
   set k := |μ.re - N|
   have hcr : 0 < c * r ^ 2 := mul_pos hc (pow_pos hr 2)
   refine IsBigO.of_bound (Real.exp (|μ.im| * max |φ₁| |φ₂|))
-    ((hasBasis_logSubsectorFilter φ₁ φ₂).eventually_iff.2
-      ⟨-(2 * k / (c * r ^ 2)), trivial, fun ζ ⟨hre, him⟩ ↦ ?_⟩)
+    (mem_logSubsectorFilter_iff.2 ⟨-(2 * k / (c * r ^ 2)), fun ζ hre him ↦ ?_⟩)
+  rw [mem_ofPred_eq]
   have hNre : ((N : ℂ) * ζ).re = N * ζ.re := by simp
   rw [norm_cexp_mul_cexp_add, norm_exp, ← Real.exp_add, hNre]
   refine Real.exp_le_exp.2 ?_
