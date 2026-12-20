@@ -1122,7 +1122,7 @@ omit [Fact (1 ≤ p)] in
 /-- Scaling a constant operator `A` and the right-hand side `f ∈ Lᵖ` by the same factor `c`
 preserves the equation `tr (A ∘ G) = f` almost everywhere. -/
 theorem ae_traceCLM_smul_comp_eq_smul {X F : Type*} [MeasurableSpace X] {μ : Measure X}
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {A : F →L[ℝ] F}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {A : F →L[ℝ] F}
     {G : X → F →L[ℝ] F} {f : Lp ℝ p μ} (c : ℝ) (h : ∀ᵐ x ∂μ, traceCLM ℝ F (A ∘L G x) = f x) :
     ∀ᵐ x ∂μ, traceCLM ℝ F ((c • A) ∘L G x) = (c • f) x := by
   filter_upwards [h, Lp.coeFn_smul c f] with x hx hfx

@@ -15,7 +15,6 @@ import TauCeti.Analysis.PDE.Ellipticity.Basic
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
-import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # The `W^{2,p}` Dirichlet problem for constant coefficients on balls
