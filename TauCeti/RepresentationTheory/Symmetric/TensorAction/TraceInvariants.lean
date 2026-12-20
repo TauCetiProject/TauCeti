@@ -153,8 +153,7 @@ private theorem coeff_action (c : R) (w : Fin d → H) (g : GL (Fin n) ℚ) (B :
     coeffFamily Y c w (conjugateTensor g B) = θ g (coeffFamily Y c w B) := by
   have hB : ((algebraMap ℚ A).mapMatrix B).map (θ g) = (algebraMap ℚ A).mapMatrix B := by
     ext i j
-    exact RingHom.congr_fun (RingHom.ext_rat ((θ g : A →+* A).comp (algebraMap ℚ A))
-      (algebraMap ℚ A)) (B i j)
+    exact RingHom.map_rat_algebraMap (θ g : A →+* A) (B i j)
   rw [coeffFamily_apply, coeffFamily_apply, map_smul, AddMonoidHom.map_trace (θ g), Matrix.map_mul,
     map_kroneckerPi, hB]
   simp only [conjugateTensor, hθ, RingHom.mapMatrix_apply, Matrix.map_mul, map_kroneckerPower,
