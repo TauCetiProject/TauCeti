@@ -48,8 +48,10 @@ namespace TauCeti
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {q : ℂˣ}
 
 /-- The lift of an open of the multiplicative quotient to the punctured plane. -/
-def stokesDomain (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) : Set ℂ :=
+def _root_.TopologicalSpace.Opens.stokesDomain (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) : Set ℂ :=
   Units.val '' ((QuotientGroup.mk : ℂˣ → ℂˣ ⧸ Subgroup.zpowers q) ⁻¹' (U : Set _))
+
+open TopologicalSpace.Opens (stokesDomain)
 
 variable {U V : Opens (ℂˣ ⧸ Subgroup.zpowers q)} {z : ℂ}
 
@@ -58,9 +60,12 @@ variable {U V : Opens (ℂˣ ⧸ Subgroup.zpowers q)} {z : ℂ}
   simp only [stokesDomain, Set.mem_image, Set.mem_preimage, Units.val_inj, exists_eq_right,
     SetLike.mem_coe]
 
-theorem isOpen_stokesDomain (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) :
+theorem _root_.TopologicalSpace.Opens.isOpen_stokesDomain
+    (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) :
     IsOpen (stokesDomain U) :=
   Units.isOpenEmbedding_val.isOpenMap _ (U.isOpen.preimage QuotientGroup.continuous_mk)
+
+open TopologicalSpace.Opens (isOpen_stokesDomain)
 
 theorem stokesDomain_mono (h : U ≤ V) : stokesDomain U ⊆ stokesDomain V :=
   Set.image_mono (Set.preimage_mono h)
@@ -87,9 +92,13 @@ theorem mem_stokesDomain_iff :
 theorem mul_mem_stokesDomain (hz : z ∈ stokesDomain U) : (q : ℂ) * z ∈ stokesDomain U :=
   mul_mem_stokesDomain_iff.mpr hz
 
+section OrderedSlopes
+
+variable {α : Type*} [LinearOrder α]
+
 /-- A horizontal block unitriangular matrix on the lift of an open. Values outside
 the lift are fixed at the identity so that equality of sections is pointwise. -/
-structure StokesSection (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
+structure StokesSection (μ : ι → α) (B : ℂ → Matrix ι ι ℂ)
     (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) where
   /-- Matrix on the punctured plane, extended by the identity. -/
   val : ℂ → Matrix ι ι ℂ
@@ -104,7 +113,7 @@ structure StokesSection (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
 
 namespace StokesSection
 
-variable {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ}
+variable {μ : ι → α} {B : ℂ → Matrix ι ι ℂ}
 
 @[ext] theorem ext {S T : StokesSection μ B U}
     (h : ∀ z ∈ stokesDomain U, S.val z = T.val z) : S = T := by
@@ -190,7 +199,7 @@ end StokesSection
 
 /-- Presheaf of holomorphic horizontal block unitriangular matrices. The object part is
 exposed so that restriction maps have source and target the groups of sections. -/
-@[expose] def stokesPresheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) :
+@[expose] def stokesPresheaf (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ) :
     TopCat.Presheaf GrpCat (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)) where
   obj U := GrpCat.of (StokesSection μ B U.unop)
   map h := GrpCat.ofHom (StokesSection.restrict h.unop.le)
@@ -203,16 +212,16 @@ exposed so that restriction maps have source and target the groups of sections. 
     intro S
     exact (StokesSection.restrict_restrict f.unop.le g.unop.le S).symm
 
-@[simp] theorem stokesPresheaf_obj (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
+@[simp] theorem stokesPresheaf_obj (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ)
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
     (stokesPresheaf q μ B).obj U = GrpCat.of (StokesSection μ B U.unop) := (rfl)
 
-@[simp] theorem stokesPresheaf_map (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
+@[simp] theorem stokesPresheaf_map (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ)
     {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (h : U ⟶ V) :
     (stokesPresheaf q μ B).map h =
       GrpCat.ofHom (StokesSection.restrict (μ := μ) (B := B) h.unop.le) := (rfl)
 
-theorem stokesPresheaf_map_apply (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
+theorem stokesPresheaf_map_apply (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ)
     {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (h : U ⟶ V)
     (S : StokesSection μ B U.unop) :
     (stokesPresheaf q μ B).map h S = StokesSection.restrict h.unop.le S := by
@@ -230,7 +239,7 @@ theorem stokesPresheaf_map_apply (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matr
 
 open StokesSection in
 /-- Horizontal holomorphic block unitriangular sections glue uniquely over open covers. -/
-theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) :
+theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ) :
     (stokesPresheaf q μ B).IsSheaf := by
   classical
   refine (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing _).2 fun κ W sf hc ↦ ?_
@@ -274,12 +283,14 @@ theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix
 
 /-- The group sheaf of holomorphic `B`-horizontal matrices on lifted opens, block
 unitriangular with respect to `μ`. -/
-def stokesSheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) :
+def stokesSheaf (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ) :
     TopCat.Sheaf GrpCat (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)) :=
   ⟨stokesPresheaf q μ B, stokesPresheaf_isSheaf q μ B⟩
 
-@[simp] theorem stokesSheaf_obj (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) :
+@[simp] theorem stokesSheaf_obj (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ) :
     (stokesSheaf q μ B).obj = stokesPresheaf q μ B := (rfl)
+
+end OrderedSlopes
 
 /-- Complement of the forbidden class `[-c]` in the multiplicative quotient. -/
 def stokesOpen (hq : ‖(q : ℂ)‖ < 1) (c : ℂˣ) : Opens (ℂˣ ⧸ Subgroup.zpowers q) where
