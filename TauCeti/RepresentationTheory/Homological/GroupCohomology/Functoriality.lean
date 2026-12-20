@@ -74,6 +74,18 @@ open _root_.groupCohomology
 
 variable {k G : Type u} [CommRing k] [Group G]
 
+/-- The restriction to an equal subgroup is an isomorphism on cohomology. -/
+theorem isIso_map_inclusion_of_eq {H K : Subgroup G} (h : H = K) (M : Rep.{u} k G) (n : ℕ) :
+    IsIso (map (Subgroup.inclusion h.le) (𝟙 (res H.subtype M)) n :
+      groupCohomology (res K.subtype M) n ⟶ groupCohomology (res H.subtype M) n) := by
+  subst h
+  have : map (Subgroup.inclusion le_rfl) (𝟙 (res H.subtype M)) n =
+      𝟙 (groupCohomology (res H.subtype M) n) :=
+    (map_congr (MonoidHom.ext fun _ ↦ rfl) rfl n).trans (groupCohomology.map_id n)
+  rw [this]
+  infer_instance
+
+
 /-- Two compatible pairs define the same `groupCohomology.map` after transporting between equal
 target subgroups if their group homomorphisms agree on ambient elements and their coefficient
 maps have the same underlying linear map. -/

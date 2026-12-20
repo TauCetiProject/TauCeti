@@ -131,6 +131,13 @@ instance projective_tensorObj [Module.Projective k A] (P : Rep.{u} k G) [Project
     Projective (A ⊗ P) :=
   (ihom.adjunction A).map_projective P inferInstance
 
+/-- Precomposition with a morphism `f : A ⟶ B` of representations, as a morphism from `Homₖ(B, M)`
+to `Homₖ(A, M)`, sends `ℓ` to `ℓ ∘ f`. -/
+theorem pre_app_hom_apply {A B : Rep.{u} k G} (f : A ⟶ B) (M : Rep.{u} k G) (ℓ : B →ₗ[k] M)
+    (a : A) :
+    DFunLike.coe (F := A →ₗ[k] M) (((MonoidalClosed.pre f).app M).hom ℓ) a = ℓ (f.hom a) :=
+  congr(($(MonoidalClosed.id_tensor_pre_app_comp_ev f M)).hom (a ⊗ₜ[k] ℓ))
+
 end Monoidal
 
 end Rep
