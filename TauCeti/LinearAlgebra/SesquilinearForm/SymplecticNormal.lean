@@ -41,8 +41,8 @@ Conversely, reducing the preimage of any quotient submodule recovers that submod
 (`LinearMap.symplecticNormalSubmodule_map_comap`). When `W ≤ W^⊥`, every such preimage contains
 `W` (`LinearMap.le_map_comap_symplecticNormal`), and over a field the preimage of a
 finite-dimensional `U` has dimension `dim U + dim W` when `W` is finite-dimensional
-(`LinearMap.finrank_map_comap_symplecticNormal`). For `X ≤ W ≤ X^⊥`, reduction by `X` lowers
-the dimension of the intersection of any `Z` with `W` by `dim (Z ∩ X)`
+(`LinearMap.finrank_map_comap_symplecticNormal`). For `W ≤ L ≤ W^⊥`, reduction by `W` lowers
+the dimension of the intersection of any `Z` with `L` by `dim (Z ∩ W)`
 (`LinearMap.finrank_symplecticNormalSubmodule_inf_add_finrank_inf`). The quotient is zero exactly
 when `W^⊥ ≤ W` (`LinearMap.subsingleton_symplecticNormal_iff_orthogonalBilin_le`).
 
