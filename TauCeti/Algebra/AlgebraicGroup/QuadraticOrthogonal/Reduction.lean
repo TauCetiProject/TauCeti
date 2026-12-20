@@ -125,6 +125,13 @@ theorem reducedPointsMulEquiv_apply [IsReduced A]
   rw [reducedPointsMulEquiv, MulEquiv.trans_apply,
     _root_.CommHopfAlgCat.reductionPointsMulEquiv_apply, reducedPointsHom_apply]
 
+/-- The lift of an isometry over a reduced algebra has the original matrix. -/
+@[simp↓]
+theorem reducedPointsHom_reducedPointsMulEquiv_symm_apply [IsReduced A]
+    (g : pointsSubgroup k n q A) :
+    reducedPointsHom k n q A ((reducedPointsMulEquiv k n q A).symm g) = g := by
+  rw [← reducedPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+
 /-! ### Change of basis -/
 
 section Congruence
@@ -226,7 +233,7 @@ theorem reducedPointsHom_surjective_iff (hn : Odd n) (hq : IsDiscrNondegenerate 
     rw [hp, det_scalarMulPoints_of_odd hn] at hdet
     simpa [ζ] using congrArg Units.val hdet
   · intro h g
-    exact ⟨(reducedPointsMulEquiv k n q A).symm g, by
-      rw [← reducedPointsMulEquiv_apply, MulEquiv.apply_symm_apply]⟩
+    exact ⟨(reducedPointsMulEquiv k n q A).symm g,
+      reducedPointsHom_reducedPointsMulEquiv_symm_apply k n q A g⟩
 
 end TauCeti.QuadraticOrthogonal

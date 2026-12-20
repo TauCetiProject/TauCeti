@@ -45,6 +45,14 @@ theorem reductionPointsMulEquiv_apply
     reductionPointsMulEquiv H A p =
       quotientPointsHom H (HopfIdeal.reduction R H) (CommAlgCat.of R A) p := (rfl)
 
+/-- Including the unique lift of a point over a reduced algebra recovers that point. -/
+@[simp↓]
+theorem quotientPointsHom_reductionPointsMulEquiv_symm_apply
+    (p : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R A)) :
+    quotientPointsHom H (HopfIdeal.reduction R H) (CommAlgCat.of R A)
+      ((reductionPointsMulEquiv H A).symm p) = p := by
+  rw [← reductionPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+
 /-- The unique lift to the reduction is natural in the reduced value algebra. -/
 theorem reductionPointsMulEquiv_symm_mapValue {B : Type*} [CommRing B] [Algebra R B]
     [IsReduced B] (φ : A →ₐ[R] B)
