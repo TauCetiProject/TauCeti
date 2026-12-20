@@ -429,10 +429,11 @@ theorem natCard_dual_quotient_range_negToDual [L.IsNondegenerate]
   have hsub_card : Nat.card S = C.saturationIndex := by
     rw [Nat.card_congr (Submodule.submoduleOfEquivOfLe hle).toEquiv,
       C.natCard_map_isotropicQuotientSaturation_weightedPairing]
-  change S.toAddSubgroup.index = _
-  rw [← AddSubgroup.index_toSubgroup, Subgroup.index_eq_card_div]
-  change Nat.card (LinearMap.range C.weightedPairing) / Nat.card S = _
+  have hindex : Nat.card (LinearMap.range C.weightedPairing ⧸ S) =
+      Nat.card (LinearMap.range C.weightedPairing) / Nat.card S := by
+    -- The quotient by `S` is the quotient by its underlying additive subgroup.
+    exact S.toAddSubgroup.index_eq_card_sub
   have hs := C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE
-  rw [C.natCard_range_weightedPairing hs, hsub_card, Nat.div_div_eq_div_mul, sq]
+  rw [hindex, C.natCard_range_weightedPairing hs, hsub_card, Nat.div_div_eq_div_mul, sq]
 
 end TauCeti.IntegralLattice.SquareZeroCycle

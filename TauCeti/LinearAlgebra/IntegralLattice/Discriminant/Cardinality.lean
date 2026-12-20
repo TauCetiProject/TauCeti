@@ -316,9 +316,11 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
   refine (congrArg (· * _) (natCard_dual_quotient_range_integralForm_restrict E' S)).trans ?_
   by_cases h : (E'.restrict S).form.Nondegenerate
   · have : (E'.restrict S).IsNondegenerate := ⟨h⟩
-    exact congrArg (_ * ·)
-      (E'.integralForm.natCard_range_restrict_quotient_comap hMS hinj
-        (E'.integralForm_restrict_injective S))
+    refine congrArg (_ * ·)
+      ((E'.integralForm.natCard_range_restrict_quotient_comap hMS hinj
+        (E'.integralForm_restrict_injective S)).trans ?_)
+    -- The quotient by a submodule uses the quotient by its underlying additive subgroup.
+    rfl
   · rw [((E'.restrict S).discriminant_eq_zero_iff).mpr h, zero_mul, zero_mul]
 
 end TauCeti.IntegralLattice
