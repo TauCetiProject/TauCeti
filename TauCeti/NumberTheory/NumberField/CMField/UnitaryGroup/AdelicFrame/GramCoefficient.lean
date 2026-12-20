@@ -12,8 +12,9 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.MatrixQuoti
 /-!
 # Central Fourier coefficients of integrated frame expansions
 
-The central frame phase has label `-j • (Xᴴ * V.gram * X)`. Testing against the positive
-character at `j • β` therefore selects the Gram fibre at `β`, even for singular `β`.
+The central frame phase has label `-j • (Xᴴ * V.gram * X)`. For `j ≠ 0`, testing against
+the positive character at `j • β` selects the Gram fibre at `β`, even for singular `β`.
+For `j = 0`, every frame contributes.
 
 For the theta lift version see `New.Space.Splitting.centreCoeff_integral_eq_tsum` in
 lsernau/grh-lean, `grh/src/Lib/Weil/Periods/DescentVanishing.lean` at `72fead1`.
@@ -33,8 +34,8 @@ variable {E ι p : Type*} [Field E] [NumberField E] [IsCMField E]
   [MeasurableSpace (Matrix p p 𝔸[E] ⧸ principalMatrixSubgroup E p p)]
   [BorelSpace (Matrix p p 𝔸[E] ⧸ principalMatrixSubgroup E p p)]
 
-/-- The coefficient at `j • β` is the sum of the integrated terms over all rational
-frames with Gram matrix `β`. No orbit or nondegeneracy condition is needed. -/
+/-- For `j ≠ 0`, the coefficient at `j • β` is the sum of the integrated terms over all
+rational frames with Gram matrix `β`, including when `β` is singular. -/
 theorem integral_adeleMatrixQuotientChar_mul_eq_tsum_gramFiber
     {μ : Measure (Matrix p p 𝔸[E] ⧸ principalMatrixSubgroup E p p)}
     [μ.IsAddLeftInvariant] [IsProbabilityMeasure μ]
