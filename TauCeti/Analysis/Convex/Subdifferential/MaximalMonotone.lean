@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.MonotoneSet
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.CTransform.Rockafellar
 import TauCeti.Analysis.Convex.Subdifferential.Strong.ConvexMinimizer
 import TauCeti.Analysis.InnerProductSpace.Minty
@@ -31,7 +32,6 @@ function is maximal even among monotone sets.
 
 ## Main results
 
-* `TauCeti.isMonotoneSet_subdifferential`: subdifferential graphs are monotone.
 * `TauCeti.maximal_isMonotoneSet_subdifferential`: **Rockafellar's maximal monotonicity
   theorem**.
 * `TauCeti.maximal_isCyclicallyMonotone_iff`: **Rockafellar's cyclic monotonicity theorem**.
@@ -54,18 +54,8 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti
 
-/-- The graph `{(x, y) | y ∈ ∂f(x)}` of the subdifferential of any extended-real function is a
-monotone set for the pairing `B`. -/
-theorem isMonotoneSet_subdifferential {E F : Type*} [AddCommGroup E] [Module ℝ E]
-    [AddCommGroup F] [Module ℝ F] (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (f : E → EReal) :
-    IsMonotoneSet B {p : E × F | p.2 ∈ subdifferential B f p.1} :=
-  isMonotoneSet_iff.2 fun p hp q hq ↦ by
-    rw [map_sub (B (p.1 - q.1)), sub_nonneg]
-    exact apply_le_apply_of_mem_subdifferential B hq hp
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H → EReal}
-
-variable [CompleteSpace H]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  {f : H → EReal}
 
 /-- **Rockafellar's maximal monotonicity theorem.** On a real Hilbert space, the graph of the
 subdifferential of a proper lower semicontinuous function with convex real epigraph is a maximal
