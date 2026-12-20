@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Convolution
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.MeasureTheory.Group.Integral
-public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Calculus.ContDiff.Integrable
 public import TauCeti.Analysis.Convolution.Basic
 
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -107,11 +107,9 @@ the kernel lie in that set.
   `M * ∫ ‖Dⁿρ‖`.
 * `HasCompactSupport.lipschitzWith_convolution_left`: so it is Lipschitz with constant
   `M * ∫ ‖Dρ‖`.
-* `HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening`: if `g` is locally
-  integrable on an open `U` containing `x - tsupport f`, then near `x` the convolution `f ⋆ g` only
-  reads `g` on a compact neighbourhood of `x - tsupport f` in `U`.
-* `HasCompactSupport.contDiffAt_convolution_lsmul_of_locallyIntegrableOn`: so a `C^n` compactly
-  supported kernel `ρ` smooths such a `g` at `x`: `ρ ⋆ g` is `C^n` at `x`.
+* `HasCompactSupport.contDiffAt_convolution_left_of_locallyIntegrableOn`: a `C^n` compactly
+  supported `f` smooths a function `g` locally integrable on an open `U` containing
+  `x - tsupport f`: `f ⋆ g` is `C^n` at `x`.
 -/
 
 public section
@@ -526,27 +524,18 @@ theorem _root_.HasCompactSupport.iteratedFDeriv_convolution_left_apply [μ.IsNeg
     compContinuousMultilinearMapL_apply, ContinuousLinearMap.compContinuousMultilinearMap_coe,
     Function.comp_apply]
 
-omit [NormedSpace ℝ G] [SFinite μ] [μ.IsAddLeftInvariant] in
-/-- **Cutting off a function locally integrable on an open set.** Let `f` have compact support and
-`g` be locally integrable on the open set `U`, with `x - t ∈ U` for every `t` in the support of
-`f`. Then for some `δ`, the indicator of `g` on the closed `δ`-neighbourhood `K` of
-`x - tsupport f` is locally integrable, and replacing `g` by it changes `f ⋆ g` nowhere near
-`x`. -/
-theorem _root_.HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening
-    [ProperSpace G] (hfc : HasCompactSupport f) {U : Set G} (hU : IsOpen U)
-    (hg : LocallyIntegrableOn g U μ) {x : G} (hx : ∀ t ∈ tsupport f, x - t ∈ U) :
-    ∃ δ, LocallyIntegrable ((cthickening δ ((x - ·) '' tsupport f)).indicator g) μ ∧
-      f ⋆[L, μ] g =ᶠ[𝓝 x] f ⋆[L, μ] (cthickening δ ((x - ·) '' tsupport f)).indicator g := by
-  -- The reflected translate `x - tsupport f` has a compact neighbourhood in `U`.
-  have hK₀ : IsCompact ((x - ·) '' tsupport f) :=
-    hfc.isCompact.image (continuous_const.sub continuous_id)
-  obtain ⟨δ, hδ, hδU⟩ := hK₀.exists_cthickening_subset_open hU (image_subset_iff.2 hx)
-  refine ⟨δ, ((integrable_indicator_iff hK₀.cthickening.measurableSet).2
-    (hg.integrableOn_compact_subset hδU hK₀.cthickening)).locallyIntegrable, ?_⟩
-  filter_upwards [ball_mem_nhds x hδ] with z hz
-  exact (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦
-    mem_cthickening_of_dist_le (z - t) (x - t) δ ((x - ·) '' tsupport f)
-      ⟨t, subset_tsupport _ ht, rfl⟩ (by rw [dist_sub_right]; exact (mem_ball.1 hz).le)).symm
+omit [SFinite μ] in
+/-- **Smoothing a function locally integrable on an open set.** Let `f` be `C^n` with compact
+support and `g` locally integrable on the open set `U`. Then `f ⋆ g` is `C^n` at every point `x`
+such that `x - t ∈ U` for every `t` in the support of `f`: near `x` it only reads `g` on a compact
+subset of `U`. -/
+theorem _root_.HasCompactSupport.contDiffAt_convolution_left_of_locallyIntegrableOn
+    [μ.IsNegInvariant] [ProperSpace G] (hfc : HasCompactSupport f) {n : ℕ∞} (hf : ContDiff ℝ n f)
+    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
+    (hx : ∀ t ∈ tsupport f, x - t ∈ U) :
+    ContDiffAt ℝ n (f ⋆[L, μ] g) x := by
+  obtain ⟨δ, hw, heq⟩ := hfc.exists_convolution_eventuallyEq_indicator_cthickening L hU hg hx
+  exact (hfc.contDiff_convolution_left L hf hw).contDiffAt.congr_of_eventuallyEq heq
 
 section Mollifier
 
@@ -640,20 +629,6 @@ theorem _root_.HasCompactSupport.lipschitzWith_convolution_left [IsFiniteMeasure
     ((hρc.contDiff_convolution_left (lsmul ℝ ℝ) hρ hu).differentiable one_ne_zero) fun x ↦ ?_
   rw [← NNReal.coe_le_coe, coe_nnNorm]
   exact (hρc.norm_fderiv_convolution_left_le hρ hu huM x).trans (Real.le_coe_toNNReal _)
-
-omit [SFinite μ] in
-/-- **Mollifying a function locally integrable on an open set.** Let `ρ` be `C^n` with compact
-support and `g` locally integrable on the open set `U`. Then the mollification `ρ ⋆ g` is `C^n`
-at every point `x` such that `x - t ∈ U` for every `t` in the support of `ρ`: near `x` it only
-reads `g` on a compact subset of `U`. -/
-theorem _root_.HasCompactSupport.contDiffAt_convolution_lsmul_of_locallyIntegrableOn
-    [ProperSpace G] (hρc : HasCompactSupport ρ) {n : ℕ∞} (hρ : ContDiff ℝ n ρ) {U : Set G}
-    (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
-    (hx : ∀ t ∈ tsupport ρ, x - t ∈ U) :
-    ContDiffAt ℝ n (ρ ⋆[lsmul ℝ ℝ, μ] g) x := by
-  obtain ⟨δ, hw, heq⟩ :=
-    hρc.exists_convolution_eventuallyEq_indicator_cthickening (lsmul ℝ ℝ) hU hg hx
-  exact (hρc.contDiff_convolution_left (lsmul ℝ ℝ) hρ hw).contDiffAt.congr_of_eventuallyEq heq
 
 end Mollifier
 

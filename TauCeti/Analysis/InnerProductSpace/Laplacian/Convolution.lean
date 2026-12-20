@@ -240,7 +240,7 @@ theorem eventually_continuousOn_laplacian_convolution [μ.IsNegInvariant] {U K :
   filter_upwards [hρc, tendsto_smallSets_iff.1 hρs _ (ball_mem_nhds 0 hδ)] with i hc hs
   have hk : HasCompactSupport (ρ i) :=
     .of_support_subset_isCompact (isCompact_closedBall 0 δ) (hs.trans ball_subset_closedBall)
-  exact fun x hx ↦ (hk.contDiffAt_convolution_lsmul_of_locallyIntegrableOn hc hU hu
+  exact fun x hx ↦ (hk.contDiffAt_convolution_left_of_locallyIntegrableOn (lsmul ℝ ℝ) hc hU hu
     fun t ht ↦ hδU (sub_mem_cthickening_of_mem_tsupport hs hx ht))
     |>.continuousAt_laplacian.continuousWithinAt
 

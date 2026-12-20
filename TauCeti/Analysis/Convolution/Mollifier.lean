@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Topology.MetricSpace.Thickening
 
-import TauCeti.Analysis.Convolution.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
@@ -31,7 +30,7 @@ vaguely. By Fubini, pairing the mollification with `g` is pairing `ν` with the 
 (`TauCeti.integral_integral_sub_smul_eq_integral_convolution`), which tends to `g` uniformly.
 This is the convergence `μ_{ρ ⋆ u} → μ_u` of the Riesz measures of the mollifications of a
 subharmonic function `u`. The smoothing of functions locally integrable on an open set by such
-kernels is `HasCompactSupport.contDiffAt_convolution_lsmul_of_locallyIntegrableOn`.
+kernels is `HasCompactSupport.contDiffAt_convolution_left_of_locallyIntegrableOn`.
 -/
 
 public section
@@ -46,6 +45,20 @@ section Measure
 variable {G F : Type*} [NormedAddCommGroup G] [ProperSpace G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [SFinite μ] [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {g : G → F}
+
+omit [ProperSpace G] [BorelSpace G] [SFinite μ] [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
+  [CompleteSpace F] in
+/-- If `ρ` is supported in `ball 0 δ`, the mollification of `g` by the reflected kernel
+`y ↦ ρ (-y)` vanishes off the closed `δ`-neighbourhood of the support of `g`. -/
+private theorem convolution_neg_eq_zero_of_notMem_cthickening {ρ : G → ℝ} {δ : ℝ}
+    (hρs : Function.support ρ ⊆ ball 0 δ) {t : G} (ht : t ∉ cthickening δ (tsupport g)) :
+    ((fun y ↦ ρ (-y)) ⋆[lsmul ℝ ℝ, μ] g) t = 0 := by
+  refine Function.notMem_support.1 fun h ↦ ht ?_
+  obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset (lsmul ℝ ℝ) h
+  have hρa := hρs ha
+  rw [mem_ball_zero_iff, norm_neg] at hρa
+  refine mem_cthickening_of_dist_le _ b δ _ (subset_tsupport _ hb) ?_
+  simpa [dist_eq_norm] using hρa.le
 
 /-- **Mollifying a measure is dual to mollifying a test function.** Let `ν` be a measure on an open
 set `Ω`, finite on compact sets, and `g` a continuous function with compact support. If the
@@ -74,12 +87,6 @@ theorem integral_integral_sub_smul_eq_integral_convolution {Ω : TopologicalSpac
   have hconv (t : G) : ((fun y ↦ ρ (-y)) ⋆[lsmul ℝ ℝ, μ] g) t = ∫ x, ρ (x - t) • g x ∂μ := by
     rw [convolution_def, ← integral_sub_left_eq_self _ μ t]
     simp
-  have hzero (t : Ω) (ht : t ∉ s) : ∫ x, ρ (x - t) • g x ∂μ = 0 := by
-    refine integral_eq_zero_of_ae (.of_forall fun x ↦ ?_)
-    by_cases hx : g x = 0
-    · simp [hx]
-    · by_contra h
-      exact ht (hmem (subset_tsupport _ hx) (left_ne_zero_of_smul h))
   -- A kernel supported in a ball has compact support, so it is bounded.
   have hρk : HasCompactSupport ρ :=
     .of_support_subset_isCompact (isCompact_closedBall 0 δ) (hρs.trans ball_subset_closedBall)
@@ -102,9 +109,10 @@ theorem integral_integral_sub_smul_eq_integral_convolution {Ω : TopologicalSpac
         by_contra h
         exact ht (hmem (subset_tsupport _ hx) h)
     _ = ∫ t in s, ∫ x, ρ (x - t) • g x ∂μ ∂ν := integral_integral_swap hint
-    _ = ∫ t, ((fun y ↦ ρ (-y)) ⋆[lsmul ℝ ℝ, μ] g) t ∂ν := by
-        simp only [hconv]
-        exact setIntegral_eq_integral_of_forall_compl_eq_zero hzero
+    _ = ∫ t in s, ((fun y ↦ ρ (-y)) ⋆[lsmul ℝ ℝ, μ] g) t ∂ν := by simp only [hconv]
+    _ = ∫ t, ((fun y ↦ ρ (-y)) ⋆[lsmul ℝ ℝ, μ] g) t ∂ν :=
+        setIntegral_eq_integral_of_forall_compl_eq_zero fun t ht ↦
+          convolution_neg_eq_zero_of_notMem_cthickening hρs ht
 
 /-- **Mollified measures converge vaguely.** Let `ν` be a measure on an open set `Ω`, finite on
 compact sets, and let `ρ i` be continuous nonnegative kernels of integral `1` whose supports shrink
@@ -133,7 +141,8 @@ theorem tendsto_integral_integral_sub_smul [IsFiniteMeasureOnCompacts μ]
     have hneg : (-·) ⁻¹' t ∈ 𝓝 (0 : G) :=
       continuous_neg.continuousAt.preimage_mem_nhds (by simpa using ht)
     filter_upwards [h _ hneg] with i hi y hy
-    simpa using hi hy
+    have hy' : -y ∈ Function.support (ρ i) := by simpa [ρ'] using hy
+    simpa using hi hy'
   -- The mollifications of `g` by the reflected kernels converge to `g` uniformly.
   have hunif : TendstoUniformly (fun i ↦ ρ' i ⋆[lsmul ℝ ℝ, μ] g) g l := by
     refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
@@ -153,18 +162,8 @@ theorem tendsto_integral_integral_sub_smul [IsFiniteMeasureOnCompacts μ]
   filter_upwards [hρc, tendsto_smallSets_iff.1 hρs _ (ball_mem_nhds 0 hδ)] with i hc hsupp
   rw [integral_integral_sub_smul_eq_integral_convolution hg hgc hc hsupp hδΩ]
   -- For supports in `ball 0 δ`, the mollification `ρ' i ⋆ g` vanishes off `s`.
-  refine setIntegral_eq_integral_of_forall_compl_eq_zero (μ := ν) fun t ht ↦ ?_
-  rw [Function.comp_apply, convolution_def]
-  refine integral_eq_zero_of_ae (.of_forall fun y ↦ ?_)
-  by_cases hy : g (t - y) = 0
-  · simp [hy]
-  by_cases hρy : ρ i (-y) = 0
-  · simp [ρ', hρy]
-  exfalso
-  refine ht (mem_cthickening_of_dist_le _ (t - y) δ _ (subset_tsupport _ hy) ?_)
-  have h := hsupp hρy
-  rw [mem_ball_zero_iff, norm_neg] at h
-  simpa [dist_eq_norm] using h.le
+  exact setIntegral_eq_integral_of_forall_compl_eq_zero (μ := ν) fun t ht ↦
+    convolution_neg_eq_zero_of_notMem_cthickening hsupp ht
 
 end Measure
 
