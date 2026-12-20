@@ -21,7 +21,8 @@ invariant subspace is either zero or the whole space. Algebraic irreducibility t
 invariant subspace. The definition applies to monoid actions by continuous linear maps.
 
 On a nonzero space, a representation is topologically irreducible precisely when every nonzero
-vector has dense scalar orbit span. On a `T₁` space, an idempotent operator commuting with a
+vector has dense scalar orbit span. A closed invariant subspace containing a cyclic vector is the
+whole space. On a `T₁` space, an idempotent operator commuting with a
 topologically irreducible representation is `0` or `1`, since its range is a closed invariant
 subspace. Algebraic irreducibility implies topological irreducibility.
 The converse holds for Hausdorff finite-dimensional spaces over a complete nontrivially normed
@@ -198,6 +199,15 @@ theorem IsTopologicallyIrreducible.topologicalClosure_span_eq_top
     (h : π.IsTopologicallyIrreducible) {v : V} (hv : v ≠ 0) :
     (Submodule.span R (Set.range fun g ↦ π g v)).topologicalClosure = ⊤ :=
   Submodule.dense_iff_topologicalClosure_eq_top.mp (h.dense_span hv)
+
+/-- A closed invariant subspace containing a cyclic vector is the whole space. -/
+theorem eq_top_of_cyclic_mem {ξ : V}
+    (hcyc : (Submodule.span R (Set.range fun g ↦ π g ξ)).topologicalClosure = ⊤)
+    {W : Submodule R V} (hW : IsClosed (W : Set V)) (hinv : ∀ g, ∀ v ∈ W, π g v ∈ W)
+    (hξ : ξ ∈ W) : W = ⊤ := by
+  rw [eq_top_iff, ← hcyc]
+  exact Submodule.topologicalClosure_minimal _
+    (Submodule.span_le.2 (by rintro _ ⟨g, rfl⟩; exact hinv g ξ hξ)) hW
 
 end Orbit
 

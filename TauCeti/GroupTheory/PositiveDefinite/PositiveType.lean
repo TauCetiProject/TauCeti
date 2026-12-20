@@ -34,7 +34,7 @@ points of `P≤1(G)` are `0` and the extreme points of `P₁(G)`.
 * B. Bekka, P. de la Harpe and A. Valette, *Kazhdan's Property (T)*, Appendix C.5, Theorem C.5.5.
 -/
 
-@[expose] public section
+public section
 
 open scoped ComplexOrder
 

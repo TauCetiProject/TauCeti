@@ -83,7 +83,7 @@ lies in `P₁(G)` when it is continuous. -/
 theorem smul_inner_map_mem_positiveTypeOne (hπ : π.IsUnitary) {v : V} (hv : v ≠ 0)
     (hcont : Continuous fun g ↦ ⟪v, π g v⟫_𝕜) :
     (‖v‖ ^ 2)⁻¹ • (fun g ↦ ⟪v, π g v⟫_𝕜) ∈ TauCeti.positiveTypeOne 𝕜 G := by
-  refine ⟨hcont.const_smul _, ?_, ?_⟩
+  refine TauCeti.mem_positiveTypeOne.2 ⟨hcont.const_smul _, ?_, ?_⟩
   · exact TauCeti.posSemidef_inv_mul_smul (hπ.posSemidef_inner_map_inv_mul v) (by positivity)
   · have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
     simp [inner_self_eq_norm_sq_to_K, RCLike.real_smul_eq_coe_mul, hv']
@@ -127,7 +127,7 @@ private theorem mem_or_mem_orthogonal_of_mem_extremePoints [CompleteSpace V] (h�
   have hs : 0 < ‖ξ₁‖ ^ 2 := by positivity
   have ht : 0 < ‖ξ₂‖ ^ 2 := by positivity
   have hst : ‖ξ₁‖ ^ 2 + ‖ξ₂‖ ^ 2 = 1 := by
-    have h1 : ⟪ξ, π 1 ξ⟫_𝕜 = 1 := hext.1.2.2
+    have h1 : ⟪ξ, π 1 ξ⟫_𝕜 = 1 := (TauCeti.mem_positiveTypeOne.1 hext.1).2.2
     rw [hsplit, map_one, one_apply_eq_self, one_apply_eq_self, inner_self_eq_norm_sq_to_K,
       inner_self_eq_norm_sq_to_K] at h1
     exact_mod_cast h1
@@ -161,7 +161,7 @@ theorem isTopologicallyIrreducible_of_mem_extremePoints [CompleteSpace V] (hπ :
     π.IsTopologicallyIrreducible := by
   have hξ0 : ξ ≠ 0 := by
     rintro rfl
-    simpa using hext.1.2.2
+    simpa using (TauCeti.mem_positiveTypeOne.1 hext.1).2.2
   refine (isTopologicallyIrreducible_iff_forall_closed_invariant π).2
     ⟨⟨ξ, 0, hξ0⟩, fun W hW hinv ↦ ?_⟩
   rcases mem_or_mem_orthogonal_of_mem_extremePoints hπ hcyc hcont hext hW hinv with h | h
@@ -232,7 +232,9 @@ theorem mem_extremePoints_positiveTypeOne [TopologicalSpace G]
     (hcont : Continuous fun g ↦ ⟪ξ, π g ξ⟫_ℂ) :
     (fun g ↦ ⟪ξ, π g ξ⟫_ℂ) ∈ Set.extremePoints ℝ (TauCeti.positiveTypeOne ℂ G) := by
   refine mem_extremePoints_iff_left.2 ⟨hπ.inner_map_mem_positiveTypeOne hξ hcont, ?_⟩
-  rintro φ₁ ⟨-, hφ₁, hφ₁1⟩ φ₂ ⟨-, hφ₂, -⟩ ⟨a, b, ha, hb, -, hab⟩
+  rintro φ₁ hφ₁' φ₂ hφ₂' ⟨a, b, ha, hb, -, hab⟩
+  obtain ⟨-, hφ₁, hφ₁1⟩ := TauCeti.mem_positiveTypeOne.1 hφ₁'
+  obtain ⟨-, hφ₂, -⟩ := TauCeti.mem_positiveTypeOne.1 hφ₂'
   -- Realize `a • φ₁ + b • φ₂` by a vector `η` of the direct sum of two GNS representations.
   have hψ₁ := TauCeti.posSemidef_inv_mul_smul hφ₁ ha.le
   have hψ₂ := TauCeti.posSemidef_inv_mul_smul hφ₂ hb.le

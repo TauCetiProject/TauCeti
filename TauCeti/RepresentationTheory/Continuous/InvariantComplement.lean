@@ -43,8 +43,6 @@ complemented.
 * `ContRepresentation.IsUnitary.inner_add_map_add_of_mem_orthogonal`: the coefficient of a sum
   `u + v` with `u` in an invariant subspace and `v` in its orthogonal complement is the sum of
   the coefficients of `u` and `v`.
-* `ContRepresentation.eq_top_of_cyclic_mem`: a closed invariant subspace containing a cyclic
-  vector is the whole space.
 * `ContRepresentation.IsUnitary.isCompl_orthogonalSubrepresentation`: a subrepresentation
   admitting an orthogonal projection is complemented by its orthogonal complement.
 * `ContRepresentation.IsUnitary.sup_orthogonalSubrepresentation_inf`: a subrepresentation
@@ -135,24 +133,6 @@ theorem invariants_invariantsOrthogonal (hρ : ρ.IsUnitary) :
 end IsUnitary
 
 end Monoid
-
-/-! ### Invariant subspaces containing a cyclic vector -/
-
-section Cyclic
-
-variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
-  {π : ContRepresentation 𝕜 G V}
-
-/-- A closed invariant subspace containing a cyclic vector is the whole space. -/
-theorem eq_top_of_cyclic_mem {ξ : V}
-    (hcyc : (Submodule.span 𝕜 (Set.range fun g ↦ π g ξ)).topologicalClosure = ⊤)
-    {W : Submodule 𝕜 V} (hW : IsClosed (W : Set V)) (hinv : ∀ g, ∀ v ∈ W, π g v ∈ W)
-    (hξ : ξ ∈ W) : W = ⊤ := by
-  rw [eq_top_iff, ← hcyc]
-  exact Submodule.topologicalClosure_minimal _
-    (Submodule.span_le.2 (by rintro _ ⟨g, rfl⟩; exact hinv g ξ hξ)) hW
-
-end Cyclic
 
 /-! ### The orthogonal complement of an invariant subspace -/
 
