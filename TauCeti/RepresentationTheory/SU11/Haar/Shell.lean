@@ -8,7 +8,8 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.RepresentationTheory.SU11.Borel
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # A two-sided Haar measure on `SU(1,1)` from ambient Lebesgue measure
@@ -28,6 +29,10 @@ hence right invariant.
 * `TauCeti.SU11.ambientDeterminant`, `TauCeti.SU11.ambientShell`,
   `TauCeti.SU11.ambientProject`: the determinant of a column, the open shell
   `0 < ambientDeterminant z < 1`, and the normalization of a column to an element of `SU(1,1)`.
+* `TauCeti.SU11.ambientDeterminant_smul`, `TauCeti.SU11.ambientProject_smul`: the determinant is
+  homogeneous of degree two, and the normalization is invariant under positive real scalars.
+* `TauCeti.SU11.continuousOn_ambientProject`, `TauCeti.SU11.measurable_ambientProject`: the
+  normalization is continuous on the columns of positive determinant, and measurable.
 * `TauCeti.SU11.ambientShellMeasure`: the image of Lebesgue measure on the shell.
 * `TauCeti.SU11.isHaarMeasure_ambientShellMeasure`: it is a left Haar measure.
 * `TauCeti.SU11.isInvInvariant_ambientShellMeasure`,
@@ -61,10 +66,19 @@ theorem continuous_ambientDeterminant : Continuous ambientDeterminant := by
   simp only [funext ambientDeterminant_def]
   fun_prop
 
+/-- The determinant of a column is homogeneous of degree two under real scalars. -/
+@[simp]
+theorem ambientDeterminant_smul (r : ℝ) (z : Fin 2 → ℂ) :
+    ambientDeterminant (r • z) = r ^ 2 * ambientDeterminant z := by
+  simp only [ambientDeterminant_def, Pi.smul_apply, norm_smul, Real.norm_eq_abs, mul_pow,
+    sq_abs]
+  ring
+
 /-- The open shell `0 < ambientDeterminant z < 1` of columns. -/
 def ambientShell : Set (Fin 2 → ℂ) := ambientDeterminant ⁻¹' Ioo 0 1
 
 /-- A column lies in the shell when its determinant lies strictly between `0` and `1`. -/
+@[simp]
 theorem mem_ambientShell {z : Fin 2 → ℂ} :
     z ∈ ambientShell ↔ 0 < ambientDeterminant z ∧ ambientDeterminant z < 1 := Iff.rfl
 
@@ -118,6 +132,26 @@ theorem entryB_ambientProject (z : Fin 2 → ℂ) :
   · rw [ambientProject_of_nonpos z (not_lt.mp h), entryB_one,
       Real.sqrt_eq_zero'.mpr (not_lt.mp h), Complex.ofReal_zero, div_zero]
 
+/-- The normalization of a column does not change when the column is multiplied by a positive real
+number. -/
+theorem ambientProject_smul {r : ℝ} (hr : 0 < r) (z : Fin 2 → ℂ) :
+    ambientProject (r • z) = ambientProject z := by
+  have hrz : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
+  have hsqrt : Real.sqrt (ambientDeterminant (r • z)) = r * Real.sqrt (ambientDeterminant z) := by
+    rw [ambientDeterminant_smul, Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq hr.le]
+  rcases lt_or_ge 0 (ambientDeterminant z) with h | h
+  · have h' : 0 < ambientDeterminant (r • z) := by
+      rw [ambientDeterminant_smul]
+      positivity
+    ext
+    · rw [entryA_ambientProject _ h', entryA_ambientProject z h, hsqrt, Pi.smul_apply,
+        Complex.real_smul, Complex.ofReal_mul, mul_div_mul_left _ _ hrz]
+    · rw [entryB_ambientProject, entryB_ambientProject, hsqrt, Pi.smul_apply, Complex.real_smul,
+        map_mul, Complex.conj_ofReal, Complex.ofReal_mul, mul_div_mul_left _ _ hrz]
+  · rw [ambientProject_of_nonpos z h, ambientProject_of_nonpos _ ?_]
+    rw [ambientDeterminant_smul]
+    exact mul_nonpos_of_nonneg_of_nonpos (sq_nonneg r) h
+
 /-- **The shell measure.** The image of Lebesgue measure on `ambientShell` under the
 normalization `ambientProject`. -/
 def ambientShellMeasure : Measure SU11 := (volume.restrict ambientShell).map ambientProject
@@ -149,7 +183,10 @@ private theorem coe_ambientProject (z : Fin 2 → ℂ) (h : 0 < ambientDetermina
   fin_cases i <;> fin_cases j <;>
     simp [columnMatrix, div_eq_mul_inv, mul_comm, Complex.conj_ofReal]
 
-private theorem continuousOn_ambientProject :
+/-- The normalization of columns is continuous on the open set of columns of positive
+determinant. -/
+@[fun_prop]
+theorem continuousOn_ambientProject :
     ContinuousOn ambientProject {z | 0 < ambientDeterminant z} := by
   refine (Topology.IsEmbedding.subtypeVal.continuousOn_iff).mpr ?_
   refine (Matrix.SpecialLinearGroup.isClosedEmbedding_val.isEmbedding.continuousOn_iff).mpr ?_
@@ -189,17 +226,14 @@ private theorem ambientDeterminant_ambientLeftMul (g : SU11) (z : Fin 2 → ℂ)
   rw [← det_columnMatrix, ← det_columnMatrix, columnMatrix_ambientLeftMul, Matrix.det_mul,
     Matrix.SpecialLinearGroup.det_coe, one_mul]
 
-/-- Left multiplication on columns preserves Lebesgue measure: its real determinant is one. -/
+/-- Left multiplication on columns preserves Lebesgue measure, as the matrix has determinant
+one. -/
 private theorem measurePreserving_ambientLeftMul (g : SU11) :
     MeasurePreserving (ambientLeftMul g) volume volume := by
   refine ⟨(ambientLeftMul g).continuous_of_finiteDimensional.measurable, ?_⟩
-  have hdet : LinearMap.det ((ambientLeftMul g).restrictScalars ℝ) = 1 := by
-    rw [LinearMap.det_restrictScalars, ambientLeftMul, Matrix.det_mulVecLin,
-      Matrix.SpecialLinearGroup.det_coe, map_one]
-  simpa only [hdet, inv_one, abs_one, ENNReal.ofReal_one, one_smul,
-    LinearMap.coe_restrictScalars] using Measure.map_linearMap_addHaar_eq_smul_addHaar
-      (volume : Measure (Fin 2 → ℂ)) (f := (ambientLeftMul g).restrictScalars ℝ)
-      (hdet ▸ one_ne_zero)
+  simpa only [g.val.det_coe, norm_one, one_pow, ENNReal.ofReal_one, inv_one, one_smul,
+    ambientLeftMul, Matrix.coe_mulVecLin] using
+    TauCeti.map_mulVec_addHaar_eq_smul (μ := volume) g.val.det_ne_zero
 
 private theorem preimage_ambientShell_ambientLeftMul (g : SU11) :
     ambientLeftMul g ⁻¹' ambientShell = ambientShell := by
@@ -228,11 +262,6 @@ private theorem ambientDeterminant_groupColumn (g : SU11) :
   simp only [ambientDeterminant_def, groupColumn, Matrix.cons_val_zero, Matrix.cons_val_one,
     Complex.norm_conj, norm_entryA_sq_sub_norm_entryB_sq]
 
-private theorem ambientDeterminant_smul (r : ℝ) (z : Fin 2 → ℂ) :
-    ambientDeterminant (r • z) = r ^ 2 * ambientDeterminant z := by
-  simp only [ambientDeterminant_def, Pi.smul_apply, norm_smul, Real.norm_eq_abs, mul_pow,
-    sq_abs]
-  ring
 
 /-- A column of positive determinant is the multiple `√(ambientDeterminant z)` of the first
 column of its normalization. -/
@@ -253,15 +282,13 @@ private theorem smul_groupColumn_ambientProject (z : Fin 2 → ℂ) (h : 0 < amb
 /-- A positive multiple of the first column of `g` normalizes to `g`. -/
 private theorem ambientProject_smul_groupColumn (g : SU11) {r : ℝ} (hr : 0 < r) :
     ambientProject (r • groupColumn g) = g := by
-  have hrz : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
-  have hd : ambientDeterminant (r • groupColumn g) = r ^ 2 := by
-    rw [ambientDeterminant_smul, ambientDeterminant_groupColumn, mul_one]
-  have hpos : 0 < ambientDeterminant (r • groupColumn g) := hd ▸ pow_pos hr 2
+  have hd := ambientDeterminant_groupColumn g
+  rw [ambientProject_smul hr]
   ext
-  · rw [entryA_ambientProject _ hpos, hd, Real.sqrt_sq hr.le]
-    simp [groupColumn, hrz]
-  · rw [entryB_ambientProject, hd, Real.sqrt_sq hr.le]
-    simp [groupColumn, hrz, Complex.conj_ofReal]
+  · rw [entryA_ambientProject _ (hd ▸ one_pos), hd]
+    simp [groupColumn]
+  · rw [entryB_ambientProject, hd]
+    simp [groupColumn]
 
 /-- Half the first column of an element lies in the shell. -/
 private theorem inv_two_smul_groupColumn_mem_ambientShell (g : SU11) :
@@ -367,8 +394,7 @@ instance isInvInvariant_ambientShellMeasure : ambientShellMeasure.IsInvInvariant
     fun z _ ↦ ambientProject_ambientInversion z
 
 /-- **The shell measure is right invariant**, by left invariance and inversion invariance. -/
-instance isMulRightInvariant_ambientShellMeasure : ambientShellMeasure.IsMulRightInvariant := by
-  rw [← Measure.inv_eq_self ambientShellMeasure]
-  infer_instance
+instance isMulRightInvariant_ambientShellMeasure : ambientShellMeasure.IsMulRightInvariant :=
+  Measure.isMulRightInvariant_of_isInvInvariant ambientShellMeasure
 
 end TauCeti.SU11

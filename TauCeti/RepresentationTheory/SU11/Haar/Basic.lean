@@ -453,17 +453,15 @@ instance isHaarMeasure_eulerHaar : eulerHaar.IsHaarMeasure := by
   exact Measure.IsHaarMeasure.smul _ (ENNReal.inv_ne_zero.mpr ENNReal.ofReal_ne_top)
     (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr (by positivity)).ne')
 
-/-- Inversion preserves the Haar measure in Euler angles. -/
-instance isInvInvariant_eulerHaar : eulerHaar.IsInvInvariant where
-  inv_eq_self := by
-    rw [eulerHaar_eq_smul_ambientShellMeasure, Measure.inv_def,
-      Measure.map_smul,
-      Measure.map_inv_eq_self]
-    exact measurable_inv.aemeasurable
-
 /-- **`SU(1,1)` is unimodular**: `eulerHaar` is right invariant. -/
 instance isMulRightInvariant_eulerHaar : eulerHaar.IsMulRightInvariant := by
   rw [eulerHaar_eq_smul_ambientShellMeasure]
   infer_instance
+
+/-- Inversion preserves the Haar measure in Euler angles. -/
+instance isInvInvariant_eulerHaar : eulerHaar.IsInvInvariant where
+  inv_eq_self := by
+    rw [eulerHaar_eq_smul_ambientShellMeasure]
+    exact ((Measure.measurePreserving_inv ambientShellMeasure).smul_measure _).map_eq
 
 end TauCeti.SU11

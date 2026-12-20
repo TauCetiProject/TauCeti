@@ -296,12 +296,7 @@ theorem measurePreserving_circleExp_add_half_sub_half :
       (circleArcLength.prod ((2 : ℝ≥0∞) • circleArcLength)) := by
     refine hα.skew_product (g := fun α γ ↦ Circle.exp ((α + γ) / 2)) (by fun_prop)
       (ae_of_all _ fun α ↦ ?_)
-    have he : (fun γ : ℝ ↦ Circle.exp ((α + γ) / 2)) =
-        (Circle.exp (α / 2) * ·) ∘ (fun γ : ℝ ↦ Circle.exp (γ / 2)) := by
-      funext γ
-      rw [add_div, Circle.exp_add, Function.comp_apply]
-    rw [he, ← Measure.map_map (measurable_const_mul _) hγ.measurable, hγ.map_eq,
-      map_mul_left_eq_self]
+    simpa only [add_div, Circle.exp_add] using (hγ.mul_left _ (Circle.exp (α / 2))).map_eq
   have hpres :=
     (measurePreserving_prod_div_swap circleArcLength ((2 : ℝ≥0∞) • circleArcLength)).comp hskew
   rw [Measure.prod_smul_left] at hpres
