@@ -33,7 +33,10 @@ are needed to test tensorial forms against each other.
   Over the base set `U` of the trivialization at `b₀ = π x₀`, with fibre coordinate `h`, the map
   `x ↦ ψ(π x) Ad(h(x)⁻¹) z₀` is equivariant because `h(x · g) = h(x) g`; for a smooth bump function
   `ψ` at `b₀` supported in `U` it extends by zero to the whole total space, and
-  `z₀ = Ad(h(x₀)) z` gives the value `z` at `x₀`.
+  `z₀ = Ad(h(x₀)) z` gives the value `z` at `x₀`. Letting `z₀` depend on the base point through a
+  section `s` of the bundle, `z₀(b) = Ad(h(s b)) v`, gives sections `ξ_v` of `ad P`, linear in `v`,
+  with `ξ_v(s b · g) = Ad(g⁻¹) v` near a point of the base
+  (`TauCeti.PrincipalBundle.exists_linearMap_adTensorialForms_zero_apply_op_smul_eq`).
 * **Tensorial one-forms take every value.** Over a base of positive dimension, for every point `x`
   of the total space and every `z ∈ 𝔤` there are a tensorial one-form `η` and a tangent vector `v`
   at `x` with `η_x(v) = z` (`TauCeti.PrincipalBundle.exists_adTensorialForms_one_apply_eq`): take
@@ -56,6 +59,8 @@ are needed to test tensorial forms against each other.
 * `TauCeti.PrincipalBundle.baseFormSMul_apply`: `(π^* c) ξ` evaluates as `c(dπ v) ξ(x)`.
 * `TauCeti.PrincipalBundle.exists_adTensorialForms_zero_apply_eq`: a section of the adjoint
   bundle with a prescribed value at a point and compact support on the base.
+* `TauCeti.PrincipalBundle.exists_linearMap_adTensorialForms_zero_apply_op_smul_eq`: sections of
+  the adjoint bundle with prescribed values along a local section, linear in the value.
 * `TauCeti.PrincipalBundle.exists_adTensorialForms_one_apply_eq`: over a base of positive
   dimension, a tensorial one-form takes a prescribed value on some tangent vector at a point.
 * `TauCeti.PrincipalBundle.evalAdTensorialForms_surjective`: evaluation of sections of `ad P` at a
@@ -164,50 +169,90 @@ retyping the smoothness and scalar multiplication instances below are sought on
 private def adEnd (g : G) : EG →L[ℝ] EG :=
   Lie.adjointContinuousLinearMap (I := IG) g
 
-variable {b₀ : B} {ψ : B → ℝ} {z₀ : EG}
+variable {b₀ : B} {ψ : B → ℝ} {z : B → EG}
 
 variable (IG) in
-/-- The map `x ↦ ψ(π x) Ad(h(x)⁻¹) z₀` on the total space, for a function `ψ` on the base, where
-`h` is the fibre coordinate in the trivialization at `b₀`. -/
-private def bumpSection (b₀ : B) (ψ : B → ℝ) (z₀ : EG) (x : ManifoldTotalSpace G P) : EG :=
-  ψ (proj G P x) • adEnd IG (fiberCoord G P b₀ x)⁻¹ z₀
+/-- The map `x ↦ ψ(π x) Ad(h(x)⁻¹) z(π x)` on the total space, for functions `ψ` and `z` on the
+base, where `h` is the fibre coordinate in the trivialization at `b₀`. -/
+private def bumpSection (b₀ : B) (ψ : B → ℝ) (z : B → EG) (x : ManifoldTotalSpace G P) : EG :=
+  ψ (proj G P x) • adEnd IG (fiberCoord G P b₀ x)⁻¹ (z (proj G P x))
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG]
   [PrincipalBundle G P] in
 private theorem bumpSection_eq_zero {x : ManifoldTotalSpace G P}
-    (hx : proj G P x ∉ tsupport ψ) : bumpSection IG b₀ ψ z₀ x = 0 := by
+    (hx : proj G P x ∉ tsupport ψ) : bumpSection IG b₀ ψ z x = 0 := by
   rw [bumpSection, image_eq_zero_of_notMem_tsupport hx, zero_smul]
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [IsManifold IB ∞ B] [PrincipalBundle G P] in
-/-- The map `x ↦ ψ(π x) Ad(h(x)⁻¹) z₀` is smooth when `ψ` is smooth with closed support in the base
-set of the trivialization at `b₀`: it is smooth over that base set and vanishes off the preimage of
-the support of `ψ`. -/
+/-- The map `x ↦ ψ(π x) Ad(h(x)⁻¹) z(π x)` is smooth when `ψ` is smooth with closed support in the
+base set of the trivialization at `b₀` and `z` is smooth at the points of that support: it is smooth
+over that base set and vanishes off the preimage of the support of `ψ`. -/
 private theorem contMDiff_bumpSection (hψ : ContMDiff IB 𝓘(ℝ) ∞ ψ)
-    (hψU : tsupport ψ ⊆ (trivializationAt G P b₀).baseSet) :
-    ContMDiff (IB.prod IG) 𝓘(ℝ, EG) ∞ (bumpSection (G := G) (P := P) IG b₀ ψ z₀) := by
-  have hproj : Continuous (proj G P) := (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous
+    (hψU : tsupport ψ ⊆ (trivializationAt G P b₀).baseSet)
+    (hz : ∀ b ∈ tsupport ψ, ContMDiffAt IB 𝓘(ℝ, EG) ∞ z b) :
+    ContMDiff (IB.prod IG) 𝓘(ℝ, EG) ∞ (bumpSection (G := G) (P := P) IG b₀ ψ z) := by
+  have hproj := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
   refine contMDiff_of_tsupport fun x hx ↦ ?_
   have hx' : proj G P x ∈ tsupport ψ :=
-    ((tsupport_smul_subset_left _ _).trans (tsupport_comp_subset_preimage ψ hproj)) hx
+    ((tsupport_smul_subset_left _ _).trans (tsupport_comp_subset_preimage ψ hproj.continuous)) hx
   have hAd : ContMDiffAt (IB.prod IG) 𝓘(ℝ, EG →L[ℝ] EG) ∞
       (fun y ↦ adEnd IG (fiberCoord G P b₀ y)⁻¹) x :=
     (Lie.contMDiff_adjointContinuousLinearMap (I := IG) (G := G) _).comp x
       (contMDiffAt_fiberCoord (hψU hx')).inv
-  exact ((hψ _).comp x (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG x)).smul
-    (hAd.clm_apply contMDiffAt_const)
+  exact ((hψ _).comp x (hproj x)).smul (hAd.clm_apply ((hz _ hx').comp x (hproj x)))
 
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- The map `x ↦ ψ(π x) Ad(h(x)⁻¹) z₀` is equivariant when the support of `ψ` lies in the base set
-of the trivialization at `b₀`, since `h(x · g) = h(x) g` there. -/
+/-- The map `x ↦ ψ(π x) Ad(h(x)⁻¹) z(π x)` is equivariant when the support of `ψ` lies in the base
+set of the trivialization at `b₀`, since `h(x · g) = h(x) g` there. -/
 private theorem bumpSection_op_smul (hψU : tsupport ψ ⊆ (trivializationAt G P b₀).baseSet)
     (g : G) (x : ManifoldTotalSpace G P) :
-    bumpSection IG b₀ ψ z₀ (op g • x) = adEnd IG g⁻¹ (bumpSection IG b₀ ψ z₀ x) := by
+    bumpSection IG b₀ ψ z (op g • x) = adEnd IG g⁻¹ (bumpSection IG b₀ ψ z x) := by
   by_cases hx : proj G P x ∈ tsupport ψ
   · rw [bumpSection, bumpSection, proj_smul, fiberCoord_op_smul (hψU hx) g, mul_inv_rev, map_smul]
     -- `Ad(g⁻¹ h⁻¹) = Ad(g⁻¹) ∘ Ad(h⁻¹)`, read on the model space through `adEnd`.
     exact congrArg (ψ (proj G P x) • ·)
-      (DFunLike.congr_fun (Lie.adjointContinuousLinearMap_mul (I := IG) _ _) z₀)
+      (DFunLike.congr_fun (Lie.adjointContinuousLinearMap_mul (I := IG) _ _) (z (proj G P x)))
   · rw [bumpSection_eq_zero hx, bumpSection_eq_zero (by rwa [proj_smul]), map_zero]
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG]
+  [PrincipalBundle G P] in
+private theorem bumpSection_add (z z' : B → EG) (x : ManifoldTotalSpace G P) :
+    bumpSection IG b₀ ψ (z + z') x = bumpSection IG b₀ ψ z x + bumpSection IG b₀ ψ z' x := by
+  simp only [bumpSection, Pi.add_apply, map_add, smul_add]
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG]
+  [PrincipalBundle G P] in
+private theorem bumpSection_smul (c : ℝ) (z : B → EG) (x : ManifoldTotalSpace G P) :
+    bumpSection IG b₀ ψ (c • z) x = c • bumpSection IG b₀ ψ z x := by
+  simp only [bumpSection, Pi.smul_apply, map_smul, smul_comm c]
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+private theorem ofFunction_apply (f : C^∞⟮IB.prod IG, ManifoldTotalSpace G P; 𝓘(ℝ, EG), EG⟯)
+    (x : ManifoldTotalSpace G P) (u : Fin 0 → TangentSpace (IB.prod IG) x) :
+    (SmoothForm.ofFunction f : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x u =
+      f x := by
+  rw [show u = 0 from Subsingleton.elim _ _]
+  exact congrFun (SmoothForm.ofFunction_apply_zero f) x
+
+variable (IG) in
+/-- The map `x ↦ ψ(π x) Ad(h(x)⁻¹) z(π x)`, as a section of the adjoint bundle. -/
+private def bumpForm (hψ : ContMDiff IB 𝓘(ℝ) ∞ ψ)
+    (hψU : tsupport ψ ⊆ (trivializationAt G P b₀).baseSet)
+    (hz : ∀ b ∈ tsupport ψ, ContMDiffAt IB 𝓘(ℝ, EG) ∞ z b) : adTensorialForms G P IB IG 0 :=
+  ⟨SmoothForm.ofFunction ⟨bumpSection IG b₀ ψ z, contMDiff_bumpSection hψ hψU hz⟩,
+    mem_adTensorialForms.2 ⟨fun _ _ i _ ↦ i.elim0, fun g x v ↦
+      (ofFunction_apply ⟨bumpSection IG b₀ ψ z, contMDiff_bumpSection hψ hψU hz⟩ _ _).trans
+        ((bumpSection_op_smul hψU g x).trans (congrArg _
+          (ofFunction_apply ⟨bumpSection IG b₀ ψ z, contMDiff_bumpSection hψ hψU hz⟩ x v).symm))⟩⟩
+
+variable (IG) in
+private theorem bumpForm_apply (hψ : ContMDiff IB 𝓘(ℝ) ∞ ψ)
+    (hψU : tsupport ψ ⊆ (trivializationAt G P b₀).baseSet)
+    (hz : ∀ b ∈ tsupport ψ, ContMDiffAt IB 𝓘(ℝ, EG) ∞ z b) (x : ManifoldTotalSpace G P)
+    (v : Fin 0 → TangentSpace (IB.prod IG) x) :
+    (bumpForm IG hψ hψU hz : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x v =
+      bumpSection IG b₀ ψ z x :=
+  ofFunction_apply ⟨bumpSection IG b₀ ψ z, contMDiff_bumpSection hψ hψU hz⟩ x v
 
 end BumpSection
 
@@ -226,21 +271,72 @@ theorem exists_adTensorialForms_zero_apply_eq [FiniteDimensional ℝ EB] [T2Spac
   obtain ⟨ψ, -, hψU⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := IB) b₀).mem_iff.1
     ((trivializationAt G P b₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P b₀))
   set z₀ : EG := adEnd IG (fiberCoord G P b₀ x₀) z
-  set F : C^∞⟮IB.prod IG, ManifoldTotalSpace G P; 𝓘(ℝ, EG), EG⟯ :=
-    ⟨bumpSection IG b₀ ψ z₀, contMDiff_bumpSection ψ.contMDiff hψU⟩ with hF
-  have hξ (x : ManifoldTotalSpace G P) (v : Fin 0 → TangentSpace (IB.prod IG) x) :
-      (SmoothForm.ofFunction F : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val
-        x v = bumpSection IG b₀ ψ z₀ x := by
-    rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, hF, ContMDiffMap.coeFn_mk]
-  have hten : IsAdTensorialForm
-      (SmoothForm.ofFunction F : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) :=
-    ⟨fun _ _ i _ ↦ i.elim0, fun g x v ↦ by
-      rw [hξ, hξ]
-      exact bumpSection_op_smul hψU g x⟩
-  refine ⟨⟨_, mem_adTensorialForms.2 hten⟩, tsupport ψ, ψ.hasCompactSupport, ?_,
-    fun x hx ↦ by rw [hξ, bumpSection_eq_zero hx]⟩
-  rw [hξ, bumpSection, ψ.eq_one, one_smul]
+  have hz : ∀ b ∈ tsupport ψ, ContMDiffAt IB 𝓘(ℝ, EG) ∞ (fun _ ↦ z₀) b :=
+    fun _ _ ↦ contMDiffAt_const
+  refine ⟨bumpForm IG ψ.contMDiff hψU hz, tsupport ψ, ψ.hasCompactSupport, ?_,
+    fun x hx ↦ by rw [bumpForm_apply IG, bumpSection_eq_zero hx]⟩
+  rw [bumpForm_apply IG, bumpSection, ψ.eq_one, one_smul]
   exact Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap _ z
+
+/-- **Sections of the adjoint bundle with prescribed values along a local section.** Let `s` be a
+section of the bundle, smooth over an open set `V` of the base. Every point `b₀ ∈ V` has an open
+neighbourhood `U ⊆ V` with a linear map `v ↦ ξ_v` from the Lie algebra to the sections of the
+adjoint bundle such that `ξ_v(s b · g) = Ad(g⁻¹) v` for all `b ∈ U` and `g ∈ G`. -/
+theorem exists_linearMap_adTensorialForms_zero_apply_op_smul_eq [FiniteDimensional ℝ EB]
+    [T2Space B] {s : B → ManifoldTotalSpace G P} {V : Set B} (hV : IsOpen V)
+    (hs : ContMDiffOn IB (IB.prod IG) ∞ s V) (hsp : ∀ b ∈ V, proj G P (s b) = b) {b₀ : B}
+    (hb₀ : b₀ ∈ V) :
+    ∃ U : Set B, IsOpen U ∧ b₀ ∈ U ∧ U ⊆ V ∧ ∃ Z : EG →ₗ[ℝ] adTensorialForms G P IB IG 0,
+      ∀ v, ∀ b ∈ U, ∀ g : G,
+        (Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val (op g • s b) 0 =
+          Lie.adjointContinuousLinearMap (I := IG) g⁻¹ v := by
+  -- A bump function `χ` at `b₀` supported in `V` and in the base set of the trivialization at
+  -- `b₀`, and the open set `U` where it is one.
+  obtain ⟨χ, -, hχVT⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := IB) b₀).mem_iff.1
+    (Filter.inter_mem (hV.mem_nhds hb₀) ((trivializationAt G P b₀).open_baseSet.mem_nhds
+      (mem_baseSet_trivializationAt G P b₀)))
+  set U := interior {b | χ b = 1}
+  have hUχ (b : B) (hb : b ∈ U) : χ b = 1 := interior_subset hb
+  have hUV (b : B) (hb : b ∈ U) : b ∈ V ∩ (trivializationAt G P b₀).baseSet :=
+    hχVT (subset_tsupport _ (by rw [mem_support, hUχ b hb]; exact one_ne_zero))
+  -- The sections `x ↦ χ(π x) Ad(h(x)⁻¹) Ad(h(s(π x))) v`, equal to `χ v` along `s`.
+  have hz (v : EG) : ∀ b ∈ tsupport χ, ContMDiffAt IB 𝓘(ℝ, EG) ∞
+      (fun b ↦ adEnd IG (fiberCoord G P b₀ (s b)) v) b := fun b hb ↦
+    ((Lie.contMDiff_adjointContinuousLinearMap (I := IG) (G := G) _).comp b
+      ((contMDiffAt_fiberCoord (by
+        change proj G P (s b) ∈ _
+        rw [hsp b (hχVT hb).1]
+        exact (hχVT hb).2)).comp b (hs.contMDiffAt (hV.mem_nhds (hχVT hb).1)))).clm_apply
+      contMDiffAt_const
+  have hχT : tsupport χ ⊆ (trivializationAt G P b₀).baseSet := fun b hb ↦ (hχVT hb).2
+  let Z : EG →ₗ[ℝ] adTensorialForms G P IB IG 0 :=
+    { toFun v := bumpForm IG χ.contMDiff hχT (hz v)
+      map_add' v w := Subtype.ext <| Subtype.ext <| funext fun x ↦
+        ContinuousAlternatingMap.ext fun u ↦ by
+          change _ = (bumpForm IG χ.contMDiff hχT (hz v) :
+              SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x u +
+            (bumpForm IG χ.contMDiff hχT (hz w) :
+              SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x u
+          simp only [bumpForm_apply IG]
+          rw [← bumpSection_add]
+          simp only [map_add]
+          rfl
+      map_smul' c v := Subtype.ext <| Subtype.ext <| funext fun x ↦
+        ContinuousAlternatingMap.ext fun u ↦ by
+          change _ = c • (bumpForm IG χ.contMDiff hχT (hz v) :
+              SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x u
+          simp only [bumpForm_apply IG]
+          rw [← bumpSection_smul]
+          simp only [map_smul]
+          rfl }
+  refine ⟨U, isOpen_interior, mem_interior_iff_mem_nhds.2 χ.eventuallyEq_one,
+    fun b hb ↦ (hUV b hb).1, Z, fun v b hb g ↦ ?_⟩
+  change (bumpForm IG χ.contMDiff hχT (hz v) :
+    SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val (op g • s b) 0 = _
+  rw [bumpForm_apply IG, bumpSection_op_smul hχT, bumpSection, hsp b (hUV b hb).1, hUχ b hb,
+    one_smul]
+  exact congrArg (adEnd IG g⁻¹)
+    (Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap (I := IG) _ v)
 
 /-- **Tensorial one-forms take every value.** At a point `x` of the total space of a principal
 bundle over a base of positive dimension, for every `z` in the Lie algebra there are a tensorial
