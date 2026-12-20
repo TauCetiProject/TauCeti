@@ -389,17 +389,6 @@ private theorem sum_range_sum_level {M : Type*} [AddCommMonoid M] {k₀ : ℤ} {
   have := hs i hi
   omega
 
-omit [Countable ι] in
-/-- The levels of the cells of a finite set lie in a window `[k₀, k₀ + N)`. -/
-theorem exists_level_bounds (s : Finset ι) :
-    ∃ k₀ : ℤ, ∃ N : ℕ, ∀ i ∈ s, k₀ ≤ A.level i ∧ A.level i < k₀ + N := by
-  obtain ⟨a, ha⟩ := (s.image A.level).bddBelow
-  obtain ⟨b, hb⟩ := (s.image A.level).bddAbove
-  refine ⟨a, (b - a + 1).toNat, fun i hi ↦ ?_⟩
-  have h₁ := ha (Finset.mem_coe.2 (Finset.mem_image_of_mem _ hi))
-  have h₂ := hb (Finset.mem_coe.2 (Finset.mem_image_of_mem _ hi))
-  constructor <;> omega
-
 omit [Countable ι] [NormedSpace ℝ E] in
 /-- When all levels of `s` lie in `[k₀, k₀ + N)`, the level sums of the levels `k₀ + m` for
 `m < N` add up to the sum over `s`. -/
