@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.WittVector.Isocrystal
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.RingTheory.Isocrystal.Equiv
+
+import Mathlib.CategoryTheory.HomCongr
 
 /-!
 # Finite isocrystals and Mathlib's `WittVector.Isocrystal`
@@ -30,6 +31,9 @@ isomorphisms of the two notions agree.
   directions between `WittVector.IsocrystalEquiv` and isomorphisms of finite isocrystals.
 
 ## Main results
+
+* `TauCeti.FiniteIsocrystal.toWittHomOfFinite_bijective` and
+  `TauCeti.FiniteIsocrystal.isoEquivWittEquiv` compare arbitrary finite objects.
 
 * `TauCeti.FiniteIsocrystal.ofWittHom_bijective`: `ofWittHom` is a bijection, so the
   comparison is fully faithful.
@@ -186,5 +190,52 @@ iff the associated finite isocrystals are isomorphic. -/
 theorem nonempty_equiv_iff_nonempty_iso :
     Nonempty (V ≃ᶠⁱ[p, k] V') ↔ Nonempty (ofWitt σ hσ V ≅ ofWitt σ hσ V') :=
   ⟨fun ⟨e⟩ => ⟨ofWittIso σ hσ e⟩, fun ⟨i⟩ => ⟨toWittEquiv σ hσ i⟩⟩
+
+@[simp]
+theorem toLinearMap_toWittHomOfFinite {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D') :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    (toWittHomOfFinite σ hσ f).toLinearMap = f.hom := (rfl)
+
+@[simp]
+theorem hom_hom_ofWittToWittIso (D : FiniteIsocrystal.{u} σ) :
+    letI := toWitt σ hσ D
+    letI : Module.Finite K(p, k) D := D.finite
+    (ofWittToWittIso σ hσ D).hom.hom = LinearMap.id := by
+  let := toWitt σ hσ D
+  let : Module.Finite K(p, k) D := D.finite
+  exact isoMk_hom_hom (D := (ofWitt σ hσ D)) (D' := D) (LinearEquiv.refl _ _) (fun _ => rfl)
+
+@[simp]
+theorem hom_inv_ofWittToWittIso (D : FiniteIsocrystal.{u} σ) :
+    letI := toWitt σ hσ D
+    letI : Module.Finite K(p, k) D := D.finite
+    (ofWittToWittIso σ hσ D).inv.hom = LinearMap.id := by
+  let := toWitt σ hσ D
+  let : Module.Finite K(p, k) D := D.finite
+  exact isoMk_inv_hom (D := (ofWitt σ hσ D)) (D' := D) (LinearEquiv.refl _ _) (fun _ => rfl)
+
+/-- Forgetting finiteness is fully faithful on arbitrary finite isocrystals. -/
+theorem toWittHomOfFinite_bijective (D D' : FiniteIsocrystal.{u} σ) :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    Function.Bijective (toWittHomOfFinite σ hσ (D := D) (D' := D')) := by
+  let := toWitt σ hσ D
+  let := toWitt σ hσ D'
+  exact Function.bijective_iff_has_inverse.mpr
+    ⟨fun f => ofHom f.toLinearMap fun x => (f.frob_equivariant x).symm,
+      fun _ => rfl, fun _ => rfl⟩
+
+/-- Isomorphisms of finite isocrystals correspond to equivalences of their Witt isocrystals. -/
+noncomputable def isoEquivWittEquiv (D D' : FiniteIsocrystal.{u} σ) :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    (D ≅ D') ≃ (D ≃ᶠⁱ[p, k] D') := by
+  letI := toWitt σ hσ D
+  letI := toWitt σ hσ D'
+  letI : Module.Finite K(p, k) D := D.finite
+  letI : Module.Finite K(p, k) D' := D'.finite
+  exact (Iso.isoCongr (ofWittToWittIso σ hσ D) (ofWittToWittIso σ hσ D')).symm.trans
+    ⟨toWittEquiv σ hσ, ofWittIso σ hσ, ofWittIso_toWittEquiv σ hσ, toWittEquiv_ofWittIso σ hσ⟩
 
 end TauCeti.FiniteIsocrystal
