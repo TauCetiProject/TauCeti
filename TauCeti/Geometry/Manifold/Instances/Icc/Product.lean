@@ -276,7 +276,7 @@ theorem fst_prodIccBandBoundaryDiffeomorphProd_apply :
     letI := J.prodIccBandChartedSpace Y hn a b
     ∀ q : (𝓡∂ (n + 1)).boundary (Y × Icc a b),
       (J.prodIccBandBoundaryDiffeomorphProd Y hn a b (k := k) q).1 = (q : Y × Icc a b).1 :=
-  fun _ ↦ rfl
+  fun _ ↦ (rfl)
 
 /-- The boundary diffeomorphism `∂(Y × [a, b]) ≅ Y × ∂[a, b]` keeps the endpoint coordinate. -/
 @[simp]
@@ -285,7 +285,7 @@ theorem coe_snd_prodIccBandBoundaryDiffeomorphProd_apply :
     ∀ q : (𝓡∂ (n + 1)).boundary (Y × Icc a b),
       ((J.prodIccBandBoundaryDiffeomorphProd Y hn a b (k := k) q).2 : Icc a b) =
         (q : Y × Icc a b).2 :=
-  fun _ ↦ rfl
+  fun _ ↦ (rfl)
 
 /-- The inverse of `∂(Y × [a, b]) ≅ Y × ∂[a, b]` pairs a point of `Y` with an endpoint. -/
 @[simp]

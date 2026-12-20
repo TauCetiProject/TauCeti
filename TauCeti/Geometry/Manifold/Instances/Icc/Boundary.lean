@@ -54,6 +54,7 @@ theorem boundary_unitInterval : (𝓡∂ (0 + 1)).boundary unitInterval = {0, 1}
 
 /-- A point of `[a, b]` lies in the manifold boundary, for the interval charts at the model
 dimension `0 + 1` (`TauCeti.instChartedSpaceIccZeroAddOne`), exactly when it is `⊥` or `⊤`. -/
+@[simp]
 theorem mem_boundary_Icc_iff (z : Icc a b) :
     z ∈ (𝓡∂ (0 + 1)).boundary (Icc a b) ↔ z = ⊥ ∨ z = ⊤ :=
   Set.ext_iff.1 boundary_Icc z
