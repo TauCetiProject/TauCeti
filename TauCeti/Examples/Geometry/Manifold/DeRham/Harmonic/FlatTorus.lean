@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.FlatTorus
 
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoPiMul
 
 /-!
@@ -109,30 +110,6 @@ def oneAddMulCosVolumeForm (s : ℝ) : SmoothForm 𝓘(ℝ, ℝ^2) (FlatTorus 2)
   funVolumeForm (fun t ↦ 1 + s * cos (2 * π * t)) (by fun_prop)
     fun t ↦ congrArg (1 + s * ·) (cos_two_pi_mul_add_one t)
 
-private theorem deriv_cos_mul (a : ℝ) :
-    deriv (fun t : ℝ ↦ cos (a * t)) = fun t ↦ -a * sin (a * t) := by
-  funext t
-  have h := ((hasDerivAt_id t).const_mul a).cos
-  simp only [id, mul_one] at h
-  rw [h.deriv]
-  ring
-
-private theorem deriv_neg_mul_sin_mul (a : ℝ) :
-    deriv (fun t : ℝ ↦ -a * sin (a * t)) = fun t ↦ -a ^ 2 * cos (a * t) := by
-  funext t
-  have h := (((hasDerivAt_id t).const_mul a).sin).const_mul (-a)
-  simp only [id, mul_one] at h
-  rw [h.deriv]
-  ring
-
-private theorem deriv_sin_mul_div {a : ℝ} (ha : a ≠ 0) :
-    deriv (fun t : ℝ ↦ sin (a * t) / a) = fun t ↦ cos (a * t) := by
-  funext t
-  have h := (((hasDerivAt_id t).const_mul a).sin).div_const a
-  simp only [id, mul_one] at h
-  rw [h.deriv]
-  field_simp
-
 /-- `-(2π) sin(2πx₀) dx₁`, the codifferential of `cos(2πx₀) dx₀ ∧ dx₁` up to sign, is `-4π²` times
 `(2π)⁻¹ sin(2πx₀) dx₁`. -/
 private theorem funDxOne_neg_mul_sin_eq_smul :
@@ -143,17 +120,18 @@ private theorem funDxOne_neg_mul_sin_eq_smul :
 
 /-- `cos(2πx₀) dx₀ ∧ dx₁ = d((2π)⁻¹ sin(2πx₀) dx₁)` on the flat torus. -/
 theorem mextDerivₗ_sinDxOne : mextDerivₗ 𝓘(ℝ, ℝ^2) 1 sinDxOne = cosVolumeForm :=
-  mextDerivₗ_funDxOne _ _ _ _ (deriv_sin_mul_div (by positivity))
+  mextDerivₗ_funDxOne _ _ _ _ (funext (deriv_sin_mul_div (by positivity)))
 
 /-- **The Hodge Laplacian of `cos(2πx₀) dx₀ ∧ dx₁`** on the flat torus is `4π²` times it. -/
 theorem hodgeLaplacian_cosVolumeForm :
     SmoothForm.hodgeLaplacian (orientation 2) (by norm_num : 1 + 1 + 0 = 2) cosVolumeForm =
       (4 * π ^ 2) • cosVolumeForm := by
-  rw [cosVolumeForm, hodgeLaplacian_funVolumeForm _ _ (by fun_prop)
+  rw [cosVolumeForm, hodgeLaplacian_funVolumeForm (g' := fun t ↦ -(2 * π) * sin (2 * π * t))
+      (g'' := fun t ↦ -(4 * π ^ 2) * cos (2 * π * t)) _ _ (by fun_prop)
       (fun t ↦ congrArg (-(2 * π) * ·) (sin_two_pi_mul_add_one t)) (by fun_prop)
-      (fun t ↦ congrArg (-(4 * π ^ 2) * ·) (cos_two_pi_mul_add_one t)) (deriv_cos_mul (2 * π))
-      ((deriv_neg_mul_sin_mul (2 * π)).trans <| funext fun t ↦
-        show -(2 * π) ^ 2 * cos (2 * π * t) = -(4 * π ^ 2) * cos (2 * π * t) by ring),
+      (fun t ↦ congrArg (-(4 * π ^ 2) * ·) (cos_two_pi_mul_add_one t))
+      (funext fun t ↦ (deriv_cos_mul (2 * π) t).trans (neg_mul _ _).symm)
+      (funext fun t ↦ by rw [deriv_const_mul _ (by fun_prop), deriv_sin_mul]; ring),
     neg_eq_iff_eq_neg, funVolumeForm_eq_smul _ _ _ _ (-(4 * π ^ 2)) fun _ ↦ rfl]
   exact neg_smul (M := SmoothForm 𝓘(ℝ, ℝ^2) (FlatTorus 2) ℝ 2) _ _
 
@@ -179,7 +157,8 @@ theorem primitiveSelectorTop_cosVolumeForm :
       sinDxOne := by
   rw [primitiveSelectorTop_apply, greenOperatorTop_cosVolumeForm, map_smul, cosVolumeForm,
     codifferential_funVolumeForm _ _ (by fun_prop)
-      (fun t ↦ congrArg (-(2 * π) * ·) (sin_two_pi_mul_add_one t)) (deriv_cos_mul (2 * π)),
+      (fun t ↦ congrArg (-(2 * π) * ·) (sin_two_pi_mul_add_one t))
+      (funext fun t ↦ (deriv_cos_mul (2 * π) t).trans (neg_mul _ _).symm),
     funDxOne_neg_mul_sin_eq_smul, smul_neg, smul_smul, ← neg_smul,
     show -((4 * π ^ 2)⁻¹ * -(4 * π ^ 2)) = 1 by field_simp]
   exact one_smul ℝ _
@@ -216,7 +195,7 @@ theorem oneAddCosDxZero_eq_add_mextDerivₗ :
     oneAddCosDxZero =
       funDx 0 (fun _ ↦ 1) contDiff_const (fun _ ↦ rfl) + mextDerivₗ 𝓘(ℝ, ℝ^2) 0 sinCoordZero := by
   rw [sinCoordZero, mextDerivₗ_funCoord 0 _ _ (g' := fun t ↦ cos (2 * π * t)) (by fun_prop)
-    cos_two_pi_mul_add_one (deriv_sin_mul_div (by positivity))]
+    cos_two_pi_mul_add_one (funext (deriv_sin_mul_div (by positivity)))]
   exact funDx_eq_add 0 _ _ contDiff_const (fun _ ↦ rfl) _ _ fun _ ↦ rfl
 
 /-- **The harmonic representative of `(1 + cos(2πx₀)) dx₀`** on the flat two-torus is `dx₀`:
@@ -231,28 +210,18 @@ theorem harmonicProjection_oneAddCosDxZero :
 
 /-! ### The exact one-forms of the flat torus -/
 
-private theorem cos_mul_add_one (j : ℕ) (t : ℝ) :
-    cos (2 * π * (j + 1) * (t + 1)) = cos (2 * π * (j + 1) * t) := by
-  rw [show 2 * π * (j + 1) * (t + 1) = 2 * π * (j + 1) * t + ((j + 1 : ℕ) : ℝ) * (2 * π) by
-    push_cast; ring]
-  exact cos_add_nat_mul_two_pi _ _
-
-private theorem sin_mul_add_one (j : ℕ) (t : ℝ) :
-    sin (2 * π * (j + 1) * (t + 1)) = sin (2 * π * (j + 1) * t) := by
-  rw [show 2 * π * (j + 1) * (t + 1) = 2 * π * (j + 1) * t + ((j + 1 : ℕ) : ℝ) * (2 * π) by
-    push_cast; ring]
-  exact sin_add_nat_mul_two_pi _ _
-
 /-- The one-form `cos(2π(j + 1)xᵢ) dxᵢ` on the flat torus. -/
 private def cosDx {n : ℕ} (i : Fin n) (j : ℕ) : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) ℝ 1 :=
-  funDx i (fun t ↦ cos (2 * π * (j + 1) * t)) (by fun_prop) (cos_mul_add_one j)
+  funDx i (fun t ↦ cos (2 * π * (j + 1) * t)) (by fun_prop)
+    fun t ↦ by exact_mod_cast cos_two_pi_mul_intCast_mul_add_one (j + 1) t
 
 /-- `cos(2π(j + 1)xᵢ) dxᵢ = d((2π(j + 1))⁻¹ sin(2π(j + 1)xᵢ))` is exact. -/
 private theorem cosDx_mem_exactForms {n : ℕ} (i : Fin n) (j : ℕ) :
     cosDx i j ∈ exactForms 𝓘(ℝ, ℝ^n) (FlatTorus n) 1 :=
   (exactForms_succ _ 0).ge ⟨funCoord i (fun t ↦ sin (2 * π * (j + 1) * t) / (2 * π * (j + 1)))
-    (by fun_prop) (fun t ↦ congrArg (· / (2 * π * (j + 1))) (sin_mul_add_one j t)),
-    mextDerivₗ_funCoord i _ _ _ _ (deriv_sin_mul_div (by positivity))⟩
+    (by fun_prop) (fun t ↦ congrArg (· / (2 * π * (j + 1)))
+      (by exact_mod_cast sin_two_pi_mul_intCast_mul_add_one (j + 1) t)),
+    mextDerivₗ_funCoord i _ _ _ _ (funext (deriv_sin_mul_div (by positivity)))⟩
 
 /-- `cos(2π(j + 1)xᵢ) dxᵢ` is an eigenform of the Hodge Laplacian for the eigenvalue
 `(2π(j + 1))²`. -/
@@ -260,10 +229,14 @@ private theorem hasEigenvector_hodgeLaplacian_cosDx {n l : ℕ} (i : Fin n) (hl 
     (j : ℕ) : Module.End.HasEigenvector (SmoothForm.hodgeLaplacian (orientation n) hl)
       ((2 * π * (j + 1)) ^ 2) (cosDx i j) := by
   refine ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h ↦ ?_⟩
-  · rw [cosDx, hodgeLaplacian_funDx i _ _ hl (by fun_prop)
-        (fun t ↦ congrArg (-(2 * π * (j + 1)) ^ 2 * ·) (cos_mul_add_one j t))
-        (deriv_cos_mul _) (deriv_neg_mul_sin_mul _),
-      funDx_eq_smul i _ _ (by fun_prop) (cos_mul_add_one j) _ fun _ ↦ rfl]
+  · rw [cosDx, hodgeLaplacian_funDx (g' := fun t ↦ -(2 * π * (j + 1)) * sin (2 * π * (j + 1) * t))
+        (g'' := fun t ↦ -(2 * π * (j + 1)) ^ 2 * cos (2 * π * (j + 1) * t)) i _ _ hl (by fun_prop)
+        (fun t ↦ congrArg (-(2 * π * (j + 1)) ^ 2 * ·)
+          (by exact_mod_cast cos_two_pi_mul_intCast_mul_add_one (j + 1) t))
+        (funext fun t ↦ (deriv_cos_mul (2 * π * (j + 1)) t).trans (neg_mul _ _).symm)
+        (funext fun t ↦ by rw [deriv_const_mul _ (by fun_prop), deriv_sin_mul]; ring),
+      funDx_eq_smul i _ _ (by fun_prop)
+        (fun t ↦ by exact_mod_cast cos_two_pi_mul_intCast_mul_add_one (j + 1) t) _ fun _ ↦ rfl]
     exact (neg_smul (M := SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) ℝ 1) _ _).symm.trans
       (congrArg (· • _) (neg_neg _))
   · -- At `t = 0` the coefficient is `cos 0 = 1`.
@@ -275,8 +248,10 @@ Hodge Laplacian for the distinct eigenvalues `4π²j²`, so they are linearly in
 
 On the flat circle `ℝ / ℤ`, where every one-form is closed (`TauCeti.mem_closedForms_top`), a
 closed one-form is therefore determined by its de Rham class only up to this
-infinite-dimensional space, while its harmonic representative, a constant multiple of `dx`, is
-unique (`TauCeti.FlatTorus.finrank_harmonicForms`). -/
+infinite-dimensional space, while its harmonic representative, a constant multiple of `dx`
+(`TauCeti.FlatTorus.harmonicForms_eq_range_constForm`), is unique: the harmonic projection kills
+exact forms (`TauCeti.harmonicProjection_mextDerivₗ`) and fixes harmonic ones
+(`TauCeti.coe_harmonicProjection_of_mem`). -/
 theorem not_finiteDimensional_exactForms_one {n : ℕ} [NeZero n] :
     ¬ FiniteDimensional ℝ (exactForms 𝓘(ℝ, ℝ^n) (FlatTorus n) 1) := by
   intro _

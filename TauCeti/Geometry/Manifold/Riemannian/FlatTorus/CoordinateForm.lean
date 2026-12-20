@@ -12,6 +12,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.DifferentialForm
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Orientation
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.HodgeStar
 
+import TauCeti.Analysis.Calculus.PeriodicDeriv
+
 /-!
 # Forms depending on one coordinate on the flat torus
 
@@ -218,16 +220,6 @@ private theorem codifferential_smul_euclideanDx {l : ℕ} [Fact (finrank ℝ (�
     smul_apply, euclideanDx_apply]
   simp
 
-/-- The derivative of a smooth function is smooth. -/
-private theorem contDiff_deriv (hg : ContDiff ℝ ∞ g) : ContDiff ℝ ∞ (deriv g) :=
-  (contDiff_infty_iff_deriv.1 hg).2
-
-/-- The derivative of a `1`-periodic function is `1`-periodic. -/
-private theorem deriv_add_one (hp : ∀ t, g (t + 1) = g t) (t : ℝ) :
-    deriv g (t + 1) = deriv g t := by
-  rw [← deriv_comp_add_const]
-  exact congrArg (deriv · t) (funext hp)
-
 /-- If the form `g(xᵢ) α` of the torus vanishes, then `g(yᵢ) α(v) = 0` for all `y` and `v`. -/
 private theorem apply_mul_eq_zero_of_funSmul_eq_zero (i : Fin n) (hg : ContDiff ℝ ∞ g)
     (hp : ∀ t, g (t + 1) = g t) {α : (ℝ^n) [⋀^Fin k]→L[ℝ] ℝ} (h : funSmul i g hg hp α = 0)
@@ -358,7 +350,8 @@ theorem codifferential_funDx {l : ℕ} (hl : 0 + 1 + l = n) (hgg' : deriv g = g'
 /-- **`g(xᵢ) dxᵢ` is coclosed exactly when `g` is constant**, that is when `g' = 0`. -/
 theorem codifferential_funDx_eq_zero_iff {l : ℕ} (hl : 0 + 1 + l = n) :
     SmoothForm.codifferential (orientation n) hl (funDx i g hg hp) = 0 ↔ ∀ t, deriv g t = 0 := by
-  rw [codifferential_funDx i hg hp (contDiff_deriv hg) (deriv_add_one hp) hl rfl, neg_eq_zero,
+  have hp' : ∀ t, deriv g (t + 1) = deriv g t := Function.Periodic.deriv hp
+  rw [codifferential_funDx i hg hp (contDiff_infty_iff_deriv.1 hg).2 hp' hl rfl, neg_eq_zero,
     funCoord_eq_zero_iff]
 
 /-- **The Hodge Laplacian of `g(xᵢ)`** on the flat torus, `Δ = d*d` on functions, is
@@ -369,8 +362,9 @@ theorem hodgeLaplacian_funCoord {l : ℕ} (hl : 0 + (l + 1) = n) {g'' : ℝ → 
     SmoothForm.hodgeLaplacian (orientation n) hl (funCoord i g hg hp) =
       -funCoord i g'' hg'' hp'' := by
   subst hgg'
+  have hp' : ∀ t, deriv g (t + 1) = deriv g t := Function.Periodic.deriv hp
   rw [SmoothForm.hodgeLaplacian_zero_add_one _ hl (by omega),
-    mextDerivₗ_funCoord i hg hp (contDiff_deriv hg) (deriv_add_one hp) rfl,
+    mextDerivₗ_funCoord i hg hp (contDiff_infty_iff_deriv.1 hg).2 hp' rfl,
     codifferential_funDx i _ _ hg'' hp'' _ hg'g'']
 
 /-- **The Hodge Laplacian of `g(xᵢ) dxᵢ`** on the flat torus is `-g''(xᵢ) dxᵢ`. -/
@@ -378,8 +372,10 @@ theorem hodgeLaplacian_funDx {l : ℕ} (hl : 1 + l = n) {g'' : ℝ → ℝ} (hg'
     (hp'' : ∀ t, g'' (t + 1) = g'' t) (hgg' : deriv g = g') (hg'g'' : deriv g' = g'') :
     SmoothForm.hodgeLaplacian (orientation n) hl (funDx i g hg hp) = -funDx i g'' hg'' hp'' := by
   subst hgg'
-  have hd := codifferential_funDx i hg hp (contDiff_deriv hg) (deriv_add_one hp) (by omega) rfl
-  have hdd := mextDerivₗ_funCoord i (contDiff_deriv hg) (deriv_add_one hp) hg'' hp'' hg'g''
+  have hg' := (contDiff_infty_iff_deriv.1 hg).2
+  have hp' : ∀ t, deriv g (t + 1) = deriv g t := Function.Periodic.deriv hp
+  have hd := codifferential_funDx i hg hp hg' hp' (by omega) rfl
+  have hdd := mextDerivₗ_funCoord i hg' hp' hg'' hp'' hg'g''
   -- `Δ = d*d + dd*`, without the first term in the top degree, and `d(g(xᵢ) dxᵢ) = 0`.
   rcases l with _ | l
   · rw [SmoothForm.hodgeLaplacian_add_one_zero, hd, map_neg, hdd]
