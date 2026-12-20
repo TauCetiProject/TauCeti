@@ -5,92 +5,82 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.BilinearMap
+public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
-import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.LinearAlgebra.Pi
-import TauCeti.LinearAlgebra.Dimension.Localization
+import TauCeti.Algebra.Module.Torsion.Finite
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
-# Scaled dual families of a finite linearly independent family
+# Scaled dual families of a finite linearly independent family of functionals
 
-Let `R` be a domain and `p : M × N → R` a pairing that separates the points of `N`
-(`p.flip` is injective), for instance a perfect pairing. For a finite linearly independent family
-`v` in `N` there need not be a family `x` in `M` with `p (xᵢ) (vⱼ) = δᵢⱼ`: the pairing
-`ℤ × ℤ → ℤ`, `(a, b) ↦ ab` is perfect and `v = (2)` is linearly independent, but `2` has no dual
-vector. There is one up to a common nonzero scalar: `p (xᵢ) (vⱼ) = a δᵢⱼ` for some `a ≠ 0`.
+Let `R` be a domain and `f` a finite linearly independent family of linear functionals on `M`.
+There need not be a family `x` in `M` with `fⱼ(xᵢ) = δᵢⱼ`: on `M = ℤ` the functional `f = (2 ·)`
+is linearly independent, but `2` takes no value `1`. There is one up to a common nonzero scalar:
+`fⱼ(xᵢ) = a δᵢⱼ` for some `a ≠ 0`.
 
-The proof: the map `ρ : M → R^ι`, `x ↦ (p x vⱼ)ⱼ` has torsion cokernel, since a functional on
-`R^ι` killing its range is `c ↦ Σ cⱼ φⱼ` with `Σ φⱼ vⱼ` paired to zero by all of `M`, so it is
-zero, while a non-torsion element of the cokernel is detected by a coordinate of an embedding of
-`coker ρ / torsion` into a free module. So every basis vector `eⱼ` has a nonzero multiple `aⱼ eⱼ`
-in the range of `ρ`, and `a = Π aⱼ` works for all of them.
+The proof: the map `ρ : M → R^ι`, `x ↦ (fⱼ x)ⱼ` has torsion cokernel, since a functional on `R^ι`
+killing its range is `c ↦ Σ cⱼ φⱼ` with `Σ φⱼ fⱼ = 0`, so it is zero
+(`Submodule.isTorsion_quotient_of_forall_dual_eq_zero`). A finite torsion module is annihilated by
+a single `a ≠ 0`, so every `a eⱼ` lies in the range of `ρ`.
+
+For a pairing `p : M × N → R` and a linearly independent family `v` in `N`, the functionals
+`p(·, vⱼ)` are linearly independent when `p.flip` is injective, for instance for a perfect pairing.
 
 ## Main results
 
-* `LinearMap.exists_forall_apply_eq_ite_of_linearIndependent`: a family `x` in `M` and `a ≠ 0`
-  with `p (xᵢ) (vⱼ) = a δᵢⱼ`.
+* `Submodule.isTorsion_quotient_of_forall_dual_eq_zero`: for a finite module `P` over a domain, if
+  every functional killing a submodule `L` is zero, then `P ⧸ L` is torsion.
+* `LinearIndependent.exists_forall_apply_eq_ite`: a family `x` in `M` and `a ≠ 0` with
+  `fⱼ(xᵢ) = a δᵢⱼ`.
 -/
 
 public section
 
-namespace LinearMap
+variable {R M P ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
+  [AddCommGroup P] [Module R P]
 
-variable {R M N ι : Type*} [CommRing R] [IsDomain R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Finite ι] [DecidableEq ι]
+namespace Submodule
 
-/-- For a pairing `p` separating the points of `N` over a domain, a finite linearly independent
-family `v` in `N` has a dual family up to a common nonzero scalar `a`:
-`p (xᵢ) (vⱼ) = a δᵢⱼ`. -/
-theorem exists_forall_apply_eq_ite_of_linearIndependent (p : M →ₗ[R] N →ₗ[R] R)
-    (hp : Function.Injective p.flip) {v : ι → N} (hv : LinearIndependent R v) :
-    ∃ a : R, a ≠ 0 ∧ ∃ x : ι → M, ∀ i j, p (x i) (v j) = if i = j then a else 0 := by
+/-- For a finite module `P` over a domain, if every functional vanishing on `L` is zero, then
+`P ⧸ L` is torsion. -/
+theorem isTorsion_quotient_of_forall_dual_eq_zero [Module.Finite R P] {L : Submodule R P}
+    (h : ∀ φ : Module.Dual R P, (∀ x ∈ L, φ x = 0) → φ = 0) : Module.IsTorsion R (P ⧸ L) := by
+  intro q
+  by_contra hq
+  let T := torsion R (P ⧸ L)
+  have hqT : T.mkQ q ≠ 0 := by
+    rwa [Ne, mkQ_apply, Quotient.mk_eq_zero, mem_torsion_iff]
+  obtain ⟨ψ, hψ⟩ := TauCeti.Module.Dual.injective_eval_iff.1
+    (TauCeti.Module.Dual.injective_eval_of_finite (R := R)) _ hqT
+  have h0 := h (ψ ∘ₗ T.mkQ ∘ₗ L.mkQ) fun x hx => by simp [(Quotient.mk_eq_zero L).2 hx]
+  obtain ⟨c, rfl⟩ := L.mkQ_surjective q
+  exact hψ (by simpa using congr($h0 c))
+
+end Submodule
+
+/-- A finite linearly independent family `f` of functionals over a domain has a dual family up to
+a common nonzero scalar `a`: `fⱼ(xᵢ) = a δᵢⱼ`. -/
+theorem LinearIndependent.exists_forall_apply_eq_ite [Finite ι] [DecidableEq ι]
+    {f : ι → Module.Dual R M} (hf : LinearIndependent R f) :
+    ∃ a : R, a ≠ 0 ∧ ∃ x : ι → M, ∀ i j, f j (x i) = if i = j then a else 0 := by
   cases nonempty_fintype ι
-  let ρ : M →ₗ[R] ι → R := LinearMap.pi fun j => p.flip (v j)
-  let L := LinearMap.range ρ
+  let ρ : M →ₗ[R] ι → R := LinearMap.pi f
   let e : ι → ι → R := fun i j => if i = j then 1 else 0
-  -- A functional on `R^ι` killing the range of `ρ` is zero.
-  have hann (φ : (ι → R) →ₗ[R] R) (hφ : ∀ x, φ (ρ x) = 0) : φ = 0 := by
-    have h0 : ∑ j, φ (e j) • v j = 0 := hp <| by
-      ext x
-      have := hφ x
-      rw [pi_apply_eq_sum_univ] at this
-      simpa [ρ, map_sum, mul_comm] using this
-    have hc := Fintype.linearIndependent_iff.1 hv _ h0
-    refine LinearMap.ext fun y => ?_
-    rw [pi_apply_eq_sum_univ]
-    simp [e, hc]
-  -- The cokernel of `ρ` is torsion.
-  have htors : Module.IsTorsion R ((ι → R) ⧸ L) := by
-    intro q
-    by_contra hq
-    let T := Submodule.torsion R ((ι → R) ⧸ L)
-    have hqT : T.mkQ q ≠ 0 := by
-      rwa [Ne, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_torsion_iff]
-    obtain ⟨r, f, hf⟩ := Module.Finite.exists_injective_linearMap_pi_of_isTorsionFree R
-      (((ι → R) ⧸ L) ⧸ T)
-    obtain ⟨l, hl⟩ : ∃ l, f (T.mkQ q) l ≠ 0 := by
-      by_contra! h
-      exact hqT (hf ((funext h).trans (map_zero f).symm))
-    let ψ := LinearMap.proj (R := R) (φ := fun _ : Fin r => R) l ∘ₗ f
-    have hψ : ψ (T.mkQ q) ≠ 0 := hl
-    have h := hann (ψ ∘ₗ T.mkQ ∘ₗ L.mkQ) fun x => by
-      simp [L, (Submodule.Quotient.mk_eq_zero L).2 (LinearMap.mem_range_self ρ x)]
-    obtain ⟨c, rfl⟩ := L.mkQ_surjective q
-    exact hψ (by simpa using congr($h c))
-  -- Each `eⱼ` has a nonzero multiple in the range of `ρ`.
-  have hmul (j : ι) : ∃ a : R, a ≠ 0 ∧ ∃ y : M, ρ y = a • e j := by
-    obtain ⟨a, ha⟩ := htors (x := L.mkQ (e j))
-    rw [Submonoid.smul_def, ← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at ha
-    obtain ⟨y, hy⟩ := ha
-    exact ⟨a, nonZeroDivisors.coe_ne_zero a, y, hy⟩
-  choose a ha y hy using hmul
-  refine ⟨∏ k, a k, Finset.prod_ne_zero_iff.2 fun k _ => ha k,
-    fun i => (∏ k ∈ Finset.univ.erase i, a k) • y i, fun i j => ?_⟩
-  have hij : p (y i) (v j) = a i * e i j := by simpa [ρ] using congr_fun (hy i) j
-  rw [LinearMap.map_smul₂, hij, smul_eq_mul, ← mul_assoc,
-    Finset.prod_erase_mul _ _ (Finset.mem_univ i)]
-  simp [e]
-
-end LinearMap
+  have htors : Module.IsTorsion R ((ι → R) ⧸ LinearMap.range ρ) :=
+    Submodule.isTorsion_quotient_of_forall_dual_eq_zero fun φ hφ => by
+      have h0 : ∑ j, φ (e j) • f j = 0 := by
+        ext x
+        have := hφ (ρ x) (LinearMap.mem_range_self ρ x)
+        rw [LinearMap.pi_apply_eq_sum_univ] at this
+        simpa [ρ, mul_comm] using this
+      have hc := Fintype.linearIndependent_iff.1 hf _ h0
+      refine LinearMap.ext fun y => ?_
+      rw [LinearMap.pi_apply_eq_sum_univ]
+      simp [e, hc]
+  obtain ⟨a, ha, hta⟩ := Module.IsTorsion'.exists_isTorsionBy_of_finite htors
+  choose x hx using fun i => (Module.isTorsionBy_quotient_iff _ a).1 hta (e i)
+  refine ⟨a, nonZeroDivisors.ne_zero ha, x, fun i j => ?_⟩
+  simpa [ρ, e] using congr_fun (hx i) j

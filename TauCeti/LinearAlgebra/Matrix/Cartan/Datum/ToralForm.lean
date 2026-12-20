@@ -47,10 +47,10 @@ the bicharacter `β(y, z) = t^B(y, z)` (`AddChar.zpowBichar`). It is symmetric, 
 
 For finite `ι` a toral form exists, with no condition on `X` and `Y` beyond the perfect pairing:
 they need not be free or of finite rank. Since the `dᵢhᵢ` are linearly independent and `X`
-separates the points of `Y`, there are `xᵢ ∈ X` and `a ≠ 0` with `⟨xᵢ, dⱼhⱼ⟩ = a δᵢⱼ`
-(`LinearMap.exists_forall_apply_eq_ite_of_linearIndependent`). With `ψᵢ = ⟨xᵢ, ·⟩`, `a⁻¹ψ` is a
-rational coordinate system on the span of the `dᵢhᵢ`, and Kac's formula for the form vanishing on
-the complement `⋂ ker ψᵢ`, cleared of denominators, is
+separates the points of `Y`, the functionals `⟨·, dⱼhⱼ⟩` on `X` are linearly independent, so there
+are `xᵢ ∈ X` and `a ≠ 0` with `⟨xᵢ, dⱼhⱼ⟩ = a δᵢⱼ` (`LinearIndependent.exists_forall_apply_eq_ite`).
+With `ψᵢ = ⟨xᵢ, ·⟩`, `a⁻¹ψ` is a rational coordinate system on the span of the `dᵢhᵢ`, and Kac's
+formula for the form vanishing on the complement `⋂ ker ψᵢ`, cleared of denominators, is
 `B(y, z) = a Σᵢ (ψᵢ(y)⟨αᵢ, z⟩ + ψᵢ(z)⟨αᵢ, y⟩) - Σᵢⱼ ψᵢ(y) ψⱼ(z) ⟨αᵢ, dⱼhⱼ⟩` with scale `a²`; it is
 symmetric because `⟨αᵢ, dⱼhⱼ⟩ = dⱼaⱼᵢ = dᵢaᵢⱼ = ⟨αⱼ, dᵢhᵢ⟩`.
 
@@ -161,16 +161,18 @@ the lattices `X` and `Y` need not be free or of finite rank. -/
 instance instNonemptyToralForm [Finite ι] : Nonempty D.ToralForm := by
   classical
   cases nonempty_fintype ι
-  obtain ⟨a, ha, x, hx⟩ := D.pairing.exists_forall_apply_eq_ite_of_linearIndependent
-    (LinearMap.IsPerfPair.bijective_right D.pairing).injective D.linearIndependent_simpleTorus
-  let prod (f g : Y →ₗ[ℤ] ℤ) : LinearMap.BilinForm ℤ Y := (LinearMap.mul ℤ ℤ).compl₁₂ f g
+  have hf : LinearIndependent ℤ (D.pairing.flip ∘ D.simpleTorus) :=
+    D.linearIndependent_simpleTorus.map' D.pairing.flip
+      (LinearMap.ker_eq_bot.2 (LinearMap.IsPerfPair.bijective_right D.pairing).injective)
+  obtain ⟨a, ha, x, hx⟩ := hf.exists_forall_apply_eq_ite
   let ψ (i : ι) : Y →ₗ[ℤ] ℤ := D.pairing (x i)
   let r (i : ι) : Y →ₗ[ℤ] ℤ := D.pairing (D.root i)
-  let B : LinearMap.BilinForm ℤ Y := a • ∑ i, (prod (ψ i) (r i) + prod (r i) (ψ i)) -
-    ∑ i, ∑ j, D.pairing (D.root i) (D.simpleTorus j) • prod (ψ i) (ψ j)
+  let B : LinearMap.BilinForm ℤ Y :=
+    a • ∑ i, (LinearMap.BilinForm.linMulLin (ψ i) (r i) + .linMulLin (r i) (ψ i)) -
+      ∑ i, ∑ j, D.pairing (D.root i) (D.simpleTorus j) • .linMulLin (ψ i) (ψ j)
   have hB (y z : Y) : B y z = a * ∑ i, (ψ i y * r i z + r i y * ψ i z) -
       ∑ i, ∑ j, D.pairing (D.root i) (D.simpleTorus j) * (ψ i y * ψ j z) := by
-    simp [B, prod, LinearMap.sum_apply]
+    simp [B, LinearMap.BilinForm.linMulLin_apply, LinearMap.sum_apply]
   refine ⟨⟨B, a.natAbs ^ 2, pow_pos (Int.natAbs_pos.2 ha) 2, ?_, fun k z => ?_⟩⟩
   · refine ⟨fun y z => ?_⟩
     simp only [hB]
@@ -181,7 +183,7 @@ instance instNonemptyToralForm [Finite ι] : Nonempty D.ToralForm := by
       refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
       rw [D.pairing_root_simpleTorus_comm]
       ring
-  · have hψ (i : ι) : ψ i (D.simpleTorus k) = if i = k then a else 0 := hx i k
+  · have hψ (i : ι) : ψ i (D.simpleTorus k) = if i = k then a else 0 := by simpa using hx i k
     simp only [hB, hψ, Finset.sum_add_distrib, ite_mul, zero_mul, mul_ite, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ite_true, Nat.cast_pow, Int.natCast_natAbs, sq_abs]
     simp only [r]
