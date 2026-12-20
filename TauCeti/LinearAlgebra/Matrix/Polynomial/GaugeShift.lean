@@ -12,8 +12,8 @@ import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 /-!
 # The right-factor gauge shift
 
-Given a matrix polynomial factorization `A(z) = M(z) (z I - B)` over a field `K` (for example
-`M(z) = L D(z)`), the normalized gauge `R(z) = I - z⁻¹ B` (`Matrix.rightFactorGauge` pointwise,
+Given a matrix polynomial factorization `A(z) = M(z) (z I - B)` over a field `K`,
+the normalized gauge `R(z) = I - z⁻¹ B` (`Matrix.rightFactorGauge` pointwise,
 `Matrix.rightFactorGaugeRat` and `Matrix.rightFactorGaugeGL` over `K(X)`) satisfies
 `R(q X) A(X) R(X)⁻¹ = (X I - q⁻¹ B) M(X)` over `K(X)` for `q ∈ Kˣ`.
 Pointwise, for `z ≠ 0`, we have `R(q z) A(z) = (z I - q⁻¹ B) M(z) R(z)` without cancellation.

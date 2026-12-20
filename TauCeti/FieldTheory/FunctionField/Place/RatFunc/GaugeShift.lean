@@ -252,10 +252,10 @@ theorem cartanExponents_adicOfIrreducible_X_rightFactorGaugeGL {B : Matrix (Fin 
   have hfac : rightFactorGaugeGL B =
       Matrix.GeneralLinearGroup.scalar (Fin n) (π ^ (-1 : ℤ)) * C := by
     ext i j
-    rw [coe_rightFactorGaugeGL, rightFactorGaugeRat_eq_inv_X_smul_charmatrix, Units.val_mul,
-      Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.diagonal_mul,
-      Units.val_zpow_eq_zpow_val, _root_.zpow_neg_one, Units.val_mk0, Matrix.smul_apply,
-      smul_eq_mul, IsUnit.unit_spec]
+    rw [coe_rightFactorGaugeGL, rightFactorGaugeRat_eq_inv_X_smul_charmatrix]
+    rw [Units.val_mul, Matrix.GeneralLinearGroup.coe_scalar,
+      Matrix.scalar_apply, Matrix.diagonal_mul]
+    simp [π, C]
   funext i
   rw [hfac, Matrix.GeneralLinearGroup.cartanExponents_scalar_zpow_mul (R := P₀.integers)
     (ϖ := ϖ) (π := π) (P₀.irreducible_of_isUniformizer hX_unif) rfl (-1) C i, hC_zero]
@@ -304,11 +304,8 @@ theorem cartanExponents_rightFactorGaugeGL_of_charpoly_eq_prod {B : Matrix (Fin 
         fun i : Fin n ↦ if i.val + 1 = n then 1 else 0
       else 0 := by
   have hBunit : IsUnit B := by
-    rw [isUnit_iff_isUnit_det]
-    have hdet := Matrix.det_eq_sign_charpoly_coeff B
-    rw [coeff_zero_eq_eval_zero, hB, eval_prod] at hdet; rw [hdet]
-    exact (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
-      (Finset.prod_ne_zero_iff.mpr fun j _ ↦ by simpa using ha j)).isUnit
+    rw [isUnit_iff_not_X_dvd_charpoly, hB, X_dvd_iff, coeff_zero_eq_eval_zero, eval_prod]
+    exact Finset.prod_ne_zero_iff.mpr fun j _ ↦ by simpa using ha j
   by_cases hP0 : P = Place.adicOfIrreducible (irreducible_X (R := K))
   · subst hP0; simpa using cartanExponents_adicOfIrreducible_X_rightFactorGaugeGL hBunit
   · rw [ite_eq_right hP0]

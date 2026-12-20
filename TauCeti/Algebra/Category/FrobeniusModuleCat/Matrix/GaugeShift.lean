@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift
 /-!
 # Right-factor gauge shifts of matrix difference systems
 
-The normalized right-factor gauge produces the shifted matrix polynomial after rescaling.
+Gauging the system with matrix `M(X) (X I - B)` by `I - X⁻¹ B` gives `(X I - q⁻¹ B) M(X)`.
 
 ## References
 
@@ -29,8 +29,7 @@ namespace TauCeti.MatrixDifferenceSystem
 
 variable {K : Type*} [Field K]
 
-/-- Effect of `rightFactorGaugeGL B` on a `MatrixDifferenceSystem` whose matrix is
-`M(X) (X I - B)`. -/
+/-- Gauging the system with matrix `M(X) (X I - B)` by `I - X⁻¹ B` gives `(X I - q⁻¹ B) M(X)`. -/
 theorem matrix_gauge_rightFactorGaugeGL {m : ℕ} (q : Kˣ) (M : Matrix (Fin m) (Fin m) K[X])
     (B : Matrix (Fin m) (Fin m) K) (A : GL (Fin m) (RatFunc K))
     (hA : (A : Matrix (Fin m) (Fin m) (RatFunc K)) =
@@ -41,10 +40,7 @@ theorem matrix_gauge_rightFactorGaugeGL {m : ℕ} (q : Kˣ) (M : Matrix (Fin m) 
   have hinv : (((rightFactorGaugeGL B)⁻¹ : GL (Fin m) (RatFunc K)) :
       Matrix (Fin m) (Fin m) (RatFunc K)) = (rightFactorGaugeRat B)⁻¹ :=
     by rw [Matrix.coe_units_inv, coe_rightFactorGaugeGL]
-  -- The twisted map uses Units.map on mapMatrix and the matrix size projects from mk.
-  -- Matching Units.val_mul and val_map_apply needs both definitional reductions.
-  erw [MatrixDifferenceSystem.gauge_matrix, Units.val_mul, Units.val_mul,
-    Matrix.GeneralLinearGroup.val_map_apply, coe_rightFactorGaugeGL, hinv, hA]
+  rw [gauge_matrix_val, coe_rightFactorGaugeGL, hinv, hA]
   exact map_rescale_rightFactorGaugeRat_mul_mul_inv q M B
 
 end TauCeti.MatrixDifferenceSystem
