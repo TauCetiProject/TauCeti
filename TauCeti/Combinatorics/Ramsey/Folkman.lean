@@ -210,13 +210,20 @@ theorem IsFolkmanBound.one_le [Nonempty κ] (h : IsFolkmanBound (m + 1) κ n) : 
   obtain ⟨x, -, hpos, hsum, -⟩ := h fun _ ↦ Classical.arbitrary κ
   exact (hpos 0).trans_le ((single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ 0)).trans hsum)
 
+/-- For `m = 1`, the single generator `1` shows that `1` is a Folkman bound for every `κ`. -/
+theorem isFolkmanBound_one : IsFolkmanBound 1 κ 1 := fun _ ↦
+  ⟨fun _ ↦ 1, fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ one_pos, by simp,
+    fun I J hI hJ ↦ by rw [hI.eq_univ, hJ.eq_univ]⟩
+
+/-- For `m = 1` the Folkman number is at most `1`, for every `κ`. -/
+theorem folkmanNumber_one_le : folkmanNumber 1 κ ≤ 1 :=
+  isFolkmanBound_one.folkmanNumber_le
+
 /-- Check: for nonempty `κ`, the Folkman number for `m = 1` is `1`. -/
 @[simp]
-theorem folkmanNumber_one [Nonempty κ] : folkmanNumber 1 κ = 1 := by
-  have hb : IsFolkmanBound 1 κ 1 := fun χ ↦ ⟨fun _ ↦ 1, fun _ _ _ ↦ Subsingleton.elim _ _,
-    fun _ ↦ one_pos, by simp, fun I J hI hJ ↦ by rw [hI.eq_univ, hJ.eq_univ]⟩
-  exact le_antisymm hb.folkmanNumber_le
-    (IsFolkmanBound.one_le (m := 0) hb.isFolkmanBound_folkmanNumber)
+theorem folkmanNumber_one [Nonempty κ] : folkmanNumber 1 κ = 1 :=
+  le_antisymm folkmanNumber_one_le
+    (IsFolkmanBound.one_le (m := 0) isFolkmanBound_one.isFolkmanBound_folkmanNumber)
 
 /-- Check: with one colour and `m = 2`, the Folkman number is `3`, attained by the generators
 `2, 1`. -/
@@ -237,10 +244,11 @@ theorem mpcRowMonoNumber_two_one_one_fin_two_le :
     mpcRowMonoNumber 2 1 1 (Fin 2) ≤ vdWNumber 3 (Fin 2) := by
   simpa [mpcRowMonoNumber_one] using mpcRowMonoNumber_succ_le (κ := Fin 2) 1 1 1
 
-/-- Check: for `m = 1` the single product is `2`, since `2 ^ folkmanNumber 1 κ = 2`. -/
-theorem eq_two_of_one_lt_of_prod_le_two_pow_folkmanNumber_one [Nonempty κ] {x : Fin 1 → ℕ}
+/-- Check: for `m = 1` the single product is `2`, since `2 ^ folkmanNumber 1 κ ≤ 2`. -/
+theorem eq_two_of_one_lt_of_prod_le_two_pow_folkmanNumber_one {x : Fin 1 → ℕ}
     (h1 : 1 < x 0) (h2 : ∏ i, x i ≤ 2 ^ folkmanNumber 1 κ) : x 0 = 2 := by
-  rw [folkmanNumber_one, Fin.prod_univ_one] at h2
+  rw [Fin.prod_univ_one] at h2
+  have := h2.trans (Nat.pow_le_pow_right two_pos (folkmanNumber_one_le (κ := κ)))
   omega
 
 end TauCeti
