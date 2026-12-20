@@ -66,6 +66,13 @@ namespace IsRelativeHopfModule
 
 open Comodule
 
+/-- On pure tensors the action multiplies the second factors. -/
+theorem tensorSMul_tmul_tmul {R H A N : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+    [Semiring A] [Algebra R A] [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
+    (a : A) (h : H) (n : N) (h' : H) :
+    tensorSMul R H A N (a ⊗ₜ h) (n ⊗ₜ h') = (a • n) ⊗ₜ (h * h') := by
+  simp
+
 variable {R H A N P Q : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
   [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
   [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
@@ -88,10 +95,9 @@ theorem integralRetraction_tensorSMul [IsRelativeHopfModule R H A P] (a : A) (x 
       | add x y hx hy =>
         simp only [map_add, LinearMap.add_apply, add_smul, Finset.sum_add_distrib, hx, hy]
       | tmul b x =>
-        rw [TensorProduct.map₂_apply_tmul, TensorProduct.map_tmul, integralRetraction_tmul,
-          coactComponent_apply]
-        simp only [AlgHom.toLinearMap_apply, Algebra.lsmul_coe, LinearMap.mul_apply',
-          coact_smul_eq_tensorSMul, hs, integralRetraction_tmul, coactComponent_apply, map_sum]
+        rw [tensorSMul_tmul_tmul, integralRetraction_tmul, coactComponent_apply]
+        simp only [coact_smul_eq_tensorSMul, hs, integralRetraction_tmul, coactComponent_apply,
+          map_sum]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         induction coact (R := R) (C := H) b with
         | add y z hy hz => simp only [map_add, LinearMap.add_apply, add_smul, hy, hz]
@@ -135,6 +141,9 @@ theorem coact_hopfAverage (hφ : φ.IsLeftInvariantIntegral) (f : N →ₗ[A] P)
   let := Comodule.cofree R H P
   let F := Hom.cofreeLift (C := H) (f.restrictScalars R)
   rw [LinearMap.hopfAverage_apply, coact_integralRetraction hφ]
+  -- The cofree coaction is cofreeCoact, and F applies the tensor extension of f to the
+  -- coaction. Thus the underlying linear map of the average is integralRetraction composed
+  -- with F.toLinearMap. These three identifications hold by definition.
   refine (congrArg ((integralRetraction P φ).rTensor H) (F.map_coact_apply n).symm).trans ?_
   exact (LinearMap.rTensor_comp_apply H (integralRetraction P φ) F.toLinearMap (coact n)).symm
 
