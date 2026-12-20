@@ -192,22 +192,28 @@ theorem pIncidenceInverse_eq_neg_sum_erase_right {u v : W} (huv : cs.BruhatLE u 
 /-- The constant coefficient of the unsigned KL inverse is the Eulerian Möbius sign. -/
 theorem pIncidenceInverse_coeff_zero {u v : W} (huv : cs.BruhatLE u v) :
     (cs.pIncidenceInverse u v).coeff 0 = (-1 : ℤ) ^ (cs.length v - cs.length u) := by
-  induction hd : cs.length v using Nat.strong_induction_on generalizing v with
-  | ind n ih =>
-    by_cases hne : u = v
-    · subst v
-      simp [← hd]
-    · rw [cs.pIncidenceInverse_eq_neg_sum_erase_right huv hne, coeff_neg, finsetSum_coeff]
-      have ht : ∀ x ∈ (cs.interval_finite u v).toFinset.erase v,
-          (cs.pIncidenceInverse u x * cs.pPolynomial x v).coeff 0 =
-            (-1 : ℤ) ^ (cs.length x - cs.length u) := by
-        intro x hx
-        obtain ⟨hxv, hux'⟩ := Finset.mem_erase.mp hx
-        have hux := (Set.Finite.mem_toFinset _).mp hux'
-        rw [mul_coeff_zero, cs.pPolynomial_coeff_zero hux.2, mul_one]
-        exact ih _ (by have := hux.2.length_lt_of_ne hxv; omega) hux.1 rfl
-      rw [Finset.sum_congr rfl ht, Finset.sum_erase_eq_sub
-        (cs.right_mem_interval_toFinset huv), cs.sum_neg_one_pow_length_sub_eq_zero hne]
-      simp [hd]
+  classical
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  let g : IncidenceAlgebra ℤ W :=
+    ⟨fun a b => (cs.pIncidenceInverse a b).coeff 0, fun a b hab => by
+      rw [apply_eq_zero_of_not_le hab, coeff_zero]⟩
+  have hg : g * zeta ℤ = 1 := by
+    ext a b
+    rw [IncidenceAlgebra.mul_apply, cs.bruhatLocallyFiniteOrder_Icc, IncidenceAlgebra.one_apply]
+    have h := congrArg (fun p : ℤ[X] => p.coeff 0)
+      (cs.sum_pIncidenceInverse_mul_pPolynomial a b)
+    simp only [finsetSum_coeff, mul_coeff_zero] at h
+    convert h using 1
+    · apply Finset.sum_congr rfl
+      intro x hx
+      have hxb := ((Set.Finite.mem_toFinset _).mp hx).2
+      rw [zeta_of_le (by rwa [cs.bruhatPartialOrder_le]),
+        cs.pPolynomial_coeff_zero hxb, mul_one, mul_one]
+      rfl
+    · split_ifs <;> simp
+  have heq : g = mu ℤ := left_inv_eq_right_inv hg zeta_mul_mu
+  exact (congrArg (fun f : IncidenceAlgebra ℤ W => f u v) heq).trans
+    (cs.mu_eq_neg_one_pow huv)
 
 end CoxeterSystem
