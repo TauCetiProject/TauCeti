@@ -108,7 +108,9 @@ theorem forall_isBasis'_inter_iff_forall_flagMinor_isBase
       (M.flagMinor 𝓕 F).IsBase (B ∩ (M.flagMinor 𝓕 F).E) ↔ M.IsBasis' (B ∩ F.val) F.val := by
     apply flagMinor_isBase_inter_ground_iff_isBasis' F
     have hc := h𝓕.mono (inter_subset_left (t := Iio F.val))
-    rcases hc.sUnion_eq_empty_or_mem (𝓕.finite_toSet.inter_of_left _) with h | h
+    have hs := hc.sSup_eq_bot_or_mem (𝓕.finite_toSet.inter_of_left _)
+    rw [Set.sSup_eq_sUnion, Set.bot_eq_empty] at hs
+    rcases hs with h | h
     · simp [h, isBasis'_iff_isBasis_inter_ground]
     exact ih _ h.1 h.2
   refine ⟨fun h F ↦ (step F fun G hG _ ↦ h G hG).2 (h _ F.property), fun h ↦ ?_⟩

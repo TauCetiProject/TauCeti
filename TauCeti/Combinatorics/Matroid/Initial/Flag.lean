@@ -131,7 +131,9 @@ theorem flagInitial_loops (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) :
   · intro he
     have hcl := (hloop (by simpa using (M.initial w).loops_subset_ground he)).1 he
     have hc : IsChain (· ⊆ ·) S := h𝓕.mono fun _ hF ↦ hF.1
-    rcases hc.sUnion_eq_empty_or_mem (𝓕.finite_toSet.sep _) with h | h
+    have hs := hc.sSup_eq_bot_or_mem (𝓕.finite_toSet.sep _)
+    rw [Set.sSup_eq_sUnion, Set.bot_eq_empty] at hs
+    rcases hs with h | h
     · exact Or.inl (by simpa [h, closure_empty] using hcl)
     exact Or.inr (mem_iUnion₂.2 ⟨⋃₀ S, h.1, hcl, h.2⟩)
   · rintro (he | he)
